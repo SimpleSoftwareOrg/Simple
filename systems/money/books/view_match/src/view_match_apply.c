@@ -83,23 +83,25 @@ static void view_match_put_noted(rows *builder, const view_match_pick *pick, boo
     }
 }
 
-static recon_open view_match_open_of(const view_match_subject *subject, int32_t month) {
-    recon_open open;
-    memset(&open, 0, sizeof open);
-    (void)recon_open_cash(subject->reads.matches, subject->reads.ledger, month, &open);
+static bool view_match_open_of(const view_match_subject *subject, int32_t month, recon_open *open) {
+    if (!recon_open_cash(subject->reads.matches, subject->reads.ledger, month, open)) return false;
     for (uint32_t line = 1; line <= subject->reads.book->n_lines && line <= BOOKS_LINES_MAX; line++) {
         recon_line facts = rules_line_facts(&subject->rules, line);
-        (void)recon_open_line(subject->reads.matches, &facts, &open);
+        if (!recon_open_line(subject->reads.matches, &facts, open)) return false;
     }
-    return open;
+    return true;
 }
 
 static void view_match_put_still_open(rows *builder, const view_match_subject *subject) {
     int32_t month = subject->answered->month_day;
-    recon_open open = view_match_open_of(subject, month);
+    recon_open open;
     rows_begin(builder, VIEW_MATCH_SHAPE_LINE);
     rows_literal(builder, "Still unmatched in ");
     words_put_month(builder, VIEW_MATCH_KEY_DATE, month);
+    if (!view_match_open_of(subject, month, &open)) {
+        rows_literal(builder, ": could not be added up.\n");
+        return;
+    }
     rows_literal(builder, ": ");
     words_put_count(builder, VIEW_MATCH_KEY_NUMBER, open.lines, &view_match_bank_noun);
     rows_literal(builder, ", ");

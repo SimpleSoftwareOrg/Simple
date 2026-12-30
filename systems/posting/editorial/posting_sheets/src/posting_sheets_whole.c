@@ -32,7 +32,9 @@ static void find_reason(posting_sheets_whole *whole) {
 static void find_states(posting_sheets_whole *whole) {
     const shown_state_facts facts = posting_sheets_facts_of(&whole->source);
     posting_page_show_work *work = whole->work;
-    if (posting_sheets_note_state(&work->show.item, &whole->source)) work->show.state_says = (core_str_t){0};
+    const uint8_t before = work->show.item.state;
+    posting_sheets_note_state(&work->show.item, &whole->source);
+    if (work->show.item.state != before) work->show.state_says = (core_str_t){0};
     find_reason(whole);
     for (uint32_t index = 0u; index < whole->plan.places_fit; index++) shown_state_note_place(&work->places[index], whole->source.content, facts.goes);
 }

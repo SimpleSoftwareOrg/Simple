@@ -24,7 +24,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/contracts_bench.c", "tests/contracts_bench_make.c", "tests/contracts_bench_out.c"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/sim/testfit:testfit", "gate//rt:require"],
     headers = ["tests/contracts_bench.h"],
     exported_deps = [
         ":contracts",

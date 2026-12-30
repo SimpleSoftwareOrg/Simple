@@ -24,6 +24,7 @@ typedef struct press_ends_from {
 
 __attribute__((warn_unused_result)) bool press_ends_is_mark_of(core_str_t audience, uint32_t person, const uint8_t mark[PRESS_ENDS_MARK_BYTES]);
 void press_ends_write(core_buf_t *out, const press_ends_from *from, core_str_t was, const face_day_ask *asker);
-__attribute__((warn_unused_result)) bool press_ends_splice(core_buf_t *lines, size_t most, core_str_t ends);
+__attribute__((warn_unused_result)) bool press_ends_fit(const core_buf_t *lines, size_t most, core_str_t ends);
+void press_ends_splice(core_buf_t *lines, core_str_t ends);
 
 #endif

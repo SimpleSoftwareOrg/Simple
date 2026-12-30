@@ -79,7 +79,7 @@ void costs_ask_vat(costs_ask_work *work) {
         costs_ask_vat_back(work);
         return;
     }
-    (void)costs_ask_date(work, "from", &said.since_day);
+    costs_ask_date(work, "from", &said.since_day);
     read_part(work, "bar_vat", MONEY_COSTS_INCOME_BAR, &said);
     read_part(work, "door_vat", MONEY_COSTS_INCOME_DOOR, &said);
     read_part(work, "other", MONEY_COSTS_INCOME_OTHER, &said);

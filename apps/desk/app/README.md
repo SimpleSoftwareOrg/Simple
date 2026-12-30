@@ -16,6 +16,11 @@ maps, and external input gate.
 
 ## Failure rules
 
+- **A report that ends a wait is not lost.** While the disk has no room the event host takes no input, and reports wait in the
+  host queue. A console probe that repeats the newest waiting one is left out, and at most 32 probes wait
+  (`DESK_APP_PROBES_WAIT_MOST`): the current state is asked for again every second. So reports of sent input, pictures and the
+  monitor find room. If one ever finds none, or the host refuses it, `desk_app_turn` answers `DESK_APP_E_HOST` and the worker stops.
+- Pictures that could not be removed at the end of a run are removed at the next second that allows it.
 - `desk_app_start` checks all config fields and loads secrets before opening `evhost` or initializing drivers.
 - Missing `club_secret_name` for `club_host`, or `verifier_secret_name` bound to `club_host`, refuses start.
 - `desk_app_push_input` refuses every internal, bridge-target, and driver-reply kind with `DESK_APP_E_FORBIDDEN`.

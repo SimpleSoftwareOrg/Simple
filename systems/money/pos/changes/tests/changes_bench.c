@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "rt/require.h"
 #include "systems/money/pos/changes/tests/changes_bench.h"
 
 enum { AREA_BYTES = 65536, STEP_BYTES = 16384, JOURNAL_BYTES = 8388608, MICROSECONDS = 1000000 };
@@ -15,7 +16,7 @@ static uint16_t refusing;
 static void refuser_on_record(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     (void)view;
     (void)payload;
-    if (refusing != 0 && head->kind == refusing) (void)ev_reserve(out, POS_PUT_ITEM, 8);
+    if (refusing != 0 && head->kind == refusing) rigor_require(ev_reserve(out, POS_PUT_ITEM, 8) == NULL);
 }
 
 static const ev_handler refuser_handlers[] = {
@@ -151,8 +152,8 @@ evtest_rc changes_bench_pull_complete(uint32_t last_pos_id, uint32_t count) {
 
 void changes_bench_pull(const bench_row *row) {
     pos_put_item put = changes_bench_item(row->pos_id, row->prev_pos_id, row->price_cents, row->group);
-    (void)changes_bench_put_item(&put);
-    (void)changes_bench_put_name(row->pos_id, row->name);
+    rigor_require(changes_bench_put_item(&put) == EVTEST_OK);
+    rigor_require(changes_bench_put_name(row->pos_id, row->name) == EVTEST_OK);
 }
 
 bool bench_open_menu(void) {
@@ -175,8 +176,7 @@ const items_view *bench_view(uint32_t key) {
 
 const items_change_info *bench_change(uint32_t key) {
     static items_change_info info;
-    memset(&info, 0, sizeof info);
-    (void)items_change_of(bench_menu(), key, &info);
+    if (!items_change_of(bench_menu(), key, &info)) memset(&info, 0, sizeof info);
     return &info;
 }
 

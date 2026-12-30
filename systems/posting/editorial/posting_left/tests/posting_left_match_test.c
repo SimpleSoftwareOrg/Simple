@@ -97,7 +97,7 @@ static uint8_t left_match_check_post(ctest_t *test, uint32_t slot, const posting
     posting_order_key key = {0};
     const bool is_left = posting_sheets_is_left_post(post->post_id, left->viewer);
     memcpy(item.post_id, post->post_id, EDITORIAL_ID_BYTES);
-    (void)posting_sheets_note_state(&item, &source);
+    posting_sheets_note_state(&item, &source);
     CHECK_EQ_U64(test, posting_left_word(left, post->post_id, POSTING_COLUMNS_STATE_NEEDS_YES), item.state);
     CHECK_EQ_U64(test, posting_left_skip(left, post->post_id) ? 1u : 0u, is_left ? 1u : 0u);
     CHECK_EQ_U64(test, posting_left_key(left, slot, &key) ? 1u : 0u, is_left ? 1u : 0u);

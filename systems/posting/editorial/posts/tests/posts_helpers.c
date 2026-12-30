@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "rt/require.h"
 #include "systems/posting/editorial/posts/tests/posts_helpers.h"
 
 enum { EVENT_TAG = 0xE0, POST_TAG = 0xA0, BUFFER_BYTES = 224 + 8192 };
@@ -121,7 +122,7 @@ posts_approve_req test_approve_req(uint32_t number, uint32_t revision, uint32_t 
     request.fact.revision = revision;
     request.fact.person = person;
     entry = posts_find(&test_state, post_id);
-    if (entry != NULL) (void)test_approval_hash(entry->content_hash, request.fact.content_hash);
+    if (entry != NULL) rigor_require(test_approval_hash(entry->content_hash, request.fact.content_hash));
     request.cut_mask = cut_mask;
     request.actor = POSTS_ACTOR_PERSON;
     return request;

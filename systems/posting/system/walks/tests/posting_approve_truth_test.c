@@ -226,7 +226,7 @@ static void t_truth_live_gone_refuses(ctest_t *test) {
     truth_load_notice(test);
     CHECK(test, !truth_notice_claims_approve(truth_notice));
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
-    walk_name_post(own);
+    walk_hex(approval_kit_post()->post_id, own);
     CHECK(test, !truth_post_claims_approve(approval_kit_reply(), own));
     CHECK(test, !approval_kit_approve(test));
 }

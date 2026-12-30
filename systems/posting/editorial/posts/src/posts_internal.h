@@ -50,7 +50,7 @@ __attribute__((warn_unused_result)) unsigned char *posts_emit_post_drafted(ev_ou
 void posts_emit_post_approved(ev_out *out, const editorial_post_approved *event);
 __attribute__((warn_unused_result)) unsigned char *posts_emit_post_rejected(ev_out *out, const editorial_post_rejected *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *posts_emit_post_withdrawn(ev_out *out, const editorial_post_withdrawn *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool posts_emit_post_stale(ev_out *out, const editorial_post_stale *event);
+void posts_emit_post_stale(ev_out *out, const editorial_post_stale *event);
 void posts_emit_schedule_checked(ev_out *out, const editorial_schedule_wanted *event);
 void posts_emit_pub_due_checked(ev_out *out, const editorial_pub_due_wanted *event);
 void posts_emit_rejected(ev_out *out, const editorial_rejected *event);

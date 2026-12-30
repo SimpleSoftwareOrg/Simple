@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/need_words/need_words.h"
 #include "systems/posting/editorial/posting_watch/src/posting_watch_internal.h"
@@ -101,7 +102,7 @@ static void posting_watch_format_address(posting_view_buf *buf, const posting_wa
 static void posting_watch_put_planned(posting_view_buf *buf, const posting_watch_ctx *ctx, const posting_alert_record *record) {
     bool lost = record->kind == POSTING_ALERT_APPROVAL_LOST;
     if (!lost && record->kind != POSTING_ALERT_POST_MISSED && record->kind != POSTING_ALERT_POST_FAILED) return;
-    (void)posting_names_append_time(buf, &ctx->facts, record->due_utc, " planned=");
+    posting_names_append_time(buf, &ctx->facts, record->due_utc, " planned=");
     if (lost && posting_view_utc(ctx->now_us) >= record->due_utc) posting_view_buf_cstr(buf, ", the time has passed");
 }
 
@@ -308,8 +309,8 @@ static void posting_watch_blob_with_rights(const posting_watch_ctx *ctx, const p
     uint32_t list_len = 0u;
     size_t listed = posting_watch_collect_alerts(ctx, pages->offset, POSTING_REPLY_PAGES_BLOB_ROWS_MAX, &list);
     size_t shown;
-    if (!posting_view_narrow_u32(list.used, &list_len)) return;
-    (void)posting_reply_pages_emit_blob(&ctx->reply_io, ctx->scratch->list_buf, list_len, ctx->scratch->blob_hash);
+    if (!core_narrow_u32(list.used, &list_len)) return;
+    if (!posting_reply_pages_emit_blob(&ctx->reply_io, ctx->scratch->list_buf, list_len, ctx->scratch->blob_hash)) return;
     posting_watch_blob_head(ctx, pages, &reply, list_len);
     if (pages->offset + listed < pages->total) posting_view_buf_cstr(&reply, " truncated=1");
     posting_view_buf_raw(&reply, "\n", 1u);

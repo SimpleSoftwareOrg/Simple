@@ -14,12 +14,12 @@ static bool loopwork_read_verdict(loopwork *work, const loopbook_ticket *ticket,
         return loopwork_fail(work, "cannot be read", core_str_from_cstr(name));
     }
     *verdict = (looppick_verdict){0};
-    (void)json_get_str(json_obj_get(root, core_str_from_cstr("digest")), &verdict->digest);
-    (void)json_get_str(json_obj_get(root, core_str_from_cstr("verdict")), &verdict->word);
-    (void)json_get_str(json_obj_get(root, core_str_from_cstr("note")), &verdict->note);
-    (void)json_get_str(json_obj_get(root, core_str_from_cstr("reader")), &verdict->reader);
-    (void)json_get_bool(json_obj_get(root, core_str_from_cstr("closes")), &verdict->closes);
-    (void)json_get_bool(json_obj_get(root, core_str_from_cstr("person")), &verdict->person);
+    verdict->digest = json_str_or(json_obj_get(root, core_str_from_cstr("digest")), verdict->digest);
+    verdict->word = json_str_or(json_obj_get(root, core_str_from_cstr("verdict")), verdict->word);
+    verdict->note = json_str_or(json_obj_get(root, core_str_from_cstr("note")), verdict->note);
+    verdict->reader = json_str_or(json_obj_get(root, core_str_from_cstr("reader")), verdict->reader);
+    verdict->closes = json_bool_or(json_obj_get(root, core_str_from_cstr("closes")), verdict->closes);
+    verdict->person = json_bool_or(json_obj_get(root, core_str_from_cstr("person")), verdict->person);
     if (looptext_is(verdict->digest, ticket->digest)) work->verdicts.count++;
     return true;
 }
@@ -44,7 +44,7 @@ static bool loopwork_read_all(loopwork *work, const loopbook_ticket *ticket, con
 }
 
 bool loopwork_read_verdicts(loopwork *work, const loopbook_ticket *ticket, const ports_kfs_t *files) {
-    (void)loopwork_arena(work, LOOPWORK_SMALL);
+    loopwork_empty_arena(work, LOOPWORK_SMALL);
     work->verdicts.count = 0;
     if (ticket->digest[0] == '\0') return true;
     if (!loopwork_read_verdict(work, ticket, files, "verdict.json") || !loopwork_read_verdict(work, ticket, files, "verdict-second.json")) return false;

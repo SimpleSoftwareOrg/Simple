@@ -412,6 +412,64 @@ static void t_a_move_names_the_event_it_leaves(ctest_t *test) {
                       "only with moved_from"));
 }
 
+static const char dj_number[] = "\"line\":\"DJ\",\"date\":\"2026-11-06\",\"number\":2,\"vat\":0";
+static const char ninth[] = "55555555-5555-4555-8555-555555555555";
+static const char many_events[] = "more events than are looked at for a rate. Give amount. Nothing changed.";
+
+static const char *crowd(char last) {
+    static char uuid[] = "44444440-4444-4444-8444-444444444444";
+    uuid[7] = last;
+    return uuid;
+}
+
+static bool other_event(const char *uuid, uint8_t brand, uint8_t status) {
+    int64_t start = ask_money_bench_local("2026-11-06", 20, 0);
+    calendar_event_set core = {.brand = brand, .status = status, .kind = 1, .start_utc = start, .end_utc = start + BENCH_HOUR_S};
+    return bench_identity(uuid, core.event_id) && ask_money_bench_core(&core);
+}
+
+static bool eight_events(void) {
+    bool held = lines() && done(RATE, "\"line\":\"DJ\",\"from\":\"2026-11-01\",\"amount\":40,\"vat\":0", 1) &&
+                done(RATE, "\"line\":\"Ushers\",\"from\":\"2026-11-01\",\"amount\":40,\"vat\":0", 3);
+    for (char last = '1'; last <= '7'; last++) held = held && other_event(crowd(last), 1, 1);
+    return held;
+}
+
+static bool nine_shifts(const char *uuid) {
+    staff_shift_row row = {.position = 3, .person = 1, .pay_cents = 4000};
+    if (!bench_identity(uuid, row.event)) return false;
+    for (row.slot = 1; row.slot <= 9u; row.slot++)
+        if (ask_money_bench_fold(MONEY_FOREIGN_STAFF_SHIFTS_ROW_SET, &row, sizeof row, true) != EVTEST_OK) return false;
+    return true;
+}
+
+static void t_a_rate_is_not_read_from_a_part_of_the_night(ctest_t *test) {
+    CHECK(test, eight_events() && looks(dj_number, "With this: 80.00 EUR"));
+    CHECK(test, other_event(ninth, 1, 1));
+    CHECK(test, refuses(dj_number, many_events));
+}
+
+static void t_a_named_event_that_is_read_has_its_rate(ctest_t *test) {
+    CHECK(test, eight_events() && other_event(ninth, 1, 1));
+    CHECK(test, looks("\"line\":\"Ushers\",\"date\":\"2026-11-06\",\"event\":\"11111111\",\"number\":2,\"vat\":0", "With this: 80.00 EUR"));
+}
+
+static void t_a_named_event_that_is_not_read_has_no_rate(ctest_t *test) {
+    CHECK(test, eight_events() && other_event(ninth, 1, 1));
+    CHECK(test, refuses("\"line\":\"Ushers\",\"date\":\"2026-11-06\",\"event\":\"55555555\",\"number\":2,\"vat\":0", "no such event"));
+}
+
+static void t_a_cancelled_event_too_many_leaves_the_rate(ctest_t *test) {
+    CHECK(test, eight_events() && other_event(ninth, 1, 3));
+    CHECK(test, looks(dj_number, "With this: 80.00 EUR"));
+}
+
+static void t_shifts_too_many_leave_the_rate(ctest_t *test) {
+    CHECK(test, eight_events() && nine_shifts(gala_first));
+    for (char last = '1'; last <= '7'; last++) CHECK(test, nine_shifts(crowd(last)));
+    CHECK(test, looks(dj_number, "With this: 80.00 EUR"));
+}
+
 CTEST_SUITE("ask_money_entry", {"yes_as_told", t_a_yes_as_the_look_words_it_is_taken},
             {"swap_takes_nothing_back", t_a_swap_before_the_yes_takes_nothing_back},
             {"swap_enters_nothing", t_a_swap_before_the_yes_enters_nothing},
@@ -421,13 +479,15 @@ CTEST_SUITE("ask_money_entry", {"yes_as_told", t_a_yes_as_the_look_words_it_is_t
             {"looked_at_then_written", t_an_entry_is_looked_at_then_written},
             {"the_yes_writes_once", t_the_yes_writes_it_once},
             {"two_yeses_one_seen", t_two_yeses_with_one_seen_write_once},
-            {"a_rate_between", t_a_rate_between_the_look_and_the_yes},
+            {"a_rate_between", t_a_rate_between_the_look_and_the_yes}, {"a_rate_from_a_part_of_the_night", t_a_rate_is_not_read_from_a_part_of_the_night},
+            {"rate_of_a_read_event", t_a_named_event_that_is_read_has_its_rate},
+            {"rate_of_an_unread_event", t_a_named_event_that_is_not_read_has_no_rate},
+            {"rate_beside_a_cancelled_event", t_a_cancelled_event_too_many_leaves_the_rate}, {"rate_beside_many_shifts", t_shifts_too_many_leave_the_rate},
             {"move_then_take_back", t_a_move_then_a_take_back},
             {"move_onto_taken", t_a_move_onto_a_taken_place_is_refused},
             {"event_found_or_asked", t_the_event_is_found_or_asked},
             {"wrong_event", t_a_wrong_event_is_said},
-            {"month_and_part", t_a_month_and_a_further_part},
-            {"wrong_arguments", t_wrong_arguments_are_said},
+            {"month_and_part", t_a_month_and_a_further_part}, {"wrong_arguments", t_wrong_arguments_are_said},
             {"wrong_day_line_sum", t_a_wrong_day_line_or_sum_is_said},
             {"month_words", t_a_month_speaks_of_the_month}, {"unknown_month", t_an_unknown_month_is_said},
             {"follows_a_moved_event", t_an_entry_follows_its_moved_event},

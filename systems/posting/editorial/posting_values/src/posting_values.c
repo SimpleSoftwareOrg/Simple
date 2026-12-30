@@ -16,37 +16,6 @@ bool posting_values_all_zero(const uint8_t *bytes, size_t count) {
     return true;
 }
 
-bool posting_values_narrow_u8(uint64_t value, uint8_t *out) {
-    if (out == NULL || value > UINT8_MAX) return false;
-    memcpy(out, &value, sizeof *out);
-    return true;
-}
-
-bool posting_values_narrow_u16(uint64_t value, uint16_t *out) {
-    if (out == NULL || value > UINT16_MAX) return false;
-    memcpy(out, &value, sizeof *out);
-    return true;
-}
-
-bool posting_values_narrow_u32(uint64_t value, uint32_t *out) {
-    if (out == NULL || value > UINT32_MAX) return false;
-    memcpy(out, &value, sizeof *out);
-    return true;
-}
-
-bool posting_values_narrow_i32(int64_t value, int32_t *out) {
-    uint64_t mag64 = 0u;
-    uint32_t mag = 0u;
-    int32_t signed_val = 0;
-    if (out == NULL || value < INT32_MIN || value > INT32_MAX) return false;
-    if (value == INT32_MIN) { *out = INT32_MIN; return true; }
-    mag64 = value >= 0 ? (uint64_t)value : (0u - (uint64_t)value);
-    memcpy(&mag, &mag64, sizeof mag);
-    memcpy(&signed_val, &mag, sizeof signed_val);
-    *out = value >= 0 ? signed_val : -signed_val;
-    return true;
-}
-
 static bool posting_values_name_byte_ok(unsigned char byte) {
     if ((byte >= 'a' && byte <= 'z') || (byte >= '0' && byte <= '9')) return true;
     return byte == '_' || byte == '-';
@@ -108,8 +77,7 @@ bool posting_values_parse_hex_id(core_str_t text, uint8_t out[EDITORIAL_ID_BYTES
 }
 
 void posting_values_hash_bytes(const void *bytes, size_t len, uint8_t out[EDITORIAL_HASH_BYTES]) {
-    memset(out, 0, EDITORIAL_HASH_BYTES);
-    (void)sha256_of(bytes, len, out);
+    if (!sha256_of(bytes, len, out)) memset(out, 0, EDITORIAL_HASH_BYTES);
 }
 
 static bool posting_values_month_ok(uint8_t month, uint8_t hour) {

@@ -29,13 +29,11 @@ static void refuse_far(costs_ask_work *work, int32_t day) {
     args_fail(work->input->reader, words);
 }
 
-bool costs_ask_date(costs_ask_work *work, const char *name, int32_t *day) {
+void costs_ask_date(costs_ask_work *work, const char *name, int32_t *day) {
     args_field field = {.name = name, .missing = "from: required.",
                         .wrong = "from: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31."};
-    if (argday_day_2000(work->input->reader, &field, day) != ARGS_GIVEN) return false;
-    if (work->back || (int64_t)*day - work->input->today <= COSTS_ASK_DAYS_AHEAD) return true;
-    refuse_far(work, *day);
-    return false;
+    if (argday_day_2000(work->input->reader, &field, day) != ARGS_GIVEN) return;
+    if (!work->back && (int64_t)*day - work->input->today > COSTS_ASK_DAYS_AHEAD) refuse_far(work, *day);
 }
 
 bool costs_ask_string(costs_ask_work *work, const char *name, core_str_t *value, const char *missing) {
@@ -84,12 +82,10 @@ static uint8_t days_of(core_str_t value) {
     return offset >= value.len ? (days & UINT8_MAX) : 0;
 }
 
-bool costs_ask_days(costs_ask_work *work, uint8_t *days) {
+void costs_ask_days(costs_ask_work *work, uint8_t *days) {
     core_str_t value = {0};
     *days = MONEY_COSTS_WEEKDAYS_ALL;
-    if (!costs_ask_string(work, "days", &value, NULL)) return !args_failing(work->input->reader);
+    if (!costs_ask_string(work, "days", &value, NULL)) return;
     *days = days_of(value);
-    if (*days != 0) return true;
-    args_fail(work->input->reader, "days: all, or a list such as fri,sat.");
-    return false;
+    if (*days == 0) args_fail(work->input->reader, "days: all, or a list such as fri,sat.");
 }

@@ -7,6 +7,9 @@ reader has the shape `args_rc <reader>(args_reader *reader, const args_field *fi
 `args_presence` (through `args_string` for the readers that take only a string), does nothing and returns
 `ARGS_FAILED` once the reader is failing, writes no text when it passes, leaves the value as it was on
 `ARGS_ABSENT` and `ARGS_FAILED`, and fails with no text for a NULL field, field name or value pointer.
+`argtext_printable_or`, `argtext_bytes_or`, `argtext_feedback_line_or` and `argtext_feedback_lines_or` read the same way
+and return the text, or `other` when the field is absent or refused, as the `args_*_or` of `lib/view/args` do: the ask
+must look at `args_failing` before it uses it.
 
 The module is pure: no writable static data, no I/O, no allocation of its own (rule 14 and 15 put a value
 without `\r` into the reader's arena). Files: `src/argtext_uuid.c` (5), `src/argtext_printable.c` (13, 16),

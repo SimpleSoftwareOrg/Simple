@@ -57,7 +57,7 @@ static const args_field BRAND_FIELD = {.name = "brand", .missing = BRAND_RULE, .
 static void read_start(args_reader *reader, posting_compose_input *input) {
     args_field field = {.name = "start_utc", .missing = START_RULE, .wrong = START_RULE,
                         .low = COMPOSE_FIRST_START_UTC, .high = COMPOSE_LAST_START_UTC};
-    (void)args_i64(reader, &field, &input->start_utc);
+    input->start_utc = args_i64_or(reader, &field, input->start_utc);
 }
 
 static bool lower_letter(unsigned char letter) {
@@ -166,15 +166,13 @@ static void read_week_day(args_reader *reader, posting_compose_input *input) {
 
 static void read_week(args_reader *reader, posting_compose_input *input) {
     input->proposing = true;
-    input->links = true;
-    input->with_picture = false;
     args_known(reader, &COMPOSE_WEEK_KEYS);
     read_week_day(reader, input);
     read_small(reader, &CHANNEL_FIELD, &input->channel);
     read_lang(reader, input);
     if (args_value(reader, "brand") != NULL) read_small(reader, &BRAND_FIELD, &input->brand);
-    (void)args_bool(reader, &LINKS_FIELD, &input->links);
-    (void)args_bool(reader, &WITH_PICTURE_FIELD, &input->with_picture);
+    input->links = args_bool_or(reader, &LINKS_FIELD, true);
+    input->with_picture = args_bool_or(reader, &WITH_PICTURE_FIELD, false);
 }
 
 static void read_events(args_reader *reader, posting_compose_input *input) {

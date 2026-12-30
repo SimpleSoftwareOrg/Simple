@@ -282,12 +282,11 @@ unsigned char *people_emit_caller_known(ev_out *out, const caller_known *event, 
     return payload + sizeof *event;
 }
 
-bool people_emit_caller_gone(ev_out *out, const caller_gone *event) {
+void people_emit_caller_gone(ev_out *out, const caller_gone *event) {
     unsigned char *payload = ev_reserve(out, PEOPLE_CALLER_GONE, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *people_emit_caller_refused(ev_out *out, const caller_refused *event, uint32_t tail_bytes) {

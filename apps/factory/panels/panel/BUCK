@@ -25,6 +25,7 @@ c_library(
         "//lib/view/panels:panels",
     ],
     visibility = ["PUBLIC"],
+    deps = ["//lib/sim/testfit:testfit"],
 )
 
 c_test(name = "panel_says_test", srcs = ["tests/panel_says_test.c"], deps = [":panel"])

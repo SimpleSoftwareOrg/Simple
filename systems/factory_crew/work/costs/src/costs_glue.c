@@ -156,12 +156,11 @@ const costs_book *costs_read_book(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(costs_book));
 }
 
-bool costs_emit_seat_cost(ev_out *out, const crew_seat_cost *event) {
+void costs_emit_seat_cost(ev_out *out, const crew_seat_cost *event) {
     unsigned char *payload = ev_reserve(out, CREW_KIND_SEAT_COST, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 bool costs_emit_goal_priced(ev_out *out, const crew_goal_priced *event) {

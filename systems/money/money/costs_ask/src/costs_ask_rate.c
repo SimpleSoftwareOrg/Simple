@@ -58,11 +58,11 @@ static void whole_end(costs_ask_work *work, const costs_ask_given *given) {
 }
 
 static void read_given(costs_ask_work *work, costs_ask_given *given) {
-    (void)costs_ask_date(work, "from", &given->said.since_day);
+    costs_ask_date(work, "from", &given->said.since_day);
     read_figures(work, given);
     read_paid(work, given);
-    (void)costs_ask_words(work, "reason", MONEY_COSTS_REASON_MAX, &given->reason);
-    (void)costs_ask_days(work, &given->days);
+    if (!costs_ask_words(work, "reason", MONEY_COSTS_REASON_MAX, &given->reason) && args_failing(work->input->reader)) return;
+    costs_ask_days(work, &given->days);
     if (args_failing(work->input->reader)) return;
     if (!one_of_three(given)) {
         args_fail(work->input->reader, "give exactly one of amount, none true or ends true.");
@@ -205,6 +205,7 @@ static void write_rate(costs_ask_work *work, const costs_ask_given *given) {
 
 static void apply(costs_ask_work *work, costs_ask_given *given) {
     uint32_t line = given->said.line;
+    costs_ask_old changed;
     fill(&given->said, given);
     if (already(work, &given->said, given->days)) {
         costs_ask_unchanged(work);
@@ -213,7 +214,9 @@ static void apply(costs_ask_work *work, costs_ask_given *given) {
     if (!costs_ask_room(work, work->input->book->n_rates, COSTS_RATES_CAP, 1)) return;
     given->said.fact = costs_ask_next(work);
     describe(work, given);
-    if (costs_ask_rate_effect(work, &given->said) == 0 && new_for_the_kind(work, given)) put_keeps(work, given);
+    changed = costs_ask_rate_changes(work, &given->said);
+    costs_ask_put_rate_changes(work, &given->said, &changed);
+    if (changed.nights == 0 && new_for_the_kind(work, given)) put_keeps(work, given);
     if (costs_ask_settle(work, work->input->book->line[line - 1].fact)) write_rate(work, given);
 }
 

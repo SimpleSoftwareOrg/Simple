@@ -13,6 +13,7 @@ typedef struct number_row {
 
 static const char NUMBER_CLOSED[] = "-1009998887776";
 static const char NUMBER_OPEN[] = "@example_club";
+static const char NUMBER_LONG_NAME[] = "@example_club_three";
 static const char NUMBER_PAGE[] = "100000000001";
 static const char NUMBER_FULL[] = "accounts/100001/locations/200002/localPosts/77-a";
 
@@ -38,7 +39,7 @@ static void t_number_of_a_bot_carries_its_chat(ctest_t *test) {
         {NUMBER_CLOSED, "", "https://t.me/c/9998887776/42?single", "", MESSAGE_NUMBER_OK},
         {NUMBER_OPEN, "42", "", "@example_club:42", MESSAGE_NUMBER_OK},
         {NUMBER_OPEN, "", "https://t.me/Example_Club/42", "@example_club:42", MESSAGE_NUMBER_OK},
-        {NUMBER_OPEN, "123456789012345678", "", "", MESSAGE_NUMBER_OK},
+        {NUMBER_OPEN, "123456789012345678", "", "@example_club:123456789012345678", MESSAGE_NUMBER_OK},
         {"", "42", "https://t.me/example_club/42", "42", MESSAGE_NUMBER_OK}};
     for (size_t index = 0; index < sizeof ROWS / sizeof ROWS[0]; index++) number_check(test, MESSAGE_NUMBER_BOT, &ROWS[index]);
 }
@@ -122,16 +123,40 @@ static void t_number_of_no_service_or_no_place_is_not_kept(ctest_t *test) {
     CHECK_EQ_U64(test, message_number_text(&got).len, 0);
 }
 
-static void t_number_too_long_to_send_is_not_kept(ctest_t *test) {
-    static const char LONGEST[] = "1234567890123456";
-    message_number kept;
-    number_check(test, MESSAGE_NUMBER_BOT, &(number_row){NUMBER_CLOSED, LONGEST, "", "-1009998887776:1234567890123456", MESSAGE_NUMBER_OK});
-    number_check(test, MESSAGE_NUMBER_BOT, &(number_row){NUMBER_CLOSED, "12345678901234567", "", "", MESSAGE_NUMBER_OK});
-    CHECK_EQ_U64(test, MESSAGE_NUMBER_MAX, 31);
-    CHECK(test, message_number_keep(core_str_from_cstr(NUMBER_CLOSED), &kept));
-    CHECK(test, core_str_eq(message_number_text(&kept), core_str_from_cstr(NUMBER_CLOSED)));
-    CHECK(test, !message_number_keep(core_str_from_cstr(NUMBER_FULL), &kept));
-    CHECK(test, !message_number_keep((core_str_t){NULL, 0}, &kept));
+static void t_number_too_long_is_refused(ctest_t *test) {
+    static const number_row BOT[] = {
+        {NUMBER_CLOSED, "123456789012345678", "", "-1009998887776:123456789012345678", MESSAGE_NUMBER_OK},
+        {NUMBER_LONG_NAME, "1234567890123456", "", "@example_club_three:1234567890123456", MESSAGE_NUMBER_OK},
+        {NUMBER_LONG_NAME, "12345678901234567", "", "", MESSAGE_NUMBER_BAD},
+        {NUMBER_LONG_NAME, "", "https://t.me/example_club_three/12345678901234567", "", MESSAGE_NUMBER_BAD}};
+    static const number_row FEED[] = {
+        {"", "100000000000001_100000000000000042", "", "100000000000001_100000000000000042", MESSAGE_NUMBER_OK},
+        {"", "1000000000000001_1000000000000000042", "", "1000000000000001_1000000000000000042", MESSAGE_NUMBER_OK},
+        {"", "1000000000000001_10000000000000000042", "", "", MESSAGE_NUMBER_BAD}};
+    static const number_row BUSINESS[] = {
+        {"", "abcdefghijklmnopqrstuvwxyz0123456789", "", "abcdefghijklmnopqrstuvwxyz0123456789", MESSAGE_NUMBER_OK},
+        {"", "abcdefghijklmnopqrstuvwxyz0123456789-", "", "", MESSAGE_NUMBER_BAD}};
+    for (size_t index = 0; index < sizeof BOT / sizeof BOT[0]; index++) number_check(test, MESSAGE_NUMBER_BOT, &BOT[index]);
+    for (size_t index = 0; index < sizeof FEED / sizeof FEED[0]; index++) number_check(test, MESSAGE_NUMBER_FEED, &FEED[index]);
+    for (size_t index = 0; index < sizeof BUSINESS / sizeof BUSINESS[0]; index++) number_check(test, MESSAGE_NUMBER_BUSINESS, &BUSINESS[index]);
+}
+
+static void number_keep(ctest_t *test, const char *number, bool fits) {
+    message_number kept = {.text = "9", .len = 1u};
+    CHECK_EQ_U64(test, message_number_keep(core_str_from_cstr(number), &kept), fits);
+    CHECK(test, core_str_eq(message_number_text(&kept), core_str_from_cstr(fits ? number : "")));
+}
+
+static void t_number_is_kept_whole_or_not_at_all(ctest_t *test) {
+    message_number kept = {.text = "9", .len = 1u};
+    CHECK_EQ_U64(test, MESSAGE_NUMBER_MAX, 36);
+    number_keep(test, NUMBER_CLOSED, true);
+    number_keep(test, "1000000000000001_1000000000000000042", true);
+    number_keep(test, "1000000000000001_10000000000000000042", false);
+    number_keep(test, NUMBER_FULL, false);
+    number_keep(test, "", true);
+    CHECK(test, message_number_keep((core_str_t){NULL, 0}, &kept));
+    CHECK_EQ_U64(test, message_number_text(&kept).len, 0);
 }
 
 static bool number_same(const char *left, const char *right, bool one_place) {
@@ -180,6 +205,7 @@ CTEST_SUITE("message_number",
             {"of_a_feed_names_its_page", t_number_of_a_feed_names_its_page},
             {"of_a_business_is_kept_short", t_number_of_a_business_is_kept_short},
             {"of_no_service_or_no_place_is_not_kept", t_number_of_no_service_or_no_place_is_not_kept},
-            {"too_long_to_send_is_not_kept", t_number_too_long_to_send_is_not_kept},
+            {"too_long_is_refused", t_number_too_long_is_refused},
+            {"is_kept_whole_or_not_at_all", t_number_is_kept_whole_or_not_at_all},
             {"and_chat_are_compared_together", t_number_and_chat_are_compared_together},
             {"is_shown_without_its_chat", t_number_is_shown_without_its_chat})

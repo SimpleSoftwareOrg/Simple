@@ -88,6 +88,7 @@ void panel_says_set(panel_says *says, core_str_t text);
 __attribute__((warn_unused_result)) core_str_t panel_says_str(const panel_says *says);
 __attribute__((warn_unused_result)) uint32_t panel_text_set(char *room, uint32_t room_bytes, core_str_t text);
 __attribute__((warn_unused_result)) core_str_t panel_words_str(const panel_words *words);
+__attribute__((warn_unused_result)) panel_project panel_project_of(uint32_t number, core_str_t name);
 __attribute__((warn_unused_result)) bool panel_project_set(panel_project *project, uint32_t number, core_str_t name);
 __attribute__((warn_unused_result)) core_str_t panel_project_str(const panel_project *project);
 

@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "rt/require.h"
 #include "systems/posting/shared/posting_content/src/posting_content_internal.h"
 
 enum { KIT_EVENT_BRAND = 1 };
@@ -33,7 +34,7 @@ editorial_approve_wanted posting_content_kit_approve_wanted(const posting_conten
                                                             const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     editorial_approve_wanted wanted = {.revision = 1, .person = 9, .actor = EDITORIAL_ORIGIN_PERSON};
     memcpy(wanted.post_id, post_id, EDITORIAL_ID_BYTES);
-    (void)posting_content_kit_hash(state, post_id, wanted.content_hash);
+    rigor_require(posting_content_kit_hash(state, post_id, wanted.content_hash));
     return wanted;
 }
 
@@ -100,7 +101,7 @@ bool posting_content_kit_post(posting_content_state *state, const editorial_post
 bool posting_content_kit_approve(posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     posting_content_approval found;
     if (!posting_content_approval_of(state, post_id, &found) || found.has_hash == 0) return false;
-    (void)pc_take_approval(state, pc_find_post(state, post_id), found.hash);
+    posting_book_note_approved(state->pubs, post_id, pc_take_approval(state, pc_find_post(state, post_id), found.hash));
     return true;
 }
 

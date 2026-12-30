@@ -73,7 +73,7 @@ __attribute__((warn_unused_result)) uint8_t resv_change_text_problem(const resv_
 void resv_change_decide(const resv_change_world *world, const resv_change_ask *ask, resv_change_plan *plan);
 void resv_change_run(const ev_view *view, const resv_change_ask *ask, ev_out *out);
 void resv_change_booking_identity(resv_request *request);
-__attribute__((warn_unused_result)) bool resv_change_accept(ev_out *out, const resv_change_ask *ask, const resv_change_plan *plan);
-__attribute__((warn_unused_result)) bool resv_change_refuse(ev_out *out, const resv_change_ask *ask, const resv_change_plan *plan);
+void resv_change_accept(ev_out *out, const resv_change_ask *ask, const resv_change_plan *plan);
+void resv_change_refuse(ev_out *out, const resv_change_ask *ask, const resv_change_plan *plan);
 
 #endif

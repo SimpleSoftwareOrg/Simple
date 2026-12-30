@@ -80,9 +80,8 @@ static void signature(model_writer *writer, int64_t nonce) {
     char nonce_text[NUMBER_ROOM];
     uint8_t tag[TAG_BYTES];
     char out[2 * TAG_BYTES];
-    (void)digits_of((uint64_t)nonce, false, nonce_text);
-    message[0] = '\0';
-    strcat(message, nonce_text);
+    size_t digits = digits_of((uint64_t)nonce, false, nonce_text);
+    memcpy(message, nonce_text, digits + 1);
     strcat(message, "4711k3y");
     if (!hmac_sha256((const uint8_t *)"s3cret", 6, (const uint8_t *)message, strlen(message), tag)) writer->overflow = true;
     for (size_t place = 0; place < TAG_BYTES; place++) {

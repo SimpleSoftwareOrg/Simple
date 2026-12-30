@@ -121,8 +121,9 @@ static size_t sum_tail_bytes(const gbp_request_work *work) {
     return total;
 }
 
-static unsigned char *copy_part(unsigned char *dest, core_str_t part) {
-    if (part.len > 0) memcpy(dest, part.ptr, part.len); return dest + part.len;
+static void copy_part(unsigned char **place, core_str_t part) {
+    if (part.len > 0) memcpy(*place, part.ptr, part.len);
+    *place += part.len;
 }
 
 uint32_t gbp_req_tail_bytes(const gbp_request_work *work) {
@@ -142,10 +143,11 @@ void gbp_req_fixed_of(const gbp_request_work *work, const outcall_go *outgoing, 
 }
 
 void gbp_req_tail_of(const gbp_request_work *work, unsigned char *tail) {
-    unsigned char *cursor = copy_part(tail, method_of(work->operation)); cursor = copy_part(cursor, host_of(work->operation));
-    cursor = copy_part(cursor, core_buf_str(&work->path)); cursor = copy_part(cursor, type_of(work->operation));
-    cursor = copy_part(cursor, core_buf_str(&work->auth)); cursor = copy_part(cursor, core_buf_str(&work->capture));
-    (void)copy_part(cursor, core_buf_str(&work->body));
+    unsigned char *cursor = tail;
+    copy_part(&cursor, method_of(work->operation)); copy_part(&cursor, host_of(work->operation));
+    copy_part(&cursor, core_buf_str(&work->path)); copy_part(&cursor, type_of(work->operation));
+    copy_part(&cursor, core_buf_str(&work->auth)); copy_part(&cursor, core_buf_str(&work->capture));
+    copy_part(&cursor, core_buf_str(&work->body));
 }
 
 bool gbp_req_emit_built(gbp_request_work *work, const outcall_go *outgoing, uint64_t go_seq, gbp_request_built *built) {

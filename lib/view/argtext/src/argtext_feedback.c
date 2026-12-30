@@ -81,3 +81,13 @@ args_rc argtext_feedback_line(args_reader *reader, const args_field *field, core
 args_rc argtext_feedback_lines(args_reader *reader, const args_field *field, core_str_t *value) {
     return feedback_text(reader, field, value, true);
 }
+
+core_str_t argtext_feedback_line_or(args_reader *reader, const args_field *field, core_str_t other) {
+    core_str_t read = other;
+    return argtext_feedback_line(reader, field, &read) == ARGS_GIVEN ? read : other;
+}
+
+core_str_t argtext_feedback_lines_or(args_reader *reader, const args_field *field, core_str_t other) {
+    core_str_t read = other;
+    return argtext_feedback_lines(reader, field, &read) == ARGS_GIVEN ? read : other;
+}

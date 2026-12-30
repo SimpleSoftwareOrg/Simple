@@ -270,7 +270,7 @@ static void walk_judge_end(ctest_t *test, const char *when) {
         walk_keep(WALK_RULE_LOST_POST, when, ": it should be gone, is online, and no alert says how to end it");
     }
     if (walk_week_is_left_behind() && lists.neighbours == 0) walk_keep(WALK_RULE_LOST_POST, when, ": the week's other post is approved and not sent");
-    (void)walk_post_tool(test, POSTING_TOOL_SHOW, "");
+    posting_kit_true(test, walk_post_tool(test, POSTING_TOOL_SHOW, ""), __LINE__);
     walk_read_nothing_to_do("show: ");
     if (walk_shown_text(approval_kit_reply()) != walk_now()->draft_text) {
         walk_keep(WALK_RULE_LOST_POST, when, ": show has another text than the one written last");
@@ -464,7 +464,7 @@ static const walk_verdict *walk_judge_with_mode(ctest_t *test, const char *story
     walk_keep_played();
     walk_read_lists(test);
     if (is_strict) walk_keep_played();
-    (void)walk_post_tool(test, POSTING_TOOL_SHOW, "");
+    posting_kit_true(test, walk_post_tool(test, POSTING_TOOL_SHOW, ""), __LINE__);
     walk_read_nothing_to_do("show: ");
     walk_check_reject_show();
     walk_try_steps(test, story);

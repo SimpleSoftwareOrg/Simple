@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/posting/editorial/posting_setup/src/posting_setup_internal.h"
 
 typedef struct posting_setup_work {
@@ -87,8 +88,7 @@ static bool posting_setup_gate_call(const ev_view *view, posting_setup_run *run,
 }
 
 static void posting_setup_dispatch(const ev_view *view, posting_setup_run *run, posting_setup_work *work) {
-    uint16_t slot = 0u;
-    (void)posting_values_narrow_u16(run->action - EDITORIAL_SETUP_TOOL_FIRST, &slot);
+    const uint16_t slot = core_at_most_u16(run->action - EDITORIAL_SETUP_TOOL_FIRST, UINT16_MAX);
     if (!posting_setup_gate_call(view, run, slot)) return;
     if (!posting_setup_open_reader(work, view, run)) {
         posting_setup_finish_fail(run, EDITORIAL_SETUP_OUTCOME_INVALID, POSTING_SETUP_REASON_BAD_ARGS,

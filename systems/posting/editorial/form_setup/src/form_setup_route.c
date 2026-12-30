@@ -1,8 +1,8 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/units.h"
 #include "systems/posting/editorial/form_setup/src/form_setup_internal.h"
-#include "systems/posting/editorial/posting_values/posting_values.h"
 
 static const char *const REMOVE_KEYS[4] = {"kind", "route_id", "channel", "enabled"};
 static const char *const FORM_KEYS[10] = {"kind",       "route_id",  "channel",        "enabled",   "parts",
@@ -14,11 +14,11 @@ static const char *form_setup_address(const form_setup_run *run, editorial_route
     uint64_t route_id = 0u;
     uint64_t channel = 0u;
     if (form_setup_number(run, &routes, &route_id) != FORM_SETUP_GIVEN ||
-        !posting_values_narrow_u16(route_id, &form->route_id)) {
+        !core_narrow_u16(route_id, &form->route_id)) {
         return "Refused: route_id must be 1..64.\n";
     }
     if (form_setup_number(run, &channels, &channel) != FORM_SETUP_GIVEN ||
-        !posting_values_narrow_u8(channel, &form->channel)) {
+        !core_narrow_u8(channel, &form->channel)) {
         return "Refused: channel must be 1..16.\n";
     }
     return NULL;

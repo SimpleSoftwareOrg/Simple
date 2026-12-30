@@ -72,11 +72,6 @@ const posting_ask_outlook *posting_view_after_approve(const posting_view_ctx *ct
     return posting_ask_after_approve(&asked, &ctx->scratch->judge_room, entry, ctx->now_us);
 }
 
-void posting_view_note_refused(const posting_view_ctx *ctx, const posts_entry *entry) {
-    if (entry == NULL || entry->state == 0u) return;
-    (void)posting_facts_may_approve(&ctx->facts, entry);
-}
-
 void posting_view_say_proposed(posting_view_buf *buf, const posting_view_ctx *ctx, const posts_entry *entry, const posting_ask_outlook *after) {
     const posting_when_plan leaves = posting_view_plan_of(ctx->facts.rules, &after->leaves);
     const posting_when_plan plan = posting_facts_proposal_of(&ctx->facts, &ctx->scratch->plan_room, ctx->now_us, entry);

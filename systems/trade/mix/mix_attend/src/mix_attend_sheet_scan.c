@@ -92,7 +92,7 @@ static bool counted(const mix_sales_row *row) {
 
 void mix_attend_sheet_scan(const mix_attend_door_read *read) {
     memset(read->scratch, 0, sizeof *read->scratch);
-    (void)mix_attend_mark_entries(read->book, read->entries, read->scratch->entry);
+    mix_attend_mark_entries(read->book, read->entries, read->scratch->entry);
     read->scratch->pick = mix_scheme_on(read->schemes, read->night);
     for (uint32_t place = 0; place < MIX_SALES_ROWS; place++) {
         const mix_sales_row *row = &read->book->rows[place];

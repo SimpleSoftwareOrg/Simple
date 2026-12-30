@@ -168,10 +168,9 @@ const waits_book *waits_read_book(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(waits_book));
 }
 
-bool waits_emit_over(ev_out *out, const crew_wait_over *event) {
+void waits_emit_over(ev_out *out, const crew_wait_over *event) {
     unsigned char *payload = ev_reserve(out, CREW_KIND_WAIT_OVER, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

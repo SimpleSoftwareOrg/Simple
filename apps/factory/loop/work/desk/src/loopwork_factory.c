@@ -18,7 +18,7 @@ static void loopwork_wish_number(json_writer_t *writer, const char *name, int64_
 
 static bool loopwork_write_wish(const loopwork_wish *wish, core_buf_t *into) {
     json_writer_t writer;
-    (void)json_w_init(&writer, into);
+    json_w_start(&writer, into);
     json_w_begin_object(&writer);
     loopwork_wish_number(&writer, "run", wish->run);
     loopwork_wish_number(&writer, "issue", wish->issue);

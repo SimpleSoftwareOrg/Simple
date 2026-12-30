@@ -48,13 +48,17 @@ void ask_labour_labour_report(const ask_labour_run *run) {
     staff_answered_report answered = {.outcome = STAFF_OUTCOME_READ};
     int32_t first_month = eutime_month_first(eutime_local_day(run->now_s, VENUE_CALENDAR_UTC_OFFSET_S));
     int32_t last_month = 0;
+    args_rc from;
+    args_rc until;
     if (!ask_labour_begin(run, &ask_labour_report_keys)) return;
-    (void)ask_labour_month(run, "month", false, &first_month);
+    from = ask_labour_month(run, "month", false, &first_month);
     last_month = first_month;
-    (void)ask_labour_month(run, "to_month", false, &last_month);
+    until = ask_labour_month(run, "to_month", false, &last_month);
     ask_labour_person(run, &answered.person);
     ask_labour_offset(run, &answered.offset);
-    if (!args_failing(run->reader)) ask_labour_months_ok(run, first_month, last_month);
+    if (from != ARGS_FAILED && until != ARGS_FAILED && !args_failing(run->reader)) {
+        ask_labour_months_ok(run, first_month, last_month);
+    }
     if (ask_labour_refused(run)) return;
     answered.from_day = first_month;
     answered.to_day = eutime_month_next(last_month) - 1;

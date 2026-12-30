@@ -78,8 +78,9 @@ static void ask_labour_approve_month(const ask_labour_run *run, int32_t month) {
 
 void ask_labour_approve_schedule(const ask_labour_run *run) {
     int32_t month = 0;
+    args_rc read;
     if (!ask_labour_begin(run, &ask_labour_approve_keys)) return;
-    (void)ask_labour_month(run, "month", true, &month);
-    if (ask_labour_refused(run)) return;
+    read = ask_labour_month(run, "month", true, &month);
+    if (ask_labour_refused(run) || read != ARGS_GIVEN) return;
     ask_labour_approve_month(run, month);
 }

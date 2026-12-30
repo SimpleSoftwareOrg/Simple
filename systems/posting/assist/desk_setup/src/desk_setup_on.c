@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/posting/assist/desk_setup/src/desk_setup_internal.h"
 
 typedef struct desk_setup_work {
@@ -94,12 +95,12 @@ static bool desk_setup_gate_call(const ev_view *view, desk_setup_run *run, uint1
 void desk_setup_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out) {
     desk_setup_work work;
     desk_setup_run run = {.call = event, .out = out};
-    uint16_t slot = 0u;
+    uint16_t slot;
     (void)head;
     if (view == NULL || event == NULL || out == NULL) return;
     if (!desk_setup_ticket_valid(event) || !desk_setup_address_own(view, event)) return;
     if (event->ticket.tool < ASSIST_SETUP_TOOL_FIRST || event->ticket.tool > ASSIST_SETUP_TOOL_LAST) return;
-    (void)desk_setup_narrow_u16(event->ticket.tool - ASSIST_SETUP_TOOL_FIRST, &slot);
+    slot = core_at_most_u16(event->ticket.tool - ASSIST_SETUP_TOOL_FIRST, ASSIST_SETUP_TOOL_LAST - ASSIST_SETUP_TOOL_FIRST);
     run.action = event->ticket.tool;
     if (!desk_setup_gate_call(view, &run, slot)) return;
     if (!desk_setup_open_reader(&work, view, &run)) {

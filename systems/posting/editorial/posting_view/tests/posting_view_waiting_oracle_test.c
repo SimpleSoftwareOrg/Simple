@@ -218,7 +218,7 @@ static void posting_view_oracle_clear_store(bool with_held) {
     posts_state *posts = posting_view_bench_posts();
     publications_book *pubs = posting_view_bench_pubs();
     if (oracle_prev_held || with_held) {
-        posting_view_bench_reset_facts(&oracle_bench);
+        posting_view_wait_kit_again(&oracle_bench);
         posting_view_wait_kit_channel(1u, "news", 1u, 0u);
         oracle_prev_posts = 0u;
         oracle_prev_pubs = 0u;

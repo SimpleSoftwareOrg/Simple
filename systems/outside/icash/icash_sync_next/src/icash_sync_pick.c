@@ -56,17 +56,16 @@ bool icash_sync_pull_first_page(icash_sync_plan *pick) {
     return true;
 }
 
-static bool completed(const icash_sync_sync *sync, icash_sync_plan *pick, int64_t from_utc, uint32_t offset) {
+static void completed(const icash_sync_sync *sync, icash_sync_plan *pick, int64_t from_utc, uint32_t offset) {
     icash_arg *arg = &pick->arg;
     pick->operation = ICASH_OP_COMPLETED;
     arg->from_utc = from_utc;
     arg->offset = offset;
     arg->mark_utc = offset == 0 && sync->queue_len == 0 ? sync->mark_utc : 0;
-    return true;
 }
 
 static bool next_completed(const icash_sync_sync *sync, icash_sync_plan *pick) {
-    (void)completed(sync, pick, sync->pass_from_utc, sync->pass_offset);
+    completed(sync, pick, sync->pass_from_utc, sync->pass_offset);
     if (sync->pass_pages == 0) return true;
     pick->arg.mark_utc = 0;
     pick->arg.flags = ICASH_ARG_GO_ON;
@@ -139,7 +138,10 @@ static bool pick_due(const icash_sync_sync *sync, const icash_sync_world *world,
         return true;
     }
     if (side_due(sync, sync->pull_wanted, ICASH_SYNC_COUNT_PULL, clock->step_s)) return icash_sync_pull_first_page(pick);
-    if (pass_due(sync, world, clock)) return completed(sync, pick, pass_from(world->money), 0);
+    if (pass_due(sync, world, clock)) {
+        completed(sync, pick, pass_from(world->money), 0);
+        return true;
+    }
     if (side_due(sync, sync->deleted_wanted, ICASH_SYNC_COUNT_DELETED, clock->step_s)) {
         return deleted(pick, before_repeated_hour(clock->now_utc - ICASH_SYNC_DELETED_WINDOW_S), 0);
     }

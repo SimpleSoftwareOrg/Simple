@@ -55,7 +55,7 @@ void publications_offer_tick(publications_book *book) {
     book->offers = 0u;
 }
 
-static bool offer_emit(const publications_record *record, ev_out *out) {
+static void offer_emit(const publications_record *record, ev_out *out) {
     editorial_pub_due due;
     memset(&due, 0, sizeof due);
     memcpy(due.pub_id, record->pub_id, EDITORIAL_ID_BYTES);
@@ -65,7 +65,7 @@ static bool offer_emit(const publications_record *record, ev_out *out) {
     due.attempt = record->attempt;
     due.channel = record->channel;
     due.mode = record->mode;
-    return publications_emit_pub_due(out, &due);
+    publications_emit_pub_due(out, &due);
 }
 
 uint32_t publications_offer_again(const publications_book *book, ev_out *out) {
@@ -75,7 +75,7 @@ uint32_t publications_offer_again(const publications_book *book, ev_out *out) {
     for (uint32_t slot = 0; slot < count && found <= PUBLICATIONS_OFFERS_MAX; slot++) {
         if (!offer_wanted(&book->records[slot])) continue;
         found++;
-        if (found <= PUBLICATIONS_OFFERS_MAX) (void)offer_emit(&book->records[slot], out);
+        if (found <= PUBLICATIONS_OFFERS_MAX) offer_emit(&book->records[slot], out);
     }
     return found;
 }

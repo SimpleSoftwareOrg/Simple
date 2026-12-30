@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/jdom/jdom.h"
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_values/posting_values.h"
@@ -32,7 +33,7 @@ static bool setup_opt_u32(args_reader *reader, const char *name, uint32_t *out) 
                         0, UINT32_MAX};
     uint64_t val = 0u;
     args_rc res = args_u64(reader, &field, &val);
-    return res == ARGS_GIVEN ? posting_values_narrow_u32(val, out) : res == ARGS_ABSENT;
+    return res == ARGS_GIVEN ? core_narrow_u32(val, out) : res == ARGS_ABSENT;
 }
 
 static bool setup_opt_u16(args_reader *reader, const char *name, uint16_t max_val, uint16_t *out) {
@@ -40,7 +41,7 @@ static bool setup_opt_u16(args_reader *reader, const char *name, uint16_t max_va
                         "Refused: descriptor field out of range.\n", 0, max_val};
     uint64_t val = 0u;
     args_rc res = args_u64(reader, &field, &val);
-    return res == ARGS_GIVEN ? posting_values_narrow_u16(val, out) : res == ARGS_ABSENT;
+    return res == ARGS_GIVEN ? core_narrow_u16(val, out) : res == ARGS_ABSENT;
 }
 
 static bool setup_opt_u8(args_reader *reader, const char *name, uint8_t max_val, uint8_t *out) {
@@ -48,7 +49,7 @@ static bool setup_opt_u8(args_reader *reader, const char *name, uint8_t max_val,
                         "Refused: descriptor field out of range.\n", 0, max_val};
     uint64_t val = 0u;
     args_rc res = args_u64(reader, &field, &val);
-    return res == ARGS_GIVEN ? posting_values_narrow_u8(val, out) : res == ARGS_ABSENT;
+    return res == ARGS_GIVEN ? core_narrow_u8(val, out) : res == ARGS_ABSENT;
 }
 
 static bool setup_read_desc_u32s(args_reader *reader, editorial_channel_desc *item) {
@@ -85,7 +86,7 @@ static bool setup_read_desc_langs(args_reader *reader, editorial_channel_desc *i
         if (!json_get_str(json_at(arr, idx), &lang) || !posting_values_valid_lang(lang)) return false;
         memcpy(item->langs + idx * EDITORIAL_LANG_BYTES, lang.ptr, EDITORIAL_LANG_BYTES);
     }
-    return posting_values_narrow_u8(count, &item->lang_count);
+    return core_narrow_u8(count, &item->lang_count);
 }
 
 static bool setup_read_desc_req(args_reader *reader, editorial_channel_desc *item, core_str_t *name) {
@@ -95,32 +96,28 @@ static bool setup_read_desc_req(args_reader *reader, editorial_channel_desc *ite
     args_field fld_sv = {"service", "Refused: service is required (0..8).\n",
                          "Refused: service must be 0..8.\n", "Refused: service must be 0..8.\n",
                          0, EDITORIAL_SERVICES_MAX};
-    uint64_t ch_val = 0u, md_val = 0u, oc_val = 0u, sv_val = 0u;
-    bool enabled = false;
-    (void)args_u64(reader, &SETUP_FIELD_CHANNEL, &ch_val);
-    (void)args_u64(reader, &SETUP_FIELD_MODE, &md_val);
-    (void)args_u64(reader, &fld_oc, &oc_val);
-    (void)args_u64(reader, &fld_sv, &sv_val);
-    (void)args_bool(reader, &SETUP_FIELD_ENABLED, &enabled);
-    (void)args_string(reader, &SETUP_FIELD_NAME, name);
+    uint64_t ch_val = args_u64_or(reader, &SETUP_FIELD_CHANNEL, 0u);
+    uint64_t md_val = args_u64_or(reader, &SETUP_FIELD_MODE, 0u);
+    uint64_t oc_val = args_u64_or(reader, &fld_oc, 0u);
+    uint64_t sv_val = args_u64_or(reader, &fld_sv, 0u);
+    bool enabled = args_bool_or(reader, &SETUP_FIELD_ENABLED, false);
+    *name = args_string_or(reader, &SETUP_FIELD_NAME, *name);
     item->enabled = enabled ? 1u : 0u;
-    return !args_failing(reader) && posting_values_narrow_u8(ch_val, &item->channel) &&
-           posting_values_narrow_u8(md_val, &item->mode) && posting_values_narrow_u8(oc_val, &item->outcome_class) &&
-           posting_values_narrow_u8(sv_val, &item->service);
+    return !args_failing(reader) && core_narrow_u8(ch_val, &item->channel) &&
+           core_narrow_u8(md_val, &item->mode) && core_narrow_u8(oc_val, &item->outcome_class) &&
+           core_narrow_u8(sv_val, &item->service);
 }
 
 bool posting_answer_lines_read_channel(args_reader *reader, editorial_channel_set *item, core_str_t *name) {
-    uint64_t raw_ch = 0u, raw_mode = 0u, raw_lc = 0u;
-    bool enabled = false;
-    (void)args_u64(reader, &SETUP_FIELD_CHANNEL, &raw_ch);
-    (void)args_u64(reader, &SETUP_FIELD_MODE, &raw_mode);
-    (void)args_bool(reader, &SETUP_FIELD_ENABLED, &enabled);
-    (void)args_u64(reader, &SETUP_FIELD_LANG_COUNT, &raw_lc);
-    (void)args_string(reader, &SETUP_FIELD_NAME, name);
+    uint64_t raw_ch = args_u64_or(reader, &SETUP_FIELD_CHANNEL, 0u);
+    uint64_t raw_mode = args_u64_or(reader, &SETUP_FIELD_MODE, 0u);
+    bool enabled = args_bool_or(reader, &SETUP_FIELD_ENABLED, false);
+    uint64_t raw_lc = args_u64_or(reader, &SETUP_FIELD_LANG_COUNT, 0u);
+    *name = args_string_or(reader, &SETUP_FIELD_NAME, *name);
     item->enabled = enabled ? 1u : 0u;
     return !args_failing(reader) && posting_values_valid_name(*name) &&
-           posting_values_narrow_u8(raw_ch, &item->channel) && posting_values_narrow_u8(raw_mode, &item->mode) &&
-           posting_values_narrow_u8(raw_lc, &item->lang_count) && posting_values_narrow_u8(name->len, &item->name_bytes);
+           core_narrow_u8(raw_ch, &item->channel) && core_narrow_u8(raw_mode, &item->mode) &&
+           core_narrow_u8(raw_lc, &item->lang_count) && core_narrow_u8(name->len, &item->name_bytes);
 }
 
 bool posting_answer_lines_read_desc(args_reader *reader, editorial_channel_desc *item, core_str_t *name) {
@@ -148,23 +145,20 @@ const char *posting_answer_lines_setup_desc_limit_err(const editorial_channel_de
 }
 
 bool posting_answer_lines_read_route(args_reader *reader, editorial_route_set *item) {
-    uint64_t route_id = 0u, ch_val = 0u, br_val = 0u, km_val = 0u, lead = 0u, flags = 0u;
-    bool enabled = false;
-    core_str_t lang = {0};
-    (void)args_u64(reader, &SETUP_FIELD_ROUTE_ID, &route_id);
-    (void)args_u64(reader, &SETUP_FIELD_CHANNEL, &ch_val);
-    (void)args_u64(reader, &SETUP_FIELD_BRAND, &br_val);
-    (void)args_u64(reader, &SETUP_FIELD_KIND_MASK, &km_val);
-    (void)args_bool(reader, &SETUP_FIELD_ENABLED, &enabled);
-    (void)args_string(reader, &SETUP_FIELD_LANG, &lang);
-    (void)args_u64(reader, &SETUP_FIELD_LEAD_S, &lead);
-    (void)args_u64(reader, &SETUP_FIELD_ROUTE_FLAGS, &flags);
+    uint64_t route_id = args_u64_or(reader, &SETUP_FIELD_ROUTE_ID, 0u);
+    uint64_t ch_val = args_u64_or(reader, &SETUP_FIELD_CHANNEL, 0u);
+    uint64_t br_val = args_u64_or(reader, &SETUP_FIELD_BRAND, 0u);
+    uint64_t km_val = args_u64_or(reader, &SETUP_FIELD_KIND_MASK, 0u);
+    bool enabled = args_bool_or(reader, &SETUP_FIELD_ENABLED, false);
+    core_str_t lang = args_string_or(reader, &SETUP_FIELD_LANG, (core_str_t){0});
+    uint64_t lead = args_u64_or(reader, &SETUP_FIELD_LEAD_S, 0u);
+    uint64_t flags = args_u64_or(reader, &SETUP_FIELD_ROUTE_FLAGS, 0u);
     if (args_failing(reader) || !posting_values_valid_lang(lang)) return false;
     item->enabled = enabled ? 1u : 0u;
     memcpy(item->lang, lang.ptr, EDITORIAL_LANG_BYTES);
-    return posting_values_narrow_u16(route_id, &item->route_id) && posting_values_narrow_u8(ch_val, &item->channel) &&
-           posting_values_narrow_u8(br_val, &item->brand) && posting_values_narrow_u8(km_val, &item->kind_mask) &&
-           posting_values_narrow_u32(lead, &item->lead_s) && posting_values_narrow_u8(flags, &item->flags);
+    return core_narrow_u16(route_id, &item->route_id) && core_narrow_u8(ch_val, &item->channel) &&
+           core_narrow_u8(br_val, &item->brand) && core_narrow_u8(km_val, &item->kind_mask) &&
+           core_narrow_u32(lead, &item->lead_s) && core_narrow_u8(flags, &item->flags);
 }
 
 enum { ROUTE_ID_FIELDS = 2 };
@@ -178,7 +172,7 @@ static bool setup_parse_one_route_item(const json_value_t *obj, uint8_t *kind_ou
     if (kind_val == NULL || str_val == NULL || !json_get_u64(kind_val, &raw_kind)) return false;
     if (raw_kind < 1u || raw_kind > EDITORIAL_ROUTE_ID_KIND_MAX) return false;
     if (!json_get_str(str_val, val_out) || !posting_values_valid_route_val(*val_out)) return false;
-    return posting_values_narrow_u8(raw_kind, kind_out);
+    return core_narrow_u8(raw_kind, kind_out);
 }
 
 static void setup_store_rid_lens(editorial_route_ids_set *item, const uint8_t *lens) {
@@ -197,13 +191,13 @@ bool posting_answer_lines_setup_collect_route_ids(args_reader *reader, editorial
     for (size_t idx = 0u; idx < count; idx++) {
         core_str_t val = {0};
         if (!setup_parse_one_route_item(json_at(arr, idx), &item->kinds[idx], &val)) return false;
-        (void)posting_values_narrow_u8(val.len, &lens[idx]);
+        lens[idx] = core_at_most_u8(val.len, EDITORIAL_ROUTE_ID_BYTES_MAX);
         memcpy(emit_buf + offset, val.ptr, val.len);
         offset += lens[idx];
     }
     setup_store_rid_lens(item, lens);
     *tail_len = offset;
-    return posting_values_narrow_u8(count, &item->id_count);
+    return core_narrow_u8(count, &item->id_count);
 }
 
 static bool setup_is_id_text(core_str_t value, bool only_digits) {

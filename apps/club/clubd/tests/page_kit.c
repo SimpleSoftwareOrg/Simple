@@ -143,11 +143,9 @@ uint32_t page_kit_people_known(void) {
     return bytes == sizeof *people ? venue_people_count(people) : 0;
 }
 
-static bool page_kit_state_line(void *context, bool error, core_str_t text) {
-    core_buf_t *lines = context;
-    core_buf_put_str(lines, text);
-    core_buf_put_char(lines, '\n');
-    return !error;
+static void page_kit_state_line(void *context, clubd_line *line) {
+    core_buf_put_str(context, line->text);
+    if (!line->error) core_buf_put_char(context, '\n');
 }
 
 static bool page_kit_states(page_kit_record *record) {

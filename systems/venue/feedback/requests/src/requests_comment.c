@@ -23,14 +23,14 @@ static requests_problem comment_problem(const requests_ask *ask, const feedback_
     return problem;
 }
 
-static bool comment_emit(ev_out *out, const requests_ask *ask, const feedback_comment *event) {
+static void comment_emit(ev_out *out, const requests_ask *ask, const feedback_comment *event) {
     feedback_commented commented = {.comment = ask->book->n_comments + 1u, .request = event->request,
                                     .author = ask->call->ticket.person, .text_bytes = event->text_bytes};
     unsigned char *tail = requests_emit_commented(out, &commented, event->text_bytes);
-    if (tail == NULL) return false;
+    if (tail == NULL) return;
     requests_put_tail(tail, ask);
     ev_commit(out);
-    return requests_changed(out, ask, event->request);
+    requests_changed(out, ask, event->request);
 }
 
 void requests_on_comment(const ev_view *view, const ev_head *head, const feedback_comment *event, ev_out *out) {
@@ -38,11 +38,11 @@ void requests_on_comment(const ev_view *view, const ev_head *head, const feedbac
     requests_problem problem;
     requests_start(&ask, view, head, &event->call);
     if (ask.book == NULL || !requests_call_holds(&event->call)) return;
-    (void)requests_split(view, event->text_bytes, 0, &ask);
+    requests_split(view, event->text_bytes, 0, &ask);
     problem = comment_problem(&ask, event);
     if (problem.reason != REQUESTS_NO_PROBLEM) {
-        (void)requests_refuse(out, &ask, event->request, &problem);
+        requests_refuse(out, &ask, event->request, &problem);
         return;
     }
-    (void)comment_emit(out, &ask, event);
+    comment_emit(out, &ask, event);
 }

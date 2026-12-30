@@ -59,7 +59,7 @@ uint32_t limits_place(const limits_account *account, uint8_t window, uint8_t gro
 static void follow(const limits_account *account, limits_row *row, int64_t now_us) {
     paceline_rule rule = limits_rule(account);
     paceline_reading reading = limits_reading(row);
-    (void)paceline_follow(&rule, &row->line, &reading, now_us);
+    paceline_note(&rule, &row->line, &reading, now_us);
 }
 
 static void forget_word(limits_account *account, int64_t now_us) {

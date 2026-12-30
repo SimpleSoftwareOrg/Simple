@@ -72,7 +72,8 @@ void costs_on_seat_ended(const ev_view *view, const ev_head *head, const crew_se
     costs_book_on_seat_ended(turn.after, head, event);
     run = costs_find_run(turn.after, event->run);
     costs_row_to_cost_event(run, &cost);
-    if (costs_emit_seat_cost(out, &cost)) costs_book_on_cost(turn.after, head, &cost);
+    costs_emit_seat_cost(out, &cost);
+    costs_book_on_cost(turn.after, head, &cost);
     maybe_emit_goal_over(&turn, run->goal, &over_emitted);
 }
 
@@ -92,7 +93,8 @@ static void apply_split_part(const costs_turn *turn, const costs_split_note *not
     costs_apply_share(turn->after, run, share_ppm);
     if (emitted->costs >= COSTS_EMIT_MOST) return;
     costs_row_to_cost_event(run, &cost);
-    if (costs_emit_seat_cost(turn->out, &cost)) emitted->costs++;
+    costs_emit_seat_cost(turn->out, &cost);
+    emitted->costs++;
     maybe_emit_goal_over(turn, run->goal, &emitted->overs);
 }
 
@@ -132,5 +134,5 @@ void costs_on_purse_used(const ev_view *view, const ev_head *head, const crew_pu
     after_run = costs_find_run(turn.after, event->run);
     if (after_run == NULL || after_run->ended == 0 || !run_money_changed(after_run, was_known, old_money)) return;
     costs_row_to_cost_event(after_run, &cost);
-    (void)costs_emit_seat_cost(out, &cost);
+    costs_emit_seat_cost(out, &cost);
 }

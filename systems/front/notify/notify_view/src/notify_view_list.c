@@ -13,8 +13,7 @@ typedef struct notify_view_paging {
 
 static size_t notify_view_matched(const alerts_list *list, const alerts_filter *filter) {
     alerts_page page = {.ids = NULL, .cap = 0, .skip = 0};
-    (void)alerts_list_page(list, filter, &page);
-    return page.matched;
+    return alerts_list_page(list, filter, &page) ? page.matched : 0;
 }
 
 static size_t notify_view_page(const alerts_list *list, const alerts_filter *filter, size_t skip, uint32_t *ids) {

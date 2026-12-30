@@ -9,7 +9,8 @@
 #include "apps/club/app/tests/club_life_google.h"
 #include "apps/club/app/tests/club_life_hands.h"
 #include "apps/club/app/tests/club_order_kit.h"
-#include "systems/posting/editorial/posting_values/posting_values.h"
+#include "lib/base/core/narrow.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     LIFE_TEXT_BYTES = 2048,
@@ -244,8 +245,8 @@ static bool life_credentials(uint32_t has) {
     core_str_t reader = hostsim_setting("reader_client_id");
     uint16_t bytes[3];
     int written;
-    if (!posting_values_narrow_u16(issuer.len, &bytes[0]) || !posting_values_narrow_u16(audience.len, &bytes[1])) return false;
-    if (!posting_values_narrow_u16(reader.len, &bytes[2])) return false;
+    if (!core_narrow_u16(issuer.len, &bytes[0]) || !core_narrow_u16(audience.len, &bytes[1])) return false;
+    if (!core_narrow_u16(reader.len, &bytes[2])) return false;
     written = snprintf(life_text, sizeof life_text,
                        "ACCESS_ISSUER=%.*s\nACCESS_AUDIENCE=%.*s\nACCESS_READER_CLIENT_ID=%.*s\n"
                        "ACCESS_MODE=enforce\nCLUB_OWNERS=caller01@example.org\n%s%s%s%s%s%s",
@@ -332,7 +333,7 @@ static void life_turn_to_the_last_page(const char *arguments) {
     const char *from = strstr(life_reply, "again with from=");
     for (uint32_t page = 0; page < LIFE_LIST_PAGES && from != NULL; page++) {
         (void)snprintf(next, sizeof next, "%s,\"from\":%lu", arguments, strtoul(from + strlen("again with from="), NULL, 10));
-        (void)club_life_call_once("posting", next);
+        testfit_sure(club_life_call_once("posting", next) || life_reply[0] != '\0');
         from = strstr(life_reply, "again with from=");
     }
 }

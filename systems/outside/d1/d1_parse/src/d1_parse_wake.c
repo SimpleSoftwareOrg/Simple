@@ -24,14 +24,15 @@ d1_parse_room *d1_parse_room_of(ev_out *out) {
     return room;
 }
 
-static d1_parse_room *begin(const ev_view *view, const ev_head *head, ev_out *out) {
+static void begin(const ev_view *view, const ev_head *head, ev_out *out) {
     d1_parse_room *room = d1_parse_room_of(out);
     const d1_parse_walk *walk = d1_parse_read_walk(view);
-    if (room == NULL || walk == NULL) return NULL;
+    if (room == NULL) return;
+    room->begun = false;
+    if (walk == NULL) return;
     memcpy(&room->after, walk, sizeof room->after);
     room->head = *head;
     room->begun = true;
-    return room;
 }
 
 static d1_parse_room *after_of(ev_out *out) {
@@ -73,27 +74,30 @@ static void post_step(const ev_view *view, ev_out *out) {
 }
 
 void d1_parse_on_answered(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out) {
-    d1_parse_room *room = begin(view, head, out);
+    begin(view, head, out);
+    d1_parse_room *room = after_of(out);
     if (room != NULL) d1_parse_walk_on_answered(&room->after, head, event);
     d1_parse_answered_decide(view, head, event, out);
     post_step(view, out);
 }
 
 void d1_parse_on_parse_slice(const ev_view *view, const ev_head *head, const d1_parse_slice *event, ev_out *out) {
-    d1_parse_room *room = begin(view, head, out);
+    begin(view, head, out);
+    d1_parse_room *room = after_of(out);
     if (room != NULL) d1_parse_walk_on_parse_slice(&room->after, head, event);
     d1_parse_slice_decide(view, head, event, out);
     if (room != NULL) clockwake_after_tick(out, D1_CLOCK_WAKE, need_after(out), &(clock_tick){.at_s = room->after.tick_at_s});
 }
 
 void d1_parse_on_step_refused(const ev_view *view, const ev_head *head, const ev_step_refused *event, ev_out *out) {
-    (void)begin(view, head, out);
+    begin(view, head, out);
     d1_parse_refused_decide(view, head, event, out);
     post_step(view, out);
 }
 
 void d1_parse_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
-    d1_parse_room *room = begin(view, head, out);
+    begin(view, head, out);
+    d1_parse_room *room = after_of(out);
     if (room != NULL) d1_parse_walk_on_clock_tick(&room->after, head, event);
     d1_parse_tick_decide(view, head, event, out);
     if (room != NULL && !room->sliced) clockwake_after_tick(out, D1_CLOCK_WAKE, need_after(out), event);

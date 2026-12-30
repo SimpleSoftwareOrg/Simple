@@ -24,6 +24,6 @@ __attribute__((warn_unused_result)) size_t brief_trimmed(const char *bytes, size
 __attribute__((warn_unused_result)) bool brief_shows(const char *bytes, size_t len);
 __attribute__((warn_unused_result)) size_t brief_line_stop(const char *bytes, size_t len);
 void brief_quote(brief_writer *writer, const char *bytes, size_t len);
-__attribute__((warn_unused_result)) size_t brief_items(brief_writer *writer, const char *body, const brief_done *done);
+void brief_items(brief_writer *writer, const char *body, const brief_done *done);
 
 #endif

@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/viva/viva_sync/tests/viva_sync_bench.h"
 
 enum { BENCH_AREA_BYTES = 65536, BENCH_JOURNAL_BYTES = 4194304, MICROS = 1000000 };
@@ -32,7 +33,7 @@ static void refuser_on_record(const ev_view *view, const ev_head *head, const un
     (void)view;
     (void)head;
     (void)payload;
-    if (refusing) (void)ev_reserve(out, VIVA_UNSURE, VIVA_UNSURE_BYTES);
+    if (refusing) testfit_sure(ev_reserve(out, VIVA_UNSURE, VIVA_UNSURE_BYTES) == NULL);
 }
 
 static const ev_handler refuser_handlers[] = {

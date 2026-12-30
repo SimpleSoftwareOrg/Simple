@@ -272,23 +272,26 @@ static const char *way_of_a_text_on_its_way(const approval_words_post *post, con
            " it says where the post stands.";
 }
 
-static bool closed_for_edit_says(posting_view_buf *buf, const approval_words_post *post, bool all_quiet) {
+static const char *closed_for_edit_words(const approval_words_post *post, bool all_quiet) {
     posting_content_approval found;
     const char *on_its_way;
-    if (post->state != EDITORIAL_POST_APPROVED_STATE && post->state != EDITORIAL_POST_SCHEDULED_STATE) return false;
-    if (post->content == NULL || post->channel < 1u || post->channel > POSTING_CONTENT_CHANNELS_CAP) return false;
-    if (!posting_content_approval_of(post->content, post->post_id, &found)) return false;
+    if (post->state != EDITORIAL_POST_APPROVED_STATE && post->state != EDITORIAL_POST_SCHEDULED_STATE) return NULL;
+    if (post->content == NULL || post->channel < 1u || post->channel > POSTING_CONTENT_CHANNELS_CAP) return NULL;
+    if (!posting_content_approval_of(post->content, post->post_id, &found)) return NULL;
     on_its_way = way_of_a_text_on_its_way(post, &found);
-    posting_view_buf_cstr(buf, on_its_way != NULL ? on_its_way : way_to_a_new_text(post, &found, all_quiet));
-    return true;
+    return on_its_way != NULL ? on_its_way : way_to_a_new_text(post, &found, all_quiet);
 }
 
-bool approval_words_closed_for_edit(posting_view_buf *buf, const approval_words_post *post) {
-    return closed_for_edit_says(buf, post, false);
+void approval_words_closed_for_edit(posting_view_buf *buf, const approval_words_post *post) {
+    const char *words = closed_for_edit_words(post, false);
+    if (words != NULL) posting_view_buf_cstr(buf, words);
 }
 
 bool approval_words_closed_for_edit_quiet(posting_view_buf *buf, const approval_words_post *post, bool all_quiet) {
-    return closed_for_edit_says(buf, post, all_quiet);
+    const char *words = closed_for_edit_words(post, all_quiet);
+    if (words == NULL) return false;
+    posting_view_buf_cstr(buf, words);
+    return true;
 }
 
 bool approval_words_call_without_number(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]) {

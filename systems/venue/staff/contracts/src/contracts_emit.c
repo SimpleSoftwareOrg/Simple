@@ -2,22 +2,22 @@
 
 #include "systems/venue/staff/contracts/src/contracts_glue.h"
 
-bool contracts_answer(ev_out *out, const contracts_request *request, const contracts_result *result) {
+void contracts_answer(ev_out *out, const contracts_request *request, const contracts_result *result) {
     staff_answered_records answered = {.call = *request->call, .person = result->person,
                                        .month_day = result->month_day, .shifts = result->shifts,
                                        .minutes = result->minutes, .contract = result->contract,
                                        .position = result->position, .role = result->role, .late = result->late,
                                        .outcome = result->outcome, .reason = result->reason};
-    return contracts_emit_answered(out, &answered);
+    contracts_emit_answered(out, &answered);
 }
 
-bool contracts_refuse(ev_out *out, const contracts_request *request, const contracts_result *result) {
+void contracts_refuse(ev_out *out, const contracts_request *request, const contracts_result *result) {
     staff_contract_refusal refusal = {.subject = result->subject, .command = request->command,
                                       .reason = result->reason, .person = result->person};
     contracts_result refused = *result;
-    if (!contracts_emit_rejected(out, &refusal)) return false;
+    if (!contracts_emit_rejected(out, &refusal)) return;
     refused.outcome = STAFF_OUTCOME_REFUSED;
-    return contracts_answer(out, request, &refused);
+    contracts_answer(out, request, &refused);
 }
 
 staff_contract contracts_contract_of_request(const staff_put_contract *event) {

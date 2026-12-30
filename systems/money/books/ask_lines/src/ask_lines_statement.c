@@ -50,8 +50,10 @@ static void ask_lines_owned(const ask_lines_run *run, ask_lines_statement_args *
 
 static void ask_lines_statement_days(args_reader *reader, ask_lines_statement_args *given) {
     books_submit_statement *request = &given->request;
-    given->has_from = ask_lines_day(reader, "", "from_date", &request->from_day) == ARGS_GIVEN;
-    given->has_to = ask_lines_day(reader, "", "to_date", &request->to_day) == ARGS_GIVEN;
+    request->from_day = ask_lines_day(reader, "", "from_date");
+    request->to_day = ask_lines_day(reader, "", "to_date");
+    given->has_from = request->from_day != 0;
+    given->has_to = request->to_day != 0;
     given->has_opening = ask_lines_balance(reader, "", "opening", &request->opening_cents) == ARGS_GIVEN;
     given->has_closing = ask_lines_balance(reader, "", "closing", &request->closing_cents) == ARGS_GIVEN;
 }
@@ -67,9 +69,9 @@ static void ask_lines_count(args_reader *reader, ask_lines_statement_args *given
 static void ask_lines_files(const ask_lines_run *run, ask_lines_statement_args *given) {
     args_field field = {.name = "entered", .wrong = "entered: give file or typed."};
     argpick_choice choice = {.words = &ask_lines_entered};
-    (void)ask_lines_file(run, "file_id", &given->request.file);
+    ask_lines_file(run, "file_id", &given->request.file);
     if (argpick_exact_word(run->reader, &field, &choice) == ARGS_GIVEN) given->entered = (uint8_t)(choice.choice + 1u);
-    (void)ask_lines_file(run, "source_file_id", &given->request.source_file);
+    ask_lines_file(run, "source_file_id", &given->request.source_file);
 }
 
 static void ask_lines_only_file(args_reader *reader, const ask_lines_statement_args *given) {
@@ -107,7 +109,7 @@ static void ask_lines_statement_args_of(const ask_lines_run *run, ask_lines_stat
     args_field account = {.name = "account", .missing = "account: required."};
     const json_value_t *value = NULL;
     ask_lines_known(run, names, sizeof names / sizeof names[0]);
-    if (args_presence(run->reader, &account, &value) == ARGS_GIVEN) (void)ask_lines_account(run, &given->request.account);
+    if (args_presence(run->reader, &account, &value) == ARGS_GIVEN) ask_lines_account(run, &given->request.account);
     ask_lines_owned(run, given);
     ask_lines_statement_days(run->reader, given);
     ask_lines_count(run->reader, given);

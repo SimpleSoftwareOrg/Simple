@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/sim/testfit/testfit.h"
+#include "rt/require.h"
 #include "systems/money/books/view_devices/tests/view_devices_bench.h"
 #include "systems/money/books/view_devices/tests/view_devices_fuzz_seed.h"
 
@@ -58,7 +59,7 @@ static void seed_devices(fuzz_cursor *source) {
         serial[7] = testfit_ascii('0' + place);
         seed.serial = serial;
         if (seed.until != NULL && when > 1u) seed.until = NULL;
-        (void)devices_device(&seed);
+        rigor_require(devices_device(&seed) != 0u);
     }
 }
 
@@ -94,14 +95,14 @@ static void seed_sales(fuzz_cursor *source) {
                              .tip = (int32_t)(devices_fuzz_word(source) % 90000u)};
         devices_sale refund = {.night = day, .register_kind = testfit_u8(1u + devices_fuzz_pick(source, 3)),
                                .cash = (int32_t)(devices_fuzz_word(source) % 5000u), .refund = true};
-        (void)devices_receipt(&sale);
-        if (devices_fuzz_pick(source, 6) == 0u) (void)devices_receipt(&refund);
+        rigor_require(devices_receipt(&sale));
+        if (devices_fuzz_pick(source, 6) == 0u) rigor_require(devices_receipt(&refund));
     }
 }
 
 static void seed_marks(fuzz_cursor *source) {
     if (devices_fuzz_pick(source, 3) != 0u) return;
-    (void)devices_waive(months[devices_fuzz_pick(source, 4)], testfit_u8(devices_fuzz_pick(source, 3)), testfit_u8(devices_fuzz_pick(source, 3)));
+    rigor_require(devices_waive(months[devices_fuzz_pick(source, 4)], testfit_u8(devices_fuzz_pick(source, 3)), testfit_u8(devices_fuzz_pick(source, 3))));
 }
 
 static void seed_damage(fuzz_cursor *source) {

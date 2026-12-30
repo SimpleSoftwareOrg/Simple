@@ -53,12 +53,11 @@ static uint64_t pc_mark_of(const posting_content_state *state, const posting_con
     uint8_t parts[POSTING_PICTURES_PER_POST * SHA256_BYTES] = {0};
     uint8_t digest[SHA256_BYTES] = {0};
     uint64_t mark = 0;
+    size_t index = 0;
     posting_pictures_addresses(posting_content_pictures_of(state, post->event_id), post->images, post->image_count, urls);
-    for (size_t index = 0; index < POSTING_PICTURES_PER_POST; index++) {
-        (void)sha256_of(urls[index].len > 0 ? urls[index].ptr : "", urls[index].len, parts + index * SHA256_BYTES);
-    }
-    (void)sha256_of(parts, sizeof parts, digest);
-    memcpy(&mark, digest, sizeof mark);
+    while (index < POSTING_PICTURES_PER_POST &&
+           sha256_of(urls[index].len > 0 ? urls[index].ptr : "", urls[index].len, parts + index * SHA256_BYTES)) index++;
+    if (index == POSTING_PICTURES_PER_POST && sha256_of(parts, sizeof parts, digest)) memcpy(&mark, digest, sizeof mark);
     return mark;
 }
 

@@ -98,7 +98,8 @@ static void tell_stop(icash_sync_after *after, uint32_t which, const icash_sync_
     bool cut = doubt != NULL && doubt->cuts >= ICASH_SYNC_ADD_CUTS;
     pos_failure stopped = failure_of(found, cut ? POS_REASON_CUT_LIST : POS_REASON_NOT_THERE);
     bool item = which == ICASH_SYNC_ADD_ITEM;
-    if (item ? !icash_sync_emit_change_refused(out, &stopped) : !icash_sync_emit_category_refused(out, &stopped)) return;
+    if (item) icash_sync_emit_change_refused(out, &stopped);
+    else icash_sync_emit_category_refused(out, &stopped);
     if (after != NULL) icash_sync_doubt_told(&after->sync, which, &stopped);
     raise_stop(out, which, found);
 }

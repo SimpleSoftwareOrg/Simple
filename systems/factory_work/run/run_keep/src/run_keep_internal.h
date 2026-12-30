@@ -65,9 +65,9 @@ __attribute__((warn_unused_result)) bool run_keep_emit_kill(ev_out *out, const p
 __attribute__((warn_unused_result)) run_after *run_keep_begin(const ev_view *view, const ev_head *head, ev_out *out);
 __attribute__((warn_unused_result)) run_after *run_keep_after_of(ev_out *out);
 __attribute__((warn_unused_result)) bool run_keep_tail_of(const run_table *table, const run_wanted *event, ev_bytes tail, run_keep_tail *into);
-__attribute__((warn_unused_result)) bool run_keep_send_start(ev_out *out, const proc_start_wanted *start, const run_keep_tail *tail);
-__attribute__((warn_unused_result)) bool run_keep_send_refused(ev_out *out, const run_refused *event);
-__attribute__((warn_unused_result)) bool run_keep_send_lost(ev_out *out, const run_lost *event);
+void run_keep_send_start(ev_out *out, const proc_start_wanted *start, const run_keep_tail *tail);
+void run_keep_send_refused(ev_out *out, const run_refused *event);
+void run_keep_send_lost(ev_out *out, const run_lost *event);
 __attribute__((warn_unused_result)) bool run_keep_send_kill(ev_out *out, const proc_kill_wanted *event);
 
 void run_keep_on_wanted(const ev_view *view, const ev_head *head, const run_wanted *event, ev_out *out);

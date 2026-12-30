@@ -23,6 +23,16 @@ void starter_wait(starter *self, bool longer) {
     self->state = STARTER_WAITS;
 }
 
+static void note_left(starter *self, const char *name, const verbook_digest *digest) {
+    uint32_t place = 0;
+    while (self->note.left.count == STARTER_SYSTEMS && place < STARTER_SYSTEMS) {
+        const starter_part part = self->note.left.rows[place];
+        if (starter_shelf_of(self, core_str_from_cstr(part.name)) == NULL) starter_part_drop(&self->note.left, core_str_from_cstr(part.name));
+        place++;
+    }
+    if (!starter_part_put(&self->note.left, core_str_from_cstr(name), digest)) starter_says(self, "a system cannot be kept back: ", name);
+}
+
 static void leave_system(starter *self, const starter_part *part) {
     const core_str_t name = core_str_from_cstr(part->name);
     const starter_act act = starter_act_now(self, 0, "the program crashed with it");
@@ -32,7 +42,7 @@ static void leave_system(starter *self, const starter_part *part) {
     uint64_t tried = 0;
     if (shelf == NULL || !starter_shelf_current(shelf, &current)) return;
     if (!last && (!starter_same(&current, &part->digest) || starter_shelf_back(shelf, &act, &tried))) return;
-    (void)starter_part_put(&self->note.left, name, &current);
+    note_left(self, part->name, &current);
 }
 
 static void leave_systems(starter *self) {
@@ -94,11 +104,12 @@ static void attach(starter *self, const starter_part *part) {
     if (!starter_shelf_take(shelf, &act, &part->digest)) starter_says(self, "an attached system is not taken: ", shelf->said);
 }
 
-static void detach(starter *self, core_str_t name) {
+static void detach(starter *self, const starter_part *part) {
+    const core_str_t name = core_str_from_cstr(part->name);
     const starter_shelf *shelf = starter_shelf_of(self, name);
     verbook_digest current = {0};
     starter_part_drop(&self->note.attached, name);
-    if (shelf != NULL && starter_shelf_current(shelf, &current)) (void)starter_part_put(&self->note.left, name, &current);
+    if (shelf != NULL && starter_shelf_current(shelf, &current)) note_left(self, part->name, &current);
 }
 
 static bool obey(starter *self, const starter_word *word) {
@@ -106,7 +117,7 @@ static bool obey(starter *self, const starter_word *word) {
     if (ready) self->note.stage = STARTER_READY;
     if (word->say == STARTER_SAYS_ENDING && self->note.why == STARTER_WHY_NOT) self->note.why = STARTER_WHY_PROGRAM;
     if (word->say == STARTER_SAYS_ATTACHED) attach(self, &word->part);
-    if (word->say == STARTER_SAYS_DETACHED) detach(self, core_str_from_cstr(word->part.name));
+    if (word->say == STARTER_SAYS_DETACHED) detach(self, &word->part);
     return ready || (word->say != STARTER_NOTHING && word->say != STARTER_SAYS_READY);
 }
 
@@ -130,9 +141,13 @@ static bool other_wanted(starter *self) {
     return starter_wanted(self, &wanted) && !starter_same(&wanted, &self->note.digest);
 }
 
-bool starter_ordered(starter *self) {
+void starter_note_order(starter *self) {
     const bool finishes = self->state == STARTER_ENDING && self->note.why == STARTER_WHY_PERSON;
     if (!finishes && self->note.stage != STARTER_IDLE && other_wanted(self)) self->note.why = STARTER_WHY_OTHER;
+}
+
+bool starter_ordered(starter *self) {
+    starter_note_order(self);
     return self->note.why == STARTER_WHY_OTHER;
 }
 
@@ -289,7 +304,9 @@ void starter_end_program(starter *self) {
 }
 
 void starter_close(starter *self) {
-    if (self->listener.sys != NULL) (void)punix_close(&self->listener);
+    if (self->listener.sys != NULL && punix_is_listening(&self->listener) && punix_close(&self->listener) != PUNIX_OK) {
+        starter_says(self, "the socket is not closed", NULL);
+    }
     starter_program_forget(&self->program);
     starter_unload(self);
 }

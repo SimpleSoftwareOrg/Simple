@@ -22,7 +22,7 @@ void d1_request_param_text(json_writer_t *writer, core_str_t text) {
 
 void d1_request_body_open(d1_request_work *work, core_str_t sql) {
     json_writer_t *writer = &work->writer;
-    (void)json_w_init(writer, &work->json);
+    json_w_start(writer, &work->json);
     json_w_begin_object(writer);
     json_w_key(writer, literal("sql"));
     json_w_string(writer, sql);

@@ -37,11 +37,14 @@ void supply_report_fail_text(const supply_report_run *run, const char *text) {
     supply_report_reply(run, fill_text, &shown, 1);
 }
 
-bool supply_report_refused(const supply_report_run *run) {
-    core_str_t text;
-    if (!args_failing(run->reader)) return false;
-    text = core_buf_str(run->reader->text);
+void supply_report_say_failure(const supply_report_run *run) {
+    core_str_t text = core_buf_str(run->reader->text);
     supply_report_reply(run, fill_text, &text, 1);
+}
+
+bool supply_report_refused(const supply_report_run *run) {
+    if (!args_failing(run->reader)) return false;
+    supply_report_say_failure(run);
     return true;
 }
 

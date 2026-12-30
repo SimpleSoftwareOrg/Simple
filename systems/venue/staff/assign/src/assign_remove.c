@@ -59,10 +59,10 @@ void assign_on_remove(const ev_view *view, const ev_head *head, const staff_shif
     if (!assign_key_open(&run, view, event, STAFF_SHIFT_COMMAND_REMOVE)) return;
     problem = remove_problem(&run, &item);
     if (problem.reason != 0) {
-        (void)assign_refuse(out, &run.request, &problem);
+        assign_refuse(out, &run.request, &problem);
         return;
     }
     emitted = leaves_tombstone(&run.scope, &item) ? bury_default(out, &run, &item) : drop_row(out, &run);
     result.place = (assign_problem){.position = event->position, .slot = event->slot};
-    if (emitted) (void)assign_answer(out, &run.request, &result);
+    if (emitted) assign_answer(out, &run.request, &result);
 }

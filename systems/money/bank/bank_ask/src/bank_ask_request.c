@@ -104,16 +104,17 @@ static void bank_ask_invoices(const bank_ask_run *run, bank_payreq_request *requ
 void bank_ask_request_payment(const bank_ask_run *run) {
     bank_ask_asking asking = {.payee = NULL};
     int64_t cents = 0;
+    bool given = false;
     memset(&asking.request, 0, sizeof asking.request);
     asking.request.call = *run->call;
     bank_ask_known(run, bank_ask_request_names, sizeof bank_ask_request_names / sizeof bank_ask_request_names[0]);
     bank_ask_beneficiary(run, &asking);
-    (void)argnum_euro_9(run->reader, &bank_ask_amount_field, &cents);
-    (void)argtext_printable(run->reader, &bank_ask_reason_field, &asking.reason);
+    given = argnum_euro_9(run->reader, &bank_ask_amount_field, &cents) == ARGS_GIVEN &&
+            core_narrow_i32(cents, &asking.request.amount_cents);
+    asking.reason = argtext_printable_or(run->reader, &bank_ask_reason_field, asking.reason);
     bank_ask_due(run, &asking.request);
     bank_ask_invoices(run, &asking.request);
-    if (bank_ask_refused(run)) return;
-    if (!core_narrow_i32(cents, &asking.request.amount_cents)) return;
+    if (bank_ask_refused(run) || !given) return;
     if (!core_narrow_u16(asking.reason.len, &asking.request.reason_len)) return;
     bank_ask_send_request(run, &asking);
 }

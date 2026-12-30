@@ -58,7 +58,7 @@ static bool take_lock(starter *self) {
 static uint64_t key_of(core_str_t folder) {
     uint8_t digest[SHA256_BYTES] = {0};
     uint64_t key = 0;
-    (void)sha256_of(folder.ptr, folder.len, digest);
+    sha256_must(folder.ptr, folder.len, digest);
     for (size_t index = 0; index < KEY_BYTES; index++) key = key << BYTE_BITS | digest[index];
     return key;
 }

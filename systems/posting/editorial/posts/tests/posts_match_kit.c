@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "rt/require.h"
 #include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 #include "systems/posting/shared/posting_pub_derive/posting_pub_derive.h"
 
@@ -89,10 +90,12 @@ bool posts_match_same_hash(uint32_t post_number) {
 static posts_match_refused posts_match_live(const posts_entry *entry) {
     editorial_pub_due due = {.due_utc = 1800001000, .revision = entry->revision, .attempt = 1, .channel = entry->channel, .mode = 1};
     editorial_pub_live live = {.live_utc = 1800001000, .channel = entry->channel, .actor = 3, .confirmed = 1};
-    (void)publications_key(entry->post_id, entry->revision, entry->channel, live.pub_id);
+    posts_match_refused refused;
+    rigor_require(publications_key(entry->post_id, entry->revision, entry->channel, live.pub_id));
     memcpy(due.pub_id, live.pub_id, sizeof due.pub_id);
     memcpy(due.post_id, entry->post_id, sizeof due.post_id);
-    (void)posts_match_fold(EDITORIAL_PUB_DUE, &due, sizeof due);
+    refused = posts_match_fold(EDITORIAL_PUB_DUE, &due, sizeof due);
+    if (refused.posts != 0 || refused.content != 0) return refused;
     return posts_match_fold(EDITORIAL_PUB_LIVE, &live, sizeof live);
 }
 
@@ -115,7 +118,7 @@ static posts_match_refused posts_match_open(const posts_entry *entry, uint8_t ta
     editorial_post_scheduled scheduled = {.due_utc = 1800001000, .revision = entry->revision, .channel = entry->channel};
     memcpy(approved.post_id, entry->post_id, sizeof approved.post_id);
     memcpy(scheduled.post_id, entry->post_id, sizeof scheduled.post_id);
-    (void)posting_content_kit_hash(&posts_match_content, entry->post_id, approved.content_hash);
+    rigor_require(posting_content_kit_hash(&posts_match_content, entry->post_id, approved.content_hash));
     if (target == EDITORIAL_POST_APPROVED_STATE) return posts_match_fold(EDITORIAL_POST_APPROVED, &approved, sizeof approved);
     return posts_match_fold(EDITORIAL_POST_SCHEDULED, &scheduled, sizeof scheduled);
 }

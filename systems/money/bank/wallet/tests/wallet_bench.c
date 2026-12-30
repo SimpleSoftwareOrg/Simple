@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/sim/testfit/testfit.h"
+#include "rt/require.h"
 #include "systems/money/bank/wallet/tests/wallet_bench.h"
 
 enum { AREA_BYTES = 65536, STEP_BYTES = 16384, JOURNAL_BYTES = 8388608, MICROSECONDS = 1000000 };
@@ -26,7 +27,7 @@ static void refuser_on_fact(const ev_view *view, const ev_head *head, const unsi
     (void)view;
     (void)head;
     (void)payload;
-    if (refusing) (void)ev_reserve(out, BANK_WALLET_PUT_BALANCE, 8);
+    if (refusing) rigor_require(ev_reserve(out, BANK_WALLET_PUT_BALANCE, 8) == NULL);
 }
 
 static const ev_handler refuser_handlers[] = {

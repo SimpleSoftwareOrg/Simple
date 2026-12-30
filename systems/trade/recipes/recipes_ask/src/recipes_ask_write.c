@@ -44,7 +44,7 @@ void recipes_ask_remove(const recipes_ask_run *run) {
     recipes_ask_done done = {.book = run->book, .head = "Recipe removed: "};
     memset(&event, 0, sizeof event);
     recipes_ask_known(run, recipes_ask_remove_keys, 1);
-    (void)recipes_ask_product(run->reader, &product_field, &event.product);
+    recipes_ask_product(run->reader, &product_field, &event.product);
     if (!args_failing(run->reader) && recipes_book_recipe(run->book, event.product) == NULL) {
         recipes_ask_fail_id(run->reader, "product: product ", event.product, " has no recipe");
     }
@@ -75,9 +75,9 @@ void recipes_ask_set_size(const recipes_ask_run *run) {
     memset(&event, 0, sizeof event);
     memset(&size, 0, sizeof size);
     recipes_ask_known(run, recipes_ask_size_keys, sizeof recipes_ask_size_keys / sizeof recipes_ask_size_keys[0]);
-    (void)recipes_ask_product(run->reader, &stock_field, &event.stock);
-    (void)recipes_ask_milli(run->reader, &size_field, &event.size_milli);
-    (void)recipes_ask_unit(run->reader, &unit_field, &event.unit);
+    recipes_ask_product(run->reader, &stock_field, &event.stock);
+    recipes_ask_milli(run->reader, &size_field, &event.size_milli);
+    recipes_ask_unit(run->reader, &unit_field, &event.unit);
     size_holds(run, &event);
     if (recipes_ask_refused(run) || recipes_ask_nobody(run)) return;
     recipes_ask_emit_size_set(run->out, &event);

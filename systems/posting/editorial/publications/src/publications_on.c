@@ -63,13 +63,17 @@ static unsigned char *reserve_tailed_pub(ev_out *out, const publications_emitted
     return NULL;
 }
 
-static void emit_tailed_pub(ev_out *out, const publications_emitted *emitted) {
+static void emit_refused(ev_out *out, const publications_emitted *emitted) {
+    editorial_rejected rejected;
+    memcpy(&rejected, emitted->payload, sizeof rejected);
+    publications_emit_rejected(out, &rejected);
+}
+
+static void emit_tailed_pub(ev_out *out, const publications_emitted *emitted, publications_reason reason) {
     unsigned char *slot;
     uint32_t fixed = 0;
-    if (emitted->kind == EDITORIAL_REJECTED && emitted->len == EDITORIAL_REJECTED_BYTES) {
-        editorial_rejected rejected;
-        memcpy(&rejected, emitted->payload, sizeof rejected);
-        publications_emit_rejected(out, &rejected);
+    if (reason != PUB_REASON_OK) {
+        emit_refused(out, emitted);
         return;
     }
     slot = reserve_tailed_pub(out, emitted, &fixed);
@@ -78,15 +82,13 @@ static void emit_tailed_pub(ev_out *out, const publications_emitted *emitted) {
     ev_commit(out);
 }
 
-static void emit_fixed_pub(ev_out *out, const publications_emitted *emitted) {
-    if (emitted->kind == EDITORIAL_REJECTED && emitted->len == EDITORIAL_REJECTED_BYTES) {
-        editorial_rejected body;
-        memcpy(&body, emitted->payload, sizeof body);
-        publications_emit_rejected(out, &body);
+static void emit_fixed_pub(ev_out *out, const publications_emitted *emitted, publications_reason reason) {
+    if (reason != PUB_REASON_OK) {
+        emit_refused(out, emitted);
     } else if (emitted->kind == EDITORIAL_PUB_DUE && emitted->len == EDITORIAL_PUB_DUE_BYTES) {
         editorial_pub_due body;
         memcpy(&body, emitted->payload, sizeof body);
-        (void)publications_emit_pub_due(out, &body);
+        publications_emit_pub_due(out, &body);
     } else if (emitted->kind == EDITORIAL_PUB_IN_FLIGHT && emitted->len == EDITORIAL_PUB_IN_FLIGHT_BYTES) {
         editorial_pub_in_flight body;
         memcpy(&body, emitted->payload, sizeof body);
@@ -111,14 +113,15 @@ void publications_on_pub_due_checked(const ev_view *view, const ev_head *head,
     publications_emitted *room = get_scratch(out);
     publications_move move = make_move(head, event->actor);
     editorial_pub_due due;
+    publications_reason reason;
     if (book == NULL || room == NULL) return;
     if (!publications_all_zero(event->reserved, sizeof event->reserved)) {
         emit_reject(out, event->pub_id, EDITORIAL_REJECTED_BAD_RULE);
         return;
     }
     fill_due(&due, event);
-    if (publications_apply_due(book, &move, &due, room) == PUB_REASON_DUPLICATE) return;
-    emit_fixed_pub(out, room);
+    reason = publications_apply_due(book, &move, &due, room);
+    if (reason != PUB_REASON_DUPLICATE) emit_fixed_pub(out, room, reason);
 }
 
 static void fill_flight(editorial_pub_in_flight *flight, const editorial_pub_flight_report *event) {
@@ -140,8 +143,7 @@ void publications_on_pub_flight_report(const ev_view *view, const ev_head *head,
         return;
     }
     fill_flight(&flight, event);
-    (void)publications_apply_in_flight(book, &move, &flight, room);
-    emit_fixed_pub(out, room);
+    emit_fixed_pub(out, room, publications_apply_in_flight(book, &move, &flight, room));
 }
 
 static void fill_live(editorial_pub_live *live, const editorial_pub_live_report *event) {
@@ -169,8 +171,7 @@ void publications_on_pub_live_report(const ev_view *view, const ev_head *head,
     input.event = &live;
     input.remote_id = (ev_bytes){.bytes = tail.bytes, .len = event->remote_id_bytes};
     input.url = (ev_bytes){.bytes = tail.bytes != NULL ? tail.bytes + event->remote_id_bytes : NULL, .len = event->url_bytes};
-    (void)publications_apply_live(book, &move, &input, room);
-    emit_tailed_pub(out, room);
+    emit_tailed_pub(out, room, publications_apply_live(book, &move, &input, room));
 }
 
 static bool confirmed_fields_ok(const channels_confirmed *event, ev_bytes tail) {
@@ -197,8 +198,7 @@ void publications_on_chan_confirmed(const ev_view *view, const ev_head *head, co
     fill_confirmed_live(&live, event, slice.bytes);
     input = (publications_live_input){.event = &live, .remote_id = tail,
                                       .url = {.bytes = slice.url, .len = slice.bytes, .reserved = 0}};
-    (void)publications_apply_live(book, &move, &input, room);
-    emit_tailed_pub(out, room);
+    emit_tailed_pub(out, room, publications_apply_live(book, &move, &input, room));
 }
 
 static void fill_failed(editorial_pub_failed *failed, const editorial_pub_failed_report *event) {
@@ -223,8 +223,7 @@ void publications_on_pub_failed_report(const ev_view *view, const ev_head *head,
     }
     fill_failed(&failed, event);
     input = (publications_failed_input){.event = &failed, .error = tail};
-    (void)publications_apply_failed(book, &move, &input, room);
-    emit_tailed_pub(out, room);
+    emit_tailed_pub(out, room, publications_apply_failed(book, &move, &input, room));
 }
 
 static void fill_unknown(editorial_pub_unknown *unknown, const editorial_pub_unknown_report *event) {
@@ -246,8 +245,7 @@ void publications_on_pub_unknown_report(const ev_view *view, const ev_head *head
         return;
     }
     fill_unknown(&unknown, event);
-    (void)publications_apply_unknown(book, &move, &unknown, room);
-    emit_fixed_pub(out, room);
+    emit_fixed_pub(out, room, publications_apply_unknown(book, &move, &unknown, room));
 }
 
 static void fill_wait(editorial_pub_waits_person *wait, const editorial_pub_wait_report *event) {
@@ -271,6 +269,5 @@ void publications_on_pub_wait_report(const ev_view *view, const ev_head *head,
     }
     fill_wait(&wait, event);
     input = (publications_wait_input){.event = &wait, .note = tail};
-    (void)publications_apply_waits_person(book, &move, &input, room);
-    emit_tailed_pub(out, room);
+    emit_tailed_pub(out, room, publications_apply_waits_person(book, &move, &input, room));
 }

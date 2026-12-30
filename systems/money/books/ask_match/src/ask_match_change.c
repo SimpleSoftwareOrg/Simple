@@ -42,7 +42,7 @@ void ask_match_unmatch(const ask_match_run *run) {
     request.call = *run->call;
     if (ask_match_keys(run, ask_match_unmatch_names, ASK_MATCH_UNMATCH_KEYS)) {
         ask_match_match_id(run, &request.match);
-        (void)argtext_printable(run->reader, &ask_match_why_field, &why);
+        why = argtext_printable_or(run->reader, &ask_match_why_field, why);
     }
     if (ask_match_settled(run) || !core_narrow_u16(why.len, &request.why_len)) return;
     ask_match_commit(run->out, ask_match_emit_books_unmatch(run->out, &request, request.why_len), why.ptr,

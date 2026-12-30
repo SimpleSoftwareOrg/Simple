@@ -60,7 +60,7 @@ __attribute__((warn_unused_result)) bool costs_split_gives_share(const costs_spl
 void costs_clear_work(costs_book *book);
 
 __attribute__((warn_unused_result)) const costs_book *costs_read_book(const ev_view *view);
-__attribute__((warn_unused_result)) bool costs_emit_seat_cost(ev_out *out, const crew_seat_cost *event);
+void costs_emit_seat_cost(ev_out *out, const crew_seat_cost *event);
 __attribute__((warn_unused_result)) bool costs_emit_goal_priced(ev_out *out, const crew_goal_priced *event);
 __attribute__((warn_unused_result)) bool costs_emit_goal_over(ev_out *out, const crew_goal_over *event);
 void costs_emit_answered(ev_out *out, const crew_answered *event);

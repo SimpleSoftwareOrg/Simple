@@ -9,7 +9,8 @@ enum { LOOK_IDLE = 0, LOOK_PLAN, LOOK_READ, LOOK_WRITE };
 
 static const char look_surface[] = "page";
 
-static void look_open(pagelook *look, void *bytes, size_t capacity) {
+void pagelook_start(pagelook *look, void *bytes, size_t capacity) {
+    if (look == NULL) return;
     *look = (pagelook){0};
     if (bytes == NULL || !core_arena_init(&look->arena, bytes, capacity)) return;
     look->bytes = bytes;
@@ -18,7 +19,7 @@ static void look_open(pagelook *look, void *bytes, size_t capacity) {
 
 bool pagelook_open(pagelook *look, void *bytes, size_t capacity) {
     if (look == NULL) return false;
-    look_open(look, bytes, capacity);
+    pagelook_start(look, bytes, capacity);
     return look->bytes != NULL;
 }
 
@@ -28,7 +29,7 @@ void pagelook_drop(pagelook *look) {
     size_t capacity = look->capacity;
     memset(bytes, 0, capacity);
     memset(look, 0, sizeof *look);
-    look_open(look, bytes, capacity);
+    pagelook_start(look, bytes, capacity);
 }
 
 static bool look_page_whole(const pagelook_page *page) {

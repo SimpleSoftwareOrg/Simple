@@ -16,7 +16,7 @@ c_library(
 c_library(
     name = "scene",
     srcs = ["tests/ledger_scene.c"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/sim/testfit:testfit", "gate//rt:require"],
     headers = ["tests/ledger_scene.h"],
     exported_deps = [":money_ledger_shared"],
 )
@@ -25,6 +25,7 @@ c_library(
     name = "bench",
     srcs = ["tests/ledger_bench.c"],
     headers = ["tests/ledger_bench.h"],
+    deps = ["gate//rt:require"],
     exported_deps = [
         ":scene",
         "//lib/rt/evtest:evtest",
