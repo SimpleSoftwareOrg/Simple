@@ -5,6 +5,8 @@ object that shows one symbol, `simple_application` (`lib/drv/rootapp/rootapp_exp
 
 `rootload_main(host, count, words)` takes `--app-dir FOLDER` out of the words, loads the ordered application, seats it in `host->room` and
 goes on with `root_main` and the other words. A page of the application that asks for a room of its own gets `host->page_room`. When it cannot, it says one sentence on standard error and ends with 1, or with 2 without a folder.
+Before all that it sets `PR_SET_DUMPABLE` to 0, for every program of this kind: no core file, and other processes of the same user cannot read
+the memory or the open files under `/proc`. If the system refuses, one line says so and the program runs on.
 
 ## The order
 

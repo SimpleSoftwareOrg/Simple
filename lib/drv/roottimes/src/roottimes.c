@@ -89,7 +89,7 @@ static void live(const root_crew *crew, timelife_kind kind) {
     ports_kfs_err_t looked = data->ops->read_all(data->ctx, core_str_from_cstr(EVENTS), NULL, 0, &bytes);
     if (looked == PORTS_KFS_OK || looked == PORTS_KFS_E_TOO_BIG) life.log_bytes = bytes;
     timelife_digits(life.host, crew->world->times.program);
-    timelife_digits(life.application, crew->world->times.program);
+    timelife_digits(life.application, crew->memory->times.application);
     reqtime_live(&crew->memory->times.times, &life);
 }
 

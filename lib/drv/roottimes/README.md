@@ -8,6 +8,8 @@ the rows their names. Nothing here can stop the server.
 - It is off too when the world has no clock or no folder for it (`root_world.times`).
 - Nothing is written while the disk is short of space.
 - A program that listens leaves a `start`, one that ends in order a `stop`. A program that never served leaves neither.
+  Both hold the first 12 digits of the digest of the program and of the application. They are the same in a linked program; one that is started
+  from a file has the digits of that file (`root_config.application`, set by `lib/drv/rootapp`, never by the application).
 
 | File | What it holds |
 |---|---|

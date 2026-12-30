@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <string.h>
 
 #include "tools/measure/times/timesprint.h"
 
@@ -15,9 +16,9 @@ int main(int count, char **arguments) {
     timesprint print = {.write = write_out};
     bool written;
     size_t got = 0;
-    (void)arguments;
-    if (count != 1) {
-        (void)fputs("usage: timesprint < times-YYYY-MM-DD.rows > times.csv\n", stderr);
+    print.taps = count == 2 && strcmp(arguments[1], "--taps") == 0;
+    if (count != 1 && !print.taps) {
+        (void)fputs("usage: timesprint [--taps] < times-YYYY-MM-DD.rows > times.csv\n", stderr);
         return MAIN_USAGE;
     }
     written = timesprint_head(&print);
@@ -25,6 +26,7 @@ int main(int count, char **arguments) {
     timesprint_end(&print);
     if (!written || fflush(stdout) != 0) return MAIN_OUTPUT;
     if (ferror(stdin) != 0) return MAIN_INPUT;
-    (void)fprintf(stderr, "timesprint: %llu rows, %llu bytes skipped\n", (unsigned long long)print.rows, (unsigned long long)print.skipped);
+    (void)fprintf(stderr, "timesprint: %llu rows, %llu of the other kind, %llu bytes skipped\n", (unsigned long long)print.rows,
+                  (unsigned long long)print.others, (unsigned long long)print.skipped);
     return MAIN_GOOD;
 }

@@ -25,9 +25,22 @@ static size_t first_difference(const void *expected, const void *filed, size_t b
     return place;
 }
 
+static void take_equal_text(const char **own, const char *filed) {
+    if (*own != NULL && filed != NULL && strcmp(*own, filed) == 0) *own = filed;
+}
+
+static void settings_take_equal_texts(const root_config *filed) {
+    take_equal_text(&config.program, filed->program);
+    take_equal_text(&config.keys_selector, filed->keys_selector);
+    take_equal_text(&config.endpoints_selector, filed->endpoints_selector);
+    take_equal_text(&config.pace_selector, filed->pace_selector);
+    take_equal_text(&config.kept.selector, filed->kept.selector);
+}
+
 static void t_the_settings_differ_in_what_holds_memory_alone(ctest_t *test) {
     const root_config *filed = simple_application.config;
     memcpy(&config, &clubd_root_config, sizeof config);
+    settings_take_equal_texts(filed);
     config.host = filed->host;
     config.check = filed->check;
     config.media_fate.context = filed->media_fate.context;
@@ -52,6 +65,7 @@ static bool answers_all(const pageserve_asks *asks) {
 
 static void page_takes_room(const root_club_page *linked, const root_club_page *filed) {
     memcpy(&page, linked, sizeof page);
+    take_equal_text(&page.files_mark, filed->files_mark);
     page.asks.context = NULL;
     page.presses.context = NULL;
     page.told = filed->told;

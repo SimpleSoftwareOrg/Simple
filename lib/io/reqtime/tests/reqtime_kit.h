@@ -15,6 +15,7 @@ __attribute__((warn_unused_result)) bool reqtime_kit_limits(uint64_t day_bytes, 
 void reqtime_kit_end(void);
 void reqtime_kit_pass(uint32_t micros);
 void reqtime_kit_day(void);
+void reqtime_kit_wall_back(uint32_t micros);
 void reqtime_kit_take(uint32_t conn, const char *bytes);
 void reqtime_kit_send(uint32_t conn, const char *bytes);
 __attribute__((warn_unused_result)) const timerow *reqtime_kit_close(uint32_t conn);

@@ -17,7 +17,7 @@ and handles restarts with calls in flight according to each channel's `outcome_c
 | scratch | `CHAN_SYNC_SCRATCH_BYTES` (40,960 bytes) for wake computation and staged work |
 
 The module is pure: no allocation, no writable static data, no I/O, and no calls into other modules.
-Its event folds for started, ended, carousel ready, switch set, quota, looks and alerts are in the helper `systems/posting/channels/chan_sync_fold`,
+Its event folds for started, left, ended, carousel ready, switch set, quota, looks, pictures and alerts are in the helper `systems/posting/channels/chan_sync_fold`,
 its public selectors in `systems/posting/channels/chan_sync_base`.
 A descriptor by hand that names no service leaves the last one in place, so the answer of a call that is still out is noted.
 It never compares channel names or channel numbers; it reads `mode`, `outcome_class`, `service`, `enabled`,
@@ -196,8 +196,8 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
   `DELETE` answered 404 is success and is not sent again, unless the codec says that the key was refused (Telegram).
 - **A changed service:** a go and an answer belong to a call by its number and operation. A descriptor that names another service
   while a call is out does not lose the answer; the channel goes on with the next post.
-  The answer to a token call is judged by the service that was called: a token side that is down stops nothing, also when the
-  channel has another service by then. A send or look that the service before refused for its key (no key, 401) says
+  A failed token call of the service before, and a reading of its limit that failed or is full, say nothing about the channel of now
+  (`chan_sync_has_moved`): the call ends as `QUEUE_BUSY`, nobody is alerted, no failure is counted and nothing stops. A send or look that the service before refused for its key (no key, 401) says
   nothing about the channel of now: it goes again after a second, nobody is alerted and nothing stops. A change or deletion it refused
   does not go again by itself, because the message is at the service before: the channel stops and a person is alerted.
   An answer 5xx is no sure refusal, even when it names the key: then a person is asked. A look after a lost answer goes to the service
@@ -208,7 +208,8 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
   for every other service. The fold takes the step from the service in `channels.started`, so a container that an older log names for
   another service is a whole post, and a look keeps the step of its send. A container is never live, also when the channel is worked by a
   person by then: it is `CONTAINER_READY`, and the post goes back to a person unsent. Only an answer of the photo network to a container send is a container; from any other service a made
-  message is online, is booked as live and is never sent again. A container of the service before is no live post: the post goes again.
+  message is online, is booked as live and is never sent again. A container of the service before is no live post:
+  the post goes again as a whole one, also when the container was ready before the change and only its publish step was left.
 - **A call that has not left:** the book folds `outcall.go`, so it knows which calls have left. On `rt.started` a call without a
   go stays in flight. `outcall.queue` still holds it, sends it once and gives one `outcall.done`, which settles it as usual.
   Nobody is asked, so no second call for the same post can come from an answer such as `send_again`.

@@ -13,6 +13,7 @@ static const uint32_t boundary[BOUNDARY_NUMBERS] = {ROOTAPP_CONTRACT, ROOTAPP_TE
 
 _Static_assert((int)ROOTORDER_DIGEST_BYTES == (int)PDL_DIGEST_BYTES, "an order names a digest of the loader");
 _Static_assert(sizeof LABEL_START + LABEL_DIGITS == ROOTLOAD_LABEL_BYTES, "the label holds the start of the digest");
+_Static_assert(sizeof LABEL_START - 1u == ROOTLOAD_LABEL_START, "the digits begin after the word");
 
 static void keep_sentence(rootload *load, core_str_t what, core_str_t why) {
     core_buf_t line;

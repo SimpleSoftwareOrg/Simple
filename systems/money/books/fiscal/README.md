@@ -54,6 +54,14 @@ record of any other day is ignored. Nothing else of `monthend` is checked: wheth
 no report, a register or month out of range, or a missing book. Figures past their limits are clamped before the rounding, the sum saturates.
 `fiscal_groups_test` holds the cases, among them `register_groups_vat_agrees_with_vat_ok`.
 
+## The comparison, part by part
+
+`fiscal_compare_of` judges the mirrored devices of a register for payments and for VAT apart: `payments_in_order` and
+`vat_in_order` say that every report of that kind is held in euro with a scan and that the sum is within the tolerance of
+the receipts, for VAT also that the groups add up and group B is printed at 20 %. Both are 1 for a register without a
+mirrored device. `in_order` is both of them and every device outside the mirror in order. The month check reads the parts,
+because a waiver covers one report kind.
+
 ## Values read from state (ruling T1)
 
 The book is a fold of stored records, so every count and amount may be anything. Counts past their arrays are clamped
