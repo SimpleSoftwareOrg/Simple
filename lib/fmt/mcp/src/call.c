@@ -61,18 +61,8 @@ void mcpi_admit_and_run(mcpi_call_t *c, const mcpi_found_t *f, const json_value_
     run_tool(c, f, args);
 }
 
-void mcpi_tools_call(mcpi_call_t *c) {
-    core_str_t name = {NULL, 0};
+static void dispatch_plain_tool(mcpi_call_t *c, core_str_t name, const json_value_t *args) {
     mcpi_found_t found = {0, 0, NULL, NULL};
-    const json_value_t *args = json_obj_get(c->req.params, mcpi_cstr("arguments"));
-    if (!json_get_str(json_obj_get(c->req.params, mcpi_cstr("name")), &name)) {
-        mcpi_rpc_error(c, MCPI_INVALID_PARAMS, "Invalid params: name must be a string");
-        return;
-    }
-    if (c->srv->n_families > 0) {
-        mcpi_family_call(c, name, args);
-        return;
-    }
     if (!mcpi_tool_named(c->srv, name, &found)) {
         mcpi_rpc_error(c, MCPI_INVALID_PARAMS, "Unknown tool");
         return;
@@ -82,4 +72,18 @@ void mcpi_tools_call(mcpi_call_t *c) {
         return;
     }
     mcpi_admit_and_run(c, &found, args);
+}
+
+void mcpi_tools_call(mcpi_call_t *c) {
+    core_str_t name = {NULL, 0};
+    const json_value_t *args = json_obj_get(c->req.params, mcpi_cstr("arguments"));
+    if (!json_get_str(json_obj_get(c->req.params, mcpi_cstr("name")), &name)) {
+        mcpi_rpc_error(c, MCPI_INVALID_PARAMS, "Invalid params: name must be a string");
+        return;
+    }
+    if (c->srv->n_families > 0) {
+        mcpi_family_call(c, name, args);
+        return;
+    }
+    dispatch_plain_tool(c, name, args);
 }

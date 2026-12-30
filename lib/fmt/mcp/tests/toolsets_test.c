@@ -9,7 +9,8 @@ const mcp_server_t *sfx_server(bool empty_middle);
 const mcp_server_t *sfx_server_duplicate(bool across_toolsets);
 const mcp_server_t *sfx_server_null_toolsets(void);
 unsigned sfx_tool_calls(size_t ctx);
-bool fx_post(const mcp_server_t *srv, const char *version, const char *method, const char *name, const char *body);
+mcp_in_t fx_in(const char *version, const char *method, const char *name, const char *body);
+bool fx_post(const mcp_server_t *srv, mcp_in_t in);
 uint16_t fx_status(void);
 bool fx_has_body(void);
 size_t fx_body_len(void);
@@ -27,7 +28,7 @@ static const char k_call_head[] = "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"to
 static void expect_listed_in_order(ctest_t *t, bool empty_middle) {
     static const char *const names[] = {"alpha", "beta", "gamma", "delta"};
     const json_value_t *tools;
-    CHECK(t, fx_post(sfx_server(empty_middle), "2025-11-25", NULL, NULL, k_list));
+    CHECK(t, fx_post(sfx_server(empty_middle), fx_in("2025-11-25", NULL, NULL, k_list)));
     CHECK_EQ_I64(t, fx_status(), 200);
     tools = fx_at(fx_root(), "result>tools");
     CHECK_EQ_U64(t, json_len(tools), 4);
@@ -42,7 +43,8 @@ static void t_an_empty_toolset_in_the_middle_lists_nothing(ctest_t *t) { expect_
 
 static void expect_call_answers(ctest_t *t, bool empty_middle, const char *name, const char *text) {
     const json_value_t *root;
-    CHECK(t, fx_post(sfx_server(empty_middle), "2025-11-25", NULL, NULL, fx_join(k_call_head, name, "\"}}")));
+    CHECK(t, fx_post(sfx_server(empty_middle),
+                     fx_in("2025-11-25", NULL, NULL, fx_join(k_call_head, name, "\"}}"))));
     CHECK_EQ_I64(t, fx_status(), 200);
     root = fx_root();
     CHECK(t, fx_is_result(root));
@@ -61,7 +63,7 @@ static void t_each_tool_gets_its_own_toolsets_ctx(ctest_t *t) {
 }
 
 static void expect_invalid(ctest_t *t, const mcp_server_t *srv, const char *body) {
-    CHECK(t, !fx_post(srv, "2025-11-25", NULL, NULL, body));
+    CHECK(t, !fx_post(srv, fx_in("2025-11-25", NULL, NULL, body)));
     CHECK_EQ_I64(t, fx_status(), 500);
     CHECK(t, !fx_has_body());
     CHECK_EQ_U64(t, fx_body_len(), 0);

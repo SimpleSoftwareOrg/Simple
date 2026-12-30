@@ -11,7 +11,7 @@ typedef struct chunk_walk_t {
     size_t decoded;
 } chunk_walk_t;
 
-httpsrv_rc_t hs_check_framing(const hs_parse_t *p) {
+static httpsrv_rc_t check_head_framing(const hs_parse_t *p) {
     const httpsrv_req_t *req = p->req;
     if (req->minor == 1 && p->n_host == 0) {
         return HTTPSRV_BAD_REQUEST;
@@ -25,13 +25,22 @@ httpsrv_rc_t hs_check_framing(const hs_parse_t *p) {
     if (p->has_coding && p->n_chunked != 1) {
         return HTTPSRV_BAD_REQUEST;
     }
-    if (!p->has_coding && !p->has_length && req->method == HTTPSRV_POST) {
+    return HTTPSRV_DONE;
+}
+
+static httpsrv_rc_t check_body_framing(const hs_parse_t *p) {
+    if (!p->has_coding && !p->has_length && p->req->method == HTTPSRV_POST) {
         return HTTPSRV_LENGTH_REQUIRED;
     }
     if (p->has_length && p->content_length > (uint64_t)p->max_body) {
         return HTTPSRV_BODY_TOO_LARGE;
     }
     return HTTPSRV_DONE;
+}
+
+httpsrv_rc_t hs_check_framing(const hs_parse_t *p) {
+    httpsrv_rc_t rc = check_head_framing(p);
+    return rc == HTTPSRV_DONE ? check_body_framing(p) : rc;
 }
 
 static httpsrv_rc_t framing_line(const hs_parse_t *p, chunk_walk_t *w, hs_line_t *line) {

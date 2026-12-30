@@ -201,10 +201,11 @@ const mcp_server_t *menu_oracle(void) {
 static uint32_t oracle_write(mcp_out_t status, core_str_t body, char *answer, uint32_t room) {
     bool has_body = status.has_body;
     httpsrv_hdr_t header = {text_of("Content-Type"), text_of("application/json")};
+    httpsrv_response_t response = {status.status, &header, has_body ? 1u : 0u, has_body ? body : (core_str_t){NULL, 0},
+                                   false};
     core_buf_t out;
     if (!core_buf_init(&out, answer, room)) return 0;
-    if (!httpsrv_write_response(&out, status.status, &header, has_body ? 1u : 0u, has_body ? body : (core_str_t){NULL, 0},
-                                false)) {
+    if (!httpsrv_write_response(&out, &response)) {
         return 0;
     }
     return testfit_u32(core_buf_len(&out));
@@ -215,6 +216,7 @@ uint32_t menu_oracle_answer(const mcp_in_t *request, const menu_oracle_mode *mod
     core_buf_t text;
     core_buf_t body;
     mcp_out_t out = {0, false};
+    mcp_scratch_t scratch;
     oracle_mode = mode;
     oracle_tool_index = UINT32_MAX;
     CORE_BUF_START(&oracle_args_buf, oracle_args);
@@ -222,7 +224,8 @@ uint32_t menu_oracle_answer(const mcp_in_t *request, const menu_oracle_mode *mod
         !core_buf_init(&text, oracle_text, sizeof oracle_text) || !core_buf_init(&body, oracle_body, sizeof oracle_body)) {
         return 0;
     }
-    if (!mcp_handle(menu_oracle(), request, &arena, &text, &body, &out)) {
+    scratch = (mcp_scratch_t){&arena, &text, &body};
+    if (!mcp_handle(menu_oracle(), request, &scratch, &out)) {
         return oracle_write((mcp_out_t){500, false}, (core_str_t){NULL, 0}, answer, room);
     }
     return oracle_write(out, core_buf_str(&body), answer, room);

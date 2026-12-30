@@ -40,18 +40,17 @@ static void fresh_pre(void) {
     core_buf_put(&g_b, "pre", 3);
 }
 
-/* Full-output check: "pre" + head with Content-Length n + body bytes verbatim. */
-static void expect_full(ctest_t *t, http_method_t m, const char *mname, const void *body, size_t n) {
-    http_req_t r = mk(m, LIT("a/b"), (core_str_t){(const char *)body, n});
+static void expect_full(ctest_t *t, http_method_t m, const char *mname, core_str_t body) {
+    http_req_t r = mk(m, LIT("a/b"), body);
     int h = snprintf(g_head, sizeof g_head, "%s / HTTP/1.1\r\nHost: h\r\nUser-Agent: p/v\r\nContent-Type: a/b\r\nContent-Length: %zu\r\n%s",
-                     mname, n, TAIL);
+                     mname, body.len, TAIL);
     fresh_pre();
     CHECK_EQ_I64(t, http_request_write_req(&g_b, &g_url, &r), HTTP_OK);
     CHECK(t, !core_buf_overflow(&g_b));
-    CHECK_EQ_U64(t, core_buf_len(&g_b), 3 + (size_t)h + n);
+    CHECK_EQ_U64(t, core_buf_len(&g_b), 3 + (size_t)h + body.len);
     CHECK(t, memcmp(g_out, "pre", 3) == 0);
     CHECK(t, memcmp(g_out + 3, g_head, (size_t)h) == 0);
-    CHECK(t, memcmp(g_out + 3 + h, body, n) == 0);
+    CHECK(t, memcmp(g_out + 3 + h, body.ptr, body.len) == 0);
 }
 
 static void expect_refused(ctest_t *t, const http_req_t *r) {
@@ -68,8 +67,8 @@ static void t_body_bounds(ctest_t *t) {
     http_req_t r;
     fill_body();
     for (i = 0; i < sizeof ok / sizeof ok[0]; i++) {
-        expect_full(t, HTTP_METHOD_POST, "POST", g_body, ok[i]);
-        expect_full(t, HTTP_METHOD_PUT, "PUT", g_body, ok[i]);
+        expect_full(t, HTTP_METHOD_POST, "POST", (core_str_t){g_body, ok[i]});
+        expect_full(t, HTTP_METHOD_PUT, "PUT", (core_str_t){g_body, ok[i]});
     }
     r = mk(HTTP_METHOD_POST, LIT("a/b"), (core_str_t){g_body, 1048577});
     expect_refused(t, &r);
@@ -110,12 +109,12 @@ static void t_body_verbatim(ctest_t *t) {
     static char all[256];
     unsigned v;
     for (v = 0; v < 256; v++) all[v] = (char)v;
-    expect_full(t, HTTP_METHOD_POST, "POST", b1, sizeof b1);
-    expect_full(t, HTTP_METHOD_PUT, "PUT", b1, sizeof b1);
-    expect_full(t, HTTP_METHOD_POST, "POST", all, sizeof all);
-    expect_full(t, HTTP_METHOD_PUT, "PUT", all, sizeof all);
-    expect_full(t, HTTP_METHOD_PUT, "PUT", "\0", 1);
-    expect_full(t, HTTP_METHOD_POST, "POST", "\0\0\0", 3);
+    expect_full(t, HTTP_METHOD_POST, "POST", (core_str_t){b1, sizeof b1});
+    expect_full(t, HTTP_METHOD_PUT, "PUT", (core_str_t){b1, sizeof b1});
+    expect_full(t, HTTP_METHOD_POST, "POST", (core_str_t){all, sizeof all});
+    expect_full(t, HTTP_METHOD_PUT, "PUT", (core_str_t){all, sizeof all});
+    expect_full(t, HTTP_METHOD_PUT, "PUT", (core_str_t){"\0", 1});
+    expect_full(t, HTTP_METHOD_POST, "POST", (core_str_t){"\0\0\0", 3});
 }
 
 static void t_empty_body_slices(ctest_t *t) {

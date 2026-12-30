@@ -56,8 +56,18 @@ typedef enum {
     META_INCOMPLETE
 } admission_t;
 
-static admission_t modern_admission(const mcpi_call_t *c) {
+static admission_t meta_admission(const mcpi_call_t *c) {
     core_str_t version = {NULL, 0};
+    if (!meta_complete(c)) {
+        return META_INCOMPLETE;
+    }
+    if (!meta_version_is_header_version(c, &version)) {
+        return HEADER_DIFFERS_FROM_BODY;
+    }
+    return mcpi_version_modern(version) ? ADMITTED : VERSION_NOT_SERVED;
+}
+
+static admission_t modern_admission(const mcpi_call_t *c) {
     if (!header_present(c->in->protocol_version)) {
         return HEADER_MISSING;
     }
@@ -70,13 +80,7 @@ static admission_t modern_admission(const mcpi_call_t *c) {
     if (!headers_agree_with_body(c)) {
         return HEADER_DIFFERS_FROM_BODY;
     }
-    if (!meta_complete(c)) {
-        return META_INCOMPLETE;
-    }
-    if (!meta_version_is_header_version(c, &version)) {
-        return HEADER_DIFFERS_FROM_BODY;
-    }
-    return mcpi_version_modern(version) ? ADMITTED : VERSION_NOT_SERVED;
+    return meta_admission(c);
 }
 
 bool mcpi_modern_admits(mcpi_call_t *c) {

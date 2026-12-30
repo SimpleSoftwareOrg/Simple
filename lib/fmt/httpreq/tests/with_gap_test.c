@@ -17,9 +17,10 @@ static char g_want[4096];
 static core_buf_t g_b;
 
 static http_status_t call(const http_url_t *u, const http_field_t *f, size_t n) {
+    http_get_options_t options = {LIT("p"), LIT("v"), f, n};
     (void)core_buf_init(&g_b, g_store, sizeof g_store);
     core_buf_put(&g_b, "pre", 3);
-    return http_request_write_with(&g_b, u, LIT("p"), LIT("v"), f, n);
+    return http_request_write_with(&g_b, u, &options);
 }
 
 static void untouched(ctest_t *t) {

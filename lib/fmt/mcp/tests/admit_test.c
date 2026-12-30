@@ -12,7 +12,8 @@ unsigned sfx_admit_calls(void);
 size_t sfx_admitted_toolset(void);
 size_t sfx_admitted_tool(void);
 void fx_caps(size_t arena, size_t text, size_t body);
-bool fx_post(const mcp_server_t *srv, const char *version, const char *method, const char *name, const char *body);
+mcp_in_t fx_in(const char *version, const char *method, const char *name, const char *body);
+bool fx_post(const mcp_server_t *srv, mcp_in_t in);
 uint16_t fx_status(void);
 const json_value_t *fx_root(void);
 bool fx_str_is(const json_value_t *root, const char *path, const char *want);
@@ -30,13 +31,13 @@ static const char k_modern_tail[] = "\",\"arguments\":{},\"_meta\":{\"io.modelco
                                     "\"2026-07-28\",\"io.modelcontextprotocol/clientCapabilities\":{}}}}";
 
 static const json_value_t *legacy_call(ctest_t *t, const mcp_server_t *srv, const char *params, uint16_t status) {
-    CHECK(t, fx_post(srv, "2025-11-25", NULL, NULL, fx_join(k_call_head, params, "}")));
+    CHECK(t, fx_post(srv, fx_in("2025-11-25", NULL, NULL, fx_join(k_call_head, params, "}"))));
     CHECK_EQ_I64(t, fx_status(), status);
     return fx_root();
 }
 
 static const json_value_t *modern_call(ctest_t *t, const mcp_server_t *srv, const char *name) {
-    CHECK(t, fx_post(srv, "2026-07-28", "tools/call", name, fx_join(k_modern_head, name, k_modern_tail)));
+    CHECK(t, fx_post(srv, fx_in("2026-07-28", "tools/call", name, fx_join(k_modern_head, name, k_modern_tail))));
     CHECK_EQ_I64(t, fx_status(), 200);
     return fx_root();
 }
@@ -105,7 +106,7 @@ static void t_no_admit_for_an_unknown_tool_bad_arguments_or_tools_list(ctest_t *
     CHECK(t, fx_is_error(legacy_call(t, srv, "{\"name\":\"omega\",\"arguments\":{}}", 200), -32602));
     CHECK(t, fx_is_error(legacy_call(t, srv, "{\"name\":\"alpha\",\"arguments\":[]}", 200), -32602));
     CHECK(t, fx_is_error(legacy_call(t, srv, "{\"name\":7}", 200), -32602));
-    CHECK(t, fx_post(srv, "2025-11-25", NULL, NULL, k_list));
+    CHECK(t, fx_post(srv, fx_in("2025-11-25", NULL, NULL, k_list)));
     CHECK_EQ_I64(t, fx_status(), 200);
     CHECK_EQ_U64(t, fx_len(fx_root(), "result>tools"), 4);
     CHECK_EQ_U64(t, sfx_admit_calls(), 0);

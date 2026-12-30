@@ -48,12 +48,25 @@ typedef struct httpsrv_req_t {
 
 _Static_assert(HTTPSRV_MAX_HEADERS <= UINT8_MAX, "n_hdr counts the header slots in a uint8_t");
 
-__attribute__((warn_unused_result)) httpsrv_rc_t httpsrv_parse(char *buf, size_t len, size_t max_body, httpsrv_req_t *req, size_t *consumed);
+typedef struct httpsrv_input_t {
+    char *bytes;
+    size_t len;
+    size_t max_body;
+} httpsrv_input_t;
+
+typedef struct httpsrv_response_t {
+    uint16_t status;
+    const httpsrv_hdr_t *hdrs;
+    size_t n_hdrs;
+    core_str_t body;
+    bool keep_alive;
+} httpsrv_response_t;
+
+__attribute__((warn_unused_result)) httpsrv_rc_t httpsrv_parse(const httpsrv_input_t *input, httpsrv_req_t *req, size_t *consumed);
 
 __attribute__((warn_unused_result)) core_str_t httpsrv_header(const httpsrv_req_t *req, core_str_t name);
 
 __attribute__((warn_unused_result)) uint16_t httpsrv_status_of(httpsrv_rc_t rc);
 
-__attribute__((warn_unused_result)) bool httpsrv_write_response(core_buf_t *out, uint16_t status, const httpsrv_hdr_t *hdrs, size_t n_hdrs,
-                                                                core_str_t body, bool keep_alive);
+__attribute__((warn_unused_result)) bool httpsrv_write_response(core_buf_t *out, const httpsrv_response_t *response);
 #endif

@@ -154,8 +154,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     g_refused = false;
     require(core_arena_init(&arena, g_arena_mem, sizeof g_arena_mem));
     require(core_buf_init(&text, g_text_mem, sizeof g_text_mem) && core_buf_init(&body, g_body_mem, sizeof g_body_mem));
-    require(mcp_handle((data[1] & FAMILY_MODE_BIT) != 0 ? &k_family_server : &k_server, &in, &arena, &text, &body,
-                       &out));
+    mcp_scratch_t scratch = {&arena, &text, &body};
+    require(mcp_handle((data[1] & FAMILY_MODE_BIT) != 0 ? &k_family_server : &k_server, &in, &scratch, &out));
     require(status_known(out.status) && out.has_body == (out.status != 202));
     require(core_arena_used(&arena) == 0);
     if (!out.has_body) {

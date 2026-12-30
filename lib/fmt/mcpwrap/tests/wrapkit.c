@@ -86,7 +86,8 @@ static void one_pass(const mcp_in_t *request) {
     bool ready = core_arena_init(&one_arena, one_arena_memory, arena_size) &&
                  core_buf_init(&one_text, one_text_memory, text_size) &&
                  core_buf_init(&one_body, one_body_memory, body_size);
-    bool returned = ready && mcp_handle(wrapkit_oracle(), request, &one_arena, &one_text, &one_body, &status);
+    mcp_scratch_t workspace = {&one_arena, &one_text, &one_body};
+    bool returned = ready && mcp_handle(wrapkit_oracle(), request, &workspace, &status);
     one_answer = (wrapkit_answer){returned, status, core_buf_str(&one_body)};
 }
 

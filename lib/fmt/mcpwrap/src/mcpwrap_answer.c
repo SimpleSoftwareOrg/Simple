@@ -109,12 +109,13 @@ static bool request_built(const mcpwrap_server *server, const mcpwrap_reply *rep
 static bool answer_run(mcpwrap_server *server, const mcpwrap_reply *reply, mcpwrap_out *out) {
     mcp_in_t request = {reply->headers.protocol_version, reply->headers.method, reply->headers.name,
                         core_buf_str(out->args)};
+    mcp_scratch_t scratch = {out->arena, out->text, out->body};
     bool handled = false;
     mcpwrap_start(server, MCPWRAP_PHASE_ANSWER, out);
     server->work.is_error = reply->is_error != 0;
     server->work.failed = reply->failed != 0;
     server->work.text = reply->text;
-    handled = mcp_handle(&server->server, &request, out->arena, out->text, out->body, &out->status);
+    handled = mcp_handle(&server->server, &request, &scratch, &out->status);
     server->work.phase = MCPWRAP_PHASE_IDLE;
     return handled && server->work.captured != 0;
 }
