@@ -140,27 +140,27 @@ static void t_a_drop_that_fails_keeps_the_count(ctest_t *test) {
     CHECK_EQ_U64(test, mediakit_store.used.files, mediakit_count().finals);
 }
 
-static ports_kfs_err_t unreadable(void *context, core_str_t name, void *bytes, size_t capacity, size_t *len) {
+static ports_kfs_err_t live_and_remove(void *context, core_str_t name) {
     (void)context;
-    (void)name;
-    (void)bytes;
-    (void)capacity;
-    *len = 0;
-    return PORTS_KFS_E_IO;
+    return simfs_revive(&mediakit_fs) ? simfs_remove(&mediakit_fs, name) : PORTS_KFS_E_IO;
+}
+
+static bool disk_fails_until_a_file_goes(ports_kfs_ops_t *operations) {
+    *operations = *mediakit_files().ops;
+    operations->remove = live_and_remove;
+    mediakit_store.config.files.ops = operations;
+    return mediakit_fault(SIMFS_FAULT_DIE, 1) && simfs_append_sync(&mediakit_fs, core_str_from_cstr("last"), "x", 1) != PORTS_KFS_OK;
 }
 
 static void t_a_file_whose_size_cannot_be_read_stays_and_stays_counted(ctest_t *test) {
     unsigned char hash[MEDIA_HASH_BYTES];
-    ports_kfs_ops_t operations = *mediakit_files().ops;
-    const ports_kfs_ops_t *sound = NULL;
-    operations.read_all = unreadable;
+    ports_kfs_ops_t operations;
     CHECK(test, start_capped(CAP, 0));
     CHECK_EQ_U64(test, stored_whole(1, PART, 1), MEDIA_OK);
     memcpy(hash, mediakit_stored.parts[0], sizeof hash);
-    sound = mediakit_store.config.files.ops;
-    mediakit_store.config.files.ops = &operations;
+    CHECK(test, disk_fails_until_a_file_goes(&operations));
     CHECK_EQ_U64(test, media_drop(&mediakit_store, hash), MEDIA_DISK);
-    mediakit_store.config.files.ops = sound;
+    CHECK(test, simfs_revive(&mediakit_fs));
     CHECK(test, uses(PART, 1) && mediakit_count().finals == 1);
     CHECK_EQ_U64(test, media_drop(&mediakit_store, hash), MEDIA_OK);
     CHECK(test, uses(0, 0));
