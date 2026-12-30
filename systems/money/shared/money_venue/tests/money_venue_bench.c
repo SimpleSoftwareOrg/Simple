@@ -221,7 +221,12 @@ static void venue_fold_people(const ev_head *head, const unsigned char *bytes) {
 }
 
 static void venue_fold_cal_more(const ev_head *head, const unsigned char *bytes) {
-    if (head->kind == MONEY_FOREIGN_CALENDAR_EVENT_REMOVED) {
+    if (head->kind == MONEY_FOREIGN_CALENDAR_EVENT_SLUGGED) {
+        calendar_put_name event;
+        uint32_t fixed = sizeof event;
+        memcpy(&event, bytes, fixed);
+        money_venue_venue_on_calendar_event_slugged(&bench_state.venue, head, &event, (ev_bytes){bytes + fixed, head->len - fixed, 0});
+    } else if (head->kind == MONEY_FOREIGN_CALENDAR_EVENT_REMOVED) {
         calendar_drop_event event;
         memcpy(&event, bytes, sizeof event);
         money_venue_venue_on_calendar_event_removed(&bench_state.venue, head, &event);
@@ -246,11 +251,6 @@ void money_venue_bench_fold_direct_at(uint16_t kind, const void *bytes, uint32_t
         uint32_t fixed = sizeof event;
         memcpy(&event, raw, fixed);
         money_venue_venue_on_calendar_event_named(&bench_state.venue, &head, &event, (ev_bytes){raw + fixed, length - fixed, 0});
-    } else if (kind == MONEY_FOREIGN_CALENDAR_EVENT_SLUGGED) {
-        calendar_put_name event;
-        uint32_t fixed = sizeof event;
-        memcpy(&event, raw, fixed);
-        money_venue_venue_on_calendar_event_slugged(&bench_state.venue, &head, &event, (ev_bytes){raw + fixed, length - fixed, 0});
     } else {
         venue_fold_cal_more(&head, raw);
     }
