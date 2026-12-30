@@ -7,11 +7,6 @@
 1	11	cyclomatic-complexity	//lib/fmt/eutime:text_test	lib/fmt/eutime/tests/text_test.c	t_impossible_dates_are_rejected	{"limit":10}
 1	15	cyclomatic-complexity	//lib/fmt/hmac:edge_test	lib/fmt/hmac/tests/edge_test.c	t_null_with_length_rejected_writes_nothing	{"limit":10}
 1	11	cyclomatic-complexity	//lib/fmt/hmac:pinned_test	lib/fmt/hmac/tests/pinned_test.c	t_hmac_sha256_verify_gives_the_pinned_answers_for_every_row	{"limit":10}
-1	18	cyclomatic-complexity	//lib/fmt/jkidx:jkidx_rot_test	lib/fmt/jkidx/tests/jkidx_rot_test.c	shape	{"limit":10}
-1	17	cyclomatic-complexity	//lib/fmt/jkidx:jkidx_test	lib/fmt/jkidx/tests/jkidx_test.c	check	{"limit":10}
-1	12	cyclomatic-complexity	//lib/fmt/jkidx:jkidx_test	lib/fmt/jkidx/tests/jkidx_test.c	t_first_insert_is_a_black_root	{"limit":10}
-1	11	cyclomatic-complexity	//lib/fmt/jkidx:jkidx_test	lib/fmt/jkidx/tests/jkidx_test.c	t_larger_trees	{"limit":10}
-1	11	cyclomatic-complexity	//lib/fmt/jkidx:jkidx_test	lib/fmt/jkidx/tests/jkidx_test.c	t_order_is_by_length_then_bytes	{"limit":10}
 1	15	cyclomatic-complexity	//lib/fmt/jnum:jnum	lib/fmt/jnum/src/jnum.c	jnum_scan	{"limit":10}
 1	25	cyclomatic-complexity	//lib/fmt/jpnum:jpnum_test	lib/fmt/jpnum/tests/jpnum_test.c	model	{"limit":10}
 1	18	cyclomatic-complexity	//lib/fmt/jw:writer_test	lib/fmt/jw/tests/writer_test.c	play	{"limit":10}
@@ -96,9 +91,6 @@
 1	22	function-length	//lib/fmt/claims:claims	lib/fmt/claims/src/claims.c	parse_i64	{"limit":20}
 1	22	function-length	//lib/fmt/hmac:hmac	lib/fmt/hmac/src/hmac.c	hmac_sha256	{"limit":20}
 1	32	function-length	//lib/fmt/httpchunk:httpchunk_test	lib/fmt/httpchunk/tests/httpchunk_test.c	t_ext_control_bytes	{"limit":30}
-1	31	function-length	//lib/fmt/jkidx:jkidx	lib/fmt/jkidx/src/jkidx.c	descend	{"limit":20}
-1	33	function-length	//lib/fmt/jkidx:jkidx_test	lib/fmt/jkidx/tests/jkidx_test.c	t_larger_trees	{"limit":30}
-1	40	function-length	//lib/fmt/jkidx:jkidx_test	lib/fmt/jkidx/tests/jkidx_test.c	t_order_is_by_length_then_bytes	{"limit":30}
 1	40	function-length	//lib/fmt/jnum:jnum	lib/fmt/jnum/src/jnum.c	jnum_scan	{"limit":20}
 1	21	function-length	//lib/fmt/jnum:jnum	lib/fmt/jnum/src/jnum.c	jnum_to_i64	{"limit":20}
 1	42	function-length	//lib/fmt/jpnum:jpnum_test	lib/fmt/jpnum/tests/jpnum_test.c	t_whole_numbers	{"limit":30}
@@ -412,7 +404,6 @@
 1	165	line-length	//lib/io/rs256:rs256	gate/third_party/mbedtls/gate_mbedtls_config.h		{"limit":160}
 1	165	line-length	//lib/rt/evcat:evcat	gate/third_party/mbedtls/gate_mbedtls_config.h		{"limit":160}
 1	165	line-length	//lib/view/declare:declare	gate/third_party/mbedtls/gate_mbedtls_config.h		{"limit":160}
-1	4	nesting-depth	//lib/fmt/jkidx:jkidx_test	lib/fmt/jkidx/tests/jkidx_test.c	t_larger_trees	{"limit":3}
 1	5	nesting-depth	//lib/io/osal:osal_test	lib/io/osal/tests/osal_test.c	t_mutex_init_error_at_each_seam_call	{"limit":3}
 1	6	parameter-count	//lib/base/core:buf_truncate_test	lib/base/core/tests/buf_truncate_test.c	start	{"limit":4}
 1	6	parameter-count	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	k_list	{"limit":4}
@@ -432,8 +423,6 @@
 1	6	parameter-count	//lib/fmt/hmac:hmac	lib/fmt/hmac/src/hmac.c	hmac_sha256_verify	{"limit":4}
 1	5	parameter-count	//lib/fmt/hmac:hmac	lib/fmt/hmac/src/hmac.c	sha256_cat	{"limit":4}
 1	6	parameter-count	//lib/fmt/hmac:rfc4231_test	lib/fmt/hmac/tests/rfc4231_test.c	expect	{"limit":4}
-1	5	parameter-count	//lib/fmt/jkidx:jkidx	lib/fmt/jkidx/src/jkidx.c	fix_red	{"limit":4}
-1	5	parameter-count	//lib/fmt/jkidx:jkidx_test	lib/fmt/jkidx/tests/jkidx_test.c	check	{"limit":4}
 1	5	parameter-count	//lib/fmt/jnum:jnum	lib/fmt/jnum/src/jnum.c	jnum_scan	{"limit":4}
 1	5	parameter-count	//lib/fmt/jnum:jnum_test	lib/fmt/jnum/tests/jnum_test.c	scan	{"limit":4}
 1	6	parameter-count	//lib/fmt/jsonrpc:jsonrpc	lib/fmt/jsonrpc/src/jsonrpc.c	jsonrpc_error	{"limit":4}
@@ -700,8 +689,6 @@
 1	23	statement-count	//lib/drv/https:https_kit	lib/drv/https/tests/fixture_host.c	host_config	{"limit":20}
 1	23	statement-count	//lib/drv/loop:loop_kit	lib/drv/loop/tests/fixture_host.c	host_config	{"limit":20}
 1	25	statement-count	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_host.c	host_config	{"limit":20}
-1	24	statement-count	//lib/fmt/jkidx:jkidx	lib/fmt/jkidx/src/jkidx.c	descend	{"limit":20}
-1	33	statement-count	//lib/fmt/jkidx:jkidx_test	lib/fmt/jkidx/tests/jkidx_test.c	t_order_is_by_length_then_bytes	{"limit":30}
 1	28	statement-count	//lib/fmt/jnum:jnum	lib/fmt/jnum/src/jnum.c	jnum_scan	{"limit":20}
 1	36	statement-count	//lib/fmt/jpnum:jpnum_test	lib/fmt/jpnum/tests/jpnum_test.c	t_whole_numbers	{"limit":30}
 1	46	statement-count	//lib/fmt/jw:writer_test	lib/fmt/jw/tests/writer_test.c	t_number_text_root_and_what_follows	{"limit":30}
