@@ -2,8 +2,6 @@
 
 #include "apps/club/clubd/press_form/src/press_form_internal.h"
 
-enum { CARD_LINE_BYTES = 1700 };
-
 static bool card_start(json_writer_t *writer, core_buf_t *buffer, press_ask_ready *ready, const char *outcome) {
     ready->len = 0;
     if (!core_buf_init(buffer, ready->bytes, sizeof ready->bytes) || !json_w_init(writer, buffer)) return false;
@@ -76,13 +74,13 @@ static void card_value(core_buf_t *line, const pressfields_field *field, const j
 }
 
 static void card_given(json_writer_t *writer, const press_form_looking *looking) {
-    static char bytes[CARD_LINE_BYTES];
-    for (uint32_t index = 0; index < looking->room->fields.count; index++) {
-        const pressfields_field *field = &looking->room->fields.rows[index];
+    press_form_room *room = looking->room;
+    for (uint32_t index = 0; index < room->fields.count; index++) {
+        const pressfields_field *field = &room->fields.rows[index];
         const json_value_t *value = json_obj_get(looking->args, field->name);
         core_buf_t line;
         if (value == NULL) continue;
-        core_buf_start(&line, bytes, sizeof bytes);
+        core_buf_start(&line, room->line_bytes, sizeof room->line_bytes);
         card_label(&line, field->name);
         card_value(&line, field, value);
         json_w_string(writer, core_buf_str(&line));
