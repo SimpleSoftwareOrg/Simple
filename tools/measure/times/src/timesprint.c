@@ -32,11 +32,10 @@ static void put_row(core_buf_t *line, const timerow *row) {
 }
 
 static bool print_row(timesprint *print, const timerow *row) {
-    char text[TIMESPRINT_LINE_BYTES];
     core_buf_t line;
-    if (!core_buf_init(&line, text, sizeof text)) return false;
+    if (!core_buf_init(&line, print->text, sizeof print->text)) return false;
     put_row(&line, row);
-    if (core_buf_overflow(&line) || !print->write(print->context, text, core_buf_len(&line))) return false;
+    if (core_buf_overflow(&line) || !print->write(print->context, print->text, core_buf_len(&line))) return false;
     print->rows++;
     return true;
 }

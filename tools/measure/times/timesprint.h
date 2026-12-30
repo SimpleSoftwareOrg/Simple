@@ -18,6 +18,7 @@ typedef struct timesprint {
     bool failed;
     uint8_t reserved[3];
     unsigned char window[TIMEROW_BYTES];
+    char text[TIMESPRINT_LINE_BYTES];
 } timesprint;
 
 __attribute__((warn_unused_result)) bool timesprint_head(timesprint *print);
