@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/base/core/bytes.h"
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/parse.h"
 #include "systems/money/books/planner/src/planner_part.h"
 
@@ -164,7 +165,7 @@ static bool planner_read_word(const char *text, uint32_t *word) {
 
 uint32_t planner_apply_lines(core_str_t tail) {
     if (tail.ptr == NULL) return 0;
-    return (uint32_t)(tail.len / PLANNER_APPLY_LINE_BYTES);
+    return core_at_most_u32(tail.len / PLANNER_APPLY_LINE_BYTES, UINT32_MAX);
 }
 
 bool planner_apply_line(core_str_t tail, uint32_t index, uint32_t *item_word, uint32_t *outcome_word) {
@@ -177,7 +178,7 @@ bool planner_apply_line(core_str_t tail, uint32_t index, uint32_t *item_word, ui
 
 uint32_t planner_note_lines(core_str_t tail) {
     if (tail.ptr == NULL) return 0;
-    return (uint32_t)(tail.len / PLANNER_NOTE_LINE_BYTES);
+    return core_at_most_u32(tail.len / PLANNER_NOTE_LINE_BYTES, UINT32_MAX);
 }
 
 bool planner_note_line(core_str_t tail, uint32_t member, uint8_t *note, uint8_t *code) {

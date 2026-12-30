@@ -1,4 +1,5 @@
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/base/core/narrow.h"
 #include "systems/money/books/view_export/src/view_export_glue.h"
 
 static const books_bankbook_statement_set *view_export_put_statements(rows *builder, const bankbook_book *book,
@@ -48,7 +49,7 @@ static void view_export_put_account_line(rows *builder, const view_export_inputs
 void view_export_put_accounts(rows *builder, const view_export_inputs *reads, int32_t month) {
     bankbook_range range = {.from_day = month, .to_day = eutime_month_next(month) - 1};
     for (uint32_t account = 1; bankbook_account(reads->book, account) != NULL; account++) {
-        range.account = (uint8_t)account;
+        range.account = core_at_most_u8(account, UINT8_MAX);
         if (bankbook_active(reads->book, &range)) view_export_put_account_line(builder, reads, &range);
     }
 }

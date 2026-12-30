@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/parse.h"
 #include "systems/money/shared/money_invoices/src/money_invoices_part.h"
 
@@ -67,8 +68,7 @@ static bool store_iban(money_invoices_slice *slice, money_invoices_record *recor
         slice->n_ibans++;
         entry = slice->n_ibans;
     }
-    record->iban = (uint16_t)entry;
-    return true;
+    return core_narrow_u16(entry, &record->iban);
 }
 
 static void clear_code(money_invoices_record *record, uint8_t field) {

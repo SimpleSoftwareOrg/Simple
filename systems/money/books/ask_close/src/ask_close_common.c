@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/view/argday/argday.h"
 #include "lib/view/argpick/argpick.h"
@@ -28,8 +29,10 @@ void ask_close_month_of(const ask_close_run *run, bool required, ask_close_month
 
 uint8_t ask_close_chosen(const ask_close_run *run, const args_field *field, const args_keys *words, uint8_t absent) {
     argpick_choice choice = {.words = words};
+    uint8_t chosen = absent;
     if (argpick_exact_word(run->reader, field, &choice) != ARGS_GIVEN) return absent;
-    return (uint8_t)(choice.choice + 1u);
+    if (!core_narrow_u8(choice.choice + 1u, &chosen)) return absent;
+    return chosen;
 }
 
 static bool ask_close_label_is(const books_fiscal_device_set *held, core_str_t name) {
@@ -50,7 +53,11 @@ void ask_close_device(const ask_close_run *run, const char *missing, uint8_t *de
                         .high = BOOKS_DEVICES_MAX};
     args_ref given = {0};
     if (argpick_device(run->reader, &field, &given) != ARGS_GIVEN) return;
-    *device = given.by_name != 0u ? ask_close_device_named(run->reads->fiscal, given.name) : (uint8_t)given.number;
+    if (given.by_name != 0u) {
+        *device = ask_close_device_named(run->reads->fiscal, given.name);
+    } else if (given.number < 0 || !core_narrow_u8((uint64_t)given.number, device)) {
+        *device = 0;
+    }
     if (*device != 0u && fiscal_device(run->reads->fiscal, *device) != NULL) return;
     *device = 0;
     args_fail(run->reader, ask_close_device_text);

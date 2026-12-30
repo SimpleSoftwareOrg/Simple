@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/base/core/narrow.h"
+#include "lib/base/core/narrow.h"
 #include "systems/money/books/planner/src/planner_glue.h"
 
 static const int64_t PLANNER_MICROSECONDS = 1000000;
@@ -89,7 +90,7 @@ void planner_refuse(planner_run *run, books_answered *answered, const planner_fa
 }
 
 planner_failure planner_failing(uint8_t kind, uint32_t member, uint8_t reason, uint32_t match) {
-    planner_failure failure = {.kind = kind, .member = (uint8_t)member, .reason = reason, .reserved = 0,
+    planner_failure failure = {.kind = kind, .member = core_at_most_u8(member, UINT8_MAX), .reason = reason, .reserved = 0,
                                .match = match};
     return failure;
 }
