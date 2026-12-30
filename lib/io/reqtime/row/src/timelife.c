@@ -37,7 +37,6 @@ void timelife_digits(char *digits, core_str_t digest) {
 timerow timelife_row(const timelife *life) {
     timerow row;
     memcpy(&row, life, sizeof row);
-    row.layout = TIMEROW_LAYOUT_LIFE;
     return row;
 }
 

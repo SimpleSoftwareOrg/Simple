@@ -19,3 +19,5 @@ c_test(name = "timerow_test", srcs = ["tests/timerow_test.c"], deps = [":row"])
 c_test(name = "timelife_test", srcs = ["tests/timelife_test.c"], deps = [":row"])
 
 c_fuzz(name = "timerow_fuzz", srcs = ["tests/timerow_fuzz.c"], deps = [":row"])
+
+c_fuzz(name = "timelife_fuzz", srcs = ["tests/timelife_fuzz.c"], deps = [":row"])

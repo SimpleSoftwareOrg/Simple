@@ -13,7 +13,7 @@ void reqtime_answer_head(reqtime_conn *conn, core_str_t head);
 __attribute__((warn_unused_result)) bool reqtime_tool_failed(const reqtime_tail *tail, core_str_t offered);
 void reqtime_tail_add(reqtime_tail *tail, core_str_t bytes);
 
-void reqtime_put(reqtime_store *store, timerow *row);
+void reqtime_put(reqtime_store *store, timerow *row, uint16_t layout);
 __attribute__((warn_unused_result)) reqtime_kept reqtime_store_flush(reqtime_store *store);
 
 __attribute__((warn_unused_result)) bool reqtime_day_name(int64_t day, core_buf_t *name);

@@ -145,13 +145,13 @@ static uint32_t same_day(const reqtime_store *store, uint32_t first) {
     return end - first;
 }
 
-void reqtime_put(reqtime_store *store, timerow *row) {
+void reqtime_put(reqtime_store *store, timerow *row, uint16_t layout) {
     if (store->held >= REQTIME_ROWS) {
         store->lost += store->lost < UINT32_MAX ? 1u : 0u;
         return;
     }
     row->lost = store->lost;
-    timerow_seal(row);
+    timerow_seal_as(row, layout);
     store->rows[store->held] = *row;
     store->held++;
 }

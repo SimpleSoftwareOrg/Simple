@@ -13,7 +13,7 @@ static timelife made_life(void) {
 
 static void sealed(const timelife *life, unsigned char *bytes) {
     timerow row = timelife_row(life);
-    timerow_seal(&row);
+    timerow_seal_as(&row, TIMEROW_LAYOUT_LIFE);
     memcpy(bytes, &row, sizeof row);
 }
 

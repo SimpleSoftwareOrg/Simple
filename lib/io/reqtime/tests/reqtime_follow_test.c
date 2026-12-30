@@ -100,9 +100,9 @@ static void t_a_long_file_is_read_in_pieces(ctest_t *test) {
 
 static bool appended(size_t len) {
     static unsigned char bytes[2 * TIMEROW_BYTES];
-    timerow other = {.kind = 1, .ended = TIMEROW_WHOLE, .layout = 9, .began_us = 1};
+    timerow other = {.kind = 1, .ended = TIMEROW_WHOLE, .began_us = 1};
     memset(bytes, 0x53, sizeof bytes);
-    timerow_seal(&other);
+    timerow_seal_as(&other, 9);
     if (len == TIMEROW_BYTES) memcpy(bytes, &other, sizeof other);
     return posix_fs_ops.append_sync(&reqtime_kit_folder, core_str_from_cstr(FILE_TODAY), bytes, len) == PORTS_KFS_OK;
 }

@@ -88,7 +88,7 @@ void reqtime_turn_end(reqtime *times, core_str_t longest) {
     reqtime_spread(&row, began, &times->turn.part);
     reqtime_date(times, &row, began->at_us);
     timerow_name(&row, longest);
-    reqtime_put(&times->store, &row);
+    reqtime_put(&times->store, &row, TIMEROW_LAYOUT);
 }
 
 bool reqtime_flush_due(const reqtime *times) {
@@ -108,5 +108,5 @@ void reqtime_live(reqtime *times, timelife *life) {
     if (life->kind == TIMELIFE_START) life->whole_us = reqtime_between(times->began_us, reqtime_look(&times->book).at_us);
     row = timelife_row(life);
     reqtime_date(times, &row, reqtime_look(&times->book).at_us);
-    reqtime_put(&times->store, &row);
+    reqtime_put(&times->store, &row, TIMEROW_LAYOUT_LIFE);
 }
