@@ -7,7 +7,8 @@ that decided, the first 12 hexadecimal digits of the program that ran, and the t
 
 Who decides is the application that watches itself; the measurements themselves are never in the event file (`docs/measurements.md`, R1 and R2).
 This is not the list of notifications (`alerts`): there a subject is raised once for ever and a person ends it, here an alarm ends when its figure
-is well again.
+is well again. An alarm of growth can also end because that growth became the usual one: `watchbook_growth_usual` says so, for the rules
+and for the words.
 
 | File | Pins |
 |---|---|

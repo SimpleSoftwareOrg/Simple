@@ -204,6 +204,7 @@ static void grows(int64_t today, int64_t yesterday, int64_t usual) {
 }
 
 static void t_growth_of_a_week_is_the_usual_one(ctest_t *test) {
+    CHECK_EQ_I64(test, watchbook_growth_over(WATCHRULES_GROWTH_BEGINS_BYTES), WATCHRULES_GROWTH_OVER_BYTES);
     start();
     grows(81, 70, 70);
     CHECK_EQ_U64(test, told(day, 0), 1);

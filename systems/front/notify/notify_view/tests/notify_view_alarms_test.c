@@ -4,6 +4,8 @@
 #include "systems/front/notify/notify_view/tests/notify_view_bench.h"
 #include "systems/front/shared/watchbook/tests/watchbook_kit.h"
 
+enum { GROWTH_LIMIT = 80000000 };
+
 static const int64_t MICROS = 1000000;
 
 static watchbook_state book;
@@ -19,7 +21,8 @@ typedef struct told {
 static void tell(const told *one) {
     const core_str_t subject = core_str_from_cstr(one->subject);
     const ev_head head = {.kind = one->kind, .time_us = view_bench_local("2026-12-29", one->hour, 5) * MICROS};
-    const notify_watch event = {.value = one->value, .limit = 1, .rule = one->rule, .subject_bytes = subject.len & UINT16_MAX};
+    const int64_t limit = one->rule == NOTIFY_WATCH_GROWTH ? GROWTH_LIMIT : 1;
+    const notify_watch event = {.value = one->value, .limit = limit, .rule = one->rule, .subject_bytes = subject.len & UINT16_MAX};
     watchbook_kit_fold(&book, &head, &event, subject);
 }
 
@@ -54,6 +57,25 @@ static void t_one_that_is_over_says_how_long(ctest_t *test) {
                  "0 done notifications.\n"
                  "The program | over | everybody waits for other services: 62 s in an hour | from 2026-12-29 08:05 to 2026-12-29 21:05\n");
     CHECK_EQ_U64(test, view_bench_lines(listed(NOTIFY_SHOW_ALL, 0)), 4);
+}
+
+static const char *growth_ended_at(int64_t value) {
+    const told all[] = {{NOTIFY_WATCH_BEGAN, NOTIFY_WATCH_GROWTH, 81000000, 8, ""}, {NOTIFY_WATCH_OVER, NOTIFY_WATCH_GROWTH, value, 21, ""}};
+    memset(&book, 0, sizeof book);
+    if (!view_bench_open()) return "";
+    for (size_t index = 0; index < sizeof all / sizeof all[0]; index++) tell(&all[index]);
+    view_bench_adopt_book(&book);
+    return listed(NOTIFY_SHOW_DONE, 0);
+}
+
+static void t_growth_that_became_the_usual_one_says_so(ctest_t *test) {
+    CHECK_EQ_STR(test, growth_ended_at(70000000),
+                 "0 done notifications.\n"
+                 "The program | over | the event file grows fast: 81 MB in a day | from 2026-12-29 08:05 to 2026-12-29 21:05"
+                 " | usual now: 70 MB in a day\n");
+    CHECK_EQ_STR(test, growth_ended_at(50000000),
+                 "0 done notifications.\n"
+                 "The program | over | the event file grows fast: 81 MB in a day | from 2026-12-29 08:05 to 2026-12-29 21:05\n");
 }
 
 static void t_the_next_part_does_not_say_them_again(ctest_t *test) {
@@ -93,6 +115,7 @@ static void t_a_full_list_leaves_room_for_them(ctest_t *test) {
 CTEST_SUITE("notify_view_alarms",
             {"an_open_alarm_stands_below_the_notifications", t_an_open_alarm_stands_below_the_notifications},
             {"one_that_is_over_says_how_long", t_one_that_is_over_says_how_long},
+            {"growth_that_became_the_usual_one_says_so", t_growth_that_became_the_usual_one_says_so},
             {"the_next_part_does_not_say_them_again", t_the_next_part_does_not_say_them_again},
             {"the_days_asked_for_hold_for_them", t_the_days_asked_for_hold_for_them},
             {"every_rule_has_its_words", t_every_rule_has_its_words},

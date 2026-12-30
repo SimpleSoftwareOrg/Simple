@@ -39,7 +39,8 @@ An argument error is shown even when a selector is missing, as the old order had
 
 Below the notifications of the first part (`offset` 0) stand the alarms of `watchbook`: the open ones, newest first, when open notifications are asked for,
 and the ten that ended last when done ones are. The days asked for hold for the day an alarm began. They have no number, because nobody marks them as done:
-an alarm is over when its figure is well again. Their bytes are taken from the budget before the lines, like those of the warnings.
+an alarm is over when its figure is well again. One of growth that ended because the growth became the usual one says that too, with the new figure.
+Their bytes are taken from the budget before the lines, like those of the warnings.
 
 ## Where the design was silent, and what was chosen
 

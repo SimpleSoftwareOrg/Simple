@@ -41,5 +41,7 @@ __attribute__((warn_unused_result)) const watchbook_row *watchbook_open_at(const
 __attribute__((warn_unused_result)) const watchbook_row *watchbook_past_at(const watchbook_state *book, uint32_t back);
 __attribute__((warn_unused_result)) bool watchbook_full(const watchbook_state *book);
 __attribute__((warn_unused_result)) core_str_t watchbook_subject(const watchbook_row *row);
+__attribute__((warn_unused_result)) int64_t watchbook_growth_over(int64_t begins);
+__attribute__((warn_unused_result)) bool watchbook_growth_usual(const watchbook_row *row);
 
 #endif

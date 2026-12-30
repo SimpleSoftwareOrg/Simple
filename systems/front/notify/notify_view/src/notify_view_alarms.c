@@ -35,6 +35,16 @@ static bool alarm_in_days(const watchbook_row *row, const notify_answered *answe
     return day >= answered->from_day && day <= answered->to_day;
 }
 
+static void alarm_put_end(rows *builder, const watchbook_row *row, const alarm_words *words) {
+    if (row->over_us == 0) return;
+    rows_literal(builder, " to ");
+    notify_view_put_time(builder, row->over_us / ALARM_MICROS);
+    if (!watchbook_growth_usual(row)) return;
+    rows_literal(builder, " | usual now: ");
+    rows_signed(builder, NOTIFY_VIEW_KEY_NUMBER, row->over_value / words->divided_by);
+    rows_text(builder, NOTIFY_VIEW_KEY_TEXT, core_str_from_cstr(words->measure));
+}
+
 static void alarm_put(rows *builder, const watchbook_row *row) {
     const alarm_words *words = alarm_words_of(row->rule);
     if (words == NULL) return;
@@ -47,10 +57,7 @@ static void alarm_put(rows *builder, const watchbook_row *row) {
     if (row->rule == NOTIFY_WATCH_ROOM) rows_text(builder, NOTIFY_VIEW_KEY_SUBJECT, watchbook_subject(row));
     rows_literal(builder, row->over_us != 0 ? " | from " : " | since ");
     notify_view_put_time(builder, row->began_us / ALARM_MICROS);
-    if (row->over_us != 0) {
-        rows_literal(builder, " to ");
-        notify_view_put_time(builder, row->over_us / ALARM_MICROS);
-    }
+    alarm_put_end(builder, row, words);
     rows_literal(builder, "\n");
 }
 
