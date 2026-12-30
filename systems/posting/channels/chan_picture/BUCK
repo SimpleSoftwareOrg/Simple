@@ -6,6 +6,7 @@ c_library(
     headers = ["chan_picture.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/fmt/cred:cred",
+        "//lib/fmt/httpdef:httpdef",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/clock/catalog:wake",
         "//systems/posting/shared/posting_pictures:posting_pictures",
