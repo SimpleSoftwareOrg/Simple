@@ -32,7 +32,8 @@ Through the root: `root_args_test`, `root_args_fuzz`, `root_access_test`, `root_
 
 ## The room of the page
 
-A page that works in memory states its size and alignment (`room_bytes`, `room_align`, at most 4096) and has no static memory of its own. `root_club_page_seat`
+A page that works in memory states its size and alignment (`room_bytes`, `room_align`, at most 4096) and has no static memory of its own. Whoever gives the room lets it
+begin at a multiple of 4096. `root_club_page_seat`
 copies the page and puts the address of the room into `asks.context` and `presses.context`; `check`, `told`, `owned` and `under_way` get the same address. The room is zero
 when the application is loaded; `check` may work in it, and nobody clears it afterwards. `switched` may have the same room, because only one of the two pages is
 chosen. A page with `room_bytes` 0 stays as it is.

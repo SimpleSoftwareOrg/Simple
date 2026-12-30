@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/drv/rootserve/rootserve.h"
+#include "lib/drv/roottimes/roottimes.h"
 
 static const char FILE_NAME[] = "events.raw";
 static const char LOCK_SUFFIX[] = "/events.raw.lock";
@@ -71,7 +72,7 @@ void root_hosting_prepare(const root_crew *crew, const evhost_config *template) 
     hosting->lock_key = core_str_from_cstr(memory->lock_key);
     hosting->wall = crew->world->wall;
     hosting->random = crew->world->random;
-    hosting->outlet = (evhost_outlet){.context = &memory->loop, .deliver = drvloop_deliver};
+    hosting->outlet = (evhost_outlet){.context = memory, .deliver = root_times_deliver};
     hosting->guard = &memory->guard;
     hosting->resume = memory->resume;
     hosting->refusal_limit = ROOT_REFUSAL_LIMIT;

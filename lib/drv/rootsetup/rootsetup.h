@@ -17,6 +17,7 @@
 #include "lib/drv/media/media.h"
 #include "lib/drv/mediaserve/mediaserve.h"
 #include "lib/drv/pageserve/pageserve.h"
+#include "lib/io/reqtime/reqtime.h"
 #include "lib/drv/rootsetup/rootclubpage.h"
 #include "lib/drv/rootsetup/rootdriver.h"
 #include "lib/drv/rootsetup/rootkeypage.h"
@@ -87,6 +88,15 @@ typedef struct root_said {
     uint8_t reserved[7];
 } root_said;
 
+struct root_times;
+
+typedef struct root_times_ports {
+    posix_clock_t *clock;
+    posix_fs_t *folder;
+    const posix_fs_sys_t *system;
+    struct root_times **watched;
+} root_times_ports;
+
 typedef struct root_world {
     void *context;
     bool (*open)(void *context, uint8_t place, const char *path, ports_kfs_t *files);
@@ -94,6 +104,7 @@ typedef struct root_world {
     void (*say)(void *context, const root_said *said);
     bool (*stopping)(void *context);
     ports_clock_t mono;
+    root_times_ports times;
     ports_wall_t wall;
     ports_random_t random;
     ports_lock_t lock;
@@ -204,6 +215,17 @@ typedef struct root_pages {
     char viewer_bytes[ROOT_PAGES_VIEWER_BYTES];
 } root_pages;
 
+typedef struct root_times {
+    reqtime times;
+    reqtime_line *calls;
+    reqtime_line *pages;
+    posix_fs_sys_t system;
+    uint64_t noted[PAGESERVE_CONNECTIONS];
+    reqtime_kept told;
+    bool running;
+    uint8_t reserved[3];
+} root_times;
+
 struct root_memory;
 
 typedef struct root_crew {
@@ -233,6 +255,7 @@ typedef struct root_memory {
     root_keys keys;
     root_vault vault;
     root_pages pages;
+    root_times times;
     root_console console;
     root_crew crew;
     root_counter counter;

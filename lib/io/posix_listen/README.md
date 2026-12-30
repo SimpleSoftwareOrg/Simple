@@ -17,7 +17,7 @@ Each listener holds two values: how many accepted connections it takes at once a
 A value is never moved to the nearest one that fits. A NULL listener and one that listens are `PLIS_ARG` too. The values
 stay over `plis_close` and a new `plis_listen`; `plis_init` sets 4 and 4 again. With every connection taken,
 `plis_accept` is `PLIS_AGAIN` without a system call and the next client waits in the kernel's queue. The room is the same
-for every listener: a `plis_t` is 128 bytes on a 64-bit machine, whatever its values. 24 is enough for 16 long streams
+for every listener: a `plis_t` is 136 bytes on a 64-bit machine, whatever its values. 24 is enough for 16 long streams
 and 8 short requests. A connection takes its place until it is closed, also when its client is slow; leave its bit out
 of `plis_wait_some` and it does not wake the others. `PLIS_WATCH_LISTENER` is the bit above
 the last possible connection, `1u << 24`.
