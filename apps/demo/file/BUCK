@@ -18,6 +18,40 @@ c_shared(name = "demo_a_so", deps = [":file_a"], symbol = "simple_application", 
 
 c_shared(name = "demo_b_so", deps = [":file_b"], symbol = "simple_application", max_bytes = 1048576, visibility = ["//apps/demo/..."])
 
+# Two that fail in an exchange: late cannot say who signs in, after the old one closed; small cannot read the groups of the event file.
+c_library(
+    name = "parts",
+    srcs = ["demo_parts.c"],
+    headers = ["demo_parts.h"],
+    deps = [
+        "//apps/demo/app:sizes",
+        "//apps/demo/app:wires",
+        "//systems/demo_front/system:file",
+        "//systems/demo_kiosk/system:file",
+        "//systems/demo_tally/system:served_file",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+)
+
+c_library(name = "file_late", srcs = ["demo_file_late.c"], deps = [
+    ":parts",
+    "//apps/demo/app:sizes",
+    "//apps/demo/app:wires",
+    "//lib/drv/rootapp:export",
+])
+
+c_library(name = "file_small", srcs = ["demo_file_small.c"], deps = [
+    ":parts",
+    "//apps/demo/app:sizes",
+    "//apps/demo/app:wires",
+    "//lib/drv/rootapp:export",
+    "//systems/demo_front/mcp/catalog:catalog",
+])
+
+c_shared(name = "demo_late_so", deps = [":file_late"], symbol = "simple_application", max_bytes = 1048576, visibility = ["//apps/demo/..."])
+
+c_shared(name = "demo_small_so", deps = [":file_small"], symbol = "simple_application", max_bytes = 1048576, visibility = ["//apps/demo/..."])
+
 # An application of the next boundary, which the program has to refuse.
 c_library(name = "file_other", srcs = ["demo_file_other.c"], deps = ["//lib/drv/rootapp:export"])
 

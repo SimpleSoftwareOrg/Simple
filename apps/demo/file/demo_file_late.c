@@ -1,0 +1,31 @@
+#include "apps/demo/app/demo_app.h"
+#include "apps/demo/app/demo_served_sizes.h"
+#include "apps/demo/file/demo_parts.h"
+#include "lib/drv/rootapp/rootapp_export.h"
+
+enum { NO_KIND = 0xFFF0 };
+
+static const evhost_config file_host = {
+    .application = &demo_parts_application,
+    .scratch_bytes = SERVED_SCRATCH_BYTES,
+    .group_bytes = SERVED_GROUP_BYTES,
+    .window_bytes = SERVED_WINDOW_BYTES,
+    .block_bytes = SERVED_BLOCK_BYTES,
+    .group_steps = SERVED_GROUP_STEPS,
+};
+
+static const root_config file_config = {
+    .host = &file_host,
+    .program = "demo",
+    .bindings = demo_served_bindings,
+    .check = demo_served_check,
+    .binding_count = DEMO_SERVED_BINDINGS,
+    .front = DEMO_SERVED_FRONT,
+    .issuer_kind = NO_KIND,
+    .keys_selector = "signin.keys",
+    .endpoints_selector = "endpoints.table",
+    .pace_selector = "signin.pace",
+    .local_access = true,
+};
+
+const rootapp_export simple_application = {.contract = ROOTAPP_CONTRACT, .shape = ROOTAPP_SHAPE, .text = ROOTAPP_TEXT, .config = &file_config};
