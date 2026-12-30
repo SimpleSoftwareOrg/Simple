@@ -24,7 +24,8 @@ typedef struct clubd_figures_ask {
     core_str_t own_page;
     int64_t now_utc;
     bool sums_known;
-    uint8_t reserved[7];
+    uint8_t days_unread;
+    uint8_t reserved[6];
 } clubd_figures_ask;
 
 typedef struct clubd_figures {

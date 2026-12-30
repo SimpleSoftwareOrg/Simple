@@ -41,7 +41,8 @@ static root_page_times ports_times(void *context) {
     const core_str_t version = {times->version, times->versioned ? sizeof times->version : 0};
     const bool known = times->running && reqtime_sums_known(&times->times);
     const void *room = memory->watch.plan == NULL ? NULL : memory->watch.room;
-    return (root_page_times){.sums = &times->times.follow.sums, .watch_room = room, .version = version, .known = known};
+    return (root_page_times){.sums = &times->times.follow.sums, .watch_room = room, .version = version, .known = known,
+                             .days_unread = times->running ? reqtime_days_unread(&times->times) : 0};
 }
 
 root_page_ports root_pages_ports(root_memory *memory, const root_world *world) {

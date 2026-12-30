@@ -94,6 +94,9 @@ static void card_open(rows *builder, const system_card_facts *facts, uint32_t pl
 void system_card_now(rows *builder, const system_card_facts *facts) {
     card_begin(builder, SYSTEM_CARD_SHAPE, "now", SYSTEM_CARD_NOT_KNOWN);
     if (facts->since_utc > 0) rows_signed(builder, CARD_KEY_SINCE, facts->since_utc);
+    if (facts->day_began_utc > 0) rows_signed(builder, CARD_KEY_DAY_BEGAN, facts->day_began_utc);
+    card_number(builder, CARD_KEY_UNREAD_DAY, facts->unread_day);
+    if (facts->sums_known || facts->unread_count > 0) rows_signed(builder, CARD_KEY_UNREAD, facts->unread_count);
     card_number(builder, CARD_KEY_AWAY, facts->away_ms);
     card_number(builder, CARD_KEY_AWAY_MOST, facts->away_most_ms);
     if (facts->alarms == NULL) return;
@@ -120,6 +123,21 @@ static void card_requests_day(rows *builder, const system_card_day *day) {
     card_millis(builder, CARD_KEY_DAY_MOST, day->most_us);
 }
 
+static const char *card_today_state(const system_card_facts *facts) {
+    if (facts->sums_known) return "running";
+    return facts->unread_count > 0 ? "unread" : "unknown";
+}
+
+static void card_today(rows *builder, const system_card_facts *facts) {
+    rows_signed(builder, CARD_KEY_COUNT, facts->count);
+    rows_signed(builder, CARD_KEY_FAILED, facts->failed);
+    rows_signed(builder, CARD_KEY_LEFT, facts->left);
+    rows_signed(builder, CARD_KEY_BY_ITSELF, facts->by_itself);
+    rows_signed(builder, CARD_KEY_BY_ITSELF_FAILED, facts->by_itself_failed);
+    card_millis(builder, CARD_KEY_TYPICAL, facts->typical_us);
+    card_millis(builder, CARD_KEY_MOST, facts->most_us);
+}
+
 static void card_part(rows *builder, const system_card_facts *facts, uint32_t part) {
     if (facts->parts[part] <= 0) return;
     card_begin(builder, CARD_PART, card_part_words[part], SYSTEM_CARD_NOT_KNOWN);
@@ -138,15 +156,9 @@ static void card_slow(rows *builder, const system_card_slow *slow, uint32_t plac
 
 void system_card_requests(rows *builder, const system_card_facts *facts) {
     card_begin(builder, SYSTEM_CARD_SHAPE, "requests", SYSTEM_CARD_NOT_KNOWN);
-    card_word(builder, CARD_KEY_STATE, facts->sums_known ? "running" : "unknown");
-    if (!facts->sums_known) return;
-    rows_signed(builder, CARD_KEY_COUNT, facts->count);
-    rows_signed(builder, CARD_KEY_FAILED, facts->failed);
-    rows_signed(builder, CARD_KEY_LEFT, facts->left);
-    rows_signed(builder, CARD_KEY_BY_ITSELF, facts->by_itself);
-    rows_signed(builder, CARD_KEY_BY_ITSELF_FAILED, facts->by_itself_failed);
-    card_millis(builder, CARD_KEY_TYPICAL, facts->typical_us);
-    card_millis(builder, CARD_KEY_MOST, facts->most_us);
+    card_word(builder, CARD_KEY_STATE, card_today_state(facts));
+    if (facts->sums_known) card_today(builder, facts);
+    if (!facts->sums_known && facts->unread_count == 0) return;
     for (uint32_t index = 0; index < SYSTEM_CARD_DAYS; index++) card_requests_day(builder, &facts->days[index]);
     for (uint32_t part = 0; part < SYSTEM_CARD_PARTS; part++) card_part(builder, facts, part);
 }

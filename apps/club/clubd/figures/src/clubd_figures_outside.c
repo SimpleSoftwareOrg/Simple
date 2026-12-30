@@ -37,7 +37,7 @@ static void take_service(clubd_figures *held, const clubd_figures_ask *ask, uint
 }
 
 void clubd_figures_outside(clubd_figures *held, const clubd_figures_ask *ask) {
-    if (ask->sums_known) take_waits(held, ask);
+    if (held->facts.sums_known) take_waits(held, ask);
     for (uint32_t place = 0; place < SYSTEM_CARD_SERVICES; place++) {
         held->facts.services[place] = (system_card_service){.silent_s = SYSTEM_CARD_NOT_KNOWN};
         if (ask->outside != NULL) take_service(held, ask, place);

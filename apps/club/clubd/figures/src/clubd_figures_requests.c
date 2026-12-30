@@ -54,25 +54,25 @@ static int64_t length_of(const clubd_figures *held, uint32_t of_hundred) {
     return held->all.worst_us;
 }
 
-static bool is_first(const timesums *sums, int64_t day, int64_t today) {
+static bool is_first(const clubd_figures_ask *ask, int64_t day, int64_t today) {
     if (day <= today - SYSTEM_CARD_DAYS) return false;
     for (int64_t before = day - 1; before >= today - SYSTEM_CARD_DAYS; before--) {
-        if (timesums_day_of(sums, before) != NULL) return false;
+        if (!clubd_figures_read(ask, before) || timesums_day_of(ask->sums, before) != NULL) return false;
     }
     return true;
 }
 
 static void take_day(clubd_figures *held, const clubd_figures_ask *ask, system_card_day *told, int64_t today) {
-    const timesums_day *day = timesums_day_of(ask->sums, told->day);
+    const timesums_day *day = clubd_figures_read(ask, told->day) ? timesums_day_of(ask->sums, told->day) : NULL;
     if (day == NULL) return;
     add_day(held, ask, day);
     told->count = held->all.count;
     told->most_us = length_of(held, FIGURES_MOST);
-    told->whole = !is_first(ask->sums, told->day, today);
+    told->whole = !is_first(ask, told->day, today);
 }
 
 void clubd_figures_requests(clubd_figures *held, const clubd_figures_ask *ask, int64_t today) {
-    const timesums_day *day = timesums_day_of(ask->sums, today);
+    const timesums_day *day = held->facts.sums_known ? timesums_day_of(ask->sums, today) : NULL;
     for (uint32_t index = 0; index < SYSTEM_CARD_DAYS; index++) take_day(held, ask, &held->facts.days[index], today);
     if (day == NULL) return;
     add_day(held, ask, day);

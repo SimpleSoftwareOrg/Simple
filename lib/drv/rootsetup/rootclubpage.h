@@ -30,7 +30,8 @@ typedef struct root_page_times {
     const void *watch_room;
     core_str_t version;
     bool known;
-    uint8_t reserved[7];
+    uint8_t days_unread;
+    uint8_t reserved[6];
 } root_page_times;
 
 typedef struct root_page_ports {

@@ -7,7 +7,7 @@
 #include "lib/fmt/jw/jw.h"
 #include "lib/io/reqtime/row/timerow.h"
 
-enum { CARD_BYTES = 65488, CARD_JSON = 65536, CARD_WORDS = 512, FIRST_DAY = 20810, NOW_S = 1798000000 };
+enum { CARD_BYTES = 65488, CARD_JSON = 65536, CARD_WORDS = 512, FIRST_DAY = 20810, NOW_S = 1798000000, DAY_S = 86400 };
 
 typedef void (*card_fill)(rows *builder, const system_card_facts *facts);
 
@@ -65,7 +65,7 @@ static void start(void) {
     memset(&facts, 0, sizeof facts);
     memset(&book, 0, sizeof book);
     facts.alarms = &book;
-    facts.away_ms = facts.away_most_ms = SYSTEM_CARD_NOT_KNOWN;
+    facts.away_ms = facts.away_most_ms = facts.unread_day = SYSTEM_CARD_NOT_KNOWN;
     facts.typical_us = facts.most_us = SYSTEM_CARD_NOT_KNOWN;
     facts.file_bytes = facts.grown_bytes = SYSTEM_CARD_NOT_KNOWN;
     for (int32_t index = 0; index < SYSTEM_CARD_DAYS; index++) {
@@ -90,8 +90,8 @@ static void t_nothing_known_is_never_a_zero(ctest_t *test) {
     start();
     facts.alarms = NULL;
     text = run(system_card_now, &system_card_now_table);
-    CHECK_EQ_STR(test, text, "[{\"id\":\"now\",\"since_at\":null,\"away_ms_count\":null,\"away_most_ms_count\":null,"
-                             "\"open_count\":null,\"alarms\":[],\"last\":[]}]");
+    CHECK_EQ_STR(test, text, "[{\"id\":\"now\",\"since_at\":null,\"day_began_at\":null,\"unread_day\":null,\"unread_count\":null,"
+                             "\"away_ms_count\":null,\"away_most_ms_count\":null,\"open_count\":null,\"alarms\":[],\"last\":[]}]");
     text = run(system_card_requests, &system_card_requests_table);
     CHECK(test, says(text, "\"day_state\":\"unknown\"") && says(text, "\"today_count\":null") && says(text, "\"days\":[]"));
     text = run(system_card_outside, &system_card_outside_table);
@@ -108,7 +108,9 @@ static void t_an_open_alarm_says_what_it_is_about(ctest_t *test) {
     memcpy(book.open[0].subject, "editorial.posts entries", 23);
     facts.since_utc = NOW_S;
     facts.away_ms = 2000;
+    facts.day_began_utc = NOW_S - NOW_S % DAY_S;
     text = run(system_card_now, &system_card_now_table);
+    CHECK(test, says(text, "\"day_began_at\":1797984000"));
     CHECK(test, says(text, "\"away_ms_count\":2000,\"open_count\":1") && says(text, "\"away_most_ms_count\":null"));
     CHECK(test, says(text, "\"rule\":\"room\",\"value_count\":83,\"limit_count\":80,\"subject\":\"editorial.posts entries\",\"thing\":\"posts\""));
     CHECK(test, says(text, "\"last\":[]"));
@@ -162,6 +164,18 @@ static void t_only_a_whole_day_has_figures(ctest_t *test) {
     CHECK(test, says(text, "\"day\":20816,\"day_state\":\"whole\",\"request_count\":311,\"most_ms_count\":480"));
     text = run(system_card_room, &system_card_room_table);
     CHECK(test, says(text, "\"day_state\":\"part\",\"grown_bytes_count\":null") && says(text, "\"grown_bytes_count\":52000000"));
+}
+
+static void t_a_day_that_cannot_be_read_is_named(ctest_t *test) {
+    const char *text;
+    start();
+    facts.unread_day = FIRST_DAY + 6;
+    facts.unread_count = 2;
+    CHECK(test, says(run(system_card_now, &system_card_now_table), "\"unread_day\":20816,\"unread_count\":2"));
+    facts.days[6].count = 311;
+    facts.days[6].whole = true;
+    text = run(system_card_requests, &system_card_requests_table);
+    CHECK(test, says(text, "\"day_state\":\"unread\",") && says(text, "\"request_count\":311") && says(text, "\"today_count\":null"));
 }
 
 static void t_a_part_without_time_is_left_out(ctest_t *test) {
@@ -221,6 +235,7 @@ CTEST_SUITE("system_card",
             {"an_open_alarm_says_what_it_is_about", t_an_open_alarm_says_what_it_is_about},
             {"only_the_last_alarm_of_the_past_is_told", t_only_the_last_alarm_of_the_past_is_told},
             {"only_a_whole_day_has_figures", t_only_a_whole_day_has_figures},
+            {"a_day_that_cannot_be_read_is_named", t_a_day_that_cannot_be_read_is_named},
             {"a_part_without_time_is_left_out", t_a_part_without_time_is_left_out},
             {"the_slowest_have_their_title", t_the_slowest_have_their_title},
             {"a_late_service_says_for_how_long", t_a_late_service_says_for_how_long},

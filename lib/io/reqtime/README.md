@@ -78,8 +78,9 @@ numbers. Nothing about a person is in them.
 
 **The files are the only source.** After each write, and after a start for the last 8 days, `reqtime_catch_up` reads on where it stopped, at most
 256 rows in a turn. So a row counts once, whoever wrote it, also when one application takes over from another, and no sums are handed over. The
-sums are up to 10 s behind. A row that was lost is in no sum. Reading costs about 2,900 instructions a row with 100 names. The waits of an hour
-are those of the turns over 100 ms, so a wait is not counted for each request that it held up.
+sums are up to 10 s behind. A row that was lost is in no sum. A day whose file is there and cannot be read
+leaves the sums not known (`reqtime_sums_known`) and is named by `reqtime_days_unread`, a bit for each of the 8 days; every pass tries it again. Reading
+costs about 2,900 instructions a row with 100 names. The waits of an hour are those of the turns over 100 ms, so a wait is not counted for each request that it held up.
 
 ## Parts
 
