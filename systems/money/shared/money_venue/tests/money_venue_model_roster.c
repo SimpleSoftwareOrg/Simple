@@ -109,33 +109,41 @@ static void apply_defaults(money_venue_roster *model, const unsigned char *paylo
     else write_series(&model->series[slot], &head, payload + sizeof head, heads);
 }
 
+static money_venue_row row_of_fact(const staff_shift_row *fact) {
+    money_venue_row row = {0};
+    row.position = fact->position;
+    row.slot = fact->slot;
+    row.flags = fact->flags;
+    row.person = fact->person;
+    row.start_offset = fact->start_offset;
+    row.end_offset = fact->end_offset;
+    row.pay_cents = fact->pay_cents;
+    return row;
+}
+
+static int row_entry_slot(money_venue_roster *model, const staff_shift_row *fact) {
+    int slot;
+    if (fact->position == 0 || fact->slot == 0) return -1;
+    slot = find_entry(model, fact->event);
+    return slot < 0 ? claim_entry(model, fact->event) : slot;
+}
+
 static void apply_row(money_venue_roster *model, const unsigned char *payload) {
     staff_shift_row fact;
-    money_venue_row row = {0};
-    int slot = -1;
+    int slot;
     int index;
     memcpy(&fact, payload, sizeof fact);
-    if (fact.position != 0 && fact.slot != 0) {
-        slot = find_entry(model, fact.event);
-        if (slot < 0) slot = claim_entry(model, fact.event);
-    }
+    slot = row_entry_slot(model, &fact);
     index = slot < 0 ? -1 : find_row(&model->event[slot], fact.position, fact.slot);
     if (slot < 0 || (index < 0 && model->event[slot].n_rows >= ROWS)) {
         unapplied(model);
         return;
     }
-    row.position = fact.position;
-    row.slot = fact.slot;
-    row.flags = fact.flags;
-    row.person = fact.person;
-    row.start_offset = fact.start_offset;
-    row.end_offset = fact.end_offset;
-    row.pay_cents = fact.pay_cents;
     if (index < 0) {
         index = model->event[slot].n_rows;
         model->event[slot].n_rows++;
     }
-    model->event[slot].row[index] = row;
+    model->event[slot].row[index] = row_of_fact(&fact);
 }
 
 static void apply_drop(money_venue_roster *model, const unsigned char *payload) {
