@@ -1,6 +1,7 @@
 # tools/pair: the released pair against the linked club
 
-The job `release` (`docs/ci.md`) builds `clubd`, and from the same commit `club.so` and `club_host`, the program that loads it. `pair.py` starts `clubd` and
+The jobs `release` and `release-twin` (`docs/ci.md`) build `clubd`, and from the same commit `club.so` and `club_host`, the program that loads it.
+`release-twin` compares them here, because it has no right to sign. `pair.py` starts `clubd` and
 the pair at once and compares them. `clubd` is the control: what it does is right.
 
 ```

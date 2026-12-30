@@ -28,4 +28,4 @@ open files, mappings, listeners, exit code and the rights in the state folder. T
 
 `posix_dl` takes a file of at most 16 MiB (`PDL_FILE_MAX`). A larger `club.so` is refused with "it is empty or too large": a start ends, and a
 running club goes on without the new one. In release the file is about 8 MB. In san it is larger than 16 MiB, so no san club can be loaded.
-The job `release` says the size and warns from 14 MiB on (`tools/pair`).
+The job `release-twin` says the size and warns from 14 MiB on (`tools/pair`).
