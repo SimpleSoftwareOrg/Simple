@@ -7,7 +7,7 @@
 #include "lib/fmt/jw/jw.h"
 #include "lib/io/reqtime/row/timerow.h"
 
-enum { CARD_BYTES = 65488, CARD_JSON = 65536, CARD_WORDS = 512, FIRST_DAY = 20810, NOW_S = 1798000000 };
+enum { CARD_BYTES = 65488, CARD_JSON = 65536, CARD_WORDS = 512, FIRST_DAY = 20810, NOW_S = 1798000000, DAY_S = 86400 };
 
 typedef void (*card_fill)(rows *builder, const system_card_facts *facts);
 
@@ -90,8 +90,8 @@ static void t_nothing_known_is_never_a_zero(ctest_t *test) {
     start();
     facts.alarms = NULL;
     text = run(system_card_now, &system_card_now_table);
-    CHECK_EQ_STR(test, text, "[{\"id\":\"now\",\"since_at\":null,\"away_ms_count\":null,\"away_most_ms_count\":null,"
-                             "\"open_count\":null,\"alarms\":[],\"last\":[]}]");
+    CHECK_EQ_STR(test, text, "[{\"id\":\"now\",\"since_at\":null,\"day_began_at\":null,\"away_ms_count\":null,"
+                             "\"away_most_ms_count\":null,\"open_count\":null,\"alarms\":[],\"last\":[]}]");
     text = run(system_card_requests, &system_card_requests_table);
     CHECK(test, says(text, "\"day_state\":\"unknown\"") && says(text, "\"today_count\":null") && says(text, "\"days\":[]"));
     text = run(system_card_outside, &system_card_outside_table);
@@ -108,7 +108,9 @@ static void t_an_open_alarm_says_what_it_is_about(ctest_t *test) {
     memcpy(book.open[0].subject, "editorial.posts entries", 23);
     facts.since_utc = NOW_S;
     facts.away_ms = 2000;
+    facts.day_began_utc = NOW_S - NOW_S % DAY_S;
     text = run(system_card_now, &system_card_now_table);
+    CHECK(test, says(text, "\"day_began_at\":1797984000"));
     CHECK(test, says(text, "\"away_ms_count\":2000,\"open_count\":1") && says(text, "\"away_most_ms_count\":null"));
     CHECK(test, says(text, "\"rule\":\"room\",\"value_count\":83,\"limit_count\":80,\"subject\":\"editorial.posts entries\",\"thing\":\"posts\""));
     CHECK(test, says(text, "\"last\":[]"));

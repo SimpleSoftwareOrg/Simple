@@ -49,6 +49,7 @@ static void t_nothing_is_known_before_the_sums_are_read(ctest_t *test) {
     ask.rooms = NULL;
     clubd_figures_take(&held, &ask);
     CHECK(test, !held.facts.sums_known);
+    CHECK_EQ_I64(test, held.facts.day_began_utc, TODAY * INT64_C(86400));
     CHECK_EQ_I64(test, held.facts.typical_us, SYSTEM_CARD_NOT_KNOWN);
     CHECK_EQ_I64(test, held.facts.file_bytes, SYSTEM_CARD_NOT_KNOWN);
     CHECK_EQ_I64(test, held.facts.days[0].day, TODAY - SYSTEM_CARD_DAYS);

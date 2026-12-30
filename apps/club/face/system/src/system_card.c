@@ -94,6 +94,7 @@ static void card_open(rows *builder, const system_card_facts *facts, uint32_t pl
 void system_card_now(rows *builder, const system_card_facts *facts) {
     card_begin(builder, SYSTEM_CARD_SHAPE, "now", SYSTEM_CARD_NOT_KNOWN);
     if (facts->since_utc > 0) rows_signed(builder, CARD_KEY_SINCE, facts->since_utc);
+    if (facts->day_began_utc > 0) rows_signed(builder, CARD_KEY_DAY_BEGAN, facts->day_began_utc);
     card_number(builder, CARD_KEY_AWAY, facts->away_ms);
     card_number(builder, CARD_KEY_AWAY_MOST, facts->away_most_ms);
     if (facts->alarms == NULL) return;

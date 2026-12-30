@@ -4,10 +4,10 @@ Six tables of facts and the functions that write them, for the page "System" of 
 
 | Read | Row and lists |
 |---|---|
-| `system.now` | running since, last stop; `alarms` that are open, the `last` one that is over |
+| `system.now` | running since, when the day of the figures began, last stop; `alarms` that are open, the `last` one that is over |
 | `system.requests` | today: count, failed, usual answer, slow ones; `days` (the 7 before today), `parts` of the time in percent |
 | `system.slowest` | a row for each of the 10 slowest |
-| `system.outside` | waits for other services: this hour, today, the longest; `services` with their last answer |
+| `system.outside` | waits for other services: this hour, today, the longest, each only when the program was awake for over 100 ms at once; `services` with their last answer |
 | `system.room` | the event file, `days` it grew |
 | `system.tables` | a row for each of the 10 fullest tables, from 60 percent on |
 

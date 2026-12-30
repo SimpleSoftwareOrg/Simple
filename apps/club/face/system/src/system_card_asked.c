@@ -51,7 +51,7 @@ static const rows_field requests_columns[] = {
      .fact = "Where the time went; asleep: the program waited for an answer that comes later"},
     {.name = "share_count", .shape = CARD_PART, .key = CARD_KEY_SHARE, .kind = ROWS_COLUMN_NUMBER,
      .label = "Share", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
-     .fact = "Percent of the time of all answers of today; all parts together are 100"},
+     .fact = "Percent of the time of all answers of today, short waits too; all parts together are 100"},
 };
 
 static const rows_list requests_lists[] = {
@@ -73,7 +73,7 @@ static const rows_field outside_columns[] = {
      .fact = "The number of this row"},
     {.name = "hour_ms_count", .shape = SYSTEM_CARD_SHAPE, .key = CARD_KEY_HOUR_MS, .kind = ROWS_COLUMN_NUMBER,
      .label = "This hour", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
-     .fact = "How long the club waited for other services in this hour, in ms"},
+     .fact = "Waits for other services in this hour, in ms; only when the program was awake for over 100 ms at once"},
     {.name = "today_ms_count", .shape = SYSTEM_CARD_SHAPE, .key = CARD_KEY_DAY_MS, .kind = ROWS_COLUMN_NUMBER,
      .label = "Today", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
      .fact = "The same since 00:00 UTC, in ms"},
