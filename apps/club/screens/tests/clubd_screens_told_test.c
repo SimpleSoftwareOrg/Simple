@@ -111,41 +111,53 @@ static void t_what_a_phone_leaves_out_is_told(ctest_t *test) {
     CHECK_EQ_U64(test, told_found.weighty, 1);
 }
 
-#define TOLD_LIMIT "only when \"posts count\" is more than 0. (posts_list)"
-#define TOLD_GO(id, child, page) \
-    "{\"id\":\"" id "\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"" child "\"," \
-    "\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"" page "\"}}}}}"
-#define TOLD_WAITS "\"juiShown\":{\"@call\":\"juiGreater\",\"args\":{\"a\":{\"@path\":\"posts_count\"},\"b\":0}}"
-#define TOLD_POSTS "{\"id\":\"posts_list\",\"component\":\"Column\"," TOLD_WAITS ",\"children\":[\"posts_row\"]}"
-#define TOLD_PHONE(parts) {"\"@document\":[", "\"narrow\":[" parts "],\"document\":["}
-#define TOLD_ASIDE {"\"document\":[", "\"@document\":["}
+static const char told_document[] = "\"document\":[";
+static const char told_kept[] = "\"@document\":[";
+static const char told_waits_and[] = "\"juiShown\":{\"@call\":\"juiGreater\",\"args\":{\"a\":{\"@path\":\"posts_count\"},\"b\":0}},";
+static const char told_posts_and[] = "{\"id\":\"posts_list\",\"component\":\"Column\",\"juiShown\":{\"@call\":\"juiGreater\","
+                                     "\"args\":{\"a\":{\"@path\":\"posts_count\"},\"b\":0}},\"children\":[\"posts_row\"]},";
+static const char told_go_and[] = "{\"id\":\"posts_row\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"posts_line\","
+                                  "\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"to_posts\"}}}}},";
+static const char told_go_posts[] = "{\"id\":\"posts_row\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"posts_line\","
+                                    "\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"to_posts\"}}}}}";
+static const char told_go_articles[] = "{\"id\":\"posts_row\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"posts_line\","
+                                       "\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"to_articles\"}}}}}";
+static const char told_phone_all[] = "\"narrow\":[{\"id\":\"list\",\"component\":\"Column\",\"juiRows\":true,\"children\":[\"posts_list\","
+                                     "\"articles_list\"]},{\"id\":\"posts_list\",\"component\":\"Column\",\"juiShown\":{\"@call\":\"juiGreater\","
+                                     "\"args\":{\"a\":{\"@path\":\"posts_count\"},\"b\":0}},\"children\":[\"posts_row\"]},"
+                                     "{\"id\":\"posts_row\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"posts_line\","
+                                     "\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"to_posts\"}}}}}],\"document\":[";
+static const char told_phone_posts[] = "\"narrow\":[{\"id\":\"posts_list\",\"component\":\"Column\",\"juiShown\":{\"@call\":\"juiGreater\","
+                                       "\"args\":{\"a\":{\"@path\":\"posts_count\"},\"b\":0}},\"children\":[\"posts_row\"]}],\"document\":[";
+static const char told_phone_go[] = "\"narrow\":[{\"id\":\"posts_row\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"posts_line\","
+                                    "\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"to_posts\"}}}}}],\"document\":[";
 
 static void t_what_a_phone_keeps_is_told(ctest_t *test) {
     static const told_change button[] = {
-        TOLD_ASIDE, {TOLD_POSTS ",", ""}, {TOLD_GO("posts_row", "posts_line", "to_posts") ",", ""},
+        {told_document, told_kept}, {told_posts_and, ""}, {told_go_and, ""},
         {"\"children\":[\"posts_list\",\"articles_list\"]", "\"children\":[\"posts_line\",\"articles_list\"]"},
-        TOLD_PHONE("{\"id\":\"list\",\"component\":\"Column\",\"juiRows\":true,\"children\":[\"posts_list\",\"articles_list\"]}," TOLD_POSTS ","
-                   TOLD_GO("posts_row", "posts_line", "to_posts"))};
+        {told_kept, told_phone_all}};
     CHECK_EQ_STR(test, told_block("waits", button, 5),
-                 "\n- The condition of a button in \"Waits for you\" is gone: it was shown " TOLD_LIMIT
+                 "\n- The condition of a button in \"Waits for you\" is gone: it was shown only when \"posts count\" is more than 0. (posts_list)"
                  "\n- A button in \"Waits for you\" is no longer there (it leads to the posts). (posts_row)"
-                 "\n- On a phone: The condition of a button in \"Waits for you\" stays as it was: it is shown " TOLD_LIMIT
+                 "\n- On a phone: The condition of a button in \"Waits for you\" stays as it was: it is shown only when \"posts count\" is more than "
+                 "0. (posts_list)"
                  "\n- On a phone: A button in \"Waits for you\" stays as it was (it leads to the posts). (posts_row)"
                  "\n- The way it is drawn changed: 2 parts are gone, 1 part is changed.");
     CHECK_EQ_U64(test, told_found.weighty, 4);
 }
 
 static void t_a_condition_that_a_phone_keeps_is_told(ctest_t *test) {
-    static const told_change condition[] = {TOLD_ASIDE, {TOLD_WAITS ",", ""}, TOLD_PHONE(TOLD_POSTS)};
+    static const told_change condition[] = {{told_document, told_kept}, {told_waits_and, ""}, {told_kept, told_phone_posts}};
     CHECK_EQ_STR(test, told_block("waits", condition, 3),
-                 "\n- The condition of a button in \"Waits for you\" is gone: it was shown " TOLD_LIMIT
-                 "\n- On a phone: The condition of a button in \"Waits for you\" stays as it was: it is shown " TOLD_LIMIT);
+                 "\n- The condition of a button in \"Waits for you\" is gone: it was shown only when \"posts count\" is more than 0. (posts_list)"
+                 "\n- On a phone: The condition of a button in \"Waits for you\" stays as it was: it is shown only when \"posts count\" is more than "
+                 "0. (posts_list)");
     CHECK_EQ_U64(test, told_found.weighty, 2);
 }
 
 static void t_where_a_button_leads_on_a_phone_is_told(ctest_t *test) {
-    static const told_change deed[] = {TOLD_ASIDE, {TOLD_GO("posts_row", "posts_line", "to_posts"), TOLD_GO("posts_row", "posts_line", "to_articles")},
-                                       TOLD_PHONE(TOLD_GO("posts_row", "posts_line", "to_posts"))};
+    static const told_change deed[] = {{told_document, told_kept}, {told_go_posts, told_go_articles}, {told_kept, told_phone_go}};
     CHECK_EQ_STR(test, told_block("waits", deed, 3),
                  "\n- A button in \"Waits for you\" leads to the articles now, before: leads to the posts. (posts_row)"
                  "\n- On a phone: A button in \"Waits for you\" stays as it was (it leads to the posts). (posts_row)");

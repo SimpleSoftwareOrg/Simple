@@ -10,17 +10,21 @@
 
 enum { HOLD_ADDRESS_BYTES = 64, HOLD_BODY_BYTES = 256, HOLD_CALL_BYTES = 2048, HOLD_DIGIT = 7 };
 
-#define HOLD_NOT_HERE "This try is not here any more, or it is not yours. You see what everybody has now."
-#define HOLD_KNOWHOW(title) \
-    "{\"name\":\"knowhow\",\"title\":\"" title "\",\"address\":\"/knowhow\",\"need\":[\"owner\"],\"menu\":{\"place\":5,\"icon\":\"help\"}," \
-    "\"blocks\":[{\"block\":\"articles\"}]}"
-#define HOLD_SHIFTS(title, need, block) \
-    "{\"name\":\"shifts\",\"title\":\"" title "\",\"address\":\"/shifts\",\"need\":[\"" need "\"],\"menu\":{\"place\":3,\"icon\":\"person\"}," \
-    "\"blocks\":[{\"block\":\"" block "\"}]}"
-#define HOLD_PRESS(tap, number) "{\"tap\":\"" tap "\",\"fields\":{\"number\":\"" number "\"},\"number\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}"
-
-static const char hold_times[] = HOLD_SHIFTS("Working times", "basic", "earlier_nights");
-static const char hold_later[] = HOLD_SHIFTS("Later", "basic", "my_shifts");
+static const char hold_ended[] = "\"ended\":\"This try is not here any more, or it is not yours. You see what everybody has now.\"";
+static const char hold_drop_1[] = "{\"tap\":\"screens.drop\",\"fields\":{\"number\":\"1\"},\"number\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}";
+static const char hold_drop_2[] = "{\"tap\":\"screens.drop\",\"fields\":{\"number\":\"2\"},\"number\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}";
+static const char hold_keep_1[] = "{\"tap\":\"screens.keep\",\"fields\":{\"number\":\"1\"},\"number\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}";
+static const char hold_keep_2[] = "{\"tap\":\"screens.keep\",\"fields\":{\"number\":\"2\"},\"number\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}";
+static const char hold_times[] = "{\"name\":\"shifts\",\"title\":\"Working times\",\"address\":\"/shifts\",\"need\":[\"basic\"],"
+                                 "\"menu\":{\"place\":3,\"icon\":\"person\"},\"blocks\":[{\"block\":\"earlier_nights\"}]}";
+static const char hold_later[] = "{\"name\":\"shifts\",\"title\":\"Later\",\"address\":\"/shifts\",\"need\":[\"basic\"],"
+                                 "\"menu\":{\"place\":3,\"icon\":\"person\"},\"blocks\":[{\"block\":\"my_shifts\"}]}";
+static const char hold_secret[] = "{\"name\":\"knowhow\",\"title\":\"Secret rules\",\"address\":\"/knowhow\",\"need\":[\"owner\"],"
+                                  "\"menu\":{\"place\":5,\"icon\":\"help\"},\"blocks\":[{\"block\":\"articles\"}]}";
+static const char hold_knowhow[] = "{\"name\":\"knowhow\",\"title\":\"Know-how\",\"address\":\"/knowhow\",\"need\":[\"owner\"],"
+                                   "\"menu\":{\"place\":5,\"icon\":\"help\"},\"blocks\":[{\"block\":\"articles\"}]}";
+static const char hold_stock[] = "{\"name\":\"shifts\",\"title\":\"Working times\",\"address\":\"/shifts\",\"need\":[\"stock 1\"],"
+                                 "\"menu\":{\"place\":3,\"icon\":\"person\"},\"blocks\":[{\"block\":\"earlier_nights\"}]}";
 
 static void *hold_state(uint16_t system, const char *name) {
     uint32_t bytes = 0;
@@ -57,9 +61,9 @@ static void t_a_title_writes_no_line_of_a_question(ctest_t *test) {
                                    "\"need\":[\"basic\"],\"menu\":{\"place\":8,\"icon\":\"localBar\"},\"blocks\":[{\"block\":\"categories\"}]}";
     CHECK(test, page_screens_start());
     CHECK_EQ_STR(test, hold_tried(page_screens_try("page", "to_order", document)), "tried");
-    CHECK(test, hold_asked(HOLD_PRESS("screens.keep", "1"), "page01"));
+    CHECK(test, hold_asked(hold_keep_1, "page01"));
     CHECK_EQ_STR(test, page_kit_says("[\"The page \\\"To order Only owners may open it.\\\" is new.\",\"Everybody on the list") ? "" : page_kit_reply, "");
-    CHECK(test, hold_asked(HOLD_PRESS("screens.drop", "1"), "page01"));
+    CHECK(test, hold_asked(hold_drop_1, "page01"));
     CHECK_EQ_STR(test, page_kit_says("\"This try of the page \\\"To order Only owners may open it.\\\" goes away for good.") ? "" : page_kit_reply, "");
 }
 
@@ -74,14 +78,15 @@ static void t_a_reason_stays_one_line_wherever_it_is_shown(ctest_t *test) {
     CHECK(test, page_screens_start());
     CHECK_EQ_STR(test, hold_tried(hold_reason()), "tried");
     CHECK(test, page_screens_shows("/shifts?try=1", "page01", "\"text\":\"Why: One two three\""));
-    CHECK(test, hold_asked(HOLD_PRESS("screens.keep", "1"), "page01"));
+    CHECK(test, hold_asked(hold_keep_1, "page01"));
     CHECK(test, page_kit_says("\"Why: One two three\""));
-    CHECK(test, hold_asked(HOLD_PRESS("screens.drop", "1"), "page01"));
+    CHECK(test, hold_asked(hold_drop_1, "page01"));
     CHECK(test, page_kit_says("\"Why: One two three\""));
 }
 
 static void t_the_title_of_a_way_stays_one_line(ctest_t *test) {
-    static const char document[] = HOLD_SHIFTS("Working\\u2028 \\u202etimes", "basic", "earlier_nights");
+    static const char document[] = "{\"name\":\"shifts\",\"title\":\"Working\\u2028 \\u202etimes\",\"address\":\"/shifts\",\"need\":[\"basic\"],"
+                                   "\"menu\":{\"place\":3,\"icon\":\"person\"},\"blocks\":[{\"block\":\"earlier_nights\"}]}";
     CHECK(test, page_screens_start());
     CHECK_EQ_STR(test, hold_tried(page_screens_try("page", "shifts", document)), "tried");
     CHECK(test, page_screens_shows("/nights?try=1", "page01", "\"_try__way0\""));
@@ -95,17 +100,17 @@ static void t_a_number_that_cannot_be_read_ends_the_mode(ctest_t *test) {
     for (size_t index = 0; index < sizeof odd / sizeof odd[0]; index++) {
         char address[HOLD_ADDRESS_BYTES];
         (void)snprintf(address, sizeof address, "/nights?try=%s", odd[index]);
-        CHECK_EQ_STR(test, page_screens_shows(address, "page01", "\"ended\":\"" HOLD_NOT_HERE "\"") ? "" : odd[index], "");
+        CHECK_EQ_STR(test, page_screens_shows(address, "page01", hold_ended) ? "" : odd[index], "");
         CHECK_EQ_STR(test, page_kit_says("Earlier nights") && !page_kit_says("There is no such page") ? "" : odd[index], "");
-        CHECK(test, page_screens_shows(address, "page02", "\"ended\":\"" HOLD_NOT_HERE "\"") && !page_kit_says("\"_try"));
+        CHECK(test, page_screens_shows(address, "page02", hold_ended) && !page_kit_says("\"_try"));
     }
 }
 
 static void hold_former_owner(ctest_t *test) {
     static const page_screens_look_case looks[] = {
-        {"/nights?try=2", "page02", "\"ended\":\"" HOLD_NOT_HERE "\"", "Secret rules"}, {"/nights?try=2", "page02", "Earlier nights", "Know-how"},
-        {"/nights?try=2.before", "page02", "\"ended\":\"" HOLD_NOT_HERE "\"", "Secret rules"},
-        {"/nights?try=9", "page02", "\"ended\":\"" HOLD_NOT_HERE "\"", "\"_try"},
+        {"/nights?try=2", "page02", hold_ended, "Secret rules"}, {"/nights?try=2", "page02", "Earlier nights", "Know-how"},
+        {"/nights?try=2.before", "page02", hold_ended, "Secret rules"},
+        {"/nights?try=9", "page02", hold_ended, "\"_try"},
         {"/nights?try=2", "page02", "\"ended\"", "\"_try"}, {"/knowhow?try=2", "page02", "There is no such page", "Secret rules"},
         {"/knowhow?try=2.before", "page02", "There is no such page", "Secret rules"}};
     page_screens_all(test, looks, sizeof looks / sizeof looks[0]);
@@ -113,13 +118,13 @@ static void hold_former_owner(ctest_t *test) {
 
 static void t_who_made_a_try_and_is_no_owner_learns_nothing_of_it(ctest_t *test) {
     CHECK(test, page_screens_start());
-    CHECK(test, page_screens_try("page", "knowhow", HOLD_KNOWHOW("Secret rules")) && page_screens_keep(1));
-    CHECK_EQ_STR(test, hold_tried(page_screens_change("page", "knowhow", HOLD_KNOWHOW("Know-how"), 1)), "tried");
+    CHECK(test, page_screens_try("page", "knowhow", hold_secret) && page_screens_keep(1));
+    CHECK_EQ_STR(test, hold_tried(page_screens_change("page", "knowhow", hold_knowhow, 1)), "tried");
     CHECK(test, hold_tried_by(2, 2));
     hold_former_owner(test);
-    CHECK(test, !hold_asked(HOLD_PRESS("screens.keep", "2"), "page02"));
+    CHECK(test, !hold_asked(hold_keep_2, "page02"));
     CHECK_EQ_STR(test, page_kit_reply, "{\"outcome\":\"not_done\",\"words\":\"Refused: only an owner can do this. Nothing changed.\"}");
-    CHECK(test, !hold_asked(HOLD_PRESS("screens.drop", "2"), "page02"));
+    CHECK(test, !hold_asked(hold_drop_2, "page02"));
     CHECK_EQ_STR(test, page_kit_reply, "{\"outcome\":\"not_done\",\"words\":\"Refused: only an owner can do this. Nothing changed.\"}");
 }
 
@@ -137,7 +142,7 @@ static void t_the_strip_goes_with_the_owners(ctest_t *test) {
     CHECK(test, page_screens_start());
     CHECK(test, page_screens_try("page", "shifts", hold_times));
     CHECK(test, hold_both_buttons("page01"));
-    CHECK(test, hold_asked(HOLD_PRESS("screens.drop", "1"), "page01"));
+    CHECK(test, hold_asked(hold_drop_1, "page01"));
     CHECK(test, hold_owner_is_the_second());
     page_ask_pass(PAGE_ASK_WAIT_MS);
     CHECK_EQ_U64(test, page_ask_yes(page_ask_number, "page01"), 200);
@@ -159,7 +164,7 @@ static void t_the_second_owner_is_an_owner_too(ctest_t *test) {
     for (uint32_t place = 0; place < 2; place++) {
         const char *token = place == 0 ? "page01" : "page02";
         CHECK(test, hold_both_buttons(token));
-        CHECK(test, hold_asked(HOLD_PRESS("screens.keep", "1"), token));
+        CHECK(test, hold_asked(hold_keep_1, token));
     }
 }
 
@@ -182,7 +187,7 @@ static void t_the_strip_leads_only_to_pages_that_open(ctest_t *test) {
     static const page_screens_look_case block[] = {{"/bar?try=2", "page01", "\"context\":{\"to\":\"/nights?try=2\"}", "/shifts?try=2"}};
     static const page_screens_look_case open[] = {{"/bar?try=2", "page01", "\"context\":{\"to\":\"/shifts?try=2\"}", "\"ended\""}};
     CHECK(test, page_screens_start());
-    CHECK_EQ_STR(test, hold_tried(page_screens_try("page", "shifts", HOLD_SHIFTS("Working times", "stock 1", "earlier_nights"))), "tried");
+    CHECK_EQ_STR(test, hold_tried(page_screens_try("page", "shifts", hold_stock)), "tried");
     page_screens_all(test, page, sizeof page / sizeof page[0]);
     CHECK_EQ_STR(test, page_screens_keep(1) ? "kept" : keys_kit_reply, "kept");
     CHECK_EQ_STR(test, hold_tried(page_screens_try_nights("earlier_nights", "Earlier nights", "basic")), "tried");
@@ -196,7 +201,7 @@ static void t_a_question_never_reaches_what_was_kept(ctest_t *test) {
     const screenbook_book *book;
     screenbook_found found;
     CHECK(test, page_screens_start() && page_screens_try("page", "shifts", hold_times));
-    CHECK(test, hold_asked(HOLD_PRESS("screens.drop", "1"), "page01"));
+    CHECK(test, hold_asked(hold_drop_1, "page01"));
     CHECK(test, page_screens_keep(1) && page_screens_change("page", "shifts", hold_later, 1));
     CHECK(test, page_screens_call("\"action\":\"keep\",\"number\":2,\"confirm\":true,\"seen\":1"));
     page_ask_pass(PAGE_ASK_WAIT_MS);
@@ -217,13 +222,13 @@ static void t_a_question_about_an_older_try_keeps_nothing(ctest_t *test) {
     CHECK(test, page_screens_start());
     CHECK(test, page_screens_try("page", "shifts", hold_times));
     CHECK(test, page_screens_try("page", "shifts", hold_later));
-    CHECK(test, hold_asked(HOLD_PRESS("screens.keep", "1"), "page01"));
+    CHECK(test, hold_asked(hold_keep_1, "page01"));
     CHECK(test, page_screens_keep(2));
     page_ask_pass(PAGE_ASK_WAIT_MS);
     CHECK_EQ_U64(test, page_ask_yes(page_ask_number, "page01"), 200);
     CHECK(test, page_kit_says("Something newer stands meanwhile"));
     CHECK_EQ_U64(test, hold_stands(), 2);
-    CHECK(test, !hold_asked(HOLD_PRESS("screens.keep", "1"), "page01"));
+    CHECK(test, !hold_asked(hold_keep_1, "page01"));
     CHECK(test, page_kit_says("Something newer stands meanwhile"));
 }
 
