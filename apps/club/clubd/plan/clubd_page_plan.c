@@ -62,12 +62,27 @@ static bool plan_named(const char *name, const char *wanted) {
     return strcmp(name, wanted) == 0;
 }
 
+static void plan_take(const clubd_pages *pages) {
+    plan_pages = pages;
+    clubd_plan_rules.addresses = pages == NULL ? NULL : pages->rows;
+    clubd_plan_rules.address_count = pages == NULL ? 0 : pages->count;
+}
+
 bool clubd_plan_fresh(const screenbook_book *book) {
     plan_book = book;
-    plan_pages = clubd_pages_live(book);
-    clubd_plan_rules.addresses = plan_pages == NULL ? NULL : plan_pages->rows;
-    clubd_plan_rules.address_count = plan_pages == NULL ? 0 : plan_pages->count;
+    plan_take(clubd_pages_live(book));
     return plan_pages != NULL;
+}
+
+void clubd_plan_look(const clubd_try *tried) {
+    const clubd_pages_tried asked = {.name = tried->found.name, .text = tried->found.text, .number = tried->number};
+    if (!tried->given || tried->kind != SCREENBOOK_PAGE) return;
+    const clubd_pages *pages = clubd_pages_live_tried(plan_book, &asked);
+    if (pages != NULL) plan_take(pages);
+}
+
+void clubd_plan_looked(void) {
+    if (plan_pages != NULL && plan_pages->tried != 0) plan_take(plan_pages->stands);
 }
 
 uint64_t clubd_plan_changes(void) {
@@ -127,9 +142,16 @@ static bool plan_opens(const may_asking *asking, const char *page) {
     return false;
 }
 
+static bool plan_stands_open(const may_asking *asking, const char *page) {
+    const clubd_pages *stands = plan_table()->stands;
+    const clubd_page_about *about = stands == NULL ? NULL : clubd_pages_about(stands, page);
+    return about == NULL || clubd_plan_sees(asking, &about->need);
+}
+
 bool clubd_plan_leads(const may_asking *asking, const pageaddress_row *page) {
     const clubd_page_about *about = clubd_pages_about(plan_table(), page->name);
-    return about != NULL && !about->closed && plan_opens(asking, page->name) && clubd_plan_sees(asking, &about->need);
+    if (about == NULL || about->closed || !plan_stands_open(asking, page->name)) return false;
+    return plan_opens(asking, page->name) && clubd_plan_sees(asking, &about->need);
 }
 
 static uint32_t plan_homes_read(const face_look *look) {
@@ -194,20 +216,8 @@ uint32_t clubd_plan_homes(const char *page) {
 
 uint32_t clubd_plan_homes_at(core_str_t address, const clubd_try *tried, screenshelf *shelf) {
     pageaddress found;
-    char name[SCREENFILE_NAME_BYTES + 1];
-    core_buf_t out;
     if (plan_read_address(address, &found)) return plan_homes_page(found.row->name, tried, shelf);
-    if (!tried->given || tried->kind != SCREENBOOK_PAGE || !core_buf_init(&out, name, sizeof name)) return plan_homes_page("", &(clubd_try){0}, shelf);
-    core_buf_put_str(&out, tried->found.name);
-    return plan_homes_page(core_buf_cstr(&out), tried, shelf);
-}
-
-bool clubd_plan_tried(const clubd_plan_facts *facts, const pageblocks_ask *ask, pageblocks_plan *plan) {
-    const screenfile_desk desk = {.program = clubd_program(), .room = plan->room, .scratch = plan->scratch};
-    if (!facts->tried.given || facts->tried.kind != SCREENBOOK_PAGE) return false;
-    const screenfile_page *page = screenshelf_page(facts->shelf, &desk, &(screenfile_ask){.name = facts->tried.found.name, .text = facts->tried.found.text});
-    if (page == NULL || clubd_plan_row(page->address.name) != NULL) return false;
-    return pageaddress_read(&page->address, 1, ask->address, &plan->address);
+    return plan_homes_page("", &(clubd_try){0}, shelf);
 }
 
 static bool plan_night(const pageaddress *address, const pageblocks_ask *ask, int32_t *day) {

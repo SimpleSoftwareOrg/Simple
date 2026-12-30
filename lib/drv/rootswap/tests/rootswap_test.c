@@ -71,7 +71,7 @@ static void t_a_place_that_cannot_be_written_changes_nothing(ctest_t *test) {
     CHECK_EQ_I64(test, swap_kit_turns(SOME_TURNS), ROOT_GOING);
 }
 
-static void t_a_place_that_can_neither_be_written_nor_taken_back_ends_the_program(ctest_t *test) {
+static void t_a_place_neither_written_nor_taken_back_ends_the_program(ctest_t *test) {
     root_fx_reset();
     CHECK(test, serves());
     swap_kit.refuses_the_place = true;
@@ -105,7 +105,6 @@ CTEST_SUITE("rootswap",
             {"an_exchange_that_cannot_be_settled_is_taken_back", t_an_exchange_that_cannot_be_settled_is_taken_back},
             {"a_way_back_that_cannot_be_settled_ends_the_program", t_a_way_back_that_cannot_be_settled_ends_the_program},
             {"a_place_that_cannot_be_written_changes_nothing", t_a_place_that_cannot_be_written_changes_nothing},
-            {"a_place_that_can_neither_be_written_nor_taken_back_ends_the_program",
-             t_a_place_that_can_neither_be_written_nor_taken_back_ends_the_program},
+            {"a_place_neither_written_nor_taken_back_ends_the_program", t_a_place_neither_written_nor_taken_back_ends_the_program},
             {"an_exchange_waits_until_the_new_one_is_ready", t_an_exchange_waits_until_the_new_one_is_ready},
             {"a_stop_is_told_once", t_a_stop_is_told_once})

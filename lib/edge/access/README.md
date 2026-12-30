@@ -54,7 +54,7 @@ zero block; rows 3 and 3a write the block with `present` and `mode` and `checked
 
 Parts: `kid` when the check read a well-formed kid (128 bytes at most); `email` on verdict 0 with identity 1 (254 at
 most); `claim` only in log mode on a verdict other than 0: the unchecked `email` member of the payload, as today's log
-mode takes it (255 at most, empty when absent). An email and a claim never share an event.
+mode takes it (254 at most, empty when absent or longer). An email and a claim never share an event.
 
 ## Which MCP headers were present (ruling Z1)
 
