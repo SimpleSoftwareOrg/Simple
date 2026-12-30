@@ -39,7 +39,6 @@
 3	0	discarded-result	//lib/rt/evstep:lab	lib/rt/evstep/tests/lab_acts.c	ev_reserve	{}
 1	0	discarded-result	//lib/sim/appjudge:appjudge_kit	lib/sim/appjudge/tests/appjudge_toy_run.c	hostsim_run_for	{}
 1	0	discarded-result	//lib/sim/fleetsim:fleetsweep_kit	lib/sim/fleetsim/tests/fleetsweep.c	simrng_u64	{}
-1	0	discarded-result	//lib/view/shell:shell	lib/view/shell/src/shell_follow.c	follow_one	{}
 1	0	discarded-result	//systems/demo_kiosk/desk/desk:desk	systems/demo_kiosk/desk/desk/src/desk_on.c	desk_emit_answer	{}
 1	0	discarded-result	//systems/demo_kiosk/desk/desk:desk	systems/demo_kiosk/desk/desk/src/desk_on.c	desk_emit_waiting	{}
 1	0	discarded-result	//systems/demo_shop/till/payments:payments	systems/demo_shop/till/payments/src/payments_on.c	payments_emit_payment_ended	{}
