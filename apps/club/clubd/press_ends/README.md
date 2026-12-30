@@ -14,6 +14,10 @@ The mark is the first 8 bytes of SHA-256 of a label, `PAGE_AUDIENCE` and the num
 apart. It is no secret and grants nothing: whoever knows the audience can work out the number of the person from it, so nothing may ever
 trust the mark. Who somebody is comes from the login alone.
 
+The package holds no memory between two calls: the writer, one title and one address stand on the stack, and `press_ends_splice` makes
+the room for the ends inside the answer itself. The number of the post or article is read from the stored arguments piece by piece; when it
+stands there twice, is longer than 72 bytes or the arguments are no whole JSON, there is no title.
+
 ## The page's side (`apps/club/clubd/page/club.js`)
 
 Before a press is sent the page writes a note into `localStorage` under `was.NUMBER`: time, mark, address where it was pressed, never a
