@@ -13,7 +13,13 @@ enum {
     JPEGWRITE_DCT_C7 = 1598
 };
 
-/* The shares of red, green and blue in Y, Cb and Cr, in 65536ths: JFIF gives 0.299, 0.587 and so on. */
+enum {
+    JPEGWRITE_DCT_HALF = 4,
+    JPEGWRITE_DCT_EVEN_LOW = 2,
+    JPEGWRITE_DCT_EVEN_MID = 4,
+    JPEGWRITE_DCT_EVEN_HIGH = 6
+};
+
 enum {
     JPEGWRITE_LUMA_OF_RED = 19595,
     JPEGWRITE_LUMA_OF_GREEN = 38470,
@@ -32,6 +38,13 @@ enum { JPEGWRITE_COEFFICIENT_MAX = 1023, JPEGWRITE_COEFFICIENT_NEGATIVE_MAX = 10
 enum { JPEGWRITE_PIXEL_RED, JPEGWRITE_PIXEL_GREEN, JPEGWRITE_PIXEL_BLUE };
 
 static const int64_t JPEGWRITE_DCT_SCALE_SQ = 268435456;
+
+static const int32_t JPEGWRITE_DCT_ODD_WEIGHTS[JPEGWRITE_DCT_HALF][JPEGWRITE_DCT_HALF] = {
+    {JPEGWRITE_DCT_C1, JPEGWRITE_DCT_C3, JPEGWRITE_DCT_C5, JPEGWRITE_DCT_C7},
+    {JPEGWRITE_DCT_C3, -JPEGWRITE_DCT_C7, -JPEGWRITE_DCT_C1, -JPEGWRITE_DCT_C5},
+    {JPEGWRITE_DCT_C5, -JPEGWRITE_DCT_C1, JPEGWRITE_DCT_C7, JPEGWRITE_DCT_C3},
+    {JPEGWRITE_DCT_C7, -JPEGWRITE_DCT_C5, JPEGWRITE_DCT_C3, -JPEGWRITE_DCT_C1}
+};
 
 static int32_t jpegwrite_clamp_byte(int32_t value) {
     if (value < 0) {
@@ -84,7 +97,7 @@ static int32_t jpegwrite_i32_from_small_u64(uint64_t value) {
         if ((value & ((uint64_t)1u << bit)) != 0u) {
             result += step;
         }
-        step *= 2;
+        step += step;
     }
     return result;
 }
@@ -92,7 +105,7 @@ static int32_t jpegwrite_i32_from_small_u64(uint64_t value) {
 static int32_t jpegwrite_round_div(int64_t numerator, int64_t divisor) {
     uint64_t abs_num = (numerator >= 0) ? (uint64_t)numerator : (0u - (uint64_t)numerator);
     uint64_t abs_div = (uint64_t)divisor;
-    uint64_t quot = (abs_num + (abs_div / 2u)) / abs_div;
+    uint64_t quot = (abs_num + (abs_div >> 1u)) / abs_div;
     uint64_t limit = (numerator >= 0) ? JPEGWRITE_COEFFICIENT_MAX : JPEGWRITE_COEFFICIENT_NEGATIVE_MAX;
     if (quot > limit) {
         quot = limit;
@@ -103,66 +116,70 @@ static int32_t jpegwrite_round_div(int64_t numerator, int64_t divisor) {
 
 static void jpegwrite_dct_col_even(const int64_t input[JPEGWRITE_BLOCK_SIDE],
                                    int64_t output[JPEGWRITE_BLOCK_SIDE]) {
-    int64_t even0 = input[0] + input[7];
-    int64_t even1 = input[1] + input[6];
-    int64_t even2 = input[2] + input[5];
-    int64_t even3 = input[3] + input[4];
-    int64_t sum0 = even0 + even3;
-    int64_t sum1 = even1 + even2;
-    int64_t diff0 = even0 - even3;
-    int64_t diff1 = even1 - even2;
+    int64_t even[JPEGWRITE_DCT_HALF];
+    uint32_t last = JPEGWRITE_BLOCK_SIDE - 1u;
+    for (uint32_t pair = 0u; pair < JPEGWRITE_DCT_HALF; pair++) {
+        even[pair] = input[pair] + input[last - pair];
+    }
+    uint32_t last_pair = JPEGWRITE_DCT_HALF - 1u;
+    int64_t sum0 = even[0] + even[last_pair];
+    int64_t sum1 = even[1] + even[last_pair - 1u];
+    int64_t diff0 = even[0] - even[last_pair];
+    int64_t diff1 = even[1] - even[last_pair - 1u];
     output[0] = (sum0 + sum1) * JPEGWRITE_DCT_C4;
-    output[4] = (sum0 - sum1) * JPEGWRITE_DCT_C4;
-    output[2] = (diff0 * JPEGWRITE_DCT_C2) + (diff1 * JPEGWRITE_DCT_C6);
-    output[6] = (diff0 * JPEGWRITE_DCT_C6) - (diff1 * JPEGWRITE_DCT_C2);
+    output[JPEGWRITE_DCT_EVEN_MID] = (sum0 - sum1) * JPEGWRITE_DCT_C4;
+    output[JPEGWRITE_DCT_EVEN_LOW] = (diff0 * JPEGWRITE_DCT_C2) + (diff1 * JPEGWRITE_DCT_C6);
+    output[JPEGWRITE_DCT_EVEN_HIGH] = (diff0 * JPEGWRITE_DCT_C6) - (diff1 * JPEGWRITE_DCT_C2);
 }
 
 static void jpegwrite_dct_col_odd(const int64_t input[JPEGWRITE_BLOCK_SIDE],
                                   int64_t output[JPEGWRITE_BLOCK_SIDE]) {
-    int64_t odd0 = input[0] - input[7];
-    int64_t odd1 = input[1] - input[6];
-    int64_t odd2 = input[2] - input[5];
-    int64_t odd3 = input[3] - input[4];
-    output[1] = (odd0 * JPEGWRITE_DCT_C1) + (odd1 * JPEGWRITE_DCT_C3)
-        + (odd2 * JPEGWRITE_DCT_C5) + (odd3 * JPEGWRITE_DCT_C7);
-    output[3] = (odd0 * JPEGWRITE_DCT_C3) - (odd1 * JPEGWRITE_DCT_C7)
-        - (odd2 * JPEGWRITE_DCT_C1) - (odd3 * JPEGWRITE_DCT_C5);
-    output[5] = (odd0 * JPEGWRITE_DCT_C5) - (odd1 * JPEGWRITE_DCT_C1)
-        + (odd2 * JPEGWRITE_DCT_C7) + (odd3 * JPEGWRITE_DCT_C3);
-    output[7] = (odd0 * JPEGWRITE_DCT_C7) - (odd1 * JPEGWRITE_DCT_C5)
-        + (odd2 * JPEGWRITE_DCT_C3) - (odd3 * JPEGWRITE_DCT_C1);
+    int64_t odd[JPEGWRITE_DCT_HALF];
+    uint32_t last = JPEGWRITE_BLOCK_SIDE - 1u;
+    for (uint32_t pair = 0u; pair < JPEGWRITE_DCT_HALF; pair++) {
+        odd[pair] = input[pair] - input[last - pair];
+    }
+    for (uint32_t bin = 0u; bin < JPEGWRITE_DCT_HALF; bin++) {
+        int64_t acc = 0;
+        for (uint32_t pair = 0u; pair < JPEGWRITE_DCT_HALF; pair++) {
+            acc += odd[pair] * JPEGWRITE_DCT_ODD_WEIGHTS[bin][pair];
+        }
+        output[(bin << 1u) + 1u] = acc;
+    }
 }
 
 static void jpegwrite_dct_row_even(const int32_t input[JPEGWRITE_BLOCK_SIDE],
                                    int32_t output[JPEGWRITE_BLOCK_SIDE]) {
-    int32_t even0 = input[0] + input[7];
-    int32_t even1 = input[1] + input[6];
-    int32_t even2 = input[2] + input[5];
-    int32_t even3 = input[3] + input[4];
-    int32_t sum0 = even0 + even3;
-    int32_t sum1 = even1 + even2;
-    int32_t diff0 = even0 - even3;
-    int32_t diff1 = even1 - even2;
+    int32_t even[JPEGWRITE_DCT_HALF];
+    uint32_t last = JPEGWRITE_BLOCK_SIDE - 1u;
+    for (uint32_t pair = 0u; pair < JPEGWRITE_DCT_HALF; pair++) {
+        even[pair] = input[pair] + input[last - pair];
+    }
+    uint32_t last_pair = JPEGWRITE_DCT_HALF - 1u;
+    int32_t sum0 = even[0] + even[last_pair];
+    int32_t sum1 = even[1] + even[last_pair - 1u];
+    int32_t diff0 = even[0] - even[last_pair];
+    int32_t diff1 = even[1] - even[last_pair - 1u];
     output[0] = (sum0 + sum1) * JPEGWRITE_DCT_C4;
-    output[4] = (sum0 - sum1) * JPEGWRITE_DCT_C4;
-    output[2] = (diff0 * JPEGWRITE_DCT_C2) + (diff1 * JPEGWRITE_DCT_C6);
-    output[6] = (diff0 * JPEGWRITE_DCT_C6) - (diff1 * JPEGWRITE_DCT_C2);
+    output[JPEGWRITE_DCT_EVEN_MID] = (sum0 - sum1) * JPEGWRITE_DCT_C4;
+    output[JPEGWRITE_DCT_EVEN_LOW] = (diff0 * JPEGWRITE_DCT_C2) + (diff1 * JPEGWRITE_DCT_C6);
+    output[JPEGWRITE_DCT_EVEN_HIGH] = (diff0 * JPEGWRITE_DCT_C6) - (diff1 * JPEGWRITE_DCT_C2);
 }
 
 static void jpegwrite_dct_row_odd(const int32_t input[JPEGWRITE_BLOCK_SIDE],
                                   int32_t output[JPEGWRITE_BLOCK_SIDE]) {
-    int32_t odd0 = input[0] - input[7];
-    int32_t odd1 = input[1] - input[6];
-    int32_t odd2 = input[2] - input[5];
-    int32_t odd3 = input[3] - input[4];
-    output[1] = (odd0 * JPEGWRITE_DCT_C1) + (odd1 * JPEGWRITE_DCT_C3)
-        + (odd2 * JPEGWRITE_DCT_C5) + (odd3 * JPEGWRITE_DCT_C7);
-    output[3] = (odd0 * JPEGWRITE_DCT_C3) - (odd1 * JPEGWRITE_DCT_C7)
-        - (odd2 * JPEGWRITE_DCT_C1) - (odd3 * JPEGWRITE_DCT_C5);
-    output[5] = (odd0 * JPEGWRITE_DCT_C5) - (odd1 * JPEGWRITE_DCT_C1)
-        + (odd2 * JPEGWRITE_DCT_C7) + (odd3 * JPEGWRITE_DCT_C3);
-    output[7] = (odd0 * JPEGWRITE_DCT_C7) - (odd1 * JPEGWRITE_DCT_C5)
-        + (odd2 * JPEGWRITE_DCT_C3) - (odd3 * JPEGWRITE_DCT_C1);
+    int32_t odd[JPEGWRITE_DCT_HALF];
+    uint32_t last = JPEGWRITE_BLOCK_SIDE - 1u;
+    for (uint32_t pair = 0u; pair < JPEGWRITE_DCT_HALF; pair++) {
+        odd[pair] = input[pair] - input[last - pair];
+    }
+    for (uint32_t bin = 0u; bin < JPEGWRITE_DCT_HALF; bin++) {
+        int32_t acc = 0;
+        for (uint32_t pair = 0u; pair < JPEGWRITE_DCT_HALF; pair++) {
+            acc += odd[pair] * JPEGWRITE_DCT_ODD_WEIGHTS[bin][pair];
+        }
+        output[(bin << 1u) + 1u] = acc;
+    }
 }
 
 static void jpegwrite_dct_row(int32_t values[JPEGWRITE_BLOCK_SIDE]) {
