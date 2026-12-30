@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-enum { PNET_SHORT_MS = 5000 };
+enum { PNET_SHORT_MS = 5000, PNET_SHORT_S = 2 };
 
 typedef struct pnet_look_up_times {
     uint64_t options;

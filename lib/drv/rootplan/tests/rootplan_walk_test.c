@@ -56,7 +56,8 @@ static uint64_t answer_print(uint64_t sum, const rootanswer *answer) {
 static uint64_t plan_print(uint64_t sum) {
     const rootplan *plan = &world.plan;
     const bool is_kept = world.now_ms < plan->keep_ms;
-    const bool flags[] = {plan->used_up, plan->begins_anew, plan->tried_at_start, plan->tries_it, plan->owes_mark, plan->own_end_booked, plan->unwritten, is_kept};
+    const bool flags[] = {plan->used_up,   plan->begins_anew,    plan->tried_at_start, plan->tries_it,
+                          plan->owes_mark, plan->own_end_booked, plan->unwritten,      is_kept};
     if (world.process != WALK_RUNS) return sum;
     sum = text_print(answer_print(sum, &plan->answer), plan->serving);
     sum = mixed(sum, &plan->after, sizeof plan->after);

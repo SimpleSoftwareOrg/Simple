@@ -149,33 +149,24 @@ static bool arm_die(fs_t *state, const simfs_fault_t *fault) {
 
 /* ---- the kfs table -------------------------------------------------------------------------------------- */
 
+static ports_kfs_err_t give_whole(const loc_t *l, void *buf, size_t cap, size_t *n) {
+    const simtab_ent_t *e = &l->f->tab.ents[l->i];
+    *n = e->size;
+    if (e->size > cap) return PORTS_KFS_E_TOO_BIG;
+    if (buf == NULL) return PORTS_KFS_OK;
+    l->f->bytes_read += e->size;
+    memcpy(buf, l->f->tab.data + simtab_off(&l->f->tab, l->i), e->size);
+    return PORTS_KFS_OK;
+}
+
 static ports_kfs_err_t kfs_read_all(void *ctx, core_str_t name, void *buf, size_t cap, size_t *n) {
     loc_t l;
-    const simtab_ent_t *e;
     ports_kfs_err_t r;
-    if (simfs_watch_stop(ctx, (simfs_watch_call){SIMFS_WATCH_READ_ALL, name.len, buf == NULL})) {
-        return PORTS_KFS_E_IO;
-    }
-    if (n == NULL) {
-        return PORTS_KFS_E_ARG;
-    }
+    if (simfs_watch_stop(ctx, (simfs_watch_call){SIMFS_WATCH_READ_ALL, name.len, buf == NULL})) return PORTS_KFS_E_IO;
+    if (n == NULL) return PORTS_KFS_E_ARG;
     r = locate(ctx, name, buf, cap, &l);
-    if (r != PORTS_KFS_OK) {
-        return r;
-    }
-    if (!l.found) {
-        return PORTS_KFS_E_NOT_FOUND;
-    }
-    e = &l.f->tab.ents[l.i];
-    *n = e->size;
-    if (e->size > cap) {
-        return PORTS_KFS_E_TOO_BIG;
-    }
-    if (buf != NULL) {
-        l.f->bytes_read += e->size;
-        memcpy(buf, l.f->tab.data + simtab_off(&l.f->tab, l.i), e->size);
-    }
-    return PORTS_KFS_OK;
+    if (r != PORTS_KFS_OK) return r;
+    return l.found ? give_whole(&l, buf, cap, n) : PORTS_KFS_E_NOT_FOUND;
 }
 
 static ports_kfs_err_t kfs_replace(void *ctx, core_str_t name, const void *p, size_t n, uint16_t mode) {

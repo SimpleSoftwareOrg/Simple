@@ -22,7 +22,7 @@ static bool is_ready(void) {
 }
 
 void pnet_look_up_begins(pnet_look_up_times *before) {
-    const int seconds = most_ms < 2u * CORE_MILLIS_PER_SECOND ? 1 : 2;
+    const int seconds = most_ms < PNET_SHORT_S * CORE_MILLIS_PER_SECOND ? 1 : PNET_SHORT_S;
     *before = (pnet_look_up_times){.rounds = 0};
     if (!pnet_look_up_is_short() || !is_ready()) return;
     *before = (pnet_look_up_times){.options = _res.options, .seconds = _res.retrans, .rounds = _res.retry};
