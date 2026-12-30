@@ -5,17 +5,20 @@
 #include "systems/money/money/costs_enter/src/costs_enter_part.h"
 
 void costs_enter_put_events(costs_enter_call *call) {
-    const costs_night_scratch *night = &call->room->night;
     core_buf_t *text = call->work.text;
+    int32_t night = call->at_source ? call->moved_from : call->night;
+    costs_night_cursor cursor = {.step = 0};
+    uint32_t offered = 0;
     if (call->how != MONEY_COSTS_PER_PERSON_EVENT) return;
     costs_words_text(text, " On ");
-    costs_words_day(text, call->at_source ? call->moved_from : call->night);
-    if (night->n_events == 0) {
-        costs_words_text(text, " there is no event now.");
-        return;
+    costs_words_day(text, night);
+    while (costs_enter_next_event(call, night, &cursor)) {
+        if (offered == 0) costs_words_text(text, " there is now:");
+        costs_enter_offer(call, offered, call->room->met.held.identity);
+        offered++;
     }
-    costs_words_text(text, " there is now:");
-    for (uint32_t index = 0; index < night->n_events; index++) costs_enter_choice(call, night->events[index].event);
+    if (offered == 0) costs_words_text(text, " there is no event now.");
+    costs_enter_put_left(call, offered);
 }
 
 static bool refuse_unnamed(costs_enter_call *call, const char *argument, const uint8_t event[MONEY_COSTS_ID_BYTES]) {

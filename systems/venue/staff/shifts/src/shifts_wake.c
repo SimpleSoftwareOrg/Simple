@@ -3,17 +3,6 @@
 
 #include "systems/venue/staff/shifts/src/shifts_glue.h"
 
-typedef struct need_run {
-    const shifts_reader *reader;
-    uint32_t free_entries;
-    bool found;
-} need_run;
-
-typedef struct start_run {
-    int64_t first;
-    bool found;
-} start_run;
-
 const clockwake_probe shifts_clock_probe = {
     .selector = "staff.roster", .wake_offset = offsetof(shifts_roster, wake_s), .need = shifts_need_view};
 
@@ -28,43 +17,45 @@ venue_calendar_span shifts_freeze_span(int64_t now) {
     return span;
 }
 
-static bool find_freezable(void *context, const venue_calendar_entry *known) {
-    need_run *run = context;
-    staff_frozen fact;
-    run->found = shifts_freezable(run->reader, known, run->free_entries, &fact);
-    return !run->found;
-}
-
-static bool find_start(void *context, const venue_calendar_entry *known) {
-    start_run *run = context;
-    if (!run->found || known->core.start_utc < run->first) run->first = known->core.start_utc;
-    run->found = true;
-    return true;
+static bool starts_in_span(const venue_calendar_entry *known, const venue_calendar_span *span) {
+    return shifts_known_event(known) && known->core.start_utc >= span->from_utc && known->core.start_utc < span->to_utc;
 }
 
 clockwake_need shifts_next_start(const venue_calendar_calendar *calendar, int64_t now) {
     venue_calendar_span span = {.from_utc = shifts_clamped_add(now, 1),
                                 .to_utc = shifts_clamped_add(now, CLOCKWAKE_DATA_MAX_S + 1)};
-    start_run run = {.first = 0, .found = false};
-    shifts_scan(calendar, &span, find_start, &run);
-    if (!run.found) return clockwake_data(CLOCKWAKE_DATA_MAX_S, true);
-    return clockwake_data(run.first - now, true);
+    int64_t first = 0;
+    bool found = false;
+    for (size_t index = 0; index < VENUE_CALENDAR_EVENTS_CAP; index++) {
+        const venue_calendar_entry *known = venue_calendar_event_at(calendar, index);
+        if (!starts_in_span(known, &span)) continue;
+        if (!found || known->core.start_utc < first) first = known->core.start_utc;
+        found = true;
+    }
+    if (!found) return clockwake_data(CLOCKWAKE_DATA_MAX_S, true);
+    return clockwake_data(first - now, true);
+}
+
+static bool any_freezable(const shifts_reader *reader, const venue_calendar_span *span, uint32_t free_entries) {
+    staff_frozen fact;
+    for (size_t index = 0; index < VENUE_CALENDAR_EVENTS_CAP; index++) {
+        const venue_calendar_entry *known = venue_calendar_event_at(reader->calendar, index);
+        if (starts_in_span(known, span) && shifts_freezable(reader, known, free_entries, &fact)) return true;
+    }
+    return false;
 }
 
 clockwake_need shifts_need(const shifts_roster *roster, const venue_calendar_calendar *calendar, int64_t time_us) {
     clockwake_need none = {.seconds = 0, .data_time = false};
     clockwake_need one = {.seconds = 1, .data_time = false};
     shifts_reader reader = {.roster = roster, .calendar = calendar};
-    need_run run = {.reader = &reader, .found = false};
     venue_calendar_span span;
     int64_t now;
     if (roster == NULL || calendar == NULL) return none;
     if (time_us == INT64_MIN) return clockwake_data(0, false);
     now = shifts_seconds_of(time_us);
-    run.free_entries = shifts_free_entries(roster);
     span = shifts_freeze_span(now);
-    shifts_scan(calendar, &span, find_freezable, &run);
-    return run.found ? one : shifts_next_start(calendar, now);
+    return any_freezable(&reader, &span, shifts_free_entries(roster)) ? one : shifts_next_start(calendar, now);
 }
 
 clockwake_need shifts_need_view(const ev_view *view, int64_t time_us) {

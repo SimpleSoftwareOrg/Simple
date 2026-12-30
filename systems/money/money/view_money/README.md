@@ -57,7 +57,8 @@ The stored forecast line is `Forecast for night <date> (<weekday>): <forecast>, 
 The night (`get_night_income`) and the lines of `list_income` are the texts of the old module, in its order: the first state
 that applies is imported (source totals), final (the totals source or the taken-in mark at or past the night's end) with or
 without a record, not started (now before the start and no record), nothing taken in (mark 0), running. The events of a night are
-the calendar events with a core (brand not 0) whose nights overlap it, by start then id, at most 8 (`money_venue_events_between`);
+the calendar events with a core (brand not 0) whose nights overlap it, by start then id (`money_venue_events_between`): `get_night_income` names
+the first 8, a line of `list_income` the first 4, and both say how many more there are;
 a cancelled event (status 3) gets `, cancelled`, an empty name is `(no name)`, a name ends at its first NUL. A list holds the nights
 with a record, a forecast or an event; its text stops before 24,000 bytes less 128 and the trailer (`rows_restore`, as `list_reservations`),
 and the closing line is `<n> more night[s] not shown; call again with offset <m> to see them.\n`.

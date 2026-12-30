@@ -8,8 +8,6 @@
 #include "systems/money/books/monthcheck/src/monthcheck_glue.h"
 
 enum {
-    MONTHCHECK_EVENTS_PER_NIGHT = 4,
-    MONTHCHECK_SHIFTS_PER_EVENT = 12,
     MONTHCHECK_MICROSECONDS = 1000000,
     MONTHCHECK_WORD_BITS = 64,
     MONTHCHECK_MONTHS_A_YEAR = 12,
@@ -56,14 +54,9 @@ typedef struct monthcheck_closing {
     int64_t seconds;
 } monthcheck_closing;
 
-typedef struct monthcheck_tally {
-    uint32_t staffed;
-    uint32_t unfixed;
-    int64_t pay_cents;
-} monthcheck_tally;
-
 typedef struct monthcheck_staffing {
     uint32_t staffed;
+    uint32_t staffed_nights;
     uint32_t unstaffed_night;
     int32_t unstaffed_day;
     uint32_t unfixed;
@@ -72,8 +65,6 @@ typedef struct monthcheck_staffing {
 } monthcheck_staffing;
 
 __attribute__((warn_unused_result)) int64_t monthcheck_sum(int64_t left, int64_t right);
-__attribute__((warn_unused_result)) bool monthcheck_add(int64_t left, int64_t right, int64_t *sum);
-__attribute__((warn_unused_result)) bool monthcheck_subtract(int64_t left, int64_t right, int64_t *difference);
 __attribute__((warn_unused_result)) uint64_t monthcheck_magnitude(int64_t value);
 __attribute__((warn_unused_result)) bool monthcheck_month_first(int32_t month_day);
 __attribute__((warn_unused_result)) bool monthcheck_now_s(const ev_head *head, int64_t *now_s);
@@ -108,8 +99,7 @@ __attribute__((warn_unused_result)) bool monthcheck_open_money(const monthcheck_
 __attribute__((warn_unused_result)) bool monthcheck_item_matched(const monthcheck_scope *scope, monthcheck_item *item);
 __attribute__((warn_unused_result)) bool monthcheck_item_cash(const monthcheck_scope *scope, monthcheck_item *item);
 __attribute__((warn_unused_result)) bool monthcheck_item_shifts(const monthcheck_scope *scope, monthcheck_item *item);
-void monthcheck_tally_event(const money_venue_venue *venue, const money_venue_shifts_event *event,
-                            monthcheck_tally *tally);
+void monthcheck_staff_month(const monthcheck_scope *scope, monthcheck_staffing *result);
 __attribute__((warn_unused_result)) bool monthcheck_staffing_of(const monthcheck_scope *scope, monthcheck_staffing *result);
 __attribute__((warn_unused_result)) bool monthcheck_changed(const monthcheck_scope *scope);
 

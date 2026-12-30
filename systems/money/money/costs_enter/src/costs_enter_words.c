@@ -23,11 +23,7 @@ static void gather(costs_enter_call *call, int32_t night, uint32_t without) {
 }
 
 static costs_source source_among_places(costs_enter_call *call, const costs_place *place) {
-    const costs_ask_in *input = call->work.input;
-    costs_night_input night_input = {.book = input->book, .venue = input->venue, .sales = input->sales,
-                                     .picked = &call->room->picked, .day = place->day};
-    costs_night_list list = {.place = call->room->places, .cap = COSTS_ENTER_PLACES};
-    size_t count = costs_night_places(&night_input, &call->room->night, call->line, &list);
+    size_t count = costs_enter_places(call, place);
     for (size_t index = 0; index < count && index < COSTS_ENTER_PLACES; index++) {
         const costs_night_place *found = &call->room->places[index];
         if (found->part == place->part && costs_same_id(found->event, place->event)) return found->source;
@@ -224,9 +220,10 @@ static void put_part_note(costs_enter_call *call) {
 
 static void put_quiet_night(costs_enter_call *call) {
     const money_sales_shared_night *sales;
+    costs_night_cursor cursor = {.step = 0};
     if (call->how == MONEY_COSTS_PER_MONTH || call->work.back) return;
     sales = money_sales_shared_night_of(call->work.input->sales, call->night);
-    if (call->room->night.n_events != 0 || (sales != NULL && sales->source != MONEY_SOURCE_NONE)) return;
+    if (costs_enter_next_event(call, call->night, &cursor) || (sales != NULL && sales->source != MONEY_SOURCE_NONE)) return;
     costs_words_text(call->work.text, "\nThat night has neither an event nor sales; it is entered all the same.");
 }
 

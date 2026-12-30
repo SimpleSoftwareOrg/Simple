@@ -54,7 +54,7 @@ caller arrays with a cap and keep the first `cap` entries in order.
 | `venue_calendar_event` | `cal_event` | the used entry of an id (with or without a core), else NULL |
 | `venue_calendar_event_at`, `venue_calendar_series_at` | (new) | the used slot at an index; NULL for an index past the array (used by dumps) |
 | `venue_calendar_events_between` | `cal_events_between` | entries with a core whose nights overlap a span, by start then id bytes |
-| `venue_calendar_events_on_night` | `cal_events_on_night` | the same for one night |
+| `venue_calendar_night_next` | `cal_events_on_night` | the same for one night, one after the other and without a limit: the first after `previous` (NULL: the first of the night), NULL after the last |
 | `venue_calendar_event_night` | `cal_event_night` | the night of the start; `INT32_MIN` without a core |
 | `venue_calendar_upcoming` | `cal_upcoming` | published entries ending at or after a time, brand and co-organisers, by start then id |
 | `venue_calendar_event_series` | `cal_event_series` | the series id of an event; false and zeroed when it has none |

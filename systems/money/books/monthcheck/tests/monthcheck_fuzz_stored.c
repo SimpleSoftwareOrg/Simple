@@ -182,16 +182,32 @@ static void outside_cash(const char *night, int32_t amount) {
     monthcheck_fuzz_require(taken == (amount >= 0 && amount <= LEDGER_SHARED_ENTRY_MAX_CENTS));
 }
 
+static void outside_shift(fuzz_cursor *cursor, const char *night, int32_t amount) {
+    uint8_t event = monthcheck_fuzz_byte(cursor) % 12u;
+    uint8_t slot = (uint8_t)(1u + monthcheck_fuzz_byte(cursor) % MONEY_VENUE_PER_EVENT);
+    uint8_t action = monthcheck_fuzz_byte(cursor) % 8u;
+    uint8_t flags = (monthcheck_fuzz_byte(cursor) % 2u == 0u ? STAFF_ROW_TIMES_FIXED : 0u) | STAFF_ROW_PAY_FIXED;
+    uint32_t person = monthcheck_fuzz_byte(cursor) % 5u == 0u ? 0u : WORLD_PERSON + slot;
+    if (action == 0u) {
+        const char *target = nights[monthcheck_fuzz_byte(cursor) % (sizeof nights / sizeof nights[0])];
+        monthcheck_fuzz_require(world_event_starts_and_moves(night, target, event));
+        return;
+    }
+    if (action == 1u) {
+        monthcheck_fuzz_require(world_event_starts_and_leaves(night, event));
+        return;
+    }
+    monthcheck_fuzz_require(world_shift(&(world_shift_spec){.night = night, .event = event, .slot = slot,
+                                                            .person = person, .flags = flags, .pay = amount}));
+}
+
 static void outside_money(fuzz_cursor *cursor) {
     const char *night = nights[monthcheck_fuzz_byte(cursor) % (sizeof nights / sizeof nights[0])];
     int32_t amount = small_amounts[monthcheck_fuzz_byte(cursor) % (sizeof small_amounts / sizeof small_amounts[0])];
     uint8_t pick = monthcheck_fuzz_byte(cursor) % 4u;
     if (pick == 0u) outside_cash(night, amount);
     if (pick == 1u) (void)world_receipt(night, BOOKS_REGISTER_BAR, amount, amount);
-    if (pick == 2u) {
-        monthcheck_fuzz_require(world_shift(&(world_shift_spec){.night = night, .slot = 1, .person = WORLD_PERSON,
-                                              .flags = STAFF_ROW_TIMES_FIXED | STAFF_ROW_PAY_FIXED, .pay = amount}));
-    }
+    if (pick == 2u) outside_shift(cursor, night, amount);
     if (pick == 3u) monthcheck_fuzz_require(world_count(night));
 }
 

@@ -77,6 +77,18 @@ c_test(
 )
 
 c_test(
+    name = "monthcheck_crowded_test",
+    srcs = ["tests/monthcheck_crowded_test.c"],
+    deps = [
+        ":world",
+        "//lib/fmt/eutime:eutime",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+        "//systems/front/notify/catalog:catalog",
+    ],
+)
+
+c_test(
     name = "monthcheck_fiscal_test",
     srcs = ["tests/monthcheck_fiscal_test.c"],
     deps = [":world"],

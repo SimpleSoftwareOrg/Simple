@@ -26,7 +26,7 @@ typedef struct vm_model {
     size_t used;
     bool is_error;
     vm_input input;
-    shifts_event events[VIEW_SHIFTS_EVENTS_CAP];
+    shifts_event events[VENUE_CALENDAR_EVENTS_CAP + SHIFTS_EVENTS_CAP];
     shifts_person_shift mine[SHIFTS_EVENTS_CAP];
     shifts_shift view[SHIFTS_PER_EVENT];
 } vm_model;

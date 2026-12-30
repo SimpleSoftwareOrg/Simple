@@ -55,9 +55,14 @@ static void put_events_line(rows *builder, const view_money_night *current) {
         return;
     }
     rows_literal(builder, "Events: ");
-    for (size_t index = 0; index < current->event_count; index++) {
+    for (size_t index = 0; index < current->event_count && index < VIEW_MONEY_EVENTS_PER_NIGHT; index++) {
         if (index > 0) rows_literal(builder, ", ");
         put_event(builder, current->events[index]);
+    }
+    if (current->event_count > VIEW_MONEY_EVENTS_PER_NIGHT) {
+        rows_literal(builder, " and ");
+        rows_unsigned(builder, VIEW_MONEY_KEY_COUNT, current->event_count - VIEW_MONEY_EVENTS_PER_NIGHT);
+        rows_literal(builder, " more");
     }
     rows_literal(builder, ".\n");
 }
