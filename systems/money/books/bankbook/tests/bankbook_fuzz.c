@@ -59,9 +59,9 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     run_all(data, size);
     if (!through_kit(data)) return 0;
     kit_runs++;
-    memcpy(&direct_copy, bench_book(), sizeof direct_copy);
+    memcpy(&direct_copy, bankbook_bench_book(), sizeof direct_copy);
     bankbook_fuzz_require(bankbook_bench_open());
     run_all(data, size);
-    bankbook_fuzz_require(memcmp(&direct_copy, bench_book(), sizeof direct_copy) == 0);
+    bankbook_fuzz_require(memcmp(&direct_copy, bankbook_bench_book(), sizeof direct_copy) == 0);
     return 0;
 }
