@@ -221,14 +221,20 @@ static bool a_try_is_marked(void) {
     return access(path, F_OK) == 0;
 }
 
+static bool ended_wrongly(int32_t code) {
+    (void)snprintf(problem, sizeof problem, "a stop ended it with %d", code);
+    return false;
+}
+
 static bool ends_like_a_stop(const steps_order *order, const steps_seen *steps) {
     const bool before_it_listens_to_signals = order->until_ready && steps->code == -SIGTERM;
-    return steps->by_itself && (steps->code == 0 || before_it_listens_to_signals);
+    return steps->code == 0 || before_it_listens_to_signals;
 }
 
 static bool is_stopped_well(const steps_order *order, const steps_seen *steps) {
     if (order->harm != STEPS_STOP || !steps->harmed) return true;
-    if (!ends_like_a_stop(order, steps)) return is_wrong("a stop did not end it well", 0);
+    if (!steps->by_itself) return is_wrong("a stop did not end it within ms", order->runs_on_ms);
+    if (!ends_like_a_stop(order, steps)) return ended_wrongly(steps->code);
     if (strstr(answer_file(), "\ntries 0\n") == NULL || a_try_is_marked()) return is_wrong("a stop was counted as a try", 0);
     return strstr(answer_file(), "\nstate refused\n") == NULL || is_wrong("a stop refused the order", 0);
 }

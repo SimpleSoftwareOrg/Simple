@@ -50,7 +50,6 @@ static void on_signal(int signal_number) {
 }
 
 static bool catch_signals(void) {
-    stop_asked = 0;
     return posix_signal_catch(SIGTERM, on_signal) && posix_signal_catch(SIGINT, on_signal);
 }
 
