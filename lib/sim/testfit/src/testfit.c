@@ -5,6 +5,8 @@
 #include "lib/base/core/narrow.h"
 #include "rt/require.h"
 
+void testfit_sure(bool held) { rigor_require(held); }
+
 uint8_t testfit_u8(uint64_t value) {
     uint8_t small = 0;
     rigor_require(core_narrow_u8(value, &small));

@@ -1,4 +1,5 @@
 #include "lib/drv/agebox/tests/agebox_kit.h"
+#include "lib/sim/testfit/testfit.h"
 
 #include <asm/fcntl.h>
 #include <errno.h>
@@ -153,12 +154,12 @@ agebox_kit_state *agebox_kit_begin(uint64_t seed) {
     agebox_kit.program_bytes = agebox_kit_file;
     agebox_kit.program_size = sizeof agebox_kit_file - 1u;
     simclock_init(&agebox_kit.clock, AGEBOX_KIT_START_MS);
-    (void)simproc_init(&agebox_kit.world, simclock_port(&agebox_kit.clock), seed);
+    testfit_sure(simproc_init(&agebox_kit.world, simclock_port(&agebox_kit.clock), seed));
     return &agebox_kit;
 }
 
 void agebox_kit_add_program(const simproc_program *program) {
-    (void)simproc_program_add(&agebox_kit.world, program);
+    testfit_sure(simproc_program_add(&agebox_kit.world, program));
 }
 
 void agebox_kit_add_defaults(void) {

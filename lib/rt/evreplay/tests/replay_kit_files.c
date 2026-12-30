@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/rt/evreplay/tests/replay_kit.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { KIT_FILES = 4, KIT_DATA_CAP = 4 * KIT_FILE_MAX, KIT_STORE_BYTES = KIT_DATA_CAP + 65536, VERSION_AT = 6 };
 
@@ -75,7 +76,7 @@ static bool change(uint64_t offset, unsigned char mask, bool reseal) {
     rawfile_record record;
     if (!kit_file_bytes(copy, sizeof copy, &size) || offset >= size) return false;
     copy[offset] ^= mask;
-    if (reseal && kit_record_at(offset, 0, &record, NULL)) (void)rawfile_seal(copy + record.offset, record.size);
+    if (reseal && kit_record_at(offset, 0, &record, NULL)) testfit_sure(rawfile_seal(copy + record.offset, record.size));
     return kit_file_replace(copy, size);
 }
 

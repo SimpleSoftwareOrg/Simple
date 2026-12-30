@@ -311,9 +311,7 @@ static bool create_stage_dir(punix_t *listener, stage_ctx_t *stage) {
 
 static void drop_stage(punix_t *listener, int sock_fd, const stage_ctx_t *stage, bool has_sock) {
     (void)listener->sys->close(listener->sys_ctx, sock_fd);
-    if (has_sock) {
-        (void)listener->sys->unlink(listener->sys_ctx, stage->sock);
-    }
+    if (has_sock) (void)listener->sys->unlink(listener->sys_ctx, stage->sock);
     (void)listener->sys->rmdir(listener->sys_ctx, stage->dir);
 }
 
@@ -478,17 +476,13 @@ punix_rc_t punix_wait_conn(punix_t *listener, uint32_t conn, punix_want_t want, 
 }
 
 void punix_drop_conn(punix_t *listener, uint32_t conn) {
-    if (!punix_conn_open(listener, conn)) {
-        return;
-    }
+    if (!punix_conn_open(listener, conn)) return;
     (void)listener->sys->close(listener->sys_ctx, listener->fd[conn]);
     listener->fd[conn] = -1;
 }
 
 punix_rc_t punix_close_conn(punix_t *listener, uint32_t conn) {
-    if (!punix_conn_open(listener, conn)) {
-        return PUNIX_ARG;
-    }
+    if (!punix_conn_open(listener, conn)) return PUNIX_ARG;
     punix_drop_conn(listener, conn);
     return PUNIX_OK;
 }

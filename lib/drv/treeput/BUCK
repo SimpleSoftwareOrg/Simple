@@ -32,6 +32,7 @@ c_library(
         ":treeput",
         "//lib/sim/simrng:simrng",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
 )
 
 _DEPS = [

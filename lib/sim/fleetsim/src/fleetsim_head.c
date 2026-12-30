@@ -83,13 +83,12 @@ static bool settle(fleetsim *fleet) {
     return said == EVHOST_IDLE;
 }
 
-static bool push(fleetsim *fleet, uint16_t kind, const void *payload, uint32_t len) {
+static void push(fleetsim *fleet, uint16_t kind, const void *payload, uint32_t len) {
     const evhost_input input = {.system = fleet->setup.kinds.system, .kind = kind, .len = len, .payload = payload};
     evhost_rc said = evhost_push(&fleet->head.core, &input);
-    if (said == EVHOST_FULL && !settle(fleet)) return false;
+    if (said == EVHOST_FULL && !settle(fleet)) return;
     if (said == EVHOST_FULL) said = evhost_push(&fleet->head.core, &input);
     if (said != EVHOST_OK) fleetsim_fail(fleet, FLEETSIM_HEAD);
-    return said == EVHOST_OK;
 }
 
 uint64_t fleetsim_ask(fleetsim *fleet, const nodework_job_wanted *wanted) {
@@ -98,7 +97,8 @@ uint64_t fleetsim_ask(fleetsim *fleet, const nodework_job_wanted *wanted) {
     if (!fleet->head.up || !machinesim_runs(&fleet->machines[FLEETSIM_HEAD])) return 0;
     fleetsim_enter(fleet, FLEETSIM_HEAD);
     if (settle(fleet)) number = evhost_next_seq(&fleet->head.core, kinds->system);
-    if (number != 0 && !(push(fleet, kinds->job_wanted, wanted, sizeof *wanted) && settle(fleet))) number = 0;
+    if (number != 0) push(fleet, kinds->job_wanted, wanted, sizeof *wanted);
+    if (!fleet->head.up || !settle(fleet)) number = 0;
     fleetsim_leave(fleet, FLEETSIM_HEAD);
     return number;
 }
@@ -118,7 +118,7 @@ void fleetsim_head_take(fleetsim *fleet) {
     nodehealth_heard(&head->health, &sign, fleetsim_own_ms(fleet, FLEETSIM_HEAD));
     if (body.entry == NODEFRAME_REPORT || body.entry == NODEFRAME_REFUSED) {
         head->turn_at_ms = fleet->world_ms;
-        (void)push(fleet, body.entry == NODEFRAME_REPORT ? kinds->report : kinds->refused, body.bytes, body.len);
+        push(fleet, body.entry == NODEFRAME_REPORT ? kinds->report : kinds->refused, body.bytes, body.len);
     }
 }
 
@@ -129,7 +129,7 @@ static void look_at_health(fleetsim *fleet) {
     for (uint32_t index = 0; index < count && fleet->head.up; index++) {
         const nodework_node_changed *change = &changes[index];
         fleetsim_tell(fleet, &(fleetsim_note){.what = FLEETSIM_HEALTH, .host = change->node, .number = change->health});
-        (void)push(fleet, fleet->setup.kinds.node_changed, change, sizeof *change);
+        push(fleet, fleet->setup.kinds.node_changed, change, sizeof *change);
     }
 }
 

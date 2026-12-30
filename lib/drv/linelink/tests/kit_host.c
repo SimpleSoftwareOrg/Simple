@@ -2,6 +2,7 @@
 
 #include "lib/drv/linelink/tests/kit.h"
 #include "lib/sim/simrng/simrng.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { DISK_BYTES = 4 * 1024 * 1024, MEMORY_BYTES = 512 * 1024, PLAN_ROWS = 32, BLOCK_BYTES = 512, RUNS_MOST = 1000 };
 
@@ -80,7 +81,7 @@ bool linelink_kit_start(void) {
 void linelink_kit_reset(void) {
     guard.poisoned = false;
     locked = false;
-    (void)simfs_init(&linelink_kit.files, disk, sizeof disk, 4, DISK_BYTES);
+    testfit_sure(simfs_init(&linelink_kit.files, disk, sizeof disk, 4, DISK_BYTES));
     simclock_init(&linelink_kit.clock, KIT_START_MS);
     simclock_wall_set(&linelink_kit.clock, 1700000000, 0);
     simrng_seed(&random_source, 42);

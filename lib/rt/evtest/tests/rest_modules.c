@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/rt/evtest/tests/rest.h"
+#include "lib/sim/testfit/testfit.h"
 
 rest_knobs rest_knob;
 
@@ -25,7 +26,7 @@ static void greet_started(const ev_view *view, const ev_head *head, const unsign
     (void)head;
     memcpy(&started, payload, sizeof started);
     if (rest_knob.refuse_at_starts != 0 && started.starts == rest_knob.refuse_at_starts) {
-        (void)ev_reserve(out, WAIT_ASK, sizeof(rest_note));
+        testfit_sure(ev_reserve(out, WAIT_ASK, sizeof(rest_note)) == NULL);
         return;
     }
     emit_note(out, REST_HELLO, started.starts);

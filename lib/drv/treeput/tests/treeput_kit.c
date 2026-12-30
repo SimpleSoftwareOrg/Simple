@@ -1,4 +1,5 @@
 #include "lib/drv/treeput/tests/treeput_kit.h"
+#include "lib/sim/testfit/testfit.h"
 
 #include <string.h>
 
@@ -113,7 +114,7 @@ void treeputkit_change(treeputkit_tree *tree, simrng_t *random, uint32_t count) 
         const uint32_t number = simrng_below(random, TREEPUTKIT_PATHS) & UINT32_MAX;
         const treerows_mode mode = modes[simrng_below(random, MODES)];
         const treerows_row row = treeputkit_row(mode, simrng_below(random, TREEPUTKIT_TEXTS) & UINT8_MAX);
-        (void)treeputkit_set(tree, number, &row);
+        testfit_sure(treeputkit_set(tree, number, &row));
     }
 }
 

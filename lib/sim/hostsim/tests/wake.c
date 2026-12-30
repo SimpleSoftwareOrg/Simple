@@ -9,6 +9,7 @@
 #include "lib/mod/signin/catalog/signin_catalog.h"
 #include "lib/sim/hostsim/tests/asked.h"
 #include "lib/sim/hostsim/tests/wake.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     WAKE_ENTRIES = 7,
@@ -74,7 +75,7 @@ static void on_tick(const ev_view *view, const ev_head *head, const unsigned cha
     (void)head;
     memcpy(&tick, payload, sizeof tick);
     if (wake_given.refuse && tick.at_s == wake_given.refuse_at_s) {
-        (void)ev_reserve(out, WAKE_WAKE, sizeof(clock_wake));
+        testfit_sure(ev_reserve(out, WAKE_WAKE, sizeof(clock_wake)) == NULL);
         return;
     }
     wanted = wake_given.every_tick || tick.at_s == 1u;

@@ -6,6 +6,7 @@
 
 #include "lib/drv/root/tests/fixture_beat.h"
 #include "lib/mod/http/catalog/http_catalog.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     BEAT_ENTRIES = 7,
@@ -62,7 +63,7 @@ static void on_tick(const ev_view *view, const ev_head *head, const unsigned cha
 static void on_request(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     (void)view;
     (void)payload;
-    if (beat_refuses) (void)ev_reserve(out, EV_KIND_STARTED, head->len);
+    if (beat_refuses) testfit_sure(ev_reserve(out, EV_KIND_STARTED, head->len) == NULL);
 }
 
 static void log_fold(void *state, const ev_head *head, const unsigned char *payload) {
@@ -266,7 +267,7 @@ void beat_use(void) {
     fx_config.host = &beat_hosting;
     fx_config.issuer_kind = BEAT_ISSUER;
     default_bindings();
-    (void)plis_init(&beat_listener, &beat_net, NULL);
+    testfit_sure(plis_init(&beat_listener, &beat_net, NULL));
     fx_world.listener = &beat_listener;
 }
 

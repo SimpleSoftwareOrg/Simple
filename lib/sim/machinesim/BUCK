@@ -7,7 +7,7 @@ c_library(
         "src/machinesim_profile.c",
     ],
     headers = ["machinesim.h"],
-    deps = [],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         "//lib/base/ports:ports",
         "//lib/sim/simclock:simclock",
@@ -21,7 +21,7 @@ c_library(
     name = "machinesim_kit",
     srcs = ["tests/machinekit.c"],
     headers = ["tests/machinekit.h"],
-    deps = ["//lib/base/core:core"],
+    deps = ["//lib/base/core:core", "//lib/sim/testfit:testfit"],
     exported_deps = [":machinesim"],
 )
 

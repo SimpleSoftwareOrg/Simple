@@ -1,4 +1,5 @@
 #include "lib/drv/boxgroup/tests/boxgroupkit.h"
+#include "lib/sim/testfit/testfit.h"
 
 #include <errno.h>
 #include <stdio.h>
@@ -238,7 +239,7 @@ boxgroup *boxgroupkit_begin(const char *controllers, bool must) {
     memset(&kit, 0, sizeof kit);
     kit.controllers = controllers;
     kit.group.config.must = must;
-    (void)boxgroupkit_add(boxgroupkit_parent, 0);
+    testfit_sure(boxgroupkit_add(boxgroupkit_parent, 0));
     boxgroupkit_find(boxgroupkit_parent)->caller = true;
     return boxgroupkit_again();
 }

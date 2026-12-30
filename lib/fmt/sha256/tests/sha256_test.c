@@ -51,6 +51,16 @@ static void t_one_changed_byte_changes_the_digest(ctest_t *test) {
     CHECK(test, memcmp(first, second, sizeof first) != 0);
 }
 
+static void t_a_digest_that_must_be_made_is_the_same_or_the_program_ends(ctest_t *test) {
+    uint8_t digest[SHA256_BYTES];
+    sha256_must("abc", 3, digest);
+    CHECK_EQ_MEM(test, digest, abc_digest, sizeof digest);
+    sha256_must(NULL, 0, digest);
+    CHECK_EQ_MEM(test, digest, empty_digest, sizeof digest);
+    CHECK_TRAPS(test, sha256_must(NULL, 3, digest));
+    CHECK_TRAPS(test, sha256_must("abc", 3, NULL));
+}
+
 static void t_null_arguments_are_refused(ctest_t *test) {
     uint8_t digest[SHA256_BYTES];
     CHECK(test, !sha256_of(NULL, 1, digest));
@@ -61,4 +71,5 @@ CTEST_SUITE("sha256",
             {"the_digests_of_fips_180_examples", t_the_digests_of_fips_180_examples},
             {"the_long_nist_examples", t_the_long_nist_examples},
             {"one_changed_byte_changes_the_digest", t_one_changed_byte_changes_the_digest},
+            {"a_digest_that_must_be_made_is_the_same_or_the_program_ends", t_a_digest_that_must_be_made_is_the_same_or_the_program_ends},
             {"null_arguments_are_refused", t_null_arguments_are_refused})
