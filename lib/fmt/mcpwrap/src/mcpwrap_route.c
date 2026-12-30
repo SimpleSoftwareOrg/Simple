@@ -54,7 +54,7 @@ static id_outcome id_written(core_str_t body, mcpwrap_out *out) {
     const json_value_t *root = NULL;
     size_t mark = core_arena_mark(out->arena);
     id_outcome outcome = ID_UNWRITTEN;
-    if (core_buf_init(&measure, storage, sizeof storage) && json_parse(out->arena, body, NULL, &root, NULL) == JSON_OK) {
+    if (core_buf_init(&measure, storage, sizeof storage) && json_parse(out->arena, body, NULL, (json_output_t){&root, NULL}) == JSON_OK) {
         outcome = id_copied(json_obj_get(root, (core_str_t){id_key, sizeof id_key - 1u}), &measure, out->id_text);
     }
     if (!core_arena_reset_to(out->arena, mark)) {

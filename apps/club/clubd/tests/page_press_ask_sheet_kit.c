@@ -91,7 +91,7 @@ bool sheet_kit_start_bare(void) {
 static bool sheet_kit_read_json(const char *reply, const json_value_t **root) {
     static core_arena_t arena;
     CORE_ARENA_START(&arena, sheet_kit_arena);
-    return json_parse(&arena, core_str_from_cstr(reply), NULL, root, NULL) == JSON_OK;
+    return json_parse(&arena, core_str_from_cstr(reply), NULL, (json_output_t){root, NULL}) == JSON_OK;
 }
 
 static bool sheet_kit_keep(core_str_t text, char *into, size_t capacity) {

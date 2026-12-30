@@ -87,7 +87,7 @@ static const json_value_t *count_line_json(uint32_t wanted_line) {
     }
     end = strchr(start, '\n');
     core_str_t slice = {.ptr = start, .len = end == NULL ? strlen(start) : (size_t)(end - start)};
-    return json_parse(&arena, slice, NULL, &root, NULL) == JSON_OK ? root : NULL;
+    return json_parse(&arena, slice, NULL, (json_output_t){&root, NULL}) == JSON_OK ? root : NULL;
 }
 
 static const char *count_block_text(uint32_t key) {

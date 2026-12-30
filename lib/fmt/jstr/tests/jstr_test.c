@@ -21,15 +21,19 @@ typedef struct res_t {
 static const char *g_tail = "\"x\0\0\0\0\0\0";
 static const char *const g_tails[] = {"\"x\0\0\0\0\0\0", "11111111", "u1111111", "\x80\x80\x80\x80\x80\x80\x80\x80"};
 
-/* Decodes the string whose opening quote is in[start]. The outputs are preset to MARK. */
-static res_t decode_at(const char *in, size_t n, size_t start, size_t max, char *dst) {
+typedef struct decode_span_t {
+    const char *in;
+    size_t n;
+} decode_span_t;
+
+static res_t decode_at(decode_span_t input, size_t start, size_t max, char *dst) {
     static unsigned char buf[600];
     res_t r = {JSTR_OK, MARK, MARK, MARK};
-    memcpy(buf, in, n);
-    memcpy(buf + n, g_tail, 8);
-    jstr_span_t span = {buf, n};
+    memcpy(buf, input.in, input.n);
+    memcpy(buf + input.n, g_tail, 8);
+    jstr_span_t span = {buf, input.n};
     jstr_result_t out = {MARK, MARK, MARK};
-    r.e = jstr_decode(span, start, max, dst, &out);
+    r.e = jstr_decode(span, start, max, (jstr_output_t){dst, &out});
     r.end = out.end;
     r.len = out.out_len;
     r.err = out.err;
@@ -57,8 +61,8 @@ static void err_case(ctest_t *t, const char *tmpl, jstr_err_t code) {
     CHECK(t, at != SIZE_MAX);
     for (i = 0; i < sizeof g_tails / sizeof g_tails[0]; i++) {
         g_tail = g_tails[i];
-        expect_err(t, decode_at(buf, o, 0, BIG, NULL), code, at);
-        expect_err(t, decode_at(buf, o, 0, BIG, out), code, at);
+        expect_err(t, decode_at((decode_span_t){buf, o}, 0, BIG, NULL), code, at);
+        expect_err(t, decode_at((decode_span_t){buf, o}, 0, BIG, out), code, at);
     }
     g_tail = g_tails[0];
 }
@@ -75,13 +79,14 @@ typedef struct str_case_t {
 /* Counting pass, then the writing pass into an exactly sized buffer with canaries on both sides. */
 static void check_ok(ctest_t *t, const str_case_t *c) {
     static char area[600];
-    res_t r = decode_at(c->in, c->in_len, 0, BIG, NULL);
+    decode_span_t span = {c->in, c->in_len};
+    res_t r = decode_at(span, 0, BIG, NULL);
     CHECK_EQ_I64(t, r.e, JSTR_OK);
     CHECK_EQ_U64(t, r.end, c->in_len);
     CHECK_EQ_U64(t, r.len, c->want_len);
     CHECK_EQ_U64(t, r.err, MARK);
     memset(area, 0x5a, sizeof area);
-    r = decode_at(c->in, c->in_len, 0, BIG, area + 8);
+    r = decode_at(span, 0, BIG, area + 8);
     CHECK_EQ_I64(t, r.e, JSTR_OK);
     CHECK_EQ_U64(t, r.end, c->in_len);
     CHECK_EQ_U64(t, r.len, c->want_len);
@@ -90,11 +95,10 @@ static void check_ok(ctest_t *t, const str_case_t *c) {
         CHECK_EQ_U64(t, (unsigned char)area[7], 0x5a);
         CHECK_EQ_U64(t, (unsigned char)area[8 + c->want_len], 0x5a);
     }
-    /* the limit is exactly the decoded length */
-    r = decode_at(c->in, c->in_len, 0, c->want_len, NULL);
+    r = decode_at(span, 0, c->want_len, NULL);
     CHECK_EQ_I64(t, r.e, JSTR_OK);
     if (c->want_len > 0) {
-        expect_err(t, decode_at(c->in, c->in_len, 0, c->want_len - 1, NULL), JSTR_E_LIMIT, 0);
+        expect_err(t, decode_at(span, 0, c->want_len - 1, NULL), JSTR_E_LIMIT, 0);
     }
 }
 
@@ -160,73 +164,104 @@ static void t_raw_utf8_passthrough(ctest_t *t) {
     run_cases(t, c, sizeof c / sizeof c[0]);
 }
 
+static void check_hex_pos0(ctest_t *t, char digit, unsigned nib) {
+    char in[16], out[8];
+    int n = snprintf(in, sizeof in, "\"\\u000%c\"", digit);
+    res_t r = decode_at((decode_span_t){in, (size_t)n}, 0, BIG, out);
+    CHECK_EQ_I64(t, r.e, JSTR_OK);
+    CHECK_EQ_U64(t, r.len, 1);
+    CHECK_EQ_U64(t, (unsigned char)out[0], nib);
+}
+
+static void check_hex_pos1(ctest_t *t, char digit, unsigned nib) {
+    char in[16], out[8];
+    int n = snprintf(in, sizeof in, "\"\\u00%c0\"", digit);
+    res_t r = decode_at((decode_span_t){in, (size_t)n}, 0, BIG, out);
+    CHECK_EQ_I64(t, r.e, JSTR_OK);
+    if (nib < 8) {
+        CHECK_EQ_U64(t, r.len, 1);
+        CHECK_EQ_U64(t, (unsigned char)out[0], nib * 16u);
+    } else {
+        CHECK_EQ_U64(t, r.len, 2);
+        CHECK_EQ_U64(t, (unsigned char)out[0], 0xC0u | ((nib * 16u) >> 6));
+        CHECK_EQ_U64(t, (unsigned char)out[1], 0x80u | ((nib * 16u) & 0x3fu));
+    }
+}
+
+static void check_hex_pos2(ctest_t *t, char digit, unsigned nib) {
+    char in[16], out[8];
+    int n = snprintf(in, sizeof in, "\"\\u0%c00\"", digit);
+    res_t r = decode_at((decode_span_t){in, (size_t)n}, 0, BIG, out);
+    CHECK_EQ_I64(t, r.e, JSTR_OK);
+    if (nib == 0) {
+        CHECK_EQ_U64(t, r.len, 1);
+        CHECK_EQ_I64(t, out[0], 0);
+    } else if (nib < 8) {
+        CHECK_EQ_U64(t, r.len, 2);
+        CHECK_EQ_U64(t, (unsigned char)out[0], 0xC0u | (nib << 2));
+        CHECK_EQ_U64(t, (unsigned char)out[1], 0x80u);
+    } else {
+        CHECK_EQ_U64(t, r.len, 3);
+    }
+}
+
+static void check_hex_pos3(ctest_t *t, char digit, unsigned nib) {
+    char in[16], out[8];
+    int n;
+    res_t r;
+    if (digit == 'd' || digit == 'D') {
+        return;
+    }
+    n = snprintf(in, sizeof in, "\"\\u%c000\"", digit);
+    r = decode_at((decode_span_t){in, (size_t)n}, 0, BIG, out);
+    CHECK_EQ_I64(t, r.e, JSTR_OK);
+    if (nib == 0) {
+        CHECK_EQ_U64(t, r.len, 1);
+        CHECK_EQ_I64(t, out[0], 0);
+    } else {
+        CHECK_EQ_U64(t, r.len, 3);
+        CHECK_EQ_U64(t, (unsigned char)out[0], 0xE0u | nib);
+    }
+}
+
 static void t_hex_digit_positions(ctest_t *t) {
     static const char hexd[] = "0123456789abcdefABCDEF";
     size_t i;
     for (i = 0; i < sizeof hexd - 1; i++) {
         unsigned nib = (unsigned)(i < 16 ? i : i - 6);
-        char in[16], out[8];
-        res_t r;
-        int n = snprintf(in, sizeof in, "\"\\u000%c\"", hexd[i]);
-        r = decode_at(in, (size_t)n, 0, BIG, out);
-        CHECK(t, r.e == JSTR_OK && r.len == 1 && (unsigned char)out[0] == nib);
-        n = snprintf(in, sizeof in, "\"\\u00%c0\"", hexd[i]);
-        r = decode_at(in, (size_t)n, 0, BIG, out);
-        CHECK(t, r.e == JSTR_OK);
-        if (nib < 8) {
-            CHECK(t, r.len == 1 && (unsigned char)out[0] == nib * 16u);
-        } else {
-            CHECK(t, r.len == 2 && (unsigned char)out[0] == (0xC0u | ((nib * 16u) >> 6)));
-            CHECK(t, r.len == 2 && (unsigned char)out[1] == (0x80u | ((nib * 16u) & 0x3fu)));
-        }
-        n = snprintf(in, sizeof in, "\"\\u0%c00\"", hexd[i]);
-        r = decode_at(in, (size_t)n, 0, BIG, out);
-        CHECK(t, r.e == JSTR_OK);
-        if (nib == 0) {
-            CHECK(t, r.len == 1 && out[0] == 0);
-        } else if (nib < 8) {
-            CHECK(t, r.len == 2 && (unsigned char)out[0] == (0xC0u | (nib << 2)) && out[1] == (char)0x80);
-        } else {
-            CHECK(t, r.len == 3);
-        }
-        if (hexd[i] != 'd' && hexd[i] != 'D') {
-            n = snprintf(in, sizeof in, "\"\\u%c000\"", hexd[i]);
-            r = decode_at(in, (size_t)n, 0, BIG, out);
-            CHECK(t, r.e == JSTR_OK);
-            CHECK(t, nib == 0 ? (r.len == 1 && out[0] == 0) : (r.len == 3 && (unsigned char)out[0] == (0xE0u | nib)));
-        }
+        check_hex_pos0(t, hexd[i], nib);
+        check_hex_pos1(t, hexd[i], nib);
+        check_hex_pos2(t, hexd[i], nib);
+        check_hex_pos3(t, hexd[i], nib);
     }
 }
 
 static void t_start_offset_and_end(ctest_t *t) {
     static const char in[] = "[1,\"a\\u00e9b\", 2]";
     char out[8];
-    res_t r = decode_at(in, sizeof in - 1, 3, BIG, out);
+    res_t r = decode_at((decode_span_t){in, sizeof in - 1}, 3, BIG, out);
     CHECK_EQ_I64(t, r.e, JSTR_OK);
     CHECK_EQ_U64(t, r.end, 13);
     CHECK_EQ_U64(t, r.len, 4);
     CHECK_EQ_MEM(t, out, 4, "a\xc3\xa9" "b", 4);
-    /* an error offset is absolute, not relative to the start */
-    expect_err(t, decode_at("[1,\"ab\xff\"", 9, 3, BIG, NULL), JSTR_E_UTF8, 6);
-    expect_err(t, decode_at("[1,\"ab", 6, 3, BIG, NULL), JSTR_E_SYNTAX, 6);
-    expect_err(t, decode_at("[1,\"abcd\"", 9, 3, 3, NULL), JSTR_E_LIMIT, 3);
+    expect_err(t, decode_at((decode_span_t){"[1,\"ab\xff\"", 9}, 3, BIG, NULL), JSTR_E_UTF8, 6);
+    expect_err(t, decode_at((decode_span_t){"[1,\"ab", 6}, 3, BIG, NULL), JSTR_E_SYNTAX, 6);
+    expect_err(t, decode_at((decode_span_t){"[1,\"abcd\"", 9}, 3, 3, NULL), JSTR_E_LIMIT, 3);
 }
 
 static void t_length_limit(ctest_t *t) {
-    res_t r = decode_at("\"\"", 2, 0, 0, NULL);
+    res_t r = decode_at((decode_span_t){"\"\"", 2}, 0, 0, NULL);
     CHECK_EQ_I64(t, r.e, JSTR_OK);
     CHECK_EQ_U64(t, r.len, 0);
-    expect_err(t, decode_at("\"a\"", 3, 0, 0, NULL), JSTR_E_LIMIT, 0);
-    /* escapes count as the bytes they decode to */
-    CHECK_EQ_I64(t, decode_at("\"\\u00e9\"", 8, 0, 2, NULL).e, JSTR_OK);
-    expect_err(t, decode_at("\"\\u00e9\"", 8, 0, 1, NULL), JSTR_E_LIMIT, 0);
-    CHECK_EQ_I64(t, decode_at("\"\\ud83d\\ude00\"", 14, 0, 4, NULL).e, JSTR_OK);
-    expect_err(t, decode_at("\"\\ud83d\\ude00\"", 14, 0, 3, NULL), JSTR_E_LIMIT, 0);
-    /* the limit fires as soon as it is passed: before a later error, but after an earlier one */
-    expect_err(t, decode_at("\"abcd\xff\"", 7, 0, 2, NULL), JSTR_E_LIMIT, 0);
-    expect_err(t, decode_at("\"ab\xff" "cd\"", 7, 0, 2, NULL), JSTR_E_UTF8, 3);
-    expect_err(t, decode_at("\"abcd", 5, 0, 3, NULL), JSTR_E_LIMIT, 0);
-    expect_err(t, decode_at("\"abc", 4, 0, 3, NULL), JSTR_E_SYNTAX, 4);
+    expect_err(t, decode_at((decode_span_t){"\"a\"", 3}, 0, 0, NULL), JSTR_E_LIMIT, 0);
+    CHECK_EQ_I64(t, decode_at((decode_span_t){"\"\\u00e9\"", 8}, 0, 2, NULL).e, JSTR_OK);
+    expect_err(t, decode_at((decode_span_t){"\"\\u00e9\"", 8}, 0, 1, NULL), JSTR_E_LIMIT, 0);
+    CHECK_EQ_I64(t, decode_at((decode_span_t){"\"\\ud83d\\ude00\"", 14}, 0, 4, NULL).e, JSTR_OK);
+    expect_err(t, decode_at((decode_span_t){"\"\\ud83d\\ude00\"", 14}, 0, 3, NULL), JSTR_E_LIMIT, 0);
+    expect_err(t, decode_at((decode_span_t){"\"abcd\xff\"", 7}, 0, 2, NULL), JSTR_E_LIMIT, 0);
+    expect_err(t, decode_at((decode_span_t){"\"ab\xff" "cd\"", 7}, 0, 2, NULL), JSTR_E_UTF8, 3);
+    expect_err(t, decode_at((decode_span_t){"\"abcd", 5}, 0, 3, NULL), JSTR_E_LIMIT, 0);
+    expect_err(t, decode_at((decode_span_t){"\"abc", 4}, 0, 3, NULL), JSTR_E_SYNTAX, 4);
 }
 
 static void t_invalid_utf8_in_strings(ctest_t *t) {
@@ -251,26 +286,32 @@ static void t_every_continuation_or_invalid_lead_byte(ctest_t *t) {
     int b;
     for (b = 0x80; b <= 0xff; b++) {
         char in[3] = {'"', (char)b, '"'};
-        expect_err(t, decode_at(in, 3, 0, BIG, NULL), JSTR_E_UTF8, 1);
+        expect_err(t, decode_at((decode_span_t){in, 3}, 0, BIG, NULL), JSTR_E_UTF8, 1);
     }
 }
 
-/* `"` lead b tail... `"`: valid exactly when b is in [lo, hi]; invalid is JSTR_E_UTF8 at the lead (offset 1). */
-static void second_byte_case(ctest_t *t, unsigned lead, unsigned lo, unsigned hi, size_t cont) {
+typedef struct utf8_range_t {
+    unsigned lead;
+    unsigned lo;
+    unsigned hi;
+    size_t cont;
+} utf8_range_t;
+
+static void second_byte_case(ctest_t *t, utf8_range_t range) {
     unsigned b;
     for (b = 0; b <= 0xff; b++) {
         char in[8];
         size_t n = 0, k;
         res_t r;
         in[n++] = '"';
-        in[n++] = (char)lead;
+        in[n++] = (char)range.lead;
         in[n++] = (char)b;
-        for (k = 0; k < cont; k++) {
+        for (k = 0; k < range.cont; k++) {
             in[n++] = (char)0x80;
         }
         in[n++] = '"';
-        r = decode_at(in, n, 0, BIG, NULL);
-        if (b >= lo && b <= hi) {
+        r = decode_at((decode_span_t){in, n}, 0, BIG, NULL);
+        if (b >= range.lo && b <= range.hi) {
             CHECK_EQ_I64(t, r.e, JSTR_OK);
             CHECK_EQ_U64(t, r.end, n);
         } else {
@@ -280,15 +321,15 @@ static void second_byte_case(ctest_t *t, unsigned lead, unsigned lo, unsigned hi
 }
 
 static void t_second_byte_ranges(ctest_t *t) {
-    second_byte_case(t, 0xc2, 0x80, 0xbf, 0);
-    second_byte_case(t, 0xdf, 0x80, 0xbf, 0);
-    second_byte_case(t, 0xe0, 0xa0, 0xbf, 1);
-    second_byte_case(t, 0xe1, 0x80, 0xbf, 1);
-    second_byte_case(t, 0xed, 0x80, 0x9f, 1);
-    second_byte_case(t, 0xef, 0x80, 0xbf, 1);
-    second_byte_case(t, 0xf0, 0x90, 0xbf, 2);
-    second_byte_case(t, 0xf1, 0x80, 0xbf, 2);
-    second_byte_case(t, 0xf4, 0x80, 0x8f, 2);
+    static const utf8_range_t ranges[] = {
+        {0xc2, 0x80, 0xbf, 0}, {0xdf, 0x80, 0xbf, 0}, {0xe0, 0xa0, 0xbf, 1},
+        {0xe1, 0x80, 0xbf, 1}, {0xed, 0x80, 0x9f, 1}, {0xef, 0x80, 0xbf, 1},
+        {0xf0, 0x90, 0xbf, 2}, {0xf1, 0x80, 0xbf, 2}, {0xf4, 0x80, 0x8f, 2},
+    };
+    size_t i;
+    for (i = 0; i < sizeof ranges / sizeof ranges[0]; i++) {
+        second_byte_case(t, ranges[i]);
+    }
 }
 
 static void t_lone_surrogate_escapes(ctest_t *t) {
@@ -298,7 +339,8 @@ static void t_lone_surrogate_escapes(ctest_t *t) {
         "\"^\\ud800\\u0041\"", "\"^\\ud800\\ue000\"", "\"^\\ud800\\ud7ff\"", "\"^\\udbff\\u0000\"",
         "\"^\\ud800\\n\"", "\"^\\ud800\\\\\"", "\"^\\ud800\\\"\"", "\"^\\udc00\\ud800\"", "\"^\\udc00\\udc00\"",
         "\"^\\udfff\\udfff\"", "\"\\ud83d\\ude00^\\ud83d\"", "\"\\ud83d\\ude00^\\ude00\"", "\"\\u0041^\\udc00\"",
-        "\"^\\ud800\\\\ude00\"", "\"^\\ud800xxdc00\"", "\"^\\ud800\\xdc00\"", "\"^\\ud800xudc00\"", "\"^\\ud800\\u\"", "\"^\\ud800\\udc0\"", "\"^\\ud800\\udc0g\"", "\"^\\ud800\\", "\"^\\ud800\\u",
+        "\"^\\ud800\\\\ude00\"", "\"^\\ud800xxdc00\"", "\"^\\ud800\\xdc00\"", "\"^\\ud800xudc00\"",
+        "\"^\\ud800\\u\"", "\"^\\ud800\\udc0\"", "\"^\\ud800\\udc0g\"", "\"^\\ud800\\", "\"^\\ud800\\u",
         "\"^\\ud800\\udc",
     };
     size_t i;
@@ -323,7 +365,7 @@ static void t_bad_escape_letters(ctest_t *t) {
     }
     for (b = 0x20; b < 0x7f; b++) {
         char in[4] = {'"', '\\', (char)b, '"'};
-        res_t r = decode_at(in, 4, 0, BIG, NULL);
+        res_t r = decode_at((decode_span_t){in, 4}, 0, BIG, NULL);
         if (is_escape_letter(b)) {
             CHECK_EQ_I64(t, r.e, JSTR_OK);
             CHECK_EQ_U64(t, r.len, 1);
@@ -348,7 +390,7 @@ static void t_bad_unicode_escape_digits(ctest_t *t) {
             }
             in[n++] = '"';
             in[n++] = ' ';
-            expect_err(t, decode_at(in, n, 0, BIG, NULL), JSTR_E_SYNTAX, 3 + pos);
+            expect_err(t, decode_at((decode_span_t){in, n}, 0, BIG, NULL), JSTR_E_SYNTAX, 3 + pos);
         }
     }
 }
@@ -368,10 +410,10 @@ static void t_raw_control_bytes_rejected(ctest_t *t) {
     int b;
     for (b = 0; b < 0x20; b++) {
         char in[5] = {'"', 'a', (char)b, 'b', '"'};
-        expect_err(t, decode_at(in, 5, 0, BIG, NULL), JSTR_E_SYNTAX, 2);
+        expect_err(t, decode_at((decode_span_t){in, 5}, 0, BIG, NULL), JSTR_E_SYNTAX, 2);
     }
-    CHECK_EQ_I64(t, decode_at("\"a b\"", 5, 0, BIG, NULL).e, JSTR_OK);
-    CHECK_EQ_I64(t, decode_at("\"a\x7f" "b\"", 5, 0, BIG, NULL).e, JSTR_OK);
+    CHECK_EQ_I64(t, decode_at((decode_span_t){"\"a b\"", 5}, 0, BIG, NULL).e, JSTR_OK);
+    CHECK_EQ_I64(t, decode_at((decode_span_t){"\"a\x7f" "b\"", 5}, 0, BIG, NULL).e, JSTR_OK);
 }
 
 CTEST_SUITE("jstr",

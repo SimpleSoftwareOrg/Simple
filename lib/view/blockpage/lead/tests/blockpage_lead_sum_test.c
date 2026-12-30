@@ -15,7 +15,7 @@ static const json_value_t *lead_sum_rows(const char *json) {
     core_arena_t arena;
     const json_value_t *value = NULL;
     if (!core_arena_init(&arena, lead_sum_arena, sizeof lead_sum_arena)) return NULL;
-    if (json_parse(&arena, core_str_from_cstr(json), NULL, &value, NULL) != JSON_OK) return NULL;
+    if (json_parse(&arena, core_str_from_cstr(json), NULL, (json_output_t){&value, NULL}) != JSON_OK) return NULL;
     return value;
 }
 

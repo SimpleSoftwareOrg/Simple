@@ -127,7 +127,7 @@ bool pressfields_describe(pressfields *fields, const pressfields_action *action,
     const json_value_t *root = NULL;
     const json_value_t *properties;
     memset(fields, 0, sizeof *fields);
-    if (action->schema == NULL || json_parse(arena, core_str_from_cstr(action->schema), NULL, &root, NULL) != JSON_OK) return false;
+    if (action->schema == NULL || json_parse(arena, core_str_from_cstr(action->schema), NULL, (json_output_t){&root, NULL}) != JSON_OK) return false;
     properties = describe_get(root, "properties");
     if (!describe_is(describe_get(root, "type"), "object") || json_type(properties) != JSON_OBJECT || json_len(properties) > PRESSFIELDS_MAX) return false;
     for (size_t index = 0; index < json_len(properties); index++) {

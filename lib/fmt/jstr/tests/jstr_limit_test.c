@@ -15,23 +15,29 @@ typedef struct lim_t {
     size_t end, len, err;
 } lim_t;
 
-static lim_t decode(const char *in, size_t start, size_t max, char *dst) {
+typedef struct limit_input_t {
+    const char *text;
+    size_t start;
+    size_t max;
+} limit_input_t;
+
+static lim_t decode(limit_input_t input, char *dst) {
     jstr_span_t span;
     jstr_result_t out = {MARK, MARK, MARK};
     lim_t r;
-    span.s = (const unsigned char *)in;
-    span.n = strlen(in);
-    r.e = jstr_decode(span, start, max, dst, &out);
+    span.s = (const unsigned char *)input.text;
+    span.n = strlen(input.text);
+    r.e = jstr_decode(span, input.start, input.max, (jstr_output_t){dst, &out});
     r.end = out.end;
     r.len = out.out_len;
     r.err = out.err;
     return r;
 }
 
-static void want_limit(ctest_t *t, const char *in, size_t start, size_t max, size_t at) {
+static void want_limit(ctest_t *t, limit_input_t input, size_t at) {
     char dst[32];
-    lim_t a = decode(in, start, max, NULL);
-    lim_t b = decode(in, start, max, dst);
+    lim_t a = decode(input, NULL);
+    lim_t b = decode(input, dst);
     CHECK_EQ_I64(t, a.e, JSTR_E_LIMIT);
     CHECK_EQ_U64(t, a.err, at);
     CHECK_EQ_U64(t, a.end, MARK);
@@ -42,8 +48,8 @@ static void want_limit(ctest_t *t, const char *in, size_t start, size_t max, siz
     CHECK_EQ_U64(t, b.len, MARK);
 }
 
-static void want_ok(ctest_t *t, const char *in, size_t start, size_t max, size_t end, size_t len) {
-    lim_t a = decode(in, start, max, NULL);
+static void want_ok(ctest_t *t, limit_input_t input, size_t end, size_t len) {
+    lim_t a = decode(input, NULL);
     CHECK_EQ_I64(t, a.e, JSTR_OK);
     CHECK_EQ_U64(t, a.end, end);
     CHECK_EQ_U64(t, a.len, len);
@@ -51,19 +57,19 @@ static void want_ok(ctest_t *t, const char *in, size_t start, size_t max, size_t
 }
 
 static void t_limit_offset_is_opening_quote(ctest_t *t) {
-    want_limit(t, "\"a\"", 0, 0, 0);
-    want_limit(t, "\"abc\"", 0, 2, 0);
-    want_limit(t, "xx\"abc\"", 2, 2, 2);
-    want_limit(t, "\"\\u00e9\"", 0, 1, 0);
-    want_limit(t, "\"\\ud83d\\ude00\"", 0, 3, 0);
+    want_limit(t, (limit_input_t){"\"a\"", 0, 0}, 0);
+    want_limit(t, (limit_input_t){"\"abc\"", 0, 2}, 0);
+    want_limit(t, (limit_input_t){"xx\"abc\"", 2, 2}, 2);
+    want_limit(t, (limit_input_t){"\"\\u00e9\"", 0, 1}, 0);
+    want_limit(t, (limit_input_t){"\"\\ud83d\\ude00\"", 0, 3}, 0);
 }
 
 static void t_limit_boundary(ctest_t *t) {
-    want_ok(t, "\"\"", 0, 0, 2, 0);
-    want_ok(t, "\"abc\"", 0, 3, 5, 3);
-    want_ok(t, "xx\"abc\"", 2, 3, 7, 3);
-    want_ok(t, "\"\\u00e9\"", 0, 2, 8, 2);
-    want_ok(t, "\"\\ud83d\\ude00\"", 0, 4, 14, 4);
+    want_ok(t, (limit_input_t){"\"\"", 0, 0}, 2, 0);
+    want_ok(t, (limit_input_t){"\"abc\"", 0, 3}, 5, 3);
+    want_ok(t, (limit_input_t){"xx\"abc\"", 2, 3}, 7, 3);
+    want_ok(t, (limit_input_t){"\"\\u00e9\"", 0, 2}, 8, 2);
+    want_ok(t, (limit_input_t){"\"\\ud83d\\ude00\"", 0, 4}, 14, 4);
 }
 
 CTEST_SUITE("jstr_limit",

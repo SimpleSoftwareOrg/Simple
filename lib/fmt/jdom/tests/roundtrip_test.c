@@ -24,7 +24,7 @@ static json_err_t run(core_str_t in, const json_limits_t *lim, const json_value_
     }
     *root = SENTINEL;
     *off = OFF_MARK;
-    return json_parse(&g_a, in, lim, root, off);
+    return json_parse(&g_a, in, lim, (json_output_t){root, off});
 }
 
 /* Parses `in` with default limits, expects success and returns the root (NULL after a failed check). */
@@ -96,25 +96,21 @@ static void t_write_appends_after_existing_content(ctest_t *t) {
     CHECK_EQ_STR(t, core_buf_cstr(&b), "pre:{\"a\":1}{\"a\":1}");
 }
 
-static void t_write_subtrees(ctest_t *t) {
+static void check_write_eq(ctest_t *t, const json_value_t *node, const char *want) {
     core_buf_t b;
+    CHECK(t, core_buf_init(&b, g_o1, sizeof g_o1));
+    CHECK(t, json_write(&b, node));
+    CHECK_EQ_STR(t, core_buf_cstr(&b), want);
+}
+
+static void t_write_subtrees(ctest_t *t) {
     const json_value_t *v = ok_parse(t, LIT("{\"x\":[1,{\"y\":\"z\"},[]],\"w\":7}"));
     const json_value_t *arr = json_obj_get(v, LIT("x"));
-    CHECK(t, core_buf_init(&b, g_o1, sizeof g_o1));
-    CHECK(t, json_write(&b, arr));
-    CHECK_EQ_STR(t, core_buf_cstr(&b), "[1,{\"y\":\"z\"},[]]");
-    CHECK(t, core_buf_init(&b, g_o1, sizeof g_o1));
-    CHECK(t, json_write(&b, json_at(arr, 1)));
-    CHECK_EQ_STR(t, core_buf_cstr(&b), "{\"y\":\"z\"}");
-    CHECK(t, core_buf_init(&b, g_o1, sizeof g_o1));
-    CHECK(t, json_write(&b, json_at(arr, 0)));   /* the first of several siblings: no separator */
-    CHECK_EQ_STR(t, core_buf_cstr(&b), "1");
-    CHECK(t, core_buf_init(&b, g_o1, sizeof g_o1));
-    CHECK(t, json_write(&b, json_at(arr, 2)));   /* the last sibling */
-    CHECK_EQ_STR(t, core_buf_cstr(&b), "[]");
-    CHECK(t, core_buf_init(&b, g_o1, sizeof g_o1));
-    CHECK(t, json_write(&b, json_obj_get(v, LIT("w"))));
-    CHECK_EQ_STR(t, core_buf_cstr(&b), "7");
+    check_write_eq(t, arr, "[1,{\"y\":\"z\"},[]]");
+    check_write_eq(t, json_at(arr, 1), "{\"y\":\"z\"}");
+    check_write_eq(t, json_at(arr, 0), "1");
+    check_write_eq(t, json_at(arr, 2), "[]");
+    check_write_eq(t, json_obj_get(v, LIT("w")), "7");
 }
 
 static void t_write_deep_nesting(ctest_t *t) {
@@ -186,35 +182,60 @@ static void t_writer_strings_survive_a_parse(ctest_t *t) {
     CHECK(t, str_is(s, LIT("\xc3\xa9\xe2\x82\xac\xf0\x9f\x98\x80\xef\xbf\xbf\xf4\x8f\xbf\xbf")));
 }
 
+static const int64_t k_sample_i64[] = {
+    0, 1, -1, 9, 10, INT32_MAX, INT32_MIN, INT64_MAX, INT64_MIN, INT64_MIN + 1, INT64_MAX - 1
+};
+static const uint64_t k_sample_u64[] = {
+    0, 1, 10, UINT64_C(9223372036854775808), UINT64_MAX, UINT64_MAX - 1
+};
+
+static void check_sample_numbers(ctest_t *t, const json_value_t *v) {
+    size_t i, ni = sizeof k_sample_i64 / sizeof k_sample_i64[0], nu = sizeof k_sample_u64 / sizeof k_sample_u64[0];
+    CHECK_EQ_U64(t, json_len(v), ni + nu);
+    for (i = 0; i < ni; i++) {
+        int64_t x = 12345;
+        CHECK(t, json_get_i64(json_at(v, i), &x));
+        CHECK_EQ_I64(t, x, k_sample_i64[i]);
+    }
+    for (i = 0; i < nu; i++) {
+        uint64_t x = 12345;
+        CHECK(t, json_get_u64(json_at(v, ni + i), &x));
+        CHECK_EQ_U64(t, x, k_sample_u64[i]);
+    }
+}
+
 static void t_writer_numbers_survive_a_parse(ctest_t *t) {
-    static const int64_t iv[] = {0, 1, -1, 9, 10, INT32_MAX, INT32_MIN, INT64_MAX, INT64_MIN, INT64_MIN + 1, INT64_MAX - 1};
-    static const uint64_t uv[] = {0, 1, 10, UINT64_C(9223372036854775808), UINT64_MAX, UINT64_MAX - 1};
     core_buf_t b;
     json_writer_t w;
-    const json_value_t *v;
     size_t i;
     CHECK(t, core_buf_init(&b, g_o1, sizeof g_o1));
     CHECK(t, json_w_init(&w, &b));
     json_w_begin_array(&w);
-    for (i = 0; i < sizeof iv / sizeof iv[0]; i++) {
-        json_w_i64(&w, iv[i]);
-    }
-    for (i = 0; i < sizeof uv / sizeof uv[0]; i++) {
-        json_w_u64(&w, uv[i]);
-    }
+    for (i = 0; i < sizeof k_sample_i64 / sizeof k_sample_i64[0]; i++) json_w_i64(&w, k_sample_i64[i]);
+    for (i = 0; i < sizeof k_sample_u64 / sizeof k_sample_u64[0]; i++) json_w_u64(&w, k_sample_u64[i]);
     json_w_end_array(&w);
     CHECK(t, json_w_done(&w));
-    v = ok_parse(t, core_buf_str(&b));
-    CHECK_EQ_U64(t, json_len(v), sizeof iv / sizeof iv[0] + sizeof uv / sizeof uv[0]);
-    for (i = 0; i < sizeof iv / sizeof iv[0]; i++) {
-        int64_t x = 12345;
-        CHECK(t, json_get_i64(json_at(v, i), &x));
-        CHECK_EQ_I64(t, x, iv[i]);
-    }
-    for (i = 0; i < sizeof uv / sizeof uv[0]; i++) {
-        uint64_t x = 12345;
-        CHECK(t, json_get_u64(json_at(v, sizeof iv / sizeof iv[0] + i), &x));
-        CHECK_EQ_U64(t, x, uv[i]);
+    check_sample_numbers(t, ok_parse(t, core_buf_str(&b)));
+}
+
+static void write_sample_member(json_writer_t *w, size_t i) {
+    char key[8];
+    int kl = snprintf(key, sizeof key, "k%zu", i);
+    json_w_key(w, (core_str_t){key, (size_t)kl});
+    if (i % 4 == 0) {
+        json_w_begin_array(w);
+        json_w_i64(w, -(int64_t)i);
+        json_w_null(w);
+        json_w_bool(w, i % 8 == 0);
+        json_w_string(w, LIT("a\tb"));
+        json_w_end_array(w);
+    } else if (i % 4 == 1) {
+        json_w_begin_object(w);
+        json_w_end_object(w);
+    } else if (i % 4 == 2) {
+        json_w_string(w, LIT("q\"\\"));
+    } else {
+        json_w_u64(w, UINT64_MAX - i);
     }
 }
 
@@ -226,26 +247,7 @@ static void t_writer_document_equals_dom_write(ctest_t *t) {
     CHECK(t, core_buf_init(&b1, g_o1, sizeof g_o1));
     CHECK(t, json_w_init(&w, &b1));
     json_w_begin_object(&w);
-    for (i = 0; i < 20; i++) {
-        char key[8];
-        int kl = snprintf(key, sizeof key, "k%zu", i);
-        json_w_key(&w, (core_str_t){key, (size_t)kl});
-        if (i % 4 == 0) {
-            json_w_begin_array(&w);
-            json_w_i64(&w, -(int64_t)i);
-            json_w_null(&w);
-            json_w_bool(&w, i % 8 == 0);
-            json_w_string(&w, LIT("a\tb"));
-            json_w_end_array(&w);
-        } else if (i % 4 == 1) {
-            json_w_begin_object(&w);
-            json_w_end_object(&w);
-        } else if (i % 4 == 2) {
-            json_w_string(&w, LIT("q\"\\"));
-        } else {
-            json_w_u64(&w, UINT64_MAX - i);
-        }
-    }
+    for (i = 0; i < 20; i++) write_sample_member(&w, i);
     json_w_end_object(&w);
     CHECK(t, json_w_done(&w));
     v = ok_parse(t, core_buf_str(&b1));

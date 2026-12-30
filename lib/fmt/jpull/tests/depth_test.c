@@ -22,35 +22,52 @@ static char g_doc[2048];
 
 static void mix(uint64_t *h, uint64_t v) { *h = (*h ^ v) * 1099511628211ull; }
 
-/* Runs g_doc[0..n) in chunks of `cs` bytes (0 = whole). `sch` (may be NULL) is declared on the sch_at-th object
- * (1 = the first JP_BEGIN_OBJ) as soon as its JP_BEGIN_OBJ is returned. */
-static out_t run(size_t n, size_t cs, const jpull_limits_t *lim, const jpull_schema_t *sch, size_t sch_at) {
+typedef struct run_spec_t {
+    size_t n;
+    size_t cs;
+    const jpull_limits_t *lim;
+    const jpull_schema_t *sch;
+    size_t sch_at;
+} run_spec_t;
+
+static bool feed_piece(jpull_t *p, const run_spec_t *spec, size_t *fed) {
+    size_t left = spec->n - *fed;
+    size_t len = spec->cs == 0 || left < spec->cs ? left : spec->cs;
+    if (!jpull_feed(p, (core_str_t){g_doc + *fed, len}, *fed + len == spec->n)) return false;
+    *fed += len;
+    return true;
+}
+
+static bool record_tok(out_t *o, const jpull_tok_t *tok) {
+    mix(&o->sig, (uint64_t)tok->kind);
+    mix(&o->sig, tok->offset);
+    mix(&o->sig, tok->text.len);
+    if (tok->kind == JP_END || tok->kind == JP_ERROR) {
+        o->kind = tok->kind;
+        o->err = tok->err;
+        o->offset = tok->offset;
+        return true;
+    }
+    return false;
+}
+
+static out_t run(run_spec_t spec) {
     jpull_t p;
     jpull_tok_t tok = {0};
     out_t o = {JP_ERROR, JPULL_OK, 0, 14695981039346656037ull};
     size_t fed = 0, nobj = 0, guard;
-    if (!jpull_init(&p, g_scratch, sizeof g_scratch, lim)) {
+    if (!jpull_init(&p, g_scratch, sizeof g_scratch, spec.lim)) {
         o.err = JPULL_E_ARG;
         return o;
     }
     for (guard = 0; guard < 100000u; guard++) {
         jpull_kind_t k = jpull_next(&p, &tok);
         if (k == JP_NEED_MORE) {
-            size_t len = cs == 0 || n - fed < cs ? n - fed : cs;
-            if (!jpull_feed(&p, (core_str_t){g_doc + fed, len}, fed + len == n)) break;
-            fed += len;
+            if (!feed_piece(&p, &spec, &fed)) break;
             continue;
         }
-        mix(&o.sig, (uint64_t)k);
-        mix(&o.sig, tok.offset);
-        mix(&o.sig, tok.text.len);
-        if (k == JP_BEGIN_OBJ && sch != NULL && ++nobj == sch_at && !jpull_schema(&p, sch)) break;
-        if (k == JP_END || k == JP_ERROR) {
-            o.kind = k;
-            o.err = tok.err;
-            o.offset = tok.offset;
-            return o;
-        }
+        if (record_tok(&o, &tok)) return o;
+        if (k == JP_BEGIN_OBJ && spec.sch != NULL && ++nobj == spec.sch_at && !jpull_schema(&p, spec.sch)) break;
     }
     o.err = JPULL_E_ARG;
     return o;
@@ -131,27 +148,27 @@ static void t_depth_128_accepted_129_refused(ctest_t *t) {
     for (i = 0; i < NELEM(cs); i++) {
         out_t o;
         n = nest_arrays(128);
-        o = run(n, cs[i], &lim, NULL, 0);
+        o = run((run_spec_t){n, cs[i], &lim, NULL, 0});
         CHECK_EQ_I64(t, o.kind, JP_END);
         CHECK_EQ_U64(t, o.offset, n);
         n = nest_objects(128);
-        o = run(n, cs[i], &lim, NULL, 0);
+        o = run((run_spec_t){n, cs[i], &lim, NULL, 0});
         CHECK_EQ_I64(t, o.kind, JP_END);
         CHECK_EQ_U64(t, o.offset, n);
-        o = run(nest_arrays(129), cs[i], &lim, NULL, 0);
+        o = run((run_spec_t){nest_arrays(129), cs[i], &lim, NULL, 0});
         CHECK_EQ_I64(t, o.err, JPULL_E_DEPTH);
         CHECK_EQ_U64(t, o.offset, 128);
-        o = run(nest_objects(129), cs[i], &lim, NULL, 0);
+        o = run((run_spec_t){nest_objects(129), cs[i], &lim, NULL, 0});
         CHECK_EQ_I64(t, o.err, JPULL_E_DEPTH);
         CHECK_EQ_U64(t, o.offset, 128 * 5);
     }
 }
 
 static void t_default_still_refuses_65(ctest_t *t) {
-    out_t o = run(nest_arrays(65), 0, NULL, NULL, 0);
+    out_t o = run((run_spec_t){nest_arrays(65), 0, NULL, NULL, 0});
     CHECK_EQ_I64(t, o.err, JPULL_E_DEPTH);
     CHECK_EQ_U64(t, o.offset, 64);
-    o = run(nest_arrays(64), 0, NULL, NULL, 0);
+    o = run((run_spec_t){nest_arrays(64), 0, NULL, NULL, 0});
     CHECK_EQ_I64(t, o.kind, JP_END);
 }
 
@@ -161,11 +178,11 @@ static void t_container_kind_at_every_level_across_the_word_boundary(ctest_t *t)
     size_t i, off = 0, pol;
     for (pol = 0; pol < 2; pol++) {
         size_t n = alt_doc(128, pol == 0, 0, &off);
-        out_t o = run(n, 0, &lim, NULL, 0);
+        out_t o = run((run_spec_t){n, 0, &lim, NULL, 0});
         CHECK_EQ_I64(t, o.kind, JP_END);
         for (i = 0; i < NELEM(bads); i++) {
             n = alt_doc(128, pol == 0, bads[i], &off);
-            o = run(n, 0, &lim, NULL, 0);
+            o = run((run_spec_t){n, 0, &lim, NULL, 0});
             CHECK_EQ_I64(t, o.err, JPULL_E_SYNTAX);
             CHECK_EQ_U64(t, o.offset, off);
         }
@@ -182,10 +199,10 @@ static void t_depth_128_is_chunk_independent(ctest_t *t) {
         if (variant == 2) {
             n = nest_arrays(129);
         }
-        ref = run(n, 0, &lim, NULL, 0);
+        ref = run((run_spec_t){n, 0, &lim, NULL, 0});
         CHECK_EQ_I64(t, ref.kind, variant == 0 ? JP_END : JP_ERROR);
         for (i = 0; i < NELEM(cs); i++) {
-            o = run(n, cs[i], &lim, NULL, 0);
+            o = run((run_spec_t){n, cs[i], &lim, NULL, 0});
             CHECK_EQ_U64(t, o.sig, ref.sig);
             CHECK_EQ_I64(t, o.err, ref.err);
             CHECK_EQ_U64(t, o.offset, ref.offset);
@@ -215,14 +232,14 @@ static void t_schema_bits_at_levels_above_64(ctest_t *t) {
     jpull_limits_t lim = {128, SIZE_MAX, false};
     size_t n;
     n = deep_obj(70, "{\"a\":1}");
-    CHECK_EQ_I64(t, run(n, 0, &lim, &sch, 1).kind, JP_END);
+    CHECK_EQ_I64(t, run((run_spec_t){n, 0, &lim, &sch, 1}).kind, JP_END);
     n = deep_obj(70, "{\"b\":1}");
-    CHECK_EQ_I64(t, run(n, 0, &lim, &sch, 1).err, JPULL_E_KEY);
-    CHECK_EQ_U64(t, run(n, 0, &lim, &sch, 1).offset, 71);
+    CHECK_EQ_I64(t, run((run_spec_t){n, 0, &lim, &sch, 1}).err, JPULL_E_KEY);
+    CHECK_EQ_U64(t, run((run_spec_t){n, 0, &lim, &sch, 1}).offset, 71);
     n = deep_obj(70, "{\"a\":1,\"a\":2}");
-    CHECK_EQ_I64(t, run(n, 0, &lim, &sch, 1).err, JPULL_E_SYNTAX);
+    CHECK_EQ_I64(t, run((run_spec_t){n, 0, &lim, &sch, 1}).err, JPULL_E_SYNTAX);
     n = deep_obj(70, "{\"b\":1}");
-    CHECK_EQ_I64(t, run(n, 0, &lim, NULL, 0).kind, JP_END);
+    CHECK_EQ_I64(t, run((run_spec_t){n, 0, &lim, NULL, 0}).kind, JP_END);
 }
 
 static void t_schema_bit_of_a_low_level_does_not_alias_a_high_one(ctest_t *t) {
@@ -231,7 +248,6 @@ static void t_schema_bit_of_a_low_level_does_not_alias_a_high_one(ctest_t *t) {
     jpull_limits_t lim = {128, SIZE_MAX, false};
     size_t n = 0, i;
     out_t o;
-    /* level 1: object with a schema; level 66: an object without one, 65 levels deeper. */
     g_doc[n++] = '{';
     memcpy(g_doc + n, "\"k\":", 4);
     n += 4;
@@ -244,14 +260,13 @@ static void t_schema_bit_of_a_low_level_does_not_alias_a_high_one(ctest_t *t) {
         g_doc[n++] = ']';
     }
     g_doc[n++] = '}';
-    o = run(n, 0, &lim, &sch, 1);
+    o = run((run_spec_t){n, 0, &lim, &sch, 1});
     CHECK_EQ_I64(t, o.kind, JP_END);
-    /* the level 1 schema is still in force after the deep levels closed */
     memcpy(g_doc + n - 1, ",\"k\":2}", 7);
-    o = run(n + 6, 0, &lim, &sch, 1);
+    o = run((run_spec_t){n + 6, 0, &lim, &sch, 1});
     CHECK_EQ_I64(t, o.err, JPULL_E_SYNTAX);
     memcpy(g_doc + n - 1, ",\"q\":2}", 7);
-    o = run(n + 6, 0, &lim, &sch, 1);
+    o = run((run_spec_t){n + 6, 0, &lim, &sch, 1});
     CHECK_EQ_I64(t, o.err, JPULL_E_KEY);
 }
 

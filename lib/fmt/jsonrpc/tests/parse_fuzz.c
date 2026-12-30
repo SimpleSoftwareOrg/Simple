@@ -42,7 +42,7 @@ static const json_value_t *require_parses_back(const core_buf_t *b, const json_w
     const json_value_t *root = NULL;
     require(json_w_done(w));
     require(core_arena_init(&back, g_back_mem, sizeof g_back_mem));
-    require(json_parse(&back, core_buf_str(b), NULL, &root, NULL) == JSON_OK);
+    require(json_parse(&back, core_buf_str(b), NULL, (json_output_t){&root, NULL}) == JSON_OK);
     require(json_type(root) == JSON_OBJECT && json_len(root) == 3);
     return root;
 }

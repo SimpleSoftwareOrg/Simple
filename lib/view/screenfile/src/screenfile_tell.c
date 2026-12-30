@@ -177,7 +177,7 @@ const json_value_t *screenfile_open(screenfile_work *work, core_str_t name, core
                                   .max_elements = SCREENDOC_VALUES_MAX};
     const json_value_t *root = NULL;
     size_t place = 0;
-    json_err_t error = json_parse(work->desk->scratch, text, &limits, &root, &place);
+    json_err_t error = json_parse(work->desk->scratch, text, &limits, (json_output_t){&root, &place});
     if (error == JSON_E_LIMIT || error == JSON_E_DEPTH || error == JSON_E_NOMEM) {
         screenfile_say(work, "document", "is longer than 32768 bytes, holds more than 3000 values, or lists inside lists too deep.");
         return NULL;

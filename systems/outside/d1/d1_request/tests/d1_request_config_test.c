@@ -76,7 +76,7 @@ static void t_the_body_parses_with_jdom_and_carries_the_fixed_statement(ctest_t 
     bench_sent sent;
     CHECK(test, page_built(D1_OP_SERIES, &sent));
     CHECK(test, core_arena_init(&arena, room, sizeof room));
-    CHECK(test, json_parse(&arena, sent.body, NULL, &root, &offset) == JSON_OK);
+    CHECK(test, json_parse(&arena, sent.body, NULL, (json_output_t){&root, &offset}) == JSON_OK);
     CHECK_EQ_U64(test, json_len(root), 2);
     CHECK(test, fx_sql_is(sent.body, fx_sql_series));
     CHECK_EQ_U64(test, json_len(json_obj_get(root, fx_str("params"))), 1);

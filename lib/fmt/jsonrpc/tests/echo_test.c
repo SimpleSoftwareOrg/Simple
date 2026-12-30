@@ -28,7 +28,7 @@ static const json_value_t *parse_back(ctest_t *t) {
     const json_value_t *root = NULL;
     CHECK(t, json_w_done(&g_w));
     CHECK(t, core_arena_init(&g_back, g_back_mem, sizeof g_back_mem));
-    CHECK_EQ_I64(t, json_parse(&g_back, core_buf_str(&g_buf), NULL, &root, NULL), JSON_OK);
+    CHECK_EQ_I64(t, json_parse(&g_back, core_buf_str(&g_buf), NULL, (json_output_t){&root, NULL}), JSON_OK);
     return root;
 }
 
@@ -110,7 +110,7 @@ static void check_overflowed_prefix(ctest_t *t, size_t full_len) {
     CHECK(t, got.len < full_len);
     CHECK(t, got.len == 0 || memcmp(got.ptr, g_full, got.len) == 0);
     CHECK(t, core_arena_init(&g_back, g_back_mem, sizeof g_back_mem));
-    CHECK(t, json_parse(&g_back, got, NULL, &root, NULL) != JSON_OK);
+    CHECK(t, json_parse(&g_back, got, NULL, (json_output_t){&root, NULL}) != JSON_OK);
 }
 
 static void t_overflow_leaves_an_invalid_prefix_and_a_failed_writer(ctest_t *t) {

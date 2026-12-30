@@ -54,7 +54,7 @@ static const json_value_t *dpm_render_parse(ctest_t *test, const disk_words_view
     CHECK(test, json_w_init(&writer, &dpm_json_buf));
     disk_page_put(&writer, view, &dpm_words_buf);
     CHECK(test, json_w_done(&writer));
-    CHECK_EQ_I64(test, json_parse(&dpm_arena, core_buf_str(&dpm_json_buf), NULL, &root, &err_off), JSON_OK);
+    CHECK_EQ_I64(test, json_parse(&dpm_arena, core_buf_str(&dpm_json_buf), NULL, (json_output_t){&root, &err_off}), JSON_OK);
     CHECK(test, root != NULL);
     return root;
 }
@@ -304,7 +304,7 @@ static const json_value_t *dpm_render_exact(ctest_t *test, const disk_words_view
     CHECK(test, json_w_init(&writer, &dpm_exact_buf));
     disk_page_put(&writer, view, &dpm_words_buf);
     CHECK(test, json_w_done(&writer));
-    CHECK_EQ_I64(test, json_parse(&dpm_exact_arena, core_buf_str(&dpm_exact_buf), NULL, &root, &err_off), JSON_OK);
+    CHECK_EQ_I64(test, json_parse(&dpm_exact_arena, core_buf_str(&dpm_exact_buf), NULL, (json_output_t){&root, &err_off}), JSON_OK);
     CHECK(test, root != NULL);
     return root;
 }

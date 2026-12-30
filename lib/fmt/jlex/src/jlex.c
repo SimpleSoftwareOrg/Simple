@@ -22,30 +22,18 @@ enum {
     FOURTH_BYTE_AT = 3
 };
 
-typedef struct lx_t {
-    unsigned char *scratch;
-    size_t cap, str_eff, len;  /* scratch capacity, decoded-string limit, bytes of the current text */
-    uint64_t tok_off, mark;    /* unit offset (error offset after a failure), start of the current character */
-    uint32_t cp, lo;
-    unsigned char ubuf[4], have, need, hexn, litpos;
-    unsigned char st, err, litk; /* lx_st_t, jlex_err_t, jlex_res_t */
-    bool limit_first;
-    jpnum_t num;
-} lx_t;
-
-_Static_assert(sizeof(lx_t) <= sizeof(jlex_t), "jlex_t too small");
-_Static_assert(_Alignof(lx_t) <= _Alignof(jlex_t), "jlex_t alignment");
+_Static_assert(sizeof(jlex_t) <= 9 * sizeof(uint64_t), "jlex_t grew");
 
 static bool in_range(uint32_t v, uint32_t lo, uint32_t hi) { return v >= lo && v <= hi; }
 
-static jlex_res_t fail(lx_t *s, jlex_err_t e, uint64_t off) {
+static jlex_res_t fail(jlex_t *s, jlex_err_t e, uint64_t off) {
     s->err = core_at_most_u8(e, UINT8_MAX);
     s->tok_off = off;
     return JLEX_ERR;
 }
 
 /* Appends n validated bytes to the current text; a text longer than the limit or the scratch is an error. */
-static jlex_res_t put_bytes(lx_t *s, const unsigned char *b, size_t n) {
+static jlex_res_t put_bytes(jlex_t *s, const unsigned char *b, size_t n) {
     size_t i;
     if (n > s->str_eff - s->len) return fail(s, s->limit_first ? JLEX_E_LIMIT : JLEX_E_NOMEM, s->tok_off);
     for (i = 0; i < n; i++) {
@@ -57,7 +45,7 @@ static jlex_res_t put_bytes(lx_t *s, const unsigned char *b, size_t n) {
 
 /* ---- strings ---- */
 
-static jlex_res_t end_str(lx_t *s) {
+static jlex_res_t end_str(jlex_t *s) {
     s->st = L_IDLE;
     return JLEX_STR;
 }
@@ -70,7 +58,7 @@ static unsigned char utf8_need(unsigned char c) {
                                         : UTF8_MAX_LENGTH;
 }
 
-static jlex_res_t utf8_check(lx_t *s) {
+static jlex_res_t utf8_check(jlex_t *s) {
     if (s->have < s->need) {
         s->st = L_UTF8;
         return GO;
@@ -80,7 +68,7 @@ static jlex_res_t utf8_check(lx_t *s) {
     return put_bytes(s, s->ubuf, s->need);
 }
 
-static jlex_res_t str_byte(lx_t *s, unsigned char c, uint64_t o) {
+static jlex_res_t str_byte(jlex_t *s, unsigned char c, uint64_t o) {
     if (c == '"') return end_str(s);
     s->mark = o;
     if (c == '\\') {
@@ -94,7 +82,7 @@ static jlex_res_t str_byte(lx_t *s, unsigned char c, uint64_t o) {
     return utf8_check(s);
 }
 
-static jlex_res_t utf8_byte(lx_t *s, unsigned char c, uint64_t o) {
+static jlex_res_t utf8_byte(jlex_t *s, unsigned char c, uint64_t o) {
     (void)o;
     s->ubuf[s->have] = c;
     s->have++;
@@ -111,7 +99,7 @@ static unsigned char simple_escape(unsigned char c) {
     return 0;
 }
 
-static jlex_res_t esc_byte(lx_t *s, unsigned char c, uint64_t o) {
+static jlex_res_t esc_byte(jlex_t *s, unsigned char c, uint64_t o) {
     unsigned char r;
     if (c == 'u') {
         s->st = L_HEX;
@@ -125,7 +113,14 @@ static jlex_res_t esc_byte(lx_t *s, unsigned char c, uint64_t o) {
     return put_bytes(s, &r, 1);
 }
 
-/* Writes code point cp as UTF-8 into b; returns the byte count. */
+static size_t encode_four(uint32_t cp, unsigned char *b) {
+    b[0] = (UTF8_FOUR_BYTE_LEAD | (cp >> UTF8_THREE_CONTINUATIONS_BITS)) & UINT8_MAX;
+    b[1] = UTF8_CONTINUATION | ((cp >> UTF8_TWO_CONTINUATIONS_BITS) & UTF8_CONTINUATION_MASK);
+    b[THIRD_BYTE_AT] = UTF8_CONTINUATION | ((cp >> UTF8_CONTINUATION_BITS) & UTF8_CONTINUATION_MASK);
+    b[FOURTH_BYTE_AT] = UTF8_CONTINUATION | (cp & UTF8_CONTINUATION_MASK);
+    return UTF8_MAX_LENGTH;
+}
+
 static size_t encode(uint32_t cp, unsigned char *b) {
     if (cp < UTF8_ONE_BYTE_LIMIT) {
         b[0] = cp & UINT8_MAX;
@@ -142,21 +137,17 @@ static size_t encode(uint32_t cp, unsigned char *b) {
         b[THIRD_BYTE_AT] = UTF8_CONTINUATION | (cp & UTF8_CONTINUATION_MASK);
         return UTF8_BMP_MAX_LENGTH;
     }
-    b[0] = (UTF8_FOUR_BYTE_LEAD | (cp >> UTF8_THREE_CONTINUATIONS_BITS)) & UINT8_MAX;
-    b[1] = UTF8_CONTINUATION | ((cp >> UTF8_TWO_CONTINUATIONS_BITS) & UTF8_CONTINUATION_MASK);
-    b[THIRD_BYTE_AT] = UTF8_CONTINUATION | ((cp >> UTF8_CONTINUATION_BITS) & UTF8_CONTINUATION_MASK);
-    b[FOURTH_BYTE_AT] = UTF8_CONTINUATION | (cp & UTF8_CONTINUATION_MASK);
-    return UTF8_MAX_LENGTH;
+    return encode_four(cp, b);
 }
 
-static jlex_res_t put_cp(lx_t *s) {
+static jlex_res_t put_cp(jlex_t *s) {
     unsigned char b[4];
     size_t n = encode(s->cp, b);
     s->st = L_STR;
     return put_bytes(s, b, n);
 }
 
-static jlex_res_t hex_byte(lx_t *s, unsigned char c, uint64_t o) {
+static jlex_res_t hex_byte(jlex_t *s, unsigned char c, uint64_t o) {
     int v = core_parse_hex_nibble((char)c);
     if (v < 0) return fail(s, JLEX_E_SYNTAX, o);
     s->cp = (s->cp << HEX_DIGIT_BITS) | (uint32_t)v;
@@ -174,7 +165,7 @@ static jlex_res_t hex_byte(lx_t *s, unsigned char c, uint64_t o) {
 
 /* After a high surrogate escape: exactly "\\uDC00".."\\uDFFF" must follow, else the high escape is the error.
  * hexn counts the bytes of that second escape seen so far (0 and 1: the backslash and the u). */
-static jlex_res_t low_byte(lx_t *s, unsigned char c, uint64_t o) {
+static jlex_res_t low_byte(jlex_t *s, unsigned char c, uint64_t o) {
     int v = core_parse_hex_nibble((char)c);
     (void)o;
     if (s->hexn < ESCAPE_PREFIX_LENGTH ? c != (s->hexn == 0 ? '\\' : 'u') : v < 0) return fail(s, JLEX_E_UTF8, s->mark);
@@ -191,7 +182,7 @@ static jlex_res_t low_byte(lx_t *s, unsigned char c, uint64_t o) {
 
 /* ---- literals ---- */
 
-static jlex_res_t lit_byte(lx_t *s, unsigned char c, uint64_t o) {
+static jlex_res_t lit_byte(jlex_t *s, unsigned char c, uint64_t o) {
     const char *rest = s->litk == JLEX_TRUE ? "rue" : s->litk == JLEX_FALSE ? "alse" : "ull";
     if (c != (unsigned char)rest[s->litpos]) return fail(s, JLEX_E_SYNTAX, o);
     s->litpos++;
@@ -202,7 +193,7 @@ static jlex_res_t lit_byte(lx_t *s, unsigned char c, uint64_t o) {
 
 /* ---- numbers ---- */
 
-static jlex_res_t num_put(lx_t *s, unsigned char c) {
+static jlex_res_t num_put(jlex_t *s, unsigned char c) {
     if (s->len >= s->cap) return fail(s, JLEX_E_NOMEM, s->tok_off);
     s->scratch[s->len] = c;
     s->len++;
@@ -210,7 +201,7 @@ static jlex_res_t num_put(lx_t *s, unsigned char c) {
 }
 
 /* The byte that ends a number is not part of it: the caller reads it again. */
-static jlex_res_t num_byte(lx_t *s, unsigned char c, uint64_t o) {
+static jlex_res_t num_byte(jlex_t *s, unsigned char c, uint64_t o) {
     jpnum_t n = jpnum_next(s->num, c);
     if (n == JPNUM_BAD) return fail(s, JLEX_E_NUMBER, o);
     if (n == JPNUM_END) {
@@ -223,7 +214,7 @@ static jlex_res_t num_byte(lx_t *s, unsigned char c, uint64_t o) {
 
 /* ---- public API ---- */
 
-typedef jlex_res_t (*step_fn)(lx_t *, unsigned char, uint64_t);
+typedef jlex_res_t (*step_fn)(jlex_t *, unsigned char, uint64_t);
 
 static const step_fn k_step[] = {
     [L_STR] = str_byte, [L_ESC] = esc_byte, [L_HEX] = hex_byte, [L_LOW] = low_byte, [L_UTF8] = utf8_byte,
@@ -232,63 +223,57 @@ static const step_fn k_step[] = {
 
 void jlex_init(jlex_t *lx, void *scratch, size_t cap, size_t max_string) {
     bool lim_first = max_string < cap;
-    *(lx_t *)lx = (lx_t){.scratch = scratch,
-                         .cap = cap,
-                         .str_eff = lim_first ? max_string : cap,
-                         .limit_first = lim_first};
+    *lx = (jlex_t){.scratch = scratch,
+                   .cap = cap,
+                   .str_eff = lim_first ? max_string : cap,
+                   .limit_first = lim_first};
 }
 
 void jlex_str(jlex_t *lx, uint64_t off) {
-    lx_t *s = (lx_t *)lx;
-    s->tok_off = off;
-    s->len = 0;
-    s->st = L_STR;
+    lx->tok_off = off;
+    lx->len = 0;
+    lx->st = L_STR;
 }
 
 jlex_res_t jlex_num(jlex_t *lx, unsigned char c, uint64_t off) {
-    lx_t *s = (lx_t *)lx;
-    s->tok_off = off;
-    s->len = 0;
-    s->num = jpnum_start(c);
-    s->st = L_NUM;
-    return num_put(s, c);
+    lx->tok_off = off;
+    lx->len = 0;
+    lx->num = jpnum_start(c);
+    lx->st = L_NUM;
+    return num_put(lx, c);
 }
 
 void jlex_lit(jlex_t *lx, unsigned char c, uint64_t off) {
-    lx_t *s = (lx_t *)lx;
-    s->tok_off = off;
-    s->litk = c == 't' ? JLEX_TRUE : c == 'f' ? JLEX_FALSE : JLEX_NULL;
-    s->litpos = 0;
-    s->st = L_LIT;
+    lx->tok_off = off;
+    lx->litk = c == 't' ? JLEX_TRUE : c == 'f' ? JLEX_FALSE : JLEX_NULL;
+    lx->litpos = 0;
+    lx->st = L_LIT;
 }
 
-bool jlex_active(const jlex_t *lx) { return ((const lx_t *)lx)->st != L_IDLE; }
+bool jlex_active(const jlex_t *lx) { return lx->st != L_IDLE; }
 
 jlex_res_t jlex_byte(jlex_t *lx, unsigned char c, uint64_t off) {
-    lx_t *s = (lx_t *)lx;
-    return k_step[s->st](s, c, off);
+    return k_step[lx->st](lx, c, off);
 }
 
 jlex_res_t jlex_end(jlex_t *lx, uint64_t total) {
-    lx_t *s = (lx_t *)lx;
-    if (s->st == L_NUM) {
-        if (!jpnum_complete(s->num)) return fail(s, JLEX_E_NUMBER, total);
-        s->st = L_IDLE;
+    if (lx->st == L_NUM) {
+        if (!jpnum_complete(lx->num)) return fail(lx, JLEX_E_NUMBER, total);
+        lx->st = L_IDLE;
         return JLEX_NUM;
     }
-    if (s->st == L_LOW || s->st == L_UTF8) return fail(s, JLEX_E_UTF8, s->mark);
-    return fail(s, JLEX_E_SYNTAX, total);
+    if (lx->st == L_LOW || lx->st == L_UTF8) return fail(lx, JLEX_E_UTF8, lx->mark);
+    return fail(lx, JLEX_E_SYNTAX, total);
 }
 
 core_str_t jlex_text(const jlex_t *lx) {
-    const lx_t *s = (const lx_t *)lx;
-    return (core_str_t){(const char *)s->scratch, s->len};
+    return (core_str_t){(const char *)lx->scratch, lx->len};
 }
 
-uint64_t jlex_off(const jlex_t *lx) { return ((const lx_t *)lx)->tok_off; }
+uint64_t jlex_off(const jlex_t *lx) { return lx->tok_off; }
 
 jlex_err_t jlex_err(const jlex_t *lx) {
-    switch (((const lx_t *)lx)->err) {
+    switch (lx->err) {
     case JLEX_E_LIMIT: return JLEX_E_LIMIT;
     case JLEX_E_NOMEM: return JLEX_E_NOMEM;
     case JLEX_E_UTF8: return JLEX_E_UTF8;

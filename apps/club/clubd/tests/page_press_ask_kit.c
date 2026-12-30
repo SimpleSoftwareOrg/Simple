@@ -194,7 +194,7 @@ bool page_ask_read_number(char out_hex[PAGE_ASK_NUMBER_HEX + 1]) {
     const json_value_t *root = NULL;
     core_str_t value = {0};
     CORE_ARENA_START(&arena, page_ask_json_arena);
-    if (json_parse(&arena, core_str_from_cstr(page_kit_reply), NULL, &root, NULL) != JSON_OK) return false;
+    if (json_parse(&arena, core_str_from_cstr(page_kit_reply), NULL, (json_output_t){&root, NULL}) != JSON_OK) return false;
     if (!json_get_str(json_obj_get(root, core_str_from_cstr("number")), &value) || value.len != PAGE_ASK_NUMBER_HEX) return false;
     memcpy(out_hex, value.ptr, PAGE_ASK_NUMBER_HEX);
     out_hex[PAGE_ASK_NUMBER_HEX] = '\0';

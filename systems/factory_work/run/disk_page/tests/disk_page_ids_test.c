@@ -53,7 +53,7 @@ static const json_value_t *dpi_render(ctest_t *test) {
     CHECK(test, json_w_init(&writer, &dpi_json_buf));
     disk_page_put(&writer, &view, &dpi_words_buf);
     CHECK(test, json_w_done(&writer));
-    CHECK_EQ_I64(test, json_parse(&dpi_arena, core_buf_str(&dpi_json_buf), NULL, &root, &err_off), JSON_OK);
+    CHECK_EQ_I64(test, json_parse(&dpi_arena, core_buf_str(&dpi_json_buf), NULL, (json_output_t){&root, &err_off}), JSON_OK);
     disk_words_say(&dpi_say_buf, &view);
     return root;
 }

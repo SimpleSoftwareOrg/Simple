@@ -26,7 +26,7 @@ static bool rename_test_run(const char *key, const char *json, core_str_t *resul
     json_limits_t limits = json_limits_default();
     limits.max_depth = 20;
     if (!core_arena_init(&arena, rename_test_arena, sizeof rename_test_arena)) return false;
-    if (json_parse(&arena, core_str_from_cstr(json), &limits, &value, NULL) != JSON_OK) return false;
+    if (json_parse(&arena, core_str_from_cstr(json), &limits, (json_output_t){&value, NULL}) != JSON_OK) return false;
     rename_test_init(&out, &text, key);
     bool good = blockpage_rename_value(&rename_test_state, value);
     *result = core_buf_str(&out);
@@ -106,7 +106,7 @@ static void t_long_template_of_opening_marks(ctest_t *test) {
     pos += 3;
     rename_test_many[pos] = '\0';
     CHECK(test, core_arena_init(&arena, rename_test_arena, sizeof rename_test_arena));
-    CHECK(test, json_parse(&arena, (core_str_t){.ptr = rename_test_many, .len = pos}, NULL, &value, NULL) == JSON_OK);
+    CHECK(test, json_parse(&arena, (core_str_t){.ptr = rename_test_many, .len = pos}, NULL, (json_output_t){&value, NULL}) == JSON_OK);
     rename_test_init(&out, &text, "b9");
     CHECK(test, blockpage_rename_value(&rename_test_state, value));
     CHECK(test, !core_buf_overflow(&out));

@@ -88,57 +88,46 @@ static void render(jpull_kind_t k, const jpull_tok_t *tok) {
     }
 }
 
-static bool feed_next(jpull_t *p, core_str_t in, const cfg_t *c, size_t *ci, size_t *fed) {
-    size_t end = *ci < c->ncuts ? c->cuts[*ci] : in.len;
-    bool last = *ci >= c->ncuts;
-    if (end > in.len) {
-        end = in.len;
-    }
-    if (end < *fed) {
-        end = *fed;
-    }
-    core_str_t ch = {in.ptr, end - *fed};
-    if (ch.len > 0) {
-        ch.ptr += *fed;
-    }
-    if (!jpull_feed(p, ch, last)) {
-        put("FEEDFAIL");
-        return false;
-    }
-    *fed = end;
-    (*ci)++;
+typedef struct feed_state_t {
+    size_t ci;
+    size_t fed;
+} feed_state_t;
+
+static bool feed_next(jpull_t *p, core_str_t in, const cfg_t *c, feed_state_t *fs) {
+    size_t end = fs->ci < c->ncuts ? c->cuts[fs->ci] : in.len;
+    bool last = fs->ci >= c->ncuts;
+    if (end > in.len) end = in.len;
+    if (end < fs->fed) end = fs->fed;
+    core_str_t ch = {in.ptr, end - fs->fed};
+    if (ch.len > 0) ch.ptr += fs->fed;
+    if (!jpull_feed(p, ch, last)) { put("FEEDFAIL"); return false; }
+    fs->fed = end;
+    fs->ci++;
     return true;
+}
+
+static bool handle_more(jpull_t *p, core_str_t in, const cfg_t *c, feed_state_t *fs) {
+    if (fs->ci > c->ncuts) { put("STUCK"); return false; }
+    return feed_next(p, in, c, fs);
 }
 
 static void run(core_str_t in, const cfg_t *c) {
     jpull_t p;
     jpull_tok_t tok;
-    size_t ci = 0, fed = 0, guard;
+    feed_state_t fs = {0, 0};
+    size_t guard;
     g_n = 0;
     g_tr[0] = '\0';
-    if (!jpull_init(&p, g_scratch, c->cap, c->lim)) {
-        put("INITFAIL");
-        return;
-    }
+    if (!jpull_init(&p, g_scratch, c->cap, c->lim)) { put("INITFAIL"); return; }
     for (guard = 0; guard < 200000u; guard++) {
         jpull_kind_t k = jpull_next(&p, &tok);
         if (k == JP_NEED_MORE) {
-            if (ci > c->ncuts) {
-                put("STUCK");
-                return;
-            }
-            if (!feed_next(&p, in, c, &ci, &fed)) {
-                return;
-            }
+            if (!handle_more(&p, in, c, &fs)) return;
             continue;
         }
-        if (g_n > 0) {
-            put(" ");
-        }
+        if (g_n > 0) put(" ");
         render(k, &tok);
-        if (k == JP_END || k == JP_ERROR) {
-            return;
-        }
+        if (k == JP_END || k == JP_ERROR) return;
     }
     put(" LOOP");
 }
@@ -229,6 +218,12 @@ static void track(dups_t *d, const jpull_tok_t *tok, scan_t *r) {
 
 static const char TAGS[] = "{}[]KSNTFZ";
 
+static bool scan_start(jpull_t *p, core_str_t in, const jpull_limits_t *lim) {
+    jpull_tok_t tok;
+    return jpull_init(p, g_scratch, sizeof g_scratch, lim) && jpull_next(p, &tok) == JP_NEED_MORE &&
+           jpull_feed(p, in, true);
+}
+
 static void scan(core_str_t in, const jpull_limits_t *lim, scan_t *r) {
     static dups_t d;
     jpull_t p;
@@ -241,10 +236,7 @@ static void scan(core_str_t in, const jpull_limits_t *lim, scan_t *r) {
     g_ws[0] = '\0';
     r->end = JP_ERROR;
     r->err = JPULL_E_ARG;
-    if (!jpull_init(&p, g_scratch, sizeof g_scratch, lim) || jpull_next(&p, &tok) != JP_NEED_MORE ||
-        !jpull_feed(&p, in, true)) {
-        return;
-    }
+    if (!scan_start(&p, in, lim)) return;
     for (guard = 0; guard < 100000u; guard++) {
         jpull_kind_t k = jpull_next(&p, &tok);
         if (k == JP_END || k == JP_ERROR || k == JP_NEED_MORE) {
@@ -303,37 +295,38 @@ static void walk(const json_value_t *root) {
     }
 }
 
-static bool differs(core_str_t in, const jpull_limits_t *jp, const json_limits_t *jd, char *why, size_t wcap) {
+typedef struct diff_lim_t { const jpull_limits_t *jp; const json_limits_t *jd; } diff_lim_t;
+typedef struct err_buf_t { char *why; size_t cap; } err_buf_t;
+
+static bool scan_broken(const scan_t *r) {
+    return r->bad || r->end == JP_NEED_MORE || (r->end == JP_ERROR && r->err == JPULL_OK);
+}
+
+static bool verdict_differs(const scan_t *r, json_err_t e, size_t off, err_buf_t msg) {
+    json_err_t want = r->dup ? JSON_E_SYNTAX : r->end != JP_END ? (json_err_t)r->err : JSON_OK;
+    size_t want_off = r->dup ? (size_t)r->dupoff : (size_t)r->off;
+    if (scan_broken(r) || e != want || (e != JSON_OK && off != want_off)) {
+        (void)snprintf(msg.why, msg.cap, "jdom=%d@%zu jpull=%d/%d@%llu dup=%d", (int)e, off, (int)r->end,
+                       (int)r->err, (unsigned long long)r->off, (int)r->dup);
+        return true;
+    }
+    return false;
+}
+
+static bool differs(core_str_t in, diff_lim_t lim, err_buf_t msg) {
     scan_t r;
     const json_value_t *root = NULL;
     size_t off = 0;
-    json_err_t e, want = JSON_OK;
-    size_t want_off = 0;
-    scan(in, jp, &r);
-    if (!core_arena_init(&g_a, g_mem, sizeof g_mem)) {
-        return true;
-    }
-    e = json_parse(&g_a, in, jd, &root, &off);
-    if (r.dup) {
-        want = JSON_E_SYNTAX;
-        want_off = (size_t)r.dupoff;
-    } else if (r.end != JP_END) {
-        want = (json_err_t)r.err;
-        want_off = (size_t)r.off;
-    }
-    if (r.bad || r.end == JP_NEED_MORE || (r.end == JP_ERROR && r.err == JPULL_OK) || e != want || (e != JSON_OK && off != want_off)) {
-        (void)snprintf(why, wcap, "jdom=%d@%zu jpull=%d/%d@%llu dup=%d", (int)e, off, (int)r.end, (int)r.err,
-                       (unsigned long long)r.off, (int)r.dup);
-        return true;
-    }
-    if (e == JSON_OK) {
-        walk(root);
-        if (strcmp(g_ds, g_ws) != 0) {
-            (void)snprintf(why, wcap, "stream differs: jdom=%.200s jpull=%.200s", g_ds, g_ws);
-            return true;
-        }
-    }
-    return false;
+    json_err_t e;
+    scan(in, lim.jp, &r);
+    if (!core_arena_init(&g_a, g_mem, sizeof g_mem)) return true;
+    e = json_parse(&g_a, in, lim.jd, (json_output_t){&root, &off});
+    if (verdict_differs(&r, e, off, msg)) return true;
+    if (e != JSON_OK) return false;
+    walk(root);
+    if (strcmp(g_ds, g_ws) == 0) return false;
+    (void)snprintf(msg.why, msg.cap, "stream differs: jdom=%.200s jpull=%.200s", g_ds, g_ws);
+    return true;
 }
 
 static void show(ctest_t *t, core_str_t in, const char *why) {
@@ -371,7 +364,7 @@ static void check_chunks(ctest_t *t, core_str_t in, const jpull_limits_t *jp) {
 
 static void diff_one(ctest_t *t, core_str_t in, const jpull_limits_t *jp, const json_limits_t *jd) {
     static char why[512];
-    if (!differs(in, jp, jd, why, sizeof why)) {
+    if (!differs(in, (diff_lim_t){jp, jd}, (err_buf_t){why, sizeof why})) {
         check_chunks(t, in, jp);
     } else if (g_bad++ < 5) {
         show(t, in, why);

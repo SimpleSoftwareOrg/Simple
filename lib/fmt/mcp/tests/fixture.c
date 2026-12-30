@@ -238,7 +238,7 @@ const json_value_t *fx_root(void) {
     if (!core_arena_init(&g_back, g_back_mem, sizeof g_back_mem)) {
         return NULL;
     }
-    if (json_parse(&g_back, core_buf_str(&g_body), NULL, &root, NULL) != JSON_OK) {
+    if (json_parse(&g_back, core_buf_str(&g_body), NULL, (json_output_t){&root, NULL}) != JSON_OK) {
         return NULL;
     }
     return root;

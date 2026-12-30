@@ -115,7 +115,7 @@ static void work_elsewhere(const mcpwrap_out *out, mcpwrap_reply *reply) {
         return;
     }
     if (!core_arena_init(&arena, elsewhere_arena_memory, sizeof elsewhere_arena_memory) ||
-        json_parse(&arena, core_buf_str(out->args), NULL, &args, NULL) != JSON_OK ||
+        json_parse(&arena, core_buf_str(out->args), NULL, (json_output_t){&args, NULL}) != JSON_OK ||
         !toolset->tools[out->tool].call->run(toolset->ctx, args, &text, &is_error) || core_buf_overflow(&text)) {
         reply->failed = 1;
         return;
@@ -173,7 +173,7 @@ size_t wrapkit_id_text_length(core_str_t body) {
     const json_value_t *root = NULL;
     if (!core_buf_init(&measure, storage, sizeof storage) ||
         !core_arena_init(&arena, elsewhere_arena_memory, sizeof elsewhere_arena_memory) ||
-        json_parse(&arena, body, NULL, &root, NULL) != JSON_OK) {
+        json_parse(&arena, body, NULL, (json_output_t){&root, NULL}) != JSON_OK) {
         return 0;
     }
     if (!json_write(&measure, json_obj_get(root, core_str_from_cstr("id")))) {

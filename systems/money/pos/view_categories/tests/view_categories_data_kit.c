@@ -131,5 +131,5 @@ bool vc_data_write_row_json(const rows_data *data, rows_place place, core_buf_t 
 
 bool vc_data_parse_json(core_str_t json, core_arena_t *arena, const json_value_t **root) {
     size_t error_offset = 0;
-    return json_parse(arena, json, NULL, root, &error_offset) == JSON_OK && json_type(*root) == JSON_OBJECT;
+    return json_parse(arena, json, NULL, (json_output_t){root, &error_offset}) == JSON_OK && json_type(*root) == JSON_OBJECT;
 }

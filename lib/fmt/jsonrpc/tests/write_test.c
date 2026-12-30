@@ -33,7 +33,7 @@ static const json_value_t *parse_back(ctest_t *t) {
     const json_value_t *root = NULL;
     CHECK(t, json_w_done(&g_w));
     CHECK(t, core_arena_init(&g_back, g_back_mem, sizeof g_back_mem));
-    CHECK_EQ_I64(t, json_parse(&g_back, core_buf_str(&g_buf), NULL, &root, NULL), JSON_OK);
+    CHECK_EQ_I64(t, json_parse(&g_back, core_buf_str(&g_buf), NULL, (json_output_t){&root, NULL}), JSON_OK);
     return root;
 }
 

@@ -92,7 +92,7 @@ bool mcpi_parse_schema(core_arena_t *arena, core_str_t schema, const json_value_
     json_limits_t limits = json_limits_default();
     limits.max_depth = JSON_MAX_DEPTH - k_writer_depth_above_schema;
     *root = NULL;
-    return json_parse(arena, schema, &limits, root, NULL) == JSON_OK && is_object_schema(*root);
+    return json_parse(arena, schema, &limits, (json_output_t){root, NULL}) == JSON_OK && is_object_schema(*root);
 }
 
 mcpi_frame_t *mcpi_frames(core_arena_t *arena) {

@@ -28,7 +28,6 @@
 1	0	discarded-result	//lib/ds/wholeask:wholeask	lib/ds/wholeask/src/wholeask_split.c	wholeask_deal	{}
 1	0	discarded-result	//lib/fmt/cred:cred	lib/fmt/cred/src/cred_index.c	cred_index_order	{}
 1	0	discarded-result	//lib/fmt/cred:cred	lib/fmt/cred/src/cred_index.c	cred_index_search	{}
-1	0	discarded-result	//lib/fmt/jdom:jdom	lib/fmt/jdom/src/parse.c	core_arena_reset_to	{}
 1	0	discarded-result	//lib/fmt/testrows:testrows	lib/fmt/testrows/src/testrows_report.c	testrows_keep	{}
 1	0	discarded-result	//lib/io/posix_twin:posix_twin	lib/io/posix_twin/src/twin.c	put_plain_memory	{}
 1	0	discarded-result	//lib/mod/explore/exploreplan:exploreplan	lib/mod/explore/exploreplan/src/exploreplan_fold.c	exploreplan_take_told	{}
@@ -945,7 +944,6 @@
 1	0	missing-warn-unused-result	//lib/drv/agebox:agebox	gate/third_party/mbedtls/gate_mbedtls_config.h	mbedtls_gate_time_unset	{}
 1	22	statement-count	//lib/ds/shread:shread	lib/ds/shread/src/shread_list.c	shread_list_step	{"limit":20}
 1	21	statement-count	//lib/fmt/a2uiwire:a2uiwire	lib/fmt/a2uiwire/src/a2uiwire_out.c	emit_scalar_token	{"limit":20}
-1	22	statement-count	//lib/fmt/jdom:jdom	lib/fmt/jdom/src/write.c	emit_open	{"limit":20}
 1	53	statement-count	//lib/fmt/jw:writer_test	lib/fmt/jw/tests/writer_test.c	play	{"limit":30}
 1	22	statement-count	//lib/fmt/talkform:talkform	lib/fmt/talkform/src/talkform_write.c	put_value	{"limit":20}
 1	28	statement-count	//lib/mod/signin/fetch:bench	lib/mod/signin/fetch/tests/signin_fetch_bench.c	note_one	{"limit":20}
