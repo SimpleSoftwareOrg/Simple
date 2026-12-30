@@ -342,7 +342,8 @@ static void t_a_refused_emoji_claim_is_dropped_and_retried_once(ctest_t *test) {
     size_t ask = club_next(look, "  const answer = await request(sent, stop, 0, undefined, tag);\n", 0);
     size_t drop = club_next(look, "  if (answer.status === 400 && (claimed || sent.includes(\"&was=\"))) {\n    if (claimed) emoji = false;\n"
                                   "    older ||= sent.includes(\"&was=\");\n    return look(goal, tag);\n  }\n", 0);
-    size_t refuse = club_next(look, "  if (answer.status !== 200) {\n    felt(\"failed\", tag);\n    refused(answer.status);\n    return settle(sent, began);\n  }\n", 0);
+    size_t refuse = club_next(look, "  if (answer.status !== 200) {\n    felt(\"failed\", tag);\n"
+                                  "    refused(answer.status);\n    return settle(sent, began);\n  }\n", 0);
     CHECK(test, look.len > 0);
     CHECK(test, claim < ask && ask < drop && drop < refuse && refuse < look.len);
 }
