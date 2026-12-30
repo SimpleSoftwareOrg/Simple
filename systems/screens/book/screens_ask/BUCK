@@ -5,7 +5,6 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["screens_ask.h"] + glob(["src/*.h"]),
     deps = [
-        ":screens_club",
         "//lib/fmt/eutime:eutime",
         "//lib/fmt/jdom:jdom",
         "//lib/mod/press/catalog:catalog",
@@ -17,6 +16,7 @@ c_library(
         "//systems/screens/book/screens_people:screens_people",
     ],
     exported_deps = [
+        ":screens_club",
         "//lib/mod/screenbook/catalog:book",
         "//lib/rt/evdecl:evdecl",
         "//lib/view/rows:rows",

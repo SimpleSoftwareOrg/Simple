@@ -26,7 +26,7 @@ static void approval_waits_for_call(ctest_t *test, uint8_t channel) {
 
 static void approval_nothing_left(ctest_t *test) {
     approval_kit_run_to_call(test);
-    CHECK_EQ_U64(test, approval_kit_calls(), 0);
+    approval_kit_no_send_leaves(test);
 }
 
 static void t_unchanged_event_still_goes_out(ctest_t *test) {
@@ -93,6 +93,7 @@ static void t_unchanged_event_goes_out_on_every_channel(ctest_t *test) {
         approval_waits_for_call(test, channel);
         approval_kit_run_to_call(test);
         CHECK_EQ_U64(test, approval_kit_calls(), 1);
+        approval_kit_one_send_leaves(test);
     }
 }
 

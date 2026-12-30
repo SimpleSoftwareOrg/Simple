@@ -18,7 +18,7 @@ static const char COMPLETE_TWO_OF_ONE[] =
 static void complete_nothing_goes_out(ctest_t *test) {
     approval_kit_run_to_call(test);
     approval_kit_run_to_call(test);
-    CHECK_EQ_U64(test, approval_kit_calls(), 0);
+    approval_kit_no_send_leaves(test);
 }
 
 static void t_two_pictures_never_go_out_as_one(ctest_t *test) {

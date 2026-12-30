@@ -16,6 +16,9 @@ calls is this desk. `../clubd_page_held.c` has the short names without a desk, f
 - On *Yes*, the fixed order is: switch and page on, person known, `press_person_waits`, `press_has_room`, then `screenasks_yes`, then `press.asked` (`kind = PRESS_KIND_ASKED`, question number, this request's person, held arguments and held `shown` hash). A push failure after the question is taken out answers `outcome: "unknown"`.
 - On *No*, an open question ends with `{"outcome":"closed"}` and nothing is written. `next` answers like a gone question.
 - One place for each place of the page server. The same number again is not posted again. A person whose last press still runs is asked to wait.
+- `clubd_press_desk_under_way(desk)` says whether a press still waits for its answer: one in a place, or one that is open in the book of presses although the
+  person has left the page. Who exchanges the application waits until it says no. It ends by itself: an open press is closed as not known after its time.
+  An open question does not count. It is lost, as at a restart: a *Yes* gets "This question is no longer open", and the button can be tapped again.
 - A dropped press loses its place only. Its action runs on, and its end stands in the log.
 
 The words of an end per action stand in `../press_words`; this package does not use them yet.
