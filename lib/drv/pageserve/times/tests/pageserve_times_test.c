@@ -37,31 +37,37 @@ static void page_row(ctest_t *test, uint32_t place, const char *name, uint16_t s
     CHECK(test, core_str_eq((core_str_t){row->name, row->name_bytes}, core_str_from_cstr(name)));
 }
 
+static void drained(void) {
+    pageserve_kit_turns(4);
+    pageserve_kit_wait(PAGESERVE_DRAIN_MS);
+    pageserve_kit_turns(4);
+}
+
 static void t_a_page_leaves_a_row_with_its_name(ctest_t *test) {
     CHECK(test, measured_start());
-    pageserve_kit_asked.page = "/nights";
+    pageserve_kit_asked.page = "nights";
     CHECK(test, pageserve_kit_look("/nights") != NULL);
     pageserve_kit_turns(4);
     CHECK_EQ_U64(test, times.store.held, 1);
-    page_row(test, 0, "/nights", 200);
+    page_row(test, 0, "nights", 200);
     CHECK_EQ_U64(test, times.store.rows[0].ended, TIMEROW_WHOLE);
     CHECK(test, times.store.rows[0].wait_us > 0 && times.store.rows[0].own_us > 0);
 }
 
 static void t_a_page_that_failed_has_a_name_too(ctest_t *test) {
     CHECK(test, measured_start());
-    pageserve_kit_asked.page = "/nights";
+    pageserve_kit_asked.page = "nights";
     pageserve_kit_asked.ends = PAGESERVE_FAILED;
     CHECK(test, pageserve_kit_look("/nights") != NULL);
-    pageserve_kit_turns(4);
-    page_row(test, 0, "/nights", 503);
+    drained();
+    page_row(test, 0, "nights", 503);
 }
 
 static void t_a_page_that_never_begins_is_no_page_of_the_program(ctest_t *test) {
     CHECK(test, measured_start());
     pageserve_kit_asked.refuses = true;
     CHECK(test, pageserve_kit_look("/someone.s-page") != NULL);
-    pageserve_kit_turns(4);
+    drained();
     CHECK_EQ_U64(test, times.store.held, 1);
     CHECK(test, times.store.rows[0].status >= 400);
     CHECK(test, times.store.rows[0].name_bytes == 0 || times.store.rows[0].name[0] == 'o');
@@ -69,7 +75,7 @@ static void t_a_page_that_never_begins_is_no_page_of_the_program(ctest_t *test) 
 
 static void t_a_page_that_waits_for_another_tells_its_wait(ctest_t *test) {
     CHECK(test, measured_start());
-    pageserve_kit_asked.page = "/a";
+    pageserve_kit_asked.page = "a";
     pageserve_kit_asked.steps_needed = 20;
     pageserve_kit_open_places(1);
     CHECK(test, pageserve_kit_look("/a") != NULL && pageserve_kit_look("/b") != NULL);
