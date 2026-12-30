@@ -69,18 +69,22 @@ static void step(const uint8_t *bytes) {
     }
 }
 
+static void model_event_on(uint32_t event, int64_t *cents, uint32_t *no_pay) {
+    for (uint32_t position = 0; position < MODEL_PLACES; position++) {
+        for (uint32_t slot = 0; slot < MODEL_PLACES; slot++) {
+            int64_t pay = model_pay[event][position][slot];
+            if (pay < 0) (*no_pay)++;
+            else *cents += pay;
+        }
+    }
+}
+
 static void model_on(int32_t night, int64_t *cents, uint32_t *no_pay) {
     *cents = 0;
     *no_pay = 0;
     for (uint32_t event = 0; event < EVENTS; event++) {
         if (model_night[event] != night || model_removed[event]) continue;
-        for (uint32_t position = 0; position < MODEL_PLACES; position++) {
-            for (uint32_t slot = 0; slot < MODEL_PLACES; slot++) {
-                int64_t pay = model_pay[event][position][slot];
-                if (pay < 0) (*no_pay)++;
-                else *cents += pay;
-            }
-        }
+        model_event_on(event, cents, no_pay);
     }
 }
 

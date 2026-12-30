@@ -133,8 +133,20 @@ static void t_the_old_date_names_are_still_read(ctest_t *test) {
                                         "give to_date or to, not both\n"));
 }
 
+static void stage_mixed_no_pay_span(void) {
+    report_bench_reset();
+    staff_kit_reset();
+    staff_kit_event(1, REPORT_BENCH_NIGHT);
+    staff_kit_shift_set(&(staff_kit_shift){.event = 1, .position = 1, .slot = 1, .pay_cents = 0});
+    staff_kit_shift_set(&(staff_kit_shift){.event = 1, .position = 1, .slot = 2, .pay_cents = 6000});
+    staff_kit_shift_set(&(staff_kit_shift){.event = 1, .position = 1, .slot = 3, .pay_cents = STAFF_PAY_NONE});
+    staff_kit_event(2, REPORT_BENCH_NIGHT + 1);
+    staff_kit_shift_set(&(staff_kit_shift){.event = 2, .position = 1, .slot = 1, .pay_cents = STAFF_PAY_NONE});
+    *report_bench_staff() = *staff_kit_book();
+    (void)report_bench_night(REPORT_BENCH_NIGHT, 100000, 10000);
+}
+
 static void t_shifts_without_pay_add_nothing_and_say_so(ctest_t *test) {
-    const report_bench_answer *answer = NULL;
     report_bench_reset();
     staff_kit_reset();
     staff_kit_event(1, REPORT_BENCH_NIGHT);
@@ -148,19 +160,24 @@ static void t_shifts_without_pay_add_nothing_and_say_so(ctest_t *test) {
                                        "- 2027-01-02: net income 833.33 EUR, staff 0.00 EUR (5 shifts; 5 with no pay in this book), "
                                        "restock 0.00 EUR, contribution 833.33 EUR (may be too high: the staff cost may not be complete); "
                                        "10 visitors, 83.33 EUR a visitor\n"));
+}
+
+static void t_a_real_zero_shift_gives_no_warning(ctest_t *test) {
+    report_bench_reset();
     staff_kit_reset();
     staff_kit_event(1, REPORT_BENCH_NIGHT);
     staff_kit_shift_set(&(staff_kit_shift){.event = 1, .position = 1, .slot = 1, .pay_cents = 0});
     *report_bench_staff() = *staff_kit_book();
+    (void)report_bench_night(REPORT_BENCH_NIGHT, 100000, 10000);
     CHECK(test, report_bench_answer_is(SUPPLY_TOOL_CONTRIBUTION, one_night,
                                        "Contribution on the night of 2027-01-02:\n"
                                        "- 2027-01-02: net income 833.33 EUR, staff 0.00 EUR (1 shift), "
                                        "restock 0.00 EUR, contribution 833.33 EUR; 10 visitors, 83.33 EUR a visitor\n"));
-    staff_kit_shift_set(&(staff_kit_shift){.event = 1, .position = 1, .slot = 2, .pay_cents = 6000});
-    staff_kit_shift_set(&(staff_kit_shift){.event = 1, .position = 1, .slot = 3, .pay_cents = STAFF_PAY_NONE});
-    staff_kit_event(2, REPORT_BENCH_NIGHT + 1);
-    staff_kit_shift_set(&(staff_kit_shift){.event = 2, .position = 1, .slot = 1, .pay_cents = STAFF_PAY_NONE});
-    *report_bench_staff() = *staff_kit_book();
+}
+
+static void t_span_counts_shifts_without_pay(ctest_t *test) {
+    const report_bench_answer *answer = NULL;
+    stage_mixed_no_pay_span();
     answer = report_bench_ask(SUPPLY_TOOL_CONTRIBUTION, three_nights);
     CHECK(test, strstr(answer->text, "staff 60.00 EUR (3 shifts; 1 with no pay in this book), restock 0.00 EUR, "
                                      "contribution 773.33 EUR (may be too high: the staff cost may not be complete)") != NULL);
@@ -168,6 +185,11 @@ static void t_shifts_without_pay_add_nothing_and_say_so(ctest_t *test) {
                                      "contribution 0.00 EUR (may be too high: the staff cost may not be complete)") != NULL);
     CHECK(test, strstr(answer->text, "staff 60.00 EUR (may not be complete for 2 nights; 2 shifts with no pay in this book), "
                                      "restock 0.00 EUR, contribution 773.33 EUR (may be too high: the staff cost may not be complete)") != NULL);
+}
+
+static void t_paying_or_unpaying_shifts_updates_the_warning(ctest_t *test) {
+    const report_bench_answer *answer = NULL;
+    stage_mixed_no_pay_span();
     staff_kit_shift_set(&(staff_kit_shift){.event = 1, .position = 1, .slot = 3, .pay_cents = 4000});
     staff_kit_shift_set(&(staff_kit_shift){.event = 2, .position = 1, .slot = 1, .pay_cents = 2000});
     *report_bench_staff() = *staff_kit_book();
@@ -218,4 +240,7 @@ CTEST_SUITE("supply_report_contribution",
             {"the_old_date_names_are_still_read", t_the_old_date_names_are_still_read},
             {"a_night_older_than_the_kept_nights_is_not_available", t_a_night_older_than_the_kept_nights_is_not_available},
             {"shifts_without_pay_add_nothing_and_say_so", t_shifts_without_pay_add_nothing_and_say_so},
+            {"a_real_zero_shift_gives_no_warning", t_a_real_zero_shift_gives_no_warning},
+            {"span_counts_shifts_without_pay", t_span_counts_shifts_without_pay},
+            {"paying_or_unpaying_shifts_updates_the_warning", t_paying_or_unpaying_shifts_updates_the_warning},
             {"shifts_without_pay_and_without_room_both_show", t_shifts_without_pay_and_without_room_both_show})
