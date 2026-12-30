@@ -77,5 +77,72 @@ static void hookserve_over_half_a_request_is_waited_for(ctest_t *test) {
     CHECK(test, !fresh->closed);
 }
 
+static const uint8_t HOOK_BODY[] = "{\"object\":\"page\",\"entry\":[]}";
+static const char INSTAGRAM_HANDSHAKE[] =
+    "/hooks/instagram?hub.mode=subscribe&hub.verify_token=fixture-instagram-token-0001&hub.challenge=beta";
+
+static bool feed_get(fixture_client_t *client, const char *target) {
+    fixture_client_t *built = hookserve_test_get(target);
+    if (built == NULL || built->given_len > sizeof client->given) return false;
+    memcpy(client->given, built->given, built->given_len);
+    client->given_len = built->given_len;
+    return true;
+}
+
+static void hookserve_over_half_a_body_is_waited_for(ctest_t *test) {
+    const hookserve *driver = &fixture_driver;
+    drv port = hookserve_driver(&fixture_driver);
+    hooks_bytes_t body = {HOOK_BODY, sizeof HOOK_BODY - 1u};
+    hooks_bytes_t secret = {fixture_page_secret, fixture_page_secret_bytes};
+    size_t rest;
+    CHECK(test, hookserve_test_start());
+    fresh = hookserve_test_post("/hooks/page", body, secret);
+    CHECK(test, fresh != NULL && fresh->more_len > 2u);
+    rest = fresh->more_len - 2u;
+    fresh->more_len = 2u;
+    CHECK(test, hookserve_test_settle(TURNS) && driver->slots[0].phase == HOOKSERVE_PHASE_BODY);
+    CHECK(test, !port.calm(driver) && !port.rests(driver) && hookserve_still_open(driver).fresh == 0);
+    turn_shut();
+    CHECK(test, !fresh->closed);
+    fresh->more_len = rest;
+    CHECK(test, hookserve_test_settle(TURNS) && hookserve_test_status(fresh) == 200);
+    CHECK(test, fixture_book.hooks == 1 && fresh->closed && may_change());
+}
+
+static void hookserve_over_a_slow_answer_holds_the_exchange(ctest_t *test) {
+    const hookserve *driver = &fixture_driver;
+    drv port = hookserve_driver(&fixture_driver);
+    hooks_bytes_t body = {HOOK_BODY, sizeof HOOK_BODY - 1u};
+    hooks_bytes_t secret = {fixture_page_secret, fixture_page_secret_bytes};
+    CHECK(test, hookserve_test_start());
+    fresh = hookserve_test_post("/hooks/page", body, secret);
+    CHECK(test, fresh != NULL);
+    fresh->window = 1;
+    CHECK(test, hookserve_test_settle(TURNS) && driver->slots[0].phase == HOOKSERVE_PHASE_SENDING && driver->slots[0].blocked);
+    CHECK(test, !port.calm(driver) && !port.rests(driver) && hookserve_still_open(driver).fresh == 0 && fixture_book.hooks == 1);
+    turn_shut();
+    CHECK(test, !fresh->closed);
+    fresh->window = FIXTURE_OUT_BYTES;
+    CHECK(test, hookserve_test_settle(TURNS) && hookserve_test_status(fresh) == 200);
+    CHECK(test, fixture_book.hooks == 1 && fresh->closed && may_change());
+}
+
+static void hookserve_over_two_fresh_connections_keep_their_own_answers(ctest_t *test) {
+    fixture_client_t *other;
+    drv_open left;
+    CHECK(test, hookserve_test_start());
+    fresh = hookserve_test_connect(HALF, 0);
+    other = hookserve_test_connect(HALF, 0);
+    CHECK(test, fresh != NULL && other != NULL && hookserve_test_settle(TURNS));
+    left = hookserve_still_open(&fixture_driver);
+    CHECK(test, left.fresh == 3u && may_change() && the_next_takes(left));
+    CHECK(test, feed_get(fresh, HANDSHAKE) && feed_get(other, INSTAGRAM_HANDSHAKE) && hookserve_test_settle(TURNS));
+    CHECK(test, hookserve_test_status(fresh) == 200 && hookserve_test_says(fresh, "abc") && !hookserve_test_says(fresh, "beta"));
+    CHECK(test, hookserve_test_status(other) == 200 && hookserve_test_says(other, "beta") && !hookserve_test_says(other, "abc"));
+}
+
 CTEST_SUITE("hookserve_over", {"a_silent_connection_goes_on_with_the_next", hookserve_over_a_silent_connection_goes_on_with_the_next},
-            {"half_a_request_is_waited_for", hookserve_over_half_a_request_is_waited_for})
+            {"half_a_request_is_waited_for", hookserve_over_half_a_request_is_waited_for},
+            {"half_a_body_is_waited_for", hookserve_over_half_a_body_is_waited_for},
+            {"a_slow_answer_holds_the_exchange", hookserve_over_a_slow_answer_holds_the_exchange},
+            {"two_fresh_connections_keep_their_own_answers", hookserve_over_two_fresh_connections_keep_their_own_answers})
