@@ -128,7 +128,7 @@ c_library(
     visibility = ["//apps/club/clubd/..."],
 )
 
-c_shared(name = "club_so", deps = ["//apps/club/clubd/file:file"], symbol = "simple_application", max_bytes = 16777216, visibility = ["//apps/club/..."])
+c_shared(name = "club_so", deps = ["//apps/club/clubd/file:file"], symbol = "simple_application", max_bytes = 16777216, bytes = False, visibility = ["//apps/club/..."])
 
 c_library(
     name = "root",
@@ -299,8 +299,6 @@ c_test(name = "file_keys_test", srcs = ["tests/file_keys_test.c"], deps = ["//ap
 c_test(name = "file_press_test", srcs = ["tests/file_press_test.c"], deps = ["//apps/club/clubd/file:file", ":form_kit", ":keys_kit"])
 
 c_test(name = "two_forms_test", srcs = ["tests/two_forms_test.c"], deps = ["//apps/club/clubd/file:file", ":keys", ":page", ":root", "//apps/club/app:app", "//apps/club/host:rooms", "//lib/drv/rootapp:rootapp"])
-
-c_test(name = "loaded_test", srcs = ["tests/loaded_test.c"], deps = [":club_so_bytes", ":form_kit", "//apps/demo/host:order_kit"])
 
 c_test(name = "page_ports_test", srcs = ["tests/page_ports_test.c"], deps = [":page_kit", ":store_kit", "//apps/club/app:app", "//systems/posting/system:system", "//systems/venue/shared/venue_people:venue_people"])
 

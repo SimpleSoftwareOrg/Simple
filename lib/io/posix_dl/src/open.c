@@ -16,9 +16,9 @@ const char *pdl_result_name(pdl_result result) {
 static const char no_memory[] = ": Cannot allocate memory";
 
 static bool says_no_memory(const char *reason) {
-    size_t length = strnlen(reason, PDL_REASON_CAP);
-    size_t end = sizeof no_memory - 1u;
-    return length >= end && length < PDL_REASON_CAP && memcmp(reason + length - end, no_memory, end) == 0;
+    const char *end = memchr(reason, '\0', PDL_REASON_CAP);
+    size_t length = sizeof no_memory - 1u;
+    return end != NULL && (size_t)(end - reason) >= length && memcmp(end - length, no_memory, length) == 0;
 }
 
 bool pdl_may_pass(const pdl_file *file, pdl_result result) {
