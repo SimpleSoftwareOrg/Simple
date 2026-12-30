@@ -101,6 +101,27 @@ static void t_known_sends_the_first_parked_call(ctest_t *test) {
     CHECK_EQ_U64(test, mcpserve_bench_outputs(), 0);
 }
 
+static void t_known_asks_for_the_next_parked_call_until_none_is_left(ctest_t *test) {
+    open_parked(test);
+    park(test, 52, other_email, ping_body);
+    for (uint64_t conn = 53; conn < 51u + MCPSERVE_CALLS_MAX; conn++) park(test, conn, "newcomer@example.test", add_body);
+    for (uint64_t conn = 53; conn < 51u + MCPSERVE_CALLS_MAX; conn++) {
+        bench_record ask;
+        caller_ask fixed;
+        CHECK_EQ_I64(test, bench_known(conn, 7, new_email), EVTEST_OK);
+        CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_RESUMED), 1);
+        CHECK(test, bench_nth(BENCH_ASK, 0, &ask));
+        memcpy(&fixed, ask.payload, sizeof fixed);
+        CHECK_EQ_U64(test, fixed.conn, conn);
+        CHECK_EQ_MEM(test, ask.payload + sizeof fixed, fixed.email_bytes, new_email, sizeof new_email - 1u);
+        CHECK_EQ_U64(test, bench_call_of(conn)->ask_seq, ask.head.seq);
+    }
+    CHECK_EQ_I64(test, bench_known(51, 7, new_email), EVTEST_OK);
+    CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_RESUMED), 1);
+    CHECK_EQ_U64(test, mcpserve_bench_count(BENCH_ASK), 0);
+    CHECK_EQ_U64(test, bench_call_of(52)->pending.state, MCPSERVE_PARKED);
+}
+
 static void t_a_repeated_reply_is_not_answered_again(ctest_t *test) {
     open_parked(test);
     CHECK_EQ_I64(test, bench_known(51, 7, new_email), EVTEST_OK);
@@ -193,6 +214,7 @@ CTEST_SUITE("mcpserve_park", {"an_unknown_caller_is_parked_and_asked", t_an_unkn
             {"the_book_remembers_the_seq_of_its_own_ask", t_the_book_remembers_the_seq_of_its_own_ask},
             {"a_second_call_on_one_email_asks_nothing", t_a_second_call_on_one_email_asks_nothing},
             {"known_sends_the_first_parked_call", t_known_sends_the_first_parked_call},
+            {"known_asks_for_the_next_parked_call_until_none_is_left", t_known_asks_for_the_next_parked_call_until_none_is_left},
             {"a_repeated_reply_is_not_answered_again", t_a_repeated_reply_is_not_answered_again},
             {"a_reply_to_a_request_never_asked_is_not_answered", t_a_reply_to_a_request_never_asked_is_not_answered},
             {"a_refusal_answers_every_call_parked_on_the_email", t_a_refusal_answers_every_call_parked_on_the_email},
