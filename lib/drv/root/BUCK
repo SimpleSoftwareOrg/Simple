@@ -1,6 +1,19 @@
 load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
+    name = "config",
+    headers = ["root.h"],
+    exported_deps = [
+        "//lib/drv/exports:exports",
+        "//lib/drv/https:https",
+        "//lib/drv/mediaserve:mediaserve",
+        "//lib/drv/rootsetup:rootsetup",
+        "//lib/rt/evhost:evhost",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
     name = "root",
     srcs = [
         "src/root_digest.c",
@@ -12,7 +25,6 @@ c_library(
         "src/root_transport.c",
     ],
     headers = [
-        "root.h",
         "src/root_internal.h",
         "src/root_production.h",
     ],
@@ -27,6 +39,7 @@ c_library(
         "//lib/io/posix_unix:posix_unix",
     ],
     exported_deps = [
+        ":config",
         "//lib/base/core:core",
         "//lib/base/ports:ports",
         "//lib/drv/blobs:blobs",

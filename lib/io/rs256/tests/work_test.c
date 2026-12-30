@@ -8,7 +8,7 @@
 #include "lib/io/rs256/tests/fixture.h"
 #include "lib/io/rs256/tests/vectors.h"
 
-enum { PEAK_4096_LIMIT = 16384, TOO_SMALL_FOR_4096 = 1024, TIMED_CALLS = 200 };
+enum { PEAK_4096_LIMIT = 16384, TOO_SMALL_FOR_4096 = 1024, TIMED_CALLS = 200, UNTOUCHED = 99 };
 
 static const vec_sig_t *jws_by(vec_key_id_t key) {
     size_t index;
@@ -83,13 +83,13 @@ static void t_no_work_memory_is_a_memory_error(ctest_t *t) {
     rs256_key_t *key = fixture_key(VEC_KEY_2048);
     vec_bytes_t msg = vec_msg(VEC_MSG_JWS);
     uint8_t one = 0;
-    size_t used = 99;
-    CHECK_EQ_I64(t, rs256_verify(key, msg.bytes, msg.len, vec->sig.bytes, vec->sig.len, NULL, 0, &used),
-                 RS256_E_MEMORY);
-    CHECK_EQ_U64(t, used, 0);
-    CHECK_EQ_I64(t, rs256_verify(key, msg.bytes, msg.len, vec->sig.bytes, vec->sig.len, &one, 0, &used),
-                 RS256_E_MEMORY);
-    CHECK_EQ_U64(t, used, 0);
+    rs256_signed given = {msg.bytes, msg.len, vec->sig.bytes, vec->sig.len};
+    rs256_room none = {NULL, 0, UNTOUCHED};
+    rs256_room empty = {&one, 0, UNTOUCHED};
+    CHECK_EQ_I64(t, rs256_verify(key, &given, &none), RS256_E_MEMORY);
+    CHECK_EQ_U64(t, none.used, 0);
+    CHECK_EQ_I64(t, rs256_verify(key, &given, &empty), RS256_E_MEMORY);
+    CHECK_EQ_U64(t, empty.used, 0);
 }
 
 static void t_an_unaligned_work_buffer_loses_only_its_skew(ctest_t *t) {

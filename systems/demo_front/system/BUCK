@@ -9,11 +9,55 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
+c_library(name = "rows", headers = ["front_rows.h"])
+
+c_library(
+    name = "states",
+    srcs = ["front_states.c"],
+    headers = ["front_states.h"],
+    exported_deps = [
+        "//lib/mod/caller:caller",
+        "//lib/mod/declare:declare",
+        "//lib/mod/endpoints:endpoints",
+        "//lib/mod/mcpserve:mcpserve",
+        "//lib/mod/outcall:outcall",
+        "//lib/mod/signin:signin",
+        "//lib/mod/signin/fetch:fetch",
+    ],
+)
+
+c_library(
+    name = "file",
+    srcs = ["front_file.c", "front_file_next.c"],
+    headers = ["front_file.h", "front_system.h"],
+    deps = [
+        ":rows",
+        ":states",
+        ":table",
+        "//lib/mod/caller:caller",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/declare:declare",
+        "//lib/mod/endpoints:endpoints",
+        "//lib/mod/http:http",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/mcpserve:mcpserve",
+        "//lib/mod/mcpserve/reply:reply",
+        "//lib/mod/outcall:outcall",
+        "//lib/mod/signin:signin",
+        "//lib/mod/signin/fetch:fetch",
+        "//systems/demo_front/mcp/catalog:catalog",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
 c_library(
     name = "system",
     srcs = ["front_system.c"],
     headers = ["front_system.h"],
     deps = [
+        ":rows",
+        ":states",
         ":table",
         "//lib/mod/caller:caller",
         "//lib/mod/clock/catalog:catalog",
@@ -76,3 +120,9 @@ c_test(name = "front_table_test", srcs = ["tests/front_table_test.c"], deps = _D
 c_test(name = "front_own_test", srcs = ["tests/front_own_test.c"], deps = _DEPS + ["//lib/mod/declare:declare", "//lib/mod/endpoints:endpoints"])
 
 c_test(name = "front_serve_test", srcs = ["tests/front_serve_test.c"], deps = _DEPS)
+
+c_test(
+    name = "front_file_test",
+    srcs = ["tests/front_file_test.c"],
+    deps = [":file", ":states", ":system", "//lib/rt/evgraft:formkit"],
+)
