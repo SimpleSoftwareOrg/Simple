@@ -20,6 +20,7 @@ typedef struct swap_kit_book {
     uint32_t settles;
     uint32_t stops;
     uint32_t starts;
+    bool held_at_start;
     uint32_t ends;
     bool begun;
     evhost_left left;
@@ -27,6 +28,8 @@ typedef struct swap_kit_book {
     uint64_t begun_ms;
     uint64_t settled_ms;
     uint32_t outside_calls_at_settle;
+    uint32_t outside_calls_at_begin;
+    uint64_t answers_at_begin;
 } swap_kit_book;
 
 extern swap_kit_book swap_kit;

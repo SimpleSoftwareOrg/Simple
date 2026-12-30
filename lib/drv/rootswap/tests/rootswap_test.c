@@ -4,7 +4,7 @@
 #include "lib/drv/root/tests/fixture.h"
 #include "lib/drv/rootswap/tests/swap_kit.h"
 
-enum { SOME_TURNS = 4 };
+enum { SOME_TURNS = 4, MANY_CALLS = 8 };
 
 static bool serves(void) {
     if (!swap_kit_starts() || swap_kit_turns(SOME_TURNS) != ROOT_GOING) return false;
@@ -31,6 +31,17 @@ static void t_no_outside_call_begins_before_the_exchange_is_settled(ctest_t *tes
     CHECK_EQ_U64(test, swap_kit.outside_calls_at_settle, 1);
     CHECK_EQ_I64(test, swap_kit_turns(SOME_TURNS), ROOT_GOING);
     CHECK_EQ_U64(test, fx_exchanges, 2);
+}
+
+static void t_calls_under_way_are_answered_before_the_exchange(ctest_t *test) {
+    root_fx_reset();
+    fx_requests = MANY_CALLS;
+    CHECK(test, swap_kit_starts() && fx_exchanges < MANY_CALLS);
+    swap_kit.offered = true;
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
+    CHECK(test, swap_kit.end == ROOTSWAP_SWITCHED && swap_kit_running() == 1);
+    CHECK_EQ_U64(test, swap_kit.outside_calls_at_begin, MANY_CALLS);
+    CHECK_EQ_U64(test, swap_kit.answers_at_begin, MANY_CALLS);
 }
 
 static void t_a_call_of_one_that_gives_way_is_never_made(ctest_t *test) {
@@ -124,6 +135,21 @@ static void t_an_exchange_waits_until_the_new_one_is_ready(ctest_t *test) {
     CHECK(test, swap_kit.settled_ms - swap_kit.begun_ms >= ROOTSWAP_READY_MS);
 }
 
+static void t_a_start_is_counted_once_and_with_the_lock(ctest_t *test) {
+    root_fx_reset();
+    CHECK(test, serves());
+    CHECK(test, swap_kit.starts == 1 && swap_kit.held_at_start);
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
+    CHECK_EQ_U64(test, swap_kit.starts, 1);
+}
+
+static void t_a_start_that_finds_another_server_is_not_counted(ctest_t *test) {
+    root_fx_reset();
+    fx_lock_busy = true;
+    CHECK(test, !swap_kit_starts());
+    CHECK_EQ_U64(test, swap_kit.starts, 0);
+}
+
 static void t_a_stop_is_told_once(ctest_t *test) {
     root_fx_reset();
     CHECK(test, serves());
@@ -135,6 +161,7 @@ static void t_a_stop_is_told_once(ctest_t *test) {
 CTEST_SUITE("rootswap",
             {"a_new_one_takes_the_place_of_the_old_one", t_a_new_one_takes_the_place_of_the_old_one},
             {"no_outside_call_begins_before_the_exchange_is_settled", t_no_outside_call_begins_before_the_exchange_is_settled},
+            {"calls_under_way_are_answered_before_the_exchange", t_calls_under_way_are_answered_before_the_exchange},
             {"a_call_of_one_that_gives_way_is_never_made", t_a_call_of_one_that_gives_way_is_never_made},
             {"an_exchange_that_cannot_be_settled_is_taken_back", t_an_exchange_that_cannot_be_settled_is_taken_back},
             {"a_way_back_that_cannot_be_settled_ends_the_program", t_a_way_back_that_cannot_be_settled_ends_the_program},
@@ -144,4 +171,6 @@ CTEST_SUITE("rootswap",
             {"a_place_neither_written_nor_taken_back_ends_the_program", t_a_place_neither_written_nor_taken_back_ends_the_program},
             {"a_write_behind_the_place_is_refused_and_seen", t_a_write_behind_the_place_is_refused_and_seen},
             {"an_exchange_waits_until_the_new_one_is_ready", t_an_exchange_waits_until_the_new_one_is_ready},
+            {"a_start_is_counted_once_and_with_the_lock", t_a_start_is_counted_once_and_with_the_lock},
+            {"a_start_that_finds_another_server_is_not_counted", t_a_start_that_finds_another_server_is_not_counted},
             {"a_stop_is_told_once", t_a_stop_is_told_once})

@@ -77,10 +77,18 @@ static void write_late(swap_kit_book *book) {
     if (book->writes_late) book->late = evhost_push(&rootswap_one.running.memory->host, &input);
 }
 
+static uint64_t answers_of(const evhost *host) {
+    uint32_t bytes = 0;
+    const fx_book *book = evhost_state(host, FX_FRONT, evhost_selector(host, FX_FRONT, "desk.book"), &bytes);
+    return book == NULL || bytes != sizeof *book ? 0 : book->answers;
+}
+
 static bool begins(void *context, const rootswap_sight *sight, const rawfile_place *place) {
     swap_kit_book *book = context;
     const uint8_t other = 1u - swap_kit_running();
     book->begins++;
+    book->outside_calls_at_begin = fx_exchanges;
+    book->answers_at_begin = answers_of(&rootswap_one.running.memory->host);
     if (book->refuses_the_place) return false;
     book->begun = true;
     book->begun_ms = sight->now_ms;
@@ -99,6 +107,7 @@ static bool begun(void *context, evhost_left *left) {
 static bool starts(void *context, const rootswap_sight *sight) {
     swap_kit_book *book = context;
     book->starts++;
+    book->held_at_start = fx_lock_held;
     return sight->data->ops != NULL;
 }
 
