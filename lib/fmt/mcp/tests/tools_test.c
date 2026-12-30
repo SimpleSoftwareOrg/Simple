@@ -10,7 +10,8 @@ const mcp_server_t *fx_server_with_schema(const char *schema);
 const mcp_server_t *fx_server_without_call(void);
 const mcp_server_t *fx_server_bare(void);
 void fx_caps(size_t arena, size_t text, size_t body);
-bool fx_post(const mcp_server_t *srv, const char *version, const char *method, const char *name, const char *body);
+mcp_in_t fx_in(const char *version, const char *method, const char *name, const char *body);
+bool fx_post(const mcp_server_t *srv, mcp_in_t in);
 uint16_t fx_status(void);
 const json_value_t *fx_root(void);
 const json_value_t *fx_at(const json_value_t *root, const char *path);
@@ -30,7 +31,7 @@ static const char k_list[] = "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/l
 
 static const json_value_t *call(ctest_t *t, const mcp_server_t *srv, const char *params, uint16_t status) {
     const json_value_t *root;
-    CHECK(t, fx_post(srv, "2025-11-25", NULL, NULL, fx_join(k_call_head, params, "}")));
+    CHECK(t, fx_post(srv, fx_in("2025-11-25", NULL, NULL, fx_join(k_call_head, params, "}"))));
     CHECK_EQ_I64(t, fx_status(), status);
     root = fx_root();
     CHECK(t, root != NULL);
@@ -125,7 +126,7 @@ static void t_unknown_tool_is_32602_and_runs_nothing(ctest_t *t) {
 
 static void expect_list_failure(ctest_t *t, const char *schema) {
     const json_value_t *root;
-    CHECK(t, fx_post(fx_server_with_schema(schema), "2025-11-25", NULL, NULL, k_list));
+    CHECK(t, fx_post(fx_server_with_schema(schema), fx_in("2025-11-25", NULL, NULL, k_list)));
     CHECK_EQ_I64(t, fx_status(), 500);
     root = fx_root();
     expect_internal_error(t, root);
@@ -168,7 +169,7 @@ static const char *nested_schema(size_t arrays) {
 
 static void t_schema_nested_up_to_sixty_levels_is_listed(ctest_t *t) {
     const json_value_t *root;
-    CHECK(t, fx_post(fx_server_with_schema(nested_schema(59)), "2025-11-25", NULL, NULL, k_list));
+    CHECK(t, fx_post(fx_server_with_schema(nested_schema(59)), fx_in("2025-11-25", NULL, NULL, k_list)));
     CHECK_EQ_I64(t, fx_status(), 200);
     root = fx_root();
     CHECK(t, fx_is_result(root));
@@ -186,7 +187,7 @@ static void t_tools_call_does_not_read_the_schema(ctest_t *t) {
 
 static void t_empty_tool_table_lists_no_tools(ctest_t *t) {
     const json_value_t *root;
-    CHECK(t, fx_post(fx_server_bare(), "2025-11-25", NULL, NULL, k_list));
+    CHECK(t, fx_post(fx_server_bare(), fx_in("2025-11-25", NULL, NULL, k_list)));
     CHECK_EQ_I64(t, fx_status(), 200);
     root = fx_root();
     CHECK(t, fx_is_result(root));

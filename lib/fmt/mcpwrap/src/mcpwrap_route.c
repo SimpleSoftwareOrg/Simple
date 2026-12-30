@@ -81,12 +81,13 @@ static mcpwrap_rc routed(const mcpwrap_server *server, const mcp_in_t *request, 
 }
 
 mcpwrap_rc mcpwrap_route(mcpwrap_server *server, const mcp_in_t *request, mcpwrap_out *out) {
+    mcp_scratch_t scratch = {out->arena, out->text, out->body};
     bool handled = false;
     if (!route_usable(server, request, out)) {
         return failed(out);
     }
     mcpwrap_start(server, MCPWRAP_PHASE_ROUTE, out);
-    handled = mcp_handle(&server->server, request, out->arena, out->text, out->body, &out->status);
+    handled = mcp_handle(&server->server, request, &scratch, &out->status);
     server->work.phase = MCPWRAP_PHASE_IDLE;
     if (!handled) {
         return failed(out);

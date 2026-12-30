@@ -7,12 +7,13 @@ static bool input_valid(const mcp_in_t *in) {
            mcpi_str_valid(in->body);
 }
 
-static bool arguments_valid(const mcp_server_t *srv, const mcp_in_t *in, const core_arena_t *scratch,
-                            const core_buf_t *text, const core_buf_t *body, const mcp_out_t *out) {
-    if (srv == NULL || in == NULL || scratch == NULL || out == NULL || text == body) {
+static bool arguments_valid(const mcp_server_t *srv, const mcp_in_t *in, const mcp_scratch_t *scratch,
+                            const mcp_out_t *out) {
+    if (srv == NULL || in == NULL || scratch == NULL || out == NULL || scratch->arena == NULL ||
+        scratch->text == scratch->body) {
         return false;
     }
-    return buf_fresh(text) && buf_fresh(body) && mcpi_server_valid(srv) && input_valid(in);
+    return buf_fresh(scratch->text) && buf_fresh(scratch->body) && mcpi_server_valid(srv) && input_valid(in);
 }
 
 static bool refuse(core_buf_t *body, mcp_out_t *out) {
@@ -115,33 +116,32 @@ static bool finish(mcpi_call_t *c, core_buf_t *body, mcp_out_t *out) {
     return true;
 }
 
-static void call_init(mcpi_call_t *c, const mcp_server_t *srv, const mcp_in_t *in, core_arena_t *scratch,
-                      core_buf_t *text, json_writer_t *w) {
+static void call_init(mcpi_call_t *c, const mcp_server_t *srv, const mcp_in_t *in, const mcp_scratch_t *scratch) {
     c->srv = srv;
     c->in = in;
-    c->scratch = scratch;
-    c->text = text;
-    c->w = w;
+    c->scratch = scratch->arena;
+    c->text = scratch->text;
+    c->w = NULL;
     c->era = MCPI_LEGACY;
     c->status = MCPI_HTTP_INTERNAL;
     c->internal_failure = false;
 }
 
-bool mcp_handle(const mcp_server_t *srv, const mcp_in_t *in, core_arena_t *scratch, core_buf_t *text_scratch,
-                core_buf_t *body, mcp_out_t *out) {
+bool mcp_handle(const mcp_server_t *srv, const mcp_in_t *in, const mcp_scratch_t *scratch, mcp_out_t *out) {
     json_writer_t w;
     mcpi_call_t c;
     size_t mark;
     bool answered;
-    if (!arguments_valid(srv, in, scratch, text_scratch, body, out) || !json_w_init(&w, body)) {
-        return refuse(body, out);
+    if (!arguments_valid(srv, in, scratch, out) || !json_w_init(&w, scratch->body)) {
+        return refuse(scratch != NULL ? scratch->body : NULL, out);
     }
-    mark = core_arena_mark(scratch);
-    call_init(&c, srv, in, scratch, text_scratch, &w);
+    mark = core_arena_mark(scratch->arena);
+    call_init(&c, srv, in, scratch);
+    c.w = &w;
     respond(&c);
-    answered = finish(&c, body, out);
-    if (!core_arena_reset_to(scratch, mark)) {
-        return refuse(body, out);
+    answered = finish(&c, scratch->body, out);
+    if (!core_arena_reset_to(scratch->arena, mark)) {
+        return refuse(scratch->body, out);
     }
     return answered;
 }

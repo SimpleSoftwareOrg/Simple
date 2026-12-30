@@ -9,7 +9,8 @@
 core_str_t fx_s(const char *c);
 const mcp_server_t *fx_server(void);
 const mcp_server_t *fx_server_bare(void);
-bool fx_post(const mcp_server_t *srv, const char *version, const char *method, const char *name, const char *body);
+mcp_in_t fx_in(const char *version, const char *method, const char *name, const char *body);
+bool fx_post(const mcp_server_t *srv, mcp_in_t in);
 uint16_t fx_status(void);
 size_t fx_arena_used(void);
 core_str_t fx_body(void);
@@ -32,7 +33,7 @@ static const char k_meta[] = "\"_meta\":{\"io.modelcontextprotocol/protocolVersi
 
 static const json_value_t *modern(ctest_t *t, const char *method, const char *name, const char *head) {
     const json_value_t *root;
-    CHECK(t, fx_post(fx_server(), k_modern, method, name, fx_join(head, k_meta, "}}")));
+    CHECK(t, fx_post(fx_server(), fx_in(k_modern, method, name, fx_join(head, k_meta, "}}"))));
     root = fx_root();
     CHECK(t, root != NULL);
     return root;
@@ -41,7 +42,7 @@ static const json_value_t *modern(ctest_t *t, const char *method, const char *na
 static const json_value_t *discover(ctest_t *t, const mcp_server_t *srv) {
     static const char head[] = "{\"jsonrpc\":\"2.0\",\"id\":\"discover-1\",\"method\":\"server/discover\",\"params\":{";
     const json_value_t *root;
-    CHECK(t, fx_post(srv, k_modern, "server/discover", NULL, fx_join(head, k_meta, "}}")));
+    CHECK(t, fx_post(srv, fx_in(k_modern, "server/discover", NULL, fx_join(head, k_meta, "}}"))));
     CHECK_EQ_I64(t, fx_status(), 200);
     root = fx_root();
     CHECK(t, fx_is_result(root));
@@ -115,15 +116,8 @@ static void t_tools_list_writes_title_and_description_only_when_set(ctest_t *t) 
     CHECK_EQ_U64(t, fx_len(root, "result>tools>1"), 3);
 }
 
-static void t_tools_list_reemits_the_input_schema_compactly_field_by_field(ctest_t *t) {
-    const json_value_t *s = fx_at(tools_list(t), "result>tools>1>inputSchema");
+static void check_lookup_schema_tail(ctest_t *t, const json_value_t *s) {
     core_str_t num = {NULL, 0};
-    CHECK_EQ_U64(t, json_len(s), 4);
-    CHECK(t, fx_str_is(s, "type", "object"));
-    CHECK(t, fx_str_is(s, "properties>q>type", "string"));
-    CHECK_EQ_U64(t, fx_len(s, "properties>q>enum"), 2);
-    CHECK(t, fx_str_is(s, "properties>q>enum>0", "a"));
-    CHECK(t, fx_str_is(s, "properties>q>enum>1", "b"));
     CHECK(t, json_number_text(fx_at(s, "properties>n>minimum"), &num) && core_str_eq(num, fx_s("-1.5e3")));
     CHECK_EQ_I64(t, fx_type(s, "properties>n>nullable"), JSON_NULL);
     CHECK(t, fx_bool_is(s, "properties>n>deprecated", false));
@@ -131,6 +125,17 @@ static void t_tools_list_reemits_the_input_schema_compactly_field_by_field(ctest
     CHECK(t, fx_bool_is(s, "additionalProperties", false));
     CHECK(t, memchr(fx_body().ptr, '\n', fx_body().len) == NULL);
     CHECK(t, core_str_find(fx_body(), fx_s("\"inputSchema\":{\"type\":\"object\",\"properties\":{\"q\":")) != SIZE_MAX);
+}
+
+static void t_tools_list_reemits_the_input_schema_compactly_field_by_field(ctest_t *t) {
+    const json_value_t *s = fx_at(tools_list(t), "result>tools>1>inputSchema");
+    CHECK_EQ_U64(t, json_len(s), 4);
+    CHECK(t, fx_str_is(s, "type", "object"));
+    CHECK(t, fx_str_is(s, "properties>q>type", "string"));
+    CHECK_EQ_U64(t, fx_len(s, "properties>q>enum"), 2);
+    CHECK(t, fx_str_is(s, "properties>q>enum>0", "a"));
+    CHECK(t, fx_str_is(s, "properties>q>enum>1", "b"));
+    check_lookup_schema_tail(t, s);
 }
 
 static void t_tools_call_adds_result_type_complete(ctest_t *t) {

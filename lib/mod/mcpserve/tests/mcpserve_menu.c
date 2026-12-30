@@ -216,6 +216,7 @@ uint32_t menu_oracle_answer(const mcp_in_t *request, const menu_oracle_mode *mod
     core_buf_t text;
     core_buf_t body;
     mcp_out_t out = {0, false};
+    mcp_scratch_t scratch;
     oracle_mode = mode;
     oracle_tool_index = UINT32_MAX;
     CORE_BUF_START(&oracle_args_buf, oracle_args);
@@ -223,7 +224,8 @@ uint32_t menu_oracle_answer(const mcp_in_t *request, const menu_oracle_mode *mod
         !core_buf_init(&text, oracle_text, sizeof oracle_text) || !core_buf_init(&body, oracle_body, sizeof oracle_body)) {
         return 0;
     }
-    if (!mcp_handle(menu_oracle(), request, &arena, &text, &body, &out)) {
+    scratch = (mcp_scratch_t){&arena, &text, &body};
+    if (!mcp_handle(menu_oracle(), request, &scratch, &out)) {
         return oracle_write((mcp_out_t){500, false}, (core_str_t){NULL, 0}, answer, room);
     }
     return oracle_write(out, core_buf_str(&body), answer, room);

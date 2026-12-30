@@ -206,12 +206,14 @@ uint32_t reply_menu_oracle_answer(const mcp_in_t *request, const menu_oracle_mod
     core_buf_t text;
     core_buf_t body;
     mcp_out_t out = {0, false};
+    mcp_scratch_t scratch;
     oracle_mode = mode;
     if (!core_arena_init(&arena, oracle_arena, sizeof oracle_arena) ||
         !core_buf_init(&text, oracle_text, sizeof oracle_text) || !core_buf_init(&body, oracle_body, sizeof oracle_body)) {
         return 0;
     }
-    if (!mcp_handle(reply_menu_oracle(), request, &arena, &text, &body, &out)) {
+    scratch = (mcp_scratch_t){&arena, &text, &body};
+    if (!mcp_handle(reply_menu_oracle(), request, &scratch, &out)) {
         return oracle_write((mcp_out_t){500, false}, (core_str_t){NULL, 0}, answer, room);
     }
     return oracle_write(out, core_buf_str(&body), answer, room);
