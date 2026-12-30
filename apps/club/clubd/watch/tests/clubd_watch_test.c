@@ -115,7 +115,7 @@ static void t_the_usual_growth_is_the_middle_of_six_known_days(ctest_t *test) {
 
 static watchbook_state month;
 
-__attribute__((noinline)) static uint32_t begun_now(int64_t now_us) {
+__attribute__((noinline)) static uint32_t begun_now(int64_t now_us, uint8_t rule) {
     static const uint8_t program[NOTIFY_WATCH_PROGRAM_BYTES] = {1};
     watchrules_change change;
     notify_watch event;
@@ -124,7 +124,7 @@ __attribute__((noinline)) static uint32_t begun_now(int64_t now_us) {
     for (uint32_t turn = 0; turn < CHANGES_MOST && watchrules_next(&month, &figures, &change); turn++) {
         const uint16_t kind = watchrules_event(&change, program, &event);
         watchbook_kit_fold(&month, &(ev_head){.kind = kind, .time_us = now_us}, &event, change.subject);
-        begun += change.rule == NOTIFY_WATCH_GROWTH && !change.over ? 1u : 0u;
+        begun += change.rule == rule && !change.over ? 1u : 0u;
     }
     return begun;
 }
@@ -140,7 +140,7 @@ static uint32_t alarms_of_a_month(const uint64_t megabytes[2], int64_t between_h
         const int64_t now_us = (TODAY * INT64_C(24) + hour) * HOUR_US + 1;
         const timelife size = {.kind = TIMELIFE_SIZE, .began_us = now_us, .log_bytes = bytes};
         if (hour % between_h == 0) timesums_live(&sums, &size);
-        begun += begun_now(now_us + SECOND_US);
+        begun += begun_now(now_us + SECOND_US, NOTIFY_WATCH_GROWTH);
         bytes += (day < TIMESUMS_DAYS ? 50 : megabytes[day % 2]) * MEGA / DAY_HOURS;
     }
     return begun;
@@ -151,6 +151,27 @@ static void t_a_month_that_goes_up_and_down_is_few_alarms(ctest_t *test) {
     CHECK_EQ_U64(test, alarms_of_a_month((const uint64_t[2]){52, 52}, 37), 0);
     CHECK_EQ_U64(test, alarms_of_a_month((const uint64_t[2]){200, 200}, 1), 1);
     CHECK_EQ_U64(test, alarms_of_a_month((const uint64_t[2]){90, 40}, 1), 3);
+}
+
+static void looked(int64_t began_us, timerow_end ended, uint32_t whole_us, uint32_t longest_us) {
+    timerow row = {.kind = TIMEROW_PAGE, .ended = ended & UINT8_MAX, .status = 200, .began_us = began_us, .whole_us = whole_us, .longest_us = longest_us};
+    timerow_name(&row, core_str_from_cstr("tonight"));
+    timesums_add(&sums, &row);
+}
+
+static uint32_t failed_alarms_after(uint32_t looks, uint32_t whole_us, uint32_t longest_us) {
+    memset(&sums, 0, sizeof sums);
+    memset(&month, 0, sizeof month);
+    for (int64_t back = TIMESUMS_DAYS - 1; back >= 0; back--) looked(NOW_US - back * DAY_HOURS * HOUR_US, TIMEROW_WHOLE, 900, 0);
+    for (uint32_t look = 0; look < looks; look++) looked(NOW_US + look, look % 2 == 0 ? TIMEROW_CUT : TIMEROW_UNANSWERED, whole_us, longest_us);
+    return begun_now(NOW_US + 60 * SECOND_US, NOTIFY_WATCH_FAILED);
+}
+
+static void t_one_long_stall_rings_and_people_who_tap_on_do_not(ctest_t *test) {
+    CHECK_EQ_U64(test, failed_alarms_after(6, 900, 30000000), 1);
+    CHECK_EQ_U64(test, failed_alarms_after(6, 20000000, 0), 1);
+    CHECK_EQ_U64(test, failed_alarms_after(6, 2000000, 0), 0);
+    CHECK_EQ_U64(test, failed_alarms_after(40, 2000000, 100000), 0);
 }
 
 static void t_a_clock_behind_the_sums_knows_nothing(ctest_t *test) {
@@ -261,6 +282,7 @@ CTEST_SUITE("clubd_watch",
             {"the_usual_growth_is_the_middle_of_six_known_days", t_the_usual_growth_is_the_middle_of_six_known_days},
             {"the_days_tell_how_the_file_grew", t_the_days_tell_how_the_file_grew},
             {"a_month_that_goes_up_and_down_is_few_alarms", t_a_month_that_goes_up_and_down_is_few_alarms},
+            {"one_long_stall_rings_and_people_who_tap_on_do_not", t_one_long_stall_rings_and_people_who_tap_on_do_not},
             {"a_clock_behind_the_sums_knows_nothing", t_a_clock_behind_the_sums_knows_nothing},
             {"every_table_is_counted_once_an_hour_in_pieces", t_every_table_is_counted_once_an_hour_in_pieces},
             {"a_slow_program_opens_an_alarm_once", t_a_slow_program_opens_an_alarm_once},
