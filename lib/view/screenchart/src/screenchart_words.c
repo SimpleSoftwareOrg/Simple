@@ -60,7 +60,7 @@ static void words_put_cut(core_buf_t *out, core_str_t text) {
         core_buf_put_str(out, text);
         return;
     }
-    while (most > 0 && (text.ptr[most] & WORDS_AFTER_FIRST) == WORDS_AFTER) most--;
+    while (most > 0 && ((unsigned char)text.ptr[most] & WORDS_AFTER_FIRST) == WORDS_AFTER) most--;
     core_buf_put_str(out, (core_str_t){text.ptr, most});
     words_put(out, "\xE2\x80\xA6");
 }
