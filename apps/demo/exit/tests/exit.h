@@ -119,6 +119,10 @@ extern rawfile_guard exit_guard;
 extern exit_record exit_records[EXIT_RECORDS];
 extern demo_load_ask exit_scenario[EXIT_ASKS];
 
+void exit_need(bool holds);
+__attribute__((warn_unused_result)) bool exit_simfs_dead(void);
+void exit_die_at(uint64_t step);
+void exit_revive(void);
 void exit_reset(void);
 __attribute__((warn_unused_result)) evhost_config exit_config(const ev_application *application);
 __attribute__((warn_unused_result)) evhost_config exit_second_config(const ev_application *application);
@@ -143,7 +147,8 @@ __attribute__((warn_unused_result)) demo_load_ask exit_ask_of(uint32_t request, 
 
 void exit_driver_clear(void);
 __attribute__((warn_unused_result)) evhost_outlet exit_driver_outlet(void);
-__attribute__((warn_unused_result)) uint32_t exit_deliveries_of(uint16_t system, uint64_t seq, bool *again_seen);
+__attribute__((warn_unused_result)) uint32_t exit_deliveries_of(uint16_t system, uint64_t seq);
+__attribute__((warn_unused_result)) bool exit_delivered_again(uint16_t system, uint64_t seq);
 
 __attribute__((warn_unused_result)) uint32_t exit_walk(void);
 __attribute__((warn_unused_result)) uint32_t exit_find(uint32_t count, uint16_t system, uint64_t seq);

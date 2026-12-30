@@ -74,7 +74,7 @@ void view_bench_now(int64_t seconds);
 void view_bench_time_unknown(void);
 __attribute__((warn_unused_result)) bool feedback_view_bench_person(uint32_t number, const char *name);
 void feedback_view_bench_stored_people_count(uint32_t count);
-void view_bench_name_byte(uint32_t number, unsigned value);
+void view_bench_name_byte(uint32_t number, char value);
 __attribute__((warn_unused_result)) requests_book *view_bench_book_mut(void);
 __attribute__((warn_unused_result)) const requests_book *feedback_view_bench_book(void);
 __attribute__((warn_unused_result)) const venue_people_people *feedback_view_bench_people(void);

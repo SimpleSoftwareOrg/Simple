@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { LAST_DAY = 84005, DAY_S = 86400 };
 
@@ -43,7 +44,7 @@ static uint64_t magnitude(int64_t value) {
 
 static void put_magnitude(vm_result *result, uint64_t cents) {
     char digits[40];
-    int length = snprintf(digits, sizeof digits, "%llu.%02u", (unsigned long long)(cents / 100u), (unsigned)(cents % 100u));
+    int length = snprintf(digits, sizeof digits, "%llu.%02u", (unsigned long long)(cents / 100u), testfit_u32(cents % 100u));
     vm_put_bytes(result, digits, (size_t)length);
 }
 
@@ -83,7 +84,7 @@ void vm_put_percent(vm_result *result, int64_t difference, int64_t expected) {
     }
     tenths = tenths_of(magnitude(difference), (uint64_t)expected);
     length = snprintf(digits, sizeof digits, "%c%llu.%u%%", difference < 0 ? '-' : '+', (unsigned long long)(tenths / 10u),
-                      (unsigned)(tenths % 10u));
+                      testfit_u32(tenths % 10u));
     vm_put_bytes(result, digits, (size_t)length);
 }
 
@@ -112,7 +113,7 @@ void vm_put_time(vm_result *result, int64_t utc) {
     day = eutime_local_day(clamped, VM_OFFSET_S);
     second = clamped + eutime_offset_s(clamped, VM_OFFSET_S) - (int64_t)day * DAY_S;
     vm_put_date(result, day);
-    (void)snprintf(clock, sizeof clock, " %02d:%02d", (int)(second / 3600), (int)(second % 3600 / 60));
+    (void)snprintf(clock, sizeof clock, " %02d:%02d", testfit_signed_i32(second / 3600), testfit_signed_i32(second % 3600 / 60));
     view_money_vm_put(result, clock);
 }
 
@@ -231,7 +232,7 @@ static void pick_events(const vm_input *input, vm_night *view) {
     }
 }
 
-static int state_of(const vm_input *input, const vm_night *view) {
+static vm_night_state state_of(const vm_input *input, const vm_night *view) {
     if (view->record != NULL && view->record->source == MONEY_SOURCE_TOTALS) return VM_IMPORTED;
     if (view->final) return view->record != NULL ? VM_FINAL : VM_FINAL_EMPTY;
     if (!view->started && view->record == NULL) return VM_NOT_STARTED;

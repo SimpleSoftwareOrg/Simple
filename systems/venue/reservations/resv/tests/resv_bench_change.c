@@ -7,7 +7,7 @@ enum { PAYLOAD_BYTES = 2048 };
 
 static _Alignas(8) unsigned char requested_buffer[PAYLOAD_BYTES];
 static char fill_buffers[2][BENCH_TEXT_MAX + 1];
-static unsigned fill_turn;
+static uint32_t fill_turn;
 static resv_view_row view_row;
 
 static resv_request request_of(unsigned resv, uint8_t kind, uint8_t fields) {
@@ -21,20 +21,20 @@ static resv_request request_of(unsigned resv, uint8_t kind, uint8_t fields) {
     return request;
 }
 
-resv_request bench_update(unsigned resv, uint8_t fields, const char *table, uint8_t party) {
+resv_request bench_update(uint32_t resv, uint8_t fields, const char *table, uint8_t party) {
     resv_request request = request_of(resv, RESERVATIONS_KIND_UPDATE, fields);
     if ((fields & RESERVATIONS_CHANGE_TABLE) != 0) resv_bench_table(request.table, table);
     if ((fields & RESERVATIONS_CHANGE_PARTY) != 0) request.party = party;
     return request;
 }
 
-resv_request bench_cancel(unsigned resv) {
+resv_request bench_cancel(uint32_t resv) {
     resv_request request = request_of(resv, RESERVATIONS_KIND_CANCEL, RESERVATIONS_CHANGE_STATUS);
     request.texts = RESERVATIONS_TEXT_BIT_REASON;
     return request;
 }
 
-resv_request bench_reinstate(unsigned resv) {
+resv_request bench_reinstate(uint32_t resv) {
     return request_of(resv, RESERVATIONS_KIND_REINSTATE, RESERVATIONS_CHANGE_STATUS);
 }
 
@@ -131,7 +131,7 @@ uint32_t resv_bench_tick(void) {
     return bench_send(RESERVATIONS_CLOCK_TICK, &tick, sizeof tick);
 }
 
-const resv_record *bench_mirror(unsigned resv) {
+const resv_record *bench_mirror(uint32_t resv) {
     uint8_t identity[16];
     bench_id(identity, resv);
     for (size_t index = 0; index < RESV_RECORDS_CAP; index++) {
@@ -148,7 +148,7 @@ const resv_view_row *resv_bench_view(uint32_t resv) {
     return &view_row;
 }
 
-core_str_t bench_text(unsigned resv, uint8_t field) {
+core_str_t bench_text(uint32_t resv, uint8_t field) {
     uint8_t identity[16];
     bench_id(identity, resv);
     return resv_view_text(resv_bench_book(), identity, field);

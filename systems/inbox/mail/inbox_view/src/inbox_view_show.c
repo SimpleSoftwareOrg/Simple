@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/units.h"
 #include "systems/inbox/mail/inbox_view/src/inbox_view_internal.h"
 
@@ -110,12 +111,10 @@ static void inbox_view_put_audit_inline(const inbox_view_ctx *ctx, const inbox_v
                                         uint32_t matching) {
     inbox_view_writer writer;
     uint32_t shown;
-    uint16_t rows_u16 = 0;
     inbox_view_writer_init(&writer, ctx->scratch->blob, INBOX_VIEW_INLINE_BYTES);
     inbox_view_put_audit_header(&writer, ctx->audit, filter->show_refused != 0U, matching);
     shown = inbox_view_append_audit_inline(ctx, filter, &writer);
-    (void)inbox_view_narrow_u16(shown, &rows_u16);
-    inbox_view_reply_buf(ctx, writer.bytes, writer.used, rows_u16);
+    inbox_view_reply_buf(ctx, writer.bytes, writer.used, core_at_most_u16(shown, UINT16_MAX));
 }
 
 void inbox_view_render_audit(const inbox_view_ctx *ctx) {

@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/bank/view_card/src/view_card_glue.h"
 
@@ -74,7 +75,7 @@ static view_card_subject view_card_subject_of(const ev_view *view, const bank_an
 
 void view_card_on_answered(const ev_view *view, const ev_head *head, const bank_answered_card *event, ev_out *out) {
     view_card_subject subject = view_card_subject_of(view, event, head->time_us, out);
-    view_card_plan plan = view_card_plan_for(&subject, (uint32_t)subject.text.len);
+    view_card_plan plan = view_card_plan_for(&subject, core_at_most_u32(subject.text.len, UINT32_MAX));
     rows_reply reply = {.fill = plan.fill, .subject = &subject, .is_error = plan.is_error};
     call_reply fixed = {0};
     uint32_t bytes = rows_prepare(&reply, event->call.ticket.conn, &fixed);

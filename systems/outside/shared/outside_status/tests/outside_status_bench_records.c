@@ -11,7 +11,7 @@ static void pack(outside_status_bench_sample *sample, uint16_t kind, const void 
     memcpy(sample->bytes, record, size);
 }
 
-void outside_status_bench_start_sample(unsigned adapter, uint32_t call, outside_status_bench_sample *sample) {
+void outside_status_bench_start_sample(uint32_t adapter, uint32_t call, outside_status_bench_sample *sample) {
     icash_started icash = {.call = call, .operation = ICASH_OP_ITEMS};
     d1_started website = {.call = call, .operation = D1_OP_EVENTS};
     viva_started viva = {.call = call, .operation = VIVA_OP_SALES};
@@ -53,7 +53,7 @@ static void fetch_end(const outside_status_bench_result *end, outside_status_ben
     pack(sample, SYNC_SIGNIN_FETCH_STATUS, &status, sizeof status);
 }
 
-void outside_status_bench_end_sample(unsigned adapter, const outside_status_bench_result *end,
+void outside_status_bench_end_sample(uint32_t adapter, const outside_status_bench_result *end,
                                      outside_status_bench_sample *sample) {
     memset(sample, 0, sizeof *sample);
     if (adapter == OUTSIDE_STATUS_ICASH) icash_end(end, sample);
@@ -67,13 +67,13 @@ static bool fold_sample(const outside_status_bench_sample *sample, int64_t time_
     return outside_status_bench_fold_at(sample->kind, sample->bytes, sample->length, time_us) == EVTEST_OK;
 }
 
-bool outside_status_bench_start(unsigned adapter, uint32_t call, int64_t seconds) {
+bool outside_status_bench_start(uint32_t adapter, uint32_t call, int64_t seconds) {
     outside_status_bench_sample sample;
     outside_status_bench_start_sample(adapter, call, &sample);
     return fold_sample(&sample, outside_status_bench_us(seconds));
 }
 
-bool outside_status_bench_end(unsigned adapter, const outside_status_bench_result *end) {
+bool outside_status_bench_end(uint32_t adapter, const outside_status_bench_result *end) {
     outside_status_bench_sample sample;
     outside_status_bench_end_sample(adapter, end, &sample);
     return fold_sample(&sample, end->time_us);

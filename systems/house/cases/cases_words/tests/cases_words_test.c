@@ -34,6 +34,16 @@ static void t_texts_hold_utf8_and_only_long_texts_hold_line_breaks(ctest_t *test
     CHECK(test, cases_words_text_holds((core_str_t){NULL, 0}, false));
 }
 
+static void t_an_empty_text_is_given_and_an_absent_one_is_not(ctest_t *test) {
+    cases_words_text_rule rule = {.name = "what", .wrong = "what must be at most 4 bytes", .most = 4};
+    core_str_t what = {0};
+    CHECK(test, opened("{\"what\":\"\"}"));
+    what = cases_words_text(&reader, &rule);
+    CHECK(test, what.ptr != NULL && what.len == 0u);
+    CHECK(test, opened("{}"));
+    CHECK(test, cases_words_text(&reader, &rule).ptr == NULL && !args_failing(&reader));
+}
+
 static void t_days_and_years_follow_the_venue_clock(ctest_t *test) {
     CHECK_EQ_I64(test, cases_words_today((int64_t)1797199199 * 1000000), DAY_2026_12_14 - 1);
     CHECK_EQ_I64(test, cases_words_today((int64_t)1797199200 * 1000000), DAY_2026_12_14);
@@ -47,14 +57,14 @@ static void t_the_club_night_runs_from_noon_to_noon(ctest_t *test) {
 }
 
 static void t_ids_and_days_are_read_with_their_limits(ctest_t *test) {
-    uint32_t value = 0;
     int32_t day = 0;
     CHECK(test, opened("{\"case\":7,\"due\":\"2026-12-14\",\"offset\":1025}"));
-    CHECK_EQ_I64(test, cases_words_id(&reader, "case", true, &value), ARGS_GIVEN);
-    CHECK_EQ_U64(test, value, 7);
+    CHECK_EQ_U64(test, cases_words_id(&reader, "case", true), 7);
     CHECK_EQ_I64(test, cases_words_day(&reader, "due", &day), ARGS_GIVEN);
     CHECK_EQ_I64(test, day, DAY_2026_12_14);
-    CHECK_EQ_I64(test, cases_words_offset(&reader, &value), ARGS_FAILED);
+    CHECK_EQ_U64(test, cases_words_id(&reader, "profile", false), 0);
+    CHECK(test, !args_failing(&reader));
+    CHECK_EQ_U64(test, cases_words_offset(&reader), 0);
     CHECK_EQ_STR(test, said(), "offset must be a number from 0 to 1024");
 }
 
@@ -69,36 +79,37 @@ static void t_choices_texts_and_flags_are_read_by_name(ctest_t *test) {
     cases_words_choice choice = {.name = "level", .words = levels, .wrong = "level must be view or contribute", .count = 2, .first = 1};
     cases_words_text_rule rule = {.name = "what", .wrong = "what must be 1 to 4 bytes", .least = 1, .most = 4};
     core_str_t what = {0};
-    bool done = false;
     CHECK(test, opened("{\"level\":\"contribute\",\"what\":\"Ring\",\"done\":true}"));
     CHECK_EQ_U64(test, cases_words_pick(&reader, &choice), 2);
-    CHECK_EQ_I64(test, cases_words_text(&reader, &rule, &what), ARGS_GIVEN);
+    what = cases_words_text(&reader, &rule);
     CHECK(test, what.len == 4u && memcmp(what.ptr, "Ring", 4) == 0);
-    CHECK_EQ_I64(test, cases_words_flag(&reader, "done", &done), ARGS_GIVEN);
-    CHECK(test, done);
+    CHECK(test, cases_words_flag(&reader, "done", false) && cases_words_flag(&reader, "related", true));
+    CHECK(test, !cases_words_flag(&reader, "related", false) && !args_failing(&reader));
 }
 
 static void t_a_long_text_and_a_wrong_choice_are_refused(ctest_t *test) {
     cases_words_choice choice = {.name = "level", .words = levels, .wrong = "level must be view or contribute", .count = 2, .first = 1};
     cases_words_text_rule rule = {.name = "what", .wrong = "what must be 1 to 4 bytes", .least = 1, .most = 4};
-    core_str_t what = {0};
     CHECK(test, opened("{\"level\":\"boss\",\"what\":\"Ring twice\"}"));
     CHECK_EQ_U64(test, cases_words_pick(&reader, &choice), 0);
-    CHECK_EQ_I64(test, cases_words_text(&reader, &rule, &what), ARGS_FAILED);
+    CHECK(test, cases_words_text(&reader, &rule).ptr == NULL && args_failing(&reader));
     CHECK(test, strstr(said(), "level must be view or contribute") != NULL);
+    CHECK(test, opened("{\"what\":\"Ring twice\"}"));
+    CHECK(test, cases_words_text(&reader, &rule).ptr == NULL);
+    CHECK_EQ_STR(test, said(), "what must be 1 to 4 bytes");
 }
 
 static void t_a_flag_that_is_no_flag_is_refused_by_its_name(ctest_t *test) {
-    bool flag = false;
     CHECK(test, opened("{\"done\":5}"));
-    CHECK_EQ_I64(test, cases_words_flag(&reader, "done", &flag), ARGS_FAILED);
+    CHECK(test, cases_words_flag(&reader, "done", true) && args_failing(&reader));
     CHECK_EQ_STR(test, said(), "done must be true or false");
     CHECK(test, opened("{\"related\":5}"));
-    CHECK_EQ_I64(test, cases_words_flag(&reader, "related", &flag), ARGS_FAILED);
+    CHECK(test, !cases_words_flag(&reader, "related", false) && args_failing(&reader));
     CHECK_EQ_STR(test, said(), "related must be true or false");
 }
 
 CTEST_SUITE("cases_words", {"texts_hold_utf8_and_only_long_texts_hold_line_breaks", t_texts_hold_utf8_and_only_long_texts_hold_line_breaks},
+            {"an_empty_text_is_given_and_an_absent_one_is_not", t_an_empty_text_is_given_and_an_absent_one_is_not},
             {"days_and_years_follow_the_venue_clock", t_days_and_years_follow_the_venue_clock},
             {"the_club_night_runs_from_noon_to_noon", t_the_club_night_runs_from_noon_to_noon},
             {"ids_and_days_are_read_with_their_limits", t_ids_and_days_are_read_with_their_limits},

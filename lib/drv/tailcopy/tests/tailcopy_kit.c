@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/drv/tailcopy/tests/tailcopy_kit.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { KIT_STEP_MS = 100, KIT_JUMP_MS = 60000, KIT_TURN_FRAMES = 1000, KIT_PAT_MOD = 251 };
 
@@ -320,9 +321,9 @@ void tailcopy_kit_reset(tailcopy_kit_world *world, uint32_t machines_mask) {
         world->disks[idx].folder_dev = 1u;
         world->disks[idx].copies_dev = 2u;
         world->peers[idx] = machines_mask;
-        (void)simfs_init(&world->books[idx], world->storage[idx], TAILCOPY_KIT_BOOK, 4u, 4000000u);
+        testfit_sure(simfs_init(&world->books[idx], world->storage[idx], TAILCOPY_KIT_BOOK, 4u, 4000000u));
     }
-    for (uint32_t idx = 1; idx <= TAILCOPY_KIT_MACHINES; idx++) (void)tailcopy_kit_start(world, idx);
+    for (uint32_t idx = 1; idx <= TAILCOPY_KIT_MACHINES; idx++) testfit_sure(tailcopy_kit_start(world, idx) == TAILCOPY_OK);
 }
 
 void tailcopy_kit_connect_all(tailcopy_kit_world *world) {
@@ -353,7 +354,7 @@ static void kit_advance(tailcopy_kit_world *world, uint64_t span_ms, uint64_t ch
     while (left > 0u) {
         uint64_t step = left < chunk_ms ? left : chunk_ms;
         for (uint32_t idx = 0; idx < TAILCOPY_KIT_MACHINES; idx++) {
-            (void)tailcopy_turn(&world->copies[idx], world->now_ms, KIT_TURN_FRAMES);
+            testfit_sure(tailcopy_turn(&world->copies[idx], world->now_ms, KIT_TURN_FRAMES) <= KIT_TURN_FRAMES);
             tailcopy_kit_deliver(world);
         }
         world->now_ms += step;
@@ -401,7 +402,8 @@ bool tailcopy_kit_put_pat(tailcopy_kit_disk *disk, int32_t folder, core_str_t pa
 }
 
 bool tailcopy_kit_replace(tailcopy_kit_disk *disk, int32_t folder, core_str_t path, tailcopy_kit_blob blob) {
-    (void)tailcopy_kit_erase(disk, folder, path);
+    uint32_t idx = kit_find(disk, folder, path);
+    if (idx != TAILCOPY_KIT_FILES) disk->files[idx].used = false;
     return tailcopy_kit_put(disk, folder, path, blob);
 }
 

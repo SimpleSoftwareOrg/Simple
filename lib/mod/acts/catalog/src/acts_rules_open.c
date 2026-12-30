@@ -1,10 +1,11 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "lib/mod/acts/catalog/acts_rules.h"
 
-static const int64_t wait_us = (int64_t)ACTS_WAIT_DAYS * 86400 * 1000000;
-static const int64_t use_us = (int64_t)ACTS_USE_MINUTES * 60 * 1000000;
+static const int64_t wait_us = (int64_t)ACTS_WAIT_DAYS * CORE_SECONDS_PER_DAY * CORE_MICROS_PER_SECOND;
+static const int64_t use_us = (int64_t)ACTS_USE_MINUTES * CORE_SECONDS_PER_MINUTE * CORE_MICROS_PER_SECOND;
 
 uint32_t acts_held(const acts_waiting *waiting) {
     return waiting->count < ACTS_OPEN_MOST ? waiting->count : ACTS_OPEN_MOST;

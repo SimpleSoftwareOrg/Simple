@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/inbox/mail/inbox_ask/tests/inbox_ask_bench.h"
 #include "lib/view/rows/rows.h"
 
@@ -126,7 +127,7 @@ bool inbox_ask_bench_open(inbox_ask_bench *bench) {
 }
 
 void inbox_ask_bench_reset(inbox_ask_bench *bench) {
-    (void)inbox_ask_bench_open(bench);
+    testfit_sure(inbox_ask_bench_open(bench));
 }
 
 static bool inbox_ask_bench_reply_bytes(const core_buf_t *render, uint32_t *bytes) {

@@ -109,7 +109,7 @@ bool run_emit_capture_for_step(uint16_t step_index, ev_out *out) {
     return run_emit_guest_screen_wanted(out, &event);
 }
 
-static bool run_emit_step_start_row(ev_out *out, uint32_t run_id, uint16_t step_index,
+static void run_emit_step_start_row(ev_out *out, uint32_t run_id, uint16_t step_index,
                                     const work_step *step) {
     work_step_started event = {0};
     event.run_id = run_id;
@@ -117,7 +117,7 @@ static bool run_emit_step_start_row(ev_out *out, uint32_t run_id, uint16_t step_
     event.step_kind = step->kind;
     event.phase = run_step_start_phase(step);
     event.attempt = 1;
-    return run_emit_work_step_started(out, &event);
+    run_emit_work_step_started(out, &event);
 }
 
 static void run_emit_unstarted_stop_ctx(const run_stop_ctx *ctx, ev_out *out, uint16_t step_index,
@@ -165,7 +165,7 @@ void run_advance_to_step(const run_state *state, uint16_t step_index, ev_out *ou
         run_emit_gate_decision(state, out, step_index, state->active_flags);
         return;
     }
-    (void)run_emit_step_start_row(out, state->run_id, step_index, &state->steps[step_index]);
+    run_emit_step_start_row(out, state->run_id, step_index, &state->steps[step_index]);
     if (!run_emit_input_for_step(state, step_index, out)) return;
     run_wake_after_step(state, out);
 }
@@ -183,7 +183,7 @@ void run_start_step_after_wanted(const run_state *state, const work_run_started 
         run_emit_gate_decision_ctx(&ctx, out, 0u, started->flags);
         return;
     }
-    (void)run_emit_step_start_row(out, started->run_id, 0u, &state->steps[0]);
+    run_emit_step_start_row(out, started->run_id, 0u, &state->steps[0]);
     if (!run_emit_step_input(state, &ctx, 0u, out)) return;
     run_wake_after_step(state, out);
 }
@@ -192,15 +192,19 @@ void run_retry_step(const run_state *state, uint32_t attempt, ev_out *out) {
     work_step_started event = {0};
     uint8_t step_kind;
     if (state->step_index >= RUN_MAX_STEPS || !run_step_kind_ok(state->steps[state->step_index].kind)) return;
+    if (!run_plan_step_runnable(state, state->step_index)) {
+        run_stop_spec stop = {WORK_STEP_RES_STOPPED, WORK_RESULT_STOPPED, WORK_STOP_UNEXPECTED_SCREEN, WORK_NEXT_PERSON};
+        run_emit_stop(state, out, state->step_index, stop);
+        return;
+    }
     step_kind = state->steps[state->step_index].kind;
     event.run_id = state->run_id;
     event.step_index = state->step_index;
     event.step_kind = step_kind;
     event.phase = run_step_start_phase(&state->steps[state->step_index]);
     event.attempt = attempt;
-    (void)run_emit_work_step_started(out, &event);
-    (void)run_emit_input_for_step(state, state->step_index, out);
-    run_wake_after_step(state, out);
+    run_emit_work_step_started(out, &event);
+    if (run_emit_input_for_step(state, state->step_index, out)) run_wake_after_step(state, out);
 }
 
 

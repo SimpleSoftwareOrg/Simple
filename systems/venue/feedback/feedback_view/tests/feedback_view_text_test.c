@@ -24,11 +24,12 @@ static bool seeded(void) {
 
 static void put_byte(unsigned value) {
     requests_book *book = view_bench_book_mut();
-    book->request[0].title[1] = (char)value;
-    book->body_pool[book->request[0].body_at + 1u] = (char)value;
-    book->comment_pool[book->comment[0].text_at + 1u] = (char)value;
-    book->change[0].note[1] = (char)value;
-    if (value != 0) view_bench_name_byte(VB_MIRA, value);
+    char byte = (char)value;
+    book->request[0].title[1] = byte;
+    book->body_pool[book->request[0].body_at + 1u] = byte;
+    book->comment_pool[book->comment[0].text_at + 1u] = byte;
+    book->change[0].note[1] = byte;
+    if (byte != 0) view_bench_name_byte(VB_MIRA, byte);
 }
 
 static bool shown_text(const feedback_answered *answered, core_str_t *text) {

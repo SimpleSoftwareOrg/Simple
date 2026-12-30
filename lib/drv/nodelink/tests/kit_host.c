@@ -2,6 +2,7 @@
 
 #include "lib/drv/nodelink/tests/kit.h"
 #include "lib/sim/simrng/simrng.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     KIT_MEMORY_BYTES = 512 * 1024,
@@ -98,7 +99,7 @@ void kit_reset(void) {
     kit_guard.poisoned = false;
     kit_locked = false;
     kit.watched = (1u << KIT_NODES) - 1u;
-    (void)simfs_init(&kit.files, kit_disk, sizeof kit_disk, 4, KIT_DATA_BYTES);
+    testfit_sure(simfs_init(&kit.files, kit_disk, sizeof kit_disk, 4, KIT_DATA_BYTES));
     simclock_init(&kit.clock, KIT_START_MS);
     simclock_wall_set(&kit.clock, 1700000000, 0);
     simrng_seed(&kit_random, 42);

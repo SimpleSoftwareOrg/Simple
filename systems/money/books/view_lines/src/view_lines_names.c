@@ -9,7 +9,7 @@ core_str_t view_lines_label_of(const books_bankbook_account_set *held) {
 
 uint16_t view_lines_currency_of(const bankbook_book *book, uint32_t account) {
     const books_bankbook_account_set *held = bankbook_account(book, account);
-    return held == NULL ? (uint16_t)VIEW_LINES_CURRENCY_EUR : held->currency;
+    return held == NULL ? VIEW_LINES_CURRENCY_EUR : held->currency;
 }
 
 void view_lines_put_label(rows *builder, const bankbook_book *book, uint32_t account) {

@@ -46,8 +46,7 @@ static bool pageblocks_rows_write_bound(pageblocks *look, rows_text_kept *kept, 
     rows_words words = {.place = look->masked, .capacity = sizeof look->masked, .shown = rows_shown_words, .shown_whole = rows_whole_words,
                         .context = look, .told = rows_told_words, .led = pageblocks_link_led,
                         .broken = core_str_from_cstr("(not readable)")};
-    (void)json_w_init(&writer, row);
-    bool written = rows_data_write_bound(kept->data, &kept->bound, &words, &writer);
+    bool written = json_w_init(&writer, row) && rows_data_write_bound(kept->data, &kept->bound, &words, &writer);
     kept->broken = kept->broken || (!written && !core_buf_overflow(row));
     return written;
 }

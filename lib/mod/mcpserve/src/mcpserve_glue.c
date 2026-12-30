@@ -374,12 +374,11 @@ unsigned char *mcpserve_emit_send(ev_out *out, const http_send *event, uint32_t 
     return payload + sizeof *event;
 }
 
-bool mcpserve_emit_resumed(ev_out *out, const mcpserve_resumed *event) {
+void mcpserve_emit_resumed(ev_out *out, const mcpserve_resumed *event) {
     unsigned char *payload = ev_reserve(out, MCPSERVE_SLOT_RESUMED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *mcpserve_emit_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes) {
@@ -405,10 +404,9 @@ bool mcpserve_emit_send_blob(ev_out *out, const http_send_blob *event) {
     return true;
 }
 
-bool mcpserve_emit_answer_kept(ev_out *out, const mcpserve_answer_kept *event) {
+void mcpserve_emit_answer_kept(ev_out *out, const mcpserve_answer_kept *event) {
     unsigned char *payload = ev_reserve(out, MCPSERVE_SLOT_ANSWER_KEPT, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

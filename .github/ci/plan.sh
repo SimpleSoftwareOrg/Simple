@@ -2,21 +2,23 @@
 # .github/ci/plan.sh SHARDS [TIMINGS [SELECTED [PART [TARGETS]]]]: the matrix of the test jobs, as JSON on stdout:
 #   {"include": [{"mode": M, "shard": N, "packages": "simple//a: simple//b: ...", "seconds": S}, ...]}
 # Every package of Simple (a directory with a BUCK file, gate/ excluded) is put into SHARDS shards per mode (N for N shards in release and in
-# san, or R,S), the heaviest first, each to the lightest shard. A package weighs its seconds of action time in TIMINGS (lines
+# san, or R,S), the heaviest first, each to the lightest shard; or SHARDS is SECONDS/MOST, and everything is cut like a selection, below.
+# A package weighs its seconds of action time in TIMINGS (lines
 # "MODE<TAB>PACKAGE<TAB>SECONDS", from timings.sh, joined by timings-join.sh; the lines "MODE<TAB>PACKAGE:TEST<TAB>SECONDS" say how many of
 # them are the run of each test). A package TIMINGS does not have weighs its C files (one more than their number) times the seconds per C file
 # of the packages it has. Without TIMINGS every package weighs one more than its number of C files.
 # SELECTED is select.sh's OUT: with the scope `some` only its packages are planned, and not in SHARDS shards but in as many as PART says,
 # "SECONDS/MOST" (240/16): the fewest with which each job is estimated to take SECONDS by the clock, and at most MOST in both modes together; when
 # MOST does not do, the least more seconds with which it does. With the scope `none` there is no shard.
-# TARGETS is a file with the name of every target. In a selection a package that is alone too heavy for one job is then cut by its tests: a job gets
+# TARGETS is a file with the name of every target. In a selection, and in everything cut by time, a package that is alone too heavy for one job is then
+# cut by its tests: a job gets
 # some of its tests, by name, each with the targets named after it (<test>_results, <test>_facts_san, ...), and the first of its jobs also every
 # target that belongs to no test. So each target is in one job. Without TARGETS such a package stays whole.
 # Run from the root of Simple. A summary per mode goes to stderr.
 set -euo pipefail
 export LC_ALL=C
-[ $# -ge 1 ] && [ $# -le 5 ] && [[ "$1" =~ ^[1-9][0-9]*(,[1-9][0-9]*)?$ ]] && [[ "${4:-240/16}" =~ ^[1-9][0-9]{0,4}/([2-9]|[1-9][0-9]+)$ ]] ||
-  { echo "usage: .github/ci/plan.sh SHARDS|R,S [TIMINGS [SELECTED [SECONDS/MOST [TARGETS]]]]" >&2; exit 2; }
+[ $# -ge 1 ] && [ $# -le 5 ] && [[ "$1" =~ ^([1-9][0-9]*(,[1-9][0-9]*)?|[1-9][0-9]{0,4}/([2-9]|[1-9][0-9]+))$ ]] && [[ "${4:-240/16}" =~ ^[1-9][0-9]{0,4}/([2-9]|[1-9][0-9]+)$ ]] ||
+  { echo "usage: .github/ci/plan.sh SHARDS|R,S|SECONDS/MOST [TIMINGS [SELECTED [SECONDS/MOST [TARGETS]]]]" >&2; exit 2; }
 # The seconds a job takes by the clock (docs/ci.md, "Shards by time", has the measurements): a fixed part (the runner, the compilers, and what
 # the packages need of others), and one second for so many of building and for so many of running tests.
 fixed=100 build_rate=4.6 run_rate=2.4
@@ -29,6 +31,8 @@ targets="${5:-/dev/null}"
 [ -r "$targets" ] || targets=/dev/null
 scope=all
 [ -z "$selected" ] || scope="$(cat "$selected/scope")"
+timed=1 # cut by time
+case "$scope $1" in some*) ;; */*) part="$1" ;; *) timed=0 ;; esac
 
 packages="$(git ls-files '*BUCK' | grep -v '^gate/' | sed -n 's#/BUCK$##p' | sort -u)"
 # C files per package: each C file belongs to the nearest directory above it that is a package
@@ -48,7 +52,7 @@ chosen() { # chosen: "MODE<TAB>PACKAGE" of the packages to plan
   done
 }
 cut_up() { # cut_up: "MODE<TAB>SHARD<TAB>WEIGHT<TAB>TARGETS" lines, one for each package or part of one
-  awk -F'\t' -v scope="$scope" -v shards="$1" -v part="$part" \
+  awk -F'\t' -v timed="$timed" -v shards="$1" -v part="$part" \
     -v fixed="$fixed" -v build_rate="$build_rate" -v run_rate="$run_rate" -v run_share="$run_share" '
     input == "timings" { if ($3 + 0 > 0) seconds[$1, $2] = $3 + 0; next }
     input == "cfiles" { cfiles[$1] = $2; next }
@@ -136,7 +140,7 @@ cut_up() { # cut_up: "MODE<TAB>SHARD<TAB>WEIGHT<TAB>TARGETS" lines, one for each
     }
     END {
       weigh("release"); weigh("san")
-      if (scope != "some") {
+      if (!timed) {
         split(shards, number, ",")
         gather("release", 0); print_out("release", number[1])
         gather("san", 0); print_out("san", number[2] ? number[2] : number[1])

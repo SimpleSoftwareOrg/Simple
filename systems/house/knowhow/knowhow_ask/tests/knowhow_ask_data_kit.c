@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/house/knowhow/knowhow_ask/tests/knowhow_ask_data_kit.h"
 
 #include <stdlib.h>
@@ -71,12 +72,12 @@ void knowhow_ask_dkit_person_add(uint32_t person, const char *name, const char *
     memcpy(dkit_people_buf, &added, sizeof added);
     memcpy(dkit_people_buf + sizeof added, name, added.name_bytes);
     memcpy(dkit_people_buf + sizeof added + added.name_bytes, email, added.email_bytes);
-    (void)bench_fold(HOUSE_FOREIGN_PEOPLE_ADDED, dkit_people_buf, total);
+    testfit_sure(bench_fold(HOUSE_FOREIGN_PEOPLE_ADDED, dkit_people_buf, total) == EVTEST_OK);
 }
 
 void knowhow_ask_dkit_person_remove(uint32_t person) {
     people_removed removed = {.person = person};
-    (void)bench_fold(HOUSE_FOREIGN_PEOPLE_REMOVED, &removed, sizeof removed);
+    testfit_sure(bench_fold(HOUSE_FOREIGN_PEOPLE_REMOVED, &removed, sizeof removed) == EVTEST_OK);
 }
 
 core_str_t knowhow_ask_dkit_clean_keep(void *context, uint8_t kind, core_str_t text) {

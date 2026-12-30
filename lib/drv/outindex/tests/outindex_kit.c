@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/base/core/str.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { STORAGE_SPARE = 65536, START_MS = 1000, FILE_MODE = 0600, DIGEST_WORDS = 4, HALF_WORD = 32, OWNERS = 7, FIRST_HOUR = 496000, STRANGER_BYTES = 64 };
 
@@ -82,7 +83,7 @@ void outkit_reset(void) {
     memset(locks, 0, sizeof locks);
     memset(strangers, 0, sizeof strangers);
     for (size_t process = 0; process < OUTKIT_PROCESSES; process++) indexes[process].ready = false;
-    (void)simfs_init(&disk, storage, sizeof storage, OUTKIT_FILES, OUTKIT_CONTENT);
+    testfit_sure(simfs_init(&disk, storage, sizeof storage, OUTKIT_FILES, OUTKIT_CONTENT));
 }
 
 outindex_rc outkit_open(size_t process) {
@@ -163,8 +164,7 @@ bool outkit_fault(simfs_fault_kind_t kind, uint64_t arg) {
 size_t outkit_size(const char *name) {
     size_t bytes = 0;
     const simfs_read probe = {NULL, 0, &bytes};
-    (void)simfs_read_all(&disk, core_str_from_cstr(name), &probe);
-    return bytes;
+    return simfs_read_all(&disk, core_str_from_cstr(name), &probe) == PORTS_KFS_E_NOT_FOUND ? 0 : bytes;
 }
 
 size_t outkit_read(const char *name, uint8_t *bytes, size_t capacity) {

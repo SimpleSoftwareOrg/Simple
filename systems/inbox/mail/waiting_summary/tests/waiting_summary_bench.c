@@ -119,7 +119,7 @@ bool waiting_summary_bench_open(waiting_summary_bench *bench) {
     sub = (ev_subsystem){.name = "mail", .catalog = &mail_catalog, .instances = wired, .instance_count = 3};
     config = waiting_summary_bench_make_config(bench, &sub);
     extra = waiting_summary_bench_make_extra();
-    (void)waiting_summary_bench_set_time(bench, WAITING_SUMMARY_BENCH_START_UTC);
+    if (!waiting_summary_bench_set_time(bench, WAITING_SUMMARY_BENCH_START_UTC)) return false;
     return evtest_kit_open(&bench->kit, &config, &extra, NULL) == EVTEST_OK;
 }
 

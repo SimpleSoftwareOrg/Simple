@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/house/cases/cases_gate/tests/cases_gate_bench.h"
 
 static const int64_t hour_us = (int64_t)CASES_MEDIA_UPLOAD_MS * 1000;
@@ -168,7 +169,7 @@ static void t_sixteen_old_uploads_do_not_stop_the_others(ctest_t *test) {
     for (uint32_t index = 0; index < CASES_MEDIA_UPLOADS; index++) {
         opened.upload = 900u + index;
         opened.person = 50u + index;
-        (void)gate_fold(CASES_UPLOAD_OPENED, &opened, sizeof opened);
+        testfit_sure(gate_fold(CASES_UPLOAD_OPENED, &opened, sizeof opened) == EVTEST_OK);
     }
     CHECK_EQ_U64(test, gate_upload(GATE_OWNER, 5), 0);
     CHECK_EQ_U64(test, gate_status(), 503);

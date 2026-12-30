@@ -131,16 +131,16 @@ static bool is_identifier(const https_config *config, const secrets_held *held) 
     return false;
 }
 
-static bool add_one(https *driver, const secrets_held *held) {
-    if (is_identity(driver, held->value) || is_identifier(&driver->config, held)) return false;
-    cred_index_add(&driver->index, held->value);
-    return true;
+static bool is_secret(const https *driver, const secrets_held *held) {
+    return !is_identity(driver, held->value) && !is_identifier(&driver->config, held);
 }
 
 static void add_fetched(https *driver, bool captures) {
     for (uint8_t position = 0; position < driver->fetched_count; position++) {
         const secrets_held held = https_store_held_at(driver, position);
-        if (add_one(driver, &held) && captures) https_used_add(driver, held.value);
+        if (!is_secret(driver, &held)) continue;
+        cred_index_add(&driver->index, held.value);
+        if (captures) https_used_add(driver, held.value);
     }
 }
 
@@ -148,7 +148,7 @@ static void add_held(https *driver, core_str_t host) {
     for (uint16_t position = 0; position < UINT16_MAX; position++) {
         secrets_held held = secrets_held_at(driver->config.secrets, host, position);
         if (held.value.ptr == NULL || held.value.len == 0) return;
-        (void)add_one(driver, &held);
+        if (is_secret(driver, &held)) cred_index_add(&driver->index, held.value);
     }
 }
 

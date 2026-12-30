@@ -131,7 +131,7 @@ void exit_check_deliveries(uint32_t count, exit_delivery_check *check) {
         const exit_record *record = &exit_records[index];
         if (!exit_is_outlet(record)) continue;
         check->outlets++;
-        if (exit_deliveries_of(record->system, record->seq, NULL) == 0) check->undelivered++;
+        if (exit_deliveries_of(record->system, record->seq) == 0) check->undelivered++;
     }
     check_effects(check);
 }

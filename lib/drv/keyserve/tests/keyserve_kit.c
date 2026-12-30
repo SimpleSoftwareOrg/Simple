@@ -4,6 +4,7 @@
 
 #include "lib/sim/simclock/simclock.h"
 #include "lib/sim/simrng/simrng.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     LOG_FILES = 8,
@@ -191,8 +192,8 @@ static bool keyserve_kit_open_host(void) {
 }
 
 bool keyserve_kit_reboot(void) {
-    (void)simfs_revive(&keyserve_kit_key_disk);
-    (void)simfs_revive(&keyserve_kit_log_disk);
+    testfit_sure(simfs_revive(&keyserve_kit_key_disk));
+    testfit_sure(simfs_revive(&keyserve_kit_log_disk));
     memset(memory, 0, sizeof memory);
     memset(&keyserve_kit_host, 0, sizeof keyserve_kit_host);
     memset(&keyserve_kit_book, 0, sizeof keyserve_kit_book);

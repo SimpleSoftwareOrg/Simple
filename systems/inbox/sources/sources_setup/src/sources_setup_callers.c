@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/inbox/sources/sources_setup/src/sources_setup_internal.h"
 
 static const char *const sources_setup_caller_keys[] = {
@@ -59,9 +60,8 @@ static uint8_t sources_setup_copy_workers(const submit_ask_book *book, const uin
 }
 
 static bool sources_setup_emit_workers(sources_setup_run *run, sources_submit_settings *head, uint8_t count) {
-    uint8_t site_count = 0;
+    uint8_t site_count = core_at_most_u8(submit_ask_site_count(run->submit), SOURCES_SUBMIT_SITES_MAX);
     head->worker_count = count;
-    (void)sources_setup_narrow_u8(submit_ask_site_count(run->submit), &site_count);
     head->site_count = site_count;
     return sources_setup_send_submit(run, head, run->submit->sites, site_count);
 }
@@ -101,7 +101,7 @@ static void sources_setup_put_site_row(unsigned char *dest, const uint8_t *name,
     sources_submit_site row;
     memset(&row, 0, sizeof row);
     memcpy(row.name, name, len);
-    (void)sources_setup_narrow_u8(len, &row.name_bytes);
+    row.name_bytes = core_at_most_u8(len, SOURCES_SUBMIT_SITE_NAME_MAX);
     memcpy(dest, &row, sizeof row);
 }
 
@@ -130,7 +130,7 @@ static bool sources_setup_emit_sites(sources_setup_run *run, core_str_t site, bo
     for (uint32_t index = 0; index < SOURCES_SUBMIT_WORKERS_MAX; index++) {
         memcpy(head.workers + index * SOURCES_HASH_BYTES, run->submit->workers[index], SOURCES_HASH_BYTES);
     }
-    (void)sources_setup_narrow_u8(submit_ask_worker_count(run->submit), &head.worker_count);
+    head.worker_count = core_at_most_u8(submit_ask_worker_count(run->submit), SOURCES_SUBMIT_WORKERS_MAX);
     tail = sources_setup_emit_submit_settings(run->out, &head, (uint32_t)total * SOURCES_SUBMIT_SITE_BYTES);
     if (tail == NULL) return false;
     sources_setup_write_sites(run->submit, site, add, tail);

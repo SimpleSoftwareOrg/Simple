@@ -19,8 +19,8 @@ typedef struct grant_draft {
 
 static void read_grant(const cases_ask_run *run, grant_draft *draft) {
     cases_access_set *event = &draft->event;
-    (void)cases_words_id(run->reader, "case", true, &event->case_id);
-    (void)cases_words_id(run->reader, "person", true, &event->person);
+    event->case_id = cases_words_id(run->reader, "case", true);
+    event->person = cases_words_id(run->reader, "person", true);
     event->level = cases_words_pick(run->reader, &level_choice);
     if (event->level == 0u && !args_failing(run->reader)) args_fail(run->reader, "level is required: view or contribute");
     if (cases_words_day(run->reader, "until", &event->end_day) == ARGS_GIVEN && event->end_day < run->today) {
@@ -84,10 +84,10 @@ void cases_ask_revoke(const cases_ask_run *run) {
     cases_access_set event = {.editor = run->caller.person, .level = CASES_LEVEL_REVOKED};
     house_case_ask ask = {.action = HOUSE_CASE_REVOKE};
     cases_ask_known(run, revoke_keys, REVOKE_KEYS);
-    (void)cases_words_id(run->reader, "case", true, &event.case_id);
-    (void)cases_words_id(run->reader, "person", true, &event.person);
+    event.case_id = cases_words_id(run->reader, "case", true);
+    event.person = cases_words_id(run->reader, "person", true);
     ask.grant.person = event.person;
-    (void)cases_ask_case(run, event.case_id, &ask);
+    cases_ask_check_case(run, event.case_id, &ask);
     if (cases_ask_refused(run)) return;
     revoked(run, &event);
 }

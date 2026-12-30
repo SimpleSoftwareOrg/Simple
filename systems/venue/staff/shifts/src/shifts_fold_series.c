@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/venue/staff/shifts/src/shifts_glue.h"
 
 static void clear_series(shifts_roster *state, const uint8_t series[STAFF_ID_BYTES]) {
@@ -33,7 +34,7 @@ static void write_series(shifts_series *held, const staff_defaults *event, const
     memcpy(held->series, event->series, STAFF_ID_BYTES);
     held->since_utc = since;
     held->n_lines = (uint8_t)event->line_count;
-    held->n_heads = (uint8_t)heads;
+    held->n_heads = core_at_most_u8(heads, UINT8_MAX);
     memcpy(held->line, lines, sizeof lines[0] * event->line_count);
 }
 

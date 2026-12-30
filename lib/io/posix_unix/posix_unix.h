@@ -92,6 +92,7 @@ __attribute__((warn_unused_result)) punix_rc_t punix_accept(punix_t *listener, u
 __attribute__((warn_unused_result)) punix_rc_t punix_recv(punix_t *listener, uint32_t conn, punix_buf_t buf, size_t *out_len);
 __attribute__((warn_unused_result)) punix_rc_t punix_send(punix_t *listener, uint32_t conn, punix_cbuf_t buf, size_t *out_len);
 __attribute__((warn_unused_result)) punix_rc_t punix_close_conn(punix_t *listener, uint32_t conn);
+void punix_drop_conn(punix_t *listener, uint32_t conn);
 __attribute__((warn_unused_result)) punix_rc_t punix_wait(punix_t *listener, uint32_t timeout_ms);
 __attribute__((warn_unused_result)) punix_rc_t punix_wait_some(punix_t *listener, uint64_t watch, uint32_t timeout_ms);
 __attribute__((warn_unused_result)) punix_rc_t punix_wait_conn(punix_t *listener, uint32_t conn, punix_want_t want, uint32_t timeout_ms);

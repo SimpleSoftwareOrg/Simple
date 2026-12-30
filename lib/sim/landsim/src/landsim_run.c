@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/sim/landsim/src/landsim_internal.h"
+#include "rt/require.h"
 
 enum { ROOM_FOR_REPAIRS = LANDLINE_REPAIR_STACK };
 
@@ -60,6 +61,7 @@ static bool is_held_repair(const landline *line, uint32_t index) {
 static void follow_changes(landsim *sim) {
     const landline *line = &sim->state.line;
     const uint32_t count = landworld_open(sim->world, sim->open, LANDWORLD_ROWS);
+    rigor_require(count <= LANDWORLD_ROWS);
     for (uint32_t index = 0; index < line->count;) {
         const landline_fact fact = {.kind = LANDLINE_LEFT, .seat = line->changes[index].seat, .why = LANDLINE_WITHDRAWN};
         const bool stays = is_open(sim, count, line->changes[index].change) && !is_held_repair(line, index);

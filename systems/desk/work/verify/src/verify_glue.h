@@ -55,11 +55,11 @@ void verify_emit_gate_result(ev_out *out, const work_gate_result *event);
 void verify_emit_readback_started(ev_out *out, const work_readback_started *event);
 __attribute__((warn_unused_result)) unsigned char *verify_emit_readback_ended(ev_out *out, const work_readback_ended *event, uint32_t tail_bytes);
 void verify_emit_rejected(ev_out *out, const work_rejected *event);
-__attribute__((warn_unused_result)) bool verify_emit_move(ev_out *out, const guest_input_move_wanted *event);
-__attribute__((warn_unused_result)) bool verify_emit_click(ev_out *out, const guest_input_click_wanted *event);
+void verify_emit_move(ev_out *out, const guest_input_move_wanted *event);
+void verify_emit_click(ev_out *out, const guest_input_click_wanted *event);
 __attribute__((warn_unused_result)) unsigned char *verify_emit_type(ev_out *out, const guest_input_type_wanted *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool verify_emit_key(ev_out *out, const guest_input_key_wanted *event);
-__attribute__((warn_unused_result)) bool verify_emit_screen_wanted(ev_out *out, const guest_screen_wanted *event);
+void verify_emit_key(ev_out *out, const guest_input_key_wanted *event);
+void verify_emit_screen_wanted(ev_out *out, const guest_screen_wanted *event);
 
 void verify_emit_reject(ev_out *out, uint32_t run_id, uint16_t reason, uint16_t detail);
 void verify_emit_gate_decision(const verify_state *state, ev_out *out, verify_gate_spec spec);
@@ -78,7 +78,7 @@ void verify_readback_emit_end(const verify_state *state, ev_out *out, verify_rb_
 void verify_readback_on_tick(const verify_state *state, uint32_t delta, ev_out *out);
 void verify_readback_on_frame(const verify_state *state, const work_guest_screen_frame *event, ev_out *out);
 void verify_readback_answer(const verify_state *state, const work_verify_answered *event, ev_out *out);
-__attribute__((warn_unused_result)) bool verify_readback_emit_step(const verify_state *state, uint16_t step_index, ev_out *out);
+void verify_readback_emit_step(const verify_state *state, uint16_t step_index, ev_out *out);
 
 void verify_wake_after_step(const verify_state *state, ev_out *out);
 void verify_wake_after_start(ev_out *out);
@@ -87,7 +87,7 @@ void verify_on_console_unlocked(const ev_view *view, const ev_head *head, const 
                                 ev_out *out);
 void verify_on_verify_timeout_set(const ev_view *view, const ev_head *head, const work_verify_timeout_set *event,
                                   ev_out *out);
-__attribute__((warn_unused_result)) bool verify_handle_tick(const verify_state *state, uint32_t rb_delta, uint32_t verify_delta, ev_out *out);
+void verify_handle_tick(const verify_state *state, uint32_t rb_delta, uint32_t verify_delta, ev_out *out);
 void verify_fold_tick(verify_state *state, uint32_t rb_delta, uint32_t verify_delta);
 void verify_fold_defer_from_active(verify_state *state, uint8_t trigger);
 void verify_state_on_clock_tick(verify_state *state, const ev_head *head, const clock_tick *event);

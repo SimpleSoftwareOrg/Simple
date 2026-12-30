@@ -111,7 +111,7 @@ static void reservation_sample(outside_venue_bench_sample *sample, unsigned inde
     }
 }
 
-void outside_venue_bench_sample_of(unsigned index, outside_venue_bench_sample *sample) {
+void outside_venue_bench_sample_of(uint32_t index, outside_venue_bench_sample *sample) {
     if (index < 9) calendar_sample(sample, index);
     else reservation_sample(sample, index);
 }

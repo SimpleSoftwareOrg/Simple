@@ -30,6 +30,7 @@ c_library(
     srcs = ["tests/knowhow_ask_bench.c"],
     headers = ["tests/knowhow_ask_bench.h"],
     deps = [
+        "//lib/sim/testfit:testfit",
         "//lib/view/rows:rows",
         "//systems/house/foreign:foreign",
     ],
@@ -109,7 +110,7 @@ c_library(
     name = "data_kit",
     srcs = ["tests/knowhow_ask_data_kit.c"],
     headers = ["tests/knowhow_ask_data_kit.h"],
-    deps = ["//systems/house/foreign:foreign"],
+    deps = ["//systems/house/foreign:foreign", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":bench",
         "//lib/view/rows:rows",

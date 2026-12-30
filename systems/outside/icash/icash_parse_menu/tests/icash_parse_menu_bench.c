@@ -26,7 +26,7 @@ static icash_seen_state bench_seen_state;
 static outside_money_state bench_money_state;
 static outcall_state bench_queue_state;
 static evtest_kit kit;
-static int opened_mode;
+static uint32_t opened_mode;
 static bool refusing;
 static bool blob_missing;
 static uint32_t blob_length;
@@ -146,7 +146,7 @@ static bool open_kit(const ev_subsystem *subsystem) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-static bool reset_mode(int mode, const ev_subsystem *subsystem) {
+static bool reset_mode(uint32_t mode, const ev_subsystem *subsystem) {
     refusing = false;
     blob_missing = false;
     blob_reads = 0;

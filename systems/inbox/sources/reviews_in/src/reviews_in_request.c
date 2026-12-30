@@ -82,7 +82,7 @@ static void fill_tail(const reviews_in_request_work *work, const outcall_request
     unsigned char *place = put_bytes(tail, method_get, fixed->method_bytes);
     place = put_bytes(place, host_api, fixed->host_bytes);
     place = put_bytes(place, work->path_room, fixed->path_bytes);
-    (void)put_bytes(place, work->auth_room, fixed->auth_bytes);
+    memcpy(place, work->auth_room, fixed->auth_bytes);
 }
 
 static void emit_token_request(const ev_head *head, const outcall_go *event, reviews_shared_token *token,

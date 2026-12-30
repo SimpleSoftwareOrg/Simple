@@ -40,9 +40,13 @@ static https_outcome not_answered(nastyserve *serve, const nastyserve_asked *ask
     return HTTPS_UNREACHABLE;
 }
 
-static bool wait_for(const nastyserve *serve, const https_exchange *call, uint64_t delay_ms) {
+static uint64_t room_of(const nastyserve *serve, const https_exchange *call) {
     uint64_t now = now_of(serve);
-    uint64_t room = call->deadline_ms > now ? call->deadline_ms - now : 0;
+    return call->deadline_ms > now ? call->deadline_ms - now : 0;
+}
+
+static bool wait_for(const nastyserve *serve, const https_exchange *call, uint64_t delay_ms) {
+    uint64_t room = room_of(serve, call);
     simclock_advance(serve->config.clock, delay_ms < room ? delay_ms : room);
     return delay_ms <= room;
 }
@@ -91,7 +95,7 @@ static https_outcome spoil(nastyserve *serve, const nastyserve_asked *asked, nas
             return wait_for(serve, asked->call, pick->order.value) ? outcome : gone(asked->reply, HTTPS_TIMEOUT);
         case NASTYSERVE_LOST:
             note(serve, &pick->order);
-            (void)wait_for(serve, asked->call, UINT64_MAX);
+            simclock_advance(serve->config.clock, room_of(serve, asked->call));
             return gone(asked->reply, HTTPS_TIMEOUT);
         case NASTYSERVE_TOO_LARGE: note(serve, &pick->order); return gone(asked->reply, HTTPS_TOO_LARGE);
         default:

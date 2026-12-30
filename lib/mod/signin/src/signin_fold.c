@@ -43,15 +43,13 @@ void signin_keys_on_started(signin_store *state, const ev_head *head, const ev_s
 }
 
 void signin_limiter_on_received(signin_limiter *state, const ev_head *head, const http_received *event) {
-    uint32_t shown = 0;
     (void)head;
-    if (signin_logged(&event->check)) (void)signin_limiter_take(state, &shown);
+    if (signin_logged(&event->check)) signin_limiter_note(state);
 }
 
 void signin_limiter_on_refused(signin_limiter *state, const ev_head *head, const http_refused *event) {
-    uint32_t shown = 0;
     (void)head;
-    if (signin_logged(&event->check)) (void)signin_limiter_take(state, &shown);
+    if (signin_logged(&event->check)) signin_limiter_note(state);
 }
 
 void signin_limiter_on_tick(signin_limiter *state, const ev_head *head, const clock_tick *event) {

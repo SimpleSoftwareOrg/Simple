@@ -47,7 +47,10 @@ program binds `ROOT_DRIVER_MEDIA` and is started with `--media-port`.
 3. Done: `upload.asked` again, then the parts are stored one per turn under their hashes, then `upload.finished` with the
    hashes, and only House's second yes gives the client its 200. An upload is either recorded with all its files or not at all.
 4. A no, or three refused steps in a row, takes away the files this upload added, one per turn. A file that was there before,
-   that a record uses, or that another upload is finishing stays.
+   that a record uses, or that another upload is finishing stays. A file the disk does not let go,
+   or one that another upload was finishing, goes on a list of 256 and is looked at again after a minute, until it is gone
+   or used; the upload itself ends, with its parts and its room. Only while the list is full does an upload wait in its
+   place, without parts and room.
 5. A client that leaves during done does not stop it: the file may be recorded without the client knowing. Asking again gives
    409 while it runs and 404 afterwards.
 6. An upload not finished an hour after its opening, or whose client left before the number came, ends as `CUT`. A restart
@@ -57,7 +60,9 @@ program binds `ROOT_DRIVER_MEDIA` and is started with `--media-port`.
 
 House tells the fate of a hash (`mserve_config.fate`): 0 unknown, 1 used, 2 only erased items have it. A pass over the store
 removes the files with fate 2, at most 8 and 256 names a turn, asking right before each. There is one pass at every start and
-one after each `upload.sweep`. Files with fate 0 are never removed; the root counts them at the start. Without the function
+one after each `upload.sweep`. A file the disk does not let go does not end the pass; such a pass, or
+one whose listing failed, starts anew after an hour. `mserve_owed` counts the files of both kinds that the disk did not let go;
+a listing is no file. The root says the count in the log. Files with fate 0 are never removed; the root counts them at the start. Without the function
 nothing is removed, and uploads cannot be switched on.
 
 ## Conditions for switching it on

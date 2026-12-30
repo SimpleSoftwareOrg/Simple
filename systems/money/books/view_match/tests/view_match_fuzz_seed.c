@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/view_match/tests/view_match_bench.h"
 #include "systems/money/books/view_match/tests/view_match_fuzz_seed.h"
 
@@ -19,11 +20,11 @@ uint8_t match_fuzz_byte(fuzz_cursor *source) {
     source->state ^= source->state << 13;
     source->state ^= source->state >> 7;
     source->state ^= source->state << 17;
-    return (uint8_t)(source->state >> 24);
+    return (source->state >> 24) & UINT8_MAX;
 }
 
 uint32_t match_fuzz_pick(fuzz_cursor *source, size_t count) {
-    return (uint32_t)(match_fuzz_byte(source) % count);
+    return match_fuzz_byte(source) % count;
 }
 
 uint32_t match_fuzz_word(fuzz_cursor *source) {
@@ -56,17 +57,17 @@ static bool seed_book(fuzz_cursor *source) {
     uint32_t total = match_fuzz_pick(source, 12) == 0u ? FUZZ_FLOOD : FUZZ_LINES;
     bool seeded = seed_accounts(source, total);
     for (uint32_t place = 0; place < total; place++) {
-        vm_line_seed line = {.statement = 1, .booked = days[match_fuzz_pick(source, 6)], .seq = (uint16_t)(place + 1u),
-                             .kind = (uint8_t)(1u + match_fuzz_pick(source, 5)), .amount_cents = modest(source),
+        vm_line_seed line = {.statement = 1, .booked = days[match_fuzz_pick(source, 6)], .seq = testfit_u16(place + 1u),
+                             .kind = testfit_u8(1u + match_fuzz_pick(source, 5)), .amount_cents = modest(source),
                              .name = names[match_fuzz_pick(source, 4)], .reference = names[match_fuzz_pick(source, 4)],
                              .party_account = match_fuzz_pick(source, 3) == 0u ? "BG95EXMP12341012345678" : NULL};
         seeded &= vm_line(&line) != 0u;
     }
     for (uint32_t place = 0; place < total; place++) {
         books_bankbook_line_set *held = &vm_book()->lines[place].line;
-        if (match_fuzz_pick(source, 8) == 0u) held->void_reason = (uint8_t)(1u + match_fuzz_pick(source, 5));
+        if (match_fuzz_pick(source, 8) == 0u) held->void_reason = testfit_u8(1u + match_fuzz_pick(source, 5));
         if (match_fuzz_pick(source, 8) == 0u) held->flags |= BOOKS_LINE_AGGREGATE;
-        if ((held->flags & BOOKS_LINE_AGGREGATE) != 0u) held->rows = (uint16_t)match_fuzz_pick(source, 40);
+        if ((held->flags & BOOKS_LINE_AGGREGATE) != 0u) held->rows = testfit_u16(match_fuzz_pick(source, 40));
         if ((held->flags & BOOKS_LINE_AGGREGATE) != 0u && match_fuzz_pick(source, 2) == 0u) held->value_day = vm_day(days[match_fuzz_pick(source, 6)]);
     }
     return seeded;
@@ -74,8 +75,8 @@ static bool seed_book(fuzz_cursor *source) {
 
 static bool seed_cash(fuzz_cursor *source) {
     for (uint32_t place = 0; place < FUZZ_ENTRIES; place++) {
-        vm_entry_seed entry = {.night = days[match_fuzz_pick(source, 6)], .direction = (uint8_t)(1u + match_fuzz_pick(source, 2)),
-                               .amount_cents = (int32_t)(match_fuzz_word(source) % 100000u), .category = (uint8_t)match_fuzz_pick(source, 8),
+        vm_entry_seed entry = {.night = days[match_fuzz_pick(source, 6)], .direction = testfit_u8(1u + match_fuzz_pick(source, 2)),
+                               .amount_cents = (int32_t)(match_fuzz_word(source) % 100000u), .category = testfit_u8(match_fuzz_pick(source, 8)),
                                .flags = match_fuzz_pick(source, 6) == 0u ? LEDGER_SHARED_FLAG_VOIDED : 0u,
                                .counterparty = names[match_fuzz_pick(source, 4)]};
         if (vm_entry(&entry) == 0u) return false;
@@ -94,7 +95,7 @@ static void seed_documents(fuzz_cursor *source) {
     invoices->n_records = FUZZ_INVOICES;
     for (uint32_t place = 0; place < FUZZ_REQUESTS; place++) {
         bank->request[place].amount_cents = (int32_t)(match_fuzz_word(source) % 100000u);
-        bank->request[place].status = (uint8_t)match_fuzz_pick(source, 5);
+        bank->request[place].status = testfit_u8(match_fuzz_pick(source, 5));
     }
     bank->n_requests = FUZZ_REQUESTS;
     vm_venue()->people.person[0].number = 5;
@@ -104,12 +105,12 @@ static void seed_documents(fuzz_cursor *source) {
 }
 
 static recon_member member_of(fuzz_cursor *source) {
-    recon_member given = {.kind = (uint8_t)(1u + match_fuzz_pick(source, 5)), .ref = 1u + match_fuzz_pick(source, 3),
+    recon_member given = {.kind = testfit_u8(1u + match_fuzz_pick(source, 5)), .ref = 1u + match_fuzz_pick(source, 3),
                           .amount_cents = modest(source)};
     if (given.kind == BOOKS_MEMBER_REASON) {
         given.ref = 0;
-        given.reason = (uint8_t)(1u + match_fuzz_pick(source, 14));
-        given.undocumented = (uint8_t)match_fuzz_pick(source, 4);
+        given.reason = testfit_u8(1u + match_fuzz_pick(source, 14));
+        given.undocumented = testfit_u8(match_fuzz_pick(source, 4));
         given.night = match_fuzz_pick(source, 2) == 0u ? vm_day(days[match_fuzz_pick(source, 6)]) : 0;
         given.payee = match_fuzz_pick(source, 3) == 0u ? 5u + match_fuzz_pick(source, 2) : 0u;
     }
@@ -125,7 +126,7 @@ static void seed_matches(fuzz_cursor *source) {
         for (uint32_t index = 0; index < members; index++) given[index] = member_of(source);
         match = vm_match_of(given, members);
         if (match_fuzz_pick(source, 6) == 0u) vm_matches()->matches[match - 1u].flags |= RECON_MATCH_DISSOLVED;
-        if (match_fuzz_pick(source, 5) == 0u) vm_matches()->matches[match - 1u].flags &= (uint16_t)~RECON_MATCH_BALANCED;
+        if (match_fuzz_pick(source, 5) == 0u) vm_matches()->matches[match - 1u].flags &= ~RECON_MATCH_BALANCED;
         if (match_fuzz_pick(source, 3) == 0u) vm_matches()->matches[match - 1u].month_day = vm_day(days[match_fuzz_pick(source, 6)]);
         if (match_fuzz_pick(source, 3) == 0u) vm_matches()->invoice_allocated[match_fuzz_pick(source, 3)] = modest(source);
     }

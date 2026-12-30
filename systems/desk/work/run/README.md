@@ -65,6 +65,7 @@ Fixed rows and remaining seams:
   `wait_budget_ticks`; ticks in `WORK_PHASE_LOCATE` count against both caps too. Total steps started are
   checked against `step_cap` (default 64); a `move` counts as one step, not a click or submit. Screen
   mismatch retries on `WORK_QID_SCREEN_MATCHES` or `WORK_QID_NONE` are checked against `max_repeats`.
+  A retry whose text or image is no longer bound stops with `WORK_STOP_UNEXPECTED_SCREEN`, like a first try.
   Hitting any cap stops with `WORK_STOP_CAP_REACHED` (4).
   See `systems/desk/guest/input/README.md` for what guest input caps count.
 - **Console lock and verifier:** `work.guest_console_locked` stops immediately with

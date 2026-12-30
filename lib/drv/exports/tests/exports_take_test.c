@@ -117,6 +117,9 @@ static void t_a_wrong_configuration_does_not_start(ctest_t *test) {
     config.source.make = NULL;
     expect_refused(test, &config);
     config = desk_config();
+    config.mono.ops = NULL;
+    expect_refused(test, &config);
+    config = desk_config();
     config.kinds.drop_kind = config.kinds.write_kind;
     expect_refused(test, &config);
     config = desk_config();

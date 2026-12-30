@@ -23,7 +23,7 @@ static dooradd_kit_world *signed_in(void) {
 static dooradd_kit_world *agreed(void) {
     dooradd_kit_world *world = signed_in();
     dooradd_kit_ask_second(world);
-    (void)dooradd_kit_yes(world);
+    dooradd_kit_yes(world);
     return world;
 }
 
@@ -136,7 +136,7 @@ static void a_named_person_sees_the_name(ctest_t *test) {
     dooradd_kit_random(world, 130);
     CHECK_EQ_U64(test, dooradd_kit_begin(world, second), DOORTALK_GOOD);
     dooradd_kit_fold(world);
-    (void)dooradd_kit_yes(world);
+    dooradd_kit_yes(world);
     CHECK_EQ_U64(test, dooradd_kit_begin(world, with_act), DOORTALK_GOOD);
     CHECK(test, core_str_find((core_str_t){result->answer, result->answer_bytes}, user) != CORE_NPOS);
     world->members.rows[1].name[0] ^= 1;

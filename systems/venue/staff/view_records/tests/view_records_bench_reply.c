@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/view_records/tests/view_records_bench.h"
 
 enum { SENT_BYTES = STAFF_ANSWERED_RECORDS_BYTES + RB_TEXT_MAX + 16, SYSTEM_NUMBER = 1, STAFF_SLOT = 4 };
@@ -26,11 +27,11 @@ staff_answered_records rb_export_answer(uint8_t part, const char *month, uint32_
 }
 
 evtest_rc rb_deliver(const staff_answered_records *answered, const char *tail, int64_t now_utc, bool stored) {
-    uint32_t length = (uint32_t)strlen(tail);
+    uint32_t length = testfit_u32(strlen(tail));
     staff_answered_records fixed = *answered;
     evtest_event event = {.kind = STAFF_ANSWERED_RECORDS, .len = STAFF_ANSWERED_RECORDS_BYTES + length, .payload = sent,
                           .time_us = now_utc * 1000000, .stored = stored};
-    fixed.text_bytes = (uint16_t)length;
+    fixed.text_bytes = testfit_u16(length);
     memset(sent, 0, sizeof sent);
     memcpy(sent, &fixed, sizeof fixed);
     memcpy(sent + sizeof fixed, tail, length);
@@ -49,7 +50,7 @@ evtest_rc rb_deliver_bytes(const staff_answered_records *answered, const unsigne
     staff_answered_records fixed = *answered;
     evtest_event event = {.kind = STAFF_ANSWERED_RECORDS, .len = STAFF_ANSWERED_RECORDS_BYTES + length, .payload = sent,
                           .time_us = now_utc * 1000000, .stored = true};
-    fixed.text_bytes = (uint16_t)length;
+    fixed.text_bytes = testfit_u16(length);
     memset(sent, 0, sizeof sent);
     memcpy(sent, &fixed, sizeof fixed);
     if (length > 0) memcpy(sent + sizeof fixed, tail, length);
@@ -164,7 +165,7 @@ static void *direct_scratch(ev_out *out, uint32_t *bytes) {
     rb_direct_run *run = out->host;
     size_t size = 0;
     unsigned char *memory = rb_scratch(&size);
-    *bytes = run->with_scratch ? (uint32_t)size : 0u;
+    *bytes = run->with_scratch ? testfit_u32(size) : 0u;
     memset(memory, 0, size);
     return run->with_scratch ? memory : NULL;
 }
@@ -212,11 +213,11 @@ bool rb_direct_text(const rb_direct_run *run, core_str_t *text, bool *is_error) 
 static void identity_of(uint8_t identity[16], unsigned number) {
     memset(identity, 0, 16);
     identity[0] = 0xE7;
-    identity[14] = (uint8_t)(number >> 8);
-    identity[15] = (uint8_t)number;
+    identity[14] = (number >> 8) & UINT8_MAX;
+    identity[15] = number & UINT8_MAX;
 }
 
-bool rb_fill_entries(unsigned count) {
+bool rb_fill_entries(uint32_t count) {
     for (unsigned number = 1; number <= count; number++) {
         staff_shift_row fact = {.position = RB_DOOR, .slot = 1, .flags = STAFF_ROW_ADDED, .pay_cents = SHIFTS_NO_PAY};
         identity_of(fact.event, number);
@@ -225,15 +226,15 @@ bool rb_fill_entries(unsigned count) {
     return true;
 }
 
-bool rb_add_doors(const char *event, unsigned count) {
+bool rb_add_doors(const char *event, uint32_t count) {
     for (unsigned slot = 1; slot <= count; slot++) {
-        rb_row_spec row = {event, RB_DOOR, (uint8_t)slot, STAFF_ROW_ADDED, 0};
+        rb_row_spec row = {event, RB_DOOR, testfit_u8(slot), STAFF_ROW_ADDED, 0};
         if (!rb_row(&row)) return false;
     }
     return true;
 }
 
-bool rb_series_with_defaults(unsigned count) {
+bool rb_series_with_defaults(uint32_t count) {
     static const shifts_line lines[12] = {{1, 1, 0, 0}, {2, 1, 0, 0}, {3, 1, 0, 0}, {4, 1, 0, 0}, {5, 1, 0, 0}, {1, 1, 0, 0},
                                           {2, 1, 0, 0}, {3, 1, 0, 0}, {4, 1, 0, 0}, {5, 1, 0, 0}, {1, 1, 0, 0}, {2, 1, 0, 0}};
     char series[40];

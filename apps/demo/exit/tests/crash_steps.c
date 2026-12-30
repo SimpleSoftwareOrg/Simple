@@ -86,7 +86,7 @@ static void redelivery_second_process(ctest_t *test, uint32_t *r22_cases) {
     exit_delivery_check deliveries;
     uint32_t stand_ins = 0;
     uint32_t count;
-    (void)exit_expect_redelivery();
+    exit_expect_redelivery();
     if (exit_expected_already_delivered() > 0) (*r22_cases)++;
     exit_outlet.stand_ins = true;
     CHECK_EQ_I64(test, exit_open_app(&demo_application, NULL), EVHOST_OK);
