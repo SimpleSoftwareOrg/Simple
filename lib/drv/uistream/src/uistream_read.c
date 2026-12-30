@@ -44,8 +44,8 @@ static void push_lines(uistream *stream, uint32_t slot) {
 }
 
 static void grow(uistream_slot *open, size_t got) {
-    uint32_t more = got & UINT32_MAX;
-    open->read_len += more;
+    if (got > UISTREAM_READ_BYTES - open->read_len) return;
+    open->read_len += got & UINT32_MAX;
 }
 
 static bool receive(uistream *stream, uint32_t slot) {
@@ -59,7 +59,7 @@ static bool receive(uistream *stream, uint32_t slot) {
     }
     said = punix_recv(&stream->listener, slot, room, &got);
     if (said == PUNIX_AGAIN) return false;
-    if (said != PUNIX_OK || got == 0u) {
+    if (said != PUNIX_OK || got == 0u || got > room.len) {
         uistream_close(stream, slot, UI_CLOSED_PEER_GONE);
         return false;
     }

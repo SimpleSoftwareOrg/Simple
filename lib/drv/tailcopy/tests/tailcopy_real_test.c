@@ -232,12 +232,12 @@ static void t_a_drop_ends_when_a_folder_on_the_way_is_none(ctest_t *test) {
 
 static void t_format_gen_refuses_too_long_length(ctest_t *test) {
     char out[TAILCOPY_NAME_MOST + TAILCOPY_SUFFIX_MOST + 1];
-    core_str_t ok = core_str_from_cstr("sessions/1/a");
+    core_str_t valid = core_str_from_cstr("sessions/1/a");
     core_str_t wrapped = {.ptr = "sessions/1/a", .len = (size_t)UINT32_MAX + 6u};
     CHECK_EQ_U64(test, tailcopy_format_gen(out, wrapped, 1u), 0u);
-    CHECK_EQ_U64(test, tailcopy_format_gen(out, (core_str_t){ok.ptr, TAILCOPY_NAME_MOST + 1u}, 1u), 0u);
-    CHECK_EQ_U64(test, tailcopy_format_gen(out, ok, 0u), 0u);
-    CHECK_EQ_U64(test, tailcopy_format_gen(out, ok, 7u), 14u);
+    CHECK_EQ_U64(test, tailcopy_format_gen(out, (core_str_t){valid.ptr, TAILCOPY_NAME_MOST + 1u}, 1u), 0u);
+    CHECK_EQ_U64(test, tailcopy_format_gen(out, valid, 0u), 0u);
+    CHECK_EQ_U64(test, tailcopy_format_gen(out, valid, 7u), 14u);
     CHECK(test, strcmp(out, "sessions/1/a~7") == 0);
 }
 

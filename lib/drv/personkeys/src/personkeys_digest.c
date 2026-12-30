@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/personkeys/src/personkeys_parts.h"
 #include "mbedtls/platform_util.h"
 
@@ -9,9 +10,9 @@ static uint32_t number_of(const personkeys_digest_key *digest) {
 
 static bool mark_make(const personkeys_digest_key *key, core_str_t address, personkeys_marks *marks) {
     personkeys_mark *mark = &marks->mark[marks->count];
-    if (number_of(key) == 0u) return true;
-    if (!personseal_digest(key->key, address, mark->digest)) return false;
-    mark->number = number_of(key) & UINT16_MAX;
+    uint32_t number = number_of(key);
+    if (number == 0u) return true;
+    if (!personseal_digest(key->key, address, mark->digest) || !core_narrow_u16(number, &mark->number)) return false;
     marks->count++;
     return true;
 }

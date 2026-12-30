@@ -3,15 +3,19 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/rootserve/rootserve.h"
 #include "lib/mod/endpoints/catalog/endpoints_catalog.h"
 
 static int32_t push_issuer(const root_crew *crew, uint16_t issuer_kind) {
     root_memory *memory = crew->memory;
-    signin_issuer fixed = {.host_bytes = memory->access.host.len & UINT16_MAX};
-    evhost_input input = {.system = memory->access.front, .kind = issuer_kind,
-                          .len = (sizeof fixed + memory->access.host.len) & UINT32_MAX, .payload = memory->issuer_input};
+    signin_issuer fixed = {0};
+    evhost_input input = {0};
     if (memory->access.host.len > SIGNIN_HOST_MAX) return root_fail(crew, "the issuer host is too long");
+    fixed.host_bytes = core_at_most_u16(memory->access.host.len, SIGNIN_HOST_MAX);
+    input = (evhost_input){.system = memory->access.front, .kind = issuer_kind,
+                           .len = core_at_most_u32(sizeof fixed + memory->access.host.len, sizeof fixed + SIGNIN_HOST_MAX),
+                           .payload = memory->issuer_input};
     memcpy(memory->issuer_input, &fixed, sizeof fixed);
     if (memory->access.host.len > 0) {
         memcpy(memory->issuer_input + sizeof fixed, memory->access.host.ptr, memory->access.host.len);

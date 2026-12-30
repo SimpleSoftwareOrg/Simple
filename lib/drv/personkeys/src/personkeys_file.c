@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/personkeys/src/personkeys_parts.h"
 #include "lib/fmt/sha256/sha256.h"
 
@@ -86,7 +87,9 @@ static bool plan_save(const personkeys *store, const file_plan *plan, size_t cou
     size_t bytes = plan->fixed_bytes + count * plan->row_bytes;
     memset(head, 0, sizeof *head);
     memcpy(head->words, plan->words, sizeof head->words);
-    personkeys_number_put(head->count, sizeof head->count, count & UINT32_MAX);
+    uint32_t count_u32 = 0;
+    if (!core_narrow_u32(count, &count_u32)) return false;
+    personkeys_number_put(head->count, sizeof head->count, count_u32);
     personkeys_number_put(head->last_waiting, sizeof head->last_waiting, store->last_waiting);
     return sum_of(plan->file, bytes, head->sum) &&
            plan->dir.ops->replace(plan->dir.ctx, plan->name, plan->file, bytes, FILE_MODE) == PORTS_KFS_OK;

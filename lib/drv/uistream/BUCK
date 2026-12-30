@@ -13,6 +13,7 @@ c_library(
         "src/uistream_internal.h",
         "uistream.h",
     ],
+    deps = ["//lib/base/core:core"],
     exported_deps = [
         "//lib/base/ports:ports",
         "//lib/drv/loop:loop",

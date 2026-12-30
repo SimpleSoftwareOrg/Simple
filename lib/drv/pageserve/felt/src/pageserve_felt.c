@@ -50,11 +50,11 @@ static bool sign_read(webhead_bytes *rest, unsigned char sign) {
 }
 
 static uint32_t word_of(uint64_t number) {
-    return number & UINT32_MAX;
+    return number <= UINT32_MAX ? number & UINT32_MAX : UINT32_MAX;
 }
 
 static uint8_t byte_of(uint64_t number) {
-    return number & UINT8_MAX;
+    return number <= UINT8_MAX ? number & UINT8_MAX : UINT8_MAX;
 }
 
 static timetap tap_of(const uint64_t *fields) {

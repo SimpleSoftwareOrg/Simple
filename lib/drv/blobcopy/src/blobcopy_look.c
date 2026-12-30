@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/base/core/bytes.h"
+#include "lib/base/core/narrow.h"
 #include "lib/drv/blobcopy/src/blobcopy_internal.h"
 
 _Static_assert(BLOBCOPY_SIZE_BYTES == sizeof(uint64_t), "an event holds the size of a file as one number");
@@ -43,7 +44,7 @@ static blobcopy_rc collect_rows(const blobcopy *copy, const blobcopy_event *even
         if (blobcopy_is_zero(digest) || file_already_open(copy, event, row->folder, digest)) continue;
         if (!blobcopy_there(copy, row->folder, digest, &there)) return BLOBCOPY_DISK;
         if (!there) {
-            needed[*need] = index & UINT16_MAX;
+            needed[*need] = core_at_most_u16(index, BLOBCOPY_ROWS);
             (*need)++;
         }
     }
@@ -144,7 +145,7 @@ blobcopy_rc blobcopy_look(blobcopy *copy, const blobcopy_event *event) {
     if (look_ignored(copy, event)) return BLOBCOPY_OK;
     said = look_prepare(copy, event, needed + 1u, &need);
     if (said != BLOBCOPY_OK || need == 0u) return said;
-    needed[0] = need & UINT16_MAX;
+    needed[0] = core_at_most_u16(need, BLOBCOPY_ROWS);
     return store_needed(copy, list_row, event, needed);
 }
 
