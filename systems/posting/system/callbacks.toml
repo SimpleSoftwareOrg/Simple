@@ -1,0 +1,4 @@
+[module."//systems/posting/system:viber_test_app"]
+callbacks = [
+    "ports_kfs_ops_t.read_at",
+]

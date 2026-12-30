@@ -25,7 +25,6 @@ enum {
     MONEY_VENUE_PER_EVENT = 16,
     MONEY_VENUE_ROSTER_EVENTS_CAP = 704,
     MONEY_VENUE_NAME_BYTES = 24,
-    MONEY_VENUE_RANGE_CAP = 64,
     MONEY_VENUE_NO_PAY = -1,
     MONEY_VENUE_NOT_FOUND = 0xFFFF,
     MONEY_VENUE_STATE_BYTES = 323888
@@ -184,6 +183,22 @@ typedef struct money_venue_shifts_shift {
     int16_t end_offset;
 } money_venue_shifts_shift;
 
+typedef struct money_venue_shifts_scope {
+    const money_venue_roster *roster;
+    const money_venue_held *entry;
+    const money_venue_defaults *defaults;
+    int64_t start_utc;
+    int64_t end_utc;
+    uint8_t state;
+} money_venue_shifts_scope;
+
+typedef struct money_venue_shifts_walk {
+    money_venue_shifts_scope scope;
+    uint8_t row;
+    uint8_t head;
+    uint8_t taken;
+} money_venue_shifts_walk;
+
 extern const ev_module money_venue_module;
 
 __attribute__((warn_unused_result)) const money_venue_event *money_venue_event_of(const money_venue_venue *state, const uint8_t identity[16]);
@@ -191,6 +206,7 @@ __attribute__((warn_unused_result)) const money_venue_event *money_venue_event_a
 __attribute__((warn_unused_result)) int32_t money_venue_event_night(const money_venue_event *entry);
 __attribute__((warn_unused_result)) size_t money_venue_events_between(const money_venue_venue *state, const money_venue_span *span,
                                                                       const money_venue_event **out, size_t cap);
+__attribute__((warn_unused_result)) size_t money_venue_events_count(const money_venue_venue *state, const money_venue_span *span);
 __attribute__((warn_unused_result)) bool money_venue_event_series(const money_venue_venue *state, const uint8_t identity[16], uint8_t series[16]);
 
 __attribute__((warn_unused_result)) uint32_t money_venue_person_by_email(const money_venue_venue *state, core_str_t email);
@@ -203,10 +219,12 @@ __attribute__((warn_unused_result)) bool money_venue_person_owner(const money_ve
 
 __attribute__((warn_unused_result)) bool money_venue_shifts_event_of(const money_venue_venue *state, const uint8_t identity[16],
                                                                      money_venue_shifts_event *out);
-__attribute__((warn_unused_result)) size_t money_venue_shifts_events_between(const money_venue_venue *state, const money_venue_span *span,
-                                                                             money_venue_shifts_event *out, size_t cap);
+__attribute__((warn_unused_result)) bool money_venue_shifts_left_next(const money_venue_venue *state, const money_venue_span *span, uint32_t *place,
+                                                                      money_venue_shifts_event *out);
 __attribute__((warn_unused_result)) size_t money_venue_shifts_view(const money_venue_venue *state, const money_venue_shifts_event *event,
                                                                    money_venue_shifts_shift *out, size_t cap);
+void money_venue_shifts_open(const money_venue_venue *state, const money_venue_shifts_event *event, money_venue_shifts_walk *walk);
+__attribute__((warn_unused_result)) bool money_venue_shifts_next(money_venue_shifts_walk *walk, money_venue_shifts_shift *out);
 __attribute__((warn_unused_result)) const money_venue_position *money_venue_position_of(const money_venue_venue *state, uint8_t number);
 __attribute__((warn_unused_result)) const money_venue_defaults *money_venue_defaults_of(const money_venue_venue *state, const uint8_t series[16]);
 

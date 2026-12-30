@@ -1,0 +1,4 @@
+[module."//systems/posting/editorial/form_setup:form_setup"]
+callbacks = [
+    "form_setup_kind.apply",
+]

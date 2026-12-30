@@ -1,0 +1,10 @@
+[module."//systems/outside/icash/icash_sync:bench"]
+callbacks = [
+    "answer_call:answer",
+    "ev_fold.fold",
+]
+
+[module."//systems/outside/icash/icash_sync:fuzzkit"]
+callbacks = [
+    "ev_handler.handle",
+]

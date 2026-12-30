@@ -87,7 +87,7 @@ static uint32_t plan_size(const unsigned char *body, uint32_t body_bytes) {
 }
 
 static void answer_plan(ev_out *out, uint64_t conn, const unsigned char *body, uint32_t body_bytes) {
-    char plan = body_bytes > 0 ? (char)body[0] : 'A';
+    unsigned char plan = body_bytes > 0 ? body[0] : 'A';
     uint32_t size = kit_override != NULL ? kit_override_len : plan_size(body, body_bytes);
     if (plan == 'S') return;
     if (plan == 'R') {

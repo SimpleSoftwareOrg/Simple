@@ -9,7 +9,6 @@ typedef struct rate_search {
     costs_rate_answer rate;
     uint32_t met;
     bool two;
-    bool unread;
 } rate_search;
 
 static void note_rate(rate_search *found, const costs_rate_answer *rate) {
@@ -29,19 +28,13 @@ static void rate_of_series(const costs_enter_call *call, const uint8_t series[MO
 
 static rate_search rate_of_night(costs_enter_call *call) {
     static const uint8_t every[MONEY_COSTS_ID_BYTES];
-    const costs_ask_in *input = call->work.input;
-    costs_night_input night = {.book = input->book, .venue = input->venue, .sales = input->sales,
-                               .picked = &call->room->picked, .day = call->night};
+    costs_night_cursor cursor = {.step = 0};
     rate_search found = {.met = 0};
-    costs_night_pick(input->book, call->night, &call->room->picked);
-    costs_night_gather(&night, &call->room->night);
-    for (uint32_t index = 0; index < call->room->night.n_events; index++) {
-        const costs_event *event = &call->room->night.events[index];
-        bool meant = costs_no_id(call->said.event) ? index < call->room->night.n_live
-                                                   : costs_same_id(event->event, call->said.event);
-        if (meant) rate_of_series(call, event->series, &found);
+    while (costs_enter_next_event(call, call->night, &cursor)) {
+        const costs_night_event *met = &call->room->met;
+        bool meant = costs_no_id(call->said.event) ? !met->cancelled : costs_same_id(met->held.identity, call->said.event);
+        if (meant) rate_of_series(call, met->held.series, &found);
     }
-    found.unread = costs_no_id(call->said.event) && call->room->night.live_event_left_out;
     if (found.met == 0) rate_of_series(call, every, &found);
     return found;
 }
@@ -64,7 +57,6 @@ static bool amount_from_rate(costs_enter_call *call) {
     if (call->how == MONEY_COSTS_PER_MONTH || call->how == MONEY_COSTS_SHARE_OF_DOOR)
         return give_the_amount(call, "this line is not counted by number.");
     found = rate_of_night(call);
-    if (found.unread) return give_the_amount(call, "that night has more events than are looked at for a rate.");
     if (found.two) return give_the_amount(call, "that night has two rates for this line.");
     if (found.rate.kind != COSTS_RATE_AMOUNT) return give_the_amount(call, "there is no rate for that night.");
     amount = quarters_at(call->said.number, found.rate.amount);

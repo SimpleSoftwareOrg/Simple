@@ -1,0 +1,5 @@
+[module."//lib/mod/landing/catalog:checks"]
+callbacks = [
+    "landing_pairs.fits",
+    "rule.check",
+]

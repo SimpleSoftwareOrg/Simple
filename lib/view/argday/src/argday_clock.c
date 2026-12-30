@@ -1,3 +1,4 @@
+#include "lib/base/core/parse.h"
 #include "lib/view/argday/src/argday_internal.h"
 
 enum {
@@ -16,8 +17,10 @@ typedef struct argday_clock {
 } argday_clock;
 
 static bool digit_pair(const char *pair, uint16_t *number) {
-    if (pair[0] < '0' || pair[0] > '9' || pair[1] < '0' || pair[1] > '9') return false;
-    *number = ((pair[0] - '0') * DECIMAL_BASE + (pair[1] - '0')) & UINT16_MAX;
+    unsigned char tens = (unsigned char)pair[0];
+    unsigned char ones = (unsigned char)pair[1];
+    if (!core_ascii_digit(tens) || !core_ascii_digit(ones)) return false;
+    *number = ((tens - '0') * DECIMAL_BASE + (ones - '0')) & UINT16_MAX;
     return true;
 }
 

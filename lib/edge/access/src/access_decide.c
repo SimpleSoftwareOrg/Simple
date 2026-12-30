@@ -180,7 +180,9 @@ static void check_local_token(edge_job *job) {
 
 static void open_decision(edge_job *job) {
     edge_decision *decision = &job->decision;
-    decision->kid = decision->email = decision->claim = empty_text();
+    decision->kid = empty_text();
+    decision->email = empty_text();
+    decision->claim = empty_text();
     decision->check.present = job->request.token.ptr != NULL ? 1u : 0u;
     decision->check.mode =
         job->config->local == NULL && job->config->mode == EDGE_MODE_LOG ? EDGE_MODE_LOG : EDGE_MODE_ENFORCE;

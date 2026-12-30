@@ -1,0 +1,4 @@
+[module."//systems/money/books/rules:world"]
+callbacks = [
+    "ev_fold.fold",
+]

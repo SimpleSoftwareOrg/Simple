@@ -40,7 +40,7 @@ static void fill_night(costs_month_night *night, const costs_night *reckoned) {
     night->cost_cents = reckoned->cost_cents;
     night->left_cents = reckoned->left_known ? reckoned->left_cents : 0;
     night->left_known = reckoned->left_known;
-    night->missing = reckoned->n_unknown + reckoned->n_loose;
+    night->missing = reckoned->n_unknown + reckoned->n_loose + reckoned->n_loose_unlisted;
     night->reasons = reckoned->reasons;
     night->income_state = reckoned->income.state;
     night->estimated = reckoned->n_estimated != 0;
@@ -106,7 +106,7 @@ static bool still_to_come(const costs_month_input *input, const costs_month_scra
 }
 
 __attribute__((noinline)) static void take_day(const costs_month_input *input, costs_month_scratch *scratch, costs_month *out, int32_t day) {
-    costs_night_input one = {input->book, input->venue, input->sales, &scratch->picked, day};
+    costs_night_input one = {.book = input->book, .venue = input->venue, .sales = input->sales, .picked = &scratch->picked, .day = day};
     costs_month_night *night = &out->night[out->n_nights];
     costs_night_reckon(&one, &scratch->gathered, &scratch->reckoned);
     if (still_to_come(input, scratch, day)) {

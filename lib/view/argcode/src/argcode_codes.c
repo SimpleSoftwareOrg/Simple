@@ -1,15 +1,12 @@
+#include "lib/base/core/parse.h"
 #include "lib/view/argcode/src/argcode_internal.h"
 
 enum { VAT_COUNTRY = 2, BIC_BANK_LETTERS = 4 };
 
-static bool hex_digit(char symbol) {
-    return argcode_digit(symbol) || (symbol >= 'a' && symbol <= 'f') || (symbol >= 'A' && symbol <= 'F');
-}
-
 static bool md5_shape(core_str_t text) {
     if (text.len != ARGCODE_MD5_DIGITS) return false;
     for (size_t index = 0; index < text.len; index++) {
-        if (!hex_digit(text.ptr[index])) return false;
+        if (core_parse_hex_nibble(text.ptr[index]) < 0) return false;
     }
     return true;
 }
@@ -30,7 +27,8 @@ static bool device_upper(core_str_t text, const args_field *field, argcode_compa
     for (size_t index = 0; index < text.len; index++) {
         char symbol = argcode_upper(text.ptr[index]);
         if (!argcode_capital_or_digit(symbol)) return false;
-        code->bytes[code->length++] = symbol;
+        code->bytes[code->length] = symbol;
+        code->length++;
     }
     return true;
 }

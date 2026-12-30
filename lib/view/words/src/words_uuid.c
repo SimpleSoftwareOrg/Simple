@@ -14,7 +14,10 @@ size_t words_uuid_text(const uint8_t identity[WORDS_IDENTITY_BYTES], char *place
     size_t length = 0;
     if (identity == NULL || place == NULL || capacity < WORDS_UUID_BYTES) return 0;
     for (size_t index = 0; index < WORDS_IDENTITY_BYTES; index++) {
-        if (words_dashed_before(index)) place[length++] = '-';
+        if (words_dashed_before(index)) {
+            place[length] = '-';
+            length++;
+        }
         core_hex_write(place + length, &identity[index], 1);
         length += CORE_HEX_SIGNS_OF_BYTE;
     }

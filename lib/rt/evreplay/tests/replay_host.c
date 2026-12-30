@@ -90,12 +90,14 @@ static bool refold(uint16_t system) {
     rawfile_rc result;
     evplan_clear_states(&host.plan, system);
     if (!rawfile_cursor_init(&cursor, spare, sizeof spare, RAWFILE_HEADER_BYTES)) return false;
-    while ((result = rawfile_next(&host.file, &cursor, &record)) == RAWFILE_OK) {
+    result = rawfile_next(&host.file, &cursor, &record);
+    while (result == RAWFILE_OK) {
         ev_head head = evstep_head_of(&record);
         bool stream = record.type == RAWFILE_EVENT || record.type == RAWFILE_RECEIVED;
         if (stream && (uint32_t)record.system == (uint32_t)system + 1u) {
             evstep_fold(&host.plan, system, &head, record.payload);
         }
+        result = rawfile_next(&host.file, &cursor, &record);
     }
     return result == RAWFILE_END;
 }

@@ -1,0 +1,9 @@
+[module."//systems/venue/staff/contracts:bench"]
+callbacks = [
+    "ev_handler.handle",
+]
+
+[module."//systems/venue/staff/contracts:contracts"]
+callbacks = [
+    "contracts_walk.visit",
+]

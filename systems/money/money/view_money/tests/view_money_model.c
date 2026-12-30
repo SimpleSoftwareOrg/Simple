@@ -211,11 +211,19 @@ static bool overlaps(const money_venue_event *entry, int64_t from, int64_t until
     return eutime_night_start_utc(first, VM_OFFSET_S) < until && eutime_night_start_utc(last + 1, VM_OFFSET_S) > from;
 }
 
+static size_t count_events(const vm_input *input, const vm_night *view) {
+    size_t count = 0;
+    for (size_t index = 0; index < MONEY_VENUE_EVENTS_CAP; index++) {
+        if (overlaps(&input->venue->calendar.events[index], view->start_utc, view->end_utc)) count++;
+    }
+    return count;
+}
+
 static void pick_events(const vm_input *input, vm_night *view) {
     static bool taken[MONEY_VENUE_EVENTS_CAP];
     memset(taken, 0, sizeof taken);
-    view->event_count = 0;
-    while (view->event_count < VM_EVENTS) {
+    view->event_count = count_events(input, view);
+    for (size_t place = 0; place < VM_EVENTS; place++) {
         const money_venue_event *best = NULL;
         size_t best_index = 0;
         for (size_t index = 0; index < MONEY_VENUE_EVENTS_CAP; index++) {
@@ -228,7 +236,7 @@ static void pick_events(const vm_input *input, vm_night *view) {
         }
         if (best == NULL) return;
         taken[best_index] = true;
-        view->events[view->event_count++] = best;
+        view->events[place] = best;
     }
 }
 

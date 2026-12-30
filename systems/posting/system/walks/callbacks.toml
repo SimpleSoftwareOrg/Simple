@@ -1,0 +1,4 @@
+[module."//systems/posting/system/walks:walk_kit"]
+callbacks = [
+    "walk_letter.act",
+]

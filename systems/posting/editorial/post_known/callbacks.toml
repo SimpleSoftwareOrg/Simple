@@ -1,0 +1,4 @@
+[module."//systems/posting/editorial/post_known:post_known"]
+callbacks = [
+    "post_known_books.rule_check",
+]

@@ -1,0 +1,4 @@
+[module."//systems/trade/mix/mix_views:mix_views"]
+callbacks = [
+    "sort_sums:tie",
+]

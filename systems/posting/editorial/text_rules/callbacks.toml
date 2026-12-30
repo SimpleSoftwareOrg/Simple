@@ -1,0 +1,4 @@
+[module."//systems/posting/editorial/text_rules:text_rules"]
+callbacks = [
+    "text_rules_terms.get",
+]

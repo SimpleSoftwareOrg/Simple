@@ -30,6 +30,11 @@ static bool admitted(uint32_t person, uint32_t declared, uint32_t available) {
     return person != 0u && declared >= 1u && declared <= CALLER_ENTRY_EMAIL_MAX && declared <= available;
 }
 
+static void keep_pair(caller_model *model, const caller_model_pair *pair) {
+    model->pairs[model->count] = *pair;
+    model->count++;
+}
+
 static void rebuild(caller_model *model, int position, const caller_model_pair *fresh) {
     static caller_model next;
     memset(&next, 0, sizeof next);
@@ -37,12 +42,10 @@ static void rebuild(caller_model *model, int position, const caller_model_pair *
     next.ignored = model->ignored;
     for (uint32_t index = 0; index < model->count; index++) {
         const caller_model_pair *old = &model->pairs[index];
-        if ((int)index == position) next.pairs[next.count++] = *fresh;
-        else if (old->person != fresh->person && !same_email(old, fresh->bytes, fresh->length)) {
-            next.pairs[next.count++] = *old;
-        }
+        if ((int)index == position) keep_pair(&next, fresh);
+        else if (old->person != fresh->person && !same_email(old, fresh->bytes, fresh->length)) keep_pair(&next, old);
     }
-    if (position < 0) next.pairs[next.count++] = *fresh;
+    if (position < 0) keep_pair(&next, fresh);
     *model = next;
 }
 
@@ -75,7 +78,8 @@ void caller_model_gone(caller_model *model, uint32_t person) {
     uint32_t kept = 0;
     for (uint32_t index = 0; index < model->count; index++) {
         if (model->pairs[index].person == person) continue;
-        model->pairs[kept++] = model->pairs[index];
+        model->pairs[kept] = model->pairs[index];
+        kept++;
     }
     for (uint32_t index = kept; index < model->count; index++) memset(&model->pairs[index], 0, sizeof model->pairs[0]);
     model->count = kept;

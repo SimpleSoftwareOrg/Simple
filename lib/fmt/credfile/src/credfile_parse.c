@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/base/core/narrow.h"
+#include "lib/base/core/parse.h"
 #include "lib/fmt/credfile/src/credfile_internal.h"
 
 _Static_assert(CREDFILE_BYTES < UINT16_MAX, "offsets and line numbers fit 16 bits");
@@ -36,15 +37,15 @@ static bool refuse_key(const credfile_scan *scan, credfile_why reason) {
     return false;
 }
 
-static bool key_byte(char byte, bool first) {
-    bool letter = byte >= 'A' && byte <= 'Z';
-    return first ? letter : letter || (byte >= '0' && byte <= '9') || byte == '_';
+static bool key_byte(unsigned char byte, bool first) {
+    bool letter = core_ascii_capital(byte);
+    return first ? letter : letter || core_ascii_digit(byte) || byte == '_';
 }
 
 static bool find_key(credfile_scan *scan) {
     const char *bytes = scan->bytes.ptr;
     for (scan->equals = scan->start; scan->equals < scan->end && bytes[scan->equals] != '='; scan->equals++) {
-        if (!key_byte(bytes[scan->equals], scan->equals == scan->start)) {
+        if (!key_byte((unsigned char)bytes[scan->equals], scan->equals == scan->start)) {
             return false;
         }
     }

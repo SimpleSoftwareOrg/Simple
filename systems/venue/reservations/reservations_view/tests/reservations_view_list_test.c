@@ -146,6 +146,22 @@ static void t_a_list_without_a_target_is_not_available(ctest_t *test) {
     CHECK(test, reserve_view_bench_stored_reply_is(&answered, "", &reply));
 }
 
+static void t_a_night_of_nine_events_lists_every_event(ctest_t *test) {
+    enum { FIRST = 0x80, EVENTS = 9 };
+    reservations_answered answered = view_bench_list_night(20808, 0);
+    bool is_error = true;
+    CHECK(test, reserve_view_bench_standard());
+    for (uint32_t index = 0; index < EVENTS; index++) {
+        int64_t start = VB_OPENING + 16 * (int64_t)VB_DAY + index;
+        view_bench_row row = view_bench_row_of(10 + index, FIRST + index, "bar-1", 1200);
+        row.text[0] = "Eve Fictional";
+        CHECK(test, view_bench_event(FIRST + index, start, start + VB_HOUR, "Crowd") && view_bench_put(&row));
+    }
+    CHECK(test, listed(&answered, &is_error));
+    CHECK(test, view_bench_has("9 reservations on 2026-12-21 in 9 events.\n"));
+    CHECK(test, view_bench_has("0a1b2c3d4e88 \"Crowd\""));
+}
+
 CTEST_SUITE("reservations_view_list",
             {"one_event_lists_each_reservation_with_its_sync_mark",
              t_one_event_lists_each_reservation_with_its_sync_mark},
@@ -157,4 +173,5 @@ CTEST_SUITE("reservations_view_list",
             {"a_booking_the_website_refused_is_listed_as_not_booked",
              t_a_booking_the_website_refused_is_listed_as_not_booked},
             {"a_stored_offset_past_the_list_is_an_argument_error", t_a_stored_offset_past_the_list_is_an_argument_error},
-            {"a_list_without_a_target_is_not_available", t_a_list_without_a_target_is_not_available})
+            {"a_list_without_a_target_is_not_available", t_a_list_without_a_target_is_not_available},
+            {"a_night_of_nine_events_lists_every_event", t_a_night_of_nine_events_lists_every_event})

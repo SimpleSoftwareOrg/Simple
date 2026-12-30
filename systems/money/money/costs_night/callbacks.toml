@@ -1,0 +1,4 @@
+[module."//systems/money/money/costs_night:costs_night"]
+callbacks = [
+    "costs_night_walk.visit",
+]

@@ -1,0 +1,5 @@
+[module."//systems/posting/editorial/draft_form:draft_form"]
+callbacks = [
+    "draft_text_input.image_of",
+    "draft_text_input.ticket_of",
+]

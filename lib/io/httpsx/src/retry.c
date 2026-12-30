@@ -1,3 +1,4 @@
+#include "lib/base/core/parse.h"
 #include "lib/base/core/units.h"
 #include "lib/io/httpsx/src/internal.h"
 
@@ -15,8 +16,8 @@ static uint32_t delta_seconds(core_str_t value)
         return 0;
     }
     for (size_t at = 0; at < value.len; at++) {
-        char digit = value.ptr[at];
-        if (digit < '0' || digit > '9') {
+        unsigned char digit = (unsigned char)value.ptr[at];
+        if (!core_ascii_digit(digit)) {
             return 0;
         }
         seconds = seconds * CORE_DECIMAL_BASE + (uint32_t) (digit - '0');

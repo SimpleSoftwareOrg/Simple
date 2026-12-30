@@ -1,0 +1,4 @@
+[module."//lib/mod/mcpserve:pair"]
+callbacks = [
+    "ev_handler.handle",
+]

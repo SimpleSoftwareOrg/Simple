@@ -1,0 +1,4 @@
+[module."//apps/club/face/sold:sold"]
+callbacks = [
+    "face_sold_ask.state",
+]

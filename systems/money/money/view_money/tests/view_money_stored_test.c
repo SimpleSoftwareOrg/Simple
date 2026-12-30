@@ -154,8 +154,8 @@ static void t_an_event_name_without_a_terminator_and_extra_events(ctest_t *test)
     vmb_set_now(vmb_local("2026-12-20", 12, 0));
     snprintf(expected, sizeof expected, "Events: %.56s (event 00000000-0000-4000-8000-000000000001)", name);
     CHECK(test, strstr(text_of(&get), expected) != NULL);
-    CHECK(test, vmb_has("(event 00000000-0000-4000-8000-000000000008).\n") && !vmb_has("0000000000000009"));
-    CHECK(test, strstr(text_of(&list), "; and 4 more\n") != NULL);
+    CHECK(test, vmb_has("(event 00000000-0000-4000-8000-000000000008) and 4 more.\n") && !vmb_has("0000000000000009"));
+    CHECK(test, strstr(text_of(&list), "; and 8 more\n") != NULL);
 }
 
 static void t_a_night_outside_the_dates_prints_a_clamped_date(ctest_t *test) {

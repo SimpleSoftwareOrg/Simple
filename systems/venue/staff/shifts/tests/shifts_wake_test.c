@@ -155,6 +155,23 @@ static void t_started_posts_need(ctest_t *test) {
     CHECK(test, only_wake(CLOCKWAKE_DATA_MAX_S, 0));
 }
 
+static void t_a_crowded_day_past_48_events_still_wakes_for_later_starts(ctest_t *test) {
+    CHECK(test, world());
+    for (unsigned index = 0; index < 48; index++) {
+        int64_t start = BENCH_NOW - 10 * BENCH_HOUR + (int64_t)index * 60;
+        CHECK(test, night(100 + index, start, false));
+    }
+    CHECK(test, night(200, BENCH_NOW + 300, false));
+    CHECK(test, bench_commit_calendar());
+    CHECK_EQ_I64(test, shifts_bench_tick(BENCH_NOW), EVTEST_OK);
+    CHECK(test, only_wake(300, 0));
+    CHECK(test, night(201, BENCH_NOW - BENCH_HOUR, true));
+    CHECK(test, bench_commit_calendar());
+    CHECK_EQ_I64(test, shifts_bench_tick(BENCH_NOW), EVTEST_OK);
+    CHECK_EQ_U64(test, shifts_bench_count(), 1);
+    CHECK(test, only_wake(300, 0));
+}
+
 static void t_the_probe_names_the_roster_and_its_wake(ctest_t *test) {
     CHECK(test, world());
     CHECK(test, strcmp(shifts_clock_probe.selector, "staff.roster") == 0);
@@ -178,4 +195,6 @@ CTEST_SUITE("shifts_wake",
             {"a_calendar_change_behind_a_wake_of_1_posts_nothing", t_a_calendar_change_behind_a_wake_of_1_posts_nothing},
             {"a_calendar_series_link_posts_1", t_a_calendar_series_link_posts_1},
             {"started_posts_need", t_started_posts_need},
+            {"a_crowded_day_past_48_events_still_wakes_for_later_starts",
+             t_a_crowded_day_past_48_events_still_wakes_for_later_starts},
             {"the_probe_names_the_roster_and_its_wake", t_the_probe_names_the_roster_and_its_wake})
