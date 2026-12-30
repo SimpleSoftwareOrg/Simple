@@ -30,7 +30,8 @@ static void take_growth(clubd_figures *held, const timesums *sums, int64_t today
 
 static void begin(clubd_figures *held, const clubd_figures_ask *ask, int64_t today) {
     system_card_facts *facts = &held->facts;
-    *facts = (system_card_facts){.alarms = ask->alarms, .away_ms = SYSTEM_CARD_NOT_KNOWN, .away_most_ms = SYSTEM_CARD_NOT_KNOWN, .typical_us = SYSTEM_CARD_NOT_KNOWN,
+    *facts = (system_card_facts){.alarms = ask->alarms, .away_ms = SYSTEM_CARD_NOT_KNOWN,
+                                 .away_most_ms = SYSTEM_CARD_NOT_KNOWN, .typical_us = SYSTEM_CARD_NOT_KNOWN,
                                  .most_us = SYSTEM_CARD_NOT_KNOWN, .file_bytes = SYSTEM_CARD_NOT_KNOWN, .grown_bytes = SYSTEM_CARD_NOT_KNOWN,
                                  .sums_known = ask->sums_known};
     for (uint32_t index = 0; index < SYSTEM_CARD_DAYS; index++) {

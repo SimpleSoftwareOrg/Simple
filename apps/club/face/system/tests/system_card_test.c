@@ -90,7 +90,8 @@ static void t_nothing_known_is_never_a_zero(ctest_t *test) {
     start();
     facts.alarms = NULL;
     text = run(system_card_now, &system_card_now_table);
-    CHECK_EQ_STR(test, text, "[{\"id\":\"now\",\"since_at\":null,\"away_ms_count\":null,\"away_most_ms_count\":null,\"open_count\":null,\"alarms\":[],\"last\":[]}]");
+    CHECK_EQ_STR(test, text, "[{\"id\":\"now\",\"since_at\":null,\"away_ms_count\":null,\"away_most_ms_count\":null,"
+                             "\"open_count\":null,\"alarms\":[],\"last\":[]}]");
     text = run(system_card_requests, &system_card_requests_table);
     CHECK(test, says(text, "\"day_state\":\"unknown\"") && says(text, "\"today_count\":null") && says(text, "\"days\":[]"));
     text = run(system_card_outside, &system_card_outside_table);
