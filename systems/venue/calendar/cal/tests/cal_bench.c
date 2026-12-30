@@ -87,7 +87,7 @@ const venue_calendar_calendar *bench_calendar(void) {
     return &calendar_state.calendar;
 }
 
-const venue_calendar_content *bench_content(void) {
+const venue_calendar_content *cal_bench_content(void) {
     return &content_state.content;
 }
 
