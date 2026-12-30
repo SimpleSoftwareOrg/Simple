@@ -84,12 +84,10 @@ static void statement_file(model_csv *csv, const books_bankbook_statement_set *h
 }
 
 static void account_files(model_csv *csv, uint8_t account) {
-    uint16_t found[VIEW_EXPORT_STATEMENTS];
+    const books_bankbook_statement_set *held;
     bankbook_range range = {.account = account, .from_day = csv->month, .to_day = eutime_month_next(csv->month) - 1};
-    size_t count = bankbook_statements_of(csv->state->book, &range, found, VIEW_EXPORT_STATEMENTS);
-    for (size_t place = 0; place < count; place++) {
-        const books_bankbook_statement_set *held = bankbook_statement(csv->state->book, found[place]);
-        if (held == NULL || held->void_reason != 0u) continue;
+    for (held = model_statement_after(csv->state, &range, NULL); held != NULL; held = model_statement_after(csv->state, &range, held)) {
+        if (held->void_reason != 0u) continue;
         statement_file(csv, held, held->file, false);
         statement_file(csv, held, held->source_file, true);
     }

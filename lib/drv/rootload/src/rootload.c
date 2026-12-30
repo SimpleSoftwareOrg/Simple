@@ -58,7 +58,18 @@ static pdl_order file_order(const rootload *load, int32_t source) {
                        .numbers = boundary, .number_count = BOUNDARY_NUMBERS};
 }
 
+static bool contract_refused(rootload *load) {
+    core_buf_t line;
+    if (!core_buf_init(&line, load->sentence, sizeof load->sentence)) return false;
+    core_buf_put_str(&line, core_str_from_cstr("the application is refused: it was built for the boundary "));
+    core_buf_put_u64(&line, load->file.found);
+    core_buf_put_str(&line, core_str_from_cstr(", this program has "));
+    core_buf_put_u64(&line, ROOTAPP_CONTRACT);
+    return false;
+}
+
 static bool file_refused(rootload *load, pdl_result result) {
+    if (result == PDL_NUMBERS && load->file.found != ROOTAPP_CONTRACT) return contract_refused(load);
     return rootload_say(load, (rootload_told){"the application is refused: ", why_of(&load->file, result)});
 }
 

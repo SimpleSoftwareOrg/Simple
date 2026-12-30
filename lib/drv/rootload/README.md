@@ -81,8 +81,13 @@ The digest finds mix-ups. It does not stop somebody who may write in FOLDER.
 `shape` is folded from the sizes of all structs that both sides read. `text` is four numbers over their declarations: they change with two swapped fields, another
 parameter, or another value of an enum. Nobody keeps the list: `tools/evshape.py` follows every field, pointer, parameter and result from `root_config` on, and from the
 states that the program finds by the name of a selector (sign-in keys, their pace, the table of endpoints). It writes `lib/drv/rootapp/rootapp_shape.h`, and
-`tools/wave5-check.sh` is red while that file is not the one it would write. A new `uint8_t` has to say in the table `CODES` of the tool which enum it holds. So nothing is
-raised by hand; `ROOTAPP_CONTRACT` is there for the day when the meaning changes and no declaration does.
+`tools/wave5-check.sh` is red while that file is not the one it would write. A new `uint8_t` has to say in the table `CODES` of the tool which enum it holds. So nothing
+about the layout is raised by hand.
+
+`ROOTAPP_CONTRACT` in `lib/drv/rootapp/rootapp_export.h` is raised by hand, by one, in the change that gives a port, a file format or a room another meaning while its
+layout stays: a time that was in seconds and is in milliseconds, a file whose lines mean something else, a room that is no longer zero at the start. A program and an
+application with different numbers refuse each other, whichever is the newer one, and the line names both. The raised number then needs a new program, not only a new
+application. When in doubt, keep the old meaning and add a new field: that changes the layout, and nobody has to think of the number.
 
 `local_allowed` is for test programs. A program that serves people never sets it: there an application that wants the local sign-in is refused, whatever it says
 about itself. Structs of `evhost` and of the key store are in the shape as long as functions that read them are linked into the application.

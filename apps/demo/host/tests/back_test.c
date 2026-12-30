@@ -57,7 +57,7 @@ static void check_that_it_goes_on(ctest_t *test, order_kit_file bad, const char 
 
 static void t_a_file_of_another_boundary_changes_nothing(ctest_t *test) {
     order_kit_file bad = {.bytes = demo_other_so_bytes, .size = demo_other_so_bytes_len, .number = 2};
-    check_that_it_goes_on(test, bad, "it was built for another version of the program");
+    check_that_it_goes_on(test, bad, "it was built for the boundary 2, this program has 1");
 }
 
 static void t_one_that_cannot_read_the_event_file_changes_nothing(ctest_t *test) {

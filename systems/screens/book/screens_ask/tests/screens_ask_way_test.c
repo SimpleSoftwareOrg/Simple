@@ -16,7 +16,7 @@ static void t_try_look_keep_undo(ctest_t *test) {
     CHECK(test, screens_bench_reset());
     const char *reply = screens_bench_ask(SCREENS_TOOL_TRY, try_month);
     CHECK_EQ_STR(test, reply,
-                 "Try 1 of the block month is stored. Look at it: /try/block/month?try=1\nOnly the owners can see it there. For everybody else "
+                 "Try 1 of the block month is stored. Look at it: /try/block/month?try=1 on 2026-12-29\nOnly the owners can see it there. For everybody else "
                  "the one in the program (0) still stands.\nTo put it there for everybody: keep with number 1.");
     CHECK_EQ_U64(test, screens_bench_current(SCREENBOOK_BLOCK, "month"), 0);
     reply = screens_bench_ask(SCREENS_TOOL_KEEP, "{\"number\":1}");

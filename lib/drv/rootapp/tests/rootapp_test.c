@@ -43,6 +43,8 @@ static void t_another_boundary_is_refused(ctest_t *test) {
     rootapp_export exported = whole(&config);
     exported.contract++;
     CHECK_EQ_STR(test, refusal(&exported), SENTENCE);
+    exported.contract -= 2u;
+    CHECK_EQ_STR(test, refusal(&exported), SENTENCE);
     exported = whole(&config);
     exported.shape++;
     CHECK_EQ_STR(test, refusal(&exported), SENTENCE);
