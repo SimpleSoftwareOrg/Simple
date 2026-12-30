@@ -41,7 +41,7 @@ evtest_rc vb_deliver(const staff_answered_shifts *answered, const char *tail, in
     memset(sent, 0, sizeof sent);
     memcpy(sent, &fixed, sizeof fixed);
     memcpy(sent + sizeof fixed, tail, length);
-    return evtest_kit_deliver(vb_kit(), &event);
+    return evtest_kit_deliver(view_shifts_vb_kit(), &event);
 }
 
 evtest_rc vb_deliver_bytes(const staff_answered_shifts *answered, const unsigned char *tail, uint32_t length, int64_t now_utc) {
@@ -52,7 +52,7 @@ evtest_rc vb_deliver_bytes(const staff_answered_shifts *answered, const unsigned
     memset(sent, 0, sizeof sent);
     memcpy(sent, &fixed, sizeof fixed);
     if (length > 0) memcpy(sent + sizeof fixed, tail, length);
-    return evtest_kit_deliver(vb_kit(), &event);
+    return evtest_kit_deliver(view_shifts_vb_kit(), &event);
 }
 
 static bool render_payload(const unsigned char *payload, uint32_t bytes, core_str_t *text, bool *is_error) {
