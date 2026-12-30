@@ -51,7 +51,8 @@ without them (`tests/club_js_emoji_test.mjs`, in node).
 
 **How long a tap took** (`tapWatch` in `page/club.js`, `tests/club_js_felt_test.mjs`). When the server numbers its answers (`Request-Number`) and JUI
 measures (`felt: true`), the script notes for each tap that asks for a page or presses: its kind, the times to its one or two requests and their answers,
-the numbers of these answers, and from JUI the first picture after the finger and the picture with the answer. At most eight taps wait in memory, never on
+the numbers of these answers, and from JUI the first picture after the finger and the picture with the answer. A tap that ends in another way (failed, left for another tap, page hidden) has
+the time until then: the person waited at least so long. The same tap again while its look runs is no new one, and the first goes on counting. At most eight taps wait in memory, never on
 the device; four go with the next look in the header `Felt`, and what is left when the page is hidden goes once with `POST /receipt`. Nobody waits
 for that answer and there is no second try. A look that no finger caused is no tap, and forms (`page/form.js`), which may ask a question first, are not
 measured. The first error in it ends it for this page: every request, line and word is as without it. After go, back and next too the script says

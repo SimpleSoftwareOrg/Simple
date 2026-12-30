@@ -107,7 +107,7 @@ async function aFailedTapIsTold() {
   page.server.status = 503;
   await page.tap("_go./nights", 5);
   page.server.status = 200;
-  assert.equal(await page.nextLook(), `${FIRST + 1}.0.0.1.100.0.0.0.2.2.0`);
+  assert.equal(await page.nextLook(), `${FIRST + 1}.0.0.1.100.0.0.100.2.2.0`);
   page.server.press = okResponse(500, "");
   await page.tap("_press", 6);
   page.drawn(6);
@@ -118,13 +118,97 @@ async function aTapLeftForAnotherIsTold() {
   const page = await open();
   page.server.waits = deferred();
   await page.tap("_go./nights", 5);
+  page.clock.now += 7000;
   await page.tap("_go./knowhow", 6);
   page.server.waits.resolve();
   await page.flush();
   page.drawn(6);
-  assert.equal(page.asked[1].felt, "0.0.0.1.0.0.0.0.3.2.0", "the next tap already carries it");
+  assert.equal(page.asked[1].felt, "0.0.0.1.0.0.0.7100.3.2.0", "the next tap already carries it, with how long the person waited at least");
   assert.match(await page.nextLook(), /\.1\.2\.0$/);
   assert.deepEqual(page.answers(), [RAW(6)], "the answer to the tap that was left is not said");
+}
+
+async function aTapLeftAfterItsAnswerHasItsNumber() {
+  const page = await open();
+  await page.tap("_go./nights", 5);
+  page.clock.now += 3000;
+  await page.tap("_go./knowhow", 6);
+  assert.equal(page.asked[1].felt, `${FIRST + 1}.0.0.1.100.0.0.3100.3.2.0`);
+}
+
+// The person taps the same link again because nothing comes: the script asks once, and the wait is that of the first tap.
+async function theSameTapAgainGoesOnCounting() {
+  for (const [name, again] of [["_go./nights", "_go./nights"], ["_press", "_press"]]) {
+    const page = await open();
+    page.server.waits = deferred();
+    await page.tap(name, 5);
+    const first = { down: page.down, up: page.up };
+    page.clock.now += 7000;
+    await page.tap(again, 6);
+    if (name === "_press") page.drawn(6);
+    page.server.waits.resolve();
+    page.server.waits = null;
+    await page.flush();
+    Object.assign(page, first);
+    page.drawn(5);
+    const told = `${await page.nextLook()},${await page.nextLook()}`.split(",").filter((one) => one !== "undefined");
+    const mine = told.filter((one) => one.startsWith(`${FIRST + 1}.`));
+    assert.equal(mine.length, 1, name);
+    const fields = mine[0].split(".").map(Number);
+    assert.ok(fields[4] >= 7100 && fields[7] >= 7100 && fields[8] === 1, `${name}: ${mine[0]}`);
+    assert.ok(told.every((one) => one.split(".")[8] === "1"), `${name}: none was left`);
+  }
+}
+
+async function aTapWhoseLookThePageDropsIsLeftAtOnce() {
+  const page = await open();
+  page.server.waits = deferred();
+  await page.tap("_go./nights", 5);
+  page.clock.now += 400;
+  page.sendAction({ name: "_go./knowhow", context: {} });
+  await page.flush();
+  page.server.waits.resolve();
+  page.server.waits = null;
+  await page.flush();
+  page.clock.now += 3600000;
+  const [, , , , , , , until, end] = (await page.nextLook()).split(".").map(Number);
+  assert.ok(end === 3 && until < 1000, "the hour after it is not counted");
+}
+
+// A tap for which the script asks nothing is told once and only soon after it: not again, not after the page was hidden, not behind four others.
+async function aTapWithoutARequestIsNotHeldForLong() {
+  const cases = [[1, (page) => page.drawn(20)], [0, (page) => (page.hide(true), page.hide(false))], [0, async (page) => {
+    for (let input = 21; input < 25; input++) await page.tap("_go./nights", input);
+  }]];
+  for (const [times, between] of cases) {
+    const page = await open();
+    page.server.waits = deferred();
+    await page.tap("_go./nights", 5);
+    await page.tap("_go./nights", 20);
+    await between(page);
+    page.server.waits.resolve();
+    page.server.waits = null;
+    await page.flush();
+    page.asked.length = 0;
+    page.drawn(20);
+    page.drawn(5);
+    await page.nextLook();
+    await page.nextLook();
+    const taps = page.asked.flatMap(({ felt }) => felt?.split(",") ?? []).filter((one) => one.startsWith("0.0."));
+    assert.equal(taps.length, times);
+  }
+}
+
+async function aServerThatStopsNumberingIsToldNothing() {
+  const page = await open();
+  page.server.numbers = false;
+  await page.tap("_go./nights", 5);
+  page.drawn(5);
+  assert.equal(await page.nextLook(), undefined);
+  page.asked.length = 0;
+  page.hide(true);
+  await page.flush();
+  assert.deepEqual(page.asked, []);
 }
 
 async function aLookThatNoFingerCausedIsNoTap() {
@@ -305,7 +389,7 @@ async function aReceiptThatFailsIsNotHeard() {
 
 // Measuring never costs a tap: whatever breaks in it, every request, line and word of the page is as without it.
 async function anErrorInTheMeasuringCostsNothing() {
-  const steps = ["begin", "sent", "answered", "numbers", "broke", "failed", "drawn", "hide", "told"];
+  const steps = ["begin", "sent", "answered", "numbers", "broke", "ended", "drawn", "hide", "told"];
   const walk = async (source) => {
     const page = await open({ source });
     await page.tap("_go./nights", 2);
@@ -332,6 +416,11 @@ const checks = [
   theAnswerIsSaidInTheStreamOfTheLook,
   aFailedTapIsTold,
   aTapLeftForAnotherIsTold,
+  aTapLeftAfterItsAnswerHasItsNumber,
+  theSameTapAgainGoesOnCounting,
+  aTapWhoseLookThePageDropsIsLeftAtOnce,
+  aTapWithoutARequestIsNotHeldForLong,
+  aServerThatStopsNumberingIsToldNothing,
   aLookThatNoFingerCausedIsNoTap,
   anOpenTabStillTakesAKeptScreen,
   aSlowOldAnswerReplacesNothing,

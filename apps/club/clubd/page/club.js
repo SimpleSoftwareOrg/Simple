@@ -95,30 +95,36 @@ const seen = () => (clock ? ` You see how it was at ${clock}.` : "");
 
 function tapWatch() {
   const kept = [];
+  const begun = new Map();
   let tap = null;
   let missed = 0;
   let numbered = false;
   let able = false;
   const now = () => performance.timeOrigin + performance.now();
-  const end = (how, seen) => {
-    const { asks: [first, second], kind, began, broken } = tap;
-    tap = null;
+  const end = (one, how, seen) => {
+    const { asks: [first, second], kind, began, broken } = one;
+    if (one === tap) tap = null;
     if (!seen && !first) return;
     if (kept.length >= TAPS_KEPT) {
       missed++;
       return;
     }
     const since = (moment, from = seen?.up ?? began) => (moment ? Math.min(Math.max(Math.round(moment - from), 1), TAP_MS) : 0);
-    const times = [first?.sent, first?.answered, second?.sent, second?.answered, seen?.drawn].map((moment) => since(moment));
+    const times = [first?.sent, first?.answered, second?.sent, second?.answered, seen?.drawn ?? now()].map((moment) => since(moment));
     kept.push([first?.number ?? 0, second?.number ?? 0, since(seen?.reacted, seen?.down), ...times, broken ? TAP_END.failed : how, kind, missed].join("."));
     missed = 0;
   };
   return {
     begin(kind, tag) {
-      if (tap) end(TAP_END.left);
-      if (numbered && tag) tap = { kind, tag, began: now(), asks: [] };
+      if (numbered && tag) begun.set(tag, { kind, tag, began: now(), asks: [] });
+      if (begun.size > TAPS_SENT) begun.delete(begun.keys().next().value);
     },
     sent(tag) {
+      if (begun.has(tag)) {
+        if (tap) end(tap, TAP_END.left);
+        tap = begun.get(tag);
+        begun.delete(tag);
+      }
       if (!tag || tap?.tag !== tag) return null;
       if (tap.asks.length > 1) return (tap = null);
       const one = { sent: now() };
@@ -135,15 +141,18 @@ function tapWatch() {
     broke(tag) {
       if (tag && tap?.tag === tag) tap.broken = true;
     },
-    failed(tag) {
-      if (tag && tap?.tag === tag) end(TAP_END.failed);
+    ended(tag, how) {
+      if (tag && tap?.tag === tag) end(tap, TAP_END[how]);
     },
     drawn(seen) {
       able = true;
-      if (tap && Number(tap.tag.split("-")[1]) === seen.input) end(TAP_END.drawn, seen);
+      const one = [tap, ...begun.values()].find((each) => Number(each?.tag.split("-")[1]) === seen.input);
+      begun.delete(one?.tag);
+      if (one) end(one, TAP_END.drawn, seen);
     },
     hide() {
-      if (tap) end(TAP_END.hidden);
+      begun.clear();
+      if (tap) end(tap, TAP_END.hidden);
       return able && numbered && kept.length > 0;
     },
     told: () => (able && numbered ? kept.splice(0, TAPS_SENT).join() : ""),
@@ -354,8 +363,8 @@ function address(quiet) {
 
 async function request(target, stop, full, body, tag) {
   const receipt = target === "/receipt";
-  const told = (receipt || target.startsWith("/look?at=")) && felt("told");
   const one = felt("sent", tag);
+  const told = (receipt || target.startsWith("/look?at=")) && felt("told");
   const wait = setTimeout(() => stop.abort(), body ? LONG_MS : READ_MS);
   try {
     const answer = await fetch(target, {
@@ -503,7 +512,7 @@ async function look(next, tag) {
   const began = Date.now();
   slow = [setTimeout(() => byId("stage").classList.add("busy"), LINE_MS), setTimeout(() => shown && say("wait", LONG), LONG_MS)];
   const answer = await request(sent, stop, 0, undefined, tag);
-  if (stop !== asking) return;
+  if (stop !== asking) return felt("ended", tag, "left");
   settled();
   if (answer.status === 400 && (claimed || sent.includes("&was="))) {
     if (claimed) emoji = false;
@@ -511,7 +520,7 @@ async function look(next, tag) {
     return look(goal, tag);
   }
   if (answer.status !== 200) {
-    felt("failed", tag);
+    felt("ended", tag, "failed");
     refused(answer.status);
     return settle(sent, began);
   }
@@ -521,7 +530,7 @@ async function look(next, tag) {
     probeEmoji();
     return Boolean(tag);
   } catch {
-    felt("failed", tag);
+    felt("ended", tag, "failed");
     refused(200);
   }
 }

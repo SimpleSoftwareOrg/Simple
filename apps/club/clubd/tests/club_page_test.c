@@ -186,7 +186,8 @@ static void t_every_button_of_the_server_does_something(ctest_t *test) {
 }
 
 static const char *const club_steps[] = {"  settled();\n  const stop = asking = new AbortController();\n",
-                                         "  const answer = await request(sent, stop, 0, undefined, tag);\n  if (stop !== asking) return;\n  settled();\n",
+                                         "  const answer = await request(sent, stop, 0, undefined, tag);\n"
+                                         "  if (stop !== asking) return felt(\"ended\", tag, \"left\");\n  settled();\n",
                                          "function settled() {\n  asking?.abort();\n  asking = null;\n  clearTimeout(retry);\n"};
 
 static void t_a_press_during_a_look_ends_it_and_a_late_answer_is_dropped(ctest_t *test) {
@@ -342,7 +343,7 @@ static void t_a_refused_emoji_claim_is_dropped_and_retried_once(ctest_t *test) {
     size_t ask = club_next(look, "  const answer = await request(sent, stop, 0, undefined, tag);\n", 0);
     size_t drop = club_next(look, "  if (answer.status === 400 && (claimed || sent.includes(\"&was=\"))) {\n    if (claimed) emoji = false;\n"
                                   "    older ||= sent.includes(\"&was=\");\n    return look(goal, tag);\n  }\n", 0);
-    size_t refuse = club_next(look, "  if (answer.status !== 200) {\n    felt(\"failed\", tag);\n"
+    size_t refuse = club_next(look, "  if (answer.status !== 200) {\n    felt(\"ended\", tag, \"failed\");\n"
                                   "    refused(answer.status);\n    return settle(sent, began);\n  }\n", 0);
     CHECK(test, look.len > 0);
     CHECK(test, claim < ask && ask < drop && drop < refuse && refuse < look.len);
