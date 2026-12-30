@@ -95,12 +95,17 @@ static bool inputs_complete(const monthcheck_inputs *inputs) {
            inputs->ledger != NULL && inputs->invoices != NULL && inputs->sales != NULL && inputs->venue != NULL;
 }
 
-bool monthcheck_inputs_of(const ev_view *view, monthcheck_inputs *inputs) {
-    *inputs = (monthcheck_inputs){
+monthcheck_inputs monthcheck_read_inputs(const ev_view *view) {
+    monthcheck_inputs inputs = {
         .bank = monthcheck_read_book(view), .months = monthcheck_read_months(view),
         .recon = monthcheck_read_matches(view), .fiscal = monthcheck_read_fiscal(view),
         .ledger = monthcheck_read_ledger(view), .invoices = monthcheck_read_invoices(view),
         .sales = monthcheck_read_sales(view), .venue = monthcheck_read_venue(view)};
+    return inputs;
+}
+
+bool monthcheck_inputs_of(const ev_view *view, monthcheck_inputs *inputs) {
+    *inputs = monthcheck_read_inputs(view);
     return inputs_complete(inputs);
 }
 

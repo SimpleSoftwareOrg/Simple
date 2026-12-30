@@ -10,8 +10,7 @@ const clockwake_probe monthcheck_clock_probe = {.selector = "books.monthcheck_ra
                                                 .need = monthcheck_need_view};
 
 monthcheck_world monthcheck_world_of(const ev_view *view) {
-    monthcheck_world world = {.raises = monthcheck_read_raises(view)};
-    (void)monthcheck_inputs_of(view, &world.inputs);
+    monthcheck_world world = {.inputs = monthcheck_read_inputs(view), .raises = monthcheck_read_raises(view)};
     return world;
 }
 

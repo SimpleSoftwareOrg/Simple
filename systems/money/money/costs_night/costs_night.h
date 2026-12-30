@@ -119,6 +119,7 @@ typedef struct costs_night_list {
 } costs_night_list;
 
 void costs_night_pick(const costs_book *book, int32_t day, costs_picked *picked);
+void costs_night_gather(const costs_night_input *input, costs_night_scratch *scratch);
 void costs_night_reckon(const costs_night_input *input, costs_night_scratch *scratch, costs_night *out);
 __attribute__((warn_unused_result)) bool costs_night_month_row(const costs_night_input *input, uint32_t line, costs_night_row *row);
 __attribute__((warn_unused_result)) size_t costs_night_places(const costs_night_input *input, costs_night_scratch *scratch, uint32_t line,

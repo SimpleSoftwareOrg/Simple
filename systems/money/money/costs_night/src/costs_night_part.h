@@ -19,7 +19,6 @@ typedef struct costs_night_walk {
 } costs_night_walk;
 
 __attribute__((warn_unused_result)) bool costs_night_day_fits(int32_t day);
-void costs_night_gather(const costs_night_input *input, costs_night_scratch *scratch);
 void costs_night_walk_line(const costs_night_walk *walk);
 void costs_night_walk_month(const costs_night_walk *walk);
 void costs_night_take_till(costs_night_till *till, int64_t gross, uint16_t vat, bool said);
