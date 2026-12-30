@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/base/core/bytes.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/access/work/access_ask/src/access_ask_glue.h"
 
@@ -28,7 +29,7 @@ static bool has_machine(const keyring_openers *openers, uint32_t machine) {
 
 static void emit_opener_asked(const access_ask_run *run, const keyring_opener_asked *asked, core_str_t name) {
     core_str_t public_part = run->wish.public_part;
-    uint32_t tail_bytes = (public_part.len & UINT32_MAX) + (name.len & UINT32_MAX);
+    uint32_t tail_bytes = core_at_most_u32(public_part.len, KEYRING_PUBLIC_MOST) + core_at_most_u32(name.len, ACCESS_ASK_TEXT_BYTES);
     unsigned char *tail = NULL;
     access_ask_answer(run, ACCESS_WAITS, ACCESS_NOT_REFUSED, run->wish.number);
     tail = access_ask_emit_keyring_opener_asked(run->out, asked, tail_bytes);
@@ -53,10 +54,10 @@ static acts_asked room_probe(const access_ask_run *run, uint16_t kind) {
 static void send_opener(const access_ask_run *run, uint8_t kind, core_str_t name) {
     keyring_opener_asked asked = {
         .person = run->asker.person,
-        .machine = kind == KEYRING_MACHINE ? (run->wish.first & UINT16_MAX) : 0u,
-        .replaces = kind == KEYRING_PAPER ? (run->wish.first & UINT16_MAX) : 0u,
-        .public_bytes = run->wish.public_part.len & UINT16_MAX,
-        .name_bytes = name.len & UINT16_MAX,
+        .machine = kind == KEYRING_MACHINE ? core_at_most_u16(run->wish.first, UINT16_MAX) : 0u,
+        .replaces = kind == KEYRING_PAPER ? core_at_most_u16(run->wish.first, KEYRING_OPENERS_MOST) : 0u,
+        .public_bytes = core_at_most_u16(run->wish.public_part.len, KEYRING_PUBLIC_MOST),
+        .name_bytes = core_at_most_u16(name.len, ACCESS_ASK_TEXT_BYTES),
         .kind = kind,
         .asker_class = asker_class_of(run),
         .name_held = KEYRING_PLAIN,

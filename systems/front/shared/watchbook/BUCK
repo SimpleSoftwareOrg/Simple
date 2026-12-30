@@ -17,6 +17,7 @@ c_library(
     name = "kit",
     srcs = ["tests/watchbook_kit.c"],
     headers = ["tests/watchbook_kit.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [":watchbook"],
     visibility = ["//systems/front/...", "//apps/club/..."],
 )
