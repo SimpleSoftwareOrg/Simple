@@ -118,8 +118,8 @@ static void t_a_full_list_keeps_the_place_but_no_part_and_no_room(ctest_t *test)
     CHECK(test, start());
     upload = loaded();
     porter_driver.owed_count = MSERVE_OWED;
-    porter_driver.retry_at_ms = porter_driver.config.mono.ops->now_ms(porter_driver.config.mono.ctx);
-    porter_driver.retry_wait_ms = MSERVE_AGAIN_MS;
+    porter_driver.owed_at_ms = porter_driver.config.mono.ops->now_ms(porter_driver.config.mono.ctx);
+    porter_driver.owed_armed = true;
     CHECK(test, mediakit_fault(SIMFS_FAULT_RENAME_IO, PARTS));
     CHECK(test, porter_status(porter_settle_one(porter_done(upload))) != MEDIA_STATUS_OK);
     CHECK(test, owes_the_second(0));
@@ -281,8 +281,8 @@ static void t_many_failing_owed_files_list_once_per_minute(ctest_t *test) {
         porter_driver.owed[index].failed = true;
     }
     porter_driver.owed_count = MSERVE_OWED;
-    porter_driver.retry_at_ms = porter_driver.config.mono.ops->now_ms(porter_driver.config.mono.ctx);
-    porter_driver.retry_wait_ms = MSERVE_AGAIN_MS;
+    porter_driver.owed_at_ms = porter_driver.config.mono.ops->now_ms(porter_driver.config.mono.ctx);
+    porter_driver.owed_armed = true;
     porter_wait(MINUTE_MS);
     porter_turn();
     while (port.idle_ms(port.self) == 0 && zero_waits < 300) {
@@ -317,6 +317,97 @@ static void t_a_clock_at_max_does_not_spin(ctest_t *test) {
     CHECK(test, port.idle_ms(port.self) > 0);
 }
 
+static void arm_owed_at_now(void) {
+    porter_driver.owed_at_ms = porter_driver.config.mono.ops->now_ms(porter_driver.config.mono.ctx);
+    porter_driver.owed_armed = true;
+}
+
+static void t_an_owed_file_and_hourly_pass_do_not_move_each_other(ctest_t *test) {
+    CHECK(test, start());
+    refusing = false;
+    CHECK_EQ_U64(test, uploaded(), MEDIA_STATUS_OK);
+    CHECK(test, porter_settle(TURNS));
+    owed_tap = (simfs_tap){.fail_removes = true};
+    mediakit_store.config.files = simfs_tap_port(&owed_tap, mediakit_files());
+    porter_wait(HOUR_MS - SOON_MS);
+    memcpy(porter_driver.owed[0].hash, hashes[0].hash, UPLOAD_HASH_BYTES);
+    porter_driver.owed[0].failed = true;
+    porter_driver.owed_count = 1;
+    arm_owed_at_now();
+    porter_wait(SOON_MS);
+    CHECK(test, porter_settle(TURNS));
+    CHECK_EQ_U64(test, owed_tap.lists, 2);
+    owed_tap.lists = 0;
+    owed_tap.fail_removes = false;
+    porter_wait(MINUTE_MS);
+    CHECK(test, porter_settle(TURNS));
+    CHECK_EQ_U64(test, owed_tap.lists, 0);
+    porter_wait(HOUR_MS - MINUTE_MS - 1u);
+    CHECK(test, porter_settle(TURNS));
+    CHECK_EQ_U64(test, owed_tap.lists, 0);
+    porter_wait(1u);
+    CHECK(test, porter_settle(TURNS));
+    CHECK_EQ_U64(test, owed_tap.lists, 2);
+}
+
+static void plant_in_stage(uint32_t row, mbook_stage stage) {
+    memset(&porter_driver.uploads.rows[row], 0, sizeof porter_driver.uploads.rows[row]);
+    memset(&porter_driver.jobs[row], 0, sizeof porter_driver.jobs[row]);
+    porter_driver.uploads.rows[row].stage = stage;
+    porter_driver.uploads.rows[row].upload = OTHER_UPLOAD + row;
+    porter_driver.uploads.rows[row].since_ms = UINT64_MAX;
+    porter_driver.jobs[row].finish.stored = 1;
+    porter_driver.jobs[row].stored.added = 1;
+    memcpy(porter_driver.jobs[row].stored.parts[0], hashes[row].hash, UPLOAD_HASH_BYTES);
+}
+
+static void t_a_restart_owes_unknown_files_from_storing_telling_and_waiting(ctest_t *test) {
+    drv_turn restart_turn = {.starts = 0, .accept = true};
+    CHECK(test, start());
+    refusing = false;
+    CHECK_EQ_U64(test, uploaded(), MEDIA_STATUS_OK);
+    CHECK(test, porter_settle(TURNS));
+    plant_in_stage(0, MBOOK_STAGE_STORING);
+    plant_in_stage(1, MBOOK_STAGE_TELLING);
+    plant_in_stage(2, MBOOK_STAGE_WAITING);
+    restart_turn.starts = evhost_starts(&porter_host) + 1u;
+    porter_turn_as(&restart_turn);
+    CHECK(test, porter_settle(TURNS));
+    CHECK_EQ_U64(test, files_there(), 7u);
+    CHECK_EQ_U64(test, mserve_owed(&porter_driver), 3);
+    porter_wait(MINUTE_MS);
+    CHECK(test, porter_settle(TURNS));
+    CHECK_EQ_U64(test, files_there(), 7u);
+    CHECK_EQ_U64(test, mserve_owed(&porter_driver), 3);
+    porter_used = hashes[0];
+    porter_erased = hashes[1];
+    porter_wait(MINUTE_MS);
+    CHECK(test, porter_settle(TURNS));
+    CHECK_EQ_U64(test, files_there(), 5u);
+    CHECK_EQ_U64(test, mserve_owed(&porter_driver), 1);
+}
+
+static void t_sixteen_failing_clearing_rows_list_once_per_turn(ctest_t *test) {
+    CHECK(test, start());
+    CHECK(test, porter_settle(TURNS));
+    owed_tap = (simfs_tap){.fail_lists = true, .fail_removes = true};
+    mediakit_store.config.files = simfs_tap_port(&owed_tap, mediakit_files());
+    for (uint32_t row = 0; row < MBOOK_UPLOADS; row++) {
+        memset(&porter_driver.uploads.rows[row], 0, sizeof porter_driver.uploads.rows[row]);
+        memset(&porter_driver.jobs[row], 0, sizeof porter_driver.jobs[row]);
+        porter_driver.uploads.rows[row].stage = MBOOK_STAGE_CLEARING;
+        porter_driver.jobs[row].finish.stored = 1;
+        porter_driver.jobs[row].stored.added = 1;
+        porter_driver.jobs[row].wait = 2;
+        memset(porter_driver.jobs[row].stored.parts[0], 0x55, UPLOAD_HASH_BYTES);
+        porter_driver.jobs[row].stored.parts[0][0] = (unsigned char)row;
+    }
+    arm_owed_at_now();
+    porter_wait(MINUTE_MS);
+    porter_turn();
+    CHECK_EQ_U64(test, owed_tap.lists, 1);
+}
+
 CTEST_SUITE("mserve_owed",
             {"a_file_of_a_refused_upload_that_stays_goes_after_a_minute", t_a_file_of_a_refused_upload_that_stays_goes_after_a_minute},
             {"a_waiting_file_holds_no_other_upload", t_a_waiting_file_holds_no_other_upload},
@@ -332,4 +423,7 @@ CTEST_SUITE("mserve_owed",
             {"an_unknown_file_is_asked_again_after_restart", t_an_unknown_file_is_asked_again_after_restart},
             {"many_failing_owed_files_list_once_per_minute", t_many_failing_owed_files_list_once_per_minute},
             {"held_files_with_a_full_list_owe_nothing", t_held_files_with_a_full_list_owe_nothing},
-            {"a_clock_at_max_does_not_spin", t_a_clock_at_max_does_not_spin})
+            {"a_clock_at_max_does_not_spin", t_a_clock_at_max_does_not_spin},
+            {"an_owed_file_and_hourly_pass_do_not_move_each_other", t_an_owed_file_and_hourly_pass_do_not_move_each_other},
+            {"a_restart_owes_unknown_files_from_storing_telling_and_waiting", t_a_restart_owes_unknown_files_from_storing_telling_and_waiting},
+            {"sixteen_failing_clearing_rows_list_once_per_turn", t_sixteen_failing_clearing_rows_list_once_per_turn})

@@ -137,11 +137,13 @@ typedef struct mserve_job {
     uint8_t tells;
     uint8_t wait;
     bool begun;
+    bool uncertain;
 } mserve_job;
 
 typedef struct mserve_file {
     unsigned char hash[UPLOAD_HASH_BYTES];
     bool failed;
+    bool uncertain;
 } mserve_file;
 
 typedef struct mserve {
@@ -155,12 +157,13 @@ typedef struct mserve {
     mbook_uploads uploads;
     mserve_job jobs[MBOOK_UPLOADS];
     media_reap reap;
-    uint64_t retry_at_ms;
-    uint32_t retry_wait_ms;
+    uint64_t owed_at_ms;
+    uint64_t reap_at_ms;
     uint32_t missed;
     uint32_t owed_count;
-    uint8_t reap_ticks;
+    bool owed_armed;
     bool reap_retry;
+    bool list_failed;
     mserve_file owed[MSERVE_OWED];
     unsigned char told[MSERVE_TOLD_BYTES];
     media_work work;
