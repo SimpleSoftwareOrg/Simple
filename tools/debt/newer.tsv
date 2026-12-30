@@ -21,8 +21,6 @@
 1	0	discarded-result	//lib/drv/socket:socket	lib/drv/socket/src/socket_accept.c	plis_wait_some	{}
 2	0	discarded-result	//lib/drv/tailcopy:tailcopy	lib/drv/tailcopy/src/tailcopy.c	tailcopy_out	{}
 1	0	discarded-result	//lib/drv/verstore:verstore	lib/drv/verstore/src/verstore.c	verstore_settle	{}
-2	0	discarded-result	//lib/ds/guardfiles:guardfiles	lib/ds/guardfiles/src/guardfiles_lines.c	number_of	{}
-1	0	discarded-result	//lib/ds/guardfiles:guardfiles	lib/ds/guardfiles/src/guardfiles_numbers.c	split_line	{}
 1	0	discarded-result	//lib/ds/wholeask:wholeask	lib/ds/wholeask/src/wholeask_split.c	wholeask_deal	{}
 1	0	discarded-result	//lib/fmt/cred:cred	lib/fmt/cred/src/cred_index.c	cred_index_order	{}
 1	0	discarded-result	//lib/fmt/cred:cred	lib/fmt/cred/src/cred_index.c	cred_index_search	{}
@@ -731,7 +729,6 @@
 2	2	magic-literal	//lib/ds/emptyrule:emptyrule	lib/ds/emptyrule/src/emptyrule_judge.c		{}
 1	2	magic-literal	//lib/ds/fillrule:fillrule	lib/ds/fillrule/src/fillrule_pace.c		{}
 1	2	magic-literal	//lib/ds/growthrule:growthrule	lib/ds/growthrule/src/growthrule_ahead.c		{}
-3	2	magic-literal	//lib/ds/guardfiles:guardfiles	lib/ds/guardfiles/src/guardfiles_compare.c		{}
 1	2	magic-literal	//lib/ds/itembook:itembook	lib/ds/itembook/src/itembook_wait.c		{}
 1	2	magic-literal	//lib/ds/landblame:landblame	lib/ds/landblame/src/landblame.c		{}
 1	2	magic-literal	//lib/ds/landslow:landslow	lib/ds/landslow/src/landslow_limit.c		{}
