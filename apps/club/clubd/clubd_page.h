@@ -1,7 +1,7 @@
 #ifndef APPS_CLUB_CLUBD_CLUBD_PAGE_H
 #define APPS_CLUB_CLUBD_CLUBD_PAGE_H
 
-#include "lib/drv/rootsetup/rootsetup.h"
+#include "lib/drv/rootsetup/rootclubpage.h"
 
 enum { CLUBD_CLUB_SHELL_BYTES = 1016, CLUBD_CLUB_SCRIPT_BYTES = 28553, CLUBD_CLUB_STYLE_BYTES = 2422, CLUBD_CLUB_EMOJI_BYTES = 1695,
        CLUBD_CLUB_FORM_BYTES = 2982 };

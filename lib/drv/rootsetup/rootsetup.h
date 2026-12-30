@@ -33,7 +33,7 @@
 #include "lib/mod/signin/catalog/signin_catalog.h"
 #include "lib/rt/evhost/evhost.h"
 
-enum { ROOT_EXIT_OK = 0, ROOT_EXIT_FAILED = 1, ROOT_EXIT_USAGE = 2, ROOT_EXIT_HOST = 3, ROOT_GOING = -1 };
+enum { ROOT_EXIT_OK = 0, ROOT_EXIT_FAILED = 1, ROOT_EXIT_USAGE = 2, ROOT_EXIT_HOST = 3, ROOT_EXIT_AGAIN = 4, ROOT_GOING = -1 };
 
 enum {
     ROOT_ORIGINS = 8,
@@ -297,6 +297,7 @@ typedef struct root_memory {
     uint64_t ready_look_ms;
     uint64_t dropped;
     bool low_space;
+    bool disk_failed;
     bool locked;
     bool listening;
     bool ready_said;

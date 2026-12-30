@@ -29,6 +29,7 @@ typedef struct root_page_ports {
     const void *(*state)(void *context, uint16_t system, const char *name, uint32_t *bytes);
     const ev_system *(*system)(void *context, uint16_t system);
     uint64_t (*events)(void *context, uint16_t system);
+    uint64_t (*skipped)(void *context);
     bool (*push)(void *context, const evhost_input *input);
     bool (*store_serves)(void *context, core_str_t name);
     core_str_t (*audience)(void *context);

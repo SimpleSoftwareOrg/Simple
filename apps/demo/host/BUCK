@@ -202,6 +202,19 @@ c_test(
 )
 
 c_test(
+    name = "again_test",
+    srcs = ["tests/again_test.c"],
+    deps = [
+        ":harm_kit",
+        ":life_kit",
+        ":order_kit",
+        ":rooms",
+        "//lib/drv/rootanswer:rootanswer",
+        "//lib/drv/rootsetup:rootsetup",
+    ],
+)
+
+c_test(
     name = "back_test",
     srcs = ["tests/life.c", "tests/back_test.c"],
     deps = [

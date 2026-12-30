@@ -8,7 +8,7 @@
 #include "apps/club/clubd/plan/clubd_page_try.h"
 #include "apps/club/face/keycard/keycard.h"
 #include "lib/base/core/arena.h"
-#include "lib/drv/rootsetup/rootsetup.h"
+#include "lib/drv/rootsetup/rootclubpage.h"
 #include "lib/view/pageblocks/pageblocks.h"
 #include "lib/view/screenfile/shelf/screenshelf.h"
 

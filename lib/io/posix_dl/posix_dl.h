@@ -65,5 +65,6 @@ __attribute__((warn_unused_result)) pdl_result pdl_close(pdl_file *file);
 __attribute__((warn_unused_result)) bool pdl_range(const pdl_file *file, pdl_span *span);
 __attribute__((warn_unused_result)) bool pdl_parts_of(const pdl_file *file, pdl_parts *parts);
 __attribute__((warn_unused_result)) const char *pdl_result_name(pdl_result result);
+__attribute__((warn_unused_result)) bool pdl_may_pass(const pdl_file *file, pdl_result result);
 
 #endif

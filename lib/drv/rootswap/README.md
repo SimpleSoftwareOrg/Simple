@@ -37,7 +37,10 @@ With the seal the second and the fourth row do not come about; they are there so
 start. When something cannot be put aside, the place stays, nothing is served, and the next start tries again. When `begins` fails, the port may have written the place all the same (a rename that went through before its folder could not be synced), so the old one
 confirms nothing more until `settled` has taken the place away; if that fails too, the program ends.
 
-A stop (SIGTERM) in the middle is no verdict on the new application: the order stays open and the try is not counted (`stopped`).
+A stop (SIGTERM) in the middle is no verdict on the new application, and neither is a disk that takes no write: the order stays open and the try is not counted (`stopped`).
+At a start `starts` is asked once, when this program holds the lock and before it touches the event file, so that the port can count the start.
+
+When the answer to an order or the part put aside cannot be written, the program ends with 3, like after a failed append: another start is of use.
 
 The loop calls `pown_mark()` before each turn, for the search that comes before a file is unloaded (`lib/io/posix_own`).
 

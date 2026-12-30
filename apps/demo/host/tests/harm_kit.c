@@ -99,6 +99,17 @@ bool harm_lay_more(void) {
     return harm_lay((order_kit_file){.bytes = demo_more_so_bytes, .size = demo_more_so_bytes_len, .number = 2});
 }
 
+bool harm_lay_settled(void) {
+    if (!harm_lay_more() || !life_start() || !life_said("exchanged; requests waited")) return false;
+    if (!life_ask(life_counter("add", COUNTERS + 1u), &answer) || life_stop() != 0) return false;
+    return strstr(life_words(), "newer build") == NULL && life_save();
+}
+
+static bool lay_for(const harm_share *share) {
+    if (share->settled) return harm_lay_settled();
+    return share->gives_way ? harm_lay_late() : harm_lay_more();
+}
+
 static bool is_wrong(const char *what, uint32_t which) {
     (void)snprintf(problem, sizeof problem, "%s %u", what, which);
     return false;
@@ -135,7 +146,12 @@ static bool one_of_the_two_answers(void) {
     return strstr(answer.text, "\"0.1.0\"") != NULL || strstr(answer.text, "\"0.2.0\"") != NULL;
 }
 
+static bool the_new_one_answers(void) {
+    return life_ask(life_hello, &answer) && strstr(answer.text, "\"0.2.0\"") != NULL;
+}
+
 static bool the_order_is_carried_out(void) {
+    if (the_new_one_answers()) return true;
     if (strstr(life_words(), "the ordered one goes on") != NULL) return true;
     return life_said("exchanged; requests waited");
 }
@@ -176,20 +192,44 @@ static bool starts_in_the_end(void) {
     return poison_is_cleared() && life_start() && life_serves();
 }
 
+static bool ended_after_the_exchange(void) {
+    return strstr(answer_file(), "\nstate serving\n") != NULL && !stopped_in_the_exchange();
+}
+
+static bool went_on_with_the_new_one(void) {
+    if (strstr(life_words(), "the program ended twice with this application") != NULL) return true;
+    if (strstr(life_words(), "exchanged; ") != NULL) return is_wrong("the old one started after the exchange", 0);
+    if (strstr(life_words(), "newer build") != NULL) return is_wrong("a start after the exchange skipped records", 0);
+    return the_new_one_answers() || is_wrong("the new one did not go on", 0);
+}
+
 bool harm_holds(bool carried_out) {
-    bool put_back = stopped_in_the_exchange();
+    const bool put_back = stopped_in_the_exchange();
+    const bool settled = ended_after_the_exchange();
     if (!starts_in_the_end()) return is_silent();
     if (put_back && strstr(life_words(), "newer build") != NULL) return is_wrong("the old one found what the new one wrote", 0);
+    if (settled && !went_on_with_the_new_one()) return false;
     if (!one_of_the_two_answers()) return is_wrong("none of the two answers", 0);
     if (!all_requests_are_right() || !is_carried_out(carried_out)) return false;
     life_kill();
     return true;
 }
 
+static bool a_try_is_marked(void) {
+    static char path[PATH_BYTES];
+    (void)snprintf(path, sizeof path, "%s/data/application.try", order_kit_folder);
+    return access(path, F_OK) == 0;
+}
+
+static bool ends_like_a_stop(const steps_order *order, const steps_seen *steps) {
+    const bool before_it_listens_to_signals = order->until_ready && steps->code == -SIGTERM;
+    return steps->by_itself && (steps->code == 0 || before_it_listens_to_signals);
+}
+
 static bool is_stopped_well(const steps_order *order, const steps_seen *steps) {
     if (order->harm != STEPS_STOP || !steps->harmed) return true;
-    if (!steps->by_itself || steps->code != 0) return is_wrong("a stop did not end it well", 0);
-    if (strstr(answer_file(), "\ntries 0\n") == NULL) return is_wrong("a stop was counted as a try", 0);
+    if (!ends_like_a_stop(order, steps)) return is_wrong("a stop did not end it well", 0);
+    if (strstr(answer_file(), "\ntries 0\n") == NULL || a_try_is_marked()) return is_wrong("a stop was counted as a try", 0);
     return strstr(answer_file(), "\nstate refused\n") == NULL || is_wrong("a stop refused the order", 0);
 }
 
@@ -216,7 +256,7 @@ uint32_t harm_drawn(uint32_t seed, uint32_t most) {
 const char *harm_over(harm_share share) {
     static char told[HARM_SHOWN * 2];
     steps_seen steps = {.harmed = true};
-    if (share.gives_way ? !harm_lay_late() : !harm_lay_more()) return "the files were not laid";
+    if (!lay_for(&share)) return "the files were not laid";
     for (uint32_t point = share.first + 1u; steps.harmed && point < HARM_POINTS_MOST; point += share.shares) {
         steps_order order = share.order;
         const char *found;

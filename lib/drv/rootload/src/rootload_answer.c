@@ -18,12 +18,12 @@ static const char *answer_read(rootanswer *answer, const ports_kfs_t *data) {
     return "the file application in the data directory is damaged; it may name a place in the event file that has to be put back";
 }
 
-static bool is_open(const rootanswer *answer) {
+bool rootload_answer_is_open(const rootanswer *answer) {
     return answer->state == ROOTANSWER_TRYING || answer->state == ROOTANSWER_SERVING;
 }
 
 static uint64_t handled(const rootanswer *answer) {
-    return is_open(answer) && answer->number > 0 ? answer->number - 1u : answer->number;
+    return rootload_answer_is_open(answer) && answer->number > 0 ? answer->number - 1u : answer->number;
 }
 
 const char *rootload_answer_load(rootload_next *next, const ports_kfs_t *data) {
@@ -32,6 +32,7 @@ const char *rootload_answer_load(rootload_next *next, const ports_kfs_t *data) {
     memset(answer, 0, sizeof *answer);
     refusal = answer_read(answer, data);
     if (refusal != NULL) return refusal;
+    rootload_try_load(next, data);
     if (handled(answer) < answer->number && answer->tries >= ROOTLOAD_TRIES) {
         rootload_refuse(next, ENDED_TWICE);
         rootload_answered(next, ROOTANSWER_REFUSED, ENDED_TWICE);
@@ -53,19 +54,19 @@ bool rootload_answer_keep(rootload_next *next, const ports_kfs_t *data) {
 
 void rootload_answered(rootload_next *next, rootanswer_state state, const char *sentence) {
     next->answer.state = state;
+    next->answer.served[0] = '\0';
     rootanswer_say(&next->answer, sentence);
     next->unwritten = true;
 }
 
-static bool names(const rootload *file, const char *hex) {
-    return hex[0] != '\0' && core_str_starts_with(core_str_from_cstr(file->order.name), core_str_from_cstr(hex));
+void rootload_serving(rootload_next *next, uint8_t which, const char *sentence) {
+    rootload_answered(next, ROOTANSWER_SERVING, sentence);
+    memcpy(next->answer.served, next->files[which].order.name, ROOTANSWER_HEX_BYTES);
+    next->answer.served[ROOTANSWER_HEX_BYTES] = '\0';
 }
 
-bool rootload_try_back(rootload_next *next, const ports_kfs_t *data) {
-    if (!next->counted || !is_open(&next->answer)) return true;
-    next->counted = false;
-    next->answer.tries--;
-    return rootload_answer_keep(next, data);
+static bool names(const rootload *file, const char *hex) {
+    return hex[0] != '\0' && core_str_starts_with(core_str_from_cstr(file->order.name), core_str_from_cstr(hex));
 }
 
 bool rootload_is_way_back(const rootload_next *next, const rootload *file) {

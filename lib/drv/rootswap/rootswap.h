@@ -24,6 +24,7 @@ typedef enum { ROOTSWAP_REFUSED = 0, ROOTSWAP_SWITCHED, ROOTSWAP_BACK } rootswap
 
 typedef struct rootswap_sight {
     uint64_t now_ms;
+    uint64_t skipped;
     const ports_kfs_t *data;
 } rootswap_sight;
 
@@ -37,6 +38,7 @@ typedef struct rootswap_port {
     void *context;
     rootswap_found (*look)(void *context, const rootswap_sight *sight, const root_config **config);
     bool (*instead)(void *context, const root_config **config);
+    bool (*starts)(void *context, const rootswap_sight *sight);
     bool (*begins)(void *context, const rootswap_sight *sight, const rawfile_place *place);
     bool (*begun)(void *context, evhost_left *left);
     bool (*settled)(void *context, const rootswap_sight *sight, const rootswap_ended *how);

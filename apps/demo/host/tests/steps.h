@@ -14,6 +14,7 @@ typedef struct steps_order {
     uint32_t files_before;
     bool from_its_opening;
     bool every_call;
+    bool until_ready;
 } steps_order;
 
 typedef struct steps_seen {
