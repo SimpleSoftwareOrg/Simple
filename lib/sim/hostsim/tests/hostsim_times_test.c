@@ -8,10 +8,11 @@
 
 #include "ctest/ctest.h"
 #include "lib/drv/roottimes/roottimes.h"
+#include "lib/io/reqtime/row/timelife.h"
 #include "lib/io/reqtime/row/timerow.h"
 #include "lib/sim/hostsim/tests/j1.h"
 
-enum { PATH_BYTES = 512, EVENT_BYTES = 8388608, ROWS = 512, FOLDER_MODE = 0700, AFTER_MS = 11000 };
+enum { PATH_BYTES = 512, EVENT_BYTES = 8388608, ROWS = 512, LIVES = 4, FOLDER_MODE = 0700, AFTER_MS = 11000 };
 
 typedef enum { FOLDER_GIVEN = 0, FOLDER_REFUSED, FOLDER_ABSENT } folder_kind;
 
@@ -41,6 +42,8 @@ static posix_fs_sys_t folder_system;
 static events_copy without_times;
 static events_copy with_times;
 static timerow rows[ROWS];
+static timelife lives[LIVES];
+static uint32_t lives_read;
 
 static int64_t read_clock(void *context, int clock_id, int64_t *sec, int64_t *nsec) {
     const hostsim *sim = context;
@@ -99,7 +102,8 @@ static bool ready(bool wanted) {
     folder_system.mkdir = make_folder;
     folder_system.write = write_or_full;
     folder_system.fsync = sync_counted;
-    j1_sim.world.times = (root_times_ports){.clock = &clock, .folder = &files, .system = &folder_system};
+    j1_sim.world.times = (root_times_ports){.clock = &clock, .folder = &files, .system = &folder_system,
+                                             .program = core_str_from_cstr("0123456789ab")};
     j1_root.request_times = wanted;
     folder = FOLDER_GIVEN;
     disk_full = false;
@@ -144,18 +148,30 @@ static bool events_kept(events_copy *copy) {
     return data.ops->read_all(data.ctx, core_str_from_cstr("events.raw"), copy->bytes, sizeof copy->bytes, &copy->len) == PORTS_KFS_OK;
 }
 
+static bool row_kept(const unsigned char *bytes, uint32_t *count) {
+    if (timerow_read(bytes, &rows[*count])) {
+        *count += 1u;
+        return true;
+    }
+    if (lives_read == LIVES || !timelife_read(bytes, &lives[lives_read])) return false;
+    lives_read++;
+    return true;
+}
+
 static uint32_t rows_read(void) {
     static unsigned char bytes[ROWS * TIMEROW_BYTES];
     posix_fs_t kept;
     uint32_t count = 0;
+    size_t place = 0;
     size_t len = 0;
+    lives_read = 0;
     if (posix_fs_open(&kept, &posix_fs_sys_libc, NULL, path_of_folder, FOLDER_MODE) != PORTS_KFS_OK) return 0;
     if (posix_fs_ops.read_all(&kept, core_str_from_cstr(TODAY), bytes, sizeof bytes, &len) != PORTS_KFS_OK) len = 0;
     if (len > 0 && posix_fs_ops.remove(&kept, core_str_from_cstr(TODAY)) != PORTS_KFS_OK) len = 0;
     posix_fs_close(&kept);
     if (rmdir(path_of_folder) != 0) return 0;
-    while (count < len / TIMEROW_BYTES && timerow_read(bytes + (size_t)count * TIMEROW_BYTES, &rows[count])) count++;
-    return count * TIMEROW_BYTES == len ? count : 0;
+    while (place < len && row_kept(bytes + place, &count)) place += TIMEROW_BYTES;
+    return place == len ? count : 0;
 }
 
 static const timerow *row_named(uint32_t count, const char *name) {
@@ -293,6 +309,31 @@ static void times_end(void) {
     root_times_end(&crew);
 }
 
+static bool served_and_stopped(size_t *bytes) {
+    const root_crew crew = {.world = &j1_sim.world, .memory = &j1_sim.memory, .program = "hostsim"};
+    ports_kfs_t data;
+    if (!ready(true) || !running() || !call_then_wait()) return false;
+    data = hostsim_files(&j1_sim, HOSTSIM_PLACE_DATA);
+    if (data.ops->read_all(data.ctx, core_str_from_cstr("events.raw"), NULL, 0, bytes) != PORTS_KFS_E_TOO_BIG) return false;
+    root_times_stopping(&crew);
+    root_times_end(&crew);
+    root_times_stopping(&crew);
+    return true;
+}
+
+static void t_a_program_says_when_it_serves_and_when_it_stops(ctest_t *test) {
+    size_t bytes = 0;
+    CHECK(test, served_and_stopped(&bytes));
+    CHECK_EQ_U64(test, rows_read(), 1);
+    CHECK_EQ_U64(test, lives_read, 2);
+    CHECK(test, lives[0].kind == TIMELIFE_START && lives[1].kind == TIMELIFE_STOP);
+    CHECK(test, lives[0].log_bytes > 0 && lives[0].log_bytes < bytes);
+    CHECK_EQ_U64(test, lives[1].log_bytes, bytes);
+    CHECK(test, lives[0].began_us <= rows[0].began_us && lives[1].began_us > rows[0].began_us);
+    CHECK(test, core_str_eq(timelife_text(lives[0].host), core_str_from_cstr("0123456789ab")));
+    CHECK(test, core_str_eq(timelife_text(lives[1].application), core_str_from_cstr("0123456789ab")));
+}
+
 static void t_nothing_is_written_at_the_end_without_space(ctest_t *test) {
     CHECK(test, answered_and_no_room());
     times_end();
@@ -309,6 +350,7 @@ static void t_the_end_writes_what_is_held(ctest_t *test) {
     times_end();
     CHECK_EQ_U64(test, folder_writes, 1);
     CHECK_EQ_U64(test, rows_read(), 1);
+    CHECK_EQ_U64(test, lives_read, 1);
 }
 
 static void t_a_new_folder_is_for_the_program_alone(ctest_t *test) {
@@ -330,6 +372,7 @@ static void t_one_line_of_the_settings_switches_them_off(ctest_t *test) {
 CTEST_SUITE("hostsim_times",
             {"the_event_file_is_the_same_with_and_without_times", t_the_event_file_is_the_same_with_and_without_times},
             {"every_call_leaves_one_row_with_its_name", t_every_call_leaves_one_row_with_its_name},
+            {"a_program_says_when_it_serves_and_when_it_stops", t_a_program_says_when_it_serves_and_when_it_stops},
             {"a_slow_program_tells_its_long_turns", t_a_slow_program_tells_its_long_turns},
             {"a_refused_folder_stops_nothing", t_a_refused_folder_stops_nothing},
             {"a_full_disk_stops_nothing_and_is_told_once", t_a_full_disk_stops_nothing_and_is_told_once},
