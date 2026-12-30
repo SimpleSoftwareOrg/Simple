@@ -57,7 +57,7 @@ static void t_caller_at_both_edges_is_unwrapped_and_one_past_is_dropped(ctest_t 
     static const uint8_t past[] = {0, 6, 127, 255};
     call_request request = own_request();
     CHECK(test, open_place());
-    for (uint8_t caller = CALL_CALLER_PERSON; caller <= CALL_CALLER_LOGGED; caller++) {
+    for (uint8_t caller = CALL_CALLER_PERSON; caller <= CALL_CALLER_MAX; caller++) {
         request.ticket.caller = caller;
         check_forwarded(test, &request, false);
     }
@@ -68,13 +68,13 @@ static void t_caller_at_both_edges_is_unwrapped_and_one_past_is_dropped(ctest_t 
     }
 }
 
-static void t_the_desk_and_inbox_workers_are_read_and_dropped(ctest_t *test) {
+static void t_the_desk_and_inbox_workers_are_unwrapped(ctest_t *test) {
     call_request request = own_request();
-    for (uint8_t caller = 4; caller <= 5; caller++) {
+    CHECK(test, open_place());
+    for (uint8_t caller = CALL_CALLER_DESK; caller <= CALL_CALLER_INBOX; caller++) {
         request.ticket.caller = caller;
-        check_dropped(test, &request);
-        CHECK_EQ_I64(test, call_bench_send(&request, "{}", 2), EVTEST_OK);
-        CHECK(test, call_bench_silent());
+        check_forwarded(test, &request, false);
+        check_forwarded(test, &request, true);
     }
 }
 
@@ -160,7 +160,7 @@ CTEST_SUITE("call_range",
              t_tool_at_both_edges_is_unwrapped_and_one_past_is_dropped},
             {"caller_edges_unwrap_and_one_past_is_dropped_even_when_stored",
              t_caller_at_both_edges_is_unwrapped_and_one_past_is_dropped},
-            {"the_desk_and_inbox_workers_are_read_and_dropped", t_the_desk_and_inbox_workers_are_read_and_dropped},
+            {"the_desk_and_inbox_workers_are_unwrapped", t_the_desk_and_inbox_workers_are_unwrapped},
             {"a_nonzero_reserved_byte_is_refused_before_the_module",
              t_a_nonzero_reserved_byte_is_refused_before_the_module},
             {"system_at_both_edges_is_unwrapped_and_one_past_is_silent",

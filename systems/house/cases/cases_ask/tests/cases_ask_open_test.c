@@ -131,13 +131,19 @@ static void t_the_999th_number_of_a_year_is_the_last(ctest_t *test) {
 }
 
 static void t_a_worker_is_refused(ctest_t *test) {
+    static const uint8_t callers[3] = {CALL_CALLER_READER, CALL_CALLER_DESK, CALL_CALLER_INBOX};
+    cases_viewed seen;
+    bool is_error = false;
     call_request call = {.ticket = {.conn = ASK_BENCH_CONN, .person = ASK_BENCH_OWNER, .tool = CASES_TOOL_GET},
                          .starts = ASK_BENCH_STARTS, .address = {.system = ASK_BENCH_SYSTEM, .slot = ASK_BENCH_SLOT}, .args_bytes = 2};
     CHECK(test, ask_bench_reset());
-    for (uint8_t caller = 4; caller <= 5; caller++) {
-        call.ticket.caller = caller;
+    for (uint8_t index = 0; index < 3u; index++) {
+        call.ticket.caller = callers[index];
         CHECK_EQ_I64(test, ask_bench_send(&call, "{}", 2), EVTEST_OK);
-        CHECK_EQ_U64(test, ask_bench_outputs(), 0);
+        CHECK_EQ_U64(test, ask_bench_outputs(), 2);
+        CHECK_EQ_STR(test, ask_bench_reply(&is_error), outsider_text);
+        CHECK(test, is_error);
+        CHECK(test, ask_bench_viewed(&seen) && seen.caller == callers[index] && seen.outcome == CASES_SEEN_REFUSED);
     }
 }
 

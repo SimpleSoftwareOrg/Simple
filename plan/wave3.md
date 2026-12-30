@@ -78,7 +78,9 @@ signal so that `notify` stays the only owner of its slice.
 
 The reader calls `clubd` as a person like any other caller: through the sign-in proxy with its own service
 credential, which maps to one person record named for the reader. Every invoice it submits is attributed to that
-person in `CLUB_CALLED`. It holds no rights a person does not have.
+person in `CLUB_CALLED`. It holds far fewer rights than a person: it may call only `invoices` `submit_file`,
+`list_files` and `submit_reading` (`service_tools` of Front's server row). Every other call is refused before it
+reaches a subsystem. Of what the door answers by itself it gets the greeting (`initialize`, notifications) and nothing else.
 
 ## 5. Subsystems
 
@@ -278,8 +280,8 @@ Rules:
    - anything else: the no-usable-email text, as today.
 3. Person (`src/caller.c` `add_caller`): unchanged lookup by email; when the reader is not yet in the people list it
    is added with `people_make_add(&command, reader email, reader name)` instead of the local part. An existing person
-   with that email is the reader whatever its current name. It is an ordinary person: same `admit`, same rights, the
-   same `PEOPLE_CAP` refusal.
+   with that email is the reader whatever its current name. It is an ordinary person in the list, with the same
+   `PEOPLE_CAP` refusal; its rights are those of section 4.
 4. `CLUB_CALLED`: no change. `app_admit` sets `call_.person` to the reader's person id and `src/write.c`
    `queue_called` records it as for any person; every write of the reader's calls is attributed to "Invoice reader".
 5. Log mode: unchanged (`app_take_unchecked_email` reads only `email`, so a service token is never a caller there).

@@ -31,6 +31,8 @@ c_test(name = "caller_admit_test", srcs = ["tests/caller_admit_test.c"], deps = 
 
 c_test(name = "caller_closed_test", srcs = ["tests/caller_closed_test.c"], deps = [":caller", ":kit"])
 
+c_test(name = "caller_service_test", srcs = ["tests/caller_service_test.c"], deps = [":caller", ":kit"])
+
 c_test(name = "caller_email_test", srcs = ["tests/caller_email_test.c"], deps = [":caller", ":kit"])
 
 c_test(name = "caller_name_test", srcs = ["tests/caller_name_test.c"], deps = [":caller", ":kit"])

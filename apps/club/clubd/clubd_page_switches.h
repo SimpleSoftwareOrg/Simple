@@ -8,8 +8,10 @@
 #include "apps/club/clubd/press/clubd_press.h"
 #include "lib/base/core/str.h"
 
+struct clubd_plan_desk;
+
 __attribute__((warn_unused_result)) bool clubd_switch_off(core_str_t line, uint64_t *bits, char *bad, size_t bad_cap);
 __attribute__((warn_unused_result)) bool clubd_switch_press(core_str_t line, uint64_t *bits, char *bad, size_t bad_cap);
-__attribute__((warn_unused_result)) bool clubd_switch_press_on(uint64_t bits, clubd_press_family family);
+__attribute__((warn_unused_result)) bool clubd_switch_press_on(struct clubd_plan_desk *plan, uint64_t bits, clubd_press_family family);
 
 #endif

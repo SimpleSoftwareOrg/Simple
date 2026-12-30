@@ -2,4 +2,5 @@
 callbacks = [
     "ports_clock_ops_t.now_ms",
     "ports_random_ops_t.fill",
+    "root_page_ports.state",
 ]

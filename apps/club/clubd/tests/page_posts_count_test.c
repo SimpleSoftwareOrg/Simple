@@ -236,7 +236,7 @@ static bool count_setup_must_read(void) {
     const knowhow_book *book;
     if (!page_kit_start("PAGE_BLOCKS=on\n") || !page_kit_club()) return false;
     if (!keys_kit_call("caller01", "knowhow", "\"action\":\"create\",\"title\":\"Closing\",\"body\":\"Lock up.\"")) return false;
-    book = clubd_page_state(&clubd_kit_sim.memory, "knowhow.book", sizeof(knowhow_book));
+    book = clubd_page_state(&clubd_kit_sim.memory.pages.ports, "knowhow.book", sizeof(knowhow_book));
     if (book == NULL || book->count != 1) return false;
     (void)snprintf(count_args, sizeof count_args, "\"action\":\"require\",\"everyone\":true,\"article\":%u", (unsigned)book->articles[0].article);
     if (!keys_kit_call("caller01", "knowhow", count_args)) return false;
