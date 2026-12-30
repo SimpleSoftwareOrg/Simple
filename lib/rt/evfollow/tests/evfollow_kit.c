@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/rt/evfollow/tests/evfollow_kit.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { EVFOLLOW_KIT_STORE_BYTES = EVFOLLOW_KIT_DATA_CAP + 65536 };
 
@@ -138,7 +139,7 @@ bool evfollow_kit_record(void *context, const rawfile_record *record) {
 
 void evfollow_kit_fill_payload(unsigned char *into, uint64_t seq, uint32_t length) {
     uint32_t index;
-    for (index = 0; index < length; index++) into[index] = (seq * 13u + index * 3u) & 0xFFu;
+    for (index = 0; index < length; index++) into[index] = testfit_low_u8((int64_t)(seq * 13u + index * 3u));
 }
 
 uint32_t evfollow_kit_put_event(unsigned char *where, uint32_t room, uint64_t seq, uint32_t length) {

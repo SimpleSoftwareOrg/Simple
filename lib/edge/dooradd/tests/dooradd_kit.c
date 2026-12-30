@@ -75,7 +75,7 @@ static void owner_listed(dooradd_kit_world *world, const char *address) {
 
 void dooradd_kit_random(dooradd_kit_world *world, uint8_t first) {
     for (size_t index = 0; index < sizeof world->random; index++) {
-        world->random[index] = (first + index) & UINT8_MAX;
+        world->random[index] = testfit_low_u8((int64_t)(first + index));
     }
 }
 

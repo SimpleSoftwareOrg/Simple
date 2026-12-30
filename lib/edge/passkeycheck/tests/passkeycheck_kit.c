@@ -6,6 +6,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/base/core/narrow.h"
 #include "lib/fmt/sha256/sha256.h"
+#include "lib/sim/testfit/testfit.h"
 #include "mbedtls/ecdsa.h"
 #include "mbedtls/platform.h"
 
@@ -119,7 +120,7 @@ static void write_new_key(core_buf_t *into, uint32_t id_size) {
     const passkeycheck_passkey *stored = &passkeycheck_kit_now.stored;
     const uint8_t size[] = {id_size >> 8 & UINT8_MAX, id_size & UINT8_MAX};
     for (uint32_t index = 0; index < id_size; index++) {
-        key_id[index] = (index + 0x91u) & UINT8_MAX;
+        key_id[index] = testfit_low_u8(index + 0x91u);
     }
     core_buf_put(into, model, sizeof model);
     core_buf_put(into, size, sizeof size);
