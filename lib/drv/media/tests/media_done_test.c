@@ -323,6 +323,33 @@ static void t_no_space_on_replace_does_not_mark_part_added(ctest_t *test) {
     CHECK_EQ_U64(test, mediakit_count().finals, 0);
 }
 
+static ports_kfs_err_t replace_then_no_space(void *context, core_str_t name, const void *bytes, size_t len, uint16_t mode) {
+    ports_kfs_t files = mediakit_files();
+    ports_kfs_err_t err = files.ops->replace(files.ctx, name, bytes, len, mode);
+    (void)context;
+    if (err != PORTS_KFS_OK) return err;
+    return name.len == 64 ? PORTS_KFS_E_NO_SPACE : PORTS_KFS_OK;
+}
+
+static void t_no_space_after_rename_marks_part_added_and_uncounted(ctest_t *test) {
+    static ports_kfs_ops_t operations;
+    media_finish finish = {.upload = UPLOAD, .count = 1};
+    CHECK(test, mediakit_start(PART, 0));
+    CHECK_EQ_U64(test, staged(UPLOAD, 1, LAST, 7), LAST);
+    operations = *mediakit_files().ops;
+    operations.replace = replace_then_no_space;
+    mediakit_store.config.files.ops = &operations;
+    CHECK_EQ_U64(test, media_finish_begin(&mediakit_store, &finish, &mediakit_stored), MEDIA_OK);
+    CHECK_EQ_U64(test, media_finish_step(&mediakit_store, &finish, &mediakit_stored), MEDIA_NO_ROOM);
+    CHECK_EQ_U64(test, mediakit_count().finals, 1);
+    CHECK_EQ_U64(test, mediakit_stored.added, 1);
+    CHECK_EQ_U64(test, finish.stored, 1);
+    CHECK(test, mediakit_store.uncounted);
+    mediakit_store.config.files = mediakit_files();
+    CHECK_EQ_U64(test, media_sure(&mediakit_store), MEDIA_OK);
+    CHECK(test, !mediakit_store.uncounted && mediakit_store.used.files == 1 && mediakit_store.used.bytes == LAST);
+}
+
 CTEST_SUITE("media_done",
             {"an_upload_is_stored_by_part_hashes", t_an_upload_is_stored_by_part_hashes},
             {"the_type_is_sniffed_from_part_zero", t_the_type_is_sniffed_from_part_zero},
@@ -341,4 +368,5 @@ CTEST_SUITE("media_done",
             {"a_part_lost_between_steps_ends_the_upload", t_a_part_lost_between_steps_ends_the_upload},
             {"a_dir_fsync_failure_in_step_marks_part_to_drop", t_a_dir_fsync_failure_in_step_marks_part_to_drop},
             {"a_stat_error_on_an_existing_final_does_not_double_count", t_a_stat_error_on_an_existing_final_does_not_double_count},
-            {"no_space_on_replace_does_not_mark_part_added", t_no_space_on_replace_does_not_mark_part_added})
+            {"no_space_on_replace_does_not_mark_part_added", t_no_space_on_replace_does_not_mark_part_added},
+            {"no_space_after_rename_marks_part_added_and_uncounted", t_no_space_after_rename_marks_part_added_and_uncounted})

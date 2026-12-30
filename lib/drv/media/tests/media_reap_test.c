@@ -196,6 +196,19 @@ static void t_a_listing_saying_more_with_no_entries_fails(ctest_t *test) {
     CHECK(test, !reap.running && mediakit_store.uncounted);
 }
 
+static void t_an_empty_first_page_clears_uncounted(ctest_t *test) {
+    CHECK(test, fresh());
+    reap_tap = (simfs_tap){0};
+    mediakit_store.config.files = simfs_tap_port(&reap_tap, mediakit_files());
+    mediakit_store.uncounted = true;
+    mediakit_store.used = (media_usage){.bytes = 99, .files = 3};
+    media_reap_begin(&reap);
+    CHECK_EQ_U64(test, media_reap_step(&mediakit_store, &reap, unwanted()), MEDIA_OK);
+    CHECK(test, !reap.running && !mediakit_store.uncounted);
+    CHECK(test, mediakit_store.used.bytes == 0 && mediakit_store.used.files == 0);
+    CHECK_EQ_U64(test, reap_tap.lists, 1);
+}
+
 CTEST_SUITE("media_reap", {"only_the_files_nobody_wants_are_removed", t_only_the_files_nobody_wants_are_removed},
             {"a_file_that_cannot_be_read_goes_and_so_does_the_one_behind_it", t_a_file_that_cannot_be_read_goes_and_so_does_the_one_behind_it},
             {"a_turn_removes_at_most_eight_files", t_a_turn_removes_at_most_eight_files},
@@ -204,4 +217,5 @@ CTEST_SUITE("media_reap", {"only_the_files_nobody_wants_are_removed", t_only_the
             {"a_file_that_stays_is_counted_and_the_pass_goes_on", t_a_file_that_stays_is_counted_and_the_pass_goes_on},
             {"a_finish_tells_which_files_it_added", t_a_finish_tells_which_files_it_added},
             {"reap_step_reports_unreadable_size_recount_failure", t_reap_step_reports_unreadable_size_recount_failure},
-            {"a_listing_saying_more_with_no_entries_fails", t_a_listing_saying_more_with_no_entries_fails})
+            {"a_listing_saying_more_with_no_entries_fails", t_a_listing_saying_more_with_no_entries_fails},
+            {"an_empty_first_page_clears_uncounted", t_an_empty_first_page_clears_uncounted})
