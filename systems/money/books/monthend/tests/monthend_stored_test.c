@@ -158,7 +158,7 @@ static void t_a_step_of_unknown_time_decides_nothing_that_needs_it(ctest_t *test
 }
 
 static void t_checks_refuse_missing_arguments(ctest_t *test) {
-    books_monthend_marked mark = world_key(october(), BOOKS_ITEM_CASH, 0, 0);
+    books_monthend_marked mark = monthend_world_key(october(), BOOKS_ITEM_CASH, 0, 0);
     books_monthend_closed closing = {.month_day = october(), .person = 1};
     books_monthend_reopened reopen = {.month_day = october(), .person = 1};
     books_monthend_class_set entry = {.person = 1};
