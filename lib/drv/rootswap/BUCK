@@ -51,7 +51,7 @@ c_test(
 c_test(
     name = "rootswap_held_test",
     srcs = ["tests/rootswap_held_test.c"],
-    deps = [":swap_kit", "//lib/drv/root:root_kit"],
+    deps = [":swap_kit", "//lib/drv/root:root_kit", "//lib/mod/clock/catalog:catalog"],
 )
 
 c_test(

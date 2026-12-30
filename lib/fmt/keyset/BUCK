@@ -30,7 +30,7 @@ _DEPS = [":keyset", ":testkit"]
 c_library(
     name = "doc_kit",
     srcs = _FIXTURE,
-    deps = _DEPS,
+    deps = [":keyset"],
     exported_deps = [":testkit"],
     visibility = ["//lib/drv/rootswap/..."],
 )

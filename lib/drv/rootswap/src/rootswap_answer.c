@@ -1,5 +1,6 @@
 #include <stdbool.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "lib/drv/roottimes/roottimes.h"
 #include "lib/drv/rootswap/src/rootswap_internal.h"
@@ -35,6 +36,7 @@ void rootswap_say_waited(rootswap *swap) {
     }
     root_line_say(&crew, &line, swap->came_back);
     root_times_switched(&crew, &how);
+    memset(&swap->before, 0, sizeof swap->before);
     drvloop_hurry(&swap->running.memory->loop, false);
     swap->step = ROOTSWAP_LOOKING;
 }

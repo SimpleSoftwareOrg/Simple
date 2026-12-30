@@ -90,8 +90,14 @@ static void takes_order(rootplan *plan, const rootplan_order *order) {
     plan->owes_mark = plan->answer.running[0] != '\0' || plan->answer.served[0] != '\0';
 }
 
+static void goes_round(rootplan *plan, rootplan_source source, const rootplan_order *order) {
+    if (source == ROOTPLAN_ORDERED && rootplan_is_used_up(plan, order)) plan->answer.ends = ROOTPLAN_TRIES + 1u;
+    if (source == ROOTPLAN_SERVED && plan->answer.ends > ROOTPLAN_TRIES) plan->answer.ends = 0;
+}
+
 void rootplan_takes(rootplan *plan, rootplan_source source, const rootplan_order *order) {
     plan->why = "";
+    goes_round(plan, source, order);
     if (source == ROOTPLAN_SERVED) takes_served(plan);
     if (source == ROOTPLAN_RUNNING) rootplan_name(plan->serving, plan->answer.running);
     if (source == ROOTPLAN_ORDERED) takes_order(plan, order);
@@ -100,7 +106,7 @@ void rootplan_takes(rootplan *plan, rootplan_source source, const rootplan_order
 void rootplan_takes_instead(rootplan *plan, rootplan_source source, const rootplan_order *order) {
     plan->why = BEFORE_CANNOT;
     rootplan_fails(plan, ROOTPLAN_RUNNING);
-    if (source == ROOTPLAN_ORDERED && rootplan_is_used_up(plan, order)) plan->answer.ends = ROOTPLAN_TRIES + 1u;
+    goes_round(plan, source, order);
     if (source == ROOTPLAN_ORDERED || (order != NULL && rootplan_same(order->digest, plan->answer.served))) {
         takes_order(plan, order);
         return;
