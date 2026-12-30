@@ -185,7 +185,7 @@ void week_words_put_left_out(posting_view_buf *buf, const week_watch_state *week
 
 static bool week_put_changes(posting_view_buf *buf, const week_watch_state *week, const week_watch_since *since,
                              const char *lead) {
-    static week_watch_change changes[WEEK_LINES_CHANGES];
+    week_watch_change changes[WEEK_LINES_CHANGES];
     uint32_t count = week_watch_changes(week, since, changes, WEEK_LINES_CHANGES);
     for (uint32_t index = 0; index < count && index < WEEK_LINES_CHANGES; index++) {
         posting_view_buf_cstr(buf, index == 0 ? lead : "; ");

@@ -6,6 +6,7 @@
 #include "ctest/ctest.h"
 #include "lib/io/posix_listen/posix_listen.h"
 #include "lib/io/posix_listen/tests/kit.h"
+#include "lib/io/reqtime/reqtime.h"
 
 /* Accepted fds are 20, 21, 22, ... in accept order (kit default). */
 #define FD0 20
@@ -388,7 +389,77 @@ static void t_wait_passes_the_timeout_through_and_changes_nothing(ctest_t *t) {
     CHECK_EQ_U64(t, posix_listen_kit_count(K_CLOSE) + posix_listen_kit_count(K_ACCEPT) + posix_listen_kit_count(K_RECV) + posix_listen_kit_count(K_SEND), 0);
 }
 
+static int64_t read_clock(void *context, int clock_id, int64_t *sec, int64_t *nsec) {
+    (void)context;
+    (void)clock_id;
+    *sec = 1800000000;
+    *nsec = 0;
+    return 0;
+}
+
+static reqtime_line *line_ready(reqtime *times) {
+    static const posix_clock_sys_t still = {.gettime = read_clock};
+    static posix_clock_t clock;
+    static posix_fs_t folder;
+    const reqtime_config config = {.clock = &clock, .files = &folder};
+    if (!posix_clock_init(&clock, &still, NULL) || !reqtime_init(times, &config)) return NULL;
+    return reqtime_listen(times, TIMEROW_CALL);
+}
+
+static void t_a_line_notes_each_step_of_a_connection(ctest_t *t) {
+    static reqtime times;
+    unsigned char bytes[4];
+    uint32_t conn = 9;
+    size_t len = 0;
+    plis_t p;
+    posix_listen_kit_reset();
+    start_listening(t, &p);
+    plis_times(&p, line_ready(&times));
+    CHECK_EQ_I64(t, plis_accept(&p, &conn), PLIS_OK);
+    CHECK_EQ_I64(t, plis_wait(&p, 0), PLIS_OK);
+    CHECK_EQ_I64(t, plis_wait(&p, 5), PLIS_OK);
+    CHECK_EQ_I64(t, plis_wait_some(&p, 1u, 5), PLIS_OK);
+    CHECK_EQ_I64(t, plis_wait_conn(&p, conn, PLIS_READABLE, 5), PLIS_OK);
+    CHECK_EQ_U64(t, times.book.sums.entered[REQTIME_STILL], 3);
+    CHECK_EQ_I64(t, plis_recv(&p, conn, bytes, sizeof bytes, &len), PLIS_OK);
+    plis_begins(&p, conn);
+    plis_named(&p, conn, core_str_from_cstr("ping"));
+    CHECK_EQ_I64(t, plis_send(&p, conn, bytes, len, &len), PLIS_OK);
+    CHECK_EQ_I64(t, plis_close_conn(&p, conn), PLIS_OK);
+    CHECK_EQ_U64(t, times.store.held, 1);
+    CHECK_EQ_U64(t, times.store.rows[0].bytes_in, sizeof bytes);
+    CHECK_EQ_U64(t, times.store.rows[0].bytes_out, len);
+    CHECK_EQ_MEM(t, times.store.rows[0].name, times.store.rows[0].name_bytes, "ping", 4);
+}
+
+static void t_the_last_close_ends_every_note_and_a_line_can_go(ctest_t *t) {
+    static reqtime times;
+    unsigned char bytes[4];
+    size_t len = 0;
+    uint32_t conn = 0;
+    plis_t p;
+    posix_listen_kit_reset();
+    start_listening(t, &p);
+    plis_times(&p, line_ready(&times));
+    for (uint32_t index = 0; index < 2; index++) {
+        CHECK_EQ_I64(t, plis_accept(&p, &conn), PLIS_OK);
+        CHECK_EQ_I64(t, plis_recv(&p, conn, bytes, sizeof bytes, &len), PLIS_OK);
+    }
+    CHECK_EQ_I64(t, plis_close(&p), PLIS_OK);
+    CHECK_EQ_U64(t, times.store.held, 2);
+    CHECK_EQ_U64(t, times.store.rows[1].ended, TIMEROW_UNANSWERED);
+    plis_times(&p, NULL);
+    plis_times(NULL, NULL);
+    start_listening(t, &p);
+    CHECK_EQ_I64(t, plis_accept(&p, &conn), PLIS_OK);
+    CHECK_EQ_I64(t, plis_recv(&p, conn, bytes, sizeof bytes, &len), PLIS_OK);
+    CHECK_EQ_I64(t, plis_close(&p), PLIS_OK);
+    CHECK_EQ_U64(t, times.store.held, 2);
+}
+
 CTEST_SUITE("posix_listen_conn",
+    {"a_line_notes_each_step_of_a_connection", t_a_line_notes_each_step_of_a_connection},
+    {"the_last_close_ends_every_note_and_a_line_can_go", t_the_last_close_ends_every_note_and_a_line_can_go},
     {"accept_fills_the_lowest_free_slot", t_accept_fills_the_lowest_free_slot},
     {"accept_again_cases", t_accept_again_cases},
     {"accept_failure_is_net", t_accept_failure_is_net},
