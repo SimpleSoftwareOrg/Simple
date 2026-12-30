@@ -64,7 +64,8 @@ other, write to the same file. There is no `fsync`: a power cut loses the last r
 length (two for each doubling, from 256 µs to 8.4 s), and for each of 48 hours the waits outside, the long turns, the requests and the failures. The hours and the
 last 50 requests hold only what people and Claude ask for (`timesums_is_asked`), not the files of the page and not the question of an open page every ten
 seconds whether something changed: 50 of those would push every slow request out within minutes. A failure is a
-tool that said so, a status of 500 or more, and an answer that was cut or never came. A look of a page (`page`, `measurement`) without a whole answer is
+status of 500 or more, and an answer that was cut or never came. A tool that says no (`failed` in the row: wrong arguments, a missing right, a rule) has
+answered and is none: that is how it refuses, and Claude tries again. What breaks in the program itself comes as 500. A look of a page (`page`, `measurement`) without a whole answer is
 `left`: somebody tapped on or went away. But the page itself gives up after 20 s (`READ_MS` in `apps/club/clubd/page/club.js`), and nobody chose that. So a
 look that waited 18 s or longer (`TIMESUMS_GIVEN_UP_US`, two less for the way) is a failure, also when its answer still went out whole. Its wait is
 `whole` + `longest` - `reader`: the time in which the program did not look belongs to it, a caller who takes no bytes does not. `longest` is the most it

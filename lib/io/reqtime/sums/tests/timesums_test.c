@@ -103,10 +103,12 @@ static void t_an_hour_holds_its_waits_and_its_long_turns(ctest_t *test) {
     row = row_of(TIMEROW_CALL, "a", 0, 5);
     row.failed = 1;
     timesums_add(&sums, &row);
+    row.status = 500;
+    timesums_add(&sums, &row);
     hour = timesums_hour_of(&sums, BEGIN_US / HOUR_US);
     CHECK(test, hour != NULL);
     if (hour == NULL) return;
-    CHECK(test, hour->long_turns == 1 && hour->long_waits == 1 && hour->requests == 1 && hour->failed == 1);
+    CHECK(test, hour->long_turns == 1 && hour->long_waits == 1 && hour->requests == 2 && hour->failed == 1);
     CHECK_EQ_U64(test, hour->outside_us, 600000);
     CHECK_EQ_U64(test, hour->worst_wait_us, 600000);
     CHECK(test, timesums_hour_of(&sums, BEGIN_US / HOUR_US + TIMESUMS_HOURS) == NULL);

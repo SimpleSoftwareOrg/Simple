@@ -83,6 +83,12 @@ static void take_days(const timesums *sums, int64_t now_s, watchrules_figures *f
     figures->grown_usual = usual_growth(sums, today);
 }
 
+static watchrules_figure offline_ms(const timesums_life *life, int64_t now_us) {
+    const bool is_past = life->row.kind == TIMELIFE_SWITCH || now_us - life->row.began_us >= DAY_S * MICROS;
+    if (life->row.began_us > 0 && is_past) return watchrules_known(0);
+    return life->known ? watchrules_known(life->offline_us / MICROS_IN_MILLI) : (watchrules_figure){0};
+}
+
 void clubd_watch_figures(const clubd_watch_seen *seen, watchrules_figures *figures) {
     const timesums *sums = seen->sums;
     const int64_t now_s = seen->now_us / MICROS;
@@ -91,7 +97,7 @@ void clubd_watch_figures(const clubd_watch_seen *seen, watchrules_figures *figur
     if (!figures->sums_known) return;
     figures->slow_of_last = watchrules_known(timesums_slow_count(sums));
     if (sums->slow_seen_us > 0) figures->slow_ago_s = watchrules_known(now_s - sums->slow_seen_us / MICROS);
-    if (sums->life.known) figures->offline_ms = watchrules_known(sums->life.offline_us / MICROS_IN_MILLI);
+    figures->offline_ms = offline_ms(&sums->life, seen->now_us);
     take_days(sums, now_s, figures);
     take_this_hour(sums, now_s / HOUR_S, figures);
     take_four_hours(sums, now_s / HOUR_S, figures);
