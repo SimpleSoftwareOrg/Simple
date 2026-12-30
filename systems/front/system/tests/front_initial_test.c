@@ -60,13 +60,53 @@ static uint32_t actions_naming(const char *tool) {
     return count;
 }
 
+static void check_service_tools(ctest_t *test, const char *const *listed, const char *const *wanted, uint8_t count) {
+    for (uint8_t index = 0; index < count; index++) {
+        CHECK_EQ_STR(test, listed[index], wanted[index]);
+        CHECK_EQ_U64(test, actions_naming(wanted[index]), 1);
+    }
+}
+
 static void t_the_reader_may_call_only_its_three_tools(ctest_t *test) {
     static const char *const wanted[] = {"submit_invoice_file", "list_invoice_files_to_read", "submit_invoice_reading"};
-    CHECK_EQ_U64(test, front_server.service_tool_count, sizeof wanted / sizeof wanted[0]);
-    if (front_server.service_tool_count != sizeof wanted / sizeof wanted[0]) return;
-    for (uint8_t index = 0; index < front_server.service_tool_count; index++) {
-        CHECK_EQ_STR(test, front_server.service_tools[index], wanted[index]);
-        CHECK_EQ_U64(test, actions_naming(wanted[index]), 1);
+    CHECK_EQ_U64(test, front_server.service_tool_count, 3);
+    if (front_server.service_tool_count == 3) check_service_tools(test, front_server.service_tools, wanted, 3);
+}
+
+static void t_the_desk_and_inbox_workers_keep_only_their_tools(ctest_t *test) {
+    static const char *const desk[] = {"posting_desk_claim", "posting_desk_report", "posting_desk_renew",
+                                       "posting_desk_blob"};
+    static const char *const inbox[] = {"inbox_submit", "inbox_known"};
+    CHECK_EQ_U64(test, front_server.desk_tool_count, 4);
+    CHECK_EQ_U64(test, front_server.inbox_tool_count, 2);
+    if (front_server.desk_tool_count == 4) check_service_tools(test, front_server.desk_tools, desk, 4);
+    if (front_server.inbox_tool_count == 2) check_service_tools(test, front_server.inbox_tools, inbox, 2);
+}
+
+static bool listed_in(const char *tool, const char *const *list, uint8_t count) {
+    for (uint8_t index = 0; index < count; index++) {
+        if (strcmp(list[index], tool) == 0) return true;
+    }
+    return false;
+}
+
+static void check_front_action_services(ctest_t *test, const char *tool) {
+    core_str_t name = core_str_from_cstr(tool);
+    bool reader = listed_in(tool, front_server.service_tools, front_server.service_tool_count);
+    bool desk = listed_in(tool, front_server.desk_tools, front_server.desk_tool_count);
+    bool inbox = listed_in(tool, front_server.inbox_tools, front_server.inbox_tool_count);
+    CHECK_EQ_I64(test, declare_service_may_as(&front_table, CALL_CALLER_READER, name), reader);
+    CHECK_EQ_I64(test, declare_service_may_as(&front_table, CALL_CALLER_DESK, name), desk);
+    CHECK_EQ_I64(test, declare_service_may_as(&front_table, CALL_CALLER_INBOX, name), inbox);
+    CHECK(test, (uint32_t)reader + (uint32_t)desk + (uint32_t)inbox <= 1u);
+}
+
+static void t_every_other_front_action_refuses_every_service(ctest_t *test) {
+    for (uint16_t index = 0; index < front_table.action_count; index++) {
+        check_front_action_services(test, front_actions[index].tool);
+    }
+    for (uint16_t index = 0; index < front_table.tool_count; index++) {
+        check_front_action_services(test, front_tools[index].name);
     }
 }
 
@@ -74,4 +114,8 @@ CTEST_SUITE("front_initial",
             {"the_initial_table_equals_front_table", t_the_initial_table_equals_front_table},
             {"the_initial_table_names_the_exported_arrays", t_the_initial_table_names_the_exported_arrays},
             {"the_server_row_reserves_the_reader_email", t_the_server_row_reserves_the_reader_email},
-            {"the_reader_may_call_only_its_three_tools", t_the_reader_may_call_only_its_three_tools})
+            {"the_reader_may_call_only_its_three_tools", t_the_reader_may_call_only_its_three_tools},
+            {"the_desk_and_inbox_workers_keep_only_their_tools",
+             t_the_desk_and_inbox_workers_keep_only_their_tools},
+            {"every_other_front_action_refuses_every_service",
+             t_every_other_front_action_refuses_every_service})

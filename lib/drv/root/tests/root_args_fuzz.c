@@ -16,7 +16,7 @@ enum {
     SECRET_BYTES = 2 * CREDFILE_BYTES,
     SECRET_STORAGE_BYTES = SECRET_BYTES + 8 * 1024,
     VALUE_SPLIT = 0xFE,
-    KEYS = 4,
+    KEYS = 6,
     RAW_FROM = 0x80,
     VOCABULARY_COUNT = 14
 };
@@ -39,7 +39,8 @@ static uint32_t lines_said;
 static const root_config config = {.program = "demo"};
 static const char CREDENTIALS[] = "/etc/demo/credentials";
 static const char *const KEY_NAMES[KEYS] = {"ACCESS_ISSUER=https://", "ACCESS_AUDIENCE=", "ACCESS_MODE=",
-                                            "ACCESS_READER_CLIENT_ID="};
+                                            "ACCESS_READER_CLIENT_ID=", "ACCESS_DESK_CLIENT_ID=",
+                                            "ACCESS_INBOX_CLIENT_ID="};
 static char composed[CREDFILE_BYTES];
 static const char *const VOCABULARY[VOCABULARY_COUNT] = {
     "demo", "serve", "--dir", "--port", "--origin", "--credentials", "/srv/demo",
@@ -126,6 +127,10 @@ static bool printable(core_str_t value, bool may_be_empty) {
     return true;
 }
 
+static bool distinct_pair(core_str_t left, core_str_t right) {
+    return left.len == 0 || right.len == 0 || left.len != right.len || memcmp(left.ptr, right.ptr, left.len) != 0;
+}
+
 static void check_access(int code) {
     const root_access *access = &memory.access;
     if (code != ROOT_GOING) {
@@ -137,6 +142,10 @@ static void check_access(int code) {
     require(access->mode == ROOT_MODE_ENFORCE || access->mode == ROOT_MODE_LOG);
     require(access->host.len > 0 && access->host.len < access->edge.issuer.len);
     require(printable(access->edge.audience, false) && printable(access->edge.reader_client_id, true));
+    require(printable(access->edge.desk_client_id, true) && printable(access->edge.inbox_client_id, true));
+    require(distinct_pair(access->edge.reader_client_id, access->edge.desk_client_id));
+    require(distinct_pair(access->edge.reader_client_id, access->edge.inbox_client_id));
+    require(distinct_pair(access->edge.desk_client_id, access->edge.inbox_client_id));
 }
 
 static size_t put_text(size_t used, const void *text, size_t len) {

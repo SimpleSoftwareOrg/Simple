@@ -113,7 +113,7 @@ typedef struct mcpserve_taking {
 void mcpserve_answer_taking(mcpserve_work *work, const mcpserve_taking *call, uint8_t failed, core_str_t text);
 void mcpserve_send_now(mcpserve_work *work, const mcpserve_taking *call, uint32_t person);
 void mcpserve_park(mcpserve_work *work, const mcpserve_taking *call);
-void mcpserve_ask(mcpserve_work *work, core_str_t email, uint8_t reader);
+void mcpserve_ask(mcpserve_work *work, core_str_t email, uint8_t caller);
 
 __attribute__((warn_unused_result)) bool mcpserve_dispatch_possible(const mcpserve_work *work, const mcpserve_dispatch *dispatch);
 __attribute__((warn_unused_result)) bool mcpserve_emit_envelope(mcpserve_work *work, const mcpserve_dispatch *dispatch);
@@ -121,6 +121,7 @@ __attribute__((warn_unused_result)) bool mcpserve_emit_call(mcpserve_work *work,
 
 void mcpserve_take_call(mcpserve_work *work, const http_received *event, const mcpserve_parts *parts,
                         const mcp_in_t *request);
+__attribute__((warn_unused_result)) uint8_t mcpserve_service_caller(uint8_t identity);
 __attribute__((warn_unused_result)) caller_admission mcpserve_admit(const mcpserve_work *work, const http_received *event, const mcpserve_parts *parts);
 __attribute__((warn_unused_result)) bool mcpserve_may_hear(mcpserve_work *work, const http_received *event, const mcpserve_parts *parts);
 __attribute__((warn_unused_result)) bool mcpserve_answer_stored(mcpserve_work *work, const mcpserve_call *call, uint8_t failed, core_str_t text);

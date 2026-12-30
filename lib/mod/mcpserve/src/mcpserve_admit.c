@@ -8,11 +8,18 @@ enum { MODE_LOG = 2 };
 
 static const char empty_text[] = "";
 
+uint8_t mcpserve_service_caller(uint8_t identity) {
+    if (identity == CALL_CALLER_READER) return CALL_CALLER_READER;
+    if (identity == HTTP_IDENTITY_DESK) return CALL_CALLER_DESK;
+    if (identity == HTTP_IDENTITY_INBOX) return CALL_CALLER_INBOX;
+    return 0;
+}
+
 static void identify(mcpserve_work *work, mcpserve_taking *call, const caller_admission *admission) {
     uint32_t person = 0;
     bool service = admission->kind == CALLER_ADMIT_SERVICE;
     call->reader = service ? 1u : 0u;
-    call->caller = service ? CALL_CALLER_READER : CALL_CALLER_PERSON;
+    call->caller = service ? mcpserve_service_caller(call->event->check.identity) : CALL_CALLER_PERSON;
     if (!service && call->event->check.mode == MODE_LOG) call->caller = CALL_CALLER_LOGGED;
     call->email = admission->email;
     if (work->table->menu.server.has_directory != 1u) {
@@ -39,9 +46,10 @@ caller_admission mcpserve_admit(const mcpserve_work *work, const http_received *
 static caller_admission admit_to(const mcpserve_work *work, const mcpserve_taking *call) {
     caller_admission admission = mcpserve_admit(work, call->event, call->parts);
     core_str_t name = {NULL, 0};
+    uint8_t caller = mcpserve_service_caller(call->event->check.identity);
     if (admission.kind != CALLER_ADMIT_SERVICE) return admission;
     (void)served_text(work->table, work->table->menu.tools[call->tool].name, &name);
-    return declare_service_may(mcpserve_read_front(work->view), name) ? admission : caller_refuse_action();
+    return declare_service_may_as(mcpserve_read_front(work->view), caller, name) ? admission : caller_refuse_action();
 }
 
 static mcpserve_taking taking_of(const mcpserve_work *work, const http_received *event, const mcpserve_parts *parts, const mcp_in_t *request) {

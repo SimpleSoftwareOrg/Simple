@@ -123,6 +123,8 @@ typedef struct root_access {
     char issuer[EDGETOKEN_ISSUER_MAX];
     char audience[EDGETOKEN_AUDIENCE_MAX];
     char reader[EDGETOKEN_CLIENT_ID_BYTES];
+    char desk[EDGETOKEN_CLIENT_ID_BYTES];
+    char inbox[EDGETOKEN_CLIENT_ID_BYTES];
     edge_local_table local;
     core_str_t host;
     const char *keys_selector;

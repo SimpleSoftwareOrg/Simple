@@ -81,6 +81,20 @@ const declare_table *menu_reader_front(uint8_t has_directory) {
     return &front;
 }
 
+const declare_table *menu_services_front(uint8_t has_directory) {
+    static const char *const reader_tools[] = {"tally_add"};
+    static const char *const desk_tools[] = {"tally_show"};
+    static const char *const inbox_tools[] = {"kiosk_ping"};
+    static declare_server server;
+    static const declare_table front = {.action_count = ENDPOINTS_ACTIONS_MAX, .server = &server};
+    server = (declare_server){.name = server_name, .version = server_version, .instructions = server_instructions,
+                              .service_email = "reader@service.test", .service_name = "Invented reader",
+                              .service_tools = reader_tools, .desk_tools = desk_tools, .inbox_tools = inbox_tools,
+                              .has_directory = has_directory, .service_tool_count = 1, .desk_tool_count = 1,
+                              .inbox_tool_count = 1};
+    return &front;
+}
+
 void menu_tool(endpoints_state *table, uint16_t slot, const menu_tool_row *row) {
     endpoints_tool *tool = &table->menu.tools[slot];
     tool->name = put_text(table, row->name);

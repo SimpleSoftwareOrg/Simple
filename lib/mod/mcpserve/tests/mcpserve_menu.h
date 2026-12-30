@@ -52,6 +52,7 @@ void menu_default(endpoints_state *table);
 __attribute__((warn_unused_result)) const menu_tool_row *menu_tool_of(uint16_t slot);
 
 const declare_table *menu_reader_front(uint8_t has_directory);
+const declare_table *menu_services_front(uint8_t has_directory);
 
 void menu_oracle_every(bool every);
 __attribute__((warn_unused_result)) const mcp_server_t *menu_oracle(void);

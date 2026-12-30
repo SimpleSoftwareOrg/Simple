@@ -27,8 +27,8 @@ it.
 | enforce; class pass; identity 1; the service email in any ASCII case | `REFUSED` | reserved email | none |
 | enforce; class pass; identity 1; email empty, over 254 bytes or unreadable | `REFUSED` | no email | none |
 | enforce; class pass; identity 1; usable email; service email unreadable (NULL with a length) | `REFUSED` | cannot check | none |
-| enforce; class pass; identity 2 (service reader); service email 1 to 254 bytes | `SERVICE`, `reader` 1 | none | the service email |
-| enforce; class pass; identity 2 and no usable service email, or identity 3 (other service), 4 (desk worker) or 5 (inbox worker) | `REFUSED` | other service | none |
+| enforce; class pass; identity 2 (service reader), 4 (desk worker) or 5 (inbox worker); service email 1 to 254 bytes | `SERVICE`, `reader` 1 | none | the service email |
+| enforce; class pass; identity 2, 4 or 5 and no usable service email, or identity 3 (other service) | `REFUSED` | other service | none |
 | enforce; class pass; identity 0 or 6 to 255 (m4: none never passes) | `REFUSED` | no email | none |
 | enforce; class forged | `FORGED` | empty (today: a bare 403) | none |
 | enforce; class stale | `REFUSED` | expired | none |
@@ -92,9 +92,9 @@ today's `is_reader_email` against the reader's address.
 
 The token itself (signature, issuer, audience, times, the email and client claims, whether the client id is the
 reader's) is checked by `lib/edge/tokencheck` at the edge, which stores only the verdict, the class, the identity and
-the parts. Which tools an admitted service may call is `mcpserve`'s to decide (`declare_service_may`, `lib/view/declare`); it answers with
+the parts. Which tools an admitted service may call is `mcpserve`'s to decide (`declare_service_may_as`, `lib/view/declare`); it answers with
 `caller_refuse_action`, a `REFUSED` admission without an email. `caller_is_service(check)` is true for a verified service token of enforce
-mode, the reader or another one, and false for everybody else; log mode has no services. Whether an admitted email belongs to a person, and adding a new one, is the directory's (`caller.directory`
+mode (identities 2 to 5), and false for everybody else; log mode has no services. Whether an admitted email belongs to a person, and adding a new one, is the directory's (`caller.directory`
 and the `people` subsystem of the directory system); "no people list" comes after the admission, as in today's
 `find_caller`.
 

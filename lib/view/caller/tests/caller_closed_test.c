@@ -120,12 +120,12 @@ static void t_unknown_identity_never_passes(ctest_t *test) {
     }
 }
 
-static void t_the_desk_and_inbox_workers_never_pass(ctest_t *test) {
-    for (uint8_t value = 4u; value <= 5u; value++) {
+static void t_the_desk_and_inbox_workers_are_services_only_enforced(ctest_t *test) {
+    for (uint8_t value = HTTP_IDENTITY_DESK; value <= HTTP_IDENTITY_INBOX; value++) {
         caller_check check = kit_check(KIT_MODE_ENFORCE, KIT_OK, value);
-        caller_admission admission = admit_best(check);
-        CHECK_EQ_U64(test, admission.kind, CALLER_ADMIT_REFUSED);
-        CHECK(test, caller_kit_is(admission.refusal, kit_other_service));
+        caller_parts parts = kit_parts(kit_person_email, kit_person_email);
+        CHECK_EQ_U64(test, admit_best(check).kind, CALLER_ADMIT_SERVICE);
+        CHECK(test, caller_kit_is(caller_admit(&check, &parts, (core_str_t){NULL, 5}).refusal, kit_other_service));
         check.mode = KIT_MODE_LOG;
         CHECK_EQ_U64(test, admit_best(check).kind, CALLER_ADMIT_NONE);
         check.verdict = KIT_SIGNATURE;
@@ -143,4 +143,5 @@ CTEST_SUITE("caller_closed", {"null_check_is_no_caller", t_null_check_is_no_call
             {"unknown_verdict_never_passes", t_unknown_verdict_never_passes},
             {"class_other_than_the_verdicts_never_passes", t_class_other_than_the_verdicts_never_passes},
             {"unknown_identity_never_passes", t_unknown_identity_never_passes},
-            {"the_desk_and_inbox_workers_never_pass", t_the_desk_and_inbox_workers_never_pass})
+            {"the_desk_and_inbox_workers_are_services_only_enforced",
+             t_the_desk_and_inbox_workers_are_services_only_enforced})

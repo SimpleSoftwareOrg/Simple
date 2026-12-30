@@ -38,8 +38,12 @@ static bool email_usable(core_str_t email, size_t most) {
     return email.len > 0 && email.len <= most && caller_text_readable(email);
 }
 
+static bool known_service_identity(uint8_t identity) {
+    return identity == CALLER_IDENTITY_READER || identity == HTTP_IDENTITY_DESK || identity == HTTP_IDENTITY_INBOX;
+}
+
 static caller_admission take_identity(const caller_check *check, core_str_t email, core_str_t service_email) {
-    if (check->identity == CALLER_IDENTITY_READER && email_usable(service_email, HTTP_EMAIL_MAX)) {
+    if (known_service_identity(check->identity) && email_usable(service_email, HTTP_EMAIL_MAX)) {
         return admitted(CALLER_ADMIT_SERVICE, service_email);
     }
     if (check->identity >= CALLER_IDENTITY_READER && check->identity <= HTTP_IDENTITY_MAX) {
@@ -69,7 +73,7 @@ bool caller_is_service(const caller_check *check) {
     if (class_of_check(check) != CALLER_CLASS_PASS) {
         return false;
     }
-    return check->identity == CALLER_IDENTITY_READER || check->identity == CALLER_IDENTITY_OTHER;
+    return check->identity >= CALLER_IDENTITY_READER && check->identity <= HTTP_IDENTITY_MAX;
 }
 
 static caller_admission admit_enforced(const caller_check *check, const caller_parts *parts, core_str_t service_email) {

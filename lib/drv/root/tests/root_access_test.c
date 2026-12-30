@@ -9,7 +9,7 @@ enum { KEPT_BYTES = 160 };
 
 static edge_access_config seen_edge;
 static bool seen;
-static char kept[5][KEPT_BYTES];
+static char kept[7][KEPT_BYTES];
 
 static bool kept_is(uint32_t index, const char *text) {
     return strcmp(kept[index], text) == 0;
@@ -30,6 +30,8 @@ static void keep_access(uint32_t turn) {
     keep_text(2, seen_edge.reader_client_id);
     keep_text(3, fx_memory.access.host);
     keep_text(4, seen_edge.origins[0]);
+    keep_text(5, seen_edge.desk_client_id);
+    keep_text(6, seen_edge.inbox_client_id);
 }
 
 static int serve_with(const char *credentials) {
@@ -144,15 +146,49 @@ static void t_the_access_values_reach_the_socket_driver(ctest_t *test) {
     CHECK(test, kept_is(4, "https://app.example"));
 }
 
+static void t_desk_and_inbox_client_ids_are_checked_and_distinct(ctest_t *test) {
+    static const char same[] =
+        "demo: ACCESS_READER_CLIENT_ID, ACCESS_DESK_CLIENT_ID and ACCESS_INBOX_CLIENT_ID must be distinct";
+    refused_with(test, "ACCESS_ISSUER=https://issuer.example\nACCESS_AUDIENCE=demo-audience\n"
+                       "ACCESS_DESK_CLIENT_ID=bad desk\n",
+                 "demo: ACCESS_DESK_CLIENT_ID must be 1 to 128 printable ASCII characters");
+    refused_with(test, "ACCESS_ISSUER=https://issuer.example\nACCESS_AUDIENCE=demo-audience\n"
+                       "ACCESS_INBOX_CLIENT_ID=bad inbox\n",
+                 "demo: ACCESS_INBOX_CLIENT_ID must be 1 to 128 printable ASCII characters");
+    refused_with(test, "ACCESS_ISSUER=https://issuer.example\nACCESS_AUDIENCE=demo-audience\n"
+                       "ACCESS_READER_CLIENT_ID=one\nACCESS_DESK_CLIENT_ID=one\n", same);
+    refused_with(test, "ACCESS_ISSUER=https://issuer.example\nACCESS_AUDIENCE=demo-audience\n"
+                       "ACCESS_READER_CLIENT_ID=one\nACCESS_INBOX_CLIENT_ID=one\n", same);
+    refused_with(test, "ACCESS_ISSUER=https://issuer.example\nACCESS_AUDIENCE=demo-audience\n"
+                       "ACCESS_DESK_CLIENT_ID=two\nACCESS_INBOX_CLIENT_ID=two\n", same);
+    refused_with(test, "ACCESS_ISSUER=https://issuer.example\nACCESS_AUDIENCE=demo-audience\n"
+                       "ACCESS_READER_CLIENT_ID=same\nACCESS_DESK_CLIENT_ID=same\nACCESS_INBOX_CLIENT_ID=same\n", same);
+}
+
+static void t_desk_and_inbox_client_ids_reach_the_edge(ctest_t *test) {
+    CHECK_EQ_I64(test, serve_with("ACCESS_ISSUER=https://issuer.example\nACCESS_AUDIENCE=demo-audience\n"
+                                  "ACCESS_READER_CLIENT_ID=demo-reader\nACCESS_DESK_CLIENT_ID=demo-desk\n"
+                                  "ACCESS_INBOX_CLIENT_ID=demo-inbox\n"), ROOT_EXIT_OK);
+    CHECK(test, seen);
+    CHECK(test, kept_is(2, "demo-reader"));
+    CHECK(test, kept_is(5, "demo-desk"));
+    CHECK(test, kept_is(6, "demo-inbox"));
+}
+
 static void t_the_mode_defaults_to_enforce(ctest_t *test) {
     CHECK_EQ_I64(test, serve_with("ACCESS_ISSUER=https://issuer.example\nACCESS_AUDIENCE=demo-audience\n"), ROOT_EXIT_OK);
     CHECK(test, seen);
     CHECK_EQ_U64(test, seen_edge.mode, ROOT_MODE_ENFORCE);
     CHECK_EQ_U64(test, seen_edge.reader_client_id.len, 0);
+    CHECK_EQ_U64(test, seen_edge.desk_client_id.len, 0);
+    CHECK_EQ_U64(test, seen_edge.inbox_client_id.len, 0);
 }
 
 CTEST_SUITE("root_access",
             {"each_missing_or_bad_value_is_named", t_each_missing_or_bad_value_is_named},
+            {"desk_and_inbox_client_ids_are_checked_and_distinct",
+             t_desk_and_inbox_client_ids_are_checked_and_distinct},
+            {"desk_and_inbox_client_ids_reach_the_edge", t_desk_and_inbox_client_ids_reach_the_edge},
             {"an_overlong_audience_is_refused", t_an_overlong_audience_is_refused},
             {"no_credentials_word_means_no_issuer", t_no_credentials_word_means_no_issuer},
             {"an_unreadable_credentials_file_is_refused", t_an_unreadable_credentials_file_is_refused},

@@ -12,7 +12,7 @@ hooks listeners, and the checks that run before any data directory is touched. E
 | `rootkeypage.h` | `root_key_page`: what an application gives for the owners' key page (rules, questions, events, three files) |
 | `rootclubpage.h` | `root_club_page`: what an application gives for its pages (callbacks, shell, files), and `root_page_facts`: what the root tells it |
 | `src/rootsetup_args.c` | `serve` options: `--dir`, `--port`, `--origin`, `--credentials`, `--media-port`, `--media-origin`, `--hooks-port`; false otherwise. `root_port_named`: the port of a line of the credentials file, 0 when it is none |
-| `src/rootsetup_access.c` | `root_credentials_load` (directory and name split at the last `/`), `root_access_take` (the `ACCESS_*` checks and the edge's values, including the opt-in `root_config.local_access` path with `ACCESS_MODE=local`, `ACCESS_LOCAL_TOKEN` 32 to 128 bytes and `ACCESS_LOCAL_EMAIL`; `ACCESS_LOCAL_*` are ignored without the opt-in) |
+| `src/rootsetup_access.c` | `root_credentials_load` (directory and name split at the last `/`), `root_access_take` (the `ACCESS_*` checks and the edge's values, including optional `ACCESS_READER_CLIENT_ID`, `ACCESS_DESK_CLIENT_ID` and `ACCESS_INBOX_CLIENT_ID`—each 1 to 128 printable ASCII bytes and distinct when set—and the opt-in `root_config.local_access` path with `ACCESS_MODE=local`, `ACCESS_LOCAL_TOKEN` 32 to 128 bytes and `ACCESS_LOCAL_EMAIL`; `ACCESS_LOCAL_*` are ignored without the opt-in) |
 | `src/rootsetup_console.c` | the console driver (`io.line` to the world's `say`), `root_state_named` |
 | `src/rootsetup_say.c` | `<program>: ` lines, `root_fail`, `root_fail_on`, `root_say_lines`, `root_host_rc_name` |
 

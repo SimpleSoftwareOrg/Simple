@@ -42,9 +42,13 @@ typedef struct declare_server {
     const char *service_email;
     const char *service_name;
     const char *const *service_tools;
+    const char *const *desk_tools;
+    const char *const *inbox_tools;
     uint8_t has_directory;
     uint8_t service_tool_count;
-    uint8_t reserved[6];
+    uint8_t desk_tool_count;
+    uint8_t inbox_tool_count;
+    uint8_t reserved[4];
 } declare_server;
 
 typedef struct declare_endpoint {
@@ -100,6 +104,7 @@ __attribute__((warn_unused_result)) uint32_t declare_wire_write(const declare_ta
 __attribute__((warn_unused_result)) bool declare_wire_read(const unsigned char *wire, uint32_t bytes, uint8_t row_kind, declare_view *view);
 void declare_wire_hash(const unsigned char *wire, uint32_t bytes, unsigned char *hash);
 __attribute__((warn_unused_result)) bool declare_service_may(const declare_table *table, core_str_t tool);
+__attribute__((warn_unused_result)) bool declare_service_may_as(const declare_table *table, uint8_t caller, core_str_t tool);
 __attribute__((warn_unused_result)) bool declare_digest_is(const declare_table *table, declare_ref ref, const unsigned char *hash);
 
 enum { DECLARE_TABLES_MAX = 80, DECLARE_TABLE_TOOLS_MAX = CALL_TOOL_MAX + 1 };

@@ -50,15 +50,18 @@ record is folded.
    262,144 bytes of buffer (262,143 of content, as today); the answer is sent as up to five `http.send` of 65,480
    bytes, the last one with `last` 1.
 6. A call is admitted by `caller_admit` with the table's service email: a forged token is a bare 403; a refusal is
-   today's tool error with its text. The service reader may call only the tools of `service_tools` in Front's own server
-   row (`declare.table`; no row or no list: none); any other call is answered `Refused: this service token may not use this
-   action. Nothing changed.` before anything is parked, asked or sent, so the log holds the request with its identity 2
+   today's tool error with its text. Each admitted service identity (2 reader, 4 desk worker, 5 inbox worker) may call
+   only the tools of its own list in Front's own server row (`service_tools`, `desk_tools`, `inbox_tools` in
+   `declare.table`; no row or no list: none); any other call is answered `Refused: this service token may not use this
+   action. Nothing changed.` before anything is parked, asked or sent, so the log holds the request with its identity
    and the refusal (`http.send`). What the module answers without a call (5) reaches a verified service token of enforce
-   mode only when it is the reader's greeting: `initialize` or a notification. Everything else there, `tools/list`, `ping`,
-   an unknown method, tool or action, an old tool name and a broken body included, is a bare 403, and so is every such
-   request of another service token (`mcpserve_may_hear`, `src/mcpserve_hear.c`). People, callers without a verified
-   sign-in and log mode hear what they always heard. A reader is caller 2 with the service email, a logged caller 3, a signed-in
-   person 1.
+   mode only when it is an admitted service's greeting: `initialize` or a notification. Everything else there,
+   `tools/list`, `ping`, an unknown method, tool or action, an old tool name and a broken body included, is a bare 403,
+   and so is every such request of another service token (`mcpserve_may_hear`, `src/mcpserve_hear.c`). People, callers
+   without a verified sign-in and log mode hear what they always heard. The reader is caller 2, the desk worker 4 and
+   the inbox worker 5 (each with the service email); a logged caller is 3, a signed-in person 1. A parked service call
+   keeps the locked 0..1 `reader` bit and resolves its caller class on resume from Front's three disjoint tool lists
+   (refusing if the tool is in none or more than one); `caller.ask` uses `caller_service_name(caller)`.
 7. A caller in `caller.emails` gets the envelope at once: `call.request {ticket {conn, person, tool row, caller},
    starts, address, args}` on the slot of the tool's system, then `mcpserve.pending {state 1}`. A caller not in the
    list is parked: `mcpserve.pending {state 2}` with the email and the arguments, and `caller.ask` unless another

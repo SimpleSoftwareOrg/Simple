@@ -99,18 +99,24 @@ static const char *body_with_long_id(void) {
 }
 
 static void t_the_reader_is_greeted_as_a_person_is(ctest_t *test) {
-    bench_http hello = by_service(60, BENCH_IDENTITY_READER, initialize_body);
-    bench_http notice = by_service(61, BENCH_IDENTITY_READER, notice_body);
+    static const uint8_t identities[3] = {BENCH_IDENTITY_READER, HTTP_IDENTITY_DESK, HTTP_IDENTITY_INBOX};
     open_with_list(test);
-    check_as_a_person_hears(test, &hello);
-    check_as_a_person_hears(test, &notice);
+    for (uint32_t index = 0; index < 3u; index++) {
+        bench_http hello = by_service(60u + index * 2u, identities[index], initialize_body);
+        bench_http notice = by_service(61u + index * 2u, identities[index], notice_body);
+        check_as_a_person_hears(test, &hello);
+        check_as_a_person_hears(test, &notice);
+    }
 }
 
 static void t_the_reader_hears_nothing_but_the_greeting(ctest_t *test) {
+    static const uint8_t identities[3] = {BENCH_IDENTITY_READER, HTTP_IDENTITY_DESK, HTTP_IDENTITY_INBOX};
     open_with_list(test);
-    for (uint32_t index = 0; index < ANSWERED_BODIES; index++) {
-        bench_http http = by_service(100u + index, BENCH_IDENTITY_READER, answered_bodies[index]);
-        check_bare_403(test, &http);
+    for (uint32_t who = 0; who < 3u; who++) {
+        for (uint32_t index = 0; index < ANSWERED_BODIES; index++) {
+            bench_http http = by_service(100u + who * 40u + index, identities[who], answered_bodies[index]);
+            check_bare_403(test, &http);
+        }
     }
 }
 

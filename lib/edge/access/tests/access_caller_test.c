@@ -55,6 +55,27 @@ static void t_another_service_or_no_reader_id_is_identity_3(ctest_t *test) {
     CHECK_EQ_U64(test, g_outcome.check.identity, 3);
 }
 
+static const char other_client_id[] =
+    "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
+
+static void t_desk_and_inbox_client_ids_match_their_identities(ctest_t *test) {
+    CHECK(test, edgekit_build_case(&(edgekit_case){0, EDGEKIT_OTHER, EDGEKIT_NORMAL, ENFORCE}));
+    edgekit_config()->desk_client_id = core_str_from_cstr(other_client_id);
+    CHECK_EQ_U64(test, edgekit_run(&g_outcome), EDGE_RECEIVED);
+    CHECK_EQ_U64(test, g_outcome.check.identity, HTTP_IDENTITY_DESK);
+    CHECK_EQ_U64(test, g_outcome.admission.kind, CALLER_ADMIT_SERVICE);
+    CHECK(test, edgekit_build_case(&(edgekit_case){0, EDGEKIT_OTHER, EDGEKIT_NORMAL, ENFORCE}));
+    edgekit_config()->inbox_client_id = core_str_from_cstr(other_client_id);
+    CHECK_EQ_U64(test, edgekit_run(&g_outcome), EDGE_RECEIVED);
+    CHECK_EQ_U64(test, g_outcome.check.identity, HTTP_IDENTITY_INBOX);
+    CHECK_EQ_U64(test, g_outcome.admission.kind, CALLER_ADMIT_SERVICE);
+    CHECK(test, edgekit_build_case(&(edgekit_case){0, EDGEKIT_OTHER, EDGEKIT_NORMAL, ENFORCE}));
+    edgekit_config()->desk_client_id = (core_str_t){"", 0};
+    edgekit_config()->inbox_client_id = (core_str_t){NULL, 125};
+    CHECK_EQ_U64(test, edgekit_run(&g_outcome), EDGE_RECEIVED);
+    CHECK_EQ_U64(test, g_outcome.check.identity, 3);
+}
+
 static void t_a_reserved_email_is_stored_and_refused_by_the_caller_view(ctest_t *test) {
     const edgekit_outcome *outcome = served(EDGEKIT_RESERVED, EDGEKIT_NORMAL, ENFORCE);
     CHECK_EQ_U64(test, outcome->check.identity, 1);
@@ -108,6 +129,8 @@ CTEST_SUITE("access_caller",
             {"a_person_is_identity_1_with_the_verified_email", t_a_person_is_identity_1_with_the_verified_email},
             {"the_readers_service_token_is_identity_2", t_the_readers_service_token_is_identity_2},
             {"another_service_or_no_reader_id_is_identity_3", t_another_service_or_no_reader_id_is_identity_3},
+            {"desk_and_inbox_client_ids_match_their_identities",
+             t_desk_and_inbox_client_ids_match_their_identities},
             {"a_reserved_email_is_stored_and_refused_by_the_caller_view",
              t_a_reserved_email_is_stored_and_refused_by_the_caller_view},
             {"log_mode_stores_the_checked_email_on_ok_and_the_claim_otherwise",

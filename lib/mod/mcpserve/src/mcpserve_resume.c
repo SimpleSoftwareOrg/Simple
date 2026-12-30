@@ -35,11 +35,27 @@ bool mcpserve_answer_stored(mcpserve_work *work, const mcpserve_call *call, uint
     return mcpserve_send_reply(work, &reply);
 }
 
+static uint8_t parked_service_caller(const mcpserve_work *work, const mcpserve_call *call) {
+    static const uint8_t services[3] = {CALL_CALLER_READER, CALL_CALLER_DESK, CALL_CALLER_INBOX};
+    const declare_table *front = mcpserve_read_front(work->view);
+    core_str_t name = {NULL, 0};
+    uint8_t found = 0;
+    uint8_t matches = 0;
+    if (call->pending.tool >= ENDPOINTS_TOOLS_MAX) return 0;
+    if (!served_text(work->table, work->table->menu.tools[call->pending.tool].name, &name)) return 0;
+    for (uint8_t index = 0; index < 3u; index++) {
+        if (!declare_service_may_as(front, services[index], name)) continue;
+        found = services[index];
+        matches++;
+    }
+    return matches == 1u ? found : 0u;
+}
+
 void mcpserve_resume(mcpserve_work *work, uint32_t index, uint32_t person) {
     const mcpserve_call *call = &work->calls->calls[index];
     mcpserve_stored stored;
     bool sound = mcpserve_call_parts(call, &stored);
-    uint8_t caller = call->pending.reader != 0u ? CALL_CALLER_READER : CALL_CALLER_PERSON;
+    uint8_t caller = call->pending.reader != 0u ? parked_service_caller(work, call) : CALL_CALLER_PERSON;
     mcpserve_dispatch dispatch = {call->pending.conn, person, call->pending.tool, caller, 0, {empty_text, 0}};
     mcpserve_resumed resumed = {call->pending.conn, person, MCPSERVE_RESUMED_SENT, {0}};
     work->conn = call->pending.conn;
@@ -76,8 +92,10 @@ static void ask_for_the_next(mcpserve_work *work, core_str_t email, uint64_t aft
     const mcpserve_call *call;
     if (index >= MCPSERVE_CALLS_MAX) return;
     call = &work->calls->calls[index];
+    uint8_t caller = call->pending.reader != 0u ? parked_service_caller(work, call) : CALL_CALLER_PERSON;
+    if (caller == 0u) return;
     work->conn = call->pending.conn;
-    mcpserve_ask(work, email, call->pending.reader);
+    mcpserve_ask(work, email, caller);
 }
 
 void mcpserve_on_known(const ev_view *view, const ev_head *head, const caller_known *event, ev_out *out) {
