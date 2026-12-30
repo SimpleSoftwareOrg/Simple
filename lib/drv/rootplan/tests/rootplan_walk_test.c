@@ -54,7 +54,7 @@ static uint64_t print_of_world(void) {
     sum = mixed(sum, world.order_ends, sizeof world.order_ends);
     sum = mixed(sum, &world.number, sizeof world.number);
     sum = mixed(sum, &world.process, sizeof world.process);
-    sum = mixed(sum, (const uint8_t[]){world.ordered, world.wrote, world.last, world.before, world.reads_on}, 5);
+    sum = mixed(sum, (const uint8_t[]){world.ordered, world.wrote, world.last, world.before, world.reads_on, world.nobody_started}, 6);
     return sum == 0 ? 1 : sum;
 }
 
