@@ -24,6 +24,12 @@ bool post_known_put_rule_why(const post_known_books *books, posting_view_buf *bu
     return post_known_rule_check(books, entry, &rule) && lost_words_rule_why(buf, &rule);
 }
 
+void post_known_write_rule_why(const post_known_books *books, posting_view_buf *buf, const posts_entry *entry) {
+    lost_words_rule rule;
+    if (!post_known_rule_check(books, entry, &rule)) return;
+    lost_words_rule_write_why(buf, &rule);
+}
+
 bool post_known_put_rule_parts(const post_known_books *books, posting_view_buf *buf, const posts_entry *entry) {
     lost_words_rule rule;
     return post_known_rule_check(books, entry, &rule) && lost_words_rule_parts(buf, &rule);
@@ -103,7 +109,7 @@ static void post_known_put_lost_week(const post_known_books *books, posting_view
     const lost_words_plan plan = {.content = books->content, .post_id = lost->post_id, .stale_reason = lost->reason};
     const week_words_ask ask = {.post_id = lost->post_id, .now_utc = posting_event_times_now(&books->content->times), .lead = " "};
     lost_words_why(buf, &plan);
-    (void)week_words_put(buf, &books->alerts->week, &ask);
+    week_words_write(buf, &books->alerts->week, &ask);
 }
 
 void post_known_put_why(const post_known_books *books, posting_view_buf *buf, const posting_alert_record *lost) {

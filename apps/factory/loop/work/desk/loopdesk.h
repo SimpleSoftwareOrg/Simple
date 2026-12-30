@@ -168,7 +168,7 @@ void loopwork_begin_words(loopwork *work, const char *words);
 void loopwork_begin_plain(loopwork *work, const char *word);
 void loopwork_begin_ask(loopwork *work, const char *word, const loopbook_ticket *ticket);
 __attribute__((warn_unused_result)) bool loopwork_ask(loopwork *work);
-__attribute__((warn_unused_result)) bool loopwork_alive(loopwork *work, const char *state, core_str_t why);
+void loopwork_alive(loopwork *work, const char *state, core_str_t why);
 __attribute__((warn_unused_result)) bool loopwork_factory(loopwork *work, const char *action, const loopwork_wish *wish);
 __attribute__((warn_unused_result)) bool loopwork_look_at(loopwork *work, int64_t run);
 __attribute__((warn_unused_result)) looprules_kind loopwork_ending(const loopwork *work);

@@ -256,7 +256,7 @@ const run_table *run_brief_read_runs(const ev_view *view) {
 }
 
 const run_ledger_book *run_brief_read_ledger(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(run_ledger_book));
+    enum { row = 2 }; return ev_view_state(view, row, sizeof(run_ledger_book));
 }
 
 unsigned char *run_brief_emit_wanted(ev_out *out, const run_wanted *event, uint32_t tail_bytes) {

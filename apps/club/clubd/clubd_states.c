@@ -33,11 +33,14 @@ static void put_name(core_buf_t *text, const states_walk *walk, const states_one
     clubd_put_word(text, one->declared->name);
 }
 
+static const unsigned int STATES_NIBBLE_SHIFT = 4u;
+static const unsigned int STATES_NIBBLE_MASK = 15u;
+
 static void put_hash(core_buf_t *text, const uint8_t *hash) {
     static const char digits[] = "0123456789abcdef";
     for (size_t index = 0; index < SHA256_BYTES; index++) {
-        core_buf_put_char(text, digits[hash[index] >> 4]);
-        core_buf_put_char(text, digits[hash[index] & 15u]);
+        core_buf_put_char(text, digits[hash[index] >> STATES_NIBBLE_SHIFT]);
+        core_buf_put_char(text, digits[hash[index] & STATES_NIBBLE_MASK]);
     }
 }
 

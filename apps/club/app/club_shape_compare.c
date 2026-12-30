@@ -10,7 +10,7 @@ enum { DIGIT_ZERO = '0', DIGIT_NINE = '9', DECIMAL = 10 };
 
 enum { FROM_SYSTEM = 1, FROM_CATALOG = 2, FROM_INDEX = 3, FROM_ENTRY = 4, INTO_SYSTEM = 5, CATALOG_NAME = 3, CATALOG_COUNT = 4 };
 
-enum { ROW_SYSTEM = 2, ROW_INDEX = 5, ROW_NAME = 6 };
+enum { ROW_SYSTEM = 2, SYSTEM_NAME = 2, ROW_INDEX = 5, ROW_NAME = 6 };
 
 typedef struct shape_text {
     core_str_t lines[CLUB_SHAPE_LINES];
@@ -93,7 +93,7 @@ static bool kind_known(const shape_text *lock, core_str_t route) {
 
 static bool system_known(const shape_text *lock, core_str_t name) {
     for (uint32_t line = 0; line < lock->count; line++) {
-        if (word_is(lock->lines[line], 0, "system") && core_str_eq(word(lock->lines[line], 2), name)) return true;
+        if (word_is(lock->lines[line], 0, "system") && core_str_eq(word(lock->lines[line], SYSTEM_NAME), name)) return true;
     }
     return false;
 }

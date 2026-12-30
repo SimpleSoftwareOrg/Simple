@@ -3,8 +3,6 @@
 1	12	cyclomatic-complexity	//lib/base/core:str_test	lib/base/core/tests/str_test.c	t_starts_with	{"limit":10}
 1	12	cyclomatic-complexity	//lib/io/tls_stream:alert_test	lib/io/tls_stream/tests/kit_net.c	t_wait	{"limit":10}
 1	14	cyclomatic-complexity	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	config_ok	{"limit":10}
-1	25	function-length	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_rig.c	config_in	{"limit":20}
-1	22	function-length	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_walk.c	keep_record	{"limit":20}
 1	33	function-length	//lib/base/core:buf_test	lib/base/core/tests/buf_test.c	t_put_u64_capacity_boundaries	{"limit":30}
 1	35	function-length	//lib/base/core:buf_truncate_test	lib/base/core/tests/buf_truncate_test.c	run_sequence	{"limit":30}
 1	22	function-length	//lib/base/core:core	lib/base/core/src/parse.c	core_parse_u64	{"limit":20}
@@ -33,11 +31,6 @@
 1	21	function-length	//lib/mod/outcall:bench	lib/mod/outcall/tests/outcall_codec.c	codec_on_go	{"limit":20}
 1	25	function-length	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/kit.c	config_in	{"limit":20}
 1	21	function-length	//lib/rt/rawfile:rawfile_side	lib/rt/rawfile/tests/rawfile_side.c	side_read	{"limit":20}
-1	24	function-length	//systems/demo_front/system:rig	systems/demo_front/system/tests/front_rig.c	make_config	{"limit":20}
-1	24	function-length	//systems/demo_front/system:rig	systems/demo_front/system/tests/front_rig.c	pack_call	{"limit":20}
-1	27	function-length	//systems/front/notify/alerts:model	systems/front/notify/alerts/tests/alerts_model.c	model_fold_opened	{"limit":20}
-1	25	function-length	//systems/front/system:rig	systems/front/system/tests/front_rig.c	make_config	{"limit":20}
-1	24	function-length	//systems/front/system:rig	systems/front/system/tests/front_rig.c	pack_call	{"limit":20}
 1	0	identifier-collision	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_glue.c	ask_close_emit_books_monthend_close	{"clashes":"ask_close_emit_books_monthend_confirm"}
 1	0	identifier-collision	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_glue.c	ask_close_emit_books_monthend_confirm	{"clashes":"ask_close_emit_books_monthend_close"}
 1	0	identifier-collision	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_glue.c	ask_close_emit_books_monthend_set_device	{"clashes":"ask_close_emit_books_monthend_set_supplier_class"}
@@ -158,8 +151,6 @@
 1	0	platform-asserts-missing	//apps/club/clubd:clubd			{"header":"rt/platform.h"}
 1	0	platform-asserts-missing	//apps/demo/exit:demo_bench			{"header":"rt/platform.h"}
 1	0	platform-asserts-missing	//apps/demo/root:demo			{"header":"rt/platform.h"}
-2	0	pointer-cast	//apps/demo/exit:bench	apps/demo/exit/bench/bench_probe.c		{"cast":"byte-to-object","source":"const void *","target":"const int64_t *"}
-2	0	pointer-cast	//apps/demo/exit:demo_bench	apps/demo/exit/bench/demo_bench.c		{"cast":"byte-to-object","source":"const void *","target":"const bench_result *"}
 2	0	pointer-cast	//apps/demo/exit:variant	apps/demo/exit/variant/variant_counter.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"unsigned char *"}
 2	0	pointer-cast	//apps/demo/exit:variant	apps/demo/exit/variant/variant_counter.c		{"cast":"pointer-to-integer","source":"const unsigned char *","target":"unsigned long"}
 1	0	pointer-cast	//lib/base/core:core	lib/base/core/src/arena.c		{"cast":"pointer-to-integer","source":"unsigned char *","target":"unsigned long"}
@@ -239,8 +230,6 @@
 1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_bench.c	members_bench_only_refused	{}
 1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_bench.c	members_bench_open	{}
 1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_direct.c	members_bench_direct	{}
-1	23	statement-count	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_rig.c	config_in	{"limit":20}
-1	22	statement-count	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_walk.c	keep_record	{"limit":20}
 1	33	statement-count	//lib/base/core:buf_truncate_test	lib/base/core/tests/buf_truncate_test.c	run_sequence	{"limit":30}
 1	31	statement-count	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	t_kfs	{"limit":30}
 1	23	statement-count	//lib/drv/blobs:blobs_kit	lib/drv/blobs/tests/fixture_host.c	host_config	{"limit":20}
@@ -254,11 +243,6 @@
 1	21	statement-count	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	port_write	{"limit":20}
 1	22	statement-count	//lib/mod/mcpserve:bench	lib/mod/mcpserve/tests/mcpserve_bench.c	bench_pack	{"limit":20}
 1	23	statement-count	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/kit.c	config_in	{"limit":20}
-1	22	statement-count	//systems/demo_front/system:rig	systems/demo_front/system/tests/front_rig.c	make_config	{"limit":20}
-1	22	statement-count	//systems/demo_front/system:rig	systems/demo_front/system/tests/front_rig.c	pack_call	{"limit":20}
-1	24	statement-count	//systems/front/notify/alerts:model	systems/front/notify/alerts/tests/alerts_model.c	model_fold_opened	{"limit":20}
-1	22	statement-count	//systems/front/system:rig	systems/front/system/tests/front_rig.c	make_config	{"limit":20}
-1	22	statement-count	//systems/front/system:rig	systems/front/system/tests/front_rig.c	pack_call	{"limit":20}
 2	0	unchecked-narrowing-cast	//lib/drv/https:https_fuzz_kit	lib/drv/https/tests/fuzz_net.c		{"cast":"to-enum","source":"unsigned char","target":"https_outcome"}
 1	0	unchecked-narrowing-cast	//lib/drv/root:root_kit	lib/drv/root/tests/fixture_run.c		{"cast":"to-enum","source":"unsigned int","target":"simfs_fault_kind_t"}
 1	0	unchecked-narrowing-cast	//lib/rt/evtest:evtest	lib/rt/evtest/src/evtest_need_state.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}

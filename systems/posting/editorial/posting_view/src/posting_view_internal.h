@@ -104,6 +104,7 @@ __attribute__((warn_unused_result)) bool posting_view_say_scheduled(posting_view
 __attribute__((warn_unused_result)) bool posting_view_put_withdrawn_refusal(const posting_view_ctx *ctx, posting_view_buf *buf);
 void posting_view_wait_room(posting_view_scratch *scratch, posting_page_room *room);
 __attribute__((warn_unused_result)) bool posting_view_put_week(posting_view_buf *buf, const posting_view_facts *facts, const uint8_t *post, const char *lead);
+void posting_view_write_week(posting_view_buf *buf, const posting_view_facts *facts, const uint8_t *post, const char *lead);
 __attribute__((warn_unused_result)) uint8_t posting_view_rights_action(const posting_view_ctx *ctx, const char *action);
 __attribute__((warn_unused_result)) uint8_t posting_view_rights_buf(const posting_view_ctx *ctx, const posting_view_buf *buf);
 __attribute__((warn_unused_result)) uint8_t posting_view_rights_wait_item(const posting_view_ctx *ctx, const posting_order_key *item,

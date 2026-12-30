@@ -75,7 +75,7 @@ const mail_messages_book *waiting_summary_read_messages(const ev_view *view) {
 }
 
 const mail_replies_book *waiting_summary_read_replies(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(mail_replies_book));
+    enum { row = 2 }; return ev_view_state(view, row, sizeof(mail_replies_book));
 }
 
 void waiting_summary_emit_mail_waiting_summary(ev_out *out, const mail_waiting_summary *event) {

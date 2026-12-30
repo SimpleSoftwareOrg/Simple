@@ -90,13 +90,15 @@ static bool switch_list_page_has_room(const switch_list_ask *ask, const switch_l
     return switch_list_compare(item, &last, ask->now_utc) < 0;
 }
 
+static const uint32_t SWITCH_LIST_BISECT_DIVISOR = 2u;
+
 static bool switch_list_find_spot(const switch_list_ask *ask, const switch_list_item *candidate,
                                   const switch_list_page_view *view, uint32_t *spot) {
     uint32_t low = 0;
     uint32_t high = view->count;
     if (high == SWITCH_LIST_PAGE) high = SWITCH_LIST_PAGE - 1u;
     while (low < high) {
-        uint32_t middle = low + (high - low) / 2u;
+        uint32_t middle = low + (high - low) / SWITCH_LIST_BISECT_DIVISOR;
         switch_list_item other;
         if (!switch_list_read_place(ask, view->places[middle], &other)) return false;
         if (switch_list_compare(candidate, &other, ask->now_utc) < 0) {

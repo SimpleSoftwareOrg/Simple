@@ -31,7 +31,7 @@ static loopbox_next loopbox_begin(loopbox *box, loopbox_which which, loopbox_roo
 
 static loopbox_next loopbox_go_on(loopbox *box, loopbox_room room) {
     if (room != LOOPBOX_ROOM_SHORT) return LOOPBOX_STEP_WAITS;
-    (void)loopbox_drop(box);
+    loopbox_drop_now(box);
     box->said[0] = '\0';
     return LOOPBOX_STEP_ENDED;
 }
