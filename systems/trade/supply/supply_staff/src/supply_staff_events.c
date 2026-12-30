@@ -1,3 +1,4 @@
+#include <limits.h>
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
@@ -45,11 +46,29 @@ static supply_staff_event *newer_event(supply_staff_book *book, const uint8_t id
     return event;
 }
 
+static uint32_t missed_place(int32_t night) {
+    int64_t days = (int64_t)night - SUPPLY_STAFF_MISSED_FROM;
+    if (days < 0 || days >= (int64_t)SUPPLY_STAFF_MISSED_BYTES * CHAR_BIT) return UINT32_MAX;
+    return days & UINT32_MAX;
+}
+
+static void miss_night(supply_staff_book *book, int32_t night) {
+    uint32_t place = missed_place(night);
+    if (place != UINT32_MAX) book->missed[place / CHAR_BIT] |= (1u << place % CHAR_BIT) & UINT8_MAX;
+}
+
+bool supply_staff_missed(const supply_staff_book *book, int32_t night) {
+    uint32_t place = missed_place(night);
+    return place != UINT32_MAX && (book->missed[place / CHAR_BIT] >> place % CHAR_BIT & 1u) != 0;
+}
+
 static void place_night(supply_staff_book *book, const uint8_t identity[SUPPLY_STAFF_ID_BYTES], const ev_head *head,
                         int64_t start_utc) {
     supply_staff_event *event = newer_event(book, identity, head);
+    int32_t night = eutime_night(start_utc, SUPPLY_STAFF_UTC_OFFSET_S);
+    if (event == NULL && supply_staff_find(book, identity) == SUPPLY_STAFF_NOT_FOUND) miss_night(book, night);
     if (event == NULL) return;
-    event->night = eutime_night(start_utc, SUPPLY_STAFF_UTC_OFFSET_S);
+    event->night = night;
     event->removed = 0;
 }
 
