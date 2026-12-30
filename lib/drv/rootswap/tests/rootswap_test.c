@@ -57,7 +57,7 @@ static void t_a_way_back_that_cannot_be_settled_ends_the_program(ctest_t *test) 
     root_fx_reset();
     CHECK(test, serves());
     swap_kit.settles_that_fail = 2;
-    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_EXIT_FAILED);
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_EXIT_HOST);
     CHECK(test, swap_kit.ends == 0 && swap_kit.begun);
     CHECK_EQ_U64(test, fx_said_count("the answer to the order cannot be written; the program ends before anybody is answered"), 1);
 }
@@ -67,7 +67,7 @@ static void t_what_cannot_be_put_aside_stays_named(ctest_t *test) {
     CHECK(test, serves());
     swap_kit.settles_that_fail = 1;
     swap_kit.has_no_room_aside = true;
-    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_EXIT_FAILED);
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_EXIT_HOST);
     CHECK(test, swap_kit.begun && swap_kit.ends == 0 && swap_kit.settles == 1);
     CHECK(test, fx_said_error("what the new application wrote cannot be put aside; nothing is served: "));
 }
@@ -96,7 +96,7 @@ static void t_a_place_neither_written_nor_taken_back_ends_the_program(ctest_t *t
     CHECK(test, serves());
     swap_kit.refuses_the_place = true;
     swap_kit.settles_that_fail = 1;
-    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_EXIT_FAILED);
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_EXIT_HOST);
     CHECK(test, swap_kit.ends == 0 && swap_kit.settles == 1);
 }
 

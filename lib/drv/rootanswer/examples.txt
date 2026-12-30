@@ -41,104 +41,158 @@ digest 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 == answer good nothing ran yet
 application 1
 running none
+served none
 number 0
 tries 0
 begun none
 state none
+skipped 0
 said 
 == answer good the first application
 application 1
 running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+served none
 number 17
 tries 0
 begun none
 state kept
+skipped 0
 said 
 == answer good the new one is prepared
 application 1
 running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+served none
 number 18
 tries 1
 begun none
 state trying
+skipped 0
 said 
-== answer good the new one serves and is not settled
+== answer good the new one opens the event file
 application 1
 running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+served none
 number 18
 tries 1
 begun 4096 12 77 fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210
-state serving
+state trying
+skipped 0
 said 
-== answer good the new one is settled
+== answer good the new one serves and is not kept yet
+application 1
+running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+served fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210
+number 18
+tries 1
+begun none
+state serving
+skipped 0
+said 
+== answer good the new one is kept
 application 1
 running fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210
+served none
 number 18
 tries 1
 begun none
 state kept
+skipped 0
 said 
 == answer good the new one is refused
 application 1
 running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+served none
 number 18
 tries 1
 begun none
 state refused
+skipped 0
 said the application is refused: it was built for the boundary 2, this program has 1
 == answer good the program ended twice with the new one
 application 1
 running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+served none
 number 18
 tries 2
 begun none
 state refused
+skipped 12
 said the program ended twice with this application
 == answer bad another form
 application 2
 running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+served none
 number 17
 tries 0
 begun none
 state kept
+skipped 0
 said 
 == answer bad a state that nobody knows
 application 1
 running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+served none
 number 17
 tries 0
 begun none
 state odd
+skipped 0
 said 
 == answer bad a digest that is too short
 application 1
 running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcde
+served none
 number 17
 tries 0
 begun none
 state kept
+skipped 0
 said 
 == answer bad a place without a digest
 application 1
 running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+served none
 number 17
 tries 0
 begun 4096 12 77
 state serving
+skipped 0
 said 
 == answer bad a line more
 application 1
 running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+served none
 number 17
 tries 0
 begun none
 state kept
+skipped 0
 said 
 more
 == answer bad no tries
 application 1
 running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+served none
 number 17
+begun none
+state kept
+skipped 0
+said 
+== answer bad no line about the one that served
+application 1
+running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+number 17
+tries 0
+begun none
+state kept
+skipped 0
+said 
+== answer bad no number of skipped records
+application 1
+running 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+served none
+number 17
+tries 0
 begun none
 state kept
 said 

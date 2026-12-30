@@ -7,10 +7,11 @@
 enum { EXAMPLES_LEAST = 10 };
 
 static const char DIGEST[] = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";
+static const char SERVED[] = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 static const char WRITER[] = "ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100";
 static const char WHOLE[] = "application 1\nrunning 00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff\n"
-                            "number 7\ntries 2\nbegun 4096 12 77 "
-                            "ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100\nstate refused\nsaid it holds no application\n";
+                            "served 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\nnumber 7\ntries 2\nbegun 4096 12 77 "
+                            "ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100\nstate refused\nskipped 12\nsaid it holds no application\n";
 
 static bool is_read(const char *text) {
     rootanswer answer;
@@ -30,6 +31,8 @@ static void t_what_is_written_is_read(ctest_t *test) {
     static rootanswer answer;
     CHECK(test, rootanswer_read(core_str_from_cstr(WHOLE), &answer));
     CHECK_EQ_STR(test, answer.running, DIGEST);
+    CHECK_EQ_STR(test, answer.served, SERVED);
+    CHECK_EQ_U64(test, answer.skipped, 12);
     CHECK_EQ_U64(test, answer.number, 7);
     CHECK_EQ_U64(test, answer.tries, 2);
     CHECK_EQ_U64(test, answer.begun.offset, 4096);
@@ -42,7 +45,7 @@ static void t_what_is_written_is_read(ctest_t *test) {
 }
 
 static void t_nothing_runs_yet(ctest_t *test) {
-    static const char EMPTY[] = "application 1\nrunning none\nnumber 0\ntries 0\nbegun none\nstate none\nsaid \n";
+    static const char EMPTY[] = "application 1\nrunning none\nserved none\nnumber 0\ntries 0\nbegun none\nstate none\nskipped 0\nsaid \n";
     static rootanswer answer;
     CHECK_EQ_STR(test, written(&answer), EMPTY);
     CHECK(test, rootanswer_read(core_str_from_cstr(EMPTY), &answer));
@@ -51,22 +54,26 @@ static void t_nothing_runs_yet(ctest_t *test) {
 
 static void t_what_is_not_whole_is_not_read(ctest_t *test) {
     static const char *const broken[] = {
-        "", "application 2\nrunning none\nnumber 0\ntries 0\nbegun none\nstate none\nsaid \n",
-        "application 1\nrunning 00\nnumber 0\ntries 0\nbegun none\nstate none\nsaid \n",
-        "application 1\nrunning none\nnumber x\ntries 0\nbegun none\nstate none\nsaid \n",
-        "application 1\nrunning none\nnumber 0\ntries\nbegun none\nstate none\nsaid \n",
-        "application 1\nrunning none\nnumber 0\ntries 0\nbegun none\nstate odd\nsaid \n",
-        "application 1\nrunning none\nnumber 0\ntries 0\nbegun none\nstate none\nsaid \nmore\n",
-        "application 1\nrunning none\nnumber 0\ntries 0\nbegun none\nstate none\nsaid ",
-        "application 1\nrunning none\nnumber 0\ntries 0\nstate none\nsaid \n",
-        "application 1\nrunning none\nnumber 0\ntries 0\nbegun 4096\nstate none\nsaid \n",
-        "application 1\nrunning none\nnumber 0\ntries 0\nbegun 4096 12\nstate none\nsaid \n",
-        "application 1\nrunning none\nnumber 0\ntries 0\nbegun 4096 12 4294967296 "
-        "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff\nstate none\nsaid \n",
-        "application 1\nrunning none\nnumber 0\ntries 0\nbegun 0 0 0 "
-        "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff\nstate none\nsaid \n",
-        "application 1\nrunning none\nnumber 0\ntries 0\nbegun 4096 12 77\nstate none\nsaid \n",
-        "application 1\nrunning none\nnumber 0\ntries 0\nbegun 4096 12 77 0011\nstate none\nsaid \n"};
+        "", "application 2\nrunning none\nserved none\nnumber 0\ntries 0\nbegun none\nstate none\nskipped 0\nsaid \n",
+        "application 1\nrunning 00\nserved none\nnumber 0\ntries 0\nbegun none\nstate none\nskipped 0\nsaid \n",
+        "application 1\nrunning none\nserved none\nnumber x\ntries 0\nbegun none\nstate none\nskipped 0\nsaid \n",
+        "application 1\nrunning none\nserved none\nnumber 0\ntries\nbegun none\nstate none\nskipped 0\nsaid \n",
+        "application 1\nrunning none\nserved none\nnumber 0\ntries 0\nbegun none\nstate odd\nskipped 0\nsaid \n",
+        "application 1\nrunning none\nserved none\nnumber 0\ntries 0\nbegun none\nstate none\nskipped 0\nsaid \nmore\n",
+        "application 1\nrunning none\nserved none\nnumber 0\ntries 0\nbegun none\nstate none\nskipped 0\nsaid ",
+        "application 1\nrunning none\nserved none\nnumber 0\ntries 0\nstate none\nskipped 0\nsaid \n",
+        "application 1\nrunning none\nserved none\nnumber 0\ntries 0\nbegun 4096\nstate none\nskipped 0\nsaid \n",
+        "application 1\nrunning none\nserved none\nnumber 0\ntries 0\nbegun 4096 12\nstate none\nskipped 0\nsaid \n",
+        "application 1\nrunning none\nserved none\nnumber 0\ntries 0\nbegun 4096 12 4294967296 "
+        "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff\nstate none\nskipped 0\nsaid \n",
+        "application 1\nrunning none\nserved none\nnumber 0\ntries 0\nbegun 0 0 0 "
+        "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff\nstate none\nskipped 0\nsaid \n",
+        "application 1\nrunning none\nserved none\nnumber 0\ntries 0\nbegun 4096 12 77\nstate none\nskipped 0\nsaid \n",
+        "application 1\nrunning none\nserved none\nnumber 0\ntries 0\nbegun 4096 12 77 0011\nstate none\nskipped 0\nsaid \n",
+        "application 1\nrunning none\nnumber 0\ntries 0\nbegun none\nstate none\nskipped 0\nsaid \n",
+        "application 1\nrunning none\nserved 00\nnumber 0\ntries 0\nbegun none\nstate none\nskipped 0\nsaid \n",
+        "application 1\nrunning none\nserved none\nnumber 0\ntries 0\nbegun none\nstate none\nsaid \n",
+        "application 1\nrunning none\nserved none\nnumber 0\ntries 0\nbegun none\nstate none\nskipped x\nsaid \n"};
     for (size_t index = 0; index < sizeof broken / sizeof broken[0]; index++) CHECK(test, !is_read(broken[index]));
 }
 

@@ -47,7 +47,7 @@ static void t_the_first_application_is_kept_at_once(ctest_t *test) {
 }
 
 static bool looked_and(uint64_t now_ms, rootanswer_state state) {
-    return next_kit_look(now_ms) == ROOTSWAP_NOTHING && answer_is(state, 2, 1);
+    return next_kit_look(now_ms) == ROOTSWAP_NOTHING && answer_is(state, 2, 0);
 }
 
 static bool begun_and_ended(uint64_t now_ms, rootswap_ended how) {
@@ -61,13 +61,13 @@ static bool found_b(uint32_t number, uint64_t now_ms) {
 }
 
 static bool switched(uint64_t now_ms) {
-    return begun_and_ended(now_ms, (rootswap_ended){.end = ROOTSWAP_SWITCHED, .sentence = ""}) && answer_is(ROOTANSWER_SERVING, 2, 1);
+    return begun_and_ended(now_ms, (rootswap_ended){.end = ROOTSWAP_SWITCHED, .sentence = ""}) && answer_is(ROOTANSWER_SERVING, 2, 0);
 }
 
 static void t_the_new_one_is_kept_after_sixty_seconds(ctest_t *test) {
     CHECK(test, started_with_a() && order_kit_give(file_b(2)));
     CHECK_EQ_I64(test, next_kit_look(2 * LOOK), ROOTSWAP_FOUND);
-    CHECK(test, answer_is(ROOTANSWER_TRYING, 2, 1) && switched(2 * LOOK));
+    CHECK(test, answer_is(ROOTANSWER_TRYING, 2, 0) && switched(2 * LOOK));
     CHECK(test, looked_and(3 * LOOK, ROOTANSWER_SERVING) && names(file_a(1)));
     CHECK(test, looked_and(2 * LOOK + KEEP, ROOTANSWER_SERVING));
     CHECK(test, looked_and(3 * LOOK + KEEP, ROOTANSWER_KEPT) && names(file_b(2)));
@@ -76,9 +76,9 @@ static void t_the_new_one_is_kept_after_sixty_seconds(ctest_t *test) {
 static void t_another_order_waits_sixty_seconds(ctest_t *test) {
     CHECK(test, exchanged_for_b() && order_kit_give(file_other(3)));
     CHECK_EQ_I64(test, next_kit_look(4 * LOOK), ROOTSWAP_NOTHING);
-    CHECK(test, answer_is(ROOTANSWER_SERVING, 2, 1));
+    CHECK(test, answer_is(ROOTANSWER_SERVING, 2, 0));
     CHECK_EQ_I64(test, next_kit_look(3 * LOOK + KEEP), ROOTSWAP_NOTHING);
-    CHECK(test, answer_is(ROOTANSWER_REFUSED, 3, 1));
+    CHECK(test, answer_is(ROOTANSWER_REFUSED, 3, 0));
     CHECK_EQ_STR(test, next_kit_answer()->sentence, "the application is refused: it was built for the boundary 2, this program has 1");
     CHECK(test, names(file_b(2)) && next_kit_runs(file_b(2)));
 }
@@ -86,7 +86,7 @@ static void t_another_order_waits_sixty_seconds(ctest_t *test) {
 static void t_the_way_back_does_not_wait(ctest_t *test) {
     CHECK(test, exchanged_for_b() && order_kit_give(file_a(3)));
     CHECK(test, next_kit_switch(4 * LOOK) && next_kit_look(5 * LOOK) == ROOTSWAP_NOTHING);
-    CHECK(test, answer_is(ROOTANSWER_KEPT, 3, 1) && next_kit_runs(file_a(3)) && names(file_a(3)));
+    CHECK(test, answer_is(ROOTANSWER_KEPT, 3, 0) && next_kit_runs(file_a(3)) && names(file_a(3)));
 }
 
 static bool settled_back(uint64_t now_ms) {
@@ -115,23 +115,79 @@ static void t_a_failed_one_is_answered_and_not_tried_again(ctest_t *test) {
     CHECK(test, started_with_a() && order_kit_give(file_b(2)));
     CHECK_EQ_I64(test, next_kit_look(2 * LOOK), ROOTSWAP_FOUND);
     CHECK(test, begun_and_ended(2 * LOOK, (rootswap_ended){.end = ROOTSWAP_BACK, .sentence = "it did not start"}));
-    CHECK(test, answer_is(ROOTANSWER_REFUSED, 2, 1));
+    CHECK(test, answer_is(ROOTANSWER_REFUSED, 2, 0));
     CHECK_EQ_STR(test, next_kit_answer()->sentence, "it did not start");
     CHECK_EQ_I64(test, next_kit_look(4 * LOOK), ROOTSWAP_NOTHING);
     CHECK(test, another_file_comes_and_goes());
     CHECK(test, order_kit_give(file_b(3)) && next_kit_look(5 * LOOK) == ROOTSWAP_FOUND);
 }
 
+static bool starts_again_with(order_kit_file file) {
+    return strcmp(next_kit_start_again(), "started") == 0 && next_kit_runs(file) && next_kit_counts();
+}
+
+static bool is_refused_after_two_ends(void) {
+    if (!order_kit_give(file_b(2)) || next_kit_look(LOOK) != ROOTSWAP_NOTHING || !answer_is(ROOTANSWER_REFUSED, 2, 2)) return false;
+    return strcmp(next_kit_answer()->sentence, "the program ended twice with this application") == 0;
+}
+
 static void t_after_two_ends_the_order_is_refused(ctest_t *test) {
     CHECK(test, exchanged_for_b());
+    CHECK(test, starts_again_with(file_b(2)) && answer_is(ROOTANSWER_SERVING, 2, 1));
+    CHECK(test, starts_again_with(file_a(1)) && is_refused_after_two_ends());
+    CHECK(test, starts_again_with(file_a(1)) && is_refused_after_two_ends());
+}
+
+static bool found_b_and_ended(void) {
+    return order_kit_give(file_b(2)) && next_kit_look(2 * LOOK) == ROOTSWAP_FOUND;
+}
+
+static void t_after_two_ends_before_it_served_the_order_is_refused(ctest_t *test) {
+    CHECK(test, started_with_a() && found_b_and_ended());
+    CHECK(test, starts_again_with(file_a(1)) && found_b_and_ended() && answer_is(ROOTANSWER_TRYING, 2, 1));
+    CHECK(test, starts_again_with(file_a(1)) && is_refused_after_two_ends());
+}
+
+static void t_a_stop_goes_on_with_the_new_one(ctest_t *test) {
+    CHECK(test, exchanged_for_b());
+    for (uint32_t again = 0; again < ROOTLOAD_TRIES * 2u; again++) {
+        CHECK(test, next_kit_stop(3 * LOOK) && starts_again_with(file_b(2)) && answer_is(ROOTANSWER_SERVING, 2, 0));
+    }
+    CHECK(test, order_kit_give(file_b(2)) && looked_and(LOOK, ROOTANSWER_SERVING) && names(file_a(1)));
+    CHECK(test, order_kit_give(file_b(2)) && looked_and(KEEP, ROOTANSWER_SERVING));
+    CHECK(test, looked_and(LOOK + KEEP, ROOTANSWER_KEPT) && names(file_b(2)));
+}
+
+static void t_a_stop_goes_on_with_the_new_one_when_another_is_ordered(ctest_t *test) {
+    CHECK(test, exchanged_for_b() && order_kit_give(file_other(3)) && next_kit_stop(3 * LOOK));
+    CHECK(test, starts_again_with(file_b(2)) && order_kit_give(file_other(3)));
+    CHECK(test, looked_and(LOOK, ROOTANSWER_SERVING));
+    CHECK_EQ_I64(test, next_kit_look(LOOK + KEEP), ROOTSWAP_NOTHING);
+    CHECK(test, answer_is(ROOTANSWER_REFUSED, 3, 0) && names(file_b(2)) && next_kit_runs(file_b(2)));
+}
+
+static void t_a_new_one_that_is_gone_gives_way_to_the_one_before(ctest_t *test) {
+    static char path[ROOTLOAD_SENTENCE_BYTES * 4];
+    CHECK(test, exchanged_for_b() && next_kit_stop(3 * LOOK) && order_kit_give(file_b(2)));
+    (void)snprintf(path, sizeof path, "%s/%s.so", order_kit_folder, order_kit_hex);
+    CHECK_EQ_I64(test, remove(path), 0);
     CHECK_EQ_STR(test, next_kit_start_again(), "started");
-    CHECK(test, next_kit_runs(file_a(1)) && order_kit_give(file_b(2)));
-    CHECK(test, next_kit_switch(LOOK) && answer_is(ROOTANSWER_SERVING, 2, 2));
+    CHECK(test, next_kit_runs(file_a(1)));
+}
+
+static void t_a_start_that_cannot_be_counted_goes_on(ctest_t *test) {
+    CHECK(test, exchanged_for_b() && next_kit_stop(3 * LOOK));
     CHECK_EQ_STR(test, next_kit_start_again(), "started");
-    CHECK(test, next_kit_runs(file_a(1)) && order_kit_give(file_b(2)));
-    CHECK_EQ_I64(test, next_kit_look(LOOK), ROOTSWAP_NOTHING);
-    CHECK(test, answer_is(ROOTANSWER_REFUSED, 2, 2));
-    CHECK_EQ_STR(test, next_kit_answer()->sentence, "the program ended twice with this application");
+    CHECK(test, next_kit_let_write(false) && !next_kit_counts());
+    CHECK(test, next_kit_let_write(true) && starts_again_with(file_b(2)) && answer_is(ROOTANSWER_SERVING, 2, 0));
+}
+
+static void t_the_answer_says_how_many_records_are_skipped(ctest_t *test) {
+    CHECK(test, started_with_a());
+    next_kit_skipped = 12;
+    CHECK(test, next_kit_look(2 * LOOK) == ROOTSWAP_NOTHING && next_kit_answer()->skipped == 12);
+    next_kit_skipped = 0;
+    CHECK(test, next_kit_look(3 * LOOK) == ROOTSWAP_NOTHING && next_kit_answer()->skipped == 0);
 }
 
 static void t_an_answer_that_cannot_be_written_stops_the_exchange(ctest_t *test) {
@@ -177,23 +233,27 @@ static void t_the_place_names_the_new_application(ctest_t *test) {
     CHECK(test, begun_by(file_b(2)) && !begun_by(file_a(1)));
 }
 
+static bool is_marked(void) {
+    static char path[ROOTLOAD_SENTENCE_BYTES * 4];
+    struct stat found;
+    (void)snprintf(path, sizeof path, "%s/application.try", order_kit_folder);
+    return stat(path, &found) == 0;
+}
+
 static void t_a_stop_is_not_counted_as_a_try(ctest_t *test) {
-    CHECK(test, exchanged_for_b() && next_kit_stop(3 * LOOK));
-    CHECK(test, answer_is(ROOTANSWER_SERVING, 2, 0) && next_kit_stop(3 * LOOK) && answer_is(ROOTANSWER_SERVING, 2, 0));
+    CHECK(test, exchanged_for_b() && is_marked() && next_kit_stop(3 * LOOK));
+    CHECK(test, answer_is(ROOTANSWER_SERVING, 2, 0) && !is_marked() && next_kit_stop(3 * LOOK));
 }
 
 static void t_a_stop_in_an_exchange_keeps_the_place(ctest_t *test) {
-    CHECK(test, exchanged_for_b());
-    CHECK_EQ_STR(test, next_kit_start_again(), "started");
-    CHECK(test, order_kit_give(file_b(2)));
-    CHECK_EQ_I64(test, next_kit_look(LOOK), ROOTSWAP_FOUND);
-    CHECK(test, next_kit_begin(LOOK) && next_kit_stop(LOOK) && answer_is(ROOTANSWER_TRYING, 2, 1) && begun_is(next_kit_place.offset));
+    CHECK(test, begun_with_b() && next_kit_stop(2 * LOOK));
+    CHECK(test, answer_is(ROOTANSWER_TRYING, 2, 0) && !is_marked() && begun_is(next_kit_place.offset));
 }
 
 static void t_a_stop_takes_back_only_its_own_try(ctest_t *test) {
     CHECK(test, exchanged_for_b());
-    CHECK_EQ_STR(test, next_kit_start_again(), "started");
-    CHECK(test, next_kit_stop(LOOK) && answer_is(ROOTANSWER_SERVING, 2, 1));
+    CHECK(test, starts_again_with(file_b(2)) && next_kit_stop(LOOK) && answer_is(ROOTANSWER_SERVING, 2, 1));
+    CHECK(test, starts_again_with(file_b(2)) && next_kit_stop(LOOK) && answer_is(ROOTANSWER_SERVING, 2, 1));
 }
 
 static bool starts_not_because(const char *text, size_t length, const char *sentence) {
@@ -219,13 +279,15 @@ static void t_an_answer_file_that_cannot_be_read_stops_the_start(ctest_t *test) 
 }
 
 static void t_the_ordered_one_runs_when_the_one_before_cannot(ctest_t *test) {
-    CHECK(test, exchanged_for_b());
-    CHECK_EQ_STR(test, next_kit_start_again(), "started");
-    CHECK(test, order_kit_give(file_b(2)));
+    CHECK(test, started_with_a() && found_b_and_ended() && starts_again_with(file_a(1)) && order_kit_give(file_b(2)));
     CHECK(test, next_kit_instead() && next_kit_runs(file_b(2)));
-    CHECK(test, looked_and(LOOK, ROOTANSWER_SERVING) && names(file_a(1)));
+    CHECK(test, next_kit_look(LOOK) == ROOTSWAP_NOTHING && answer_is(ROOTANSWER_SERVING, 2, 1) && names(file_a(1)));
     CHECK(test, order_kit_give(file_b(2)));
-    CHECK(test, looked_and(2 * LOOK + KEEP, ROOTANSWER_KEPT) && names(file_b(2)));
+    CHECK(test, next_kit_look(2 * LOOK + KEEP) == ROOTSWAP_NOTHING && answer_is(ROOTANSWER_KEPT, 2, 1) && names(file_b(2)));
+}
+
+static void t_nothing_runs_instead_of_the_one_that_served(ctest_t *test) {
+    CHECK(test, exchanged_for_b() && starts_again_with(file_b(2)) && !next_kit_instead() && next_kit_runs(file_b(2)));
 }
 
 static void t_nothing_else_runs_when_the_order_names_the_one_before(ctest_t *test) {
@@ -236,7 +298,7 @@ static void t_nothing_else_runs_when_the_order_names_the_one_before(ctest_t *tes
 
 static void t_a_file_that_is_gone_gives_way_to_the_order(ctest_t *test) {
     static const char LOST[] = "application 1\nrunning 00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff\n"
-                               "number 1\ntries 0\nbegun none\nstate kept\nsaid \n";
+                               "served none\nnumber 1\ntries 0\nbegun none\nstate kept\nskipped 0\nsaid \n";
     CHECK(test, started_with_a() && order_kit_give(file_b(2)));
     CHECK(test, order_kit_put("application", LOST, sizeof LOST - 1u));
     CHECK_EQ_STR(test, next_kit_start_again(), "started");
@@ -253,6 +315,13 @@ CTEST_SUITE("next",
             {"the_way_back_ends_the_wait_for_ready", t_the_way_back_ends_the_wait_for_ready},
             {"a_failed_one_is_answered_and_not_tried_again", t_a_failed_one_is_answered_and_not_tried_again},
             {"after_two_ends_the_order_is_refused", t_after_two_ends_the_order_is_refused},
+            {"after_two_ends_before_it_served_the_order_is_refused", t_after_two_ends_before_it_served_the_order_is_refused},
+            {"a_stop_goes_on_with_the_new_one", t_a_stop_goes_on_with_the_new_one},
+            {"a_stop_goes_on_with_the_new_one_when_another_is_ordered", t_a_stop_goes_on_with_the_new_one_when_another_is_ordered},
+            {"a_new_one_that_is_gone_gives_way_to_the_one_before", t_a_new_one_that_is_gone_gives_way_to_the_one_before},
+            {"a_start_that_cannot_be_counted_goes_on", t_a_start_that_cannot_be_counted_goes_on},
+            {"the_answer_says_how_many_records_are_skipped", t_the_answer_says_how_many_records_are_skipped},
+            {"nothing_runs_instead_of_the_one_that_served", t_nothing_runs_instead_of_the_one_that_served},
             {"an_answer_that_cannot_be_written_stops_the_exchange", t_an_answer_that_cannot_be_written_stops_the_exchange},
             {"the_place_stays_until_it_is_settled", t_the_place_stays_until_it_is_settled},
             {"the_place_names_the_new_application", t_the_place_names_the_new_application},

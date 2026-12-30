@@ -96,6 +96,12 @@ static bool begun(void *context, evhost_left *left) {
     return book->begun;
 }
 
+static bool starts(void *context, const rootswap_sight *sight) {
+    swap_kit_book *book = context;
+    book->starts++;
+    return sight->data->ops != NULL;
+}
+
 static bool settled(void *context, const rootswap_sight *sight, const rootswap_ended *how) {
     swap_kit_book *book = context;
     (void)how;
@@ -159,7 +165,7 @@ static bool whole_is_bare(void) {
 }
 
 bool swap_kit_starts(void) {
-    const rootswap_port port = {.context = &swap_kit, .look = look, .instead = instead, .begins = begins, .begun = begun, .settled = settled,
+    const rootswap_port port = {.context = &swap_kit, .look = look, .instead = instead, .starts = starts, .begins = begins, .begun = begun, .settled = settled,
                                 .stopped = stopped, .wants_back = wants_back, .ended = ended};
     for (uint32_t index = 0; index < WORDS; index++) words[index] = word_bytes[index];
     memset(&swap_kit, 0, sizeof swap_kit);

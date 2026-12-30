@@ -10,7 +10,8 @@ uint64_t rootswap_now(const rootswap *swap) {
 }
 
 rootswap_sight rootswap_seen(const rootswap *swap) {
-    return (rootswap_sight){.now_ms = rootswap_now(swap), .data = &swap->running.memory->data};
+    const root_memory *memory = swap->running.memory;
+    return (rootswap_sight){.now_ms = rootswap_now(swap), .skipped = memory->report.skipped, .data = &memory->data};
 }
 
 static bool listens_elsewhere(const root_memory *memory) {

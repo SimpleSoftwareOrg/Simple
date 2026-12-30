@@ -29,6 +29,7 @@ __attribute__((warn_unused_result)) bool life_answer_of(int32_t client, life_ans
 __attribute__((warn_unused_result)) bool life_ask(const char *body, life_answer *answer);
 __attribute__((warn_unused_result)) int32_t life_ended(void);
 __attribute__((warn_unused_result)) int32_t life_stop(void);
+__attribute__((warn_unused_result)) uint16_t life_port(void);
 void life_kill(void);
 void life_pause(uint32_t micros);
 

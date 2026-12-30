@@ -19,6 +19,7 @@ c_library(
         "src/rootload_next.c",
         "src/rootload_sys.c",
         "src/rootload_tell.c",
+        "src/rootload_try.c",
         "src/rootload_way.c",
     ],
     headers = ["rootload.h", "src/rootload_internal.h"],

@@ -40,8 +40,9 @@ static int32_t settle(rootswap *swap, const rootswap_ended *how) {
     const rootswap_port *port = &swap->port;
     const rootswap_sight sight = rootswap_seen(swap);
     if (port->settled(port->context, &sight, how)) return ROOT_GOING;
+    swap->running.memory->disk_failed = true;
     rootswap_say(swap, "the answer to the order cannot be written; the program ends before anybody is answered");
-    return ROOT_EXIT_FAILED;
+    return ROOT_EXIT_HOST;
 }
 
 int32_t rootswap_put_back(rootswap *swap, const rootswap_ended *how) {
@@ -53,7 +54,9 @@ int32_t rootswap_put_back(rootswap *swap, const rootswap_ended *how) {
     result = evhost_put_back(&swap->running.memory->hosting, &left);
     if (result == EVHOST_OK) return settle(swap, how);
     rootswap_say_why(swap, result == EVHOST_STRANGER ? STRANGER : UNSAVED, result);
-    return result == EVHOST_POISONED ? root_poisoned(&crew) : ROOT_EXIT_FAILED;
+    if (result == EVHOST_POISONED) return root_poisoned(&crew);
+    swap->running.memory->disk_failed = result != EVHOST_STRANGER;
+    return result == EVHOST_STRANGER ? ROOT_EXIT_FAILED : ROOT_EXIT_HOST;
 }
 
 int32_t rootswap_back(rootswap *swap, bool wanted) {

@@ -64,13 +64,14 @@ static bool next_stop(walk *now) {
     return !now->seen.by_itself;
 }
 
-static bool has_ended(void) {
+static bool has_ended(const steps_order *order) {
     const char *words = life_words();
+    if (order->until_ready) return strstr(words, "\nready\n") != NULL;
     return strstr(words, "exchanged; requests waited") != NULL || strstr(words, "back to the application before") != NULL;
 }
 
-static bool is_exchanged(int64_t call, bool before) {
-    return before || (call == SYS_write && has_ended());
+static bool is_exchanged(const walk *now, int64_t call) {
+    return now->exchanged || (call == SYS_write && has_ended(&now->order));
 }
 
 static bool begin(int32_t process) {
@@ -110,7 +111,7 @@ static void take_stop(walk *now) {
     now->signal_number = 0;
     if (!begins_a_call(now->process, &call) || !is_counted(now, call)) return;
     now->seen.calls++;
-    if (!now->seen.harmed) now->exchanged = is_exchanged(call, now->exchanged);
+    if (!now->seen.harmed) now->exchanged = is_exchanged(now, call);
     if (now->exchanged && !now->seen.harmed) now->left--;
     if (now->seen.calls >= now->order.harm_at) harm(now, call);
 }

@@ -9,14 +9,24 @@ static int32_t leave_begun(rootswap *swap) {
     return rootswap_put_back(swap, NULL);
 }
 
+static int32_t open_and_count(rootswap *swap) {
+    const rootswap_port *port = &swap->port;
+    const root_crew crew = root_crew_of(&swap->running);
+    const int32_t code = root_places_open(&crew);
+    const rootswap_sight sight = rootswap_seen(swap);
+    if (code != ROOT_GOING) return code;
+    if (!port->starts(port->context, &sight)) rootswap_say(swap, "this start cannot be counted, the program goes on");
+    return code;
+}
+
 static int32_t start_running(rootswap *swap) {
     root_job *job = &swap->running;
-    root_crew crew;
-    int32_t code = root_begin(job, &swap->words);
-    if (code != ROOT_GOING) return code;
-    crew = root_crew_of(job);
-    code = root_wire(job);
-    if (code == ROOT_GOING) code = root_places_open(&crew);
+    const int32_t begun = root_begin(job, &swap->words);
+    int32_t code;
+    if (job->memory->args.dir == NULL) return begun;
+    code = open_and_count(swap);
+    if (begun != ROOT_GOING) return begun;
+    if (code == ROOT_GOING) code = root_wire(job);
     if (code == ROOT_GOING) code = leave_begun(swap);
     return code == ROOT_GOING ? root_start_drivers(job) : code;
 }
@@ -42,5 +52,6 @@ static int32_t start_instead(rootswap *swap) {
 int32_t rootswap_start(rootswap *swap) {
     int32_t code = start_running(swap);
     if (code == ROOT_EXIT_FAILED) code = start_instead(swap);
-    return code == ROOT_GOING ? root_serve_begin(&swap->running) : code;
+    if (code == ROOT_GOING) code = root_serve_begin(&swap->running);
+    return rootswap_ended_with(swap, code);
 }

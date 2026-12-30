@@ -19,6 +19,7 @@ typedef struct swap_kit_book {
     uint32_t begins;
     uint32_t settles;
     uint32_t stops;
+    uint32_t starts;
     uint32_t ends;
     bool begun;
     evhost_left left;

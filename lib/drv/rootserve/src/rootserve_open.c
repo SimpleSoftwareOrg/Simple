@@ -10,6 +10,7 @@ static const char CUT_NAME[] = "events.raw.cut";
 
 int32_t root_poisoned(const root_crew *crew) {
     core_buf_t line;
+    crew->memory->disk_failed = true;
     root_line_open(crew, &line);
     root_line_put(&line, "the event file is poisoned; reboot or verify it, then run ");
     root_line_put(&line, crew->program);
@@ -20,6 +21,7 @@ int32_t root_poisoned(const root_crew *crew) {
 
 static int32_t open_failed(const root_crew *crew, evhost_rc result) {
     if (result == EVHOST_POISONED) return root_poisoned(crew);
+    crew->memory->disk_failed = result == EVHOST_IO || result == EVHOST_NO_SPACE || result == EVHOST_UNSAVED;
     if (result == EVHOST_LOCKED) {
         return root_fail_on(crew, "another server is already running on ", core_str_from_cstr(crew->memory->lock_key));
     }
