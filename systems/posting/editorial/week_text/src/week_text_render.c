@@ -312,7 +312,25 @@ void week_text_make(const week_text_ask *ask, week_text_out *out) {
     week_text_finish(ask, &plan, &size, out);
 }
 
+static week_text_outcome week_text_outcome_of(uint8_t code) {
+    static const week_text_outcome outcomes[] = {
+        [WEEK_TEXT_OK] = WEEK_TEXT_OK,
+        [WEEK_TEXT_EMPTY] = WEEK_TEXT_EMPTY,
+        [WEEK_TEXT_TOO_LONG] = WEEK_TEXT_TOO_LONG,
+        [WEEK_TEXT_DUPLICATE_ID] = WEEK_TEXT_DUPLICATE_ID,
+        [WEEK_TEXT_NO_TITLE] = WEEK_TEXT_NO_TITLE,
+        [WEEK_TEXT_BAD_TEXT] = WEEK_TEXT_BAD_TEXT,
+        [WEEK_TEXT_BAD_LANGUAGE] = WEEK_TEXT_BAD_LANGUAGE,
+        [WEEK_TEXT_TOO_MANY_EVENTS] = WEEK_TEXT_TOO_MANY_EVENTS,
+        [WEEK_TEXT_NO_SPACE] = WEEK_TEXT_NO_SPACE,
+        [WEEK_TEXT_BAD_DATE] = WEEK_TEXT_BAD_DATE,
+        [WEEK_TEXT_BAD_ARG] = WEEK_TEXT_BAD_ARG,
+        [WEEK_TEXT_LINE_TOO_LONG] = WEEK_TEXT_LINE_TOO_LONG
+    };
+    return code <= WEEK_TEXT_LINE_TOO_LONG ? outcomes[code] : WEEK_TEXT_BAD_ARG;
+}
+
 week_text_outcome week_text_build(const week_text_ask *ask, week_text_out *out) {
     week_text_make(ask, out);
-    return week_text_out_usable(out) ? (week_text_outcome)out->outcome : WEEK_TEXT_BAD_ARG;
+    return week_text_out_usable(out) ? week_text_outcome_of(out->outcome) : WEEK_TEXT_BAD_ARG;
 }
