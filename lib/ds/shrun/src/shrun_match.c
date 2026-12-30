@@ -5,10 +5,12 @@ bool shrun_is_active(core_str_t part) {
     while (spot < part.len) {
         char sign = part.ptr[spot];
         if (sign == '*' || sign == '?' || sign == '[') return true;
-        spot += sign == '\\' ? 2u : 1u;
+        spot += sign == '\\' ? SHRUN_ESCAPED_SIGN : 1u;
     }
     return false;
 }
+
+enum { DASH_AND_HIGH = 2 };
 
 static bool class_step(core_str_t pattern, size_t *spot, uint8_t byte) {
     uint8_t low = (uint8_t)pattern.ptr[*spot];
@@ -16,7 +18,7 @@ static bool class_step(core_str_t pattern, size_t *spot, uint8_t byte) {
     (*spot)++;
     if (*spot + 1u < pattern.len && pattern.ptr[*spot] == '-' && pattern.ptr[*spot + 1u] != ']') {
         high = (uint8_t)pattern.ptr[*spot + 1u];
-        *spot += 2u;
+        *spot += DASH_AND_HIGH;
     }
     return byte >= low && byte <= high;
 }
@@ -44,7 +46,7 @@ static bool match_one(core_str_t pattern, size_t spot, uint8_t byte, size_t *beh
     if (sign == '?') return true;
     if (sign == '[') return class_has(pattern, spot + 1u, byte, behind);
     if (sign == '\\') {
-        *behind = spot + 2u;
+        *behind = spot + SHRUN_ESCAPED_SIGN;
         return spot + 1u < pattern.len && (uint8_t)pattern.ptr[spot + 1u] == byte;
     }
     return (uint8_t)sign == byte;

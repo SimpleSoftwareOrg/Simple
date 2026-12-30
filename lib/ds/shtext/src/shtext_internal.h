@@ -13,7 +13,9 @@ enum {
     SHTEXT_ASCII = 128,
     SHTEXT_COUNT_WIDTH = 7,
     SHTEXT_STEP_PRICE = 16,
-    SHTEXT_TR_STEP = 4096
+    SHTEXT_TR_STEP = 4096,
+    SHTEXT_CLASS_OPEN = sizeof "[:" - 1,
+    SHTEXT_CLASS_CLOSE = sizeof ":]" - 1
 };
 
 enum {
