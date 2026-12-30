@@ -263,7 +263,7 @@ c_library(
     exported_deps = [":keys_kit", "//lib/fmt/sha256:sha256"],
 )
 
-c_test(name = "page_ports_test", srcs = ["tests/page_ports_test.c"], deps = [":page", ":store_kit", "//systems/posting/system:system"])
+c_test(name = "page_ports_test", srcs = ["tests/page_ports_test.c"], deps = [":page_kit", ":store_kit", "//apps/club/app:app", "//systems/posting/system:system", "//systems/venue/shared/venue_people:venue_people"])
 
 c_test(name = "page_links_test", srcs = ["tests/page_links_test.c"], deps = [":page_kit"])
 
