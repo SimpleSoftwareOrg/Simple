@@ -36,10 +36,14 @@ void screens_ask_person(const screens_ask_run *run, uint32_t person, uint8_t doe
     if (doer == SCREENBOOK_BY_AGENT) screens_ask_say(run, " (by Claude)");
 }
 
+static core_str_t words_day(int64_t when_us, char day[EUTIME_DAY_TEXT_BYTES + 1]) {
+    size_t bytes = eutime_day_to_text(eutime_local_day(when_us / MICROSECONDS, SOFIA_OFFSET_S), day, EUTIME_DAY_TEXT_BYTES + 1);
+    return (core_str_t){.ptr = day, .len = bytes};
+}
+
 void screens_ask_day(const screens_ask_run *run, int64_t when_us) {
     char day[EUTIME_DAY_TEXT_BYTES + 1];
-    size_t bytes = eutime_day_to_text(eutime_local_day(when_us / MICROSECONDS, SOFIA_OFFSET_S), day, sizeof day);
-    screens_ask_put(run, (core_str_t){.ptr = day, .len = bytes});
+    screens_ask_put(run, words_day(when_us, day));
 }
 
 void screens_ask_thing(const screens_ask_run *run, const screenbook_name *name) {
@@ -73,7 +77,10 @@ void screens_ask_standing(const screens_ask_run *run, uint32_t number) {
 }
 
 void screens_ask_address(const screens_ask_run *run, const screens_look *look) {
+    char day[EUTIME_DAY_TEXT_BYTES + 1];
     screens_look asked = *look;
+    asked.book = run->book;
+    asked.today = words_day(run->now_us, day);
     asked.room = run->scratch->club;
     asked.room_bytes = sizeof run->scratch->club;
     if (!screens_of_the_club.address(&asked, run->text)) screens_ask_say(run, "(no address)");

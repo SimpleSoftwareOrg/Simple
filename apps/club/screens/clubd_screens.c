@@ -147,49 +147,6 @@ bool clubd_screens_check_in(clubd_screens_room *held, const clubd_screens_change
     return good;
 }
 
-static bool screens_has(const screenfile_page *page, core_str_t block) {
-    for (uint32_t index = 0; page != NULL && index < page->entry_count; index++) {
-        if (core_str_eq(core_str_from_cstr(page->entries[index].block), block)) return true;
-    }
-    return false;
-}
-
-static core_str_t screens_plain(const screenfile_page *page) {
-    core_str_t pattern = page == NULL ? (core_str_t){0} : core_str_from_cstr(page->address.pattern);
-    return core_str_find(pattern, core_str_from_cstr("{")) == CORE_NPOS ? pattern : (core_str_t){0};
-}
-
-static core_str_t screens_home_of(const screenfile_desk *desk, core_str_t block) {
-    core_str_t name = {0};
-    core_str_t text = {0};
-    for (uint32_t index = 0; clubd_screens_standard_at(SCREENBOOK_PAGE, index, &name, &text); index++) {
-        size_t mark = core_arena_mark(desk->room);
-        const screenfile_page *page = screenfile_page_read(desk, &(screenfile_ask){.name = name, .text = text});
-        core_str_t address = screens_plain(page);
-        if (address.len > 0 && screens_has(page, block)) return address;
-        if (!core_arena_reset_to(desk->room, mark)) break;
-    }
-    return core_str_from_cstr("/menu");
-}
-
-bool clubd_screens_try_address_in(clubd_screens_room *held, const clubd_screens_try *tried, core_buf_t *out) {
-    core_arena_t room;
-    core_arena_t scratch;
-    screenfile_desk desk;
-    if (tried->number == 0) return false;
-    clubd_screens_desk_in(held, &desk, &room, &scratch);
-    if (tried->kind == SCREENBOOK_BLOCK) {
-        core_buf_put_str(out, screens_home_of(&desk, tried->name));
-    } else {
-        const screenfile_page *page = screenfile_page_read(&desk, &(screenfile_ask){.name = tried->name, .text = tried->text});
-        if (page == NULL) return false;
-        core_buf_put_str(out, core_str_from_cstr(page->address.pattern));
-    }
-    core_buf_put_str(out, core_str_from_cstr("?try="));
-    core_buf_put_u64(out, tried->number);
-    return !core_buf_overflow(out);
-}
-
 static bool screens_line_fits(clubd_screens_room *held, const screens_line *line, size_t bytes) {
     core_arena_t room;
     core_arena_t scratch;

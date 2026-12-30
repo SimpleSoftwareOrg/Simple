@@ -58,13 +58,15 @@ balance@view_export_bank.c@    if (line->balance_cents != BANKBOOK_NO_BALANCE) v
 out_sum@view_export_bank.c@if (euro < 0) csv->out_cents += euro;@if (euro < 0) csv->out_cents -= euro;
 matched_euro@view_export_bank.c@        facts.has_euro = 1;\n@
 void_line@view_export_bank.c@if (line->void_reason != 0u || eutime_month_first@if (eutime_month_first
-join@view_export_explain.c@core_str_from_cstr(" + ")@core_str_from_cstr(" & ")
+join@view_export_explain.c@if (explaining->members > 1u) core_buf_put_str(text, core_str_from_cstr(" + "));@if (explaining->members > 1u) core_buf_put_str(text, core_str_from_cstr(" & "));
 card_night@view_export_explain.c@reason == BOOKS_REASON_CARD_INCOME && member->night != 0@reason == BOOKS_REASON_CARD_INCOME
 other_note@view_export_explain.c@    if (reason == BOOKS_REASON_OTHER) {@    if (reason == BOOKS_REASON_FEE) {
 transfer_window@view_export_explain.c@mine->booked_day + VIEW_EXPORT_TRANSFER_DAYS@mine->booked_day + VIEW_EXPORT_TRANSFER_DAYS - 1
 transfer_account@view_export_explain.c@theirs->account == mine->account || @
 transfer_sign@view_export_explain.c@return mine_euro == -theirs_euro;@return mine_euro == theirs_euro;
-transfer_both@view_export_explain.c@        if (view_export_own_transfer_match(reads, found[place])) return true;@        return found[place] != 0u;
+transfer_both@view_export_explain.c@        if (view_export_own_transfer_match(reads, match)) return true;@        return match != 0u;
+more_room@view_export_explain.c@> VIEW_EXPORT_EXPLAINED_BYTES - VIEW_EXPORT_MORE_BYTES) return;@> VIEW_EXPORT_EXPLAINED_BYTES) return;
+more_count@view_export_explain.c@explaining->members - explaining->shown@explaining->members
 transfer_label@view_export_explain.c@if (label.ptr == NULL || label.len == 0u) {@if (label.ptr == NULL) {
 documented@view_export_cash.c@members[place]->kind == BOOKS_MEMBER_REASON && members[place]->reason != BOOKS_REASON_UNDOCUMENTED@members[place]->kind == BOOKS_MEMBER_REASON
 cash_in@view_export_cash.c@    if (record->direction == LEDGER_SHARED_IN) return true;\n@
