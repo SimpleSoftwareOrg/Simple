@@ -246,7 +246,7 @@ static const char *screens_tried(uint8_t kind, const char *name, core_str_t text
     core_buf_t out;
     memset(address, 0, sizeof address);
     if (!core_buf_init(&out, address, sizeof address - 1)) return "no room";
-    const clubd_screens_try tried = {.name = core_str_from_cstr(name), .text = text, .number = number, .kind = kind};
+    const clubd_screens_try tried = {.today = core_str_from_cstr("2027-01-15"), .name = core_str_from_cstr(name), .text = text, .number = number, .kind = kind};
     return clubd_screens_try_address(&tried, &out) ? address : "none";
 }
 
@@ -255,6 +255,8 @@ static void t_a_try_has_an_address(ctest_t *test) {
     CHECK(test, clubd_screens_standard(SCREENBOOK_BLOCK, core_str_from_cstr("month"), &text));
     CHECK_EQ_STR(test, screens_tried(SCREENBOOK_BLOCK, "month", text, 12), "/nights?try=12");
     CHECK_EQ_STR(test, screens_tried(SCREENBOOK_BLOCK, "brand_new", text, 12), "/menu?try=12");
+    CHECK_EQ_STR(test, screens_tried(SCREENBOOK_BLOCK, "night_plan", text, 12), "/night/2027-01-15?try=12 (with any other day too)");
+    CHECK_EQ_STR(test, screens_tried(SCREENBOOK_BLOCK, "product", text, 12), "/bar/{till}?try=12 (open one of these pages and put ?try=12 behind its address)");
     CHECK_EQ_STR(test, screens_tried(SCREENBOOK_BLOCK, "month", text, 0), "none");
     CHECK_EQ_STR(test, screens_page_at("/to-order"), "");
     size_t length = 0;
@@ -262,6 +264,8 @@ static void t_a_try_has_an_address(ctest_t *test) {
     core_str_t page = {screens_text, length};
     CHECK_EQ_STR(test, screens_tried(SCREENBOOK_PAGE, "to_order", page, UINT32_MAX), "/to-order?try=4294967295");
     CHECK_EQ_STR(test, screens_tried(SCREENBOOK_PAGE, "to_order", text, 3), "none");
+    CHECK(test, clubd_screens_standard(SCREENBOOK_PAGE, core_str_from_cstr("money_night"), &text));
+    CHECK_EQ_STR(test, screens_tried(SCREENBOOK_PAGE, "money_night", text, 3), "/night/2027-01-15/money?try=3 (with any other day too)");
 }
 
 static void t_a_room_that_is_too_small_is_refused(ctest_t *test) {
