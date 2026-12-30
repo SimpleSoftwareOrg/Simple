@@ -1,3 +1,5 @@
+#include <stdio.h>
+
 #include "ctest/ctest.h"
 #include "lib/view/screendoc/tests/screendoc_kit.h"
 
@@ -64,8 +66,8 @@ static void once_all(ctest_t *test, const once_case *cases, size_t count) {
 static const char once_label[] = "\"text\":\"Sign it\"}";
 static const char once_words[] = "part sign: is done at once, without a question, so its words come from the action: one Text that says only \"Sign it\"";
 static const char once_values[] = "part sign, action: starts what is done at once, without a question, so a screen gives it no values.";
-static const char once_about[] = "part sign: is done at once, without a question, so it stands only on a screen that shows what it is about: "
-                                 "a Text with the column \"said\" of the list lines";
+static const char once_about[] = "part sign: is done at once, without a question, so it stands only on a screen that shows what it is about, under no "
+                                 "juiShown but the one that asks whether the list is there: a Text with the column \"said\" of the list lines";
 
 static const char once_chosen[] = "\"juiVerbatim\":true,\"text\":{\"@call\":\"juiChoose\",\"args\":{\"if\":{\"@call\":\"juiEqual\",\"args\":{\"a\":"
                                   "{\"@path\":\"stands\"},\"b\":\"signed\"}},\"then\":\"Signed\",\"else\":\"Sign it\"}}}";
@@ -134,6 +136,30 @@ static void t_the_thing_itself_stands_on_the_screen(ctest_t *test) {
     CHECK(test, screendoc_kit_holds(once_judge(without), once_about));
 }
 
+static const char *once_hidden(const char *when, const char *of) {
+    static const char kept[] = "\"id\":\"%s\",\"component\":\"Column\",";
+    static char old[64];
+    static char fresh[256];
+    if (snprintf(old, sizeof old, kept, of) < 0) return "";
+    if (snprintf(fresh, sizeof fresh, "%s\"juiShown\":%s,", old, when) >= (int)sizeof fresh) return "";
+    return once_judge(screendoc_kit_edited(once_parts, (screendoc_kit_edit){.old = old, .fresh = fresh}));
+}
+
+static void t_the_thing_itself_is_never_hidden_beside_its_button(ctest_t *test) {
+    static const char *const hides[] = {
+        "{\"@call\":\"juiEqual\",\"args\":{\"a\":{\"@path\":\"stands\"},\"b\":\"signed\"}}",
+        "{\"@call\":\"juiEqual\",\"args\":{\"a\":1,\"b\":2}}",
+        "{\"@call\":\"required\",\"args\":{\"value\":{\"@path\":\"title\"}}}",
+        "{\"@call\":\"not\",\"args\":{\"value\":{\"@call\":\"required\",\"args\":{\"value\":{\"@path\":\"lines\"}}}}}",
+    };
+    for (size_t index = 0; index < sizeof hides / sizeof *hides; index++) {
+        const char *said = once_hidden(hides[index], "lines");
+        CHECK_EQ_STR(test, screendoc_kit_holds(said, once_about) ? once_about : said, once_about);
+        CHECK_EQ_STR(test, once_hidden(hides[index], "one"), "");
+    }
+    CHECK_EQ_STR(test, once_hidden("{\"@call\":\"required\",\"args\":{\"value\":{\"@path\":\"lines\"}}}", "lines"), "");
+}
+
 static bool once_sound(const screendoc_press *press, uint32_t count, bool moves) {
     screendoc_rules rules = once_rules;
     rules.presses = press;
@@ -171,4 +197,5 @@ CTEST_SUITE("screendoc_at_once", {"the_button_of_its_own_row_passes", t_the_butt
             {"the_done_word_is_the_one_of_the_action", t_the_done_word_is_the_one_of_the_action},
             {"the_values_come_from_the_row", t_the_values_come_from_the_row},
             {"the_thing_itself_stands_on_the_screen", t_the_thing_itself_stands_on_the_screen},
+            {"the_thing_itself_is_never_hidden_beside_its_button", t_the_thing_itself_is_never_hidden_beside_its_button},
             {"a_table_says_which_row_starts_it", t_a_table_says_which_row_starts_it})
