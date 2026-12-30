@@ -1,7 +1,5 @@
-#define _POSIX_C_SOURCE 200809L
 #include <stdio.h>
 #include <stdlib.h>
-#include <unistd.h>
 
 #include "ctest/ctest.h"
 #include "lib/drv/root/src/root_production.h"
@@ -12,18 +10,17 @@ static char path[PATH_BYTES];
 
 static bool file_made(const char *text, uint32_t times) {
     const char *directory = getenv("TMPDIR");
-    int len = snprintf(path, sizeof path, "%s/digest-XXXXXX", directory == NULL ? "/tmp" : directory);
-    int file = len > 0 && len < PATH_BYTES ? mkstemp(path) : -1;
-    core_str_t part = core_str_from_cstr(text);
-    bool good = file >= 0;
-    for (uint32_t time = 0; good && time < times; time++) good = write(file, part.ptr, part.len) == (ssize_t)part.len;
-    return file >= 0 && close(file) == 0 && good;
+    int len = snprintf(path, sizeof path, "%s/root-digest", directory == NULL ? "." : directory);
+    FILE *file = len > 0 && len < PATH_BYTES ? fopen(path, "wbx") : NULL;
+    bool good = file != NULL;
+    for (uint32_t time = 0; good && time < times; time++) good = fputs(text, file) >= 0;
+    return file != NULL && fclose(file) == 0 && good;
 }
 
 static bool digest_is(const char *wanted) {
     char digits[ROOT_DIGITS];
     core_str_t found = root_file_digest(path, digits);
-    return unlink(path) == 0 && core_str_eq(found, core_str_from_cstr(wanted));
+    return remove(path) == 0 && core_str_eq(found, core_str_from_cstr(wanted));
 }
 
 static void t_the_first_twelve_digits_of_a_file(ctest_t *test) {

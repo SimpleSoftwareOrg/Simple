@@ -1,4 +1,3 @@
-#define _POSIX_C_SOURCE 200809L
 #include <fcntl.h>
 #include <stdbool.h>
 #include <stddef.h>
@@ -23,7 +22,7 @@ static bool add_all(sha256_steps *steps, int32_t file) {
 core_str_t root_file_digest(const char *path, char *digits) {
     unsigned char digest[SHA256_BYTES];
     sha256_steps steps;
-    int32_t file = open(path, O_RDONLY | O_CLOEXEC);
+    int32_t file = open(path, O_RDONLY);
     bool read;
     if (file < 0) return (core_str_t){NULL, 0};
     sha256_steps_begin(&steps);
