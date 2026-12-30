@@ -4,6 +4,8 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/view_report/src/view_report_glue.h"
 
+enum { MARGIN_NIGHTS = 1 };
+
 static bool shown_now(const view_report_subject *subject, const contracts_finding *finding) {
     if (finding->rule == CONTRACTS_RULE_TIMES_NOT_CONFIRMED) return finding->night < subject->tonight;
     if (finding->rule == CONTRACTS_RULE_ABOVE_NORM || finding->rule == CONTRACTS_RULE_BELOW_NORM) {
@@ -117,8 +119,8 @@ static void take_undeclared(void *context, const view_report_item *shift) {
 static void count_undeclared(const view_report_run *run, uint32_t person, view_report_undeclared *totals) {
     undeclared_walk walk = {.subject = run->subject, .range = &run->range, .totals = totals};
     view_report_scan scan = {.subject = run->subject, .person = person, .visit = take_undeclared, .context = &walk, .buffer = 1};
-    scan.window.from_utc = view_report_night_start(run->range.from_day - 1);
-    scan.window.to_utc = view_report_night_start(run->range.to_day + 2);
+    scan.window.from_utc = view_report_night_start(run->range.from_day - MARGIN_NIGHTS);
+    scan.window.to_utc = view_report_night_start(run->range.to_day + 1 + MARGIN_NIGHTS);
     totals->shifts = 0;
     totals->worked = 0;
     totals->first_night = 0;

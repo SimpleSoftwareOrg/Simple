@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/url/url.h"
+#include "lib/base/core/parse.h"
 #include "lib/io/httpsx/src/internal.h"
 
 enum { METHOD_MAX = 16 };
@@ -34,7 +35,7 @@ static bool path_ok(core_str_t p)
         return false;
     }
     for (i = 0; i < p.len; i++) {
-        if (p.ptr[i] < 0x21 || p.ptr[i] > 0x7e) {
+        if (!core_ascii_visible((unsigned char)p.ptr[i])) {
             return false;
         }
     }
@@ -51,7 +52,7 @@ bool httpsx_field_ok(core_str_t value)
         return false;
     }
     for (i = 0; i < value.len; i++) {
-        if (value.ptr[i] < 0x20 || value.ptr[i] > 0x7e) {
+        if (value.ptr[i] != ' ' && !core_ascii_visible((unsigned char)value.ptr[i])) {
             return false;
         }
     }

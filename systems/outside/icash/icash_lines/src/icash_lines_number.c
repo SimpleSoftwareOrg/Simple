@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "systems/outside/icash/icash_lines/src/icash_lines_part.h"
 
 enum { WHOLE_DIGITS_MAX = 12, FRACTION_DIGITS_MAX = 6, DECIMAL_BASE = 10 };
@@ -11,7 +12,7 @@ static const uint64_t price_micro_most = 2000000000000;
 
 static const char decimal_digits[] = "0123456789";
 
-uint8_t icash_lines_digit(char byte) {
+static uint8_t digit_of(char byte) {
     for (uint8_t value = 0; value < DECIMAL_BASE; value++) {
         if (decimal_digits[value] == byte) return value;
     }
@@ -20,13 +21,13 @@ uint8_t icash_lines_digit(char byte) {
 
 static size_t digits_at(core_str_t text, size_t position) {
     size_t end = position;
-    while (end < text.len && icash_lines_digit(text.ptr[end]) < DECIMAL_BASE) end++;
+    while (end < text.len && digit_of(text.ptr[end]) < DECIMAL_BASE) end++;
     return end - position;
 }
 
 static uint64_t digits_value(const char *text, size_t count) {
     uint64_t value = 0;
-    for (size_t place = 0; place < count; place++) value = value * DECIMAL_BASE + icash_lines_digit(text[place]);
+    for (size_t place = 0; place < count; place++) value = value * DECIMAL_BASE + digit_of(text[place]);
     return value;
 }
 
@@ -35,12 +36,7 @@ bool icash_lines_text_is(core_str_t text, const char *literal) {
 }
 
 bool icash_lines_to_i32(int64_t value, int32_t *out) {
-    uint64_t magnitude = value < 0 ? 0u - (uint64_t)value : (uint64_t)value;
-    int32_t built = 0;
-    if (magnitude > INT32_MAX) return false;
-    for (int32_t bit = 30; bit >= 0; bit--) built = built * 2 + (((magnitude >> bit) & 1u) != 0 ? 1 : 0);
-    *out = value < 0 ? -built : built;
-    return true;
+    return value >= -INT32_MAX && core_narrow_i32(value, out);
 }
 
 static bool fraction_at(core_str_t text, size_t dot, size_t *fraction) {

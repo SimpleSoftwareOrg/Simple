@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/drv/keyserve/src/keyserve_internal.h"
 #include "lib/fmt/jw/jw.h"
 
@@ -44,7 +45,7 @@ static void keyserve_put_rule(json_writer_t *json, const keybook_rule *rule) {
 
 static void keyserve_put_fingerprint(json_writer_t *json, const keybook_fact *facts) {
     char shown[KEYSERVE_SHOWN_FINGERPRINT * 2 + 1] = {0};
-    if (facts->set) keyserve_hex(facts->fingerprint, KEYSERVE_SHOWN_FINGERPRINT, shown);
+    if (facts->set) core_hex_write(shown, facts->fingerprint, KEYSERVE_SHOWN_FINGERPRINT);
     keyserve_put_text(json, "fingerprint", shown);
 }
 

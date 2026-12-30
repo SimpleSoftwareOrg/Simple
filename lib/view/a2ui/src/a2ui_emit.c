@@ -104,7 +104,7 @@ static a2ui_view_rc_t emit_components_diff(
         return A2UI_VIEW_BAD_ARG;
     }
     a2ui_view_rc_t arr_rc = emit_comp_array(prev_surface, next_surface, ctx->scratch, &writer);
-    if (arr_rc != A2UI_VIEW_OK || core_buf_len(&json_buf) == 2u) {
+    if (arr_rc != A2UI_VIEW_OK || core_buf_len(&json_buf) == sizeof "[]" - 1u) {
         return arr_rc;
     }
     a2ui_update_components_t msg = {next_surface->version, next_surface->surface_id, core_buf_str(&json_buf)};

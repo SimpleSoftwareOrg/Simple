@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/bytes.h"
 #include "systems/access/work/access_view/src/access_view_glue.h"
 
 uint32_t access_view_cut(uint32_t count, uint32_t limit) {
@@ -8,7 +9,7 @@ uint32_t access_view_cut(uint32_t count, uint32_t limit) {
 }
 
 uint64_t access_view_team_ref(uint32_t person, uint32_t project) {
-    return (uint64_t)person + ((uint64_t)project << 32u);
+    return (uint64_t)person + ((uint64_t)project << CORE_BITS_OF_32);
 }
 
 const access_view_took *access_view_took_of(const access_view_taken *taken, uint64_t act, uint64_t reference) {

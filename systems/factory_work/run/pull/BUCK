@@ -4,6 +4,7 @@ c_library(
     name = "pull",
     srcs = ["src/pull_check.c"],
     headers = ["pull.h"],
+    deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )
 

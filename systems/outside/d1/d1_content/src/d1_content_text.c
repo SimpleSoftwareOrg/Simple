@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "systems/outside/d1/d1_content/src/d1_content_part.h"
 
@@ -62,23 +63,11 @@ static bool has_nul_byte(core_str_t text) {
 }
 
 uint16_t d1_content_u16(uint64_t value) {
-    uint16_t out = 0;
-    uint16_t bit = 1u;
-    for (uint8_t step = 0; step < 16u; step++) {
-        if ((value & bit) != 0u) out |= bit;
-        if (step < 15u) bit <<= 1u;
-    }
-    return out;
+    return core_at_most_u16(value, UINT16_MAX);
 }
 
 uint8_t d1_content_u8(uint64_t value) {
-    uint8_t out = 0;
-    uint8_t bit = 1u;
-    for (uint8_t step = 0; step < 8u; step++) {
-        if ((value & bit) != 0u) out |= bit;
-        if (step < 7u) bit <<= 1u;
-    }
-    return out;
+    return core_at_most_u8(value, UINT8_MAX);
 }
 
 static void store_text(d1_content *content, uint8_t field, core_str_t text) {

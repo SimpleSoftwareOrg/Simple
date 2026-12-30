@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/str.h"
 #include "lib/drv/proc/src/procd_internal.h"
 
 static uint8_t byte_at(const char *text, size_t index) {
@@ -37,8 +38,9 @@ bool procd_uint_ok(const char *text, size_t len) {
 }
 
 static bool segment_ok(const char *text, size_t len) {
+    const core_str_t segment = {text, len};
     if (len == 0u) return false;
-    if (text[0] == '.' && (len == 1u || (len == 2u && text[1] == '.'))) return false;
+    if (core_str_eq(segment, core_str_from_cstr(".")) || core_str_eq(segment, core_str_from_cstr(".."))) return false;
     for (size_t index = 0; index < len; index++) {
         if (!word_byte(byte_at(text, index))) return false;
     }

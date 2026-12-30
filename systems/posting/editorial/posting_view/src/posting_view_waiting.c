@@ -323,7 +323,7 @@ bool posting_view_count_waiting(const posting_view_facts *facts, posting_view_sc
 }
 
 void posting_view_visit_waiting(const posting_view_facts *facts, posting_view_scratch *scratch, const posting_view_waiting_ask *ask) {
-    posting_view_ctx ctx = {.facts = *facts, .scratch = scratch, .now_us = facts->now_utc * 1000000,
+    posting_view_ctx ctx = {.facts = *facts, .scratch = scratch, .now_us = facts->now_utc * CORE_MICROS_PER_SECOND,
                             .dedup_on = ask->list == POSTING_VIEW_LIST_WAITING ? 1u : 0u};
     posting_page_wait_source source = {.chosen = scratch->wait_chosen};
     ctx.facts.order = &scratch->order;

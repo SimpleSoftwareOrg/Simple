@@ -140,7 +140,7 @@ void posting_view_render_show_found(const posting_view_ctx *ctx, const posts_ent
 bool posting_view_show_sheet(const posting_view_facts *facts, posting_view_scratch *scratch,
                              const uint8_t post_id[EDITORIAL_ID_BYTES], posting_view_buf *reply) {
     const posts_entry *entry = posts_find(facts->posts, post_id);
-    posting_view_ctx ctx = {.facts = *facts, .scratch = scratch, .now_us = facts->now_utc * 1000000};
+    posting_view_ctx ctx = {.facts = *facts, .scratch = scratch, .now_us = facts->now_utc * CORE_MICROS_PER_SECOND};
     if (entry == NULL) return false;
     ctx.facts.approve_ask = &scratch->approve_ask;
     posting_approve_reset(&scratch->approve_ask);

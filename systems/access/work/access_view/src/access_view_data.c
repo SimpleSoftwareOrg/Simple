@@ -1,9 +1,10 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/buf.h"
 #include "systems/access/work/access_view/src/access_view_glue.h"
 
-enum { ACCESS_VIEW_DATA_US_PER_S = 1000000 };
+enum { ACCESS_VIEW_DATA_US_PER_S = 1000000, KIND_BYTES = 28 };
 
 static void access_view_data_moment(rows *builder, uint8_t key, int64_t time_us) {
     if (access_view_moment_known(time_us)) rows_signed_data(builder, key, time_us / ACCESS_VIEW_DATA_US_PER_S);
@@ -144,34 +145,18 @@ static const acts_open *access_view_data_next_act(const access_view_subject *sub
     return best;
 }
 
-static size_t access_view_data_digits(uint32_t value, char digits[10]) {
-    static const char table[] = "0123456789";
-    size_t count = 0;
-    do {
-        digits[count] = table[value % 10u];
-        count++;
-        value /= 10u;
-    } while (value != 0u);
-    return count;
-}
-
 static void access_view_put_data_act_kind(rows *builder, uint16_t kind) {
     const char *name = access_view_act_kind_name(kind);
-    char text[28] = "kind ";
-    char digits[10];
-    size_t count;
-    size_t length = 5;
+    char text[KIND_BYTES];
+    core_buf_t numbered;
     if (name != NULL) {
         rows_text_data(builder, ACCESS_VIEW_KEY_KIND, core_str_from_cstr(name));
         return;
     }
-    count = access_view_data_digits(kind, digits);
-    while (count > 0u) {
-        count--;
-        text[length] = digits[count];
-        length++;
-    }
-    rows_text_data(builder, ACCESS_VIEW_KEY_KIND, (core_str_t){text, length});
+    core_buf_start(&numbered, text, sizeof text);
+    core_buf_put_str(&numbered, core_str_from_cstr("kind "));
+    core_buf_put_u64(&numbered, kind);
+    rows_text_data(builder, ACCESS_VIEW_KEY_KIND, core_buf_str(&numbered));
 }
 
 static void access_view_put_data_act(rows *builder, const acts_open *act) {

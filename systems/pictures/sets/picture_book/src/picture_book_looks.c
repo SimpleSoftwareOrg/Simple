@@ -1,8 +1,9 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/pictures/sets/picture_book/src/picture_book_internal.h"
 
-static const int64_t looks_keep_us = (int64_t)PICTURE_BOOK_KEEP_DAYS * 86400 * 1000000;
+static const int64_t looks_keep_us = (int64_t)PICTURE_BOOK_KEEP_DAYS * CORE_SECONDS_PER_DAY * CORE_MICROS_PER_SECOND;
 
 static bool looks_ok_stands(const picture_book_place *place) {
     return place->given.number != 0 && picture_book_same_hash(place->given.hash, place->current.hash);

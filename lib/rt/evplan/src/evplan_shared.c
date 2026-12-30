@@ -4,7 +4,7 @@
 
 #include "lib/rt/evplan/src/evplan_internal.h"
 
-enum { TABLE_SPANS = 3 };
+enum { SPAN_OF_KINDS, SPAN_OF_REFS, SPAN_OF_INSTANCES, TABLE_SPANS };
 
 typedef struct evplan_span {
     uintptr_t start;
@@ -53,9 +53,9 @@ bool evplan_states_meet(const evplan_instance *left, const evplan_instance *righ
 }
 
 static void table_spans(const evplan_tables *tables, evplan_span spans[TABLE_SPANS]) {
-    make_span(tables->kinds, tables->kind_cap * sizeof *tables->kinds, &spans[0]);
-    make_span(tables->refs, tables->ref_cap * sizeof *tables->refs, &spans[1]);
-    make_span(tables->instances, tables->instance_cap * sizeof *tables->instances, &spans[2]);
+    make_span(tables->kinds, tables->kind_cap * sizeof *tables->kinds, &spans[SPAN_OF_KINDS]);
+    make_span(tables->refs, tables->ref_cap * sizeof *tables->refs, &spans[SPAN_OF_REFS]);
+    make_span(tables->instances, tables->instance_cap * sizeof *tables->instances, &spans[SPAN_OF_INSTANCES]);
 }
 
 bool evplan_tables_meet(const evplan_tables *left, const evplan_tables *right) {

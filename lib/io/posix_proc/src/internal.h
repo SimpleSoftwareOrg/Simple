@@ -5,6 +5,8 @@
 
 #include "lib/io/posix_proc/posix_proc.h"
 
+enum { PPROC_KILL_NOT_ASKED = 0, PPROC_KILL_ASKED = 1, PPROC_KILL_FORCED = 2 };
+
 typedef struct pproc_child_args_t {
     const pproc_sys_t *sys;
     void *sys_ctx;

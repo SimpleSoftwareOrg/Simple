@@ -2,9 +2,10 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "lib/drv/tailcopy/src/tailcopy_internal.h"
 
-enum { NAME_LEAST_PRINT = 32, NAME_DEL = 127, NAME_GEN_DIGITS = 10 };
+enum { NAME_LEAST_PRINT = 32, NAME_DEL = 127, NAME_GEN_DIGITS = 10, MACHINE_DIGITS = 2 };
 
 static bool tailcopy_is_set_byte(unsigned char byte) {
     return (byte >= 'a' && byte <= 'z') || (byte >= '0' && byte <= '9') || byte == '-';
@@ -39,8 +40,7 @@ static bool tailcopy_bytes_print(core_str_t part) {
 }
 
 static bool tailcopy_part_valid(core_str_t part, bool is_folder) {
-    if (part.len == 0u || (part.len == 1u && part.ptr[0] == '.')) return false;
-    if (part.len == 2u && part.ptr[0] == '.' && part.ptr[1] == '.') return false;
+    if (part.len == 0u || tailcopy_part_dots(part)) return false;
     if (!tailcopy_bytes_print(part)) return false;
     return is_folder ? !tailcopy_ends_gen(part) : true;
 }
@@ -59,11 +59,11 @@ bool tailcopy_path_valid(core_str_t path) {
 
 static uint32_t tailcopy_parse_machine(core_str_t text) {
     uint32_t val = 0;
-    if (text.len == 0u || text.len > 2u || text.ptr[0] == '0') return 0;
+    if (text.len == 0u || text.len > MACHINE_DIGITS || text.ptr[0] == '0') return 0;
     for (size_t idx = 0; idx < text.len; idx++) {
         unsigned char byte = (unsigned char)text.ptr[idx];
         if (!tailcopy_is_digit(byte)) return 0;
-        val = val * 10u + (byte - (unsigned char)'0');
+        val = val * CORE_DECIMAL_BASE + (byte - (unsigned char)'0');
     }
     return val >= 1u && val <= LISTFRAME_MACHINES ? val : 0;
 }
@@ -114,9 +114,9 @@ static uint32_t tailcopy_put_u32(char *out, uint32_t val) {
         return 1u;
     }
     while (val > 0u) {
-        rev[len] = digits[val % 10u];
+        rev[len] = digits[val % CORE_DECIMAL_BASE];
         len++;
-        val /= 10u;
+        val /= CORE_DECIMAL_BASE;
     }
     for (uint32_t idx = 0; idx < len; idx++) out[idx] = rev[len - 1u - idx];
     return len;

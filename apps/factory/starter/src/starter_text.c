@@ -4,11 +4,9 @@
 #include <string.h>
 
 #include "apps/factory/starter/starter_rules.h"
+#include "lib/base/core/hex.h"
 #include "lib/base/core/parse.h"
 
-enum { NIBBLE_BITS = 4, NIBBLE_MASK = 0xF };
-
-static const char digits[] = "0123456789abcdef";
 static const char *const stages[] = {"idle", "begins", "runs", "ready"};
 static const starter_stage stage_of[] = {STARTER_IDLE, STARTER_BEGINS, STARTER_RUNS, STARTER_READY};
 static const char *const whys[] = {"no", "other", "late", "person", "program"};
@@ -27,26 +25,15 @@ bool starter_same(const verbook_digest *one, const verbook_digest *other) {
 }
 
 void starter_hex_put(core_buf_t *into, const verbook_digest *digest) {
-    for (size_t index = 0; index < VERBOOK_DIGEST; index++) {
-        core_buf_put_char(into, digits[digest->bytes[index] >> NIBBLE_BITS]);
-        core_buf_put_char(into, digits[digest->bytes[index] & NIBBLE_MASK]);
-    }
-}
-
-static bool lower_hex(uint8_t letter) {
-    return (letter >= '0' && letter <= '9') || (letter >= 'a' && letter <= 'f');
+    char signs[STARTER_HEX];
+    core_hex_write(signs, digest->bytes, VERBOOK_DIGEST);
+    for (size_t index = 0; index < sizeof signs; index++) core_buf_put_char(into, signs[index]);
 }
 
 bool starter_hex_read(core_str_t text, verbook_digest *digest) {
-    if (text.len != STARTER_HEX) return false;
-    for (size_t index = 0; index < STARTER_HEX; index++) {
-        if (!lower_hex((unsigned char)text.ptr[index])) return false;
-    }
-    for (size_t index = 0; index < VERBOOK_DIGEST; index++) {
-        const int32_t high = core_parse_hex_nibble(text.ptr[2u * index]);
-        const int32_t low = core_parse_hex_nibble(text.ptr[2u * index + 1u]);
-        digest->bytes[index] = (high << NIBBLE_BITS | low) & UINT8_MAX;
-    }
+    verbook_digest read;
+    if (!core_hex_read(read.bytes, text, VERBOOK_DIGEST)) return false;
+    memcpy(digest->bytes, read.bytes, VERBOOK_DIGEST);
     return true;
 }
 

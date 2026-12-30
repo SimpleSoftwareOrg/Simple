@@ -81,7 +81,7 @@ void screendoc_place(const screendoc_spot *spot, const json_value_t *given, cons
 }
 
 static void setting_from_data(const screendoc_spot *spot, const json_value_t *given) {
-    if (!screendoc_only(spot->judge, spot->where, given, screendoc_names_text(setting_template, 2))) return;
+    if (!screendoc_only(spot->judge, spot->where, given, screendoc_names_text(setting_template, sizeof setting_template / sizeof *setting_template))) return;
     screendoc_column column = screendoc_column_named(spot, screendoc_text(screendoc_get(given, "path")));
     if (!column.known) return;
     if (!column.list) {

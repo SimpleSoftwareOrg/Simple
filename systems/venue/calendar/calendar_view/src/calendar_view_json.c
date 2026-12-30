@@ -2,17 +2,24 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "systems/venue/calendar/calendar_view/src/calendar_view_glue.h"
 
-enum { ESCAPE_BYTES = 6, URL_BYTES = VENUE_CALENDAR_BRAND_URL + VENUE_CALENDAR_TEXT };
+enum {
+    ESCAPE_HEX_AT = 4,
+    ESCAPE_BYTES = ESCAPE_HEX_AT + CORE_HEX_SIGNS_OF_BYTE,
+    URL_BYTES = VENUE_CALENDAR_BRAND_URL + VENUE_CALENDAR_TEXT
+};
+
+enum { KIND_PARTY = 1, KIND_SOCIAL = 2, KIND_EDUCATION = 3 };
 
 void calendar_view_put_json_literal(rows *builder, const calendar_view_subject *subject, const char *literal) {
     if (!*subject->invalid) rows_literal(builder, literal);
 }
 
 static void calendar_view_put_escape(rows *builder, unsigned char byte) {
-    static const char digits[] = "0123456789abcdef";
-    char escape[ESCAPE_BYTES] = {'\\', 'u', '0', '0', digits[byte >> 4], digits[byte & 15u]};
+    char escape[ESCAPE_BYTES] = {'\\', 'u', '0', '0'};
+    core_hex_write(escape + ESCAPE_HEX_AT, &byte, sizeof byte);
     if (byte == '"') {
         rows_literal(builder, "\\\"");
     } else if (byte == '\\') {
@@ -30,7 +37,7 @@ static void calendar_view_put_escaped(rows *builder, core_str_t text) {
     size_t run = 0;
     for (size_t index = 0; index < text.len; index++) {
         unsigned char byte = (unsigned char)text.ptr[index];
-        if (byte >= 0x20u && byte != '"' && byte != '\\') continue;
+        if (byte >= ' ' && byte != '"' && byte != '\\') continue;
         calendar_view_put_run(builder, text, run, index);
         calendar_view_put_escape(builder, byte);
         run = index + 1u;
@@ -75,9 +82,9 @@ static void calendar_view_put_url(rows *builder, const calendar_view_subject *su
 }
 
 static const char *calendar_view_kind_word(uint8_t kind) {
-    if (kind == 1) return "party";
-    if (kind == 2) return "social";
-    if (kind == 3) return "education";
+    if (kind == KIND_PARTY) return "party";
+    if (kind == KIND_SOCIAL) return "social";
+    if (kind == KIND_EDUCATION) return "education";
     return "none";
 }
 

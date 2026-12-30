@@ -4,6 +4,8 @@
 #include "lib/view/screenblock/src/screenblock_internal.h"
 #include "lib/view/screenline/screenline.h"
 
+enum { CHOICES_LEAST = 2 };
+
 static const char screenblock_value_bytes[] = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-";
 
 static bool screenblock_one_word(core_str_t value) {
@@ -41,7 +43,7 @@ static bool screenblock_number_sound(const screenblock_setting *setting) {
 }
 
 static bool screenblock_choice_sound(const screenblock_setting *setting) {
-    if (setting->choices == NULL || setting->choice_count < 2 || setting->read != NULL) return false;
+    if (setting->choices == NULL || setting->choice_count < CHOICES_LEAST || setting->read != NULL) return false;
     for (uint32_t index = 0; index < setting->choice_count; index++) {
         if (!screenblock_one_word(core_str_from_cstr(setting->choices[index]))) return false;
     }

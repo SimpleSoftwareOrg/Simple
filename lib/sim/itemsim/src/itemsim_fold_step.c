@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+enum { SECONDS_OF_A_STEP = 60 };
+
 bool itemsim_is_building(stagetable_step stage) {
     return stage == STAGETABLE_BUILD || stage == STAGETABLE_REPAIR;
 }
@@ -157,7 +159,7 @@ itemsim_error itemsim_fold_step_ended(itemsim_state *state, const itemsim_fact *
     itembook_end end = {.item = itemsim_key(fact->item),
                         .step = itemsim_key(fact->step),
                         .tokens = fact->tokens,
-                        .seconds = 60,
+                        .seconds = SECONDS_OF_A_STEP,
                         .costs = fact->kind == ITEMSIM_FACT_ITEM_STEP_STOPPED ? ITEMBOOK_COSTS_NO_TRY : fact->step_costs};
     if (meta == 0 || !meta->open) return ITEMSIM_E_CLOSED_CHANGED;
     if (slot == 0 || itembook_step_ended(&book, &end) != ITEMBOOK_APPLIED) return ITEMSIM_E_BOOK_REFUSED;

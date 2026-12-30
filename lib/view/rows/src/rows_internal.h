@@ -8,6 +8,12 @@
 #include "lib/view/rows/rows.h"
 
 enum {
+    ROWS_SHAPE_AT = 1,
+    ROWS_TEXT_LENGTH_AT = 2,
+    ROWS_VALUE_AT = 2,
+    ROWS_RULE_AT = 2,
+    ROWS_MASKED_LENGTH_AT = ROWS_RULE_AT + 1,
+    ROWS_SIGN_BIT = 63,
     ROWS_ROW_BYTES = 3,
     ROWS_LITERAL_HEAD_BYTES = 3,
     ROWS_TEXT_HEAD_BYTES = 4,

@@ -107,9 +107,11 @@ static uint32_t slot_need(const run_slot *slot) {
     return slot->fresh == 0u && slot->left_s > 0u ? slot->left_s : 1u;
 }
 
+enum { LOSS_OF_OTHER = 0, LOSS_OF_RUN, LOSS_OF_HELPER };
+
 static uint8_t loss_class(uint64_t run_id) {
-    if (run_keep_is_helper(run_id)) return 2;
-    return steps_run(run_id) == 0u ? 0 : 1;
+    if (run_keep_is_helper(run_id)) return LOSS_OF_HELPER;
+    return steps_run(run_id) == 0u ? LOSS_OF_OTHER : LOSS_OF_RUN;
 }
 
 static bool lost_before(const run_slot *slot, const run_slot *other) {

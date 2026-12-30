@@ -5,7 +5,11 @@
 
 #include "lib/rt/evcat/src/evcat_internal.h"
 
-enum { FIRST_LINE = 1, FIRST_TOKENS = 4, ENTRY_TOKENS = 3, RANGE_TOKENS = 5, HEAD_TOKENS = 3 };
+enum { FIRST_LINE = 1 };
+enum { LOCK_WORD, LOCK_VERSION, LOCK_CATALOG, LOCK_SCOPE, LOCK_TOKENS };
+enum { ENTRY_INDEX, ENTRY_NAME, ENTRY_HASH, ENTRY_TOKENS };
+enum { RANGE_WORD, RANGE_PART, RANGE_FIELD, RANGE_LOW, RANGE_HIGH, RANGE_TOKENS };
+enum { HEAD_WORD, HEAD_LENGTH, HEAD_HASH, HEAD_TOKENS };
 
 typedef struct lock_walk {
     const ev_catalog *catalog;
@@ -32,9 +36,9 @@ static bool scope_token(const evcat_token *token) {
 
 static evcat_lock_rc first_line(lock_walk *walk, const uint8_t *bytes, size_t len) {
     evcat_tokens split;
-    bool grammar = evcat_split_tokens(bytes, len, &split) && split.count == FIRST_TOKENS;
-    grammar = grammar && evcat_token_is(&split.tokens[0], "lock") && evcat_token_is(&split.tokens[1], "1");
-    grammar = grammar && evcat_token_name(&split.tokens[2]) && scope_token(&split.tokens[3]);
+    bool grammar = evcat_split_tokens(bytes, len, &split) && split.count == LOCK_TOKENS;
+    grammar = grammar && evcat_token_is(&split.tokens[LOCK_WORD], "lock") && evcat_token_is(&split.tokens[LOCK_VERSION], "1");
+    grammar = grammar && evcat_token_name(&split.tokens[LOCK_CATALOG]) && scope_token(&split.tokens[LOCK_SCOPE]);
     if (!grammar) return lock_fail(walk, EVCAT_LOCK_SYNTAX, EVCAT_NO_INDEX, NULL);
     if (evcat_first_line(walk->catalog, &walk->expected) && evcat_line_holds(&walk->expected, bytes, len)) return EVCAT_LOCK_OK;
     return lock_fail(walk, EVCAT_LOCK_SCOPE, EVCAT_NO_INDEX, &walk->expected);
@@ -58,11 +62,11 @@ static bool catalog_names(const ev_catalog *catalog, const evcat_token *token) {
 
 static evcat_lock_rc entry_identity(lock_walk *walk, const evcat_tokens *split, uint16_t index, const uint8_t *bytes) {
     const ev_entry *entry = walk->catalog->entries[index];
-    if (!evcat_token_names(&split->tokens[1], entry->name)) {
-        bool elsewhere = catalog_names(walk->catalog, &split->tokens[1]);
+    if (!evcat_token_names(&split->tokens[ENTRY_NAME], entry->name)) {
+        bool elsewhere = catalog_names(walk->catalog, &split->tokens[ENTRY_NAME]);
         return lock_fail(walk, elsewhere ? EVCAT_LOCK_ENTRY_REORDERED : EVCAT_LOCK_ENTRY_REMOVED, index, NULL);
     }
-    size_t len = (size_t)(split->tokens[2].bytes + split->tokens[2].len - bytes);
+    size_t len = (size_t)(split->tokens[ENTRY_HASH].bytes + split->tokens[ENTRY_HASH].len - bytes);
     if (!evcat_entry_line(entry, index, &walk->expected) || !evcat_line_holds(&walk->expected, bytes, len)) {
         return lock_fail(walk, EVCAT_LOCK_ENTRY_CHANGED, index, &walk->expected);
     }
@@ -75,8 +79,8 @@ static evcat_lock_rc entry_identity(lock_walk *walk, const evcat_tokens *split, 
 static evcat_lock_rc entry_line(lock_walk *walk, const evcat_tokens *split, const uint8_t *bytes) {
     uint64_t index = 0;
     evcat_lock_rc ranges_verdict;
-    bool grammar = split->count == ENTRY_TOKENS && evcat_token_unsigned(&split->tokens[0], UINT32_MAX, &index);
-    grammar = grammar && evcat_token_name(&split->tokens[1]) && evcat_token_hex(&split->tokens[2]);
+    bool grammar = split->count == ENTRY_TOKENS && evcat_token_unsigned(&split->tokens[ENTRY_INDEX], UINT32_MAX, &index);
+    grammar = grammar && evcat_token_name(&split->tokens[ENTRY_NAME]) && evcat_token_hex(&split->tokens[ENTRY_HASH]);
     if (!grammar || index != walk->next_entry) return lock_fail(walk, EVCAT_LOCK_SYNTAX, EVCAT_NO_INDEX, NULL);
     ranges_verdict = ranges_done(walk);
     if (ranges_verdict != EVCAT_LOCK_OK) return ranges_verdict;
@@ -86,9 +90,9 @@ static evcat_lock_rc entry_line(lock_walk *walk, const evcat_tokens *split, cons
 
 static evcat_lock_rc range_line(lock_walk *walk, const evcat_tokens *split, const uint8_t *bytes, size_t len) {
     const ev_entry *entry;
-    bool part = evcat_token_is(&split->tokens[1], "field") || evcat_token_is(&split->tokens[1], "record");
-    bool grammar = split->count == RANGE_TOKENS && part && evcat_token_name(&split->tokens[2]);
-    grammar = grammar && evcat_token_signed(&split->tokens[3]) && evcat_token_signed(&split->tokens[4]);
+    bool part = evcat_token_is(&split->tokens[RANGE_PART], "field") || evcat_token_is(&split->tokens[RANGE_PART], "record");
+    bool grammar = split->count == RANGE_TOKENS && part && evcat_token_name(&split->tokens[RANGE_FIELD]);
+    grammar = grammar && evcat_token_signed(&split->tokens[RANGE_LOW]) && evcat_token_signed(&split->tokens[RANGE_HIGH]);
     if (!grammar || walk->current == EVCAT_NO_INDEX) return lock_fail(walk, EVCAT_LOCK_SYNTAX, EVCAT_NO_INDEX, NULL);
     entry = walk->catalog->entries[walk->current];
     if (!evcat_range_line(entry, walk->next_range, &walk->expected)) {
@@ -102,8 +106,8 @@ static evcat_lock_rc range_line(lock_walk *walk, const evcat_tokens *split, cons
 static evcat_lock_rc head_line(lock_walk *walk, const evcat_tokens *split, const uint8_t *bytes, size_t len) {
     uint64_t count = 0;
     evcat_lock_rc ranges_verdict;
-    bool grammar = split->count == HEAD_TOKENS && evcat_token_unsigned(&split->tokens[1], UINT16_MAX, &count);
-    if (!grammar || !evcat_token_hex(&split->tokens[2])) return lock_fail(walk, EVCAT_LOCK_SYNTAX, EVCAT_NO_INDEX, NULL);
+    bool grammar = split->count == HEAD_TOKENS && evcat_token_unsigned(&split->tokens[HEAD_LENGTH], UINT16_MAX, &count);
+    if (!grammar || !evcat_token_hex(&split->tokens[HEAD_HASH])) return lock_fail(walk, EVCAT_LOCK_SYNTAX, EVCAT_NO_INDEX, NULL);
     ranges_verdict = ranges_done(walk);
     if (ranges_verdict != EVCAT_LOCK_OK) return ranges_verdict;
     if (walk->next_entry < walk->catalog->entry_count) {
@@ -123,8 +127,8 @@ static evcat_lock_rc body_line(lock_walk *walk, const uint8_t *bytes, size_t len
     if (walk->head_seen || !evcat_split_tokens(bytes, len, &split)) {
         return lock_fail(walk, EVCAT_LOCK_SYNTAX, EVCAT_NO_INDEX, NULL);
     }
-    if (evcat_token_is(&split.tokens[0], "range")) return range_line(walk, &split, bytes, len);
-    if (evcat_token_is(&split.tokens[0], "head")) return head_line(walk, &split, bytes, len);
+    if (evcat_token_is(&split.tokens[RANGE_WORD], "range")) return range_line(walk, &split, bytes, len);
+    if (evcat_token_is(&split.tokens[HEAD_WORD], "head")) return head_line(walk, &split, bytes, len);
     return entry_line(walk, &split, bytes);
 }
 

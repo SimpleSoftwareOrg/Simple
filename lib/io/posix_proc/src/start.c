@@ -143,7 +143,7 @@ static void parent_store(pproc_t *proc, pproc_ends_t *ends, int64_t child_pid) {
     proc->error_fd = ends->error_read;
     proc->in_fd = ends->in_write;
     ends->error_read = -1;
-    proc->kill_phase = 0;
+    proc->kill_phase = PPROC_KILL_NOT_ASKED;
     proc->exit_recorded = false;
     proc->kill_started_ms = 0u;
     proc->exit_info = (pproc_exit_t){0};
