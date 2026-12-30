@@ -114,7 +114,25 @@ c_test(
 
 c_test(
     name = "posting_watch_alerts_page_test",
-    srcs = ["tests/posting_watch_alerts_page_test.c"],
+    srcs = [
+        "tests/posting_watch_alerts_page_test.c",
+        "tests/posting_watch_page_kit.c",
+    ],
+    deps = [
+        ":posting_watch",
+        "//lib/base/core:core",
+        "//lib/view/rows:rows",
+        "//systems/posting/editorial/posting_order:posting_order",
+        "//systems/posting/editorial/posting_view:bench",
+    ],
+)
+
+c_test(
+    name = "posting_watch_alerts_full_page_test",
+    srcs = [
+        "tests/posting_watch_alerts_full_page_test.c",
+        "tests/posting_watch_page_kit.c",
+    ],
     deps = [
         ":posting_watch",
         "//lib/base/core:core",
