@@ -81,7 +81,7 @@ const declare_tool supply_rows[SUPPLY_TOOLS] = {
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "get_prices",
      .title = "Show prices",
-     .description = "Shows one article's kept prices (at most 8, newest first, from price lists and invoices), or each "
+     .description = "Shows one article's kept prices (at most 128, newest first, from price lists and invoices), or each "
                     "article's latest price for a supplier. Read-only.",
      .schema = supply_get_prices_schema,
      .annotations = DECLARE_READ_ONLY},

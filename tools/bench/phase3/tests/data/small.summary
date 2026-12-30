@@ -553,7 +553,7 @@ row 05.3 tool 0001 set_supplier 2 b831892eced7eae9
 row 05.3 tool 0002 list_articles 2 3042f5a0f47ffb0a
 row 05.3 tool 0003 set_article 2 2588373412dcd73e
 row 05.3 tool 0004 submit_prices 2 e2e2042ce437c7f7
-row 05.3 tool 0005 get_prices 2 9a4964b402a4a11e
+row 05.3 tool 0005 get_prices 2 189a44574bc43676
 row 05.3 tool 0006 get_restock_cost 2 74dfdd2f7706e01e
 row 05.3 tool 0007 get_contribution 2 8f4ccfe8fa0dce6b
 row 05.3 tool 0008 get_restock_order 2 0d4e088a343ff831
