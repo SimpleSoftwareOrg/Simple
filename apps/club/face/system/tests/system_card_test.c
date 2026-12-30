@@ -129,6 +129,14 @@ static void t_an_alarm_of_a_group_names_the_fullest_table_and_the_others(ctest_t
     for (int32_t index = 0; index < 4; index++) facts.tables[index] = (system_card_table){.name = core_str_from_cstr(names[index]), .percent = 90 - index};
     text = run(system_card_now, &system_card_now_table);
     CHECK(test, says(text, "\"fullest\":\"endpoints.table menu.families\",\"others\":\"endpoints.table menu.tools 87 %\""));
+    facts.table_count = 1;
+    facts.tables[0] = (system_card_table){.name = core_str_from_cstr(names[1]), .percent = SYSTEM_CARD_NOT_KNOWN};
+    text = run(system_card_now, &system_card_now_table);
+    CHECK(test, says(text, "\"fullest\":null,\"others\":null"));
+    facts.table_count = 2;
+    facts.tables[1] = (system_card_table){.name = core_str_from_cstr(names[3]), .percent = 87};
+    text = run(system_card_now, &system_card_now_table);
+    CHECK(test, says(text, "\"fullest\":\"endpoints.table menu.tools\"") && says(text, "\"others\":null"));
 }
 
 static void t_only_the_last_alarm_of_the_past_is_told(ctest_t *test) {

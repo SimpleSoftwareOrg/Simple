@@ -52,7 +52,7 @@ static const clubd_screens_place clubd_screens_places[] = {
     {.name = "keys_wrong", .line_bytes = 9244, .text_bytes = 9223, .number = 88, .kind = SCREENBOOK_BLOCK},
     {.name = "system_now", .line_bytes = 9112, .text_bytes = 9090, .number = 121, .kind = SCREENBOOK_BLOCK},
     {.name = "system_outside", .line_bytes = 5395, .text_bytes = 5369, .number = 122, .kind = SCREENBOOK_BLOCK},
-    {.name = "system_requests", .line_bytes = 6076, .text_bytes = 6049, .number = 123, .kind = SCREENBOOK_BLOCK},
+    {.name = "system_requests", .line_bytes = 6178, .text_bytes = 6151, .number = 123, .kind = SCREENBOOK_BLOCK},
     {.name = "system_room", .line_bytes = 4514, .text_bytes = 4491, .number = 124, .kind = SCREENBOOK_BLOCK},
     {.name = "system_slowest", .line_bytes = 2899, .text_bytes = 2873, .number = 125, .kind = SCREENBOOK_BLOCK},
     {.name = "tonight", .line_bytes = 209, .text_bytes = 193, .number = 1, .kind = SCREENBOOK_PAGE},

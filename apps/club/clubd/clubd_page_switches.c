@@ -42,7 +42,7 @@ void clubd_switch_off_note(uint64_t bits, core_buf_t *out) {
     if (first) core_buf_put_str(out, core_str_from_cstr("none"));
     if (system_on && other_on) core_buf_put_str(out, core_str_from_cstr("; on: /system and everything else"));
     else if (system_on) core_buf_put_str(out, core_str_from_cstr("; on: /system"));
-    else core_buf_put_str(out, core_str_from_cstr(other_on ? "; on: everything else" : "; on: none"));
+    else core_buf_put_str(out, core_str_from_cstr(other_on ? "; on: everything else" : "; on: / and /menu"));
 }
 
 bool clubd_switch_press(core_str_t line, uint64_t *bits, char *bad, size_t bad_cap) {

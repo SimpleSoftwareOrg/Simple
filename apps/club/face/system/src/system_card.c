@@ -78,7 +78,7 @@ static void card_full(rows *builder, const system_card_facts *facts, core_str_t 
     CORE_BUF_START(&others, room);
     for (uint32_t index = 0; index < facts->table_count && index < SYSTEM_CARD_TABLES; index++) {
         const system_card_table *table = &facts->tables[index];
-        if (!system_card_covers(subject, table->name)) continue;
+        if (!system_card_covers(subject, table->name) || table->percent < 0) continue;
         if (first) rows_text(builder, CARD_KEY_FULLEST, table->name);
         if (!first) card_other(&others, table);
         first = false;

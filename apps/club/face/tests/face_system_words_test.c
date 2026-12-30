@@ -100,13 +100,15 @@ static void t_requests_with_none_today_and_growth_numbers(ctest_t *test) {
         "system_requests",
         "{\"asked\":{\"rows\":[{\"id\":\"requests\",\"day_state\":\"running\",\"today_count\":0,\"failed_count\":0,\"left_count\":0,"
         "\"by_itself_count\":0,\"by_itself_failed_count\":0,\"typical_ms_count\":null,\"most_ms_count\":null,\"days\":[],\"parts\":[]}]}}");
-    CHECK(test, says(empty, "No request today yet.") && !says(empty, "None failed") && !says(empty, "Where the time goes"));
+    CHECK(test, says(empty, "No request today yet.") && !says(empty, "None failed") && !says(empty, "Nobody left") &&
+                    !says(empty, "Where the time goes"));
     const char *active = said_of(
         "system_requests",
         "{\"asked\":{\"rows\":[{\"id\":\"requests\",\"day_state\":\"running\",\"today_count\":10,\"failed_count\":0,\"left_count\":0,"
         "\"by_itself_count\":0,\"by_itself_failed_count\":0,\"typical_ms_count\":40,\"most_ms_count\":90,\"days\":[],"
         "\"parts\":[{\"id\":\"own\",\"part\":\"own\",\"share_count\":100}]}]}}");
-    CHECK(test, says(active, "5 of 100 took longer. None failed.") && says(active, "Where the time goes"));
+    CHECK(test, says(active, "5 of 100 took longer. None failed.") && says(active, "Nobody left before the answer was there.") &&
+                    says(active, "Where the time goes"));
     const char *growth = said_of(
         "system_now",
         "{\"now\":{\"rows\":[{\"id\":\"now\",\"since_at\":\"2026-12-30T10:00\",\"day_began_at\":\"2026-12-30T00:00\",\"unread_day\":null,"

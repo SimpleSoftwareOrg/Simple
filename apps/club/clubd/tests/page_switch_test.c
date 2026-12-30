@@ -246,6 +246,9 @@ static void t_the_warning_names_what_is_on_and_off_in_every_combination(ctest_t 
     CHECK(test, switch_start("PAGE_OFF=/nights,/shifts,/bar,/knowhow,/posts,/night/{night}/money,/money/{month},costs,system-on,bogus\n") &&
                     switch_said_exact("clubd: PAGE_OFF does not know bogus; off: /nights, /shifts, /bar, /knowhow, /posts, /night/{night}/money, "
                                       "/money/{month}, costs; on: /system"));
+    CHECK(test, switch_start("PAGE_OFF=/nights,/shifts,/bar,/knowhow,/posts,/night/{night}/money,/money/{month},costs,bogus\n") &&
+                    switch_said_exact("clubd: PAGE_OFF does not know bogus; off: /nights, /shifts, /bar, /knowhow, /posts, /night/{night}/money, "
+                                      "/money/{month}, costs, /system; on: / and /menu"));
 }
 
 static void switch_check_no_press(ctest_t *test, const char *line, uint32_t expected_logs) {
