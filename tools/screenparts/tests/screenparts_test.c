@@ -166,7 +166,7 @@ static void t_what_the_server_writes_is_not_asked_of_a_document(ctest_t *test) {
     static const char own[] = "\"own\":{\"Dots\":{\"rows\":{\"$ref\":\"common_types.json#/$defs/DynamicStringList\"},"
                               "\"name\":{\"$ref\":\"common_types.json#/$defs/DynamicString\"},"
                               "\"size\":{\"$ref\":\"common_types.json#/$defs/DynamicNumber\"}}},\"icons\":[\"moon\"]}";
-    char selection[512];
+    static char selection[512];
     core_buf_t text;
     CORE_BUF_START(&text, selection);
     core_buf_put_str(&text, core_str_from_cstr("{\"parts\":{\"Dots\":{\"rows\":\"rows\",\"name\":\"point\",\"size\":\"amount\"}},"));
