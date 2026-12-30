@@ -72,8 +72,10 @@ typedef struct system_card_facts {
     const watchbook_state *alarms;
     int64_t since_utc;
     int64_t away_ms;
+    int64_t away_most_ms;
     int64_t count;
     int64_t failed;
+    int64_t left;
     int64_t typical_us;
     int64_t most_us;
     int64_t parts[SYSTEM_CARD_PARTS];

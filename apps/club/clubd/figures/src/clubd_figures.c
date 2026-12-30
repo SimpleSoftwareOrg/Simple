@@ -11,15 +11,15 @@ static int64_t size_of(const timesums *sums, int64_t day) {
 }
 
 static int64_t grown_on(const timesums *sums, int64_t day) {
-    const int64_t before = size_of(sums, day - 1);
-    const int64_t after = size_of(sums, day);
-    return before < 0 || after < before ? SYSTEM_CARD_NOT_KNOWN : after - before;
+    int64_t bytes = 0;
+    return timesums_grown(sums, day, &bytes) ? bytes : SYSTEM_CARD_NOT_KNOWN;
 }
 
 static void take_life(clubd_figures *held, const timesums *sums) {
     const timesums_life *life = &sums->life;
     held->facts.since_utc = life->row.began_us > 0 ? life->row.began_us / MICROS : 0;
     held->facts.away_ms = life->known ? life->offline_us / MICROS_IN_MILLI : SYSTEM_CARD_NOT_KNOWN;
+    held->facts.away_most_ms = life->killed && life->offline_us > 0 ? life->offline_us / MICROS_IN_MILLI : SYSTEM_CARD_NOT_KNOWN;
 }
 
 static void take_growth(clubd_figures *held, const timesums *sums, int64_t today) {
@@ -30,7 +30,8 @@ static void take_growth(clubd_figures *held, const timesums *sums, int64_t today
 
 static void begin(clubd_figures *held, const clubd_figures_ask *ask, int64_t today) {
     system_card_facts *facts = &held->facts;
-    *facts = (system_card_facts){.alarms = ask->alarms, .away_ms = SYSTEM_CARD_NOT_KNOWN, .typical_us = SYSTEM_CARD_NOT_KNOWN,
+    *facts = (system_card_facts){.alarms = ask->alarms, .away_ms = SYSTEM_CARD_NOT_KNOWN,
+                                 .away_most_ms = SYSTEM_CARD_NOT_KNOWN, .typical_us = SYSTEM_CARD_NOT_KNOWN,
                                  .most_us = SYSTEM_CARD_NOT_KNOWN, .file_bytes = SYSTEM_CARD_NOT_KNOWN, .grown_bytes = SYSTEM_CARD_NOT_KNOWN,
                                  .sums_known = ask->sums_known};
     for (uint32_t index = 0; index < SYSTEM_CARD_DAYS; index++) {

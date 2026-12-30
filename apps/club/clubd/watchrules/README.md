@@ -10,9 +10,9 @@ A pure function, no module. `watchrules_next(book, figures, &change)` holds the 
 | turn | 3 long turns in this hour | none in six hours | turns in six hours |
 | outside | over 60 s waited for other services in this hour | this hour and the three before each under 40 s | ms of the worst of the four hours |
 | offline | the last start left the club away for over 30 s | the next one under 25 s | ms |
-| growth | the event file grew by over 80 MB today | yesterday was under 65 MB, and today is not over 80 | bytes of yesterday |
+| growth | the event file grew by over 80 MB today | yesterday and the usual day were under 65 MB, and today is not over 80 | bytes of yesterday |
 | room | a table is 80 % full | under 75 %, or there is no such table any more | percent, 0 without a table |
-| failed | 5 failed requests in this hour, and over 5 % | none in this hour and the three before | requests in four hours |
+| failed | 5 failed requests in this hour, and over 5 %, without the looks that somebody left | none in this hour and the three before | requests in four hours |
 
 - An event holds the figure that decided and its limit, at the beginning and at the end.
 - A figure that is not known (`known` false, or below 0) decides nothing: with it no alarm begins and none ends. A table that is listed
@@ -27,6 +27,7 @@ A pure function, no module. `watchrules_next(book, figures, &change)` holds the 
   day alone decides nothing: a day of 600 MB after a week of 70 ends the old alarm and begins the next one.
 - The limit comes down again by itself: it is never above 8/5 of the usual growth of the last week, and never below 80 MB. While that week is
   not known, 80 MB counts: better one alarm too many than a silent one.
+- One quiet day does not end the alarm: the usual day must be under 65 MB too. So days of 90 and 40 MB in turn are not an alarm every other day.
 - slow and failed wait until two full days of figures are there.
 - Tables take at most 26 places of the book, so each of the other six rules always has its own.
 

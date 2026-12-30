@@ -64,15 +64,24 @@ static timesums_hour *hour_for(timesums *sums, int64_t hour) {
     return held;
 }
 
-static bool failed(const timerow *row) {
+static bool own_fault(const timerow *row) {
     static const uint16_t OWN_FAULT = 500;
-    return row->failed != 0 || row->status >= OWN_FAULT || row->ended == TIMEROW_CUT || row->ended == TIMEROW_UNANSWERED;
+    return row->failed != 0 || row->status >= OWN_FAULT;
+}
+
+static bool left(const timerow *row) {
+    return row->kind == TIMEROW_PAGE && !own_fault(row) && (row->ended == TIMEROW_CUT || row->ended == TIMEROW_UNANSWERED);
+}
+
+static bool failed(const timerow *row) {
+    return own_fault(row) || (!left(row) && (row->ended == TIMEROW_CUT || row->ended == TIMEROW_UNANSWERED));
 }
 
 static void add_total(timesums_day *day, uint32_t place, const timerow *row) {
     timesums_total *total = &day->totals[place];
     total->count++;
     total->failed += failed(row) ? 1u : 0u;
+    total->left += left(row) ? 1u : 0u;
     if (row->whole_us > total->worst_us) total->worst_us = row->whole_us;
     total->whole_us += row->whole_us;
     total->wait_us += row->wait_us;
@@ -100,6 +109,7 @@ static void add_request(timesums *sums, timesums_hour *hour, const timerow *row)
     if (hour == NULL) return;
     hour->requests++;
     hour->failed += failed(row) ? 1u : 0u;
+    hour->left += left(row) ? 1u : 0u;
     hour->slow += slow ? 1u : 0u;
 }
 
@@ -131,10 +141,16 @@ void timesums_tap(timesums *sums, const timetap *tap) {
 
 static void begin_again(timesums_life *life, const timelife *row) {
     int64_t ended = life->stopped_us > 0 ? life->stopped_us : life->seen_us;
-    life->known = ended > 0 && row->began_us >= ended;
-    life->offline_us = life->known ? row->began_us - ended : 0;
     life->killed = life->stopped_us == 0;
+    life->known = !life->killed && row->began_us >= ended;
+    life->offline_us = ended > 0 && row->began_us >= ended ? row->began_us - ended : 0;
     life->stopped_us = 0;
+}
+
+static void take_size(timesums_day *day, const timelife *row) {
+    if (row->log_bytes == 0 || row->log_bytes < day->log_bytes) return;
+    day->log_bytes = row->log_bytes;
+    day->log_us = row->began_us;
 }
 
 void timesums_live(timesums *sums, const timelife *row) {
@@ -142,13 +158,13 @@ void timesums_live(timesums *sums, const timelife *row) {
     timesums_day *day;
     if (row->began_us <= 0) return;
     day = day_for(sums, row->began_us / DAY_US);
-    if (day != NULL && row->log_bytes > day->log_bytes) day->log_bytes = row->log_bytes;
+    if (day != NULL) take_size(day, row);
     if (row->kind == TIMELIFE_START) begin_again(life, row);
     if (row->kind == TIMELIFE_STOP) life->stopped_us = row->began_us;
     if (row->kind == TIMELIFE_VERSION) {
         memcpy(life->row.host, row->host, sizeof life->row.host);
         memcpy(life->row.application, row->application, sizeof life->row.application);
-    } else if (row->kind != TIMELIFE_STOP) {
+    } else if (row->kind != TIMELIFE_STOP && row->kind != TIMELIFE_SIZE) {
         life->row = *row;
     }
     seen(sums, row->began_us);

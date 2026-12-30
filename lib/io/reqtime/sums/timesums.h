@@ -34,7 +34,7 @@ typedef struct timesums_total {
     uint32_t count;
     uint32_t failed;
     uint32_t worst_us;
-    uint32_t reserved;
+    uint32_t left;
     uint64_t whole_us;
     uint64_t wait_us;
     uint64_t own_us;
@@ -68,6 +68,7 @@ typedef struct timesums_answers {
 typedef struct timesums_day {
     int64_t day;
     uint64_t log_bytes;
+    int64_t log_us;
     timesums_taps taps;
     timesums_total totals[TIMESUMS_NAMES];
     uint32_t classes[TIMESUMS_NAMES][TIMESUMS_CLASSES];
@@ -82,6 +83,8 @@ typedef struct timesums_hour {
     uint32_t worst_wait_us;
     uint32_t long_turns;
     uint32_t slow;
+    uint32_t left;
+    uint32_t reserved;
 } timesums_hour;
 
 typedef struct timesums_life {
@@ -118,5 +121,6 @@ __attribute__((warn_unused_result)) const timesums_hour *timesums_hour_of(const 
 __attribute__((warn_unused_result)) uint32_t timesums_most(const timesums_day *day, uint32_t name, uint32_t of_hundred);
 __attribute__((warn_unused_result)) uint32_t timesums_taps_most(const timesums_taps *taps, uint32_t of_hundred);
 __attribute__((warn_unused_result)) uint32_t timesums_slow_count(const timesums *sums);
+__attribute__((warn_unused_result)) bool timesums_grown(const timesums *sums, int64_t day, int64_t *bytes);
 
 #endif

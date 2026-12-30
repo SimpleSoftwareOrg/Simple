@@ -26,6 +26,7 @@ c_test(
         "//apps/club/app:app",
         "//apps/club/clubd:kit",
         "//lib/sim/hostsim:times_kit",
+        "//systems/front/shared/watchbook:kit",
         "//tools/fill:tables",
     ],
 )

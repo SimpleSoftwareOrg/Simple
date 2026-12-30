@@ -182,6 +182,18 @@ static void t_a_service_after_a_start(ctest_t *test) {
     CHECK_EQ_I64(test, held.facts.services[OUTSIDE_STATUS_ACCESS].answer, SYSTEM_CARD_REFUSED);
 }
 
+static void t_a_stop_without_a_word_has_only_a_most(ctest_t *test) {
+    clubd_figures_ask ask = ask_now();
+    timelife life = {.kind = TIMELIFE_START, .began_us = (NOW - 9000) * MICROS};
+    clear();
+    timesums_live(&sums, &life);
+    life.began_us = (NOW - 5400) * MICROS;
+    timesums_live(&sums, &life);
+    clubd_figures_take(&held, &ask);
+    CHECK_EQ_I64(test, held.facts.away_ms, SYSTEM_CARD_NOT_KNOWN);
+    CHECK_EQ_I64(test, held.facts.away_most_ms, 3600000);
+}
+
 static void t_the_fullest_tables_come_first(ctest_t *test) {
     clubd_figures_ask ask = ask_now();
     clear();
@@ -197,6 +209,7 @@ static void t_the_fullest_tables_come_first(ctest_t *test) {
 }
 
 CTEST_SUITE("clubd_figures",
+            {"a_stop_without_a_word_has_only_a_most", t_a_stop_without_a_word_has_only_a_most},
             {"nothing_is_known_before_the_sums_are_read", t_nothing_is_known_before_the_sums_are_read},
             {"what_people_asked_for_is_counted_and_nothing_else", t_what_people_asked_for_is_counted_and_nothing_else},
             {"the_ten_slowest_stand_in_order", t_the_ten_slowest_stand_in_order},
