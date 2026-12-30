@@ -16,6 +16,7 @@
 enum {
     CLUB_SRF_TEXT_BYTES = 2048,
     CLUB_SRF_ARGS_BYTES = 512,
+    CLUB_SRF_NUMBER_BYTES = 12,
     CLUB_SRF_REPLY_BYTES = 8192,
     CLUB_SRF_SERVICES = 3,
     CLUB_SRF_MARKERS = 9,
@@ -267,33 +268,38 @@ static bool club_srf_target_of(const char *tool, club_srf_target *target) {
     return false;
 }
 
-static int club_srf_format_row(const club_srf_arg_row *row) {
-    switch (row->kind) {
-    case CLUB_SRF_FMT_NONE:
-        return snprintf(club_srf_args, sizeof club_srf_args, "%s", row->pattern);
-    case CLUB_SRF_FMT_CASE:
-        return snprintf(club_srf_args, sizeof club_srf_args, row->pattern, (unsigned)club_srf_case_alpha);
-    case CLUB_SRF_FMT_CASE_OTHER:
-        return snprintf(club_srf_args, sizeof club_srf_args, row->pattern, (unsigned)club_srf_case_alpha,
-                        (unsigned)club_srf_case_beta);
-    case CLUB_SRF_FMT_PROFILE:
-        return snprintf(club_srf_args, sizeof club_srf_args, row->pattern, (unsigned)club_srf_profile);
-    case CLUB_SRF_FMT_CASE_PROFILE:
-        return snprintf(club_srf_args, sizeof club_srf_args, row->pattern, (unsigned)club_srf_case_alpha,
-                        (unsigned)club_srf_profile);
-    case CLUB_SRF_FMT_ERASE:
-        return snprintf(club_srf_args, sizeof club_srf_args, row->pattern, (unsigned)club_srf_profile,
-                        (unsigned)club_srf_profile);
+static uint32_t club_srf_number(club_srf_fmt_kind kind, uint32_t place) {
+    if (kind == CLUB_SRF_FMT_PROFILE || kind == CLUB_SRF_FMT_ERASE) return club_srf_profile;
+    if (place == 0u) return club_srf_case_alpha;
+    return kind == CLUB_SRF_FMT_CASE_OTHER ? club_srf_case_beta : club_srf_profile;
+}
+
+static bool club_srf_put(size_t *used, const char *text, size_t len) {
+    if (len >= sizeof club_srf_args - *used) return false;
+    memcpy(club_srf_args + *used, text, len);
+    *used += len;
+    club_srf_args[*used] = '\0';
+    return true;
+}
+
+static bool club_srf_format_row(const club_srf_arg_row *row) {
+    const char *rest = row->pattern;
+    size_t used = 0;
+    for (uint32_t place = 0;; place++) {
+        const char *mark = strstr(rest, "%u");
+        char number[CLUB_SRF_NUMBER_BYTES];
+        if (mark == NULL) return club_srf_put(&used, rest, strlen(rest)) && used > 0u;
+        snprintf(number, sizeof number, "%u", (unsigned)club_srf_number(row->kind, place));
+        if (!club_srf_put(&used, rest, (size_t)(mark - rest)) || !club_srf_put(&used, number, strlen(number))) return false;
+        rest = mark + 2;
     }
-    return -1;
 }
 
 static bool club_srf_build_args(const char *tool, const club_srf_target *target) {
     int written = -1;
     for (size_t index = 0; index < CLUB_SRF_FORMATS; index++) {
         if (strcmp(club_srf_formats[index].tool, tool) == 0) {
-            written = club_srf_format_row(&club_srf_formats[index]);
-            return written > 0 && (size_t)written < sizeof club_srf_args;
+            return club_srf_format_row(&club_srf_formats[index]);
         }
     }
     written = target->standalone ? snprintf(club_srf_args, sizeof club_srf_args, "%s", "")
