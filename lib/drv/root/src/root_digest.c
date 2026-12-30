@@ -29,6 +29,6 @@ core_str_t root_file_digest(const char *path, char *digits) {
     sha256_steps_begin(&steps);
     read = add_all(&steps, file);
     if (!sha256_steps_end(&steps, digest) || posix_fs_sys_libc.close(NULL, file) != 0 || !read) return (core_str_t){NULL, 0};
-    core_hex_write(digits, digest, ROOT_DIGITS / 2);
+    core_hex_write(digits, digest, ROOT_DIGITS / CORE_HEX_SIGNS_OF_BYTE);
     return (core_str_t){digits, ROOT_DIGITS};
 }

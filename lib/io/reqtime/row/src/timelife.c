@@ -8,7 +8,7 @@ static const char *const KINDS[TIMELIFE_KINDS] = {
     [TIMELIFE_START] = "start", [TIMELIFE_STOP] = "stop", [TIMELIFE_SWITCH] = "switch",
 };
 
-static bool digit_allowed(char digit) {
+static bool digit_allowed(uint8_t digit) {
     return (digit >= '0' && digit <= '9') || (digit >= 'a' && digit <= 'f');
 }
 
@@ -19,9 +19,10 @@ core_str_t timelife_text(const char *digits) {
 }
 
 static bool digits_sound(const char *digits) {
+    const uint8_t *signs = (const void *)digits;
     core_str_t text = timelife_text(digits);
     for (size_t place = 0; place < text.len; place++) {
-        if (!digit_allowed(digits[place])) return false;
+        if (!digit_allowed(signs[place])) return false;
     }
     return text.len == 0 || text.len == TIMELIFE_DIGITS;
 }

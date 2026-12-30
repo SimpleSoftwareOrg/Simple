@@ -9,19 +9,29 @@ bool timesums_is_request(uint8_t kind) {
     return kind != TIMEROW_TURN;
 }
 
+static uint32_t number_of(const timerow *row) {
+    static const uint32_t FNV_BEGIN = 2166136261u;
+    static const uint32_t FNV_TIMES = 16777619u;
+    const uint8_t *signs = (const void *)row->name;
+    uint32_t number = (FNV_BEGIN ^ row->kind) * FNV_TIMES;
+    for (uint32_t place = 0; place < row->name_bytes; place++) number = (number ^ signs[place]) * FNV_TIMES;
+    return number;
+}
+
 static bool is_named(const timesums_name *name, const timerow *row) {
     if (!name->used || name->kind != row->kind || name->text_bytes != row->name_bytes) return false;
     return memcmp(name->text, row->name, sizeof name->text) == 0;
 }
 
 static uint32_t place_of(timesums *sums, const timerow *row) {
+    const uint32_t number = number_of(row);
     uint32_t free_place = TIMESUMS_NAMES;
     for (uint32_t place = 0; place < TIMESUMS_NAMES; place++) {
-        if (is_named(&sums->names[place], row)) return place;
+        if (sums->names[place].number == number && is_named(&sums->names[place], row)) return place;
         if (!sums->names[place].used && free_place == TIMESUMS_NAMES) free_place = place;
     }
     if (free_place == TIMESUMS_NAMES) return free_place;
-    sums->names[free_place] = (timesums_name){.text_bytes = row->name_bytes, .kind = row->kind, .used = true};
+    sums->names[free_place] = (timesums_name){.number = number, .text_bytes = row->name_bytes, .kind = row->kind, .used = true};
     memcpy(sums->names[free_place].text, row->name, sizeof row->name);
     return free_place;
 }

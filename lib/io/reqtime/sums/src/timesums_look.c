@@ -3,14 +3,14 @@
 #include "lib/base/core/narrow.h"
 #include "lib/io/reqtime/sums/timesums.h"
 
-enum { FIRST_BITS = 8, OF_HUNDRED = 100 };
+enum { FIRST_BITS = 8, HALVES = 2, OF_HUNDRED = 100 };
 
 uint32_t timesums_class(uint32_t length_us) {
     uint32_t bits = 0;
     uint32_t found;
     if (length_us >> FIRST_BITS == 0) return 0;
     for (uint32_t rest = length_us >> FIRST_BITS; rest > 1u; rest >>= 1u) bits++;
-    found = 1u + 2u * bits + (length_us >> (bits + FIRST_BITS - 1u) & 1u);
+    found = 1u + HALVES * bits + (length_us >> (bits + FIRST_BITS - 1u) & 1u);
     return found < TIMESUMS_CLASSES ? found : TIMESUMS_CLASSES - 1u;
 }
 
@@ -18,7 +18,7 @@ uint32_t timesums_border(uint32_t length_class) {
     uint32_t next = length_class + 1u;
     uint32_t bits;
     if (next >= TIMESUMS_CLASSES) return UINT32_MAX;
-    bits = (next - 1u) / 2u + FIRST_BITS;
+    bits = (next - 1u) / HALVES + FIRST_BITS;
     return (1u << bits) + ((next & 1u) == 0 ? 1u << (bits - 1u) : 0u);
 }
 

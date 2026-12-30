@@ -19,6 +19,7 @@ enum {
 };
 
 typedef struct timesums_name {
+    uint32_t number;
     char text[TIMEROW_NAME_BYTES];
     uint8_t text_bytes;
     uint8_t kind;

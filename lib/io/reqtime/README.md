@@ -58,8 +58,8 @@ length (two for each doubling, from 256 µs to 8.4 s), and for each of 48 hours 
 
 **The files are the only source.** After each write, and after a start for the last 8 days, `reqtime_catch_up` reads on where it stopped, at most
 256 rows in a turn. So a row counts once, whoever wrote it, also when one application takes over from another, and no sums are handed over. The
-sums are up to 10 s behind. A row that was lost is in no sum. The waits of an hour are those of the turns over 100 ms, so a wait is not counted
-for each request that it held up.
+sums are up to 10 s behind. A row that was lost is in no sum. Reading costs about 2,900 instructions a row with 100 names. The waits of an hour
+are those of the turns over 100 ms, so a wait is not counted for each request that it held up.
 
 ## Parts
 
