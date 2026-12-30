@@ -1,0 +1,4 @@
+[module."//systems/posting/editorial/posts:match_kit"]
+callbacks = [
+    "ev_fold.fold",
+]

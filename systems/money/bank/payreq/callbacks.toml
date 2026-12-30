@@ -1,0 +1,4 @@
+[module."//systems/money/bank/payreq:bench"]
+callbacks = [
+    "ev_handler.handle",
+]

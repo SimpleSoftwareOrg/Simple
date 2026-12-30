@@ -9,8 +9,6 @@
 
 enum {
     MONEY_VENUE_MICROSECONDS = 1000000,
-    MONEY_VENUE_SCAN_PAGE = 48,
-    MONEY_VENUE_SCAN_SHORTEST_S = 86400,
     MONEY_VENUE_CALENDAR_NOT_FOUND = MONEY_VENUE_EVENTS_CAP
 };
 
@@ -25,28 +23,10 @@ typedef struct money_venue_shifts_item {
     int32_t pay_cents;
 } money_venue_shifts_item;
 
-typedef struct money_venue_shifts_scope {
-    const money_venue_roster *roster;
-    const money_venue_held *entry;
-    const money_venue_defaults *defaults;
-    int64_t start_utc;
-    int64_t end_utc;
-    uint8_t state;
-} money_venue_shifts_scope;
-
-typedef struct money_venue_shifts_walk {
-    money_venue_shifts_scope scope;
-    uint8_t row;
-    uint8_t head;
-    uint8_t taken;
-} money_venue_shifts_walk;
-
 typedef struct money_venue_shifts_place {
     uint8_t position;
     uint8_t slot;
 } money_venue_shifts_place;
-
-typedef bool (*money_venue_shifts_visit_fn)(void *context, const money_venue_event *entry);
 
 __attribute__((warn_unused_result)) uint32_t money_venue_calendar_find_event(const money_venue_calendar *calendar, const uint8_t *identity);
 __attribute__((warn_unused_result)) bool money_venue_calendar_id_is_zero(const uint8_t *identity);
@@ -54,8 +34,6 @@ __attribute__((warn_unused_result)) bool money_venue_calendar_has_core(const mon
 void money_venue_calendar_count_unapplied(money_venue_calendar *calendar);
 __attribute__((warn_unused_result)) size_t money_venue_calendar_insert_by_start(const money_venue_event *entry, const money_venue_event **out, size_t count,
                                                                                 size_t cap);
-__attribute__((warn_unused_result)) size_t money_venue_calendar_between(const money_venue_calendar *calendar, const money_venue_span *span,
-                                                                        const money_venue_event **out, size_t cap);
 __attribute__((warn_unused_result)) money_venue_event *money_venue_calendar_entry_or_new(money_venue_calendar *calendar, const uint8_t *identity);
 __attribute__((warn_unused_result)) bool money_venue_calendar_text_fits(uint32_t bytes, uint32_t limit, ev_bytes tail);
 void money_venue_calendar_copy_text(char *place, size_t cap, const unsigned char *text, uint32_t bytes);
@@ -84,8 +62,6 @@ void money_venue_shifts_scope_of(const money_venue_roster *roster, const money_v
                                  money_venue_shifts_scope *out);
 void money_venue_shifts_shift_of(const money_venue_shifts_scope *scope, const money_venue_shifts_item *item,
                                  money_venue_shifts_shift *out);
-void money_venue_shifts_scan(const money_venue_calendar *calendar, const money_venue_span *span,
-                             money_venue_shifts_visit_fn visit, void *context);
 
 __attribute__((warn_unused_result)) int64_t money_venue_shifts_seconds_of(int64_t time_us);
 __attribute__((warn_unused_result)) int64_t money_venue_shifts_clamped_add(int64_t base, int64_t delta);

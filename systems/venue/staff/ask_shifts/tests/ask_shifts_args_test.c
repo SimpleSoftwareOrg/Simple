@@ -1,5 +1,6 @@
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
@@ -251,6 +252,55 @@ static void t_an_unbound_context_has_no_staff_data(ctest_t *test) {
     }
 }
 
+static const char *crowded_night(uint32_t events, uint32_t listed) {
+    static char text[8192];
+    size_t used = (size_t)snprintf(text, sizeof text, "%u events on 2026-12-02; give event_id: ", events);
+    for (uint32_t index = 0; index < listed; index++) {
+        used += (size_t)snprintf(text + used, sizeof text - used, "%s00000000-0000-4000-8000-%012u Crowd", index == 0u ? "" : "; ", index + 1u);
+    }
+    if (listed < events) used += (size_t)snprintf(text + used, sizeof text - used, "; and %u more", events - listed);
+    (void)snprintf(text + used, sizeof text - used, "\n");
+    return text;
+}
+
+static bool crowd(uint32_t first, uint32_t last) {
+    char uuid[37];
+    for (uint32_t index = first; index <= last; index++) {
+        (void)snprintf(uuid, sizeof uuid, "00000000-0000-4000-8000-%012u", index);
+        if (!ask_shifts_bench_event(&(bench_event_spec){uuid, "2026-12-02", 1200 + (int32_t)index, 60, "Crowd", NULL})) return false;
+    }
+    return bench_commit();
+}
+
+static void t_events_that_do_not_fit_are_counted(ctest_t *test) {
+    static const char removal[] = "{\"date\":\"2026-12-02\",\"position\":\"dj\"}";
+    CHECK(test, ask_shifts_bench_scene() && crowd(1, 9));
+    CHECK(test, bench_refused(STAFF_TOOL_REMOVE_SHIFT, removal, crowded_night(9, 9)));
+    CHECK(test, crowd(10, 130));
+    CHECK(test, bench_refused(STAFF_TOOL_REMOVE_SHIFT, removal, crowded_night(130, 91)));
+}
+
+static void move_fri_to(const uint8_t event_id[STAFF_ID_BYTES], int64_t start_utc, int64_t end_utc) {
+    venue_calendar_calendar *calendar = bench_calendar_image();
+    for (size_t index = 0; index < VENUE_CALENDAR_EVENTS_CAP; index++) {
+        if (calendar->events[index].used == 0u) continue;
+        if (memcmp(calendar->events[index].core.event_id, event_id, STAFF_ID_BYTES) != 0) continue;
+        calendar->events[index].core.start_utc = start_utc;
+        calendar->events[index].core.end_utc = end_utc;
+    }
+}
+
+static void t_a_moved_started_event_is_found_on_its_calendar_night(ctest_t *test) {
+    staff_frozen frozen = {.start_utc = bench_local("2026-12-04", 1320), .end_utc = bench_local("2026-12-05", 300)};
+    CHECK(test, ask_shifts_bench_scene());
+    CHECK(test, bench_uuid(bench_uuid_of(BENCH_FRI), frozen.event) && bench_uuid(bench_uuid_of(BENCH_VELVET), frozen.series));
+    CHECK(test, ask_shifts_bench_fold(STAFF_SHIFTS_EVENT_FROZEN, &frozen, sizeof frozen));
+    move_fri_to(frozen.event, bench_local("2026-12-08", 1320), bench_local("2026-12-09", 300));
+    CHECK(test, bench_commit());
+    CHECK(test, bench_refused(STAFF_TOOL_REMOVE_SHIFT, "{\"date\":\"2026-12-08\",\"position\":\"dj\"}",
+                              "no open dj shift on this event; give slot, or use add_shift\n"));
+}
+
 CTEST_SUITE("ask_shifts_args",
             {"the_shape_and_names_of_the_arguments_are_checked", t_the_shape_and_names_of_the_arguments_are_checked},
             {"event_arguments_name_what_is_wrong", t_event_arguments_name_what_is_wrong},
@@ -259,4 +309,7 @@ CTEST_SUITE("ask_shifts_args",
             {"unassign_and_default_slots_say_what_to_give", t_unassign_and_default_slots_say_what_to_give},
             {"default_set_arguments_name_what_is_wrong", t_default_set_arguments_name_what_is_wrong},
             {"position_arguments_name_what_is_wrong", t_position_arguments_name_what_is_wrong},
-            {"an_unbound_context_has_no_staff_data", t_an_unbound_context_has_no_staff_data})
+            {"an_unbound_context_has_no_staff_data", t_an_unbound_context_has_no_staff_data},
+            {"events_that_do_not_fit_are_counted", t_events_that_do_not_fit_are_counted},
+            {"a_moved_started_event_is_found_on_its_calendar_night",
+             t_a_moved_started_event_is_found_on_its_calendar_night})

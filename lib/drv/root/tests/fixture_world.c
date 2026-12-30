@@ -168,7 +168,8 @@ void fx_say(void *context, const root_said *said) {
     size_t len = line.len < FX_LINE_BYTES - 1u ? line.len : FX_LINE_BYTES - 1u;
     (void)context;
     if (line_count >= FX_LINES) return;
-    kept = &lines[line_count++];
+    kept = &lines[line_count];
+    line_count++;
     kept->error = said->error;
     kept->said_ms = simclock_port(&fx_clock).ops->now_ms(&fx_clock);
     memset(kept->text, 0, sizeof kept->text);

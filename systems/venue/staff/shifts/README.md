@@ -130,7 +130,8 @@ A caller with a small room reads all shifts of a person by asking again with the
 | `shifts_position_of`, `shifts_position_by_name` | `shifts_position`, `shifts_position_by_name` | a position by number, or the number of the first one with a name (ASCII case ignored) |
 | `shifts_defaults_of`, `shifts_default_series` | `shifts_defaults`, `shifts_default_series` | the set of a series; the sets by `since_utc` then series id |
 | `shifts_event_of` | `shifts_event` | planned, started or orphan, with times and the calendar entry |
-| `shifts_events_between` | `shifts_events_between` | events by start then id; at most 64 calendar events considered, in windows of 48 |
+| `shifts_events_between` | `shifts_events_between` | how many events start in the span, and the first `cap` of them by calendar start (frozen start for an event that left the calendar) then id |
+| `shifts_events_after` | | the same behind the event `after`, for the next page; `after` must come from the same view, for a move between two steps would change its place |
 | `shifts_orphans`, `shifts_of_person` | `shifts_orphans`, `shifts_of_person` | orphans; the shifts of a person that overlap a span, of all events or only of those that begin in a second span (`event_from_utc`, `event_to_utc`; both 0: all) |
 | `shifts_last_times` | (new) | the last known start and end of an event, also of one that was removed: `SHIFTS_NIGHT_KNOWN`; `SHIFTS_NIGHT_OVER` without times when it gave its place away after its end; else `SHIFTS_NIGHT_UNKNOWN` |
 | `shifts_view` | `shifts_view` | the shifts of an event by position then slot, rows first, at most 16 |
@@ -150,7 +151,7 @@ A calendar entry is *known* when it has a core (a brand). Five-argument signatur
 - `shifts_store_full` is true from 704 entries on (the old test was equality), so a stored count past the limit
   reads as full.
 - The shifts of an event at the edge of time clamp their times instead of overflowing.
-- The page of the calendar scan is 48 entries, as before; a window shorter than a day is read once.
+- The freeze and wake walk all `VENUE_CALENDAR_EVENTS_CAP` calendar slots directly, with no per-day page limit.
 
 ## Files
 
@@ -160,7 +161,7 @@ A calendar entry is *known* when it has a core (a brand). Five-argument signatur
 | `src/shifts_glue.h`, `src/shifts_glue.c` | the glue of runtime 5.2 and the internal declarations |
 | `src/shifts_find.c`, `shifts_text.c` | lookups, text and number rules |
 | `src/shifts_fold.c`, `shifts_fold_rows.c`, `shifts_fold_series.c`, `shifts_fold_freeze.c`, `shifts_fold_times.c` | the folds |
-| `src/shifts_walk.c`, `shifts_view.c`, `shifts_range.c`, `shifts_scan.c`, `shifts_select.c`, `shifts_help.c` | the selectors |
+| `src/shifts_walk.c`, `shifts_view.c`, `shifts_range.c`, `shifts_select.c`, `shifts_help.c` | the selectors |
 | `src/shifts_position.c`, `shifts_defaults.c`, `shifts_answer.c`, `shifts_freeze.c` | the handlers |
 | `src/shifts_wake.c` | the need, the probe and the handlers that only post a wake |
 | `tests/shifts_bench.*`, `shifts_direct.*` | the bench on the kit (a refusing instance, a stand-in `venue.calendar`) and a direct harness |

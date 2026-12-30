@@ -1,0 +1,4 @@
+[module."//systems/posting/channels/chan_picture:bench"]
+callbacks = [
+    "ev_fold.fold",
+]

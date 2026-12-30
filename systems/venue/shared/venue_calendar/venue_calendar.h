@@ -82,8 +82,8 @@ __attribute__((warn_unused_result)) const venue_calendar_entry *venue_calendar_e
 __attribute__((warn_unused_result)) const venue_calendar_entry *venue_calendar_event_at(const venue_calendar_calendar *calendar, size_t index);
 __attribute__((warn_unused_result)) size_t venue_calendar_events_between(const venue_calendar_calendar *calendar, const venue_calendar_span *span,
                                                                          const venue_calendar_entry **out, size_t cap);
-__attribute__((warn_unused_result)) size_t venue_calendar_events_on_night(const venue_calendar_calendar *calendar, int32_t night,
-                                                                          const venue_calendar_entry **out, size_t cap);
+__attribute__((warn_unused_result)) const venue_calendar_entry *venue_calendar_night_next(const venue_calendar_calendar *calendar, int32_t night,
+                                                                                          const venue_calendar_entry *previous);
 __attribute__((warn_unused_result)) int32_t venue_calendar_event_night(const venue_calendar_entry *entry);
 __attribute__((warn_unused_result)) size_t venue_calendar_upcoming(const venue_calendar_calendar *calendar, const venue_calendar_filter *filter,
                                                                    const venue_calendar_entry **out, size_t cap);

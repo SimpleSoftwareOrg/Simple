@@ -183,7 +183,8 @@ static void fill_toolsets(mcpwrap_server *view, const mcp_server_t *oracle) {
         const mcp_toolset_t *from = &oracle->toolsets[set];
         view->toolsets[set] = (mcp_toolset_t){&view->tools[next], from->n_tools, NULL};
         for (size_t tool = 0; tool < from->n_tools; tool++) {
-            view->tools[next++] = from->tools[tool];
+            view->tools[next] = from->tools[tool];
+            next++;
         }
     }
 }
@@ -195,7 +196,8 @@ static void fill_view_families(mcpwrap_server *view, const mcp_server_t *oracle)
         view->families[family] = *from;
         view->families[family].actions = &view->actions[next];
         for (size_t action = 0; action < from->n_actions; action++) {
-            view->actions[next++] = from->actions[action];
+            view->actions[next] = from->actions[action];
+            next++;
         }
     }
 }

@@ -189,7 +189,7 @@ void kit_shift(uint8_t event, uint8_t position, uint32_t person, int32_t pay_cen
 }
 
 const costs_night *kit_reckon(int32_t day) {
-    costs_night_input input = {&kit_book, &kit_venue, &kit_sales_state, &kit_picked, day};
+    costs_night_input input = {.book = &kit_book, .venue = &kit_venue, .sales = &kit_sales_state, .picked = &kit_picked, .day = day};
     costs_night_pick(&kit_book, day, &kit_picked);
     costs_night_reckon(&input, &kit_scratch, &kit_answer);
     return &kit_answer;
@@ -203,7 +203,7 @@ const costs_night_row *kit_row(const costs_night *night, uint32_t line) {
 }
 
 size_t kit_places(int32_t day, uint32_t line, costs_night_place *out, size_t cap) {
-    costs_night_input input = {&kit_book, &kit_venue, &kit_sales_state, &kit_picked, day};
+    costs_night_input input = {.book = &kit_book, .venue = &kit_venue, .sales = &kit_sales_state, .picked = &kit_picked, .day = day};
     costs_night_pick(&kit_book, day, &kit_picked);
     return costs_night_places(&input, &kit_scratch, line, &(costs_night_list){out, cap});
 }

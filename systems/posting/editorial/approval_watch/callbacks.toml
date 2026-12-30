@@ -1,0 +1,4 @@
+[module."//systems/posting/editorial/approval_watch:approval_watch"]
+callbacks = [
+    "approval_watch_sources.text_refused",
+]

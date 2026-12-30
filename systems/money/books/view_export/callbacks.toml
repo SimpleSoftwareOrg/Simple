@@ -1,0 +1,9 @@
+[module."//systems/money/books/view_export:model"]
+callbacks = [
+    "view_export_model_counted:part",
+]
+
+[module."//systems/money/books/view_export:view_export"]
+callbacks = [
+    "view_export_counted:part",
+]

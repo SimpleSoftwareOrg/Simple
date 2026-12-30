@@ -10,7 +10,8 @@
 static hostsim_client *open_client(hostsim *sim, uint64_t at_ms) {
     hostsim_client *client;
     if (sim == NULL || sim->client_count >= HOSTSIM_CLIENTS) return NULL;
-    client = &sim->clients[sim->client_count++];
+    client = &sim->clients[sim->client_count];
+    sim->client_count++;
     memset(client, 0, offsetof(hostsim_client, request));
     client->handle = HOSTSIM_LISTENER_HANDLE;
     client->arrive_ms = at_ms;
@@ -28,7 +29,8 @@ static bool add_chunk(hostsim_client *client, uint64_t at_ms, core_str_t bytes) 
     if (client->chunk_count >= HOSTSIM_CHUNKS || bytes.len > HOSTSIM_REQUEST_BYTES - client->request_len) return false;
     if (bytes.len > 0) memcpy(client->request + client->request_len, bytes.ptr, bytes.len);
     client->request_len += core_at_most_u32(bytes.len, HOSTSIM_REQUEST_BYTES);
-    client->chunks[client->chunk_count++] = (hostsim_chunk){.at_ms = at_ms, .end = client->request_len};
+    client->chunks[client->chunk_count] = (hostsim_chunk){.at_ms = at_ms, .end = client->request_len};
+    client->chunk_count++;
     return true;
 }
 
@@ -109,7 +111,8 @@ uint32_t hostsim_post(hostsim *sim, uint64_t at_ms, const hostsim_request *reque
         return 0;
     }
     client->request_len = core_at_most_u32(core_buf_len(&text), HOSTSIM_REQUEST_BYTES);
-    client->chunks[client->chunk_count++] = (hostsim_chunk){.at_ms = at_ms, .end = client->request_len};
+    client->chunks[client->chunk_count] = (hostsim_chunk){.at_ms = at_ms, .end = client->request_len};
+    client->chunk_count++;
     return sim->client_count;
 }
 

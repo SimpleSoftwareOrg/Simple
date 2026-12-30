@@ -5,6 +5,7 @@
 
 #include "apps/demo/root/tests/kit.h"
 #include "lib/base/core/buf.h"
+#include "lib/base/core/parse.h"
 #include "lib/sim/testfit/testfit.h"
 #include "systems/demo_tally/counts/counter/counter.h"
 
@@ -90,8 +91,9 @@ uint16_t kit_status_of(uint32_t client) {
     uint16_t status = 0;
     if (answer.len < 12 || !core_str_starts_with(answer, core_str_from_cstr("HTTP/1.1 "))) return 0;
     for (size_t index = 9; index < 12; index++) {
-        if (answer.ptr[index] < '0' || answer.ptr[index] > '9') return 0;
-        status = testfit_u16(status * 10u + testfit_signed_u16(answer.ptr[index] - '0'));
+        unsigned char symbol = (unsigned char)answer.ptr[index];
+        if (!core_ascii_digit(symbol)) return 0;
+        status = testfit_u16(status * 10u + testfit_signed_u16(symbol - '0'));
     }
     return status;
 }

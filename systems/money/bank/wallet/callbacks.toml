@@ -1,0 +1,4 @@
+[module."//systems/money/bank/wallet:bench"]
+callbacks = [
+    "ev_handler.handle",
+]

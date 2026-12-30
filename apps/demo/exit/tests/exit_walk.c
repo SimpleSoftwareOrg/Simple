@@ -29,9 +29,8 @@ static void index_record(uint32_t index) {
 
 static bool keep_record(void *context, const rawfile_record *record) {
     walk_state *state = context;
-    exit_record *kept;
     if (state->count >= EXIT_RECORDS) return false;
-    kept = &exit_records[state->count];
+    exit_record *kept = &exit_records[state->count];
     memset(kept, 0, sizeof *kept);
     kept->type = record->type;
     kept->system = record->system == 0 ? EXIT_NONE : testfit_u16(record->system - 1u);
@@ -46,7 +45,8 @@ static bool keep_record(void *context, const rawfile_record *record) {
     kept->origin = record->origin;
     kept->origin.system = record->origin.system == 0 ? EXIT_NONE : testfit_u16(record->origin.system - 1u);
     if (record->payload != NULL) memcpy(kept->payload, record->payload, kept->len < EXIT_PAYLOAD_COPY ? kept->len : EXIT_PAYLOAD_COPY);
-    index_record(state->count++);
+    index_record(state->count);
+    state->count++;
     return true;
 }
 

@@ -1,0 +1,4 @@
+[module."//systems/venue/reservations/reservations_ask:model"]
+callbacks = [
+    "model_total:count",
+]

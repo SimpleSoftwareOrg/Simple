@@ -1,0 +1,5 @@
+[module."//lib/view/words:kit"]
+callbacks = [
+    "words_kit_same:library",
+    "words_kit_same:model",
+]

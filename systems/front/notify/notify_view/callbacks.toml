@@ -1,0 +1,4 @@
+[module."//systems/front/notify/notify_view:notify_view"]
+callbacks = [
+    "notify_view_layout.write",
+]

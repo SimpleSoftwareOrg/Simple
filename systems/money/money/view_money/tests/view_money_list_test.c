@@ -166,6 +166,19 @@ static void t_more_than_four_events_name_four_and_count_the_rest(ctest_t *test) 
                  "included.\n");
 }
 
+static void t_nine_events_are_all_counted(ctest_t *test) {
+    char uuid[] = "00000000-0000-4000-8000-000000000010";
+    bool is_error = true;
+    bool filled = vmb_reset();
+    for (int32_t index = 1; index <= 9; index++) {
+        uuid[sizeof uuid - 2] = "0123456789"[index];
+        filled = filled && vmb_event(uuid, "2026-12-12", 13 + index, "Evening");
+    }
+    CHECK(test, filled);
+    vmb_set_now(vmb_local("2026-12-01", 12, 0));
+    CHECK(test, strstr(list_text("2026-12-12", "2026-12-12", &is_error), "events: Evening; Evening; Evening; Evening; and 5 more\n") != NULL);
+}
+
 static bool fill_long_night(int32_t night, uint32_t index) {
     static const vmb_figures sale = {.bar = 6990, .cash = 1234, .card = 5678, .other_payment = 90, .tips = 12, .receipts = 1};
     char date[11];
@@ -224,6 +237,7 @@ CTEST_SUITE("view_money_list",
              t_imported_and_pos_nights_say_where_cash_card_and_tips_are_known},
             {"forecasts_of_nights_not_started_are_summed_not_called_missing",
              t_forecasts_of_nights_not_started_are_summed_not_called_missing},
+            {"nine_events_are_all_counted", t_nine_events_are_all_counted},
             {"more_than_four_events_name_four_and_count_the_rest",
              t_more_than_four_events_name_four_and_count_the_rest},
             {"long_range_stops_within_the_budget_and_offset_continues",

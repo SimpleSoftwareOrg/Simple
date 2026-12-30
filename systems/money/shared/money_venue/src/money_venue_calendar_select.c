@@ -35,22 +35,25 @@ static bool overlaps(const money_venue_event *entry, const money_venue_span *spa
     return own.from_utc < span->to_utc && own.to_utc > span->from_utc;
 }
 
-size_t money_venue_calendar_between(const money_venue_calendar *calendar, const money_venue_span *span,
-                                    const money_venue_event **out, size_t cap) {
+size_t money_venue_events_between(const money_venue_venue *state, const money_venue_span *span,
+                                  const money_venue_event **out, size_t cap) {
     size_t count = 0;
-    if (calendar == NULL || span == NULL || out == NULL || cap == 0 || span->from_utc >= span->to_utc) return 0;
+    if (state == NULL || span == NULL || out == NULL || cap == 0 || span->from_utc >= span->to_utc) return 0;
     for (size_t index = 0; index < MONEY_VENUE_EVENTS_CAP; index++) {
-        if (overlaps(&calendar->events[index], span)) {
-            count = money_venue_calendar_insert_by_start(&calendar->events[index], out, count, cap);
+        if (overlaps(&state->calendar.events[index], span)) {
+            count = money_venue_calendar_insert_by_start(&state->calendar.events[index], out, count, cap);
         }
     }
     return count;
 }
 
-size_t money_venue_events_between(const money_venue_venue *state, const money_venue_span *span,
-                                  const money_venue_event **out, size_t cap) {
-    if (state == NULL) return 0;
-    return money_venue_calendar_between(&state->calendar, span, out, cap);
+size_t money_venue_events_count(const money_venue_venue *state, const money_venue_span *span) {
+    size_t count = 0;
+    if (state == NULL || span == NULL || span->from_utc >= span->to_utc) return 0;
+    for (size_t index = 0; index < MONEY_VENUE_EVENTS_CAP; index++) {
+        if (overlaps(&state->calendar.events[index], span)) count++;
+    }
+    return count;
 }
 
 int32_t money_venue_event_night(const money_venue_event *entry) {

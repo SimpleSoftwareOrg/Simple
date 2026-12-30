@@ -51,7 +51,8 @@ bool exit_conv_put(const exit_conv_record *record, exit_conv_placed *placed) {
     memcpy(conv_group + conv_used + head_at + EV_HEAD_BYTES, record->payload, record->len);
     if (!rawfile_seal(conv_group + conv_used, size)) return false;
     placed->system = record->system;
-    placed->seq = conv_next_seq[record->system]++;
+    placed->seq = conv_next_seq[record->system];
+    conv_next_seq[record->system]++;
     placed->offset = rawfile_synced_end(&conv_file) + conv_used;
     conv_used += size;
     conv_count++;

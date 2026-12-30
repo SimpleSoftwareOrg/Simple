@@ -1,0 +1,4 @@
+[module."//systems/money/pos/items:bench"]
+callbacks = [
+    "ev_handler.handle",
+]

@@ -1,0 +1,6 @@
+[module."//systems/posting/editorial/posting_sheets:posting_sheets"]
+callbacks = [
+    "posting_page_wait_source.channel_of",
+    "posting_page_wait_source.gather",
+    "posting_sheets_viewer.is_refused",
+]

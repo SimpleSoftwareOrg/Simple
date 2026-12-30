@@ -1,7 +1,10 @@
+#include "lib/base/core/parse.h"
 #include "lib/view/argpick/src/argpick_internal.h"
 
 static char lower_ascii(char symbol) {
-    return symbol >= 'A' && symbol <= 'Z' ? (symbol - 'A' + 'a') & INT8_MAX : symbol;
+    unsigned char byte = (unsigned char)symbol;
+    if (core_ascii_capital(byte)) return (byte - 'A' + 'a') & INT8_MAX;
+    return symbol;
 }
 
 static char folded(char symbol) {

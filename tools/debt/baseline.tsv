@@ -233,7 +233,6 @@
 1	22	function-length	//lib/fmt/jdom:jdom	lib/fmt/jdom/src/parse.c	close_container	{"limit":20}
 1	31	function-length	//lib/fmt/jdom:jdom	lib/fmt/jdom/src/parse.c	json_parse	{"limit":20}
 1	28	function-length	//lib/fmt/jdom:jdom	lib/fmt/jdom/src/parse.c	member	{"limit":20}
-1	24	function-length	//lib/fmt/jdom:jdom	lib/fmt/jdom/src/parse.c	read_str	{"limit":20}
 1	23	function-length	//lib/fmt/jdom:jdom	lib/fmt/jdom/src/write.c	json_write	{"limit":20}
 1	32	function-length	//lib/fmt/jdom:number_test	lib/fmt/jdom/tests/number_test.c	t_integer_range_edges	{"limit":30}
 1	37	function-length	//lib/fmt/jdom:roundtrip_test	lib/fmt/jdom/tests/roundtrip_test.c	t_writer_document_equals_dom_write	{"limit":30}
@@ -275,7 +274,6 @@
 1	39	function-length	//lib/fmt/jpull:skip_rules_test	lib/fmt/jpull/tests/skip_rules_test.c	run	{"limit":30}
 1	39	function-length	//lib/fmt/jpull:skip_test	lib/fmt/jpull/tests/skip_test.c	run	{"limit":30}
 1	32	function-length	//lib/fmt/jpull:tokens_test	lib/fmt/jpull/tests/tokens_test.c	run	{"limit":30}
-1	25	function-length	//lib/fmt/jstr:jstr	lib/fmt/jstr/src/jstr.c	jstr_decode	{"limit":20}
 1	22	function-length	//lib/fmt/jstr:jstr	lib/fmt/jstr/src/jstr.c	put_cp	{"limit":20}
 1	37	function-length	//lib/fmt/jstr:jstr_test	lib/fmt/jstr/tests/jstr_test.c	t_hex_digit_positions	{"limit":30}
 1	21	function-length	//lib/fmt/jutf8:jutf8	lib/fmt/jutf8/src/jutf8.c	lead_info	{"limit":20}
@@ -375,7 +373,6 @@
 1	42	function-length	//lib/sim/simfs_tab:simfs_tab_test	lib/sim/simfs_tab/tests/simfs_tab_test.c	t_insert_and_mode	{"limit":30}
 1	60	function-length	//lib/sim/simfs_tab:simfs_tab_test	lib/sim/simfs_tab/tests/simfs_tab_test.c	t_model	{"limit":30}
 1	47	function-length	//lib/sim/simfs_tab:simfs_tab_test	lib/sim/simfs_tab/tests/simfs_tab_test.c	t_sorted_insert_and_search	{"limit":30}
-1	21	function-length	//lib/sim/simrng:simrng	lib/sim/simrng/src/simrng.c	port_fill	{"limit":20}
 1	23	function-length	//lib/view/argpick:kit	lib/view/argpick/tests/kit.c	kit_prepare	{"limit":20}
 1	24	function-length	//systems/demo_front/system:rig	systems/demo_front/system/tests/front_rig.c	make_config	{"limit":20}
 1	24	function-length	//systems/demo_front/system:rig	systems/demo_front/system/tests/front_rig.c	pack_call	{"limit":20}
@@ -802,56 +799,6 @@
 1	165	line-length	//lib/rt/evcat:evcat	gate/third_party/mbedtls/gate_mbedtls_config.h		{"limit":160}
 1	165	line-length	//lib/view/declare:declare	gate/third_party/mbedtls/gate_mbedtls_config.h		{"limit":160}
 1	0	multiple-side-effects	//apps/club/app:kit	apps/club/app/tests/club_kit.c		{}
-1	0	multiple-side-effects	//apps/demo/app:served_kit	apps/demo/app/tests/served_kit.c		{}
-1	0	multiple-side-effects	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_convert.c		{}
-2	0	multiple-side-effects	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_crash.c		{}
-1	0	multiple-side-effects	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_damage.c		{}
-1	0	multiple-side-effects	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_driver.c		{}
-1	0	multiple-side-effects	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_links.c		{}
-9	0	multiple-side-effects	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_scenario.c		{}
-1	0	multiple-side-effects	//lib/drv/blobs:blobs_kit	lib/drv/blobs/tests/fixture_host.c		{}
-2	0	multiple-side-effects	//lib/drv/clock:clock_kit	lib/drv/clock/tests/kit_host.c		{}
-2	0	multiple-side-effects	//lib/drv/https:https_fuzz_kit	lib/drv/https/tests/fuzz_model.c		{}
-1	0	multiple-side-effects	//lib/drv/https:https_kit	lib/drv/https/tests/fixture_host.c		{}
-1	0	multiple-side-effects	//lib/drv/https:https_kit	lib/drv/https/tests/fixture_tools.c		{}
-1	0	multiple-side-effects	//lib/drv/loop:loop_kit	lib/drv/loop/tests/fixture_app.c		{}
-3	0	multiple-side-effects	//lib/drv/loop:loop_kit	lib/drv/loop/tests/fixture_drivers.c		{}
-1	0	multiple-side-effects	//lib/drv/loop:loop_kit	lib/drv/loop/tests/fixture_watch.c		{}
-1	0	multiple-side-effects	//lib/drv/root:root_kit	lib/drv/root/tests/fixture_world.c		{}
-2	0	multiple-side-effects	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_net.c		{}
-1	0	multiple-side-effects	//lib/edge/access:access	lib/edge/access/src/access_decide.c		{}
-2	0	multiple-side-effects	//lib/edge/access:kit	lib/edge/access/tests/edgekit_forms.c		{}
-1	0	multiple-side-effects	//lib/edge/access:kit	lib/edge/access/tests/edgekit_parts.c		{}
-1	0	multiple-side-effects	//lib/edge/tokencheck:kit	lib/edge/tokencheck/tests/edgefx_edit.c		{}
-1	0	multiple-side-effects	//lib/fmt/claims:claims	lib/fmt/claims/src/decode.c		{}
-1	0	multiple-side-effects	//lib/fmt/cred:cred	lib/fmt/cred/src/cred_piece.c		{}
-1	0	multiple-side-effects	//lib/fmt/cred:credpair	lib/fmt/cred/tests/credpair.c		{}
-1	0	multiple-side-effects	//lib/fmt/credfile:credfile	lib/fmt/credfile/src/credfile_hosts.c		{}
-1	0	multiple-side-effects	//lib/fmt/jdom:jdom	lib/fmt/jdom/src/parse.c		{}
-2	0	multiple-side-effects	//lib/fmt/jlex:jlex	lib/fmt/jlex/src/jlex.c		{}
-2	0	multiple-side-effects	//lib/fmt/mcpwrap:wrapkit	lib/fmt/mcpwrap/tests/wrapkit_server.c		{}
-4	0	multiple-side-effects	//lib/io/posix_listen:posix_listen	lib/io/posix_listen/src/listen.c		{}
-1	0	multiple-side-effects	//lib/io/rs256:rs256	lib/io/rs256/src/rs256.c		{}
-4	0	multiple-side-effects	//lib/mod/caller:bench	lib/mod/caller/tests/caller_model.c		{}
-1	0	multiple-side-effects	//lib/mod/endpoints:bench	lib/mod/endpoints/tests/endpoints_model.c		{}
-1	0	multiple-side-effects	//lib/mod/outcall:bench	lib/mod/outcall/tests/outcall_bench.c		{}
-3	0	multiple-side-effects	//lib/rt/evhost:fuzz_kit	lib/rt/evhost/tests/fuzz_fill.c		{}
-1	0	multiple-side-effects	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/kit_file.c		{}
-1	0	multiple-side-effects	//lib/rt/evtest:rest	lib/rt/evtest/tests/rest_host.c		{}
-1	0	multiple-side-effects	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_poison.c		{}
-1	0	multiple-side-effects	//lib/rt/rawfile:rawfile_side	lib/rt/rawfile/tests/rawfile_side.c		{}
-3	0	multiple-side-effects	//lib/sim/hostsim:hostsim	lib/sim/hostsim/src/hostsim_clients.c		{}
-1	0	multiple-side-effects	//lib/sim/hostsim:hostsim	lib/sim/hostsim/src/hostsim_world.c		{}
-1	0	multiple-side-effects	//lib/sim/simrng:simrng	lib/sim/simrng/src/simrng.c		{}
-1	0	multiple-side-effects	//lib/view/argcode:argcode	lib/view/argcode/src/argcode_codes.c		{}
-2	0	multiple-side-effects	//lib/view/argcode:argcode	lib/view/argcode/src/argcode_compact.c		{}
-1	0	multiple-side-effects	//lib/view/argcode:kit	lib/view/argcode/tests/kit.c		{}
-1	0	multiple-side-effects	//lib/view/argtext:argtext	lib/view/argtext/src/argtext_feedback.c		{}
-2	0	multiple-side-effects	//lib/view/argtext:kit	lib/view/argtext/tests/kit.c		{}
-6	0	multiple-side-effects	//lib/view/rows:rows	lib/view/rows/src/rows_show.c		{}
-4	0	multiple-side-effects	//lib/view/words:kit	lib/view/words/tests/kit.c		{}
-5	0	multiple-side-effects	//lib/view/words:words	lib/view/words/src/words_money.c		{}
-3	0	multiple-side-effects	//lib/view/words:words	lib/view/words/src/words_uuid.c		{}
 1	0	multiple-side-effects	//systems/front/notify/alerts:alerts	systems/front/notify/alerts/src/alerts_select.c		{}
 1	0	multiple-side-effects	//systems/front/notify/alerts:model	systems/front/notify/alerts/tests/alerts_model.c		{}
 1	0	multiple-side-effects	//systems/front/notify/notify_view:bench	systems/front/notify/notify_view/tests/notify_view_bench.c		{}
@@ -1175,54 +1122,6 @@
 1	5	parameter-count	//lib/sim/simfs_tab:simfs_tab	lib/sim/simfs_tab/src/simfs_tab.c	simtab_set_data	{"limit":4}
 1	5	parameter-count	//lib/sim/simrng:simrng_below_test	lib/sim/simrng/tests/simrng_below_test.c	check_uniform	{"limit":4}
 2	0	plain-char-arithmetic	//apps/club/clubd:kit	apps/club/clubd/tests/kit.c		{}
-1	0	plain-char-arithmetic	//apps/demo/exit:demo_bench	apps/demo/exit/bench/demo_bench.c		{}
-2	0	plain-char-arithmetic	//apps/demo/root:kit	apps/demo/root/tests/kit.c		{}
-2	0	plain-char-arithmetic	//lib/base/core:core	lib/base/core/src/parse.c		{}
-1	0	plain-char-arithmetic	//lib/base/core:core	lib/base/core/src/str.c		{}
-1	0	plain-char-arithmetic	//lib/drv/https:https	lib/drv/https/src/https_line.c		{}
-1	0	plain-char-arithmetic	//lib/drv/https:https_fuzz_kit	lib/drv/https/tests/fuzz_model.c		{}
-2	0	plain-char-arithmetic	//lib/drv/secrets:secrets	lib/drv/secrets/src/secrets_load.c		{}
-1	0	plain-char-arithmetic	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_app.c		{}
-1	0	plain-char-arithmetic	//lib/fmt/cred:cred	lib/fmt/cred/src/cred_capture.c		{}
-1	0	plain-char-arithmetic	//lib/fmt/cred:cred	lib/fmt/cred/src/cred_unescape.c		{}
-2	0	plain-char-arithmetic	//lib/fmt/cred:cred	lib/fmt/cred/src/cred_wire.c		{}
-1	0	plain-char-arithmetic	//lib/fmt/cred:credpair	lib/fmt/cred/tests/credpair.c		{}
-1	0	plain-char-arithmetic	//lib/fmt/credfile:credfile	lib/fmt/credfile/src/credfile_hosts.c		{}
-2	0	plain-char-arithmetic	//lib/fmt/credfile:credfile	lib/fmt/credfile/src/credfile_parse.c		{}
-1	0	plain-char-arithmetic	//lib/fmt/credfile:credkit	lib/fmt/credfile/tests/credkit.c		{}
-2	0	plain-char-arithmetic	//lib/fmt/eutime:eutime	lib/fmt/eutime/src/eutime.c		{}
-6	0	plain-char-arithmetic	//lib/fmt/hmac:hmac	lib/fmt/hmac/src/hmac.c		{}
-1	0	plain-char-arithmetic	//lib/fmt/httpreq:httpreq	lib/fmt/httpreq/src/request.c		{}
-3	0	plain-char-arithmetic	//lib/fmt/httpreq:httpreq	lib/fmt/httpreq/src/request_with.c		{}
-3	0	plain-char-arithmetic	//lib/fmt/httpsrv:httpsrv	lib/fmt/httpsrv/src/head.c		{}
-6	0	plain-char-arithmetic	//lib/fmt/httpsrv:httpsrv	lib/fmt/httpsrv/src/lex.c		{}
-1	0	plain-char-arithmetic	//lib/fmt/keyset:keyset	lib/fmt/keyset/src/keyset_keys.c		{}
-6	0	plain-char-arithmetic	//lib/fmt/mcp:mcp	lib/fmt/mcp/src/name.c		{}
-1	0	plain-char-arithmetic	//lib/fmt/pct:pct	lib/fmt/pct/src/pct.c		{}
-1	0	plain-char-arithmetic	//lib/fmt/url:url	lib/fmt/url/src/base.c		{}
-2	0	plain-char-arithmetic	//lib/fmt/url:url	lib/fmt/url/src/split.c		{}
-3	0	plain-char-arithmetic	//lib/io/httpsx:httpsx	lib/io/httpsx/src/request.c		{}
-2	0	plain-char-arithmetic	//lib/io/httpsx:httpsx	lib/io/httpsx/src/retry.c		{}
-1	0	plain-char-arithmetic	//lib/mod/clock/catalog:listing_kit	lib/mod/clock/catalog/tests/listing_kit.c		{}
-1	0	plain-char-arithmetic	//lib/mod/endpoints:bench	lib/mod/endpoints/tests/endpoints_rows.c		{}
-2	0	plain-char-arithmetic	//lib/rt/evwire:evwire	lib/rt/evwire/src/evwire_names.c		{}
-1	0	plain-char-arithmetic	//lib/view/argcode:argcode	lib/view/argcode/src/argcode_codes.c		{}
-3	0	plain-char-arithmetic	//lib/view/argcode:argcode	lib/view/argcode/src/argcode_common.c		{}
-2	0	plain-char-arithmetic	//lib/view/argcode:argcode	lib/view/argcode/src/argcode_eik.c		{}
-2	0	plain-char-arithmetic	//lib/view/argcode:argcode	lib/view/argcode/src/argcode_iban.c		{}
-1	0	plain-char-arithmetic	//lib/view/argcode:argcode	lib/view/argcode/src/argcode_labels.c		{}
-1	0	plain-char-arithmetic	//lib/view/argcode:kit	lib/view/argcode/tests/kit.c		{}
-2	0	plain-char-arithmetic	//lib/view/argday:argday	lib/view/argday/src/argday_clock.c		{}
-2	0	plain-char-arithmetic	//lib/view/argnum:argnum	lib/view/argnum/src/argnum_digits.c		{}
-1	0	plain-char-arithmetic	//lib/view/argnum:argnum	lib/view/argnum/src/argnum_rates.c		{}
-2	0	plain-char-arithmetic	//lib/view/argpick:argpick	lib/view/argpick/src/argpick_numbers.c		{}
-3	0	plain-char-arithmetic	//lib/view/argpick:argpick	lib/view/argpick/src/argpick_series.c		{}
-1	0	plain-char-arithmetic	//lib/view/argpick:argpick	lib/view/argpick/src/argpick_words.c		{}
-2	0	plain-char-arithmetic	//lib/view/args:args	lib/view/args/src/args_shown.c		{}
-4	0	plain-char-arithmetic	//lib/view/argtext:argtext	lib/view/argtext/src/argtext_common.c		{}
-2	0	plain-char-arithmetic	//lib/view/argtext:argtext	lib/view/argtext/src/argtext_ids.c		{}
-2	0	plain-char-arithmetic	//lib/view/argtext:argtext	lib/view/argtext/src/argtext_tags.c		{}
-1	0	plain-char-arithmetic	//lib/view/caller:caller	lib/view/caller/src/caller_email.c		{}
 6	0	plain-char-arithmetic	//systems/money/bank/bank_ask:model	systems/money/bank/bank_ask/tests/bank_ask_model_request.c		{}
 4	0	plain-char-arithmetic	//systems/money/bank/payreq:model	systems/money/bank/payreq/tests/payreq_model.c		{}
 2	0	plain-char-arithmetic	//systems/money/bank/wallet:model	systems/money/bank/wallet/tests/wallet_model_check.c		{}
@@ -1303,14 +1202,11 @@
 1	0	plain-integer-type	//apps/demo/exit:demo_bench	apps/demo/exit/bench/bench.h	bench_refold	{"type":"int","where":"return"}
 1	0	plain-integer-type	//apps/demo/exit:demo_bench	apps/demo/exit/bench/bench.h	bench_sync_probe	{"type":"int","where":"return"}
 1	0	plain-integer-type	//apps/demo/exit:demo_bench	lib/io/posix_fs/posix_fs.h	dir_fd	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/base/core:core	lib/base/core/parse.h	core_parse_hex_nibble	{"type":"int","where":"return"}
-1	0	plain-integer-type	//lib/base/core:core	lib/base/core/src/parse.c	core_parse_hex_nibble	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/drv/blobs:blobs	gate/third_party/mbedtls/gate_mbedtls_config.h	mbedtls_gate_time_unset	{"type":"long","where":"return"}
 1	0	plain-integer-type	//lib/drv/blobs:blobs_kit	gate/third_party/mbedtls/gate_mbedtls_config.h	mbedtls_gate_time_unset	{"type":"long","where":"return"}
 1	0	plain-integer-type	//lib/drv/root:root	lib/io/posix_fs/posix_fs.h	dir_fd	{"type":"int","where":"member"}
 1	0	plain-integer-type	//lib/drv/root:root	lib/io/posix_net/posix_net.h	pnet_fd	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/drv/root:root	lib/io/posix_net/posix_net.h	pnet_wait#param2	{"type":"unsigned int","where":"param"}
-1	0	plain-integer-type	//lib/fmt/cred:cred	lib/base/core/parse.h	core_parse_hex_nibble	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/fmt/cred:cred	lib/fmt/httpdef/httpdef.h	aux	{"type":"unsigned int","where":"member"}
 1	0	plain-integer-type	//lib/fmt/cred:cred	lib/fmt/httpdef/httpdef.h	err	{"type":"int","where":"member"}
 1	0	plain-integer-type	//lib/fmt/cred:cred	lib/fmt/httpdef/httpdef.h	flags	{"type":"unsigned int","where":"member"}
@@ -1325,7 +1221,6 @@
 1	0	plain-integer-type	//lib/fmt/httpchunk:httpchunk	lib/fmt/httpdef/httpdef.h	header_count	{"type":"unsigned int","where":"member"}
 1	0	plain-integer-type	//lib/fmt/httpchunk:httpchunk	lib/fmt/httpdef/httpdef.h	state	{"type":"int","where":"member"}
 1	0	plain-integer-type	//lib/fmt/httpchunk:httpchunk	lib/fmt/httpdef/httpdef.h	status	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/httphdr:httphdr	lib/base/core/parse.h	core_parse_hex_nibble	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/fmt/httphdr:httphdr	lib/fmt/httpdef/httpdef.h	aux	{"type":"unsigned int","where":"member"}
 1	0	plain-integer-type	//lib/fmt/httphdr:httphdr	lib/fmt/httpdef/httpdef.h	err	{"type":"int","where":"member"}
 1	0	plain-integer-type	//lib/fmt/httphdr:httphdr	lib/fmt/httpdef/httpdef.h	flags	{"type":"unsigned int","where":"member"}
@@ -1350,22 +1245,17 @@
 1	0	plain-integer-type	//lib/fmt/httpresp:httpresp	lib/fmt/httphdr/httphdr.h	status	{"type":"int","where":"member"}
 1	0	plain-integer-type	//lib/fmt/httpsrv:httpsrv	lib/fmt/httpsrv/src/internal.h	hs_hex_value	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/fmt/httpsrv:httpsrv	lib/fmt/httpsrv/src/lex.c	hs_hex_value	{"type":"int","where":"return"}
-1	0	plain-integer-type	//lib/fmt/jlex:jlex	lib/base/core/parse.h	core_parse_hex_nibble	{"type":"int","where":"return"}
-1	0	plain-integer-type	//lib/fmt/jnum:jnum	lib/base/core/parse.h	core_parse_hex_nibble	{"type":"int","where":"return"}
-1	0	plain-integer-type	//lib/fmt/jstr:jstr	lib/base/core/parse.h	core_parse_hex_nibble	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/fmt/mcpwrap:wrapkit	lib/fmt/mcpwrap/tests/wrapkit.c	admissions	{"type":"unsigned int","where":"object"}
 1	0	plain-integer-type	//lib/fmt/mcpwrap:wrapkit	lib/fmt/mcpwrap/tests/wrapkit.c	wrapkit_admissions	{"type":"unsigned int","where":"return"}
 2	0	plain-integer-type	//lib/fmt/mcpwrap:wrapkit	lib/fmt/mcpwrap/tests/wrapkit.c	wrapkit_note_admission	{"type":"unsigned int","where":"return"}
 1	0	plain-integer-type	//lib/fmt/mcpwrap:wrapkit	lib/fmt/mcpwrap/tests/wrapkit.h	wrapkit_admissions	{"type":"unsigned int","where":"return"}
 1	0	plain-integer-type	//lib/fmt/mcpwrap:wrapkit	lib/fmt/mcpwrap/tests/wrapkit_server.c	wrapkit_note_admission	{"type":"unsigned int","where":"return"}
-1	0	plain-integer-type	//lib/fmt/pct:pct	lib/base/core/parse.h	core_parse_hex_nibble	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/fmt/pct:pct	lib/fmt/httpdef/httpdef.h	aux	{"type":"unsigned int","where":"member"}
 1	0	plain-integer-type	//lib/fmt/pct:pct	lib/fmt/httpdef/httpdef.h	err	{"type":"int","where":"member"}
 1	0	plain-integer-type	//lib/fmt/pct:pct	lib/fmt/httpdef/httpdef.h	flags	{"type":"unsigned int","where":"member"}
 1	0	plain-integer-type	//lib/fmt/pct:pct	lib/fmt/httpdef/httpdef.h	header_count	{"type":"unsigned int","where":"member"}
 1	0	plain-integer-type	//lib/fmt/pct:pct	lib/fmt/httpdef/httpdef.h	state	{"type":"int","where":"member"}
 1	0	plain-integer-type	//lib/fmt/pct:pct	lib/fmt/httpdef/httpdef.h	status	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/fmt/url:url	lib/base/core/parse.h	core_parse_hex_nibble	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/fmt/url:url	lib/fmt/httpdef/httpdef.h	aux	{"type":"unsigned int","where":"member"}
 1	0	plain-integer-type	//lib/fmt/url:url	lib/fmt/httpdef/httpdef.h	err	{"type":"int","where":"member"}
 1	0	plain-integer-type	//lib/fmt/url:url	lib/fmt/httpdef/httpdef.h	flags	{"type":"unsigned int","where":"member"}
@@ -1529,16 +1419,6 @@
 1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_bench.c	members_bench_only_refused	{}
 1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_bench.c	members_bench_open	{}
 1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_direct.c	members_bench_direct	{}
-1	0	side-effect-in-condition	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_scenario.c		{}
-1	0	side-effect-in-condition	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_walk.c		{}
-1	0	side-effect-in-condition	//lib/drv/clock:clock_kit	lib/drv/clock/tests/kit_host.c		{}
-1	0	side-effect-in-condition	//lib/drv/secrets:secrets_fuzz_kit	lib/drv/secrets/tests/secrets_fuzz_model.c		{}
-1	0	side-effect-in-condition	//lib/fmt/jlex:jlex	lib/fmt/jlex/src/jlex.c		{}
-1	0	side-effect-in-condition	//lib/mod/mcpserve:bench	lib/mod/mcpserve/tests/mcpserve_bench.c		{}
-1	0	side-effect-in-condition	//lib/mod/outcall:bench	lib/mod/outcall/tests/outcall_bench.c		{}
-1	0	side-effect-in-condition	//lib/mod/signin:bench	lib/mod/signin/tests/signin_bench.c		{}
-2	0	side-effect-in-condition	//lib/rt/evhost:fuzz_kit	lib/rt/evhost/tests/fuzz_fill.c		{}
-1	0	side-effect-in-condition	//lib/rt/evreplay:replay_kit	lib/rt/evreplay/tests/replay_host.c		{}
 2	0	side-effect-in-condition	//systems/front/notify/notify_view:bench	systems/front/notify/notify_view/tests/notify_view_bench.c		{}
 1	0	side-effect-in-condition	//systems/front/notify/notify_view:model	systems/front/notify/notify_view/tests/notify_view_model_text.c		{}
 1	0	side-effect-in-condition	//systems/front/system:golden	systems/front/system/tests/golden_rows.c		{}

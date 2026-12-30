@@ -1,0 +1,4 @@
+[module."//systems/posting/editorial/goes_out:goes_out"]
+callbacks = [
+    "goes_out_facts.refuses",
+]

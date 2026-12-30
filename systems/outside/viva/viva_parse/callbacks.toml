@@ -1,0 +1,12 @@
+[module."//systems/outside/viva/viva_parse:fuzzkit"]
+callbacks = [
+    "ev_fold.fold",
+    "ev_handler.handle",
+]
+
+[module."//systems/outside/viva/viva_parse:viva_parse"]
+callbacks = [
+    "viva_parse_rows.field",
+    "viva_parse_rows.row_end",
+    "viva_parse_rows.row_start",
+]
