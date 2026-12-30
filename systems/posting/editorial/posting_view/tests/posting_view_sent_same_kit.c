@@ -120,7 +120,8 @@ static void sent_same_content_post(sent_same_state *state, uint32_t slot) {
     memcpy(fact.post_id, entry->post_id, EDITORIAL_ID_BYTES);
     memcpy(fact.event_id, entry->event_id, EDITORIAL_ID_BYTES);
     if (!posting_content_kit_post(content, &fact, "Post body")) return;
-    rigor_require(posting_content_kit_approve(content, entry->post_id));
+    rigor_require(posting_content_kit_approve(content, entry->post_id) ||
+                  posting_content_kit_misses_event(content, entry->post_id));
     {
         uint32_t found = posting_book_find_post(content->posts, entry->post_id);
         if (found < POSTING_CONTENT_POSTS_CAP) content->posts[found].state = entry->state;

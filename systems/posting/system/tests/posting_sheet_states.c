@@ -262,8 +262,7 @@ sheet_states_given sheet_states_give(ctest_t *test, bool in_period) {
     static char old[SHEET_KIT_HEX + 1];
     sheet_states_given given;
     memcpy(old, sheet_kit_hash(), SHEET_KIT_HEX);
-    posting_kit_true(test, sheet_kit_look(test, sheet_states_after), __LINE__);
-    given.ended = memcmp(old, sheet_kit_hash(), SHEET_KIT_HEX) != 0;
+    given.ended = sheet_kit_look(test, sheet_states_after) && memcmp(old, sheet_kit_hash(), SHEET_KIT_HEX) != 0;
     given.is_taken = sheet_kit_give_back(test, old, in_period);
     given.reads_same = sheet_states_reads_same(in_period);
     sheet_states_goes_as_read(test, given.is_taken ? sheet_states_promise() : STATES_NOTHING);

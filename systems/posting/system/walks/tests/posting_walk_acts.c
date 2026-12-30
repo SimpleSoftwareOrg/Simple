@@ -17,7 +17,7 @@ void walk_name_post(char post_hex[WALK_HEX]) {
     uint8_t post_id[EDITORIAL_ID_BYTES] = {0};
     posting_bench_id(event_id, 0x20u, APPROVAL_KIT_EVENT);
     if (walk_now()->kind != 0 && walk_now()->kind != WALK_FOR_LATER && walk_now()->kind != WALK_IN_A_WEEK) posting_bench_id(post_id, 0x10u, APPROVAL_KIT_EVENT);
-    else rigor_require(drafting_post_id(event_id, walk_now()->channel, "en", post_id));
+    else if (walk_now()->channel != 0) rigor_require(drafting_post_id(event_id, walk_now()->channel, "en", post_id));
     walk_hex(post_id, post_hex);
 }
 

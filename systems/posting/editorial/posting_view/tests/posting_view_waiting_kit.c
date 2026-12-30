@@ -11,10 +11,18 @@
 static schedule_state posting_view_wait_kit_schedule;
 static posting_view_order posting_view_wait_kit_order;
 
-bool posting_view_wait_kit_open(posting_view_bench *bench) {
+static bool posting_view_wait_kit_zone(void) {
     rules_zone_set zone = {.std_offset_s = 0, .dst_offset_s = 0};
-    if (!posting_view_bench_open(bench)) return false;
     return rules_apply_zone(posting_view_bench_rules(), &zone) == RULES_OK;
+}
+
+bool posting_view_wait_kit_open(posting_view_bench *bench) {
+    return posting_view_bench_open(bench) && posting_view_wait_kit_zone();
+}
+
+void posting_view_wait_kit_again(posting_view_bench *bench) {
+    posting_view_bench_reset_facts(bench);
+    rigor_require(posting_view_wait_kit_zone());
 }
 
 bool posting_view_wait_kit_render(posting_view_bench *bench, uint32_t offset, uint16_t limit) {

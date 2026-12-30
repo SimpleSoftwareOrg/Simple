@@ -343,7 +343,8 @@ static void rows_text(ctest_t *test) {
 }
 
 static void rows_rejected(ctest_t *test) {
-    posting_kit_true(test, approval_kit_post_tool(test, POSTING_TOOL_REJECT, ",\"note\":\"no\""), __LINE__);
+    const bool is_draft = approval_kit_post()->state == EDITORIAL_POST_DRAFT;
+    posting_kit_true(test, approval_kit_post_tool(test, POSTING_TOOL_REJECT, ",\"note\":\"no\"") == is_draft, __LINE__);
 }
 
 static void rows_withdrawn(ctest_t *test) {

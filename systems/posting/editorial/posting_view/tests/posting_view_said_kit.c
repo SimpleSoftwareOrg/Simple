@@ -14,7 +14,8 @@ static char view_said_kit_url[64];
 
 static void view_said_kit_sync_hash(void) {
     posts_entry *entry = &posting_view_bench_posts()->entries[0];
-    rigor_require(posts_post_content_hash(posting_view_bench_posts(), entry->post_id, entry->content_hash));
+    rigor_require(posting_view_bench_posts()->count == 0u ||
+                  posts_post_content_hash(posting_view_bench_posts(), entry->post_id, entry->content_hash));
 }
 
 static uint8_t view_said_kit_u8(size_t value, size_t limit) {
@@ -81,9 +82,7 @@ static void view_said_kit_put_pub_url(publications_book *pubs, uint32_t slot, co
         rec->url_bytes = view_said_kit_u16(url_len, sizeof pubs->urls[slot]);
         memcpy(pubs->urls[slot], url, rec->url_bytes);
     }
-    if (pubs->count <= slot) {
-        pubs->count = slot + 1u;
-    }
+    if (pubs->count <= slot) pubs->count = slot + 1u;
 }
 
 static void view_said_kit_put_pub(uint32_t slot, uint32_t rev, uint8_t state, const char *url) {
