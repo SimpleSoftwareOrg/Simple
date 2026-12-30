@@ -7,6 +7,8 @@
 
 enum { FLAG_WORDS = 2 };
 
+static const char USAGE[] = "--app-dir FOLDER is missing, usage: serve --app-dir FOLDER --dir D --port P";
+
 static rootload_next next_one;
 
 static int32_t refuse(const char *program, const char *sentence, int32_t code) {
@@ -55,10 +57,11 @@ int32_t rootload_main(const rootload_host *host, int32_t count, char **words) {
     const rootswap_port port = rootload_next_port(&next_one);
     const char *refusal;
     root_words given;
+    close_memory(host->program);
     next_one = (rootload_next){.host = host};
     next_one.place = (rootload_place){.own_allowed = host->own_folder_allowed};
     next_one.place.folder = take_folder(&count, words);
-    if (next_one.place.folder == NULL) return refuse(host->program, "--app-dir FOLDER is missing", ROOT_EXIT_USAGE);
+    if (next_one.place.folder == NULL) return refuse(host->program, USAGE, ROOT_EXIT_USAGE);
     given = (root_words){.count = count, .words = words};
     refusal = load_answer(&given);
     if (refusal == NULL) refusal = rootload_first(&next_one);
