@@ -282,7 +282,8 @@ static const unsigned char *nth_output(uint16_t kind, uint32_t nth, ev_head *hea
     for (uint32_t index = 0; index < evtest_output_count(&kit.bench); index++) {
         const unsigned char *payload = NULL;
         if (!evtest_output(&kit.bench, index, head, &payload) || head->kind != kind) continue;
-        if (seen++ == nth) return payload;
+        if (seen == nth) return payload;
+        seen++;
     }
     return NULL;
 }

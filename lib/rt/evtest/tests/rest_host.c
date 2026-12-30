@@ -155,7 +155,8 @@ static bool keep_record(void *context, const rawfile_record *record) {
     bool stepped = record->type == RAWFILE_EVENT || record->type == RAWFILE_RECEIVED;
     if (!stepped || record->system != (uint32_t)walk->system + 1u) return true;
     if (walk->count >= walk->cap || record->head.len > REST_PAYLOAD_CAP) return false;
-    kept = &walk->records[walk->count++];
+    kept = &walk->records[walk->count];
+    walk->count++;
     memset(kept, 0, sizeof *kept);
     kept->type = record->type;
     kept->source = record->type == RAWFILE_RECEIVED ? record->origin.seq : 0;

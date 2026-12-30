@@ -76,7 +76,8 @@ static void put_group(size_t *len, const uint8_t *bytes, size_t count) {
     }
     for (size_t index = 0; index < count + 1; index++) {
         size_t shift = (GROUP_BYTES * BYTE_BITS) - SEXTET_BITS * (index + 1);
-        g_encoded[(*len)++] = url_alphabet[(bits >> shift) & SEXTET_MASK];
+        g_encoded[*len] = url_alphabet[(bits >> shift) & SEXTET_MASK];
+        (*len)++;
     }
 }
 

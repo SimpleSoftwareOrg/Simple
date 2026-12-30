@@ -32,7 +32,8 @@ static bool keep_record(void *context, const rawfile_record *record) {
     pair_note note = {.value = 0};
     if (state->count >= KIT_RECORDS) return false;
     keep_told(&kit_told[state->count], record);
-    kept = &kit_records[state->count++];
+    kept = &kit_records[state->count];
+    state->count++;
     *kept = (kit_record){.type = record->type, .kind = record->head.kind, .size = record->size};
     kept->system = record->system == 0 ? EVHOST_NONE : testfit_u16(record->system - 1u);
     kept->seq = record->head.seq;

@@ -142,11 +142,13 @@ static uint16_t loop_bindings(void) {
     uint16_t count = 0;
     for (uint16_t index = 0; index < clock_kit_set.binding_count; index++) {
         if (clock_kit_set.bindings[index].wake_kind == 0) continue;
-        loop_rows[count++] = (drv_binding){.system = clock_kit_set.bindings[index].system,
-                                           .kind = clock_kit_set.bindings[index].wake_kind, .driver = 0};
+        loop_rows[count] = (drv_binding){.system = clock_kit_set.bindings[index].system,
+                                         .kind = clock_kit_set.bindings[index].wake_kind, .driver = 0};
+        count++;
     }
     for (uint16_t system = 0; system < KIT_SYSTEMS; system++) {
-        loop_rows[count++] = (drv_binding){.system = system, .kind = EV_KIND_STEP_REFUSED, .driver = 0};
+        loop_rows[count] = (drv_binding){.system = system, .kind = EV_KIND_STEP_REFUSED, .driver = 0};
+        count++;
     }
     if (clock_kit_set.beside.take == NULL) return count;
     loop_rows[count] = (drv_binding){.system = BAND, .kind = BEAT_WAKE, .driver = 1};
@@ -294,7 +296,8 @@ const clock_tick *kit_tick_at(uint8_t binding, uint32_t position) {
     uint32_t seen = 0;
     for (uint32_t index = 0; index < kit_tick_count; index++) {
         if (kit_ticks[index].binding != binding) continue;
-        if (seen++ == position) return &kit_ticks[index].tick;
+        if (seen == position) return &kit_ticks[index].tick;
+        seen++;
     }
     return &none;
 }

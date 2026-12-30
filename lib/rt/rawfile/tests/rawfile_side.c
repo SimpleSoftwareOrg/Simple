@@ -106,7 +106,8 @@ bool side_read(ports_kfs_t port, core_str_t side_name, side_walk *walk) {
     while (start < walk->size) {
         uint64_t next;
         if (walk->count < SIDE_RECORDS_MAX && whole_at(walk->size, start, &record)) {
-            walk->records[walk->count++] = record;
+            walk->records[walk->count] = record;
+            walk->count++;
             start += SIDE_HEAD_BYTES + record.length;
             continue;
         }

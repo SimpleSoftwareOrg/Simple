@@ -46,7 +46,8 @@ static core_str_t path_of(const edgekit_form *form) {
         return (core_str_t){g_path, form->path_bytes < HTTP_PATH_MAX ? form->path_bytes : HTTP_PATH_MAX};
     }
     for (const char *place = strchr(form->line, ' ') + 1; *place != ' ' && *place != '?'; place++) {
-        g_path[len++] = *place;
+        g_path[len] = *place;
+        len++;
     }
     return (core_str_t){g_path, len};
 }

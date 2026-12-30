@@ -151,10 +151,12 @@ plis_rc_t plis_wait(plis_t *p, uint32_t timeout_ms) {
     }
     int fds[1u + PLIS_ROOM_CONN];
     size_t n = 0u;
-    fds[n++] = p->lfd;
+    fds[n] = p->lfd;
+    n++;
     for (uint32_t i = 0; i < PLIS_ROOM_CONN; i++) {
         if (p->fd[i] >= 0) {
-            fds[n++] = p->fd[i];
+            fds[n] = p->fd[i];
+            n++;
         }
     }
     if (timeout_ms > 0) reqtime_waiting(p->times);
@@ -169,11 +171,13 @@ plis_rc_t plis_wait(plis_t *p, uint32_t timeout_ms) {
 static size_t watched_fds(const plis_t *p, uint32_t watch, int *fds) {
     size_t count = 0u;
     if ((watch & PLIS_WATCH_LISTENER) != 0u) {
-        fds[count++] = p->lfd;
+        fds[count] = p->lfd;
+        count++;
     }
     for (uint32_t slot = 0; slot < PLIS_ROOM_CONN; slot++) {
         if ((watch & (1u << slot)) != 0u && p->fd[slot] >= 0) {
-            fds[count++] = p->fd[slot];
+            fds[count] = p->fd[slot];
+            count++;
         }
     }
     return count;

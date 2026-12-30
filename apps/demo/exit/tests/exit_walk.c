@@ -46,7 +46,8 @@ static bool keep_record(void *context, const rawfile_record *record) {
     kept->origin = record->origin;
     kept->origin.system = record->origin.system == 0 ? EXIT_NONE : testfit_u16(record->origin.system - 1u);
     if (record->payload != NULL) memcpy(kept->payload, record->payload, kept->len < EXIT_PAYLOAD_COPY ? kept->len : EXIT_PAYLOAD_COPY);
-    index_record(state->count++);
+    index_record(state->count);
+    state->count++;
     return true;
 }
 

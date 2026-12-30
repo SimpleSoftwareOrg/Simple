@@ -110,7 +110,8 @@ static int64_t sys_accept(void *context, int handle) {
     socket_kit_net[next_arrival].accepted = true;
     socket_kit_net[next_arrival].accepted_ms = now_ms();
     moves++;
-    return NET_FIRST_FD + (int64_t)next_arrival++;
+    next_arrival++;
+    return NET_FIRST_FD + (int64_t)next_arrival - 1;
 }
 
 static int64_t sys_recv(void *context, int handle, void *buffer, size_t cap) {
@@ -278,7 +279,8 @@ void net_died(void) {
 net_conn *net_arrive(uint64_t at_ms) {
     net_conn *conn;
     if (kit_net_count >= NET_CONNS) return NULL;
-    conn = &socket_kit_net[kit_net_count++];
+    conn = &socket_kit_net[kit_net_count];
+    kit_net_count++;
     memset(&conn->chunk_count, 0, sizeof *conn - offsetof(net_conn, chunk_count));
     conn->arrive_ms = at_ms;
     conn->end_ms = UINT64_MAX;

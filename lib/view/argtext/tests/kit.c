@@ -32,8 +32,10 @@ const char *kit_filled(const char *name, char fill, size_t count) {
     size_t name_len = strlen(name);
     size_t used = 0;
     if (name_len + count + 7 > sizeof kit_json) return "{}";
-    kit_json[used++] = '{';
-    kit_json[used++] = '"';
+    kit_json[used] = '{';
+    used++;
+    kit_json[used] = '"';
+    used++;
     memcpy(kit_json + used, name, name_len);
     used += name_len;
     memcpy(kit_json + used, "\":\"", 3);

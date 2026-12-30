@@ -77,7 +77,8 @@ static void decode_into(core_str_t text, uint8_t *out) {
         held += SEXTET_BITS;
         if (held >= BYTE_BITS) {
             held -= BYTE_BITS;
-            out[written++] = (bits >> held) & UINT8_MAX;
+            out[written] = (bits >> held) & UINT8_MAX;
+            written++;
             bits &= (1u << held) - 1u;
         }
     }

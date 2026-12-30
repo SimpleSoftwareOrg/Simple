@@ -54,7 +54,9 @@ static bool kept_bytes(args_reader *reader, core_str_t trimmed, size_t length, c
     copy = core_arena_alloc(reader->arena, length, 1);
     if (copy == NULL) return false;
     for (size_t index = 0; index < trimmed.len; index++) {
-        if (trimmed.ptr[index] != '\r') copy[written++] = trimmed.ptr[index];
+        if (trimmed.ptr[index] == '\r') continue;
+        copy[written] = trimmed.ptr[index];
+        written++;
     }
     *value = (core_str_t){copy, length};
     return true;

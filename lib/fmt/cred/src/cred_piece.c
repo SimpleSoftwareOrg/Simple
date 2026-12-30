@@ -96,13 +96,14 @@ static bool run_reaches_minimum(cred_run *run, unsigned char symbol) {
 
 static bool diagonal_shares(const cred_piece *piece, core_str_t secret, uint64_t text_at, uint64_t secret_at) {
     cred_run run = {0, 0, 0};
-    for (; text_at < piece->symbols && secret_at < secret.len; text_at++, secret_at++) {
+    for (; text_at < piece->symbols && secret_at < secret.len; secret_at++) {
         unsigned char symbol = (unsigned char)secret.ptr[secret_at];
         if (piece_symbol(piece, text_at) != symbol) {
             run = (cred_run){0, 0, 0};
         } else if (run_reaches_minimum(&run, symbol)) {
             return true;
         }
+        text_at++;
     }
     return false;
 }

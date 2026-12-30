@@ -95,8 +95,11 @@ static bool fake_take(void *self, const evhost_delivery *delivery) {
     check_first_offer();
     remember(driver, delivery);
     spin_again(driver, delivery);
-    if (take_log_count < TURN_LOG) take_held_log[take_log_count] = holding_mask();
-    if (take_log_count < TURN_LOG) take_log[take_log_count++] = driver->number;
+    if (take_log_count < TURN_LOG) {
+        take_held_log[take_log_count] = holding_mask();
+        take_log[take_log_count] = driver->number;
+        take_log_count++;
+    }
     if (driver->answer_again && delivery->again) {
         evhost_input input = fx_input(CALM, ACT_QUIET, UNKNOWN_BASE + delivery->head.seq, &ask);
         driver->last_push = drv_inlet_push(&driver->inlet, &input);
@@ -149,7 +152,10 @@ static void fake_turn(void *self, const drv_turn *turn) {
     if (driver->number == 0 && fake_turn_hook != NULL) fake_turn_hook();
     driver->turns[driver->turn_count % FAKE_TURNS] = *turn;
     driver->turn_count++;
-    if (turn_log_count < TURN_LOG) turn_log[turn_log_count++] = driver->number;
+    if (turn_log_count < TURN_LOG) {
+        turn_log[turn_log_count] = driver->number;
+        turn_log_count++;
+    }
     fx_advance(driver->spend_ms);
     driver->last_push = drv_inlet_retry(&driver->inlet);
     if (driver->last_push == DRV_PUSHED) push_script(driver);

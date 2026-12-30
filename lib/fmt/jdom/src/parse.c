@@ -273,7 +273,8 @@ static json_err_t close_container(json_parser_t *p) {
         }
         items = w;
         for (ch = c->u.c.first; ch != NULL; ch = ch->next) {
-            *w++ = ch;
+            *w = ch;
+            w++;
         }
     }
     c->u.c.items = items;
