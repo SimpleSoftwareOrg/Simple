@@ -193,6 +193,59 @@ static void t_the_events_after_one_are_the_rest_of_the_list(ctest_t *test) {
     CHECK_EQ_U64(test, found[7].identity[15], 25);
 }
 
+static void t_a_moved_started_event_stands_on_its_calendar_night(ctest_t *test) {
+    CHECK(test, shifts_bench_scene());
+    CHECK(test, bench_frozen(1, 3, shifts_bench_start(1), shifts_bench_start(1) + 7 * BENCH_HOUR));
+    CHECK(test, bench_event(1, shifts_bench_start(2), shifts_bench_start(2) + 8 * BENCH_HOUR));
+    CHECK(test, bench_frozen(3, 3, shifts_bench_start(1), shifts_bench_start(1) + 5 * BENCH_HOUR));
+    CHECK(test, bench_commit_calendar());
+    CHECK_EQ_U64(test, between(shifts_bench_start(1), shifts_bench_start(2), 8), 1);
+    CHECK_EQ_U64(test, found[0].identity[15], 3);
+    CHECK_EQ_U64(test, found[0].calendar == NULL, 1);
+    CHECK_EQ_U64(test, between(shifts_bench_start(2), shifts_bench_start(3), 8), 2);
+    CHECK_EQ_U64(test, found[0].identity[15], 1);
+    CHECK_EQ_I64(test, found[0].start_utc, shifts_bench_start(1));
+    CHECK_EQ_I64(test, found[0].calendar->core.start_utc, shifts_bench_start(2));
+    CHECK_EQ_U64(test, found[1].identity[15], 2);
+}
+
+static void setup_moved_page(void) {
+    int64_t third = shifts_bench_start(3);
+    (void)shifts_bench_scene();
+    (void)bench_event(10, third + 100, third + 160);
+    (void)bench_frozen(11, 3, shifts_bench_start(1), shifts_bench_start(1) + 60);
+    (void)bench_event(11, third + 50, third + 110);
+    (void)bench_frozen(12, 3, shifts_bench_start(5), shifts_bench_start(5) + 60);
+    (void)bench_event(12, third + 50, third + 110);
+    (void)bench_frozen(13, 3, third + 60, third + 120);
+    (void)bench_frozen(14, 3, third + 10, third + 70);
+    (void)bench_event(14, third + 200, third + 260);
+    (void)bench_event(15, third + 150, third + 210);
+    (void)bench_commit_calendar();
+}
+
+static void t_moved_started_events_page_once_in_calendar_order(ctest_t *test) {
+    shifts_reader reader = shifts_bench_reader();
+    shifts_event last;
+    shifts_range range = {.after = &last, .span = {.from_utc = shifts_bench_start(3), .to_utc = shifts_bench_start(4)}};
+    setup_moved_page();
+    CHECK_EQ_U64(test, between(shifts_bench_start(1), shifts_bench_start(2), 8), 1);
+    CHECK_EQ_U64(test, between(shifts_bench_start(5), shifts_bench_start(6), 8), 0);
+    CHECK_EQ_U64(test, between(shifts_bench_start(3), shifts_bench_start(4), 2), 6);
+    CHECK_EQ_U64(test, found[0].identity[15], 11);
+    CHECK_EQ_U64(test, found[1].identity[15], 12);
+    last = found[1];
+    CHECK_EQ_U64(test, shifts_events_after(&reader, &range, found, 2), 4);
+    CHECK_EQ_U64(test, found[0].identity[15], 13);
+    CHECK_EQ_U64(test, found[1].identity[15], 10);
+    last = found[1];
+    CHECK_EQ_U64(test, shifts_events_after(&reader, &range, found, 2), 2);
+    CHECK_EQ_U64(test, found[0].identity[15], 15);
+    CHECK_EQ_U64(test, found[1].identity[15], 14);
+    last = found[1];
+    CHECK_EQ_U64(test, shifts_events_after(&reader, &range, found, 2), 0);
+}
+
 CTEST_SUITE("shifts_select",
     {"view_orders_by_position_then_slot_with_times_and_pay", t_view_orders_by_position_then_slot_with_times_and_pay},
     {"view_cuts_at_16_and_keeps_the_row_backed_shifts", t_view_cuts_at_16_and_keeps_the_row_backed_shifts},
@@ -201,6 +254,8 @@ CTEST_SUITE("shifts_select",
     {"events_between_orders_by_start_then_id_and_counts_past_cap",
      t_events_between_orders_by_start_then_id_and_counts_past_cap},
     {"the_events_after_one_are_the_rest_of_the_list", t_the_events_after_one_are_the_rest_of_the_list},
+    {"a_moved_started_event_stands_on_its_calendar_night", t_a_moved_started_event_stands_on_its_calendar_night},
+    {"moved_started_events_page_once_in_calendar_order", t_moved_started_events_page_once_in_calendar_order},
     {"events_between_reads_a_crowded_calendar", t_events_between_reads_a_crowded_calendar},
     {"sixty_events_in_sixty_days_are_counted", t_sixty_events_in_sixty_days_are_counted},
     {"default_series_orders_by_since_then_id", t_default_series_orders_by_since_then_id},

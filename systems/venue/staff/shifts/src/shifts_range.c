@@ -12,8 +12,14 @@ typedef struct range_state {
     size_t count;
 } range_state;
 
+static int64_t event_night_start(const shifts_event *event) {
+    return event->calendar == NULL ? event->start_utc : event->calendar->core.start_utc;
+}
+
 static bool event_before(const shifts_event *left, const shifts_event *right) {
-    if (left->start_utc != right->start_utc) return left->start_utc < right->start_utc;
+    int64_t left_start = event_night_start(left);
+    int64_t right_start = event_night_start(right);
+    if (left_start != right_start) return left_start < right_start;
     return memcmp(left->identity, right->identity, STAFF_ID_BYTES) < 0;
 }
 
@@ -23,7 +29,7 @@ static bool in_span(const venue_calendar_span *span, int64_t start_utc) {
 
 static void insert_event(range_state *range, const shifts_event *added) {
     size_t place = range->count < range->cap ? range->count : range->cap;
-    if (!in_span(&range->span, added->start_utc)) return;
+    if (!in_span(&range->span, event_night_start(added))) return;
     if (range->after != NULL && !event_before(range->after, added)) return;
     while (place > 0 && event_before(added, &range->out[place - 1u])) {
         if (place < range->cap) range->out[place] = range->out[place - 1u];
@@ -127,7 +133,7 @@ static void take_shifts_of(mine_state *mine, const shifts_event *event) {
 }
 
 static bool begins_in(const shifts_query *query, const shifts_event *event) {
-    int64_t start = event->calendar == NULL ? event->start_utc : event->calendar->core.start_utc;
+    int64_t start = event_night_start(event);
     if (query->event_from_utc == 0 && query->event_to_utc == 0) return true;
     return start >= query->event_from_utc && start < query->event_to_utc;
 }
