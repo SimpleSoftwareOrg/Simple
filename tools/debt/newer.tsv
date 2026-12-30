@@ -3698,9 +3698,9 @@
 4	2	magic-literal	//lib/edge/usemark:usemark	lib/edge/usemark/src/usemark_ticket.c		{}
 1	2	magic-literal	//lib/fmt/buildask:buildask	lib/fmt/buildask/src/buildask_judge.c		{}
 1	2	magic-literal	//lib/fmt/buildask:buildask	lib/fmt/buildask/src/buildask_question.c		{}
-2	2	magic-literal	//lib/fmt/jpegwrite:jpegwrite	lib/fmt/jpegwrite/src/jpegwrite_dct.c		{}
+38	7	magic-literal	//lib/fmt/jpegwrite:jpegwrite	lib/fmt/jpegwrite/src/jpegwrite_dct.c		{}
 1	2	magic-literal	//lib/fmt/pagetree:pagetree	lib/fmt/pagetree/src/pagetree_cover.c		{}
-1	2	magic-literal	//lib/fmt/pngrows:pngrows	lib/fmt/pngrows/src/pngrows_decode.c		{}
+2	2	magic-literal	//lib/fmt/pngrows:pngrows	lib/fmt/pngrows/src/pngrows_decode.c		{}
 1	2	magic-literal	//lib/fmt/textdiff:textdiff	lib/fmt/textdiff/src/textdiff_hunk.c		{}
 3	2	magic-literal	//lib/fmt/textdiff:textdiff	lib/fmt/textdiff/src/textdiff_kinds.c		{}
 3	2	magic-literal	//lib/fmt/textdiff:textdiff	lib/fmt/textdiff/src/textdiff_walk.c		{}

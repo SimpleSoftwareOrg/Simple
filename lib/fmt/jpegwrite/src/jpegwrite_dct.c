@@ -31,28 +31,6 @@ enum { JPEGWRITE_COEFFICIENT_MAX = 1023, JPEGWRITE_COEFFICIENT_NEGATIVE_MAX = 10
 
 enum { JPEGWRITE_PIXEL_RED, JPEGWRITE_PIXEL_GREEN, JPEGWRITE_PIXEL_BLUE };
 
-enum {
-    JPEGWRITE_SAMPLE_0,
-    JPEGWRITE_SAMPLE_1,
-    JPEGWRITE_SAMPLE_2,
-    JPEGWRITE_SAMPLE_3,
-    JPEGWRITE_SAMPLE_4,
-    JPEGWRITE_SAMPLE_5,
-    JPEGWRITE_SAMPLE_6,
-    JPEGWRITE_SAMPLE_7
-};
-
-enum {
-    JPEGWRITE_FREQUENCY_0,
-    JPEGWRITE_FREQUENCY_1,
-    JPEGWRITE_FREQUENCY_2,
-    JPEGWRITE_FREQUENCY_3,
-    JPEGWRITE_FREQUENCY_4,
-    JPEGWRITE_FREQUENCY_5,
-    JPEGWRITE_FREQUENCY_6,
-    JPEGWRITE_FREQUENCY_7
-};
-
 static const int64_t JPEGWRITE_DCT_SCALE_SQ = 268435456;
 
 static int32_t jpegwrite_clamp_byte(int32_t value) {
@@ -125,65 +103,65 @@ static int32_t jpegwrite_round_div(int64_t numerator, int64_t divisor) {
 
 static void jpegwrite_dct_col_even(const int64_t input[JPEGWRITE_BLOCK_SIDE],
                                    int64_t output[JPEGWRITE_BLOCK_SIDE]) {
-    int64_t even0 = input[JPEGWRITE_SAMPLE_0] + input[JPEGWRITE_SAMPLE_7];
-    int64_t even1 = input[JPEGWRITE_SAMPLE_1] + input[JPEGWRITE_SAMPLE_6];
-    int64_t even2 = input[JPEGWRITE_SAMPLE_2] + input[JPEGWRITE_SAMPLE_5];
-    int64_t even3 = input[JPEGWRITE_SAMPLE_3] + input[JPEGWRITE_SAMPLE_4];
+    int64_t even0 = input[0] + input[7];
+    int64_t even1 = input[1] + input[6];
+    int64_t even2 = input[2] + input[5];
+    int64_t even3 = input[3] + input[4];
     int64_t sum0 = even0 + even3;
     int64_t sum1 = even1 + even2;
     int64_t diff0 = even0 - even3;
     int64_t diff1 = even1 - even2;
-    output[JPEGWRITE_FREQUENCY_0] = (sum0 + sum1) * JPEGWRITE_DCT_C4;
-    output[JPEGWRITE_FREQUENCY_4] = (sum0 - sum1) * JPEGWRITE_DCT_C4;
-    output[JPEGWRITE_FREQUENCY_2] = (diff0 * JPEGWRITE_DCT_C2) + (diff1 * JPEGWRITE_DCT_C6);
-    output[JPEGWRITE_FREQUENCY_6] = (diff0 * JPEGWRITE_DCT_C6) - (diff1 * JPEGWRITE_DCT_C2);
+    output[0] = (sum0 + sum1) * JPEGWRITE_DCT_C4;
+    output[4] = (sum0 - sum1) * JPEGWRITE_DCT_C4;
+    output[2] = (diff0 * JPEGWRITE_DCT_C2) + (diff1 * JPEGWRITE_DCT_C6);
+    output[6] = (diff0 * JPEGWRITE_DCT_C6) - (diff1 * JPEGWRITE_DCT_C2);
 }
 
 static void jpegwrite_dct_col_odd(const int64_t input[JPEGWRITE_BLOCK_SIDE],
                                   int64_t output[JPEGWRITE_BLOCK_SIDE]) {
-    int64_t odd0 = input[JPEGWRITE_SAMPLE_0] - input[JPEGWRITE_SAMPLE_7];
-    int64_t odd1 = input[JPEGWRITE_SAMPLE_1] - input[JPEGWRITE_SAMPLE_6];
-    int64_t odd2 = input[JPEGWRITE_SAMPLE_2] - input[JPEGWRITE_SAMPLE_5];
-    int64_t odd3 = input[JPEGWRITE_SAMPLE_3] - input[JPEGWRITE_SAMPLE_4];
-    output[JPEGWRITE_FREQUENCY_1] = (odd0 * JPEGWRITE_DCT_C1) + (odd1 * JPEGWRITE_DCT_C3)
+    int64_t odd0 = input[0] - input[7];
+    int64_t odd1 = input[1] - input[6];
+    int64_t odd2 = input[2] - input[5];
+    int64_t odd3 = input[3] - input[4];
+    output[1] = (odd0 * JPEGWRITE_DCT_C1) + (odd1 * JPEGWRITE_DCT_C3)
         + (odd2 * JPEGWRITE_DCT_C5) + (odd3 * JPEGWRITE_DCT_C7);
-    output[JPEGWRITE_FREQUENCY_3] = (odd0 * JPEGWRITE_DCT_C3) - (odd1 * JPEGWRITE_DCT_C7)
+    output[3] = (odd0 * JPEGWRITE_DCT_C3) - (odd1 * JPEGWRITE_DCT_C7)
         - (odd2 * JPEGWRITE_DCT_C1) - (odd3 * JPEGWRITE_DCT_C5);
-    output[JPEGWRITE_FREQUENCY_5] = (odd0 * JPEGWRITE_DCT_C5) - (odd1 * JPEGWRITE_DCT_C1)
+    output[5] = (odd0 * JPEGWRITE_DCT_C5) - (odd1 * JPEGWRITE_DCT_C1)
         + (odd2 * JPEGWRITE_DCT_C7) + (odd3 * JPEGWRITE_DCT_C3);
-    output[JPEGWRITE_FREQUENCY_7] = (odd0 * JPEGWRITE_DCT_C7) - (odd1 * JPEGWRITE_DCT_C5)
+    output[7] = (odd0 * JPEGWRITE_DCT_C7) - (odd1 * JPEGWRITE_DCT_C5)
         + (odd2 * JPEGWRITE_DCT_C3) - (odd3 * JPEGWRITE_DCT_C1);
 }
 
 static void jpegwrite_dct_row_even(const int32_t input[JPEGWRITE_BLOCK_SIDE],
                                    int32_t output[JPEGWRITE_BLOCK_SIDE]) {
-    int32_t even0 = input[JPEGWRITE_SAMPLE_0] + input[JPEGWRITE_SAMPLE_7];
-    int32_t even1 = input[JPEGWRITE_SAMPLE_1] + input[JPEGWRITE_SAMPLE_6];
-    int32_t even2 = input[JPEGWRITE_SAMPLE_2] + input[JPEGWRITE_SAMPLE_5];
-    int32_t even3 = input[JPEGWRITE_SAMPLE_3] + input[JPEGWRITE_SAMPLE_4];
+    int32_t even0 = input[0] + input[7];
+    int32_t even1 = input[1] + input[6];
+    int32_t even2 = input[2] + input[5];
+    int32_t even3 = input[3] + input[4];
     int32_t sum0 = even0 + even3;
     int32_t sum1 = even1 + even2;
     int32_t diff0 = even0 - even3;
     int32_t diff1 = even1 - even2;
-    output[JPEGWRITE_FREQUENCY_0] = (sum0 + sum1) * JPEGWRITE_DCT_C4;
-    output[JPEGWRITE_FREQUENCY_4] = (sum0 - sum1) * JPEGWRITE_DCT_C4;
-    output[JPEGWRITE_FREQUENCY_2] = (diff0 * JPEGWRITE_DCT_C2) + (diff1 * JPEGWRITE_DCT_C6);
-    output[JPEGWRITE_FREQUENCY_6] = (diff0 * JPEGWRITE_DCT_C6) - (diff1 * JPEGWRITE_DCT_C2);
+    output[0] = (sum0 + sum1) * JPEGWRITE_DCT_C4;
+    output[4] = (sum0 - sum1) * JPEGWRITE_DCT_C4;
+    output[2] = (diff0 * JPEGWRITE_DCT_C2) + (diff1 * JPEGWRITE_DCT_C6);
+    output[6] = (diff0 * JPEGWRITE_DCT_C6) - (diff1 * JPEGWRITE_DCT_C2);
 }
 
 static void jpegwrite_dct_row_odd(const int32_t input[JPEGWRITE_BLOCK_SIDE],
                                   int32_t output[JPEGWRITE_BLOCK_SIDE]) {
-    int32_t odd0 = input[JPEGWRITE_SAMPLE_0] - input[JPEGWRITE_SAMPLE_7];
-    int32_t odd1 = input[JPEGWRITE_SAMPLE_1] - input[JPEGWRITE_SAMPLE_6];
-    int32_t odd2 = input[JPEGWRITE_SAMPLE_2] - input[JPEGWRITE_SAMPLE_5];
-    int32_t odd3 = input[JPEGWRITE_SAMPLE_3] - input[JPEGWRITE_SAMPLE_4];
-    output[JPEGWRITE_FREQUENCY_1] = (odd0 * JPEGWRITE_DCT_C1) + (odd1 * JPEGWRITE_DCT_C3)
+    int32_t odd0 = input[0] - input[7];
+    int32_t odd1 = input[1] - input[6];
+    int32_t odd2 = input[2] - input[5];
+    int32_t odd3 = input[3] - input[4];
+    output[1] = (odd0 * JPEGWRITE_DCT_C1) + (odd1 * JPEGWRITE_DCT_C3)
         + (odd2 * JPEGWRITE_DCT_C5) + (odd3 * JPEGWRITE_DCT_C7);
-    output[JPEGWRITE_FREQUENCY_3] = (odd0 * JPEGWRITE_DCT_C3) - (odd1 * JPEGWRITE_DCT_C7)
+    output[3] = (odd0 * JPEGWRITE_DCT_C3) - (odd1 * JPEGWRITE_DCT_C7)
         - (odd2 * JPEGWRITE_DCT_C1) - (odd3 * JPEGWRITE_DCT_C5);
-    output[JPEGWRITE_FREQUENCY_5] = (odd0 * JPEGWRITE_DCT_C5) - (odd1 * JPEGWRITE_DCT_C1)
+    output[5] = (odd0 * JPEGWRITE_DCT_C5) - (odd1 * JPEGWRITE_DCT_C1)
         + (odd2 * JPEGWRITE_DCT_C7) + (odd3 * JPEGWRITE_DCT_C3);
-    output[JPEGWRITE_FREQUENCY_7] = (odd0 * JPEGWRITE_DCT_C7) - (odd1 * JPEGWRITE_DCT_C5)
+    output[7] = (odd0 * JPEGWRITE_DCT_C7) - (odd1 * JPEGWRITE_DCT_C5)
         + (odd2 * JPEGWRITE_DCT_C3) - (odd3 * JPEGWRITE_DCT_C1);
 }
 
