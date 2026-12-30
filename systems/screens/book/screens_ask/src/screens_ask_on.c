@@ -80,8 +80,7 @@ static void run_tool(screens_ask_run *run) {
 
 void screens_ask_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out) {
     core_buf_t text;
-    screens_ask_run run = {.call = event, .out = out, .book = screens_ask_read_book(view), .people = screens_ask_read_people(view)};
-    (void)head;
+    screens_ask_run run = {.call = event, .out = out, .book = screens_ask_read_book(view), .people = screens_ask_read_people(view), .now_us = head->time_us};
     if (!envelope_holds(event)) return;
     if (event->ticket.tool >= SCREENS_TOOLS) {
         refuse_whole(out, event, "Refused: this tool is not in this version. Nothing was done.");

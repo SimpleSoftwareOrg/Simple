@@ -87,7 +87,10 @@ core_str_t blockpage_menu_lit(const blockpage *build) {
     const blockpage_page *page = &build->page;
     core_str_t from = page->back.address;
     core_str_t rest = {0};
-    if (!blockpage_has_menu(build) || menu_shows(page, page->route)) return page->route;
+    core_str_t own = page->route;
+    if (!blockpage_has_menu(build)) return page->route;
+    core_str_halve(page->route, core_str_from_cstr("?"), &own, &rest);
+    if (menu_shows(page, own)) return own;
     core_str_halve(page->back.address, core_str_from_cstr("?"), &from, &rest);
     if (menu_shows(page, from)) return from;
     return page->under.len > 0 && menu_shows(page, page->under) ? page->under : core_str_from_cstr("/menu");

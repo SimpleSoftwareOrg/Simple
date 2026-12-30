@@ -68,7 +68,9 @@ static bool example_address(const screens_look *look, core_buf_t *out) {
     core_buf_put_str(out, look->name);
     core_buf_put_str(out, core_str_from_cstr("?try="));
     core_buf_put_u64(out, look->number);
-    return true;
+    core_buf_put_str(out, core_str_from_cstr(" on "));
+    core_buf_put_str(out, look->today);
+    return look->book != NULL;
 }
 
 static const rows_field example_columns[] = {

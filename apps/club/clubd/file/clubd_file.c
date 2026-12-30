@@ -1,4 +1,4 @@
-#include "apps/club/clubd/clubd_file_keys.h"
+#include "apps/club/clubd/file/clubd_file_keys.h"
 
 #include <stdint.h>
 
