@@ -1,8 +1,9 @@
 #include "lib/drv/rootplan/tests/walk.h"
 
-enum { FILES = 4, MARK_NAME_BYTES = 15 };
+enum { FILES = 4, MARK_NAME_BYTES = 15, ANSWER_NAME_BYTES = 11 };
 
 _Static_assert(sizeof "application.try" == MARK_NAME_BYTES + 1, "the watch knows the small file by the length of its name");
+_Static_assert(sizeof "application" == ANSWER_NAME_BYTES + 1, "the watch knows the answer by the length of its name");
 
 bool walk_disk_begin(walk_disk *disk) {
     if (!simfs_init(&disk->files, disk->bytes, sizeof disk->bytes, FILES, ROOTANSWER_TEXT_BYTES * 2)) return false;
@@ -39,4 +40,9 @@ void walk_disk_revive(walk_disk *disk) {
 void walk_disk_watch_mark(walk_disk *disk) {
     disk->watch = (simfs_watch){.fail_kind = SIMFS_WATCH_REPLACE, .fail_at = 1, .name_len = MARK_NAME_BYTES};
     simfs_watch_set(&disk->files, disk->mark_fails ? &disk->watch : NULL);
+}
+
+void walk_disk_fails_once(walk_disk *disk) {
+    disk->watch = (simfs_watch){.fail_kind = SIMFS_WATCH_REPLACE, .fail_at = 1, .name_len = ANSWER_NAME_BYTES};
+    simfs_watch_set(&disk->files, &disk->watch);
 }

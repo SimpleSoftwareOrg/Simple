@@ -213,7 +213,8 @@ bool swap_kit_starts(void) {
     rootswap_watch(&rootswap_one, &fx_world);
     rootswap_one.running = (root_job){.world = &rootswap_one.world, .memory = &rootswap_memories[0], .config = &seats[0].config};
     rootswap_one.other = (root_job){.world = &rootswap_one.world, .memory = &rootswap_memories[1]};
-    return rootswap_start(&rootswap_one) == ROOT_GOING;
+    swap_kit.code_at_start = rootswap_start(&rootswap_one);
+    return swap_kit.code_at_start == ROOT_GOING;
 }
 
 int32_t swap_kit_turns(uint32_t turns) {

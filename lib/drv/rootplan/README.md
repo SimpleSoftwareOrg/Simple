@@ -20,9 +20,9 @@ The rules stand in `lib/drv/rootload/README.md`, "The answer".
 
 ## The test
 
-`rootplan_walk_test` walks through every sequence of up to DEPTH steps out of 25 (orders, looks, kills at every write of the two files, stops, a full disk, a taken port, files that are
-gone, applications that cannot start or that crash, a small file that cannot be written) over a made-up folder (`lib/sim/simfs`) and a made-up clock. States that were seen before are
-not followed twice. After every sequence the outside trouble ends, and then:
+`rootplan_walk_test` walks through every sequence of up to DEPTH steps out of 27 (orders, looks, kills at every write of the two files, stops, a full disk, a taken port, files that are
+gone, applications that cannot start or that crash, a small file that cannot be written, a disk that fails once or is full just as the place of the exchange is written) over a made-up folder (`lib/sim/simfs`) and a made-up clock. States that were seen before are
+not followed twice; the whole memory of the plan counts, but of the 60 seconds only whether they are over. After every sequence the outside trouble ends, and then:
 
 - somebody serves within 8 starts, if one of the applications can;
 - it is the last one that was settled, or the one before after two bad ends or when its file is gone or cannot start;

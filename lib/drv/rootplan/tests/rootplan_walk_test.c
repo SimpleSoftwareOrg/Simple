@@ -36,16 +36,35 @@ static uint64_t disk_print(void) {
     return mixed(sum, &world.disk.mark_fails, sizeof world.disk.mark_fails);
 }
 
+static uint64_t text_print(uint64_t sum, const char *text) {
+    return mixed(sum, text, strlen(text) + 1u);
+}
+
+static uint64_t place_print(uint64_t sum, const rootanswer_place *place) {
+    sum = mixed(sum, &place->offset, sizeof place->offset);
+    sum = mixed(sum, &place->group, sizeof place->group);
+    sum = mixed(sum, &place->crc, sizeof place->crc);
+    return text_print(sum, place->digest);
+}
+
+static uint64_t answer_print(uint64_t sum, const rootanswer *answer) {
+    const uint64_t numbers[] = {answer->number, answer->tries, answer->ends, answer->skipped, (uint64_t)answer->state};
+    sum = place_print(place_print(mixed(sum, numbers, sizeof numbers), &answer->begun), &answer->place);
+    return text_print(text_print(text_print(sum, answer->running), answer->served), answer->sentence);
+}
+
 static uint64_t plan_print(uint64_t sum) {
     const rootplan *plan = &world.plan;
-    const bool waits = world.now_ms < plan->keep_ms;
+    const bool is_kept = world.now_ms < plan->keep_ms;
+    const bool flags[] = {plan->used_up, plan->begins_anew, plan->tried_at_start, plan->tries_it, plan->owes_mark, plan->own_end_booked, plan->unwritten, is_kept};
     if (world.process != WALK_RUNS) return sum;
-    sum = mixed(sum, &plan->answer.state, sizeof plan->answer.state);
-    sum = mixed(sum, plan->answer.served, sizeof plan->answer.served);
+    sum = text_print(answer_print(sum, &plan->answer), plan->serving);
     sum = mixed(sum, &plan->after, sizeof plan->after);
     sum = mixed(sum, &plan->book, sizeof plan->book);
-    sum = mixed(sum, &plan->begins_anew, sizeof plan->begins_anew);
-    return mixed(sum, &waits, sizeof waits);
+    sum = mixed(sum, &plan->why, sizeof plan->why);
+    sum = mixed(sum, plan->failed, sizeof plan->failed);
+    sum = mixed(sum, (const uint8_t[]){world.serves, world.trying}, 2);
+    return mixed(sum, flags, sizeof flags);
 }
 
 static uint64_t print_of_world(void) {

@@ -175,7 +175,7 @@ int32_t rootswap_ended_with(rootswap *swap, int32_t code) {
     if (code == ROOT_EXIT_FAILED && !is_outside) return gives_up(swap);
     if (code != ROOT_EXIT_OK && !is_outside) return code;
     if (!port->stopped(port->context, &sight)) rootswap_say(swap, "the answer to the order cannot be written");
-    return code == ROOT_EXIT_FAILED ? ROOT_EXIT_AGAIN : code;
+    return code == ROOT_EXIT_FAILED && !memory->poisoned ? ROOT_EXIT_AGAIN : code;
 }
 
 int32_t rootswap_turn(rootswap *swap) {

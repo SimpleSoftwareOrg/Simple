@@ -9,7 +9,7 @@ goes on with `rootswap_main` and the other words. A page of the application that
 
 | Exit | When | Is another start of use? |
 |---|---|---|
-| 1 | the folder, the rights, the digest, the form or the size of the file are wrong, or the application does not fit this program | no, somebody has to change something |
+| 1 | the folder, the rights, the digest, the form or the size of the file are wrong, the application does not fit this program, or the event file is poisoned (no application is blamed for that) | no, somebody has to change something |
 | 2 | no `--app-dir`, or words that nobody knows | no |
 | 3 | a server's end by the disk: an append failed, the event file cannot be opened, or what has to be put aside cannot be written (`ROOT_EXIT_HOST`) | yes |
 | 4 | the order or the ordered file is not there, the order is not whole, or there was no memory or no free file for the copy; the port is taken, another server holds the data directory, the credentials cannot be read; or the application failed, its end was counted and another one may serve | yes (`ROOT_EXIT_AGAIN`) |

@@ -11,6 +11,7 @@ static const char CUT_NAME[] = "events.raw.cut";
 int32_t root_poisoned(const root_crew *crew) {
     core_buf_t line;
     crew->memory->disk_failed = true;
+    crew->memory->poisoned = true;
     root_line_open(crew, &line);
     root_line_put(&line, "the event file is poisoned; reboot or verify it, then run ");
     root_line_put(&line, crew->program);
