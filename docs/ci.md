@@ -110,8 +110,10 @@ read the whole tree (`tools/wave5-check.sh`, `width-test.sh`) have no condition.
 **Runners.** At most 90 Linux jobs at once (`.github/runner-budget.json`): each job takes one value of a concurrency group, and a job
 waiting for its group holds no runner. The test and fuzz jobs share 63 places (`rb-legs-0` to `-62`). With the switch on, the merge queue and pushes to `main`
 have 41 of them for themselves (0 to 40), so what is about to merge never waits for a pull request; a selecting group takes at most 23 and one of everything 18, so two
-large groups fit nearly side by side. Every other run uses the 22 others and has at most 17 jobs, a full one 16. With the switch off it is 27 and 36. A run takes its places one after the other from its run number
-times a step of about 0.62 of the places (25 of 41, 13 of 22), which spreads the starts of neighbouring runs, however many jobs each has. All
+large groups fit nearly side by side. Every other run uses the 22 others and has at most 17 jobs, a full one 16. With the switch off it is 27 and 36. A run asks GitHub
+which places are held (`.github/ci/places.sh`, in `plan` for the tests and in `fuzz-plan` for the smokes) and takes free ones first, then those with the fewest jobs. It looks from its run number
+times a step of about 0.62 of the places on (25 of 41, 13 of 22); without an answer it takes the places that follow, which spreads the starts of neighbouring runs. Until 30 December 2026 that was
+the only rule: of 62 merge groups 20 waited 2 to 22 minutes while 24 of the 41 places were busy; replayed with free places first, the median goes from 14.8 to 11.3 minutes. All
 these numbers stand in one line for each event in `.github/ci/width.sh`; `needs-check.sh` holds that no run has more jobs than places. Until 29 December 2026 there were 60 jobs and
 43 places; that day two large groups wanted 42 of the 25 places that the queue then had, while the organization had about 60 machines free. Why the queue has places of its own was calculated on 26 December 2026 from 19 full runs of one evening (13.2 minutes for a job)
 with invented arrivals of the same number, 400 times: a run of the queue took 41 minutes with all 43 places shared, 28 with 18 of its own
