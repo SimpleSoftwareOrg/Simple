@@ -12,4 +12,4 @@ state none | trying | serving | kept | refused
 said <one sentence, or nothing>
 ```
 
-`rootload` decides what stands in it (see there). A text that is not whole counts as no answer.
+`rootload` decides what stands in it (see there). A text that is not whole is no answer, and `rootload` does not start with it.

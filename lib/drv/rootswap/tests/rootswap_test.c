@@ -83,7 +83,6 @@ static void t_a_place_neither_written_nor_taken_back_ends_the_program(ctest_t *t
 static void t_an_exchange_waits_until_the_new_one_is_ready(ctest_t *test) {
     root_fx_reset();
     fx_use_rows(true);
-    fx_set_endpoint("/mcp", false);
     CHECK(test, serves());
     CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
     CHECK(test, swap_kit.end == ROOTSWAP_SWITCHED);
