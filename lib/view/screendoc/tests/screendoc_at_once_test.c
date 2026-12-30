@@ -136,11 +136,11 @@ static void t_the_thing_itself_stands_on_the_screen(ctest_t *test) {
     CHECK(test, screendoc_kit_holds(once_judge(without), once_about));
 }
 
-static const char *once_hidden(const char *when, const char *of) {
+static const char *once_hidden(const char *when, const char *part) {
     static const char kept[] = "\"id\":\"%s\",\"component\":\"Column\",";
     static char old[64];
     static char fresh[256];
-    if (snprintf(old, sizeof old, kept, of) < 0) return "";
+    if (snprintf(old, sizeof old, kept, part) < 0) return "";
     if (snprintf(fresh, sizeof fresh, "%s\"juiShown\":%s,", old, when) >= (int)sizeof fresh) return "";
     return once_judge(screendoc_kit_edited(once_parts, (screendoc_kit_edit){.old = old, .fresh = fresh}));
 }

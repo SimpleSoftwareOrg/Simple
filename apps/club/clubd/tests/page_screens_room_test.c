@@ -53,17 +53,25 @@ static bool room_fill(uint32_t number) {
     return page_kit_get(target, "page01") == 200 && page_kit_says(title);
 }
 
-static void t_an_open_look_keeps_its_documents_when_others_fill_the_shelf(ctest_t *test) {
-    uint32_t number = 2;
-    CHECK(test, page_screens_start() && page_screens_try_nights("earlier_nights", "Three nights", "basic") && page_screens_keep(1));
-    CHECK(test, room_begin() && room_steps(ROOM_STEPS) == PAGESERVE_DONE);
+static bool room_drawn_alone(void) {
+    if (!page_screens_start() || !page_screens_try_nights("earlier_nights", "Three nights", "basic") || !page_screens_keep(1)) return false;
+    if (!room_begin() || room_steps(ROOM_STEPS) != PAGESERVE_DONE) return false;
     memcpy(room_alone, room_lines, sizeof room_alone);
-    CHECK(test, strstr(room_alone, "Three nights as a list") != NULL);
-    CHECK(test, room_begin() && room_steps(1) == PAGESERVE_MORE);
+    return strstr(room_alone, "Three nights as a list") != NULL;
+}
+
+static bool room_filled(void) {
+    uint32_t number = 2;
+    uint32_t after = 0;
     while (number < ROOM_FILLS && !clubd_blocks_shelf_full() && room_fill(number)) number++;
-    CHECK(test, clubd_blocks_shelf_full());
-    printf("full after %u\n", number);
-    for (uint32_t more = 0; more < ROOM_AFTER; more++) CHECK(test, room_fill(number + more));
+    while (clubd_blocks_shelf_full() && after < ROOM_AFTER && room_fill(number + after)) after++;
+    return after == ROOM_AFTER;
+}
+
+static void t_an_open_look_keeps_its_documents_when_others_fill_the_shelf(ctest_t *test) {
+    CHECK(test, room_drawn_alone());
+    CHECK(test, room_begin() && room_steps(1) == PAGESERVE_MORE);
+    CHECK(test, room_filled());
     CHECK_EQ_U64(test, room_steps(ROOM_STEPS), PAGESERVE_DONE);
     CHECK_EQ_STR(test, room_lines, room_alone);
 }
