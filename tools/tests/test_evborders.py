@@ -61,6 +61,14 @@ WIRING_TEST = "apps/demo/app/tests/demo_wiring_test.c"
 COUNTER_LINES = evborders.code_lines(os.path.join(FIXTURES, "demo"), COUNTER)
 
 
+COUNTER_GLUE_HEADER = f"{COUNTER}/src/counter_glue.h"
+COUNTER_HEADER = f"{COUNTER}/counter.h"
+COUNTS_HEADER = "systems/demo_tally/counts/catalog/counts_catalog.h"
+READ_TABLE = "    {.selector = \"counts.totals\", .bytes = sizeof(counter_totals)},\n"
+READ_NAME = "COUNTER_READ_TOTALS"
+READ_ENUM = f"enum {{ {READ_NAME} = 0 }};\n"
+
+
 def apart_list(names):
     rows = " ".join(f"&{name}_application," for name in names)
     return ("write", evborders.APART_TEST, f"static const ev_application *const declared[] = {{\n    {rows}\n}};\n")
@@ -104,6 +112,19 @@ def sized(package, lines, word):
             ("write", f"{package}/{word}_big.h", code_text(10, word + "_header")),
             ("write", f"{package}/tests/{word}_big_test.c", code_text(lines, word + "_test")),
             ("write", f"{package}/sub/BUCK", SIZE_BUCK), ("write", f"{package}/sub/sub.c", code_text(300, "sub"))]
+
+
+def in_header(path, text):
+    """The text in front of the last #endif of a header of the sample tree."""
+    with open(os.path.join(FIXTURES, "demo", path), encoding="ascii") as handle:
+        old = handle.read()
+    head, _, tail = old.rpartition("#endif")
+    return ("write", path, f"{head}{text}\n#endif{tail}")
+
+
+def named_read(*edits, name=READ_NAME):
+    """The accessor of the counter reads the row `name`; the edits say where that name stands."""
+    return [edit(COUNTER_GLUE, "ev_view_state(view, 0,", f"ev_view_state(view, {name},"), *edits]
 
 
 def void_emit(*faults):
@@ -773,6 +794,86 @@ class Family(unittest.TestCase):
 
     def test_a_family_without_the_first_glue_is_glue_shape(self):
         self.only("glue-shape", [("remove", ROLL_GLUE)] + family(2))
+
+
+class NamedReadRow(unittest.TestCase):
+    """An accessor may name its read row, and a name proves as much about the row as its number."""
+
+    def refused(self, finding, detail, edits):
+        findings = found(edits)
+        self.assertEqual(names(findings), {finding}, findings)
+        self.assertIn(detail, " ".join(one.detail for one in findings))
+
+    def test_the_accessors_own_name_passes_from_each_own_header(self):
+        for path in (COUNTER_GLUE_HEADER, COUNTER_HEADER, COUNTS_HEADER):
+            for text in (READ_ENUM, f"enum {{\n    COUNTER_READ_FIRST = 7, /* one */\n    {READ_NAME} = 0,\n}};\n"):
+                with self.subTest(path=path, text=text):
+                    self.assertEqual(found(named_read(in_header(path, text))), [])
+
+    def test_the_second_row_is_found_by_its_name(self):
+        rows = edit(COUNTER_GLUE, READ_TABLE, READ_TABLE.replace("totals", "state") + READ_TABLE)
+        self.assertEqual(found(named_read(rows, in_header(COUNTER_GLUE_HEADER, READ_ENUM.replace("0", "1")))), [])
+        self.refused("glue-read-mismatch", f"read row {READ_NAME} does not say sizeof(counter_totals)",
+                     named_read(rows, in_header(COUNTER_GLUE_HEADER, READ_ENUM)))
+
+    def test_a_name_with_another_value_is_refused(self):
+        for value in ("1", "7"):
+            with self.subTest(value=value):
+                self.refused("glue-read-mismatch", f"read row {READ_NAME} does not say",
+                             named_read(in_header(COUNTER_GLUE_HEADER, READ_ENUM.replace("0", value))))
+
+    def test_a_wrong_name_is_refused_also_with_the_right_value(self):
+        for name in ("COUNTER_READ_OTHER", "COUNTER_FIRST", "ROLL_READ_TOTALS", "counter_read_totals", "0u"):
+            with self.subTest(name=name):
+                self.refused("glue-read-mismatch", f"'{name}' is neither a row number nor {READ_NAME}",
+                             named_read(in_header(COUNTER_GLUE_HEADER, READ_ENUM.replace(READ_NAME, name)), name=name))
+
+    def test_a_name_no_header_defines_is_refused(self):
+        self.refused("glue-read-mismatch", "stands 0 times", named_read())
+        self.refused("glue-read-mismatch", "stands 0 times", named_read(in_header(COUNTER_GLUE_HEADER, f"/* {READ_ENUM} */")))
+        self.refused("glue-read-mismatch", "stands 0 times",
+                     named_read(("write", f"{COUNTER}/src/counter_unseen.h", READ_ENUM)))
+
+    def test_a_name_of_a_header_that_is_not_the_modules_own_is_refused(self):
+        self.refused("glue-read-mismatch", "no plainly numbered enumerator of an own header or catalog",
+                     named_read(in_header("lib/rt/evcontract/evcontract.h", READ_ENUM)))
+
+    def test_a_name_that_is_no_plainly_numbered_enumerator_is_refused(self):
+        for text in (f"enum {{ {READ_NAME} }};", f"enum {{ {READ_NAME} = 1 - 1 }};", f"enum {{ {READ_NAME} = COUNTS_SCOPE }};",
+                     f"enum {{ {READ_NAME} = 0u }};", f"enum {{ {READ_NAME} = 00 }};", f"#define {READ_NAME} 0",
+                     f"static const uint32_t {READ_NAME} = 0;", f"extern uint32_t {READ_NAME};"):
+            with self.subTest(text=text):
+                self.refused("glue-read-mismatch", "no plainly numbered enumerator",
+                             named_read(in_header(COUNTER_GLUE_HEADER, text)))
+
+    def test_a_name_with_a_second_meaning_is_refused(self):
+        for path, text in ((COUNTER_HEADER, f"#define {READ_NAME} 1"), (COUNTER_HEADER, READ_ENUM.replace("0", "1")),
+                           ("lib/rt/evcontract/evcontract.h", f"#define {READ_NAME} 1"),
+                           (COUNTS_HEADER, f"#undef {READ_NAME}")):
+            with self.subTest(path=path, text=text):
+                self.refused("glue-read-mismatch", "stands 2 times",
+                             named_read(in_header(COUNTER_GLUE_HEADER, READ_ENUM), in_header(path, text)))
+        both = f"#ifdef COUNTER_LATE\n{READ_ENUM}#else\n{READ_ENUM.replace('0', '1')}#endif\n"
+        self.refused("glue-read-mismatch", "stands 2 times", named_read(in_header(COUNTER_GLUE_HEADER, both)))
+
+    def test_a_name_is_refused_while_two_rows_hold_the_same_type(self):
+        rows = edit(COUNTER_GLUE, READ_TABLE, READ_TABLE + READ_TABLE.replace("counts.totals", "counts.later"))
+        self.refused("glue-read-mismatch", "one of several read rows of counter_totals",
+                     named_read(rows, in_header(COUNTER_GLUE_HEADER, READ_ENUM)))
+        self.assertEqual(found([rows]), [])
+
+    def test_an_expression_is_glue_shape(self):
+        for name in (f"{READ_NAME} + 0", f"({READ_NAME})", f"(uint32_t){READ_NAME}", "1 - 1", "sizeof(char) - 1", "-0"):
+            with self.subTest(name=name):
+                self.refused("glue-shape", "not a glue item of section 5.2",
+                             named_read(in_header(COUNTER_GLUE_HEADER, READ_ENUM), name=name))
+
+    def test_a_member_whose_row_disagrees_with_the_name_is_refused(self):
+        enum = in_header("lib/mod/roll/src/roll_glue.h", "enum { ROLL_READ_LABEL = 0 };\n")
+        named = [edit(ROLL_GLUE, "ev_view_state(view, 0,", "ev_view_state(view, ROLL_READ_LABEL,"), enum]
+        row = (".bytes = sizeof(roll_label)},\n};\n\nconst ev_module", ".bytes = sizeof(roll_state)},\n};\n\nconst ev_module")
+        self.assertEqual(found(named + family(2)), [])
+        self.refused("glue-read-mismatch", "read row ROLL_READ_LABEL does not say", named + [member(2, [row])])
 
 
 class DeclarationOutsideGlue(unittest.TestCase):
