@@ -78,8 +78,8 @@ static void will_send(const posting_ask_run *run, const posts_entry *entry, post
 
 static void see_week(const posting_ask_run *run, const posts_entry *entry, posting_ask_outlook *found) {
     if (run->facts.alerts == NULL) return;
-    if (!week_watch_sheet_sum(&run->facts.alerts->week, entry->post_id, run->now_us / 1000000, found->week_sum)) return;
-    found->post.week_sum = found->week_sum;
+    if (!week_watch_sheet_sum(&run->facts.alerts->week, entry->post_id, run->now_us / 1000000, &run->scratch->week_room)) return;
+    found->post.week_sum = run->scratch->week_room.sum;
 }
 
 static bool channel_holds_edit(const posting_ask_run *run, uint8_t channel) {

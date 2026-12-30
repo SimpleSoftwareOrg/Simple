@@ -27,7 +27,7 @@ keycard_ask clubd_page_keys_of(const keystore *store, const root_page_link *link
     if (rules == NULL || rows != KEYCARD_KEYS || store == NULL || !keystore_serves(store, core_str_from_cstr(rules[0].name))) return ask;
     for (uint32_t key = 0; key < KEYCARD_KEYS; key++) {
         posting_key_look look;
-        if (!posting_key_look_of(NULL, key + 1U, &look)) continue;
+        if (!posting_key_look_of(&posting_system, key + 1U, &look)) continue;
         if (look.store > KEYCARD_REFUSES || look.held > KEYCARD_HELD_REFUSED) continue;
         ask.entries[key] = rules[key].name;
         ask.late_limit_s = look.late_limit_s;
