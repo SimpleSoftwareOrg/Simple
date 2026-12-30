@@ -47,10 +47,10 @@ static bool copy_remote_id(core_str_t value, char dst[FACEBOOK_DONE_REMOTE_ID_MA
     return true;
 }
 
-static bool take_send_id(const jpull_tok_t *tok, bool is_photo, send_fields *fields) {
+static bool take_send_id(const jpull_tok_t *tok, send_fields *fields) {
     if (fields->seen_id || tok->kind != JP_STRING || tok->overlong) return false;
     fields->seen_id = true;
-    if (is_photo) return facebook_is_digits(tok->text);
+    if (facebook_is_digits(tok->text)) return true;
     return facebook_is_compound_post_id(tok->text) && copy_remote_id(tok->text, fields->remote_id, &fields->remote_len);
 }
 
@@ -60,25 +60,24 @@ static bool take_send_post_id(const jpull_tok_t *tok, send_fields *fields) {
     return facebook_is_compound_post_id(tok->text) && copy_remote_id(tok->text, fields->remote_id, &fields->remote_len);
 }
 
-static bool read_send_field(facebook_parse_work *work, core_str_t key, bool is_photo, send_fields *fields) {
+static bool read_send_field(facebook_parse_work *work, core_str_t key, send_fields *fields) {
     bool is_id = key_is(key, "id");
     bool is_post_id = key_is(key, "post_id");
     jpull_tok_t tok;
     if (jpull_next(&work->pull, &tok) == JP_ERROR) return false;
-    if (is_id) return take_send_id(&tok, is_photo, fields);
+    if (is_id) return take_send_id(&tok, fields);
     if (is_post_id) return take_send_post_id(&tok, fields);
     return facebook_pull_skip_value(&work->pull, &tok);
 }
 
-static bool finish_send(const send_fields *fields, bool is_photo, channels_done_arg *done) {
+static bool finish_send(const send_fields *fields, channels_done_arg *done) {
     if (!fields->seen_id || fields->remote_len == 0) return false;
-    if (is_photo && !fields->seen_post_id) return false;
     done->remote_id_bytes = fields->remote_len;
     memcpy(done->remote_id, fields->remote_id, fields->remote_len);
     return true;
 }
 
-bool facebook_parse_send_ok(facebook_parse_work *work, core_str_t body, bool is_photo, channels_done_arg *done) {
+bool facebook_parse_send_ok(facebook_parse_work *work, core_str_t body, channels_done_arg *done) {
     jpull_tok_t tok;
     send_fields fields;
     memset(&fields, 0, sizeof fields);
@@ -86,10 +85,10 @@ bool facebook_parse_send_ok(facebook_parse_work *work, core_str_t body, bool is_
     for (;;) {
         jpull_kind_t kind = jpull_next(&work->pull, &tok);
         if (kind == JP_END_OBJ) break;
-        if (kind != JP_KEY || !read_send_field(work, tok.text, is_photo, &fields)) return false;
+        if (kind != JP_KEY || !read_send_field(work, tok.text, &fields)) return false;
     }
     if (jpull_next(&work->pull, &tok) != JP_END) return false;
-    return finish_send(&fields, is_photo, done);
+    return finish_send(&fields, done);
 }
 
 static bool read_success_member(facebook_parse_work *work, core_str_t key, bool *seen, bool *is_true) {

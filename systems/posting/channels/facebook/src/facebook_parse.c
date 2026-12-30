@@ -177,7 +177,7 @@ static void parse_2xx(const facebook_parse_input *input, facebook_parse_work *wo
     reply->done_arg.flags = CHANNELS_DONE_FLAG_EXCHANGED;
     reply->result.exchanged = 1u;
     if (input->operation == CHANNELS_OP_SEND) {
-        parsed = facebook_parse_send_ok(work, input->body, input->is_photo, &reply->done_arg);
+        parsed = facebook_parse_send_ok(work, input->body, &reply->done_arg);
     } else if (input->operation == CHANNELS_OP_EDIT || input->operation == CHANNELS_OP_DELETE) {
         parsed = facebook_parse_bool_success(work, input->body);
     } else if (input->operation == CHANNELS_OP_CHECK) {
