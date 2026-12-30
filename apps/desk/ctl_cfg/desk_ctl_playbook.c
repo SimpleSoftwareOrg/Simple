@@ -205,7 +205,7 @@ static void desk_pb_derive_readback(const playbook_t *book, const uint8_t digest
 }
 
 static void desk_pb_mark_preview(const playbook_t *book, const playbook_step_t *src, work_step *dst) {
-    if (book->gate.step_seq <= 1u || src->seq + 1u != book->gate.step_seq) return;
+    if (book->gate.step_seq < 2u || src->seq + 1u != book->gate.step_seq) return;
     dst->flags |= WORK_STEP_FLAG_PREVIEW;
     dst->question_code = book->preview.qid <= WORK_QID_MAX ? book->preview.qid : WORK_QID_PREVIEW_MATCHES;
 }

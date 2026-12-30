@@ -3440,7 +3440,7 @@
 2	26	magic-literal	//apps/demo/exit:load	apps/demo/exit/load/demo_load.c		{}
 1	255	magic-literal	//apps/demo/exit:variant	apps/demo/exit/variant/variant_counter.c		{}
 11	3	magic-literal	//apps/demo/exit:variant	apps/demo/exit/variant/variant_systems.c		{}
-2	2	magic-literal	//apps/desk/ctl_cfg:ctl_cfg	apps/desk/ctl_cfg/desk_ctl_playbook.c		{}
+3	2	magic-literal	//apps/desk/ctl_cfg:ctl_cfg	apps/desk/ctl_cfg/desk_ctl_playbook.c		{}
 1	64	magic-literal	//apps/desk/ctl_cfg:ctl_cfg	lib/base/ports/ports.h		{}
 4	3	magic-literal	//apps/factory/app:programs	apps/factory/app/factory_programs.c		{}
 6	4	magic-literal	//apps/factory/check/hands:hands	apps/factory/check/hands/src/hands_main.c		{}
