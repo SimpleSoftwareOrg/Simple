@@ -20,11 +20,11 @@ static watchrules_figures ordinary_day(void) {
     return (watchrules_figures){.sums_known = true, .full_days = watchrules_known(7), .slow_of_last = watchrules_known(2),
                                 .slow_ago_s = watchrules_known(7200), .slow_six_hours = watchrules_known(1),
                                 .requests_six_hours = watchrules_known(200), .long_turns_hour = watchrules_known(0),
-                                .long_turns_six_hours = watchrules_known(0), .outside_ms_hour = watchrules_known(29000),
-                                .outside_ms_most_of_four = watchrules_known(29000), .requests_hour = watchrules_known(40),
+                                .long_turns_six_hours = watchrules_known(0), .outside_ms_hour = watchrules_known(65000),
+                                .outside_ms_most_of_four = watchrules_known(65000), .requests_hour = watchrules_known(40),
                                 .failed_hour = watchrules_known(1), .failed_four_hours = watchrules_known(0),
                                 .grown_today = watchrules_known(56000000), .grown_yesterday = watchrules_known(50000000),
-                                .grown_usual = watchrules_known(50000000), .offline_ms = watchrules_known(24000), .tables = ordinary_tables, .table_count = 2};
+                                .grown_usual = watchrules_known(50000000), .offline_ms = watchrules_known(3000), .tables = ordinary_tables, .table_count = 2};
 }
 
 static watchbook_state book;
@@ -93,8 +93,8 @@ static void check_stays_then_ends(ctest_t *test) {
 static void t_an_ordinary_day_tells_nothing(ctest_t *test) {
     start();
     CHECK_EQ_U64(test, told(day, 0), 0);
-    day.offline_ms = watchrules_known(27000);
-    day.outside_ms_hour = watchrules_known(55000);
+    day.offline_ms = watchrules_known(14000);
+    day.outside_ms_hour = watchrules_known(88000);
     day.grown_today = watchrules_known(79000000);
     CHECK_EQ_U64(test, told(day, 1), 0);
 }
@@ -103,8 +103,8 @@ static void t_an_alarm_without_figures_neither_begins_nor_ends(ctest_t *test) {
     start();
     day.slow_of_last = watchrules_known(3);
     day.long_turns_hour = watchrules_known(3);
-    day.outside_ms_hour = watchrules_known(60001);
-    day.offline_ms = watchrules_known(30001);
+    day.outside_ms_hour = watchrules_known(180001);
+    day.offline_ms = watchrules_known(15001);
     day.grown_today = watchrules_known(80000001);
     day.failed_hour = watchrules_known(5);
     check_nothing_known_decides_nothing(test);
@@ -163,26 +163,26 @@ static void t_turn(ctest_t *test) {
 
 static void t_outside(ctest_t *test) {
     start();
-    day.outside_ms_hour = watchrules_known(60001);
-    day.outside_ms_most_of_four = watchrules_known(60001);
-    between.outside_ms_most_of_four = watchrules_known(40000);
+    day.outside_ms_hour = watchrules_known(180001);
+    day.outside_ms_most_of_four = watchrules_known(180001);
+    between.outside_ms_most_of_four = watchrules_known(120000);
     well.outside_ms_hour = watchrules_known(100);
-    well.outside_ms_most_of_four = watchrules_known(39999);
+    well.outside_ms_most_of_four = watchrules_known(119999);
     check_begins_once(test, NOTIFY_WATCH_OUTSIDE);
-    check_figure(test, 60001, 60000);
+    check_figure(test, 180001, 180000);
     check_stays_then_ends(test);
-    check_figure(test, 39999, 40000);
+    check_figure(test, 119999, 120000);
 }
 
 static void t_offline(ctest_t *test) {
     start();
-    day.offline_ms = watchrules_known(30001);
+    day.offline_ms = watchrules_known(15001);
     between.offline_ms = unknown;
-    well.offline_ms = watchrules_known(24999);
+    well.offline_ms = watchrules_known(9999);
     check_begins_once(test, NOTIFY_WATCH_OFFLINE);
-    check_figure(test, 30001, 30000);
+    check_figure(test, 15001, 15000);
     check_stays_then_ends(test);
-    check_figure(test, 24999, 25000);
+    check_figure(test, 9999, 10000);
 }
 
 static void t_growth(ctest_t *test) {
@@ -269,9 +269,9 @@ static void t_a_week_nobody_saw_is_not_the_usual_one(ctest_t *test) {
 static void t_failed(ctest_t *test) {
     start();
     day.failed_hour = watchrules_known(5);
-    day.requests_hour = watchrules_known(100);
+    day.requests_hour = watchrules_known(500);
     CHECK_EQ_U64(test, told(day, 0), 0);
-    day.requests_hour = watchrules_known(99);
+    day.requests_hour = watchrules_known(499);
     day.full_days = watchrules_known(1);
     CHECK_EQ_U64(test, told(day, 0), 0);
     day.full_days = watchrules_known(2);
@@ -345,8 +345,8 @@ static void full_tables(int64_t percent) {
 static void every_rule_begins(watchrules_figures *figures) {
     figures->slow_of_last = watchrules_known(3);
     figures->long_turns_hour = watchrules_known(3);
-    figures->outside_ms_hour = watchrules_known(60001);
-    figures->offline_ms = watchrules_known(30001);
+    figures->outside_ms_hour = watchrules_known(180001);
+    figures->offline_ms = watchrules_known(15001);
     figures->grown_today = watchrules_known(300000000);
     figures->failed_hour = watchrules_known(5);
 }
