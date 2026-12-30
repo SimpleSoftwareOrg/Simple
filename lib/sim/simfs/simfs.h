@@ -113,7 +113,7 @@
 #include "lib/base/ports/ports.h"
 
 /* Largest n (and cap, and data_cap) any call accepts; above it a call is E_ARG. */
-#define SIMFS_MAX_IO ((size_t)0x7fffffffu)
+#define SIMFS_MAX_IO ((size_t)INT32_MAX)
 
 /* Opaque state; use only through the functions below. */
 #define SIMFS_STATE_SIZE 256u

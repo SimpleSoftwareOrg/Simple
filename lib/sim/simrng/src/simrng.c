@@ -1,18 +1,27 @@
+#include "lib/base/core/bytes.h"
 #include "lib/sim/simrng/simrng.h"
 
+enum { MIX_SHIFT_FIRST = 30, MIX_SHIFT_SECOND = 27, MIX_SHIFT_LAST = 31 };
+enum { XOSHIRO_FACTOR_FIRST = 5, XOSHIRO_TURN = 7, XOSHIRO_FACTOR_LAST = 9, XOSHIRO_STATE_SHIFT = 17, XOSHIRO_STATE_TURN = 45 };
+enum { STATE_WORD_BITS = sizeof(uint64_t) * CORE_BITS_OF_BYTE };
+
+static const uint64_t MIX_FACTOR_FIRST = 0xBF58476D1CE4E5B9u;
+static const uint64_t MIX_FACTOR_SECOND = 0x94D049BB133111EBu;
+static const uint64_t SPLITMIX_STEP = 0x9E3779B97F4A7C15u;
+
 static uint64_t mix(uint64_t z) {
-    z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
-    z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
-    return z ^ (z >> 31);
+    z = (z ^ (z >> MIX_SHIFT_FIRST)) * MIX_FACTOR_FIRST;
+    z = (z ^ (z >> MIX_SHIFT_SECOND)) * MIX_FACTOR_SECOND;
+    return z ^ (z >> MIX_SHIFT_LAST);
 }
 
 static uint64_t splitmix_next(uint64_t *x) {
-    *x += 0x9E3779B97F4A7C15ull;
+    *x += SPLITMIX_STEP;
     return mix(*x);
 }
 
 static uint64_t rotl(uint64_t v, unsigned k) {
-    return (v << k) | (v >> (64u - k));
+    return (v << k) | (v >> (STATE_WORD_BITS - k));
 }
 
 void simrng_seed(simrng_t *r, uint64_t seed) {
@@ -20,7 +29,7 @@ void simrng_seed(simrng_t *r, uint64_t seed) {
         return;
     }
     uint64_t x = seed;
-    for (unsigned i = 0; i < 4; i++) {
+    for (unsigned i = 0; i < sizeof r->s / sizeof r->s[0]; i++) {
         r->s[i] = splitmix_next(&x);
     }
 }
@@ -30,14 +39,14 @@ uint64_t simrng_u64(simrng_t *r) {
         return 0;
     }
     uint64_t *s = r->s;
-    uint64_t result = rotl(s[1] * 5u, 7) * 9u;
-    uint64_t t = s[1] << 17;
+    uint64_t result = rotl(s[1] * XOSHIRO_FACTOR_FIRST, XOSHIRO_TURN) * XOSHIRO_FACTOR_LAST;
+    uint64_t t = s[1] << XOSHIRO_STATE_SHIFT;
     s[2] ^= s[0];
     s[3] ^= s[1];
     s[1] ^= s[2];
     s[0] ^= s[3];
     s[2] ^= t;
-    s[3] = rotl(s[3], 45);
+    s[3] = rotl(s[3], XOSHIRO_STATE_TURN);
     return result;
 }
 
@@ -46,7 +55,7 @@ void simrng_split(const simrng_t *parent, uint64_t label, simrng_t *child) {
         return;
     }
     uint64_t h = label;
-    for (unsigned i = 0; i < 4; i++) {
+    for (unsigned i = 0; i < sizeof parent->s / sizeof parent->s[0]; i++) {
         h = mix(h ^ parent->s[i]);
     }
     simrng_seed(child, h);
@@ -79,8 +88,8 @@ static ports_random_err_t port_fill(void *ctx, void *buf, size_t len) {
     size_t i = 0;
     while (i < len) {
         uint64_t v = simrng_u64(r);
-        for (unsigned b = 0; b < 8 && i < len; b++) {
-            out[i++] = (v >> (8u * b)) & UINT8_MAX;
+        for (unsigned b = 0; b < sizeof v && i < len; b++) {
+            out[i++] = (v >> (CORE_BITS_OF_BYTE * b)) & UINT8_MAX;
         }
     }
     return PORTS_RANDOM_OK;
