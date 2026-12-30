@@ -5,6 +5,8 @@
 
 #include "lib/rt/evstep/src/evstep_internal.h"
 
+enum { RECORDS_OF_REFUSED_STEP = 2 };
+
 _Static_assert(EVSTEP_REFUSAL_PAYLOAD_BYTES == sizeof(ev_step_refused), "a refusal record holds one rt.step_refused");
 
 void evstep_refuse(evstep_work *work, ev_refusal reason, uint16_t emit_kind) {
@@ -73,6 +75,6 @@ void evstep_refusal_record(evstep_work *work, const evstep_input *input) {
     input_bytes = evstep_put_stored(work, input);
     work->end = work->start + input_bytes;
     work->end += put_refusal(work, work->end, &refusal);
-    work->records = 2;
-    work->next_seq = work->input_seq + 2u;
+    work->records = RECORDS_OF_REFUSED_STEP;
+    work->next_seq = work->input_seq + RECORDS_OF_REFUSED_STEP;
 }

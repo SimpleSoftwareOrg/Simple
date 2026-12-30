@@ -10,6 +10,7 @@
 extern int64_t syscall(int64_t number, ...);
 
 enum {
+    LOOPSYS_BESIDE_ORDER = 2,
     LOOPSYS_BESIDE_WORDS = 4,
     LOOPSYS_BESIDE_RUN = 3,
     LOOPSYS_ENDED_WITH = 20,
@@ -22,7 +23,7 @@ enum {
 static char loopsys_clears[] = "clears-for-the-loop";
 
 bool loopsys_is_beside(int32_t count, char *const *words) {
-    return count == LOOPSYS_BESIDE_WORDS && strcmp(words[2], loopsys_clears) == 0;
+    return count == LOOPSYS_BESIDE_WORDS && strcmp(words[LOOPSYS_BESIDE_ORDER], loopsys_clears) == 0;
 }
 
 static void loopsys_go_last(void) {

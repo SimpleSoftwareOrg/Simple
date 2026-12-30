@@ -7,6 +7,8 @@
 #include "lib/base/core/narrow.h"
 #include "lib/sim/hostsim/src/hostsim_internal.h"
 
+static const uint8_t LOOPBACK[] = {127, 0, 0, 1};
+
 typedef struct hostsim_watchset {
     const int *handles;
     size_t count;
@@ -92,7 +94,7 @@ static int64_t port_bound(bool in_use, uint16_t *kept, uint16_t port) {
 
 static int64_t sys_bind(void *context, int handle, const uint8_t address[4], uint16_t port) {
     hostsim *sim = context;
-    if (address[0] != 127 || address[1] != 0 || address[2] != 0 || address[3] != 1) return -EADDRNOTAVAIL;
+    if (memcmp(address, LOOPBACK, sizeof LOOPBACK) != 0) return -EADDRNOTAVAIL;
     if (handle == HOSTSIM_KEYS_HANDLE) return port_bound(sim->keys_port_in_use, &sim->keys_port, port);
     if (handle == HOSTSIM_PAGES_HANDLE) return port_bound(sim->pages_port_in_use, &sim->pages_port, port);
     return sim->port_in_use ? -EADDRINUSE : 0;

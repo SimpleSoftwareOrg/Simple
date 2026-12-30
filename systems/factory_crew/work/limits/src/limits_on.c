@@ -61,7 +61,7 @@ static void ask(const limits_turn *turn) {
                                 .wall_limit_ms = LIMITS_WALL_MS, .output_limit_bytes = LIMITS_TABLE_MOST,
                                 .output_limit_chunks = 1, .program_bytes = sizeof program - 1,
                                 .cwd_bytes = sizeof folder - 1, .stream_mask = PROC_STREAM_STDOUT};
-    unsigned char *tail = limits_emit_wanted(turn->out, &wanted, sizeof program + sizeof folder - 2);
+    unsigned char *tail = limits_emit_wanted(turn->out, &wanted, (sizeof program - 1) + (sizeof folder - 1));
     if (tail == NULL) return;
     memcpy(tail, program, sizeof program - 1);
     memcpy(tail + sizeof program - 1, folder, sizeof folder - 1);

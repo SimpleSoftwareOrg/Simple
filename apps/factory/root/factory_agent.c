@@ -169,6 +169,8 @@ static bool agent_engine(factory_agent *agent, core_str_t engine) {
     return agent->agy || engine.len == 0u || core_str_eq(engine, core_str_from_cstr(agent_engine_opencode));
 }
 
+enum { AGENT_PROGRAM_WORD = 0, AGENT_ENGINE_OR_MODEL_WORD, AGENT_AGY_MODEL_WORD };
+
 static bool agent_model(factory_agent *agent, core_str_t wanted) {
     const char *names = agent->agy ? agent_agy_names : agent_opencode_names;
     size_t head = strlen(names);
@@ -176,9 +178,9 @@ static bool agent_model(factory_agent *agent, core_str_t wanted) {
     if (model.len <= head || model.len > head + FACTORY_AGENT_NAME_MAX || memcmp(model.ptr, names, head) != 0) return false;
     memcpy(agent->model, model.ptr, model.len);
     agent->model[model.len] = 0;
-    agent->command[0] = agent_program;
-    agent->command[1] = agent->agy ? agent_engine_agy : agent->model;
-    agent->command[2] = agent->agy ? agent->model : NULL;
+    agent->command[AGENT_PROGRAM_WORD] = agent_program;
+    agent->command[AGENT_ENGINE_OR_MODEL_WORD] = agent->agy ? agent_engine_agy : agent->model;
+    agent->command[AGENT_AGY_MODEL_WORD] = agent->agy ? agent->model : NULL;
     return strspn(agent->model + head, agent_model_bytes) == model.len - head;
 }
 

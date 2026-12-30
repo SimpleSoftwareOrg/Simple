@@ -3,7 +3,13 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/hex.h"
+#include "lib/base/core/units.h"
 #include "systems/factory_crew/work/marks/src/marks_glue.h"
+
+enum { MARKS_DIGEST_SIGNS = CORE_HEX_SIGNS_OF_BYTE * CREW_DIGEST_BYTES };
+
+static const char exam_word[] = "exam";
 
 typedef struct marks_cursor {
     const unsigned char *bytes;
@@ -136,34 +142,18 @@ static bool take_keyed(marks_cursor *cur, uint8_t field, const char *prefix, mar
     return val->len > 0 ? true : fail_exam(cur->err, val->start, field, MARKS_EXAM_BAD_VALUE);
 }
 
-static bool hex_nibble(unsigned char chr, uint8_t *nibble) {
-    if (chr >= '0' && chr <= '9') {
-        *nibble = (chr - '0') & UINT8_MAX;
-        return true;
-    }
-    if (chr >= 'a' && chr <= 'f') {
-        *nibble = (chr - 'a' + 10) & UINT8_MAX;
-        return true;
-    }
-    return false;
+static bool is_small_hex(unsigned char chr) {
+    return (chr >= '0' && chr <= '9') || (chr >= 'a' && chr <= 'f');
 }
 
 static bool parse_digest(marks_cursor *cur, marks_exam_parsed *parsed) {
     marks_slice val = {0};
     if (!take_keyed(cur, MARKS_FIELD_DIGEST, "digest=", &val)) return false;
-    if (val.len != CREW_DIGEST_BYTES * 2) return fail_exam(cur->err, val.start, MARKS_FIELD_DIGEST, MARKS_EXAM_BAD_VALUE);
-    for (uint32_t idx = 0; idx < CREW_DIGEST_BYTES; idx++) {
-        uint8_t high = 0;
-        uint8_t low = 0;
-        if (!hex_nibble(cur->bytes[val.start + idx * 2], &high)) {
-            return fail_exam(cur->err, val.start + idx * 2, MARKS_FIELD_DIGEST, MARKS_EXAM_BAD_VALUE);
-        }
-        if (!hex_nibble(cur->bytes[val.start + idx * 2 + 1], &low)) {
-            return fail_exam(cur->err, val.start + idx * 2 + 1, MARKS_FIELD_DIGEST, MARKS_EXAM_BAD_VALUE);
-        }
-        parsed->digest[idx] = ((high << 4u) | low) & UINT8_MAX;
+    if (val.len != MARKS_DIGEST_SIGNS) return fail_exam(cur->err, val.start, MARKS_FIELD_DIGEST, MARKS_EXAM_BAD_VALUE);
+    for (uint32_t idx = val.start; idx < val.start + val.len; idx++) {
+        if (!is_small_hex(cur->bytes[idx])) return fail_exam(cur->err, idx, MARKS_FIELD_DIGEST, MARKS_EXAM_BAD_VALUE);
     }
-    return true;
+    return core_hex_read(parsed->digest, (core_str_t){(const char *)cur->bytes + val.start, val.len}, CREW_DIGEST_BYTES);
 }
 
 static bool parse_choice(marks_cursor *cur, const marks_choice_spec *spec, uint8_t *code) {
@@ -188,10 +178,10 @@ static bool parse_number(marks_cursor *cur, const marks_slice *val, const marks_
         unsigned char chr = cur->bytes[val->start + idx];
         if (chr < '0' || chr > '9') return fail_exam(cur->err, val->start + idx, spec->field, MARKS_EXAM_BAD_VALUE);
         uint64_t digit = chr - '0';
-        if (idx >= MARKS_NUMBER_DIGITS_MOST || acc > (spec->most - digit) / 10u) {
+        if (idx >= MARKS_NUMBER_DIGITS_MOST || acc > (spec->most - digit) / CORE_DECIMAL_BASE) {
             return fail_exam(cur->err, val->start + idx, spec->field, MARKS_EXAM_OVERFLOW);
         }
-        acc = acc * 10u + digit;
+        acc = acc * CORE_DECIMAL_BASE + digit;
     }
     *num = acc;
     return true;
@@ -211,7 +201,7 @@ static bool parse_opt_number(marks_cursor *cur, uint8_t field, const char *prefi
 static bool parse_head(marks_cursor *cur) {
     marks_slice tok = {0};
     if (!take_token(cur, MARKS_FIELD_HEAD, &tok)) return false;
-    if (tok.len != 4 || memcmp(cur->bytes + tok.start, "exam", 4) != 0) {
+    if (tok.len != sizeof exam_word - 1 || memcmp(cur->bytes + tok.start, exam_word, sizeof exam_word - 1) != 0) {
         return fail_exam(cur->err, tok.start, MARKS_FIELD_HEAD, MARKS_EXAM_BAD_HEAD);
     }
     if (!take_token(cur, MARKS_FIELD_VERSION, &tok)) return false;

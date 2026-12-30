@@ -215,8 +215,10 @@ static uint32_t runs_priced_up_to(const marks_book *book, const scorebook_key *k
     return count;
 }
 
+enum { RUNS_BELOW = 9, RUNS_IN_ALL = 10 };
+
 static uint64_t ninth_of_ten_runs(const marks_book *book, const scorebook_key *key, uint32_t known) {
-    uint32_t rank = (9u * known + 9u) / 10u;
+    uint32_t rank = (RUNS_BELOW * known + RUNS_IN_ALL - 1u) / RUNS_IN_ALL;
     uint64_t low = 1;
     uint64_t high = UINT64_MAX;
     while (low < high) {

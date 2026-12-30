@@ -1,51 +1,37 @@
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/base/core/narrow.h"
+#include "lib/base/core/parse.h"
+#include "lib/base/core/units.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/outside/d1/d1_request/src/d1_request_rules.h"
 
 enum {
-    CLOCK_AT = 11,
-    SECONDS_END = 19,
+    CLOCK_AT = D1_REQUEST_DAY_TEXT_BYTES + 1,
+    MILLIS_AT = EUTIME_STAMP_TEXT_BYTES + 1,
     LAST_DAY = 84005,
-    S_PER_HOUR = 3600,
-    S_PER_MIN = 60,
-    MIN_PER_HOUR = 60,
-    MS_PER_S = 1000,
-    DECIMAL = 10,
     HUNDRED = 100,
-    NIBBLE = 4,
-    LOW_NIBBLE = 0x0F,
-    LOWER_CASE_STEP = 'a' - 'A'
+    COLON_AT = 2,
+    MINUTE_AT = COLON_AT + 1
 };
 
 static const int64_t ms_per_day = 86400000;
-static const int64_t s_per_day = 86400;
-static const char hex_digits[] = "0123456789abcdef";
 static const uint8_t uuid_dash_at[4] = {8, 13, 18, 23};
 static const uint8_t uuid_byte_at[D1_ID_BYTES] = {0, 2, 4, 6, 9, 11, 14, 16, 19, 21, 24, 26, 28, 30, 32, 34};
 
 size_t d1_request_uuid_text(const uint8_t identity[D1_ID_BYTES], char out[D1_REQUEST_UUID_ROOM]) {
     for (size_t dash = 0; dash < sizeof uuid_dash_at; dash++) out[uuid_dash_at[dash]] = '-';
     for (size_t place = 0; place < D1_ID_BYTES; place++) {
-        out[uuid_byte_at[place]] = hex_digits[identity[place] >> NIBBLE];
-        out[uuid_byte_at[place] + 1] = hex_digits[identity[place] & LOW_NIBBLE];
+        core_hex_write(out + uuid_byte_at[place], identity + place, 1);
     }
     out[D1_REQUEST_UUID_TEXT_BYTES] = '\0';
     return D1_REQUEST_UUID_TEXT_BYTES;
 }
 
 static void put_two(char *out, int64_t value) {
-    out[0] = ('0' + value / DECIMAL) & INT8_MAX;
-    out[1] = '0' + value % DECIMAL;
-}
-
-static void put_clock(char *out, int64_t second_of_day) {
-    put_two(out, second_of_day / S_PER_HOUR);
-    out[2] = ':';
-    put_two(out + 3, second_of_day / S_PER_MIN % MIN_PER_HOUR);
-    out[5] = ':';
-    put_two(out + 6, second_of_day % S_PER_MIN);
+    out[0] = ('0' + value / CORE_DECIMAL_BASE) & INT8_MAX;
+    out[1] = '0' + value % CORE_DECIMAL_BASE;
 }
 
 size_t d1_request_key_text(int64_t millis, char out[D1_REQUEST_KEY_TEXT_BYTES]) {
@@ -56,27 +42,27 @@ size_t d1_request_key_text(int64_t millis, char out[D1_REQUEST_KEY_TEXT_BYTES]) 
     rest = millis % ms_per_day;
     if (eutime_day_to_text(core_clamp_i32(day), out, D1_REQUEST_DAY_TEXT_BYTES) != D1_REQUEST_DAY_TEXT_BYTES) return 0;
     out[D1_REQUEST_DAY_TEXT_BYTES] = 'T';
-    put_clock(out + CLOCK_AT, rest / MS_PER_S);
-    out[SECONDS_END] = '.';
-    out[SECONDS_END + 1] = ('0' + rest % MS_PER_S / HUNDRED) & INT8_MAX;
-    put_two(out + SECONDS_END + 2, rest % HUNDRED);
+    if (eutime_clock_to_text(core_clamp_i32(rest / CORE_MILLIS_PER_SECOND), out + CLOCK_AT, EUTIME_CLOCK_TEXT_BYTES) == 0) return 0;
+    out[EUTIME_STAMP_TEXT_BYTES] = '.';
+    out[MILLIS_AT] = ('0' + rest % CORE_MILLIS_PER_SECOND / HUNDRED) & INT8_MAX;
+    put_two(out + MILLIS_AT + 1, rest % HUNDRED);
     return D1_REQUEST_KEY_TEXT_BYTES;
 }
 
 size_t d1_request_utc_text(int64_t utc, char out[D1_REQUEST_UTC_TEXT_BYTES]) {
     char key[D1_REQUEST_KEY_TEXT_BYTES];
-    if (utc < 0 || utc >= (LAST_DAY + 1) * s_per_day) return 0;
-    if (d1_request_key_text(utc * MS_PER_S, key) != D1_REQUEST_KEY_TEXT_BYTES) return 0;
-    memcpy(out, key, SECONDS_END);
-    out[SECONDS_END] = 'Z';
+    if (utc < 0 || utc >= (LAST_DAY + 1) * (int64_t)CORE_SECONDS_PER_DAY) return 0;
+    if (d1_request_key_text(utc * CORE_MILLIS_PER_SECOND, key) != D1_REQUEST_KEY_TEXT_BYTES) return 0;
+    memcpy(out, key, EUTIME_STAMP_TEXT_BYTES);
+    out[EUTIME_STAMP_TEXT_BYTES] = 'Z';
     return D1_REQUEST_UTC_TEXT_BYTES;
 }
 
 bool d1_request_clock_text(uint16_t minutes, char out[D1_REQUEST_CLOCK_TEXT_BYTES]) {
     if (minutes > D1_REQUEST_ARRIVAL_MAX) return false;
-    put_two(out, minutes / MIN_PER_HOUR);
-    out[2] = ':';
-    put_two(out + 3, minutes % MIN_PER_HOUR);
+    put_two(out, minutes / CORE_MINUTES_PER_HOUR);
+    out[COLON_AT] = ':';
+    put_two(out + MINUTE_AT, minutes % CORE_MINUTES_PER_HOUR);
     return true;
 }
 
@@ -84,11 +70,6 @@ core_str_t d1_request_table_text(const char table[RESERVATIONS_TABLE_BYTES]) {
     size_t len = 0;
     while (len < RESERVATIONS_TABLE_BYTES && table[len] != '\0') len++;
     return (core_str_t){table, len};
-}
-
-static char lower(char letter) {
-    if (letter >= 'A' && letter <= 'Z') return letter | LOWER_CASE_STEP;
-    return letter;
 }
 
 typedef struct email_room {
@@ -101,7 +82,7 @@ static bool put_lower(email_room *room, core_str_t part, bool drop_dots) {
     for (size_t place = 0; place < part.len; place++) {
         if (drop_dots && part.ptr[place] == '.') continue;
         if (room->len == room->cap) return false;
-        room->bytes[room->len++] = lower(part.ptr[place]);
+        room->bytes[room->len++] = core_ascii_lower(part.ptr[place]);
     }
     return true;
 }
@@ -110,7 +91,7 @@ static bool same_lower(core_str_t text, const char *literal) {
     size_t len = strlen(literal);
     if (text.len != len) return false;
     for (size_t place = 0; place < len; place++) {
-        if (lower(text.ptr[place]) != literal[place]) return false;
+        if (core_ascii_lower(text.ptr[place]) != literal[place]) return false;
     }
     return true;
 }

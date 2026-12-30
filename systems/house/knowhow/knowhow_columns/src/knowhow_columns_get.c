@@ -52,23 +52,16 @@ static core_str_t knowhow_columns_person_label(char fallback[KNOWHOW_COLUMNS_PER
 bool knowhow_columns_add_reader(core_buf_t *buffer, core_str_t name, uint32_t person) {
     char fallback[KNOWHOW_COLUMNS_PERSON_BYTES];
     core_str_t shown = knowhow_columns_person_label(fallback, name, person);
-    size_t gap = 0;
     if (buffer == NULL || shown.len == 0u) return false;
-    gap = core_buf_len(buffer) > 0u ? 2u : 0u;
-    if (shown.len > KNOWHOW_COLUMNS_READERS_SHOWN) return false;
-    if (core_buf_len(buffer) + gap > KNOWHOW_COLUMNS_READERS_SHOWN - shown.len) return false;
-    if (gap > 0u) core_buf_put_str(buffer, core_str_from_cstr(", "));
-    core_buf_put_str(buffer, shown);
-    return true;
+    return knowhow_columns_add_to_list(buffer, shown, KNOWHOW_COLUMNS_READERS_SHOWN);
 }
 
 static size_t knowhow_columns_piece_prefix(const knowhow_piece *piece, char prefix[KNOWHOW_COLUMNS_PREFIX_BYTES]) {
     core_buf_t buffer;
     if (piece->continued || !core_buf_init(&buffer, prefix, KNOWHOW_COLUMNS_PREFIX_BYTES)) return 0;
     if (piece->kind == KNOWHOW_PIECE_POINT && piece->number == 0u) {
-        prefix[0] = '-';
-        prefix[1] = ' ';
-        return 2;
+        core_buf_put_str(&buffer, core_str_from_cstr("- "));
+        return core_buf_len(&buffer);
     }
     if (piece->kind == KNOWHOW_PIECE_STEP || piece->kind == KNOWHOW_PIECE_POINT) {
         core_buf_put_u64(&buffer, piece->number);

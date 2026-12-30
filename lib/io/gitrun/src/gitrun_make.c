@@ -71,7 +71,7 @@ static void add_lay_environment(gitrun *git, const char *folder) {
         core_str_from_cstr(folder),
         core_str_from_cstr(".index"),
     };
-    gitrun_word_all(git, &git->environment, index_parts, 3u);
+    gitrun_word_all(git, &git->environment, index_parts, sizeof index_parts / sizeof index_parts[0]);
     gitrun_word(git, &git->environment, "GIT_WORK_TREE=", folder);
 }
 

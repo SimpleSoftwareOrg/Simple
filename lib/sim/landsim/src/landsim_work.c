@@ -1,10 +1,11 @@
 #include <stddef.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/sim/landsim/src/landsim_internal.h"
 
 enum { NO_MACHINE = LANDWORLD_MACHINES };
 
-static const uint64_t RAN_BEFORE = UINT64_C(1) << 32;
+static const uint64_t RAN_BEFORE = UINT64_C(1) << CORE_BITS_OF_32;
 
 bool landsim_is_run_open(const landsim_state *state, uint32_t machine) {
     return state->is_busy[machine] && state->runs[machine].number == state->last_jobs[machine];

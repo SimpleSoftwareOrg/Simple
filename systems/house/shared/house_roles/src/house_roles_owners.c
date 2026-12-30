@@ -6,10 +6,8 @@
 #include "systems/house/shared/house_roles/src/house_roles_glue.h"
 
 static void owner_lengths(const people_owners_seeded *event, uint8_t *lengths) {
-    lengths[0] = event->email_1_bytes;
-    lengths[1] = event->email_2_bytes;
-    lengths[2] = event->email_3_bytes;
-    lengths[3] = event->email_4_bytes;
+    const uint8_t given[HOUSE_ROLES_OWNERS] = {event->email_1_bytes, event->email_2_bytes, event->email_3_bytes, event->email_4_bytes};
+    memcpy(lengths, given, sizeof given);
 }
 
 static bool length_ok(uint32_t length) {

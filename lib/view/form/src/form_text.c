@@ -53,7 +53,7 @@ static form_sign form_plain_sign(unsigned char byte) {
 }
 
 static bool form_high_control(core_str_t sign) {
-    if (sign.len != 2 || (unsigned char)sign.ptr[0] != HIGH_CONTROL_LEAD) return false;
+    if (sign.len != UTF8_MULTIBYTE_MIN_LENGTH || (unsigned char)sign.ptr[0] != HIGH_CONTROL_LEAD) return false;
     return (unsigned char)sign.ptr[1] <= HIGH_CONTROL_LAST;
 }
 

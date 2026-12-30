@@ -58,10 +58,12 @@ static bool loopissue_all(core_str_t text, bool letters_only) {
     return text.len > 0;
 }
 
+enum { LOOPISSUE_SHORTEST_FOLDER = sizeof "a/" - 1 };
+
 static bool loopissue_is_path(core_str_t word) {
     const size_t dot = loopissue_last(word, '.');
     const size_t slash = loopissue_last(looptext_head(word, dot), '/');
-    if (dot == 0 || slash < 2u || slash >= dot) return false;
+    if (dot == 0 || slash < LOOPISSUE_SHORTEST_FOLDER || slash >= dot) return false;
     return loopissue_all(looptext_rest(word, dot), true)
            && loopissue_all((core_str_t){word.ptr + slash, dot - 1u - slash}, false);
 }

@@ -1,6 +1,13 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
+#include "lib/base/core/units.h"
 #include "lib/io/gitrun/src/gitrun_parts.h"
+
+static const char refs_folder[] = "refs/";
+static const char lock_ending[] = ".lock";
+
+enum { LOCK_ENDING_BYTES = sizeof lock_ending - 1, NAME_LEAST_BYTES = sizeof refs_folder, PATH_LEAST_BYTES = 2 };
 
 static bool span_fits(const gitrun *git, const core_str_t *parts, size_t count, size_t *total_out) {
     size_t room = GITRUN_TEXT_BYTES - git->text_used;
@@ -37,12 +44,12 @@ static void word_parts(gitrun *git, gitrun_list *list, const core_str_t *parts, 
 
 void gitrun_word_span(gitrun *git, gitrun_list *list, core_str_t first, core_str_t second) {
     core_str_t parts[2] = {first, second};
-    word_parts(git, list, parts, 2u);
+    word_parts(git, list, parts, sizeof parts / sizeof parts[0]);
 }
 
 void gitrun_word(gitrun *git, gitrun_list *list, const char *first, const char *second) {
     core_str_t parts[2] = {core_str_from_cstr(first), core_str_from_cstr(second)};
-    word_parts(git, list, parts, 2u);
+    word_parts(git, list, parts, sizeof parts / sizeof parts[0]);
 }
 
 void gitrun_word_all(gitrun *git, gitrun_list *list, const core_str_t *parts, size_t count) {
@@ -56,15 +63,15 @@ void gitrun_env_date(gitrun *git, const char *prefix, uint64_t seconds) {
     digits[index] = '\0';
     do {
         index -= 1u;
-        digits[index] = hex_digits[seconds % 10u];
-        seconds /= 10u;
+        digits[index] = hex_digits[seconds % CORE_DECIMAL_BASE];
+        seconds /= CORE_DECIMAL_BASE;
     } while (seconds != 0u);
     core_str_t parts[3] = {
         core_str_from_cstr(prefix),
         core_str_from_cstr(digits + index),
         core_str_from_cstr(" +0000"),
     };
-    gitrun_word_all(git, &git->environment, parts, 3u);
+    gitrun_word_all(git, &git->environment, parts, sizeof parts / sizeof parts[0]);
 }
 
 static void add_common_arguments(gitrun *git) {
@@ -176,14 +183,14 @@ static bool name_tail_ok(core_str_t name) {
     if (last == '/' || last == '.') {
         return false;
     }
-    return memcmp(name.ptr + name.len - 5u, ".lock", 5u) != 0;
+    return memcmp(name.ptr + name.len - LOCK_ENDING_BYTES, lock_ending, LOCK_ENDING_BYTES) != 0;
 }
 
 bool gitrun_name_ok(core_str_t name) {
-    if (name.ptr == NULL || name.len < 6u || name.len > GITRUN_NAME_BYTES) {
+    if (name.ptr == NULL || name.len < NAME_LEAST_BYTES || name.len > GITRUN_NAME_BYTES) {
         return false;
     }
-    if (!core_str_starts_with(name, core_str_from_cstr("refs/")) || !name_tail_ok(name)) {
+    if (!core_str_starts_with(name, core_str_from_cstr(refs_folder)) || !name_tail_ok(name)) {
         return false;
     }
     for (size_t index = 0; index < name.len; index++) {
@@ -205,7 +212,7 @@ bool gitrun_path_ok(const char *path) {
     while (length <= GITRUN_PATH_BYTES && path[length] != '\0') {
         length += 1u;
     }
-    return length >= 2u && length <= GITRUN_PATH_BYTES;
+    return length >= PATH_LEAST_BYTES && length <= GITRUN_PATH_BYTES;
 }
 
 bool gitrun_person_ok(core_str_t text) {
@@ -214,7 +221,7 @@ bool gitrun_person_ok(core_str_t text) {
     }
     for (size_t index = 0; index < text.len; index++) {
         unsigned char byte = (unsigned char)text.ptr[index];
-        if (byte < 0x20u || byte == 0x7Fu || byte == '<' || byte == '>') {
+        if (core_ascii_control(byte) || byte == '<' || byte == '>') {
             return false;
         }
     }

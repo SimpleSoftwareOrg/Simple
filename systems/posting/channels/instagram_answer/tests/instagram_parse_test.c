@@ -165,6 +165,31 @@ static void t_graph_error_not_ready_and_unknown(ctest_t *test) {
                  OUTCALL_OUTCOME_BAD_ANSWER);
 }
 
+static void t_a_5xx_decides_nothing_whatever_code_it_names(ctest_t *test) {
+    static const uint16_t statuses[] = {500, 503, 599};
+    static const char *const bodies[] = {
+        "{\"error\":{\"code\":190}}", "{\"error\":{\"code\":10}}", "{\"error\":{\"code\":200}}", "{\"error\":{\"code\":299}}",
+        "{\"error\":{\"code\":4}}", "{\"error\":{\"code\":17}}", "{\"error\":{\"code\":32}}", "{\"error\":{\"code\":613}}",
+        "{\"error\":{\"code\":9,\"error_subcode\":2207042}}", "{\"error\":{\"code\":9007}}",
+        "{\"error\":{\"code\":99,\"error_subcode\":2207027}}", "{\"error\":{\"code\":100}}", "{\"error\":{\"code\":777}}"};
+    static const uint8_t calls[][2] = {{CHANNELS_OP_SEND, CHANNELS_STEP_CONTAINER}, {CHANNELS_OP_PUBLISH_STEP, CHANNELS_STEP_PUBLISH},
+                                       {CHANNELS_OP_CHECK, CHANNELS_STEP_CONTAINER}, {CHANNELS_OP_CHECK, CHANNELS_STEP_PUBLISH}};
+    for (size_t row = 0; row < 3u * 13u * 4u; row++) {
+        const outcall_answered event = bench_make_answered(11, statuses[row % 3u], INSTAGRAM_DRIVER_ANSWERED, 1);
+        const instagram_call_record record = bench_make_record(calls[row / 39u][0], calls[row / 39u][1], "ctr_1");
+        const instagram_parse_outcome *out = parse_into(&record, &event, bodies[row / 3u % 13u], &slot_a);
+        CHECK_EQ_U64(test, out->result.outcome, OUTCALL_OUTCOME_UNKNOWN);
+        CHECK_EQ_U64(test, done_of(out).flags, CHANNELS_DONE_FLAG_EXCHANGED);
+        CHECK(test, done_of(out).error_code != 0);
+    }
+}
+
+static void t_a_5xx_to_the_quota_decides_nothing(ctest_t *test) {
+    const instagram_call_record record = bench_make_record(CHANNELS_OP_CHECK, CHANNELS_STEP_SINGLE, "quota");
+    const outcall_answered event = bench_make_answered(11, 500, INSTAGRAM_DRIVER_ANSWERED, 1);
+    CHECK_EQ_U64(test, parse_into(&record, &event, "{\"error\":{\"code\":190}}", &slot_a)->result.outcome, OUTCALL_OUTCOME_UNKNOWN);
+}
+
 static void t_driver_outcomes_preserve_exchanged(ctest_t *test) {
     instagram_call_record rec2 = bench_make_record(CHANNELS_OP_PUBLISH_STEP, CHANNELS_STEP_PUBLISH, "ctr_1");
     outcall_answered event;
@@ -207,5 +232,7 @@ CTEST_SUITE("instagram_parse",
             {"graph_error_auth_and_rate_limits", t_graph_error_auth_and_rate_limits},
             {"graph_error_perm_and_content", t_graph_error_perm_and_content},
             {"graph_error_not_ready_and_unknown", t_graph_error_not_ready_and_unknown},
+            {"a_5xx_decides_nothing_whatever_code_it_names", t_a_5xx_decides_nothing_whatever_code_it_names},
+            {"a_5xx_to_the_quota_decides_nothing", t_a_5xx_to_the_quota_decides_nothing},
             {"driver_outcomes_preserve_exchanged", t_driver_outcomes_preserve_exchanged},
             {"http_200_error_envelope_is_not_success", t_http_200_error_envelope_is_not_success})

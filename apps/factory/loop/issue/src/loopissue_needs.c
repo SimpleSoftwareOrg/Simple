@@ -122,7 +122,7 @@ static loopissue_part loopissue_part_of(core_str_t line, loopissue_part part) {
 }
 
 static bool loopissue_is_after_item(core_str_t line) {
-    return looptext_begins(line, "- ") && loopissue_find_after(line, 0) == 2u;
+    return looptext_begins(line, "- ") && loopissue_find_after(line, 0) == strlen("- ");
 }
 
 void loopissue_read_needs(core_str_t body, core_str_t repo, loopissue_needs *needs) {

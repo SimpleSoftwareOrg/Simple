@@ -1,6 +1,6 @@
 #include "lib/view/screendoc/src/screendoc_internal.h"
 
-enum { WALK_CARDS_MAX = 2, WALK_ROWS_MAX = 1, WALK_PLAIN_WEIGHT = 1 };
+enum { WALK_CARDS_MAX = 2, WALK_ROWS_MAX = 1, WALK_PLAIN_WEIGHT = 1, WALK_BESIDE_MOST = 2 };
 
 static size_t walk_least(const screendoc *doc, screendoc_stop *stop, uint32_t index, core_str_t list) {
     if (!core_str_eq(list, core_str_from_cstr("rows"))) return core_str_eq(list, core_str_from_cstr("may")) ? 1 : 0;
@@ -93,7 +93,7 @@ static uint32_t walk_width(screendoc *doc, const screendoc_stop *above, size_t i
 }
 
 static bool walk_row_open(screendoc *doc, const screendoc_stop *above, size_t index) {
-    if (above->ids == NULL || above->end > 2) return false;
+    if (above->ids == NULL || above->end > WALK_BESIDE_MOST) return false;
     return above->end == 1 || walk_weight(walk_beside(doc, above, 1 - index)) == 0;
 }
 

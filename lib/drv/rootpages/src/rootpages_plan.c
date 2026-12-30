@@ -34,20 +34,23 @@ static bool root_pages_any(const root_memory *memory, const root_pages_lines *li
     return root_pages_line(memory, "PAGE_OFF").ptr != NULL || root_pages_line(memory, "PAGE_PRESS").ptr != NULL;
 }
 
+enum { MAIN_PORT_AT, MEDIA_PORT_AT, HOOKS_PORT_AT, KEYS_PORT_AT };
+enum { KEYS_ORIGIN_AT, MEDIA_ORIGIN_AT, NAMED_ORIGINS_AT };
+
 static void root_pages_beside(const root_memory *memory, root_pages_around *around) {
     const root_args *args = &memory->args;
     memset(around, 0, sizeof *around);
     around->issuer = memory->access.edge.issuer;
     around->audiences[0] = memory->access.edge.audience;
     around->audiences[1] = root_pages_line(memory, "KEYS_AUDIENCE");
-    around->ports[0] = args->port;
-    around->ports[1] = args->media_port;
-    around->ports[2] = args->hooks_port;
-    around->ports[3] = root_port_named(memory, "KEYS_PORT");
-    around->origins[0] = root_pages_line(memory, "KEYS_ORIGIN");
-    around->origins[1] = args->media_origin;
+    around->ports[MAIN_PORT_AT] = args->port;
+    around->ports[MEDIA_PORT_AT] = args->media_port;
+    around->ports[HOOKS_PORT_AT] = args->hooks_port;
+    around->ports[KEYS_PORT_AT] = root_port_named(memory, "KEYS_PORT");
+    around->origins[KEYS_ORIGIN_AT] = root_pages_line(memory, "KEYS_ORIGIN");
+    around->origins[MEDIA_ORIGIN_AT] = args->media_origin;
     for (uint8_t index = 0; index < args->origin_count && index < ROOT_ORIGINS; index++) {
-        around->origins[index + 2u] = args->origins[index];
+        around->origins[index + NAMED_ORIGINS_AT] = args->origins[index];
     }
 }
 

@@ -50,11 +50,13 @@ static const drv_inlet *factory_stream_inlet(const root_memory *memory) {
     return uistream_inlet(&factory_stream);
 }
 
+enum { FACTORY_OWN_DRIVERS = 2 };
+
 bool factory_drivers_ready(void) {
     uint8_t base_count = 0;
     const root_driver_spec *base = root_default_drivers(&base_count);
     memset(factory_drivers, 0, sizeof factory_drivers);
-    if (base == NULL || base_count + 2u != FACTORY_DRIVERS) return false;
+    if (base == NULL || base_count + FACTORY_OWN_DRIVERS != FACTORY_DRIVERS) return false;
     memcpy(factory_drivers, base, base_count * sizeof base[0]);
     for (uint8_t index = 0; index < base_count; index++) {
         if (factory_drivers[index].driver_id == ROOT_DRIVER_SOCKET) factory_drivers[index].slot = FACTORY_SOCKET_SLOT;

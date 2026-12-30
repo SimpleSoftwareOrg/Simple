@@ -2,6 +2,8 @@
 
 #include "lib/view/screenframe/screenframe_put.h"
 
+enum { MAIN_WEIGHT_OF_THIRDS = 2 };
+
 bool blockpage_columns_two(const blockpage_columns *columns) {
     uint32_t all = (UINT32_C(1) << columns->count) - 1;
     uint32_t side = columns->beside | columns->aside;
@@ -23,7 +25,7 @@ void blockpage_columns_names(core_buf_t *out, const blockpage_columns *columns) 
 static void columns_one(core_buf_t *out, const blockpage_columns *columns, const char *name, bool right) {
     const char *before = "'_~'";
     uint32_t side = columns->beside | columns->aside;
-    uint32_t weight = !right && blockpage_columns_thirds(columns) ? 2 : 1;
+    uint32_t weight = !right && blockpage_columns_thirds(columns) ? MAIN_WEIGHT_OF_THIRDS : 1;
     frame_put(out, ",{'id':'~','component':'Column','weight':", core_str_from_cstr(name));
     core_buf_put_u64(out, weight);
     frame_put(out, ",'children':[", (core_str_t){0});

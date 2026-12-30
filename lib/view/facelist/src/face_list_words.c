@@ -12,7 +12,9 @@ enum {
     FACE_LIST_MARK_MAX = 2,
     FACE_LIST_THOUSAND = 1000,
     FACE_LIST_HUNDRED = 100,
-    FACE_LIST_TEN = 10
+    FACE_LIST_TEN = 10,
+    FACE_LIST_QUOTED_STOP_BYTES = sizeof ".\"" - 1,
+    FACE_LIST_QUOTES_AROUND = 2
 };
 
 typedef struct face_list_clean_state {
@@ -171,7 +173,7 @@ static bool face_list_line_sound(core_str_t text) {
 }
 
 static bool face_list_ends_sentence(core_str_t text) {
-    if (text.len >= 2 && text.ptr[text.len - 2] == '.' && text.ptr[text.len - 1] == '"') {
+    if (text.len >= FACE_LIST_QUOTED_STOP_BYTES && text.ptr[text.len - FACE_LIST_QUOTED_STOP_BYTES] == '.' && text.ptr[text.len - 1] == '"') {
         return true;
     }
     return text.len >= 1 && text.ptr[text.len - 1] == '.';
@@ -226,7 +228,7 @@ static bool face_list_scan_text(core_str_t text, size_t mark_limit, face_list_sc
 }
 
 static bool face_list_quoted_nonempty(core_str_t text, const face_list_scan *scan) {
-    if (scan->quotes != 2 || scan->second_quote <= scan->first_quote + 1) {
+    if (scan->quotes != FACE_LIST_QUOTES_AROUND || scan->second_quote <= scan->first_quote + 1) {
         return false;
     }
     core_str_t inside = {.ptr = text.ptr + scan->first_quote + 1, .len = scan->second_quote - scan->first_quote - 1};

@@ -18,6 +18,7 @@ extern int64_t syscall(int64_t number, ...);
 
 enum {
     DISK_MAIN_USAGE_EXIT = 2,
+    DISK_MAIN_LEAST_WORDS = 2,
     DISK_MAIN_NICE_IDLE = 19,
     DISK_MAIN_IOPRIO_WHO_PROCESS = 1,
     DISK_MAIN_IOPRIO_IDLE = 24576,
@@ -77,7 +78,7 @@ static int32_t disk_main_watch(int32_t argc, char **argv) {
 int main(int argc, char **argv) {
     disk_args_t args;
     disk_result_t res;
-    if (argc >= 2 && argv[1] != NULL && strcmp(argv[1], "watch") == 0) {
+    if (argc >= DISK_MAIN_LEAST_WORDS && argv[1] != NULL && strcmp(argv[1], "watch") == 0) {
         return (int)disk_main_watch((int32_t)argc, argv);
     }
     if (!disk_cli_parse((int32_t)argc, argv, &args)) {

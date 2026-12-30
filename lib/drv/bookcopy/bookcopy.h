@@ -15,6 +15,7 @@ enum {
     BOOKCOPY_BOOK_BYTES = 1179648,
     BOOKCOPY_PIECES = 298,
     BOOKCOPY_WORDS = 5,
+    BOOKCOPY_PIECES_OF_WORD = 64,
     BOOKCOPY_DIGEST_BYTES = 32,
     BOOKCOPY_NAME_MOST = 57,
     BOOKCOPY_FILES = 4,
@@ -109,7 +110,7 @@ typedef struct bookcopy_receiver {
 } bookcopy_receiver;
 
 _Static_assert(sizeof(bookcopy_book) == 48, "a book is named without hidden bytes");
-_Static_assert(BOOKCOPY_PIECES * LISTFRAME_PIECE_BYTES >= BOOKCOPY_BOOK_BYTES && BOOKCOPY_WORDS * 64 >= BOOKCOPY_PIECES,
+_Static_assert(BOOKCOPY_PIECES * LISTFRAME_PIECE_BYTES >= BOOKCOPY_BOOK_BYTES && BOOKCOPY_WORDS * BOOKCOPY_PIECES_OF_WORD >= BOOKCOPY_PIECES,
                "each piece has a mark");
 
 __attribute__((warn_unused_result)) bool bookcopy_sender_init(bookcopy_sender *sender, const bookcopy_config *config, const bookcopy_told *told);

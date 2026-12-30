@@ -126,7 +126,7 @@ static void put_team_text(const access_ask_run *run) {
 uint8_t access_ask_do_team_add(const access_ask_run *run) {
     const people_person *person = access_ask_person(&run->facts, run->wish.first);
     acts_asked asked = {
-        .reference = (uint64_t)run->wish.first + ((uint64_t)run->wish.second << 32),
+        .reference = (uint64_t)run->wish.first + ((uint64_t)run->wish.second << CORE_BITS_OF_32),
         .whose = run->wish.first,
         .kind = ACTS_INTO_TEAM,
         .asking_part = ACTS_PART_PEOPLE,

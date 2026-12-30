@@ -2,7 +2,7 @@
 #include "apps/factory/loop/loopsys.h"
 #include "apps/factory/loop/src/loopsys_parts.h"
 
-enum { LOOP_FIRST_WORD = 3 };
+enum { LOOP_ORDER_WORD = 2, LOOP_FIRST_WORD };
 
 extern char **environ;
 
@@ -30,7 +30,7 @@ int main(int count, char **words) {
     }
     loopsys_catch_signals();
     more = (loopcli_words){.count = (uint32_t)(count - LOOP_FIRST_WORD), .word = (const char *const *)(words + LOOP_FIRST_WORD)};
-    end = loopcli_run(&cli, words[2], &more);
+    end = loopcli_run(&cli, words[LOOP_ORDER_WORD], &more);
     loopsys_close(&loop_system);
     return (int)end;
 }

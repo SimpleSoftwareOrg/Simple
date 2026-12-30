@@ -56,18 +56,20 @@ static void put_run(starter *self) {
     memcpy(self->pipe_word, "STARTER_PIPE=3", sizeof "STARTER_PIPE=3");
 }
 
+enum { OWN_WORDS = 2 };
+
 static bool put_environment(starter *self) {
     uint32_t used = 0;
     for (char *const *word = self->setup.environment; *word != NULL; word++) {
         if (strncmp(*word, own_words, sizeof own_words - 1u) == 0) continue;
-        if (used + STARTER_SYSTEMS + 3u >= STARTER_ENVIRONMENT) return false;
+        if (used + STARTER_SYSTEMS + OWN_WORDS + 1u >= STARTER_ENVIRONMENT) return false;
         self->environment[used] = *word;
         used++;
     }
     put_run(self);
     self->environment[used] = self->run_word;
     self->environment[used + 1u] = self->pipe_word;
-    used = put_systems(self, used + 2u);
+    used = put_systems(self, used + OWN_WORDS);
     self->environment[used] = NULL;
     return true;
 }

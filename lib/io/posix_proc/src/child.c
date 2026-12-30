@@ -7,12 +7,15 @@
 #include <sys/resource.h>
 #include <unistd.h>
 
+#include "lib/base/core/units.h"
 #include "lib/io/posix_proc/src/internal.h"
 
 enum {
     PPROC_SIGNAL_MAX = 64,
     PPROC_SIGNAL_RESERVED_FIRST = 32,
-    PPROC_SIGNAL_RESERVED_SECOND = 33
+    PPROC_SIGNAL_RESERVED_SECOND = 33,
+    PPROC_FIRST_BESIDE_STDIO = STDERR_FILENO + 1,
+    PPROC_EXIT_NOT_STARTED = 127
 };
 
 static bool signal_valid(int32_t signal_number) {
@@ -69,16 +72,16 @@ static int64_t child_input(const pproc_child_args_t *args) {
     if (source < 0) {
         return pproc_error_of(source);
     }
-    return pproc_error_of(args->sys->dup2(args->sys_ctx, source, 0));
+    return pproc_error_of(args->sys->dup2(args->sys_ctx, source, STDIN_FILENO));
 }
 
 static int64_t child_stdio(const pproc_child_args_t *args) {
     int64_t error = child_input(args);
     if (error == 0) {
-        error = pproc_error_of(args->sys->dup2(args->sys_ctx, args->out_write, 1));
+        error = pproc_error_of(args->sys->dup2(args->sys_ctx, args->out_write, STDOUT_FILENO));
     }
     if (error == 0) {
-        error = pproc_error_of(args->sys->dup2(args->sys_ctx, args->err_write, 2));
+        error = pproc_error_of(args->sys->dup2(args->sys_ctx, args->err_write, STDERR_FILENO));
     }
     return error;
 }
@@ -91,7 +94,7 @@ static int64_t child_apply_one(const pproc_child_args_t *args, int32_t resource,
 }
 
 static uint64_t child_cpu_seconds(uint64_t cpu_ms) {
-    return cpu_ms / 1000u + (cpu_ms % 1000u != 0u ? 1u : 0u);
+    return cpu_ms / CORE_MILLIS_PER_SECOND + (cpu_ms % CORE_MILLIS_PER_SECOND != 0u ? 1u : 0u);
 }
 
 static int64_t child_apply_limits(const pproc_child_args_t *args) {
@@ -144,8 +147,8 @@ static int64_t child_close_span(const pproc_child_args_t *args, uint32_t first, 
 
 static int64_t child_close_others(const pproc_child_args_t *args) {
     int64_t error = 0;
-    if (args->error_write > 3) {
-        error = child_close_span(args, 3u, (uint32_t)args->error_write - 1u);
+    if (args->error_write > PPROC_FIRST_BESIDE_STDIO) {
+        error = child_close_span(args, PPROC_FIRST_BESIDE_STDIO, (uint32_t)args->error_write - 1u);
     }
     if (error == 0) {
         error = child_close_span(args, (uint32_t)args->error_write + 1u, UINT32_MAX);
@@ -176,7 +179,7 @@ static int64_t child_prepare(const pproc_child_args_t *args) {
 static int64_t child_report(const pproc_child_args_t *args, int64_t error_number) {
     int64_t reported = error_number;
     (void)args->sys->write(args->sys_ctx, args->error_write, &reported, sizeof reported);
-    return args->sys->exit(args->sys_ctx, 127);
+    return args->sys->exit(args->sys_ctx, PPROC_EXIT_NOT_STARTED);
 }
 
 int64_t pproc_child_run(pproc_child_args_t *args) {
