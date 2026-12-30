@@ -83,7 +83,9 @@ bool run_disk_send_ask(ev_out *out, run_disk_scratch *scratch, const ev_head *he
     rest = run_disk_emit_wanted(out, &want, want.args_bytes + want.program_bytes + want.cwd_bytes);
     if (rest == NULL) return false;
     rest = put_part(put_part(rest, program), cwd);
-    (void)put_word(put_word(rest, life), list);
+    rest = put_word(rest, life);
+    memcpy(rest, list.ptr, list.len);
+    rest[list.len] = 0u;
     ev_commit(out);
     return true;
 }

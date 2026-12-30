@@ -181,8 +181,7 @@ static const unsigned char *bench_found(uint16_t kind, uint32_t *found, uint32_t
 uint32_t said_bench_kinds(uint16_t kind) {
     uint32_t found = 0;
     uint32_t len = 0;
-    (void)bench_found(kind, &found, &len);
-    return found;
+    return bench_found(kind, &found, &len) == NULL ? 0u : found;
 }
 
 bool said_bench_copy(uint16_t kind, void *into, size_t cap, size_t *len) {

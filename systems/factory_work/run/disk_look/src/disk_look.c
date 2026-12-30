@@ -174,13 +174,15 @@ static bool disk_look_hurry(const disk_look_ask *ask, core_buf_t *into, disk_loo
     disk_look_hurry_cand cand = {0};
     uint8_t root = 0u;
     uint32_t total;
+    uint32_t left;
     if (!disk_look_fallen(ask->book, ask->now_us, &root)) {
         return false;
     }
     total = disk_look_hurry_next(ask->book, root, &cand);
-    while (cand.valid != 0u && step.items < DISK_LOOK_HURRY_ITEMS) {
+    left = total;
+    while (left > 0u && step.items < DISK_LOOK_HURRY_ITEMS) {
         disk_look_put_row(&step, &ask->book->rows[cand.row_idx]);
-        (void)disk_look_hurry_next(ask->book, root, &cand);
+        left = disk_look_hurry_next(ask->book, root, &cand);
     }
     if (step.items == 0u) {
         return false;
