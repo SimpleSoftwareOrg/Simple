@@ -6,6 +6,7 @@
 enum { ANSWER_MODE = 0600 };
 
 static const char ANSWER_FILE[] = "application";
+static const char ENDED_TWICE[] = "the program ended twice with this application";
 static char text[ROOTANSWER_TEXT_BYTES];
 
 static uint64_t handled(const rootanswer *answer) {
@@ -20,7 +21,8 @@ void rootload_answer_load(rootload_next *next, const char *data_folder) {
     if (data_folder == NULL || !core_buf_init(&line, text, sizeof text)) return;
     if (!rootload_read_file(data_folder, ANSWER_FILE, &line) || !rootanswer_read(core_buf_str(&line), answer)) return;
     if (handled(answer) < answer->number && answer->tries >= ROOTLOAD_TRIES) {
-        rootload_answered(next, ROOTANSWER_REFUSED, "the program ended twice with this application");
+        rootload_refuse(next, ENDED_TWICE);
+        rootload_answered(next, ROOTANSWER_REFUSED, ENDED_TWICE);
     }
     next->place.after = handled(answer);
 }

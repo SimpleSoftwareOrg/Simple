@@ -5,6 +5,7 @@
 #include <signal.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/ptrace.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/time.h>
@@ -19,6 +20,7 @@ extern int usleep(unsigned int micros);
 extern int kill(pid_t process, int signal_number);
 
 enum { LIFE_PATH = 1500, LIFE_SAID = 65536, LIFE_WORDS = 12, LIFE_REQUEST = 4096, LIFE_TRIES = 400, LIFE_PAUSE_US = 10000, LIFE_WAIT_S = 8 };
+enum { LIFE_FILE = 4194304 };
 
 static const char TOKEN[] = "made-up-credential-for-tests-0001";
 const char life_hello[] = "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-03-26\","
@@ -85,12 +87,62 @@ static void serve(void) {
     _exit(rootload_main(&host, 10, words));
 }
 
-bool life_start(void) {
+static bool ready_to_start(void) {
     if (!lay() || (port == 0 && !take_port())) return false;
     (void)unlink(said_path);
+    return true;
+}
+
+bool life_start(void) {
+    if (!ready_to_start()) return false;
     process = fork();
     if (process == 0) serve();
     return process > 0;
+}
+
+int32_t life_start_traced(void) {
+    if (!ready_to_start()) return -1;
+    process = fork();
+    if (process == 0) {
+        if (ptrace(PTRACE_TRACEME, 0, NULL, NULL) != 0 || kill(getpid(), SIGSTOP) != 0) _exit(98);
+        serve();
+    }
+    return process;
+}
+
+static bool copy_file(const char *from, const char *into) {
+    static char bytes[LIFE_FILE];
+    static char paths[2][LIFE_PATH * 2];
+    size_t length = 0;
+    FILE *file;
+    (void)snprintf(paths[0], sizeof paths[0], "%s/%s", order_kit_folder, from);
+    (void)snprintf(paths[1], sizeof paths[1], "%s/%s", order_kit_folder, into);
+    file = fopen(paths[0], "rb");
+    if (file == NULL) return false;
+    length = fread(bytes, 1, sizeof bytes, file);
+    (void)fclose(file);
+    (void)unlink(paths[1]);
+    file = fopen(paths[1], "wb");
+    if (file == NULL) return false;
+    bool whole = fwrite(bytes, 1, length, file) == length;
+    return fclose(file) == 0 && whole && length < sizeof bytes;
+}
+
+bool life_save(void) {
+    return copy_file("data/events.raw", "events.kept") && copy_file("data/application", "application.kept");
+}
+
+bool life_restore(void) {
+    return copy_file("events.kept", "data/events.raw") && copy_file("application.kept", "data/application");
+}
+
+const char *life_counter(const char *action, uint32_t counter) {
+    static char body[LIFE_REQUEST];
+    const char *amount = strcmp(action, "add") == 0 ? ",\"amount\":1" : "";
+    (void)snprintf(body, sizeof body,
+                   "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/call\",\"params\":{\"name\":\"counter\",\"arguments\":"
+                   "{\"action\":\"%s\",\"counter\":%u%s}}}", action, counter, amount);
+    return body;
 }
 
 const char *life_words(void) {
