@@ -43,7 +43,8 @@ bool rootplan_is_used_up(const rootplan *plan, const rootplan_order *order) {
 static rootplan_source other_than_running(const rootplan *plan, const rootplan_order *order) {
     const bool is_ordered = order != NULL && rootplan_can(plan, ROOTPLAN_ORDERED);
     const bool is_kept = order != NULL && rootplan_same(order->digest, plan->answer.running);
-    if (is_ordered && !is_kept && !rootplan_is_used_up(plan, order)) return ROOTPLAN_ORDERED;
+    const bool is_its_turn = is_ordered && (!rootplan_is_used_up(plan, order) || plan->answer.ends == ROOTPLAN_TRIES);
+    if (is_its_turn && !is_kept) return ROOTPLAN_ORDERED;
     if (rootplan_can(plan, ROOTPLAN_SERVED)) return ROOTPLAN_SERVED;
     return is_ordered && !is_kept ? ROOTPLAN_ORDERED : ROOTPLAN_NOBODY;
 }
@@ -99,6 +100,7 @@ void rootplan_takes(rootplan *plan, rootplan_source source, const rootplan_order
 void rootplan_takes_instead(rootplan *plan, rootplan_source source, const rootplan_order *order) {
     plan->why = BEFORE_CANNOT;
     rootplan_fails(plan, ROOTPLAN_RUNNING);
+    if (source == ROOTPLAN_ORDERED && rootplan_is_used_up(plan, order)) plan->answer.ends = ROOTPLAN_TRIES + 1u;
     if (source == ROOTPLAN_ORDERED || (order != NULL && rootplan_same(order->digest, plan->answer.served))) {
         takes_order(plan, order);
         return;

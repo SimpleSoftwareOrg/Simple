@@ -59,9 +59,11 @@ static int32_t unread(const root_crew *crew) {
 static int32_t load_from(const root_crew *crew, ports_kfs_t files, core_str_t name) {
     root_memory *memory = crew->memory;
     core_buf_t why;
+    secrets_rc result;
     if (!core_buf_init(&why, memory->why, sizeof memory->why)) return root_fail(crew, NO_CREDENTIALS);
-    if (secrets_load(&memory->store, files, name, &why) != SECRETS_OK) {
-        if (core_buf_len(&why) == 0) return unread(crew);
+    result = secrets_load(&memory->store, files, name, &why);
+    if (result != SECRETS_OK) {
+        if (result == SECRETS_E_UNREAD) return unread(crew);
         root_say_lines(crew, core_buf_str(&why));
         return ROOT_EXIT_FAILED;
     }

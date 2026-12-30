@@ -35,11 +35,11 @@ static void t_a_file_is_loaded_and_its_values_are_views_into_the_store(ctest_t *
 
 static void t_an_unreadable_file_is_refused_with_the_credfile_text(ctest_t *test) {
     CHECK_EQ_I64(test, kit_load("EXAMPLE_KEY=fake\n"), SECRETS_OK);
-    CHECK_EQ_I64(test, kit_load_named(kit_view("missing")), SECRETS_E_FILE);
+    CHECK_EQ_I64(test, kit_load_named(kit_view("missing")), SECRETS_E_UNREAD);
     CHECK(test, kit_why_is(cannot_read) && kit_store_zero());
-    CHECK_EQ_I64(test, kit_load_named(kit_view("a/b")), SECRETS_E_FILE);
+    CHECK_EQ_I64(test, kit_load_named(kit_view("a/b")), SECRETS_E_UNREAD);
     CHECK(test, kit_why_is(cannot_read) && kit_store_zero());
-    CHECK_EQ_I64(test, kit_load_named(kit_view("")), SECRETS_E_FILE);
+    CHECK_EQ_I64(test, kit_load_named(kit_view("")), SECRETS_E_UNREAD);
     CHECK(test, kit_why_is(cannot_read) && kit_store_zero());
 }
 
