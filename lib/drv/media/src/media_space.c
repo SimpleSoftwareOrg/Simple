@@ -63,27 +63,23 @@ static void count_dropped(media_store *store, uint64_t size) {
     if (store->used.files > 0) store->used.files--;
 }
 
-media_outcome media_remove(media_store *store, const unsigned char *hash, bool *counted) {
+media_outcome media_remove(media_store *store, const unsigned char *hash) {
     media_name name;
     const core_str_t final_name = media_final_name(&name, hash);
     uint64_t size = 0;
     const bool known = media_size(store, final_name, &size);
     const ports_kfs_err_t removed = store->config.files.ops->remove(store->config.files.ctx, final_name);
     if (removed == PORTS_KFS_E_NOT_FOUND) return MEDIA_OK;
+    store->uncounted = store->uncounted || removed != PORTS_KFS_OK || !known;
     if (removed != PORTS_KFS_OK) return MEDIA_DISK;
-    if (known) {
-        count_dropped(store, size);
-    } else {
-        *counted = false;
-    }
+    if (known) count_dropped(store, size);
     return MEDIA_OK;
 }
 
 media_outcome media_drop(media_store *store, const unsigned char *hash) {
     media_outcome removed;
-    bool counted = true;
     if (store == NULL || !store->ready || hash == NULL) return MEDIA_REFUSED;
-    removed = media_remove(store, hash, &counted);
-    if (!counted) media_recount(store);
+    removed = media_remove(store, hash);
+    media_recount(store);
     return removed;
 }

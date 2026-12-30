@@ -53,14 +53,16 @@ static media_outcome tallied(media_store *store, media_tally *tally) {
 }
 
 media_outcome media_count(media_store *store) {
-    media_tally tally = {.index = NULL, .usage = &store->used};
-    return tallied(store, &tally);
+    media_usage found;
+    media_tally tally = {.index = NULL, .usage = &found};
+    const media_outcome counted = tallied(store, &tally);
+    store->uncounted = counted != MEDIA_OK;
+    if (!store->uncounted) store->used = found;
+    return counted;
 }
 
 void media_recount(media_store *store) {
-    media_usage found;
-    media_tally tally = {.index = NULL, .usage = &found};
-    if (tallied(store, &tally) == MEDIA_OK) store->used = found;
+    if (store->uncounted) store->uncounted = media_count(store) != MEDIA_OK;
 }
 
 media_outcome media_orphans(media_store *store, const media_index *index, media_usage *orphans) {

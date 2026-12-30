@@ -19,17 +19,16 @@ static bool passed(media_reap *reap, const ports_kfs_dirent_t *entry) {
 
 static media_outcome reap_page(media_store *store, media_reap *reap, const media_index *unwanted, uint32_t count) {
     uint32_t tried = 0;
-    bool counted = true;
     bool readable = true;
     for (uint32_t index = 0; index < count && readable && tried < MEDIA_REAP_DROPS; index++) {
         const ports_kfs_dirent_t *entry = &store->listing[index];
         unsigned char hash[MEDIA_HASH_BYTES];
         readable = passed(reap, entry);
         if (!readable || !media_final_hash(entry->name, entry->name_len, hash) || !unwanted->known(unwanted->context, hash)) continue;
-        if (media_remove(store, hash, &counted) != MEDIA_OK) reap->missed++;
+        if (media_remove(store, hash) != MEDIA_OK) reap->missed++;
         tried++;
     }
-    if (!counted) media_recount(store);
+    media_recount(store);
     return readable ? MEDIA_OK : MEDIA_DISK;
 }
 
