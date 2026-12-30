@@ -1,5 +1,5 @@
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/euro/euro.h"
-#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/view_status/tests/view_status_model.h"
 
 typedef struct currency_row {
@@ -34,7 +34,7 @@ static void model_money(model_buffer *buffer, int64_t cents, uint16_t currency) 
 }
 
 static uint16_t account_currency(const model_state *state, uint32_t subject) {
-    const books_bankbook_account_set *held = bankbook_account(state->reads.bank, testfit_low_u8(subject));
+    const books_bankbook_account_set *held = bankbook_account(state->reads.bank, core_at_most_u8(subject, UINT8_MAX));
     return held == NULL ? 978u : held->currency;
 }
 
@@ -51,7 +51,7 @@ static void model_numbered(model_buffer *buffer, uint64_t number, const char *be
 }
 
 static void model_statement_gap(model_buffer *buffer, const model_frame *frame, const monthcheck_item *item) {
-    model_account(buffer, frame->state, testfit_low_u8(item->subject));
+    model_account(buffer, frame->state, core_at_most_u8(item->subject, UINT8_MAX));
     model_text(buffer, ": ");
     if (item->code == 1u) model_dated(buffer, item, "no statement from ", "; the reader submits it with books.submit_statement.");
     if (item->code == 2u) model_dated(buffer, item, "balance does not chain at ", "; see books.accounts.");
@@ -73,7 +73,7 @@ static void model_report_missing(model_buffer *buffer, const monthcheck_item *it
 }
 
 static void model_device_gap(model_buffer *buffer, const model_frame *frame, const monthcheck_item *item) {
-    model_device(buffer, frame->state, testfit_low_u8(item->subject));
+    model_device(buffer, frame->state, core_at_most_u8(item->subject, UINT8_MAX));
     model_text(buffer, ": ");
     if (item->code == 6u) model_report_missing(buffer, item);
     if (item->code == 7u) {
@@ -123,7 +123,7 @@ static void model_shift_gap(model_buffer *buffer, const model_frame *frame, cons
         model_dated(buffer, item, "", ". Use shifts.list.");
     } else {
         model_text(buffer, "A fiscal device outside the mirror was in use (");
-        model_device(buffer, frame->state, testfit_low_u8(item->subject));
+        model_device(buffer, frame->state, core_at_most_u8(item->subject, UINT8_MAX));
         model_text(buffer, "); check its nights, then waive with a note.");
     }
 }
