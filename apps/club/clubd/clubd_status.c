@@ -34,7 +34,7 @@ static bool say_system(clubd_status_sink sink, unsigned adapter, const outside_s
     core_buf_put_u64(&text, line->last_outcome);
     clubd_put_word(&text, " running=");
     core_buf_put_u64(&text, line->in_flight);
-    return clubd_say(sink, &text);
+    return clubd_say_text(sink, &text);
 }
 
 static const outside_status_status *folded_status(const evreplay *replay) {
@@ -58,7 +58,7 @@ static int32_t say_systems(clubd_status_sink sink, const outside_status_status *
 int32_t clubd_status_print(ports_kfs_t files, clubd_status_sink sink, evreplay_report *report) {
     const evreplay *replay;
     const outside_status_status *status;
-    if (sink.line == NULL || sink.error == NULL || report == NULL || files.ops == NULL) return CLUBD_STATUS_FAILED;
+    if (sink.line == NULL || report == NULL || files.ops == NULL) return CLUBD_STATUS_FAILED;
     replay = clubd_replay_run(files, report);
     if (replay == NULL) {
         return clubd_say_failed(sink, "clubd status: cannot read the event file: replay result ", (uint64_t)report->result);

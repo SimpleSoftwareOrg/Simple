@@ -27,15 +27,16 @@ static bool collect(void *context, core_str_t text) {
     return true;
 }
 
-static void collect_error(void *context, core_str_t text) {
-    said_errors += collect(context, text) ? 1u : 0u;
+static void collect_line(void *context, clubd_line *line) {
+    line->lost = !collect(context, line->text);
+    if (line->error && !line->lost) said_errors++;
 }
 
 static clubd_status_sink fresh_sink(uint32_t lines) {
     said_count = 0;
     said_errors = 0;
     said_room = lines;
-    return (clubd_status_sink){NULL, collect, collect_error};
+    return (clubd_status_sink){NULL, collect_line};
 }
 
 static uint32_t count_lines(const char *text) {

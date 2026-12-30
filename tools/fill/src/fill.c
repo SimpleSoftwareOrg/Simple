@@ -70,7 +70,7 @@ static bool say_table(clubd_status_sink sink, const fill_table *table, uint32_t 
     clubd_put_word(&text, table->state);
     core_buf_put_char(&text, ' ');
     clubd_put_word(&text, table->table);
-    return clubd_say(sink, &text);
+    return clubd_say_text(sink, &text);
 }
 
 static uint16_t system_named(const evplan *plan, const char *name) {
@@ -88,13 +88,21 @@ static const void *state_of(const evplan *plan, const fill_table *table) {
     return bytes == table->state_bytes ? state : NULL;
 }
 
+static void say_missing(clubd_status_sink sink, const fill_table *table) {
+    char room[CLUBD_STATUS_LINE_BYTES];
+    core_buf_t text;
+    CORE_BUF_START(&text, room);
+    clubd_put_word(&text, table->state);
+    clubd_say_error(sink, &text);
+}
+
 static bool say_list(const evplan *plan, clubd_status_sink sink, const fill_list *list, fill_totals *totals) {
     for (size_t index = 0; index < list->count; index++) {
         const fill_table *table = &list->tables[index];
         const void *state = state_of(plan, table);
         uint32_t used = 0;
         if (state == NULL) {
-            sink.error(sink.context, core_str_from_cstr(table->state));
+            say_missing(sink, table);
             return false;
         }
         used = fill_used(table, state);
@@ -113,12 +121,12 @@ static bool say_totals(clubd_status_sink sink, const fill_totals *totals) {
     core_buf_put_u64(&text, totals->tables);
     clubd_put_word(&text, " over=");
     core_buf_put_u64(&text, totals->over);
-    return clubd_say(sink, &text);
+    return clubd_say_text(sink, &text);
 }
 
 int32_t fill_say(const evplan *plan, clubd_status_sink sink) {
     fill_totals totals = {0};
-    if (plan == NULL || sink.line == NULL || sink.error == NULL) return FILL_FAILED;
+    if (plan == NULL || sink.line == NULL) return FILL_FAILED;
     for (size_t index = 0; index < sizeof lists / sizeof lists[0]; index++) {
         if (!say_list(plan, sink, lists[index], &totals)) return FILL_FAILED;
     }
@@ -128,7 +136,7 @@ int32_t fill_say(const evplan *plan, clubd_status_sink sink) {
 
 int32_t fill_print(ports_kfs_t files, clubd_status_sink sink, evreplay_report *report) {
     const evreplay *replay;
-    if (sink.line == NULL || sink.error == NULL || report == NULL || files.ops == NULL) return FILL_FAILED;
+    if (sink.line == NULL || report == NULL || files.ops == NULL) return FILL_FAILED;
     replay = clubd_replay_run(files, report);
     if (replay == NULL) return clubd_say_failed(sink, "fill: cannot read the event file: replay result ", (uint64_t)report->result);
     if (report->skipped != 0) {

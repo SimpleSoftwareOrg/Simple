@@ -46,8 +46,9 @@ static bool collect(void *context, core_str_t text) {
     return true;
 }
 
-static void collect_error(void *context, core_str_t text) {
-    if (collect(context, text)) said_errors++;
+static void collect_line(void *context, clubd_line *line) {
+    line->lost = !collect(context, line->text);
+    if (line->error && !line->lost) said_errors++;
 }
 
 static void said_nothing(void) {
@@ -58,12 +59,12 @@ static void said_nothing(void) {
 
 static int32_t run_states(evreplay_report *report) {
     said_nothing();
-    return clubd_states_print(hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA), (clubd_status_sink){NULL, collect, collect_error}, report);
+    return clubd_states_print(hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA), (clubd_status_sink){NULL, collect_line}, report);
 }
 
 static int32_t run_status(evreplay_report *report) {
     said_nothing();
-    return clubd_status_print(hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA), (clubd_status_sink){NULL, collect, collect_error}, report);
+    return clubd_status_print(hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA), (clubd_status_sink){NULL, collect_line}, report);
 }
 
 static bool keep_last(void *context, const rawfile_record *record) {

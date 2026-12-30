@@ -58,14 +58,15 @@ static bool collect(void *context, core_str_t text) {
     return true;
 }
 
-static void collect_error(void *context, core_str_t text) {
-    if (collect(context, text)) said.errors++;
+static void collect_line(void *context, clubd_line *line) {
+    line->lost = !collect(context, line->text);
+    if (line->error && !line->lost) said.errors++;
 }
 
 static clubd_status_sink fresh_sink(void) {
     memset(&said, 0, sizeof said);
     line_limit = LINES_MAX;
-    return (clubd_status_sink){NULL, collect, collect_error};
+    return (clubd_status_sink){NULL, collect_line};
 }
 
 static ports_kfs_t data_files(void) {

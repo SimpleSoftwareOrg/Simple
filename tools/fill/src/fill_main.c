@@ -10,15 +10,10 @@ enum { DIRECTORY_MODE = 0700 };
 
 static posix_fs_t event_directory;
 
-static bool print_line(void *context, core_str_t text) {
+static void print_line(void *context, clubd_line *line) {
+    FILE *stream = line->error ? stderr : stdout;
     (void)context;
-    return fwrite(text.ptr, 1, text.len, stdout) == text.len && fputc('\n', stdout) != EOF;
-}
-
-static void print_error(void *context, core_str_t text) {
-    (void)context;
-    (void)fwrite(text.ptr, 1, text.len, stderr);
-    (void)fputc('\n', stderr);
+    line->lost = fwrite(line->text.ptr, 1, line->text.len, stream) != line->text.len || fputc('\n', stream) == EOF;
 }
 
 int main(int count, char **words) {
@@ -34,7 +29,7 @@ int main(int count, char **words) {
         (void)fputs("fill: cannot open the data directory\n", stderr);
         return FILL_FAILED;
     }
-    code = fill_print(posix_fs_port(&event_directory), (clubd_status_sink){NULL, print_line, print_error}, &report);
+    code = fill_print(posix_fs_port(&event_directory), (clubd_status_sink){NULL, print_line}, &report);
     posix_fs_close(&event_directory);
     return fflush(stdout) == 0 ? code : FILL_FAILED;
 }

@@ -11,15 +11,20 @@
 
 enum { CLUBD_STATUS_OK = 0, CLUBD_STATUS_FAILED = 1, CLUBD_STATUS_USAGE = 2, CLUBD_STATUS_LINE_BYTES = 192 };
 
+typedef struct clubd_line {
+    core_str_t text;
+    bool error;
+    bool lost;
+} clubd_line;
+
 typedef struct clubd_status_sink {
     void *context;
-    bool (*line)(void *context, core_str_t text);
-    void (*error)(void *context, core_str_t text);
+    void (*line)(void *context, clubd_line *line);
 } clubd_status_sink;
 
 __attribute__((warn_unused_result)) const evreplay *clubd_replay_run(ports_kfs_t files, evreplay_report *report);
 void clubd_put_word(core_buf_t *text, const char *word);
-__attribute__((warn_unused_result)) bool clubd_say(clubd_status_sink sink, const core_buf_t *text);
+__attribute__((warn_unused_result)) bool clubd_say_text(clubd_status_sink sink, const core_buf_t *text);
 void clubd_say_error(clubd_status_sink sink, const core_buf_t *text);
 __attribute__((warn_unused_result)) int32_t clubd_say_failed(clubd_status_sink sink, const char *what, uint64_t code);
 void clubd_say_newer(clubd_status_sink sink, const char *command, const evreplay_report *report);

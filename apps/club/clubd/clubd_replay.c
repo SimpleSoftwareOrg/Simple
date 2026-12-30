@@ -38,12 +38,18 @@ void clubd_put_word(core_buf_t *text, const char *word) {
     core_buf_put_str(text, core_str_from_cstr(word));
 }
 
-bool clubd_say(clubd_status_sink sink, const core_buf_t *text) {
-    return !core_buf_overflow(text) && sink.line(sink.context, core_buf_str(text));
+static void clubd_say(clubd_status_sink sink, clubd_line *line) { sink.line(sink.context, line); }
+
+bool clubd_say_text(clubd_status_sink sink, const core_buf_t *text) {
+    clubd_line line = {.text = core_buf_str(text)};
+    if (core_buf_overflow(text)) return false;
+    clubd_say(sink, &line);
+    return !line.lost;
 }
 
 void clubd_say_error(clubd_status_sink sink, const core_buf_t *text) {
-    sink.error(sink.context, core_buf_str(text));
+    clubd_line line = {.text = core_buf_str(text), .error = true};
+    clubd_say(sink, &line);
 }
 
 int32_t clubd_say_failed(clubd_status_sink sink, const char *what, uint64_t code) {
@@ -80,5 +86,5 @@ bool clubd_say_replay(clubd_status_sink sink, const evreplay_report *report) {
     core_buf_put_u64(&text, report->records);
     clubd_put_word(&text, " torn_bytes=");
     core_buf_put_u64(&text, report->torn_bytes);
-    return clubd_say(sink, &text);
+    return clubd_say_text(sink, &text);
 }

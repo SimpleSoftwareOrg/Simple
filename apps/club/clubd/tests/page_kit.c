@@ -143,21 +143,15 @@ uint32_t page_kit_people_known(void) {
     return bytes == sizeof *people ? venue_people_count(people) : 0;
 }
 
-static bool page_kit_state_line(void *context, core_str_t text) {
-    core_buf_t *lines = context;
-    core_buf_put_str(lines, text);
-    core_buf_put_char(lines, '\n');
-    return true;
-}
-
-static void page_kit_state_error(void *context, core_str_t text) {
-    core_buf_put_str(context, text);
+static void page_kit_state_line(void *context, clubd_line *line) {
+    core_buf_put_str(context, line->text);
+    if (!line->error) core_buf_put_char(context, '\n');
 }
 
 static bool page_kit_states(page_kit_record *record) {
     evreplay_report report;
     core_buf_t lines;
-    clubd_status_sink sink = {&lines, page_kit_state_line, page_kit_state_error};
+    clubd_status_sink sink = {&lines, page_kit_state_line};
     core_str_t text;
     if (!core_buf_init(&lines, page_kit_states_text, sizeof page_kit_states_text)) return false;
     if (clubd_states_print(hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA), sink, &report) != 0) return false;

@@ -68,14 +68,10 @@ static int64_t refuse_unlink(void *context, int directory, const char *name) {
     return -EROFS;
 }
 
-static bool print_line(void *context, core_str_t text) {
+static void print_line(void *context, clubd_line *line) {
+    FILE *stream = line->error ? stderr : stdout;
     (void)context;
-    return fwrite(text.ptr, 1, text.len, stdout) == text.len && fputc('\n', stdout) != EOF;
-}
-
-static void print_error(void *context, core_str_t text) {
-    (void)context;
-    if (fwrite(text.ptr, 1, text.len, stderr) == text.len) fputc('\n', stderr);
+    line->lost = fwrite(line->text.ptr, 1, line->text.len, stream) != line->text.len || fputc('\n', stream) == EOF;
 }
 
 posix_fs_sys_t clubd_status_table(void) {
@@ -124,7 +120,7 @@ static int32_t read_main(const read_command *command, int32_t count, char **word
         say_error(command->title, ": cannot open the data directory");
         return CLUBD_STATUS_FAILED;
     }
-    code = command->print(posix_fs_port(&status_directory), (clubd_status_sink){NULL, print_line, print_error});
+    code = command->print(posix_fs_port(&status_directory), (clubd_status_sink){NULL, print_line});
     posix_fs_close(&status_directory);
     return fflush(stdout) == 0 && ferror(stderr) == 0 ? code : CLUBD_STATUS_FAILED;
 }
