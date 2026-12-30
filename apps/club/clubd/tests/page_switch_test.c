@@ -201,19 +201,15 @@ static void t_off_never_opens(ctest_t *test) {
     }
 }
 
-static const char SWITCH_PARTLY[] = "clubd: PAGE_OFF is not understood in full, the pages known here stay off: ";
-static const char SWITCH_NONE[] = "clubd: PAGE_OFF is not understood, no page is off: ";
-
-static bool switch_said(const char *words, const char *entry) {
-    char line[SWITCH_TARGET];
-    int written = snprintf(line, sizeof line, "%s%s", words, entry);
-    return written > 0 && (size_t)written < sizeof line && kit_said(line) == 1u && kit_said("clubd: PAGE_OFF is") == 1u;
+static bool switch_said_exact(const char *line) {
+    return kit_said(line) == 1u && kit_said("clubd: PAGE_OFF ") == 1u;
 }
 
 static void t_a_version_that_does_not_know_a_page_keeps_the_others_off(ctest_t *test) {
     static const char *const lines[] = {"PAGE_OFF=/bar,/cellar/{shelf}\n", "PAGE_OFF=/cellar/{shelf},/bar\n"};
     for (size_t index = 0; index < sizeof lines / sizeof lines[0]; index++) {
-        CHECK(test, switch_start(lines[index]) && switch_said(SWITCH_PARTLY, "/cellar/{shelf}"));
+        CHECK(test, switch_start(lines[index]) &&
+                        switch_said_exact("clubd: PAGE_OFF does not know /cellar/{shelf}; off: /bar, /system; on: everything else"));
         for (size_t person = 0; person < SWITCH_PEOPLE; person++) {
             switch_check_closed(test, "/bar", switch_people[person]);
             switch_check_closed(test, "/bar/101", switch_people[person]);
@@ -224,10 +220,32 @@ static void t_a_version_that_does_not_know_a_page_keeps_the_others_off(ctest_t *
 }
 
 static void t_a_line_with_no_known_page_closes_nothing_and_says_so(ctest_t *test) {
-    CHECK(test, switch_start("PAGE_OFF=/psots\n") && switch_said(SWITCH_NONE, "/psots"));
+    CHECK(test, switch_start("PAGE_OFF=/psots\n") && switch_said_exact("clubd: PAGE_OFF does not know /psots; off: /system; on: everything else"));
     CHECK(test, switch_get("/bar", "page02") && !page_kit_says("There is no such page for you."));
-    CHECK(test, switch_start("PAGE_OFF=/bar;/nights\n") && switch_said(SWITCH_NONE, "/bar;/nights"));
+    CHECK(test,
+          switch_start("PAGE_OFF=/bar;/nights\n") && switch_said_exact("clubd: PAGE_OFF does not know /bar;/nights; off: /system; on: everything else"));
     CHECK(test, switch_get("/menu", "page02") && switch_has_go(page_kit_reply, "/bar"));
+}
+
+static void t_the_warning_names_what_is_on_and_off_in_every_combination(ctest_t *test) {
+    static const struct {
+        const char *setting;
+        const char *warning;
+    } cases[] = {
+        {"PAGE_OFF=bogus\n", "clubd: PAGE_OFF does not know bogus; off: /system; on: everything else"},
+        {"PAGE_OFF=system-on,bogus\n", "clubd: PAGE_OFF does not know bogus; off: none; on: /system and everything else"},
+        {"PAGE_OFF=system-on,/system\n", "clubd: PAGE_OFF does not know /system; off: none; on: /system and everything else"},
+        {"PAGE_OFF=/bar,system-on,bogus\n", "clubd: PAGE_OFF does not know bogus; off: /bar; on: /system and everything else"},
+        {"PAGE_OFF=/posts,costs,system-on,bogus\n", "clubd: PAGE_OFF does not know bogus; off: /posts, costs; on: /system and everything else"},
+    };
+    for (size_t index = 0; index < sizeof cases / sizeof cases[0]; index++) {
+        CHECK(test, switch_start(cases[index].setting) && switch_said_exact(cases[index].warning));
+    }
+    CHECK(test, switch_start("PAGE_OFF=system-on,system-on\n") && kit_said("clubd: PAGE_OFF ") == 0u);
+    CHECK(test, switch_start("PAGE_OFF=/posts,costs,system-on\n") && kit_said("clubd: PAGE_OFF ") == 0u);
+    CHECK(test, switch_start("PAGE_OFF=/nights,/shifts,/bar,/knowhow,/posts,/night/{night}/money,/money/{month},costs,system-on,bogus\n") &&
+                    switch_said_exact("clubd: PAGE_OFF does not know bogus; off: /nights, /shifts, /bar, /knowhow, /posts, /night/{night}/money, "
+                                      "/money/{month}, costs; on: /system"));
 }
 
 static void switch_check_no_press(ctest_t *test, const char *line, uint32_t expected_logs) {
@@ -249,6 +267,7 @@ static void t_no_press_unless_understood(ctest_t *test) {
 }
 
 CTEST_SUITE("clubd_page_switch",
+            {"the_warning_names_what_is_on_and_off_in_every_combination", t_the_warning_names_what_is_on_and_off_in_every_combination},
             {"off_is_today", t_off_is_today},
             {"a_page_that_is_off_is_like_a_closed_one", t_a_page_that_is_off_is_like_a_closed_one},
             {"off_never_opens", t_off_never_opens},
