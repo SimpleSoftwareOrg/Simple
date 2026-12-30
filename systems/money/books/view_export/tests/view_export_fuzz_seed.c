@@ -1,3 +1,4 @@
+#include "rt/require.h"
 #include "systems/money/books/view_export/tests/view_export_fuzz_seed.h"
 
 #include <string.h>
@@ -120,10 +121,12 @@ static void seed_ledger(fuzz_cursor *source) {
                                   .kind = testfit_u8(fuzz_pick(source, 8)), .category = testfit_u8(fuzz_pick(source, 12)),
                                   .amount_cents = testfit_signed_i32(fuzz_modest(source)), .counterparty = view_export_fuzz_name(source)};
         if (fuzz_pick(source, 8) == 0u) seed.flags = LEDGER_SHARED_FLAG_VOIDED;
-        (void)export_entry(&seed);
+        rigor_require(export_entry(&seed) != 0u);
     }
     total = fuzz_pick(source, 4);
-    for (uint32_t place = 0; place < total; place++) (void)export_count(fuzz_night(source), testfit_signed_i32(fuzz_modest(source)), fuzz_modest(source));
+    for (uint32_t place = 0; place < total; place++) {
+        rigor_require(export_count(fuzz_night(source), testfit_signed_i32(fuzz_modest(source)), fuzz_modest(source)) != 0u);
+    }
 }
 
 void fuzz_seed_money(fuzz_cursor *source) {

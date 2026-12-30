@@ -24,6 +24,7 @@ c_library(
     name = "bench",
     srcs = ["tests/monthchange_bench.c", "tests/monthchange_bench_out.c", "tests/monthchange_world.c"],
     headers = ["tests/monthchange_bench.h", "tests/monthchange_world.h"],
+    deps = ["gate//rt:require"],
     exported_deps = [
         ":monthchange",
         "//lib/mod/clock/catalog:catalog",

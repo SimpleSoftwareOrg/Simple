@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "rt/require.h"
 #include "systems/venue/reservations/resv/tests/resv_bench.h"
 #include "lib/sim/testfit/testfit.h"
 #include "systems/venue/reservations/resv/src/resv_part.h"
@@ -25,7 +26,7 @@ static uint16_t refused_kind;
 static void refuser_on_record(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     (void)view;
     (void)payload;
-    if (refused_kind != 0 && head->kind == refused_kind) (void)ev_reserve(out, RESERVATIONS_ANSWERED, 8);
+    if (refused_kind != 0 && head->kind == refused_kind) rigor_require(ev_reserve(out, RESERVATIONS_ANSWERED, 8) == NULL);
 }
 
 static const ev_handler refuser_handlers[] = {

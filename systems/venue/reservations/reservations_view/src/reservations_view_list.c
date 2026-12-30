@@ -94,5 +94,5 @@ void reservations_view_fill_list(rows *builder, const void *subject) {
 
 void reservations_view_fill_get(rows *builder, const void *subject) {
     const reservations_view_subject *view_subject = subject;
-    (void)reservations_view_put_block(builder, view_subject, view_subject->answered->reservation);
+    reservations_view_put_block(builder, view_subject, view_subject->answered->reservation);
 }

@@ -36,11 +36,16 @@ static void add_shift(costs_night_scratch *scratch, const money_venue_shifts_shi
     shift->pay_cents = shift->has_pay ? seen->pay_cents : 0;
 }
 
+static void leave_event_out(costs_night_scratch *scratch, bool cancelled) {
+    scratch->over = true;
+    if (!cancelled) scratch->live_event_left_out = true;
+}
+
 static void add_event(const costs_night_input *input, costs_night_scratch *scratch, bool cancelled) {
     costs_event *event;
     size_t count;
     if (scratch->n_events >= COSTS_NIGHT_EVENTS_CAP) {
-        scratch->over = true;
+        leave_event_out(scratch, cancelled);
         return;
     }
     scratch->cancelled[scratch->n_events] = cancelled;
@@ -67,7 +72,7 @@ static void add_left_the_calendar(const costs_night_input *input, costs_night_sc
     money_venue_span span = {.from_utc = eutime_night_start_utc(input->day, MONEY_VENUE_UTC_OFFSET_S),
                              .to_utc = eutime_night_start_utc(input->day + 1, MONEY_VENUE_UTC_OFFSET_S)};
     size_t count = money_venue_shifts_events_between(input->venue, &span, scratch->found, cap);
-    if (count > cap) scratch->over = true;
+    if (count > cap) leave_event_out(scratch, false);
     for (size_t index = 0; index < count && index < cap; index++) {
         if (scratch->found[index].calendar != NULL) continue;
         scratch->held = scratch->found[index];
@@ -79,6 +84,7 @@ void costs_night_gather(const costs_night_input *input, costs_night_scratch *scr
     scratch->n_events = 0;
     scratch->n_shifts = 0;
     scratch->over = false;
+    scratch->live_event_left_out = false;
     add_calendar(input, scratch, false);
     add_left_the_calendar(input, scratch);
     scratch->n_live = scratch->n_events;

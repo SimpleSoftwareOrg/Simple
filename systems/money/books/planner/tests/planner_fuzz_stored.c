@@ -2,6 +2,7 @@
 
 #include "lib/rt/evcat/evcat.h"
 #include "lib/sim/testfit/testfit.h"
+#include "rt/require.h"
 #include "systems/money/books/planner/tests/planner_fuzz.h"
 
 enum { STORED_TEXT = 255, STORED_KINDS = 7, WILD_MEMBERS = 34, WILD_SMALL = 8 };
@@ -34,7 +35,7 @@ static void stored_member(fuzz_cursor *cursor) {
     member.amount_cents = fuzz_cents(cursor);
     member.note_len = testfit_u8(stored_text(cursor, sizeof member));
     memcpy(stored_bytes, &member, sizeof member);
-    (void)planner_scene_fold(BOOKS_RECON_MEMBER_ADDED, stored_bytes, testfit_u32(sizeof member) + member.note_len);
+    rigor_require(planner_scene_fold(BOOKS_RECON_MEMBER_ADDED, stored_bytes, testfit_u32(sizeof member) + member.note_len));
 }
 
 static void stored_dissolved(fuzz_cursor *cursor) {
@@ -44,7 +45,7 @@ static void stored_dissolved(fuzz_cursor *cursor) {
     dissolved.person = fuzz_word(cursor);
     dissolved.reason_len = testfit_u8(stored_text(cursor, sizeof dissolved));
     memcpy(stored_bytes, &dissolved, sizeof dissolved);
-    (void)planner_scene_fold(BOOKS_RECON_DISSOLVED, stored_bytes, testfit_u32(sizeof dissolved) + dissolved.reason_len);
+    rigor_require(planner_scene_fold(BOOKS_RECON_DISSOLVED, stored_bytes, testfit_u32(sizeof dissolved) + dissolved.reason_len));
 }
 
 static void stored_voided(fuzz_cursor *cursor) {
@@ -58,8 +59,8 @@ static void stored_voided(fuzz_cursor *cursor) {
     voided.person = fuzz_word(cursor);
     closed.month_day = fuzz_extreme_day(cursor);
     closed.person = fuzz_word(cursor);
-    if (planner_fuzz_byte(cursor) % 2u == 0u) (void)planner_scene_fold(BOOKS_BANKBOOK_VOIDED, &voided, sizeof voided);
-    else (void)planner_scene_fold(BOOKS_MONTHEND_CLOSED, &closed, sizeof closed);
+    if (planner_fuzz_byte(cursor) % 2u == 0u) rigor_require(planner_scene_fold(BOOKS_BANKBOOK_VOIDED, &voided, sizeof voided));
+    else rigor_require(planner_scene_fold(BOOKS_MONTHEND_CLOSED, &closed, sizeof closed));
 }
 
 static void stored_line(fuzz_cursor *cursor) {
@@ -70,13 +71,36 @@ static void stored_line(fuzz_cursor *cursor) {
     if (planner_fuzz_byte(cursor) < 32u) scene_book()->lines[line - 1u].line.flags = planner_fuzz_byte(cursor);
 }
 
+static void stored_link(fuzz_cursor *cursor) {
+    uint32_t invoice = stored_ref(cursor);
+    uint8_t paid_by = planner_fuzz_byte(cursor) % 5u;
+    uint32_t reference = stored_ref(cursor);
+    rigor_require(scene_link(invoice, paid_by, reference) == (invoice != 0u && invoice <= scene_invoices()->n_records && invoice <= MONEY_INVOICES_CAP));
+}
+
+static void stored_status(fuzz_cursor *cursor) {
+    uint32_t request = stored_ref(cursor);
+    uint8_t status = planner_fuzz_byte(cursor) % 5u;
+    rigor_require(scene_request_status(request, status) == (request != 0u && request <= scene_bank()->n_requests && request <= MONEY_BANK_REQUESTS_CAP));
+}
+
+static void stored_invoice(fuzz_cursor *cursor, int32_t cents) {
+    bool room = scene_invoices()->n_records < MONEY_INVOICES_CAP;
+    rigor_require((scene_invoice(cents, planner_fuzz_byte(cursor) % 4u, "Z9", NULL) != 0u) == room);
+}
+
+static void stored_request(int32_t cents) {
+    bool room = scene_bank()->n_requests < MONEY_BANK_REQUESTS_CAP;
+    rigor_require((scene_request(cents, "BG00EXMP00000000000000", "2026-11-02") != 0u) == room);
+}
+
 static void stored_paper(fuzz_cursor *cursor) {
     uint8_t pick = planner_fuzz_byte(cursor);
     int32_t cents = (int32_t)fuzz_word(cursor);
-    if (pick % 4u == 0u) (void)scene_invoice(cents, planner_fuzz_byte(cursor) % 4u, "Z9", NULL);
-    if (pick % 4u == 1u) (void)scene_request(cents, "BG00EXMP00000000000000", "2026-11-02");
-    if (pick % 4u == 2u) (void)scene_link(stored_ref(cursor), planner_fuzz_byte(cursor) % 5u, stored_ref(cursor));
-    if (pick % 4u == 3u) (void)scene_request_status(stored_ref(cursor), planner_fuzz_byte(cursor) % 5u);
+    if (pick % 4u == 0u) stored_invoice(cursor, cents);
+    if (pick % 4u == 1u) stored_request(cents);
+    if (pick % 4u == 2u) stored_link(cursor);
+    if (pick % 4u == 3u) stored_status(cursor);
 }
 
 static void stored_counts(fuzz_cursor *cursor) {
@@ -174,12 +198,16 @@ static void wild_other(fuzz_cursor *cursor, uint8_t pick) {
     if (pick == 2u) wild_deliver(BOOKS_APPLY_SUGGESTIONS, sizeof apply);
 }
 
+static void wild_fee(fuzz_cursor *cursor) {
+    bool room = scene_book()->n_lines < BOOKS_LINES_MAX;
+    int64_t cents = -(int64_t)(planner_fuzz_byte(cursor) % 90u) - 1;
+    rigor_require((scene_line(1, "2026-11-10", cents, SCENE_KIND_FEE) != 0u) == room);
+}
+
 static void wild_bulk(fuzz_cursor *cursor) {
     books_apply_suggestions apply;
     uint32_t count = planner_fuzz_byte(cursor) % 48u + 24u;
-    for (uint32_t line = 0; line < count; line++) {
-        (void)scene_line(1, "2026-11-10", -(int64_t)(planner_fuzz_byte(cursor) % 90u) - 1, SCENE_KIND_FEE);
-    }
+    for (uint32_t line = 0; line < count; line++) wild_fee(cursor);
     memset(&apply, 0, sizeof apply);
     apply.call = direct_call();
     apply.month_day = scene_day("2026-11-01");

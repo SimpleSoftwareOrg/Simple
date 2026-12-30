@@ -116,11 +116,9 @@ void calendar_view_on_calendar_answered(const ev_view *view, const ev_head *head
 
 void calendar_view_on_calendar_content_answered(const ev_view *view, const ev_head *head,
                                                 const calendar_content_answered *event, ev_out *out) {
-    uint32_t tail_bytes = 0;
     calendar_view_subject subject = calendar_view_subject_of(view, head, NULL, out);
     calendar_view_plan plan;
-    (void)ev_view_tail(view, &tail_bytes);
     subject.content_answered = event;
-    plan = calendar_view_content_plan_for(&subject, tail_bytes);
+    plan = calendar_view_content_plan_for(&subject, core_at_most_u32(subject.text.len, UINT32_MAX));
     calendar_view_finish(&subject, plan, event->call.ticket.conn, out);
 }

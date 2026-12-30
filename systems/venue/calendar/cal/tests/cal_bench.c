@@ -2,6 +2,7 @@
 
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/sim/testfit/testfit.h"
+#include "rt/require.h"
 #include "systems/venue/calendar/cal/tests/cal_bench.h"
 
 enum {
@@ -27,7 +28,7 @@ static void refuser_on_event_set(const ev_view *view, const ev_head *head, const
     (void)view;
     (void)head;
     (void)payload;
-    if (refusing) (void)ev_reserve(out, CALENDAR_PUT_EVENT, 8);
+    if (refusing) rigor_require(ev_reserve(out, CALENDAR_PUT_EVENT, 8) == NULL);
 }
 
 static const ev_handler refuser_handlers[] = {

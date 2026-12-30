@@ -57,13 +57,13 @@ static void calendar_ask_nights(args_reader *reader, calendar_answered *answered
     calendar_ask_nights_given given = {NULL, NULL, NULL};
     calendar_ask_presence(reader, &given);
     if (given.date != NULL) {
-        (void)argday_day_1970(reader, &calendar_ask_date_field, &answered->first_night);
+        answered->first_night = argday_day_1970_or(reader, &calendar_ask_date_field, 0);
         answered->last_night = answered->first_night;
         return;
     }
     answered->outcome = CALENDAR_OUTCOME_FOUND_RANGE;
-    (void)argday_day_1970(reader, &calendar_ask_from_field, &answered->first_night);
-    (void)argday_day_1970(reader, &calendar_ask_to_field, &answered->last_night);
+    answered->first_night = argday_day_1970_or(reader, &calendar_ask_from_field, 0);
+    answered->last_night = argday_day_1970_or(reader, &calendar_ask_to_field, 0);
     if (args_failing(reader)) return;
     if (answered->last_night < answered->first_night) {
         args_fail(reader, "to_date must not be before from_date");
@@ -101,7 +101,7 @@ void calendar_ask_find(const calendar_ask_run *run) {
     calendar_ask_nights(run->reader, &answered);
     calendar_ask_brand(run, &answered.brand);
     calendar_ask_series_of(run, &answered);
-    (void)args_i64(run->reader, &calendar_ask_offset_field, &answered.offset);
+    answered.offset = args_i64_or(run->reader, &calendar_ask_offset_field, 0);
     if (args_failing(run->reader)) {
         calendar_ask_refuse(run);
         return;

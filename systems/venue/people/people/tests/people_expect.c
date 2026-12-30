@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/sim/testfit/testfit.h"
+#include "rt/require.h"
 #include "systems/venue/people/people/tests/people_model.h"
 
 typedef struct verdict {
@@ -23,7 +24,7 @@ static void answer(model_output *output, const model_case *input, const verdict 
                                 .text_bytes = taken ? testfit_u16(input->second.bytes) : 0u, .outcome = result->outcome,
                                 .reason = result->reason, .name_given = input->name_given,
                                 .email_given = input->email_given};
-    (void)people_model_push(output, PEOPLE_ANSWERED, &answered, sizeof answered);
+    rigor_require(people_model_push(output, PEOPLE_ANSWERED, &answered, sizeof answered) != NULL);
     if (taken) model_append(output, &input->second);
 }
 
@@ -32,7 +33,7 @@ static void refuse(model_output *output, const model_case *input, const verdict 
                                 .reason = result->reason};
     verdict refused = *result;
     refused.outcome = PEOPLE_OUTCOME_REFUSED;
-    (void)people_model_push(output, PEOPLE_REJECTED, &rejected, sizeof rejected);
+    rigor_require(people_model_push(output, PEOPLE_REJECTED, &rejected, sizeof rejected) != NULL);
     answer(output, input, &refused);
 }
 
@@ -63,7 +64,7 @@ static void push_added(model_output *output, uint32_t person, const model_span *
         memcpy(shown.text, email->text, shown.bytes);
     }
     added.name_bytes = testfit_u16(shown.bytes);
-    (void)people_model_push(output, PEOPLE_ADDED, &added, sizeof added);
+    rigor_require(people_model_push(output, PEOPLE_ADDED, &added, sizeof added) != NULL);
     model_append(output, &shown);
     model_append(output, email);
 }
@@ -98,7 +99,7 @@ static bool email_step(const model_case *input, model_output *output, verdict *r
     people_email_set set = {.person = input->person, .email_bytes = testfit_u16(input->second.bytes)};
     result->reason = email_problem(input, &result->holder);
     if (result->reason != 0 || model_same(&stored, &input->second)) return false;
-    (void)people_model_push(output, PEOPLE_EMAIL_SET, &set, sizeof set);
+    rigor_require(people_model_push(output, PEOPLE_EMAIL_SET, &set, sizeof set) != NULL);
     model_append(output, &input->second);
     return true;
 }
@@ -108,7 +109,7 @@ static bool name_step(const model_case *input, model_output *output, verdict *re
     people_named named = {.person = input->person, .name_bytes = testfit_u16(input->first.bytes)};
     if (!model_name_ok(&input->first)) result->reason = PEOPLE_REJECT_BAD_NAME;
     if (result->reason != 0 || model_same(&stored, &input->first)) return false;
-    (void)people_model_push(output, PEOPLE_NAMED, &named, sizeof named);
+    rigor_require(people_model_push(output, PEOPLE_NAMED, &named, sizeof named) != NULL);
     model_append(output, &input->first);
     return true;
 }
@@ -151,7 +152,7 @@ void model_remove(const model_case *input, model_output *output) {
     }
     result.outcome = PEOPLE_OUTCOME_UNCHANGED;
     if (model_active(input->people, input->person)) {
-        (void)people_model_push(output, PEOPLE_REMOVED, &removed, sizeof removed);
+        rigor_require(people_model_push(output, PEOPLE_REMOVED, &removed, sizeof removed) != NULL);
         result.outcome = PEOPLE_OUTCOME_CHANGED;
     }
     answer(output, input, &result);

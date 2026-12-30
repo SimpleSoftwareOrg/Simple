@@ -56,14 +56,13 @@ static void feedback_view_put_skipped(rows *builder, size_t skip) {
 void feedback_view_put_history(rows *builder, const feedback_view_subject *subject, uint32_t request) {
     const requests_entry *entry = requests_get(subject->book, request);
     const requests_change *changes[FEEDBACK_VIEW_CHANGES_SHOWN];
-    requests_page page = {.skip = 0, .room = 0, .total = 0};
-    size_t skip, shown;
-    (void)requests_changes(subject->book, request, changes, &page);
-    skip = page.total > FEEDBACK_VIEW_CHANGES_SHOWN ? page.total - FEEDBACK_VIEW_CHANGES_SHOWN : 0;
+    size_t total = requests_change_count(subject->book, request);
+    size_t skip = total > FEEDBACK_VIEW_CHANGES_SHOWN ? total - FEEDBACK_VIEW_CHANGES_SHOWN : 0;
+    size_t shown;
+    requests_page page = {.skip = skip, .room = FEEDBACK_VIEW_CHANGES_SHOWN, .total = 0};
     rows_literal(builder, "History (");
-    rows_unsigned(builder, FEEDBACK_VIEW_KEY_COUNT, (uint64_t)page.total + 1u);
+    rows_unsigned(builder, FEEDBACK_VIEW_KEY_COUNT, (uint64_t)total + 1u);
     rows_literal(builder, "):\n");
-    page = (requests_page){.skip = skip, .room = FEEDBACK_VIEW_CHANGES_SHOWN, .total = 0};
     shown = requests_changes(subject->book, request, changes, &page);
     feedback_view_put_creation(builder, subject, entry);
     feedback_view_put_skipped(builder, skip);

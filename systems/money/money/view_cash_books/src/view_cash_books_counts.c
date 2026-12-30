@@ -76,8 +76,7 @@ static void view_cash_books_put_range(rows *builder, const money_ledger_shared_r
 static uint64_t view_cash_books_matched(const view_cash_books_counts *counts) {
     money_ledger_shared_count_view first[1];
     money_ledger_shared_page page = {.skip = 0, .cap = 1, .matched = 0};
-    (void)money_ledger_shared_counts_between(counts->paging.subject->ledger, &counts->range, &page, first);
-    return page.matched;
+    return money_ledger_shared_counts_between(counts->paging.subject->ledger, &counts->range, &page, first) == 0u ? 0u : page.matched;
 }
 
 static void view_cash_books_put_body(rows *builder, view_cash_books_counts *counts, uint64_t matched) {

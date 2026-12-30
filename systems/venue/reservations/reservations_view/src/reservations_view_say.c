@@ -45,7 +45,7 @@ void reservations_view_fill_requested(rows *builder, const void *subject) {
     const reservations_view_subject *view_subject = subject;
     rows_begin(builder, RESERVATIONS_VIEW_SHAPE_HEAD);
     rows_literal(builder, "Requested; not yet on the website.\n");
-    (void)reservations_view_put_block(builder, view_subject, view_subject->answered->reservation);
+    reservations_view_put_block(builder, view_subject, view_subject->answered->reservation);
 }
 
 static void reservations_view_put_table_taken(rows *builder, const reservations_view_subject *subject) {
@@ -107,6 +107,6 @@ void reservations_view_fill_refused(rows *builder, const void *subject) {
     rows_begin(builder, RESERVATIONS_VIEW_SHAPE_HEAD);
     reservations_view_put_refusal(builder, view_subject);
     if (view_subject->answered->call.ticket.tool != RESERVATIONS_TOOL_BOOK) {
-        (void)reservations_view_put_block(builder, view_subject, view_subject->answered->reservation);
+        reservations_view_put_block(builder, view_subject, view_subject->answered->reservation);
     }
 }

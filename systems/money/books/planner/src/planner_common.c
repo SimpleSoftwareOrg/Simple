@@ -70,13 +70,13 @@ books_answered planner_answer_of(const call_request *call, uint8_t outcome) {
 void planner_answer(planner_run *run, const books_answered *answered, uint32_t tail_bytes) {
     books_answered sent = *answered;
     sent.text_bytes = core_at_most_u16(tail_bytes, BOOKS_ANSWERED_TEXT_MAX);
-    (void)planner_put_answered_match(run->out, &sent, (core_str_t){run->scratch->text, sent.text_bytes});
+    planner_put_answered_match(run->out, &sent, (core_str_t){run->scratch->text, sent.text_bytes});
 }
 
 void planner_broken(ev_out *out, const call_request *call) {
     books_answered answered = planner_answer_of(call, BOOKS_OUTCOME_BROKEN);
     core_str_t none = {NULL, 0};
-    (void)planner_put_answered_match(out, &answered, none);
+    planner_put_answered_match(out, &answered, none);
 }
 
 void planner_refuse(planner_run *run, books_answered *answered, const planner_failure *failure) {

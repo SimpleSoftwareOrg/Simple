@@ -40,11 +40,10 @@ static const args_field ask_match_amounts_field = {.name = "amounts", .wrong = a
 void ask_match_formats(const ask_match_run *run, ask_match_plan *plan) {
     for (uint32_t list = 0; list < ASK_MATCH_ID_LISTS; list++) {
         plan->ids[list].most = ask_match_id_most[list];
-        (void)argpick_distinct_ids(run->reader, &ask_match_id_fields[list], &plan->ids[list]);
+        if (argpick_distinct_ids(run->reader, &ask_match_id_fields[list], &plan->ids[list]) == ARGS_FAILED) return;
     }
     plan->amounts.keys = &ask_match_amount_keys;
-    (void)argpick_amounts(run->reader, &ask_match_amounts_field, &plan->amounts);
-    ask_match_why(run, plan);
+    if (argpick_amounts(run->reader, &ask_match_amounts_field, &plan->amounts) != ARGS_FAILED) ask_match_why(run, plan);
 }
 
 static bool ask_match_held(const ask_match_inputs *reads, uint8_t kind, uint32_t ref) {

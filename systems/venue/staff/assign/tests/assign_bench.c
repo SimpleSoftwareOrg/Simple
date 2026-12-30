@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <string.h>
 
+#include "rt/require.h"
 #include "systems/venue/staff/assign/tests/assign_bench.h"
 #include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/shifts/tests/shifts_calendar.h"
@@ -24,7 +25,7 @@ static void refuser_on_row_set(const ev_view *view, const ev_head *head, const u
     (void)view;
     (void)head;
     (void)payload;
-    if (refusing) (void)ev_reserve(out, STAFF_SHIFTS_PUT_POSITION, 8);
+    if (refusing) rigor_require(ev_reserve(out, STAFF_SHIFTS_PUT_POSITION, 8) == NULL);
 }
 
 static const ev_handler refuser_handlers[] = {

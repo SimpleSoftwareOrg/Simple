@@ -34,7 +34,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/shifts_bench.c", "tests/shifts_direct.c"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/sim/testfit:testfit", "gate//rt:require"],
     headers = ["tests/shifts_bench.h", "tests/shifts_direct.h"],
     exported_deps = [
         ":shifts",
@@ -138,7 +138,7 @@ c_library(
         "tests/shifts_fuzz_request.c",
         "tests/shifts_fuzz_tick.c",
     ],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/sim/testfit:testfit", "gate//rt:require"],
     headers = ["tests/shifts_fuzz.h"],
     exported_deps = [":bench"],
 )

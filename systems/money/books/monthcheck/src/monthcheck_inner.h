@@ -84,6 +84,7 @@ __attribute__((warn_unused_result)) uint32_t monthcheck_lines_used(const bankboo
 __attribute__((warn_unused_result)) bool monthcheck_active(const bankbook_book *bank, uint32_t account, int32_t from_day, int32_t to_day);
 __attribute__((warn_unused_result)) recon_line monthcheck_recon_line(const bankbook_book *bank, uint32_t line);
 
+__attribute__((warn_unused_result)) monthcheck_inputs monthcheck_read_inputs(const ev_view *view);
 __attribute__((warn_unused_result)) bool monthcheck_inputs_of(const ev_view *view, monthcheck_inputs *inputs);
 __attribute__((warn_unused_result)) uint8_t monthcheck_close_decide(const monthcheck_closing *closing, books_monthend_closed *closed,
                                                                     books_answered *answered);
