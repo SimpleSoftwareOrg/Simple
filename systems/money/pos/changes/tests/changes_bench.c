@@ -73,7 +73,7 @@ evtest_kit *changes_bench_kit(void) {
     return &kit;
 }
 
-const items_menu *bench_menu(void) {
+const items_menu *changes_bench_menu(void) {
     return &instance_state.menu;
 }
 
@@ -89,7 +89,7 @@ void changes_bench_refusing(uint16_t kind) {
     refusing = kind;
 }
 
-evtest_rc bench_step(uint16_t kind, const void *payload, uint32_t bytes) {
+evtest_rc changes_bench_step(uint16_t kind, const void *payload, uint32_t bytes) {
     evtest_event event = {.kind = kind, .len = bytes, .payload = payload, .time_us = (int64_t)BENCH_NOW * MICROSECONDS,
                           .stored = true};
     return evtest_kit_step(&kit, &event);
@@ -130,24 +130,24 @@ pos_put_item changes_bench_item(uint32_t pos_id, uint32_t prev_pos_id, int32_t p
 }
 
 evtest_rc changes_bench_put_item(const pos_put_item *put) {
-    return bench_step(POS_PUT_ITEM, put, sizeof *put);
+    return changes_bench_step(POS_PUT_ITEM, put, sizeof *put);
 }
 
 evtest_rc changes_bench_put_name(uint32_t pos_id, const char *name) {
     pos_put_name put = {.pos_id = pos_id};
     changes_bench_copy(put.name, sizeof put.name, name);
-    return bench_step(POS_PUT_ITEM_NAME, &put, sizeof put);
+    return changes_bench_step(POS_PUT_ITEM_NAME, &put, sizeof put);
 }
 
 evtest_rc changes_bench_put_group(uint32_t group, const char *name) {
     pos_group put = {.group = group};
     changes_bench_copy(put.name, sizeof put.name, name);
-    return bench_step(POS_PUT_GROUP, &put, sizeof put);
+    return changes_bench_step(POS_PUT_GROUP, &put, sizeof put);
 }
 
 evtest_rc changes_bench_pull_complete(uint32_t last_pos_id, uint32_t count) {
     pos_pull_complete done = {.last_pos_id = last_pos_id, .count = count};
-    return bench_step(POS_PULL_COMPLETE, &done, sizeof done);
+    return changes_bench_step(POS_PULL_COMPLETE, &done, sizeof done);
 }
 
 void changes_bench_pull(const bench_row *row) {
@@ -170,23 +170,23 @@ bool bench_open_menu(void) {
 const items_view *bench_view(uint32_t key) {
     static items_view shown;
     memset(&shown, 0, sizeof shown);
-    if (!items_item_view(bench_menu(), key, &shown)) shown.key = UINT32_MAX;
+    if (!items_item_view(changes_bench_menu(), key, &shown)) shown.key = UINT32_MAX;
     return &shown;
 }
 
-const items_change_info *bench_change(uint32_t key) {
+const items_change_info *changes_bench_change(uint32_t key) {
     static items_change_info info;
-    if (!items_change_of(bench_menu(), key, &info)) memset(&info, 0, sizeof info);
+    if (!items_change_of(changes_bench_menu(), key, &info)) memset(&info, 0, sizeof info);
     return &info;
 }
 
-const items_category_info *bench_category(uint32_t group) {
+const items_category_info *changes_bench_category(uint32_t group) {
     static items_category_info info;
     memset(&info, 0, sizeof info);
-    if (!items_category_describe(bench_menu(), group, &info)) info.group = UINT32_MAX;
+    if (!items_category_describe(changes_bench_menu(), group, &info)) info.group = UINT32_MAX;
     return &info;
 }
 
 uint32_t changes_bench_key(uint32_t pos_id) {
-    return items_key_of_pos_id(bench_menu(), pos_id);
+    return items_key_of_pos_id(changes_bench_menu(), pos_id);
 }
