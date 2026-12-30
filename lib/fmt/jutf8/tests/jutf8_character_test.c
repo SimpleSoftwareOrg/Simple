@@ -22,6 +22,13 @@ static void jutf8_test_letters_in_between(ctest_t *test) {
     CHECK(test, jutf8_character_is("\xF0\x9F\x98\x80", 4, 0x1F600));
 }
 
+static void jutf8_test_which_bytes_go_on(ctest_t *test) {
+    CHECK(test, json_utf8_continues(0x80) && json_utf8_continues(0xA0) && json_utf8_continues(0xBF));
+    CHECK(test, !json_utf8_continues(0) && !json_utf8_continues(0x7F));
+    CHECK(test, !json_utf8_continues(0xC0) && !json_utf8_continues(0xFF));
+}
+
 CTEST_SUITE("jutf8_character",
             {"first_and_last_of_each_length", jutf8_test_first_and_last_of_each_length},
-            {"letters_in_between", jutf8_test_letters_in_between})
+            {"letters_in_between", jutf8_test_letters_in_between},
+            {"which_bytes_go_on", jutf8_test_which_bytes_go_on})
