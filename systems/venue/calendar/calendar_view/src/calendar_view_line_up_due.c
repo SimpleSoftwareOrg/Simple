@@ -7,9 +7,10 @@ enum { LINE_UP_DUE_COLUMNS = 2 };
 
 static const rows_field calendar_view_line_up_due_columns[LINE_UP_DUE_COLUMNS] = {
     {.name = "id", .shape = CALENDAR_VIEW_SHAPE_LINE_UP_DUE, .key = CALENDAR_VIEW_KEY_ROW, .kind = ROWS_COLUMN_IDENTITY,
-     .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
-    {.name = "day", .shape = CALENDAR_VIEW_SHAPE_LINE_UP_DUE, .key = CALENDAR_VIEW_KEY_NIGHT, .kind = ROWS_COLUMN_DAY,
-     .label = "Night", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
+     .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .fact = "The event that has no line-up yet"},
+    {.name = "night_day", .shape = CALENDAR_VIEW_SHAPE_LINE_UP_DUE, .key = CALENDAR_VIEW_KEY_NIGHT_DAY, .kind = ROWS_COLUMN_DAY,
+     .label = "Night", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
+     .fact = "The day of its start, at most 7 days from now"},
 };
 
 const rows_table calendar_view_line_up_due_table = {
@@ -36,10 +37,9 @@ static bool calendar_view_line_up_due_event(const calendar_view_line_up_due_read
 static void calendar_view_line_up_due_put(rows *builder, const venue_calendar_entry *entry) {
     char uuid[WORDS_UUID_BYTES];
     size_t length = words_uuid_text(entry->core.event_id, uuid, sizeof uuid);
-    int32_t night = words_shown_day(entry->core.start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     rows_begin(builder, CALENDAR_VIEW_SHAPE_LINE_UP_DUE);
     rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, (core_str_t){uuid, length});
-    rows_unsigned_data(builder, CALENDAR_VIEW_KEY_NIGHT, night < 0 ? 0u : (uint64_t)night);
+    calendar_view_fact_day(builder, CALENDAR_VIEW_KEY_NIGHT_DAY, words_shown_day(entry->core.start_utc, VENUE_CALENDAR_UTC_OFFSET_S));
 }
 
 static void calendar_view_line_up_due_fill(rows *builder, const void *asked) {

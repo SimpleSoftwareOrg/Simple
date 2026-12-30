@@ -3,7 +3,6 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "month",
     srcs = [
-        "src/month_after.c",
         "src/month_emit.c",
         "src/month_join.c",
         "src/month_needs.c",
@@ -26,50 +25,46 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
-c_test(
-    name = "month_test",
-    srcs = ["tests/month_test.c"],
+c_library(
+    name = "month_kit",
+    srcs = ["tests/month_kit.c"],
+    headers = ["tests/month_kit.h"],
     deps = [
-        ":month",
         "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/view/words:words",
         "//systems/venue/calendar/calendar_view:calendar_view",
         "//systems/venue/shared/venue_calendar:venue_calendar",
+    ],
+    exported_deps = [":month"],
+)
+
+c_test(
+    name = "month_test",
+    srcs = ["tests/month_test.c"],
+    deps = [
+        ":month_kit",
+        "//lib/view/words:words",
     ],
 )
 
 c_test(
     name = "month_merge_test",
     srcs = ["tests/month_merge_test.c"],
-    deps = [
-        ":month",
-        "//lib/base/core:core",
-        "//lib/fmt/eutime:eutime",
-        "//lib/view/words:words",
-        "//systems/venue/calendar/calendar_view:calendar_view",
-        "//systems/venue/shared/venue_calendar:venue_calendar",
-    ],
+    deps = [":month_kit"],
 )
 
 c_test(
     name = "month_needs_test",
     srcs = ["tests/month_needs_test.c"],
-    deps = [
-        ":month",
-        "//lib/base/core:core",
-        "//lib/fmt/eutime:eutime",
-        "//lib/view/words:words",
-        "//systems/venue/calendar/calendar_view:calendar_view",
-        "//systems/venue/shared/venue_calendar:venue_calendar",
-    ],
+    deps = [":month_kit"],
 )
 
 c_fuzz(
     name = "month_fuzz",
     srcs = ["tests/month_fuzz.c"],
     deps = [
-        ":month",
+        ":month_kit",
         "//lib/base/core:core",
         "//lib/view/words:words",
         "//systems/venue/calendar/calendar_view:calendar_view",

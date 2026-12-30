@@ -37,16 +37,18 @@ enum {
     BLOCKPAGE_ACTION_BYTES = 64,
     BLOCKPAGE_NAME_BYTES = 32,
     BLOCKPAGE_OWNERS_BYTES = 520,
-    BLOCKPAGE_ROWS_LEAST = 3,
+    BLOCKPAGE_ROWS_LEAST = SCREENDOC_ROWS_LEAST,
     BLOCKPAGE_SHORTER_MOST = 4,
     BLOCKPAGE_TEXT_BYTES = 64512,
     BLOCKPAGE_BUFFER_BYTES = 65536,
     BLOCKPAGE_SCRATCH_BYTES = 1048576,
     BLOCKPAGE_BODY_MEMBERS = 8,
     BLOCKPAGE_STAMP = 16,
-    BLOCKPAGE_COSTS = 9,
+    BLOCKPAGE_COSTS = 10,
     BLOCKPAGE_LIST_BYTES = 24,
-    BLOCKPAGE_SOURCE_BYTES = 15
+    BLOCKPAGE_SOURCE_BYTES = 15,
+    BLOCKPAGE_PLAIN_BITS = 64,
+    BLOCKPAGE_PLAIN_WORDS = (SCREENDOC_PARTS_MAX + BLOCKPAGE_PLAIN_BITS - 1) / BLOCKPAGE_PLAIN_BITS
 };
 
 enum { BLOCKPAGE_QUIET_NAMED = 1, BLOCKPAGE_QUIET_UNNAMED = 2 };
@@ -61,7 +63,7 @@ typedef struct blockpage_block {
     core_str_t open;
     core_str_t missing;
     core_str_t leads[2];
-    uint64_t plain;
+    uint64_t plain[BLOCKPAGE_PLAIN_WORDS];
     uint32_t source_count;
     uint32_t ends_here;
     bool folded;
@@ -115,6 +117,8 @@ typedef struct blockpage_page {
     const screenframe_letters *letters;
     core_str_t title;
     core_str_t as_of;
+    core_str_t today;
+    core_str_t now;
     core_str_t route;
     core_str_t person;
     core_str_t owners;
@@ -222,7 +226,6 @@ __attribute__((warn_unused_result)) uint32_t blockpage_room_column(const blockpa
 __attribute__((warn_unused_result)) bool blockpage_open(blockpage *build, const blockpage_page *page);
 __attribute__((warn_unused_result)) bool blockpage_put(blockpage *build, uint32_t index, const blockpage_block *block, core_arena_t *scratch);
 __attribute__((warn_unused_result)) bool blockpage_finished(blockpage *build, const blockpage_body *body, core_arena_t *scratch);
-void blockpage_list_name(core_buf_t *out, core_str_t key, core_str_t source, bool first);
 __attribute__((warn_unused_result)) blockpage_end blockpage_close(blockpage *build, core_buf_t *lines, core_arena_t *scratch);
 
 #endif

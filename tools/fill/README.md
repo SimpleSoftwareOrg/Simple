@@ -12,7 +12,7 @@ written, no network) and prints one line for each table and one with the totals.
 fill 20% used=100 of=512 venue venue.calendar events
 OVER 91% used=22 of=24 front endpoints.table menu.families
 lost 3 posting posting.content posts_dropped
-tables total=145 over=1
+tables total=148 over=1
 ```
 
 - `OVER`: 80 % or more is used (`FILL_OVER_PERCENT`).
@@ -33,6 +33,7 @@ of its table, and every answer that says "full", in the systems of the club (30 
   still lose something, its counter is listed as `lost`.
 - Mail and replies, and the changes of the menu: a finished row makes room for a new one. They refuse only when no row is finished.
 - Queues of work under way (calls to other services, notices to be raised again): they empty by themselves.
+- Tries of a screen: the 33rd takes the place of the oldest. The places of texts count them, the 32 for tries included.
 - Copies that a system keeps of the table of another, with the same number of places: the original is listed.
 - Limits of one row (grants of one case, members of one match, shifts of one night) and of one request.
 

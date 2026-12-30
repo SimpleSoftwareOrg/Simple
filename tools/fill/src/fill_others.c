@@ -1,4 +1,5 @@
 #include "lib/mod/endpoints/catalog/endpoints_catalog.h"
+#include "lib/mod/screenbook/catalog/screenbook_book.h"
 #include "systems/front/notify/alerts/alerts.h"
 #include "systems/front/shared/front_people/front_people.h"
 #include "systems/inbox/mail/inbox_view/inbox_view.h"
@@ -54,6 +55,12 @@ static const fill_table tables[] = {
      sizeof(((const submit_ask_book *)0)->site_count), SOURCES_SUBMIT_SITES_MAX, FILL_NUMBER, NULL},
     {"inbox", "sources.submit_ask", "worker_count", sizeof(submit_ask_book), offsetof(submit_ask_book, worker_count),
      sizeof(((const submit_ask_book *)0)->worker_count), SOURCES_SUBMIT_WORKERS_MAX, FILL_NUMBER, NULL},
+    {"screens", "screenbook.book", "documents", sizeof(screenbook_book), offsetof(screenbook_book, documents),
+     sizeof(((const screenbook_book *)0)->documents[0]), sizeof(((const screenbook_book *)0)->documents), FILL_PLACES, NULL},
+    {"screens", "screenbook.book", "versions", sizeof(screenbook_book), offsetof(screenbook_book, versions),
+     sizeof(((const screenbook_book *)0)->versions[0]), sizeof(((const screenbook_book *)0)->versions), FILL_PLACES, NULL},
+    {"screens", "screenbook.book", "store_used", sizeof(screenbook_book), offsetof(screenbook_book, store_used),
+     sizeof(((const screenbook_book *)0)->store_used), SCREENBOOK_STORE_BYTES, FILL_NUMBER, NULL},
 };
 
 const fill_list fill_others = {.tables = tables, .count = sizeof tables / sizeof tables[0]};

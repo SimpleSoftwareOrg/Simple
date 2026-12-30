@@ -22,16 +22,26 @@
       "arguments": {
         "show": 1
       },
-      "rows": 1
+      "rows": 1,
+      "words": {
+        "name": "The card about the keys for posting",
+        "area": "the posts",
+        "calm": "Nothing about the keys now."
+      }
     }
   ],
-  "weight": [10, 960, 10],
+  "weight": [
+    10,
+    2112,
+    10
+  ],
   "document": [
     {"id": "root", "component": "Column", "children": {"path": "/keys/rows", "componentId": "card"}},
     {"id": "card", "component": "Card", "child": "all"},
     {"id": "all", "component": "Row", "align": "center", "children": ["text", "go"]},
-    {"id": "text", "component": "Text", "juiVerbatim": true, "weight": 1, "text": {"@path": "text"}},
-    {"id": "go", "component": "Button", "variant": "borderless", "child": "go_t", "action": {"event": {"name": "_go", "context": {"to": "link:store"}}}},
-    {"id": "go_t", "component": "Text", "juiVerbatim": true, "text": {"@path": "go"}}
+    {"id": "text", "component": "Text", "juiVerbatim": true, "text": {"@call": "juiChoose", "args": {"if": {"@call": "juiGreater", "args": {"a": {"@path": "unseen_count"}, "b": 0}}, "then": "Not every key has been looked at yet.", "else": {"@call": "formatString", "args": {"value": "${formatNumber(value: there_count)}${pluralize(value: there_count, one: ' key there', other: ' keys there')}"}}}}, "weight": 1},
+    {"id": "go", "component": "Column", "juiShown": {"@path": "linked"}, "children": ["go_go"]},
+    {"id": "go_go", "component": "Button", "child": "go_t", "action": {"event": {"name": "_go", "context": {"to": "link:store"}}}, "variant": "borderless"},
+    {"id": "go_t", "component": "Text", "text": "Open the key store"}
   ]
 }

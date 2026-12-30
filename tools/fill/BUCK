@@ -14,6 +14,7 @@ c_library(
     headers = ["fill.h"],
     deps = [
         "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/screenbook/catalog:book",
         "//systems/front/notify/alerts:alerts",
         "//systems/front/shared/front_people:front_people",
         "//systems/house/cases/cases_file:cases_file",

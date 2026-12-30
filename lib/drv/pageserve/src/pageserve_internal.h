@@ -30,6 +30,7 @@ typedef enum pageserve_route {
     PAGESERVE_ROUTE_SIGNED_IN,
     PAGESERVE_ROUTE_FILE,
     PAGESERVE_ROUTE_LOOK,
+    PAGESERVE_ROUTE_MARK,
     PAGESERVE_ROUTE_PRESS,
     PAGESERVE_ROUTES
 } pageserve_route;
@@ -110,6 +111,7 @@ void pageserve_refuse(pageserve *driver, uint32_t index, uint16_t status);
 void pageserve_refuse_press(pageserve *driver, uint32_t index, uint16_t reason);
 void pageserve_answer(pageserve *driver, uint32_t index, const pageserve_place *place);
 void pageserve_answer_lines(pageserve *driver, uint32_t index);
+void pageserve_answer_mark(pageserve *driver, uint32_t index);
 void pageserve_answer_press(pageserve *driver, uint32_t index);
 void pageserve_press_unknown(pageserve *driver, uint32_t index);
 void pageserve_send(pageserve *driver, uint32_t index);
