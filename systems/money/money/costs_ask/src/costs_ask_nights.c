@@ -139,7 +139,7 @@ static void put_range(costs_ask_work *work, const costs_ask_old *old, bool perce
     costs_words_text(work->text, ".");
 }
 
-uint32_t costs_ask_rate_effect(costs_ask_work *work, const money_costs_rate_set *said) {
+costs_ask_old costs_ask_rate_changes(const costs_ask_work *work, const money_costs_rate_set *said) {
     costs_ask_from from = {.since = said->since_day,
                            .days = said->state == MONEY_COSTS_RATE_IS_SET
                                        ? ((said->amount_days | said->none_days) & MONEY_COSTS_WEEKDAYS_ALL)
@@ -148,10 +148,14 @@ uint32_t costs_ask_rate_effect(costs_ask_work *work, const money_costs_rate_set 
     costs_ask_old old = {0};
     memcpy(from.series, said->series, sizeof from.series);
     count_changes(work, &change, &from, &old);
-    put_count(work, &from, &old, " change.");
-    put_range(work, &old, work->input->book->line[said->line - 1].how == MONEY_COSTS_SHARE_OF_DOOR);
+    return old;
+}
+
+void costs_ask_put_rate_changes(costs_ask_work *work, const money_costs_rate_set *said, const costs_ask_old *old) {
+    costs_ask_from from = {.since = said->since_day};
+    put_count(work, &from, old, " change.");
+    put_range(work, old, work->input->book->line[said->line - 1].how == MONEY_COSTS_SHARE_OF_DOOR);
     costs_words_text(work->text, " By how much the sums of those nights change is not known here.");
-    return old.nights;
 }
 
 void costs_ask_usual_effect(costs_ask_work *work, const money_costs_usual_set *said) {

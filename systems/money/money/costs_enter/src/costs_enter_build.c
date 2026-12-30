@@ -31,10 +31,9 @@ static rate_search rate_of_night(costs_enter_call *call) {
     const costs_ask_in *input = call->work.input;
     costs_night_input night = {.book = input->book, .venue = input->venue, .sales = input->sales,
                                .picked = &call->room->picked, .day = call->night};
-    costs_night_list list = {.place = call->room->places, .cap = COSTS_ENTER_PLACES};
     rate_search found = {.met = 0};
     costs_night_pick(input->book, call->night, &call->room->picked);
-    (void)costs_night_places(&night, &call->room->night, call->line, &list);
+    costs_night_gather(&night, &call->room->night);
     for (uint32_t index = 0; index < call->room->night.n_events; index++) {
         const costs_event *event = &call->room->night.events[index];
         bool meant = costs_no_id(call->said.event) ? index < call->room->night.n_live

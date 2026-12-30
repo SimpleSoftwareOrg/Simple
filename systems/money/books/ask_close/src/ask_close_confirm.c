@@ -50,7 +50,7 @@ static void ask_close_choices(const ask_close_run *run, ask_close_wanted *wanted
     core_str_t text = {NULL, 0};
     wanted->request.action = ask_close_chosen(run, &mark, &ask_close_marks, BOOKS_MARK_CONFIRM);
     ask_close_account(run, &wanted->account);
-    (void)ask_close_device(run, NULL, &wanted->device);
+    ask_close_device(run, NULL, &wanted->device);
     wanted->request.report = ask_close_chosen(run, &kind, &ask_close_kinds, BOOKS_REPORT_BOTH);
     if (argtext_printable(run->reader, &note, &text) != ARGS_GIVEN) return;
     if (!core_narrow_u8(text.len, &wanted->request.note_len)) return;
@@ -103,7 +103,7 @@ void ask_close_confirm(const ask_close_run *run) {
     ask_close_wanted wanted;
     ask_close_month month;
     memset(&wanted, 0, sizeof wanted);
-    (void)ask_close_keys(run, names, sizeof names / sizeof names[0]);
+    ask_close_keys(run, names, sizeof names / sizeof names[0]);
     ask_close_month_of(run, false, &month);
     ask_close_item(run, &wanted.request.item);
     ask_close_choices(run, &wanted);
@@ -129,13 +129,13 @@ void ask_close_class(const ask_close_run *run) {
     args_field eik = {.name = "eik", .missing = "eik: required.", .wrong = "eik: give 9 or 13 digits of a valid EIK."};
     books_monthend_set_supplier_class request;
     core_str_t code = {NULL, 0};
+    bool given = false;
     memset(&request, 0, sizeof request);
-    (void)ask_close_keys(run, names, sizeof names / sizeof names[0]);
-    (void)argcode_eik_checked(run->reader, &eik, &code);
+    ask_close_keys(run, names, sizeof names / sizeof names[0]);
+    given = argcode_eik_checked(run->reader, &eik, &code) == ARGS_GIVEN && core_narrow_u8(code.len, &request.eik_len);
     ask_close_class_of(run, &request.supplier_class);
-    if (ask_close_settled(run)) return;
+    if (ask_close_settled(run) || !given) return;
     request.call = *run->call;
-    if (!core_narrow_u8(code.len, &request.eik_len)) return;
     memcpy(request.eik, code.ptr, request.eik_len);
     ask_close_emit_books_monthend_set_supplier_class(run->out, &request);
 }

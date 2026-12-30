@@ -26,9 +26,9 @@ static void ask_lines_range_given(const ask_lines_run *run, ask_lines_range *ran
     args_field source = {.name = "source", .wrong = "source: give bank or cash."};
     args_field status = {.name = "status", .wrong = "status: give unmatched, matched or all."};
     range->month_given = ask_lines_month(run->reader, &range->month) == ARGS_GIVEN ? 1u : 0u;
-    (void)ask_lines_day(run->reader, "", "from_date", &range->from_day);
-    (void)ask_lines_day(run->reader, "", "to_date", &range->to_day);
-    (void)ask_lines_account(run, &range->account);
+    range->from_day = ask_lines_day(run->reader, "", "from_date");
+    range->to_day = ask_lines_day(run->reader, "", "to_date");
+    ask_lines_account(run, &range->account);
     ask_lines_choose(run->reader, &source, &ask_lines_sources, &range->source);
     ask_lines_choose(run->reader, &status, &ask_lines_statuses, &range->status);
     ask_lines_offset(run->reader, &range->offset);
