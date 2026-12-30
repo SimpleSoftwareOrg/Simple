@@ -1723,16 +1723,6 @@
 1	0	fnptr-not-constant	//lib/drv/tailcopy:tailcopy	lib/drv/tailcopy/src/tailcopy.c	tailcopy_out	{"source":"mutable"}
 1	0	fnptr-not-constant	//lib/drv/tailcopy:tailcopy_kit	lib/drv/tailcopy/tests/tailcopy_kit.c	kit_send_from	{"source":"mutable"}
 1	0	fnptr-not-constant	//lib/drv/usekey:usekey	lib/drv/usekey/src/usekey.c	usekey_tell_why	{"source":"mutable"}
-1	0	fnptr-not-constant	//lib/edge/access:access	lib/edge/access/src/access_decide.c	keys_of	{"callback":"edge_access_config.keys","source":"port"}
-1	0	fnptr-not-constant	//lib/edge/access:access	lib/edge/access/src/access_decide.c	served	{"callback":"edge_access_config.endpoints","source":"port"}
-1	0	fnptr-not-constant	//lib/edge/access:access	lib/edge/access/src/access_door.c	addressed	{"callback":"edge_door.address","source":"port"}
-1	0	fnptr-not-constant	//lib/edge/access:access	lib/edge/access/src/access_door.c	asked	{"callback":"edge_door.members","source":"port"}
-1	0	fnptr-not-constant	//lib/edge/access:access	lib/edge/access/src/access_door.c	asked	{"callback":"edge_door.sessions","source":"port"}
-1	0	fnptr-not-constant	//lib/edge/dooradd:dooradd	lib/edge/dooradd/src/dooradd_people.c	dooradd_marked	{"callback":"dooradd_seals.marks","source":"port"}
-1	0	fnptr-not-constant	//lib/edge/dooradd:dooradd	lib/edge/dooradd/src/dooradd_people.c	dooradd_opened	{"callback":"dooradd_seals.open","source":"port"}
-1	0	fnptr-not-constant	//lib/edge/dooradd:dooradd	lib/edge/dooradd/src/dooradd_people.c	dooradd_sealed	{"callback":"dooradd_seals.seal","source":"port"}
-1	0	fnptr-not-constant	//lib/edge/doorsign:doorsign	lib/edge/doorsign/src/doorsign_begin.c	ask_for_act	{"callback":"doorsign_setup.words","source":"port"}
-1	0	fnptr-not-constant	//lib/edge/sessioncheck:sessioncheck	lib/edge/sessioncheck/src/sessioncheck_run.c	tell_used	{"callback":"sessioncheck_setup.used","source":"port"}
 1	0	fnptr-not-constant	//lib/fmt/cff:cff	lib/fmt/cff/src/cff_dict.c	cff_dict_step_op	{"callback":"cff_dict_step_op:handler","source":"parameter"}
 1	0	fnptr-not-constant	//lib/fmt/checkreport:checkreport	lib/fmt/checkreport/src/checkreport_write.c	all_fit	{"callback":"all_fit:fits","source":"parameter"}
 1	0	fnptr-not-constant	//lib/fmt/cred:cred	lib/fmt/cred/src/cred_fill.c	looked_up	{"callback":"cred_source.identity","source":"port"}

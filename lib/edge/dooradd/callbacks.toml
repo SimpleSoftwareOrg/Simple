@@ -1,0 +1,6 @@
+[module."//lib/edge/dooradd:dooradd"]
+callbacks = [
+    "dooradd_seals.marks",
+    "dooradd_seals.open",
+    "dooradd_seals.seal",
+]

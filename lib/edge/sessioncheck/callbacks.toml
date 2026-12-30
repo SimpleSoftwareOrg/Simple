@@ -1,0 +1,4 @@
+[module."//lib/edge/sessioncheck:sessioncheck"]
+callbacks = [
+    "sessioncheck_setup.used",
+]

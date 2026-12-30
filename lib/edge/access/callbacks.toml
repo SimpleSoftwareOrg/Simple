@@ -1,0 +1,8 @@
+[module."//lib/edge/access:access"]
+callbacks = [
+    "edge_access_config.endpoints",
+    "edge_access_config.keys",
+    "edge_door.address",
+    "edge_door.members",
+    "edge_door.sessions",
+]
