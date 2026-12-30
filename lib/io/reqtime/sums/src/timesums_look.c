@@ -48,8 +48,9 @@ uint32_t timesums_most(const timesums_day *day, uint32_t name, uint32_t of_hundr
 }
 
 uint32_t timesums_taps_most(const timesums_taps *taps, uint32_t of_hundred) {
-    uint32_t drawn = taps->count - taps->failed - taps->left;
-    return most_of(taps->classes, (uint64_t)drawn * of_hundred, taps->worst_us);
+    uint64_t drawn = 0;
+    for (uint32_t index = 0; index < TIMESUMS_CLASSES; index++) drawn += taps->classes[index];
+    return most_of(taps->classes, drawn * of_hundred, taps->worst_us);
 }
 
 uint32_t timesums_slow_count(const timesums *sums) {

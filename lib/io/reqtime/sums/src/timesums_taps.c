@@ -36,11 +36,16 @@ static bool add_answer(const timesums_answers *held, int64_t number, uint64_t *s
     return false;
 }
 
+static bool was_asked(const timetap *tap, uint32_t index) {
+    return tap->numbers[index] != 0 || tap->sent_ms[index] != 0 || tap->answered_ms[index] != 0;
+}
+
 static bool server_part(const timesums_answers *held, const timetap *tap, uint64_t *server_us) {
     uint64_t asked_ms = 0;
     for (uint32_t index = 0; index < TIMETAP_REQUESTS; index++) {
-        if (tap->answered_ms[index] == 0) continue;
-        if (tap->answered_ms[index] < tap->sent_ms[index] || !add_answer(held, tap->numbers[index], server_us)) return false;
+        if (!was_asked(tap, index)) continue;
+        if (tap->answered_ms[index] == 0 || tap->answered_ms[index] < tap->sent_ms[index]) return false;
+        if (!add_answer(held, tap->numbers[index], server_us)) return false;
         asked_ms += tap->answered_ms[index] - tap->sent_ms[index];
     }
     return *server_us <= asked_ms * MS_US && asked_ms <= tap->drawn_ms;
@@ -50,6 +55,10 @@ static void add_drawn(timesums_taps *taps, const timesums_answers *held, const t
     const uint64_t waited_us = (uint64_t)tap->drawn_ms * MS_US;
     const uint32_t length_us = core_at_most_u32(waited_us, UINT32_MAX);
     uint64_t server_us = 0;
+    if (length_us == 0) {
+        taps->unknown++;
+        return;
+    }
     if (length_us > taps->worst_us) taps->worst_us = length_us;
     taps->classes[timesums_class(length_us)]++;
     if (held == NULL || !server_part(held, tap, &server_us)) {

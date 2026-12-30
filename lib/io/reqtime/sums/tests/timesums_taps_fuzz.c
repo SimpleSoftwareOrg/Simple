@@ -39,8 +39,9 @@ static void take(const uint8_t *bytes) {
 static void holds_together(const timesums_taps *taps) {
     uint64_t classed = 0;
     for (uint32_t index = 0; index < TIMESUMS_CLASSES; index++) classed += taps->classes[index];
-    fuzz_taps_require(classed + taps->failed + taps->left == taps->count);
-    fuzz_taps_require(taps->unknown <= classed && taps->slow <= taps->count);
+    fuzz_taps_require(classed + taps->failed + taps->left <= taps->count);
+    fuzz_taps_require(taps->count - taps->failed - taps->left - classed <= taps->unknown);
+    fuzz_taps_require(taps->unknown <= taps->count - taps->failed - taps->left && taps->slow <= taps->count);
     fuzz_taps_require(taps->server_us <= taps->known_us);
     fuzz_taps_require(timesums_taps_most(taps, 50) <= timesums_taps_most(taps, 95));
     fuzz_taps_require(timesums_taps_most(taps, 95) <= taps->worst_us);

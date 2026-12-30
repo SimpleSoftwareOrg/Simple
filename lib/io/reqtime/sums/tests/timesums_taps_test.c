@@ -79,6 +79,32 @@ static void t_a_part_that_is_not_known_is_never_nothing(ctest_t *test) {
     CHECK(test, taps_of(DAY)->unknown == 7 && taps_of(DAY)->known_us == 250000 && taps_of(DAY)->server_us == 100000);
 }
 
+static void t_a_request_without_an_answer_is_not_known(ctest_t *test) {
+    const timetap none = {.kind = TIMETAP_GO, .ended = TIMETAP_DRAWN, .drawn_ms = 9000};
+    timetap tap = none;
+    memset(&sums, 0, sizeof sums);
+    answered(1, 0);
+    tap.sent_ms[0] = 5;
+    told(tap, SOON_US, 0, 0);
+    told(tap, SOON_US, 1, 0);
+    told(none, SOON_US, 1, 0);
+    tap = GONE;
+    tap.sent_ms[1] = 220;
+    told(tap, SOON_US, 1, 0);
+    CHECK(test, taps_of(DAY)->count == 4 && taps_of(DAY)->unknown == 4 && taps_of(DAY)->known_us == 0);
+    CHECK_EQ_U64(test, taps_of(DAY)->slow, 3);
+}
+
+static void t_a_picture_without_a_time_is_in_no_class(ctest_t *test) {
+    memset(&sums, 0, sizeof sums);
+    answered(1, 1000);
+    ended(TIMETAP_DRAWN, 0);
+    CHECK_EQ_U64(test, timesums_taps_most(taps_of(DAY), 50), 0);
+    ended(TIMETAP_DRAWN, 300);
+    CHECK(test, taps_of(DAY)->count == 2 && taps_of(DAY)->unknown == 1 && taps_of(DAY)->classes[0] == 0);
+    CHECK_EQ_U64(test, timesums_taps_most(taps_of(DAY), 50), 300000);
+}
+
 static void t_a_number_is_held_for_a_thousand_requests(ctest_t *test) {
     memset(&sums, 0, sizeof sums);
     for (uint32_t index = 0; index < TIMESUMS_ANSWERS; index++) answered(index + 1u, 1000);
@@ -142,6 +168,8 @@ static void t_a_length_without_end_is_the_longest(ctest_t *test) {
 CTEST_SUITE("timesums_taps", {"the_part_of_the_server_is_without_the_reader", t_the_part_of_the_server_is_without_the_reader},
             {"a_tap_without_a_request_waited_for_no_server", t_a_tap_without_a_request_waited_for_no_server},
             {"a_part_that_is_not_known_is_never_nothing", t_a_part_that_is_not_known_is_never_nothing},
+            {"a_request_without_an_answer_is_not_known", t_a_request_without_an_answer_is_not_known},
+            {"a_picture_without_a_time_is_in_no_class", t_a_picture_without_a_time_is_in_no_class},
             {"a_number_is_held_for_a_thousand_requests", t_a_number_is_held_for_a_thousand_requests},
             {"each_day_has_its_own_numbers", t_each_day_has_its_own_numbers},
             {"who_did_not_see_it_waited_at_least_so_long", t_who_did_not_see_it_waited_at_least_so_long},
