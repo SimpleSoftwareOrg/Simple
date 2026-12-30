@@ -126,7 +126,7 @@ typedef struct ports_stream_t {
  * never listed). An invalid name is E_NAME for every function that takes one. Names are case-sensitive.
  * Content is bytes; there is no subdirectory. Thread-safety: one thread at a time per kfs object; two kfs
  * objects on different directories are independent. */
-enum { PORTS_KFS_NAME_MAX = 64 };
+#define PORTS_KFS_NAME_MAX 64u
 
 typedef enum {
     PORTS_KFS_OK = 0,
