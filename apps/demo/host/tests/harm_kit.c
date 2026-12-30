@@ -222,6 +222,12 @@ static bool a_try_is_marked(void) {
     return access(path, F_OK) == 0;
 }
 
+static bool is_marked_as_poisoned(void) {
+    static char path[PATH_BYTES];
+    (void)snprintf(path, sizeof path, "%s/data/events.raw.poisoned", order_kit_folder);
+    return access(path, F_OK) == 0;
+}
+
 static bool ended_wrongly(int32_t code) {
     (void)snprintf(problem, sizeof problem, "it ended with %d", code);
     return false;
@@ -243,6 +249,7 @@ static bool is_stopped_well(const steps_order *order, const steps_seen *steps) {
 static bool is_ended_well_by_the_disk(const steps_order *order, const steps_seen *steps) {
     const bool by_the_disk = order->harm == STEPS_FAIL || order->harm == STEPS_FULL;
     if (!by_the_disk || !steps->harmed || !steps->by_itself) return true;
+    if (steps->code == ROOT_EXIT_FAILED && is_marked_as_poisoned()) return true;
     return steps->code == ROOT_EXIT_HOST || steps->code == ROOT_EXIT_AGAIN || ended_wrongly(steps->code);
 }
 

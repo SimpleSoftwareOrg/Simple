@@ -80,9 +80,7 @@ static void t_a_poisoned_event_file_asks_for_a_hand_and_blames_no_application(ct
 static void t_an_event_file_that_cannot_be_read_now_is_tried_again(ctest_t *test) {
     static simfs_watch watch;
     root_fx_reset();
-    watch = (simfs_watch){.fail_kind = SIMFS_WATCH_READ_AT, .fail_at = 1};
-    CHECK(test, serves());
-    evhost_close(&rootswap_one.running.memory->host);
+    watch = (simfs_watch){.fail_kind = SIMFS_WATCH_READ_ALL, .fail_at = 1, .name_len = sizeof "events.raw.poisoned" - 1u};
     simfs_watch_set(&fx_data_fs, &watch);
     CHECK(test, !swap_kit_starts() && watch.hit);
     CHECK_EQ_I64(test, swap_kit.code_at_start, ROOT_EXIT_HOST);
