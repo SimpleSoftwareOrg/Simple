@@ -2,71 +2,99 @@
 
 #include <string.h>
 
-#include "lib/base/core/narrow.h"
+#include "lib/base/core/hex.h"
 
-enum { MICROS_IN_MILLI = 1000, HOURS_TURN = 6, HOURS_WELL = 4, NIBBLE_BITS = 4, LETTERS = 10, HOUR_S = 3600, DAY_S = 86400 };
+enum { MICROS_IN_MILLI = 1000, HOURS_SIX = 6, HOURS_FOUR = 4, HOUR_S = 3600, DAY_S = 86400,
+       PROGRAM_DIGITS = NOTIFY_WATCH_PROGRAM_BYTES * CORE_HEX_SIGNS_OF_BYTE };
 
 static const int64_t MICROS = 1000000;
+static const int64_t CLOCK_BEHIND_US = 60000000;
 
-static int64_t size_of_day(const timesums *sums, int64_t day) {
+static watchrules_figure size_of_day(const timesums *sums, int64_t day) {
     const timesums_day *held = timesums_day_of(sums, day);
-    if (held == NULL || held->log_bytes == 0 || held->log_bytes > INT64_MAX) return WATCHRULES_NOT_KNOWN;
-    return (int64_t)held->log_bytes;
+    if (held == NULL || held->log_bytes == 0 || held->log_bytes > INT64_MAX) return (watchrules_figure){0};
+    return watchrules_known((int64_t)held->log_bytes);
 }
 
-static int64_t grown_on(const timesums *sums, int64_t day) {
-    const int64_t before = size_of_day(sums, day - 1);
-    const int64_t after = size_of_day(sums, day);
-    return before < 0 || after < before ? WATCHRULES_NOT_KNOWN : after - before;
+static watchrules_figure grown_on(const timesums *sums, int64_t day) {
+    const watchrules_figure before = size_of_day(sums, day - 1);
+    const watchrules_figure after = size_of_day(sums, day);
+    return before.known && after.known ? watchrules_known(after.value - before.value) : (watchrules_figure){0};
 }
 
-static uint32_t full_days(const timesums *sums, int64_t today) {
-    uint32_t count = 0;
-    for (int64_t day = today - 1; day > today - TIMESUMS_DAYS; day--) count += timesums_day_of(sums, day) != NULL ? 1u : 0u;
-    return count == 0u ? 0u : count - 1u;
+static int64_t full_days(const timesums *sums, int64_t today) {
+    int64_t count = 0;
+    for (int64_t day = today - 1; day > today - TIMESUMS_DAYS; day--) count += timesums_day_of(sums, day) != NULL ? 1 : 0;
+    return count == 0 ? 0 : count - 1;
 }
 
-static void take_hours(const timesums *sums, int64_t now, watchrules_figures *figures) {
-    for (int64_t back = 0; back < HOURS_TURN; back++) {
-        const timesums_hour *hour = timesums_hour_of(sums, now - back);
-        int64_t outside_ms;
-        if (hour == NULL) continue;
-        outside_ms = (int64_t)(hour->outside_us / MICROS_IN_MILLI);
-        figures->long_turns_six_hours += hour->long_turns;
-        if (back < HOURS_WELL) figures->failed_four_hours += hour->failed;
-        if (back < HOURS_WELL && outside_ms > figures->outside_ms_most_of_four) figures->outside_ms_most_of_four = outside_ms;
-        if (back > 0) continue;
-        figures->long_turns_hour = hour->long_turns;
-        figures->outside_ms_hour = outside_ms;
-        figures->requests_hour = hour->requests;
-        figures->failed_hour = hour->failed;
+static timesums_hour hour_back(const timesums *sums, int64_t hour) {
+    const timesums_hour *held = timesums_hour_of(sums, hour);
+    return held == NULL ? (timesums_hour){.hour = hour} : *held;
+}
+
+static int64_t outside_ms(const timesums_hour *hour) { return (int64_t)(hour->outside_us / MICROS_IN_MILLI); }
+
+static void take_this_hour(const timesums *sums, int64_t now, watchrules_figures *figures) {
+    const timesums_hour hour = hour_back(sums, now);
+    figures->long_turns_hour = watchrules_known(hour.long_turns);
+    figures->outside_ms_hour = watchrules_known(outside_ms(&hour));
+    figures->requests_hour = watchrules_known(hour.requests);
+    figures->failed_hour = watchrules_known(hour.failed);
+}
+
+static void take_four_hours(const timesums *sums, int64_t now, watchrules_figures *figures) {
+    int64_t failed = 0;
+    int64_t most = 0;
+    for (int64_t back = 0; back < HOURS_FOUR; back++) {
+        const timesums_hour hour = hour_back(sums, now - back);
+        failed += hour.failed;
+        most = outside_ms(&hour) > most ? outside_ms(&hour) : most;
     }
+    figures->failed_four_hours = watchrules_known(failed);
+    figures->outside_ms_most_of_four = watchrules_known(most);
+}
+
+static void take_six_hours(const timesums *sums, int64_t now, watchrules_figures *figures) {
+    int64_t requests = 0;
+    int64_t slow = 0;
+    int64_t turns = 0;
+    for (int64_t back = 0; back < HOURS_SIX; back++) {
+        const timesums_hour hour = hour_back(sums, now - back);
+        requests += hour.requests;
+        slow += hour.slow;
+        turns += hour.long_turns;
+    }
+    figures->requests_six_hours = watchrules_known(requests);
+    figures->slow_six_hours = watchrules_known(slow);
+    figures->long_turns_six_hours = watchrules_known(turns);
+}
+
+static void take_days(const timesums *sums, int64_t now_s, watchrules_figures *figures) {
+    const int64_t today = now_s / DAY_S;
+    figures->full_days = watchrules_known(full_days(sums, today));
+    figures->grown_today = grown_on(sums, today);
+    figures->grown_yesterday = grown_on(sums, today - 1);
 }
 
 void clubd_watch_figures(const timesums *sums, bool sums_known, int64_t now_us, watchrules_figures *figures) {
     const int64_t now_s = now_us / MICROS;
-    const int64_t today = now_s / DAY_S;
     const clubd_watch_rooms *rooms = clubd_watch_rooms_of();
-    *figures = (watchrules_figures){.sums_known = sums_known, .tables = rooms->tables, .table_count = rooms->count,
-                                    .full_days = full_days(sums, today), .slow_of_last = timesums_slow_count(sums),
-                                    .slow_ago_s = sums->slow_seen_us > 0 ? now_s - sums->slow_seen_us / MICROS : WATCHRULES_NOT_KNOWN,
-                                    .grown_today = grown_on(sums, today), .grown_yesterday = grown_on(sums, today - 1),
-                                    .offline_ms = sums->life.known ? sums->life.offline_us / MICROS_IN_MILLI : WATCHRULES_NOT_KNOWN};
-    if (figures->slow_ago_s < 0 && sums->slow_seen_us > 0) figures->slow_ago_s = 0;
-    take_hours(sums, now_s / HOUR_S, figures);
-}
-
-static uint8_t digit_of(char letter) {
-    if (letter >= '0' && letter <= '9') return (uint8_t)(letter - '0');
-    return letter >= 'a' && letter <= 'f' ? (uint8_t)(letter - 'a' + LETTERS) : 0;
+    *figures = (watchrules_figures){.now_us = now_us, .sums_known = sums_known && sums->life.seen_us <= now_us + CLOCK_BEHIND_US,
+                                    .tables = rooms->groups, .table_count = rooms->group_count};
+    if (!figures->sums_known) return;
+    figures->slow_of_last = watchrules_known(timesums_slow_count(sums));
+    if (sums->slow_seen_us > 0) figures->slow_ago_s = watchrules_known(now_s - sums->slow_seen_us / MICROS);
+    if (sums->life.known) figures->offline_ms = watchrules_known(sums->life.offline_us / MICROS_IN_MILLI);
+    take_days(sums, now_s, figures);
+    take_this_hour(sums, now_s / HOUR_S, figures);
+    take_four_hours(sums, now_s / HOUR_S, figures);
+    take_six_hours(sums, now_s / HOUR_S, figures);
 }
 
 static void program_of(core_str_t digits, uint8_t program[NOTIFY_WATCH_PROGRAM_BYTES]) {
-    memset(program, 0, NOTIFY_WATCH_PROGRAM_BYTES);
-    for (size_t place = 0; place < digits.len && place < NOTIFY_WATCH_PROGRAM_BYTES * 2u; place++) {
-        const uint32_t digit = digit_of(digits.ptr[place]);
-        program[place / 2u] |= (place % 2u == 0u ? digit << NIBBLE_BITS : digit) & UINT8_MAX;
-    }
+    const core_str_t first = {.ptr = digits.ptr, .len = digits.len < PROGRAM_DIGITS ? digits.len : PROGRAM_DIGITS};
+    if (!core_hex_read(program, first, NOTIFY_WATCH_PROGRAM_BYTES)) memset(program, 0, NOTIFY_WATCH_PROGRAM_BYTES);
 }
 
 static bool clubd_watch_next(root_watch_look *look) {

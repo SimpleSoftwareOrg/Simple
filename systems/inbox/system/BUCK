@@ -297,6 +297,12 @@ c_test(
 )
 
 c_test(
+    name = "inbox_down_answer_actor_test",
+    srcs = ["tests/inbox_down_answer_actor_test.c"],
+    deps = [":actor_bench"],
+)
+
+c_test(
     name = "inbox_reviews_actor_test",
     srcs = ["tests/inbox_reviews_actor_test.c"],
     deps = [":actor_bench"],
@@ -323,6 +329,12 @@ c_test(
 c_test(
     name = "inbox_instagram_actor_test",
     srcs = ["tests/inbox_instagram_actor_test.c"],
+    deps = [":actor_bench"],
+)
+
+c_test(
+    name = "inbox_hooks_down_actor_test",
+    srcs = ["tests/inbox_hooks_down_actor_test.c"],
     deps = [":actor_bench"],
 )
 

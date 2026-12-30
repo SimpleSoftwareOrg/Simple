@@ -89,19 +89,35 @@ bool monthcheck_device_failing(const monthcheck_scope *scope, uint8_t device, bo
     return false;
 }
 
-static bool register_has_waiver(const monthcheck_scope *scope, uint8_t register_kind) {
+static bool compared_kind_waived(const monthcheck_scope *scope, uint8_t register_kind, uint8_t kind) {
     const books_fiscal_device_set *record;
     for (uint8_t device = 1; (record = fiscal_device(scope->inputs->fiscal, device)) != NULL; device++) {
-        if (record->register_kind != register_kind || !fiscal_active(scope->inputs->fiscal, device, scope->month)) {
-            continue;
-        }
-        if (monthcheck_waived(scope, BOOKS_ITEM_FISCAL, device, BOOKS_REPORT_BOTH)) return true;
-        if (waived_kinds_of(scope, device) != 0) return true;
+        if (record->register_kind != register_kind || record->mirror != BOOKS_MIRROR_POS) continue;
+        if (!fiscal_active(scope->inputs->fiscal, device, scope->month)) continue;
+        if (monthend_fiscal_waived(scope->inputs->months, scope->month, device, kind)) return true;
     }
     return false;
 }
 
-static bool register_differs(const monthcheck_scope *scope, uint8_t register_kind, monthcheck_item *gap) {
+static bool compared_kinds_differ(const monthcheck_scope *scope, const fiscal_compare *compare, bool *waiver_used,
+                                  monthcheck_item *gap) {
+    bool differs = false;
+    for (uint8_t kind = BOOKS_REPORT_PAYMENTS; kind <= BOOKS_REPORT_VAT; kind++) {
+        bool payments = kind == BOOKS_REPORT_PAYMENTS;
+        bool in_order = payments ? compare->payments_in_order : compare->vat_in_order;
+        if (!in_order && compared_kind_waived(scope, compare->register_kind, kind)) {
+            *waiver_used = true;
+            continue;
+        }
+        if (!in_order) differs = true;
+        gap->amount_cents = payments ? largest(compare->payments_difference, BOOKS_AMOUNTS, gap->amount_cents)
+                                     : largest(compare->vat_difference, BOOKS_RATES, gap->amount_cents);
+    }
+    return differs;
+}
+
+static bool register_differs(const monthcheck_scope *scope, uint8_t register_kind, bool *waiver_used,
+                             monthcheck_item *gap) {
     fiscal_compare compare;
     fiscal_month month = {.month_day = scope->month, .register_kind = register_kind};
     if (!fiscal_compare_of(scope->inputs->fiscal, scope->inputs->sales, &month, &compare) || compare.in_order) {
@@ -109,18 +125,15 @@ static bool register_differs(const monthcheck_scope *scope, uint8_t register_kin
     }
     gap->code = MONTHCHECK_CODE_RECEIPTS_DIFFER;
     gap->subject = register_kind;
-    gap->amount_cents = largest(compare.vat_difference, BOOKS_RATES,
-                                largest(compare.payments_difference, BOOKS_AMOUNTS, 0));
-    return true;
+    return compared_kinds_differ(scope, &compare, waiver_used, gap);
 }
 
-static void check_registers(const monthcheck_scope *scope, monthcheck_item *item) {
+static void check_registers(const monthcheck_scope *scope, bool *waiver_used, monthcheck_item *item) {
     monthcheck_item gap;
     if (scope->month < MONTHCHECK_EURO_FROM_DAY) return;
     for (uint8_t register_kind = BOOKS_REGISTER_DOOR; register_kind <= BOOKS_REGISTER_OTHER; register_kind++) {
         memset(&gap, 0, sizeof gap);
-        if (register_has_waiver(scope, register_kind)) continue;
-        if (register_differs(scope, register_kind, &gap)) monthcheck_take_gap(item, &gap);
+        if (register_differs(scope, register_kind, waiver_used, &gap)) monthcheck_take_gap(item, &gap);
     }
 }
 
@@ -143,7 +156,7 @@ bool monthcheck_item_fiscal(const monthcheck_scope *scope, monthcheck_item *item
     for (uint8_t device = 1; fiscal_device(scope->inputs->fiscal, device) != NULL; device++) {
         if (monthcheck_device_failing(scope, device, &used_waiver, &gap)) monthcheck_take_gap(item, &gap);
     }
-    check_registers(scope, item);
+    check_registers(scope, &used_waiver, item);
     monthcheck_settle(scope, BOOKS_ITEM_FISCAL, used_waiver, item);
     return true;
 }

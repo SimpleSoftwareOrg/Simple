@@ -132,6 +132,10 @@ static void t_a_page_two_below_lights_what_it_is_under(ctest_t *test) {
 
 static void t_a_page_outside_the_menu_lights_where_it_belongs(ctest_t *test) {
     CHECK_EQ_STR(test, menu_lit("/nights", "", 390), "/nights");
+    CHECK_EQ_STR(test, menu_lit("/nights?try=3", "", 390), "/nights");
+    CHECK_EQ_STR(test, menu_lit("/nights?after=2027-01-16,try=3", "", 1280), "/nights");
+    CHECK_EQ_STR(test, menu_lit("/team?try=3", "", 390), "/menu");
+    CHECK_EQ_STR(test, menu_lit("/team?try=3", "", 1280), "/team");
     CHECK_EQ_STR(test, menu_lit("/night/2027-01-16", "/nights", 390), "/nights");
     CHECK_EQ_STR(test, menu_lit("/night/2027-01-16", "/nights?after=3", 390), "/nights");
     CHECK_EQ_STR(test, menu_lit("/team", "", 390), "/menu");

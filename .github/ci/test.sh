@@ -16,9 +16,10 @@ code=0
 : > "$out.actions"
 actions() { gate/tools/buck2 log show 2> /dev/null | grep '"SpanEnd".*"ActionExecution"' >> "$out.actions" || true; }
 start=$SECONDS
-builds=() wanted=("$@") query="set($*)"
-[ "${TEST_REPORTS:-}" != off ] || query="$query except kind('^(c_facts|c_san_facts|c_structure_rule)\$', $query)"
-if gate/tools/buck2 cquery "$query" "${flags[@]}" > "$out.query" 2> "$out.query.err"; then
+# %Ss is the set of all PATTERNs, which stay words of their own: in one word they can be more than the 131,071 bytes that Linux takes.
+builds=() wanted=("$@") query="%Ss"
+[ "${TEST_REPORTS:-}" != off ] || query="%Ss except kind('^(c_facts|c_san_facts|c_structure_rule)\$', %Ss)"
+if gate/tools/buck2 cquery "$query" "${flags[@]}" "$@" > "$out.query" 2> "$out.query.err"; then
   mapfile -t builds < <(sed -E 's/ \(.*//' "$out.query" | grep -v -e '_results$' -e '^$')
   if [ "${TEST_REPORTS:-}" = off ]; then
     mapfile -t wanted < <(sed -E 's/ \(.*//' "$out.query" | grep -v '^$')

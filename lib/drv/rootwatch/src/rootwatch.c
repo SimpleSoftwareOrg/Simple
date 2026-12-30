@@ -13,8 +13,10 @@ static bool look_due(root_watch *watch, uint64_t now_ms) {
     return true;
 }
 
-static bool look_ready(const root_memory *memory) {
-    return memory->watch.plan != NULL && memory->times.running && memory->times.serving && !memory->low_space;
+static bool look_ready(const root_crew *crew) {
+    const root_memory *memory = crew->memory;
+    bool named = memory->times.versioned || crew->world->times.read_on == NULL;
+    return memory->watch.plan != NULL && memory->times.running && memory->times.serving && named && !memory->low_space;
 }
 
 static bool tell(root_memory *memory, const root_watch_look *look) {
@@ -27,9 +29,9 @@ static bool tell(root_memory *memory, const root_watch_look *look) {
 bool root_watch_turn(const root_crew *crew) {
     root_memory *memory = crew->memory;
     root_watch *watch = &memory->watch;
-    root_watch_look look = {.sums = &memory->times.times.follow.sums, .program = crew->world->times.program, .payload = watch->payload,
-                            .capacity = sizeof watch->payload};
-    if (!look_ready(memory)) return true;
+    const core_str_t program = {memory->times.version, memory->times.versioned ? sizeof memory->times.version : 0};
+    root_watch_look look = {.sums = &memory->times.times.follow.sums, .program = program, .payload = watch->payload, .capacity = sizeof watch->payload};
+    if (!look_ready(crew)) return true;
     if (drv_inlet_holding(&watch->inlet)) return drv_inlet_retry(&watch->inlet) != DRV_STOPPED;
     look.now_us = posix_clock_utc_us(crew->world->times.clock);
     watch->plan->piece(&memory->host, look.now_us);

@@ -14,6 +14,6 @@ typedef struct clubd_page_system {
     uint32_t reserved;
 } clubd_page_system;
 
-void clubd_page_system_told(clubd_page_system *held, const root_memory *memory, face_day_ask *ask);
+void clubd_page_system_told(clubd_page_system *held, const root_page_ports *ports, face_day_ask *ask);
 
 #endif

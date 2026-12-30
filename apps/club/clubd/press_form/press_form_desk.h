@@ -5,6 +5,7 @@
 
 #include "apps/club/clubd/press_ask/press_ask_desk.h"
 #include "apps/club/clubd/press_form/press_form.h"
+#include "apps/club/screens/clubd_screens_room.h"
 
 enum { FORM_ARENA_BYTES = 1048576, FORM_WORDS_BYTES = 4096, FORM_SETS_BYTES = 256, FORM_LINE_BYTES = 1700 };
 enum { FORM_MARK_BYTES = PRESS_FORM_ARGS_MAX + FORM_WORDS_BYTES + FORM_SETS_BYTES + 2 };
@@ -33,15 +34,16 @@ typedef struct press_form_kept {
 } press_form_kept;
 
 typedef struct press_form_desk {
-    const root_memory *memory;
+    const root_page_ports *ports;
     press_ask_desk *asks;
+    clubd_screens_room *screens;
     screenasks_book book;
     screenasks_question question;
     press_form_kept kept[SCREENASKS_OPEN_MAX];
     press_form_room room;
 } press_form_desk;
 
-void press_form_told(press_form_desk *desk, const root_memory *memory, press_ask_desk *asks);
+void press_form_told(press_form_desk *desk, const root_page_ports *ports, press_ask_desk *asks, clubd_screens_room *screens);
 __attribute__((warn_unused_result)) press_form_step press_form_tap(press_form_desk *desk, const front_press_name *name, const pageserve_press *press,
                                                                   press_form_out *out);
 __attribute__((warn_unused_result)) const front_press_name *press_form_holds(const press_form_desk *desk, const pageserve_press *press);

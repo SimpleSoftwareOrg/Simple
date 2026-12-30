@@ -153,6 +153,18 @@ static void t_a_long_search_ends_the_turn_and_the_next_goes_on(ctest_t *test) {
     CHECK(test, !fx_loop.work_left && calm->next >= end);
 }
 
+static void t_a_loop_that_stays_awake_does_not_sleep_once(ctest_t *test) {
+    loop_fx_reset();
+    CHECK(test, fx_open());
+    CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
+    CHECK_EQ_U64(test, drvloop_wait_ms(&fx_loop), DRVLOOP_WAIT_MAX_MS);
+    drvloop_stay_awake(&fx_loop);
+    CHECK_EQ_U64(test, drvloop_wait_ms(&fx_loop), 0);
+    CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
+    CHECK_EQ_U64(test, drvloop_wait_ms(&fx_loop), DRVLOOP_WAIT_MAX_MS);
+    drvloop_stay_awake(NULL);
+}
+
 CTEST_SUITE("drvloop_bound",
             {"a_turn_stops_after_64_steps_and_the_next_starts_at_once",
              t_a_turn_stops_after_64_steps_and_the_next_starts_at_once},
@@ -160,4 +172,5 @@ CTEST_SUITE("drvloop_bound",
             {"two_spinning_systems_both_make_progress", t_two_spinning_systems_both_make_progress},
             {"every_waiting_system_takes_a_step_within_32_steps", t_every_waiting_system_takes_a_step_within_32_steps},
             {"the_same_flood_and_clock_steps_give_the_same_file", t_the_same_flood_and_clock_steps_give_the_same_file},
-            {"a_long_search_ends_the_turn_and_the_next_goes_on", t_a_long_search_ends_the_turn_and_the_next_goes_on})
+            {"a_long_search_ends_the_turn_and_the_next_goes_on", t_a_long_search_ends_the_turn_and_the_next_goes_on},
+            {"a_loop_that_stays_awake_does_not_sleep_once", t_a_loop_that_stays_awake_does_not_sleep_once})

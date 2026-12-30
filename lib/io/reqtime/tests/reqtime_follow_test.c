@@ -107,6 +107,116 @@ static bool appended(size_t len) {
     return posix_fs_ops.append_sync(&reqtime_kit_folder, core_str_from_cstr(FILE_TODAY), bytes, len) == PORTS_KFS_OK;
 }
 
+static const timesums_taps *taps_of(int64_t day) {
+    static const timesums_taps none;
+    const timesums_day *held = timesums_day_of(seen(), day);
+    return held == NULL ? &none : &held->taps;
+}
+
+static int64_t looked(void) {
+    int64_t number;
+    reqtime_accepted(reqtime_kit_line, 0);
+    reqtime_kit_take(0, "GET /look?at=/ HTTP/1.1\r\n\r\n");
+    number = reqtime_number(reqtime_kit_line, 0);
+    reqtime_kit_pass(2000);
+    reqtime_kit_send(0, "HTTP/1.1 200 OK\r\n\r\n");
+    return reqtime_kit_close(0) == NULL ? 0 : number;
+}
+
+static void tapped(int64_t number) {
+    const timetap tap = {.kind = TIMETAP_GO, .ended = TIMETAP_DRAWN, .numbers = {number, 0}, .answered_ms = {9, 0}, .drawn_ms = 9000};
+    reqtime_tap(reqtime_kit_line, &tap);
+}
+
+static void t_a_tap_is_counted_as_a_tap_and_as_no_request(ctest_t *test) {
+    CHECK(test, reqtime_kit_start(TIMEROW_PAGE));
+    tapped(looked());
+    CHECK_EQ_U64(test, reqtime_kit_times.store.held, 2);
+    CHECK_EQ_U64(test, taps_of(TODAY)->count, 0);
+    CHECK(test, flushed());
+    CHECK(test, taps_of(TODAY)->count == 1 && taps_of(TODAY)->unknown == 0 && taps_of(TODAY)->slow == 1);
+    CHECK(test, taps_of(TODAY)->known_us == 9000000 && taps_of(TODAY)->server_us == 2000);
+    CHECK(test, seen()->requests == 1 && counted(TODAY) == 1);
+    reqtime_kit_end();
+}
+
+static bool taps_around_midnight(void) {
+    int64_t before = looked();
+    int64_t late;
+    tapped(before);
+    if (!flushed()) return false;
+    reqtime_accepted(reqtime_kit_line, 1);
+    reqtime_kit_take(1, "GET /look?at=/ HTTP/1.1\r\n\r\n");
+    late = reqtime_number(reqtime_kit_line, 1);
+    reqtime_kit_day();
+    tapped(looked());
+    tapped(before);
+    if (!flushed()) return false;
+    reqtime_kit_send(1, "HTTP/1.1 200 OK\r\n\r\n");
+    if (reqtime_kit_close(1) == NULL) return false;
+    tapped(late);
+    tapped(looked());
+    return flushed();
+}
+
+static void t_the_next_program_has_the_same_taps(ctest_t *test) {
+    CHECK(test, reqtime_kit_start(TIMEROW_PAGE) && taps_around_midnight());
+    first = *seen();
+    CHECK(test, taps_of(TODAY)->count == 1 && taps_of(TODAY)->unknown == 0);
+    CHECK(test, taps_of(TODAY + 1)->count == 4 && taps_of(TODAY + 1)->unknown == 2);
+    CHECK(test, again());
+    catch_up();
+    CHECK(test, memcmp(first.days, seen()->days, sizeof first.days) == 0);
+    CHECK(test, memcmp(first.answers, seen()->answers, sizeof first.answers) == 0);
+    reqtime_kit_end();
+}
+
+static uint32_t taps_until_full(uint32_t most) {
+    static const timetap tap = {.kind = TIMETAP_GO, .ended = TIMETAP_DRAWN};
+    uint32_t taken = 0;
+    while (taken < most) {
+        uint32_t held = reqtime_kit_times.store.held;
+        reqtime_tap(reqtime_kit_line, &tap);
+        if (reqtime_kit_times.store.held == held) return taken;
+        taken++;
+        if (reqtime_kit_times.store.held == REQTIME_FLUSH_ROWS && !flushed()) return 0;
+    }
+    return taken;
+}
+
+static bool share_of(uint32_t taps) {
+    if (!reqtime_kit_limits((uint64_t)taps * TIMEROW_BYTES * REQTIME_TAPS_SHARE, REQTIME_FOLDER_BYTES)) return false;
+    reqtime_kit_line = reqtime_listen(&reqtime_kit_times, TIMEROW_CALL);
+    return reqtime_kit_line != NULL;
+}
+
+static void t_taps_have_an_eighth_of_a_day_and_requests_the_rest(ctest_t *test) {
+    const uint32_t share = 1000;
+    uint32_t lost;
+    uint64_t size;
+    CHECK(test, reqtime_kit_start(TIMEROW_CALL) && share_of(share));
+    CHECK(test, taps_until_full(MANY * TURNS) <= share && taps_until_full(1) == 0);
+    CHECK(test, flushed());
+    size = reqtime_kit_size(FILE_TODAY) / TIMEROW_BYTES;
+    CHECK(test, size > share / 2 && size <= share);
+    lost = reqtime_kit_times.store.lost;
+    CHECK(test, lost > 0 && written(MANY));
+    CHECK_EQ_U64(test, reqtime_kit_times.store.lost, lost);
+    reqtime_kit_end();
+}
+
+static void t_the_next_program_knows_the_taps_of_the_day(ctest_t *test) {
+    const uint32_t share = 1000;
+    CHECK(test, reqtime_kit_start(TIMEROW_CALL) && share_of(share));
+    CHECK(test, taps_until_full(MANY * TURNS) <= share);
+    CHECK(test, flushed() && share_of(share));
+    catch_up();
+    CHECK_EQ_U64(test, taps_until_full(1), 0);
+    reqtime_kit_day();
+    CHECK_EQ_U64(test, taps_until_full(1), 1);
+    reqtime_kit_end();
+}
+
 static void t_a_torn_row_and_a_row_of_another_kind_are_passed_over(ctest_t *test) {
     CHECK(test, reqtime_kit_start(TIMEROW_CALL));
     rows(1);
@@ -140,5 +250,9 @@ static void t_a_row_of_yesterday_that_comes_late_is_counted(ctest_t *test) {
 CTEST_SUITE("reqtime_follow", {"a_row_is_counted_once_when_it_is_in_the_file", t_a_row_is_counted_once_when_it_is_in_the_file},
             {"the_next_program_has_the_same_sums", t_the_next_program_has_the_same_sums},
             {"a_long_file_is_read_in_pieces", t_a_long_file_is_read_in_pieces},
+            {"a_tap_is_counted_as_a_tap_and_as_no_request", t_a_tap_is_counted_as_a_tap_and_as_no_request},
+            {"the_next_program_has_the_same_taps", t_the_next_program_has_the_same_taps},
+            {"taps_have_an_eighth_of_a_day_and_requests_the_rest", t_taps_have_an_eighth_of_a_day_and_requests_the_rest},
+            {"the_next_program_knows_the_taps_of_the_day", t_the_next_program_knows_the_taps_of_the_day},
             {"a_torn_row_and_a_row_of_another_kind_are_passed_over", t_a_torn_row_and_a_row_of_another_kind_are_passed_over},
             {"a_row_of_yesterday_that_comes_late_is_counted", t_a_row_of_yesterday_that_comes_late_is_counted})

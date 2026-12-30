@@ -100,6 +100,9 @@ __attribute__((warn_unused_result)) model_csv view_export_model_counted(const mo
 void model_put_extension(model_text *out, const model_state *state, uint32_t file);
 void model_put_target(model_text *out, const model_state *state, uint32_t invoice);
 __attribute__((warn_unused_result)) core_str_t model_eik(const money_invoices_record *record);
+__attribute__((warn_unused_result)) uint32_t model_match_after(const model_state *state, recon_ref subject, uint32_t match);
+__attribute__((warn_unused_result)) const books_bankbook_statement_set *model_statement_after(const model_state *state, const bankbook_range *range,
+                                                                                         const books_bankbook_statement_set *previous);
 __attribute__((warn_unused_result)) bool model_documented(const model_state *state, uint32_t match);
 __attribute__((warn_unused_result)) core_str_t model_explain(const model_state *state, recon_ref subject);
 __attribute__((warn_unused_result)) int64_t model_cash_without_documents(const model_state *state, int32_t month);

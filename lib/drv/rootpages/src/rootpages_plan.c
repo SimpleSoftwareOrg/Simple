@@ -132,7 +132,7 @@ static root_pages_verdict root_pages_judged(const root_memory *memory, const roo
     root_pages_beside(memory, &around);
     verdict = root_pages_judge(lines, &around);
     if (verdict.problem == NULL && !root_pages_needs_known(lines->links, page->need_of)) verdict.problem = root_pages_need;
-    if (verdict.problem == NULL && page->room_bytes > 0 && page->asks.context == NULL) verdict.problem = root_pages_room;
+    if (verdict.problem == NULL && memory->pages.fitting == NULL) verdict.problem = root_pages_room;
     return verdict;
 }
 
@@ -171,6 +171,7 @@ void root_pages_take(const root_crew *crew, const root_club_page *page) {
     root_memory *memory = crew->memory;
     root_pages_lines lines = root_pages_read(memory);
     root_pages_verdict verdict;
+    memory->pages.fitting = page != NULL && root_club_page_fits(page) ? page : NULL;
     if (page == NULL || !root_pages_any(memory, &lines)) return;
     verdict = root_pages_judged(memory, &lines, page);
     if (verdict.problem != NULL) {

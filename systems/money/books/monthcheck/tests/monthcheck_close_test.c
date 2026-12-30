@@ -98,6 +98,26 @@ static void t_a_month_with_open_items_lists_them(ctest_t *test) {
     CHECK(test, (answered.not_ready & (1u << (BOOKS_ITEM_PACKAGE_SENT - 1u))) == 0u);
 }
 
+static bool waive_bar_report(uint8_t report) {
+    return world_mark(&(world_mark_spec){.month = "2026-11-01", .item = BOOKS_ITEM_FISCAL,
+                                         .action = BOOKS_MARK_WAIVE, .subject = 1, .report = report,
+                                         .decided_s = world_utc("2026-12-05", WORLD_NOON)});
+}
+
+static void t_a_waived_vat_report_does_not_close_over_the_payments(ctest_t *test) {
+    static const int64_t payments[BOOKS_AMOUNTS] = {60000, 20000, 0, 80000, 0};
+    books_monthend_close request = request_of("2026-11-01");
+    CHECK(test, world_clean_month() && waive_bar_report(BOOKS_REPORT_VAT));
+    CHECK(test, world_report(&(world_report_spec){.device = 1, .kind = BOOKS_REPORT_PAYMENTS,
+                                                  .source = BOOKS_REPORT_PRINTED, .month = "2026-11-01",
+                                                  .amounts = payments, .file = 11}));
+    CHECK(test, refused_on("2026-11-01", "2026-12-08", BOOKS_MONTHEND_REJECT_NOT_MARKED));
+    CHECK_EQ_U64(test, answered.not_ready, 1u << (BOOKS_ITEM_FISCAL - 1u));
+    CHECK(test, waive_bar_report(BOOKS_REPORT_PAYMENTS));
+    CHECK_EQ_U64(test, send_on(&request, "2026-12-08"), 2);
+    CHECK(test, output_as(0, BOOKS_MONTHEND_CLOSED, &closed, sizeof closed));
+}
+
 static void t_a_ready_month_before_the_eighth_is_too_early(ctest_t *test) {
     CHECK(test, world_clean_month());
     CHECK(test, refused_on("2026-11-01", "2026-12-07", BOOKS_MONTHEND_REJECT_TOO_EARLY));
@@ -158,6 +178,8 @@ CTEST_SUITE("monthcheck_close",
             {"a_month_before_the_books_is_refused_as_a_bad_month",
              t_a_month_before_the_books_is_refused_as_a_bad_month},
             {"a_month_with_open_items_lists_them", t_a_month_with_open_items_lists_them},
+            {"a_waived_vat_report_does_not_close_over_the_payments",
+             t_a_waived_vat_report_does_not_close_over_the_payments},
             {"a_ready_month_before_the_eighth_is_too_early", t_a_ready_month_before_the_eighth_is_too_early},
             {"a_ready_month_past_the_month_rows_is_refused_as_full",
              t_a_ready_month_past_the_month_rows_is_refused_as_full},

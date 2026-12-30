@@ -6,8 +6,8 @@
 #include "systems/money/books/fiscal/src/fiscal_glue.h"
 
 typedef struct fiscal_verdict {
-    bool complete;
-    bool rates_ok;
+    bool payments_ok;
+    bool vat_ok;
     bool outside_ok;
 } fiscal_verdict;
 
@@ -19,7 +19,8 @@ static void take_printed_vat(fiscal_compare *result, fiscal_verdict *verdict, co
     add_amounts(result->vat, report);
     result->has_vat = 1;
     if (!fiscal_vat_ok(report)) result->vat_ok = 0;
-    if (report->rates[FISCAL_GROUP_B] != FISCAL_RATE_STANDARD) verdict->rates_ok = false;
+    if (report->file == 0 || result->vat_ok == 0) verdict->vat_ok = false;
+    if (report->rates[FISCAL_GROUP_B] != FISCAL_RATE_STANDARD) verdict->vat_ok = false;
     if ((report->flags & BOOKS_REPORT_OTHER_GROUPS) != 0) result->other_groups = 1;
 }
 
@@ -29,8 +30,17 @@ static void take_printed(fiscal_compare *result, fiscal_verdict *verdict, const 
         take_printed_vat(result, verdict, report);
         return;
     }
+    if (report->file == 0) verdict->payments_ok = false;
     add_amounts(result->payments, report);
     result->has_payments = 1;
+}
+
+static void take_missing(fiscal_verdict *verdict, uint8_t kind) {
+    if (kind == BOOKS_REPORT_VAT) {
+        verdict->vat_ok = false;
+    } else {
+        verdict->payments_ok = false;
+    }
 }
 
 static void take_mirrored(const fiscal_book *book, fiscal_key *key, fiscal_compare *result, fiscal_verdict *verdict) {
@@ -41,7 +51,7 @@ static void take_mirrored(const fiscal_book *book, fiscal_key *key, fiscal_compa
         key->kind = kind;
         report = fiscal_report(book, key);
         if (report == NULL) {
-            verdict->complete = false;
+            take_missing(verdict, kind);
         } else {
             take_printed(result, verdict, report);
         }
@@ -80,7 +90,7 @@ static bool within_tolerance(const int64_t difference[], size_t count) {
     return true;
 }
 
-static bool differences_within(fiscal_compare *result) {
+static void fill_differences(fiscal_compare *result) {
     int64_t expected[BOOKS_AMOUNTS];
     receipt_payments(&result->expected, expected);
     for (size_t index = 0; index < BOOKS_AMOUNTS; index++) {
@@ -89,14 +99,15 @@ static bool differences_within(fiscal_compare *result) {
     for (size_t index = 0; index < BOOKS_RATES; index++) {
         result->vat_difference[index] = fiscal_difference(result->vat[index], result->expected.turnover_cents[index]);
     }
-    return within_tolerance(result->payments_difference, BOOKS_AMOUNTS) &&
-           within_tolerance(result->vat_difference, BOOKS_RATES);
 }
 
-static bool mirrored_ok(fiscal_compare *result, const fiscal_verdict *verdict) {
-    bool within = differences_within(result);
-    if (result->pos_devices == 0) return true;
-    return verdict->complete && verdict->rates_ok && result->files_ok && result->vat_ok && within;
+static void settle(fiscal_compare *result, const fiscal_verdict *verdict) {
+    bool mirrored = result->pos_devices != 0;
+    bool payments_ok = verdict->payments_ok && within_tolerance(result->payments_difference, BOOKS_AMOUNTS);
+    bool vat_ok = verdict->vat_ok && within_tolerance(result->vat_difference, BOOKS_RATES);
+    result->payments_in_order = !mirrored || payments_ok;
+    result->vat_in_order = !mirrored || vat_ok;
+    result->in_order = result->payments_in_order && result->vat_in_order && verdict->outside_ok;
 }
 
 static void take_devices(const fiscal_book *book, int32_t month_day, fiscal_compare *result, fiscal_verdict *verdict) {
@@ -134,6 +145,7 @@ bool fiscal_compare_of(const fiscal_book *book, const money_sales_shared_sales *
     result->files_ok = 1;
     result->vat_ok = 1;
     take_devices(book, month->month_day, result, &verdict);
-    result->in_order = mirrored_ok(result, &verdict) && verdict.outside_ok;
+    fill_differences(result);
+    settle(result, &verdict);
     return true;
 }

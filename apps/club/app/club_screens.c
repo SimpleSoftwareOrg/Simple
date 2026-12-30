@@ -6,7 +6,8 @@ _Static_assert(sizeof(clubd_screens_room) <= SCREENS_CLUB_ROOM_BYTES && _Alignof
                "the screens tool gives the club room for one check, and club_scratch holds both");
 
 static bool club_screens_address(const screens_look *look, core_buf_t *out) {
-    const clubd_screens_try tried = {.name = look->name, .text = look->text, .number = look->number, .kind = look->kind};
+    const clubd_screens_try tried = {
+        .book = look->book, .today = look->today, .name = look->name, .text = look->text, .number = look->number, .kind = look->kind};
     clubd_screens_room *held = clubd_screens_open(look->room, look->room_bytes);
     return held != NULL && clubd_screens_try_address_in(held, &tried, out);
 }
