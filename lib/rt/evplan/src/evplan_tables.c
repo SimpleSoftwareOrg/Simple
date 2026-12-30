@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/base/core/narrow.h"
+#include "lib/base/core/narrow.h"
 #include "lib/rt/evplan/src/evplan_internal.h"
 
 static const uint16_t HOST_ONLY_KINDS[] = {EV_KIND_STARTED, EV_KIND_VERSION};
@@ -46,7 +47,7 @@ static void fill_system(evplan_work *work, uint16_t system, uint32_t *next) {
         uint32_t first = *next;
         fill_scope(work, evplan_scope_catalog(decl, scope), next);
         layout->first_kind[scope] = first;
-        layout->scope_entries[scope] = (uint16_t)(*next - first);
+        layout->scope_entries[scope] = core_at_most_u16(*next - first, UINT16_MAX);
     }
     layout->step_bytes = decl->step_bytes;
     layout->largest_input = input_entry_bytes(decl);

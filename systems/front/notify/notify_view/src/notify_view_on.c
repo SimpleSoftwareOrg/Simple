@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/front/notify/notify_view/src/notify_view_glue.h"
 
 static notify_view_subject notify_view_subject_of(const ev_view *view, const notify_answered *event) {
@@ -14,7 +15,7 @@ static notify_view_subject notify_view_subject_of(const ev_view *view, const not
 
 void notify_view_on_answered(const ev_view *view, const ev_head *head, const notify_answered *event, ev_out *out) {
     notify_view_subject subject = notify_view_subject_of(view, event);
-    notify_view_plan plan = notify_view_plan_for(&subject, (uint32_t)subject.text.len);
+    notify_view_plan plan = notify_view_plan_for(&subject, core_at_most_u32(subject.text.len, UINT32_MAX));
     rows_reply reply = {.fill = plan.fill, .subject = &subject, .is_error = plan.is_error};
     call_reply fixed = {0};
     uint32_t bytes = rows_prepare(&reply, event->call.ticket.conn, &fixed);

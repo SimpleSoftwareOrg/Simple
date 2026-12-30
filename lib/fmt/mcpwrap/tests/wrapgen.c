@@ -6,6 +6,7 @@
 #include "lib/base/core/str.h"
 #include "lib/fmt/mcp/mcp.h"
 #include "lib/fmt/mcpwrap/tests/wrapgen.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { EXTRAS_MOST = 4, LONG_ID_LEAST = 248, LONG_ID_SPREAD = 16, PERCENT = 100 };
 
@@ -292,7 +293,7 @@ static void mutate(wrapgen *gen) {
         core_buf_truncate(&gen->body, pick(gen, length));
         return;
     }
-    gen->body_storage[pick(gen, length)] = (char)pick(gen, 256);
+    gen->body_storage[pick(gen, length)] = testfit_u8(pick(gen, 256));
 }
 
 void wrapgen_make(wrapgen *gen, uint64_t seed) {

@@ -16,7 +16,9 @@ void viva_parse_fx_reset(void) {
 
 void fx_put(const char *text) {
     for (size_t index = 0; text[index] != '\0' && doc_used < sizeof doc_room; index++) {
-        doc_room[doc_used++] = text[index] == '\'' ? '"' : text[index];
+        if (text[index] == '\'') doc_room[doc_used] = '"';
+        else doc_room[doc_used] = text[index];
+        doc_used++;
     }
 }
 
@@ -31,9 +33,10 @@ core_str_t fx_json(const char *text) {
 }
 
 static int hex_value(char digit) {
-    if (digit >= '0' && digit <= '9') return digit - '0';
-    if (digit >= 'a' && digit <= 'f') return digit - 'a' + 10;
-    if (digit >= 'A' && digit <= 'F') return digit - 'A' + 10;
+    unsigned char byte = (unsigned char)digit;
+    if (byte >= '0' && byte <= '9') return byte - '0';
+    if (byte >= 'a' && byte <= 'f') return byte - 'a' + 10;
+    if (byte >= 'A' && byte <= 'F') return byte - 'A' + 10;
     return 0;
 }
 
@@ -48,7 +51,8 @@ void viva_parse_fx_id(const char *uuid, uint8_t ident[16]) {
 }
 
 const char *fx_numbered_uuid(const char *prefix, uint32_t number) {
-    char *slot = uuid_room[uuid_next++ % UUID_SLOTS];
+    char *slot = uuid_room[uuid_next % UUID_SLOTS];
+    uuid_next++;
     (void)snprintf(slot, UUID_ROOM, "%s%012x", prefix, (unsigned)number);
     return slot;
 }

@@ -127,7 +127,8 @@ bool icash_parse_receipts_chunk_add(receipts_run *run, uint32_t receipt) {
     note_order(chunk, receipt);
     chunk->last = receipt;
     if (chunk->count >= ICASH_LISTED_IDS && !icash_parse_receipts_chunk_flush(run, false)) return false;
-    chunk->ids[chunk->count++] = receipt;
+    chunk->ids[chunk->count] = receipt;
+    chunk->count++;
     return true;
 }
 

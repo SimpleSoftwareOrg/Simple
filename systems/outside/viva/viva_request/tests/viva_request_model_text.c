@@ -39,7 +39,8 @@ static void encode_three(const unsigned char *bytes, size_t present, char *out) 
     uint32_t bits = 0;
     for (size_t index = 0; index < 3; index++) bits = (bits << 8) | (index < present ? bytes[index] : 0u);
     for (size_t index = 0; index < 4; index++) {
-        out[index] = index <= present ? alphabet[(bits >> (18u - 6u * index)) & 0x3Fu] : '=';
+        if (index <= present) out[index] = alphabet[(bits >> (18u - 6u * index)) & 0x3Fu];
+        else out[index] = '=';
     }
 }
 

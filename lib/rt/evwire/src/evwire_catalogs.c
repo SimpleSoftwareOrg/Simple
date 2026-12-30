@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/rt/evwire/src/evwire_internal.h"
 
 enum { RUNTIME_CATALOG = 1, RUNTIME_AND_FOREIGN_CATALOGS };
@@ -63,7 +64,7 @@ evwire_finding evwire_find_scope(evwire_walk *walk) {
 
 static uint16_t catalog_count(const ev_system *system) {
     const uint32_t subsystems = system->subsystem_count;
-    return (uint16_t)(subsystems + (system->foreign == NULL ? RUNTIME_CATALOG : RUNTIME_AND_FOREIGN_CATALOGS));
+    return core_at_most_u16(subsystems + (system->foreign == NULL ? RUNTIME_CATALOG : RUNTIME_AND_FOREIGN_CATALOGS), UINT16_MAX);
 }
 
 static const ev_catalog *catalog_at(const ev_system *system, uint16_t index) {
@@ -95,7 +96,11 @@ static uint16_t clash_before(const ev_system *system, uint16_t catalog, uint16_t
 static evwire_finding catalog_clash(evwire_walk *walk, uint16_t catalog) {
     const ev_catalog *listed = catalog_at(walk->system_decl, catalog);
     evwire_enter_subsystem(walk, EVWIRE_NONE);
-    if (catalog >= 1 && catalog <= walk->system_decl->subsystem_count) evwire_enter_subsystem(walk, (uint16_t)(catalog - 1u));
+    if (catalog >= 1 && catalog <= walk->system_decl->subsystem_count) {
+        uint16_t subsystem = catalog;
+        subsystem--;
+        evwire_enter_subsystem(walk, subsystem);
+    }
     for (uint16_t index = 0; index < listed->entry_count; index++) {
         uint16_t other = clash_before(walk->system_decl, catalog, index);
         if (other != EVWIRE_NONE) {

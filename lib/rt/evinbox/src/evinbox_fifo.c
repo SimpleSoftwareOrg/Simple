@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/rt/evinbox/src/evinbox_internal.h"
 
 static bool system_limits(const evplan *plan, uint16_t system, uint32_t *cap, uint32_t *inputs) {
@@ -10,7 +11,7 @@ static bool system_limits(const evplan *plan, uint16_t system, uint32_t *cap, ui
     if (plan == NULL || system >= evplan_system_count(plan)) return false;
     declared = plan->application->systems[system];
     if (declared->inbox_bytes > EV_MAX_INBOX_BYTES || declared->inbox_inputs > EV_MAX_INBOX_INPUTS) return false;
-    *cap = (uint32_t)(((uint64_t)declared->inbox_bytes + EV_ALIGN - 1) / EV_ALIGN * EV_ALIGN);
+    if (!core_narrow_u32(((uint64_t)declared->inbox_bytes + EV_ALIGN - 1) / EV_ALIGN * EV_ALIGN, cap)) return false;
     *inputs = declared->inbox_inputs;
     return true;
 }
@@ -91,7 +92,7 @@ static void advance(evinbox *inbox, uint64_t size) {
         inbox->end = 0;
         return;
     }
-    inbox->first += (uint32_t)size;
+    inbox->first += core_at_most_u32(size, UINT32_MAX);
     if (!evinbox_read_header(inbox, inbox->first, &header) || header.kind == 0) inbox->first = 0;
 }
 

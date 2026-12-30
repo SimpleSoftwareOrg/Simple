@@ -45,11 +45,19 @@ static size_t digits_of(uint64_t value, bool negative, char room[NUMBER_ROOM]) {
     size_t count = 0;
     size_t length = 0;
     do {
-        reversed[count++] = '0' + value % 10;
+        reversed[count] = '0' + value % 10;
+        count++;
         value /= 10;
     } while (value > 0);
-    if (negative) room[length++] = '-';
-    while (count > 0) room[length++] = reversed[--count];
+    if (negative) {
+        room[length] = '-';
+        length++;
+    }
+    while (count > 0) {
+        count--;
+        room[length] = reversed[count];
+        length++;
+    }
     room[length] = '\0';
     return length;
 }

@@ -82,7 +82,8 @@ static void enter_instance(evwire_walk *walk, const ev_instance *instances, uint
     walk->instance = instance;
     walk->instance_decl = &instances[instance];
     walk->module = instances[instance].module;
-    walk->number = walk->number == EVWIRE_NONE ? 0 : (uint16_t)(walk->number + 1u);
+    if (walk->number == EVWIRE_NONE) walk->number = 0;
+    else walk->number++;
 }
 
 evwire_finding evwire_each_system(evwire_walk *walk, evwire_visitor visitor) {

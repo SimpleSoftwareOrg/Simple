@@ -17,7 +17,7 @@ static const char g_upper_hex[] = "0123456789ABCDEF";
 
 static uint16_t g_bounds[CREDPAIR_TEXT_MAX + 1];
 static size_t g_bound_count;
-static int g_symbols[CRED_PLAIN_TEXT_MAX];
+static int32_t g_symbols[CRED_PLAIN_TEXT_MAX];
 static char g_body[BODY_ROOM];
 
 core_str_t credpair_secret(const credpair *pair) {
@@ -167,7 +167,7 @@ static bool run_from(size_t count, size_t position, core_str_t secret, size_t fr
     bool decimal = true;
     bool hex = true;
     for (size_t length = 0; position + length < count && from + length < secret.len; length++) {
-        int symbol = g_symbols[position + length];
+        int32_t symbol = g_symbols[position + length];
         if (symbol != (unsigned char)secret.ptr[from + length]) {
             return false;
         }
