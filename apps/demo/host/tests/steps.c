@@ -52,7 +52,8 @@ static bool begin(int32_t process) {
 static bool is_counted(int32_t process, steps_order *order, int64_t *call) {
     if (!begins_a_call(process, call)) return false;
     if (*call == SYS_memfd_create && order->files_before > 0) order->files_before--;
-    return order->files_before == 0 && (order->every_call || leaves_a_trace(*call));
+    if (*call == SYS_openat && order->files_before == 0) order->from_its_opening = false;
+    return order->files_before == 0 && !order->from_its_opening && (order->every_call || leaves_a_trace(*call));
 }
 
 steps_seen steps_follow(int32_t process, steps_order order) {

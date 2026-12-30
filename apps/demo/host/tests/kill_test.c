@@ -17,9 +17,9 @@
 
 extern int usleep(unsigned int micros);
 
-enum { SHARES = 24, COUNTERS = 64, ASKED_MOST = 20000, AFTER_EXCHANGE = 24, FILES_BEFORE = 2, STEPS_LEAST = 40, POINTS_MOST = 1000 };
+enum { SHARES = 16, COUNTERS = 64, ASKED_MOST = 20000, AFTER_EXCHANGE = 24, FILES_BEFORE = 2, STEPS_LEAST = 40, POINTS_MOST = 1000 };
 enum { SHOWN = 160, PATH_BYTES = 2000, NOTE_BYTES = 1024 };
-enum { RANDOM_KILLS = 4, RANDOM_CALLS = 1500, RANDOM_US = 400000, SPREAD = 1327217885, PAUSE_US = 1000, ANSWER_ONCE = 1, DECIMAL = 10 };
+enum { RANDOM_KILLS = 4, RANDOM_CALLS = 1500, READING_CALLS = 60, RANDOM_US = 400000, SPREAD = 1327217885, PAUSE_US = 1000, ANSWER_ONCE = 1, DECIMAL = 10 };
 
 typedef struct client_seen {
     volatile bool over;
@@ -174,7 +174,8 @@ static void check_share(ctest_t *test, uint32_t share) {
     while (steps.killed && point < POINTS_MOST) {
         static char told[SHOWN * 2];
         static char wanted[SHOWN];
-        const char *found = killed_at((steps_order){.kill_at = point, .after_exchange = AFTER_EXCHANGE, .files_before = FILES_BEFORE}, &steps);
+        const steps_order order = {.kill_at = point, .after_exchange = AFTER_EXCHANGE, .files_before = FILES_BEFORE, .from_its_opening = true};
+        const char *found = killed_at(order, &steps);
         (void)snprintf(told, sizeof told, "step %u: %s", point, found);
         (void)snprintf(wanted, sizeof wanted, "step %u: right", point);
         CHECK_EQ_STR(test, told, wanted);
@@ -192,6 +193,15 @@ static void t_a_kill_at_a_random_call(ctest_t *test) {
     for (uint32_t seed = 1; seed <= RANDOM_KILLS; seed++) {
         steps_seen steps = {.calls = 0};
         steps_order order = {.kill_at = drawn(seed, RANDOM_CALLS), .after_exchange = AFTER_EXCHANGE, .every_call = true};
+        CHECK_EQ_STR(test, killed_at(order, &steps), "right");
+    }
+}
+
+static void t_a_kill_while_the_file_is_read(ctest_t *test) {
+    CHECK(test, lay_one_with_a_system_more());
+    for (uint32_t seed = 1; seed <= RANDOM_KILLS; seed++) {
+        steps_seen steps = {.calls = 0};
+        steps_order order = {.kill_at = drawn(seed, READING_CALLS), .after_exchange = AFTER_EXCHANGE, .files_before = FILES_BEFORE, .every_call = true};
         CHECK_EQ_STR(test, killed_at(order, &steps), "right");
     }
 }
@@ -239,22 +249,13 @@ static void t_steps_12(ctest_t *test) { check_share(test, 12); }
 static void t_steps_13(ctest_t *test) { check_share(test, 13); }
 static void t_steps_14(ctest_t *test) { check_share(test, 14); }
 static void t_steps_15(ctest_t *test) { check_share(test, 15); }
-static void t_steps_16(ctest_t *test) { check_share(test, 16); }
-static void t_steps_17(ctest_t *test) { check_share(test, 17); }
-static void t_steps_18(ctest_t *test) { check_share(test, 18); }
-static void t_steps_19(ctest_t *test) { check_share(test, 19); }
-static void t_steps_20(ctest_t *test) { check_share(test, 20); }
-static void t_steps_21(ctest_t *test) { check_share(test, 21); }
-static void t_steps_22(ctest_t *test) { check_share(test, 22); }
-static void t_steps_23(ctest_t *test) { check_share(test, 23); }
 
 CTEST_SUITE("kill",
             {"a_kill_at_a_random_call", t_a_kill_at_a_random_call},
+            {"a_kill_while_the_file_is_read", t_a_kill_while_the_file_is_read},
             {"a_kill_at_a_random_moment", t_a_kill_at_a_random_moment},
             {"two_kills_and_the_first_one_stays", t_two_kills_and_the_first_one_stays},
             {"steps_00", t_steps_00}, {"steps_01", t_steps_01}, {"steps_02", t_steps_02}, {"steps_03", t_steps_03},
             {"steps_04", t_steps_04}, {"steps_05", t_steps_05}, {"steps_06", t_steps_06}, {"steps_07", t_steps_07},
             {"steps_08", t_steps_08}, {"steps_09", t_steps_09}, {"steps_10", t_steps_10}, {"steps_11", t_steps_11},
-            {"steps_12", t_steps_12}, {"steps_13", t_steps_13}, {"steps_14", t_steps_14}, {"steps_15", t_steps_15},
-            {"steps_16", t_steps_16}, {"steps_17", t_steps_17}, {"steps_18", t_steps_18}, {"steps_19", t_steps_19},
-            {"steps_20", t_steps_20}, {"steps_21", t_steps_21}, {"steps_22", t_steps_22}, {"steps_23", t_steps_23})
+            {"steps_12", t_steps_12}, {"steps_13", t_steps_13}, {"steps_14", t_steps_14}, {"steps_15", t_steps_15})
