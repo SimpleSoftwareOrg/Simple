@@ -13,7 +13,7 @@ When the post lost its list because another one needed the room, and one of its 
 ## Bounds
 
 Reading checks at most 8 ids of 32 lowercase hex digits each; the duplicate check compares each id with at most the
-earlier 7 ids (28 comparisons). Refusal checks at most 8 named nights: each asks the 64-row event book once, the
+earlier 7 ids (28 comparisons). Refusal checks at most 8 named nights: each asks the 128-row event book once, the
 512-row event time table for a row and the up-to-1024 gone ids, and the week watch state scans at most 32 posts for a
 post and the full check visits 32 posts. The book room check scans at most 32 rows in each of the two books, and the
 same-list check compares at most 8 ids in each. No search restarts from earlier input.

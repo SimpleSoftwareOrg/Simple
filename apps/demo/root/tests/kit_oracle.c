@@ -42,13 +42,15 @@ static bool answer_tool(void *context, const json_value_t *args, core_buf_t *tex
     return !core_buf_overflow(text);
 }
 
+static const mcp_tool_call answer_tool_row = {answer_tool};
+
 static const mcp_tool_t oracle_tools[] = {
     {.name = {"counter_add", 11}, .title = {"Add to a counter", 16},
      .description = {ADD_DESCRIPTION, sizeof ADD_DESCRIPTION - 1u}, .input_schema = {ADD_SCHEMA, sizeof ADD_SCHEMA - 1u},
-     .call = answer_tool, .flags = 0},
+     .call = &answer_tool_row, .flags = 0},
     {.name = {"counter_show", 12}, .title = {"Show a counter", 14},
      .description = {"Answers the total of one of the sample's 64 counters.", 53},
-     .input_schema = {SHOW_SCHEMA, sizeof SHOW_SCHEMA - 1u}, .call = answer_tool, .flags = MCP_TOOL_READ_ONLY},
+     .input_schema = {SHOW_SCHEMA, sizeof SHOW_SCHEMA - 1u}, .call = &answer_tool_row, .flags = MCP_TOOL_READ_ONLY},
 };
 
 static const mcp_toolset_t oracle_toolsets[] = {{.tools = oracle_tools, .n_tools = 2, .ctx = &said}};

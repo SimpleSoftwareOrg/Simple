@@ -15,7 +15,7 @@
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 
 enum {
-    DRAFTING_EVENTS_CAP = 64,
+    DRAFTING_EVENTS_CAP = POSTING_EVENT_SEATS,
     DRAFTING_POSTS_CAP = 2048,
     DRAFTING_PUBS_CAP = 4096,
     DRAFTING_ROUTES_CAP = EDITORIAL_ROUTES_MAX,
@@ -39,7 +39,7 @@ enum {
     DRAFTING_CHANNEL_BYTES = 40,
     DRAFTING_POST_BYTES = 88,
     DRAFTING_PUB_BYTES = 40,
-    DRAFTING_STATE_BYTES = 1943768
+    DRAFTING_STATE_BYTES = 3472088
 };
 
 enum { DRAFTING_TOUCH_EDITED = 1, DRAFTING_TOUCH_APPROVED = 2 };
@@ -120,7 +120,7 @@ _Static_assert(sizeof(drafting_route) == DRAFTING_ROUTE_BYTES, "drafting_route i
 _Static_assert(sizeof(drafting_channel) == DRAFTING_CHANNEL_BYTES, "drafting_channel is 40 bytes");
 _Static_assert(sizeof(drafting_post) == DRAFTING_POST_BYTES, "drafting_post is 88 bytes");
 _Static_assert(sizeof(drafting_pub) == DRAFTING_PUB_BYTES, "drafting_pub is 40 bytes");
-_Static_assert(sizeof(drafting_state) == DRAFTING_STATE_BYTES, "drafting_state is 1,943,752 bytes");
+_Static_assert(sizeof(drafting_state) == DRAFTING_STATE_BYTES, "drafting_state is 3,472,088 bytes");
 _Static_assert(DRAFTING_STATE_BYTES <= EV_MAX_STATE_BYTES, "drafting_state fits EV_MAX_STATE_BYTES");
 
 void drafting_init(drafting_state *state);
