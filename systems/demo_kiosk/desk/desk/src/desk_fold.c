@@ -2,8 +2,10 @@
 
 #include "systems/demo_kiosk/desk/desk/src/desk_glue.h"
 
+static const uint32_t DESK_BITMAP_BITS = 64u;
+
 static void mark(uint64_t *bitmap, uint32_t request) {
-    bitmap[request / 64u] |= (uint64_t)1 << (request % 64u);
+    bitmap[request / DESK_BITMAP_BITS] |= (uint64_t)1 << (request % DESK_BITMAP_BITS);
 }
 
 static bool counts_against_waiting(uint16_t outcome) {

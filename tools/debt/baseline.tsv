@@ -31,8 +31,6 @@
 1	21	function-length	//lib/mod/outcall:bench	lib/mod/outcall/tests/outcall_codec.c	codec_on_go	{"limit":20}
 1	25	function-length	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/kit.c	config_in	{"limit":20}
 1	21	function-length	//lib/rt/rawfile:rawfile_side	lib/rt/rawfile/tests/rawfile_side.c	side_read	{"limit":20}
-1	24	function-length	//systems/demo_front/system:rig	systems/demo_front/system/tests/front_rig.c	make_config	{"limit":20}
-1	24	function-length	//systems/demo_front/system:rig	systems/demo_front/system/tests/front_rig.c	pack_call	{"limit":20}
 1	0	identifier-collision	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_glue.c	ask_close_emit_books_monthend_close	{"clashes":"ask_close_emit_books_monthend_confirm"}
 1	0	identifier-collision	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_glue.c	ask_close_emit_books_monthend_confirm	{"clashes":"ask_close_emit_books_monthend_close"}
 1	0	identifier-collision	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_glue.c	ask_close_emit_books_monthend_set_device	{"clashes":"ask_close_emit_books_monthend_set_supplier_class"}
@@ -245,8 +243,6 @@
 1	21	statement-count	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	port_write	{"limit":20}
 1	22	statement-count	//lib/mod/mcpserve:bench	lib/mod/mcpserve/tests/mcpserve_bench.c	bench_pack	{"limit":20}
 1	23	statement-count	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/kit.c	config_in	{"limit":20}
-1	22	statement-count	//systems/demo_front/system:rig	systems/demo_front/system/tests/front_rig.c	make_config	{"limit":20}
-1	22	statement-count	//systems/demo_front/system:rig	systems/demo_front/system/tests/front_rig.c	pack_call	{"limit":20}
 2	0	unchecked-narrowing-cast	//lib/drv/https:https_fuzz_kit	lib/drv/https/tests/fuzz_net.c		{"cast":"to-enum","source":"unsigned char","target":"https_outcome"}
 1	0	unchecked-narrowing-cast	//lib/drv/root:root_kit	lib/drv/root/tests/fixture_run.c		{"cast":"to-enum","source":"unsigned int","target":"simfs_fault_kind_t"}
 1	0	unchecked-narrowing-cast	//lib/rt/evtest:evtest	lib/rt/evtest/src/evtest_need_state.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}

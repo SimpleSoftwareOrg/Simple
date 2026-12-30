@@ -124,11 +124,11 @@ const run_issues_book *run_order_read_issues(const ev_view *view) {
 }
 
 const run_view *run_order_read_screen(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(run_view));
+    enum { row = 2 }; return ev_view_state(view, row, sizeof(run_view));
 }
 
 const project_book *run_order_read_projects(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(project_book));
+    enum { row = 3 }; return ev_view_state(view, row, sizeof(project_book));
 }
 
 bool run_order_emit_answered(ev_out *out, const run_answered *event) {
