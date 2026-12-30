@@ -10,4 +10,7 @@ int lakenames_program(const ev_application *application, const lakenames_place *
 
 int lakenames_program_plain(const ev_application *application, const char *folder);
 
+__attribute__((warn_unused_result)) lakenames_rc lakenames_print_plain(const ev_application *application, const char *folder,
+                                                                       lakenames_write_fn write, void *context);
+
 #endif

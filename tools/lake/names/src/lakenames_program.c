@@ -26,13 +26,23 @@ int lakenames_program(const ev_application *application, const lakenames_place *
     return 0;
 }
 
-int lakenames_program_plain(const ev_application *application, const char *folder) {
-    static lakenames_place places[LAKENAMES_CATALOGS];
-    lakenames_request request = {application, places, 0, write_out, NULL};
+static uint32_t fill_plain(const ev_application *application, const char *folder, lakenames_place *places) {
+    lakenames_request request = {application, places, 0, NULL, NULL};
     for (const ev_catalog *next; request.place_count < LAKENAMES_CATALOGS; request.place_count++) {
         next = lakenames_without_folder(&request);
         if (next == NULL) break;
         places[request.place_count] = (lakenames_place){next, folder};
     }
-    return lakenames_program(application, places, request.place_count);
+    return request.place_count;
+}
+
+lakenames_rc lakenames_print_plain(const ev_application *application, const char *folder, lakenames_write_fn write, void *context) {
+    static lakenames_place places[LAKENAMES_CATALOGS];
+    const lakenames_request request = {application, places, fill_plain(application, folder, places), write, context};
+    return lakenames_print(&request);
+}
+
+int lakenames_program_plain(const ev_application *application, const char *folder) {
+    static lakenames_place places[LAKENAMES_CATALOGS];
+    return lakenames_program(application, places, fill_plain(application, folder, places));
 }

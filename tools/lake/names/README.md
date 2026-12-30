@@ -29,7 +29,7 @@ Tabs between the words, a newline after every line, decimal numbers. `typed.py` 
 | `field` | name, type, place, count, `plain`, `reserved`, `part` or `count`; one for each field of the kind above |
 | `record` | the same for a field of one tail record; its place counts from the begin of the record |
 
-`names-demo` ends with 0, with 3 when a catalog has no folder, with 6 when the output cannot be written.
+`clubd names` prints the same for the club (`apps/club/clubd`). `names-demo` ends with 0, with 3 when a catalog has no folder, with 6 when the output cannot be written.
 
 ## The views
 
