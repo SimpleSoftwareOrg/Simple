@@ -447,8 +447,21 @@ static void t_real_wait_sees_a_connection_then_bytes_then_the_close(ctest_t *t) 
     CHECK_EQ_I64(t, plis_close(&p), PLIS_OK);
 }
 
+static void t_real_getsockname_rejects_non_ipv4_socket(ctest_t *t) {
+    const plis_sys_t *s = &plis_sys_libc;
+    int ufd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    uint16_t port = 0xBEEF;
+    CHECK(t, ufd >= 0);
+    if (ufd >= 0) {
+        CHECK_EQ_I64(t, s->getsockname(NULL, ufd, &port), -EINVAL);
+        CHECK_EQ_U64(t, port, 0xBEEF);
+        close(ufd);
+    }
+}
+
 CTEST_SUITE("posix_listen_real",
     {"real_table_primitives", t_real_table_primitives},
+    {"real_getsockname_rejects_non_ipv4_socket", t_real_getsockname_rejects_non_ipv4_socket},
     {"real_bind_honours_the_port", t_real_bind_honours_the_port},
     {"real_listen_announces_a_loopback_port", t_real_listen_announces_a_loopback_port},
     {"real_accept_again_then_ok", t_real_accept_again_then_ok},

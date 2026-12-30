@@ -48,10 +48,17 @@ static int64_t s_getsockname(void *ctx, int fd, uint16_t *port) {
     struct sockaddr raw;
     struct sockaddr_in sa;
     socklen_t len = sizeof raw;
+    memset(&raw, 0, sizeof raw);
     if (getsockname(fd, &raw, &len) != 0) {
         return neg_errno();
     }
+    if (len < sizeof sa) {
+        return -(int64_t)EINVAL;
+    }
     memcpy(&sa, &raw, sizeof sa);
+    if (sa.sin_family != AF_INET) {
+        return -(int64_t)EINVAL;
+    }
     *port = core_load_be16((const unsigned char *)&sa.sin_port);
     return 0;
 }
