@@ -49,6 +49,7 @@ static char rest[LIFE_REQUEST];
 static size_t half;
 static uint16_t port;
 static pid_t process;
+static uint32_t rest_ms;
 
 static struct sockaddr here(uint16_t wanted) {
     struct sockaddr_in place;
@@ -78,12 +79,25 @@ static bool take_port(void) {
     return port != 0;
 }
 
+int32_t life_hold_port(void) {
+    const struct sockaddr place = here(port);
+    const int32_t held = socket(AF_INET, SOCK_STREAM, 0);
+    const int32_t again = 1;
+    if (held < 0 || setsockopt(held, SOL_SOCKET, SO_REUSEADDR, &again, sizeof again) != 0) return -1;
+    return bind(held, &place, sizeof place) == 0 && listen(held, 1) == 0 ? held : -1;
+}
+
+void life_rests(uint32_t milliseconds) {
+    rest_ms = milliseconds;
+}
+
 static bool lay(void) {
     FILE *file;
     (void)snprintf(said_path, sizeof said_path, "%s/said", order_kit_folder);
     (void)snprintf(data_path, sizeof data_path, "%s/data", order_kit_folder);
     (void)snprintf(credentials, sizeof credentials, "%s/credentials", order_kit_folder);
     (void)mkdir(data_path, 0700);
+    if (access(credentials, F_OK) == 0) return true;
     file = fopen(credentials, "wb");
     if (file == NULL) return false;
     bool whole = fputs(life_access, file) >= 0;
@@ -97,7 +111,7 @@ static void serve(void) {
     static char dir_flag[] = "--dir";
     static char port_flag[] = "--port";
     static char credentials_flag[] = "--credentials";
-    const rootload_host host = {.program = program, .rooms = demo_rooms, .pages = demo_room_pages, .page_rooms = demo_page_rooms,
+    const rootload_host host = {.program = program, .rest_ms = rest_ms, .rooms = demo_rooms, .pages = demo_room_pages, .page_rooms = demo_page_rooms,
                                 .own_folder_allowed = true, .local_allowed = true};
     char *words[LIFE_WORDS] = {program, serve_word, folder_flag, order_kit_folder, dir_flag, data_path,
                                port_flag, port_text, credentials_flag, credentials};

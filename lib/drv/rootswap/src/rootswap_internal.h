@@ -12,13 +12,14 @@ extern rootswap rootswap_one;
 extern root_memory rootswap_memories[ROOTSWAP_MEMORIES];
 
 __attribute__((warn_unused_result)) uint64_t rootswap_now(const rootswap *swap);
-__attribute__((warn_unused_result)) bool rootswap_prepare(rootswap *swap, const root_config *config);
+__attribute__((warn_unused_result)) bool rootswap_folds(rootswap *swap);
 __attribute__((warn_unused_result)) rootswap_sight rootswap_seen(const rootswap *swap);
 void rootswap_watch(rootswap *swap, const root_world *real);
 void rootswap_say(rootswap *swap, const char *sentence);
 void rootswap_say_why(rootswap *swap, const char *sentence, evhost_rc result);
 void rootswap_shut(rootswap *swap, bool shut);
 void rootswap_refuse(rootswap *swap, bool wanted);
+void rootswap_leave_to_a_start(rootswap *swap);
 __attribute__((warn_unused_result)) int32_t rootswap_refuse_for(rootswap *swap, const char *sentence, evhost_rc result);
 void rootswap_forget(rootswap *swap, rootswap_ended ended);
 __attribute__((warn_unused_result)) int32_t rootswap_switch(rootswap *swap);

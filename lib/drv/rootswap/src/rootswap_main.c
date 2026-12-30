@@ -50,6 +50,7 @@ int32_t rootswap_main(const root_config *config, const rootswap_port *port, cons
     if (world == NULL || plis_set_limits(world->listener, SOCK_CONNECTIONS, ROOTSWAP_BACKLOG) != PLIS_OK) return ROOT_EXIT_FAILED;
     rootswap_one.port = *port;
     rootswap_one.words = *words;
+    rootswap_one.read_back_most = ROOTSWAP_READ_BACK_COST;
     rootswap_watch(&rootswap_one, world);
     rootswap_one.running = (root_job){.world = &rootswap_one.world, .memory = &rootswap_memories[0], .config = config};
     rootswap_one.other = (root_job){.world = &rootswap_one.world, .memory = &rootswap_memories[1]};
@@ -60,4 +61,10 @@ int32_t rootswap_main(const root_config *config, const rootswap_port *port, cons
     }
     crew = root_crew_of(&rootswap_one.running);
     return root_exit(&crew, code);
+}
+
+bool rootswap_is_clear(const root_words *words, const root_clear_note *note) {
+    root_memory *memory = rootswap_one.running.memory == NULL ? &rootswap_memories[0] : rootswap_one.running.memory;
+    const root_crew crew = {.world = root_world_real(), .memory = memory, .program = ""};
+    return crew.world != NULL && root_args_parse(words, &memory->args) && root_is_clear(&crew, note);
 }

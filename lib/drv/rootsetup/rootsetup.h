@@ -298,6 +298,7 @@ typedef struct root_memory {
     uint64_t dropped;
     bool low_space;
     bool disk_failed;
+    bool outside_failed;
     bool locked;
     bool listening;
     bool ready_said;
@@ -319,6 +320,7 @@ typedef struct root_memory {
 } root_memory;
 
 __attribute__((warn_unused_result)) bool root_args_parse(const root_words *words, root_args *args);
+__attribute__((warn_unused_result)) bool root_path_split(char *dir, core_str_t path, core_str_t *name);
 __attribute__((warn_unused_result)) uint16_t root_port_named(const root_memory *memory, const char *name);
 
 __attribute__((warn_unused_result)) int32_t root_credentials_load(const root_crew *crew);

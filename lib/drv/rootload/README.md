@@ -11,9 +11,15 @@ goes on with `rootswap_main` and the other words. A page of the application that
 |---|---|---|
 | 1 | the folder, the rights, the digest, the form or the size of the file are wrong, or the application does not fit this program | no, somebody has to change something |
 | 2 | no `--app-dir`, or words that nobody knows | no |
-| 4 | the order or the ordered file is not there, the order is not whole, or there was no memory or no free file for the copy; or the ordered application failed and its try was counted | yes, it may pass, or the application before serves (`ROOT_EXIT_AGAIN`) |
+| 3 | a server's end by the disk: an append failed, the event file cannot be opened, or what has to be put aside cannot be written (`ROOT_EXIT_HOST`) | yes |
+| 4 | the order or the ordered file is not there, the order is not whole, or there was no memory or no free file for the copy; the port is taken, another server holds the data directory, the credentials cannot be read; or the application failed, its end was counted and another one may serve | yes (`ROOT_EXIT_AGAIN`) |
 
-So a service that restarts on failures is told not to on 1 and 2 alone. 3 is a server's end after a failed append (`ROOT_EXIT_HOST`).
+So a service that restarts on failures is told not to on 1 and 2 alone. When the reason is outside the application (all of 3 that the disk caused, and 4 but for its last case), a life
+lasts at most `host->rest_ms`, counted from its start, before it ends; a stop ends the rest at once. The reason stands in the log before the rest begins.
+Every second of the rest the program looks whether the trouble is over: the disk has room and takes a write, the credentials can be read, the port and the lock are free. Then it
+ends with 4 at once and the service manager starts it afresh. A trouble that comes and goes must not use up the starts of a unit (9 in 800 s), so only two lives in 800 s may end
+early; their times are kept in `application.early`, and the write of that file is the write that proves the disk. The club's program takes `ROOTLOAD_REST_MS`, 200 s: with 100 s
+two early ends and the full rests after them would reach the ninth start.
 
 While it runs it reads the order once a second and exchanges the application (`lib/drv/rootswap`).
 
@@ -39,35 +45,44 @@ Leave the files of the applications before in FOLDER: a start and a way back nee
 ## The answer
 
 The program keeps the file `application` in the data directory (`lib/drv/rootanswer`). `running` is the application that is kept, the way back. A new one is written there
-after it has served for 60 seconds; the very first one at once, since there is none to go back to. Until then it stands in `served`.
+after it has served for 60 seconds; the very first one at once, since there is none to go back to. Until then it stands in `served`,
+and whoever stands there serves at the next start, also when another order was refused meanwhile: only a settled way back or the 60 seconds take the line away.
+`lib/drv/rootplan` decides all of this from the two small files, without a clock or a process of its own, and its test walks through every sequence of events.
 
 | The program ended | The next start takes | The try counts |
 |---|---|---|
 | before the exchange was settled | `running`, puts back what the new one wrote, and tries the order again | yes, after the second one the order is refused |
-| after it, within 60 seconds, by a stop (SIGTERM) or because the disk took no write | `served`, at once: `running` may not read what it wrote | no |
+| after it, within 60 seconds, by a stop (SIGTERM), because the disk took no write, or for another reason outside (the port, the lock, the credentials) | `served`, at once: `running` may not read what it wrote | no |
 | after it, within 60 seconds, by anything else | `served`, at once | yes, after the second one the order is refused and `running` serves |
 | after the 60 seconds | `running`, which is the new one by then | there is nothing to count |
+| while the state is `waits` (see below) | the ordered one, as a try | yes |
 
 A start with `served` begins its 60 seconds anew. A newer order that waits in the folder is looked at after them, as in a program that never stopped.
 
 When `running` serves again after two ends, it leaves out the records that only the new one knows. They stay in the event file. How many there are stands in `skipped`
 (0 when there are none), in one line on standard output, and pages can ask for it (`root_page_ports.skipped`). Another order that knows them brings them back.
 
+- `waits`: the ordered application has old records to look through (`lib/drv/rootswap`, "Old records"), which takes too long with every request held. The running one serves on, and the next
+  start of the program, for whatever reason, takes the ordered one. Whoever ordered it stops and starts the program when it suits.
+- `place` is where the last exchange that settled took place (`lib/drv/rootanswer`).
 - `begun` is the place where the application before stopped (`lib/drv/rootswap`, "The way back"). It is written before that one closes and taken away
   before the first request is accepted. A start that finds it puts everything behind the place aside into `events.raw.cut`, a piece after the other, and nothing in
   that file is ever overwritten.
-- If the ordered application was killed after its first request, the application of `running` may not be able to read what it wrote. Then the ordered
-  one goes on, and one line says so.
+- When the application of `running` cannot start, or cannot read what the ordered one wrote, the same start takes another one, and one line says so: an order that has a try left,
+  else the one in `served`, else the order again. An order that is begun like this is a try like any other: two bad ends, or one start that it fails, refuse it.
 - The file is read through the port that writes it. No file means none was written yet. One that cannot be read, or is damaged, stops the start with one line: it could name a
   place that has to be put back (see below).
 - An order with a number that was answered is not looked at again. To try the same file again, order it under a higher number.
-- `tries` counts the ends that were bad. The try that runs stands in a file of its own, `application.try`, written before the new application does anything and taken away by a
-  good end. Taking a file away needs no room, so this works on a full disk too. A kill between that write and the first request costs this one try.
-- A bad application costs two starts, then the one before serves. If it fails while it starts, the program ends with 4, so that the service starts it again; when its try could
-  not be counted, with 1. A service has to allow at least three starts in a short time: the first one, and two more for an order. With at most 9 starts in 800 seconds that is
-  enough for four bad orders one after the other.
+- `tries` counts the bad ends with the order, `ends` those with the one in `served`: they differ when a newer order was looked at meanwhile, and an end while an order is tried is an
+  end of the order. The end that this life may have stands in a file of its own, `application.try` (`<number> <tries> <ends>`), written before the new application does anything and
+  taken away by a good end. Taking a file away needs no room, so this works on a full disk too. A kill between that write and the first request costs this one try. When the
+  small file cannot be written although there is room, the count goes into `application`.
+- A bad application costs two starts, then the one before serves. If it fails while it starts, the program ends with 4, so that the service starts it again. A service has to allow
+  at least three starts in a short time: the first one, and two more for an order. With at most 9 starts in 800 seconds that is enough for four bad orders one after the other.
 - Within the 60 seconds other orders wait. Only the way back, an order for what `running` names, is taken at once, also while the new application is not ready yet.
-- If the file of `running` is gone or does not fit this program any more, the start takes the order.
+- If the file of `served` or of `running` is gone or does not fit this program any more, the start takes the next one: `served`, `running`, the order. When there is only no memory
+  or no free file for the copy, it ends with 4 and nothing is forgotten.
+- A kept application that starts and ends badly each time has nobody behind it, and the program does not choose for you: order another one, every start looks for it in its first turn.
 
 Every system gets a version record with the digest of the file, so the event file says which application wrote what.
 

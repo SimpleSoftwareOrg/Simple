@@ -1,0 +1,25 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "rootplan",
+    srcs = [
+        "src/rootplan.c",
+        "src/rootplan_count.c",
+        "src/rootplan_files.c",
+        "src/rootplan_give_up.c",
+        "src/rootplan_start.c",
+    ],
+    headers = ["rootplan.h", "src/rootplan_internal.h"],
+    deps = ["//lib/base/core:core"],
+    exported_deps = ["//lib/base/ports:ports", "//lib/drv/rootanswer:rootanswer"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "walk_kit",
+    srcs = ["tests/walk_files.c", "tests/walk_judge.c", "tests/walk_life.c", "tests/walk_steps.c"],
+    headers = ["tests/walk.h"],
+    exported_deps = [":rootplan", "//lib/base/core:core", "//lib/sim/simfs:simfs"],
+)
+
+c_test(name = "rootplan_walk_test", srcs = ["tests/rootplan_walk_test.c"], deps = [":walk_kit"])

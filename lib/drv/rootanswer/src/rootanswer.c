@@ -5,10 +5,10 @@
 #include "lib/base/core/narrow.h"
 #include "lib/base/core/parse.h"
 
-enum { STATES = 5, FIRST_PRINTED = 32 };
+enum { STATES = 6, FIRST_PRINTED = 32 };
 
-static const char *const state_words[STATES] = {"none", "trying", "serving", "kept", "refused"};
-static const rootanswer_state states[STATES] = {ROOTANSWER_NONE, ROOTANSWER_TRYING, ROOTANSWER_SERVING, ROOTANSWER_KEPT, ROOTANSWER_REFUSED};
+static const char *const state_words[STATES] = {"none", "trying", "serving", "kept", "refused", "waits"};
+static const rootanswer_state states[STATES] = {ROOTANSWER_NONE, ROOTANSWER_TRYING, ROOTANSWER_SERVING, ROOTANSWER_KEPT, ROOTANSWER_REFUSED, ROOTANSWER_WAITS};
 static const char HEX_DIGITS[] = "0123456789abcdef";
 static const char NOTHING[] = "none";
 
@@ -69,7 +69,8 @@ static bool head_read(core_str_t *rest, rootanswer *answer) {
 static bool counts_read(core_str_t *rest, rootanswer *answer) {
     core_str_t value;
     if (!take_line(rest, "number ", &value) || !core_parse_u64(value, &answer->number)) return false;
-    return take_line(rest, "tries ", &value) && core_parse_u64(value, &answer->tries);
+    if (!take_line(rest, "tries ", &value) || !core_parse_u64(value, &answer->tries)) return false;
+    return take_line(rest, "ends ", &value) && core_parse_u64(value, &answer->ends);
 }
 
 static bool next_number(core_str_t *rest, uint64_t *number) {
@@ -87,9 +88,10 @@ static bool place_of(core_str_t text, rootanswer_place *place) {
     return digest_of(rest, place->digest);
 }
 
-static bool begun_read(core_str_t *rest, rootanswer *answer) {
+static bool places_read(core_str_t *rest, rootanswer *answer) {
     core_str_t value;
-    return take_line(rest, "begun ", &value) && place_of(value, &answer->begun);
+    if (!take_line(rest, "begun ", &value) || !place_of(value, &answer->begun)) return false;
+    return take_line(rest, "place ", &value) && place_of(value, &answer->place);
 }
 
 static bool words_read(core_str_t *rest, rootanswer *answer) {
@@ -101,7 +103,7 @@ static bool words_read(core_str_t *rest, rootanswer *answer) {
 
 static bool is_whole(core_str_t *rest, rootanswer *answer) {
     if (!head_read(rest, answer) || !counts_read(rest, answer)) return false;
-    return begun_read(rest, answer) && words_read(rest, answer);
+    return places_read(rest, answer) && words_read(rest, answer);
 }
 
 bool rootanswer_read(core_str_t text, rootanswer *answer) {
@@ -134,21 +136,26 @@ static void put_digest(core_buf_t *into, const char *digest) {
     put(into, digest[0] == '\0' ? NOTHING : digest);
 }
 
+static void put_count(core_buf_t *into, const char *word, uint64_t count) {
+    put(into, word);
+    core_buf_put_u64(into, count);
+}
+
 void rootanswer_write(const rootanswer *answer, core_buf_t *into) {
     put(into, "application 1\nrunning ");
     put_digest(into, answer->running);
     put(into, "\nserved ");
     put_digest(into, answer->served);
-    put(into, "\nnumber ");
-    core_buf_put_u64(into, answer->number);
-    put(into, "\ntries ");
-    core_buf_put_u64(into, answer->tries);
+    put_count(into, "\nnumber ", answer->number);
+    put_count(into, "\ntries ", answer->tries);
+    put_count(into, "\nends ", answer->ends);
     put(into, "\nbegun ");
     put_place(into, &answer->begun);
+    put(into, "\nplace ");
+    put_place(into, &answer->place);
     put(into, "\nstate ");
     put(into, state_words[answer->state]);
-    put(into, "\nskipped ");
-    core_buf_put_u64(into, answer->skipped);
+    put_count(into, "\nskipped ", answer->skipped);
     put(into, "\nsaid ");
     put(into, answer->sentence);
     put(into, "\n");

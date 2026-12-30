@@ -1,7 +1,13 @@
 #include <errno.h>
+#include <poll.h>
 #include <unistd.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/rootload/src/rootload_internal.h"
+
+void rootload_sleep(uint32_t milliseconds) {
+    if (poll(NULL, 0, core_clamp_i32(milliseconds)) != 0) errno = 0;
+}
 
 uint32_t rootload_user(void) {
     return geteuid();
@@ -32,6 +38,10 @@ bool rootload_text(int32_t file, char *text, size_t *length) {
         *length += (size_t)taken;
     }
     return false;
+}
+
+bool rootload_is_missing(void) {
+    return errno == ENOENT;
 }
 
 void rootload_shut(int32_t file) {

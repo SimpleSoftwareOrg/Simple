@@ -15,6 +15,7 @@
 #include "apps/demo/host/tests/life.h"
 #include "apps/demo/host/tests/order_kit.h"
 #include "lib/base/core/narrow.h"
+#include "lib/drv/rootsetup/rootsetup.h"
 
 enum { COUNTERS = 64, ASKED_MOST = 20000, PATH_BYTES = 2000, NOTE_BYTES = 1024 };
 enum { SPREAD = 1327217885, PAUSE_US = 1000, ANSWER_ONCE = 1, DECIMAL = 10 };
@@ -222,7 +223,7 @@ static bool a_try_is_marked(void) {
 }
 
 static bool ended_wrongly(int32_t code) {
-    (void)snprintf(problem, sizeof problem, "a stop ended it with %d", code);
+    (void)snprintf(problem, sizeof problem, "it ended with %d", code);
     return false;
 }
 
@@ -239,6 +240,12 @@ static bool is_stopped_well(const steps_order *order, const steps_seen *steps) {
     return strstr(answer_file(), "\nstate refused\n") == NULL || is_wrong("a stop refused the order", 0);
 }
 
+static bool is_ended_well_by_the_disk(const steps_order *order, const steps_seen *steps) {
+    const bool by_the_disk = order->harm == STEPS_FAIL || order->harm == STEPS_FULL;
+    if (!by_the_disk || !steps->harmed || !steps->by_itself) return true;
+    return steps->code == ROOT_EXIT_HOST || steps->code == ROOT_EXIT_AGAIN || ended_wrongly(steps->code);
+}
+
 const char *harm_problem(void) {
     return problem;
 }
@@ -252,7 +259,8 @@ const char *harm_at(steps_order order, steps_seen *steps) {
     if (process < 0 || !harm_client_begins()) return "it did not start";
     *steps = steps_follow(process, order);
     if (!steps->ended || !harm_client_ends()) return "it was not followed to its end";
-    return is_stopped_well(&order, steps) && harm_holds(strict) ? "right" : problem;
+    if (!is_stopped_well(&order, steps) || !is_ended_well_by_the_disk(&order, steps)) return problem;
+    return harm_holds(strict) ? "right" : problem;
 }
 
 uint32_t harm_drawn(uint32_t seed, uint32_t most) {

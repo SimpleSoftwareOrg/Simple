@@ -4,7 +4,9 @@
 #include "lib/drv/root/tests/fixture.h"
 #include "lib/drv/rootswap/tests/swap_kit.h"
 
-enum { SOME_TURNS = 4, MANY_CALLS = 8 };
+enum { SOME_TURNS = 4, MANY_CALLS = 8, SLOW_MS = 400 };
+
+static root_exchanger quick;
 
 static bool serves(void) {
     if (!swap_kit_starts() || swap_kit_turns(SOME_TURNS) != ROOT_GOING) return false;
@@ -126,13 +128,58 @@ static void t_a_write_behind_the_place_is_refused_and_seen(ctest_t *test) {
     CHECK(test, swap_kit.end == ROOTSWAP_SWITCHED && swap_kit_running() == 1);
 }
 
-static void t_an_exchange_waits_until_the_new_one_is_ready(ctest_t *test) {
+static void t_a_new_one_without_its_tool_rows_gives_way(ctest_t *test) {
     root_fx_reset();
     fx_use_rows(true);
     CHECK(test, serves());
     CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
-    CHECK(test, swap_kit.end == ROOTSWAP_SWITCHED);
+    CHECK(test, swap_kit.end == ROOTSWAP_BACK && swap_kit_running() == 0 && !swap_kit.begun);
     CHECK(test, swap_kit.settled_ms - swap_kit.begun_ms >= ROOTSWAP_READY_MS);
+    CHECK(test, swap_kit.settled_ms - swap_kit.begun_ms < 2 * ROOTSWAP_READY_MS);
+    CHECK(test, fx_said_error("not ready after 1 s: ") && fx_said_error("back to the application before; requests waited "));
+    CHECK_EQ_I64(test, swap_kit_turns(SOME_TURNS), ROOT_GOING);
+}
+
+static bool now_it_looks_back(void) {
+    static const ev_route back = {.from = FX_FRONT, .into = FX_FRONT, .backfill = true};
+    static ev_application application;
+    evhost_beside *beside = &rootswap_one.beside;
+    for (uint32_t turn = 0; rootswap_one.step != ROOTSWAP_FOLDING && turn < SWAP_KIT_TURNS; turn++) {
+        if (swap_kit_turns(1) != ROOT_GOING) return false;
+    }
+    application = *beside->folding.plan.application;
+    application.routes = &back;
+    application.route_count = 1;
+    beside->folding.plan.application = &application;
+    beside->folding.links.build_routes = 1;
+    beside->folding.links.routes[0] = (evlink_route){.since = UINT64_MAX};
+    return rootswap_one.step == ROOTSWAP_FOLDING;
+}
+
+static void t_a_look_into_the_past_is_left_to_a_start(ctest_t *test) {
+    root_fx_reset();
+    CHECK(test, serves() && now_it_looks_back());
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
+    CHECK(test, swap_kit.end == ROOTSWAP_AT_START && swap_kit.begins == 0 && swap_kit_running() == 0);
+    CHECK_EQ_U64(test, fx_said_count("a new system has old records to look through"), 1);
+    CHECK_EQ_I64(test, swap_kit_turns(SOME_TURNS), ROOT_GOING);
+}
+
+static https_outcome slow_exchange(void *context, const root_asked *asked) {
+    simclock_advance(&fx_clock, SLOW_MS);
+    return quick.exchange(context, asked);
+}
+
+static void t_a_slow_turn_after_the_exchange_is_told(ctest_t *test) {
+    root_fx_reset();
+    fx_requests = 1;
+    CHECK(test, serves());
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
+    CHECK(test, swap_kit.end == ROOTSWAP_SWITCHED && fx_said_count("slow turn: https") == 0);
+    quick = rootswap_one.running.memory->counter.inner;
+    rootswap_one.running.memory->counter.inner.exchange = slow_exchange;
+    CHECK_EQ_I64(test, swap_kit_turns(SOME_TURNS), ROOT_GOING);
+    CHECK_EQ_U64(test, fx_said_count("slow turn: https"), 1);
 }
 
 static void t_a_start_is_counted_once_and_with_the_lock(ctest_t *test) {
@@ -170,7 +217,9 @@ CTEST_SUITE("rootswap",
             {"a_place_that_cannot_be_written_changes_nothing", t_a_place_that_cannot_be_written_changes_nothing},
             {"a_place_neither_written_nor_taken_back_ends_the_program", t_a_place_neither_written_nor_taken_back_ends_the_program},
             {"a_write_behind_the_place_is_refused_and_seen", t_a_write_behind_the_place_is_refused_and_seen},
-            {"an_exchange_waits_until_the_new_one_is_ready", t_an_exchange_waits_until_the_new_one_is_ready},
+            {"a_new_one_without_its_tool_rows_gives_way", t_a_new_one_without_its_tool_rows_gives_way},
+            {"a_look_into_the_past_is_left_to_a_start", t_a_look_into_the_past_is_left_to_a_start},
+            {"a_slow_turn_after_the_exchange_is_told", t_a_slow_turn_after_the_exchange_is_told},
             {"a_start_is_counted_once_and_with_the_lock", t_a_start_is_counted_once_and_with_the_lock},
             {"a_start_that_finds_another_server_is_not_counted", t_a_start_that_finds_another_server_is_not_counted},
             {"a_stop_is_told_once", t_a_stop_is_told_once})

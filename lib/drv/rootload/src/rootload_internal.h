@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <sys/stat.h>
 
-#include "lib/drv/rootanswer/rootanswer.h"
+#include "lib/drv/rootplan/rootplan.h"
 #include "lib/drv/rootload/rootload.h"
 #include "lib/drv/rootswap/rootswap.h"
 #include "lib/io/posix_own/posix_own.h"
@@ -33,7 +33,7 @@ typedef struct rootload_told {
 typedef enum { ROOTLOAD_WAITS = 0, ROOTLOAD_LEAVES, ROOTLOAD_READS, ROOTLOAD_SEATS } rootload_work;
 typedef enum { ROOTLOAD_ALONE = 0, ROOTLOAD_LEAVING, ROOTLOAD_SEARCHED, ROOTLOAD_STUCK } rootload_left;
 
-enum { ROOTLOAD_LOOK_MS = 1000, ROOTLOAD_KEEP_MS = 60000, ROOTLOAD_TRIES = 2 };
+enum { ROOTLOAD_LOOK_MS = 1000 };
 
 typedef struct rootload_next {
     const rootload_host *host;
@@ -47,15 +47,26 @@ typedef struct rootload_next {
     rootload_left left;
     pown_search search;
     rootload seen;
-    rootanswer answer;
-    bool counted;
-    bool uncounted;
-    bool unwritten;
-    bool just_exchanged;
-    uint64_t keep_ms;
+    rootplan plan;
+    bool may_pass;
+    bool is_stopped;
     uint64_t look_ms;
     char said[ROOTLOAD_SENTENCE_BYTES];
 } rootload_next;
+
+enum { ROOTLOAD_NAP_MS = 100, ROOTLOAD_EARLY_WITHIN_S = 800 };
+
+typedef struct rootload_rest {
+    const root_world *world;
+    void (*sleep)(uint32_t milliseconds);
+    bool (*is_clear)(void *context);
+    void *context;
+    uint64_t until_ms;
+} rootload_rest;
+
+__attribute__((warn_unused_result)) bool rootload_rest_out(const rootload_rest *rest);
+__attribute__((warn_unused_result)) bool rootload_may_end_early(const ports_kfs_t *data, uint64_t now_s);
+void rootload_sleep(uint32_t milliseconds);
 
 __attribute__((warn_unused_result)) rootapp_state rootload_seat(rootload_next *next, uint8_t which);
 __attribute__((warn_unused_result)) rootapp_state rootload_seat_turn(rootload_next *next, uint8_t which);
@@ -68,14 +79,6 @@ __attribute__((warn_unused_result)) bool rootload_leave_now(rootload_next *next)
 __attribute__((warn_unused_result)) const char *rootload_first(rootload_next *next);
 __attribute__((warn_unused_result)) bool rootload_instead(rootload_next *next);
 __attribute__((warn_unused_result)) const char *rootload_answer_load(rootload_next *next, const ports_kfs_t *data);
-__attribute__((warn_unused_result)) bool rootload_answer_is_open(const rootanswer *answer);
-void rootload_try_load(rootload_next *next, const ports_kfs_t *data);
-__attribute__((warn_unused_result)) bool rootload_try_begin(rootload_next *next, const ports_kfs_t *data);
-__attribute__((warn_unused_result)) bool rootload_try_back(rootload_next *next, const ports_kfs_t *data);
-__attribute__((warn_unused_result)) bool rootload_answer_keep(rootload_next *next, const ports_kfs_t *data);
-void rootload_answered(rootload_next *next, rootanswer_state state, const char *sentence);
-void rootload_serving(rootload_next *next, uint8_t which, const char *sentence);
-__attribute__((warn_unused_result)) bool rootload_is_way_back(const rootload_next *next, const rootload *file);
 void rootload_tell_refusal(const char *program, core_str_t before, const char *sentence);
 void rootload_tell_loaded(const char *program, const rootload *load);
 void rootload_tell_left(const char *program, const char *name, uintptr_t place);
@@ -86,6 +89,7 @@ __attribute__((warn_unused_result)) int32_t rootload_walk(int32_t start, core_st
 __attribute__((warn_unused_result)) uint32_t rootload_user(void);
 __attribute__((warn_unused_result)) bool rootload_text(int32_t file, char *text, size_t *length);
 void rootload_shut(int32_t file);
+__attribute__((warn_unused_result)) bool rootload_is_missing(void);
 __attribute__((warn_unused_result)) bool rootload_say(rootload *load, rootload_told told);
 
 #endif

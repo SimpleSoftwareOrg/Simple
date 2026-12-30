@@ -21,7 +21,7 @@ static void take_places(root_memory *into, const root_memory *from) {
     memcpy(into->lock_key, from->lock_key, sizeof into->lock_key);
 }
 
-static bool folds(rootswap *swap) {
+bool rootswap_folds(rootswap *swap) {
     root_crew crew = root_crew_of(&swap->other);
     evhost_rc result = evhost_beside_open(&swap->beside, &swap->running.memory->host, &swap->other.memory->hosting);
     if (result == EVHOST_OK) return true;
@@ -40,13 +40,11 @@ bool rootswap_seat(rootswap *swap, const root_config *config) {
     return true;
 }
 
-bool rootswap_prepare(rootswap *swap, const root_config *config) {
-    return rootswap_seat(swap, config) && folds(swap);
-}
-
 void rootswap_drop_other(rootswap *swap) {
-    const root_crew crew = root_crew_of(&swap->other);
-    root_forget(&crew);
+    if (swap->other.config != NULL) {
+        const root_crew crew = root_crew_of(&swap->other);
+        root_forget(&crew);
+    }
     memset(swap->other.memory, 0, sizeof *swap->other.memory);
     swap->other.config = NULL;
 }
@@ -70,10 +68,19 @@ void rootswap_shut(rootswap *swap, bool shut) {
     if (!shut) evhost_unseal(&memory->host);
 }
 
-void rootswap_refuse(rootswap *swap, bool wanted) {
+static void give_way(rootswap *swap, rootswap_ended how) {
     drvloop_hurry(&swap->running.memory->loop, false);
     rootswap_shut(swap, false);
-    rootswap_forget(swap, (rootswap_ended){.end = ROOTSWAP_REFUSED, .wanted = wanted, .sentence = swap->heard.text});
+    rootswap_forget(swap, how);
+}
+
+void rootswap_refuse(rootswap *swap, bool wanted) {
+    give_way(swap, (rootswap_ended){.end = ROOTSWAP_REFUSED, .wanted = wanted, .sentence = swap->heard.text});
+}
+
+void rootswap_leave_to_a_start(rootswap *swap) {
+    rootswap_say(swap, "a new system has old records to look through; it is taken at the next start of the program");
+    give_way(swap, (rootswap_ended){.end = ROOTSWAP_AT_START, .sentence = swap->heard.text});
 }
 
 int32_t rootswap_refuse_for(rootswap *swap, const char *sentence, evhost_rc result) {

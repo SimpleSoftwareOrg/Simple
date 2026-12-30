@@ -9,13 +9,16 @@ static int32_t leave_begun(rootswap *swap) {
     return rootswap_put_back(swap, NULL);
 }
 
-static int32_t open_and_count(rootswap *swap) {
+static void count_start(rootswap *swap) {
     const rootswap_port *port = &swap->port;
+    const rootswap_sight sight = rootswap_seen(swap);
+    if (!port->starts(port->context, &sight)) rootswap_say(swap, "this start cannot be counted, the program goes on");
+}
+
+static int32_t open_and_count(rootswap *swap) {
     const root_crew crew = root_crew_of(&swap->running);
     const int32_t code = root_places_open(&crew);
-    const rootswap_sight sight = rootswap_seen(swap);
-    if (code != ROOT_GOING) return code;
-    if (!port->starts(port->context, &sight)) rootswap_say(swap, "this start cannot be counted, the program goes on");
+    if (code == ROOT_GOING) count_start(swap);
     return code;
 }
 
@@ -36,15 +39,25 @@ static bool cannot_read(const root_memory *memory) {
     return result == EVHOST_LINKS || result == EVHOST_CATALOG || result == EVHOST_SYSTEMS || result == EVHOST_UNREAD;
 }
 
+static bool is_its_own_fault(const rootswap *swap) {
+    const root_memory *memory = swap->running.memory;
+    return memory->locked && !memory->outside_failed && !memory->disk_failed && !swap->is_strange;
+}
+
 static int32_t start_instead(rootswap *swap) {
     const rootswap_port *port = &swap->port;
     const root_config *config = NULL;
+    const bool only_reading = cannot_read(swap->running.memory);
     int32_t code;
-    if (!cannot_read(swap->running.memory) || !port->instead(port->context, &config)) return ROOT_EXIT_FAILED;
-    rootswap_say(swap, "the application before cannot read what the ordered one wrote; the ordered one goes on");
+    if (!is_its_own_fault(swap) || !port->instead(port->context, &config)) return ROOT_EXIT_FAILED;
+    if (only_reading) rootswap_say(swap, "the application before cannot read what the ordered one wrote; the ordered one goes on");
+    else rootswap_say(swap, "the application before cannot start; another one goes on");
+    count_start(swap);
+    evhost_close(&swap->running.memory->host);
     if (!rootswap_seat(swap, config)) return ROOT_EXIT_FAILED;
     rootswap_turn_round(swap);
-    code = root_start_drivers(&swap->running);
+    code = rootswap_put_back(swap, NULL);
+    if (code == ROOT_GOING) code = root_start_drivers(&swap->running);
     rootswap_drop_other(swap);
     return code;
 }

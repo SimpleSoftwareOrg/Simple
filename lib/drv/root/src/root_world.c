@@ -35,6 +35,7 @@ typedef struct root_production {
     root_flock lock;
     root_httpsx transport;
     root_digest program;
+    bool is_begun;
 } root_production;
 
 static const char OWN_FILE[] = "/proc/self/exe";
@@ -173,6 +174,7 @@ static const root_world *not_started(const char *cause) {
 }
 
 const root_world *root_world_real(void) {
-    if (!production_init(&production)) return not_started(NOT_STARTED);
+    if (!production.is_begun && !production_init(&production)) return not_started(NOT_STARTED);
+    production.is_begun = true;
     return catch_signals() ? &production.world : not_started(NO_SIGNALS);
 }

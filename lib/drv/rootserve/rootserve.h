@@ -16,6 +16,13 @@ typedef struct root_ports {
     root_held held;
 } root_ports;
 
+typedef struct root_clear_note {
+    bool (*write)(void *context, const ports_kfs_t *data);
+    void *context;
+} root_clear_note;
+
+__attribute__((warn_unused_result)) bool root_is_clear(const root_crew *crew, const root_clear_note *note);
+void root_wipe(void *bytes, size_t len);
 __attribute__((warn_unused_result)) bool root_path_with(char *into, const char *dir, const char *suffix);
 __attribute__((warn_unused_result)) const signin_store *root_keys_of(void *context);
 __attribute__((warn_unused_result)) int32_t root_poisoned(const root_crew *crew);
@@ -47,8 +54,9 @@ void root_ready_begin(const root_crew *crew);
 __attribute__((warn_unused_result)) root_ports root_ports_left(const root_memory *memory);
 void root_ports_take(const root_crew *crew, const root_ports *left);
 void root_ports_undo(const root_crew *crew, root_held held);
-__attribute__((warn_unused_result)) uint32_t root_rows_changed(root_memory *memory);
+__attribute__((warn_unused_result)) uint32_t root_rows_missing(root_memory *memory);
 void root_ready_check(const root_crew *crew);
+void root_ready_say_late(const root_crew *crew, uint64_t after_ms);
 __attribute__((warn_unused_result)) int32_t root_turn_one(const root_crew *crew);
 __attribute__((warn_unused_result)) int32_t root_listen_all(const root_crew *crew);
 __attribute__((warn_unused_result)) bool root_calm(const root_memory *memory);

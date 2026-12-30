@@ -47,27 +47,61 @@ static const char *word_after(const root_words *given, const char *flag) {
     return NULL;
 }
 
-static const char *load_answer(const root_words *given) {
-    const root_world *world = root_world_real();
+static const char *load_answer(const root_world *world, const root_words *given) {
     const char *folder = word_after(given, "--dir");
     ports_kfs_t data;
     if (world == NULL) return "the program cannot reach its system";
     if (folder == NULL) return NULL;
-    if (!world->open(world->context, ROOT_PLACE_DATA, folder, &data)) return "cannot open the data directory";
+    next_one.may_pass = !world->open(world->context, ROOT_PLACE_DATA, folder, &data);
+    if (next_one.may_pass) return "cannot open the data directory";
     return rootload_answer_load(&next_one, &data);
 }
 
-static int32_t first_refused(const rootload_next *next) {
-    return next->files[next->running].may_pass ? ROOT_EXIT_AGAIN : ROOT_EXIT_FAILED;
+static int32_t not_begun(const rootload_next *next, const char *sentence) {
+    return refuse(next->host->program, sentence, next->may_pass ? ROOT_EXIT_AGAIN : ROOT_EXIT_FAILED);
 }
 
-static int32_t is_of_use(const rootload_next *next, int32_t code) {
-    return code == ROOT_EXIT_FAILED && next->counted ? ROOT_EXIT_AGAIN : code;
+static int32_t serve(const root_world *world, const root_words *given) {
+    const rootswap_port port = rootload_next_port(&next_one);
+    const char *refusal = load_answer(world, given);
+    if (refusal == NULL) refusal = rootload_first(&next_one);
+    if (refusal != NULL) return not_begun(&next_one, refusal);
+    next_one.may_pass = false;
+    rootload_tell_loaded(next_one.host->program, &next_one.files[next_one.running]);
+    return rootswap_main(&next_one.seats[next_one.running].config, &port, given);
+}
+
+static uint64_t rest_until(const root_world *world, uint32_t rest_ms) {
+    return world == NULL ? 0 : world->mono.ops->now_ms(world->mono.ctx) + rest_ms;
+}
+
+static bool is_from_outside(int32_t code) {
+    return (next_one.is_stopped || next_one.may_pass) && (code == ROOT_EXIT_HOST || code == ROOT_EXIT_AGAIN);
+}
+
+static bool note_early_end(void *context, const ports_kfs_t *data) {
+    const root_world *world = root_world_real();
+    ports_wall_time_t now;
+    (void)context;
+    if (world == NULL || world->wall.ops->now_utc(world->wall.ctx, &now) != PORTS_WALL_OK || now.sec <= 0) return false;
+    return rootload_may_end_early(data, (uint64_t)now.sec);
+}
+
+static bool is_clear(void *context) {
+    return rootswap_is_clear(context, &(root_clear_note){.write = note_early_end});
+}
+
+static int32_t serve_and_rest(const root_words *given) {
+    const root_world *world = root_world_real();
+    rootload_rest rest = {.world = world, .sleep = rootload_sleep, .is_clear = is_clear, .until_ms = rest_until(world, next_one.host->rest_ms)};
+    root_words words = *given;
+    const int32_t code = serve(world, given);
+    rest.context = &words;
+    if (world == NULL || !is_from_outside(code)) return code;
+    return rootload_rest_out(&rest) ? ROOT_EXIT_AGAIN : code;
 }
 
 int32_t rootload_main(const rootload_host *host, int32_t count, char **words) {
-    const rootswap_port port = rootload_next_port(&next_one);
-    const char *refusal;
     root_words given;
     close_memory(host->program);
     next_one = (rootload_next){.host = host};
@@ -75,10 +109,5 @@ int32_t rootload_main(const rootload_host *host, int32_t count, char **words) {
     next_one.place.folder = take_folder(&count, words);
     if (next_one.place.folder == NULL) return refuse(host->program, USAGE, ROOT_EXIT_USAGE);
     given = (root_words){.count = count, .words = words};
-    refusal = load_answer(&given);
-    if (refusal != NULL) return refuse(host->program, refusal, ROOT_EXIT_FAILED);
-    refusal = rootload_first(&next_one);
-    if (refusal != NULL) return refuse(host->program, refusal, first_refused(&next_one));
-    rootload_tell_loaded(host->program, &next_one.files[next_one.running]);
-    return is_of_use(&next_one, rootswap_main(&next_one.seats[next_one.running].config, &port, &given));
+    return serve_and_rest(&given);
 }

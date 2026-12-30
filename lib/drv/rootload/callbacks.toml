@@ -1,7 +1,12 @@
 [module."//lib/drv/rootload:rootload"]
 callbacks = [
     "in_folder:step",
+    "ports_clock_ops_t.now_ms",
     "ports_kfs_ops_t.read_all",
     "ports_kfs_ops_t.replace",
+    "ports_wall_ops_t.now_utc",
     "root_world.open",
+    "root_world.stopping",
+    "rootload_rest.is_clear",
+    "rootload_rest.sleep",
 ]

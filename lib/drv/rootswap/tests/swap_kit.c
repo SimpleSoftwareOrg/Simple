@@ -5,8 +5,8 @@
 #include "lib/drv/root/tests/fixture.h"
 #include "lib/drv/rootapp/rootapp.h"
 
-enum { ROOMS = 2, STATE_BYTES = 8388608, TABLE_BYTES = 4194304, BUFFER_BYTES = 4194304, SCRATCH = 65536, PLAN_ROWS = 512 };
-enum { WORDS = 8, WORD_BYTES = 64, SEAT_TURNS = 64, INSTANCES = 4 };
+enum { ROOMS = 2, STATE_BYTES = 8388608, TABLE_BYTES = 4194304, BUFFER_BYTES = 4194304, SCRATCH = 131072, PLAN_ROWS = 512 };
+enum { WORDS = 8, WORD_BYTES = 64, SEAT_TURNS = 64, INSTANCES = 4, SYSTEMS = 2 };
 
 typedef struct kit_room {
     _Alignas(16) unsigned char states[STATE_BYTES];
@@ -22,11 +22,15 @@ swap_kit_book swap_kit;
 
 static kit_room rooms[ROOMS];
 static rootapp seats[ROOMS];
-static evhost_code codes[ROOMS];
-static ev_instance bare_instances[INSTANCES];
-static ev_subsystem bare_subsystem;
-static ev_system bare_system;
-static const ev_system *const bare_systems[] = {&bare_system};
+typedef struct kit_bare {
+    ev_instance instances[INSTANCES];
+    ev_subsystem subsystem;
+    ev_system system;
+} kit_bare;
+
+static evhost_code codes[ROOMS][SYSTEMS];
+static kit_bare bares[SYSTEMS];
+static const ev_system *const bare_systems[SYSTEMS] = {&bares[0].system, &bares[1].system};
 static ev_application bare_application;
 static evhost_config bare_host;
 static root_config bare;
@@ -48,10 +52,12 @@ static bool seated(uint8_t which) {
     const rootapp_host host = {.room = &room};
     rootapp_state state = rootapp_begin(&seats[which], &exported, &host);
     for (uint32_t turn = 0; state == ROOTAPP_GOING && turn < SEAT_TURNS; turn++) state = rootapp_turn(&seats[which]);
-    codes[which] = (evhost_code){.form = EV_VERSION_SHARED_OBJECT};
-    memset(codes[which].digest, which + 1, sizeof codes[which].digest);
-    seats[which].seat.hosting.codes = &codes[which];
-    seats[which].seat.hosting.code_count = 1;
+    for (uint32_t system = 0; system < SYSTEMS; system++) {
+        codes[which][system] = (evhost_code){.form = EV_VERSION_SHARED_OBJECT};
+        memset(codes[which][system].digest, which + 1, sizeof codes[which][system].digest);
+    }
+    seats[which].seat.hosting.codes = codes[which];
+    seats[which].seat.hosting.code_count = bare_application.system_count;
     return state == ROOTAPP_READY;
 }
 
@@ -93,7 +99,7 @@ static bool begins(void *context, const rootswap_sight *sight, const rawfile_pla
     book->begun = true;
     book->begun_ms = sight->now_ms;
     book->left.place = *place;
-    memcpy(book->left.digest, codes[other].digest, sizeof book->left.digest);
+    memcpy(book->left.digest, codes[other][0].digest, sizeof book->left.digest);
     write_late(book);
     return true;
 }
@@ -134,6 +140,12 @@ static bool stopped(void *context, const rootswap_sight *sight) {
     return true;
 }
 
+static bool gives_up(void *context, const rootswap_sight *sight) {
+    (void)context;
+    (void)sight;
+    return false;
+}
+
 static bool wants_back(void *context, const rootswap_sight *sight) {
     (void)context;
     (void)sight;
@@ -146,20 +158,24 @@ static void ended(void *context, const rootswap_ended *how) {
     book->end = how->end;
 }
 
-static bool application_without_states(void) {
-    const ev_subsystem *whole;
-    bare_application = *fx_serving;
-    if (bare_application.system_count != 1 || bare_application.systems[0]->subsystem_count != 1) return false;
-    bare_system = *bare_application.systems[0];
-    whole = &bare_system.subsystems[0];
-    if (whole->instance_count > INSTANCES) return false;
-    bare_subsystem = *whole;
-    memcpy(bare_instances, whole->instances, whole->instance_count * sizeof bare_instances[0]);
-    for (uint32_t index = 0; index < whole->instance_count; index++) bare_instances[index].state = NULL;
-    bare_subsystem.instances = bare_instances;
-    bare_system.subsystems = &bare_subsystem;
-    bare_application.systems = bare_systems;
+static bool system_without_states(kit_bare *bare_one, const ev_system *system) {
+    const ev_subsystem *whole = &system->subsystems[0];
+    if (system->subsystem_count != 1 || whole->instance_count > INSTANCES) return false;
+    memcpy(bare_one->instances, whole->instances, whole->instance_count * sizeof bare_one->instances[0]);
+    for (uint32_t index = 0; index < whole->instance_count; index++) bare_one->instances[index].state = NULL;
+    bare_one->subsystem = *whole;
+    bare_one->subsystem.instances = bare_one->instances;
+    bare_one->system = *system;
+    bare_one->system.subsystems = &bare_one->subsystem;
     return true;
+}
+
+static bool application_without_states(void) {
+    bool taken = fx_serving->system_count <= SYSTEMS;
+    bare_application = *fx_serving;
+    for (uint16_t system = 0; taken && system < fx_serving->system_count; system++) taken = system_without_states(&bares[system], fx_serving->systems[system]);
+    bare_application.systems = bare_systems;
+    return taken;
 }
 
 static bool whole_is_bare(void) {
@@ -175,7 +191,7 @@ static bool whole_is_bare(void) {
 
 bool swap_kit_starts(void) {
     const rootswap_port port = {.context = &swap_kit, .look = look, .instead = instead, .starts = starts, .begins = begins, .begun = begun, .settled = settled,
-                                .stopped = stopped, .wants_back = wants_back, .ended = ended};
+                                .stopped = stopped, .gives_up = gives_up, .wants_back = wants_back, .ended = ended};
     for (uint32_t index = 0; index < WORDS; index++) words[index] = word_bytes[index];
     memset(&swap_kit, 0, sizeof swap_kit);
     memset(&rootswap_one, 0, sizeof rootswap_one);

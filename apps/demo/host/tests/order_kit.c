@@ -41,3 +41,10 @@ bool order_kit_give(order_kit_file wanted) {
     if (!order_kit_put(name, wanted.bytes, wanted.size) || !order_kit_put("order.new", text, strlen(text))) return false;
     return rename(path, whole) == 0;
 }
+
+bool order_kit_give_without_file(order_kit_file wanted) {
+    static char path[PATH_ROOM * 2];
+    if (!order_kit_give(wanted)) return false;
+    (void)snprintf(path, sizeof path, "%s/%s.so", order_kit_folder, order_kit_hex);
+    return unlink(path) == 0;
+}

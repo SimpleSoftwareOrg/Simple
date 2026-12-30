@@ -1,9 +1,8 @@
-#include <arpa/inet.h>
 #include <stdio.h>
 #include <string.h>
-#include <sys/socket.h>
 #include <unistd.h>
 
+#include "apps/demo/file/demo_a_so_bytes.h"
 #include "apps/demo/host/tests/harm_kit.h"
 #include "apps/demo/host/tests/life.h"
 #include "ctest/ctest.h"
@@ -11,7 +10,7 @@
 #include "lib/drv/rootsetup/rootsetup.h"
 
 enum { SHARES = 8, KILLS_LEAST = 20, WRITES_LEAST = 3, CALLS_AFTER = 8 };
-enum { ENDS_WITHIN_MS = 5000, PATH_BYTES = 2000, FULL_AT = 40, LOOK_US = 250000, FULL_ENDS = 4 };
+enum { ENDS_WITHIN_MS = 5000, PATH_BYTES = 2000, FULL_AT = 40, LOOK_US = 250000, FULL_ENDS = 4, LOOKS_MOST = 40 };
 
 static life_answer said;
 
@@ -67,31 +66,33 @@ static void t_after_two_kills_the_one_before_says_what_it_skips(ctest_t *test) {
     CHECK_EQ_I64(test, life_stop(), 0);
 }
 
-static int32_t hold_port(void) {
-    struct sockaddr_in place;
-    struct sockaddr plain;
-    const int32_t held = socket(AF_INET, SOCK_STREAM, 0);
-    const int32_t again = 1;
-    memset(&place, 0, sizeof place);
-    place.sin_family = AF_INET;
-    place.sin_port = htons(life_port());
-    place.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    memcpy(&plain, &place, sizeof plain);
-    if (held < 0 || setsockopt(held, SOL_SOCKET, SO_REUSEADDR, &again, sizeof again) != 0) return -1;
-    return bind(held, &plain, sizeof plain) == 0 && listen(held, 1) == 0 ? held : -1;
-}
-
-static void t_two_starts_that_fail_and_the_one_before_serves(ctest_t *test) {
+static void t_a_taken_port_is_no_verdict_on_the_new_one(ctest_t *test) {
     int32_t held;
     CHECK(test, harm_lay_settled());
-    held = hold_port();
+    held = life_hold_port();
     CHECK(test, held >= 0);
-    for (uint32_t start = 1; start <= 2; start++) {
+    for (uint32_t start = 0; start < FULL_ENDS; start++) {
         CHECK(test, life_start());
         CHECK_EQ_I64(test, life_ended(), ROOT_EXIT_AGAIN);
     }
     CHECK_EQ_I64(test, close(held), 0);
-    CHECK(test, the_one_before_says_what_it_skips());
+    CHECK(test, answer_now()->state == ROOTANSWER_SERVING && answer_now()->tries == 0);
+    CHECK(test, goes_on_with_the_new_one());
+    CHECK_EQ_I64(test, life_stop(), 0);
+}
+
+static bool refuses_the_order(void) {
+    for (uint32_t look = 0; look < LOOKS_MOST && answer_now()->state != ROOTANSWER_REFUSED; look++) life_pause(LOOK_US);
+    return answer_now()->state == ROOTANSWER_REFUSED;
+}
+
+static void t_a_way_back_without_its_file_changes_nothing(ctest_t *test) {
+    const order_kit_file gone = {.bytes = demo_a_so_bytes, .size = demo_a_so_bytes_len, .number = 3};
+    CHECK(test, harm_lay_settled());
+    CHECK(test, goes_on_with_the_new_one());
+    CHECK(test, order_kit_give_without_file(gone) && refuses_the_order());
+    CHECK_EQ_I64(test, life_stop(), 0);
+    CHECK(test, goes_on_with_the_new_one());
     CHECK_EQ_I64(test, life_stop(), 0);
 }
 
@@ -157,7 +158,8 @@ static void t_full_07(ctest_t *test) { check_full(test, 7); }
 CTEST_SUITE("again",
             {"every_stop_goes_on_with_the_new_one", t_every_stop_goes_on_with_the_new_one},
             {"after_two_kills_the_one_before_says_what_it_skips", t_after_two_kills_the_one_before_says_what_it_skips},
-            {"two_starts_that_fail_and_the_one_before_serves", t_two_starts_that_fail_and_the_one_before_serves},
+            {"a_taken_port_is_no_verdict_on_the_new_one", t_a_taken_port_is_no_verdict_on_the_new_one},
+            {"a_way_back_without_its_file_changes_nothing", t_a_way_back_without_its_file_changes_nothing},
             {"a_full_disk_is_no_verdict_on_the_new_one", t_a_full_disk_is_no_verdict_on_the_new_one},
             {"kill_00", t_kill_00}, {"kill_01", t_kill_01}, {"kill_02", t_kill_02}, {"kill_03", t_kill_03},
             {"kill_04", t_kill_04}, {"kill_05", t_kill_05}, {"kill_06", t_kill_06}, {"kill_07", t_kill_07},

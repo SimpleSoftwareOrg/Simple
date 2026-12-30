@@ -164,6 +164,7 @@ c_library(
         "//apps/demo/file:demo_late_so_bytes",
         "//apps/demo/file:demo_more_so_bytes",
         "//lib/base/core:core",
+        "//lib/drv/rootsetup:rootsetup",
     ],
     exported_deps = [
         ":life_kit",
@@ -209,7 +210,21 @@ c_test(
         ":life_kit",
         ":order_kit",
         ":rooms",
+        "//apps/demo/file:demo_a_so_bytes",
         "//lib/drv/rootanswer:rootanswer",
+        "//lib/drv/rootsetup:rootsetup",
+    ],
+)
+
+c_test(
+    name = "wait_test",
+    srcs = ["tests/life.c", "tests/wait_test.c"],
+    deps = [
+        ":life_kit",
+        ":order_kit",
+        ":rooms",
+        "//apps/demo/file:demo_a_so_bytes",
+        "//lib/drv/rootload:rootload",
         "//lib/drv/rootsetup:rootsetup",
     ],
 )

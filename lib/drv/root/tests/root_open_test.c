@@ -105,7 +105,7 @@ static void t_an_unsaved_torn_end_does_not_start(ctest_t *test) {
     CHECK(test, fx_data_append("events.raw", TORN, sizeof TORN));
     fx_lines_reset();
     fx_data_room(4);
-    CHECK_EQ_I64(test, fx_serve(4), ROOT_EXIT_FAILED);
+    CHECK_EQ_I64(test, fx_serve(4), ROOT_EXIT_HOST);
     CHECK(test, fx_said_error("demo: cannot save the torn end of events.raw to events.raw.cut"));
     CHECK(test, !fx_said("serving"));
     CHECK(test, fx_store_zero());

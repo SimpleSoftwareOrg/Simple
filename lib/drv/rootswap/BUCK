@@ -37,3 +37,9 @@ c_library(
 )
 
 c_test(name = "rootswap_test", srcs = ["tests/rootswap_test.c"], deps = [":swap_kit", "//lib/drv/root:root_kit"])
+
+c_test(
+    name = "rootswap_exports_test",
+    srcs = ["tests/rootswap_exports_test.c"],
+    deps = [":swap_kit", "//lib/drv/exports:exports_kit", "//lib/drv/root:root_kit"],
+)
