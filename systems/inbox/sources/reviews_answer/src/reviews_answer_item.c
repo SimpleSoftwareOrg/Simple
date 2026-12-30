@@ -160,7 +160,7 @@ static uint8_t reviews_answer_finalize_item(reviews_answer_item *item) {
 }
 
 uint8_t reviews_answer_parse_item(reviews_answer_work *work, core_str_t body, reviews_answer_item *item) {
-    char key_room[32];
+    char key_room[REVIEWS_ANSWER_KEY_ROOM];
     jpull_tok_t key;
     memset(item, 0, sizeof *item);
     work->seen_item_keys = 0U;

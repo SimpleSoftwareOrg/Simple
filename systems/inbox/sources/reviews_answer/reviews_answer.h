@@ -16,7 +16,7 @@ enum {
     REVIEWS_ANSWER_REVIEW_ID_MAX = 256,
     REVIEWS_ANSWER_NAME_MAX_BYTES = 360,
     REVIEWS_ANSWER_SEGMENT_MAX_BYTES = 128,
-    REVIEWS_ANSWER_SECONDS_PER_DAY = 86400
+    REVIEWS_ANSWER_KEY_ROOM = 32
 };
 
 enum {
@@ -102,7 +102,7 @@ typedef struct reviews_answer_work {
     reviews_answer_sink sink;
     void *sink_context;
     char token_enc[SOURCES_REVIEWS_TOKEN_BYTES_MAX + 1];
-    char key_room[32];
+    char key_room[REVIEWS_ANSWER_KEY_ROOM];
     jpull_tok_t key_tok;
     uint32_t seen_item_keys;
     char target_account[SOURCES_REVIEWS_TARGET_MAX_BYTES];
@@ -131,7 +131,7 @@ __attribute__((warn_unused_result)) bool reviews_answer_skip_value(reviews_answe
 __attribute__((warn_unused_result)) bool reviews_answer_read_u64(const reviews_answer_reader *reader, jpull_kind_t kind, uint64_t most,
                                                                  uint64_t *out_value);
 __attribute__((warn_unused_result)) bool reviews_answer_read_str(const reviews_answer_reader *reader, jpull_kind_t kind, core_str_t *out_text);
-__attribute__((warn_unused_result)) bool reviews_answer_save_key(const reviews_answer_reader *reader, char room[32], jpull_tok_t *out_key);
+__attribute__((warn_unused_result)) bool reviews_answer_save_key(const reviews_answer_reader *reader, char room[REVIEWS_ANSWER_KEY_ROOM], jpull_tok_t *out_key);
 __attribute__((warn_unused_result)) bool reviews_answer_key_is(const jpull_tok_t *tok, const char *name);
 __attribute__((warn_unused_result)) uint32_t reviews_answer_raw_str_len(core_str_t body, uint64_t start_offset);
 

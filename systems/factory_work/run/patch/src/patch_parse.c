@@ -3,10 +3,26 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/factory_work/run/patch/patch.h"
 #include "systems/factory_work/run/patch/src/patch_internal.h"
 
-enum { PATCH_HASH_MAX = 40 };
+enum {
+    PATCH_HASH_MAX = 40,
+    DIFF_PATHS = 2,
+    OLD_SIDE_BYTES = sizeof "a/" - 1,
+    NEW_SIDE_BYTES = sizeof " b/" - 1,
+    DIFF_SIDES_BYTES = OLD_SIDE_BYTES + NEW_SIDE_BYTES,
+    MODE_BYTES = sizeof "100755" - 1,
+    HASH_DOTS_BYTES = sizeof ".." - 1
+};
+
+const char patch_diff_start[] = "diff --git ";
+static const char old_side[] = "a/";
+static const char new_side[] = " b/";
+static const char minus_start[] = "--- ";
+static const char no_file[] = "/dev/null";
+static const char runnable_mode[] = "100755";
 
 static const char patch_no_newline[] = "\\ No newline at end of file";
 
@@ -23,77 +39,76 @@ bool patch_next_line(patch_scan *scan, patch_line *line) {
     return true;
 }
 
-bool line_starts(const patch_line *line, const char *prefix, size_t prefix_len) {
-    return line->len >= prefix_len && memcmp(line->ptr, prefix, prefix_len) == 0;
+bool line_starts(const patch_line *line, const char *start) {
+    size_t length = strlen(start);
+    return line->len >= length && memcmp(line->ptr, start, length) == 0;
 }
 
-static bool span_is(const unsigned char *text, size_t len, const char *word, size_t word_len) {
-    return len == word_len && (len == 0 || memcmp(text, word, len) == 0);
+static patch_line line_behind(const patch_line *line, const char *start) {
+    size_t length = strlen(start);
+    return (patch_line){line->ptr + length, line->len - length};
 }
 
-static bool line_is(const patch_line *line, const char *text, size_t len) {
-    return span_is(line->ptr, line->len, text, len);
+static bool line_is(const patch_line *line, const char *text) {
+    return line->len == strlen(text) && line_starts(line, text);
 }
 
 static bool binary_line(const patch_line *line) {
-    if (line_is(line, "GIT binary patch", 16)) {
+    if (line_is(line, "GIT binary patch")) {
         return true;
     }
-    return line_starts(line, "Binary files ", 13);
+    return line_starts(line, "Binary files ");
 }
 
-static bool diff_shape(const unsigned char *rest, size_t rest_len, size_t *half) {
-    if (rest_len < 5 || (rest_len - 5u) % 2u != 0u) {
+static bool diff_shape(const patch_line *names, size_t *path_len) {
+    if (names->len < DIFF_SIDES_BYTES || (names->len - DIFF_SIDES_BYTES) % DIFF_PATHS != 0u) {
         return false;
     }
-    size_t size = (rest_len - 5u) / 2u;
-    if (rest[0] != 'a' || rest[1] != '/' || rest[size + 2u] != ' ') {
+    size_t size = (names->len - DIFF_SIDES_BYTES) / DIFF_PATHS;
+    const unsigned char *old_path = names->ptr + OLD_SIDE_BYTES;
+    if (!line_starts(names, old_side) || memcmp(old_path + size, new_side, NEW_SIDE_BYTES) != 0) {
         return false;
     }
-    if (rest[size + 3u] != 'b' || rest[size + 4u] != '/') {
+    if (size > 0 && memcmp(old_path, old_path + size + NEW_SIDE_BYTES, size) != 0) {
         return false;
     }
-    if (size > 0 && memcmp(rest + 2, rest + size + 5u, size) != 0) {
-        return false;
-    }
-    *half = size;
+    *path_len = size;
     return true;
 }
 
 patch_verdict diff_path(const patch_line *line, const unsigned char **path, size_t *path_len) {
-    if (!line_starts(line, "diff --git ", 11)) {
+    if (!line_starts(line, patch_diff_start)) {
         return PATCH_MALFORMED;
     }
-    const unsigned char *rest = line->ptr + 11;
-    size_t rest_len = line->len - 11;
-    if (rest_len > 0 && rest[0] == '"') {
+    patch_line names = line_behind(line, patch_diff_start);
+    if (names.len > 0 && names.ptr[0] == '"') {
         return PATCH_ODD_PATH;
     }
-    if (!diff_shape(rest, rest_len, path_len)) {
+    if (!diff_shape(&names, path_len)) {
         return PATCH_MALFORMED;
     }
-    *path = rest + 2;
+    *path = names.ptr + OLD_SIDE_BYTES;
     return PATCH_GOOD;
 }
 
-static patch_verdict mode_verdict(const unsigned char *mode, size_t len) {
-    if (len == 6 && memcmp(mode, "120000", 6) == 0) {
+static patch_verdict mode_verdict(patch_line mode) {
+    if (line_is(&mode, "120000")) {
         return PATCH_LINK;
     }
-    if (len == 6 && memcmp(mode, "160000", 6) == 0) {
+    if (line_is(&mode, "160000")) {
         return PATCH_SUBMODULE;
     }
-    if (len == 6 && (memcmp(mode, "100644", 6) == 0 || memcmp(mode, "100755", 6) == 0)) {
+    if (line_is(&mode, "100644") || line_is(&mode, runnable_mode)) {
         return PATCH_GOOD;
     }
     return PATCH_BAD_MODE;
 }
 
-static bool take_mode_line(const patch_line *line, const char *prefix, size_t prefix_len, patch_verdict *verdict) {
-    if (!line_starts(line, prefix, prefix_len)) {
+static bool take_mode_line(const patch_line *line, const char *start, patch_verdict *verdict) {
+    if (!line_starts(line, start)) {
         return false;
     }
-    *verdict = mode_verdict(line->ptr + prefix_len, line->len - prefix_len);
+    *verdict = mode_verdict(line_behind(line, start));
     return true;
 }
 
@@ -118,21 +133,21 @@ static bool hash_pair_ok(const unsigned char *text, size_t len) {
         return false;
     }
     size_t left = (size_t)(dot - text);
-    if (left == 0 || left + 2u > len || text[left + 1u] != '.') {
+    if (left == 0 || left + HASH_DOTS_BYTES > len || text[left + 1u] != '.') {
         return false;
     }
-    return hex_ok(text, left) && hex_ok(text + left + 2u, len - left - 2u);
+    return hex_ok(text, left) && hex_ok(text + left + HASH_DOTS_BYTES, len - left - HASH_DOTS_BYTES);
 }
 
 static bool parse_index_line(const patch_line *line, patch_file *file, patch_verdict *verdict) {
-    if (!line_starts(line, "index ", 6)) {
+    static const char start[] = "index ";
+    if (!line_starts(line, start)) {
         return false;
     }
-    const unsigned char *rest = line->ptr + 6;
-    size_t rest_len = line->len - 6;
-    const unsigned char *space = memchr(rest, ' ', rest_len);
-    size_t hash_len = space == NULL ? rest_len : (size_t)(space - rest);
-    if (!hash_pair_ok(rest, hash_len)) {
+    patch_line rest = line_behind(line, start);
+    const unsigned char *space = memchr(rest.ptr, ' ', rest.len);
+    size_t hash_len = space == NULL ? rest.len : (size_t)(space - rest.ptr);
+    if (!hash_pair_ok(rest.ptr, hash_len)) {
         *verdict = PATCH_MALFORMED;
         return true;
     }
@@ -141,18 +156,18 @@ static bool parse_index_line(const patch_line *line, patch_file *file, patch_ver
         return true;
     }
     file->index_mode = true;
-    *verdict = mode_verdict(space + 1, rest_len - hash_len - 1u);
+    *verdict = mode_verdict((patch_line){space + 1, rest.len - hash_len - 1u});
     return true;
 }
 
 static bool mode_runs(const patch_line *line) {
-    return line->len >= 6 && memcmp(line->ptr + line->len - 6, "100755", 6) == 0;
+    return line->len >= MODE_BYTES && memcmp(line->ptr + line->len - MODE_BYTES, runnable_mode, MODE_BYTES) == 0;
 }
 
 static bool new_mode_line(const patch_line *line, patch_file *file, patch_verdict *verdict) {
-    if (take_mode_line(line, "new file mode ", 14, verdict)) {
+    if (take_mode_line(line, "new file mode ", verdict)) {
         file->new_file = true;
-    } else if (take_mode_line(line, "new mode ", 9, verdict)) {
+    } else if (take_mode_line(line, "new mode ", verdict)) {
         file->new_mode = true;
     } else {
         return false;
@@ -162,11 +177,11 @@ static bool new_mode_line(const patch_line *line, patch_file *file, patch_verdic
 }
 
 static bool mode_header_line(const patch_line *line, patch_file *file, patch_verdict *verdict) {
-    if (take_mode_line(line, "deleted file mode ", 18, verdict)) {
+    if (take_mode_line(line, "deleted file mode ", verdict)) {
         file->deleted = true;
         return true;
     }
-    if (take_mode_line(line, "old mode ", 9, verdict)) {
+    if (take_mode_line(line, "old mode ", verdict)) {
         file->old_mode = true;
         return true;
     }
@@ -181,44 +196,41 @@ static bool header_line(const patch_line *line, patch_file *file, patch_verdict 
     if (mode_header_line(line, file, verdict)) {
         return true;
     }
-    if (parse_index_line(line, file, verdict)) {
-        return true;
-    }
-    return false;
+    return parse_index_line(line, file, verdict);
 }
 
-static bool marker_path_matches(const unsigned char *text, size_t len, const patch_file *file, unsigned char letter) {
-    if (len != file->path_len + 2u || text[0] != letter || text[1] != '/') {
+static bool marker_path_matches(const patch_line *marker, const patch_file *file, const char *side) {
+    if (!line_starts(marker, side)) {
         return false;
     }
-    return file->path_len == 0 || memcmp(text + 2, file->path, file->path_len) == 0;
+    patch_line path = line_behind(marker, side);
+    return path.len == file->path_len && (path.len == 0 || memcmp(path.ptr, file->path, path.len) == 0);
 }
 
 static patch_verdict minus_marker(const patch_line *line, const patch_file *file) {
-    if (!line_starts(line, "--- ", 4)) {
+    if (!line_starts(line, minus_start)) {
         return PATCH_MALFORMED;
     }
-    const unsigned char *text = line->ptr + 4;
-    size_t len = line->len - 4;
-    if (span_is(text, len, "/dev/null", 9)) {
+    patch_line marker = line_behind(line, minus_start);
+    if (line_is(&marker, no_file)) {
         return file->new_file ? PATCH_GOOD : PATCH_MALFORMED;
     }
-    if (file->new_file || !marker_path_matches(text, len, file, 'a')) {
+    if (file->new_file || !marker_path_matches(&marker, file, old_side)) {
         return PATCH_MALFORMED;
     }
     return PATCH_GOOD;
 }
 
 static patch_verdict plus_marker(const patch_line *line, const patch_file *file) {
-    if (!line_starts(line, "+++ ", 4)) {
+    static const char start[] = "+++ ";
+    if (!line_starts(line, start)) {
         return PATCH_MALFORMED;
     }
-    const unsigned char *text = line->ptr + 4;
-    size_t len = line->len - 4;
-    if (span_is(text, len, "/dev/null", 9)) {
+    patch_line marker = line_behind(line, start);
+    if (line_is(&marker, no_file)) {
         return file->deleted ? PATCH_GOOD : PATCH_MALFORMED;
     }
-    if (file->deleted || !marker_path_matches(text, len, file, 'b')) {
+    if (file->deleted || !marker_path_matches(&marker, file, "b/")) {
         return PATCH_MALFORMED;
     }
     return PATCH_GOOD;
@@ -229,10 +241,10 @@ static bool take_number(const unsigned char *ptr, size_t len, size_t *offset, si
     size_t value = 0;
     while (*offset < len && ptr[*offset] >= '0' && ptr[*offset] <= '9') {
         size_t digit = (size_t)(ptr[*offset] - '0');
-        if (value > (SIZE_MAX - digit) / 10u) {
+        if (value > (SIZE_MAX - digit) / CORE_DECIMAL_BASE) {
             return false;
         }
-        value = value * 10u + digit;
+        value = value * CORE_DECIMAL_BASE + digit;
         *offset += 1u;
     }
     *out = value;
@@ -274,10 +286,11 @@ static bool parse_hunk_fields(const unsigned char *ptr, size_t len, size_t *offs
 }
 
 static bool parse_hunk_header(const patch_line *line, hunk_counts *counts) {
-    if (!line_starts(line, "@@ -", 4)) {
+    static const char start[] = "@@ -";
+    if (!line_starts(line, start)) {
         return false;
     }
-    size_t offset = 4;
+    size_t offset = strlen(start);
     hunk_counts found = {0};
     if (!parse_hunk_fields(line->ptr, line->len, &offset, &found)) {
         return false;
@@ -331,7 +344,7 @@ static bool consume_new(unsigned char marker, hunk_counts *left) {
 }
 
 static bool ends_its_side(const patch_line *line, const hunk_counts *left) {
-    if (!line_is(line, patch_no_newline, sizeof patch_no_newline - 1u)) {
+    if (!line_is(line, patch_no_newline)) {
         return false;
     }
     if (left->last == '-') {
@@ -409,11 +422,11 @@ static patch_verdict parse_remaining_hunks(patch_scan *scan, patch_file *file) {
         if (!patch_next_line(scan, &line)) {
             return PATCH_GOOD;
         }
-        if (line_starts(&line, "diff --git ", 11)) {
+        if (line_starts(&line, patch_diff_start)) {
             scan->offset = before;
             return PATCH_GOOD;
         }
-        if (!line_starts(&line, "@@", 2)) {
+        if (!line_starts(&line, "@@")) {
             return PATCH_MALFORMED;
         }
         patch_verdict verdict = parse_hunk(scan, &line, file);
@@ -428,7 +441,7 @@ static patch_verdict parse_hunks(patch_scan *scan, patch_file *file) {
     if (!patch_next_line(scan, &line)) {
         return PATCH_MALFORMED;
     }
-    if (!line_starts(&line, "@@", 2)) {
+    if (!line_starts(&line, "@@")) {
         return PATCH_MALFORMED;
     }
     patch_verdict verdict = parse_hunk(scan, &line, file);
@@ -460,7 +473,7 @@ static patch_verdict meta_line(patch_scan *scan, patch_file *file, const patch_l
     if (header_line(line, file, &verdict)) {
         return verdict;
     }
-    if (line_starts(line, "--- ", 4)) {
+    if (line_starts(line, minus_start)) {
         return scan_markers(scan, file, line);
     }
     return PATCH_MALFORMED;
@@ -473,7 +486,7 @@ patch_verdict scan_meta(patch_scan *scan, patch_file *file) {
         if (!patch_next_line(scan, &line)) {
             return PATCH_GOOD;
         }
-        if (line_starts(&line, "diff --git ", 11)) {
+        if (line_starts(&line, patch_diff_start)) {
             scan->offset = before;
             return PATCH_GOOD;
         }

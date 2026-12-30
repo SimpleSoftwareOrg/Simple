@@ -3,7 +3,7 @@
 #include "systems/posting/channels/gbp/src/gbp_parse_part.h"
 
 bool gbp_json_open(gbp_parse_work *work, core_str_t body) {
-    jpull_limits_t limits = jpull_limits_default(); limits.max_depth = 16;
+    jpull_limits_t limits = jpull_limits_default(); limits.max_depth = GBP_JSON_DEPTH_MAX;
     limits.skip_overlong = true; if (body.ptr == NULL && body.len > 0) return false;
     if (!jpull_init(&work->parser, work->json_room, sizeof work->json_room, &limits)) return false; return jpull_feed(&work->parser, body, true);
 }
@@ -23,7 +23,7 @@ static bool is_container_open(jpull_kind_t kind) {
 static bool step_skip_depth(jpull_kind_t kind, uint32_t *depth) {
     if (is_skip_error(kind)) return false;
     if (is_container_open(kind)) {
-        if (*depth >= 16) return false;
+        if (*depth >= GBP_JSON_DEPTH_MAX) return false;
         *depth += 1;
     } else if (kind == JP_END_OBJ || kind == JP_END_ARR) {
         *depth -= 1;

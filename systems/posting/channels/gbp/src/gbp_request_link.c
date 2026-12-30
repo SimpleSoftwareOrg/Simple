@@ -1,3 +1,4 @@
+#include "lib/base/core/units.h"
 #include "systems/posting/channels/gbp/src/gbp_request_part.h"
 
 gbp_req_reason gbp_req_add_button(posting_content_button *button, const posting_content_view *item, gbp_post_input *input) {
@@ -12,5 +13,5 @@ gbp_req_reason gbp_req_add_button(posting_content_button *button, const posting_
 gbp_req_reason gbp_req_check_ended(const outcall_go *outgoing, const posting_content_view *item, int64_t now_us) {
     bool writes = outgoing->operation == CHANNELS_OP_SEND || outgoing->operation == CHANNELS_OP_EDIT;
     if (!writes || item == NULL || item->has_event_time == 0) return GBP_REQ_OK;
-    return item->event_end_utc <= now_us / 1000000 ? GBP_REQ_BAD_TIME : GBP_REQ_OK;
+    return item->event_end_utc <= now_us / CORE_MICROS_PER_SECOND ? GBP_REQ_BAD_TIME : GBP_REQ_OK;
 }

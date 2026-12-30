@@ -139,7 +139,7 @@ void items_put_item(const items_reply *reply, const pos_put_item *put) {
 void items_put_name(const items_reply *reply, const pos_put_name *put) {
     uint32_t slot = items_item_at_pos_id(reply->menu, put->pos_id);
     uint8_t problem = ITEMS_ACCEPTED;
-    if (put->pos_id == 0 || (put->flags & ~POS_FLAG_NAME_CUT) != 0 || !items_all_zero(put->reserved, 3)) {
+    if (put->pos_id == 0 || (put->flags & ~POS_FLAG_NAME_CUT) != 0 || !items_all_zero(put->reserved, sizeof put->reserved)) {
         problem = POS_REJECT_BAD_COMMAND;
     } else if (!items_text_ok(put->name, POS_NAME_BYTES)) {
         problem = POS_REJECT_BAD_NAME;

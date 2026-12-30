@@ -15,7 +15,7 @@ c_library(
         "src/patch_internal.h",
     ],
     visibility = ["PUBLIC"],
-    deps = ["//lib/fmt/jutf8:jutf8"],
+    deps = ["//lib/base/core:core", "//lib/fmt/jutf8:jutf8"],
     exported_deps = ["//lib/ds/guardfiles:guardfiles"],
 )
 

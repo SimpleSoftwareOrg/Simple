@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "lib/base/core/units.h"
+
 static void buf_begin(core_buf_t *builder, char *storage, size_t cap) {
     *builder = (core_buf_t){.data = storage, .cap = cap};
     if (cap >= 1) {
@@ -50,8 +52,8 @@ void core_buf_put_u64(core_buf_t *b, uint64_t v) {
 
     do {
         pos--;
-        tmp[pos] = '0' + v % 10U;
-        v /= 10U;
+        tmp[pos] = '0' + v % CORE_DECIMAL_BASE;
+        v /= CORE_DECIMAL_BASE;
     } while (v != 0);
     core_buf_put(b, tmp + pos, sizeof tmp - pos);
 }

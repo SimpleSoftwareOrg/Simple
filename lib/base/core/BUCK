@@ -15,6 +15,7 @@ c_library(
         "parse.h",
         "room.h",
         "str.h",
+        "units.h",
     ],
     visibility = ["PUBLIC"],
 )
