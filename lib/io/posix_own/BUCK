@@ -9,7 +9,6 @@ c_library(
 
 c_library(
     name = "stack_kit",
-    testonly = True,
     srcs = ["tests/stack_kit.c"],
     headers = ["tests/stack_kit.h"],
     exported_deps = [":posix_own"],
