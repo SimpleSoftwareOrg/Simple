@@ -257,8 +257,12 @@ static void every_program_answers(void) {
 }
 
 static bool desk_is_busy(void) {
+    const hands_desk *desk = &hands_kit_book()->desk;
     for (uint32_t index = 0; index < HANDS_ORDERS; index++) {
-        if (hands_kit_book()->desk.orders[index].state != HANDS_FREE) return true;
+        if (desk->orders[index].state != HANDS_FREE) return true;
+    }
+    for (uint32_t index = 0; index < HANDS_LATE; index++) {
+        if (desk->late[index].order != 0) return true;
     }
     return false;
 }
