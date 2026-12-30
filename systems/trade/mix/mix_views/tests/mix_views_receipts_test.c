@@ -203,19 +203,25 @@ static void t_a_long_receipt_with_longest_names_pages_cleanly(ctest_t *test) {
     check_longest_receipt_pages(test, 128u);
 }
 
-static void t_a_single_receipt_longer_than_the_answer_says_so(ctest_t *test) {
-    mix_sales_book *book = stock_long_menu();
-    views_answer answer;
+static const mix_sales_book *stock_oversized_first(void) {
+    const mix_sales_book *book = stock_long_menu();
     sell_parts(1u, 255u);
     sell_parts(2u, 1u);
-    answer = views_ask(book, MIX_TOOL_RECEIPTS, "{\"date\":\"2026-01-09\"}");
+    return book;
+}
+
+static void t_a_single_receipt_longer_than_the_answer_says_so(ctest_t *test) {
+    views_answer answer = views_ask(stock_oversized_first(), MIX_TOOL_RECEIPTS, "{\"date\":\"2026-01-09\"}");
     CHECK(test, answer.replied && !answer.is_error);
     CHECK(test, strlen(answer.text) < ROWS_TEXT_MAX);
     CHECK(test, strstr(answer.text, "4000000001:") != NULL);
     CHECK(test, strstr(answer.text, "  (255 lines not shown)\n") != NULL);
     CHECK(test, strstr(answer.text, " x ") == NULL);
     CHECK(test, strstr(answer.text, "More: continue with offset 1.\n") != NULL);
-    answer = views_ask(book, MIX_TOOL_RECEIPTS, "{\"date\":\"2026-01-09\",\"offset\":1}");
+}
+
+static void t_the_receipt_after_an_oversized_one_is_on_the_next_page(ctest_t *test) {
+    views_answer answer = views_ask(stock_oversized_first(), MIX_TOOL_RECEIPTS, "{\"date\":\"2026-01-09\",\"offset\":1}");
     CHECK(test, answer.replied && !answer.is_error);
     CHECK(test, strstr(answer.text, "4000000002:") != NULL);
     CHECK(test, strstr(answer.text, "not shown") == NULL);
@@ -262,5 +268,7 @@ CTEST_SUITE("mix_views_receipts",
             {"a_receipt_with_more_lines_than_were_read_says_so", t_a_receipt_with_more_lines_than_were_read_says_so},
             {"a_long_receipt_with_longest_names_pages_cleanly", t_a_long_receipt_with_longest_names_pages_cleanly},
             {"a_single_receipt_longer_than_the_answer_says_so", t_a_single_receipt_longer_than_the_answer_says_so},
+            {"the_receipt_after_an_oversized_one_is_on_the_next_page",
+             t_the_receipt_after_an_oversized_one_is_on_the_next_page},
             {"an_oversized_last_receipt_has_no_continue_line", t_an_oversized_last_receipt_has_no_continue_line},
             {"other_tools_are_not_answered_here", t_other_tools_are_not_answered_here})
