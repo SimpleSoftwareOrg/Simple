@@ -32,37 +32,37 @@ static pngrows_rc_t pngrows_check_height(uint32_t height) {
 }
 
 static pngrows_rc_t pngrows_check_depth_color(const uint8_t *data) {
-    uint32_t depth = data[8];
-    uint32_t color = data[9];
-    if (depth != 8u) {
+    uint32_t depth = data[PNGROWS_IHDR_DEPTH_AT];
+    uint32_t color = data[PNGROWS_IHDR_COLOR_AT];
+    if (depth != PNGROWS_DEPTH_SUPPORTED) {
         return PNGROWS_BAD_BIT_DEPTH;
     }
-    if (color != 2u && color != 6u) {
+    if (color != PNGROWS_COLOR_RGB && color != PNGROWS_COLOR_RGBA) {
         return PNGROWS_BAD_COLOR_TYPE;
     }
     return PNGROWS_OK;
 }
 
 static pngrows_rc_t pngrows_check_methods(const uint8_t *data) {
-    if (data[10] != 0u) {
+    if (data[PNGROWS_IHDR_COMPRESSION_AT] != 0u) {
         return PNGROWS_BAD_COMPRESSION;
     }
-    if (data[11] != 0u) {
+    if (data[PNGROWS_IHDR_FILTER_AT] != 0u) {
         return PNGROWS_BAD_FILTER_METHOD;
     }
-    if (data[12] != 0u) {
+    if (data[PNGROWS_IHDR_INTERLACE_AT] != 0u) {
         return PNGROWS_BAD_INTERLACE;
     }
     return PNGROWS_OK;
 }
 
 static uint32_t pngrows_channels_for_color(uint32_t color) {
-    return color == 6u ? PNGROWS_CHANNELS_RGBA : PNGROWS_CHANNELS_RGB;
+    return color == PNGROWS_COLOR_RGBA ? PNGROWS_CHANNELS_RGBA : PNGROWS_CHANNELS_RGB;
 }
 
 static pngrows_rc_t pngrows_check_dimensions(const uint8_t *data, pngrows_header_t *header) {
     uint32_t width = core_load_be32(data);
-    uint32_t height = core_load_be32(data + 4);
+    uint32_t height = core_load_be32(data + PNGROWS_IHDR_HEIGHT_AT);
     pngrows_rc_t status = pngrows_check_width(width);
     if (status != PNGROWS_OK) {
         return status;
@@ -92,7 +92,7 @@ pngrows_rc_t pngrows_parse_ihdr_fields(const uint8_t *data, size_t length, pngro
     if (status != PNGROWS_OK) {
         return status;
     }
-    header->channels = pngrows_channels_for_color(data[9]);
+    header->channels = pngrows_channels_for_color(data[PNGROWS_IHDR_COLOR_AT]);
     return PNGROWS_OK;
 }
 
@@ -100,10 +100,10 @@ static pngrows_rc_t pngrows_check_ihdr_shape(const uint8_t *bytes, size_t length
     if (length < PNGROWS_CHUNK_PREFIX_BYTES) {
         return PNGROWS_TRUNCATED;
     }
-    if (memcmp(bytes + 12, "IHDR", PNGROWS_CHUNK_TYPE_BYTES) != 0) {
+    if (memcmp(bytes + PNGROWS_FIRST_TYPE_AT, "IHDR", PNGROWS_CHUNK_TYPE_BYTES) != 0) {
         return PNGROWS_IHDR_NOT_FIRST;
     }
-    uint32_t chunk_length = core_load_be32(bytes + 8);
+    uint32_t chunk_length = core_load_be32(bytes + PNGROWS_SIGNATURE_BYTES);
     if (chunk_length > PNGROWS_LENGTH_MAX) {
         return PNGROWS_BAD_CHUNK_LENGTH;
     }
@@ -117,8 +117,8 @@ static pngrows_rc_t pngrows_check_ihdr_shape(const uint8_t *bytes, size_t length
 }
 
 static pngrows_rc_t pngrows_check_ihdr_crc(const uint8_t *bytes) {
-    uint32_t crc = pngrows_crc32(bytes + 12, PNGROWS_CHUNK_TYPE_BYTES + PNGROWS_IHDR_BYTES);
-    if (crc != core_load_be32(bytes + 29)) {
+    uint32_t crc = pngrows_crc32(bytes + PNGROWS_FIRST_TYPE_AT, PNGROWS_CHUNK_TYPE_BYTES + PNGROWS_IHDR_BYTES);
+    if (crc != core_load_be32(bytes + PNGROWS_FIRST_CRC_AT)) {
         return PNGROWS_BAD_CRC;
     }
     return PNGROWS_OK;
@@ -137,7 +137,7 @@ static pngrows_rc_t pngrows_info_scan(const uint8_t *bytes, size_t length, pngro
     if (status != PNGROWS_OK) {
         return status;
     }
-    return pngrows_parse_ihdr_fields(bytes + 16, PNGROWS_IHDR_BYTES, header);
+    return pngrows_parse_ihdr_fields(bytes + PNGROWS_CHUNK_PREFIX_BYTES, PNGROWS_IHDR_BYTES, header);
 }
 
 pngrows_rc_t pngrows_info(const uint8_t *bytes, size_t length, pngrows_info_t *info) {

@@ -18,7 +18,7 @@ static uint32_t pngrows_paeth(uint32_t left, uint32_t upper, uint32_t upper_left
     uint32_t distance_left = upper >= upper_left ? upper - upper_left : upper_left - upper;
     uint32_t distance_upper = left >= upper_left ? left - upper_left : upper_left - left;
     uint32_t sum = left + upper;
-    uint32_t twice = upper_left * 2u;
+    uint32_t twice = upper_left + upper_left;
     uint32_t distance_corner = sum >= twice ? sum - twice : twice - sum;
     if (distance_left <= distance_upper && distance_left <= distance_corner) {
         return left;
@@ -40,7 +40,7 @@ static uint32_t pngrows_predictor(uint32_t filter, uint32_t left, uint32_t upper
         return upper;
     }
     if (filter == PNGROWS_FILTER_AVERAGE) {
-        return (left + upper) / 2u;
+        return (left + upper) >> 1;
     }
     return pngrows_paeth(left, upper, upper_left);
 }
@@ -57,7 +57,7 @@ static void pngrows_unfilter(pngrows_decode_t *decode) {
                               decode->previous[column + 1u - channels] : 0u;
         uint32_t raw = decode->current[column + 1u];
         uint32_t predictor = pngrows_predictor(filter, left, upper, upper_left);
-        decode->current[column + 1u] = (raw + predictor) & 0xFFu;
+        decode->current[column + 1u] = (raw + predictor) & UINT8_MAX;
     }
 }
 
@@ -65,9 +65,9 @@ static void pngrows_compact_rgba(const uint8_t *source, uint8_t *target, uint32_
     for (size_t pixel = 0; pixel < width; pixel++) {
         size_t source_index = pixel * PNGROWS_CHANNELS_RGBA;
         size_t target_index = pixel * PNGROWS_CHANNELS_RGB;
-        target[target_index] = source[source_index];
-        target[target_index + 1u] = source[source_index + 1u];
-        target[target_index + 2u] = source[source_index + 2u];
+        target[target_index + PNGROWS_RED] = source[source_index + PNGROWS_RED];
+        target[target_index + PNGROWS_GREEN] = source[source_index + PNGROWS_GREEN];
+        target[target_index + PNGROWS_BLUE] = source[source_index + PNGROWS_BLUE];
     }
 }
 

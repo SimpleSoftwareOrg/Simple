@@ -51,12 +51,12 @@ static void huffman_assign_symbols(inflate_huffman *table, const uint8_t *length
     for (uint32_t length = 1; length <= INFLATE_MAX_CODE_BITS; length++) {
         offsets[length] = next;
         next += counts[length];
-        table->counts[length] = counts[length] & 0xFFFFu;
+        table->counts[length] = counts[length] & UINT16_MAX;
     }
     for (uint32_t symbol = 0; symbol < symbol_count; symbol++) {
         uint32_t length = lengths[symbol];
         if (length != 0) {
-            table->symbols[offsets[length]] = symbol & 0xFFFFu;
+            table->symbols[offsets[length]] = symbol & UINT16_MAX;
             offsets[length]++;
         }
     }
@@ -75,7 +75,7 @@ inflate_rc inflate_huffman_build(inflate_huffman *table, const uint8_t *lengths,
         return status;
     }
     huffman_assign_symbols(table, lengths, symbol_count, counts);
-    table->counts[0] = max_length & 0xFFFFu;
+    table->counts[0] = max_length & UINT16_MAX;
     return INFLATE_OK;
 }
 

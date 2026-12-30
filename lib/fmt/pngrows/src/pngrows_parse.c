@@ -128,7 +128,7 @@ static pngrows_rc_t pngrows_handle_chunk(const pngrows_chunk_t *chunk, uint8_t *
     if (pngrows_type_is(chunk, "IDAT")) {
         return pngrows_handle_idat(chunk, idat, parse);
     }
-    if ((chunk->type[0] & 0x20u) != 0) {
+    if ((chunk->type[0] & PNGROWS_TYPE_ANCILLARY) != 0) {
         return pngrows_skip_ancillary(parse);
     }
     return PNGROWS_UNKNOWN_CRITICAL;

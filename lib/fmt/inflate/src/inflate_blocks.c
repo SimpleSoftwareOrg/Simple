@@ -1,4 +1,29 @@
+#include "lib/base/core/bytes.h"
 #include "lib/fmt/inflate/src/inflate_internal.h"
+
+/* The numbers of RFC 1951. */
+enum {
+    DEFLATE_HEADER_BITS = 3,
+    DEFLATE_TYPE_MASK = 3,
+    DEFLATE_TYPE_STORED = 0,
+    DEFLATE_TYPE_FIXED = 1,
+    DEFLATE_TYPE_DYNAMIC = 2,
+    DEFLATE_HLIT_BITS = 5,
+    DEFLATE_HLIT_LEAST = 257,
+    DEFLATE_HDIST_BITS = 5,
+    DEFLATE_HDIST_LEAST = 1,
+    DEFLATE_HCLEN_BITS = 4,
+    DEFLATE_HCLEN_LEAST = 4,
+    DEFLATE_CODE_LENGTH_BITS = 3,
+    DEFLATE_LITERAL_CODES_MAX = 286,
+    DEFLATE_LENGTH_LAST = 15,
+    DEFLATE_REPEAT_FIRST = 16,
+    DEFLATE_REPEAT_LAST = 18,
+    DEFLATE_END_OF_BLOCK = 256,
+    DEFLATE_MATCH_FIRST = 257,
+    DEFLATE_MATCH_LAST = 285,
+    DEFLATE_DISTANCE_CODES = 30
+};
 
 static const uint16_t LENGTH_BASE_TABLE[29] = {
     3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258
@@ -55,15 +80,15 @@ static inflate_rc inflate_codes_run(inflate_state *state, inflate_bits *bits, co
 static inflate_rc inflate_block_stored_header(inflate_bits *bits, uint32_t *length) {
     inflate_bits_align(bits);
     uint32_t complement = 0;
-    inflate_rc status = inflate_bits_read(bits, 16, length);
+    inflate_rc status = inflate_bits_read(bits, CORE_BITS_OF_16, length);
     if (status != INFLATE_OK) {
         return status;
     }
-    status = inflate_bits_read(bits, 16, &complement);
+    status = inflate_bits_read(bits, CORE_BITS_OF_16, &complement);
     if (status != INFLATE_OK) {
         return status;
     }
-    if (*length > INFLATE_STORED_BLOCK_MAX || (*length ^ 0xFFFFu) != complement) {
+    if (*length > INFLATE_STORED_BLOCK_MAX || (*length ^ UINT16_MAX) != complement) {
         return INFLATE_BAD_BLOCK;
     }
     return INFLATE_OK;
@@ -73,11 +98,11 @@ static inflate_rc inflate_block_stored_data(inflate_state *state, inflate_bits *
                                             const inflate_request *request, uint32_t length) {
     for (uint32_t index = 0; index < length; index++) {
         uint32_t value = 0;
-        inflate_rc status = inflate_bits_read(bits, 8, &value);
+        inflate_rc status = inflate_bits_read(bits, CORE_BITS_OF_BYTE, &value);
         if (status != INFLATE_OK) {
             return status;
         }
-        status = inflate_emit_byte(state, request, value & 0xFFu);
+        status = inflate_emit_byte(state, request, value & UINT8_MAX);
         if (status != INFLATE_OK) {
             return status;
         }
@@ -96,11 +121,11 @@ static inflate_rc inflate_block_stored(inflate_state *state, inflate_bits *bits,
 }
 
 static inflate_rc inflate_block_fixed(inflate_state *state, inflate_bits *bits, const inflate_request *request) {
-    inflate_rc status = inflate_huffman_build(&state->literal, FIXED_LITERAL_LENGTHS, 288u, INFLATE_TREE_LITERAL);
+    inflate_rc status = inflate_huffman_build(&state->literal, FIXED_LITERAL_LENGTHS, sizeof FIXED_LITERAL_LENGTHS, INFLATE_TREE_LITERAL);
     if (status != INFLATE_OK) {
         return status;
     }
-    status = inflate_huffman_build(&state->distance, FIXED_DISTANCE_LENGTHS, 32u, INFLATE_TREE_DISTANCE);
+    status = inflate_huffman_build(&state->distance, FIXED_DISTANCE_LENGTHS, sizeof FIXED_DISTANCE_LENGTHS, INFLATE_TREE_DISTANCE);
     if (status != INFLATE_OK) {
         return status;
     }
@@ -119,19 +144,19 @@ static inflate_rc inflate_read_added(inflate_bits *bits, uint32_t width, uint32_
 
 static inflate_rc inflate_dynamic_counts(inflate_bits *bits, uint32_t *literal_count, uint32_t *distance_count,
                                          uint32_t *code_count) {
-    inflate_rc status = inflate_read_added(bits, 5, 257u, literal_count);
+    inflate_rc status = inflate_read_added(bits, DEFLATE_HLIT_BITS, DEFLATE_HLIT_LEAST, literal_count);
     if (status != INFLATE_OK) {
         return status;
     }
-    status = inflate_read_added(bits, 5, 1u, distance_count);
+    status = inflate_read_added(bits, DEFLATE_HDIST_BITS, DEFLATE_HDIST_LEAST, distance_count);
     if (status != INFLATE_OK) {
         return status;
     }
-    status = inflate_read_added(bits, 4, 4u, code_count);
+    status = inflate_read_added(bits, DEFLATE_HCLEN_BITS, DEFLATE_HCLEN_LEAST, code_count);
     if (status != INFLATE_OK) {
         return status;
     }
-    if (*literal_count > 286u || *distance_count > INFLATE_DISTANCE_SYMBOLS_MAX ||
+    if (*literal_count > DEFLATE_LITERAL_CODES_MAX || *distance_count > INFLATE_DISTANCE_SYMBOLS_MAX ||
         *code_count > INFLATE_CODE_LENGTH_SYMBOLS) {
         return INFLATE_BAD_CODE;
     }
@@ -142,11 +167,11 @@ static inflate_rc inflate_dynamic_code_table(inflate_state *state, inflate_bits 
     uint8_t lengths[INFLATE_CODE_LENGTH_SYMBOLS] = {0};
     for (uint32_t index = 0; index < code_count; index++) {
         uint32_t value = 0;
-        inflate_rc status = inflate_bits_read(bits, 3, &value);
+        inflate_rc status = inflate_bits_read(bits, DEFLATE_CODE_LENGTH_BITS, &value);
         if (status != INFLATE_OK) {
             return status;
         }
-        lengths[CODE_LENGTH_ORDER[index]] = value & 0xFFu;
+        lengths[CODE_LENGTH_ORDER[index]] = value & UINT8_MAX;
     }
     return inflate_huffman_build(&state->literal, lengths, INFLATE_CODE_LENGTH_SYMBOLS, INFLATE_TREE_CODE_LENGTH);
 }
@@ -163,7 +188,7 @@ static inflate_rc lengths_fill(inflate_lengths_writer *writer, uint32_t repeat, 
 }
 
 static inflate_rc lengths_repeat(inflate_bits *bits, uint32_t symbol, inflate_lengths_writer *writer) {
-    uint32_t which = symbol - 16u;
+    uint32_t which = symbol - DEFLATE_REPEAT_FIRST;
     uint32_t extra = 0;
     inflate_rc status = inflate_bits_read(bits, REPEAT_EXTRA_BITS[which], &extra);
     if (status != INFLATE_OK) {
@@ -180,10 +205,10 @@ static inflate_rc lengths_repeat(inflate_bits *bits, uint32_t symbol, inflate_le
 }
 
 static inflate_rc lengths_put(inflate_bits *bits, uint32_t symbol, inflate_lengths_writer *writer) {
-    if (symbol <= 15u) {
-        return lengths_fill(writer, 1u, symbol & 0xFFu);
+    if (symbol <= DEFLATE_LENGTH_LAST) {
+        return lengths_fill(writer, 1u, symbol & UINT8_MAX);
     }
-    if (symbol <= 18u) {
+    if (symbol <= DEFLATE_REPEAT_LAST) {
         return lengths_repeat(bits, symbol, writer);
     }
     return INFLATE_BAD_CODE;
@@ -221,10 +246,10 @@ static inflate_rc inflate_dynamic_tables(inflate_state *state, inflate_bits *bit
 }
 
 static inflate_rc inflate_symbol_length(inflate_bits *bits, uint32_t symbol, uint32_t *length) {
-    if (symbol < 257u || symbol > 285u) {
+    if (symbol < DEFLATE_MATCH_FIRST || symbol > DEFLATE_MATCH_LAST) {
         return INFLATE_BAD_CODE;
     }
-    uint32_t code = symbol - 257u;
+    uint32_t code = symbol - DEFLATE_MATCH_FIRST;
     uint32_t extra = 0;
     inflate_rc status = inflate_bits_read(bits, LENGTH_EXTRA_BITS_TABLE[code], &extra);
     if (status != INFLATE_OK) {
@@ -240,7 +265,7 @@ static inflate_rc inflate_symbol_distance(inflate_state *state, inflate_bits *bi
     if (status != INFLATE_OK) {
         return status;
     }
-    if (symbol >= 30u) {
+    if (symbol >= DEFLATE_DISTANCE_CODES) {
         return INFLATE_BAD_CODE;
     }
     uint32_t extra = 0;
@@ -274,10 +299,10 @@ static inflate_rc inflate_code_symbol(inflate_state *state, inflate_bits *bits, 
     if (status != INFLATE_OK) {
         return status;
     }
-    if (symbol < 256u) {
-        return inflate_emit_byte(state, request, symbol & 0xFFu);
+    if (symbol < DEFLATE_END_OF_BLOCK) {
+        return inflate_emit_byte(state, request, symbol & UINT8_MAX);
     }
-    if (symbol == 256u) {
+    if (symbol == DEFLATE_END_OF_BLOCK) {
         *finished = true;
         return INFLATE_OK;
     }
@@ -316,14 +341,14 @@ static inflate_rc inflate_block_dynamic(inflate_state *state, inflate_bits *bits
 
 static inflate_rc inflate_block_run(inflate_state *state, inflate_bits *bits, const inflate_request *request,
                                     uint32_t header) {
-    uint32_t type = (header >> 1) & 3u;
-    if (type == 0u) {
+    uint32_t type = (header >> 1) & DEFLATE_TYPE_MASK;
+    if (type == DEFLATE_TYPE_STORED) {
         return inflate_block_stored(state, bits, request);
     }
-    if (type == 1u) {
+    if (type == DEFLATE_TYPE_FIXED) {
         return inflate_block_fixed(state, bits, request);
     }
-    if (type == 2u) {
+    if (type == DEFLATE_TYPE_DYNAMIC) {
         return inflate_block_dynamic(state, bits, request);
     }
     return INFLATE_BAD_BLOCK;
@@ -332,7 +357,7 @@ static inflate_rc inflate_block_run(inflate_state *state, inflate_bits *bits, co
 inflate_rc inflate_blocks_run(inflate_state *state, inflate_bits *bits, const inflate_request *request) {
     uint32_t header = 0;
     for (;;) {
-        inflate_rc status = inflate_bits_read(bits, 3, &header);
+        inflate_rc status = inflate_bits_read(bits, DEFLATE_HEADER_BITS, &header);
         if (status != INFLATE_OK) {
             return status;
         }

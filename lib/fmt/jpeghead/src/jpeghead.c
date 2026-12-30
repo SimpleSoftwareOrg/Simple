@@ -15,7 +15,7 @@ static void jpeghead_state_init(jpeghead_state_t *state, const uint8_t *bytes, s
 }
 
 static jpeghead_rc_t jpeghead_check_soi(jpeghead_state_t *state) {
-    if (state->length < 2u) {
+    if (state->length < JPEGHEAD_MARKER_BYTES) {
         return JPEGHEAD_TRUNCATED;
     }
     if (state->bytes[0] != JPEGHEAD_MARKER_PREFIX) {
@@ -24,7 +24,7 @@ static jpeghead_rc_t jpeghead_check_soi(jpeghead_state_t *state) {
     if (state->bytes[1] != JPEGHEAD_MARKER_SOI) {
         return JPEGHEAD_BAD_SOI;
     }
-    state->position = 2u;
+    state->position = JPEGHEAD_MARKER_BYTES;
     return JPEGHEAD_OK;
 }
 

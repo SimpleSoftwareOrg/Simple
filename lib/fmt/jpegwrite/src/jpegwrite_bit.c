@@ -1,3 +1,4 @@
+#include "lib/base/core/bytes.h"
 #include "lib/fmt/jpegwrite/src/jpegwrite_internal.h"
 
 enum {
@@ -6,7 +7,8 @@ enum {
     JPEGWRITE_SOF0_LEN = 17,
     JPEGWRITE_DHT_LEN = 418,
     JPEGWRITE_SOS_LEN = 12,
-    JPEGWRITE_DHT_TABLE_COUNT = 4
+    JPEGWRITE_DHT_TABLE_COUNT = 4,
+    JPEGWRITE_SAMPLE_BITS = 8
 };
 
 static const uint8_t JPEGWRITE_APP0_PAYLOAD[14] = {
@@ -56,7 +58,7 @@ static bool jpegwrite_emit_bytes(jpegwrite_work_t *work, const uint8_t *bytes, s
 }
 
 bool jpegwrite_emit_be16(jpegwrite_work_t *work, uint32_t value) {
-    uint8_t high = jpegwrite_byte(value >> 8);
+    uint8_t high = jpegwrite_byte(value >> CORE_BITS_OF_BYTE);
     uint8_t low = jpegwrite_byte(value);
     if (!jpegwrite_emit_byte(work, high)) {
         return false;
@@ -88,8 +90,8 @@ bool jpegwrite_emit_bits(jpegwrite_work_t *work, uint32_t bits, uint32_t count) 
     uint32_t mask = (1u << count) - 1u;
     work->bit_buffer = (work->bit_buffer << count) | (bits & mask);
     work->bit_count += count;
-    while (work->bit_count >= 8u) {
-        work->bit_count -= 8u;
+    while (work->bit_count >= CORE_BITS_OF_BYTE) {
+        work->bit_count -= CORE_BITS_OF_BYTE;
         uint8_t byte_val = jpegwrite_byte(work->bit_buffer >> work->bit_count);
         if (!jpegwrite_emit_stuffed(work, byte_val)) {
             return false;
@@ -102,7 +104,7 @@ bool jpegwrite_flush_bits(jpegwrite_work_t *work) {
     if (work->bit_count == 0u) {
         return true;
     }
-    uint32_t pad = 8u - work->bit_count;
+    uint32_t pad = CORE_BITS_OF_BYTE - work->bit_count;
     uint32_t padded = (work->bit_buffer << pad) | ((1u << pad) - 1u);
     work->bit_buffer = 0u;
     work->bit_count = 0u;
@@ -130,7 +132,7 @@ static bool jpegwrite_write_sof0(jpegwrite_work_t *work) {
     if (!jpegwrite_emit_be16(work, JPEGWRITE_SOF0_LEN)) {
         return false;
     }
-    if (!jpegwrite_emit_byte(work, 8u)) {
+    if (!jpegwrite_emit_byte(work, JPEGWRITE_SAMPLE_BITS)) {
         return false;
     }
     if (!jpegwrite_emit_be16(work, work->height) || !jpegwrite_emit_be16(work, work->width)) {

@@ -1,20 +1,25 @@
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/fmt/jpeghead/src/jpeghead_internal.h"
 
 static const uint8_t JPEGHEAD_JFIF_SIG[5] = {'J', 'F', 'I', 'F', 0x00};
 
-uint32_t jpeghead_load_be16(const uint8_t *bytes) {
-    uint32_t high = bytes[0];
-    uint32_t low = bytes[1];
-    return (high << 8) | low;
-}
+enum {
+    JPEGHEAD_APP0_THUMB_WIDTH_AT = 12,
+    JPEGHEAD_APP0_THUMB_HEIGHT_AT = 13,
+    JPEGHEAD_SOF_HEIGHT_AT = 1,
+    JPEGHEAD_SOF_WIDTH_AT = 3,
+    JPEGHEAD_SOF_COMPONENTS_AT = 5,
+    JPEGHEAD_SAMPLING_MAX = 2,
+    JPEGHEAD_SOS_COMPONENT_BYTES = 2
+};
 
 jpeghead_rc_t jpeghead_take_segment(jpeghead_state_t *state, jpeghead_segment_t *segment) {
     if (state->length - state->position < JPEGHEAD_SEGMENT_LEN_MIN) {
         return JPEGHEAD_TRUNCATED;
     }
-    uint32_t total = jpeghead_load_be16(state->bytes + state->position);
+    uint32_t total = core_load_be16(state->bytes + state->position);
     if (total < JPEGHEAD_SEGMENT_LEN_MIN) {
         return JPEGHEAD_BAD_SEGMENT_LENGTH;
     }
@@ -39,7 +44,7 @@ static jpeghead_rc_t jpeghead_check_app0_body(const jpeghead_segment_t *segment)
     if (memcmp(segment->data, JPEGHEAD_JFIF_SIG, sizeof JPEGHEAD_JFIF_SIG) != 0) {
         return JPEGHEAD_BAD_APP0;
     }
-    if (segment->data[12] != 0u || segment->data[13] != 0u) {
+    if (segment->data[JPEGHEAD_APP0_THUMB_WIDTH_AT] != 0u || segment->data[JPEGHEAD_APP0_THUMB_HEIGHT_AT] != 0u) {
         return JPEGHEAD_BAD_APP0;
     }
     return JPEGHEAD_OK;
@@ -64,14 +69,14 @@ jpeghead_rc_t jpeghead_check_dri(jpeghead_state_t *state, const jpeghead_segment
     if (segment->length != JPEGHEAD_DRI_PAYLOAD) {
         return JPEGHEAD_BAD_DRI;
     }
-    uint32_t interval = jpeghead_load_be16(segment->data);
+    uint32_t interval = core_load_be16(segment->data);
     state->dri_enabled = interval != 0u;
     return JPEGHEAD_OK;
 }
 
 static jpeghead_rc_t jpeghead_check_sof_size(const uint8_t *data, jpeghead_state_t *state) {
-    uint32_t height = jpeghead_load_be16(data + 1);
-    uint32_t width = jpeghead_load_be16(data + 3);
+    uint32_t height = core_load_be16(data + JPEGHEAD_SOF_HEIGHT_AT);
+    uint32_t width = core_load_be16(data + JPEGHEAD_SOF_WIDTH_AT);
     if (height == 0u || height > JPEGHEAD_HEIGHT_MAX) {
         return JPEGHEAD_BAD_HEIGHT;
     }
@@ -86,12 +91,12 @@ static jpeghead_rc_t jpeghead_check_sof_size(const uint8_t *data, jpeghead_state
 static jpeghead_rc_t jpeghead_check_sof_component(const uint8_t *entry, uint32_t expected_ident) {
     uint32_t ident = entry[0];
     uint32_t factor = entry[1];
-    uint32_t horz = (factor >> 4) & 0x0Fu;
-    uint32_t vert = factor & 0x0Fu;
+    uint32_t horz = (factor >> JPEGHEAD_HALF_BITS) & JPEGHEAD_HALF_MASK;
+    uint32_t vert = factor & JPEGHEAD_HALF_MASK;
     if (ident != expected_ident) {
         return JPEGHEAD_BAD_COMPONENTS;
     }
-    if (horz < 1u || horz > 2u || vert < 1u || vert > 2u) {
+    if (horz < 1u || horz > JPEGHEAD_SAMPLING_MAX || vert < 1u || vert > JPEGHEAD_SAMPLING_MAX) {
         return JPEGHEAD_BAD_SAMPLING;
     }
     return JPEGHEAD_OK;
@@ -109,7 +114,7 @@ static jpeghead_rc_t jpeghead_check_sof_header(const jpeghead_segment_t *segment
     if (status != JPEGHEAD_OK) {
         return status;
     }
-    if (segment->data[5] != JPEGHEAD_COMPONENTS) {
+    if (segment->data[JPEGHEAD_SOF_COMPONENTS_AT] != JPEGHEAD_COMPONENTS) {
         return JPEGHEAD_BAD_COMPONENTS;
     }
     if (segment->length != JPEGHEAD_SOF_PAYLOAD) {
@@ -143,7 +148,7 @@ static jpeghead_rc_t jpeghead_check_sos_components(const uint8_t *data, uint32_t
                                                    bool progressive) {
     uint32_t seen_mask = 0u;
     for (uint32_t index = 0; index < count; index++) {
-        uint32_t ident = data[1u + (index * 2u)];
+        uint32_t ident = data[1u + (index * JPEGHEAD_SOS_COMPONENT_BYTES)];
         if (ident < 1u || ident > JPEGHEAD_COMPONENTS) {
             return JPEGHEAD_BAD_SCAN;
         }
@@ -190,7 +195,7 @@ static jpeghead_rc_t jpeghead_check_sos_header(const jpeghead_state_t *state,
     if (count > JPEGHEAD_COMPONENTS) {
         return JPEGHEAD_BAD_SCAN;
     }
-    size_t expected = 1u + ((size_t)count * 2u) + JPEGHEAD_SOS_TRAILER;
+    size_t expected = 1u + ((size_t)count * JPEGHEAD_SOS_COMPONENT_BYTES) + JPEGHEAD_SOS_TRAILER;
     if (segment->length != expected) {
         return JPEGHEAD_BAD_SCAN;
     }
@@ -198,19 +203,19 @@ static jpeghead_rc_t jpeghead_check_sos_header(const jpeghead_state_t *state,
 }
 
 static jpeghead_rc_t jpeghead_skip_scan_escape(jpeghead_state_t *state, bool *ended) {
-    if (state->length - state->position < 2u) {
+    if (state->length - state->position < JPEGHEAD_MARKER_BYTES) {
         return JPEGHEAD_TRUNCATED;
     }
     uint32_t next = state->bytes[state->position + 1u];
     if (next == JPEGHEAD_MARKER_STUFF) {
-        state->position += 2u;
+        state->position += JPEGHEAD_MARKER_BYTES;
         return JPEGHEAD_OK;
     }
     if (next >= JPEGHEAD_MARKER_RST0 && next <= JPEGHEAD_MARKER_RST7) {
         if (!state->dri_enabled) {
             return JPEGHEAD_BAD_RESTART;
         }
-        state->position += 2u;
+        state->position += JPEGHEAD_MARKER_BYTES;
         return JPEGHEAD_OK;
     }
     *ended = true;
