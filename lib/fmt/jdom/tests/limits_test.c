@@ -63,7 +63,7 @@ static size_t nest_objects(size_t d) {
     return n;
 }
 
-typedef struct { json_err_t code; size_t at; } err_want_t;
+typedef struct err_want_t { json_err_t code; size_t at; } err_want_t;
 
 static void expect_err(ctest_t *t, core_str_t in, const json_limits_t *l, err_want_t want) {
     const json_value_t *root;

@@ -112,7 +112,7 @@ static void t_every_continuation_or_invalid_lead_byte(ctest_t *t) {
     }
 }
 
-typedef struct {
+typedef struct utf8_range_t {
     unsigned lead;
     unsigned lo;
     unsigned hi;
