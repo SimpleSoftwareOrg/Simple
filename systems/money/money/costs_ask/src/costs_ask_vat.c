@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/money/costs_ask/src/costs_ask_part.h"
 
 enum { COSTS_ASK_VAT_HUNDREDTHS = 10000 };
@@ -9,7 +10,7 @@ static void read_part(costs_ask_work *work, const char *name, uint8_t bit, money
     int64_t hundredths = 0;
     uint16_t vat = 0;
     if (!costs_ask_hundredths(work, name, COSTS_ASK_VAT_HUNDREDTHS, &hundredths)) return;
-    vat = (hundredths & UINT16_MAX);
+    vat = core_at_most_u16((uint64_t)hundredths, COSTS_ASK_VAT_HUNDREDTHS);
     if (bit == MONEY_COSTS_INCOME_BAR) said->bar_vat = vat;
     else if (bit == MONEY_COSTS_INCOME_DOOR) said->door_vat = vat;
     else said->other_vat = vat;

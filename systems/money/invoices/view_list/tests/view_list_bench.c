@@ -216,7 +216,7 @@ evtest_rc vlb_deliver_bytes(const invoices_answered_list *answered, const unsign
 }
 
 evtest_rc vlb_deliver_lines(const invoices_answered_lines *answered, const char *text) {
-    uint32_t length = text == NULL ? 0u : strlen(text) & UINT32_MAX;
+    uint32_t length = text == NULL ? 0u : testfit_u32(strlen(text));
     evtest_event event = {.kind = INVOICES_ANSWERED_LINES, .len = sizeof *answered + length, .payload = sent,
                           .time_us = now_us, .stored = true};
     evtest_rc result = holding ? EVTEST_OK : publish();

@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/money/costs_ask/src/costs_ask_part.h"
 
 typedef struct costs_ask_night {
@@ -122,6 +123,20 @@ static void count_changes(const costs_ask_work *work, costs_ask_change *change, 
     }
 }
 
+static void put_value_bound(costs_ask_work *work, bool percent, int64_t value) {
+    uint32_t shown = 0;
+    if (!percent) {
+        costs_words_cents(work->text, value);
+        return;
+    }
+    if (value >= 0 && core_narrow_u32((uint64_t)value, &shown)) {
+        costs_words_percent(work->text, shown);
+        return;
+    }
+    costs_words_cents(work->text, value);
+    costs_words_text(work->text, " %");
+}
+
 static void put_range(costs_ask_work *work, const costs_ask_old *old, bool percent) {
     if (old->nights == 0) return;
     if (old->nights == old->none) {
@@ -129,11 +144,9 @@ static void put_range(costs_ask_work *work, const costs_ask_old *old, bool perce
         return;
     }
     costs_words_text(work->text, " Until now from ");
-    if (percent) costs_words_percent(work->text, (old->low & UINT32_MAX));
-    else costs_words_cents(work->text, old->low);
+    put_value_bound(work, percent, old->low);
     costs_words_text(work->text, " to ");
-    if (percent) costs_words_percent(work->text, (old->high & UINT32_MAX));
-    else costs_words_cents(work->text, old->high);
+    put_value_bound(work, percent, old->high);
     costs_words_text(work->text, ", none on ");
     costs_words_number(work->text, old->none);
     costs_words_text(work->text, ".");

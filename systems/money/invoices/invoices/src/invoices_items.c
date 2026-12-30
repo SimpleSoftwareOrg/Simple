@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/invoices/invoices/src/invoices_glue.h"
 
 enum { LINE_BYTES = sizeof(invoices_line), EIK_SHORT = 9, EIK_LONG = 13 };
@@ -23,7 +24,7 @@ static invoices_lines_set lines_head(const money_invoices_slice *slice, uint32_t
     uint32_t parts = (count + INVOICES_LINES_PART_MAX - 1u) / INVOICES_LINES_PART_MAX;
     memset(&head, 0, sizeof head);
     head.invoice = invoice;
-    head.parts = parts == 0u ? 1u : parts & UINT8_MAX;
+    head.parts = parts == 0u ? 1u : core_at_most_u8(parts, INVOICES_LINES_PARTS_MAX);
     head.issued = money_invoices_record_of(slice, invoice)->issued_day;
     memcpy(head.eik, eik.ptr, eik.len);
     return head;
