@@ -212,40 +212,50 @@ static int64_t kill_signal(pproc_t *proc, int32_t signal_number) {
     return result < 0 ? pproc_error_of(result) : 0;
 }
 
-static pproc_rc_t kill_send(pproc_t *proc, int32_t signal_number, uint64_t now_ms) {
+static int64_t kill_send(pproc_t *proc, int32_t signal_number, uint64_t now_ms) {
     bool exited = false;
     int64_t error = kill_observe_exit(proc, &exited);
     if (error == 0) error = kill_signal(proc, signal_number);
-    if (error != 0) {
-        proc->error_number = error;
-        return PPROC_ERR;
-    }
+    if (error != 0) return error;
     kill_mark(proc, signal_number, now_ms);
-    if (!exited) return PPROC_OK;
-    error = kill_reap(proc);
-    if (error != 0) {
-        proc->error_number = error;
-        return PPROC_ERR;
-    }
-    return PPROC_OK;
+    return exited ? kill_reap(proc) : 0;
+}
+
+static bool is_started(const pproc_t *proc) { return proc != NULL && proc->sys != NULL && proc->pid >= 0; }
+
+void pproc_kill_ask(pproc_t *proc, uint64_t now_ms, uint64_t grace_ms) {
+    if (!is_started(proc)) return;
+    proc->error_number = 0;
+    if (proc->exit_recorded) return;
+    int32_t signal_number = kill_due_signal(proc, now_ms, grace_ms);
+    if (signal_number != 0) proc->error_number = kill_send(proc, signal_number, now_ms);
+}
+
+void pproc_kill_now(pproc_t *proc, uint64_t now_ms) {
+    pproc_kill_ask(proc, now_ms, 0u);
+    pproc_kill_ask(proc, now_ms, 0u);
 }
 
 pproc_rc_t pproc_kill_step(pproc_t *proc, uint64_t now_ms, uint64_t grace_ms) {
-    if (proc == NULL || proc->sys == NULL || proc->pid < 0) return PPROC_ARG;
-    proc->error_number = 0;
-    if (proc->exit_recorded) return PPROC_OK;
-    int32_t signal_number = kill_due_signal(proc, now_ms, grace_ms);
-    if (signal_number == 0) return PPROC_OK;
-    return kill_send(proc, signal_number, now_ms);
+    if (!is_started(proc)) return PPROC_ARG;
+    pproc_kill_ask(proc, now_ms, grace_ms);
+    return proc->error_number == 0 ? PPROC_OK : PPROC_ERR;
 }
 
+static bool is_over(const pproc_t *proc) { return is_started(proc) && proc->exit_recorded; }
+
 pproc_rc_t pproc_close(pproc_t *proc) {
-    if (proc == NULL || proc->sys == NULL || proc->pid < 0 || !proc->exit_recorded) return PPROC_ARG;
+    if (!is_over(proc)) return PPROC_ARG;
+    pproc_drop(proc);
+    return PPROC_OK;
+}
+
+void pproc_drop(pproc_t *proc) {
+    if (!is_over(proc)) return;
     pproc_close_fd(proc->sys, proc->sys_ctx, &proc->out_fd);
     pproc_close_fd(proc->sys, proc->sys_ctx, &proc->err_fd);
     pproc_close_fd(proc->sys, proc->sys_ctx, &proc->error_fd);
     pproc_close_fd(proc->sys, proc->sys_ctx, &proc->in_fd);
     pproc_close_fd64(proc->sys, proc->sys_ctx, &proc->pidfd);
     pproc_reset(proc);
-    return PPROC_OK;
 }

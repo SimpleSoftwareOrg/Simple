@@ -1,3 +1,4 @@
+#include <stdlib.h>
 #include <string.h>
 
 #include "lib/fmt/treepack/tests/treepack_kit.h"
@@ -64,6 +65,10 @@ treerows_row treepack_kit_row(treerows_mode mode, uint64_t size, uint8_t text) {
     return row;
 }
 
+static void put(treepack_kit_tree *tree, const char *path, const treerows_row *spec) {
+    if (!treepack_kit_put(tree, path, spec)) abort();
+}
+
 bool treepack_kit_put(treepack_kit_tree *tree, const char *path, const treerows_row *spec) {
     size_t length = strlen(path);
     treerows_row *row;
@@ -84,9 +89,9 @@ void treepack_kit_old(treepack_kit_tree *tree) {
     treerows_row two = treepack_kit_row(TREEROWS_EXECUTABLE, 5, 0x22);
     treerows_row three = treepack_kit_row(TREEROWS_LINK, 1, 0x33);
     treepack_kit_begin(tree);
-    (void)treepack_kit_put(tree, "a/one.c", &one);
-    (void)treepack_kit_put(tree, "a/two.c", &two);
-    (void)treepack_kit_put(tree, "b", &three);
+    put(tree, "a/one.c", &one);
+    put(tree, "a/two.c", &two);
+    put(tree, "b", &three);
 }
 
 void treepack_kit_new(treepack_kit_tree *tree) {
@@ -94,9 +99,9 @@ void treepack_kit_new(treepack_kit_tree *tree) {
     treerows_row two = treepack_kit_row(TREEROWS_EXECUTABLE, 6, 0x44);
     treerows_row three = treepack_kit_row(TREEROWS_PLAIN, 5, 0x22);
     treepack_kit_begin(tree);
-    (void)treepack_kit_put(tree, "a/one.c", &one);
-    (void)treepack_kit_put(tree, "a/two.c", &two);
-    (void)treepack_kit_put(tree, "a/two.h", &three);
+    put(tree, "a/one.c", &one);
+    put(tree, "a/two.c", &two);
+    put(tree, "a/two.h", &three);
 }
 
 treerows_view treepack_kit_view(const treepack_kit_tree *tree) {
@@ -142,7 +147,7 @@ static void add_folder_children(simrng_t *random, treepack_kit_tree *tree, uint3
         text = (draw_below(random, TEXTS) + 1u) & UINT8_MAX;
         size = mode == TREEROWS_REPOSITORY ? 0u : text * treepack_kit_wide_size;
         row = treepack_kit_row(mode, size, text);
-        (void)treepack_kit_put(tree, path, &row);
+        put(tree, path, &row);
     }
 }
 
@@ -154,7 +159,7 @@ void treepack_kit_random(simrng_t *random, treepack_kit_tree *tree) {
         uint32_t kind = draw_below(random, KINDS);
         if (kind == 1u) {
             single[1] = treepack_kit_digits[folder];
-            (void)treepack_kit_put(tree, single, &row);
+            put(tree, single, &row);
         } else if (kind > 1u) {
             add_folder_children(random, tree, folder);
         }

@@ -2,6 +2,7 @@
 
 #include "lib/drv/guestmon/tests/kit.h"
 #include "lib/sim/simrng/simrng.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     KIT_EVENT_DATA = 1024 * 1024,
@@ -71,7 +72,7 @@ static void kit_apply_shot(kit_env *env) {
         guestmon_kit_write_shot(env->last_shot_name, kit_shot_payload, 0u);
     } else if (env->shot_mode == KIT_SHOT_WRITE_OK) {
         memset(kit_shot_payload, env->shot_fill, env->shot_size);
-        (void)simforeign_picture_head(kit_shot_payload, env->shot_size, env->shot_width, 800u);
+        testfit_sure(simforeign_picture_head(kit_shot_payload, env->shot_size, env->shot_width, 800u) > 0u);
         guestmon_kit_write_shot(env->last_shot_name, kit_shot_payload, env->shot_size);
     } else if (env->shot_mode == KIT_SHOT_WRITE_TEXT) {
         static const unsigned char text[] = "a text with the name of a picture, longer than its head";
@@ -132,7 +133,7 @@ static void kit_init_peer(const qmpsim_step *steps, size_t step_count) {
         .record_buf = guestmon_kit.sim_rec,
         .record_cap = sizeof guestmon_kit.sim_rec,
     };
-    (void)qmpsim_init(&guestmon_kit.peer, &cfg);
+    testfit_sure(qmpsim_init(&guestmon_kit.peer, &cfg));
 }
 
 static void kit_clear_counters(void) {
@@ -154,9 +155,9 @@ void guestmon_kit_reset(const qmpsim_step *steps, size_t step_count, uint32_t ti
     kit_lock_held = false;
     kit_timeout_cfg = timeout_ms;
     kit_delivery_seq = 0u;
-    (void)simfs_init(&guestmon_kit.event_fs, kit_event_mem, sizeof kit_event_mem, 4u, KIT_EVENT_DATA);
-    (void)simfs_init(&guestmon_kit.blob_fs, kit_blob_mem, sizeof kit_blob_mem, 16u, KIT_BLOB_DATA);
-    (void)simfs_init(&guestmon_kit.shot_fs, kit_shot_mem, sizeof kit_shot_mem, 16u, KIT_SHOT_DATA);
+    testfit_sure(simfs_init(&guestmon_kit.event_fs, kit_event_mem, sizeof kit_event_mem, 4u, KIT_EVENT_DATA));
+    testfit_sure(simfs_init(&guestmon_kit.blob_fs, kit_blob_mem, sizeof kit_blob_mem, 16u, KIT_BLOB_DATA));
+    testfit_sure(simfs_init(&guestmon_kit.shot_fs, kit_shot_mem, sizeof kit_shot_mem, 16u, KIT_SHOT_DATA));
     simclock_init(&guestmon_kit.clock, 1000u);
     simclock_wall_set(&guestmon_kit.clock, 1700000000, 0u);
     simrng_seed(&kit_rng, 42u);
@@ -253,7 +254,7 @@ bool guestmon_kit_reopen_no_io(void) {
 }
 
 void guestmon_kit_turn(void) {
-    (void)drvloop_turn(&guestmon_kit.loop);
+    testfit_sure(drvloop_turn(&guestmon_kit.loop) != DRVLOOP_ARG);
 }
 
 bool guestmon_kit_run(void) {

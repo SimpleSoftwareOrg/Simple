@@ -191,7 +191,11 @@ static bool resolve_branch(landaudit_git *git, core_str_t branch, gitrun_id *out
 static bool check_ancestor(landaudit_git *git, const gitrun_id *from_id, const gitrun_id *tip_id) {
     bool is_before = false;
     gitrun_result res = gitrun_is_before(&git->handle, from_id, tip_id, &is_before);
-    if (res != GITRUN_OK || !is_before) {
+    if (res != GITRUN_OK) {
+        fail_why(git, "cannot compare the from commit with the branch");
+        return false;
+    }
+    if (!is_before) {
         fail_why(git, "from commit is not an ancestor of branch");
         return false;
     }

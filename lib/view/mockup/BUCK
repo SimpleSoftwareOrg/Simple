@@ -50,6 +50,7 @@ c_library(
     name = "mockup_kit",
     srcs = ["tests/mockup_kit.c"],
     headers = ["tests/mockup_kit.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [":mockup"],
 )
 

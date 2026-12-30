@@ -29,7 +29,9 @@ static args_rc keep_ids(args_reader *reader, const args_field *field, const json
     size_t count = json_len(array);
     uint32_t *ids = argpick_room(reader, count, sizeof *ids, _Alignof(uint32_t));
     if (count > 0 && ids == NULL) return argpick_broken(reader);
-    for (size_t index = 0; index < count; index++) (void)read_id(array, index, field, &ids[index]);
+    for (size_t index = 0; index < count; index++) {
+        if (!read_id(array, index, field, &ids[index])) return argpick_broken(reader);
+    }
     value->ids = ids;
     value->used = (uint32_t)count;
     return ARGS_GIVEN;

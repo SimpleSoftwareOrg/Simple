@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/house/cases/cases_ask/tests/cases_ask_bench.h"
 
 enum { ARGS_ROOM = 160, FIRST_FILE = 900 };
@@ -17,7 +18,7 @@ static void store(uint32_t case_id, uint32_t media, uint8_t type, uint64_t bytes
                             .scope = CASES_SCOPE_CASE, .type = type, .parts = 1};
     memcpy(payload, &item, sizeof item);
     memset(payload + sizeof item, 'h', CASES_HASH_BYTES);
-    (void)ask_bench_fold(CASES_MEDIA_SET, payload, sizeof payload);
+    testfit_sure(ask_bench_fold(CASES_MEDIA_SET, payload, sizeof payload) == EVTEST_OK);
 }
 
 static const char *case_of(uint32_t case_id) {

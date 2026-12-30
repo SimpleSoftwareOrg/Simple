@@ -17,12 +17,6 @@ bool inbox_ask_all_zero(const uint8_t *bytes, size_t count) {
     return seen == 0U;
 }
 
-bool inbox_ask_narrow_u16(uint64_t value, uint16_t *out) {
-    if (value > UINT16_MAX || out == NULL) return false;
-    memcpy(out, &value, sizeof *out);
-    return true;
-}
-
 bool inbox_ask_narrow_u32(uint64_t value, uint32_t *out) {
     if (value > UINT32_MAX || out == NULL) return false;
     memcpy(out, &value, sizeof *out);

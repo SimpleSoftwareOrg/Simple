@@ -1,5 +1,6 @@
 #include "lib/fmt/landquestion/tests/landquestionkit.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 #include "lib/fmt/sha256/sha256.h"
@@ -16,7 +17,7 @@ landquestion_digest landquestionkit_digest(uint8_t first) {
 
 landquestion_digest landquestionkit_sum(core_str_t text) {
     landquestion_digest sum = {{0}};
-    (void)sha256_of(text.ptr, text.len, sum.bytes);
+    if (!sha256_of(text.ptr, text.len, sum.bytes)) abort();
     return sum;
 }
 

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "lib/view/uiscreens/tests/uilook.h"
 
 static const char CATALOG[] = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json";
@@ -94,7 +95,7 @@ const uiscreens_look uilook_look = {.render = look_render};
 static void init_arena(a2ui_view_surface_t *surface, uilook_arena *arena) {
     a2ui_view_caps_t caps = {UILOOK_COMPS, UILOOK_PROPS, UILOOK_DATA, UILOOK_TEXT};
     a2ui_view_mem_t mem = {arena->comps, arena->props, arena->data, arena->text};
-    (void)a2ui_view_init(surface, &caps, &mem);
+    testfit_sure(a2ui_view_init(surface, &caps, &mem) == A2UI_VIEW_OK);
 }
 
 bool uilook_init(uilook_room *room, uiscreens *screens, const uiscreens_look *look, uint32_t surfaces) {

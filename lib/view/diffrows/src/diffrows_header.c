@@ -159,7 +159,7 @@ static uint32_t add_file(diffrows_reader *reader) {
     reader->files++;
     reader->old_floor = 1;
     reader->new_floor = 1;
-    (void)diffrows_add_span(reader, DIFFROWS_HEADING, &(diffrows_cursor){.place = reader->place});
+    diffrows_put_span(reader, DIFFROWS_HEADING, &(diffrows_cursor){.place = reader->place});
     return first_span;
 }
 

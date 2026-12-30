@@ -446,8 +446,7 @@ uint32_t hostsim_unix_client_at(hostsim_unix *sim, uint64_t at_ms, const void *b
     cli->end_ms = UINT64_MAX;
     cli->reset_ms = UINT64_MAX;
     cli->refused = (!sim->listening && at_ms <= now_ms(sim));
-    (void)add_chunk(cli, at_ms, bytes, len);
-    return sim->client_count;
+    return add_chunk(cli, at_ms, bytes, len) ? sim->client_count : 0;
 }
 
 bool hostsim_unix_client_more(hostsim_unix *sim, uint32_t client, uint64_t at_ms, hostsim_unix_span data) {

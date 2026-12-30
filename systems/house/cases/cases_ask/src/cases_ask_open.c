@@ -53,7 +53,8 @@ static void read_people(const cases_ask_run *run, open_draft *draft) {
     if (cases_words_day(run->reader, "night", &draft->event.night) == ARGS_GIVEN && draft->event.night > run->today) {
         args_fail(run->reader, "night must be today or earlier");
     }
-    if (cases_words_id(run->reader, "assignee", false, &assignee) != ARGS_GIVEN) return;
+    assignee = cases_words_id(run->reader, "assignee", false);
+    if (assignee == 0u) return;
     if (!house_roles_active(run->facts.roles, assignee)) {
         cases_ask_fail_number(run->reader, "assignee ", assignee, " is not an active directory person");
         return;

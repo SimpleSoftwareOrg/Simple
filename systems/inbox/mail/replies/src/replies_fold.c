@@ -2,22 +2,19 @@
 
 #include "systems/inbox/mail/replies/src/replies_internal.h"
 
-static uint32_t ensure_thread_slot(mail_replies_book *book, const uint8_t thread_id[MAIL_ID_BYTES],
-                                   uint8_t channel, int64_t when_utc) {
-    uint32_t slot = mail_reply_find_thread_slot(book, thread_id);
-    if (slot != MAIL_REPLY_NO_SLOT) return slot;
+static void keep_thread(mail_replies_book *book, const uint8_t thread_id[MAIL_ID_BYTES],
+                        uint8_t channel, int64_t when_utc) {
+    uint32_t slot;
+    if (mail_reply_find_thread_slot(book, thread_id) != MAIL_REPLY_NO_SLOT) return;
     slot = mail_reply_find_free_thread(book);
-    if (slot == MAIL_REPLY_NO_SLOT) {
-        slot = mail_reply_find_evict_thread(book);
-        if (slot == MAIL_REPLY_NO_SLOT) return MAIL_REPLY_NO_SLOT;
-    }
+    if (slot == MAIL_REPLY_NO_SLOT) slot = mail_reply_find_evict_thread(book);
+    if (slot == MAIL_REPLY_NO_SLOT) return;
     memset(&book->threads[slot], 0, sizeof book->threads[slot]);
     memcpy(book->threads[slot].thread_id, thread_id, MAIL_ID_BYTES);
     book->threads[slot].opened_utc = when_utc;
     book->threads[slot].channel = channel;
     book->threads[slot].used = 1;
     mail_reply_recount(book);
-    return slot;
 }
 
 void replies_book_on_thread_opened(void *state, const ev_head *head, const mail_thread_opened *event) {
@@ -25,7 +22,7 @@ void replies_book_on_thread_opened(void *state, const ev_head *head, const mail_
     (void)head;
     if (!mail_reply_valid_channel(event->channel) || mail_reply_all_zero(event->thread_id, MAIL_ID_BYTES)) return;
     if (!mail_reply_all_zero(event->reserved, sizeof event->reserved)) return;
-    (void)ensure_thread_slot(&holder->book, event->thread_id, event->channel, event->opened_utc);
+    keep_thread(&holder->book, event->thread_id, event->channel, event->opened_utc);
 }
 
 static void record_inbound_on_thread(mail_reply_thread_slot *thread, const mail_message_received *event,
@@ -64,7 +61,8 @@ void replies_book_on_message_received(void *state, const ev_head *head, const ma
     if (mail_reply_all_zero(event->thread_id, MAIL_ID_BYTES) || mail_reply_all_zero(event->message_id, MAIL_ID_BYTES)) return;
     if (mail_reply_all_zero(event->sender_hash, MAIL_HASH_BYTES) || !mail_reply_all_zero(event->reserved, sizeof event->reserved)) return;
     ext_hash = take_pending_ext(book, event, ext_buf);
-    uint32_t slot = ensure_thread_slot(book, event->thread_id, event->channel, event->received_utc);
+    keep_thread(book, event->thread_id, event->channel, event->received_utc);
+    uint32_t slot = mail_reply_find_thread_slot(book, event->thread_id);
     if (slot == MAIL_REPLY_NO_SLOT || book->threads[slot].channel != event->channel) return;
     record_inbound_on_thread(&book->threads[slot], event, ext_hash);
 }

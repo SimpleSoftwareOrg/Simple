@@ -73,7 +73,7 @@ void sock_read(sock *driver, uint32_t index) {
         uint32_t room = SOCK_READ_BYTES - slot->read_len;
         plis_rc_t received;
         if (room == 0) {
-            (void)sock_frame(driver, index, false, true);
+            if (!sock_frame(driver, index, false, true)) sock_drop(driver, index);
             return;
         }
         received = plis_recv(driver->config.listener, index, slot->read + slot->read_len, room, &got);

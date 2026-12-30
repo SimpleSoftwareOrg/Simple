@@ -66,7 +66,7 @@ static bool may_step(core_str_t patch, const hunk *now) {
 }
 
 static void pass_lines(core_str_t patch, diffrows_cursor *cursor, uint32_t count) {
-    for (uint32_t index = 0; index < count; index++) (void)diffrows_next(patch, cursor);
+    for (uint32_t index = 0; index < count; index++) *cursor = diffrows_next(patch, *cursor).after;
 }
 
 static void end_run(diffrows_reader *reader, hunk *now, uint32_t kept_after) {
@@ -88,7 +88,8 @@ static void end_run(diffrows_reader *reader, hunk *now, uint32_t kept_after) {
 
 static void read_line(diffrows_reader *reader, hunk *now) {
     diffrows_cursor before = now->cursor;
-    diffrows_step step = diffrows_next(reader->rows->patch, &now->cursor);
+    diffrows_step step = diffrows_next(reader->rows->patch, before);
+    now->cursor = step.after;
     if (step.kind != DIFFROWS_ADDED) now->old_left--;
     if (step.kind != DIFFROWS_REMOVED) now->new_left--;
     if (step.kind != DIFFROWS_SAME) end_run(reader, now, DIFFROWS_NEAR);

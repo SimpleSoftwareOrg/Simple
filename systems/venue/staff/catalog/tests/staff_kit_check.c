@@ -85,9 +85,9 @@ static bool valid_at(const ev_entry *entry, uint16_t index, int64_t value) {
     return staff_kit_judge(entry, &payload) == EVCAT_VALID;
 }
 
-static int field_edges(const ev_entry *entry, uint16_t index) {
+static uint32_t field_edges(const ev_entry *entry, uint16_t index) {
     const ev_field *field = &entry->fields[index];
-    int failures = 0;
+    uint32_t failures = 0;
     if (!valid_at(entry, index, field->low)) failures++;
     if (!valid_at(entry, index, field->high)) failures++;
     if (field->low > staff_kit_scalar_min(field->scalar) && !refused_at(entry, index, field->low - 1)) failures++;
@@ -95,8 +95,8 @@ static int field_edges(const ev_entry *entry, uint16_t index) {
     return failures;
 }
 
-int staff_kit_edges(const ev_entry *entry) {
-    int failures = 0;
+uint32_t staff_kit_edges(const ev_entry *entry) {
+    uint32_t failures = 0;
     for (uint16_t index = 0; index < entry->field_count; index++) {
         if (entry->fields[index].bounded) failures += field_edges(entry, index);
     }
@@ -111,9 +111,9 @@ static bool record_judges(const ev_entry *entry, uint16_t index, int64_t value, 
     return staff_kit_judge(entry, &payload) == wanted;
 }
 
-static int record_field_edges(const ev_entry *entry, uint16_t index) {
+static uint32_t record_field_edges(const ev_entry *entry, uint16_t index) {
     const ev_field *field = &entry->tail_fields[index];
-    int failures = 0;
+    uint32_t failures = 0;
     if (!record_judges(entry, index, field->low, EVCAT_VALID)) failures++;
     if (!record_judges(entry, index, field->high, EVCAT_VALID)) failures++;
     if (field->low > staff_kit_scalar_min(field->scalar) && !record_judges(entry, index, field->low - 1, EVCAT_OUT_OF_RANGE)) failures++;
@@ -121,8 +121,8 @@ static int record_field_edges(const ev_entry *entry, uint16_t index) {
     return failures;
 }
 
-int staff_kit_record_edges(const ev_entry *entry) {
-    int failures = 0;
+uint32_t staff_kit_record_edges(const ev_entry *entry) {
+    uint32_t failures = 0;
     for (uint16_t index = 0; index < entry->tail_field_count; index++) {
         if (entry->tail_fields[index].bounded) failures += record_field_edges(entry, index);
     }

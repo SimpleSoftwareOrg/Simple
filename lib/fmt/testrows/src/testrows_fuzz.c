@@ -48,7 +48,7 @@ static void read_frame(testrows_scan *scan, core_str_t line) {
     testrows_tell(scan, &scan->told, "\n", called);
     if (scan->told.spot.line == 0u) {
         blank = testrows_find_last(called, " ");
-        (void)testrows_place(scan, blank == CORE_NPOS ? called : testrows_behind(called, blank + 1u), &scan->told.spot);
+        testrows_spot_at(scan, blank == CORE_NPOS ? called : testrows_behind(called, blank + 1u), &scan->told.spot);
     }
 }
 

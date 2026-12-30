@@ -281,7 +281,7 @@ bool reviews_send_bench_unpack_req(const unsigned char *payload, uint32_t len, r
     parts->path = reviews_send_bench_slice(base, &cursor, parts->fixed.path_bytes);
     parts->content_type = reviews_send_bench_slice(base, &cursor, parts->fixed.type_bytes);
     parts->auth = reviews_send_bench_slice(base, &cursor, parts->fixed.auth_bytes);
-    (void)reviews_send_bench_slice(base, &cursor, parts->fixed.capture_bytes);
+    cursor += parts->fixed.capture_bytes;
     parts->body = reviews_send_bench_slice(base, &cursor, parts->fixed.body_bytes);
     return true;
 }

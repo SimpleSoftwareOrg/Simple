@@ -67,11 +67,8 @@ bool relplan_read(core_str_t text, relplan_way way, relplan *plan, relplan_refus
     if (!next_line(&cursor, &line)) {
         return fail_plan(plan);
     }
-    if (!relplan_same(line, "relplan 1")) {
-        (void)relplan_refuse(&cursor, RELPLAN_BAD_VERSION, line);
-        return fail_plan(plan);
-    }
-    return read_body(&cursor, plan) && relplan_rules(plan, why) ? true : fail_plan(plan);
+    bool known = relplan_same(line, "relplan 1") || relplan_refuse(&cursor, RELPLAN_BAD_VERSION, line);
+    return known && read_body(&cursor, plan) && relplan_rules(plan, why) ? true : fail_plan(plan);
 }
 
 static bool read_one_line(relplan_cursor *cursor, relplan *plan) {

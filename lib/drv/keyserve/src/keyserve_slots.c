@@ -21,14 +21,14 @@ uint64_t keyserve_later(uint64_t moment, uint64_t span) {
 }
 
 void keyserve_close(keyserve *driver, uint32_t index) {
-    (void)plis_close_conn(driver->config.listener, index);
+    plis_drop_conn(driver->config.listener, index);
     keyserve_wipe(&driver->slots[index], sizeof driver->slots[index]);
 }
 
 static bool keyserve_open_slot(keyserve *driver, uint32_t handle) {
     keyserve_slot *slot;
     if (handle >= KEYSERVE_CONNECTIONS || driver->slots[handle].phase != KEYSERVE_FREE) {
-        (void)plis_close_conn(driver->config.listener, handle);
+        plis_drop_conn(driver->config.listener, handle);
         return false;
     }
     slot = &driver->slots[handle];

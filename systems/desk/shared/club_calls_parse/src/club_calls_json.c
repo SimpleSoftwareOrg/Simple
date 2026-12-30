@@ -346,18 +346,16 @@ static bool club_calls_finish_other(const club_inner_scan *scan, uint16_t operat
     return false;
 }
 
-static bool club_calls_inner_key_token(club_inner_scan *scan, const jpull_tok_t *tok) {
+static void club_calls_inner_key_token(club_inner_scan *scan, const jpull_tok_t *tok) {
     scan->pending = tok->overlong ? 0u : club_calls_inner_key(scan, tok->text);
     if (scan->pending == 0u) club_calls_note_bad(scan, CLUB_BAD_UNKNOWN_FIELD);
-    return true;
 }
 
-static bool club_calls_inner_scalar_token(club_inner_scan *scan, const jpull_tok_t *tok) {
+static void club_calls_inner_scalar_token(club_inner_scan *scan, const jpull_tok_t *tok) {
     uint8_t key = scan->pending;
     scan->pending = 0u;
     if (key == 0u) club_calls_note_bad(scan, CLUB_BAD_UNKNOWN_FIELD);
     else club_calls_job_scalar(scan, key, tok);
-    return true;
 }
 
 static bool club_calls_inner_loop(jpull_t *parser, club_inner_scan *scan) {
@@ -367,8 +365,8 @@ static bool club_calls_inner_loop(jpull_t *parser, club_inner_scan *scan) {
         if (kind == JP_END) return true;
         if (kind == JP_ERROR || kind == JP_NEED_MORE) return false;
         if (kind <= JP_END_ARR) club_calls_inner_container(scan, kind);
-        else if (kind == JP_KEY) (void)club_calls_inner_key_token(scan, &tok);
-        else (void)club_calls_inner_scalar_token(scan, &tok);
+        else if (kind == JP_KEY) club_calls_inner_key_token(scan, &tok);
+        else club_calls_inner_scalar_token(scan, &tok);
     }
 }
 

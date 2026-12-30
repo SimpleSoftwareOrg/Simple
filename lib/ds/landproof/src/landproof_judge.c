@@ -25,7 +25,7 @@ static bool level_reached(const landproof_ask *ask) {
 
 static landproof_result enter_green(landproof *proof, const landproof_ask *ask, landproof_view *view) {
     const landproof_row *row = landproof_row_of(proof, &ask->question->digest);
-    (void)landproof_lines_clear(ask, view);
+    landproof_lines_look(ask, view);
     if (row != NULL && row->word == LANDPROOF_STANDS_RED) {
         view->differs = true;
         return LANDPROOF_RED;

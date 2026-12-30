@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/view_pnl/tests/view_pnl_model.h"
 
 static bool has_report(const fiscal_book *book, fiscal_key key, uint8_t kind, uint8_t source) {
@@ -106,7 +107,7 @@ static void money_of(const model_state *state, int32_t month, model_figures *fig
     figures->other_taxes = model_negate(reason_sum(state, month, BOOKS_REASON_OTHER_TAX, 0));
     figures->vat = reason_sum(state, month, BOOKS_REASON_VAT, 0);
     for (uint8_t kind = 0; kind < 3u; kind++) {
-        int64_t held = reason_sum(state, month, BOOKS_REASON_UNDOCUMENTED, (uint8_t)(BOOKS_UNDOCUMENTED_SHIFT_PAY + kind));
+        int64_t held = reason_sum(state, month, BOOKS_REASON_UNDOCUMENTED, testfit_signed_u8(BOOKS_UNDOCUMENTED_SHIFT_PAY + kind));
         figures->undocumented[kind] = model_negate(held);
     }
 }

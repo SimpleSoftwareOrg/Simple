@@ -9,9 +9,9 @@ static screen_problem screen_make_problem(uint16_t reason, uint16_t detail) {
     return problem;
 }
 
-static bool screen_emit_refused(ev_out *out, uint16_t reason, uint16_t detail) {
+static void screen_emit_refused(ev_out *out, uint16_t reason, uint16_t detail) {
     guest_screen_refused event = {.reason = reason, .detail = detail};
-    return screen_emit_guest_screen_refused(out, &event);
+    screen_emit_guest_screen_refused(out, &event);
 }
 
 uint16_t screen_detail_u16(uint32_t value) {
@@ -90,7 +90,7 @@ void screen_on_wanted(const ev_view *view, const ev_head *head, const guest_scre
     if (state == NULL) return;
     problem = screen_wanted_problem(state, event);
     if (problem.reason != 0u) {
-        (void)screen_emit_refused(out, problem.reason, problem.detail);
+        screen_emit_refused(out, problem.reason, problem.detail);
         return;
     }
     screen_emit_driver_wanted(out, &accepted);
@@ -104,7 +104,7 @@ void screen_on_captured(const ev_view *view, const ev_head *head, const guest_sc
     if (state == NULL || state->capturing == 0u) return;
     problem = screen_captured_problem(state, event);
     if (problem.reason != 0u) {
-        (void)screen_emit_refused(out, problem.reason, problem.detail);
+        screen_emit_refused(out, problem.reason, problem.detail);
         return;
     }
     frame.frame_seq = screen_effective_next_seq(state);
@@ -121,7 +121,7 @@ void screen_on_failed(const ev_view *view, const ev_head *head, const guest_scre
     const screen_state *state = screen_read_state(view);
     (void)head;
     if (state == NULL || state->capturing == 0u) return;
-    (void)screen_emit_refused(out, GUEST_SCREEN_REFUSE_DRIVER, screen_detail_u16(event->reason));
+    screen_emit_refused(out, GUEST_SCREEN_REFUSE_DRIVER, screen_detail_u16(event->reason));
 }
 
 void screen_on_size_set(const ev_view *view, const ev_head *head, const guest_screen_size_set *event, ev_out *out) {
@@ -129,7 +129,7 @@ void screen_on_size_set(const ev_view *view, const ev_head *head, const guest_sc
     (void)head;
     if (state == NULL) return;
     if (!screen_size_valid(event->width, event->height)) {
-        (void)screen_emit_refused(out, GUEST_SCREEN_REFUSE_BAD_SIZE, 0);
+        screen_emit_refused(out, GUEST_SCREEN_REFUSE_BAD_SIZE, 0);
     }
 }
 

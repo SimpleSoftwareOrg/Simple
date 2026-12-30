@@ -6,13 +6,12 @@ static bool is_way_back(uint8_t result) {
     return result == RELEASE_TAKEN_BACK || result == RELEASE_SENT_BACK;
 }
 
-static relbook_ended *new_entry(relbook_book *book, const ev_head *head, const release_ended *event) {
+static void add_entry(relbook_book *book, const ev_head *head, const release_ended *event) {
     memmove(&book->ended[1], &book->ended[0], (RELBOOK_ENDED - 1) * sizeof book->ended[0]);
     memset(&book->ended[0], 0, sizeof book->ended[0]);
     if (book->ended_count < RELBOOK_ENDED) book->ended_count++;
     book->ended[0].end = *event;
     book->ended[0].time_us = head->time_us;
-    return &book->ended[0];
 }
 
 static void keep_facts(relbook_ended *entry, const relbook_row *row) {
@@ -73,7 +72,8 @@ static void end_row(relbook_book *book, uint32_t place, const ev_head *head, con
     const relbook_row *row = &book->rows[place];
     uint32_t system = row->system;
     if (!may_end(row, event->result)) return;
-    keep_facts(new_entry(book, head, event), row);
+    add_entry(book, head, event);
+    keep_facts(&book->ended[0], row);
     if (event->result == RELEASE_LIVE) book->systems[system].now.live = 1;
     if (is_way_back(event->result) && row->step > 0u) take_back(&book->systems[system]);
     if (bars(event)) relbook_add_bar(book, row->new_digest);
@@ -84,7 +84,8 @@ static void end_row(relbook_book *book, uint32_t place, const ev_head *head, con
 static relbook_ended *entry_of_live(relbook_book *book, const relbook_system *system, const ev_head *head, const release_ended *event) {
     relbook_ended *entry = relbook_ended_at(book, event->project, event->release);
     if (entry != NULL) return entry;
-    entry = new_entry(book, head, event);
+    add_entry(book, head, event);
+    entry = &book->ended[0];
     memcpy(entry->old_digest, system->now.old_digest, sizeof entry->old_digest);
     memcpy(entry->new_digest, system->now.new_digest, sizeof entry->new_digest);
     memcpy(entry->name, system->name, sizeof entry->name);
@@ -115,7 +116,7 @@ static void end_later(relbook_book *book, const ev_head *head, const release_end
         return;
     }
     if (entry == NULL && is_an_answer(book, event)) {
-        (void)new_entry(book, head, event);
+        add_entry(book, head, event);
         return;
     }
     if (entry != NULL && is_way_back(entry->end.result) && event->result == RELEASE_WAY_BACK_FAILED) entry->end.result = event->result;

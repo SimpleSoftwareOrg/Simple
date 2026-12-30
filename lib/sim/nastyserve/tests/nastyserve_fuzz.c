@@ -4,7 +4,7 @@
 #include "lib/fmt/jw/jw.h"
 #include "lib/sim/nastyserve/tests/nastyserve_kit.h"
 
-enum { HEAD = 5, NEST = 8, TEXT_BYTES = 4096, RAW = 0x80, SMALL_ROOM = 256 };
+enum { HEAD = 5, NEST = 8, TEXT_BYTES = 8192, RAW = 0x80, SMALL_ROOM = 256 };
 
 static const char *const texts[] = {"", "tea", "a]}\\\"", ",{[:", "\u0429\u044a"};
 static char written[TEXT_BYTES];

@@ -1,4 +1,5 @@
 #include <stddef.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "lib/fmt/sha256/sha256.h"
@@ -214,7 +215,7 @@ static void fill_opened(landing_opened *event, const hands_kit_open_row *open) {
         if (row->build == open->build) memcpy(event->question, row->question, sizeof event->question);
     }
     event->question[0] ^= open->another_question;
-    (void)sha256_of(answer_text, sizeof answer_text - 1, event->answer);
+    if (!sha256_of(answer_text, sizeof answer_text - 1, event->answer)) abort();
 }
 
 uint64_t hands_kit_opens(const hands_kit_open_row *open) {

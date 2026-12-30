@@ -26,8 +26,7 @@ static void data_words(shell_pen *pen, const char *path, core_str_t words, size_
     shell_set_data(pen, path);
 }
 
-static void data_row(shell_pen *pen, core_str_t words) {
-    json_writer_t *writer = &pen->writer;
+static void data_row(shell_pen *pen, json_writer_t *writer, core_str_t words) {
     json_w_begin_array(writer);
     if (words.len > 0) {
         json_w_begin_object(writer);
@@ -38,8 +37,7 @@ static void data_row(shell_pen *pen, core_str_t words) {
 }
 
 static void data_line(shell_pen *pen, const char *path, core_str_t words) {
-    (void)shell_open_json(pen);
-    data_row(pen, words);
+    data_row(pen, shell_open_json(pen), words);
     shell_set_data(pen, path);
 }
 
@@ -56,7 +54,7 @@ static void data_alarm(shell_pen *pen) {
         json_w_begin_object(writer);
         data_pair(pen, "words", core_buf_str(&words), SHELL_LINE_BYTES);
         json_w_key(writer, shell_str("stop"));
-        data_row(pen, page->stop);
+        data_row(pen, writer, page->stop);
         json_w_end_object(writer);
     }
     json_w_end_array(writer);

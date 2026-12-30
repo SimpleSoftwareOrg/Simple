@@ -1,5 +1,6 @@
 #include <stddef.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "lib/mod/outcall/tests/outcall_codec.h"
@@ -109,7 +110,7 @@ void outcall_codec_refuse(uint32_t kinds) {
 }
 
 static void refuse_if(uint32_t kind, ev_out *out) {
-    if ((refusing & kind) != 0u) (void)ev_reserve(out, REFUSER_SLOT_REQUEST, sizeof(outcall_request));
+    if ((refusing & kind) != 0u && ev_reserve(out, REFUSER_SLOT_REQUEST, sizeof(outcall_request)) != NULL) abort();
 }
 
 static void refuser_on_go(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {

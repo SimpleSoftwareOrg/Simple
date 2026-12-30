@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/bank/catalog/bank_limits.h"
 #include "systems/outside/viva/viva_request/tests/viva_request_fuzz_input.h"
 
@@ -41,7 +42,7 @@ viva_parse_config fuzz_config(fuzz_input *input) {
     memset(&config, 0, sizeof config);
     config.start_set = (pick & 1) != 0 ? (pick | 1) : 0;
     config.start_day = days[(pick >> 1) % DAYS];
-    if ((pick & 0xF0) == 0xF0) config.start_day = (int32_t)(uint32_t)viva_request_fuzz_u64(input);
+    if ((pick & 0xF0) == 0xF0) config.start_day = (int32_t)testfit_low_u32((int64_t)viva_request_fuzz_u64(input));
     config.terminal_count = viva_request_fuzz_byte(input);
     return config;
 }

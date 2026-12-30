@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "apps/demo/exit/tests/exit.h"
@@ -84,10 +85,28 @@ static bool lock_held(void *context) {
 
 static const ports_lock_ops_t lock_ops = {.acquire = lock_acquire, .release = lock_release, .held = lock_held};
 
+void exit_need(bool holds) {
+    if (!holds) abort();
+}
+
+bool exit_simfs_dead(void) {
+    simfs_fault_t none = {SIMFS_FAULT_NONE, 0};
+    return !simfs_fault(&exit_fs, &none);
+}
+
+void exit_die_at(uint64_t step) {
+    simfs_fault_t die = {SIMFS_FAULT_DIE, step};
+    if (step > 0) exit_need(simfs_fault(&exit_fs, &die));
+}
+
+void exit_revive(void) {
+    exit_need(simfs_revive(&exit_fs));
+}
+
 static void tear_fire(void) {
     if (exit_tearing.first.kind == SIMFS_FAULT_NO_SPACE) exit_tearing.first.arg += exit_file_size();
-    if (exit_tearing.first.kind != SIMFS_FAULT_NONE) (void)simfs_fault(&exit_fs, &exit_tearing.first);
-    if (exit_tearing.second.kind != SIMFS_FAULT_NONE) (void)simfs_fault(&exit_fs, &exit_tearing.second);
+    if (exit_tearing.first.kind != SIMFS_FAULT_NONE) exit_need(simfs_fault(&exit_fs, &exit_tearing.first));
+    if (exit_tearing.second.kind != SIMFS_FAULT_NONE) exit_need(simfs_fault(&exit_fs, &exit_tearing.second));
 }
 
 static ports_kfs_err_t tear_append(void *context, core_str_t name, const void *bytes, size_t count) {
@@ -119,7 +138,7 @@ static void release_locks(void) {
 }
 
 void exit_reset(void) {
-    (void)simfs_init(&exit_fs, storage, sizeof storage, RIG_FILES, RIG_DATA_BYTES);
+    exit_need(simfs_init(&exit_fs, storage, sizeof storage, RIG_FILES, RIG_DATA_BYTES));
     simclock_init(&exit_clock, 1);
     simclock_wall_set(&exit_clock, EXIT_WALL_SECONDS, EXIT_WALL_MS);
     simrng_seed(&file_rng, EXIT_FILE_SEED);

@@ -13,39 +13,40 @@ static bool verify_rb_key_allowed(uint16_t key_code) {
            key_code == GUEST_KEY_ARROW_UP || key_code == GUEST_KEY_SPACE;
 }
 
-static bool verify_rb_emit_type(const work_step *step, ev_out *out) {
+static void verify_rb_emit_type(const work_step *step, ev_out *out) {
     uint16_t raw_len = verify_rules_cstr_len(step->text_ref, WORK_NAME_BYTES);
     uint16_t text_len = verify_rules_ref_allowed(step->kind, step->text_ref, raw_len) ? raw_len : 0u;
     guest_input_type_wanted typed = {text_len, {0}};
     unsigned char *tail = verify_emit_type(out, &typed, text_len);
-    if (tail == NULL) return false;
+    if (tail == NULL) return;
     if (text_len > 0u) memcpy(tail, step->text_ref, text_len);
     ev_commit(out);
-    return true;
 }
 
-static bool verify_rb_emit_key(const work_step *step, uint16_t site_id, ev_out *out) {
+static void verify_rb_emit_key(const work_step *step, uint16_t site_id, ev_out *out) {
     uint16_t key_code = verify_rb_key_allowed(step->key_code) ? step->key_code : 0u;
     guest_input_key_wanted key = {key_code, site_id, 0u, 0u, {0}};
-    return verify_emit_key(out, &key);
+    verify_emit_key(out, &key);
 }
 
-bool verify_readback_emit_step(const verify_state *state, uint16_t step_index, ev_out *out) {
+void verify_readback_emit_step(const verify_state *state, uint16_t step_index, ev_out *out) {
     const work_step *step;
-    if (step_index >= state->readback_step_count || step_index >= WORK_READBACK_STEPS_MAX) return false;
+    if (step_index >= state->readback_step_count || step_index >= WORK_READBACK_STEPS_MAX) return;
     step = &state->readback_steps[step_index];
     if (step->kind == WORK_STEP_MOVE) {
         guest_input_move_wanted move = {step->pos_x, step->pos_y, state->site_id, {0}};
-        return verify_emit_move(out, &move);
-    }
-    if (step->kind == WORK_STEP_CLICK) {
+        verify_emit_move(out, &move);
+    } else if (step->kind == WORK_STEP_CLICK) {
         guest_input_click_wanted click = {step->pos_x, step->pos_y, state->site_id, GUEST_BTN_LEFT, 0u, {0}};
-        return verify_emit_click(out, &click);
+        verify_emit_click(out, &click);
+    } else if (step->kind == WORK_STEP_TYPE || step->kind == WORK_STEP_UPLOAD) {
+        verify_rb_emit_type(step, out);
+    } else if (step->kind == WORK_STEP_KEY) {
+        verify_rb_emit_key(step, state->site_id, out);
+    } else {
+        guest_screen_wanted screen = {step_index, 0u, {0}};
+        verify_emit_screen_wanted(out, &screen);
     }
-    if (step->kind == WORK_STEP_TYPE || step->kind == WORK_STEP_UPLOAD) return verify_rb_emit_type(step, out);
-    if (step->kind == WORK_STEP_KEY) return verify_rb_emit_key(step, state->site_id, out);
-    guest_screen_wanted screen = {step_index, 0u, {0}};
-    return verify_emit_screen_wanted(out, &screen);
 }
 
 void verify_readback_emit_end(const verify_state *state, ev_out *out, verify_rb_end_spec spec,
@@ -96,7 +97,7 @@ void verify_readback_begin_ex(const verify_state *state, ev_out *out, uint8_t tr
     memcpy(started.job_id, state->active_job_id, sizeof started.job_id);
     memcpy(started.pub_id, state->active_pub_id, sizeof started.pub_id);
     verify_emit_readback_started(out, &started);
-    (void)verify_readback_emit_step(state, 0u, out);
+    verify_readback_emit_step(state, 0u, out);
     verify_wake_after_step(state, out);
 }
 
@@ -118,13 +119,13 @@ static void verify_rb_retry_tick(const verify_state *state, uint32_t delta, ev_o
     started.max_tries = max_tries;
     started.trigger = state->readback_trigger == 0u ? WORK_RB_TRIGGER_UNKNOWN : state->readback_trigger;
     verify_emit_readback_started(out, &started);
-    (void)verify_readback_emit_step(state, 0u, out);
+    verify_readback_emit_step(state, 0u, out);
 }
 
 void verify_readback_on_tick(const verify_state *state, uint32_t delta, ev_out *out) {
     if (state->readback_phase == VERIFY_RB_WALKING) {
         guest_screen_wanted screen = {state->readback_step_index, 0u, {0}};
-        (void)verify_emit_screen_wanted(out, &screen);
+        verify_emit_screen_wanted(out, &screen);
         return;
     }
     if (state->readback_phase == VERIFY_RB_WAIT_RETRY) verify_rb_retry_tick(state, delta, out);
@@ -137,7 +138,7 @@ void verify_readback_on_frame(const verify_state *state, const work_guest_screen
     if ((uint32_t)state->readback_step_index + 1u < state->readback_step_count) {
         uint16_t next_index = state->readback_step_index;
         next_index += 1u;
-        (void)verify_readback_emit_step(state, next_index, out);
+        verify_readback_emit_step(state, next_index, out);
         return;
     }
     work_verify_asked asked = {0};

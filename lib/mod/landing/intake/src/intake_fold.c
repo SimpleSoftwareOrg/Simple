@@ -15,7 +15,7 @@ static intake_change *place_for(intake_book *book, uint32_t change) {
 void intake_book_on_offered(intake_book *book, const ev_head *head, const landing_offered *event) {
     (void)head;
     if (book->newest_change < event->change) book->newest_change = event->change;
-    (void)intake_project_row(book, event->project);
+    intake_open_project(book, event->project);
     intake_change *row = place_for(book, event->change);
     if (row == NULL) return;
     memset(row, 0, sizeof *row);

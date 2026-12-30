@@ -322,7 +322,7 @@ bool hooks_send_bench_unpack_req(const unsigned char *payload, uint32_t len, hoo
     parts->path = hooks_send_bench_slice(base, &cursor, parts->fixed.path_bytes);
     parts->content_type = hooks_send_bench_slice(base, &cursor, parts->fixed.type_bytes);
     parts->auth = hooks_send_bench_slice(base, &cursor, parts->fixed.auth_bytes);
-    (void)hooks_send_bench_slice(base, &cursor, parts->fixed.capture_bytes);
+    cursor += parts->fixed.capture_bytes;
     parts->body = hooks_send_bench_slice(base, &cursor, parts->fixed.body_bytes);
     return true;
 }

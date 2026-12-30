@@ -8,7 +8,7 @@ enum { SEED_BYTES = 512, RING = 32, CONTROL_BELOW = 0x20 };
 
 static _Alignas(8) unsigned char seed_bytes[SEED_BYTES];
 static char ring[RING][ASK_BENCH_JOIN_BYTES];
-static unsigned ring_next;
+static uint32_t ring_next;
 
 evtest_rc feedback_ask_bench_fold(uint16_t kind, const void *bytes, uint32_t length) {
     evtest_event event = {.kind = kind, .len = length, .payload = bytes,

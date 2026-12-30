@@ -8,6 +8,7 @@ c_library(
         "src/mserve_events.c",
         "src/mserve_json.c",
         "src/mserve_keep.c",
+        "src/mserve_owed.c",
         "src/mserve_port.c",
         "src/mserve_request.c",
         "src/mserve_slots.c",
@@ -48,6 +49,7 @@ c_library(
     deps = [
         "//lib/sim/simclock:simclock",
         "//lib/sim/simrng:simrng",
+        "//lib/sim/testfit:testfit",
     ],
     exported_deps = [
         ":mediaserve",
@@ -74,5 +76,7 @@ c_test(name = "mserve_upload_test", srcs = ["tests/mserve_upload_test.c"], deps 
 c_test(name = "mserve_keep_test", srcs = ["tests/mserve_keep_test.c"], deps = _DEPS)
 
 c_test(name = "mserve_sweep_test", srcs = ["tests/mserve_sweep_test.c"], deps = _DEPS)
+
+c_test(name = "mserve_owed_test", srcs = ["tests/mserve_owed_test.c"], deps = _DEPS)
 
 c_test(name = "mserve_crash_test", srcs = ["tests/mserve_crash_test.c"], deps = _DEPS)

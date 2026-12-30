@@ -109,8 +109,8 @@ void feedback_view_bench_stored_people_count(uint32_t count) {
     dirty = true;
 }
 
-void view_bench_name_byte(uint32_t number, unsigned value) {
-    people_staged.person[number - 1u].name[1] = (char)value;
+void view_bench_name_byte(uint32_t number, char value) {
+    people_staged.person[number - 1u].name[1] = value;
 }
 
 bool view_bench_standard(void) {

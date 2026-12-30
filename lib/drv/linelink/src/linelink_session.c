@@ -13,7 +13,7 @@ bool linelink_opening(const linelink *link, uint32_t connection) {
 void linelink_push(linelink *link, uint16_t kind, const void *fixed, uint32_t len) {
     const evhost_input input = {.system = link->config.kinds.system, .kind = kind, .len = len, .payload = link->event};
     memcpy(link->event, fixed, len < LINE_TEXT_BYTES ? len : (uint32_t)LINE_TEXT_BYTES);
-    (void)drv_inlet_push(&link->inlet, &input);
+    drv_inlet_give(&link->inlet, &input);
 }
 
 void linelink_doom(linelink_slot *slot, uint8_t reason) {
@@ -28,7 +28,7 @@ static bool stalled(const linelink *link, const linelink_slot *slot) {
 static void close_slot(linelink *link, uint32_t index) {
     linelink_slot *slot = &link->slots[index];
     const line_closed closed = {.connection = slot->connection, .reason = slot->doom};
-    (void)punix_close_conn(&link->listener, index);
+    punix_drop_conn(&link->listener, index);
     memset(slot, 0, offsetof(linelink_slot, read));
     if (closed.connection != 0) linelink_push(link, link->config.kinds.closed, &closed, sizeof closed);
 }

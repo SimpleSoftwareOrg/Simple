@@ -31,7 +31,7 @@ c_library(
     name = "boxkeep_kit",
     srcs = ["tests/keepkit.c"],
     headers = ["tests/keepkit.h"],
-    deps = ["//lib/fmt/sha256:sha256"],
+    deps = ["//lib/fmt/sha256:sha256", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":boxkeep",
         "//lib/sim/simclock:simclock",

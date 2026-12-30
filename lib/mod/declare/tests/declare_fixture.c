@@ -1,6 +1,7 @@
 #include "lib/mod/declare/tests/declare_fixture.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "lib/mod/clock/catalog/clock_catalog.h"
@@ -21,7 +22,7 @@ static void refuser_row(const ev_view *view, const ev_head *head, const unsigned
     (void)view;
     (void)head;
     (void)payload;
-    if (refusing) (void)ev_reserve(out, KIND_BASE + SLOT_TICK, sizeof(clock_tick));
+    if (refusing && ev_reserve(out, KIND_BASE + SLOT_TICK, sizeof(clock_tick)) != NULL) abort();
 }
 
 static const ev_entry *const refuser_slots[] = {&declare_row_entry, &clock_tick_entry};

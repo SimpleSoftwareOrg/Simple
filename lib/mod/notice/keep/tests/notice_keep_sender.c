@@ -1,6 +1,7 @@
 #include "lib/mod/notice/keep/tests/notice_keep_sender.h"
 
 #include <stddef.h>
+#include <stdlib.h>
 #include <string.h>
 
 enum { SLOT_MANY = EV_SCOPE_SLOT * EV_SCOPE_KINDS, SLOT_RAISE, SLOT_OVER };
@@ -47,7 +48,7 @@ static void send_from(uint32_t first, const ev_head *head, const unsigned char *
         const notice_keep_say *say = &notice_keep_sent[index];
         unsigned char *place = ev_reserve(out, say->ends ? SLOT_OVER : SLOT_RAISE, say_length(say));
         if (place == NULL) return;
-        (void)notice_keep_say_write(say, place);
+        if (notice_keep_say_write(say, place) != say_length(say)) abort();
         ev_commit(out);
     }
 }
@@ -66,7 +67,7 @@ static void break_step(const ev_view *view, const ev_head *head, const unsigned 
     (void)view;
     (void)head;
     (void)payload;
-    if (notice_keep_breaks) (void)ev_reserve(out, SLOT_MANY, sizeof(notice_keep_many));
+    if (notice_keep_breaks && ev_reserve(out, SLOT_MANY, sizeof(notice_keep_many)) != NULL) abort();
 }
 
 static const ev_entry *const sender_slots[] = {&notice_keep_many_entry, &notice_raise_entry, &notice_over_entry};

@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/inbox/foreign/inbox_foreign.h"
 #include "systems/inbox/mail/messages/tests/messages_bench.h"
 
@@ -51,7 +52,7 @@ void messages_bench_advance_seconds(uint64_t seconds) {
 
 int64_t messages_bench_now_sec(void) {
     ports_wall_time_t now = {0};
-    (void)simclock_wall_now(&sim_clock, &now);
+    testfit_sure(simclock_wall_now(&sim_clock, &now) == PORTS_WALL_OK);
     return now.sec;
 }
 

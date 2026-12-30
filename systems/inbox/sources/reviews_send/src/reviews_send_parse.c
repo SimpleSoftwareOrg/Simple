@@ -155,7 +155,7 @@ void reviews_send_on_answered_blobs(const ev_view *view, const ev_head *head,
     if (event->outcome == REVIEWS_SEND_DRIVER_ANSWERED) reviews_send_parse_answer(view, event, work, &parsed);
     else parsed.outcome = reviews_send_driver_map(event, &parsed.done_arg);
     if (item->token_step == REVIEWS_SEND_TOKEN_UNASKED && reviews_send_needs_token(event)) {
-        (void)reviews_send_emit_call(out, book->last_call, item, SOURCES_OP_REFRESH_TOKEN);
+        reviews_send_emit_call(out, book->last_call, item, SOURCES_OP_REFRESH_TOKEN);
     }
     reviews_send_emit_parsed(out, event, &parsed);
 }

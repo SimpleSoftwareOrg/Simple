@@ -52,13 +52,13 @@ static json_err_t decode_str(json_parser_t *p, char *dst, size_t *out_len) {
  * escape is longer than what it decodes to, so a string of the same length has none and is copied as it stands. A
  * second pass re-reads what the first accepted: same bytes, same limits, so it cannot fail and ends where the first
  * did. */
-static void write_str(json_parser_t *p, size_t start, char *buf, size_t len) {
+static json_err_t write_str(json_parser_t *p, size_t start, char *buf, size_t len) {
     if (p->i - start == len + QUOTES_LENGTH) {
         memcpy(buf, p->s + start + 1, len);
-        return;
+        return JSON_OK;
     }
     p->i = start;
-    (void)decode_str(p, buf, &len);
+    return decode_str(p, buf, &len);
 }
 
 /* Decodes the string at p->i into the arena: a counting pass first, so errors win over NOMEM and the
@@ -78,9 +78,8 @@ static json_err_t read_str(json_parser_t *p, core_str_t *out) {
     if (buf == NULL) {
         return nomem(p);
     }
-    write_str(p, start, buf, len);
     *out = (core_str_t){buf, len};
-    return JSON_OK;
+    return write_str(p, start, buf, len);
 }
 
 /* Matches the rest of a literal: its first letter, at p->i, already selected it in start_type. */

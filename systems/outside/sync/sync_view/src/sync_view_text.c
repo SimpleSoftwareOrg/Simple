@@ -16,7 +16,7 @@ static const char *const sync_view_outcome_words[] = {
     [OUTCALL_OUTCOME_NOT_CONFIGURED] = "not configured",
 };
 
-const char *sync_view_name_of(unsigned adapter) {
+const char *sync_view_name_of(uint32_t adapter) {
     return adapter < SYNC_VIEW_ADAPTERS ? sync_view_names[adapter] : "";
 }
 

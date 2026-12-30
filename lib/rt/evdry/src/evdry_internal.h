@@ -38,8 +38,7 @@ __attribute__((warn_unused_result)) evdry_rc evdry_fail(evdry_report *report, ev
 __attribute__((warn_unused_result)) bool evdry_place_holds(const ev_system *system, const ev_application *application, uint16_t system_index);
 __attribute__((warn_unused_result)) bool evdry_place_need(const evdry_need_args *args, evdry_need_bytes *need);
 void evdry_place_states(const evdry *dry, const evplan *plan);
-__attribute__((warn_unused_result)) bool evdry_foreign_counts(const ev_system *system, uint16_t system_index, evdry_standin_counts *counts,
-                                                              evdry_report *report);
+__attribute__((warn_unused_result)) bool evdry_foreign_counts(const ev_system *system, uint16_t system_index, evdry_standin_counts *counts);
 __attribute__((warn_unused_result)) evdry_rc evdry_build_standin(evdry *dry, const evdry_standin_args *args, evdry_report *report);
 void evdry_rebase_trial(evdry *dry, void *trial_base);
 void evdry_reset_trial_plan(evdry *dry);

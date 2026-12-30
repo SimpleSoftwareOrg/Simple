@@ -231,32 +231,32 @@ void explorebook_drop_cause_wait(explorebook_book *book, uint64_t cause) {
     if (wait_idx != EXPLOREBOOK_NO_INDEX) explorebook_drop_wait(book, wait_idx);
 }
 
+enum { COVERAGE_BITS = 4, COVERAGE_EVEN_RULE = 0x0F, COVERAGE_ODD_RULE = 0xF0 };
+
 static uint8_t coverage_rank(uint8_t status) {
-    if (status == EXPLORE_RULE_LOOKED) return 4;
-    if (status == EXPLORE_RULE_NOT_COUNTED) return 3;
-    if (status == EXPLORE_RULE_NOT_CHECKED) return 2;
-    if (status == EXPLORE_RULE_NEVER_LOOKED) return 1;
-    return 0;
+    static const uint8_t ranks[] = {[EXPLORE_RULE_NEVER_LOOKED] = 1, [EXPLORE_RULE_NOT_CHECKED] = 2,
+                                    [EXPLORE_RULE_NOT_COUNTED] = 3, [EXPLORE_RULE_LOOKED] = 4};
+    return status < sizeof ranks ? ranks[status] : 0;
 }
 
 uint8_t explorebook_get_coverage(const explorebook_book *book, uint32_t target_idx, uint32_t rule_idx) {
     if (target_idx >= EXPLOREBOOK_MAX_TARGETS || rule_idx >= EXPLOREBOOK_MAX_RULES) return 0;
     uint8_t byte = book->coverage[target_idx][rule_idx >> 1];
-    if ((rule_idx & 1u) == 0) return byte & 0x0Fu;
-    return byte >> 4u;
+    if ((rule_idx & 1u) == 0) return byte & COVERAGE_EVEN_RULE;
+    return byte >> COVERAGE_BITS;
 }
 
 void explorebook_set_coverage(explorebook_book *book, uint32_t target_idx, uint32_t rule_idx, uint8_t status) {
     static const uint8_t high_nibbles[5] = {0x00u, 0x10u, 0x20u, 0x30u, 0x40u};
-    if (target_idx >= EXPLOREBOOK_MAX_TARGETS || rule_idx >= EXPLOREBOOK_MAX_RULES || status > 4u) return;
+    if (target_idx >= EXPLOREBOOK_MAX_TARGETS || rule_idx >= EXPLOREBOOK_MAX_RULES || status > EXPLORE_RULE_NOT_COUNTED) return;
     uint8_t current = explorebook_get_coverage(book, target_idx, rule_idx);
     if (coverage_rank(status) < coverage_rank(current)) return;
     uint8_t *slot = &book->coverage[target_idx][rule_idx >> 1];
     if ((rule_idx & 1u) == 0) {
-        *slot &= 0xF0u;
+        *slot &= COVERAGE_ODD_RULE;
         *slot |= status;
     } else {
-        *slot &= 0x0Fu;
+        *slot &= COVERAGE_EVEN_RULE;
         *slot |= high_nibbles[status];
     }
 }

@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/books/bankbook/src/bankbook_glue.h"
 
 typedef struct bankbook_lines_run {
@@ -23,10 +24,10 @@ static void bankbook_keep_texts(books_bankbook_line_set *line, ev_bytes *texts, 
     for (uint32_t place = 0; place < BANKBOOK_TEXTS; place++) {
         uint8_t problem = BANKBOOK_SKIPPED;
         if (texts[place].len == 0u) continue;
-        if (result->stopped_field == 0u) problem = bankbook_text_problem((uint8_t)(place + 1u), texts[place]);
+        if (result->stopped_field == 0u) problem = bankbook_text_problem(core_at_most_u8(place + 1u, UINT8_MAX), texts[place]);
         if (problem == BANKBOOK_VALID) continue;
         if (problem == BOOKS_BANKBOOK_REJECT_BAD_FIELD) {
-            result->stopped_field = (uint8_t)(place + 1u);
+            result->stopped_field = core_at_most_u8(place + 1u, UINT8_MAX);
             result->stopped_reason = problem;
         }
         *bankbook_length_of(line, place) = 0;

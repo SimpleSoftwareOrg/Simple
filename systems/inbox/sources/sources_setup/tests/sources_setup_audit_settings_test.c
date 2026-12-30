@@ -307,12 +307,12 @@ static void sources_setup_audit_t_telegram_bounds_accepted(ctest_t *test) {
     sources_settings_set settings;
     CHECK(test, sources_setup_audit_open(&sources_setup_audit_settings_bench));
     CHECK(test, sources_setup_audit_settings_allowed(test, "{\"source\":\"telegram\",\"period_s\":10,\"timeout_s\":0,\"limit\":1}"));
-    CHECK(test, telegram_in_poll_settings(sources_setup_bench_telegram(), &settings));
+    telegram_in_poll_settings(sources_setup_bench_telegram(), &settings);
     CHECK_EQ_U64(test, settings.period_s, 10U);
     CHECK_EQ_U64(test, settings.timeout_s, 0U);
     CHECK_EQ_U64(test, settings.limit, 1U);
     CHECK(test, sources_setup_audit_settings_allowed(test, "{\"source\":\"telegram\",\"period_s\":86400,\"timeout_s\":60,\"limit\":64}"));
-    CHECK(test, telegram_in_poll_settings(sources_setup_bench_telegram(), &settings));
+    telegram_in_poll_settings(sources_setup_bench_telegram(), &settings);
     CHECK_EQ_U64(test, settings.period_s, 86400U);
     CHECK_EQ_U64(test, settings.timeout_s, 60U);
     CHECK_EQ_U64(test, settings.limit, 64U);
@@ -322,11 +322,11 @@ static void sources_setup_audit_t_reviews_bounds_accepted(ctest_t *test) {
     sources_reviews_settings settings;
     CHECK(test, sources_setup_audit_open(&sources_setup_audit_settings_bench));
     CHECK(test, sources_setup_audit_settings_allowed(test, "{\"source\":\"reviews\",\"period_s\":60,\"cold_start_days\":0}"));
-    CHECK(test, reviews_in_poll_settings(sources_setup_bench_reviews(), &settings));
+    reviews_in_poll_settings(sources_setup_bench_reviews(), &settings);
     CHECK_EQ_U64(test, settings.period_s, 60U);
     CHECK_EQ_U64(test, settings.cold_start_days, 0U);
     CHECK(test, sources_setup_audit_settings_allowed(test, "{\"source\":\"reviews\",\"period_s\":86400,\"cold_start_days\":90}"));
-    CHECK(test, reviews_in_poll_settings(sources_setup_bench_reviews(), &settings));
+    reviews_in_poll_settings(sources_setup_bench_reviews(), &settings);
     CHECK_EQ_U64(test, settings.period_s, 86400U);
     CHECK_EQ_U64(test, settings.cold_start_days, 90U);
 }

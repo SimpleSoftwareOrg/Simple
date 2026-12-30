@@ -21,7 +21,7 @@ static sync_view_counts sync_view_website_counts(const outside_venue_venue *venu
     return (sync_view_counts){.waiting = tally.waiting, .failed = tally.failed};
 }
 
-sync_view_counts sync_view_counts_of(const sync_view_subject *subject, unsigned adapter) {
+sync_view_counts sync_view_counts_of(const sync_view_subject *subject, uint32_t adapter) {
     if (adapter == OUTSIDE_STATUS_ICASH) return sync_view_pos_counts(subject->money);
     if (adapter == OUTSIDE_STATUS_D1) return sync_view_website_counts(subject->venue);
     return (sync_view_counts){0, 0};

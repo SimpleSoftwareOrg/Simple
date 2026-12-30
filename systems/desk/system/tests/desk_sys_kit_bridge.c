@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/desk/system/tests/desk_sys_kit.h"
 
 static bool desk_kit_is_locked(const desk_sys_kit *kit) {
@@ -103,7 +104,7 @@ static void desk_kit_observe_lock(desk_sys_kit *kit, const ev_head *head, const 
         kit->landmark_passed_since_lock = 0u;
         kit->seen_passed_landmark = 0u;
         kit->gate_open_track = 0u;
-        (void)desk_sys_kit_enqueue(kit, WORK_GUEST_CONSOLE_LOCKED, payload, head->len);
+        testfit_sure(desk_sys_kit_enqueue(kit, WORK_GUEST_CONSOLE_LOCKED, payload, head->len));
     } else if (head->kind == GUEST_CONSOLE_UNLOCKED) {
         kit->lock_seen = 0u;
         if (kit->seen_passed_landmark != 0u) kit->landmark_passed_since_lock = 1u;
@@ -132,7 +133,7 @@ static void desk_kit_observe_guest(desk_sys_kit *kit, const ev_head *head, const
     } else if (head->kind == GUEST_CONSOLE_LANDMARK_WANTED) {
         memcpy(&kit->pending_landmark, payload, sizeof kit->pending_landmark);
         kit->has_pending_landmark = 1u;
-        (void)desk_sys_kit_enqueue(kit, WORK_GUEST_LANDMARK_WANTED, payload, head->len);
+        testfit_sure(desk_sys_kit_enqueue(kit, WORK_GUEST_LANDMARK_WANTED, payload, head->len));
     } else if (head->kind == GUEST_DRIVER_SCREEN_WANTED) {
         desk_kit_observe_screen_wanted(kit, head, payload);
     } else if (head->kind == GUEST_CLOCK_WAKE) {
@@ -144,17 +145,17 @@ static void desk_kit_observe_guest(desk_sys_kit *kit, const ev_head *head, const
 
 static void desk_kit_bridge_guest_reply(desk_sys_kit *kit, const ev_head *head, const unsigned char *payload) {
     if (head->kind == GUEST_INPUT_REFUSED) {
-        (void)desk_sys_kit_enqueue(kit, WORK_GUEST_INPUT_REFUSED, payload, head->len);
+        testfit_sure(desk_sys_kit_enqueue(kit, WORK_GUEST_INPUT_REFUSED, payload, head->len));
     } else if (head->kind == GUEST_SCREEN_FRAME) {
-        (void)desk_sys_kit_enqueue(kit, WORK_GUEST_SCREEN_FRAME, payload, head->len);
+        testfit_sure(desk_sys_kit_enqueue(kit, WORK_GUEST_SCREEN_FRAME, payload, head->len));
     } else if (head->kind == GUEST_SCREEN_REFUSED) {
-        (void)desk_sys_kit_enqueue(kit, WORK_GUEST_SCREEN_REFUSED, payload, head->len);
+        testfit_sure(desk_sys_kit_enqueue(kit, WORK_GUEST_SCREEN_REFUSED, payload, head->len));
     } else if (head->kind == GUEST_INPUT_DONE) {
-        (void)desk_sys_kit_enqueue(kit, WORK_GUEST_INPUT_DONE, payload, head->len);
+        testfit_sure(desk_sys_kit_enqueue(kit, WORK_GUEST_INPUT_DONE, payload, head->len));
     } else if (head->kind == GUEST_MONITOR_DOWN) {
-        (void)desk_sys_kit_enqueue(kit, WORK_GUEST_MONITOR_DOWN, payload, head->len);
+        testfit_sure(desk_sys_kit_enqueue(kit, WORK_GUEST_MONITOR_DOWN, payload, head->len));
     } else if (head->kind == GUEST_VM_EVENT) {
-        (void)desk_sys_kit_enqueue(kit, WORK_GUEST_VM_EVENT, payload, head->len);
+        testfit_sure(desk_sys_kit_enqueue(kit, WORK_GUEST_VM_EVENT, payload, head->len));
     }
 }
 
@@ -166,22 +167,22 @@ static void desk_kit_bridge_run_started(desk_sys_kit *kit, const unsigned char *
     guest_start.site_id = started.site_id;
     kit->counts.submit_in_run = 0u;
     kit->gate_open_track = 0u;
-    (void)desk_sys_kit_enqueue(kit, GUEST_INPUT_RUN_STARTED, &guest_start, sizeof guest_start);
+    testfit_sure(desk_sys_kit_enqueue(kit, GUEST_INPUT_RUN_STARTED, &guest_start, sizeof guest_start));
 }
 
 static void desk_kit_observe_work_input(desk_sys_kit *kit, const ev_head *head, const unsigned char *payload) {
     if (head->kind == WORK_GUEST_MOVE_WANTED) {
-        (void)desk_sys_kit_enqueue(kit, GUEST_INPUT_MOVE_WANTED, payload, head->len);
+        testfit_sure(desk_sys_kit_enqueue(kit, GUEST_INPUT_MOVE_WANTED, payload, head->len));
     } else if (head->kind == WORK_GUEST_CLICK_WANTED) {
         guest_input_click_wanted click;
         memcpy(&click, payload, sizeof click);
         desk_kit_record_submit(kit, click.flags);
-        (void)desk_sys_kit_enqueue(kit, GUEST_INPUT_CLICK_WANTED, payload, head->len);
+        testfit_sure(desk_sys_kit_enqueue(kit, GUEST_INPUT_CLICK_WANTED, payload, head->len));
     } else {
         guest_input_key_wanted key_ev;
         memcpy(&key_ev, payload, sizeof key_ev);
         desk_kit_record_submit(kit, key_ev.flags);
-        (void)desk_sys_kit_enqueue(kit, GUEST_INPUT_KEY_WANTED, payload, head->len);
+        testfit_sure(desk_sys_kit_enqueue(kit, GUEST_INPUT_KEY_WANTED, payload, head->len));
     }
 }
 
@@ -190,16 +191,16 @@ static void desk_kit_observe_work_req(desk_sys_kit *kit, const ev_head *head, co
         head->kind == WORK_GUEST_KEY_WANTED) {
         desk_kit_observe_work_input(kit, head, payload);
     } else if (head->kind == WORK_GUEST_TYPE_WANTED) {
-        (void)desk_sys_kit_enqueue(kit, GUEST_INPUT_TYPE_WANTED, payload, head->len);
+        testfit_sure(desk_sys_kit_enqueue(kit, GUEST_INPUT_TYPE_WANTED, payload, head->len));
     } else if (head->kind == WORK_GUEST_BLOB_TYPE_WANTED) {
-        (void)desk_sys_kit_enqueue(kit, GUEST_INPUT_BLOB_TYPE_WANTED, payload, head->len);
+        testfit_sure(desk_sys_kit_enqueue(kit, GUEST_INPUT_BLOB_TYPE_WANTED, payload, head->len));
     } else if (head->kind == WORK_GUEST_SCREEN_WANTED) {
-        (void)desk_sys_kit_enqueue(kit, GUEST_SCREEN_WANTED, payload, head->len);
+        testfit_sure(desk_sys_kit_enqueue(kit, GUEST_SCREEN_WANTED, payload, head->len));
     } else if (head->kind == WORK_RUN_STARTED) {
         desk_kit_bridge_run_started(kit, payload);
     } else if (head->kind == WORK_RUN_ENDED || head->kind == WORK_PAGE_RELEASE_WANTED) {
         guest_input_end_wanted end = {{0}};
-        (void)desk_sys_kit_enqueue(kit, GUEST_INPUT_END_WANTED, &end, sizeof end);
+        testfit_sure(desk_sys_kit_enqueue(kit, GUEST_INPUT_END_WANTED, &end, sizeof end));
     }
 }
 
@@ -256,7 +257,7 @@ static void desk_kit_observe_work_status(desk_sys_kit *kit, const ev_head *head,
     } else if (head->kind == WORK_STEP_STARTED) {
         kit->counts.steps_started += 1u;
     } else if (head->kind == WORK_GUEST_LANDMARK_CHECKED) {
-        (void)desk_sys_kit_enqueue(kit, GUEST_CONSOLE_LANDMARK_CHECKED, payload, head->len);
+        testfit_sure(desk_sys_kit_enqueue(kit, GUEST_CONSOLE_LANDMARK_CHECKED, payload, head->len));
     } else {
         desk_kit_observe_gate(kit, head->kind, payload);
     }

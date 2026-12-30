@@ -40,8 +40,8 @@ __attribute__((warn_unused_result)) unsigned char *keyring_emit_act_asked(ev_out
 __attribute__((warn_unused_result)) unsigned char *keyring_emit_opener_added(ev_out *out, const keyring_opener_added *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) bool keyring_emit_opener_removed(ev_out *out, const keyring_opener_removed *event);
 __attribute__((warn_unused_result)) bool keyring_emit_key_stale(ev_out *out, const keyring_key_stale *event);
-__attribute__((warn_unused_result)) bool keyring_emit_lock_wanted(ev_out *out, const keyring_book_lock_wanted *event);
-__attribute__((warn_unused_result)) bool keyring_emit_act_ended(ev_out *out, const acts_ended *event);
+void keyring_emit_lock_wanted(ev_out *out, const keyring_book_lock_wanted *event);
+void keyring_emit_act_ended(ev_out *out, const acts_ended *event);
 
 void keyring_on_opener_asked(const ev_view *view, const ev_head *head, const keyring_opener_asked *event, ev_out *out);
 void keyring_on_act_accepted(const ev_view *view, const ev_head *head, const acts_accepted *event, ev_out *out);
