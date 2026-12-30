@@ -9,6 +9,13 @@
 #include "systems/venue/staff/shifts/shifts.h"
 #include "tools/fill/fill_tables.h"
 
+static uint32_t used_contents(const void *state) {
+    const venue_calendar_content *content = state;
+    uint32_t used = 0;
+    for (uint32_t place = 0; place < VENUE_CALENDAR_CONTENT_ROWS; place++) used += content->entries[place].used != 0 ? 1u : 0u;
+    return used;
+}
+
 static const fill_table tables[] = {
     {"venue", "venue.people", "person", sizeof(venue_people_people), offsetof(venue_people_people, person),
      sizeof(((const venue_people_people *)0)->person[0]), sizeof(((const venue_people_people *)0)->person), FILL_PLACES, NULL},
@@ -18,8 +25,8 @@ static const fill_table tables[] = {
      sizeof(((const venue_calendar_calendar *)0)->series[0]), sizeof(((const venue_calendar_calendar *)0)->series), FILL_PLACES, NULL},
     {"venue", "venue.calendar", "brands", sizeof(venue_calendar_calendar), offsetof(venue_calendar_calendar, brands),
      sizeof(((const venue_calendar_calendar *)0)->brands[0]), sizeof(((const venue_calendar_calendar *)0)->brands), FILL_PLACES, NULL},
-    {"venue", "venue.calendar_content", "entries", sizeof(venue_calendar_content), offsetof(venue_calendar_content, entries),
-     sizeof(((const venue_calendar_content *)0)->entries[0]), sizeof(((const venue_calendar_content *)0)->entries), FILL_PLACES, NULL},
+    {.system = "venue", .state = "venue.calendar_content", .table = "entries", .state_bytes = sizeof(venue_calendar_content),
+     .room = VENUE_CALENDAR_CONTENT_ROWS, .kind = FILL_COUNTED, .count = used_contents},
     {"venue", "reservations.book", "records", sizeof(resv_book), offsetof(resv_book, records),
      sizeof(((const resv_book *)0)->records[0]), sizeof(((const resv_book *)0)->records), FILL_PLACES, NULL},
     {"venue", "reservations.book", "entries", sizeof(resv_book), offsetof(resv_book, entries),
