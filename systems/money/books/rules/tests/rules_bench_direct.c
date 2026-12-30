@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "systems/money/books/rules/src/rules_glue.h"
 #include "systems/money/books/rules/tests/rules_bench.h"
 
 enum { DIRECT_BYTES = 256, DIRECT_READS = 5 };
@@ -34,7 +35,6 @@ static void direct_reads(ev_view_read *reads) {
 }
 
 bool rules_bench_direct(const books_suggest *request, uint32_t read_count, books_answered *answered) {
-    static _Alignas(8) unsigned char payload[sizeof(books_suggest)];
     ev_view_read reads[DIRECT_READS];
     ev_view view = {.reads = reads, .read_count = read_count < DIRECT_READS ? read_count : DIRECT_READS,
                     .system = BENCH_SYSTEM};
@@ -43,8 +43,7 @@ bool rules_bench_direct(const books_suggest *request, uint32_t read_count, books
     direct_reads(reads);
     reserves = 0;
     commits = 0;
-    memcpy(payload, request, sizeof payload);
-    rules_module.handlers[0].handle(&view, &head, payload, &out);
+    rules_on_suggest(&view, &head, request, &out);
     if (commits != 1u || record_kind != BOOKS_ANSWERED_MATCH || record_length != sizeof *answered) return false;
     memcpy(answered, record, sizeof *answered);
     return true;

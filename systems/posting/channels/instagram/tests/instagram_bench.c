@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "rt/require.h"
+#include "systems/posting/channels/instagram/src/instagram_glue.h"
 #include "systems/posting/channels/instagram/tests/instagram_bench.h"
 #include "systems/posting/channels/chan_sends/tests/chan_sends_kit.h"
 #include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
@@ -323,6 +324,28 @@ static const unsigned char *host_blob(const ev_view *view, const unsigned char *
     return (const unsigned char *)host->blob.ptr;
 }
 
+typedef struct bench_dispatch_in {
+    const ev_module *module;
+    const ev_head *head;
+    const void *payload;
+} bench_dispatch_in;
+
+static bool bench_host_dispatch(const bench_dispatch_in *call, const ev_view *view, ev_out *out) {
+    if (call->module == &instagram_module && call->head->kind == CHANNELS_OUTCALL_GO) {
+        outcall_go event;
+        memcpy(&event, call->payload, sizeof event);
+        instagram_on_go(view, call->head, &event, out);
+        return true;
+    }
+    if (call->module == &instagram_2_module && call->head->kind == CHANNELS_OUTCALL_ANSWERED) {
+        outcall_answered event;
+        memcpy(&event, call->payload, sizeof event);
+        instagram_on_answered(view, call->head, &event, out);
+        return true;
+    }
+    return false;
+}
+
 bool bench_host_run_handler(bench_host *host, const ev_module *module, const ev_head *head, const void *payload) {
     ev_view_read reads[3] = {
         {.state = host->content, .bytes = host->content != NULL ? sizeof(posting_content_state) : 0},
@@ -332,25 +355,36 @@ bool bench_host_run_handler(bench_host *host, const ev_module *module, const ev_
     ev_view view = {.reads = reads, .read_count = 3, .tail = (const unsigned char *)host->tail.ptr,
                     .tail_bytes = bench_u32(host->tail.len), .blob = host_blob, .host = host};
     ev_out out = {.reserve = host_reserve, .commit = host_commit, .scratch = host_scratch, .host = host};
+    bench_dispatch_in call = {.module = module, .head = head, .payload = payload};
     host->count = 0;
     host->open = false;
     if (host->scratch_bytes == 0) host->scratch_bytes = sizeof host->scratch;
-    for (uint16_t idx = 0; idx < module->handler_count; idx++) {
-        if (module->handlers[idx].kind == head->kind) {
-            module->handlers[idx].handle(&view, head, payload, &out);
-            return true;
-        }
-    }
-    return false;
+    return bench_host_dispatch(&call, &view, &out);
+}
+
+static void bench_host_fold_item(void *state, const ev_head *head, const void *payload) {
+    channels_carousel_item_ready event;
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = (const unsigned char *)payload + fixed, .len = head->len - fixed};
+    memcpy(&event, payload, sizeof event);
+    instagram_calls_on_carousel_item_ready(state, head, &event, tail);
 }
 
 void bench_host_fold(const ev_module *module, void *state, const ev_head *head, const void *payload) {
-    for (uint16_t sidx = 0; sidx < module->selector_count; sidx++) {
-        const ev_selector *sel = &module->selectors[sidx];
-        for (uint16_t fidx = 0; fidx < sel->fold_count; fidx++) {
-            if (sel->folds[fidx].kind == head->kind) {
-                sel->folds[fidx].fold((unsigned char *)state + sel->offset, head, payload);
-            }
-        }
+    if (module != &instagram_2_module) return;
+    if (head->kind == CHANNELS_OUTCALL_GO) {
+        outcall_go event;
+        memcpy(&event, payload, sizeof event);
+        instagram_calls_on_go(state, head, &event);
+    } else if (head->kind == CHANNELS_OUTCALL_RESULT) {
+        outcall_result event;
+        memcpy(&event, payload, sizeof event);
+        instagram_calls_on_result(state, head, &event);
+    } else if (head->kind == EV_KIND_STARTED) {
+        ev_started event;
+        memcpy(&event, payload, sizeof event);
+        instagram_calls_on_started(state, head, &event);
+    } else if (head->kind == CHANNELS_CAROUSEL_ITEM_READY) {
+        bench_host_fold_item(state, head, payload);
     }
 }

@@ -21,7 +21,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/feedback_ask_bench.c", "tests/feedback_ask_seed.c"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/sim/testfit:testfit", "//lib/view/args:args"],
     headers = ["tests/feedback_ask_bench.h"],
     exported_deps = [
         ":feedback_ask",

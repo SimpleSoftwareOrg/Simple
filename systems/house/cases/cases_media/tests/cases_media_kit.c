@@ -1,3 +1,4 @@
+#include "systems/house/cases/cases_media/src/cases_media_glue.h"
 #include "systems/house/cases/cases_media/tests/cases_media_kit.h"
 
 #include <string.h>
@@ -10,16 +11,63 @@ void media_kit_hash(uint8_t hash[CASES_HASH_BYTES], uint8_t seed, uint32_t part)
     hash[CASES_HASH_BYTES - 1] = part & UINT8_MAX;
 }
 
+static void media_kit_fold_book(cases_media_book *state, const ev_head *head, const unsigned char *payload) {
+    if (head->kind == CASES_MEDIA_SET) {
+        cases_media_set event;
+        uint32_t fixed = sizeof event;
+        ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+        memcpy(&event, payload, sizeof event);
+        cases_media_book_on_media_set(state, head, &event, tail);
+    } else if (head->kind == CASES_ERASED) {
+        cases_erased event;
+        uint32_t fixed = sizeof event;
+        ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+        memcpy(&event, payload, sizeof event);
+        cases_media_book_on_erased(state, head, &event, tail);
+    }
+}
+
+static void media_kit_fold_desk_more(cases_media_desk *state, const ev_head *head, const unsigned char *payload) {
+    if (head->kind == CASES_MEDIA_SEEN) {
+        cases_media_seen event;
+        memcpy(&event, payload, sizeof event);
+        cases_media_desk_on_media_seen(state, head, &event);
+    } else if (head->kind == CASES_UPLOAD_SENT) {
+        upload_sent event;
+        memcpy(&event, payload, sizeof event);
+        cases_media_desk_on_upload_sent(state, head, &event);
+    } else if (head->kind == CASES_UPLOAD_REVOKED) {
+        upload_revoked event;
+        memcpy(&event, payload, sizeof event);
+        cases_media_desk_on_upload_revoked(state, head, &event);
+    }
+}
+
+static void media_kit_fold_desk(cases_media_desk *state, const ev_head *head, const unsigned char *payload) {
+    if (head->kind == EV_KIND_STARTED) {
+        ev_started event;
+        memcpy(&event, payload, sizeof event);
+        cases_media_desk_on_started(state, head, &event);
+    } else if (head->kind == CASES_UPLOAD_OPENED) {
+        cases_upload_opened event;
+        memcpy(&event, payload, sizeof event);
+        cases_media_desk_on_upload_opened(state, head, &event);
+    } else if (head->kind == CASES_MEDIA_SET) {
+        cases_media_set event;
+        uint32_t fixed = sizeof event;
+        ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+        memcpy(&event, payload, sizeof event);
+        cases_media_desk_on_media_set(state, head, &event, tail);
+    } else {
+        media_kit_fold_desk_more(state, head, payload);
+    }
+}
+
 void media_kit_fold(cases_media_state *state, uint16_t kind, const void *payload, uint32_t bytes) {
     ev_head head = {.len = bytes, .kind = kind, .seq = kit_seq, .time_us = MEDIA_KIT_TIME_US};
     kit_seq++;
-    for (uint16_t index = 0; index < cases_media_module.selector_count; index++) {
-        const ev_selector *selector = &cases_media_module.selectors[index];
-        void *place = (unsigned char *)state + selector->offset;
-        for (uint16_t fold = 0; fold < selector->fold_count; fold++) {
-            if (selector->folds[fold].kind == kind) selector->folds[fold].fold(place, &head, payload);
-        }
-    }
+    media_kit_fold_book(&state->book, &head, payload);
+    media_kit_fold_desk(&state->desk, &head, payload);
 }
 
 void media_kit_store(cases_media_state *state, const media_kit_item *item) {

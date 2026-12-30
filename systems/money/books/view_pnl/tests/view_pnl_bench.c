@@ -1,3 +1,4 @@
+#include "systems/money/books/view_pnl/src/view_pnl_glue.h"
 #include "systems/money/books/view_pnl/tests/view_pnl_bench.h"
 
 #include <stddef.h>
@@ -334,5 +335,5 @@ void vp_direct_run(const books_answered *answered, const vp_direct *given, vp_ca
     direct_without_scratch = given->without_scratch;
     out = (ev_out){.reserve = direct_reserve, .commit = direct_commit, .host = capture, .scratch = direct_scratch};
     fill_direct_reads(reads, given);
-    view_pnl_module.handlers[0].handle(&view, &head, (const unsigned char *)answered, &out);
+    view_pnl_on_answered(&view, &head, answered, &out);
 }

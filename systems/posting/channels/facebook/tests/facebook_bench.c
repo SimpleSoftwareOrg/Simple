@@ -1,3 +1,4 @@
+#include "systems/posting/channels/facebook/src/facebook_glue.h"
 #include "systems/posting/channels/facebook/tests/facebook_bench.h"
 
 #include <string.h>
@@ -194,11 +195,34 @@ static void *fb_scratch_fn(ev_out *evout, uint32_t *bytes) {
 }
 
 static void fold_fb_event(const ev_head *head, const unsigned char *payload) {
-    const ev_selector *sel = &facebook_module.selectors[0];
-    for (uint16_t idx = 0; idx < sel->fold_count; idx++) {
-        if (sel->folds[idx].kind == head->kind && head->len >= sel->folds[idx].least) {
-            sel->folds[idx].fold(&bench_state.book, head, payload);
-        }
+    if (head->kind == CHANNELS_OUTCALL_GO && head->len >= sizeof(outcall_go)) {
+        outcall_go event;
+        memcpy(&event, payload, sizeof event);
+        facebook_book_on_outcall_go(&bench_state.book, head, &event);
+    } else if (head->kind == CHANNELS_OUTCALL_ANSWERED && head->len >= sizeof(outcall_answered)) {
+        outcall_answered event;
+        memcpy(&event, payload, sizeof event);
+        facebook_book_on_outcall_answered(&bench_state.book, head, &event);
+    } else if (head->kind == CHANNELS_OUTCALL_DONE && head->len >= sizeof(outcall_done)) {
+        outcall_done event;
+        memcpy(&event, payload, sizeof event);
+        facebook_book_on_outcall_done(&bench_state.book, head, &event);
+    } else if (head->kind == EV_KIND_STARTED && head->len >= sizeof(ev_started)) {
+        ev_started event;
+        memcpy(&event, payload, sizeof event);
+        facebook_book_on_started(&bench_state.book, head, &event);
+    }
+}
+
+static void step_fb_handle(const ev_view *evview, const ev_head *head, const unsigned char *payload, ev_out *evout) {
+    if (head->kind == CHANNELS_OUTCALL_GO && head->len >= sizeof(outcall_go)) {
+        outcall_go event;
+        memcpy(&event, payload, sizeof event);
+        facebook_on_outcall_go(evview, head, &event, evout);
+    } else if (head->kind == CHANNELS_OUTCALL_ANSWERED && head->len >= sizeof(outcall_answered)) {
+        outcall_answered event;
+        memcpy(&event, payload, sizeof event);
+        facebook_on_outcall_answered(evview, head, &event, evout);
     }
 }
 
@@ -213,11 +237,7 @@ static bool step_fb(uint16_t kind, const unsigned char *payload, uint32_t len, u
     ev_out evout = {.reserve = fb_reserve_fn, .commit = fb_commit_fn, .scratch = fb_scratch_fn};
     if (!bench_opened) return false;
     bench_next_seq++; bench_cur_cause = head.seq; bench_out_used = 0;
-    for (uint16_t idx = 0; idx < facebook_module.handler_count; idx++) {
-        if (facebook_module.handlers[idx].kind == kind && len >= facebook_module.handlers[idx].least) {
-            facebook_module.handlers[idx].handle(&evview, &head, payload, &evout);
-        }
-    }
+    step_fb_handle(&evview, &head, payload, &evout);
     fold_fb_event(&head, payload);
     for (uint32_t idx = 0; idx < bench_out_used; idx++) fold_fb_event(&bench_out_heads[idx], bench_out_payloads[idx]);
     return true;

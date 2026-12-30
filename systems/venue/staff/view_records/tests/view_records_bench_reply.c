@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/sim/testfit/testfit.h"
+#include "systems/venue/staff/view_records/src/view_records_glue.h"
 #include "systems/venue/staff/view_records/tests/view_records_bench.h"
 
 enum { SENT_BYTES = STAFF_ANSWERED_RECORDS_BYTES + RB_TEXT_MAX + 16, SYSTEM_NUMBER = 1, STAFF_SLOT = 4 };
@@ -189,11 +190,9 @@ const rb_direct_run *rb_direct(const staff_answered_records *answered, const cha
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = run, .scratch = direct_scratch};
     ev_head head = {.len = STAFF_ANSWERED_RECORDS_BYTES + tail_bytes, .kind = STAFF_ANSWERED_RECORDS, .seq = 1,
                     .time_us = (direct_timed ? direct_now : scene_now()) * 1000000};
-    unsigned char payload[STAFF_ANSWERED_RECORDS_BYTES];
-    memcpy(payload, answered, sizeof payload);
     memset(run, 0, sizeof *run);
     run->with_scratch = with_scratch;
-    view_records_module.handlers[0].handle(&view, &head, payload, &out);
+    view_records_on_answered(&view, &head, answered, &out);
     return run;
 }
 

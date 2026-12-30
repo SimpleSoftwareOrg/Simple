@@ -1,3 +1,4 @@
+#include "systems/venue/staff/ask_labour/src/ask_labour_glue.h"
 #include "systems/venue/staff/ask_labour/tests/ask_labour_bench.h"
 #include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/shifts/tests/shifts_calendar.h"
@@ -260,13 +261,11 @@ void labour_bench_direct(const bench_scene_state *scene, const call_request *cal
     ev_view view = {.reads = reads, .read_count = book->without_state ? 0u : 4u, .tail = scene->tail,
                     .tail_bytes = scene->tail_bytes};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book, .scratch = direct_scratch};
-    unsigned char payload[CALL_REQUEST_BYTES];
     ev_head head = {.len = CALL_REQUEST_BYTES, .kind = STAFF_CALL_ASKED, .seq = 1, .time_us = scene->time_us};
     bool without_state = book->without_state;
     direct_reads(scene, reads);
-    memcpy(payload, call, sizeof payload);
     memset(book, 0, sizeof *book);
     book->without_state = without_state;
     book->scratch_bytes = scene->scratch_bytes;
-    ask_labour_module.handlers[0].handle(&view, &head, payload, &out);
+    ask_labour_on_call_asked(&view, &head, call, &out);
 }

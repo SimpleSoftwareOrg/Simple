@@ -12,10 +12,21 @@ uint8_t take_log[TURN_LOG];
 uint8_t take_held_log[TURN_LOG];
 uint32_t first_unoffered;
 uint32_t take_log_count;
-void (*fake_turn_hook)(void);
-void (*fake_take_hook)(void);
+uint64_t fake_turn_rewind_ms;
+bool fake_turn_count_watch;
+bool fake_take_push_bad;
+uint16_t fake_take_bad_act;
+drv_push_rc fake_take_bad_rc;
 
 enum { UNKNOWN_BASE = 1000000 };
+
+static void reset_hooks(void) {
+    fake_turn_rewind_ms = 0;
+    fake_turn_count_watch = false;
+    fake_take_push_bad = false;
+    fake_take_bad_act = 0;
+    fake_take_bad_rc = DRV_PUSHED;
+}
 
 void fake_reset(void) {
     memset(fake_drivers, 0, sizeof fake_drivers);
@@ -25,8 +36,7 @@ void fake_reset(void) {
     memset(take_held_log, 0, sizeof take_held_log);
     first_unoffered = 0;
     take_log_count = 0;
-    fake_turn_hook = NULL;
-    fake_take_hook = NULL;
+    reset_hooks();
     for (uint8_t index = 0; index < FIXTURE_DRIVERS; index++) {
         fake_driver *driver = &fake_drivers[index];
         driver->number = index;
@@ -89,6 +99,12 @@ static void check_first_offer(void) {
     if (!inbox_is_full(first->inlet.held_system)) first_unoffered++;
 }
 
+static void maybe_take_bad(fixture_ask *ask) {
+    if (!fake_take_push_bad) return;
+    evhost_input input = fx_input(TOCK, fake_take_bad_act, 1, ask);
+    fake_take_bad_rc = drv_inlet_push(&fake_drivers[0].inlet, &input);
+}
+
 static bool fake_take(void *self, const evhost_delivery *delivery) {
     fake_driver *driver = self;
     fixture_ask ask;
@@ -104,7 +120,7 @@ static bool fake_take(void *self, const evhost_delivery *delivery) {
         evhost_input input = fx_input(CALM, ACT_QUIET, UNKNOWN_BASE + delivery->head.seq, &ask);
         driver->last_push = drv_inlet_push(&driver->inlet, &input);
     }
-    if (fake_take_hook != NULL) fake_take_hook();
+    maybe_take_bad(&ask);
     if (driver->refuse_at == 0 || driver->seen_count != driver->refuse_at) return true;
     driver->seen[(driver->seen_count - 1u) % FAKE_SEEN].refused = true;
     return false;
@@ -149,7 +165,10 @@ static void flood(fake_driver *driver) {
 
 static void fake_turn(void *self, const drv_turn *turn) {
     fake_driver *driver = self;
-    if (driver->number == 0 && fake_turn_hook != NULL) fake_turn_hook();
+    if (driver->number == 0) {
+        if (fake_turn_rewind_ms != 0) fx_rewind(fake_turn_rewind_ms);
+        if (fake_turn_count_watch) fx_watch.checks++;
+    }
     driver->turns[driver->turn_count % FAKE_TURNS] = *turn;
     driver->turn_count++;
     if (turn_log_count < TURN_LOG) {

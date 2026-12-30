@@ -4,6 +4,8 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "systems/money/money/view_cash_write/src/view_cash_write_glue.h"
+
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/sim/testfit/testfit.h"
 #include "lib/view/rows/rows.h"
@@ -478,11 +480,9 @@ const cwb_direct_run *cwb_direct(const cwb_direct_spec *spec) {
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = run, .scratch = direct_scratch};
     ev_head head = {.len = MONEY_ANSWERED_WRITE_BYTES + spec->tail_bytes, .kind = MONEY_ANSWERED_CASH_WRITE, .seq = 1,
                     .time_us = now_us};
-    unsigned char payload[MONEY_ANSWERED_WRITE_BYTES];
-    memcpy(payload, spec->answered, sizeof payload);
     memset(run, 0, sizeof *run);
     run->with_scratch = spec->with_scratch;
-    view_cash_write_module.handlers[0].handle(&view, &head, payload, &out);
+    view_cash_write_on_answered_cash_write(&view, &head, spec->answered, &out);
     return run;
 }
 

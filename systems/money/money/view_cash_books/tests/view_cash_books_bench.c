@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "systems/money/money/view_cash_books/src/view_cash_books_glue.h"
+
 #include "lib/base/core/parse.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/sim/testfit/testfit.h"
@@ -300,11 +302,9 @@ void books_direct_run(const money_answered_cash_books *answered, const books_dir
     ev_view view = {.tail = (const unsigned char *)given->tail, .tail_bytes = given->tail_bytes, .reads = reads,
                     .read_count = SHARED_COUNT};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book, .scratch = direct_scratch};
-    unsigned char payload[MONEY_ANSWERED_BOOKS_BYTES];
     ev_head head = {.len = MONEY_ANSWERED_BOOKS_BYTES + given->tail_bytes, .kind = MONEY_ANSWERED_CASH_BOOKS, .seq = 1,
                     .time_us = 1};
-    memcpy(payload, answered, sizeof payload);
     memset(book, 0, sizeof *book);
     direct_without_scratch = given->without_scratch;
-    view_cash_books_module.handlers[0].handle(&view, &head, payload, &out);
+    view_cash_books_on_answered(&view, &head, answered, &out);
 }

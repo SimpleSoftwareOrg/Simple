@@ -1,4 +1,5 @@
 #include "lib/sim/testfit/testfit.h"
+#include "systems/demo_tally/counts/counts_view/src/counts_view_glue.h"
 #include "systems/demo_tally/counts/counts_view/tests/counts_view_bench.h"
 
 #include <string.h>
@@ -106,9 +107,7 @@ static void *direct_scratch(ev_out *out, uint32_t *bytes) {
 void counts_view_bench_direct(const counts_answered *answered, const char *tail, uint32_t tail_bytes, view_bench_book *book) {
     ev_view view = {.tail = (const unsigned char *)tail, .tail_bytes = tail_bytes};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book, .scratch = direct_scratch};
-    unsigned char payload[COUNTS_ANSWERED_BYTES];
     ev_head head = {.len = COUNTS_ANSWERED_BYTES + tail_bytes, .kind = COUNTS_ANSWERED, .seq = 1, .time_us = 1};
-    memcpy(payload, answered, sizeof payload);
     memset(book, 0, sizeof *book);
-    counts_view_module.handlers[0].handle(&view, &head, payload, &out);
+    counts_view_on_counts_answered(&view, &head, answered, &out);
 }

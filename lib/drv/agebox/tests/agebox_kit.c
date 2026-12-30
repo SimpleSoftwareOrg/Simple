@@ -204,8 +204,9 @@ agebox_rc agebox_kit_init(void) {
 void agebox_kit_pause(void *context, uint64_t milliseconds) {
     (void)context;
     simclock_advance(&agebox_kit.clock, milliseconds);
-    if (agebox_kit.on_pause != NULL) {
-        agebox_kit.on_pause();
+    if (agebox_kit.try_nested_open && agebox_kit.nested_rc == AGEBOX_OK) {
+        agebox_room inner = {agebox_kit.nested_bytes, agebox_kit.nested_cap, 0};
+        agebox_kit.nested_rc = agebox_open(&agebox_kit.box, core_str_from_cstr(agebox_kit_locked), &inner);
     }
 }
 

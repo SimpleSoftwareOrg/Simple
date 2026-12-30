@@ -1,3 +1,4 @@
+#include "systems/front/notify/notify_ask/src/notify_ask_glue.h"
 #include "systems/front/notify/notify_ask/tests/notify_ask_bench.h"
 
 #include <string.h>
@@ -14,7 +15,6 @@ static evplan_ref refs[REFS];
 static evplan_instance instances[INSTANCES];
 static bench_sink standard_sink;
 static _Alignas(16) unsigned char scratch_area[sizeof(notify_ask_scratch)];
-static _Alignas(8) unsigned char sent[SENT_BYTES];
 static _Alignas(8) unsigned char expected[BENCH_RECORD_BYTES];
 static const char internal_failure[] = "notifications are not available.";
 
@@ -168,8 +168,7 @@ void ask_bench_run(const bench_scene *scene, const call_request *call, bench_sin
     view.tail = scene->tail;
     view.tail_bytes = scene->tail_bytes;
     if (scene->without_list) view.read_count = 0;
-    memcpy(sent, call, sizeof *call);
-    notify_ask_module.handlers[0].handle(&view, &head, sent, &out);
+    notify_ask_on_call_request(&view, &head, call, &out);
 }
 
 const bench_sink *notify_ask_bench_ask(uint16_t tool, const char *arguments) {

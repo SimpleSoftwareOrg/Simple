@@ -27,6 +27,7 @@ c_library(
     name = "bench",
     srcs = ["tests/access_view_bench.c"],
     headers = ["tests/access_view_bench.h"],
+    deps = ["//lib/view/sight:sight"],
     exported_deps = [
         ":access_view",
         "//lib/base/core:core",

@@ -133,7 +133,6 @@ void net_give_at(net_conn *conn, uint64_t at_ms, const void *bytes, uint32_t len
 void net_end(net_conn *conn);
 void net_end_at(net_conn *conn, uint64_t at_ms);
 void net_reset_at(net_conn *conn, uint64_t at_ms);
-void net_clock_use(uint64_t (*now)(void), void (*advance)(uint64_t));
 void net_client_reads(net_conn *conn);
 __attribute__((warn_unused_result)) bool net_writable(const net_conn *conn);
 __attribute__((warn_unused_result)) bool net_readable(const net_conn *conn);

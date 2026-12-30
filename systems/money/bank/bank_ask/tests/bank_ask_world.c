@@ -2,6 +2,7 @@
 
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/sim/testfit/testfit.h"
+#include "systems/money/bank/bank_ask/src/bank_ask_glue.h"
 #include "systems/money/bank/bank_ask/tests/bank_ask_bench.h"
 
 enum { DAY_SECONDS = 86400, HOUR_SECONDS = 3600, MINUTE_SECONDS = 60, MICROSECONDS = 1000000 };
@@ -157,12 +158,10 @@ void bank_ask_bench_direct(const bench_scene *scene, const call_request *call, b
     ev_view view = {.reads = reads, .read_count = book->without_state ? 0u : 4u, .tail = scene->tail,
                     .tail_bytes = scene->tail_bytes};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book, .scratch = direct_scratch};
-    unsigned char payload[CALL_REQUEST_BYTES];
     ev_head head = {.len = CALL_REQUEST_BYTES, .kind = BANK_CALL_ASKED, .seq = 1, .time_us = scene->time_us};
     bool without_state = book->without_state;
-    memcpy(payload, call, sizeof payload);
     memset(book, 0, sizeof *book);
     book->without_state = without_state;
     book->scratch_bytes = scene->scratch_bytes;
-    bank_ask_module.handlers[0].handle(&view, &head, payload, &out);
+    bank_ask_on_call_asked(&view, &head, call, &out);
 }
