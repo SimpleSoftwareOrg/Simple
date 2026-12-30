@@ -156,7 +156,8 @@ static bool dw_cli_path_ok(const char *path, size_t len) {
 
 static bool dw_cli_add_hidden(disk_watch_args_t *args, uint8_t root_idx, const char *name, size_t len) {
     disk_watch_hidden_t *slot = NULL;
-    if (len == 0u || len > DISK_WATCH_NAME_MAX || memchr(name, '/', len) != NULL) {
+    uint8_t name_len = 0u;
+    if (len == 0u || len > DISK_WATCH_NAME_MAX || !core_narrow_u8(len, &name_len) || memchr(name, '/', len) != NULL) {
         return false;
     }
     if (args->hidden_count >= DISK_WATCH_HIDDEN_MAX) {
@@ -165,7 +166,7 @@ static bool dw_cli_add_hidden(disk_watch_args_t *args, uint8_t root_idx, const c
     slot = &args->hidden[args->hidden_count];
     args->hidden_count++;
     slot->root = root_idx;
-    slot->name_len = len & UINT8_MAX;
+    slot->name_len = name_len;
     memcpy(slot->name, name, len);
     slot->name[len] = '\0';
     return true;
