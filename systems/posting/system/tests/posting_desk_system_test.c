@@ -414,7 +414,7 @@ static void t_desk_sys_caller_isolation_both_directions(ctest_t *test) {
     CHECK_EQ_I64(test, desk_sys_step(EDITORIAL_POSTING_EDITOR_SET, &ed_ev, sizeof ed_ev, 0), EVSTEP_DONE);
     CHECK_EQ_I64(test, desk_sys_step(EDITORIAL_POSTING_APPROVER_SET, &ap_ev, sizeof ap_ev, 0), EVSTEP_DONE);
     for (uint16_t tool = 0u; tool < POSTING_TOOLS; tool++) {
-        desk_sys_ask(test, &(desk_sys_ask_spec){.slot = EDITORIAL_SCOPE, .tool = tool, .caller = CALL_CALLER_DESK, .person = DESK_SYS_WORKER, .args = "{}"});
+        desk_sys_ask(test, &(desk_sys_ask_spec){.slot = EDITORIAL_SCOPE, .tool = tool, .caller = CALL_CALLER_READER, .person = DESK_SYS_WORKER, .args = "{}"});
         CHECK(test, desk_sys_state.reply_err == 1u && strstr(desk_sys_state.reply_text, "only an active person") != NULL);
     }
     static const uint8_t bad_callers[4] = {1u, 2u, 3u, 5u};
