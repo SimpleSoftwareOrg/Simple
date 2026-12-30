@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # .github/ci/test.sh MODE OUT PATTERN...: build and test PATTERN for toolchains//:linux_MODE on the runner, every action run there
 # (.github/ci/local.buckconfig: no build cache). Run inside the worker image (in-image.sh). Everything but the test runs
-# (<name>_results) builds first with all processors; the test runs then build $TEST_JOBS at a time, so a test's fixed 10 s limit is not
-# spent waiting for a processor. The audits of the test programs (<name>_results[needed]: gate/rules/needed.bzl) have no such limit and build first,
+# (<name>_results) builds first with all processors; the test runs then build $TEST_JOBS at a time. A test's fixed 10 s do not
+# count the time it waits for a processor (gate/docs/ctest.md, "Time limits"), but its own waits for an answer do, so not all four are taken. The audits of the test programs (<name>_results[needed]: gate/rules/needed.bzl) have no such limit and build first,
 # too: beside the test runs, $TEST_JOBS at a time, they took up to three quarters of that time (docs/ci.md, "Shards by time"). PATTERN is a package or a target; a target that MODE cannot build is skipped, as it is in a package.
 # With TEST_REPORTS=off (ci.yml: a run that tests only what a change reaches) the gate's reports about the code (<name>_facts, <name>_structure) are not
 # built: no test reads them, the ratchet in checks-debt scans the changed packages itself, and a full run of main builds them all (docs/ci.md).
