@@ -39,6 +39,26 @@ static const timerow *a_call_with_every_part(void) {
     return reqtime_kit_close(conn);
 }
 
+static void t_somebody_waits_from_the_first_byte_to_the_last(ctest_t *test) {
+    CHECK(test, reqtime_kit_start(TIMEROW_CALL));
+    CHECK(test, reqtime_nobody_waits(&reqtime_kit_times));
+    reqtime_accepted(reqtime_kit_line, 0);
+    reqtime_accepted(reqtime_kit_line, REQTIME_CONNS - 1);
+    CHECK(test, reqtime_nobody_waits(&reqtime_kit_times));
+    reqtime_kit_take(REQTIME_CONNS - 1, ASKED);
+    CHECK(test, !reqtime_nobody_waits(&reqtime_kit_times));
+    reqtime_sending(reqtime_kit_line, REQTIME_CONNS - 1, core_str_from_cstr(ANSWER));
+    reqtime_sent(reqtime_kit_line, REQTIME_CONNS - 1, core_str_from_cstr(ANSWER_HEAD));
+    CHECK(test, !reqtime_nobody_waits(&reqtime_kit_times));
+    reqtime_sent(reqtime_kit_line, REQTIME_CONNS - 1, core_str_from_cstr("abcde"));
+    CHECK(test, reqtime_nobody_waits(&reqtime_kit_times));
+    reqtime_kit_take(0, ASKED);
+    CHECK(test, !reqtime_nobody_waits(&reqtime_kit_times));
+    reqtime_closing(reqtime_kit_line, 0);
+    CHECK(test, reqtime_nobody_waits(&reqtime_kit_times));
+    reqtime_kit_end();
+}
+
 static void t_every_microsecond_of_a_call_is_in_one_part(ctest_t *test) {
     const timerow *row;
     CHECK(test, reqtime_kit_start(TIMEROW_CALL));
@@ -404,6 +424,7 @@ static void t_a_tap_is_kept_with_the_time_at_which_it_was_told(ctest_t *test) {
 }
 
 CTEST_SUITE("reqtime_line",
+            {"somebody_waits_from_the_first_byte_to_the_last", t_somebody_waits_from_the_first_byte_to_the_last},
             {"the_number_is_the_first_byte_and_the_row_has_it", t_the_number_is_the_first_byte_and_the_row_has_it},
             {"no_two_requests_have_one_number", t_no_two_requests_have_one_number},
             {"a_clock_set_back_is_waited_for", t_a_clock_set_back_is_waited_for},
