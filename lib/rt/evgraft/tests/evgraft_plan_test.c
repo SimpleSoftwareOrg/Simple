@@ -177,6 +177,19 @@ static void t_evgraft_export_matches_and_refuses_mismatch(ctest_t *test) {
     CHECK_EQ_I64(test, evgraft_check_export(&bad, &report), EVGRAFT_ARG);
 }
 
+static void t_every_number_that_differs_is_refused(ctest_t *test) {
+    enum { NUMBERS = offsetof(evgraft_export, system) / sizeof(uint32_t) };
+    for (uint32_t place = 0; place < NUMBERS; place++) {
+        uint32_t numbers[NUMBERS];
+        evgraft_report report;
+        evgraft_export bad = evgraft_twin_export;
+        memcpy(numbers, &bad, sizeof numbers);
+        numbers[place] /= 2u;
+        memcpy(&bad, numbers, sizeof numbers);
+        CHECK_EQ_I64(test, evgraft_check_export(&bad, &report), EVGRAFT_EXPORT_MISMATCH);
+    }
+}
+
 CTEST_SUITE("evgraft_plan",
             {"a_second_copy_of_the_demo_system_builds_a_strict_plan",
              t_a_second_copy_of_the_demo_system_builds_a_strict_plan},
@@ -184,4 +197,5 @@ CTEST_SUITE("evgraft_plan",
              t_a_grown_catalog_is_reported_and_copies_the_new_entry},
             {"a_grown_library_of_two_subsystems_is_counted_once",
              t_a_grown_library_of_two_subsystems_is_counted_once},
-            {"evgraft_export_matches_and_refuses_mismatch", t_evgraft_export_matches_and_refuses_mismatch})
+            {"evgraft_export_matches_and_refuses_mismatch", t_evgraft_export_matches_and_refuses_mismatch},
+            {"every_number_that_differs_is_refused", t_every_number_that_differs_is_refused})
