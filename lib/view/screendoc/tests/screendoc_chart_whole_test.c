@@ -28,7 +28,8 @@ static void t_an_amount_that_may_be_an_estimate_has_no_chart(ctest_t *test) {
 static void t_what_a_chart_knows_does_not_speak_for_a_text(ctest_t *test) {
     static const char bare[] = "{\"id\":\"line\",\"component\":\"Text\",\"juiVerbatim\":true,"
                                "\"text\":{\"@call\":\"formatNumber\",\"args\":{\"value\":{\"@path\":\"spent_count\"}}}}";
-    static const char shown[] = "{\"id\":\"line\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiShown\":{\"@path\":\"known\"},"
+    static const char shown[] = "{\"id\":\"line\",\"component\":\"Column\",\"juiShown\":{\"@path\":\"known\"},\"children\":[\"dot\"]},"
+                                "{\"id\":\"dot\",\"component\":\"Text\",\"juiVerbatim\":true,"
                                 "\"text\":{\"@call\":\"formatNumber\",\"args\":{\"value\":{\"@path\":\"spent_count\"}}}}";
     CHECK(test, screendoc_kit_holds(whole_listed(whole_known, bare), "in words or in a condition: known"));
     CHECK_EQ_STR(test, whole_listed(whole_known, shown), "");
