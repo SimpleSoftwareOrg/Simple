@@ -1,8 +1,6 @@
 1	13	cyclomatic-complexity	//lib/base/core:buf_test	lib/base/core/tests/buf_test.c	t_put_u64_capacity_boundaries	{"limit":10}
 1	14	cyclomatic-complexity	//lib/base/core:str_test	lib/base/core/tests/str_test.c	t_eq_unequal_cases	{"limit":10}
 1	12	cyclomatic-complexity	//lib/base/core:str_test	lib/base/core/tests/str_test.c	t_starts_with	{"limit":10}
-1	12	cyclomatic-complexity	//lib/io/tls_stream:alert_test	lib/io/tls_stream/tests/kit_net.c	t_wait	{"limit":10}
-1	14	cyclomatic-complexity	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	config_ok	{"limit":10}
 1	33	function-length	//lib/base/core:buf_test	lib/base/core/tests/buf_test.c	t_put_u64_capacity_boundaries	{"limit":30}
 1	35	function-length	//lib/base/core:buf_truncate_test	lib/base/core/tests/buf_truncate_test.c	run_sequence	{"limit":30}
 1	22	function-length	//lib/base/core:core	lib/base/core/src/parse.c	core_parse_u64	{"limit":20}
@@ -11,14 +9,6 @@
 1	31	function-length	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	t_osal	{"limit":30}
 1	21	function-length	//lib/edge/access:kit	lib/edge/access/tests/edgekit_read.c	read_received	{"limit":20}
 1	22	function-length	//lib/fmt/hmac:hmac	lib/fmt/hmac/src/hmac.c	hmac_sha256	{"limit":20}
-1	35	function-length	//lib/io/tls_stream:alert_test	lib/io/tls_stream/tests/kit_net.c	t_wait	{"limit":30}
-1	32	function-length	//lib/io/tls_stream:eof_test	lib/io/tls_stream/tests/eof_test.c	truncated_handshake	{"limit":30}
-1	41	function-length	//lib/io/tls_stream:heap_test	lib/io/tls_stream/tests/heap_test.c	t_neighbouring_free_blocks_merge_and_an_exact_fit_is_reused	{"limit":30}
-1	26	function-length	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/bio.c	tls_bio_recv	{"limit":20}
-1	22	function-length	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/bio.c	tls_bio_send	{"limit":20}
-1	22	function-length	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	port_connect	{"limit":20}
-1	33	function-length	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	port_read	{"limit":20}
-1	30	function-length	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	port_write	{"limit":20}
 1	0	identifier-collision	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_glue.c	ask_close_emit_books_monthend_close	{"clashes":"ask_close_emit_books_monthend_confirm"}
 1	0	identifier-collision	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_glue.c	ask_close_emit_books_monthend_confirm	{"clashes":"ask_close_emit_books_monthend_close"}
 1	0	identifier-collision	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_glue.c	ask_close_emit_books_monthend_set_device	{"clashes":"ask_close_emit_books_monthend_set_supplier_class"}
@@ -111,9 +101,6 @@
 1	6	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	op_list	{"limit":4}
 1	5	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	op_read_all	{"limit":4}
 1	5	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/replace.c	posix_fs_op_replace	{"limit":4}
-1	6	parameter-count	//lib/io/tls_stream:cert_test	lib/io/tls_stream/tests/cert_test.c	run	{"limit":4}
-1	5	parameter-count	//lib/io/tls_stream:host_test	lib/io/tls_stream/tests/host_test.c	ask	{"limit":4}
-1	5	parameter-count	//lib/io/tls_stream:wall_bound_test	lib/io/tls_stream/tests/wall_bound_test.c	run	{"limit":4}
 1	5	parameter-count	//lib/rt/rawfile:rawfile_fixture	lib/rt/rawfile/tests/rawfile_fixture.c	tear_read_all	{"limit":4}
 1	6	parameter-count	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c	kfs_list	{"limit":4}
 1	5	parameter-count	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c	kfs_read_all	{"limit":4}
@@ -215,9 +202,6 @@
 1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_direct.c	members_bench_direct	{}
 1	33	statement-count	//lib/base/core:buf_truncate_test	lib/base/core/tests/buf_truncate_test.c	run_sequence	{"limit":30}
 1	31	statement-count	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	t_kfs	{"limit":30}
-1	35	statement-count	//lib/io/tls_stream:heap_test	lib/io/tls_stream/tests/heap_test.c	t_neighbouring_free_blocks_merge_and_an_exact_fit_is_reused	{"limit":30}
-1	24	statement-count	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	port_read	{"limit":20}
-1	21	statement-count	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	port_write	{"limit":20}
 2	0	unchecked-narrowing-cast	//lib/drv/https:https_fuzz_kit	lib/drv/https/tests/fuzz_net.c		{"cast":"to-enum","source":"unsigned char","target":"https_outcome"}
 1	0	unchecked-narrowing-cast	//lib/drv/root:root_kit	lib/drv/root/tests/fixture_run.c		{"cast":"to-enum","source":"unsigned int","target":"simfs_fault_kind_t"}
 1	0	unchecked-narrowing-cast	//lib/rt/evtest:evtest	lib/rt/evtest/src/evtest_need_state.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
