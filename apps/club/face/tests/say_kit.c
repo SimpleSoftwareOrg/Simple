@@ -2,7 +2,7 @@
 
 #include "apps/club/face/tests/say_kit_internal.h"
 
-enum { SAY_ARENA_BYTES = 4194304, SAY_PLACES = 512, SAY_PLACE_BYTES = 2048, SAY_SAID_BYTES = 8192, SAY_DEEP = 24, SAY_VISITS = 1024 };
+enum { SAY_ARENA_BYTES = 4194304, SAY_PLACES = 512, SAY_PLACE_BYTES = 8192, SAY_SAID_BYTES = 8192, SAY_DEEP = 24, SAY_VISITS = 1024 };
 
 typedef struct say_visit {
     const json_value_t *name;
@@ -25,6 +25,7 @@ static core_arena_t say_arena;
 static core_buf_t say_out;
 static const char *say_why;
 static uint32_t say_places_used;
+static bool say_tones;
 
 void say_wrong(const char *why) {
     if (say_why == NULL) say_why = why;
@@ -109,10 +110,15 @@ static void say_wait_inside(say_drawing *drawing, const json_value_t *part, say_
 }
 
 static void say_draw_text(const json_value_t *part, const say_row *scene) {
+    core_str_t tone = {0};
     say_value text = say_compute(say_get(part, "text"), scene);
     if (text.sort != SAY_TEXT && text.sort != SAY_NONE) say_wrong("a text that is none");
     if (text.text.len == 0) return;
     if (core_buf_len(&say_out) > 0) core_buf_put_char(&say_out, '|');
+    if (say_tones && json_get_str(say_get(part, "juiTone"), &tone)) {
+        core_buf_put_str(&say_out, tone);
+        core_buf_put_char(&say_out, ':');
+    }
     core_buf_put_str(&say_out, text.text);
 }
 
@@ -149,4 +155,11 @@ const char *say_kit_said(const char *document, const char *data) {
     say_draw(&say_drawn);
     if (core_buf_overflow(&say_out)) return "too many words";
     return say_why == NULL ? core_buf_cstr(&say_out) : say_why;
+}
+
+const char *say_kit_toned(const char *document, const char *data) {
+    say_tones = true;
+    const char *said = say_kit_said(document, data);
+    say_tones = false;
+    return said;
 }

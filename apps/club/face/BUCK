@@ -200,6 +200,10 @@ c_library(
     deps = ["//lib/base/core:core", "//lib/fmt/eutime:eutime", "//lib/fmt/jdom:jdom", "//lib/fmt/jw:jw"],
 )
 
+c_test(name = "say_rules_test", srcs = ["tests/say_rules_test.c"], deps = [":say_kit"])
+
+c_test(name = "face_money_words_test", srcs = ["tests/face_money_words_test.c"], deps = [":day_kit", ":say_kit", "//lib/base/core:core"])
+
 c_test(name = "face_night_words_test", srcs = ["tests/face_night_words_test.c"], deps = [":day_kit", ":say_kit"])
 
 c_test(name = "face_bar_words_test", srcs = ["tests/face_bar_words_test.c"], deps = [":day_kit", ":say_kit"])
