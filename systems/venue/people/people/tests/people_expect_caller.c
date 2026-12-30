@@ -37,18 +37,9 @@ static uint8_t add_problem(const model_case *input, uint32_t *holder) {
     return input->people->n_people >= PEOPLE_CAP ? PEOPLE_REJECT_FULL : 0;
 }
 
-static void add_caller(const model_case *input, uint64_t conn, model_output *output) {
-    uint32_t holder = 0;
-    uint8_t reason = add_problem(input, &holder);
-    uint32_t person = input->people->n_people + 1u;
-    people_rejected rejected = {.holder = holder, .request = PEOPLE_REQUEST_CALLER, .reason = reason};
+static void emit_added_caller(const model_case *input, uint64_t conn, model_output *output, uint32_t person) {
     people_added added = {.person = person, .email_bytes = testfit_u16(input->first.bytes)};
     model_span shown = input->second;
-    if (reason != 0) {
-        rigor_require(people_model_push(output, PEOPLE_REJECTED, &rejected, sizeof rejected) != NULL);
-        push_refused(output, conn, &input->first, CALLER_NOT_ADDED);
-        return;
-    }
     if (shown.bytes == 0) {
         while (shown.bytes < input->first.bytes && input->first.text[shown.bytes] != '@') shown.bytes++;
         memcpy(shown.text, input->first.text, shown.bytes);
@@ -58,6 +49,19 @@ static void add_caller(const model_case *input, uint64_t conn, model_output *out
     model_append(output, &shown);
     model_append(output, &input->first);
     push_known(output, conn, person, &input->first);
+}
+
+static void add_caller(const model_case *input, uint64_t conn, model_output *output) {
+    uint32_t holder = 0;
+    uint8_t reason = add_problem(input, &holder);
+    uint32_t person = input->people->n_people + 1u;
+    people_rejected rejected = {.holder = holder, .request = PEOPLE_REQUEST_CALLER, .reason = reason};
+    if (reason != 0) {
+        rigor_require(people_model_push(output, PEOPLE_REJECTED, &rejected, sizeof rejected) != NULL);
+        push_refused(output, conn, &input->first, CALLER_NOT_ADDED);
+        return;
+    }
+    emit_added_caller(input, conn, output, person);
 }
 
 void model_ask(const model_case *input, uint64_t conn, model_output *output) {
