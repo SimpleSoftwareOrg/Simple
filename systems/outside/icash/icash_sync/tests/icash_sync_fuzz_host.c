@@ -43,7 +43,7 @@ static bool seed_money(void) {
 }
 
 static void build_worlds(void) {
-    need(bench_reset());
+    need(icash_sync_bench_reset());
     worlds_money[0] = *bench_money();
     worlds_venue[0] = *icash_sync_bench_venue();
     need(seed_money());
@@ -128,7 +128,7 @@ static void split_wakes(void) {
     output_count = kept;
 }
 
-uint32_t fuzz_wakes(clock_wake *first) {
+uint32_t icash_sync_fuzz_wakes(clock_wake *first) {
     if (wake_count > 0) *first = wakes[0];
     return wake_count;
 }
@@ -137,7 +137,7 @@ const outside_money_money *fuzz_host_money(void) {
     return &worlds_money[world];
 }
 
-const outside_venue_venue *fuzz_host_venue(void) {
+const outside_venue_venue *icash_sync_fuzz_host_venue(void) {
     return &worlds_venue[world];
 }
 

@@ -110,7 +110,7 @@ static bool bench_open(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-bool bench_reset(void) {
+bool icash_sync_bench_reset(void) {
     refusing = false;
     bench_now_s = BENCH_EVENING;
     bench_starts = 0;
@@ -138,7 +138,7 @@ const outside_venue_venue *icash_sync_bench_venue(void) {
     return evtest_state(&kit.bench, "outside.venue", NULL);
 }
 
-bool bench_preset(const icash_sync_sync *image) {
+bool icash_sync_bench_preset(const icash_sync_sync *image) {
     return evtest_kit_preset(&kit, "icash.sync", image, sizeof *image) == EVTEST_OK;
 }
 
@@ -160,12 +160,12 @@ static evtest_event event_of(uint16_t kind, const void *bytes, uint32_t length, 
     return event;
 }
 
-evtest_rc bench_fold(uint16_t kind, const void *bytes, uint32_t length, bool stored) {
+evtest_rc icash_sync_bench_fold(uint16_t kind, const void *bytes, uint32_t length, bool stored) {
     evtest_event event = event_of(kind, bytes, length, stored);
     return evtest_kit_fold(&kit, &event);
 }
 
-evtest_rc bench_deliver(uint16_t kind, const void *bytes, uint32_t length, bool stored) {
+evtest_rc icash_sync_bench_deliver(uint16_t kind, const void *bytes, uint32_t length, bool stored) {
     evtest_event event = event_of(kind, bytes, length, stored);
     return evtest_kit_deliver(&kit, &event);
 }
@@ -198,7 +198,7 @@ uint16_t icash_sync_bench_output_kind(uint32_t index) {
     return head.kind;
 }
 
-bool bench_output(uint16_t kind, void *into, uint32_t length) {
+bool icash_sync_bench_output(uint16_t kind, void *into, uint32_t length) {
     ev_head head = {0};
     const unsigned char *payload = NULL;
     for (uint32_t index = 0; index < icash_sync_bench_outputs(); index++) {

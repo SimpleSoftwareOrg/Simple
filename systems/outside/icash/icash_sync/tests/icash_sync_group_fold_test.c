@@ -34,18 +34,18 @@ static bool list_ends(uint32_t offset, uint32_t rows, uint32_t total) {
     image = *state();
     image.operation = ICASH_SYNC_OPERATION_NONE;
     icash_sync_bench_at(BENCH_EVENING + 1);
-    return bench_preset(&image) && start(ICASH_OP_GROUPS, offset) && finish_page(ICASH_DONE_END, rows, total);
+    return icash_sync_bench_preset(&image) && start(ICASH_OP_GROUPS, offset) && finish_page(ICASH_DONE_END, rows, total);
 }
 
 static void t_a_first_group_page_starts_the_pull_in_the_group_phase(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     image = *state();
     image.pull_wanted = 1;
     image.pull_offset = 300;
     image.pull_phase = ICASH_SYNC_PHASE_ITEMS;
     image.skipped = 4;
     image.sort_off = 1;
-    CHECK(test, bench_preset(&image) && start(ICASH_OP_GROUPS, 0));
+    CHECK(test, icash_sync_bench_preset(&image) && start(ICASH_OP_GROUPS, 0));
     CHECK_EQ_U64(test, state()->pull_active, 1);
     CHECK_EQ_U64(test, state()->pull_phase, ICASH_SYNC_PHASE_GROUPS);
     CHECK_EQ_U64(test, state()->pull_wanted, 0);
@@ -56,11 +56,11 @@ static void t_a_first_group_page_starts_the_pull_in_the_group_phase(ctest_t *tes
 }
 
 static void t_a_complete_list_marks_the_groups_listed_and_turns_to_items(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     image = *state();
     image.sort_off = 1;
     image.groups_before_push = 1;
-    CHECK(test, bench_preset(&image) && start(ICASH_OP_GROUPS, 0));
+    CHECK(test, icash_sync_bench_preset(&image) && start(ICASH_OP_GROUPS, 0));
     icash_sync_bench_at(BENCH_EVENING + 1);
     CHECK(test, finish_page(ICASH_DONE_END, 20, 20));
     CHECK_EQ_U64(test, state()->groups_listed, 1);
@@ -78,14 +78,14 @@ static void t_a_complete_list_marks_the_groups_listed_and_turns_to_items(ctest_t
 static void t_the_item_pages_keep_what_the_group_list_skipped(ctest_t *test) {
     icash_done done = page(ICASH_DONE_END, 20, 20);
     done.skipped = 2;
-    CHECK(test, bench_reset() && start(ICASH_OP_GROUPS, 0) && bench_finish(&done, OUTCALL_OUTCOME_OK));
+    CHECK(test, icash_sync_bench_reset() && start(ICASH_OP_GROUPS, 0) && bench_finish(&done, OUTCALL_OUTCOME_OK));
     CHECK(test, start(ICASH_OP_ITEMS, 0));
     CHECK_EQ_U64(test, state()->skipped, 2);
     CHECK_EQ_U64(test, state()->pull_phase, ICASH_SYNC_PHASE_ITEMS);
 }
 
 static void t_a_short_page_below_the_total_is_continued_at_its_end(ctest_t *test) {
-    CHECK(test, bench_reset() && start(ICASH_OP_GROUPS, 0) && finish_page(ICASH_DONE_UNSORTED, 30, 50));
+    CHECK(test, icash_sync_bench_reset() && start(ICASH_OP_GROUPS, 0) && finish_page(ICASH_DONE_UNSORTED, 30, 50));
     CHECK_EQ_U64(test, state()->pull_phase, ICASH_SYNC_PHASE_GROUPS);
     CHECK_EQ_U64(test, state()->pull_offset, 30);
     CHECK_EQ_U64(test, state()->pull_prev, 70);
@@ -98,10 +98,10 @@ static void t_a_short_page_below_the_total_is_continued_at_its_end(ctest_t *test
 }
 
 static void t_a_list_without_a_valid_total_concludes_nothing(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     image = *state();
     image.groups_before_push = 1;
-    CHECK(test, bench_preset(&image) && list_ends(0, 20, 0));
+    CHECK(test, icash_sync_bench_preset(&image) && list_ends(0, 20, 0));
     CHECK_EQ_U64(test, state()->groups_listed, 0);
     CHECK_EQ_U64(test, state()->groups_before_push, 1);
     CHECK_EQ_U64(test, state()->pull_phase, ICASH_SYNC_PHASE_ITEMS);
@@ -110,17 +110,17 @@ static void t_a_list_without_a_valid_total_concludes_nothing(ctest_t *test) {
 }
 
 static void t_an_empty_list_neither_lists_nor_clears_a_lost_add(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     image = *state();
     image.groups_before_push = 1;
-    CHECK(test, bench_preset(&image) && list_ends(0, 0, 0));
+    CHECK(test, icash_sync_bench_preset(&image) && list_ends(0, 0, 0));
     CHECK_EQ_U64(test, state()->groups_listed, 0);
     CHECK_EQ_U64(test, state()->groups_before_push, 1);
     CHECK_EQ_U64(test, state()->pull_phase, ICASH_SYNC_PHASE_ITEMS);
 }
 
 static void t_the_group_list_stops_after_two_hundred_rows(ctest_t *test) {
-    CHECK(test, bench_reset() && start(ICASH_OP_GROUPS, 0) && finish_page(0, 100, 500));
+    CHECK(test, icash_sync_bench_reset() && start(ICASH_OP_GROUPS, 0) && finish_page(0, 100, 500));
     CHECK_EQ_U64(test, state()->pull_phase, ICASH_SYNC_PHASE_GROUPS);
     CHECK(test, start(ICASH_OP_GROUPS, 100) && finish_page(0, 100, 500));
     CHECK_EQ_U64(test, state()->pull_phase, ICASH_SYNC_PHASE_ITEMS);
@@ -131,7 +131,7 @@ static void t_the_group_list_stops_after_two_hundred_rows(ctest_t *test) {
 
 static bool fail_groups(uint8_t outcome, uint8_t answer) {
     icash_done done = bench_done(answer, 0, 0);
-    if (!bench_reset() || !start(ICASH_OP_GROUPS, 0) || !finish_page(0, 100, 300)) return false;
+    if (!icash_sync_bench_reset() || !start(ICASH_OP_GROUPS, 0) || !finish_page(0, 100, 300)) return false;
     icash_sync_bench_at(BENCH_EVENING + 10);
     return start(ICASH_OP_GROUPS, 100) && bench_finish(&done, outcome);
 }
@@ -170,13 +170,13 @@ static void t_other_group_list_failures_ask_the_same_page_again(ctest_t *test) {
 static void t_a_category_write_that_succeeds_wants_a_pull(ctest_t *test) {
     icash_done done = bench_done(ICASH_ANSWER_CHANGE_DONE, 0, 0);
     icash_done refused = bench_done(ICASH_ANSWER_CHANGE_REFUSED, 0, 0);
-    CHECK(test, bench_reset() && start(ICASH_OP_GROUP_ADD, 0) && bench_finish(&done, OUTCALL_OUTCOME_OK));
+    CHECK(test, icash_sync_bench_reset() && start(ICASH_OP_GROUP_ADD, 0) && bench_finish(&done, OUTCALL_OUTCOME_OK));
     CHECK_EQ_U64(test, state()->pull_wanted, 1);
     CHECK_EQ_I64(test, state()->last_ok_utc, BENCH_EVENING);
     image = *state();
     image.pull_wanted = 0;
     icash_sync_bench_at(BENCH_EVENING + 1);
-    CHECK(test, bench_preset(&image) && start(ICASH_OP_GROUP_UPDATE, 0));
+    CHECK(test, icash_sync_bench_preset(&image) && start(ICASH_OP_GROUP_UPDATE, 0));
     CHECK(test, bench_finish(&refused, OUTCALL_OUTCOME_REFUSED));
     CHECK_EQ_U64(test, state()->pull_wanted, 1);
     CHECK_EQ_U64(test, state()->last_outcome, OUTCALL_OUTCOME_REFUSED);
@@ -185,10 +185,10 @@ static void t_a_category_write_that_succeeds_wants_a_pull(ctest_t *test) {
 
 static bool end_category_write(uint16_t operation, uint8_t note, uint8_t outcome) {
     icash_ended ended;
-    if (!bench_reset()) return false;
+    if (!icash_sync_bench_reset()) return false;
     image = *state();
     image.groups_listed = 1;
-    if (!bench_preset(&image) || !start(operation, 0)) return false;
+    if (!icash_sync_bench_preset(&image) || !start(operation, 0)) return false;
     ended = icash_sync_bench_ending(note, outcome, NULL);
     icash_sync_bench_at(BENCH_EVENING + 5);
     return icash_sync_bench_ended(&ended);
@@ -229,9 +229,9 @@ static void t_a_stale_category_write_waits_for_a_fresh_list(ctest_t *test) {
 }
 
 static bool twice_is_once(uint16_t kind, const void *bytes, uint32_t length) {
-    if (bench_fold(kind, bytes, length, false) != EVTEST_OK) return false;
+    if (icash_sync_bench_fold(kind, bytes, length, false) != EVTEST_OK) return false;
     before = *state();
-    if (bench_fold(kind, bytes, length, false) != EVTEST_OK) return false;
+    if (icash_sync_bench_fold(kind, bytes, length, false) != EVTEST_OK) return false;
     return memcmp(&before, state(), sizeof before) == 0;
 }
 
@@ -241,7 +241,7 @@ static void t_every_new_row_applied_twice_is_once(ctest_t *test) {
     icash_started started = {.call = 1, .operation = ICASH_OP_GROUPS};
     icash_ended ended;
     memcpy(started.arg, &arg, sizeof started.arg);
-    CHECK(test, bench_reset() && twice_is_once(ICASH_STARTED, &started, sizeof started));
+    CHECK(test, icash_sync_bench_reset() && twice_is_once(ICASH_STARTED, &started, sizeof started));
     ended = icash_sync_bench_ending(ICASH_NOTE_NONE, OUTCALL_OUTCOME_OK, &done);
     CHECK(test, twice_is_once(ICASH_ENDED, &ended, sizeof ended));
     started.call = 2;
