@@ -1316,16 +1316,6 @@ jobs:
         with:
           name: clubd-main
           path: ${{ runner.temp }}/clubd
-      - name: The same commit as a program and an application of its own, when this run signed them (else deploy.sh judges)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          for wait in 0 10 30; do
-            sleep "$wait"
-            gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n club-app-main -D "$RUNNER_TEMP/clubd/app" > /dev/null 2>&1 && exit 0
-            rm -rf "$RUNNER_TEMP/clubd/app"
-          done
-          echo "this run has no club-app-main"
       - name: Deploy the merge queue's clubd, attested for main, to production (forced command on the VM)
         id: deploy
         env:
@@ -1367,16 +1357,6 @@ jobs:
         with:
           name: clubd-main
           path: ${{ runner.temp }}/clubd
-      - name: The same commit as a program and an application of its own, when this run signed them (else deploy.sh judges)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          for wait in 0 10 30; do
-            sleep "$wait"
-            gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n club-app-main -D "$RUNNER_TEMP/clubd/app" > /dev/null 2>&1 && exit 0
-            rm -rf "$RUNNER_TEMP/clubd/app"
-          done
-          echo "this run has no club-app-main"
       - name: Deploy the same clubd once more (forced command on the VM); unreachable from here too opens the issue
         env:
           GH_TOKEN: ${{ github.token }}

@@ -3,7 +3,7 @@
 # line of the VM's forced command (simple-private deploy/vm/clubd-deploy-root) stands for: 0 deployed, 3 refused, 4 blocked,
 # 5 rolled back with the old binary healthy and watched, 6 rolled back but the old binary's watch or pulls failed, 7 rolled back and
 # the old binary is not healthy, 8 busy, 9 a line it does not understand, 10 deployed but the page is not right. Only a well-formed line counts: an unknown or malformed line
-# is 9 (a failure), never 0. superseded (a newer pair took its place on the VM) is 0 with superseded_by=<commit>. The fields are matched as words, so `old_watch=ok` is not read as `watch=ok`.
+# is 9 (a failure), never 0. superseded (a newer pair took its place on the VM) is 0 with superseded_by=<commit>, or - when the VM cannot name it. The fields are matched as words, so `old_watch=ok` is not read as `watch=ok`.
 #   deployed     reason=already_live; or reason=ok with watch=ok and pulls=ok|unchecked (pulls=ok may come with skipped=<a,b>)
 #                With page=off (nobody answers on the page's port) or page=open (it answers without a sign-in) that is 10; page=ok,
 #                page=unchecked (see page_note) and no page= at all (a deployer or settings without a page) are 0; any other word is 9.
@@ -87,9 +87,15 @@ an earlier run was interrupted in phase [a-z_]+ \(new @S, old @S\)
 clubd\.prev opens the live data: put back
 clubd\.prev does not open the live data \(code @N\): the new binary stays; a person must look
 received the pair of commit @C: program @S, application @S, @N merges
-way=(attach|stop) why=[a-z_]+: [a-z][a-z ,;()_]*
+way=attach why=same_host: the program that runs stays, only its application is exchanged
+way=attach why=host_waits: the program that runs takes this application and stays; the newer program waits
+way=stop why=first_app: the program that runs has no application of its own yet
+way=stop why=host_needed: the program that runs does not take this application \((version|room|words|other)\)
+way=stop why=host_now: the release says that its program must not wait
+way=stop why=host_waited: a newer program waited for the morning
 another deploy runs: this one waits on the server and goes in after it, unless a newer one comes
 its turn
+ended while it waited for its turn: it is started again
 an earlier run was cut off and is put right: this one begins again
 the newer program does not go in: the application is sent to the one that runs
 the running program is @N merges behind; a newer one waits since [0-9-]{10}
@@ -220,7 +226,7 @@ result_code() {
         { [ "$pulls" = ok ] || [ "$pulls" = unchecked ]; }; then page_code "$line"
       else echo 9
       fi ;;
-    result=superseded) [[ "$(field "$line" superseded_by || true)" =~ ^[0-9a-f]{40}$ ]] && echo 0 || echo 9 ;;
+    result=superseded) [[ "$(field "$line" superseded_by || true)" =~ ^([0-9a-f]{40}|-)$ ]] && echo 0 || echo 9 ;;
     result=blocked) [ -n "$reason" ] && echo 4 || echo 9 ;;
     result=refused)
       if [ "$reason" = busy ]; then echo 8

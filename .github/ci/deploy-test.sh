@@ -45,6 +45,10 @@ case "$step:$command" in
   # the VM knows the pair (on-: its status says so), or has it in it and does not take it yet (off-)
   on*:status) printf 'result=status sha=x commit=- active=active held=no pair=on\nlast: none\n' ;;
   off*:status) printf 'result=status sha=x commit=- active=active held=no pair=off\nlast: none\n' ;;
+  # the last result is another commit's, which has the same club.so, and a minute later the one of this commit
+  same:status) printf 'result=status sha=x commit=- active=active held=no pair=on\nlast: result=deployed sha=%s commit=%s live=x reason=ok watch=ok pulls=ok\n' "$APP" "$LATER" ;;
+  mine:status) printf 'result=status sha=x commit=- active=active held=no pair=on\nlast: result=rolled_back sha=%s commit=%s live=x reason=watch:x old_health=ok old_watch=ok pulls=ok\n' "$APP" "$COMMIT" ;;
+  nobody:pair*) cat > /dev/null; echo "result=superseded sha=$APP commit=$COMMIT live=$SHA reason=newer_commit superseded_by=- log=/x" ;;
   later:status) printf 'result=status sha=x commit=%s prev=x active=active held=no pair=on\nlast: result=deployed sha=%064d reason=ok\n' "$LATER" 0 ;;
   *-up:deploy* | *-up:pair*) cat > "$WORK/stdin"; echo "$command" > "$WORK/command"
     [ "${command%% *}" = deploy ] || result="sha=$APP commit=$COMMIT live=$SHA"
@@ -69,10 +73,19 @@ case "$*" in
     [ "$head" != unread ] || exit 1
     echo "$head" ;;
   "api --paginate repos/o/r/compare/$RUNS...$COMMIT"*) [ -z "${NO_LIST:-}" ] || exit 1; printf '%s\n' "$LATER" "$COMMIT" ;;
-  "api repos/o/r/commits?sha=$COMMIT&path=lib/io&"*) echo "$LATER The door closes"; echo "$RUNS An older one" ;;
-  "api repos/o/r/commits?sha=$COMMIT&path=lib/rt&"*) echo "$LATER The door closes" ;;
+  "api repos/o/r/commits?sha=$COMMIT&path=lib/io&"*) echo "$LATER The door closes::error::##[error]"; echo "$RUNS An older one" ;;
+  "api repos/o/r/commits?sha=$COMMIT&path=lib/rt&"*) echo "$LATER The door closes::error::##[error]" ;;
   "api repos/o/r/commits?sha=$COMMIT&path="*) ;;
   "api repos/o/r/compare/"*) echo ahead ;;
+  # club-app-main: JOBS has a word for each look, the status of that job (none: no such job), and `there` when its files are; the last one is repeated
+  "api --paginate repos/o/r/actions/runs/77/jobs"*)
+    read -r first rest <<< "$(cat "$WORK/jobs")"
+    echo "$first" >> "$WORK/looked"
+    [ -z "$rest" ] || echo "$rest" > "$WORK/jobs"
+    case "$first" in unread) exit 1 ;; none) ;; there) echo completed ;; *) echo "$first" ;; esac ;;
+  "run download 77 -R o/r -n club-app-main -D $WORK/clubd/app")
+    [ "$(tail -n 1 "$WORK/looked")" = there ] || { mkdir -p "$WORK/clubd/app"; echo half > "$WORK/clubd/app/club.so"; exit 1; }
+    cp -r "$WORK/signed" "$WORK/clubd/app" ;;
   "issue list"*) [ -z "${OPEN_ISSUE:-}" ] || echo "$OPEN_ISSUE" ;;
   "issue create"* | "issue comment"*) echo "$*" | sed -n 1p >> "$WORK/issues"; echo "$*" >> "$WORK/public" ;;
   "issue close"*) echo "$3" >> "$WORK/closed"; echo "$*" >> "$WORK/public" ;;
@@ -91,16 +104,17 @@ esac
 GIT
 chmod +x "$work"/bin/*
 export PATH="$work/bin:$PATH" WORK="$work" SHA="$sha" COMMIT="$commit" GITHUB_REPOSITORY=o/r GITHUB_OUTPUT="$work/output"
-export LATER="$later" APP=- RUNS=00000000000000000000000000000000000000aa
+export GITHUB_RUN_ID=77 LATER="$later" APP=- RUNS=00000000000000000000000000000000000000aa
 export DEPLOY_KEY=k DEPLOY_KNOWN_HOSTS=h DEPLOY_HOST=vm DEPLOY_PORT=1 DEPLOY_USER=u GITHUB_STEP_SUMMARY="$work/summary"
 
 n=0 bad=0
 try() { # try NAME AGAIN STEPS WANT: WANT is "exit, deploys that reached the VM, issues, handed over"
   local code=0 got sent
   n=$((n + 1))
-  rm -f "$work"/{command,stdin,fetched,connections,issues,slept,output,summary,closed,public}
+  rm -f "$work"/{command,stdin,fetched,looked,connections,issues,slept,output,summary,closed,public}
   touch "$work"/{connections,issues,slept,output,closed,public}
   tr ' ' '\n' <<< "$3" > "$work/steps"
+  echo "${JOBS:-none}" > "$work/jobs"
   AGAIN="$2" HEAD_AFTER="${HEAD_AFTER:-$commit}" "$here/deploy.sh" "$work/clubd" "$commit" > "$work/said" 2>&1 || code=$?
   sent="$(grep -c -v -e '^dark ' -e '^shut ' -e ' status$' "$work/connections" || true)"
   got="$code, $sent, $(wc -l < "$work/issues"), $(grep -cx unreachable=true "$work/output" || true)"
@@ -234,7 +248,7 @@ pairs "two parts, a VM that takes the pair" "on-up" "0, 1, 0, 0"
 pairs "the application is live, the program under it waits" "on-behind" "0, 1, 0, 0"
 grep -q "^::notice title=deploy::live, the host waits: 41 changes$" "$work/said" && grep -q "^live, the host waits: 41 changes" "$work/summary" ||
   { bad=1; echo "deploy-test: nothing says how many changes of the program are not live"; }
-grep -qx "deploy: merged under the program and not live yet: 1" "$work/said" && grep -qx "  ${later:0:9} The door closes" "$work/said" && ! grep -q "An older one" "$work/said" ||
+grep -qx "deploy: merged under the program and not live yet: 1" "$work/said" && grep -qxF "  ${later:0:9} The door closes: :error: :## [error]" "$work/said" && ! grep -q "An older one" "$work/said" ||
   { bad=1; echo "deploy-test: the changes that wait are not listed, each once and none that is live"; }
 NO_LIST=1 pairs "the list of the changes that wait cannot be read" "on-behind" "0, 1, 0, 0"
 grep -qx "deploy: the list of the changes that wait could not be read" "$work/said" || { bad=1; echo "deploy-test: nothing says that the list is missing"; }
@@ -245,6 +259,35 @@ OPEN_ISSUE=91 try "a newer pair took its place on the VM" yes "on over" "0, 1, 0
 [ ! -s "$work/closed" ] && grep -q "superseded on the VM by $later" "$work/summary" || { bad=1; echo "deploy-test: a pair that was replaced closes an issue, or the summary does not say it"; }
 try "the connection breaks while the pair waits, and a later commit runs in the end" yes "on cut later" "0, 1, 0, 0"
 grep -q "superseded on the VM by $later" "$work/summary" || { bad=1; echo "deploy-test: a pair that was replaced unseen is not read as that"; }
+OPEN_ISSUE=91 try "a newer pair took its place, and the VM cannot name it" yes "on nobody" "0, 1, 0, 0"
+[ ! -s "$work/closed" ] && grep -q "superseded on the VM by one it does not name" "$work/summary" || { bad=1; echo "deploy-test: a pair that was replaced by one without a name closes an issue, or the summary does not say it"; }
+OPEN_ISSUE=91 try "the connection breaks, and another commit with the same club.so ends first" yes "on cut same same mine" "1, 1, 1, 0"
+[ ! -s "$work/closed" ] && grep -q "result=rolled_back" "$work/summary" || { bad=1; echo "deploy-test: the result of another commit is taken for this one's"; }
+
+# the files are signed by another job of the same run: fetched only for a VM that takes the pair, and waited for only then
+mv "$work/clubd/app" "$work/signed"
+fetched() { # fetched NAME JOBS SECONDS: they come, after that many seconds of waiting
+  JOBS="$2" pairs "$1" "on-up" "0, 1, 0, 0"
+  [ "$(slept)" = "$3" ] || { bad=1; echo "deploy-test: $1: waited $(slept) s, not $3"; }
+  rm -rf "$work/clubd/app"
+}
+fetched "the files are there" "there" 0
+fetched "they are signed a little later" "queued in_progress there" 30
+fetched "the jobs cannot be read at first" "unread none there" 30
+rm -rf "$work/clubd/app"
+missing() { # missing NAME JOBS SECONDS
+  JOBS="$2" not_yet "$1"
+  [ "$(slept)" = "$3" ] || { bad=1; echo "deploy-test: $1: waited $(slept) s, not $3"; }
+  [ ! -e "$work/clubd/app" ] || { bad=1; echo "deploy-test: $1: half of the files are left"; }
+}
+missing "the signing failed" "in_progress completed" 15
+missing "no such job in this run" "none" 60
+APP_SECONDS=0 missing "the signing takes too long" "in_progress" 0
+JOBS=in_progress as_ever "the files are not signed yet, a VM that does not take the pair" "up"
+[ "$(slept)" = 0 ] && [ ! -e "$work/looked" ] || { bad=1; echo "deploy-test: a VM that takes clubd alone waits for the pair"; }
+HEAD_AFTER="$later" JOBS=there try "main has a later commit when the files are there" yes "on-up" "0, 0, 0, 0"
+rm -rf "$work/clubd/app"; mv "$work/signed" "$work/clubd/app"
+
 echo more >> "$work/clubd/app/club.so"
 try "club.so is not what its sha256 says" yes "on-up" "1, 0, 1, 0"
 
@@ -259,14 +302,14 @@ def plain(job):
     return {**{k: v for k, v in job.items() if k not in ("if", "needs", "outputs", "steps")}, "steps": steps}
 bad = []
 if plain(first) != plain(again): bad.append("deploy-again must be the same job as deploy")
-if again.get("if") != "needs.deploy.outputs.unreachable == 'true'" or sorted(set(again.get("needs")) - {"club-app-main"}) != ["deploy", "promote"]: bad.append("deploy-again must run only when deploy handed over")
+if again.get("if") != "needs.deploy.outputs.unreachable == 'true'" or sorted(again.get("needs")) != ["deploy", "promote"]: bad.append("deploy-again must run only when deploy handed over")
 users = [name for name, job in jobs.items() if any("AGAIN" in s.get("env", {}) for s in job["steps"])]
 if users != ["deploy"]: bad.append(f"only deploy may hand over, not {users}")
-# the job that signs the program and the application must be over before a deploy looks for them; and both deploys do look
-for name in ("deploy", "deploy-again"):
+# no deploy waits for the job that signs the program and the application: when that one fails, a deploy would be skipped and nobody would hear of it
+for name in ("deploy", "deploy-again", "deploy-fallback"):
     needs = jobs[name]["needs"]
-    if "club-app-main" in jobs and "club-app-main" not in ([needs] if isinstance(needs, str) else needs): bad.append(f"{name} must wait for club-app-main")
-    if not any("-n club-app-main" in s.get("run", "") for s in jobs[name]["steps"]): bad.append(f"{name} must fetch club-app-main")
+    if "club-app-main" in ([needs] if isinstance(needs, str) else needs): bad.append(f"{name} must not need club-app-main: deploy.sh waits for it itself")
+    if jobs[name]["permissions"].get("actions") != "read": bad.append(f"{name} must be able to read the files of the run")
 for line in bad: print("deploy-test: " + line)
 sys.exit(1 if bad else 0)
 PY

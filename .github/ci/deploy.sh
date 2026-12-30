@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # .github/ci/deploy.sh DIR COMMIT: deploy DIR/clubd, built from COMMIT, to production through the forced command of the deploy key on
 # the VM (simple-private deploy/README.md, "Deploy through the forced command"). DIR holds clubd, clubd.sha256 and clubd.sigstore.json
-# (the build provenance bundle of the same build). With DIR/app (club_host, club.so and host-now.txt, each with its .sha256 and
-# .sigstore.json) and a VM whose status says pair=on, all four go up as one pair (`pair`, below); a VM that says so gets nothing else: without
-# them the commit is "not deployable yet", red, and what runs stays. Any other VM gets clubd alone, as ever. The VM checks the sha256 and the provenance again (repo, ci.yml, refs/heads/main,
+# (the build provenance bundle of the same build). To a VM whose status says pair=on all four files go up as one pair (`pair`, below): clubd and
+# those of DIR/app (club_host, club.so and host-now.txt, each with its .sha256 and .sigstore.json). Without DIR/app they are fetched then, from the
+# artifact club-app-main of this run, and the job of that name is waited for (`fetch_app`); no job of ci.yml waits for it, so that a signing that
+# fails is said here. Such a VM gets nothing else: without them the commit is "not deployable yet", red with an issue, and what runs stays. Any
+# other VM gets clubd alone, as ever, and nothing is waited for. The VM checks the sha256 and the provenance again (repo, ci.yml, refs/heads/main,
 # COMMIT, hosted runner), rehearses, switches, checks health and the outside systems' pulls, and rolls back on any failure.
 # Environment: DEPLOY_KEY (the private key), DEPLOY_KNOWN_HOSTS (the pinned host key), DEPLOY_HOST, DEPLOY_PORT, DEPLOY_USER, GH_TOKEN
 # (issues: write), optional MERGED_AT (time of the merge as `date -d` reads it, e.g. @<epoch> or ISO, for the merge -> serving time).
@@ -73,7 +75,8 @@ waiting_changes() {
       echo "deploy: $part could not be read" >&2
   done | grep -F -f "$work/since" | sort -u > "$work/waiting" || true
   echo "deploy: merged under the program and not live yet: $(wc -l < "$work/waiting")"
-  cut -c1-9,41-160 "$work/waiting" | sed 's/^/  /'
+  # the runner obeys `::command` and `##[command]` in a line of the log, and a title is written by anybody
+  cut -c1-9,41-160 "$work/waiting" | tr -d '\000-\010\013-\037\177' | sed -e 's/::/: :/g' -e 's/##\[/## [/g' -e 's/^/  /'
 }
 
 superseded() { # superseded HEAD: ends the job, nothing to do
@@ -172,6 +175,23 @@ attested() {
       --source-ref refs/heads/main --source-digest "$commit" --deny-self-hosted-runners > /dev/null 2>&1
 }
 
+# fetch_app: the artifact club-app-main of this run into DIR/app. While the job of that name may still upload it: a look every 15 s, for at most
+# APP_SECONDS. 1: there is none, the job is over, or not part of this run a minute from now.
+fetch_app() {
+  local start=$SECONDS looks=0 state
+  while :; do
+    state="$(gh api --paginate "repos/$repo/actions/runs/${GITHUB_RUN_ID:-0}/jobs?per_page=100" \
+      --jq '.jobs[] | select(.name == "club-app-main") | .status' 2> /dev/null)" || state=unread
+    if gh run download "${GITHUB_RUN_ID:-0}" -R "$repo" -n club-app-main -D "$dir/app" > /dev/null 2>&1; then return 0; fi
+    rm -rf "${dir:?}/app"
+    looks=$((looks + 1))
+    case "$state" in completed) return 1 ;; '') [ "$looks" -lt 5 ] || return 1 ;; esac
+    [ $((SECONDS - start)) -lt "${APP_SECONDS:-900}" ] || return 1
+    [ "$looks" != 1 ] || echo "deploy: waiting for this run's signed club_host and club.so (job club-app-main), at most ${APP_SECONDS:-900} s"
+    sleep 15
+  done
+}
+
 # make_list: the list of the pair into $work/list, and the files in its order into `parts`. The merges are counted as promote.sh does.
 make_list() {
   local name file number
@@ -245,6 +265,10 @@ public < "$work/before"
 order="deploy $sha $commit $bytes"
 parts=("$dir/clubd.sigstore.json" "$dir/clubd")
 if [ "$(field "$(grep '^result=status ' "$work/before" || true)" pair || true)" = on ]; then
+  if [ ! -d "$dir/app" ]; then
+    fetch_app || echo "deploy: this run has no artifact club-app-main (its job failed, found nothing to sign, or took too long)"
+    if head="$(later_on_main)"; then superseded "$head"; fi
+  fi
   for file in club_host club.so host-now.txt; do
     for part in "$file" "$file.sha256" "$file.sigstore.json"; do
       [ -s "$dir/app/$part" ] || fail "not deployable yet: no signed $file for $commit; nothing was sent, and what runs stays" 3 no_signed_app
@@ -274,14 +298,14 @@ if [ -n "$live_commit" ] && [ "$live_commit" != "$commit" ] &&
   exit 0
 fi
 
-# wait_result: follows `status` until the VM's last result is a new one for this sha; prints it.
+# wait_result: follows `status` until the VM's last result is a new one for this sha and this commit (another commit may have the same file); prints it.
 wait_result() {
   local start=$SECONDS last live
   while [ $((SECONDS - start)) -lt "$poll_seconds" ]; do
     sleep 30
     status "$work/poll" || continue
     last="$(sed -n 's/^last: //p' "$work/poll")"
-    if [ -n "$last" ] && [ "$last" != "$last_before" ] && [[ "$last" == *" sha=$sha "* ]]; then
+    if [ -n "$last" ] && [ "$last" != "$last_before" ] && [[ "$last" == *" sha=$sha "* && "$last" == *" commit=$commit "* ]]; then
       public < "$work/poll" >&2
       printf '%s\n' "$last"
       return 0
@@ -329,9 +353,10 @@ while :; do
   # Another place may have taken a later commit meanwhile: this one must not go in after it.
   if head="$(later_on_main)"; then superseded "$head"; fi
 done
-if [ "$rc" = 0 ] && [[ "$line" =~ ^result=superseded\ .*\ superseded_by=([0-9a-f]{40})(\ |$) ]]; then
-  echo "deploy: the VM had a later commit waiting, ${BASH_REMATCH[1]}, and takes that one: nothing to do"
-  say_summary "superseded on the VM by ${BASH_REMATCH[1]}"
+if [ "$rc" = 0 ] && [[ "$line" =~ ^result=superseded\ .*\ superseded_by=([0-9a-f]{40}|-)(\ |$) ]]; then
+  by="${BASH_REMATCH[1]/#-/one it does not name}"
+  echo "deploy: the VM had a later commit waiting, $by, and takes that one: nothing to do"
+  say_summary "superseded on the VM by $by"
   exit 0
 fi
 if [ "$rc" = 0 ] && [ "$(result_code "$line")" = 10 ]; then
