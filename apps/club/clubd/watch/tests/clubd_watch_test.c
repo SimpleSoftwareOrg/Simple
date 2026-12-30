@@ -141,15 +141,18 @@ static void t_a_slow_program_opens_an_alarm_once(ctest_t *test) {
     const watchbook_row *row;
     CHECK(test, served_slowly());
     book = book_now();
-    REQUIRE(test, book != NULL);
+    CHECK(test, book != NULL);
+    if (book == NULL) return;
     CHECK_EQ_U64(test, book->unapplied, 0);
     row = watchbook_find(book, NOTIFY_WATCH_TURN, (core_str_t){NULL, 0});
-    REQUIRE(test, row != NULL);
+    CHECK(test, row != NULL);
+    if (row == NULL) return;
     CHECK(test, row->value >= row->limit && row->limit == WATCHRULES_TURN_BEGINS);
     CHECK(test, row->program[0] == 0x01 && row->program[5] == 0xab);
     CHECK_EQ_I64(test, hostsim_run_for(&clubd_kit_sim, WATCH_MS), HOSTSIM_RUNNING);
     book = book_now();
-    REQUIRE(test, book != NULL);
+    CHECK(test, book != NULL);
+    if (book == NULL) return;
     CHECK_EQ_U64(test, book->past_count, 0);
     CHECK(test, clubd_kit_stopped() && times_kit_end());
 }

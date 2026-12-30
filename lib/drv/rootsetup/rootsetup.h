@@ -23,6 +23,7 @@
 #include "lib/drv/rootsetup/rootkeypage.h"
 #include "lib/drv/rootsetup/rootkeystore.h"
 #include "lib/drv/rootsetup/rootsetting.h"
+#include "lib/drv/rootsetup/rootwatch.h"
 #include "lib/drv/rootslots/rootslots.h"
 #include "lib/drv/secrets/secrets.h"
 #include "lib/drv/socket/socket.h"
