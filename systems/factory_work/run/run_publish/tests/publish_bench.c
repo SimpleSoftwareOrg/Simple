@@ -184,7 +184,7 @@ evtest_rc publish_bench_end(uint16_t kind, uint64_t run_id) {
 }
 
 evtest_rc publish_bench_output(uint64_t run_id, const void *bytes, size_t len) {
-    proc_output_stored stored = {.run_id = run_id, .index = 0u, .length = len & UINT32_MAX,
+    proc_output_stored stored = {.run_id = run_id, .index = 0u, .length = testfit_u32(len),
                                  .stream = PROC_STREAM_STDOUT};
     bench_blob_add(bytes, len, stored.hash);
     return bench_step(RUN_PROC_OUTPUT_STORED, &stored, sizeof stored);
