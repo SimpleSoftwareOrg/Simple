@@ -81,7 +81,7 @@ static uint32_t emitted_of(uint16_t kind) {
 }
 
 static unsigned char *host_reserve(ev_out *out, uint16_t kind, uint32_t len) {
-    host_turn *turn = (host_turn *)out;
+    host_turn *turn = out->host;
     uint16_t place = emitted(turn->row, kind);
     need(!turn->reserved && place != EV_NO_KIND && output_count < HOST_OUTPUTS && len <= HOST_BYTES);
     need(emitted_of(kind) < turn->row->emits[place].most);
@@ -94,7 +94,7 @@ static unsigned char *host_reserve(ev_out *out, uint16_t kind, uint32_t len) {
 }
 
 static void host_commit(ev_out *out) {
-    host_turn *turn = (host_turn *)out;
+    host_turn *turn = out->host;
     const ev_entry *entry = turn->row->emits[turn->pending].entry;
     host_output *made = &outputs[output_count];
     need(turn->reserved);
@@ -160,7 +160,8 @@ bool fuzz_host_deliver(const viva_sync_sync *sync, uint16_t kind, const fuzz_rec
                             {.state = &worlds_money[world], .bytes = sizeof worlds_money[world]},
                             {.state = &worlds_venue[world], .bytes = sizeof worlds_venue[world]}};
     ev_view view = {.reads = views, .slots = slots, .read_count = 3, .slot_count = 1, .system = BENCH_SYSTEM};
-    host_turn turn = {.out = {.reserve = host_reserve, .commit = host_commit, .scratch = host_scratch}, .row = row};
+    host_turn turn = {.out = {.reserve = host_reserve, .commit = host_commit, .scratch = host_scratch, .host = &turn},
+                      .row = row};
     ev_head head = {.len = record->length, .kind = kind, .seq = record->seq, .time_us = record->time_us};
     output_count = 0;
     wake_count = 0;

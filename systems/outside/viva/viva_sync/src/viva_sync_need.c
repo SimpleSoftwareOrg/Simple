@@ -34,12 +34,16 @@ static viva_sync_wait left_or_wanted(const viva_sync_sync *sync, uint8_t wanted,
     return plain(wanted != 0 ? 0u : sync->left_s[count]);
 }
 
+static const int64_t viva_sync_wait_margin_factor = 2;
+
 static viva_sync_wait until_running(const viva_sync_world *reads) {
     const outside_venue_event *found[VIVA_SYNC_EVENTS_SCAN];
     outside_venue_span span = {.from_utc = reads->now_utc, .to_utc = reads->now_utc};
     viva_sync_wait wait = {.seconds = VIVA_SYNC_DATA_WAIT_MAX_S, .data_time = true};
     size_t count;
-    if (reads->venue == NULL || reads->now_utc >= INT64_MAX - 2 * VIVA_SYNC_DATA_WAIT_MAX_S) return wait;
+    if (reads->venue == NULL || reads->now_utc >= INT64_MAX - viva_sync_wait_margin_factor * VIVA_SYNC_DATA_WAIT_MAX_S) {
+        return wait;
+    }
     span.to_utc = reads->now_utc + VIVA_SYNC_EVENT_LEAD_S + VIVA_SYNC_DATA_WAIT_MAX_S + 1;
     count = outside_venue_events_between(reads->venue, &span, found, VIVA_SYNC_EVENTS_SCAN);
     for (size_t index = 0; index < count && index < VIVA_SYNC_EVENTS_SCAN; index++) {
