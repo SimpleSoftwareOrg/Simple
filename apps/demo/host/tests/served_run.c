@@ -2,6 +2,9 @@
 
 #include <string.h>
 
+#include "apps/demo/app/demo_app.h"
+#include "apps/demo/file/demo_settings.h"
+#include "apps/demo/root/demo_root.h"
 #include "apps/demo/root/tests/kit.h"
 
 static const char INITIALIZE[] =
@@ -57,6 +60,20 @@ static bool take_hello(served_run *run, uint32_t client) {
 static const char *last_line(void) {
     const hostsim_line *line = hostsim_line_at(&kit_sim, hostsim_line_count(&kit_sim) - 1u);
     return line == NULL ? "it does not start" : line->text;
+}
+
+const root_config *served_run_linked(void) {
+    static root_config config;
+    static evhost_config hosting;
+    hosting = demo_served_host;
+    hosting.wait_kinds = demo_served_waits;
+    hosting.wait_kind_count = DEMO_SERVED_WAITS;
+    config = demo_root_config;
+    config.host = &hosting;
+    config.settings = demo_first_settings;
+    config.setting_count = DEMO_SETTINGS;
+    config.request_times = true;
+    return &config;
 }
 
 const char *served_run_take(served_run *run, const root_config *config) {

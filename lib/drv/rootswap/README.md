@@ -7,8 +7,8 @@ other in two memories; listener, data directory and lock are handed over.
 |---|---|---|
 | looking | the port seats the next application, a part a turn; then wiring, outlets, settings, all that can be judged without an exchange | refused, the old one never stopped |
 | folding | the new one folds the event file beside the old one, at most `ROOTSWAP_FOLD_COST` a turn; the port was told before that it is tried | refused |
-| draining | it begins when the running one holds no input, waits for nobody outside and searches nothing in the event file (`evhost_searching`); no driver takes work; what was accepted is finished within 1 s, else everybody is served again and the next try comes 5 s later, for 10 minutes | refused |
-| the exchange | the last piece of the file, the port keeps the place where the file ends (`begins`), the old host closes, the new one opens on the fold, its drivers start | the way back |
+| draining | it begins when the running one holds no input, waits for nobody outside and searches nothing in the event file (`evhost_searching`); no driver takes work; what was accepted is finished and what waited for the next group (`wait_kinds`) is written (`evhost_hurry`) within 1 s, else everybody is served again and the next try comes 5 s later, for 10 minutes | refused |
+| the exchange | the old host is sealed (`evhost_seal`): from here on it writes nothing; the last piece of the file, the port keeps the place where the file ends (`begins`), the old host closes, the new one opens on the fold, its drivers start | the way back |
 | opening | the search in the event file has ended and the tool table is accepted; after 5 s the new one opens without it, as after any start; the port settles the exchange (`settled`) | the way back |
 
 Then the requests go on: a connection whose request was not taken yet keeps its bytes and is served by the new application, new ones waited in the queue of the listener.
@@ -19,9 +19,22 @@ the file as it left it. This is allowed because nobody was answered: until `sett
 program that was killed between `begins` and `settled` finds the place at its next start (`begun`) and does the same before it opens the file. When `settled` cannot be
 written, nobody is served.
 
-What stands behind the place is put aside only when it begins with the start and the version record of the application that `begun` names. Anything else was
-written by somebody else: nothing is cut, nothing is served, and a line says so. When it cannot be put aside, the place stays, nothing is served, and the next start
-tries again. When `begins` fails, the port may have written the place all the same (a rename that went through before its folder could not be synced), so the old one
+**The old one writes nothing behind the place.** That is a rule of the host and not only an order of calls: a sealed host refuses every input, every run and every
+swap with `EVHOST_SEALED`, and it can be sealed only when nothing waits in it. If something was refused, the port takes the place back and the exchange is refused:
+`the old application would write behind the place of the exchange`.
+
+What can stand behind the place at the way back, and what becomes of it:
+
+| Groups behind the place | Who wrote them | What happens |
+|---|---|---|
+| none | nobody | the old one serves |
+| groups, but no start among them | the old one: it held the lock, and a start is the first thing that any other program writes | they stay, the old one serves |
+| a start and the version record of the application that `begun` names, and what follows | the new one, and nobody was answered | put aside, the old one serves |
+| groups of the old one and then such a start | both | the ones before the start stay, the rest is put aside, the old one serves |
+| a start that names another application, or none | somebody else, who may have answered | nothing is cut, nothing is served, a line says so |
+
+With the seal the second and the fourth row do not come about; they are there so that a mistake in the order can never end in a program that serves nobody at every
+start. When something cannot be put aside, the place stays, nothing is served, and the next start tries again. When `begins` fails, the port may have written the place all the same (a rename that went through before its folder could not be synced), so the old one
 confirms nothing more until `settled` has taken the place away; if that fails too, the program ends.
 
 A stop (SIGTERM) in the middle is no verdict on the new application: the order stays open and the try is not counted (`stopped`).

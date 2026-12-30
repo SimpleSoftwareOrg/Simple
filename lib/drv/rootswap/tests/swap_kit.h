@@ -13,6 +13,8 @@ typedef struct swap_kit_book {
     bool refuses_the_place;
     bool has_no_room_aside;
     bool names_another;
+    bool writes_late;
+    evhost_rc late;
     uint32_t settles_that_fail;
     uint32_t begins;
     uint32_t settles;

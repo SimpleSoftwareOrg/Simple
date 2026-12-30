@@ -25,9 +25,9 @@ static void look(rootswap *swap) {
 
 static int32_t drain(rootswap *swap) {
     uint64_t now = rootswap_now(swap);
-    if (root_rests(swap->running.memory)) return rootswap_switch(swap);
+    if (root_rests(swap->running.memory) && evhost_seal(&swap->running.memory->host)) return rootswap_switch(swap);
     if (now < swap->until_ms) return ROOT_GOING;
-    drvloop_shut(loop_of(swap), false);
+    rootswap_shut(swap, false);
     swap->again_ms = now + ROOTSWAP_AGAIN_MS;
     swap->step = ROOTSWAP_FOLDING;
     return ROOT_GOING;
@@ -35,7 +35,7 @@ static int32_t drain(rootswap *swap) {
 
 static int32_t begin_drain(rootswap *swap) {
     uint64_t now = rootswap_now(swap);
-    drvloop_shut(loop_of(swap), true);
+    rootswap_shut(swap, true);
     swap->shut_ms = now;
     swap->until_ms = now + ROOTSWAP_DRAIN_MS;
     swap->step = ROOTSWAP_DRAINING;

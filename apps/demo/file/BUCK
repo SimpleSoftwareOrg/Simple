@@ -1,6 +1,7 @@
 load("@gate//rules:c.bzl", "c_library", "c_shared")
 
 _DEPS = [
+    ":settings",
     "//apps/demo/app:sizes",
     "//apps/demo/app:wires",
     "//lib/drv/rootapp:export",
@@ -9,6 +10,20 @@ _DEPS = [
     "//systems/demo_kiosk/system:file",
     "//systems/demo_tally/system:served_file",
 ]
+
+# What an application sets at each start. The ones that follow want another value than the ones before, so an exchange writes it.
+c_library(
+    name = "settings",
+    srcs = ["demo_settings.c"],
+    headers = ["demo_settings.h"],
+    deps = [
+        "//apps/demo/app:head",
+        "//lib/mod/signin/catalog:catalog",
+        "//systems/demo_front/mcp/catalog:catalog",
+    ],
+    exported_deps = ["//lib/drv/root:config"],
+    visibility = ["//apps/demo/..."],
+)
 
 c_library(name = "file_a", srcs = ["demo_file_a.c"], deps = _DEPS, visibility = ["//apps/demo/..."])
 
@@ -40,6 +55,7 @@ c_library(
 
 c_library(name = "file_late", srcs = ["demo_file_late.c"], deps = [
     ":parts",
+    ":settings",
     "//apps/demo/app:sizes",
     "//apps/demo/app:wires",
     "//lib/drv/rootapp:export",
@@ -73,6 +89,7 @@ c_shared(name = "demo_page_two_so", deps = [":page_two"], symbol = "simple_appli
 # One whose event file has larger groups than the others can read.
 c_library(name = "file_wide", srcs = ["demo_file_wide.c"], deps = [
     ":parts",
+    ":settings",
     "//apps/demo/app:sizes",
     "//apps/demo/app:wires",
     "//lib/drv/rootapp:export",

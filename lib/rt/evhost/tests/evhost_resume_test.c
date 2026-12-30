@@ -304,13 +304,17 @@ static bool caught_up(void) {
     return beside_start(BESIDE_SAME) && beside_traffic(0, ROUNDS) && beside_begin() == EVHOST_OK && beside_catch_up(ONE_GROUP);
 }
 
-static void t_what_the_one_before_wrote_on_is_never_cut(ctest_t *test) {
+static void t_what_the_one_before_wrote_on_stays(ctest_t *test) {
     evhost_left left;
     CHECK(test, caught_up());
     left = left_by(BESIDE_NEW);
     CHECK(test, beside_traffic(ROUNDS, 1));
     evhost_close(&kit_host);
-    CHECK(test, cuts_nothing(&left, EVHOST_STRANGER));
+    CHECK(test, cuts_nothing(&left, EVHOST_OK));
+    for (uint32_t groups = 1; groups <= ROUNDS; groups++) {
+        CHECK(test, caught_up() && beside_traffic(ROUNDS, groups) && keeps_file());
+        evhost_close(&kit_host);
+    }
 }
 
 static void t_the_start_of_another_program_is_never_cut(ctest_t *test) {
@@ -338,7 +342,7 @@ static void t_the_start_of_another_program_is_never_cut(ctest_t *test) {
 
 CTEST_SUITE("evhost_resume",
             {"what_was_written_behind_a_place_is_put_aside", t_what_was_written_behind_a_place_is_put_aside},
-            {"what_the_one_before_wrote_on_is_never_cut", t_what_the_one_before_wrote_on_is_never_cut},
+            {"what_the_one_before_wrote_on_stays", t_what_the_one_before_wrote_on_stays},
             {"the_start_of_another_program_is_never_cut", t_the_start_of_another_program_is_never_cut},
             {"a_place_that_is_not_in_the_file_cuts_nothing", t_a_place_that_is_not_in_the_file_cuts_nothing},
             {"a_switch_from_every_group_is_a_start_with_the_same_program", t_a_switch_from_every_group_is_a_start_with_the_same_program},

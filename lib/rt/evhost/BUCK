@@ -282,6 +282,8 @@ c_library(
 
 c_test(name = "evhost_beside_test", srcs = ["tests/evhost_beside_test.c"], deps = _DEPS + [":beside_kit"])
 
+c_test(name = "evhost_seal_test", srcs = ["tests/evhost_seal_test.c"], deps = _DEPS)
+
 c_test(name = "evhost_resume_test", srcs = ["tests/evhost_resume_test.c"], deps = _DEPS + [":beside_kit"])
 
 c_test(

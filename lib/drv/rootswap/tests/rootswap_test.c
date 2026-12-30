@@ -100,6 +100,21 @@ static void t_a_place_neither_written_nor_taken_back_ends_the_program(ctest_t *t
     CHECK(test, swap_kit.ends == 0 && swap_kit.settles == 1);
 }
 
+static void t_a_write_behind_the_place_is_refused_and_seen(ctest_t *test) {
+    root_fx_reset();
+    CHECK(test, serves());
+    swap_kit.writes_late = true;
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
+    CHECK_EQ_I64(test, swap_kit.late, EVHOST_SEALED);
+    CHECK(test, swap_kit.end == ROOTSWAP_REFUSED && swap_kit_running() == 0 && !swap_kit.begun);
+    CHECK(test, fx_said_error("the old application would write behind the place of the exchange"));
+    CHECK_EQ_I64(test, swap_kit_turns(SOME_TURNS), ROOT_GOING);
+    swap_kit.writes_late = false;
+    swap_kit.offered = true;
+    CHECK_EQ_I64(test, swap_kit_turns_until(2), ROOT_GOING);
+    CHECK(test, swap_kit.end == ROOTSWAP_SWITCHED && swap_kit_running() == 1);
+}
+
 static void t_an_exchange_waits_until_the_new_one_is_ready(ctest_t *test) {
     root_fx_reset();
     fx_use_rows(true);
@@ -127,5 +142,6 @@ CTEST_SUITE("rootswap",
             {"what_somebody_else_wrote_is_not_cut", t_what_somebody_else_wrote_is_not_cut},
             {"a_place_that_cannot_be_written_changes_nothing", t_a_place_that_cannot_be_written_changes_nothing},
             {"a_place_neither_written_nor_taken_back_ends_the_program", t_a_place_neither_written_nor_taken_back_ends_the_program},
+            {"a_write_behind_the_place_is_refused_and_seen", t_a_write_behind_the_place_is_refused_and_seen},
             {"an_exchange_waits_until_the_new_one_is_ready", t_an_exchange_waits_until_the_new_one_is_ready},
             {"a_stop_is_told_once", t_a_stop_is_told_once})

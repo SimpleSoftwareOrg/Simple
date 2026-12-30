@@ -17,6 +17,7 @@ __attribute__((warn_unused_result)) rootswap_sight rootswap_seen(const rootswap 
 void rootswap_watch(rootswap *swap, const root_world *real);
 void rootswap_say(rootswap *swap, const char *sentence);
 void rootswap_say_why(rootswap *swap, const char *sentence, evhost_rc result);
+void rootswap_shut(rootswap *swap, bool shut);
 void rootswap_refuse(rootswap *swap, bool wanted);
 __attribute__((warn_unused_result)) int32_t rootswap_refuse_for(rootswap *swap, const char *sentence, evhost_rc result);
 void rootswap_forget(rootswap *swap, rootswap_ended ended);

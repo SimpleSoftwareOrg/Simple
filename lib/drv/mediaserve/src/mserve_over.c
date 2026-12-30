@@ -14,7 +14,7 @@ static bool mserve_slot_rests(const mserve_slot *slot) {
 
 static bool mserve_row_rests(const mserve *driver, uint32_t row) {
     const mbook_stage stage = driver->uploads.rows[row].stage;
-    return stage == MBOOK_STAGE_FREE || (stage == MBOOK_STAGE_CLEARING && driver->jobs[row].again_ms != 0);
+    return stage == MBOOK_STAGE_FREE || (stage == MBOOK_STAGE_CLEARING && driver->jobs[row].wait != MSERVE_NOTHING_LEFT);
 }
 
 static bool mserve_owes(const mserve *driver) {

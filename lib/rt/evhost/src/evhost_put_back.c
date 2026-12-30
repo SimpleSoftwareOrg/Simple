@@ -5,17 +5,17 @@
 
 #include "lib/rt/evhost/src/evhost_internal.h"
 
-enum { FIRST_GROUPS = 2 };
+enum { VERSION_GROUP = 2 };
 
 typedef struct judge {
     const evhost_left *left;
+    uint64_t from;
     uint32_t groups;
     bool of_another;
 } judge;
 
-static bool begins_a_start(const judge *seen, const rawfile_record *record) {
+static bool names_the_version(const judge *seen, const rawfile_record *record) {
     ev_version version;
-    if (seen->groups < FIRST_GROUPS) return record->type == RAWFILE_OPEN;
     if (record->type != RAWFILE_EVENT || record->head.kind != EV_KIND_VERSION || record->head.len != sizeof version) return false;
     memcpy(&version, record->payload, sizeof version);
     return memcmp(version.digest, seen->left->digest, sizeof version.digest) == 0;
@@ -24,8 +24,10 @@ static bool begins_a_start(const judge *seen, const rawfile_record *record) {
 static bool visit(void *context, const rawfile_record *record) {
     judge *seen = context;
     if (record->offset != record->group) return true;
+    if (seen->groups == 0 && record->type != RAWFILE_OPEN) return true;
+    if (seen->groups == 0) seen->from = record->group;
     seen->groups++;
-    if (seen->groups <= FIRST_GROUPS && !begins_a_start(seen, record)) seen->of_another = true;
+    if (seen->groups == VERSION_GROUP && !names_the_version(seen, record)) seen->of_another = true;
     return true;
 }
 
@@ -38,7 +40,7 @@ static evhost_rc cut_back(const evhost_config *config, const evhost_left *left) 
                                     .group_max = config->group_bytes, .buffer = aside.buffer, .buffer_bytes = aside.buffer_bytes,
                                     .visit = visit, .context = &seen, .begin = left->place};
     rawfile_rc result = rawfile_open(&file, &args, &opened);
-    if (result == RAWFILE_OK && !seen.of_another) result = rawfile_set_aside(&file, left->place.offset + RAWFILE_COMMIT_BYTES, &aside);
+    if (result == RAWFILE_OK && seen.groups > 0 && !seen.of_another) result = rawfile_set_aside(&file, seen.from, &aside);
     rawfile_close(&file);
     return result == RAWFILE_OK && seen.of_another ? EVHOST_STRANGER : evhost_file_failure(result);
 }

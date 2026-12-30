@@ -7,7 +7,6 @@
 #include "apps/demo/host/demo_rooms.h"
 #include "apps/demo/host/tests/order_kit.h"
 #include "apps/demo/host/tests/served_run.h"
-#include "apps/demo/root/demo_root.h"
 #include "ctest/ctest.h"
 #include "lib/drv/rootload/rootload.h"
 
@@ -37,7 +36,7 @@ static const char *seat(uint16_t slot) {
 }
 
 static void t_the_file_does_what_the_linked_application_does(ctest_t *test) {
-    CHECK_EQ_STR(test, served_run_take(&linked, &demo_root_config), "served");
+    CHECK_EQ_STR(test, served_run_take(&linked, served_run_linked()), "served");
     CHECK_EQ_STR(test, load(0, file_a()), "loaded");
     CHECK_EQ_STR(test, seat(0), "ready");
     CHECK(test, strncmp(loads[0].label, "app-", 4) == 0 && strncmp(loads[0].label + 4, order_kit_hex, 12) == 0);
