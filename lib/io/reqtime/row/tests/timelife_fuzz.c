@@ -10,10 +10,10 @@ static void fuzz_life_require(bool holds) {
 }
 
 static void fuzz_life_sealed(timelife life, core_str_t digest) {
-    unsigned char bytes[TIMEROW_BYTES];
-    timelife found;
-    timerow request;
-    timerow row;
+    static unsigned char bytes[TIMEROW_BYTES];
+    static timelife found;
+    static timerow request;
+    static timerow row;
     life.kind = life.kind % (TIMELIFE_KINDS - 1) + 1;
     life.ended = life.ended % (TIMEROW_ENDS - 1) + 1;
     timelife_digits(life.host, digest);
@@ -28,7 +28,7 @@ static void fuzz_life_sealed(timelife life, core_str_t digest) {
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
-    timelife life;
+    static timelife life;
     if (size < TIMEROW_BYTES) return 0;
     if (timelife_read(data, &life)) {
         size_t digits = timelife_text(life.host).len;
