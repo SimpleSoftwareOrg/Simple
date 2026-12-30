@@ -84,16 +84,7 @@ static bool slice_read(void *program, core_str_t *digits) {
     return *left == 0;
 }
 
-bool times_fx_ready(bool wanted) {
-    if (!j1_init() || !folder_ready() || !posix_clock_init(&clock_port, &CLOCK, &j1_sim)) return false;
-    folder_system = posix_fs_sys_libc;
-    folder_system.open_dir = open_folder;
-    folder_system.mkdir = make_folder;
-    folder_system.write = write_or_full;
-    folder_system.fsync = sync_counted;
-    j1_sim.world.times = (root_times_ports){.clock = &clock_port, .folder = &files, .system = &folder_system,
-                                             .program = &times_fx.slices_left, .read_on = slice_read};
-    j1_root.request_times = wanted;
+static void reset_times_fx(void) {
     times_fx.folder = TIMES_FX_FOLDER_GIVEN;
     times_fx.disk_full = false;
     times_fx.micros_a_look = 0;
@@ -105,6 +96,19 @@ bool times_fx_ready(bool wanted) {
     times_fx.slices_left = TIMES_FX_SLICES;
     times_fx.slices_beside_a_call = 0;
     times_fx.client_that_waits = HOSTSIM_CLIENTS;
+}
+
+bool times_fx_ready(bool wanted) {
+    if (!j1_init() || !folder_ready() || !posix_clock_init(&clock_port, &CLOCK, &j1_sim)) return false;
+    folder_system = posix_fs_sys_libc;
+    folder_system.open_dir = open_folder;
+    folder_system.mkdir = make_folder;
+    folder_system.write = write_or_full;
+    folder_system.fsync = sync_counted;
+    j1_sim.world.times = (root_times_ports){.clock = &clock_port, .folder = &files, .system = &folder_system,
+                                             .program = &times_fx.slices_left, .read_on = slice_read};
+    j1_root.request_times = wanted;
+    reset_times_fx();
     return true;
 }
 
@@ -191,12 +195,11 @@ static void named_by_its_file(void) {
 }
 
 bool times_fx_served_and_stopped(bool from_a_file, size_t *bytes) {
-    ports_kfs_t data;
+    const simfs_read read = {.bytes = bytes};
     if (!times_fx_ready(true)) return false;
     if (from_a_file) named_by_its_file();
     if (!times_fx_running() || !times_fx_call_then_wait()) return false;
-    data = hostsim_files(&j1_sim, HOSTSIM_PLACE_DATA);
-    if (data.ops->read_all(data.ctx, core_str_from_cstr("events.raw"), NULL, 0, bytes) != PORTS_KFS_E_TOO_BIG) return false;
+    if (simfs_read_all(&j1_sim.data_fs, core_str_from_cstr("events.raw"), &read) != PORTS_KFS_E_TOO_BIG) return false;
     times_fx_stopped_in_order();
     return true;
 }
