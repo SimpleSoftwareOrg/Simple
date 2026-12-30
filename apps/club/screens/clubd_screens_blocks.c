@@ -72,8 +72,7 @@ bool clubd_screens_blocks_there(const screenfile_page *page, const clubd_screens
     uint32_t gone = blocks_gone(page, change->book, NULL);
     if (gone == 0) return true;
     blocks_say(why, gone == page->entry_count ? "blocks: none of its blocks is there now: " : "It stands without blocks that are not there now: ");
-    (void)blocks_gone(page, change->book, why);
-    blocks_say(why, ".");
+    if (blocks_gone(page, change->book, why) > 0) blocks_say(why, ".");
     return gone < page->entry_count;
 }
 
