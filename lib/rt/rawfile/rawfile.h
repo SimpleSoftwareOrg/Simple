@@ -149,6 +149,16 @@ typedef struct rawfile_cursor {
     uint64_t offset;
 } rawfile_cursor;
 
+typedef struct rawfile_reader {
+    rawfile *file;
+    rawfile_open_args args;
+    rawfile_opened opened;
+    rawfile_place place;
+    uint64_t start;
+    uint64_t window_at;
+    uint32_t window_bytes;
+} rawfile_reader;
+
 __attribute__((warn_unused_result)) rawfile_rc rawfile_open(rawfile *file, const rawfile_open_args *args, rawfile_opened *opened);
 __attribute__((warn_unused_result)) rawfile_rc rawfile_commit(rawfile *file, unsigned char *group, uint32_t used, uint32_t cap);
 void rawfile_close(rawfile *file);
@@ -160,6 +170,9 @@ __attribute__((warn_unused_result)) rawfile_rc rawfile_unpoison(ports_kfs_t file
 __attribute__((warn_unused_result)) rawfile_rc rawfile_begin_copy(ports_kfs_t files, core_str_t name, const unsigned char *header, uint32_t count);
 __attribute__((warn_unused_result)) rawfile_rc rawfile_take(rawfile *file, const unsigned char *bytes, uint32_t count);
 __attribute__((warn_unused_result)) rawfile_rc rawfile_set_aside(rawfile *file, uint64_t offset, rawfile_aside *aside);
+
+__attribute__((warn_unused_result)) rawfile_rc rawfile_reader_open(rawfile_reader *reader, rawfile *file, const rawfile_open_args *args);
+__attribute__((warn_unused_result)) rawfile_rc rawfile_reader_next(rawfile_reader *reader, uint64_t end, bool *found);
 
 __attribute__((warn_unused_result)) bool rawfile_cursor_init(rawfile_cursor *cursor, unsigned char *window, uint32_t window_cap, uint64_t offset);
 __attribute__((warn_unused_result)) rawfile_rc rawfile_next(const rawfile *file, rawfile_cursor *cursor, rawfile_record *record);

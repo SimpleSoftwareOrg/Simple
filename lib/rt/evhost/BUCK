@@ -265,3 +265,30 @@ c_test(
         ":version_kit",
     ],
 )
+
+c_library(
+    name = "beside_kit",
+    srcs = ["tests/beside_kit.c"],
+    headers = ["tests/beside_kit.h"],
+    deps = [":unread_kit"],
+    exported_deps = [
+        ":evhost",
+        ":host_kit",
+    ],
+)
+
+c_test(name = "evhost_beside_test", srcs = ["tests/evhost_beside_test.c"], deps = _DEPS + [":beside_kit"])
+
+c_test(name = "evhost_resume_test", srcs = ["tests/evhost_resume_test.c"], deps = _DEPS + [":beside_kit"])
+
+c_test(
+    name = "evhost_beside_play_test",
+    srcs = ["tests/evhost_beside_play_test.c"],
+    deps = [
+        ":beside_kit",
+        "//lib/base/core:core",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_fuzz(name = "evhost_beside_fuzz", srcs = ["tests/evhost_beside_fuzz.c"], deps = [":beside_kit"])

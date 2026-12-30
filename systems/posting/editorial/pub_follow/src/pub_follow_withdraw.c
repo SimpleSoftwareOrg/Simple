@@ -69,6 +69,8 @@ static void pub_follow_emit_withdraw_alert(const ev_view *view, ev_out *out,
 static bool pub_follow_down_already(const pub_follow_state *follow, const publications_record *record) {
     const pub_follow_mark *mark = pub_follow_mark_for(follow, record->pub_id, record->channel);
     const pub_follow_action *action = pub_follow_action_for(follow, record->pub_id, record->channel);
+    const bool is_landing = record->state != EDITORIAL_PUB_LIVE_STATE;
+    if (is_landing && action != NULL && pub_follow_stays_after_all(follow, action)) return false;
     if (mark != NULL && mark->state != PUB_FOLLOW_MARK_NONE) return true;
     if (action == NULL || action->operation == CHANNELS_OP_EDIT) return false;
     return action->operation == CHANNELS_OP_DELETE || pub_follow_left_to_person(action);

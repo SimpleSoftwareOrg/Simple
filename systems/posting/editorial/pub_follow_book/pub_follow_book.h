@@ -147,6 +147,7 @@ __attribute__((warn_unused_result)) int64_t pub_follow_wanted_since_us(const pub
                                                                        uint8_t channel);
 __attribute__((warn_unused_result)) const pub_follow_action *pub_follow_open_deletion(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
                                                                                       uint8_t channel);
+__attribute__((warn_unused_result)) bool pub_follow_stays_after_all(const pub_follow_state *state, const pub_follow_action *landed);
 __attribute__((warn_unused_result)) bool pub_follow_is_overtaken(const pub_follow_state *state, const pub_follow_action *landed, core_str_t number);
 __attribute__((warn_unused_result)) bool pub_follow_is_gone(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
 __attribute__((warn_unused_result)) bool pub_follow_message_is_gone(const pub_follow_state *state, const pub_follow_action *change);

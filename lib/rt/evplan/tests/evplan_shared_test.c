@@ -136,7 +136,15 @@ static void t_two_instances_may_share_one_initial_object(ctest_t *test) {
     CHECK_EQ_MEM(test, instance_at(kit, DEMO_TALLY, 0, 1)->state, ROLL_LABEL_BYTES, label_initial, ROLL_LABEL_BYTES);
 }
 
+static void t_memory_meets_when_a_byte_is_shared(ctest_t *test) {
+    CHECK(test, evplan_memory_meets(block, 8, block + 7, 8) && evplan_memory_meets(block + 7, 8, block, 8));
+    CHECK(test, evplan_memory_meets(block, 16, block + 4, 4) && evplan_memory_meets(block, 8, block, 8));
+    CHECK(test, !evplan_memory_meets(block, 8, block + 8, 8) && !evplan_memory_meets(block + 8, 8, block, 8));
+    CHECK(test, !evplan_memory_meets(block, 0, block, 8) && !evplan_memory_meets(NULL, 8, block, 8));
+}
+
 CTEST_SUITE("evplan_shared",
+            {"memory_meets_when_a_byte_is_shared", t_memory_meets_when_a_byte_is_shared},
             {"two_instances_on_one_state_in_one_system", t_two_instances_on_one_state_in_one_system},
             {"two_instances_on_one_state_in_two_systems", t_two_instances_on_one_state_in_two_systems},
             {"one_instance_listed_by_two_subsystems", t_one_instance_listed_by_two_subsystems},

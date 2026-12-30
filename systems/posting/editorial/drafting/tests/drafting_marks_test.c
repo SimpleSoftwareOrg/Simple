@@ -329,6 +329,67 @@ static void t_marks_tell_when_the_event_changes_while_a_correction_waits(ctest_t
     CHECK_EQ_U64(test, marks_told(test), 0u);
 }
 
+static void marks_rename(ctest_t *test, const char *name) {
+    uint8_t event_id[CALENDAR_ID_BYTES];
+    drafting_bench_event_id(event_id, MARKS_FIRST_EVENT);
+    CHECK_EQ_I64(test, drafting_bench_put_name(event_id, name), EVTEST_OK);
+}
+
+static void t_marks_tell_when_the_event_overtook_a_send_of_a_stale_post(ctest_t *test) {
+    uint8_t pub_id[EDITORIAL_ID_BYTES] = {0};
+    marks_open(test);
+    marks_edit(test, 0u);
+    marks_approve(test, 0u);
+    marks_send(test, 0u, pub_id);
+    marks_go_stale(test, 0u, EDITORIAL_STALE_RULE_CHANGED);
+    marks_rename(test, "Lantern Night");
+    CHECK_EQ_U64(test, marks_told(test), 0u);
+    CHECK_EQ_U64(test, marks_goes_live(test, pub_id), 1u);
+    CHECK_EQ_U64(test, marks_told(test), 1u);
+    CHECK_EQ_U64(test, marks_told(test), 0u);
+}
+
+static void marks_reject(ctest_t *test, uint32_t index) {
+    const drafting_post *post = marks_post(test, index);
+    editorial_post_rejected rejected = {.reason = 1u, .actor = 1u};
+    if (post == NULL) return;
+    rejected.revision = post->revision;
+    memcpy(rejected.post_id, post->post_id, sizeof rejected.post_id);
+    CHECK_EQ_I64(test, drafting_bench_fold(EDITORIAL_POST_REJECTED, &rejected, sizeof rejected, true), EVTEST_OK);
+}
+
+static void t_marks_tell_when_the_event_overtook_a_send_below_a_rejected_text(ctest_t *test) {
+    uint8_t pub_id[EDITORIAL_ID_BYTES] = {0};
+    marks_open(test);
+    marks_edit(test, 0u);
+    marks_approve(test, 0u);
+    marks_send(test, 0u, pub_id);
+    marks_edit(test, 0u);
+    marks_reject(test, 0u);
+    marks_rename(test, "Lantern Night");
+    CHECK_EQ_U64(test, marks_told(test), 0u);
+    CHECK_EQ_U64(test, marks_goes_live(test, pub_id), 1u);
+    CHECK_EQ_U64(test, marks_told(test), 1u);
+    CHECK_EQ_U64(test, marks_told(test), 0u);
+}
+
+static void t_marks_stay_quiet_when_only_the_pictures_of_a_stale_post_change(ctest_t *test) {
+    const calendar_image_row picture = {.order = 1u, .var_len = 4u, .url_len = 29u, .variant = "main",
+                                        .url = "https://img.example.test/lamp"};
+    uint8_t pub_id[EDITORIAL_ID_BYTES] = {0};
+    uint8_t event_id[CALENDAR_ID_BYTES];
+    marks_open(test);
+    marks_edit(test, 0u);
+    marks_approve(test, 0u);
+    marks_send(test, 0u, pub_id);
+    marks_go_stale(test, 0u, EDITORIAL_STALE_RULE_CHANGED);
+    drafting_bench_event_id(event_id, MARKS_FIRST_EVENT);
+    CHECK_EQ_I64(test, drafting_bench_put_images(event_id, &picture, 1u, 0u), EVTEST_OK);
+    CHECK_EQ_U64(test, marks_post(test, 0u)->changed, DRAFT_EVENT_CHANGED_PICTURES);
+    CHECK_EQ_U64(test, marks_goes_live(test, pub_id), 0u);
+    CHECK_EQ_U64(test, marks_told(test), 0u);
+}
+
 static void t_marks_stay_quiet_when_nothing_overtook_it(ctest_t *test) {
     uint8_t pub_id[EDITORIAL_ID_BYTES] = {0};
     marks_open(test);
@@ -424,6 +485,9 @@ CTEST_SUITE("drafting_marks",
             {"tell_when_a_new_draft_came_before_the_answer", t_marks_tell_when_a_new_draft_came_before_the_answer},
             {"tell_when_the_event_changes_while_a_correction_waits", t_marks_tell_when_the_event_changes_while_a_correction_waits},
             {"stay_quiet_when_nothing_overtook_it", t_marks_stay_quiet_when_nothing_overtook_it},
+            {"tell_when_the_event_overtook_a_send_of_a_stale_post", t_marks_tell_when_the_event_overtook_a_send_of_a_stale_post},
+            {"tell_when_the_event_overtook_a_send_below_a_rejected_text", t_marks_tell_when_the_event_overtook_a_send_below_a_rejected_text},
+            {"stay_quiet_when_only_the_pictures_of_a_stale_post_change", t_marks_stay_quiet_when_only_the_pictures_of_a_stale_post_change},
             {"tell_every_overtaken_send_over_the_ticks", t_marks_tell_every_overtaken_send_over_the_ticks},
             {"tell_when_a_correction_lands_while_hidden", t_marks_tell_when_a_correction_lands_while_hidden},
             {"tell_every_time_the_event_is_hidden", t_marks_tell_every_time_the_event_is_hidden})

@@ -66,31 +66,38 @@ const posting_content_state *notice_setup_read_content(const ev_view *view) {
 }
 
 const posts_state *notice_setup_read_posts(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(posts_state));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(posts_state));
 }
 
 const publications_book *notice_setup_read_pubs(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(publications_book));
+    enum { row = 3 };
+    return ev_view_state(view, row, sizeof(publications_book));
 }
 
 const drafting_state *notice_setup_read_drafting(const ev_view *view) {
-    return ev_view_state(view, 4, sizeof(drafting_state));
+    enum { row = 4 };
+    return ev_view_state(view, row, sizeof(drafting_state));
 }
 
 const rules_state *notice_setup_read_rules(const ev_view *view) {
-    return ev_view_state(view, 5, sizeof(rules_state));
+    enum { row = 5 };
+    return ev_view_state(view, row, sizeof(rules_state));
 }
 
 const posting_ask_access *notice_setup_read_access(const ev_view *view) {
-    return ev_view_state(view, 6, sizeof(posting_ask_access));
+    enum { row = 6 };
+    return ev_view_state(view, row, sizeof(posting_ask_access));
 }
 
 const notices_state *notice_setup_read_notices(const ev_view *view) {
-    return ev_view_state(view, 7, sizeof(notices_state));
+    enum { row = 7 };
+    return ev_view_state(view, row, sizeof(notices_state));
 }
 
 const posting_setup_state *notice_setup_read_owners(const ev_view *view) {
-    return ev_view_state(view, 8, sizeof(posting_setup_state));
+    enum { row = 8 };
+    return ev_view_state(view, row, sizeof(posting_setup_state));
 }
 
 bool notice_setup_emit_notices_set(ev_out *out, const editorial_notices_set *event) {
@@ -123,9 +130,11 @@ unsigned char *notice_setup_emit_call_reply(ev_out *out, const call_reply *event
 }
 
 const pub_follow_state *notice_setup_read_follow(const ev_view *view) {
-    return ev_view_state(view, 9, sizeof(pub_follow_state));
+    enum { row = 9 };
+    return ev_view_state(view, row, sizeof(pub_follow_state));
 }
 
 const pub_marks_state *notice_setup_read_marks(const ev_view *view) {
-    return ev_view_state(view, 10, sizeof(pub_marks_state));
+    enum { row = 10 };
+    return ev_view_state(view, row, sizeof(pub_marks_state));
 }

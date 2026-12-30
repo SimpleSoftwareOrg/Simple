@@ -126,7 +126,7 @@ static bool inbox_rret_live_draft_ok(const uint8_t thread_id[MAIL_ID_BYTES],
     if (!inbox_rret_get_text(thread_id, &fixed)) return false;
     if (strstr(inbox_rret_reply, "disclosure=1 | disclosure_version=1") == NULL) return false;
     if (strstr(inbox_rret_reply, "fate=present | blob=3131") == NULL) return false;
-    return inbox_blob_fate(NULL, blob_hash) == 1U;
+    return inbox_blob_fate(&inbox_system, blob_hash) == 1U;
 }
 
 static void t_inbox_rret_draft_sweeps_get_fate_and_refuses_approve(ctest_t *test) {
@@ -138,7 +138,7 @@ static void t_inbox_rret_draft_sweeps_get_fate_and_refuses_approve(ctest_t *test
     CHECK(test, inbox_rret_seed_model_dm(thread_id, reply_id));
     CHECK(test, inbox_rret_live_draft_ok(thread_id, blob_hash));
     CHECK(test, inbox_bench_tick(&inbox_rret_bench, 1U));
-    CHECK_EQ_U64(test, inbox_blob_fate(NULL, blob_hash), 2);
+    CHECK_EQ_U64(test, inbox_blob_fate(&inbox_system, blob_hash), 2);
     CHECK(test, inbox_rret_get_text(thread_id, &fixed));
     CHECK(test, strstr(inbox_rret_reply, "fate=removed | blob=none\n") != NULL);
     CHECK(test, inbox_rret_try_approve_swept(reply_id, &fixed));
@@ -193,14 +193,14 @@ static void t_inbox_rret_approved_and_shortened_retention_sweeps(ctest_t *test) 
     memset(approved_hash, 0x42, sizeof approved_hash);
     CHECK(test, inbox_rret_seed_short_pair(draft_id, approved_id));
     CHECK(test, inbox_bench_tick(&inbox_rret_bench, 2U * INBOX_RRET_DAY - 1U));
-    CHECK_EQ_U64(test, inbox_blob_fate(NULL, draft_hash), 1);
+    CHECK_EQ_U64(test, inbox_blob_fate(&inbox_system, draft_hash), 1);
     CHECK(test, inbox_bench_tick(&inbox_rret_bench, 1U));
-    CHECK_EQ_U64(test, inbox_blob_fate(NULL, draft_hash), 2);
-    CHECK_EQ_U64(test, inbox_blob_fate(NULL, approved_hash), 1);
+    CHECK_EQ_U64(test, inbox_blob_fate(&inbox_system, draft_hash), 2);
+    CHECK_EQ_U64(test, inbox_blob_fate(&inbox_system, approved_hash), 1);
     CHECK(test, inbox_bench_tick(&inbox_rret_bench, 8U * INBOX_RRET_DAY - 1U));
-    CHECK_EQ_U64(test, inbox_blob_fate(NULL, approved_hash), 1);
+    CHECK_EQ_U64(test, inbox_blob_fate(&inbox_system, approved_hash), 1);
     CHECK(test, inbox_bench_tick(&inbox_rret_bench, 1U));
-    CHECK_EQ_U64(test, inbox_blob_fate(NULL, approved_hash), 2);
+    CHECK_EQ_U64(test, inbox_blob_fate(&inbox_system, approved_hash), 2);
 }
 
 static bool inbox_rret_seed_and_approve_pair(uint8_t thread_id[MAIL_ID_BYTES]) {
@@ -225,8 +225,8 @@ static void t_inbox_rret_superseded_draft_swept_on_approve(ctest_t *test) {
     memset(first_hash, 0x61, sizeof first_hash);
     memset(second_hash, 0x62, sizeof second_hash);
     CHECK(test, inbox_rret_seed_and_approve_pair(thread_id));
-    CHECK_EQ_U64(test, inbox_blob_fate(NULL, first_hash), 1);
-    CHECK_EQ_U64(test, inbox_blob_fate(NULL, second_hash), 2);
+    CHECK_EQ_U64(test, inbox_blob_fate(&inbox_system, first_hash), 1);
+    CHECK_EQ_U64(test, inbox_blob_fate(&inbox_system, second_hash), 2);
     CHECK(test, inbox_rret_get_text(thread_id, &fixed));
     CHECK(test, strstr(inbox_rret_reply, "fate=removed | blob=none\n") != NULL);
     CHECK(test, strstr(inbox_rret_reply, "fate=present | blob=6161") != NULL);
