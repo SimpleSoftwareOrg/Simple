@@ -324,18 +324,23 @@ static const unsigned char *host_blob(const ev_view *view, const unsigned char *
     return (const unsigned char *)host->blob.ptr;
 }
 
-static bool bench_host_dispatch(const ev_module *module, const ev_view *view, const ev_head *head, ev_out *out,
-                                const void *payload) {
-    if (module == &instagram_module && head->kind == CHANNELS_OUTCALL_GO) {
+typedef struct bench_dispatch_in {
+    const ev_module *module;
+    const ev_head *head;
+    const void *payload;
+} bench_dispatch_in;
+
+static bool bench_host_dispatch(const bench_dispatch_in *call, const ev_view *view, ev_out *out) {
+    if (call->module == &instagram_module && call->head->kind == CHANNELS_OUTCALL_GO) {
         outcall_go event;
-        memcpy(&event, payload, sizeof event);
-        instagram_on_go(view, head, &event, out);
+        memcpy(&event, call->payload, sizeof event);
+        instagram_on_go(view, call->head, &event, out);
         return true;
     }
-    if (module == &instagram_2_module && head->kind == CHANNELS_OUTCALL_ANSWERED) {
+    if (call->module == &instagram_2_module && call->head->kind == CHANNELS_OUTCALL_ANSWERED) {
         outcall_answered event;
-        memcpy(&event, payload, sizeof event);
-        instagram_on_answered(view, head, &event, out);
+        memcpy(&event, call->payload, sizeof event);
+        instagram_on_answered(view, call->head, &event, out);
         return true;
     }
     return false;
@@ -350,10 +355,11 @@ bool bench_host_run_handler(bench_host *host, const ev_module *module, const ev_
     ev_view view = {.reads = reads, .read_count = 3, .tail = (const unsigned char *)host->tail.ptr,
                     .tail_bytes = bench_u32(host->tail.len), .blob = host_blob, .host = host};
     ev_out out = {.reserve = host_reserve, .commit = host_commit, .scratch = host_scratch, .host = host};
+    bench_dispatch_in call = {.module = module, .head = head, .payload = payload};
     host->count = 0;
     host->open = false;
     if (host->scratch_bytes == 0) host->scratch_bytes = sizeof host->scratch;
-    return bench_host_dispatch(module, &view, head, &out, payload);
+    return bench_host_dispatch(&call, &view, &out);
 }
 
 static void bench_host_fold_item(void *state, const ev_head *head, const void *payload) {
