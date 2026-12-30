@@ -259,11 +259,11 @@ const mail_messages_book *mail_actor_read_messages(const ev_view *view) {
 }
 
 const mail_replies_book *mail_actor_read_replies(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(mail_replies_book));
+    enum { row = 2 }; return ev_view_state(view, row, sizeof(mail_replies_book));
 }
 
 const inbox_view_access_book *mail_actor_read_access(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(inbox_view_access_book));
+    enum { row = 3 }; return ev_view_state(view, row, sizeof(inbox_view_access_book));
 }
 
 void mail_actor_emit_send_wanted(ev_out *out, const mail_send_wanted *event) {

@@ -11,8 +11,8 @@ static uint64_t clean_steps(ctest_t *test, bool by_parts) {
     CHECK(test, crash_prepare());
     before = simfs_steps(&fx_blob_fs);
     if (by_parts) {
-        crash_parts(0);
-        crash_close();
+        CHECK(test, crash_parts(0));
+        CHECK(test, crash_close());
     } else {
         CHECK(test, crash_put());
     }
@@ -24,8 +24,8 @@ static void crash_stream_at(ctest_t *test, uint64_t point, uint64_t answered_aft
     bool stored = point > answered_after;
     CHECK(test, crash_prepare());
     fx_fault(SIMFS_FAULT_DIE, point);
-    crash_parts(0);
-    crash_close();
+    CHECK(test, crash_parts(0));
+    CHECK(test, crash_close());
     CHECK(test, fx_one_answer(INK, stored ? IO_STORED_OK : IO_STORED_DISK));
     CHECK(test, crash_recovered(stored, false));
 }
@@ -58,11 +58,11 @@ static void t_the_answer_to_a_stream_follows_the_directory_sync(ctest_t *test) {
     uint64_t steps;
     uint64_t fsyncs;
     CHECK(test, crash_prepare());
-    crash_parts(0);
+    CHECK(test, crash_parts(0));
     steps = simfs_steps(&fx_blob_fs);
     fsyncs = simfs_fsyncs(&fx_blob_fs);
     fx_staging_removed.queued = 0;
-    crash_close();
+    CHECK(test, crash_close());
     CHECK_EQ_U64(test, fx_staging_removed.queued, 1);
     CHECK_EQ_U64(test, fx_staging_removed.steps - steps, REPLACE_STEPS);
     CHECK_EQ_U64(test, fx_staging_removed.fsyncs - fsyncs, REPLACE_FSYNCS);

@@ -78,8 +78,8 @@ const ev_module manual_ask_module = {
 
 const manual_ask_state *manual_ask_read_state(const ev_view *view) { return ev_view_state(view, 0, sizeof(manual_ask_state)); }
 const manual_state *manual_ask_read_manual(const ev_view *view) { return ev_view_state(view, 1, sizeof(manual_state)); }
-const desk_setup_state *manual_ask_read_owners(const ev_view *view) { return ev_view_state(view, 2, sizeof(desk_setup_state)); }
-const posting_content_state *manual_ask_read_content(const ev_view *view) { return ev_view_state(view, 3, sizeof(posting_content_state)); }
+const desk_setup_state *manual_ask_read_owners(const ev_view *view) { enum { row = 2 }; return ev_view_state(view, row, sizeof(desk_setup_state)); }
+const posting_content_state *manual_ask_read_content(const ev_view *view) { enum { row = 3 }; return ev_view_state(view, row, sizeof(posting_content_state)); }
 
 unsigned char *manual_ask_emit_link_recorded(ev_out *out, const assist_manual_link_recorded *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, ASSIST_MANUAL_LINK_RECORDED, ASSIST_MANUAL_LINK_RECORDED_BYTES + tail_bytes);

@@ -21,7 +21,8 @@ void editorial_rules_rules_on_zone_set(void *raw_state, const ev_head *head, con
     zone.dst_start.hour_utc = event->dst_start_hour_utc;
     zone.dst_end.month = event->dst_end_month;
     zone.dst_end.hour_utc = event->dst_end_hour_utc;
-    (void)rules_apply_zone(raw_state, &zone);
+    if (!rules_zone_valid(&zone)) return;
+    rules_store_zone(raw_state, &zone);
 }
 
 static uint8_t days_before(const rules_state *state, uint8_t channel) {
@@ -59,49 +60,64 @@ void editorial_rules_rules_on_add_quiet(void *raw_state, const ev_head *head, co
 
 void editorial_rules_rules_on_del_quiet(void *raw_state, const ev_head *head, const editorial_rule_quiet_date *event) {
     rules_quiet_date_set date;
+    uint32_t found = 0;
     (void)head;
     if (raw_state == NULL || event == NULL) return;
     date.local_day = event->local_day;
-    (void)rules_apply_quiet_date_remove(raw_state, &date);
+    if (!rules_quiet_date_find(raw_state, date.local_day, &found)) return;
+    rules_quiet_date_erase(raw_state, found);
 }
 
 void editorial_rules_rules_on_term_added(void *raw_state, const ev_head *head, const editorial_rule_term *event,
                                          ev_bytes tail) {
+    rules_span term;
+    uint32_t slot = 0;
     (void)head;
     if (raw_state == NULL || event == NULL || !valid_term_event(event, tail)) return;
-    (void)rules_apply_term_add(raw_state, tail.bytes, event->term_bytes);
+    term = (rules_span){.bytes = tail.bytes, .length = event->term_bytes};
+    if (rules_term_add_check(raw_state, term, &slot) != RULES_OK) return;
+    rules_store_term_at(raw_state, slot, term);
 }
 
 void editorial_rules_rules_on_term_removed(void *raw_state, const ev_head *head, const editorial_rule_term *event,
                                            ev_bytes tail) {
+    rules_span term;
+    uint32_t slot = 0;
     (void)head;
     if (raw_state == NULL || event == NULL || !valid_term_event(event, tail)) return;
-    (void)rules_apply_term_remove(raw_state, tail.bytes, event->term_bytes);
+    term = (rules_span){.bytes = tail.bytes, .length = event->term_bytes};
+    if (rules_term_remove_check(raw_state, term, &slot) != RULES_OK) return;
+    rules_clear_term_at(raw_state, slot);
 }
 
 void editorial_rules_rules_on_slot_set(void *raw_state, const ev_head *head, const editorial_rule_slot_set *event) {
     rules_slot_set slot;
+    uint32_t index = 0;
+    bool exists = false;
     (void)head;
     if (raw_state == NULL || event == NULL || !rules_all_zero(event->reserved, sizeof event->reserved)) return;
     memset(&slot, 0, sizeof slot);
     memcpy(slot.event_id, event->event_id, RULES_ID_BYTES);
     slot.due_utc = event->due_utc;
     slot.channel = event->channel;
-    (void)rules_apply_slot_set(raw_state, &slot);
+    if (rules_slot_set_check(raw_state, &slot, &index, &exists) != RULES_OK) return;
+    rules_store_slot_at(raw_state, index, exists, &slot);
 }
 
 void editorial_rules_rules_on_slot_removed(void *raw_state, const ev_head *head,
                                            const editorial_rule_slot_removed *event) {
     (void)head;
     if (raw_state == NULL || event == NULL || !rules_all_zero(event->reserved, sizeof event->reserved)) return;
-    (void)rules_apply_slot_remove(raw_state, event->event_id, event->channel);
+    if (event->channel < 1 || event->channel > RULES_CHANNELS_MAX) return;
+    rules_free_slot(raw_state, event->event_id, event->channel);
 }
 
 void editorial_rules_rules_on_week_batch_set(void *raw_state, const ev_head *head,
                                              const editorial_rule_week_batch *event) {
     (void)head;
     if (raw_state == NULL || event == NULL || !rules_all_zero(event->reserved, sizeof event->reserved)) return;
-    (void)rules_apply_week_batch(raw_state, event->channel, event->enabled);
+    if (rules_week_batch_check(raw_state, event->channel, event->enabled) != RULES_OK) return;
+    rules_store_week_batch(raw_state, event->channel, event->enabled);
 }
 
 static bool fold_week_batch(rules_state *state, const ev_head *head, const unsigned char *bytes) {

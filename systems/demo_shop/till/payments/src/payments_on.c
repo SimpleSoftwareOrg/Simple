@@ -65,7 +65,7 @@ void payments_on_outcall_go(const ev_view *view, const ev_head *head, const outc
         payments_emit_outcall_result(out, &unsent);
         return;
     }
-    (void)payments_send_request(out, head, event, &book->items[place]);
+    payments_send_request(out, head, event, &book->items[place]);
 }
 
 void payments_on_outcall_answered(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out) {

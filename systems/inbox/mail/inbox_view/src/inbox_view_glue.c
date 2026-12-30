@@ -154,15 +154,15 @@ const mail_replies_book *inbox_view_read_replies(const ev_view *view) {
 }
 
 const inbox_view_roles_book *inbox_view_read_roles(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(inbox_view_roles_book));
+    enum { row = 2 }; return ev_view_state(view, row, sizeof(inbox_view_roles_book));
 }
 
 const inbox_view_access_book *inbox_view_read_access(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(inbox_view_access_book));
+    enum { row = 3 }; return ev_view_state(view, row, sizeof(inbox_view_access_book));
 }
 
 const inbox_view_audit_book *inbox_view_read_audit(const ev_view *view) {
-    return ev_view_state(view, 4, sizeof(inbox_view_audit_book));
+    enum { row = 4 }; return ev_view_state(view, row, sizeof(inbox_view_audit_book));
 }
 
 unsigned char *inbox_view_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes) {

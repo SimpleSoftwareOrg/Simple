@@ -155,23 +155,23 @@ const reviews_in_poll *sources_setup_read_reviews(const ev_view *view) {
 }
 
 const hooks_in_book *sources_setup_read_hooks(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(hooks_in_book));
+    enum { row = 2 }; return ev_view_state(view, row, sizeof(hooks_in_book));
 }
 
 const submit_ask_book *sources_setup_read_submit(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(submit_ask_book));
+    enum { row = 3 }; return ev_view_state(view, row, sizeof(submit_ask_book));
 }
 
 const sources_setup_roles_book *sources_setup_read_roles(const ev_view *view) {
-    return ev_view_state(view, 4, sizeof(sources_setup_roles_book));
+    enum { row = 4 }; return ev_view_state(view, row, sizeof(sources_setup_roles_book));
 }
 
 const sources_setup_audit_book *sources_setup_read_audit(const ev_view *view) {
-    return ev_view_state(view, 5, sizeof(sources_setup_audit_book));
+    enum { row = 5 }; return ev_view_state(view, row, sizeof(sources_setup_audit_book));
 }
 
 const sources_setup_config_book *sources_setup_read_config(const ev_view *view) {
-    return ev_view_state(view, 6, sizeof(sources_setup_config_book));
+    enum { row = 6 }; return ev_view_state(view, row, sizeof(sources_setup_config_book));
 }
 
 void sources_setup_emit_enabled_set(ev_out *out, const sources_source_enabled_set *event) {

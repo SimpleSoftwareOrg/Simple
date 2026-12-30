@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-enum { INK_QUAD_CTRL_WEIGHT = 2, INK_CUBIC_CTRL_WEIGHT = 3 };
+enum { INK_QUAD_CTRL_WEIGHT = 2, INK_SECOND_DIFF_WEIGHT = 2, INK_CUBIC_CTRL_WEIGHT = 3 };
 
 typedef struct ink_curve_step {
     uint32_t step;
@@ -64,16 +64,16 @@ static uint32_t ink_steps_for_metric(uint64_t metric_sq, uint64_t factor) {
 }
 
 static uint32_t ink_quad_steps(const ink_quad_pts *curve) {
-    int64_t diff_x = (int64_t)curve->start.pos_x - 2 * (int64_t)curve->ctrl.pos_x + (int64_t)curve->end.pos_x;
-    int64_t diff_y = (int64_t)curve->start.pos_y - 2 * (int64_t)curve->ctrl.pos_y + (int64_t)curve->end.pos_y;
+    int64_t diff_x = (int64_t)curve->start.pos_x - INK_SECOND_DIFF_WEIGHT * (int64_t)curve->ctrl.pos_x + (int64_t)curve->end.pos_x;
+    int64_t diff_y = (int64_t)curve->start.pos_y - INK_SECOND_DIFF_WEIGHT * (int64_t)curve->ctrl.pos_y + (int64_t)curve->end.pos_y;
     return ink_steps_for_metric(ink_dist_sq(diff_x, diff_y), (uint64_t)INK_QUAD_TOL_FACTOR);
 }
 
 static uint32_t ink_cubic_steps(const ink_cubic_pts *curve) {
-    int64_t first_x = (int64_t)curve->start.pos_x - 2 * (int64_t)curve->first.pos_x + (int64_t)curve->second.pos_x;
-    int64_t first_y = (int64_t)curve->start.pos_y - 2 * (int64_t)curve->first.pos_y + (int64_t)curve->second.pos_y;
-    int64_t second_x = (int64_t)curve->first.pos_x - 2 * (int64_t)curve->second.pos_x + (int64_t)curve->end.pos_x;
-    int64_t second_y = (int64_t)curve->first.pos_y - 2 * (int64_t)curve->second.pos_y + (int64_t)curve->end.pos_y;
+    int64_t first_x = (int64_t)curve->start.pos_x - INK_SECOND_DIFF_WEIGHT * (int64_t)curve->first.pos_x + (int64_t)curve->second.pos_x;
+    int64_t first_y = (int64_t)curve->start.pos_y - INK_SECOND_DIFF_WEIGHT * (int64_t)curve->first.pos_y + (int64_t)curve->second.pos_y;
+    int64_t second_x = (int64_t)curve->first.pos_x - INK_SECOND_DIFF_WEIGHT * (int64_t)curve->second.pos_x + (int64_t)curve->end.pos_x;
+    int64_t second_y = (int64_t)curve->first.pos_y - INK_SECOND_DIFF_WEIGHT * (int64_t)curve->second.pos_y + (int64_t)curve->end.pos_y;
     uint64_t sq_first = ink_dist_sq(first_x, first_y);
     uint64_t sq_second = ink_dist_sq(second_x, second_y);
     uint64_t metric_sq = sq_first > sq_second ? sq_first : sq_second;

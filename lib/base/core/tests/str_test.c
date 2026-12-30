@@ -63,34 +63,50 @@ static void t_eq_empty_slices_are_equal(ctest_t *t) {
     CHECK(t, core_str_eq((core_str_t){"xyz", 0}, EMPTY));
 }
 
+typedef struct str_pair_case_t {
+    core_str_t left;
+    core_str_t right;
+    bool want;
+} str_pair_case_t;
+
 static void t_eq_unequal_cases(ctest_t *t) {
-    CHECK(t, core_str_eq(LIT("abc"), LIT("abc")));       /* control */
-    CHECK(t, !core_str_eq(LIT("abc"), LIT("abd")));      /* last byte */
-    CHECK(t, !core_str_eq(LIT("abc"), LIT("xbc")));      /* first byte */
-    CHECK(t, !core_str_eq(LIT("abc"), LIT("axc")));      /* middle byte */
-    CHECK(t, !core_str_eq(LIT("abc"), LIT("ab")));       /* shorter */
-    CHECK(t, !core_str_eq(LIT("ab"), LIT("abc")));       /* longer */
-    CHECK(t, !core_str_eq(LIT("abc"), EMPTY));
-    CHECK(t, !core_str_eq(EMPTY, LIT("abc")));
-    CHECK(t, !core_str_eq(LIT("a"), LIT("A")));          /* case sensitive */
-    CHECK(t, !core_str_eq(LIT("a\0b"), LIT("a\0c")));    /* difference after an embedded NUL */
-    CHECK(t, !core_str_eq(LIT("a\0b"), LIT("a")));
-    CHECK(t, !core_str_eq(LIT("\x80"), LIT("\x81")));
-    CHECK(t, !core_str_eq(LIT("\xff"), LIT("\x7f")));
+    static const str_pair_case_t cases[] = {
+        {LIT("abc"), LIT("abc"), true},
+        {LIT("abc"), LIT("abd"), false},
+        {LIT("abc"), LIT("xbc"), false},
+        {LIT("abc"), LIT("axc"), false},
+        {LIT("abc"), LIT("ab"), false},
+        {LIT("ab"), LIT("abc"), false},
+        {LIT("abc"), EMPTY, false},
+        {EMPTY, LIT("abc"), false},
+        {LIT("a"), LIT("A"), false},
+        {LIT("a\0b"), LIT("a\0c"), false},
+        {LIT("a\0b"), LIT("a"), false},
+        {LIT("\x80"), LIT("\x81"), false},
+        {LIT("\xff"), LIT("\x7f"), false},
+    };
+    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+        CHECK(t, core_str_eq(cases[i].left, cases[i].right) == cases[i].want);
+    }
 }
 
 static void t_starts_with(ctest_t *t) {
-    CHECK(t, core_str_starts_with(LIT("abcdef"), LIT("abc")));
-    CHECK(t, core_str_starts_with(LIT("abcdef"), LIT("a")));
-    CHECK(t, core_str_starts_with(LIT("abcdef"), LIT("abcdef")));
-    CHECK(t, core_str_starts_with(LIT("a\0bc"), LIT("a\0b")));
-    CHECK(t, !core_str_starts_with(LIT("abcdef"), LIT("abd")));    /* last prefix byte differs */
-    CHECK(t, !core_str_starts_with(LIT("abcdef"), LIT("xbc")));    /* first byte differs */
-    CHECK(t, !core_str_starts_with(LIT("abcdef"), LIT("bcd")));    /* not at the start */
-    CHECK(t, !core_str_starts_with(LIT("abcdef"), LIT("abcdefg")));/* longer than s */
-    CHECK(t, !core_str_starts_with(LIT("abc"), LIT("ABC")));
-    CHECK(t, !core_str_starts_with(LIT("a\0bc"), LIT("a\0c")));
-    CHECK(t, !core_str_starts_with(EMPTY, LIT("a")));
+    static const str_pair_case_t cases[] = {
+        {LIT("abcdef"), LIT("abc"), true},
+        {LIT("abcdef"), LIT("a"), true},
+        {LIT("abcdef"), LIT("abcdef"), true},
+        {LIT("a\0bc"), LIT("a\0b"), true},
+        {LIT("abcdef"), LIT("abd"), false},
+        {LIT("abcdef"), LIT("xbc"), false},
+        {LIT("abcdef"), LIT("bcd"), false},
+        {LIT("abcdef"), LIT("abcdefg"), false},
+        {LIT("abc"), LIT("ABC"), false},
+        {LIT("a\0bc"), LIT("a\0c"), false},
+        {EMPTY, LIT("a"), false},
+    };
+    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+        CHECK(t, core_str_starts_with(cases[i].left, cases[i].right) == cases[i].want);
+    }
 }
 
 static void t_starts_with_empty_prefix(ctest_t *t) {

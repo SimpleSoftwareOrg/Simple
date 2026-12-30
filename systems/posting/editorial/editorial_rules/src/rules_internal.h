@@ -27,6 +27,19 @@ __attribute__((warn_unused_result)) int32_t rules_to_i32(int64_t value);
 __attribute__((warn_unused_result)) uint8_t rules_size_to_u8(size_t value);
 __attribute__((warn_unused_result)) uint32_t rules_size_to_u32(size_t value);
 
+void rules_store_zone(rules_state *state, const rules_zone_set *zone);
+__attribute__((warn_unused_result)) bool rules_quiet_date_find(const rules_state *state, int32_t local_day, uint32_t *out_index);
+void rules_quiet_date_erase(rules_state *state, uint32_t found);
+__attribute__((warn_unused_result)) uint8_t rules_term_add_check(const rules_state *state, rules_span term, uint32_t *out_slot);
+void rules_store_term_at(rules_state *state, uint32_t slot, rules_span term);
+__attribute__((warn_unused_result)) uint8_t rules_term_remove_check(const rules_state *state, rules_span term, uint32_t *out_slot);
+void rules_clear_term_at(rules_state *state, uint32_t slot);
+__attribute__((warn_unused_result)) uint8_t rules_slot_set_check(const rules_state *state, const rules_slot_set *slot,
+                                                                  uint32_t *out_index, bool *out_exists);
+void rules_store_slot_at(rules_state *state, uint32_t index, bool exists, const rules_slot_set *slot);
+__attribute__((warn_unused_result)) uint8_t rules_week_batch_check(const rules_state *state, uint8_t channel, uint8_t enabled);
+void rules_store_week_batch(rules_state *state, uint8_t channel, uint8_t enabled);
+
 void rules_answer_clear(rules_text_answer *answer);
 void rules_answer_refuse(rules_text_answer *answer, uint8_t reason, uint32_t offset, uint32_t length);
 

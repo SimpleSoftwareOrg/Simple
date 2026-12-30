@@ -60,31 +60,31 @@ const people_owners *access_ask_read_owners(const ev_view *view) {
 }
 
 const people_teams *access_ask_read_teams(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(people_teams));
+    enum { row = 2 }; return ev_view_state(view, row, sizeof(people_teams));
 }
 
 const people_invites *access_ask_read_invites(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(people_invites));
+    enum { row = 3 }; return ev_view_state(view, row, sizeof(people_invites));
 }
 
 const passkeys_keys *access_ask_read_keys(const ev_view *view) {
-    return ev_view_state(view, 4, sizeof(passkeys_keys));
+    enum { row = 4 }; return ev_view_state(view, row, sizeof(passkeys_keys));
 }
 
 const passkeys_sessions *access_ask_read_sessions(const ev_view *view) {
-    return ev_view_state(view, 5, sizeof(passkeys_sessions));
+    enum { row = 5 }; return ev_view_state(view, row, sizeof(passkeys_sessions));
 }
 
 const acts_waiting *access_ask_read_waiting(const ev_view *view) {
-    return ev_view_state(view, 6, sizeof(acts_waiting));
+    enum { row = 6 }; return ev_view_state(view, row, sizeof(acts_waiting));
 }
 
 const keyring_openers *access_ask_read_openers(const ev_view *view) {
-    return ev_view_state(view, 7, sizeof(keyring_openers));
+    enum { row = 7 }; return ev_view_state(view, row, sizeof(keyring_openers));
 }
 
 const keyring_waiting *access_ask_read_asked(const ev_view *view) {
-    return ev_view_state(view, 8, sizeof(keyring_waiting));
+    enum { row = 8 }; return ev_view_state(view, row, sizeof(keyring_waiting));
 }
 
 void access_ask_emit_acts_ended(ev_out *out, const acts_ended *event) {

@@ -291,6 +291,14 @@ c_test(
 )
 
 c_test(
+    name = "posting_quiet_week_test",
+    srcs = ["tests/posting_kit_judge.c", "tests/posting_quiet_week_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//systems/posting/shared/posting_keys:posting_keys",
+    ],
+)
+
+c_test(
     name = "posting_week_watch_system_test",
     srcs = ["tests/posting_kit_judge.c", "tests/posting_week_watch_system_test.c"],
     deps = [":e2e_helpers"] + _TEST_DEPS + [
