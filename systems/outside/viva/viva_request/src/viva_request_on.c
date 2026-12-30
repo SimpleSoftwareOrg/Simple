@@ -4,9 +4,9 @@
 
 static viva_request_work *work_of(ev_out *out) {
     uint32_t bytes = 0;
-    unsigned char *scratch = ev_scratch(out, &bytes);
+    void *scratch = ev_scratch(out, &bytes);
     if (scratch == NULL || bytes < sizeof(viva_request_work)) return NULL;
-    return (viva_request_work *)(void *)scratch;
+    return scratch;
 }
 
 static void refuse(ev_out *out, const ev_head *head) {
