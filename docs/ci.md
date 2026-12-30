@@ -251,6 +251,9 @@ selects ("The switch"). A run of all targets has seed 1. The long run always use
 
 The nightly runs every target with the date as its seed (`20261224`) for both kinds instead of seed 1, which the full runs and the merge groups have. So each
 night tries inputs that nobody has tried. Its log names a red target and nothing more, and it uploads no report. It blocks no merge.
+A red fuzz target of the nightly opens one issue (`fuzz:nightly`, title with the target's name only, no seed or input); a later night adds a comment, and a green night does not close it.
+
+**Skipping unchanged fuzz runs.** Outside the nightly, `.github/ci/fuzz.sh` builds each fuzz binary, its gate script and its `needed` audit, and computes a SHA-256 key over the binary bytes, sorted corpus hashes, kind, seed, tries, `runs`/`tier_runs`/`seconds`, libFuzzer options, gate script hash, symbolizer hash, seccomp profile hash and pinned worker image id (never the target's name). Only when that exact key is present in the artifact `fuzz-passed` from `main` or a green merge group whose commit became `main` (and within 14 days) is the run left out, logged and recorded in `OUT.verdicts` as `passed before (run N)` rather than `pass`. A missing, broken, expired, foreign-branch or unfetchable list makes every program run. The job `fuzz-passed` writes the next list from the fuzz shard reports after `ci green` and all fuzz jobs are green, running no program under test and holding no write token; only full-try passes enter, used entries stay with refreshed dates, and entries unused for 14 days drop. Skipped programs keep their last measured seconds in `fuzz-seconds.tsv`. The nightly never reads or writes `fuzz-passed`.
 
 In a test, take the number of rows from the table (`POSTING_KEYS_ROWS`) and do not write it by hand: a new row then also moves the test.
 

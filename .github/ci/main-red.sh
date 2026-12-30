@@ -33,14 +33,14 @@ again() { # again COMMAND...: up to 3 tries, since GitHub sometimes does not ans
 find_() {
   local list failed file mode target id status reason known=""
   mkdir -p "$dir"
-  : > "$dir/jobs"; : > "$dir/tests"; : > "$dir/targets"; : > "$dir/green"
+  : > "$dir/jobs"; : > "$dir/tests"; : > "$dir/targets"; : > "$dir/green"; : > "$dir/fuzz-red"; : > "$dir/reused"
   if [ "$GREEN" = success ]; then echo green > "$dir/verdict"; echo "main-red: this full run is green"; return; fi
   # "NAME<TAB>machine|job<TAB>STEP" of each job that failed or was cut off. A step before the tests is the machine's: the runner, a checkout, a download, the gate.
   jobs_() { gh api "repos/$repo/actions/runs/$RUN/attempts/${ATTEMPT:-1}/jobs?per_page=100" 2> /dev/null > "$dir/jobs.json" && jq -e '.jobs | type == "array"' "$dir/jobs.json" > /dev/null 2>&1; }
   failed=""
   if again jobs_; then
     failed="$(jq -r '.jobs[] | select(.conclusion != null and .conclusion != "success" and .conclusion != "skipped")
-      | select(.name | test("^(timings|main red)$") | not)
+      | select(.name | test("^(timings|main red|fuzz passed)$") | not)
       | [.steps[]? | select(.conclusion != "success" and .conclusion != "skipped" and .conclusion != null) | .name] as $steps
       | [.name, (if .conclusion != "failure" or ($steps | length) == 0 or ($steps | all(test("^(Set up job|Standard free runner|Gate|Run actions/|Post |Complete job)")))
           then "machine" else "job" end), ($steps[0] // ("ended as " + .conclusion))] | map(gsub("[\t\n\r]"; " ")) | join("\t")' "$dir/jobs.json" 2> /dev/null)" || failed=""
@@ -66,18 +66,26 @@ find_() {
           printf '%s: %s %s: %s\n' "$mode" "$target" "$id" "${reason:-$status}" | clean >> "$dir/tests"
         done < "$file" ;;
       fuzz-*.red)
+        cat "$file" >> "$dir/fuzz-red"
         sed 's/^/fuzz /' "$file" >> "$dir/targets"
         sed 's/^/fuzz: /' "$file" | clean >> "$dir/tests" ;;
+      fuzz-*.reused)
+        awk '{ sum += $1 } END { print sum + 0 }' "$file" >> "$dir/reused" ;;
     esac
   done < <(find "$dir/reports" -type f 2> /dev/null | sort)
   sort -u -o "$dir/targets" "$dir/targets"
+  sort -u -o "$dir/fuzz-red" "$dir/fuzz-red"
+  reused_total="$(awk '{ sum += $1 } END { print sum + 0 }' "$dir/reused")"
+  printf '%s\n' "$reused_total" > "$dir/reused"
   [ ! -s "$dir/tests" ] || echo red > "$dir/verdict"
   # The newest green full run whose commit this one holds.
   local run commit end
   while read -r _ run commit end; do
     if [ "$end" = success ] && git merge-base --is-ancestor "$commit" "$SHA" 2> /dev/null; then echo "$commit $run" > "$dir/green"; break; fi
   done < <("$here/full-runs.sh" "$branch" || true)
-  echo "main-red: $(cat "$dir/verdict"), $(wc -l < "$dir/jobs") jobs, $(wc -l < "$dir/tests") tests"
+  local extra=""
+  [ "$reused_total" = 0 ] || extra=", $reused_total passed before"
+  echo "main-red: $(cat "$dir/verdict"), $(wc -l < "$dir/jobs") jobs, $(wc -l < "$dir/tests") tests$extra"
 }
 
 merges() { # the merges since the last green full run, those that reach a red target first
@@ -120,6 +128,9 @@ body() { # body VERDICT SINCE SINCE_RUN: the text of the issue
   printf '\n| | |\n|---|---|\n| Commit | %s |\n| Run | %s/actions/runs/%s (%s) |\n' "$SHA" "$url" "$RUN" "$kind"
   [ "$3" = "$RUN" ] || printf '| Open since | %s, %s/actions/runs/%s |\n' "$2" "$url" "$3"
   if [ -n "$green" ]; then printf '| Last green full run | %s, %s/actions/runs/%s |\n' "$green" "$url" "$run"; else printf '| Last green full run | none is known |\n'; fi
+  local reused_total=0
+  [ ! -s "$dir/reused" ] || reused_total="$(cat "$dir/reused" 2> /dev/null || echo 0)"
+  [ "$reused_total" = 0 ] || printf '| Fuzz passed before | %s runs |\n' "$reused_total"
   printf '\n### What failed\n\n'
   if [ -s "$dir/jobs" ]; then head -n 40 "$dir/jobs" | sed -E -e 's/^(.*) \| job \| (.*)$/- `\1`: `\2`/;t' -e 's/^(.*) \| machine \| (.*)$/- `\1`: `\2` (cancelled, cut off or failed before its tests: probably the machine)/;t' -e 's/.*/- `&`/'; else echo "GitHub did not say which jobs failed: see the run."; fi
   if [ -s "$dir/tests" ]; then
@@ -138,6 +149,38 @@ open_issues() { # "NUMBER SHA SINCE SINCE_RUN" of each open issue of this branch
     | select(.ref == $ref) | "\($issue.number) \(.sha) \(.since) \(.run)"' <<< "$list" 2> /dev/null
 }
 newer() { [ "$1" != "$SHA" ] && git merge-base --is-ancestor "$SHA" "$1" 2> /dev/null; } # newer COMMIT: it holds this run's commit and more
+
+nightly_fuzz_issues() { # one open issue per red nightly fuzz target; comments on later nights; never closes; no seed or input
+  local fuzz_label=fuzz:nightly list target safe_target number title file="$dir/fuzz-body.md"
+  [ "$EVENT" = schedule ] && [ -s "$dir/fuzz-red" ] || return 0
+  if ! list="$(again gh issue list -R "$repo" --label "$fuzz_label" --state open --limit 100 --json number,body 2> /dev/null)"; then
+    echo "main-red: open $fuzz_label issues could not be read; none updated" >&2
+    return 0
+  fi
+  gh label create "$fuzz_label" -R "$repo" --color D93F0B --description "A nightly fuzz run failed for this target" > /dev/null 2>&1 || true
+  while IFS= read -r target; do
+    [[ "$target" =~ ^simple//[^[:space:]:]+:[^[:space:]:]+$ ]] || continue
+    safe_target="$(clean <<< "$target")"
+    number="$(jq -r --arg target "$target" --arg ref "$REF" '
+      sort_by(.number)[] | . as $issue | (.body | split("\n")[0] | rtrimstr("\r")) as $hdr
+      | select($hdr == ("<!-- fuzz-red target=" + $target + " ref=" + $ref + " -->")) | $issue.number' <<< "$list" 2> /dev/null | head -n 1)"
+    if [ -n "$number" ]; then
+      gh issue comment "$number" -R "$repo" --body "Still red on nightly run $url/actions/runs/$RUN at $SHA." > /dev/null || true
+      echo "main-red: commented nightly fuzz issue #$number for $safe_target"
+    else
+      title="Nightly fuzz failed: $safe_target"
+      [ "$REF" = refs/heads/main ] || title="Trial: $title"
+      {
+        printf '<!-- fuzz-red target=%s ref=%s -->\n' "$target" "$REF"
+        printf 'The nightly fuzz run failed for `%s` on `%s`.\n\n' "$safe_target" "$branch"
+        printf 'First seen: %s, %s/actions/runs/%s\n\n' "$SHA" "$url" "$RUN"
+        echo "No seed or input details are included because this repository is public. It blocks no merge."
+      } > "$file"
+      again gh issue create -R "$repo" --label "$fuzz_label" --title "$title" --body-file "$file" > /dev/null ||
+        echo "main-red: could not open nightly fuzz issue for $safe_target" >&2
+    fi
+  done < "$dir/fuzz-red"
+}
 
 write_() {
   local verdict known number sha since since_run title short="${SHA:0:12}" file="$dir/body.md" at
@@ -174,6 +217,7 @@ write_() {
     again gh issue create -R "$repo" --label "$label" --title "$title" --body-file "$file" > /dev/null || { echo "main-red: could not open the issue" >&2; exit 1; }
     echo "main-red: opened an issue"
   fi
+  nightly_fuzz_issues
 }
 
 case "$1" in find) find_ ;; write) write_ ;; *) exit 2 ;; esac
