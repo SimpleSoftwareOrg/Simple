@@ -109,6 +109,8 @@ static void t_the_page_gets_the_room_of_the_program(ctest_t *test) {
     switched.room_align = PAGE_ALIGN - 1;
     CHECK_EQ_STR(test, refusal(&exported), SENTENCE);
     switched.room_align = PAGE_ALIGN;
+    page_at = page_room + 1;
+    CHECK_EQ_STR(test, refusal(&exported), SENTENCE);
     page_at = NULL;
     CHECK_EQ_STR(test, refusal(&exported), SENTENCE);
     page_at = page_room;

@@ -10,12 +10,15 @@ uint32_t rootload_user(void) {
 bool rootload_is_held(const struct stat *found, const rootload_reader *reader) {
     if (!S_ISDIR(found->st_mode) && !S_ISREG(found->st_mode)) return false;
     if ((found->st_mode & ROOTLOAD_OTHERS_WRITE) != 0) return false;
-    return found->st_uid != reader->user || reader->own_allowed;
+    if (reader->own_allowed || found->st_uid == 0) return true;
+    return reader->user != 0 && found->st_uid != reader->user && found->st_uid == reader->owner;
 }
 
-bool rootload_held(int32_t file, bool own_allowed) {
+bool rootload_held(int32_t file, int32_t folder, bool own_allowed) {
     rootload_reader reader = {.user = rootload_user(), .own_allowed = own_allowed};
     struct stat found;
+    if (fstat(folder, &found) != 0) return false;
+    reader.owner = found.st_uid;
     return fstat(file, &found) == 0 && rootload_is_held(&found, &reader);
 }
 

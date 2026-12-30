@@ -23,8 +23,8 @@ static const char *path_in(const char *name) {
     return path;
 }
 
-static uint32_t taken_of(const way_step *steps, uint32_t count) {
-    rootload_way way = {.user = RUNS};
+static uint32_t taken_by(uint32_t user, const way_step *steps, uint32_t count) {
+    rootload_way way = {.user = user};
     uint32_t taken = 0;
     for (uint32_t index = 0; index < count; index++) {
         struct stat found = {.st_mode = FOLDER_KIND | steps[index].mode, .st_uid = steps[index].user};
@@ -32,6 +32,10 @@ static uint32_t taken_of(const way_step *steps, uint32_t count) {
         taken++;
     }
     return taken;
+}
+
+static uint32_t taken_of(const way_step *steps, uint32_t count) {
+    return taken_by(RUNS, steps, count);
 }
 
 static void t_every_folder_belongs_to_root_or_to_the_owner_of_the_last(ctest_t *test) {
@@ -45,6 +49,13 @@ static void t_every_folder_belongs_to_root_or_to_the_owner_of_the_last(ctest_t *
     CHECK_EQ_U64(test, taken_of(stranger, 3), 2);
     CHECK_EQ_U64(test, taken_of(stranger_above_root, 3), 2);
     CHECK_EQ_U64(test, taken_of(program, 3), 1);
+}
+
+static void t_a_program_of_root_takes_only_folders_of_root(ctest_t *test) {
+    static const way_step all_root[] = {{0, 0755}, {0, 0755}, {0, 0700}};
+    static const way_step deploy[] = {{0, 0755}, {DEPLOYS, 0755}, {DEPLOYS, 0755}};
+    CHECK_EQ_U64(test, taken_by(0, all_root, 3), 3);
+    CHECK_EQ_U64(test, taken_by(0, deploy, 3), 1);
 }
 
 static void t_a_folder_that_others_may_write_is_refused_also_a_sticky_one(ctest_t *test) {
@@ -104,6 +115,7 @@ static void t_the_walk_takes_no_link_and_no_way_back(ctest_t *test) {
 
 CTEST_SUITE("rootload_way",
             {"every_folder_belongs_to_root_or_to_the_owner_of_the_last", t_every_folder_belongs_to_root_or_to_the_owner_of_the_last},
+            {"a_program_of_root_takes_only_folders_of_root", t_a_program_of_root_takes_only_folders_of_root},
             {"a_folder_that_others_may_write_is_refused_also_a_sticky_one", t_a_folder_that_others_may_write_is_refused_also_a_sticky_one},
             {"the_walk_judges_each_folder_on_the_way_and_says_where_it_ends",
              t_the_walk_judges_each_folder_on_the_way_and_says_where_it_ends},

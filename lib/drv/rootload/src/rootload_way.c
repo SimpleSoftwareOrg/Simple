@@ -7,6 +7,7 @@ enum { NAME_ROOM = 256 };
 static bool is_kept(const struct stat *found, rootload_way *way) {
     if (!S_ISDIR(found->st_mode) || (found->st_mode & ROOTLOAD_OTHERS_WRITE) != 0) return false;
     if (found->st_uid == 0) return true;
+    if (way->user == 0) return false;
     if (way->owner == 0) way->owner = found->st_uid;
     return found->st_uid == way->owner && found->st_uid != way->user;
 }

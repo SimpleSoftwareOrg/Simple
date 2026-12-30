@@ -36,10 +36,9 @@ static const char *why_of(const pdl_file *file, pdl_result result) {
     return file->reason[0] != '\0' ? file->reason : pdl_result_name(result);
 }
 
-static bool order_taken(rootload *load, int32_t file, bool own_allowed) {
+static bool order_taken(rootload *load, int32_t file) {
     char text[ROOTORDER_TEXT_BYTES];
     size_t length = 0;
-    if (!rootload_held(file, own_allowed)) return rootload_say(load, (rootload_told){"the order could be changed by this program or by others", ""});
     if (rootload_text(file, text, &length) && rootorder_read((core_str_t){text, length}, &load->order)) return true;
     return rootload_say(load, (rootload_told){"the order is not whole", ""});
 }
@@ -48,7 +47,8 @@ static bool order_read(rootload *load, int32_t folder, bool own_allowed) {
     int32_t file = pdl_source(folder, ORDER_FILE);
     bool taken;
     if (file < 0) return rootload_say(load, (rootload_told){"there is no order in the folder of the application", ""});
-    taken = order_taken(load, file, own_allowed);
+    if (rootload_held(file, folder, own_allowed)) taken = order_taken(load, file);
+    else taken = rootload_say(load, (rootload_told){"the order could be changed by this program or by others", ""});
     rootload_shut(file);
     return taken;
 }
@@ -62,10 +62,9 @@ static bool file_refused(rootload *load, pdl_result result) {
     return rootload_say(load, (rootload_told){"the application is refused: ", why_of(&load->file, result)});
 }
 
-static bool file_taken(rootload *load, int32_t source, bool own_allowed) {
+static bool file_taken(rootload *load, int32_t source) {
     const pdl_order order = file_order(load, source);
     pdl_result result;
-    if (!rootload_held(source, own_allowed)) return rootload_say(load, (rootload_told){"the application could be changed by this program or by others", ""});
     result = pdl_begin(&load->file, &order);
     return result == PDL_GOING || file_refused(load, result);
 }
@@ -76,13 +75,14 @@ static bool file_read(rootload *load, int32_t folder, bool own_allowed) {
     if (source < 0) return rootload_say(load, (rootload_told){"the ordered application is not there: ", load->order.name});
     memcpy(load->label, LABEL_START, sizeof LABEL_START - 1u);
     memcpy(load->label + sizeof LABEL_START - 1u, load->order.name, LABEL_DIGITS);
-    taken = file_taken(load, source, own_allowed);
+    if (rootload_held(source, folder, own_allowed)) taken = file_taken(load, source);
+    else taken = rootload_say(load, (rootload_told){"the application could be changed by this program or by others", ""});
     rootload_shut(source);
     return taken;
 }
 
 static bool folder_held(rootload *load, int32_t folder, const rootload_place *place) {
-    if (rootload_held(folder, place->own_allowed)) return true;
+    if (rootload_held(folder, folder, place->own_allowed)) return true;
     return rootload_say(load, (rootload_told){"the folder of the application could be changed by this program or by others", ""});
 }
 

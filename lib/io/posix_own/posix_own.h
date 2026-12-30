@@ -5,21 +5,31 @@
 #include <stddef.h>
 #include <stdint.h>
 
-typedef enum { POWN_NOTHING = 0, POWN_FOUND, POWN_FAILED } pown_result;
+enum { POWN_PARTS = 8, POWN_TURN_PAGES = 1024 };
+
+typedef enum { POWN_NOTHING = 0, POWN_FOUND, POWN_FAILED, POWN_GOING } pown_result;
 
 typedef struct pown_span {
     uintptr_t start;
     uintptr_t end;
 } pown_span;
 
-typedef struct pown_report {
+typedef struct pown_search {
+    pown_span file;
+    pown_span parts[POWN_PARTS];
+    uint32_t part_count;
+    bool marked;
+    bool narrow;
+    uintptr_t place;
     uintptr_t where;
     uint64_t words;
-} pown_report;
+    uint64_t last_words;
+} pown_search;
 
 __attribute__((warn_unused_result)) uintptr_t pown_address(const void *place);
 __attribute__((warn_unused_result)) bool pown_holds(const void *start, size_t bytes, uintptr_t address);
-__attribute__((warn_unused_result)) pown_result pown_search(pown_span wanted, pown_report *report);
+__attribute__((warn_unused_result)) pown_result pown_begin(pown_search *search);
+__attribute__((warn_unused_result)) pown_result pown_turn(pown_search *search);
 __attribute__((warn_unused_result)) bool pown_give_back(void *pages, size_t size);
 
 #endif

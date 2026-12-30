@@ -57,7 +57,7 @@ bool rootload_instead(rootload_next *next) {
     uint8_t other = rootload_other(next);
     const rootload *file = &next->files[other];
     const char *sentence;
-    if (!rootload_leave(next)) return false;
+    if (!rootload_leave_now(next)) return false;
     sentence = seat_ordered(next, other);
     if (sentence != NULL) {
         rootload_refuse(next, sentence);

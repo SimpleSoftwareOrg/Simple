@@ -49,7 +49,8 @@ finds nothing or the program starts again. The search is made about a second aft
 ## Who may order
 
 Whoever may write in FOLDER. So the folder, the order and the application must belong to another user than the one that the program runs as, and neither
-group nor others may write them; the order and the application are no links. `own_folder_allowed` lifts the first rule, for programs that
+group nor others may write them; the order and the application are no links. The order and the application belong to the owner of FOLDER or to root. For a
+program that runs as root only what belongs to root counts, because any other owner could make root run a file of his. `own_folder_allowed` lifts the first rule, for programs that
 only tests start. It is set in the program, never by the application.
 
 FOLDER is given with its whole path. Every folder on the way, `/` too, belongs to root or to the owner of FOLDER, and neither group nor others may write

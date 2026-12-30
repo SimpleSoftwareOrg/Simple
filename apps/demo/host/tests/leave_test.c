@@ -24,19 +24,26 @@ static bool exchanged(void) {
     return order_kit_give(two) && next_kit_switch(2 * LOOK);
 }
 
+__attribute__((noinline)) static bool put_address(void *place, size_t inside) {
+    pdl_parts parts;
+    uintptr_t address;
+    if (!pdl_parts_of(&next_kit.files[0].file, &parts)) return false;
+    address = parts.spans[0].start + inside;
+    memcpy(place, &address, sizeof address);
+    return true;
+}
+
 static void check_places(ctest_t *test, const planted *places, size_t count) {
-    pdl_span span;
-    CHECK(test, exchanged() && pdl_range(&next_kit.files[0].file, &span));
+    CHECK(test, exchanged());
     for (size_t index = 0; index < count; index++) {
         uintptr_t before = 0;
-        const uintptr_t address = span.start + 8u * index;
         memcpy(&before, places[index].place, sizeof before);
-        memcpy(places[index].place, &address, sizeof address);
-        CHECK(test, !rootload_leave(&next_kit));
+        CHECK(test, put_address(places[index].place, sizeof before * index) && !rootload_leave_now(&next_kit));
+        CHECK_EQ_U64(test, next_kit.search.where, pown_address(places[index].place));
         CHECK_EQ_STR(test, rootload_name_of(&next_kit, pown_address(places[index].place)), places[index].name);
         memcpy(places[index].place, &before, sizeof before);
     }
-    CHECK(test, rootload_leave(&next_kit));
+    CHECK(test, rootload_leave_now(&next_kit));
     CHECK(test, next_kit.files[0].file.handle == NULL && next_kit.left == ROOTLOAD_ALONE);
 }
 
@@ -77,9 +84,7 @@ static void t_an_address_in_the_root_keeps_the_old_file(ctest_t *test) {
 
 static void t_a_file_that_stays_refuses_the_next_order(ctest_t *test) {
     order_kit_file three = {.bytes = demo_a_so_bytes, .size = demo_a_so_bytes_len, .number = 3};
-    pdl_span span;
-    CHECK(test, exchanged() && pdl_range(&next_kit.files[0].file, &span));
-    somewhere = span.end - 1u;
+    CHECK(test, exchanged() && put_address(&somewhere, 0));
     CHECK(test, order_kit_give(three) && next_kit_look(3 * LOOK) == ROOTSWAP_NOTHING);
     CHECK_EQ_I64(test, next_kit.left, ROOTLOAD_STUCK);
     CHECK_EQ_STR(test, next_kit_answer()->sentence, "an application file before is still in use; start the program again");
@@ -88,7 +93,26 @@ static void t_a_file_that_stays_refuses_the_next_order(ctest_t *test) {
     CHECK(test, order_kit_give(three) && next_kit_look(4 * LOOK) == ROOTSWAP_FOUND);
 }
 
+static void t_the_loop_runs_on_while_the_file_is_searched_for(ctest_t *test) {
+    uint32_t turns = 1;
+    CHECK(test, exchanged() && next_kit.left == ROOTLOAD_LEAVING);
+    CHECK_EQ_I64(test, rootload_leave(&next_kit), ROOTLOAD_SEARCHED);
+    while (rootload_leave(&next_kit) == ROOTLOAD_SEARCHED) turns++;
+    CHECK_EQ_I64(test, next_kit.left, ROOTLOAD_ALONE);
+    CHECK(test, !next_kit.search.marked || turns > 2);
+}
+
+static void t_an_address_put_down_during_the_search_is_found(ctest_t *test) {
+    CHECK(test, exchanged() && rootload_leave(&next_kit) == ROOTLOAD_SEARCHED);
+    while (next_kit.search.place < UINTPTR_MAX && rootload_leave(&next_kit) == ROOTLOAD_SEARCHED) continue;
+    CHECK(test, put_address(&somewhere, 0) && rootload_leave(&next_kit) == ROOTLOAD_STUCK);
+    somewhere = 1;
+    CHECK(test, rootload_leave_now(&next_kit));
+}
+
 CTEST_SUITE("leave",
             {"an_address_in_the_room_of_the_new_one_keeps_the_old_file", t_an_address_in_the_room_of_the_new_one_keeps_the_old_file},
             {"an_address_in_the_root_keeps_the_old_file", t_an_address_in_the_root_keeps_the_old_file},
+            {"the_loop_runs_on_while_the_file_is_searched_for", t_the_loop_runs_on_while_the_file_is_searched_for},
+            {"an_address_put_down_during_the_search_is_found", t_an_address_put_down_during_the_search_is_found},
             {"a_file_that_stays_refuses_the_next_order", t_a_file_that_stays_refuses_the_next_order})

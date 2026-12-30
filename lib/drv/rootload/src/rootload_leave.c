@@ -1,7 +1,6 @@
 #include <string.h>
 
 #include "lib/drv/rootload/src/rootload_internal.h"
-#include "lib/io/posix_own/posix_own.h"
 
 typedef struct region {
     const void *start;
@@ -52,26 +51,49 @@ static void give_back(rootload_next *next, uint8_t which) {
     if (next->host->pages != NULL && given_back(next->host->pages, which) && page_given) next->used[which] = false;
 }
 
-static bool is_free_of(rootload_next *next, const pdl_file *file) {
+static bool begin_search(rootload_next *next, const pdl_file *file) {
     pdl_span span;
-    pown_report report;
-    pown_result result = POWN_FAILED;
-    if (pdl_range(file, &span)) result = pown_search((pown_span){span.start, span.end}, &report);
-    if (result == POWN_NOTHING) return true;
-    if (next->left == ROOTLOAD_STUCK) return false;
-    if (result == POWN_FAILED) rootload_tell_left(next->host->program, "could not be searched", 0);
-    if (result == POWN_FOUND) rootload_tell_left(next->host->program, rootload_name_of(next, report.where), report.where);
-    return false;
+    pdl_parts parts;
+    pown_search *search = &next->search;
+    if (!pdl_range(file, &span) || !pdl_parts_of(file, &parts)) return false;
+    search->file = (pown_span){span.start, span.end};
+    for (uint32_t index = 0; index < parts.count; index++) search->parts[index] = (pown_span){parts.spans[index].start, parts.spans[index].end};
+    search->part_count = parts.count;
+    return pown_begin(search) == POWN_GOING;
 }
 
-bool rootload_leave(rootload_next *next) {
-    uint8_t which = rootload_other(next);
+static bool begin_leave(rootload_next *next, uint8_t which) {
     rootload *file = &next->files[which];
-    if (next->left == ROOTLOAD_ALONE) return true;
     file->exported = NULL;
     file->file.exported = NULL;
     give_back(next, which);
-    if (is_free_of(next, &file->file) && rootload_close(file)) next->left = ROOTLOAD_ALONE;
-    else next->left = ROOTLOAD_STUCK;
-    return next->left == ROOTLOAD_ALONE;
+    return begin_search(next, &file->file);
+}
+
+static rootload_left stay(rootload_next *next, pown_result result) {
+    if (result == POWN_FOUND) rootload_tell_left(next->host->program, rootload_name_of(next, next->search.where), next->search.where);
+    else rootload_tell_left(next->host->program, "could not be searched", 0);
+    return ROOTLOAD_STUCK;
+}
+
+rootload_left rootload_leave(rootload_next *next) {
+    uint8_t which = rootload_other(next);
+    pown_result result = POWN_GOING;
+    if (next->left == ROOTLOAD_LEAVING) {
+        next->left = begin_leave(next, which) ? ROOTLOAD_SEARCHED : stay(next, POWN_FAILED);
+        return next->left;
+    }
+    if (next->left != ROOTLOAD_SEARCHED) return next->left;
+    result = pown_turn(&next->search);
+    if (result == POWN_GOING) return ROOTLOAD_SEARCHED;
+    next->left = result == POWN_NOTHING && rootload_close(&next->files[which]) ? ROOTLOAD_ALONE : stay(next, result);
+    return next->left;
+}
+
+bool rootload_leave_now(rootload_next *next) {
+    rootload_left left;
+    if (next->left == ROOTLOAD_STUCK) next->left = ROOTLOAD_LEAVING;
+    left = rootload_leave(next);
+    while (left == ROOTLOAD_SEARCHED) left = rootload_leave(next);
+    return left == ROOTLOAD_ALONE;
 }
