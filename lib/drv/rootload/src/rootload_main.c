@@ -53,7 +53,8 @@ static const char *take_folder(int32_t *count, char **words) {
 }
 
 static bool seat_loaded(const rootload_host *host) {
-    const rootapp_host given = {.room = host->room, .local_allowed = host->local_allowed};
+    const rootapp_host given = {.room = host->room, .page_room = host->page_room, .page_room_bytes = host->page_room_bytes,
+                                .local_allowed = host->local_allowed};
     rootapp_state state = rootapp_begin(&seated, loaded.exported, &given);
     while (state == ROOTAPP_GOING) state = rootapp_turn(&seated);
     return state == ROOTAPP_READY;

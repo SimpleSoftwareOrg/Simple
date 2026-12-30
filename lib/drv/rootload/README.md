@@ -4,7 +4,7 @@ A program of this kind holds the drivers, the runtime and all memory. The applic
 object that shows one symbol, `simple_application` (`lib/drv/rootapp/rootapp_export.h`).
 
 `rootload_main(host, count, words)` takes `--app-dir FOLDER` out of the words, loads the ordered application, seats it in `host->room` and
-goes on with `root_main` and the other words. When it cannot, it says one sentence on standard error and ends with 1, or with 2 without a folder.
+goes on with `root_main` and the other words. A page of the application that asks for a room of its own gets `host->page_room`. When it cannot, it says one sentence on standard error and ends with 1, or with 2 without a folder.
 
 ## The order
 

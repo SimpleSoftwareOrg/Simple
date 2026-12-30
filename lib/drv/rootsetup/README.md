@@ -10,7 +10,7 @@ hooks listeners, and the checks that run before any data directory is touched. E
 | `rootsetup.h` | the exit codes, the sizes, the places; `root_words`, `root_args`, `root_world`, `root_console`, `root_access`, `root_memory`, `root_crew`; the calls |
 | `rootsetting.h` | `root_setting`, `root_setting_job`, `root_setting_fn` and the verdicts (`SAME`, `POST`, `REFUSED`): the application's configuration rows, read by `lib/drv/root` and `lib/drv/rootserve` (T679a) |
 | `rootkeypage.h` | `root_key_page`: what an application gives for the owners' key page (rules, questions, events, three files) |
-| `rootclubpage.h` | `root_club_page`: what an application gives for its pages (callbacks, shell, files), and `root_page_facts`: what the root tells it |
+| `rootclubpage.h` | `root_club_page`: what an application gives for its pages (callbacks, shell, files, the size of its room), `root_page_facts`: what the root tells it, and `root_club_page_seat`: a copy of the page with its room |
 | `src/rootsetup_args.c` | `serve` options: `--dir`, `--port`, `--origin`, `--credentials`, `--media-port`, `--media-origin`, `--hooks-port`; false otherwise. `root_port_named`: the port of a line of the credentials file, 0 when it is none |
 | `src/rootsetup_access.c` | `root_credentials_load` (directory and name split at the last `/`), `root_access_take` (the `ACCESS_*` checks and the edge's values, including the opt-in `root_config.local_access` path with `ACCESS_MODE=local`, `ACCESS_LOCAL_TOKEN` 32 to 128 bytes and `ACCESS_LOCAL_EMAIL`; `ACCESS_LOCAL_*` are ignored without the opt-in) |
 | `src/rootsetup_console.c` | the console driver (`io.line` to the world's `say`), `root_state_named` |
@@ -29,3 +29,10 @@ The texts and their order are those of `lib/drv/root/README.md` ("The start, in 
 Through the root: `root_args_test`, `root_args_fuzz`, `root_access_test`, `root_check_test`, `root_console_test` in
 `lib/drv/root/tests`. The opt-in local mode (`root_config.local_access`, `ACCESS_MODE=local`, `ACCESS_LOCAL_TOKEN`,
 `ACCESS_LOCAL_EMAIL`) and its refusals are tested through the root by `hostsim_local_test` in `lib/sim/hostsim`.
+
+## The room of the page
+
+A page that works in memory states its size and alignment (`room_bytes`, `room_align`, at most 4096) and has no static memory of its own. `root_club_page_seat`
+copies the page and puts the address of the room into `asks.context` and `presses.context`; `told`, `owned` and `under_way` get the same address. The room is zero
+before `told` is called for the first time. `switched` may have the same room, because only one of the two pages is chosen. A page with `room_bytes` 0 stays as it is.
+`under_way` says whether something that a person sent still waits for its answer; an exchange of the application waits for it. NULL means never.

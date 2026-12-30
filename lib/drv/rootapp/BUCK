@@ -23,6 +23,7 @@ c_library(
     exported_deps = [
         ":export",
         "//lib/drv/root:config",
+        "//lib/drv/rootsetup:rootsetup",
         "//lib/rt/evhost/seat:seat",
     ],
     visibility = ["PUBLIC"],
