@@ -52,12 +52,6 @@
 1	14	cyclomatic-complexity	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	op_list	{"limit":10}
 1	11	cyclomatic-complexity	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	op_read_all	{"limit":10}
 1	12	cyclomatic-complexity	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/replace.c	posix_fs_op_replace	{"limit":10}
-1	11	cyclomatic-complexity	//lib/io/posix_net:connect_test	lib/io/posix_net/tests/connect_test.c	t_init_validates_and_makes_no_seam_call	{"limit":10}
-1	14	cyclomatic-complexity	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_connect	{"limit":10}
-1	12	cyclomatic-complexity	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_init	{"limit":10}
-1	12	cyclomatic-complexity	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_recv	{"limit":10}
-1	12	cyclomatic-complexity	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_send	{"limit":10}
-1	26	cyclomatic-complexity	//lib/io/posix_net:real_test	lib/io/posix_net/tests/real_test.c	t_real_table_primitives	{"limit":10}
 1	12	cyclomatic-complexity	//lib/io/tls_stream:alert_test	lib/io/tls_stream/tests/kit_net.c	t_wait	{"limit":10}
 1	14	cyclomatic-complexity	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	config_ok	{"limit":10}
 1	623	file-length	//lib/fmt/jw:writer_test	lib/fmt/jw/tests/writer_test.c		{"limit":500}
@@ -135,13 +129,6 @@
 1	32	function-length	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	op_read_all	{"limit":20}
 1	23	function-length	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	posix_fs_open	{"limit":20}
 1	31	function-length	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/replace.c	posix_fs_op_replace	{"limit":20}
-1	30	function-length	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_connect	{"limit":20}
-1	28	function-length	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_drain	{"limit":20}
-1	29	function-length	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_recv	{"limit":20}
-1	31	function-length	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_send	{"limit":20}
-1	22	function-length	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	wait_fd	{"limit":20}
-1	33	function-length	//lib/io/posix_net:real_test	lib/io/posix_net/tests/real_test.c	t_real_connect_send_recv_round_trip_v4	{"limit":30}
-1	43	function-length	//lib/io/posix_net:real_test	lib/io/posix_net/tests/real_test.c	t_real_table_primitives	{"limit":30}
 1	27	function-length	//lib/io/posix_rand:posix_rand	lib/io/posix_rand/src/rand.c	fill_loop	{"limit":20}
 1	21	function-length	//lib/io/rs256:rs256	lib/io/rs256/src/rs256.c	rs256_verify	{"limit":20}
 1	35	function-length	//lib/io/tls_stream:alert_test	lib/io/tls_stream/tests/kit_net.c	t_wait	{"limit":30}
@@ -426,7 +413,6 @@
 1	5	parameter-count	//lib/fmt/pct:url_pct_test	lib/fmt/pct/tests/url_pct_test.c	enc	{"limit":4}
 1	5	parameter-count	//lib/fmt/url:url_base_test	lib/fmt/url/tests/url_base_test.c	norm_ok	{"limit":4}
 1	5	parameter-count	//lib/fmt/url:url_test	lib/fmt/url/tests/url_test.c	ok	{"limit":4}
-1	5	parameter-count	//lib/io/httpsx:deadline_test	lib/io/httpsx/tests/kit_net.c	net_resolve	{"limit":4}
 1	6	parameter-count	//lib/io/httpsx:httpsx	lib/io/httpsx/src/httpsx.c	httpsx_exchange	{"limit":4}
 1	5	parameter-count	//lib/io/osal:osal	lib/io/osal/src/osal.c	create_on	{"limit":4}
 1	6	parameter-count	//lib/io/osal:osal	lib/io/osal/src/osal.c	op_thread_start	{"limit":4}
@@ -456,10 +442,6 @@
 1	5	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/replace.c	posix_fs_op_replace	{"limit":4}
 1	5	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/replace.c	posix_fs_write_all	{"limit":4}
 1	5	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/replace.c	replace_fill	{"limit":4}
-1	5	parameter-count	//lib/io/posix_net:connect_test	lib/io/posix_net/tests/kit.c	f_resolve	{"limit":4}
-1	5	parameter-count	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_recv	{"limit":4}
-1	5	parameter-count	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	try_addr	{"limit":4}
-1	5	parameter-count	//lib/io/posix_net:posix_net	lib/io/posix_net/src/sys.c	s_resolve	{"limit":4}
 1	7	parameter-count	//lib/io/rs256:rs256	lib/io/rs256/src/rs256.c	precheck	{"limit":4}
 1	5	parameter-count	//lib/io/rs256:rs256	lib/io/rs256/src/rs256.c	rs256_key_set	{"limit":4}
 1	8	parameter-count	//lib/io/rs256:rs256	lib/io/rs256/src/rs256.c	rs256_verify	{"limit":4}
@@ -480,8 +462,6 @@
 1	0	plain-integer-type	//lib/drv/blobs:blobs	gate/third_party/mbedtls/gate_mbedtls_config.h	mbedtls_gate_time_unset	{"type":"long","where":"return"}
 1	0	plain-integer-type	//lib/drv/blobs:blobs_kit	gate/third_party/mbedtls/gate_mbedtls_config.h	mbedtls_gate_time_unset	{"type":"long","where":"return"}
 1	0	plain-integer-type	//lib/drv/root:root	lib/io/posix_fs/posix_fs.h	dir_fd	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/drv/root:root	lib/io/posix_net/posix_net.h	pnet_fd	{"type":"int","where":"return"}
-1	0	plain-integer-type	//lib/drv/root:root	lib/io/posix_net/posix_net.h	pnet_wait#param2	{"type":"unsigned int","where":"param"}
 1	0	plain-integer-type	//lib/fmt/cred:cred	lib/fmt/httpdef/httpdef.h	aux	{"type":"unsigned int","where":"member"}
 1	0	plain-integer-type	//lib/fmt/cred:cred	lib/fmt/httpdef/httpdef.h	flags	{"type":"unsigned int","where":"member"}
 1	0	plain-integer-type	//lib/fmt/cred:cred	lib/fmt/httpdef/httpdef.h	header_count	{"type":"unsigned int","where":"member"}
@@ -533,14 +513,10 @@
 1	0	plain-integer-type	//lib/io/httpsx:httpsx	lib/fmt/httpdef/httpdef.h	status	{"type":"int","where":"member"}
 1	0	plain-integer-type	//lib/io/httpsx:httpsx	lib/fmt/httphdr/httphdr.h	minor	{"type":"int","where":"member"}
 1	0	plain-integer-type	//lib/io/httpsx:httpsx	lib/fmt/httphdr/httphdr.h	status	{"type":"int","where":"member"}
-1	0	plain-integer-type	//lib/io/httpsx:httpsx	lib/io/posix_net/posix_net.h	pnet_fd	{"type":"int","where":"return"}
-1	0	plain-integer-type	//lib/io/httpsx:httpsx	lib/io/posix_net/posix_net.h	pnet_wait#param2	{"type":"unsigned int","where":"param"}
 1	0	plain-integer-type	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/ops_at.c	posix_fs_sys_pread#param2	{"type":"int","where":"param"}
 1	0	plain-integer-type	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/ops_at.h	posix_fs_sys_pread#param2	{"type":"int","where":"param"}
 1	0	plain-integer-type	//lib/io/rs256:rs256	gate/third_party/mbedtls/gate_mbedtls_config.h	mbedtls_gate_time_unset	{"type":"long","where":"return"}
 1	0	plain-integer-type	//lib/io/tls_stream:tls_stream	gate/third_party/mbedtls/gate_mbedtls_config.h	mbedtls_gate_time_unset	{"type":"long","where":"return"}
-1	0	plain-integer-type	//lib/io/tls_stream:tls_stream	lib/io/posix_net/posix_net.h	pnet_fd	{"type":"int","where":"return"}
-1	0	plain-integer-type	//lib/io/tls_stream:tls_stream	lib/io/posix_net/posix_net.h	pnet_wait#param2	{"type":"unsigned int","where":"param"}
 1	0	plain-integer-type	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/bio.c	tls_bio_recv	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/bio.c	tls_bio_send	{"type":"int","where":"return"}
 1	0	plain-integer-type	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/internal.h	tls_bio_recv	{"type":"int","where":"return"}
@@ -577,9 +553,7 @@
 1	0	pointer-cast	//lib/io/osal:osal	lib/io/osal/src/sys.c		{"cast":"pointer-to-integer","source":"void *","target":"unsigned long"}
 1	0	pointer-cast	//lib/io/osal:osal	lib/io/osal/src/sys.c		{"cast":"pointer-to-integer","source":"volatile unsigned char *","target":"unsigned long"}
 2	0	pointer-cast	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c		{"cast":"byte-to-object","source":"void *","target":"DIR *"}
-2	0	pointer-cast	//lib/io/posix_net:posix_net	lib/io/posix_net/src/sys.c		{"cast":"byte-to-object","source":"const void *","target":"const struct sockaddr *"}
-1	0	pointer-cast	//lib/io/posix_net:posix_net	lib/io/posix_net/src/sys.c		{"cast":"byte-to-object","source":"const void *","target":"const struct sockaddr_in *"}
-1	0	pointer-cast	//lib/io/posix_net:posix_net	lib/io/posix_net/src/sys.c		{"cast":"byte-to-object","source":"const void *","target":"const struct sockaddr_in6 *"}
+1	0	pointer-cast	//lib/io/posix_net:posix_net	lib/io/posix_net/src/sys.c		{"cast":"byte-to-object","source":"const void *","target":"const struct sockaddr *"}
 1	0	pointer-cast	//lib/io/rs256:rs256	lib/io/rs256/src/rs256.c		{"cast":"pointer-to-integer","source":"void *","target":"unsigned long"}
 1	0	pointer-cast	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/heap.c		{"cast":"pointer-to-integer","source":"void *","target":"unsigned long"}
 1	0	pointer-cast	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/pnet.c		{"cast":"unrelated-object","source":"tls_stream_tctx_t *","target":"pnet_t *"}
@@ -698,9 +672,6 @@
 1	22	statement-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/ops_at.c	posix_fs_op_read_at	{"limit":20}
 1	24	statement-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	op_read_all	{"limit":20}
 1	25	statement-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/replace.c	posix_fs_op_replace	{"limit":20}
-1	21	statement-count	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_drain	{"limit":20}
-1	21	statement-count	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_send	{"limit":20}
-1	39	statement-count	//lib/io/posix_net:real_test	lib/io/posix_net/tests/real_test.c	t_real_table_primitives	{"limit":30}
 1	35	statement-count	//lib/io/tls_stream:heap_test	lib/io/tls_stream/tests/heap_test.c	t_neighbouring_free_blocks_merge_and_an_exact_fit_is_reused	{"limit":30}
 1	24	statement-count	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	port_read	{"limit":20}
 1	21	statement-count	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	port_write	{"limit":20}
