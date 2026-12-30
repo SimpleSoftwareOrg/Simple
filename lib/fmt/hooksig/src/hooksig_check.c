@@ -31,7 +31,8 @@ hooksig_rc_t hooksig_check(hooksig_bytes_t header_value, hooksig_bytes_t key, ho
     if (!hmac_hex_decode(digits, HEX_DIGITS, tag)) {
         return HOOKSIG_MALFORMED;
     }
-    if (!hmac_sha256_verify(key.bytes, key.length, body.bytes, body.length, tag, DIGEST_BYTES)) {
+    if (!hmac_sha256_verify((hmac_bytes_t){key.bytes, key.length}, (hmac_bytes_t){body.bytes, body.length},
+                            (hmac_bytes_t){tag, DIGEST_BYTES})) {
         return HOOKSIG_MISMATCH;
     }
     return HOOKSIG_OK;

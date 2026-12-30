@@ -163,9 +163,8 @@ enum { TLS_STREAM_HEAP_MIN = 98304, TLS_STREAM_HEAP_PER_BUNDLE_BYTE = 3 };
 #define TLS_STREAM_HEAP_BYTES(ca_pem_len) ((size_t)TLS_STREAM_HEAP_MIN + TLS_STREAM_HEAP_PER_BUNDLE_BYTE * (size_t)(ca_pem_len))
 
 typedef struct tls_stream_t {
-    union {
-        max_align_t align;
-        unsigned char bytes[TLS_STREAM_OBJECT_BYTES];
+    struct {
+        _Alignas(max_align_t) unsigned char bytes[TLS_STREAM_OBJECT_BYTES];
     } opaque; /* treat as opaque; use only the functions below */
 } tls_stream_t;
 

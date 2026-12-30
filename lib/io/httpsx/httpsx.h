@@ -99,9 +99,8 @@ typedef struct httpsx_config_t {
 } httpsx_config_t;
 
 typedef struct httpsx_t {
-    union {
-        max_align_t align;
-        unsigned char bytes[HTTPSX_STATE_BYTES];
+    struct {
+        _Alignas(max_align_t) unsigned char bytes[HTTPSX_STATE_BYTES];
     } opaque;
 } httpsx_t;
 

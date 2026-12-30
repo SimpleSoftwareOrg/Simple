@@ -37,7 +37,8 @@ static bool masked_holds(const vf_case *current, core_str_t shown) {
     if (shown.len != current->tail_bytes + 1u || shown.ptr[shown.len - 1u] != '\n') return false;
     for (uint32_t index = 0; index < current->tail_bytes; index++) {
         unsigned char byte = current->tail[index];
-        char want = byte < 0x20 || byte == 0x7F ? '?' : (char)byte;
+        char want = '?';
+        if (byte >= 0x20 && byte != 0x7F) want = (char)byte;
         if (shown.ptr[index] != want) return false;
     }
     return true;

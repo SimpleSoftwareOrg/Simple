@@ -28,18 +28,27 @@ static uint32_t tail_of(uint8_t count) {
     return length;
 }
 
-static void emit_lines(const icash_lines_receipt *receipt, const icash_parse_receipts_tills *tills, ev_out *out) {
-    mix_put_receipt_lines head;
+static bool emit_part(const icash_lines_line *lines, const icash_parse_receipts_tills *tills, const mix_put_receipt_lines *head, ev_out *out) {
     mix_receipt_line line;
-    unsigned char *payload;
-    if (!icash_parse_lines_head(receipt, tills, &head)) return;
-    payload = icash_parse_lines_emit_mix_put_receipt_lines(out, &head, tail_of(head.line_count));
-    if (payload == NULL) return;
-    for (uint32_t index = 0; index < head.line_count; index++) {
-        icash_parse_lines_line(&receipt->lines[index], tills, &line);
+    unsigned char *payload = icash_parse_lines_emit_mix_put_receipt_lines(out, head, tail_of(head->line_count));
+    if (payload == NULL) return false;
+    for (uint32_t index = 0; index < head->line_count; index++) {
+        icash_parse_lines_line(&lines[index], tills, &line);
         memcpy(payload + index * sizeof line, &line, sizeof line);
     }
     ev_commit(out);
+    return true;
+}
+
+static void emit_lines(const icash_lines_receipt *receipt, const icash_parse_receipts_tills *tills, ev_out *out) {
+    mix_put_receipt_lines head;
+    uint32_t left = icash_lines_count(receipt);
+    if (!icash_parse_lines_head(receipt, tills, &head)) return;
+    for (head.part = 0; head.part < head.parts; head.part++) {
+        head.line_count = (left < MIX_LINES_MAX ? left : MIX_LINES_MAX) & UINT8_MAX;
+        if (!emit_part(&receipt->lines[head.part * MIX_LINES_MAX], tills, &head, out)) return;
+        left -= head.line_count;
+    }
 }
 
 void icash_parse_lines_on_answered(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out) {

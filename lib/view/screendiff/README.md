@@ -47,6 +47,10 @@ and from the deeds of the program.
 - A document cannot say whether a deed is asked once more: that stands with the deed, not in the document.
 - `found.entries` marks each block of the later page and `found.menu` its entry in the menu: the same, changed, moved or new.
   `found.in_menu` counts the lines that nobody sees on the page itself, only in the menu or in the list of pages.
+- Only blocks that really moved against the others are told as moved, and marked as moved: the fewest that explain the new order. Numbers stand
+  there only when the move alone made them: `"Links" moves to second place (was fourth).`. When blocks came or went above it, or others moved
+  too, a move is told by the nearest block it passed: `"Links" stands before "Money" now.`. Top and end are always said, the number behind them
+  only when it holds.
 - The sentences are plain text. They hold words of documents, so whoever draws them must not read them as a formula or a link.
 
 ## Known limits
@@ -60,7 +64,8 @@ and from the deeds of the program.
 - When a form writes a button or a condition itself, and it goes, comes or changes there and in the document alike, that is told for both.
 - Of the changes in one document or page the first 20 are told and the rest is counted, with the number of those that weigh. A line that says
   what a phone keeps can be among those that are only counted. A line that the document and a form have alike is counted for both there.
-- A block that stands twice on a page is compared in the order in which it stands.
+- A block that stands twice on a page is compared in the order in which it stands. A move is not told by such a neighbour; when there is no
+  other, the line only says that the block stands further up or down among the others.
 - Of a chart the title, the values, the names of the points, the unit and the words for a number that is not known are only counted as
   a changed part. A `Series` that is new or gone is counted too; its label is told as words. A chart has no
   condition of its own; one around it is told as of "a part".

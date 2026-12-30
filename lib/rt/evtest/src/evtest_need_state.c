@@ -6,6 +6,9 @@
 #include "lib/base/core/narrow.h"
 #include "lib/rt/evtest/src/evtest_kit_internal.h"
 
+enum { WAKE_BYTES = 4 };
+_Static_assert(sizeof(uint32_t) == WAKE_BYTES, "wake field is four bytes");
+
 static const uint64_t hash_seed = 0xcbf29ce484222325ull;
 static const uint64_t hash_prime = 0x100000001b3ull;
 
@@ -62,7 +65,7 @@ uint64_t evtest_need_hash(const evtest *bench) {
     uint64_t hash = hash_seed;
     uint32_t after;
     if (!locate(bench, &where)) return 0;
-    after = where.wake_at + (uint32_t)sizeof(uint32_t);
+    after = where.wake_at + WAKE_BYTES;
     hash = hash_bytes(hash, where.state, where.wake_at);
     return hash_bytes(hash, where.state + after, where.bytes - after);
 }

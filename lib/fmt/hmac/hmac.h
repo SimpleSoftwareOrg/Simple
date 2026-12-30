@@ -19,23 +19,28 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* Writes HMAC-SHA256(key[0..kl), msg[0..ml)) to out[0..32) as RFC 2104 defines it with SHA-256 (block size 64): a key
+typedef struct hmac_bytes_t {
+    const uint8_t *ptr;
+    size_t len;
+} hmac_bytes_t;
+
+/* Writes HMAC-SHA256(key, msg) to out[0..32) as RFC 2104 defines it with SHA-256 (block size 64): a key
  * longer than 64 bytes is replaced by its SHA-256 digest first; a shorter key is padded with zero bytes. Any key length
  * is allowed, 0 included (the empty key). Any message length is allowed, 0 included.
  *
  * Returns true on success: exactly 32 bytes written to `out`, nothing else touched. On an argument error (NULL rules
  * above) returns false and writes nothing. If a mbedTLS call fails the function returns false and the contents of
  * out[0..32) are unspecified. `out` must not overlap the inputs. */
-__attribute__((warn_unused_result)) bool hmac_sha256(const uint8_t *key, size_t kl, const uint8_t *msg, size_t ml, uint8_t out[32]);
+__attribute__((warn_unused_result)) bool hmac_sha256(hmac_bytes_t key, hmac_bytes_t msg, uint8_t out[32]);
 
-/* True only when tag[0..tl) is exactly HMAC-SHA256(key[0..kl), msg[0..ml)): tl must be 32 and all 32 bytes must
+/* True only when tag is exactly HMAC-SHA256(key, msg): tag.len must be 32 and all 32 bytes must
  * match. The comparison is constant time over the 32 bytes: every byte is examined whatever the earlier bytes were,
  * with no early exit, so the running time does not depend on where the first difference is.
  *
- * False when tl != 32 (a shorter or longer tag, truncated tags included), when `tag` is NULL, on any argument error of
- * hmac_sha256 (the same NULL rules for key and msg), when the MAC cannot be computed, and on any difference. Writes
- * nothing; the inputs are only read. */
-__attribute__((warn_unused_result)) bool hmac_sha256_verify(const uint8_t *key, size_t kl, const uint8_t *msg, size_t ml, const uint8_t *tag, size_t tl);
+ * False when tag.len != 32 (a shorter or longer tag, truncated tags included), when tag.ptr is NULL, on any argument
+ * error of hmac_sha256 (the same NULL rules for key and msg), when the MAC cannot be computed, and on any difference.
+ * Writes nothing; the inputs are only read. */
+__attribute__((warn_unused_result)) bool hmac_sha256_verify(hmac_bytes_t key, hmac_bytes_t msg, hmac_bytes_t tag);
 
 /* Decodes hex[0..n), which must be exactly 64 hexadecimal digits, into out[0..32): byte i from the digits 2i (high
  * nibble) and 2i+1 (low nibble). Each digit is 0-9, a-f or A-F; lower and upper case may be mixed. No prefix, no

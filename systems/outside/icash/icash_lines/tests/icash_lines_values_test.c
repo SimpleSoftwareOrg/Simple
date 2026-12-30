@@ -128,17 +128,17 @@ static void t_missing_arguments_are_argument_errors(ctest_t *test) {
     CHECK(test, doc_all_zero(&receipt));
 }
 
-static void t_the_count_is_capped_at_sixty_four(ctest_t *test) {
+static void t_the_count_is_capped(ctest_t *test) {
     memset(&receipt, 0, sizeof receipt);
     CHECK_EQ_U64(test, icash_lines_count(NULL), 0);
-    receipt.count = 63;
-    CHECK_EQ_U64(test, icash_lines_count(&receipt), 63);
-    receipt.count = 64;
-    CHECK_EQ_U64(test, icash_lines_count(&receipt), 64);
-    receipt.count = 65;
-    CHECK_EQ_U64(test, icash_lines_count(&receipt), 64);
+    receipt.count = ICASH_LINES_MAX - 1;
+    CHECK_EQ_U64(test, icash_lines_count(&receipt), ICASH_LINES_MAX - 1);
+    receipt.count = ICASH_LINES_MAX;
+    CHECK_EQ_U64(test, icash_lines_count(&receipt), ICASH_LINES_MAX);
+    receipt.count = ICASH_LINES_MAX + 1;
+    CHECK_EQ_U64(test, icash_lines_count(&receipt), ICASH_LINES_MAX);
     receipt.count = UINT16_MAX;
-    CHECK_EQ_U64(test, icash_lines_count(&receipt), 64);
+    CHECK_EQ_U64(test, icash_lines_count(&receipt), ICASH_LINES_MAX);
 }
 
 static int64_t complete_of(const char *text) {
@@ -179,6 +179,6 @@ CTEST_SUITE("icash_lines_values",
             {"a_body_of_sixty_four_kib_is_read_and_one_byte_more_is_refused",
              t_a_body_of_sixty_four_kib_is_read_and_one_byte_more_is_refused},
             {"missing_arguments_are_argument_errors", t_missing_arguments_are_argument_errors},
-            {"the_count_is_capped_at_sixty_four", t_the_count_is_capped_at_sixty_four},
+            {"the_count_is_capped", t_the_count_is_capped},
             {"the_complete_time_is_venue_local_with_summer_time", t_the_complete_time_is_venue_local_with_summer_time},
             {"a_long_member_the_parser_does_not_read_is_skipped", t_a_long_member_the_parser_does_not_read_is_skipped})

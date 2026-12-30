@@ -10,8 +10,6 @@
 1	0	discarded-result	//lib/drv/socket:socket	lib/drv/socket/src/socket_accept.c	plis_wait_some	{}
 2	0	discarded-result	//lib/drv/tailcopy:tailcopy	lib/drv/tailcopy/src/tailcopy.c	tailcopy_out	{}
 1	0	discarded-result	//lib/drv/verstore:verstore	lib/drv/verstore/src/verstore.c	verstore_settle	{}
-1	0	discarded-result	//lib/fmt/cred:cred	lib/fmt/cred/src/cred_index.c	cred_index_order	{}
-1	0	discarded-result	//lib/fmt/cred:cred	lib/fmt/cred/src/cred_index.c	cred_index_search	{}
 1	0	discarded-result	//lib/io/posix_twin:posix_twin	lib/io/posix_twin/src/twin.c	put_plain_memory	{}
 1	0	discarded-result	//lib/mod/explore/exploreplan:exploreplan	lib/mod/explore/exploreplan/src/exploreplan_fold.c	exploreplan_take_told	{}
 1	0	discarded-result	//lib/mod/notice/keep:keep	lib/mod/notice/keep/src/notice_keep_take.c	keep_entry	{}
@@ -20,17 +18,10 @@
 2	0	discarded-result	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/kit_crash.c	kit_drain	{}
 1	0	discarded-result	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/kit_crash.c	kit_job	{}
 2	0	discarded-result	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/kit_crash.c	kit_open	{}
-3	0	discarded-result	//lib/rt/evstep:lab	lib/rt/evstep/tests/lab_acts.c	ev_reserve	{}
 1	0	discarded-result	//lib/sim/appjudge:appjudge_kit	lib/sim/appjudge/tests/appjudge_toy_run.c	hostsim_run_for	{}
 1	0	discarded-result	//lib/sim/fleetsim:fleetsweep_kit	lib/sim/fleetsim/tests/fleetsweep.c	simrng_u64	{}
 1	0	discarded-result	//apps/factory/loop:loopsys	apps/factory/loop/src/loopsys_beside.c	syscall	{}
 1	0	discarded-result	//systems/demo_shop/till/payments:payments	systems/demo_shop/till/payments/src/payments_on.c	payments_emit_payment_ended	{}
-1	0	discarded-result	//systems/money/books/monthcheck:fuzz_model	systems/money/books/monthcheck/tests/monthcheck_fuzz_stored.c	world_receipt	{}
-1	0	discarded-result	//systems/money/books/view_devices:seed	systems/money/books/view_devices/tests/view_devices_fuzz_seed.c	devices_report	{}
-1	0	discarded-result	//systems/money/books/view_export:seed	systems/money/books/view_export/tests/view_export_fuzz_world.c	export_receipt	{}
-1	0	discarded-result	//systems/money/books/view_pnl:seed	systems/money/books/view_pnl/tests/view_pnl_fuzz_seed.c	vp_close	{}
-1	0	discarded-result	//systems/money/books/view_pnl:seed	systems/money/books/view_pnl/tests/view_pnl_fuzz_seed.c	vp_receipt	{}
-1	0	discarded-result	//systems/money/books/view_pnl:seed	systems/money/books/view_pnl/tests/view_pnl_fuzz_seed.c	vp_report	{}
 26	0	fnptr-not-constant	//apps/club/app:app	lib/rt/evcontract/evcontract.h	ev_commit	{"source":"mutable"}
 26	0	fnptr-not-constant	//apps/club/app:app	lib/rt/evcontract/evcontract.h	ev_reserve	{"source":"mutable"}
 26	0	fnptr-not-constant	//apps/club/app:app	lib/rt/evcontract/evcontract.h	ev_scratch	{"source":"mutable"}
@@ -215,6 +206,5 @@
 2	0	kept-stack-address	//systems/posting/editorial/posting_sheets:posting_sheets_yes_test	systems/posting/editorial/posting_sheets/tests/posting_sheets_yes_test.c	yes_sheets_test_no_entry_no_row	{"callee":"yes_sheets_post_viewer","into":"static storage","parameter":3,"path":["systems/posting/editorial/posting_sheets/tests/posting_sheets_yes_test.c yes_sheets_test_no_entry_no_row","systems/posting/editorial/posting_sheets/tests/posting_sheets_yes_test.c yes_sheets_post_viewer"]}
 2	0	kept-stack-address	//systems/posting/editorial/posting_sheets:posting_sheets_yes_test	systems/posting/editorial/posting_sheets/tests/posting_sheets_yes_test.c	yes_sheets_test_who_only_looks_gets_no_person	{"callee":"yes_sheets_post_viewer","into":"static storage","parameter":3,"path":["systems/posting/editorial/posting_sheets/tests/posting_sheets_yes_test.c yes_sheets_test_who_only_looks_gets_no_person","systems/posting/editorial/posting_sheets/tests/posting_sheets_yes_test.c yes_sheets_post_viewer"]}
 1	64	magic-literal	//apps/desk/ctl_cfg:ctl_cfg	lib/base/ports/ports.h		{}
-1	64	magic-literal	//lib/base/core:core	lib/base/core/arena.h		{}
 1	2	magic-literal	//lib/drv/rootserve:rootserve	lib/drv/rootserve/src/rootserve_places.c		{}
 1	0	missing-warn-unused-result	//lib/drv/agebox:agebox	gate/third_party/mbedtls/gate_mbedtls_config.h	mbedtls_gate_time_unset	{}

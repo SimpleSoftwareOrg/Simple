@@ -8,7 +8,7 @@
 #include "lib/mod/screenbook/catalog/screenbook_book.h"
 #include "systems/venue/people/people/people.h"
 
-enum { HOLD_ADDRESS_BYTES = 64, HOLD_BODY_BYTES = 256, HOLD_CALL_BYTES = 2048, HOLD_DIGIT = 7 };
+enum { HOLD_ADDRESS_BYTES = 160, HOLD_BODY_BYTES = 256, HOLD_CALL_BYTES = 2048, HOLD_DIGIT = 7 };
 
 static const char hold_ended[] = "\"ended\":\"This try is not here any more, or it is not yours. You see what everybody has now.\"";
 static const char hold_drop_1[] = "{\"tap\":\"screens.drop\",\"fields\":{\"number\":\"1\"},\"number\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}";
@@ -95,7 +95,9 @@ static void t_the_title_of_a_way_stays_one_line(ctest_t *test) {
 }
 
 static void t_a_number_that_cannot_be_read_ends_the_mode(ctest_t *test) {
-    static const char *const odd[] = {"abc", "0", "1x", "99999999999", "1.", "1.after", "7.", "7.before", "1.before.x"};
+    static const char *const odd[] = {"abc", "0", "1x", "99999999999", "1.", "1.after", "7.", "7.before", "1.before.x",
+                                      "11111111111111111111111111111111111111111111111111111111111111111",
+                                      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"};
     CHECK(test, page_screens_start() && page_screens_try("page", "shifts", hold_times));
     for (size_t index = 0; index < sizeof odd / sizeof odd[0]; index++) {
         char address[HOLD_ADDRESS_BYTES];
