@@ -183,14 +183,20 @@ static void put_rows(const fiscal_compare *compare) {
     }
 }
 
-static void put_unlisted_device(const model_state *state, problems *found, uint8_t device, int32_t month, bool scans) {
+typedef struct unlisted_ask {
+    int32_t month;
+    uint8_t device;
+    bool scans;
+} unlisted_ask;
+
+static void put_unlisted_device(const model_state *state, problems *found, unlisted_ask ask) {
     for (uint8_t kind = 1; kind <= 2u; kind++) {
-        fiscal_key key = {.month_day = month, .currency = 978, .device = device, .kind = kind, .source = 1};
+        fiscal_key key = {.month_day = ask.month, .currency = 978, .device = ask.device, .kind = kind, .source = 1};
         const books_fiscal_report_set *report = fiscal_report(state->fiscal, &key);
-        if (scans ? (report == NULL || report->file != 0u) : report != NULL) continue;
+        if (ask.scans ? (report == NULL || report->file != 0u) : report != NULL) continue;
         problem(found, "  ", "; ");
-        devices_model_put(scans ? "no scan: " : "missing: ");
-        model_device_label(state, device);
+        devices_model_put(ask.scans ? "no scan: " : "missing: ");
+        model_device_label(state, ask.device);
         devices_model_put(" ");
         devices_model_put(model_kind(kind));
         devices_model_put(" report");
@@ -202,9 +208,10 @@ static void put_unlisted(const model_state *state, problems *found, const fiscal
     int32_t month = asked->month_day;
     for (uint8_t device = 1;; device++) {
         const books_fiscal_device_set *record = fiscal_device(state->fiscal, device);
+        unlisted_ask ask = {.month = month, .device = device, .scans = scans};
         if (record == NULL) break;
         if (record->register_kind != register_kind || record->mirror != BOOKS_MIRROR_POS) continue;
-        if (fiscal_active(state->fiscal, device, month)) put_unlisted_device(state, found, device, month, scans);
+        if (fiscal_active(state->fiscal, device, month)) put_unlisted_device(state, found, ask);
     }
 }
 
