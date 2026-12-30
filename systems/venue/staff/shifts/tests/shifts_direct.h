@@ -29,5 +29,6 @@ typedef struct direct_call {
 } direct_call;
 
 void shifts_direct_run(const direct_call *call, direct_sink *sink);
+void shifts_direct_fold_into(shifts_roster *roster, const ev_head *head, const void *payload);
 
 #endif

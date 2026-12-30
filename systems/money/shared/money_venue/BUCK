@@ -22,7 +22,7 @@ c_library(
 
 c_library(
     name = "bench",
-    srcs = ["tests/money_venue_bench.c", "tests/money_venue_bench_samples.c"],
+    srcs = ["tests/money_venue_bench.c", "tests/money_venue_bench_fold.c", "tests/money_venue_bench_samples.c"],
     deps = ["//lib/sim/testfit:testfit", "gate//rt:require"],
     headers = ["tests/money_venue_bench.h"],
     exported_deps = [
