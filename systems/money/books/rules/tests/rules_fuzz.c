@@ -44,6 +44,7 @@ static void compare_item(rules_item *item, uint32_t ref) {
     rules_fuzz_require(item->item == ref);
     rules_fuzz_require(rules_find(world_inputs(), item) == rules_model_find(&model, &expected));
     rules_fuzz_require(item->count == expected.count);
+    rules_fuzz_require(item->more == expected.more && item->unsearched == expected.unsearched);
     for (uint32_t place = 0; place < item->count; place++) compare_candidate(&item->candidates[place], &expected.candidates[place]);
     applied = rules_to_apply(item);
     chosen = model_applied(&expected);

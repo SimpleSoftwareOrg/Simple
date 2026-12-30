@@ -25,8 +25,8 @@ static void direct_text(uint16_t kind, unsigned number, uint32_t bytes, uint32_t
     ev_bytes tail = {.bytes = text, .len = present};
     memset(text, 'x', sizeof text);
     calendar_bench_id(event.event_id, number);
-    if (kind == CALENDAR_EVENT_NAMED) venue_calendar_calendar_on_event_named(bench_calendar_to_change(), &head, &event, tail);
-    else venue_calendar_calendar_on_event_slugged(bench_calendar_to_change(), &head, &event, tail);
+    if (kind == CALENDAR_EVENT_NAMED) venue_calendar_calendar_on_named(bench_calendar_to_change(), &head, &event, tail);
+    else venue_calendar_calendar_on_slugged(bench_calendar_to_change(), &head, &event, tail);
 }
 
 static void direct_brand(uint8_t brand, uint8_t name_bytes, uint8_t url_bytes, uint32_t present) {
@@ -45,7 +45,7 @@ static void direct_series(unsigned number, uint32_t bytes, uint32_t present) {
     ev_bytes tail = {.bytes = text, .len = present};
     memset(text, 'x', sizeof text);
     venue_calendar_bench_series_id(event.series_id, number);
-    venue_calendar_calendar_on_series_set(bench_calendar_to_change(), &head, &event, tail);
+    venue_calendar_calendar_on_series(bench_calendar_to_change(), &head, &event, tail);
 }
 
 static void t_event_text_of_57_bytes_is_counted_not_stored(ctest_t *test) {
@@ -161,9 +161,9 @@ static void t_end_minus_one_on_a_stored_end_at_int64_min_is_not_taken(ctest_t *t
 static void t_night_plus_one_on_a_stored_night_at_int32_max_is_not_taken(ctest_t *test) {
     CHECK(test, calendar_bench_open());
     CHECK(test, calendar_bench_add_event(1, 1796414400, 1796443200));
-    CHECK_EQ_U64(test, venue_calendar_events_on_night(calendar_bench_calendar(), INT32_MAX, listed, 4), 0);
-    CHECK_EQ_U64(test, venue_calendar_events_on_night(calendar_bench_calendar(), INT32_MAX - 1, listed, 4), 0);
-    CHECK_EQ_U64(test, venue_calendar_events_on_night(calendar_bench_calendar(), INT32_MIN, listed, 4), 0);
+    CHECK(test, venue_calendar_night_next(calendar_bench_calendar(), INT32_MAX, NULL) == NULL);
+    CHECK(test, venue_calendar_night_next(calendar_bench_calendar(), INT32_MAX - 1, NULL) == NULL);
+    CHECK(test, venue_calendar_night_next(calendar_bench_calendar(), INT32_MIN, NULL) == NULL);
 }
 
 CTEST_SUITE("venue_calendar_range",

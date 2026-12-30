@@ -73,10 +73,10 @@ void ask_close_reopen(const ask_close_run *run);
 
 void ask_close_answer(const ask_close_run *run, books_answered *answered, core_str_t text);
 __attribute__((warn_unused_result)) bool ask_close_settled(const ask_close_run *run);
-__attribute__((warn_unused_result)) bool ask_close_keys(const ask_close_run *run, const char *const *names, uint8_t count);
+void ask_close_keys(const ask_close_run *run, const char *const *names, uint8_t count);
 void ask_close_fail_number(const ask_close_run *run, const char *before, uint64_t number, const char *after);
 void ask_close_month_of(const ask_close_run *run, bool required, ask_close_month *month);
-__attribute__((warn_unused_result)) args_rc ask_close_device(const ask_close_run *run, const char *missing, uint8_t *device);
+void ask_close_device(const ask_close_run *run, const char *missing, uint8_t *device);
 __attribute__((warn_unused_result)) uint8_t ask_close_chosen(const ask_close_run *run, const args_field *field, const args_keys *words, uint8_t absent);
 __attribute__((warn_unused_result)) uint8_t ask_close_held_length(uint8_t length, uint8_t most);
 

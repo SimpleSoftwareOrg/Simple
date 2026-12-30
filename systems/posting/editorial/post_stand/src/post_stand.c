@@ -99,9 +99,9 @@ static void note_no_message(const post_stand_source *source, const post_stand *s
 post_stand post_stand_of(const post_stand_source *source) {
     static const post_step_facts PLAIN = {{1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1}};
     post_stand stand = {.facts = PLAIN};
-    posting_content_approval found = {0};
+    posting_content_approval found;
     uint8_t *value = stand.facts.value;
-    (void)posting_content_approval_of(source->content, source->entry->post_id, &found);
+    if (!posting_content_approval_of(source->content, source->entry->post_id, &found)) found = (posting_content_approval){0};
     stand.message = message_of(source, &found);
     stand.record = post_stand_record(source, stand.message);
     value[POST_STEP_TEXT] = post_stand_text(source, stand.message, &found);

@@ -12,7 +12,6 @@ c_library(
         "//systems/posting/editorial/need_words:need_words",
         "//systems/posting/editorial/posting_answer_lines:posting_answer_lines",
         "//systems/posting/editorial/posting_reply_pages:posting_reply_pages",
-        "//systems/posting/editorial/posting_values:posting_values",
         "//systems/posting/editorial/stands_now:stands_now",
         "//systems/posting/shared/posting_halt:posting_halt",
         "//systems/posting/shared/posting_missed:posting_missed",
@@ -33,6 +32,12 @@ c_library(
 c_test(
     name = "posting_watch_where_test",
     srcs = ["tests/posting_watch_where_test.c"],
+    deps = ["//systems/posting/editorial/posting_view:bench"],
+)
+
+c_test(
+    name = "posting_watch_where_many_test",
+    srcs = ["tests/posting_watch_where_many_test.c"],
     deps = ["//systems/posting/editorial/posting_view:bench"],
 )
 

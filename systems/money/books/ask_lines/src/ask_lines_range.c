@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/view/argpick/argpick.h"
 #include "systems/money/books/ask_lines/src/ask_lines_glue.h"
@@ -12,7 +13,10 @@ static const args_keys ask_lines_statuses = {.names = ask_lines_status_words, .c
 
 static void ask_lines_choose(args_reader *reader, const args_field *field, const args_keys *words, uint8_t *chosen) {
     argpick_choice choice = {.words = words};
-    if (argpick_exact_word(reader, field, &choice) == ARGS_GIVEN) *chosen = (uint8_t)(choice.choice + 1u);
+    uint8_t picked = 0;
+    if (argpick_exact_word(reader, field, &choice) == ARGS_GIVEN && core_narrow_u8(choice.choice + 1u, &picked)) {
+        *chosen = picked;
+    }
 }
 
 static void ask_lines_offset(args_reader *reader, uint32_t *offset) {
@@ -26,9 +30,9 @@ static void ask_lines_range_given(const ask_lines_run *run, ask_lines_range *ran
     args_field source = {.name = "source", .wrong = "source: give bank or cash."};
     args_field status = {.name = "status", .wrong = "status: give unmatched, matched or all."};
     range->month_given = ask_lines_month(run->reader, &range->month) == ARGS_GIVEN ? 1u : 0u;
-    (void)ask_lines_day(run->reader, "", "from_date", &range->from_day);
-    (void)ask_lines_day(run->reader, "", "to_date", &range->to_day);
-    (void)ask_lines_account(run, &range->account);
+    range->from_day = ask_lines_day(run->reader, "", "from_date");
+    range->to_day = ask_lines_day(run->reader, "", "to_date");
+    ask_lines_account(run, &range->account);
     ask_lines_choose(run->reader, &source, &ask_lines_sources, &range->source);
     ask_lines_choose(run->reader, &status, &ask_lines_statuses, &range->status);
     ask_lines_offset(run->reader, &range->offset);

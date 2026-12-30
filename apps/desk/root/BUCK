@@ -62,6 +62,7 @@ c_library(
         "tests/desk_root_kit_twins.c",
     ],
     headers = ["tests/desk_root_kit.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":root",
         "//lib/fmt/sha256:sha256",
@@ -144,6 +145,18 @@ c_test(
 c_test(
     name = "desk_root_input_ends_test",
     srcs = ["tests/desk_root_input_ends_test.c"],
+    deps = _TEST_DEPS,
+)
+
+c_test(
+    name = "desk_root_low_space_test",
+    srcs = ["tests/desk_root_low_space_test.c"],
+    deps = _TEST_DEPS,
+)
+
+c_test(
+    name = "desk_root_settings_wait_test",
+    srcs = ["tests/desk_root_settings_wait_test.c"],
     deps = _TEST_DEPS,
 )
 

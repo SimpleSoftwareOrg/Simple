@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "systems/venue/reservations/resv_change/tests/resv_change_fuzz.h"
 
 enum { MICROSECONDS = 1000000 };
@@ -68,7 +69,7 @@ static bool update_values_hold(const fuzz_ask *ask) {
 }
 
 static bool book_shape_holds(const fuzz_ask *ask) {
-    bool lang = ask->lang[0] >= 'a' && ask->lang[0] <= 'z' && ask->lang[1] >= 'a' && ask->lang[1] <= 'z';
+    bool lang = core_ascii_small((unsigned char)ask->lang[0]) && core_ascii_small((unsigned char)ask->lang[1]);
     return ask->lengths[0] > 0 && lang;
 }
 

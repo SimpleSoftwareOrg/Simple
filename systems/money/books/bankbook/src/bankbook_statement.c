@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/books/bankbook/src/bankbook_glue.h"
 
 static books_bankbook_statement_set bankbook_given_statement(const books_submit_statement *request) {
@@ -100,21 +101,22 @@ static void bankbook_statement_refused(const bankbook_reply *reply, const books_
     answered.subject = given->statement;
     answered.added = request->statement == 0u ? 1u : 0u;
     answered.from_day = bankbook_day_or_zero(bankbook_refusal_day(reply->book, given, problem));
-    if (bankbook_refuse(reply, &rejected)) (void)bankbook_answer_lines(reply, &answered);
+    if (bankbook_refuse(reply, &rejected)) bankbook_answer_lines(reply, &answered);
 }
 
 static void bankbook_statement_answered(const bankbook_reply *reply, const books_submit_statement *request,
                                     books_bankbook_statement_set *given, uint8_t problem) {
     uint8_t outcome = problem == BANKBOOK_NOTHING ? BOOKS_OUTCOME_UNCHANGED : BOOKS_OUTCOME_DONE;
     books_answered answered = bankbook_answered_of(reply->call, outcome, 0);
-    if (given->statement == 0u && outcome == BOOKS_OUTCOME_DONE) {
-        given->statement = (uint16_t)(bankbook_statements_used(reply->book) + 1u);
+    if (given->statement == 0u && outcome == BOOKS_OUTCOME_DONE &&
+        !core_narrow_u16(bankbook_statements_used(reply->book) + 1u, &given->statement)) {
+        return;
     }
     answered.account = given->account;
     answered.subject = given->statement != 0u ? given->statement : bankbook_equal_held(reply->book, given);
     answered.added = request->statement == 0u ? 1u : 0u;
     if (outcome == BOOKS_OUTCOME_DONE && !bankbook_emit_statement_set(reply->out, given)) return;
-    (void)bankbook_answer_lines(reply, &answered);
+    bankbook_answer_lines(reply, &answered);
 }
 
 static books_bankbook_statement_set bankbook_command_of(const bankbook_book *book,

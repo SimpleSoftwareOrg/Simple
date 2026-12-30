@@ -21,7 +21,6 @@
 #include "systems/posting/editorial/posting_fields/posting_fields.h"
 #include "systems/posting/editorial/posting_out/posting_out.h"
 #include "systems/posting/editorial/posting_request/posting_request.h"
-#include "systems/posting/editorial/posting_values/posting_values.h"
 #include "systems/posting/editorial/correct_words/correct_words.h"
 #include "systems/posting/editorial/stands_now/stands_now.h"
 
@@ -88,7 +87,7 @@ __attribute__((warn_unused_result)) correct_words_case posting_ask_correction_of
 __attribute__((warn_unused_result)) uint8_t posting_ask_may_edit_flag(const posting_ask_run *run, const posts_entry *entry);
 __attribute__((warn_unused_result)) bool posting_ask_correction_lost_of(const posting_ask_facts *facts, const posting_content_approval *approval,
                                                                         const posts_entry *entry);
-__attribute__((warn_unused_result)) bool posting_ask_say_approval(const posting_ask_run *run, const posts_entry *entry, const char *lead);
+__attribute__((warn_unused_result)) bool posting_ask_say_approval(const posting_ask_run *run, const posts_entry *entry, const approval_words_case *said);
 __attribute__((warn_unused_result)) const posting_ask_outlook *posting_ask_judge(const posting_ask_run *run, const posts_entry *entry);
 __attribute__((warn_unused_result)) uint8_t posting_ask_check_pair(const posting_ask_run *run, const posting_request_pair *pair);
 __attribute__((warn_unused_result)) answer_words_refusal posting_ask_refused_text(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES],

@@ -207,8 +207,8 @@ void costs_ask_usual(costs_ask_work *work) {
         costs_ask_usual_back(work);
         return;
     }
-    (void)costs_ask_date(work, "from", &crew.from.since);
-    (void)costs_ask_days(work, &crew.from.days);
+    costs_ask_date(work, "from", &crew.from.since);
+    costs_ask_days(work, &crew.from.days);
     if (args_failing(work->input->reader) || !costs_ask_series(work, crew.from.series)) return;
     if (read_lines(work, &crew)) apply(work, &crew);
 }

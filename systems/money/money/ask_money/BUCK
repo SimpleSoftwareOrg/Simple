@@ -110,6 +110,12 @@ c_test(
 )
 
 c_test(
+    name = "ask_money_crowded_test",
+    srcs = ["tests/ask_money_crowded_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
     name = "ask_money_salaried_test",
     srcs = ["tests/ask_money_salaried_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
@@ -124,7 +130,7 @@ c_fuzz(
 c_library(
     name = "model",
     srcs = ["tests/ask_money_model.c", "tests/ask_money_model_json.c"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/base/core:core", "//lib/sim/testfit:testfit"],
     headers = ["tests/ask_money_model.h"],
     exported_deps = [
         "//systems/money/money/catalog:catalog",

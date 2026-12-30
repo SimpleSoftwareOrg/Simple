@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/books/monthcheck/src/monthcheck_inner.h"
 
 uint32_t monthcheck_accounts_used(const bankbook_book *bank) {
@@ -12,7 +13,7 @@ uint32_t monthcheck_lines_used(const bankbook_book *bank) {
 }
 
 bool monthcheck_active(const bankbook_book *bank, uint32_t account, int32_t from_day, int32_t to_day) {
-    bankbook_range range = {.account = (uint8_t)account, .from_day = from_day, .to_day = to_day};
+    bankbook_range range = {.account = core_at_most_u8(account, UINT8_MAX), .from_day = from_day, .to_day = to_day};
     return account <= BOOKS_ACCOUNTS_MAX && bankbook_active(bank, &range);
 }
 

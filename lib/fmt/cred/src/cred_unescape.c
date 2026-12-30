@@ -18,12 +18,12 @@ enum {
     CONTINUATION = 0x80
 };
 
-static int simple_escape(char kind) {
+static int simple_escape(unsigned char kind) {
     switch (kind) {
     case '"':
     case '\\':
     case '/':
-        return (unsigned char)kind;
+        return kind;
     case 'b':
         return '\b';
     case 'f':
@@ -106,7 +106,7 @@ uint64_t cred_unit_read(core_str_t text, uint64_t offset, cred_unit *unit) {
     if (text.ptr[offset] != '\\' || text.len - offset < CRED_SHORT_ESCAPE_BYTES) {
         return 1;
     }
-    simple = simple_escape(text.ptr[offset + 1]);
+    simple = simple_escape((unsigned char)text.ptr[offset + 1]);
     if (simple != NO_UNIT) {
         unit->bytes[0] = simple & UINT8_MAX;
         return CRED_SHORT_ESCAPE_BYTES;

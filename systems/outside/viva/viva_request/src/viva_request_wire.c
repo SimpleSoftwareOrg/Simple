@@ -138,5 +138,5 @@ void viva_request_tail_of(const viva_request_work *work, unsigned char *tail) {
     place = put_part(place, type_of(operation));
     place = put_part(place, core_buf_str(&work->auth));
     place = put_part(place, core_buf_str(&work->capture));
-    (void)put_part(place, core_buf_str(&work->body));
+    memcpy(place, work->body_room, core_buf_len(&work->body));
 }

@@ -79,7 +79,7 @@ c_library(
         "tests/view_match_model_text.c",
     ],
     headers = ["tests/view_match_model.h"],
-    deps = ["//lib/fmt/euro:euro", "//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
+    deps = ["//lib/fmt/euro:euro", "//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit", "gate//rt:require"],
     exported_deps = [
         "//lib/base/core:core",
         "//systems/money/books/bankbook:bankbook",

@@ -16,7 +16,8 @@ static const char *const NO_WORDS[RESOLVE_WORDS_NO_MAX + 1] = {
                                " the step.",
     [RESOLVE_WORDS_NO_ARGS] = "Refused: give pub_id, and outcome as online, send_again or not_online. message and url go only"
                               " with online.",
-    [RESOLVE_WORDS_NO_NUMBER] = "Refused: message must be the number of the message on this channel, written with digits only.",
+    [RESOLVE_WORDS_NO_NUMBER] = "Refused: message must be the number of the message on this channel, written with digits only."
+                                " Simple keeps no number longer than 36 signs, its chat included.",
     [RESOLVE_WORDS_NO_OTHER_NUMBER] = "Refused: url names another message than message does. Give only the right one.",
     [RESOLVE_WORDS_NO_TAKEN] = "Refused: that message belongs to another post on this channel. Look for this post's own message.",
     [RESOLVE_WORDS_NO_WITHDRAWN] = "Not sent again: this post was withdrawn.",
@@ -31,9 +32,9 @@ static const char *const NO_WORDS[RESOLVE_WORDS_NO_MAX + 1] = {
                                     " withdraw, edit, approve and schedule.",
     [RESOLVE_WORDS_NO_CLOCK] = "Nothing changed: the server does not know the time yet. Try again in a minute.",
     [RESOLVE_WORDS_NO_FEED_NUMBER] = "Refused: message must be the whole number of the post on this channel, two numbers with _"
-                                     " between them.",
+                                     " between them. Simple keeps no number longer than 36 signs.",
     [RESOLVE_WORDS_NO_BUSINESS_NUMBER] = "Refused: message must be the id of the post on this channel, or its whole name with"
-                                         " accounts, locations and localPosts.",
+                                         " accounts, locations and localPosts. Simple keeps no id longer than 36 signs.",
     [RESOLVE_WORDS_NO_ELSEWHERE] = "Refused: that is not a message in the place this post was sent to.",
     [RESOLVE_WORDS_NO_COMPARE] = "Refused: Simple cannot tell whether that address belongs to the place this post was sent to. Give"
                                  " the number of the message as message too.",

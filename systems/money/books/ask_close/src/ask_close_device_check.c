@@ -128,8 +128,9 @@ static bool ask_close_overlap(const books_fiscal_device_set *left, const books_f
 }
 
 static uint8_t ask_close_clash(const ask_close_run *run, const books_fiscal_device_set *record, bool by_label) {
-    const books_fiscal_device_set *other = NULL;
-    for (uint8_t device = 1; (other = fiscal_device(run->reads->fiscal, device)) != NULL; device++) {
+    for (uint8_t device = 1;; device++) {
+        const books_fiscal_device_set *other = fiscal_device(run->reads->fiscal, device);
+        if (other == NULL) return 0;
         if (device == record->device) continue;
         if (by_label && ask_close_same(record->label, record->label_len, other->label, other->label_len)) return device;
         if (!by_label && ask_close_same(record->serial, record->serial_len, other->serial, other->serial_len) &&
@@ -137,7 +138,6 @@ static uint8_t ask_close_clash(const ask_close_run *run, const books_fiscal_devi
             return device;
         }
     }
-    return 0;
 }
 
 static bool ask_close_taken(const ask_close_run *run, const books_fiscal_device_set *record, uint8_t other,

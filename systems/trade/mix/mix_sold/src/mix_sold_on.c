@@ -12,20 +12,19 @@ static mix_sold_scratch *scratch_of(ev_out *out, const mix_sold_book *book) {
     return scratch;
 }
 
-static bool send_due(const ev_view *view, const ev_head *head, ev_out *out, mix_sold_scratch *scratch) {
+static void send_due(const ev_view *view, const ev_head *head, ev_out *out, mix_sold_scratch *scratch) {
     mix_sold_pick pick = {.night = 0, .final = 0};
     mix_night_sold sent;
-    if (!ev_time_known(head) || !mix_sold_pick_due(&scratch->after, head->time_us / MICROS_PER_SECOND, &pick)) return false;
-    if (!mix_sold_emit(out, mix_sold_read_book(view), &pick, scratch)) return false;
+    if (!ev_time_known(head) || !mix_sold_pick_due(&scratch->after, head->time_us / MICROS_PER_SECOND, &pick)) return;
+    if (!mix_sold_emit(out, mix_sold_read_book(view), &pick, scratch)) return;
     sent = (mix_night_sold){.night = pick.night, .final = pick.final};
     mix_sold_book_on_night_sold(&scratch->after, head, &sent, (ev_bytes){0});
-    return true;
 }
 
 void mix_sold_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
     mix_sold_scratch *scratch = scratch_of(out, mix_sold_read_sold(view));
     if (scratch == NULL) return;
-    (void)send_due(view, head, out, scratch);
+    send_due(view, head, out, scratch);
     clockwake_after_tick(out, MIX_CLOCK_WAKE, mix_sold_need(&scratch->after, head->time_us), event);
 }
 

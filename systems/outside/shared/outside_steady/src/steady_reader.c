@@ -24,6 +24,14 @@ static bool skip(steady_reader *reader, unsigned char byte) {
     return found;
 }
 
+static void pass_minus(steady_reader *reader) {
+    if (next_is(reader, '-')) reader->place++;
+}
+
+static void pass_sign(steady_reader *reader) {
+    if (next_is(reader, '-') || next_is(reader, '+')) reader->place++;
+}
+
 void steady_text(steady_reader *reader, const char *text) {
     size_t len = strlen(text);
     if (reader->broken || reader->len - reader->place < len || memcmp(&reader->bytes[reader->place], text, len) != 0) {
@@ -43,24 +51,29 @@ void steady_word(steady_reader *reader) {
     if (reader->place == from || reader->place - from > STEADY_RUN_MAX) reader->broken = true;
 }
 
+void steady_pass_digits(steady_reader *reader) {
+    size_t from = reader->place;
+    while (!reader->broken && reader->place < reader->len && is_digit(reader->bytes[reader->place])) reader->place++;
+    if (reader->place == from || reader->place - from > STEADY_RUN_MAX) reader->broken = true;
+}
+
 steady_span steady_digits(steady_reader *reader) {
     steady_span run = {.from = reader->place, .len = 0};
-    while (!reader->broken && reader->place < reader->len && is_digit(reader->bytes[reader->place])) reader->place++;
+    steady_pass_digits(reader);
     run.len = reader->place - run.from;
-    if (run.len == 0 || run.len > STEADY_RUN_MAX) reader->broken = true;
     return run;
 }
 
 steady_span steady_number(steady_reader *reader) {
     steady_span number = {.from = reader->place, .len = 0};
     steady_span whole;
-    (void)skip(reader, '-');
+    pass_minus(reader);
     whole = steady_digits(reader);
     if (!reader->broken && whole.len > 1 && reader->bytes[whole.from] == '0') reader->broken = true;
-    if (skip(reader, '.')) (void)steady_digits(reader);
+    if (skip(reader, '.')) steady_pass_digits(reader);
     if (skip(reader, 'e') || skip(reader, 'E')) {
-        if (!skip(reader, '-')) (void)skip(reader, '+');
-        (void)steady_digits(reader);
+        pass_sign(reader);
+        steady_pass_digits(reader);
     }
     number.len = reader->place - number.from;
     return number;

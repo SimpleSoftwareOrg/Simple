@@ -1,0 +1,5 @@
+[module."//lib/mod/nodework/nodeplace:nodeplace"]
+callbacks = [
+    "nodeplace_request.before",
+    "nodeplace_request.rule",
+]

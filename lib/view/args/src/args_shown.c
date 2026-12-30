@@ -17,11 +17,13 @@ static size_t shown_bytes(core_str_t value) {
 
 static char question_for_control(char byte) {
     unsigned char code = (unsigned char)byte;
-    return code < FIRST_PRINTABLE || code == DELETE_BYTE ? '?' : byte;
+    if (code < FIRST_PRINTABLE || code == DELETE_BYTE) return '?';
+    return byte;
 }
 
 static char space_for_control(char byte) {
-    return (unsigned char)byte < FIRST_PRINTABLE ? ' ' : byte;
+    if ((unsigned char)byte < FIRST_PRINTABLE) return ' ';
+    return byte;
 }
 
 static void put_mapped(core_buf_t *text, core_str_t value, size_t shown, args_byte_map map) {

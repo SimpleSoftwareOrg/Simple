@@ -15,31 +15,12 @@ bool chan_setup_all_zero(const uint8_t *bytes, size_t count) {
     return true;
 }
 
-bool chan_setup_narrow_u8(uint64_t value, uint8_t *out) {
-    if (out == NULL || value > UINT8_MAX) return false;
-    memcpy(out, &value, sizeof *out);
-    return true;
-}
-
-bool chan_setup_narrow_u16(uint64_t value, uint16_t *out) {
-    if (out == NULL || value > UINT16_MAX) return false;
-    memcpy(out, &value, sizeof *out);
-    return true;
-}
-
-bool chan_setup_narrow_u32(uint64_t value, uint32_t *out) {
-    if (out == NULL || value > UINT32_MAX) return false;
-    memcpy(out, &value, sizeof *out);
-    return true;
-}
-
 bool chan_setup_parse_hex_id(core_str_t text, uint8_t out[CHANNELS_ID_BYTES]) {
     return core_hex_read(out, text, CHANNELS_ID_BYTES);
 }
 
 void chan_setup_hash_bytes(const void *bytes, size_t len, uint8_t out[SHA256_BYTES]) {
-    memset(out, 0, SHA256_BYTES);
-    (void)sha256_of(bytes, len, out);
+    if (!sha256_of(bytes, len, out)) memset(out, 0, SHA256_BYTES);
 }
 
 typedef struct chan_setup_reply_ctx {

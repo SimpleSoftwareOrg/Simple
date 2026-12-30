@@ -1,0 +1,5 @@
+[module."//lib/view/uiscreens:uiscreens"]
+callbacks = [
+    "uiscreens_look.answered",
+    "uiscreens_look.render",
+]

@@ -6,6 +6,7 @@
 enum { MANY = 700, TURNS = 32, TORN = 50, TODAY = REQTIME_KIT_WALL_S / 86400 };
 
 static const char FILE_TODAY[] = "times-2027-01-15.rows";
+static const char FILE_YESTERDAY[] = "times-2027-01-14.rows";
 
 static timesums first;
 
@@ -95,6 +96,48 @@ static void t_a_long_file_is_read_in_pieces(ctest_t *test) {
     CHECK_EQ_U64(test, counted(TODAY), 2 * REQTIME_READ_ROWS);
     catch_up();
     CHECK_EQ_U64(test, counted(TODAY), MANY);
+    reqtime_kit_end();
+}
+
+static bool known(void) { return reqtime_sums_known(&reqtime_kit_times); }
+
+static void t_the_sums_are_known_once_every_day_was_read(ctest_t *test) {
+    CHECK(test, reqtime_kit_start(TIMEROW_CALL) && !known());
+    for (uint32_t day = 0; day + 1 < TIMESUMS_DAYS; day++) reqtime_catch_up(&reqtime_kit_times);
+    CHECK(test, !known());
+    reqtime_catch_up(&reqtime_kit_times);
+    CHECK(test, known());
+    CHECK(test, written(1) && known());
+    CHECK(test, again() && !known());
+    reqtime_kit_end();
+}
+
+static bool readable_again(void) {
+    return posix_fs_ops.remove(&reqtime_kit_folder, core_str_from_cstr(FILE_YESTERDAY)) == PORTS_KFS_OK;
+}
+
+static void t_a_day_that_cannot_be_read_at_the_start_leaves_the_sums_not_known(ctest_t *test) {
+    CHECK(test, reqtime_kit_start(TIMEROW_CALL) && written(2));
+    CHECK(test, reqtime_kit_unreadable(FILE_YESTERDAY) && again());
+    catch_up();
+    CHECK(test, !known());
+    CHECK(test, readable_again());
+    catch_up();
+    CHECK(test, known());
+    CHECK_EQ_U64(test, counted(TODAY), 2);
+    reqtime_kit_end();
+}
+
+static void t_sums_that_were_known_are_not_while_a_day_cannot_be_read(ctest_t *test) {
+    CHECK(test, reqtime_kit_start(TIMEROW_CALL) && written(1));
+    catch_up();
+    CHECK(test, known() && reqtime_kit_unreadable(FILE_YESTERDAY));
+    CHECK(test, written(1));
+    catch_up();
+    CHECK(test, !known() && readable_again());
+    catch_up();
+    CHECK(test, known());
+    CHECK_EQ_U64(test, counted(TODAY), 2);
     reqtime_kit_end();
 }
 
@@ -250,6 +293,9 @@ static void t_a_row_of_yesterday_that_comes_late_is_counted(ctest_t *test) {
 CTEST_SUITE("reqtime_follow", {"a_row_is_counted_once_when_it_is_in_the_file", t_a_row_is_counted_once_when_it_is_in_the_file},
             {"the_next_program_has_the_same_sums", t_the_next_program_has_the_same_sums},
             {"a_long_file_is_read_in_pieces", t_a_long_file_is_read_in_pieces},
+            {"the_sums_are_known_once_every_day_was_read", t_the_sums_are_known_once_every_day_was_read},
+            {"a_day_that_cannot_be_read_at_the_start_leaves_the_sums_not_known", t_a_day_that_cannot_be_read_at_the_start_leaves_the_sums_not_known},
+            {"sums_that_were_known_are_not_while_a_day_cannot_be_read", t_sums_that_were_known_are_not_while_a_day_cannot_be_read},
             {"a_tap_is_counted_as_a_tap_and_as_no_request", t_a_tap_is_counted_as_a_tap_and_as_no_request},
             {"the_next_program_has_the_same_taps", t_the_next_program_has_the_same_taps},
             {"taps_have_an_eighth_of_a_day_and_requests_the_rest", t_taps_have_an_eighth_of_a_day_and_requests_the_rest},

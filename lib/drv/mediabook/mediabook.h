@@ -138,6 +138,7 @@ __attribute__((warn_unused_result)) uint32_t mbook_upload_find(const mbook_uploa
 __attribute__((warn_unused_result)) bool mbook_upload_mark(mbook_uploads *uploads, uint32_t index, uint32_t part);
 __attribute__((warn_unused_result)) bool mbook_upload_complete(const mbook_uploads *uploads, uint32_t index);
 __attribute__((warn_unused_result)) uint32_t mbook_upload_stale(const mbook_uploads *uploads, uint64_t now_ms);
+void mbook_uploads_clamp(mbook_uploads *uploads, uint64_t now_ms);
 void mbook_upload_free(mbook_uploads *uploads, uint32_t index);
 
 __attribute__((warn_unused_result)) bool mbook_allowed(const mbook_rates *rates, const mbook_email *email, mbook_act act, uint64_t now_ms);

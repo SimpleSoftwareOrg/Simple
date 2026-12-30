@@ -105,14 +105,40 @@ static void item_text(const model_state *state, rules_item *item) {
     model_money_line(state, item->source == BOOKS_FROM_BANK ? BOOKS_MEMBER_LINE : BOOKS_MEMBER_CASH, item->item);
     if (!rules_find(&inputs, item)) {
         match_model_put("  -> no suggestion\n");
-        return;
     }
     for (uint32_t place = 0; place < item->count && place < RULES_CANDIDATES_MAX; place++) {
         candidate_line(state, item, &item->candidates[place]);
     }
+    if (item->more != 0u) {
+        match_model_put("  -> ");
+        match_model_count(item->more, "more suggestion not shown.\n", "more suggestions not shown.\n");
+    }
+    if (item->unsearched == 0u) return;
+    match_model_put("  -> ");
+    match_model_count(item->unsearched, "more open invoice", "more open invoices");
+    match_model_put(" of this IBAN not searched for a sum; only the 16 oldest are.\n");
 }
 
 static rules_item shared_item;
+
+static void put_more_suggestions(const books_answered *answered, uint64_t shown) {
+    uint64_t consumed = (uint64_t)answered->offset + shown;
+    match_model_u64(answered->count > consumed ? answered->count - consumed : 0u);
+    match_model_put(" more not shown; call again with offset ");
+    match_model_u64(consumed);
+    match_model_put(".\n");
+}
+
+static bool show_suggestion_item(const model_state *state, const books_answered *answered, rules_item *item, uint64_t shown) {
+    size_t mark = match_model_length();
+    item_text(state, item);
+    if (match_model_length() > MODEL_BUDGET - MODEL_RESERVE) {
+        match_model_truncate(mark);
+        put_more_suggestions(answered, shown);
+        return false;
+    }
+    return true;
+}
 
 static void items(const model_state *state, const books_answered *answered) {
     rules_inputs inputs = inputs_of(state);
@@ -124,19 +150,10 @@ static void items(const model_state *state, const books_answered *answered) {
     rules_item *item = &shared_item;
     rules_cursor_start(&cursor);
     while (rules_next_item(&inputs, &range, &cursor, item)) {
-        size_t mark = match_model_length();
-        uint64_t consumed;
-        if (seen++ < answered->offset) continue;
-        item_text(state, item);
-        if (match_model_length() > MODEL_BUDGET - MODEL_RESERVE) {
-            match_model_truncate(mark);
-            consumed = (uint64_t)answered->offset + shown;
-            match_model_u64(answered->count > consumed ? answered->count - consumed : 0u);
-            match_model_put(" more not shown; call again with offset ");
-            match_model_u64(consumed);
-            match_model_put(".\n");
-            return;
-        }
+        uint64_t current = seen;
+        seen++;
+        if (current < answered->offset) continue;
+        if (!show_suggestion_item(state, answered, item, shown)) return;
         shown++;
     }
 }

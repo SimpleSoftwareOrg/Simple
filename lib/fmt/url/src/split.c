@@ -22,12 +22,8 @@ bool http_url_byte_bad(unsigned char c) {
     return c < HTTP_VISIBLE_FIRST || c > HTTP_VISIBLE_LAST || c == (unsigned char)'\\';
 }
 
-static bool is_digit(char c) {
-    return c >= '0' && c <= '9';
-}
-
-static bool is_alnum(char c) {
-    return is_digit(c) || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+static bool is_alnum(unsigned char c) {
+    return core_ascii_digit(c) || core_ascii_letter(c);
 }
 
 static bool label_ok(core_str_t l) {
@@ -36,7 +32,7 @@ static bool label_ok(core_str_t l) {
         return false;
     }
     for (i = 0; i < l.len; i++) {
-        if (!is_alnum(l.ptr[i]) && l.ptr[i] != '-') {
+        if (!is_alnum((unsigned char)l.ptr[i]) && l.ptr[i] != '-') {
             return false;
         }
     }
@@ -47,7 +43,7 @@ static bool label_ok(core_str_t l) {
 static bool all_digits(core_str_t l) {
     size_t i;
     for (i = 0; i < l.len; i++) {
-        if (!is_digit(l.ptr[i])) {
+        if (!core_ascii_digit((unsigned char)l.ptr[i])) {
             return false;
         }
     }

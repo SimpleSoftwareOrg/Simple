@@ -2,14 +2,15 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/keyset/keyset.h"
 
 static const char https_prefix[] = "https://";
 
 enum { HTTPS_PREFIX_BYTES = sizeof https_prefix - 1, KID_FIRST_BYTE = 0x21, KID_LAST_BYTE = 0x7E };
 
-static bool host_byte_ok(char byte) {
-    return (byte >= 'a' && byte <= 'z') || (byte >= '0' && byte <= '9') || byte == '.' || byte == '-';
+static bool host_byte_ok(unsigned char byte) {
+    return core_ascii_small(byte) || core_ascii_digit(byte) || byte == '.' || byte == '-';
 }
 
 static bool host_edge_ok(char byte) { return byte != '.' && byte != '-'; }
@@ -22,7 +23,7 @@ static bool host_name_ok(core_str_t name) {
         return false;
     }
     for (size_t index = 0; index < name.len; index++) {
-        if (!host_byte_ok(name.ptr[index])) {
+        if (!host_byte_ok((unsigned char)name.ptr[index])) {
             return false;
         }
     }

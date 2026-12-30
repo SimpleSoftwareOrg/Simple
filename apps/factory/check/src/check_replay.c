@@ -28,9 +28,9 @@ static bool says_different(evreplay_rc result) {
            result == EVREPLAY_SEQUENCE || result == EVREPLAY_ORPHAN || result == EVREPLAY_LINK;
 }
 
-static check_verdict judge(const check_input *input, const check_report *report) {
-    if (says_different(report->replay.result)) return CHECK_DIFFERENT;
-    if (report->replay.result != EVREPLAY_SAME) return CHECK_NOT_PROVEN;
+static check_verdict judge(const check_input *input, const check_report *report, evreplay_rc result) {
+    if (says_different(result)) return CHECK_DIFFERENT;
+    if (result != EVREPLAY_SAME) return CHECK_NOT_PROVEN;
     if (report->replay.steps < input->least_steps || report->replay.unrouted > 0) return CHECK_NOT_PROVEN;
     if (report->missing_blobs > 0 || report->replay.torn_bytes > 0 || report->replay.imported > 0) return CHECK_NOT_PROVEN;
     return CHECK_SAME;
@@ -38,14 +38,15 @@ static check_verdict judge(const check_input *input, const check_report *report)
 
 check_verdict check_replay(check_work *work, const check_input *input, check_report *report) {
     evreplay_config config = replay_config(work, input);
+    evreplay_rc result;
     memset(report, 0, sizeof *report);
     work->guard.poisoned = false;
     work->blobs.files = input->blobs;
     work->blobs.next = 0;
     work->blobs.missing = 0;
-    (void)evreplay_run(&work->replay, &config, &report->replay);
+    result = evreplay_run(&work->replay, &config, &report->replay);
     report->missing_blobs = work->blobs.missing;
-    report->verdict = judge(input, report);
+    report->verdict = judge(input, report, result);
     if (!check_look(work, input, report) && report->verdict == CHECK_SAME) report->verdict = CHECK_NOT_PROVEN;
     return report->verdict;
 }

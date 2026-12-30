@@ -289,6 +289,18 @@ static void a_close_refused_for_good_is_for_a_person(ctest_t *test) {
     CHECK_EQ_U64(test, loopwork_leave_stage.counts.tells, 0);
 }
 
+static void a_reason_that_could_not_be_written_is_told(ctest_t *test) {
+    CHECK(test, loopwork_leave_red());
+    loopwork_leave_stage.refused = "comment";
+    loopwork_leave_stage.never_ends = true;
+    CHECK(test, loopwork_leave_until(LOOPBOOK_WORKS));
+    loopwork_leave_rounds(LOOPWORK_LEAVE_FEW);
+    CHECK(test, loopwork_leave_stage.run[0].closed);
+    CHECK_EQ_U64(test, loopwork_leave_stage.counts.leaves, 1);
+    CHECK_EQ_I64(test, loopwork_leave_ticket()->leaves, 0);
+    CHECK(test, loopwork_leave_has("asks.log", "HAND #7 pull request #1020: it was closed, but the comment that says why"));
+}
+
 static void an_old_pull_request_nobody_can_read_stays_open(ctest_t *test) {
     CHECK(test, loopwork_leave_between());
     loopwork_leave_stage.refused = "graphql";
@@ -357,6 +369,7 @@ CTEST_SUITE("loopwork_leave", {"a_pull_request_that_changed_gets_no_other_try", 
             {"a_red_one_is_named_when_its_issue_is_lost", a_red_one_is_named_when_its_issue_is_lost},
             {"a_pull_request_opened_again_stays_open", a_pull_request_opened_again_stays_open},
             {"a_close_refused_for_good_is_for_a_person", a_close_refused_for_good_is_for_a_person},
+            {"a_reason_that_could_not_be_written_is_told", a_reason_that_could_not_be_written_is_told},
             {"an_old_pull_request_nobody_can_read_stays_open", an_old_pull_request_nobody_can_read_stays_open},
             {"a_no_of_a_reader_is_no_red_check", a_no_of_a_reader_is_no_red_check},
             {"a_pull_request_of_a_person_stays_open", a_pull_request_of_a_person_stays_open},

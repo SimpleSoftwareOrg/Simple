@@ -17,6 +17,8 @@ enum {
 
 typedef struct rules_oldest {
     size_t count;
+    uint32_t left_out;
+    uint32_t reserved;
     uint32_t ids[RULES_IBAN_INVOICES_MAX];
     int32_t days[RULES_IBAN_INVOICES_MAX];
 } rules_oldest;

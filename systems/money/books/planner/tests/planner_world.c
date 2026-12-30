@@ -121,7 +121,8 @@ int32_t scene_day(const char *text) {
 
 static void scene_statement_of(uint8_t account) {
     bankbook_book *book = scene_book();
-    books_bankbook_statement_set *statement = &book->statements[book->n_statements++];
+    books_bankbook_statement_set *statement = &book->statements[book->n_statements];
+    book->n_statements++;
     memset(statement, 0, sizeof *statement);
     statement->statement = testfit_u16(book->n_statements);
     statement->account = account;
@@ -135,7 +136,8 @@ uint8_t scene_account(const char *label, uint8_t kind, uint16_t currency) {
     books_bankbook_account_set *account;
     size_t length = strlen(label);
     if (book->n_accounts >= BOOKS_ACCOUNTS_MAX || length > BOOKS_LABEL_MAX) return 0;
-    account = &book->accounts[book->n_accounts++];
+    account = &book->accounts[book->n_accounts];
+    book->n_accounts++;
     memset(account, 0, sizeof *account);
     account->account = testfit_u8(book->n_accounts);
     account->kind = kind;
@@ -151,7 +153,8 @@ uint32_t scene_line(uint8_t account, const char *day, int64_t cents, uint8_t kin
     bankbook_book *book = scene_book();
     bankbook_line *held;
     if (book->n_lines >= BOOKS_LINES_MAX) return 0;
-    held = &book->lines[book->n_lines++];
+    held = &book->lines[book->n_lines];
+    book->n_lines++;
     memset(held, 0, sizeof *held);
     held->line.line = book->n_lines;
     held->line.statement = account;
@@ -200,7 +203,8 @@ uint32_t scene_cash(const char *night, int32_t signed_cents, uint8_t kind, uint8
     money_ledger_shared_ledger *ledger = scene_ledger();
     money_ledger_shared_record *entry;
     if (ledger->n_entries >= LEDGER_SHARED_ENTRIES_CAP || signed_cents == 0 || signed_cents == INT32_MIN) return 0;
-    entry = &ledger->entries[ledger->n_entries++];
+    entry = &ledger->entries[ledger->n_entries];
+    ledger->n_entries++;
     memset(entry, 0, sizeof *entry);
     entry->night = scene_day(night);
     entry->amount_cents = signed_cents < 0 ? -signed_cents : signed_cents;

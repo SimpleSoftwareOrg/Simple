@@ -96,15 +96,26 @@ static void check_view(const shifts_roster *roster, const shifts_event *event) {
     fuzz_require(shifts_view(roster, event, shown, 1) <= 1);
 }
 
+static int64_t event_night_start(const shifts_event *event) {
+    return event->calendar == NULL ? event->start_utc : event->calendar->core.start_utc;
+}
+
+static bool listed_before(const shifts_event *left, const shifts_event *right) {
+    int64_t left_start = event_night_start(left);
+    int64_t right_start = event_night_start(right);
+    if (left_start != right_start) return left_start < right_start;
+    return memcmp(left->identity, right->identity, STAFF_ID_BYTES) < 0;
+}
+
 static void check_ranges(const shifts_reader *reader, const uint8_t *seed) {
     venue_calendar_span span = {.from_utc = fuzz_time(seed[10], fuzz_u64(seed)), .to_utc = fuzz_time(seed[11], fuzz_u64(seed + 8))};
     shifts_query query = {.person = seed[12], .from_utc = span.from_utc, .to_utc = span.to_utc};
     size_t count = shifts_events_between(reader, &span, listed, LIST_CAP);
     for (size_t index = 1; index < count && index < LIST_CAP; index++) {
-        fuzz_require(listed[index - 1u].start_utc <= listed[index].start_utc);
+        fuzz_require(listed_before(&listed[index - 1u], &listed[index]));
     }
-    (void)shifts_of_person(reader, &query, mine, LIST_CAP);
-    (void)shifts_orphans(reader, listed, LIST_CAP);
+    fuzz_require(shifts_of_person(reader, &query, mine, LIST_CAP) == shifts_of_person(reader, &query, NULL, 0));
+    fuzz_require(shifts_orphans(reader, listed, LIST_CAP) == shifts_orphans(reader, NULL, 0));
 }
 
 void fuzz_check_reads(const shifts_roster *roster, const uint8_t *seed) {

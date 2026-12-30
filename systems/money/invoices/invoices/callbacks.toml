@@ -1,0 +1,5 @@
+[module."//systems/money/invoices/invoices:bench"]
+callbacks = [
+    "ev_fold.fold",
+    "ev_handler.handle",
+]

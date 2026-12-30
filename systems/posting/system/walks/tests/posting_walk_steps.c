@@ -45,17 +45,16 @@ static void walk_let_simple_look(void) {
     for (uint32_t look = 0; look < WALK_HALF_HOUR_LOOKS && walk_now()->call.is_open == 0; look++) walk_pass(WALK_LOOK_S);
 }
 
-static bool walk_deletes_as_told(void) {
-    if (!approval_kit_says("delete it there by hand") && !approval_kit_says("delete it by hand on the channel")) return false;
-    if (!approval_kit_says("not_online")) return false;
+static void walk_deletes_as_told(void) {
+    if (!approval_kit_says("delete it there by hand") && !approval_kit_says("delete it by hand on the channel")) return;
+    if (!approval_kit_says("not_online")) return;
     if (walk_own_number() != 0) walk_delete_by_hand(walk_own_number());
-    return true;
 }
 
 static void walk_ask_how_to_check(ctest_t *test, const walk_step *step) {
     char args[96];
     (void)snprintf(args, sizeof args, "{\"pub_id\":\"%s\"}", step->pub_id);
-    if (approval_kit_tool(test, POSTING_TOOL_RESOLVE, args)) (void)walk_deletes_as_told();
+    if (approval_kit_tool(test, POSTING_TOOL_RESOLVE, args)) walk_deletes_as_told();
 }
 
 static bool walk_resolve_known(ctest_t *test, const char *args) {
@@ -241,7 +240,7 @@ bool walk_switch_back(ctest_t *test) {
     const bool has_neighbour = walk_is_in_a_week() && world->neighbour_state == WALK_NEIGHBOUR_APPROVED && world->neighbour_sent == 0;
     walk_named post = {.utc = walk_goes_out_at(), .count = has_neighbour ? 2u : 1u};
     char args[128];
-    (void)walk_post_tool(test, POSTING_TOOL_SHOW, "");
+    posting_kit_true(test, walk_post_tool(test, POSTING_TOOL_SHOW, ""), __LINE__);
     walk_read_title(post.title, sizeof post.title);
     walk_make_an_owner(test);
     (void)snprintf(args, sizeof args, "{\"channel\":%u,\"mode\":1,\"enabled\":true,\"lang_count\":1,\"name\":\"chan\"}", (unsigned)world->channel);
@@ -301,7 +300,7 @@ static bool walk_pass_planned(void) {
 }
 
 void walk_settle(ctest_t *test) {
-    if (walk_now()->call.is_open == 0) (void)walk_week_goes_out(test);
+    if (walk_now()->call.is_open == 0) walk_wait_out_the_week();
     walk_answer_all(test);
     if (walk_now()->call.is_open == 0 && walk_week_goes_out(test)) walk_answer_all(test);
     if (walk_now()->call.is_open == 0 && walk_pass_planned()) walk_answer_all(test);

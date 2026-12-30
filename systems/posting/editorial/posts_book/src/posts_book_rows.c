@@ -24,7 +24,7 @@ void posts_refresh_event_hashes(posts_state *state, const uint8_t event_id[EDITO
     for (size_t idx = 0; idx < POSTS_CAP; idx++) {
         if (state->entries[idx].state == 0) continue;
         if (memcmp(state->entries[idx].event_id, event_id, EDITORIAL_ID_BYTES) != 0) continue;
-        (void)posts_entry_hash(state, idx, state->entries[idx].content_hash);
+        if (!posts_entry_hash(state, idx, state->entries[idx].content_hash)) memset(state->entries[idx].content_hash, 0, EDITORIAL_HASH_BYTES);
     }
 }
 

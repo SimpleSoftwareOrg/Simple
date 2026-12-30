@@ -4,6 +4,7 @@
 
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/sim/testfit/testfit.h"
+#include "rt/require.h"
 #include "systems/money/shared/money_invoices/tests/money_invoices_bench.h"
 
 enum { BENCH_AREA_BYTES = 65536, BENCH_JOURNAL_BYTES = 8388608, BENCH_TAIL_BYTES = 1024, BENCH_RING = 32, BENCH_RING_BYTES = 640 };
@@ -47,7 +48,7 @@ static void refuser_on_fact(const ev_view *view, const ev_head *head, const unsi
     (void)view;
     (void)head;
     (void)payload;
-    if (refusing) (void)ev_reserve(out, INVOICES_RAISE_REFUSED, sizeof(invoices_raise_refused));
+    if (refusing) rigor_require(ev_reserve(out, INVOICES_RAISE_REFUSED, sizeof(invoices_raise_refused)) == NULL);
 }
 
 static const ev_handler refuser_handlers[] = {
@@ -164,7 +165,8 @@ static uint32_t compose(const void *fixed, uint32_t fixed_bytes, const bench_tai
 static void log_fact(uint16_t kind, uint32_t length) {
     bench_logged_fact *entry;
     if (bench_log_count >= BENCH_LOG_FACTS) return;
-    entry = &bench_log[bench_log_count++];
+    entry = &bench_log[bench_log_count];
+    bench_log_count++;
     entry->kind = kind;
     entry->length = length;
     entry->time_us = current_time_us();
@@ -199,7 +201,8 @@ void bench_direct_tail_into(money_invoices_slice *state, const bench_fact *fact)
 
 bench_tail bench_tail_of(const char *first, const char *second, const char *third, const char *fourth) {
     const char *parts[4] = {first, second, third, fourth};
-    unsigned char *where = bench_ring[bench_ring_next++ % BENCH_RING];
+    unsigned char *where = bench_ring[bench_ring_next % BENCH_RING];
+    bench_ring_next++;
     bench_tail tail = {.bytes = where, .length = 0};
     for (uint32_t index = 0; index < 4; index++) {
         size_t length = parts[index] == NULL ? 0 : strlen(parts[index]);

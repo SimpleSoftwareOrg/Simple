@@ -76,11 +76,10 @@ bool ask_close_settled(const ask_close_run *run) {
     return true;
 }
 
-bool ask_close_keys(const ask_close_run *run, const char *const *names, uint8_t count) {
+void ask_close_keys(const ask_close_run *run, const char *const *names, uint8_t count) {
     args_keys keys = {.names = names, .count = count, .echo = ARGS_ECHO_QUESTION, .before = "unknown argument: ",
                       .after = "."};
     args_known(run->reader, &keys);
-    return !args_failing(run->reader);
 }
 
 void ask_close_fail_number(const ask_close_run *run, const char *before, uint64_t number, const char *after) {

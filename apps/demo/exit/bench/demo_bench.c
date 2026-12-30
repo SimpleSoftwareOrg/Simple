@@ -6,6 +6,7 @@
 
 #include "apps/demo/app/demo_app.h"
 #include "apps/demo/exit/bench/bench.h"
+#include "lib/base/core/parse.h"
 #include "lib/base/core/units.h"
 #include "lib/sim/testfit/testfit.h"
 
@@ -37,7 +38,7 @@ static bench_result results[BENCH_RUNS];
 static bool parse_count(const char *text, uint32_t most, uint32_t *value) {
     char *end = NULL;
     unsigned long parsed;
-    if (text == NULL || text[0] < '0' || text[0] > '9') return false;
+    if (text == NULL || !core_ascii_digit((unsigned char)text[0])) return false;
     parsed = strtoul(text, &end, CORE_DECIMAL_BASE);
     if (end == NULL || *end != '\0' || parsed == 0 || parsed > most) return false;
     *value = testfit_u32(parsed);

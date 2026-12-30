@@ -57,12 +57,12 @@ typedef struct ask_labour_rows {
     bool full;
 } ask_labour_rows;
 
-void ask_labour_emit_staff_contracts_put(ev_out *out, const staff_put_contract *event);
-void ask_labour_emit_staff_contracts_put_role(ev_out *out, const staff_put_role *event);
-__attribute__((warn_unused_result)) unsigned char *ask_labour_emit_staff_contracts_approve(ev_out *out, const staff_approve *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) unsigned char *ask_labour_emit_staff_answered_report(ev_out *out, const staff_answered_report *event,
+void ask_labour_emit_contract(ev_out *out, const staff_put_contract *event);
+void ask_labour_emit_role(ev_out *out, const staff_put_role *event);
+__attribute__((warn_unused_result)) unsigned char *ask_labour_emit_approve(ev_out *out, const staff_approve *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *ask_labour_emit_report(ev_out *out, const staff_answered_report *event,
                                                                                          uint32_t tail_bytes);
-__attribute__((warn_unused_result)) unsigned char *ask_labour_emit_staff_answered_records(ev_out *out, const staff_answered_records *event,
+__attribute__((warn_unused_result)) unsigned char *ask_labour_emit_records(ev_out *out, const staff_answered_records *event,
                                                                                           uint32_t tail_bytes);
 __attribute__((warn_unused_result)) const contracts_book *ask_labour_read_book(const ev_view *view);
 __attribute__((warn_unused_result)) const shifts_roster *ask_labour_read_roster(const ev_view *view);

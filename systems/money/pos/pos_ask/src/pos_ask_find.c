@@ -6,7 +6,8 @@
 #include "systems/money/pos/pos_ask/src/pos_ask_glue.h"
 
 static uint32_t pos_ask_key_of(const pos_ask_run *run, uint64_t product) {
-    if (product >= ARGTEXT_PRODUCT_KEY) return (uint32_t)(product - ARGTEXT_PRODUCT_KEY);
+    uint32_t key = 0;
+    if (product >= ARGTEXT_PRODUCT_KEY) return core_narrow_u32(product - ARGTEXT_PRODUCT_KEY, &key) ? key : 0u;
     return items_key_of_pos_id(run->menu, core_at_most_u32(product, UINT32_MAX));
 }
 
@@ -26,7 +27,10 @@ static uint32_t pos_ask_category_of_id(const pos_ask_run *run, uint64_t number) 
 }
 
 static uint32_t pos_ask_category_number(const pos_ask_run *run, uint64_t number) {
-    if (number >= ARGPICK_CATEGORY_KEY) return items_category_of_key(run->menu, (uint32_t)(number - ARGPICK_CATEGORY_KEY));
+    uint32_t key = 0;
+    if (number >= ARGPICK_CATEGORY_KEY) {
+        return core_narrow_u32(number - ARGPICK_CATEGORY_KEY, &key) ? items_category_of_key(run->menu, key) : 0u;
+    }
     return pos_ask_category_of_id(run, number);
 }
 

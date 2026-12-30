@@ -252,7 +252,8 @@ bool fx_deliver(const fx_record *record) {
     memset(&delivery, 0, sizeof delivery);
     delivery.system = record->system;
     delivery.again = record->again;
-    delivery.head = (ev_head){.len = record->len, .kind = record->kind, .seq = ++delivery_seq, .time_us = 0};
+    delivery_seq++;
+    delivery.head = (ev_head){.len = record->len, .kind = record->kind, .seq = delivery_seq, .time_us = 0};
     delivery.payload = record->bytes;
     return port.take(port.self, &delivery);
 }

@@ -83,7 +83,10 @@ static size_t view_shifts_collect_nights(const view_shifts_subject *subject, uin
     size_t kept = 0;
     for (size_t index = 0; index < found && index < VIEW_SHIFTS_MINE_CAP; index++) {
         int64_t start = subject->scratch->mine[index].event.start_utc;
-        if (start >= first && start < last) subject->scratch->mine[kept++] = subject->scratch->mine[index];
+        if (start >= first && start < last) {
+            subject->scratch->mine[kept] = subject->scratch->mine[index];
+            kept++;
+        }
     }
     return kept;
 }
@@ -92,7 +95,7 @@ size_t view_shifts_collect_upcoming(const view_shifts_subject *subject, uint32_t
     shifts_query query = {.person = person, .from_utc = subject->now_utc, .to_utc = INT64_MAX};
     size_t found = view_shifts_walk(subject, &query, subject->scratch->mine);
     subject->scratch->first = core_at_most_u32(found < VIEW_SHIFTS_MINE_CAP ? found : VIEW_SHIFTS_MINE_CAP, UINT32_MAX);
-    subject->scratch->second = (uint32_t)view_shifts_collect_orphans(subject, person, subject->scratch->first);
+    subject->scratch->second = core_at_most_u32(view_shifts_collect_orphans(subject, person, subject->scratch->first), UINT32_MAX);
     return found;
 }
 
@@ -179,7 +182,7 @@ void view_shifts_put_person_list(rows *builder, const view_shifts_subject *subje
         count = view_shifts_collect_upcoming(subject, span->person);
     } else {
         count = view_shifts_collect_nights(subject, span->person, span);
-        subject->scratch->first = (uint32_t)count;
+        subject->scratch->first = core_at_most_u32(count, UINT32_MAX);
     }
     view_shifts_put_person_title(builder, subject, count, span);
     range.total = (size_t)subject->scratch->first + subject->scratch->second;
@@ -212,7 +215,8 @@ static size_t view_shifts_others_only(const view_shifts_subject *subject, const 
     size_t kept = 0;
     for (size_t index = 0; index < found && index < VIEW_SHIFTS_MINE_CAP; index++) {
         if (memcmp(subject->scratch->mine[index].event.identity, event->identity, STAFF_ID_BYTES) == 0) continue;
-        subject->scratch->mine[kept++] = subject->scratch->mine[index];
+        subject->scratch->mine[kept] = subject->scratch->mine[index];
+        kept++;
     }
     return kept;
 }

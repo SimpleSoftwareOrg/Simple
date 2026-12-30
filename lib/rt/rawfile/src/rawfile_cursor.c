@@ -77,7 +77,7 @@ static void pass_commit(rawfile_cursor *cursor) {
     uint64_t held_end = cursor->window_at + cursor->window_bytes;
     uint32_t kept = 0;
     if (cursor->window_bytes > 0 && group_at >= cursor->window_at && group_at <= held_end) {
-        kept = (uint32_t)(held_end - group_at);
+        kept = core_at_most_u32(held_end - group_at, UINT32_MAX);
         memmove(cursor->window, cursor->window + (group_at - cursor->window_at), kept);
     }
     cursor->window_at = group_at;

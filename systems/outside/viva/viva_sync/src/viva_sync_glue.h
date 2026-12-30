@@ -51,7 +51,7 @@ typedef struct viva_sync_after {
 
 _Static_assert(sizeof(viva_sync_after) <= VIVA_SYNC_SCRATCH_BYTES, "the scratch holds a copy of the state");
 
-__attribute__((warn_unused_result)) viva_sync_after *viva_sync_begin(const ev_view *view, const ev_head *head, ev_out *out);
+void viva_sync_begin(const ev_view *view, const ev_head *head, ev_out *out);
 __attribute__((warn_unused_result)) viva_sync_after *viva_sync_after_of(ev_out *out);
 void viva_sync_after_raise(ev_out *out, const notify_raise *event, ev_bytes tail);
 void viva_sync_after_started(ev_out *out, const viva_started *event);

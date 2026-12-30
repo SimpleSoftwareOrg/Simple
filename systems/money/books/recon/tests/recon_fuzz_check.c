@@ -78,7 +78,8 @@ static void close_months(uint8_t flags, model_view *view) {
         int32_t month = fuzz_days(fuzz_closable[index]);
         if ((flags & (CLOSE_FIRST << index)) == 0) continue;
         recon_fuzz_require(recon_closed_add(world_closed(), month));
-        view->closed[view->closed_count++] = month;
+        view->closed[view->closed_count] = month;
+        view->closed_count++;
     }
 }
 

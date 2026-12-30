@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/base/core/bytes.h"
+#include "lib/base/core/narrow.h"
 #include "lib/view/rows/rows.h"
 #include "lib/view/rows/src/rows_internal.h"
 
@@ -18,8 +19,9 @@ static bool rows_claim(rows *builder, uint64_t size, uint32_t *offset) {
         return false;
     }
     *offset = builder->used;
-    builder->used = (uint32_t)(builder->used + size);
-    return true;
+    if (core_narrow_u32((uint64_t)builder->used + size, &builder->used)) return true;
+    builder->overflow = true;
+    return false;
 }
 
 static bool rows_cell_valid(const rows_cell *cell) {
@@ -40,12 +42,11 @@ static bool rows_track(rows *builder, const rows_cell *cell) {
     if (cell->copy == ROWS_COPY_DATA) return true;
     uint64_t shown = (uint64_t)builder->shown + cell->shown.len;
     uint64_t column = rows_column_after(builder->column, cell);
-    if (shown > UINT32_MAX || column > UINT32_MAX) {
+    if (shown > UINT32_MAX || column > UINT32_MAX || !core_narrow_u32(shown, &builder->shown) ||
+        !core_narrow_u32(column, &builder->column)) {
         builder->overflow = true;
         return false;
     }
-    builder->shown = (uint32_t)shown;
-    builder->column = (uint32_t)column;
     return true;
 }
 

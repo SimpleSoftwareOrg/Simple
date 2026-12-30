@@ -4,7 +4,7 @@
 #include "systems/trade/recipes/recipes_keep/recipes_keep.h"
 #include "systems/trade/supply/supply_keep/supply_keep.h"
 #include "systems/trade/supply/supply_staff/supply_staff.h"
-#include "tools/fill/fill.h"
+#include "tools/fill/fill_tables.h"
 
 static const fill_table tables[] = {
     {"trade", "recipes.book", "recipes", sizeof(recipes_book), offsetof(recipes_book, recipes),

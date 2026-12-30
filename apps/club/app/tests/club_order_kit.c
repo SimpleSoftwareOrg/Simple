@@ -3,7 +3,7 @@
 
 #include "apps/club/app/club_posting.h"
 #include "apps/club/app/tests/club_order_kit.h"
-#include "systems/posting/editorial/posting_values/posting_values.h"
+#include "lib/base/core/narrow.h"
 #include "systems/posting/foreign/posting_foreign.h"
 
 enum { CLUB_ORDER_ROOM = 4096, CLUB_ORDER_BLOBS = 201326592, CLUB_ORDER_BODY = 4096, CLUB_ORDER_KEPT = 8 };
@@ -93,7 +93,7 @@ static void club_order_use(const root_config *root) {
 
 static bool club_order_blob_bytes(const root_config *root, uint32_t *bytes) {
     uint64_t mark = hostsim_push_mark(root);
-    return mark <= UINT32_MAX && posting_values_narrow_u32(mark + 16777216u, bytes);
+    return mark <= UINT32_MAX && core_narrow_u32(mark + 16777216u, bytes);
 }
 
 bool club_order_start(const root_config *first) {
@@ -121,12 +121,13 @@ bool club_order_go_to(const root_config *root) {
 
 bool club_order_die_opening(const root_config *root, uint64_t point) {
     if (hostsim_running(&club_sim_host) && !club_sim_stopped()) return false;
+    int32_t code;
     club_order_use(root);
     if (!club_sim_die_at(point)) return false;
-    if (hostsim_start(&club_sim_host) == HOSTSIM_RUNNING) (void)hostsim_settle(&club_sim_host);
-    if (hostsim_running(&club_sim_host)) (void)club_sim_stopped();
-    (void)club_disk_revive();
-    return true;
+    code = hostsim_start(&club_sim_host);
+    if (code == HOSTSIM_RUNNING) code = hostsim_settle(&club_sim_host);
+    if (code == HOSTSIM_RUNNING) code = hostsim_stop(&club_sim_host);
+    return club_disk_revive() && code != HOSTSIM_RUNNING;
 }
 
 int64_t club_order_wall(void) {

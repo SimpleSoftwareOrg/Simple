@@ -79,7 +79,8 @@ of bodies or of comments, which no real data approaches; the figure is for the o
 `requests_get`, `requests_count`, `requests_title`, `requests_body`, `requests_comment_text` (views into the book, valid
 until it is next folded), `requests_title_complete`, `requests_body_complete`, `requests_comment_complete`,
 `requests_is_open`, `requests_list` (filter, order by change time then id, newest first), `requests_changes` and
-`requests_comments_of` (in order, one page: `skip`, `room`, and `total` as the count of every match). Every selector takes
+`requests_comments_of` (in order, one page: `skip`, `room`, and `total` as the count of every match), and the counts alone:
+`requests_match_count`, `requests_change_count`, `requests_comment_count`. Every selector takes
 NULL and every id is checked against `min(n_requests, 1,024)`. A stored count above the arrays reads as the array.
 
 ## Values read from state (ruling T1)

@@ -51,6 +51,7 @@ typedef struct stands_now_answer {
 
 __attribute__((warn_unused_result)) const char *stands_now_key_unknown_words(void);
 __attribute__((warn_unused_result)) posting_when_promise stands_now_to_promise(const stands_now_answer *answer);
+void stands_now_read(posting_view_buf *buf, const stands_now_ask *ask, stands_now_answer *out);
 __attribute__((warn_unused_result)) stands_now_outcome stands_now_answer_of(posting_view_buf *buf, const stands_now_ask *ask,
                                                                             stands_now_answer *out);
 __attribute__((warn_unused_result)) bool stands_now_promise_of(posting_view_buf *buf, const stands_now_ask *ask,

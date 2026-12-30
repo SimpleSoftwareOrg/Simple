@@ -36,7 +36,7 @@ static venue_calendar_series_entry *series_or_free(venue_calendar_calendar *stat
     return NULL;
 }
 
-void venue_calendar_calendar_on_series_set(venue_calendar_calendar *state, const ev_head *head,
+void venue_calendar_calendar_on_series(venue_calendar_calendar *state, const ev_head *head,
                                            const calendar_put_series *event, ev_bytes tail) {
     venue_calendar_series_entry *entry = NULL;
     bool holds = !venue_calendar_id_is_zero(event->series_id);
@@ -53,7 +53,7 @@ void venue_calendar_calendar_on_series_set(venue_calendar_calendar *state, const
     venue_calendar_copy_text(entry->name, sizeof entry->name, tail.bytes, event->name_bytes);
 }
 
-void venue_calendar_calendar_on_series_removed(venue_calendar_calendar *state, const ev_head *head,
+void venue_calendar_calendar_on_dropped(venue_calendar_calendar *state, const ev_head *head,
                                                const calendar_drop_series *event) {
     uint32_t index = venue_calendar_find_series(state, event->series_id);
     (void)head;

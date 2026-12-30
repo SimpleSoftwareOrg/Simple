@@ -8,22 +8,8 @@
 
 enum { RESERVATIONS_ASK_DATE_LINE = 96 };
 
-typedef struct reservations_ask_night {
-    const venue_calendar_entry *events[RESERVATIONS_ASK_EVENTS_CAP];
-    size_t count;
-} reservations_ask_night;
-
 static bool reservations_ask_known(const venue_calendar_entry *entry) {
     return entry != NULL && entry->core.brand != 0u;
-}
-
-static void reservations_ask_known_on(const reservations_ask_run *run, int32_t night, reservations_ask_night *found) {
-    const venue_calendar_entry *listed[RESERVATIONS_ASK_EVENTS_CAP];
-    size_t total = venue_calendar_events_on_night(run->calendar, night, listed, RESERVATIONS_ASK_EVENTS_CAP);
-    found->count = 0;
-    for (size_t index = 0; index < total && index < RESERVATIONS_ASK_EVENTS_CAP; index++) {
-        if (reservations_ask_known(listed[index])) found->events[found->count++] = listed[index];
-    }
 }
 
 static void reservations_ask_put_day(core_buf_t *line, int32_t night) {
@@ -47,19 +33,24 @@ static void reservations_ask_night_refused(const reservations_ask_run *run, int3
 }
 
 void reservations_ask_event_of(const reservations_ask_run *run, reservations_ask_target *target) {
-    reservations_ask_night found;
+    const venue_calendar_entry *found = NULL;
+    size_t count = 0;
     if (target->target == RESERVATIONS_TARGET_EVENT) {
         if (!reservations_ask_known(venue_calendar_event(run->calendar, target->event))) {
             args_fail(run->reader, "event_id: no event with this id");
         }
         return;
     }
-    reservations_ask_known_on(run, target->night, &found);
-    if (found.count != 1u) {
-        reservations_ask_night_refused(run, target->night, found.count);
+    for (const venue_calendar_entry *next = venue_calendar_night_next(run->calendar, target->night, NULL); next != NULL;
+         next = venue_calendar_night_next(run->calendar, target->night, next)) {
+        found = next;
+        count++;
+    }
+    if (count != 1u) {
+        reservations_ask_night_refused(run, target->night, count);
         return;
     }
-    memcpy(target->event, found.events[0]->core.event_id, RESERVATIONS_ID_BYTES);
+    memcpy(target->event, found->core.event_id, RESERVATIONS_ID_BYTES);
 }
 
 static uint64_t reservations_ask_count_event(const reservations_ask_run *run, const uint8_t *event,
@@ -71,12 +62,11 @@ static uint64_t reservations_ask_count_event(const reservations_ask_run *run, co
 
 uint64_t reservations_ask_matching(const reservations_ask_run *run, const reservations_ask_target *target,
                                    bool with_cancelled) {
-    reservations_ask_night found;
     uint64_t total = 0;
     if (target->target == RESERVATIONS_TARGET_EVENT) return reservations_ask_count_event(run, target->event, with_cancelled);
-    reservations_ask_known_on(run, target->night, &found);
-    for (size_t index = 0; index < found.count; index++) {
-        total += reservations_ask_count_event(run, found.events[index]->core.event_id, with_cancelled);
+    for (const venue_calendar_entry *next = venue_calendar_night_next(run->calendar, target->night, NULL); next != NULL;
+         next = venue_calendar_night_next(run->calendar, target->night, next)) {
+        total += reservations_ask_count_event(run, next->core.event_id, with_cancelled);
     }
     return total;
 }

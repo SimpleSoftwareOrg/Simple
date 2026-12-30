@@ -40,7 +40,7 @@ static void refuser_on_record(const ev_view *view, const ev_head *head, const un
     (void)view;
     (void)head;
     (void)payload;
-    if (refusing) (void)ev_reserve(out, VIVA_UNSURE, VIVA_UNSURE_BYTES);
+    if (refusing) testfit_sure(ev_reserve(out, VIVA_UNSURE, VIVA_UNSURE_BYTES) == NULL);
 }
 
 static const ev_handler refuser_handlers[] = {
@@ -148,7 +148,7 @@ evtest_kit *viva_parse_bench_kit(void) {
 
 void viva_parse_bench_set_config(const viva_parse_config *config) {
     bench_initial.config = *config;
-    (void)evtest_kit_refold(&kit);
+    testfit_sure(evtest_kit_refold(&kit) == EVTEST_OK);
 }
 
 void bench_start_config(viva_parse_config *config) {

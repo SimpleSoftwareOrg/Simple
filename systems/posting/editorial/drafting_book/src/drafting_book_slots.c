@@ -87,10 +87,14 @@ static void forget_rows(drafting_event *event, posting_event_fact_kind kind) {
 }
 
 static void forget_names(drafting_event *event, posting_event_fact_kind kind) {
-    static const calendar_put_name nothing = {.text_bytes = 0};
-    ev_bytes empty = {.bytes = NULL, .len = 0};
-    if (kind == POSTING_EVENT_NAME) (void)drafting_apply_name(event, &nothing, empty);
-    if (kind == POSTING_EVENT_SLUG) (void)drafting_apply_slug(event, &nothing, empty);
+    if (kind == POSTING_EVENT_NAME) {
+        memset(event->name, 0, sizeof event->name);
+        event->name_len = 0;
+    }
+    if (kind == POSTING_EVENT_SLUG) {
+        memset(event->slug, 0, sizeof event->slug);
+        event->slug_len = 0;
+    }
 }
 
 static void forget_kind(drafting_event *event, posting_event_fact_kind kind) {

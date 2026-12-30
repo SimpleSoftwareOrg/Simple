@@ -55,7 +55,7 @@ __attribute__((warn_unused_result)) const char *reservations_view_mark_word(uint
 __attribute__((warn_unused_result)) core_str_t reservations_view_padded(const char *bytes, size_t capacity);
 
 void reservations_view_put_event(rows *builder, const reservations_view_subject *subject, const uint8_t event[16]);
-__attribute__((warn_unused_result)) bool reservations_view_put_block(rows *builder, const reservations_view_subject *subject, const uint8_t identity[16]);
+void reservations_view_put_block(rows *builder, const reservations_view_subject *subject, const uint8_t identity[16]);
 void reservations_view_put_history(rows *builder, const reservations_view_subject *subject, const uint8_t identity[16]);
 void reservations_view_put_person(rows *builder, const venue_people_people *people, uint32_t person);
 

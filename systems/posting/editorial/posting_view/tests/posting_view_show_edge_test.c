@@ -4,6 +4,7 @@
 
 #include "ctest/ctest.h"
 #include "lib/base/core/arena.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/jdom/jdom.h"
 #include "lib/fmt/jw/jw.h"
 #include "lib/rt/evcat/evcat.h"
@@ -35,7 +36,7 @@ static char show_edge_clean[16384];
 static json_writer_t show_edge_writer;
 static _Alignas(16) unsigned char show_edge_dom_mem[65536];
 static rows_data show_edge_data;
-static publications_channel_view show_edge_expected[16];
+static publications_channel_view show_edge_expected[17];
 
 typedef struct show_edge_reply {
     call_reply fixed;
@@ -181,7 +182,7 @@ static bool show_edge_call_approve(const uint8_t post_id[EDITORIAL_ID_BYTES], co
     memcpy(show_edge_args + 44u, "\",\"content_hash\":\"", 18u);
     memcpy(show_edge_args + 62u, hash.ptr, 64u);
     memcpy(show_edge_args + 126u, "\"}", 3u);
-    if (!posting_view_narrow_u32(strlen(show_edge_args), &safe_len)) return false;
+    if (!core_narrow_u32(strlen(show_edge_args), &safe_len)) return false;
     req.args_bytes = safe_len;
     memcpy(show_edge_req_buf, &req, sizeof req);
     memcpy(show_edge_req_buf + sizeof req, show_edge_args, safe_len);
@@ -382,11 +383,11 @@ static void show_edge_check_places_order(ctest_t *test, rows_place place) {
     const json_value_t *arr = json_obj_get(root, core_str_from_cstr("places"));
     size_t total;
     posting_view_bench_id(post_id, 0x10u, POSTING_VIEW_SHOW_KIT_POST);
-    total = publications_by_post(posting_view_bench_pubs(), post_id, show_edge_expected, 16u);
+    total = publications_by_post(posting_view_bench_pubs(), post_id, show_edge_expected, 17u);
     CHECK_EQ_U64(test, total, 17u);
     for (uint32_t idx = 0u; idx < 16u; idx++) {
         char want_hex[33];
-        posting_view_bench_hex(show_edge_expected[idx].pub_id, EDITORIAL_ID_BYTES, want_hex);
+        posting_view_bench_hex(show_edge_expected[idx + 1u].pub_id, EDITORIAL_ID_BYTES, want_hex);
         want_hex[32] = '\0';
         show_edge_check_json_str(test, json_at(arr, idx), "id", want_hex);
     }

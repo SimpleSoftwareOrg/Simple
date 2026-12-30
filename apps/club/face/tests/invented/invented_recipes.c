@@ -150,8 +150,7 @@ static bool invented_recipes_write_name(const invented_recipes_name_req *req) {
             return invented_recipes_fill_prefixed(req->dest, req->words, req->turn);
         }
         memset(req->dest, 0, RECIPES_KEEP_NAME_BYTES);
-        (void)invented_calendar_pick_bytes(req->dest, RECIPES_KEEP_NAME_BYTES, req->words, req->turn);
-        return true;
+        return invented_calendar_pick_bytes(req->dest, RECIPES_KEEP_NAME_BYTES, req->words, req->turn) > 0u;
     }
     length = strlen(req->plain);
     if (length > RECIPES_KEEP_NAME_BYTES) {

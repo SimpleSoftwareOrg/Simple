@@ -1,29 +1,22 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "systems/money/books/bankbook/src/bankbook_part.h"
 
 enum { BANKBOOK_SPACE = 0x20, BANKBOOK_DELETE = 0x7F };
 
-static bool bankbook_lower_letter(char byte) {
-    return byte >= 'a' && byte <= 'z';
-}
-
-static bool bankbook_digit(char byte) {
-    return byte >= '0' && byte <= '9';
-}
-
-static bool bankbook_upper_or_digit(char byte) {
-    return (byte >= 'A' && byte <= 'Z') || bankbook_digit(byte);
+static bool bankbook_upper_or_digit(unsigned char byte) {
+    return core_ascii_capital(byte) || core_ascii_digit(byte);
 }
 
 static bool bankbook_label_ok(const books_bankbook_account_set *account) {
     if (account->label_len == 0u || account->label_len > BOOKS_LABEL_MAX) return false;
-    if (!bankbook_lower_letter(account->label[0])) return false;
+    if (!core_ascii_small((unsigned char)account->label[0])) return false;
     for (uint32_t place = 1; place < account->label_len; place++) {
-        char byte = account->label[place];
-        if (!bankbook_lower_letter(byte) && !bankbook_digit(byte) && byte != '-') return false;
+        unsigned char byte = (unsigned char)account->label[place];
+        if (!core_ascii_small(byte) && !core_ascii_digit(byte) && byte != '-') return false;
     }
     return bankbook_all_zero(account->label + account->label_len, BOOKS_LABEL_MAX - account->label_len);
 }
@@ -32,7 +25,7 @@ static bool bankbook_iban_ok(const books_bankbook_account_set *account) {
     if (account->iban_len > BOOKS_IBAN_MAX) return false;
     if (account->iban_len != 0u && account->iban_len < BANKBOOK_IBAN_MIN) return false;
     for (uint32_t place = 0; place < account->iban_len; place++) {
-        if (!bankbook_upper_or_digit(account->iban[place])) return false;
+        if (!bankbook_upper_or_digit((unsigned char)account->iban[place])) return false;
     }
     return bankbook_all_zero(account->iban + account->iban_len, BOOKS_IBAN_MAX - account->iban_len);
 }
@@ -98,7 +91,7 @@ static bool bankbook_bytes_fit(uint8_t field, ev_bytes text) {
     for (uint32_t place = 0; place < text.len; place++) {
         unsigned char byte = text.bytes[place];
         if (byte < BANKBOOK_SPACE || byte == BANKBOOK_DELETE) return false;
-        if (field == BOOKS_TEXT_PARTY_ACCOUNT && !bankbook_upper_or_digit((char)byte)) return false;
+        if (field == BOOKS_TEXT_PARTY_ACCOUNT && !bankbook_upper_or_digit(byte)) return false;
     }
     return true;
 }

@@ -38,6 +38,7 @@ typedef struct world {
     bool keeps_disk;
     bool node_killed;
     bool forgot_without_end;
+    bool counts_too_many;
 } world;
 
 __attribute__((warn_unused_result)) bool world_open(world *place);

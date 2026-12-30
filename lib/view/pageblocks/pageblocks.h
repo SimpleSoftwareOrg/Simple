@@ -57,7 +57,8 @@ typedef struct pageblocks_ask {
     core_str_t holds;
     int64_t now_utc;
     uint32_t wide;
-    uint8_t reserved[4];
+    bool charts;
+    uint8_t reserved[3];
 } pageblocks_ask;
 
 typedef struct pageblocks_moment {

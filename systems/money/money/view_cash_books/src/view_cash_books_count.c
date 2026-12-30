@@ -91,8 +91,8 @@ void view_cash_books_put_count_line(rows *builder, const view_cash_books_subject
     const money_ledger_shared_ledger *ledger = subject->ledger;
     view_cash_books_counted line = {.subject = subject, .count = money_ledger_shared_count_of(ledger, figures->count), .figures = figures};
     view_cash_books_note note = {.text = money_ledger_shared_count_note(ledger, figures->count),
-                                 .missing = money_ledger_shared_count_note_missing(ledger, figures->count),
-                                 .complete = money_ledger_shared_count_note_complete(ledger, figures->count)};
+                                 .missing = money_ledger_shared_missing_count_note(ledger, figures->count),
+                                 .complete = money_ledger_shared_complete_count_note(ledger, figures->count)};
     if (line.count == NULL) return;
     view_cash_books_put_count_head(builder, line.count->night, figures->count);
     view_cash_books_put_counted(builder, &line);

@@ -74,23 +74,20 @@ static size_t item_mark(const char *line, size_t len) {
     return sizeof done_plain - 1u;
 }
 
-static bool put_item(brief_writer *writer, const char *line, size_t len) {
+static void put_item(brief_writer *writer, const char *line, size_t len) {
     size_t kept = brief_trimmed(line, len);
     size_t mark = item_mark(line, kept);
-    if (mark == 0u) return false;
+    if (mark == 0u) return;
     brief_put_text(writer, done_item);
     brief_put_clean(writer, line + mark, kept - mark);
     brief_put_text(writer, done_newline);
-    return true;
 }
 
-size_t brief_items(brief_writer *writer, const char *body, const brief_done *done) {
-    size_t count = 0;
+void brief_items(brief_writer *writer, const char *body, const brief_done *done) {
     size_t spot = done->first;
     while (spot < done->end) {
         size_t stop = brief_line_stop(body + spot, done->end - spot);
-        if (put_item(writer, body + spot, stop)) count++;
+        put_item(writer, body + spot, stop);
         spot += stop + 1u;
     }
-    return count;
 }

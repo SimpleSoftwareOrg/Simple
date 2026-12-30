@@ -117,6 +117,20 @@ static void t_between_with_a_small_cap_keeps_the_newest_and_ties_go_by_id(ctest_
     CHECK_EQ_U64(test, wallet_txns_between(wallet_bench_book(), NULL, found, 2), 0);
 }
 
+static void t_the_tally_counts_the_whole_range_and_names_its_oldest(ctest_t *test) {
+    wallet_range range = {BENCH_TIME, BENCH_TIME + 3 * BENCH_HOUR};
+    wallet_range empty = {BENCH_TIME + BENCH_HOUR + 1, BENCH_TIME + 2 * BENCH_HOUR};
+    CHECK(test, wallet_bench_open());
+    CHECK_EQ_U64(test, put_at(2, BENCH_TIME + 2 * BENCH_HOUR) + put_at(1, BENCH_TIME) + put_at(3, BENCH_TIME + BENCH_HOUR), 3);
+    CHECK_EQ_U64(test, put_at(4, BENCH_TIME + 3 * BENCH_HOUR) + put_at(5, BENCH_TIME - 1), 2);
+    CHECK_EQ_U64(test, wallet_txns_tally(wallet_bench_book(), &range).count, 3);
+    CHECK_EQ_I64(test, wallet_txns_tally(wallet_bench_book(), &range).oldest_utc, BENCH_TIME);
+    CHECK_EQ_U64(test, wallet_txns_tally(wallet_bench_book(), &empty).count, 0);
+    CHECK_EQ_I64(test, wallet_txns_tally(wallet_bench_book(), &empty).oldest_utc, 0);
+    CHECK_EQ_U64(test, wallet_txns_tally(NULL, &range).count, 0);
+    CHECK_EQ_U64(test, wallet_txns_tally(wallet_bench_book(), NULL).count, 0);
+}
+
 CTEST_SUITE("wallet_txn",
     {"a_zero_id_a_long_text_or_bytes_after_it_are_bad_field", t_a_zero_id_a_long_text_or_bytes_after_it_are_bad_field},
     {"an_amount_or_balance_beyond_the_limit_is_bad_amount", t_an_amount_or_balance_beyond_the_limit_is_bad_amount},
@@ -127,4 +141,5 @@ CTEST_SUITE("wallet_txn",
     {"the_newest_time_keeps_the_maximum", t_the_newest_time_keeps_the_maximum},
     {"between_keeps_from_and_drops_to_newest_first", t_between_keeps_from_and_drops_to_newest_first},
     {"between_with_a_small_cap_keeps_the_newest_and_ties_go_by_id",
-     t_between_with_a_small_cap_keeps_the_newest_and_ties_go_by_id})
+     t_between_with_a_small_cap_keeps_the_newest_and_ties_go_by_id},
+    {"the_tally_counts_the_whole_range_and_names_its_oldest", t_the_tally_counts_the_whole_range_and_names_its_oldest})

@@ -251,12 +251,13 @@ function forget(number) {
   }
 }
 
-const mine = () => [...stored()].filter(([, note]) => (me === null ? note.m === "" : me !== "" && note.m === me)).sort((one, other) => one[1].t - other[1].t);
+const oldest = () => [...stored()].sort((one, other) => one[1].t - other[1].t);
+const mine = () => oldest().filter(([, note]) => me !== "" && note.m === (me ?? ""));
 const pending = (note) => !note.o || note.o === "waits";
 
 function wanted() {
   if (older || me === "") return "";
-  const all = me === null ? [...stored()].sort((one, other) => one[1].t - other[1].t) : mine();
+  const all = me === null ? oldest() : mine();
   const due = all.filter(([number, note]) => pending(note) || !things.has(number));
   return due.sort((one, other) => pending(other[1]) - pending(one[1])).slice(0, 8).map(([number]) => number).join(".");
 }
@@ -347,6 +348,7 @@ function holding() {
 }
 
 let emoji = null;
+let charts = "&charts=1";
 let emojiLost = 0;
 
 const uiBase = () => document.querySelector("meta[name=\"jui\"]").content;
@@ -370,7 +372,7 @@ function address(quiet) {
   const line = Math.min(Math.max(Math.round(wide / SIGN_WIDTH), 6), 80);
   const report = quiet ? "" : [...troubles].map((kind) => TROUBLE[kind]).sort().join(",");
   const was = wanted();
-  return `/look?at=${goal.at}${holding()}&wide=${wide}&line=${line}&ground=${coarse() ? 1 : 0}${emoji ? "&emoji=1" : ""}${report ? `&trouble=${report}` : ""}${was ? `&was=${was}` : ""}`;
+  return `/look?at=${goal.at}${holding()}&wide=${wide}&line=${line}&ground=${+coarse()}${emoji ? "&emoji=1" : ""}${charts}${report ? `&trouble=${report}` : ""}${was ? `&was=${was}` : ""}`;
 }
 
 async function request(target, stop = new AbortController(), full, body, tag) {
@@ -537,9 +539,11 @@ async function look(next, tag) {
   trial = await tools;
   if (stop !== asking) return felt("ended", tag, "left");
   settled();
-  if (answer.status === 400 && (claimed || sent.includes("&was="))) {
+  const asks = claimed || sent.includes("&was=");
+  if (answer.status === 400 && (asks || charts)) {
     if (claimed) emoji = false;
     older ||= sent.includes("&was=");
+    if (!asks) charts = "";
     return look(goal, tag);
   }
   if (answer.status !== 200) {
@@ -777,7 +781,10 @@ function heard(source, message) {
   if (type === "action") message.json.split("\n").filter(Boolean).forEach((line) => acted(JSON.parse(line)));
   if (type === "package" && message.loaded === false) {
     trouble("package");
-    fail("left", LEFT);
+    if (/chart/.test(message.catalog)) {
+      charts = "";
+      look(goal);
+    } else fail("left", LEFT);
   }
 }
 

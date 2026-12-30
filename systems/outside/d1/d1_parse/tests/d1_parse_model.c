@@ -30,7 +30,10 @@ void model_id_text(uint16_t number, char text[37]) {
     text[ID_TEXT] = '\0';
 }
 
-static uint8_t nibble(char digit) { return testfit_signed_u8(digit <= '9' ? digit - '0' : digit - 'a' + 10); }
+static uint8_t nibble(char digit) {
+    unsigned char byte = (unsigned char)digit;
+    return testfit_signed_u8(byte <= '9' ? byte - '0' : byte - 'a' + 10);
+}
 
 void model_ident_of(uint16_t number, uint8_t ident[16]) {
     char text[37];
@@ -47,7 +50,8 @@ void model_ident_of(uint16_t number, uint8_t ident[16]) {
 static model_record *add(model_result *result, uint16_t kind, const void *fixed, uint8_t fixed_bytes) {
     model_record *record;
     if (result->record_count >= MODEL_RECORDS_MAX) return NULL;
-    record = &result->records[result->record_count++];
+    record = &result->records[result->record_count];
+    result->record_count++;
     memset(record, 0, sizeof *record);
     record->kind = kind;
     record->fixed_bytes = fixed_bytes;
@@ -68,7 +72,7 @@ static void add_gap(model_result *result, const uint8_t *after, const uint8_t *b
     if (after != NULL) memcpy(gap.after, after, 16);
     if (before != NULL) memcpy(gap.before, before, 16);
     gap.bounds = bounds;
-    (void)add(result, OUTSIDE_FOREIGN_CALENDAR_DROP_SERIES_GAP, &gap, sizeof gap);
+    testfit_sure(add(result, OUTSIDE_FOREIGN_CALENDAR_DROP_SERIES_GAP, &gap, sizeof gap) != NULL);
 }
 
 static void track(model_walk *walk, const uint8_t ident[16]) {

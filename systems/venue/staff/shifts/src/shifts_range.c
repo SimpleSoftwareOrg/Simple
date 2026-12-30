@@ -5,21 +5,32 @@
 
 typedef struct range_state {
     const shifts_reader *reader;
+    const shifts_event *after;
     venue_calendar_span span;
     shifts_event *out;
     size_t cap;
     size_t count;
-    size_t considered;
 } range_state;
 
+static int64_t event_night_start(const shifts_event *event) {
+    return event->calendar == NULL ? event->start_utc : event->calendar->core.start_utc;
+}
+
 static bool event_before(const shifts_event *left, const shifts_event *right) {
-    if (left->start_utc != right->start_utc) return left->start_utc < right->start_utc;
+    int64_t left_start = event_night_start(left);
+    int64_t right_start = event_night_start(right);
+    if (left_start != right_start) return left_start < right_start;
     return memcmp(left->identity, right->identity, STAFF_ID_BYTES) < 0;
+}
+
+static bool in_span(const venue_calendar_span *span, int64_t start_utc) {
+    return start_utc >= span->from_utc && start_utc < span->to_utc;
 }
 
 static void insert_event(range_state *range, const shifts_event *added) {
     size_t place = range->count < range->cap ? range->count : range->cap;
-    if (added->start_utc < range->span.from_utc || added->start_utc >= range->span.to_utc) return;
+    if (!in_span(&range->span, event_night_start(added))) return;
+    if (range->after != NULL && !event_before(range->after, added)) return;
     while (place > 0 && event_before(added, &range->out[place - 1u])) {
         if (place < range->cap) range->out[place] = range->out[place - 1u];
         place--;
@@ -28,38 +39,46 @@ static void insert_event(range_state *range, const shifts_event *added) {
     range->count++;
 }
 
-static bool take_calendar_event(void *context, const venue_calendar_entry *entry) {
-    range_state *range = context;
-    shifts_event event;
-    if (range->considered >= SHIFTS_RANGE_CAP) return false;
-    range->considered++;
-    if (shifts_event_of(range->reader, entry->core.event_id, &event)) insert_event(range, &event);
-    return true;
+static void take_calendar(range_state *range) {
+    for (size_t index = 0; index < VENUE_CALENDAR_EVENTS_CAP; index++) {
+        const venue_calendar_entry *known = venue_calendar_event_at(range->reader->calendar, index);
+        shifts_event event;
+        if (!shifts_known_event(known) || !in_span(&range->span, known->core.start_utc)) continue;
+        if (shifts_event_of(range->reader, known->core.event_id, &event)) insert_event(range, &event);
+    }
 }
 
 static void take_started_left(range_state *range) {
     for (uint32_t index = 0; index < SHIFTS_EVENTS_CAP; index++) {
         const shifts_entry *entry = &range->reader->roster->event[index];
         shifts_event event;
-        if (entry->state != SHIFTS_ENTRY_FROZEN) continue;
+        if (entry->state != SHIFTS_ENTRY_FROZEN || !in_span(&range->span, entry->start_utc)) continue;
         if (shifts_known_event(venue_calendar_event(range->reader->calendar, entry->identity))) continue;
         if (shifts_event_of(range->reader, entry->identity, &event)) insert_event(range, &event);
     }
 }
 
+size_t shifts_events_after(const shifts_reader *reader, const shifts_range *range, shifts_event *out, size_t cap) {
+    range_state state;
+    if (!shifts_reader_ok(reader) || range == NULL) return 0;
+    if ((out == NULL && cap != 0) || range->span.from_utc >= range->span.to_utc) return 0;
+    memset(&state, 0, sizeof state);
+    state.reader = reader;
+    state.after = range->after;
+    state.span = range->span;
+    state.out = out;
+    state.cap = cap;
+    take_calendar(&state);
+    take_started_left(&state);
+    return state.count;
+}
+
 size_t shifts_events_between(const shifts_reader *reader, const venue_calendar_span *span, shifts_event *out,
                              size_t cap) {
-    range_state range;
-    if (!shifts_reader_ok(reader) || span == NULL) return 0;
-    if ((out == NULL && cap != 0) || span->from_utc >= span->to_utc) return 0;
-    memset(&range, 0, sizeof range);
-    range.reader = reader;
+    shifts_range range = {.after = NULL};
+    if (span == NULL) return 0;
     range.span = *span;
-    range.out = out;
-    range.cap = cap;
-    shifts_scan(reader->calendar, span, take_calendar_event, &range);
-    take_started_left(&range);
-    return range.count;
+    return shifts_events_after(reader, &range, out, cap);
 }
 
 typedef struct mine_state {
@@ -107,6 +126,7 @@ static void take_shifts_of(mine_state *mine, const shifts_event *event) {
         if (item.person != mine->query.person) continue;
         found.event = *event;
         shifts_shift_of(&scope, &item, &found.shift);
+        if (mine->query.after != NULL && !mine_before(mine->query.after, &found)) continue;
         if (found.shift.start_utc < mine->query.to_utc && found.shift.end_utc > mine->query.from_utc) {
             insert_mine(mine, &found);
         }
@@ -114,7 +134,7 @@ static void take_shifts_of(mine_state *mine, const shifts_event *event) {
 }
 
 static bool begins_in(const shifts_query *query, const shifts_event *event) {
-    int64_t start = event->calendar == NULL ? event->start_utc : event->calendar->core.start_utc;
+    int64_t start = event_night_start(event);
     if (query->event_from_utc == 0 && query->event_to_utc == 0) return true;
     return start >= query->event_from_utc && start < query->event_to_utc;
 }

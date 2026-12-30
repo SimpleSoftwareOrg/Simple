@@ -71,7 +71,8 @@ uint8_t rules_world_account(const char *label, uint8_t kind, uint16_t currency) 
     books_bankbook_account_set *account;
     size_t length = strlen(label);
     if (book_state.book.n_accounts >= BOOKS_ACCOUNTS_MAX || length > BOOKS_LABEL_MAX) return 0;
-    account = &book_state.book.accounts[book_state.book.n_accounts++];
+    account = &book_state.book.accounts[book_state.book.n_accounts];
+    book_state.book.n_accounts++;
     memset(account, 0, sizeof *account);
     account->account = testfit_u8(book_state.book.n_accounts);
     account->kind = kind;
@@ -85,7 +86,8 @@ uint8_t rules_world_account(const char *label, uint8_t kind, uint16_t currency) 
 uint32_t rules_world_line(uint8_t account, const char *day, int64_t cents, uint8_t kind) {
     bankbook_line *held;
     if (book_state.book.n_lines >= BOOKS_LINES_MAX) return 0;
-    held = &book_state.book.lines[book_state.book.n_lines++];
+    held = &book_state.book.lines[book_state.book.n_lines];
+    book_state.book.n_lines++;
     memset(held, 0, sizeof *held);
     held->line.line = book_state.book.n_lines;
     held->line.statement = account;
@@ -138,7 +140,8 @@ bool rules_world_void_line(uint32_t line) {
 uint32_t rules_world_cash(const char *night, int32_t signed_cents, uint8_t kind, uint8_t category) {
     money_ledger_shared_record *entry;
     if (ledger.n_entries >= LEDGER_SHARED_ENTRIES_CAP || signed_cents == 0 || signed_cents == INT32_MIN) return 0;
-    entry = &ledger.entries[ledger.n_entries++];
+    entry = &ledger.entries[ledger.n_entries];
+    ledger.n_entries++;
     memset(entry, 0, sizeof *entry);
     entry->night = rules_world_day(night);
     entry->amount_cents = signed_cents < 0 ? -signed_cents : signed_cents;

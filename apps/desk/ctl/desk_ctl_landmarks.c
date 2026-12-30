@@ -61,8 +61,7 @@ void desk_ctl_landmarks_take_back(desk_app *app, const desk_ctl_state *ctl) {
     for (uint32_t idx = 0u; idx < count; idx++) {
         guest_console_landmark_set nothing = {.site_id = con->sites[idx].site_id};
         if (desk_lm_is_named(ctl, &con->sites[idx])) continue;
-        (void)desk_app_push_input(app, GUEST_CONSOLE_LANDMARK_SET, &nothing, sizeof nothing);
-        return;
+        if (desk_app_push_input(app, GUEST_CONSOLE_LANDMARK_SET, &nothing, sizeof nothing) == DESK_APP_OK) return;
     }
 }
 

@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "rt/require.h"
 #include "lib/rt/evplan/evplan.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/foreign/posting_foreign.h"
@@ -164,7 +165,7 @@ void bench_set_content(const posting_content_view *item) {
     if (text_len > 0) memcpy(post->text, item->text.ptr, text_len);
     fb_seed_images(item, post);
     fb_seed_pub(item);
-    (void)posting_content_kit_approve_held(&bench_pc_state, post->post_id);
+    rigor_require(posting_content_kit_approve_held(&bench_pc_state, post->post_id));
 }
 
 static unsigned char *fb_reserve_fn(ev_out *evout, uint16_t kind, uint32_t len) {

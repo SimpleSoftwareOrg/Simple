@@ -145,7 +145,12 @@ static void accept_receipt(const money_sales_receipt *fact, model_night *night) 
 void model_receipt(const money_sales_receipt *fact) {
     money_sales_receipt normal = *fact;
     model_night *night;
-    if (normal.status == MONEY_RECEIPT_VOID) normal.cash_cents = normal.card_cents = normal.other_cents = normal.tip_cents = 0;
+    if (normal.status == MONEY_RECEIPT_VOID) {
+        normal.cash_cents = 0;
+        normal.card_cents = 0;
+        normal.other_cents = 0;
+        normal.tip_cents = 0;
+    }
     night = receipt_fields_valid(&normal) && receipt_time_valid(&normal) && receipt_amounts_valid(&normal)
                 ? night_or_new(normal.night)
                 : NULL;

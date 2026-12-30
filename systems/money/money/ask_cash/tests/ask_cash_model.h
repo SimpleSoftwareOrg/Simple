@@ -109,8 +109,9 @@ void model_emit_tail(model_run *run, const char *bytes, size_t length);
 __attribute__((warn_unused_result)) bool model_text_fits(const char *text, size_t low, size_t high);
 __attribute__((warn_unused_result)) bool model_flag(model_run *run, uint8_t key, bool fallback);
 __attribute__((warn_unused_result)) int32_t model_write_night(model_run *run, const char *missing, bool *given);
-__attribute__((warn_unused_result)) bool model_write_night_ok(model_run *run, int32_t night);
+void model_check_write_night(model_run *run, int32_t night);
 __attribute__((warn_unused_result)) bool model_word(model_run *run, uint8_t key, uint8_t *value);
+__attribute__((warn_unused_result)) uint8_t model_word_or(model_run *run, uint8_t key, uint8_t other);
 __attribute__((warn_unused_result)) const char *model_kind_name(uint8_t kind);
 
 void ask_cash_model_add(model_run *run);

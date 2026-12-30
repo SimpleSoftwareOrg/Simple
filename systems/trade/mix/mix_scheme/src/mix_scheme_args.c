@@ -56,8 +56,7 @@ static void read_members(args_reader *reader, mix_scheme_row *row) {
     if (argtext_printable(reader, &who_field, &who) == ARGS_GIVEN) memcpy(row->who, who.ptr, who.len);
     if (args_u64(reader, &product_field, &number) == ARGS_GIVEN) row->pos_id = number & UINT32_MAX;
     if (argnum_pos_price(reader, &price_field, &cents) != ARGS_GIVEN) cents = MIX_SCHEME_ANY_PRICE;
-    number = 0;
-    (void)args_u64(reader, &visitors_field, &number);
+    number = args_u64_or(reader, &visitors_field, 0);
     row->visitors = number & UINT8_MAX;
     if (cents >= 0) row->price_cents = cents & INT32_MAX;
     if (args_failing(reader) || row->pos_id != 0u || row->price_cents > 0) return;

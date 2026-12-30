@@ -120,7 +120,7 @@ bool loopconf_read_order(core_arena_t *arena, core_str_t text, loopconf_order *o
         const json_value_t *one = json_at(root, index);
         *ticket = (loopconf_ticket){0};
         if (!json_get_i64(loopconf_get(one, "issue"), &ticket->issue) || ticket->issue <= 0) return false;
-        (void)json_get_str(loopconf_get(one, "why"), &ticket->why);
+        ticket->why = json_str_or(loopconf_get(one, "why"), ticket->why);
         order->count++;
     }
     return true;

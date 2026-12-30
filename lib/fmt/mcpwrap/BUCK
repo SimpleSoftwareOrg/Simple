@@ -34,7 +34,7 @@ c_library(
         "tests/wrapgen.h",
         "tests/wrapkit.h",
     ],
-    deps = ["//lib/fmt/jdom:jdom"],
+    deps = ["//lib/fmt/jdom:jdom", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":mcpwrap",
         "//lib/base/core:core",

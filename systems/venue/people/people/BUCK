@@ -23,7 +23,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/people_bench.c", "tests/people_direct.c"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/sim/testfit:testfit", "gate//rt:require"],
     headers = ["tests/people_bench.h", "tests/people_direct.h"],
     exported_deps = [
         ":people",
@@ -106,7 +106,7 @@ c_test(
 c_library(
     name = "model",
     srcs = ["tests/people_model.c", "tests/people_expect.c", "tests/people_expect_caller.c"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/sim/testfit:testfit", "gate//rt:require"],
     headers = ["tests/people_model.h"],
     exported_deps = [":bench"],
 )

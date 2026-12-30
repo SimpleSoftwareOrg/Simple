@@ -148,12 +148,15 @@ typedef struct loopwork_wish {
     core_str_t note;
 } loopwork_wish;
 
+void loopwork_note_trouble(loopwork *work, const char *step, core_str_t said);
 __attribute__((warn_unused_result)) bool loopwork_fail(loopwork *work, const char *step, core_str_t said);
 __attribute__((warn_unused_result)) bool loopwork_held(loopwork *work);
 __attribute__((warn_unused_result)) bool loopwork_free(loopwork *work);
 __attribute__((warn_unused_result)) bool loopwork_free_to_queue(loopwork *work);
+void loopwork_note_hold(loopwork *work);
 __attribute__((warn_unused_result)) bool loopwork_read_hold(loopwork *work);
 __attribute__((warn_unused_result)) int64_t loopwork_now(const loopwork *work);
+void loopwork_empty_arena(loopwork *work, loopwork_store store);
 __attribute__((warn_unused_result)) core_arena_t *loopwork_arena(loopwork *work, loopwork_store store);
 __attribute__((warn_unused_result)) bool loopwork_file(loopwork *work, const ports_kfs_t *files, const char *name, core_str_t *text);
 __attribute__((warn_unused_result)) loopevent *loopwork_event(loopwork *work, loopevent_what what, const loopbook_ticket *ticket);

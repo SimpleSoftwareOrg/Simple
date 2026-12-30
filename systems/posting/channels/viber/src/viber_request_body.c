@@ -129,17 +129,18 @@ void viber_request_fill_fixed(const viber_request_work *work, const ev_head *hea
     fill_request_header(work, out_fixed);
 }
 
-static unsigned char *put_part(unsigned char *place, core_str_t part) {
-    if (part.len > 0) memcpy(place, part.ptr, part.len);
-    return place + part.len;
+static void put_part(unsigned char **place, core_str_t part) {
+    if (part.len > 0) memcpy(*place, part.ptr, part.len);
+    *place += part.len;
 }
 
 void viber_request_write_tail(const viber_request_work *work, unsigned char *tail) {
-    unsigned char *place = put_part(tail, str_of(viber_method));
-    place = put_part(place, str_of(viber_host));
-    place = put_part(place, core_buf_str(&work->path_buf));
-    place = put_part(place, str_of(viber_type));
-    place = put_part(place, core_buf_str(&work->body_buf));
-    place = put_part(place, str_of(viber_header_name));
-    (void)put_part(place, core_buf_str(&work->header_value_buf));
+    unsigned char *place = tail;
+    put_part(&place, str_of(viber_method));
+    put_part(&place, str_of(viber_host));
+    put_part(&place, core_buf_str(&work->path_buf));
+    put_part(&place, str_of(viber_type));
+    put_part(&place, core_buf_str(&work->body_buf));
+    put_part(&place, str_of(viber_header_name));
+    put_part(&place, core_buf_str(&work->header_value_buf));
 }

@@ -342,8 +342,9 @@ static void t_a_refused_emoji_claim_is_dropped_and_retried_once(ctest_t *test) {
     core_str_t look = club_body(club_js(), "async function look(next, tag)");
     size_t claim = club_next(look, "  const claimed = emoji === true;\n", 0);
     size_t ask = club_next(look, "  const answer = await request(sent, stop, 0, undefined, tag);\n", 0);
-    size_t drop = club_next(look, "  if (answer.status === 400 && (claimed || sent.includes(\"&was=\"))) {\n    if (claimed) emoji = false;\n"
-                                  "    older ||= sent.includes(\"&was=\");\n    return look(goal, tag);\n  }\n", 0);
+    size_t drop = club_next(look, "  const asks = claimed || sent.includes(\"&was=\");\n  if (answer.status === 400 && (asks || charts)) {\n"
+                                  "    if (claimed) emoji = false;\n    older ||= sent.includes(\"&was=\");\n    if (!asks) charts = \"\";\n"
+                                  "    return look(goal, tag);\n  }\n", 0);
     size_t refuse = club_next(look, "  if (answer.status !== 200) {\n    felt(\"ended\", tag, \"failed\");\n"
                                   "    refused(answer.status);\n    return settle(sent, began);\n  }\n", 0);
     CHECK(test, look.len > 0);

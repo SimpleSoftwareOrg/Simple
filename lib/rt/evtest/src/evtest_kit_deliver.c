@@ -3,13 +3,14 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/rt/evtest/src/evtest_kit_internal.h"
 
 static ev_step_refused refused_of(const evstep_result *result) {
     ev_step_refused refused;
     memset(&refused, 0, sizeof refused);
     refused.at_seq = result->at_seq;
-    refused.reason = (uint16_t)result->reason;
+    refused.reason = core_at_most_u16(result->reason, UINT16_MAX);
     refused.module = result->instance;
     refused.kind = result->kind;
     refused.emit_kind = result->emit_kind;

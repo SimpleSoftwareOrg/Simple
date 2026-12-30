@@ -124,7 +124,8 @@ static void log_step(const void *state, const ev_head *head) {
     newest_seq[system] = head->seq;
     step_total++;
     if (step_log_count >= STEP_LOG) return;
-    record = &step_log[step_log_count++];
+    record = &step_log[step_log_count];
+    step_log_count++;
     record->system = system;
     for (uint16_t other = 0; other < FIXTURE_SYSTEMS; other++) {
         uint32_t count = evinbox_count(&loop_fx_host.inboxes[other]);

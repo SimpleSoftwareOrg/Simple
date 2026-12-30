@@ -32,7 +32,7 @@ c_library(
         "tests/rules_world_text.c",
     ],
     headers = ["tests/rules_world.h"],
-    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit", "gate//rt:require"],
     exported_deps = [":rules"],
 )
 

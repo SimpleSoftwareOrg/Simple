@@ -99,7 +99,8 @@ uint32_t view_bench_raise_one(const view_bench_raise *raise) {
 uint32_t view_bench_raise_many(size_t count, int64_t raised_utc) {
     uint32_t last = 0;
     for (size_t place = 0; place < count; place++) {
-        view_bench_raise raise = view_bench_numbered(NOTIFY_KIND_INVOICE_UNPAID, bulk_subjects++, raised_utc, "Raised in bulk");
+        view_bench_raise raise = view_bench_numbered(NOTIFY_KIND_INVOICE_UNPAID, bulk_subjects, raised_utc, "Raised in bulk");
+        bulk_subjects++;
         raise.amount_cents = 1000;
         last = view_bench_raise_one(&raise);
         if (last == 0) return 0;
@@ -278,10 +279,12 @@ const char *view_bench_line(const char *text, size_t line) {
     size_t place = 0;
     size_t written;
     while (line > 0 && text[place] != 0) {
-        if (text[place++] == '\n') line--;
+        if (text[place] == '\n') line--;
+        place++;
     }
     for (written = 0; text[place] != 0 && text[place] != '\n' && written + 1u < sizeof line_text; written++) {
-        line_text[written] = text[place++];
+        line_text[written] = text[place];
+        place++;
     }
     line_text[written] = 0;
     return line_text;

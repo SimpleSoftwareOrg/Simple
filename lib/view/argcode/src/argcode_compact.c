@@ -5,7 +5,8 @@ bool argcode_compact(core_str_t given, argcode_compacted *code) {
     for (size_t index = 0; index < given.len; index++) {
         if (given.ptr[index] == ' ') continue;
         if (code->length == ARGCODE_IBAN_MAX) return false;
-        code->bytes[code->length++] = argcode_upper(given.ptr[index]);
+        code->bytes[code->length] = argcode_upper(given.ptr[index]);
+        code->length++;
     }
     return true;
 }
@@ -17,7 +18,8 @@ bool argcode_compact_strict(core_str_t given, argcode_compacted *code) {
         char symbol = argcode_upper(given.ptr[index]);
         if (symbol == ' ') continue;
         if (!argcode_capital_or_digit(symbol) || code->length == ARGCODE_IBAN_MAX) return false;
-        code->bytes[code->length++] = symbol;
+        code->bytes[code->length] = symbol;
+        code->length++;
     }
     return true;
 }

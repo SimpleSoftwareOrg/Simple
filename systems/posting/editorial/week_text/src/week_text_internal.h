@@ -19,6 +19,7 @@ typedef struct week_text_day {
     uint8_t reserved;
 } week_text_day;
 
+__attribute__((warn_unused_result)) int32_t week_text_known_day(const post_local_date *date);
 __attribute__((warn_unused_result)) bool week_text_day_of(const post_local_date *date, int32_t *day_out);
 __attribute__((warn_unused_result)) bool week_text_day_parts(int32_t day_num, week_text_day *parts);
 __attribute__((warn_unused_result)) int32_t week_text_night_of(const post_local_date *start);

@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/view/argday/argday.h"
 #include "lib/view/argpick/argpick.h"
@@ -28,8 +29,10 @@ void ask_close_month_of(const ask_close_run *run, bool required, ask_close_month
 
 uint8_t ask_close_chosen(const ask_close_run *run, const args_field *field, const args_keys *words, uint8_t absent) {
     argpick_choice choice = {.words = words};
+    uint8_t chosen = absent;
     if (argpick_exact_word(run->reader, field, &choice) != ARGS_GIVEN) return absent;
-    return (uint8_t)(choice.choice + 1u);
+    if (!core_narrow_u8(choice.choice + 1u, &chosen)) return absent;
+    return chosen;
 }
 
 static bool ask_close_label_is(const books_fiscal_device_set *held, core_str_t name) {
@@ -38,22 +41,24 @@ static bool ask_close_label_is(const books_fiscal_device_set *held, core_str_t n
 }
 
 static uint8_t ask_close_device_named(const fiscal_book *book, core_str_t name) {
-    const books_fiscal_device_set *held = NULL;
-    for (uint8_t device = 1; (held = fiscal_device(book, device)) != NULL; device++) {
+    for (uint8_t device = 1;; device++) {
+        const books_fiscal_device_set *held = fiscal_device(book, device);
+        if (held == NULL) return 0;
         if (ask_close_label_is(held, name)) return device;
     }
-    return 0;
 }
 
-args_rc ask_close_device(const ask_close_run *run, const char *missing, uint8_t *device) {
+void ask_close_device(const ask_close_run *run, const char *missing, uint8_t *device) {
     args_field field = {.name = "device", .missing = missing, .wrong = ask_close_device_text, .low = 1,
                         .high = BOOKS_DEVICES_MAX};
     args_ref given = {0};
-    args_rc got = argpick_device(run->reader, &field, &given);
-    if (got != ARGS_GIVEN) return got;
-    *device = given.by_name != 0u ? ask_close_device_named(run->reads->fiscal, given.name) : (uint8_t)given.number;
-    if (*device != 0u && fiscal_device(run->reads->fiscal, *device) != NULL) return ARGS_GIVEN;
+    if (argpick_device(run->reader, &field, &given) != ARGS_GIVEN) return;
+    if (given.by_name != 0u) {
+        *device = ask_close_device_named(run->reads->fiscal, given.name);
+    } else if (given.number < 0 || !core_narrow_u8((uint64_t)given.number, device)) {
+        *device = 0;
+    }
+    if (*device != 0u && fiscal_device(run->reads->fiscal, *device) != NULL) return;
     *device = 0;
     args_fail(run->reader, ask_close_device_text);
-    return ARGS_FAILED;
 }

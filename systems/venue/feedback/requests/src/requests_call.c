@@ -11,19 +11,18 @@ bool requests_call_holds(const call_request *call) {
     return call->address.slot >= 1u && call->address.slot <= CALL_SLOT_MAX;
 }
 
-bool requests_split(const ev_view *view, uint32_t first_bytes, uint32_t second_bytes, requests_ask *ask) {
+void requests_split(const ev_view *view, uint32_t first_bytes, uint32_t second_bytes, requests_ask *ask) {
     uint32_t tail_bytes = 0;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     ask->first = (core_str_t){NULL, 0};
     ask->second = (core_str_t){NULL, 0};
     ask->split = 0;
-    if ((uint64_t)tail_bytes != (uint64_t)first_bytes + second_bytes) return false;
-    if (tail == NULL && tail_bytes != 0u) return false;
+    if ((uint64_t)tail_bytes != (uint64_t)first_bytes + second_bytes) return;
+    if (tail == NULL && tail_bytes != 0u) return;
     ask->split = 1;
-    if (tail == NULL) return true;
+    if (tail == NULL) return;
     ask->first = (core_str_t){(const char *)tail, first_bytes};
     ask->second = (core_str_t){(const char *)tail + first_bytes, second_bytes};
-    return true;
 }
 
 void requests_start(requests_ask *ask, const ev_view *view, const ev_head *head, const call_request *call) {

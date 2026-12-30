@@ -65,7 +65,8 @@ static size_t kit_put_edges(const int64_t *edges, size_t edge_count, size_t used
         for (int64_t step = -2; step <= 2 && used < KIT_INPUTS_MAX; step++) {
             int64_t edge = edges[index];
             if ((step < 0 && edge < INT64_MIN - step) || (step > 0 && edge > INT64_MAX - step)) continue;
-            kit_numbers[used++] = edge + step;
+            kit_numbers[used] = edge + step;
+            used++;
         }
     }
     return used;
@@ -75,7 +76,8 @@ static size_t kit_put_random(uint64_t seed, int64_t first, uint64_t span, size_t
     uint64_t state = seed;
     for (size_t index = 0; index < KIT_RANDOM_INPUTS && used < KIT_INPUTS_MAX; index++) {
         uint64_t value = kit_next(&state);
-        kit_numbers[used++] = span == 0 ? (int64_t)value : first + (int64_t)(value % span);
+        kit_numbers[used] = span == 0 ? (int64_t)value : first + (int64_t)(value % span);
+        used++;
     }
     return used;
 }
@@ -83,7 +85,10 @@ static size_t kit_put_random(uint64_t seed, int64_t first, uint64_t span, size_t
 const int64_t *kit_days(size_t *count) {
     static const int64_t edges[] = {INT64_MIN, INT32_MIN, -1, 0, 10957, 19723, 47481, WORDS_LAST_DAY, INT32_MAX, INT64_MAX};
     size_t used = kit_put_edges(edges, sizeof edges / sizeof edges[0], 0);
-    for (int64_t day = -100; day <= (int64_t)WORDS_LAST_DAY + 100 && used < KIT_INPUTS_MAX; day += 3) kit_numbers[used++] = day;
+    for (int64_t day = -100; day <= (int64_t)WORDS_LAST_DAY + 100 && used < KIT_INPUTS_MAX; day += 3) {
+        kit_numbers[used] = day;
+        used++;
+    }
     used = kit_put_random(0x9E3779B97F4A7C15u, INT32_MIN, (uint64_t)UINT32_MAX + 1u, used);
     *count = used;
     return kit_numbers;
@@ -94,7 +99,8 @@ const int64_t *kit_instants(size_t *count) {
                              kit_last_local_utc, kit_last_utc, INT64_MAX};
     size_t used = kit_put_edges(edges, sizeof edges / sizeof edges[0], 0);
     for (int64_t utc = -KIT_SECONDS_DAY; utc <= kit_last_utc + KIT_SECONDS_DAY && used < KIT_INPUTS_MAX; utc += KIT_STRIDE_S) {
-        kit_numbers[used++] = utc;
+        kit_numbers[used] = utc;
+        used++;
     }
     used = kit_put_random(0xD1B54A32D192ED03u, -KIT_SECONDS_DAY, (uint64_t)kit_last_utc + 2u * KIT_SECONDS_DAY, used);
     *count = used;

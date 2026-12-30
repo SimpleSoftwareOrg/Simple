@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "rt/require.h"
 #include "systems/money/bank/payreq/tests/payreq_bench.h"
 #include "systems/money/bank/payreq/tests/payreq_sales.h"
 
@@ -62,7 +63,7 @@ static void refuser_on_raise(const ev_view *view, const ev_head *head, const uns
     (void)view;
     (void)head;
     (void)payload;
-    if (refusing) (void)ev_reserve(out, BANK_PAYREQ_ADDED, 8);
+    if (refusing) rigor_require(ev_reserve(out, BANK_PAYREQ_ADDED, 8) == NULL);
 }
 
 static const ev_entry *const refuser_slots[] = {&notify_raise_entry};
@@ -126,7 +127,8 @@ static void build_variant(void) {
         if (variant_handlers[row].kind != BANK_PAYREQ_REQUEST) continue;
         for (uint16_t emit = 0; emit < variant_handlers[row].emit_count; emit++) {
             if (variant_handlers[row].emits[emit].kind == INVOICES_SET_PAYMENT) continue;
-            variant_request_emits[kept++] = variant_handlers[row].emits[emit];
+            variant_request_emits[kept] = variant_handlers[row].emits[emit];
+            kept++;
         }
         variant_handlers[row].emits = variant_request_emits;
         variant_handlers[row].emit_count = kept;

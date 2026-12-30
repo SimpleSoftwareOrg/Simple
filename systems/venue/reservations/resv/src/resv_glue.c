@@ -292,18 +292,16 @@ void resv_emit_applied(ev_out *out, const reservations_outcome *event) {
     ev_commit(out);
 }
 
-bool resv_emit_failed(ev_out *out, const reservations_outcome *event) {
+void resv_emit_failed(ev_out *out, const reservations_outcome *event) {
     unsigned char *payload = ev_reserve(out, RESERVATIONS_FAILED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool resv_emit_rejected(ev_out *out, const reservations_rejected *event) {
+void resv_emit_rejected(ev_out *out, const reservations_rejected *event) {
     unsigned char *payload = ev_reserve(out, RESERVATIONS_REJECTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

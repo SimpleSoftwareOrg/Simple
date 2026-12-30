@@ -174,6 +174,18 @@ static void t_several_events_are_listed_in_start_order_cancelled_and_unnamed(cte
                  "Forecast: none.\n");
 }
 
+static void t_nine_events_name_eight_and_count_the_rest(ctest_t *test) {
+    char uuid[] = "00000000-0000-4000-8000-000000000010";
+    bool is_error = true;
+    CHECK(test, vmb_reset());
+    for (int32_t index = 1; index <= 9; index++) {
+        uuid[sizeof uuid - 2] = "0123456789"[index];
+        CHECK(test, vmb_event(uuid, "2026-12-12", 13 + index, "Evening"));
+        if (index == 8) CHECK(test, strstr(night_text("2026-12-12", &is_error), "(event 00000000-0000-4000-8000-000000000018).\n") != NULL);
+    }
+    CHECK(test, strstr(night_text("2026-12-12", &is_error), "(event 00000000-0000-4000-8000-000000000018) and 1 more.\n") != NULL);
+}
+
 static void t_a_draft_event_is_not_an_event_of_the_night(ctest_t *test) {
     bool is_error = true;
     CHECK(test, vmb_reset() && vmb_draft("00000000-0000-4000-8000-000000000009", "Only A Name"));
@@ -246,6 +258,7 @@ CTEST_SUITE("view_money_get",
              t_future_night_is_not_started_and_shows_no_difference},
             {"a_started_night_without_income_compares_zero_with_the_forecast",
              t_a_started_night_without_income_compares_zero_with_the_forecast},
+            {"nine_events_name_eight_and_count_the_rest", t_nine_events_name_eight_and_count_the_rest},
             {"several_events_are_listed_in_start_order_cancelled_and_unnamed",
              t_several_events_are_listed_in_start_order_cancelled_and_unnamed},
             {"a_draft_event_is_not_an_event_of_the_night", t_a_draft_event_is_not_an_event_of_the_night},

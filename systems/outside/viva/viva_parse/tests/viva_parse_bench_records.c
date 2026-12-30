@@ -69,7 +69,10 @@ uint64_t bench_seq_at(uint32_t index) {
 uint32_t viva_parse_bench_find(uint16_t kind, uint32_t nth) {
     uint32_t seen = 0;
     for (uint32_t index = 0; index < taken_count; index++) {
-        if (taken_list[index].kind == kind && seen++ == nth) return index;
+        if (taken_list[index].kind == kind) {
+            if (seen == nth) return index;
+            seen++;
+        }
     }
     return BENCH_NONE;
 }

@@ -63,6 +63,15 @@ done
 select_ "$work/packages" "$work/packages"
 planned "the whole tree" "$here/timings.tsv" 240/16 "$work/targets"
 is "the whole tree takes all jobs it may" 16 "$(jobs)"
+# pack.sh: what the job plan hands on holds the same lists, and is far from the half million characters that GitHub takes.
+"$here/pack.sh" < "$work/matrix" > "$work/small"
+is "packed, every job has its list" "" "$(for job in $(seq 0 15); do
+  diff <(jq -r ".include[$job].packages" "$work/matrix") <(jq -r ".include[$job].packages" "$work/small" | "$here/pack.sh" -d) > /dev/null || echo "job $job"; done)"
+is "packed, nothing else is changed" "" "$(diff <(jq -c 'del(.include[].packages)' "$work/matrix") <(jq -c 'del(.include[].packages)' "$work/small") | head -c 300)"
+is "packed, the whole tree is one line of less than 100,000 characters" "1 true" "$(wc -l < "$work/small") $([ "$(wc -c < "$work/small")" -lt 100000 ] && echo true)"
+is "a matrix without jobs or lists stays as it is" '{"include":[]} {"include":[{"mode":"san"}]}' "$(for matrix in '{"include": []}' '{"include": [{"mode": "san"}]}'; do "$here/pack.sh" <<< "$matrix"; done | xargs -d '\n')"
+is "a broken word, an empty one and an empty list are errors" "1 1 1" "$(for word in 'H4sI!' '' "$(printf '' | gzip -9n | base64 -w 0)"; do
+  if "$here/pack.sh" -d <<< "$word" > /dev/null 2>&1; then echo 0; else echo 1; fi; done | xargs)"
 planned "the whole tree in fewer jobs" "$here/timings.tsv" 240/12 "$work/targets"
 cp "$work/matrix" "$work/whole" && echo all > "$work/select/scope"
 is "a run of everything can be cut by time like that" "" "$("$here/plan.sh" 240/12 "$here/timings.tsv" "$work/select" 240/16 "$work/targets" 2> /dev/null | diff "$work/whole" - | head -c 300)"
@@ -159,13 +168,18 @@ printf 'a\nb\nc\nd\n' > "$work/a"
 smokes "smokes that fit" "$work/a" 240/9 "$work/table"
 is "smokes of 80 s have fewer seeds, those of 10 s all five" "a3 b3 c3 d5" "$(tr -d '\t' < "$work/seeds" | paste -sd ' ')"
 
-# test.sh with a stand-in Buck2 that writes its calls down. QUERY=broken: the query fails; BUILD=broken: the first build does.
+# test.sh with a stand-in Buck2 that writes its calls down. QUERY=broken: each query fails, QUERY=unaudited: that of the audits; BUILD=broken: the first build does.
 mkdir -p "$work/tree/gate/tools" && cat > "$work/tree/gate/tools/buck2" <<'STUB'
 #!/usr/bin/env bash
 case "$1" in
   log) cat "${EVENTS:-/dev/null}" ;;
   cquery) printf '%s\n' "${@:9}" > asked # after the query and three flags with their values
     [ "$QUERY" != broken ] || { echo "::error::no such target" >&2; exit 3; }
+    if [ "$2" = "attrfilter(audit_needed, True, %Ss)" ]; then
+      [ "$QUERY" != unaudited ] || { echo "::error::no such attribute" >&2; exit 3; }
+      echo "simple//p:a_test_results (toolchains//:linux_san#1)"
+      exit 0
+    fi
     printf 'simple//p:%s (toolchains//:linux_san#1)\n' a_test a_test_results kit
     case "$2" in # the reports of the gate, by the kinds of their rules
       "%Ss except kind('^(c_facts|c_san_facts|c_structure_rule)$', %Ss)") [ "$QUERY" != renamed ] || echo "simple//p:kit_structure (toolchains//:linux_san#1)" ;;
@@ -180,16 +194,18 @@ chmod 755 "$work/tree/gate/tools/buck2"
 tested() { # tested QUERY BUILD [REPORTS]: what test.sh says on stdout, its exit status and the builds it called
   (cd "$work/tree" && rm -f calls && QUERY="$1" BUILD="$2" TEST_REPORTS="${3:-}" TEST_JOBS=2 "$here/test.sh" san "$work/ran" simple//p: 2> /dev/null; echo "exit $?"; cat calls)
 }
-first="build --skip-incompatible-targets simple//p:a_test simple//p:kit simple//p:a_test_facts_san simple//p:kit_structure"
+first="build --skip-incompatible-targets simple//p:a_test simple//p:kit simple//p:a_test_facts_san simple//p:kit_structure simple//p:a_test_results[needed]"
 second="build -j 2 --skip-incompatible-targets --show-full-output simple//p:"
 is "everything but the test runs is built first" "$(printf 'exit 0\n%s\n%s' "$first" "$second")" "$(tested good good | grep -v '^phases:')"
 is "without the reports, neither build names one, and every test runs" \
-  "$(printf 'exit 0\nbuild --skip-incompatible-targets simple//p:a_test simple//p:kit\nbuild -j 2 --skip-incompatible-targets --show-full-output simple//p:a_test simple//p:a_test_results simple//p:kit')" \
+  "$(printf 'exit 0\nbuild --skip-incompatible-targets simple//p:a_test simple//p:kit simple//p:a_test_results[needed]\nbuild -j 2 --skip-incompatible-targets --show-full-output simple//p:a_test simple//p:a_test_results simple//p:kit')" \
   "$(tested good good off | grep -v '^phases:')"
 is "without the reports, a list that fails builds and tests all" "$(printf '::warning\ncquery: ::error::no such target\nexit 0\n%s' "$second")" \
   "$(tested broken good off | grep -v '^phases:' | sed 's/^::warning .*/::warning/')"
 is "a report that the kinds no longer catch is built, with a warning" "::warning title=The san job builds reports that no test reads::1 targets are named" \
   "$(tested renamed good off | grep -o '^::warning .* targets are named')"
+is "audits that cannot be listed are a warning, and run with the tests" "$(printf '::warning\ncquery: ::error::no such attribute\nexit 0\n%s\n%s' "${first% *}" "$second")" \
+  "$(tested unaudited good | grep -v '^phases:' | sed 's/^::warning .*/::warning/')"
 is "a first build that fails stays red" "exit 5" "$(tested good broken | grep '^exit')"
 is "a list that fails is a warning with Buck2's words, no command of theirs, and all is built and tested" \
   "$(printf '::warning\ncquery: ::error::no such target\nexit 0\n%s' "$second")" "$(tested broken good | grep -v '^phases:' | sed 's/^::warning .*/::warning/')"
@@ -197,6 +213,7 @@ is "a list that fails is a warning with Buck2's words, no command of theirs, and
 # start with it in the environment. Stand-ins for the container, the verdict and the record; test.sh and timings.sh are the real ones.
 awk 'BEGIN { for (i = 1; i <= 6000; i++) printf "%ssimple//p:a_test_with_a_name_%d", (i == 1 ? "" : " "), i }' > "$work/long"
 is "the list is too long for one word" "true true" "$([ "$(wc -c < "$work/long")" -gt 131072 ] && echo true) $(env LIST="$(cat "$work/long")" true 2> /dev/null || echo true)"
+jq -Rc '{include: [{packages: .}]}' "$work/long" | "$here/pack.sh" | jq -r '.include[0].packages' > "$work/packed"
 mkdir -p "$work/tree/.github" "$work/temp" && cp -R "$here" "$work/tree/.github/ci"
 printf '#!/usr/bin/env bash\nexec "$@"\n' > "$work/tree/.github/ci/in-image.sh"
 printf '#!/usr/bin/env bash\n' > "$work/tree/.github/ci/results.sh"
@@ -205,7 +222,7 @@ printf '#!/usr/bin/env bash\nwhile [ "$1" != --scope ]; do shift; done\nprintf %
 python3 - "$here/../workflows/ci.yml" "$work" << 'PY'
 import sys, yaml
 steps = yaml.safe_load(open(sys.argv[1]))["jobs"]["test"]["steps"]
-listed = open(sys.argv[2] + "/long").read()
+listed = open(sys.argv[2] + "/packed").read()
 for name, mark in (("build", ".github/ci/test.sh \"$MODE\""), ("report", ".github/ci/timings.sh ")):
     step, = [step for step in steps if mark in step.get("run", "")]
     words = [key for key, value in step["env"].items() if "matrix.packages" in str(value)]

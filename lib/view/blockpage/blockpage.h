@@ -144,13 +144,15 @@ typedef struct blockpage_page {
     uint32_t block_count;
     uint32_t wide;
     uint32_t link_count;
+    uint32_t classes_left_out;
     bool next_answered;
     bool lists_pages;
     bool pair;
     bool thirds;
     bool broad;
     bool small_title;
-    uint8_t reserved[2];
+    bool charts_told;
+    uint8_t reserved[5];
 } blockpage_page;
 
 typedef struct blockpage_body {

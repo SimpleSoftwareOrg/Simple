@@ -1,3 +1,5 @@
+#include <stdint.h>
+
 #include "apps/club/clubd/club_page.h"
 #include "apps/club/clubd/clubd_page_blocks_desk.h"
 #include "apps/club/clubd/clubd_page_switches.h"
@@ -32,6 +34,11 @@ const root_club_page clubd_blocks_page = {
     .viewers = true,
 };
 
+static bool held_check(void *context, char *problem, uint32_t capacity) {
+    (void)context;
+    return clubd_blocks_check(SIZE_MAX, problem, capacity);
+}
+
 const root_club_page clubd_app_page = {
     .asks = {.context = &held_first, .person = clubd_page_person, .begin = clubd_page_begin, .step = clubd_page_step,
              .drop = clubd_page_drop, .page_name = clubd_page_name, .slowest_read = clubd_page_slowest},
@@ -43,6 +50,7 @@ const root_club_page clubd_app_page = {
     .files = clubd_page_files,
     .file_count = CLUBD_PAGE_FILES,
     .files_mark = "000000000000",
+    .check = held_check,
     .base_offset_s = VENUE_CALENDAR_UTC_OFFSET_S,
     .viewers = true,
 };

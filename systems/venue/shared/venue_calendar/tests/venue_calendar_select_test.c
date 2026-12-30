@@ -23,7 +23,12 @@ static const venue_calendar_entry *listed[VENUE_CALENDAR_EVENTS_CAP];
 static const venue_calendar_entry *other[VENUE_CALENDAR_EVENTS_CAP];
 
 static size_t on_night(int32_t night) {
-    return venue_calendar_events_on_night(calendar_bench_calendar(), night, listed, VENUE_CALENDAR_EVENTS_CAP);
+    const venue_calendar_entry *entry = NULL;
+    size_t count = 0;
+    while (count < VENUE_CALENDAR_EVENTS_CAP && (entry = venue_calendar_night_next(calendar_bench_calendar(), night, entry)) != NULL) {
+        listed[count++] = entry;
+    }
+    return count;
 }
 
 static size_t between(int64_t from, int64_t until) {
@@ -175,8 +180,8 @@ static void t_cap_keeps_the_first_in_order(ctest_t *test) {
     CHECK_EQ_U64(test, venue_calendar_events_between(calendar_bench_calendar(), &span, listed, 2), 2);
     CHECK_EQ_U64(test, bench_number_of(listed[0]), 1);
     CHECK_EQ_U64(test, bench_number_of(listed[1]), 2);
-    CHECK_EQ_U64(test, venue_calendar_events_on_night(calendar_bench_calendar(), NIGHT_DEC_04, listed, 1), 1);
-    CHECK_EQ_U64(test, bench_number_of(listed[0]), 1);
+    CHECK_EQ_U64(test, on_night(NIGHT_DEC_04), 6);
+    for (unsigned number = 1; number <= 6; number++) CHECK_EQ_U64(test, bench_number_of(listed[number - 1u]), number);
 }
 
 static void t_bad_arguments_give_nothing(ctest_t *test) {
@@ -190,9 +195,8 @@ static void t_bad_arguments_give_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, venue_calendar_events_between(calendar, &span, listed, 0), 0);
     CHECK_EQ_U64(test, between(DEC_05_NOON, DEC_05_NOON), 0);
     CHECK_EQ_U64(test, between(DEC_05_NOON, DEC_04_NOON), 0);
-    CHECK_EQ_U64(test, venue_calendar_events_on_night(NULL, NIGHT_DEC_04, listed, 4), 0);
-    CHECK_EQ_U64(test, venue_calendar_events_on_night(calendar, NIGHT_DEC_04, NULL, 4), 0);
-    CHECK_EQ_U64(test, venue_calendar_events_on_night(calendar, NIGHT_DEC_04, listed, 0), 0);
+    CHECK(test, venue_calendar_night_next(NULL, NIGHT_DEC_04, NULL) == NULL);
+    CHECK(test, venue_calendar_night_next(calendar, NIGHT_DEC_04, venue_calendar_event_at(calendar, 0)) == NULL);
     CHECK_EQ_U64(test, on_night(INT32_MAX), 0);
     CHECK_EQ_U64(test, on_night(INT32_MIN), 0);
 }

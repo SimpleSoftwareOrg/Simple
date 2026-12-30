@@ -92,13 +92,8 @@ bool evgraft_name_valid(const char *name) {
 }
 
 bool evgraft_same_name(const char *left, const char *right) {
-    size_t left_len;
-    size_t right_len;
-    if (!evgraft_name_valid(left) || !evgraft_name_valid(right)) return false;
-    if (left[0] != right[0]) return false;
-    left_len = strlen(left);
-    right_len = strlen(right);
-    return left_len == right_len && memcmp(left, right, left_len) == 0;
+    if (left == NULL || right == NULL || left[0] != right[0]) return false;
+    return strncmp(left, right, EV_MAX_NAME_BYTES + 1) == 0 && evgraft_name_valid(left);
 }
 
 bool evgraft_aligned(const void *ptr) {

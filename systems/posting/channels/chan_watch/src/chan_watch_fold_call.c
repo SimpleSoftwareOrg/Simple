@@ -123,16 +123,19 @@ void chan_watch_book_on_channels_ended(chan_watch_book *book, const ev_head *hea
     }
 }
 
-bool chan_watch_free_reactor(chan_watch_book *book, const outcall_done *event) {
-    if (!chan_watch_is_channel_answer(event)) return false;
+uint32_t chan_watch_reactor_of(const chan_watch_book *book, const outcall_done *event) {
+    if (!chan_watch_is_channel_answer(event)) return CHANNELS_CHANNELS_MAX;
     for (uint32_t index = 0; index < CHANNELS_CHANNELS_MAX; index++) {
-        chan_watch_channel *chan = &book->channels[index];
-        if (chan->reactor_flying == 0 || chan->reactor_call != event->call) continue;
-        chan->reactor_flying = 0;
-        chan->reactor_call = 0;
-        return true;
+        const chan_watch_channel *chan = &book->channels[index];
+        if (chan->reactor_flying != 0 && chan->reactor_call == event->call) return index;
     }
-    return false;
+    return CHANNELS_CHANNELS_MAX;
+}
+
+void chan_watch_free_reactor(chan_watch_book *book, uint32_t index) {
+    if (index >= CHANNELS_CHANNELS_MAX) return;
+    book->channels[index].reactor_flying = 0;
+    book->channels[index].reactor_call = 0;
 }
 
 void chan_watch_book_on_outcall_done(chan_watch_book *book, const ev_head *head, const outcall_done *event) {
@@ -140,7 +143,7 @@ void chan_watch_book_on_outcall_done(chan_watch_book *book, const ev_head *head,
     chan_watch_policy policy = chan_watch_policy_of(book);
     chan_watch_parsed_done parsed;
     if (index == CHAN_WATCH_CAP) {
-        (void)chan_watch_free_reactor(book, event);
+        chan_watch_free_reactor(book, chan_watch_reactor_of(book, event));
         return;
     }
     chan_watch_classify_done(&policy, &book->items[index], event, &parsed);

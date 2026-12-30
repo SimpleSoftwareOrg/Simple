@@ -314,10 +314,13 @@ const char *vlb_line(size_t line) {
     size_t position = 0;
     size_t written = 0;
     while (line > 0 && rendered[position] != 0) {
-        if (rendered[position++] == '\n') line--;
+        if (rendered[position] == '\n') line--;
+        position++;
     }
     while (rendered[position] != 0 && rendered[position] != '\n' && written + 1u < sizeof line_text) {
-        line_text[written++] = rendered[position++];
+        line_text[written] = rendered[position];
+        written++;
+        position++;
     }
     line_text[written] = 0;
     return line_text;

@@ -24,7 +24,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/contracts_bench.c", "tests/contracts_bench_make.c", "tests/contracts_bench_out.c"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/sim/testfit:testfit", "gate//rt:require"],
     headers = ["tests/contracts_bench.h"],
     exported_deps = [
         ":contracts",
@@ -141,4 +141,16 @@ c_fuzz(
     name = "contracts_fuzz",
     srcs = ["tests/contracts_fuzz.c"],
     deps = [":model", "//lib/fmt/eutime:eutime", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "contracts_pages_test",
+    srcs = ["tests/contracts_pages_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "contracts_crowd_test",
+    srcs = ["tests/contracts_crowd_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
 )

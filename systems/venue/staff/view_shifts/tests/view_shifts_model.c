@@ -22,10 +22,14 @@ void vm_number(vm_model *model, uint64_t value) {
     char digits[24];
     size_t length = 0;
     do {
-        digits[length++] = '0' + value % 10u;
+        digits[length] = '0' + value % 10u;
+        length++;
         value /= 10u;
     } while (value > 0u);
-    while (length > 0u) vm_put(model, &digits[--length], 1);
+    while (length > 0u) {
+        length--;
+        vm_put(model, &digits[length], 1);
+    }
 }
 
 void vm_signed(vm_model *model, int64_t value) {
@@ -76,9 +80,14 @@ void vm_uuid(vm_model *model, const uint8_t identity[16]) {
     char shown[40];
     size_t length = 0;
     for (size_t index = 0; index < 16; index++) {
-        if (index == 4 || index == 6 || index == 8 || index == 10) shown[length++] = '-';
-        shown[length++] = digits[identity[index] >> 4];
-        shown[length++] = digits[identity[index] & 15u];
+        if (index == 4 || index == 6 || index == 8 || index == 10) {
+            shown[length] = '-';
+            length++;
+        }
+        shown[length] = digits[identity[index] >> 4];
+        length++;
+        shown[length] = digits[identity[index] & 15u];
+        length++;
     }
     vm_put(model, shown, length);
 }

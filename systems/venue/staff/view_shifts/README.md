@@ -13,7 +13,7 @@ record is below, because the catalog gives only names and ranges.
 | emits | `call.reply` (`STAFF_CALL_REPLY`), exactly one per answer, `conn` the answer's `call.ticket.conn` |
 | reads | `staff.roster` (`shifts_roster`, through the selectors of `shifts`), `venue.calendar`, `venue.people` |
 | state, selector | none; the module is pure |
-| scratch | `view_shifts_scratch` (about 77 KB): up to 128 events of a listing, the 704 shifts of a person, one event's view, the series and calendar pointers, the walk of a person list |
+| scratch | `view_shifts_scratch` (about 81 KB): 128 events of a listing at a time, the 704 shifts of a person, one event's view, the series and calendar pointers, the walk of a person list |
 
 The tool is `call.ticket.tool` (`STAFF_TOOL_*`, the first ten rows of `staff_tool_table`). "Now" is the answer's admission time,
 `head->time_us` in whole seconds (D11, 4.10); an unknown time (`INT64_MIN`) counts as the epoch. The module counts no deadline.
@@ -84,7 +84,7 @@ the selectors, which bound them.
 | `src/view_shifts_write.c`, `src/view_shifts_defaults.c`, `src/view_shifts_position.c` | the writing tools, the default sets with their followers, the positions |
 | `src/view_shifts_glue.h`, `src/view_shifts_glue.c` | the glue of `runtime.md` 5.2: thunk, handler row, read rows, descriptor, emit function |
 | `tests/view_shifts_bench*.c`, `.h` | the bench: the kit with `shifts` as the owner of `staff.roster`, stand-ins for `venue.calendar` and `venue.people`, staged states, a direct harness |
-| `tests/view_shifts_*_test.c` | the ported cases of `shifttool_list`, `_person`, `_assign`, `_add`, `_position`, `_defaults`, `_freeze`, `_budget`, `_capacity` tests with their names and texts, the refusal table, `user_texts_are_written_as_shifttool_wrote_them`, stored answers no tool gives, the descriptor |
+| `tests/view_shifts_*_test.c` | the ported cases of `shifttool_list`, `_person`, `_assign`, `_add`, `_position`, `_defaults`, `_freeze`, `_budget`, `_capacity` tests with their names and texts, the refusal table, `user_texts_are_written_as_shifttool_wrote_them`, stored answers no tool gives, the descriptor, many (a series with more than 64 events to come) |
 | `tests/view_shifts_model*.c`, `.h`, `tests/view_shifts_fuzz.c` | the model in standard C and the fuzz target (below) |
 
 ## Old cases not ported here

@@ -1,10 +1,10 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/parse.h"
 #include "lib/base/core/units.h"
 #include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/posting_fields/posting_fields.h"
-#include "systems/posting/editorial/posting_values/posting_values.h"
 
 enum {
     ANSWER_WORDS_ITEM_ROOM = 64,
@@ -13,9 +13,8 @@ enum {
 };
 
 static void put_batch_byte(char *dst, uint16_t *used, char value) {
-    size_t next = (size_t)*used + 1u;
     dst[*used] = value;
-    (void)posting_values_narrow_u16(next, used);
+    (*used)++;
 }
 
 static void put_batch_u32(char *dst, uint16_t *used, uint32_t value) {
@@ -97,7 +96,7 @@ void answer_words_put_item(char dst[EDITORIAL_POSTING_TAIL_MAX], uint16_t *tail_
     size_t next_used = (size_t)used + POSTING_LINES_PERIOD_ID_SIGNS;
     if ((size_t)used + ANSWER_WORDS_ITEM_ROOM > EDITORIAL_POSTING_TAIL_MAX) return;
     posting_fields_format_hex(item->post_id, EDITORIAL_ID_BYTES, dst + used);
-    if (!posting_values_narrow_u16(next_used, &used)) return;
+    if (!core_narrow_u16(next_used, &used)) return;
     put_batch_byte(dst, &used, ' ');
     put_batch_byte(dst, &used, item->reason == POSTING_REASON_OK ? '1' : '0');
     put_batch_byte(dst, &used, ' ');

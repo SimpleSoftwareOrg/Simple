@@ -101,11 +101,11 @@ static uint32_t read_group(const recipes_ask_run *run) {
 
 void recipes_ask_list(const recipes_ask_run *run) {
     recipes_ask_listing listing = {.book = run->book};
-    uint64_t offset = 0;
+    uint64_t offset;
     recipes_ask_known(run, recipes_ask_list_keys, sizeof recipes_ask_list_keys / sizeof recipes_ask_list_keys[0]);
     listing.group = read_group(run);
-    (void)args_bool(run->reader, &missing_field, &listing.missing_only);
-    (void)args_u64(run->reader, &offset_field, &offset);
+    listing.missing_only = args_bool_or(run->reader, &missing_field, listing.missing_only);
+    offset = args_u64_or(run->reader, &offset_field, 0);
     if (recipes_ask_refused(run)) return;
     listing.offset = offset & UINT32_MAX;
     rows_reply reply = {.fill = fill_list, .subject = &listing, .fill_data = recipes_ask_fill_list_data,

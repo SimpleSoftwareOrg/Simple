@@ -35,7 +35,11 @@ static uint32_t put_page(const fmodel_call *call, fmodel_text *text, size_t limi
     for (uint32_t invoice = 1; invoice <= used_records(call); invoice++) {
         size_t mark = text->len;
         if (!state_waits(call, invoice)) continue;
-        if (seen++ < call->answered->offset) continue;
+        if (seen < call->answered->offset) {
+            seen++;
+            continue;
+        }
+        seen++;
         fmodel_put_invoice_line(text, call->world, invoice);
         if (text->len > limit) {
             text->len = mark;

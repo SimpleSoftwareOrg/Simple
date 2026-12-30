@@ -36,6 +36,7 @@ c_library(
     name = "bench",
     srcs = ["tests/drafting_bench.c"],
     headers = ["tests/drafting_bench.h", "tests/drafting_audit_helpers.h", "tests/drafting_history_helpers.h"],
+    deps = ["gate//rt:require"],
     exported_deps = [
         ":drafting",
         "//lib/rt/evtest:evtest",

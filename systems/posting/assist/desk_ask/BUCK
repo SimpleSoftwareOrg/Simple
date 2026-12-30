@@ -32,6 +32,7 @@ c_library(
     srcs = ["tests/desk_ask_bench.c"],
     headers = ["tests/desk_ask_bench.h"],
     deps = [
+        "gate//rt:require",
         "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evcat:evcat",
         "//lib/view/rows:rows",

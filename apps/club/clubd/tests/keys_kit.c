@@ -1,4 +1,5 @@
 #include "apps/club/clubd/tests/keys_kit.h"
+#include "lib/sim/testfit/testfit.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -119,7 +120,7 @@ static https_outcome kit_till(const keys_kit_net *net, const https_exchange *cal
 static https_outcome kit_turn_away(keys_kit_net *net, const https_exchange *call, https_reply *reply) {
     const bool wrong_key = net->refused != NULL && kit_has(call->wire->path, net->refused);
     net->turned_away++;
-    (void)kit_answer(call, reply, core_str_from_cstr(wrong_key || net->lost ? key_refused : net->wrong));
+    testfit_sure(kit_answer(call, reply, core_str_from_cstr(wrong_key || net->lost ? key_refused : net->wrong)) == HTTPS_ANSWERED);
     reply->status = wrong_key ? 401u : net->wrong != NULL && strstr(net->wrong, ":429,") != NULL ? 429u : 400u;
     return net->lost && !wrong_key ? HTTPS_TIMEOUT : HTTPS_ANSWERED;
 }
@@ -235,12 +236,11 @@ bool keys_kit_start_after_a_stop(void) {
     return club_disk_revive() && kit_begin();
 }
 
-static bool kit_reply_keep(uint32_t client) {
+static void kit_reply_keep(uint32_t client) {
     core_str_t answer = hostsim_body_of(&clubd_kit_sim, client);
     size_t len = answer.len < sizeof keys_kit_reply - 1u ? answer.len : sizeof keys_kit_reply - 1u;
     if (len > 0) memcpy(keys_kit_reply, answer.ptr, len);
     keys_kit_reply[len] = '\0';
-    return len > 0;
 }
 
 bool keys_kit_call_once(const char *token_name, const char *tool, const char *arguments) {
@@ -252,7 +252,9 @@ bool keys_kit_call_once(const char *token_name, const char *tool, const char *ar
     request.body = (core_str_t){kit_text, (size_t)written};
     clubd_kit_sim.client_count = 0;
     client = hostsim_post(&clubd_kit_sim, hostsim_now(&clubd_kit_sim), &request);
-    if (client == 0 || !clubd_kit_quiet() || !kit_reply_keep(client)) return false;
+    if (client == 0 || !clubd_kit_quiet()) return false;
+    kit_reply_keep(client);
+    if (keys_kit_reply[0] == '\0') return false;
     return strstr(keys_kit_reply, "\"isError\":true") == NULL && strstr(keys_kit_reply, "\"error\"") == NULL;
 }
 
@@ -301,7 +303,7 @@ uint16_t keys_kit_ask_page(const keys_kit_ask *ask) {
     client = hostsim_client_at(&clubd_kit_sim, hostsim_now(&clubd_kit_sim), kit_text, kit_text_len);
     if (!hostsim_client_keys(&clubd_kit_sim, client)) return 0;
     if (hostsim_run_for(&clubd_kit_sim, KEYS_KIT_SETTLE_MS) != HOSTSIM_RUNNING) return 0;
-    (void)kit_reply_keep(client);
+    kit_reply_keep(client);
     status = clubd_kit_status_of(client);
     if (!hostsim_client_end(&clubd_kit_sim, client, hostsim_now(&clubd_kit_sim))) return 0;
     return hostsim_run_for(&clubd_kit_sim, KEYS_KIT_SETTLE_MS) == HOSTSIM_RUNNING ? status : 0;

@@ -150,6 +150,7 @@ static void charge(mserve *driver, uint32_t away_ms) {
 static void turn_driver(void *self, const drv_turn *turn) {
     mserve *driver = self;
     if (driver == NULL || turn == NULL || driver->config.host == NULL) return;
+    driver->list_failed = false;
     if (turn->starts != driver->starts) mserve_restart(driver, turn->starts);
     mserve_flights_clear(driver);
     charge(driver, turn->away_ms);

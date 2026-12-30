@@ -45,24 +45,24 @@ static void ask_close_pos(const ask_close_run *run, books_monthend_set_device *r
 
 static bool ask_close_code(const ask_close_run *run, const char *name, int64_t least, core_str_t *code) {
     char wrong[48];
-    args_field field = {.name = name, .wrong = wrong, .low = least, .high = BOOKS_SERIAL_MAX};
+    args_field field = {.name = name, .low = least, .high = BOOKS_SERIAL_MAX};
     core_buf_t text;
     CORE_BUF_START(&text, wrong);
     core_buf_put_str(&text, core_str_from_cstr(name));
     core_buf_put_str(&text, core_str_from_cstr(": give 1 to 16 letters and digits."));
-    (void)core_buf_cstr(&text);
+    field.wrong = core_buf_cstr(&text);
     return argcode_device_code(run->reader, &field, code) == ARGS_GIVEN;
 }
 
 static bool ask_close_day(const ask_close_run *run, const char *name, bool empty_ok, int32_t *day) {
     char wrong[96];
-    args_field field = {.name = name, .wrong = wrong};
+    args_field field = {.name = name};
     core_str_t empty = {NULL, 0};
     core_buf_t text;
     CORE_BUF_START(&text, wrong);
     core_buf_put_str(&text, core_str_from_cstr(name));
     core_buf_put_str(&text, core_str_from_cstr(ask_close_day_text));
-    (void)core_buf_cstr(&text);
+    field.wrong = core_buf_cstr(&text);
     if (empty_ok && json_get_str(args_value(run->reader, name), &empty) && empty.len == 0u && !args_failing(run->reader)) {
         *day = 0;
         return true;
@@ -86,7 +86,7 @@ static void ask_close_codes(const ask_close_run *run, ask_close_device_wanted *w
 
 void ask_close_read_device(const ask_close_run *run, ask_close_device_wanted *wanted) {
     books_monthend_set_device *request = &wanted->request;
-    (void)ask_close_device(run, NULL, &request->device);
+    ask_close_device(run, NULL, &request->device);
     ask_close_label(run, request);
     ask_close_kinds(run, request);
     ask_close_pos(run, request);
@@ -100,7 +100,7 @@ void ask_close_set_device(const ask_close_run *run) {
                                         "pos_register", "serial", "fiscal_memory", "from_date", "to_date"};
     ask_close_device_wanted wanted;
     memset(&wanted, 0, sizeof wanted);
-    (void)ask_close_keys(run, names, sizeof names / sizeof names[0]);
+    ask_close_keys(run, names, sizeof names / sizeof names[0]);
     ask_close_read_device(run, &wanted);
     if (!ask_close_device_complete(run, &wanted) || ask_close_settled(run)) return;
     if (!ask_close_device_free(run, &wanted)) return;

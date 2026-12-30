@@ -12,6 +12,7 @@ bool view_report_fits(const rows *builder) {
 
 void view_report_page_start(view_report_run *run, size_t offset) {
     run->page.offset = offset;
+    run->page.head = rows_shown(run->builder);
     run->page.index = 0;
     run->page.shown = 0;
     run->page.not_shown = 0;

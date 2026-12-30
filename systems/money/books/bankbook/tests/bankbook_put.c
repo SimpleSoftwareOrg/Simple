@@ -47,7 +47,9 @@ books_bankbook_line_set bench_line_set(uint32_t index, bench_record *record) {
     memset(&line, 0, sizeof line);
     for (uint32_t place = 0; place < bankbook_bench_outputs(); place++) {
         if (bankbook_bench_kind(place) != BOOKS_BANKBOOK_LINE_SET) continue;
-        if (seen++ != index || !bankbook_bench_output_at(place, record)) continue;
+        uint32_t current = seen;
+        seen++;
+        if (current != index || !bankbook_bench_output_at(place, record)) continue;
         memcpy(&line, record->bytes, sizeof line);
         return line;
     }

@@ -23,6 +23,7 @@
 #include "lib/drv/rootsetup/rootkeypage.h"
 #include "lib/drv/rootsetup/rootkeystore.h"
 #include "lib/drv/rootsetup/rootsetting.h"
+#include "lib/drv/rootsetup/rootwatch.h"
 #include "lib/drv/rootslots/rootslots.h"
 #include "lib/drv/secrets/secrets.h"
 #include "lib/drv/socket/socket.h"
@@ -33,7 +34,7 @@
 #include "lib/mod/signin/catalog/signin_catalog.h"
 #include "lib/rt/evhost/evhost.h"
 
-enum { ROOT_EXIT_OK = 0, ROOT_EXIT_FAILED = 1, ROOT_EXIT_USAGE = 2, ROOT_EXIT_HOST = 3, ROOT_GOING = -1 };
+enum { ROOT_EXIT_OK = 0, ROOT_EXIT_FAILED = 1, ROOT_EXIT_USAGE = 2, ROOT_EXIT_HOST = 3, ROOT_EXIT_AGAIN = 4, ROOT_GOING = -1 };
 
 enum {
     ROOT_ORIGINS = 8,
@@ -225,6 +226,7 @@ typedef struct root_times {
     reqtime_line *pages;
     posix_fs_sys_t system;
     uint64_t noted[PAGESERVE_CONNECTIONS];
+    core_str_t application;
     uint64_t served_us;
     reqtime_kept told;
     bool running;
@@ -233,6 +235,18 @@ typedef struct root_times {
     char version[TIMELIFE_DIGITS];
     uint8_t reserved[5];
 } root_times;
+
+typedef struct root_watch {
+    const root_watch_plan *plan;
+    drv_inlet inlet;
+    uint64_t looked_ms;
+    bool again;
+    bool blind;
+    uint8_t reserved[6];
+    unsigned char held[ROOT_WATCH_BYTES];
+    _Alignas(8) unsigned char payload[ROOT_WATCH_BYTES];
+    _Alignas(ROOT_WATCH_ROOM_ALIGN) unsigned char room[ROOT_WATCH_ROOM_BYTES];
+} root_watch;
 
 struct root_memory;
 
@@ -257,6 +271,7 @@ typedef struct root_memory {
     root_vault vault;
     root_pages pages;
     root_times times;
+    root_watch watch;
     root_console console;
     root_crew crew;
     root_counter counter;

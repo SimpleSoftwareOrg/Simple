@@ -1,0 +1,10 @@
+[module."//systems/outside/d1/d1_sync:bench"]
+callbacks = [
+    "answer_call:answer",
+    "ev_fold.fold",
+]
+
+[module."//systems/outside/d1/d1_sync:fuzzkit"]
+callbacks = [
+    "ev_handler.handle",
+]

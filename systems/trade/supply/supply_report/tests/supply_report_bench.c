@@ -203,8 +203,7 @@ bool report_bench_refused_is(uint16_t tool, const char *arguments, const char *t
 }
 
 bool report_bench_silent_as(uint8_t caller, uint16_t tool, const char *arguments) {
-    (void)report_bench_ask_as(caller, tool, arguments);
-    return run.reserves == 0u && run.commits == 0u;
+    return !report_bench_ask_as(caller, tool, arguments)->replied && run.reserves == 0u && run.commits == 0u;
 }
 
 bool report_bench_silent(uint16_t tool, const char *arguments) {

@@ -59,10 +59,10 @@ static void people_ask_put_texts(unsigned char *tail, const people_ask_texts *te
 }
 
 void people_ask_list(const call_request *call, args_reader *reader, ev_out *out) {
-    bool include_removed = false;
+    bool include_removed;
     people_answered answered = {.call = *call, .outcome = PEOPLE_OUTCOME_READ};
     args_known(reader, &people_ask_list_keys);
-    (void)args_bool(reader, &people_ask_include_removed_field, &include_removed);
+    include_removed = args_bool_or(reader, &people_ask_include_removed_field, false);
     if (args_failing(reader)) {
         people_ask_refuse(call, reader, out);
         return;
@@ -85,9 +85,9 @@ static void people_ask_send_add(const call_request *call, const people_ask_texts
 void people_ask_add(const call_request *call, args_reader *reader, ev_out *out) {
     people_ask_texts texts = {.name = {NULL, 0}, .email = {NULL, 0}};
     args_known(reader, &people_ask_add_keys);
-    (void)argtext_person_name(reader, &people_ask_name_required, &texts.name);
-    (void)argtext_person_email(reader, &people_ask_email_field, &texts.email);
-    if (args_failing(reader)) {
+    args_rc named = argtext_person_name(reader, &people_ask_name_required, &texts.name);
+    args_rc mailed = argtext_person_email(reader, &people_ask_email_field, &texts.email);
+    if (named != ARGS_GIVEN || mailed == ARGS_FAILED || args_failing(reader)) {
         people_ask_refuse(call, reader, out);
         return;
     }

@@ -27,7 +27,7 @@ bool core_parse_u64(core_str_t s, uint64_t *out) {
     return true;
 }
 
-int core_parse_hex_nibble(char c) {
+int32_t core_parse_hex_nibble(char c) {
     unsigned char u = (unsigned char)c;
     if (u >= '0' && u <= '9') {
         return (int)(u - '0');
@@ -42,8 +42,9 @@ int core_parse_hex_nibble(char c) {
 }
 
 char core_ascii_lower(char c) {
-    if (c >= 'A' && c <= 'Z') {
-        return (c - 'A' + 'a') & INT8_MAX;
+    unsigned char byte = (unsigned char)c;
+    if (core_ascii_capital(byte)) {
+        return (byte - 'A' + 'a') & INT8_MAX;
     }
     return c;
 }

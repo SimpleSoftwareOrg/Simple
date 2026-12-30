@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/base/core/hex.h"
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/parse.h"
 #include "lib/base/core/units.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
@@ -138,7 +139,7 @@ void posting_view_buf_part_end(posting_view_buf *buf) {
     open = parts->open;
     parts->open = POSTING_PART_NONE;
     if (open == POSTING_PART_NONE || open >= POSTING_PARTS) return;
-    if (buf->overflow || !posting_view_narrow_u32(buf->used, &pos)) return;
+    if (buf->overflow || !core_narrow_u32(buf->used, &pos)) return;
     parts->spans[open].end = pos >= parts->spans[open].start ? pos : parts->spans[open].start;
 }
 
@@ -188,7 +189,7 @@ void posting_view_buf_part(posting_view_buf *buf, posting_part part, const char 
         if (part != POSTING_PART_OTHER) buf->parts->twice |= 1u << (uint32_t)part;
         return;
     }
-    if (!posting_view_narrow_u32(buf->used, &pos)) return;
+    if (!core_narrow_u32(buf->used, &pos)) return;
     buf->parts->spans[part] = (posting_part_span){.start = pos, .end = pos};
     buf->parts->open = posting_lines_part_byte((uint32_t)part);
 }
@@ -199,7 +200,7 @@ core_str_t posting_view_buf_part_of(const posting_view_buf *buf, posting_part pa
     if (buf == NULL || buf->parts == NULL || buf->data == NULL || buf->overflow) return (core_str_t){NULL, 0};
     if (!posting_lines_part_valid(part)) return (core_str_t){NULL, 0};
     span = buf->parts->spans[part];
-    if ((uint32_t)buf->parts->open == (uint32_t)part && posting_view_narrow_u32(buf->used, &limit)) {
+    if ((uint32_t)buf->parts->open == (uint32_t)part && core_narrow_u32(buf->used, &limit)) {
         span.end = limit >= span.start ? limit : span.start;
     }
     if (!posting_lines_span_inside(span, buf->used)) return (core_str_t){NULL, 0};

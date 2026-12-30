@@ -27,7 +27,6 @@ c_library(
     name = "bench",
     srcs = ["tests/notice_send_bench.c"],
     headers = ["tests/notice_send_bench.h"],
-    deps = ["//systems/posting/editorial/posting_values:posting_values"],
     exported_deps = [
         ":notice_send",
         "//lib/mod/clock/catalog:catalog",

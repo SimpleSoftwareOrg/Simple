@@ -181,9 +181,7 @@ uint32_t hand_matrix_run_cell(const hand_matrix_cell *cell, hand_matrix_tally *t
     uint32_t expected = run_expected_faults(cell, known, known_count, &has_known);
     uint32_t faults = run_play_moments(cell);
     if (run_should_follow(cell) && cell->back_when != HAND_BACK_NEVER) {
-        uint32_t before_follow = faults;
-        (void)hand_matrix_follow_alert(&run_world, &run_snap, &faults);
-        if (faults != before_follow) run_dump(cell, "follow", faults);
+        if (!hand_matrix_follow_alert(&run_world, &run_snap, &faults)) run_dump(cell, "follow", faults);
     }
     tally->played += 1u;
     if (faults == 0u) tally->clean += 1u;

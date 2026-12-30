@@ -231,7 +231,25 @@ static void t_open_means_new_to_in_progress(ctest_t *test) {
     CHECK_EQ_U64(test, REQUESTS_ALL_STATUSES, 0x1FE);
 }
 
+static void t_the_counts_are_the_totals_of_the_lists(ctest_t *test) {
+    requests_filter planned = {.statuses = 1u << FEEDBACK_STATUS_PLANNED};
+    requests_page page = {0, 0, 0};
+    CHECK(test, start());
+    add_history();
+    add_comments();
+    CHECK_EQ_U64(test, requests_match_count(requests_bench_book(), NULL), 5);
+    CHECK_EQ_U64(test, requests_list(requests_bench_book(), &planned, NULL, &page), 0);
+    CHECK_EQ_U64(test, requests_match_count(requests_bench_book(), &planned), page.total);
+    CHECK_EQ_U64(test, requests_change_count(requests_bench_book(), 1), 3);
+    CHECK_EQ_U64(test, requests_change_count(requests_bench_book(), 9), 0);
+    CHECK_EQ_U64(test, requests_comment_count(requests_bench_book(), 1), 3);
+    CHECK_EQ_U64(test, requests_comment_count(requests_bench_book(), 2), 1);
+    CHECK_EQ_U64(test, requests_comment_count(requests_bench_book(), 4), 0);
+    CHECK_EQ_U64(test, requests_match_count(NULL, NULL) + requests_change_count(NULL, 1) + requests_comment_count(NULL, 1), 0);
+}
+
 CTEST_SUITE("requests_select",
+            {"the_counts_are_the_totals_of_the_lists", t_the_counts_are_the_totals_of_the_lists},
             {"list_orders_by_status_time_then_id", t_list_orders_by_status_time_then_id},
             {"list_filters_by_author_kind_and_status", t_list_filters_by_author_kind_and_status},
             {"list_open_statuses_leave_out_finished_requests", t_list_open_statuses_leave_out_finished_requests},

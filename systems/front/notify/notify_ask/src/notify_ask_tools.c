@@ -56,8 +56,10 @@ static const args_field notify_ask_note_field = {.name = "note", .missing = NULL
 static void notify_ask_dates(const notify_ask_run *run, notify_answered *answered) {
     int32_t from_day = NOTIFY_ASK_NO_LOWER_DAY;
     int32_t to_day = NOTIFY_ASK_NO_UPPER_DAY;
-    (void)argday_day_2000(run->reader, &notify_ask_from_field, &from_day);
-    (void)argday_day_2000(run->reader, &notify_ask_to_field, &to_day);
+    if (argday_day_2000(run->reader, &notify_ask_from_field, &from_day) == ARGS_FAILED ||
+        argday_day_2000(run->reader, &notify_ask_to_field, &to_day) == ARGS_FAILED) {
+        return;
+    }
     if (!args_failing(run->reader) && to_day < from_day) args_fail(run->reader, "to_date: must not be before from_date.");
     answered->from_day = from_day;
     answered->to_day = to_day;
@@ -115,8 +117,7 @@ void notify_ask_mark(const notify_ask_run *run) {
         alerts_get(run->list, notification) == NULL) {
         notify_ask_unknown(run, notification);
     }
-    (void)argtext_printable(run->reader, &notify_ask_note_field, &note);
-    if (args_failing(run->reader)) {
+    if (argtext_printable(run->reader, &notify_ask_note_field, &note) == ARGS_FAILED || args_failing(run->reader)) {
         notify_ask_refuse(run);
         return;
     }

@@ -65,7 +65,7 @@ desk_app_rc desk_root_open_ctl(desk_root_world *world, desk_app *app, desk_ctl_s
     desk_root_ctl_bind_settings(world, ctl, settings);
     desk_root_ctl_bind_status_spool(world, app, ctl, settings);
     desk_ctl_init(ctl, app);
-    if (ctl->has_settings != 0u) (void)desk_ctl_settings_load(app, ctl, true);
+    if (ctl->has_settings != 0u) desk_ctl_settings_load(app, ctl, true);
     return DESK_APP_OK;
 }
 
@@ -146,19 +146,15 @@ static int32_t desk_root_emit_status(desk_root_world *world, desk_ctl_status_io 
 int32_t desk_root_cmd_status(desk_root_world *world, const desk_root_settings *settings,
                              desk_ctl_status_io *io_buf) {
     core_buf_t out;
+    core_str_t text = {NULL, 0u};
     size_t got = 0u;
     bool running;
     int64_t now_sec;
     if (world == NULL || settings == NULL || io_buf == NULL) return DESK_ROOT_EXIT_FAILED;
     if (!core_buf_init(&out, io_buf->out, sizeof io_buf->out)) return DESK_ROOT_EXIT_FAILED;
     now_sec = desk_root_status_now_sec(world);
-    if (!desk_root_read_status_file(world, settings, io_buf, &got)) {
-        (void)desk_ctl_eval_status_text((core_str_t){NULL, 0u}, -1, settings->status_max_age_s, &out);
-        desk_root_append_net_status(world, settings, now_sec, &out);
-        return desk_root_emit_status(world, io_buf, &out, false);
-    }
-    running = desk_ctl_eval_status_text((core_str_t){io_buf->raw, got}, now_sec,
-                                        settings->status_max_age_s, &out);
+    if (desk_root_read_status_file(world, settings, io_buf, &got)) text = (core_str_t){io_buf->raw, got};
+    running = desk_ctl_eval_status_text(text, now_sec, settings->status_max_age_s, &out);
     desk_root_append_net_status(world, settings, now_sec, &out);
     return desk_root_emit_status(world, io_buf, &out, running);
 }

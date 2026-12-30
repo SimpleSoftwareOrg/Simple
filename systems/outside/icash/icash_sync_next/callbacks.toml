@@ -1,0 +1,4 @@
+[module."//systems/outside/icash/icash_sync_next:icash_sync_next"]
+callbacks = [
+    "fetched_as:settles",
+]

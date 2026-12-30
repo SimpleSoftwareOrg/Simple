@@ -20,6 +20,7 @@ function makeElement(tagName) {
     classList: {
       add(name) { classes.add(name); },
       remove(name) { classes.delete(name); },
+      toggle(name, on) { if (on) classes.add(name); else classes.delete(name); },
       contains(name) { return classes.has(name); },
       toggle(name, on) { return on ? classes.add(name) : classes.delete(name); },
     },
@@ -501,6 +502,40 @@ async function testAListOfATryStaysInTheTry(source) {
   assert.deepEqual(asked, ["/posts?try=7", "/posts?after=posts.b1,try=7", "/posts?try=7"]);
 }
 
+async function testChartsThatDoNotLoadComeAsText(source) {
+  const harness = makeHarness(source);
+  await harness.flush();
+  assert.ok(harness.looks.length === 1 && harness.looks[0].includes("&charts=1"));
+  harness.send({ type: "package", catalog: "io.github.simplesoftwareorg.jui.chart.v1", loaded: false, reason: "fetch" });
+  await harness.flush();
+  assert.ok(harness.looks.length === 2 && !harness.looks[1].includes("&charts=") && harness.looks[1].includes("&trouble=8"));
+  assert.notEqual(harness.elements.get("notice-link").textContent, "Load again");
+  harness.sendAction({ name: "_again" });
+  await harness.flush();
+  assert.ok(harness.looks.length === 3 && !harness.looks[2].includes("&charts=") && !harness.looks[2].includes("&trouble="));
+  harness.send({ type: "package", catalog: "io.github.simplesoftwareorg.jui.table.v1", loaded: false, reason: "fetch" });
+  await harness.flush();
+  assert.equal(harness.looks.length, 3);
+  assert.equal(harness.elements.get("notice-link").textContent, "Load again");
+}
+
+async function testAServerThatDoesNotKnowChartsIsAskedWithout(source) {
+  const harness = makeHarness(source);
+  await harness.flush();
+  const asked = [];
+  harness.setFetch(async (target) => {
+    asked.push(String(target));
+    const good = !String(target).includes("&charts=");
+    return {
+      type: "basic", ok: good, status: good ? 200 : 400, redirected: false, headers: { get: () => "text/plain; charset=utf-8" },
+      text: async () => (good ? makeLookBody("/posts", "p1", "1111111111111111", "12:00") : ""),
+    };
+  });
+  harness.sendAction({ name: "_again" });
+  await harness.flush();
+  assert.ok(asked.length === 2 && asked[0].includes("&charts=1") && !asked[1].includes("&charts="), `${asked}`);
+}
+
 export async function runAll(source = scriptSource) {
   await testValidNumbers(source);
   await testInvalidNumbersFallBackToHex(source);
@@ -511,9 +546,11 @@ export async function runAll(source = scriptSource) {
   await testLinksGoToEveryAddressOfOurs(source);
   await testKeptScreensAreSeenWithoutReload(source);
   await testAListOfATryStaysInTheTry(source);
+  await testChartsThatDoNotLoadComeAsText(source);
+  await testAServerThatDoesNotKnowChartsIsAskedWithout(source);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   await runAll();
-  console.log("club_js_press_test: all 10 checks passed");
+  console.log("club_js_press_test: all 12 checks passed");
 }

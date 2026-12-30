@@ -52,7 +52,9 @@ typedef struct contracts_peek_run {
     const contracts_pick *pick;
     const contracts_item *after;
     contracts_item *result;
-    int64_t low, reach;
+    int64_t low;
+    shifts_person_shift last;
+    bool paged;
     bool found;
 } contracts_peek_run;
 
@@ -99,7 +101,7 @@ __attribute__((warn_unused_result)) bool contracts_emit_contract_set(ev_out *out
 __attribute__((warn_unused_result)) bool contracts_emit_role_set(ev_out *out, const staff_role *event);
 __attribute__((warn_unused_result)) bool contracts_emit_approved(ev_out *out, const staff_approval *event);
 __attribute__((warn_unused_result)) bool contracts_emit_rejected(ev_out *out, const staff_contract_refusal *event);
-__attribute__((warn_unused_result)) bool contracts_emit_answered(ev_out *out, const staff_answered_records *event);
+void contracts_emit_answered(ev_out *out, const staff_answered_records *event);
 __attribute__((warn_unused_result)) unsigned char *contracts_emit_planned(ev_out *out, const staff_planned *event, uint32_t tail_bytes);
 
 void contracts_on_put(const ev_view *view, const ev_head *head, const staff_put_contract *event, ev_out *out);
@@ -139,8 +141,8 @@ __attribute__((warn_unused_result)) bool contracts_row_before(const staff_schedu
 __attribute__((warn_unused_result)) uint64_t contracts_hash_start(void);
 __attribute__((warn_unused_result)) uint64_t contracts_hash_row(uint64_t hash, const staff_schedule_row *row);
 
-__attribute__((warn_unused_result)) bool contracts_refuse(ev_out *out, const contracts_request *request, const contracts_result *result);
-__attribute__((warn_unused_result)) bool contracts_answer(ev_out *out, const contracts_request *request, const contracts_result *result);
+void contracts_refuse(ev_out *out, const contracts_request *request, const contracts_result *result);
+void contracts_answer(ev_out *out, const contracts_request *request, const contracts_result *result);
 __attribute__((warn_unused_result)) staff_contract contracts_contract_of_request(const staff_put_contract *event);
 
 __attribute__((warn_unused_result)) uint32_t contracts_next_person(const shifts_roster *roster, uint32_t after);
@@ -151,7 +153,7 @@ void contracts_walk_weeks(const contracts_walk *walk, uint32_t person);
 void contracts_walk_periods(const contracts_walk *walk);
 void contracts_walk_months(const contracts_walk *walk);
 __attribute__((warn_unused_result)) bool contracts_next_shift(const contracts_pick *pick, const contracts_item *after, contracts_item *out);
-__attribute__((warn_unused_result)) size_t contracts_peek(contracts_peek_run *run);
-__attribute__((warn_unused_result)) size_t contracts_peek_choose(contracts_peek_run *run, const shifts_person_shift *seen, size_t count);
+__attribute__((warn_unused_result)) bool contracts_peek(contracts_peek_run *run);
+__attribute__((warn_unused_result)) bool contracts_peek_choose(contracts_peek_run *run, const shifts_person_shift *seen, size_t count);
 
 #endif

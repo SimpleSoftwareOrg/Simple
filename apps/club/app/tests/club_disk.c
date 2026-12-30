@@ -1,6 +1,7 @@
 #include <stddef.h>
 
 #include "apps/club/app/tests/club_disk.h"
+#include "lib/sim/testfit/testfit.h"
 
 static simfs_t disk;
 static uint64_t disk_bytes;
@@ -47,11 +48,11 @@ void club_disk_room(uint64_t free_bytes) {
     simfs_fault_t fault = {.kind = SIMFS_FAULT_NO_SPACE, .arg = 0};
     club_disk_room_back();
     fault.arg = disk_bytes - free_now() + free_bytes;
-    (void)simfs_fault(&disk, &fault);
+    testfit_sure(simfs_fault(&disk, &fault));
 }
 
 void club_disk_room_back(void) {
-    (void)simfs_fault(&disk, &(simfs_fault_t){.kind = SIMFS_FAULT_NONE, .arg = 0});
+    testfit_sure(simfs_fault(&disk, &(simfs_fault_t){.kind = SIMFS_FAULT_NONE, .arg = 0}));
 }
 
 bool club_disk_revive(void) {

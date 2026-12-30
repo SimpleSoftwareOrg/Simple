@@ -1,6 +1,7 @@
 #ifndef LIB_VIEW_SCREENDOC_SRC_SCREENDOC_INTERNAL_H
 #define LIB_VIEW_SCREENDOC_SRC_SCREENDOC_INTERNAL_H
 
+#include "lib/view/screendoc/chart/screendoc_chart.h"
 #include "lib/view/screendoc/compute/screendoc_compute.h"
 #include "lib/view/screendoc/screendoc.h"
 

@@ -91,7 +91,7 @@ if "fuzz-plan" not in jobs["fuzz"].get("needs", []) or "always()" in str(jobs["f
 for name in ("test", "fuzz"):
     if jobs[name]["strategy"].get("fail-fast") != "${{ github.event_name == 'merge_group' }}":
         bad.append(f"{name} must cancel its other legs on a failure in merge groups only")
-outside = {"supersede", "timings", "ci-green", "promote", "deploy", "deploy-again", "deploy-fallback", "main-red"} | {name for name in jobs if name.startswith("stop-")}
+outside = {"supersede", "timings", "ci-green", "promote", "deploy", "deploy-again", "deploy-fallback", "club-app", "club-app-main", "club-app-missing", "main-red"} | {name for name in jobs if name.startswith("stop-")}
 if set(jobs) - outside != set(jobs["ci-green"]["needs"]):
     bad.append(f"ci green must need every job but {' '.join(sorted(outside))}: {' '.join(sorted((set(jobs) - outside) ^ set(jobs['ci-green']['needs'])))}")
 for name, job in jobs.items():
@@ -278,11 +278,12 @@ for event, switch, number, legs in (("pull_request", "", 100, 8), ("pull_request
     with tempfile.TemporaryDirectory() as work:
         os.makedirs(os.path.join(work, ".github/ci"))
         output, stub = os.path.join(work, "output"), os.path.join(work, ".github/ci/plan.sh")
-        planned = json.dumps({"include": [{"mode": "san", "shard": leg + 1} for leg in range(legs)]})
+        planned = json.dumps({"include": [{"mode": "san", "shard": leg + 1, "packages": f"simple//a:{leg}"} for leg in range(legs)]})
         with open(stub, "w") as file:
             file.write(f"#!/bin/sh\necho '{planned}'\n")
         os.chmod(stub, 0o755)
         os.symlink(os.path.join(root, ".github/ci/places.sh"), os.path.join(work, ".github/ci/places.sh")) # without a token: the order of places
+        os.symlink(os.path.join(root, ".github/ci/pack.sh"), os.path.join(work, ".github/ci/pack.sh"))
         os.makedirs(os.path.join(work, "select"))
         for name, text in (("scope", "some" if legs else "none"), ("release", "a\n" if legs else ""), ("san", "")):
             with open(os.path.join(work, "select", name), "w") as file:
@@ -292,6 +293,10 @@ for event, switch, number, legs in (("pull_request", "", 100, 8), ("pull_request
                    SHARDS=width["shards"], TESTS=width["tests"], FROM=width["from"], MANY=width["many"], STEP=width["step"], LENT=width["lent"])
         subprocess.run(["bash", "-euo", "pipefail", "-c", script], cwd=work, env=env, check=True)
         out = dict(line.split("=", 1) for line in open(output).read().splitlines())
+    for leg in json.loads(out["matrix"])["include"]: # what a test job is given must be what pack.sh unpacks there
+        done = subprocess.run([os.path.join(root, ".github/ci/pack.sh"), "-d"], input=leg["packages"], capture_output=True, text=True)
+        if done.stdout != f"simple//a:{leg['shard'] - 1}\n":
+            bad.append(f"{event} run {number}: the list of test job {leg['shard']} is not handed on by pack.sh")
     own = (QUEUE if event in ("merge_group", "push") else OTHERS)[switch]
     place = lambda leg: own[(number * int(width["step"]) + leg) % len(own)]
     taken = [leg["place"] for leg in json.loads(out["matrix"])["include"]]

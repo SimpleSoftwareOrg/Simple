@@ -54,7 +54,7 @@ void loopsys_init(loopsys *system, char *const *environment);
 __attribute__((warn_unused_result)) bool loopsys_open(loopsys *system, const char *home);
 void loopsys_close(loopsys *system);
 __attribute__((warn_unused_result)) bool loopsys_lock(loopsys *system);
-void loopsys_catch_signals(void);
+__attribute__((warn_unused_result)) bool loopsys_catch_signals(void);
 __attribute__((warn_unused_result)) bool loopsys_is_beside(int32_t count, char *const *words);
 __attribute__((warn_unused_result)) int32_t loopsys_clear_here(loopsys *system, char *const *words);
 __attribute__((warn_unused_result)) bool loopsys_run(void *context, const loopcommand *command, loopworld_answer *answer);

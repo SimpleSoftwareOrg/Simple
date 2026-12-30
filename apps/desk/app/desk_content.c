@@ -1,13 +1,5 @@
-#include <string.h>
-
 #include "apps/desk/app/desk_app.h"
-
-static uint32_t desk_content_u32_of(size_t value) {
-    uint32_t out = 0u;
-    size_t clamped = value > UINT32_MAX ? UINT32_MAX : value;
-    memcpy(&out, &clamped, sizeof out);
-    return out;
-}
+#include "lib/base/core/narrow.h"
 
 static bool desk_content_state_of(desk_app *app, const content_bind_state **out_state) {
     uint32_t state_bytes = 0u;
@@ -60,7 +52,7 @@ bool desk_content_decode(desk_app *app, const desk_content_query *query,
     if (!cbind_parse_reply((core_str_t){(const char *)envelope_ptr, envelope_bytes}, work, work_bytes, &parsed) ||
         !desk_content_parsed_ok(&parsed)) return false;
     *out_ptr = (const unsigned char *)parsed.text.ptr;
-    *out_bytes = desk_content_u32_of(parsed.text.len);
+    *out_bytes = core_at_most_u32(parsed.text.len, UINT32_MAX);
     return true;
 }
 

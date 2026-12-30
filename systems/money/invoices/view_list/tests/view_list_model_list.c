@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/euro/euro.h"
 #include "lib/sim/testfit/testfit.h"
 #include "systems/money/invoices/view_list/tests/view_list_model.h"
@@ -23,14 +24,12 @@ typedef struct list_totals {
     model_group table[MODEL_GROUPS];
 } list_totals;
 
-static char fold(char letter) {
-    return letter >= 'A' && letter <= 'Z' ? testfit_ascii(letter + 32) : letter;
-}
-
 static bool contains(core_str_t text, core_str_t part) {
     for (size_t offset = 0; offset + part.len <= text.len; offset++) {
         size_t position = 0;
-        while (position < part.len && fold(text.ptr[offset + position]) == fold(part.ptr[position])) position++;
+        while (position < part.len && core_ascii_lower(text.ptr[offset + position]) == core_ascii_lower(part.ptr[position])) {
+            position++;
+        }
         if (position == part.len) return true;
     }
     return false;
@@ -38,7 +37,7 @@ static bool contains(core_str_t text, core_str_t part) {
 
 static bool digits_only(core_str_t text) {
     for (size_t position = 0; position < text.len; position++) {
-        if (text.ptr[position] < '0' || text.ptr[position] > '9') return false;
+        if (!core_ascii_digit((unsigned char)text.ptr[position])) return false;
     }
     return true;
 }
@@ -163,15 +162,7 @@ static void put_totals(model_text *text, const model_world *world, const list_fi
     view_list_model_put(text, ".\n");
 }
 
-static void put_header(model_text *text, const list_filter *filter, uint32_t matched) {
-    static const char *const ones[] = {"", "unpaid invoice", "paid invoice", "file", "invoice with problems"};
-    static const char *const manys[] = {"", "unpaid invoices", "paid invoices", "files", "invoices with problems"};
-    if (matched == 0) {
-        view_list_model_put(text, "No ");
-        view_list_model_put(text, manys[filter->status]);
-    } else {
-        model_put_count(text, matched, ones[filter->status], manys[filter->status]);
-    }
+static void put_header_filters(model_text *text, const list_filter *filter) {
     if (filter->from_day != 0) {
         view_list_model_put(text, " from ");
         model_put_date(text, filter->from_day);
@@ -185,6 +176,18 @@ static void put_header(model_text *text, const list_filter *filter, uint32_t mat
         view_list_model_put_str(text, filter->supplier);
         view_list_model_put(text, "\"");
     }
+}
+
+static void put_header(model_text *text, const list_filter *filter, uint32_t matched) {
+    static const char *const ones[] = {"", "unpaid invoice", "paid invoice", "file", "invoice with problems"};
+    static const char *const manys[] = {"", "unpaid invoices", "paid invoices", "files", "invoices with problems"};
+    if (matched == 0) {
+        view_list_model_put(text, "No ");
+        view_list_model_put(text, manys[filter->status]);
+    } else {
+        model_put_count(text, matched, ones[filter->status], manys[filter->status]);
+    }
+    put_header_filters(text, filter);
     view_list_model_put(text, ".\n");
 }
 
@@ -214,19 +217,29 @@ static int64_t page_limit(const list_run *run) {
     return (int64_t)MODEL_BUDGET - 128 - reserve - (int64_t)warning_length(run->call->world);
 }
 
+static bool put_page_line(model_text *text, const list_run *run, uint32_t invoice, int64_t limit) {
+    size_t before = text->len;
+    model_put_invoice_line(text, run->call->world, invoice);
+    if ((int64_t)text->len > limit) {
+        text->len = before;
+        return false;
+    }
+    return true;
+}
+
 static uint64_t put_page(model_text *text, const list_run *run) {
     int64_t limit = page_limit(run);
     uint64_t index = 0;
     uint64_t shown = 0;
     for (uint32_t invoice = 1; invoice <= money_invoices_count(run->call->world->invoices); invoice++) {
-        size_t before = text->len;
         if (run->call->answered->offset >= run->totals->matched) break;
-        if (!wanted(run->call->world, &run->filter, invoice) || index++ < run->call->answered->offset) continue;
-        model_put_invoice_line(text, run->call->world, invoice);
-        if ((int64_t)text->len > limit) {
-            text->len = before;
-            break;
+        if (!wanted(run->call->world, &run->filter, invoice)) continue;
+        if (index < run->call->answered->offset) {
+            index++;
+            continue;
         }
+        index++;
+        if (!put_page_line(text, run, invoice, limit)) break;
         shown++;
     }
     return shown;

@@ -19,20 +19,24 @@ static uint32_t said_room;
 
 static const fill_list *const every_list[] = {&fill_venue, &fill_money, &fill_trade, &fill_posting, &fill_house, &fill_others};
 
-static bool collect(void *context, bool error, core_str_t text) {
+static bool collect(void *context, core_str_t text) {
     (void)context;
     if (said_count == said_room || text.len >= CLUBD_STATUS_LINE_BYTES) return false;
     memcpy(said[said_count], text.ptr, text.len);
     said[said_count++][text.len] = '\0';
-    said_errors += error ? 1u : 0u;
     return true;
+}
+
+static void collect_line(void *context, clubd_line *line) {
+    line->lost = !collect(context, line->text);
+    if (line->error && !line->lost) said_errors++;
 }
 
 static clubd_status_sink fresh_sink(uint32_t lines) {
     said_count = 0;
     said_errors = 0;
     said_room = lines;
-    return (clubd_status_sink){NULL, collect};
+    return (clubd_status_sink){NULL, collect_line};
 }
 
 static uint32_t count_lines(const char *text) {
@@ -108,6 +112,23 @@ static void t_percents_of_the_places(ctest_t *test) {
     CHECK_EQ_U64(test, fill_percent(&most, UINT32_MAX), 100);
     CHECK_EQ_U64(test, fill_percent(&lost, 0), 0);
     CHECK_EQ_U64(test, fill_percent(&lost, 1), 0);
+}
+
+static void t_one_byte_makes_a_place_used(ctest_t *test) {
+    static const uint32_t widths[] = {1, 2, 24};
+    unsigned char state[48];
+    for (size_t width = 0; width < sizeof widths / sizeof widths[0]; width++) {
+        const fill_table places = {.entry_bytes = widths[width], .room = sizeof state, .kind = FILL_PLACES};
+        memset(state, 0, sizeof state);
+        CHECK_EQ_U64(test, fill_used(&places, state), 0);
+        for (uint32_t at_byte = 0; at_byte < sizeof state; at_byte++) {
+            state[at_byte] = 1;
+            CHECK_EQ_U64(test, fill_used(&places, state), 1);
+            state[at_byte] = 0;
+        }
+        memset(state, 1, sizeof state);
+        CHECK_EQ_U64(test, fill_used(&places, state), fill_places(&places));
+    }
 }
 
 static void t_a_counter_is_a_number_of_four_bytes(ctest_t *test) {
@@ -196,6 +217,7 @@ static void t_without_files_or_a_plan_nothing_is_said(ctest_t *test) {
 CTEST_SUITE("fill", {"an_entry_counts_when_one_byte_of_it_is_set", t_an_entry_counts_when_one_byte_of_it_is_set},
             {"an_event_that_is_over_has_no_part_in_the_coming_ones", t_an_event_that_is_over_has_no_part_in_the_coming_ones},
             {"percents_of_the_places", t_percents_of_the_places},
+            {"one_byte_makes_a_place_used", t_one_byte_makes_a_place_used},
             {"a_counter_is_a_number_of_four_bytes", t_a_counter_is_a_number_of_four_bytes},
             {"every_table_is_found_in_a_club_and_one_line_each", t_every_table_is_found_in_a_club_and_one_line_each},
             {"a_table_over_the_mark_is_named_and_counted", t_a_table_over_the_mark_is_named_and_counted},

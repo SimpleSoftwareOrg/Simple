@@ -17,7 +17,7 @@ static const char g_upper_hex[] = "0123456789ABCDEF";
 
 static uint16_t g_bounds[CREDPAIR_TEXT_MAX + 1];
 static size_t g_bound_count;
-static int g_symbols[CRED_PLAIN_TEXT_MAX];
+static int32_t g_symbols[CRED_PLAIN_TEXT_MAX];
 static char g_body[BODY_ROOM];
 
 core_str_t credpair_secret(const credpair *pair) {
@@ -53,7 +53,8 @@ static void build_text(credpair *pair, const uint8_t *data, size_t count, const 
         }
         memcpy(pair->text + pair->text_len, token, length);
         pair->text_len += length;
-        g_bounds[g_bound_count++] = testfit_u16(pair->text_len);
+        g_bounds[g_bound_count] = testfit_u16(pair->text_len);
+        g_bound_count++;
     }
 }
 
@@ -104,8 +105,8 @@ void credpair_build(credpair *pair, const uint8_t *data, size_t size) {
     splice_pair(pair, data);
 }
 
-static int hex_value(char symbol) {
-    char lower = symbol >= 'A' && symbol <= 'F' ? testfit_ascii(symbol + ('a' - 'A')) : symbol;
+static int hex_value(int symbol) {
+    int lower = symbol >= 'A' && symbol <= 'F' ? symbol + ('a' - 'A') : symbol;
     const char *found = lower != '\0' ? strchr(g_lower_hex, lower) : NULL;
     return found == NULL ? NO_SYMBOL : testfit_signed_i32(found - g_lower_hex);
 }
@@ -117,8 +118,8 @@ static int simple_escape(char kind) {
 static size_t hex_digits_at(core_str_t text, size_t from, unsigned *value) {
     size_t digits = 0;
     *value = 0;
-    while (digits < HEX_DIGITS && from + digits < text.len && hex_value(text.ptr[from + digits]) >= 0) {
-        *value = *value * 16 + (unsigned)hex_value(text.ptr[from + digits]);
+    while (digits < HEX_DIGITS && from + digits < text.len && hex_value((unsigned char)text.ptr[from + digits]) >= 0) {
+        *value = *value * 16 + (unsigned)hex_value((unsigned char)text.ptr[from + digits]);
         digits++;
     }
     return digits;
@@ -166,12 +167,12 @@ static bool run_from(size_t count, size_t position, core_str_t secret, size_t fr
     bool decimal = true;
     bool hex = true;
     for (size_t length = 0; position + length < count && from + length < secret.len; length++) {
-        int symbol = g_symbols[position + length];
+        int32_t symbol = g_symbols[position + length];
         if (symbol != (unsigned char)secret.ptr[from + length]) {
             return false;
         }
         decimal = decimal && symbol >= '0' && symbol <= '9';
-        hex = hex && hex_value((char)symbol) >= 0;
+        hex = hex && hex_value(symbol) >= 0;
         if (length + 1 >= class_minimum(decimal, hex)) {
             return true;
         }

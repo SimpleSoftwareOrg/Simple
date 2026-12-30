@@ -1,9 +1,9 @@
 #include "lib/base/core/hex.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/jdom/jdom.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/editorial/form_setup/src/form_setup_internal.h"
 #include "systems/posting/editorial/posting_out/posting_out.h"
-#include "systems/posting/editorial/posting_values/posting_values.h"
 
 static const char *const ACCOUNT_KEYS[3] = {"kind", "channel", "enabled"};
 
@@ -16,7 +16,7 @@ static const char *form_setup_account_shape(const form_setup_run *run, editorial
     const json_value_t *enabled = args_value(&run->args, "enabled");
     uint64_t channel = 0u;
     bool is_test = false;
-    if (form_setup_number(run, &channels, &channel) != FORM_SETUP_GIVEN || !posting_values_narrow_u8(channel, &item->channel)) {
+    if (form_setup_number(run, &channels, &channel) != FORM_SETUP_GIVEN || !core_narrow_u8(channel, &item->channel)) {
         return "Refused: channel must be 1..16.\n";
     }
     if (!form_setup_only(run, ACCOUNT_KEYS, sizeof ACCOUNT_KEYS / sizeof ACCOUNT_KEYS[0])) return "Refused: test_account takes only channel and enabled.\n";

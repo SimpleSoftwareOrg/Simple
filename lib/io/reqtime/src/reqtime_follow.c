@@ -57,6 +57,11 @@ static size_t take_rows(reqtime_follow *follow, size_t len) {
     return place;
 }
 
+static bool day_is_missing(const reqtime *times, core_str_t name) {
+    size_t bytes = 0;
+    return posix_fs_ops.read_all(times->store.files, name, NULL, 0, &bytes) == PORTS_KFS_E_NOT_FOUND;
+}
+
 static bool read_piece(reqtime *times, int64_t day) {
     reqtime_follow *follow = &times->follow;
     uint32_t place = place_of(follow, day);
@@ -66,6 +71,7 @@ static bool read_piece(reqtime *times, int64_t day) {
     CORE_BUF_START(&name, room);
     if (!reqtime_day_name(day, &name)) return false;
     if (posix_fs_ops.read_at(times->store.files, core_buf_str(&name), follow->taken[place], follow->bytes, sizeof follow->bytes, &len) != PORTS_KFS_OK) {
+        follow->failed = follow->failed || !day_is_missing(times, core_buf_str(&name));
         return false;
     }
     follow->found_taps = 0;
@@ -79,9 +85,15 @@ static bool begin(reqtime *times) {
     int64_t today = posix_clock_utc_us(times->book.clock) / DAY_US;
     if (today < TIMESUMS_DAYS) return false;
     follow->last = today;
-    follow->day = today - (follow->begun ? 1 : TIMESUMS_DAYS - 1);
-    follow->begun = true;
+    follow->day = today - (follow->known ? 1 : TIMESUMS_DAYS - 1);
+    follow->failed = false;
     return true;
+}
+
+static void end_pass(reqtime_follow *follow) {
+    follow->day = 0;
+    follow->known = !follow->failed;
+    follow->behind = follow->behind || follow->failed;
 }
 
 void reqtime_catch_up(reqtime *times) {
@@ -92,5 +104,8 @@ void reqtime_catch_up(reqtime *times) {
         if (!begin(times)) return;
     }
     if (read_piece(times, follow->day)) return;
-    follow->day = follow->day == follow->last ? 0 : follow->day + 1;
+    if (follow->day == follow->last) end_pass(follow);
+    else follow->day++;
 }
+
+bool reqtime_sums_known(const reqtime *times) { return times->follow.known; }

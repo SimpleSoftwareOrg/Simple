@@ -53,9 +53,9 @@ void assign_on_assign(const ev_view *view, const ev_head *head, const staff_put_
     problem = assign_event_problem(&run, false);
     if (problem.reason == 0) problem = shift_problem(&run, &item);
     if (problem.reason != 0) {
-        (void)assign_refuse(out, &run.request, &problem);
+        assign_refuse(out, &run.request, &problem);
         return;
     }
     result.place = (assign_problem){.position = event->position, .slot = event->slot, .person = event->person};
-    if (settle_change(out, &run, &item, &result)) (void)assign_conclude(out, &run, &result);
+    if (settle_change(out, &run, &item, &result)) assign_conclude(out, &run, &result);
 }

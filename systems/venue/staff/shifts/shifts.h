@@ -22,7 +22,6 @@ enum {
     SHIFTS_TIMES_CAP = 512,
     SHIFTS_NAME_BYTES = 24,
     SHIFTS_NOTE_BYTES = 52,
-    SHIFTS_RANGE_CAP = 64,
     SHIFTS_OFFSET_MAX_MIN = 1440,
     SHIFTS_PAY_MAX_CENTS = 1000000,
     SHIFTS_NO_PAY = -1,
@@ -156,6 +155,11 @@ typedef struct shifts_event {
     uint8_t reserved[7];
 } shifts_event;
 
+typedef struct shifts_range {
+    const shifts_event *after;
+    venue_calendar_span span;
+} shifts_range;
+
 typedef struct shifts_shift {
     uint8_t position;
     uint8_t slot;
@@ -180,6 +184,7 @@ typedef struct shifts_query {
     int64_t to_utc;
     int64_t event_from_utc;
     int64_t event_to_utc;
+    const shifts_person_shift *after;
 } shifts_query;
 
 typedef struct shifts_item {
@@ -228,6 +233,7 @@ __attribute__((warn_unused_result)) const shifts_series *shifts_defaults_of(cons
 __attribute__((warn_unused_result)) size_t shifts_default_series(const shifts_roster *roster, const shifts_series **out, size_t cap);
 
 __attribute__((warn_unused_result)) bool shifts_event_of(const shifts_reader *reader, const uint8_t identity[STAFF_ID_BYTES], shifts_event *out);
+__attribute__((warn_unused_result)) size_t shifts_events_after(const shifts_reader *reader, const shifts_range *range, shifts_event *out, size_t cap);
 __attribute__((warn_unused_result)) size_t shifts_events_between(const shifts_reader *reader, const venue_calendar_span *span, shifts_event *out, size_t cap);
 __attribute__((warn_unused_result)) uint8_t shifts_last_times(const shifts_roster *roster, const uint8_t identity[STAFF_ID_BYTES], venue_calendar_span *out);
 __attribute__((warn_unused_result)) size_t shifts_orphans(const shifts_reader *reader, shifts_event *out, size_t cap);

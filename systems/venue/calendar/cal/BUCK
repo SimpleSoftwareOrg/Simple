@@ -21,7 +21,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/cal_bench.c", "tests/cal_bench_send.c", "tests/cal_direct.c"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/sim/testfit:testfit", "gate//rt:require"],
     headers = ["tests/cal_bench.h", "tests/cal_direct.h"],
     exported_deps = [
         ":cal",

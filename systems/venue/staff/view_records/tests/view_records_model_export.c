@@ -23,6 +23,12 @@ static rm_world make_world(void) {
     return held;
 }
 
+static size_t every_finding(const contracts_world *world, const worktime_range *range, contracts_found *found) {
+    size_t written = contracts_findings(world, range, found);
+    if (found->matched > written) abort();
+    return written;
+}
+
 static bool is_month_rule(uint8_t rule) {
     return rule == 12 || rule == 14 || rule == 15;
 }
@@ -55,7 +61,7 @@ static size_t kept_blocking(int32_t month_day, uint32_t *broken) {
     rm_world held = make_world();
     worktime_range range = {month_day, eutime_month_next(month_day) - 1};
     contracts_found found = {.items = findings, .cap = RM_FINDINGS};
-    size_t written = contracts_findings(&held.world, &range, &found);
+    size_t written = every_finding(&held.world, &range, &found);
     size_t kept = 0;
     uint32_t seen = 0;
     *broken = 0;
@@ -65,7 +71,8 @@ static size_t kept_blocking(int32_t month_day, uint32_t *broken) {
         if (!blocking) continue;
         if ((seen & (1u << rule)) == 0u) (*broken)++;
         seen |= 1u << rule;
-        findings[kept++] = findings[index];
+        findings[kept] = findings[index];
+        kept++;
     }
     return kept;
 }
@@ -102,7 +109,8 @@ void rm_blocking(rm_buf *buf, int32_t month_day) {
 }
 
 void rm_row(rm_buf *buf, rm_page *page, const char *row) {
-    size_t index = page->index++;
+    size_t index = page->index;
+    page->index++;
     if (index < page->offset) return;
     if (page->not_shown > 0 || buf->used + strlen(row) > RM_LIMIT) {
         page->not_shown++;
@@ -238,7 +246,10 @@ static void gather(uint32_t person, int32_t from_day, int32_t to_day) {
     size_t found = shifts_of_person(&held.reader, &query, all, SHIFTS_EVENTS_CAP);
     mine_count = 0;
     for (size_t index = 0; index < found && index < SHIFTS_EVENTS_CAP; index++) {
-        if (all[index].shift.start_utc >= from_utc && all[index].shift.start_utc < to_utc) mine[mine_count++] = all[index];
+        if (all[index].shift.start_utc >= from_utc && all[index].shift.start_utc < to_utc) {
+            mine[mine_count] = all[index];
+            mine_count++;
+        }
     }
     qsort(mine, mine_count, sizeof mine[0], compare);
 }
@@ -318,7 +329,7 @@ static bool due(const contracts_finding *finding) {
 static void rule_names(rm_buf *buf, uint32_t person, const worktime_range *range) {
     rm_world held = make_world();
     contracts_found found = {.items = findings, .cap = RM_FINDINGS};
-    size_t written = contracts_findings(&held.world, range, &found);
+    size_t written = every_finding(&held.world, range, &found);
     uint32_t seen = 0;
     bool any = false;
     for (size_t index = 0; index < written; index++) {

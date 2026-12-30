@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "systems/venue/reservations/reservations_ask/src/reservations_ask_glue.h"
 
 enum { RESERVATIONS_ASK_OFFSET_LINE = 80 };
@@ -40,18 +41,18 @@ static void reservations_ask_listed(const reservations_ask_run *run, const reser
     if (target->target == RESERVATIONS_TARGET_EVENT) memcpy(answered.event, target->event, RESERVATIONS_ID_BYTES);
     if (target->target == RESERVATIONS_TARGET_NIGHT) answered.night = target->night;
     answered.include_cancelled = with_cancelled ? 1u : 0u;
-    answered.offset = (uint32_t)offset;
+    answered.offset = offset > 0 ? core_at_most_u32((uint64_t)offset, UINT32_MAX) : 0u;
     reservations_ask_read(run, &answered);
 }
 
 void reservations_ask_list(const reservations_ask_run *run) {
     reservations_ask_target target = {.target = RESERVATIONS_TARGET_NONE};
-    bool with_cancelled = false;
-    int64_t offset = 0;
+    bool with_cancelled;
+    int64_t offset;
     args_known(run->reader, &reservations_ask_list_keys);
     reservations_ask_target_of(run, &target);
-    (void)args_bool(run->reader, &reservations_ask_cancelled_field, &with_cancelled);
-    (void)args_i64(run->reader, &reservations_ask_offset_field, &offset);
+    with_cancelled = args_bool_or(run->reader, &reservations_ask_cancelled_field, false);
+    offset = args_i64_or(run->reader, &reservations_ask_offset_field, 0);
     if (!args_failing(run->reader)) reservations_ask_offset_fits(run, &target, with_cancelled, offset);
     if (args_failing(run->reader)) {
         reservations_ask_refuse(run);

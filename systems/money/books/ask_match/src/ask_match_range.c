@@ -4,6 +4,7 @@
 
 #include "lib/base/core/buf.h"
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/base/core/narrow.h"
 #include "lib/view/argday/argday.h"
 #include "systems/money/books/ask_match/src/ask_match_glue.h"
 
@@ -46,10 +47,13 @@ void ask_match_account(const ask_match_run *run, uint8_t *account) {
     args_ref given;
     memset(&given, 0, sizeof given);
     if (argpick_account(run->reader, &ask_match_account_field, &given) != ARGS_GIVEN) return;
+    uint32_t number = 0;
+    uint8_t picked = 0;
     if (given.by_name != 0u) {
         *account = bankbook_account_by_label(run->reads->book, given.name);
-    } else if (bankbook_account(run->reads->book, (uint32_t)given.number) != NULL) {
-        *account = (uint8_t)given.number;
+    } else if (given.number >= 0 && core_narrow_u32((uint64_t)given.number, &number) &&
+               bankbook_account(run->reads->book, number) != NULL && core_narrow_u8(number, &picked)) {
+        *account = picked;
     }
     if (*account == 0u) args_fail(run->reader, ask_match_account_text);
 }
@@ -90,7 +94,7 @@ void ask_match_suggest(const ask_match_run *run) {
     request.source = BOOKS_FROM_BANK;
     request.month_given = 1;
     if (ask_match_keys(run, ask_match_suggest_names, ASK_MATCH_SUGGEST_KEYS)) {
-        (void)argday_month(run->reader, &ask_match_month_field, &month);
+        month = argday_month_or(run->reader, &ask_match_month_field, 0);
         ask_match_account(run, &request.account);
         ask_match_source(run, &request.source);
         ask_match_offset(run, &request.offset);
@@ -105,7 +109,7 @@ void ask_match_apply(const ask_match_run *run) {
     memset(&request, 0, sizeof request);
     request.call = *run->call;
     if (ask_match_keys(run, ask_match_apply_names, ASK_MATCH_APPLY_KEYS)) {
-        (void)argday_month(run->reader, &ask_match_month_required, &request.month_day);
+        request.month_day = argday_month_or(run->reader, &ask_match_month_required, 0);
         ask_match_account(run, &request.account);
     }
     if (ask_match_settled(run)) return;

@@ -101,18 +101,23 @@ static bool loopwork_say_ended(loopwork *work, const loopbook_ticket *ticket, lo
     return loopwork_tell(work) && loopwork_after_end(work, ticket, kind, after.then);
 }
 
-int64_t loopwork_since_end(loopwork *work, const loopbook_ticket *ticket) {
+static void loopwork_note_end(loopwork *work, const loopbook_ticket *ticket) {
     loopwork_clock *clock = &work->ended[ticket - work->book.ticket];
     const int64_t now = work->world->ops->now_ms(work->world->context);
     if (clock->run != ticket->run) *clock = (loopwork_clock){.run = ticket->run, .from_ms = now};
     clock->last_ms = now;
-    return now - clock->from_ms;
+}
+
+int64_t loopwork_since_end(loopwork *work, const loopbook_ticket *ticket) {
+    const loopwork_clock *clock = &work->ended[ticket - work->book.ticket];
+    loopwork_note_end(work, ticket);
+    return clock->last_ms - clock->from_ms;
 }
 
 void loopwork_wait_on(loopwork *work, const loopbook_ticket *ticket) {
     loopwork_clock *clock = &work->ended[ticket - work->book.ticket];
     const loopwork_clock before = *clock;
-    (void)loopwork_since_end(work, ticket);
+    loopwork_note_end(work, ticket);
     if (before.run == ticket->run) clock->from_ms += clock->last_ms - before.last_ms;
 }
 
@@ -215,7 +220,7 @@ static bool loopwork_look(loopwork *work) {
     if (!work->world->ops->room(work->world->context, work->conf.text[LOOPCONF_DISK], &room)) {
         return loopwork_fail(work, "the room is not known", work->conf.text[LOOPCONF_DISK]);
     }
-    (void)loopwork_read_hold(work);
+    loopwork_note_hold(work);
     work->state = loopwork_view(work);
     work->state.disk_gb = room.disk_gb;
     work->state.memory_gb = room.memory_gb;
