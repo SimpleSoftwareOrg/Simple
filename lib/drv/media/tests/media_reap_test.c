@@ -16,6 +16,7 @@ typedef struct unwanted_set {
 
 static unwanted_set wanted_gone;
 static uint32_t asked_about;
+static bool first_unreadable;
 static media_reap reap;
 
 static bool is_unwanted(const void *context, const unsigned char *hash) {
@@ -64,6 +65,39 @@ static void t_only_the_files_nobody_wants_are_removed(ctest_t *test) {
     CHECK_EQ_U64(test, mediakit_store.used.files, 2);
 }
 
+static bool disk_dead(void) {
+    if (!mediakit_fault(SIMFS_FAULT_DIE, 1)) return false;
+    return simfs_append_sync(&mediakit_fs, core_str_from_cstr("last"), "x", 1) != PORTS_KFS_OK;
+}
+
+static ports_kfs_err_t live_and_remove(void *context, core_str_t name) {
+    (void)context;
+    return simfs_revive(&mediakit_fs) ? simfs_remove(&mediakit_fs, name) : PORTS_KFS_E_IO;
+}
+
+static bool is_unwanted_and_the_first_unreadable(const void *context, const unsigned char *hash) {
+    bool unwanted_too = is_unwanted(context, hash);
+    if (asked_about == 1) first_unreadable = disk_dead();
+    return unwanted_too;
+}
+
+static void t_a_file_that_cannot_be_read_goes_and_so_does_the_one_behind_it(ctest_t *test) {
+    static const media_index index = {.context = &wanted_gone, .known = is_unwanted_and_the_first_unreadable};
+    static ports_kfs_ops_t operations;
+    CHECK(test, fresh());
+    CHECK(test, keep(1, 1) && keep(2, 2));
+    wanted_gone.all = true;
+    first_unreadable = false;
+    operations = *mediakit_files().ops;
+    operations.remove = live_and_remove;
+    mediakit_store.config.files.ops = &operations;
+    media_reap_begin(&reap);
+    CHECK_EQ_U64(test, media_reap_step(&mediakit_store, &reap, &index), MEDIA_OK);
+    CHECK(test, first_unreadable && asked_about == 2);
+    CHECK_EQ_U64(test, mediakit_count().finals, 0);
+    CHECK(test, mediakit_store.used.files == 0 && mediakit_store.used.bytes == 0);
+}
+
 static void t_a_turn_removes_at_most_eight_files(ctest_t *test) {
     CHECK(test, fresh());
     for (uint32_t upload = 1; upload <= 20; upload++) CHECK(test, keep(upload, upload));
@@ -100,9 +134,24 @@ static void t_a_pass_that_cannot_go_on_ends(ctest_t *test) {
     media_reap_begin(&reap);
     CHECK_EQ_U64(test, media_reap_step(NULL, &reap, unwanted()), MEDIA_REFUSED);
     media_reap_begin(&reap);
-    CHECK(test, mediakit_fault(SIMFS_FAULT_FSYNC_IO, 1));
+    CHECK(test, disk_dead());
     CHECK_EQ_U64(test, media_reap_step(&mediakit_store, &reap, unwanted()), MEDIA_DISK);
-    CHECK(test, !reap.running);
+    CHECK(test, !reap.running && reap.missed == 0);
+}
+
+static void t_a_file_that_stays_is_counted_and_the_pass_goes_on(ctest_t *test) {
+    CHECK(test, fresh());
+    CHECK(test, keep(1, 1) && keep(2, 2) && keep(3, 3));
+    wanted_gone.all = true;
+    media_reap_begin(&reap);
+    CHECK(test, mediakit_fault(SIMFS_FAULT_FSYNC_IO, 2));
+    CHECK(test, run_out() < TURNS);
+    CHECK_EQ_U64(test, reap.missed, 1);
+    CHECK_EQ_U64(test, asked_about, 3);
+    media_reap_begin(&reap);
+    CHECK_EQ_U64(test, reap.missed, 0);
+    CHECK(test, run_out() < TURNS);
+    CHECK(test, reap.missed == 0 && mediakit_count().finals == 0);
 }
 
 static void t_a_finish_tells_which_files_it_added(ctest_t *test) {
@@ -117,7 +166,9 @@ static void t_a_finish_tells_which_files_it_added(ctest_t *test) {
 }
 
 CTEST_SUITE("media_reap", {"only_the_files_nobody_wants_are_removed", t_only_the_files_nobody_wants_are_removed},
+            {"a_file_that_cannot_be_read_goes_and_so_does_the_one_behind_it", t_a_file_that_cannot_be_read_goes_and_so_does_the_one_behind_it},
             {"a_turn_removes_at_most_eight_files", t_a_turn_removes_at_most_eight_files},
             {"a_pass_crosses_listing_pages", t_a_pass_crosses_listing_pages},
             {"a_pass_that_cannot_go_on_ends", t_a_pass_that_cannot_go_on_ends},
+            {"a_file_that_stays_is_counted_and_the_pass_goes_on", t_a_file_that_stays_is_counted_and_the_pass_goes_on},
             {"a_finish_tells_which_files_it_added", t_a_finish_tells_which_files_it_added})

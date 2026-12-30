@@ -91,9 +91,9 @@ static void spoil_texts(fuzz_draw *draw, books_fiscal_device_set *device, uint32
 static void spoil_device(fuzz_draw *draw, books_fiscal_device_set *device) {
     uint32_t spoil = fiscal_fuzz_pick(draw, DEVICE_SPOILS);
     switch (spoil) {
-    case 0: device->register_kind = (uint8_t)(fiscal_fuzz_pick(draw, 2) * 4u); break;
-    case 1: device->vendor = (uint8_t)(fiscal_fuzz_pick(draw, 2) * 4u); break;
-    case 2: device->mirror = (uint8_t)(fiscal_fuzz_pick(draw, 2) * 3u); break;
+    case 0: device->register_kind = testfit_u8(fiscal_fuzz_pick(draw, 2) * 4u); break;
+    case 1: device->vendor = testfit_u8(fiscal_fuzz_pick(draw, 2) * 4u); break;
+    case 2: device->mirror = testfit_u8(fiscal_fuzz_pick(draw, 2) * 3u); break;
     case 3: device->pos_register ^= BENCH_POS_REGISTER; break;
     case 4: device->register_kind = BOOKS_REGISTER_OTHER; break;
     case 11: device->from_day = BOOKS_DAY_MIN - 1 + (int32_t)fiscal_fuzz_pick(draw, 2) * (BOOKS_DAY_MAX - BOOKS_DAY_MIN + 2); break;
@@ -147,14 +147,14 @@ static void spoil_figures(fuzz_draw *draw, books_fiscal_report_set *report, uint
 static void spoil_report(fuzz_draw *draw, books_fiscal_report_set *report) {
     uint32_t spoil = fiscal_fuzz_pick(draw, REPORT_SPOILS);
     switch (spoil) {
-    case 0: report->device = (uint8_t)(fiscal_fuzz_pick(draw, 2) * 9u); break;
-    case 1: report->kind = (uint8_t)(fiscal_fuzz_pick(draw, 2) * 3u); break;
-    case 2: report->currency = (uint16_t)(fiscal_fuzz_pick(draw, 2) * 1000u); break;
+    case 0: report->device = testfit_u8(fiscal_fuzz_pick(draw, 2) * 9u); break;
+    case 1: report->kind = testfit_u8(fiscal_fuzz_pick(draw, 2) * 3u); break;
+    case 2: report->currency = testfit_u16(fiscal_fuzz_pick(draw, 2) * 1000u); break;
     case 3: report->month_day = odd_month(draw); break;
     case 4: report->file = 1500; break;
-    case 5: report->flags = (uint8_t)(4u - 2u * fiscal_fuzz_pick(draw, 2)); break;
+    case 5: report->flags = testfit_u8(4u - 2u * fiscal_fuzz_pick(draw, 2)); break;
     case 6: report->review = BOOKS_REVIEW_ALL + 1; break;
-    case 7: report->source = (uint8_t)(fiscal_fuzz_pick(draw, 2) * 3u); break;
+    case 7: report->source = testfit_u8(fiscal_fuzz_pick(draw, 2) * 3u); break;
     default: spoil_figures(draw, report, spoil); break;
     }
 }

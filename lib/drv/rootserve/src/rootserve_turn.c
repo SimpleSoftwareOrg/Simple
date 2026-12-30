@@ -53,10 +53,10 @@ static int32_t host_failed(const root_crew *crew) {
     evhost_close(&crew->memory->host);
     result = stop_cause(crew->memory);
     if (result == EVHOST_IO || result == EVHOST_NO_SPACE) {
-        (void)root_fail(crew, APPEND_FAILED);
+        root_warn(crew, APPEND_FAILED);
         return ROOT_EXIT_HOST;
     }
-    (void)root_fail_on(crew, "the host stopped: ", core_str_from_cstr(root_host_rc_name(result)));
+    root_warn_on(crew, "the host stopped: ", core_str_from_cstr(root_host_rc_name(result)));
     return ROOT_EXIT_HOST;
 }
 
@@ -69,12 +69,15 @@ static void say_space(const root_crew *crew, bool low) {
         root_line_say(crew, &line, true);
         return;
     }
-    (void)evhost_space_read(&crew->memory->host, &space);
-    root_line_put(&line, "low disk space: ");
-    core_buf_put_u64(&line, space.free_bytes);
-    root_line_put(&line, " bytes free, ");
-    core_buf_put_u64(&line, space.push_mark);
-    root_line_put(&line, " needed to take new requests; waiting");
+    root_line_put(&line, "low disk space");
+    if (evhost_space_read(&crew->memory->host, &space)) {
+        root_line_put(&line, ": ");
+        core_buf_put_u64(&line, space.free_bytes);
+        root_line_put(&line, " bytes free, ");
+        core_buf_put_u64(&line, space.push_mark);
+        root_line_put(&line, " needed to take new requests");
+    }
+    root_line_put(&line, "; waiting");
     root_line_say(crew, &line, true);
 }
 
@@ -103,6 +106,7 @@ int32_t root_turn_one(const root_crew *crew) {
     result = drvloop_turn(&crew->memory->loop);
     if (result != DRVLOOP_OK && result != DRVLOOP_LOW_SPACE) return host_failed(crew);
     space_note(crew, result);
+    root_media_note(crew);
     if (crew->memory->times.running) root_times_turn_end(crew, root_part_name(crew->memory, root_times_ran(crew->memory)));
     root_ready_check(crew);
     return ROOT_GOING;
@@ -154,9 +158,9 @@ static void say_dropped(const root_crew *crew) {
 
 static void ports_close(const root_crew *crew) {
     root_memory *memory = crew->memory;
-    if (memory->listening) (void)plis_close(crew->world->listener);
-    if (memory->media.listening) (void)plis_close(crew->world->media_listener);
-    if (memory->hooks.listening) (void)plis_close(crew->world->hooks_listener);
+    if (memory->listening) plis_drop(crew->world->listener);
+    if (memory->media.listening) plis_drop(crew->world->media_listener);
+    if (memory->hooks.listening) plis_drop(crew->world->hooks_listener);
     root_keys_end(crew);
     root_pages_end(crew);
     memory->listening = false;

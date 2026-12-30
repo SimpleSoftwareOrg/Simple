@@ -30,8 +30,8 @@ static void find_action(const cases_ask_run *run, uint32_t case_id, uint32_t act
 }
 
 static void read_assignee(const cases_ask_run *run, action_draft *draft) {
-    uint32_t assignee = 0;
-    if (cases_words_id(run->reader, "assignee", false, &assignee) != ARGS_GIVEN) return;
+    uint32_t assignee = cases_words_id(run->reader, "assignee", false);
+    if (assignee == 0u) return;
     if (!house_roles_active(run->facts.roles, assignee)) {
         cases_ask_fail_number(run->reader, "assignee ", assignee, " is not an active directory person");
         return;
@@ -44,7 +44,7 @@ static void name_action(const cases_ask_run *run, action_draft *draft) {
     cases_words_text_rule rule = what_rule;
     if (draft->event.action != 0u) find_action(run, draft->event.case_id, draft->event.action, &draft->found);
     if (draft->found != NULL) rule.missing = NULL;
-    (void)cases_words_text(run->reader, &rule, &draft->what);
+    draft->what = cases_words_text(run->reader, &rule);
     if (args_failing(run->reader) || draft->found != NULL) return;
     if (cases_file_bounded(actions->action_count, CASES_FILE_ACTIONS) >= CASES_FILE_ACTIONS) {
         cases_ask_limit(run, "Refused: the case files hold 512 actions, the most they can; nothing was changed.");
@@ -78,11 +78,11 @@ void cases_ask_action(const cases_ask_run *run) {
     cases_ask_note note = {.head = "Saved action ", .middle = " of case ", .tail = "."};
     bool due_given = false;
     cases_ask_known(run, action_keys, ACTION_KEYS);
-    (void)cases_words_id(run->reader, "case", true, &draft.event.case_id);
-    (void)cases_words_id(run->reader, "number", false, &draft.event.action);
+    draft.event.case_id = cases_words_id(run->reader, "case", true);
+    draft.event.action = cases_words_id(run->reader, "number", false);
     due_given = cases_words_day(run->reader, "due", &draft.event.due) == ARGS_GIVEN;
     read_assignee(run, &draft);
-    (void)cases_ask_case(run, draft.event.case_id, &ask);
+    cases_ask_check_case(run, draft.event.case_id, &ask);
     name_action(run, &draft);
     keep_old(run, &draft, due_given, draft.event.assignee != 0u);
     what_room(run, &draft);
@@ -113,11 +113,11 @@ void cases_ask_done(const cases_ask_run *run) {
     cases_ask_note note = {.head = "Action ", .middle = " of case ", .tail = " is done."};
     bool done = true;
     cases_ask_known(run, done_keys, DONE_KEYS);
-    (void)cases_words_id(run->reader, "case", true, &draft.event.case_id);
-    (void)cases_words_id(run->reader, "number", true, &draft.event.action);
-    (void)cases_words_text(run->reader, &result_rule, &draft.result);
-    (void)cases_words_flag(run->reader, "done", &done);
-    (void)cases_ask_case(run, draft.event.case_id, &ask);
+    draft.event.case_id = cases_words_id(run->reader, "case", true);
+    draft.event.action = cases_words_id(run->reader, "number", true);
+    draft.result = cases_words_text(run->reader, &result_rule);
+    done = cases_words_flag(run->reader, "done", true);
+    cases_ask_check_case(run, draft.event.case_id, &ask);
     find_action(run, draft.event.case_id, draft.event.action, &draft.found);
     result_room(run, &draft);
     draft.event.done = done ? 1u : 0u;

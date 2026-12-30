@@ -9,7 +9,7 @@ static uint32_t next_left_after_tick(const telegram_in_poll *poll, const clock_t
     return delta >= poll->left_s ? 0U : poll->left_s - delta;
 }
 
-static bool emit_poll_start(const telegram_in_poll *poll, const clock_tick *event, ev_out *out) {
+static void emit_poll_start(const telegram_in_poll *poll, const clock_tick *event, ev_out *out) {
     uint32_t call = telegram_in_next_call(poll->call);
     int64_t offset = telegram_in_offset(poll);
     uint8_t limit = telegram_in_effective_limit(poll);
@@ -20,9 +20,9 @@ static bool emit_poll_start(const telegram_in_poll *poll, const clock_tick *even
                          .budget_ms = TELEGRAM_IN_REQUEST_BUDGET_MS, .attempts_max = 1};
     clock_wake wake = {.after_s = telegram_in_effective_period(poll), .from_s = event->at_s};
     memcpy(want.arg, &arg, sizeof arg);
-    if (!telegram_in_emit_poll_started(out, &started)) return false;
-    if (!telegram_in_emit_want(out, &want)) return false;
-    return telegram_in_emit_wake(out, &wake);
+    telegram_in_emit_poll_started(out, &started);
+    telegram_in_emit_want(out, &want);
+    telegram_in_emit_wake(out, &wake);
 }
 
 void telegram_in_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
@@ -34,11 +34,11 @@ void telegram_in_on_clock_tick(const ev_view *view, const ev_head *head, const c
     if (poll->disabled != 0 || telegram_in_stopped(poll, &reason) || poll->in_flight != 0) return;
     left_s = next_left_after_tick(poll, event);
     if (left_s == 0) {
-        (void)emit_poll_start(poll, event, out);
+        emit_poll_start(poll, event, out);
         return;
     }
     clock_wake wake = {.after_s = left_s, .from_s = event->at_s};
-    (void)telegram_in_emit_wake(out, &wake);
+    telegram_in_emit_wake(out, &wake);
 }
 
 void telegram_in_on_outcall_done(const ev_view *view, const ev_head *head, const outcall_done *event, ev_out *out) {
@@ -53,5 +53,5 @@ void telegram_in_on_outcall_done(const ev_view *view, const ev_head *head, const
                  ? telegram_in_clamp_retry(event->retry_after_s, telegram_in_effective_period(poll))
                  : telegram_in_effective_period(poll);
     clock_wake wake = {.after_s = wait_s, .from_s = 0};
-    (void)telegram_in_emit_wake(out, &wake);
+    telegram_in_emit_wake(out, &wake);
 }

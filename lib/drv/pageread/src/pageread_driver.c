@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/drv/pageread/src/pageread_internal.h"
+#include "lib/base/core/narrow.h"
 #include "lib/drv/pageread/src/pageread_narrow.h"
 
 static bool pageread_ports_given(const pageread_config *config) {
@@ -41,7 +42,7 @@ bool pageread_init(pageread *driver, const pageread_config *config) {
     }
     memcpy(driver->socket_path, config->socket_path.ptr, config->socket_path.len);
     driver->inlet = (drv_inlet){.host = config->host, .bytes = driver->held, .capacity = sizeof driver->held};
-    (void)pageread_narrow_u32(config->mono.ops->now_ms(config->mono.ctx) % UINT32_MAX, &driver->number);
+    driver->number = core_at_most_u32(config->mono.ops->now_ms(config->mono.ctx) % UINT32_MAX, UINT32_MAX);
     driver->ready = pageread_line_init(driver);
     return driver->ready;
 }

@@ -8,7 +8,8 @@ words, three places, three levels, the 1,024-row offset and the days 2000-01-01 
 - Arguments: `cases_words_id`, `cases_words_offset`, `cases_words_day` (YYYY-MM-DD within the century),
   `cases_words_pick` (one word of a list), `cases_words_text` (a length range and `cases_words_text_holds`: valid UTF-8,
   no control characters except new line and tab in long texts) and `cases_words_flag`. Each failure says what is wrong
-  through the `args` reader.
+  through the `args` reader; all but `cases_words_day` give the value itself: 0, no text (`ptr` NULL) or the given flag when it
+  is absent or refused, so an ask looks at the reader before it uses any of them.
 - Words: names from `house.roles`, the venue's local day, club night and time (`CASES_WORDS_UTC_OFFSET_S` with daylight saving
   through `eutime`), the yearly `YYYY-nnn` number, status, place and grant level.
 

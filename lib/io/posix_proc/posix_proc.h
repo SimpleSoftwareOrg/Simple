@@ -124,9 +124,13 @@ __attribute__((warn_unused_result)) pproc_rc_t pproc_start_poll(pproc_t *proc);
 __attribute__((warn_unused_result)) pproc_rc_t pproc_read(pproc_t *proc, pproc_stream_t stream, pproc_buffer_t buffer, size_t *out_len);
 __attribute__((warn_unused_result)) pproc_rc_t pproc_write(pproc_t *proc, pproc_piece_t piece, size_t *written);
 __attribute__((warn_unused_result)) pproc_rc_t pproc_end_input(pproc_t *proc);
+void pproc_drop_input(pproc_t *proc);
 __attribute__((warn_unused_result)) pproc_rc_t pproc_poll_exit(pproc_t *proc, pproc_exit_t *out);
 __attribute__((warn_unused_result)) pproc_rc_t pproc_kill_step(pproc_t *proc, uint64_t now_ms, uint64_t grace_ms);
+void pproc_kill_ask(pproc_t *proc, uint64_t now_ms, uint64_t grace_ms);
+void pproc_kill_now(pproc_t *proc, uint64_t now_ms);
 __attribute__((warn_unused_result)) pproc_rc_t pproc_close(pproc_t *proc);
+void pproc_drop(pproc_t *proc);
 __attribute__((warn_unused_result)) int64_t pproc_pid(const pproc_t *proc);
 __attribute__((warn_unused_result)) int64_t pproc_error(const pproc_t *proc);
 

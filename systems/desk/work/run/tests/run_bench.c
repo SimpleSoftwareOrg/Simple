@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/desk/work/run/tests/run_bench.h"
 
 enum {
@@ -64,6 +65,7 @@ static const ev_subsystem run_bench_subsystem = {
 };
 
 static const ev_kind_ref run_bench_inputs[] = {
+    {WORK_CONTENT_BOUND, &work_content_bound_entry},
     {WORK_PLAYBOOK_LOADED, &work_playbook_loaded_entry},
     {WORK_PLAYBOOK_MODS_SET, &work_playbook_mods_set_entry},
     {WORK_SITE_START_ALLOWED, &work_site_start_allowed_entry},
@@ -386,5 +388,5 @@ void run_bench_record_outputs(run_bench_trace *trace) {
 }
 
 void run_bench_clear_journal_restart(void) {
-    (void)evtest_kit_refold(&run_bench_evkit);
+    testfit_sure(evtest_kit_refold(&run_bench_evkit) == EVTEST_OK);
 }

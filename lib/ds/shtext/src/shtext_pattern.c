@@ -109,7 +109,7 @@ static size_t parse_small_num(core_str_t pattern, size_t *place, uint32_t *out) 
     return count;
 }
 
-static bool begin_part(pat_scan *scan, bool solid, bool at_start) {
+static void begin_part(pat_scan *scan, bool solid, bool at_start) {
     pat_level *level = &scan->levels[scan->depth];
     level->solid = level->solid || scan->last_solid;
     scan->last_solid = solid;
@@ -117,27 +117,31 @@ static bool begin_part(pat_scan *scan, bool solid, bool at_start) {
     scan->after_quant = false;
     scan->at_start = at_start;
     scan->last_group = 0;
+}
+
+static bool scan_solid(pat_scan *scan) {
+    begin_part(scan, true, false);
     return true;
 }
 
 static bool scan_edge(pat_scan *scan, bool at_start) {
-    (void)begin_part(scan, false, at_start);
+    begin_part(scan, false, at_start);
     scan->last_edge = true;
     scan->levels[scan->depth].has_edge = true;
     return true;
 }
 
-static bool end_branch(pat_scan *scan) {
-    (void)begin_part(scan, false, true);
+static void end_branch(pat_scan *scan) {
+    begin_part(scan, false, true);
     pat_level *level = &scan->levels[scan->depth];
     level->empty_branch = level->empty_branch || !level->solid;
     level->solid = false;
-    return true;
 }
 
 static bool scan_or(pat_scan *scan) {
     scan->levels[scan->depth].has_or = true;
-    return end_branch(scan);
+    end_branch(scan);
+    return true;
 }
 
 static bool mark_quant(pat_scan *scan, bool optional, bool over_one) {
@@ -168,7 +172,7 @@ static bool read_brace(pat_scan *scan) {
 }
 
 static bool scan_open(pat_scan *scan) {
-    (void)begin_part(scan, false, true);
+    begin_part(scan, false, true);
     if (scan->depth + 1u >= LINEMATCH_DEPTH) return false;
     scan->depth++;
     scan->groups++;
@@ -178,7 +182,7 @@ static bool scan_open(pat_scan *scan) {
 
 static bool scan_close(pat_scan *scan) {
     if (scan->depth == 0) return !scan->extended;
-    (void)end_branch(scan);
+    end_branch(scan);
     pat_level inner = scan->levels[scan->depth];
     if (inner.has_or && (inner.empty_branch || inner.has_edge)) scan->unsure = true;
     scan->depth--;
@@ -202,7 +206,7 @@ static bool scan_escape(pat_scan *scan, char next) {
     bool edge = is_word_edge(scan->pattern, scan->place);
     scan->place += ESCAPED_SIGN;
     if (next == 'B') return false;
-    return edge ? scan_edge(scan, false) : begin_part(scan, true, false);
+    return edge ? scan_edge(scan, false) : scan_solid(scan);
 }
 
 static bool scan_basic_escape(pat_scan *scan, char next) {
@@ -225,7 +229,7 @@ static bool scan_set(pat_scan *scan) {
     size_t end = set_end(scan->pattern, scan->place);
     if (end >= scan->pattern.len) return false;
     scan->place = end + 1u;
-    return begin_part(scan, true, false);
+    return scan_solid(scan);
 }
 
 static bool scan_extended_sign(pat_scan *scan, char sign) {
@@ -242,8 +246,10 @@ static bool scan_plain(pat_scan *scan) {
     if (scan->extended && sign != '\0' && strchr("{()|*?+", sign) != NULL) return scan_extended_sign(scan, sign);
     scan->place++;
     if (sign == '^' || sign == '$') return scan_edge(scan, sign == '^' && scan->at_start);
-    if (sign != '*') return begin_part(scan, true, false);
-    return scan->at_start ? begin_part(scan, false, false) : mark_quant(scan, true, true);
+    if (sign != '*') return scan_solid(scan);
+    if (!scan->at_start) return mark_quant(scan, true, true);
+    begin_part(scan, false, false);
+    return true;
 }
 
 static void note_place(pat_scan *scan) {

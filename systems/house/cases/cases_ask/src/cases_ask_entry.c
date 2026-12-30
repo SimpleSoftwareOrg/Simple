@@ -33,11 +33,11 @@ void cases_ask_entry(const cases_ask_run *run) {
     cases_ask_record record = {.kind = CASES_ENTRY_ADDED, .fixed = &event};
     cases_ask_note note = {.head = "Added entry ", .middle = " to case ", .tail = ". Use aliases, never real names: entries are never changed or removed."};
     cases_ask_known(run, entry_keys, ENTRY_KEYS);
-    (void)cases_words_id(run->reader, "case", true, &event.case_id);
-    (void)cases_words_text(run->reader, &text_rule, &record.parts[0]);
+    event.case_id = cases_words_id(run->reader, "case", true);
+    record.parts[0] = cases_words_text(run->reader, &text_rule);
     event.source = cases_words_pick(run->reader, &source_choice);
     if (event.source == 0u) event.source = CASES_SOURCE_STAFF;
-    (void)cases_ask_case(run, event.case_id, &ask);
+    cases_ask_check_case(run, event.case_id, &ask);
     entry_room(run, record.parts[0].len & UINT32_MAX);
     event.text_bytes = record.parts[0].len & UINT16_MAX;
     event.entry = cases_file_entry_count(run->facts.entries, event.case_id) + 1u;
@@ -124,8 +124,8 @@ void cases_ask_entries(const cases_ask_run *run) {
     house_case_ask ask = {.action = HOUSE_CASE_GET};
     rows_reply reply = {.fill = fill_entries, .subject = &list};
     cases_ask_known(run, entries_keys, ENTRIES_KEYS);
-    (void)cases_words_id(run->reader, "case", true, &list.case_id);
-    (void)cases_words_offset(run->reader, &list.offset);
+    list.case_id = cases_words_id(run->reader, "case", true);
+    list.offset = cases_words_offset(run->reader);
     if (cases_ask_case(run, list.case_id, &ask) != NULL) count_entries(&list);
     if (cases_ask_refused(run)) return;
     run->seen->items = list.shown & UINT16_MAX;

@@ -18,6 +18,7 @@ bool media_store_init(media_store *store, const media_store_config *config) {
     if (config->cap_bytes == 0) return false;
     if (config->part_bytes == 0 || config->part_bytes > MEDIA_PART_BYTES_MAX) return false;
     store->config = *config;
+    store->used = (media_usage){.bytes = 0, .files = 0};
     memset(store->promised, 0, sizeof store->promised);
     store->ready = media_count(store) == MEDIA_OK;
     return store->ready;

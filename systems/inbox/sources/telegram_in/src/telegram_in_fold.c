@@ -230,11 +230,10 @@ bool telegram_in_in_flight(const telegram_in_poll *poll) {
     return poll != NULL && poll->in_flight != 0;
 }
 
-bool telegram_in_poll_settings(const telegram_in_poll *poll, sources_settings_set *out_settings) {
-    if (poll == NULL || out_settings == NULL) return false;
+void telegram_in_poll_settings(const telegram_in_poll *poll, sources_settings_set *out_settings) {
+    if (poll == NULL || out_settings == NULL) return;
     out_settings->period_s = telegram_in_effective_period(poll);
     out_settings->timeout_s = telegram_in_effective_timeout(poll);
     out_settings->limit = telegram_in_effective_limit(poll);
     out_settings->channel = SOURCES_CHANNEL_TELEGRAM;
-    return true;
 }

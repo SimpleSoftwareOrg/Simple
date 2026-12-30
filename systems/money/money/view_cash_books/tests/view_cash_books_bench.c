@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/foreign/money_foreign.h"
 
 enum {
@@ -190,7 +191,7 @@ evtest_rc books_deliver_bytes(const money_answered_cash_books *answered, const u
                           .time_us = 1000, .stored = true};
     evtest_rc result = books_publish();
     if (result != EVTEST_OK) return result;
-    fixed.text_bytes = (uint16_t)length;
+    fixed.text_bytes = testfit_u16(length);
     memset(sent, 0, sizeof sent);
     memcpy(sent, &fixed, sizeof fixed);
     if (length > 0) memcpy(sent + sizeof fixed, tail, length);
@@ -198,13 +199,13 @@ evtest_rc books_deliver_bytes(const money_answered_cash_books *answered, const u
 }
 
 evtest_rc books_deliver(const money_answered_cash_books *answered, const char *tail, bool stored) {
-    uint32_t length = (uint32_t)strlen(tail);
+    uint32_t length = testfit_u32(strlen(tail));
     money_answered_cash_books fixed = *answered;
     evtest_event event = {.kind = MONEY_ANSWERED_CASH_BOOKS, .len = MONEY_ANSWERED_BOOKS_BYTES + length, .payload = sent,
                           .time_us = 1000, .stored = stored};
     evtest_rc result = books_publish();
     if (result != EVTEST_OK) return result;
-    fixed.text_bytes = (uint16_t)length;
+    fixed.text_bytes = testfit_u16(length);
     memset(sent, 0, sizeof sent);
     memcpy(sent, &fixed, sizeof fixed);
     memcpy(sent + sizeof fixed, tail, length);
@@ -279,7 +280,7 @@ static bool direct_without_scratch;
 
 static void *direct_scratch(ev_out *out, uint32_t *bytes) {
     (void)out;
-    *bytes = direct_without_scratch ? 0 : (uint32_t)sizeof scratch;
+    *bytes = direct_without_scratch ? 0 : sizeof scratch;
     return direct_without_scratch ? NULL : scratch;
 }
 

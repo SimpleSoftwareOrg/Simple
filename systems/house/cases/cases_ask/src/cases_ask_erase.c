@@ -27,8 +27,8 @@ static const char profile_gone_text[] =
 static void pick_target(const cases_ask_run *run, cases_erased *event) {
     uint32_t case_id = 0;
     uint32_t profile = 0;
-    (void)cases_words_id(run->reader, "case", false, &case_id);
-    (void)cases_words_id(run->reader, "profile", false, &profile);
+    case_id = cases_words_id(run->reader, "case", false);
+    profile = cases_words_id(run->reader, "profile", false);
     if ((case_id == 0u) == (profile == 0u)) args_fail(run->reader, "give one of case and profile");
     event->target = case_id != 0u ? case_id : profile;
     event->target_kind = case_id != 0u ? CASES_TARGET_CASE : CASES_TARGET_PROFILE;
@@ -39,11 +39,11 @@ static void check_target(const cases_ask_run *run, const cases_erased *event) {
     const cases_file_profile *found = NULL;
     if (args_failing(run->reader)) return;
     if (event->target_kind == CASES_TARGET_CASE) {
-        (void)cases_ask_case(run, event->target, &ask);
+        cases_ask_check_case(run, event->target, &ask);
         return;
     }
     run->seen->profile = event->target;
-    (void)cases_ask_profile(run, event->target, HOUSE_CASE_ERASE, &found);
+    cases_ask_profile(run, event->target, HOUSE_CASE_ERASE, &found);
 }
 
 static bool confirmed(const cases_ask_run *run, const cases_erased *event) {
@@ -99,7 +99,7 @@ void cases_ask_erase(const cases_ask_run *run) {
     cases_file_ending_bans bans;
     cases_ask_known(run, erase_keys, ERASE_KEYS);
     pick_target(run, &event);
-    (void)cases_words_text(run->reader, &reason_rule, &reason);
+    reason = cases_words_text(run->reader, &reason_rule);
     check_target(run, &event);
     bans = bans_of(run, &event);
     check_confirmed(run, &event, &bans);

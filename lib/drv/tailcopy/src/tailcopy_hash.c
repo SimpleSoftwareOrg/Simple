@@ -30,7 +30,7 @@ static bool tailcopy_hash_end(const tailcopy_hash *hash, unsigned char digest[LI
     return mbedtls_sha256_finish(&ctx, digest) == 0;
 }
 
-void tailcopy_hash_empty(unsigned char digest[LISTFRAME_DIGEST_BYTES]) { (void)sha256_of("", 0, digest); }
+void tailcopy_hash_empty(unsigned char digest[LISTFRAME_DIGEST_BYTES]) { sha256_must("", 0, digest); }
 void tailcopy_hash_drop_file(tailcopy *copy, uint32_t index) { if (copy->own_hash.runs && copy->own_hash.index == index) copy->own_hash.runs = false; }
 void tailcopy_hash_drop_copy(tailcopy *copy, uint32_t index) { if (copy->copy_hash.runs && copy->copy_hash.index == index) copy->copy_hash.runs = false; }
 

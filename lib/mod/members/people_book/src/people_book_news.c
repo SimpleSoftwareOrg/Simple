@@ -19,7 +19,7 @@ static bool name_can_go(const people_person *row) {
            row->name_bytes <= CALLER_NAME_SEALED_MOST;
 }
 
-bool people_say_known(ev_out *out, const people_person *row, const people_news *news) {
+void people_say_known(ev_out *out, const people_person *row, const people_news *news) {
     caller_known_sealed event = {.conn = news->conn, .person = row->person, .digest_key = row->digest_key,
                                  .key_sort = CALLER_KEY_OF_PERSON, .is_owner = news->is_owner, .waiting_free = news->waiting_free};
     unsigned char *tail;
@@ -29,10 +29,9 @@ bool people_say_known(ev_out *out, const people_person *row, const people_news *
         event.seal_version = row->seal_version;
     }
     tail = people_book_emit_known(out, &event, event.name_bytes);
-    if (tail == NULL) return false;
+    if (tail == NULL) return;
     memcpy(tail, row->name, event.name_bytes);
     ev_commit(out);
-    return true;
 }
 
 uint32_t people_tell(const people_members *members, const people_owners *owners, const people_run *run, ev_out *out) {
@@ -44,7 +43,7 @@ uint32_t people_tell(const people_members *members, const people_owners *owners,
         const people_person *row = &members->rows[index];
         if (row->person <= run->told) continue;
         news.is_owner = people_keeps_right(row, owners) ? CALLER_IS_OWNER : CALLER_IS_NO_OWNER;
-        if (!people_say_known(out, row, &news)) return told;
+        people_say_known(out, row, &news);
         told = row->person;
         said++;
     }
@@ -102,5 +101,5 @@ void people_book_on_ask(const ev_view *view, const ev_head *head, const caller_a
         return;
     }
     if (asked.heard) news.is_owner = row->owner != 0u ? CALLER_IS_OWNER : CALLER_IS_NO_OWNER;
-    (void)people_say_known(out, row, &news);
+    people_say_known(out, row, &news);
 }

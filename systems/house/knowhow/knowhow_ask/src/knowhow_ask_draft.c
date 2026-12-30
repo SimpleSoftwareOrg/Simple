@@ -124,7 +124,7 @@ static void set_sizes(knowhow_ask_draft *draft) {
     draft->event.tags_bytes = draft->parts[KNOWHOW_PART_TAGS].len & UINT16_MAX;
 }
 
-bool knowhow_ask_read_draft(const knowhow_ask_run *run, knowhow_ask_draft *draft, bool creating) {
+void knowhow_ask_read_draft(const knowhow_ask_run *run, knowhow_ask_draft *draft, bool creating) {
     uint32_t given = 0;
     given += read_title(run->reader, creating, &draft->parts[KNOWHOW_PART_TITLE]) ? 1u : 0u;
     given += read_body(run->reader, &draft->parts[KNOWHOW_PART_BODY]) ? 1u : 0u;
@@ -136,6 +136,6 @@ bool knowhow_ask_read_draft(const knowhow_ask_run *run, knowhow_ask_draft *draft
         knowhow_ask_fail_number(run->reader, "the title, body, steps and tags together are ", total_of(draft),
                                 " bytes; at most 60,000");
     }
+    if (!creating && given == 0u) args_fail(run->reader, "nothing to change: give title, body, steps, tags, category or access");
     set_sizes(draft);
-    return given > 0u;
 }

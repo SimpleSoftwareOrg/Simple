@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/foreign/money_foreign.h"
 
 enum {
@@ -234,7 +235,7 @@ bool vmb_identity(const char *uuid, uint8_t identity[16]) {
     for (size_t index = 0; index < 16u; index++) {
         if (place == 8u || place == 13u || place == 18u || place == 23u) place++;
         if (hex_value(uuid[place]) < 0 || hex_value(uuid[place + 1u]) < 0) return false;
-        identity[index] = (uint8_t)(hex_value(uuid[place]) * 16 + hex_value(uuid[place + 1u]));
+        identity[index] = testfit_signed_u8(hex_value(uuid[place]) * 16 + hex_value(uuid[place + 1u]));
         place += 2u;
     }
     return true;
@@ -326,7 +327,7 @@ evtest_rc vmb_deliver_bytes(const money_answered_money *answered, const unsigned
                           .time_us = now_us, .stored = true};
     evtest_rc result = holding ? EVTEST_OK : vmb_publish();
     if (result != EVTEST_OK || length > VMB_TEXT_MAX) return result != EVTEST_OK ? result : EVTEST_ARG;
-    fixed.text_bytes = (uint16_t)length;
+    fixed.text_bytes = testfit_u16(length);
     memset(sent, 0, sizeof sent);
     memcpy(sent, &fixed, sizeof fixed);
     if (length > 0) memcpy(sent + sizeof fixed, tail, length);
@@ -334,7 +335,7 @@ evtest_rc vmb_deliver_bytes(const money_answered_money *answered, const unsigned
 }
 
 evtest_rc vmb_deliver(const money_answered_money *answered, const char *tail) {
-    return vmb_deliver_bytes(answered, (const unsigned char *)tail, (uint32_t)strlen(tail));
+    return vmb_deliver_bytes(answered, (const unsigned char *)tail, testfit_u32(strlen(tail)));
 }
 
 static bool render_payload(const unsigned char *payload, uint32_t bytes, core_str_t *text, bool *is_error) {

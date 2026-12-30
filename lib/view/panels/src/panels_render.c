@@ -16,8 +16,7 @@ static a2ui_view_rc_t draw(panels_work *work) {
     if (!work->crowded) fault = panels_draw_page(work);
     if (!work->crowded || (fault == A2UI_VIEW_OK && room->known.count == room->open.count)) return fault;
     room->known = (panels_known){0};
-    (void)panels_learn(room);
-    return panels_draw_page(work);
+    return panels_learn(room) ? panels_draw_page(work) : A2UI_VIEW_BAD_ARG;
 }
 
 a2ui_view_rc_t panels_render(const panels_page *page, a2ui_view_surface_t *out, a2ui_view_scratch_t *scratch) {

@@ -60,8 +60,7 @@ bool evgraft_catalog_seen_before(const ev_system *sys, uint32_t stop_at, const e
     for (uint16_t sub = 0; sub < sys->subsystem_count; sub++) {
         if (!catalog_tree_seen_step(&scan, sys->subsystems[sub].catalog)) return scan.seen;
     }
-    (void)catalog_tree_seen_step(&scan, sys->foreign);
-    return scan.seen;
+    return !catalog_tree_seen_step(&scan, sys->foreign) && scan.seen;
 }
 
 typedef struct seen_scan {
@@ -161,13 +160,11 @@ typedef struct count_scan {
 } count_scan;
 
 static bool count_entry(count_scan *scan, const ev_entry *entry) {
-    bool found_name = false;
     uint32_t pos = scan->cur;
     scan->cur++;
     scan->need->entry_refs++;
     if (evgraft_entry_seen_before(scan->ctx->foreign, pos, entry)) return true;
-    (void)evgraft_find_app_entry(scan->ctx, entry->name, &found_name);
-    if (found_name) return true;
+    if (evgraft_find_app_entry(scan->ctx, entry->name) != NULL) return true;
     scan->need->new_entries++;
     if (!evgraft_add_aligned(&scan->table, sizeof(ev_entry)) ||
         !evgraft_add_array(&scan->table, entry->field_count, sizeof(ev_field)) ||

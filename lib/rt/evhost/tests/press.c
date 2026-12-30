@@ -5,6 +5,7 @@
 
 #include "lib/rt/evcontract/evsource.h"
 #include "lib/rt/evhost/tests/press.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { PRESS_STEP_BYTES = 4096, PRESS_INBOX_BYTES = 2048, PRESS_INBOX_INPUTS = 16 };
 
@@ -77,7 +78,7 @@ static void shelf_on_fact(const ev_view *view, const ev_head *head, const unsign
     (void)view;
     memcpy(&fact, payload, sizeof fact);
     if (fact.act == PRESS_TELL) press_emit_number(out, SHELF_HEARD, ev_source_seq(head));
-    if (fact.act == PRESS_REFUSE) (void)ev_reserve(out, SHELF_NOTE, sizeof fact);
+    if (fact.act == PRESS_REFUSE) testfit_sure(ev_reserve(out, SHELF_NOTE, sizeof fact) == NULL);
 }
 
 static void shelf_add(shelf_book *book, const ev_head *head, uint64_t source, uint64_t heard) {

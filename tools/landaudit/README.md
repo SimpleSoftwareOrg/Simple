@@ -79,7 +79,7 @@ With `--from-branch`, prints one `RECORDS` line per completed landing (all place
 
 - Missing, unreadable, or oversized input files (`>= 4194304` bytes).
 - Lines without LF, wrong field count, invalid hex IDs, leading zeros on numbers, integer overflow, timestamps above `253402300799`, unknown `undo_kind` or metric words, `takes_back == 0` with `undo_kind != none`, `takes_back > 0` with `undo_kind == none`, or `landed_s` / `good_s` earlier than `offered_s`.
-- Unknown flags, wrong argument count, a `--now` that is no such time or stands with `--from-branch`, an unreadable system clock, invalid `FROM_COMMIT`, missing repository or branch, or `FROM_COMMIT` not an ancestor of `BRANCH`.
+- Unknown flags, wrong argument count, a `--now` that is no such time or stands with `--from-branch`, an unreadable system clock, invalid `FROM_COMMIT`, missing repository or branch, `FROM_COMMIT` not an ancestor of `BRANCH`, or a git that could not compare the two (said apart).
 - More than 4096 commits, 4096 records, or 4096 `OLD_TIMES` lines.
 - More than 4096 findings or 4096 distinct UTC days (refuses with exit 2 instead of dropping results).
 

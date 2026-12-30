@@ -12,7 +12,8 @@ static const knowhow_keep_version *pick_version(const knowhow_ask_run *run, cons
     uint32_t number = 0;
     const knowhow_keep_version *version = NULL;
     if (article == NULL || args_failing(run->reader)) return NULL;
-    if (knowhow_ask_id(run->reader, "version", false, &number) == ARGS_FAILED) return NULL;
+    number = knowhow_ask_id(run->reader, "version", false);
+    if (args_failing(run->reader)) return NULL;
     version = knowhow_keep_version_of(article, number == 0u ? article->latest : number);
     if (version != NULL) return version;
     knowhow_ask_fail_number(run->reader, "Not found: article ", article->article,
@@ -21,16 +22,16 @@ static const knowhow_keep_version *pick_version(const knowhow_ask_run *run, cons
 }
 
 static bool place_holds(const knowhow_ask_run *run, knowhow_ask_shown *shown) {
-    args_rc offset_rc = ARGS_ABSENT;
+    bool offset_given = args_value(run->reader, "offset") != NULL;
     args_rc piece_rc = ARGS_ABSENT;
     if (shown->version == NULL || args_failing(run->reader)) return false;
-    offset_rc = knowhow_ask_offset(run->reader, &shown->offset);
+    shown->offset = knowhow_ask_offset(run->reader);
     piece_rc = knowhow_ask_piece(run->reader, &shown->piece);
-    if (offset_rc == ARGS_GIVEN && piece_rc == ARGS_GIVEN) {
+    if (offset_given && piece_rc == ARGS_GIVEN) {
         args_fail(run->reader, "give offset or piece, not both");
     } else if (rows_looked(run->call->ticket.conn) && shown->offset > 0u) {
         args_fail(run->reader, "a page asks for a piece, not an offset");
-    } else if (offset_rc == ARGS_GIVEN && shown->offset > 0u && shown->offset >= shown->version->sizes[KNOWHOW_PART_BODY]) {
+    } else if (shown->offset > 0u && shown->offset >= shown->version->sizes[KNOWHOW_PART_BODY]) {
         knowhow_ask_fail_number(run->reader, "offset is past the end of the body, which has ",
                                 shown->version->sizes[KNOWHOW_PART_BODY], " bytes");
     }
@@ -87,7 +88,7 @@ void knowhow_ask_get(const knowhow_ask_run *run) {
     bool has_piece = false;
     knowhow_ask_shown shown = {.facts = &run->facts, .scratch = run->scratch,
                                .today = knowhow_columns_today(run->head->time_us), .caller = run->caller};
-    (void)knowhow_ask_id(run->reader, "article", true, &number);
+    number = knowhow_ask_id(run->reader, "article", true);
     shown.article = knowhow_ask_article(run, number, HOUSE_KNOWHOW_GET);
     if (shown.article != NULL) knowhow_ask_known(run, get_keys, GET_KEYS);
     shown.version = pick_version(run, shown.article);

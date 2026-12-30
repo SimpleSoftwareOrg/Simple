@@ -9,7 +9,7 @@ static uint32_t next_left_after_tick(const reviews_in_poll *poll, const clock_ti
     return delta >= poll->left_s ? 0U : poll->left_s - delta;
 }
 
-static bool emit_poll_start(const reviews_in_poll *poll, const clock_tick *event, ev_out *out) {
+static void emit_poll_start(const reviews_in_poll *poll, const clock_tick *event, ev_out *out) {
     uint32_t call = reviews_in_next_call(poll->call);
     int64_t mark_utc = poll->has_mark != 0 ? poll->mark_utc : 0;
     sources_poll_started started = {.offset = mark_utc, .call = call,
@@ -20,9 +20,9 @@ static bool emit_poll_start(const reviews_in_poll *poll, const clock_tick *event
                          .budget_ms = REVIEWS_IN_REQUEST_BUDGET_MS, .attempts_max = 1};
     clock_wake wake = {.after_s = reviews_in_effective_period(poll), .from_s = event->at_s};
     memcpy(want.arg, &arg, sizeof arg);
-    if (!reviews_in_emit_poll_started(out, &started)) return false;
-    if (!reviews_in_emit_want(out, &want)) return false;
-    return reviews_in_emit_wake(out, &wake);
+    reviews_in_emit_poll_started(out, &started);
+    reviews_in_emit_want(out, &want);
+    reviews_in_emit_wake(out, &wake);
 }
 
 void reviews_in_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
@@ -35,11 +35,11 @@ void reviews_in_on_clock_tick(const ev_view *view, const ev_head *head, const cl
     if (poll->has_target == 0) return;
     left_s = next_left_after_tick(poll, event);
     if (left_s == 0) {
-        (void)emit_poll_start(poll, event, out);
+        emit_poll_start(poll, event, out);
         return;
     }
     clock_wake wake = {.after_s = left_s, .from_s = event->at_s};
-    (void)reviews_in_emit_wake(out, &wake);
+    reviews_in_emit_wake(out, &wake);
 }
 
 static bool reviews_in_done_skips(const reviews_in_poll *poll, const outcall_done *event) {
@@ -59,5 +59,5 @@ void reviews_in_on_outcall_done(const ev_view *view, const ev_head *head, const 
                  ? reviews_in_clamp_retry(event->retry_after_s, reviews_in_effective_period(poll))
                  : reviews_in_effective_period(poll);
     clock_wake wake = {.after_s = wait_s, .from_s = 0};
-    (void)reviews_in_emit_wake(out, &wake);
+    reviews_in_emit_wake(out, &wake);
 }

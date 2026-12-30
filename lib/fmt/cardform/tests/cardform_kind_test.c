@@ -140,8 +140,8 @@ static void t_spaces_around_a_changed_line_are_kept(ctest_t *test) {
 
 static void put_line(const char *line) {
     (void)cardform_kit_behind(&made, "card request\nline ");
-    (void)cardform_kit_repeat(&made, line, 1);
-    (void)cardform_kit_repeat(&made, "\nask 1\n", 1);
+    cardform_kit_repeat(&made, line, 1);
+    cardform_kit_repeat(&made, "\nask 1\n", 1);
 }
 
 static void t_r17_a_quote_has_a_number_and_no_words(ctest_t *test) {

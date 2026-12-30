@@ -74,10 +74,15 @@ static bool let_in(const keyring_lists *lists, const deed *found, const acts_acc
     after.openers |= keyring_bit(opener);
     if (found->asked->kind == KEYRING_MACHINE) after.machines++;
     else after.papers = 1;
-    if (found->leaves == NULL) return keyring_want_lock(lists, &after, KEYRING_LOCK_OPENER_IN, out);
+    if (found->leaves == NULL) {
+        keyring_want_lock(lists, &after, KEYRING_LOCK_OPENER_IN, out);
+        return true;
+    }
     removed.opener = found->leaves->opener;
     after.openers &= ~keyring_bit(removed.opener);
-    return keyring_emit_opener_removed(out, &removed) && keyring_want_lock(lists, &after, KEYRING_LOCK_OPENER_REPLACED, out);
+    if (!keyring_emit_opener_removed(out, &removed)) return false;
+    keyring_want_lock(lists, &after, KEYRING_LOCK_OPENER_REPLACED, out);
+    return true;
 }
 
 static bool take_out(const keyring_lists *lists, const deed *found, const acts_accepted *accepted, ev_out *out) {
@@ -88,11 +93,12 @@ static bool take_out(const keyring_lists *lists, const deed *found, const acts_a
     if (!keyring_may_leave(lists->openers, row->opener, found->why)) return false;
     after.openers &= ~keyring_bit(row->opener);
     after.machines--;
-    return keyring_emit_opener_removed(out, &removed) && keyring_say_stale(lists->keys, &leaver, out) &&
-           keyring_want_lock(lists, &after, KEYRING_LOCK_OPENER_OUT, out);
+    if (!keyring_emit_opener_removed(out, &removed) || !keyring_say_stale(lists->keys, &leaver, out)) return false;
+    keyring_want_lock(lists, &after, KEYRING_LOCK_OPENER_OUT, out);
+    return true;
 }
 
-bool keyring_do_one(const keyring_lists *lists, keyring_scratch *room, const ev_head *head, ev_out *out) {
+void keyring_do_one(const keyring_lists *lists, keyring_scratch *room, const ev_head *head, ev_out *out) {
     for (uint32_t index = 0; index < keyring_agreed_held(&room->agreed); index++) {
         const acts_accepted *accepted = &room->agreed.rows[index].accepted;
         deed found;
@@ -105,7 +111,7 @@ bool keyring_do_one(const keyring_lists *lists, keyring_scratch *room, const ev_
         ended = (acts_ended){.act = accepted->act, .reference = accepted->reference, .how = done ? ACTS_DONE : ACTS_FAILED,
                              .asking_part = accepted->asking_part};
         keyring_agreed_on_ended(&room->agreed, head, &ended);
-        return keyring_emit_act_ended(out, &ended);
+        keyring_emit_act_ended(out, &ended);
+        return;
     }
-    return false;
 }

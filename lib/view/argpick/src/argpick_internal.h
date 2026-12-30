@@ -10,6 +10,7 @@
 typedef bool (*argpick_same)(core_str_t given, const char *word);
 
 __attribute__((warn_unused_result)) args_rc argpick_broken(args_reader *reader);
+void argpick_tell_bad(args_reader *reader, const args_field *field);
 __attribute__((warn_unused_result)) args_rc argpick_refuse(args_reader *reader, const args_field *field);
 __attribute__((warn_unused_result)) args_rc argpick_wrong(args_reader *reader, const args_field *field);
 __attribute__((warn_unused_result)) args_rc argpick_member(args_reader *reader, const args_field *field, const void *value, const json_value_t **member);

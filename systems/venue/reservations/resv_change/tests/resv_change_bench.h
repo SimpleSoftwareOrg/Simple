@@ -23,7 +23,7 @@ enum {
 };
 
 typedef struct bench_booking {
-    unsigned event;
+    uint32_t event;
     const char *table;
     uint8_t party;
     uint16_t arrival;
@@ -35,7 +35,7 @@ typedef struct bench_booking {
 } bench_booking;
 
 typedef struct bench_update {
-    unsigned reservation;
+    uint32_t reservation;
     uint8_t fields;
     const char *table;
     uint8_t party;
@@ -55,19 +55,19 @@ __attribute__((warn_unused_result)) int64_t resv_change_bench_seconds(int64_t se
 void resv_change_bench_id(uint8_t identity[16], uint32_t number);
 void resv_change_bench_event_id(uint8_t identity[16], uint32_t number);
 void bench_table(char table[16], const char *text);
-__attribute__((warn_unused_result)) bool bench_add_event(unsigned number, int64_t start, int64_t end);
-__attribute__((warn_unused_result)) bool bench_add_draft_event(unsigned number);
+__attribute__((warn_unused_result)) bool bench_add_event(uint32_t number, int64_t start, int64_t end);
+__attribute__((warn_unused_result)) bool bench_add_draft_event(uint32_t number);
 __attribute__((warn_unused_result)) bool resv_change_bench_fold_stored(uint16_t kind, const void *payload, uint32_t length);
 __attribute__((warn_unused_result)) bool resv_change_bench_seed_row(uint32_t reservation, uint32_t event, const char *table);
-__attribute__((warn_unused_result)) bool bench_seed_cancelled(unsigned reservation, unsigned event, const char *table);
-__attribute__((warn_unused_result)) bool bench_seed_with_status(unsigned reservation, unsigned event, uint8_t status);
-__attribute__((warn_unused_result)) bool bench_seed_many(unsigned first, unsigned last);
+__attribute__((warn_unused_result)) bool bench_seed_cancelled(uint32_t reservation, uint32_t event, const char *table);
+__attribute__((warn_unused_result)) bool bench_seed_with_status(uint32_t reservation, uint32_t event, uint8_t status);
+__attribute__((warn_unused_result)) bool bench_seed_many(uint32_t first, uint32_t last);
 
 __attribute__((warn_unused_result)) evtest_rc bench_book_request(const bench_booking *booking);
 __attribute__((warn_unused_result)) evtest_rc bench_update_request(const bench_update *update);
-__attribute__((warn_unused_result)) evtest_rc bench_cancel_request(unsigned reservation, const char *reason);
+__attribute__((warn_unused_result)) evtest_rc bench_cancel_request(uint32_t reservation, const char *reason);
 __attribute__((warn_unused_result)) evtest_rc bench_cancel_identity(const uint8_t identity[16], const char *reason);
-__attribute__((warn_unused_result)) evtest_rc bench_reinstate_request(unsigned reservation);
+__attribute__((warn_unused_result)) evtest_rc bench_reinstate_request(uint32_t reservation);
 __attribute__((warn_unused_result)) evtest_rc bench_send_payload(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const char *tail);
 __attribute__((warn_unused_result)) call_request resv_change_bench_call(uint16_t tool);
 

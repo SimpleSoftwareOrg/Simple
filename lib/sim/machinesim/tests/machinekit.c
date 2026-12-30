@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/base/core/str.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { FILES = 4, FILE_MODE = 0600 };
 
@@ -27,7 +28,7 @@ uint64_t machinekit_mono(machinekit *kit) {
 
 ports_wall_time_t machinekit_wall(machinekit *kit) {
     ports_wall_time_t wall = {0};
-    (void)simclock_wall_now(&kit->machine.clock, &wall);
+    testfit_sure(simclock_wall_now(&kit->machine.clock, &wall) == PORTS_WALL_OK);
     return wall;
 }
 

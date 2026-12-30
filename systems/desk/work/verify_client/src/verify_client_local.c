@@ -104,14 +104,14 @@ void verify_client_local_fold_ask(verify_client_state *state, const work_verify_
     if (target->question_kind == WORK_QKIND_STEP) verify_client_local_count_asked(state);
 }
 
-bool verify_client_local_emit_ask(const verify_client_state *state, const work_verify_asked *event,
+void verify_client_local_emit_ask(const verify_client_state *state, const work_verify_asked *event,
                                   uint16_t position, ev_out *out) {
     uint64_t request;
     framecheck_wanted wanted;
-    if (position >= state->checks.count) return false;
-    if (!verify_client_rules_request_next(state->frame_request_num, &request)) return false;
-    if (!screen_rules_wanted(&state->checks.records[position], event->frame_hash, request, &wanted)) return false;
-    return verify_client_emit_framecheck_wanted(out, &wanted);
+    if (position >= state->checks.count) return;
+    if (!verify_client_rules_request_next(state->frame_request_num, &request)) return;
+    if (!screen_rules_wanted(&state->checks.records[position], event->frame_hash, request, &wanted)) return;
+    verify_client_emit_framecheck_wanted(out, &wanted);
 }
 
 void verify_client_item_label(verify_client_item *item, const char *label, uint8_t label_len) {
@@ -168,15 +168,15 @@ void verify_client_local_emit_replied(const verify_client_pending *pending, uint
     verify_client_emit_replied(out, &replied);
 }
 
-static bool verify_client_local_emit_next(const verify_client_state *state, uint16_t position,
+static void verify_client_local_emit_next(const verify_client_state *state, uint16_t position,
                                           ev_out *out) {
     framecheck_wanted wanted;
     uint64_t request;
-    if (!verify_client_rules_request_next(state->frame_request_num, &request)) return false;
+    if (!verify_client_rules_request_next(state->frame_request_num, &request)) return;
     if (!screen_rules_wanted(&state->checks.records[position], state->pending.frame_hash, request, &wanted)) {
-        return false;
+        return;
     }
-    return verify_client_emit_framecheck_wanted(out, &wanted);
+    verify_client_emit_framecheck_wanted(out, &wanted);
 }
 
 static void verify_client_local_apply_done(const verify_client_state *state, const framecheck_done *event,
@@ -187,7 +187,7 @@ static void verify_client_local_apply_done(const verify_client_state *state, con
     if (action == SCREEN_RULES_PASS) {
         verify_client_local_emit_replied(&state->pending, WORK_VERIFY_YES, out);
     } else if (action == SCREEN_RULES_NEXT_LOCAL && has_next) {
-        (void)verify_client_local_emit_next(state, next_pos, out);
+        verify_client_local_emit_next(state, next_pos, out);
     } else if (action == SCREEN_RULES_ASK_MODEL) {
         verify_client_local_emit_model_pending(state, out);
     } else if (action == SCREEN_RULES_ANSWER_NO) {

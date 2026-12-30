@@ -27,7 +27,7 @@ enum { NODEBOOK_ORDERS_MOST = 2 * NODEWORK_TRIES_MOST };
 
 __attribute__((warn_unused_result)) const nodebook_state *nodebook_read_book(const ev_view *view);
 void nodebook_emit_want(ev_out *out, const nodework_want *event);
-__attribute__((warn_unused_result)) bool nodebook_emit_ended(ev_out *out, const nodework_ended *event);
+void nodebook_emit_ended(ev_out *out, const nodework_ended *event);
 void nodebook_emit_not_started(ev_out *out, const nodework_not_started *event);
 void nodebook_emit_job_dropped(ev_out *out, const nodework_job_dropped *event);
 void nodebook_emit_look(ev_out *out, const nodework_look *event);

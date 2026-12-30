@@ -5,6 +5,7 @@
 #include "lib/mod/passkeys/catalog/passkeys_rules.h"
 
 enum { FIELD_WAY = 0, FIELD_ADDRESS, FIELD_CODE, FIELD_ACT, FIELDS };
+enum { CODE_WAY_FIELDS = 2 };
 
 static bool states_there(const dooradd_setup *setup) {
     return setup->owners != NULL && setup->members != NULL && setup->invites != NULL && setup->keys != NULL &&
@@ -101,7 +102,7 @@ static bool only(const doortalk_field *rows, const char *way, size_t extra) {
 }
 
 static void begin_way(dooradd_job *job, const doortalk_field *rows) {
-    if (only(rows, "code", 2) && rows[FIELD_ADDRESS].found && rows[FIELD_CODE].found) {
+    if (only(rows, "code", CODE_WAY_FIELDS) && rows[FIELD_ADDRESS].found && rows[FIELD_CODE].found) {
         begin_code(job, rows[FIELD_ADDRESS].value, rows[FIELD_CODE].value);
     } else if (only(rows, "invite", 1) && rows[FIELD_CODE].found) {
         begin_invite(job, rows[FIELD_CODE].value);

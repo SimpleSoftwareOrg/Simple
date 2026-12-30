@@ -2,6 +2,7 @@
 
 #include "lib/drv/rootserve/rootserve.h"
 #include "lib/sim/appjudge/tests/appjudge_toy.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     TOY_DRIVER_ID = 11,
@@ -193,7 +194,7 @@ static void hear(uint32_t client, toy_text *into) {
     if (line == NULL || line->answer_len > sizeof into->bytes) return;
     memcpy(into->bytes, line->answer, line->answer_len);
     into->len = line->answer_len;
-    (void)hostsim_unix_client_drain(&judgetoy_unix, client, line->answer_len);
+    testfit_sure(hostsim_unix_client_drain(&judgetoy_unix, client, line->answer_len) == into->len);
 }
 
 static uint32_t come(void) {
@@ -204,7 +205,7 @@ static uint32_t come(void) {
 }
 
 static void leave(uint32_t client) {
-    (void)hostsim_unix_client_end(&judgetoy_unix, client, hostsim_now(&judgetoy_sim) + TOY_ARRIVE_MS);
+    testfit_sure(hostsim_unix_client_end(&judgetoy_unix, client, hostsim_now(&judgetoy_sim) + TOY_ARRIVE_MS));
     soon();
 }
 
@@ -224,15 +225,19 @@ const judgetoy_view *judgetoy_view_of(void) {
 void judgetoy_send(const char *lines) {
     hostsim_unix_span span = {.ptr = lines};
     span.len = strlen(lines) & UINT32_MAX;
-    (void)hostsim_unix_client_more(&judgetoy_unix, person, hostsim_now(&judgetoy_sim) + TOY_ARRIVE_MS, span);
+    testfit_sure(hostsim_unix_client_more(&judgetoy_unix, person, hostsim_now(&judgetoy_sim) + TOY_ARRIVE_MS, span));
     person_lines++;
 }
 
-core_str_t judgetoy_press(const char *lines) {
+static void press(const char *lines) {
     person_comes();
     judgetoy_send(lines);
     soon();
     hear(person, &heard);
+}
+
+core_str_t judgetoy_press(const char *lines) {
+    press(lines);
     return text_of(&heard);
 }
 
@@ -283,7 +288,7 @@ bool judgetoy_note(void) {
 
 int32_t judgetoy_step(const char *line) {
     if (!appjudge_begin(&judgetoy_judge, &judgetoy_sim)) return ROOT_EXIT_FAILED;
-    (void)judgetoy_press(line);
+    press(line);
     return appjudge_end(&judgetoy_judge, &judgetoy_sim);
 }
 
@@ -330,7 +335,7 @@ const appjudge_row *judgetoy_row(appjudge_rule rule) {
 bool judgetoy_rounds(uint32_t rounds) {
     appjudge_rounds(&judgetoy_judge, judgetoy_drawn());
     for (uint32_t index = 0; index < rounds; index++) {
-        (void)judgetoy_press("away\nback\n");
+        press("away\nback\n");
         if (!appjudge_round(&judgetoy_judge, judgetoy_drawn())) return false;
     }
     return true;

@@ -35,11 +35,18 @@ pproc_rc_t pproc_write(pproc_t *proc, pproc_piece_t piece, size_t *written) {
     return PPROC_OK;
 }
 
+void pproc_drop_input(pproc_t *proc) {
+    if (!input_open(proc)) {
+        return;
+    }
+    proc->error_number = 0;
+    pproc_close_fd(proc->sys, proc->sys_ctx, &proc->in_fd);
+}
+
 pproc_rc_t pproc_end_input(pproc_t *proc) {
     if (!input_open(proc)) {
         return PPROC_ARG;
     }
-    proc->error_number = 0;
-    pproc_close_fd(proc->sys, proc->sys_ctx, &proc->in_fd);
+    pproc_drop_input(proc);
     return PPROC_OK;
 }

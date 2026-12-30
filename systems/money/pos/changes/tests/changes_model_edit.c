@@ -5,8 +5,8 @@
 
 typedef struct model_edit {
     pos_request_change request;
-    int item;
-    int change;
+    int32_t item;
+    int32_t change;
 } model_edit;
 
 static bool stray(const pos_request_change *request) {

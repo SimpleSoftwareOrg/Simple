@@ -56,7 +56,7 @@ int32_t model_night_of(int64_t start_utc) {
     abort();
 }
 
-void model_event_id(uint8_t identity[16], unsigned number) {
+void model_event_id(uint8_t identity[16], uint32_t number) {
     memset(identity, 0, 16);
     identity[0] = 0x0d;
     identity[6] = 0x40;

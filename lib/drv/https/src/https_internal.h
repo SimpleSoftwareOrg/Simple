@@ -153,9 +153,9 @@ typedef struct https_push_address {
     uint8_t mode;
 } https_push_address;
 
-__attribute__((warn_unused_result)) drv_push_rc https_push_mode(const https_push_address *address, const void *payload, uint32_t len);
-__attribute__((warn_unused_result)) drv_push_rc https_push_call(const https_call *call, const void *payload, uint32_t len);
-__attribute__((warn_unused_result)) drv_push_rc https_push_fixed(https_call *call, uint8_t outcome);
+void https_push_mode(const https_push_address *address, const void *payload, uint32_t len);
+void https_push_call(const https_call *call, const void *payload, uint32_t len);
+void https_push_fixed(https_call *call, uint8_t outcome);
 void https_answer(https_call *call, size_t body_len);
 void https_answer_captured(https_call *call, size_t body_len);
 void https_refuse(https_call *call, size_t body_len);

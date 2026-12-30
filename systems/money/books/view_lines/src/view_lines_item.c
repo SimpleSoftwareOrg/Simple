@@ -52,7 +52,7 @@ bool view_lines_item_settled(const view_lines_subject *subject, uint32_t item) {
 }
 
 static uint8_t view_lines_kind_of(const view_lines_subject *subject) {
-    return view_lines_is_bank(subject) ? (uint8_t)BOOKS_MEMBER_LINE : (uint8_t)BOOKS_MEMBER_CASH;
+    return view_lines_is_bank(subject) ? BOOKS_MEMBER_LINE : BOOKS_MEMBER_CASH;
 }
 
 int64_t view_lines_item_open(const view_lines_subject *subject, uint32_t item) {

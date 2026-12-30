@@ -1,3 +1,4 @@
+#include <stdlib.h>
 #include <string.h>
 
 #include "lib/ds/shgit/tests/shgit_golden.h"
@@ -72,7 +73,7 @@ static treerows_row row_of(kit_tree *tree, treerows_mode mode, const char *text,
     size_t slot = tree->text_count;
     row.mode = mode & UINT8_MAX;
     if (mode == TREEROWS_GONE) return row;
-    (void)sha256_of(text, bytes, row.content);
+    if (!sha256_of(text, bytes, row.content)) abort();
     tree->texts[slot] = (core_str_t){text, bytes};
     tree->text_count++;
     row.zero[0] = (slot >> 8u) & UINT8_MAX;

@@ -172,6 +172,7 @@ typedef struct media_index {
 
 typedef struct media_reap {
     bool running;
+    uint32_t missed;
     size_t from_len;
     char from[PORTS_KFS_NAME_MAX + 1];
 } media_reap;
@@ -179,6 +180,7 @@ typedef struct media_reap {
 typedef struct media_store {
     media_store_config config;
     bool ready;
+    bool uncounted;
     media_usage used;
     media_promise promised[MEDIA_OPENS_MAX];
     ports_kfs_dirent_t listing[MEDIA_LISTING];

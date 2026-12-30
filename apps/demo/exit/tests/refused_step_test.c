@@ -62,8 +62,8 @@ static void t_refused_step_is_stored_routed_back_and_replayed(ctest_t *test) {
     CHECK(test, tally_refusal != EXIT_NOT_FOUND && kiosk_refusal != EXIT_NOT_FOUND);
     expect_refusal_record(test, count, tally_refusal);
     CHECK_EQ_U64(test, exit_records[kiosk_refusal].origin.seq, exit_records[tally_refusal].seq);
-    CHECK_EQ_U64(test, exit_deliveries_of(DEMO_TALLY, exit_records[tally_refusal].seq, NULL), 1);
-    CHECK_EQ_U64(test, exit_deliveries_of(DEMO_KIOSK, exit_records[kiosk_refusal].seq, NULL), 1);
+    CHECK_EQ_U64(test, exit_deliveries_of(DEMO_TALLY, exit_records[tally_refusal].seq), 1);
+    CHECK_EQ_U64(test, exit_deliveries_of(DEMO_KIOSK, exit_records[kiosk_refusal].seq), 1);
     CHECK(test, refold_checks >= 4);
     CHECK_EQ_U64(test, refold_mismatches, 0);
     CHECK_EQ_I64(test, exit_replay(&variant_undeclared_application, false, &report), EVREPLAY_SAME);

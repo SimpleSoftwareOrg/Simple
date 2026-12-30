@@ -164,15 +164,18 @@ jobs:
           esac
           echo "This run $words" | tee -a "$GITHUB_STEP_SUMMARY"
           near=""
+          names() { # the names plan.sh cuts a heavy package by. Without them it stays whole.
+            "$BUCK2" uquery 'simple//...' > "$RUNNER_TEMP/targets.txt" 2> /dev/null || { echo "::warning::no names of targets, so no package is cut"; : > "$RUNNER_TEMP/targets.txt"; }
+          }
           case "$(cat "$out/scope")" in
-            all) fuzz=all ;;
+            all) fuzz=all
+              case "$EVENT" in merge_group | push) names ;; esac ;; # what others wait behind is cut by time, too (width.sh)
             none) fuzz=none ;;
             some) fuzz="$(tr '\n' ' ' < "$out/fuzz")"; fuzz="${fuzz% }"; fuzz="${fuzz:-none}"
               near="$fuzz"
               [ ! -f "$out/near" ] || { near="$(tr '\n' ' ' < "$out/near")"; near="${near% }"; }
               echo "release packages:"; sed 's/^/  /' "$out/release"; echo "san packages:"; sed 's/^/  /' "$out/san"; echo "fuzz smokes: $fuzz"; echo "near the change: $near"
-              # The names plan.sh cuts a heavy package by. Without them it stays whole.
-              "$BUCK2" uquery 'simple//...' > "$RUNNER_TEMP/targets.txt" 2> /dev/null || { echo "::warning::no names of targets, so no package is cut"; : > "$RUNNER_TEMP/targets.txt"; } ;;
+              names ;;
           esac
           { echo "fuzz=$fuzz"; echo "near=$near"; echo "words=$words"; } >> "$GITHUB_OUTPUT"
       - name: How wide this run may be, and its places (.github/ci/width.sh; repository variable CI_SHARDS overrides the shards of a run of everything)

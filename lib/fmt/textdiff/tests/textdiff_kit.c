@@ -55,10 +55,14 @@ textdiff_counts textdiff_kit_marked(void) {
     return g_marked;
 }
 
-static core_str_t take(core_str_t *rest, size_t length) {
-    core_str_t taken = {.ptr = rest->ptr, .len = length};
+static void pass(core_str_t *rest, size_t length) {
     rest->ptr += length;
     rest->len -= length;
+}
+
+static core_str_t take(core_str_t *rest, size_t length) {
+    core_str_t taken = {.ptr = rest->ptr, .len = length};
+    pass(rest, length);
     return taken;
 }
 
@@ -72,7 +76,7 @@ static bool take_line(core_str_t *rest, core_str_t *line) {
 static bool take_word(core_str_t *rest, const char *word) {
     core_str_t wanted = core_str_from_cstr(word);
     if (!core_str_starts_with(*rest, wanted)) return false;
-    (void)take(rest, wanted.len);
+    pass(rest, wanted.len);
     return true;
 }
 
@@ -84,7 +88,7 @@ static bool take_number(core_str_t *rest, uint32_t *value) {
         size_t digit = core_str_find(core_str_from_cstr(digits), (core_str_t){.ptr = rest->ptr, .len = 1});
         if (digit == CORE_NPOS) break;
         *value = *value * DECIMAL + (digit & UINT32_MAX);
-        (void)take(rest, 1);
+        pass(rest, 1);
     }
     return rest->len < before;
 }

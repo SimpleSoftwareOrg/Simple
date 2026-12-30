@@ -71,7 +71,7 @@ static void view_export_put_device_line(rows *builder, const view_export_inputs 
 }
 
 void view_export_put_devices(rows *builder, const view_export_inputs *reads, int32_t month) {
-    for (uint32_t device = 1; device <= UINT8_MAX && fiscal_device(reads->fiscal, (uint8_t)device) != NULL; device++) {
-        if (fiscal_active(reads->fiscal, (uint8_t)device, month)) view_export_put_device_line(builder, reads, (uint8_t)device, month);
+    for (uint8_t device = 1; fiscal_device(reads->fiscal, device) != NULL; device++) {
+        if (fiscal_active(reads->fiscal, device, month)) view_export_put_device_line(builder, reads, device, month);
     }
 }

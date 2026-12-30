@@ -69,9 +69,9 @@ No token, email or claim is ever printed: the email and claim parts are not read
 ## The limiter (`signin.limiter`)
 
 Ten lines per 60-second window, the rest counted in `suppressed`, as today's `may_log`; the window is a count of
-seconds left, counted down by ticks (D18, AE2). The handler and the fold of the request run one function
-(`signin_limiter_take`) on the same part and record, so the line the handler writes and the state the fold leaves
-always agree:
+seconds left, counted down by ticks (D18, AE2). The handler and the fold of the request ask one function
+(`signin_limiter_open`) whether the request gets a line, and the fold then counts it (`signin_limiter_note`), so the
+line the handler writes and the state the fold leaves always agree:
 
 1. When `lines` is 0 or `window_left_s` is 0, the window starts again: 60 seconds left, `lines` 0, `fresh` 1.
 2. With `lines` at 10 or more, `suppressed` grows by one (saturating at `UINT32_MAX`) and no line is written.

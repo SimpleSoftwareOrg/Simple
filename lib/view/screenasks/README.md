@@ -7,6 +7,7 @@ presses *Yes*. Memory, clock and random numbers come from the caller. Nothing is
   that never runs backwards.
 - `screenasks_yes`, `screenasks_next`, `screenasks_no` take what the person pressed (number, person, time) and end the question. `held` is
   what was asked: the action, its arguments, the hash of what was shown. It is empty unless the answer is `SCREENASKS_DONE`.
+- `screenasks_close` ends a question whose page goes away: like *No*, for a caller that has nobody to answer.
 - `screenasks_look` reads an open question and changes nothing.
 
 `person` is the person who is signed in, looked up by the caller at this very request, never something the page sent.

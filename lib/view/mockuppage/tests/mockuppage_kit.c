@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "lib/view/mockuppage/tests/mockuppage_kit.h"
 
 #include <string.h>
@@ -34,18 +35,22 @@ static void kit_put(const char *text) {
     core_buf_put_str(&kit_text, kit_str(text));
 }
 
-mockuppage_kit *mockuppage_kit_new(void) {
+static void kit_fresh(void) {
     static const a2ui_view_caps_t caps = {KIT_COMPONENTS, KIT_PROPS, KIT_DATA, MOCKUPPAGE_KIT_BYTES};
     memset(&kit, 0, sizeof kit);
     for (uint32_t index = 0; index < 2; index++) {
         a2ui_view_mem_t memory = {kit_storages[index].comps, kit_storages[index].props, kit_storages[index].data, kit_storages[index].text};
-        (void)a2ui_view_init(&kit_surfaces[index], &caps, &memory);
+        testfit_sure(a2ui_view_init(&kit_surfaces[index], &caps, &memory) == A2UI_VIEW_OK);
     }
     CORE_BUF_START(&kit_text, kit_texts);
     kit.files.rows = kit.rows;
     kit.eyes = (mockuppage_eyes){.set = &kit.set, .room = &kit_room, .found = &kit_found};
     kit.opening = (mockuppage_opening){.set = &kit.set, .files = &kit.files, .window = MOCKUPPAGE_KIT_WINDOW};
     kit_shown = false;
+}
+
+mockuppage_kit *mockuppage_kit_new(void) {
+    kit_fresh();
     return &kit;
 }
 
@@ -97,7 +102,7 @@ bool mockuppage_kit_many(const uint32_t *texts, uint32_t variants) {
     static const char *const abouts[MOCKUP_VARIANTS_MAX] = {
         "{\"title\":\"Many\",\"why\":{\"1\":\"a\"}}", "{\"title\":\"Many\",\"why\":{\"1\":\"a\",\"2\":\"b\"}}",
         "{\"title\":\"Many\",\"why\":{\"1\":\"a\",\"2\":\"b\",\"3\":\"c\"}}"};
-    (void)mockuppage_kit_new();
+    kit_fresh();
     mockuppage_kit_file("about.json", abouts[variants - 1]);
     for (uint32_t index = 0; index < variants; index++) mockuppage_kit_page(names[index], texts[index]);
     mockuppage_kit_ask(17);
@@ -127,7 +132,7 @@ void mockuppage_kit_ask(uint32_t seed) {
     }
     moment = kit_moment(seed);
     if (kit.bar.book == NULL) answerbar_init(&kit.bar, &kit.book);
-    (void)answerbar_show(&kit.bar, &kit.decision, &moment);
+    testfit_sure(answerbar_show(&kit.bar, &kit.decision, &moment));
 }
 
 bool mockuppage_kit_answer(uint32_t slot, uint64_t after, bool gives) {
@@ -143,7 +148,7 @@ static mockuppage_told kit_take(const mockuppage_press *press) {
     answerbar_moment moment = kit_moment(1);
     mockuppage_told told = mockuppage_take(&kit.state, &kit.eyes, press);
     kit.decision.remarks = mockuppage_new_remarks(&kit.state);
-    if (kit.bar.book != NULL) (void)answerbar_show(&kit.bar, &kit.decision, &moment);
+    if (kit.bar.book != NULL) testfit_sure(answerbar_show(&kit.bar, &kit.decision, &moment));
     return told;
 }
 

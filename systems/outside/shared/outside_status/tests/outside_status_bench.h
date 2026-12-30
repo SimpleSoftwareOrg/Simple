@@ -32,17 +32,17 @@ __attribute__((warn_unused_result)) bool outside_status_bench_open(void);
 __attribute__((warn_unused_result)) bool outside_status_bench_reset(void);
 __attribute__((warn_unused_result)) evtest_kit *outside_status_bench_kit(void);
 __attribute__((warn_unused_result)) const outside_status_status *outside_status_bench_state(void);
-__attribute__((warn_unused_result)) const outside_status_adapter *outside_status_bench_adapter(unsigned adapter);
+__attribute__((warn_unused_result)) const outside_status_adapter *outside_status_bench_adapter(uint32_t adapter);
 __attribute__((warn_unused_result)) evtest_rc outside_status_bench_fold_at(uint16_t kind, const void *bytes, uint32_t length, int64_t time_us);
 __attribute__((warn_unused_result)) evtest_rc outside_status_bench_fold_checked(uint16_t kind, const void *bytes, uint32_t length);
 __attribute__((warn_unused_result)) evtest_rc outside_status_bench_preset(const outside_status_status *image);
 
 __attribute__((warn_unused_result)) int64_t outside_status_bench_us(int64_t seconds);
-void outside_status_bench_start_sample(unsigned adapter, uint32_t call, outside_status_bench_sample *sample);
-void outside_status_bench_end_sample(unsigned adapter, const outside_status_bench_result *end,
+void outside_status_bench_start_sample(uint32_t adapter, uint32_t call, outside_status_bench_sample *sample);
+void outside_status_bench_end_sample(uint32_t adapter, const outside_status_bench_result *end,
                                      outside_status_bench_sample *sample);
-__attribute__((warn_unused_result)) bool outside_status_bench_start(unsigned adapter, uint32_t call, int64_t seconds);
-__attribute__((warn_unused_result)) bool outside_status_bench_end(unsigned adapter, const outside_status_bench_result *end);
+__attribute__((warn_unused_result)) bool outside_status_bench_start(uint32_t adapter, uint32_t call, int64_t seconds);
+__attribute__((warn_unused_result)) bool outside_status_bench_end(uint32_t adapter, const outside_status_bench_result *end);
 __attribute__((warn_unused_result)) bool outside_status_bench_restart(int64_t seconds);
 __attribute__((warn_unused_result)) outside_status_bench_result outside_status_bench_done(uint32_t call, uint8_t outcome, int64_t seconds);
 

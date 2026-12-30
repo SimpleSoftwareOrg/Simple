@@ -4,13 +4,13 @@
 
 #include "lib/mod/press/src/press_glue.h"
 
-static bool press_answer_row(ev_out *out, const uint8_t number[PRESS_NUMBER_BYTES], uint64_t conn, uint8_t outcome) {
+static void press_answer_row(ev_out *out, const uint8_t number[PRESS_NUMBER_BYTES], uint64_t conn, uint8_t outcome) {
     press_answered answer;
     memset(&answer, 0, sizeof answer);
     memcpy(answer.number, number, PRESS_NUMBER_BYTES);
     answer.conn = conn;
     answer.outcome = outcome;
-    return press_emit_answered(out, &answer);
+    press_emit_answered(out, &answer);
 }
 
 static uint16_t press_request_slot(uint16_t system) {
@@ -59,7 +59,7 @@ static bool press_decide(const ev_view *view, const press_book *book, const pres
         press_emit_call(view, event, rule, out);
         return true;
     }
-    (void)press_answer_row(out, event->number, event->conn, PRESS_OUTCOME_REFUSED);
+    press_answer_row(out, event->number, event->conn, PRESS_OUTCOME_REFUSED);
     return false;
 }
 
@@ -75,7 +75,7 @@ static uint32_t press_settle(const press_book *book, const call_reply *event, ev
     uint32_t slot = press_find_conn(book, event->conn);
     uint8_t outcome = event->is_error == 0u ? PRESS_OUTCOME_DONE : PRESS_OUTCOME_REFUSED;
     if (event->is_error > 1u || slot >= book->book_cap || book->rows[slot].outcome != 0u) return PRESS_BOOK_MAX;
-    (void)press_answer_row(out, book->rows[slot].number, book->rows[slot].conn, outcome);
+    press_answer_row(out, book->rows[slot].number, book->rows[slot].conn, outcome);
     return slot;
 }
 
@@ -93,7 +93,7 @@ void press_on_tick(const ev_view *view, const ev_head *head, const clock_tick *e
     for (uint32_t index = 0; index < book->book_cap; index++) {
         const press_row *row = &book->rows[index];
         if (!press_row_over(book, row, head->time_us)) continue;
-        if (!press_answer_row(out, row->number, row->conn, PRESS_OUTCOME_NOT_KNOWN)) return;
+        press_answer_row(out, row->number, row->conn, PRESS_OUTCOME_NOT_KNOWN);
     }
     clockwake_after_tick(out, PRESS_SLOT_WAKE, press_need_ticked(book, head->time_us), event);
 }
@@ -107,7 +107,7 @@ void press_on_started(const ev_view *view, const ev_head *head, const ev_started
     for (uint32_t index = 0; index < book->book_cap && emitted < PRESS_OPEN_MAX; index++) {
         const press_row *row = &book->rows[index];
         if (row->born == 0u || row->outcome != 0u) continue;
-        if (!press_answer_row(out, row->number, row->conn, PRESS_OUTCOME_NOT_KNOWN)) return;
+        press_answer_row(out, row->number, row->conn, PRESS_OUTCOME_NOT_KNOWN);
         emitted++;
     }
 }

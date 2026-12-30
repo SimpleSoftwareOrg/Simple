@@ -168,12 +168,11 @@ void screen_emit_frame(ev_out *out, const guest_screen_frame *event) {
     ev_commit(out);
 }
 
-bool screen_emit_guest_screen_refused(ev_out *out, const guest_screen_refused *event) {
+void screen_emit_guest_screen_refused(ev_out *out, const guest_screen_refused *event) {
     unsigned char *payload = ev_reserve(out, GUEST_SCREEN_REFUSED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 void screen_emit_driver_wanted(ev_out *out, const guest_screen_wanted *event) {

@@ -64,7 +64,7 @@ shwrite_answer shwrite_run(const shwrite_call *call, shwrite_list *list, shwrite
     const shwrite_word *word = call->count != 0 ? word_of(call->words[0]) : NULL;
     if (word != NULL) work.own = word->own;
     const bool ready = word == NULL ? shwrite_other(&work) : call_fits(&work) && word->run(&work);
-    if (ready) (void)shwrite_settle(&work);
+    if (ready) shwrite_settle(&work);
     return work_finish(&work);
 }
 
@@ -103,6 +103,6 @@ shwrite_answer shwrite_store(const shwrite_call *call, const shwrite_save *save,
     work_begin(&work, call, list, said);
     if (!store_check(&work, save, &path, &entry)) return work_finish(&work);
     shwrite_change *change = shwrite_add(&work, SHWRITE_FILE, path);
-    if (change != NULL && store_content(&work, save, entry.row, change)) (void)shwrite_settle(&work);
+    if (change != NULL && store_content(&work, save, entry.row, change)) shwrite_settle(&work);
     return work_finish(&work);
 }

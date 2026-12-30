@@ -99,6 +99,6 @@ __attribute__((warn_unused_result)) bool telegram_in_chat_allowed(const telegram
 __attribute__((warn_unused_result)) telegram_in_counts telegram_in_last_counts(const telegram_in_poll *poll);
 __attribute__((warn_unused_result)) bool telegram_in_stopped(const telegram_in_poll *poll, uint8_t *out_reason);
 __attribute__((warn_unused_result)) bool telegram_in_in_flight(const telegram_in_poll *poll);
-__attribute__((warn_unused_result)) bool telegram_in_poll_settings(const telegram_in_poll *poll, sources_settings_set *out_settings);
+void telegram_in_poll_settings(const telegram_in_poll *poll, sources_settings_set *out_settings);
 
 #endif

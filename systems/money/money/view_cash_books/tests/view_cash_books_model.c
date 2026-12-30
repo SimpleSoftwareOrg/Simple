@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { LAST_DAY = 84005, SLOTS_ENTRIES = 6144, ONE = 1 };
 
@@ -23,7 +24,7 @@ static size_t put_number(char *out, size_t used, unsigned long long value) {
     char digits[24];
     size_t length = 0;
     do {
-        digits[length++] = (char)('0' + value % 10u);
+        digits[length++] = '0' + value % 10u;
         value /= 10u;
     } while (value > 0u);
     while (length > 0u) used = put_bytes(out, used, &digits[--length], 1);
@@ -63,7 +64,7 @@ size_t model_put(char *out, size_t used, const char *format, ...) {
 
 size_t view_cash_books_model_date(char *out, size_t used, int64_t night) {
     char shown[EUTIME_DAY_TEXT_BYTES + 1];
-    int32_t day = night < 0 ? 0 : (night > LAST_DAY ? LAST_DAY : (int32_t)night);
+    int32_t day = night < 0 ? 0 : (night > LAST_DAY ? LAST_DAY : testfit_signed_i32(night));
     size_t length = eutime_day_to_text(day, shown, EUTIME_DAY_TEXT_BYTES);
     memcpy(out + used, shown, length);
     return used + length;
@@ -72,7 +73,7 @@ size_t view_cash_books_model_date(char *out, size_t used, int64_t night) {
 size_t model_cents(char *out, size_t used, int64_t cents) {
     uint64_t magnitude = cents < 0 ? (uint64_t)0 - (uint64_t)cents : (uint64_t)cents;
     used = model_put(out, used, "%s%llu.", cents < 0 ? "-" : "", (unsigned long long)(magnitude / 100u));
-    return model_put(out, used, "%u%u", (unsigned)(magnitude % 100u / 10u), (unsigned)(magnitude % 10u));
+    return model_put(out, used, "%u%u", testfit_u32(magnitude % 100u / 10u), testfit_u32(magnitude % 10u));
 }
 
 uint32_t model_entries(const money_ledger_shared_ledger *ledger) {

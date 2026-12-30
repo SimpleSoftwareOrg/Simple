@@ -46,7 +46,7 @@ __attribute__((warn_unused_result)) bool items_item_room(const items_menu *menu,
 __attribute__((warn_unused_result)) uint32_t items_evictable_group(const items_menu *menu);
 __attribute__((warn_unused_result)) uint32_t items_default_source(const items_menu *menu, uint32_t group);
 __attribute__((warn_unused_result)) bool items_item_has_group(const items_item *item, uint32_t group);
-__attribute__((warn_unused_result)) bool items_waiting_covers(const items_menu *menu, uint32_t key, unsigned field);
+__attribute__((warn_unused_result)) bool items_waiting_covers(const items_menu *menu, uint32_t key, uint32_t field);
 
 __attribute__((warn_unused_result)) bool items_all_zero(const void *bytes, size_t count);
 __attribute__((warn_unused_result)) core_str_t items_text(const char *text, size_t bytes);
@@ -54,14 +54,14 @@ __attribute__((warn_unused_result)) core_str_t items_empty_text(void);
 __attribute__((warn_unused_result)) bool items_fold_contains(core_str_t hay, core_str_t needle);
 __attribute__((warn_unused_result)) bool items_inv_equal(const char *left, const char *right);
 void items_club_inv(uint32_t key, char *inv);
-__attribute__((warn_unused_result)) int items_text_order(core_str_t left, core_str_t right);
+__attribute__((warn_unused_result)) int32_t items_text_order(core_str_t left, core_str_t right);
 
 void items_view_at(const items_menu *menu, uint32_t slot, items_view *result);
 void items_till_view_at(const items_menu *menu, uint32_t slot, items_view *result);
 __attribute__((warn_unused_result)) bool items_view_has_group(const items_view *shown, uint32_t group);
 void items_insert_sorted(items_sorted *sorted, uint32_t slot);
 
-__attribute__((warn_unused_result)) bool items_entry_is(const items_category_entry *entry, unsigned flag);
+__attribute__((warn_unused_result)) bool items_entry_is(const items_category_entry *entry, uint32_t flag);
 __attribute__((warn_unused_result)) core_str_t items_category_name_at(const items_menu *menu, uint32_t slot);
 __attribute__((warn_unused_result)) uint8_t items_category_name_flags_at(const items_menu *menu, uint32_t slot);
 __attribute__((warn_unused_result)) int32_t items_category_order_at(const items_menu *menu, uint32_t slot, bool *known);
@@ -70,7 +70,7 @@ void items_category_freed(items_menu *menu, uint32_t slot);
 
 __attribute__((warn_unused_result)) pos_rejected items_refusal(const items_reply *reply, uint8_t reason);
 void items_refuse(const items_reply *reply, const pos_rejected *rejected);
-void items_emit_gone_run(const items_reply *reply, uint32_t above, uint32_t through, unsigned most);
+void items_emit_gone_run(const items_reply *reply, uint32_t above, uint32_t through, uint32_t most);
 
 void items_put_item(const items_reply *reply, const pos_put_item *put);
 void items_put_name(const items_reply *reply, const pos_put_name *put);

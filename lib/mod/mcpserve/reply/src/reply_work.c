@@ -25,7 +25,7 @@ static bool answer_buffers(reply_work *work) {
     return core_buf_init(&work->args, scratch->args, sizeof scratch->args);
 }
 
-bool reply_send_answer(reply_work *work, core_str_t answer) {
+void reply_send_answer(reply_work *work, core_str_t answer) {
     uint32_t total = answer.len <= REPLY_ANSWER_BYTES ? answer.len & UINT32_MAX : 0u;
     uint32_t offset = 0;
     do {
@@ -33,36 +33,35 @@ bool reply_send_answer(reply_work *work, core_str_t answer) {
         http_send part = {.conn = work->conn, .offset = offset, .total = total, .bytes = bytes,
                           .last = offset + bytes == total ? 1u : 0u};
         unsigned char *tail = reply_emit_send(work->out, &part, bytes);
-        if (tail == NULL) return false;
+        if (tail == NULL) return;
         if (bytes > 0u) memcpy(tail, answer.ptr + offset, bytes);
         ev_commit(work->out);
         offset += bytes;
     } while (offset < total);
-    return true;
 }
 
-bool reply_send_bare(reply_work *work, uint16_t status) {
+void reply_send_bare(reply_work *work, uint16_t status) {
     core_buf_t answer;
-    if (!core_buf_init(&answer, work->scratch->answer, sizeof work->scratch->answer)) return false;
-    return httproute_write_bare(status, 0, &answer) && reply_send_answer(work, core_buf_str(&answer));
+    if (!core_buf_init(&answer, work->scratch->answer, sizeof work->scratch->answer)) return;
+    if (httproute_write_bare(status, 0, &answer)) reply_send_answer(work, core_buf_str(&answer));
 }
 
-static bool send_routed(reply_work *work) {
+static void send_routed(reply_work *work) {
     core_buf_t answer;
     bool written = false;
-    if (!core_buf_init(&answer, work->scratch->answer, sizeof work->scratch->answer)) return false;
+    if (!core_buf_init(&answer, work->scratch->answer, sizeof work->scratch->answer)) return;
     if (work->wrap.status.has_body) {
         written = httproute_write_json(work->wrap.status.status, core_buf_str(&work->body), &answer);
     } else {
         written = httproute_write_bare(work->wrap.status.status, 0, &answer);
     }
-    if (written) return reply_send_answer(work, core_buf_str(&answer));
-    return reply_send_bare(work, REPLY_STATUS_FAILED);
+    if (written) reply_send_answer(work, core_buf_str(&answer));
+    else reply_send_bare(work, REPLY_STATUS_FAILED);
 }
 
-bool reply_send_reply(reply_work *work, const mcpwrap_reply *reply) {
-    if (!answer_buffers(work)) return false;
+void reply_send_reply(reply_work *work, const mcpwrap_reply *reply) {
+    if (!answer_buffers(work)) return;
     work->wrap = (mcpwrap_out){&work->arena, &work->text, &work->body, &work->args, NULL, {0, false}, 0, 0, 0, 0};
-    if (!mcpwrap_answer(&work->scratch->server, reply, &work->wrap)) return reply_send_bare(work, REPLY_STATUS_FAILED);
-    return send_routed(work);
+    if (mcpwrap_answer(&work->scratch->server, reply, &work->wrap)) send_routed(work);
+    else reply_send_bare(work, REPLY_STATUS_FAILED);
 }

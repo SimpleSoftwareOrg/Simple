@@ -296,7 +296,7 @@ uint64_t fuzz_hash(const staff_schedule_row *rows, uint32_t count) {
         unsigned widths[5] = {8, 8, 4, 1, 1};
         for (unsigned part = 0; part < 5; part++) {
             for (unsigned byte = 0; byte < widths[part]; byte++) {
-                hash = (hash ^ (uint8_t)(parts[part] >> (8 * byte))) * 1099511628211u;
+                hash = (hash ^ ((parts[part] >> (8 * byte)) & UINT8_MAX)) * 1099511628211u;
             }
         }
     }

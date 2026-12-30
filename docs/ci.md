@@ -138,7 +138,9 @@ A package that alone takes longer than a job shall is cut by its tests: a test g
 first part. Without that `apps/club/app` alone, in 34 of 40 selections over 100 tests, takes a san job 12 to 21 minutes. Each part builds the package's library
 again, so no part is cut below twice its build time. Putting packages with shared builds together brought 4 % in a calculation that knew the
 whole graph, so `plan.sh` does not try. A fuzz job is estimated by `fuzz-cut.sh`: 100 s + a quarter of its runs + three quarters of the slowest.
-One fuzz smoke cannot be cut: `posting_view_fuzz` (358 s) lets its job take 7 to 8 minutes where it makes all its tries. A run of everything keeps fixed shards, but for its fuzz jobs in the queue ("Shared tries").
+One fuzz smoke cannot be cut: `posting_view_fuzz` (358 s) lets its job take 7 to 8 minutes where it makes all its tries. A run of everything keeps fixed shards, but in the
+queue its fuzz jobs ("Shared tries") and since 30 December 2026 its test jobs are cut by time too, at most 12 of each: with 3 and 7 fixed shards `apps/club/app` was
+whole in one job, which took 22 minutes in the median of nine groups where the others took 12 to 20. The estimate of the longest goes from 16.9 to 12.5 minutes.
 
 **Fewer tries.** A changed header deep in the tree reaches nearly every fuzz smoke: on 29 December 2026 two such merge groups had fuzz jobs of 9 to 28 minutes
 long after their tests were done. So with the switch on, a selection whose fuzz jobs would take longer than they shall (240 seconds) gives its slow smokes,

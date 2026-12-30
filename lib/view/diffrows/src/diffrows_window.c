@@ -27,12 +27,13 @@ static diffrows_cursor start_of(const diffrows_span *span) {
 
 static diffrows_cursor cursor_at(const diffrows *rows, const diffrows_span *span, uint32_t row) {
     diffrows_cursor cursor = start_of(span);
-    for (uint32_t before = span->first_row; before < row; before++) (void)diffrows_next(rows->patch, &cursor);
+    for (uint32_t before = span->first_row; before < row; before++) cursor = diffrows_next(rows->patch, cursor).after;
     return cursor;
 }
 
 static void write_line(const diffrows *rows, diffrows_cursor *cursor, diffrows_line *line) {
-    diffrows_step step = diffrows_next(rows->patch, cursor);
+    diffrows_step step = diffrows_next(rows->patch, *cursor);
+    *cursor = step.after;
     line->kind = step.kind;
     line->old_number = step.old_number;
     line->new_number = step.new_number;
@@ -81,7 +82,7 @@ bool diffrows_place(const diffrows *rows, uint32_t row, diffrows_target *target)
     *target = (diffrows_target){.file = span->file};
     if (span->kind == DIFFROWS_HEADING) return true;
     cursor = cursor_at(rows, span, row);
-    step = diffrows_next(rows->patch, &cursor);
+    step = diffrows_next(rows->patch, cursor);
     target->side = step.kind == DIFFROWS_REMOVED ? DIFFROWS_OLD : DIFFROWS_NEW;
     target->line = step.kind == DIFFROWS_REMOVED ? step.old_number : step.new_number;
     return true;
@@ -105,7 +106,8 @@ static const diffrows_span *span_with(const diffrows *rows, const diffrows_targe
 static bool line_in(const diffrows *rows, const diffrows_span *span, const diffrows_target *target, uint32_t *row) {
     diffrows_cursor cursor = start_of(span);
     for (uint32_t index = 0; index < span->lines; index++) {
-        diffrows_step step = diffrows_next(rows->patch, &cursor);
+        diffrows_step step = diffrows_next(rows->patch, cursor);
+        cursor = step.after;
         if (number_on(target->side, step.old_number, step.new_number) != target->line) continue;
         *row = span->first_row + (span->kind == DIFFROWS_FOLDED ? 0 : index);
         return true;

@@ -67,14 +67,8 @@ static void settle_group(group *now, group *other) {
     bool meets;
     while (move_up(now)) step_back(other);
     meets = is_filled(other);
-    while (move_down(now)) {
-        (void)step_on(other);
-        meets = meets || is_filled(other);
-    }
-    while (meets && !is_filled(other)) {
-        (void)move_up(now);
-        step_back(other);
-    }
+    while (move_down(now) && step_on(other)) meets = meets || is_filled(other);
+    while (meets && !is_filled(other) && move_up(now)) step_back(other);
 }
 
 void textdiff_settle(textdiff_side *side, textdiff_side *others) {
@@ -82,9 +76,7 @@ void textdiff_settle(textdiff_side *side, textdiff_side *others) {
     group other = {.side = others};
     take_below(&now);
     take_below(&other);
-    for (;;) {
+    do {
         if (is_filled(&now)) settle_group(&now, &other);
-        if (!step_on(&now)) return;
-        (void)step_on(&other);
-    }
+    } while (step_on(&now) && step_on(&other));
 }

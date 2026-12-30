@@ -78,18 +78,16 @@ const mail_replies_book *waiting_summary_read_replies(const ev_view *view) {
     return ev_view_state(view, 2, sizeof(mail_replies_book));
 }
 
-bool waiting_summary_emit_mail_waiting_summary(ev_out *out, const mail_waiting_summary *event) {
+void waiting_summary_emit_mail_waiting_summary(ev_out *out, const mail_waiting_summary *event) {
     unsigned char *payload = ev_reserve(out, MAIL_WAITING_SUMMARY, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool waiting_summary_emit_for_posting(ev_out *out, const mail_waiting_for_posting *event) {
+void waiting_summary_emit_for_posting(ev_out *out, const mail_waiting_for_posting *event) {
     unsigned char *payload = ev_reserve(out, MAIL_WAITING_FOR_POSTING, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

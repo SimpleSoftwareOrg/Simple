@@ -1,6 +1,7 @@
 #include "lib/sim/guardhost/tests/guardhost_app.h"
 
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/sim/testfit/testfit.h"
 
 stepguard_state guardhost_guard;
 
@@ -19,7 +20,7 @@ static void on_ask(const ev_view *view, const ev_head *head, const unsigned char
     (void)view;
     (void)head;
     (void)payload;
-    (void)ev_reserve(out, GUARDHOST_WAKE, CLOCK_WAKE_BYTES);
+    testfit_sure(ev_reserve(out, GUARDHOST_WAKE, CLOCK_WAKE_BYTES) == NULL);
 }
 
 static void on_tick(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {

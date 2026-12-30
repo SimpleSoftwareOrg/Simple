@@ -90,14 +90,14 @@ evtest_rc view_bench_fold(uint16_t kind, const void *payload, uint32_t length, i
     return evtest_kit_fold(&kit, &event);
 }
 
-void view_bench_event_id(uint8_t identity[16], unsigned number) {
+void view_bench_event_id(uint8_t identity[16], uint32_t number) {
     static const uint8_t base[16] = {0x6f, 0x1c, 0x2d, 0x3e, 0x4a, 0x5b, 0x4c, 0x6d,
                                      0x8e, 0x7f, 0x0a, 0x1b, 0x2c, 0x3d, 0x4e, 0x00};
     memcpy(identity, base, 16);
     identity[15] = testfit_u8(number);
 }
 
-void view_bench_resv_id(uint8_t identity[16], unsigned number) {
+void view_bench_resv_id(uint8_t identity[16], uint32_t number) {
     static const uint8_t base[16] = {0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0x4d, 0x2a,
                                      0x9f, 0x15, 0x88, 0x09, 0x4f, 0x3c, 0x00, 0x00};
     memcpy(identity, base, 16);
@@ -119,13 +119,13 @@ static const char *uuid_text(const uint8_t identity[16]) {
     return scrap;
 }
 
-const char *view_bench_resv_text(unsigned number) {
+const char *view_bench_resv_text(uint32_t number) {
     uint8_t identity[16];
     view_bench_resv_id(identity, number);
     return uuid_text(identity);
 }
 
-const char *view_bench_event_text(unsigned number) {
+const char *view_bench_event_text(uint32_t number) {
     uint8_t identity[16];
     view_bench_event_id(identity, number);
     return uuid_text(identity);
@@ -158,7 +158,7 @@ static venue_calendar_entry *staged_event(unsigned number) {
     return NULL;
 }
 
-bool view_bench_draft(unsigned number) {
+bool view_bench_draft(uint32_t number) {
     venue_calendar_entry *entry = staged_event(number);
     if (entry == NULL) return false;
     memcpy(entry->name, "Only A Name", 11);
@@ -166,7 +166,7 @@ bool view_bench_draft(unsigned number) {
     return true;
 }
 
-bool view_bench_event(unsigned number, int64_t start_utc, int64_t end_utc, const char *name) {
+bool view_bench_event(uint32_t number, int64_t start_utc, int64_t end_utc, const char *name) {
     venue_calendar_entry *entry = staged_event(number);
     if (entry == NULL) return false;
     entry->core.start_utc = start_utc;
@@ -314,7 +314,7 @@ bool view_bench_shows(const reservations_answered *answered, bool *is_error) {
     return view_bench_deliver(answered, "", false) == EVTEST_OK && reserve_view_bench_rendered(&text, is_error);
 }
 
-bool view_bench_get_of(unsigned resv) {
+bool view_bench_get_of(uint32_t resv) {
     reservations_answered answered = reserve_view_bench_answered(RESERVATIONS_TOOL_GET, RESERVATIONS_OUTCOME_READ, resv);
     bool is_error = true;
     return view_bench_shows(&answered, &is_error) && !is_error;

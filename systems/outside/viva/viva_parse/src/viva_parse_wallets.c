@@ -60,7 +60,7 @@ static void balance_end(viva_parse_walker *walker, bool repeated) {
 
 static const viva_parse_rows balance_rows = {balance_keys, BALANCE_KEYS, balance_start, balance_field, balance_end};
 
-int viva_parse_wallets(viva_parse_walker *walker) {
+viva_parse_end viva_parse_wallets(viva_parse_walker *walker) {
     return viva_parse_rows_read(walker, &balance_rows);
 }
 
@@ -124,8 +124,8 @@ static void txn_end(viva_parse_walker *walker, bool repeated) {
 
 static const viva_parse_rows txn_rows = {txn_keys, TXN_KEYS, txn_start, txn_field, txn_end};
 
-int viva_parse_txns(viva_parse_walker *walker) {
-    int read = viva_parse_rows_read(walker, &txn_rows);
+viva_parse_end viva_parse_txns(viva_parse_walker *walker) {
+    viva_parse_end read = viva_parse_rows_read(walker, &txn_rows);
     if (read == VIVA_PARSE_ENDED && walker->done.rows < VIVA_PARSE_TXN_PAGE_ROWS) {
         walker->done.flags |= VIVA_DONE_LIST_COMPLETE;
     }

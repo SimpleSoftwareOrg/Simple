@@ -3,7 +3,7 @@
 #include "lib/base/core/narrow.h"
 #include "systems/outside/d1/d1_parse/src/d1_parse_glue.h"
 
-static unsigned char *place_of(ev_out *out, int put, const void *fixed, uint32_t bytes) {
+static unsigned char *place_of(ev_out *out, uint32_t put, const void *fixed, uint32_t bytes) {
     switch (put) {
     case D1_PARSE_PUT_NAME: return d1_parse_emit_calendar_put_name(out, fixed, bytes);
     case D1_PARSE_PUT_SLUG: return d1_parse_emit_calendar_put_slug(out, fixed, bytes);
@@ -17,7 +17,7 @@ static unsigned char *place_of(ev_out *out, int put, const void *fixed, uint32_t
     }
 }
 
-static bool put_fixed(ev_out *out, int put, const void *fixed) {
+static bool put_fixed(ev_out *out, uint32_t put, const void *fixed) {
     switch (put) {
     case D1_PARSE_PUT_EVENT: return d1_parse_emit_calendar_put_event(out, fixed);
     case D1_PARSE_PUT_EVENT_SERIES: return d1_parse_emit_calendar_put_event_series(out, fixed);
@@ -29,13 +29,13 @@ static bool put_fixed(ev_out *out, int put, const void *fixed) {
     }
 }
 
-static bool has_tail(int put) {
+static bool has_tail(uint32_t put) {
     return put == D1_PARSE_PUT_NAME || put == D1_PARSE_PUT_SLUG || put == D1_PARSE_PUT_BRAND ||
            put == D1_PARSE_PUT_SERIES || put == D1_PARSE_PUT_RESV || put == D1_PARSE_PUT_CONTENT ||
            put == D1_PARSE_PUT_TICKETS || put == D1_PARSE_PUT_IMAGES;
 }
 
-bool d1_parse_put(ev_out *out, int put, const void *fixed, core_str_t tail) {
+bool d1_parse_put(ev_out *out, uint32_t put, const void *fixed, core_str_t tail) {
     unsigned char *place;
     uint32_t tail_bytes = 0;
     if (!has_tail(put)) return put_fixed(out, put, fixed);
