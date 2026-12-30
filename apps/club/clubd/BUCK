@@ -728,6 +728,12 @@ c_test(
 )
 
 c_test(
+    name = "page_system_test",
+    srcs = ["tests/page_system_test.c"],
+    deps = [":page", ":page_kit"],
+)
+
+c_test(
     name = "page_one_room_test",
     srcs = ["tests/page_one_room_test.c"],
     deps = [":page", ":page_kit", "//lib/fmt/sha256:sha256"],

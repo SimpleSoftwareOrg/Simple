@@ -147,12 +147,23 @@ static bool root_pages_switch_read(core_str_t line, root_page_switch_fn reader, 
     return understood;
 }
 
-static uint64_t root_pages_off_take(const root_crew *crew, root_page_switch_fn reader) {
+static uint64_t root_pages_off_take(const root_crew *crew, const root_club_page *page) {
     uint64_t bits = 0;
     char bad[ROOT_PAGE_SWITCH_BAD_BYTES + 1];
-    if (root_pages_switch_read(root_pages_line(crew->memory, "PAGE_OFF"), reader, &bits, bad)) return bits;
-    root_warn_on(crew, bits == 0 ? "PAGE_OFF is not understood, no page is off: " : "PAGE_OFF is not understood in full, the pages known here stay off: ",
-                       core_str_from_cstr(bad));
+    core_buf_t line;
+    if (root_pages_switch_read(root_pages_line(crew->memory, "PAGE_OFF"), page->read_off, &bits, bad)) return bits;
+    if (page->off_note == NULL) {
+        root_warn_on(crew, bits == 0 ? "PAGE_OFF is not understood, no known entry is applied: "
+                                     : "PAGE_OFF is not understood in full, known entries are kept: ",
+                     core_str_from_cstr(bad));
+        return bits;
+    }
+    root_line_open(crew, &line);
+    root_line_put(&line, "PAGE_OFF does not know ");
+    root_line_put(&line, bad);
+    root_line_put(&line, "; ");
+    page->off_note(bits, &line);
+    root_line_say(crew, &line, true);
     return bits;
 }
 
@@ -166,7 +177,7 @@ static uint64_t root_pages_press_take(const root_crew *crew, root_page_switch_fn
 
 static void root_pages_switches_take(const root_crew *crew, const root_club_page *page) {
     root_pages *pages = &crew->memory->pages;
-    pages->off = root_pages_off_take(crew, page->read_off);
+    pages->off = root_pages_off_take(crew, page);
     pages->press = root_pages_press_take(crew, page->read_press);
 }
 

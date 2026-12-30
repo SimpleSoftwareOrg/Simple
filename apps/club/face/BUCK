@@ -218,6 +218,8 @@ c_test(name = "face_night_words_test", srcs = ["tests/face_night_words_test.c"],
 
 c_test(name = "face_bar_words_test", srcs = ["tests/face_bar_words_test.c"], deps = [":day_kit", ":say_kit"])
 
+c_test(name = "face_system_words_test", srcs = ["tests/face_system_words_test.c"], deps = [":day_kit", ":say_kit"])
+
 c_test(name = "face_day_night_test", srcs = ["tests/face_day_night_test.c"], deps = [":day_kit"])
 
 c_test(name = "face_tonight_test", srcs = ["tests/face_tonight_test.c"],

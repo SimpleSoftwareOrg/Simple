@@ -1,0 +1,69 @@
+{
+  "name": "system_slowest",
+  "title": "Slowest today",
+  "says": "The requests that took longest today.",
+  "family": "system",
+  "need": [
+    "owner"
+  ],
+  "pages": [
+    "system"
+  ],
+  "needs_place": "",
+  "self_titled": true,
+  "quiet": false,
+  "card": false,
+  "icon": "info",
+  "settings": [],
+  "sources": [
+    {
+      "name": "slow",
+      "read": "system.slowest",
+      "rows": 3,
+      "also": [
+        "id"
+      ],
+      "words": {
+        "name": "The slowest requests",
+        "area": "the program",
+        "calm": "No request of today is known.",
+        "one": "request",
+        "many": "requests",
+        "more": "Show more"
+      }
+    },
+    {
+      "name": "now",
+      "read": "system.now",
+      "rows": 1,
+      "words": {
+        "name": "When a day begins",
+        "area": "the program",
+        "calm": "Nothing is known yet."
+      }
+    }
+  ],
+  "weight": [
+    0,
+    0,
+    0
+  ],
+  "document": [
+    {"id": "root", "component": "Card", "child": "all"},
+    {"id": "all", "component": "Column", "children": ["title", "calm", "list", "day"]},
+    {"id": "day", "component": "Column", "children": {"path": "/now/rows", "componentId": "begins"}},
+    {"id": "begins", "component": "Text", "juiVerbatim": true, "text": {"@call": "formatString", "args": {"value": "A day begins at ${formatDate(value: day_began_at, format: 'HH:mm')}."}}, "juiTone": "quiet"},
+    {"id": "title", "component": "Text", "text": "### Slowest today"},
+    {"id": "calm", "component": "Column", "children": {"path": "/slow/none", "componentId": "calm_t"}},
+    {"id": "calm_t", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}, "juiTone": "quiet"},
+    {"id": "list", "component": "Column", "juiRows": true, "children": {"path": "/slow/rows", "componentId": "s"}},
+    {"id": "s", "component": "Row", "children": ["s_c", "s_m", "s_e"]},
+    {"id": "s_c", "component": "Column", "weight": 5, "children": ["s_n", "s_i"]},
+    {"id": "s_n", "component": "Text", "juiVerbatim": true, "text": {"@call": "juiKnown", "args": {"value": {"@path": "title"}, "otherwise": {"@path": "name"}}}},
+    {"id": "s_i", "component": "Column", "juiShown": {"@call": "required", "args": {"value": {"@path": "title"}}}, "children": ["s_w"]},
+    {"id": "s_w", "component": "Text", "juiVerbatim": true, "text": {"@path": "name"}, "juiTone": "quiet"},
+    {"id": "s_m", "component": "Text", "juiVerbatim": true, "text": {"@call": "formatString", "args": {"value": "${formatNumber(value: times_count)} ${pluralize(value: times_count, one: 'time', other: 'times')}"}}, "weight": 3, "juiTone": "quiet"},
+    {"id": "s_e", "component": "Column", "weight": 2, "align": "end", "children": ["s_r"]},
+    {"id": "s_r", "component": "Text", "juiVerbatim": true, "text": {"@call": "juiChoose", "args": {"if": {"@call": "required", "args": {"value": {"@path": "worst_ms_count"}}}, "then": {"@call": "juiChoose", "args": {"if": {"@call": "juiLess", "args": {"a": {"@path": "worst_ms_count"}, "b": 1000}}, "then": {"@call": "formatString", "args": {"value": "${formatNumber(value: worst_ms_count)} ms"}}, "else": {"@call": "juiChoose", "args": {"if": {"@call": "juiLess", "args": {"a": {"@path": "worst_ms_count"}, "b": 60000}}, "then": {"@call": "formatString", "args": {"value": "${juiNumber(value: juiDivide(a: worst_ms_count, b: 1000, decimals: 1), decimals: 1)} s"}}, "else": {"@call": "formatString", "args": {"value": "${juiNumber(value: juiDivide(a: worst_ms_count, b: 60000, decimals: 1), decimals: 1)} min"}}}}}}, "else": "-"}}}
+  ]
+}
