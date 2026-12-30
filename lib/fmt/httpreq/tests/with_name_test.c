@@ -209,7 +209,7 @@ static void t_reserved_names(ctest_t *t) {
 static void t_bad_field_any_position(ctest_t *t) {
     static const char *const nm[8] = {"F0", "F1", "F2", "F3", "F4", "F5", "F6", "F7"};
     static const char *const badn[3] = {"Host", "F:", ""};
-    http_field_t f[8];
+    static http_field_t f[8];
     size_t pos, k, b;
     for (k = 0; k < 8; k++) f[k] = (http_field_t){{nm[k], 2}, {"v", 1}};
     CHECK_EQ_I64(t, CALL_OPTS(LIT("p"), LIT("v"), f, 8), HTTP_OK);

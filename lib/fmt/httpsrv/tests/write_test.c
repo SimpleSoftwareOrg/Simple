@@ -196,12 +196,15 @@ static void t_invalid_headers_and_body_are_refused(ctest_t *t) {
         {(core_str_t){NULL, 3}, text("v")},
         {text("X"), (core_str_t){NULL, 3}},
     };
-    httpsrv_response_t null_hdr = {200, NULL, 1, text(""), true};
-    httpsrv_response_t null_body = {200, NULL, 0, (core_str_t){NULL, 2}, true};
     for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) {
         httpsrv_response_t response = {200, &bad[i], 1, text(""), true};
         check_refused_untouched(t, &response);
     }
+}
+
+static void t_missing_headers_and_body_are_refused(ctest_t *t) {
+    httpsrv_response_t null_hdr = {200, NULL, 1, text(""), true};
+    httpsrv_response_t null_body = {200, NULL, 0, (core_str_t){NULL, 2}, true};
     check_refused_untouched(t, &null_hdr);
     check_refused_untouched(t, &null_body);
 }
@@ -225,4 +228,5 @@ CTEST_SUITE("httpsrv_write",
     {"already_overflowed_output_is_refused", t_already_overflowed_output_is_refused},
     {"statuses_outside_the_writable_range_are_refused", t_statuses_outside_the_writable_range_are_refused},
     {"invalid_headers_and_body_are_refused", t_invalid_headers_and_body_are_refused},
+    {"missing_headers_and_body_are_refused", t_missing_headers_and_body_are_refused},
     {"empty_tab_and_obs_text_values_are_written_verbatim", t_empty_tab_and_obs_text_values_are_written_verbatim})

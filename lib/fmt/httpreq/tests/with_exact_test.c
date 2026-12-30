@@ -215,7 +215,7 @@ static void t_overflowed_out(ctest_t *t) {
 }
 
 static void t_arg_cases(ctest_t *t) {
-    http_field_t ok = fld("X", "1"), bn = {{NULL, 1}, {"1", 1}}, bv = {{"X", 1}, {NULL, 1}};
+    http_field_t ok = fld("X", "1");
     http_url_t bh = {{NULL, 1}, 443, {"/", 1}}, bt = {{"h", 1}, 443, {NULL, 1}};
     http_get_options_t opt = {LIT("p"), LIT("v"), &ok, 1};
     CHECK_EQ_I64(t, http_request_write_with(NULL, &g_url, &opt), HTTP_E_ARG);
@@ -224,6 +224,15 @@ static void t_arg_cases(ctest_t *t) {
     CHECK_EQ_I64(t, http_request_write_with(&g_b, &g_url, NULL), HTTP_E_ARG);
     CHECK_EQ_I64(t, http_request_write_with(&g_b, &bh, &opt), HTTP_E_ARG);
     CHECK_EQ_I64(t, http_request_write_with(&g_b, &bt, &opt), HTTP_E_ARG);
+    CHECK_EQ_U64(t, core_buf_len(&g_b), 0);
+    CHECK(t, !core_buf_overflow(&g_b));
+    CHECK_EQ_I64(t, WRITE_OVERFLOWED(&bh, LIT("p"), LIT("v"), &ok, 1), HTTP_E_ARG);
+    CHECK_EQ_I64(t, WRITE_OVERFLOWED(&bt, LIT("p"), LIT("v"), &ok, 1), HTTP_E_ARG);
+}
+
+static void t_arg_options(ctest_t *t) {
+    http_field_t ok = fld("X", "1"), bn = {{NULL, 1}, {"1", 1}}, bv = {{"X", 1}, {NULL, 1}};
+    fresh();
     CHECK_EQ_I64(t, http_request_write_with(&g_b, &g_url, &(http_get_options_t){{NULL, 1}, LIT("v"), &ok, 1}), HTTP_E_ARG);
     CHECK_EQ_I64(t, http_request_write_with(&g_b, &g_url, &(http_get_options_t){LIT("p"), {NULL, 1}, &ok, 1}), HTTP_E_ARG);
     CHECK_EQ_I64(t, http_request_write_with(&g_b, &g_url, &(http_get_options_t){LIT("p"), LIT("v"), NULL, 1}), HTTP_E_ARG);
@@ -231,19 +240,21 @@ static void t_arg_cases(ctest_t *t) {
     CHECK_EQ_I64(t, http_request_write_with(&g_b, &g_url, &(http_get_options_t){LIT("p"), LIT("v"), &bv, 1}), HTTP_E_ARG);
     CHECK_EQ_U64(t, core_buf_len(&g_b), 0);
     CHECK(t, !core_buf_overflow(&g_b));
+}
+
+static void t_arg_options_overflowed(ctest_t *t) {
+    http_field_t ok = fld("X", "1"), bn = {{NULL, 1}, {"1", 1}}, bv = {{"X", 1}, {NULL, 1}};
     CHECK_EQ_I64(t, write_overflowed(&g_url, NULL), HTTP_E_ARG);
     CHECK_EQ_I64(t, WRITE_OVERFLOWED(&g_url, LIT("p"), LIT("v"), NULL, 1), HTTP_E_ARG);
     CHECK_EQ_I64(t, WRITE_OVERFLOWED(&g_url, LIT("p"), LIT("v"), &bn, 1), HTTP_E_ARG);
     CHECK_EQ_I64(t, WRITE_OVERFLOWED(&g_url, LIT("p"), LIT("v"), &bv, 1), HTTP_E_ARG);
     CHECK_EQ_I64(t, write_overflowed(&g_url, &(http_get_options_t){{NULL, 1}, LIT("v"), &ok, 1}), HTTP_E_ARG);
     CHECK_EQ_I64(t, write_overflowed(&g_url, &(http_get_options_t){LIT("p"), {NULL, 1}, &ok, 1}), HTTP_E_ARG);
-    CHECK_EQ_I64(t, WRITE_OVERFLOWED(&bh, LIT("p"), LIT("v"), &ok, 1), HTTP_E_ARG);
-    CHECK_EQ_I64(t, WRITE_OVERFLOWED(&bt, LIT("p"), LIT("v"), &ok, 1), HTTP_E_ARG);
     CHECK_EQ_I64(t, WRITE_OVERFLOWED(&g_url, LIT("p"), LIT("v"), &ok, 1), HTTP_E_OVERFLOW);
 }
 
 static void t_arg_beats_invalid(ctest_t *t) {
-    http_field_t f[3];
+    static http_field_t f[3];
     http_url_t bad_url = {{"bad host!", 9}, 0, {"x", 1}};
     f[0] = fld("X", "1");
     f[1] = fld("Y", "2");
@@ -284,5 +295,7 @@ CTEST_SUITE("http_request_with_exact",
             { "overflow_every_boundary", t_overflow_every_boundary },
             { "overflowed_out", t_overflowed_out },
             { "arg_cases", t_arg_cases },
+            { "arg_options", t_arg_options },
+            { "arg_options_overflowed", t_arg_options_overflowed },
             { "arg_beats_invalid", t_arg_beats_invalid },
             { "null_empty_slices", t_null_empty_slices })
