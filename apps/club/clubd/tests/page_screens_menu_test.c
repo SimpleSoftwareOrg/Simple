@@ -43,9 +43,9 @@ typedef struct menu_case {
 static char menu_first[MENU_LOOKS][PAGE_KIT_REPLY_BYTES];
 static char menu_second[MENU_LOOKS][PAGE_KIT_REPLY_BYTES];
 
-static bool menu_between(const char *from, const char *to, char *kept) {
-    const char *start = strstr(page_kit_reply, from);
-    const char *end = start == NULL ? NULL : strstr(start, to);
+static bool menu_between(const char *first, const char *last, char *kept) {
+    const char *start = strstr(page_kit_reply, first);
+    const char *end = start == NULL ? NULL : strstr(start, last);
     if (end == NULL) return false;
     memset(kept, 0, PAGE_KIT_REPLY_BYTES);
     memcpy(kept, start, (size_t)(end - start));
