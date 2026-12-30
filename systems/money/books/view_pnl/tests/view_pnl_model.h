@@ -68,7 +68,7 @@ void view_pnl_model_put(model_text *out, const char *text);
 void model_put_cents(model_text *out, int64_t cents);
 void view_pnl_model_put_number(model_text *out, uint64_t value);
 void model_put_month(model_text *out, int64_t day);
-__attribute__((warn_unused_result)) int64_t model_add(int64_t first, int64_t second);
+__attribute__((warn_unused_result)) int64_t view_pnl_model_add(int64_t first, int64_t second);
 __attribute__((warn_unused_result)) int64_t model_negate(int64_t value);
 __attribute__((warn_unused_result)) int64_t model_sub(int64_t first, int64_t second);
 __attribute__((warn_unused_result)) size_t model_eik_length(const money_invoices_record *record);
