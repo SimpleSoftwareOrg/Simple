@@ -140,6 +140,7 @@ typedef struct reqtime_follow {
     uint8_t reserved[2];
     timerow row;
     timelife life;
+    timetap tap;
     unsigned char bytes[REQTIME_READ_ROWS * TIMEROW_BYTES];
 } reqtime_follow;
 

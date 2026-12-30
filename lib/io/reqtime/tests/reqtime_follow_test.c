@@ -107,19 +107,65 @@ static bool appended(size_t len) {
     return posix_fs_ops.append_sync(&reqtime_kit_folder, core_str_from_cstr(FILE_TODAY), bytes, len) == PORTS_KFS_OK;
 }
 
-static void t_a_tap_is_in_the_file_and_in_no_sum(ctest_t *test) {
-    static const timetap tap = {.kind = TIMETAP_GO, .ended = TIMETAP_DRAWN, .numbers = {1, 0}, .drawn_ms = 9000};
-    CHECK(test, reqtime_kit_start(TIMEROW_CALL));
-    rows(2);
+static const timesums_taps *taps_of(int64_t day) {
+    static const timesums_taps none;
+    const timesums_day *held = timesums_day_of(seen(), day);
+    return held == NULL ? &none : &held->taps;
+}
+
+static int64_t looked(void) {
+    int64_t number;
+    reqtime_accepted(reqtime_kit_line, 0);
+    reqtime_kit_take(0, "GET /look?at=/ HTTP/1.1\r\n\r\n");
+    number = reqtime_number(reqtime_kit_line, 0);
+    reqtime_kit_pass(2000);
+    reqtime_kit_send(0, "HTTP/1.1 200 OK\r\n\r\n");
+    return reqtime_kit_close(0) == NULL ? 0 : number;
+}
+
+static void tapped(int64_t number) {
+    const timetap tap = {.kind = TIMETAP_GO, .ended = TIMETAP_DRAWN, .numbers = {number, 0}, .answered_ms = {9, 0}, .drawn_ms = 9000};
+    reqtime_tap(reqtime_kit_line, &tap);
+}
+
+static void t_a_tap_is_counted_as_a_tap_and_as_no_request(ctest_t *test) {
+    CHECK(test, reqtime_kit_start(TIMEROW_PAGE));
+    tapped(looked());
+    CHECK_EQ_U64(test, reqtime_kit_times.store.held, 2);
+    CHECK_EQ_U64(test, taps_of(TODAY)->count, 0);
+    CHECK(test, flushed());
+    CHECK(test, taps_of(TODAY)->count == 1 && taps_of(TODAY)->unknown == 0 && taps_of(TODAY)->slow == 1);
+    CHECK(test, taps_of(TODAY)->known_us == 9000000 && taps_of(TODAY)->server_us == 2000);
+    CHECK(test, seen()->requests == 1 && counted(TODAY) == 1);
+    reqtime_kit_end();
+}
+
+static void t_the_next_program_has_the_same_taps(ctest_t *test) {
+    int64_t before;
+    int64_t late;
+    CHECK(test, reqtime_kit_start(TIMEROW_PAGE));
+    before = looked();
+    tapped(before);
+    CHECK(test, flushed());
+    reqtime_accepted(reqtime_kit_line, 1);
+    reqtime_kit_take(1, "GET /look?at=/ HTTP/1.1\r\n\r\n");
+    late = reqtime_number(reqtime_kit_line, 1);
+    reqtime_kit_day();
+    tapped(looked());
+    tapped(before);
+    CHECK(test, flushed());
+    reqtime_kit_send(1, "HTTP/1.1 200 OK\r\n\r\n");
+    CHECK(test, reqtime_kit_close(1) != NULL);
+    tapped(late);
+    tapped(looked());
     CHECK(test, flushed());
     first = *seen();
-    reqtime_tap(reqtime_kit_line, &tap);
-    CHECK_EQ_U64(test, reqtime_kit_times.store.held, 1);
-    CHECK(test, flushed());
-    CHECK(test, memcmp(&first, seen(), sizeof first) == 0);
-    rows(1);
-    CHECK(test, flushed());
-    CHECK_EQ_U64(test, counted(TODAY), 3);
+    CHECK(test, taps_of(TODAY)->count == 1 && taps_of(TODAY)->unknown == 0);
+    CHECK(test, taps_of(TODAY + 1)->count == 4 && taps_of(TODAY + 1)->unknown == 2);
+    CHECK(test, again());
+    catch_up();
+    CHECK(test, memcmp(first.days, seen()->days, sizeof first.days) == 0);
+    CHECK(test, memcmp(first.answers, seen()->answers, sizeof first.answers) == 0);
     reqtime_kit_end();
 }
 
@@ -202,7 +248,8 @@ static void t_a_row_of_yesterday_that_comes_late_is_counted(ctest_t *test) {
 CTEST_SUITE("reqtime_follow", {"a_row_is_counted_once_when_it_is_in_the_file", t_a_row_is_counted_once_when_it_is_in_the_file},
             {"the_next_program_has_the_same_sums", t_the_next_program_has_the_same_sums},
             {"a_long_file_is_read_in_pieces", t_a_long_file_is_read_in_pieces},
-            {"a_tap_is_in_the_file_and_in_no_sum", t_a_tap_is_in_the_file_and_in_no_sum},
+            {"a_tap_is_counted_as_a_tap_and_as_no_request", t_a_tap_is_counted_as_a_tap_and_as_no_request},
+            {"the_next_program_has_the_same_taps", t_the_next_program_has_the_same_taps},
             {"taps_have_an_eighth_of_a_day_and_requests_the_rest", t_taps_have_an_eighth_of_a_day_and_requests_the_rest},
             {"the_next_program_knows_the_taps_of_the_day", t_the_next_program_knows_the_taps_of_the_day},
             {"a_torn_row_and_a_row_of_another_kind_are_passed_over", t_a_torn_row_and_a_row_of_another_kind_are_passed_over},
