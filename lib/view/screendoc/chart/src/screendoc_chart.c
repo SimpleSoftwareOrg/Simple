@@ -1,7 +1,7 @@
 #include "lib/view/screendoc/chart/screendoc_chart.h"
 #include "lib/view/screendoc/compute/screendoc_compute.h"
 
-enum { CHART_POINT_BYTES = 14, CHART_NUMBER_BYTES = 13, CHART_SLICE_BYTES = 48 };
+enum { CHART_POINT_BYTES = 14, CHART_NUMBER_BYTES = 13, CHART_SLICE_BYTES = 48, CHART_PIE_LISTS = 2 };
 
 typedef struct chart_sum {
     size_t charts;
@@ -144,7 +144,7 @@ static void charts_add(const screendoc *doc, const json_value_t *part, chart_sum
     if (!screendoc_chart_is(part)) return;
     bool pie = screendoc_is(part, "PieChart");
     sum->charts++;
-    sum->lists += pie ? 2 : 1 + json_len(screendoc_get(part, "children"));
+    sum->lists += pie ? CHART_PIE_LISTS : 1 + json_len(screendoc_get(part, "children"));
     sum->told += pie ? SCREENDOC_SLICES_MAX * (CHART_SLICE_BYTES + charts_length(part, "unit")) : SCREENDOC_POINTS_MAX * charts_series(doc, part);
 }
 

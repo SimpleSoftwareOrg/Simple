@@ -13,10 +13,12 @@ static char chart_lines[BLOCKPAGE_BUFFER_BYTES];
 static blockpage chart_build;
 
 static const char *chart_page_of(const char *parts, const char *rows, bool told) {
+    static screenframe_source source;
+    static blockpage_block block;
     core_arena_t arena;
     core_arena_t scratch;
     core_buf_t lines;
-    screenframe_source source = {.name = core_str_from_cstr("The figures"), .area = core_str_from_cstr("the program"), .calm = core_str_from_cstr("Nothing."),
+    source = (screenframe_source){.name = core_str_from_cstr("The figures"), .area = core_str_from_cstr("the program"), .calm = core_str_from_cstr("Nothing."),
                                  .one = core_str_from_cstr("row"), .many = core_str_from_cstr("rows"), .state = SCREENFRAME_ROWS};
     blockpage_page page = {.title = core_str_from_cstr("System"), .route = core_str_from_cstr("/system"), .person = core_str_from_cstr("Ash"),
                            .block_count = 1, .next_answered = true, .charts_told = told};
@@ -25,7 +27,7 @@ static const char *chart_page_of(const char *parts, const char *rows, bool told)
     CORE_BUF_START(&lines, chart_lines);
     if (json_parse(&arena, core_str_from_cstr(rows), NULL, &source.rows, NULL) != JSON_OK) return "no rows";
     if (*screendoc_chart_kit_judged(parts) != '\0') return "refused";
-    blockpage_block block = {.key = core_str_from_cstr("b1"), .title = core_str_from_cstr("Figures"), .doc = screendoc_kit_read(), .sources = &source,
+    block = (blockpage_block){.key = core_str_from_cstr("b1"), .title = core_str_from_cstr("Figures"), .doc = screendoc_kit_read(), .sources = &source,
                              .source_count = 1};
     if (!blockpage_open(&chart_build, &page) || !blockpage_put(&chart_build, 0, &block, &scratch)) return "not put";
     return blockpage_close(&chart_build, &lines, &scratch).verdict == BLOCKPAGE_FITS ? core_buf_cstr(&lines) : "does not fit";

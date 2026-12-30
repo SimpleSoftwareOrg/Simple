@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/view/screenchart/src/screenchart_internal.h"
 
 static const int64_t cells_drawn_most = INT64_C(1073741823);
@@ -15,7 +16,7 @@ uint32_t chart_most(const screenchart *chart) {
 uint32_t chart_series_count(const screenchart *chart) {
     size_t count = json_len(screendoc_get(chart->part->value, "children"));
     if (chart_is_pie(chart)) return 1;
-    return count < SCREENDOC_SERIES_MAX ? (uint32_t)count : SCREENDOC_SERIES_MAX;
+    return core_at_most_u32(count, SCREENDOC_SERIES_MAX);
 }
 
 chart_series chart_series_at(const screenchart *chart, uint32_t index) {
@@ -83,8 +84,7 @@ static bool cells_pie_drawn(const chart_view *view) {
 chart_view chart_view_of(const screenchart *chart, const json_value_t *row) {
     const json_value_t *list = json_obj_get(row, screendoc_text(screendoc_get(screendoc_get(chart->part->value, "rows"), "path")));
     chart_view view = {.chart = chart, .list = list, .series = chart_series_count(chart), .state = CHART_TOLD};
-    size_t count = json_len(list);
-    view.count = count < UINT16_MAX ? (uint32_t)count : UINT16_MAX;
+    view.count = core_at_most_u32(json_len(list), UINT16_MAX);
     if (view.count > chart_most(chart)) view.state = CHART_MANY;
     else if (!chart->told && (chart_is_pie(chart) ? cells_pie_drawn(&view) : cells_bars_drawn(&view))) view.state = CHART_DRAWN;
     return view;

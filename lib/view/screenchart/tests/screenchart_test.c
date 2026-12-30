@@ -6,7 +6,7 @@
 #include "lib/view/screendoc/tests/screendoc_chart_kit.h"
 #include "lib/view/screendoc/tests/screendoc_kit.h"
 
-enum { ROW_BYTES = 8192 };
+enum { ROW_BYTES = 8192, PARTS_BYTES = 1024 };
 
 static const char bars_alone[] =
     "{\"id\":\"root\",\"component\":\"Column\",\"children\":{\"path\":\"/told/rows\",\"componentId\":\"bars\"}},"
@@ -22,7 +22,7 @@ static bool drawn(const char *row, const char *said) {
 }
 
 static bool one_value(const char *value) {
-    char parts[1024];
+    static char parts[PARTS_BYTES];
     const char *place = strchr(bars_alone, '<');
     int written = snprintf(parts, sizeof parts, "%.*s%s%s", (int)(place - bars_alone), bars_alone, value, place + 1);
     return written > 0 && (size_t)written < sizeof parts && strcmp(screendoc_chart_kit_judged(parts), "") == 0;

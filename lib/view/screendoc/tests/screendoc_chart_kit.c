@@ -70,8 +70,9 @@ static void kit_series(core_buf_t *text, uint32_t chart, uint32_t place, const c
 }
 
 static void kit_chart(core_buf_t *text, uint32_t chart, uint32_t series, const char *label) {
+    static const char digits[] = "0123456789";
     char before[] = "s0_";
-    before[1] = (char)('0' + chart);
+    before[1] = digits[chart % (sizeof digits - 1u)];
     core_buf_put_str(text, core_str_from_cstr(",{\"id\":\"c"));
     core_buf_put_u64(text, chart);
     core_buf_put_str(text, core_str_from_cstr("\",\"component\":\"BarChart\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.chart.v1\","
