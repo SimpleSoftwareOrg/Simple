@@ -151,7 +151,7 @@ static void sale_end(viva_parse_walker *walker, bool repeated) {
         return;
     }
     if (till(walker->config, row->sale.terminal)) row->sale.flags |= BANK_SALE_TILL;
-    if (!viva_parse_emitted(walker, !walker->failed && viva_parse_emit_bank_cardpay_put_sale(walker->out, &row->sale))) {
+    if (!viva_parse_emitted(walker, !walker->failed && viva_parse_emit_sale(walker->out, &row->sale))) {
         return;
     }
     viva_parse_count_put(walker, 1);
@@ -162,7 +162,7 @@ static const viva_parse_rows sale_rows = {sale_keys, SALE_KEYS, sale_start, sale
 
 static bool put_mark(viva_parse_walker *walker, int64_t up_to_utc, uint8_t flag) {
     bank_cardpay_mark mark = {.up_to_utc = up_to_utc};
-    bool emitted = !walker->failed && viva_parse_emit_bank_cardpay_put_taken_up_to(walker->out, &mark);
+    bool emitted = !walker->failed && viva_parse_emit_taken_up_to(walker->out, &mark);
     if (!viva_parse_emitted(walker, emitted)) return false;
     walker->done.flags |= flag;
     return true;
