@@ -169,16 +169,19 @@ static bool cash_linked(uint32_t invoices) {
     return true;
 }
 
-static void t_a_linked_cash_entry_with_more_than_31_invoices_does_not_fit(ctest_t *test) {
+static rules_item cash_item(void) {
     rules_item item;
-    rules_candidate linked = {.rule = RULES_LINKED_INVOICES, .kind = BOOKS_MEMBER_INVOICE, .certain = 1};
-    uint32_t ids[RULES_LINKED_MAX];
-    int64_t money = 0;
-    int64_t explained = 0;
-    CHECK(test, cash_linked(RULES_LINKED_MAX));
     memset(&item, 0, sizeof item);
     item.item = 1;
     item.source = BOOKS_FROM_CASH;
+    return item;
+}
+
+static void t_a_linked_cash_entry_with_31_invoices_fits(ctest_t *test) {
+    rules_item item = cash_item();
+    int64_t money = 0;
+    int64_t explained = 0;
+    CHECK(test, cash_linked(RULES_LINKED_MAX));
     CHECK(test, rules_find(world_inputs(), &item));
     CHECK_EQ_U64(test, item.candidates[0].rule, RULES_LINKED_INVOICES);
     CHECK(test, rules_plan_of(world_inputs(), &item, &item.candidates[0], &plan));
@@ -189,16 +192,19 @@ static void t_a_linked_cash_entry_with_more_than_31_invoices_does_not_fit(ctest_
     CHECK(test, rules_explained_sum(world_inputs(), &plan, &explained));
     CHECK_EQ_I64(test, money, -3100);
     CHECK_EQ_I64(test, explained, 3100);
-    CHECK(test, cash_linked(RULES_LINKED_MAX + 1u));
-    CHECK(test, !rules_plan_of(world_inputs(), &item, &linked, &plan));
-    CHECK_EQ_U64(test, plan.count, RULES_PLAN_MAX);
-    CHECK_EQ_U64(test, plan.members[RULES_LINKED_MAX].ref, RULES_LINKED_MAX);
-    CHECK_EQ_U64(test, rules_invoices_of(world_inputs(), &item, &linked, ids), RULES_LINKED_MAX);
-    CHECK(test, cash_linked(RULES_LINKED_MAX + 2u));
-    CHECK(test, !rules_plan_of(world_inputs(), &item, &linked, &plan));
-    CHECK_EQ_U64(test, plan.count, RULES_PLAN_MAX);
-    CHECK_EQ_U64(test, plan.members[RULES_LINKED_MAX].ref, RULES_LINKED_MAX);
-    CHECK_EQ_U64(test, rules_invoices_of(world_inputs(), &item, &linked, ids), RULES_LINKED_MAX);
+}
+
+static void t_a_linked_cash_entry_with_more_than_31_invoices_does_not_fit(ctest_t *test) {
+    rules_item item = cash_item();
+    rules_candidate linked = {.rule = RULES_LINKED_INVOICES, .kind = BOOKS_MEMBER_INVOICE, .certain = 1};
+    uint32_t ids[RULES_LINKED_MAX];
+    for (uint32_t invoices = RULES_LINKED_MAX + 1u; invoices <= RULES_LINKED_MAX + 2u; invoices++) {
+        CHECK(test, cash_linked(invoices));
+        CHECK(test, !rules_plan_of(world_inputs(), &item, &linked, &plan));
+        CHECK_EQ_U64(test, plan.count, RULES_PLAN_MAX);
+        CHECK_EQ_U64(test, plan.members[RULES_LINKED_MAX].ref, RULES_LINKED_MAX);
+        CHECK_EQ_U64(test, rules_invoices_of(world_inputs(), &item, &linked, ids), RULES_LINKED_MAX);
+    }
 }
 
 static void t_only_certain_applicable_candidates_are_applied(ctest_t *test) {
@@ -229,6 +235,7 @@ CTEST_SUITE("rules_plan", {"the_reason_takes_the_rest_of_the_money", t_the_reaso
             {"an_unbalanced_plan_shows_its_difference", t_an_unbalanced_plan_shows_its_difference},
             {"the_draft_lowers_what_is_open", t_the_draft_lowers_what_is_open},
             {"a_plan_holds_at_most_32_members", t_a_plan_holds_at_most_32_members},
+            {"a_linked_cash_entry_with_31_invoices_fits", t_a_linked_cash_entry_with_31_invoices_fits},
             {"a_linked_cash_entry_with_more_than_31_invoices_does_not_fit",
              t_a_linked_cash_entry_with_more_than_31_invoices_does_not_fit},
             {"only_certain_applicable_candidates_are_applied", t_only_certain_applicable_candidates_are_applied})
