@@ -14,6 +14,14 @@ void rootswap_turn_round(rootswap *swap) {
     rootswap_part_ways(swap);
 }
 
+static void give_way(rootswap *swap) {
+    root_memory *left = swap->running.memory;
+    swap->signin.is_due = true;
+    swap->other.memory->guard = left->guard;
+    evhost_close(&left->host);
+    rootswap_turn_round(swap);
+}
+
 static int32_t start_shut(root_job *job, evhost_beside *resume) {
     job->memory->resume = resume;
     job->memory->shut = true;
@@ -71,10 +79,7 @@ int32_t rootswap_back(rootswap *swap, bool wanted) {
     const rootswap_ended how = {.end = ROOTSWAP_BACK, .wanted = wanted, .sentence = why};
     int32_t code;
     memcpy(why, swap->heard.text, sizeof why);
-    evhost_close(&swap->running.memory->host);
-    swap->signin.is_due = true;
-    swap->other.memory->guard = swap->running.memory->guard;
-    rootswap_turn_round(swap);
+    give_way(swap);
     code = rootswap_put_back(swap, &how);
     if (code == ROOT_GOING) code = start_shut(&swap->running, NULL);
     if (code != ROOT_GOING) return code;
@@ -110,10 +115,7 @@ static int32_t open_new(rootswap *swap) {
     root_memory *left = swap->running.memory;
     int32_t code;
     memcpy(&swap->parked, &left->sockets, sizeof swap->parked);
-    swap->signin.is_due = true;
-    swap->other.memory->guard = left->guard;
-    evhost_close(&left->host);
-    rootswap_turn_round(swap);
+    give_way(swap);
     code = start_shut(&swap->running, &swap->beside);
     if (code == ROOT_GOING) swap->running.memory->listening = left->listening;
     return code;
