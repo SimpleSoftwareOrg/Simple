@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/rootplan/tests/walk.h"
 
 enum { LOOK_MS = 1000 };
@@ -126,7 +127,7 @@ static void port(walk_world *world) {
 
 static bool took_order(walk_world *world, walk_step step) {
     if (step > WALK_ORDER_C) return false;
-    order(world, (uint8_t)step);
+    order(world, core_at_most_u8(step, WALK_ORDER_C));
     return true;
 }
 

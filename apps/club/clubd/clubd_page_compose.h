@@ -5,7 +5,7 @@
 #include <stdint.h>
 
 #include "lib/base/core/buf.h"
-#include "lib/drv/rootsetup/rootclubpage.h"
+#include "lib/drv/rootsetup/rootsetup.h"
 
 typedef struct club_page_wish {
     core_str_t address;

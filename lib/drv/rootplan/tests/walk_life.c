@@ -1,12 +1,12 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/rootplan/tests/walk.h"
 
 static const char UNWRITTEN[] = "its answer cannot be written";
 static const rootanswer_place place_of_exchange = {
     .offset = 4096, .group = 12, .crc = 77, .digest = "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"};
 
-typedef rootplan_source (*walk_ladder)(const walk_world *world);
 
 static bool is_dead(const walk_world *world) {
     return walk_disk_is_dead(&world->disk) || world->process != WALK_RUNS;
@@ -22,21 +22,16 @@ static uint8_t app_for(const walk_world *world, rootplan_source source) {
     return source == ROOTPLAN_ORDERED ? world->ordered : WALK_NOBODY;
 }
 
-static rootplan_source first(const walk_world *world) {
+static rootplan_source next_rung(const walk_world *world, bool is_instead) {
     const rootplan_order order = order_of(world);
-    return rootplan_first(&world->plan, &order);
+    return is_instead ? rootplan_instead(&world->plan, &order) : rootplan_first(&world->plan, &order);
 }
 
-static rootplan_source instead(const walk_world *world) {
-    const rootplan_order order = order_of(world);
-    return rootplan_instead(&world->plan, &order);
-}
-
-static rootplan_source climb(walk_world *world, walk_ladder next) {
-    rootplan_source source = next(world);
+static rootplan_source climb(walk_world *world, bool is_instead) {
+    rootplan_source source = next_rung(world, is_instead);
     while (source != ROOTPLAN_NOBODY && walk_is_gone(world, app_for(world, source))) {
         rootplan_fails(&world->plan, source);
-        source = next(world);
+        source = next_rung(world, is_instead);
     }
     return source;
 }
@@ -61,7 +56,7 @@ static void begins(walk_world *world, uint8_t app) {
 }
 
 static uint8_t taken(walk_world *world) {
-    const rootplan_source source = climb(world, first);
+    const rootplan_source source = climb(world, false);
     const rootplan_order order = order_of(world);
     const uint8_t app = app_for(world, source);
     if (source == ROOTPLAN_NOBODY) return WALK_NOBODY;
@@ -71,7 +66,7 @@ static uint8_t taken(walk_world *world) {
 }
 
 static uint8_t taken_instead(walk_world *world) {
-    const rootplan_source source = climb(world, instead);
+    const rootplan_source source = climb(world, true);
     const rootplan_order order = order_of(world);
     const uint8_t app = app_for(world, source);
     if (source == ROOTPLAN_NOBODY) return WALK_NOBODY;
@@ -112,7 +107,7 @@ void walk_start(walk_world *world) {
 static void settled(walk_world *world, uint8_t app) {
     walk_now_last(world, app);
     world->serves = app;
-    world->wrote |= (uint8_t)(1u << app);
+    world->wrote |= core_at_most_u8(1u << app, UINT8_MAX);
     world->apps[app].ends = world->order_ends[world->plan.answer.number];
 }
 
