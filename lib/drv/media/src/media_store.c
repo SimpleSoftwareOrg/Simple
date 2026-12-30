@@ -30,10 +30,19 @@ media_outcome media_written(ports_kfs_err_t written) {
     return MEDIA_DISK;
 }
 
-media_outcome media_room(const media_store *store, size_t len) {
+media_outcome media_replace(media_store *store, core_str_t name, const unsigned char *bytes, size_t len) {
+    ports_kfs_t files = store->config.files;
+    ports_kfs_err_t written = files.ops->replace(files.ctx, name, bytes, len, MEDIA_FILE_MODE);
+    if (written != PORTS_KFS_OK) store->uncounted = true;
+    return media_written(written);
+}
+
+media_outcome media_room(media_store *store, size_t len) {
     ports_kfs_t files = store->config.files;
     uint64_t free_bytes = 0;
-    if (files.ops->free_bytes(files.ctx, &free_bytes) != PORTS_KFS_OK) return MEDIA_DISK;
+    media_outcome sure = media_sure(store);
+    if (sure != MEDIA_OK) return sure;
+    if (files.ops->free_bytes(files.ctx, &free_bytes) != PORTS_KFS_OK) return media_fail(store);
     if (free_bytes < store->config.reserve_bytes || free_bytes - store->config.reserve_bytes < len) return MEDIA_NO_ROOM;
     return MEDIA_OK;
 }
@@ -41,46 +50,83 @@ media_outcome media_room(const media_store *store, size_t len) {
 media_outcome media_part_write(media_store *store, media_part_id target, const unsigned char *body, size_t len) {
     media_name name;
     media_outcome room;
-    ports_kfs_t files;
     if (store == NULL || !store->ready || body == NULL || target.upload == 0 || target.part >= MEDIA_PARTS_MAX) return MEDIA_REFUSED;
     if (len == 0 || len > store->config.part_bytes || !media_promised(store, target, len)) return MEDIA_REFUSED;
     room = media_room(store, len);
     if (room != MEDIA_OK) return room;
-    files = store->config.files;
-    return media_written(files.ops->replace(files.ctx, media_staging_name(&name, target.upload, target.part), body, len, MEDIA_FILE_MODE));
+    return media_replace(store, media_staging_name(&name, target.upload, target.part), body, len);
 }
 
-static bool same_bytes(media_store *store, core_str_t name, const unsigned char *bytes, size_t len) {
+typedef enum media_match { MEDIA_MATCH_SAME = 0, MEDIA_MATCH_DIFFERENT = 1, MEDIA_MATCH_FAILED = 2 } media_match;
+
+static media_match same_bytes(media_store *store, core_str_t name, const unsigned char *bytes, size_t len) {
     ports_kfs_t files = store->config.files;
-    size_t offset = 0;
-    while (offset < len) {
+    for (size_t offset = 0; offset < len;) {
         size_t got = 0;
         size_t want = len - offset < MEDIA_CHUNK_BYTES ? len - offset : MEDIA_CHUNK_BYTES;
-        if (files.ops->read_at(files.ctx, name, offset, store->chunk, want, &got) != PORTS_KFS_OK) return false;
-        if (got != want || memcmp(store->chunk, bytes + offset, want) != 0) return false;
+        if (files.ops->read_at(files.ctx, name, offset, store->chunk, want, &got) != PORTS_KFS_OK) return MEDIA_MATCH_FAILED;
+        if (got != want || memcmp(store->chunk, bytes + offset, want) != 0) return MEDIA_MATCH_DIFFERENT;
         offset += want;
     }
-    return true;
+    return MEDIA_MATCH_SAME;
 }
 
-static void count_kept(media_store *store, bool found, uint64_t grown) {
-    store->used.bytes += grown;
+static void count_kept(media_store *store, bool found, uint64_t old_size, uint64_t new_size) {
+    uint64_t base = store->used.bytes;
+    if (found && old_size > base) {
+        store->uncounted = true;
+        return;
+    }
+    base = found ? base - old_size : base;
+    if (new_size > UINT64_MAX - base) {
+        store->uncounted = true;
+        return;
+    }
+    store->used.bytes = base + new_size;
     if (!found) store->used.files++;
 }
 
-media_outcome media_keep(media_store *store, const unsigned char *bytes, size_t len, const unsigned char *hash) {
+typedef struct media_found {
+    uint64_t size;
+    media_probe probe;
+} media_found;
+
+static media_match kept_match(media_store *store, core_str_t name, const media_piece *piece, media_found *found) {
+    found->probe = media_size(store, name, &found->size);
+    if (found->probe == MEDIA_PROBE_FAILED) return MEDIA_MATCH_FAILED;
+    if (found->probe == MEDIA_PROBE_FOUND && found->size == piece->len) {
+        return same_bytes(store, name, piece->bytes, piece->len);
+    }
+    return MEDIA_MATCH_DIFFERENT;
+}
+
+static bool added_after(media_store *store, core_str_t name, media_outcome outcome) {
+    uint64_t size = 0;
+    if (outcome == MEDIA_OK) return true;
+    return media_size(store, name, &size) != MEDIA_PROBE_MISSING;
+}
+
+static media_outcome keep_replace(media_store *store, core_str_t name, media_piece *piece, const media_found *found) {
+    media_outcome outcome = media_room(store, piece->len);
+    if (outcome != MEDIA_OK) return outcome;
+    outcome = media_replace(store, name, piece->bytes, piece->len);
+    if (outcome == MEDIA_OK) count_kept(store, found->probe == MEDIA_PROBE_FOUND, found->size, piece->len);
+    if (found->probe == MEDIA_PROBE_MISSING) piece->added = added_after(store, name, outcome);
+    return outcome;
+}
+
+media_outcome media_keep(media_store *store, media_piece *piece, const unsigned char *hash) {
     media_name name;
     core_str_t final_name = media_final_name(&name, hash);
-    ports_kfs_t files = store->config.files;
-    media_outcome outcome;
-    uint64_t size = 0;
-    bool found = media_size(store, final_name, &size);
-    if (found && size == len && same_bytes(store, final_name, bytes, len)) return MEDIA_OK;
-    outcome = media_room(store, len);
+    media_outcome outcome = media_sure(store);
+    media_found found = {0};
+    media_match match;
+    piece->added = false;
     if (outcome != MEDIA_OK) return outcome;
-    outcome = media_written(files.ops->replace(files.ctx, final_name, bytes, len, MEDIA_FILE_MODE));
-    if (outcome == MEDIA_OK) count_kept(store, found, len - size);
-    return outcome;
+    match = kept_match(store, final_name, piece, &found);
+    if (match == MEDIA_MATCH_SAME) return MEDIA_OK;
+    if (match == MEDIA_MATCH_FAILED) return media_fail(store);
+    return keep_replace(store, final_name, piece, &found);
 }
 
 static bool read_arguments_ok(const media_store *store, const unsigned char *hash, const media_window *window) {
