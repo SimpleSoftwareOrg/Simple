@@ -11,45 +11,62 @@ static size_t skip_digits(const unsigned char *s, size_t n, size_t pos) {
     return pos;
 }
 
-/* Scans one number; see jnum.h. */
-bool jnum_scan(const unsigned char *s, size_t n, size_t start, size_t *end, size_t *err) {
-    size_t pos = start;
-    if (s[pos] == '-') {
-        pos++;
+static bool scan_int(jnum_span_t span, size_t *pos) {
+    size_t i = *pos;
+    if (span.s[i] == '-') {
+        i++;
     }
-    if (!digit_at(s, n, pos)) {
-        *err = pos;
+    if (!digit_at(span.s, span.n, i)) {
+        *pos = i;
         return false;
     }
-    if (s[pos] == '0') {
-        pos++;
-        if (digit_at(s, n, pos)) {
-            *err = pos;
-            return false;
-        }
-    } else {
-        pos = skip_digits(s, n, pos);
+    if (span.s[i] == '0') {
+        i++;
+        *pos = i;
+        return !digit_at(span.s, span.n, i);
     }
-    if (pos < n && s[pos] == '.') {
-        pos++;
-        if (!digit_at(s, n, pos)) {
-            *err = pos;
-            return false;
-        }
-        pos = skip_digits(s, n, pos);
+    *pos = skip_digits(span.s, span.n, i);
+    return true;
+}
+
+static bool scan_frac(jnum_span_t span, size_t *pos) {
+    size_t i = *pos;
+    if (i >= span.n || span.s[i] != '.') {
+        return true;
     }
-    if (pos < n && (s[pos] == 'e' || s[pos] == 'E')) {
-        pos++;
-        if (pos < n && (s[pos] == '+' || s[pos] == '-')) {
-            pos++;
-        }
-        if (!digit_at(s, n, pos)) {
-            *err = pos;
-            return false;
-        }
-        pos = skip_digits(s, n, pos);
+    i++;
+    if (!digit_at(span.s, span.n, i)) {
+        *pos = i;
+        return false;
     }
-    *end = pos;
+    *pos = skip_digits(span.s, span.n, i);
+    return true;
+}
+
+static bool scan_exp(jnum_span_t span, size_t *pos) {
+    size_t i = *pos;
+    if (i >= span.n || (span.s[i] != 'e' && span.s[i] != 'E')) {
+        return true;
+    }
+    i++;
+    if (i < span.n && (span.s[i] == '+' || span.s[i] == '-')) {
+        i++;
+    }
+    if (!digit_at(span.s, span.n, i)) {
+        *pos = i;
+        return false;
+    }
+    *pos = skip_digits(span.s, span.n, i);
+    return true;
+}
+
+bool jnum_scan(jnum_span_t span, size_t start, jnum_out_t *out) {
+    size_t pos = start;
+    if (!scan_int(span, &pos) || !scan_frac(span, &pos) || !scan_exp(span, &pos)) {
+        out->err = pos;
+        return false;
+    }
+    out->end = pos;
     return true;
 }
 
@@ -77,20 +94,15 @@ bool jnum_to_i64(core_str_t text, int64_t *out) {
     core_str_t d;
     bool neg;
     uint64_t mag;
+    uint64_t limit;
     split_sign(text, &neg, &d);
     if (!core_parse_u64(d, &mag)) {
         return false;
     }
-    if (neg) {
-        if (mag > (uint64_t)INT64_MAX + 1u) {
-            return false;
-        }
-        *out = (int64_t)(0u - mag);
-        return true;
-    }
-    if (mag > (uint64_t)INT64_MAX) {
+    limit = neg ? (uint64_t)INT64_MAX + 1u : (uint64_t)INT64_MAX;
+    if (mag > limit) {
         return false;
     }
-    *out = (int64_t)mag;
+    *out = neg ? (int64_t)(0u - mag) : (int64_t)mag;
     return true;
 }

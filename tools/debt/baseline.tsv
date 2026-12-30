@@ -7,7 +7,6 @@
 1	11	cyclomatic-complexity	//lib/fmt/eutime:text_test	lib/fmt/eutime/tests/text_test.c	t_impossible_dates_are_rejected	{"limit":10}
 1	15	cyclomatic-complexity	//lib/fmt/hmac:edge_test	lib/fmt/hmac/tests/edge_test.c	t_null_with_length_rejected_writes_nothing	{"limit":10}
 1	11	cyclomatic-complexity	//lib/fmt/hmac:pinned_test	lib/fmt/hmac/tests/pinned_test.c	t_hmac_sha256_verify_gives_the_pinned_answers_for_every_row	{"limit":10}
-1	15	cyclomatic-complexity	//lib/fmt/jnum:jnum	lib/fmt/jnum/src/jnum.c	jnum_scan	{"limit":10}
 1	25	cyclomatic-complexity	//lib/fmt/jpnum:jpnum_test	lib/fmt/jpnum/tests/jpnum_test.c	model	{"limit":10}
 1	18	cyclomatic-complexity	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_mutex_cond_lifecycle	{"limit":10}
 1	11	cyclomatic-complexity	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_priority_asks_never_lower	{"limit":10}
@@ -85,8 +84,6 @@
 1	21	function-length	//lib/ds/textparts:textparts	lib/ds/textparts/src/textparts.c	lead_len	{"limit":20}
 1	21	function-length	//lib/edge/access:kit	lib/edge/access/tests/edgekit_read.c	read_received	{"limit":20}
 1	22	function-length	//lib/fmt/hmac:hmac	lib/fmt/hmac/src/hmac.c	hmac_sha256	{"limit":20}
-1	40	function-length	//lib/fmt/jnum:jnum	lib/fmt/jnum/src/jnum.c	jnum_scan	{"limit":20}
-1	21	function-length	//lib/fmt/jnum:jnum	lib/fmt/jnum/src/jnum.c	jnum_to_i64	{"limit":20}
 1	42	function-length	//lib/fmt/jpnum:jpnum_test	lib/fmt/jpnum/tests/jpnum_test.c	t_whole_numbers	{"limit":30}
 1	23	function-length	//lib/io/osal:osal	lib/io/osal/src/osal.c	map_g	{"limit":20}
 1	22	function-length	//lib/io/osal:osal	lib/io/osal/src/osal.c	op_cond_init	{"limit":20}
@@ -407,8 +404,6 @@
 1	6	parameter-count	//lib/fmt/hmac:hmac	lib/fmt/hmac/src/hmac.c	hmac_sha256_verify	{"limit":4}
 1	5	parameter-count	//lib/fmt/hmac:hmac	lib/fmt/hmac/src/hmac.c	sha256_cat	{"limit":4}
 1	6	parameter-count	//lib/fmt/hmac:rfc4231_test	lib/fmt/hmac/tests/rfc4231_test.c	expect	{"limit":4}
-1	5	parameter-count	//lib/fmt/jnum:jnum	lib/fmt/jnum/src/jnum.c	jnum_scan	{"limit":4}
-1	5	parameter-count	//lib/fmt/jnum:jnum_test	lib/fmt/jnum/tests/jnum_test.c	scan	{"limit":4}
 1	6	parameter-count	//lib/fmt/jsonrpc:jsonrpc	lib/fmt/jsonrpc/src/jsonrpc.c	jsonrpc_error	{"limit":4}
 1	5	parameter-count	//lib/fmt/jtok:jtok	lib/fmt/jtok/src/jtok.c	jtok_literal	{"limit":4}
 1	5	parameter-count	//lib/io/httpsx:deadline_test	lib/io/httpsx/tests/kit_net.c	net_resolve	{"limit":4}
@@ -673,7 +668,6 @@
 1	23	statement-count	//lib/drv/https:https_kit	lib/drv/https/tests/fixture_host.c	host_config	{"limit":20}
 1	23	statement-count	//lib/drv/loop:loop_kit	lib/drv/loop/tests/fixture_host.c	host_config	{"limit":20}
 1	25	statement-count	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_host.c	host_config	{"limit":20}
-1	28	statement-count	//lib/fmt/jnum:jnum	lib/fmt/jnum/src/jnum.c	jnum_scan	{"limit":20}
 1	36	statement-count	//lib/fmt/jpnum:jpnum_test	lib/fmt/jpnum/tests/jpnum_test.c	t_whole_numbers	{"limit":30}
 1	49	statement-count	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_mutex_cond_lifecycle	{"limit":30}
 1	37	statement-count	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_priority_asks_never_lower	{"limit":30}
