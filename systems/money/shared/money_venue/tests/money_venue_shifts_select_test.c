@@ -7,6 +7,7 @@
 enum { FOUND_CAP = 8 };
 
 static money_venue_shifts_shift shown[MONEY_VENUE_PER_EVENT];
+static money_venue_shifts_shift walked[MONEY_VENUE_PER_EVENT];
 static money_venue_shifts_event found[FOUND_CAP];
 
 static unsigned place(const money_venue_shifts_shift *shift) {
@@ -124,21 +125,41 @@ static void t_every_event_left_is_read(ctest_t *test) {
     CHECK_EQ_U64(test, found[FOUND_CAP - 1].identity[15], 100 + FOUND_CAP - 1);
 }
 
+static bool shift_before(const money_venue_shifts_shift *left, const money_venue_shifts_shift *right) {
+    if (left->position != right->position) return left->position < right->position;
+    return left->slot < right->slot;
+}
+
+static void sort_shifts(money_venue_shifts_shift *list, size_t count) {
+    for (size_t index = 1; index < count; index++) {
+        money_venue_shifts_shift moved = list[index];
+        size_t at = index;
+        while (at > 0 && shift_before(&moved, &list[at - 1u])) {
+            list[at] = list[at - 1u];
+            at--;
+        }
+        list[at] = moved;
+    }
+}
+
 static void t_the_walk_gives_the_shifts_of_the_view(ctest_t *test) {
     money_venue_shifts_event event;
     money_venue_shifts_walk walk;
     money_venue_shifts_shift shift;
     size_t count = 0;
-    int64_t walked = 0;
-    int64_t viewed = 0;
     CHECK(test, money_venue_bench_scene());
     CHECK(test, add_row(1, BENCH_DOOR, 9, 0));
     CHECK(test, money_venue_bench_shifts_event(1, &event));
-    for (money_venue_shifts_open(money_venue_bench_state(), &event, &walk); money_venue_shifts_next(&walk, &shift); count++) walked += shift.slot;
-    CHECK(test, count > 1);
+    memset(walked, 0, sizeof walked);
+    memset(shown, 0, sizeof shown);
+    for (money_venue_shifts_open(money_venue_bench_state(), &event, &walk); money_venue_shifts_next(&walk, &shift);) {
+        if (count < MONEY_VENUE_PER_EVENT) walked[count] = shift;
+        count++;
+    }
+    CHECK(test, count > 1 && count <= MONEY_VENUE_PER_EVENT);
+    sort_shifts(walked, count);
     CHECK_EQ_U64(test, money_venue_shifts_view(money_venue_bench_state(), &event, shown, MONEY_VENUE_PER_EVENT), count);
-    for (size_t index = 0; index < count; index++) viewed += shown[index].slot;
-    CHECK_EQ_I64(test, walked, viewed);
+    CHECK_EQ_MEM(test, walked, count * sizeof walked[0], shown, count * sizeof shown[0]);
     money_venue_shifts_open(NULL, &event, &walk);
     CHECK(test, !money_venue_shifts_next(&walk, &shift));
 }
