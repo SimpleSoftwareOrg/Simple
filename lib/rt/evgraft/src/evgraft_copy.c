@@ -198,7 +198,7 @@ static void copy_instance_state(evgraft_walk_ctx *ctx, const ev_instance *src, e
             initial = evgraft_alloc_table(ctx->arena, src->state_bytes);
             memcpy(initial, src->initial, src->state_bytes);
             memcpy(state, src->initial, src->state_bytes);
-        } else {
+        } else if (!ctx->arena->state_is_zero) {
             memset(state, 0, src->state_bytes);
         }
     }
