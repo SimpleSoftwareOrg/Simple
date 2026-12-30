@@ -14,14 +14,16 @@ static uint8_t outcome_of(media_outcome outcome) {
 
 static media_outcome keep(exports *driver, uint32_t len) {
     media_store *store = driver->config.store;
-    media_part_id whole = {.upload = STAGED_AS, .part = 0};
+    media_finish finish = {.upload = STAGED_AS, .count = STAGED_PARTS};
     media_outcome outcome = media_admit(store, STAGED_AS, len);
     if (outcome != MEDIA_OK) return outcome;
-    outcome = media_part_write(store, whole, driver->text, len);
-    if (outcome == MEDIA_OK) outcome = media_done(store, STAGED_AS, STAGED_PARTS, &driver->stored);
+    outcome = media_part_write(store, (media_part_id){.upload = STAGED_AS, .part = 0}, driver->text, len);
+    if (outcome == MEDIA_OK) outcome = media_finish_begin(store, &finish, &driver->stored);
+    while (outcome == MEDIA_OK && !media_finish_ended(&finish)) outcome = media_finish_step(store, &finish, &driver->stored);
     if (outcome == MEDIA_OK && !driver->stored.staging_left) return MEDIA_OK;
+    if (outcome != MEDIA_OK && (driver->stored.added & 1u) != 0) exports_remove(driver, driver->stored.parts[0]);
     media_release(store, STAGED_AS);
-    (void)media_sweep(store, NULL, 0);
+    if (media_sweep(store, NULL, 0) != MEDIA_OK) store->uncounted = true;
     return outcome;
 }
 

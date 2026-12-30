@@ -13,8 +13,7 @@ static uint64_t now_of(const exports *driver) {
 }
 
 static void wait_from_now(exports *driver) {
-    uint64_t now = now_of(driver);
-    driver->owed_again_ms = now > UINT64_MAX - REMOVE_AGAIN_MS ? UINT64_MAX : now + REMOVE_AGAIN_MS;
+    driver->owed_at_ms = now_of(driver);
 }
 
 static uint32_t place_of(const exports *driver, const uint8_t *hash) {
@@ -23,16 +22,8 @@ static uint32_t place_of(const exports *driver, const uint8_t *hash) {
     return place;
 }
 
-static bool nobody(const void *context, const unsigned char *hash) {
-    (void)context;
-    (void)hash;
-    return false;
-}
-
 static bool nothing_there(media_store *store) {
-    static const media_index index = {.context = NULL, .known = nobody};
-    media_usage found;
-    return media_orphans(store, &index, &found) == MEDIA_OK && found.files == 0;
+    return media_sure(store) == MEDIA_OK && store->used.files == 0;
 }
 
 void exports_empty(exports *driver) {
@@ -70,12 +61,16 @@ static void remove_owed(exports *driver) {
     uint32_t left = 0;
     for (uint32_t index = 0; index < driver->owed_count; index++) {
         exports_file file = driver->owed[index];
-        if (media_drop(driver->config.store, file.hash) == MEDIA_OK) continue;
+        if (media_erase(driver->config.store, file.hash) == MEDIA_OK) continue;
         driver->owed[left] = file;
         left++;
     }
     driver->owed_count = left;
-    if (driver->beyond && left == 0) driver->beyond = !nothing_there(driver->config.store);
+    if (driver->beyond && left == 0) {
+        driver->beyond = !nothing_there(driver->config.store);
+    } else if (media_sure(driver->config.store) != MEDIA_OK) {
+        driver->config.store->uncounted = true;
+    }
     wait_from_now(driver);
 }
 
@@ -91,11 +86,11 @@ bool exports_writable(exports *driver) {
 
 uint32_t exports_owed_wait(const exports *driver) {
     uint64_t now;
-    uint64_t left;
+    uint64_t elapsed;
     if (!owes(driver) && !to_empty(driver)) return UINT32_MAX;
     now = now_of(driver);
-    left = now < driver->owed_again_ms ? driver->owed_again_ms - now : 0;
-    return left < REMOVE_AGAIN_MS ? left & UINT32_MAX : REMOVE_AGAIN_MS;
+    elapsed = now >= driver->owed_at_ms ? now - driver->owed_at_ms : 0;
+    return elapsed >= REMOVE_AGAIN_MS ? 0 : (REMOVE_AGAIN_MS - elapsed) & UINT32_MAX;
 }
 
 void exports_owed_turn(exports *driver) {
@@ -108,8 +103,8 @@ void exports_owed_turn(exports *driver) {
 }
 
 static uint32_t files_to_empty(const media_store *store) {
-    if (store->used.files > 0) return store->used.files & UINT32_MAX;
-    return store->uncounted ? 0u : 1u;
+    if (store->used.files == 0) return 1u;
+    return store->used.files > UINT32_MAX ? UINT32_MAX : (uint32_t)store->used.files;
 }
 
 uint32_t exports_owed(const exports *driver) {

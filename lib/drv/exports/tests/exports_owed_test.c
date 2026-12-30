@@ -197,6 +197,46 @@ static void t_a_start_that_cannot_empty_the_directory_tries_again(ctest_t *test)
     CHECK_EQ_U64(test, idle(), UINT32_MAX);
 }
 
+static simfs_tap owed_tap;
+
+static void t_a_dir_fsync_failure_on_export_owes_the_file(ctest_t *test) {
+    CHECK(test, begin_with(0));
+    owed_tap = (simfs_tap){.fail_kind = SIMFS_TAP_REPLACE, .fail_at = 1, .name_len = NAME_BYTES, .after = true, .fail_removes = true};
+    desk_store.config.files = simfs_tap_port(&owed_tap, simfs_port(&desk_files));
+    CHECK_EQ_U64(test, outcome_of_export(0), EXPORT_DISK);
+    CHECK_EQ_U64(test, exports_owed(&desk_driver), 1);
+    CHECK_EQ_U64(test, desk_count().files, 1);
+    owed_tap.fail_removes = false;
+    wait_and_turn(MINUTE_MS);
+    CHECK_EQ_U64(test, exports_owed(&desk_driver), 0);
+    CHECK_EQ_U64(test, desk_count().files, 0);
+}
+
+static void t_an_empty_uncountable_directory_is_owed(ctest_t *test) {
+    CHECK(test, begin_with(0));
+    owed_tap = (simfs_tap){.fail_lists = true};
+    desk_store.config.files = simfs_tap_port(&owed_tap, simfs_port(&desk_files));
+    CHECK(test, started_again());
+    CHECK(test, desk_store.ready && desk_store.used.files == 0 && desk_store.uncounted);
+    CHECK_EQ_U64(test, exports_owed(&desk_driver), 1);
+    CHECK_EQ_U64(test, idle(), MINUTE_MS);
+    owed_tap.fail_lists = false;
+    wait_and_turn(MINUTE_MS);
+    CHECK_EQ_U64(test, exports_owed(&desk_driver), 0);
+    CHECK_EQ_U64(test, outcome_of_export(0), EXPORT_OK);
+}
+
+static void t_a_clock_at_max_does_not_spin(ctest_t *test) {
+    uint64_t now;
+    CHECK(test, begin_with(1));
+    now = desk_driver.config.mono.ops->now_ms(desk_driver.config.mono.ctx);
+    desk_wait(UINT64_MAX - now);
+    refusals = UINT32_MAX;
+    CHECK(test, drop(0));
+    CHECK_EQ_U64(test, exports_owed(&desk_driver), 1);
+    CHECK_EQ_U64(test, idle(), MINUTE_MS);
+}
+
 CTEST_SUITE("exports_owed",
             {"the_second_of_three_stays_and_goes_after_a_minute", t_the_second_of_three_stays_and_goes_after_a_minute},
             {"a_file_dropped_twice_is_owed_once", t_a_file_dropped_twice_is_owed_once},
@@ -206,4 +246,7 @@ CTEST_SUITE("exports_owed",
             {"nine_files_that_stay_hold_no_new_export", t_nine_files_that_stay_hold_no_new_export},
             {"a_file_beyond_the_list_waits_until_nothing_is_there", t_a_file_beyond_the_list_waits_until_nothing_is_there},
             {"a_live_export_beside_a_file_beyond_the_list_stays", t_a_live_export_beside_a_file_beyond_the_list_stays},
-            {"a_start_that_cannot_empty_the_directory_tries_again", t_a_start_that_cannot_empty_the_directory_tries_again})
+            {"a_start_that_cannot_empty_the_directory_tries_again", t_a_start_that_cannot_empty_the_directory_tries_again},
+            {"a_dir_fsync_failure_on_export_owes_the_file", t_a_dir_fsync_failure_on_export_owes_the_file},
+            {"an_empty_uncountable_directory_is_owed", t_an_empty_uncountable_directory_is_owed},
+            {"a_clock_at_max_does_not_spin", t_a_clock_at_max_does_not_spin})
