@@ -62,6 +62,7 @@ state front outcall.blobs 4b78063b9c224da3
 state front press.settings b989b238b7eb2301
 state front press.book 36cf0e1880d836cc
 state front notify.list 3e88bcc88036ac67
+state front notify.watch 155fb7024ecfd37b
 state trade mix.book ea8721cd5215cfa4
 state trade mix.tally 1919c892cf10178d
 state trade mix.sold 256fb9c4796b15a7
