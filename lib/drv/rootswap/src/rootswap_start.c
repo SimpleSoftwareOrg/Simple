@@ -8,7 +8,7 @@ static int32_t leave_begun(rootswap *swap) {
     rawfile_place place;
     if (!swap->port.begun(swap->port.context, &place)) return ROOT_GOING;
     root_hosting_prepare(&crew, swap->running.config->host);
-    return rootswap_put_back(swap, &place);
+    return rootswap_put_back(swap, &place, NULL);
 }
 
 static int32_t start_running(rootswap *swap) {

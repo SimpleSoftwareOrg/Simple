@@ -43,8 +43,10 @@ static void t_the_first_application_is_kept_at_once(ctest_t *test) {
     CHECK(test, names(file_a(1)));
 }
 
-static bool begun_and_settled(uint64_t now_ms) {
-    return next_kit_begin(now_ms) && next_kit_settle(now_ms);
+static bool begun_and_ended(uint64_t now_ms, rootswap_ended how) {
+    if (!next_kit_begin(now_ms) || !next_kit_settle(now_ms, &how)) return false;
+    next_kit_end(how);
+    return true;
 }
 
 static bool found_b(uint32_t number, uint64_t now_ms) {
@@ -54,8 +56,9 @@ static bool found_b(uint32_t number, uint64_t now_ms) {
 static void t_the_new_one_is_kept_after_sixty_seconds(ctest_t *test) {
     CHECK(test, started_with_a() && order_kit_give(file_b(2)));
     CHECK_EQ_I64(test, next_kit_look(2 * LOOK), ROOTSWAP_FOUND);
-    CHECK(test, answer_is(ROOTANSWER_TRYING, 2, 1) && begun_and_settled(2 * LOOK));
-    next_kit_end((rootswap_ended){.end = ROOTSWAP_SWITCHED, .sentence = ""});
+    CHECK(test, answer_is(ROOTANSWER_TRYING, 2, 1));
+    CHECK(test, begun_and_ended(2 * LOOK, (rootswap_ended){.end = ROOTSWAP_SWITCHED, .sentence = ""}));
+    CHECK(test, answer_is(ROOTANSWER_SERVING, 2, 1));
     CHECK_EQ_I64(test, next_kit_look(3 * LOOK), ROOTSWAP_NOTHING);
     CHECK(test, answer_is(ROOTANSWER_SERVING, 2, 1) && names(file_a(1)));
     CHECK_EQ_I64(test, next_kit_look(2 * LOOK + KEEP), ROOTSWAP_NOTHING);
@@ -80,22 +83,26 @@ static void t_the_way_back_does_not_wait(ctest_t *test) {
     CHECK(test, answer_is(ROOTANSWER_KEPT, 3, 1) && next_kit_runs(file_a(3)) && names(file_a(3)));
 }
 
+static bool settled_back(uint64_t now_ms) {
+    const rootswap_ended how = {.end = ROOTSWAP_BACK, .wanted = true, .sentence = ""};
+    if (!next_kit_settle(now_ms, &how)) return false;
+    next_kit_end(how);
+    return true;
+}
+
 static void t_the_way_back_ends_the_wait_for_ready(ctest_t *test) {
     CHECK(test, started_with_a() && order_kit_give(file_b(2)));
     CHECK_EQ_I64(test, next_kit_look(2 * LOOK), ROOTSWAP_FOUND);
     CHECK(test, next_kit_begin(2 * LOOK) && !next_kit_wants_back(3 * LOOK));
     CHECK(test, order_kit_give(file_a(3)) && next_kit_wants_back(4 * LOOK));
-    next_kit_end((rootswap_ended){.end = ROOTSWAP_BACK, .wanted = true, .sentence = ""});
-    CHECK_EQ_I64(test, next_kit_look(5 * LOOK), ROOTSWAP_NOTHING);
+    CHECK(test, settled_back(4 * LOOK));
     CHECK(test, answer_is(ROOTANSWER_KEPT, 3, 0) && next_kit_runs(file_a(3)));
 }
 
 static void t_a_failed_one_is_answered_and_not_tried_again(ctest_t *test) {
     CHECK(test, started_with_a() && order_kit_give(file_b(2)));
     CHECK_EQ_I64(test, next_kit_look(2 * LOOK), ROOTSWAP_FOUND);
-    CHECK(test, next_kit_begin(2 * LOOK) && next_kit_settle(2 * LOOK));
-    next_kit_end((rootswap_ended){.end = ROOTSWAP_BACK, .sentence = "it did not start"});
-    CHECK_EQ_I64(test, next_kit_look(3 * LOOK), ROOTSWAP_NOTHING);
+    CHECK(test, begun_and_ended(2 * LOOK, (rootswap_ended){.end = ROOTSWAP_BACK, .sentence = "it did not start"}));
     CHECK(test, answer_is(ROOTANSWER_REFUSED, 2, 1));
     CHECK_EQ_STR(test, next_kit_answer()->sentence, "it did not start");
     CHECK_EQ_I64(test, next_kit_look(4 * LOOK), ROOTSWAP_NOTHING);
@@ -106,7 +113,7 @@ static void t_after_two_ends_the_order_is_refused(ctest_t *test) {
     CHECK(test, exchanged_for_b());
     CHECK_EQ_STR(test, next_kit_start_again(), "started");
     CHECK(test, next_kit_runs(file_a(1)) && order_kit_give(file_b(2)));
-    CHECK(test, next_kit_switch(LOOK) && answer_is(ROOTANSWER_TRYING, 2, 2));
+    CHECK(test, next_kit_switch(LOOK) && answer_is(ROOTANSWER_SERVING, 2, 2));
     CHECK_EQ_STR(test, next_kit_start_again(), "started");
     CHECK(test, next_kit_runs(file_a(1)) && order_kit_give(file_b(2)));
     CHECK_EQ_I64(test, next_kit_look(LOOK), ROOTSWAP_NOTHING);
@@ -139,9 +146,9 @@ static void t_the_place_stays_until_it_is_settled(ctest_t *test) {
     CHECK(test, begun_with_b());
     CHECK_EQ_STR(test, next_kit_start_again(), "started");
     CHECK(test, next_kit_runs(file_a(1)) && begun_is(next_kit_place.offset));
-    CHECK(test, next_kit_let_write(false) && !next_kit_settle(LOOK));
+    CHECK(test, next_kit_let_write(false) && !next_kit_settle(LOOK, NULL));
     CHECK(test, next_kit_let_write(true) && begun_is(next_kit_place.offset));
-    CHECK(test, next_kit_settle(LOOK) && begun_is(0));
+    CHECK(test, next_kit_settle(LOOK, NULL) && begun_is(0));
 }
 
 static bool looked_and(uint64_t now_ms, rootanswer_state state) {

@@ -60,10 +60,10 @@ bool next_kit_begin(uint64_t now_ms) {
     return port.begins(port.context, &sight, &next_kit_place);
 }
 
-bool next_kit_settle(uint64_t now_ms) {
+bool next_kit_settle(uint64_t now_ms, const rootswap_ended *how) {
     const rootswap_port port = rootload_next_port(&next_kit);
     const rootswap_sight sight = sight_of(now_ms);
-    return port.settled(port.context, &sight);
+    return port.settled(port.context, &sight, how);
 }
 
 bool next_kit_instead(void) {
@@ -84,8 +84,9 @@ void next_kit_end(rootswap_ended how) {
 }
 
 bool next_kit_switch(uint64_t now_ms) {
-    if (next_kit_look(now_ms) != ROOTSWAP_FOUND || !next_kit_begin(now_ms) || !next_kit_settle(now_ms)) return false;
-    next_kit_end((rootswap_ended){.end = ROOTSWAP_SWITCHED, .sentence = ""});
+    const rootswap_ended how = {.end = ROOTSWAP_SWITCHED, .sentence = ""};
+    if (next_kit_look(now_ms) != ROOTSWAP_FOUND || !next_kit_begin(now_ms) || !next_kit_settle(now_ms, &how)) return false;
+    next_kit_end(how);
     return true;
 }
 

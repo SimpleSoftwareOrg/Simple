@@ -24,7 +24,7 @@ __attribute__((warn_unused_result)) int32_t rootswap_switch(rootswap *swap);
 __attribute__((warn_unused_result)) int32_t rootswap_back(rootswap *swap, bool wanted);
 __attribute__((warn_unused_result)) int32_t rootswap_open(rootswap *swap);
 __attribute__((warn_unused_result)) int32_t rootswap_start(rootswap *swap);
-__attribute__((warn_unused_result)) int32_t rootswap_put_back(rootswap *swap, const rawfile_place *place);
+__attribute__((warn_unused_result)) int32_t rootswap_put_back(rootswap *swap, const rawfile_place *place, const rootswap_ended *how);
 __attribute__((warn_unused_result)) bool rootswap_seat(rootswap *swap, const root_config *config);
 void rootswap_turn_round(rootswap *swap);
 void rootswap_drop_other(rootswap *swap);

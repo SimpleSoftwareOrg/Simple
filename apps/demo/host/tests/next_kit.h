@@ -15,7 +15,7 @@ __attribute__((warn_unused_result)) const char *next_kit_start(void);
 __attribute__((warn_unused_result)) const char *next_kit_start_again(void);
 __attribute__((warn_unused_result)) rootswap_found next_kit_look(uint64_t now_ms);
 __attribute__((warn_unused_result)) bool next_kit_begin(uint64_t now_ms);
-__attribute__((warn_unused_result)) bool next_kit_settle(uint64_t now_ms);
+__attribute__((warn_unused_result)) bool next_kit_settle(uint64_t now_ms, const rootswap_ended *how);
 __attribute__((warn_unused_result)) bool next_kit_instead(void);
 __attribute__((warn_unused_result)) bool next_kit_wants_back(uint64_t now_ms);
 __attribute__((warn_unused_result)) bool next_kit_switch(uint64_t now_ms);

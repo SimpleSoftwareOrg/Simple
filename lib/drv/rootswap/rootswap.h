@@ -40,7 +40,7 @@ typedef struct rootswap_port {
     bool (*instead)(void *context, const root_config **config);
     bool (*begins)(void *context, const rootswap_sight *sight, const rawfile_place *place);
     bool (*begun)(void *context, rawfile_place *place);
-    bool (*settled)(void *context, const rootswap_sight *sight);
+    bool (*settled)(void *context, const rootswap_sight *sight, const rootswap_ended *how);
     bool (*wants_back)(void *context, const rootswap_sight *sight);
     void (*ended)(void *context, const rootswap_ended *ended);
 } rootswap_port;
