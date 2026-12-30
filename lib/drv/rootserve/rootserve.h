@@ -35,7 +35,10 @@ __attribute__((warn_unused_result)) uint32_t root_settings_stop_cause(const root
 void root_ready_begin(const root_crew *crew);
 void root_ready_check(const root_crew *crew);
 __attribute__((warn_unused_result)) int32_t root_turn_one(const root_crew *crew);
-__attribute__((warn_unused_result)) int32_t root_serve_all(const root_crew *crew);
+__attribute__((warn_unused_result)) int32_t root_listen_all(const root_crew *crew);
+__attribute__((warn_unused_result)) bool root_calm(const root_memory *memory);
+__attribute__((warn_unused_result)) bool root_rests(const root_memory *memory);
+void root_forget(const root_crew *crew);
 __attribute__((warn_unused_result)) int32_t root_exit(const root_crew *crew, int32_t code);
 
 #endif

@@ -125,12 +125,11 @@ static int32_t listen_now(const root_crew *crew) {
     return ROOT_GOING;
 }
 
-int32_t root_serve_all(const root_crew *crew) {
+int32_t root_listen_all(const root_crew *crew) {
     int32_t code = listen_now(crew);
     if (code == ROOT_GOING) root_media_listen(crew);
     if (code == ROOT_GOING) root_hooks_listen(crew);
     if (code == ROOT_GOING) root_ready_begin(crew);
-    while (code == ROOT_GOING) code = root_turn_one(crew);
     return code;
 }
 
@@ -160,15 +159,20 @@ static void ports_close(const root_crew *crew) {
     memory->hooks.listening = false;
 }
 
-int32_t root_exit(const root_crew *crew, int32_t code) {
+void root_forget(const root_crew *crew) {
     root_memory *memory = crew->memory;
-    const root_world *world = crew->world;
     say_dropped(crew);
     root_store_end(crew);
     secrets_forget(&memory->store);
     wipe(&memory->access, sizeof memory->access);
     wipe(memory->why, sizeof memory->why);
     evhost_close(&memory->host);
+}
+
+int32_t root_exit(const root_crew *crew, int32_t code) {
+    root_memory *memory = crew->memory;
+    const root_world *world = crew->world;
+    root_forget(crew);
     ports_close(crew);
     if (memory->locked) (void)world->lock.ops->release(world->lock.ctx);
     memory->locked = false;

@@ -6,6 +6,7 @@ c_library(
         "src/socket_accept.c",
         "src/socket_close.c",
         "src/socket_keys.c",
+        "src/socket_over.c",
         "src/socket_port.c",
         "src/socket_read.c",
         "src/socket_send.c",

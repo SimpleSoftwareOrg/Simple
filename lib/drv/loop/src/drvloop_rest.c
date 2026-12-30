@@ -1,0 +1,36 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/drv/loop/drvloop.h"
+
+void drvloop_shut(drvloop *loop, bool shut) {
+    if (loop != NULL) loop->shut = shut;
+}
+
+void drvloop_hurry(drvloop *loop, bool hurry) {
+    if (loop != NULL) loop->hurry = hurry;
+}
+
+bool drvloop_is_busy(const drvloop *loop) {
+    if (loop == NULL) return false;
+    for (uint8_t index = 0; index < loop->config.driver_count; index++) {
+        const drv *driver = &loop->drivers[index];
+        if (driver->busy(driver->self)) return true;
+    }
+    return false;
+}
+
+static bool host_rests(const drvloop *loop) {
+    if (loop->stopped || loop->work_left || loop->low_space) return false;
+    return loop->host_rc == EVHOST_IDLE && !evhost_has_input(loop->config.host);
+}
+
+bool drvloop_rests(const drvloop *loop) {
+    if (loop == NULL || loop->config.host == NULL || !host_rests(loop) || drvloop_is_busy(loop)) return false;
+    for (uint8_t index = 0; index < loop->config.driver_count; index++) {
+        const drv *driver = &loop->drivers[index];
+        if (driver->rests != NULL && !driver->rests(driver->self)) return false;
+    }
+    return true;
+}

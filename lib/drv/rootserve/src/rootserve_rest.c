@@ -1,0 +1,23 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/drv/rootserve/rootserve.h"
+
+static bool drivers_hold(const root_memory *memory) {
+    uint8_t count = 0;
+    const root_driver_spec *drivers = root_active_drivers(memory, &count);
+    for (uint8_t index = 0; index < count; index++) {
+        if (drivers[index].inlet != NULL && drv_inlet_holding(drivers[index].inlet(memory))) return true;
+    }
+    return false;
+}
+
+bool root_calm(const root_memory *memory) {
+    if (drv_inlet_holding(&memory->issuer_inlet) || drv_inlet_holding(&memory->keys.gone)) return false;
+    return !root_settings_holding(memory) && !drivers_hold(memory) && !drvloop_is_busy(&memory->loop);
+}
+
+bool root_rests(const root_memory *memory) {
+    return root_calm(memory) && drvloop_rests(&memory->loop);
+}

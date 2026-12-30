@@ -58,6 +58,7 @@ typedef struct drv {
     drv_inlet *inlet;
     drv_report_fn report;
     uint32_t watch_max;
+    bool (*rests)(const void *self);
 } drv;
 
 typedef struct drv_binding {

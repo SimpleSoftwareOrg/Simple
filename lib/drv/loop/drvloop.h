@@ -54,6 +54,8 @@ typedef struct drvloop {
     bool stopped;
     bool low_space;
     bool work_left;
+    bool shut;
+    bool hurry;
 } drvloop;
 
 __attribute__((warn_unused_result)) bool drvloop_init(drvloop *loop, const drvloop_config *config);
@@ -62,5 +64,9 @@ __attribute__((warn_unused_result)) bool drvloop_take(drvloop *loop, const evhos
 __attribute__((warn_unused_result)) bool drvloop_deliver(const evhost_outlet *outlet, const evhost_delivery *delivery);
 __attribute__((warn_unused_result)) drvloop_rc drvloop_turn(drvloop *loop);
 __attribute__((warn_unused_result)) uint32_t drvloop_wait_ms(const drvloop *loop);
+void drvloop_shut(drvloop *loop, bool shut);
+void drvloop_hurry(drvloop *loop, bool hurry);
+__attribute__((warn_unused_result)) bool drvloop_is_busy(const drvloop *loop);
+__attribute__((warn_unused_result)) bool drvloop_rests(const drvloop *loop);
 
 #endif

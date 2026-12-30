@@ -180,7 +180,7 @@ static void keep_front(root_job *job) {
     job->memory->media.source = job->config->exports;
 }
 
-static int32_t start_drivers(root_job *job) {
+int32_t root_start_drivers(root_job *job) {
     root_crew crew = root_crew_of(job);
     int32_t code;
     root_hosting_prepare(&crew, job->config->host);
@@ -202,5 +202,5 @@ int32_t root_start(root_job *job) {
     int code = root_wire(job);
     if (code == ROOT_GOING) code = root_places_open(&crew);
     if (code != ROOT_GOING) return code;
-    return start_drivers(job);
+    return root_start_drivers(job);
 }

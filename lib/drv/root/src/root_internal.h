@@ -18,6 +18,8 @@ typedef struct root_job {
 
 __attribute__((warn_unused_result)) int32_t root_run(const root_world *world, root_memory *memory, const root_config *config, const root_words *words);
 
+__attribute__((warn_unused_result)) const root_world *root_world_real(void);
+__attribute__((warn_unused_result)) int32_t root_begin(root_job *job, const root_words *words);
 __attribute__((warn_unused_result)) int32_t root_load(root_job *job);
 __attribute__((warn_unused_result)) int32_t root_access_check(root_job *job);
 __attribute__((warn_unused_result)) int32_t root_start_check(root_job *job);
@@ -26,6 +28,8 @@ __attribute__((warn_unused_result)) int32_t root_wire(root_job *job);
 __attribute__((warn_unused_result)) int32_t root_outlets_bound(root_job *job);
 
 __attribute__((warn_unused_result)) int32_t root_start(root_job *job);
+__attribute__((warn_unused_result)) int32_t root_start_drivers(root_job *job);
+__attribute__((warn_unused_result)) int32_t root_serve_begin(root_job *job);
 __attribute__((warn_unused_result)) int32_t root_serve(root_job *job);
 __attribute__((warn_unused_result)) int32_t root_turn(root_job *job);
 

@@ -81,5 +81,6 @@ typedef struct sock {
 __attribute__((warn_unused_result)) bool sock_init(sock *socket_driver, const sock_config *config);
 __attribute__((warn_unused_result)) bool sock_listen(sock *socket_driver, uint16_t *port);
 __attribute__((warn_unused_result)) drv sock_driver(sock *socket_driver);
+void sock_take_over(sock *socket_driver, sock *left);
 
 #endif

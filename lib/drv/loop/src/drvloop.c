@@ -112,7 +112,7 @@ static uint32_t driver_wait(const drvloop *loop, uint8_t index) {
 
 uint32_t drvloop_wait_ms(const drvloop *loop) {
     uint32_t least = DRVLOOP_WAIT_MAX_MS;
-    if (loop == NULL || loop->config.host == NULL || loop->stopped || loop->work_left) return 0;
+    if (loop == NULL || loop->config.host == NULL || loop->stopped || loop->work_left || loop->hurry) return 0;
     if (!loop->low_space && evhost_has_input(loop->config.host)) return 0;
     for (uint8_t index = 0; index < loop->config.driver_count; index++) {
         uint32_t idle = driver_wait(loop, index);

@@ -73,6 +73,7 @@ void root_hosting_prepare(const root_crew *crew, const evhost_config *template) 
     hosting->random = crew->world->random;
     hosting->outlet = (evhost_outlet){.context = &memory->loop, .deliver = drvloop_deliver};
     hosting->guard = &memory->guard;
+    hosting->resume = memory->resume;
     hosting->refusal_limit = ROOT_REFUSAL_LIMIT;
     hosting->reserve_bytes = evhost_drain_bytes(hosting);
     memory->push_mark = root_push_mark(hosting);

@@ -80,11 +80,19 @@ static void say_newer(const root_crew *crew) {
     root_line_say(crew, &line, false);
 }
 
+static evhost_rc opened(root_memory *memory) {
+    evhost_rc result = evhost_open(&memory->host, &memory->hosting, &memory->report);
+    bool from_the_start = result == EVHOST_PLACE && memory->hosting.resume != NULL;
+    memory->hosting.resume = NULL;
+    memory->resume = NULL;
+    return from_the_start ? evhost_open(&memory->host, &memory->hosting, &memory->report) : result;
+}
+
 int32_t root_events_open(const root_crew *crew) {
     root_memory *memory = crew->memory;
     evhost_rc result;
     if (memory->wiring.store_count > 0) evhost_set_blobs(&memory->host, blobs_window, &memory->stores);
-    result = evhost_open(&memory->host, &memory->hosting, &memory->report);
+    result = opened(memory);
     if (memory->report.saved && memory->report.torn_bytes > 0) say_cut(crew);
     if (result != EVHOST_OK) return open_failed(crew, result);
     say_newer(crew);

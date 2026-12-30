@@ -235,6 +235,7 @@ typedef struct root_memory {
     root_access access;
     root_wiring wiring;
     evhost_config hosting;
+    evhost_beside *resume;
     evhost_report report;
     drv_inlet issuer_inlet;
     drv_inlet setting_inlets[ROOT_SETTINGS];
@@ -252,6 +253,7 @@ typedef struct root_memory {
     bool listening;
     bool ready_said;
     bool ready_late;
+    bool shut;
     uint8_t driver_count;
     uint16_t identifier_count;
     uint16_t setting_count;

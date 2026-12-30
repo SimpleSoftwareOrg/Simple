@@ -22,6 +22,7 @@ c_library(
         "src/root_run.c",
         "src/root_start.c",
         "src/root_transport.c",
+        "src/root_world.c",
     ],
     headers = [
         "src/root_internal.h",

@@ -63,6 +63,13 @@ static void say_slow_turn(void *context, uint8_t slot, uint32_t millis) {
     root_line_say(crew, &line, false);
 }
 
+static bool loop_begun(root_memory *memory, const drvloop_config *config) {
+    const drvloop_slow_port slow = {.context = &memory->crew, .say = say_slow_turn};
+    if (!drvloop_init(&memory->loop, config)) return false;
+    drvloop_shut(&memory->loop, memory->shut);
+    return drvloop_tell_slow(&memory->loop, &slow);
+}
+
 bool root_loop_init(const root_crew *crew) {
     root_memory *memory = crew->memory;
     root_wiring *wiring = &memory->wiring;
@@ -71,7 +78,6 @@ bool root_loop_init(const root_crew *crew) {
     drvloop_config config = {.host = &memory->host, .mono = crew->world->mono, .drivers = wiring->drivers,
                              .bindings = wiring->bindings, .driver_count = count,
                              .binding_count = wiring->binding_count};
-    drvloop_slow_port slow = {.context = &memory->crew, .say = say_slow_turn};
     if (count > DRVLOOP_DRIVERS) return false;
     for (uint8_t index = 0; index < count; index++) {
         const root_driver_spec *spec = &drivers[index];
@@ -80,5 +86,5 @@ bool root_loop_init(const root_crew *crew) {
         if (spec->driver_id == ROOT_DRIVER_HTTPS) config.outside = (spec->slot + 1u) & UINT8_MAX;
     }
     memory->crew = *crew;
-    return drvloop_init(&memory->loop, &config) && drvloop_tell_slow(&memory->loop, &slow);
+    return loop_begun(memory, &config);
 }

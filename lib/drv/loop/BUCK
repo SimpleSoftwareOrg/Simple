@@ -4,6 +4,7 @@ c_library(
     name = "loop",
     srcs = [
         "src/drvloop.c",
+        "src/drvloop_rest.c",
         "src/drvloop_run.c",
         "src/drvport.c",
     ],
