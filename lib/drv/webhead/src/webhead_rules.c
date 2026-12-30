@@ -12,7 +12,7 @@ static const char WEBHEAD_JSON[] = "application/json";
 
 static bool may_repeat(uint32_t index) {
     return index == WEBHEAD_FIELD_RANGE || index == WEBHEAD_FIELD_IF_RANGE || index == WEBHEAD_FIELD_HOST ||
-           index == WEBHEAD_FIELD_COOKIE;
+           index == WEBHEAD_FIELD_COOKIE || index == WEBHEAD_FIELD_FELT;
 }
 
 uint16_t webhead_single_check(const webhead_fields *fields, bool reading) {

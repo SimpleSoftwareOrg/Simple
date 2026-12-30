@@ -3,11 +3,12 @@
 #include <string.h>
 
 #include "apps/club/app/club_app.h"
+#include "apps/club/clubd/plan/clubd_page_plan.h"
 #include "apps/club/clubd/tests/page_kit.h"
 #include "ctest/ctest.h"
 
 enum { ENDS_TEXT_BYTES = 8192, ENDS_SHORT_BYTES = 256, ENDS_NUMBER_BYTES = 33, ENDS_MARK_BYTES = 17, ENDS_BOOK = 256 };
-enum { ENDS_REST_EVERY = 25, ENDS_REST_MS = 61000 };
+enum { ENDS_REST_EVERY = 25, ENDS_REST_MS = 61000, ENDS_KNOWHOW_OFF = 8 };
 
 static const char ENDS_ON[] = "PAGE_BLOCKS=on\nPAGE_PRESS=knowhow\nPAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n";
 static const char ENDS_OFF[] = "PAGE_BLOCKS=on\n";
@@ -206,6 +207,17 @@ static void t_as_many_later_presses_as_the_book_holds_push_it_out(ctest_t *test)
     CHECK(test, ends_head_says("\"outcome\":\"unknown\"") && !ends_head_says("\"address\""));
 }
 
+static void t_a_done_press_names_nothing_of_a_page_that_is_off(ctest_t *test) {
+    CHECK(test, ends_start(ENDS_ON));
+    CHECK_EQ_U64(test, ends_read(ENDS_FIRST, NULL), 200);
+    CHECK(test, ends_is_done("page02"));
+    clubd_plan_off_set(ENDS_KNOWHOW_OFF);
+    CHECK_EQ_U64(test, ends_look("/", ENDS_FIRST, "page02"), 200);
+    CHECK(test, ends_head_says("\"outcome\":\"done\"") && !ends_head_says("\"address\":\"/knowhow/") && !ends_head_says(ENDS_TITLE));
+    clubd_plan_off_set(0);
+    CHECK(test, ends_is_done("page02"));
+}
+
 CTEST_SUITE("clubd_page_press_ends",
             {"a_done_press_is_told_with_its_thing_in_the_head_line", t_a_done_press_is_told_with_its_thing_in_the_head_line},
             {"a_refused_press_is_told_with_its_words", t_a_refused_press_is_told_with_its_words},
@@ -216,4 +228,5 @@ CTEST_SUITE("clubd_page_press_ends",
             {"a_look_that_asks_changes_neither_log_nor_state", t_a_look_that_asks_changes_neither_log_nor_state},
             {"a_look_that_asks_is_no_visit", t_a_look_that_asks_is_no_visit},
             {"a_press_with_the_mark_of_another_person_asks_nothing", t_a_press_with_the_mark_of_another_person_asks_nothing},
-            {"as_many_later_presses_as_the_book_holds_push_it_out", t_as_many_later_presses_as_the_book_holds_push_it_out})
+            {"as_many_later_presses_as_the_book_holds_push_it_out", t_as_many_later_presses_as_the_book_holds_push_it_out},
+            {"a_done_press_names_nothing_of_a_page_that_is_off", t_a_done_press_names_nothing_of_a_page_that_is_off})
