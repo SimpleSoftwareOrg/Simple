@@ -32,7 +32,7 @@ static bool open_file(const char *path) {
     if (slash == NULL || directory_bytes == 0 || directory_bytes >= sizeof lakegen_directory) return false;
     memcpy(lakegen_directory, path, directory_bytes);
     lakegen_directory[directory_bytes] = '\0';
-    if (posix_fs_open(&lakegen_files, &posix_fs_sys_libc, NULL, lakegen_directory, LAKEGEN_DIRECTORY_MODE) != PORTS_KFS_OK) {
+    if (posix_fs_open(&lakegen_files, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){lakegen_directory, LAKEGEN_DIRECTORY_MODE}) != PORTS_KFS_OK) {
         return false;
     }
     return lakekit_open(posix_fs_port(&lakegen_files), core_str_from_cstr(slash + 1), 1);

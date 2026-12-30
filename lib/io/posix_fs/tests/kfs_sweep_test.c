@@ -44,26 +44,42 @@ static void ex_replace(const sw_op_t *op, size_t k, int err, sw_expect_t *x) {
     }
 }
 
-static void chk_replace(ctest_t *t, kit_rig_t *r, const sw_expect_t *x, const void *nw, size_t nn, bool had_old) {
-    bool renamed = x->status == PORTS_KFS_OK || x->letter == 's'; /* a failed final dir fsync keeps the rename */
-    CHECK(t, !kf_has(&r->kf, TMP));
+typedef struct rep_want_t {
+    const void *data;
+    size_t len;
+    bool had_old;
+} rep_want_t;
+
+static void check_replace_target(ctest_t *t, const kit_rig_t *r, rep_want_t want, bool renamed) {
     if (renamed) {
-        CHECK(t, kf_is(&r->kf, "k", nw, nn));
-        CHECK_EQ_U64(t, kf_mode(&r->kf, "k"), nn == 7u ? 0640u : 0644u);
-    } else if (had_old) {
+        CHECK(t, kf_is(&r->kf, "k", want.data, want.len));
+        CHECK_EQ_U64(t, kf_mode(&r->kf, "k"), want.len == 7u ? 0640u : 0644u);
+    } else if (want.had_old) {
         CHECK(t, kf_is(&r->kf, "k", "old", 3));
     } else {
         CHECK(t, !kf_has(&r->kf, "k"));
     }
-    CHECK_EQ_U64(t, kf_dent_count(&r->kf), (renamed || had_old) ? 1u : 0u);
+}
+
+static void chk_replace(ctest_t *t, kit_rig_t *r, const sw_expect_t *x, rep_want_t want) {
+    bool renamed = x->status == PORTS_KFS_OK || x->letter == 's';
+    CHECK(t, !kf_has(&r->kf, TMP));
+    check_replace_target(t, r, want, renamed);
+    CHECK_EQ_U64(t, kf_dent_count(&r->kf), (renamed || want.had_old) ? 1u : 0u);
     if (x->status == PORTS_KFS_OK) {
         CHECK(t, !r->kf.dir_dirty);
     }
 }
 
-static void chk_replace_old(ctest_t *t, kit_rig_t *r, const sw_expect_t *x) { chk_replace(t, r, x, "NEWDATA", 7, true); }
-static void chk_replace_new(ctest_t *t, kit_rig_t *r, const sw_expect_t *x) { chk_replace(t, r, x, "NEWDATA", 7, false); }
-static void chk_replace_empty(ctest_t *t, kit_rig_t *r, const sw_expect_t *x) { chk_replace(t, r, x, "", 0, true); }
+static void chk_replace_old(ctest_t *t, kit_rig_t *r, const sw_expect_t *x) {
+    chk_replace(t, r, x, (rep_want_t){"NEWDATA", 7, true});
+}
+static void chk_replace_new(ctest_t *t, kit_rig_t *r, const sw_expect_t *x) {
+    chk_replace(t, r, x, (rep_want_t){"NEWDATA", 7, false});
+}
+static void chk_replace_empty(ctest_t *t, kit_rig_t *r, const sw_expect_t *x) {
+    chk_replace(t, r, x, (rep_want_t){"", 0, true});
+}
 
 static const sw_op_t k_replace_existing = {"replace_existing", "OWMSCNs", seed_old, act_replace, ex_replace, chk_replace_old};
 static const sw_op_t k_replace_new = {"replace_new", "OWMSCNs", seed_none, act_replace, ex_replace, chk_replace_new};
@@ -95,25 +111,42 @@ static void ex_append(const sw_op_t *op, size_t k, int err, sw_expect_t *x) {
     }
 }
 
-static void chk_append(ctest_t *t, kit_rig_t *r, const sw_expect_t *x, bool existed, size_t add) {
+typedef struct app_want_t {
+    bool existed;
+    size_t add;
+} app_want_t;
+
+static void check_append_ok(ctest_t *t, const kit_rig_t *r, const unsigned char *p, app_want_t want) {
+    CHECK(t, want.add == 0u || (p != NULL && memcmp(p + (want.existed ? 3u : 0u), "NEW!!", want.add) == 0));
+    CHECK(t, want.existed || kf_mode(&r->kf, "k") == 0600u);
+    CHECK(t, !r->kf.dir_dirty);
+}
+
+static void chk_append(ctest_t *t, kit_rig_t *r, const sw_expect_t *x, app_want_t want) {
     size_t n = 0;
     const unsigned char *p = kf_content(&r->kf, "k", &n);
     if (x->status == PORTS_KFS_OK) {
-        CHECK(t, p != NULL && n == (existed ? 3u : 0u) + add);
-        CHECK(t, add == 0u || (p != NULL && memcmp(p + n - add, "NEW!!", add) == 0));
-        CHECK(t, existed || kf_mode(&r->kf, "k") == 0600u);
-        CHECK(t, !r->kf.dir_dirty);
-    } else if (existed) {
-        CHECK(t, kf_is(&r->kf, "k", "old", 3)); /* rolled back */
+        CHECK(t, p != NULL && n == (want.existed ? 3u : 0u) + want.add);
+        check_append_ok(t, r, p, want);
+    } else if (want.existed) {
+        CHECK(t, kf_is(&r->kf, "k", "old", 3));
     } else {
-        CHECK(t, p == NULL); /* never created, or removed again */
+        CHECK(t, p == NULL);
     }
 }
 
-static void chk_app_old(ctest_t *t, kit_rig_t *r, const sw_expect_t *x) { chk_append(t, r, x, true, 5); }
-static void chk_app_new(ctest_t *t, kit_rig_t *r, const sw_expect_t *x) { chk_append(t, r, x, false, 5); }
-static void chk_app_old0(ctest_t *t, kit_rig_t *r, const sw_expect_t *x) { chk_append(t, r, x, true, 0); }
-static void chk_app_new0(ctest_t *t, kit_rig_t *r, const sw_expect_t *x) { chk_append(t, r, x, false, 0); }
+static void chk_app_old(ctest_t *t, kit_rig_t *r, const sw_expect_t *x) {
+    chk_append(t, r, x, (app_want_t){true, 5});
+}
+static void chk_app_new(ctest_t *t, kit_rig_t *r, const sw_expect_t *x) {
+    chk_append(t, r, x, (app_want_t){false, 5});
+}
+static void chk_app_old0(ctest_t *t, kit_rig_t *r, const sw_expect_t *x) {
+    chk_append(t, r, x, (app_want_t){true, 0});
+}
+static void chk_app_new0(ctest_t *t, kit_rig_t *r, const sw_expect_t *x) {
+    chk_append(t, r, x, (app_want_t){false, 0});
+}
 
 static const sw_op_t k_app_existing = {"append_existing", "AaZWSC", seed_old, act_append, ex_append, chk_app_old};
 static const sw_op_t k_app_short = {"append_short", "AaZWWWSC", seed_old_chunk, act_append, ex_append, chk_app_old};

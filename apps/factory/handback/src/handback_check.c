@@ -42,8 +42,8 @@ static bool same_place(const handback_paths *paths) {
 
 static bool open_all(const handback_plan *plan, const handback_paths *paths) {
     if (*paths->old_program != '/' || *paths->source != '/' || *paths->work != '/') return false;
-    if (posix_fs_open(&source_files, &posix_fs_sys_libc, NULL, paths->source, CHECK_DIR_MODE) != PORTS_KFS_OK) return false;
-    if (posix_fs_open(&work_files, &posix_fs_sys_libc, NULL, paths->work, CHECK_DIR_MODE) != PORTS_KFS_OK) return false;
+    if (posix_fs_open(&source_files, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){paths->source, CHECK_DIR_MODE}) != PORTS_KFS_OK) return false;
+    if (posix_fs_open(&work_files, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){paths->work, CHECK_DIR_MODE}) != PORTS_KFS_OK) return false;
     return !same_place(paths) && handback_side_init(&new_side, plan->host) && handback_peer_start(&old_side, paths);
 }
 

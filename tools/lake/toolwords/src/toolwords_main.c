@@ -85,7 +85,7 @@ static bool open_directory(const char *path, core_str_t *name) {
     toolwords_reading.openat = open_for_reading;
     toolwords_reading.renameat = refuse_rename;
     toolwords_reading.unlinkat = refuse_unlink;
-    return posix_fs_open(&toolwords_files, &toolwords_reading, NULL, toolwords_directory, TOOLWORDS_DIRECTORY_MODE) ==
+    return posix_fs_open(&toolwords_files, &toolwords_reading, NULL, (posix_fs_dir_t){toolwords_directory, TOOLWORDS_DIRECTORY_MODE}) ==
            PORTS_KFS_OK;
 }
 

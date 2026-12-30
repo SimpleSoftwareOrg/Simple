@@ -90,7 +90,7 @@ static e2e_exit run_real(char **arguments, core_buf_t *report, const posix_fs_sy
     if (!read_case(arguments[2], report)) {
         return E2E_EXIT_USAGE;
     }
-    if (posix_fs_open(&directory, system, NULL, arguments[3], DIRECTORY_MODE) != PORTS_KFS_OK) {
+    if (posix_fs_open(&directory, system, NULL, (posix_fs_dir_t){arguments[3], DIRECTORY_MODE}) != PORTS_KFS_OK) {
         return say(report, "cannot open the directory ", arguments[3], E2E_EXIT_USAGE);
     }
     files = posix_fs_port(&directory);

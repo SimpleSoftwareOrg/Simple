@@ -63,8 +63,7 @@ bool deskcrop_read_png(deskcrop_work *work, const char *path, deskcrop_error *er
     if (!deskcrop_split_path(path, work->path_buffer, sizeof work->path_buffer, &name)) {
         return deskcrop_fail(error, "cannot read PNG: invalid path");
     }
-    if (posix_fs_open(&directory, &posix_fs_sys_libc, NULL, work->path_buffer,
-                      (uint16_t)0700u) != PORTS_KFS_OK) {
+    if (posix_fs_open(&directory, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){work->path_buffer, (uint16_t)0700u}) != PORTS_KFS_OK) {
         return deskcrop_fail(error, "cannot open PNG directory");
     }
     files = posix_fs_port(&directory);
