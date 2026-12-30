@@ -66,9 +66,7 @@ static void require_prefix_agrees(const httpsrv_input_t *input, httpsrv_rc_t rc,
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
-    if (size < 3) {
-        return 0;
-    }
+    if (size < 3) return 0;
     size_t max_body = (size_t)data[1] | ((size_t)data[2] << 8);
     size_t len = compose(data, size);
     httpsrv_input_t input = {g_buf, len, max_body};
