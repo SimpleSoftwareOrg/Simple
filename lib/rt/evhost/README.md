@@ -142,12 +142,19 @@ the next open redelivers it and nothing before it (the stated limit V1 below).
 
 `evhost_run` checks, in order: NULL host (`EVHOST_ARG`); not open (`EVHOST_NOT_OPEN`); inside `deliver` or the open
 (`EVHOST_ARG`); the free-space reading (`EVHOST_IO`, the host closes); whether any system has an inbox entry or a
-routed record ready (a failing cursor read is `EVHOST_CORRUPT` or `EVHOST_IO` and closes); none ready is
+routed record ready (a failing cursor read is `EVHOST_CORRUPT` or `EVHOST_IO` and closes); a
+search that used up `EVHOST_TURN_COST` is `EVHOST_OK` with 0 steps and nothing written; none ready is
 `EVHOST_IDLE` with nothing written; free space below `S` is `EVHOST_LOW_SPACE` with nothing written and the host
 open. Before it reads a system's inbox count, here and at the system's turn in the group, the host asks
 `evinbox_sound`; false is `EVHOST_DAMAGED`: the host closes, nothing of the group is written and the inboxes are
 dropped. Then one group:
 
+- **The search.** The routed record of each link is looked for before the first step of a group, for all systems together with one
+  budget (`EVHOST_TURN_COST`, `EVHOST_FOLD_RECORD_COST` for each record and `EVHOST_FOLD_BYTE_COST` for each byte). While a search has
+  not ended, no system takes a step, because the turn order depends on who is ready. The caller goes on with its
+  drivers and calls again; reads are answered in between. The searches between the steps of a group have a budget of their own, `EVHOST_GROUP_SEARCH`
+  times as large, because in a full group every system reads what the others wrote; a search that uses it up closes the group. At
+  `evhost_close` the last groups are written without a budget.
 - **Readiness.** A system is ready when its link has a routed record or its inbox holds an entry that makes a group
   by itself; an entry of a kind marked "may wait" does not, until it is due (next section).
 - **Order.** Systems take turns in index order, starting after the system that took the last step (system 0 after
@@ -296,8 +303,9 @@ after that turn: at most (`group_max` + 40) bytes for each run of the drain, and
 | windows, inboxes, waits, refusals, space marks | empty, as in any open |
 
 After that the open is the usual one: `evlink_begin`, the OPEN group, the last group delivered again, `rt.version` and `rt.started`.
-**A new backfill link** therefore begins at the first record as after any start, and that reading is not part of the fold beside: the
-first `evhost_run` that looks at this target reads the file up to the next record for it, in one call. In a large file this is a pause.
+The resumed links bring along what the fold noted for each target, so the first run searches only what came after the open.
+**A new backfill link** begins at the first record as after any start, and that reading is not part of the fold beside: the runs after
+the open read the file up to the next record for this target, in pieces of `EVHOST_TURN_COST` (next section).
 
 **What is checked.** For the fold: the serving host is open; same `files`, same name, same file value (`EVHOST_ARG`, `EVHOST_PLACE`);
 memory, tables, `head_rows` (`EVHOST_ARG`) and the states of every instance (`EVHOST_STATES`) do not meet those of the serving host.
@@ -652,7 +660,7 @@ build that has the system delivers it when it returns).
 
 `evhost_open_test`, `evhost_sequence_test`, `evhost_order_test`, `evhost_time_test`, `evhost_push_test`,
 `evhost_space_test`, `evhost_fail_test`, `evhost_refusal_test`, `evhost_damage_test`, `evhost_outlet_test`,
-`evhost_link_test`, `evhost_removed_test`, `evhost_scan_test` (a scan visits every record in file order, the same records a read-only walk finds; it stops when the visit says so; it needs an open host and a visit), `evhost_same_test` (for every system, every kind and both forms of the `wide`, `pair` and `pair_roomy` plans, the group's fit threshold and the engine's room check are the same byte), `evhost_reserve_test` (the reservation by start kind on the fixture
+`evhost_link_test`, `evhost_removed_test`, `evhost_scan_test` (a scan visits every record in file order, the same records a read-only walk finds; it stops when the visit says so; it needs an open host and a visit), `evhost_search_test` (a search cut at five budgets gives the same steps in the same order as one without; a long search takes several runs with 0 steps; after a start nothing old is searched), `evhost_same_test` (for every system, every kind and both forms of the `wide`, `pair` and `pair_roomy` plans, the group's fit threshold and the engine's room check are the same byte), `evhost_reserve_test` (the reservation by start kind on the fixture
 `tests/wide.c`: ticks sharing a group, a step cut at one byte past the room, a step at exactly its bound, the start
 group), `evhost_replay_test` (a committed file `tests/data/wide_before.raw` written by the host before P714 replays
 `SAME`, alone and continued after it), `evhost_crash_many_test` (a build of 240 routes, then one of 300 whose 60 new

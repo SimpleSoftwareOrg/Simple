@@ -84,7 +84,7 @@ typedef struct evhost_code {
     uint16_t form;
 } evhost_code;
 
-enum { EVHOST_FOLD_RECORD_COST = 3000, EVHOST_FOLD_BYTE_COST = 3, EVHOST_TURN_COST = 8000000 };
+enum { EVHOST_FOLD_RECORD_COST = 3000, EVHOST_FOLD_BYTE_COST = 3, EVHOST_TURN_COST = 8000000, EVHOST_GROUP_SEARCH = 4 };
 
 typedef struct evhost_beside evhost_beside;
 
@@ -212,6 +212,7 @@ typedef struct evhost {
     uint64_t free_bytes;
     evhost_blob_fn blobs;
     void *blob_context;
+    evlink_allowance search;
     uint16_t last_system;
     uint16_t refusals;
     bool open;
