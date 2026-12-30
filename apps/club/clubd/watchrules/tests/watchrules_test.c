@@ -259,6 +259,9 @@ static void t_a_week_nobody_saw_is_not_the_usual_one(ctest_t *test) {
     grows(75, 75, 50);
     CHECK_EQ_U64(test, told(day, 9 * HOURS_OF_DAY), 0);
     grows(75, 75, 75);
+    day.grown_today = (watchrules_figure){.value = 75 * MEGA, .known = false};
+    CHECK_EQ_U64(test, told(day, 9 * HOURS_OF_DAY), 0);
+    grows(75, 75, 75);
     CHECK_EQ_U64(test, told(day, 9 * HOURS_OF_DAY), 1);
 }
 
@@ -394,17 +397,6 @@ static void t_with_one_figure_missing_its_alarm_does_not_end(ctest_t *test) {
     }
 }
 
-static void t_a_usual_week_waits_for_the_figure_of_today(ctest_t *test) {
-    start();
-    grows(81, 50, 50);
-    CHECK_EQ_U64(test, told(day, 0), 1);
-    grows(79, 70, 70);
-    take_away(&day, offsetof(watchrules_figures, grown_today));
-    CHECK_EQ_U64(test, told(day, 8 * HOURS_OF_DAY), 0);
-    grows(79, 70, 70);
-    CHECK_EQ_U64(test, told(day, 8 * HOURS_OF_DAY), 1);
-}
-
 static void t_an_alarm_that_would_begin_again_does_not_end(ctest_t *test) {
     start();
     every_rule_begins(&day);
@@ -497,7 +489,6 @@ CTEST_SUITE("watchrules", {"an_ordinary_day_tells_nothing", t_an_ordinary_day_te
             {"a_clock_set_back_does_not_hold_an_alarm", t_a_clock_set_back_does_not_hold_an_alarm},
             {"with_one_figure_missing_its_alarm_does_not_begin", t_with_one_figure_missing_its_alarm_does_not_begin},
             {"with_one_figure_missing_its_alarm_does_not_end", t_with_one_figure_missing_its_alarm_does_not_end},
-            {"a_usual_week_waits_for_the_figure_of_today", t_a_usual_week_waits_for_the_figure_of_today},
             {"an_alarm_that_would_begin_again_does_not_end", t_an_alarm_that_would_begin_again_does_not_end},
             {"full_tables_leave_every_rule_its_place", t_full_tables_leave_every_rule_its_place},
             {"the_worst_figures_write_little", t_the_worst_figures_write_little})
