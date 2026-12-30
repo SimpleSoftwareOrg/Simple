@@ -10,7 +10,7 @@ files of their own beside the event file. They are no events and no state: no re
 
 | Field | What it says |
 |---|---|
-| `began_us` | UTC in microseconds: the first byte of the request came, or the turn began. The clock has steps of a millisecond. No two requests of a program have the same number: one that is not later than the last one gets the next. Only after the clock was set back by a second or more a number can come again |
+| `began_us` | UTC in microseconds: the first byte of the request came, or the turn began. The clock has steps of a millisecond. No two requests of a running program have the same number: one that is not later than the last one gets the next. So after the clock was set back the numbers go on one by one from the last, and the times of requests stand still until the clock is there again or the program starts anew; only a new program can give a number again |
 | `kind` | `call`, `page`, `press`, `picture`, `measurement`, `file`, `media`, `hook`, `keys`, `turn` |
 | `name` | the action (`family.action`), the method, or the page; of a turn the part that took longest |
 | `status`, `ended`, `failed` | the HTTP status; `whole`, `cut`, `unanswered` or `unknown`; 1 when a tool said that it failed, however the answer was cut into sends |
@@ -46,7 +46,8 @@ when the program itself declared it; what a caller made up becomes `other` or `t
 `times-YYYY-MM-DD.rows`, by UTC day, rows one after the other. A program only ever appends, without a lock, so two programs, one after the
 other, write to the same file. There is no `fsync`: a power cut loses the last rows.
 
-- At most 32 MiB for a day, about 300,000 rows, then the rest of the day is only counted in `lost`.
+- At most 32 MiB for a day, about 300,000 rows, then the rest of the day is only counted in `lost`. Taps, which a page tells and nobody can check, have at
+  most an eighth of it, also over a restart: they are counted where the files are read back, and what does not fit is counted in `lost`.
 - At most 60 days and 128 MiB for the folder. The oldest day goes first, up to 16 at one look. The program looks at the folder on a new day
   and after 64 writes, so 60 files are also the limit of what a look costs.
 - Only a regular file with exactly such a name, of a day that exists, is ours. Everything else, also `times-2026-11-01.csv` or a folder, is

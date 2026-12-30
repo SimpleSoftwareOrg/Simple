@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/drv/pageserve/src/pageserve_internal.h"
 #include "lib/drv/pageserve/tests/pageserve_kit.h"
 #include "lib/io/reqtime/reqtime.h"
 #include "lib/sim/hostsim/hostsim.h"
@@ -26,7 +27,7 @@ static int64_t read_clock(void *context, int clock_id, int64_t *sec, int64_t *ns
 static const posix_clock_sys_t CLOCK = {.gettime = read_clock};
 
 static bool measured_start(void) {
-    const reqtime_config config = {.clock = &clock, .files = &folder};
+    const reqtime_config config = {.clock = &clock, .files = &folder, .limits = {.day_bytes = REQTIME_DAY_BYTES}};
     micros = 0;
     if (!pageserve_kit_start() || !posix_clock_init(&clock, &CLOCK, NULL) || !reqtime_init(&times, &config)) return false;
     plis_times(pageserve_kit_driver.config.listener, reqtime_listen(&times, TIMEROW_PAGE));
@@ -205,11 +206,64 @@ static void t_what_a_page_felt_is_kept_beside_the_requests(ctest_t *test) {
     CHECK(test, times.store.held == 2 && taps_held() == 1);
     memcpy(bytes, &times.store.rows[0], sizeof bytes);
     CHECK(test, timetap_read(bytes, &tap));
-    CHECK(test, tap.numbers[0] == 77 && tap.reacted_ms == 12 && tap.sent_ms[0] == 15 && tap.answered_ms[0] == 140 && tap.drawn_ms == 171);
+    CHECK(test, tap.numbers[0] == 0 && tap.reacted_ms == 12 && tap.sent_ms[0] == 15 && tap.answered_ms[0] == 140 && tap.drawn_ms == 171);
     CHECK_EQ_U64(test, tap.kind, TIMETAP_GO);
     CHECK_EQ_U64(test, pageserve_kit_status(asked_with("POST", "/receipt", ONE_TAP)), 200);
     CHECK_EQ_U64(test, pageserve_kit_status(asked_with("POST", "/receipt", "Content-Length: 0\r\nFelt: 78.0.1.1.1.0.0.1.1.1.0\r\n")), 200);
     CHECK_EQ_U64(test, taps_held(), 3);
+}
+
+static void is_person(uint32_t number) {
+    pageserve_kit_asked.person = (pageserve_person){.number = number, .standing = PAGESERVE_KNOWN};
+}
+
+static int64_t given_number(void) {
+    (void)asked_with("GET", "/look?at=/&wide=412&line=38", NULL);
+    return last_row()->began_us;
+}
+
+static bool number_kept(int64_t first, int64_t second, int64_t want_first, int64_t want_second) {
+    static char header[128];
+    unsigned char bytes[TIMEROW_BYTES];
+    uint32_t before = times.store.held;
+    timetap tap;
+    (void)snprintf(header, sizeof header, "Felt: %" PRId64 ".%" PRId64 ".12.15.140.0.0.171.1.2.0\r\n", first, second);
+    (void)asked_with("GET", "/look?at=/&wide=412&line=38", header);
+    if (times.store.held != before + 2u) return false;
+    memcpy(bytes, &times.store.rows[before], sizeof bytes);
+    return timetap_read(bytes, &tap) && tap.numbers[0] == want_first && tap.numbers[1] == want_second && tap.drawn_ms == 171;
+}
+
+static void t_a_number_counts_only_from_the_person_who_got_it(ctest_t *test) {
+    int64_t mine;
+    int64_t theirs;
+    CHECK(test, measured_start());
+    is_person(41);
+    mine = given_number();
+    is_person(42);
+    theirs = given_number();
+    CHECK(test, number_kept(theirs, mine, theirs, 0));
+    CHECK(test, number_kept(mine, theirs, 0, theirs));
+    CHECK(test, number_kept(5, theirs, 0, theirs));
+    is_person(41);
+    CHECK(test, number_kept(mine, 0, mine, 0));
+    CHECK(test, number_kept(theirs, 0, 0, 0));
+}
+
+static void t_a_number_is_forgotten_after_a_thousand_others(ctest_t *test) {
+    pageserve_slot *slot = &pageserve_kit_driver.slots[0];
+    int64_t mine;
+    CHECK(test, measured_start());
+    is_person(41);
+    mine = given_number();
+    *slot = (pageserve_slot){.person = {.number = 42, .standing = PAGESERVE_KNOWN}};
+    for (uint64_t other = 1; other < PAGESERVE_NUMBERS; other++) {
+        slot->number = other;
+        pageserve_number_given(&pageserve_kit_driver.given, slot);
+    }
+    slot->number = 0;
+    CHECK(test, number_kept(mine, 0, mine, 0));
+    CHECK(test, number_kept(mine, 0, 0, 0));
 }
 
 static void t_a_wrong_felt_costs_the_look_nothing(ctest_t *test) {
@@ -276,6 +330,8 @@ CTEST_SUITE("pageserve_times",
             {"nothing_else_tells_a_number", t_nothing_else_tells_a_number},
             {"without_times_a_look_is_byte_for_byte_as_before", t_without_times_a_look_is_byte_for_byte_as_before},
             {"what_a_page_felt_is_kept_beside_the_requests", t_what_a_page_felt_is_kept_beside_the_requests},
+            {"a_number_counts_only_from_the_person_who_got_it", t_a_number_counts_only_from_the_person_who_got_it},
+            {"a_number_is_forgotten_after_a_thousand_others", t_a_number_is_forgotten_after_a_thousand_others},
             {"a_wrong_felt_costs_the_look_nothing", t_a_wrong_felt_costs_the_look_nothing},
             {"a_receipt_is_checked_like_every_change", t_a_receipt_is_checked_like_every_change},
             {"sixty_receipts_a_minute_and_the_looks_go_on", t_sixty_receipts_a_minute_and_the_looks_go_on},

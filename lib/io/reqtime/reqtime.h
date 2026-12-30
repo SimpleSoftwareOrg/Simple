@@ -27,7 +27,7 @@ enum {
     REQTIME_READ_ROWS = 256,
     REQTIME_SLOW_TURN_US = 100000,
     REQTIME_FLUSH_US = 10000000,
-    REQTIME_AHEAD_US = 1000000,
+    REQTIME_TAPS_SHARE = 8,
     REQTIME_DAY_BYTES = 32 * 1024 * 1024,
     REQTIME_FOLDER_BYTES = 128 * 1024 * 1024
 };
@@ -131,11 +131,13 @@ typedef struct reqtime_follow {
     timesums sums;
     int64_t days[TIMESUMS_DAYS];
     uint64_t taken[TIMESUMS_DAYS];
+    uint32_t taps[TIMESUMS_DAYS];
     int64_t day;
     int64_t last;
+    uint32_t found_taps;
     bool behind;
     bool begun;
-    uint8_t reserved[6];
+    uint8_t reserved[2];
     timerow row;
     timelife life;
     unsigned char bytes[REQTIME_READ_ROWS * TIMEROW_BYTES];

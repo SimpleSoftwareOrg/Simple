@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/io/reqtime/row/timelife.h"
 
 enum { TEXT_BYTES = 4096 };
 
@@ -55,6 +56,13 @@ static void tap_put(unsigned char *bytes) {
     memcpy(bytes, &row, sizeof row);
 }
 
+static void life_put(unsigned char *bytes) {
+    const timelife life = {.kind = TIMELIFE_START, .ended = TIMEROW_WHOLE, .began_us = INT64_C(1800000005000000)};
+    timerow row = timelife_row(&life);
+    timerow_seal(&row);
+    memcpy(bytes, &row, sizeof row);
+}
+
 static void t_taps_and_requests_are_printed_apart_and_counted(ctest_t *test) {
     static unsigned char bytes[3 * TIMEROW_BYTES];
     row_put(bytes, 1);
@@ -67,6 +75,10 @@ static void t_taps_and_requests_are_printed_apart_and_counted(ctest_t *test) {
                  "told_us,kind,ended,number,number_2,reacted_ms,sent_ms,answered_ms,sent_2_ms,answered_2_ms,drawn_ms,missed,lost\n"
                  "1800000005000000,press,drawn,21,22,1,2,3,4,5,6,7,8\n");
     CHECK(test, print.rows == 1 && print.others == 2 && print.skipped == 0);
+    print_anew();
+    CHECK(test, timesprint_take(&print, bytes, sizeof bytes));
+    CHECK(test, print.rows == 2 && print.others == 1 && print.skipped == 0);
+    life_put(bytes + TIMEROW_BYTES);
     print_anew();
     CHECK(test, timesprint_take(&print, bytes, sizeof bytes));
     CHECK(test, print.rows == 2 && print.others == 1 && print.skipped == 0);

@@ -10,7 +10,7 @@ text in, values out. One to four taps, parted by `,`. A tap is eleven whole numb
 | `number` | the `Request-Number` of the answer; the second one when a press was followed by a look. 0: there was none |
 | `reacted` | from the finger down to the first picture after it |
 | `sent`, `answered` | from the finger lifted until the request left and until its answer was read whole, for each of the two |
-| `drawn` | until the first picture that holds the answer |
+| `drawn` | until the first picture that holds the answer. With an `end` other than 1: until it ended so, and the person waited at least so long |
 | `end` | 1 drawn, 2 failed, 3 left for another tap, 4 the page was hidden |
 | `kind` | 1 press, 2 go, 3 back, 4 next |
 | `missed` | taps that the page left out before this one |

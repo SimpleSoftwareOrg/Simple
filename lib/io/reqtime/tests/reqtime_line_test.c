@@ -367,18 +367,20 @@ static void t_no_two_requests_have_one_number(ctest_t *test) {
         CHECK(test, number > last);
         last = number;
         if (round == 20) reqtime_kit_pass(5000);
-        if (round == 30) reqtime_kit_wall_back(REQTIME_AHEAD_US - 1000);
+        if (round == 30) reqtime_kit_wall_back(3000000);
         CHECK(test, reqtime_kit_close(round % 8) != NULL);
     }
     reqtime_kit_end();
 }
 
-static void t_a_clock_set_back_is_followed(ctest_t *test) {
+static void t_a_clock_set_back_is_waited_for(ctest_t *test) {
     int64_t first;
     CHECK(test, reqtime_kit_start(TIMEROW_PAGE));
     first = number_taken(0);
     reqtime_kit_wall_back(3000000);
-    CHECK_EQ_I64(test, number_taken(1), first - 3000000);
+    CHECK_EQ_I64(test, number_taken(1), first + 1);
+    reqtime_kit_pass(4000000);
+    CHECK_EQ_I64(test, number_taken(2), first + 1000000);
     reqtime_kit_end();
 }
 
@@ -404,7 +406,7 @@ static void t_a_tap_is_kept_with_the_time_at_which_it_was_told(ctest_t *test) {
 CTEST_SUITE("reqtime_line",
             {"the_number_is_the_first_byte_and_the_row_has_it", t_the_number_is_the_first_byte_and_the_row_has_it},
             {"no_two_requests_have_one_number", t_no_two_requests_have_one_number},
-            {"a_clock_set_back_is_followed", t_a_clock_set_back_is_followed},
+            {"a_clock_set_back_is_waited_for", t_a_clock_set_back_is_waited_for},
             {"a_tap_is_kept_with_the_time_at_which_it_was_told", t_a_tap_is_kept_with_the_time_at_which_it_was_told},
             {"a_failed_tool_is_told_however_the_answer_is_cut", t_a_failed_tool_is_told_however_the_answer_is_cut},
             {"a_tool_that_speaks_of_an_error_and_goes_on_did_not_fail", t_a_tool_that_speaks_of_an_error_and_goes_on_did_not_fail},

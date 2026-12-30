@@ -107,6 +107,6 @@ void reqtime_live(reqtime *times, timelife *life) {
     timerow row;
     if (life->kind == TIMELIFE_START) life->whole_us = reqtime_between(times->began_us, reqtime_look(&times->book).at_us);
     row = timelife_row(life);
-    reqtime_date(times, &row, reqtime_look(&times->book).at_us);
+    date_row(times, &row, reqtime_look(&times->book).at_us);
     reqtime_put(&times->store, &row);
 }

@@ -63,6 +63,7 @@ enum {
 enum {
     PAGESERVE_FILES = 8,
     PAGESERVE_NAMES = 32,
+    PAGESERVE_NUMBERS = 1024,
     PAGESERVE_NIGHT_PEOPLE = 128
 };
 
@@ -311,6 +312,13 @@ typedef struct pageserve_press_room {
     unsigned char body[PAGESERVE_PRESS_BODY_MAX];
 } pageserve_press_room;
 
+typedef struct pageserve_given {
+    uint64_t numbers[PAGESERVE_NUMBERS];
+    uint32_t persons[PAGESERVE_NUMBERS];
+    uint32_t next;
+    uint32_t reserved;
+} pageserve_given;
+
 typedef struct pageserve {
     pageserve_config config;
     uint64_t starts;
@@ -332,6 +340,7 @@ typedef struct pageserve {
     char shell[PAGESERVE_SHELL_BYTES];
     pageserve_work work;
     pageserve_viewer viewer;
+    pageserve_given given;
     pageserve_counter counters[PAGESERVE_PERSONS];
     pageserve_press_room press_rooms[PAGESERVE_PRESS_PLACES];
     pageserve_slot slots[PAGESERVE_CONNECTIONS];

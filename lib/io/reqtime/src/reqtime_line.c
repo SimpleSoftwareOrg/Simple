@@ -4,7 +4,7 @@
 static int64_t next_number(reqtime *times) {
     int64_t now = posix_clock_utc_us(times->book.clock);
     if (now <= 0) return 0;
-    if (now <= times->numbered && times->numbered - now < REQTIME_AHEAD_US) now = times->numbered + 1;
+    if (now <= times->numbered) now = times->numbered + 1;
     times->numbered = now;
     return now;
 }
@@ -155,5 +155,9 @@ void reqtime_tap(reqtime_line *line, const timetap *tap) {
     if (line == NULL) return;
     now = posix_clock_utc_us(line->times->book.clock);
     row.began_us = now > 0 ? now : 0;
-    reqtime_put(&line->times->store, &row);
+    if (reqtime_tap_has_room(line->times, row.began_us)) {
+        reqtime_put(&line->times->store, &row);
+    } else {
+        reqtime_lose(&line->times->store, 1);
+    }
 }
