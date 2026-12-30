@@ -23,10 +23,6 @@
 1	13	cyclomatic-complexity	//lib/fmt/jw:writer_test	lib/fmt/jw/tests/writer_test.c	t_buffer_overflow_boundaries	{"limit":10}
 1	13	cyclomatic-complexity	//lib/fmt/jw:writer_test	lib/fmt/jw/tests/writer_test.c	t_number_text_root_and_what_follows	{"limit":10}
 1	12	cyclomatic-complexity	//lib/fmt/pct:url_pct_test	lib/fmt/pct/tests/url_pct_test.c	t_roundtrip_random_bytes	{"limit":10}
-1	37	cyclomatic-complexity	//lib/fmt/url:survivor_url_test	lib/fmt/url/tests/survivor_url_test.c	t_labels	{"limit":10}
-1	15	cyclomatic-complexity	//lib/fmt/url:url_base_test	lib/fmt/url/tests/url_base_test.c	t_validity_per_byte	{"limit":10}
-1	27	cyclomatic-complexity	//lib/fmt/url:url_test	lib/fmt/url/tests/url_test.c	t_host_dns	{"limit":10}
-1	32	cyclomatic-complexity	//lib/fmt/url:url_test	lib/fmt/url/tests/url_test.c	t_host_ipv4	{"limit":10}
 1	18	cyclomatic-complexity	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_mutex_cond_lifecycle	{"limit":10}
 1	11	cyclomatic-complexity	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_priority_asks_never_lower	{"limit":10}
 1	11	cyclomatic-complexity	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_thread_runs_fn_and_handle_rules	{"limit":10}
@@ -123,13 +119,6 @@
 1	33	function-length	//lib/fmt/pct:url_pct_test	lib/fmt/pct/tests/url_pct_test.c	t_decode_malformed_sequences	{"limit":30}
 1	33	function-length	//lib/fmt/pct:url_pct_test	lib/fmt/pct/tests/url_pct_test.c	t_encode_reserved_and_special	{"limit":30}
 1	34	function-length	//lib/fmt/pct:url_pct_test	lib/fmt/pct/tests/url_pct_test.c	t_roundtrip_random_bytes	{"limit":30}
-1	33	function-length	//lib/fmt/url:survivor_url_test	lib/fmt/url/tests/survivor_url_test.c	t_bytes_and_length	{"limit":30}
-1	61	function-length	//lib/fmt/url:survivor_url_test	lib/fmt/url/tests/survivor_url_test.c	t_labels	{"limit":30}
-1	33	function-length	//lib/fmt/url:survivor_url_test	lib/fmt/url/tests/survivor_url_test.c	t_ports	{"limit":30}
-1	26	function-length	//lib/fmt/url:url	lib/fmt/url/src/base.c	url_base_normalize	{"limit":20}
-1	32	function-length	//lib/fmt/url:url	lib/fmt/url/src/split.c	http_url_split	{"limit":20}
-1	37	function-length	//lib/fmt/url:url_base_test	lib/fmt/url/tests/url_base_test.c	t_invalid_domains	{"limit":30}
-1	33	function-length	//lib/fmt/url:url_test	lib/fmt/url/tests/url_test.c	t_host_ipv4	{"limit":30}
 1	23	function-length	//lib/io/osal:osal	lib/io/osal/src/osal.c	map_g	{"limit":20}
 1	22	function-length	//lib/io/osal:osal	lib/io/osal/src/osal.c	op_cond_init	{"limit":20}
 1	23	function-length	//lib/io/osal:osal	lib/io/osal/src/osal.c	op_mutex_init	{"limit":20}
@@ -470,8 +459,6 @@
 1	5	parameter-count	//lib/fmt/jtok:jtok	lib/fmt/jtok/src/jtok.c	jtok_literal	{"limit":4}
 1	5	parameter-count	//lib/fmt/pct:url_pct_test	lib/fmt/pct/tests/url_pct_test.c	dec	{"limit":4}
 1	5	parameter-count	//lib/fmt/pct:url_pct_test	lib/fmt/pct/tests/url_pct_test.c	enc	{"limit":4}
-1	5	parameter-count	//lib/fmt/url:url_base_test	lib/fmt/url/tests/url_base_test.c	norm_ok	{"limit":4}
-1	5	parameter-count	//lib/fmt/url:url_test	lib/fmt/url/tests/url_test.c	ok	{"limit":4}
 1	5	parameter-count	//lib/io/httpsx:deadline_test	lib/io/httpsx/tests/kit_net.c	net_resolve	{"limit":4}
 1	6	parameter-count	//lib/io/httpsx:httpsx	lib/io/httpsx/src/httpsx.c	httpsx_exchange	{"limit":4}
 1	5	parameter-count	//lib/io/osal:osal	lib/io/osal/src/osal.c	create_on	{"limit":4}
@@ -744,11 +731,6 @@
 1	31	statement-count	//lib/fmt/pct:url_pct_test	lib/fmt/pct/tests/url_pct_test.c	t_decode_malformed_sequences	{"limit":30}
 1	31	statement-count	//lib/fmt/pct:url_pct_test	lib/fmt/pct/tests/url_pct_test.c	t_encode_reserved_and_special	{"limit":30}
 1	31	statement-count	//lib/fmt/pct:url_pct_test	lib/fmt/pct/tests/url_pct_test.c	t_roundtrip_random_bytes	{"limit":30}
-1	56	statement-count	//lib/fmt/url:survivor_url_test	lib/fmt/url/tests/survivor_url_test.c	t_labels	{"limit":30}
-1	31	statement-count	//lib/fmt/url:survivor_url_test	lib/fmt/url/tests/survivor_url_test.c	t_ports	{"limit":30}
-1	22	statement-count	//lib/fmt/url:url	lib/fmt/url/src/split.c	http_url_split	{"limit":20}
-1	35	statement-count	//lib/fmt/url:url_base_test	lib/fmt/url/tests/url_base_test.c	t_invalid_domains	{"limit":30}
-1	31	statement-count	//lib/fmt/url:url_test	lib/fmt/url/tests/url_test.c	t_host_ipv4	{"limit":30}
 1	49	statement-count	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_mutex_cond_lifecycle	{"limit":30}
 1	37	statement-count	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_priority_asks_never_lower	{"limit":30}
 1	33	statement-count	//lib/io/osal:osal_real_test	lib/io/osal/tests/osal_real_test.c	t_real_thread_runs_fn_and_handle_rules	{"limit":30}
