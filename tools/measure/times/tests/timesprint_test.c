@@ -9,6 +9,7 @@ enum { TEXT_BYTES = 4096 };
 static char text[TEXT_BYTES];
 static size_t text_len;
 static bool refusing;
+static timesprint print;
 
 static bool keep_text(void *context, const char *bytes, size_t length) {
     (void)context;
@@ -19,11 +20,12 @@ static bool keep_text(void *context, const char *bytes, size_t length) {
     return true;
 }
 
-static timesprint printing(void) {
+static void print_anew(void) {
     text_len = 0;
     text[0] = '\0';
     refusing = false;
-    return (timesprint){.write = keep_text};
+    memset(&print, 0, sizeof print);
+    print.write = keep_text;
 }
 
 static void row_put(unsigned char *bytes, uint32_t whole_us) {
@@ -36,8 +38,8 @@ static void row_put(unsigned char *bytes, uint32_t whole_us) {
 }
 
 static void t_a_row_is_one_line_of_named_columns(ctest_t *test) {
-    unsigned char bytes[TIMEROW_BYTES];
-    timesprint print = printing();
+    static unsigned char bytes[TIMEROW_BYTES];
+    print_anew();
     row_put(bytes, 21);
     CHECK(test, timesprint_head(&print) && timesprint_take(&print, bytes, sizeof bytes));
     CHECK_EQ_STR(test, text,
@@ -49,7 +51,7 @@ static void t_rows_after_a_torn_one_are_found_again(ctest_t *test) {
     static unsigned char bytes[4 * TIMEROW_BYTES];
     static const size_t torn[] = {1, 3, 4, 50, TIMEROW_BYTES - 1};
     for (size_t index = 0; index < sizeof torn / sizeof torn[0]; index++) {
-        timesprint print = printing();
+        print_anew();
         row_put(bytes, 1);
         row_put(bytes + TIMEROW_BYTES, 2);
         row_put(bytes + TIMEROW_BYTES + torn[index], 3);
@@ -65,7 +67,7 @@ static void t_the_cut_of_the_input_changes_nothing(ctest_t *test) {
     static unsigned char bytes[3 * TIMEROW_BYTES];
     for (uint32_t row = 0; row < 3; row++) row_put(bytes + (size_t)row * TIMEROW_BYTES, row);
     for (size_t part = 1; part < 2 * TIMEROW_BYTES; part += 37) {
-        timesprint print = printing();
+        print_anew();
         for (size_t place = 0; place < sizeof bytes; place += part) {
             CHECK(test, timesprint_take(&print, bytes + place, sizeof bytes - place < part ? sizeof bytes - place : part));
         }
@@ -75,8 +77,8 @@ static void t_the_cut_of_the_input_changes_nothing(ctest_t *test) {
 }
 
 static void t_an_output_that_fails_ends_the_reading(ctest_t *test) {
-    unsigned char bytes[TIMEROW_BYTES];
-    timesprint print = printing();
+    static unsigned char bytes[TIMEROW_BYTES];
+    print_anew();
     row_put(bytes, 1);
     refusing = true;
     CHECK(test, !timesprint_take(&print, bytes, sizeof bytes));

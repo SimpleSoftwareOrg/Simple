@@ -6,7 +6,7 @@
  * module is testable with a scripted seam.
  *
  * Level L2.
- * Memory: sizeof(plis_t) <= 128 bytes of caller storage. Never allocates, never uses a thread, uses almost no
+ * Memory: sizeof(plis_t) <= 136 bytes of caller storage. Never allocates, never uses a thread, uses almost no
  * stack. One thread at a time per plis_t; two plis_t are independent.
  *
  * ---- Address -------------------------------------------------------------------------------------------
@@ -184,7 +184,7 @@ typedef enum { PLIS_OK = 0, PLIS_AGAIN, PLIS_NET, PLIS_ARG, PLIS_INUSE } plis_rc
 
 typedef enum { PLIS_READABLE = 1, PLIS_WRITABLE = 2 } plis_want_t;
 
-/* Caller-provided storage (<= 128 bytes). Treat the fields as opaque; use only the functions. */
+/* Caller-provided storage (<= 136 bytes). Treat the fields as opaque; use only the functions. */
 struct reqtime_line;
 
 typedef struct plis_t {

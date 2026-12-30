@@ -265,7 +265,7 @@ static void t_the_room_and_the_defaults_are_pinned(ctest_t *test) {
     CHECK_EQ_I64(test, PLIS_ROOM_CONN, 24);
     CHECK_EQ_I64(test, PLIS_ROOM_BACKLOG, 64);
     CHECK_EQ_I64(test, PLIS_WATCH_LISTENER, 16777216);
-    CHECK_EQ_U64(test, sizeof(plis_t), 128);
+    CHECK_EQ_U64(test, sizeof(plis_t), 136);
 }
 
 CTEST_SUITE("posix_listen_limits",

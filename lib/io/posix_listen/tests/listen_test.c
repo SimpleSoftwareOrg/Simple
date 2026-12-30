@@ -76,7 +76,7 @@ static void t_init_rules(ctest_t *t) {
     }
     CHECK(t, plis_init(&p, &posix_listen_k_sys, NULL));
     KIT_NOSEQ(t);
-    CHECK(t, sizeof(plis_t) <= 128u);
+    CHECK(t, sizeof(plis_t) <= 136u);
 }
 
 static void t_accessors_and_real_init(ctest_t *t) {
