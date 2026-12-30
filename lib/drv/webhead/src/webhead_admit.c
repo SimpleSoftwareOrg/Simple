@@ -14,6 +14,9 @@ static const char TYPED_ADDRESS[] = "none";
 static const char SAME_SITE[] = "same-site";
 static const char OTHER_SITE[] = "cross-site";
 static const char CLIENT_CLAIM[] = "common_name";
+static void *(*const volatile wipe_with)(void *, int, size_t) = memset;
+
+void webhead_zero(void *bytes, size_t len) { (void)wipe_with(bytes, 0, len); }
 
 static bool from_elsewhere(webhead_bytes fetch_site) {
     return webhead_equal(fetch_site, core_str_from_cstr(SAME_SITE)) || webhead_equal(fetch_site, core_str_from_cstr(OTHER_SITE));
@@ -92,8 +95,8 @@ uint16_t webhead_token_status(const webhead_signer *signer, const webhead_field 
     uint16_t status;
     if (token->count != 1 || signer->scratch == NULL || signer->result == NULL) return WEBHEAD_UNAUTHORIZED;
     status = verified(signer, token->value, reading, person);
-    memset(signer->result, 0, sizeof *signer->result);
-    memset(signer->scratch, 0, signer->scratch_cap);
+    webhead_zero(signer->result, sizeof *signer->result);
+    webhead_zero(signer->scratch, signer->scratch_cap);
     return status;
 }
 
@@ -108,6 +111,6 @@ uint16_t webhead_person_check(const webhead_fields *fields, const webhead_signer
 }
 
 void webhead_wipe(unsigned char *bytes, size_t len, edgetoken_result_t *result) {
-    memset(bytes, 0, len);
-    memset(result, 0, sizeof *result);
+    webhead_zero(bytes, len);
+    webhead_zero(result, sizeof *result);
 }

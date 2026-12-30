@@ -1,0 +1,4 @@
+[module."//lib/rt/evrehearse:evrehearse"]
+callbacks = [
+    "evrehearse_config.now_ns",
+]

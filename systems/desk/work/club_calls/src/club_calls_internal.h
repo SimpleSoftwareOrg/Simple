@@ -55,7 +55,6 @@ void club_calls_emit_claim_done(ev_out *out, const work_club_claim_done *event);
 
 __attribute__((warn_unused_result)) uint32_t club_calls_sat_sub_u32(uint32_t left, uint64_t right);
 __attribute__((warn_unused_result)) uint32_t club_calls_inc_u32(uint32_t value);
-void club_calls_hex_encode(const uint8_t *src, size_t count, char *dst);
 __attribute__((warn_unused_result)) bool club_calls_path_valid(core_str_t path);
 __attribute__((warn_unused_result)) bool club_calls_secret_name_valid(core_str_t name);
 __attribute__((warn_unused_result)) bool club_calls_url_valid(core_str_t url);

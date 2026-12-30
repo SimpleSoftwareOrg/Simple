@@ -1,7 +1,7 @@
 #include "lib/view/pageblocks/holds/pageblocks_holds.h"
 #include "lib/view/pageblocks/src/pageblocks_internal.h"
 
-enum { LINK_WORD_BITS = 64, LINK_PLAIN_PARTS = 64 };
+enum { LINK_WORD_BITS = 64 };
 
 static bool place_same(const pageaddress *one, const pageaddress *other) {
     if (one->row != other->row || one->path_count != other->path_count) return false;
@@ -115,12 +115,11 @@ static const rows_field *link_column(const pageblocks_bound *bound, const screen
     return column != NULL && column->kind == ROWS_COLUMN_LINK ? column : NULL;
 }
 
-uint64_t pageblocks_link_plain(pageblocks *look, const pageblocks_bound *bound, const screendoc *doc) {
-    uint64_t plain = 0;
-    for (uint32_t index = 0; index < doc->part_count && index < LINK_PLAIN_PARTS; index++) {
+void pageblocks_link_plain(pageblocks *look, const pageblocks_bound *bound, const screendoc *doc, uint64_t plain[BLOCKPAGE_PLAIN_WORDS]) {
+    for (uint32_t index = 0; index < doc->part_count && index < SCREENDOC_PARTS_MAX; index++) {
         const screendoc_part *part = &doc->parts[index];
         const rows_field *column = part->source < doc->source_count ? link_column(bound, part) : NULL;
-        if (column != NULL && !pageblocks_link_open(look, column)) plain |= UINT64_C(1) << index;
+        if (column == NULL || pageblocks_link_open(look, column)) continue;
+        plain[index / BLOCKPAGE_PLAIN_BITS] |= UINT64_C(1) << (index % BLOCKPAGE_PLAIN_BITS);
     }
-    return plain;
 }

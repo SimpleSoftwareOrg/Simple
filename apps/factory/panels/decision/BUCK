@@ -17,6 +17,7 @@ c_library(
         "//apps/factory/panels/parts:parts",
         "//lib/view/answerbar:answerbar",
     ],
+    deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )
 

@@ -1,0 +1,10 @@
+[module."//apps/factory/check:check"]
+callbacks = [
+    "ports_kfs_ops_t.read_all",
+]
+
+[module."//apps/factory/check:plant"]
+callbacks = [
+    "ports_kfs_ops_t.read_all",
+    "ports_kfs_ops_t.replace",
+]

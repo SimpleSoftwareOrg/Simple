@@ -17,7 +17,7 @@ const AT_BYTES = 128;
 const ASK_MS = [5000, 15000, 30000, 60000, 125000];
 const SURE_MS = 120000;
 const KEPT_MS = 604800000;
-const ADDRESS = /^(?:\/|\/nights|\/night\/20\d\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])(?:\/(?:money|sold))?|\/shifts|\/bar|\/bar\/group\/(?:new-)?\d{1,10}|\/bar\/(?:new-)?\d{1,10}|\/knowhow|\/knowhow\/[1-9]\d{0,9}(?:\.[1-9]\d{0,9}){0,2}|\/posts|\/posts\/[0-9a-f]{32}|\/menu)(?:\?after=[a-z][a-z0-9_]{0,23}\.[A-Za-z0-9._-]{1,64})?$/;
+const ADDRESS = /^\/(?!\/)[a-z\d._/-]*(?:\?(?:after|try)=[\w.,=-]+)?$/;
 
 const LOADING = "Loading";
 const SLOW = "Still loading. Keep this page open.";
@@ -74,6 +74,7 @@ let busy = 0;
 let me = null;
 let older = false;
 let nag = 0;
+let mark;
 
 const byId = (name) => document.getElementById(name);
 const coarse = () => matchMedia("(pointer:coarse)").matches;
@@ -81,7 +82,7 @@ const reload = () => location.reload();
 const top = () => pages.at(-1);
 const plain = (at) => at.split("?")[0];
 const known = (at) => at.length <= AT_BYTES && ADDRESS.test(at);
-const own = () => (known(location.pathname + location.search) ? location.pathname + location.search : location.pathname);
+const own = (at = location.pathname + location.search) => (known(at) ? at : location.pathname);
 const seen = () => (clock ? ` You see how it was at ${clock}.` : "");
 
 function paint() {
@@ -474,10 +475,19 @@ function came() {
   else if (top()?.at !== at || goal.at !== at) look({ at });
 }
 
-function listed(action) {
-  const { list, source, after } = action.context;
-  const at = plain(top().at) + (action.name === "_next" ? `?after=${list ?? source}.${after}` : "");
+function listed(name, { list, source, after }) {
+  const named = [name === "_next" && `after=${list ?? source}.${after}`, /try=\d+/.exec(top().at)?.[0]].filter(Boolean).join();
+  const at = plain(top().at) + (named && `?${named}`);
   if (known(at)) look({ at });
+}
+
+async function watched() {
+  if (document.hidden || busy || notes.over || notes.cannot) return;
+  const now = /\d+/.exec((await request("/look?mark", new AbortController())).text)?.[0];
+  mark ??= now;
+  if (!now || now === mark || asking) return;
+  mark = now;
+  look();
 }
 
 async function anew() {
@@ -565,18 +575,25 @@ async function press(sent, tag, { named, kind }) {
   return release(here, tag, end === "done");
 }
 
+async function filled(action) {
+  const { fill } = await import("./form.js");
+  fill(action, { request, feed, say, hex, over: refused, here: top(), look: () => look(goal) });
+}
+
 function acted({ action, error }) {
-  if (action?.name === "_again") look();
-  if (action?.name === "_next" || action?.name === "_first") listed(action);
-  if (action?.name === "_signin") reload();
-  if (action?.name.startsWith("_go")) go(action.name.slice(4) || action.context.to);
-  if (action?.name.startsWith("_back")) goBack(action.name.slice(6));
-  if (action?.name === "_press") {
-    const { tap, thing, seen } = action.context;
+  const { name = "", context } = action ?? {};
+  if (/^[a-z]+\./.test(name)) filled(action);
+  if (name === "_again") look();
+  if (/^_(next|first)$/.test(name)) listed(name, context);
+  if (name === "_signin") reload();
+  if (name.startsWith("_go")) go(name.slice(4) || context.to);
+  if (name.startsWith("_back")) goBack(name.slice(6));
+  if (name === "_press") {
+    const { tap, thing, seen } = context;
     const raw = action.metadata?.extensions?.org_simplesoftware_jui_press;
     const hit = /^([0-9a-f]{16})-([1-9]\d{0,9})$/.exec(typeof raw === "string" ? raw : "");
     const num = hit && hit[2] < 2 ** 32 && hit[1] + (+hit[2]).toString(16).padStart(16, 0);
-    press({ tap, thing, seen, number: num || hex() }, num && raw, action.context);
+    press({ tap, thing, seen, number: num || hex() }, num && raw, context);
   }
   if (!error || error.code === "INVALID_ACTION") return;
   const kind = judged(error);
@@ -674,7 +691,9 @@ addEventListener("online", () => (notes.away ? look() : null));
 addEventListener("pageshow", (event) => (event.persisted ? look() : null));
 say("wait", LOADING);
 waits(SLOW, SLOW_MS);
+setInterval(watched, MANY_MS);
 waits(SLOWER, DRAW_MS);
 ready = start();
 ready.catch(cannot);
+watched();
 look();

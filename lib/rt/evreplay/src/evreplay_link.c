@@ -2,15 +2,16 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/rt/evreplay/src/evreplay_internal.h"
 
 static uint64_t stored_last(const rawfile_record *record, uint16_t listed, uint16_t system) {
     if (system >= listed) return 0;
-    return evreplay_load64(record->body + EVREPLAY_IMPORT_HEAD_BYTES + (uint32_t)system * EVREPLAY_IMPORT_SEQ_BYTES);
+    return core_load_le64(record->body + EVREPLAY_IMPORT_HEAD_BYTES + (uint32_t)system * EVREPLAY_IMPORT_SEQ_BYTES);
 }
 
 static evreplay_rc ended_seqs(evreplay *replay, const rawfile_record *record) {
-    uint16_t listed = evreplay_load16(record->body);
+    uint16_t listed = core_load_le16(record->body);
     uint16_t systems = evreplay_systems(replay);
     uint16_t count = listed > systems ? listed : systems;
     uint16_t system;
@@ -28,7 +29,7 @@ static evreplay_rc ended_seqs(evreplay *replay, const rawfile_record *record) {
 static bool ended_mark(const rawfile_record *record) {
     if (record->type != RAWFILE_IMPORT || record->body == NULL) return false;
     if (record->body_bytes < EVREPLAY_IMPORT_HEAD_BYTES) return false;
-    return evreplay_load16(record->body + EVREPLAY_IMPORT_STATE_AT) == EVREPLAY_IMPORT_ENDED;
+    return core_load_le16(record->body + EVREPLAY_IMPORT_STATE_AT) == EVREPLAY_IMPORT_ENDED;
 }
 
 evreplay_rc evreplay_link(evreplay *replay, const rawfile_record *record) {

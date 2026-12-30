@@ -2,7 +2,11 @@
   "name": "shifts",
   "title": "My shifts",
   "family": "day",
+  "address": "/shifts",
+  "says": "Your coming nights and times",
   "need": ["basic"],
-  "most": 12,
-  "sheet": ["order my_shifts", "set my_shifts days 31"]
+  "menu": {"place": 3, "icon": "person", "with": {"page": "money", "place": 5}},
+  "blocks": [
+    {"block": "my_shifts", "settings": {"days": "31"}, "self_titled": true}
+  ]
 }

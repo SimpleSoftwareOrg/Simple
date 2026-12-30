@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/factory_work/run/patch/patch.h"
 #include "systems/factory_work/run/patch/src/patch_internal.h"
 
@@ -52,17 +53,17 @@ static size_t put_mode(char *out, const patch_file *file) {
     if (!file->runnable && !file->new_mode) {
         return 0;
     }
-    out[0] = file->runnable ? '+' : '-';
-    out[1] = 'x';
-    return 2;
+    const char *mark = file->runnable ? "+x" : "-x";
+    memcpy(out, mark, strlen(mark));
+    return strlen(mark);
 }
 
 static size_t put_decimal(char *out, uint32_t value) {
     char digits[10];
     size_t count = 0;
     do {
-        digits[count] = decimal_digits[value % 10u];
-        value /= 10u;
+        digits[count] = decimal_digits[value % CORE_DECIMAL_BASE];
+        value /= CORE_DECIMAL_BASE;
         count += 1u;
     } while (value > 0u);
     for (size_t offset = 0; offset < count; offset++) {

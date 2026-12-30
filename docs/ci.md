@@ -51,7 +51,7 @@ and no other job names it. `select.sh` itself runs everything when a BUCK or sou
 takes these files out of its checkout before it builds (`.github/ci/checks-only-away.sh`), so a test that reads one, undeclared and
 unnoticed, fails. The tables only divide the work over the jobs: `fuzz-test.sh`, `timings-test.sh` and `width-test.sh` hold that each target or package stays
 in exactly one job, whatever stands in them (and by the seconds a fuzz smoke may make fewer tries, never under 4000: "Fewer tries", below). A file that a target reads does not go onto the list: declare it as an input of that target.
-A changed block or page of the club (`apps/club/face/blocks`, `standard`) without its tables is red in `checks` (`tools/screenblocks.py check`).
+A changed block or page of the club (`apps/club/face/blocks`, `standard`) without its line in the lock is red in `checks` (`tools/screenblocks.py check`).
 `plan` prints the scope, the reason and the packages, also in the
 job summary. `.github/ci/select-test.sh` holds the selection of a changed header to Buck2's reverse dependencies.
 
@@ -110,8 +110,10 @@ read the whole tree (`tools/wave5-check.sh`, `width-test.sh`) have no condition.
 **Runners.** At most 90 Linux jobs at once (`.github/runner-budget.json`): each job takes one value of a concurrency group, and a job
 waiting for its group holds no runner. The test and fuzz jobs share 63 places (`rb-legs-0` to `-62`). With the switch on, the merge queue and pushes to `main`
 have 41 of them for themselves (0 to 40), so what is about to merge never waits for a pull request; a selecting group takes at most 23 and one of everything 18, so two
-large groups fit nearly side by side. Every other run uses the 22 others and has at most 17 jobs, a full one 16. With the switch off it is 27 and 36. A run takes its places one after the other from its run number
-times a step of about 0.62 of the places (25 of 41, 13 of 22), which spreads the starts of neighbouring runs, however many jobs each has. All
+large groups fit nearly side by side. Every other run uses the 22 others and has at most 17 jobs, a full one 16. With the switch off it is 27 and 36. A run asks GitHub
+which places are held (`.github/ci/places.sh`, in `plan` for the tests and in `fuzz-plan` for the smokes) and takes free ones first, then those with the fewest jobs. It looks from its run number
+times a step of about 0.62 of the places on (25 of 41, 13 of 22); without an answer it takes the places that follow, which spreads the starts of neighbouring runs. Until 30 December 2026 that was
+the only rule: of 62 merge groups 20 waited 2 to 22 minutes while 24 of the 41 places were busy; replayed with free places first, the median goes from 14.8 to 11.3 minutes. All
 these numbers stand in one line for each event in `.github/ci/width.sh`; `needs-check.sh` holds that no run has more jobs than places. Until 29 December 2026 there were 60 jobs and
 43 places; that day two large groups wanted 42 of the 25 places that the queue then had, while the organization had about 60 machines free. Why the queue has places of its own was calculated on 26 December 2026 from 19 full runs of one evening (13.2 minutes for a job)
 with invented arrivals of the same number, 400 times: a run of the queue took 41 minutes with all 43 places shared, 28 with 18 of its own
@@ -134,7 +136,7 @@ A package that alone takes longer than a job shall is cut by its tests: a test g
 first part. Without that `apps/club/app` alone, in 34 of 40 selections over 100 tests, takes a san job 12 to 21 minutes. Each part builds the package's library
 again, so no part is cut below twice its build time. Putting packages with shared builds together brought 4 % in a calculation that knew the
 whole graph, so `plan.sh` does not try. A fuzz job is estimated by `fuzz-cut.sh`: 100 s + a quarter of its runs + three quarters of the slowest.
-One fuzz smoke cannot be cut: `posting_view_fuzz` (358 s) lets its job take 7 to 8 minutes where it makes all its tries. A run of everything keeps fixed shards.
+One fuzz smoke cannot be cut: `posting_view_fuzz` (358 s) lets its job take 7 to 8 minutes where it makes all its tries. A run of everything keeps fixed shards, but for its fuzz jobs in the queue ("Shared tries").
 
 **Fewer tries.** A changed header deep in the tree reaches nearly every fuzz smoke: on 29 December 2026 two such merge groups had fuzz jobs of 9 to 28 minutes
 long after their tests were done. So with the switch on, a selection whose fuzz jobs would take longer than they shall (240 seconds) gives its slow smokes,
@@ -145,9 +147,14 @@ fit into a number of seconds that is the same for all, the most with which the j
 make all their tries whatever changed, and at least 4000 tries. Where these two limits hold, the jobs take longer than 240 seconds. Both come from the 36
 failures of merge groups and pull requests from 15 to 29 December: of the four faults of far smokes that still can be repeated, the first showed at try
 3,784 and the others at 5,701 to 12,410, all in programs of under 8 seconds. The faults of near smokes all showed in programs of at most 51 seconds, which are not shortened. What the fewer tries miss, the next full run of `main` finds, with 20,000 tries (at most 3 hours later, issue `main:red`). Runs of everything, the nightly, and
-every run with the switch off never make fewer. `fuzz.sh` calls the script of its action with that number (`TARGET=1@4000`), as it does for the seeds after the first; the
+every run with the switch off never make fewer in all. `fuzz.sh` calls the script of its action with that number (`TARGET=1@4000`), as it does for the seeds after the first; the
 action does not run, so the table of seconds learns nothing from it. The gate passes no run that adds nothing to the corpus; where the fewer tries add nothing (2 of
 the 258 smokes of over 8 seconds with 4000 tries), `fuzz.sh` runs the smoke again with all of them. The log of `fuzz-plan` says how many smokes make how many tries, and that of each fuzz job too.
+
+**Shared tries.** When the queue tests everything (a file of `.github` or the pin of the gate changed), all behind it wait. Until 30 December 2026 its fuzz jobs were 8 pieces of the
+list in the order of the names, which took 9 to 24 minutes, and `outstore_fuzz` alone made its 20,000 tries on one processor for 18; in 9 of 11 such groups fuzz ended last. Now `fuzz-cut.sh` cuts them by time, at most
+12 jobs, and a smoke of over 120 seconds (50 of 809) makes its tries with 2 to 4 seeds side by side (`TARGET=1,2,3,4@5000`, `.github/ci/fuzz-split.sh`): as many tries as before, never fewer than 5,000 with
+one seed. What only a longer row of tries with one seed finds, the next full run of `main` finds, which makes all 20,000 with seed 1, at most 3 hours later, as does the nightly with its own.
 
 | Job | What it does |
 |---|---|

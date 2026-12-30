@@ -14,7 +14,7 @@ const declare_tool money_rows[MONEY_TOOLS] = {
                    "al's own prompt are not included. Times are local time. Reads only; changes nothing.",
      .schema = "{\"type\":\"object\",\"properties\":{\"date\":{\"type\":\"string\",\"description\":\"The night as YY"
               "YY-MM-DD, the local date it starts.\"},\"event_id\":{\"type\":\"string\",\"description\":\"UUID of a"
-              " calendar event; its night is used.\"}},\"additionalProperties\":false}",
+              " calendar event; its night is used.\"}}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "list_income",
      .title = "List income by night",
@@ -31,7 +31,7 @@ const declare_tool money_rows[MONEY_TOOLS] = {
               "t, YYYY-MM-DD.\"},\"to_date\":{\"type\":\"string\",\"description\":\"Last night, YYYY-MM-DD, at most"
               " 61 days after from_date.\"},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":62,\"descrip"
               "tion\":\"Listed nights to skip; the last line of a cut answer gives it.\"}},\"required\":[\"from_dat"
-              "e\",\"to_date\"],\"additionalProperties\":false}",
+              "e\",\"to_date\"]}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "set_night_forecast",
      .title = "Set a night's forecast",
@@ -49,7 +49,7 @@ const declare_tool money_rows[MONEY_TOOLS] = {
               "mber\",\"minimum\":0,\"maximum\":1000000,\"description\":\"High end of the forecast in euro.\"},\"ba"
               "r\":{\"type\":\"number\",\"minimum\":0,\"maximum\":1000000,\"description\":\"Expected bar income in "
               "euro.\"},\"door\":{\"type\":\"number\",\"minimum\":0,\"maximum\":1000000,\"description\":\"Expected "
-              "door income in euro.\"}},\"required\":[\"date\",\"expected\"],\"additionalProperties\":false}",
+              "door income in euro.\"}},\"required\":[\"date\",\"expected\"]}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "list_cash_ledger",
      .title = "List the cash ledger",
@@ -73,7 +73,7 @@ const declare_tool money_rows[MONEY_TOOLS] = {
               "\"Only entries of this category.\"},\"direction\":{\"type\":\"string\",\"enum\":[\"in\",\"out\"],\"d"
               "escription\":\"Only cash put in, or only cash taken out.\"},\"offset\":{\"type\":\"integer\",\"minim"
               "um\":0,\"maximum\":6656,\"description\":\"Matching lines to skip; the last line of a cut answer give"
-              "s it.\"}},\"additionalProperties\":false}",
+              "s it.\"}}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "get_cash_balance",
      .title = "Get the cash balance",
@@ -83,7 +83,7 @@ const declare_tool money_rows[MONEY_TOOLS] = {
                    "the cash put in and taken out since. Amounts are euro; times are local time. Reads only; changes not"
                    "hing.",
      .schema = "{\"type\":\"object\",\"properties\":{\"date\":{\"type\":\"string\",\"description\":\"A night as YYYY"
-              "-MM-DD; default now.\"}},\"additionalProperties\":false}",
+              "-MM-DD; default now.\"}}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "get_cash_summary",
      .title = "Summarize the cash ledger",
@@ -99,7 +99,7 @@ const declare_tool money_rows[MONEY_TOOLS] = {
               "t, YYYY-MM-DD.\"},\"to_date\":{\"type\":\"string\",\"description\":\"Last night, YYYY-MM-DD, at most"
               " 365 days after from_date.\"},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":366,\"descr"
               "iption\":\"Nights of the till list to skip; the last line of a cut answer gives it.\"}},\"required\""
-              ":[\"from_date\",\"to_date\"],\"additionalProperties\":false}",
+              ":[\"from_date\",\"to_date\"]}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "list_cash_counts",
      .title = "List cash counts",
@@ -114,7 +114,7 @@ const declare_tool money_rows[MONEY_TOOLS] = {
               "t, YYYY-MM-DD; default 365 nights before to_date.\"},\"to_date\":{\"type\":\"string\",\"description"
               "\":\"Last night, YYYY-MM-DD, at most 365 days after from_date; default the current night.\"},\"offse"
               "t\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":512,\"description\":\"Counts to skip; the last l"
-              "ine of a cut answer gives it.\"}},\"additionalProperties\":false}",
+              "ine of a cut answer gives it.\"}}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "add_cash_entry",
      .title = "Add a cash entry",
@@ -152,7 +152,7 @@ const declare_tool money_rows[MONEY_TOOLS] = {
               "_entry_id\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":6144,\"description\":\"A voided entry th"
               "is one enters again; fields not given are copied from it.\"},\"before_count\":{\"type\":\"boolean\","
               "\"description\":\"true to allow the entry before a cash count, which changes that count's difference"
-              ".\"}},\"additionalProperties\":false}",
+              ".\"}}}",
      .annotations = 0},
     {.name = "void_cash_entry",
      .title = "Void a cash entry",
@@ -167,7 +167,7 @@ const declare_tool money_rows[MONEY_TOOLS] = {
               "44,\"description\":\"The entry to void, from list_cash_ledger.\"},\"reason\":{\"type\":\"string\",\""
               "description\":\"Why it is voided; 1 to 52 bytes.\"},\"before_count\":{\"type\":\"boolean\",\"descrip"
               "tion\":\"true to allow voiding an entry that lies before a cash count, which changes that count's di"
-              "fference.\"}},\"required\":[\"entry_id\",\"reason\"],\"additionalProperties\":false}",
+              "fference.\"}},\"required\":[\"entry_id\",\"reason\"]}",
      .annotations = DECLARE_DESTRUCTIVE},
     {.name = "record_cash_count",
      .title = "Record a cash count",
@@ -195,7 +195,7 @@ const declare_tool money_rows[MONEY_TOOLS] = {
               "aximum\":100000,\"description\":\"The counted euro, when no pieces are given; with pieces it must ma"
               "tch.\"},\"book_difference\":{\"type\":\"boolean\",\"description\":\"Default true: book the differenc"
               "e as a correction entry.\"},\"note\":{\"type\":\"string\",\"description\":\"Optional, at most 768 by"
-              "tes.\"}},\"additionalProperties\":false}",
+              "tes.\"}}}",
      .annotations = 0},
     {.name = "book_till_cash",
      .title = "Book a night's till cash",
@@ -209,8 +209,7 @@ const declare_tool money_rows[MONEY_TOOLS] = {
                    " neither the POS nor the income figures.",
      .schema = "{\"type\":\"object\",\"properties\":{\"date\":{\"type\":\"string\",\"description\":\"The night as YY"
               "YY-MM-DD.\"},\"before_count\":{\"type\":\"boolean\",\"description\":\"true to allow the entry before"
-              " a cash count, which changes that count's difference.\"}},\"required\":[\"date\"],\"additionalProper"
-              "ties\":false}",
+              " a cash count, which changes that count's difference.\"}},\"required\":[\"date\"]}",
      .annotations = 0},
     {.name = "set_night_income",
      .title = "Set a past night's income",
@@ -228,7 +227,7 @@ const declare_tool money_rows[MONEY_TOOLS] = {
               "000,\"description\":\"Bar income in euro, gross.\"},\"door\":{\"type\":\"number\",\"minimum\":0,\"m"
               "aximum\":1000000,\"description\":\"Door income in euro, gross.\"},\"visitors\":{\"type\":\"integer"
               "\",\"minimum\":1,\"maximum\":100000,\"description\":\"Visitors of the night; left out, the stored n"
-              "umber stays.\"}},\"required\":[\"date\",\"bar\",\"door\"],\"additionalProperties\":false}",
+              "umber stays.\"}},\"required\":[\"date\",\"bar\",\"door\"]}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "add_cost_line",
      .title = "Add a cost line",
@@ -244,8 +243,7 @@ const declare_tool money_rows[MONEY_TOOLS] = {
                "\"investment\",\"once\"],\"description\":\"cost (default): comes again. set_aside: counts, not s"
                "pent. investment: below the result. once: comes once.\"},\"confirm\":{\"type\":\"boolean\",\"des"
                "cription\":\"True to write it; leave out to look first.\"},\"seen\":{\"type\":\"integer\",\"desc"
-               "ription\":\"The number the look before gave.\"}},\"required\":[\"name\",\"how\"],\"additionalPro"
-               "perties\":false}",
+               "ription\":\"The number the look before gave.\"}},\"required\":[\"name\",\"how\"]}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "rename_cost_line",
      .title = "Rename a cost line",
@@ -257,7 +255,7 @@ const declare_tool money_rows[MONEY_TOOLS] = {
                "y its name.\"},\"name\":{\"type\":\"string\",\"description\":\"The new name.\"},\"confirm\":{\"t"
                "ype\":\"boolean\",\"description\":\"True to write it; leave out to look first.\"},\"seen\":{\"ty"
                "pe\":\"integer\",\"description\":\"The number the look before gave.\"}},\"required\":[\"line\",\""
-               "name\"],\"additionalProperties\":false}",
+               "name\"]}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "set_cost_position",
      .title = "Set the shift position of a cost line",
@@ -271,7 +269,7 @@ const declare_tool money_rows[MONEY_TOOLS] = {
                "-MM-DD.\"},\"ended\":{\"type\":\"boolean\",\"description\":\"True: the position no longer counts"
                " for the line.\"},\"confirm\":{\"type\":\"boolean\",\"description\":\"True to write it; leave ou"
                "t to look first.\"},\"seen\":{\"type\":\"integer\",\"description\":\"The number the look before "
-               "gave.\"}},\"required\":[\"line\",\"position\",\"from\"],\"additionalProperties\":false}",
+               "gave.\"}},\"required\":[\"line\",\"position\",\"from\"]}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "set_cost_rate",
      .title = "Set the rate of a cost line",
@@ -296,7 +294,7 @@ const declare_tool money_rows[MONEY_TOOLS] = {
                "\":{\"type\":\"boolean\",\"description\":\"True: take back what was said with this line, from and kind"
                "; give no new value.\"},\"confirm\":{\"type\":\"boolean\",\"description\":\"True to write it; leave ou"
                "t to look first.\"},\"seen\":{\"type\":\"integer\",\"description\":\"The number the look before gave."
-               "\"}},\"required\":[\"line\",\"from\"],\"additionalProperties\":false}",
+               "\"}},\"required\":[\"line\",\"from\"]}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "set_usual_crew",
      .title = "Set the usual crew",
@@ -317,7 +315,7 @@ const declare_tool money_rows[MONEY_TOOLS] = {
                ", from, days and kind; give no new value.\"},\"line\":{\"type\":\"string\",\"description\":\"The line,"
                " only with take_back.\"},\"confirm\":{\"type\":\"boolean\",\"description\":\"True to write it; leave o"
                "ut to look first.\"},\"seen\":{\"type\":\"integer\",\"description\":\"The number the look before gave."
-               "\"}},\"required\":[\"from\"],\"additionalProperties\":false}",
+               "\"}},\"required\":[\"from\"]}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "set_income_vat",
      .title = "Set the VAT of the income",
@@ -334,7 +332,7 @@ const declare_tool money_rows[MONEY_TOOLS] = {
                "\"type\":\"boolean\",\"description\":\"True: take back what was said with this from; give no new value"
                ".\"},\"confirm\":{\"type\":\"boolean\",\"description\":\"True to write it; leave out to look first.\"}"
                ",\"seen\":{\"type\":\"integer\",\"description\":\"The number the look before gave.\"}},\"required\":["
-               "\"from\"],\"additionalProperties\":false}",
+               "\"from\"]}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "list_costs",
      .title = "List the cost lines",
@@ -343,7 +341,7 @@ const declare_tool money_rows[MONEY_TOOLS] = {
                     "ys with which skip_rows to go on. Reads only; changes nothing.",
      .schema = "{\"type\":\"object\",\"properties\":{\"line\":{\"type\":\"string\",\"description\":\"One line by its n"
                "ame: all that is stored of it.\"},\"skip_rows\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":100000,\"des"
-               "cription\":\"Rows already read: where to go on, as the answer before named it.\"}},\"additionalProperties\":false}",
+               "cription\":\"Rows already read: where to go on, as the answer before named it.\"}}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "set_salaried_person",
      .title = "Set who is on a monthly pay",
@@ -359,8 +357,7 @@ const declare_tool money_rows[MONEY_TOOLS] = {
                "ain.\"},\"replaces\":{\"type\":\"integer\",\"description\":\"The number of an earlier change of "
                "this person to take back for all days.\"},\"confirm\":{\"type\":\"boolean\",\"description\":\"Tr"
                "ue to write it; leave out to look first.\"},\"seen\":{\"type\":\"integer\",\"description\":\"The"
-               " number the look before gave.\"}},\"required\":[\"person\",\"from\",\"monthly\"],\"additionalPro"
-               "perties\":false}",
+               " number the look before gave.\"}},\"required\":[\"person\",\"from\",\"monthly\"]}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "set_cost",
      .title = "Enter what a cost line cost",
@@ -385,8 +382,7 @@ const declare_tool money_rows[MONEY_TOOLS] = {
                "ent\":{\"type\":\"string\",\"description\":\"Line per person and event: the event there, like event.\"},\"take_b"
                "ack\":{\"type\":\"boolean\",\"description\":\"True: take the entry there away.\"},\"confirm\":{\"type\""
                ":\"boolean\",\"description\":\"True to write it; leave out to look first.\"},\"seen\":{\"type\":\"integ"
-               "er\",\"description\":\"The number the look before gave.\"}},\"required\":[\"line\"],\"additionalPropert"
-               "ies\":false}",
+               "er\",\"description\":\"The number the look before gave.\"}},\"required\":[\"line\"]}",
      .annotations = DECLARE_IDEMPOTENT},
 };
 

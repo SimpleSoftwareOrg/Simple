@@ -9,7 +9,7 @@ const declare_tool calendar_rows[CALENDAR_TOOLS] = {
                   " result also holds now_utc, the time the list was made for, and count.",
      .schema = "{\"type\":\"object\",\"properties\":{\"limit\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":50,\"default\":20,\"desc"
                   "ription\":\"Most events to return.\"},\"brand\":{\"type\":\"string\",\"description\":\"Only events of this brand"
-                  ", as organizer or co-organizer; case does not matter.\"}},\"additionalProperties\":false}",
+                  ", as organizer or co-organizer; case does not matter.\"}}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "find_events",
      .title = "Find events",
@@ -28,7 +28,7 @@ const declare_tool calendar_rows[CALENDAR_TOOLS] = {
                   "f this brand, as organizer or co-organizer; case does not matter.\"},\"series_id\":{\"type\":\"string\",\"de"
                   "scription\":\"Only events of this series: its id as list_series shows it, or its name (case does not m"
                   "atter).\"},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"default\":0,\"description\":\"Events to skip, as the l"
-                  "ast line of a longer answer says.\"}},\"additionalProperties\":false}",
+                  "ast line of a longer answer says.\"}}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "list_series",
      .title = "List event series",
@@ -36,7 +36,7 @@ const declare_tool calendar_rows[CALENDAR_TOOLS] = {
                   "ame, each with its id and the number of its upcoming published events (events that have not ended ye"
                   "t). Takes no arguments. Use a series id or name as the series_id argument of find_events. Read-only:"
                   " it changes nothing.",
-     .schema = "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
+     .schema = "{\"type\":\"object\",\"properties\":{}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "get_event_content",
      .title = "Get event content",
@@ -44,7 +44,7 @@ const declare_tool calendar_rows[CALENDAR_TOOLS] = {
                   "guages, dress code in both languages, ticket tiers, public image references and any cut field marks."
                   " Read-only: it changes nothing.",
      .schema = "{\"type\":\"object\",\"properties\":{\"event_id\":{\"type\":\"string\",\"description\":\"The event id as "
-                  "find_events shows it.\"}},\"required\":[\"event_id\"],\"additionalProperties\":false}",
+                  "find_events shows it.\"}},\"required\":[\"event_id\"]}",
      .annotations = DECLARE_READ_ONLY},
 };
 

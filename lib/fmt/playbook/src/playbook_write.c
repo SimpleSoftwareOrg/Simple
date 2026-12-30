@@ -1,11 +1,10 @@
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/fmt/playbook/src/playbook_internal.h"
 #include "lib/fmt/sha256/sha256.h"
 
 _Static_assert(PLAYBOOK_HASH_BYTES == SHA256_BYTES, "hash size matches sha256");
-
-static const char hex_digits[] = "0123456789abcdef";
 
 bool playbook_hash(core_str_t text, uint8_t out[PLAYBOOK_HASH_BYTES]) {
     static const uint8_t empty = 0;
@@ -23,10 +22,9 @@ static void put_lit(core_buf_t *out, const char *text) {
 }
 
 static void put_hex(core_buf_t *out, const uint8_t hash[PLAYBOOK_HASH_BYTES]) {
-    for (size_t idx = 0; idx < PLAYBOOK_HASH_BYTES; idx++) {
-        core_buf_put_char(out, hex_digits[(hash[idx] >> 4) & 0x0Fu]);
-        core_buf_put_char(out, hex_digits[hash[idx] & 0x0Fu]);
-    }
+    char text[PLAYBOOK_HASH_BYTES * 2];
+    core_hex_write(text, hash, PLAYBOOK_HASH_BYTES);
+    core_buf_put(out, text, sizeof text);
 }
 
 static void put_rect(core_buf_t *out, playbook_rect_t rect) {

@@ -6,7 +6,7 @@
 
 #include "systems/money/money/costs_night/costs_night.h"
 
-enum { COSTS_MONTH_NIGHTS_CAP = 31 };
+enum { COSTS_MONTH_NIGHTS_CAP = 31, COSTS_MONTH_PLACES_CAP = COSTS_NIGHT_SHIFTS_CAP + COSTS_NIGHT_EVENTS_CAP };
 enum {
     COSTS_MONTH_GAP_NO_SALES = 1,
     COSTS_MONTH_GAP_NO_VAT = 2,
@@ -19,6 +19,8 @@ enum {
 
 typedef struct costs_month_goods {
     int64_t net_cents;
+    uint32_t units_sold;
+    uint32_t units_covered;
     uint32_t nights_without;
     uint32_t items_without_price;
     uint32_t products_without_recipe;
@@ -44,6 +46,7 @@ typedef struct costs_month_scratch {
     costs_picked picked;
     costs_night_scratch gathered;
     costs_night reckoned;
+    costs_night_place place[COSTS_MONTH_PLACES_CAP];
 } costs_month_scratch;
 
 typedef struct costs_month_night {
@@ -80,6 +83,8 @@ typedef struct costs_month {
     int64_t night_cents;
     int64_t month_cents;
     int64_t left_cents;
+    int64_t ahead_cents;
+    int64_t ahead_below_cents;
     uint32_t n_nights;
     uint32_t n_rows;
     uint32_t n_below;
@@ -88,6 +93,7 @@ typedef struct costs_month {
     uint32_t n_to_come;
     uint32_t n_unknown_rows;
     uint32_t n_not_final;
+    uint32_t n_tips_unknown;
     uint16_t gaps;
     bool net_known;
     bool sums_known;
@@ -98,6 +104,7 @@ typedef struct costs_month {
     bool has_lines;
 } costs_month;
 
+__attribute__((warn_unused_result)) bool costs_month_goods_whole(const costs_month_goods *goods);
 void costs_month_reckon(const costs_month_input *input, costs_month_scratch *scratch, costs_month *out);
 
 #endif
