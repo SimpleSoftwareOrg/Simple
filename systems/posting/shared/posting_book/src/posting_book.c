@@ -170,11 +170,15 @@ const posting_book_sent *posting_book_sent_online(const posting_book_pub *pubs, 
     return online == NULL ? NULL : &online->sent;
 }
 
+static bool has_its_number(const posting_book_pub *pub) {
+    return pub->remote_id_bytes != 0 && pub->is_unnumbered == 0;
+}
+
 const uint8_t *posting_book_without_number(const posting_book_pub *pubs, const posting_book_post *post) {
     const posting_book_pub *online;
     if (post->state != POSTING_BOOK_POST_DRAFT && post->state != POSTING_BOOK_POST_STALE) return NULL;
     online = posting_book_online(pubs, post->post_id);
-    if (online == NULL || online->mode != POSTING_BOOK_MODE_API || online->remote_id_bytes != 0) return NULL;
+    if (online == NULL || online->mode != POSTING_BOOK_MODE_API || has_its_number(online)) return NULL;
     return online->pub_id;
 }
 

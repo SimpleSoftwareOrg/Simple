@@ -224,6 +224,9 @@ static void t_book_the_newest_open_send_without_a_number(ctest_t *test) {
     book_test_pubs[9].remote_id_bytes = 2;
     CHECK(test, posting_book_online(book_test_pubs, post->post_id) == &book_test_pubs[9]);
     CHECK(test, posting_book_without_number(book_test_pubs, post) == NULL);
+    book_test_pubs[9].is_unnumbered = 1;
+    CHECK(test, posting_book_without_number(book_test_pubs, post) == book_test_pubs[9].pub_id);
+    book_test_pubs[9].is_unnumbered = 0;
     book_test_pubs[9].is_closed = 1;
     CHECK(test, posting_book_without_number(book_test_pubs, post) == pub->pub_id);
     pub->mode = POSTING_BOOK_MODE_DESK;
