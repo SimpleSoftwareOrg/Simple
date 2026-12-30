@@ -9,7 +9,7 @@ void model_failure_of(const model_state *state, const books_answered *answered, 
     const recon_match *held = recon_match_of(state->matches, answered->match);
     memset(failure, 0, sizeof *failure);
     failure->kind = answered->refusal;
-    failure->reject = testfit_u8(answered->reopens);
+    failure->reject = testfit_low_u8(answered->reopens);
     failure->member_kind = answered->item_kind;
     failure->plan_reason = answered->reason;
     failure->member_ref = answered->subject;
