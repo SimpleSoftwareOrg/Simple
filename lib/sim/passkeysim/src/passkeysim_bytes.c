@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/bytes.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/sim/passkeysim/src/passkeysim_internal.h"
 
@@ -76,9 +77,8 @@ static void put_address_hash(core_buf_t *into, const passkeysim_call *call) {
 }
 
 static void put_flags_and_counter(core_buf_t *into, const passkeysim_call *call) {
-    uint32_t counter = call->key.counter;
-    const uint8_t bytes[] = {flags_of(call), counter >> 24, counter >> 16 & UINT8_MAX, counter >> 8 & UINT8_MAX,
-                             counter & UINT8_MAX};
+    uint8_t bytes[1 + sizeof(uint32_t)] = {flags_of(call)};
+    core_store_be32(bytes + 1, call->key.counter);
     core_buf_put(into, bytes, sizeof bytes);
 }
 

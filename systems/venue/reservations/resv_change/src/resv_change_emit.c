@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "systems/venue/reservations/resv_change/src/resv_change_glue.h"
 
 static const uint64_t fnv_offset = 0xcbf29ce484222325u;
@@ -10,13 +11,6 @@ static uint64_t fnv_step(uint64_t hash, const uint8_t *bytes, uint32_t count) {
     return hash;
 }
 
-static void put_big_endian(uint8_t *out, uint64_t value) {
-    for (int index = 7; index >= 0; index--) {
-        out[index] = value & 0xFFu;
-        value >>= 8;
-    }
-}
-
 void resv_change_booking_identity(resv_request *request) {
     uint8_t bytes[sizeof *request];
     uint64_t first;
@@ -25,8 +19,8 @@ void resv_change_booking_identity(resv_request *request) {
     memcpy(bytes, request, sizeof bytes);
     first = fnv_step(fnv_offset, bytes, sizeof bytes);
     second = fnv_step(first, bytes, sizeof bytes);
-    put_big_endian(request->resv, first);
-    put_big_endian(request->resv + 8, second);
+    core_store_be64(request->resv, first);
+    core_store_be64(request->resv + sizeof first, second);
     request->resv[6] = (request->resv[6] & 0x0Fu) | 0x80u;
     request->resv[8] = (request->resv[8] & 0x3Fu) | 0x80u;
 }

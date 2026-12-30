@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/rt/rawfile/src/rawfile_internal.h"
 
 static uint32_t put_begun_group(unsigned char *into, uint64_t value) {
@@ -9,7 +10,7 @@ static uint32_t put_begun_group(unsigned char *into, uint64_t value) {
     ev_bytes begun;
     uint32_t record_bytes;
     memset(body, 0, sizeof body);
-    rawfile_store16(body + 2, RAWFILE_IMPORT_BEGUN);
+    core_store_le16(body + 2, RAWFILE_IMPORT_BEGUN);
     begun.bytes = body;
     begun.len = sizeof body;
     begun.reserved = 0;
@@ -37,7 +38,7 @@ rawfile_rc rawfile_create(const rawfile_open_args *args, uint64_t *size) {
     if (result != RAWFILE_OK) return result;
     if (args->random.ops->fill(args->random.ctx, value, sizeof value) != PORTS_RANDOM_OK) return RAWFILE_IO;
     rawfile_header_build(image, args->group_max, value);
-    if (args->import) bytes += put_begun_group(image + bytes, rawfile_load64(value));
+    if (args->import) bytes += put_begun_group(image + bytes, core_load_le64(value));
     result = rawfile_rc_of(args->files.ops->replace(args->files.ctx, args->name, image, bytes, RAWFILE_FILE_MODE));
     if (result == RAWFILE_OK) *size = bytes;
     return result;

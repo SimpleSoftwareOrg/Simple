@@ -10,6 +10,7 @@ c_library(
     headers = ["fleetlist.h"],
     deps = [
         "//apps/fleet/app:app",
+        "//lib/base/core:core",
         "//lib/io/posix_fs:posix_fs",
         "//lib/mod/nodework/catalog:catalog",
         "//lib/rt/evcat:evcat",

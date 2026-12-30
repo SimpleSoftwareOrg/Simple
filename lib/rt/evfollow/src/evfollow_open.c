@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/rt/evfollow/src/evfollow_internal.h"
 
 static const unsigned char evfollow_magic[EVFOLLOW_MAGIC_BYTES] = {'S', 'I', 'M', 'P', 'L', 'E', 'E', 'V'};
@@ -20,21 +21,21 @@ static evfollow_rc open_checks(const evfollow_args *args) {
 }
 
 static bool header_sizes_valid(const unsigned char *header) {
-    uint32_t group_max = evfollow_load32(header + EVFOLLOW_HEADER_GROUP_MAX_AT);
-    if (evfollow_load32(header + EVFOLLOW_HEADER_VERSION_AT) != RAWFILE_VERSION) return false;
-    if (evfollow_load32(header + EVFOLLOW_HEADER_SIZE_AT) != RAWFILE_HEADER_BYTES) return false;
-    if (evfollow_load32(header + EVFOLLOW_HEADER_FRAME_AT) != RAWFILE_FRAME_BYTES) return false;
+    uint32_t group_max = core_load_le32(header + EVFOLLOW_HEADER_GROUP_MAX_AT);
+    if (core_load_le32(header + EVFOLLOW_HEADER_VERSION_AT) != RAWFILE_VERSION) return false;
+    if (core_load_le32(header + EVFOLLOW_HEADER_SIZE_AT) != RAWFILE_HEADER_BYTES) return false;
+    if (core_load_le32(header + EVFOLLOW_HEADER_FRAME_AT) != RAWFILE_FRAME_BYTES) return false;
     return group_max >= RAWFILE_MIN_GROUP_BYTES && group_max <= RAWFILE_MAX_GROUP_BYTES;
 }
 
 static bool header_valid(const unsigned char *header, uint32_t *group_max, uint64_t *file_value) {
     if (memcmp(header, evfollow_magic, sizeof evfollow_magic) != 0 || !header_sizes_valid(header)) return false;
     if (!evfollow_all_zero(header, EVFOLLOW_HEADER_ZERO_AT, EVFOLLOW_HEADER_CRC_AT)) return false;
-    if (evfollow_load32(header + EVFOLLOW_HEADER_CRC_AT) != rawfile_crc32c(header, EVFOLLOW_HEADER_CRC_AT)) {
+    if (core_load_le32(header + EVFOLLOW_HEADER_CRC_AT) != rawfile_crc32c(header, EVFOLLOW_HEADER_CRC_AT)) {
         return false;
     }
-    *group_max = evfollow_load32(header + EVFOLLOW_HEADER_GROUP_MAX_AT);
-    *file_value = evfollow_load64(header + EVFOLLOW_HEADER_VALUE_AT);
+    *group_max = core_load_le32(header + EVFOLLOW_HEADER_GROUP_MAX_AT);
+    *file_value = core_load_le64(header + EVFOLLOW_HEADER_VALUE_AT);
     return true;
 }
 
