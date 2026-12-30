@@ -9,6 +9,7 @@
 #include "apps/club/app/tests/club_life_google.h"
 #include "apps/club/app/tests/club_life_hands.h"
 #include "apps/club/app/tests/club_order_kit.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/posting/editorial/posting_values/posting_values.h"
 
 enum {
@@ -332,7 +333,7 @@ static void life_turn_to_the_last_page(const char *arguments) {
     const char *from = strstr(life_reply, "again with from=");
     for (uint32_t page = 0; page < LIFE_LIST_PAGES && from != NULL; page++) {
         (void)snprintf(next, sizeof next, "%s,\"from\":%lu", arguments, strtoul(from + strlen("again with from="), NULL, 10));
-        if (!club_life_call_once("posting", next)) return;
+        testfit_sure(club_life_call_once("posting", next) || life_reply[0] != '\0');
         from = strstr(life_reply, "again with from=");
     }
 }
