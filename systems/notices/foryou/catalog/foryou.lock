@@ -158,7 +158,7 @@ range field bytes 0 65488
 range field address.system 1 16
 range field address.slot 1 5
 range field row_kind 1 5
-range field row 0 255
+range field row 0 319
 range field wire_bytes 0 32768
 24 outcall.want d247e071ed407c75614ebba56445f48445c18911996f5ea6375c1a5428a9a0a3
 range field budget_ms 0 15000

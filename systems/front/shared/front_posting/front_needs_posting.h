@@ -1,7 +1,5 @@
-#ifndef SYSTEMS_FRONT_SYSTEM_FRONT_NEEDS_POSTING_H
-#define SYSTEMS_FRONT_SYSTEM_FRONT_NEEDS_POSTING_H
-
-#include "systems/front/system/front_needs.h"
+#ifndef SYSTEMS_FRONT_SHARED_FRONT_POSTING_FRONT_NEEDS_POSTING_H
+#define SYSTEMS_FRONT_SHARED_FRONT_POSTING_FRONT_NEEDS_POSTING_H
 
 static const may_need front_needs_posting[] = {
     {.action = "posting.waiting", .kind = MAY_OWN},

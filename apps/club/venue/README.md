@@ -103,7 +103,7 @@ the credentials file cannot add to it. Never put the name of a secret here.
 | `src/club_venue_owners.c` | the `CLUB_OWNERS` parser (`club_venue_owners`) |
 | `src/club_venue_image.c` | the `D1_IMAGE_BASE` parser (`club_venue_image_base`) |
 | `src/club_venue_identifiers.c` | `club_identifiers` |
-| `src/club_venue_settings.c` | the eight `make` functions and `club_settings` |
+| `src/club_venue_settings.c` | the eight `make` functions and `club_settings`; it holds no memory: a parsed setting stands on the stack, the D1 brands (776 bytes) in the payload of the job until they become the event |
 | `tests/club_venue_icash_test.c`, `_viva_test.c`, `_d1_test.c` | every format, edge and refusal by value |
 | `tests/club_venue_settings_test.c` | the rows, posting without a state, nothing posted for an equal state, refusal texts |
 | `tests/club_venue_identifiers_test.c` | the names of the list by value |
