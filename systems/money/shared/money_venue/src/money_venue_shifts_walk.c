@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/money/shared/money_venue/src/money_venue_part.h"
 
 static void item_of_row(const money_venue_shifts_scope *scope, const money_venue_row *row, money_venue_shifts_item *result) {
@@ -94,6 +95,6 @@ void money_venue_shifts_shift_of(const money_venue_shifts_scope *scope, const mo
     result->start_offset = item->start_offset;
     result->end_offset = item->end_offset;
     if (scope->state == MONEY_VENUE_STATE_ORPHAN) return;
-    result->start_utc = money_venue_shifts_clamped_add(scope->start_utc, 60 * (int64_t)item->start_offset);
-    result->end_utc = money_venue_shifts_clamped_add(scope->end_utc, 60 * (int64_t)item->end_offset);
+    result->start_utc = money_venue_shifts_clamped_add(scope->start_utc, CORE_SECONDS_PER_MINUTE * (int64_t)item->start_offset);
+    result->end_utc = money_venue_shifts_clamped_add(scope->end_utc, CORE_SECONDS_PER_MINUTE * (int64_t)item->end_offset);
 }

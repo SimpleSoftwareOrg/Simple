@@ -4,15 +4,17 @@
 #include "lib/ds/paceline/paceline.h"
 #include "lib/ds/paceline/src/paceline_internal.h"
 
+enum { APART_PPM = 100000, BACK_PPM = 80000, AHEAD_PPM = 100000, RESERVE_PPM = 50000, OPEN_HOURS = 6 };
+
 paceline_rule paceline_usual(void) {
     return (paceline_rule){
         .goal_ppm = PACELINE_WHOLE_PPM,
-        .apart_ppm = 100000,
-        .back_ppm = 80000,
-        .ahead_ppm = 100000,
-        .reserve_ppm = 50000,
+        .apart_ppm = APART_PPM,
+        .back_ppm = BACK_PPM,
+        .ahead_ppm = AHEAD_PPM,
+        .reserve_ppm = RESERVE_PPM,
         .apart_us = PACELINE_HOUR_US,
-        .open_us = 6 * PACELINE_HOUR_US,
+        .open_us = OPEN_HOURS * PACELINE_HOUR_US,
         .fresh_us = PACELINE_HOUR_US,
     };
 }

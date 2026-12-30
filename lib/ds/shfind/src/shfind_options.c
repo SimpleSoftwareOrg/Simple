@@ -69,6 +69,8 @@ static shfind_token read_letter(const shfind_run *run, shfind_reader *reader, co
     return (shfind_token){.kind = SHFIND_FLAG, .letter = letter};
 }
 
+enum { SHORTEST_OPTION = sizeof "-n" - 1 };
+
 shfind_token shfind_read(const shfind_run *run, shfind_reader *reader) {
     if (reader->index < run->call.count && !reader->plain && shfind_is(run->call.words[reader->index], "--")) {
         reader->plain = true;
@@ -76,7 +78,7 @@ shfind_token shfind_read(const shfind_run *run, shfind_reader *reader) {
     }
     if (reader->index >= run->call.count) return (shfind_token){0};
     core_str_t word = run->call.words[reader->index];
-    if (reader->plain || word.len < 2 || word.ptr[0] != '-') {
+    if (reader->plain || word.len < SHORTEST_OPTION || word.ptr[0] != '-') {
         reader->index++;
         return (shfind_token){.kind = SHFIND_WORD_GIVEN, .text = word};
     }

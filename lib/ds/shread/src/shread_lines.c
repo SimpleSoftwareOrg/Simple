@@ -2,7 +2,7 @@
 
 #include "lib/ds/shread/src/shread_internal.h"
 
-enum { NUMBERED = 1, NUMBER_WIDTH = 6, MARK_MOST = 6 };
+enum { NUMBERED = 1, NUMBER_WIDTH = 6, MARK_MOST = 6, MARK_SIGNS = sizeof "\\:" - 1 };
 
 bool shread_nl_ready(shread_run *run) {
     if (run->letter == '\0') {
@@ -56,7 +56,7 @@ void shread_cat_step(shread_run *run) {
 
 static bool is_page_mark(core_str_t rest) {
     size_t length = 0;
-    while (length + 1u < rest.len && length < MARK_MOST && rest.ptr[length] == '\\' && rest.ptr[length + 1u] == ':') length += 2u;
+    while (length + 1u < rest.len && length < MARK_MOST && rest.ptr[length] == '\\' && rest.ptr[length + 1u] == ':') length += MARK_SIGNS;
     return length != 0 && (length == rest.len || rest.ptr[length] == '\n');
 }
 

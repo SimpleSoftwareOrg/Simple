@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/fmt/httpdef/httpdef.h"
 #include "systems/inbox/sources/telegram_send/src/telegram_send_internal.h"
 
 static core_str_t telegram_send_body_of(const ev_view *view, const outcall_answered_blobs *event) {
@@ -102,13 +103,13 @@ static uint8_t telegram_send_http_class(uint32_t code, telegram_send_done_arg *d
         return code == TELEGRAM_SEND_HTTP_TOO_LARGE ? OUTCALL_OUTCOME_TOO_LARGE : OUTCALL_OUTCOME_REFUSED;
     }
     done_arg->unk_reason = SOURCES_SEND_UNK_BAD_ANSWER;
-    return code >= 500U && code <= 599U ? OUTCALL_OUTCOME_UNKNOWN : OUTCALL_OUTCOME_BAD_ANSWER;
+    return code >= HTTP_STATUS_SERVER_ERROR_FIRST && code <= HTTP_STATUS_LAST ? OUTCALL_OUTCOME_UNKNOWN : OUTCALL_OUTCOME_BAD_ANSWER;
 }
 
 static bool telegram_send_confirmed_ok(const outcall_answered_blobs *event,
                                        const telegram_send_json_doc *doc, bool parsed_ok) {
     if (!parsed_ok || event->status != TELEGRAM_SEND_HTTP_OK) return false;
-    return doc->ok_state == 1U && doc->result_kind == 1U && doc->has_message_id != 0U;
+    return doc->ok_state == TELEGRAM_SEND_SAID_OK && doc->result_kind == 1U && doc->has_message_id != 0U;
 }
 
 static void telegram_send_judge_body(const outcall_answered_blobs *event, const telegram_send_json_doc *doc,
@@ -122,7 +123,7 @@ static void telegram_send_judge_body(const outcall_answered_blobs *event, const 
         telegram_send_emit_parsed(out, event, &parsed);
         return;
     }
-    code = parsed_ok && doc->ok_state == 2U && doc->has_error_code != 0U
+    code = parsed_ok && doc->ok_state == TELEGRAM_SEND_SAID_NOT_OK && doc->has_error_code != 0U
                ? doc->error_code : (uint32_t)event->status;
     parsed.outcome = telegram_send_http_class(code, &parsed.done_arg);
     if (parsed.outcome == OUTCALL_OUTCOME_LIMITED) {

@@ -3,6 +3,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/hash.h"
 #include "lib/ds/checkrule/checkrule.h"
 
 enum { SURE = 1000000 };
@@ -10,19 +11,9 @@ enum { SURE = 1000000 };
 typedef enum { MUST_RUN, TRIES, STAYS_OUT } turn;
 
 static const uint64_t random_spacing = 0x9e3779b97f4a7c15u;
-static const uint64_t scramble_first = 0xbf58476d1ce4e5b9u;
-static const uint64_t scramble_second = 0x94d049bb133111ebu;
-
-static uint64_t scramble(uint64_t value) {
-    value ^= value >> 30;
-    value *= scramble_first;
-    value ^= value >> 27;
-    value *= scramble_second;
-    return value ^ (value >> 31);
-}
 
 static bool is_drawn(const checkpick_check *check, uint64_t random) {
-    uint64_t mixed = scramble(scramble(random + random_spacing) + check->number);
+    uint64_t mixed = core_mix64(core_mix64(random + random_spacing) + check->number);
     return mixed % CHECKRULE_EVERY_EDIT < check->share;
 }
 

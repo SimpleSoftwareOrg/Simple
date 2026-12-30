@@ -1,5 +1,6 @@
 #include <stddef.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/fmt/checkreport/src/checkreport_rules.h"
 #include "lib/fmt/sha256/sha256.h"
 
@@ -21,11 +22,9 @@ static void put_number(core_buf_t *into, uint64_t number, char after) {
 }
 
 static void put_hash(core_buf_t *into, const uint8_t hash[CHECKREPORT_HASH_BYTES], char after) {
-    static const char signs[] = "0123456789abcdef";
-    for (size_t place = 0; place < CHECKREPORT_HASH_BYTES; place++) {
-        core_buf_put_char(into, signs[hash[place] >> 4]);
-        core_buf_put_char(into, signs[hash[place] & 15u]);
-    }
+    char signs[CHECKREPORT_HASH_BYTES * CORE_HEX_SIGNS_OF_BYTE];
+    core_hex_write(signs, hash, CHECKREPORT_HASH_BYTES);
+    core_buf_put(into, signs, sizeof signs);
     core_buf_put_char(into, after);
 }
 

@@ -36,9 +36,10 @@ bool posting_page_say_changed_setup(posting_view_buf *buf, const posting_content
     static const char refused[] = " 0 54";
     uint8_t post_id[EDITORIAL_ID_BYTES];
     posting_view_buf words = {.data = buf->data + buf->used, .cap = buf->cap - buf->used};
-    if (len != 32u + sizeof refused - 1u || memcmp(line + 32u, refused, sizeof refused - 1u) != 0) return false;
-    if (!posting_fields_parse_hex((core_str_t){(const char *)line, 32u}, post_id, sizeof post_id)) return false;
-    posting_view_buf_plain(&words, (const char *)line, 32u);
+    if (len != POSTING_LINES_PERIOD_ID_SIGNS + sizeof refused - 1u) return false;
+    if (memcmp(line + POSTING_LINES_PERIOD_ID_SIGNS, refused, sizeof refused - 1u) != 0) return false;
+    if (!posting_fields_parse_hex((core_str_t){(const char *)line, POSTING_LINES_PERIOD_ID_SIGNS}, post_id, sizeof post_id)) return false;
+    posting_view_buf_plain(&words, (const char *)line, POSTING_LINES_PERIOD_ID_SIGNS);
     posting_view_buf_cstr(&words, " refused: ");
     if (!approval_words_on_its_own(&words, content, post_id)) return false;
     buf->used += words.used;

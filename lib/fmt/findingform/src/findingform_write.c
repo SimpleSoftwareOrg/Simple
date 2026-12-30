@@ -1,5 +1,6 @@
 #include <stddef.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/fmt/findingform/src/findingform_rules.h"
 
 static void put_word(core_buf_t *into, findingform_word word) {
@@ -13,10 +14,10 @@ static void put_text(core_buf_t *into, core_str_t text, char after) {
 }
 
 static void put_hex(core_buf_t *into, const uint8_t *bytes, size_t count, char after) {
-    static const char signs[] = "0123456789abcdef";
+    char pair[CORE_HEX_SIGNS_OF_BYTE];
     for (size_t place = 0; place < count; place++) {
-        core_buf_put_char(into, signs[bytes[place] >> 4u]);
-        core_buf_put_char(into, signs[bytes[place] & 15u]);
+        core_hex_write(pair, &bytes[place], 1);
+        core_buf_put(into, pair, sizeof pair);
     }
     core_buf_put_char(into, after);
 }

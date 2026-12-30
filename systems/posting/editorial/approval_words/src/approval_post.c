@@ -286,9 +286,10 @@ static bool say_withdrawn(posting_view_buf *buf, const approval_words_post *post
 }
 
 static void say_lead_and_body(posting_view_buf *buf, approval_words_case *item) {
-    if (core_str_starts_with(core_str_from_cstr(item->lead), core_str_from_cstr("online: "))) {
-        posting_view_buf_part(buf, POSTING_PART_ONLINE, "online: ");
-        item->lead += 8u;
+    static const char online[] = "online: ";
+    if (core_str_starts_with(core_str_from_cstr(item->lead), core_str_from_cstr(online))) {
+        posting_view_buf_part(buf, POSTING_PART_ONLINE, online);
+        item->lead += sizeof online - 1u;
     } else {
         posting_view_buf_part(buf, POSTING_PART_OTHER, "");
     }

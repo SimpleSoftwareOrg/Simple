@@ -2,8 +2,6 @@
 
 #include "lib/view/pressfields/src/pressfields_internal.h"
 
-enum { READ_CLEAN_BYTES = 1024, READ_KEY_ROOM = 8 };
-
 typedef struct read_typed {
     core_str_t text;
     bool sound;
@@ -69,16 +67,15 @@ static bool read_one(const pressfields_field *field, const pressfields_given *gi
     return found != FORM_FAULT;
 }
 
-__attribute__((noinline)) static bool read_member(const pressfields_field *field, const pressfields_given *given, core_buf_t *arguments, form_sentence *said) {
-    static char trial_bytes[READ_CLEAN_BYTES];
-    static char clean_bytes[READ_CLEAN_BYTES];
+__attribute__((noinline)) static bool read_member(const pressfields_field *field, const pressfields_given *given, core_buf_t *arguments,
+                                                  pressfields_work *work) {
     core_buf_t trial;
     core_buf_t clean;
     json_writer_t writer;
-    core_buf_start(&trial, trial_bytes, sizeof trial_bytes);
-    core_buf_start(&clean, clean_bytes, sizeof clean_bytes);
+    core_buf_start(&trial, work->trial, sizeof work->trial);
+    core_buf_start(&clean, work->clean, sizeof work->clean);
     json_w_start(&writer, &trial);
-    const pressfields_put put = {.writer = &writer, .clean = &clean, .said = said};
+    const pressfields_put put = {.writer = &writer, .clean = &clean, .said = &work->said};
     if (!read_one(field, given, &put)) return false;
     if (core_buf_len(&trial) == 0) return true;
     if (core_buf_len(arguments) > 1) core_buf_put_char(arguments, ',');
@@ -90,15 +87,14 @@ __attribute__((noinline)) static bool read_member(const pressfields_field *field
 }
 
 pressfields_rc pressfields_read(const pressfields *fields, const pressfields_given *given, core_buf_t *arguments, pressfields_faults *faults) {
-    static form_sentence said;
-    memset(faults, 0, sizeof *faults);
+    memset(faults, 0, offsetof(pressfields_faults, work));
     core_buf_truncate(arguments, 0);
     if (!read_known(fields, given)) return PRESSFIELDS_STRANGE;
     core_buf_put_char(arguments, '{');
     for (uint32_t index = 0; index < fields->count && index < PRESSFIELDS_MAX; index++) {
         const pressfields_field *field = &fields->rows[index];
         if (field->filled == PRESSFIELDS_SERVER || field->kind == PRESSFIELDS_NOT_HERE) continue;
-        if (!read_member(field, given, arguments, &said)) read_note(faults, field, &said);
+        if (!read_member(field, given, arguments, &faults->work)) read_note(faults, field, &faults->work.said);
     }
     core_buf_put_char(arguments, '}');
     if (faults->count > 0) return PRESSFIELDS_FAULTS;

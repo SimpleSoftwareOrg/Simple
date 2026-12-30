@@ -40,8 +40,8 @@ typedef struct swap_state {
 
 static bool write_group(const shtext_run *run, size_t group, swap_state *state) {
     const linematch_memory *matcher = run->call.matcher;
-    uint32_t begin = matcher->found[group * 2u];
-    uint32_t end = matcher->found[group * 2u + 1u];
+    uint32_t begin = matcher->found[group * LINEMATCH_MARKS_OF_GROUP];
+    uint32_t end = matcher->found[group * LINEMATCH_MARKS_OF_GROUP + 1u];
     if (begin == linematch_none || end == linematch_none) return true;
     return write_bytes(state->out, &state->length, shtext_part(run->editing.space, begin, end));
 }

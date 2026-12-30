@@ -2,6 +2,8 @@
 
 #include "systems/inbox/sources/reviews_send/src/reviews_send_internal.h"
 
+enum { BLOBS_RECIPIENT_AND_TEXT = 2 };
+
 static const char reviews_send_method[] = "PUT";
 static const char reviews_send_host[] = "mybusiness.googleapis.com";
 static const char reviews_send_type[] = "application/json";
@@ -60,7 +62,7 @@ static unsigned char *reviews_send_put_bytes(unsigned char *place, const void *b
 }
 
 static void reviews_send_fill_blobs(const reviews_send_item *item, outcall_request_blobs *fixed) {
-    fixed->blob_count = 2U;
+    fixed->blob_count = BLOBS_RECIPIENT_AND_TEXT;
     fixed->blob_encoding[0] = OUTCALL_BLOB_ENC_PATH_SEGMENT;
     fixed->blob_encoding[1] = OUTCALL_BLOB_ENC_JSON_STRING;
     fixed->blob_bytes[0] = item->recipient_blob_bytes;

@@ -6,7 +6,7 @@
 #include "lib/base/core/parse.h"
 #include "lib/fmt/testrows/src/testrows_internal.h"
 
-enum { FINDING_DEPTH = 3 };
+enum { FINDING_DEPTH = 3, REASON_SIGNS = 2 };
 
 typedef struct said_row {
     const char *word;
@@ -99,7 +99,7 @@ static void find_reason_place(testrows_scan *scan, core_str_t reason) {
     static const char sign[] = "first: ";
     size_t found = core_str_find(reason, core_str_from_cstr(sign));
     size_t length = sizeof sign - 1u;
-    for (uint32_t turn = 0; turn < 2u; turn++) {
+    for (uint32_t turn = 0; turn < REASON_SIGNS; turn++) {
         if (found != CORE_NPOS) {
             core_str_t word = testrows_first_word(testrows_behind(reason, found + length));
             word.len -= word.len > 0u && word.ptr[word.len - 1u] == ':' ? 1u : 0u;

@@ -38,9 +38,11 @@ static bool is_typed(uint32_t types, core_str_t name) {
     return false;
 }
 
+enum { THIS_FOLDER = sizeof "./" - 1 };
+
 static core_str_t without_place(const shfind_run *run, core_str_t path) {
     core_str_t place = run->call.place;
-    if (core_str_starts_with(path, core_str_from_cstr("./"))) return shfind_behind(path, 2);
+    if (core_str_starts_with(path, core_str_from_cstr("./"))) return shfind_behind(path, THIS_FOLDER);
     if (place.len == 0 || !core_str_starts_with(path, place)) return path;
     path = shfind_behind(path, place.len);
     return path.len != 0 && path.ptr[0] == '/' ? shfind_behind(path, 1) : path;

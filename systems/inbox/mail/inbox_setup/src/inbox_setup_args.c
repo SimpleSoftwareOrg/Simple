@@ -1,5 +1,6 @@
 #include <string.h>
 #include "lib/base/core/hex.h"
+#include "lib/base/core/units.h"
 #include "lib/view/rows/rows.h"
 
 #include "systems/inbox/mail/inbox_setup/src/inbox_setup_internal.h"
@@ -28,33 +29,8 @@ bool inbox_setup_narrow_u32(uint64_t value, uint32_t *target) {
     return true;
 }
 
-static bool inbox_setup_hex_nibble(uint8_t byte, uint8_t *target) {
-    static const char digits[] = "0123456789abcdef";
-    for (uint8_t value = 0; value < 16U; value++) {
-        if (byte == (uint8_t)digits[value]) {
-            *target = value;
-            return true;
-        }
-    }
-    return false;
-}
-
 bool inbox_setup_parse_hex(core_str_t text, uint8_t *target, size_t byte_count) {
-    if (text.ptr == NULL || text.len != byte_count * 2U) return false;
-    for (size_t index = 0; index < byte_count; index++) {
-        uint8_t high = 0;
-        uint8_t low = 0;
-        uint8_t first = 0;
-        uint8_t second = 0;
-        uint32_t combined;
-        memcpy(&first, text.ptr + index * 2U, 1U);
-        memcpy(&second, text.ptr + index * 2U + 1U, 1U);
-        if (!inbox_setup_hex_nibble(first, &high) || !inbox_setup_hex_nibble(second, &low)) return false;
-        combined = ((uint32_t)high << 4U) | (uint32_t)low;
-        if (combined > UINT8_MAX) return false;
-        memcpy(&target[index], &combined, 1U);
-    }
-    return !inbox_setup_all_zero(target, byte_count);
+    return core_hex_read(target, text, byte_count) && !inbox_setup_all_zero(target, byte_count);
 }
 
 bool inbox_setup_read_hex_req(const inbox_setup_run *run, const char *name, uint8_t *target, size_t count) {
@@ -131,8 +107,8 @@ void inbox_setup_put_u64(inbox_setup_writer *writer, uint64_t value) {
     }
     while (value > 0U && pos > 0U) {
         pos -= 1U;
-        digits[pos] = decimal[value % 10U];
-        value /= 10U;
+        digits[pos] = decimal[value % CORE_DECIMAL_BASE];
+        value /= CORE_DECIMAL_BASE;
     }
     inbox_setup_put_bytes(writer, digits + pos, sizeof digits - pos);
 }
@@ -146,18 +122,19 @@ void inbox_setup_put_hex(inbox_setup_writer *writer, const uint8_t *bytes, size_
 }
 
 static unsigned char *inbox_setup_call_tail(const inbox_setup_run *run, const call_reply *call, uint32_t len) {
-    static const unsigned char head[4] = {ROWS_TAG_ROW, 0, 0, ROWS_TAG_LITERAL};
+    static const unsigned char head[] = {ROWS_TAG_ROW, 0, 0, ROWS_TAG_LITERAL};
+    enum { FLAT_HEAD_BYTES = sizeof head + sizeof(uint16_t) };
     call_reply fixed = *call;
     unsigned char *tail;
     uint16_t len16 = 0;
-    if (len > CALL_REPLY_MAX - 6U) return NULL;
+    if (len > CALL_REPLY_MAX - FLAT_HEAD_BYTES) return NULL;
     memcpy(&len16, &len, sizeof len16);
-    fixed.bytes = len + 6U;
-    tail = inbox_setup_emit_call_reply(run->out, &fixed, len + 6U);
+    fixed.bytes = len + FLAT_HEAD_BYTES;
+    tail = inbox_setup_emit_call_reply(run->out, &fixed, len + FLAT_HEAD_BYTES);
     if (tail == NULL) return NULL;
     memcpy(tail, head, sizeof head);
-    memcpy(tail + 4, &len16, sizeof len16);
-    return tail + 6U;
+    memcpy(tail + sizeof head, &len16, sizeof len16);
+    return tail + FLAT_HEAD_BYTES;
 }
 
 void inbox_setup_reply(const inbox_setup_run *run, const char *text, uint8_t is_error, uint8_t audit_outcome) {

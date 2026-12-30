@@ -6,7 +6,7 @@
 #include "lib/view/argnum/argnum.h"
 #include "systems/money/money/costs_enter/src/costs_enter_part.h"
 
-enum { COSTS_ENTER_HUNDREDTHS_PER_QUARTER = 25 };
+enum { COSTS_ENTER_HUNDREDTHS_OF_ONE = 100, COSTS_ENTER_HUNDREDTHS_PER_QUARTER = COSTS_ENTER_HUNDREDTHS_OF_ONE / MONEY_COSTS_QUARTERS };
 
 static bool failing(const costs_enter_call *call) {
     return args_failing(call->work.input->reader);
@@ -77,7 +77,7 @@ static bool read_number(costs_enter_call *call) {
     int64_t hundredths = 0;
     if (!given(call, "number")) return true;
     if (!costs_ask_hundredths(&call->work, "number",
-                              (int64_t)(MONEY_COSTS_NUMBER_MAX / MONEY_COSTS_QUARTERS) * 100, &hundredths))
+                              (int64_t)(MONEY_COSTS_NUMBER_MAX / MONEY_COSTS_QUARTERS) * COSTS_ENTER_HUNDREDTHS_OF_ONE, &hundredths))
         return false;
     if (hundredths % COSTS_ENTER_HUNDREDTHS_PER_QUARTER != 0) return fail(call, "number: whole quarters, such as 2.5.");
     call->said.number = ((hundredths / COSTS_ENTER_HUNDREDTHS_PER_QUARTER) & UINT32_MAX);

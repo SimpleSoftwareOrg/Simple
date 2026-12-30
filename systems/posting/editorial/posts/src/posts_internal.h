@@ -11,6 +11,8 @@
 #include "systems/posting/editorial/editorial_rules/rules.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
+enum { POSTS_NOTE_RESERVED_BYTES = 4 };
+
 typedef struct posts_scratch {
     posts_draft_req draft_req;
     editorial_post_drafted draft_fact;
