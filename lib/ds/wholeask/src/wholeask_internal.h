@@ -15,7 +15,7 @@ __attribute__((warn_unused_result)) uint32_t wholeask_mode_count(uint32_t modes)
 __attribute__((warn_unused_result)) bool wholeask_is_whole(const buildask_question *question);
 void wholeask_sort(uint64_t *values, uint32_t count);
 void wholeask_fill(const wholeask_case *given, wholeask_room *room);
-__attribute__((warn_unused_result)) uint64_t wholeask_deal(const wholeask_case *given, uint32_t parts, wholeask_room *room);
+void wholeask_deal(const wholeask_case *given, uint32_t parts, wholeask_room *room, uint64_t *longest_ms);
 __attribute__((warn_unused_result)) bool wholeask_counts(buildask_judged judged);
 void wholeask_sum(const wholeask_answers *answers, const buildask_judged *judged, uint32_t parts, buildask_answer *into);
 

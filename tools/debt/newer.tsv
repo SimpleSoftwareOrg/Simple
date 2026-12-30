@@ -21,7 +21,6 @@
 1	0	discarded-result	//lib/drv/socket:socket	lib/drv/socket/src/socket_accept.c	plis_wait_some	{}
 2	0	discarded-result	//lib/drv/tailcopy:tailcopy	lib/drv/tailcopy/src/tailcopy.c	tailcopy_out	{}
 1	0	discarded-result	//lib/drv/verstore:verstore	lib/drv/verstore/src/verstore.c	verstore_settle	{}
-1	0	discarded-result	//lib/ds/wholeask:wholeask	lib/ds/wholeask/src/wholeask_split.c	wholeask_deal	{}
 1	0	discarded-result	//lib/fmt/cred:cred	lib/fmt/cred/src/cred_index.c	cred_index_order	{}
 1	0	discarded-result	//lib/fmt/cred:cred	lib/fmt/cred/src/cred_index.c	cred_index_search	{}
 1	0	discarded-result	//lib/fmt/testrows:testrows	lib/fmt/testrows/src/testrows_report.c	testrows_keep	{}
@@ -753,8 +752,6 @@
 1	2	magic-literal	//lib/ds/treerows:treerows	lib/ds/treerows/src/treerows_table.c		{}
 1	2	magic-literal	//lib/ds/verbook:verbook	lib/ds/verbook/src/verbook_freeze.c		{}
 1	1800	magic-literal	//lib/ds/waitrule:waitrule	lib/ds/waitrule/src/waitrule.c		{}
-1	2	magic-literal	//lib/ds/wholeask:wholeask	lib/ds/wholeask/src/wholeask_deal.c		{}
-3	2	magic-literal	//lib/ds/wholeask:wholeask	lib/ds/wholeask/src/wholeask_sort.c		{}
 1	2	magic-literal	//lib/fmt/buildask:buildask	lib/fmt/buildask/src/buildask_judge.c		{}
 1	2	magic-literal	//lib/fmt/buildask:buildask	lib/fmt/buildask/src/buildask_question.c		{}
 38	7	magic-literal	//lib/fmt/jpegwrite:jpegwrite	lib/fmt/jpegwrite/src/jpegwrite_dct.c		{}
