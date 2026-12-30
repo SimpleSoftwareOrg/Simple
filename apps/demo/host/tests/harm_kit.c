@@ -18,10 +18,12 @@
 #include "lib/drv/rootsetup/rootsetup.h"
 
 enum { COUNTERS = 64, ASKED_MOST = 20000, PATH_BYTES = 2000, NOTE_BYTES = 1024 };
+enum { STEPS_A_REQUEST = 24, LOOKS_MOST = 40 };
 enum { SPREAD = 1327217885, PAUSE_US = 1000, ANSWER_ONCE = 1, DECIMAL = 10 };
 
 typedef struct client_seen {
     volatile bool over;
+    volatile uint32_t steps;
     uint32_t asked;
     uint32_t twice;
     uint32_t sent[COUNTERS];
@@ -52,8 +54,16 @@ static void ask_once(void) {
     if (times(answer.text, "HTTP/1.1 ") > ANSWER_ONCE) seen->twice++;
 }
 
+static void wait_for_steps(void) {
+    if (seen->steps == 0) return;
+    for (uint32_t look = 0; look < LOOKS_MOST && !seen->over && seen->steps / STEPS_A_REQUEST < seen->asked; look++) life_pause(PAUSE_US);
+}
+
 static void ask_until_over(void) {
-    while (!seen->over && seen->asked < ASKED_MOST) ask_once();
+    while (!seen->over && seen->asked < ASKED_MOST) {
+        wait_for_steps();
+        ask_once();
+    }
     _exit(0);
 }
 
@@ -264,6 +274,7 @@ const char *harm_at(steps_order order, steps_seen *steps) {
     if (!life_restore()) return "the files before were not laid out";
     process = life_start_traced();
     if (process < 0 || !harm_client_begins()) return "it did not start";
+    order.counted = &seen->steps;
     *steps = steps_follow(process, order);
     if (!steps->ended || !harm_client_ends()) return "it was not followed to its end";
     if (!is_stopped_well(&order, steps) || !is_ended_well_by_the_disk(&order, steps)) return problem;
