@@ -138,33 +138,31 @@ static approval_words_case case_of(const approval_words_post *post, posting_cont
     return item;
 }
 
-static bool refuse_case(posting_view_buf *buf, const approval_words_post *post, approval_words_case *item,
-                        const posting_content_approval *found) {
-    if (is_left_to_a_person(post, found) && (item->why == POSTING_APPROVAL_OK || waits_for_its_event(found))) {
-        posting_view_buf_cstr(buf, item->lead);
+static bool refuse_case(posting_view_buf *buf, const approval_words_post *post, const approval_words_case *said,
+                        posting_content_approval *found) {
+    approval_words_case item = case_of(post, found);
+    item.lead = said->lead;
+    item.all_quiet = said->all_quiet;
+    if (is_left_to_a_person(post, found) && (item.why == POSTING_APPROVAL_OK || waits_for_its_event(found))) {
+        posting_view_buf_cstr(buf, item.lead);
         approval_words_put_left(buf, post->next.hold);
         posting_view_buf_cstr(buf, ". Change the message there by hand, then do what `alerts` says. To end it now, call withdraw.");
         return true;
     }
-    approval_words_say(buf, item);
-    return item->why != POSTING_APPROVAL_OK;
+    approval_words_say(buf, &item);
+    return item.why != POSTING_APPROVAL_OK;
 }
 
 __attribute__((noinline)) bool approval_words_refuse(posting_view_buf *buf, const approval_words_post *post, const char *lead,
                                                     posting_content_approval *found) {
-    approval_words_case item = case_of(post, found);
-    item.lead = lead;
-    return refuse_case(buf, post, &item, found);
+    return refuse_case(buf, post, &(approval_words_case){.lead = lead}, found);
 }
 
-__attribute__((noinline)) bool approval_words_refuse_quiet(posting_view_buf *buf, const approval_words_post *post, const char *lead,
-                                                           posting_content_approval *found) {
+__attribute__((noinline)) bool approval_words_refuse_sending(posting_view_buf *buf, const approval_words_post *post,
+                                                             const approval_words_case *said, posting_content_approval *found) {
     approval_words_post sending = *post;
     sending.for_send = post->state == EDITORIAL_POST_APPROVED_STATE || post->state == EDITORIAL_POST_SCHEDULED_STATE ? 1u : 0u;
-    approval_words_case item = case_of(&sending, found);
-    item.lead = lead;
-    item.all_quiet = 1u;
-    return refuse_case(buf, &sending, &item, found);
+    return refuse_case(buf, &sending, said, found);
 }
 
 bool approval_words_event_hidden(const approval_words_post *post) {
@@ -364,15 +362,6 @@ void approval_words_show_rest(posting_view_buf *buf, const approval_words_post *
     say_state(buf, post, &found, all_quiet);
 }
 
-void approval_words_show(posting_view_buf *buf, const approval_words_post *post, core_str_t text) {
-    approval_words_show_quiet(buf, post, text, false);
-}
-
-void approval_words_show_quiet(posting_view_buf *buf, const approval_words_post *post, core_str_t text, bool all_quiet) {
-    (void)approval_words_show_top(buf, post, text);
-    approval_words_show_rest(buf, post, all_quiet);
-}
-
 void approval_words_moved_button(posting_view_buf *buf, const posting_content_state *content,
                                  const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     posting_content_approval found;
@@ -387,6 +376,6 @@ bool approval_words_refuse_stale_reject(posting_view_buf *buf, const approval_wo
     if (found->phase != POSTING_PHASE_OVER && found->phase != POSTING_PHASE_BEGUN &&
         found->event_why != POSTING_APPROVAL_EVENT_NOT_PUBLIC && found->without_number == 0u &&
         !approval_words_call_without_number(post->content, post->post_id)) return false;
-    if (all_quiet) return approval_words_refuse_quiet(buf, post, "Not rejected: ", found);
+    if (all_quiet) return approval_words_refuse_sending(buf, post, &(approval_words_case){.lead = "Not rejected: ", .all_quiet = 1u}, found);
     return approval_words_refuse(buf, post, "Not rejected: ", found);
 }

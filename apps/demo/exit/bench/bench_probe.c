@@ -58,7 +58,7 @@ static bool probe_calls(core_str_t name) {
     return true;
 }
 
-int bench_sync_probe(const char *directory) {
+int32_t bench_sync_probe(const char *directory) {
     core_str_t name = {.ptr = PROBE_NAME, .len = sizeof PROBE_NAME - 1u};
     bool done;
     bool removed;
@@ -92,7 +92,7 @@ static void print_refold(uint32_t asks) {
            bytes > 0 ? nanoseconds * BYTES_PER_MIB / bytes : 0.0);
 }
 
-int bench_refold(const char *directory, uint32_t asks) {
+int32_t bench_refold(const char *directory, uint32_t asks) {
     core_str_t name = demo_load_file_name();
     evhost_config config;
     bool done;

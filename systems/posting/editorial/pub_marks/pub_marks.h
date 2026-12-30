@@ -87,7 +87,7 @@ __attribute__((warn_unused_result)) uint8_t pub_marks_missing_kind(const pub_mar
 __attribute__((warn_unused_result)) const char *pub_marks_pub_word(const pub_marks_books *books, const publications_channel_view *item);
 __attribute__((warn_unused_result)) bool pub_marks_put_gone(posting_view_buf *buf, const pub_marks_books *books, const posting_content_state *content,
                                                             const publications_record *rec);
-__attribute__((warn_unused_result)) bool pub_marks_put_seen(posting_view_buf *buf, const pub_marks_state *marks, const posting_content_state *content,
+void pub_marks_put_seen(posting_view_buf *buf, const pub_marks_state *marks, const posting_content_state *content,
                                                             const publications_record *rec);
 void pub_marks_put_left(posting_view_buf *buf, const pub_marks_books *books, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 

@@ -42,7 +42,6 @@ enum {
 enum {
     RESERVATIONS_VIEW_LIST_CAP = 64,
     RESERVATIONS_VIEW_HISTORY_CAP = 32,
-    RESERVATIONS_VIEW_EVENTS_CAP = 8,
     RESERVATIONS_VIEW_VIEWS_CAP = RESV_RECORDS_CAP + RESV_ENTRIES_CAP,
     RESERVATIONS_VIEW_TEXT_BUDGET = 24000,
     RESERVATIONS_VIEW_CLOSING_RESERVE = 200
@@ -50,11 +49,10 @@ enum {
 
 typedef struct reservations_view_scratch {
     resv_view_row views[RESERVATIONS_VIEW_VIEWS_CAP];
-    const venue_calendar_entry *events[RESERVATIONS_VIEW_EVENTS_CAP];
     const resv_entry *history[RESV_ENTRIES_CAP];
 } reservations_view_scratch;
 
-_Static_assert(sizeof(reservations_view_scratch) == 223296, "the view scratch is 223,296 bytes");
+_Static_assert(sizeof(reservations_view_scratch) == 223232, "the view scratch is 223,232 bytes");
 
 extern const ev_module reservations_view_module;
 

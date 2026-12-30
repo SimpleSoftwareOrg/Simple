@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/rt/evplan/evplan.h"
+#include "rt/require.h"
 #include "systems/posting/channels/gbp/tests/gbp_request_bench.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/foreign/posting_foreign.h"
@@ -308,8 +309,8 @@ void gbp_bench_move_place(void) {
 
 static void seed_sent_place(bool is_approved_held) {
     const posting_content_post *post = &bench_pc_state.posts[0];
-    if (is_approved_held) (void)posting_content_kit_approve_held(&bench_pc_state, post->post_id);
-    else (void)posting_content_kit_rule(&bench_pc_state, GBP_CHANNEL_SLOT, post->lang);
+    if (is_approved_held) rigor_require(posting_content_kit_approve_held(&bench_pc_state, post->post_id));
+    else rigor_require(posting_content_kit_rule(&bench_pc_state, GBP_CHANNEL_SLOT, post->lang));
     posting_content_kit_sent_here(&bench_pc_state);
 }
 
@@ -367,7 +368,7 @@ void gbp_bench_pictures(uint8_t count, const char *url) {
     bench_pc_state.has_image_base = 1u;
     bench_pc_state.image_base_bytes = sizeof base - 1u;
     memcpy(bench_pc_state.image_base, base, sizeof base - 1u);
-    (void)posting_content_kit_approve_held(&bench_pc_state, post->post_id);
+    rigor_require(posting_content_kit_approve_held(&bench_pc_state, post->post_id));
 }
 
 void gbp_bench_bare(void) {
@@ -376,7 +377,7 @@ void gbp_bench_bare(void) {
     channel->desc.channel = GBP_CHANNEL_SLOT;
     channel->desc.service = POSTING_CONTENT_SERVICE_WITH_EVENT;
     bench_pc_state.places.forms[0] = (posting_route_form){.route_id = 1u, .channel = GBP_CHANNEL_SLOT, .enabled = 1u};
-    (void)posting_content_kit_approve_held(&bench_pc_state, bench_pc_state.posts[0].post_id);
+    rigor_require(posting_content_kit_approve_held(&bench_pc_state, bench_pc_state.posts[0].post_id));
 }
 
 void gbp_bench_link(const char *base, const char *slug) {
@@ -393,7 +394,7 @@ void gbp_bench_link(const char *base, const char *slug) {
     ids->items[ids->count].len = bench_u8(base_len);
     memcpy(ids->items[ids->count].value, base, base_len);
     ids->count = bench_u8((size_t)ids->count + 1u);
-    (void)posting_content_kit_approve_held(&bench_pc_state, bench_pc_state.posts[0].post_id);
+    rigor_require(posting_content_kit_approve_held(&bench_pc_state, bench_pc_state.posts[0].post_id));
 }
 
 void gbp_bench_set_now_us(int64_t now_us) {

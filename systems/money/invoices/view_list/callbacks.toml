@@ -1,0 +1,4 @@
+[module."//systems/money/invoices/view_list:bench"]
+callbacks = [
+    "ev_fold.fold",
+]

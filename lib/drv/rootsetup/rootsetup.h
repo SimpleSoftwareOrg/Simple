@@ -23,6 +23,7 @@
 #include "lib/drv/rootsetup/rootkeypage.h"
 #include "lib/drv/rootsetup/rootkeystore.h"
 #include "lib/drv/rootsetup/rootsetting.h"
+#include "lib/drv/rootsetup/rootwatch.h"
 #include "lib/drv/rootslots/rootslots.h"
 #include "lib/drv/secrets/secrets.h"
 #include "lib/drv/socket/socket.h"
@@ -244,6 +245,18 @@ typedef struct root_times {
     uint8_t reserved[5];
 } root_times;
 
+typedef struct root_watch {
+    const root_watch_plan *plan;
+    drv_inlet inlet;
+    uint64_t looked_ms;
+    bool again;
+    bool blind;
+    uint8_t reserved[6];
+    unsigned char held[ROOT_WATCH_BYTES];
+    _Alignas(8) unsigned char payload[ROOT_WATCH_BYTES];
+    _Alignas(ROOT_WATCH_ROOM_ALIGN) unsigned char room[ROOT_WATCH_ROOM_BYTES];
+} root_watch;
+
 struct root_memory;
 
 typedef struct root_crew {
@@ -267,6 +280,7 @@ typedef struct root_memory {
     root_vault vault;
     root_pages pages;
     root_times times;
+    root_watch watch;
     root_console console;
     root_crew crew;
     root_counter counter;

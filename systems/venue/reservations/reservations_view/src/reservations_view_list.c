@@ -16,12 +16,22 @@ static void reservations_view_list_event(rows *builder, const reservations_view_
     reservations_view_put_closing(&walk, total);
 }
 
-static uint64_t reservations_view_night_total(const reservations_view_subject *subject, size_t count, bool with_cancelled) {
-    uint64_t total = 0;
-    for (size_t index = 0; index < count; index++) {
-        total += reservations_view_event_total(subject, subject->scratch->events[index]->core.event_id, with_cancelled);
+typedef struct reservations_view_night {
+    uint64_t total;
+    size_t events;
+} reservations_view_night;
+
+static const venue_calendar_entry *reservations_view_next(const reservations_view_subject *subject, const venue_calendar_entry *previous) {
+    return venue_calendar_night_next(subject->calendar, subject->answered->night, previous);
+}
+
+static reservations_view_night reservations_view_night_of(const reservations_view_subject *subject, bool with_cancelled) {
+    reservations_view_night night = {.total = 0};
+    for (const venue_calendar_entry *event = reservations_view_next(subject, NULL); event != NULL; event = reservations_view_next(subject, event)) {
+        night.total += reservations_view_event_total(subject, event->core.event_id, with_cancelled);
+        night.events++;
     }
-    return total;
+    return night;
 }
 
 static void reservations_view_night_head(rows *builder, const reservations_view_subject *subject, uint64_t total, size_t count) {
@@ -41,15 +51,10 @@ static void reservations_view_no_events(rows *builder, int32_t night) {
     rows_literal(builder, ".\n");
 }
 
-static size_t reservations_view_night_events(const reservations_view_subject *subject) {
-    return venue_calendar_events_on_night(subject->calendar, subject->answered->night, subject->scratch->events,
-                                          RESERVATIONS_VIEW_EVENTS_CAP);
-}
-
 uint64_t reservations_view_list_total(const reservations_view_subject *subject) {
     bool with_cancelled = subject->answered->include_cancelled != 0;
     if (subject->answered->target == RESERVATIONS_TARGET_NIGHT) {
-        return reservations_view_night_total(subject, reservations_view_night_events(subject), with_cancelled);
+        return reservations_view_night_of(subject, with_cancelled).total;
     }
     return reservations_view_event_total(subject, subject->answered->event, with_cancelled);
 }
@@ -70,17 +75,16 @@ bool reservations_view_offset_fits(const reservations_view_subject *subject) {
 
 static void reservations_view_list_night(rows *builder, const reservations_view_subject *subject) {
     reservations_view_walk walk = reservations_view_start(builder, subject);
-    size_t count = reservations_view_night_events(subject);
-    uint64_t total = reservations_view_night_total(subject, count, walk.with_cancelled);
-    if (count == 0) {
+    reservations_view_night night = reservations_view_night_of(subject, walk.with_cancelled);
+    if (night.events == 0) {
         reservations_view_no_events(builder, subject->answered->night);
         return;
     }
-    reservations_view_night_head(builder, subject, total, count);
-    for (size_t index = 0; index < count; index++) {
-        reservations_view_walk_event(&walk, subject->scratch->events[index]->core.event_id);
+    reservations_view_night_head(builder, subject, night.total, night.events);
+    for (const venue_calendar_entry *event = reservations_view_next(subject, NULL); event != NULL; event = reservations_view_next(subject, event)) {
+        reservations_view_walk_event(&walk, event->core.event_id);
     }
-    reservations_view_put_closing(&walk, total);
+    reservations_view_put_closing(&walk, night.total);
 }
 
 void reservations_view_fill_list(rows *builder, const void *subject) {
@@ -94,5 +98,5 @@ void reservations_view_fill_list(rows *builder, const void *subject) {
 
 void reservations_view_fill_get(rows *builder, const void *subject) {
     const reservations_view_subject *view_subject = subject;
-    (void)reservations_view_put_block(builder, view_subject, view_subject->answered->reservation);
+    reservations_view_put_block(builder, view_subject, view_subject->answered->reservation);
 }

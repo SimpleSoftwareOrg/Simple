@@ -156,8 +156,8 @@ static void cut_declare_rows(void) {
     }
 }
 
-const ev_system *rig_front(void) {
-    if (cut_front.name != NULL) return &cut_front;
+static void rig_cut_front(void) {
+    if (cut_front.name != NULL) return;
     memcpy(cut_instances, front_system.subsystems[0].instances, sizeof cut_instances);
     memcpy(cut_subsystems, front_system.subsystems, sizeof cut_subsystems);
     cut_instances[RIG_SERVE_INSTANCE].bind_count = FRONT_LEGACY_SERVE_BINDS;
@@ -165,11 +165,15 @@ const ev_system *rig_front(void) {
     cut_subsystems[0].instances = cut_instances;
     cut_front = front_system;
     cut_front.subsystems = cut_subsystems;
+}
+
+const ev_system *rig_front(void) {
+    rig_cut_front();
     return &cut_front;
 }
 
 const ev_application *rig_app(void) {
-    (void)rig_front();
+    rig_cut_front();
     return &rig_application;
 }
 

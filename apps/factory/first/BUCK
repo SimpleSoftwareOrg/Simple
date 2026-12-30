@@ -30,6 +30,7 @@ c_library(
     deps = [
         "//lib/base/core:core",
         "//lib/fmt/said:said",
+        "//lib/sim/testfit:testfit",
     ],
     exported_deps = [
         ":first",

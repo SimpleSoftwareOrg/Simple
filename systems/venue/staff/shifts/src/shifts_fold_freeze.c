@@ -33,7 +33,10 @@ static uint8_t keep_shown_rows(const shifts_scope *scope, shifts_entry *entry) {
     shifts_item item;
     uint8_t kept = 0;
     for (uint8_t index = 0; index < entry->n_rows && index < SHIFTS_PER_EVENT; index++) {
-        if (shifts_classify(scope, &entry->row[index], &item)) entry->row[kept++] = frozen_row(&item);
+        if (shifts_classify(scope, &entry->row[index], &item)) {
+            entry->row[kept] = frozen_row(&item);
+            kept++;
+        }
     }
     return kept;
 }
@@ -44,7 +47,8 @@ static uint8_t add_open_heads(const shifts_scope *scope, shifts_entry *entry, ui
          head++) {
         if (head >= CORE_BITS_OF_16 || (open & (1u << head)) == 0 || !shifts_head_at(scope->defaults, head, &item)) continue;
         item.pay_cents = shifts_position_pay(scope->roster, item.position);
-        entry->row[kept++] = frozen_row(&item);
+        entry->row[kept] = frozen_row(&item);
+        kept++;
     }
     return kept;
 }

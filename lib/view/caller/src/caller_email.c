@@ -1,10 +1,13 @@
 #include <stddef.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/mod/caller/catalog/caller_catalog.h"
 #include "lib/view/caller/src/caller_internal.h"
 
 static char lower_ascii(char letter) {
-    return letter >= 'A' && letter <= 'Z' ? (letter - 'A' + 'a') & INT8_MAX : letter;
+    unsigned char byte = (unsigned char)letter;
+    if (core_ascii_capital(byte)) return (byte - 'A' + 'a') & INT8_MAX;
+    return letter;
 }
 
 bool caller_email_equal(core_str_t left, core_str_t right) {

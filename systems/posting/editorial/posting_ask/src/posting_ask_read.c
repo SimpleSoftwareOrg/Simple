@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 
 void posting_ask_do_waiting(const posting_ask_run *run) {
@@ -42,7 +43,7 @@ void posting_ask_do_where(const posting_ask_run *run) {
     }
     found = posts_for_event(run->facts.posts, event_id, NULL, 0);
     if (found == 0) { posting_ask_refuse(run, NULL, POSTING_OUTCOME_NOT_FOUND, POSTING_REASON_EVENT_NOT_FOUND); return; }
-    if (!posting_values_narrow_u16(found > UINT16_MAX ? UINT16_MAX : found, &shown)) return;
+    if (!core_narrow_u16(found > UINT16_MAX ? UINT16_MAX : found, &shown)) return;
     spec = (posting_ask_answer_spec){.event_id = event_id, .count = shown,
                                      .outcome = POSTING_OUTCOME_OK, .audit_outcome = POSTING_AUDIT_ALLOWED};
     posting_ask_emit_reply(run, &spec);

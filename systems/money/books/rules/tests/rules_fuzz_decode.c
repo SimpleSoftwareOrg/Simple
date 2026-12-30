@@ -24,7 +24,10 @@ void rules_fuzz_require(bool holds) {
 }
 
 uint8_t fuzz_take(fuzz_reader *reader) {
-    return reader->position < reader->size ? reader->data[reader->position++] : 0;
+    if (reader->position >= reader->size) return 0;
+    uint8_t value = reader->data[reader->position];
+    reader->position++;
+    return value;
 }
 
 static int64_t fuzz_cents(uint8_t byte) {

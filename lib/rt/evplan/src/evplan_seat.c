@@ -44,7 +44,7 @@ uint16_t evplan_seat_count(const ev_system *system) {
     for (uint16_t index = 0; index < EV_MAX_SUBSYSTEMS; index++) {
         const ev_subsystem *subsystem = subsystem_decl(system, index);
         if (subsystem == NULL) break;
-        count = (uint16_t)(count + instances_of(subsystem));
+        count += instances_of(subsystem);
     }
     return count;
 }
@@ -60,7 +60,7 @@ static bool seat_in_subsystems(const ev_system *system, uint16_t *left, evplan_s
             seat->scope = subsystem->catalog == NULL ? 0 : subsystem->catalog->scope;
             return true;
         }
-        *left = (uint16_t)(*left - instances_of(subsystem));
+        *left -= instances_of(subsystem);
     }
     return false;
 }

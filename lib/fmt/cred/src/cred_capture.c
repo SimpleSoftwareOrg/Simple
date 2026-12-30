@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/base/core/narrow.h"
+#include "lib/base/core/parse.h"
 #include "lib/fmt/cred/src/cred_scan.h"
 #include "lib/fmt/jpull/jpull.h"
 
@@ -19,14 +20,14 @@ typedef struct cred_key_hits {
     uint32_t escaped;
 } cred_key_hits;
 
-static bool number_symbol(char symbol) {
-    return (symbol >= '0' && symbol <= '9') || symbol == '-' || symbol == '+' || symbol == '.' || symbol == 'e' ||
+static bool number_symbol(unsigned char symbol) {
+    return core_ascii_digit(symbol) || symbol == '-' || symbol == '+' || symbol == '.' || symbol == 'e' ||
            symbol == 'E';
 }
 
 static uint64_t raw_end(core_str_t body, uint64_t offset, jpull_kind_t kind) {
     if (kind == JP_NUMBER) {
-        while (offset < body.len && number_symbol(body.ptr[offset])) {
+        while (offset < body.len && number_symbol((unsigned char)body.ptr[offset])) {
             offset++;
         }
         return offset;

@@ -119,8 +119,8 @@ static uint32_t direct_text(uint16_t kind, const uint8_t *record, unsigned char 
     memcpy(payload, &head, sizeof head);
     memset(payload + sizeof head, 'd', present);
     ev_bytes tail = {.bytes = payload + sizeof head, .len = present};
-    if (kind == CALENDAR_EVENT_NAMED) venue_calendar_calendar_on_event_named(bench_calendar_to_change(), &none, &head, tail);
-    else venue_calendar_calendar_on_event_slugged(bench_calendar_to_change(), &none, &head, tail);
+    if (kind == CALENDAR_EVENT_NAMED) venue_calendar_calendar_on_named(bench_calendar_to_change(), &none, &head, tail);
+    else venue_calendar_calendar_on_slugged(bench_calendar_to_change(), &none, &head, tail);
     return (uint32_t)sizeof head + present;
 }
 
@@ -143,7 +143,7 @@ static uint32_t direct_series(const uint8_t *record, unsigned char *payload) {
     memcpy(payload, &head, sizeof head);
     memset(payload + sizeof head, 'd', present);
     ev_bytes tail = {.bytes = payload + sizeof head, .len = present};
-    venue_calendar_calendar_on_series_set(bench_calendar_to_change(), &none, &head, tail);
+    venue_calendar_calendar_on_series(bench_calendar_to_change(), &none, &head, tail);
     return (uint32_t)sizeof head + present;
 }
 

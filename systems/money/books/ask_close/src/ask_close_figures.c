@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/argpick/argpick.h"
 #include "systems/money/books/ask_close/src/ask_close_glue.h"
 
@@ -31,7 +32,7 @@ static void ask_close_keep_pair(books_monthend_submit_fiscal_report *request, co
         request->amounts[pair->index] = pair->amount;
         return;
     }
-    request->rates[pair->index - BOOKS_AMOUNTS] = (uint16_t)pair->amount;
+    if (!core_narrow_u16((uint64_t)pair->amount, &request->rates[pair->index - BOOKS_AMOUNTS])) return;
 }
 
 void ask_close_read_figures(const ask_close_run *run, books_monthend_submit_fiscal_report *request) {
@@ -48,9 +49,7 @@ void ask_close_read_figures(const ask_close_run *run, books_monthend_submit_fisc
 
 static uint64_t ask_close_whole(const ask_close_run *run, const char *name, const char *wrong, int64_t most) {
     args_field field = {.name = name, .wrong = wrong, .low = 0, .high = most};
-    uint64_t given = 0;
-    (void)args_u64(run->reader, &field, &given);
-    return given;
+    return args_u64_or(run->reader, &field, 0);
 }
 
 static void ask_close_z_numbers(const ask_close_run *run, books_monthend_submit_fiscal_report *request) {
@@ -64,9 +63,9 @@ static void ask_close_z_numbers(const ask_close_run *run, books_monthend_submit_
     if (last > 0u && last >= first && count > last - first + 1u) {
         args_fail(run->reader, "z_count: give at most last_z - first_z + 1.");
     }
-    request->first_z = (uint32_t)first;
-    request->last_z = (uint32_t)last;
-    request->z_count = (uint8_t)count;
+    if (!core_narrow_u32(first, &request->first_z)) args_fail(run->reader, "first_z: give a whole number from 0 to 4294967295.");
+    if (!core_narrow_u32(last, &request->last_z)) args_fail(run->reader, "last_z: give a whole number from 0 to 4294967295.");
+    if (!core_narrow_u8(count, &request->z_count)) args_fail(run->reader, "z_count: give a whole number from 0 to 255.");
 }
 
 static void ask_close_file(const ask_close_run *run, books_monthend_submit_fiscal_report *request) {

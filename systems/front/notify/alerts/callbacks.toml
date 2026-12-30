@@ -1,0 +1,4 @@
+[module."//systems/front/notify/alerts:bench"]
+callbacks = [
+    "ev_handler.handle",
+]

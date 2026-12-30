@@ -143,16 +143,20 @@ static void fill_ended(channels_ended *ended, const chan_sync_item *item, refuse
     if (why == REFUSED_BY_HAND_CHANGE) ended->outcall_outcome = OUTCALL_OUTCOME_REFUSED;
 }
 
-bool chan_sync_refuse_unsent(chan_sync_after *after, uint32_t index, ev_out *out) {
+void chan_sync_tell_refusal(chan_sync_after *after, uint32_t index, ev_out *out) {
     const chan_sync_item *item = &after->book.items[index];
     const refused_why why = refusal_of(after, item);
     channels_ended ended;
-    if (why == REFUSED_NOT) return false;
-    if (after->refused_late) return true;
+    if (why == REFUSED_NOT || after->refused_late) return;
     after->refused_late = true;
-    if (!emit_refusal(item, why, out)) return true;
+    if (!emit_refusal(item, why, out)) return;
     fill_ended(&ended, item, why);
     emit_ended_in_tick(after, &ended, out);
+}
+
+bool chan_sync_refuse_unsent(chan_sync_after *after, uint32_t index, ev_out *out) {
+    if (refusal_of(after, &after->book.items[index]) == REFUSED_NOT) return false;
+    chan_sync_tell_refusal(after, index, out);
     return true;
 }
 
@@ -173,7 +177,7 @@ bool chan_sync_hand_over(chan_sync_after *after, uint8_t channel, ev_out *out) {
     const uint32_t index = chan_sync_pick_waiting(&after->book, channel);
     if (index == CHAN_SYNC_QUEUE_CAP) return false;
     if (after->book.items[index].phase == CHAN_PHASE_UNKNOWN_WAIT) give_up_the_look(after, index, out);
-    else (void)chan_sync_refuse_unsent(after, index, out);
+    else chan_sync_tell_refusal(after, index, out);
     return true;
 }
 

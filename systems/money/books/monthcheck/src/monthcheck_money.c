@@ -77,12 +77,12 @@ bool monthcheck_open_money(const monthcheck_scope *scope, recon_open *result) {
 }
 
 static uint32_t first_unbalanced(const recon_matches *recon, int32_t month) {
-    const recon_match *match;
-    for (uint32_t number = 1; (match = recon_match_of(recon, number)) != NULL; number++) {
+    for (uint32_t number = 1;; number++) {
+        const recon_match *match = recon_match_of(recon, number);
+        if (match == NULL) return 0;
         if ((match->flags & (RECON_MATCH_DISSOLVED | RECON_MATCH_BALANCED)) != 0) continue;
         if (match->month_day == month) return number;
     }
-    return 0;
 }
 
 bool monthcheck_item_matched(const monthcheck_scope *scope, monthcheck_item *item) {

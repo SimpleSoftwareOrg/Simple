@@ -37,12 +37,11 @@ static bool feedback_view_partial(const feedback_answered *event) {
 
 feedback_view_plan feedback_view_plan_write(const feedback_view_subject *subject) {
     const feedback_answered *event = subject->answered;
-    uint8_t edits = 0;
     if (event->outcome == FEEDBACK_OUTCOME_REFUSED) return feedback_view_plan_refusal(subject);
     if (event->outcome != FEEDBACK_OUTCOME_CHANGED || requests_get(subject->book, event->request) == NULL) {
         return feedback_view_broken();
     }
-    if (event->call.ticket.tool == FEEDBACK_TOOL_EDIT_REQUEST && !feedback_view_edit_bits(subject, &edits)) {
+    if (event->call.ticket.tool == FEEDBACK_TOOL_EDIT_REQUEST && feedback_view_edit_bits(subject) == 0) {
         return feedback_view_broken();
     }
     return (feedback_view_plan){.fill = feedback_view_writes[event->call.ticket.tool], .is_error = feedback_view_partial(event)};

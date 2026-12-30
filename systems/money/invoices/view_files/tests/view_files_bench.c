@@ -187,10 +187,9 @@ evtest_rc vfb_deliver_bytes(const invoices_answered_files *answered, const unsig
     return evtest_kit_deliver(&kit, &event);
 }
 
-static size_t put_part(unsigned char *target, size_t used, const char *part) {
+static void put_part(unsigned char *target, size_t used, const char *part) {
     size_t length = part == NULL ? 0u : strlen(part);
     if (length > 0u) memcpy(target + used, part, length);
-    return length;
 }
 
 evtest_rc vfb_deliver(const invoices_answered_files *answered, const vfb_tail *given) {
@@ -203,9 +202,9 @@ evtest_rc vfb_deliver(const invoices_answered_files *answered, const vfb_tail *g
     fixed.text_bytes = testfit_u16(text_bytes);
     fixed.path_len = testfit_u16(path_bytes);
     fixed.drive_id_len = testfit_u16(drive_bytes);
-    (void)put_part(tail, 0, given->text);
-    (void)put_part(tail, text_bytes, given->path);
-    (void)put_part(tail, text_bytes + path_bytes, given->drive_id);
+    put_part(tail, 0, given->text);
+    put_part(tail, text_bytes, given->path);
+    put_part(tail, text_bytes + path_bytes, given->drive_id);
     return vfb_deliver_bytes(&fixed, tail, testfit_u32(text_bytes + path_bytes + drive_bytes));
 }
 
@@ -286,10 +285,13 @@ const char *vfb_line(size_t line) {
     size_t position = 0;
     size_t written = 0;
     while (line > 0 && rendered[position] != 0) {
-        if (rendered[position++] == '\n') line--;
+        if (rendered[position] == '\n') line--;
+        position++;
     }
     while (rendered[position] != 0 && rendered[position] != '\n' && written + 1u < sizeof line_text) {
-        line_text[written++] = rendered[position++];
+        line_text[written] = rendered[position];
+        written++;
+        position++;
     }
     line_text[written] = 0;
     return line_text;

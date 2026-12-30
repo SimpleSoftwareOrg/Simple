@@ -39,12 +39,12 @@ static void change_position(ev_out *out, const shifts_roster *roster, const shif
     if (fact.position == 0) fact.position = lowest_free_position(roster);
     problem.position = fact.position;
     if (event->position != 0 && same_position(&roster->position[fact.position - 1u], &fact)) {
-        (void)shifts_answer(out, request, STAFF_OUTCOME_UNCHANGED, &problem);
+        shifts_answer(out, request, STAFF_OUTCOME_UNCHANGED, &problem);
         return;
     }
     if (!shifts_emit_position_set(out, &fact)) return;
     problem.holder = event->position == 0 ? 1u : 0u;
-    (void)shifts_answer(out, request, STAFF_OUTCOME_CHANGED, &problem);
+    shifts_answer(out, request, STAFF_OUTCOME_CHANGED, &problem);
 }
 
 void shifts_on_put_position(const ev_view *view, const ev_head *head, const staff_put_position *event, ev_out *out) {
@@ -59,7 +59,7 @@ void shifts_on_put_position(const ev_view *view, const ev_head *head, const staf
     }
     problem.reason = position_problem(roster, event);
     if (problem.reason != 0) {
-        (void)shifts_refuse(out, &request, &problem);
+        shifts_refuse(out, &request, &problem);
         return;
     }
     change_position(out, roster, &request, event);

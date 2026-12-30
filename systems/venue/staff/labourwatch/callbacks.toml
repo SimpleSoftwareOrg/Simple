@@ -1,0 +1,4 @@
+[module."//systems/venue/staff/labourwatch:bench"]
+callbacks = [
+    "ev_handler.handle",
+]

@@ -1,4 +1,5 @@
 #include "lib/base/core/narrow.h"
+#include "lib/base/core/parse.h"
 #include "lib/base/core/units.h"
 #include "lib/fmt/eutime/eutime.h"
 
@@ -178,10 +179,11 @@ static bool read_digits(const char *p, size_t n, int32_t *value) {
     int32_t v = 0;
     size_t i;
     for (i = 0; i < n; i++) {
-        if (p[i] < '0' || p[i] > '9') {
+        unsigned char symbol = (unsigned char)p[i];
+        if (!core_ascii_digit(symbol)) {
             return false;
         }
-        v = v * DECIMAL_BASE + (p[i] - '0');
+        v = v * DECIMAL_BASE + (symbol - '0');
     }
     *value = v;
     return true;

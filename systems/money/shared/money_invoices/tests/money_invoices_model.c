@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/euro/euro.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/sim/testfit/testfit.h"
@@ -81,18 +82,11 @@ static uint16_t store_text(money_invoices_record *record, uint32_t slot, const u
     return 0;
 }
 
-static bool is_digit(char letter) {
-    return letter >= '0' && letter <= '9';
-}
-
-static bool is_upper(char letter) {
-    return letter >= 'A' && letter <= 'Z';
-}
-
 static bool tail_ok(uint32_t length, bool upper_digits, uint32_t from, const char *text) {
     for (uint32_t index = from; index < length; index++) {
-        bool digit = is_digit(text[index]);
-        if (upper_digits ? (!digit && !is_upper(text[index])) : !digit) return false;
+        unsigned char byte = (unsigned char)text[index];
+        bool digit = core_ascii_digit(byte);
+        if (upper_digits ? (!digit && !core_ascii_capital(byte)) : !digit) return false;
     }
     return true;
 }
@@ -104,14 +98,16 @@ static bool eik_shape(const char *text, uint32_t length) {
 static bool bic_shape(const char *text, uint32_t length) {
     if (length != 8 && length != 11) return false;
     for (uint32_t index = 0; index < 4; index++) {
-        if (!is_upper(text[index])) return false;
+        if (!core_ascii_capital((unsigned char)text[index])) return false;
     }
     return tail_ok(length, true, 4, text);
 }
 
 static bool iban_shape(const char *text, uint32_t length) {
     if (length < 15 || length > 34) return false;
-    return is_upper(text[0]) && is_upper(text[1]) && is_digit(text[2]) && is_digit(text[3]) && tail_ok(length, true, 4, text);
+    return core_ascii_capital((unsigned char)text[0]) && core_ascii_capital((unsigned char)text[1]) &&
+           core_ascii_digit((unsigned char)text[2]) && core_ascii_digit((unsigned char)text[3]) &&
+           tail_ok(length, true, 4, text);
 }
 
 static bool shape_ok(uint8_t field, const char *text, uint32_t length) {

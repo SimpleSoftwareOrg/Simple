@@ -55,7 +55,8 @@ void https_fx_say(void *context, bool error, core_str_t line) {
     if (!lines_open || line.len + 1u > sizeof lines - 1u - lines_used) return;
     memcpy(lines + lines_used, line.ptr, line.len);
     lines_used += line.len;
-    lines[lines_used++] = '\n';
+    lines[lines_used] = '\n';
+    lines_used++;
 }
 
 bool fx_driver_holds(core_str_t secret) {

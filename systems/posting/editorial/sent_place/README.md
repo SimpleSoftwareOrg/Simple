@@ -7,7 +7,7 @@ Pure helper: does the place a publication was sent to still count as its place, 
 | `sent_place_stands` | `HOLDS`, `MOVED` (the route names another place now) or `UNKNOWN` (nobody knows where it went) |
 | `sent_place_why` | the words for `MOVED` and `UNKNOWN` |
 | `sent_place_changed_utc` | for `MOVED`: when the place was changed, if the approval still says so; otherwise 0 |
-| `sent_place_of` | true when the place still holds, and the place the message went to as a `message_number_place`, also when it does not hold; `is_unknown` when it does not hold or has no id to compare with |
+| `sent_place_of` | the place the message went to as a `message_number_place`, also when it does not hold; `is_unknown` when it does not hold or has no id to compare with |
 | `sent_place_holds` | true for `HOLDS`, for a caller that compares no number |
 | `sent_place_channel_can` | true when the channel runs through its API and has the flag (`CAN_EDIT`, `CAN_DELETE`) |
 

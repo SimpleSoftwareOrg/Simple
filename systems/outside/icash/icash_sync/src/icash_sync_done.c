@@ -35,7 +35,7 @@ static void change_result(const icash_sync_sync *sync, const icash_done *result,
     memset(&failure, 0, sizeof failure);
     if (!done) {
         reason_of(sync, &failure);
-        (void)icash_sync_emit_change_refused(out, &failure);
+        icash_sync_emit_change_refused(out, &failure);
         return;
     }
     applied.change = sync->arg.item_id;
@@ -51,7 +51,7 @@ static void category_result(const icash_sync_sync *sync, const icash_done *resul
     memset(&failure, 0, sizeof failure);
     if (!done) {
         reason_of(sync, &failure);
-        (void)icash_sync_emit_category_refused(out, &failure);
+        icash_sync_emit_category_refused(out, &failure);
         return;
     }
     applied.change = sync->arg.item_id;

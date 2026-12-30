@@ -3,10 +3,9 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "lib/fmt/eutime/eutime.h"
 #include "systems/money/money/costs_night/src/costs_night_part.h"
 
-enum { COSTS_NIGHT_CANCELLED = 3, COSTS_NIGHT_QUARTER_SECONDS = 900 };
+enum { COSTS_NIGHT_QUARTER_SECONDS = 900 };
 
 bool costs_night_day_fits(int32_t day) {
     return day >= 0 && day <= COSTS_NIGHT_DAY_MAX;
@@ -19,69 +18,71 @@ static uint32_t quarters_of(const money_venue_shifts_shift *shift) {
     return ((seconds + COSTS_NIGHT_QUARTER_SECONDS / 2) / COSTS_NIGHT_QUARTER_SECONDS) & UINT32_MAX;
 }
 
+static costs_shift shift_of(const money_venue_shifts_event *held, const money_venue_shifts_shift *seen) {
+    costs_shift shift = {.person = seen->person, .position = seen->position, .quarters = quarters_of(seen),
+                         .has_pay = seen->pay_cents >= 0};
+    memcpy(shift.event, held->identity, sizeof shift.event);
+    shift.pay_cents = shift.has_pay ? seen->pay_cents : 0;
+    return shift;
+}
+
 static void add_shift(costs_night_scratch *scratch, const money_venue_shifts_shift *seen) {
-    costs_shift *shift;
     if (scratch->n_shifts >= COSTS_NIGHT_SHIFTS_CAP) {
         scratch->over = true;
         return;
     }
-    shift = &scratch->shifts[scratch->n_shifts];
+    scratch->shifts[scratch->n_shifts] = shift_of(&scratch->met.held, seen);
     scratch->n_shifts++;
-    memset(shift, 0, sizeof *shift);
-    memcpy(shift->event, scratch->held.identity, sizeof shift->event);
-    shift->person = seen->person;
-    shift->position = seen->position;
-    shift->quarters = quarters_of(seen);
-    shift->has_pay = seen->pay_cents >= 0;
-    shift->pay_cents = shift->has_pay ? seen->pay_cents : 0;
 }
 
-static void add_event(const costs_night_input *input, costs_night_scratch *scratch, bool cancelled) {
-    costs_event *event;
+uint32_t costs_night_shifts_alone(const costs_night_input *input, costs_night_scratch *scratch) {
+    size_t count = money_venue_shifts_view(input->venue, &scratch->met.held, scratch->view, MONEY_VENUE_PER_EVENT);
+    uint32_t staffed = 0;
+    for (size_t index = 0; index < count && index < MONEY_VENUE_PER_EVENT; index++) {
+        if (scratch->view[index].person == 0) continue;
+        scratch->alone[staffed] = shift_of(&scratch->met.held, &scratch->view[index]);
+        staffed++;
+    }
+    return staffed;
+}
+
+costs_event costs_night_event_met(const costs_night_scratch *scratch) {
+    costs_event event;
+    memcpy(event.event, scratch->met.held.identity, sizeof event.event);
+    memcpy(event.series, scratch->met.held.series, sizeof event.series);
+    return event;
+}
+
+static void add_event(const costs_night_input *input, costs_night_scratch *scratch) {
     size_t count;
     if (scratch->n_events >= COSTS_NIGHT_EVENTS_CAP) {
         scratch->over = true;
         return;
     }
-    scratch->cancelled[scratch->n_events] = cancelled;
-    event = &scratch->events[scratch->n_events];
+    scratch->cancelled[scratch->n_events] = scratch->met.cancelled;
+    scratch->events[scratch->n_events] = costs_night_event_met(scratch);
     scratch->n_events++;
-    memcpy(event->event, scratch->held.identity, sizeof event->event);
-    memcpy(event->series, scratch->held.series, sizeof event->series);
-    count = money_venue_shifts_view(input->venue, &scratch->held, scratch->view, MONEY_VENUE_PER_EVENT);
+    count = money_venue_shifts_view(input->venue, &scratch->met.held, scratch->view, MONEY_VENUE_PER_EVENT);
     for (size_t index = 0; index < count && index < MONEY_VENUE_PER_EVENT; index++)
         if (scratch->view[index].person != 0) add_shift(scratch, &scratch->view[index]);
 }
 
-static void add_calendar(const costs_night_input *input, costs_night_scratch *scratch, bool cancelled) {
-    for (size_t index = 0; index < MONEY_VENUE_EVENTS_CAP; index++) {
-        const money_venue_event *known = money_venue_event_at(input->venue, index);
-        if (known == NULL || money_venue_event_night(known) != input->day) continue;
-        if ((known->core.status == COSTS_NIGHT_CANCELLED) != cancelled) continue;
-        if (money_venue_shifts_event_of(input->venue, known->core.event_id, &scratch->held)) add_event(input, scratch, cancelled);
-    }
-}
-
-static void add_left_the_calendar(const costs_night_input *input, costs_night_scratch *scratch) {
-    size_t cap = sizeof scratch->found / sizeof scratch->found[0];
-    money_venue_span span = {.from_utc = eutime_night_start_utc(input->day, MONEY_VENUE_UTC_OFFSET_S),
-                             .to_utc = eutime_night_start_utc(input->day + 1, MONEY_VENUE_UTC_OFFSET_S)};
-    size_t count = money_venue_shifts_events_between(input->venue, &span, scratch->found, cap);
-    if (count > cap) scratch->over = true;
-    for (size_t index = 0; index < count && index < cap; index++) {
-        if (scratch->found[index].calendar != NULL) continue;
-        scratch->held = scratch->found[index];
-        add_event(input, scratch, false);
-    }
+bool costs_night_wants(const costs_night_input *input, const uint8_t event[MONEY_COSTS_ID_BYTES]) {
+    return input->only_event == NULL || costs_same_id(input->only_event, event);
 }
 
 void costs_night_gather(const costs_night_input *input, costs_night_scratch *scratch) {
+    costs_night_cursor cursor = {.step = 0};
     scratch->n_events = 0;
     scratch->n_shifts = 0;
+    scratch->n_live = 0;
+    scratch->n_live_shifts = 0;
     scratch->over = false;
-    add_calendar(input, scratch, false);
-    add_left_the_calendar(input, scratch);
-    scratch->n_live = scratch->n_events;
-    scratch->n_live_shifts = scratch->n_shifts;
-    add_calendar(input, scratch, true);
+    while (costs_night_next_event(input->venue, input->day, &cursor, &scratch->met)) {
+        if (!costs_night_wants(input, scratch->met.held.identity)) continue;
+        add_event(input, scratch);
+        if (scratch->met.cancelled) continue;
+        scratch->n_live = scratch->n_events;
+        scratch->n_live_shifts = scratch->n_shifts;
+    }
 }

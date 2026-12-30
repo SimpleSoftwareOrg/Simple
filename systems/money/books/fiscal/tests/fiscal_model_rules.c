@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "systems/money/books/fiscal/tests/fiscal_model.h"
 
 enum { TEXT_CODE = 0, TEXT_LABEL = 1, FILE_MAX = 8192, RATE_LIMIT = 2500 };
@@ -14,17 +15,17 @@ bool fiscal_model_zero(const void *bytes, uint32_t length) {
     return true;
 }
 
-static bool letter_fits(char symbol, uint32_t style, uint32_t position) {
-    bool digit = symbol >= '0' && symbol <= '9';
-    if (style == TEXT_CODE) return digit || (symbol >= 'A' && symbol <= 'Z');
-    if (symbol >= 'a' && symbol <= 'z') return true;
+static bool letter_fits(unsigned char symbol, uint32_t style, uint32_t position) {
+    bool digit = core_ascii_digit(symbol);
+    if (style == TEXT_CODE) return digit || core_ascii_capital(symbol);
+    if (core_ascii_small(symbol)) return true;
     return position != 0 && (digit || symbol == '-');
 }
 
 static bool text_fits(const char *text, uint32_t length, uint32_t least, uint32_t style) {
     if (length < least || length > BOOKS_SERIAL_MAX) return false;
     for (uint32_t position = 0; position < length; position++) {
-        if (!letter_fits(text[position], style, position)) return false;
+        if (!letter_fits((unsigned char)text[position], style, position)) return false;
     }
     return fiscal_model_zero(text + length, BOOKS_SERIAL_MAX - length);
 }

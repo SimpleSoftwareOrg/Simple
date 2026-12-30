@@ -58,7 +58,7 @@ size_t core_str_find(core_str_t hay, core_str_t needle) {
     return CORE_NPOS;
 }
 
-static bool is_ws(char c) {
+static bool is_ws(unsigned char c) {
     return c == ' ' || (c >= '\t' && c <= '\r');
 }
 
@@ -66,7 +66,7 @@ core_str_t core_str_trim(core_str_t s) {
     core_str_t r = {NULL, 0}; /* from the first to the last byte that is not white space; empty if none */
 
     for (size_t i = 0; i < s.len; i++) {
-        if (!is_ws(s.ptr[i])) {
+        if (!is_ws((unsigned char)s.ptr[i])) {
             if (r.ptr == NULL) {
                 r.ptr = s.ptr + i;
             }

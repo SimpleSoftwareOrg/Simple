@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/posting/assist/desk_ask/src/desk_ask_internal.h"
 
 typedef struct desk_ask_work {
@@ -96,10 +97,8 @@ static bool desk_ask_is_other_tool(uint16_t tool) {
 }
 
 static uint8_t desk_ask_action_of(uint16_t tool) {
-    uint8_t action = ASSIST_DESK_TOOL_UNKNOWN;
-    if (tool < ASSIST_DESK_TOOLS) (void)desk_ask_narrow_u8(tool, &action);
-    if (tool == ASSIST_DESK_TOOL_BLOB) action = ASSIST_DESK_TOOL_BLOB;
-    return action;
+    if (tool == ASSIST_DESK_TOOL_BLOB) return ASSIST_DESK_TOOL_BLOB;
+    return tool < ASSIST_DESK_TOOLS ? core_at_most_u8(tool, ASSIST_DESK_TOOLS) : ASSIST_DESK_TOOL_UNKNOWN;
 }
 
 void desk_ask_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out) {

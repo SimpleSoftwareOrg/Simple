@@ -7,7 +7,7 @@ enum { DAYS_OF_WEEK = 7 };
 static bool book_time(week_batch_plan *plan, const posts_entry *entry, int64_t due_utc) {
     rules_slot_set slot = {.due_utc = due_utc, .channel = entry->channel};
     memcpy(slot.event_id, entry->post_id, EDITORIAL_ID_BYTES);
-    (void)rules_apply_slot_remove(plan->room, entry->event_id, entry->channel);
+    rules_free_slot(plan->room, entry->event_id, entry->channel);
     return rules_apply_slot_set(plan->room, &slot) == RULES_OK;
 }
 

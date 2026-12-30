@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/shared/money_ledger_shared/src/money_ledger_shared_part.h"
 
 typedef struct fill {
@@ -17,7 +18,7 @@ typedef struct span {
 } span;
 
 static uint16_t count_line(uint32_t count) {
-    return (uint16_t)(LEDGER_SHARED_ORDER_COUNT_BASE + count - 1u);
+    return core_at_most_u16(LEDGER_SHARED_ORDER_COUNT_BASE + count - 1u, UINT16_MAX);
 }
 
 static bool line_is_wanted_count(const ledger_part *ledger, uint16_t line, int32_t from_night, int32_t to_night) {

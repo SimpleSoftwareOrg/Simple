@@ -74,7 +74,7 @@ void patch_guard(const patch_guard_ask *ask, patch_guard_room *room) {
     guardfiles_input input = {.list_path = core_str_from_cstr(patch_guard_list_path), .list = list, .changes = room->changes};
     memset(&room->sum, 0, sizeof room->sum);
     input.change_count = read_rows(ask, &list, room->changes);
-    (void)guardfiles_judge(&room->space, &input, room->answers);
+    guardfiles_judge_each(&room->space, &input, room->answers);
     take(room, input.change_count, PATCH_GUARD_OWNER);
     room->sum.owner_files = room->sum.files;
     take(room, input.change_count, PATCH_GUARD_READERS);

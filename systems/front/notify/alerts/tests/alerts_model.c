@@ -101,7 +101,8 @@ static const model_entry *model_find(const model_list *list, uint16_t kind, cons
 }
 
 static void model_push(model_output *out, uint16_t kind, const void *fixed, uint32_t fixed_bytes) {
-    model_record *record = &out->record[out->count++];
+    model_record *record = &out->record[out->count];
+    out->count++;
     record->kind = kind;
     record->length = fixed_bytes;
     memcpy(record->bytes, fixed, fixed_bytes);
@@ -207,31 +208,40 @@ static int64_t model_seconds(int64_t time_us) {
     return time_us == INT64_MIN ? 0 : time_us / 1000000;
 }
 
+static bool model_opened_allowed(const model_list *list, const notify_opened *opened, const char *title, uint32_t tail_bytes) {
+    notify_raise as_raise = {.kind = opened->kind, .night = opened->night};
+    memcpy(as_raise.subject, opened->subject, sizeof as_raise.subject);
+    if (list->count >= NOTIFY_CAP || tail_bytes != opened->title_bytes) return false;
+    if (!model_fields_ok(&as_raise, title, tail_bytes)) return false;
+    return model_find(list, opened->kind, opened->subject) == NULL;
+}
+
+static void model_store_opened(model_entry *entry, const notify_opened *opened, const char *title, int64_t time_us) {
+    memset(entry, 0, sizeof *entry);
+    entry->kind = opened->kind;
+    memcpy(entry->subject, opened->subject, sizeof entry->subject);
+    memcpy(entry->title, title, opened->title_bytes);
+    entry->title_bytes = testfit_u8(opened->title_bytes);
+    entry->night = opened->night;
+    entry->amount = opened->amount_cents;
+    entry->state = ALERTS_STATE_OPEN;
+    entry->raised = model_seconds(time_us);
+}
+
 static void model_fold_opened(model_list *list, const model_record *record, int64_t time_us) {
     notify_opened opened;
     const char *title = (const char *)record->bytes + sizeof opened;
     uint32_t tail_bytes = record->length - testfit_u32(sizeof opened);
-    notify_raise as_raise;
     model_entry *entry;
     memcpy(&opened, record->bytes, sizeof opened);
-    as_raise = (notify_raise){.kind = opened.kind, .night = opened.night};
-    memcpy(as_raise.subject, opened.subject, sizeof as_raise.subject);
-    if (list->count >= NOTIFY_CAP || tail_bytes != opened.title_bytes || !model_fields_ok(&as_raise, title, tail_bytes) ||
-        model_find(list, opened.kind, opened.subject) != NULL) {
+    if (!model_opened_allowed(list, &opened, title, tail_bytes)) {
         model_bump(&list->ignored);
         return;
     }
     if (list->count >= list->touched) list->touched = list->count + 1u;
-    entry = &list->entry[list->count++];
-    memset(entry, 0, sizeof *entry);
-    entry->kind = opened.kind;
-    memcpy(entry->subject, opened.subject, sizeof entry->subject);
-    memcpy(entry->title, title, tail_bytes);
-    entry->title_bytes = testfit_u8(tail_bytes);
-    entry->night = opened.night;
-    entry->amount = opened.amount_cents;
-    entry->state = ALERTS_STATE_OPEN;
-    entry->raised = model_seconds(time_us);
+    entry = &list->entry[list->count];
+    list->count++;
+    model_store_opened(entry, &opened, title, time_us);
     list->open++;
 }
 

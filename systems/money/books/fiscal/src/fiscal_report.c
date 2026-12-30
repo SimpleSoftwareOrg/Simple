@@ -67,17 +67,17 @@ static void submit(ev_out *out, const fiscal_book *book, const books_monthend_su
     if (problem == FISCAL_VALID) {
         held = held_report(book, &report);
         if (held != NULL && memcmp(held, &report, sizeof report) == 0) {
-            (void)fiscal_answer(out, asked, BOOKS_OUTCOME_UNCHANGED, 0);
+            fiscal_answer(out, asked, BOOKS_OUTCOME_UNCHANGED, 0);
             return;
         }
         problem = held_problem(book, held, &report);
     }
     if (problem != FISCAL_VALID) {
-        (void)fiscal_refuse(out, asked, BOOKS_REQUEST_MONTHEND_SUBMIT_FISCAL_REPORT, problem);
+        fiscal_refuse(out, asked, BOOKS_REQUEST_MONTHEND_SUBMIT_FISCAL_REPORT, problem);
         return;
     }
     if (!fiscal_emit_report_set(out, &report)) return;
-    (void)fiscal_answer(out, asked, BOOKS_OUTCOME_DONE, 0);
+    fiscal_answer(out, asked, BOOKS_OUTCOME_DONE, 0);
 }
 
 void fiscal_on_submit_report(const ev_view *view, const ev_head *head,
@@ -88,7 +88,7 @@ void fiscal_on_submit_report(const ev_view *view, const ev_head *head,
     (void)head;
     if (!fiscal_call_holds(&event->call)) return;
     if (book == NULL) {
-        (void)fiscal_answer(out, &asked, BOOKS_OUTCOME_BROKEN, 0);
+        fiscal_answer(out, &asked, BOOKS_OUTCOME_BROKEN, 0);
         return;
     }
     submit(out, book, event, &asked);

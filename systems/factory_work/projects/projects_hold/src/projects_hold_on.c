@@ -73,7 +73,7 @@ static const project_row *read_arguments(hold_turn *turn) {
     const project_row *row;
     args_known(&turn->reader, &argument_keys);
     row = projectarg_read(&turn->reader, turn->projects, &turn->held.project);
-    (void)args_string(&turn->reader, &note_field, &turn->note);
+    turn->note = args_string_or(&turn->reader, &note_field, turn->note);
     check(turn, row);
     turn->held.note_bytes = turn->note.len & UINT16_MAX;
     return args_failing(&turn->reader) ? NULL : row;

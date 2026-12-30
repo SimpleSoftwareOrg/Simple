@@ -188,7 +188,8 @@ static void store(model_case *current) {
     const declare_row *head = &current->record->row;
     uint8_t count = head->row_kind == DECLARE_ENDPOINT ? 1 : endpoints_model_count(head->row_kind);
     store_texts(current, count);
-    row->stamp = ++model_table.stamp;
+    model_table.stamp++;
+    row->stamp = model_table.stamp;
     row->address = head->address;
     row->row = head->row;
     row->order = current->view.order;

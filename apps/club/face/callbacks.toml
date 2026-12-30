@@ -1,0 +1,4 @@
+[module."//apps/club/face:collect_day"]
+callbacks = [
+    "face_day_from.state",
+]

@@ -36,8 +36,8 @@ static uint32_t farthest_seat(const posting_event_seats *seats, int64_t end_utc)
 
 static int64_t fact_end(const posting_event_times *times, const posting_event_fact *fact) {
     int64_t end_utc = fact->end_utc;
-    if (fact->kind != POSTING_EVENT_CORE) (void)posting_event_times_end(times, fact->event_id, &end_utc);
-    return end_utc;
+    if (fact->kind != POSTING_EVENT_CORE && posting_event_times_end(times, fact->event_id, &end_utc)) return end_utc;
+    return fact->end_utc;
 }
 
 uint32_t posting_event_seats_free(const posting_event_times *times, const posting_event_seats *seats, const posting_event_fact *fact) {

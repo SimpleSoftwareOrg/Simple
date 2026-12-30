@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/books/view_pnl/src/view_pnl_glue.h"
 
@@ -32,7 +33,7 @@ static view_pnl_plan view_pnl_text_plan(uint32_t tail_bytes) {
 static bool view_pnl_eik_ok(core_str_t text) {
     if (text.len != VIEW_PNL_EIK_SHORT && text.len != VIEW_PNL_EIK_LONG) return false;
     for (size_t place = 0; place < text.len; place++) {
-        if (text.ptr[place] < '0' || text.ptr[place] > '9') return false;
+        if (!core_ascii_digit((unsigned char)text.ptr[place])) return false;
     }
     return true;
 }

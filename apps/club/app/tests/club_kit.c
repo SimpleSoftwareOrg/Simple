@@ -147,7 +147,8 @@ static uint16_t rows_in(const ev_system *system, uint16_t number, club_rows *fou
         for (uint16_t slot = 0; slot < system->subsystems[part].instance_count; slot++) {
             const ev_instance *instance = &system->subsystems[part].instances[slot];
             if (instance->module != &declare_module || count >= capacity) continue;
-            found[count++] = (club_rows){.system = number, .state = instance->initial};
+            found[count] = (club_rows){.system = number, .state = instance->initial};
+            count++;
         }
     }
     return count;

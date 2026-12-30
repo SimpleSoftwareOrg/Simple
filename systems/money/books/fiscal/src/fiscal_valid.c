@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/books/fiscal/src/fiscal_glue.h"
 
@@ -41,19 +42,19 @@ uint8_t fiscal_held_bit(uint8_t kind, uint8_t source) {
     return (1u << (kind_index * FISCAL_SOURCES + source_index)) & UINT8_MAX;
 }
 
-static bool upper_or_digit(char symbol) {
-    return (symbol >= 'A' && symbol <= 'Z') || (symbol >= '0' && symbol <= '9');
+static bool upper_or_digit(unsigned char symbol) {
+    return core_ascii_capital(symbol) || core_ascii_digit(symbol);
 }
 
-static bool label_symbol(char symbol, size_t position) {
-    if (symbol >= 'a' && symbol <= 'z') return true;
-    return position > 0 && ((symbol >= '0' && symbol <= '9') || symbol == '-');
+static bool label_symbol(unsigned char symbol, size_t position) {
+    if (core_ascii_small(symbol)) return true;
+    return position > 0 && (core_ascii_digit(symbol) || symbol == '-');
 }
 
 static bool code_ok(const char *text, size_t capacity, uint8_t length, size_t min_len) {
     if (length < min_len || length > capacity) return false;
     for (size_t position = 0; position < length; position++) {
-        if (!upper_or_digit(text[position])) return false;
+        if (!upper_or_digit((unsigned char)text[position])) return false;
     }
     return fiscal_all_zero(text + length, capacity - length);
 }
@@ -61,7 +62,7 @@ static bool code_ok(const char *text, size_t capacity, uint8_t length, size_t mi
 static bool label_ok(const char *text, size_t capacity, uint8_t length) {
     if (length < 1 || length > capacity) return false;
     for (size_t position = 0; position < length; position++) {
-        if (!label_symbol(text[position], position)) return false;
+        if (!label_symbol((unsigned char)text[position], position)) return false;
     }
     return fiscal_all_zero(text + length, capacity - length);
 }

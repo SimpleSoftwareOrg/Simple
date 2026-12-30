@@ -15,7 +15,7 @@ static bool upper_letters(core_str_t s)
 {
     size_t i;
     for (i = 0; i < s.len; i++) {
-        if (s.ptr[i] < 'A' || s.ptr[i] > 'Z') {
+        if (!core_ascii_capital((unsigned char)s.ptr[i])) {
             return false;
         }
     }

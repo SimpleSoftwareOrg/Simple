@@ -115,9 +115,9 @@ __attribute__((warn_unused_result)) const uint8_t *posting_watch_event_of(const 
 void posting_watch_shut_row(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, uint8_t channel);
 __attribute__((warn_unused_result)) uint8_t posting_watch_opens_first(const posting_view_facts *facts, const posts_entry *entry, uint8_t channel);
 __attribute__((warn_unused_result)) bool posting_watch_is_held_item(const posting_view_facts *facts, const publications_record *rec);
-__attribute__((warn_unused_result)) uint32_t posting_watch_more_alerts(const posting_watch_ctx *ctx);
+void posting_watch_more_alerts(const posting_watch_ctx *ctx);
 void posting_watch_more_put(posting_view_buf *buf, const posting_watch_ctx *ctx, uint32_t slot);
-__attribute__((warn_unused_result)) uint32_t posting_watch_rank_planned(const posting_watch_ctx *ctx);
+void posting_watch_rank_planned(const posting_watch_ctx *ctx);
 __attribute__((warn_unused_result)) bool posting_watch_planned_is_unknown(uint32_t group);
 __attribute__((warn_unused_result)) posting_alert_step posting_watch_planned_step(uint32_t group);
 void posting_watch_put_planned_alert(posting_view_buf *buf, const posting_watch_ctx *ctx, uint32_t group);

@@ -70,7 +70,8 @@ uint32_t model_clamp(uint32_t value, uint32_t most) {
 void invoices_model_put(model_output *output, uint16_t kind, const void *fixed, uint32_t fixed_bytes) {
     bench_record *record;
     if (output->count >= BENCH_RECORDS) return;
-    record = &output->record[output->count++];
+    record = &output->record[output->count];
+    output->count++;
     record->kind = kind;
     record->length = fixed_bytes;
     memcpy(record->bytes, fixed, fixed_bytes);

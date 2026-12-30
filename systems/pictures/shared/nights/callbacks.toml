@@ -1,0 +1,4 @@
+[module."//systems/pictures/shared/nights:bench"]
+callbacks = [
+    "ev_fold.fold",
+]

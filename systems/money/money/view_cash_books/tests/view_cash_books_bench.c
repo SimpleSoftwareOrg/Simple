@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/sim/testfit/testfit.h"
 #include "systems/money/foreign/money_foreign.h"
@@ -149,14 +150,21 @@ const char *books_line(const char *text, size_t index) {
 
 int64_t books_cents_after(const char *line, const char *label) {
     const char *found = strstr(line, label);
+    const unsigned char *cursor;
     int64_t sign = 1;
     int64_t euros = 0;
     if (found == NULL) return INT64_MIN;
-    found += strlen(label);
-    if (*found == '-' || *found == '+') sign = *found++ == '-' ? -1 : 1;
-    while (*found >= '0' && *found <= '9') euros = euros * 10 + (*found++ - '0');
-    if (*found != '.') return INT64_MIN;
-    return sign * (euros * 100 + (found[1] - '0') * 10 + (found[2] - '0'));
+    cursor = (const unsigned char *)(found + strlen(label));
+    if (*cursor == '-' || *cursor == '+') {
+        sign = *cursor == '-' ? -1 : 1;
+        cursor++;
+    }
+    while (core_ascii_digit(*cursor)) {
+        euros = euros * 10 + (*cursor - '0');
+        cursor++;
+    }
+    if (*cursor != '.') return INT64_MIN;
+    return sign * (euros * 100 + (cursor[1] - '0') * 10 + (cursor[2] - '0'));
 }
 
 money_answered_cash_books books_answered(uint16_t tool) {

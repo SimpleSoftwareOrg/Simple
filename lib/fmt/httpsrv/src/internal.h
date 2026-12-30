@@ -39,7 +39,7 @@ __attribute__((warn_unused_result)) bool hs_is_text(unsigned char c);
 __attribute__((warn_unused_result)) bool hs_is_ows(unsigned char c);
 __attribute__((warn_unused_result)) bool hs_is_target_char(unsigned char c);
 __attribute__((warn_unused_result)) bool hs_is_host_char(unsigned char c);
-__attribute__((warn_unused_result)) int hs_hex_value(char c);
+__attribute__((warn_unused_result)) int32_t hs_hex_value(unsigned char c);
 
 __attribute__((warn_unused_result)) size_t hs_span(const char *buf, size_t at, size_t end, hs_class_fn *in_class);
 __attribute__((warn_unused_result)) core_str_t hs_view(const char *buf, size_t start, size_t end);

@@ -1,0 +1,10 @@
+[module."//systems/outside/icash/icash_parse_menu:fuzzkit"]
+callbacks = [
+    "ev_handler.handle",
+]
+
+[module."//systems/outside/icash/icash_parse_menu:icash_parse_menu"]
+callbacks = [
+    "menu_fields.field",
+    "menu_fields.row_end",
+]

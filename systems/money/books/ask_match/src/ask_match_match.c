@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/base/core/arena.h"
+#include "lib/base/core/narrow.h"
 #include "systems/money/books/ask_match/src/ask_match_glue.h"
 
 enum { ASK_MATCH_MATCH_KEYS = 11, ASK_MATCH_INVOICE_LIST = 2, ASK_MATCH_REQUEST_LIST = 3 };
@@ -38,7 +39,7 @@ enum { MEMBER_BYTES = sizeof(books_match_member) };
 
 static void ask_match_send(const ask_match_run *run, ask_match_plan *plan) {
     uint32_t bytes = plan->count * MEMBER_BYTES;
-    plan->request.member_count = (uint8_t)plan->count;
+    if (!core_narrow_u8(plan->count, &plan->request.member_count)) return;
     ask_match_commit(run->out, ask_match_emit_books_match(run->out, &plan->request, bytes), plan->members, bytes);
 }
 

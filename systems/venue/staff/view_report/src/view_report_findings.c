@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/view_report/src/view_report_glue.h"
 
@@ -25,7 +26,7 @@ static size_t first_findings(const view_report_subject *subject, const contracts
     count = contracts_findings_next(wanted, found);
     if (found->matched > count) return count;
     scratch->findings_person = wanted->person;
-    scratch->findings_kept = (uint32_t)count;
+    scratch->findings_kept = core_at_most_u32(count, UINT32_MAX);
     return count;
 }
 

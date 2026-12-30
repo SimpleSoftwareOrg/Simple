@@ -13,10 +13,9 @@ books_answered bankbook_answered_of(const call_request *call, uint8_t outcome, u
     return answered;
 }
 
-bool bankbook_answer_lines(const bankbook_reply *reply, const books_answered *answered) {
-    if (bankbook_emit_answered_lines(reply->out, answered, 0) == NULL) return false;
+void bankbook_answer_lines(const bankbook_reply *reply, const books_answered *answered) {
+    if (bankbook_emit_answered_lines(reply->out, answered, 0) == NULL) return;
     ev_commit(reply->out);
-    return true;
 }
 
 bool bankbook_refuse(const bankbook_reply *reply, const books_bankbook_rejected *rejected) {
@@ -25,7 +24,7 @@ bool bankbook_refuse(const bankbook_reply *reply, const books_bankbook_rejected 
 
 void bankbook_answer_broken(const bankbook_reply *reply) {
     books_answered broken = bankbook_answered_of(reply->call, BOOKS_OUTCOME_BROKEN, 0);
-    (void)bankbook_answer_lines(reply, &broken);
+    bankbook_answer_lines(reply, &broken);
 }
 
 void bankbook_lines_broken(const bankbook_reply *reply, const books_submit_lines *request) {

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/sim/testfit/testfit.h"
 #include "systems/money/bank/bank_ask/tests/bank_ask_model.h"
 
@@ -22,8 +23,8 @@ static model_refusal refused;
 
 static const char payee_text[] = "beneficiary_id: give a beneficiary_id from get_wallet.";
 
-static uint8_t hex_value(char symbol) {
-    if (symbol >= '0' && symbol <= '9') return testfit_signed_u8(symbol - '0');
+static uint8_t hex_value(unsigned char symbol) {
+    if (core_ascii_digit(symbol)) return testfit_signed_u8(symbol - '0');
     return testfit_signed_u8(symbol - 'a' + 10);
 }
 
@@ -31,7 +32,8 @@ static const wallet_payee *payee_of(const wallet_book *book, const char *hex) {
     uint8_t account[HEX_PAIRS];
     uint32_t used = book->n_payees < WALLET_PAYEES_CAP ? book->n_payees : WALLET_PAYEES_CAP;
     for (size_t index = 0; index < HEX_PAIRS; index++) {
-        account[index] = testfit_u8(hex_value(hex[index * 2u]) * 16u + hex_value(hex[index * 2u + 1u]));
+        account[index] = testfit_u8(hex_value((unsigned char)hex[index * 2u]) * 16u +
+                                    hex_value((unsigned char)hex[index * 2u + 1u]));
     }
     for (uint32_t index = 0; index < used; index++) {
         if (memcmp(book->payees[index].account, account, sizeof account) == 0) return &book->payees[index];
@@ -149,9 +151,9 @@ static uint8_t payable(const model_world *world, uint32_t invoice, uint32_t *oth
     return linked(world, record, other);
 }
 
-static bool iban_symbol_holds(char symbol, size_t index) {
-    bool capital = symbol >= 'A' && symbol <= 'Z';
-    bool digit = symbol >= '0' && symbol <= '9';
+static bool iban_symbol_holds(unsigned char symbol, size_t index) {
+    bool capital = core_ascii_capital(symbol);
+    bool digit = core_ascii_digit(symbol);
     if (index < 2u) return capital;
     if (index < IBAN_HEAD) return digit;
     return capital || digit;
@@ -160,7 +162,7 @@ static bool iban_symbol_holds(char symbol, size_t index) {
 static bool iban_shaped(const char *iban, size_t length) {
     if (length < IBAN_SHORTEST || length > IBAN_LONGEST) return false;
     for (size_t index = 0; index < length; index++) {
-        if (!iban_symbol_holds(iban[index], index)) return false;
+        if (!iban_symbol_holds((unsigned char)iban[index], index)) return false;
     }
     return true;
 }
@@ -169,8 +171,8 @@ static bool iban_valid(const char *iban, size_t length) {
     uint32_t remainder = 0;
     if (!iban_shaped(iban, length)) return false;
     for (size_t index = 0; index < length; index++) {
-        char symbol = iban[(index + IBAN_HEAD) % length];
-        if (symbol >= '0' && symbol <= '9') remainder = (remainder * 10u + (uint32_t)(symbol - '0')) % 97u;
+        unsigned char symbol = (unsigned char)iban[(index + IBAN_HEAD) % length];
+        if (core_ascii_digit(symbol)) remainder = (remainder * 10u + (uint32_t)(symbol - '0')) % 97u;
         else remainder = (remainder * 100u + (uint32_t)(symbol - 'A') + 10u) % 97u;
     }
     return remainder == 1u;

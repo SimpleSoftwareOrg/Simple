@@ -72,6 +72,7 @@ void supply_report_order(const supply_report_run *run);
 
 void supply_report_reply(const supply_report_run *run, rows_fill_fn fill, const void *subject, uint8_t is_error);
 void supply_report_fail_text(const supply_report_run *run, const char *text);
+void supply_report_say_failure(const supply_report_run *run);
 __attribute__((warn_unused_result)) bool supply_report_refused(const supply_report_run *run);
 __attribute__((warn_unused_result)) bool supply_report_span_read(const supply_report_run *run, supply_report_span *span, bool dated);
 __attribute__((warn_unused_result)) const supply_supplier *supply_report_supplier_read(const supply_report_run *run);

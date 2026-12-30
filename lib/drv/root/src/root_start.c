@@ -7,6 +7,7 @@
 #include "lib/drv/rootpages/rootpages.h"
 #include "lib/drv/rootstore/rootstore.h"
 #include "lib/drv/roottimes/roottimes.h"
+#include "lib/drv/rootwatch/rootwatch.h"
 #include "lib/mod/hooks/catalog/hooks_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 
@@ -137,7 +138,8 @@ int32_t root_wire(root_job *job) {
     uint16_t kind = 0;
     int32_t code;
     if (!root_drivers_sound(job->config->drivers, job->config->driver_count)) return config_invalid(&crew);
-    code = take_drivers(job);
+    code = root_watch_fits(&crew, job->config->watch);
+    if (code == ROOT_GOING) code = take_drivers(job);
     if (code != ROOT_GOING) return code;
     if (!root_wire_front(&job->memory->wiring, front, job->config->front)) {
         return root_fail_on(&crew, "the front system lacks an http input: ", core_str_from_cstr(front->name));
@@ -181,9 +183,16 @@ static void keep_front(root_job *job) {
     job->memory->media.source = job->config->exports;
 }
 
+static int32_t wired_to_the_end(root_job *job) {
+    root_crew crew = root_crew_of(job);
+    const int32_t code = root_outlets_bound(job);
+    return code == ROOT_GOING ? root_watch_stands(&crew) : code;
+}
+
 static void prepare(root_job *job) {
     const root_crew crew = root_crew_of(job);
     root_times_start(&crew, job->config->request_times);
+    root_watch_begin(&crew, job->config->watch);
     root_hosting_prepare(&crew, job->config->host);
     keep_front(job);
 }
@@ -197,7 +206,7 @@ int32_t root_start_drivers(root_job *job) {
     code = root_drivers_init(&crew);
     if (code == ROOT_GOING) code = root_events_open(&crew);
     if (code == ROOT_GOING) root_kept_mend(&crew);
-    if (code == ROOT_GOING) code = root_outlets_bound(job);
+    if (code == ROOT_GOING) code = wired_to_the_end(job);
     if (code == ROOT_GOING) code = root_settle(&crew, job->config->issuer_kind);
     if (code == ROOT_GOING) root_keys_clear(&crew);
     if (code == ROOT_GOING) root_pages_open(&crew);
@@ -206,7 +215,7 @@ int32_t root_start_drivers(root_job *job) {
 
 int32_t root_start(root_job *job) {
     root_crew crew = root_crew_of(job);
-    int code = root_wire(job);
+    int32_t code = root_wire(job);
     if (code == ROOT_GOING) code = root_places_open(&crew);
     if (code != ROOT_GOING) return code;
     return root_start_drivers(job);

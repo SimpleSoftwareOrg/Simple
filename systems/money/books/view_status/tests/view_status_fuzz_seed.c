@@ -1,3 +1,4 @@
+#include "rt/require.h"
 #include "systems/money/books/view_status/tests/view_status_fuzz_seed.h"
 
 #include <string.h>
@@ -52,7 +53,7 @@ static void seed_accounts(fuzz_cursor *source) {
         status_account_seed seed = {.label = labels[view_status_fuzz_pick(source, LABEL_CHOICES)], .opened = days[view_status_fuzz_pick(source, 3)],
                                     .closed = view_status_fuzz_byte(source) % 6u == 0 ? days[3 + view_status_fuzz_pick(source, 4)] : NULL,
                                     .currency = currencies[view_status_fuzz_pick(source, sizeof currencies / sizeof currencies[0])]};
-        (void)status_account(&seed);
+        rigor_require(status_account(&seed) != 0u);
     }
 }
 
@@ -63,7 +64,7 @@ static void seed_statements(fuzz_cursor *source) {
                                       .until = days[3 + view_status_fuzz_pick(source, 5)], .opening_cents = view_status_fuzz_wide(source),
                                       .closing_cents = view_status_fuzz_wide(source), .n_lines = view_status_fuzz_pick(source, 4),
                                       .file = view_status_fuzz_pick(source, 2)};
-        (void)status_statement(&seed);
+        rigor_require(status_statement(&seed) != 0u);
     }
 }
 
@@ -72,7 +73,7 @@ static void seed_devices(fuzz_cursor *source) {
     for (uint32_t place = 0; place < count; place++) {
         status_device_seed seed = {.label = device_labels[view_status_fuzz_pick(source, LABEL_CHOICES)], .from = days[view_status_fuzz_pick(source, 3)],
                                    .register_kind = testfit_u8(view_status_fuzz_pick(source, 4)), .mirror = testfit_u8(view_status_fuzz_pick(source, 2))};
-        (void)status_device(&seed);
+        rigor_require(status_device(&seed) != 0u);
     }
 }
 

@@ -29,6 +29,7 @@ c_library(
         "//lib/rt/evtest:evtest",
         "//systems/outside/icash/icash_lines:doc",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
 )
 
 c_test(

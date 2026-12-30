@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "apps/desk/root/tests/desk_root_kit.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { DESK_KIT_COLOUR_BYTES = 3072, DESK_KIT_COLOUR_TAIL = 3050 };
 
@@ -69,7 +70,7 @@ static void desk_kit_write_fake_shot(desk_root_kit *kit, const char *cmd, size_t
         return;
     }
     memset(pixels, (int)(0x30u + (kit->qmp_shot_seq & 0x3fu)), sizeof pixels);
-    (void)simforeign_picture_head(pixels, sizeof pixels, kit->settings.display_width, kit->settings.display_height);
+    testfit_sure(simforeign_picture_head(pixels, sizeof pixels, kit->settings.display_width, kit->settings.display_height));
     (void)shots.ops->replace(shots.ctx, (core_str_t){shot_name, 25u}, pixels, sizeof pixels, 0600u);
 }
 

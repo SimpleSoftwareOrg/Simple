@@ -43,18 +43,17 @@ static void model_prepare(model_frame *frame, const model_state *state, const mo
 static monthcheck_list computed_list;
 static books_month_figures computed_figures;
 
-static bool model_collect(model_frame *frame) {
+static void model_collect(model_frame *frame) {
     const model_state *state = frame->state;
     bool listed;
     if (state->injected != NULL) {
         frame->list = state->injected;
         frame->figured = true;
-        return true;
+        return;
     }
     listed = monthcheck_check(&state->reads, frame->answered->month_day, state->today, &computed_list);
     frame->list = listed ? &computed_list : NULL;
     frame->figured = listed && monthcheck_figures(&state->reads, frame->answered->month_day, &computed_figures);
-    return listed;
 }
 
 static model_reply model_text_reply(model_buffer *buffer, model_frame *frame) {
@@ -64,14 +63,16 @@ static model_reply model_text_reply(model_buffer *buffer, model_frame *frame) {
         return model_make(buffer, true);
     }
     if (frame->answered->call.ticket.tool != 19u || !model_readable(frame->state)) return model_fixed(buffer, not_available);
-    if (!model_collect(frame)) return model_fixed(buffer, not_computed);
+    model_collect(frame);
+    if (frame->list == NULL) return model_fixed(buffer, not_computed);
     if (!frame->figured) return model_fixed(buffer, "Refused: the figures could not be computed; nothing changed.\n");
     return model_fixed(buffer, not_available);
 }
 
 static model_reply model_status_reply(model_buffer *buffer, model_frame *frame) {
     if (frame->answered->outcome != BOOKS_OUTCOME_READ || frame->tail_bytes != 0u) return model_fixed(buffer, not_available);
-    if (!model_collect(frame)) return model_fixed(buffer, not_computed);
+    model_collect(frame);
+    if (frame->list == NULL) return model_fixed(buffer, not_computed);
     model_status(buffer, frame);
     return model_make(buffer, false);
 }
@@ -80,7 +81,7 @@ static model_reply model_confirm_reply(model_buffer *buffer, model_frame *frame)
     uint8_t outcome = frame->answered->outcome;
     bool known = outcome == BOOKS_OUTCOME_DONE || outcome == BOOKS_OUTCOME_UNCHANGED || outcome == BOOKS_OUTCOME_REFUSED;
     if (!known || frame->tail_bytes > BOOKS_MARK_NOTE_MAX) return model_fixed(buffer, not_available);
-    (void)model_collect(frame);
+    model_collect(frame);
     model_confirm(buffer, frame);
     return model_make(buffer, outcome == BOOKS_OUTCOME_REFUSED);
 }

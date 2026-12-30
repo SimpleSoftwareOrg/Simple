@@ -2,7 +2,7 @@
 #include <stdbool.h>
 #include <string.h>
 
-#include "systems/posting/editorial/posting_values/posting_values.h"
+#include "lib/base/core/narrow.h"
 #include "systems/posting/editorial/posting_watch/src/posting_watch_internal.h"
 
 enum {
@@ -59,7 +59,7 @@ static bool posting_watch_post_online(const posting_view_facts *seen, const post
 static uint32_t posting_watch_post_slot(const posts_state *posts, const posts_entry *entry) {
     uint32_t slot = POSTS_CAP;
     const ptrdiff_t offset = entry - posts->entries;
-    if (offset < 0 || offset >= POSTS_CAP || !posting_values_narrow_u32((size_t)offset, &slot)) return POSTS_CAP;
+    if (offset < 0 || offset >= POSTS_CAP || !core_narrow_u32((size_t)offset, &slot)) return POSTS_CAP;
     return slot;
 }
 

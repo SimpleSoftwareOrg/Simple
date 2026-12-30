@@ -54,7 +54,9 @@ static bool kept_bytes(args_reader *reader, core_str_t trimmed, size_t length, c
     copy = core_arena_alloc(reader->arena, length, 1);
     if (copy == NULL) return false;
     for (size_t index = 0; index < trimmed.len; index++) {
-        if (trimmed.ptr[index] != '\r') copy[written++] = trimmed.ptr[index];
+        if (trimmed.ptr[index] == '\r') continue;
+        copy[written] = trimmed.ptr[index];
+        written++;
     }
     *value = (core_str_t){copy, length};
     return true;
@@ -80,4 +82,14 @@ args_rc argtext_feedback_line(args_reader *reader, const args_field *field, core
 
 args_rc argtext_feedback_lines(args_reader *reader, const args_field *field, core_str_t *value) {
     return feedback_text(reader, field, value, true);
+}
+
+core_str_t argtext_feedback_line_or(args_reader *reader, const args_field *field, core_str_t other) {
+    core_str_t read = other;
+    return argtext_feedback_line(reader, field, &read) == ARGS_GIVEN ? read : other;
+}
+
+core_str_t argtext_feedback_lines_or(args_reader *reader, const args_field *field, core_str_t other) {
+    core_str_t read = other;
+    return argtext_feedback_lines(reader, field, &read) == ARGS_GIVEN ? read : other;
 }

@@ -85,12 +85,10 @@ static ports_random_err_t port_fill(void *ctx, void *buf, size_t len) {
         return PORTS_RANDOM_E_ARG;
     }
     uint8_t *out = buf;
-    size_t i = 0;
-    while (i < len) {
-        uint64_t v = simrng_u64(r);
-        for (unsigned b = 0; b < sizeof v && i < len; b++) {
-            out[i++] = (v >> (CORE_BITS_OF_BYTE * b)) & UINT8_MAX;
-        }
+    uint64_t v = 0;
+    for (size_t i = 0; i < len; i++) {
+        if (i % sizeof v == 0) v = simrng_u64(r);
+        out[i] = (v >> (CORE_BITS_OF_BYTE * (i % sizeof v))) & UINT8_MAX;
     }
     return PORTS_RANDOM_OK;
 }

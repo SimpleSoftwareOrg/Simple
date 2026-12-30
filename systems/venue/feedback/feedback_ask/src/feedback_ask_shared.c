@@ -4,6 +4,7 @@
 
 #include "lib/base/core/buf.h"
 #include "lib/base/core/narrow.h"
+#include "lib/base/core/parse.h"
 #include "lib/view/argtext/argtext.h"
 #include "systems/venue/feedback/feedback_ask/src/feedback_ask_glue.h"
 
@@ -41,17 +42,17 @@ static void feedback_ask_unknown(args_reader *reader, const char *name, uint32_t
     args_fail(reader, core_buf_cstr(&text));
 }
 
-args_rc feedback_ask_request(const feedback_ask_run *run, const args_field *field, uint32_t *request) {
+uint32_t feedback_ask_request(const feedback_ask_run *run, const args_field *field) {
     uint64_t number = 0;
-    args_rc read = argtext_request_id(run->reader, field, &number);
-    if (read != ARGS_GIVEN) return read;
-    if (!core_narrow_u32(number, request)) {
+    uint32_t request = 0;
+    if (argtext_request_id(run->reader, field, &number) != ARGS_GIVEN) return 0;
+    if (!core_narrow_u32(number, &request)) {
         args_fail(run->reader, field->wrong);
-        return ARGS_FAILED;
+        return 0;
     }
-    if (requests_get(run->book, *request) != NULL) return ARGS_GIVEN;
-    feedback_ask_unknown(run->reader, field->name, *request);
-    return ARGS_FAILED;
+    if (requests_get(run->book, request) != NULL) return request;
+    feedback_ask_unknown(run->reader, field->name, request);
+    return 0;
 }
 
 void feedback_ask_range(const feedback_ask_run *run, const args_field *bounds, int64_t *value) {
@@ -66,13 +67,13 @@ void feedback_ask_range(const feedback_ask_run *run, const args_field *bounds, i
     core_buf_put_u64(&text, (uint64_t)bounds->high);
     field.wrong = core_buf_cstr(&text);
     field.bad = NULL;
-    (void)args_i64(run->reader, &field, value);
+    *value = args_i64_or(run->reader, &field, *value);
 }
 
 static char feedback_ask_folded(char byte) {
-    if (byte >= 'A' && byte <= 'Z') return (byte - 'A' + 'a') & INT8_MAX;
-    if (byte == ' ' || byte == '-') return '_';
-    return byte;
+    char lowered = core_ascii_lower(byte);
+    if (lowered == ' ' || lowered == '-') return '_';
+    return lowered;
 }
 
 static bool feedback_ask_same_word(core_str_t given, const char *word) {

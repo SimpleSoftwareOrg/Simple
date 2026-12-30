@@ -53,12 +53,11 @@ static run_wanted want_of(uint64_t run_id, uint64_t task_id, uint32_t wall_limit
     return want;
 }
 
-static bool send_wanted(ev_out *out, const run_wanted *want, const run_container_tail *tail) {
+static void send_wanted(ev_out *out, const run_wanted *want, const run_container_tail *tail) {
     unsigned char *rest = run_container_emit_wanted(out, want, tail->used & UINT32_MAX);
-    if (rest == NULL) return false;
+    if (rest == NULL) return;
     memcpy(rest, tail->bytes, tail->used);
     ev_commit(out);
-    return true;
 }
 
 static bool send_kill(ev_out *out, const run_table *table, uint64_t run_id) {
@@ -83,7 +82,7 @@ void run_container_on_wanted(const ev_view *view, const ev_head *head, const run
     (void)head;
     tail_build(&tail, program_of(view, event->run_id), event->run_id);
     want = want_of(event->run_id, event->task_id, event->wall_limit_ms, &tail);
-    (void)send_wanted(out, &want, &tail);
+    send_wanted(out, &want, &tail);
 }
 
 static void send_helper(ev_out *out, const run_slot *slot) {
@@ -92,7 +91,7 @@ static void send_helper(ev_out *out, const run_slot *slot) {
     tail_build(&tail, run_names_docker_kill, slot->run_id);
     tail_value(&tail, slot->run_id);
     want = want_of(run_keep_helper_id(slot->run_id), slot->task_id, RUN_CONTAINER_KILL_WALL_MS, &tail);
-    (void)send_wanted(out, &want, &tail);
+    send_wanted(out, &want, &tail);
 }
 
 void run_container_on_stop(const ev_view *view, const ev_head *head, const run_container_stop *event, ev_out *out) {

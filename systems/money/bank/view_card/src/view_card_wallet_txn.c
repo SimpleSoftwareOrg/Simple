@@ -6,6 +6,8 @@
 
 enum { WALLET_NOTE_MAX = BANK_TXN_TEXT_MAX };
 
+static const words_noun view_card_older = {"more transaction not shown.", "more transactions not shown."};
+
 uint16_t view_card_currency_of(const view_card_subject *subject, size_t wallet_count, uint64_t wallet) {
     for (size_t position = 0; position < wallet_count; position++) {
         if (subject->scratch->balances[position]->wallet == wallet) return subject->scratch->balances[position]->currency;
@@ -37,41 +39,54 @@ static int64_t view_card_day_start(int32_t day) {
     return eutime_local_to_utc(day, 0, VIEW_CARD_UTC_OFFSET_S);
 }
 
-static size_t view_card_find_txns(const view_card_subject *subject) {
-    const bank_answered_card *answered = subject->answered;
+static wallet_range view_card_txn_range(const bank_answered_card *answered) {
     bool from_given = (answered->dates_given & BANK_DATES_FROM) != 0;
     bool to_given = (answered->dates_given & BANK_DATES_TO) != 0;
-    wallet_range range = {.from_utc = from_given ? view_card_day_start(answered->from_day) : 0,
+    return (wallet_range){.from_utc = from_given ? view_card_day_start(answered->from_day) : 0,
                           .to_utc = to_given ? view_card_day_start(answered->to_day + 1) : INT64_MAX};
-    return wallet_txns_between(subject->wallet, &range, subject->scratch->txns, VIEW_CARD_TXNS_SHOWN);
 }
 
-static int32_t view_card_shown_from(const view_card_subject *subject, size_t count) {
-    const bank_answered_card *answered = subject->answered;
-    int64_t oldest;
+static wallet_tally view_card_tally_txns(const view_card_subject *subject, const wallet_range *range, size_t shown) {
+    if (shown == VIEW_CARD_TXNS_SHOWN) return wallet_txns_tally(subject->wallet, range);
+    if (shown == 0) return (wallet_tally){.oldest_utc = 0, .count = 0};
+    return (wallet_tally){.oldest_utc = subject->scratch->txns[shown - 1u]->created_utc, .count = shown};
+}
+
+static int32_t view_card_first_day(const bank_answered_card *answered, const wallet_tally *tally) {
     if ((answered->dates_given & BANK_DATES_FROM) != 0) return answered->from_day;
-    if (count == 0) return answered->to_day;
-    oldest = bank_lines_clamped_moment(subject->scratch->txns[count - 1u]->created_utc);
-    return eutime_local_day(oldest, VIEW_CARD_UTC_OFFSET_S);
+    if (tally->count == 0) return answered->to_day;
+    return eutime_local_day(bank_lines_clamped_moment(tally->oldest_utc), VIEW_CARD_UTC_OFFSET_S);
+}
+
+static void view_card_put_txns_head(rows *builder, const bank_answered_card *answered, const wallet_tally *tally) {
+    rows_literal(builder, "Wallet transactions ");
+    words_put_date(builder, VIEW_CARD_KEY_DATE, view_card_first_day(answered, tally));
+    rows_literal(builder, " to ");
+    words_put_date(builder, VIEW_CARD_KEY_DATE, answered->to_day);
+    rows_literal(builder, ": ");
+    rows_unsigned(builder, VIEW_CARD_KEY_NUMBER, tally->count);
+    rows_literal(builder, ".\n");
+}
+
+static void view_card_put_found(rows *builder, const view_card_subject *subject, size_t wallet_count) {
+    wallet_range range = view_card_txn_range(subject->answered);
+    size_t shown = wallet_txns_between(subject->wallet, &range, subject->scratch->txns, VIEW_CARD_TXNS_SHOWN);
+    wallet_tally tally = view_card_tally_txns(subject, &range, shown);
+    view_card_put_txns_head(builder, subject->answered, &tally);
+    for (size_t position = 0; position < shown; position++) {
+        const bank_wallet_txn *txn = subject->scratch->txns[position];
+        view_card_put_txn(builder, txn, view_card_currency_of(subject, wallet_count, txn->wallet));
+    }
+    if (tally.count <= shown) return;
+    words_put_count(builder, VIEW_CARD_KEY_NUMBER, tally.count - shown, &view_card_older);
+    rows_literal(builder, "\n");
 }
 
 void view_card_put_txns(rows *builder, const view_card_subject *subject, size_t wallet_count) {
-    size_t count;
     rows_begin(builder, VIEW_CARD_SHAPE_HEAD);
     if (wallet_txn_count(subject->wallet) == 0) {
         rows_literal(builder, "Wallet transactions: not available yet (Viva has not issued the credentials to read them).\n");
         return;
     }
-    count = view_card_find_txns(subject);
-    rows_literal(builder, "Wallet transactions ");
-    words_put_date(builder, VIEW_CARD_KEY_DATE, view_card_shown_from(subject, count));
-    rows_literal(builder, " to ");
-    words_put_date(builder, VIEW_CARD_KEY_DATE, subject->answered->to_day);
-    rows_literal(builder, ": ");
-    rows_unsigned(builder, VIEW_CARD_KEY_NUMBER, count);
-    rows_literal(builder, ".\n");
-    for (size_t position = 0; position < count; position++) {
-        const bank_wallet_txn *txn = subject->scratch->txns[position];
-        view_card_put_txn(builder, txn, view_card_currency_of(subject, wallet_count, txn->wallet));
-    }
+    view_card_put_found(builder, subject, wallet_count);
 }

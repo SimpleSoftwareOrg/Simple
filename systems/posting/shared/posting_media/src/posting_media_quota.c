@@ -41,28 +41,26 @@ typedef struct quota_walk {
     uint8_t reserved[3];
 } quota_walk;
 
-static bool set_usage(quota_walk *walk, uint32_t value) {
+static void set_usage(quota_walk *walk, uint32_t value) {
     if (walk->candidate == QUOTA_CANDIDATE_DATA) {
-        if (walk->data_usage != 0) { walk->dest->malformed = true; return false; }
+        if (walk->data_usage != 0) { walk->dest->malformed = true; return; }
         walk->data_usage = 1;
     } else {
-        if (walk->root_usage != 0) { walk->dest->malformed = true; return false; }
+        if (walk->root_usage != 0) { walk->dest->malformed = true; return; }
         walk->root_usage = 1;
     }
     walk->usage = value;
-    return true;
 }
 
-static bool set_total(quota_walk *walk, uint32_t value) {
+static void set_total(quota_walk *walk, uint32_t value) {
     if (walk->candidate == QUOTA_CANDIDATE_DATA) {
-        if (walk->data_total != 0) { walk->dest->malformed = true; return false; }
+        if (walk->data_total != 0) { walk->dest->malformed = true; return; }
         walk->data_total = 1;
     } else {
-        if (walk->root_total != 0) { walk->dest->malformed = true; return false; }
+        if (walk->root_total != 0) { walk->dest->malformed = true; return; }
         walk->root_total = 1;
     }
     walk->total = value;
-    return true;
 }
 
 static bool quota_key_root(quota_walk *walk, core_str_t key) {
@@ -165,8 +163,8 @@ static void handle_value(quota_walk *walk, const jpull_tok_t *tok) {
         walk->dest->malformed = true;
         return;
     }
-    if (walk->expect == QUOTA_EXPECT_USAGE) (void)set_usage(walk, value);
-    else (void)set_total(walk, value);
+    if (walk->expect == QUOTA_EXPECT_USAGE) set_usage(walk, value);
+    else set_total(walk, value);
     walk->expect = QUOTA_EXPECT_NONE;
 }
 

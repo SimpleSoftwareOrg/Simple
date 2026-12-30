@@ -62,7 +62,7 @@ static bool book_post(rules_state *room, const posts_entry *entry, const posts_e
     if (!publications_key(entry->post_id, entry->revision, entry->channel, slot_id)) {
         return false;
     }
-    (void)rules_apply_slot_remove(room, entry->event_id, entry->channel);
+    rules_free_slot(room, entry->event_id, entry->channel);
     return book_slot(room, slot_id, entry->channel, entry->due_utc);
 }
 
@@ -97,7 +97,7 @@ static bool book_sent(const schedule_choice_facts *facts, const posts_entry *own
 
 bool schedule_choice_book_days(const schedule_choice_facts *facts, const posts_entry *entry, const schedule_choice_span *span) {
     *facts->room = *facts->rules;
-    (void)rules_apply_slot_remove(facts->room, entry->event_id, entry->channel);
+    rules_free_slot(facts->room, entry->event_id, entry->channel);
     return book_sent(facts, entry, span) && book_posts(facts, entry, span);
 }
 

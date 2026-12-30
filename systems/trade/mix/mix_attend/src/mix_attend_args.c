@@ -25,7 +25,7 @@ static bool known(const mix_attend_run *run, const char *const *names, uint8_t c
 bool mix_attend_parse_night(mix_attend_run *run) {
     int32_t night = 0;
     if (!known(run, night_names, NIGHT_KEYS)) return false;
-    (void)argday_day_2000(run->reader, &date_field, &night);
+    if (argday_day_2000(run->reader, &date_field, &night) == ARGS_FAILED) return false;
     if (args_u64(run->reader, &hour_field, &run->query.hour) == ARGS_GIVEN) run->query.hour_given = 1;
     run->query.first = night;
     run->query.last = night;
@@ -38,9 +38,8 @@ bool mix_attend_parse_range(mix_attend_run *run) {
     if (!known(run, range_names, RANGE_KEYS)) return false;
     first = args_old_spelling(run->reader, &from_field, "from");
     last = args_old_spelling(run->reader, &until_field, "to");
-    (void)argday_day_2000(run->reader, &first, &run->query.first);
-    (void)argday_day_2000(run->reader, &last, &run->query.last);
-    if (args_failing(run->reader)) return false;
+    if (argday_day_2000(run->reader, &first, &run->query.first) == ARGS_FAILED) return false;
+    if (argday_day_2000(run->reader, &last, &run->query.last) == ARGS_FAILED) return false;
     if (run->query.first > run->query.last) args_fail(run->reader, "from_date: must not be after to_date.");
     else if (run->query.last - run->query.first >= MIX_ATTEND_NIGHTS_MAX) args_fail(run->reader, "from_date and to_date: at most 62 nights.");
     return !args_failing(run->reader);

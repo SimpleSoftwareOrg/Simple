@@ -24,6 +24,7 @@ c_library(
     name = "helpers",
     srcs = ["tests/desk_jobs_helpers.c"],
     headers = ["tests/desk_jobs_helpers.h"],
+    deps = ["gate//rt:require"],
     exported_deps = [
         ":desk_jobs",
     ],

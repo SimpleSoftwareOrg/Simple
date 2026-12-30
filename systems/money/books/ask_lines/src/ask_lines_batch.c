@@ -21,9 +21,9 @@ static void ask_lines_belongs(const ask_lines_run *run, const books_submit_lines
 static void ask_lines_batch_statement(const ask_lines_run *run, books_submit_lines *batch) {
     args_field field = {.name = "statement_id", .missing = "statement_id: required."};
     const json_value_t *value = NULL;
-    (void)ask_lines_account(run, &batch->account);
-    if (args_presence(run->reader, &field, &value) == ARGS_GIVEN) (void)ask_lines_statement(run, &batch->statement);
-    ask_lines_belongs(run, batch);
+    ask_lines_account(run, &batch->account);
+    if (args_presence(run->reader, &field, &value) != ARGS_GIVEN) return;
+    if (ask_lines_statement(run, &batch->statement) == ARGS_GIVEN) ask_lines_belongs(run, batch);
 }
 
 static void ask_lines_batch_lines(const ask_lines_run *run, books_submit_lines *batch) {
@@ -35,7 +35,7 @@ static void ask_lines_batch_lines(const ask_lines_run *run, books_submit_lines *
     while (argpick_records(run->reader, &field, &walk) == ARGS_GIVEN && walk.record != NULL) {
         ask_lines_read_line(run->reader, walk.record, walk.next - 1u, &run->scratch->lines[walk.next - 1u]);
     }
-    batch->line_count = (uint8_t)walk.count;
+    if (!core_narrow_u8(walk.count, &batch->line_count)) args_fail(run->reader, field.wrong);
 }
 
 void ask_lines_submit_lines(const ask_lines_run *run) {

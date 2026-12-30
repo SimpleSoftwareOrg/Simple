@@ -30,7 +30,7 @@ c_library(
         "tests/view_cash_books_story_more.c",
     ],
     headers = ["tests/view_cash_books_bench.h"],
-    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit", "gate//rt:require"],
     exported_deps = [
         ":view_cash_books",
         "//lib/base/core:core",

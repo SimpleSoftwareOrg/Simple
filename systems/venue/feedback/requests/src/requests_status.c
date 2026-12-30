@@ -51,15 +51,15 @@ static requests_problem status_problem(const requests_ask *ask, const requests_e
     return status_state(ask, entry, event);
 }
 
-static bool status_emit(ev_out *out, const requests_ask *ask, const requests_entry *entry, const feedback_set_status *event) {
+static void status_emit(ev_out *out, const requests_ask *ask, const requests_entry *entry, const feedback_set_status *event) {
     feedback_status_set changed = {.request = event->request, .changer = ask->call->ticket.person,
                                    .duplicate_of = event->duplicate_of, .note_bytes = event->note_bytes,
                                    .status = event->status, .from_status = requests_status_of(entry)};
     unsigned char *tail = requests_emit_status_set(out, &changed, event->note_bytes);
-    if (tail == NULL) return false;
+    if (tail == NULL) return;
     requests_put_tail(tail, ask);
     ev_commit(out);
-    return requests_changed(out, ask, event->request);
+    requests_changed(out, ask, event->request);
 }
 
 void requests_on_set_status(const ev_view *view, const ev_head *head, const feedback_set_status *event, ev_out *out) {
@@ -68,13 +68,13 @@ void requests_on_set_status(const ev_view *view, const ev_head *head, const feed
     requests_problem problem;
     requests_start(&ask, view, head, &event->call);
     if (ask.book == NULL || !requests_call_holds(&event->call)) return;
-    (void)requests_split(view, event->note_bytes, 0, &ask);
+    requests_split(view, event->note_bytes, 0, &ask);
     ask.duplicate_of = event->duplicate_of;
     entry = requests_get(ask.book, event->request);
     problem = status_problem(&ask, entry, event);
     if (problem.reason != REQUESTS_NO_PROBLEM) {
-        (void)requests_refuse(out, &ask, event->request, &problem);
+        requests_refuse(out, &ask, event->request, &problem);
         return;
     }
-    (void)status_emit(out, &ask, entry, event);
+    status_emit(out, &ask, entry, event);
 }

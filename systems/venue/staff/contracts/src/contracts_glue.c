@@ -167,12 +167,11 @@ bool contracts_emit_rejected(ev_out *out, const staff_contract_refusal *event) {
     return true;
 }
 
-bool contracts_emit_answered(ev_out *out, const staff_answered_records *event) {
+void contracts_emit_answered(ev_out *out, const staff_answered_records *event) {
     unsigned char *payload = ev_reserve(out, STAFF_ANSWERED_RECORDS, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *contracts_emit_planned(ev_out *out, const staff_planned *event, uint32_t tail_bytes) {

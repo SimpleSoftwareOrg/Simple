@@ -133,8 +133,8 @@ static bool job_matches(const desk_open_job *job, uint8_t only_state, uint8_t ch
     return channel == 0 || job->channel == channel;
 }
 
-static size_t collect_sorted(const desk_jobs_state *state, uint8_t only_state, uint8_t channel,
-                             desk_summary_page *page) {
+static void collect_sorted(const desk_jobs_state *state, uint8_t only_state, uint8_t channel,
+                           desk_summary_page *page) {
     uint32_t slots[DESK_JOBS_OPEN_CAP];
     size_t count = 0;
     size_t copied = 0;
@@ -149,7 +149,11 @@ static size_t collect_sorted(const desk_jobs_state *state, uint8_t only_state, u
         fill_summary(&state->open_jobs[slots[copied]], &page->items[copied]);
         copied += 1;
     }
-    return copied;
+}
+
+static size_t rows_in(const desk_summary_page *page) {
+    if (page->items == NULL) return 0;
+    return page->total < page->cap ? page->total : page->cap;
 }
 
 uint32_t desk_jobs_open_count(const desk_jobs_state *state) {
@@ -160,7 +164,8 @@ size_t desk_jobs_open_list(const desk_jobs_state *state, desk_summary_page *page
     if (page == NULL) return 0;
     page->total = 0;
     if (state == NULL) return 0;
-    return collect_sorted(state, 0, 0, page);
+    collect_sorted(state, 0, 0, page);
+    return rows_in(page);
 }
 
 uint8_t desk_jobs_due(const desk_jobs_state *state, uint32_t caller_id, desk_summary_page *page) {
@@ -168,7 +173,7 @@ uint8_t desk_jobs_due(const desk_jobs_state *state, uint32_t caller_id, desk_sum
     page->total = 0;
     if (state == NULL) return ASSIST_REJECTED_BAD_FIELD;
     if (!desk_caller_allowed(state, caller_id)) return ASSIST_REJECTED_UNAUTHORIZED;
-    (void)collect_sorted(state, DESK_JOB_UNCLAIMED, 0, page);
+    collect_sorted(state, DESK_JOB_UNCLAIMED, 0, page);
     return 0;
 }
 
@@ -188,7 +193,8 @@ size_t desk_jobs_for_channel(const desk_jobs_state *state, uint8_t channel, desk
     if (page == NULL) return 0;
     page->total = 0;
     if (state == NULL || channel == 0 || channel > ASSIST_CHANNELS_MAX) return 0;
-    return collect_sorted(state, 0, channel, page);
+    collect_sorted(state, 0, channel, page);
+    return rows_in(page);
 }
 
 static void fill_evidence_view(const desk_evidence_record *record, desk_evidence_view *evidence) {

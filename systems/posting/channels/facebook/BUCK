@@ -96,6 +96,7 @@ c_library(
     srcs = ["tests/facebook_bench.c"],
     headers = ["tests/facebook_bench.h"],
     deps = [
+        "gate//rt:require",
         "//lib/rt/evplan:evplan",
         "//systems/posting/channels/chan_sends:kit",
         "//systems/posting/editorial/catalog:catalog",

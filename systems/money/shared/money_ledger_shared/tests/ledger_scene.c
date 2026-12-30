@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/sim/testfit/testfit.h"
+#include "rt/require.h"
 #include "systems/money/shared/money_ledger_shared/tests/ledger_scene.h"
 
 static char scene_order[SCENE_ORDER_BYTES];
@@ -144,7 +145,7 @@ static void book_correction(money_ledger_shared_ledger *ledger, int32_t night, i
     given.night = night;
     given.flags = LEDGER_SHARED_FLAG_FROM_COUNT;
     given.counterparty = NULL;
-    (void)ledger_scene_add(ledger, &given);
+    rigor_require(ledger_scene_add(ledger, &given) != 0u);
 }
 
 uint32_t ledger_scene_record_cash(money_ledger_shared_ledger *ledger, int32_t night, int32_t counted_cents, bool settle) {
@@ -167,18 +168,31 @@ money_ledger_shared_filter ledger_scene_everything(void) {
     return filter;
 }
 
-static size_t append_number(char *out, size_t slot, char letter, uint32_t number) {
+static size_t write_number_digits(char *out, size_t slot, uint32_t number) {
     char digits[12];
     size_t used = 0;
-    if (slot + 14 >= SCENE_ORDER_BYTES) return slot;
-    if (slot > 0) out[slot++] = ' ';
-    out[slot++] = letter;
     do {
-        digits[used++] = '0' + number % 10u;
+        digits[used] = '0' + number % 10u;
+        used++;
         number /= 10u;
     } while (number != 0 && used < sizeof digits);
-    while (used > 0) out[slot++] = digits[--used];
+    while (used > 0) {
+        used--;
+        out[slot] = digits[used];
+        slot++;
+    }
     return slot;
+}
+
+static size_t append_number(char *out, size_t slot, char letter, uint32_t number) {
+    if (slot + 14 >= SCENE_ORDER_BYTES) return slot;
+    if (slot > 0) {
+        out[slot] = ' ';
+        slot++;
+    }
+    out[slot] = letter;
+    slot++;
+    return write_number_digits(out, slot, number);
 }
 
 const char *ledger_scene_order(const money_ledger_shared_ledger *ledger) {

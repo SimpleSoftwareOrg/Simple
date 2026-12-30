@@ -40,16 +40,29 @@ static void encoded(model_writer *writer, const char *bytes, size_t len) {
     }
 }
 
-static size_t digits_of(uint64_t value, bool negative, char room[NUMBER_ROOM]) {
-    char reversed[NUMBER_ROOM];
+static size_t reverse_digits(uint64_t value, char reversed[NUMBER_ROOM]) {
     size_t count = 0;
-    size_t length = 0;
     do {
-        reversed[count++] = '0' + value % 10;
+        reversed[count] = '0' + value % 10;
+        count++;
         value /= 10;
     } while (value > 0);
-    if (negative) room[length++] = '-';
-    while (count > 0) room[length++] = reversed[--count];
+    return count;
+}
+
+static size_t digits_of(uint64_t value, bool negative, char room[NUMBER_ROOM]) {
+    char reversed[NUMBER_ROOM];
+    size_t count = reverse_digits(value, reversed);
+    size_t length = 0;
+    if (negative) {
+        room[length] = '-';
+        length++;
+    }
+    while (count > 0) {
+        count--;
+        room[length] = reversed[count];
+        length++;
+    }
     room[length] = '\0';
     return length;
 }
@@ -80,9 +93,8 @@ static void signature(model_writer *writer, int64_t nonce) {
     char nonce_text[NUMBER_ROOM];
     uint8_t tag[TAG_BYTES];
     char out[2 * TAG_BYTES];
-    (void)digits_of((uint64_t)nonce, false, nonce_text);
-    message[0] = '\0';
-    strcat(message, nonce_text);
+    size_t digits = digits_of((uint64_t)nonce, false, nonce_text);
+    memcpy(message, nonce_text, digits + 1);
     strcat(message, "4711k3y");
     if (!hmac_sha256((const uint8_t *)"s3cret", 6, (const uint8_t *)message, strlen(message), tag)) writer->overflow = true;
     for (size_t place = 0; place < TAG_BYTES; place++) {

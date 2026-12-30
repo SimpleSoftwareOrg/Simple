@@ -1,3 +1,4 @@
+#include "rt/require.h"
 #include "systems/money/books/view_export/tests/view_export_world.h"
 
 #include <string.h>
@@ -36,19 +37,19 @@ const char world_fiscal[] =
 
 uint8_t world_line_kind(const char *name) {
     uint8_t kind = 0;
-    (void)bankbook_kind_from_name(core_str_from_cstr(name), &kind);
+    rigor_require(bankbook_kind_from_name(core_str_from_cstr(name), &kind));
     return kind;
 }
 
 uint8_t world_ledger_kind(const char *name) {
     uint8_t kind = 0;
-    (void)money_ledger_shared_kind_from_name(core_str_from_cstr(name), &kind);
+    rigor_require(money_ledger_shared_kind_from_name(core_str_from_cstr(name), &kind));
     return kind;
 }
 
 uint8_t world_category(const char *name) {
     uint8_t category = 0;
-    (void)money_ledger_shared_category_from_name(core_str_from_cstr(name), &category);
+    rigor_require(money_ledger_shared_category_from_name(core_str_from_cstr(name), &category));
     return category;
 }
 
@@ -57,9 +58,14 @@ static void scan_file(uint32_t file) {
     char path[24] = "scans/scan-";
     export_invoice_seed seed = {.drive_id = drive, .path = path, .mime = 1};
     uint32_t value = file;
-    for (size_t place = 4; place-- > 0; value /= 10u) drive[6u + place] = path[11u + place] = '0' + value % 10u;
+    for (size_t place = 4; place > 0; place--) {
+        char digit = '0' + value % 10u;
+        drive[5u + place] = digit;
+        path[10u + place] = digit;
+        value /= 10u;
+    }
     export_invoices()->n_records = file - 1u;
-    (void)export_invoice(&seed);
+    rigor_require(export_invoice(&seed) != 0u);
     export_invoices()->records[file - 1u].verdict = 0;
 }
 
@@ -68,10 +74,10 @@ static void accounts(void) {
     uint8_t wallet = export_account("wallet-eur", EXPORT_EUR, "BG18XMPL91550123456789");
     static const char *const ends[] = {"2026-05-31", "2026-06-30", "2026-07-31", "2026-08-31", "2026-09-30", "2026-10-31"};
     for (size_t place = 0; place < EARLIER_STATEMENTS; place++) {
-        (void)export_statement(place % 2u == 0u ? old : wallet, ends[place / 2u], 0, 0);
+        rigor_require(export_statement(place % 2u == 0u ? old : wallet, ends[place / 2u], 0, 0) != 0u);
     }
-    (void)export_statement(old, "2026-11-30", 0, SCAN_FIRST);
-    (void)export_statement(wallet, "2026-11-30", 312055, SCAN_FIRST + 1u);
+    rigor_require(export_statement(old, "2026-11-30", 0, SCAN_FIRST) != 0u);
+    rigor_require(export_statement(wallet, "2026-11-30", 312055, SCAN_FIRST + 1u) != 0u);
     scan_file(SCAN_FIRST);
     scan_file(SCAN_FIRST + 1u);
 }
@@ -134,7 +140,7 @@ static void purchase(void) {
                                 .net_cents = 10350, .vat_cents = 2070, .gross_cents = 12420, .currency = EXPORT_EUR,
                                 .kind = INVOICES_KIND_INVOICE, .mime = 1};
     export_invoices()->n_records = INVOICE - 1u;
-    (void)export_invoice(&seed);
+    rigor_require(export_invoice(&seed) != 0u);
 }
 
 bool world_november(void) {

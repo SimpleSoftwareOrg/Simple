@@ -21,6 +21,7 @@ c_library(
     srcs = ["tests/changes_bench.c", "tests/changes_bench_facts.c", "tests/changes_bench_make.c", "tests/changes_bench_fill.c",
             "tests/changes_direct.c"],
     headers = ["tests/changes_bench.h", "tests/changes_direct.h"],
+    deps = ["gate//rt:require"],
     exported_deps = [
         ":changes",
         "//lib/base/core:core",

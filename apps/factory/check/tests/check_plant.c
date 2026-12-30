@@ -131,8 +131,7 @@ static void say_text(const ev_view *view, const ev_head *head, const unsigned ch
 static void ask_blob(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     uint32_t bytes = 0;
     (void)head;
-    (void)ev_view_blob(view, payload, &bytes);
-    put_pressed(out, CONN);
+    if (ev_view_blob(view, payload, &bytes) != NULL || bytes == 0u) put_pressed(out, CONN);
 }
 
 static void fold_nothing(void *state, const ev_head *head, const unsigned char *payload) {

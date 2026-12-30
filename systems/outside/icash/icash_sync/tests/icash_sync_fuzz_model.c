@@ -132,7 +132,10 @@ static bool wanted_holds(const icash_sync_sync *before, const icash_sync_sync *a
     memcpy(&wanted, payload, sizeof wanted);
     expected = *before;
     if (wanted.adapter == SYNC_ADAPTER_ICASH && would_change(before)) {
-        expected.pull_wanted = expected.pass_wanted = expected.deleted_wanted = expected.open_wanted = 1;
+        expected.pull_wanted = 1;
+        expected.pass_wanted = 1;
+        expected.deleted_wanted = 1;
+        expected.open_wanted = 1;
         expected.config_set = 0;
         expected.left_s[ICASH_SYNC_COUNT_CONFIG] = 0;
         if (before->last_outcome != OUTCALL_OUTCOME_LIMITED) {
@@ -208,7 +211,8 @@ bool fuzz_queue_holds(const icash_sync_sync *before, const icash_sync_sync *afte
     if (before->queue_len > ICASH_SYNC_QUEUE_CAP) return after->queue_len == before->queue_len;
     for (uint32_t index = 0; index < count && index < ICASH_LISTED_IDS; index++) {
         if (ids[index] == 0 || listed_in(model, length, ids[index]) || length >= ICASH_SYNC_QUEUE_CAP) continue;
-        model[length++] = ids[index];
+        model[length] = ids[index];
+        length++;
     }
     return ring_list(after, seen) == length && memcmp(seen, model, length * sizeof model[0]) == 0;
 }

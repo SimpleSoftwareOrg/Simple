@@ -74,8 +74,7 @@ static uint32_t core_record(const uint8_t *seed) {
     core.arrival_min = seed[6] % 2u == 0u ? UINT16_MAX : (seed[6] * 7u);
     core.party = seed[7];
     core.status = seed[3] % 5u == 0u ? RESERVATIONS_STATUS_CANCELLED : (seed[3] % 11u == 0u ? seed[3] : RESERVATIONS_STATUS_ACTIVE);
-    core.lang[0] = seed[6] % 3u == 0u ? '\xFF' : 'e';
-    core.lang[1] = 'n';
+    memcpy(core.lang, seed[6] % 3u == 0u ? "\xFFn" : "en", 2);
     core.texts = seed[2];
     memcpy(resv_change_fuzz_payload, &core, sizeof core);
     return fill_tail(sizeof core, set_lengths(lengths, seed), seed[11]);

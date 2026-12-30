@@ -17,23 +17,23 @@ static int64_t bank_net(const bankbook_book *bank, int32_t month) {
 }
 
 static int64_t cash_net(const money_ledger_shared_ledger *ledger, int32_t month) {
-    const money_ledger_shared_record *held;
     int64_t sum = 0;
-    for (uint32_t entry = 1; (held = money_ledger_shared_entry(ledger, entry)) != NULL; entry++) {
+    for (uint32_t entry = 1;; entry++) {
+        const money_ledger_shared_record *held = money_ledger_shared_entry(ledger, entry);
+        if (held == NULL) return sum;
         if ((held->flags & LEDGER_SHARED_FLAG_VOIDED) != 0 || eutime_month_first(held->night) != month) continue;
         sum += held->direction == LEDGER_SHARED_OUT ? -(int64_t)held->amount_cents : (int64_t)held->amount_cents;
     }
-    return sum;
 }
 
 static int64_t invoices_euro(const money_invoices_slice *slice, int32_t month) {
-    const money_invoices_record *record;
     int64_t sum = 0;
-    for (uint32_t invoice = 1; (record = money_invoices_record_of(slice, invoice)) != NULL; invoice++) {
+    for (uint32_t invoice = 1;; invoice++) {
+        const money_invoices_record *record = money_invoices_record_of(slice, invoice);
+        if (record == NULL) return sum;
         if (money_invoices_state_of(slice, invoice) != INVOICES_READ || record->kind == INVOICES_KIND_PROFORMA) continue;
         if (monthcheck_invoice_month(slice, invoice) == month) sum += money_invoices_gross_cents(slice, invoice);
     }
-    return sum;
 }
 
 static int64_t receipts(const money_sales_shared_sales *sales, int32_t month) {

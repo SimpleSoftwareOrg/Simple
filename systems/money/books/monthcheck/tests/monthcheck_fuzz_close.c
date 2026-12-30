@@ -65,7 +65,7 @@ static void check_done(const books_monthend_close *request, model_close rule) {
     check_answer(request, 1, BOOKS_OUTCOME_DONE);
     monthcheck_fuzz_require(answered.reason == 0u && answered.not_ready == 0u);
     monthcheck_fuzz_require(answered.ready_day == ready_day(request->month_day));
-    (void)world_fold(WORLD_TO_MONTHS, BOOKS_MONTHEND_CLOSED, &closed, sizeof closed);
+    monthcheck_fuzz_require(world_fold(WORLD_TO_MONTHS, BOOKS_MONTHEND_CLOSED, &closed, sizeof closed));
 }
 
 static bool reason_fits(uint8_t reason, model_close rule) {
@@ -91,7 +91,7 @@ static void check_refused(const books_monthend_close *request, model_close rule)
     check_answer(request, 1, BOOKS_OUTCOME_REFUSED);
     monthcheck_fuzz_require(answered.reason == rejected.reason);
     check_mask(rejected.reason, rule, request->month_day);
-    (void)world_fold(WORLD_TO_MONTHS, BOOKS_MONTHEND_REJECTED, &rejected, sizeof rejected);
+    monthcheck_fuzz_require(world_fold(WORLD_TO_MONTHS, BOOKS_MONTHEND_REJECTED, &rejected, sizeof rejected));
 }
 
 void close_request(fuzz_cursor *cursor) {

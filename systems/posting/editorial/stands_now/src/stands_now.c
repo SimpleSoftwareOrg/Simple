@@ -261,15 +261,13 @@ static void stands_now_decide(const goes_out_facts *facts, const goes_out_plan *
     if (out->moment_utc > 0) out->moment = stands_now_moment_of(facts->content, out->moment_utc);
 }
 
-static stands_now_outcome stands_now_finish(posting_view_buf *buf, stands_now_answer *out, size_t mark) {
+static void stands_now_finish(posting_view_buf *buf, stands_now_answer *out, size_t mark) {
     if (buf->overflow) {
         buf->used = mark;
         out->overflow = true;
-        return STANDS_NOW_NO_ROOM;
+        return;
     }
-    if (buf->used == mark) return STANDS_NOW_NONE;
-    out->words = (core_str_t){buf->data + mark, buf->used - mark};
-    return STANDS_NOW_WRITTEN;
+    if (buf->used > mark) out->words = (core_str_t){buf->data + mark, buf->used - mark};
 }
 
 __attribute__((noinline)) static size_t stands_now_decide_and_put(posting_view_buf *buf, const stands_now_ask *ask,
@@ -283,18 +281,19 @@ __attribute__((noinline)) static size_t stands_now_decide_and_put(posting_view_b
     return mark;
 }
 
+void stands_now_read(posting_view_buf *buf, const stands_now_ask *ask, stands_now_answer *out) {
+    if (out == NULL) return;
+    *out = (stands_now_answer){.promise = GOES_OUT_SAY_UNCHECKED, .overflow = buf != NULL && buf->overflow};
+    if (buf == NULL || buf->overflow || !stands_now_may_write(ask)) return;
+    stands_now_finish(buf, out, stands_now_decide_and_put(buf, ask, out));
+}
+
 stands_now_outcome stands_now_answer_of(posting_view_buf *buf, const stands_now_ask *ask,
                                         stands_now_answer *out) {
-    size_t mark;
+    stands_now_read(buf, ask, out);
     if (out == NULL) return STANDS_NOW_NONE;
-    *out = (stands_now_answer){.promise = GOES_OUT_SAY_UNCHECKED};
-    if (buf == NULL || buf->overflow) {
-        out->overflow = buf != NULL;
-        return buf != NULL ? STANDS_NOW_NO_ROOM : STANDS_NOW_NONE;
-    }
-    if (!stands_now_may_write(ask)) return STANDS_NOW_NONE;
-    mark = stands_now_decide_and_put(buf, ask, out);
-    return stands_now_finish(buf, out, mark);
+    if (out->overflow) return STANDS_NOW_NO_ROOM;
+    return out->words.len > 0u ? STANDS_NOW_WRITTEN : STANDS_NOW_NONE;
 }
 
 bool stands_now_promise_of(posting_view_buf *buf, const stands_now_ask *ask,

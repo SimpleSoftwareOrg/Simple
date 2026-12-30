@@ -176,7 +176,9 @@ static bool splice_into(const char *head, size_t most, const char *ends) {
     static core_buf_t lines;
     if (!core_buf_init(&lines, lines_room, sizeof lines_room)) return false;
     core_buf_put_str(&lines, core_str_from_cstr(head));
-    return press_ends_splice(&lines, most, core_str_from_cstr(ends));
+    if (!press_ends_fit(&lines, most, core_str_from_cstr(ends))) return false;
+    press_ends_splice(&lines, core_str_from_cstr(ends));
+    return true;
 }
 
 static void t_the_ends_go_into_the_head_line_only(ctest_t *test) {

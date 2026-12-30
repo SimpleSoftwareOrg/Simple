@@ -1,5 +1,6 @@
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/books/view_status/src/view_status_glue.h"
 
 enum { SOURCE_SPAN = 4, REGISTER_WORDS = 4 };
@@ -28,12 +29,13 @@ static void view_status_put_statement_incomplete(rows *builder, const monthcheck
 
 static void view_status_put_closed_not_zero(rows *builder, const view_status_subject *subject, const monthcheck_item *item) {
     rows_literal(builder, "closed with ");
-    words_put_money_blank_code(builder, VIEW_STATUS_KEY_AMOUNT, item->amount_cents, view_status_currency_of(subject->reads.bank, (uint8_t)item->subject));
+    words_put_money_blank_code(builder, VIEW_STATUS_KEY_AMOUNT, item->amount_cents,
+                               view_status_currency_of(subject->reads.bank, core_at_most_u8(item->subject, UINT8_MAX)));
     rows_literal(builder, ", not 0.00; see books.accounts.");
 }
 
 static void view_status_put_statement_gap(rows *builder, const view_status_subject *subject, const monthcheck_item *item) {
-    view_status_put_account(builder, subject->reads.bank, (uint8_t)item->subject);
+    view_status_put_account(builder, subject->reads.bank, core_at_most_u8(item->subject, UINT8_MAX));
     rows_literal(builder, ": ");
     switch (item->code) {
     case MONTHCHECK_CODE_STATEMENT_GAP:
@@ -48,13 +50,13 @@ static void view_status_put_statement_gap(rows *builder, const view_status_subje
 
 static void view_status_put_report_missing(rows *builder, const monthcheck_item *item) {
     rows_literal(builder, "no ");
-    view_status_put_kind(builder, (uint8_t)(item->count / SOURCE_SPAN));
+    view_status_put_kind(builder, core_at_most_u8(item->count / SOURCE_SPAN, UINT8_MAX));
     rows_literal(builder, item->count % SOURCE_SPAN == BOOKS_REPORT_ZSUM ? " Z sum yet." : " printed report yet.");
 }
 
 static void view_status_put_report_scan(rows *builder, const monthcheck_item *item) {
     rows_literal(builder, "the ");
-    view_status_put_kind(builder, (uint8_t)item->count);
+    view_status_put_kind(builder, core_at_most_u8(item->count, UINT8_MAX));
     rows_literal(builder, " report has no scan; give file_id with submit_fiscal_report.");
 }
 
@@ -71,7 +73,7 @@ static void view_status_put_printed_differs(rows *builder, const monthcheck_item
 }
 
 static void view_status_put_device_gap(rows *builder, const view_status_subject *subject, const monthcheck_item *item) {
-    view_status_put_device(builder, subject->reads.fiscal, (uint8_t)item->subject);
+    view_status_put_device(builder, subject->reads.fiscal, core_at_most_u8(item->subject, UINT8_MAX));
     rows_literal(builder, ": ");
     switch (item->code) {
     case MONTHCHECK_CODE_REPORT_MISSING: view_status_put_report_missing(builder, item); return;

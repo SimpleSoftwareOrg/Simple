@@ -19,7 +19,7 @@ static bool rate_hundredths(core_str_t text, uint64_t *hundredths) {
     for (size_t position = 0; position < text.len; position++) {
         if (position == point) continue;
         if (!argnum_digit(text.ptr[position])) return false;
-        number = number * DECIMAL_BASE + (uint64_t)(text.ptr[position] - '0');
+        number = number * DECIMAL_BASE + (uint64_t)((unsigned char)text.ptr[position] - '0');
     }
     *hundredths = number;
     return true;

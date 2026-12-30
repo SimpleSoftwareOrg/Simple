@@ -1,9 +1,10 @@
+#include "lib/base/core/parse.h"
 #include "lib/view/argpick/src/argpick_internal.h"
 
 enum { DECIMAL_BASE = 10, CENT_DIGITS = 2, CENTS_PER_UNIT = 100, RATE_TEXT_MIN = 4, RATE_TEXT_MAX = 5 };
 
 static bool decimal_digit(char symbol) {
-    return symbol >= '0' && symbol <= '9';
+    return core_ascii_digit((unsigned char)symbol);
 }
 
 bool argpick_all_digits(core_str_t text) {
@@ -19,7 +20,7 @@ bool argpick_digits(core_str_t text, size_t most, uint64_t limit, uint64_t *numb
     for (size_t index = 0; index < text.len; index++) {
         uint64_t digit = 0;
         if (!decimal_digit(text.ptr[index])) return false;
-        digit = (uint64_t)(text.ptr[index] - '0');
+        digit = (uint64_t)((unsigned char)text.ptr[index] - '0');
         if (read > (limit - digit) / DECIMAL_BASE) return false;
         read = read * DECIMAL_BASE + digit;
     }

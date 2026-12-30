@@ -2,6 +2,7 @@
 
 #include "apps/desk/root/tests/desk_root_kit.h"
 #include "lib/fmt/sha256/sha256.h"
+#include "lib/sim/testfit/testfit.h"
 
 static const char desk_kit_creds_default[] =
     "DESK_CLUB_TOKEN=fake-club-secret-token-99\n"
@@ -141,16 +142,16 @@ static void desk_kit_bind_world(desk_root_kit *kit) {
 }
 
 static void desk_kit_reset_fs(desk_root_kit *kit) {
-    (void)simfs_init(&kit->data_fs, kit->data_mem, sizeof kit->data_mem, 16u, DESK_KIT_DATA_BYTES);
-    (void)simfs_init(&kit->blob_fs, kit->blob_mem, sizeof kit->blob_mem, 64u, DESK_KIT_BLOB_BYTES);
-    (void)simfs_init(&kit->shots_fs, kit->shots_mem, sizeof kit->shots_mem, 16u, DESK_KIT_SHOTS_BYTES);
+    testfit_sure(simfs_init(&kit->data_fs, kit->data_mem, sizeof kit->data_mem, 16u, DESK_KIT_DATA_BYTES));
+    testfit_sure(simfs_init(&kit->blob_fs, kit->blob_mem, sizeof kit->blob_mem, 64u, DESK_KIT_BLOB_BYTES));
+    testfit_sure(simfs_init(&kit->shots_fs, kit->shots_mem, sizeof kit->shots_mem, 16u, DESK_KIT_SHOTS_BYTES));
     kit->shots_folder = (simforeign){.files = simfs_port(&kit->shots_fs)};
-    (void)simfs_init(&kit->creds_fs, kit->creds_mem, sizeof kit->creds_mem, 4u, DESK_KIT_CREDS_BYTES);
-    (void)simfs_init(&kit->settings_fs, kit->settings_mem, sizeof kit->settings_mem, 8u, DESK_KIT_SETTINGS_BYTES);
-    (void)simfs_init(&kit->status_fs, kit->status_mem, sizeof kit->status_mem, 4u, DESK_KIT_STATUS_BYTES);
-    (void)simfs_init(&kit->spool_fs, kit->spool_mem, sizeof kit->spool_mem, 16u, DESK_KIT_SPOOL_BYTES);
-    (void)simfs_init(&kit->media_fs, kit->media_mem, sizeof kit->media_mem, 16u, DESK_KIT_MEDIA_BYTES);
-    (void)simfs_init(&kit->guest_fs, kit->guest_mem, sizeof kit->guest_mem, 4u, DESK_KIT_GUEST_BYTES);
+    testfit_sure(simfs_init(&kit->creds_fs, kit->creds_mem, sizeof kit->creds_mem, 4u, DESK_KIT_CREDS_BYTES));
+    testfit_sure(simfs_init(&kit->settings_fs, kit->settings_mem, sizeof kit->settings_mem, 8u, DESK_KIT_SETTINGS_BYTES));
+    testfit_sure(simfs_init(&kit->status_fs, kit->status_mem, sizeof kit->status_mem, 4u, DESK_KIT_STATUS_BYTES));
+    testfit_sure(simfs_init(&kit->spool_fs, kit->spool_mem, sizeof kit->spool_mem, 16u, DESK_KIT_SPOOL_BYTES));
+    testfit_sure(simfs_init(&kit->media_fs, kit->media_mem, sizeof kit->media_mem, 16u, DESK_KIT_MEDIA_BYTES));
+    testfit_sure(simfs_init(&kit->guest_fs, kit->guest_mem, sizeof kit->guest_mem, 4u, DESK_KIT_GUEST_BYTES));
 }
 
 void desk_kit_reset(desk_root_kit *kit, int64_t wall_utc_sec) {
@@ -165,12 +166,12 @@ void desk_kit_reset(desk_root_kit *kit, int64_t wall_utc_sec) {
     memset(&qcfg, 0, sizeof qcfg);
     qcfg.record_buf = kit->qmp_record;
     qcfg.record_cap = sizeof kit->qmp_record;
-    (void)qmpsim_init(&kit->qmp, &qcfg);
+    testfit_sure(qmpsim_init(&kit->qmp, &qcfg));
     kit->lock_file_uid = DESK_KIT_LOCK_UID;
     kit->lock_override = CONSOLELOCK_STAT_MISSING;
     desk_kit_init_settings(kit);
     desk_kit_bind_world(kit);
-    (void)desk_kit_write_creds(kit, desk_kit_creds_default);
+    testfit_sure(desk_kit_write_creds(kit, desk_kit_creds_default));
 }
 
 bool desk_kit_write_creds(desk_root_kit *kit, const char *text) {
@@ -197,8 +198,8 @@ bool desk_kit_restart(desk_root_kit *kit) {
 }
 
 void desk_kit_bring_qmp_up(desk_root_kit *kit) {
-    (void)desk_app_turn(&kit->app);
-    (void)desk_app_turn(&kit->app);
+    testfit_sure(desk_app_turn(&kit->app) == DESK_APP_OK);
+    testfit_sure(desk_app_turn(&kit->app) == DESK_APP_OK);
 }
 
 bool desk_kit_finish_start(desk_root_kit *kit) {
@@ -307,6 +308,11 @@ bool desk_kit_configure_desk(desk_root_kit *kit) {
     return desk_app_turn(&kit->app) == DESK_APP_OK;
 }
 
+static void desk_kit_answer(desk_root_kit *kit, uint16_t kind, const void *payload, uint32_t len) {
+    desk_app_rc pushed = desk_app_push_input(&kit->app, kind, payload, len);
+    testfit_sure(pushed == DESK_APP_OK || pushed == DESK_APP_E_FULL);
+}
+
 static void desk_kit_answer_verify_item(desk_root_kit *kit, const desk_app_verifier_wait *wait, uint8_t ans) {
     work_verify_replied reply = {0};
     memcpy(reply.frame_hash, wait->frame_hash, WORK_HASH_BYTES);
@@ -316,7 +322,7 @@ static void desk_kit_answer_verify_item(desk_root_kit *kit, const desk_app_verif
     reply.answer_code = ans;
     reply.question_kind = wait->question_kind;
     kit->verifier_calls++;
-    (void)desk_app_push_input(&kit->app, WORK_VERIFY_REPLIED, &reply, sizeof reply);
+    desk_kit_answer(kit, WORK_VERIFY_REPLIED, &reply, sizeof reply);
 }
 
 static void desk_kit_maybe_push_rb_addr(desk_root_kit *kit, uint32_t run_id) {
@@ -349,13 +355,14 @@ void desk_kit_answer_pending(desk_root_kit *kit) {
         guest_console_landmark_checked checked = {
             .check_id = wanted.check_id, .site_id = wanted.site_id, .passed = GUEST_LANDMARK_PASSED};
         kit->verifier_calls++;
-        (void)desk_app_push_input(&kit->app, GUEST_CONSOLE_LANDMARK_CHECKED, &checked, sizeof checked);
+        desk_kit_answer(kit, GUEST_CONSOLE_LANDMARK_CHECKED, &checked, sizeof checked);
     }
     if (kit->auto_answer_preview != 0u && desk_app_pending_preview(&kit->app, &wait)) {
         desk_kit_answer_verify_item(kit, &wait, kit->auto_preview_no != 0u ? WORK_VERIFY_NO : WORK_VERIFY_YES);
     }
     if (desk_app_pending_verify(&kit->app, &wait)) desk_kit_answer_verify(kit, &wait);
-    if (kit->word_silent == 0u) (void)desk_app_word_answer(&kit->app, desk_app_word_waiting(&kit->app), kit->word_no == 0u);
+    uint32_t word = desk_app_word_waiting(&kit->app);
+    if (kit->word_silent == 0u && word != 0u) testfit_sure(desk_app_word_answer(&kit->app, word, kit->word_no == 0u));
 }
 
 bool desk_kit_run_turns(desk_root_kit *kit, uint32_t turns, uint64_t step_ms) {

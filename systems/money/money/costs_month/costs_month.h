@@ -6,7 +6,7 @@
 
 #include "systems/money/money/costs_night/costs_night.h"
 
-enum { COSTS_MONTH_NIGHTS_CAP = 31, COSTS_MONTH_PLACES_CAP = COSTS_NIGHT_SHIFTS_CAP + COSTS_NIGHT_EVENTS_CAP };
+enum { COSTS_MONTH_NIGHTS_CAP = 31 };
 enum {
     COSTS_MONTH_GAP_NO_SALES = 1,
     COSTS_MONTH_GAP_NO_VAT = 2,
@@ -46,7 +46,6 @@ typedef struct costs_month_scratch {
     costs_picked picked;
     costs_night_scratch gathered;
     costs_night reckoned;
-    costs_night_place place[COSTS_MONTH_PLACES_CAP];
 } costs_month_scratch;
 
 typedef struct costs_month_night {

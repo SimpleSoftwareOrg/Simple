@@ -90,13 +90,13 @@ bool monthcheck_device_failing(const monthcheck_scope *scope, uint8_t device, bo
 }
 
 static bool compared_kind_waived(const monthcheck_scope *scope, uint8_t register_kind, uint8_t kind) {
-    const books_fiscal_device_set *record;
-    for (uint8_t device = 1; (record = fiscal_device(scope->inputs->fiscal, device)) != NULL; device++) {
+    for (uint8_t device = 1;; device++) {
+        const books_fiscal_device_set *record = fiscal_device(scope->inputs->fiscal, device);
+        if (record == NULL) return false;
         if (record->register_kind != register_kind || record->mirror != BOOKS_MIRROR_POS) continue;
         if (!fiscal_active(scope->inputs->fiscal, device, scope->month)) continue;
         if (monthend_fiscal_waived(scope->inputs->months, scope->month, device, kind)) return true;
     }
-    return false;
 }
 
 static bool compared_kinds_differ(const monthcheck_scope *scope, const fiscal_compare *compare, bool *waiver_used,

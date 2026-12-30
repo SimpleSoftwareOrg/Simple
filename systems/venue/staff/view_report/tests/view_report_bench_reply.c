@@ -101,10 +101,12 @@ const char *vr_row(const char *text, size_t row) {
     size_t position = 0;
     size_t written;
     while (row > 0 && text[position] != 0) {
-        if (text[position++] == '\n') row--;
+        if (text[position] == '\n') row--;
+        position++;
     }
     for (written = 0; text[position] != 0 && text[position] != '\n' && written + 1u < sizeof row_text; written++) {
-        row_text[written] = text[position++];
+        row_text[written] = text[position];
+        position++;
     }
     row_text[written] = 0;
     return row_text;

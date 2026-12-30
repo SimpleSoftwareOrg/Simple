@@ -9,10 +9,10 @@ uint32_t people_limit(const venue_people_people *people) {
     return count < PEOPLE_CAP ? count : PEOPLE_CAP;
 }
 
-static bool people_send_person(ev_out *out, const venue_people_people *people, uint32_t person) {
+static void people_send_person(ev_out *out, const venue_people_people *people, uint32_t person) {
     core_str_t email = venue_people_email(people, person);
-    if (!people_announceable(people, person, email)) return true;
-    return people_known(out, 0, person, email);
+    if (!people_announceable(people, person, email)) return;
+    people_known(out, 0, person, email);
 }
 
 static uint32_t people_batch_end(uint32_t from, uint32_t limit) {
@@ -26,7 +26,7 @@ static clockwake_need people_resend(ev_out *out, const venue_people_people *peop
     uint32_t end = people_batch_end(from, limit);
     people_seed_next next = {.next = end, .done = end >= limit};
     for (uint32_t index = from < limit ? from : limit; index < end; index++) {
-        if (!people_send_person(out, people, index + 1u)) return more;
+        people_send_person(out, people, index + 1u);
     }
     bool emitted = people_emit_people_seed_next(out, &next);
     if (emitted && next.done != 0u) more.seconds = 0;

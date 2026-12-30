@@ -61,14 +61,13 @@ static const char *advice_next_or(const char *cursor) {
     return best;
 }
 
-static size_t advice_clip_way(const char *cursor, const char *split, char *out) {
+static void advice_clip_way(const char *cursor, const char *split, char *out) {
     size_t len = split == NULL ? strlen(cursor) : (size_t)(split - cursor);
     if (len >= ADVICE_MAX_WAY) {
         len = ADVICE_MAX_WAY - 1u;
     }
     memcpy(out, cursor, len);
     out[len] = '\0';
-    return len;
 }
 
 bool advice_split_ways(const char *sentence, advice_way *ways, size_t *out_count) {
@@ -78,7 +77,7 @@ bool advice_split_ways(const char *sentence, advice_way *ways, size_t *out_count
     while (*cursor != '\0' && count < ADVICE_MAX_WAYS) {
         const char *split = advice_next_or(cursor);
         memset(&ways[count], 0, sizeof ways[count]);
-        (void)advice_clip_way(cursor, split, ways[count].text);
+        advice_clip_way(cursor, split, ways[count].text);
         count += 1u;
         if (split == NULL) {
             break;
@@ -185,7 +184,7 @@ static void advice_check_followed_line(ctest_t *test, advice_context *context,
         return;
     }
     advice_trim_followed_end(start, advice_fol_line, sizeof advice_fol_line);
-    (void)advice_split_ways(advice_fol_line, advice_fol_ways, &count);
+    if (!advice_split_ways(advice_fol_line, advice_fol_ways, &count)) return;
     for (size_t index = 0u; index < count; index++) {
         advice_play_followed_one(test, context, line, advice_fol_ways[index].text);
     }

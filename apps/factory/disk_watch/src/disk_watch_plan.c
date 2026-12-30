@@ -252,7 +252,7 @@ static void dw_plan_emit_gone(disk_watch_state_t *state, uint8_t ridx, uint64_t 
     line.kind = DISKLINE_GONE;
     line.root = ridx;
     line.number = number;
-    (void)dw_plan_emit(state, &line);
+    if (!dw_plan_emit(state, &line)) state->all_answered = false;
 }
 
 static void dw_plan_emit_size(disk_watch_state_t *state, uint8_t ridx, const disk_result_t *res, uint64_t took_ms) {
@@ -269,7 +269,7 @@ static void dw_plan_emit_size(disk_watch_state_t *state, uint8_t ridx, const dis
     line.newest_us = res->newest_us;
     line.took_ms = took_ms > UINT32_MAX ? UINT32_MAX : (took_ms & UINT32_MAX);
     dw_plan_fill_name(state, ridx, &entry, &line);
-    (void)dw_plan_emit(state, &line);
+    if (!dw_plan_emit(state, &line)) state->all_answered = false;
 }
 
 static bool dw_plan_measure_valid(const disk_watch_state_t *state, uint8_t ridx, bool ran, bool cut_by_life) {
@@ -390,8 +390,7 @@ static int32_t dw_plan_finish(disk_watch_state_t *state) {
     line.root = (state->args->root_count - 1u) & UINT8_MAX;
     line.folders = state->folders_sent;
     line.done = state->all_answered && !state->byte_capped && !state->found_stopped ? 1u : 0u;
-    (void)dw_plan_emit(state, &line);
-    return state->io_failed ? DISK_WATCH_EXIT_IO : DISK_WATCH_EXIT_OK;
+    return dw_plan_emit(state, &line) ? DISK_WATCH_EXIT_OK : DISK_WATCH_EXIT_IO;
 }
 
 static void dw_plan_init_state(disk_watch_state_t *state, const disk_watch_args_t *args, const disk_watch_ops_t *ops, void *ctx) {

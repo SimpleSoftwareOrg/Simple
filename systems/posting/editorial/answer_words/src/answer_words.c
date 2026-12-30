@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/units.h"
 #include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/goes_out/goes_out.h"
@@ -23,7 +24,7 @@ static uint32_t parse_decimal_u32(const unsigned char *bytes, size_t len) {
 static uint8_t parse_decimal_u8(const unsigned char *bytes, size_t len) {
     uint32_t value = parse_decimal_u32(bytes, len);
     uint8_t out = 0;
-    return posting_view_narrow_u8(value, &out) ? out : 0u;
+    return core_narrow_u8(value, &out) ? out : 0u;
 }
 
 static size_t find_space(const unsigned char *bytes, size_t len) {

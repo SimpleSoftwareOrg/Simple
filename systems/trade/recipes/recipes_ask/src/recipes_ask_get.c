@@ -50,7 +50,7 @@ void recipes_ask_get(const recipes_ask_run *run) {
     recipes_ask_shown shown = {.book = run->book, .head = ""};
     const recipes_item *item = NULL;
     recipes_ask_known(run, recipes_ask_get_keys, 1);
-    (void)recipes_ask_product(run->reader, &recipes_ask_product_field, &shown.product);
+    recipes_ask_product(run->reader, &recipes_ask_product_field, &shown.product);
     if (recipes_ask_refused(run)) return;
     item = recipes_book_item(run->book, shown.product);
     shown.recipe = recipes_book_recipe(run->book, shown.product);

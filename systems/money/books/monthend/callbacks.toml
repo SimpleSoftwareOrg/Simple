@@ -1,0 +1,4 @@
+[module."//systems/money/books/monthend:bench"]
+callbacks = [
+    "ev_handler.handle",
+]

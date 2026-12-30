@@ -123,10 +123,24 @@ static void require_rows(const costs_night *night) {
     if (!wrapped) require(night->cost_cents == sum && night->below_cents == below);
 }
 
+static void require_loose(const costs_night *night) {
+    int64_t sum = 0;
+    bool unpaid = false;
+    require(night->n_loose <= COSTS_NIGHT_LOOSE_CAP);
+    if (night->n_loose_unlisted != 0 || (night->reasons & COSTS_NIGHT_LEFT_OVERFLOW) != 0) return;
+    for (uint32_t index = 0; index < night->n_loose; index++) {
+        sum += night->loose[index].pay_cents;
+        unpaid |= night->loose[index].unpaid;
+    }
+    require(sum == night->loose_pay_cents && unpaid == night->loose_unpaid);
+}
+
 static void require_left(const costs_night *night) {
+    require_loose(night);
     require(night->left_known == (night->reasons == 0));
     if (!night->left_known) return;
-    require(night->n_unknown == 0 && night->n_loose == 0 && night->income.state == COSTS_NIGHT_SALES_KNOWN);
+    require(night->n_unknown == 0 && night->n_loose == 0 && night->n_loose_unlisted == 0 &&
+            night->income.state == COSTS_NIGHT_SALES_KNOWN);
     require(night->left_cents == night->income.net_cents - night->cost_cents);
 }
 

@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/rt/evstep/src/evstep_internal.h"
 
 enum { WORD_BYTES = sizeof(uint64_t) };
@@ -22,7 +23,7 @@ static bool span_of(const evstep_tally *tally, const unsigned char *state, uint3
     if (tally->owned == NULL || owned < start || owned - start >= bytes) return false;
     span->state = state;
     span->bytes = bytes;
-    span->first = (uint32_t)(owned - start);
+    span->first = core_at_most_u32(owned - start, UINT32_MAX);
     span->last = bytes - span->first < tally->owned_bytes ? bytes : span->first + tally->owned_bytes;
     span->first_word = span->first / WORD_BYTES;
     span->last_word = (span->last - 1u) / WORD_BYTES;
@@ -71,7 +72,8 @@ static void owned_state(evstep_tally *tally, const owned_span *span) {
     uint64_t after = ((uint64_t)high + 1u) * WORD_BYTES;
     if (tally->whole) tally->kept += part_sum(tally, span->state, low * WORD_BYTES, tally->words);
     if (tally->whole && after < span->bytes) {
-        tally->kept += part_sum(tally, span->state + after, span->bytes - (uint32_t)after, tally->words + high + 1u);
+        tally->kept += part_sum(tally, span->state + after, span->bytes - core_at_most_u32(after, span->bytes),
+                                tally->words + high + 1u);
     }
     if (high > low + 1u) {
         tally->owned_terms += part_sum(tally, span->state + (low + 1u) * WORD_BYTES, (high - low - 1u) * WORD_BYTES,

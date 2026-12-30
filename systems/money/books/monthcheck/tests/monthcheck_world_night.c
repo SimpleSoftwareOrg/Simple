@@ -101,18 +101,19 @@ bool world_receipt(const char *night, uint8_t reg, int32_t cash, int32_t card) {
     return money_sales_shared_receipt(sales, receipt.receipt) != NULL;
 }
 
-static void event_id(int32_t night, uint8_t identity[MONEY_VENUE_ID_BYTES]) {
+static void event_id(int32_t night, uint8_t event, uint8_t identity[MONEY_VENUE_ID_BYTES]) {
     memset(identity, 0, MONEY_VENUE_ID_BYTES);
+    identity[NIGHT_BYTES] = event;
     for (uint32_t index = 0; index < NIGHT_BYTES; index++) {
         identity[index] = ((uint32_t)night >> (BYTE_BITS * index)) & UINT8_MAX;
     }
     identity[MONEY_VENUE_ID_BYTES - 1u] = EVENT_MARK;
 }
 
-static bool ensure_event(int32_t night) {
+static bool ensure_event(int32_t night, uint8_t event) {
     calendar_event_set core;
     memset(&core, 0, sizeof core);
-    event_id(night, core.event_id);
+    event_id(night, event, core.event_id);
     if (money_venue_event_of(&world_now()->venue.venue, core.event_id) != NULL) return true;
     core.start_utc = eutime_night_start_utc(night, MONTHCHECK_UTC_OFFSET_S) + EVENT_STARTS_AFTER_S;
     core.end_utc = core.start_utc + EVENT_HOURS_S;
@@ -126,13 +127,47 @@ static bool ensure_event(int32_t night) {
 bool world_shift(const world_shift_spec *spec) {
     staff_shift_row row;
     int32_t night = world_day(spec->night);
-    if (!ensure_event(night)) return false;
+    if (!ensure_event(night, spec->event)) return false;
     memset(&row, 0, sizeof row);
-    event_id(night, row.event);
+    event_id(night, spec->event, row.event);
     row.position = POSITION;
     row.slot = spec->slot;
     row.flags = spec->flags | STAFF_ROW_ADDED;
     row.person = spec->person;
     row.pay_cents = spec->pay;
     return world_fold(WORLD_TO_VENUE, MONEY_FOREIGN_STAFF_SHIFTS_ROW_SET, &row, sizeof row);
+}
+
+bool world_event_starts_and_leaves(const char *night, uint8_t event) {
+    int32_t day = world_day(night);
+    int64_t begin = eutime_night_start_utc(day, MONTHCHECK_UTC_OFFSET_S) + EVENT_STARTS_AFTER_S;
+    staff_frozen frozen = {.start_utc = begin, .end_utc = begin + EVENT_HOURS_S};
+    calendar_drop_event left = {.event_id = {0}};
+    event_id(day, event, frozen.event);
+    event_id(day, event, left.event_id);
+    return world_fold(WORLD_TO_VENUE, MONEY_FOREIGN_STAFF_SHIFTS_EVENT_FROZEN, &frozen, sizeof frozen) &&
+           world_fold(WORLD_TO_VENUE, MONEY_FOREIGN_CALENDAR_EVENT_REMOVED, &left, sizeof left) &&
+           money_venue_event_of(&world_now()->venue.venue, left.event_id) == NULL;
+}
+
+bool world_event_moves(const char *from, const char *target, uint8_t event) {
+    int64_t moved = eutime_night_start_utc(world_day(target), MONTHCHECK_UTC_OFFSET_S) + EVENT_STARTS_AFTER_S;
+    calendar_event_set core;
+    memset(&core, 0, sizeof core);
+    event_id(world_day(from), event, core.event_id);
+    core.start_utc = moved;
+    core.end_utc = moved + EVENT_HOURS_S;
+    core.brand = 1;
+    core.status = 1;
+    core.kind = 1;
+    return world_fold(WORLD_TO_VENUE, MONEY_FOREIGN_CALENDAR_EVENT_SET, &core, sizeof core);
+}
+
+bool world_event_starts_and_moves(const char *from, const char *target, uint8_t event) {
+    int32_t day = world_day(from);
+    int64_t begin = eutime_night_start_utc(day, MONTHCHECK_UTC_OFFSET_S) + EVENT_STARTS_AFTER_S;
+    staff_frozen frozen = {.start_utc = begin, .end_utc = begin + EVENT_HOURS_S};
+    event_id(day, event, frozen.event);
+    return world_fold(WORLD_TO_VENUE, MONEY_FOREIGN_STAFF_SHIFTS_EVENT_FROZEN, &frozen, sizeof frozen) &&
+           world_event_moves(from, target, event);
 }

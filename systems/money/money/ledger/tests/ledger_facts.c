@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/sim/testfit/testfit.h"
+#include "rt/require.h"
 #include "systems/money/money/ledger/tests/ledger_bench.h"
 
 static uint32_t text_length(const char *text) {
@@ -75,7 +76,7 @@ static void import_correction(int32_t night, uint32_t entry, int64_t difference)
     correction.add.night = night;
     correction.counterparty = "";
     bench_entry_fact(&correction, &fact, &record);
-    (void)money_ledger_bench_fold(&record, true);
+    rigor_require(money_ledger_bench_fold(&record, true) == EVTEST_OK);
 }
 
 uint32_t bench_import_count(int32_t night, uint32_t import_key, int32_t counted_cents) {

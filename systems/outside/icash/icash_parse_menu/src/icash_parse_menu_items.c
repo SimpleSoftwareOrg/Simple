@@ -132,42 +132,38 @@ static bool group_put_before(menu_order *order, uint32_t group) {
     for (uint32_t index = 0; index < order->put_count; index++) {
         if (order->put_groups[index] == group) return true;
     }
-    if (order->put_count < ICASH_PARSE_MENU_GROUPS_PUT_CAP) order->put_groups[order->put_count++] = group;
+    if (order->put_count < ICASH_PARSE_MENU_GROUPS_PUT_CAP) {
+        order->put_groups[order->put_count] = group;
+        order->put_count++;
+    }
     return false;
 }
 
-static bool group_name_of(const menu_item_row *row, uint32_t index, const char **name, bool *cut) {
-    if (row->ids == 1) {
-        *name = row->names.whole;
-        *cut = row->names.whole_cut;
-    } else if (row->names.parts == row->ids) {
-        *name = row->names.part[index];
-        *cut = row->names.part_cut[index];
-    } else {
-        return false;
-    }
-    return (*name)[0] != 0;
+static const char *group_name_of(const menu_item_row *row, uint32_t index) {
+    if (row->ids == 1) return row->names.whole;
+    return row->names.parts == row->ids ? row->names.part[index] : "";
+}
+
+static bool group_name_cut(const menu_item_row *row, uint32_t index) {
+    if (row->ids == 1) return row->names.whole_cut;
+    return row->names.parts == row->ids && row->names.part_cut[index];
 }
 
 static uint32_t new_groups(menu_order *order, const menu_item_row *row, uint32_t slots[POS_ITEM_GROUPS]) {
     uint32_t count = 0;
     for (uint32_t index = 0; index < row->ids && index < POS_ITEM_GROUPS; index++) {
-        const char *name;
-        bool cut;
-        if (!group_name_of(row, index, &name, &cut) || group_put_before(order, row->groups[index])) continue;
-        slots[count++] = index;
+        if (group_name_of(row, index)[0] == 0 || group_put_before(order, row->groups[index])) continue;
+        slots[count] = index;
+        count++;
     }
     return count;
 }
 
 static void group_put_of(const menu_item_row *row, uint32_t slot, pos_group *put) {
-    const char *name = "";
-    bool cut = false;
-    (void)group_name_of(row, slot, &name, &cut);
     memset(put, 0, sizeof *put);
     put->group = row->groups[slot];
-    put->flags = cut ? POS_FLAG_NAME_CUT : 0;
-    memcpy(put->name, name, sizeof put->name);
+    put->flags = group_name_cut(row, slot) ? POS_FLAG_NAME_CUT : 0;
+    memcpy(put->name, group_name_of(row, slot), sizeof put->name);
 }
 
 typedef struct row_plan {

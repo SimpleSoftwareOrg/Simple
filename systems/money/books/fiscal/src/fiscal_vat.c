@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/books/fiscal/src/fiscal_glue.h"
 
 _Static_assert((int)BOOKS_REGISTER_DOOR == (int)MONEY_REG_DOOR && (int)BOOKS_REGISTER_BAR == (int)MONEY_REG_BAR,
@@ -78,7 +79,8 @@ int64_t fiscal_register_groups_vat(const fiscal_book *book, const fiscal_month *
         return 0;
     }
     for (uint32_t position = 0; position < fiscal_devices_used(book); position++) {
-        fiscal_key key = {.month_day = month->month_day, .currency = FISCAL_EURO, .device = (uint8_t)(position + 1u),
+        fiscal_key key = {.month_day = month->month_day, .currency = FISCAL_EURO,
+                          .device = core_at_most_u8(position + 1u, UINT8_MAX),
                           .kind = BOOKS_REPORT_VAT, .source = BOOKS_REPORT_PRINTED};
         const books_fiscal_report_set *report = NULL;
         if (!mirrored_in_register(book, key.device, month)) continue;

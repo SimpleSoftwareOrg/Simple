@@ -1,3 +1,5 @@
+#include "lib/base/core/narrow.h"
+#include "rt/require.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/editorial/posting_compose/tests/posting_compose_bench.h"
 #include "systems/posting/editorial/alert_book/alert_book.h"
@@ -6,7 +8,6 @@
 
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/view/rows/rows.h"
-#include "systems/posting/editorial/posting_values/posting_values.h"
 
 enum {
     COMPOSE_BENCH_AREA = 262144,
@@ -111,7 +112,7 @@ static const ev_kind_ref compose_bench_inputs[] = {{EDITORIAL_CALL_ASKED, &call_
 static void compose_bench_person(uint32_t slot, uint32_t person, uint8_t role) {
     editorial_posting_editor_set event = {.person = person, .role = role};
     ev_head head = {.kind = EDITORIAL_POSTING_EDITOR_SET, .len = sizeof event, .seq = slot};
-    (void)posting_ask_fold(&compose_bench_access_state, &head, &event);
+    rigor_require(posting_ask_fold(&compose_bench_access_state, &head, &event));
 }
 
 bool posting_compose_bench_open(void) {
@@ -171,7 +172,7 @@ void posting_compose_bench_base(const char *folder) {
     size_t width = strlen(folder);
     if (width > sizeof compose_bench_content_state.image_base) return;
     memcpy(compose_bench_content_state.image_base, folder, width);
-    (void)posting_values_narrow_u16(width, &compose_bench_content_state.image_base_bytes);
+    rigor_require(core_narrow_u16(width, &compose_bench_content_state.image_base_bytes));
     compose_bench_content_state.has_image_base = width > 0 ? 1u : 0u;
 }
 
@@ -228,8 +229,7 @@ uint32_t posting_compose_bench_count(uint16_t kind) {
     ev_head head;
     const unsigned char *payload = NULL;
     uint32_t seen = 0;
-    (void)compose_bench_find(kind, &seen, &head, &payload);
-    return seen;
+    return compose_bench_find(kind, &seen, &head, &payload) ? seen : 0;
 }
 
 bool posting_compose_bench_reply(char out[POSTING_COMPOSE_BENCH_REPLY_BYTES], uint8_t *is_error) {
@@ -286,9 +286,9 @@ static void compose_bench_keep_picture(void) {
     if (!posting_compose_bench_picture(&change, &row)) return;
     memcpy(compose_bench_kept, &change, sizeof change);
     memcpy(compose_bench_kept + sizeof change, &row, sizeof row);
-    (void)posts_fold(&compose_bench_posts_state, &head, compose_bench_kept);
+    rigor_require(posts_fold(&compose_bench_posts_state, &head, compose_bench_kept));
     book_change = posting_pictures_change_of(&change, &row, sizeof row);
-    (void)posting_pictures_set(&compose_bench_content_state.pictures, &book_change, &held);
+    rigor_require(posting_pictures_set(&compose_bench_content_state.pictures, &book_change, &held) == POSTING_PICTURES_OK);
 }
 
 bool posting_compose_bench_keep(void) {

@@ -12,10 +12,6 @@ static const uint8_t dash_at[DASHES] = {8, 13, 18, 23};
 static const uint8_t text_at[BANK_ID_BYTES] = {0, 2, 4, 6, 9, 11, 14, 16, 19, 21, 24, 26, 28, 30, 32, 34};
 static const uint8_t hex_at[BANK_ID_BYTES] = {0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30};
 
-static bool is_digit(char symbol) {
-    return symbol >= '0' && symbol <= '9';
-}
-
 static bool dashes_in_place(const char *text) {
     for (size_t index = 0; index < DASHES; index++) {
         if (text[dash_at[index]] != '-') return false;
@@ -45,8 +41,9 @@ static bool id_from_decimal(core_str_t text, uint8_t account[BANK_ID_BYTES]) {
     uint64_t value = 0;
     if (text.len > DECIMAL_MAX_DIGITS || text.ptr[0] == '0') return false;
     for (size_t index = 0; index < text.len; index++) {
-        if (!is_digit(text.ptr[index])) return false;
-        value = value * CORE_DECIMAL_BASE + (uint64_t)(text.ptr[index] - '0');
+        unsigned char byte = (unsigned char)text.ptr[index];
+        if (!core_ascii_digit(byte)) return false;
+        value = value * CORE_DECIMAL_BASE + (uint64_t)(byte - '0');
     }
     memset(account, 0, BANK_ID_BYTES);
     core_store_le64(account, value);
@@ -70,7 +67,8 @@ static size_t decimal_text(const uint8_t account[BANK_ID_BYTES], char digits[DEC
     uint64_t value = core_load_le64(account);
     size_t count = 0;
     do {
-        reversed[count++] = '0' + value % CORE_DECIMAL_BASE;
+        reversed[count] = '0' + value % CORE_DECIMAL_BASE;
+        count++;
         value /= CORE_DECIMAL_BASE;
     } while (value != 0);
     for (size_t index = 0; index < count; index++) digits[index] = reversed[count - 1u - index];

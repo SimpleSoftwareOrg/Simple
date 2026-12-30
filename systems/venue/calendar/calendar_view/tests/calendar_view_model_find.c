@@ -41,7 +41,8 @@ static size_t sorted(const vm_input *input, const venue_calendar_entry **chosen)
             if (best == NULL || before(entry, best)) best = entry;
         }
         if (best == NULL) return count;
-        chosen[count++] = best;
+        chosen[count] = best;
+        count++;
     }
 }
 

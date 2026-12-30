@@ -1,6 +1,3 @@
-#include <stdbool.h>
-#include <stdint.h>
-
 #include "lib/rt/evlink/src/evlink_internal.h"
 
 static evlink_rc read_head(evlink_reader *reader, evlink_open_head *head) {
@@ -24,9 +21,11 @@ evlink_rc evlink_read_system(evlink_reader *reader, evlink_listed *listed) {
     listed->record_bytes = evlink_system_record_bytes(listed->catalogs, listed->outlets);
     listed->catalog_bytes = evlink_read_bytes(reader, (uint32_t)listed->catalogs * EVLINK_CATALOG_BYTES);
     listed->outlet_bytes = evlink_read_bytes(reader, outlet_bytes);
-    evlink_read_zero(reader, (uint32_t)(evlink_round8(outlet_bytes) - outlet_bytes));
+    evlink_read_zero(reader, core_at_most_u32(evlink_round8(outlet_bytes) - outlet_bytes, UINT32_MAX));
     return reader->broken ? EVLINK_CORRUPT : EVLINK_OK;
 }
+
+static uint16_t minus_one(uint16_t value) { value--; return value; }
 
 evlink_rc evlink_read_route(evlink_reader *reader, uint16_t systems, evlink_route *route) {
     uint16_t from = evlink_read16(reader);
@@ -40,8 +39,8 @@ evlink_rc evlink_read_route(evlink_reader *reader, uint16_t systems, evlink_rout
     if (reader->broken || from == 0 || into == 0 || from > systems || into > systems || from == into) {
         return EVLINK_CORRUPT;
     }
-    route->from = (uint16_t)(from - 1u);
-    route->into = (uint16_t)(into - 1u);
+    route->from = minus_one(from);
+    route->into = minus_one(into);
     return EVLINK_OK;
 }
 

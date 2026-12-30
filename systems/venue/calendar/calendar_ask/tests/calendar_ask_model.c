@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/sim/testfit/testfit.h"
 #include "systems/venue/calendar/calendar_ask/tests/calendar_ask_model.h"
 
@@ -16,11 +17,8 @@ static void fail(model_result *result, const char *text) {
     if (result->text == NULL) result->text = text;
 }
 
-static int hex_digit(char symbol) {
-    if (symbol >= '0' && symbol <= '9') return symbol - '0';
-    if (symbol >= 'a' && symbol <= 'f') return symbol - 'a' + 10;
-    if (symbol >= 'A' && symbol <= 'F') return symbol - 'A' + 10;
-    return -1;
+static int32_t hex_digit(char symbol) {
+    return core_parse_hex_nibble(symbol);
 }
 
 bool calendar_ask_model_uuid(const char *text, uint8_t identity[16]) {
@@ -45,9 +43,7 @@ static bool same_letters(const char *stored, size_t capacity, const char *asked)
     while (length < capacity && stored[length] != '\0') length++;
     if (length != strlen(asked)) return false;
     for (size_t index = 0; index < length; index++) {
-        char left = stored[index] >= 'A' && stored[index] <= 'Z' ? testfit_ascii(stored[index] + 32) : stored[index];
-        char right = asked[index] >= 'A' && asked[index] <= 'Z' ? testfit_ascii(asked[index] + 32) : asked[index];
-        if (left != right) return false;
+        if (core_ascii_lower(stored[index]) != core_ascii_lower(asked[index])) return false;
     }
     return true;
 }

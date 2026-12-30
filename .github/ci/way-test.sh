@@ -2,7 +2,8 @@
 # .github/ci/way-test.sh: what a run tests with the switch CI_QUEUE_SELECTS on and off (way.sh), for each event, with a stand-in gh in throwaway
 # repositories; what the steps of ci.yml make of it, with a stand-in select.sh that answers well, not at all or with nonsense, and whether `ci green`
 # then forgives the jobs that are left out, and those alone; which pull requests leave the checks jobs to the queue, by the condition of ci.yml, and that
-# each kind of run is green with the jobs it leaves out and red without any other; and when a push to main may call itself tested (tested.sh, chain.sh, promote.sh).
+# each kind of run is green with the jobs it leaves out and red without any other; when a push to main may call itself tested (tested.sh, chain.sh, promote.sh);
+# and which files the job club-app signs.
 # Needs bash, git, jq and python3 (yaml). Run by the `checks` job.
 set -euo pipefail
 exec python3 -B - "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)" << 'PY'
@@ -32,8 +33,11 @@ def executable(path, text):
 
 # A stand-in gh: its answers are files named after the address without what follows `?`; the file of the runs of a commit ends in the commit.
 executable(work / "bin/gh", """#!/usr/bin/env bash
-if [ "$1" = run ]; then [ -e "$ANSWERS/artifact" ] && cp "$ANSWERS"/artifact/* "${@: -1}"; exit; fi
-if [ "$1" = attestation ]; then exit 0; fi
+if [ "$1" = run ]; then # run download ID -R REPOSITORY -n NAME -D FOLDER
+  from="$ANSWERS/artifact"; [ "$7" = clubd ] || from="$from-$7"
+  [ -e "$from" ] && cp "$from"/* "${@: -1}"; exit
+fi
+if [ "$1" = attestation ]; then [ ! -e "$ANSWERS/foreign-${3##*/}" ]; exit; fi
 [ "$1" = api ] || exit 1
 name="${2%%\\?*}"
 [[ "$2" != *head_sha=* ]] || { name="${2##*head_sha=}"; name="runs/${name%%&*}"; }
@@ -41,6 +45,10 @@ name="${2%%\\?*}"
 filter=.
 while [ $# -gt 0 ]; do [ "$1" != --jq ] || filter="$2"; shift; done
 jq -r "$filter" "$ANSWERS/$name"
+""")
+# A stand-in sleep: what the queue's run was still doing is done after the first one.
+executable(work / "bin/sleep", """#!/usr/bin/env bash
+[ ! -e "$ANSWERS/later" ] || { cp -r "$ANSWERS"/later/. "$ANSWERS/" && rm -r "$ANSWERS/later"; }
 """)
 answers = work / "answers"
 
@@ -319,6 +327,113 @@ stand(c="red")
 same("the entry itself red", ("tested=false", "exit 1"), push(c, old, "on"))
 stand(c="gone")
 same("a push that no group tested", NO, push(c, old, "on"))
+# The club's application goes with clubd: all its files as the queue built and attested them, or none, and clubd in every case.
+APP = ("club.so", "club_host", "host-now.txt")
+
+
+def application(**wrong): # WRONG: what to put in the place of a file of the artifact (None: no such file), by its name with _ for .
+    stand()
+    for name in APP[:2] if wrong.pop("two", False) else APP:
+        answer(f"artifact-club-app/{name}", name)
+        answer(f"artifact-club-app/{name}.sha256", subprocess.run(["sha256sum"], input=name, capture_output=True, text=True).stdout)
+        answer(f"artifact-club-app/{name}.sigstore.json", "{}")
+    for file in (answers / "artifact-club-app").iterdir() if wrong else ():
+        if re.sub("[.-]", "_", file.name) in wrong:
+            text = wrong[re.sub("[.-]", "_", file.name)]
+            file.unlink() if text is None else file.write_text(text)
+
+
+def promoted(folder=work / "club-app"):
+    code, out, _ = run(ci / "promote.sh", str(work / "clubd"), a, old, str(folder), cwd=tree, QUEUE_SELECTS="on", HISTORY=str(work / "none"))
+    have = sorted(path.name for path in folder.iterdir()) if folder.is_dir() else []
+    return code, out.split()[1:], have, (work / "clubd/clubd").exists()
+
+
+files = lambda names: sorted(name + end for name in names for end in ("", ".sha256"))
+ALL = (0, ["found=true", "app=true", "mark=true"], files(APP), True)
+ALONE = (0, ["found=true", "app=false"], [], True)
+application()
+same("club.so, club_host and host-now.txt of the queue", ALL, promoted())
+application(two=True)
+same("a commit without host-now.txt", (0, ["found=true", "app=true"], files(APP[:2]), True), promoted())
+for name in APP:
+    word = re.sub("[.-]", "_", name)
+    for what, wrong in (("missing", {word: None}), ("empty", {word: ""}), ("of another build", {word: "other"}), ("without a sum", {word + "_sha256": None}),
+                        ("with an empty sum", {word + "_sha256": ""}), ("with a foreign sum", {word + "_sha256": "0" * 64}), ("without a bundle", {word + "_sigstore_json": None})):
+        application(**wrong)
+        same(f"{name} {what}: clubd alone", ALONE, promoted())
+    application()
+    answer(f"foreign-{name}", "")
+    same(f"{name} with a foreign signature: clubd alone", ALONE, promoted())
+stand()
+same("a queue run without them: clubd alone", ALONE, promoted())
+signing = lambda status: {"jobs": passed["jobs"] + [{"name": "club-app", "status": status, "conclusion": None}]}
+application()
+answer("repos/o/r/actions/runs/20/jobs", signing("in_progress"))
+answer("later/repos/o/r/actions/runs/20/jobs", signing("completed"))
+shutil.move(answers / "artifact-club-app", answers / "later/artifact-club-app")
+same("the queue's run still signs them", ALL, promoted())
+stand()
+answer("repos/o/r/actions/runs/20/jobs", signing("queued"))
+same("the signing never begins: clubd alone", ALONE, promoted())
+application()
+answer("foreign-clubd", "")
+same("clubd with a foreign signature, the two others good", (1, []), promoted()[:2])
+# The job club-app signs three names and no other, so its step must refuse a folder where these are not the files that release built.
+judge = next(step["run"] for step in jobs["club-app"]["steps"] if step.get("id") == "files")
+summed = lambda text: subprocess.run(["sha256sum"], input=text, capture_output=True, text=True).stdout.split()[0]
+
+
+def handed(names=APP, built=APP, sums=None, change=lambda folder: None): # the files NAMES lie there, release built BUILT with the outputs SUMS
+    folder = work / "temp/club-app"
+    shutil.rmtree(folder.parent, ignore_errors=True)
+    folder.mkdir(parents=True)
+    for name in names:
+        (folder / name).write_text(name)
+        (folder / f"{name}.sha256").write_text(f"{summed(name)}  {name}\n")
+    change(folder)
+    told = folder.parent / "output"
+    told.touch()
+    said = " ".join(summed(name) for name in sorted(built, key=lambda name: f"{name}.sha256")) if sums is None else sums
+    done = subprocess.run(["bash", "--noprofile", "--norc", "-euo", "pipefail", "-c", judge], capture_output=True, text=True, check=False,
+                          env={"PATH": os.environ["PATH"], "RUNNER_TEMP": str(folder.parent), "GITHUB_OUTPUT": str(told), "BUILT": said})
+    return "refused" if done.returncode else told.read_text()
+
+
+def other(name, own_sum, link=False): # another file under NAME, with the sum of the right one or with its own
+    def change(folder):
+        (folder / name).unlink()
+        (folder / name).write_text("other")
+        if link:
+            (folder / name).rename(folder.parent / "other")
+            (folder / name).symlink_to("../other")
+        if own_sum:
+            (folder / f"{name}.sha256").write_text(f"{summed('other')}  {name}\n")
+    return change
+
+
+def beside(folder): # the right files under other names, with their sums, and others without a sum under the names that are signed
+    for name, alias in zip(APP, ("aa", "ab", "ac")):
+        (folder / name).rename(folder / alias)
+        (folder / f"{name}.sha256").unlink()
+        (folder / f"{alias}.sha256").write_text(f"{summed(name)}  {alias}\n")
+        (folder / name).write_text("other")
+
+
+same("what release built, with host-now.txt: signed", "mark=true\n", handed())
+same("what release built, without host-now.txt: signed", "", handed(APP[:2], APP[:2]))
+for name in APP:
+    for words, own_sum, link in (("the sum of the right one", False, False), ("its own sum", True, False), ("a link and the sum of the right one", False, True), ("a link and its own sum", True, True)):
+        same(f"another {name} with {words}: refused", "refused", handed(change=other(name, own_sum, link)))
+    same(f"{name} is missing: refused", "refused", handed([one for one in APP if one != name]))
+    same(f"{name} without a sum: refused", "refused", handed(change=lambda folder: (folder / f"{name}.sha256").unlink()))
+same("other files under the signed names, the right ones beside them: refused", "refused", handed(change=beside))
+same("a host-now.txt without a sum that release never built: refused", "refused", handed(APP[:2], APP[:2], change=lambda folder: (folder / "host-now.txt").write_text("other")))
+same("a host-now.txt with a sum that release never built: refused", "refused", handed(APP, APP[:2]))
+same("one file more: refused", "refused", handed(change=lambda folder: (folder / "more").write_text("more")))
+same("release built nothing: refused", "refused", handed(sums=""))
+same("the two files changed places: refused", "refused", handed(sums=" ".join(summed(name) for name in (APP[1], APP[0], APP[2]))))
+stand()
 same("merges that cannot be counted are turn 0", {"turn=0"}, set(turns))
 # The turn of a push: even or odd merges on main, whatever was committed on the branches; two after each other never share a group.
 turns.clear()

@@ -41,7 +41,7 @@ static costs_night_row missing_row(const costs_book *book, uint32_t line) {
 }
 
 void costs_month_take_rows(const costs_month_input *input, costs_month_scratch *scratch, costs_month *out) {
-    costs_night_input one = {input->book, input->venue, input->sales, &scratch->picked, input->first};
+    costs_night_input one = {.book = input->book, .venue = input->venue, .sales = input->sales, .picked = &scratch->picked, .day = input->first};
     costs_month_gather_said(input->book, input->first, &scratch->said);
     for (uint32_t line = 1; line <= input->book->n_lines && line <= COSTS_LINES_CAP; line++) {
         costs_night_row row;

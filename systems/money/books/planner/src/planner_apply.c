@@ -10,7 +10,10 @@ static void planner_collect_from(planner_run *run, const rules_range *range) {
     rules_cursor_start(&cursor);
     while (rules_next_item(&run->rules, range, &cursor, &scratch->item)) {
         if (!rules_find(&run->rules, &scratch->item) || !planner_item_word(&scratch->item, &word)) continue;
-        if (scratch->stored < PLANNER_STORED_MAX) scratch->words[scratch->stored++] = word;
+        if (scratch->stored < PLANNER_STORED_MAX) {
+            scratch->words[scratch->stored] = word;
+            scratch->stored++;
+        }
         if (scratch->total < UINT32_MAX) scratch->total++;
     }
 }
@@ -40,8 +43,8 @@ static bool planner_room_for(const planner_run *run, const rules_plan *plan) {
 static uint32_t planner_apply_one(planner_run *run, uint32_t word) {
     planner_scratch *scratch = run->scratch;
     planner_failure failure = planner_failing(PLANNER_FAIL_NOT_RECORDED, 0, 0, 0);
-    (void)planner_item_of(run->rules.book, word, &scratch->item);
-    if (!rules_plan_of(&run->rules, &scratch->item, &scratch->item.candidates[0], &scratch->plan)) {
+    if (!planner_item_of(run->rules.book, word, &scratch->item) ||
+        !rules_plan_of(&run->rules, &scratch->item, &scratch->item.candidates[0], &scratch->plan)) {
         return planner_failed_word(&failure);
     }
     failure = planner_failing(PLANNER_FAIL_SKIPPED, 0, 0, 0);

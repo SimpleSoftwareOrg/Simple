@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/sim/testfit/testfit.h"
+#include "rt/require.h"
 #include "systems/venue/staff/shifts/src/shifts_glue.h"
 #include "systems/venue/staff/shifts/tests/shifts_bench.h"
 
@@ -46,7 +47,7 @@ static void refuser_on_frozen(const ev_view *view, const ev_head *head, const un
     (void)view;
     (void)head;
     (void)payload;
-    if (refusing) (void)ev_reserve(out, STAFF_SHIFTS_PUT_POSITION, 8);
+    if (refusing) rigor_require(ev_reserve(out, STAFF_SHIFTS_PUT_POSITION, 8) == NULL);
 }
 
 static const ev_handler refuser_handlers[] = {

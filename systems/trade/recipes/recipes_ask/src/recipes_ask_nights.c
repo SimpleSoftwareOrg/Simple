@@ -17,9 +17,8 @@ static const args_field to_field = {.name = "to_date", .missing = "to_date is re
 static void read_range(const recipes_ask_run *run, recipes_ask_nights *nights) {
     args_field first = args_old_spelling(run->reader, &from_field, "from");
     args_field last = args_old_spelling(run->reader, &to_field, "to");
-    (void)argday_day_2000(run->reader, &first, &nights->from);
-    (void)argday_day_2000(run->reader, &last, &nights->until);
-    if (args_failing(run->reader)) return;
+    if (argday_day_2000(run->reader, &first, &nights->from) == ARGS_FAILED) return;
+    if (argday_day_2000(run->reader, &last, &nights->until) == ARGS_FAILED) return;
     if (nights->until < nights->from) {
         args_fail(run->reader, "to_date must not be before from_date");
     } else if (nights->until - nights->from >= RECIPES_ASK_NIGHTS_MAX) {
@@ -28,7 +27,7 @@ static void read_range(const recipes_ask_run *run, recipes_ask_nights *nights) {
 }
 
 static void read_date(const recipes_ask_run *run, recipes_ask_nights *nights) {
-    (void)argday_day_2000(run->reader, &date_field, &nights->from);
+    if (argday_day_2000(run->reader, &date_field, &nights->from) == ARGS_FAILED) return;
     nights->until = nights->from;
     nights->one = true;
 }

@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/books/monthcheck/src/monthcheck_inner.h"
 
 static void coverage_gap(const bankbook_coverage *coverage, monthcheck_item *gap) {
@@ -26,7 +27,7 @@ bool monthcheck_account_failing(const monthcheck_scope *scope, uint32_t account,
     bankbook_coverage coverage;
     memset(gap, 0, sizeof *gap);
     if (!monthcheck_active(scope->inputs->bank, account, scope->month, scope->last_day)) return false;
-    if (!bankbook_coverage_of(scope->inputs->bank, (uint8_t)account, scope->month, &coverage)) return false;
+    if (!bankbook_coverage_of(scope->inputs->bank, core_at_most_u8(account, UINT8_MAX), scope->month, &coverage)) return false;
     if (coverage.clean && !coverage.closed_not_zero) return false;
     coverage_gap(&coverage, gap);
     gap->subject = account;
@@ -42,7 +43,7 @@ bool monthcheck_item_statements(const monthcheck_scope *scope, monthcheck_item *
     used = monthcheck_accounts_used(scope->inputs->bank);
     for (uint32_t account = 1; account <= used; account++) {
         if (!monthcheck_account_failing(scope, account, &gap)) continue;
-        if (monthcheck_waived(scope, BOOKS_ITEM_STATEMENTS, (uint8_t)account, BOOKS_REPORT_BOTH)) {
+        if (monthcheck_waived(scope, BOOKS_ITEM_STATEMENTS, core_at_most_u8(account, UINT8_MAX), BOOKS_REPORT_BOTH)) {
             used_waiver = true;
             continue;
         }

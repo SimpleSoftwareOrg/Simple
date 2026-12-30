@@ -20,7 +20,7 @@ void wallet_on_put_beneficiary_name(const ev_view *view, const ev_head *head, co
         reason = BANK_WALLET_REJECT_UNKNOWN;
     }
     if (reason != WALLET_NO_PROBLEM) {
-        (void)wallet_reject(out, event->account, BANK_WALLET_COMMAND_PUT_BENEFICIARY_NAME, reason);
+        wallet_reject(out, event->account, BANK_WALLET_COMMAND_PUT_BENEFICIARY_NAME, reason);
         return;
     }
     if (name_same(&book->payees[place], event)) return;

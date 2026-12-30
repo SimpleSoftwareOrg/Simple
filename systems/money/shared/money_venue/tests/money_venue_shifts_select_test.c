@@ -4,8 +4,11 @@
 #include "ctest/ctest.h"
 #include "systems/money/shared/money_venue/tests/money_venue_bench.h"
 
+enum { FOUND_CAP = 8 };
+
 static money_venue_shifts_shift shown[MONEY_VENUE_PER_EVENT];
-static money_venue_shifts_event found[8];
+static money_venue_shifts_shift walked[MONEY_VENUE_PER_EVENT];
+static money_venue_shifts_event found[FOUND_CAP];
 
 static unsigned place(const money_venue_shifts_shift *shift) {
     return shift->position * 10u + shift->slot;
@@ -92,58 +95,73 @@ static void t_a_started_event_keeps_the_times_it_started_with(ctest_t *test) {
     CHECK_EQ_MEM(test, event.series, MONEY_VENUE_ID_BYTES, series, MONEY_VENUE_ID_BYTES);
 }
 
-static size_t between(int64_t from, int64_t until, size_t cap) {
+static size_t left_between(int64_t from, int64_t until) {
     money_venue_span span = {.from_utc = from, .to_utc = until};
-    return money_venue_shifts_events_between(money_venue_bench_state(), &span, found, cap);
+    uint32_t place = 0;
+    size_t count = 0;
+    while (count < FOUND_CAP && money_venue_shifts_left_next(money_venue_bench_state(), &span, &place, &found[count])) count++;
+    return count;
 }
 
-static void t_events_between_orders_by_start_then_id_and_counts_past_cap(ctest_t *test) {
-    CHECK(test, money_venue_bench_scene());
-    CHECK(test, money_venue_bench_event(5, money_venue_bench_start(1), money_venue_bench_start(1) + BENCH_HOUR));
-    CHECK(test, money_venue_bench_event(4, money_venue_bench_start(2), money_venue_bench_start(2) + BENCH_HOUR));
-    CHECK_EQ_U64(test, between(money_venue_bench_start(1), money_venue_bench_start(3), 8), 4);
-    CHECK_EQ_U64(test, found[0].identity[15], 1);
-    CHECK_EQ_U64(test, found[1].identity[15], 5);
-    CHECK_EQ_U64(test, found[2].identity[15], 2);
-    CHECK_EQ_U64(test, found[3].identity[15], 4);
-    CHECK_EQ_U64(test, between(money_venue_bench_start(1), money_venue_bench_start(3), 1), 4);
-    CHECK_EQ_U64(test, found[0].identity[15], 1);
-    CHECK_EQ_U64(test, between(money_venue_bench_start(1) + 1, money_venue_bench_start(2), 8), 0);
-    CHECK_EQ_U64(test, between(money_venue_bench_start(1) + 1, money_venue_bench_start(2) + 1, 8), 2);
-    CHECK_EQ_U64(test, between(INT64_MIN, INT64_MAX, 8), 4);
-    CHECK_EQ_U64(test, between(money_venue_bench_start(3), money_venue_bench_start(1), 8), 0);
-}
-
-static void t_events_between_scans_a_crowded_calendar_in_windows(ctest_t *test) {
-    CHECK(test, money_venue_bench_scene());
-    for (unsigned number = 10; number < 50; number++) {
-        int64_t begin = money_venue_bench_start(3) + (int64_t)number * 600;
-        CHECK(test, money_venue_bench_event(number, begin, begin + 60));
-    }
-    CHECK_EQ_U64(test, between(money_venue_bench_start(1), money_venue_bench_start(10), 8), 42);
-    CHECK_EQ_U64(test, found[2].identity[15], 10);
-    CHECK_EQ_U64(test, found[7].identity[15], 15);
-    CHECK_EQ_U64(test, between(money_venue_bench_start(3), money_venue_bench_start(10), 8), 40);
-}
-
-static void t_a_page_that_comes_back_full_is_halved_down_to_a_day(ctest_t *test) {
-    CHECK(test, money_venue_bench_scene());
-    for (unsigned number = 100; number < 160; number++) {
-        int64_t begin = money_venue_bench_start(10) + (int64_t)(number - 100) * BENCH_DAY;
-        CHECK(test, money_venue_bench_event(number, begin, begin + 60));
-    }
-    CHECK_EQ_U64(test, between(money_venue_bench_start(10), money_venue_bench_start(70), 8), 60);
-    CHECK_EQ_U64(test, found[0].identity[15], 100);
-    CHECK_EQ_U64(test, found[7].identity[15], 107);
-}
-
-static void t_a_started_event_the_calendar_dropped_is_still_between(ctest_t *test) {
+static void t_only_started_events_the_calendar_dropped_are_left(ctest_t *test) {
     CHECK(test, money_venue_bench_scene());
     CHECK(test, money_venue_bench_frozen(1, 3, money_venue_bench_start(1), money_venue_bench_start(1) + 7 * BENCH_HOUR));
+    CHECK_EQ_U64(test, left_between(INT64_MIN, INT64_MAX), 0);
     CHECK(test, money_venue_bench_remove_event(1));
-    CHECK_EQ_U64(test, between(money_venue_bench_start(1), money_venue_bench_start(2), 8), 1);
+    CHECK_EQ_U64(test, left_between(money_venue_bench_start(1), money_venue_bench_start(2)), 1);
     CHECK_EQ_U64(test, found[0].state, MONEY_VENUE_STATE_STARTED);
     CHECK(test, found[0].calendar == NULL);
+    CHECK_EQ_U64(test, left_between(money_venue_bench_start(1) + 1, money_venue_bench_start(2)), 0);
+    CHECK_EQ_U64(test, left_between(money_venue_bench_start(0), money_venue_bench_start(1)), 0);
+}
+
+static void t_every_event_left_is_read(ctest_t *test) {
+    CHECK(test, money_venue_bench_scene());
+    for (unsigned number = 100; number < 100 + FOUND_CAP; number++) {
+        CHECK(test, money_venue_bench_frozen(number, 3, money_venue_bench_start(1), money_venue_bench_start(1) + BENCH_HOUR));
+    }
+    CHECK_EQ_U64(test, left_between(money_venue_bench_start(1), money_venue_bench_start(2)), FOUND_CAP);
+    CHECK_EQ_U64(test, found[0].identity[15], 100);
+    CHECK_EQ_U64(test, found[FOUND_CAP - 1].identity[15], 100 + FOUND_CAP - 1);
+}
+
+static bool shift_before(const money_venue_shifts_shift *left, const money_venue_shifts_shift *right) {
+    if (left->position != right->position) return left->position < right->position;
+    return left->slot < right->slot;
+}
+
+static void sort_shifts(money_venue_shifts_shift *list, size_t count) {
+    for (size_t index = 1; index < count; index++) {
+        money_venue_shifts_shift moved = list[index];
+        size_t place = index;
+        while (place > 0 && shift_before(&moved, &list[place - 1u])) {
+            list[place] = list[place - 1u];
+            place--;
+        }
+        list[place] = moved;
+    }
+}
+
+static void t_the_walk_gives_the_shifts_of_the_view(ctest_t *test) {
+    money_venue_shifts_event event;
+    money_venue_shifts_walk walk;
+    money_venue_shifts_shift shift;
+    size_t count = 0;
+    CHECK(test, money_venue_bench_scene());
+    CHECK(test, add_row(1, BENCH_DOOR, 9, 0));
+    CHECK(test, money_venue_bench_shifts_event(1, &event));
+    memset(walked, 0, sizeof walked);
+    memset(shown, 0, sizeof shown);
+    for (money_venue_shifts_open(money_venue_bench_state(), &event, &walk); money_venue_shifts_next(&walk, &shift);) {
+        if (count < MONEY_VENUE_PER_EVENT) walked[count] = shift;
+        count++;
+    }
+    CHECK(test, count > 1 && count <= MONEY_VENUE_PER_EVENT);
+    sort_shifts(walked, count);
+    CHECK_EQ_U64(test, money_venue_shifts_view(money_venue_bench_state(), &event, shown, MONEY_VENUE_PER_EVENT), count);
+    CHECK_EQ_MEM(test, walked, count * sizeof walked[0], shown, count * sizeof shown[0]);
+    money_venue_shifts_open(NULL, &event, &walk);
+    CHECK(test, !money_venue_shifts_next(&walk, &shift));
 }
 
 static void t_position_and_defaults_answer_null_input_with_nothing(ctest_t *test) {
@@ -169,7 +187,7 @@ static void t_event_and_view_answer_null_input_with_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, money_venue_shifts_view(money_venue_bench_state(), NULL, shown, 4), 0);
     CHECK_EQ_U64(test, money_venue_shifts_view(money_venue_bench_state(), &event, NULL, 4), 0);
     CHECK_EQ_U64(test, money_venue_shifts_view(money_venue_bench_state(), &event, shown, 0), 0);
-    CHECK_EQ_U64(test, money_venue_shifts_events_between(NULL, &(money_venue_span){0, 9}, found, 4), 0);
+    CHECK(test, !money_venue_shifts_left_next(NULL, &(money_venue_span){0, 9}, &(uint32_t){0}, &event));
 }
 
 CTEST_SUITE("money_venue_shifts_select",
@@ -178,10 +196,8 @@ CTEST_SUITE("money_venue_shifts_select",
     {"event_tells_planned_from_unknown", t_event_tells_planned_from_unknown},
     {"event_tells_an_orphan_when_the_calendar_dropped_it", t_event_tells_an_orphan_when_the_calendar_dropped_it},
     {"a_started_event_keeps_the_times_it_started_with", t_a_started_event_keeps_the_times_it_started_with},
-    {"events_between_orders_by_start_then_id_and_counts_past_cap",
-     t_events_between_orders_by_start_then_id_and_counts_past_cap},
-    {"events_between_scans_a_crowded_calendar_in_windows", t_events_between_scans_a_crowded_calendar_in_windows},
-    {"a_page_that_comes_back_full_is_halved_down_to_a_day", t_a_page_that_comes_back_full_is_halved_down_to_a_day},
-    {"a_started_event_the_calendar_dropped_is_still_between", t_a_started_event_the_calendar_dropped_is_still_between},
+    {"only_started_events_the_calendar_dropped_are_left", t_only_started_events_the_calendar_dropped_are_left},
+    {"every_event_left_is_read", t_every_event_left_is_read},
+    {"the_walk_gives_the_shifts_of_the_view", t_the_walk_gives_the_shifts_of_the_view},
     {"position_and_defaults_answer_null_input_with_nothing", t_position_and_defaults_answer_null_input_with_nothing},
     {"event_and_view_answer_null_input_with_nothing", t_event_and_view_answer_null_input_with_nothing})

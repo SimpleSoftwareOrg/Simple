@@ -1,3 +1,4 @@
+#include "rt/require.h"
 #include "systems/venue/people/people/tests/people_bench.h"
 
 #include <stddef.h>
@@ -25,7 +26,7 @@ static void refuser_on_known(const ev_view *view, const ev_head *head, const uns
     (void)view;
     (void)head;
     (void)payload;
-    if (refusing) (void)ev_reserve(out, PEOPLE_CALLER_REFUSED, CALLER_REFUSED_BYTES);
+    if (refusing) rigor_require(ev_reserve(out, PEOPLE_CALLER_REFUSED, CALLER_REFUSED_BYTES) == NULL);
 }
 
 static const ev_handler refuser_handlers[] = {
@@ -161,13 +162,13 @@ void people_bench_fill(uint32_t count) {
     char email[32];
     for (uint32_t person = 1; person <= count; person++) {
         (void)snprintf(email, sizeof email, "member%u@example.test", person);
-        (void)people_bench_person("Member", email);
+        rigor_require(people_bench_person("Member", email) != 0u);
     }
 }
 
 void people_bench_drop(uint32_t person) {
     people_removed removed = {.person = person};
-    (void)people_bench_fold(PEOPLE_REMOVED, &removed, sizeof removed, NULL);
+    rigor_require(people_bench_fold(PEOPLE_REMOVED, &removed, sizeof removed, NULL) == EVTEST_OK);
 }
 
 static call_request call_for(uint16_t tool) {

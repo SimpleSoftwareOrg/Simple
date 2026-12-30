@@ -35,14 +35,25 @@ typedef struct costs_night_input {
     const money_sales_shared_sales *sales;
     const costs_picked *picked;
     int32_t day;
+    const uint8_t *only_event;
 } costs_night_input;
+
+typedef struct costs_night_cursor {
+    uint32_t place;
+    uint8_t step;
+} costs_night_cursor;
+
+typedef struct costs_night_event {
+    money_venue_shifts_event held;
+    bool cancelled;
+} costs_night_event;
 
 typedef struct costs_night_scratch {
     costs_event events[COSTS_NIGHT_EVENTS_CAP];
     bool cancelled[COSTS_NIGHT_EVENTS_CAP];
     costs_shift shifts[COSTS_NIGHT_SHIFTS_CAP];
-    money_venue_shifts_event found[COSTS_NIGHT_EVENTS_CAP * 2];
-    money_venue_shifts_event held;
+    costs_shift alone[MONEY_VENUE_PER_EVENT];
+    costs_night_event met;
     money_venue_shifts_shift view[MONEY_VENUE_PER_EVENT];
     uint32_t n_events;
     uint32_t n_live;
@@ -68,6 +79,7 @@ typedef struct costs_night_income {
 
 typedef struct costs_night_row {
     int64_t cents;
+    int64_t entered_cents;
     int64_t vat_cents;
     uint64_t number;
     uint32_t line;
@@ -95,8 +107,10 @@ typedef struct costs_night {
     int64_t cost_cents;
     int64_t below_cents;
     int64_t left_cents;
+    int64_t loose_pay_cents;
     uint32_t n_rows;
     uint32_t n_loose;
+    uint32_t n_loose_unlisted;
     uint32_t n_unknown;
     uint32_t n_estimated;
     uint32_t n_below_unknown;
@@ -104,6 +118,7 @@ typedef struct costs_night {
     bool cost_known;
     bool below_known;
     bool left_known;
+    bool loose_unpaid;
     bool has_lines;
 } costs_night;
 
@@ -119,6 +134,9 @@ typedef struct costs_night_list {
 } costs_night_list;
 
 void costs_night_pick(const costs_book *book, int32_t day, costs_picked *picked);
+__attribute__((warn_unused_result)) bool costs_night_next_event(const money_venue_venue *venue, int32_t day, costs_night_cursor *cursor,
+                                                               costs_night_event *out);
+void costs_night_gather(const costs_night_input *input, costs_night_scratch *scratch);
 void costs_night_reckon(const costs_night_input *input, costs_night_scratch *scratch, costs_night *out);
 __attribute__((warn_unused_result)) bool costs_night_month_row(const costs_night_input *input, uint32_t line, costs_night_row *row);
 __attribute__((warn_unused_result)) size_t costs_night_places(const costs_night_input *input, costs_night_scratch *scratch, uint32_t line,

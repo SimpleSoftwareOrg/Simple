@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/front/notify/notify_view/tests/notify_view_model.h"
 
@@ -22,10 +23,14 @@ void notify_view_model_put_number(model_text *out, uint64_t value) {
     char digits[24];
     size_t count = 0;
     do {
-        digits[count++] = '0' + value % 10u;
+        digits[count] = '0' + value % 10u;
+        count++;
         value /= 10u;
     } while (value > 0u);
-    while (count > 0u) notify_view_model_put(out, &digits[--count], 1);
+    while (count > 0u) {
+        count--;
+        notify_view_model_put(out, &digits[count], 1);
+    }
 }
 
 void notify_view_model_put_counted(model_text *out, uint64_t count, const char *one, const char *many) {
@@ -38,7 +43,7 @@ static void put_clamped_day(model_text *out, int64_t day) {
     char text[16];
     int64_t shown = day < 0 ? 0 : day;
     if (shown > MODEL_LAST_DAY) shown = MODEL_LAST_DAY;
-    notify_view_model_put(out, text, eutime_day_to_text((int32_t)shown, text, sizeof text));
+    notify_view_model_put(out, text, eutime_day_to_text(core_clamp_i32(shown), text, sizeof text));
 }
 
 void notify_view_model_put_date(model_text *out, int64_t day) {

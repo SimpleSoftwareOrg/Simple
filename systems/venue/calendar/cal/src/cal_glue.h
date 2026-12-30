@@ -20,11 +20,11 @@ void cal_emit_calendar_event_set(ev_out *out, const calendar_event_set *event);
 __attribute__((warn_unused_result)) unsigned char *cal_emit_calendar_event_named(ev_out *out, const calendar_put_name *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *cal_emit_calendar_event_slugged(ev_out *out, const calendar_put_name *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *cal_emit_calendar_brand_set(ev_out *out, const calendar_brand_set *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool cal_emit_calendar_event_removed(ev_out *out, const calendar_drop_event *event);
-__attribute__((warn_unused_result)) bool cal_emit_calendar_rejected(ev_out *out, const calendar_rejected *event);
+void cal_emit_calendar_event_removed(ev_out *out, const calendar_drop_event *event);
+void cal_emit_calendar_rejected(ev_out *out, const calendar_rejected *event);
 void cal_emit_calendar_event_series_set(ev_out *out, const calendar_put_event_series *event);
 __attribute__((warn_unused_result)) unsigned char *cal_emit_calendar_series_set(ev_out *out, const calendar_put_series *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool cal_emit_calendar_series_removed(ev_out *out, const calendar_drop_series *event);
+void cal_emit_calendar_series_removed(ev_out *out, const calendar_drop_series *event);
 __attribute__((warn_unused_result)) unsigned char *cal_emit_calendar_event_content_set(ev_out *out, const calendar_event_content_set *event,
                                                                                        uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *cal_emit_calendar_event_tickets_set(ev_out *out, const calendar_event_tickets_set *event,
@@ -56,7 +56,7 @@ __attribute__((warn_unused_result)) bool cal_events_full(const venue_calendar_ca
 __attribute__((warn_unused_result)) bool cal_series_full(const venue_calendar_calendar *calendar);
 __attribute__((warn_unused_result)) uint8_t cal_core_problem(const venue_calendar_calendar *calendar, const calendar_put_event *event);
 __attribute__((warn_unused_result)) uint8_t cal_brand_problem(const calendar_put_brand *event, core_str_t name, core_str_t url);
-__attribute__((warn_unused_result)) bool cal_reject(ev_out *out, const uint8_t *subject, uint8_t reason);
-__attribute__((warn_unused_result)) bool cal_emit_text_fact(ev_out *out, const calendar_put_name *event, core_str_t text, bool slug);
+void cal_reject(ev_out *out, const uint8_t *subject, uint8_t reason);
+void cal_emit_text_fact(ev_out *out, const calendar_put_name *event, core_str_t text, bool slug);
 
 #endif

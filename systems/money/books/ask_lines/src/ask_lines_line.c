@@ -67,7 +67,7 @@ static void ask_lines_booked(const ask_lines_line_work *work) {
     ask_lines_naming *naming = work->naming;
     ask_lines_name(naming, work->prefix, "booked_date", ask_lines_day_text);
     ask_lines_need(naming, work->prefix, "booked_date");
-    (void)argday_day_2000(work->reader, &naming->field, &work->line->booked_day);
+    work->line->booked_day = argday_day_2000_or(work->reader, &naming->field, 0);
 }
 
 static void ask_lines_amount(const ask_lines_line_work *work) {
@@ -108,13 +108,13 @@ static void ask_lines_required(const ask_lines_line_work *work) {
 static void ask_lines_optional(ask_lines_line_work *work) {
     work->has_value_date = args_value(work->reader, "value_date") != NULL;
     work->has_night = args_value(work->reader, "night") != NULL;
-    (void)ask_lines_day(work->reader, work->prefix, "value_date", &work->value_day);
+    work->value_day = ask_lines_day(work->reader, work->prefix, "value_date");
     if (ask_lines_balance(work->reader, work->prefix, "balance_after", &work->line->balance_cents) == ARGS_ABSENT) {
         work->line->balance_cents = BANKBOOK_NO_BALANCE;
     }
     ask_lines_kind(work);
     ask_lines_counts(work);
-    (void)ask_lines_day(work->reader, work->prefix, "night", &work->night);
+    work->night = ask_lines_day(work->reader, work->prefix, "night");
 }
 
 static uint8_t ask_lines_cut_text(core_str_t value, char *room) {
@@ -186,7 +186,6 @@ static void ask_lines_prefix(char *room, uint32_t index) {
     core_buf_put_str(&text, core_str_from_cstr("lines["));
     core_buf_put_u64(&text, index);
     core_buf_put_str(&text, core_str_from_cstr("]."));
-    (void)core_buf_cstr(&text);
 }
 
 void ask_lines_read_line(args_reader *reader, const json_value_t *record, uint32_t index, books_line_put *line) {

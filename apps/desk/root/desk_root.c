@@ -222,8 +222,8 @@ static void desk_root_push_display(desk_app *app, const desk_root_settings *sett
     uint32_t bytes = 0u;
     const screen_state *screen = desk_app_selector_state(app, app->sel_screen, &bytes);
     if (screen != NULL && bytes == sizeof *screen && screen->size_set != 0u) return;
-    (void)desk_app_push_input(app, GUEST_INPUT_FRAME_SET, &frame, sizeof frame);
-    (void)desk_app_push_input(app, GUEST_SCREEN_SIZE_SET, &sz_ev, sizeof sz_ev);
+    desk_app_tell_host(app, GUEST_INPUT_FRAME_SET, &frame, sizeof frame);
+    desk_app_tell_host(app, GUEST_SCREEN_SIZE_SET, &sz_ev, sizeof sz_ev);
 }
 
 static uint16_t desk_root_u16(size_t value) {
@@ -250,7 +250,7 @@ static void desk_root_push_club_cfg(desk_app *app, const desk_root_settings *set
         .secret_name_bytes = desk_root_u16(settings->club_secret_name.len), .budget_ms = CLUB_BUDGET_MS,
     };
     uint32_t len = club_calls_pack_config(&hdr, &parts, desk_prod.cfg_buf, sizeof desk_prod.cfg_buf);
-    if (len > 0u) (void)desk_app_push_input(app, WORK_CLUB_CONFIG_SET, desk_prod.cfg_buf, len);
+    if (len > 0u) desk_app_tell_host(app, WORK_CLUB_CONFIG_SET, desk_prod.cfg_buf, len);
 }
 
 static bool desk_root_open_all_places(desk_root_world *world, const desk_root_settings *settings,
@@ -303,7 +303,7 @@ static void desk_root_push_verify_timeout(desk_app *app, const desk_root_setting
         ver->verify_timeout_set != 0u && ver->verify_timeout_ticks == settings->verifier_timeout_s) {
         return;
     }
-    (void)desk_app_enqueue_host(app, WORK_VERIFY_TIMEOUT_SET, &cfg, sizeof cfg);
+    desk_app_tell_host(app, WORK_VERIFY_TIMEOUT_SET, &cfg, sizeof cfg);
 }
 
 static uint32_t desk_root_u32(size_t value) {
@@ -323,13 +323,14 @@ static void desk_root_push_media_dir(desk_app *app, const desk_root_settings *se
         memcmp(run->media_dir, settings->guest_media_dir.ptr, settings->guest_media_dir.len) == 0) return;
     memcpy(desk_prod.cfg_buf, &hdr, sizeof hdr);
     memcpy(desk_prod.cfg_buf + sizeof hdr, settings->guest_media_dir.ptr, settings->guest_media_dir.len);
-    (void)desk_app_enqueue_host(app, WORK_MEDIA_DIR_SET, desk_prod.cfg_buf, total);
+    desk_app_tell_host(app, WORK_MEDIA_DIR_SET, desk_prod.cfg_buf, total);
 }
 
 static void desk_root_push_defaults(desk_app *app, const desk_root_settings *settings) {
     if (settings->settings_full.len != 0u) return;
     desk_root_push_display(app, settings);
     desk_root_push_club_cfg(app, settings);
+    desk_app_flush_host_queue(app);
     desk_root_push_media_dir(app, settings);
     desk_root_push_verify_timeout(app, settings);
 }
@@ -355,9 +356,9 @@ desk_app_rc desk_root_open_app(desk_root_world *world, desk_app *app, desk_app_m
 
 static int32_t desk_root_run_turns(desk_root_world *world, desk_app *app,
                                    const desk_root_settings *settings) {
-    (void)desk_root_open_ctl(world, app, &desk_prod.ctl, settings);
+    desk_app_rc turn_rc = desk_root_open_ctl(world, app, &desk_prod.ctl, settings);
     while (!world->stopping(world->context)) {
-        desk_app_rc turn_rc = desk_root_turn_ctl(app, &desk_prod.ctl);
+        if (turn_rc == DESK_APP_OK) turn_rc = desk_root_turn_ctl(app, &desk_prod.ctl);
         if (turn_rc != DESK_APP_OK && turn_rc != DESK_APP_E_LOW_SPACE) {
             desk_app_stop(app);
             world->close_places(world->context);

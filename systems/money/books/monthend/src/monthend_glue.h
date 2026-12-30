@@ -58,7 +58,7 @@ void monthend_count_rejected(monthend_months *months);
 void monthend_fold_mark(monthend_months *months, const books_monthend_marked *mark, int64_t seconds);
 void monthend_fold_class(monthend_months *months, const books_monthend_class_set *entry);
 
-__attribute__((warn_unused_result)) bool monthend_answer(ev_out *out, const monthend_asked *asked, const books_answered *answered);
-__attribute__((warn_unused_result)) bool monthend_refuse(ev_out *out, const monthend_asked *asked, books_answered *answered, uint8_t reason);
+void monthend_answer(ev_out *out, const monthend_asked *asked, const books_answered *answered);
+void monthend_refuse(ev_out *out, const monthend_asked *asked, books_answered *answered, uint8_t reason);
 
 #endif

@@ -34,7 +34,7 @@ void assign_on_unassign(const ev_view *view, const ev_head *head, const staff_sh
     if (!assign_key_open(&run, view, event, STAFF_SHIFT_COMMAND_UNASSIGN)) return;
     problem = unassign_problem(&run, &item);
     if (problem.reason != 0) {
-        (void)assign_refuse(out, &run.request, &problem);
+        assign_refuse(out, &run.request, &problem);
         return;
     }
     result.place = (assign_problem){.position = event->position, .slot = event->slot};
@@ -43,5 +43,5 @@ void assign_on_unassign(const ev_view *view, const ev_head *head, const staff_sh
         result.outcome = STAFF_OUTCOME_CHANGED;
         result.place.person = item.person;
     }
-    (void)assign_answer(out, &run.request, &result);
+    assign_answer(out, &run.request, &result);
 }

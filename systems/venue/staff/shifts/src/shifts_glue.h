@@ -18,7 +18,7 @@ enum {
     SHIFTS_SLOT_EVENT_REMOVED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + SHIFTS_BIND_EVENT_REMOVED
 };
 
-enum { SHIFTS_SLOT_MAX = 255, SHIFTS_MICROSECONDS = 1000000, SHIFTS_SCAN_PAGE = 48, SHIFTS_SCAN_SHORTEST_S = 86400 };
+enum { SHIFTS_SLOT_MAX = 255, SHIFTS_MICROSECONDS = 1000000 };
 
 typedef struct shifts_problem {
     uint8_t reason;
@@ -35,8 +35,6 @@ typedef struct shifts_request {
     uint8_t hint;
     uint8_t reserved[6];
 } shifts_request;
-
-typedef bool (*shifts_visit_fn)(void *context, const venue_calendar_entry *entry);
 
 __attribute__((warn_unused_result)) const shifts_roster *shifts_read_roster(const ev_view *view);
 __attribute__((warn_unused_result)) const venue_calendar_calendar *shifts_read_calendar(const ev_view *view);
@@ -108,8 +106,6 @@ void shifts_walk_start(shifts_walk *walk, const shifts_scope *scope);
 __attribute__((warn_unused_result)) bool shifts_walk_next(shifts_walk *walk, shifts_item *out);
 void shifts_scope_of(const shifts_roster *roster, const shifts_event *event, shifts_scope *out);
 void shifts_shift_of(const shifts_scope *scope, const shifts_item *item, shifts_shift *out);
-void shifts_scan(const venue_calendar_calendar *calendar, const venue_calendar_span *span, shifts_visit_fn visit,
-                 void *context);
 
 void shifts_count_up(uint32_t *counter);
 void shifts_count_down(uint32_t *counter);
@@ -119,7 +115,7 @@ void shifts_drop_stale_notes(shifts_roster *state, uint32_t index);
 void shifts_freeze_entry(shifts_roster *state, uint32_t index, const staff_frozen *frozen);
 __attribute__((warn_unused_result)) uint32_t shifts_claim_entry(shifts_roster *state, const uint8_t identity[STAFF_ID_BYTES]);
 
-__attribute__((warn_unused_result)) bool shifts_refuse(ev_out *out, const shifts_request *request, const shifts_problem *problem);
-__attribute__((warn_unused_result)) bool shifts_answer(ev_out *out, const shifts_request *request, uint8_t outcome, const shifts_problem *problem);
+void shifts_refuse(ev_out *out, const shifts_request *request, const shifts_problem *problem);
+void shifts_answer(ev_out *out, const shifts_request *request, uint8_t outcome, const shifts_problem *problem);
 
 #endif
