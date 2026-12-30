@@ -118,14 +118,14 @@ rs256_rc_t keyfx_verify(const keyfx_row_t *row, const rs256_key_t *key) {
     static uint64_t work[RS256_WORK_BYTES / sizeof(uint64_t)];
     static uint8_t signature[RS256_MODULUS_MAX_BYTES];
     claims_parts_t parts;
+    rs256_room room = {.work = work, .cap = sizeof work};
     size_t length = 0;
-    size_t used = 0;
     if (key == NULL || claims_split(row->token, &parts) != CLAIMS_OK) {
         return RS256_E_ARG;
     }
     if (claims_decode(parts.signature, signature, sizeof signature, &length) != CLAIMS_OK) {
         return RS256_E_ARG;
     }
-    return rs256_verify(key, (const uint8_t *)parts.signed_part.ptr, parts.signed_part.len, signature, length, work,
-                        sizeof work, &used);
+    const rs256_signed given = {(const uint8_t *)parts.signed_part.ptr, parts.signed_part.len, signature, length};
+    return rs256_verify(key, &given, &room);
 }
