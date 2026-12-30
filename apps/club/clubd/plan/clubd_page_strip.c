@@ -1,7 +1,7 @@
 #include "apps/club/clubd/plan/clubd_page_strip.h"
 
 #include "lib/view/screendiff/screendiff.h"
-#include "systems/screens/book/screens_diff/screens_diff.h"
+#include "lib/view/screendiff/book/screendiff_book.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
 enum { STRIP_LINES = SCREENDIFF_LINES + 1, STRIP_WORDS_BYTES = 256, STRIP_NUMBER_BYTES = 16 };
@@ -208,9 +208,9 @@ __attribute__((noinline)) static const screendiff *strip_found(strip_work *work)
     bool stored = screenbook_now(work->desk->book, &(screenbook_name){.kind = tried->kind, .name = tried->found.name}, &now);
     if (stored) work->stands = now.text;
     else if (clubd_screens_standard(tried->kind, tried->found.name, &text)) work->stands = text;
-    const screens_diff_ask ask = {.book = work->desk->book, .rules = work->desk->screens->program.program.documents, .standard = clubd_screens_standard,
+    const screendiff_book_ask ask = {.book = work->desk->book, .rules = work->desk->screens->program.program.documents, .standard = clubd_screens_standard,
                                   .before = work->stands, .after = tried->found.text, .kind = tried->kind};
-    return screens_diff_read(&ask, work->plan->scratch);
+    return screendiff_book_read(&ask, work->plan->scratch);
 }
 
 __attribute__((noinline)) static void strip_fill(strip_work *work) {

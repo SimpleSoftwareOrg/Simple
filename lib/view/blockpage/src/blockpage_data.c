@@ -146,17 +146,11 @@ static void blockpage_data_count(blockpage_work *work) {
     core_buf_put_char(out, '"');
 }
 
-static const char *data_marked(const blockpage_block *block) {
-    if (block->mark == BLOCKPAGE_NEW) return " \u00b7 New";
-    if (block->mark == BLOCKPAGE_MOVED) return " \u00b7 Moved";
-    return block->mark == BLOCKPAGE_CHANGED ? " \u00b7 Changed" : "";
-}
-
 static void data_title_part(blockpage_work *work, bool leads) {
     const blockpage_block *block = work->block;
     if (block->self_titled && !work->denied) return;
     frame_put(&work->data, ",'_title':", work->key);
-    data_said(work, "### ", data_title(work), work->denied ? "" : data_marked(block));
+    data_said(work, "### ", data_title(work), work->denied ? "" : blockpage_mark_tail(block->mark));
     if (block->counts && !work->denied && !leads) blockpage_data_count(work);
 }
 

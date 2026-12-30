@@ -56,6 +56,12 @@ const char *blockpage_mark_words(uint8_t mark) {
     return mark == BLOCKPAGE_CHANGED ? "Changed" : "";
 }
 
+const char *blockpage_mark_tail(uint8_t mark) {
+    if (mark == BLOCKPAGE_NEW) return " \u00b7 New";
+    if (mark == BLOCKPAGE_MOVED) return " \u00b7 Moved";
+    return mark == BLOCKPAGE_CHANGED ? " \u00b7 Changed" : "";
+}
+
 static void strip_go(core_buf_t *out, core_str_t address, bool turns) {
     frame_put(out, ",'action':{'event':{'name':'_go','context':{'to':", strip_none);
     frame_put_string(out, address);
@@ -63,29 +69,29 @@ static void strip_go(core_buf_t *out, core_str_t address, bool turns) {
 }
 
 typedef struct strip_choice {
-    const char *id;
+    const char *part;
     const char *name;
     core_str_t address;
     bool shown;
 } strip_choice;
 
 static void strip_side(core_buf_t *out, const strip_choice *side) {
-    core_str_t id = core_str_from_cstr(side->id);
+    core_str_t part = core_str_from_cstr(side->part);
     core_str_t name = core_str_from_cstr(side->name);
-    frame_put(out, ",{'id':'_try__~','component':'Button'", id);
-    frame_put(out, side->shown ? ",'child':'_try__~_in'" : ",'child':'_try__~_t'", id);
+    frame_put(out, ",{'id':'_try__~','component':'Button'", part);
+    frame_put(out, side->shown ? ",'child':'_try__~_in'" : ",'child':'_try__~_t'", part);
     frame_put(out, side->shown ? ",'@accessibility':{'label':'~, shown now'}" : ",'@accessibility':{'label':'Show ~'}", name);
     strip_go(out, side->address, true);
-    frame_put(out, ",{'id':'_try__~_t','component':'Text'", id);
+    frame_put(out, ",{'id':'_try__~_t','component':'Text'", part);
     frame_put(out, ",'text':'~'}", name);
     if (!side->shown) return;
-    frame_put(out, ",{'id':'_try__~_in','component':'Row','align':'center','children':['_try__sign','_try__~_t']}", id);
+    frame_put(out, ",{'id':'_try__~_in','component':'Row','align':'center','children':['_try__sign','_try__~_t']}", part);
     frame_put(out, ",{'id':'_try__sign','component':'Icon','name':'check'}", strip_none);
 }
 
 static void strip_pick(core_buf_t *out, const blockpage_strip *strip) {
-    const strip_choice before = {.id = "before", .name = "Before", .address = strip->before, .shown = strip->shows_before};
-    const strip_choice after = {.id = "after", .name = "After", .address = strip->after, .shown = !strip->shows_before};
+    const strip_choice before = {.part = "before", .name = "Before", .address = strip->before, .shown = strip->shows_before};
+    const strip_choice after = {.part = "after", .name = "After", .address = strip->after, .shown = !strip->shows_before};
     frame_put(out, ",{'id':'_try__pick','component':'Row','align':'center','children':['_try__before','_try__after']}", strip_none);
     strip_side(out, &before);
     strip_side(out, &after);

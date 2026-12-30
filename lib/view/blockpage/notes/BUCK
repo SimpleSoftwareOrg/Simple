@@ -1,0 +1,12 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "notes",
+    srcs = ["src/blockpage_note_card.c"],
+    headers = ["blockpage_note_card.h"],
+    deps = ["//lib/view/screenframe:screenframe"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["//lib/view/blockpage/..."],
+)
+
+c_test(name = "blockpage_note_card_test", srcs = ["tests/blockpage_note_card_test.c"], deps = [":notes"])

@@ -37,5 +37,6 @@ typedef struct blockpage_strip {
 void blockpage_strip_parts(core_buf_t *out, const blockpage_strip *strip, uint32_t wide);
 void blockpage_strip_rows(core_buf_t *out, const blockpage_strip *strip);
 __attribute__((warn_unused_result)) const char *blockpage_mark_words(uint8_t mark);
+__attribute__((warn_unused_result)) const char *blockpage_mark_tail(uint8_t mark);
 
 #endif

@@ -14,7 +14,7 @@ c_library(
         "//lib/view/words:words",
         "//lib/view/screendiff:screendiff",
         "//systems/front/system:needs",
-        "//systems/screens/book/screens_diff:screens_diff",
+        "//lib/view/screendiff/book:screendiff_book",
         "//systems/venue/shared/venue_calendar:venue_calendar",
     ],
     exported_deps = [

@@ -95,17 +95,19 @@ static bool strip_mark(const char *token, char kept[STRIP_PRESS_BYTES]) {
     return true;
 }
 
+static bool strip_marks(char owner[STRIP_PRESS_BYTES], char other[STRIP_PRESS_BYTES]) {
+    return strip_mark("page01", owner) && strip_mark("page02", other);
+}
+
 static void t_an_open_page_of_an_owner_learns_of_every_try(ctest_t *test) {
     static char owner[3][STRIP_PRESS_BYTES];
     static char other[2][STRIP_PRESS_BYTES];
     CHECK(test, page_screens_start());
-    CHECK(test, strip_mark("page01", owner[0]));
-    CHECK(test, strip_mark("page02", other[0]));
+    CHECK(test, strip_marks(owner[0], other[0]));
     CHECK(test, strip_tried(strip_shifts));
     CHECK(test, strip_mark("page01", owner[1]));
     CHECK(test, page_screens_call("\"action\":\"drop\",\"number\":1"));
-    CHECK(test, strip_mark("page01", owner[2]));
-    CHECK(test, strip_mark("page02", other[1]));
+    CHECK(test, strip_marks(owner[2], other[1]));
     CHECK(test, strcmp(owner[0], owner[1]) != 0);
     CHECK(test, strcmp(owner[1], owner[2]) != 0);
     CHECK_EQ_STR(test, other[0], other[1]);
@@ -141,11 +143,15 @@ static void t_an_owner_throws_a_try_away_after_one_question(ctest_t *test) {
     CHECK(test, page_screens_shows("/shifts", "page02", "My shifts"));
 }
 
-static void t_nobody_else_and_nothing_else_is_thrown_away_by_a_press(ctest_t *test) {
+static void t_nobody_else_throws_a_try_away(ctest_t *test) {
     CHECK(test, page_screens_start() && strip_tried(strip_shifts));
     CHECK(test, !strip_drop_asked("page02"));
     CHECK_EQ_STR(test, page_kit_reply, "{\"outcome\":\"not_done\",\"words\":\"Refused: only an owner can do this. Nothing changed.\"}");
     CHECK(test, strip_waits(1));
+}
+
+static void t_what_does_not_wait_is_not_thrown_away(ctest_t *test) {
+    CHECK(test, page_screens_start() && strip_tried(strip_shifts));
     CHECK(test, page_screens_keep(1));
     CHECK_EQ_STR(test, page_screens_change("page", "shifts", strip_later, 1) ? "tried" : keys_kit_reply, "tried");
     CHECK(test, page_screens_call("\"action\":\"keep\",\"number\":2,\"confirm\":true,\"seen\":1"));
@@ -161,4 +167,5 @@ CTEST_SUITE("page_screens_strip", {"the_list_is_worked_out_from_the_two_document
             {"a_try_that_ended_is_said_and_leaves_no_trace", t_a_try_that_ended_is_said_and_leaves_no_trace},
             {"an_open_page_of_an_owner_learns_of_every_try", t_an_open_page_of_an_owner_learns_of_every_try},
             {"an_owner_throws_a_try_away_after_one_question", t_an_owner_throws_a_try_away_after_one_question},
-            {"nobody_else_and_nothing_else_is_thrown_away_by_a_press", t_nobody_else_and_nothing_else_is_thrown_away_by_a_press})
+            {"nobody_else_throws_a_try_away", t_nobody_else_throws_a_try_away},
+            {"what_does_not_wait_is_not_thrown_away", t_what_does_not_wait_is_not_thrown_away})
