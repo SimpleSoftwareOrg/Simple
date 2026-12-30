@@ -1,5 +1,6 @@
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/bank/view_card/src/view_card_glue.h"
 
 int64_t view_card_sub(int64_t first, int64_t second) {
@@ -29,5 +30,5 @@ void view_card_put_difference(rows *builder, int64_t difference, bool sentence) 
 
 uint32_t view_card_budget_after(uint32_t limit, uint32_t first, uint32_t second) {
     uint64_t taken = (uint64_t)first + second;
-    return taken >= limit ? 0u : (uint32_t)(limit - taken);
+    return core_left_u32(limit, taken);
 }
