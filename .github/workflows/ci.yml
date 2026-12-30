@@ -195,6 +195,7 @@ jobs:
           FROM: ${{ steps.width.outputs.from }}
           MANY: ${{ steps.width.outputs.many }}
           STEP: ${{ steps.width.outputs.step }}
+          LENT: ${{ steps.width.outputs.lent }}
           FUZZ: ${{ steps.select.outputs.fuzz }}
           PR: ${{ github.event.pull_request.number }}
         run: |
@@ -216,7 +217,7 @@ jobs:
           esac
           echo "unreached=$unreached" >> "$GITHUB_OUTPUT"
           # Every test and fuzz job takes one of 63 places (its concurrency group rb-legs-<place>). The merge queue and a push have places for
-          # themselves, so no pull request stands in front of what is about to merge; every other run takes the rest (width.sh). A run's jobs
+          # themselves; every other run takes the rest, and a pull request also free ones of theirs while enough stay free (width.sh). A run's jobs
           # take the places that are free now (places.sh), looked for from its run number times STEP on; a step of about 0.62 of the places spreads
           # the starts when GitHub does not say what is free (docs/ci.md, "Runners").
           # plan.sh lists release, then san; odd pull requests (the number of the pull request, or of the merge queue entry pr-<N>; else the
@@ -226,7 +227,7 @@ jobs:
           [[ "$number" =~ ^[0-9]+$ ]] || number="$GITHUB_RUN_NUMBER"
           [ $((number % 2)) = 0 ] || matrix="$(jq -c '{include: (.include | reverse)}' <<< "$matrix")"
           first=$((GITHUB_RUN_NUMBER * STEP % MANY))
-          places="$(.github/ci/places.sh "$FROM" "$MANY" "$first" "$legs" | jq -s -c .)"
+          places="$(.github/ci/places.sh "$FROM" "$MANY" "$first" "$legs" "$LENT" | jq -s -c .)"
           matrix="$(jq -c --argjson places "$places" '{include: [.include | to_entries[] | .value + {place: $places[.key]}]}' <<< "$matrix")"
           echo "next=$((FROM + (first + legs) % MANY))" >> "$GITHUB_OUTPUT"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
@@ -718,7 +719,7 @@ jobs:
           [ "$NIGHTLY" != true ] || night="$(date -u +%Y%m%d)"
           # The places that are free now, looked for after those of the run's test jobs (plan's output next).
           legs="$(cut -f1 "$RUNNER_TEMP/cut.tsv" | sort -u | wc -l)"
-          places="$(.github/ci/places.sh "$from" "$many" $((${NEXT:-$from} - from)) "$legs" | jq -s -c .)"
+          places="$(.github/ci/places.sh "$from" "$many" $((${NEXT:-$from} - from)) "$legs" "$(of lent)" | jq -s -c .)"
           matrix="$(jq -R -s -c --argjson places "$places" --arg night "$night" --rawfile seeds "$RUNNER_TEMP/seeds.tsv" --rawfile tries "$RUNNER_TEMP/tries.tsv" '
             ($seeds | [split("\n")[] | select(. != "") | split("\t") | {key: .[0], value: (if $night != "" then $night else [range(1; (.[1] | tonumber) + 1) | tostring] | join(",") end)}] | from_entries) as $lists
             | ($tries | [split("\n")[] | select(. != "") | split("\t") | {key: .[0], value: ("@" + .[1])}] | from_entries) as $fewer

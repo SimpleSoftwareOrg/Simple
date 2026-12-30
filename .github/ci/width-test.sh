@@ -216,6 +216,13 @@ is "no word about the number of jobs: a held place counts as one job" "0 1 2 4 6
 for first in 0 7 40; do
   is "all 41 places, each once, from $first on" "$(seq 0 40 | xargs)" "$(at "$held" 0 41 "$first" 41 | tr ' ' '\n' | sort -n | xargs)"
 done
+is "free own places are enough: nothing is lent" "2 4 6 7 8 0 1" "$(at "$held" 0 10 2 7 20/10/3)"
+is "too few own ones: free ones of others come before the held own ones" "2 4 6 7 8 0 1 22 23 24" "$(at "$held" 0 10 2 10 20/10/3)"
+is "so many that KEEP stay free, then the held own ones" "2 4 6 7 8 0 1 22 23 3" "$(at "$held" 0 10 2 10 20/10/8)"
+is "no more free than KEEP: nothing is lent" "2 4 6 7 8 0 1 3 5 9" "$(at "$held" 0 10 2 10 20/10/10)"
+is "held ones of others are not lent and do not count as free" "2 4 6 7 8 0 1 24 25 3" "$(at "$held"$'\n22 1 2026-12-30T01:00:00Z\n23 1 2026-12-30T01:00:00Z' 0 10 2 10 20/10/6)"
+is "no answer: nothing is lent" "9 0 1 2" "$(ANSWERS=none at "$held" 0 10 9 4 20/10/0)"
+is "a broken word about lending is refused" "" "$(at "" 0 10 0 4 20/10 || true)"
 is "more jobs than places is refused" "" "$(at "" 0 10 0 11 || true)"
 [ "$bad" = 0 ] || exit 1
 echo "width-test: $n of $n cases ok"
