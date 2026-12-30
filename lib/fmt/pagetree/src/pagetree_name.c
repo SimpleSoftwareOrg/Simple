@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/deskplan/names/desknames.h"
 #include "lib/fmt/pagetree/src/pagetree_internal.h"
 
@@ -39,7 +40,7 @@ bool pagetree_lookup_role(core_str_t text, pagetree_role *role_out) {
 
 static bool pagetree_is_ascii(core_str_t raw) {
     for (size_t index = 0u; index < raw.len; index++) {
-        if ((unsigned char)raw.ptr[index] > 0x7Fu) {
+        if ((unsigned char)raw.ptr[index] > CORE_ASCII_DELETE) {
             return false;
         }
     }

@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "lib/base/core/parse.h"
+
 _Static_assert(sizeof(work_control_check) == WORK_CONTROL_CHECK_BYTES, "work_control_check is 112 bytes");
 _Static_assert(offsetof(work_control_check, step_index) == 0, "work_control_check.step_index at 0");
 _Static_assert(offsetof(work_control_check, has_crop) == 2, "work_control_check.has_crop at 2");
@@ -77,10 +79,10 @@ static bool work_control_zero_bytes(const uint8_t *bytes, uint32_t count) {
 }
 
 static bool work_control_crop_ok(const work_control_check *record) {
-    if (record->has_crop > 1u || record->tol_pct > 100u) return false;
+    if (record->has_crop > 1u || record->tol_pct > WORK_CONTROL_TOL_PCT_MAX) return false;
     if (record->has_crop != 0u) return true;
     if (record->tol_pct != 0u || record->delta != 0u) return false;
-    return work_control_zero_bytes(record->crop_hash, 32u);
+    return work_control_zero_bytes(record->crop_hash, sizeof record->crop_hash);
 }
 
 static bool work_control_fallback_ok(const work_control_check *record) {
@@ -101,7 +103,7 @@ static bool work_control_label_ok(const work_control_check *record) {
     if (record->fallback_qid == WORK_QID_LOCATE_CONTROL) {
         if (record->label_len < 1u || record->label_len > WORK_CONTROL_LABEL_BYTES) return false;
         for (uint32_t index = 0u; index < record->label_len; index++) {
-            if (record->label[index] < 0x20u || record->label[index] > 0x7Eu) return false;
+            if (record->label[index] != ' ' && !core_ascii_visible(record->label[index])) return false;
         }
     } else if (record->label_len != 0u) {
         return false;
@@ -126,7 +128,7 @@ static bool work_control_order_ok(const work_control_check *previous, const work
 
 static bool work_control_header_ok(const work_control_checks_loaded *header, uint32_t length, uint32_t *count) {
     if (header->record_count < 1u || header->record_count > WORK_CONTROL_CHECKS_MAX) return false;
-    if (!work_control_zero_bytes(header->reserved, 6u)) return false;
+    if (!work_control_zero_bytes(header->reserved, sizeof header->reserved)) return false;
     if (length != WORK_CONTROL_CHECKS_LOADED_BYTES +
                       (uint32_t)header->record_count * WORK_CONTROL_CHECK_BYTES) return false;
     *count = header->record_count;

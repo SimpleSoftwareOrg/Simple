@@ -243,7 +243,7 @@ static const char *staff_reason_text(uint8_t reason) {
 }
 
 const char *posting_alerts_reason_text(uint8_t kind, uint8_t reason) {
-    if (kind == POSTING_ALERT_PUB_WAIT) return ranged_reason(reason, WAIT_REASONS, 5u, "unknown");
+    if (kind == POSTING_ALERT_PUB_WAIT) return ranged_reason(reason, WAIT_REASONS, EDITORIAL_WAIT_DESK_CONTENT, "unknown");
     if (kind == POSTING_ALERT_CHANNEL_HALTED) return channel_reason_text(reason);
     if (kind == POSTING_ALERT_REFRESH_FAILED) return posting_renew_word(reason);
     if (kind == POSTING_ALERT_PUB_ATTENTION) return ranged_reason(reason, ATTENTION_REASONS, POSTING_ALERT_REASON_ATTENTION_MAX, "unknown");
@@ -300,7 +300,7 @@ static posting_alert_step changed_step(uint8_t reason) {
 }
 
 posting_alert_step posting_alerts_step_of(uint8_t kind, uint8_t reason, bool has_post) {
-    if (kind == POSTING_ALERT_PUB_WAIT) return reason <= 5u ? WAIT_STEPS[reason] : POSTING_ALERT_STEP_REVIEW;
+    if (kind == POSTING_ALERT_PUB_WAIT) return reason <= EDITORIAL_WAIT_DESK_CONTENT ? WAIT_STEPS[reason] : POSTING_ALERT_STEP_REVIEW;
     if (post_target_kind(kind) && !has_post) return POSTING_ALERT_STEP_REVIEW;
     if (kind == 0u || kind > POSTING_ALERT_MAX) return POSTING_ALERT_STEP_REVIEW;
     if (kind == POSTING_ALERT_PUB_ATTENTION) return changed_step(reason);

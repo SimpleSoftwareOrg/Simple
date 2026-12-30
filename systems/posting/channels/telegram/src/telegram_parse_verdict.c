@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/fmt/httpdef/httpdef.h"
 #include "systems/posting/channels/telegram/src/telegram_parse_part.h"
 
 enum {
@@ -16,17 +17,7 @@ enum {
     TG_DRV_BUSY = 7,
     TG_DRV_NO_ROOM = 8,
     TG_DRV_KEY_LOCKED = 12,
-    TG_DRV_KEY_AWAY = 13,
-    TG_HTTP_OK = 200,
-    TG_HTTP_BAD_REQUEST = 400,
-    TG_HTTP_UNAUTHORIZED = 401,
-    TG_HTTP_FORBIDDEN = 403,
-    TG_HTTP_NOT_FOUND = 404,
-    TG_HTTP_NOT_ACCEPTABLE = 406,
-    TG_HTTP_PAYLOAD_TOO_LARGE = 413,
-    TG_HTTP_UNSUPPORTED_MEDIA = 415,
-    TG_HTTP_UNPROCESSABLE = 422,
-    TG_HTTP_TOO_MANY = 429
+    TG_DRV_KEY_AWAY = 13
 };
 
 typedef struct tg_verdict_ctx {
@@ -134,30 +125,30 @@ static void judge_ok_true(tg_verdict_ctx *ctx) {
 }
 
 static bool is_content_refusal(uint32_t code) {
-    if (code == TG_HTTP_BAD_REQUEST || code == TG_HTTP_NOT_ACCEPTABLE) return true;
-    return code == TG_HTTP_UNSUPPORTED_MEDIA || code == TG_HTTP_UNPROCESSABLE;
+    if (code == HTTP_STATUS_BAD_REQUEST || code == HTTP_STATUS_NOT_ACCEPTABLE) return true;
+    return code == HTTP_STATUS_UNSUPPORTED_MEDIA_TYPE || code == HTTP_STATUS_UNPROCESSABLE_CONTENT;
 }
 
 static bool is_key_refusal(uint32_t code) {
-    return code == TG_HTTP_UNAUTHORIZED || code == TG_HTTP_FORBIDDEN || code == TG_HTTP_NOT_FOUND;
+    return code == HTTP_STATUS_UNAUTHORIZED || code == HTTP_STATUS_FORBIDDEN || code == HTTP_STATUS_NOT_FOUND;
 }
 
 static uint8_t classify_http_error(uint32_t code) {
-    if (code == TG_HTTP_TOO_MANY) return OUTCALL_OUTCOME_LIMITED;
+    if (code == HTTP_STATUS_TOO_MANY_REQUESTS) return OUTCALL_OUTCOME_LIMITED;
     if (is_key_refusal(code)) return OUTCALL_OUTCOME_UNAUTHORIZED;
-    if (code == TG_HTTP_PAYLOAD_TOO_LARGE) return OUTCALL_OUTCOME_TOO_LARGE;
+    if (code == HTTP_STATUS_CONTENT_TOO_LARGE) return OUTCALL_OUTCOME_TOO_LARGE;
     if (is_content_refusal(code)) return OUTCALL_OUTCOME_REFUSED;
-    return code >= 500u && code <= 599u ? OUTCALL_OUTCOME_UNKNOWN : OUTCALL_OUTCOME_BAD_ANSWER;
+    return code >= HTTP_STATUS_SERVER_ERROR_FIRST && code <= HTTP_STATUS_LAST ? OUTCALL_OUTCOME_UNKNOWN : OUTCALL_OUTCOME_BAD_ANSWER;
 }
 
 static bool lacks_the_right_to_send(const tg_verdict_ctx *ctx) {
-    return ctx->input->event->status == TG_HTTP_BAD_REQUEST && ctx->input->operation == CHANNELS_OP_SEND &&
+    return ctx->input->event->status == HTTP_STATUS_BAD_REQUEST && ctx->input->operation == CHANNELS_OP_SEND &&
            ctx->doc->said == TG_SAID_NO_RIGHTS;
 }
 
 static bool only_this_post_is_refused(const tg_verdict_ctx *ctx, uint32_t code) {
     uint16_t operation = ctx->input->operation;
-    return code == TG_HTTP_FORBIDDEN && (operation == CHANNELS_OP_EDIT || operation == CHANNELS_OP_DELETE);
+    return code == HTTP_STATUS_FORBIDDEN && (operation == CHANNELS_OP_EDIT || operation == CHANNELS_OP_DELETE);
 }
 
 static uint8_t classify_answer(const tg_verdict_ctx *ctx, uint32_t code) {
@@ -167,7 +158,7 @@ static uint8_t classify_answer(const tg_verdict_ctx *ctx, uint32_t code) {
 
 static bool settled_already(tg_verdict_ctx *ctx, uint32_t code) {
     uint16_t operation = ctx->input->operation;
-    if (code != TG_HTTP_BAD_REQUEST) return false;
+    if (code != HTTP_STATUS_BAD_REQUEST) return false;
     if (operation == CHANNELS_OP_EDIT && ctx->doc->not_modified != 0) {
         ctx->parsed->not_modified = 1;
         return true;
@@ -199,11 +190,11 @@ static void judge_non_200_fallback(tg_verdict_ctx *ctx) {
     memset(&ctx->done, 0, sizeof ctx->done);
     ctx->done.flags = CHANNELS_DONE_FLAG_EXCHANGED;
     ctx->done.error_code = status;
-    if (status == TG_HTTP_TOO_MANY) outcome = OUTCALL_OUTCOME_LIMITED;
+    if (status == HTTP_STATUS_TOO_MANY_REQUESTS) outcome = OUTCALL_OUTCOME_LIMITED;
     else if (only_this_post_is_refused(ctx, status)) outcome = OUTCALL_OUTCOME_REFUSED;
-    else if (status == TG_HTTP_UNAUTHORIZED || status == TG_HTTP_FORBIDDEN) outcome = OUTCALL_OUTCOME_UNAUTHORIZED;
-    else if (status == TG_HTTP_PAYLOAD_TOO_LARGE) outcome = OUTCALL_OUTCOME_TOO_LARGE;
-    else if (status >= 500u && status <= 599u) outcome = OUTCALL_OUTCOME_UNKNOWN;
+    else if (status == HTTP_STATUS_UNAUTHORIZED || status == HTTP_STATUS_FORBIDDEN) outcome = OUTCALL_OUTCOME_UNAUTHORIZED;
+    else if (status == HTTP_STATUS_CONTENT_TOO_LARGE) outcome = OUTCALL_OUTCOME_TOO_LARGE;
+    else if (status >= HTTP_STATUS_SERVER_ERROR_FIRST && status <= HTTP_STATUS_LAST) outcome = OUTCALL_OUTCOME_UNKNOWN;
     if (outcome == OUTCALL_OUTCOME_LIMITED || outcome == OUTCALL_OUTCOME_UNKNOWN) {
         ctx->parsed->result.retry_after_s = clamp_wait(ctx->input->event->retry_after_s, 0);
     }
@@ -212,13 +203,13 @@ static void judge_non_200_fallback(tg_verdict_ctx *ctx) {
 
 static void judge_parsed(tg_verdict_ctx *ctx) {
     uint16_t status = ctx->input->event->status;
-    if (status == TG_HTTP_OK && ctx->doc->ok_state == 1u) {
+    if (status == HTTP_STATUS_OK && ctx->doc->ok_state == TG_OK_TRUE) {
         judge_ok_true(ctx);
         return;
     }
-    if (ctx->doc->ok_state == 2u) {
+    if (ctx->doc->ok_state == TG_OK_FALSE) {
         uint32_t code = ctx->doc->has_error_code != 0 ? ctx->doc->error_code : (uint32_t)status;
-        if (status >= 400u && status <= 599u && ctx->doc->has_error_code == 0) code = status;
+        if (status >= HTTP_STATUS_BAD_REQUEST && status <= HTTP_STATUS_LAST && ctx->doc->has_error_code == 0) code = status;
         judge_error_code(ctx, code);
         return;
     }

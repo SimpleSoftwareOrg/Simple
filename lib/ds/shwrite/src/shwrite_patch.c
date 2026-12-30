@@ -10,6 +10,12 @@ enum {
     KIND_COPY = 4
 };
 
+static const char binary_files[] = "Binary files ";
+static const char only_in[] = "Only in ";
+static const char git_header[] = "diff --git ";
+
+enum { NAME_LINES = 2, NAME_MARK = sizeof "--- " - 1, SHORTEST_PAIR = sizeof "a b" - 1 };
+
 typedef struct meta_rule {
     const char *prefix;
     uint8_t kind;
@@ -110,7 +116,7 @@ static bool names_at(core_str_t input, size_t pos) {
 
 static bool section_begins(core_str_t input, size_t pos) {
     core_str_t rest = shwrite_behind(input, pos);
-    return core_str_starts_with(rest, core_str_from_cstr("diff --git ")) || names_at(input, pos);
+    return core_str_starts_with(rest, core_str_from_cstr(git_header)) || names_at(input, pos);
 }
 
 static core_str_t before_tab(core_str_t name) {
@@ -131,8 +137,8 @@ static bool read_names(shwrite_work *work, patch_run *run) {
     shwrite_line second = {0};
     (void)shwrite_line_next(run->input, &run->pos, &first);
     (void)shwrite_line_next(run->input, &run->pos, &second);
-    core_str_t one = shwrite_behind(strip_nl(first.text), 4);
-    core_str_t two = shwrite_behind(strip_nl(second.text), 4);
+    core_str_t one = shwrite_behind(strip_nl(first.text), NAME_MARK);
+    core_str_t two = shwrite_behind(strip_nl(second.text), NAME_MARK);
     if (shwrite_begins(one, '"')) return refuse_quoted(work, run->line_num);
     if (shwrite_begins(two, '"')) return refuse_quoted(work, run->line_num + 1u);
     bool auto_one = shwrite_is(before_tab(one), "/dev/null") || core_str_starts_with(one, core_str_from_cstr("a/"));
@@ -143,7 +149,7 @@ static bool read_names(shwrite_work *work, patch_run *run) {
         run->flags.new_raw = strip_prefix(two, letters);
     }
     run->flags.has_names = true;
-    run->line_num += 2u;
+    run->line_num += NAME_LINES;
     return true;
 }
 
@@ -213,7 +219,7 @@ static bool refuse_two_names(shwrite_work *work, core_str_t old_name, core_str_t
 
 static bool split_whole(shwrite_work *work, patch_run *run) {
     core_str_t whole = run->flags.whole;
-    if (whole.len < 3) return refuse_one_name(work, run->flags.start_line);
+    if (whole.len < SHORTEST_PAIR) return refuse_one_name(work, run->flags.start_line);
     size_t half = (whole.len - 1u) / 2u;
     core_str_t one = {whole.ptr, half};
     core_str_t two = {whole.ptr + half + 1u, whole.len - half - 1u};
@@ -359,22 +365,22 @@ static bool handle_hunk(shwrite_work *work, patch_run *run) {
 }
 
 static bool is_binary_line(core_str_t stripped) {
-    return core_str_starts_with(stripped, core_str_from_cstr("Binary files ")) ||
+    return core_str_starts_with(stripped, core_str_from_cstr(binary_files)) ||
            core_str_starts_with(stripped, core_str_from_cstr("GIT binary patch"));
 }
 
 static bool is_binary_pair(core_str_t line) {
     core_str_t end = core_str_from_cstr(" differ");
-    if (!core_str_starts_with(line, core_str_from_cstr("Binary files "))) return false;
-    core_str_t rest = shwrite_behind(line, 13);
+    if (!core_str_starts_with(line, core_str_from_cstr(binary_files))) return false;
+    core_str_t rest = shwrite_behind(line, sizeof binary_files - 1u);
     if (rest.len < end.len) return false;
     if (core_str_find(rest, core_str_from_cstr(" and ")) == CORE_NPOS) return false;
     return core_str_eq(shwrite_behind(rest, rest.len - end.len), end);
 }
 
 static bool is_one_side(core_str_t line) {
-    if (!core_str_starts_with(line, core_str_from_cstr("Only in "))) return false;
-    return core_str_find(shwrite_behind(line, 8), core_str_from_cstr(": ")) != CORE_NPOS;
+    if (!core_str_starts_with(line, core_str_from_cstr(only_in))) return false;
+    return core_str_find(shwrite_behind(line, sizeof only_in - 1u), core_str_from_cstr(": ")) != CORE_NPOS;
 }
 
 static bool step_meta_or_skip(shwrite_work *work, patch_run *run, core_str_t stripped, size_t scan) {
@@ -405,10 +411,10 @@ static bool step_section(shwrite_work *work, patch_run *run) {
 }
 
 static bool take_git_header(shwrite_work *work, patch_run *run) {
-    if (!core_str_starts_with(shwrite_behind(run->input, run->pos), core_str_from_cstr("diff --git "))) return true;
+    if (!core_str_starts_with(shwrite_behind(run->input, run->pos), core_str_from_cstr(git_header))) return true;
     shwrite_line line = {0};
     (void)shwrite_line_next(run->input, &run->pos, &line);
-    core_str_t whole = shwrite_behind(strip_nl(line.text), 11);
+    core_str_t whole = shwrite_behind(strip_nl(line.text), sizeof git_header - 1u);
     if (shwrite_begins(whole, '"')) return refuse_quoted(work, run->line_num);
     run->flags.whole = whole;
     run->line_num++;
@@ -422,7 +428,7 @@ static bool read_section(shwrite_work *work, patch_run *run) {
     run->flags.mode = TREEROWS_PLAIN;
     if (!take_git_header(work, run)) return false;
     while (run->pos < run->input.len) {
-        if (core_str_starts_with(shwrite_behind(run->input, run->pos), core_str_from_cstr("diff --git "))) break;
+        if (core_str_starts_with(shwrite_behind(run->input, run->pos), core_str_from_cstr(git_header))) break;
         if (run->flags.has_names && names_at(run->input, run->pos)) break;
         if (!step_section(work, run)) {
             if (work->answer != SHWRITE_DONE) return false;

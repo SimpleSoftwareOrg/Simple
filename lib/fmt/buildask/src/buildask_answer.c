@@ -56,7 +56,7 @@ typedef struct buildask_rows {
     uint64_t count;
 } buildask_rows;
 
-enum { BUILDASK_ROW_KINDS = 3 };
+enum { BUILDASK_ROW_REDS, BUILDASK_ROW_TOUCHED, BUILDASK_ROW_CHECKS, BUILDASK_ROW_KINDS };
 
 static const buildask_line buildask_answer_line = {buildask_answer_fields, BUILDASK_COUNT(buildask_answer_fields)};
 
@@ -65,11 +65,11 @@ static uint64_t buildask_least(uint64_t count, uint64_t most) {
 }
 
 static void buildask_rows_of(const buildask_answer *answer, buildask_rows rows[BUILDASK_ROW_KINDS]) {
-    rows[0] = (buildask_rows){{buildask_red_fields, BUILDASK_COUNT(buildask_red_fields)}, offsetof(buildask_answer, reds),
+    rows[BUILDASK_ROW_REDS] = (buildask_rows){{buildask_red_fields, BUILDASK_COUNT(buildask_red_fields)}, offsetof(buildask_answer, reds),
                               sizeof answer->reds[0], buildask_least(answer->red, BUILDASK_REDS)};
-    rows[1] = (buildask_rows){{buildask_touched_fields, BUILDASK_COUNT(buildask_touched_fields)}, offsetof(buildask_answer, touched_names),
+    rows[BUILDASK_ROW_TOUCHED] = (buildask_rows){{buildask_touched_fields, BUILDASK_COUNT(buildask_touched_fields)}, offsetof(buildask_answer, touched_names),
                               sizeof answer->touched_names[0], buildask_least(answer->touched, BUILDASK_TOUCHED)};
-    rows[2] = (buildask_rows){{buildask_check_fields, BUILDASK_COUNT(buildask_check_fields)}, offsetof(buildask_answer, checks),
+    rows[BUILDASK_ROW_CHECKS] = (buildask_rows){{buildask_check_fields, BUILDASK_COUNT(buildask_check_fields)}, offsetof(buildask_answer, checks),
                               sizeof answer->checks[0], buildask_least(answer->check_count, BUILDASK_CHECKS)};
 }
 

@@ -4,11 +4,23 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/parse.h"
 #include "lib/base/core/str.h"
+#include "lib/base/core/units.h"
+#include "lib/fmt/jutf8/jutf8.h"
 #include "lib/fmt/jw/jw.h"
 #include "systems/desk/work/catalog/work_catalog.h"
 #include "systems/desk/work/verify_question/src/verify_question_internal.h"
 #include "systems/desk/work/verify_question/verify_question.h"
+
+enum {
+    JSON_QUOTES_BYTES = sizeof "\"\"" - 1,
+    JSON_KEY_MARKS_BYTES = sizeof "\"\":" - 1,
+    JSON_BRACKETS_BYTES = sizeof "[]" - 1,
+    JSON_REGION_MARKS_BYTES = sizeof "[,,,]" - 1,
+    JSON_SHORT_ESCAPE_BYTES = sizeof "\\\"" - 1,
+    JSON_LONG_ESCAPE_BYTES = sizeof "\\u0000" - 1
+};
 
 typedef struct verify_question_parts {
     uint8_t question_id;
@@ -22,54 +34,11 @@ typedef struct verify_question_measure {
     size_t suffix_bytes;
 } verify_question_measure;
 
-static bool verify_question_utf8_three(const char *text, unsigned char first) {
-    unsigned char second = (unsigned char)text[1];
-    unsigned char third = (unsigned char)text[2];
-    if ((third & 0xC0u) != 0x80u) return false;
-    if (first == 0xE0u) return second >= 0xA0u && second <= 0xBFu;
-    if (first == 0xEDu) return second >= 0x80u && second <= 0x9Fu;
-    return second >= 0x80u && second <= 0xBFu;
-}
-
-static bool verify_question_utf8_four(const char *text, unsigned char first) {
-    unsigned char second = (unsigned char)text[1];
-    unsigned char third = (unsigned char)text[2];
-    unsigned char fourth = (unsigned char)text[3];
-    if ((third & 0xC0u) != 0x80u || (fourth & 0xC0u) != 0x80u) return false;
-    if (first == 0xF0u) return second >= 0x90u && second <= 0xBFu;
-    if (first == 0xF4u) return second >= 0x80u && second <= 0x8Fu;
-    return second >= 0x80u && second <= 0xBFu;
-}
-
-static size_t verify_question_utf8_two(const char *text, size_t left) {
-    if (left < 2u) return 0u;
-    return ((unsigned char)text[1] & 0xC0u) == 0x80u ? 2u : 0u;
-}
-
-static size_t verify_question_utf8_three_width(const char *text, size_t left, unsigned char first) {
-    if (left < 3u || !verify_question_utf8_three(text, first)) return 0u;
-    return 3u;
-}
-
-static size_t verify_question_utf8_four_width(const char *text, size_t left, unsigned char first) {
-    if (left < 4u || !verify_question_utf8_four(text, first)) return 0u;
-    return 4u;
-}
-
-static size_t verify_question_utf8_width(const char *text, size_t left) {
-    unsigned char first = (unsigned char)text[0];
-    if (first < 0x80u) return 1u;
-    if (first >= 0xC2u && first <= 0xDFu) return verify_question_utf8_two(text, left);
-    if (first >= 0xE0u && first <= 0xEFu) return verify_question_utf8_three_width(text, left, first);
-    if (first >= 0xF0u && first <= 0xF4u) return verify_question_utf8_four_width(text, left, first);
-    return 0u;
-}
-
 static bool verify_question_utf8_ok(core_str_t text) {
     size_t offset = 0u;
     if (text.ptr == NULL) return text.len == 0u;
     while (offset < text.len) {
-        size_t width = verify_question_utf8_width(text.ptr + offset, text.len - offset);
+        size_t width = json_utf8_seq_len((const unsigned char *)text.ptr + offset, text.len - offset);
         if (width == 0u) return false;
         offset += width;
     }
@@ -133,25 +102,25 @@ static verify_question_rc verify_question_target_ok(uint8_t question_id, const v
 }
 
 static size_t verify_question_string_bytes(core_str_t text) {
-    size_t total = 2u;
+    size_t total = JSON_QUOTES_BYTES;
     if (text.ptr == NULL) return total;
     for (size_t index = 0u; index < text.len; index++) {
         unsigned char byte = (unsigned char)text.ptr[index];
-        if (byte < 0x20u) total += 6u;
-        else if (byte == '"' || byte == '\\') total += 2u;
+        if (byte < ' ') total += JSON_LONG_ESCAPE_BYTES;
+        else if (byte == '"' || byte == '\\') total += JSON_SHORT_ESCAPE_BYTES;
         else total += 1u;
     }
     return total;
 }
 
 static size_t verify_question_key_bytes(const char *key) {
-    return strlen(key) + 3u;
+    return strlen(key) + JSON_KEY_MARKS_BYTES;
 }
 
 static size_t verify_question_digits(uint32_t value) {
     size_t count = 1u;
-    while (value >= 10u) {
-        value /= 10u;
+    while (value >= CORE_DECIMAL_BASE) {
+        value /= CORE_DECIMAL_BASE;
         count++;
     }
     return count;
@@ -160,11 +129,11 @@ static size_t verify_question_digits(uint32_t value) {
 static size_t verify_question_measure_region(const playbook_rect_t *region) {
     size_t digits = verify_question_digits(region->pos_x) + verify_question_digits(region->pos_y) +
                     verify_question_digits(region->width) + verify_question_digits(region->height);
-    return verify_question_key_bytes("region") + 5u + digits;
+    return verify_question_key_bytes("region") + JSON_REGION_MARKS_BYTES + digits;
 }
 
 static size_t verify_question_measure_answers(const verify_question_face *face) {
-    size_t total = 2u + (size_t)face->answer_count - 1u;
+    size_t total = JSON_BRACKETS_BYTES + (size_t)face->answer_count - 1u;
     for (uint8_t index = 0u; index < face->answer_count; index++) {
         total += verify_question_string_bytes(core_str_from_cstr(face->answers[index]));
     }
@@ -184,7 +153,7 @@ static size_t verify_question_measure_base(const verify_question_face *face, con
 }
 
 static size_t verify_question_measure_steps(const verify_question_target *target) {
-    size_t total = 2u + (size_t)target->step_count - 1u;
+    size_t total = JSON_BRACKETS_BYTES + (size_t)target->step_count - 1u;
     for (uint16_t index = 0u; index < target->step_count; index++) {
         total += verify_question_digits(target->step_ids[index]);
     }
@@ -201,7 +170,7 @@ static size_t verify_question_measure_target(const verify_question_parts *parts)
         const char *field_name = verify_question_field_name(target->field_code);
         return 1u + verify_question_key_bytes("field") +
                verify_question_string_bytes(core_str_from_cstr(field_name)) +
-               1u + verify_question_key_bytes("text") + 2u;
+               1u + verify_question_key_bytes("text") + JSON_QUOTES_BYTES;
     }
     if (question_id == WORK_QID_CHOOSE_NEXT_STEP) {
         return 1u + verify_question_key_bytes("steps") + verify_question_measure_steps(target);

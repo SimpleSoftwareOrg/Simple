@@ -1,17 +1,18 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/posting/shared/posting_media/posting_media.h"
 
-enum { POSTING_MEDIA_MICROS_PER_S = 1000000 };
+enum { BACKOFF_GROWTH = 2 };
 
 uint32_t posting_media_backoff_s(uint32_t base_s, uint32_t cap_s, uint8_t count) {
     uint32_t value = base_s;
     if (value == 0 || cap_s == 0) return 0;
     if (value >= cap_s) return cap_s;
     for (uint8_t step = 0; step < count; step++) {
-        if (value >= cap_s / 2) return cap_s;
-        value = value * 2;
+        if (value >= cap_s / BACKOFF_GROWTH) return cap_s;
+        value = value * BACKOFF_GROWTH;
     }
     return value > cap_s ? cap_s : value;
 }
@@ -30,5 +31,5 @@ uint32_t posting_media_clamp_wait(uint32_t wait_s) {
 
 int64_t posting_media_time_utc(int64_t time_us) {
     if (time_us == INT64_MIN) return 0;
-    return time_us / POSTING_MEDIA_MICROS_PER_S;
+    return time_us / CORE_MICROS_PER_SECOND;
 }

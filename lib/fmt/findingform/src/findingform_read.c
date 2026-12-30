@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/fmt/findingform/src/findingform_rules.h"
 
 typedef struct findingform_cursor {
@@ -27,9 +28,9 @@ static bool take_verdict(core_str_t text, findingform *form) {
 static findingform_reason take_single(core_str_t rest, findingform_word word, findingform *form) {
     bool fits = false;
     if (word == FINDINGFORM_WORD_BASE) {
-        fits = findingform_take_hex(rest, form->base, FINDINGFORM_BASE_BYTES) && findingform_nonzero(form->base, FINDINGFORM_BASE_BYTES);
+        fits = core_hex_read(form->base, rest, FINDINGFORM_BASE_BYTES) && findingform_nonzero(form->base, FINDINGFORM_BASE_BYTES);
     } else if (word == FINDINGFORM_WORD_PATCH) {
-        fits = findingform_take_hex(rest, form->patch, FINDINGFORM_PATCH_BYTES) && findingform_nonzero(form->patch, FINDINGFORM_PATCH_BYTES);
+        fits = core_hex_read(form->patch, rest, FINDINGFORM_PATCH_BYTES) && findingform_nonzero(form->patch, FINDINGFORM_PATCH_BYTES);
     } else {
         fits = take_verdict(rest, form);
     }

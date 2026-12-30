@@ -17,6 +17,8 @@ enum {
     BRAND_LAST = sizeof brands / sizeof brands[0] - 1
 };
 
+enum { NIBBLE_BITS = 4, NIBBLE_MASK = 15 };
+
 static const useline_field begins[] = {
     {offsetof(useline_line, browser), USELINE_BROWSER, false, 0, BROWSER_LAST},
     {offsetof(useline_line, browser_version), USELINE_DECIMAL, false, 0, USELINE_VERSION_MOST},
@@ -97,7 +99,7 @@ bool useline_hex_read(core_str_t text, size_t signs, uint64_t *value) {
     for (size_t index = 0; index < signs; index++) {
         int nibble = core_parse_hex_nibble(text.ptr[index]);
         if (nibble < 0 || core_ascii_lower(text.ptr[index]) != text.ptr[index]) return false;
-        number = number * 16 + (uint64_t)nibble;
+        number = number << NIBBLE_BITS | (uint64_t)nibble;
     }
     *value = number;
     return true;
@@ -105,5 +107,5 @@ bool useline_hex_read(core_str_t text, size_t signs, uint64_t *value) {
 
 void useline_hex_write(core_buf_t *into, size_t signs, uint64_t value) {
     static const char digits[] = "0123456789abcdef";
-    for (size_t left = signs; left > 0; left--) core_buf_put_char(into, digits[value >> (4 * (left - 1)) & 15]);
+    for (size_t left = signs; left > 0; left--) core_buf_put_char(into, digits[value >> (NIBBLE_BITS * (left - 1)) & NIBBLE_MASK]);
 }

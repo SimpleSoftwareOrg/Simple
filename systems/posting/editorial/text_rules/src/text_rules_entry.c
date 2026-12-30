@@ -1,6 +1,16 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/posting/editorial/text_rules/src/text_rules_internal.h"
+
+enum {
+    TEXT_RULES_SMALL_NUM_DIGITS = 4,
+    TEXT_RULES_HOUR_DIGITS_MAX = 2,
+    TEXT_RULES_MINUTE_DIGITS = 2,
+    TEXT_RULES_MINUTE_LAST = 59,
+    TEXT_RULES_AGE_DIGITS_MAX = 3,
+    TEXT_RULES_SMALL_CHE = 0x0447
+};
 
 typedef struct text_rules_phrase {
     const char *first;
@@ -83,8 +93,8 @@ size_t text_rules_read_small_num(text_rules_cursor *cursor, size_t offset, size_
         if (!text_rules_sign_at(cursor->text, next_pos, &sign) || !text_rules_is_digit_cp(sign.codepoint)) {
             break;
         }
-        if (*digits < 4u) {
-            acc = acc * 10u + (sign.codepoint - '0');
+        if (*digits < TEXT_RULES_SMALL_NUM_DIGITS) {
+            acc = acc * CORE_DECIMAL_BASE + (sign.codepoint - '0');
         }
         *digits += 1u;
         pos = next_pos + 1u;
@@ -98,7 +108,7 @@ static bool text_rules_match_hour_suffix(text_rules_cursor *cursor, size_t offse
     text_rules_sign sign = {0};
     size_t end = 0;
     if (!text_rules_sign_at(cursor->text, pos, &sign) ||
-        (text_rules_fold_cp(sign.codepoint) != 'h' && text_rules_fold_cp(sign.codepoint) != 0x0447u)) {
+        (text_rules_fold_cp(sign.codepoint) != 'h' && text_rules_fold_cp(sign.codepoint) != TEXT_RULES_SMALL_CHE)) {
         return false;
     }
     end = pos + sign.width;
@@ -119,7 +129,7 @@ static size_t text_rules_exempt_clock_tail(text_rules_cursor *cursor, size_t sep
     uint32_t min_val = 0;
     size_t min_end = text_rules_read_small_num(cursor, sep_pos + 1u, &min_len, &min_val);
     size_t suf_end = 0;
-    if (min_len != 2u || min_val > 59u || (first_val == 24u && min_val != 0u)) {
+    if (min_len != TEXT_RULES_MINUTE_DIGITS || min_val > TEXT_RULES_MINUTE_LAST || (first_val == CORE_HOURS_PER_DAY && min_val != 0u)) {
         return 0;
     }
     if (cursor->text.bytes[sep_pos] == ':') {
@@ -132,7 +142,7 @@ static size_t text_rules_exempt_clock(text_rules_cursor *cursor, size_t after_fi
                                       uint32_t first_val) {
     size_t sep_pos = text_rules_skip_soft(cursor, after_first);
     size_t suf_end = 0;
-    if (first_len == 0 || first_len > 2u || first_val > 24u) {
+    if (first_len == 0 || first_len > TEXT_RULES_HOUR_DIGITS_MAX || first_val > CORE_HOURS_PER_DAY) {
         return 0;
     }
     if (sep_pos < cursor->text.length &&
@@ -154,7 +164,7 @@ static size_t text_rules_exempt_year(text_rules_cursor *cursor, size_t month_end
         return month_end;
     }
     year_end = text_rules_read_small_num(cursor, dot_pos + 1u, &year_len, &year_val);
-    if (year_len == 2u || year_len == 4u) {
+    if (year_len == TEXT_RULES_SHORT_YEAR_DIGITS || year_len == TEXT_RULES_YEAR_DIGITS) {
         return year_end;
     }
     return month_end;
@@ -164,7 +174,7 @@ static size_t text_rules_exempt_month(text_rules_cursor *cursor, size_t dot_pos)
     size_t month_len = 0;
     uint32_t month_val = 0;
     size_t month_end = text_rules_read_small_num(cursor, dot_pos + 1u, &month_len, &month_val);
-    if (month_len == 0 || month_len > 2u || month_val < 1u || month_val > 12u) {
+    if (month_len == 0 || month_len > TEXT_RULES_MONTH_DIGITS_MAX || month_val < 1u || month_val > TEXT_RULES_MONTH_LAST) {
         return 0;
     }
     return text_rules_exempt_year(cursor, month_end);
@@ -173,7 +183,7 @@ static size_t text_rules_exempt_month(text_rules_cursor *cursor, size_t dot_pos)
 static size_t text_rules_exempt_date(text_rules_cursor *cursor, size_t after_first, size_t first_len,
                                      uint32_t first_val) {
     size_t dot_pos = text_rules_skip_soft(cursor, after_first);
-    if (first_len == 0 || first_len > 2u || first_val < 1u || first_val > 31u) {
+    if (first_len == 0 || first_len > TEXT_RULES_DAY_DIGITS_MAX || first_val < 1u || first_val > TEXT_RULES_DAY_LAST) {
         return 0;
     }
     if (dot_pos >= cursor->text.length || cursor->text.bytes[dot_pos] != '.') {
@@ -184,7 +194,7 @@ static size_t text_rules_exempt_date(text_rules_cursor *cursor, size_t after_fir
 
 static size_t text_rules_exempt_age(text_rules_cursor *cursor, size_t after_first, size_t first_len) {
     size_t plus_pos = text_rules_skip_soft(cursor, after_first);
-    if (first_len == 0 || first_len > 3u || plus_pos >= cursor->text.length) {
+    if (first_len == 0 || first_len > TEXT_RULES_AGE_DIGITS_MAX || plus_pos >= cursor->text.length) {
         return 0;
     }
     return cursor->text.bytes[plus_pos] == '+' ? (plus_pos + 1u) : 0;

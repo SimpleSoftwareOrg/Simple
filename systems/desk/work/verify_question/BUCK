@@ -11,6 +11,7 @@ c_library(
         "verify_question.h",
     ],
     deps = [
+        "//lib/fmt/jutf8:jutf8",
         "//lib/fmt/jw:jw",
         "//systems/desk/work/catalog:catalog",
     ],

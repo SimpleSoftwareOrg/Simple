@@ -6,7 +6,9 @@
 
 #include "lib/ds/outbook/src/outbook_internal.h"
 
-static const uint64_t most_bytes = UINT64_C(1) << 40;
+enum { TEBIBYTE_BITS = 40 };
+
+static const uint64_t most_bytes = UINT64_C(1) << TEBIBYTE_BITS;
 
 void outbook_init(outbook *book, const outbook_memory *memory, const uint64_t limits[OUTBOOK_PLACES]) {
     *book = (outbook){.memory = *memory, .limits = {limits[OUTBOOK_MEMORY], limits[OUTBOOK_DISK]}};

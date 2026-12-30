@@ -7,6 +7,7 @@ c_library(
         "src/relroute_version.c",
     ],
     headers = ["relroute.h"],
+    deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )
 

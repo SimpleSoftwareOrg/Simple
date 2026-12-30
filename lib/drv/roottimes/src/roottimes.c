@@ -3,6 +3,7 @@
 
 enum { FOLDER_MODE = 0700 };
 
+static const char EVENTS[] = "events.raw";
 static const char FOLDER[] = "/times";
 static const char OFF_LINE[] = "REQUEST_TIMES";
 static const char NOT_KEPT[] = "request times are not kept: ";
@@ -81,6 +82,31 @@ void root_times_start(const root_crew *crew, bool wanted) {
     times_listen(crew);
 }
 
+static void live(const root_crew *crew, timelife_kind kind) {
+    const ports_kfs_t *data = &crew->memory->data;
+    timelife life = {.kind = kind & UINT8_MAX, .ended = TIMEROW_WHOLE};
+    size_t bytes = 0;
+    ports_kfs_err_t looked = data->ops->read_all(data->ctx, core_str_from_cstr(EVENTS), NULL, 0, &bytes);
+    if (looked == PORTS_KFS_OK || looked == PORTS_KFS_E_TOO_BIG) life.log_bytes = bytes;
+    timelife_digits(life.host, crew->world->times.program);
+    timelife_digits(life.application, crew->world->times.program);
+    reqtime_live(&crew->memory->times.times, &life);
+}
+
+void root_times_serving(const root_crew *crew) {
+    root_times *watch = &crew->memory->times;
+    if (!watch->running) return;
+    live(crew, TIMELIFE_START);
+    watch->serving = true;
+}
+
+void root_times_stopping(const root_crew *crew) {
+    root_times *watch = &crew->memory->times;
+    if (!watch->running || !watch->serving) return;
+    live(crew, TIMELIFE_STOP);
+    watch->serving = false;
+}
+
 static void flush(const root_crew *crew) {
     root_times *watch = &crew->memory->times;
     reqtime_kept kept = reqtime_flush(&watch->times);
@@ -102,6 +128,7 @@ void root_times_turn_end(const root_crew *crew, core_str_t longest) {
     root_times *watch = &crew->memory->times;
     reqtime_turn_end(&watch->times, longest);
     if (!crew->memory->low_space && reqtime_flush_due(&watch->times)) flush(crew);
+    reqtime_catch_up(&watch->times);
 }
 
 void root_times_end(const root_crew *crew) {

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/posting/editorial/posting_out/posting_out.h"
 #include "systems/posting/editorial/week_batch/src/week_batch_internal.h"
 
@@ -8,8 +9,8 @@ bool week_batch_time_utc(int64_t time_us, int64_t *out_utc) {
     if (out_utc == NULL || time_us == INT64_MIN) {
         return false;
     }
-    seconds = time_us / 1000000;
-    if (time_us < 0 && (time_us % 1000000) != 0) {
+    seconds = time_us / CORE_MICROS_PER_SECOND;
+    if (time_us < 0 && (time_us % CORE_MICROS_PER_SECOND) != 0) {
         seconds -= 1;
     }
     *out_utc = seconds;

@@ -59,7 +59,7 @@ void timerow_name(timerow *row, core_str_t name) {
 
 void timerow_seal(timerow *row) {
     row->mark = TIMEROW_MARK;
-    if (row->layout != TIMEROW_LAYOUT_TAP) row->layout = TIMEROW_LAYOUT;
+    if (row->layout == 0) row->layout = TIMEROW_LAYOUT;
     row->check = sum_of(row);
 }
 

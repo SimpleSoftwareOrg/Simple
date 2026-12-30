@@ -3,7 +3,7 @@
 
 change_held_facts posting_ask_held_facts(const posting_ask_run *run) {
     return (change_held_facts){.alerts = run->facts.alerts, .follow = run->facts.follow, .channels = run->facts.pubs->channels,
-                               .now_utc = run->now_us < 0 ? 0 : run->now_us / 1000000};
+                               .now_utc = run->now_us < 0 ? 0 : run->now_us / CORE_MICROS_PER_SECOND};
 }
 
 const posting_when_promise *posting_ask_promise_of(const posting_ask_run *run, const goes_out_plan *plan) {

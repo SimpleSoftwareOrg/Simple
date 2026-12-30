@@ -51,19 +51,19 @@ https_kinds desk_app_https_row(void) {
 }
 
 static const drv_binding desk_app_loop_bindings[DESK_APP_LOOP_BINDINGS] = {
-    {.system = DESK_APP_SYSTEM, .kind = WORK_CLOCK_WAKE, .driver = 0u},
-    {.system = DESK_APP_SYSTEM, .kind = GUEST_CLOCK_WAKE, .driver = 0u},
-    {.system = DESK_APP_SYSTEM, .kind = EV_KIND_STEP_REFUSED, .driver = 0u},
-    {.system = DESK_APP_SYSTEM, .kind = WORK_OUTCALL_REQUEST, .driver = 2u},
-    {.system = DESK_APP_SYSTEM, .kind = WORK_IO_BLOB_STORED, .driver = 1u},
-    {.system = DESK_APP_SYSTEM, .kind = WORK_OUTCALL_ANSWERED, .driver = 2u},
-    {.system = DESK_APP_SYSTEM, .kind = WORK_FRAMECHECK_WANTED, .driver = 3u},
+    {.system = DESK_APP_SYSTEM, .kind = WORK_CLOCK_WAKE, .driver = DESK_APP_DRIVER_CLOCK},
+    {.system = DESK_APP_SYSTEM, .kind = GUEST_CLOCK_WAKE, .driver = DESK_APP_DRIVER_CLOCK},
+    {.system = DESK_APP_SYSTEM, .kind = EV_KIND_STEP_REFUSED, .driver = DESK_APP_DRIVER_CLOCK},
+    {.system = DESK_APP_SYSTEM, .kind = WORK_OUTCALL_REQUEST, .driver = DESK_APP_DRIVER_HTTPS},
+    {.system = DESK_APP_SYSTEM, .kind = WORK_IO_BLOB_STORED, .driver = DESK_APP_DRIVER_BLOBS},
+    {.system = DESK_APP_SYSTEM, .kind = WORK_OUTCALL_ANSWERED, .driver = DESK_APP_DRIVER_HTTPS},
+    {.system = DESK_APP_SYSTEM, .kind = WORK_FRAMECHECK_WANTED, .driver = DESK_APP_DRIVER_FRAMECHECK},
 };
 
 static uint16_t desk_app_bind_pages(drv_binding *bindings, uint16_t count) {
-    bindings[count] = (drv_binding){.system = DESK_APP_SYSTEM, .kind = WORK_PAGE_ASKED, .driver = 4u};
+    bindings[count] = (drv_binding){.system = DESK_APP_SYSTEM, .kind = WORK_PAGE_ASKED, .driver = DESK_APP_DRIVER_PAGES};
     count++;
-    bindings[count] = (drv_binding){.system = DESK_APP_SYSTEM, .kind = WORK_PAGE_STOPPED, .driver = 4u};
+    bindings[count] = (drv_binding){.system = DESK_APP_SYSTEM, .kind = WORK_PAGE_STOPPED, .driver = DESK_APP_DRIVER_PAGES};
     count++;
     return count;
 }
@@ -76,12 +76,12 @@ uint16_t desk_app_fill_bindings(const desk_app *app, drv_binding *bindings) {
     }
     if (app->https_row.blob_request_kind != 0u) {
         bindings[count] = (drv_binding){.system = DESK_APP_SYSTEM, .kind = app->https_row.blob_request_kind,
-                                        .driver = 2u};
+                                        .driver = DESK_APP_DRIVER_HTTPS};
         count++;
     }
     if (app->https_row.header_request_kind != 0u) {
         bindings[count] = (drv_binding){.system = DESK_APP_SYSTEM, .kind = app->https_row.header_request_kind,
-                                        .driver = 2u};
+                                        .driver = DESK_APP_DRIVER_HTTPS};
         count++;
     }
     return app->memory->pages.ready ? desk_app_bind_pages(bindings, count) : count;

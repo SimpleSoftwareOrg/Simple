@@ -258,27 +258,35 @@ static const uint8_t JPEGWRITE_BYTES[256] = {
 };
 
 uint8_t jpegwrite_byte(uint32_t value) {
-    return JPEGWRITE_BYTES[value & 0xFFu];
+    return JPEGWRITE_BYTES[value & UINT8_MAX];
 }
 
 const uint8_t *jpegwrite_zigzag_table(void) {
     return JPEGWRITE_ZIGZAG;
 }
 
+/* A quality of 50 takes the tables as they stand, 100 percent of them; a lower one takes more, a higher one less. */
+enum {
+    JPEGWRITE_PERCENT = 100,
+    JPEGWRITE_HALF_PERCENT = 50,
+    JPEGWRITE_QUALITY_PLAIN = 50,
+    JPEGWRITE_SCALE_PER_QUALITY = 2
+};
+
 static uint32_t jpegwrite_quality_scale(uint32_t quality) {
-    if (quality < 50u) {
-        return 5000u / quality;
+    if (quality < JPEGWRITE_QUALITY_PLAIN) {
+        return (uint32_t)(JPEGWRITE_PERCENT * JPEGWRITE_QUALITY_PLAIN) / quality;
     }
-    return 200u - (2u * quality);
+    return (uint32_t)(JPEGWRITE_PERCENT * JPEGWRITE_SCALE_PER_QUALITY) - (JPEGWRITE_SCALE_PER_QUALITY * quality);
 }
 
 static uint8_t jpegwrite_scale_value(uint8_t base_value, uint32_t scale) {
-    uint32_t scaled = (((uint32_t)base_value * scale) + 50u) / 100u;
+    uint32_t scaled = (((uint32_t)base_value * scale) + JPEGWRITE_HALF_PERCENT) / JPEGWRITE_PERCENT;
     if (scaled < 1u) {
         return 1u;
     }
-    if (scaled > 255u) {
-        return 255u;
+    if (scaled > UINT8_MAX) {
+        return UINT8_MAX;
     }
     return jpegwrite_byte(scaled);
 }

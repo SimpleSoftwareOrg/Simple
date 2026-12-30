@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "systems/posting/editorial/draft_form/src/draft_form_internal.h"
 
 enum { DRAFT_FORM_DROPS = 6 };
@@ -15,7 +16,7 @@ static bool draft_form_link_valid(core_str_t link) {
     if (!core_str_starts_with(link, core_str_from_cstr("https://"))) return false;
     for (size_t index = 0; index < link.len; index++) {
         unsigned char letter = (unsigned char)link.ptr[index];
-        if (letter < 0x21u || letter > 0x7Eu) return false;
+        if (!core_ascii_visible(letter)) return false;
     }
     return true;
 }

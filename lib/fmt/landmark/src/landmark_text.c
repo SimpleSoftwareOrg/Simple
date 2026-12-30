@@ -11,7 +11,7 @@ static size_t separator_newlines(core_str_t message) {
         return 1u;
     }
     if (message.ptr[message.len - 1u] != '\n') {
-        return 2u;
+        return sizeof "\n\n" - 1u;
     }
     size_t index = message.len - 1u;
     while (index > 0u && message.ptr[index - 1u] != '\n') {

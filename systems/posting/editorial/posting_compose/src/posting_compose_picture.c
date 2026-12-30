@@ -27,8 +27,8 @@ static const char FULL_RULE[] =
 static const char STORE_RULE[] = "Failed: this picture cannot be stored; nothing was changed.\n";
 
 static bool dot_part(const char *part, size_t length) {
-    if (length == 1u) return part[0] == '.';
-    return length == 2u && part[0] == '.' && part[1] == '.';
+    const core_str_t name = {part, length};
+    return core_str_eq(name, core_str_from_cstr(".")) || core_str_eq(name, core_str_from_cstr(".."));
 }
 
 static bool forbidden_letter(char letter) {

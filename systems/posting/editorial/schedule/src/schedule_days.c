@@ -7,7 +7,10 @@
 
 enum {
     SCHEDULE_DAYS_SECONDS = 86400,
-    SCHEDULE_DAYS_EDGE_SECONDS = 172800
+    SCHEDULE_DAYS_EDGE_SECONDS = 172800,
+    SCHEDULE_DAYS_BEFORE_SPAN = 2,
+    SCHEDULE_DAYS_TO_SPAN_END = 3,
+    SCHEDULE_DAYS_OF_WEEK = 7
 };
 
 static bool same_id(const uint8_t left[EDITORIAL_ID_BYTES], const uint8_t right[EDITORIAL_ID_BYTES]) {
@@ -20,8 +23,8 @@ static bool day_in_span(const rules_state *room, const schedule_choice_span *spa
 }
 
 static bool utc_day_may_be_in_span(const rules_state *room, const schedule_choice_span *span, int64_t due_utc) {
-    const int64_t lower = ((int64_t)span->first_day - 2) * SCHEDULE_DAYS_SECONDS;
-    const int64_t upper = ((int64_t)span->last_day + 3) * SCHEDULE_DAYS_SECONDS;
+    const int64_t lower = ((int64_t)span->first_day - SCHEDULE_DAYS_BEFORE_SPAN) * SCHEDULE_DAYS_SECONDS;
+    const int64_t upper = ((int64_t)span->last_day + SCHEDULE_DAYS_TO_SPAN_END) * SCHEDULE_DAYS_SECONDS;
     if (span->first_day == INT32_MIN || span->last_day == INT32_MAX ||
         due_utc < INT64_MIN + SCHEDULE_DAYS_EDGE_SECONDS || due_utc > INT64_MAX - SCHEDULE_DAYS_EDGE_SECONDS) {
         return day_in_span(room, span, due_utc);
@@ -117,13 +120,13 @@ uint8_t schedule_choice_day_refusal(const rules_state *room, uint8_t channel, in
 
 static bool quiet_all_weekdays(const rules_state *rules, uint8_t channel) {
     const rules_cadence_set *rhythm = rules_channel_of(rules, channel);
-    return rhythm != NULL && (rhythm->quiet_weekdays & 0x7Fu) == 0x7Fu;
+    return rhythm != NULL && (rhythm->quiet_weekdays & RULES_WEEKDAYS_MASK) == RULES_WEEKDAYS_MASK;
 }
 
 static bool quiet_span_is_all_quiet(const rules_state *rules, uint8_t channel, int32_t first_day, int32_t last_day) {
     const int64_t span = (int64_t)last_day - (int64_t)first_day;
     if (span < 0) return false;
-    if (span >= (int64_t)(RULES_QUIET_DATES_MAX + 7)) return quiet_all_weekdays(rules, channel);
+    if (span >= (int64_t)(RULES_QUIET_DATES_MAX + SCHEDULE_DAYS_OF_WEEK)) return quiet_all_weekdays(rules, channel);
     for (int32_t day = first_day; day <= last_day; day++) {
         if (schedule_choice_day_refusal(rules, channel, day) != POSTING_WHEN_QUIET_DAY) return false;
     }

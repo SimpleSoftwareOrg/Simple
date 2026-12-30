@@ -15,13 +15,6 @@ const char clubd_status_usage[] = "usage: clubd status --dir D";
 
 const char clubd_states_usage[] = "usage: clubd states --dir D";
 
-typedef struct read_command {
-    const char *word;
-    const char *usage;
-    const char *title;
-    int32_t (*print)(ports_kfs_t files, clubd_status_sink sink);
-} read_command;
-
 static posix_fs_t status_directory;
 
 static int64_t refuse_path(void *context, const char *path, unsigned mode) {
@@ -104,12 +97,12 @@ static int32_t states_of(ports_kfs_t files, clubd_status_sink sink) {
     return clubd_states_print(files, sink, &report);
 }
 
-static const read_command read_commands[] = {
+static const clubd_read_command read_commands[] = {
     {"status", clubd_status_usage, "clubd status", status_of},
     {"states", clubd_states_usage, "clubd states", states_of},
 };
 
-static int32_t read_main(const read_command *command, int32_t count, char **words) {
+int32_t clubd_read(const clubd_read_command *command, int32_t count, char **words) {
     static posix_fs_sys_t table;
     int32_t code;
     if (!usage_valid(count, words)) {
@@ -131,7 +124,7 @@ static bool memory_closed(void) {
 
 int32_t clubd_dispatch(int32_t count, char **words) {
     for (size_t index = 0; count > 1 && index < sizeof read_commands / sizeof read_commands[0]; index++) {
-        if (strcmp(words[1], read_commands[index].word) == 0) return read_main(&read_commands[index], count, words);
+        if (strcmp(words[1], read_commands[index].word) == 0) return clubd_read(&read_commands[index], count, words);
     }
     if (!memory_closed()) (void)say_error("clubd", ": the system can still write this server's memory to a core file");
     return root_main(&clubd_root_config, count, words);

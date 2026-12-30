@@ -3,10 +3,12 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "row",
     srcs = [
+        "src/timelife.c",
         "src/timerow.c",
         "src/timetap.c",
     ],
     headers = [
+        "timelife.h",
         "timerow.h",
         "timetap.h",
     ],
@@ -15,6 +17,8 @@ c_library(
 )
 
 c_test(name = "timerow_test", srcs = ["tests/timerow_test.c"], deps = [":row"])
+
+c_test(name = "timelife_test", srcs = ["tests/timelife_test.c"], deps = [":row"])
 
 c_test(name = "timetap_test", srcs = ["tests/timetap_test.c"], deps = [":row"])
 

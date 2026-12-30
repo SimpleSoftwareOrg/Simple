@@ -162,7 +162,7 @@ static bool carousel_next_item(chan_sync_done_ctx *ctx, const chan_sync_channel 
     } else {
         return false;
     }
-    if (total < 2) return false;
+    if (total < CHANNELS_CAROUSEL_MIN) return false;
     emit_item_with_total(ctx, total, index);
     return true;
 }
@@ -422,7 +422,9 @@ static void handle_publish_done(chan_sync_done_ctx *ctx) { channels_story_refuse
     }
     if (ctx->parsed.result == CHANNELS_RESULT_CONTAINER_READY && carousel_next_item(ctx, chan)) return;
     emit_ended_and_fold(ctx);
-    memcpy(ref.pub_id, ctx->item.pub_id, CHANNELS_ID_BYTES); ref.channel = ctx->item.channel; ref.reason = err == CHANNELS_REFUSE_STORY_NO_IMAGE ? 1u : 2u;
+    memcpy(ref.pub_id, ctx->item.pub_id, CHANNELS_ID_BYTES);
+    ref.channel = ctx->item.channel;
+    ref.reason = err == CHANNELS_REFUSE_STORY_NO_IMAGE ? CHANNELS_STORY_REFUSED_NO_IMAGE : CHANNELS_STORY_REFUSED_MANY_IMAGES;
     if (ctx->arg.flags == CHANNELS_DONE_FLAG_NOT_SENT && (err - CHANNELS_REFUSE_STORY_NO_IMAGE) <= 1u) { chan_sync_emit_refused(ctx->out, &ref); }
     handle_publish_after(ctx, chan);
 }

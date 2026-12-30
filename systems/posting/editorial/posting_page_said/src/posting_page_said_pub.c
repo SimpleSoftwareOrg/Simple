@@ -3,6 +3,8 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
+#include "lib/base/core/units.h"
 #include "systems/posting/editorial/posting_fields/posting_fields.h"
 #include "systems/posting/editorial/posting_page_said/src/posting_page_said_internal.h"
 
@@ -35,16 +37,24 @@ static bool posting_page_pub_starts(core_str_t text, size_t offset, const char *
     return memcmp(text.ptr + offset, prefix, need) == 0;
 }
 
+static bool posting_page_pub_take(core_str_t text, size_t *offset, const char *prefix) {
+    if (!posting_page_pub_starts(text, *offset, prefix)) {
+        return false;
+    }
+    *offset += strlen(prefix);
+    return true;
+}
+
 static bool posting_page_pub_parse_u32(core_str_t text, size_t *offset, uint32_t *out) {
     size_t pos = *offset;
     uint32_t val = 0u;
     size_t digits = 0u;
     while (pos < text.len && posting_page_pub_is_digit((unsigned char)text.ptr[pos])) {
         uint32_t digit = (unsigned char)text.ptr[pos] - (unsigned char)'0';
-        if (val > (UINT32_MAX - digit) / 10u) {
+        if (val > (UINT32_MAX - digit) / CORE_DECIMAL_BASE) {
             return false;
         }
-        val = val * 10u + digit;
+        val = val * CORE_DECIMAL_BASE + digit;
         pos += 1u;
         digits += 1u;
     }
@@ -58,30 +68,29 @@ static bool posting_page_pub_parse_u32(core_str_t text, size_t *offset, uint32_t
 
 static bool posting_page_pub_parse_rev_ch(core_str_t line, size_t pos, uint32_t *revision, size_t *body_start) {
     uint32_t channel = 0u;
-    if (!posting_page_pub_starts(line, pos, " rev=")) {
+    if (!posting_page_pub_take(line, &pos, " rev=") || !posting_page_pub_parse_u32(line, &pos, revision)) {
         return false;
     }
-    pos += 5u;
-    if (!posting_page_pub_parse_u32(line, &pos, revision) || !posting_page_pub_starts(line, pos, " ch=")) {
+    if (!posting_page_pub_take(line, &pos, " ch=") || !posting_page_pub_parse_u32(line, &pos, &channel)) {
         return false;
     }
-    pos += 4u;
-    if (!posting_page_pub_parse_u32(line, &pos, &channel) || !posting_page_pub_starts(line, pos, " state=")) {
+    if (!posting_page_pub_take(line, &pos, " state=")) {
         return false;
     }
-    *body_start = pos + 7u;
+    *body_start = pos;
     return true;
 }
 
 static bool posting_page_pub_parse_prefix(core_str_t line, uint8_t pub_id[EDITORIAL_ID_BYTES],
                                           uint32_t *revision, size_t *body_start) {
-    if (!posting_page_pub_starts(line, 0u, "pub ") || line.len < 4u + POSTING_PAGE_PUB_ID_HEX) {
+    size_t pos = 0u;
+    if (!posting_page_pub_take(line, &pos, "pub ") || line.len < pos + POSTING_PAGE_PUB_ID_HEX) {
         return false;
     }
-    if (!posting_fields_parse_hex((core_str_t){line.ptr + 4u, POSTING_PAGE_PUB_ID_HEX}, pub_id, EDITORIAL_ID_BYTES)) {
+    if (!posting_fields_parse_hex((core_str_t){line.ptr + pos, POSTING_PAGE_PUB_ID_HEX}, pub_id, EDITORIAL_ID_BYTES)) {
         return false;
     }
-    return posting_page_pub_parse_rev_ch(line, 4u + POSTING_PAGE_PUB_ID_HEX, revision, body_start);
+    return posting_page_pub_parse_rev_ch(line, pos + POSTING_PAGE_PUB_ID_HEX, revision, body_start);
 }
 
 static bool posting_page_pub_addr_eq(core_str_t body, size_t offset, core_str_t address) {
@@ -91,7 +100,7 @@ static bool posting_page_pub_addr_eq(core_str_t body, size_t offset, core_str_t 
         unsigned char got = 0u;
         memcpy(&raw, address.ptr + index, 1u);
         memcpy(&got, body.ptr + offset + index, 1u);
-        if (raw >= 0x20u && raw != 0x7Fu) {
+        if (!core_ascii_control(raw)) {
             expected = raw;
         }
         if (got != expected) {
@@ -102,7 +111,8 @@ static bool posting_page_pub_addr_eq(core_str_t body, size_t offset, core_str_t 
 }
 
 static size_t posting_page_pub_strip_addr(core_str_t body, core_str_t address) {
-    size_t label_len = 9u;
+    static const char label[] = " address=";
+    const size_t label_len = sizeof label - 1u;
     size_t start;
     if (address.ptr == NULL || address.len == 0u) {
         return body.len;
@@ -111,7 +121,7 @@ static size_t posting_page_pub_strip_addr(core_str_t body, core_str_t address) {
         return body.len;
     }
     start = body.len - (label_len + address.len);
-    if (!posting_page_pub_starts(body, start, " address=")) {
+    if (!posting_page_pub_starts(body, start, label)) {
         return body.len;
     }
     return posting_page_pub_addr_eq(body, start + label_len, address) ? start : body.len;
@@ -121,7 +131,7 @@ static void posting_page_pub_put_byte(posting_page_pub_writer *writer, char byte
     unsigned char raw = 0u;
     unsigned char clean = ' ';
     memcpy(&raw, &byte, 1u);
-    if (raw >= 0x20u && raw != 0x7Fu) {
+    if (!core_ascii_control(raw)) {
         clean = raw;
     }
     if (writer->used >= writer->cap) {
@@ -191,51 +201,40 @@ static void posting_page_pub_put_words(posting_page_pub_writer *writer, core_str
 }
 
 static bool posting_page_pub_match_confirmed(core_str_t body, size_t *offset, posting_page_pub_writer *writer) {
-    size_t pos = *offset;
-    if (posting_page_pub_starts(body, pos, " confirmed=0")) {
-        if (!posting_page_pub_starts(body, pos + 12u, " note=")) {
+    if (posting_page_pub_take(body, offset, " confirmed=0")) {
+        if (!posting_page_pub_starts(body, *offset, " note=")) {
             posting_page_pub_put_cstr(writer, ", no look has seen it online");
         }
-        *offset = pos + 12u;
         return true;
     }
-    if (posting_page_pub_starts(body, pos, " confirmed=1")) {
+    if (posting_page_pub_take(body, offset, " confirmed=1")) {
         posting_page_pub_put_cstr(writer, ", seen online");
-        *offset = pos + 12u;
         return true;
     }
     return false;
 }
 
 static bool posting_page_pub_match_tail_kv(core_str_t body, size_t *offset, posting_page_pub_writer *writer) {
-    size_t pos = *offset;
-    if (posting_page_pub_starts(body, pos, " superseded=1")) {
+    if (posting_page_pub_take(body, offset, " superseded=1")) {
         posting_page_pub_put_cstr(writer, ", superseded");
-        *offset = pos + 13u;
         return true;
     }
-    if (posting_page_pub_starts(body, pos, " note=")) {
+    if (posting_page_pub_take(body, offset, " note=")) {
         posting_page_pub_put_cstr(writer, ", ");
-        *offset = pos + 6u;
         return true;
     }
     return false;
 }
 
 static bool posting_page_pub_match_kv(core_str_t body, size_t *offset, posting_page_pub_writer *writer) {
-    size_t pos = *offset;
-    if (posting_page_pub_match_confirmed(body, offset, writer)) {
-        return true;
-    }
-    if (posting_page_pub_starts(body, pos, " action=none")) {
-        *offset = pos + 12u;
+    if (posting_page_pub_match_confirmed(body, offset, writer) || posting_page_pub_take(body, offset, " action=none")) {
         return true;
     }
     return posting_page_pub_match_tail_kv(body, offset, writer);
 }
 
 static bool posting_page_pub_emit_action(core_str_t body, size_t *offset, posting_page_pub_writer *writer) {
-    size_t pos = *offset + 8u;
+    size_t pos = *offset;
     size_t end = posting_page_pub_token_end(body, pos);
     posting_page_pub_put_cstr(writer, ", next ");
     posting_page_pub_put_words(writer, (core_str_t){body.ptr + pos, end - pos});
@@ -244,7 +243,7 @@ static bool posting_page_pub_emit_action(core_str_t body, size_t *offset, postin
 }
 
 static bool posting_page_pub_emit_follow(core_str_t body, size_t *offset, posting_page_pub_writer *writer) {
-    size_t pos = *offset + 8u;
+    size_t pos = *offset;
     size_t end = posting_page_pub_token_end(body, pos);
     core_str_t val = {body.ptr + pos, end - pos};
     if (!(writer->is_withdrawn && posting_page_eq_cstr(val, "withdrawn"))) {
@@ -256,10 +255,10 @@ static bool posting_page_pub_emit_follow(core_str_t body, size_t *offset, postin
 }
 
 static bool posting_page_pub_match_word_kv(core_str_t body, size_t *offset, posting_page_pub_writer *writer) {
-    if (posting_page_pub_starts(body, *offset, " action=")) {
+    if (posting_page_pub_take(body, offset, " action=")) {
         return posting_page_pub_emit_action(body, offset, writer);
     }
-    if (posting_page_pub_starts(body, *offset, " follow=")) {
+    if (posting_page_pub_take(body, offset, " follow=")) {
         return posting_page_pub_emit_follow(body, offset, writer);
     }
     return false;

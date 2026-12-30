@@ -39,7 +39,7 @@ static void posting_setup_emit_chan_row(posting_setup_run *run, const editorial_
 }
 
 void posting_setup_do_channel(posting_setup_run *run) {
-    args_keys keys = {.names = CHANNEL_KEYS, .count = 5u};
+    args_keys keys = {.names = CHANNEL_KEYS, .count = sizeof CHANNEL_KEYS / sizeof CHANNEL_KEYS[0]};
     editorial_channel_set item = {0};
     core_str_t name = {0};
     args_known(run->reader, &keys);
@@ -76,7 +76,7 @@ static bool posting_setup_check_desc_rules(const editorial_channel_desc *item, p
 }
 
 void posting_setup_do_desc(posting_setup_run *run) {
-    args_keys keys = {.names = DESC_KEYS_WITH_NAME, .count = 27u};
+    args_keys keys = {.names = DESC_KEYS_WITH_NAME, .count = sizeof DESC_KEYS_WITH_NAME / sizeof DESC_KEYS_WITH_NAME[0]};
     editorial_channel_desc item = {0};
     core_str_t name = {0};
     unsigned char *tail;
@@ -102,7 +102,7 @@ static drafting_route posting_setup_route_row(const editorial_route_set *item) {
 }
 
 void posting_setup_do_route(posting_setup_run *run) {
-    args_keys keys = {.names = ROUTE_KEYS, .count = 8u};
+    args_keys keys = {.names = ROUTE_KEYS, .count = sizeof ROUTE_KEYS / sizeof ROUTE_KEYS[0]};
     editorial_route_set item = {0};
     drafting_route route;
     posting_setup_audit_spec spec = {.outcome = EDITORIAL_SETUP_OUTCOME_ALLOWED, .text = "Updated route.\n"};
@@ -157,7 +157,7 @@ static bool posting_setup_ids_are_usable(posting_setup_run *run, const editorial
 }
 
 void posting_setup_do_route_ids(posting_setup_run *run) {
-    args_keys keys = {.names = ROUTE_IDS_KEYS, .count = 3u};
+    args_keys keys = {.names = ROUTE_IDS_KEYS, .count = sizeof ROUTE_IDS_KEYS / sizeof ROUTE_IDS_KEYS[0]};
     uint64_t route_id = 0u, ch_val = 0u;
     uint32_t tail_len = 0u;
     editorial_route_ids_set item = {0};
@@ -190,7 +190,7 @@ static void posting_setup_emit_image_base(posting_setup_run *run, core_str_t url
 }
 
 void posting_setup_do_image_base(posting_setup_run *run) {
-    args_keys keys = {.names = IMAGE_BASE_KEYS, .count = 1u};
+    args_keys keys = {.names = IMAGE_BASE_KEYS, .count = sizeof IMAGE_BASE_KEYS / sizeof IMAGE_BASE_KEYS[0]};
     core_str_t url = {0};
     args_known(run->reader, &keys);
     (void)args_string(run->reader, &FIELD_BASE_URL, &url);
