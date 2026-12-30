@@ -21,7 +21,7 @@ typedef struct switch_case {
 static const char SWITCH_BASE[] = "PAGE_BLOCKS=on\nPAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n"
                                   "PAGE_NOTE=Practice run\nPAGE_LINKS=keys=https://keys.example.org;site=https://www.example.org\n";
 
-static const switch_case switch_cases[CLUBD_PLAN_OFF_NAMES - 1] = {
+static const switch_case switch_cases[CLUBD_PLAN_OFF_COSTS] = {
     {.pattern = "/nights", .sample = "/nights", .child = "/night/2027-01-16", .second_child = NULL},
     {.pattern = "/shifts", .sample = "/shifts", .child = NULL, .second_child = NULL},
     {.pattern = "/bar", .sample = "/bar", .child = "/bar/group/10", .second_child = "/bar/101"},
@@ -29,7 +29,6 @@ static const switch_case switch_cases[CLUBD_PLAN_OFF_NAMES - 1] = {
     {.pattern = "/posts", .sample = "/posts", .child = "/posts/abc", .second_child = NULL},
     {.pattern = "/night/{night}/money", .sample = "/night/2027-01-16/money", .child = "/night/2027-01-16/sold", .second_child = NULL},
     {.pattern = "/money/{month}", .sample = "/money", .child = "/money/2027-01", .second_child = NULL},
-    {.pattern = "/system", .sample = "/system", .child = NULL, .second_child = NULL},
 };
 
 static const char *const switch_people[SWITCH_PEOPLE] = {"page01", "page02"};
@@ -152,11 +151,12 @@ static void switch_check_case(ctest_t *test, const switch_case *item) {
 
 static bool switch_is_allowed_row(const pageaddress_row *row) {
     if (strcmp(row->pattern, "/") == 0 || strcmp(row->pattern, "/menu") == 0) return false;
+    if (strcmp(row->pattern, "/system") == 0) return false;
     return strcmp(row->pattern, "/money") != 0 && strchr(row->pattern, '{') == NULL;
 }
 
 static bool switch_is_a_case(const char *pattern) {
-    for (size_t index = 0; index < CLUBD_PLAN_OFF_NAMES - 1; index++) {
+    for (size_t index = 0; index < CLUBD_PLAN_OFF_COSTS; index++) {
         if (strcmp(switch_cases[index].pattern, pattern) == 0) return true;
     }
     return false;
@@ -184,9 +184,11 @@ static void t_a_page_that_is_off_is_like_a_closed_one(ctest_t *test) {
         CHECK_EQ_STR(test, switch_is_a_case(clubd_plan_rules.addresses[row].pattern) ? "" : clubd_plan_rules.addresses[row].pattern, "");
         allowed++;
     }
-    CHECK_EQ_U64(test, allowed, 6u);
-    CHECK_EQ_STR(test, clubd_plan_off_names[CLUBD_PLAN_OFF_NAMES - 1], "costs");
-    for (size_t index = 0; index < CLUBD_PLAN_OFF_NAMES - 1; index++) switch_check_case(test, &switch_cases[index]);
+    CHECK_EQ_U64(test, allowed, 5u);
+    CHECK_EQ_STR(test, clubd_plan_off_names[CLUBD_PLAN_OFF_COSTS], "costs");
+    CHECK_EQ_STR(test, clubd_plan_off_names[CLUBD_PLAN_SYSTEM_ON], "system-on");
+    CHECK_EQ_U64(test, CLUBD_PLAN_OFF_NAMES, CLUBD_PLAN_OFF_COSTS + 2u);
+    for (size_t index = 0; index < CLUBD_PLAN_OFF_COSTS; index++) switch_check_case(test, &switch_cases[index]);
 }
 
 static void t_off_never_opens(ctest_t *test) {
