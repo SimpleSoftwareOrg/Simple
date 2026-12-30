@@ -53,9 +53,11 @@ count difference only).
 
 `rules_plan_of(inputs, item, candidate, plan)` lists the members of the match (`books_match_member`, at most 32): the
 money first (the two lines of R1 by booked day, the line, the cash entry), then the explanation (the invoices, a
-request after its linked invoices, or one reason member with ref 0). More than 31 linked invoices (R5 or R8) makes it
-answer false while keeping the first 31 in the plan; `rules_invoices_of` still cuts to `RULES_LINKED_MAX` (31) for
-callers with 31-slot arrays. `rules_allocation` gives each member's amount:
+request after its linked invoices, or one reason member with ref 0). 31 or more linked invoices for R5 (line, invoices,
+request) or more than 31 for R8 (cash entry, invoices) makes it answer false while keeping the first 31 invoices in the
+plan (for R8, `rules_find` already emits no suggestion above 31 because `rules_linked_sum` refuses more than 31, so this
+is a second lock behind `rules_find`); `rules_invoices_of` still cuts to `RULES_LINKED_MAX` (31) for callers with 31-slot
+arrays. `rules_allocation` gives each member's amount:
 its open amount, or a given `amount_cents` (0 to 100,000,000, signed like the member's money or gross) when
 `amount_given`; a request with linked invoices allocates 0; the reason takes minus the sum of the others, or a given
 amount signed by the reason (fee, salary, contributions, other tax, undocumented +; card income -; else by the
