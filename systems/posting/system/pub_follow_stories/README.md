@@ -50,6 +50,14 @@ is out, a second hiding) gives its turn to the next useful one. The rights of th
 
 A larger part of the past repairs needs more stories than a test of every run can pay. `STORY_TELL=1` prints each story as it goes.
 
+Two settings make a wider or another run of the same test binary. Both are read from the environment, and without them the test plays the
+stories above.
+
+- `STORY_SEED`: a number. It turns every drawn number that is not 0 into another one, so each seed plays other stories. 0 is the default.
+- `STORY_MOVES`: the most moves of a story after the post is online. The default is 8.
+
+A replay token holds the draws, not the settings: replay it with the same `STORY_SEED` and `STORY_MOVES`.
+
 ## Faults that these stories showed
 
 Repaired on 30 December 2026, each with a test of fixed steps:

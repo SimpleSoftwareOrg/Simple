@@ -21,7 +21,7 @@ except ImportError:
 
 import typed
 
-MADE = (HERE / "made.names").read_text(encoding="ascii")
+MADE = (HERE.parents[2] / "evnames" / "tests" / "made.names").read_text(encoding="ascii")
 ASK = (HERE / "demo_ask.names").read_text(encoding="ascii")
 HARMLESS = (HERE.parent / "harmless.txt").read_text(encoding="ascii")
 HEAD = ["head_system", "head_kind", "head_seq", "head_cause", "head_time_us", "head_received", "head_origin_system", "head_origin_seq", "head_version"]

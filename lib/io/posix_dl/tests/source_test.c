@@ -1,0 +1,92 @@
+#define _GNU_SOURCE
+#include <fcntl.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+#include "ctest/ctest.h"
+#include "lib/io/posix_dl/posix_dl.h"
+#include "lib/io/posix_dl/tests/dl_kit.h"
+#include "lib/io/posix_dl/tests/part.h"
+
+typedef struct source_room {
+    char path[64];
+    int32_t folder;
+} source_room;
+
+static source_room room;
+
+static bool written(const char *name, dl_kit_part part) {
+    int file = openat(room.folder, name, O_RDWR | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
+    bool good = file >= 0 && dl_kit_rewrite(file, part);
+    if (file >= 0) dl_kit_shut(file);
+    return good;
+}
+
+static bool room_made(void) {
+    (void)snprintf(room.path, sizeof room.path, "/tmp/posix-dl-XXXXXX");
+    room.folder = mkdtemp(room.path) == NULL ? -1 : open(room.path, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    return room.folder >= 0 && mkdirat(room.folder, "deep", 0700) == 0 && mkfifoat(room.folder, "pipe", 0600) == 0 &&
+           written("part", dl_kit_add()) && symlinkat("part", room.folder, "link") == 0 &&
+           symlinkat("nowhere", room.folder, "lost") == 0;
+}
+
+static void room_gone(ctest_t *test) {
+    static const char *const names[] = {"part", "link", "lost", "pipe"};
+    for (size_t index = 0; index < sizeof names / sizeof names[0]; index++) CHECK(test, unlinkat(room.folder, names[index], 0) == 0);
+    CHECK(test, unlinkat(room.folder, "deep", AT_REMOVEDIR) == 0);
+    dl_kit_shut(room.folder);
+    CHECK(test, rmdir(room.path) == 0);
+}
+
+static pdl_result opened(pdl_file *file, const char *name) {
+    dl_kit_order asked;
+    int32_t source = pdl_source(room.folder, name);
+    if (source < 0) return PDL_ARG;
+    dl_kit_ask(&asked, source, dl_kit_add());
+    pdl_result result = pdl_open(file, &asked.order);
+    dl_kit_shut(source);
+    return result;
+}
+
+static void t_a_file_of_the_folder_is_opened(ctest_t *test) {
+    pdl_file file;
+    CHECK(test, room_made());
+    CHECK_EQ_U64(test, opened(&file, "part"), PDL_OK);
+    const part_table *table = file.exported;
+    CHECK_EQ_I64(test, table == NULL ? -1 : table->join(4, 5), 9);
+    CHECK_EQ_U64(test, pdl_close(&file), PDL_OK);
+    room_gone(test);
+}
+
+static void t_a_link_is_refused_although_it_leads_to_the_ordered_file(ctest_t *test) {
+    CHECK(test, room_made());
+    CHECK_EQ_I64(test, pdl_source(room.folder, "link"), -1);
+    CHECK_EQ_I64(test, pdl_source(room.folder, "lost"), -1);
+    room_gone(test);
+}
+
+static void t_what_is_no_plain_file_is_refused(ctest_t *test) {
+    pdl_file file;
+    CHECK(test, room_made());
+    CHECK_EQ_U64(test, opened(&file, "deep"), PDL_COPY);
+    CHECK_EQ_U64(test, opened(&file, "pipe"), PDL_COPY);
+    CHECK_EQ_U64(test, opened(&file, "absent"), PDL_ARG);
+    room_gone(test);
+}
+
+static void t_a_name_leads_to_no_other_folder(ctest_t *test) {
+    static const char *const names[] = {"deep/../part", "/part", "./part", "part/", ""};
+    CHECK(test, room_made());
+    for (size_t index = 0; index < sizeof names / sizeof names[0]; index++) CHECK_EQ_I64(test, pdl_source(room.folder, names[index]), -1);
+    CHECK_EQ_I64(test, pdl_source(room.folder, NULL), -1);
+    CHECK_EQ_I64(test, pdl_source(-1, "part"), -1);
+    CHECK_EQ_I64(test, pdl_source(AT_FDCWD, "part"), -1);
+    room_gone(test);
+}
+
+CTEST_SUITE("source", {"a_file_of_the_folder_is_opened", t_a_file_of_the_folder_is_opened},
+            {"a_link_is_refused_although_it_leads_to_the_ordered_file", t_a_link_is_refused_although_it_leads_to_the_ordered_file},
+            {"what_is_no_plain_file_is_refused", t_what_is_no_plain_file_is_refused},
+            {"a_name_leads_to_no_other_folder", t_a_name_leads_to_no_other_folder})
