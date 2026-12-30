@@ -39,7 +39,7 @@ static bool knowhow_ask_data_parse_row(const rows_data *data, rows_place place, 
     if (!core_buf_init(&json_buf, data_json_buf, sizeof data_json_buf) || !json_w_init(&writer, &json_buf)) return false;
     if (!rows_data_write(data, place, &words, &writer) || !json_w_done(&writer)) return false;
     if (!core_arena_init(&arena, data_arena_buf, sizeof data_arena_buf)) return false;
-    return json_parse(&arena, core_buf_str(&json_buf), NULL, &root, NULL) == JSON_OK;
+    return json_parse(&arena, core_buf_str(&json_buf), NULL, (json_output_t){&root, NULL}) == JSON_OK;
 }
 
 static void knowhow_ask_data_same_ids(ctest_t *test, uint16_t tool, uint32_t person, const char *args) {

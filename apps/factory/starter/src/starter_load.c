@@ -45,7 +45,7 @@ bool starter_path(starter *self, char path[STARTER_PATH], const char *one, const
 static bool open_folder(starter *self, posix_fs_t *files, const char *one, const char *two) {
     char path[STARTER_PATH];
     return starter_path(self, path, one, two) &&
-           posix_fs_open(files, &posix_fs_sys_libc, NULL, path, FOLDER_MODE) == PORTS_KFS_OK;
+           posix_fs_open(files, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){path, FOLDER_MODE}) == PORTS_KFS_OK;
 }
 
 static bool take_lock(starter *self) {
@@ -136,7 +136,7 @@ bool starter_load(starter *self, const char *folder) {
     if (!pflock_init_real(&self->lock) || !folder_fits(name)) return false;
     memcpy(self->folder, name.ptr, name.len);
     if (!posix_clock_init_real(&self->clock)) return false;
-    if (posix_fs_open(&self->folders[0], &posix_fs_sys_libc, NULL, self->folder, FOLDER_MODE) != PORTS_KFS_OK) return false;
+    if (posix_fs_open(&self->folders[0], &posix_fs_sys_libc, NULL, (posix_fs_dir_t){self->folder, FOLDER_MODE}) != PORTS_KFS_OK) return false;
     if (!take_lock(self) || !open_folders(self) || !note_load(self)) return false;
     open_shelves(self);
     self->key = key_of(name);

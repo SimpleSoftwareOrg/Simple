@@ -29,7 +29,7 @@ bool outreal_begin(void) {
     const int32_t bytes = snprintf(folder, sizeof folder, "%s/outindex-%ld", under, (long)getpid());
     quick_sys = posix_fs_sys_libc;
     quick_sys.fsync = no_sync;
-    if (bytes <= 0 || bytes >= FOLDER_BYTES || posix_fs_open(&made, &quick_sys, NULL, folder, FOLDER_MODE) != PORTS_KFS_OK) return false;
+    if (bytes <= 0 || bytes >= FOLDER_BYTES || posix_fs_open(&made, &quick_sys, NULL, (posix_fs_dir_t){folder, FOLDER_MODE}) != PORTS_KFS_OK) return false;
     posix_fs_close(&made);
     return true;
 }
@@ -48,7 +48,7 @@ bool outreal_end(void) {
 outindex_rc outreal_open(outreal *real) {
     bool good = posix_clock_init_real(&real->clock);
     for (size_t place = 0; place < OUTREAL_LOCKS; place++) good = pflock_init_real(&real->locks[place]) && good;
-    if (!good || posix_fs_open(&real->files, &quick_sys, NULL, folder, FOLDER_MODE) != PORTS_KFS_OK) return OUTINDEX_FAILED;
+    if (!good || posix_fs_open(&real->files, &quick_sys, NULL, (posix_fs_dir_t){folder, FOLDER_MODE}) != PORTS_KFS_OK) return OUTINDEX_FAILED;
     const outindex_ports ports = {.files = posix_fs_port(&real->files),
                                   .clock = posix_clock_port(&real->clock),
                                   .folder = core_str_from_cstr(folder),

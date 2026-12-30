@@ -87,7 +87,7 @@ static screenweight weight_counted(ctest_t *test) {
     screenweight weight = {0};
     CHECK(test, core_arena_init(&arena, bytes, sizeof bytes));
     const char *list = screendoc_kit_joined("[", core_buf_cstr(&weight_parts.text), "]");
-    CHECK_EQ_I64(test, json_parse(&arena, core_str_from_cstr(list), NULL, &parts, NULL), JSON_OK);
+    CHECK_EQ_I64(test, json_parse(&arena, core_str_from_cstr(list), NULL, (json_output_t){&parts, NULL}), JSON_OK);
     for (size_t index = 0; index < json_len(parts); index++) CHECK(test, screenweight_add(&weight, json_at(parts, index)));
     return weight;
 }

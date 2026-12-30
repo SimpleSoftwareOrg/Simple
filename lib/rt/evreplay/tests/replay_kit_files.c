@@ -14,7 +14,7 @@ static simfs_t files;
 
 bool replay_kit_start(void) {
     if (simfs_storage_bytes(KIT_FILES, KIT_DATA_CAP) > KIT_STORE_BYTES) return false;
-    return simfs_init(&files, store, sizeof store, KIT_FILES, KIT_DATA_CAP);
+    return simfs_init(&files, (simfs_storage){store, sizeof store}, KIT_FILES, KIT_DATA_CAP);
 }
 
 simfs_t *replay_kit_fs(void) {

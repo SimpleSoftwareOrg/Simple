@@ -195,7 +195,7 @@ static bool healthy_render_row(ctest_t *test, core_arena_t *arena, healthy_row *
     CHECK(test, json_w_init(&healthy_writer, &out));
     CHECK(test, rows_data_write(&healthy_data, row->place, &words, &healthy_writer));
     (void)core_arena_init(arena, healthy_arena_mem, sizeof healthy_arena_mem);
-    CHECK_EQ_I64(test, json_parse(arena, core_buf_str(&out), NULL, &root, NULL), JSON_OK);
+    CHECK_EQ_I64(test, json_parse(arena, core_buf_str(&out), NULL, (json_output_t){&root, NULL}), JSON_OK);
     row->notes = json_obj_get(root, core_str_from_cstr("notes"));
     row->unread = rows_data_text(&healthy_data, row->place, core_str_from_cstr("unread"), healthy_digits);
     row->hash = rows_data_text(&healthy_data, row->place, core_str_from_cstr("hash"), healthy_digits);

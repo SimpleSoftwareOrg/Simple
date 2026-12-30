@@ -129,7 +129,7 @@ static void fuzz_parse(const core_buf_t *json, uint32_t expected) {
     core_arena_t arena;
     size_t offset = 0;
     require(core_arena_init(&arena, fuzz_arena, sizeof fuzz_arena));
-    require(json_parse(&arena, core_buf_str(json), &limits, &root, &offset) == JSON_OK);
+    require(json_parse(&arena, core_buf_str(json), &limits, (json_output_t){&root, &offset}) == JSON_OK);
     require(json_type(root) == JSON_ARRAY && json_len(root) == expected);
 }
 

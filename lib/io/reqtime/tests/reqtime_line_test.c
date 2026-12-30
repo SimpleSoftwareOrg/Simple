@@ -63,7 +63,7 @@ static void t_somebody_waits_from_the_first_byte_to_the_last(ctest_t *test) {
     CHECK(test, !reqtime_nobody_waits(&reqtime_kit_times));
     reqtime_closing(reqtime_kit_line, 0);
     CHECK(test, reqtime_nobody_waits(&reqtime_kit_times));
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void t_every_microsecond_of_a_call_is_in_one_part(ctest_t *test) {
@@ -82,7 +82,7 @@ static void t_every_microsecond_of_a_call_is_in_one_part(ctest_t *test) {
     CHECK_EQ_U64(test, row->syncs, 1);
     CHECK_EQ_U64(test, row->calls, 1);
     CHECK_EQ_MEM(test, row->name, row->name_bytes, "calendar.upcoming", 17);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void t_a_call_tells_its_result_bytes_and_time(ctest_t *test) {
@@ -102,7 +102,7 @@ static void t_a_call_tells_its_result_bytes_and_time(ctest_t *test) {
     CHECK_EQ_U64(test, row->bytes_in, sizeof ASKED - 1u);
     CHECK_EQ_U64(test, row->bytes_out, sizeof ANSWER - 1u);
     CHECK_EQ_I64(test, row->began_us, (REQTIME_KIT_WALL_S + INT64_C(5)) * 1000000);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void t_a_failed_tool_is_told_and_only_for_calls(ctest_t *test) {
@@ -118,8 +118,8 @@ static void t_a_failed_tool_is_told_and_only_for_calls(ctest_t *test) {
         row = reqtime_kit_close(conn);
         CHECK(test, row != NULL && row->failed == (index == 0 ? 1 : 0));
         CHECK(test, row != NULL && row->ended == TIMEROW_WHOLE);
+        CHECK(test, reqtime_kit_end());
     }
-    reqtime_kit_end();
 }
 
 static void offer(const char *bytes, size_t taken) {
@@ -146,7 +146,7 @@ static void t_a_failed_tool_is_told_however_the_answer_is_cut(ctest_t *test) {
         row = reqtime_kit_close(0);
         CHECK(test, row != NULL && row->failed == 1);
     }
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static uint8_t failed_with(ctest_t *test, const char *words, bool in_two_buffers) {
@@ -201,7 +201,7 @@ static void t_a_tool_that_speaks_of_an_error_and_goes_on_did_not_fail(ctest_t *t
     reqtime_kit_send(0, AFTER);
     row = reqtime_kit_close(0);
     CHECK(test, row != NULL && row->failed == 0);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void t_a_slow_reader_is_told_apart_from_a_slow_program(ctest_t *test) {
@@ -224,7 +224,7 @@ static void t_a_slow_reader_is_told_apart_from_a_slow_program(ctest_t *test) {
     CHECK_EQ_U64(test, row->send_us, 320);
     CHECK_EQ_U64(test, row->still_us, 0);
     CHECK_EQ_U64(test, row->whole_us, parts_of(row));
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void t_nothing_after_the_answer_began_changes_the_request(ctest_t *test) {
@@ -248,7 +248,7 @@ static void t_nothing_after_the_answer_began_changes_the_request(ctest_t *test) 
     CHECK_EQ_U64(test, row->whole_us, 940);
     CHECK_EQ_U64(test, row->wait_us, 0);
     CHECK_EQ_U64(test, row->own_us, 40);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void t_a_run_that_began_before_the_request_is_not_its_begin(ctest_t *test) {
@@ -267,7 +267,7 @@ static void t_a_run_that_began_before_the_request_is_not_its_begin(ctest_t *test
     if (row == NULL) return;
     CHECK_EQ_U64(test, row->own_us, 60);
     CHECK_EQ_U64(test, row->whole_us, parts_of(row));
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static timerow row_after(ctest_t *test, const char *answer) {
@@ -295,7 +295,7 @@ static void t_an_answer_cut_short_or_never_begun_is_told(ctest_t *test) {
     row = row_after(test, "HTTP/1.1 200 OK\r\n\r\nab");
     CHECK_EQ_U64(test, row.ended, TIMEROW_UNKNOWN);
     CHECK_EQ_U64(test, row.bytes_out, 21);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void t_a_send_that_fails_is_no_answer(ctest_t *test) {
@@ -306,7 +306,7 @@ static void t_a_send_that_fails_is_no_answer(ctest_t *test) {
     reqtime_sending(reqtime_kit_line, 0, core_str_from_cstr(ANSWER));
     row = reqtime_kit_close(0);
     CHECK(test, row != NULL && row->ended == TIMEROW_UNANSWERED && row->bytes_out == 0);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void t_a_connection_that_asks_nothing_leaves_no_row(ctest_t *test) {
@@ -315,7 +315,7 @@ static void t_a_connection_that_asks_nothing_leaves_no_row(ctest_t *test) {
     CHECK(test, reqtime_kit_close(0) == NULL);
     CHECK(test, reqtime_kit_close(REQTIME_CONNS) == NULL);
     CHECK_EQ_U64(test, reqtime_kit_times.store.held, 0);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void t_the_time_a_request_can_have_lain_unseen_is_told(ctest_t *test) {
@@ -327,7 +327,7 @@ static void t_the_time_a_request_can_have_lain_unseen_is_told(ctest_t *test) {
     reqtime_kit_take(0, ASKED);
     row = reqtime_kit_close(0);
     CHECK(test, row != NULL && row->longest_us == 250000);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void t_the_path_of_a_page_request_gives_its_kind(ctest_t *test) {
@@ -351,7 +351,7 @@ static void t_the_path_of_a_page_request_gives_its_kind(ctest_t *test) {
         CHECK(test, row != NULL && row->kind == rows[index].kind);
         CHECK(test, row != NULL && row->name_bytes == 0);
     }
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void closed_with(ctest_t *test, uint32_t conn, uint32_t whole_us, uint8_t name_bytes) {
@@ -375,7 +375,7 @@ static void t_two_connections_at_once_keep_their_own_times(ctest_t *test) {
     reqtime_kit_pass(10);
     closed_with(test, 1, 10, 6);
     closed_with(test, 0, 110, 0);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void t_a_listener_without_a_line_is_not_measured(ctest_t *test) {
@@ -393,14 +393,14 @@ static void t_a_listener_without_a_line_is_not_measured(ctest_t *test) {
     reqtime_named(NULL, 0, core_str_from_cstr("x"));
     reqtime_closing(NULL, 0);
     CHECK_EQ_U64(test, reqtime_kit_times.store.held, 0);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void t_there_is_a_line_for_each_listener_and_no_more(ctest_t *test) {
     CHECK(test, reqtime_kit_start(TIMEROW_CALL));
     for (uint32_t line = 1; line < REQTIME_LINES; line++) CHECK(test, reqtime_listen(&reqtime_kit_times, TIMEROW_CALL) != NULL);
     CHECK(test, reqtime_listen(&reqtime_kit_times, TIMEROW_CALL) == NULL);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static int64_t number_taken(uint32_t conn) {
@@ -427,7 +427,7 @@ static void t_the_number_is_the_first_byte_and_the_row_has_it(ctest_t *test) {
     CHECK_EQ_I64(test, reqtime_number(reqtime_kit_line, 2), 0);
     CHECK_EQ_I64(test, reqtime_number(NULL, 0), 0);
     CHECK_EQ_I64(test, reqtime_number(reqtime_kit_line, REQTIME_CONNS), 0);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void t_no_two_requests_have_one_number(ctest_t *test) {
@@ -441,7 +441,7 @@ static void t_no_two_requests_have_one_number(ctest_t *test) {
         if (round == 30) reqtime_kit_wall_back(3000000);
         CHECK(test, reqtime_kit_close(round % 8) != NULL);
     }
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void t_a_clock_set_back_is_waited_for(ctest_t *test) {
@@ -452,7 +452,7 @@ static void t_a_clock_set_back_is_waited_for(ctest_t *test) {
     CHECK_EQ_I64(test, number_taken(1), first + 1);
     reqtime_kit_pass(4000000);
     CHECK_EQ_I64(test, number_taken(2), first + 1000000);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 static void t_a_tap_is_kept_with_the_time_at_which_it_was_told(ctest_t *test) {
@@ -471,7 +471,7 @@ static void t_a_tap_is_kept_with_the_time_at_which_it_was_told(ctest_t *test) {
     CHECK(test, found.numbers[0] == 77 && found.drawn_ms == 171 && found.kind == TIMETAP_GO);
     CHECK_EQ_U64(test, reqtime_flush(&reqtime_kit_times), REQTIME_KEPT);
     CHECK_EQ_U64(test, reqtime_kit_size("times-2027-01-15.rows"), TIMEROW_BYTES);
-    reqtime_kit_end();
+    CHECK(test, reqtime_kit_end());
 }
 
 CTEST_SUITE("reqtime_line",

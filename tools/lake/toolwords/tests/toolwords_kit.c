@@ -57,7 +57,7 @@ bool toolwords_kit_open(void) {
     kit_close();
     memset(&kit_guard, 0, sizeof kit_guard);
     simrng_seed(&kit_random, 1);
-    if (!simfs_init(&kit_files, kit_storage, sizeof kit_storage, KIT_FILES, KIT_DATA_BYTES)) return false;
+    if (!simfs_init(&kit_files, (simfs_storage){kit_storage, sizeof kit_storage}, KIT_FILES, KIT_DATA_BYTES)) return false;
     memset(&args, 0, sizeof args);
     args.files = simfs_port(&kit_files);
     args.random = simrng_port(&kit_random);

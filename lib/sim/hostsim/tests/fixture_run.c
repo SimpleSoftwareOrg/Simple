@@ -77,7 +77,7 @@ bool fix_init(void) {
     return fix_init_with(&config);
 }
 
-int fix_start(void) {
+int32_t fix_start(void) {
     return hostsim_start(&fix_sim);
 }
 

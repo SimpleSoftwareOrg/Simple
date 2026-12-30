@@ -135,6 +135,8 @@
 #include <stdint.h>
 
 #include "lib/base/core/str.h"
+#include "lib/fmt/jlex/jlex.h"
+#include "lib/fmt/jpnum/jpnum.h"
 
 enum {
     JPULL_MAX_DEPTH = 64,       /* the DEFAULT max_depth (jpull_limits_default); equals JSON_MAX_DEPTH */
@@ -191,7 +193,34 @@ __attribute__((warn_unused_result)) jpull_limits_t jpull_limits_default(void);
 /* Inline state: caller declares it, never touches the fields, never copies it while a parse is in progress. 240 bytes
  * (at most 256). */
 typedef struct jpull_t {
-    uint64_t priv_[30];
+    jlex_t lx;
+    uint64_t tok_off;
+    uint64_t base;
+    const unsigned char *cptr;
+    unsigned char *scr;
+    size_t cap;
+    size_t lim;
+    size_t total;
+    size_t clen;
+    size_t pos;
+    uint64_t obj_bits[2];
+    const core_str_t *skeys[JPULL_SCHEMA_NEST];
+    uint32_t sseen[JPULL_SCHEMA_NEST];
+    unsigned char win[4];
+    uint8_t snk[JPULL_SCHEMA_NEST];
+    uint8_t slvl[JPULL_SCHEMA_NEST];
+    uint8_t max_depth;
+    uint8_t depth;
+    uint8_t nsch;
+    uint8_t st;
+    bool hungry;
+    bool last;
+    bool can_schema;
+    bool is_key;
+    bool skip;
+    bool innum;
+    jpull_err_t err;
+    jpnum_t nst;
 } jpull_t;
 
 typedef struct jpull_schema_t {

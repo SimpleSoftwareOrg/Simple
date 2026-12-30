@@ -24,7 +24,7 @@ static json_err_t run(core_str_t in, const json_limits_t *lim, const json_value_
     }
     *root = SENTINEL;
     *off = OFF_MARK;
-    return json_parse(&g_a, in, lim, root, off);
+    return json_parse(&g_a, in, lim, (json_output_t){root, off});
 }
 
 /* Parses `in` with default limits, expects success and returns the root (NULL after a failed check). */
@@ -112,21 +112,27 @@ static void t_every_continuation_or_invalid_lead_byte(ctest_t *t) {
     }
 }
 
-/* `"` lead b tail... `"`: valid exactly when b is in [lo, hi]; invalid is JSON_E_UTF8 at the lead (offset 1). */
-static void second_byte_case(ctest_t *t, unsigned lead, unsigned lo, unsigned hi, size_t cont) {
+typedef struct utf8_range_t {
+    unsigned lead;
+    unsigned lo;
+    unsigned hi;
+    size_t cont;
+} utf8_range_t;
+
+static void second_byte_case(ctest_t *t, utf8_range_t range) {
     unsigned b;
     for (b = 0; b <= 0xff; b++) {
         char in[8];
         const json_value_t *root;
         size_t off, n = 0, k;
         in[n++] = '"';
-        in[n++] = (char)lead;
+        in[n++] = (char)range.lead;
         in[n++] = (char)b;
-        for (k = 0; k < cont; k++) {
+        for (k = 0; k < range.cont; k++) {
             in[n++] = (char)0x80;
         }
         in[n++] = '"';
-        if (b >= lo && b <= hi) {
+        if (b >= range.lo && b <= range.hi) {
             CHECK_EQ_I64(t, run((core_str_t){in, n}, NULL, &root, &off), JSON_OK);
         } else {
             CHECK_EQ_I64(t, run((core_str_t){in, n}, NULL, &root, &off), JSON_E_UTF8);
@@ -136,18 +142,14 @@ static void second_byte_case(ctest_t *t, unsigned lead, unsigned lo, unsigned hi
 }
 
 static void t_second_byte_ranges(ctest_t *t) {
-    second_byte_case(t, 0xc2, 0x80, 0xbf, 0);
-    second_byte_case(t, 0xdf, 0x80, 0xbf, 0);
-    second_byte_case(t, 0xe0, 0xa0, 0xbf, 1);
-    second_byte_case(t, 0xe1, 0x80, 0xbf, 1);
-    second_byte_case(t, 0xec, 0x80, 0xbf, 1);
-    second_byte_case(t, 0xed, 0x80, 0x9f, 1);
-    second_byte_case(t, 0xee, 0x80, 0xbf, 1);
-    second_byte_case(t, 0xef, 0x80, 0xbf, 1);
-    second_byte_case(t, 0xf0, 0x90, 0xbf, 2);
-    second_byte_case(t, 0xf1, 0x80, 0xbf, 2);
-    second_byte_case(t, 0xf3, 0x80, 0xbf, 2);
-    second_byte_case(t, 0xf4, 0x80, 0x8f, 2);
+    static const utf8_range_t ranges[] = {
+        {0xc2, 0x80, 0xbf, 0}, {0xdf, 0x80, 0xbf, 0}, {0xe0, 0xa0, 0xbf, 1}, {0xe1, 0x80, 0xbf, 1},
+        {0xec, 0x80, 0xbf, 1}, {0xed, 0x80, 0x9f, 1}, {0xee, 0x80, 0xbf, 1}, {0xef, 0x80, 0xbf, 1},
+        {0xf0, 0x90, 0xbf, 2}, {0xf1, 0x80, 0xbf, 2}, {0xf3, 0x80, 0xbf, 2}, {0xf4, 0x80, 0x8f, 2},
+    };
+    for (size_t i = 0; i < sizeof ranges / sizeof ranges[0]; i++) {
+        second_byte_case(t, ranges[i]);
+    }
 }
 
 static void t_invalid_bytes_outside_strings_are_syntax(ctest_t *t) {

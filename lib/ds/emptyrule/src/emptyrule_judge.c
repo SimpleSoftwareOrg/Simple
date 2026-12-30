@@ -3,6 +3,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+enum { SPLIT_HALVES = 2 };
+
 static uint64_t plus(uint64_t left, uint64_t right) {
     return left <= UINT64_MAX - right ? left + right : UINT64_MAX;
 }
@@ -20,8 +22,8 @@ static uint64_t middle_of(const emptyrule_question *question, uint32_t known) {
     uint64_t least = 0;
     uint64_t most = UINT64_MAX;
     while (least < most) {
-        uint64_t half = least + (most - least) / 2u;
-        if (known_up_to(question, half) > (known - 1u) / 2u) most = half;
+        uint64_t half = least + (most - least) / SPLIT_HALVES;
+        if (known_up_to(question, half) > (known - 1u) / SPLIT_HALVES) most = half;
         else least = half + 1u;
     }
     return least;

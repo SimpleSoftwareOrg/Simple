@@ -36,16 +36,31 @@ typedef struct claims_parts_t {
     core_str_t signed_part;
 } claims_parts_t;
 
+typedef struct claims_query_t {
+    core_str_t token;
+    claims_segment_t segment;
+    core_str_t name;
+} claims_query_t;
+
+typedef struct claims_scratch_t {
+    void *bytes;
+    size_t cap;
+} claims_scratch_t;
+
+typedef struct claims_buf_t {
+    char *out;
+    size_t cap;
+    size_t *len;
+} claims_buf_t;
+
 __attribute__((warn_unused_result)) claims_rc_t claims_split(core_str_t token, claims_parts_t *parts);
 
 __attribute__((warn_unused_result)) claims_rc_t claims_decode(core_str_t text, uint8_t *out, size_t cap, size_t *len);
 
-__attribute__((warn_unused_result)) claims_rc_t claims_string(core_str_t token, claims_segment_t segment, core_str_t name, void *scratch,
-                                                              size_t scratch_cap, char *out, size_t cap, size_t *len);
+__attribute__((warn_unused_result)) claims_rc_t claims_string(claims_query_t query, claims_scratch_t scratch, claims_buf_t out);
 
-__attribute__((warn_unused_result)) claims_rc_t claims_i64(core_str_t token, claims_segment_t segment, core_str_t name, void *scratch,
-                                                           size_t scratch_cap, int64_t *out);
+__attribute__((warn_unused_result)) claims_rc_t claims_i64(claims_query_t query, claims_scratch_t scratch, int64_t *out);
 
-__attribute__((warn_unused_result)) claims_rc_t claims_has_string(core_str_t token, claims_segment_t segment, core_str_t name, core_str_t value,
-                                                                  void *scratch, size_t scratch_cap, bool *found);
+__attribute__((warn_unused_result)) claims_rc_t claims_has_string(claims_query_t query, core_str_t value, claims_scratch_t scratch,
+                                                                  bool *found);
 #endif

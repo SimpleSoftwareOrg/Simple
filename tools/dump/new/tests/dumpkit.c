@@ -55,7 +55,7 @@ static core_str_t name_of(const char *text) {
 
 bool dumpkit_reset(void) {
     dump_families = DUMP_NEW_PHASE3;
-    return simfs_init(&new_fs, new_storage, sizeof new_storage, FILES, DATA_BYTES);
+    return simfs_init(&new_fs, (simfs_storage){new_storage, sizeof new_storage}, FILES, DATA_BYTES);
 }
 
 ports_kfs_t dumpkit_new_files(void) {

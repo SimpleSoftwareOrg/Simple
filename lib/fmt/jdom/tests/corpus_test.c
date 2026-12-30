@@ -24,7 +24,7 @@ static json_err_t run(core_str_t in, const json_limits_t *lim, const json_value_
     }
     *root = SENTINEL;
     *off = OFF_MARK;
-    return json_parse(&g_a, in, lim, root, off);
+    return json_parse(&g_a, in, lim, (json_output_t){root, off});
 }
 
 /* Parses `in` with default limits, expects success and returns the root (NULL after a failed check). */
@@ -77,20 +77,50 @@ typedef struct pair_t {
 
 static pair_t g_stack[JSON_MAX_DEPTH + 1];
 
-static bool shallow_same(const json_value_t *a, const json_value_t *b) {
-    core_str_t x = {NULL, 0}, y = {NULL, 0};
+static bool same_bool(const json_value_t *a, const json_value_t *b) {
     bool p = false, q = false;
-    if (json_type(a) != json_type(b) || json_type(a) == JSON_NONE) {
+    return json_get_bool(a, &p) && json_get_bool(b, &q) && p == q;
+}
+
+static bool same_str(const json_value_t *a, const json_value_t *b, bool number) {
+    core_str_t x = {NULL, 0}, y = {NULL, 0};
+    bool ok = number ? (json_number_text(a, &x) && json_number_text(b, &y)) : (json_get_str(a, &x) && json_get_str(b, &y));
+    return ok && core_str_eq(x, y);
+}
+
+static bool shallow_same(const json_value_t *a, const json_value_t *b) {
+    json_type_t ty = json_type(a);
+    if (ty != json_type(b) || ty == JSON_NONE) {
         return false;
     }
-    switch (json_type(a)) {
-    case JSON_BOOL: return json_get_bool(a, &p) && json_get_bool(b, &q) && p == q;
-    case JSON_STRING: return json_get_str(a, &x) && json_get_str(b, &y) && core_str_eq(x, y);
-    case JSON_NUMBER: return json_number_text(a, &x) && json_number_text(b, &y) && core_str_eq(x, y);
+    switch (ty) {
+    case JSON_BOOL: return same_bool(a, b);
+    case JSON_STRING: return same_str(a, b, false);
+    case JSON_NUMBER: return same_str(a, b, true);
     case JSON_ARRAY:
     case JSON_OBJECT: return json_len(a) == json_len(b);
     default: return true;
     }
+}
+
+static bool step_pair(pair_t *f, size_t *sp) {
+    const json_value_t *ca = json_at(f->a, f->i);
+    const json_value_t *cb = json_at(f->b, f->i);
+    if (json_type(f->a) == JSON_OBJECT && !core_str_eq(json_key_at(f->a, f->i), json_key_at(f->b, f->i))) {
+        return false;
+    }
+    f->i++;
+    if (!shallow_same(ca, cb)) {
+        return false;
+    }
+    if (json_len(ca) == 0) {
+        return true;
+    }
+    if (*sp >= sizeof g_stack / sizeof g_stack[0]) {
+        return false;
+    }
+    g_stack[(*sp)++] = (pair_t){ca, cb, 0, json_len(ca)};
+    return true;
 }
 
 static bool same_dom(const json_value_t *a, const json_value_t *b) {
@@ -101,25 +131,12 @@ static bool same_dom(const json_value_t *a, const json_value_t *b) {
     g_stack[sp++] = (pair_t){a, b, 0, json_len(a)};
     while (sp > 0) {
         pair_t *f = &g_stack[sp - 1];
-        const json_value_t *ca, *cb;
         if (f->i == f->n) {
             sp--;
             continue;
         }
-        ca = json_at(f->a, f->i);
-        cb = json_at(f->b, f->i);
-        if (json_type(f->a) == JSON_OBJECT && !core_str_eq(json_key_at(f->a, f->i), json_key_at(f->b, f->i))) {
+        if (!step_pair(f, &sp)) {
             return false;
-        }
-        f->i++;
-        if (!shallow_same(ca, cb)) {
-            return false;
-        }
-        if (json_len(ca) > 0) {
-            if (sp >= sizeof g_stack / sizeof g_stack[0]) {
-                return false;
-            }
-            g_stack[sp++] = (pair_t){ca, cb, 0, json_len(ca)};
         }
     }
     return true;
@@ -136,7 +153,7 @@ static void check_valid(ctest_t *t, const valid_t *c) {
     /* the canonical form parses to the same DOM and writes to itself */
     w1 = core_buf_str(&b1);
     CHECK(t, core_arena_init(&g_a2, g_mem2, sizeof g_mem2));
-    CHECK_EQ_I64(t, json_parse(&g_a2, w1, NULL, &v2, &off), JSON_OK);
+    CHECK_EQ_I64(t, json_parse(&g_a2, w1, NULL, (json_output_t){&v2, &off}), JSON_OK);
     CHECK(t, write_to(v2, g_out2, sizeof g_out2, &b2));
     CHECK_EQ_STR(t, core_buf_cstr(&b2), c->canon);
     CHECK(t, same_dom(v1, v2));

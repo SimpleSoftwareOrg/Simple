@@ -47,7 +47,7 @@ static bool read_wish(layoutpage *page, core_str_t context, layouthistory_wish *
     core_arena_t arena;
     uint64_t base = 0;
     if (!core_arena_init(&arena, page->arena, sizeof page->arena)) return false;
-    if (json_parse(&arena, context, &limits, &root, NULL) != JSON_OK) return false;
+    if (json_parse(&arena, context, &limits, (json_output_t){&root, NULL}) != JSON_OK) return false;
     if (!json_get_str(json_obj_get(root, core_str_from_cstr("change")), &wish->change)) return false;
     if (!json_get_u64(json_obj_get(root, core_str_from_cstr("base")), &base) || base > UINT32_MAX) return false;
     wish->base = (uint32_t)base;

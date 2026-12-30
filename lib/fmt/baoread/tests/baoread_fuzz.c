@@ -40,7 +40,7 @@ static void hold_against_jdom(core_str_t body) {
     core_str_t expected;
     require(core_arena_init(&arena, arena_bytes, sizeof arena_bytes));
     limits.max_depth = BAOREAD_DEPTH;
-    if (json_parse(&arena, body, &limits, &root, NULL) != JSON_OK) return;
+    if (json_parse(&arena, body, &limits, (json_output_t){&root, NULL}) != JSON_OK) return;
     require(json_get_str(inside(inside(inside(root, "data"), "data"), "value"), &expected));
     require(core_str_eq(expected, baoread_text(&whole)));
 }

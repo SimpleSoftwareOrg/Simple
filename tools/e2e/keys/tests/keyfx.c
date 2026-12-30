@@ -89,8 +89,10 @@ core_str_t keyfx_claim(const keyfx_row_t *row, const char *name) {
     if (row == NULL) {
         return (core_str_t){NULL, 0};
     }
-    if (claims_string(row->token, segment, core_str_from_cstr(name), scratch, sizeof scratch, text, sizeof text,
-                      &length) != CLAIMS_OK) {
+    claims_query_t query = {row->token, segment, core_str_from_cstr(name)};
+    claims_scratch_t room = {scratch, sizeof scratch};
+    claims_buf_t out = {text, sizeof text, &length};
+    if (claims_string(query, room, out) != CLAIMS_OK) {
         return (core_str_t){NULL, 0};
     }
     return (core_str_t){text, length};
@@ -99,14 +101,17 @@ core_str_t keyfx_claim(const keyfx_row_t *row, const char *name) {
 bool keyfx_has_audience(const keyfx_row_t *row, core_str_t value) {
     static unsigned char scratch[CLAIMS_SCRATCH_BYTES];
     bool found = false;
-    claims_rc_t outcome = claims_has_string(row->token, CLAIMS_PAYLOAD, core_str_from_cstr("aud"), value, scratch,
-                                            sizeof scratch, &found);
+    claims_query_t query = {row->token, CLAIMS_PAYLOAD, core_str_from_cstr("aud")};
+    claims_scratch_t room = {scratch, sizeof scratch};
+    claims_rc_t outcome = claims_has_string(query, value, room, &found);
     return outcome == CLAIMS_OK && found;
 }
 
 bool keyfx_claim_number(const keyfx_row_t *row, const char *name, int64_t *out) {
     static unsigned char scratch[CLAIMS_SCRATCH_BYTES];
-    return claims_i64(row->token, CLAIMS_PAYLOAD, core_str_from_cstr(name), scratch, sizeof scratch, out) == CLAIMS_OK;
+    claims_query_t query = {row->token, CLAIMS_PAYLOAD, core_str_from_cstr(name)};
+    claims_scratch_t room = {scratch, sizeof scratch};
+    return claims_i64(query, room, out) == CLAIMS_OK;
 }
 
 const rs256_key_t *keyfx_key_by_kid(const keyfx_row_t *row, const keyset_store_t *store) {

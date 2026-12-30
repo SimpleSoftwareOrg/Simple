@@ -28,9 +28,12 @@ static char g_big_payload[CLAIMS_SEGMENT_MAX];
 static char g_big_token[CLAIMS_TOKEN_MAX + 1];
 
 static claims_rc_t read_with_cap(core_str_t token, claims_segment_t segment, const char *name, size_t cap) {
+    claims_query_t query = {token, segment, tk_s(name)};
+    claims_scratch_t scratch = {g_scratch, CLAIMS_SCRATCH_BYTES};
+    claims_buf_t out = {g_out, cap, &g_len};
     memset(g_out, CANARY, sizeof g_out);
     g_len = SIZE_MAX;
-    return claims_string(token, segment, tk_s(name), g_scratch, CLAIMS_SCRATCH_BYTES, g_out, cap, &g_len);
+    return claims_string(query, scratch, out);
 }
 
 static claims_rc_t read_member(core_str_t token, claims_segment_t segment, const char *name) {
@@ -188,10 +191,11 @@ static void t_only_the_chosen_segment_is_decoded(ctest_t *t) {
 }
 
 static void t_scratch_one_byte_below_the_constant_is_refused(ctest_t *t) {
+    claims_query_t query = {tk_example(), CLAIMS_PAYLOAD, tk_s("email")};
+    claims_scratch_t scratch = {g_scratch, CLAIMS_SCRATCH_BYTES - 1};
+    claims_buf_t out = {g_out, OUT_ROOM, &g_len};
     g_len = SIZE_MAX;
-    CHECK_EQ_I64(t, claims_string(tk_example(), CLAIMS_PAYLOAD, tk_s("email"), g_scratch, CLAIMS_SCRATCH_BYTES - 1,
-                                  g_out, OUT_ROOM, &g_len),
-                 CLAIMS_E_ARG);
+    CHECK_EQ_I64(t, claims_string(query, scratch, out), CLAIMS_E_ARG);
     CHECK_EQ_U64(t, g_len, 0);
 }
 
@@ -201,24 +205,26 @@ static void t_scratch_is_not_written_past_the_constant(ctest_t *t) {
     CHECK_EQ_U64(t, g_scratch[CLAIMS_SCRATCH_BYTES], CANARY);
 }
 
-static claims_rc_t call_with(claims_segment_t segment, core_str_t name, char *out, size_t cap, size_t *len) {
-    return claims_string(tk_example(), segment, name, g_scratch, CLAIMS_SCRATCH_BYTES, out, cap, len);
+static claims_rc_t call_with(claims_query_t query, claims_buf_t out) {
+    claims_scratch_t scratch = {g_scratch, CLAIMS_SCRATCH_BYTES};
+    return claims_string(query, scratch, out);
 }
 
 static void t_invalid_arguments_are_refused_and_len_is_zeroed(ctest_t *t) {
     core_str_t email = tk_s("email");
+    claims_query_t ok_query = {tk_example(), CLAIMS_PAYLOAD, email};
+    claims_buf_t ok_out = {g_out, OUT_ROOM, &g_len};
+    claims_scratch_t null_scratch = {NULL, CLAIMS_SCRATCH_BYTES};
     g_len = SIZE_MAX;
-    CHECK_EQ_I64(t, call_with(CLAIMS_PAYLOAD, email, NULL, OUT_ROOM, &g_len), CLAIMS_E_ARG);
+    CHECK_EQ_I64(t, call_with(ok_query, (claims_buf_t){NULL, OUT_ROOM, &g_len}), CLAIMS_E_ARG);
     CHECK_EQ_U64(t, g_len, 0);
-    CHECK_EQ_I64(t, call_with(CLAIMS_PAYLOAD, email, g_out, OUT_ROOM, NULL), CLAIMS_E_ARG);
-    CHECK_EQ_I64(t, call_with(CLAIMS_PAYLOAD, email, g_out, 0, &g_len), CLAIMS_E_ARG);
-    CHECK_EQ_I64(t, call_with((claims_segment_t)2, email, g_out, OUT_ROOM, &g_len), CLAIMS_E_ARG);
-    CHECK_EQ_I64(t, call_with(CLAIMS_PAYLOAD, tk_s(""), g_out, OUT_ROOM, &g_len), CLAIMS_E_ARG);
-    CHECK_EQ_I64(t, call_with(CLAIMS_PAYLOAD, (core_str_t){NULL, 0}, g_out, OUT_ROOM, &g_len), CLAIMS_E_ARG);
-    CHECK_EQ_I64(t, call_with(CLAIMS_PAYLOAD, (core_str_t){NULL, 5}, g_out, OUT_ROOM, &g_len), CLAIMS_E_ARG);
-    CHECK_EQ_I64(t, claims_string(tk_example(), CLAIMS_PAYLOAD, email, NULL, CLAIMS_SCRATCH_BYTES, g_out, OUT_ROOM,
-                                  &g_len),
-                 CLAIMS_E_ARG);
+    CHECK_EQ_I64(t, call_with(ok_query, (claims_buf_t){g_out, OUT_ROOM, NULL}), CLAIMS_E_ARG);
+    CHECK_EQ_I64(t, call_with(ok_query, (claims_buf_t){g_out, 0, &g_len}), CLAIMS_E_ARG);
+    CHECK_EQ_I64(t, call_with((claims_query_t){tk_example(), (claims_segment_t)2, email}, ok_out), CLAIMS_E_ARG);
+    CHECK_EQ_I64(t, call_with((claims_query_t){tk_example(), CLAIMS_PAYLOAD, tk_s("")}, ok_out), CLAIMS_E_ARG);
+    CHECK_EQ_I64(t, call_with((claims_query_t){tk_example(), CLAIMS_PAYLOAD, {NULL, 0}}, ok_out), CLAIMS_E_ARG);
+    CHECK_EQ_I64(t, call_with((claims_query_t){tk_example(), CLAIMS_PAYLOAD, {NULL, 5}}, ok_out), CLAIMS_E_ARG);
+    CHECK_EQ_I64(t, claims_string(ok_query, null_scratch, ok_out), CLAIMS_E_ARG);
 }
 
 CTEST_SUITE("claims_string", {"member_is_found_in_the_payload", t_member_is_found_in_the_payload},

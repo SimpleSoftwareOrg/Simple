@@ -11,7 +11,7 @@ static posix_fs_t g_fs;
 static kit_rig_t g_rig;
 
 static ports_kfs_err_t open_at(const char *dir, uint16_t mode) {
-    return posix_fs_open(&g_fs, kf_sys(), &g_kf, dir, mode);
+    return posix_fs_open(&g_fs, kf_sys(), &g_kf, (posix_fs_dir_t){dir, mode});
 }
 
 static ports_kfs_err_t put_one(void) {
@@ -65,16 +65,23 @@ static void t_open_a_file_or_missing_parent_is_e_io(ctest_t *t) {
     posix_fs_close(&g_fs);
 }
 
-/* Fails call k of the open sequence `seq` for `dir` with -err; checks status, log and that the object is closed. */
-static void open_fault(ctest_t *t, const char *dir, unsigned k, int err, ports_kfs_err_t want, const char *log) {
+typedef struct open_fault_t {
+    const char *dir;
+    unsigned k;
+    int err;
+    ports_kfs_err_t want;
+    const char *log;
+} open_fault_t;
+
+static void open_fault(ctest_t *t, open_fault_t spec) {
     kf_init(&g_kf);
-    kf_fail(&g_kf, k, 1u, err);
-    CHECK_EQ_I64(t, open_at(dir, 0700u), want);
-    CHECK_EQ_STR(t, kf_log(&g_kf), log);
+    kf_fail(&g_kf, spec.k, 1u, spec.err);
+    CHECK_EQ_I64(t, open_at(spec.dir, 0700u), spec.want);
+    CHECK_EQ_STR(t, kf_log(&g_kf), spec.log);
     kf_log_reset(&g_kf);
     g_kf.fail_at = 0;
-    if (want != PORTS_KFS_OK) {
-        CHECK_EQ_I64(t, put_one(), PORTS_KFS_E_IO); /* closed: no seam call */
+    if (spec.want != PORTS_KFS_OK) {
+        CHECK_EQ_I64(t, put_one(), PORTS_KFS_E_IO);
         CHECK_EQ_STR(t, kf_log(&g_kf), "");
         CHECK(t, !g_kf.dir_open);
     } else {
@@ -84,20 +91,20 @@ static void open_fault(ctest_t *t, const char *dir, unsigned k, int err, ports_k
 }
 
 static void t_open_faults_at_open_dir(ctest_t *t) {
-    open_fault(t, "/fake", 1, EIO, PORTS_KFS_E_IO, "D");
-    open_fault(t, "/fake", 1, EACCES, PORTS_KFS_E_IO, "D");
-    open_fault(t, "/fake", 1, ENOSPC, PORTS_KFS_E_NO_SPACE, "D");
-    open_fault(t, "/fake", 1, EINTR, PORTS_KFS_OK, "DD");
-    open_fault(t, "/new", 1, EIO, PORTS_KFS_E_IO, "D"); /* only -ENOENT leads to a mkdir */
+    open_fault(t, (open_fault_t){"/fake", 1, EIO, PORTS_KFS_E_IO, "D"});
+    open_fault(t, (open_fault_t){"/fake", 1, EACCES, PORTS_KFS_E_IO, "D"});
+    open_fault(t, (open_fault_t){"/fake", 1, ENOSPC, PORTS_KFS_E_NO_SPACE, "D"});
+    open_fault(t, (open_fault_t){"/fake", 1, EINTR, PORTS_KFS_OK, "DD"});
+    open_fault(t, (open_fault_t){"/new", 1, EIO, PORTS_KFS_E_IO, "D"});
 }
 
 static void t_open_faults_at_mkdir_and_the_second_open(ctest_t *t) {
-    open_fault(t, "/new", 2, EIO, PORTS_KFS_E_IO, "DK");
-    open_fault(t, "/new", 2, ENOSPC, PORTS_KFS_E_NO_SPACE, "DK");
-    open_fault(t, "/new", 2, EDQUOT, PORTS_KFS_E_NO_SPACE, "DK");
-    open_fault(t, "/new", 2, EINTR, PORTS_KFS_OK, "DKKD");
-    open_fault(t, "/new", 3, EIO, PORTS_KFS_E_IO, "DKD");
-    open_fault(t, "/new", 3, EINTR, PORTS_KFS_OK, "DKDD");
+    open_fault(t, (open_fault_t){"/new", 2, EIO, PORTS_KFS_E_IO, "DK"});
+    open_fault(t, (open_fault_t){"/new", 2, ENOSPC, PORTS_KFS_E_NO_SPACE, "DK"});
+    open_fault(t, (open_fault_t){"/new", 2, EDQUOT, PORTS_KFS_E_NO_SPACE, "DK"});
+    open_fault(t, (open_fault_t){"/new", 2, EINTR, PORTS_KFS_OK, "DKKD"});
+    open_fault(t, (open_fault_t){"/new", 3, EIO, PORTS_KFS_E_IO, "DKD"});
+    open_fault(t, (open_fault_t){"/new", 3, EINTR, PORTS_KFS_OK, "DKDD"});
 }
 
 static void t_open_retries_interrupts_without_limit(ctest_t *t) {
@@ -178,7 +185,7 @@ static void t_two_objects_are_independent(ctest_t *t) {
     static posix_fs_t ofs;
     kit_rig_open(t, &g_rig);
     kf_init(&other);
-    CHECK_EQ_I64(t, posix_fs_open(&ofs, kf_sys(), &other, "/fake", 0700u), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, posix_fs_open(&ofs, kf_sys(), &other, (posix_fs_dir_t){"/fake", 0700u}), PORTS_KFS_OK);
     ports_kfs_t po = posix_fs_port(&ofs);
     CHECK_EQ_I64(t, po.ops->replace(po.ctx, NM("only-in-other"), "x", 1, 0600u), PORTS_KFS_OK);
     CHECK(t, kf_has(&other, "only-in-other"));

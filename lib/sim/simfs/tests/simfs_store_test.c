@@ -77,7 +77,7 @@ static bool big_rig(void) {
     memset(g_epresent, 0, sizeof g_epresent);
     memset(g_elen, 0, sizeof g_elen);
     g_bytes = b;
-    if (!simfs_init(&g_fs, g_big + FRONT, b, SNF, SCAP)) return false;
+    if (!simfs_init(&g_fs, (simfs_storage){g_big + FRONT, b}, SNF, SCAP)) return false;
     g_k = simfs_port(&g_fs);
     return true;
 }

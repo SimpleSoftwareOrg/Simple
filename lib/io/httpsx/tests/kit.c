@@ -88,7 +88,8 @@ httpsx_request_t kit_get(const char *host, const char *path)
 httpsx_rc_t kit_exchange(const httpsx_request_t *rq, size_t cap, httpsx_response_t *rs)
 {
     g_deadline = kit_now() + KIT_BUDGET;
-    return httpsx_exchange(&g_x, rq, g_deadline, g_body, cap, rs);
+    httpsx_call_t call = {.request = rq, .deadline_ms = g_deadline, .body = g_body, .cap = cap, .response = rs};
+    return httpsx_exchange_headers(&g_x, &call);
 }
 
 const char *kit_body(void)

@@ -35,6 +35,12 @@ __attribute__((warn_unused_result)) jsonrpc_rc_t jsonrpc_parse(core_arena_t *scr
 void jsonrpc_result_begin(json_writer_t *w, const jsonrpc_id_t *id);
 void jsonrpc_result_end(json_writer_t *w);
 
-void jsonrpc_error(json_writer_t *w, const jsonrpc_id_t *id, int32_t code, core_str_t message,
-                   const core_str_t *data_supported, size_t n_supported);
+typedef struct jsonrpc_err_t {
+    int32_t code;
+    core_str_t message;
+    const core_str_t *data_supported;
+    size_t n_supported;
+} jsonrpc_err_t;
+
+void jsonrpc_error(json_writer_t *w, const jsonrpc_id_t *id, jsonrpc_err_t err);
 #endif

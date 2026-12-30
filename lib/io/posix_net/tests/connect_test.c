@@ -19,11 +19,7 @@ static pnet_rc_t conn(const char *host, uint64_t deadline) {
     return pnet_connect(&P, kit_str(host), K_TOKEN_PORT, deadline);
 }
 
-static void t_init_validates_and_makes_no_seam_call(ctest_t *t) {
-    posix_net_kit_reset();
-    pnet_t p;
-    memset(&p, 0x77, sizeof p);
-    static pnet_sys_t h[9];
+static void init_incomplete_tables(pnet_sys_t *h) {
     for (size_t i = 0; i < 9; i++) {
         h[i] = k_sys;
     }
@@ -36,15 +32,23 @@ static void t_init_validates_and_makes_no_seam_call(ctest_t *t) {
     h[6].recv = NULL;
     h[7].close = NULL;
     h[8].now_ms = NULL;
+}
+
+static void t_init_validates_and_makes_no_seam_call(ctest_t *t) {
+    posix_net_kit_reset();
+    pnet_t p;
+    memset(&p, 0x77, sizeof p);
+    static pnet_sys_t h[9];
+    init_incomplete_tables(h);
     CHECK(t, !pnet_init(NULL, &k_sys, &k_token));
     CHECK(t, !pnet_init(&p, NULL, &k_token));
     for (size_t i = 0; i < 9; i++) {
         CHECK(t, !pnet_init(&p, &h[i], &k_token));
     }
     CHECK(t, !pnet_init_real(NULL));
-    CHECK_EQ_U64(t, ((unsigned char *)&p)[0], 0x77); /* untouched on failure */
+    CHECK_EQ_U64(t, ((unsigned char *)&p)[0], 0x77);
     CHECK(t, pnet_init(&p, &k_sys, &k_token));
-    CHECK(t, pnet_init(&p, &k_sys, NULL)); /* a NULL context is fine */
+    CHECK(t, pnet_init(&p, &k_sys, NULL));
     CHECK(t, pnet_init_real(&p));
     CHECK(t, sizeof(pnet_t) <= 64u);
     KIT_NOSEQ(t);

@@ -75,7 +75,7 @@ jsonrpc_rc_t jsonrpc_parse(core_arena_t *scratch, core_str_t body, jsonrpc_req_t
     }
     id_clear(&out->id);
     method_and_params_clear(out);
-    if (scratch == NULL || json_parse(scratch, body, &lim, &root, NULL) != JSON_OK) {
+    if (scratch == NULL || json_parse(scratch, body, &lim, (json_output_t){&root, NULL}) != JSON_OK) {
         return JSONRPC_PARSE_ERROR;
     }
     if (json_type(root) != JSON_OBJECT) {
@@ -128,16 +128,15 @@ static void write_data_supported(json_writer_t *w, const core_str_t *supported, 
     json_w_end_object(w);
 }
 
-void jsonrpc_error(json_writer_t *w, const jsonrpc_id_t *id, int32_t code, core_str_t message,
-                   const core_str_t *data_supported, size_t n_supported) {
+void jsonrpc_error(json_writer_t *w, const jsonrpc_id_t *id, jsonrpc_err_t err) {
     write_envelope_head(w, id);
     json_w_key(w, k_error);
     json_w_begin_object(w);
     json_w_key(w, k_code);
-    json_w_i64(w, (int64_t)code);
+    json_w_i64(w, (int64_t)err.code);
     json_w_key(w, k_message);
-    json_w_string(w, message);
-    write_data_supported(w, data_supported, n_supported);
+    json_w_string(w, err.message);
+    write_data_supported(w, err.data_supported, err.n_supported);
     json_w_end_object(w);
     json_w_end_object(w);
 }

@@ -65,7 +65,7 @@ static void foreign_enter(ctest_t *test) {
     CHECK(test, mkdtemp(foreign_case.dir) != NULL);
     CHECK_EQ_I64(test, chdir(foreign_case.dir), 0);
     CHECK_EQ_I64(test, mkdir("in", 0700u), 0);
-    CHECK_EQ_I64(test, posix_fs_open(&foreign_case.folder, &posix_fs_sys_libc, NULL, "in", 0700u), PORTS_KFS_OK);
+    CHECK_EQ_I64(test, posix_fs_open(&foreign_case.folder, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){"in", 0700u}), PORTS_KFS_OK);
     CHECK(test, foreign_write("secret.txt", foreign_secret));
     CHECK_EQ_I64(test, chdir("in"), 0);
     foreign_case.sys = posix_fs_foreign_libc;

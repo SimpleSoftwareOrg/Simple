@@ -109,7 +109,7 @@ static bool strip_action(mcpi_call_t *call, const json_value_t *args, const json
     if (!json_w_init(&writer, &buffer) || !write_without_action(&writer, frames, args)) {
         return false;
     }
-    return json_parse(call->scratch, core_buf_str(&buffer), NULL, stripped, NULL) == JSON_OK;
+    return json_parse(call->scratch, core_buf_str(&buffer), NULL, (json_output_t){stripped, NULL}) == JSON_OK;
 }
 
 static void run_action(mcpi_call_t *call, const mcp_family_t *family, const json_value_t *args) {

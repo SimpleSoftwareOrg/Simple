@@ -47,7 +47,7 @@ static ports_kfs_err_t kit_remove(void *context, core_str_t name) {
 
 ports_kfs_t measurekit_folder(void) {
     ports_kfs_t port;
-    require(simfs_init(&kit_files, kit_storage, sizeof kit_storage, KIT_FILES, KIT_BYTES));
+    require(simfs_init(&kit_files, (simfs_storage){kit_storage, sizeof kit_storage}, KIT_FILES, KIT_BYTES));
     port = simfs_port(&kit_files);
     kit_inner = port.ops;
     kit_ops = *port.ops;

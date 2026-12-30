@@ -219,7 +219,7 @@ static plis_rc_t pageserve_send_some(pageserve *driver, uint32_t index) {
     size_t taken = 0;
     plis_rc_t sent;
     if (leading) bytes = slot->lead + slot->lead_sent;
-    sent = plis_send(driver->config.listener, index, bytes, len, &taken);
+    sent = plis_send(driver->config.listener, index, (plis_bytes_t){bytes, len}, &taken);
     if (sent != PLIS_OK) return sent;
     if (taken == 0 || taken > len) return PLIS_NET;
     if (leading) {

@@ -42,7 +42,7 @@ static const json_value_t *require_parses_back(const core_buf_t *b, const json_w
     const json_value_t *root = NULL;
     require(json_w_done(w));
     require(core_arena_init(&back, g_back_mem, sizeof g_back_mem));
-    require(json_parse(&back, core_buf_str(b), NULL, &root, NULL) == JSON_OK);
+    require(json_parse(&back, core_buf_str(b), NULL, (json_output_t){&root, NULL}) == JSON_OK);
     require(json_type(root) == JSON_OBJECT && json_len(root) == 3);
     return root;
 }
@@ -53,7 +53,7 @@ static void require_error_echoes(const jsonrpc_id_t *id, jsonrpc_rc_t code, core
     const json_value_t *root;
     int64_t c = 0;
     require(core_buf_init(&b, g_out, sizeof g_out) && json_w_init(&w, &b));
-    jsonrpc_error(&w, id, (int32_t)code, method, &method, 1);
+    jsonrpc_error(&w, id, (jsonrpc_err_t){(int32_t)code, method, &method, 1});
     root = require_parses_back(&b, &w);
     require_same_id(json_obj_get(root, core_str_from_cstr("id")), id);
     require(json_get_i64(json_obj_get(json_obj_get(root, core_str_from_cstr("error")), core_str_from_cstr("code")), &c));

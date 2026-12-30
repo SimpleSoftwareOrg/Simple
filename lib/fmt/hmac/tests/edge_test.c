@@ -36,85 +36,91 @@ static void fill_key(void) {
     for (size_t i = 0; i < sizeof K; i++) K[i] = (uint8_t)(i * 7 + 1);
 }
 
-static void expect(ctest_t *t, const uint8_t *key, size_t kl, const uint8_t *msg, size_t ml, const char *hex) {
+typedef struct hmac_bytes_t {
+    const uint8_t *ptr;
+    size_t len;
+} hmac_bytes_t;
+
+static void expect(ctest_t *t, hmac_bytes_t key, hmac_bytes_t msg, const char *hex) {
     uint8_t want[32];
     unhex(hex, want);
     memset(OUT, 0x5A, sizeof OUT);
-    CHECK(t, hmac_sha256(key, kl, msg, ml, OUT));
+    CHECK(t, hmac_sha256(key.ptr, key.len, msg.ptr, msg.len, OUT));
     CHECK_EQ_MEM(t, OUT, 32, want, 32);
     CHECK(t, untouched(OUT + 32, sizeof OUT - 32, 0x5A));
 }
 
 static void t_empty_key_and_message(ctest_t *t) {
-    expect(t, NULL, 0, NULL, 0, EMPTY_EMPTY);
-    expect(t, K, 0, ABC, 0, EMPTY_EMPTY);
-    expect(t, NULL, 0, ABC, 3, EMPTY_KEY_ABC);
-    expect(t, K, 0, ABC, 3, EMPTY_KEY_ABC);
+    expect(t, (hmac_bytes_t){NULL, 0}, (hmac_bytes_t){NULL, 0}, EMPTY_EMPTY);
+    expect(t, (hmac_bytes_t){K, 0}, (hmac_bytes_t){ABC, 0}, EMPTY_EMPTY);
+    expect(t, (hmac_bytes_t){NULL, 0}, (hmac_bytes_t){ABC, 3}, EMPTY_KEY_ABC);
+    expect(t, (hmac_bytes_t){K, 0}, (hmac_bytes_t){ABC, 3}, EMPTY_KEY_ABC);
 }
 
 static void t_empty_message(ctest_t *t) {
     memset(K, 0x0b, 20);
-    expect(t, K, 20, NULL, 0, CASE1_EMPTY_MSG);
-    expect(t, K, 20, ABC, 0, CASE1_EMPTY_MSG);
+    expect(t, (hmac_bytes_t){K, 20}, (hmac_bytes_t){NULL, 0}, CASE1_EMPTY_MSG);
+    expect(t, (hmac_bytes_t){K, 20}, (hmac_bytes_t){ABC, 0}, CASE1_EMPTY_MSG);
 }
 
 static void t_key_63_64_65(ctest_t *t) {
     fill_key();
-    expect(t, K, 63, ABC, 3, K63_ABC);
-    expect(t, K, 64, ABC, 3, K64_ABC);
-    expect(t, K, 65, ABC, 3, K65_ABC);
+    expect(t, (hmac_bytes_t){K, 63}, (hmac_bytes_t){ABC, 3}, K63_ABC);
+    expect(t, (hmac_bytes_t){K, 64}, (hmac_bytes_t){ABC, 3}, K64_ABC);
+    expect(t, (hmac_bytes_t){K, 65}, (hmac_bytes_t){ABC, 3}, K65_ABC);
 }
 
 static void t_long_key_is_its_digest(ctest_t *t) {
     uint8_t d[32];
     fill_key();
     unhex(SHA256_K65, d);
-    expect(t, d, 32, ABC, 3, K65_ABC);
-    expect(t, K, 65, ABC, 3, K65_ABC);
+    expect(t, (hmac_bytes_t){d, 32}, (hmac_bytes_t){ABC, 3}, K65_ABC);
+    expect(t, (hmac_bytes_t){K, 65}, (hmac_bytes_t){ABC, 3}, K65_ABC);
 }
 
 static void t_zero_padding_of_short_key(ctest_t *t) {
     uint8_t z[64];
     memset(z, 0, sizeof z);
-    for (size_t n = 0; n <= 64; n++) expect(t, z, n, ABC, 3, EMPTY_KEY_ABC);
+    for (size_t n = 0; n <= 64; n++) expect(t, (hmac_bytes_t){z, n}, (hmac_bytes_t){ABC, 3}, EMPTY_KEY_ABC);
 }
 
 static void t_only_kl_key_bytes_read(ctest_t *t) {
     fill_key();
-    expect(t, K, 63, ABC, 3, K63_ABC); /* K[63] != 0 lies just past the key */
+    expect(t, (hmac_bytes_t){K, 63}, (hmac_bytes_t){ABC, 3}, K63_ABC);
     uint8_t k64[64];
     memcpy(k64, K, 64);
-    expect(t, k64, 64, ABC, 3, K64_ABC);
+    expect(t, (hmac_bytes_t){k64, 64}, (hmac_bytes_t){ABC, 3}, K64_ABC);
 }
 
 static void t_short_key_after_long_key(ctest_t *t) {
-    /* the key block of an earlier call leaves nothing behind */
     fill_key();
-    expect(t, K, 65, ABC, 3, K65_ABC);
-    expect(t, NULL, 0, ABC, 3, EMPTY_KEY_ABC);
-    expect(t, K, 64, ABC, 3, K64_ABC);
-    expect(t, K, 0, ABC, 3, EMPTY_KEY_ABC);
+    expect(t, (hmac_bytes_t){K, 65}, (hmac_bytes_t){ABC, 3}, K65_ABC);
+    expect(t, (hmac_bytes_t){NULL, 0}, (hmac_bytes_t){ABC, 3}, EMPTY_KEY_ABC);
+    expect(t, (hmac_bytes_t){K, 64}, (hmac_bytes_t){ABC, 3}, K64_ABC);
+    expect(t, (hmac_bytes_t){K, 0}, (hmac_bytes_t){ABC, 3}, EMPTY_KEY_ABC);
     memset(K, 0x0b, 20);
-    expect(t, K, 20, NULL, 0, CASE1_EMPTY_MSG);
+    expect(t, (hmac_bytes_t){K, 20}, (hmac_bytes_t){NULL, 0}, CASE1_EMPTY_MSG);
 }
 
 static void t_null_with_length_rejected_writes_nothing(ctest_t *t) {
+    static const struct {
+        hmac_bytes_t key;
+        hmac_bytes_t msg;
+    } cases[] = {
+        {{NULL, 1}, {ABC, 3}},
+        {{K, 4}, {NULL, 1}},
+        {{NULL, 65}, {ABC, 3}},
+        {{NULL, 2}, {NULL, 2}},
+        {{NULL, 1}, {NULL, 0}},
+        {{NULL, 0}, {NULL, 1}},
+        {{K, 0}, {NULL, 1}},
+    };
     fill_key();
     memset(OUT, 0xCC, sizeof OUT);
-    CHECK(t, !hmac_sha256(NULL, 1, ABC, 3, OUT));
-    CHECK(t, untouched(OUT, sizeof OUT, 0xCC));
-    CHECK(t, !hmac_sha256(K, 4, NULL, 1, OUT));
-    CHECK(t, untouched(OUT, sizeof OUT, 0xCC));
-    CHECK(t, !hmac_sha256(NULL, 65, ABC, 3, OUT));
-    CHECK(t, untouched(OUT, sizeof OUT, 0xCC));
-    CHECK(t, !hmac_sha256(NULL, 2, NULL, 2, OUT));
-    CHECK(t, untouched(OUT, sizeof OUT, 0xCC));
-    CHECK(t, !hmac_sha256(NULL, 1, NULL, 0, OUT));
-    CHECK(t, untouched(OUT, sizeof OUT, 0xCC));
-    CHECK(t, !hmac_sha256(NULL, 0, NULL, 1, OUT));
-    CHECK(t, untouched(OUT, sizeof OUT, 0xCC));
-    CHECK(t, !hmac_sha256(K, 0, NULL, 1, OUT));
-    CHECK(t, untouched(OUT, sizeof OUT, 0xCC));
+    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+        CHECK(t, !hmac_sha256(cases[i].key.ptr, cases[i].key.len, cases[i].msg.ptr, cases[i].msg.len, OUT));
+        CHECK(t, untouched(OUT, sizeof OUT, 0xCC));
+    }
 }
 
 static void t_null_out_rejected(ctest_t *t) {
@@ -122,7 +128,7 @@ static void t_null_out_rejected(ctest_t *t) {
     CHECK(t, !hmac_sha256(K, 4, ABC, 3, NULL));
     CHECK(t, !hmac_sha256(NULL, 0, NULL, 0, NULL));
     CHECK(t, !hmac_sha256(K, 65, ABC, 3, NULL));
-    expect(t, NULL, 0, ABC, 3, EMPTY_KEY_ABC);
+    expect(t, (hmac_bytes_t){NULL, 0}, (hmac_bytes_t){ABC, 3}, EMPTY_KEY_ABC);
 }
 
 static void t_output_independent_of_prefill(ctest_t *t) {

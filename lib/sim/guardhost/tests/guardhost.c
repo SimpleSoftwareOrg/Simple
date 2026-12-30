@@ -53,7 +53,7 @@ evplan_tables guardhost_tables(guardhost_room *place) {
 }
 
 bool guardhost_new(void) {
-    if (!simfs_init(&files, storage, sizeof storage, FILES, DATA_BYTES)) return false;
+    if (!simfs_init(&files, (simfs_storage){storage, sizeof storage}, FILES, DATA_BYTES)) return false;
     simclock_init(&time_now, 1);
     simclock_wall_set(&time_now, WALL_SECONDS, 0);
     simrng_seed(&numbers, SEED);

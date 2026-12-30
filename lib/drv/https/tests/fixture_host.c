@@ -104,9 +104,9 @@ static void default_kinds(void) {
 
 static void reset_all(void) {
     memset(&room, 0, sizeof room);
-    testfit_sure(simfs_init(&https_fx_event_fs, event_storage, sizeof event_storage, EVENT_FILES, EVENT_DATA_BYTES));
-    testfit_sure(simfs_init(&https_fx_blob_fs, blob_storage, sizeof blob_storage, BLOB_FILES, BLOB_DATA_BYTES));
-    testfit_sure(simfs_init(&secret_fs, secret_storage, sizeof secret_storage, SECRET_FILES, SECRET_DATA_BYTES));
+    testfit_sure(simfs_init(&https_fx_event_fs, (simfs_storage){event_storage, sizeof event_storage}, EVENT_FILES, EVENT_DATA_BYTES));
+    testfit_sure(simfs_init(&https_fx_blob_fs, (simfs_storage){blob_storage, sizeof blob_storage}, BLOB_FILES, BLOB_DATA_BYTES));
+    testfit_sure(simfs_init(&secret_fs, (simfs_storage){secret_storage, sizeof secret_storage}, SECRET_FILES, SECRET_DATA_BYTES));
     simclock_init(&https_fx_clock, FX_CLOCK_START_MS);
     simclock_wall_set(&https_fx_clock, FX_WALL_SECONDS, 0);
     simrng_seed(&rng, RANDOM_SEED);

@@ -55,27 +55,28 @@ static size_t compose(const uint8_t *data, size_t size) {
     return n + rest;
 }
 
-static void require_prefix_agrees(const char *bytes, size_t len, size_t max_body, httpsrv_rc_t rc, size_t used) {
-    size_t half = len / 2;
+static void require_prefix_agrees(const httpsrv_input_t *input, httpsrv_rc_t rc, size_t used) {
+    size_t half = input->len / 2;
     size_t prefix_used = SIZE_MAX;
-    memcpy(g_prefix, bytes, half);
-    httpsrv_rc_t prefix_rc = httpsrv_parse(g_prefix, half, max_body, &g_prefix_req, &prefix_used);
+    httpsrv_input_t prefix_input = {g_prefix, half, input->max_body};
+    memcpy(g_prefix, input->bytes, half);
+    httpsrv_rc_t prefix_rc = httpsrv_parse(&prefix_input, &g_prefix_req, &prefix_used);
     require(prefix_rc == HTTPSRV_NEED_MORE || prefix_rc == rc);
     require(prefix_rc != HTTPSRV_DONE || prefix_used == used);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
-    if (size < 3) {
-        return 0;
-    }
+    if (size < 3) return 0;
     size_t max_body = (size_t)data[1] | ((size_t)data[2] << 8);
     size_t len = compose(data, size);
+    httpsrv_input_t input = {g_buf, len, max_body};
+    httpsrv_input_t snapshot = {g_input, len, max_body};
     memcpy(g_buf, g_input, len);
     size_t consumed = SIZE_MAX;
-    httpsrv_rc_t rc = httpsrv_parse(g_buf, len, max_body, &g_req, &consumed);
+    httpsrv_rc_t rc = httpsrv_parse(&input, &g_req, &consumed);
     require(consumed <= len);
     require(rc >= HTTPSRV_NEED_MORE && rc <= HTTPSRV_VERSION);
-    require_prefix_agrees(g_input, len, max_body, rc, consumed);
+    require_prefix_agrees(&snapshot, rc, consumed);
     if (rc != HTTPSRV_DONE) {
         require(consumed == 0 && memcmp(g_buf, g_input, len) == 0);
         return 0;

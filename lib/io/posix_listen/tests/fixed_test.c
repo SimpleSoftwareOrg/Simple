@@ -56,10 +56,10 @@ static plis_rc_t accept_wait(plis_t *p, uint32_t *conn) {
     return rc;
 }
 
-static plis_rc_t recv_wait(plis_t *p, uint32_t conn, void *buf, size_t cap, size_t *n) {
+static plis_rc_t recv_wait(plis_t *p, uint32_t conn, plis_room_t room, size_t *n) {
     plis_rc_t rc = PLIS_AGAIN;
     for (int i = 0; i < TRIES && rc == PLIS_AGAIN; i++) {
-        rc = plis_recv(p, conn, buf, cap, n);
+        rc = plis_recv(p, conn, room, n);
         if (rc == PLIS_AGAIN) {
             (void)poll(NULL, 0, 1);
         }
@@ -116,11 +116,11 @@ static void t_fixed_port_with_real_sockets(ctest_t *t) {
     CHECK_EQ_I64(t, write(cl, "ping", 4), 4);
     unsigned char b[8];
     size_t n = 0;
-    CHECK_EQ_I64(t, recv_wait(&p, c, b, sizeof b, &n), PLIS_OK);
+    CHECK_EQ_I64(t, recv_wait(&p, c, (plis_room_t){b, sizeof b}, &n), PLIS_OK);
     CHECK_EQ_U64(t, n, 4);
     CHECK_EQ_MEM(t, b, 4, "ping", 4);
     size_t sent = 0;
-    CHECK_EQ_I64(t, plis_send(&p, c, "pong", 4, &sent), PLIS_OK);
+    CHECK_EQ_I64(t, plis_send(&p, c, (plis_bytes_t){"pong", 4}, &sent), PLIS_OK);
     CHECK_EQ_U64(t, sent, 4);
     CHECK(t, client_read(cl, b, 4));
     CHECK_EQ_MEM(t, b, 4, "pong", 4);
@@ -142,7 +142,7 @@ static void t_relisten_on_the_same_port_after_a_served_connection(ctest_t *t) {
     CHECK_EQ_I64(t, write(cl, "x", 1), 1);
     unsigned char b[2];
     size_t n = 0;
-    CHECK_EQ_I64(t, recv_wait(&p, c, b, sizeof b, &n), PLIS_OK);
+    CHECK_EQ_I64(t, recv_wait(&p, c, (plis_room_t){b, sizeof b}, &n), PLIS_OK);
     CHECK_EQ_I64(t, plis_close(&p), PLIS_OK); /* the server closes first: its side goes to TIME_WAIT */
     CHECK_EQ_I64(t, read(cl, b, 1), 0);
     close(cl);

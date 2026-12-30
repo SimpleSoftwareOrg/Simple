@@ -1,6 +1,6 @@
 #include "lib/view/pagediff/src/pagediff_internal.h"
 
-enum { INNER_MARK_BYTES = sizeof "[]." - 1 };
+enum { INNER_MARK_BYTES = sizeof "[]." - 1, SEARCH_HALVES = 2 };
 
 static const char *const setting_names[] = {
     "area",
@@ -104,7 +104,7 @@ static bool table_is_setting(core_str_t key) {
     size_t low = 0;
     size_t high = setting_count;
     while (low < high) {
-        size_t middle = low + (high - low) / 2;
+        size_t middle = low + (high - low) / SEARCH_HALVES;
         int32_t compared = pagediff_order(key, pagediff_text_of(setting_names[middle]));
         if (compared == 0) return true;
         if (compared < 0) {

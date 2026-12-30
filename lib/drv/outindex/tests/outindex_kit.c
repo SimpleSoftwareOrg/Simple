@@ -83,7 +83,7 @@ void outkit_reset(void) {
     memset(locks, 0, sizeof locks);
     memset(strangers, 0, sizeof strangers);
     for (size_t process = 0; process < OUTKIT_PROCESSES; process++) indexes[process].ready = false;
-    testfit_sure(simfs_init(&disk, storage, sizeof storage, OUTKIT_FILES, OUTKIT_CONTENT));
+    testfit_sure(simfs_init(&disk, (simfs_storage){storage, sizeof storage}, OUTKIT_FILES, OUTKIT_CONTENT));
 }
 
 outindex_rc outkit_open(size_t process) {

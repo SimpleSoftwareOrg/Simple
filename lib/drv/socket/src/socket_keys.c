@@ -65,7 +65,7 @@ bool sock_keys_hold(sock *driver, uint32_t index, edge_rc result, uint32_t len) 
 
 static sock_aside listen_aside(sock *driver, uint32_t index) {
     size_t got = 0;
-    plis_rc_t received = plis_recv(driver->config.listener, index, driver->event, sizeof driver->event, &got);
+    plis_rc_t received = plis_recv(driver->config.listener, index, (plis_room_t){driver->event, sizeof driver->event}, &got);
     if (received == PLIS_AGAIN) return SOCK_ASIDE_QUIET;
     if (received != PLIS_OK || got > sizeof driver->event) return SOCK_ASIDE_GONE;
     memset(driver->event, 0, got);

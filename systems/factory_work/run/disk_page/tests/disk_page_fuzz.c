@@ -94,7 +94,7 @@ static void dpf_check_page(const disk_words_view *view) {
     disk_page_put(&writer, view, &words_buf);
     dpf_require(json_w_done(&writer));
     dpf_require(!core_buf_overflow(&words_buf));
-    dpf_require(json_parse(&arena, core_buf_str(&json_buf), NULL, &root, &err_off) == JSON_OK);
+    dpf_require(json_parse(&arena, core_buf_str(&json_buf), NULL, (json_output_t){&root, &err_off}) == JSON_OK);
     dpf_require(dpf_check_value(root) <= DISK_PAGE_BYTES);
     (void)disk_page_free(&btn_buf, view);
     dpf_require(!core_buf_overflow(&btn_buf));

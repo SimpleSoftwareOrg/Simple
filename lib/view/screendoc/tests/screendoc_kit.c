@@ -279,7 +279,7 @@ screendoc_feed screendoc_kit_feed(const char *data) {
     screendoc_feed feed = {0};
     core_arena_t arena;
     if (!core_arena_init(&arena, kit_data_arena, sizeof kit_data_arena)) return feed;
-    if (json_parse(&arena, core_str_from_cstr(data), NULL, &feed.data, NULL) != JSON_OK) return feed;
+    if (json_parse(&arena, core_str_from_cstr(data), NULL, (json_output_t){&feed.data, NULL}) != JSON_OK) return feed;
     memset(feed.rows, SCREENDOC_ROWS_MAX, sizeof feed.rows);
     return feed;
 }

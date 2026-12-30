@@ -61,7 +61,7 @@ static const json_value_t *viewer_rows(const char *source) {
     if (!core_arena_init(&arena, bytes, sizeof bytes)) return NULL;
     while (core_str_split_once(rest, core_str_from_cstr("\n"), &line, &rest)) {
         const json_value_t *root = NULL;
-        if (json_parse(&arena, line, &limits, &root, NULL) != JSON_OK) return NULL;
+        if (json_parse(&arena, line, &limits, (json_output_t){&root, NULL}) != JSON_OK) return NULL;
         const json_value_t *data = json_obj_get(json_obj_get(root, core_str_from_cstr("updateDataModel")), core_str_from_cstr("value"));
         const json_value_t *rows = json_obj_get(json_obj_get(data, core_str_from_cstr(source)), core_str_from_cstr("rows"));
         if (rows != NULL) return rows;

@@ -131,8 +131,8 @@ static bool desk_root_open_place(void *context, uint8_t place, core_str_t path, 
     zpath[path.len] = '\0';
     slot = place >= DESK_ROOT_PLACE_GUEST ? desk_root_guest_slot(prod, place, &sys) : desk_root_fs_slot(prod, place, &sys);
     posix_fs_close(slot);
-    if (posix_fs_open(slot, sys, NULL, zpath,
-                      place == DESK_ROOT_PLACE_MEDIA ? DESK_ROOT_MEDIA_DIR_MODE : DESK_ROOT_DIR_MODE) != PORTS_KFS_OK) {
+    posix_fs_dir_t dir = {zpath, place == DESK_ROOT_PLACE_MEDIA ? DESK_ROOT_MEDIA_DIR_MODE : DESK_ROOT_DIR_MODE};
+    if (posix_fs_open(slot, sys, NULL, dir) != PORTS_KFS_OK) {
         return false;
     }
     *out_files = posix_fs_port(slot);

@@ -33,7 +33,7 @@ static const json_value_t *parse_back(ctest_t *t) {
     const json_value_t *root = NULL;
     CHECK(t, json_w_done(&g_w));
     CHECK(t, core_arena_init(&g_back, g_back_mem, sizeof g_back_mem));
-    CHECK_EQ_I64(t, json_parse(&g_back, core_buf_str(&g_buf), NULL, &root, NULL), JSON_OK);
+    CHECK_EQ_I64(t, json_parse(&g_back, core_buf_str(&g_buf), NULL, (json_output_t){&root, NULL}), JSON_OK);
     return root;
 }
 
@@ -83,7 +83,7 @@ static const json_value_t *check_error(ctest_t *t, const jsonrpc_id_t *id, int32
 
 static void echo_error_and_check(ctest_t *t, const jsonrpc_id_t *id) {
     CHECK(t, fresh_writer(sizeof g_out));
-    jsonrpc_error(&g_w, id, JSONRPC_INVALID_REQUEST, str("Invalid Request"), NULL, 0);
+    jsonrpc_error(&g_w, id, (jsonrpc_err_t){JSONRPC_INVALID_REQUEST, str("Invalid Request"), NULL, 0});
     (void)check_error(t, id, JSONRPC_INVALID_REQUEST, str("Invalid Request"));
 }
 
@@ -132,7 +132,7 @@ static void t_null_id_error_has_the_exact_bytes(ctest_t *t) {
     static const char want[] = "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32700,\"message\":\"Parse error\"}}";
     core_str_t got;
     CHECK(t, fresh_writer(sizeof g_out));
-    jsonrpc_error(&g_w, NULL, JSONRPC_PARSE_ERROR, str("Parse error"), NULL, 0);
+    jsonrpc_error(&g_w, NULL, (jsonrpc_err_t){JSONRPC_PARSE_ERROR, str("Parse error"), NULL, 0});
     got = core_buf_str(&g_buf);
     CHECK_EQ_MEM(t, got.ptr, got.len, want, sizeof want - 1u);
     (void)check_error(t, NULL, JSONRPC_PARSE_ERROR, str("Parse error"));
@@ -145,11 +145,11 @@ static void t_error_codes_and_messages_round_trip(ctest_t *t) {
     core_str_t msg = str("bad \"thing\"\\\n\xc3\xa9");
     for (size_t k = 0; k < sizeof codes / sizeof codes[0]; k++) {
         CHECK(t, fresh_writer(sizeof g_out));
-        jsonrpc_error(&g_w, &id, codes[k], msg, NULL, 0);
+        jsonrpc_error(&g_w, &id, (jsonrpc_err_t){codes[k], msg, NULL, 0});
         (void)check_error(t, &id, codes[k], msg);
     }
     CHECK(t, fresh_writer(sizeof g_out));
-    jsonrpc_error(&g_w, &id, -1, bytes(NULL, 0), NULL, 0);
+    jsonrpc_error(&g_w, &id, (jsonrpc_err_t){-1, bytes(NULL, 0), NULL, 0});
     (void)check_error(t, &id, -1, bytes(NULL, 0));
 }
 
@@ -158,7 +158,7 @@ static void t_data_supported_lists_every_version_in_order(ctest_t *t) {
     jsonrpc_id_t id = str_id(str("v"));
     const json_value_t *err, *data, *list;
     CHECK(t, fresh_writer(sizeof g_out));
-    jsonrpc_error(&g_w, &id, -32022, str("Unsupported protocol version"), sup, 4);
+    jsonrpc_error(&g_w, &id, (jsonrpc_err_t){-32022, str("Unsupported protocol version"), sup, 4});
     err = check_error(t, &id, -32022, str("Unsupported protocol version"));
     CHECK_EQ_U64(t, json_len(err), 3);
     CHECK(t, core_str_eq(json_key_at(err, 2), str("data")));
@@ -178,7 +178,7 @@ static void t_data_supported_single_entry(ctest_t *t) {
     jsonrpc_id_t id = int_id(1);
     const json_value_t *list;
     CHECK(t, fresh_writer(sizeof g_out));
-    jsonrpc_error(&g_w, &id, -32022, str("m"), sup, 1);
+    jsonrpc_error(&g_w, &id, (jsonrpc_err_t){-32022, str("m"), sup, 1});
     list = json_obj_get(json_obj_get(check_error(t, &id, -32022, str("m")), str("data")), str("supported"));
     CHECK_EQ_U64(t, json_len(list), 1);
     check_str_value(t, json_at(list, 0), sup[0]);
@@ -189,12 +189,12 @@ static void t_no_list_or_empty_list_writes_no_data(ctest_t *t) {
     jsonrpc_id_t id = int_id(2);
     const json_value_t *err;
     CHECK(t, fresh_writer(sizeof g_out));
-    jsonrpc_error(&g_w, &id, -32600, str("m"), NULL, 3);
+    jsonrpc_error(&g_w, &id, (jsonrpc_err_t){-32600, str("m"), NULL, 3});
     err = check_error(t, &id, -32600, str("m"));
     CHECK_EQ_U64(t, json_len(err), 2);
     CHECK(t, json_obj_get(err, str("data")) == NULL);
     CHECK(t, fresh_writer(sizeof g_out));
-    jsonrpc_error(&g_w, &id, -32600, str("m"), sup, 0);
+    jsonrpc_error(&g_w, &id, (jsonrpc_err_t){-32600, str("m"), sup, 0});
     err = check_error(t, &id, -32600, str("m"));
     CHECK_EQ_U64(t, json_len(err), 2);
 }
@@ -206,7 +206,7 @@ static void t_error_with_data_has_the_exact_bytes(ctest_t *t) {
     jsonrpc_id_t id = str_id(str("a\"b"));
     core_str_t got;
     CHECK(t, fresh_writer(sizeof g_out));
-    jsonrpc_error(&g_w, &id, -32022, str("m"), sup, 2);
+    jsonrpc_error(&g_w, &id, (jsonrpc_err_t){-32022, str("m"), sup, 2});
     got = core_buf_str(&g_buf);
     CHECK_EQ_MEM(t, got.ptr, got.len, want, sizeof want - 1u);
 }
@@ -268,7 +268,7 @@ static void t_responses_can_be_array_elements(ctest_t *t) {
     const json_value_t *root;
     CHECK(t, fresh_writer(sizeof g_out));
     json_w_begin_array(&g_w);
-    jsonrpc_error(&g_w, &a, -32601, str("Method not found"), NULL, 0);
+    jsonrpc_error(&g_w, &a, (jsonrpc_err_t){-32601, str("Method not found"), NULL, 0});
     jsonrpc_result_begin(&g_w, &b);
     json_w_u64(&g_w, 3);
     jsonrpc_result_end(&g_w);
@@ -283,10 +283,10 @@ static void t_writing_where_no_value_is_allowed_fails_the_writer(ctest_t *t) {
     jsonrpc_id_t id = int_id(1);
     CHECK(t, fresh_writer(sizeof g_out));
     json_w_begin_object(&g_w);
-    jsonrpc_error(&g_w, &id, -1, str("m"), NULL, 0);
+    jsonrpc_error(&g_w, &id, (jsonrpc_err_t){-1, str("m"), NULL, 0});
     CHECK(t, !json_w_ok(&g_w));
     CHECK(t, fresh_writer(sizeof g_out));
-    jsonrpc_error(&g_w, &id, -1, str("m"), NULL, 0);
+    jsonrpc_error(&g_w, &id, (jsonrpc_err_t){-1, str("m"), NULL, 0});
     CHECK(t, json_w_done(&g_w));
     jsonrpc_result_begin(&g_w, &id);
     CHECK(t, !json_w_ok(&g_w));
@@ -296,25 +296,25 @@ static void t_invalid_utf8_in_message_or_list_fails_the_writer(ctest_t *t) {
     const core_str_t sup[] = {str("ok"), str("\xc3\x28")};
     jsonrpc_id_t id = int_id(1);
     CHECK(t, fresh_writer(sizeof g_out));
-    jsonrpc_error(&g_w, &id, -1, str("\xff"), NULL, 0);
+    jsonrpc_error(&g_w, &id, (jsonrpc_err_t){-1, str("\xff"), NULL, 0});
     CHECK(t, !json_w_ok(&g_w));
     CHECK(t, fresh_writer(sizeof g_out));
-    jsonrpc_error(&g_w, &id, -1, str("m"), sup, 2);
+    jsonrpc_error(&g_w, &id, (jsonrpc_err_t){-1, str("m"), sup, 2});
     CHECK(t, !json_w_ok(&g_w));
     CHECK(t, fresh_writer(sizeof g_out));
-    jsonrpc_error(&g_w, &id, -1, bytes(NULL, 2), NULL, 0);
+    jsonrpc_error(&g_w, &id, (jsonrpc_err_t){-1, bytes(NULL, 2), NULL, 0});
     CHECK(t, !json_w_ok(&g_w));
 }
 
 static void t_null_or_failed_writer_writes_nothing(ctest_t *t) {
     jsonrpc_id_t id = int_id(1);
-    jsonrpc_error(NULL, &id, -1, str("m"), NULL, 0);
+    jsonrpc_error(NULL, &id, (jsonrpc_err_t){-1, str("m"), NULL, 0});
     jsonrpc_result_begin(NULL, &id);
     jsonrpc_result_end(NULL);
     CHECK(t, !json_w_ok(NULL));
     CHECK(t, core_buf_init(&g_buf, g_out, sizeof g_out));
     CHECK(t, !json_w_init(&g_w, NULL));
-    jsonrpc_error(&g_w, &id, -1, str("m"), NULL, 0);
+    jsonrpc_error(&g_w, &id, (jsonrpc_err_t){-1, str("m"), NULL, 0});
     CHECK(t, !json_w_ok(&g_w));
     CHECK_EQ_U64(t, core_buf_len(&g_buf), 0);
 }

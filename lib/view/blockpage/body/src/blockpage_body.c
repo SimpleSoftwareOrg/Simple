@@ -41,7 +41,7 @@ static bool blockpage_body_part(const json_value_t *parts, const json_value_t *p
 }
 
 static bool blockpage_body_read(blockpage_body_out *out, core_str_t text, const json_value_t **into) {
-    json_err_t end = json_parse(out->arena, text, NULL, into, NULL);
+    json_err_t end = json_parse(out->arena, text, NULL, (json_output_t){into, NULL});
     out->full = out->full || end == JSON_E_LIMIT || end == JSON_E_NOMEM;
     return end == JSON_OK;
 }

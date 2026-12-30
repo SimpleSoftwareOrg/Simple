@@ -43,7 +43,7 @@ static bool rig(uint32_t nf, size_t cap) {
     if (b == 0 || b > STORE_MAX) return false;
     memset(g_raw, GB, sizeof g_raw);
     g_bytes = b;
-    ok = simfs_init(&g_fs, g_raw + GUARD, b, nf, cap);
+    ok = simfs_init(&g_fs, (simfs_storage){g_raw + GUARD, b}, nf, cap);
     g_k = simfs_port(&g_fs);
     return ok;
 }
@@ -387,7 +387,7 @@ static void t_init_disarms(ctest_t *t) {
     CHECK(t, base_fs());
     CHECK(t, arm(SIMFS_FAULT_FSYNC_IO, 1));
     CHECK(t, arm(SIMFS_FAULT_NO_SPACE, 0));
-    CHECK(t, simfs_init(&g_fs, g_raw + GUARD, g_bytes, NF, CAP));
+    CHECK(t, simfs_init(&g_fs, (simfs_storage){g_raw + GUARD, g_bytes}, NF, CAP));
     CHECK_EQ_I64(t, put("n", "1"), E_OK);
     want_snap(t, "n=1;");
 }

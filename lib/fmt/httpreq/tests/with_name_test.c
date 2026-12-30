@@ -23,29 +23,30 @@ static const char g_tokset[] = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUV
 
 static bool in_set(const char *set, unsigned c) { return c != 0 && strchr(set, (int)c) != NULL; }
 
-/* One call, "pre" already in the buffer. */
-static http_status_t call(core_str_t prod, core_str_t ver, const http_field_t *f, size_t n) {
+static http_status_t call(const http_get_options_t *options) {
     (void)core_buf_init(&g_b, g_store, sizeof g_store);
     core_buf_put(&g_b, "pre", 3);
-    return http_request_write_with(&g_b, &g_url, prod, ver, f, n);
+    return http_request_write_with(&g_b, &g_url, options);
 }
 
-/* Expects "pre" + the request whose product part is `ua` ("p/v") and field part is `fields`. */
-static void ok_req(ctest_t *t, core_str_t prod, core_str_t ver, const http_field_t *f, size_t n, const char *ua,
-                   const char *fields) {
+static void ok_req(ctest_t *t, const http_get_options_t *options, const char *ua, const char *fields) {
     int w = snprintf(g_want, sizeof g_want, "pre%s%s\r\n%s%s", PRE, ua, fields, POST);
-    CHECK_EQ_I64(t, call(prod, ver, f, n), HTTP_OK);
+    CHECK_EQ_I64(t, call(options), HTTP_OK);
     CHECK_EQ_U64(t, core_buf_len(&g_b), (size_t)w);
     CHECK_EQ_STR(t, core_buf_cstr(&g_b), g_want);
     CHECK(t, !core_buf_overflow(&g_b));
 }
 
-static void bad_req(ctest_t *t, core_str_t prod, core_str_t ver, const http_field_t *f, size_t n) {
-    CHECK_EQ_I64(t, call(prod, ver, f, n), HTTP_E_INVALID);
+static void bad_req(ctest_t *t, const http_get_options_t *options) {
+    CHECK_EQ_I64(t, call(options), HTTP_E_INVALID);
     CHECK_EQ_STR(t, core_buf_cstr(&g_b), "pre");
     CHECK_EQ_U64(t, core_buf_len(&g_b), 3);
     CHECK(t, !core_buf_overflow(&g_b));
 }
+
+#define CALL_OPTS(p, v, f, n) call(&(http_get_options_t){(p), (v), (f), (n)})
+#define OK_REQ(t, p, v, f, n, ua, fields) ok_req((t), &(http_get_options_t){(p), (v), (f), (n)}, (ua), (fields))
+#define BAD_REQ(t, p, v, f, n) bad_req((t), &(http_get_options_t){(p), (v), (f), (n)})
 
 static void ok_name(ctest_t *t, core_str_t name) {
     http_field_t f;
@@ -53,7 +54,7 @@ static void ok_name(ctest_t *t, core_str_t name) {
     f.name = name;
     f.value = LIT("v");
     w = snprintf(g_want, sizeof g_want, "pre%sp/v\r\n%.*s: v\r\n%s", PRE, (int)name.len, name.ptr, POST);
-    CHECK_EQ_I64(t, call(LIT("p"), LIT("v"), &f, 1), HTTP_OK);
+    CHECK_EQ_I64(t, CALL_OPTS(LIT("p"), LIT("v"), &f, 1), HTTP_OK);
     CHECK_EQ_U64(t, core_buf_len(&g_b), (size_t)w);
     CHECK_EQ_STR(t, core_buf_cstr(&g_b), g_want);
 }
@@ -62,10 +63,9 @@ static void bad_name(ctest_t *t, core_str_t name) {
     http_field_t f;
     f.name = name;
     f.value = LIT("v");
-    bad_req(t, LIT("p"), LIT("v"), &f, 1);
+    BAD_REQ(t, LIT("p"), LIT("v"), &f, 1);
 }
 
-/* product and version share one rule: 1..64 bytes (0/1/64/65), checked in both positions. */
 static void t_product_version_length(ctest_t *t) {
     size_t n;
     memset(g_big, 'a', sizeof g_big);
@@ -74,17 +74,16 @@ static void t_product_version_length(ctest_t *t) {
         char ua[160];
         if (n >= 1 && n <= 64) {
             (void)snprintf(ua, sizeof ua, "%.*s/v", (int)n, g_big);
-            ok_req(t, s, LIT("v"), NULL, 0, ua, "");
+            OK_REQ(t, s, LIT("v"), NULL, 0, ua, "");
             (void)snprintf(ua, sizeof ua, "p/%.*s", (int)n, g_big);
-            ok_req(t, LIT("p"), s, NULL, 0, ua, "");
+            OK_REQ(t, LIT("p"), s, NULL, 0, ua, "");
         } else {
-            bad_req(t, s, LIT("v"), NULL, 0);
-            bad_req(t, LIT("p"), s, NULL, 0);
+            BAD_REQ(t, s, LIT("v"), NULL, 0);
+            BAD_REQ(t, LIT("p"), s, NULL, 0);
         }
     }
 }
 
-/* Every byte 0..255 alone and in the middle of a longer product/version: accepted iff in [A-Za-z0-9._+-]. */
 static void t_product_version_bytes(ctest_t *t) {
     unsigned c;
     for (c = 0; c < 256; c++) {
@@ -96,33 +95,33 @@ static void t_product_version_bytes(ctest_t *t) {
         s5 = (core_str_t){mid, 5};
         if (in_set(g_prodset, c)) {
             (void)snprintf(ua, sizeof ua, "%c/v", (int)c);
-            ok_req(t, s1, LIT("v"), NULL, 0, ua, "");
+            OK_REQ(t, s1, LIT("v"), NULL, 0, ua, "");
             (void)snprintf(ua, sizeof ua, "p/%c", (int)c);
-            ok_req(t, LIT("p"), s1, NULL, 0, ua, "");
+            OK_REQ(t, LIT("p"), s1, NULL, 0, ua, "");
             (void)snprintf(ua, sizeof ua, "ab%ccd/v", (int)c);
-            ok_req(t, s5, LIT("v"), NULL, 0, ua, "");
+            OK_REQ(t, s5, LIT("v"), NULL, 0, ua, "");
         } else {
-            bad_req(t, s1, LIT("v"), NULL, 0);
-            bad_req(t, LIT("p"), s1, NULL, 0);
-            bad_req(t, s5, LIT("v"), NULL, 0);
-            bad_req(t, LIT("p"), s5, NULL, 0);
+            BAD_REQ(t, s1, LIT("v"), NULL, 0);
+            BAD_REQ(t, LIT("p"), s1, NULL, 0);
+            BAD_REQ(t, s5, LIT("v"), NULL, 0);
+            BAD_REQ(t, LIT("p"), s5, NULL, 0);
         }
     }
 }
 
-/* CR/LF/NUL/DEL/0x1F/SP/HTAB at the first, middle and last position of product and version. */
 static void t_product_version_control_positions(ctest_t *t) {
     static const char bad[] = {'\r', '\n', '\0', '\x7f', '\x1f', ' ', '\t'};
     size_t i, pos;
     for (i = 0; i < sizeof bad; i++) {
         for (pos = 0; pos < 5; pos++) {
             char s[5] = {'a', 'b', 'c', 'd', 'e'};
+            core_str_t slice = {s, 5};
             s[pos] = bad[i];
-            bad_req(t, (core_str_t){s, 5}, LIT("v"), NULL, 0);
-            bad_req(t, LIT("p"), (core_str_t){s, 5}, NULL, 0);
+            BAD_REQ(t, slice, LIT("v"), NULL, 0);
+            BAD_REQ(t, LIT("p"), slice, NULL, 0);
         }
     }
-    ok_req(t, LIT("abcde"), LIT("abcde"), NULL, 0, "abcde/abcde", "");
+    OK_REQ(t, LIT("abcde"), LIT("abcde"), NULL, 0, "abcde/abcde", "");
 }
 
 static void t_name_length(ctest_t *t) {
@@ -169,33 +168,37 @@ static void t_name_control_and_colon(ctest_t *t) {
     ok_name(t, LIT("X-Abc"));
 }
 
-/* Each refused name in lower, upper, mixed and first-letter case; neighbours (shorter, longer, prefixed) pass. */
+static void check_reserved_case(ctest_t *t, const char *name) {
+    size_t n = strlen(name);
+    char variants[4][32];
+    char longer[40], prefixed[40];
+    size_t k;
+    for (k = 0; k < n; k++) {
+        char c = name[k];
+        char lo = (c >= 'A' && c <= 'Z') ? (char)(c + 32) : c;
+        char up = (c >= 'a' && c <= 'z') ? (char)(c - 32) : c;
+        variants[0][k] = lo;
+        variants[1][k] = up;
+        variants[2][k] = (k % 2 == 0) ? lo : up;
+        variants[3][k] = (k % 2 == 0) ? up : lo;
+    }
+    bad_name(t, (core_str_t){name, n});
+    for (k = 0; k < 4; k++) {
+        bad_name(t, (core_str_t){variants[k], n});
+    }
+    (void)snprintf(longer, sizeof longer, "%sX", name);
+    (void)snprintf(prefixed, sizeof prefixed, "X%s", name);
+    ok_name(t, (core_str_t){longer, n + 1});
+    ok_name(t, (core_str_t){prefixed, n + 1});
+    ok_name(t, (core_str_t){name, n - 1});
+}
+
 static void t_reserved_names(ctest_t *t) {
     static const char *const names[6] = {"Host", "User-Agent", "Accept", "Connection", "Content-Length",
                                          "Transfer-Encoding"};
-    size_t i, k;
+    size_t i;
     for (i = 0; i < 6; i++) {
-        size_t n = strlen(names[i]);
-        char v[4][32];
-        for (k = 0; k < n; k++) {
-            char c = names[i][k];
-            char lo = (c >= 'A' && c <= 'Z') ? (char)(c + 32) : c;
-            char up = (c >= 'a' && c <= 'z') ? (char)(c - 32) : c;
-            v[0][k] = lo;
-            v[1][k] = up;
-            v[2][k] = (k % 2 == 0) ? lo : up;
-            v[3][k] = (k % 2 == 0) ? up : lo;
-        }
-        bad_name(t, (core_str_t){names[i], n});
-        for (k = 0; k < 4; k++) bad_name(t, (core_str_t){v[k], n});
-        {
-            char longer[40], prefixed[40];
-            (void)snprintf(longer, sizeof longer, "%sX", names[i]);
-            (void)snprintf(prefixed, sizeof prefixed, "X%s", names[i]);
-            ok_name(t, (core_str_t){longer, n + 1});
-            ok_name(t, (core_str_t){prefixed, n + 1});
-            ok_name(t, (core_str_t){names[i], n - 1});
-        }
+        check_reserved_case(t, names[i]);
     }
     ok_name(t, LIT("Accept-Language"));
     ok_name(t, LIT("Authorization"));
@@ -203,21 +206,20 @@ static void t_reserved_names(ctest_t *t) {
     ok_name(t, LIT("Transfer-Encodin"));
 }
 
-/* A bad field anywhere in a full list of 8 refuses the whole request and appends nothing; the clean list passes. */
 static void t_bad_field_any_position(ctest_t *t) {
     static const char *const nm[8] = {"F0", "F1", "F2", "F3", "F4", "F5", "F6", "F7"};
     static const char *const badn[3] = {"Host", "F:", ""};
-    http_field_t f[8];
+    static http_field_t f[8];
     size_t pos, k, b;
     for (k = 0; k < 8; k++) f[k] = (http_field_t){{nm[k], 2}, {"v", 1}};
-    CHECK_EQ_I64(t, call(LIT("p"), LIT("v"), f, 8), HTTP_OK);
+    CHECK_EQ_I64(t, CALL_OPTS(LIT("p"), LIT("v"), f, 8), HTTP_OK);
     for (pos = 0; pos < 8; pos++) {
         for (b = 0; b < 3; b++) {
             http_field_t save = f[pos];
             f[pos].name = (core_str_t){badn[b], strlen(badn[b])};
-            bad_req(t, LIT("p"), LIT("v"), f, 8);
+            BAD_REQ(t, LIT("p"), LIT("v"), f, 8);
             f[pos] = save;
-            CHECK_EQ_I64(t, call(LIT("p"), LIT("v"), f, 8), HTTP_OK); /* the control: the clean list passes */
+            CHECK_EQ_I64(t, CALL_OPTS(LIT("p"), LIT("v"), f, 8), HTTP_OK);
         }
     }
 }

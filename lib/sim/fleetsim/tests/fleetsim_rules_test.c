@@ -122,11 +122,43 @@ static void t_a_no_of_a_node_reaches_the_head_and_the_job_starts_anew(ctest_t *t
     CHECK_EQ_U64(test, fleetkit_world.jobs[0].results, 1);
 }
 
+static bool fail_end_rename(uint16_t host) {
+    return simfs_fault(&fleetkit_world.fleet.machines[host].disk, &(simfs_fault_t){SIMFS_FAULT_RENAME_IO, 1});
+}
+
+static void t_a_failed_end_file_write_is_counted(ctest_t *test) {
+    fleetsim *fleet = &fleetkit_world.fleet;
+    CHECK(test, fleetkit_open(SEED, 2) && fleetkit_run(5) && fleetkit_ask(WORK_MS, START_MS) && fleetkit_run(4));
+    CHECK_EQ_U64(test, fleetkit_begun(), 1);
+    CHECK_EQ_U64(test, fleetkit_world.tries[0].ended, 0);
+    CHECK(test, fail_end_rename(1));
+    CHECK(test, fleetkit_run(10));
+    CHECK_EQ_U64(test, fleetkit_world.tries[0].ended, 1);
+    CHECK_EQ_U64(test, fleet->lost_ends, 1);
+    CHECK_EQ_U64(test, fleet->stops, 0);
+}
+
+static void t_a_refused_send_from_the_head_is_counted(ctest_t *test) {
+    fleetsim *fleet = &fleetkit_world.fleet;
+    const nodework_want bad = {.key = {.seq = 1, .cluster = FLEETKIT_CLUSTER, .epoch = NODEBOOK_EPOCH},
+                               .node = 2, .verb = NODEWORK_STOP};
+    evhost_delivery delivery;
+    CHECK(test, fleetkit_open(SEED, 2) && fleetkit_run(1));
+    delivery = (evhost_delivery){.system = fleet->setup.kinds.system,
+                                 .head = {.kind = fleet->setup.kinds.want, .len = sizeof bad},
+                                 .payload = (const unsigned char *)&bad};
+    CHECK_EQ_U64(test, fleet->refused_sends, 0);
+    CHECK(test, fleet->head.core.config.outlet.deliver(&fleet->head.core.config.outlet, &delivery));
+    CHECK_EQ_U64(test, fleet->refused_sends, 1);
+}
+
 CTEST_SUITE("fleetsim_rules",
     {"a_head_whose_disk_dies_while_it_opens_starts_again", t_a_head_whose_disk_dies_while_it_opens_starts_again},
     {"a_node_whose_disk_dies_while_it_opens_counts_and_starts_again", t_a_node_whose_disk_dies_while_it_opens_counts_and_starts_again},
     {"a_node_stops_when_its_disk_dies_in_its_own_write_or_a_box_s", t_a_node_stops_when_its_disk_dies_in_its_own_write_or_a_box_s},
     {"a_node_stops_when_one_write_of_its_own_fails", t_a_node_stops_when_one_write_of_its_own_fails},
+    {"a_failed_end_file_write_is_counted", t_a_failed_end_file_write_is_counted},
+    {"a_refused_send_from_the_head_is_counted", t_a_refused_send_from_the_head_is_counted},
     {"a_frame_for_a_process_that_is_down_is_lost", t_a_frame_for_a_process_that_is_down_is_lost},
     {"a_stalled_machine_takes_no_frame_and_has_no_turn", t_a_stalled_machine_takes_no_frame_and_has_no_turn},
     {"a_round_goes_frames_boxes_nodes_head", t_a_round_goes_frames_boxes_nodes_head},

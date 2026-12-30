@@ -56,6 +56,8 @@ typedef struct view_match_pick {
     rules_item item;
     rules_plan plan;
     planner_outcome outcome;
+    uint8_t fits;
+    uint8_t reserved[3];
 } view_match_pick;
 
 typedef struct view_match_scratch {

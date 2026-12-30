@@ -43,104 +43,111 @@ static unsigned char g_piece[4096];
 
 static unsigned char pat(uint64_t i) { return (unsigned char)((i * 7u + 3u) & 0xffu); }
 
-/* Feeds head[0..hl), then `total` pattern bytes in pieces of `step`; counts and verifies BODY data. */
-static uint64_t stream_body(ctest_t *t, const char *head, size_t hl, uint64_t total, size_t step, int *saw_end) {
-    core_str_t in = {head, hl};
+typedef struct stream_spec_t {
+    core_str_t head;
+    uint64_t total;
+    size_t step;
+} stream_spec_t;
+
+static core_str_t next_pattern_slice(uint64_t *fed, uint64_t total, size_t step) {
+    size_t n = step;
+    size_t k;
+    if (n > total - *fed) {
+        n = (size_t)(total - *fed);
+    }
+    for (k = 0; k < n; k++) {
+        g_piece[k] = pat(*fed + k);
+    }
+    *fed += n;
+    return (core_str_t){(const char *)g_piece, n};
+}
+
+static bool check_pattern_data(core_str_t data, uint64_t *got) {
+    size_t k;
+    bool bad = false;
+    for (k = 0; k < data.len; k++) {
+        bad = bad || (unsigned char)data.ptr[k] != pat(*got + k);
+    }
+    *got += data.len;
+    return bad;
+}
+
+static void check_stream_ended(ctest_t *t, unsigned guard, bool bad) {
+    CHECK(t, guard < 8000000u);
+    CHECK(t, !bad);
+}
+
+static uint64_t stream_body(ctest_t *t, const stream_spec_t *spec, int *saw_end) {
+    core_str_t in = spec->head;
     http_event_t ev;
     uint64_t got = 0, fed = 0;
     unsigned guard = 0;
     bool bad = false;
     *saw_end = 0;
     CHECK(t, http_parser_init(&g_p));
-    for (;;) {
+    while (guard++ < 8000000u) {
         http_status_t rc = http_parser_next(&g_p, &in, &ev);
-        size_t k;
         if (rc != HTTP_OK) {
             CHECK_EQ_I64(t, rc, HTTP_OK);
             return got;
         }
         if (ev.kind == HTTP_EV_BODY) {
-            for (k = 0; k < ev.data.len; k++) {
-                bad = bad || (unsigned char)ev.data.ptr[k] != pat(got + k);
-            }
-            got += ev.data.len;
+            bad = check_pattern_data(ev.data, &got) || bad;
         } else if (ev.kind == HTTP_EV_END) {
             *saw_end = 1;
             break;
         } else if (ev.kind == HTTP_EV_NONE) {
-            size_t n = step;
-            if (fed >= total) {
+            if (fed >= spec->total) {
                 break;
             }
-            if (n > total - fed) {
-                n = (size_t)(total - fed);
-            }
-            for (k = 0; k < n; k++) {
-                g_piece[k] = pat(fed + k);
-            }
-            fed += n;
-            in = (core_str_t){(const char *)g_piece, n};
-        }
-        if (++guard > 8000000u) {
-            CHECK(t, 0);
-            break;
+            in = next_pattern_slice(&fed, spec->total, spec->step);
         }
     }
-    CHECK(t, !bad);
+    check_stream_ended(t, guard, bad);
     return got;
 }
 
 static void t_stream_content_length(ctest_t *t) {
     static const char head[] = HEAD "Content-Length: 3145728\r\n\r\n";
+    stream_spec_t s1 = {LIT(head), 3145728u, sizeof g_piece};
+    stream_spec_t s2 = {LIT(head), 3145728u, 1000};
     int end;
-    uint64_t got = stream_body(t, head, sizeof head - 1, 3145728u, sizeof g_piece, &end);
-    CHECK_EQ_U64(t, got, 3145728u);
+    CHECK_EQ_U64(t, stream_body(t, &s1, &end), 3145728u);
     CHECK_EQ_I64(t, end, 1);
-    got = stream_body(t, head, sizeof head - 1, 3145728u, 1000, &end);
-    CHECK_EQ_U64(t, got, 3145728u);
+    CHECK_EQ_U64(t, stream_body(t, &s2, &end), 3145728u);
     CHECK_EQ_I64(t, end, 1);
 }
 
 static void t_stream_byte_wise(ctest_t *t) {
     static const char head[] = HEAD "Content-Length: 300000\r\n\r\n";
+    stream_spec_t spec = {LIT(head), 300000u, 1};
     int end;
-    uint64_t got = stream_body(t, head, sizeof head - 1, 300000u, 1, &end);
-    CHECK_EQ_U64(t, got, 300000u);
+    CHECK_EQ_U64(t, stream_body(t, &spec, &end), 300000u);
     CHECK_EQ_I64(t, end, 1);
 }
 
 static void t_stream_huge_declared_length(ctest_t *t) {
-    /* a length near 2^64 must not wrap or be rejected, and must not end early */
     static const char head[] = HEAD "Content-Length: 18446744073709551615\r\n\r\n";
+    static const char head2[] = HEAD "Content-Length: 4294967296\r\n\r\n";
+    stream_spec_t s1 = {LIT(head), 1048576u, sizeof g_piece};
+    stream_spec_t s2 = {LIT(head2), 1048576u, sizeof g_piece};
     int end;
-    uint64_t got = stream_body(t, head, sizeof head - 1, 1048576u, sizeof g_piece, &end);
-    CHECK_EQ_U64(t, got, 1048576u);
+    CHECK_EQ_U64(t, stream_body(t, &s1, &end), 1048576u);
     CHECK_EQ_I64(t, end, 0);
-    {
-        static const char head2[] = HEAD "Content-Length: 4294967296\r\n\r\n";
-        got = stream_body(t, head2, sizeof head2 - 1, 1048576u, sizeof g_piece, &end);
-        CHECK_EQ_U64(t, got, 1048576u);
-        CHECK_EQ_I64(t, end, 0);
-    }
+    CHECK_EQ_U64(t, stream_body(t, &s2, &end), 1048576u);
+    CHECK_EQ_I64(t, end, 0);
 }
 
 static void t_stream_close(ctest_t *t) {
     static const char head[] = HEAD "\r\n";
+    stream_spec_t spec = {LIT(head), 2097152u, sizeof g_piece};
     int end;
-    uint64_t got = stream_body(t, head, sizeof head - 1, 2097152u, sizeof g_piece, &end);
-    CHECK_EQ_U64(t, got, 2097152u);
-    CHECK_EQ_I64(t, end, 0); /* only http_parser_eof ends a read-until-close body */
+    CHECK_EQ_U64(t, stream_body(t, &spec, &end), 2097152u);
+    CHECK_EQ_I64(t, end, 0);
 }
 
-/* A chunked body of `chunks` chunks of 1024 bytes, delivered in pieces of `step`. */
-static void chunked_stream(ctest_t *t, size_t chunks, size_t step) {
-    static const char head[] = HEAD TE "\r\n";
-    core_str_t in = {head, sizeof head - 1};
-    http_event_t ev;
-    uint64_t got = 0;
-    size_t sent = 0, off = 0, total, k;
-    bool bad = false, ended = false;
-    unsigned guard = 0;
+static size_t build_chunked_message(ctest_t *t, size_t chunks) {
+    size_t k;
     reset();
     for (k = 0; k < chunks; k++) {
         m_str("400\r\n");
@@ -149,36 +156,78 @@ static void chunked_stream(ctest_t *t, size_t chunks, size_t step) {
     }
     m_str("0\r\n\r\n");
     CHECK(t, !g_over);
-    total = g_len;
+    return g_len;
+}
+
+static bool check_fill_byte(core_str_t data, uint64_t *got) {
+    size_t k;
+    bool bad = false;
+    for (k = 0; k < data.len; k++) {
+        bad = bad || data.ptr[k] != 'p';
+    }
+    *got += data.len;
+    return bad;
+}
+
+typedef struct chunk_feed_t {
+    size_t total;
+    size_t step;
+    size_t off;
+    size_t sent;
+} chunk_feed_t;
+
+static bool next_chunk_slice(chunk_feed_t *feed, core_str_t *in) {
+    size_t n = feed->step < feed->total - feed->off ? feed->step : feed->total - feed->off;
+    if (n == 0) {
+        return false;
+    }
+    *in = (core_str_t){g_msg + feed->off, n};
+    feed->off += n;
+    feed->sent++;
+    return true;
+}
+
+typedef struct chunk_state_t {
+    chunk_feed_t feed;
+    core_str_t in;
+    uint64_t got;
+    bool bad;
+    bool ended;
+} chunk_state_t;
+
+static bool step_chunked_event(const http_event_t *ev, chunk_state_t *state) {
+    if (ev->kind == HTTP_EV_BODY) {
+        state->bad = state->bad || check_fill_byte(ev->data, &state->got);
+        return true;
+    }
+    if (ev->kind == HTTP_EV_END) {
+        state->ended = true;
+        return false;
+    }
+    if (ev->kind == HTTP_EV_NONE) {
+        return next_chunk_slice(&state->feed, &state->in);
+    }
+    return true;
+}
+
+static void chunked_stream(ctest_t *t, size_t chunks, size_t step) {
+    static const char head[] = HEAD TE "\r\n";
+    chunk_state_t state = {{build_chunked_message(t, chunks), step, 0, 0}, {head, sizeof head - 1}, 0, false, false};
+    http_event_t ev;
+    unsigned guard = 0;
     CHECK(t, http_parser_init(&g_p));
     while (guard++ < 4000000u) {
-        http_status_t rc = http_parser_next(&g_p, &in, &ev);
+        http_status_t rc = http_parser_next(&g_p, &state.in, &ev);
         if (rc != HTTP_OK) {
             CHECK_EQ_I64(t, rc, HTTP_OK);
             return;
         }
-        if (ev.kind == HTTP_EV_BODY) {
-            for (k = 0; k < ev.data.len; k++) {
-                bad = bad || ev.data.ptr[k] != 'p';
-            }
-            got += ev.data.len;
-        } else if (ev.kind == HTTP_EV_END) {
-            ended = true;
+        if (!step_chunked_event(&ev, &state)) {
             break;
-        } else if (ev.kind == HTTP_EV_NONE) {
-            size_t n = step < total - off ? step : total - off;
-            if (n == 0) {
-                break;
-            }
-            in = (core_str_t){g_msg + off, n};
-            off += n;
-            sent++;
         }
     }
-    CHECK(t, sent > 0);
-    CHECK(t, !bad);
-    CHECK(t, ended);
-    CHECK_EQ_U64(t, got, (uint64_t)chunks * 1024u);
+    CHECK(t, state.feed.sent > 0 && !state.bad && state.ended);
+    CHECK_EQ_U64(t, state.got, (uint64_t)chunks * 1024u);
 }
 
 static void t_stream_chunked(ctest_t *t) {

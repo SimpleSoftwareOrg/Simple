@@ -24,7 +24,8 @@ static void add_repeated(char c, size_t n) {
 }
 
 static httpsrv_rc_t parse_len(size_t len, size_t max_body) {
-    return httpsrv_parse(g_buf, len, max_body, &g_req, &g_used);
+    httpsrv_input_t input = {g_buf, len, max_body};
+    return httpsrv_parse(&input, &g_req, &g_used);
 }
 
 static void build_head_of_size(size_t head_size) {

@@ -84,7 +84,7 @@ static bool rows_values_fit(pageblocks *look, rows_text_kept *kept) {
     size_t mark = core_arena_mark(&look->arena);
     size_t place = 0;
     limits.max_elements = PAGEBLOCKS_VALUES_MAX;
-    json_err_t error = json_parse(&look->arena, (core_str_t){.ptr = kept->place, .len = kept->used + 1}, &limits, &rows, &place);
+    json_err_t error = json_parse(&look->arena, (core_str_t){.ptr = kept->place, .len = kept->used + 1}, &limits, (json_output_t){&rows, &place});
     if (!core_arena_reset_to(&look->arena, mark) || (error != JSON_OK && error != JSON_E_LIMIT)) kept->broken = true;
     if (error == JSON_OK) return true;
     while (kept->rows > 0 && kept->ends[kept->rows - 1] > place) kept->rows--;
