@@ -66,6 +66,7 @@ static void t_an_address_in_the_root_keeps_the_old_file(ctest_t *test) {
                               {&memory->hooks, "the hooks driver"},
                               {&memory->keys, "the key page driver"},
                               {&memory->pages, "the pages driver"},
+                              {&memory->times, "the request times"},
                               {&memory->access.kept, "the access table"},
                               {&memory->wiring, "the wiring"},
                               {&memory->hosting.application, "the settings of the event host"},

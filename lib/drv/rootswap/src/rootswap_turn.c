@@ -41,10 +41,6 @@ static int32_t begin_drain(rootswap *swap) {
     return drain(swap);
 }
 
-static bool may_drain(rootswap *swap) {
-    return !loop_of(swap)->work_left && root_calm(swap->running.memory);
-}
-
 static int32_t fold(rootswap *swap) {
     uint64_t now = rootswap_now(swap);
     evhost_behind behind;
@@ -53,7 +49,7 @@ static int32_t fold(rootswap *swap) {
     }
     if (now >= swap->give_up_ms) return rootswap_refuse_for(swap, "no quiet moment for the new application", EVHOST_OK);
     drvloop_hurry(loop_of(swap), behind.bytes > 0);
-    if (behind.bytes > 0 || now < swap->again_ms || !may_drain(swap)) return ROOT_GOING;
+    if (behind.bytes > 0 || now < swap->again_ms || !root_calm(swap->running.memory)) return ROOT_GOING;
     return begin_drain(swap);
 }
 
@@ -63,8 +59,7 @@ static bool is_wanted_back(const rootswap *swap) {
 }
 
 static int32_t wait_for_ready(rootswap *swap) {
-    bool ready = swap->running.memory->ready_said && !loop_of(swap)->work_left;
-    if (ready || rootswap_now(swap) >= swap->until_ms) return rootswap_open(swap);
+    if (swap->running.memory->ready_said || rootswap_now(swap) >= swap->until_ms) return rootswap_open(swap);
     if (is_wanted_back(swap)) return rootswap_back(swap, true);
     return ROOT_GOING;
 }

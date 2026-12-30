@@ -53,7 +53,7 @@ void root_ready_check(const root_crew *crew) {
     root_memory *memory = crew->memory;
     ready_tables tables;
     uint64_t now;
-    if (!memory->listening || memory->ready_said) return;
+    if (!memory->listening || memory->ready_said || evhost_searching(&memory->host)) return;
     now = crew->world->mono.ops->now_ms(crew->world->mono.ctx);
     if (memory->ready_late && now < memory->ready_look_ms) return;
     tables = tables_of(memory);

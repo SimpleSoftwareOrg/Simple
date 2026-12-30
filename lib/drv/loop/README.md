@@ -38,8 +38,9 @@ enum `DRVLOOP_RUN_STEPS` added after the first enum, `drvloop_config` and `drvlo
    - `accept`: false while any driver's `busy` is true, asked right before this turn (J8);
    - `low_space`: the loop's `low_space` as the previous turn left it (step 4).
 3. **A bounded run.** `evhost_run` with an `evhost_ran`, again while it answers `EVHOST_OK` and the steps of this
-   turn are below `DRVLOOP_RUN_STEPS` (64). `work_left` is set when the run stopped at the bound (`host_rc`
-   `EVHOST_OK`), and cleared when it stopped at `EVHOST_IDLE` or `EVHOST_LOW_SPACE`. Any other result stops the loop
+   turn are below `DRVLOOP_RUN_STEPS` (64). A run that answers `EVHOST_OK` with 0 steps has used up its budget on a search in
+   the event file: it ends the turn too, so the drivers get theirs before the search goes on. `work_left` is set when the run stopped
+   at the bound or in a search (`host_rc` `EVHOST_OK`), and cleared when it stopped at `EVHOST_IDLE` or `EVHOST_LOW_SPACE`. Any other result stops the loop
    with `DRVLOOP_HOST`; `host_rc` keeps the last result.
 4. **Low space.** The loop reads the host's figures with `evhost_space_read` (the reading taken at the start of the
    last `evhost_run`, the one every push of the next turn is checked against). `low_space` is true when the run

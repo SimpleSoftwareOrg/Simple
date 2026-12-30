@@ -133,12 +133,14 @@ static bool turn_drivers(drvloop *loop) {
 
 static evhost_rc run_bounded(drvloop *loop) {
     uint32_t steps = 0;
+    bool searching;
     evhost_rc result;
     do {
         evhost_ran ran;
         result = evhost_run(loop->config.host, &ran);
         steps += ran.steps;
-    } while (result == EVHOST_OK && steps < DRVLOOP_RUN_STEPS);
+        searching = ran.steps == 0;
+    } while (result == EVHOST_OK && !searching && steps < DRVLOOP_RUN_STEPS);
     loop->work_left = result == EVHOST_OK;
     return result;
 }
