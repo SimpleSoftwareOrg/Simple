@@ -248,7 +248,7 @@ static void t_the_start_line_counts_the_declared_rows(ctest_t *test) {
     char text[128] = "";
     club_counts(NULL, text, sizeof text);
     CHECK_EQ_MEM(test, text, sizeof start - 1u, start, sizeof start - 1u);
-    CHECK(test, strstr(text, " of 131072") != NULL);
+    CHECK(test, strstr(text, " of 196608") != NULL);
     CHECK_EQ_U64(test, club_tools(), 238);
 }
 

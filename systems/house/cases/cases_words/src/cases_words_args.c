@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/str.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "systems/house/cases/cases_words/cases_words.h"
@@ -59,14 +60,14 @@ bool cases_words_text_holds(core_str_t text, bool long_text) {
 
 static args_field id_field(const char *name) {
     for (size_t index = 0; index < sizeof id_fields / sizeof id_fields[0]; index++) {
-        if (strcmp(name, id_fields[index].name) == 0) return id_fields[index];
+        if (core_str_same(name, id_fields[index].name)) return id_fields[index];
     }
     return case_field;
 }
 
 static const args_field *day_field(const char *name) {
     for (size_t index = 0; index < sizeof day_fields / sizeof day_fields[0]; index++) {
-        if (strcmp(name, day_fields[index].name) == 0) return &day_fields[index];
+        if (core_str_same(name, day_fields[index].name)) return &day_fields[index];
     }
     return &day_fields[0];
 }
@@ -131,6 +132,6 @@ args_rc cases_words_text(args_reader *reader, const cases_words_text_rule *rule,
 
 args_rc cases_words_flag(args_reader *reader, const char *name, bool *value) {
     args_field field = {.name = name, .wrong = "related must be true or false"};
-    if (strcmp(name, "done") == 0) field.wrong = "done must be true or false";
+    if (core_str_same(name, "done")) field.wrong = "done must be true or false";
     return args_bool(reader, &field, value);
 }

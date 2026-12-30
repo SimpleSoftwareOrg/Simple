@@ -1,7 +1,6 @@
 #include <stdbool.h>
 #include <stdint.h>
-#include <string.h>
-
+#include "lib/base/core/str.h"
 #include "lib/view/argday/argday.h"
 #include "lib/view/argpick/argpick.h"
 #include "systems/venue/staff/ask_labour/src/ask_labour_glue.h"
@@ -37,7 +36,7 @@ _Static_assert(ASK_LABOUR_OFFSET_MAX == 8192, "the offset text says 8192");
 
 static const args_field *ask_labour_named(const args_field *fields, size_t count, const char *name) {
     for (size_t index = 0; index < count; index++) {
-        if (strcmp(fields[index].name, name) == 0) return &fields[index];
+        if (core_str_same(fields[index].name, name)) return &fields[index];
     }
     return NULL;
 }

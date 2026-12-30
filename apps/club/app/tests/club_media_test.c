@@ -131,7 +131,7 @@ static uint32_t stored_file(void) {
 static uint32_t fate(void) {
     static unsigned char hash[UPLOAD_HASH_BYTES];
     memset(hash, 'h', sizeof hash);
-    return house_media_fate(NULL, hash);
+    return house_media_fate(&house_system, hash);
 }
 
 static void t_a_file_goes_from_the_upload_to_the_erase_and_replays(ctest_t *test) {
