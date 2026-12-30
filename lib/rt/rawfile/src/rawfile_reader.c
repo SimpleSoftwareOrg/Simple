@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/rt/rawfile/src/rawfile_internal.h"
 
 static rawfile_walk_state walk_to(rawfile_reader *reader, uint64_t end) {
@@ -17,7 +18,7 @@ static void keep_walk(rawfile_reader *reader, const rawfile_walk_state *walk) {
 
 static void keep_place(rawfile_reader *reader, const rawfile_walk_state *walk) {
     const unsigned char *commit = rawfile_walk_bytes(walk) - RAWFILE_COMMIT_BYTES;
-    reader->place = (rawfile_place){walk->start - RAWFILE_COMMIT_BYTES, walk->number, rawfile_load32(commit)};
+    reader->place = (rawfile_place){walk->start - RAWFILE_COMMIT_BYTES, walk->number, core_load_le32(commit)};
 }
 
 rawfile_rc rawfile_reader_open(rawfile_reader *reader, rawfile *file, const rawfile_open_args *args) {
