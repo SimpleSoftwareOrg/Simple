@@ -97,7 +97,7 @@ void cases_ask_get(const cases_ask_run *run) {
     get_shown shown = {.run = run, .owner = run->caller.role == HOUSE_ROLE_OWNER};
     rows_reply reply = {.fill = fill_case, .subject = &shown};
     cases_ask_known(run, get_keys, GET_KEYS);
-    (void)cases_words_id(run->reader, "case", true, &case_id);
+    case_id = cases_words_id(run->reader, "case", true);
     shown.found = cases_ask_case(run, case_id, &ask);
     if (shown.found != NULL && !cases_keep_text_of(run->facts.text, shown.found, &shown.texts)) {
         cases_ask_limit(run, "Failed: the texts of this case were not kept; nothing was shown.");

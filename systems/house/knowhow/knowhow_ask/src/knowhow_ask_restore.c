@@ -28,7 +28,9 @@ static const knowhow_keep_version *restorable(const knowhow_ask_run *run, const 
     uint32_t number = 0;
     uint32_t next = 0;
     const knowhow_keep_version *version = NULL;
-    if (article == NULL || knowhow_ask_id(run->reader, "version", true, &number) != ARGS_GIVEN) return NULL;
+    if (article == NULL) return NULL;
+    number = knowhow_ask_id(run->reader, "version", true);
+    if (number == 0u) return NULL;
     version = knowhow_keep_version_of(article, number);
     if (version == NULL) {
         knowhow_ask_fail_number(run->reader, "Not found: article ", article->article,
@@ -38,7 +40,7 @@ static const knowhow_keep_version *restorable(const knowhow_ask_run *run, const 
     } else if (version->stored != KNOWHOW_KEEP_STORED) {
         args_fail(run->reader, "Refused: the text of that version was not stored, so it cannot be restored; nothing was changed.");
     } else if (knowhow_ask_next_version(run, article, &next)) {
-        (void)knowhow_ask_room(run, article->article, knowhow_keep_total(version->sizes));
+        knowhow_ask_room(run, article->article, knowhow_keep_total(version->sizes));
     }
     return args_failing(run->reader) ? NULL : version;
 }
@@ -48,7 +50,7 @@ void knowhow_ask_restore(const knowhow_ask_run *run) {
     const knowhow_keep_article *article = NULL;
     const knowhow_keep_version *version = NULL;
     knowhow_version_wanted wanted;
-    (void)knowhow_ask_id(run->reader, "article", true, &number);
+    number = knowhow_ask_id(run->reader, "article", true);
     article = knowhow_ask_article(run, number, HOUSE_KNOWHOW_RESTORE);
     if (article != NULL) knowhow_ask_known(run, restore_keys, RESTORE_KEYS);
     version = restorable(run, article);

@@ -33,8 +33,6 @@ typedef struct outcome_draft {
     bool day_given;
     bool from_given;
     bool until_given;
-    bool authority_given;
-    bool reference_given;
 } outcome_draft;
 
 static void read_outcome(const cases_ask_run *run, outcome_draft *draft) {
@@ -48,9 +46,9 @@ static void read_outcome(const cases_ask_run *run, outcome_draft *draft) {
     draft->from_given = cases_words_day(run->reader, "from", &draft->event.ban_from) == ARGS_GIVEN;
     draft->until_given = cases_words_day(run->reader, "until", &draft->event.ban_to) == ARGS_GIVEN;
     draft->event.ban_scope = cases_words_pick(run->reader, &scope_choice);
-    (void)cases_words_text(run->reader, &series_rule, &draft->series);
-    draft->authority_given = cases_words_text(run->reader, &authority_rule, &draft->authority) == ARGS_GIVEN;
-    draft->reference_given = cases_words_text(run->reader, &reference_rule, &draft->reference) == ARGS_GIVEN;
+    draft->series = cases_words_text(run->reader, &series_rule);
+    draft->authority = cases_words_text(run->reader, &authority_rule);
+    draft->reference = cases_words_text(run->reader, &reference_rule);
 }
 
 static void keep_ban(outcome_draft *draft, const cases_file_outcome *found) {
@@ -113,8 +111,8 @@ static void keep_texts(const cases_ask_run *run, outcome_draft *draft, const cas
     core_str_t old = {0};
     if (found != NULL) old = cases_file_outcome_text(run->facts.actions, found);
     if (old.ptr == NULL || old.len < found->authority_bytes) return;
-    if (!draft->authority_given) draft->authority = (core_str_t){.ptr = old.ptr, .len = found->authority_bytes};
-    if (draft->reference_given) return;
+    if (draft->authority.ptr == NULL) draft->authority = (core_str_t){.ptr = old.ptr, .len = found->authority_bytes};
+    if (draft->reference.ptr != NULL) return;
     draft->reference = (core_str_t){.ptr = old.ptr + found->authority_bytes, .len = old.len - found->authority_bytes};
 }
 
@@ -159,10 +157,10 @@ void cases_ask_set_outcome(const cases_ask_run *run) {
     cases_ask_record record = {.kind = CASES_OUTCOME_SET, .fixed = &draft.event};
     rows_reply reply = {.fill = fill_recorded, .subject = &draft};
     cases_ask_known(run, outcome_keys, OUTCOME_KEYS);
-    (void)cases_words_id(run->reader, "case", true, &draft.event.case_id);
-    (void)cases_words_id(run->reader, "profile", true, &draft.event.profile);
+    draft.event.case_id = cases_words_id(run->reader, "case", true);
+    draft.event.profile = cases_words_id(run->reader, "profile", true);
     read_outcome(run, &draft);
-    (void)cases_ask_case(run, draft.event.case_id, &ask);
+    cases_ask_check_case(run, draft.event.case_id, &ask);
     check_link(run, &draft);
     keep_old(run, &draft);
     check_ban(run, &draft);

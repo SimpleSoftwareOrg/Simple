@@ -30,9 +30,9 @@ typedef struct person_draft {
 static void read_texts(const cases_ask_run *run, person_draft *draft) {
     cases_words_text_rule alias = alias_rule;
     if (draft->found != NULL) alias.missing = NULL;
-    (void)cases_words_text(run->reader, &alias, &draft->texts.alias);
-    (void)cases_words_text(run->reader, &description_rule, &draft->texts.description);
-    (void)cases_words_text(run->reader, &contacts_rule, &draft->texts.contacts);
+    draft->texts.alias = cases_words_text(run->reader, &alias);
+    draft->texts.description = cases_words_text(run->reader, &description_rule);
+    draft->texts.contacts = cases_words_text(run->reader, &contacts_rule);
 }
 
 static void keep_old(const cases_ask_run *run, person_draft *draft, const cases_file_person_texts *given) {
@@ -74,8 +74,9 @@ void cases_ask_set_person(const cases_ask_run *run) {
     cases_ask_record record = {.kind = CASES_PERSON_SET, .fixed = &draft.event};
     cases_ask_note note = {.head = "Saved profile ", .tail = ". Aliases only, never real names; it is kept indefinitely."};
     cases_ask_known(run, set_keys, SET_KEYS);
-    (void)cases_words_id(run->reader, "profile", false, &draft.event.profile);
-    if (cases_ask_profile(run, draft.event.profile, HOUSE_CASE_SET_PERSON, &draft.found) && draft.found == NULL) name_profile(run, &draft);
+    draft.event.profile = cases_words_id(run->reader, "profile", false);
+    cases_ask_profile(run, draft.event.profile, HOUSE_CASE_SET_PERSON, &draft.found);
+    if (!args_failing(run->reader) && draft.found == NULL) name_profile(run, &draft);
     read_texts(run, &draft);
     given = draft.texts;
     keep_old(run, &draft, &given);
@@ -95,8 +96,8 @@ void cases_ask_person(const cases_ask_run *run) {
     cases_file_show_person shown = {.viewer = &viewer, .actions = run->facts.actions};
     rows_reply reply = {.fill = cases_file_show_fill_person, .subject = &shown};
     cases_ask_known(run, get_keys, GET_KEYS);
-    (void)cases_words_id(run->reader, "profile", true, &profile);
-    (void)cases_ask_profile(run, profile, HOUSE_CASE_PERSON, &shown.found);
+    profile = cases_words_id(run->reader, "profile", true);
+    cases_ask_profile(run, profile, HOUSE_CASE_PERSON, &shown.found);
     if (shown.found != NULL && !args_failing(run->reader) &&
         !cases_file_person_texts_of(run->facts.people, shown.found, &shown.texts)) {
         cases_ask_limit(run, "Failed: the texts of this profile were not kept; nothing was shown.");

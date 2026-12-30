@@ -95,7 +95,7 @@ static uint32_t knowhow_keep_select(const knowhow_keep_read *read, const house_c
         read->scratch->matches[count] = entry & UINT16_MAX;
         count++;
     }
-    (void)knowhow_columns_sort(&order, count);
+    knowhow_columns_sort(&order, count);
     return count;
 }
 

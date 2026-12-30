@@ -428,8 +428,11 @@ typedef struct knowhow_columns_test_pair {
     uint32_t second;
 } knowhow_columns_test_pair;
 
+static uint32_t knowhow_columns_test_checks;
+
 static bool knowhow_columns_test_pair_before(const void *context, uint32_t left, uint32_t right) {
     const knowhow_columns_test_pair *items = context;
+    knowhow_columns_test_checks++;
     if (items[left].first != items[right].first) return items[left].first > items[right].first;
     return items[left].second > items[right].second;
 }
@@ -457,15 +460,16 @@ static void knowhow_columns_test_tag_listed(ctest_t *test) {
 static void knowhow_columns_test_sort_bound_and_ties(ctest_t *test) {
     knowhow_columns_order order = {.context = columns_pairs, .before = knowhow_columns_test_pair_before,
                                    .swap = knowhow_columns_test_pair_swap};
-    uint32_t checks = 0;
-    CHECK_EQ_U64(test, knowhow_columns_sort(NULL, 4), 0);
-    CHECK_EQ_U64(test, knowhow_columns_sort(&order, 0), 0);
-    CHECK_EQ_U64(test, knowhow_columns_sort(&order, 1), 0);
+    knowhow_columns_test_checks = 0;
+    knowhow_columns_sort(NULL, 4);
+    knowhow_columns_sort(&order, 0);
+    knowhow_columns_sort(&order, 1);
+    CHECK_EQ_U64(test, knowhow_columns_test_checks, 0);
     for (uint32_t index = 0; index < 512u; index++) {
         columns_pairs[index] = (knowhow_columns_test_pair){.first = index / 2u, .second = index};
     }
-    checks = knowhow_columns_sort(&order, 512u);
-    CHECK(test, checks > 0u && checks <= 10000u);
+    knowhow_columns_sort(&order, 512u);
+    CHECK(test, knowhow_columns_test_checks > 0u && knowhow_columns_test_checks <= 10000u);
     for (uint32_t index = 0; index < 512u; index++) {
         CHECK_EQ_U64(test, columns_pairs[index].second, 511u - index);
     }
