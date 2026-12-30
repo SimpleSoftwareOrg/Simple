@@ -191,10 +191,11 @@ const mcp_server_t *reply_menu_oracle(void) {
 static uint32_t oracle_write(mcp_out_t status, core_str_t body, char *answer, uint32_t room) {
     bool has_body = status.has_body;
     httpsrv_hdr_t header = {text_of("Content-Type"), text_of("application/json")};
+    httpsrv_response_t response = {status.status, &header, has_body ? 1u : 0u, has_body ? body : (core_str_t){NULL, 0},
+                                   false};
     core_buf_t out;
     if (!core_buf_init(&out, answer, room)) return 0;
-    if (!httpsrv_write_response(&out, status.status, &header, has_body ? 1u : 0u, has_body ? body : (core_str_t){NULL, 0},
-                                false)) {
+    if (!httpsrv_write_response(&out, &response)) {
         return 0;
     }
     return testfit_u32(core_buf_len(&out));

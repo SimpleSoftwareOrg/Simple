@@ -26,19 +26,22 @@ static void check_output(ctest_t *t, const char *want) {
 
 static void t_json_response_with_headers_is_byte_exact(ctest_t *t) {
     httpsrv_hdr_t hdrs[] = {field("Content-Type", "application/json"), field("Cache-Control", "no-store")};
+    httpsrv_response_t response = {200, hdrs, 2, text("{\"ok\":true}"), true};
     reset(t, sizeof g_storage);
-    CHECK(t, httpsrv_write_response(&g_out, 200, hdrs, 2, text("{\"ok\":true}"), true));
+    CHECK(t, httpsrv_write_response(&g_out, &response));
     check_output(t, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nCache-Control: no-store\r\n"
                     "Content-Length: 11\r\nConnection: keep-alive\r\n\r\n{\"ok\":true}");
 }
 
 static void t_empty_body_and_close_are_byte_exact(ctest_t *t) {
     httpsrv_hdr_t allow = field("Allow", "POST");
+    httpsrv_response_t refused = {405, &allow, 1, (core_str_t){NULL, 0}, false};
+    httpsrv_response_t accepted = {202, NULL, 0, text(""), true};
     reset(t, sizeof g_storage);
-    CHECK(t, httpsrv_write_response(&g_out, 405, &allow, 1, (core_str_t){NULL, 0}, false));
+    CHECK(t, httpsrv_write_response(&g_out, &refused));
     check_output(t, "HTTP/1.1 405 Method Not Allowed\r\nAllow: POST\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
     reset(t, sizeof g_storage);
-    CHECK(t, httpsrv_write_response(&g_out, 202, NULL, 0, text(""), true));
+    CHECK(t, httpsrv_write_response(&g_out, &accepted));
     check_output(t, "HTTP/1.1 202 Accepted\r\nContent-Length: 0\r\nConnection: keep-alive\r\n\r\n");
 }
 
@@ -56,8 +59,9 @@ static void t_error_statuses_carry_their_reason_phrases(ctest_t *t) {
         {299, "HTTP/1.1 299 \r\n"},
     };
     for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+        httpsrv_response_t response = {cases[i].status, NULL, 0, text(""), false};
         reset(t, sizeof g_storage);
-        CHECK(t, httpsrv_write_response(&g_out, cases[i].status, NULL, 0, text(""), false));
+        CHECK(t, httpsrv_write_response(&g_out, &response));
         CHECK_EQ_MEM(t, core_buf_str(&g_out).ptr, strlen(cases[i].line), cases[i].line, strlen(cases[i].line));
     }
 }
@@ -120,55 +124,63 @@ static const struct {
 static void t_every_writable_status_has_its_exact_status_line(ctest_t *t) {
     for (size_t i = 0; i < sizeof g_status_lines / sizeof g_status_lines[0]; i++) {
         const char *line = g_status_lines[i].line;
+        httpsrv_response_t response = {g_status_lines[i].status, NULL, 0, text(""), false};
         reset(t, sizeof g_storage);
-        CHECK(t, httpsrv_write_response(&g_out, g_status_lines[i].status, NULL, 0, text(""), false));
+        CHECK(t, httpsrv_write_response(&g_out, &response));
         CHECK_EQ_MEM(t, core_buf_str(&g_out).ptr, strlen(line), line, strlen(line));
     }
 }
 
 static void t_output_is_appended_after_existing_content(ctest_t *t) {
+    httpsrv_response_t response = {404, NULL, 0, text("no"), true};
     reset(t, sizeof g_storage);
     core_buf_put_str(&g_out, text("prev|"));
-    CHECK(t, httpsrv_write_response(&g_out, 404, NULL, 0, text("no"), true));
+    CHECK(t, httpsrv_write_response(&g_out, &response));
     check_output(t, "prev|HTTP/1.1 404 Not Found\r\nContent-Length: 2\r\nConnection: keep-alive\r\n\r\nno");
 }
 
 static void t_overflow_sets_the_flag_and_keeps_earlier_content(ctest_t *t) {
     const char *want = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nhi";
     size_t need = strlen(want);
+    httpsrv_response_t hi = {200, NULL, 0, text("hi"), false};
+    httpsrv_response_t empty = {200, NULL, 0, text(""), false};
     reset(t, need + 1);
-    CHECK(t, httpsrv_write_response(&g_out, 200, NULL, 0, text("hi"), false));
+    CHECK(t, httpsrv_write_response(&g_out, &hi));
     check_output(t, want);
     reset(t, need);
     core_buf_put_str(&g_out, text("x"));
-    CHECK(t, !httpsrv_write_response(&g_out, 200, NULL, 0, text("hi"), false));
+    CHECK(t, !httpsrv_write_response(&g_out, &hi));
     CHECK(t, core_buf_overflow(&g_out));
     check_output(t, "x");
-    CHECK(t, !httpsrv_write_response(&g_out, 200, NULL, 0, text(""), false));
+    CHECK(t, !httpsrv_write_response(&g_out, &empty));
     check_output(t, "x");
 }
 
 static void t_already_overflowed_output_is_refused(ctest_t *t) {
+    httpsrv_response_t empty = {200, NULL, 0, text(""), true};
     reset(t, 4);
     core_buf_put_str(&g_out, text("toolong"));
-    CHECK(t, !httpsrv_write_response(&g_out, 200, NULL, 0, text(""), true));
+    CHECK(t, !httpsrv_write_response(&g_out, &empty));
     CHECK_EQ_U64(t, core_buf_len(&g_out), 0);
 }
 
-static void check_refused_untouched(ctest_t *t, uint16_t status, const httpsrv_hdr_t *hdrs, size_t n, core_str_t body) {
+static void check_refused_untouched(ctest_t *t, const httpsrv_response_t *response) {
     reset(t, sizeof g_storage);
     core_buf_put_str(&g_out, text("keep"));
-    CHECK(t, !httpsrv_write_response(&g_out, status, hdrs, n, body, true));
+    CHECK(t, !httpsrv_write_response(&g_out, response));
     CHECK(t, !core_buf_overflow(&g_out));
     check_output(t, "keep");
 }
 
 static void t_statuses_outside_the_writable_range_are_refused(ctest_t *t) {
     static const uint16_t statuses[] = {0, 100, 101, 199, 204, 304, 600, 999};
+    httpsrv_response_t ok = {200, NULL, 0, text(""), true};
     for (size_t i = 0; i < sizeof statuses / sizeof statuses[0]; i++) {
-        check_refused_untouched(t, statuses[i], NULL, 0, text(""));
+        httpsrv_response_t response = {statuses[i], NULL, 0, text(""), true};
+        check_refused_untouched(t, &response);
     }
-    CHECK(t, !httpsrv_write_response(NULL, 200, NULL, 0, text(""), true));
+    CHECK(t, !httpsrv_write_response(NULL, &ok));
+    CHECK(t, !httpsrv_write_response(&g_out, NULL));
 }
 
 static void t_invalid_headers_and_body_are_refused(ctest_t *t) {
@@ -184,17 +196,21 @@ static void t_invalid_headers_and_body_are_refused(ctest_t *t) {
         {(core_str_t){NULL, 3}, text("v")},
         {text("X"), (core_str_t){NULL, 3}},
     };
+    httpsrv_response_t null_hdr = {200, NULL, 1, text(""), true};
+    httpsrv_response_t null_body = {200, NULL, 0, (core_str_t){NULL, 2}, true};
     for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) {
-        check_refused_untouched(t, 200, &bad[i], 1, text(""));
+        httpsrv_response_t response = {200, &bad[i], 1, text(""), true};
+        check_refused_untouched(t, &response);
     }
-    check_refused_untouched(t, 200, NULL, 1, text(""));
-    check_refused_untouched(t, 200, NULL, 0, (core_str_t){NULL, 2});
+    check_refused_untouched(t, &null_hdr);
+    check_refused_untouched(t, &null_body);
 }
 
 static void t_empty_tab_and_obs_text_values_are_written_verbatim(ctest_t *t) {
     httpsrv_hdr_t hdrs[] = {field("X-Empty", ""), field("X-Text", "a\tb c\xc3\xa9")};
+    httpsrv_response_t response = {500, hdrs, 2, text("e"), false};
     reset(t, sizeof g_storage);
-    CHECK(t, httpsrv_write_response(&g_out, 500, hdrs, 2, text("e"), false));
+    CHECK(t, httpsrv_write_response(&g_out, &response));
     check_output(t, "HTTP/1.1 500 Internal Server Error\r\nX-Empty: \r\nX-Text: a\tb c\xc3\xa9\r\n"
                     "Content-Length: 1\r\nConnection: close\r\n\r\ne");
 }

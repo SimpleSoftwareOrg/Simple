@@ -17,13 +17,18 @@ static const char *const valid_requests[] = {
     "GET / HTTP/1.0\r\nConnection: keep-alive\r\n\r\n",
 };
 
+typedef struct stream_view_t {
+    core_str_t slice;
+    const char *base;
+} stream_view_t;
+
 static size_t offset_in(const char *base, core_str_t s) {
     return (size_t)(s.ptr - base);
 }
 
-static void check_same_view(ctest_t *t, core_str_t a, const char *a_base, core_str_t b, const char *b_base) {
-    CHECK_EQ_U64(t, a.len, b.len);
-    CHECK_EQ_U64(t, offset_in(a_base, a), offset_in(b_base, b));
+static void check_same_view(ctest_t *t, stream_view_t a, stream_view_t b) {
+    CHECK_EQ_U64(t, a.slice.len, b.slice.len);
+    CHECK_EQ_U64(t, offset_in(a.base, a.slice), offset_in(b.base, b.slice));
 }
 
 static void check_same_request(ctest_t *t) {
@@ -31,19 +36,22 @@ static void check_same_request(ctest_t *t) {
     CHECK_EQ_U64(t, g_feed_req.minor, g_whole_req.minor);
     CHECK_EQ_I64(t, g_feed_req.keep_alive, g_whole_req.keep_alive);
     CHECK_EQ_U64(t, g_feed_req.n_hdr, g_whole_req.n_hdr);
-    check_same_view(t, g_feed_req.target, g_feed, g_whole_req.target, g_whole);
-    check_same_view(t, g_feed_req.path, g_feed, g_whole_req.path, g_whole);
+    check_same_view(t, (stream_view_t){g_feed_req.target, g_feed}, (stream_view_t){g_whole_req.target, g_whole});
+    check_same_view(t, (stream_view_t){g_feed_req.path, g_feed}, (stream_view_t){g_whole_req.path, g_whole});
     for (size_t i = 0; i < g_whole_req.n_hdr && i < g_feed_req.n_hdr; i++) {
-        check_same_view(t, g_feed_req.hdr[i].name, g_feed, g_whole_req.hdr[i].name, g_whole);
-        check_same_view(t, g_feed_req.hdr[i].value, g_feed, g_whole_req.hdr[i].value, g_whole);
+        check_same_view(t, (stream_view_t){g_feed_req.hdr[i].name, g_feed},
+                        (stream_view_t){g_whole_req.hdr[i].name, g_whole});
+        check_same_view(t, (stream_view_t){g_feed_req.hdr[i].value, g_feed},
+                        (stream_view_t){g_whole_req.hdr[i].value, g_whole});
     }
     CHECK_EQ_MEM(t, g_feed_req.body.ptr, g_feed_req.body.len, g_whole_req.body.ptr, g_whole_req.body.len);
 }
 
 static httpsrv_rc_t feed_one_more(const char *text, size_t k, size_t max_body, size_t *used) {
+    httpsrv_input_t input = {g_feed, k + 1, max_body};
     g_feed[k] = text[k];
     memcpy(g_copy, g_feed, k + 1);
-    return httpsrv_parse(g_feed, k + 1, max_body, &g_feed_req, used);
+    return httpsrv_parse(&input, &g_feed_req, used);
 }
 
 static httpsrv_rc_t feed_prefixes(ctest_t *t, const char *text, size_t len, size_t max_body) {
@@ -64,8 +72,9 @@ static void t_byte_feeding_needs_more_until_complete_then_matches_one_shot(ctest
     for (size_t i = 0; i < sizeof valid_requests / sizeof valid_requests[0]; i++) {
         size_t len = strlen(valid_requests[i]);
         size_t whole_used = 0;
+        httpsrv_input_t input = {g_whole, len, 1024};
         memcpy(g_whole, valid_requests[i], len);
-        CHECK_EQ_I64(t, httpsrv_parse(g_whole, len, 1024, &g_whole_req, &whole_used), HTTPSRV_DONE);
+        CHECK_EQ_I64(t, httpsrv_parse(&input, &g_whole_req, &whole_used), HTTPSRV_DONE);
         CHECK_EQ_U64(t, whole_used, len);
         CHECK_EQ_I64(t, feed_prefixes(t, valid_requests[i], len, 1024), HTTPSRV_DONE);
         check_same_request(t);
@@ -76,8 +85,9 @@ static void check_fed_error(ctest_t *t, const char *text, httpsrv_rc_t want) {
     size_t len = strlen(text);
     size_t used = 0;
     httpsrv_rc_t first = HTTPSRV_NEED_MORE;
+    httpsrv_input_t input = {g_whole, len, 8};
     memcpy(g_whole, text, len);
-    CHECK_EQ_I64(t, httpsrv_parse(g_whole, len, 8, &g_whole_req, &used), want);
+    CHECK_EQ_I64(t, httpsrv_parse(&input, &g_whole_req, &used), want);
     for (size_t k = 0; k < len; k++) {
         httpsrv_rc_t rc = feed_one_more(text, k, 8, &used);
         first = first == HTTPSRV_NEED_MORE ? rc : first;
@@ -98,11 +108,14 @@ static void t_byte_by_byte_feeding_reports_the_same_error_as_one_shot(ctest_t *t
 
 static void t_errors_are_reported_before_the_request_is_complete(ctest_t *t) {
     size_t used = 0;
+    httpsrv_input_t bad = {g_whole, 26, 0};
+    httpsrv_input_t small = {g_whole, 48, 10};
+    httpsrv_input_t room = {g_whole, 48, 50};
     memcpy(g_whole, "GET / HTTP/1.1\r\nHost : h\r\n", 26);
-    CHECK_EQ_I64(t, httpsrv_parse(g_whole, 26, 0, &g_whole_req, &used), HTTPSRV_BAD_REQUEST);
+    CHECK_EQ_I64(t, httpsrv_parse(&bad, &g_whole_req, &used), HTTPSRV_BAD_REQUEST);
     memcpy(g_whole, "POST / HTTP/1.1\r\nHost: h\r\nContent-Length: 50\r\n\r\n", 48);
-    CHECK_EQ_I64(t, httpsrv_parse(g_whole, 48, 10, &g_whole_req, &used), HTTPSRV_BODY_TOO_LARGE);
-    CHECK_EQ_I64(t, httpsrv_parse(g_whole, 48, 50, &g_whole_req, &used), HTTPSRV_NEED_MORE);
+    CHECK_EQ_I64(t, httpsrv_parse(&small, &g_whole_req, &used), HTTPSRV_BODY_TOO_LARGE);
+    CHECK_EQ_I64(t, httpsrv_parse(&room, &g_whole_req, &used), HTTPSRV_NEED_MORE);
 }
 
 static size_t append(char *dst, size_t at, const char *text) {
@@ -115,13 +128,16 @@ static void t_consumed_stops_at_the_end_of_the_first_pipelined_request(ctest_t *
     size_t second = append(g_whole, first, "GET /b HTTP/1.1\r\nHost: h\r\n\r\n");
     size_t len = append(g_whole, second, "GET /c HT");
     size_t used = 0;
-    CHECK_EQ_I64(t, httpsrv_parse(g_whole, len, 64, &g_whole_req, &used), HTTPSRV_DONE);
+    httpsrv_input_t first_in = {g_whole, len, 64};
+    httpsrv_input_t second_in = {g_whole + first, len - first, 64};
+    httpsrv_input_t third_in = {g_whole + second, len - second, 64};
+    CHECK_EQ_I64(t, httpsrv_parse(&first_in, &g_whole_req, &used), HTTPSRV_DONE);
     CHECK_EQ_U64(t, used, first);
     CHECK_EQ_MEM(t, g_whole_req.body.ptr, g_whole_req.body.len, "xyz", 3);
-    CHECK_EQ_I64(t, httpsrv_parse(g_whole + first, len - first, 64, &g_whole_req, &used), HTTPSRV_DONE);
+    CHECK_EQ_I64(t, httpsrv_parse(&second_in, &g_whole_req, &used), HTTPSRV_DONE);
     CHECK_EQ_U64(t, used, second - first);
     CHECK_EQ_MEM(t, g_whole_req.path.ptr, g_whole_req.path.len, "/b", 2);
-    CHECK_EQ_I64(t, httpsrv_parse(g_whole + second, len - second, 64, &g_whole_req, &used), HTTPSRV_NEED_MORE);
+    CHECK_EQ_I64(t, httpsrv_parse(&third_in, &g_whole_req, &used), HTTPSRV_NEED_MORE);
     CHECK_EQ_U64(t, used, 0);
 }
 
@@ -130,11 +146,13 @@ static void t_chunked_decoding_leaves_the_pipelined_bytes_alone(ctest_t *t) {
                                       "3\r\nabc\r\n2;x\r\nde\r\n0\r\nT: 1\r\n\r\n");
     size_t len = append(g_whole, first, "DELETE /next HTTP/1.1\r\nHost: h\r\n\r\n");
     size_t used = 0;
-    CHECK_EQ_I64(t, httpsrv_parse(g_whole, len, 64, &g_whole_req, &used), HTTPSRV_DONE);
+    httpsrv_input_t first_in = {g_whole, len, 64};
+    httpsrv_input_t second_in = {g_whole + first, len - first, 64};
+    CHECK_EQ_I64(t, httpsrv_parse(&first_in, &g_whole_req, &used), HTTPSRV_DONE);
     CHECK_EQ_U64(t, used, first);
     CHECK_EQ_MEM(t, g_whole_req.body.ptr, g_whole_req.body.len, "abcde", 5);
     CHECK(t, g_whole_req.body.ptr + g_whole_req.body.len <= g_whole + first);
-    CHECK_EQ_I64(t, httpsrv_parse(g_whole + first, len - first, 64, &g_whole_req, &used), HTTPSRV_DONE);
+    CHECK_EQ_I64(t, httpsrv_parse(&second_in, &g_whole_req, &used), HTTPSRV_DONE);
     CHECK_EQ_I64(t, g_whole_req.method, HTTPSRV_DELETE);
     CHECK_EQ_U64(t, used, len - first);
 }
