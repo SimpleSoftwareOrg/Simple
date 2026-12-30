@@ -185,6 +185,28 @@ static void t_reap_step_reports_unreadable_size_recount_failure(ctest_t *test) {
     CHECK(test, first_unreadable && !reap.running && mediakit_store.uncounted);
 }
 
+static ports_kfs_err_t list_empty_with_more(void *context, core_str_t after, ports_kfs_dirent_t *out, uint32_t capacity,
+                                              uint32_t *count, bool *more) {
+    (void)context;
+    (void)after;
+    (void)out;
+    (void)capacity;
+    *count = 0;
+    *more = true;
+    return PORTS_KFS_OK;
+}
+
+static void t_a_listing_saying_more_with_no_entries_fails(ctest_t *test) {
+    static ports_kfs_ops_t operations;
+    CHECK(test, fresh());
+    operations = *mediakit_files().ops;
+    operations.list = list_empty_with_more;
+    mediakit_store.config.files.ops = &operations;
+    media_reap_begin(&reap);
+    CHECK_EQ_U64(test, media_reap_step(&mediakit_store, &reap, unwanted()), MEDIA_DISK);
+    CHECK(test, !reap.running && mediakit_store.uncounted);
+}
+
 CTEST_SUITE("media_reap", {"only_the_files_nobody_wants_are_removed", t_only_the_files_nobody_wants_are_removed},
             {"a_file_that_cannot_be_read_goes_and_so_does_the_one_behind_it", t_a_file_that_cannot_be_read_goes_and_so_does_the_one_behind_it},
             {"a_turn_removes_at_most_eight_files", t_a_turn_removes_at_most_eight_files},
@@ -192,4 +214,5 @@ CTEST_SUITE("media_reap", {"only_the_files_nobody_wants_are_removed", t_only_the
             {"a_pass_that_cannot_go_on_ends", t_a_pass_that_cannot_go_on_ends},
             {"a_file_that_stays_is_counted_and_the_pass_goes_on", t_a_file_that_stays_is_counted_and_the_pass_goes_on},
             {"a_finish_tells_which_files_it_added", t_a_finish_tells_which_files_it_added},
-            {"reap_step_reports_unreadable_size_recount_failure", t_reap_step_reports_unreadable_size_recount_failure})
+            {"reap_step_reports_unreadable_size_recount_failure", t_reap_step_reports_unreadable_size_recount_failure},
+            {"a_listing_saying_more_with_no_entries_fails", t_a_listing_saying_more_with_no_entries_fails})

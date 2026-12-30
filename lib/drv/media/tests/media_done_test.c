@@ -297,6 +297,35 @@ static void t_a_stat_error_on_an_existing_final_does_not_double_count(ctest_t *t
     CHECK(test, mediakit_store.used.bytes == PART && mediakit_store.used.files == 1);
 }
 
+static ports_kfs_err_t replace_no_space(void *context, core_str_t name, const void *bytes, size_t count, uint16_t mode) {
+    (void)context;
+    (void)name;
+    (void)bytes;
+    (void)count;
+    (void)mode;
+    return PORTS_KFS_E_NO_SPACE;
+}
+
+static void t_no_space_on_replace_does_not_mark_part_added(ctest_t *test) {
+    static ports_kfs_ops_t operations;
+    ports_kfs_t base;
+    media_finish finish = {.upload = UPLOAD, .count = 1};
+    CHECK(test, mediakit_start(PART, 0));
+    CHECK_EQ_U64(test, staged(UPLOAD, 1, LAST, 7), LAST);
+    operations = *mediakit_files().ops;
+    operations.replace = replace_no_space;
+    base = mediakit_files();
+    base.ops = &operations;
+    done_tap = (simfs_tap){.fail_kind = SIMFS_TAP_REPLACE, .fail_at = 1, .name_len = 64, .after = true};
+    mediakit_store.config.files = simfs_tap_port(&done_tap, base);
+    CHECK_EQ_U64(test, media_finish_begin(&mediakit_store, &finish, &mediakit_stored), MEDIA_OK);
+    CHECK_EQ_U64(test, media_finish_step(&mediakit_store, &finish, &mediakit_stored), MEDIA_NO_ROOM);
+    CHECK(test, done_tap.hit);
+    CHECK_EQ_U64(test, mediakit_stored.added, 0);
+    CHECK_EQ_U64(test, finish.stored, 0);
+    CHECK_EQ_U64(test, mediakit_count().finals, 0);
+}
+
 CTEST_SUITE("media_done",
             {"an_upload_is_stored_by_part_hashes", t_an_upload_is_stored_by_part_hashes},
             {"the_type_is_sniffed_from_part_zero", t_the_type_is_sniffed_from_part_zero},
@@ -314,4 +343,5 @@ CTEST_SUITE("media_done",
             {"a_step_stores_one_part_or_removes_one_file", t_a_step_stores_one_part_or_removes_one_file},
             {"a_part_lost_between_steps_ends_the_upload", t_a_part_lost_between_steps_ends_the_upload},
             {"a_dir_fsync_failure_in_step_marks_part_to_drop", t_a_dir_fsync_failure_in_step_marks_part_to_drop},
-            {"a_stat_error_on_an_existing_final_does_not_double_count", t_a_stat_error_on_an_existing_final_does_not_double_count})
+            {"a_stat_error_on_an_existing_final_does_not_double_count", t_a_stat_error_on_an_existing_final_does_not_double_count},
+            {"no_space_on_replace_does_not_mark_part_added", t_no_space_on_replace_does_not_mark_part_added})

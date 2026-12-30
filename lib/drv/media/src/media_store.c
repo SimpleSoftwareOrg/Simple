@@ -103,9 +103,9 @@ static media_match kept_match(media_store *store, core_str_t name, const media_p
 static media_outcome keep_replace(media_store *store, core_str_t name, media_piece *piece, const media_found *found) {
     media_outcome outcome = media_room(store, piece->len);
     if (outcome != MEDIA_OK) return outcome;
-    piece->added = found->probe == MEDIA_PROBE_MISSING;
     outcome = media_replace(store, name, piece->bytes, piece->len);
     if (outcome == MEDIA_OK) count_kept(store, found->probe == MEDIA_PROBE_FOUND, found->size, piece->len);
+    piece->added = found->probe == MEDIA_PROBE_MISSING && (outcome == MEDIA_OK || outcome == MEDIA_DISK);
     return outcome;
 }
 

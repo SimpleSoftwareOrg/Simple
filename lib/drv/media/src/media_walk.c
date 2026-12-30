@@ -88,10 +88,11 @@ static media_page clear_entry(void *context, const ports_kfs_dirent_t *entry) {
 media_outcome media_clear(media_store *store) {
     media_visitor visitor = {.context = store, .visit = clear_entry};
     media_outcome cleared;
-    media_outcome counted;
     if (store == NULL || !store->ready) return MEDIA_REFUSED;
     cleared = media_walk(store, (core_str_t){.ptr = "", .len = 0}, &visitor);
     memset(store->promised, 0, sizeof store->promised);
-    counted = media_count(store);
-    return cleared != MEDIA_OK ? cleared : counted;
+    if (cleared != MEDIA_OK) return cleared;
+    store->used = (media_usage){.bytes = 0, .files = 0};
+    store->uncounted = false;
+    return MEDIA_OK;
 }

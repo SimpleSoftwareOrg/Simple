@@ -316,30 +316,71 @@ static void t_admit_keep_done_and_sweep_recount_after_failed_recount(ctest_t *te
     CHECK(test, !mediakit_store.uncounted);
 }
 
-static void run_fault_cycle(ctest_t *test, uint32_t target, bool after) {
+static void t_a_clear_lists_once_on_success_and_failure(ctest_t *test) {
+    CHECK(test, start_capped(CAP, 0));
+    CHECK_EQ_U64(test, stored_whole(1, PART, 1), MEDIA_OK);
+    space_tap = (simfs_tap){.fail_lists = true};
+    mediakit_store.config.files = simfs_tap_port(&space_tap, mediakit_files());
+    CHECK_EQ_U64(test, media_clear(&mediakit_store), MEDIA_DISK);
+    CHECK_EQ_U64(test, space_tap.lists, 1);
+    CHECK(test, mediakit_store.uncounted);
+    space_tap.lists = 0;
+    space_tap.fail_lists = false;
+    CHECK_EQ_U64(test, media_clear(&mediakit_store), MEDIA_OK);
+    CHECK_EQ_U64(test, space_tap.lists, 1);
+    CHECK(test, uses(0, 0) && !mediakit_store.uncounted);
+}
+
+static void fill_hash(uint32_t seed, unsigned char *hash) {
+    mediakit_fill(mediakit_body, PART, seed);
+    mediakit_digest(mediakit_body, PART, hash);
+}
+
+static void run_reap_sweep_clear(ctest_t *test, const unsigned char *reaped) {
+    media_reap reap;
+    media_index index = {.context = reaped, .known = is_the_one};
+    uint32_t open = 4;
+    media_reap_begin(&reap);
+    CHECK(test, media_reap_step(&mediakit_store, &reap, &index) != MEDIA_REFUSED && count_matches_or_unsure());
+    CHECK(test, media_sweep(&mediakit_store, &open, 1) != MEDIA_REFUSED && count_matches_or_unsure());
+    CHECK(test, media_clear(&mediakit_store) != MEDIA_REFUSED && count_matches_or_unsure());
+}
+
+static void run_cycle_ops(ctest_t *test) {
     unsigned char hash[MEDIA_HASH_BYTES];
+    CHECK(test, stored_whole(1, PART, 1) != MEDIA_REFUSED && count_matches_or_unsure());
+    CHECK(test, stored_whole(2, PART, 2) != MEDIA_REFUSED && count_matches_or_unsure());
+    CHECK(test, stored_whole(3, PART, 3) != MEDIA_REFUSED && count_matches_or_unsure());
+    if (media_admit(&mediakit_store, 4, PART) == MEDIA_OK) CHECK(test, part(4, 0, PART, 4) != MEDIA_REFUSED);
+    if (media_admit(&mediakit_store, 5, PART) == MEDIA_OK) CHECK(test, part(5, 0, PART, 5) != MEDIA_REFUSED);
+    fill_hash(1, hash);
+    CHECK(test, media_drop(&mediakit_store, hash) != MEDIA_REFUSED && count_matches_or_unsure());
+    fill_hash(2, hash);
+    run_reap_sweep_clear(test, hash);
+}
+
+static uint32_t run_fault_cycle(ctest_t *test, uint32_t target, bool after) {
     media_store_config config;
-    CHECK(test, start_capped(4 * PART, 0));
+    CHECK(test, start_capped(6 * PART, 0));
     install_hooks(after, false, target);
     config = mediakit_store.config;
-    (void)media_store_init(&mediakit_store, &config);
+    CHECK(test, media_store_init(&mediakit_store, &config) || target != 0);
     if (mediakit_store.ready) {
         CHECK(test, count_matches_or_unsure());
-        (void)stored_whole(1, PART, 1);
-        CHECK(test, count_matches_or_unsure());
-        mediakit_fill(mediakit_body, PART, 1);
-        mediakit_digest(mediakit_body, PART, hash);
-        (void)media_drop(&mediakit_store, hash);
-        CHECK(test, count_matches_or_unsure());
+        run_cycle_ops(test);
     }
+    if (target != 0) CHECK(test, space_tap.hit);
     space_tap.fail_at = 0;
     if (mediakit_store.ready) CHECK(test, media_sure(&mediakit_store) == MEDIA_OK && count_matches_or_unsure());
+    return space_tap.seen;
 }
 
 static void t_every_file_operation_failure_keeps_count_or_unsure(ctest_t *test) {
-    for (uint32_t target = 1; target <= 30; target++) {
-        run_fault_cycle(test, target, false);
-        run_fault_cycle(test, target, true);
+    uint32_t total = run_fault_cycle(test, 0, false);
+    CHECK(test, total > 0 && mediakit_count().finals == 0 && mediakit_count().stagings == 0);
+    for (uint32_t target = 1; target <= total; target++) {
+        CHECK(test, run_fault_cycle(test, target, false) >= target);
+        CHECK(test, run_fault_cycle(test, target, true) >= target);
     }
 }
 
@@ -364,4 +405,5 @@ CTEST_SUITE("media_space", {"the_cap_counts_files_and_open_uploads", t_the_cap_c
             {"dropping_a_file_kept_past_dir_fsync_keeps_live_count", t_dropping_a_file_kept_past_dir_fsync_keeps_live_count},
             {"replacing_a_larger_damaged_file_never_wraps_count", t_replacing_a_larger_damaged_file_never_wraps_count},
             {"admit_keep_done_and_sweep_recount_after_failed_recount", t_admit_keep_done_and_sweep_recount_after_failed_recount},
+            {"a_clear_lists_once_on_success_and_failure", t_a_clear_lists_once_on_success_and_failure},
             {"every_file_operation_failure_keeps_count_or_unsure", t_every_file_operation_failure_keeps_count_or_unsure})

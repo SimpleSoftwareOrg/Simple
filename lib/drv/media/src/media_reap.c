@@ -39,7 +39,13 @@ static media_outcome reap_next(media_store *store, media_reap *reap, const media
     uint32_t count = 0;
     bool more = false;
     if (files.ops->list(files.ctx, from, store->listing, MEDIA_LISTING, &count, &more) != PORTS_KFS_OK || count > MEDIA_LISTING) return media_fail(store);
-    if (count == 0) return media_sure(store);
+    if (count == 0) {
+        if (more) return media_fail(store);
+        if (reap->from_len != 0) return media_sure(store);
+        store->used = (media_usage){.bytes = 0, .files = 0};
+        store->uncounted = false;
+        return MEDIA_OK;
+    }
     if (reap_page(store, reap, unwanted, count) != MEDIA_OK) return MEDIA_DISK;
     reap->running = true;
     return MEDIA_OK;
