@@ -1356,6 +1356,15 @@ c_test(
 )
 
 c_test(
+    name = "posting_other_service_system_test",
+    srcs = ["tests/posting_kit_judge.c", "tests/posting_other_service_system_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+    ],
+)
+
+c_test(
     name = "posting_moved_system_test",
     srcs = ["tests/posting_kit_judge.c", "tests/posting_moved_system_test.c"],
     deps = [":e2e_helpers"] + _TEST_DEPS + [

@@ -374,12 +374,7 @@ static void item_waits_for_key(chan_sync_item *item, const channels_ended *event
 
 static void fold_ended_for_a_key(chan_sync_book *book, const channels_ended *event) {
     chan_sync_channel *chan = &book->channels[event->channel - 1];
-    uint32_t index;
-    if (event->call != 0 && event->call == chan->quota.call) {
-        chan->quota.call = 0;
-        return;
-    }
-    index = chan_sync_find_by_pub(book, event->pub_id);
+    const uint32_t index = chan_sync_find_by_pub(book, event->pub_id);
     if (index == CHAN_SYNC_QUEUE_CAP || book->items[index].channel != event->channel) return;
     if (event->operation == CHANNELS_OP_TOKEN_REFRESH) refresh_waits_for_key(chan, &book->items[index]);
     else item_waits_for_key(&book->items[index], event);
@@ -391,6 +386,10 @@ static bool ended_apart(chan_sync_book *book, const channels_ended *event) {
         return true;
     }
     chan_sync_key_on_ended(book, event);
+    if (event->call != 0 && event->call == book->channels[event->channel - 1].quota.call) {
+        book->channels[event->channel - 1].quota.call = 0;
+        return true;
+    }
     if (!chan_sync_ended_for_a_key(event)) return false;
     fold_ended_for_a_key(book, event);
     return true;
