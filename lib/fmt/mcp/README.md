@@ -138,12 +138,16 @@ business, and must be valid UTF-8 like every other table string.
 | the text is not valid UTF-8 | 500, `-32603` |
 | otherwise | 200, `{"content":[{"type":"text","text":<text>}],"isError":<is_error>}` (+ `resultType` modern) |
 
-Admission: after the name is found and `arguments` is absent or an object, `admit(admit_ctx, toolset, tool,
-text_scratch)` is called with the indices of the tool (its toolset in `srv->toolsets`, the tool in that table).
+Admission: after the name is found and `arguments` is absent or an object, `admit->admits(admit_ctx,
+toolset, tool, text_scratch)` is called with the indices of the tool (its toolset in `srv->toolsets`, the tool in that table).
 True: `text_scratch` is emptied and the tool runs. `admit` NULL admits every call. `admit` is called for no other
 method and for no call that failed before it.
 
-`call` gets its own toolset's `ctx`, `arguments` (NULL when absent; the DOM lives in `scratch` and is valid during the call)
+The two functions of the caller, `mcp_tool_call.run` and `mcp_admission.admits`, stand in constant tables of the caller, and a tool
+and the server only point at such a table (`call`, `admit`). So a server view can lie in memory that is also used for something else, and
+no function pointer lies there.
+
+`call->run` gets its own toolset's `ctx`, `arguments` (NULL when absent; the DOM lives in `scratch` and is valid during the call)
 and `text_scratch`. `tools/call` does not read the tool's schema and does not validate the arguments against it.
 
 ## Families

@@ -1,0 +1,4 @@
+[module."//lib/ds/levelrule:levelrule"]
+callbacks = [
+    "levelrule_order.before",
+]

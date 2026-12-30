@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/view/words/words.h"
 #include "systems/money/bank/bank_lines/bank_lines.h"
 
@@ -37,11 +38,9 @@ static bool bank_lines_upper_zero(const uint8_t account[BANK_LINES_ID_BYTES]) {
 }
 
 void bank_lines_put_account(rows *builder, const uint8_t account[BANK_LINES_ID_BYTES]) {
-    uint64_t number = 0;
     if (!bank_lines_upper_zero(account)) {
         words_put_uuid(builder, BANK_LINES_KEY_ID, account);
         return;
     }
-    for (size_t index = 0; index < NUMBER_BYTES; index++) number |= (uint64_t)account[index] << (8u * index);
-    rows_unsigned(builder, BANK_LINES_KEY_ID, number);
+    rows_unsigned(builder, BANK_LINES_KEY_ID, core_load_le64(account));
 }

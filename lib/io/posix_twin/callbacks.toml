@@ -1,0 +1,9 @@
+[module."//lib/io/posix_twin:posix_twin"]
+callbacks = [
+    "ptwin_sys.close",
+    "ptwin_sys.create",
+    "ptwin_sys.drop",
+    "ptwin_sys.map",
+    "ptwin_sys.page_bytes",
+    "ptwin_sys.resize",
+]
