@@ -2,7 +2,6 @@
 tools/evscopes.toml	toml_lists limits.checked=shut limits.exempt=open limits.fragments=open legacy.roots=open libraries.*=open application.*=free
 tools/debt/baseline.tsv	lines_open numbers=1,2
 tools/debt/newer.tsv	lines_open numbers=1,2
-tools/debt/typed.tsv	lines_open numbers=1,2
 tools/checks/known.tsv	lines_shut looser=4:removed,trial words=6
 tools/checks/corners.tsv	lines_shut words=3
 tools/checks/stage.tsv	sealed
