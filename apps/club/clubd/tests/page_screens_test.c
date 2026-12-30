@@ -23,11 +23,14 @@ static void t_a_kept_block_takes_the_place_of_the_built_in_one(ctest_t *test) {
 static void t_a_try_is_shown_to_owners_with_a_line_and_to_nobody_else(ctest_t *test) {
     static const page_screens_look_case looks[] = {
         {"/nights?try=1", "page01", "Three nights as a list", "This try is not here"},
-        {"/nights?try=1", "page01", "not kept. Only you and the owners see it here.", "This try is not here"},
-        {"/nights?try=1", "page01", "screens.keep.1", "This try is not here"},
-        {"/nights?try=1", "page02", "This try is not here, or it is not yours.", "Three nights"},
+        {"/nights?try=1", "page01", "\"text\":\"Trying: you see the new version\"", "\"over\""},
+        {"/nights?try=1", "page01", "\"name\":\"screens.keep\",\"context\":{\"number\":\"1\"}", "This try is not here"},
+        {"/nights?try=1", "page02", "\"over\":\"This try is not here any more, or it is not yours. You see what everybody has now.\"", "Three nights"},
         {"/nights?try=1", "page02", "Earlier nights", "screens.keep"},
+        {"/nights?try=1", "page02", "Earlier nights", "_try"},
+        {"/nights?try=1.before", "page02", "\"over\"", "_try"},
         {"/nights", "page01", "Earlier nights", "Three nights"},
+        {"/nights", "page01", "Earlier nights", "_try"},
     };
     CHECK(test, page_screens_start());
     CHECK_EQ_STR(test, page_screens_try_nights("earlier_nights", "Three nights", "basic") ? "tried" : keys_kit_reply, "tried");
@@ -37,8 +40,8 @@ static void t_a_try_is_shown_to_owners_with_a_line_and_to_nobody_else(ctest_t *t
 static void t_a_new_page_with_a_new_block_opens_at_its_address(ctest_t *test) {
     static const page_screens_look_case looks[] = {
         {"/own/overview?try=2", "page01", "Short nights as a list", "There is no such page"},
-        {"/own/overview?try=2", "page01", "This is a try of the page", "There is no such page"},
-        {"/own/overview?try=2", "page01", "screens.keep.2", "There is no such page"},
+        {"/own/overview?try=2", "page01", "This page is new.", "There is no such page"},
+        {"/own/overview?try=2", "page01", "\"name\":\"screens.keep\",\"context\":{\"number\":\"2\"}", "There is no such page"},
         {"/own/overview?try=2", "page01", "Overview", "There is no such page"},
         {"/own/overview?try=2", "page02", "There is no such page for you.", "Short nights"},
         {"/own/overview", "page01", "There is no such page for you.", "Short nights"},

@@ -36,7 +36,7 @@ void clubd_try_read(clubd_try *tried, const screenbook_book *book, const screenb
     tried->asked = try_number(address, &tried->number, &before);
     if (!tried->asked || book == NULL || asker->person == 0) return;
     tried->known = screenbook_a_try(book, tried->number, asker, &tried->found);
-    tried->was_kept = !tried->known && try_was_kept(book, tried->number);
+    tried->was_kept = !tried->known && asker->owner && try_was_kept(book, tried->number);
     if (!tried->known) return;
     tried->given = !before;
     tried->kind = tried->found.version->kind;
