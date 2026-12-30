@@ -20,6 +20,7 @@ static char folder_path[KIT_PATH_BYTES];
 static posix_clock_t clock;
 static posix_fs_t files;
 static posix_fs_sys_t folder_system;
+static ports_kfs_dirent_t names[KIT_NAMES];
 
 static int64_t read_clock(void *context, int clock_id, int64_t *sec, int64_t *nsec) {
     const hostsim *sim = context;
@@ -56,7 +57,6 @@ bool times_kit_ready(hostsim *sim) {
 }
 
 bool times_kit_end(void) {
-    ports_kfs_dirent_t names[KIT_NAMES];
     uint32_t count = 0;
     bool more = false;
     posix_fs_t kept;

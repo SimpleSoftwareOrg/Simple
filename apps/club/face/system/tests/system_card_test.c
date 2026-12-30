@@ -164,7 +164,8 @@ static void t_the_slowest_have_their_title(ctest_t *test) {
     facts.slowest[1] = (system_card_slow){.name = core_str_from_cstr("other"), .count = 1, .worst_us = 5, .kind = TIMEROW_KINDS};
     text = run(system_card_slowest, &system_card_slowest_table);
     CHECK(test, says(text, "\"kind\":\"call\",\"name\":\"posting.list\",\"title\":\"Posting, list\",\"times_count\":9,\"worst_ms_count\":2400"));
-    CHECK(test, says(text, "\"kind\":\"other\",\"name\":\"other\",\"title\":null"));
+    CHECK(test, says(text, "\"kind\":\"other\",\"name\":\"other\",\"times_count\":1"));
+    CHECK(test, says(text, "\"title\":null}"));
 }
 
 static void t_a_late_service_says_for_how_long(ctest_t *test) {

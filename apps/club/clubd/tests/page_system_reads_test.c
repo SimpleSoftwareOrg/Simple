@@ -29,7 +29,7 @@ static bool reads_tried(const reads_one *one, const char *need) {
                                "\"children\":{\"path\":\"/told/rows\",\"componentId\":\"line\"}},"
                                "{\"id\":\"line\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@call\":\"juiKnown\",\"args\":{\"value\":"
                                "{\"@call\":\"formatNumber\",\"args\":{\"value\":{\"@path\":\"%s\"}}},\"otherwise\":\"not known\"}}}]}";
-    char document[READS_DOCUMENT_BYTES];
+    static char document[READS_DOCUMENT_BYTES];
     int written = snprintf(document, sizeof document, form, one->name, one->name, need, one->read, one->fact);
     return written > 0 && (size_t)written < sizeof document && page_screens_try("block", one->name, document);
 }
