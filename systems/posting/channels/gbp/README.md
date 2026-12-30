@@ -117,7 +117,7 @@ reached through several accounts. A route without a location is not compared.
 of this holds:
 
 - its name is not stored for another publication;
-- `createTime` is not before the start of the send less 300 s (`channels.sends`);
+- `createTime` is not before the start of the first send less 300 s (`channels.sends`);
 - the title is the event's, and the start date and time are those the post was sent with, also when the event has moved since. Google leaves out a zero, so a missing
   hour or minute counts as 0.
 
