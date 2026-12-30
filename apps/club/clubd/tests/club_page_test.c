@@ -381,7 +381,7 @@ static const char *const club_press_pieces[] = {
     "const shut = [403, 404].includes(status);",
     "else if (!end && words) say(\"refused\", words, \"OK\", calm);",
     "return release(here, told ? null : tag, end === \"done\");",
-    "if (asking || notes.cannot || top()?.at !== here.at) return;",
+    "if (asking || notes.cannot || top()?.at !== here.at) return felt(\"ended\", tag, \"left\");",
     "const out = done ? [] : [`{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"${here.surface}\",\"path\":\"/answers\",\"value\":[]}}`];",
     "const answeredTo = (tag) => `{\"version\":\"1.0\",\"juiAnswered\":{\"press\":\"${tag}\"}}`;",
     "if (tag) out.push(answeredTo(tag));",

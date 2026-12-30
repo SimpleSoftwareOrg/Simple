@@ -164,7 +164,6 @@ async function aPressLeftForAPageThatIsStillHeldHasItsTime() {
   const page = await open();
   await page.tap("_go./nights", 5);
   page.drawn(5);
-  await page.nextLook();
   page.server.waits = deferred();
   await page.tap("_press", 6);
   page.clock.now += 1000;
