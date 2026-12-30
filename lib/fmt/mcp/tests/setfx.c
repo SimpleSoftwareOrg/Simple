@@ -42,8 +42,10 @@ static bool say_label(void *ctx, const json_value_t *args, core_buf_t *text, boo
     return !core_buf_overflow(text);
 }
 
+static const mcp_tool_call say_label_row = {say_label};
+
 static mcp_tool_t tool(const char *name) {
-    mcp_tool_t t = {s(name), s(""), s(""), s("{\"type\":\"object\"}"), say_label, MCP_TOOL_IDEMPOTENT};
+    mcp_tool_t t = {s(name), s(""), s(""), s("{\"type\":\"object\"}"), &say_label_row, MCP_TOOL_IDEMPOTENT};
     return t;
 }
 
@@ -96,10 +98,12 @@ static bool admit(void *ctx, size_t toolset, size_t tool_index, core_buf_t *text
     return a->answer;
 }
 
+static const mcp_admission admit_row = {admit};
+
 const mcp_server_t *sfx_admitting(const mcp_server_t *srv, bool answer, const char *text) {
     g_admit = (sfx_admit_t){answer, text, 0, SIZE_MAX, SIZE_MAX};
     g_server = *srv;
-    g_server.admit = admit;
+    g_server.admit = &admit_row;
     g_server.admit_ctx = &g_admit;
     return &g_server;
 }

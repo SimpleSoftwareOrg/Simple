@@ -73,6 +73,8 @@ static bool echo_tool(void *ctx, const json_value_t *args, core_buf_t *text, boo
     return json_write(text, args);
 }
 
+static const mcp_tool_call echo_tool_row = {echo_tool};
+
 static bool lookup_tool(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error) {
     core_str_t q = {NULL, 0};
     note_call(ctx);
@@ -84,6 +86,8 @@ static bool lookup_tool(void *ctx, const json_value_t *args, core_buf_t *text, b
     return !core_buf_overflow(text);
 }
 
+static const mcp_tool_call lookup_tool_row = {lookup_tool};
+
 static bool greet_tool(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error) {
     (void)args;
     note_call(ctx);
@@ -91,6 +95,8 @@ static bool greet_tool(void *ctx, const json_value_t *args, core_buf_t *text, bo
     core_buf_put_str(text, fx_s("bonjour \"tout\" \\ le\nmonde\x01"));
     return !core_buf_overflow(text);
 }
+
+static const mcp_tool_call greet_tool_row = {greet_tool};
 
 static bool broken_tool(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error) {
     (void)args;
@@ -100,6 +106,8 @@ static bool broken_tool(void *ctx, const json_value_t *args, core_buf_t *text, b
     return false;
 }
 
+static const mcp_tool_call broken_tool_row = {broken_tool};
+
 static bool garbled_tool(void *ctx, const json_value_t *args, core_buf_t *text, bool *is_error) {
     (void)args;
     note_call(ctx);
@@ -107,6 +115,8 @@ static bool garbled_tool(void *ctx, const json_value_t *args, core_buf_t *text, 
     core_buf_put_str(text, fx_s("bad \xff byte"));
     return true;
 }
+
+static const mcp_tool_call garbled_tool_row = {garbled_tool};
 
 static const char k_lookup_schema[] = "{ \"type\" : \"object\",\n \"properties\": {\"q\": {\"type\": \"string\", "
                                       "\"enum\": [\"a\", \"b\"]}, \"n\": {\"type\": \"integer\", \"minimum\": "
@@ -121,7 +131,7 @@ static mcp_toolset_t g_one_set;
 static mcp_server_t g_one_server;
 
 static mcp_tool_t tool(const char *name, const char *title, const char *description, const char *schema,
-                       mcp_tool_fn call) {
+                       const mcp_tool_call *call) {
     mcp_tool_t t = {fx_s(name), fx_s(title), fx_s(description), fx_s(schema), call, MCP_TOOL_READ_ONLY};
     return t;
 }
@@ -133,23 +143,23 @@ static mcp_server_t server(mcp_toolset_t *set, const mcp_tool_t *tools, size_t n
 }
 
 const mcp_server_t *fx_server(void) {
-    g_tools[0] = tool("echo", "Echo", "Echoes its arguments.", "{\"type\":\"object\"}", echo_tool);
-    g_tools[1] = tool("lookup", "", "", k_lookup_schema, lookup_tool);
-    g_tools[2] = tool("caf\xc3\xa9", "Caf\xc3\xa9", "Says hello.", "{\"type\":\"object\"}", greet_tool);
-    g_tools[3] = tool("broken", "", "", "{\"type\":\"object\",\"additionalProperties\":false}", broken_tool);
-    g_tools[4] = tool("garbled", "", "", "{\"type\":\"object\"}", garbled_tool);
+    g_tools[0] = tool("echo", "Echo", "Echoes its arguments.", "{\"type\":\"object\"}", &echo_tool_row);
+    g_tools[1] = tool("lookup", "", "", k_lookup_schema, &lookup_tool_row);
+    g_tools[2] = tool("caf\xc3\xa9", "Caf\xc3\xa9", "Says hello.", "{\"type\":\"object\"}", &greet_tool_row);
+    g_tools[3] = tool("broken", "", "", "{\"type\":\"object\",\"additionalProperties\":false}", &broken_tool_row);
+    g_tools[4] = tool("garbled", "", "", "{\"type\":\"object\"}", &garbled_tool_row);
     g_server = server(&g_set, g_tools, 5, "Use the tools to read example data.");
     return &g_server;
 }
 
 const mcp_server_t *fx_server_with_schema(const char *schema) {
-    g_one_tool = tool("only", "", "", schema, echo_tool);
+    g_one_tool = tool("only", "", "", schema, &echo_tool_row);
     g_one_server = server(&g_one_set, &g_one_tool, 1, "");
     return &g_one_server;
 }
 
 const mcp_server_t *fx_server_with_flags(uint8_t flags) {
-    g_one_tool = tool("only", "", "", "{\"type\":\"object\"}", echo_tool);
+    g_one_tool = tool("only", "", "", "{\"type\":\"object\"}", &echo_tool_row);
     g_one_tool.flags = flags;
     g_one_server = server(&g_one_set, &g_one_tool, 1, "");
     return &g_one_server;

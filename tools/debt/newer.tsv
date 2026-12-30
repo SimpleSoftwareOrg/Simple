@@ -1713,7 +1713,6 @@
 1	0	fnptr-not-constant	//lib/drv/tailcopy:tailcopy_kit	lib/drv/tailcopy/tests/tailcopy_kit.c	kit_send_from	{"source":"mutable"}
 1	0	fnptr-not-constant	//lib/drv/usekey:usekey	lib/drv/usekey/src/usekey.c	usekey_tell_why	{"source":"mutable"}
 1	0	fnptr-not-constant	//lib/fmt/landorder:landorder	lib/fmt/landorder/src/landorder_walk.c	landorder_one_row	{"source":"mutable"}
-1	0	fnptr-not-constant	//lib/fmt/mcpwrap:wrapkit	lib/fmt/mcpwrap/tests/wrapkit.c	work_elsewhere	{"source":"mutable"}
 1	0	fnptr-not-constant	//lib/mod/call:bench	lib/mod/call/tests/call_bench.c	call_bench_run_direct	{"source":"mutable"}
 1	0	fnptr-not-constant	//lib/mod/caller:bench	lib/mod/caller/tests/caller_bench.c	caller_bench_fold_directly	{"source":"mutable"}
 1	0	fnptr-not-constant	//lib/mod/declare:bench	lib/mod/declare/tests/declare_lite.c	fold	{"callback":"ev_fold.fold","source":"port"}
