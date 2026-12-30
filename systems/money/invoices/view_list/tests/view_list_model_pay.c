@@ -80,6 +80,20 @@ static bool put_live(model_text *text, const model_world *world, uint32_t invoic
     return true;
 }
 
+static void put_unpaid_reason(model_text *text, const money_invoices_record *record) {
+    view_list_model_put(text, "unpaid");
+    if (record->paid_by == 1) {
+        view_list_model_put(text, "; request ");
+        model_put_u64(text, record->paid_ref);
+        view_list_model_put(text, " was cancelled");
+    }
+    if (record->paid_by == 2) {
+        view_list_model_put(text, "; cash entry ");
+        model_put_u64(text, record->paid_ref);
+        view_list_model_put(text, " was voided");
+    }
+}
+
 void model_put_pay(model_text *text, const model_world *world, uint32_t invoice) {
     const money_invoices_record *record = money_invoices_record_of(world->invoices, invoice);
     if (model_pay_state(world, invoice) == INVOICES_PAY_NOT_PAYABLE) {
@@ -89,17 +103,7 @@ void model_put_pay(model_text *text, const model_world *world, uint32_t invoice)
     } else if ((record->flags & 1u) != 0) {
         view_list_model_put(text, "paid on the document");
     } else {
-        view_list_model_put(text, "unpaid");
-        if (record->paid_by == 1) {
-            view_list_model_put(text, "; request ");
-            model_put_u64(text, record->paid_ref);
-            view_list_model_put(text, " was cancelled");
-        }
-        if (record->paid_by == 2) {
-            view_list_model_put(text, "; cash entry ");
-            model_put_u64(text, record->paid_ref);
-            view_list_model_put(text, " was voided");
-        }
+        put_unpaid_reason(text, record);
     }
 }
 
