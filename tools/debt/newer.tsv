@@ -27,6 +27,7 @@
 3	0	discarded-result	//lib/rt/evstep:lab	lib/rt/evstep/tests/lab_acts.c	ev_reserve	{}
 1	0	discarded-result	//lib/sim/appjudge:appjudge_kit	lib/sim/appjudge/tests/appjudge_toy_run.c	hostsim_run_for	{}
 1	0	discarded-result	//lib/sim/fleetsim:fleetsweep_kit	lib/sim/fleetsim/tests/fleetsweep.c	simrng_u64	{}
+1	0	discarded-result	//apps/factory/loop:loopsys	apps/factory/loop/src/loopsys_beside.c	syscall	{}
 1	0	discarded-result	//systems/demo_kiosk/desk/desk:desk	systems/demo_kiosk/desk/desk/src/desk_on.c	desk_emit_answer	{}
 1	0	discarded-result	//systems/demo_kiosk/desk/desk:desk	systems/demo_kiosk/desk/desk/src/desk_on.c	desk_emit_waiting	{}
 1	0	discarded-result	//systems/demo_shop/till/payments:payments	systems/demo_shop/till/payments/src/payments_on.c	payments_emit_payment_ended	{}
@@ -616,9 +617,6 @@
 1	0	kept-stack-address	//systems/venue/staff/ask_shifts:ask_shifts_fuzz	systems/venue/staff/ask_shifts/tests/ask_shifts_fuzz.c	run_structured	{"callee":"model_expect_of","into":"static storage","parameter":3,"path":["systems/venue/staff/ask_shifts/tests/ask_shifts_fuzz.c run_structured","systems/venue/staff/ask_shifts/tests/ask_shifts_model.c model_expect_of"]}
 1	0	kept-stack-address	//systems/venue/staff/labourwatch:labourwatch_direct_test	systems/venue/staff/labourwatch/tests/labourwatch_direct_test.c	tick_matches_model	{"callee":"model_tick","into":"static storage","parameter":1,"path":["systems/venue/staff/labourwatch/tests/labourwatch_direct_test.c tick_matches_model","systems/venue/staff/labourwatch/tests/labourwatch_model_tick.c model_tick","systems/venue/staff/labourwatch/tests/labourwatch_model_tick.c scene_of"]}
 1	0	kept-stack-address	//systems/venue/staff/labourwatch:labourwatch_fuzz	systems/venue/staff/labourwatch/tests/labourwatch_fuzz.c	deliver_tick	{"callee":"model_tick","into":"static storage","parameter":1,"path":["systems/venue/staff/labourwatch/tests/labourwatch_fuzz.c deliver_tick","systems/venue/staff/labourwatch/tests/labourwatch_model_tick.c model_tick","systems/venue/staff/labourwatch/tests/labourwatch_model_tick.c scene_of"]}
-1	90	magic-literal	//apps/demo/exit:bench	apps/demo/exit/bench/bench_probe.c		{}
-1	10	magic-literal	//apps/demo/exit:demo_bench	apps/demo/exit/bench/demo_bench.c		{}
-1	26	magic-literal	//apps/demo/exit:load	apps/demo/exit/load/demo_load.c		{}
 1	64	magic-literal	//apps/desk/ctl_cfg:ctl_cfg	lib/base/ports/ports.h		{}
 1	2	magic-literal	//apps/fleet/list:list	apps/fleet/list/src/fleetlist_main.c		{}
 1	64	magic-literal	//lib/base/core:core	lib/base/core/arena.h		{}

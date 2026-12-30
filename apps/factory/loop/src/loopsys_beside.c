@@ -1,13 +1,13 @@
-#define _GNU_SOURCE
 #include <signal.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/resource.h>
 #include <sys/syscall.h>
-#include <unistd.h>
 
 #include "apps/factory/loop/read/looptext.h"
 #include "apps/factory/loop/src/loopsys_parts.h"
+
+extern int64_t syscall(int64_t number, ...);
 
 enum {
     LOOPSYS_BESIDE_ORDER = 2,
