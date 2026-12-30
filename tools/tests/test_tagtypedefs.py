@@ -175,6 +175,13 @@ class TagTypedefs(unittest.TestCase):
         self.assertEqual(self.tree.read(HEAD), expected)
         self.assertEqual(self.tree.run("--check", "lib")[0], 1)
 
+    def test_an_array_typedef_alone_fails_the_check_and_not_the_tagging(self):
+        self.tree.write(HEAD, "typedef uint8_t digest_bytes[32];\n")
+        code, output = self.tree.run("--check", "lib")
+        self.assertEqual(code, 1, output)
+        self.assertIn(f"array-typedef {HEAD}:1: digest_bytes", output)
+        self.assertEqual(self.tree.run("lib")[0], 0)
+
     def test_comments_strings_and_directives_are_not_read_and_attributes_are_kept(self):
         self.tree.write(SOURCE, QUIET)
         code, output = self.tree.run("lib")

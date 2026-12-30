@@ -17,8 +17,8 @@ tag can make readable.
 Paths are files or directories relative to --root; directories are walked for `.c` and `.h` files. The tags of
 every file walked decide a refusal. `gate/` and `tools/tests/fixtures/` are never read.
 
-Exit 0: nothing refused (with --check: no untagged aggregate typedef left).
-Exit 1: refusals (with --check: the untagged aggregate typedefs, one line each).
+Exit 0: nothing refused (with --check: no untagged aggregate typedef and no array typedef left).
+Exit 1: refusals (with --check: the untagged aggregate typedefs and the array typedefs, one line each).
 Exit 2: a file the tool cannot read or lex, or bad usage. It never passes.
 """
 
@@ -313,7 +313,7 @@ def arguments(argv):
     parser = argparse.ArgumentParser(prog="tagtypedefs.py", description="Tag every untagged struct and union typedef "
                                      "with its typedef name.")
     parser.add_argument("--root", default=".", help="the repository tree (default: .)")
-    parser.add_argument("--check", action="store_true", help="change nothing; exit 1 when an untagged one is left")
+    parser.add_argument("--check", action="store_true", help="change nothing; exit 1 when an untagged one or an array typedef is left")
     parser.add_argument("paths", nargs="+", help="files or directories relative to --root")
     return parser.parse_args(argv)
 
@@ -332,7 +332,7 @@ def main(argv=None):
     for line in describe(result, options.check):
         print(line)
     print(summary(result, len(sources), options.check))
-    left = result.tagged + result.refused + [(typedef, None) for typedef in result.shaped]
+    left = result.tagged + result.refused + result.shaped + result.arrays
     return EXIT_FINDINGS if (left if options.check else result.refused) else EXIT_CLEAN
 
 
