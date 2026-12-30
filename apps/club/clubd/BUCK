@@ -55,6 +55,8 @@ c_library(
     srcs = [
         "clubd_page.c",
         "clubd_page_blocks.c",
+        "clubd_page_check.c",
+        "clubd_page_held.c",
         "clubd_page_kept.c",
         "clubd_page_keys.c",
         "clubd_page_switches.c",

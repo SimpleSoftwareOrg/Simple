@@ -15,10 +15,10 @@ this package allocates nothing and `src/press_ask.c` has no memory of its own.
 | `sheet`, `view_room`, `pending` | during one `press_ask_desk_tap` only |
 
 One desk serves one press, one call at a time. Two desks never see each other's questions.
-The calls without `_desk` below are the same ones on the desk in `src/press_ask_held.c`. They go, with that file, when `clubd_press.c`
-hands in its own desk.
+The calls without `_desk` below are the same ones on a desk in `src/press_ask_held.c` (target `:held`, for the test only).
+The program uses the desk in `clubd_press_desk`, see `../press/README.md`.
 
-- `press_ask_reset()` clears the open questions, ports and scratch storage. Called by `clubd_press_told` on start and restart, so no question survives a restart.
+- `press_ask_reset()` clears the open questions, ports and scratch storage. `clubd_press_desk_told` does the same for its desk on start and restart, so no question survives a restart.
 - `press_ask_ports(mono, random)` stores the injected monotonic clock and random source (from `world->mono` and `world->random`). Tests may swap either port directly.
 - `press_ask_open_one(opened)` is the only place that draws the number of a question, for a post and for a form (`press_form`). It draws 16 random
   bytes, writes their hex form and says whether it worked. It says no, and hands back nothing, when drawing fails or when the bytes are those of the
