@@ -48,6 +48,7 @@ typedef struct evgraft_args {
     size_t table_bytes;
     void *state_mem;
     size_t state_bytes;
+    bool state_is_zero;
 } evgraft_args;
 
 typedef struct evgraft_report {
@@ -81,6 +82,7 @@ typedef struct evgraft_drop_report {
 __attribute__((warn_unused_result)) evgraft_rc evgraft_check_export(const evgraft_export *exported, evgraft_report *report);
 __attribute__((warn_unused_result)) evgraft_rc evgraft_need(const evgraft_need_args *args, evgraft_need_bytes *need, evgraft_report *report);
 __attribute__((warn_unused_result)) evgraft_rc evgraft_graft(ev_system *out, const evgraft_args *args, evgraft_report *report);
+__attribute__((warn_unused_result)) const ev_entry *evgraft_entry_known(const ev_system *const *apps, uint16_t app_count, const ev_entry *entry);
 __attribute__((warn_unused_result)) evgraft_rc evgraft_drop(const ev_system *system, const evgraft_range *range, evgraft_drop_report *report);
 __attribute__((warn_unused_result)) const char *evgraft_result_name(evgraft_rc result);
 

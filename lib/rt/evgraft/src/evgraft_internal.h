@@ -27,6 +27,7 @@ typedef struct evgraft_arena {
     unsigned char *state;
     size_t state_used;
     size_t state_cap;
+    bool state_is_zero;
     evgraft_map entries;
     evgraft_map modules;
     evgraft_map catalogs;

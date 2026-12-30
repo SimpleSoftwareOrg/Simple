@@ -86,7 +86,67 @@ static void t_a_name_leads_to_no_other_folder(ctest_t *test) {
     room_gone(test);
 }
 
+static bool leads_to_the_folder(const char *path) {
+    int32_t folder = pdl_folder(path);
+    if (folder < 0) return false;
+    dl_kit_shut(folder);
+    return true;
+}
+
+static void t_a_folder_is_opened_but_no_link_to_one(ctest_t *test) {
+    char link[80];
+    CHECK(test, room_made());
+    (void)snprintf(link, sizeof link, "%s-link", room.path);
+    CHECK(test, symlink(room.path, link) == 0);
+    CHECK(test, leads_to_the_folder(room.path));
+    CHECK(test, !leads_to_the_folder(link) && !leads_to_the_folder("/no/such/folder") && !leads_to_the_folder("/proc/self/maps"));
+    CHECK(test, !leads_to_the_folder(NULL));
+    CHECK(test, unlink(link) == 0);
+    room_gone(test);
+}
+
+static const char *with(const char *end) {
+    static char path[100];
+    (void)snprintf(path, sizeof path, "%s%s", room.path, end);
+    return path;
+}
+
+static void t_an_end_that_would_follow_a_link_is_refused(ctest_t *test) {
+    static const char *const ends[] = {"-link/", "-link/.", "-link/..", "-link//", "-link/./"};
+    CHECK(test, room_made());
+    CHECK(test, symlink(room.path, with("-link")) == 0);
+    for (size_t index = 0; index < sizeof ends / sizeof ends[0]; index++) CHECK(test, !leads_to_the_folder(with(ends[index])));
+    CHECK(test, unlink(with("-link")) == 0);
+    room_gone(test);
+}
+
+static void t_a_name_that_begins_with_a_dot_and_the_root_are_taken(ctest_t *test) {
+    CHECK(test, room_made());
+    CHECK(test, mkdir(with("/.deep"), 0700) == 0);
+    CHECK(test, leads_to_the_folder(with("/.deep")));
+    CHECK(test, rmdir(with("/.deep")) == 0);
+    CHECK(test, leads_to_the_folder("/"));
+    CHECK(test, !leads_to_the_folder("."));
+    room_gone(test);
+}
+
+static void t_a_step_goes_into_a_folder_only(ctest_t *test) {
+    static const char *const bad[] = {"part", "link", "lost", "pipe", "none", "..", ".", "deep/", "/", ""};
+    CHECK(test, room_made());
+    int32_t deep = pdl_step(room.folder, "deep");
+    CHECK(test, deep >= 0);
+    if (deep >= 0) dl_kit_shut(deep);
+    for (size_t index = 0; index < sizeof bad / sizeof bad[0]; index++) CHECK_EQ_I64(test, pdl_step(room.folder, bad[index]), -1);
+    CHECK_EQ_I64(test, pdl_step(room.folder, NULL), -1);
+    CHECK_EQ_I64(test, pdl_step(-1, "deep"), -1);
+    room_gone(test);
+}
+
 CTEST_SUITE("source", {"a_file_of_the_folder_is_opened", t_a_file_of_the_folder_is_opened},
             {"a_link_is_refused_although_it_leads_to_the_ordered_file", t_a_link_is_refused_although_it_leads_to_the_ordered_file},
             {"what_is_no_plain_file_is_refused", t_what_is_no_plain_file_is_refused},
-            {"a_name_leads_to_no_other_folder", t_a_name_leads_to_no_other_folder})
+            {"a_name_leads_to_no_other_folder", t_a_name_leads_to_no_other_folder},
+            {"a_folder_is_opened_but_no_link_to_one", t_a_folder_is_opened_but_no_link_to_one},
+            {"an_end_that_would_follow_a_link_is_refused", t_an_end_that_would_follow_a_link_is_refused},
+            {"a_name_that_begins_with_a_dot_and_the_root_are_taken", t_a_name_that_begins_with_a_dot_and_the_root_are_taken},
+            {"a_step_goes_into_a_folder_only", t_a_step_goes_into_a_folder_only})
