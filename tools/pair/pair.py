@@ -13,8 +13,9 @@ import subprocess
 import sys
 import tempfile
 import time
+from datetime import datetime, timedelta
 
-from cases import CASES
+from cases import CASES, MOST_REFUSED, WRITES
 
 PLACE = "/srv/club-pair"
 PORTS = {"clubd": 18437, "club_host": 18438}
@@ -31,8 +32,11 @@ SETTINGS = ("User=nobody UMask=0077 NoNewPrivileges=yes CapabilityBoundingSet= A
 LOOKS = "Umask NoNewPrivs Seccomp Threads SigBlk SigIgn SigCgt CapInh CapPrm CapEff CapBnd CapAmb".split()
 LISTENS = "0A"
 FILE_MAX, FILE_LARGE = 16 << 20, 14 << 20  # PDL_FILE_MAX of lib/io/posix_dl/posix_dl.h, and where the warning begins
-READY_TRIES, READY_PAUSE, SAME_TRIES, LABEL_DIGITS = 600, 0.1, 8, 12
+READY_TRIES, READY_PAUSE, LABEL_DIGITS = 600, 0.1, 12
+STAMP, STAMP_FORM, STAMPS_APART = re.compile(rb"\d{4}-\d\d-\d\d \d\d:\d\d"), "%Y-%m-%d %H:%M", timedelta(minutes=2)
+HOUR, HOUR_REST = 3600, 60
 faults = []
+pauses = [0.25] * 80  # for the whole run: how long the two may take together to come to the same
 
 
 def run(*words):
@@ -129,35 +133,48 @@ def ready(name):
     return False
 
 
-def same_answer(method, params):
-    """The linked club is asked before and after the pair: an answer that changes with the clock is asked again until both give the same."""
-    for _ in range(SAME_TRIES):
-        before = ask("clubd", method, params)
-        pair = ask("club_host", method, params)
-        if pair == before:
-            break
-        if before == ask("clubd", method, params):
-            return before, pair
-    return before, pair
+def agree(linked, pair):
+    """Whether two answers are the same: each byte but the minutes that they name, and those lie at most STAMPS_APART from each other."""
+    if linked[0] != pair[0] or STAMP.sub(b"", linked[1]) != STAMP.sub(b"", pair[1]):
+        return False
+    times = [[datetime.strptime(stamp.decode(), STAMP_FORM) for stamp in STAMP.findall(body)] for _, body in (linked, pair)]
+    return len(times[0]) == len(times[1]) and all(abs(one - other) <= STAMPS_APART for one, other in zip(*times))
+
+
+def settled(look, same):
+    """LOOK at both, again while they differ and a pause is left: each does its own work in its own time, so one may be behind for a moment."""
+    seen = [look(name) for name in PORTS]
+    while not same(*seen) and pauses:
+        time.sleep(pauses.pop())
+        seen = [look(name) for name in PORTS]
+    return seen
 
 
 def compare_answers():
     refused = total = 0
-    for name, method, params in CASES:
-        linked, pair = same_answer(method, params)
+    for name, method, params in WRITES + CASES:
+        if (name, method, params) in WRITES:
+            linked, pair = [ask(one, method, params) for one in PORTS]
+        else:
+            linked, pair = settled(lambda one: ask(one, method, params), agree)
         total += len(linked[1])
         refused += b'"isError":true' in linked[1]
-        if linked != pair:
+        if not agree(linked, pair):
             at = next((i for i, (one, other) in enumerate(zip(linked[1], pair[1])) if one != other), min(len(linked[1]), len(pair[1])))
             fault(f"the answer to {name}, status {linked[0]} and {pair[0]}, at byte {at}: {linked[1][at - 40:at + 40]!r} and {pair[1][at - 40:at + 40]!r}")
-    print(f"{len(CASES)} requests, {total} bytes of answers, {refused} refused by both")
+    print(f"{len(WRITES + CASES)} requests, {total} bytes of answers, {refused} refused by both; {len(pauses)} pauses left")
+    if refused > MOST_REFUSED:
+        fault(f"both refuse {refused} requests, at most {MOST_REFUSED} may be: what is refused compares nothing, so cure the requests in cases.py")
 
 
 def listeners(pid):
     """The IPv4 and IPv6 addresses that one process listens on."""
     own, found = set(), []
     for entry in os.scandir(f"/proc/{pid}/fd"):
-        own |= set(re.findall(r"^socket:\[(\d+)\]$", os.readlink(entry.path)))
+        try:
+            own |= set(re.findall(r"^socket:\[(\d+)\]$", os.readlink(entry.path)))
+        except FileNotFoundError:  # closed since the folder was read
+            continue
     for family in ("tcp", "tcp6"):
         with open(f"/proc/{pid}/net/{family}", encoding="ascii") as file:
             rows = [line.split() for line in file.readlines()[1:]]
@@ -186,7 +203,7 @@ def process(name):
 
 
 def compare_processes():
-    linked, pair = process("clubd"), process("club_host")
+    linked, pair = settled(process, lambda *seen: seen[0] == seen[1])
     for word, value in linked.items():
         if pair[word] != value:
             fault(f"{word}: clubd {value}, club_host {pair[word]}")
@@ -219,6 +236,9 @@ def main():
     say_size(sys.argv[3])
     try:
         compare_pages()
+        rest = HOUR - time.time() % HOUR
+        if rest < HOUR_REST:  # a day ends at a full hour, and both have to live in the same day
+            time.sleep(rest)
         for name in PORTS:
             start(name)
         if all([ready(name) for name in PORTS]):

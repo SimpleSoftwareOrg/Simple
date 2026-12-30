@@ -1,4 +1,5 @@
-"""The requests of pair.py: name, method, parameters. Two write, the others read what the made-up events of tools/e2e/seeds and the two hold."""
+"""The requests of pair.py: name, method, parameters. WRITES are asked once and first, the others read what the made-up events of tools/e2e/seeds and
+those two hold. The caller has no verified sign-in, so both refuse what only a signed-in person may see: MOST_REFUSED of the requests, and no more."""
 
 NIGHT, FIRST, LAST = "2027-01-15", "2027-01-01", "2027-01-31"
 MONTH = {"from_date": FIRST, "to_date": LAST}
@@ -8,10 +9,12 @@ def tool(name, action, **words):
     return f"{name} {action}", "tools/call", {"name": name, "arguments": {"action": action, **words}}
 
 
+WRITES = [
+    tool("cash", "add", direction="in", amount=500, date="2026-11-20", kind="opening", counterparty="Float", note="made up"),
+    tool("feedback", "request", title="made up", body="made up"),
+]
 CASES = [
     ("tools/list", "tools/list", {}),
-    tool("cash", "add", direction="in", amount=500, date="2026-11-20", kind="opening", counterparty="Float", note="made up"),
-    tool("feedback", "request", title="made up", text="made up"),
     tool("calendar", "upcoming"), tool("calendar", "find", **MONTH),
     tool("people", "list"), tool("sync", "status"),
     tool("money", "get", date=NIGHT), tool("money", "list", **MONTH), tool("money", "list_costs", **MONTH),
@@ -25,3 +28,4 @@ CASES = [
     tool("supply", "order", **MONTH), tool("supply", "articles"), tool("cases", "list"), tool("feedback", "list"),
     tool("posting", "waiting_all"), tool("posting", "alerts"), tool("posting", "setup_show"), tool("inbox", "waiting"), tool("labour", "report", month="2026-11"),
 ]
+MOST_REFUSED = 12

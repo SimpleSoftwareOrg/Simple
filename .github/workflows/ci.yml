@@ -1011,9 +1011,15 @@ jobs:
           BUILT: ${{ needs.release.outputs.app }}
         run: |
           cd "$RUNNER_TEMP/club-app"
-          [ -n "$BUILT" ] && [ "$(find . -name '*.sha256' | sort | sed 's/\.sha256$//' | xargs sha256sum | cut -c1-64 | paste -sd ' ')" = "$BUILT" ]
-          sha256sum -c ./*.sha256
-          [ ! -f host-now.txt ] || echo mark=true >> "$GITHUB_OUTPUT"
+          [ -n "$BUILT" ]
+          files=(club.so club_host)
+          [ ! -e host-now.txt ] || files+=(host-now.txt)
+          [ "$(find . -mindepth 1 | wc -l)" = $((2 * ${#files[@]})) ]
+          for file in "${files[@]}"; do
+            [ "$(cat "$file.sha256")" = "$(sha256sum "$file")" ]
+          done
+          [ "$(printf '%s.sha256\n' "${files[@]}" | sort | sed 's/\.sha256$//' | xargs sha256sum | cut -c1-64 | paste -sd ' ')" = "$BUILT" ]
+          [ ! -e host-now.txt ] || echo mark=true >> "$GITHUB_OUTPUT"
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         id: attest-so
         with:
