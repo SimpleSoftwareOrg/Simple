@@ -50,6 +50,8 @@ typedef struct clubd_pages {
     _Alignas(CLUBD_PAGES_ALIGN) unsigned char text[CLUBD_PAGES_TEXT_BYTES];
 } clubd_pages;
 
+_Static_assert(sizeof(clubd_pages) == 61520, "a table of the pages is 61,520 bytes");
+
 typedef struct clubd_pages_room {
     core_str_t names[SCREENBOOK_DOCUMENTS];
     _Alignas(CLUBD_PAGES_ALIGN) unsigned char read[CLUBD_PAGES_READ_BYTES];

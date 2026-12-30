@@ -1,6 +1,7 @@
 #include "apps/club/screens/clubd_screens_room.h"
 
 static clubd_screens_room held_room;
+static clubd_pages held_tried;
 
 static clubd_screens_room *held(void) {
     if (held_room.program.program.areas != NULL) return &held_room;
@@ -36,9 +37,10 @@ const clubd_pages *clubd_pages_live(const screenbook_book *book) {
 }
 
 const clubd_pages *clubd_pages_live_tried(const screenbook_book *book, const clubd_pages_tried *tried) {
-    return clubd_pages_live_tried_in(held(), book, tried);
+    return clubd_pages_tried_in(held(), &held_tried, book, tried);
 }
 
 void clubd_pages_live_close(const char *const *names, uint32_t count) {
-    clubd_pages_live_close_in(held(), names, count);
+    clubd_pages_close(&held()->pages, names, count);
+    clubd_pages_close(&held_tried, names, count);
 }
