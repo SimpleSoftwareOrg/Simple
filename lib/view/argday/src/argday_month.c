@@ -19,6 +19,11 @@ args_rc argday_month(args_reader *reader, const args_field *field, int32_t *valu
     return ARGS_GIVEN;
 }
 
+int32_t argday_month_or(args_reader *reader, const args_field *field, int32_t other) {
+    int32_t read = other;
+    return argday_month(reader, field, &read) == ARGS_GIVEN ? read : other;
+}
+
 args_rc argday_month_started(args_reader *reader, const args_field *field, int32_t *value) {
     core_str_t text = {NULL, 0};
     int32_t first = 0;

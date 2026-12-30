@@ -28,3 +28,13 @@ args_rc argday_day_1970(args_reader *reader, const args_field *field, int32_t *v
 args_rc argday_day_2000(args_reader *reader, const args_field *field, int32_t *value) {
     return read_day(reader, field, value, &span_2000);
 }
+
+int32_t argday_day_1970_or(args_reader *reader, const args_field *field, int32_t other) {
+    int32_t read = other;
+    return argday_day_1970(reader, field, &read) == ARGS_GIVEN ? read : other;
+}
+
+int32_t argday_day_2000_or(args_reader *reader, const args_field *field, int32_t other) {
+    int32_t read = other;
+    return argday_day_2000(reader, field, &read) == ARGS_GIVEN ? read : other;
+}
