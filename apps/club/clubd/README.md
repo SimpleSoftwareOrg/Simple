@@ -81,6 +81,9 @@ state at the moment of the look: a look is no event, writes nothing and calls no
 
 ### The pages of several blocks
 
+How long each request took is written to `times/` in the data directory, for no person and not in `events.raw`
+([`lib/io/reqtime`](../../../lib/io/reqtime/README.md)); `REQUEST_TIMES=off` in the credentials file switches it off at the next start.
+
 `PAGE_BLOCKS=on` in the credentials file puts the pages of `lib/view/pageblocks` in the place of the first page; without the line, or with `off`, everything
 above stays as it is, byte for byte (`page_blocks_same_test`). Any other word is said as "PAGE_BLOCKS is left out" and counts as off.
 

@@ -58,4 +58,5 @@ const root_config clubd_root_config = {
     .club_page = &clubd_app_page,
     .identifiers = club_identifiers,
     .identifier_count = CLUB_IDENTIFIERS,
+    .request_times = true,
 };
