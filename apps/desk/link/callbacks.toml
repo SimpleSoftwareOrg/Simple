@@ -1,0 +1,6 @@
+[module."//apps/desk/link:link"]
+callbacks = [
+    "ports_kfs_ops_t.read_all",
+    "ports_kfs_ops_t.read_at",
+    "ports_kfs_ops_t.replace",
+]

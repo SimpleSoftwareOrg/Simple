@@ -1,0 +1,4 @@
+[module."//lib/io/gitrun:gitrun"]
+callbacks = [
+    "ports_clock_ops_t.now_ms",
+]

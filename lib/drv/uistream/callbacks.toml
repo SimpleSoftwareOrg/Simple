@@ -1,0 +1,8 @@
+[module."//lib/drv/uistream:uistream"]
+callbacks = [
+    "ports_clock_ops_t.now_ms",
+    "uistream_screens_ops.ask",
+    "uistream_viewer.person",
+    "uistream_watch.moved",
+    "uistream_watch.noted",
+]

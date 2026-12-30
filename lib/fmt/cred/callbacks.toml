@@ -1,0 +1,5 @@
+[module."//lib/fmt/cred:cred"]
+callbacks = [
+    "cred_source.identity",
+    "cred_source.lookup",
+]
