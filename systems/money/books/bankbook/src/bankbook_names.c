@@ -67,8 +67,9 @@ static bool bankbook_from_decimal(core_str_t text, uint8_t *out) {
     uint64_t value = 0;
     if (text.len > BANKBOOK_DECIMAL_DIGITS_MAX || text.ptr[0] == '0') return false;
     for (size_t place = 0; place < text.len; place++) {
-        if (text.ptr[place] < '0' || text.ptr[place] > '9') return false;
-        value = value * BANKBOOK_DECIMAL_BASE + (uint64_t)(text.ptr[place] - '0');
+        unsigned char byte = (unsigned char)text.ptr[place];
+        if (!core_ascii_digit(byte)) return false;
+        value = value * BANKBOOK_DECIMAL_BASE + (uint64_t)(byte - '0');
     }
     memset(out, 0, BOOKS_REF_BYTES);
     for (size_t place = 0; place < BANKBOOK_DECIMAL_BYTES; place++) {

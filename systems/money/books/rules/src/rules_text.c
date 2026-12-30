@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "systems/money/books/rules/src/rules_part.h"
 
 enum {
@@ -64,7 +65,7 @@ bool rules_names_a_fee(core_str_t reference) {
 static size_t rules_digits_of(core_str_t number, char *digits) {
     size_t written = 0;
     for (size_t position = 0; position < number.len; position++) {
-        if (number.ptr[position] < '0' || number.ptr[position] > '9') continue;
+        if (!core_ascii_digit((unsigned char)number.ptr[position])) continue;
         if (written == RULES_NUMBER_DIGITS_MAX) return 0;
         digits[written++] = number.ptr[position];
     }

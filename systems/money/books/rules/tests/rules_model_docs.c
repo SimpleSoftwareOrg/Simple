@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/catalog/books_catalog.h"
@@ -126,7 +127,7 @@ static bool model_digits_in(const char *number, const char *reference) {
     char digits[49];
     size_t length = 0;
     for (size_t place = 0; number != NULL && number[place] != '\0'; place++) {
-        if (number[place] < '0' || number[place] > '9') continue;
+        if (!core_ascii_digit((unsigned char)number[place])) continue;
         if (length == 48) return false;
         digits[length++] = number[place];
     }

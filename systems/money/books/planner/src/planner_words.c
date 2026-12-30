@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/base/core/bytes.h"
+#include "lib/base/core/parse.h"
 #include "systems/money/books/planner/src/planner_part.h"
 
 enum {
@@ -147,9 +148,9 @@ uint32_t planner_put_notes(const planner_run *run, uint32_t count) {
 static bool planner_read_word(const char *text, uint32_t *word) {
     *word = 0;
     for (uint32_t digit = 0; digit < PLANNER_WORD_DIGITS; digit++) {
-        char letter = text[digit];
+        unsigned char letter = (unsigned char)text[digit];
         uint32_t value;
-        if (letter >= '0' && letter <= '9') {
+        if (core_ascii_digit(letter)) {
             value = (uint32_t)(letter - '0');
         } else if (letter >= 'a' && letter <= 'f') {
             value = (uint32_t)(letter - 'a') + PLANNER_DIGITS_TEN;
