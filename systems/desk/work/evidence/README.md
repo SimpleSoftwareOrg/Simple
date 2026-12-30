@@ -50,7 +50,8 @@ Holds no writable static data, performs no I/O, reads no clock, and calls no oth
 
 ## Selectors
 
-`evidence_get_run`, `evidence_list_run`, `evidence_hash_fate`, `evidence_run_tokens`, `evidence_run_count`,
+`evidence_get_run`, `evidence_list_run` (returns how many entries the run has, also when fewer fit), `evidence_newest_frame`,
+`evidence_hash_fate`, `evidence_run_tokens`, `evidence_run_count`,
 `evidence_frame_count`, `evidence_exchange_count`, `evidence_short_span_s`, `evidence_keep_span_s`.
 `evidence_pack_step_classes` packs a `work.step_classes_set` payload into caller memory.
 
@@ -61,6 +62,7 @@ Holds no writable static data, performs no I/O, reads no clock, and calls no oth
 - `tests/evidence_sweep_test.c`: span boundaries, per-tick limit, retention bounds.
 - `tests/evidence_replay_test.c`: restart and replay after sweeps.
 - `tests/evidence_capacity_test.c`: run and frame eviction, refusal to evict live short frames.
+- `tests/evidence_newest_frame_test.c`: newest frame of a run by order, not by place; other runs and refusals.
 - `tests/evidence_fate_test.c`: present, removed and unknown hashes, shared hashes.
 - `tests/evidence_limits_test.c`: pinned limits, defaults and bounds.
 - `tests/evidence_audit_pack_test.c`: pack and selector argument refusals.
