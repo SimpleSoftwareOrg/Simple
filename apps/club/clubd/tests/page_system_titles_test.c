@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "apps/club/clubd/clubd_page_system.h"
+#include "apps/club/face/looks.h"
 #include "ctest/ctest.h"
 
 enum { SLOWEST_US = 900000 };
@@ -27,7 +28,7 @@ static root_page_times sums_now(void *context) {
 static const root_page_ports ports = {.state = no_state, .times = sums_now};
 
 static bool titled(timerow_kind kind, const char *name, const char *title) {
-    face_day_ask ask = {.owner = true, .now_utc = NOW_S};
+    face_day_ask ask = {.look = &club_look_system_slowest, .owner = true, .now_utc = NOW_S};
     timerow row = {.kind = (uint8_t)kind, .began_us = (NOW_S - 9) * MICROS, .whole_us = SLOWEST_US, .own_us = SLOWEST_US};
     memset(&sums, 0, sizeof sums);
     memset(&held, 0, sizeof held);
@@ -51,7 +52,7 @@ static void t_a_name_nobody_knows_has_no_title(ctest_t *test) {
 }
 
 static void t_a_person_who_may_not_see_it_costs_nothing(ctest_t *test) {
-    face_day_ask ask = {.owner = true, .viewer = true, .now_utc = NOW_S};
+    face_day_ask ask = {.look = &club_look_system_slowest, .owner = true, .viewer = true, .now_utc = NOW_S};
     memset(&held, 0, sizeof held);
     clubd_page_system_told(&held, &ports, &ask);
     CHECK(test, ask.system == NULL);

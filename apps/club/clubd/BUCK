@@ -774,7 +774,7 @@ c_test(
     deps = [":page_screens_kit", "//apps/club/app:app", "//lib/mod/screenbook/catalog:book"],
 )
 
-c_test(name = "page_system_titles_test", srcs = ["tests/page_system_titles_test.c"], deps = [":page"])
+c_test(name = "page_system_titles_test", srcs = ["tests/page_system_titles_test.c"], deps = [":page", "//apps/club/face:looks"])
 
 c_test(
     name = "page_screens_shelf_test",
