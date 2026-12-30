@@ -156,6 +156,19 @@ static void not_final(const cwm_input *input, cwm_expect *expect, int32_t night)
     cwm_append(expect, "; later receipts are not included.\n");
 }
 
+static void booked_head(const cwm_input *input, cwm_expect *expect, const money_ledger_shared_record *record) {
+    cwm_append(expect, "Booked entry ");
+    cwm_unsigned(expect, input->answered->subject);
+    cwm_append(expect, ": in ");
+    cwm_cents(expect, record->amount_cents);
+    cwm_append(expect, " from the POS cash of night ");
+    cwm_date(expect, record->night);
+    cwm_append(expect, " (");
+    cwm_append(expect, weekdays[((record->night % 7) + 7) % 7]);
+    cwm_append(expect, ").\n");
+    not_final(input, expect, record->night);
+}
+
 static void changed_heads(const cwm_input *input, cwm_expect *expect) {
     const money_answered_cash_write *answered = input->answered;
     const money_ledger_shared_record *record = &input->ledger->entries[answered->subject - 1u];
@@ -172,43 +185,34 @@ static void changed_heads(const cwm_input *input, cwm_expect *expect) {
         cwm_unsigned(expect, answered->subject);
         cwm_append(expect, ".\n");
     } else {
-        cwm_append(expect, "Booked entry ");
-        cwm_unsigned(expect, answered->subject);
-        cwm_append(expect, ": in ");
-        cwm_cents(expect, record->amount_cents);
-        cwm_append(expect, " from the POS cash of night ");
-        cwm_date(expect, record->night);
-        cwm_append(expect, " (");
-        cwm_append(expect, weekdays[((record->night % 7) + 7) % 7]);
-        cwm_append(expect, ").\n");
-        not_final(input, expect, record->night);
+        booked_head(input, expect, record);
     }
+}
+
+static void copy_piece(char *target, const cwm_expect *piece) {
+    memcpy(target, piece->text, piece->length);
+    target[piece->length] = 0;
 }
 
 static void split_expected(cwm_expect *expect, const cwm_input *input, bool counted) {
     const money_answered_cash_write *answered = input->answered;
     static cwm_expect piece;
-    size_t head_length = expect->length;
+    size_t head_length = expect->length < CWM_LINE_MAX ? expect->length : CWM_LINE_MAX - 1u;
+    int32_t night = counted ? input->ledger->counts[answered->subject - 1u].night
+                            : input->ledger->entries[answered->subject - 1u].night;
+    memcpy(expect->head, expect->text, head_length);
+    expect->head[head_length] = 0;
     piece.length = 0;
-    memcpy(expect->head, expect->text, head_length < CWM_LINE_MAX ? head_length : CWM_LINE_MAX - 1u);
-    expect->head[head_length < CWM_LINE_MAX ? head_length : CWM_LINE_MAX - 1u] = 0;
-    if (counted) {
-        cwm_date(&piece, input->ledger->counts[answered->subject - 1u].night);
-        cwm_append(&piece, " count ");
-    } else {
-        cwm_date(&piece, input->ledger->entries[answered->subject - 1u].night);
-        cwm_append(&piece, " entry ");
-    }
+    cwm_date(&piece, night);
+    cwm_append(&piece, counted ? " count " : " entry ");
     cwm_unsigned(&piece, answered->subject);
     cwm_append(&piece, ": ");
-    memcpy(expect->entry_prefix, piece.text, piece.length);
-    expect->entry_prefix[piece.length] = 0;
+    copy_piece(expect->entry_prefix, &piece);
     piece.length = 0;
     cwm_append(&piece, "Book balance now: ");
     cwm_cents(&piece, cwm_balance(input->ledger));
     cwm_append(&piece, " EUR.\n");
-    memcpy(expect->balance_line, piece.text, piece.length);
-    expect->balance_line[piece.length] = 0;
+    copy_piece(expect->balance_line, &piece);
 }
 
 static void changed(const cwm_input *input, cwm_expect *expect) {
