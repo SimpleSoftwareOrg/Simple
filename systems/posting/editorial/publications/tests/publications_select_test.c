@@ -72,17 +72,17 @@ static void test_selector_latest_by_post_keeps_the_end_of_the_same_order(ctest_t
     static publications_channel_view rows[40];
     static publications_channel_view latest[40];
     uint8_t post_id[16];
-    CHECK(test, bench_open());
+    CHECK(test, publications_bench_open());
     CHECK(test, seed_revisions(40));
     bench_post_id(post_id, 51);
-    CHECK_EQ_U64(test, publications_by_post(bench_book(), post_id, rows, 40), 40u);
+    CHECK_EQ_U64(test, publications_by_post(publications_bench_book(), post_id, rows, 40), 40u);
     for (size_t room = 1; room <= 40u; room++) {
-        CHECK_EQ_U64(test, publications_latest_by_post(bench_book(), post_id, latest, room), 40u);
+        CHECK_EQ_U64(test, publications_latest_by_post(publications_bench_book(), post_id, latest, room), 40u);
         for (size_t row = 0; row < room; row++) {
             CHECK_EQ_MEM(test, latest[row].pub_id, 16u, rows[40u - room + row].pub_id, 16u);
         }
     }
-    CHECK_EQ_U64(test, publications_latest_by_post(bench_book(), post_id, NULL, 1), 0u);
+    CHECK_EQ_U64(test, publications_latest_by_post(publications_bench_book(), post_id, NULL, 1), 0u);
 }
 
 static void test_selector_waiting_person_lists_only_waiting_records(ctest_t *test) {
