@@ -9,10 +9,10 @@ enum { C_ZERO, C_DIGIT, C_MINUS, C_PLUS, C_DOT, C_E, C_BIGE, C_OTHER, NCLASS };
 
 static unsigned num_class(unsigned char c) {
     static const char sym[] = "-+.eE";
-    size_t i;
+    unsigned i;
     if (is_digit(c)) return c == '0' ? C_ZERO : C_DIGIT;
     for (i = 0; sym[i] != '\0'; i++) {
-        if (sym[i] == (char)c) return (unsigned)(C_MINUS + i);
+        if (sym[i] == (char)c) return C_MINUS + i;
     }
     return C_OTHER;
 }

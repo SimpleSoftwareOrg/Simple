@@ -2,6 +2,7 @@
 #include <errno.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/io/posix_net/posix_net.h"
 
 #define POLL_MAX 2147483647u
@@ -87,10 +88,10 @@ static pnet_rc_t end_connect(const pnet_t *p, int fd, int64_t c, uint64_t deadli
 /* One address: PNET_OK (connected, *fd_out set), PNET_E_NET (failed, fd closed) or PNET_E_TIMEOUT (fd closed). */
 static pnet_rc_t try_addr(const pnet_t *p, const pnet_addr_t *a, uint16_t port, uint64_t deadline_ms, int *fd_out) {
     int64_t s = p->sys->socket(p->sys_ctx, a->family);
-    if (s < 0) {
+    int fd = -1;
+    if (s < 0 || !core_narrow_i32(s, &fd)) {
         return PNET_E_NET;
     }
-    int fd = (int)s;
     say(p, PNET_TRYING, a);
     pnet_rc_t rc = end_connect(p, fd, p->sys->connect(p->sys_ctx, fd, a, port), deadline_ms);
     if (rc == PNET_OK) {

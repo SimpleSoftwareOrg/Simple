@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/endpoints/src/endpoints_internal.h"
 
 static void count_ignored(endpoints_menu *menu) {
@@ -13,14 +14,14 @@ static void endpoint_set(endpoints_state *state, const endpoints_decision *decis
     memset(&endpoint, 0, sizeof endpoint);
     if (slot >= ENDPOINTS_ROWS_MAX || path.len == 0 || path.len > ENDPOINTS_PATH_MAX) return;
     memcpy(endpoint.path, path.ptr, path.len);
-    endpoint.path_bytes = (uint8_t)path.len;
+    endpoint.path_bytes = core_at_most_u8(path.len, ENDPOINTS_PATH_MAX);
     endpoint.verbs = decision->view.verbs;
     endpoint.serve = decision->view.serve;
     endpoint.accepted = 1;
     state->rows.endpoints[slot] = endpoint;
     memcpy(state->endpoint_hash[slot], decision->row.hash, ENDPOINTS_HASH_BYTES);
     if (state->rows.endpoint_count > ENDPOINTS_ROWS_MAX) state->rows.endpoint_count = ENDPOINTS_ROWS_MAX;
-    if (state->rows.endpoint_count <= slot) state->rows.endpoint_count = (uint8_t)(slot + 1);
+    if (state->rows.endpoint_count <= slot) state->rows.endpoint_count = core_at_most_u8(slot + 1u, ENDPOINTS_ROWS_MAX);
 }
 
 static void list_update(endpoints_menu *menu, const endpoints_decision *decision) {

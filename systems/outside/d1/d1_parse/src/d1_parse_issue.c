@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/outside/d1/d1_parse/src/d1_parse_glue.h"
 
@@ -12,7 +13,7 @@ static const uint16_t fixed_bytes[D1_PARSE_PUTS] = {
     sizeof(reservations_removal), sizeof(calendar_put_content), sizeof(calendar_put_tickets),
     sizeof(calendar_put_images)};
 
-uint16_t d1_parse_one_more(uint16_t count) { return count == UINT16_MAX ? count : (uint16_t)(count + 1); }
+uint16_t d1_parse_one_more(uint16_t count) { return core_at_most_u16(count + 1u, UINT16_MAX); }
 
 bool d1_parse_issue(d1_parse_walker *walker, int put, const void *fixed, core_str_t tail) {
     d1_parse_span *slice = &walker->slice;
@@ -108,7 +109,8 @@ static bool issue_event_texts(d1_parse_walker *walker, int64_t start_utc) {
     memcpy(text.event_id, row->ident, D1_ID_BYTES);
     text.text_bytes = row->name_len;
     if (!d1_parse_issue(walker, D1_PARSE_PUT_NAME, &text, (core_str_t){row->name, text.text_bytes})) return false;
-    text.text_bytes = (uint16_t)d1_text_slug_join((core_str_t){row->slug_body, row->slug_len}, row->slug_fits, day, slug);
+    text.text_bytes = core_at_most_u16(d1_text_slug_join((core_str_t){row->slug_body, row->slug_len}, row->slug_fits, day, slug),
+                                       sizeof slug);
     return d1_parse_issue(walker, D1_PARSE_PUT_SLUG, &text, (core_str_t){slug, text.text_bytes});
 }
 

@@ -80,12 +80,11 @@ static void send(const ev_view *view, const ev_head *head, const outcall_go *eve
     icash_request_work *work = work_of(out);
     outcall_request fixed;
     unsigned char *tail;
-    if (!built(work, part, icash_request_read_money(view), event)) {
+    if (!built(work, part, icash_request_read_money(view), event) || !icash_request_fixed_of(work, head, event, &fixed)) {
         refuse(out, head);
         return;
     }
-    icash_request_fixed_of(work, head, event, &fixed);
-    tail = icash_request_emit_request(out, &fixed, icash_request_tail_bytes(work));
+    tail = icash_request_emit_request(out, &fixed, icash_request_tail_bytes(&fixed));
     if (tail == NULL) return;
     icash_request_tail_of(work, tail);
     ev_commit(out);

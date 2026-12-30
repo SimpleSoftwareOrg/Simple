@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/outside/shared/outside_venue/src/outside_venue_part.h"
 
 enum { KIND_AT = 16, LENGTHS_AT = 18, CHANGE_BYTES = 4 };
@@ -57,7 +58,7 @@ void outside_venue_blob_remove(outside_venue_reservations *book, uint32_t change
     if (book->n_blobs > 0) book->n_blobs--;
 }
 
-static bool plan_fits(const pool_plan *plan, uint8_t field, uint32_t length) {
+static bool plan_fits(const pool_plan *plan, uint8_t field, size_t length) {
     uint32_t room = OUTSIDE_VENUE_POOL_BYTES;
     if (length > outside_venue_text_max(field) || plan->used > room) return false;
     if (plan->exists) return length <= room - plan->used;
@@ -67,16 +68,16 @@ static bool plan_fits(const pool_plan *plan, uint8_t field, uint32_t length) {
 static void plan_texts(outside_venue_reservations *book, uint8_t declared, const outside_venue_texts *texts,
                        pool_plan *plan) {
     for (uint8_t field = RESERVATIONS_FIELD_NAME; field <= RESERVATIONS_FIELD_REASON; field++) {
-        uint32_t length = (uint32_t)outside_venue_texts_field(texts, field).len;
+        uint16_t *stored = &plan->lengths[field - 1u];
+        size_t length = outside_venue_texts_field(texts, field).len;
         bool declared_here = (declared & outside_venue_text_bit(field)) != 0;
         if (length == 0) continue;
-        if (!declared_here || !plan_fits(plan, field, length)) {
+        if (!declared_here || !plan_fits(plan, field, length) || !core_narrow_u16(length, stored)) {
             outside_venue_count_up(&book->n_refused);
             continue;
         }
-        plan->used += length + (plan->exists ? 0u : (uint32_t)OUTSIDE_VENUE_BLOB_HEADER);
+        plan->used += *stored + (plan->exists ? 0u : (uint32_t)OUTSIDE_VENUE_BLOB_HEADER);
         plan->exists = true;
-        plan->lengths[field - 1u] = (uint16_t)length;
     }
 }
 
