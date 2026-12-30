@@ -175,9 +175,11 @@ typedef struct money_said {
 } money_said;
 
 static const char money_month_like[] =
-    "\"likes\":{\"month\":{\"sides\":[],\"unfinished\":[],\"below\":[],\"more_below\":[],\"month_day\":\"2027-02-01\",\"begun\":true,"
+    "\"likes\":{\"line\":{\"name\":\"Paint\",\"cents\":10000,\"result\":\"cost\",\"source\":\"rate\",\"estimated\":false},"
+    "\"month\":{\"sides\":[],\"lines\":[],\"more\":[],\"month_estimated\":false,"
+    "\"unfinished\":[],\"below\":[],\"more_below\":[],\"month_day\":\"2027-02-01\",\"begun\":true,"
     "\"so_far\":false,\"empty\":false,\"reckoned\":true,\"known\":true,\"whole\":true,\"income_whole\":true,\"estimated\":false,"
-    "\"beyond\":false,\"gross_cents\":533500,\"net_cents\":444583,\"tips_cents\":0,\"nights_count\":5,\"income_nights_count\":3,"
+    "\"beyond\":false,\"gross_cents\":533500,\"net_cents\":444583,\"tips_cents\":0,\"tips_unknown_count\":0,\"nights_count\":5,\"income_nights_count\":3,"
     "\"to_come_count\":0,\"open_count\":0,\"open_day\":null,\"nights_cents\":45000,\"month_cents\":310000,\"goods_cents\":20000,"
     "\"cost_cents\":375000,\"later_cents\":0,\"later_below_cents\":0,\"incomplete_count\":0,\"further_count\":0,\"unknown_count\":0,"
     "\"goods_whole\":true,\"sold_count\":1858,\"covered_count\":1858,\"no_price_count\":0,\"no_recipe_count\":0,\"uncounted_count\":0}}";
@@ -196,8 +198,20 @@ static const money_said money_saids[] = {
     {"month_left", ",\"known\":false,\"beyond\":true,\"gross_cents\":null,\"net_cents\":null,\"nights_cents\":null,\"month_cents\":null",
      "|Costs of the nights|5 nights|not known|", "the VAT is not entered"},
     {"month_below", "", "### Not in the result", "Tips"},
-    {"month_below", ",\"tips_cents\":-1250", "|Tips|for the staff|\xE2\x88\x92" "12.50\xC2\xA0\xE2\x82\xAC", "not known"},
-    {"month_below", ",\"tips_cents\":null", "|Tips|for the staff|not known", "\xE2\x82\xAC"},
+    {"month_below", ",\"tips_cents\":-1250", "|\xE2\x88\x92" "12.50\xC2\xA0\xE2\x82\xAC", "not known"},
+    {"month_below", ",\"tips_cents\":1250", "|Tips|for the staff; tips given on the card terminal's own prompt are not included|12.50", "not known"},
+    {"month_below", ",\"tips_cents\":1250,\"tips_unknown_count\":3", "|Tips|for the staff; not known for the 3 imported nights; tips given on the", "so far"},
+    {"month_below", ",\"tips_unknown_count\":1", "; not known for the 1 imported night; tips given on the", "nights"},
+    {"month_below", ",\"tips_cents\":null", "not included|not known", "\xE2\x82\xAC"},
+    {"month_below", ",\"below\":[{\"like\":\"line\"}]", "|Paint|an investment|100.00", "estimate"},
+    {"month_below", ",\"below\":[{\"like\":\"line\",\"estimated\":true}]", "|an investment, estimate until the bill is here|100.00", "not known"},
+    {"month_below", ",\"below\":[{\"like\":\"line\",\"cents\":null}]", "|an investment|not known yet", "\xE2\x82\xAC"},
+    {"month_lines", ",\"lines\":[{\"like\":\"line\",\"result\":\"once\"}]", "|Paint|comes once|100.00", "estimate"},
+    {"month_lines", ",\"lines\":[{\"like\":\"line\",\"result\":\"once\",\"estimated\":true}]",
+     "|comes once, estimate until the bill is here|100.00", "not known"},
+    {"month_lines", ",\"lines\":[{\"like\":\"line\",\"result\":\"aside\",\"estimated\":true}]", "|set aside, not spent, an estimate|100.00", "not known"},
+    {"month_lines", ",\"lines\":[{\"like\":\"line\",\"estimated\":true}]", "|estimate, until the bill is here|100.00", "comes once"},
+    {"month_lines", ",\"lines\":[{\"like\":\"line\",\"source\":\"no_entry\",\"cents\":null}]", "|no amount entered|not known yet|", "every month"},
 };
 
 static void t_the_month_says_what_is_not_known(ctest_t *test) {

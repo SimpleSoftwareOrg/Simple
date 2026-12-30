@@ -89,7 +89,7 @@ static void sheet_test_check_lines(ctest_t *test, const char *json) {
                                            "\"result\":\"once\",\"estimated\":false,\"source\":\"rate\",\"cents\":24000}"));
     CHECK(test, view_month_test_says(json, "{\"name\":\"Insurance\","
                                            "\"result\":\"cost\",\"estimated\":false,\"source\":\"bill\",\"cents\":18000}"));
-    CHECK(test, view_month_test_says(json, "\"more\":[],\"below\":[{\"name\":\"Kitchen equipment\",\"cents\":190000}],\"more_below\":[]"));
+    CHECK(test, view_month_test_says(json, "\"more\":[],\"below\":[{\"name\":\"Kitchen equipment\",\"cents\":190000,\"estimated\":false}],\"more_below\":[]"));
 }
 
 static void sheet_test_check_nights(ctest_t *test, const char *json) {

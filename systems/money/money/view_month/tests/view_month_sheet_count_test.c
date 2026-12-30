@@ -34,6 +34,21 @@ static void t_each_count_stands_under_its_name(ctest_t *test) {
     count_test_said(test, "\"no_price_count\":5,\"no_recipe_count\":6,\"uncounted_count\":7,\"further_count\":3,");
 }
 
+static void t_nights_without_tips_are_counted_and_no_sum_is_made_up(ctest_t *test) {
+    costs_month *month = count_test_month();
+    count_test_said(test, "\"tips_cents\":0,");
+    count_test_said(test, "\"tips_unknown_count\":0,");
+    month->n_with_income = 3;
+    month->n_tips_unknown = 2;
+    month->tip_cents = 500;
+    count_test_said(test, "\"tips_cents\":500,");
+    count_test_said(test, "\"tips_unknown_count\":2,");
+    month->n_tips_unknown = 3;
+    month->tip_cents = 0;
+    count_test_said(test, "\"tips_cents\":null");
+    CHECK(test, view_month_sheet_has(month, VIEW_MONTH_CARD_APART));
+}
+
 static void t_the_newest_three_stand_alone_and_the_others_are_counted(ctest_t *test) {
     costs_month *month = count_test_month();
     month->n_nights = 5;
@@ -124,6 +139,7 @@ static void t_a_card_is_there_only_with_something_to_show(ctest_t *test) {
 }
 
 CTEST_SUITE("view_month_sheet_count", {"each_count_stands_under_its_name", t_each_count_stands_under_its_name},
+            {"nights_without_tips_are_counted", t_nights_without_tips_are_counted_and_no_sum_is_made_up},
             {"the_newest_three_stand_alone", t_the_newest_three_stand_alone_and_the_others_are_counted},
             {"why_a_night_is_not_finished", t_why_a_night_is_not_finished},
             {"what_is_entered_for_later_days_stands_apart", t_what_is_entered_for_later_days_stands_apart},

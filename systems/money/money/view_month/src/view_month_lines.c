@@ -31,6 +31,7 @@ static void view_month_put_below(rows *builder, const view_month_sheet_read *rea
     rows_begin(builder, VIEW_MONTH_SHAPE_BELOW);
     view_month_put_line_name(builder, read->book, below->line);
     view_month_put_known(builder, VIEW_MONTH_KEY_CENTS, below->known, below->cents);
+    view_month_put_switch(builder, VIEW_MONTH_KEY_ESTIMATED, below->estimated);
 }
 
 static void view_month_line_amounts(const costs_month *month, view_month_amounts *amounts) {
@@ -98,6 +99,6 @@ static bool view_month_has_lines(const costs_month *month) {
 
 bool view_month_sheet_has(const costs_month *month, uint32_t card) {
     if (card == VIEW_MONTH_CARD_COSTS) return view_month_has_lines(month);
-    if (card == VIEW_MONTH_CARD_APART) return (month->has_lines && view_month_belows(month) > 0) || month->tip_cents != 0;
+    if (card == VIEW_MONTH_CARD_APART) return (month->has_lines && view_month_belows(month) > 0) || month->tip_cents != 0 || month->n_tips_unknown != 0;
     return card != VIEW_MONTH_CARD_NIGHTS || !view_month_empty(month);
 }
