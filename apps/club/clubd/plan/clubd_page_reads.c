@@ -100,13 +100,16 @@ uint32_t clubd_page_owner(const root_page_ports *ports, uint32_t place) {
     return reads_owner(clubd_page_owners(ports), clubd_page_people(ports), place);
 }
 
-bool clubd_page_is_owner(const root_page_ports *ports, uint32_t person) {
+static bool reads_is_owner(const root_page_ports *ports, const venue_people_people *people, uint32_t person) {
     const people_owners *owners = clubd_page_owners(ports);
-    const venue_people_people *people = clubd_page_people(ports);
     for (uint32_t place = 0; place < PEOPLE_OWNERS_MAX; place++) {
         if (person != 0 && reads_owner(owners, people, place) == person) return true;
     }
     return false;
+}
+
+bool clubd_page_is_owner(const root_page_ports *ports, uint32_t person) {
+    return reads_is_owner(ports, clubd_page_people(ports), person);
 }
 
 pageserve_person clubd_page_person_of(const root_page_ports *ports, core_str_t email) {
@@ -122,9 +125,10 @@ bool clubd_page_has_owner(const root_page_ports *ports) {
 }
 
 bool clubd_page_rights(const root_page_ports *ports, uint32_t person, may_person *rights) {
+    const venue_people_people *people = clubd_page_people(ports);
     *rights = (may_person){.person = person};
-    if (person == 0 || !venue_people_active(clubd_page_people(ports), person)) return false;
-    rights->flags = clubd_page_is_owner(ports, person) ? MAY_IS_ACTIVE | MAY_IS_OWNER : MAY_IS_ACTIVE;
+    if (person == 0 || !venue_people_active(people, person)) return false;
+    rights->flags = reads_is_owner(ports, people, person) ? MAY_IS_ACTIVE | MAY_IS_OWNER : MAY_IS_ACTIVE;
     return true;
 }
 
