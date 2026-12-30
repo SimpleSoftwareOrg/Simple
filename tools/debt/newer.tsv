@@ -935,7 +935,6 @@
 1	2	magic-literal	//systems/venue/staff/worktime:worktime	systems/venue/staff/worktime/src/worktime_minutes.c		{}
 1	0	missing-warn-unused-result	//lib/drv/agebox:agebox	gate/third_party/mbedtls/gate_mbedtls_config.h	mbedtls_gate_time_unset	{}
 1	22	statement-count	//lib/ds/shread:shread	lib/ds/shread/src/shread_list.c	shread_list_step	{"limit":20}
-1	21	statement-count	//lib/fmt/a2uiwire:a2uiwire	lib/fmt/a2uiwire/src/a2uiwire_out.c	emit_scalar_token	{"limit":20}
 1	28	statement-count	//lib/mod/signin/fetch:bench	lib/mod/signin/fetch/tests/signin_fetch_bench.c	note_one	{"limit":20}
 1	25	statement-count	//lib/sim/landline:world	lib/sim/landline/tests/landline_world.c	deliver	{"limit":20}
 1	22	statement-count	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c	simfs_fault	{"limit":20}
