@@ -341,6 +341,16 @@ static void t_many_elements_and_members(ctest_t *t) {
     }
 }
 
+static void t_another_value_when_the_type_differs(ctest_t *t) {
+    const json_value_t *v = ok_parse(t, LIT("{\"yes\":true,\"text\":\"a\",\"number\":-7}"));
+    const json_value_t *yes = json_obj_get(v, LIT("yes"));
+    const json_value_t *text = json_obj_get(v, LIT("text"));
+    const json_value_t *number = json_obj_get(v, LIT("number"));
+    CHECK(t, json_bool_or(yes, false) && json_bool_or(text, true) && !json_bool_or(NULL, false));
+    CHECK(t, str_is(json_str_or(text, LIT("b")), LIT("a")) && str_is(json_str_or(yes, LIT("b")), LIT("b")));
+    CHECK(t, json_i64_or(number, 3) == -7 && json_i64_or(text, 3) == 3 && json_i64_or(NULL, 4) == 4);
+}
+
 CTEST_SUITE("value",
     {"limits_default_values", t_limits_default_values},
     {"error_codes_distinct", t_error_codes_distinct},
@@ -359,4 +369,5 @@ CTEST_SUITE("value",
     {"wrong_type_accessors", t_wrong_type_accessors},
     {"null_handles", t_null_handles},
     {"null_out_parameters", t_null_out_parameters},
+    {"another_value_when_the_type_differs", t_another_value_when_the_type_differs},
     {"many_elements_and_members", t_many_elements_and_members})
