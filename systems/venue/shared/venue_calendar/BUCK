@@ -6,6 +6,7 @@ c_library(
     headers = ["venue_calendar.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jutf8:jutf8",
         "//lib/rt/evcontract:evcontract",
     ],
     exported_deps = [

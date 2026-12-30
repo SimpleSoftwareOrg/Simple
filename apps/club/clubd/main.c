@@ -1,5 +1,5 @@
-#include "apps/club/clubd/clubd_status.h"
+#include "apps/club/clubd/clubd_words.h"
 
 int main(int count, char **words) {
-    return clubd_dispatch(count, words);
+    return clubd_words(count, words);
 }

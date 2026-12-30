@@ -126,6 +126,7 @@ static void pageserve_answer_place(pageserve *driver, uint32_t index, const page
 static void pageserve_head_dispatch(pageserve *driver, uint32_t index, const pageserve_head_out *out) {
     pageserve_slot *slot = &driver->slots[index];
     slot->number = pageserve_number_told(slot, out->place.route);
+    if (out->status != PAGESERVE_TOO_MANY) pageserve_number_given(&driver->given, slot);
     if ((out->place.route == PAGESERVE_ROUTE_PRESS || out->place.route == PAGESERVE_ROUTE_RECEIPT) && out->status != 0) {
         pageserve_refuse_press(driver, index, out->status);
     } else if (out->place.route == PAGESERVE_ROUTE_PRESS && slot->head_len - out->head_bytes > out->body_len) {

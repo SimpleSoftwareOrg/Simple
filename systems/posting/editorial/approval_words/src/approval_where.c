@@ -1,3 +1,4 @@
+#include "lib/base/core/units.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/sent_place/sent_place.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
@@ -135,7 +136,7 @@ void approval_words_place_line(posting_view_buf *buf, const posting_content_stat
     put_goes_to(buf, content, found, was_sent ? "sent to " : "goes to ");
     if ((found->marks & POSTING_ROUTE_PLACE_CHANGED) != 0 && approval_words_has_zone(content)) {
         posting_view_buf_cstr(buf, " (the destination was changed on ");
-        approval_words_moment(buf, content, found->place_changed_us / 1000000);
+        approval_words_moment(buf, content, found->place_changed_us / CORE_MICROS_PER_SECOND);
         posting_view_buf_cstr(buf, ")");
     }
     posting_lines_put_row_end(buf);

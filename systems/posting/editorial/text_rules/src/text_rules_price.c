@@ -2,6 +2,8 @@
 
 #include "systems/posting/editorial/text_rules/src/text_rules_internal.h"
 
+enum { TEXT_RULES_GROUP_DIGITS = 3, TEXT_RULES_EN_DASH = 0x2013, TEXT_RULES_EM_DASH = 0x2014 };
+
 typedef struct text_rules_currency {
     const char *word;
     bool is_symbol;
@@ -79,10 +81,10 @@ static size_t text_rules_try_group(text_rules_cursor *cursor, size_t pos, size_t
         return pos;
     }
     group_end = text_rules_digits_run(cursor, after_blank, &group_digits);
-    if (group_digits != 3u) {
+    if (group_digits != TEXT_RULES_GROUP_DIGITS) {
         return pos;
     }
-    *digits += 3u;
+    *digits += TEXT_RULES_GROUP_DIGITS;
     return group_end;
 }
 
@@ -118,7 +120,7 @@ static size_t text_rules_try_dash_tail(text_rules_cursor *cursor, size_t pos) {
     if (!text_rules_sign_at(cursor->text, dash_pos, &sign)) {
         return pos;
     }
-    if (sign.codepoint != '-' && sign.codepoint != 0x2013u) {
+    if (sign.codepoint != '-' && sign.codepoint != TEXT_RULES_EN_DASH) {
         return pos;
     }
     return dash_pos + sign.width;
@@ -140,7 +142,7 @@ text_rules_num_res text_rules_match_number(text_rules_cursor *cursor, size_t off
     if (result.digits == 0) {
         return result;
     }
-    if (result.digits <= 3u) {
+    if (result.digits <= TEXT_RULES_GROUP_DIGITS) {
         pos = text_rules_try_groups(cursor, pos, &result.digits);
     }
     dec_pos = text_rules_try_decimal(cursor, pos, &result.digits);
@@ -224,7 +226,7 @@ static size_t text_rules_match_range_punct(text_rules_cursor *cursor, size_t pos
     if (!text_rules_sign_at(cursor->text, pos, &sign)) {
         return 0;
     }
-    if (sign.codepoint == '-' || sign.codepoint == '/' || sign.codepoint == 0x2013u || sign.codepoint == 0x2014u) {
+    if (sign.codepoint == '-' || sign.codepoint == '/' || sign.codepoint == TEXT_RULES_EN_DASH || sign.codepoint == TEXT_RULES_EM_DASH) {
         return pos + sign.width;
     }
     if (sign.codepoint == ',' && text_rules_skip_horiz(cursor, pos + 1u) > pos + 1u) {

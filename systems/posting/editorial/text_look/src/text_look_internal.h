@@ -7,6 +7,8 @@
 
 #include "systems/posting/editorial/text_look/text_look.h"
 
+enum { TEXT_LOOK_EN_DASH = 0x2013, TEXT_LOOK_HORIZONTAL_BAR = 0x2015, TEXT_LOOK_LAST_LABEL_LETTERS_MIN = 2 };
+
 typedef struct text_look_ctx {
     const uint8_t *bytes;
     size_t valid_len;

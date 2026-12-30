@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
 
 uint64_t posting_lines_stream_from_hash(const uint8_t hash[IO_HASH_BYTES]) {
@@ -24,13 +25,13 @@ bool posting_lines_has_looks(const posting_content_channel *channel) {
 }
 
 bool posting_lines_is_moved_line(ev_bytes tail, size_t start, size_t len) {
-    return len > 36u && tail.bytes[start + 33u] == '1';
+    return len > POSTING_LINES_PERIOD_APPROVED_BYTES && tail.bytes[start + POSTING_LINES_PERIOD_VERDICT_AT] == '1';
 }
 
 uint64_t posting_lines_messages_age_s(int64_t now_us, uint32_t waiting_count, int64_t oldest_received_utc) {
     int64_t now_s;
     if (waiting_count == 0 || now_us == INT64_MIN || oldest_received_utc == INT64_MIN) return 0;
-    now_s = now_us / 1000000;
+    now_s = now_us / CORE_MICROS_PER_SECOND;
     if (now_s < oldest_received_utc) return 0;
     return (uint64_t)now_s - (uint64_t)oldest_received_utc;
 }

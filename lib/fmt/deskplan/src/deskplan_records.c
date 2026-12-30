@@ -3,6 +3,8 @@
 #include "lib/fmt/deskplan/address/deskaddress.h"
 #include "lib/fmt/deskplan/src/deskplan_internal.h"
 
+enum { HEADER_NAME, HEADER_JOB, HEADER_VERSION, HEADER_TOKENS };
+
 typedef struct deskplan_host_list_t {
     deskplan_host_t *entries;
     uint8_t *count;
@@ -63,17 +65,17 @@ static bool deskplan_parse_header_ver(deskplan_parser_t *parser, deskplan_span_t
 }
 
 bool deskplan_on_header(deskplan_parser_t *parser, deskplan_span_t rest) {
-    deskplan_span_t toks[3] = {{NULL, 0, 0}};
-    if (!deskplan_take_exact(parser, &rest, toks, 3) || rest.len != 0) {
+    deskplan_span_t toks[HEADER_TOKENS] = {{NULL, 0, 0}};
+    if (!deskplan_take_exact(parser, &rest, toks, HEADER_TOKENS) || rest.len != 0) {
         return rest.len != 0 ? deskplan_fail(parser, DESKPLAN_REFUSED_SYNTAX, rest.col) : false;
     }
-    if (!deskplan_parse_name(parser, toks[0], parser->plan->name, &parser->plan->name_len)) {
+    if (!deskplan_parse_name(parser, toks[HEADER_NAME], parser->plan->name, &parser->plan->name_len)) {
         return false;
     }
-    if (!deskplan_lookup_job(toks[1], &parser->plan->job)) {
-        return deskplan_fail(parser, DESKPLAN_REFUSED_JOB, toks[1].col);
+    if (!deskplan_lookup_job(toks[HEADER_JOB], &parser->plan->job)) {
+        return deskplan_fail(parser, DESKPLAN_REFUSED_JOB, toks[HEADER_JOB].col);
     }
-    if (!deskplan_parse_header_ver(parser, toks[2])) {
+    if (!deskplan_parse_header_ver(parser, toks[HEADER_VERSION])) {
         return false;
     }
     parser->phase = DESKPLAN_PHASE_HOST;
@@ -174,9 +176,9 @@ static bool deskplan_parse_start_parts(deskplan_parser_t *parser, deskplan_span_
     deskplan_start_t *start = &parser->plan->start;
     deskplan_span_t host = {NULL, 0, 0};
     start->scheme = DESKPLAN_SCHEME_HTTPS;
-    if (!deskplan_take_prefix(&rest, "https://", 8u)) {
+    if (!deskplan_take_prefix(&rest, "https://", sizeof "https://" - 1u)) {
         start->scheme = DESKPLAN_SCHEME_HTTP;
-        if (!deskplan_take_prefix(&rest, "http://", 7u)) {
+        if (!deskplan_take_prefix(&rest, "http://", sizeof "http://" - 1u)) {
             return deskplan_fail(parser, DESKPLAN_REFUSED_SCHEME, rest.col);
         }
     }
@@ -238,7 +240,7 @@ bool deskplan_on_control(deskplan_parser_t *parser, deskplan_span_t rest) {
     if (parser->plan->control_count >= DESKPLAN_CONTROLS_MAX) {
         return deskplan_fail(parser, DESKPLAN_REFUSED_BOUND, rest.col);
     }
-    if (!deskplan_take_exact(parser, &rest, toks, 2) || rest.len == 0) {
+    if (!deskplan_take_exact(parser, &rest, toks, sizeof toks / sizeof toks[0]) || rest.len == 0) {
         return rest.len == 0 ? deskplan_fail(parser, DESKPLAN_REFUSED_SYNTAX, rest.col) : false;
     }
     uint8_t idx = parser->plan->control_count;
@@ -306,7 +308,7 @@ static bool deskplan_fill_screen_ctrls(deskplan_parser_t *parser, deskplan_span_
 static bool deskplan_fill_screen(deskplan_parser_t *parser, deskplan_span_t rest, deskplan_screen_t *screen) {
     deskplan_span_t head[2] = {{NULL, 0, 0}};
     uint8_t existing = 0;
-    if (!deskplan_take_exact(parser, &rest, head, 2)) {
+    if (!deskplan_take_exact(parser, &rest, head, sizeof head / sizeof head[0])) {
         return false;
     }
     if (!deskplan_parse_name(parser, head[0], screen->name, &screen->name_len)) {

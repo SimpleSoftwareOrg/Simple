@@ -66,6 +66,8 @@ static void put_make_option(const rulesteps *steps, rulesteps_words *words, uint
     rulesteps_push_arg(words, value);
 }
 
+enum { EMBED_BYTES_USUAL = 1048576 };
+
 static void put_make_fields(const rulesteps *steps, uint32_t target, core_str_t source, rulesteps_words *words) {
     const buildgraph *graph = steps->ask.graph;
     const buildgraph_setting *symbol = rulesteps_find_setting(graph, target, "symbol");
@@ -73,7 +75,7 @@ static void put_make_fields(const rulesteps *steps, uint32_t target, core_str_t 
     put_make_option(steps, words, RULESTEPS_FLAG_MAKE_SYMBOL,
                     symbol == NULL ? (core_str_t){0} : rulesteps_save_str(words, buildgraph_text(graph, symbol->text)));
     put_make_option(steps, words, RULESTEPS_FLAG_MAKE_MAX_BYTES,
-                    rulesteps_save_u64(words, max_bytes == NULL ? 1048576u : max_bytes->number));
+                    rulesteps_save_u64(words, max_bytes == NULL ? EMBED_BYTES_USUAL : max_bytes->number));
     put_make_option(steps, words, RULESTEPS_FLAG_MAKE_HEADER, rulesteps_path_header_arg(words, graph, target));
     put_make_option(steps, words, RULESTEPS_FLAG_MAKE_SOURCE, source);
 }

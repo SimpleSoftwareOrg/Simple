@@ -77,16 +77,23 @@ static void skip_to_mark(timesprint *print) {
     memmove(print->window, print->window + place, print->held);
 }
 
+static bool other_kind(const unsigned char *bytes, timerow *row) {
+    uint16_t layout = 0;
+    memcpy(&layout, bytes + offsetof(timerow, layout), sizeof layout);
+    return timerow_whole(bytes, layout, row);
+}
+
 static bool window_full(timesprint *print) {
     timerow row;
     timetap tap = {.kind = 0};
     bool request = timerow_read(print->window, &row);
-    if (!request && !timetap_read(print->window, &tap)) {
+    bool told = !request && timetap_read(print->window, &tap);
+    if (!request && !told && !other_kind(print->window, &row)) {
         skip_to_mark(print);
         return true;
     }
     print->held = 0;
-    if (request != print->taps) return print_row(print, &row, request ? NULL : &tap);
+    if (print->taps ? told : request) return print_row(print, &row, request ? NULL : &tap);
     print->others++;
     return true;
 }

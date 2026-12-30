@@ -1,3 +1,4 @@
+#include "lib/base/core/parse.h"
 #include "systems/posting/editorial/editorial_inputs/editorial_forms.h"
 
 #include <string.h>
@@ -58,7 +59,7 @@ bool editorial_route_form_valid(const editorial_route_form_set *form) {
 }
 
 static bool editorial_forms_prefix_char(unsigned char letter) {
-    return letter >= 0x21 && letter <= 0x7E && letter != '?' && letter != '#';
+    return core_ascii_visible(letter) && letter != '?' && letter != '#';
 }
 
 static bool editorial_forms_prefix_text(const char *prefix, size_t length) {

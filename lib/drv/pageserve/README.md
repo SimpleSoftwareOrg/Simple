@@ -110,10 +110,12 @@ A file under the present mark may be kept by the browser. Under another mark the
 Only while the listener has a line of [`lib/io/reqtime`](../../io/reqtime/README.md) (`plis_times`):
 
 - Every answer to `/look` and `/press` of a person says `Request-Number: <n>`. `n` is `began_us` of its own row there, so it is the time at which the
-  request came, and nothing about who asked. No two requests of a program have the same one.
+  request came, and nothing about who asked. Each is higher than all before it since the program started, also when the clock is set back.
 - A look may carry the header `Felt` ([`felt`](felt/README.md)): one to four finished taps, only numbers. Each is kept as one row of 112 bytes.
   A page that is hidden may send the same header with `POST /receipt`, without a body, and gets `{}`. A wrong `Felt` is passed over and costs the request
   nothing. It is read after every check of the request, so a refused one leaves none.
+- The last 1,024 numbers are held in memory with the person who got each. A number that this person was not given, or that is no longer held (also after a
+  restart), is written as 0; the times of the tap stay. No row says who told it.
 - The login that only looks gets no number, and its `Felt` is passed over.
 
 Without the line there is no number, `Felt` is passed over and `/receipt` is 404. The body of a look is the same in every case.

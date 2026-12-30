@@ -2,6 +2,9 @@
 
 #include "systems/desk/work/verify_client_rules/verify_client_rules.h"
 
+enum { DRIVER_BAD_ANSWER = 5 };
+enum { EXCHANGED_AS_SAID = 0, EXCHANGED_NEVER = 1, EXCHANGED_ALWAYS = 2 };
+
 static const uint8_t verify_client_rules_outcomes[12] = {
     OUTCALL_OUTCOME_OK, OUTCALL_OUTCOME_UNREACHABLE, OUTCALL_OUTCOME_UNREACHABLE,
     OUTCALL_OUTCOME_TIMEOUT, OUTCALL_OUTCOME_TOO_LARGE, OUTCALL_OUTCOME_BAD_ANSWER,
@@ -10,7 +13,8 @@ static const uint8_t verify_client_rules_outcomes[12] = {
 };
 
 static const uint8_t verify_client_rules_exchange_modes[12] = {
-    0u, 0u, 0u, 0u, 0u, 0u, 1u, 1u, 0u, 2u, 1u, 1u
+    EXCHANGED_AS_SAID, EXCHANGED_AS_SAID, EXCHANGED_AS_SAID, EXCHANGED_AS_SAID, EXCHANGED_AS_SAID, EXCHANGED_AS_SAID,
+    EXCHANGED_NEVER, EXCHANGED_NEVER, EXCHANGED_AS_SAID, EXCHANGED_ALWAYS, EXCHANGED_NEVER, EXCHANGED_NEVER
 };
 
 bool verify_client_rules_blob_bytes(const ev_view *view, const uint8_t *hash, uint32_t *out_bytes) {
@@ -104,7 +108,7 @@ bool verify_client_rules_body_of(const ev_view *view, const outcall_answered_blo
 }
 
 void verify_client_rules_result_of_driver(const outcall_answered_blobs *event, outcall_result *result) {
-    uint8_t driver_outcome = event->outcome <= 11u ? event->outcome : 5u;
+    uint8_t driver_outcome = event->outcome < sizeof verify_client_rules_outcomes ? event->outcome : DRIVER_BAD_ANSWER;
     uint8_t mode = verify_client_rules_exchange_modes[driver_outcome];
     memset(result, 0, sizeof *result);
     result->go_seq = event->go_seq;
@@ -112,7 +116,7 @@ void verify_client_rules_result_of_driver(const outcall_answered_blobs *event, o
                                 ? event->retry_after_s : OUTCALL_RETRY_AFTER_MAX;
     result->http_status = event->status <= OUTCALL_STATUS_MAX ? event->status : 0u;
     result->outcome = verify_client_rules_outcomes[driver_outcome];
-    result->exchanged = mode == 1u ? 0u : (mode == 2u ? 1u : (event->exchanged != 0u ? 1u : 0u));
+    result->exchanged = mode == EXCHANGED_NEVER ? 0u : (mode == EXCHANGED_ALWAYS ? 1u : (event->exchanged != 0u ? 1u : 0u));
 }
 
 bool verify_client_rules_answer_body(uint8_t expired, const ev_view *view, const outcall_answered_blobs *event,

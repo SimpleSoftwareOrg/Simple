@@ -3,6 +3,8 @@
 #include "lib/base/core/buf.h"
 #include "systems/inbox/sources/reviews_shared/reviews_shared.h"
 
+enum { DOTS_BYTES = sizeof ".." - 1 };
+
 static bool segment_char_ok(unsigned char symbol) {
     if ((symbol >= 'A' && symbol <= 'Z') || (symbol >= 'a' && symbol <= 'z')) return true;
     if (symbol >= '0' && symbol <= '9') return true;
@@ -24,7 +26,7 @@ static bool segment_length_ok(size_t len) {
 
 static bool segment_dots_bad(const char *bytes, size_t len) {
     if (len == 1U && bytes[0] == '.') return true;
-    return len == 2U && bytes[0] == '.' && bytes[1] == '.';
+    return len == DOTS_BYTES && bytes[0] == '.' && bytes[1] == '.';
 }
 
 bool reviews_shared_segment_ok(const char *bytes, size_t len) {
@@ -37,14 +39,13 @@ bool reviews_shared_segment_ok(const char *bytes, size_t len) {
 }
 
 bool reviews_shared_star_rating(core_str_t text, uint8_t *out_stars) {
-    if (core_str_eq(text, core_str_from_cstr("STAR_RATING_UNSPECIFIED"))) *out_stars = 0;
-    else if (core_str_eq(text, core_str_from_cstr("ONE"))) *out_stars = 1;
-    else if (core_str_eq(text, core_str_from_cstr("TWO"))) *out_stars = 2;
-    else if (core_str_eq(text, core_str_from_cstr("THREE"))) *out_stars = 3;
-    else if (core_str_eq(text, core_str_from_cstr("FOUR"))) *out_stars = 4;
-    else if (core_str_eq(text, core_str_from_cstr("FIVE"))) *out_stars = 5;
-    else return false;
-    return true;
+    static const char *const names[] = {"STAR_RATING_UNSPECIFIED", "ONE", "TWO", "THREE", "FOUR", "FIVE"};
+    for (uint8_t stars = 0; stars < sizeof names / sizeof names[0]; stars++) {
+        if (!core_str_eq(text, core_str_from_cstr(names[stars]))) continue;
+        *out_stars = stars;
+        return true;
+    }
+    return false;
 }
 
 static bool build_prefix(reviews_shared_target target, char *room, core_str_t *out_prefix) {
