@@ -1,6 +1,7 @@
 /* lib/fmt/jpull/src/jpull.c: streaming (pull) RFC 8259 parser: nesting, depth limit, key/value order and schemas over
  * the byte-level scanner lib/fmt/jlex (strings, numbers, literals). The decisions and error offsets are jdom's (see
  * jpull.h). The whole state lives in the caller's jpull_t. */
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/jpull/jpull.h"
 
 #include <limits.h>
@@ -28,9 +29,11 @@ typedef struct jp_t {
     uint32_t sseen[JPULL_SCHEMA_NEST];
     unsigned char win[4];          /* skip_overlong only: one decoded character at a time */
     uint8_t snk[JPULL_SCHEMA_NEST], slvl[JPULL_SCHEMA_NEST]; /* schema i: its key count, its object's depth */
-    uint8_t max_depth, depth, nsch, nst; /* nst: the open number's jpnum_t (skip_overlong only) */
-    uint8_t st, err;                     /* st_t, jpull_err_t */
+    uint8_t max_depth, depth, nsch;
+    uint8_t st;                          /* st_t */
     bool hungry, last, can_schema, is_key, skip, innum;
+    jpull_err_t err;
+    jpnum_t nst;                         /* the open number (skip_overlong only) */
 } jp_t;
 
 _Static_assert(sizeof(jp_t) <= sizeof(jpull_t), "jpull_t too small");
@@ -46,7 +49,7 @@ jpull_limits_t jpull_limits_default(void) { return (jpull_limits_t){JPULL_MAX_DE
 
 static jpull_kind_t fail(jp_t *s, jpull_err_t e, uint64_t off) {
     s->st = ST_ERR;
-    s->err = (uint8_t)e;
+    s->err = e;
     s->tok_off = off;
     return JP_ERROR;
 }
@@ -135,11 +138,22 @@ static jpull_kind_t end_str(jp_t *s) {
 }
 
 /* Maps a result of the scanner to a token. A number is complete without the byte that ended it (not consumed). */
+static jpull_err_t error_of(jlex_err_t e) {
+    switch (e) {
+    case JLEX_E_LIMIT: return JPULL_E_LIMIT;
+    case JLEX_E_NOMEM: return JPULL_E_NOMEM;
+    case JLEX_E_UTF8: return JPULL_E_UTF8;
+    case JLEX_E_NUMBER: return JPULL_E_NUMBER;
+    case JLEX_E_SYNTAX:
+    default: return JPULL_E_SYNTAX;
+    }
+}
+
 static jpull_kind_t lexed(jp_t *s, jlex_res_t r) {
     s->tok_off = jlex_off(&s->lx);
     switch (r) {
     case JLEX_MORE: return GO;
-    case JLEX_ERR: return fail(s, (jpull_err_t)jlex_err(&s->lx), s->tok_off);
+    case JLEX_ERR: return fail(s, error_of(jlex_err(&s->lx)), s->tok_off);
     case JLEX_STR: return end_str(s);
     case JLEX_NUM:
         value_done(s);
@@ -192,19 +206,19 @@ static jpull_kind_t num_done(jp_t *s) {
 }
 
 static jpull_kind_t num_byte(jp_t *s, unsigned char c, uint64_t o) {
-    jpnum_t n = jpnum_next((jpnum_t)s->nst, c);
+    jpnum_t n = jpnum_next(s->nst, c);
     if (n == JPNUM_BAD) return fail(s, JPULL_E_NUMBER, o);
     if (n == JPNUM_END) {
         s->pos--;
         return num_done(s);
     }
-    s->nst = (uint8_t)n;
+    s->nst = n;
     return num_store(s, c);
 }
 
 static jpull_kind_t num_begin(jp_t *s, unsigned char c, uint64_t o) {
     s->innum = true;
-    s->nst = (uint8_t)jpnum_start(c);
+    s->nst = jpnum_start(c);
     s->tok_off = o;
     s->total = 0;
     return num_store(s, c);
@@ -268,7 +282,7 @@ static const step_fn k_step[] = {
 
 /* The input ended (the last chunk is used up). */
 static jpull_kind_t finish(jp_t *s) {
-    if (s->innum) return jpnum_complete((jpnum_t)s->nst) ? num_done(s) : fail(s, JPULL_E_NUMBER, total(s));
+    if (s->innum) return jpnum_complete(s->nst) ? num_done(s) : fail(s, JPULL_E_NUMBER, total(s));
     if (jlex_active(&s->lx)) return lexed(s, jlex_end(&s->lx, total(s)));
     if (s->st == ST_DONE) {
         s->st = ST_END;
@@ -310,7 +324,7 @@ static void fill(const jp_t *s, jpull_kind_t k, jpull_tok_t *t) {
     t->kind = k;
     t->text = (core_str_t){NULL, 0};
     t->offset = k == JP_NEED_MORE ? total(s) : s->tok_off;
-    t->err = k == JP_ERROR ? (jpull_err_t)s->err : JPULL_OK;
+    t->err = k == JP_ERROR ? s->err : JPULL_OK;
     t->overlong = false;
     if (k == JP_KEY || k == JP_STRING || k == JP_NUMBER) {
         t->text = tok_text(s);
@@ -324,7 +338,7 @@ bool jpull_init(jpull_t *p, void *scratch, size_t scratch_cap, const jpull_limit
     bool ok = (scratch != NULL || scratch_cap == 0) && l.max_depth <= JPULL_DEPTH_CAP;
     jp_t *s = (jp_t *)p;
     if (p == NULL) return false;
-    *s = (jp_t){.max_depth = (uint8_t)l.max_depth,
+    *s = (jp_t){.max_depth = core_at_most_u8(l.max_depth, JPULL_DEPTH_CAP),
                 .scr = scratch,
                 .cap = scratch_cap,
                 .lim = l.max_string,
@@ -376,7 +390,7 @@ bool jpull_schema(jpull_t *p, const jpull_schema_t *sch) {
     }
     if (!s->can_schema || s->nsch >= JPULL_SCHEMA_NEST) return false;
     s->skeys[s->nsch] = sch->keys;
-    s->snk[s->nsch] = (uint8_t)sch->nkeys;
+    s->snk[s->nsch] = core_at_most_u8(sch->nkeys, JPULL_SCHEMA_MAX_KEYS);
     s->sseen[s->nsch] = 0;
     s->slvl[s->nsch] = s->depth;
     s->nsch++;

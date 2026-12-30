@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/rt/evstep/tests/fill.h"
+#include "lib/sim/testfit/testfit.h"
 
 static pump_count pump_state;
 static pump_note post_state;
@@ -48,7 +49,7 @@ static const ev_catalog post_catalog = {.name = "post.desk", .scope = 1, .entrie
 static void emit_outs(ev_out *out, uint32_t count) {
     for (uint32_t index = 0; index < count; index++) {
         pump_order order = {.value = index, .act = 0, .tail_bytes = OUT_TAIL_MAX, .reserved = 0};
-        unsigned char *bytes = ev_reserve(out, PUMP_OUT, (uint32_t)sizeof order + OUT_TAIL_MAX);
+        unsigned char *bytes = ev_reserve(out, PUMP_OUT, testfit_u32(sizeof order) + OUT_TAIL_MAX);
         if (bytes == NULL) return;
         memcpy(bytes, &order, sizeof order);
         memset(bytes + sizeof order, 'o', OUT_TAIL_MAX);

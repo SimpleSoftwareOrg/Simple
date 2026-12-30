@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/front/notify/notify_ask/src/notify_ask_glue.h"
 
 typedef void (*notify_ask_fn)(const notify_ask_run *run);
@@ -19,8 +20,8 @@ typedef struct notify_ask_work {
 static void notify_ask_answer(const notify_answered *answered, core_str_t text, ev_out *out) {
     notify_answered fixed = *answered;
     unsigned char *tail = NULL;
-    fixed.text_bytes = (uint16_t)text.len;
-    tail = notify_ask_emit_notify_answered(out, &fixed, (uint32_t)text.len);
+    if (!core_narrow_u16(text.len, &fixed.text_bytes)) return;
+    tail = notify_ask_emit_notify_answered(out, &fixed, fixed.text_bytes);
     if (tail == NULL) return;
     if (text.len > 0u) memcpy(tail, text.ptr, text.len);
     ev_commit(out);

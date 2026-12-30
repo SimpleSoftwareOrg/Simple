@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/shared/money_invoices/tests/money_invoices_bench.h"
 
 enum { BENCH_AREA_BYTES = 65536, BENCH_JOURNAL_BYTES = 8388608, BENCH_TAIL_BYTES = 1024, BENCH_RING = 32, BENCH_RING_BYTES = 640 };
@@ -151,7 +152,7 @@ bool bench_is(core_str_t text, const char *expected) {
 }
 
 uint16_t bench_bit(uint8_t field) {
-    return (uint16_t)(1u << (field - 1u));
+    return testfit_u16(1u << (field - 1u));
 }
 
 static uint32_t compose(const void *fixed, uint32_t fixed_bytes, const bench_tail *tail) {
@@ -203,7 +204,7 @@ bench_tail bench_tail_of(const char *first, const char *second, const char *thir
     for (uint32_t index = 0; index < 4; index++) {
         size_t length = parts[index] == NULL ? 0 : strlen(parts[index]);
         if (length > 0) memcpy(where + tail.length, parts[index], length);
-        tail.length += (uint32_t)length;
+        tail.length += testfit_u32(length);
     }
     return tail;
 }
@@ -220,7 +221,7 @@ bench_words bench_words_none(void) {
 
 void bench_checksum(uint32_t seed, uint8_t checksum[INVOICES_CHECKSUM_BYTES]) {
     for (size_t position = 0; position < INVOICES_CHECKSUM_BYTES; position++) {
-        checksum[position] = (uint8_t)((seed >> (8u * (position % 4u))) ^ (0x5Au + position));
+        checksum[position] = ((seed >> (8u * (position % 4u))) ^ (0x5Au + position)) & UINT8_MAX;
     }
 }
 
@@ -231,8 +232,8 @@ invoices_file_added bench_file(uint32_t invoice, uint32_t seed) {
     file.size = 20000u + seed;
     file.modified_utc = BENCH_NOW_S - (int64_t)BENCH_FOUND_AGO_DAYS * BENCH_DAY_S - 3600;
     bench_checksum(seed, file.checksum);
-    file.path_len = (uint16_t)strlen(bench_path);
-    file.drive_id_len = (uint16_t)strlen(bench_drive_id);
+    file.path_len = testfit_u16(strlen(bench_path));
+    file.drive_id_len = testfit_u16(strlen(bench_drive_id));
     file.mime = INVOICES_MIME_PDF;
     return file;
 }
@@ -269,7 +270,7 @@ invoices_marked bench_marked(uint32_t invoice, const char *note) {
     memset(&marked, 0, sizeof marked);
     marked.invoice = invoice;
     marked.person = BENCH_PERSON;
-    marked.note_len = note == NULL ? 0 : (uint16_t)strlen(note);
+    marked.note_len = note == NULL ? 0 : testfit_u16(strlen(note));
     return marked;
 }
 
@@ -288,7 +289,7 @@ invoices_text_set bench_text_set(uint32_t invoice, uint8_t field, const char *te
     memset(&made, 0, sizeof made);
     made.invoice = invoice;
     made.field = field;
-    made.text_bytes = (uint16_t)strlen(text);
+    made.text_bytes = testfit_u16(strlen(text));
     return made;
 }
 
@@ -309,15 +310,15 @@ evtest_rc bench_add_file(uint32_t invoice, uint32_t seed) {
 
 static void set_code(char *field, uint8_t *length, size_t capacity, const char *text) {
     memset(field, 0, capacity);
-    *length = text == NULL ? 0 : (uint8_t)strlen(text);
+    *length = text == NULL ? 0 : testfit_u8(strlen(text));
     if (text != NULL) memcpy(field, text, *length);
 }
 
 void bench_fill_reading(invoices_reading_set *reading, const bench_words *words) {
-    reading->supplier_len = words->supplier == NULL ? 0 : (uint16_t)strlen(words->supplier);
-    reading->number_len = words->number == NULL ? 0 : (uint16_t)strlen(words->number);
-    reading->vat_no_len = words->vat_no == NULL ? 0 : (uint16_t)strlen(words->vat_no);
-    reading->note_len = words->note == NULL ? 0 : (uint16_t)strlen(words->note);
+    reading->supplier_len = words->supplier == NULL ? 0 : testfit_u16(strlen(words->supplier));
+    reading->number_len = words->number == NULL ? 0 : testfit_u16(strlen(words->number));
+    reading->vat_no_len = words->vat_no == NULL ? 0 : testfit_u16(strlen(words->vat_no));
+    reading->note_len = words->note == NULL ? 0 : testfit_u16(strlen(words->note));
     set_code(reading->eik, &reading->eik_len, sizeof reading->eik, words->eik);
     set_code(reading->bic, &reading->bic_len, sizeof reading->bic, words->bic);
     set_code(reading->iban, &reading->iban_len, sizeof reading->iban, words->iban);
@@ -335,9 +336,9 @@ evtest_rc bench_read(const invoices_reading_set *reading, const bench_words *wor
 }
 
 void bench_fill_correction(invoices_corrected *correction, const bench_words *words) {
-    correction->supplier_len = words->supplier == NULL ? 0 : (uint16_t)strlen(words->supplier);
-    correction->number_len = words->number == NULL ? 0 : (uint16_t)strlen(words->number);
-    correction->vat_no_len = words->vat_no == NULL ? 0 : (uint16_t)strlen(words->vat_no);
+    correction->supplier_len = words->supplier == NULL ? 0 : testfit_u16(strlen(words->supplier));
+    correction->number_len = words->number == NULL ? 0 : testfit_u16(strlen(words->number));
+    correction->vat_no_len = words->vat_no == NULL ? 0 : testfit_u16(strlen(words->vat_no));
     set_code(correction->eik, &correction->eik_len, sizeof correction->eik, words->eik);
     set_code(correction->bic, &correction->bic_len, sizeof correction->bic, words->bic);
     set_code(correction->iban, &correction->iban_len, sizeof correction->iban, words->iban);
@@ -373,7 +374,7 @@ evtest_rc money_invoices_bench_mark(uint32_t invoice, const char *note) {
 evtest_rc bench_pay(uint32_t invoice, uint8_t paid_by, uint32_t reference, const char *note) {
     invoices_payment_set payment = bench_payment(invoice, paid_by, reference);
     bench_tail tail = bench_tail_of(note, NULL, NULL, NULL);
-    payment.note_len = note == NULL ? 0 : (uint16_t)strlen(note);
+    payment.note_len = note == NULL ? 0 : testfit_u16(strlen(note));
     return bench_fold_tail(INVOICES_PAYMENT_SET, &payment, sizeof payment, &tail);
 }
 

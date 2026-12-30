@@ -70,29 +70,25 @@ args_rc ask_lines_account(const ask_lines_run *run, uint8_t *account) {
 args_rc ask_lines_statement(const ask_lines_run *run, uint16_t *statement) {
     args_field field = {.name = "statement_id", .wrong = "statement_id: give a whole number from 1 to 1024.", .low = 1,
                         .high = BOOKS_STATEMENTS_MAX};
-    uint64_t given = 0;
-    args_rc got = args_u64(run->reader, &field, &given);
+    args_rc got = args_u16(run->reader, &field, statement);
     if (got != ARGS_GIVEN) return got;
-    *statement = (uint16_t)given;
-    if (bankbook_statement(run->books->book, (uint32_t)given) != NULL) return ARGS_GIVEN;
-    ask_lines_fail_number(run->reader, "statement_id: no statement ", given, ".");
+    if (bankbook_statement(run->books->book, *statement) != NULL) return ARGS_GIVEN;
+    ask_lines_fail_number(run->reader, "statement_id: no statement ", *statement, ".");
     return ARGS_FAILED;
 }
 
 args_rc ask_lines_file(const ask_lines_run *run, const char *name, uint32_t *file) {
     const char *const parts[ASK_LINES_JOINED_PARTS] = {"", name, ": no file "};
     ask_lines_naming naming;
-    uint64_t given = 0;
     args_rc got = ARGS_FAILED;
     ask_lines_name(&naming, "", name, ": give a whole number from 1 to 8192.");
     naming.field.low = 1;
     naming.field.high = BOOKS_FILES_MAX;
-    got = args_u64(run->reader, &naming.field, &given);
+    got = args_u32(run->reader, &naming.field, file);
     if (got != ARGS_GIVEN) return got;
-    *file = (uint32_t)given;
-    if (money_invoices_exists(run->books->invoices, (uint32_t)given)) return ARGS_GIVEN;
+    if (money_invoices_exists(run->books->invoices, *file)) return ARGS_GIVEN;
     ask_lines_join(naming.missing, sizeof naming.missing, parts);
-    ask_lines_fail_number(run->reader, naming.missing, given, ".");
+    ask_lines_fail_number(run->reader, naming.missing, *file, ".");
     return ARGS_FAILED;
 }
 

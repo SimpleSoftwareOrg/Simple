@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/shared/money_ledger_shared/src/money_ledger_shared_part.h"
 
 static core_str_t no_text(void) {
@@ -15,8 +16,8 @@ bool money_ledger_shared_text_put(ledger_part *ledger, money_ledger_shared_text 
     if (total > room) return false;
     memset(ref, 0, sizeof *ref);
     ref->offset = used;
-    ref->counterparty_len = (uint8_t)counterparty.len;
-    ref->note_len = (uint16_t)note.len;
+    if (!core_narrow_u8(counterparty.len, &ref->counterparty_len)) return false;
+    if (!core_narrow_u16(note.len, &ref->note_len)) return false;
     ref->state = LEDGER_SHARED_TEXT_STORED;
     if (counterparty.len > 0) memcpy(&ledger->pool[used], counterparty.bytes, counterparty.len);
     if (note.len > 0) memcpy(&ledger->pool[used + counterparty.len], note.bytes, note.len);

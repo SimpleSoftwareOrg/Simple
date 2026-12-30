@@ -24,6 +24,7 @@ c_library(
         "//lib/ds/slotindex:slotindex",
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcat:evcat",
+        "//lib/sim/testfit:testfit",
     ],
     exported_deps = [
         ":sales",

@@ -6,7 +6,9 @@
 #include "systems/venue/staff/shifts/src/shifts_glue.h"
 #include "systems/venue/staff/shifts/tests/shifts_bench.h"
 
-enum { TIMES_MANY = 4000, TIMES_HOURS = 6, TIMES_STAFFED = 7 };
+enum { TIMES_MANY = 4000, TIMES_TWICE = 1200, TIMES_HOURS = 6, TIMES_STAFFED = 7 };
+
+_Static_assert(TIMES_TWICE > 2 * SHIFTS_TIMES_CAP, "both runs fill the table more than twice");
 
 static const int64_t times_begin = 1700000000;
 static shifts_roster times_first;
@@ -189,9 +191,9 @@ static void t_an_event_that_ends_at_the_second_of_its_record_takes_no_place(ctes
     CHECK(test, times_is(roster, 605, SHIFTS_NIGHT_OVER) && times_known(roster, 2, times_start(2)));
 }
 
-static bool times_live(shifts_roster *roster) {
+static bool times_live(shifts_roster *roster, uint32_t events) {
     bool every = true;
-    for (uint32_t number = 1; number <= TIMES_MANY; number++) {
+    for (uint32_t number = 1; number <= events; number++) {
         int64_t now_utc = times_start(number);
         times_set(roster, number + 1, times_start(number + 1), now_utc);
         every = every && times_known(roster, number + 1, times_start(number + 1));
@@ -205,13 +207,18 @@ static bool times_live(shifts_roster *roster) {
 
 static void t_thousands_of_events_over_the_years_never_fill_the_table(ctest_t *test) {
     shifts_roster *first = times_new(&times_first);
-    shifts_roster *second = times_new(&times_second);
-    CHECK(test, times_live(first));
-    CHECK(test, times_live(second));
-    CHECK_EQ_MEM(test, first, sizeof *first, second, sizeof *second);
+    CHECK(test, times_live(first, TIMES_MANY));
     CHECK_EQ_U64(test, times_held(first), SHIFTS_TIMES_CAP);
     CHECK(test, first->n_events == TIMES_MANY / TIMES_STAFFED && first->n_unapplied == 0);
     CHECK(test, times_is(first, TIMES_STAFFED + 1, SHIFTS_NIGHT_OVER) || times_known(first, TIMES_STAFFED + 1, times_start(TIMES_STAFFED + 1)));
+}
+
+static void t_two_runs_over_a_full_table_end_the_same(ctest_t *test) {
+    shifts_roster *first = times_new(&times_first);
+    shifts_roster *second = times_new(&times_second);
+    CHECK(test, times_live(first, TIMES_TWICE) && times_live(second, TIMES_TWICE));
+    CHECK_EQ_U64(test, times_held(first), SHIFTS_TIMES_CAP);
+    CHECK_EQ_MEM(test, first, sizeof *first, second, sizeof *second);
 }
 
 static void t_a_calendar_record_that_makes_no_sense_costs_the_night_and_no_shift(ctest_t *test) {
@@ -251,5 +258,6 @@ CTEST_SUITE("shifts_times",
     {"a_night_is_over_at_the_very_second_of_its_end", t_a_night_is_over_at_the_very_second_of_its_end},
     {"an_event_that_ends_at_the_second_of_its_record_takes_no_place", t_an_event_that_ends_at_the_second_of_its_record_takes_no_place},
     {"thousands_of_events_over_the_years_never_fill_the_table", t_thousands_of_events_over_the_years_never_fill_the_table},
+    {"two_runs_over_a_full_table_end_the_same", t_two_runs_over_a_full_table_end_the_same},
     {"a_senseless_calendar_record_costs_the_night_and_no_shift", t_a_calendar_record_that_makes_no_sense_costs_the_night_and_no_shift},
     {"a_question_without_a_place_knows_no_night", t_a_question_without_a_roster_an_event_or_a_place_knows_no_night})

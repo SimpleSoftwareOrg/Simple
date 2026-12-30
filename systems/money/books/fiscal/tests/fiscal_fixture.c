@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/fiscal/tests/fiscal_bench.h"
 
 enum { SIXTH = 6, HALF_SIXTH = 3, RATE_NINE = 900 };
@@ -27,7 +28,7 @@ void fiscal_bench_text(char *field, size_t capacity, uint8_t *length, const char
     if (size > capacity) size = capacity;
     memset(field, 0, capacity);
     memcpy(field, text, size);
-    *length = (uint8_t)size;
+    *length = testfit_u8(size);
 }
 
 books_fiscal_device_set bench_device(const bench_spec *spec) {

@@ -4,7 +4,7 @@ c_library(
     name = "posix_listen",
     srcs = glob(["src/*.c"]),
     headers = ["posix_listen.h"] + glob(["src/*.h"]),
-    deps = [],
+    deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )
 

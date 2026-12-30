@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/recon/tests/recon_model.h"
 
 enum { MATCH_ID_CAP = 16384, MEMBER_CAP = 40960, LINE_CAP = 16384, ENTRY_CAP = 6144, INVOICE_CAP = 8192 };
@@ -148,7 +149,7 @@ static void keep_text(model_book *book, model_match *match, uint8_t field, model
         return;
     }
     memcpy(match->text[slot], told.bytes, told.length);
-    match->text_length[slot] = (uint8_t)told.length;
+    match->text_length[slot] = testfit_u8(told.length);
     match->text_state[slot] = MODEL_TEXT_STORED;
     book->pool_used += told.length;
 }

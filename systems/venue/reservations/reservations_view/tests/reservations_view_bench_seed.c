@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/reservations/reservations_view/tests/reservations_view_bench.h"
 
 enum { PAYLOAD_BYTES = 2048 };
@@ -41,7 +42,7 @@ view_bench_row view_bench_ben(void) {
 static uint8_t text_bits(const char *const *text) {
     uint8_t bits = 0;
     for (size_t field = 0; field < RESV_TEXT_FIELDS; field++) {
-        if (text[field] != NULL && text[field][0] != '\0') bits |= (uint8_t)(1u << field);
+        if (text[field] != NULL && text[field][0] != '\0') bits |= testfit_u8(1u << field);
     }
     return bits;
 }
@@ -50,9 +51,9 @@ static uint32_t place_texts(unsigned char *tail, uint16_t *lengths[RESV_TEXT_FIE
     uint32_t used = 0;
     for (size_t field = 0; field < RESV_TEXT_FIELDS; field++) {
         size_t length = text[field] == NULL ? 0 : strlen(text[field]);
-        *lengths[field] = (uint16_t)length;
+        *lengths[field] = testfit_u16(length);
         if (length > 0) memcpy(tail + used, text[field], length);
-        used += (uint32_t)length;
+        used += testfit_u32(length);
     }
     return used;
 }
@@ -80,7 +81,7 @@ bool view_bench_put(const view_bench_row *row) {
     uint32_t used = place_texts(payload + sizeof core, lengths, row->text);
     reservations_cancelled cancelled;
     memcpy(payload, &core, sizeof core);
-    if (view_bench_fold(RESERVATIONS_SET, payload, (uint32_t)sizeof core + used, VB_NOW) != EVTEST_OK) return false;
+    if (view_bench_fold(RESERVATIONS_SET, payload, testfit_u32(sizeof core) + used, VB_NOW) != EVTEST_OK) return false;
     if (row->cancelled_utc <= 0) return true;
     memcpy(cancelled.reservation, core.reservation, 16);
     cancelled.cancelled_utc = row->cancelled_utc;
@@ -132,7 +133,7 @@ uint32_t view_bench_request(const view_bench_change *change) {
     fill_requested(&made, change, number);
     used = place_texts(payload + sizeof made, lengths, change->text);
     memcpy(payload, &made, sizeof made);
-    if (view_bench_fold(RESERVATIONS_REQUESTED, payload, (uint32_t)sizeof made + used, change->at_utc) != EVTEST_OK) return 0;
+    if (view_bench_fold(RESERVATIONS_REQUESTED, payload, testfit_u32(sizeof made) + used, change->at_utc) != EVTEST_OK) return 0;
     return number;
 }
 

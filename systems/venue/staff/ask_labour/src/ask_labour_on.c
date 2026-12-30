@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/venue/staff/ask_labour/src/ask_labour_glue.h"
 
 typedef void (*ask_labour_fn)(const ask_labour_run *run);
@@ -27,20 +28,20 @@ static bool ask_labour_reports(uint16_t tool) {
 static void ask_labour_send_report(const staff_answered_report *answered, core_str_t text, ev_out *out) {
     staff_answered_report fixed = *answered;
     unsigned char *tail = NULL;
-    fixed.text_bytes = (uint16_t)text.len;
-    tail = ask_labour_emit_staff_answered_report(out, &fixed, (uint32_t)text.len);
+    if (!core_narrow_u16(text.len, &fixed.text_bytes)) return;
+    tail = ask_labour_emit_staff_answered_report(out, &fixed, fixed.text_bytes);
     if (tail == NULL) return;
-    if (text.len > 0u) memcpy(tail, text.ptr, text.len);
+    if (fixed.text_bytes > 0u) memcpy(tail, text.ptr, fixed.text_bytes);
     ev_commit(out);
 }
 
 static void ask_labour_send_records(const staff_answered_records *answered, core_str_t text, ev_out *out) {
     staff_answered_records fixed = *answered;
     unsigned char *tail = NULL;
-    fixed.text_bytes = (uint16_t)text.len;
-    tail = ask_labour_emit_staff_answered_records(out, &fixed, (uint32_t)text.len);
+    if (!core_narrow_u16(text.len, &fixed.text_bytes)) return;
+    tail = ask_labour_emit_staff_answered_records(out, &fixed, fixed.text_bytes);
     if (tail == NULL) return;
-    if (text.len > 0u) memcpy(tail, text.ptr, text.len);
+    if (fixed.text_bytes > 0u) memcpy(tail, text.ptr, fixed.text_bytes);
     ev_commit(out);
 }
 

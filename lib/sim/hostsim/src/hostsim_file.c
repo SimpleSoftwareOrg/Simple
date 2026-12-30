@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/sim/hostsim/src/hostsim_internal.h"
 
 static const char FILE_NAME[] = "events.raw";
@@ -93,7 +94,7 @@ static void records_args(hostsim *sim, rawfile_open_args *args) {
     args->group_max = template_of(sim)->group_bytes;
     args->read_only = true;
     args->buffer = template_of(sim)->memory.bytes;
-    args->buffer_bytes = (uint32_t)template_of(sim)->memory.size;
+    args->buffer_bytes = core_at_most_u32(template_of(sim)->memory.size, UINT32_MAX);
 }
 
 rawfile_rc hostsim_records(hostsim *sim, rawfile_visit_fn visit, void *context) {

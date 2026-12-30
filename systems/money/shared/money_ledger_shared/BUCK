@@ -16,6 +16,7 @@ c_library(
 c_library(
     name = "scene",
     srcs = ["tests/ledger_scene.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/ledger_scene.h"],
     exported_deps = [":money_ledger_shared"],
 )
@@ -104,6 +105,7 @@ c_library(
         "tests/ledger_model_check.c",
         "tests/ledger_model_views.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = [
         "tests/ledger_model.h",
         "tests/ledger_model_check.h",

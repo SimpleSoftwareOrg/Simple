@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/venue/reservations/resv/src/resv_glue.h"
 
 reservations_rejected resv_rejection(const uint8_t *identity, uint16_t command, uint8_t reason) {
@@ -55,8 +56,10 @@ static void plan_texts(resv_put_run *run) {
     for (uint8_t field = RESERVATIONS_FIELD_NAME; field <= RESERVATIONS_FIELD_REASON; field++) {
         core_str_t text = resv_texts_field(&run->texts, field);
         uint8_t action = text_action(run, field, text, &run->reasons[field - 1u]);
-        if (action == RESV_TEXT_WRITE && !resv_plan_fits(&plan, field, (uint32_t)text.len)) action = RESV_TEXT_REFUSED;
-        if (action == RESV_TEXT_WRITE) resv_plan_write(&plan, field, (uint32_t)text.len);
+        uint16_t length = 0;
+        bool fits = core_narrow_u16(text.len, &length) && resv_plan_fits(&plan, field, length);
+        if (action == RESV_TEXT_WRITE && !fits) action = RESV_TEXT_REFUSED;
+        if (action == RESV_TEXT_WRITE) resv_plan_write(&plan, field, length);
         run->actions[field - 1u] = action;
     }
 }

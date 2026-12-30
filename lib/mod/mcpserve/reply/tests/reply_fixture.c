@@ -10,6 +10,7 @@
 #include "lib/mod/http/catalog/http_catalog.h"
 #include "lib/mod/mcpserve/catalog/mcpserve_catalog.h"
 #include "lib/mod/mcpserve/reply/reply.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { WAIT_S = 100, SLOT_PENDING = 0, SLOT_SEND = 1, SLOT_CLOSED = 2, SLOT_TICK = 3, SLOT_ASK = 4, SLOT_REQUEST_1 = 5,
        SLOT_REQUEST_2 = 6 };
@@ -59,7 +60,7 @@ static void fold_pending(void *state, const ev_head *head, const unsigned char *
     reply_calls *calls = state;
     mcpserve_pending event;
     uint32_t free_place = free_index(calls);
-    uint32_t tail_bytes = head->len - (uint32_t)sizeof event;
+    uint32_t tail_bytes = head->len - testfit_u32(sizeof event);
     memcpy(&event, payload, sizeof event);
     if (free_place >= REPLY_CALLS_MAX || index_of(calls, event.conn) < REPLY_CALLS_MAX) return;
     if (!sound(&event, tail_bytes)) return;
@@ -100,7 +101,7 @@ static void fold_tick(void *state, const ev_head *head, const unsigned char *pay
         reply_call *call = &calls->calls[index];
         if (call->used != 1u) continue;
         if (call->fresh != 0u) call->fresh = 0;
-        else call->left_s = call->left_s > passed ? (uint32_t)(call->left_s - passed) : 0u;
+        else call->left_s = call->left_s > passed ? testfit_u32(call->left_s - passed) : 0u;
     }
 }
 

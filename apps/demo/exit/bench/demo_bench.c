@@ -6,6 +6,7 @@
 
 #include "apps/demo/app/demo_app.h"
 #include "apps/demo/exit/bench/bench.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { BENCH_RUNS = 3, BENCH_MAX_ASKS = 10000000 };
 
@@ -35,7 +36,7 @@ static bool parse_count(const char *text, uint32_t most, uint32_t *value) {
     if (text == NULL || text[0] < '0' || text[0] > '9') return false;
     parsed = strtoul(text, &end, 10);
     if (end == NULL || *end != '\0' || parsed == 0 || parsed > most) return false;
-    *value = (uint32_t)parsed;
+    *value = testfit_u32(parsed);
     return true;
 }
 
@@ -100,7 +101,7 @@ static int bench_main(int count, char **words) {
     if (count != 4 || !parse_count(words[2], BENCH_MAX_ASKS, &args.asks)) return 2;
     if (!parse_count(words[3], EVHOST_MAX_GROUP_STEPS, &steps)) return 2;
     args.directory = words[1];
-    args.group_steps = (uint16_t)steps;
+    args.group_steps = testfit_u16(steps);
     return bench_runs(&args);
 }
 

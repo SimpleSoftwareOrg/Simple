@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/outside/d1/d1_sync/src/d1_sync_part.h"
 
 static void forward_failed(const d1_done_change *result, reservations_outcome *forwarded, ev_out *out) {
@@ -32,8 +33,7 @@ static void end_call(const d1_sync_sync *sync, const outcall_done *done, uint8_t
     ended.operation = sync->operation;
     ended.outcome = outcome;
     ended.http_status = done->http_status <= OUTCALL_STATUS_MAX ? done->http_status : 0u;
-    ended.retry_after_s = (uint16_t)(done->retry_after_s < OUTCALL_RETRY_AFTER_MAX ? done->retry_after_s
-                                                                                  : OUTCALL_RETRY_AFTER_MAX);
+    ended.retry_after_s = core_at_most_u16(done->retry_after_s, OUTCALL_RETRY_AFTER_MAX);
     ended.commands = done->commands;
     memcpy(ended.done, done->done_arg, sizeof ended.done);
     if (d1_sync_emit_ended(out, &ended)) d1_sync_after_ended(out, &ended);

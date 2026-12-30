@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/venue/reservations/reservations_ask/src/reservations_ask_glue.h"
 
 typedef void (*reservations_ask_fn)(const reservations_ask_run *run);
@@ -21,10 +22,10 @@ typedef struct reservations_ask_work {
 void reservations_ask_answer(const reservations_answered *answered, core_str_t text, ev_out *out) {
     reservations_answered fixed = *answered;
     unsigned char *tail = NULL;
-    fixed.text_bytes = (uint16_t)text.len;
-    tail = reservations_ask_emit_reservations_answered(out, &fixed, (uint32_t)text.len);
+    if (!core_narrow_u16(text.len, &fixed.text_bytes)) return;
+    tail = reservations_ask_emit_reservations_answered(out, &fixed, fixed.text_bytes);
     if (tail == NULL) return;
-    if (text.len > 0u) memcpy(tail, text.ptr, text.len);
+    if (fixed.text_bytes > 0u) memcpy(tail, text.ptr, fixed.text_bytes);
     ev_commit(out);
 }
 

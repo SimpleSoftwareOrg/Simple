@@ -6,9 +6,12 @@
 #include "lib/rt/evhost/src/evhost_internal.h"
 
 static evhost_rc open_checks(const evhost *host, const evhost_config *config) {
+    evhost_rc result;
     if (host == NULL || config == NULL) return EVHOST_ARG;
     if (host->open || host->starting || host->delivering) return EVHOST_ARG;
-    return evhost_config_check(config);
+    result = evhost_config_check(config);
+    if (result != EVHOST_OK || config->resume == NULL) return result;
+    return evhost_resume_fits(config) ? EVHOST_OK : EVHOST_PLACE;
 }
 
 static void open_reset(evhost *host, const evhost_config *config) {
@@ -33,16 +36,18 @@ static evhost_rc open_lock(evhost *host) {
 static evhost_rc open_plan(evhost *host, evhost_report *report) {
     evplan_args args = {.application = host->config.application, .mode = EVWIRE_STRICT,
                         .tables = host->config.tables};
-    evplan_rc built = evplan_build(&host->plan, &args, &report->wiring);
+    bool folded = host->config.resume != NULL;
+    evplan_rc built = folded ? evplan_build_beside(&host->plan, &args, &report->wiring) : evplan_build(&host->plan, &args, &report->wiring);
     if (built == EVPLAN_MEMORY) return EVHOST_MEMORY;
     if (built == EVPLAN_ARG) return EVHOST_ARG;
     if (built != EVPLAN_OK) return EVHOST_WIRING;
     if (!evhost_waits_hold(host)) return EVHOST_ARG;
     evhost_marks(host);
-    return evhost_layout(host) ? EVHOST_OK : EVHOST_MEMORY;
+    if (!evhost_layout(host)) return EVHOST_MEMORY;
+    return folded ? evhost_resume_take(host, report) : EVHOST_OK;
 }
 
-static evhost_rc open_limits(evhost *host) {
+evhost_rc evhost_limits(evhost *host) {
     uint32_t group_max = rawfile_group_max(&host->file);
     uint16_t count = evplan_system_count(&host->plan);
     if (group_max > host->config.group_bytes) return EVHOST_GROUP;
@@ -62,7 +67,7 @@ static evhost_rc open_links(evhost *host, evhost_report *report) {
 static evhost_rc open_sequence(evhost *host, evhost_report *report) {
     evhost_rc result = open_plan(host, report);
     if (result == EVHOST_OK) result = evhost_recover(host, report);
-    if (result == EVHOST_OK) result = open_limits(host);
+    if (result == EVHOST_OK) result = evhost_limits(host);
     if (result == EVHOST_OK) result = open_links(host, report);
     if (result == EVHOST_OK) result = evhost_open_space(host, report);
     if (result == EVHOST_OK) result = evhost_write_open_group(host, report);
@@ -72,6 +77,11 @@ static evhost_rc open_sequence(evhost *host, evhost_report *report) {
     host->starting = false;
     host->last_system = EVHOST_NONE;
     return EVHOST_OK;
+}
+
+static void end_resume(evhost *host, const evhost_config *config) {
+    if (config != NULL && config->resume != NULL) evhost_beside_close(config->resume);
+    if (host != NULL) host->config.resume = NULL;
 }
 
 evhost_rc evhost_open(evhost *host, const evhost_config *config, evhost_report *report) {
@@ -86,6 +96,7 @@ evhost_rc evhost_open(evhost *host, const evhost_config *config, evhost_report *
         result = open_lock(host);
     }
     if (result == EVHOST_OK) result = open_sequence(host, &local);
+    end_resume(host, config);
     local.result = result;
     if (report != NULL) *report = local;
     return result;

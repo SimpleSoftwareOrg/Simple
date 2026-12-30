@@ -6,6 +6,7 @@
 
 #include "lib/fmt/keyset/keyset.h"
 #include "lib/mod/signin/tests/signin_bench.h"
+#include "lib/sim/testfit/testfit.h"
 #include "lib/mod/signin/tests/signin_model.h"
 
 void signin_model_reset(signin_model *model) {
@@ -57,7 +58,7 @@ static uint64_t first_step(const signin_store *keys, const ev_head *head, uint64
 
 static void keys_age(signin_store *keys, const ev_head *head, uint32_t missed) {
     uint64_t age = (uint64_t)keys->age_s + first_step(keys, head, (uint64_t)missed + 1u);
-    if (keys->age_known == 1u) keys->age_s = age > UINT32_MAX ? UINT32_MAX : (uint32_t)age;
+    if (keys->age_known == 1u) keys->age_s = age > UINT32_MAX ? UINT32_MAX : testfit_u32(age);
 }
 
 static bool held_issuer(const signin_store *keys, const unsigned char *host, uint32_t bytes) {

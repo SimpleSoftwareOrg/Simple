@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/sync/sync_ask/tests/sync_ask_model.h"
 
 #include <stdio.h>
@@ -73,7 +74,7 @@ static void model_say(model_answer *answer, const char *before, const char *give
 
 static bool model_duplicate(const model_call *call) {
     for (uint8_t first = 0; first < call->count; first++) {
-        for (uint8_t second = (uint8_t)(first + 1u); second < call->count; second++) {
+        for (uint8_t second = testfit_u8(first + 1u); second < call->count; second++) {
             if (strcmp(call->members[first].key->bytes, call->members[second].key->bytes) == 0) return true;
         }
     }
@@ -84,7 +85,7 @@ static bool model_same_ignoring_case(const char *given, const char *name) {
     size_t length = strlen(name);
     if (strlen(given) != length) return false;
     for (size_t index = 0; index < length; index++) {
-        char left = given[index] >= 'A' && given[index] <= 'Z' ? (char)(given[index] + 32) : given[index];
+        char left = given[index] >= 'A' && given[index] <= 'Z' ? testfit_ascii(given[index] + 32) : given[index];
         if (left != name[index]) return false;
     }
     return true;
@@ -94,7 +95,7 @@ static void model_pick(const char *given, model_answer *answer) {
     for (uint8_t index = 0; index < NAME_COUNT; index++) {
         if (!model_same_ignoring_case(given, system_names[index])) continue;
         answer->outcome = OUTCOME_REQUESTED;
-        answer->systems = (uint8_t)(1u << index);
+        answer->systems = testfit_u8(1u << index);
         return;
     }
     model_say(answer, "Bad argument system: no outside system is named \"", given,

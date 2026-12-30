@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/cred/src/cred_scan.h"
 #include "lib/fmt/jpull/jpull.h"
 
@@ -45,9 +46,12 @@ static void record(cred_scan *scan, uint8_t rule, jpull_kind_t kind, uint64_t of
     if (which >= CRED_SIGHTS || (kind != JP_STRING && kind != JP_NUMBER)) {
         return;
     }
+    uint64_t start = kind == JP_STRING ? offset + 1 : offset;
+    uint64_t bytes = raw_end(scan->body, start, kind) - start;
+    if (!core_narrow_u32(start, &sighting->start[which]) || !core_narrow_u32(bytes, &sighting->bytes[which])) {
+        return;
+    }
     sighting->type[which] = kind == JP_STRING ? CRED_VALUE_STRING : CRED_VALUE_NUMBER;
-    sighting->start[which] = (uint32_t)(kind == JP_STRING ? offset + 1 : offset);
-    sighting->bytes[which] = (uint32_t)(raw_end(scan->body, sighting->start[which], kind) - sighting->start[which]);
 }
 
 static core_str_t part_for(const cred_scan *scan, const cred_rule *rule, uint32_t bit) {

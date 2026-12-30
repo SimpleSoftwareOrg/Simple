@@ -28,7 +28,7 @@ c_library(
         "tests/money_bank_model_sale.c",
     ],
     headers = ["tests/money_bank_fuzz_event.h", "tests/money_bank_model.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":bench",
         "//lib/ds/slotindex:kit",
@@ -39,7 +39,7 @@ c_library(
     name = "bench",
     srcs = ["tests/money_bank_bench.c", "tests/money_bank_invent.c"],
     headers = ["tests/money_bank_bench.h", "tests/money_bank_invent.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":money_bank",
         "//lib/rt/evtest:evtest",

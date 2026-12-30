@@ -26,7 +26,7 @@ c_library(
     name = "bench",
     srcs = ["tests/notify_ask_bench.c"],
     headers = ["tests/notify_ask_bench.h"],
-    deps = ["//lib/rt/evcat:evcat"],
+    deps = ["//lib/rt/evcat:evcat", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":notify_ask",
         "//lib/mod/call/catalog:catalog",
@@ -82,6 +82,7 @@ c_test(
 c_library(
     name = "model",
     srcs = ["tests/notify_ask_model.c", "tests/notify_ask_model_picks.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/notify_ask_model.h"],
     exported_deps = [
         "//lib/mod/call/catalog:catalog",

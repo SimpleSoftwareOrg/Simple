@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/d1/d1_sync/tests/d1_sync_fuzz.h"
 #include "systems/outside/shared/outside_patience/tests/patiencefx.h"
 
@@ -82,7 +83,7 @@ static bool ended_matches(const d1_sync_sync *sync, const outcall_done *done, co
     want.call = sync->call;
     want.operation = sync->operation;
     want.outcome = done->outcome > OUTCALL_OUTCOME_LOST ? OUTCALL_OUTCOME_UNKNOWN : done->outcome;
-    want.retry_after_s = (uint16_t)(done->retry_after_s < RETRY_TOP ? done->retry_after_s : RETRY_TOP);
+    want.retry_after_s = testfit_u16(done->retry_after_s < RETRY_TOP ? done->retry_after_s : RETRY_TOP);
     want.http_status = done->http_status <= HTTP_TOP ? done->http_status : 0u;
     want.commands = done->commands;
     memcpy(want.done, done->done_arg, sizeof want.done);

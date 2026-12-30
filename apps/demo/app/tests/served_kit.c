@@ -5,6 +5,7 @@
 #include "lib/mod/http/catalog/http_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
+#include "lib/sim/testfit/testfit.h"
 
 evplan_rc served_bench_build(served_bench *bench, evwire_mode mode) {
     evplan_args args = {.application = &demo_served_application, .mode = mode,
@@ -118,8 +119,8 @@ static uint16_t rows_in(const ev_system *system, uint16_t number, served_rows *f
 uint16_t served_rows_find(served_rows *found, uint16_t capacity) {
     uint16_t count = 0;
     for (uint16_t system = 0; system < demo_served_application.system_count; system++) {
-        count = (uint16_t)(count + rows_in(demo_served_application.systems[system], system, found + count,
-                                           (uint16_t)(capacity - count)));
+        count = testfit_signed_u16(count + rows_in(demo_served_application.systems[system], system, found + count,
+                                           testfit_signed_u16(capacity - count)));
     }
     return count;
 }

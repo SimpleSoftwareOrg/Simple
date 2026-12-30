@@ -3,6 +3,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/edge/access/tests/edgekit.h"
 #include "lib/fmt/claims/claims.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { BUILD_BYTES = 81920 + 4096, TOKEN_BYTES = 2048, SIGNATURE_BACK = 10, CHUNK_BYTES = 4096 };
 
@@ -133,7 +134,7 @@ bool edgekit_build(const edgekit_form *form, edgekit_token token) {
     put_body(&out, form);
     len = core_buf_len(&out) - (form->cut < core_buf_len(&out) ? form->cut : core_buf_len(&out));
     frame->capacity = form->capacity > 0 ? form->capacity : EDGEKIT_READ_BYTES;
-    frame->len = (uint32_t)(len < frame->capacity ? len : frame->capacity);
+    frame->len = testfit_u32(len < frame->capacity ? len : frame->capacity);
     frame->peer_done = form->peer_done != 0;
     memset(frame->bytes, 0, EDGEKIT_READ_BYTES);
     memcpy(frame->bytes, g_build, frame->len);

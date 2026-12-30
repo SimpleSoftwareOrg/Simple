@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/bank/payreq/tests/payreq_bench.h"
 
 enum { PAYLOAD_BYTES = 512, MICROSECONDS = 1000000 };
@@ -48,18 +49,18 @@ bank_payreq_request payreq_bench_request(int32_t amount_cents, int32_t due_day, 
     request.call = payreq_bench_call();
     request.amount_cents = amount_cents;
     request.due_day = due_day;
-    request.iban_len = (uint8_t)length;
+    request.iban_len = testfit_u8(length);
     memcpy(request.iban, iban, length < sizeof request.iban ? length : sizeof request.iban);
     return request;
 }
 
 uint32_t bench_pack_request(const bank_payreq_request *request, const char *reason, unsigned char *out) {
     bank_payreq_request made = *request;
-    uint32_t length = (uint32_t)strlen(reason);
-    if (made.reason_len == 0) made.reason_len = (uint16_t)length;
+    uint32_t length = testfit_u32(strlen(reason));
+    if (made.reason_len == 0) made.reason_len = testfit_u16(length);
     memcpy(out, &made, sizeof made);
     memcpy(out + sizeof made, reason, length);
-    return (uint32_t)sizeof made + length;
+    return testfit_u32(sizeof made) + length;
 }
 
 evtest_rc bench_ask_at(const bank_payreq_request *request, const char *reason, int64_t time_us) {

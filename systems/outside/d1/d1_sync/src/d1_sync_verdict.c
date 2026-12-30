@@ -96,7 +96,7 @@ static void check_verdict(d1_sync_turn *turn, uint8_t verdict) {
     } else if (verdict == D1_DONE_NOT_APPLIED) {
         sync->push_phase = D1_SYNC_PHASE_PUSH;
         d1_sync_set_count(sync, D1_SYNC_COUNT_PUSH,
-                          sync->push_rounds == 0 ? 0u : (uint32_t)d1_sync_retry_s(sync->push_rounds));
+                          sync->push_rounds == 0 ? 0u : d1_sync_retry_s(sync->push_rounds));
     } else {
         d1_sync_failure(turn, 0);
     }

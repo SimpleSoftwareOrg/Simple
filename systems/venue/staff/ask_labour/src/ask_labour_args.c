@@ -42,8 +42,8 @@ static const args_field *ask_labour_named(const args_field *fields, size_t count
 }
 
 void ask_labour_offset(const ask_labour_run *run, uint32_t *offset) {
-    uint64_t read = 0;
-    if (args_u64(run->reader, &ask_labour_offset_field, &read) == ARGS_GIVEN) *offset = (uint32_t)read;
+    uint32_t read = 0;
+    if (args_u32(run->reader, &ask_labour_offset_field, &read) == ARGS_GIVEN) *offset = read;
 }
 
 static uint32_t ask_labour_person_of(const ask_labour_run *run, const args_ref *ref) {
@@ -103,8 +103,5 @@ args_rc ask_labour_month(const ask_labour_run *run, const char *name, bool requi
 }
 
 args_rc ask_labour_whole(const ask_labour_run *run, const args_field *field, uint8_t *value) {
-    uint64_t read = 0;
-    args_rc given = args_u64(run->reader, field, &read);
-    if (given == ARGS_GIVEN) *value = (uint8_t)read;
-    return given;
+    return args_u8(run->reader, field, value);
 }

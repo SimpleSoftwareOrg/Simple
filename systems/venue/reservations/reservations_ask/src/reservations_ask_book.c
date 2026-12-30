@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/argday/argday.h"
 #include "lib/view/argtext/argtext.h"
 #include "systems/venue/reservations/reservations_ask/src/reservations_ask_glue.h"
@@ -67,23 +68,24 @@ static void reservations_ask_book_args(const reservations_ask_run *run, reservat
     (void)argtext_language(run->reader, &reservations_ask_language_field, &booking->language);
 }
 
-static uint32_t reservations_ask_fill_book(reservations_book *request, const reservations_ask_booking *booking) {
+static bool reservations_ask_fill_book(reservations_book *request, const reservations_ask_booking *booking) {
     memcpy(request->event, booking->target.event, RESERVATIONS_ID_BYTES);
     reservations_ask_table_into(request->table, booking->table);
     request->party = (uint8_t)booking->values.party;
     request->arrival_min = booking->values.arrival;
     memcpy(request->lang, booking->language.ptr, RESERVATIONS_LANG_BYTES);
-    request->name_bytes = (uint16_t)booking->texts[0].len;
-    request->phone_bytes = (uint16_t)booking->texts[1].len;
-    request->email_bytes = (uint16_t)booking->texts[2].len;
-    request->notes_bytes = (uint16_t)booking->texts[3].len;
-    return (uint32_t)request->name_bytes + request->phone_bytes + request->email_bytes + request->notes_bytes;
+    return core_narrow_u16(booking->texts[0].len, &request->name_bytes) &&
+           core_narrow_u16(booking->texts[1].len, &request->phone_bytes) &&
+           core_narrow_u16(booking->texts[2].len, &request->email_bytes) &&
+           core_narrow_u16(booking->texts[3].len, &request->notes_bytes);
 }
 
 static void reservations_ask_send_book(const reservations_ask_run *run, const reservations_ask_booking *booking) {
     reservations_book request = {.call = *run->call};
-    uint32_t tail_bytes = reservations_ask_fill_book(&request, booking);
-    unsigned char *tail = reservations_ask_emit_reservations_book(run->out, &request, tail_bytes);
+    unsigned char *tail;
+    if (!reservations_ask_fill_book(&request, booking)) return;
+    tail = reservations_ask_emit_reservations_book(run->out, &request, (uint32_t)request.name_bytes + request.phone_bytes +
+                                                                           request.email_bytes + request.notes_bytes);
     if (tail == NULL) return;
     for (size_t index = 0; index < RESERVATIONS_ASK_BOOK_TEXTS; index++) {
         if (booking->texts[index].len == 0u) continue;

@@ -19,6 +19,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/front_people_bench.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/front_people_bench.h"],
     exported_deps = [
         ":front_people",

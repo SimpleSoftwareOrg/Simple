@@ -31,6 +31,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/d1_parse_bench.c", "tests/d1_parse_direct.c", "tests/d1_parse_fx.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/d1_parse_bench.h", "tests/d1_parse_direct.h"],
     exported_deps = [
         ":d1_parse",
@@ -171,6 +172,7 @@ c_test(
 c_library(
     name = "fuzzkit",
     srcs = ["tests/d1_parse_model.c", "tests/d1_parse_fuzz_raw.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/d1_parse_model.h"],
     exported_deps = [":bench"],
 )

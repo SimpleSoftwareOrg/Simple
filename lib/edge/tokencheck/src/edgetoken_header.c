@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/edge/tokencheck/src/edgetoken_internal.h"
 
 static const char accepted_alg[] = "RS256";
@@ -57,11 +58,10 @@ static edgetoken_verdict_t kid_verdict(edgetoken_job_t *job) {
     if (edgetoken_read_string(job, kid_member, &kid) != CLAIMS_OK) {
         return EDGETOKEN_E_KID_BAD;
     }
-    if (!keyset_kid_ok(kid)) {
+    if (!keyset_kid_ok(kid) || !core_narrow_u8(kid.len, &out->kid_len)) {
         return EDGETOKEN_E_KID_BAD;
     }
     memcpy(out->kid, kid.ptr, kid.len);
-    out->kid_len = (uint8_t)kid.len;
     job->key = keyset_find(&job->keys->store, (core_str_t){out->kid, kid.len});
     return job->key == NULL ? EDGETOKEN_E_KID_UNKNOWN : EDGETOKEN_OK;
 }

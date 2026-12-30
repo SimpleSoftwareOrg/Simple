@@ -6,6 +6,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
 enum {
     UTF8_ONE_BYTE_LIMIT = 0x80,
@@ -39,6 +40,9 @@ enum {
 /* Length (1..4) of the valid UTF-8 sequence starting at p[0], looking at no more than n bytes; 0 when the
  * sequence is malformed, truncated, overlong, a surrogate, or above U+10FFFF. p is non-NULL and n >= 1. */
 __attribute__((warn_unused_result)) size_t json_utf8_seq_len(const unsigned char *p, size_t n);
+
+/* The character of a valid sequence of len bytes (json_utf8_seq_len has said so): U+0000 to U+10FFFF. */
+__attribute__((warn_unused_result)) uint32_t json_utf8_character(const unsigned char *p, size_t len);
 
 /* Whether the valid sequence of len bytes at p is a character that shows as nothing or turns the reading direction:
  * the whole of Unicode's Default_Ignorable_Code_Point (DerivedCoreProperties.txt 18.0.0; the same 4,174 code points in

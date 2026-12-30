@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/ask_match/tests/ask_match_bench.h"
 
 #include <stddef.h>
@@ -106,7 +107,7 @@ void ask_bench_account(uint8_t account, const char *label) {
     memset(held, 0, sizeof *held);
     held->account = account;
     held->kind = BOOKS_ACCOUNT_BANK;
-    held->label_len = (uint8_t)length;
+    held->label_len = testfit_u8(length);
     memcpy(held->label, label, length);
     if (book_image.n_accounts < account) book_image.n_accounts = account;
     images_dirty = true;
@@ -184,7 +185,7 @@ evtest_rc ask_match_ask_bench_send(const call_request *call, const void *tail, u
 }
 
 evtest_rc ask_match_ask_bench_ask(uint16_t tool, const char *arguments) {
-    uint32_t length = (uint32_t)strlen(arguments);
+    uint32_t length = testfit_u32(strlen(arguments));
     call_request call = ask_match_ask_bench_call(tool, length);
     return ask_match_ask_bench_send(&call, arguments, length);
 }

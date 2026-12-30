@@ -27,7 +27,7 @@ static void put16(unsigned char *payload, size_t offset, uint16_t value) {
 static void tie_done(const viva_sync_sync *sync, unsigned char *payload, uint8_t tie) {
     uint32_t miss = (tie >> 1) & 7u;
     put32(payload, offsetof(outcall_done, call), sync->call + (miss == MISS_CALL ? 1u : 0u));
-    put16(payload, offsetof(outcall_done, operation), (uint16_t)(sync->operation + (miss == MISS_OPERATION ? 1u : 0u)));
+    put16(payload, offsetof(outcall_done, operation), (sync->operation + (miss == MISS_OPERATION ? 1u : 0u)) & UINT16_MAX);
     put16(payload, offsetof(outcall_done, service), miss == MISS_SERVICE ? 0u : VIVA_SYNC_SERVICE);
     if ((tie & 16u) != 0) payload[offsetof(outcall_done, outcome)] = (tie >> 5) % OUTCOMES;
     if ((tie & 0x60u) == 0x60u) put16(payload, offsetof(outcall_done, http_status), HTTP_UNAUTHORIZED);

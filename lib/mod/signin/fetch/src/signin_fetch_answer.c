@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/signin/fetch/src/fetch_glue.h"
 #include "lib/mod/signin/fetch/src/signin_fetch_rules.h"
 
@@ -40,7 +41,7 @@ static void give_keys(const signin_pace *pace, const unsigned char *scratch, ev_
     signin_keys_fetched fixed;
     unsigned char *place;
     memset(&fixed, 0, sizeof fixed);
-    fixed.issuer_bytes = (uint16_t)issuer_bytes;
+    fixed.issuer_bytes = core_at_most_u16(issuer_bytes, SIGNIN_HOST_MAX);
     fixed.keys_bytes = count * KEYSET_KEY_RECORD_BYTES;
     place = fetch_emit_keys_fetched(out, &fixed, issuer_bytes + fixed.keys_bytes);
     if (place == NULL) return;

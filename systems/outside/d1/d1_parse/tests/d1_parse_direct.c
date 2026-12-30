@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/d1/d1_parse/tests/d1_parse_direct.h"
 
 enum { AREA_BYTES = 8388608, RECORDS_MAX = 16384, WINDOWS_MAX = 2, SYSTEM = 3, HASH_MARK = 0x6B };
@@ -127,7 +128,7 @@ static const unsigned char *fake_blob(const ev_view *view, const unsigned char *
     if (++windows > WINDOWS_MAX) refused = true;
     if (windows > most_windows) most_windows = windows;
     if (refused || blob_body.ptr == NULL || memcmp(hash, blob_hash, sizeof blob_hash) != 0 || !named(hash)) return NULL;
-    *bytes = (uint32_t)blob_body.len;
+    *bytes = testfit_u32(blob_body.len);
     return (const unsigned char *)blob_body.ptr;
 }
 
@@ -280,10 +281,10 @@ bool direct_answer_inline(uint16_t status, core_str_t body) {
     if (body.len > OUTCALL_ANSWERED_TAIL_MAX) return false;
     answered.in_blob = 0;
     answered.status = status;
-    answered.body_bytes = (uint32_t)body.len;
+    answered.body_bytes = testfit_u32(body.len);
     memcpy(inline_room, &answered, sizeof answered);
     if (body.len > 0) memcpy(inline_room + sizeof answered, body.ptr, body.len);
-    return direct_step(D1_OUTCALL_ANSWERED, inline_room, (uint32_t)(sizeof answered + body.len));
+    return direct_step(D1_OUTCALL_ANSWERED, inline_room, testfit_u32(sizeof answered + body.len));
 }
 
 bool direct_answer_blob(core_str_t body) {

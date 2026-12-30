@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/shared/money_invoices/src/money_invoices_part.h"
 
 static bool reusable(const money_invoices_text *ref, uint32_t length) {
@@ -9,9 +10,8 @@ static bool reusable(const money_invoices_text *ref, uint32_t length) {
 }
 
 static bool append(money_invoices_slice *slice, money_invoices_text *ref, uint32_t length) {
-    if (money_invoices_pool_free(slice) < length) return false;
+    if (money_invoices_pool_free(slice) < length || !core_narrow_u16(length, &ref->capacity)) return false;
     ref->offset = slice->text_used;
-    ref->capacity = (uint16_t)length;
     slice->text_used += length;
     return true;
 }
@@ -19,7 +19,7 @@ static bool append(money_invoices_slice *slice, money_invoices_text *ref, uint32
 static uint16_t refuse(money_invoices_slice *slice, money_invoices_text *ref, uint8_t slot) {
     ref->length = 0;
     if (slice->n_refused < UINT32_MAX) slice->n_refused++;
-    return (uint16_t)(1u << slot);
+    return (1u << slot) & UINT16_MAX;
 }
 
 uint16_t money_invoices_put_text(money_invoices_slice *slice, money_invoices_record *record, uint8_t slot, ev_bytes text) {
@@ -31,8 +31,8 @@ uint16_t money_invoices_put_text(money_invoices_slice *slice, money_invoices_rec
         return 0;
     }
     if (!reusable(ref, text.len) && !append(slice, ref, text.len)) return refuse(slice, ref, slot);
-    memcpy(slice->pool + ref->offset, text.bytes, text.len);
-    ref->length = (uint16_t)text.len;
+    if (!core_narrow_u16(text.len, &ref->length)) return refuse(slice, ref, slot);
+    memcpy(slice->pool + ref->offset, text.bytes, ref->length);
     return 0;
 }
 

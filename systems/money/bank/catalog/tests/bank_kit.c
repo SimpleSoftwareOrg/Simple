@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/bank/catalog/bank_catalog.h"
 
 static unsigned char storage[BANK_KIT_CAP];
@@ -78,7 +79,7 @@ static void baseline_record(const ev_entry *entry, unsigned char *record) {
 
 static void fill_records(const ev_entry *entry, bank_kit_payload *payload) {
     uint64_t tail = bank_kit_tail_bytes(entry, payload->bytes);
-    payload->length = entry->fixed_bytes + (uint32_t)tail;
+    payload->length = entry->fixed_bytes + testfit_u32(tail);
     if (entry->tail != EV_TAIL_RECORDS || entry->fixed_bytes + tail > BANK_KIT_CAP) return;
     for (uint64_t offset = 0; offset < tail; offset += entry->tail_record_bytes) {
         baseline_record(entry, payload->bytes + entry->fixed_bytes + offset);

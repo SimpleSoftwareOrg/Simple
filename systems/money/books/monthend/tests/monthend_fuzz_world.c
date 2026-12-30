@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/monthend/tests/monthend_fuzz.h"
 
 #include <stdlib.h>
@@ -141,8 +142,8 @@ static void mess_call(call_request *call, uint8_t pick) {
 static uint8_t length_of(const char *text, size_t capacity, uint8_t mess) {
     size_t length = 0;
     while (length < capacity && text[length] != 0) length++;
-    if (mess == 3u) return (uint8_t)(length + 1u);
-    return mess == 4u && length > 0 ? (uint8_t)(length - 1u) : (uint8_t)length;
+    if (mess == 3u) return testfit_u8(length + 1u);
+    return mess == 4u && length > 0 ? testfit_u8(length - 1u) : testfit_u8(length);
 }
 
 static void read_confirm(const uint8_t *seed, fuzz_record *record) {

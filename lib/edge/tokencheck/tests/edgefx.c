@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/edge/tokencheck/tests/edgefx.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { EXPONENT_BYTES = 3 };
 
@@ -33,7 +34,7 @@ static bool put_record(keyset_key_t *record, const char *kid, const uint8_t *mod
     size_t kid_len = strlen(kid);
     memset(record, 0, sizeof *record);
     memcpy(record->kid, kid, kid_len);
-    record->kid_len = (uint8_t)kid_len;
+    record->kid_len = testfit_u8(kid_len);
     return rs256_key_set(&record->key, modulus, modulus_len, exponent_65537, EXPONENT_BYTES) == RS256_OK;
 }
 
@@ -43,7 +44,7 @@ void edgefx_fill_store(signin_store *keys) {
     bool filled;
     memset(keys, 0, sizeof *keys);
     memcpy(keys->issuer, edgefx_issuer_host, host_len);
-    keys->issuer_bytes = (uint16_t)host_len;
+    keys->issuer_bytes = testfit_u16(host_len);
     filled = put_record(&store->key[EDGEFX_KEY_2048], edgefx_kid_2048, edgefx_n_k2048, sizeof edgefx_n_k2048) &&
              put_record(&store->key[EDGEFX_KEY_4096], edgefx_kid_4096, edgefx_n_k4096, sizeof edgefx_n_k4096) &&
              put_record(&store->key[EDGEFX_KEY_LONG], edgefx_kid_long, edgefx_n_k2048, sizeof edgefx_n_k2048);

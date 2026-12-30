@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/calendar/calendar_view/tests/calendar_view_model.h"
 
 enum { UTC_OFFSET = 7200, LAST_DAY = 84005, BUDGET = 24000 - 96 };
@@ -47,7 +48,7 @@ static size_t sorted(const vm_input *input, const venue_calendar_entry **chosen)
 static void put_day(vm_result *out, int64_t day) {
     char text[16];
     size_t clamped = (size_t)(day < 0 ? 0 : (day > LAST_DAY ? LAST_DAY : day));
-    size_t length = eutime_day_to_text((int32_t)clamped, text, sizeof text);
+    size_t length = eutime_day_to_text(testfit_i32(clamped), text, sizeof text);
     calendar_view_vm_put(out, text, length);
 }
 
@@ -68,13 +69,13 @@ static void put_span(vm_result *out, int64_t start, int64_t end) {
     char text[16];
     clock_of(start, &start_day, &start_minute);
     clock_of(end, &end_day, &end_minute);
-    (void)snprintf(text, sizeof text, "%02d:%02d-", (int)(start_minute / 60), (int)(start_minute % 60));
+    (void)snprintf(text, sizeof text, "%02d:%02d-", testfit_signed_i32(start_minute / 60), testfit_signed_i32(start_minute % 60));
     calendar_view_vm_text(out, text);
     if (end_day != start_day && end_day != start_day + 1) {
         put_day(out, end_day);
         calendar_view_vm_text(out, " ");
     }
-    (void)snprintf(text, sizeof text, "%02d:%02d", (int)(end_minute / 60), (int)(end_minute % 60));
+    (void)snprintf(text, sizeof text, "%02d:%02d", testfit_signed_i32(end_minute / 60), testfit_signed_i32(end_minute % 60));
     calendar_view_vm_text(out, text);
 }
 

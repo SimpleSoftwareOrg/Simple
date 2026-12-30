@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/contracts/tests/contracts_bench.h"
 
 staff_contract bench_contract(uint32_t person, uint8_t kind, const char *start_day, uint16_t daily_minutes) {
@@ -104,7 +105,7 @@ static venue_money_night *night_slot(int32_t night) {
 bool contracts_bench_receipts(int32_t night, bench_hour_slot cell, uint32_t count, int32_t cents_each) {
     venue_money_night *slot = night_slot(night);
     venue_money_hour *bucket = &slot->hours[cell.lane][cell.hour];
-    bucket->receipts = (uint16_t)(bucket->receipts + count);
+    bucket->receipts = testfit_u16(bucket->receipts + count);
     bucket->cents += (int32_t)count * cents_each;
     return true;
 }
@@ -113,7 +114,7 @@ bool bench_unmirrored_device(uint8_t reg, int32_t from_day) {
     venue_money_money *money = bench_money_to_change();
     venue_money_device *device = &money->device[money->n_devices];
     memset(device, 0, sizeof *device);
-    device->device = (uint8_t)(money->n_devices + 1u);
+    device->device = testfit_u8(money->n_devices + 1u);
     device->register_kind = reg;
     device->mirror = BOOKS_MIRROR_NONE;
     device->from_day = from_day;

@@ -1,0 +1,29 @@
+[module."//lib/rt/rawfile:rawfile"]
+callbacks = [
+    "ports_kfs_ops_t.append_sync",
+    "ports_kfs_ops_t.read_all",
+    "ports_kfs_ops_t.read_at",
+    "ports_kfs_ops_t.remove",
+    "ports_kfs_ops_t.replace",
+    "ports_kfs_ops_t.truncate",
+    "ports_random_ops_t.fill",
+    "rawfile_open_args.visit",
+]
+
+[module."//lib/rt/rawfile:rawfile_fixture"]
+callbacks = [
+    "ports_kfs_ops_t.append_sync",
+    "ports_kfs_ops_t.read_all",
+    "ports_kfs_ops_t.read_at",
+    "ports_kfs_ops_t.replace",
+]
+
+[module."//lib/rt/rawfile:rawfile_refkit"]
+callbacks = [
+    "ports_kfs_ops_t.truncate",
+]
+
+[module."//lib/rt/rawfile:rawfile_side"]
+callbacks = [
+    "ports_kfs_ops_t.read_all",
+]

@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/demo_kiosk/desk/desk/src/desk_glue.h"
 
 static void answer(ev_out *out, const desk_answer *event) {
@@ -58,18 +59,19 @@ void desk_on_ask(const ev_view *view, const ev_head *head, const desk_ask *event
 
 void desk_on_added(const ev_view *view, const ev_head *head, const counts_added *event, ev_out *out) {
     const desk_book *book = desk_read_book(view);
-    desk_answer reply = {.total = event->total, .counter = event->counter, .request = (uint32_t)event->ticket,
-                         .outcome = DESK_OUTCOME_ADDED};
+    desk_answer reply = {.total = event->total, .counter = event->counter, .outcome = DESK_OUTCOME_ADDED};
     (void)head;
-    if (book == NULL || event->ticket > DESK_REQUEST_MAX || !is_open(book, reply.request)) return;
+    if (book == NULL || event->ticket > DESK_REQUEST_MAX) return;
+    if (!core_narrow_u32(event->ticket, &reply.request) || !is_open(book, reply.request)) return;
     answer(out, &reply);
 }
 
 void desk_on_refused(const ev_view *view, const ev_head *head, const counts_refused *event, ev_out *out) {
     const desk_book *book = desk_read_book(view);
-    desk_answer reply = {.counter = event->counter, .request = (uint32_t)event->ticket};
+    desk_answer reply = {.counter = event->counter};
     (void)head;
-    if (book == NULL || event->ticket > DESK_REQUEST_MAX || !is_open(book, reply.request)) return;
+    if (book == NULL || event->ticket > DESK_REQUEST_MAX) return;
+    if (!core_narrow_u32(event->ticket, &reply.request) || !is_open(book, reply.request)) return;
     if (event->reason == COUNTS_REFUSED_FULL) reply.outcome = DESK_OUTCOME_FULL;
     else if (event->reason == COUNTS_REFUSED_UNKNOWN) reply.outcome = DESK_OUTCOME_UNKNOWN;
     else reply.outcome = DESK_OUTCOME_OTHER;

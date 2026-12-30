@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/claims/claims.h"
 #include "lib/fmt/jpull/jpull.h"
 #include "lib/fmt/keyset/keyset.h"
@@ -47,7 +48,7 @@ typedef struct walk_t {
 
 static const char *const member_names[MEMBER_OTHER] = {"kid", "kty", "alg", "use", "n", "e"};
 
-static uint8_t bit_of(member_t member) { return (uint8_t)(1u << member); }
+static uint8_t bit_of(member_t member) { return (1u << member) & UINT8_MAX; }
 
 static bool has(const jwk_t *jwk, member_t member) { return (jwk->good & bit_of(member)) != 0; }
 
@@ -55,16 +56,16 @@ static bool absent_or_good(const jwk_t *jwk, member_t member) {
     return (jwk->seen & bit_of(member)) == 0 || has(jwk, member);
 }
 
-static uint8_t saturating_inc(uint8_t count) { return count == STAT_MAX ? count : (uint8_t)(count + 1); }
+static uint8_t saturating_inc(uint8_t count) { return core_at_most_u8(count + 1u, STAT_MAX); }
 
 static bool opens(jpull_kind_t kind) { return kind == JP_BEGIN_OBJ || kind == JP_BEGIN_ARR; }
 
 static bool closes(jpull_kind_t kind) { return kind == JP_END_OBJ || kind == JP_END_ARR; }
 
 static member_t member_of(core_str_t name) {
-    for (int index = 0; index < MEMBER_OTHER; index++) {
-        if (core_str_eq(name, core_str_from_cstr(member_names[index]))) {
-            return (member_t)index;
+    for (member_t member = MEMBER_KID; member < MEMBER_OTHER; member++) {
+        if (core_str_eq(name, core_str_from_cstr(member_names[member]))) {
+            return member;
         }
     }
     return MEMBER_OTHER;
@@ -80,11 +81,10 @@ static bool decoded(core_str_t text, uint8_t *out, size_t cap, size_t *len) {
 }
 
 static bool kid_good(walk_t *walk, core_str_t text) {
-    if (!keyset_kid_ok(text)) {
+    if (!keyset_kid_ok(text) || !core_narrow_u8(text.len, &walk->jwk.kid_len)) {
         return false;
     }
     memcpy(walk->scratch + KID_AT, text.ptr, text.len);
-    walk->jwk.kid_len = (uint8_t)text.len;
     return true;
 }
 

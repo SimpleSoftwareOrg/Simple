@@ -25,6 +25,7 @@ c_library(
         "tests/outside_venue_bench_facts.c",
         "tests/outside_venue_bench_samples.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/outside_venue_bench.h"],
     exported_deps = [
         ":outside_venue",
@@ -88,6 +89,7 @@ c_library(
         "tests/outside_venue_model_book.c",
         "tests/outside_venue_model_calendar.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/outside_venue_model.h"],
     exported_deps = [
         ":outside_venue",
@@ -99,6 +101,7 @@ c_library(
 c_library(
     name = "fuzzkit",
     srcs = ["tests/outside_venue_fuzz_build.c", "tests/outside_venue_fuzz_check.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/outside_venue_fuzz.h"],
     exported_deps = [":bench", ":model"],
 )

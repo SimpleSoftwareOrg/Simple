@@ -96,7 +96,7 @@ void hookserve_restart(hookserve *driver, uint64_t starts) {
         if (driver->slots[index].phase != HOOKSERVE_PHASE_FREE) hookserve_close(driver, index);
     }
     memset(driver->rates, 0, sizeof driver->rates);
-    memset(driver->key_bytes, 0, sizeof driver->key_bytes);
+    hookserve_wipe_key(driver);
     driver->starts = starts;
     driver->counter = 0;
     driver->saturated_ms = 0;

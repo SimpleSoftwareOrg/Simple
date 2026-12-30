@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/rt/evcat/evcat.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/viva/viva_parse/tests/viva_parse_fuzz.h"
 
 typedef struct host_turn {
@@ -104,7 +105,7 @@ static const unsigned char *host_blob(const ev_view *view, const unsigned char *
     viva_parse_fuzz_require(blob_reads < 1);
     if (!named(hash) || blob_body.ptr == NULL || memcmp(hash, blob_hash, sizeof blob_hash) != 0) return NULL;
     blob_reads++;
-    *bytes = (uint32_t)blob_body.len;
+    *bytes = testfit_u32(blob_body.len);
     return (const unsigned char *)blob_body.ptr;
 }
 

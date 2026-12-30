@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/bank/cardpay/tests/cardpay_model.h"
 
 enum { OFFSET_S = 7200, OLD_NIGHTS = 2048, OLD_SALES_NIGHTS = 1024, OLD_KEPT = 65536, OLD_RECEIPTS = 65536 };
@@ -214,8 +215,8 @@ static void choose_round(const cardpay_match *match, uint64_t window_s) {
         if (chosen.viva[sale_at] != 0) continue;
         receipt_at = closest(match, sale_at, window_s);
         if (receipt_at == UINT32_MAX) continue;
-        chosen.viva[sale_at] = (uint16_t)(receipt_at + 1u);
-        chosen.fiscal[receipt_at] = (uint16_t)(sale_at + 1u);
+        chosen.viva[sale_at] = testfit_u16(receipt_at + 1u);
+        chosen.fiscal[receipt_at] = testfit_u16(sale_at + 1u);
     }
 }
 

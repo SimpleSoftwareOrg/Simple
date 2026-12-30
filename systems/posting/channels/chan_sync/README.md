@@ -197,7 +197,15 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
 - **A changed service:** a go and an answer belong to a call by its number and operation. A descriptor that names another service
   while a call is out does not lose the answer; the channel goes on with the next post.
   The answer to a token call is judged by the service that was called: a token side that is down stops nothing, also when the
-  channel has another service by then. A restart does not know that service and still judges by the service of now.
+  channel has another service by then. A send or look that the service before refused for its key (no key, 401) says
+  nothing about the channel of now: it goes again after a second, nobody is alerted and nothing stops. A change or deletion it refused
+  does not go again by itself, because the message is at the service before: the channel stops and a person is alerted.
+  An answer 5xx is no sure refusal, even when it names the key: then a person is asked. A look after a lost answer goes to the service
+  of now. A restart does not know the service that was called and still judges by the service of now.
+- **The step of a send** is chosen when the call leaves (`chan_sync_item_leaves_as`), not when the post is queued, so it fits the service
+  that is called: a container for a `TWO_STEP` channel, else the whole post without the pictures an earlier service has taken. The fold
+  takes it from `channels.started`. Only an answer of the photo network to a container send is a container; from any other service a made
+  message is online, is booked as live and is never sent again. A container of the service before is no live post: the post goes again.
 - **A call that has not left:** the book folds `outcall.go`, so it knows which calls have left. On `rt.started` a call without a
   go stays in flight. `outcall.queue` still holds it, sends it once and gives one `outcall.done`, which settles it as usual.
   Nobody is asked, so no second call for the same post can come from an answer such as `send_again`.

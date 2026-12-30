@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/bank/bank_ask/tests/bank_ask_model.h"
 
 const model_time bank_ask_model_times[MODEL_TIMES] = {
@@ -80,20 +81,20 @@ static model_text *fresh_text(void) {
 void bank_ask_model_put(model_expect *want, uint16_t kind, const void *fixed, size_t fixed_bytes) {
     memset(want, 0, sizeof *want);
     want->kind = kind;
-    want->bytes = (uint32_t)fixed_bytes;
+    want->bytes = testfit_u32(fixed_bytes);
     memcpy(want->payload, fixed, fixed_bytes);
 }
 
 void bank_ask_model_append(model_expect *want, const char *text, size_t length) {
     if (length == 0u || want->bytes + length > sizeof want->payload) return;
     memcpy(want->payload + want->bytes, text, length);
-    want->bytes += (uint32_t)length;
+    want->bytes += testfit_u32(length);
 }
 
 void model_put_requests(model_expect *want, const call_request *prefix, bank_answered_requests *answered,
                         const model_text *text) {
     answered->call = *prefix;
-    answered->text_bytes = (uint16_t)text->length;
+    answered->text_bytes = testfit_u16(text->length);
     bank_ask_model_put(want, BANK_ANSWERED_REQUESTS, answered, sizeof *answered);
     bank_ask_model_append(want, text->text, text->length);
 }
@@ -101,7 +102,7 @@ void model_put_requests(model_expect *want, const call_request *prefix, bank_ans
 static void put_card(model_expect *want, const call_request *prefix, bank_answered_card *answered,
                      const model_text *text) {
     answered->call = *prefix;
-    answered->text_bytes = (uint16_t)text->length;
+    answered->text_bytes = testfit_u16(text->length);
     bank_ask_model_put(want, BANK_ANSWERED_CARD, answered, sizeof *answered);
     bank_ask_model_append(want, text->text, text->length);
 }
@@ -155,10 +156,10 @@ static void card_income(const model_call *call, const call_request *prefix, cons
     if (call->offset->shape == MODEL_WRONG) bank_ask_model_fail(text, "offset: give a whole number from 0 to 1024.");
     answered.outcome = text->failed ? BANK_OUTCOME_BAD_ARGUMENTS : BANK_OUTCOME_READ;
     if (!text->failed) {
-        answered.night = (int32_t)call->dates[MODEL_DATE].number;
-        answered.from_day = (int32_t)span[0];
-        answered.to_day = (int32_t)span[1];
-        answered.offset = (uint32_t)call->offset->number;
+        answered.night = testfit_signed_i32(call->dates[MODEL_DATE].number);
+        answered.from_day = testfit_signed_i32(span[0]);
+        answered.to_day = testfit_signed_i32(span[1]);
+        answered.offset = testfit_signed_u32(call->offset->number);
     }
     put_card(want, prefix, &answered, text);
 }
@@ -178,9 +179,9 @@ static void wallet(const model_call *call, const call_request *prefix, const mod
     if (last < first) bank_ask_model_fail(text, "to_date: must not be before from_date.");
     answered.outcome = text->failed ? BANK_OUTCOME_BAD_ARGUMENTS : BANK_OUTCOME_READ;
     if (!text->failed) {
-        answered.from_day = (int32_t)first;
-        answered.to_day = (int32_t)last;
-        answered.include_archived = (uint8_t)call->archived->number;
+        answered.from_day = testfit_signed_i32(first);
+        answered.to_day = testfit_signed_i32(last);
+        answered.include_archived = testfit_signed_u8(call->archived->number);
         answered.dates_given = ((from->shape == MODEL_GOOD ? BANK_DATES_FROM : 0) |
                                          (until->shape == MODEL_GOOD ? BANK_DATES_TO : 0));
     }
@@ -196,7 +197,7 @@ static uint32_t request_checked(const model_call *call, const model_world *world
     if (request->shape == MODEL_ABSENT && required) bank_ask_model_fail(text, "request_id: required.");
     if (request->shape == MODEL_WRONG) bank_ask_model_fail(text, "request_id: give a whole number from 1 to 2048.");
     if (request->shape != MODEL_GOOD || text->failed) return 0;
-    if ((uint64_t)request->number <= requests_used(world->bank)) return (uint32_t)request->number;
+    if ((uint64_t)request->number <= requests_used(world->bank)) return testfit_signed_u32(request->number);
     model_fail_number(text, "request_id: no request ", (uint64_t)request->number, ".");
     return 0;
 }
@@ -212,8 +213,8 @@ static void list_requests(const model_call *call, const call_request *prefix, co
     if (call->offset->shape == MODEL_WRONG) bank_ask_model_fail(text, "offset: give a whole number from 0 to 2048.");
     answered.outcome = text->failed ? BANK_OUTCOME_BAD_ARGUMENTS : BANK_OUTCOME_READ;
     if (!text->failed) {
-        answered.status = call->status->shape == MODEL_GOOD ? (uint8_t)call->status->number : BANK_LIST_OPEN;
-        answered.offset = (uint32_t)call->offset->number;
+        answered.status = call->status->shape == MODEL_GOOD ? testfit_signed_u8(call->status->number) : BANK_LIST_OPEN;
+        answered.offset = testfit_signed_u32(call->offset->number);
     } else {
         answered.request = 0;
     }
@@ -272,7 +273,7 @@ static void mark_paid(const model_call *call, const call_request *prefix, const 
     memset(&paid, 0, sizeof paid);
     paid.call = *prefix;
     paid.request = request;
-    paid.paid_day = (int32_t)day;
+    paid.paid_day = testfit_signed_i32(day);
     bank_ask_model_put(want, BANK_PAYREQ_MARK_PAID, &paid, sizeof paid);
     if (day >= BANK_DAY_MIN && day <= BANK_DAY_MAX) return;
     refused.outcome = BANK_OUTCOME_REFUSED;

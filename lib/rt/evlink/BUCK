@@ -49,7 +49,7 @@ c_library(
         "tests/link_kit.h",
         "tests/link_rows.h",
     ],
-    deps = [],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":evlink",
         "//lib/base/core:core",

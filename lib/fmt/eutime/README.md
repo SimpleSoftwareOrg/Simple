@@ -17,6 +17,9 @@ A day is a count of days since 1970-01-01 (`int32_t`); day 0 is 1970-01-01 and d
 | `eutime_local_to_utc(day, second_of_day, base)` | the UTC instant of that local wall time | `local_test` |
 | `eutime_day_from_text(text, &day)` | true and `*day` set for exactly `YYYY-MM-DD` | `text_test` |
 | `eutime_day_to_text(day, out, cap)` | writes 10 bytes, no NUL, returns 10 | `text_test` |
+| `eutime_date_of_day(day)` | the year, month and day of the month; years 1 to 9999 | `date_test` |
+| `eutime_day_of_date(date, &day)` | true and `*day` set for a date in the years 1 to 9999 | `date_test` |
+| `eutime_stamp_read(text, &stamp)` | true for a text that begins like `2026-12-30T22:14:05`; the sign after the date and the size of the numbers are for the caller | `date_test` |
 | `eutime_month_first(day)` | the first day of the month that contains `day` | `month_test` |
 | `eutime_month_next(month_first)` | the first day of the following month | `month_test` |
 | `eutime_month_days(month_first)` | the number of days in the month, 28 to 31 | `month_test` |

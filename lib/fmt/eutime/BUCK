@@ -73,3 +73,9 @@ c_test(
         "//lib/base/core:core",
     ],
 )
+
+c_test(
+    name = "date_test",
+    srcs = ["tests/date_test.c"],
+    deps = [":eutime"],
+)

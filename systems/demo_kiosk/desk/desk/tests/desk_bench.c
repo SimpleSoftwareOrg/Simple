@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/demo_kiosk/desk/desk/tests/desk_bench.h"
 
 enum { BENCH_AREA_BYTES = 4096, BENCH_PAYLOAD_BYTES = 64, BENCH_JOURNAL_BYTES = 65536 };
@@ -63,10 +64,10 @@ evtest_rc desk_bench_fold(uint16_t kind, const void *bytes, uint32_t length, boo
 static evtest_rc ask_as(const desk_ask *header, const char *label, bool stored) {
     desk_ask ask = *header;
     unsigned char payload[BENCH_PAYLOAD_BYTES] = {0};
-    ask.label_bytes = (uint16_t)strlen(label);
+    ask.label_bytes = testfit_u16(strlen(label));
     memcpy(payload, &ask, sizeof ask);
     memcpy(payload + sizeof ask, label, ask.label_bytes);
-    return desk_bench_deliver(DESK_ASK, payload, (uint32_t)sizeof ask + ask.label_bytes, stored);
+    return desk_bench_deliver(DESK_ASK, payload, testfit_u32(sizeof ask) + ask.label_bytes, stored);
 }
 
 evtest_rc desk_bench_ask(uint32_t request, uint32_t counter, int32_t amount, const char *label) {

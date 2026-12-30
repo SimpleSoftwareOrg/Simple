@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
 
 enum { LINE_CAP = 4096, SCRAP_BYTES = 8192, SCRAPS = 4, SECONDS_HOUR = 3600, SECONDS_MINUTE = 60 };
@@ -71,7 +72,7 @@ view_bench_raise view_bench_numbered(uint16_t kind, uint32_t number, int64_t rai
     view_bench_raise raise;
     memset(&raise, 0, sizeof raise);
     raise.kind = kind;
-    for (uint32_t place = 0; place < 4u; place++) raise.subject[place] = (uint8_t)(number >> (8u * place));
+    for (uint32_t place = 0; place < 4u; place++) raise.subject[place] = (number >> (8u * place)) & UINT8_MAX;
     raise.raised_utc = raised_utc;
     raise.title = title;
     return raise;
@@ -90,7 +91,7 @@ uint32_t view_bench_raise_one(const view_bench_raise *raise) {
     record->night = raise->night;
     record->kind = raise->kind;
     record->state = ALERTS_STATE_OPEN;
-    record->title_bytes = (uint8_t)length;
+    record->title_bytes = testfit_u8(length);
     list_state.n_open++;
     return ++list_state.n_records;
 }
@@ -135,8 +136,8 @@ bool view_bench_close(uint32_t notification, uint32_t person, int64_t done_utc, 
     if (length == 0) return true;
     memcpy(list_state.pool + list_state.note_used, note, length);
     record->note_at = list_state.note_used;
-    record->note_bytes = (uint16_t)length;
-    list_state.note_used += (uint32_t)length;
+    record->note_bytes = testfit_u16(length);
+    list_state.note_used += testfit_u32(length);
     return true;
 }
 
@@ -249,7 +250,7 @@ bool notify_view_bench_says(const notify_answered *answered, const char *tail, c
     core_str_t wanted = core_str_from_cstr(reply->text);
     bool is_error = false;
     run.reads = 2;
-    if (!view_bench_run_is(answered, tail, (uint32_t)strlen(tail), &run)) return false;
+    if (!view_bench_run_is(answered, tail, testfit_u32(strlen(tail)), &run)) return false;
     if (!view_bench_run_text(&run, &shown, &is_error)) return false;
     if (is_error != reply->is_error || shown.len != wanted.len) return false;
     return wanted.len == 0u || memcmp(shown.ptr, wanted.ptr, wanted.len) == 0;

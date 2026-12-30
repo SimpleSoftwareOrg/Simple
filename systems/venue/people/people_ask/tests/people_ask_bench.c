@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/people/people_ask/tests/people_ask_bench.h"
 
 #include <string.h>
@@ -50,17 +51,17 @@ evtest_rc people_ask_bench_send(const call_request *call, const void *tail, uint
 }
 
 evtest_rc people_ask_bench_ask(uint16_t tool, const char *arguments) {
-    uint32_t length = (uint32_t)strlen(arguments);
+    uint32_t length = testfit_u32(strlen(arguments));
     call_request call = people_ask_bench_call(tool, length);
     return people_ask_bench_send(&call, arguments, length, false);
 }
 
 bool people_ask_bench_only_answered(const call_request *call, const people_answered *answered, const char *text) {
     people_answered fixed = *answered;
-    uint32_t length = (uint32_t)strlen(text);
+    uint32_t length = testfit_u32(strlen(text));
     evtest_expect want = {.kind = PEOPLE_ANSWERED, .len = PEOPLE_ANSWERED_BYTES + length, .payload = expected};
     fixed.call = *call;
-    fixed.text_bytes = (uint16_t)length;
+    fixed.text_bytes = testfit_u16(length);
     memset(expected, 0, sizeof expected);
     memcpy(expected, &fixed, sizeof fixed);
     memcpy(expected + sizeof fixed, text, length);
@@ -74,7 +75,7 @@ bool ask_bench_only_request(uint16_t kind, const void *request, uint32_t bytes) 
 
 static bool ask_bench_answered(uint16_t tool, const char *arguments, const people_answered *answered,
                                const char *text) {
-    call_request call = people_ask_bench_call(tool, (uint32_t)strlen(arguments));
+    call_request call = people_ask_bench_call(tool, testfit_u32(strlen(arguments)));
     if (people_ask_bench_ask(tool, arguments) != EVTEST_OK) return false;
     return people_ask_bench_only_answered(&call, answered, text);
 }
@@ -101,13 +102,13 @@ static bool ask_bench_with_texts(uint16_t kind, const void *fixed, uint32_t fixe
     memcpy(expected, fixed, fixed_bytes);
     memcpy(expected + fixed_bytes, texts[0], name);
     memcpy(expected + fixed_bytes + name, texts[1], email);
-    return ask_bench_only_request(kind, expected, (uint32_t)(fixed_bytes + name + email));
+    return ask_bench_only_request(kind, expected, testfit_u32(fixed_bytes + name + email));
 }
 
 bool ask_bench_added(const char *arguments, const char *name, const char *email) {
     const char *const texts[2] = {name, email};
-    people_add request = {.call = people_ask_bench_call(PEOPLE_TOOL_ADD, (uint32_t)strlen(arguments)),
-                          .name_bytes = (uint16_t)strlen(name), .email_bytes = (uint16_t)strlen(email)};
+    people_add request = {.call = people_ask_bench_call(PEOPLE_TOOL_ADD, testfit_u32(strlen(arguments))),
+                          .name_bytes = testfit_u16(strlen(name)), .email_bytes = testfit_u16(strlen(email))};
     if (people_ask_bench_ask(PEOPLE_TOOL_ADD, arguments) != EVTEST_OK) return false;
     return ask_bench_with_texts(PEOPLE_ADD, &request, sizeof request, texts);
 }
@@ -115,15 +116,15 @@ bool ask_bench_added(const char *arguments, const char *name, const char *email)
 bool ask_bench_updated(const char *arguments, const people_update *fields, const char *name, const char *email) {
     const char *const texts[2] = {name, email};
     people_update request = *fields;
-    request.call = people_ask_bench_call(PEOPLE_TOOL_UPDATE, (uint32_t)strlen(arguments));
-    request.name_bytes = (uint16_t)strlen(name);
-    request.email_bytes = (uint16_t)strlen(email);
+    request.call = people_ask_bench_call(PEOPLE_TOOL_UPDATE, testfit_u32(strlen(arguments)));
+    request.name_bytes = testfit_u16(strlen(name));
+    request.email_bytes = testfit_u16(strlen(email));
     if (people_ask_bench_ask(PEOPLE_TOOL_UPDATE, arguments) != EVTEST_OK) return false;
     return ask_bench_with_texts(PEOPLE_UPDATE, &request, sizeof request, texts);
 }
 
 bool ask_bench_removed(const char *arguments, uint32_t person) {
-    people_remove request = {.call = people_ask_bench_call(PEOPLE_TOOL_REMOVE, (uint32_t)strlen(arguments)), .person = person};
+    people_remove request = {.call = people_ask_bench_call(PEOPLE_TOOL_REMOVE, testfit_u32(strlen(arguments))), .person = person};
     if (people_ask_bench_ask(PEOPLE_TOOL_REMOVE, arguments) != EVTEST_OK) return false;
     return ask_bench_only_request(PEOPLE_REMOVE, &request, sizeof request);
 }

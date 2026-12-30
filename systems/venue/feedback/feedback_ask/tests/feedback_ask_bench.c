@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/feedback/feedback_ask/tests/feedback_ask_bench.h"
 
 #include <string.h>
@@ -77,7 +78,7 @@ evtest_rc feedback_ask_bench_send(const call_request *call, const void *tail, ui
 }
 
 evtest_rc feedback_ask_bench_ask(uint16_t tool, const char *arguments) {
-    uint32_t length = (uint32_t)strlen(arguments);
+    uint32_t length = testfit_u32(strlen(arguments));
     call_request call = feedback_ask_bench_call(tool, length);
     return feedback_ask_bench_send(&call, arguments, length, false);
 }
@@ -101,7 +102,7 @@ bool feedback_ask_bench_output_payload(uint32_t index, const unsigned char **pay
 }
 
 static uint32_t text_without_newline(const char *text) {
-    uint32_t length = (uint32_t)strlen(text);
+    uint32_t length = testfit_u32(strlen(text));
     if (length > 0u && text[length - 1u] == '\n') length--;
     return length;
 }
@@ -111,8 +112,8 @@ bool feedback_ask_bench_answered_is(uint16_t tool, const char *arguments, const 
     uint32_t length = text_without_newline(text);
     evtest_expect want = {.kind = FEEDBACK_ANSWERED, .len = FEEDBACK_ANSWERED_BYTES + length, .payload = expected};
     if (length > FEEDBACK_ANSWERED_TEXT_MAX || feedback_ask_bench_ask(tool, arguments) != EVTEST_OK) return false;
-    fixed.call = feedback_ask_bench_call(tool, (uint32_t)strlen(arguments));
-    fixed.text_bytes = (uint16_t)length;
+    fixed.call = feedback_ask_bench_call(tool, testfit_u32(strlen(arguments)));
+    fixed.text_bytes = testfit_u16(length);
     memset(expected, 0, sizeof expected);
     memcpy(expected, &fixed, sizeof fixed);
     memcpy(expected + sizeof fixed, text, length);
@@ -142,8 +143,8 @@ bool ask_bench_read_is(uint16_t tool, const char *arguments, const feedback_answ
 }
 
 bool ask_bench_request_is(uint16_t tool, const char *arguments, const ask_bench_request *request) {
-    call_request call = feedback_ask_bench_call(tool, (uint32_t)strlen(arguments));
-    uint32_t tail_bytes = request->tail == NULL ? 0u : (uint32_t)strlen(request->tail);
+    call_request call = feedback_ask_bench_call(tool, testfit_u32(strlen(arguments)));
+    uint32_t tail_bytes = request->tail == NULL ? 0u : testfit_u32(strlen(request->tail));
     evtest_expect want = {.kind = request->kind, .len = request->fixed_bytes + tail_bytes, .payload = expected};
     if (request->fixed_bytes + tail_bytes > sizeof expected || feedback_ask_bench_ask(tool, arguments) != EVTEST_OK) return false;
     memset(expected, 0, sizeof expected);

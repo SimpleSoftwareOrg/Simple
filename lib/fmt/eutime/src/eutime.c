@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 
 enum {
@@ -44,16 +45,19 @@ enum {
     MONTH_DASH_AT = YEAR_DIGITS,
     MONTH_AT = MONTH_DASH_AT + 1,
     DAY_DASH_AT = MONTH_AT + MONTH_DIGITS,
-    DAY_AT = DAY_DASH_AT + 1
+    DAY_AT = DAY_DASH_AT + 1,
+    CLOCK_DIGITS = 2,
+    HOUR_AT = EUTIME_DAY_TEXT_BYTES + 1,
+    MINUTE_COLON_AT = HOUR_AT + CLOCK_DIGITS,
+    MINUTE_AT = MINUTE_COLON_AT + 1,
+    SECOND_COLON_AT = MINUTE_AT + CLOCK_DIGITS,
+    SECOND_AT = SECOND_COLON_AT + 1,
+    LAST_WRITTEN_YEAR = 9999,
+    FIRST_DAY_OF_YEAR_1 = -719162,
+    LAST_DAY_OF_YEAR_9999 = 2932896
 };
 
 static const int64_t LAST_UTC = ((int64_t)LAST_DAY + 1) * SECONDS_PER_DAY - 1;
-
-typedef struct civil_t {
-    int32_t year;
-    int32_t month;
-    int32_t day;
-} civil_t;
 
 static int64_t floor_div(int64_t a, int64_t b) {
     int64_t q = a / b;
@@ -81,7 +85,7 @@ static int32_t clamp_base(int32_t base) {
     return base > BASE_LIMIT_S ? BASE_LIMIT_S : base;
 }
 
-static int32_t day_from_civil(civil_t c) {
+static int32_t day_from_civil(eutime_date c) {
     int32_t y = c.month <= FEBRUARY ? c.year - 1 : c.year;
     int32_t era = y / YEARS_PER_ERA;
     int32_t year_of_era = y - era * YEARS_PER_ERA;
@@ -92,14 +96,14 @@ static int32_t day_from_civil(civil_t c) {
     return era * DAYS_PER_ERA + day_of_era - DAYS_FROM_YEAR_ZERO_TO_1970;
 }
 
-static civil_t civil_from_day(int32_t day) {
+static eutime_date civil_from_day(int32_t day) {
     int32_t z = day + DAYS_FROM_YEAR_ZERO_TO_1970;
     int32_t era = z / DAYS_PER_ERA;
     int32_t doe = z - era * DAYS_PER_ERA;
     int32_t yoe = (doe - doe / DAYS_PER_FOUR_COMMON_YEARS + doe / DAYS_PER_COMMON_CENTURY - doe / LAST_DAY_OF_ERA) / DAYS_PER_COMMON_YEAR;
     int32_t doy = doe - (DAYS_PER_COMMON_YEAR * yoe + yoe / YEARS_PER_LEAP_CYCLE - yoe / YEARS_PER_CENTURY);
     int32_t mp = (MONTHS_PER_CYCLE * doy + MONTH_CYCLE_ROUNDING) / DAYS_PER_MONTH_CYCLE;
-    civil_t c;
+    eutime_date c;
     c.day = doy - (DAYS_PER_MONTH_CYCLE * mp + MONTH_CYCLE_ROUNDING) / MONTHS_PER_CYCLE + 1;
     c.month = mp < MONTHS_FROM_MARCH_TO_DECEMBER ? mp + MARCH : mp - MARCH_BASED_JANUARY;
     c.year = yoe + era * YEARS_PER_ERA + (c.month <= FEBRUARY ? 1 : 0);
@@ -107,7 +111,7 @@ static civil_t civil_from_day(int32_t day) {
 }
 
 static int64_t last_sunday_transition_utc(int32_t year, int32_t month) {
-    civil_t last = {year, month, DAYS_IN_LONG_MONTH};
+    eutime_date last = {year, month, DAYS_IN_LONG_MONTH};
     int32_t day = day_from_civil(last);
     int32_t weekday = (day + EPOCH_WEEKDAY_FROM_SUNDAY) % DAYS_PER_WEEK;
     return (int64_t)(day - weekday) * SECONDS_PER_DAY + TRANSITION_UTC_S;
@@ -115,7 +119,7 @@ static int64_t last_sunday_transition_utc(int32_t year, int32_t month) {
 
 static bool summer_in_force(int64_t utc) {
     int64_t at = clamp_utc(utc);
-    int32_t year = civil_from_day((int32_t)(at / SECONDS_PER_DAY)).year;
+    int32_t year = civil_from_day(core_clamp_i32(at / SECONDS_PER_DAY)).year;
     return at >= last_sunday_transition_utc(year, MARCH) && at < last_sunday_transition_utc(year, OCTOBER);
 }
 
@@ -130,12 +134,12 @@ static int64_t local_seconds(int64_t utc, int32_t base_offset_s) {
 }
 
 int32_t eutime_local_day(int64_t utc, int32_t base_offset_s) {
-    return (int32_t)floor_div(local_seconds(utc, base_offset_s), SECONDS_PER_DAY);
+    return core_clamp_i32(floor_div(local_seconds(utc, base_offset_s), SECONDS_PER_DAY));
 }
 
 int32_t eutime_night(int64_t utc, int32_t base_offset_s) {
     int64_t shifted = local_seconds(utc, base_offset_s) - EUTIME_NIGHT_STARTS_AT_S;
-    return (int32_t)floor_div(shifted, SECONDS_PER_DAY);
+    return core_clamp_i32(floor_div(shifted, SECONDS_PER_DAY));
 }
 
 int64_t eutime_night_start_utc(int32_t night, int32_t base_offset_s) {
@@ -171,7 +175,7 @@ static bool read_digits(const char *p, size_t n, int32_t *value) {
     return true;
 }
 
-static bool read_civil(const char *p, civil_t *c) {
+static bool read_civil(const char *p, eutime_date *c) {
     if (p[MONTH_DASH_AT] != '-' || p[DAY_DASH_AT] != '-') {
         return false;
     }
@@ -179,15 +183,45 @@ static bool read_civil(const char *p, civil_t *c) {
            read_digits(p + DAY_AT, DAY_DIGITS, &c->day);
 }
 
-static bool civil_supported(civil_t c) {
-    if (c.year < FIRST_YEAR || c.year > LAST_YEAR || c.month < 1 || c.month > MONTHS_PER_YEAR) {
+static bool is_date(eutime_date c) {
+    if (c.month < 1 || c.month > MONTHS_PER_YEAR) {
         return false;
     }
     return c.day >= 1 && c.day <= days_in_month(c.year, c.month);
 }
 
+static bool civil_supported(eutime_date c) {
+    return c.year >= FIRST_YEAR && c.year <= LAST_YEAR && is_date(c);
+}
+
+eutime_date eutime_date_of_day(int32_t day) {
+    if (day < FIRST_DAY_OF_YEAR_1) {
+        return civil_from_day(FIRST_DAY_OF_YEAR_1);
+    }
+    return civil_from_day(day > LAST_DAY_OF_YEAR_9999 ? LAST_DAY_OF_YEAR_9999 : day);
+}
+
+bool eutime_day_of_date(eutime_date date, int32_t *day) {
+    if (day == NULL || date.year < 1 || date.year > LAST_WRITTEN_YEAR || !is_date(date)) {
+        return false;
+    }
+    *day = day_from_civil(date);
+    return true;
+}
+
+bool eutime_stamp_read(core_str_t text, eutime_stamp *stamp) {
+    if (stamp == NULL || text.ptr == NULL || text.len < EUTIME_STAMP_TEXT_BYTES) {
+        return false;
+    }
+    if (text.ptr[MINUTE_COLON_AT] != ':' || text.ptr[SECOND_COLON_AT] != ':' || !read_civil(text.ptr, &stamp->date)) {
+        return false;
+    }
+    return read_digits(text.ptr + HOUR_AT, CLOCK_DIGITS, &stamp->hour) && read_digits(text.ptr + MINUTE_AT, CLOCK_DIGITS, &stamp->minute) &&
+           read_digits(text.ptr + SECOND_AT, CLOCK_DIGITS, &stamp->second);
+}
+
 bool eutime_day_from_text(core_str_t text, int32_t *day) {
-    civil_t c;
+    eutime_date c;
     if (day == NULL || text.ptr == NULL || text.len != EUTIME_DAY_TEXT_BYTES) {
         return false;
     }
@@ -208,7 +242,7 @@ static void write_digits(char *out, size_t n, int32_t value) {
 }
 
 size_t eutime_day_to_text(int32_t day, char *out, size_t cap) {
-    civil_t c;
+    eutime_date c;
     if (out == NULL || cap < EUTIME_DAY_TEXT_BYTES || day < FIRST_DAY || day > LAST_DAY) {
         return 0;
     }
@@ -233,7 +267,7 @@ int32_t eutime_month_first(int32_t day) {
 }
 
 int32_t eutime_month_days(int32_t month_first) {
-    civil_t date;
+    eutime_date date;
     if (!in_2000_to_2099(month_first)) {
         return 0;
     }
@@ -264,7 +298,7 @@ int32_t eutime_week_monday(int32_t day) {
 }
 
 bool eutime_month_from_text(core_str_t text, int32_t *month_first) {
-    civil_t month = {0, 0, 1};
+    eutime_date month = {0, 0, 1};
     if (month_first == NULL || text.ptr == NULL || text.len != MONTH_TEXT_BYTES || text.ptr[MONTH_DASH_AT] != '-') {
         return false;
     }
@@ -279,7 +313,7 @@ bool eutime_month_from_text(core_str_t text, int32_t *month_first) {
 }
 
 size_t eutime_month_to_text(int32_t month_first, char *out, size_t cap) {
-    civil_t month;
+    eutime_date month;
     if (out == NULL || cap < MONTH_TEXT_BYTES || !in_2000_to_2099(month_first)) {
         return 0;
     }

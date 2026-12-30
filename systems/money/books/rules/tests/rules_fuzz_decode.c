@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/catalog/books_catalog.h"
 #include "systems/money/books/rules/tests/rules_fuzz.h"
 #include "systems/money/invoices/catalog/invoices_limits.h"
@@ -92,7 +93,7 @@ static void fuzz_anchor(const model_world *world, uint8_t pick, uint8_t when, mo
     const model_line *anchor;
     if (world->n_lines == 0) return;
     anchor = &world->lines[(pick >> 4) % world->n_lines];
-    if ((pick & 8u) != 0 && anchor->cents < 0 && anchor->cents > INT32_MIN) request->amount = (int32_t)-anchor->cents;
+    if ((pick & 8u) != 0 && anchor->cents < 0 && anchor->cents > INT32_MIN) request->amount = testfit_signed_i32(-anchor->cents);
     if ((when & 1u) == 0 || anchor->day < FUZZ_BASE_DAY - 100 || anchor->day > FUZZ_BASE_DAY + 100) return;
     request->utc = eutime_local_to_utc(anchor->day - back[(when >> 1) % 8u], FUZZ_NOON_S, FUZZ_OFFSET_S);
     request->iban = anchor->party;
