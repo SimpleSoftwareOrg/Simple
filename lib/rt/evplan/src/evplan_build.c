@@ -73,12 +73,21 @@ static evplan_rc memory_and_wiring(const evplan_args *args, evwire_report *repor
     return counted ? EVPLAN_OK : EVPLAN_ARG;
 }
 
+static void take_tables(evplan_tables *into, const evplan_tables *from) {
+    into->kinds = from->kinds;
+    into->kind_cap = from->kind_cap;
+    into->refs = from->refs;
+    into->ref_cap = from->ref_cap;
+    into->instances = from->instances;
+    into->instance_cap = from->instance_cap;
+}
+
 static void start_plan(evplan *plan, const evplan_args *args) {
+    memset(plan, 0, sizeof *plan);
     plan->application = args->application;
     plan->mode = args->mode;
-    plan->tables = args->tables;
+    take_tables(&plan->tables, &args->tables);
     plan->system_count = args->application->system_count;
-    memset(plan->systems, 0, sizeof plan->systems);
 }
 
 static evplan_rc fill(evplan *plan) {

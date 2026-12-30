@@ -18,6 +18,7 @@ static void point_view(evplan_instance *instance) {
 static void seat_instance(evplan_work *work, const evplan_seat *seat, uint32_t row, uint16_t *selectors) {
     evplan_instance *instance = &work->plan->tables.instances[row];
     const ev_module *module = seat->instance->module;
+    memset(instance, 0, sizeof *instance);
     instance->module = module;
     instance->state = seat->instance->state;
     instance->initial = seat->instance->initial;
@@ -26,8 +27,6 @@ static void seat_instance(evplan_work *work, const evplan_seat *seat, uint32_t r
     instance->scope = seat->scope;
     instance->number = (uint16_t)(row - work->plan->systems[seat->place.system].first_instance);
     instance->first_selector = *selectors;
-    instance->reserved = 0;
-    memset(instance->reads, 0, sizeof instance->reads);
     evplan_primaries(work->plan->application, seat, instance->slots);
     point_view(instance);
     *selectors = (uint16_t)(*selectors + evplan_listed(module->selectors, module->selector_count, EV_MAX_SELECTORS));
