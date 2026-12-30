@@ -76,19 +76,24 @@ static evseat_rc copy_routes(evseat *seat, evseat_report *report) {
     return EVSEAT_OK;
 }
 
-evseat_rc evseat_begin(evseat *seat, const evhost_config *foreign, const ev_system *known, const evseat_room *room,
-                       evseat_report *report) {
+static bool is_asked(const evseat *seat, const evseat_args *args) {
+    return seat != NULL && args != NULL && args->foreign != NULL && args->known != NULL && args->room != NULL;
+}
+
+evseat_rc evseat_begin(evseat *seat, const evseat_args *args, evseat_report *report) {
     if (report == NULL) return EVSEAT_ARG;
     memset(report, 0, sizeof *report);
-    if (seat == NULL || foreign == NULL || known == NULL || room == NULL) return evseat_fail(report, EVSEAT_ARG, EVGRAFT_NONE);
+    if (!is_asked(seat, args)) return evseat_fail(report, EVSEAT_ARG, EVGRAFT_NONE);
     memset(seat, 0, sizeof *seat);
-    if (!room_is_sound(room)) return evseat_fail(report, EVSEAT_ARG, EVGRAFT_NONE);
-    if (!is_whole(foreign->application)) return evseat_fail(report, EVSEAT_NOT_WHOLE, EVGRAFT_NONE);
-    if (brings_memory(foreign) || brings_ports(foreign)) return evseat_fail(report, EVSEAT_MEMORY_GIVEN, EVGRAFT_NONE);
-    seat->foreign = foreign;
-    seat->room = *room;
-    seat->application = *foreign->application;
+    if (!room_is_sound(args->room)) return evseat_fail(report, EVSEAT_ARG, EVGRAFT_NONE);
+    if (!is_whole(args->foreign->application)) return evseat_fail(report, EVSEAT_NOT_WHOLE, EVGRAFT_NONE);
+    if (brings_memory(args->foreign) || brings_ports(args->foreign)) {
+        return evseat_fail(report, EVSEAT_MEMORY_GIVEN, EVGRAFT_NONE);
+    }
+    seat->foreign = args->foreign;
+    seat->room = *args->room;
+    seat->application = *args->foreign->application;
     seat->application.systems = &seat->apps[1];
-    seat->apps[0] = known;
+    seat->apps[0] = args->known;
     return copy_routes(seat, report);
 }

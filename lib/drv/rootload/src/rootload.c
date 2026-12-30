@@ -82,7 +82,7 @@ bool rootload_ordered(rootload *load, const rootload_place *place) {
     int32_t folder;
     bool taken;
     memset(load, 0, sizeof *load);
-    folder = rootload_folder(place->folder);
+    folder = pdl_folder(place->folder);
     if (folder < 0) return rootload_say(load, (rootload_told){"the folder of the application is missing, or a link", ""});
     taken = folder_taken(load, folder, place->own_allowed);
     rootload_shut(folder);

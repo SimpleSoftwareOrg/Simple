@@ -11,6 +11,10 @@ static bool is_plain_name(const char *name) {
     return name[length] == '\0';
 }
 
+int32_t pdl_folder(const char *path) {
+    return path == NULL ? -1 : open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+}
+
 int32_t pdl_source(int32_t folder, const char *name) {
     if (folder < 0 || !is_plain_name(name)) return -1;
     return openat(folder, name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_NOCTTY | O_CLOEXEC);

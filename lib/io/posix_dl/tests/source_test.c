@@ -86,7 +86,27 @@ static void t_a_name_leads_to_no_other_folder(ctest_t *test) {
     room_gone(test);
 }
 
+static bool leads_to_the_folder(const char *path) {
+    int32_t folder = pdl_folder(path);
+    if (folder < 0) return false;
+    dl_kit_shut(folder);
+    return true;
+}
+
+static void t_a_folder_is_opened_but_no_link_to_one(ctest_t *test) {
+    char link[80];
+    CHECK(test, room_made());
+    (void)snprintf(link, sizeof link, "%s-link", room.path);
+    CHECK(test, symlink(room.path, link) == 0);
+    CHECK(test, leads_to_the_folder(room.path));
+    CHECK(test, !leads_to_the_folder(link) && !leads_to_the_folder("/no/such/folder") && !leads_to_the_folder("/proc/self/maps"));
+    CHECK(test, !leads_to_the_folder(NULL));
+    CHECK(test, unlink(link) == 0);
+    room_gone(test);
+}
+
 CTEST_SUITE("source", {"a_file_of_the_folder_is_opened", t_a_file_of_the_folder_is_opened},
             {"a_link_is_refused_although_it_leads_to_the_ordered_file", t_a_link_is_refused_although_it_leads_to_the_ordered_file},
             {"what_is_no_plain_file_is_refused", t_what_is_no_plain_file_is_refused},
-            {"a_name_leads_to_no_other_folder", t_a_name_leads_to_no_other_folder})
+            {"a_name_leads_to_no_other_folder", t_a_name_leads_to_no_other_folder},
+            {"a_folder_is_opened_but_no_link_to_one", t_a_folder_is_opened_but_no_link_to_one})

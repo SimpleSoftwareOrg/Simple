@@ -80,7 +80,8 @@ static void take_room(void) {
 }
 
 static evseat_rc seated(void) {
-    evseat_rc result = evseat_begin(&seat, &foreign, &known, &room, &report);
+    const evseat_args args = {.foreign = &foreign, .known = &known, .room = &room};
+    evseat_rc result = evseat_begin(&seat, &args, &report);
     for (uint32_t turn = 0; result == EVSEAT_OK && !seat.done && turn < SEAT_FEW; turn++) result = evseat_turn(&seat, &report);
     return result;
 }
@@ -119,19 +120,38 @@ static void t_routes_and_tables_name_the_entries_of_the_program(ctest_t *test) {
     CHECK(test, seats->routes[1].entry == seats->systems[SEAT_KIOSK]->foreign->entries[1]);
 }
 
+typedef struct room_part {
+    evseat_rc wanted;
+    evseat_room smaller;
+} room_part;
+
+static evseat_room smaller_of(const evseat_room *most) {
+    evseat_room taken = room;
+    if (most->state_bytes != 0) taken.state_bytes = most->state_bytes;
+    if (most->table_bytes != 0) taken.table_bytes = most->table_bytes;
+    if (most->plan.kind_cap != 0) taken.plan.kind_cap = most->plan.kind_cap;
+    if (most->plan.ref_cap != 0) taken.plan.ref_cap = most->plan.ref_cap;
+    if (most->plan.instance_cap != 0) taken.plan.instance_cap = most->plan.instance_cap;
+    if (most->memory.size != 0) taken.memory.size = most->memory.size;
+    if (most->scratch_bytes != 0) taken.scratch_bytes = most->scratch_bytes;
+    return taken;
+}
+
 static void t_each_part_of_the_room_that_is_too_small_is_named_with_both_sizes(ctest_t *test) {
-    static const evseat_rc wanted[] = {EVSEAT_STATES, EVSEAT_TABLES, EVSEAT_PLAN, EVSEAT_PLAN, EVSEAT_PLAN, EVSEAT_HOST, EVSEAT_SCRATCH};
-    for (size_t part = 0; part < sizeof wanted / sizeof wanted[0]; part++) {
+    static const room_part parts[] = {
+        {EVSEAT_STATES, {.state_bytes = SEAT_FEW}},
+        {EVSEAT_TABLES, {.table_bytes = sizeof(ev_route) * SEAT_ROUTES + SEAT_FEW}},
+        {EVSEAT_PLAN, {.plan = {.kind_cap = 1}}},
+        {EVSEAT_PLAN, {.plan = {.ref_cap = 1}}},
+        {EVSEAT_PLAN, {.plan = {.instance_cap = 1}}},
+        {EVSEAT_HOST, {.memory = {.size = SEAT_FEW}}},
+        {EVSEAT_SCRATCH, {.scratch_bytes = SEAT_FEW}},
+    };
+    for (size_t part = 0; part < sizeof parts / sizeof parts[0]; part++) {
         take_file();
         take_room();
-        if (part == 0) room.state_bytes = SEAT_FEW;
-        if (part == 1) room.table_bytes = sizeof(ev_route) * SEAT_ROUTES + SEAT_FEW;
-        if (part == 2) room.plan.kind_cap = 1;
-        if (part == 3) room.plan.ref_cap = 1;
-        if (part == 4) room.plan.instance_cap = 1;
-        if (part == 5) room.memory.size = SEAT_FEW;
-        if (part == 6) room.scratch_bytes = SEAT_FEW;
-        CHECK_EQ_I64(test, seated(), wanted[part]);
+        room = smaller_of(&parts[part].smaller);
+        CHECK_EQ_I64(test, seated(), parts[part].wanted);
         CHECK(test, report.needed > report.room && report.room > 0);
         CHECK(test, !seat.done);
     }
@@ -181,10 +201,12 @@ static void t_an_application_that_is_not_whole_is_refused(ctest_t *test) {
 }
 
 static void t_wrong_calls_are_refused(ctest_t *test) {
+    evseat_args args = {.foreign = &foreign, .known = &known, .room = &room};
     take_file();
     take_room();
-    CHECK_EQ_I64(test, evseat_begin(&seat, &foreign, &known, &room, NULL), EVSEAT_ARG);
-    CHECK_EQ_I64(test, evseat_begin(&seat, &foreign, NULL, &room, &report), EVSEAT_ARG);
+    CHECK_EQ_I64(test, evseat_begin(&seat, &args, NULL), EVSEAT_ARG);
+    args.known = NULL;
+    CHECK_EQ_I64(test, evseat_begin(&seat, &args, &report), EVSEAT_ARG);
     room.states = states + 1;
     CHECK_EQ_I64(test, seated(), EVSEAT_ARG);
     CHECK_EQ_I64(test, fresh_seated(), EVSEAT_OK);

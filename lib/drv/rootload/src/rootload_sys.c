@@ -1,6 +1,4 @@
-#define _GNU_SOURCE
 #include <errno.h>
-#include <fcntl.h>
 #include <unistd.h>
 
 #include "lib/drv/rootload/src/rootload_internal.h"
@@ -11,10 +9,6 @@ bool rootload_is_held(const struct stat *found, const rootload_reader *reader) {
     if (!S_ISDIR(found->st_mode) && !S_ISREG(found->st_mode)) return false;
     if ((found->st_mode & OTHERS_WRITE) != 0) return false;
     return found->st_uid != reader->user || reader->own_allowed;
-}
-
-int32_t rootload_folder(const char *path) {
-    return path == NULL ? -1 : open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
 }
 
 bool rootload_held(int32_t file, bool own_allowed) {

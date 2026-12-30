@@ -15,14 +15,15 @@ static const ev_entry *const known_entries[] = {
     &outcall_request_blobs_entry, &outcall_answered_blobs_entry, &outcall_request_headers_entry,
     &outcall_answered_headers_entry, &upload_asked_entry, &upload_finished_entry, &upload_sent_entry,
     &upload_answer_entry, &upload_revoked_entry, &upload_serve_entry, &upload_sweep_entry, &export_write_entry,
-    &export_written_entry, &export_drop_entry,
+    &export_written_entry, &export_drop_entry, &outcall_want_entry, &outcall_go_entry, &outcall_result_entry,
+    &outcall_done_entry, &upload_part_put_entry,
 };
 
 static const ev_catalog known_catalog = {
-    .name = "host.known",
+    .name = "host.foreign",
     .scope = EV_SCOPE_FOREIGN,
     .entries = known_entries,
     .entry_count = sizeof known_entries / sizeof known_entries[0],
 };
 
-const ev_system root_known_system = {.name = "host.known", .foreign = &known_catalog};
+const ev_system root_known_system = {.name = "host", .foreign = &known_catalog};

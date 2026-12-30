@@ -19,14 +19,14 @@ static const char *refusal_of(const rootapp_export *exported) {
 }
 
 rootapp_state rootapp_begin(rootapp *application, const rootapp_export *exported, const evseat_room *room) {
+    evseat_args args = {.known = &root_known_system, .room = room};
     const char *refusal;
     if (application == NULL) return ROOTAPP_REFUSED;
     memset(application, 0, sizeof *application);
     refusal = refusal_of(exported);
     if (refusal != NULL) return rootapp_say(application, refusal);
-    if (evseat_begin(&application->seat, exported->config->host, &root_known_system, room, &application->report) != EVSEAT_OK) {
-        return rootapp_say_seat(application);
-    }
+    args.foreign = exported->config->host;
+    if (evseat_begin(&application->seat, &args, &application->report) != EVSEAT_OK) return rootapp_say_seat(application);
     application->foreign = exported->config;
     return ROOTAPP_GOING;
 }

@@ -38,6 +38,12 @@ typedef struct evseat_room {
     bool states_are_zero;
 } evseat_room;
 
+typedef struct evseat_args {
+    const evhost_config *foreign;
+    const ev_system *known;
+    const evseat_room *room;
+} evseat_args;
+
 typedef struct evseat_report {
     evgraft_report graft;
     uint64_t needed;
@@ -59,8 +65,7 @@ typedef struct evseat {
     bool done;
 } evseat;
 
-__attribute__((warn_unused_result)) evseat_rc evseat_begin(evseat *seat, const evhost_config *foreign, const ev_system *known,
-                                                           const evseat_room *room, evseat_report *report);
+__attribute__((warn_unused_result)) evseat_rc evseat_begin(evseat *seat, const evseat_args *args, evseat_report *report);
 __attribute__((warn_unused_result)) evseat_rc evseat_turn(evseat *seat, evseat_report *report);
 __attribute__((warn_unused_result)) const char *evseat_result_name(evseat_rc result);
 
