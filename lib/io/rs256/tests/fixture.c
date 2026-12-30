@@ -11,7 +11,8 @@ rs256_key_t *fixture_key(vec_key_id_t id) {
     rs256_key_t *key = &keys[id];
     vec_key_t vec = vec_key(id);
     memset(key, 0, sizeof *key);
-    if (rs256_key_set(key, vec.modulus.bytes, vec.modulus.len, vec.exponent.bytes, vec.exponent.len) != RS256_OK) {
+    if (rs256_key_set(key, (rs256_bytes_t){vec.modulus.bytes, vec.modulus.len},
+                      (rs256_bytes_t){vec.exponent.bytes, vec.exponent.len}) != RS256_OK) {
         memset(key, 0, sizeof *key);
     }
     return key;

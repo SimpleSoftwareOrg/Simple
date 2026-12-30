@@ -15,11 +15,13 @@ uint64_t icash_seen_digest(const void *bytes, size_t count) {
     return digest;
 }
 
+static const uint32_t icash_seen_midpoint_divisor = 2u;
+
 static uint32_t first_above(const icash_seen_rows *seen, uint32_t key) {
     uint32_t low = 0;
     uint32_t high = seen->count < ICASH_SEEN_CAP ? seen->count : ICASH_SEEN_CAP;
     while (low < high) {
-        uint32_t middle = low + (high - low) / 2u;
+        uint32_t middle = low + (high - low) / icash_seen_midpoint_divisor;
         if (seen->rows[middle].pos_id <= key) low = middle + 1u;
         else high = middle;
     }

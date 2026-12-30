@@ -38,7 +38,7 @@ static void t_the_key_is_made_once_and_kept(ctest_t *test) {
     char key[KEY_ROOM];
     uint16_t mode = 0;
     uint64_t steps;
-    CHECK(test, simfs_init(&files, fs_room, sizeof fs_room, FS_FILES, FS_DATA));
+    CHECK(test, simfs_init(&files, (simfs_storage){fs_room, sizeof fs_room}, FS_FILES, FS_DATA));
     fills = 0;
     CHECK(test, factory_procs_key(key, simfs_port(&files), chance));
     CHECK_EQ_STR(test, key, "ABCDEFGHIJKLMNOP");
@@ -55,7 +55,7 @@ static void t_the_key_is_made_once_and_kept(ctest_t *test) {
 static void t_a_damaged_key_is_refused(ctest_t *test) {
     ports_random_t chance = {.ops = &fake_random_ops, .ctx = NULL};
     char key[KEY_ROOM];
-    CHECK(test, simfs_init(&files, fs_room, sizeof fs_room, FS_FILES, FS_DATA));
+    CHECK(test, simfs_init(&files, (simfs_storage){fs_room, sizeof fs_room}, FS_FILES, FS_DATA));
     CHECK(test, key_file_holds("ABC-EFGHIJKLMNOP"));
     CHECK(test, !factory_procs_key(key, simfs_port(&files), chance));
     CHECK(test, key_file_holds("ABCDEFGHIJKLMNOPQR"));

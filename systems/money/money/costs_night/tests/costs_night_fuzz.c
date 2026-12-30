@@ -46,7 +46,7 @@ typedef struct drawn {
 static void one_setting(feed *from, const drawn *chosen, uint8_t which) {
     if (which == 0 && kit_book.n_lines < FUZZ_LINES) {
         uint8_t how = take(from) % 6 + 1;
-        (void)kit_line(how, take(from) % 4 + 1);
+        (void)costs_night_kit_line(how, take(from) % 4 + 1);
     } else if (which == 1 && kit_book.n_rates < 24) {
         int64_t cents = take(from) * 100;
         (void)kit_rate(chosen->line, cents, (take(from) * 40) & UINT16_MAX);
@@ -96,7 +96,7 @@ static void one_fact(feed *from) {
 
 static void build(feed *from) {
     uint8_t events = take(from) % FUZZ_EVENTS;
-    kit_reset();
+    costs_night_kit_reset();
     for (uint8_t number = 1; number <= events; number++) kit_event(number, take_day(from), take(from) % 3);
     if (take(from) % 4 != 0) {
         int64_t bar = take_wild(from);
@@ -155,7 +155,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     require(memcmp(&first, kit_reckon(KIT_DAY), sizeof first) == 0);
     for (uint32_t line = 1; line <= kit_book.n_lines; line++) {
         size_t count = kit_places(KIT_DAY, line, places, FUZZ_PLACES);
-        require(count == 0 || kit_row(&first, line)->places == count);
+        require(count == 0 || costs_night_kit_row(&first, line)->places == count);
     }
     return 0;
 }

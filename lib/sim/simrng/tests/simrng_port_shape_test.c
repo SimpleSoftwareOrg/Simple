@@ -1,9 +1,14 @@
 /* Tests for simrng.h: the shape of the port, asserted before anything is called through it (so a broken port
  * reports failed checks instead of crashing a binary that has other tests). Public header only. */
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "lib/sim/simrng/simrng.h"
 #include "ctest/ctest.h"
+
+static bool port_ready(ports_random_t port) {
+    return port.ops != NULL && port.ops->fill != NULL;
+}
 
 static void t_port(ctest_t *t) {
     simrng_t a = {{0}}, b = {{0}};
@@ -18,11 +23,10 @@ static void t_port(ctest_t *t) {
     CHECK(t, pa.ctx == (void *)&a);
     CHECK(t, pb.ctx == (void *)&b);
     CHECK(t, pa.ops == pb.ops);
-    if (pa.ops == NULL || pa.ops->fill == NULL) {
-        CHECK(t, pa.ops != NULL && pa.ops->fill != NULL);
+    if (!port_ready(pa)) {
+        CHECK(t, port_ready(pa));
         return;
     }
-    CHECK(t, pa.ops->fill != NULL);
     CHECK_EQ_I64(t, pa.ops->fill(pa.ctx, &one, 1), PORTS_RANDOM_OK);
 }
 

@@ -128,7 +128,8 @@ static bool collected(const face_look *look, bool owner, bool viewer, face_day_a
     const face_day_from from = {.state = face_money_stage_state, .scratch = &scratch};
     face_day_ask ask = {.look = look, .owner = owner, .viewer = viewer, .lead = collected_leads, .now_utc = 1800000000};
     if (!core_arena_init(&arena, bytes, sizeof bytes)) return false;
-    if (json_parse(&arena, core_str_from_cstr("{\"night\":\"2027-01-16\",\"month\":\"2027-01\"}"), NULL, &arguments, NULL) != JSON_OK) return false;
+    if (json_parse(&arena, core_str_from_cstr("{\"night\":\"2027-01-16\",\"month\":\"2027-01\"}"), NULL,
+                   (json_output_t){&arguments, NULL}) != JSON_OK) return false;
     ask.arguments = arguments;
     *answer = (face_day_answer){.place = place, .capacity = sizeof place};
     return face_collect_day(&from, &ask, answer);

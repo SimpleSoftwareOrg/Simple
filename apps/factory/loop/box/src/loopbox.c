@@ -40,8 +40,15 @@ static void loopbox_begin_words(loopbox *box, const char *words) {
     looptext_put(&box->words, words);
 }
 
+static void loopbox_attempt(loopbox *box, bool *succeeded) {
+    bool ran = loopcommand_run(box->world, &box->command, &box->answer) && box->answer.code == 0;
+    if (succeeded != NULL) *succeeded = ran;
+}
+
 static bool loopbox_try(loopbox *box) {
-    return loopcommand_run(box->world, &box->command, &box->answer) && box->answer.code == 0;
+    bool succeeded = false;
+    loopbox_attempt(box, &succeeded);
+    return succeeded;
 }
 
 static bool loopbox_run(loopbox *box, const char *step) {
@@ -103,7 +110,7 @@ static bool loopbox_drop_folder(loopbox *box, loopbox_which which) {
     loopbox_ask_of_folder(box, which, "rm", "-rf --");
     if (loopbox_try(box)) return true;
     loopbox_ask_of_folder(box, which, "chmod", "-R u+rwX --");
-    (void)loopbox_try(box);
+    loopbox_attempt(box, NULL);
     loopbox_ask_of_folder(box, which, "rm", "-rf --");
     return loopbox_run(box, "the tree of the checks cannot be thrown away");
 }
@@ -250,7 +257,18 @@ bool loopbox_list(loopbox *box, core_str_t *runs) {
     return true;
 }
 
-bool loopbox_drop(loopbox *box) {
+static void loopbox_drop_into(loopbox *box, bool *dropped) {
     const bool patch = loopbox_drop_whole(box, LOOPBOX_PATCH);
-    return loopbox_drop_whole(box, LOOPBOX_BASE) && patch;
+    const bool base = loopbox_drop_whole(box, LOOPBOX_BASE);
+    if (dropped != NULL) *dropped = base && patch;
+}
+
+bool loopbox_drop(loopbox *box) {
+    bool dropped = false;
+    loopbox_drop_into(box, &dropped);
+    return dropped;
+}
+
+void loopbox_drop_now(loopbox *box) {
+    loopbox_drop_into(box, NULL);
 }

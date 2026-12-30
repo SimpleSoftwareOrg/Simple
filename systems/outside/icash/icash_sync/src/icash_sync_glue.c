@@ -364,7 +364,8 @@ const outside_money_money *icash_sync_read_money(const ev_view *view) {
 }
 
 const outside_venue_venue *icash_sync_read_venue(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(outside_venue_venue));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(outside_venue_venue));
 }
 
 bool icash_sync_emit_started(ev_out *out, const icash_started *event) {

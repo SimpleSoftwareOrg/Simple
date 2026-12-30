@@ -8,7 +8,7 @@
 #include "apps/fleet/list/fleetlist.h"
 #include "lib/io/posix_fs/posix_fs.h"
 
-enum { DIRECTORY_MODE = 0700 };
+enum { DIRECTORY_MODE = 0700, EXPECTED_ARGS = 2 };
 
 static fleetlist main_list;
 static posix_fs_t main_files;
@@ -31,7 +31,7 @@ static fleetlist_rc list_folder(const char *path, FILE *output) {
     bool missing = path[0] == '\0';
     fleetlist_rc result;
     system.mkdir = refuse_mkdir;
-    if (posix_fs_open(&main_files, &system, &missing, path, DIRECTORY_MODE) != PORTS_KFS_OK) {
+    if (posix_fs_open(&main_files, &system, &missing, (posix_fs_dir_t){path, DIRECTORY_MODE}) != PORTS_KFS_OK) {
         return missing ? FLEETLIST_MISSING : FLEETLIST_READ;
     }
     args.files = posix_fs_port(&main_files);
@@ -50,7 +50,7 @@ int32_t fleetlist_main(int32_t count, char **words, FILE *output, FILE *errors) 
         [FLEETLIST_FOREIGN] = "events.raw is damaged or not the log of a head; the list ends before that place",
         [FLEETLIST_OUTPUT] = "the list cannot be written",
     };
-    fleetlist_rc result = count == 2 ? list_folder(words[1], output) : FLEETLIST_USAGE;
+    fleetlist_rc result = count == EXPECTED_ARGS ? list_folder(words[1], output) : FLEETLIST_USAGE;
     if (result != FLEETLIST_OK) (void)fprintf(errors, "fleetlist: %s\n", reasons[result]);
     else if (main_list.opened.torn_bytes > 0) {
         (void)fprintf(errors, "fleetlist: torn end: %" PRIu64 " bytes after the last whole group are not listed\n",

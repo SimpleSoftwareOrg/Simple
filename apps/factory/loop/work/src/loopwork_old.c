@@ -14,7 +14,7 @@ static bool loopwork_say_discarded(loopwork *work, int64_t run, uint64_t bytes, 
 static void loopwork_say_old(loopwork *work, const char *words, int64_t number) {
     loopwork_begin_words(work, words);
     core_buf_put_u64(&work->words, (uint64_t)number);
-    (void)loopwork_alive(work, "on", core_buf_str(&work->words));
+    loopwork_alive(work, "on", core_buf_str(&work->words));
 }
 
 static bool loopwork_nobody_needs(const loopwork *work) {

@@ -11,9 +11,11 @@ static void screen_add_mod(uint64_t *rem, uint64_t add, uint64_t divisor, uint64
     }
 }
 
+static const uint64_t SCREEN_HALF_FACTOR = 2u;
+
 static uint32_t screen_scale_axis(uint32_t pos, uint32_t scaled_dim, uint32_t guest_dim) {
-    uint64_t numer = (uint64_t)pos * 2u + 1u;
-    uint64_t divisor = (uint64_t)scaled_dim * 2u;
+    uint64_t numer = (uint64_t)pos * SCREEN_HALF_FACTOR + 1u;
+    uint64_t divisor = (uint64_t)scaled_dim * SCREEN_HALF_FACTOR;
     uint64_t quot = 0;
     uint64_t rem = 0;
     uint32_t result = 0;

@@ -107,7 +107,7 @@ static void t_withdrawn_request_row(ctest_t *test) {
 
 static void t_edit_and_comment_leave_the_status_and_its_time(ctest_t *test) {
     CHECK(test, bring_to(FEEDBACK_STATUS_PLANNED));
-    bench_set_time(bench_seconds(BENCH_NOW + 120));
+    requests_bench_set_time(bench_seconds(BENCH_NOW + 120));
     CHECK_EQ_U64(test, act(FEEDBACK_STATUS_PLANNED, EDIT_BY_AUTHOR), NO_REASON);
     CHECK_EQ_U64(test, act(FEEDBACK_STATUS_PLANNED, COMMENT_BY_ANYONE), NO_REASON);
     CHECK_EQ_U64(test, requests_bench_book()->request[0].status, FEEDBACK_STATUS_PLANNED);
@@ -138,12 +138,12 @@ static void t_a_new_request_starts_in_new(ctest_t *test) {
 static void t_changed_utc_is_the_head_time(ctest_t *test) {
     const requests_entry *entry;
     CHECK(test, requests_bench_open());
-    bench_set_time(bench_seconds(BENCH_NOW + 5));
+    requests_bench_set_time(bench_seconds(BENCH_NOW + 5));
     CHECK_EQ_I64(test, bench_open_request(BENCH_MIRA, FEEDBACK_KIND_FEATURE, "Lamps", "Dim."), EVTEST_OK);
     entry = requests_get(requests_bench_book(), 1);
     CHECK_EQ_I64(test, entry->created_utc, BENCH_NOW + 5);
     CHECK_EQ_I64(test, entry->changed_utc, BENCH_NOW + 5);
-    bench_set_time(bench_seconds(BENCH_NOW + 900) + 999999);
+    requests_bench_set_time(bench_seconds(BENCH_NOW + 900) + 999999);
     CHECK_EQ_U64(test, set_status(BENCH_TEO, FEEDBACK_STATUS_PLANNED, 0), NO_REASON);
     CHECK_EQ_I64(test, entry->changed_utc, BENCH_NOW + 900);
     CHECK_EQ_I64(test, entry->created_utc, BENCH_NOW + 5);
@@ -153,7 +153,7 @@ static void t_changed_utc_is_the_head_time(ctest_t *test) {
 
 static void t_a_step_of_unknown_time_is_refused_and_stores_no_time(ctest_t *test) {
     CHECK(test, bring_to(FEEDBACK_STATUS_NEW));
-    bench_set_time(INT64_MIN);
+    requests_bench_set_time(INT64_MIN);
     CHECK_EQ_U64(test, set_status(BENCH_TEO, FEEDBACK_STATUS_PLANNED, 0), FEEDBACK_REJECT_MALFORMED);
     CHECK_EQ_U64(test, requests_bench_book()->request[0].status, FEEDBACK_STATUS_NEW);
     CHECK_EQ_I64(test, requests_bench_book()->request[0].changed_utc, BENCH_NOW);

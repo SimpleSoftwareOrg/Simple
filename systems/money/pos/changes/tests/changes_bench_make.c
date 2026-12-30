@@ -6,7 +6,7 @@
 static direct_sink raw_sink;
 
 static unsigned send_facts(uint16_t kind, const void *payload, uint32_t bytes) {
-    if (bench_step(kind, payload, bytes) != EVTEST_OK) return UINT32_MAX;
+    if (changes_bench_step(kind, payload, bytes) != EVTEST_OK) return UINT32_MAX;
     return bench_facts();
 }
 
@@ -155,7 +155,7 @@ uint32_t bench_category_refused(uint32_t change, uint32_t rev, const char *reaso
 }
 
 uint32_t bench_raw(uint16_t kind, const void *payload, uint32_t bytes) {
-    direct_call call = {.kind = kind, .payload = payload, .payload_bytes = bytes, .menu = bench_menu()};
+    direct_call call = {.kind = kind, .payload = payload, .payload_bytes = bytes, .menu = changes_bench_menu()};
     changes_direct_run(&call, &raw_sink);
     return raw_sink.commits;
 }

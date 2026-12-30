@@ -63,13 +63,15 @@ static uint64_t magnitude_of(int64_t value) {
     return value < 0 ? 0u - (uint64_t)value : (uint64_t)value;
 }
 
+static const uint64_t icash_lines_round_factor = 2u;
+
 int64_t icash_lines_round(int64_t micro, int64_t micro_per_unit) {
     uint64_t magnitude = magnitude_of(micro);
     uint64_t per = magnitude_of(micro_per_unit);
     uint64_t units;
     if (per == 0) return 0;
     units = magnitude / per;
-    if ((magnitude % per) * 2u >= per) units++;
+    if ((magnitude % per) * icash_lines_round_factor >= per) units++;
     return micro < 0 ? -(int64_t)units : (int64_t)units;
 }
 
@@ -80,7 +82,7 @@ bool icash_lines_product_cents(int64_t quantity_micro, int64_t price_micro, int6
     high = quantity * (price / micro_per_whole);
     rest = (high % micro_high_split) * micro_per_whole + quantity * (price % micro_per_whole);
     units = high / micro_high_split + rest / product_per_cent;
-    if ((rest % product_per_cent) * 2u >= product_per_cent) units++;
+    if ((rest % product_per_cent) * icash_lines_round_factor >= product_per_cent) units++;
     *cents = (quantity_micro < 0) != (price_micro < 0) ? -(int64_t)units : (int64_t)units;
     return true;
 }

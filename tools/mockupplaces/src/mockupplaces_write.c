@@ -65,7 +65,7 @@ bool mockupplaces_fail_type(const mockupplaces_job *job, core_str_t place, core_
 static const json_value_t *write_read(mockupplaces_job *job, core_arena_t *arena, core_str_t text, const char *name) {
     const json_value_t *root = NULL;
     job->owner = core_str_from_cstr(name);
-    if (json_parse(arena, text, NULL, &root, NULL) == JSON_OK && json_type(root) == JSON_OBJECT) return root;
+    if (json_parse(arena, text, NULL, (json_output_t){&root, NULL}) == JSON_OK && json_type(root) == JSON_OBJECT) return root;
     (void)mockupplaces_fail(job, write_none, "is no JSON object, or is too long");
     return NULL;
 }

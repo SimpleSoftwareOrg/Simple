@@ -62,7 +62,7 @@ bool root_keydir_open(root_keydir *keydir, const posix_fs_sys_t *sys, const char
     posix_fs_close(&keydir->files);
     keydir->sys = *sys;
     keydir->sys.mkdir = root_mkdir_refused;
-    if (posix_fs_open(&keydir->files, &keydir->sys, NULL, path, KEYDIR_MODE) != PORTS_KFS_OK) return false;
+    if (posix_fs_open(&keydir->files, &keydir->sys, NULL, (posix_fs_dir_t){path, KEYDIR_MODE}) != PORTS_KFS_OK) return false;
     if (opened_is_private(keydir, path) && opened_is_alone(keydir) && contents_are_good(keydir, path)) return true;
     posix_fs_close(&keydir->files);
     return false;

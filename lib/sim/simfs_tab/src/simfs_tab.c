@@ -80,15 +80,15 @@ size_t simtab_used(const simtab_t *t) {
     return simtab_off(t, t->count);
 }
 
-void simtab_set_data(simtab_t *t, uint32_t i, size_t keep, const void *p, size_t n) {
+void simtab_set_data(simtab_t *t, uint32_t i, simtab_edit_t edit) {
     simtab_ent_t *e = &t->ents[i];
     size_t off = simtab_off(t, i);
-    size_t end = simtab_off(t, i + 1u); /* where the old content ends */
-    memmove(t->data + off + keep + n, t->data + end, simtab_used(t) - end);
-    if (p != NULL) {
-        memcpy(t->data + off + keep, p, n);
+    size_t end = simtab_off(t, i + 1u);
+    memmove(t->data + off + edit.keep + edit.size, t->data + end, simtab_used(t) - end);
+    if (edit.data != NULL) {
+        memcpy(t->data + off + edit.keep, edit.data, edit.size);
     }
-    e->size = core_at_most_u32(keep + n, UINT32_MAX);
+    e->size = core_at_most_u32(edit.keep + edit.size, UINT32_MAX);
 }
 
 /* Entries src..count-1 move to start at dst (insert: dst = src + 1, erase: dst = src - 1). */
@@ -106,7 +106,7 @@ void simtab_insert(simtab_t *t, uint32_t i, core_str_t name) {
 }
 
 void simtab_erase(simtab_t *t, uint32_t i) {
-    simtab_set_data(t, i, 0, NULL, 0);
+    simtab_set_data(t, i, (simtab_edit_t){0, NULL, 0});
     move_ents(t, i, i + 1u);
     t->count--;
 }

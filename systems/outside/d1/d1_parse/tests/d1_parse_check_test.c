@@ -76,7 +76,7 @@ static void run_cells(ctest_t *test, uint8_t kind, const cell *cells, size_t cou
         CHECK_EQ_U64(test, done.verdict, cells[place].verdict);
         CHECK_EQ_U64(test, done.change, CHANGE);
         CHECK(test, reason_is(&done, cells[place].reason));
-        CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT), cells[place].row == ROW_NONE ||
+        CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT), cells[place].row == ROW_NONE ||
                                                                                 cells[place].row == ROW_INVALID
                                                                             ? 0
                                                                             : 1);
@@ -138,7 +138,7 @@ static void t_a_verdict_waits_for_a_complete_successful_document(ctest_t *test) 
     fx_put_row(&row_room);
     d1_parse_fx_put("],\"success\":true");
     CHECK_EQ_U64(test, check(RESERVATIONS_KIND_REINSTATE, 0, d1_parse_fx_doc(), &done), OUTCALL_OUTCOME_BAD_ANSWER);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT), 1);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_RESERVATIONS_PUT), 1);
     CHECK_EQ_U64(test, done.verdict, D1_DONE_NONE);
     fx_doc_start();
     fx_open_rows();

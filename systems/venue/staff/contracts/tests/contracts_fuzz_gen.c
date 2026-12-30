@@ -57,6 +57,18 @@ static void tidy(staff_put_contract *request, uint8_t mode) {
     request->medical_day = (mode & 8u) != 0 ? 0 : request->start_day;
 }
 
+static void fill_put_fields(staff_put_contract *request, const uint8_t *seed) {
+    request->start_day = fuzz_pick_day(seed[5]);
+    request->end_day = fuzz_pick_day(seed[6]);
+    request->register_day = fuzz_pick_day(seed[7]);
+    request->medical_day = fuzz_pick_day(seed[8]);
+    request->period_start_day = months[seed[9] % (sizeof months / sizeof months[0])];
+    request->daily_minutes = pick_daily(seed[10]);
+    request->break_minutes = seed[11] % 4u * 30u + (seed[11] >> 6);
+    request->flags = seed[12] % 4u == 3 ? 255 : seed[12] % 3u;
+    request->position = fuzz_pick_position(seed[13]);
+}
+
 staff_put_contract fuzz_put_request(const uint8_t *seed) {
     staff_put_contract request = {.call = contracts_bench_call(STAFF_TOOL_SET_CONTRACT)};
     static const uint16_t ids[] = {0, 0, 0, 1, 2, 3, 64, 65, UINT16_MAX};
@@ -64,15 +76,7 @@ staff_put_contract fuzz_put_request(const uint8_t *seed) {
     request.kind = seed[2] % 7u;
     request.reference_months = seed[3] % 7u;
     request.person = (seed[4] % 3u == 0) ? contracts_fuzz_pick_person(seed[4]) : (uint32_t)(1 + seed[4] % 5u);
-    request.start_day = fuzz_pick_day(seed[5]);
-    request.end_day = fuzz_pick_day(seed[6]);
-    request.register_day = fuzz_pick_day(seed[7]);
-    request.medical_day = fuzz_pick_day(seed[8]);
-    request.period_start_day = months[seed[9] % (sizeof months / sizeof months[0])];
-    request.daily_minutes = pick_daily(seed[10]);
-    request.break_minutes = seed[11] % 4u * 30u + (seed[11] >> 6);
-    request.flags = seed[12] % 4u == 3 ? 255 : seed[12] % 3u;
-    request.position = fuzz_pick_position(seed[13]);
+    fill_put_fields(&request, seed);
     if (seed[14] % 4u != 0) tidy(&request, seed[14]);
     if (seed[14] == 255) request.reserved[seed[15] % 7u] = 1;
     if (seed[15] == 250) request.call.ticket.reserved = 1;
@@ -94,16 +98,13 @@ static uint32_t perturb_mode(uint8_t selector, uint32_t count) {
 }
 
 static void perturb_rows(const uint8_t *seed, staff_schedule_row *rows, uint32_t count) {
-    if (count == 0) return;
-    switch (perturb_mode(seed[6], count)) {
-    case 1: rows[1] = rows[0]; break;
-    case 2: rows[2].start_utc = rows[0].start_utc - 1; break;
-    case 3: rows[0].end_utc = rows[0].start_utc; break;
-    case 4: rows[count - 1u].person = seed[7] % 2u == 0 ? 0 : 6 + seed[7]; break;
-    case 5: rows[count / 2u].reserved_tail = 1; break;
-    case 6: rows[0].start_utc = INT64_MIN + seed[7]; break;
-    default: break;
-    }
+    uint32_t mode = count == 0 ? 0 : perturb_mode(seed[6], count);
+    if (mode == 1) rows[1] = rows[0];
+    else if (mode == 2) rows[2].start_utc = rows[0].start_utc - 1;
+    else if (mode == 3) rows[0].end_utc = rows[0].start_utc;
+    else if (mode == 4) rows[count - 1u].person = seed[7] % 2u == 0 ? 0 : 6 + seed[7];
+    else if (mode == 5) rows[count / 2u].reserved_tail = 1;
+    else if (mode == 6) rows[0].start_utc = INT64_MIN + seed[7];
 }
 
 uint32_t fuzz_approve_rows(const uint8_t *seed, staff_schedule_row *rows) {
@@ -129,16 +130,14 @@ int64_t fuzz_approve_time(const uint8_t *seed, int32_t month_day) {
 }
 
 static void mutate_request(staff_approve *request, const uint8_t *seed) {
-    switch (seed[12] % 16u) {
-    case 1: request->shifts += 1; break;
-    case 2: request->hash ^= 1; break;
-    case 3: request->late = testfit_signed_u8(1 - request->late); break;
-    case 4: request->call.ticket.person = contracts_fuzz_pick_person(seed[13]); break;
-    case 5: request->row_count = testfit_signed_u16(request->row_count + 1); break;
-    case 6: request->reserved = 1; break;
-    case 7: request->call.ticket.reserved = 1; break;
-    default: break;
-    }
+    uint32_t mode = seed[12] % 16u;
+    if (mode == 1) request->shifts += 1;
+    else if (mode == 2) request->hash ^= 1;
+    else if (mode == 3) request->late = testfit_signed_u8(1 - request->late);
+    else if (mode == 4) request->call.ticket.person = contracts_fuzz_pick_person(seed[13]);
+    else if (mode == 5) request->row_count = testfit_signed_u16(request->row_count + 1);
+    else if (mode == 6) request->reserved = 1;
+    else if (mode == 7) request->call.ticket.reserved = 1;
 }
 
 static uint8_t late_of(int64_t time_us, int32_t month_day) {
@@ -157,13 +156,18 @@ staff_approve fuzz_approve_request(const uint8_t *seed, const fuzz_tail *tail) {
     return request;
 }
 
-uint32_t fuzz_stored_fact(const uint8_t *seed, uint16_t *kind, unsigned char *bytes) {
+static staff_contract stored_contract_of(const uint8_t *seed) {
     staff_put_contract made = fuzz_put_request(seed);
     staff_contract contract = {.contract = made.contract, .kind = made.kind, .reference_months = made.reference_months,
                                .person = made.person, .start_day = made.start_day, .end_day = made.end_day,
                                .daily_minutes = made.daily_minutes, .break_minutes = made.break_minutes,
                                .flags = made.flags, .register_day = made.register_day, .medical_day = made.medical_day,
                                .period_start_day = made.period_start_day, .position = made.position};
+    return contract;
+}
+
+uint32_t fuzz_stored_fact(const uint8_t *seed, uint16_t *kind, unsigned char *bytes) {
+    staff_contract contract = stored_contract_of(seed);
     staff_role role = {.position = fuzz_pick_position(seed[1]), .role = seed[2] % 4u};
     staff_approval approval = {.month_day = months[seed[3] % (sizeof months / sizeof months[0])],
                                .person = contracts_fuzz_pick_person(seed[4]), .shifts = (uint32_t)(seed[5] % 4u),

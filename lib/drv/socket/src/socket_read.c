@@ -76,7 +76,7 @@ void sock_read(sock *driver, uint32_t index) {
             if (!sock_frame(driver, index, false, true)) sock_drop(driver, index);
             return;
         }
-        received = plis_recv(driver->config.listener, index, slot->read + slot->read_len, room, &got);
+        received = plis_recv(driver->config.listener, index, (plis_room_t){slot->read + slot->read_len, room}, &got);
         if (received == PLIS_AGAIN) return;
         if (received != PLIS_OK || got > room) {
             sock_drop(driver, index);

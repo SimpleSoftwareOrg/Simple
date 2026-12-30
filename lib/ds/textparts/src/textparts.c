@@ -17,25 +17,25 @@ static bool in_range(unsigned char c, unsigned char lo, unsigned char hi) {
     return c >= lo && c <= hi;
 }
 
+static size_t set_three_byte_bounds(unsigned char c, unsigned char *lo, unsigned char *hi) {
+    *lo = (c == UTF8_THREE_BYTE_LEAD) ? NOT_OVERLONG_THREE_BYTE_SECOND_FIRST : UTF8_CONTINUATION;
+    *hi = (c == UTF8_SURROGATE_LEAD) ? NOT_SURROGATE_SECOND_LAST : UTF8_CONTINUATION_LAST;
+    return UTF8_BMP_MAX_LENGTH;
+}
+
+static size_t set_four_byte_bounds(unsigned char c, unsigned char *lo, unsigned char *hi) {
+    *lo = (c == UTF8_FOUR_BYTE_LEAD) ? NOT_OVERLONG_FOUR_BYTE_SECOND_FIRST : UTF8_CONTINUATION;
+    *hi = (c == UTF8_FOUR_BYTE_LEAD_LAST) ? UNICODE_MAX_SECOND_LAST : UTF8_CONTINUATION_LAST;
+    return UTF8_MAX_LENGTH;
+}
+
 static size_t lead_len(unsigned char c, unsigned char *lo, unsigned char *hi) {
     *lo = UTF8_CONTINUATION;
     *hi = UTF8_CONTINUATION_LAST;
-    if (c < UTF8_ONE_BYTE_LIMIT) {
-        return 1;
-    }
-    if (in_range(c, UTF8_TWO_BYTE_LEAD_FIRST, UTF8_TWO_BYTE_LEAD_LAST)) {
-        return UTF8_MULTIBYTE_MIN_LENGTH;
-    }
-    if (in_range(c, UTF8_THREE_BYTE_LEAD, UTF8_THREE_BYTE_LEAD_LAST)) {
-        *lo = (c == UTF8_THREE_BYTE_LEAD) ? NOT_OVERLONG_THREE_BYTE_SECOND_FIRST : UTF8_CONTINUATION;
-        *hi = (c == UTF8_SURROGATE_LEAD) ? NOT_SURROGATE_SECOND_LAST : UTF8_CONTINUATION_LAST;
-        return UTF8_BMP_MAX_LENGTH;
-    }
-    if (in_range(c, UTF8_FOUR_BYTE_LEAD, UTF8_FOUR_BYTE_LEAD_LAST)) {
-        *lo = (c == UTF8_FOUR_BYTE_LEAD) ? NOT_OVERLONG_FOUR_BYTE_SECOND_FIRST : UTF8_CONTINUATION;
-        *hi = (c == UTF8_FOUR_BYTE_LEAD_LAST) ? UNICODE_MAX_SECOND_LAST : UTF8_CONTINUATION_LAST;
-        return UTF8_MAX_LENGTH;
-    }
+    if (c < UTF8_ONE_BYTE_LIMIT) return 1;
+    if (in_range(c, UTF8_TWO_BYTE_LEAD_FIRST, UTF8_TWO_BYTE_LEAD_LAST)) return UTF8_MULTIBYTE_MIN_LENGTH;
+    if (in_range(c, UTF8_THREE_BYTE_LEAD, UTF8_THREE_BYTE_LEAD_LAST)) return set_three_byte_bounds(c, lo, hi);
+    if (in_range(c, UTF8_FOUR_BYTE_LEAD, UTF8_FOUR_BYTE_LEAD_LAST)) return set_four_byte_bounds(c, lo, hi);
     return 0;
 }
 

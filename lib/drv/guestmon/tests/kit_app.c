@@ -88,10 +88,10 @@ static const ev_entry kit_ask_shot_entry = {
     .name = "panel.ask_shot", .border = EV_INTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(guestmon_screendump), .fields = kit_ask_shot_fields, .field_count = 1};
 
-static const ev_emit kit_emits_move[] = {{KIT_OUT_MOVE, 1, &guestmon_pointer_move_entry}};
-static const ev_emit kit_emits_button[] = {{KIT_OUT_BUTTON, 1, &guestmon_button_entry}};
-static const ev_emit kit_emits_key[] = {{KIT_OUT_KEY, 1, &guestmon_key_entry}};
-static const ev_emit kit_emits_shot[] = {{KIT_OUT_SHOT, 1, &guestmon_screendump_entry}};
+static const ev_emit kit_emits_move[] = {{.kind = KIT_OUT_MOVE, .most = 1, .entry = &guestmon_pointer_move_entry}};
+static const ev_emit kit_emits_button[] = {{.kind = KIT_OUT_BUTTON, .most = 1, .entry = &guestmon_button_entry}};
+static const ev_emit kit_emits_key[] = {{.kind = KIT_OUT_KEY, .most = 1, .entry = &guestmon_key_entry}};
+static const ev_emit kit_emits_shot[] = {{.kind = KIT_OUT_SHOT, .most = 1, .entry = &guestmon_screendump_entry}};
 
 static const ev_handler kit_handlers[] = {
     {KIT_ASK_MOVE, sizeof(guestmon_pointer_move), &kit_ask_move_entry, kit_on_ask, kit_emits_move, 1},

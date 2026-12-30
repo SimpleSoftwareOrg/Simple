@@ -5,6 +5,13 @@ static void vcm_category_words(vcm_model *model, uint32_t group) {
     vcm_category_id(model, group);
 }
 
+static void vcm_name_cut_words(vcm_model *model, uint32_t group) {
+    vcm_words(model, "the POS name of ");
+    vcm_category_words(model, group);
+    vcm_words(model, " is longer than 56 bytes and a change sent from here would cut it; give a new name as well, or change it in "
+                     "the POS back office.");
+}
+
 static bool vcm_subject(vcm_model *model, uint8_t reason, uint32_t group) {
     if (reason == POS_REJECT_DUPLICATE_NAME) {
         vcm_category_words(model, group);
@@ -15,10 +22,7 @@ static bool vcm_subject(vcm_model *model, uint8_t reason, uint32_t group) {
         vcm_words(model, " has settings on the POS that a change sent from here would erase (a remark, a picture, accounting codes "
                          "or a stand); change it in the POS back office.");
     } else if (reason == POS_REJECT_CATEGORY_NAME_CUT) {
-        vcm_words(model, "the POS name of ");
-        vcm_category_words(model, group);
-        vcm_words(model, " is longer than 56 bytes and a change sent from here would cut it; give a new name as well, or change it in "
-                         "the POS back office.");
+        vcm_name_cut_words(model, group);
     } else if (reason == POS_REJECT_CATEGORY_GONE) {
         vcm_category_words(model, group);
         vcm_words(model, " is gone from the POS.");

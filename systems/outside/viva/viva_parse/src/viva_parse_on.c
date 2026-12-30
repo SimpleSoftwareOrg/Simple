@@ -20,9 +20,9 @@ static uint8_t driver_outcome(uint8_t outcome) {
 
 static viva_parse_walker *walker_of(ev_out *out) {
     uint32_t bytes = 0;
-    unsigned char *scratch = ev_scratch(out, &bytes);
+    void *scratch = ev_scratch(out, &bytes);
     if (scratch == NULL || bytes < sizeof(viva_parse_walker)) return NULL;
-    return (viva_parse_walker *)(void *)scratch;
+    return scratch;
 }
 
 static core_str_t blob_body(const ev_view *view, const uint8_t *hash) {

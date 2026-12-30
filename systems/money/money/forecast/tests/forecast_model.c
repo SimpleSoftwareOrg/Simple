@@ -57,7 +57,7 @@ void model_fold_cleared(forecast_nights *state, int32_t night) {
     state->n_nights = count - 1u;
 }
 
-void model_fold_rejected(forecast_nights *state) {
+void forecast_model_fold_rejected(forecast_nights *state) {
     if (state->n_rejected < UINT32_MAX) state->n_rejected++;
 }
 
@@ -178,6 +178,6 @@ void model_fold_output(forecast_nights *state, const model_output *output, int64
             memcpy(&stored, record->bytes, sizeof(money_forecast_set));
             model_fold_set(state, &stored, time_us);
         }
-        if (record->kind == MONEY_FORECAST_REJECTED) model_fold_rejected(state);
+        if (record->kind == MONEY_FORECAST_REJECTED) forecast_model_fold_rejected(state);
     }
 }

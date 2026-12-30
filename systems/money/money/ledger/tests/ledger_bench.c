@@ -38,7 +38,7 @@ static void bench_reset(bool direct) {
     ledger_direct_reset();
 }
 
-bool bench_open(void) {
+bool cash_ledger_bench_open(void) {
     evtest_config config = {.system_name = "money", .subsystem = &subsystem, .shared = shared, .shared_count = 1,
                             .module = "money.ledger", .area = area, .area_bytes = sizeof area,
                             .system_number = BENCH_SYSTEM};

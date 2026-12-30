@@ -68,7 +68,7 @@ void mserve_read(mserve *driver, uint32_t index) {
     while (slot->phase == MSERVE_READING) {
         size_t got = 0;
         size_t room = sizeof slot->head - slot->head_len;
-        plis_rc_t received = plis_recv(driver->config.listener, index, slot->head + slot->head_len, room, &got);
+        plis_rc_t received = plis_recv(driver->config.listener, index, (plis_room_t){slot->head + slot->head_len, room}, &got);
         if (received == PLIS_AGAIN) return;
         if (received != PLIS_OK || got == 0 || got > room) {
             mserve_close(driver, index);

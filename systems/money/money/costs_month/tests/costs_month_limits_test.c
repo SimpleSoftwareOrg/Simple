@@ -6,7 +6,7 @@
 static uint32_t a_night_line(void) {
     kit_month_reset();
     (void)kit_vat(0, 0, MONEY_COSTS_INCOME_ALL);
-    return kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
+    return costs_night_kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
 }
 
 static void t_more_events_than_fit_are_told(ctest_t *test) {
@@ -22,7 +22,7 @@ static void t_more_events_than_fit_are_told(ctest_t *test) {
 static int64_t ahead_of(uint8_t events) {
     uint32_t line;
     kit_month_reset();
-    line = kit_line(MONEY_COSTS_PER_PERSON_EVENT, MONEY_COSTS_IS_COST);
+    line = costs_night_kit_line(MONEY_COSTS_PER_PERSON_EVENT, MONEY_COSTS_IS_COST);
     for (uint8_t number = 1; number <= events; number++) {
         kit_event(number, KIT_JANUARY + 1, 1);
         (void)kit_entry((kit_said){line, KIT_JANUARY + 1, number, 0, MONEY_COSTS_ENTRY_REAL, 100});

@@ -9,7 +9,7 @@
 static ask_bench_book book;
 
 static void t_each_system_is_asked_by_its_own_record(ctest_t *test) {
-    CHECK(test, ask_bench_open());
+    CHECK(test, sync_ask_bench_open());
     CHECK_EQ_I64(test, sync_ask_bench_ask(SYNC_TOOL_NOW, "{\"system\":\"pos\"}"), EVTEST_OK);
     CHECK(test, ask_bench_wanted_is(0, SYNC_ADAPTER_ICASH));
     CHECK_EQ_I64(test, sync_ask_bench_ask(SYNC_TOOL_NOW, "{\"system\":\"access\"}"), EVTEST_OK);
@@ -21,7 +21,7 @@ static void t_each_system_is_asked_by_its_own_record(ctest_t *test) {
 }
 
 static void t_every_request_ends_with_answered(ctest_t *test) {
-    CHECK(test, ask_bench_open());
+    CHECK(test, sync_ask_bench_open());
     CHECK(test, ask_bench_requested("{\"system\":\"pos\"}", SYNC_SYSTEM_POS));
     CHECK(test, ask_bench_requested("{\"system\":\"access\"}", SYNC_SYSTEM_ACCESS));
     CHECK(test, ask_bench_requested("{\"system\":\"website\"}", SYNC_SYSTEM_D1));
@@ -33,7 +33,7 @@ static void t_every_tool_of_the_sync_table_is_answered_here(ctest_t *test) {
     CHECK_EQ_U64(test, sync_table.tool_count, SYNC_TOOL_COUNT);
     CHECK_EQ_STR(test, sync_table.tools[SYNC_TOOL_STATUS].name, "get_sync_status");
     CHECK_EQ_STR(test, sync_table.tools[SYNC_TOOL_NOW].name, "sync_now");
-    CHECK(test, ask_bench_open());
+    CHECK(test, sync_ask_bench_open());
     CHECK(test, ask_bench_status("{}"));
     CHECK(test, ask_bench_requested("{}", SYNC_SYSTEMS_ALL));
     CHECK(test, sync_ask_bench_broken(SYNC_TOOL_COUNT, "{}"));
@@ -61,8 +61,8 @@ static void t_the_call_prefix_is_copied_whole(ctest_t *test) {
                                     .caller = CALL_CALLER_LOGGED},
                          .starts = UINT64_MAX - 11, .address = {.system = CALL_SYSTEM_MAX, .slot = CALL_SLOT_MAX},
                          .args_bytes = (uint32_t)strlen(arguments)};
-    CHECK(test, ask_bench_open());
-    CHECK_EQ_I64(test, ask_bench_send(&call, arguments, call.args_bytes, false), EVTEST_OK);
+    CHECK(test, sync_ask_bench_open());
+    CHECK_EQ_I64(test, sync_ask_bench_send(&call, arguments, call.args_bytes, false), EVTEST_OK);
     CHECK(test, ask_bench_requests_of(&call, SYNC_SYSTEM_VIVA));
 }
 
@@ -72,32 +72,32 @@ static void t_the_call_prefix_of_a_read_and_a_refusal_is_copied_whole(ctest_t *t
                          .starts = 3, .address = {.system = 1, .slot = 1}, .args_bytes = 2};
     sync_answered read = {.call = call, .outcome = SYNC_OUTCOME_STATUS};
     sync_answered answered = {.outcome = SYNC_OUTCOME_BAD_ARGUMENTS};
-    CHECK(test, ask_bench_open());
-    CHECK_EQ_I64(test, ask_bench_send(&call, "{}", call.args_bytes, false), EVTEST_OK);
+    CHECK(test, sync_ask_bench_open());
+    CHECK_EQ_I64(test, sync_ask_bench_send(&call, "{}", call.args_bytes, false), EVTEST_OK);
     CHECK(test, ask_bench_only_answered(&read, ""));
     call.args_bytes = (uint32_t)strlen(refused);
     answered.call = call;
-    CHECK_EQ_I64(test, ask_bench_send(&call, refused, call.args_bytes, false), EVTEST_OK);
+    CHECK_EQ_I64(test, sync_ask_bench_send(&call, refused, call.args_bytes, false), EVTEST_OK);
     CHECK(test, ask_bench_only_answered(&answered, "Bad argument x: get_sync_status takes no arguments."));
 }
 
 static void t_a_stored_call_asked_is_answered_like_a_fresh_one(ctest_t *test) {
     const char *arguments = "{\"system\":\"Access\"}";
     call_request call = ask_bench_call(SYNC_TOOL_NOW, (uint32_t)strlen(arguments));
-    CHECK(test, ask_bench_open());
-    CHECK_EQ_I64(test, ask_bench_send(&call, arguments, call.args_bytes, true), EVTEST_OK);
+    CHECK(test, sync_ask_bench_open());
+    CHECK_EQ_I64(test, sync_ask_bench_send(&call, arguments, call.args_bytes, true), EVTEST_OK);
     CHECK(test, ask_bench_requests_of(&call, SYNC_SYSTEM_ACCESS));
 }
 
 static bool dropped_by_the_kit(const call_request *call, const char *arguments) {
-    if (ask_bench_send(call, arguments, (uint32_t)strlen(arguments), true) != EVTEST_OK) return false;
+    if (sync_ask_bench_send(call, arguments, (uint32_t)strlen(arguments), true) != EVTEST_OK) return false;
     return evtest_output_count(ask_bench_get()) == 0u;
 }
 
 static void t_an_envelope_out_of_range_is_dropped_without_an_answer(ctest_t *test) {
     const char *arguments = "{}";
     call_request call = ask_bench_call(SYNC_TOOL_NOW, 2);
-    CHECK(test, ask_bench_open());
+    CHECK(test, sync_ask_bench_open());
     call.ticket.caller = 0;
     CHECK(test, dropped_by_the_kit(&call, arguments));
     call = ask_bench_call(CALL_TOOL_MAX + 1, 2);

@@ -88,13 +88,13 @@ loopevent *loopwork_event(loopwork *work, loopevent_what what, const loopbook_ti
     return &work->event;
 }
 
-static bool loopwork_print(loopwork *work) {
+static void loopwork_print(loopwork *work) {
     core_buf_t into;
     CORE_BUF_START(&into, work->line);
-    if (!work->world->ops->local(work->world->context, "%d %b %H:%M:%S ", &into)) return false;
+    if (!work->world->ops->local(work->world->context, "%d %b %H:%M:%S ", &into)) return;
     loopevent_print(&work->event, &into);
     core_buf_put_char(&into, '\n');
-    return work->world->ops->say(work->world->context, core_buf_str(&into));
+    work->world->ops->say(work->world->context, core_buf_str(&into));
 }
 
 static bool loopwork_keep(loopwork *work) {
@@ -111,7 +111,7 @@ static bool loopwork_keep(loopwork *work) {
         return loopwork_fail(work, "the journal cannot be written", (core_str_t){NULL, 0});
     }
     if (!loopbook_fold(&work->book, &work->event)) return loopwork_fail(work, "the book is full", (core_str_t){NULL, 0});
-    (void)loopwork_print(work);
+    loopwork_print(work);
     return true;
 }
 
@@ -193,22 +193,24 @@ static bool loopwork_write_alive(loopwork *work, const char *state, core_str_t w
     return json_w_done(&writer);
 }
 
-bool loopwork_alive(loopwork *work, const char *state, core_str_t why) {
+void loopwork_alive(loopwork *work, const char *state, core_str_t why) {
     const loopworld *world = work->world;
     core_buf_t into;
     core_buf_t path;
     CORE_BUF_START(&into, work->line);
     CORE_BUF_START(&path, work->asks_text);
-    if (!loopwork_write_alive(work, state, why, &into)) return false;
+    if (!loopwork_write_alive(work, state, why, &into)) return;
     core_buf_put_char(&into, '\n');
     core_buf_put_str(&path, world->home_path);
     looptext_put(&path, "/alive.json.new");
-    return world->ops->lay(world->context, core_buf_str(&path), core_buf_str(&into)) && world->ops->move(world->context, "alive.json.new", "alive.json");
+    if (world->ops->lay(world->context, core_buf_str(&path), core_buf_str(&into))) {
+        world->ops->move(world->context, "alive.json.new", "alive.json");
+    }
 }
 
 void loopwork_beat(loopwork *work, core_str_t why) {
     const int64_t now = work->world->ops->now_ms(work->world->context);
     if (now - work->beaten_ms <= LOOPWORK_BEAT_MS) return;
     work->beaten_ms = now;
-    (void)loopwork_alive(work, loopwork_read_hold(work) ? "hold" : "on", why);
+    loopwork_alive(work, loopwork_read_hold(work) ? "hold" : "on", why);
 }

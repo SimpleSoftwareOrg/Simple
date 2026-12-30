@@ -69,7 +69,7 @@ static void t_a_refused_step_leaves_the_calendar_as_it_was(ctest_t *test) {
     memcpy(&before, bench_calendar(), sizeof before);
     cal_bench_refusing(true);
     CHECK_EQ_I64(test, bench_put_event(&core), EVTEST_REFUSED);
-    CHECK_EQ_U64(test, bench_outputs(), 1);
+    CHECK_EQ_U64(test, cal_bench_outputs(), 1);
     CHECK_EQ_MEM(test, bench_calendar(), sizeof before, &before, sizeof before);
     cal_bench_refusing(false);
     CHECK_EQ_I64(test, bench_put_event(&core), EVTEST_OK);
@@ -97,7 +97,7 @@ static void t_a_step_of_unknown_time_is_handled_as_any_other(ctest_t *test) {
     CHECK(test, cal_bench_only_kind(CALENDAR_EVENT_SET));
     CHECK_EQ_I64(test, cal_bench_time(0), INT64_MIN);
     CHECK_EQ_I64(test, bench_put_event(&core), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, cal_bench_outputs(), 0);
 }
 
 static void t_a_step_older_than_the_last_is_handled(ctest_t *test) {

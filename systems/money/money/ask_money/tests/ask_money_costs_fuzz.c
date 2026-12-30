@@ -80,7 +80,7 @@ static void check_answer(uint32_t facts_before) {
     uint32_t outputs = ask_money_bench_outputs();
     require(outputs >= 1u && outputs <= COSTS_LINES_CAP + 1u);
     require(ask_money_bench_output_kind(outputs - 1u) == MONEY_ANSWERED_MONEY);
-    require(bench_output_payload(outputs - 1u, &payload, &bytes) && bytes >= sizeof answered);
+    require(ask_money_bench_output_payload(outputs - 1u, &payload, &bytes) && bytes >= sizeof answered);
     memcpy(&answered, payload, sizeof answered);
     require(answered.text_bytes == bytes - sizeof answered && answered.text_bytes <= ASK_MONEY_TEXT_BYTES);
     require(answered.outcome >= MONEY_OUTCOME_READ && answered.outcome <= MONEY_OUTCOME_BROKEN);

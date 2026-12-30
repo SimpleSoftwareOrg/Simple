@@ -79,7 +79,7 @@ static int64_t pick_time(reader *input, int32_t night) {
     static const int64_t special[] = {0, -1, INT64_MIN, INT64_MAX, 1};
     uint8_t variant = next_byte(input);
     if (variant % 16u >= 12u) return special[variant % 5u];
-    return bench_start(night) + after_start[variant % 10u] + (int64_t)(variant / 16u) * HOUR_S;
+    return sales_bench_start(night) + after_start[variant % 10u] + (int64_t)(variant / 16u) * HOUR_S;
 }
 
 static money_sales_receipt pick_receipt(reader *input) {
@@ -111,7 +111,7 @@ static int64_t pick_mark(reader *input) {
     uint8_t detail = next_byte(input);
     if (variant % 8u == 0u) return extremes[detail % 7u];
     if (variant % 8u == 1u && stored > 0 && stored < INT64_MAX - 601) return stored + offsets[detail % 6u];
-    return bench_start(BENCH_NIGHT - 2 + (int32_t)(variant % 70u)) + offsets[detail % 6u];
+    return sales_bench_start(BENCH_NIGHT - 2 + (int32_t)(variant % 70u)) + offsets[detail % 6u];
 }
 
 static void preset_hours(reader *input, money_sales_shared_night *night) {
@@ -182,7 +182,7 @@ static void preset_marks(reader *input) {
     static const int32_t frozen[] = {0, INT32_MIN, INT32_MAX, BENCH_NIGHT, MONEY_NIGHT_MIN, MONEY_NIGHT_MAX};
     uint8_t variant = next_byte(input);
     image.taken_up_to_utc = marks[variant % 6u];
-    if (variant % 6u >= 4u) image.taken_up_to_utc = bench_start(BENCH_NIGHT - 3 + (int32_t)(variant / 6u % 6u));
+    if (variant % 6u >= 4u) image.taken_up_to_utc = sales_bench_start(BENCH_NIGHT - 3 + (int32_t)(variant / 6u % 6u));
     image.frozen_up_to_night = frozen[next_byte(input) % 6u];
     image.n_rejected = next_byte(input) % 2u == 0u ? 0u : UINT32_MAX;
 }
@@ -244,7 +244,7 @@ static int64_t pick_clock(reader *input, int32_t night) {
     uint8_t variant = next_byte(input);
     if (variant % 16u == 15u) return input->kit ? 0 : INT64_MIN;
     if (night < MONEY_NIGHT_MIN || night > MONEY_NIGHT_MAX) return (int64_t)BENCH_TIME_S * 1000000;
-    return (bench_start(night) + after_start[variant % 8u]) * 1000000 - (variant >= 128u ? 1 : 0);
+    return (sales_bench_start(night) + after_start[variant % 8u]) * 1000000 - (variant >= 128u ? 1 : 0);
 }
 
 static void compare_kit_outputs(void) {

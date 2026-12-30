@@ -22,14 +22,13 @@ size_t jtok_skip_ws(const unsigned char *s, size_t n, size_t pos) {
 
 bool jtok_byte_is(const unsigned char *s, size_t n, size_t pos, unsigned char ch) { return pos < n && s[pos] == ch; }
 
-bool jtok_literal(const unsigned char *s, size_t n, size_t pos, jtok_rest_t rest, jtok_lit_result_t *res) {
-    size_t k;
-    for (k = 0; k < rest.len; k++) {
-        if (pos + k >= n) {
-            res->err = n;
+bool jtok_literal(jtok_span_t span, size_t pos, jtok_rest_t rest, jtok_lit_result_t *res) {
+    for (size_t k = 0; k < rest.len; k++) {
+        if (pos + k >= span.n) {
+            res->err = span.n;
             return false;
         }
-        if (s[pos + k] != (unsigned char)rest.text[k]) {
+        if (span.s[pos + k] != (unsigned char)rest.text[k]) {
             res->err = pos + k;
             return false;
         }

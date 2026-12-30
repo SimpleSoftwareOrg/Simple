@@ -279,7 +279,7 @@ const rules_state *posts_read_rules(const ev_view *view) {
 }
 
 const posting_content_state *posts_read_content(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(posting_content_state));
+    enum { row = 2 }; return ev_view_state(view, row, sizeof(posting_content_state));
 }
 
 unsigned char *posts_emit_post_drafted(ev_out *out, const editorial_post_drafted *event, uint32_t tail_bytes) {

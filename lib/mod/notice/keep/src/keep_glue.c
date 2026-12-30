@@ -160,7 +160,8 @@ const notice_keep_table *keep_read_table(const ev_view *view) {
 }
 
 const notice_keep_heard *keep_read_heard(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(notice_keep_heard));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(notice_keep_heard));
 }
 
 unsigned char *keep_emit_kept(ev_out *out, const notice_kept *event, uint32_t tail_bytes) {

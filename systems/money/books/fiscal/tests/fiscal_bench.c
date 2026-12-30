@@ -234,7 +234,7 @@ books_fiscal_rejected fiscal_bench_rejected(void) {
     return rejected;
 }
 
-bool bench_answer_is(uint8_t outcome, uint8_t reason) {
+bool fiscal_bench_answer_is(uint8_t outcome, uint8_t reason) {
     books_answered answered = fiscal_bench_answered();
     return answered.outcome == outcome && answered.reason == reason;
 }

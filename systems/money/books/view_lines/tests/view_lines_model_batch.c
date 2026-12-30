@@ -85,37 +85,46 @@ static void completeness(const bankbook_book *book, uint32_t statement) {
     view_lines_model_put(".\n");
 }
 
-bool model_batch_failed(const books_answered_batch *answered, const unsigned char *tail) {
-    size_t recorded = 0, held = 0, refused = 0;
+typedef struct batch_counts {
+    size_t recorded;
+    size_t held;
+    size_t refused;
+} batch_counts;
+
+static batch_counts count_batch_outcomes(const books_answered_batch *answered, const unsigned char *tail) {
+    batch_counts counts = {0, 0, 0};
     for (size_t index = 0; index < answered->line_count; index++) {
         uint8_t outcome = result_at(tail, index).outcome;
-        recorded += outcome == BOOKS_LINE_RECORDED;
-        held += outcome == BOOKS_LINE_HELD;
-        refused += outcome == BOOKS_LINE_REFUSED;
+        counts.recorded += outcome == BOOKS_LINE_RECORDED;
+        counts.held += outcome == BOOKS_LINE_HELD;
+        counts.refused += outcome == BOOKS_LINE_REFUSED;
     }
-    return !(recorded + held > 0u || refused == 0u);
+    return counts;
 }
 
-void model_batch_text(const model_state *state, const books_answered_batch *answered, const unsigned char *tail) {
-    const bankbook_book *book = state->book;
-    size_t recorded = 0, held = 0, refused = 0;
-    for (size_t index = 0; index < answered->line_count; index++) {
-        uint8_t outcome = result_at(tail, index).outcome;
-        recorded += outcome == BOOKS_LINE_RECORDED;
-        held += outcome == BOOKS_LINE_HELD;
-        refused += outcome == BOOKS_LINE_REFUSED;
-    }
+bool model_batch_failed(const books_answered_batch *answered, const unsigned char *tail) {
+    batch_counts counts = count_batch_outcomes(answered, tail);
+    return !(counts.recorded + counts.held > 0u || counts.refused == 0u);
+}
+
+static void put_batch_head(const bankbook_book *book, const books_answered_batch *answered, const batch_counts *counts) {
     view_lines_model_put("Statement ");
     view_lines_model_u64(answered->statement);
     view_lines_model_put(" of ");
     model_account_label(book, statement_account(book, answered->statement));
     view_lines_model_put(": ");
-    view_lines_model_u64(recorded);
+    view_lines_model_u64(counts->recorded);
     view_lines_model_put(" recorded, ");
-    view_lines_model_u64(held);
+    view_lines_model_u64(counts->held);
     view_lines_model_put(" already held, ");
-    view_lines_model_u64(refused);
+    view_lines_model_u64(counts->refused);
     view_lines_model_put(" refused.\n");
+}
+
+void model_batch_text(const model_state *state, const books_answered_batch *answered, const unsigned char *tail) {
+    const bankbook_book *book = state->book;
+    batch_counts counts = count_batch_outcomes(answered, tail);
+    put_batch_head(book, answered, &counts);
     for (size_t index = 0; index < answered->line_count; index++) {
         books_line_result result = result_at(tail, index);
         if (result.outcome == BOOKS_LINE_REFUSED) refused_line(book, answered, &result, index);

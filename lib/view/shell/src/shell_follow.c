@@ -71,24 +71,33 @@ static void follow_anew(shell_screen *screen, const layouthistory *fresh) {
     screen->began_own = false;
 }
 
-static bool follow_one(shell_screen *screen, const shell_standards *standards, shell_room *room) {
-    uint32_t row = follow_find(standards, shell_str(screen->key));
-    if (screen->key[0] == '\0') return false;
-    if (row == standards->count) {
-        memset(screen->key, 0, sizeof screen->key);
-        return true;
-    }
-    if (layouthistory_begin(&room->fresh, standards->rows[row].layout, &room->changing) != LAYOUT_OK) return false;
-    if (memcmp(room->fresh.standard, screen->history.standard, sizeof room->fresh.standard) == 0) return false;
+static void note_changed(bool *changed) {
+    if (changed != NULL) *changed = true;
+}
+
+static void follow_changed(shell_screen *screen, const layouthistory *fresh) {
     if (!screen->own) {
-        follow_anew(screen, &room->fresh);
-        return true;
+        follow_anew(screen, fresh);
+        return;
     }
-    memcpy(screen->history.standard, room->fresh.standard, sizeof screen->history.standard);
+    memcpy(screen->history.standard, fresh->standard, sizeof screen->history.standard);
     screen->own = !core_str_eq(layouthistory_text(&screen->history), shell_str(screen->history.standard));
     screen->began_own = true;
     screen->look = screen->own;
-    return true;
+}
+
+static void follow_one(shell_screen *screen, const shell_standards *standards, shell_room *room, bool *changed) {
+    uint32_t row = follow_find(standards, shell_str(screen->key));
+    if (screen->key[0] == '\0') return;
+    if (row == standards->count) {
+        memset(screen->key, 0, sizeof screen->key);
+        note_changed(changed);
+        return;
+    }
+    if (layouthistory_begin(&room->fresh, standards->rows[row].layout, &room->changing) != LAYOUT_OK) return;
+    if (memcmp(room->fresh.standard, screen->history.standard, sizeof room->fresh.standard) == 0) return;
+    follow_changed(screen, &room->fresh);
+    note_changed(changed);
 }
 
 static bool follow_is_known(const shell_screens *screens, core_str_t key) {
@@ -120,8 +129,8 @@ static bool follow_new(shell_screens *screens, const shell_standards *standards,
 
 static bool follow_own(shell_screens *screens, const shell_standards *standards, shell_room *room) {
     bool changed = false;
-    for (uint32_t index = 0; index < screens->count; index++) changed = follow_one(&screens->rows[index], standards, room) || changed;
-    if (screens->closed_at != 0) (void)follow_one(&screens->closed, standards, room);
+    for (uint32_t index = 0; index < screens->count; index++) follow_one(&screens->rows[index], standards, room, &changed);
+    if (screens->closed_at != 0) follow_one(&screens->closed, standards, room, NULL);
     return follow_new(screens, standards, room) || changed;
 }
 

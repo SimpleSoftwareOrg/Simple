@@ -28,7 +28,7 @@ static void t_a_first_reply_for_an_open_request_is_answered(ctest_t *test) {
     CHECK(test, asked(ICASH_OP_RECEIPT));
     CHECK_EQ_U64(test, reply(go_seq, "{'status':1,'data':{}}"), EVTEST_OK);
     CHECK(test, one_result(OUTCALL_OUTCOME_OK));
-    CHECK_EQ_U64(test, bench_receipts()->gos[0].taken, 1);
+    CHECK_EQ_U64(test, icash_parse_receipts_bench_receipts()->gos[0].taken, 1);
 }
 
 static void t_a_repeated_reply_is_not_answered_again(ctest_t *test) {
@@ -50,7 +50,7 @@ static void t_a_reply_to_a_request_never_asked_is_not_answered(ctest_t *test) {
         CHECK(test, asked(others[index]));
         CHECK_EQ_U64(test, reply(go_seq, "{'status':1,'data':{}}"), EVTEST_OK);
         CHECK_EQ_U64(test, receipts_bench_records(), 0);
-        CHECK_EQ_U64(test, bench_receipts()->gos[0].used, 0);
+        CHECK_EQ_U64(test, icash_parse_receipts_bench_receipts()->gos[0].used, 0);
     }
 }
 

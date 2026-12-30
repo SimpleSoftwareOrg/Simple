@@ -5,6 +5,8 @@
 
 #include "systems/trade/recipes/trade_drain/src/trade_drain_part.h"
 
+enum { HALF_DIVISOR = 2 };
+
 void trade_drain_clear(trade_drain_output *output) {
     if (output == NULL) return;
     memset(output, 0, sizeof *output);
@@ -48,8 +50,8 @@ static trade_drain_rc gather_sold(trade_drain_output *output, const trade_drain_
 static int64_t milli_of(int64_t millionths) {
     int64_t milli = millionths / TRADE_DRAIN_MILLI;
     int64_t left = millionths % TRADE_DRAIN_MILLI;
-    if (left >= TRADE_DRAIN_MILLI / 2) milli++;
-    if (left <= -(TRADE_DRAIN_MILLI / 2)) milli--;
+    if (left >= TRADE_DRAIN_MILLI / HALF_DIVISOR) milli++;
+    if (left <= -(TRADE_DRAIN_MILLI / HALF_DIVISOR)) milli--;
     return milli;
 }
 

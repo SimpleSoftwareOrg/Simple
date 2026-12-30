@@ -152,8 +152,8 @@ static uint8_t sync_of(uint32_t key) {
 static void t_sale_and_sync_follow_status_gone_and_forbid(ctest_t *test) {
     static pos_put_item deleted;
     static pos_put_item retired;
-    deleted = bench_item(BENCH_GIN, 0, 650, BENCH_COCKTAILS);
-    retired = bench_item(BENCH_ESPRESSO, BENCH_GIN, 200, BENCH_HOT);
+    deleted = items_bench_item(BENCH_GIN, 0, 650, BENCH_COCKTAILS);
+    retired = items_bench_item(BENCH_ESPRESSO, BENCH_GIN, 200, BENCH_HOT);
     CHECK(test, items_bench_open_menu());
     deleted.status = POS_STATUS_DELETED;
     retired.forbid = 1;

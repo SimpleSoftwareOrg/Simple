@@ -98,7 +98,7 @@ static screendoc_feed doc_make_feed(const char *name, uint32_t count, const char
     core_buf_put_str(&buf, core_str_from_cstr(count == 0 ? "[{\"text\":\"Nothing here yet.\"}]" : "[]"));
     core_buf_put_str(&buf, core_str_from_cstr("}}"));
     if (!core_arena_init(&arena, doc_feed_arena, sizeof doc_feed_arena)) return feed;
-    if (json_parse(&arena, core_buf_str(&buf), NULL, &feed.data, NULL) != JSON_OK) return feed;
+    if (json_parse(&arena, core_buf_str(&buf), NULL, (json_output_t){&feed.data, NULL}) != JSON_OK) return feed;
     feed.rows[0] = (uint8_t)count;
     return feed;
 }

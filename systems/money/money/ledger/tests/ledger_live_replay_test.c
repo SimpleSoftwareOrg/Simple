@@ -86,7 +86,7 @@ static bool add_and_void_verification_entries(void) {
 
 static bool build_production_shape(void) {
     memset(&history, 0, sizeof history);
-    if (!bench_open()) return false;
+    if (!cash_ledger_bench_open()) return false;
     import_history();
     return !history.failed && history.counts == HISTORY_COUNTS && add_and_void_verification_entries();
 }

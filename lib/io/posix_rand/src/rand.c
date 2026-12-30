@@ -1,34 +1,32 @@
-/* posix_rand: ports_random_t over a getrandom-style seam. */
 #include <errno.h>
 #include <string.h>
 
 #include "lib/io/posix_rand/posix_rand.h"
 
-/* Fill buf[0..len) from the seam; true iff exactly len bytes arrived. */
+static size_t chunk_want(size_t left) { return left > PRAND_MAX_CALL ? PRAND_MAX_CALL : left; }
+
+static int64_t read_chunk(const prand_t *r, uint8_t *buf, size_t want) {
+    int64_t n = r->sys->get(r->sys_ctx, buf, want);
+    if (n == -EINTR || (n >= 0 && (uint64_t)n <= want)) {
+        return n;
+    }
+    return -EIO;
+}
+
 static bool fill_loop(const prand_t *r, uint8_t *buf, size_t len) {
     size_t got = 0;
     unsigned zeros = 0;
     while (got < len) {
-        size_t want = len - got;
-        if (want > PRAND_MAX_CALL) {
-            want = PRAND_MAX_CALL;
-        }
-        int64_t n = r->sys->get(r->sys_ctx, buf + got, want);
-        if (n == -EINTR) {
-            continue;
-        }
-        if (n < 0 || (uint64_t)n > want) {
-            return false;
-        }
+        int64_t n = read_chunk(r, buf + got, chunk_want(len - got));
+        if (n == -EINTR) continue;
+        if (n < 0) return false;
         if (n == 0) {
             zeros++;
-            if (zeros >= PRAND_MAX_ZERO_READS) {
-                return false;
-            }
-        } else {
-            got += (size_t)n;
-            zeros = 0;
+            if (zeros >= PRAND_MAX_ZERO_READS) return false;
+            continue;
         }
+        got += (size_t)n;
+        zeros = 0;
     }
     return true;
 }
@@ -53,9 +51,7 @@ static ports_random_err_t fill_real(void *ctx, void *buf, size_t len) {
     return fill_over(&r, buf, len);
 }
 
-static ports_random_err_t fill_inst(void *ctx, void *buf, size_t len) {
-    return fill_over(ctx, buf, len);
-}
+static ports_random_err_t fill_inst(void *ctx, void *buf, size_t len) { return fill_over(ctx, buf, len); }
 
 static const ports_random_ops_t k_real_ops = {fill_real};
 static const ports_random_ops_t k_over_ops = {fill_inst};

@@ -76,30 +76,35 @@ static void clean_device(fuzz_draw *draw, books_fiscal_device_set *device) {
     fiscal_bench_text(device->label, BOOKS_DEVICE_LABEL_MAX, &device->label_len, labels[fiscal_fuzz_pick(draw, CLEAN_TEXTS)]);
 }
 
+static void spoil_serial(fuzz_draw *draw, books_fiscal_device_set *device, uint32_t spoil) {
+    if (spoil == 5) fiscal_bench_text(device->serial, BOOKS_SERIAL_MAX, &device->serial_len, "xb01");
+    else if (spoil == 6) fiscal_bench_text(device->serial, BOOKS_SERIAL_MAX, &device->serial_len, "");
+    else device->serial[device->serial_len + 1u] = 'Q';
+    (void)draw;
+}
+
 static void spoil_texts(fuzz_draw *draw, books_fiscal_device_set *device, uint32_t spoil) {
-    switch (spoil) {
-    case 5: fiscal_bench_text(device->serial, BOOKS_SERIAL_MAX, &device->serial_len, "xb01"); break;
-    case 6: fiscal_bench_text(device->serial, BOOKS_SERIAL_MAX, &device->serial_len, ""); break;
-    case 7: device->serial[device->serial_len + 1u] = 'Q'; break;
-    case 8: fiscal_bench_text(device->label, BOOKS_DEVICE_LABEL_MAX, &device->label_len, odd_labels[fiscal_fuzz_pick(draw, 2)]); break;
-    case 9: fiscal_bench_text(device->memory, BOOKS_MEMORY_MAX, &device->memory_len, "5000-0"); break;
-    case 10: device->label_len = fiscal_fuzz_pick(draw, 2) == 0 ? UINT8_MAX : BOOKS_DEVICE_LABEL_MAX + 1; break;
-    default: device->reserved[fiscal_fuzz_pick(draw, sizeof device->reserved)] = 1; break;
-    }
+    if (spoil <= 7) spoil_serial(draw, device, spoil);
+    else if (spoil == 8) fiscal_bench_text(device->label, BOOKS_DEVICE_LABEL_MAX, &device->label_len, odd_labels[fiscal_fuzz_pick(draw, 2)]);
+    else if (spoil == 9) fiscal_bench_text(device->memory, BOOKS_MEMORY_MAX, &device->memory_len, "5000-0");
+    else if (spoil == 10) device->label_len = fiscal_fuzz_pick(draw, 2) == 0 ? UINT8_MAX : BOOKS_DEVICE_LABEL_MAX + 1;
+    else device->reserved[fiscal_fuzz_pick(draw, sizeof device->reserved)] = 1;
+}
+
+static void spoil_device_kind(fuzz_draw *draw, books_fiscal_device_set *device, uint32_t spoil) {
+    if (spoil == 0) device->register_kind = testfit_u8(fiscal_fuzz_pick(draw, 2) * 4u);
+    else if (spoil == 1) device->vendor = testfit_u8(fiscal_fuzz_pick(draw, 2) * 4u);
+    else if (spoil == 2) device->mirror = testfit_u8(fiscal_fuzz_pick(draw, 2) * 3u);
+    else if (spoil == 3) device->pos_register ^= BENCH_POS_REGISTER;
+    else device->register_kind = BOOKS_REGISTER_OTHER;
 }
 
 static void spoil_device(fuzz_draw *draw, books_fiscal_device_set *device) {
     uint32_t spoil = fiscal_fuzz_pick(draw, DEVICE_SPOILS);
-    switch (spoil) {
-    case 0: device->register_kind = testfit_u8(fiscal_fuzz_pick(draw, 2) * 4u); break;
-    case 1: device->vendor = testfit_u8(fiscal_fuzz_pick(draw, 2) * 4u); break;
-    case 2: device->mirror = testfit_u8(fiscal_fuzz_pick(draw, 2) * 3u); break;
-    case 3: device->pos_register ^= BENCH_POS_REGISTER; break;
-    case 4: device->register_kind = BOOKS_REGISTER_OTHER; break;
-    case 11: device->from_day = BOOKS_DAY_MIN - 1 + (int32_t)fiscal_fuzz_pick(draw, 2) * (BOOKS_DAY_MAX - BOOKS_DAY_MIN + 2); break;
-    case 12: device->to_day = fiscal_fuzz_pick(draw, 2) == 0 ? device->from_day - 1 : BOOKS_DAY_MAX + 1; break;
-    default: spoil_texts(draw, device, spoil); break;
-    }
+    if (spoil <= 4) spoil_device_kind(draw, device, spoil);
+    else if (spoil == 11) device->from_day = BOOKS_DAY_MIN - 1 + (int32_t)fiscal_fuzz_pick(draw, 2) * (BOOKS_DAY_MAX - BOOKS_DAY_MIN + 2);
+    else if (spoil == 12) device->to_day = fiscal_fuzz_pick(draw, 2) == 0 ? device->from_day - 1 : BOOKS_DAY_MAX + 1;
+    else spoil_texts(draw, device, spoil);
 }
 
 void fuzz_device_fields(fuzz_draw *draw, books_fiscal_device_set *device) {
@@ -144,19 +149,21 @@ static void spoil_figures(fuzz_draw *draw, books_fiscal_report_set *report, uint
     }
 }
 
+static void spoil_report_head(fuzz_draw *draw, books_fiscal_report_set *report, uint32_t spoil) {
+    if (spoil == 0) report->device = testfit_u8(fiscal_fuzz_pick(draw, 2) * 9u);
+    else if (spoil == 1) report->kind = testfit_u8(fiscal_fuzz_pick(draw, 2) * 3u);
+    else if (spoil == 2) report->currency = testfit_u16(fiscal_fuzz_pick(draw, 2) * 1000u);
+    else report->month_day = odd_month(draw);
+}
+
 static void spoil_report(fuzz_draw *draw, books_fiscal_report_set *report) {
     uint32_t spoil = fiscal_fuzz_pick(draw, REPORT_SPOILS);
-    switch (spoil) {
-    case 0: report->device = testfit_u8(fiscal_fuzz_pick(draw, 2) * 9u); break;
-    case 1: report->kind = testfit_u8(fiscal_fuzz_pick(draw, 2) * 3u); break;
-    case 2: report->currency = testfit_u16(fiscal_fuzz_pick(draw, 2) * 1000u); break;
-    case 3: report->month_day = odd_month(draw); break;
-    case 4: report->file = 1500; break;
-    case 5: report->flags = testfit_u8(4u - 2u * fiscal_fuzz_pick(draw, 2)); break;
-    case 6: report->review = BOOKS_REVIEW_ALL + 1; break;
-    case 7: report->source = testfit_u8(fiscal_fuzz_pick(draw, 2) * 3u); break;
-    default: spoil_figures(draw, report, spoil); break;
-    }
+    if (spoil < 4) spoil_report_head(draw, report, spoil);
+    else if (spoil == 4) report->file = 1500;
+    else if (spoil == 5) report->flags = testfit_u8(4u - 2u * fiscal_fuzz_pick(draw, 2));
+    else if (spoil == 6) report->review = BOOKS_REVIEW_ALL + 1;
+    else if (spoil == 7) report->source = testfit_u8(fiscal_fuzz_pick(draw, 2) * 3u);
+    else spoil_figures(draw, report, spoil);
 }
 
 void fuzz_report_fields(fuzz_draw *draw, books_fiscal_report_set *report) {

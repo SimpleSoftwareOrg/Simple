@@ -320,7 +320,7 @@ static json_err_t jw_fuzz_parse(core_str_t text, const json_value_t **root) {
     size_t offset = 0;
     json_err_t code;
     jw_fuzz_require(core_arena_init(&g_jw_fuzz_arena, g_jw_fuzz_arena_memory, sizeof g_jw_fuzz_arena_memory));
-    code = json_parse(&g_jw_fuzz_arena, text, NULL, root, &offset);
+    code = json_parse(&g_jw_fuzz_arena, text, NULL, (json_output_t){root, &offset});
     if (code == JSON_OK) {
         jw_fuzz_require(offset == 0 && *root != NULL);
     }

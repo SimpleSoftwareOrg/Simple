@@ -14,7 +14,7 @@ static icash_sync_sync before;
 static icash_sync_sync after;
 
 static bool idle(void) {
-    if (!bench_reset()) return false;
+    if (!icash_sync_bench_reset()) return false;
     before = *bench_sync();
     return true;
 }
@@ -22,7 +22,7 @@ static bool idle(void) {
 static bool in_flight(void) {
     icash_arg arg = bench_arg(BENCH_EVENING, 0);
     arg.item_id = ITEM;
-    if (!bench_reset() || !icash_sync_bench_started(CALL_IN_FLIGHT, ICASH_OP_RECEIPT, &arg)) return false;
+    if (!icash_sync_bench_reset() || !icash_sync_bench_started(CALL_IN_FLIGHT, ICASH_OP_RECEIPT, &arg)) return false;
     before = *bench_sync();
     return true;
 }

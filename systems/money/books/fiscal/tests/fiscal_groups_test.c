@@ -154,7 +154,7 @@ static bool stored(const books_fiscal_report_set *report) {
 
 static bool agrees_for_offsets(books_fiscal_report_set report) {
     static const int64_t offsets[] = {-101, -100, -1, 0, 1, 100, 101};
-    fiscal_key key = bench_key(1, BOOKS_REPORT_VAT, november(), BOOKS_REPORT_PRINTED);
+    fiscal_key key = fiscal_bench_key(1, BOOKS_REPORT_VAT, november(), BOOKS_REPORT_PRINTED);
     int64_t sum;
     report.amounts[FISCAL_VAT_TOTAL] = 0;
     if (!stored(&report)) return false;

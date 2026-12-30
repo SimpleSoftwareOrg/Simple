@@ -20,11 +20,13 @@ void posting_order_consider(const posting_order_key *cand, const posting_order_k
     if (best->active == 0 || posting_order_before(cand, best)) *best = *cand;
 }
 
+static const uint32_t POSTING_ORDER_BISECT_DIVISOR = 2u;
+
 static uint32_t posting_order_find_slot(const posting_order_key *items, uint32_t count, const posting_order_key *cand) {
     uint32_t low = 0u;
     uint32_t high = count;
     while (low < high) {
-        uint32_t mid = low + (high - low) / 2u;
+        uint32_t mid = low + (high - low) / POSTING_ORDER_BISECT_DIVISOR;
         if (posting_order_before(&items[mid], cand)) low = mid + 1u;
         else high = mid;
     }

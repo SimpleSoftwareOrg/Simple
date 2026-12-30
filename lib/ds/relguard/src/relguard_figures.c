@@ -6,6 +6,8 @@
 #include "lib/ds/relguard/relguard.h"
 #include "lib/ds/relguard/src/relguard_internal.h"
 
+enum { SEARCH_HALVES = 2 };
+
 static uint32_t slot_of(const relguard *guard, const char *name) {
     uint32_t slot = 0;
     while (slot < guard->figure_count && strncmp(guard->figures[slot].name, name, RELGUARD_NAME) != 0) slot++;
@@ -79,7 +81,7 @@ uint64_t relguard_stops_from(const relguard *guard, const relguard_figure *figur
     uint64_t low = least_from(guard, figure);
     uint64_t high = figure->sums[RELGUARD_NEW].cases;
     while (low < high) {
-        uint64_t middle = low + (high - low) / 2;
+        uint64_t middle = low + (high - low) / SEARCH_HALVES;
         if (relguard_beyond_chance(figure, middle, guard->rule.worse_apart)) high = middle;
         else low = middle + 1u;
     }

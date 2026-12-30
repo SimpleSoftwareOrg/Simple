@@ -47,7 +47,7 @@ static void t_a_stored_continuation_at_its_extremes_ends_the_walk(ctest_t *test)
     CHECK_EQ_I64(test, d1_parse_bench_tick(), EVTEST_OK);
     CHECK(test, bench_result(&result));
     CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_BAD_ANSWER);
-    CHECK_EQ_U64(test, bench_count(D1_PARSE_SLICE), 1);
+    CHECK_EQ_U64(test, d1_parse_bench_count(D1_PARSE_SLICE), 1);
     CHECK_EQ_U64(test, bench_total(), 2);
     CHECK_EQ_U64(test, d1_parse_bench_walk()->walking, 0);
 }
@@ -90,7 +90,7 @@ static void t_brands_beyond_their_limits_are_never_put(ctest_t *test) {
     bench_set_brands(&brands);
     memset(arg, 0, sizeof arg);
     CHECK_EQ_U64(test, d1_parse_bench_call(D1_OP_EVENTS, arg, BENCH_HTTP_OK, fx_answer(NULL, 0)), OUTCALL_OUTCOME_OK);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_BRAND), 1);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_BRAND), 1);
 }
 
 CTEST_SUITE("d1_parse_stored",

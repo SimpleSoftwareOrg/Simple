@@ -48,10 +48,12 @@ static int64_t rank_in_list(const posting_view_facts *facts, uint8_t list, uint3
     return group == POSTING_VIEW_GROUP_NOT_SENT ? POSTING_ORDER_HIDDEN : facts->order->post_rank[slot];
 }
 
+static const int64_t POSTING_ORDER_URGENT_SPAN = 2;
+
 static int64_t lift_urgent_rank(const posting_left_index *left, const uint8_t *post_id, int64_t rank, uint8_t state) {
     const uint8_t word = rank == POSTING_ORDER_HIDDEN ? POSTING_COLUMNS_STATE_NONE : posting_left_word(left, post_id, state);
     if (word != POSTING_COLUMNS_STATE_NOT_SURE && word != POSTING_COLUMNS_STATE_NEEDS_HELP) return rank;
-    return rank - 2 * POSTING_ORDER_ENDED;
+    return rank - POSTING_ORDER_URGENT_SPAN * POSTING_ORDER_ENDED;
 }
 
 static void lift_waiting_urgent(const posting_view_facts *facts, const posting_left_index *left) {

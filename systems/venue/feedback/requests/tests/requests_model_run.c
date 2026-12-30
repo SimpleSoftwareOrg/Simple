@@ -49,7 +49,7 @@ void model_add(model_output *output, uint16_t kind, const void *fixed, uint32_t 
     memcpy(record->bytes, fixed, fixed_bytes);
 }
 
-model_record *model_begin(model_output *output, uint16_t kind, const void *fixed, uint32_t fixed_bytes) {
+model_record *requests_model_begin(model_output *output, uint16_t kind, const void *fixed, uint32_t fixed_bytes) {
     model_add(output, kind, fixed, fixed_bytes);
     return &output->record[output->count - 1u];
 }
@@ -95,7 +95,7 @@ static void run_open(model_ask *ask, const model_input *input, model_output *out
     }
     opened = (feedback_opened){.request = ask->model->n_requests + 1u, .author = event.call.ticket.person,
                                .title_bytes = event.title_bytes, .body_bytes = event.body_bytes, .kind = event.kind};
-    requests_model_append(model_begin(output, FEEDBACK_OPENED, &opened, sizeof opened), ask->tail, ask->tail_bytes);
+    requests_model_append(requests_model_begin(output, FEEDBACK_OPENED, &opened, sizeof opened), ask->tail, ask->tail_bytes);
     model_emit_answer(output, ask, opened.request);
 }
 
@@ -114,7 +114,7 @@ static void run_edit(model_ask *ask, const model_input *input, model_output *out
     }
     edited = (feedback_edited){.request = event.request, .editor = event.call.ticket.person,
                                .title_bytes = event.title_bytes, .body_bytes = event.body_bytes, .edits = event.edits};
-    requests_model_append(model_begin(output, FEEDBACK_EDITED, &edited, sizeof edited), ask->tail, ask->tail_bytes);
+    requests_model_append(requests_model_begin(output, FEEDBACK_EDITED, &edited, sizeof edited), ask->tail, ask->tail_bytes);
     model_emit_answer(output, ask, event.request);
 }
 
@@ -141,7 +141,7 @@ static void run_status(model_ask *ask, const model_input *input, model_output *o
     changed = (feedback_status_set){.request = event.request, .changer = event.call.ticket.person,
                                     .duplicate_of = event.duplicate_of, .note_bytes = event.note_bytes,
                                     .status = event.status, .from_status = from_status(ask, event.request)};
-    requests_model_append(model_begin(output, FEEDBACK_STATUS_SET, &changed, sizeof changed), ask->tail, ask->tail_bytes);
+    requests_model_append(requests_model_begin(output, FEEDBACK_STATUS_SET, &changed, sizeof changed), ask->tail, ask->tail_bytes);
     model_emit_answer(output, ask, event.request);
 }
 
@@ -160,7 +160,7 @@ static void run_comment(model_ask *ask, const model_input *input, model_output *
     }
     commented = (feedback_commented){.comment = ask->model->n_comments + 1u, .request = event.request,
                                      .author = event.call.ticket.person, .text_bytes = event.text_bytes};
-    requests_model_append(model_begin(output, FEEDBACK_COMMENTED, &commented, sizeof commented), ask->tail, ask->tail_bytes);
+    requests_model_append(requests_model_begin(output, FEEDBACK_COMMENTED, &commented, sizeof commented), ask->tail, ask->tail_bytes);
     model_emit_answer(output, ask, event.request);
 }
 

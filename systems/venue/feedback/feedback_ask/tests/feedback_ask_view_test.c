@@ -130,7 +130,7 @@ static bool shown_as(uint16_t tool, const char *arguments, const char *text, boo
 }
 
 static void t_a_caller_without_a_person_reads_the_old_refusal(ctest_t *test) {
-    CHECK(test, ask_bench_reset() && view_open());
+    CHECK(test, feedback_ask_bench_reset() && view_open());
     ask_bench_as(0);
     CHECK(test, shown_as(FEEDBACK_TOOL_REQUEST_FEATURE, "{\"title\":\"Show tonight's guest count\"}",
                          "Refused: you are not signed in as a person; nothing was changed.\n", true));
@@ -139,19 +139,19 @@ static void t_a_caller_without_a_person_reads_the_old_refusal(ctest_t *test) {
 }
 
 static void t_an_argument_error_reads_with_one_line_break(ctest_t *test) {
-    CHECK(test, ask_bench_reset() && view_open());
+    CHECK(test, feedback_ask_bench_reset() && view_open());
     CHECK(test, shown_as(FEEDBACK_TOOL_REQUEST_FEATURE, "{}", "title is required\n", true));
     CHECK(test, shown_as(FEEDBACK_TOOL_LIST_REQUESTS, "{\"kind\":\"task\"}", "kind must be feature or bug\n", true));
 }
 
 static void t_a_stored_request_reads_as_added_and_listed(ctest_t *test) {
-    const char *added = ask_bench_join("Added R-1.\n", guest_count_line);
-    CHECK(test, ask_bench_reset() && view_open());
+    const char *added = feedback_ask_bench_join("Added R-1.\n", guest_count_line);
+    CHECK(test, feedback_ask_bench_reset() && view_open());
     CHECK(test, shown_as(FEEDBACK_TOOL_REQUEST_FEATURE, "{\"title\":\"Show tonight's guest count\"}", added, false));
     CHECK(test, answered_whole());
     ask_bench_as(ASK_BENCH_TEO);
     CHECK(test, shown_as(FEEDBACK_TOOL_LIST_REQUESTS, "{}",
-                         ask_bench_join("1 request matches status=any kind=any author=anyone; showing 1-1, latest status "
+                         feedback_ask_bench_join("1 request matches status=any kind=any author=anyone; showing 1-1, latest status "
                                         "change first.\n",
                                         guest_count_line),
                          false));

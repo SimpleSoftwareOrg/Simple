@@ -111,8 +111,8 @@ static void t_a_full_page_inline_is_a_bad_answer(ctest_t *test) {
     for (size_t place = 0; place < D1_PARSE_SERIES_PAGE; place++) rows[place] = series_row(place + 1, "\"Серия\"");
     CHECK_EQ_U64(test, parse_series(D1_PAGE_GAPS_OK, fx_answer(rows, D1_PARSE_SERIES_PAGE), &done),
                  OUTCALL_OUTCOME_BAD_ANSWER);
-    CHECK_EQ_U64(test, bench_count(D1_PARSE_NEXT), 0);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES), D1_PARSE_SLICE_ROWS);
+    CHECK_EQ_U64(test, d1_parse_bench_count(D1_PARSE_NEXT), 0);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES), D1_PARSE_SLICE_ROWS);
 }
 
 static void t_an_empty_series_listing_sweeps_only_with_empty_ok(ctest_t *test) {

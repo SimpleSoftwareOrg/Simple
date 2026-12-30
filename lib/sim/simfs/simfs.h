@@ -150,11 +150,12 @@ typedef struct simfs_fault_t {
  * or data_cap is above SIMFS_MAX_IO. Pure. */
 __attribute__((warn_unused_result)) size_t simfs_storage_bytes(uint32_t nfiles, size_t data_cap);
 
-/* Makes `fs` an empty, fault-free directory over storage[0..bytes). Fresh counters (0). Returns false, and
- * leaves `fs` as it was, when fs or storage is NULL, storage is not 16-aligned, bytes is below
- * simfs_storage_bytes(nfiles, data_cap), or that is 0. Calling it again on a live simfs_t starts over (all
- * files and faults are dropped). The previous contents of storage are irrelevant. */
-__attribute__((warn_unused_result)) bool simfs_init(simfs_t *fs, void *storage, size_t bytes, uint32_t nfiles, size_t data_cap);
+typedef struct simfs_storage {
+    void *data;
+    size_t bytes;
+} simfs_storage;
+
+__attribute__((warn_unused_result)) bool simfs_init(simfs_t *fs, simfs_storage storage, uint32_t nfiles, size_t data_cap);
 
 /* The kfs table over `fs`: ops is a static const table with every entry non-NULL, ctx is `fs`. The result
  * stays valid as long as `fs` is. fs == NULL gives a table with ctx NULL (every call E_ARG). */

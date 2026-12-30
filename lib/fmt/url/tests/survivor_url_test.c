@@ -43,7 +43,7 @@ static void t_octets(ctest_t *t) {
     CHECK(t, !hv("1.2.c.4")); /* numeric last label: must be a strict quad */
 }
 
-static void t_labels(ctest_t *t) {
+static void check_label_lengths(ctest_t *t) {
     char h[300];
     size_t n;
     memset(h, 'a', 63);
@@ -60,7 +60,6 @@ static void t_labels(ctest_t *t) {
     memset(h + 64, 'b', 64);
     h[128] = 0;
     CHECK(t, !hv(h));
-    /* labels of 63 + dots: total length around 253 */
     for (n = 0; n < 4; n++) {
         memset(h + n * 64, 'c', 63);
         h[n * 64 + 63] = '.';
@@ -73,36 +72,26 @@ static void t_labels(ctest_t *t) {
     h[253] = 'c';
     h[254] = 0;
     CHECK(t, !hv(h));
-    CHECK(t, !hv(""));
-    CHECK(t, hv("a"));
-    CHECK(t, hv("a-b"));
-    CHECK(t, hv("a--b"));
-    CHECK(t, !hv("-a"));
-    CHECK(t, !hv("a-"));
-    CHECK(t, !hv("a.-b"));
-    CHECK(t, !hv("a-.b"));
-    CHECK(t, !hv("a.b-"));
-    CHECK(t, !hv("-"));
-    CHECK(t, !hv("a_b"));
-    CHECK(t, !hv("a b"));
-    CHECK(t, !hv("a/b"));
-    CHECK(t, !hv("a:b"));
-    CHECK(t, hv("0"
-                "a"));
-    CHECK(t, hv("9a"));
-    CHECK(t, hv("Z"));
-    CHECK(t, hv("z9"));
-    CHECK(t, !hv("a@"));
-    CHECK(t, !hv("a["));
-    CHECK(t, !hv("a`"));
-    CHECK(t, !hv("a{"));
-    CHECK(t, !hv("a/"));
-    CHECK(t, !hv("a:"));
-    CHECK(t, !hv("a\x80"));
-    CHECK(t, !hv("a,b"));
-    CHECK(t, !hv("a+b"));
+}
+
+static void check_label_cases(ctest_t *t) {
+    static const char *const good[] = {"a", "a-b", "a--b", "0a", "9a", "Z", "z9"};
+    static const char *const bad[] = {"", "-a", "a-", "a.-b", "a-.b", "a.b-", "-", "a_b", "a b",
+                                      "a/b", "a:b", "a@", "a[", "a`", "a{", "a/", "a:", "a\x80",
+                                      "a,b", "a+b"};
+    for (size_t i = 0; i < sizeof good / sizeof good[0]; i++) {
+        CHECK(t, hv(good[i]));
+    }
+    for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) {
+        CHECK(t, !hv(bad[i]));
+    }
     CHECK(t, !http_host_valid((core_str_t){NULL, 3}));
     CHECK(t, !http_host_valid((core_str_t){NULL, 0}));
+}
+
+static void t_labels(ctest_t *t) {
+    check_label_lengths(t);
+    check_label_cases(t);
 }
 
 static void t_scheme(ctest_t *t) {
@@ -136,10 +125,9 @@ static void t_scheme(ctest_t *t) {
     split_is(t, "https://h/\x01", HTTP_E_URL);
 }
 
-static void t_bytes_and_length(ctest_t *t) {
+static void check_url_byte_table(ctest_t *t) {
     char u[16];
-    int c;
-    for (c = 1; c < 256; c++) {
+    for (int32_t c = 1; c < 256; c++) {
         bool bad = c <= 0x20 || c >= 0x7f || c == '\\';
         snprintf(u, sizeof u, "https://h/a%cb", c);
         u[11] = (char)c;
@@ -148,6 +136,9 @@ static void t_bytes_and_length(ctest_t *t) {
         u[10] = (char)c;
         split_is(t, u, bad ? HTTP_E_URL : HTTP_OK);
     }
+}
+
+static void check_url_length_bounds(ctest_t *t) {
     memset(g_big, 'a', sizeof g_big);
     memcpy(g_big, "https://h/", 10);
     g_big[HTTP_MAX_URL] = 0;
@@ -157,17 +148,20 @@ static void t_bytes_and_length(ctest_t *t) {
     split_is(t, g_big, HTTP_E_URL);
     g_big[HTTP_MAX_URL - 1] = 0;
     split_is(t, g_big, HTTP_OK);
-    /* the byte check also covers the last byte */
     memset(g_big, 'a', sizeof g_big);
     memcpy(g_big, "https://h/", 10);
     g_big[HTTP_MAX_URL - 1] = ' ';
     g_big[HTTP_MAX_URL] = 0;
     split_is(t, g_big, HTTP_E_URL);
-    /* length is checked before the authority: oversize with a bad host is still E_URL, scheme first */
     memset(g_big, 'a', sizeof g_big);
     memcpy(g_big, "http://h/", 9);
     g_big[HTTP_MAX_URL + 1] = 0;
     split_is(t, g_big, HTTP_E_SCHEME);
+}
+
+static void t_bytes_and_length(ctest_t *t) {
+    check_url_byte_table(t);
+    check_url_length_bounds(t);
 }
 
 static void t_a_url_of_8192_bytes_is_split_and_8193_bytes_is_refused(ctest_t *t) {
@@ -181,37 +175,27 @@ static void t_a_url_of_8192_bytes_is_split_and_8193_bytes_is_refused(ctest_t *t)
 }
 
 static void t_ports(ctest_t *t) {
+    static const struct {
+        const char *url;
+        uint16_t port;
+    } good[] = {
+        {"https://h:1/", 1}, {"https://h:9/", 9}, {"https://h:10/", 10}, {"https://h:65535/", 65535},
+        {"https://h/x:1", 443}, {"https://h/a@b", 443}, {"https://h/a[b", 443}
+    };
+    static const char *const bad[] = {
+        "https://h:99999/", "https://h:65536/", "https://h:65540/", "https://h:70000/", "https://h:123456/",
+        "https://h:0/", "https://h:01/", "https://h:/", "https://h:1a/", "https://h:a1/", "https://h:1:2/",
+        "https://h:/x:1", "https://:80/", "https://h:80?x:1", "https://u@h/", "https://h:80@h/",
+        "https://[::1]/", "https://h[/"
+    };
     http_url_t u;
-    CHECK_EQ_I64(t, http_url_split(LIT("https://h:1/"), &u), HTTP_OK);
-    CHECK_EQ_U64(t, u.port, 1);
-    CHECK_EQ_I64(t, http_url_split(LIT("https://h:9/"), &u), HTTP_OK);
-    CHECK_EQ_U64(t, u.port, 9);
-    CHECK_EQ_I64(t, http_url_split(LIT("https://h:10/"), &u), HTTP_OK);
-    CHECK_EQ_U64(t, u.port, 10);
-    CHECK_EQ_I64(t, http_url_split(LIT("https://h:65535/"), &u), HTTP_OK);
-    CHECK_EQ_U64(t, u.port, 65535);
-    CHECK_EQ_I64(t, http_url_split(LIT("https://h:99999/"), &u), HTTP_E_URL);
-    CHECK_EQ_I64(t, http_url_split(LIT("https://h:65536/"), &u), HTTP_E_URL);
-    CHECK_EQ_I64(t, http_url_split(LIT("https://h:65540/"), &u), HTTP_E_URL);
-    CHECK_EQ_I64(t, http_url_split(LIT("https://h:70000/"), &u), HTTP_E_URL);
-    CHECK_EQ_I64(t, http_url_split(LIT("https://h:123456/"), &u), HTTP_E_URL);
-    CHECK_EQ_I64(t, http_url_split(LIT("https://h:0/"), &u), HTTP_E_URL);
-    CHECK_EQ_I64(t, http_url_split(LIT("https://h:01/"), &u), HTTP_E_URL);
-    CHECK_EQ_I64(t, http_url_split(LIT("https://h:/"), &u), HTTP_E_URL);
-    CHECK_EQ_I64(t, http_url_split(LIT("https://h:1a/"), &u), HTTP_E_URL);
-    CHECK_EQ_I64(t, http_url_split(LIT("https://h:a1/"), &u), HTTP_E_URL);
-    CHECK_EQ_I64(t, http_url_split(LIT("https://h:1:2/"), &u), HTTP_E_URL);
-    CHECK_EQ_I64(t, http_url_split(LIT("https://h:/x:1"), &u), HTTP_E_URL);
-    CHECK_EQ_I64(t, http_url_split(LIT("https://:80/"), &u), HTTP_E_URL);
-    CHECK_EQ_I64(t, http_url_split(LIT("https://h:80?x:1"), &u), HTTP_E_URL);
-    CHECK_EQ_I64(t, http_url_split(LIT("https://h/x:1"), &u), HTTP_OK);
-    CHECK_EQ_U64(t, u.port, 443);
-    CHECK_EQ_I64(t, http_url_split(LIT("https://h/a@b"), &u), HTTP_OK);
-    CHECK_EQ_I64(t, http_url_split(LIT("https://h/a[b"), &u), HTTP_OK);
-    CHECK_EQ_I64(t, http_url_split(LIT("https://u@h/"), &u), HTTP_E_URL);
-    CHECK_EQ_I64(t, http_url_split(LIT("https://h:80@h/"), &u), HTTP_E_URL);
-    CHECK_EQ_I64(t, http_url_split(LIT("https://[::1]/"), &u), HTTP_E_URL);
-    CHECK_EQ_I64(t, http_url_split(LIT("https://h[/"), &u), HTTP_E_URL);
+    for (size_t i = 0; i < sizeof good / sizeof good[0]; i++) {
+        CHECK_EQ_I64(t, http_url_split(core_str_from_cstr(good[i].url), &u), HTTP_OK);
+        CHECK_EQ_U64(t, u.port, good[i].port);
+    }
+    for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) {
+        split_is(t, bad[i], HTTP_E_URL);
+    }
 }
 
 CTEST_SUITE("http_survivor_url",

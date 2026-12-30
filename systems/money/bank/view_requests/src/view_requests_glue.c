@@ -53,13 +53,16 @@ const money_invoices_slice *view_requests_read_invoices(const ev_view *view) {
 }
 
 const money_venue_venue *view_requests_read_venue(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(money_venue_venue));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(money_venue_venue));
 }
 
 const wallet_book *view_requests_read_wallet(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(wallet_book));
+    enum { row = 3 };
+    return ev_view_state(view, row, sizeof(wallet_book));
 }
 
 const payreq_reasons *view_requests_read_reasons(const ev_view *view) {
-    return ev_view_state(view, 4, sizeof(payreq_reasons));
+    enum { row = 4 };
+    return ev_view_state(view, row, sizeof(payreq_reasons));
 }

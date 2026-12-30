@@ -21,7 +21,7 @@ typedef struct bench_fact {
 __attribute__((warn_unused_result)) bool cal_bench_open(void);
 __attribute__((warn_unused_result)) evtest_kit *cal_bench_kit(void);
 __attribute__((warn_unused_result)) const venue_calendar_calendar *bench_calendar(void);
-__attribute__((warn_unused_result)) const venue_calendar_content *bench_content(void);
+__attribute__((warn_unused_result)) const venue_calendar_content *cal_bench_content(void);
 __attribute__((warn_unused_result)) bool cal_bench_preset_content(const venue_calendar_content *content);
 void cal_bench_refusing(bool value);
 void cal_bench_set_time(int64_t time_us);
@@ -64,7 +64,7 @@ __attribute__((warn_unused_result)) evtest_rc bench_drop_series(uint32_t number)
 __attribute__((warn_unused_result)) evtest_rc bench_event_gap(uint32_t after, uint32_t before, uint8_t bounds);
 __attribute__((warn_unused_result)) evtest_rc bench_series_gap(uint32_t after, uint32_t before, uint8_t bounds);
 
-__attribute__((warn_unused_result)) uint32_t bench_outputs(void);
+__attribute__((warn_unused_result)) uint32_t cal_bench_outputs(void);
 __attribute__((warn_unused_result)) uint16_t cal_bench_kind(uint32_t index);
 __attribute__((warn_unused_result)) int64_t cal_bench_time(uint32_t index);
 __attribute__((warn_unused_result)) uint64_t bench_cause(uint32_t index);

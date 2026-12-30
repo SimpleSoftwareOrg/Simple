@@ -52,6 +52,19 @@ static void put_mirror(const books_fiscal_device_set *record) {
     devices_model_u64(record->pos_register);
 }
 
+static void put_device_codes(const books_fiscal_device_set *record) {
+    devices_model_put(" | serial ");
+    devices_model_put_bytes(record->serial, model_held(record->serial_len, 16));
+    devices_model_put(" | memory ");
+    if (record->memory_len == 0u) devices_model_put("none");
+    if (record->memory_len != 0u) devices_model_put_bytes(record->memory, model_held(record->memory_len, 16));
+    devices_model_put(" | in use ");
+    devices_model_date(record->from_day);
+    devices_model_put(" to ");
+    if (record->to_day == 0) devices_model_put("now");
+    if (record->to_day != 0) devices_model_date(record->to_day);
+}
+
 void model_device_line(const model_state *state, uint8_t device) {
     const books_fiscal_device_set *record = fiscal_device(state->fiscal, device);
     if (record == NULL) return;
@@ -65,16 +78,7 @@ void model_device_line(const model_state *state, uint8_t device) {
     devices_model_put(model_register(record->register_kind));
     devices_model_put(" | ");
     put_mirror(record);
-    devices_model_put(" | serial ");
-    devices_model_put_bytes(record->serial, model_held(record->serial_len, 16));
-    devices_model_put(" | memory ");
-    if (record->memory_len == 0u) devices_model_put("none");
-    if (record->memory_len != 0u) devices_model_put_bytes(record->memory, model_held(record->memory_len, 16));
-    devices_model_put(" | in use ");
-    devices_model_date(record->from_day);
-    devices_model_put(" to ");
-    if (record->to_day == 0) devices_model_put("now");
-    if (record->to_day != 0) devices_model_date(record->to_day);
+    put_device_codes(record);
 }
 
 static unsigned ones_in(unsigned value) {

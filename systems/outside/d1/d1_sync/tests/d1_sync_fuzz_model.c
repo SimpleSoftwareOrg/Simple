@@ -82,6 +82,18 @@ static bool first_page(uint8_t stream, const uint8_t arg[D1_ARG_BYTES]) {
     return page.page == 0;
 }
 
+static void start_stream(uint8_t stream, const d1_started *started, const d1_arg_changed *changed) {
+    if (first_page(stream, started->arg)) {
+        expected.stream[stream].pages = 0;
+        expected.stream[stream].skipped = 0;
+        expected.stream[stream].going = stream == D1_SYNC_STREAM_RESV_CHANGED && changed->from_ms == 0
+                                            ? D1_SYNC_GOING_WHOLE_TABLE : D1_SYNC_GOING_PAGES;
+    } else if (expected.stream[stream].going == D1_SYNC_GOING_NO) {
+        expected.stream[stream].going = D1_SYNC_GOING_PAGES;
+    }
+    memcpy(expected.stream[stream].next, started->arg, sizeof expected.stream[stream].next);
+}
+
 static void start_model(const d1_started *started) {
     uint8_t stream = fuzz_stream_of(started->operation);
     d1_arg_changed changed;
@@ -95,15 +107,7 @@ static void start_model(const d1_started *started) {
         fuzz_set(&expected, D1_SYNC_COUNT_PUSH, 0);
         return;
     }
-    if (first_page(stream, started->arg)) {
-        expected.stream[stream].pages = 0;
-        expected.stream[stream].skipped = 0;
-        expected.stream[stream].going = stream == D1_SYNC_STREAM_RESV_CHANGED && changed.from_ms == 0
-                                            ? D1_SYNC_GOING_WHOLE_TABLE : D1_SYNC_GOING_PAGES;
-    } else if (expected.stream[stream].going == D1_SYNC_GOING_NO) {
-        expected.stream[stream].going = D1_SYNC_GOING_PAGES;
-    }
-    memcpy(expected.stream[stream].next, started->arg, sizeof expected.stream[stream].next);
+    start_stream(stream, started, &changed);
 }
 
 static bool started_holds(const d1_sync_sync *before, const d1_sync_sync *after, const unsigned char *payload) {

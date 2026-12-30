@@ -32,7 +32,7 @@ static void check_refused(ctest_t *test, uint16_t command, uint32_t other) {
 }
 
 static void t_a_put_item_with_a_reserved_word_set_is_bad_command(ctest_t *test) {
-    pos_put_item put = bench_item(BENCH_GIN, 0, 650, BENCH_HOT);
+    pos_put_item put = items_bench_item(BENCH_GIN, 0, 650, BENCH_HOT);
     start();
     run(POS_PUT_ITEM, &put, sizeof put, &menu);
     CHECK_EQ_U64(test, sink.commits, 0);
@@ -77,7 +77,7 @@ static bool short_put_is_refused(const pos_put_item *put) {
 }
 
 static void t_null_arguments_facts_and_wrong_versions_yield_nothing(ctest_t *test) {
-    pos_put_item put = bench_item(BENCH_LEMONADE, 0, 400, BENCH_HOT);
+    pos_put_item put = items_bench_item(BENCH_LEMONADE, 0, 400, BENCH_HOT);
     pos_pull_complete done = {.last_pos_id = 0, .count = 1};
     pos_key gone = {.key = 1};
     start();

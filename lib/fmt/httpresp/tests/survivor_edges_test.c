@@ -136,70 +136,97 @@ static void t_header_first_byte(ctest_t *t) {
 }
 
 /* ---- request writer ---- */
-static void t_request_args_and_chars(ctest_t *t) {
-    core_buf_t b;
+static bool version_byte_ok(int c) {
+    if ((c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) {
+        return true;
+    }
+    return c == '.' || c == '_' || c == '+' || c == '-';
+}
+
+static void check_request_null_args(ctest_t *t, core_buf_t *b) {
     http_url_t u;
-    char v[2];
-    int c;
     (void)http_url_split(LIT("https://h/p"), &u);
-    (void)core_buf_init(&b, g_store, sizeof g_store);
-    CHECK_EQ_I64(t, http_request_write(&b, &u, LIT("simple-test"), (core_str_t){NULL, 0}), HTTP_E_INVALID);
-    CHECK_EQ_I64(t, http_request_write(&b, &u, LIT("simple-test"), (core_str_t){NULL, 1}), HTTP_E_ARG);
+    (void)core_buf_init(b, g_store, sizeof g_store);
+    CHECK_EQ_I64(t, http_request_write(b, &u, LIT("simple-test"), (core_str_t){NULL, 0}), HTTP_E_INVALID);
+    CHECK_EQ_I64(t, http_request_write(b, &u, LIT("simple-test"), (core_str_t){NULL, 1}), HTTP_E_ARG);
     u.host = (core_str_t){NULL, 0};
-    CHECK_EQ_I64(t, http_request_write(&b, &u, LIT("simple-test"), LIT("1")), HTTP_E_INVALID);
+    CHECK_EQ_I64(t, http_request_write(b, &u, LIT("simple-test"), LIT("1")), HTTP_E_INVALID);
     u.host = (core_str_t){NULL, 1};
-    CHECK_EQ_I64(t, http_request_write(&b, &u, LIT("simple-test"), LIT("1")), HTTP_E_ARG);
+    CHECK_EQ_I64(t, http_request_write(b, &u, LIT("simple-test"), LIT("1")), HTTP_E_ARG);
     (void)http_url_split(LIT("https://h/p"), &u);
     u.target = (core_str_t){NULL, 0};
-    CHECK_EQ_I64(t, http_request_write(&b, &u, LIT("simple-test"), LIT("1")), HTTP_E_INVALID);
+    CHECK_EQ_I64(t, http_request_write(b, &u, LIT("simple-test"), LIT("1")), HTTP_E_INVALID);
     u.target = (core_str_t){NULL, 1};
-    CHECK_EQ_I64(t, http_request_write(&b, &u, LIT("simple-test"), LIT("1")), HTTP_E_ARG);
-    CHECK_EQ_U64(t, core_buf_len(&b), 0);
-    /* every version byte class, and its neighbours */
+    CHECK_EQ_I64(t, http_request_write(b, &u, LIT("simple-test"), LIT("1")), HTTP_E_ARG);
+    CHECK_EQ_U64(t, core_buf_len(b), 0);
+}
+
+static void check_request_version_chars(ctest_t *t, core_buf_t *b) {
+    http_url_t u;
+    char v[2] = {0, 0};
+    int c;
     for (c = 1; c < 256; c++) {
-        bool ok = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '.' || c == '_' ||
-                  c == '+' || c == '-';
+        bool ok = version_byte_ok(c);
         v[0] = (char)c;
-        v[1] = 0;
         (void)http_url_split(LIT("https://h/p"), &u);
-        (void)core_buf_init(&b, g_store, sizeof g_store);
-        CHECK_EQ_I64(t, http_request_write(&b, &u, LIT("simple-test"), (core_str_t){v, 1}), ok ? HTTP_OK : HTTP_E_INVALID);
-        CHECK_EQ_U64(t, core_buf_len(&b) == 0, ok ? 0 : 1);
-    }
-    /* every target byte, in the first position after the slash and in the last */
-    {
-        char tg[4] = {'/', 'a', 'a', 0};
-        for (c = 1; c < 256; c++) {
-            bool ok = c >= 0x21 && c <= 0x7e;
-            tg[1] = (char)c;
-            u.target = (core_str_t){tg, 2};
-            (void)core_buf_init(&b, g_store, sizeof g_store);
-            CHECK_EQ_I64(t, http_request_write(&b, &u, LIT("simple-test"), LIT("1")), ok ? HTTP_OK : HTTP_E_INVALID);
-            u.target = (core_str_t){tg, 3};
-            (void)core_buf_init(&b, g_store, sizeof g_store);
-            CHECK_EQ_I64(t, http_request_write(&b, &u, LIT("simple-test"), LIT("1")), ok ? HTTP_OK : HTTP_E_INVALID);
-        }
+        (void)core_buf_init(b, g_store, sizeof g_store);
+        CHECK_EQ_I64(t, http_request_write(b, &u, LIT("simple-test"), (core_str_t){v, 1}), ok ? HTTP_OK : HTTP_E_INVALID);
+        CHECK_EQ_U64(t, core_buf_len(b) == 0, ok ? 0 : 1);
     }
 }
 
-/* ---- host: hex spellings and slice boundaries ---- */
+static void check_request_target_chars(ctest_t *t, core_buf_t *b) {
+    http_url_t u;
+    char tg[4] = {'/', 'a', 'a', 0};
+    int c;
+    (void)http_url_split(LIT("https://h/p"), &u);
+    for (c = 1; c < 256; c++) {
+        bool ok = c >= 0x21 && c <= 0x7e;
+        tg[1] = (char)c;
+        u.target = (core_str_t){tg, 2};
+        (void)core_buf_init(b, g_store, sizeof g_store);
+        CHECK_EQ_I64(t, http_request_write(b, &u, LIT("simple-test"), LIT("1")), ok ? HTTP_OK : HTTP_E_INVALID);
+        u.target = (core_str_t){tg, 3};
+        (void)core_buf_init(b, g_store, sizeof g_store);
+        CHECK_EQ_I64(t, http_request_write(b, &u, LIT("simple-test"), LIT("1")), ok ? HTTP_OK : HTTP_E_INVALID);
+    }
+}
+
+static void t_request_args_and_chars(ctest_t *t) {
+    core_buf_t b;
+    check_request_null_args(t, &b);
+    check_request_version_chars(t, &b);
+    check_request_target_chars(t, &b);
+}
+
+typedef struct host_case_t {
+    core_str_t host;
+    bool ok;
+} host_case_t;
+
+static const host_case_t k_host_cases[] = {
+    {{"a.0xa", 5}, false},
+    {{"a.0xA", 5}, false},
+    {{"a.0xf", 5}, false},
+    {{"a.0xF", 5}, false},
+    {{"a.0x0", 5}, false},
+    {{"a.0x9", 5}, false},
+    {{"a.0xaF09", 8}, false},
+    {{"a.0xg", 5}, true},
+    {{"a.0x/", 5}, false},
+    {{"abc.def", 3}, true},
+    {{"abc.", 3}, true},
+    {{"a.b.c", 3}, true},
+    {{"ab.-", 2}, true},
+    {{"1.2.3.4.5", 7}, true},
+    {{"1.2.3.4.5", 9}, false},
+};
+
 static void t_host_hex_and_slices(ctest_t *t) {
-    CHECK(t, !http_host_valid(LIT("a.0xa")));
-    CHECK(t, !http_host_valid(LIT("a.0xA")));
-    CHECK(t, !http_host_valid(LIT("a.0xf")));
-    CHECK(t, !http_host_valid(LIT("a.0xF")));
-    CHECK(t, !http_host_valid(LIT("a.0x0")));
-    CHECK(t, !http_host_valid(LIT("a.0x9")));
-    CHECK(t, !http_host_valid(LIT("a.0xaF09")));
-    CHECK(t, http_host_valid(LIT("a.0xg")));
-    CHECK(t, !http_host_valid(LIT("a.0x/")));
-    /* the host is the slice, whatever follows it in memory */
-    CHECK(t, http_host_valid((core_str_t){"abc.def", 3}));
-    CHECK(t, http_host_valid((core_str_t){"abc.", 3}));
-    CHECK(t, http_host_valid((core_str_t){"a.b.c", 3}));
-    CHECK(t, http_host_valid((core_str_t){"ab.-", 2}));
-    CHECK(t, http_host_valid((core_str_t){"1.2.3.4.5", 7}));
-    CHECK(t, !http_host_valid((core_str_t){"1.2.3.4.5", 9}));
+    size_t i;
+    for (i = 0; i < sizeof k_host_cases / sizeof k_host_cases[0]; i++) {
+        CHECK_EQ_I64(t, http_host_valid(k_host_cases[i].host), k_host_cases[i].ok);
+    }
 }
 
 /* ---- url_split: slice boundaries ---- */

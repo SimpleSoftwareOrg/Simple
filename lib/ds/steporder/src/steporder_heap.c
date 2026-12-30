@@ -4,6 +4,8 @@
 #include "lib/ds/steporder/src/steporder_internal.h"
 #include "lib/ds/steporder/steporder.h"
 
+enum { HEAP_ARITY = 2 };
+
 static bool goes_first(const steporder *order, uint32_t step, uint32_t other) {
     const steporder_row *left = steporder_row_at(order, step);
     const steporder_row *right = steporder_row_at(order, other);
@@ -15,16 +17,16 @@ static bool goes_first(const steporder *order, uint32_t step, uint32_t other) {
 static void rise(steporder *order, uint32_t place) {
     uint32_t *heap = order->memory.heap;
     uint32_t step = heap[place];
-    while (place != 0 && goes_first(order, step, heap[(place - 1u) / 2u])) {
-        heap[place] = heap[(place - 1u) / 2u];
-        place = (place - 1u) / 2u;
+    while (place != 0 && goes_first(order, step, heap[(place - 1u) / HEAP_ARITY])) {
+        heap[place] = heap[(place - 1u) / HEAP_ARITY];
+        place = (place - 1u) / HEAP_ARITY;
     }
     heap[place] = step;
 }
 
 static uint32_t first_child(const steporder *order, uint32_t place) {
     const uint32_t *heap = order->memory.heap;
-    uint32_t child = 2u * place + 1u;
+    uint32_t child = HEAP_ARITY * place + 1u;
     if (child + 1u < order->ready && goes_first(order, heap[child + 1u], heap[child])) return child + 1u;
     return child;
 }

@@ -73,7 +73,8 @@ static bool verbatim_stands(const char *part) {
     static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char bytes[VERBATIM_ARENA_BYTES];
     core_arena_t arena;
     const json_value_t *value = NULL;
-    if (!core_arena_init(&arena, bytes, sizeof bytes) || json_parse(&arena, core_str_from_cstr(part), NULL, &value, NULL) != JSON_OK) return false;
+    if (!core_arena_init(&arena, bytes, sizeof bytes) ||
+        json_parse(&arena, core_str_from_cstr(part), NULL, (json_output_t){&value, NULL}) != JSON_OK) return false;
     return screendoc_text_stands(value);
 }
 

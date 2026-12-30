@@ -18,7 +18,7 @@ static posix_fs_t against_state;
 
 static usage_against_rc run_in(const char *directory) {
     usage_against_rc result;
-    if (posix_fs_open(&against_state, &posix_fs_sys_libc, NULL, directory, USAGE_AGAINST_STATE_MODE) != PORTS_KFS_OK) {
+    if (posix_fs_open(&against_state, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){directory, USAGE_AGAINST_STATE_MODE}) != PORTS_KFS_OK) {
         return USAGE_AGAINST_OUTPUT_FAILED;
     }
     against_now.state = posix_fs_port(&against_state);

@@ -69,7 +69,7 @@ bool mockup_read_about(mockup_set *set, mockup_work *work, core_str_t text) {
     work->file = mockup_str("about.json");
     work->part = about_none;
     if (!core_arena_init(&work->room->arena, work->room->bytes, sizeof work->room->bytes)) return false;
-    if (json_parse(&work->room->arena, text, &limits, &json, NULL) != JSON_OK || json_type(json) != JSON_OBJECT) {
+    if (json_parse(&work->room->arena, text, &limits, (json_output_t){&json, NULL}) != JSON_OK || json_type(json) != JSON_OBJECT) {
         return mockup_refuse(work, about_none, "is not one JSON object of at most 16384 bytes");
     }
     if (!about_copy(set->title, MOCKUP_TITLE_MAX, mockup_member(json, "title"))) {

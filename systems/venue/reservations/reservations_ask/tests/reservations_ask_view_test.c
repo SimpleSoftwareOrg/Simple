@@ -21,8 +21,8 @@ static const char late_book[] = "{\"event_id\":\"6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3
 static bool answer_of(uint16_t tool, const char *arguments, answer_seen *seen) {
     const unsigned char *payload = NULL;
     uint32_t bytes = 0;
-    if (ask_bench_ask(tool, arguments) != EVTEST_OK || ask_bench_outputs() != 1u) return false;
-    if (ask_bench_output_kind(0) != RESERVATIONS_ANSWERED || !ask_bench_output_payload(0, &payload, &bytes)) return false;
+    if (ask_bench_ask(tool, arguments) != EVTEST_OK || reservations_ask_bench_outputs() != 1u) return false;
+    if (reservations_ask_bench_output_kind(0) != RESERVATIONS_ANSWERED || !ask_bench_output_payload(0, &payload, &bytes)) return false;
     if (bytes < RESERVATIONS_ANSWERED_BYTES) return false;
     memcpy(&seen->fixed, payload, sizeof seen->fixed);
     seen->text = payload + RESERVATIONS_ANSWERED_BYTES;

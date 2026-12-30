@@ -128,7 +128,7 @@ static const json_value_t *said_extra_render(ctest_t *test, const posting_view_b
     CHECK(test, json_w_init(&said_extra_writer, &out));
     CHECK(test, rows_data_write(data, place, &words, &said_extra_writer));
     (void)core_arena_init(arena, said_extra_arena_mem, sizeof said_extra_arena_mem);
-    CHECK_EQ_I64(test, json_parse(arena, core_buf_str(&out), NULL, &root, NULL), JSON_OK);
+    CHECK_EQ_I64(test, json_parse(arena, core_buf_str(&out), NULL, (json_output_t){&root, NULL}), JSON_OK);
     return root;
 }
 

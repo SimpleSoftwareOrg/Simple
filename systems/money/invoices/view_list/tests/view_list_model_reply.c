@@ -25,32 +25,40 @@ static void get_heading(model_text *text, const model_world *world, uint32_t inv
     view_list_model_put(text, ".\n");
 }
 
-static void get_file(model_text *text, const model_world *world, uint32_t invoice) {
-    const money_invoices_record *record = money_invoices_record_of(world->invoices, invoice);
-    core_str_t drive = model_slot_text(world, invoice, 18);
-    view_list_model_put(text, "File: ");
-    model_put_or(text, model_slot_text(world, invoice, 17), model_missing_text(world, invoice, 17), "(incomplete)");
+static void put_drive_link(model_text *text, core_str_t drive) {
     view_list_model_put(text, " | Drive file ");
     if (drive.len == 0) {
         view_list_model_put(text, "(incomplete)");
-    } else {
-        view_list_model_put_str(text, drive);
-        view_list_model_put(text, " (https://drive.google.com/file/d/");
-        view_list_model_put_str(text, drive);
-        view_list_model_put(text, "/view)");
+        return;
     }
-    view_list_model_put(text, " | ");
-    view_list_model_put(text, record->mime >= 1 && record->mime <= 5 ? mime_words[record->mime] : "");
-    view_list_model_put(text, " | ");
-    model_put_u64(text, record->size);
-    view_list_model_put(text, " bytes | md5 ");
-    model_put_hex(text, record->checksum, 16);
+    view_list_model_put_str(text, drive);
+    view_list_model_put(text, " (https://drive.google.com/file/d/");
+    view_list_model_put_str(text, drive);
+    view_list_model_put(text, "/view)");
+}
+
+static void put_file_times(model_text *text, const money_invoices_record *record) {
     view_list_model_put(text, " | modified ");
     if (record->modified_utc > 0) model_put_time(text, record->modified_utc);
     if (record->modified_utc <= 0) view_list_model_put(text, "unknown");
     view_list_model_put(text, " | found ");
     model_put_time(text, record->seen_utc);
     view_list_model_put(text, "\n");
+}
+
+static void get_file(model_text *text, const model_world *world, uint32_t invoice) {
+    const money_invoices_record *record = money_invoices_record_of(world->invoices, invoice);
+    core_str_t drive = model_slot_text(world, invoice, 18);
+    view_list_model_put(text, "File: ");
+    model_put_or(text, model_slot_text(world, invoice, 17), model_missing_text(world, invoice, 17), "(incomplete)");
+    put_drive_link(text, drive);
+    view_list_model_put(text, " | ");
+    view_list_model_put(text, record->mime >= 1 && record->mime <= 5 ? mime_words[record->mime] : "");
+    view_list_model_put(text, " | ");
+    model_put_u64(text, record->size);
+    view_list_model_put(text, " bytes | md5 ");
+    model_put_hex(text, record->checksum, 16);
+    put_file_times(text, record);
 }
 
 static void get_reading(model_text *text, const model_world *world, uint32_t invoice) {

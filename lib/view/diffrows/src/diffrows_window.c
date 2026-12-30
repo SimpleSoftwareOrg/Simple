@@ -7,11 +7,13 @@
 #include "lib/view/diffrows/diffrows.h"
 #include "lib/view/diffrows/src/diffrows_internal.h"
 
+enum { SEARCH_HALVES = 2 };
+
 static uint32_t span_of(const diffrows *rows, uint32_t row) {
     uint32_t low = 0;
     uint32_t high = rows->span_count;
     while (high - low > 1u) {
-        uint32_t middle = low + (high - low) / 2u;
+        uint32_t middle = low + (high - low) / SEARCH_HALVES;
         if (rows->spans[middle].first_row <= row) {
             low = middle;
         } else {

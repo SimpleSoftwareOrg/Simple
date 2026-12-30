@@ -138,10 +138,7 @@ static bool mark_spans(const endpoints_text *spans, uint8_t count, uint32_t used
     return true;
 }
 
-static bool mark_menu(const endpoints_menu *menu, uint32_t used) {
-    endpoints_text spans[5] = {menu->server.name, menu->server.version, menu->server.instructions,
-                               menu->server.service_email, menu->server.service_name};
-    bool sound = mark_spans(spans, 5, used);
+static bool mark_tools_and_families(const endpoints_menu *menu, uint32_t used, bool sound) {
     for (uint16_t slot = 0; slot < ENDPOINTS_TOOLS_MAX && sound; slot++) {
         const endpoints_tool *tool = &menu->tools[slot];
         endpoints_text tool_spans[4] = {tool->name, tool->title, tool->description, tool->schema};
@@ -152,6 +149,13 @@ static bool mark_menu(const endpoints_menu *menu, uint32_t used) {
         endpoints_text family_spans[3] = {family->name, family->title, family->summary};
         sound = mark_spans(family_spans, 3, used);
     }
+    return sound;
+}
+
+static bool mark_menu(const endpoints_menu *menu, uint32_t used) {
+    endpoints_text spans[5] = {menu->server.name, menu->server.version, menu->server.instructions,
+                               menu->server.service_email, menu->server.service_name};
+    bool sound = mark_tools_and_families(menu, used, mark_spans(spans, 5, used));
     for (uint16_t slot = 0; slot < ENDPOINTS_ACTIONS_MAX && sound; slot++) {
         const endpoints_action *action = &menu->actions[slot];
         endpoints_text action_spans[4] = {action->family, action->name, action->summary, action->tool};

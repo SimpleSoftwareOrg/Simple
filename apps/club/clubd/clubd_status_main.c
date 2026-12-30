@@ -9,7 +9,7 @@
 #include "apps/club/clubd/clubd_states.h"
 #include "apps/club/clubd/clubd_status.h"
 
-enum { DIRECTORY_MODE = 0700 };
+enum { DIRECTORY_MODE = 0700, STATUS_ARG_COUNT = 4, STATUS_ARG_FLAG = 2, STATUS_ARG_DIR = 3 };
 
 const char clubd_status_usage[] = "usage: clubd status --dir D";
 
@@ -79,7 +79,7 @@ posix_fs_sys_t clubd_status_table(void) {
 }
 
 static bool usage_valid(int32_t count, char **words) {
-    return count == 4 && strcmp(words[2], "--dir") == 0 && words[3][0] != '\0';
+    return count == STATUS_ARG_COUNT && strcmp(words[STATUS_ARG_FLAG], "--dir") == 0 && words[STATUS_ARG_DIR][0] != '\0';
 }
 
 static void say_error(const char *command, const char *problem) {
@@ -109,7 +109,7 @@ int32_t clubd_read(const clubd_read_command *command, int32_t count, char **word
         return CLUBD_STATUS_USAGE;
     }
     table = clubd_status_table();
-    if (posix_fs_open(&status_directory, &table, NULL, words[3], DIRECTORY_MODE) != PORTS_KFS_OK) {
+    if (posix_fs_open(&status_directory, &table, NULL, (posix_fs_dir_t){words[STATUS_ARG_DIR], DIRECTORY_MODE}) != PORTS_KFS_OK) {
         say_error(command->title, ": cannot open the data directory");
         return CLUBD_STATUS_FAILED;
     }

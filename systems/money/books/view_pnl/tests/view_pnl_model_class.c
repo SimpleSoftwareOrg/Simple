@@ -11,17 +11,21 @@ static bool mine(const model_state *state, uint32_t invoice, core_str_t eik) {
     return record != NULL && money_invoices_state_of(state->invoices, invoice) == INVOICES_READ && eik_of(record, eik);
 }
 
-static void put_supplier(const model_state *state, model_text *out, core_str_t eik) {
+static uint32_t latest_supplier_invoice(const model_state *state, core_str_t eik) {
     uint32_t latest = 0;
     int32_t latest_day = 0;
-    core_str_t name = {NULL, 0};
     for (uint32_t invoice = 1; money_invoices_record_of(state->invoices, invoice) != NULL; invoice++) {
         int32_t day = money_invoices_record_of(state->invoices, invoice)->issued_day;
         if (!mine(state, invoice, eik) || (latest != 0u && day < latest_day)) continue;
         latest = invoice;
         latest_day = day;
     }
-    if (latest != 0u) name = money_invoices_text_of(state->invoices, latest, INVOICES_FIELD_SUPPLIER);
+    return latest;
+}
+
+static void put_supplier(const model_state *state, model_text *out, core_str_t eik) {
+    uint32_t latest = latest_supplier_invoice(state, eik);
+    core_str_t name = latest == 0u ? (core_str_t){NULL, 0} : money_invoices_text_of(state->invoices, latest, INVOICES_FIELD_SUPPLIER);
     memcpy(out->text + out->used, eik.ptr, eik.len);
     out->used += eik.len;
     view_pnl_model_put(out, " (");

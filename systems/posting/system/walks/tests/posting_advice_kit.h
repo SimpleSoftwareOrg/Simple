@@ -120,6 +120,7 @@ __attribute__((warn_unused_result)) bool advice_split_ways(const char *sentence,
 __attribute__((warn_unused_result)) bool advice_parse_way(const char *way_text, const char *row_text, advice_way *out_way);
 __attribute__((warn_unused_result)) bool advice_replay(ctest_t *test, const advice_context *context);
 __attribute__((warn_unused_result)) bool advice_run_step(ctest_t *test, advice_context *context, const advice_step *step);
+void advice_probe_step(ctest_t *test, advice_context *context, const advice_step *step);
 __attribute__((warn_unused_result)) uint8_t advice_last_reason(void);
 void advice_remember_finding(const advice_context *context, uint8_t finding);
 void advice_case_done(ctest_t *test, uint8_t program, const char *case_name);

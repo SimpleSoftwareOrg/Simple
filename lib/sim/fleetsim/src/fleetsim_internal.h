@@ -5,6 +5,8 @@
 
 void fleetsim_tell(fleetsim *fleet, const fleetsim_note *note);
 __attribute__((warn_unused_result)) bool fleetsim_send(fleetsim *fleet, netsim_path path, uint32_t len);
+void fleetsim_send_counted(fleetsim *fleet, netsim_path path, uint32_t len);
+void fleetsim_start_or_fail(fleetsim *fleet, uint16_t host);
 void fleetsim_fail(fleetsim *fleet, uint16_t host);
 __attribute__((warn_unused_result)) uint64_t fleetsim_own_ms(fleetsim *fleet, uint16_t host);
 

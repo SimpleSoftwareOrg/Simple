@@ -117,8 +117,7 @@ static bool write_toolset(mcpi_call_t *c, const mcp_toolset_t *set) {
     return true;
 }
 
-void mcpi_tools_list(mcpi_call_t *c) {
-    begin_result_object(c);
+static bool write_tools_array(mcpi_call_t *c) {
     mcpi_key(c->w, "tools");
     json_w_begin_array(c->w);
     if (c->srv->n_families > 0) {
@@ -127,13 +126,21 @@ void mcpi_tools_list(mcpi_call_t *c) {
     for (size_t s = 0; s < c->srv->n_toolsets && c->srv->n_families == 0; s++) {
         if (!write_toolset(c, &c->srv->toolsets[s])) {
             c->internal_failure = true;
-            return;
+            return false;
         }
     }
     if (c->internal_failure) {
-        return;
+        return false;
     }
     json_w_end_array(c->w);
+    return true;
+}
+
+void mcpi_tools_list(mcpi_call_t *c) {
+    begin_result_object(c);
+    if (!write_tools_array(c)) {
+        return;
+    }
     if (c->era == MCPI_MODERN) {
         write_cache_hints(c->w, k_tools_list_ttl_ms);
     }

@@ -141,6 +141,7 @@ c_library(
     deps = [
         "//systems/front/shared/front_posting:front_posting",
         "//systems/front/shared/front_screens:front_screens",
+        "//systems/front/shared/front_watch:front_watch",
         "//systems/venue/people/catalog:areas",
     ],
     exported_deps = ["//lib/view/may:may"],
@@ -291,7 +292,7 @@ c_test(name = "front_screens_rows_test", srcs = ["tests/front_screens_rows_test.
 
 c_test(name = "front_inbox_rows_test", srcs = ["tests/front_inbox_rows_test.c"], deps = _DEPS)
 
-c_test(name = "front_declaring_test", srcs = ["tests/front_declaring_test.c"], deps = _DEPS + ["//lib/mod/declare:declare"])
+c_test(name = "front_declaring_test", srcs = ["tests/front_declaring_test.c"], deps = _DEPS + [":golden", "//lib/mod/declare:declare"])
 
 c_test(name = "front_serve_test", srcs = ["tests/front_serve_test.c"], deps = _DEPS)
 

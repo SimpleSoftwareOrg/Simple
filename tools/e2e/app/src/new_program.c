@@ -90,7 +90,7 @@ static e2e_exit run_real(char **arguments, core_buf_t *report, const posix_fs_sy
     if (!read_case(arguments[2], report)) {
         return E2E_EXIT_USAGE;
     }
-    if (posix_fs_open(&directory, system, NULL, arguments[3], DIRECTORY_MODE) != PORTS_KFS_OK) {
+    if (posix_fs_open(&directory, system, NULL, (posix_fs_dir_t){arguments[3], DIRECTORY_MODE}) != PORTS_KFS_OK) {
         return say(report, "cannot open the directory ", arguments[3], E2E_EXIT_USAGE);
     }
     files = posix_fs_port(&directory);
@@ -102,7 +102,7 @@ static e2e_exit run_real(char **arguments, core_buf_t *report, const posix_fs_sy
 static bool open_simulated(const char *start) {
     size_t disk = e2e_disk_bytes();
     size_t need = disk == 0 ? 0 : simfs_storage_bytes(E2E_SIM_FILES, disk);
-    if (need == 0 || need > sizeof sim_store || !simfs_init(&sim, sim_store, need, E2E_SIM_FILES, disk)) {
+    if (need == 0 || need > sizeof sim_store || !simfs_init(&sim, (simfs_storage){sim_store, need}, E2E_SIM_FILES, disk)) {
         return false;
     }
     return strcmp(start, "-") == 0 || new_files_load(simfs_port(&sim), e2e_file_name(), start);

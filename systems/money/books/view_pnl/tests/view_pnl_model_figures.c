@@ -36,10 +36,10 @@ static void sales_of(const model_state *state, int32_t month, model_figures *fig
         fiscal_register_month held;
         int64_t net;
         if (!fiscal_register_month_of(state->fiscal, state->sales, &asked, &held)) continue;
-        net = model_add(held.vat[FISCAL_GROUP_B], held.vat[FISCAL_GROUP_V]);
-        net = model_sub(model_add(net, held.vat[FISCAL_GROUP_G]), held.vat[FISCAL_VAT_TOTAL]);
-        figures->sales = model_add(figures->sales, net);
-        figures->tips = model_add(figures->tips, held.vat[FISCAL_GROUP_A]);
+        net = view_pnl_model_add(held.vat[FISCAL_GROUP_B], held.vat[FISCAL_GROUP_V]);
+        net = model_sub(view_pnl_model_add(net, held.vat[FISCAL_GROUP_G]), held.vat[FISCAL_VAT_TOTAL]);
+        figures->sales = view_pnl_model_add(figures->sales, net);
+        figures->tips = view_pnl_model_add(figures->tips, held.vat[FISCAL_GROUP_A]);
         if (net == 0 && held.vat[FISCAL_GROUP_A] == 0) continue;
         figures->from[kind - 1u] = register_sources(state->fiscal, kind, month) | (held.from_receipts != 0u ? 8u : 0u);
     }
@@ -53,11 +53,18 @@ static bool seen_before(const model_state *state, const uint32_t *seen, uint32_t
     return false;
 }
 
+static void count_unclassed_eik(const model_state *state, uint32_t invoice, model_figures *figures, uint32_t *seen) {
+    const money_invoices_record *record = money_invoices_record_of(state->invoices, invoice);
+    uint32_t known = figures->eiks < MODEL_SEEN_CAP ? figures->eiks : MODEL_SEEN_CAP;
+    if (seen_before(state, seen, known, record)) return;
+    if (known < MODEL_SEEN_CAP) seen[known] = invoice;
+    figures->eiks++;
+}
+
 static void purchase(const model_state *state, uint32_t invoice, model_figures *figures, uint32_t *seen) {
     const money_invoices_record *record = money_invoices_record_of(state->invoices, invoice);
     int64_t euro = 0;
     uint8_t class_kind;
-    uint32_t known = figures->eiks < MODEL_SEEN_CAP ? figures->eiks : MODEL_SEEN_CAP;
     if (!view_pnl_model_euro(record, false, &euro)) {
         figures->not_counted++;
         return;
@@ -68,10 +75,7 @@ static void purchase(const model_state *state, uint32_t invoice, model_figures *
         figures->fee_invoices++;
         return;
     }
-    if (class_kind == BOOKS_CLASS_NONE && !seen_before(state, seen, known, record)) {
-        if (known < MODEL_SEEN_CAP) seen[known] = invoice;
-        figures->eiks++;
-    }
+    if (class_kind == BOOKS_CLASS_NONE) count_unclassed_eik(state, invoice, figures, seen);
     figures->purchases[class_kind] = model_sub(figures->purchases[class_kind], euro);
 }
 
@@ -95,7 +99,7 @@ static int64_t fee_money(const model_state *state, int32_t month) {
     uint32_t used = state->matches->n_members < RECON_MEMBERS_CAP ? state->matches->n_members : RECON_MEMBERS_CAP;
     for (uint32_t place = 0; place < used; place++) {
         const recon_member *member = &state->matches->members[place];
-        if (fee_member(state, member, month)) sum = model_add(sum, member->amount_cents);
+        if (fee_member(state, member, month)) sum = view_pnl_model_add(sum, member->amount_cents);
     }
     return sum;
 }

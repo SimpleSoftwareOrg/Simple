@@ -56,8 +56,10 @@ core_str_t resv_entry_text(const resv_book *book, const resv_entry *entry, uint8
     return resv_blob_text(book, owner, RESV_OWNER_CHANGE, field);
 }
 
+static const size_t resv_pool_half_divisor = 2;
+
 void resv_pool_reverse(uint8_t *bytes, size_t count) {
-    for (size_t index = 0; index < count / 2; index++) {
+    for (size_t index = 0; index < count / resv_pool_half_divisor; index++) {
         uint8_t kept = bytes[index];
         bytes[index] = bytes[count - 1 - index];
         bytes[count - 1 - index] = kept;

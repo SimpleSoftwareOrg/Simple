@@ -48,18 +48,9 @@ static bool same_request(const model_request *known, const bank_payreq_added *ad
            memcmp(known->iban, added->iban, sizeof known->iban) == 0;
 }
 
-static void record_added(model *wanted, const model_fact *fact, const bank_payreq_added *added) {
-    model_request *record = &wanted->request[added->request - 1u];
+static void record_added_reason(model *wanted, model_request *record, const model_fact *fact,
+                                const bank_payreq_added *added) {
     uint32_t used = money_bank_model_used(wanted->pool_used, MODEL_POOL);
-    memset(record, 0, sizeof *record);
-    record->requested_by = added->requested_by;
-    record->requested_at = money_bank_model_seconds(fact->time_us);
-    record->amount = added->amount_cents;
-    record->due_day = added->due_day;
-    record->status = 1;
-    record->iban_len = added->iban_len;
-    memcpy(record->iban, added->iban, sizeof record->iban);
-    record->text_missing = added->text_missing;
     if (added->reason_len == 0) return;
     if (used + added->reason_len > MODEL_POOL) {
         record->text_missing = 1;
@@ -69,6 +60,20 @@ static void record_added(model *wanted, const model_fact *fact, const bank_payre
     record->reason_len = added->reason_len;
     memcpy(record->reason, fact->bytes + sizeof *added, added->reason_len);
     wanted->pool_used = used + added->reason_len;
+}
+
+static void record_added(model *wanted, const model_fact *fact, const bank_payreq_added *added) {
+    model_request *record = &wanted->request[added->request - 1u];
+    memset(record, 0, sizeof *record);
+    record->requested_by = added->requested_by;
+    record->requested_at = money_bank_model_seconds(fact->time_us);
+    record->amount = added->amount_cents;
+    record->due_day = added->due_day;
+    record->status = 1;
+    record->iban_len = added->iban_len;
+    memcpy(record->iban, added->iban, sizeof record->iban);
+    record->text_missing = added->text_missing;
+    record_added_reason(wanted, record, fact, added);
 }
 
 static void repeat_added(model *wanted, const model_request *known, const model_fact *fact,

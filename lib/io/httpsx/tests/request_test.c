@@ -211,14 +211,19 @@ static void t_bad_call_is_refused_and_reports_nothing(ctest_t *t)
     uint64_t deadline;
     CHECK(t, ready("HTTP/1.1 204 No Content\r\n\r\n"));
     deadline = kit_now() + KIT_BUDGET;
-    CHECK_EQ_U64(t, httpsx_exchange(kit_x(), NULL, deadline, NULL, 0u, &rs), HTTPSX_E_REQUEST);
+    httpsx_call_t call = {.request = NULL, .deadline_ms = deadline, .response = &rs};
+    CHECK_EQ_U64(t, httpsx_exchange_headers(kit_x(), &call), HTTPSX_E_REQUEST);
     CHECK_EQ_U64(t, rs.status, 0);
     CHECK_EQ_U64(t, rs.body_len, 0);
     CHECK_EQ_U64(t, rs.retry_after_s, 0);
-    CHECK_EQ_U64(t, httpsx_exchange(kit_x(), &rq, deadline, NULL, 0u, NULL), HTTPSX_E_REQUEST);
-    CHECK_EQ_U64(t, httpsx_exchange(kit_x(), &rq, deadline, NULL, 1u, &rs), HTTPSX_E_REQUEST);
-    CHECK_EQ_U64(t, httpsx_exchange(kit_x(), &rq, PORTS_NO_DEADLINE, NULL, 0u, &rs), HTTPSX_E_REQUEST);
-    CHECK_EQ_U64(t, httpsx_exchange(NULL, &rq, deadline, NULL, 0u, &rs), HTTPSX_E_REQUEST);
+    call = (httpsx_call_t){.request = &rq, .deadline_ms = deadline, .response = NULL};
+    CHECK_EQ_U64(t, httpsx_exchange_headers(kit_x(), &call), HTTPSX_E_REQUEST);
+    call = (httpsx_call_t){.request = &rq, .deadline_ms = deadline, .cap = 1u, .response = &rs};
+    CHECK_EQ_U64(t, httpsx_exchange_headers(kit_x(), &call), HTTPSX_E_REQUEST);
+    call = (httpsx_call_t){.request = &rq, .deadline_ms = PORTS_NO_DEADLINE, .response = &rs};
+    CHECK_EQ_U64(t, httpsx_exchange_headers(kit_x(), &call), HTTPSX_E_REQUEST);
+    call = (httpsx_call_t){.request = &rq, .deadline_ms = deadline, .response = &rs};
+    CHECK_EQ_U64(t, httpsx_exchange_headers(NULL, &call), HTTPSX_E_REQUEST);
     CHECK_EQ_U64(t, kit_lookups(), 0);
 }
 

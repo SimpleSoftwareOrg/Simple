@@ -96,7 +96,7 @@ static void default_settings(void) {
 }
 
 void clock_kit_reset(void) {
-    testfit_sure(simfs_init(&clock_kit_fs, fs_storage, sizeof fs_storage, KIT_FILES, KIT_DATA_BYTES));
+    testfit_sure(simfs_init(&clock_kit_fs, (simfs_storage){fs_storage, sizeof fs_storage}, KIT_FILES, KIT_DATA_BYTES));
     simclock_init(&wall, KIT_MONO_START);
     simclock_wall_set(&wall, KIT_WALL_SECONDS, 0);
     mono_now = KIT_MONO_START;
@@ -112,29 +112,37 @@ void clock_kit_reset(void) {
     default_settings();
 }
 
+static void fill_host_ports(evhost_config *config) {
+    config->application = &clock_kit_application;
+    config->files = simfs_port(&clock_kit_fs);
+    config->file_name = file_name();
+    config->lock = (ports_lock_t){.ops = &lock_ops, .ctx = NULL};
+    config->lock_key = (core_str_t){.ptr = LOCK_KEY, .len = sizeof LOCK_KEY - 1u};
+    config->wall = simclock_wall_port(&wall);
+    config->random = simrng_port(&rng);
+    config->outlet = (evhost_outlet){.context = &kit_loop, .deliver = drvloop_deliver};
+    config->guard = &guard;
+}
+
+static void fill_host_limits(evhost_config *config) {
+    config->tables = (evplan_tables){room.kinds, KIT_KINDS, room.refs, KIT_REFS, room.instances, KIT_INSTANCES};
+    config->memory = (evhost_memory){.bytes = room.memory, .size = sizeof room.memory};
+    config->scratch = room.scratch;
+    config->scratch_bytes = sizeof room.scratch;
+    config->group_bytes = RAWFILE_MIN_GROUP_BYTES;
+    config->window_bytes = RAWFILE_MIN_WINDOW_BYTES;
+    config->block_bytes = 512;
+    config->group_steps = KIT_GROUP_STEPS;
+    config->refusal_limit = KIT_REFUSAL_LIMIT;
+    config->reserve_bytes = (uint64_t)KIT_SYSTEMS * KIT_INBOX_INPUTS * KIT_STEP_BYTES;
+    config->check_states = clock_kit_set.check_states;
+}
+
 static evhost_config host_config(void) {
     evhost_config config;
     memset(&config, 0, sizeof config);
-    config.application = &clock_kit_application;
-    config.files = simfs_port(&clock_kit_fs);
-    config.file_name = file_name();
-    config.lock = (ports_lock_t){.ops = &lock_ops, .ctx = NULL};
-    config.lock_key = (core_str_t){.ptr = LOCK_KEY, .len = sizeof LOCK_KEY - 1u};
-    config.wall = simclock_wall_port(&wall);
-    config.random = simrng_port(&rng);
-    config.outlet = (evhost_outlet){.context = &kit_loop, .deliver = drvloop_deliver};
-    config.guard = &guard;
-    config.tables = (evplan_tables){room.kinds, KIT_KINDS, room.refs, KIT_REFS, room.instances, KIT_INSTANCES};
-    config.memory = (evhost_memory){.bytes = room.memory, .size = sizeof room.memory};
-    config.scratch = room.scratch;
-    config.scratch_bytes = sizeof room.scratch;
-    config.group_bytes = RAWFILE_MIN_GROUP_BYTES;
-    config.window_bytes = RAWFILE_MIN_WINDOW_BYTES;
-    config.block_bytes = 512;
-    config.group_steps = KIT_GROUP_STEPS;
-    config.refusal_limit = KIT_REFUSAL_LIMIT;
-    config.reserve_bytes = (uint64_t)KIT_SYSTEMS * KIT_INBOX_INPUTS * KIT_STEP_BYTES;
-    config.check_states = clock_kit_set.check_states;
+    fill_host_ports(&config);
+    fill_host_limits(&config);
     return config;
 }
 

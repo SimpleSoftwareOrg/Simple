@@ -54,7 +54,7 @@ static bool frame_read(frame_answer *answer) {
     const json_value_t *root = NULL;
     core_str_t words = {0};
     (void)core_arena_init(&arena, room, sizeof room);
-    if (json_parse(&arena, core_str_from_cstr(sheet_kit_answer), NULL, &root, NULL) != JSON_OK) return false;
+    if (json_parse(&arena, core_str_from_cstr(sheet_kit_answer), NULL, (json_output_t){&root, NULL}) != JSON_OK) return false;
     const json_value_t *text = json_obj_get(root, core_str_from_cstr("text"));
     if (!json_get_str(json_obj_get(text, core_str_from_cstr("words")), &words) || words.len >= sizeof answer->words) return false;
     memcpy(answer->words, words.ptr, words.len);

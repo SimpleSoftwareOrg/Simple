@@ -16,7 +16,7 @@ bool icash_sync_scene_open(void) {
     memset(scene_log, 0, sizeof scene_log);
     scene_used = 0;
     scene_seq = 0;
-    return bench_reset();
+    return icash_sync_bench_reset();
 }
 
 icash_sync_sync *icash_sync_scene_state(void) {

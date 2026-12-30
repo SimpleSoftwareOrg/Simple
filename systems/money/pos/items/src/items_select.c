@@ -87,11 +87,13 @@ size_t items_list(const items_menu *menu, const items_query *query, uint32_t *ke
     return count;
 }
 
+static const size_t items_search_half = 2u;
+
 size_t items_insert_sorted(items_sorted *sorted, size_t count, size_t cap, uint32_t slot) {
     size_t low = 0, high = count;
     size_t kept = count < cap ? count : cap - 1u;
     while (low < high) {
-        size_t middle = low + (high - low) / 2u;
+        size_t middle = low + (high - low) / items_search_half;
         if (sorted->order(sorted->menu, sorted->slots[middle], slot) < 0) {
             low = middle + 1u;
         } else {

@@ -130,7 +130,7 @@ static void render_decision(posting_view_buf *buf, const posting_view_ctx *ctx) 
         approval_words_approved_for(buf, &post);
         if (entry != NULL) posting_facts_stands(buf, &ctx->facts, entry, STANDS_NOW_APPROVED);
         posting_view_say_approved(buf, ctx, 0u, 1u);
-        (void)posting_view_put_week(buf, &ctx->facts, ctx->answer->post_id, "\n");
+        posting_view_write_week(buf, &ctx->facts, ctx->answer->post_id, "\n");
     }
     posting_view_buf_raw(buf, "\n", 1u);
     posting_page_put_answer_words(buf, ctx->tail);

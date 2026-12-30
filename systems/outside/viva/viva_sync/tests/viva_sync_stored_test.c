@@ -21,14 +21,14 @@ static void t_streak_on_a_stored_count_past_the_limit_is_refused(ctest_t *test) 
     image.skipped = UINT32_MAX;
     image.failing = 1;
     image.failing_age_s = UINT32_MAX;
-    CHECK(test, viva_sync_bench_preset(&image) && bench_call(VIVA_OP_WALLETS));
+    CHECK(test, viva_sync_bench_preset(&image) && viva_sync_bench_call(VIVA_OP_WALLETS));
     CHECK(test, viva_sync_bench_finish(NULL, OUTCALL_OUTCOME_TIMEOUT));
     CHECK_EQ_U64(test, state()->fail_streak, VIVA_SYNC_STREAK_MAX);
     CHECK_EQ_U64(test, state()->left_s[VIVA_SYNC_COUNT_RETRY], VIVA_SYNC_RETRY_CAP_S);
-    CHECK(test, bench_call(VIVA_OP_WALLETS) && bench_limited(0));
+    CHECK(test, viva_sync_bench_call(VIVA_OP_WALLETS) && bench_limited(0));
     CHECK_EQ_U64(test, state()->limited_streak, VIVA_SYNC_STREAK_MAX);
     CHECK_EQ_U64(test, state()->left_s[VIVA_SYNC_COUNT_RETRY], VIVA_SYNC_RETRY_CAP_S);
-    CHECK(test, bench_tick(0));
+    CHECK(test, viva_sync_bench_tick(0));
     CHECK_EQ_U64(test, state()->failing_age_s, UINT32_MAX);
 }
 
@@ -87,7 +87,7 @@ static void t_operation_on_a_stored_value_past_the_limit_is_no_call(ctest_t *tes
     image.operation = UINT16_MAX;
     image.left_s[VIVA_SYNC_COUNT_CALL] = 0;
     image.call = UINT32_MAX;
-    CHECK(test, viva_sync_bench_preset(&image) && bench_tick(0));
+    CHECK(test, viva_sync_bench_preset(&image) && viva_sync_bench_tick(0));
     CHECK_EQ_U64(test, bench_chosen().operation, VIVA_OP_WALLETS);
     CHECK_EQ_U64(test, bench_chosen().call, 1);
     CHECK_EQ_U64(test, state()->operation, VIVA_OP_WALLETS);
@@ -114,7 +114,7 @@ static void t_times_on_stored_extremes_stay_in_range(ctest_t *test) {
 static void t_stored_records_with_extreme_fields_change_only_their_own(ctest_t *test) {
     viva_ended ended;
     viva_pull_again again;
-    CHECK(test, viva_sync_bench_reset() && bench_call(VIVA_OP_ACCOUNT_TXNS));
+    CHECK(test, viva_sync_bench_reset() && viva_sync_bench_call(VIVA_OP_ACCOUNT_TXNS));
     ended = bench_ending(UINT8_MAX, UINT8_MAX, NULL);
     ended.retry_after_s = UINT16_MAX;
     ended.http_status = UINT16_MAX;

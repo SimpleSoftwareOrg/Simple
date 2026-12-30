@@ -6,7 +6,7 @@
 static resv_book before;
 
 static uint8_t refusal(uint16_t kind, const void *payload, uint32_t length) {
-    if (bench_send(kind, payload, length) == 0) return 0;
+    if (resv_bench_send(kind, payload, length) == 0) return 0;
     return resv_bench_reason(0) == BENCH_NO_OUTPUT ? 0 : resv_bench_reason(0);
 }
 
@@ -96,9 +96,9 @@ static void t_put_cancelled_checks_in_order_and_stores_once(ctest_t *test) {
     CHECK_EQ_U64(test, resv_bench_rejected(0).command, RESERVATIONS_COMMAND_PUT_CANCELLED);
     core.status = RESERVATIONS_STATUS_CANCELLED;
     (void)resv_bench_put(&core, NULL);
-    CHECK_EQ_U64(test, bench_send(RESERVATIONS_PUT_CANCELLED, &cancelled, sizeof cancelled), 1);
+    CHECK_EQ_U64(test, resv_bench_send(RESERVATIONS_PUT_CANCELLED, &cancelled, sizeof cancelled), 1);
     CHECK_EQ_U64(test, resv_bench_kind(0), RESERVATIONS_CANCELLED_AT);
-    CHECK_EQ_U64(test, bench_send(RESERVATIONS_PUT_CANCELLED, &cancelled, sizeof cancelled), 0);
+    CHECK_EQ_U64(test, resv_bench_send(RESERVATIONS_PUT_CANCELLED, &cancelled, sizeof cancelled), 0);
     CHECK_EQ_I64(test, resv_bench_view(1)->cancelled_utc, BENCH_NOW);
 }
 
@@ -109,11 +109,11 @@ static void t_drop_refuses_a_zero_id_and_ignores_an_unknown_one(ctest_t *test) {
     CHECK_EQ_U64(test, refusal(RESERVATIONS_DROP, &drop, sizeof drop), RESERVATIONS_REJECT_BAD_FIELD);
     CHECK_EQ_U64(test, resv_bench_rejected(0).command, RESERVATIONS_COMMAND_DROP);
     bench_id(drop.reservation, 1);
-    CHECK_EQ_U64(test, bench_send(RESERVATIONS_DROP, &drop, sizeof drop), 0);
+    CHECK_EQ_U64(test, resv_bench_send(RESERVATIONS_DROP, &drop, sizeof drop), 0);
     (void)bench_seed_row(1, 1, "booth-1");
-    CHECK_EQ_U64(test, bench_send(RESERVATIONS_DROP, &drop, sizeof drop), 1);
+    CHECK_EQ_U64(test, resv_bench_send(RESERVATIONS_DROP, &drop, sizeof drop), 1);
     CHECK_EQ_U64(test, resv_bench_kind(0), RESERVATIONS_REMOVED);
-    CHECK_EQ_U64(test, bench_send(RESERVATIONS_DROP, &drop, sizeof drop), 0);
+    CHECK_EQ_U64(test, resv_bench_send(RESERVATIONS_DROP, &drop, sizeof drop), 0);
     CHECK_EQ_U64(test, resv_bench_book()->used, 0);
 }
 
@@ -128,7 +128,7 @@ static void t_put_text_checks_in_order(ctest_t *test) {
     CHECK_EQ_U64(test, resv_bench_rejected(1).field, RESERVATIONS_FIELD_PHONE);
     CHECK_EQ_U64(test, resv_bench_rejected(1).command, RESERVATIONS_COMMAND_PUT_TEXT);
     CHECK_EQ_U64(test, resv_bench_rejected(2).field, RESERVATIONS_FIELD_NOTES);
-    CHECK(test, bench_str_is(bench_text(1, RESERVATIONS_FIELD_NAME), "Mira Example"));
+    CHECK(test, resv_bench_str_is(resv_bench_text(1, RESERVATIONS_FIELD_NAME), "Mira Example"));
     texts.text[0] = resv_bench_fill(129, 'm');
     texts.text[1] = NULL;
     texts.text[3] = NULL;
@@ -153,7 +153,7 @@ static uint32_t pull_full_row(void) {
     bench_texts texts = {{"Mira Example", "+000 000 0101", NULL, NULL, "Guest called to cancel"}};
     uint32_t facts = resv_bench_put(&core, &texts);
     bench_id(cancelled.reservation, 1);
-    return facts + bench_send(RESERVATIONS_PUT_CANCELLED, &cancelled, sizeof cancelled);
+    return facts + resv_bench_send(RESERVATIONS_PUT_CANCELLED, &cancelled, sizeof cancelled);
 }
 
 static void t_a_row_put_twice_appends_nothing_the_second_time(ctest_t *test) {
@@ -180,8 +180,8 @@ static void t_a_text_is_cleared_by_its_texts_bit(ctest_t *test) {
     core.texts = RESERVATIONS_TEXT_BIT_NAME | RESERVATIONS_TEXT_BIT_REASON;
     core.updated_utc++;
     CHECK_EQ_U64(test, resv_bench_put(&core, NULL), 2);
-    CHECK_EQ_U64(test, bench_text(1, RESERVATIONS_FIELD_PHONE).len, 0);
-    CHECK(test, bench_str_is(bench_text(1, RESERVATIONS_FIELD_NAME), "Mira Example"));
+    CHECK_EQ_U64(test, resv_bench_text(1, RESERVATIONS_FIELD_PHONE).len, 0);
+    CHECK(test, resv_bench_str_is(resv_bench_text(1, RESERVATIONS_FIELD_NAME), "Mira Example"));
     CHECK_EQ_U64(test, resv_bench_book()->used, RESV_BLOB_HEADER + 12 + 22);
 }
 
@@ -198,7 +198,7 @@ static void t_a_changed_third_part_is_the_only_part_emitted(ctest_t *test) {
     CHECK_EQ_U64(test, resv_bench_put(&core, &texts), 1);
     CHECK_EQ_U64(test, resv_bench_kind(0), RESERVATIONS_TEXT_SET);
     CHECK_EQ_U64(test, bench_output_bytes(0), RESERVATIONS_TEXT_SET_BYTES + 156);
-    CHECK(test, bench_str_is(bench_text(1, RESERVATIONS_FIELD_NOTES), notes));
+    CHECK(test, resv_bench_str_is(resv_bench_text(1, RESERVATIONS_FIELD_NOTES), notes));
     CHECK_EQ_U64(test, resv_bench_book()->n_refused, 0);
 }
 
@@ -227,7 +227,7 @@ static void t_the_echo_of_an_applied_change_is_not_a_change_outside(ctest_t *tes
     bench_texts texts = {{"Mira Example", "+000 000 0101", "mira@example.com", NULL, NULL}};
     CHECK(test, resv_bench_open());
     (void)bench_seed_row(1, 1, "booth-1");
-    CHECK_EQ_U64(test, bench_ask(&request, NULL), 1);
+    CHECK_EQ_U64(test, resv_bench_ask(&request, NULL), 1);
     CHECK_EQ_U64(test, bench_apply(1), 1);
     core.updated_utc = BENCH_NOW + 5;
     CHECK_EQ_U64(test, bench_put_row(&core, &texts), 1);
@@ -241,11 +241,11 @@ static void t_a_text_covered_by_a_waiting_change_is_not_a_change_outside(ctest_t
     bench_texts texts = {{"Mira Example", "+000 000 0101", "mira@example.com", "Late arrival", NULL}};
     CHECK(test, resv_bench_open());
     (void)bench_seed_row(1, 1, "booth-1");
-    CHECK_EQ_U64(test, bench_ask(&request, NULL), 1);
+    CHECK_EQ_U64(test, resv_bench_ask(&request, NULL), 1);
     core.updated_utc = BENCH_NOW;
     CHECK_EQ_U64(test, bench_put_row(&core, &texts), 1);
     CHECK_EQ_U64(test, resv_bench_view(1)->outside_fields, 0);
-    CHECK_EQ_U64(test, bench_text(1, RESERVATIONS_FIELD_NOTES).len, 0);
+    CHECK_EQ_U64(test, resv_bench_text(1, RESERVATIONS_FIELD_NOTES).len, 0);
 }
 
 static void t_lengths_that_disagree_with_the_tail_change_nothing(ctest_t *test) {
