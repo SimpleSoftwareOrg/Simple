@@ -25,4 +25,5 @@ the sentence with spaces for `_`.
   document. Their lines begin with "On a phone: " and "While buttons are on: ".
 - A document cannot say whether a deed is asked once more: that stands with the deed, not in the document.
 - `found.entries` marks each block of the later page and `found.menu` its entry in the menu: the same, changed, moved or new.
+  `found.in_menu` counts the lines that nobody sees on the page itself, only in the menu or in the list of pages.
 - The sentences are plain text. They hold words of documents, so whoever draws them must not read them as a formula or a link.

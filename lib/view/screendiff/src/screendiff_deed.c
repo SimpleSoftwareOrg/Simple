@@ -95,7 +95,7 @@ static void deed_condition(diff_work *work, const char *const forms[DEED_FORMS],
 static void deed_checks(diff_work *work, const diff_pair *part) {
     static const char *const forms[DEED_FORMS] = {"The button \"~a\" can be pressed only under a condition now.",
                                                  "The button \"~a\" can always be pressed now.",
-                                        "The button \"~a\" can be pressed under another condition now."};
+                                                 "The button \"~a\" can be pressed under another condition now."};
     const diff_pair checks = diff_member(part, "@checks");
     const diff_pair first = {.before = json_at(checks.before, 0), .after = json_at(checks.after, 0)};
     const diff_pair condition = diff_member(&first, "condition");
@@ -149,7 +149,7 @@ static core_str_t deed_name(diff_work *work, const json_value_t *list, const jso
 
 void diff_deed(diff_work *work, const diff_deed_place *place, const diff_pair *part) {
     static const char *const forms[DEED_FORMS] = {"\"~a\" is shown only under a condition now.", "\"~a\" is always shown now.",
-                                        "\"~a\" is shown under another condition now."};
+                                                 "\"~a\" is shown under another condition now."};
     const diff_pair shown = diff_member(part, "juiShown");
     if (diff_same(work, part)) return;
     if (part->after != NULL) work->about = deed_name(work, place->list.after, place->base.after, part->after);

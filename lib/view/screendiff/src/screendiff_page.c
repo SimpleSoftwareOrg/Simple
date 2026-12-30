@@ -57,15 +57,17 @@ static void menu_place(diff_work *work, const diff_pair *menu) {
 static void page_menu(diff_work *work, const diff_pair *pair) {
     const diff_pair menu = diff_member(pair, "menu");
     const diff_pair title = diff_member(pair, "title");
+    const diff_pair says = diff_member(pair, "says");
     uint32_t before = work->found->count;
+    work->found->in_menu = diff_same(work, &says) ? 0 : 1;
     if (menu.before == NULL && menu.after == NULL) return;
     menu_place(work, &menu);
     if (menu.before != NULL && menu.after != NULL) {
         menu_beside(work, &menu);
         diff_fields(work, &page_menu_rows, &menu);
     }
-    work->found->in_menu = work->found->count - before + (diff_same(work, &title) ? 0 : 1);
-    if (work->found->in_menu > 0) work->found->menu = menu.before == NULL ? SCREENDIFF_ADDED : SCREENDIFF_CHANGED;
+    work->found->in_menu += work->found->count - before;
+    if (work->found->count > before || !diff_same(work, &title)) work->found->menu = menu.before == NULL ? SCREENDIFF_ADDED : SCREENDIFF_CHANGED;
 }
 
 void diff_page(diff_work *work, const diff_pair *pair) {
