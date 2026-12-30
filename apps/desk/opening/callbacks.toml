@@ -1,0 +1,4 @@
+[module."//apps/desk/opening:opening"]
+callbacks = [
+    "desk_opening_port.write",
+]

@@ -1,0 +1,4 @@
+[module."//lib/sim/simproc:simproc"]
+callbacks = [
+    "ports_clock_ops_t.now_ms",
+]
