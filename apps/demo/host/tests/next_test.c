@@ -61,8 +61,7 @@ static void t_the_new_one_is_kept_after_sixty_seconds(ctest_t *test) {
     CHECK(test, started_with_a() && order_kit_give(file_b(2)));
     CHECK_EQ_I64(test, next_kit_look(2 * LOOK), ROOTSWAP_FOUND);
     CHECK(test, answer_is(ROOTANSWER_TRYING, 2, 1));
-    CHECK(test, begun_and_ended(2 * LOOK, (rootswap_ended){.end = ROOTSWAP_SWITCHED, .sentence = ""}));
-    CHECK(test, answer_is(ROOTANSWER_SERVING, 2, 1));
+    CHECK(test, begun_and_ended(2 * LOOK, (rootswap_ended){.end = ROOTSWAP_SWITCHED, .sentence = ""}) && answer_is(ROOTANSWER_SERVING, 2, 1));
     CHECK(test, looked_and(3 * LOOK, ROOTANSWER_SERVING) && names(file_a(1)));
     CHECK(test, looked_and(2 * LOOK + KEEP, ROOTANSWER_SERVING));
     CHECK(test, looked_and(3 * LOOK + KEEP, ROOTANSWER_KEPT) && names(file_b(2)));
