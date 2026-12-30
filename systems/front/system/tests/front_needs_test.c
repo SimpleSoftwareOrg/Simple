@@ -154,7 +154,7 @@ static void t_the_reads_of_a_page_alone_need_what_their_family_needs(ctest_t *te
         "money.night_bar looks: owner", "money.night_door looks: owner",
         "money.night_costs looks: owner", "money.night_tips looks: owner",
         "money.month looks: owner", "system.now looks: owner", "system.requests looks: owner", "system.outside looks: owner",
-        "system.room looks: owner"};
+        "system.room looks: owner", "system.slowest looks: owner", "system.tables looks: owner"};
     CHECK_EQ_U64(test, FRONT_PAGE_READS, sizeof pinned / sizeof pinned[0]);
     for (size_t index = 0; index < FRONT_PAGE_READS; index++) {
         char text[NEED_TEXT_BYTES];

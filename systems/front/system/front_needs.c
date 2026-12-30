@@ -179,7 +179,8 @@ const char *const front_page_reads[FRONT_PAGE_READS] = {
     "money.night",           "money.night_bar",       "money.night_door",
     "money.night_costs",     "money.night_tips",
     "money.month",
-    "system.now",            "system.requests",       "system.outside",        "system.room",
+    "system.now",            "system.requests",       "system.outside",        "system.room",           "system.slowest",
+    "system.tables",
 };
 
 const front_page_argument front_page_arguments[FRONT_PAGE_ARGUMENTS] = {

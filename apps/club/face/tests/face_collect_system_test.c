@@ -9,9 +9,10 @@
 enum { ANSWER_BYTES = 65488 };
 
 static unsigned char answer_place[ANSWER_BYTES];
-static system_card_facts facts;
+static system_card_facts facts = {.slowest_count = 1, .table_count = 1};
 
-static const face_look *const system_looks[] = {&club_look_system_now, &club_look_system_requests, &club_look_system_outside, &club_look_system_room};
+static const face_look *const system_looks[] = {&club_look_system_now, &club_look_system_requests, &club_look_system_outside, &club_look_system_room,
+                                               &club_look_system_slowest, &club_look_system_tables};
 
 enum { LOOKS = sizeof system_looks / sizeof system_looks[0] };
 

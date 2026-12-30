@@ -15,7 +15,6 @@ enum {
     SYSTEM_CARD_SLOWEST = 10,
     SYSTEM_CARD_SERVICES = 4,
     SYSTEM_CARD_TABLES = 10,
-    SYSTEM_CARD_PAST = 10,
     SYSTEM_CARD_ID_BYTES = 32,
     SYSTEM_CARD_SHAPE = 1
 };
@@ -97,13 +96,17 @@ typedef struct system_card_facts {
 
 extern const rows_table system_card_now_table;
 extern const rows_table system_card_requests_table;
+extern const rows_table system_card_slowest_table;
 extern const rows_table system_card_outside_table;
 extern const rows_table system_card_room_table;
+extern const rows_table system_card_tables_table;
 
 void system_card_now(rows *builder, const system_card_facts *facts);
 void system_card_requests(rows *builder, const system_card_facts *facts);
+void system_card_slowest(rows *builder, const system_card_facts *facts);
 void system_card_outside(rows *builder, const system_card_facts *facts);
 void system_card_room(rows *builder, const system_card_facts *facts);
+void system_card_tables(rows *builder, const system_card_facts *facts);
 __attribute__((warn_unused_result)) const char *system_card_thing(core_str_t name);
 
 #endif

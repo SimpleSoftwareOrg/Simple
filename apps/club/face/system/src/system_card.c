@@ -69,9 +69,7 @@ void system_card_now(rows *builder, const system_card_facts *facts) {
     if (facts->alarms == NULL) return;
     rows_unsigned(builder, CARD_KEY_OPEN, facts->alarms->open_count);
     for (uint32_t place = 0; place < facts->alarms->open_count; place++) card_alarm(builder, CARD_ALARM, watchbook_open_at(facts->alarms, place), place);
-    for (uint32_t back = 0; back < facts->alarms->past_count && back < SYSTEM_CARD_PAST; back++) {
-        card_alarm(builder, CARD_PAST, watchbook_past_at(facts->alarms, back), back);
-    }
+    card_alarm(builder, CARD_PAST, watchbook_past_at(facts->alarms, 0), 0);
 }
 
 static const char *card_day_state(const system_card_day *day) {
@@ -100,7 +98,7 @@ static void card_part(rows *builder, const system_card_facts *facts, uint32_t pa
 }
 
 static void card_slow(rows *builder, const system_card_slow *slow, uint32_t place) {
-    card_begin(builder, CARD_SLOW, "slow", place);
+    card_begin(builder, SYSTEM_CARD_SHAPE, "slow", place);
     card_word(builder, CARD_KEY_KIND, card_kind_words[slow->kind < TIMEROW_KINDS ? slow->kind : 0]);
     rows_text(builder, CARD_KEY_NAME, slow->name);
     if (slow->title.len > 0) rows_text(builder, CARD_KEY_TITLE, slow->title);
@@ -118,6 +116,9 @@ void system_card_requests(rows *builder, const system_card_facts *facts) {
     card_millis(builder, CARD_KEY_MOST, facts->most_us);
     for (uint32_t index = 0; index < SYSTEM_CARD_DAYS; index++) card_requests_day(builder, &facts->days[index]);
     for (uint32_t part = 0; part < SYSTEM_CARD_PARTS; part++) card_part(builder, facts, part);
+}
+
+void system_card_slowest(rows *builder, const system_card_facts *facts) {
     for (uint32_t index = 0; index < facts->slowest_count && index < SYSTEM_CARD_SLOWEST; index++) card_slow(builder, &facts->slowest[index], index);
 }
 
@@ -145,7 +146,7 @@ static void card_room_day(rows *builder, const system_card_day *day) {
 }
 
 static void card_table(rows *builder, const system_card_table *table, uint32_t place) {
-    card_begin(builder, CARD_TABLE, "table", place);
+    card_begin(builder, SYSTEM_CARD_SHAPE, "table", place);
     card_word(builder, CARD_KEY_TABLE_THING, system_card_thing(table->name));
     rows_text(builder, CARD_KEY_TABLE_NAME, table->name);
     rows_unsigned(builder, CARD_KEY_USED, table->used);
@@ -160,5 +161,8 @@ void system_card_room(rows *builder, const system_card_facts *facts) {
     if (facts->counted_utc > 0) rows_signed(builder, CARD_KEY_COUNTED, facts->counted_utc);
     if (facts->counted_utc > 0) rows_unsigned(builder, CARD_KEY_TABLES, facts->tables_counted);
     for (uint32_t index = 1; index < SYSTEM_CARD_DAYS; index++) card_room_day(builder, &facts->days[index]);
+}
+
+void system_card_tables(rows *builder, const system_card_facts *facts) {
     for (uint32_t index = 0; index < facts->table_count && index < SYSTEM_CARD_TABLES; index++) card_table(builder, &facts->tables[index], index);
 }
