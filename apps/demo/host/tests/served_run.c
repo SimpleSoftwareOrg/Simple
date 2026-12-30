@@ -74,7 +74,7 @@ const char *served_run_take(served_run *run, const root_config *config) {
 }
 
 const char *served_run_seat(rootapp *into, const rootapp_export *exported, const evseat_room *room) {
-    const rootapp_host host = {.room = room};
+    const rootapp_host host = {.room = room, .local_allowed = true};
     rootapp_state state = rootapp_begin(into, exported, &host);
     while (state == ROOTAPP_GOING) state = rootapp_turn(into);
     return state == ROOTAPP_READY ? "ready" : into->sentence;

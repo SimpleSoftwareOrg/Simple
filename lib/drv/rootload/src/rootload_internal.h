@@ -7,6 +7,7 @@
 #include <sys/stat.h>
 
 #include "lib/drv/rootload/rootload.h"
+#include "lib/drv/rootswap/rootswap.h"
 
 typedef struct rootload_reader {
     uint32_t user;
@@ -26,6 +27,22 @@ typedef struct rootload_told {
     const char *why;
 } rootload_told;
 
+typedef struct rootload_next {
+    const rootload_host *host;
+    rootload_place place;
+    rootload files[ROOTLOAD_ROOMS];
+    rootapp seats[ROOTLOAD_ROOMS];
+    bool used[ROOTLOAD_ROOMS];
+    uint8_t running;
+    bool seating;
+    uint64_t look_ms;
+    char said[ROOTLOAD_SENTENCE_BYTES];
+} rootload_next;
+
+__attribute__((warn_unused_result)) rootapp_state rootload_seat(rootload_next *next, uint8_t which);
+__attribute__((warn_unused_result)) rootswap_port rootload_next_port(rootload_next *next);
+void rootload_tell_refusal(const char *program, core_str_t before, const char *sentence);
+void rootload_tell_loaded(const char *program, const rootload *load);
 __attribute__((warn_unused_result)) bool rootload_is_held(const struct stat *found, const rootload_reader *reader);
 __attribute__((warn_unused_result)) bool rootload_held(int32_t file, bool own_allowed);
 __attribute__((warn_unused_result)) bool rootload_way_takes(rootload_way *way, const struct stat *found, bool last);

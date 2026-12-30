@@ -8,10 +8,11 @@
 #include "lib/drv/rootload/rootorder.h"
 #include "lib/io/posix_dl/posix_dl.h"
 
-enum { ROOTLOAD_SENTENCE_BYTES = 320, ROOTLOAD_LABEL_BYTES = 17 };
+enum { ROOTLOAD_SENTENCE_BYTES = 320, ROOTLOAD_LABEL_BYTES = 17, ROOTLOAD_ROOMS = 2 };
 
 typedef struct rootload_place {
     const char *folder;
+    uint64_t after;
     bool own_allowed;
 } rootload_place;
 
@@ -25,7 +26,7 @@ typedef struct rootload {
 
 typedef struct rootload_host {
     const char *program;
-    const evseat_room *room;
+    const evseat_room *rooms;
     bool own_folder_allowed;
     bool local_allowed;
 } rootload_host;

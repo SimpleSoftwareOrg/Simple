@@ -36,6 +36,7 @@ static const root_config file_config = {
     .keys_selector = "signin.keys",
     .endpoints_selector = "endpoints.table",
     .pace_selector = "signin.pace",
+    .local_access = true,
 };
 
 const rootapp_export simple_application = {.contract = ROOTAPP_CONTRACT, .shape = ROOTAPP_SHAPE, .text = ROOTAPP_TEXT, .config = &file_config};

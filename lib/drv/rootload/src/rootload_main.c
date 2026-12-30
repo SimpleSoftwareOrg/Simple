@@ -1,44 +1,15 @@
 #include <stddef.h>
-#include <string.h>
-#include <unistd.h>
 
-#include "lib/base/core/buf.h"
 #include "lib/drv/rootload/src/rootload_internal.h"
 #include "lib/drv/rootsetup/rootsetup.h"
 
-enum { MAIN_LINE_BYTES = ROOTLOAD_SENTENCE_BYTES + 64, FLAG_WORDS = 2 };
+enum { FLAG_WORDS = 2 };
 
-static rootload loaded;
-static rootapp seated;
-static char line_bytes[MAIN_LINE_BYTES];
-
-static void write_line(int into, const core_buf_t *line) {
-    core_str_t text = core_buf_str(line);
-    ssize_t wrote = write(into, text.ptr, text.len);
-    (void)wrote;
-}
+static rootload_next next_one;
 
 static int32_t refuse(const char *program, const char *sentence, int32_t code) {
-    core_buf_t line;
-    if (!core_buf_init(&line, line_bytes, sizeof line_bytes)) return code;
-    core_buf_put_str(&line, core_str_from_cstr(program));
-    core_buf_put_str(&line, core_str_from_cstr(": "));
-    core_buf_put_str(&line, core_str_from_cstr(sentence));
-    core_buf_put_char(&line, '\n');
-    write_line(STDERR_FILENO, &line);
+    rootload_tell_refusal(program, (core_str_t){NULL, 0}, sentence);
     return code;
-}
-
-static void say_loaded(const char *program) {
-    core_buf_t line;
-    if (!core_buf_init(&line, line_bytes, sizeof line_bytes)) return;
-    core_buf_put_str(&line, core_str_from_cstr(program));
-    core_buf_put_str(&line, core_str_from_cstr(": order "));
-    core_buf_put_u64(&line, loaded.order.number);
-    core_buf_put_str(&line, core_str_from_cstr(", application "));
-    core_buf_put_str(&line, core_str_from_cstr(loaded.label));
-    core_buf_put_char(&line, '\n');
-    write_line(STDOUT_FILENO, &line);
 }
 
 static const char *take_folder(int32_t *count, char **words) {
@@ -52,19 +23,24 @@ static const char *take_folder(int32_t *count, char **words) {
     return NULL;
 }
 
-static bool seat_loaded(const rootload_host *host) {
-    const rootapp_host given = {.room = host->room, .local_allowed = host->local_allowed};
-    rootapp_state state = rootapp_begin(&seated, loaded.exported, &given);
-    while (state == ROOTAPP_GOING) state = rootapp_turn(&seated);
+static bool seat_first(void) {
+    rootapp_state state = rootload_seat(&next_one, 0);
+    while (state == ROOTAPP_GOING) state = rootapp_turn(&next_one.seats[0]);
     return state == ROOTAPP_READY;
 }
 
 int32_t rootload_main(const rootload_host *host, int32_t count, char **words) {
     rootload_place place = {.own_allowed = host->own_folder_allowed};
+    const rootswap_port port = rootload_next_port(&next_one);
+    root_words given;
+    next_one = (rootload_next){.host = host};
     place.folder = take_folder(&count, words);
     if (place.folder == NULL) return refuse(host->program, "--app-dir FOLDER is missing", ROOT_EXIT_USAGE);
-    if (!rootload_ordered(&loaded, &place)) return refuse(host->program, loaded.sentence, ROOT_EXIT_FAILED);
-    if (!seat_loaded(host)) return refuse(host->program, seated.sentence, ROOT_EXIT_FAILED);
-    say_loaded(host->program);
-    return root_main(&seated.config, count, words);
+    if (!rootload_ordered(&next_one.files[0], &place)) return refuse(host->program, next_one.files[0].sentence, ROOT_EXIT_FAILED);
+    if (!seat_first()) return refuse(host->program, next_one.seats[0].sentence, ROOT_EXIT_FAILED);
+    place.after = next_one.files[0].order.number;
+    next_one.place = place;
+    rootload_tell_loaded(host->program, &next_one.files[0]);
+    given = (root_words){.count = count, .words = words};
+    return rootswap_main(&next_one.seats[0].config, &port, &given);
 }

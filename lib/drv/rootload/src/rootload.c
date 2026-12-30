@@ -71,11 +71,12 @@ static bool file_read(rootload *load, int32_t folder, bool own_allowed) {
     return taken;
 }
 
-static bool folder_taken(rootload *load, int32_t folder, bool own_allowed) {
-    if (!rootload_held(folder, own_allowed)) {
+static bool folder_taken(rootload *load, int32_t folder, const rootload_place *place) {
+    if (!rootload_held(folder, place->own_allowed)) {
         return rootload_say(load, (rootload_told){"the folder of the application could be changed by this program or by others", ""});
     }
-    return order_read(load, folder, own_allowed) && file_read(load, folder, own_allowed);
+    if (!order_read(load, folder, place->own_allowed) || load->order.number <= place->after) return false;
+    return file_read(load, folder, place->own_allowed);
 }
 
 static bool say_way(rootload *load, core_str_t path, size_t judged) {
@@ -111,7 +112,7 @@ bool rootload_ordered(rootload *load, const rootload_place *place) {
     memset(load, 0, sizeof *load);
     folder = place->own_allowed ? folder_own(load, place->folder) : folder_kept(load, place->folder);
     if (folder < 0) return false;
-    taken = folder_taken(load, folder, place->own_allowed);
+    taken = folder_taken(load, folder, place);
     rootload_shut(folder);
     return taken;
 }
