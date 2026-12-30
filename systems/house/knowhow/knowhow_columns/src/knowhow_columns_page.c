@@ -104,8 +104,8 @@ static bool knowhow_columns_page_unread(const knowhow_columns_article *article) 
 
 static bool knowhow_columns_page_letter(const unsigned char *bytes, size_t length) {
     if (length == 1u) return bytes[0] >= ' ' && bytes[0] < KNOWHOW_COLUMNS_DELETE && bytes[0] != '"';
-    if (length != 2u) return false;
-    uint32_t point = ((bytes[0] & 0x1Fu) << 6u) | (bytes[1] & 0x3Fu);
+    if (length != UTF8_MULTIBYTE_MIN_LENGTH) return false;
+    uint32_t point = json_utf8_character(bytes, length);
     bool latin = point > KNOWHOW_COLUMNS_NO_BREAK && point <= KNOWHOW_COLUMNS_LATIN_LAST && point != KNOWHOW_COLUMNS_SOFT_HYPHEN;
     return latin || (point >= KNOWHOW_COLUMNS_CYRILLIC_FIRST && point <= KNOWHOW_COLUMNS_CYRILLIC_LAST);
 }

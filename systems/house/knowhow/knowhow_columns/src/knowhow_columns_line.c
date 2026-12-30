@@ -80,12 +80,7 @@ static size_t knowhow_columns_line_tag_room(size_t fixed) {
 }
 
 static bool knowhow_columns_line_push_tag(core_buf_t *buffer, core_str_t tag, size_t budget) {
-    size_t gap = core_buf_len(buffer) > 0u ? 2u : 0u;
-    if (tag.len == 0u) return true;
-    if (tag.len > budget || core_buf_len(buffer) + gap > budget - tag.len) return false;
-    if (gap > 0u) core_buf_put_str(buffer, core_str_from_cstr(", "));
-    core_buf_put_str(buffer, tag);
-    return true;
+    return tag.len == 0u || knowhow_columns_add_to_list(buffer, tag, budget);
 }
 
 static void knowhow_columns_line_tags(core_str_t tags, size_t budget, core_buf_t *buffer) {

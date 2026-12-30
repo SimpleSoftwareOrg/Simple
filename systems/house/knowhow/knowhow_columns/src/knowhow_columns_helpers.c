@@ -1,17 +1,14 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
+#include "lib/base/core/units.h"
 #include "lib/ds/textfind/textfind.h"
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/fmt/jutf8/jutf8.h"
 #include "systems/house/knowhow/knowhow_columns/src/knowhow_columns_internal.h"
 
 enum {
-    KNOWHOW_COLUMNS_MICROS = 1000000,
-    KNOWHOW_COLUMNS_DAY_SECONDS = 86400,
-    KNOWHOW_COLUMNS_HOUR_SECONDS = 3600,
-    KNOWHOW_COLUMNS_MINUTE_SECONDS = 60,
-    KNOWHOW_COLUMNS_TENS = 10,
-    KNOWHOW_COLUMNS_CLOCK_BYTES = 6,
     KNOWHOW_COLUMNS_DAY_ROOM = 16,
     KNOWHOW_COLUMNS_DIGITS_ROOM = 16,
     KNOWHOW_COLUMNS_LINK_ROOM = 48,
@@ -23,7 +20,7 @@ int32_t knowhow_columns_day(int64_t now_utc) {
 }
 
 int32_t knowhow_columns_today(int64_t time_us) {
-    return knowhow_columns_day(time_us / KNOWHOW_COLUMNS_MICROS);
+    return knowhow_columns_day(time_us / CORE_MICROS_PER_SECOND);
 }
 
 bool knowhow_columns_stale(int32_t checked_day, int64_t created_us, int32_t today) {
@@ -36,7 +33,7 @@ uint32_t knowhow_columns_boundary(core_str_t text, uint32_t place) {
     const unsigned char *bytes = (const unsigned char *)text.ptr;
     uint32_t place_now = place;
     if (place_now >= text.len) return text.len & UINT32_MAX;
-    while (place_now > 0u && (bytes[place_now] & 0xC0u) == 0x80u) place_now--;
+    while (place_now > 0u && json_utf8_continues(bytes[place_now])) place_now--;
     return place_now;
 }
 
@@ -58,6 +55,15 @@ bool knowhow_columns_span(core_str_t slice, core_str_t needle, uint32_t *start, 
     if (end - begin > KNOWHOW_COLUMNS_SNIPPET_BYTES) end = knowhow_columns_boundary(slice, begin + KNOWHOW_COLUMNS_SNIPPET_BYTES);
     *start = begin;
     *finish = end;
+    return true;
+}
+
+bool knowhow_columns_add_to_list(core_buf_t *buffer, core_str_t part, size_t most) {
+    static const char gap[] = ", ";
+    size_t gap_bytes = core_buf_len(buffer) > 0u ? sizeof gap - 1u : 0u;
+    if (part.len > most || core_buf_len(buffer) + gap_bytes > most - part.len) return false;
+    core_buf_put(buffer, gap, gap_bytes);
+    core_buf_put_str(buffer, part);
     return true;
 }
 
@@ -144,25 +150,15 @@ void knowhow_columns_put_day(rows *builder, uint8_t key, int32_t day) {
     rows_text(builder, key, (core_str_t){text, bytes});
 }
 
-static void knowhow_columns_two_digits(char *out, uint32_t value) {
-    static const char digits[] = "0123456789";
-    out[0] = digits[(value / KNOWHOW_COLUMNS_TENS) % KNOWHOW_COLUMNS_TENS];
-    out[1] = digits[value % KNOWHOW_COLUMNS_TENS];
-}
-
 void knowhow_columns_put_time(rows *builder, uint8_t key, int64_t time_us) {
-    int64_t utc = time_us / KNOWHOW_COLUMNS_MICROS;
+    int64_t utc = time_us / CORE_MICROS_PER_SECOND;
     int64_t local = utc + eutime_offset_s(utc, KNOWHOW_COLUMNS_UTC_OFFSET_S);
-    int64_t within = ((local % KNOWHOW_COLUMNS_DAY_SECONDS) + KNOWHOW_COLUMNS_DAY_SECONDS) % KNOWHOW_COLUMNS_DAY_SECONDS;
-    uint32_t second = within & UINT32_MAX;
+    int64_t within = ((local % CORE_SECONDS_PER_DAY) + CORE_SECONDS_PER_DAY) % CORE_SECONDS_PER_DAY;
     char day[KNOWHOW_COLUMNS_DAY_ROOM] = {0};
-    char clock[KNOWHOW_COLUMNS_CLOCK_BYTES] = {0};
+    char clock[EUTIME_CLOCK_TEXT_BYTES];
     size_t day_bytes = eutime_day_to_text(eutime_local_day(utc, KNOWHOW_COLUMNS_UTC_OFFSET_S), day, sizeof day);
-    if (builder == NULL) return;
-    knowhow_columns_two_digits(clock, second / KNOWHOW_COLUMNS_HOUR_SECONDS);
-    clock[2] = ':';
-    knowhow_columns_two_digits(clock + 3, (second % KNOWHOW_COLUMNS_HOUR_SECONDS) / KNOWHOW_COLUMNS_MINUTE_SECONDS);
+    if (builder == NULL || eutime_clock_to_text(core_clamp_i32(within), clock, sizeof clock) == 0u) return;
     rows_text(builder, key, (core_str_t){day, day_bytes});
     rows_literal(builder, " ");
-    rows_text(builder, key, (core_str_t){clock, KNOWHOW_COLUMNS_CLOCK_BYTES - 1u});
+    rows_text(builder, key, (core_str_t){clock, EUTIME_HOUR_MINUTE_TEXT_BYTES});
 }
