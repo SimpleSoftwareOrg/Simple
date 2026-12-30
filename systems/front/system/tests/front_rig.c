@@ -307,14 +307,25 @@ bool rig_open(void) {
     return rig_open_as(rig_app(), true);
 }
 
-bool rig_reopen(const ev_application *application) {
+static bool open_again(const ev_application *application) {
     evhost_config config = make_config(application);
     evhost_close(&host);
     memset(&host, 0, sizeof host);
     memset(&lock_state, 0, sizeof lock_state);
     guard.poisoned = false;
-    if (evhost_open(&host, &config, NULL) != EVHOST_OK) return false;
-    return rig_run_idle() == EVHOST_OK;
+    return evhost_open(&host, &config, NULL) == EVHOST_OK;
+}
+
+bool rig_reopen(const ev_application *application) {
+    return open_again(application) && rig_run_idle() == EVHOST_OK;
+}
+
+bool rig_reopen_for(const ev_application *application, uint32_t groups, bool *idle) {
+    evhost_rc result = EVHOST_OK;
+    if (!open_again(application)) return false;
+    for (uint32_t count = 0; count < groups && result == EVHOST_OK; count++) result = evhost_run(&host, NULL);
+    *idle = result == EVHOST_IDLE;
+    return *idle || result == EVHOST_OK;
 }
 
 bool rig_rest_until_declared(uint32_t *ticks) {

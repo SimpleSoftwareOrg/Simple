@@ -45,9 +45,16 @@ largest kind of any scope is one below `EV_SCOPE_KINDS` entries and `EV_NO_KIND`
 | `EV_MAX_HANDLERS` | 64 | `EV_MAX_INBOX_INPUTS` | 65,536 |
 | `EV_MAX_EMITS` | 20 | `EV_MAX_STATE_BYTES` | 67,108,864 |
 | `EV_MAX_MOST` | 64 | `EV_MAX_SCRATCH_BYTES` | 16,777,216 |
+| `EV_MAX_MOST_IN_BYTES` | 512 | | |
 | `EV_MAX_READS` | 16 | `EV_MAX_SELECTORS` | 8 |
 | `EV_MAX_FOLDS` | 64 | `EV_MAX_SLOTS` | 64 |
 | `EV_MAX_BINDS` | 64 | `EV_MAX_FIELDS` | 64 |
+
+`EV_MAX_MOST_IN_BYTES` is the limit of `most` for an emit row that names `bytes`. `ev_emit.bytes` 0 says nothing about
+bytes: each of the `most` records may be as long as its entry allows. Another number grants the records of that row
+together at most so many payload bytes in one handler call, for a module that sends many short records of a kind whose
+longest is large. `evplan` then counts the bytes once instead of `most` times, and `evstep` refuses a call that goes
+past them as it refuses one record too many. One emit row of a handler may name `bytes`.
 
 ## Record overheads
 

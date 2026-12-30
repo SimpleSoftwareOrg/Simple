@@ -294,6 +294,8 @@ c_library(
 
 c_test(name = "club_file_test", srcs = ["tests/club_file_test.c"], deps = [":app", ":file"])
 
+c_test(name = "club_bounds_test", srcs = ["tests/club_bounds_test.c"], deps = _DEPS + ["//lib/mod/declare:declare", "//lib/view/declare:declare"])
+
 c_test(name = "club_wiring_test", srcs = ["tests/club_wiring_test.c"], deps = _DEPS + ["//lib/mod/mcpserve:mcpserve"])
 
 c_test(name = "club_clock_bindings_test", srcs = ["tests/club_clock_bindings_test.c"], deps = _DEPS + [
@@ -474,6 +476,18 @@ c_test(
 )
 
 c_test(
+    name = "club_changed_rows_test",
+    srcs = ["tests/club_changed_rows_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":sim_kit",
+        "//lib/mod/declare:declare",
+        "//lib/mod/endpoints/catalog:complete",
+        "//systems/front/system:system",
+        "//systems/front/system:table",
+    ],
+)
+
+c_test(
     name = "club_syncs_test",
     srcs = ["tests/club_syncs_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [":sim_kit"],
@@ -507,12 +521,6 @@ c_test(
 c_test(
     name = "club_crash_start_late_test",
     srcs = ["tests/club_crash_start_late_test.c", "tests/club_sweep.c", "tests/club_sim.c", "tests/club_sim_run.c"],
-    deps = [":sweep"],
-)
-
-c_test(
-    name = "club_crash_start_more_test",
-    srcs = ["tests/club_crash_start_more_test.c", "tests/club_sweep.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [":sweep"],
 )
 

@@ -8,6 +8,11 @@
 
 _Static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__, "a stored head is the little-endian image of ev_head");
 
+typedef struct emit_sums {
+    uint32_t shared_bytes;
+    uint16_t counts[EV_MAX_EMITS];
+} emit_sums;
+
 static bool head_expected(const evstep_work *work, const ev_head *head) {
     if (head->seq != 0 || head->reserved != 0) return false;
     return head->cause == work->turn.seq && head->time_us == work->time_us;
@@ -25,14 +30,14 @@ static bool payload_holds(const evstep_work *work, const rawfile_record *parsed)
     return evcat_values(entry, parsed->payload, parsed->head.len) == EVCAT_VALID;
 }
 
-static uint32_t output_holds(evstep_work *work, uint32_t offset, uint64_t seq, uint16_t *kind) {
+static uint32_t output_holds(evstep_work *work, uint32_t offset, uint64_t seq, ev_head *stored) {
     unsigned char *record = work->area->bytes + offset;
     rawfile_record parsed;
     ev_head head;
     uint32_t size;
     if ((uint64_t)offset + EVSTEP_EVENT_PAYLOAD_AT > work->end) return 0;
     memcpy(&head, record + RAWFILE_EVENT_HEAD_AT, sizeof head);
-    *kind = head.kind;
+    *stored = head;
     size = rawfile_event_bytes(RAWFILE_EVENT, head.len);
     if (!head_expected(work, &head) || size == 0 || (uint64_t)offset + size > work->end) return 0;
     head.seq = seq;
@@ -42,21 +47,28 @@ static uint32_t output_holds(evstep_work *work, uint32_t offset, uint64_t seq, u
     return payload_holds(work, &parsed) ? size : 0;
 }
 
-static bool counted(const evstep_work *work, uint16_t *counts, uint16_t kind) {
-    uint16_t row = evstep_emit_row(&work->turn, kind);
+static bool counted(const evstep_work *work, emit_sums *sums, const ev_head *head) {
+    uint16_t row = evstep_emit_row(&work->turn, head->kind);
+    const ev_emit *emit;
     if (row == EVPLAN_NONE) return false;
-    counts[row]++;
-    return counts[row] <= work->turn.handler->emits[row].most;
+    emit = &work->turn.handler->emits[row];
+    sums->counts[row]++;
+    if (sums->counts[row] > emit->most) return false;
+    if (emit->bytes == 0) return true;
+    sums->shared_bytes += head->len;
+    return sums->shared_bytes <= emit->bytes;
 }
 
 static bool outputs_hold(evstep_work *work, uint16_t *kind) {
-    uint16_t counts[EV_MAX_EMITS];
+    emit_sums sums;
+    ev_head head = {.kind = EV_NO_KIND};
     uint32_t offset = work->turn.first;
     uint32_t seen = 0;
-    memset(counts, 0, sizeof counts);
+    memset(&sums, 0, sizeof sums);
     while (offset < work->end) {
-        uint32_t size = output_holds(work, offset, work->next_seq + seen, kind);
-        if (size == 0 || !counted(work, counts, *kind)) return false;
+        uint32_t size = output_holds(work, offset, work->next_seq + seen, &head);
+        *kind = head.kind;
+        if (size == 0 || !counted(work, &sums, &head)) return false;
         offset += size;
         seen++;
     }
