@@ -80,7 +80,7 @@ static void t_a_draft_on_the_night_is_not_counted(ctest_t *test) {
     CHECK_EQ_U64(test, ask_bench_output_kind(0), RESERVATIONS_BOOK);
 }
 
-static void t_a_ninth_event_of_a_night_is_not_seen(ctest_t *test) {
+static void t_a_ninth_event_of_a_night_is_counted(ctest_t *test) {
     CHECK(test, reserve_ask_bench_open());
     for (unsigned index = 0; index < 9; index++) {
         ask_bench_event(0x80u + index, ASK_BENCH_OPENING + (int64_t)index * 60, ASK_BENCH_OPENING + 7200);
@@ -89,7 +89,7 @@ static void t_a_ninth_event_of_a_night_is_not_seen(ctest_t *test) {
     CHECK(test, reserve_ask_bench_refused(RESERVATIONS_TOOL_BOOK,
                                   "{\"date\":\"2026-12-05\",\"table\":\"b\",\"party_size\":3,\"arrival\":\"23:15\","
                                   "\"guest_name\":\"C\"}",
-                                  "date: 2026-12-05 has 8 events; give event_id\n"));
+                                  "date: 2026-12-05 has 9 events; give event_id\n"));
 }
 
 static void t_party_and_arrival_rules_refuse_the_booking_here(ctest_t *test) {
@@ -211,7 +211,7 @@ CTEST_SUITE("reservations_ask_book",
             {"a_night_with_one_event_can_be_booked_by_date", t_a_night_with_one_event_can_be_booked_by_date},
             {"a_night_with_two_events_or_none_names_the_date", t_a_night_with_two_events_or_none_names_the_date},
             {"a_draft_on_the_night_is_not_counted", t_a_draft_on_the_night_is_not_counted},
-            {"a_ninth_event_of_a_night_is_not_seen", t_a_ninth_event_of_a_night_is_not_seen},
+            {"a_ninth_event_of_a_night_is_counted", t_a_ninth_event_of_a_night_is_counted},
             {"party_and_arrival_rules_refuse_the_booking_here", t_party_and_arrival_rules_refuse_the_booking_here},
             {"party_and_arrival_take_their_ends", t_party_and_arrival_take_their_ends},
             {"party_and_arrival_past_their_ends_are_refused", t_party_and_arrival_past_their_ends_are_refused},

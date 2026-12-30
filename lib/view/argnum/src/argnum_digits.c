@@ -1,15 +1,16 @@
+#include "lib/base/core/parse.h"
 #include "lib/view/argnum/src/argnum_internal.h"
 
 enum { DECIMAL_BASE = 10 };
 
 bool argnum_digit(char symbol) {
-    return symbol >= '0' && symbol <= '9';
+    return core_ascii_digit((unsigned char)symbol);
 }
 
 static size_t digit_run(core_str_t text, size_t start, size_t most, uint64_t *number) {
     size_t position = start;
     while (position < text.len && position - start <= most && argnum_digit(text.ptr[position])) {
-        *number = *number * DECIMAL_BASE + (uint64_t)(text.ptr[position] - '0');
+        *number = *number * DECIMAL_BASE + (uint64_t)((unsigned char)text.ptr[position] - '0');
         position++;
     }
     return position - start;

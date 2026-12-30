@@ -179,6 +179,7 @@ static void t_cap_keeps_the_first_in_order(ctest_t *test) {
     CHECK_EQ_U64(test, money_venue_bench_number_of(listed[1]), 2);
     CHECK_EQ_U64(test, money_venue_events_between(money_venue_bench_state(), &span, listed, 1), 1);
     CHECK_EQ_U64(test, money_venue_bench_number_of(listed[0]), 1);
+    CHECK_EQ_U64(test, money_venue_events_count(money_venue_bench_state(), &span), 6);
 }
 
 static void t_bad_arguments_give_nothing(ctest_t *test) {
@@ -190,6 +191,8 @@ static void t_bad_arguments_give_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, money_venue_events_between(calendar, NULL, listed, 4), 0);
     CHECK_EQ_U64(test, money_venue_events_between(calendar, &span, NULL, 4), 0);
     CHECK_EQ_U64(test, money_venue_events_between(calendar, &span, listed, 0), 0);
+    CHECK_EQ_U64(test, money_venue_events_count(NULL, &span), 0);
+    CHECK_EQ_U64(test, money_venue_events_count(calendar, NULL), 0);
     CHECK_EQ_U64(test, between(DEC_05_NOON, DEC_05_NOON), 0);
     CHECK_EQ_U64(test, between(DEC_05_NOON, DEC_04_NOON), 0);
     CHECK_EQ_U64(test, on_night(INT32_MAX), 0);

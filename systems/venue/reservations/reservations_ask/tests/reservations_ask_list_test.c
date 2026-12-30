@@ -126,6 +126,23 @@ static void t_the_offset_bound_runs_after_every_format(ctest_t *test) {
     CHECK(test, listed_night("{\"date\":\"1970-01-01\"}", "1970-01-01", 0));
 }
 
+static void t_a_night_counts_all_of_its_events(ctest_t *test) {
+    enum { FIRST = 0x80, EVENTS = 9 };
+    CHECK(test, ask_bench_standard());
+    for (unsigned index = 0; index < EVENTS; index++) {
+        int64_t start = ASK_BENCH_OPENING + 15 * (int64_t)ASK_BENCH_DAY + index;
+        ask_bench_event(FIRST + index, start, start + ASK_BENCH_HOUR);
+    }
+    CHECK_EQ_I64(test, ask_bench_publish_calendar(), EVTEST_OK);
+    for (unsigned index = 0; index < EVENTS; index++) CHECK(test, put_many(FIRST + index, 10 + index, 1));
+    CHECK(test, listed_night("{\"date\":\"2026-12-20\",\"offset\":8}", "2026-12-20", 8));
+    CHECK(test, reserve_ask_bench_refused(RESERVATIONS_TOOL_LIST, "{\"date\":\"2026-12-20\",\"offset\":9}", "offset: expected an integer from 0 to 8\n"));
+    CHECK(test, reserve_ask_bench_refused(RESERVATIONS_TOOL_BOOK,
+                                          "{\"date\":\"2026-12-20\",\"table\":\"booth-4\",\"party_size\":3,\"arrival\":\"23:15\","
+                                          "\"guest_name\":\"Cleo Invented\"}",
+                                          "date: 2026-12-20 has 9 events; give event_id\n"));
+}
+
 CTEST_SUITE("reservations_ask_list",
             {"one_event_lists_each_reservation_with_its_sync_mark",
              t_one_event_lists_each_reservation_with_its_sync_mark},
@@ -139,4 +156,5 @@ CTEST_SUITE("reservations_ask_list",
             {"a_night_counts_only_known_events", t_a_night_counts_only_known_events},
             {"more_than_a_page_of_one_event_ends_with_the_offset_to_use",
              t_more_than_a_page_of_one_event_ends_with_the_offset_to_use},
-            {"the_offset_bound_runs_after_every_format", t_the_offset_bound_runs_after_every_format})
+            {"the_offset_bound_runs_after_every_format", t_the_offset_bound_runs_after_every_format},
+            {"a_night_counts_all_of_its_events", t_a_night_counts_all_of_its_events})

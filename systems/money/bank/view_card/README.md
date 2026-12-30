@@ -26,7 +26,7 @@ resolved nights and days.
 |---|---|---|
 | `READ`, tool 0, `night` set | one night: `Night <date> (<weekday>): ...` with the state line (not started, final on both sides, or not final with the two marks), the Viva figures, the receipts, the difference, the matching line, then the Viva payments without a receipt (as many as fit the budget, each with its suggestion), the receipts without a payment and the suggested lines; a night with no record on either side `Night <date> (<weekday>): no card payments on either side.` or `: not started.` | 0 |
 | `READ`, tool 0, no `night` | `Card income <from> to <to>: <n> night(s) with card money, Viva <v> EUR, receipts <r> EUR, difference: ...` and one line per night with a record, newest first (final or not, Viva figure and count, receipts, tips, which side is more); with no night `No card income from <from> to <to>.` | 0 |
-| `READ`, tool 1 | `Viva wallet: <n> wallet(s), <m> saved beneficiary(ies).`, one line per wallet, the saved beneficiaries (archived ones only with `include_archived`, gone ones never; `<k> more saved beneficiaries not shown.` when the budget ends the list), the wallet transactions newest first (`Wallet transactions <from> to <to>: <n>.`, at most 50) or `Wallet transactions: not available yet (...)`; a book with no wallet and no beneficiary `Viva wallet: not read from Viva yet; see get_sync_status.` | 0 |
+| `READ`, tool 1 | `Viva wallet: <n> wallet(s), <m> saved beneficiary(ies).`, one line per wallet, the saved beneficiaries (archived ones only with `include_archived`, gone ones never; `<k> more saved beneficiaries not shown.` when the budget ends the list), the wallet transactions newest first (`Wallet transactions <from> to <to>: <n>.` with every one of the range counted, the newest 50 listed, then `<k> more transactions not shown.`; without a `from` the first day is that of the oldest one counted) or `Wallet transactions: not available yet (...)`; a book with no wallet and no beneficiary `Viva wallet: not read from Viva yet; see get_sync_status.` | 0 |
 | `BAD_ARGUMENTS`, `BROKEN` with a tail | the tail and a line feed (the ask's texts carry none) | 1 |
 | anything else | `the bank tools are not available.` and a line feed (the old text of a tool with no bound slices) | 1 |
 
@@ -50,7 +50,7 @@ The text is at most 24,000 bytes, and a list stops at a record boundary with 128
   (each payment is measured with its suggestion, the heading and the receipts line are kept back), the rest is announced with `<k> more
   not shown; call again with offset <n>.`; the receipts without a Viva payment fill what is left and `<k> more receipts without a Viva
   payment not shown.` closes their list;
-- `get_wallet`: the transactions are measured first (a stack of at most 50 lines), then the beneficiaries fill what is left and `<k>
+- `get_wallet`: the transactions are measured first (a stack of at most 50 lines and the line that counts the rest), then the beneficiaries fill what is left and `<k>
   more saved beneficiaries not shown.` closes their list.
 
 The measuring uses `rows_shown`, `rows_restore` and the same fill in both passes of `rows_prepare` and `rows_fill`.
@@ -70,7 +70,9 @@ arithmetic cannot wrap (`view_card_budget_after`).
 - A wallet amount or a transaction amount of `INT64_MIN` is printed whole (the old negated it, a signed overflow).
 - The old tool answered `the bank tools are not available.` when one of its slices was missing; the view does the same for a missing
   selector, a missing scratch and for every record it never met (see above).
-- `get_wallet` prints the date of the last transaction shown by the clamped time (the old code printed an unclamped day).
+- `get_wallet` prints the date of the oldest transaction by the clamped time (the old code printed an unclamped day).
+- `get_wallet` counts every transaction of the range and says how many are not listed; the old text gave the number listed, 50, as the
+  number of the range.
 
 ## Files
 
@@ -134,6 +136,11 @@ restored with `git checkout` (clean after every run). The fuzz column is the run
 | M8 | `view_card_wallet_txn.c` | a stored note length past 20 is printed | 1 (`stored_text_lengths_past_their_fields_are_cut`) | 103,065 |
 | M9 | `view_card_wallet_txn.c` | the last day of the transactions is cut | 1 (`dates_choose_the_days_of_the_transactions`) | 62,808 |
 | M10 | `view_card_list.c` | a night with one side only is not counted | 4 | 77,376 |
+| M11 | `view_card_wallet_txn.c` | a full list of 50 transactions counts itself and not the range | 4 | 63,036 |
+| M12 | `view_card_wallet_txn.c` | one transaction past the list is not said | 1 (`the_line_starts_with_the_first_transaction_past_the_list`) | 78,744 |
+
+M11 and M12 came with the count of the whole range. The fuzz met M11 in none of 200,000 runs as long as each transaction of a long list took
+bytes of the input: nothing was left to choose the wallet tool. A long list is now made from the slot number (`seed_txns`).
 
 The three budget mutants (M4, M5, M7) are killed by a directed test and not by the fuzz: a boundary at the exact last byte of a budget is
 met by no random input, so `tests/view_card_exact_test.c` builds each page to the last byte (it renders a page, reads from the text how

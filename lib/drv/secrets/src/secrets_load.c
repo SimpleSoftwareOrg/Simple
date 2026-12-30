@@ -1,3 +1,4 @@
+#include "lib/base/core/parse.h"
 #include "lib/drv/secrets/src/secrets_internal.h"
 
 enum { ECHO_ANY_MIN = 8, ECHO_HEX_MIN = 10, ECHO_DIGITS_MIN = 12 };
@@ -12,15 +13,15 @@ typedef struct secrets_reading {
     size_t len;
 } secrets_reading;
 
-static bool decimal_digit(char byte) { return byte >= '0' && byte <= '9'; }
+static bool decimal_digit(unsigned char byte) { return core_ascii_digit(byte); }
 
-static bool hex_digit(char byte) {
+static bool hex_digit(unsigned char byte) {
     return decimal_digit(byte) || (byte >= 'a' && byte <= 'f') || (byte >= 'A' && byte <= 'F');
 }
 
-static bool every_byte(core_str_t value, bool (*holds)(char)) {
+static bool every_byte(core_str_t value, bool (*holds)(unsigned char)) {
     for (size_t index = 0; index < value.len; index++) {
-        if (!holds(value.ptr[index])) {
+        if (!holds((unsigned char)value.ptr[index])) {
             return false;
         }
     }

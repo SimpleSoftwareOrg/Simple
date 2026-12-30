@@ -9,13 +9,13 @@
 #include "systems/money/money/costs_night/costs_night.h"
 #include "systems/money/money/costs_words/costs_words.h"
 
-enum { COSTS_ENTER_PLACES = 64, COSTS_ENTER_DIGITS = 8 };
+enum { COSTS_ENTER_PLACES = UINT8_MAX + 1, COSTS_ENTER_DIGITS = 8, COSTS_ENTER_CHOICES = 16 };
 
 typedef struct costs_enter_room {
     costs_picked picked;
     costs_night_scratch night;
     costs_night_place places[COSTS_ENTER_PLACES];
-    size_t n_places;
+    costs_night_event met;
 } costs_enter_room;
 
 typedef struct costs_enter_call {
@@ -40,6 +40,10 @@ __attribute__((warn_unused_result)) bool costs_enter_read(costs_enter_call *call
 __attribute__((warn_unused_result)) bool costs_enter_place(costs_enter_call *call);
 void costs_enter_digits(core_buf_t *text, const uint8_t event[MONEY_COSTS_ID_BYTES]);
 __attribute__((warn_unused_result)) bool costs_enter_digits_are(const uint8_t event[MONEY_COSTS_ID_BYTES], core_str_t given);
+void costs_enter_offer(costs_enter_call *call, uint32_t before, const uint8_t event[MONEY_COSTS_ID_BYTES]);
+void costs_enter_put_left(costs_enter_call *call, uint32_t offered);
+__attribute__((warn_unused_result)) bool costs_enter_next_event(costs_enter_call *call, int32_t night, costs_night_cursor *cursor);
+__attribute__((warn_unused_result)) size_t costs_enter_places(costs_enter_call *call, const costs_place *place);
 void costs_enter_choice(costs_enter_call *call, const uint8_t event[MONEY_COSTS_ID_BYTES]);
 
 __attribute__((warn_unused_result)) bool costs_enter_build(costs_enter_call *call);

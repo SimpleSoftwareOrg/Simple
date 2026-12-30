@@ -230,9 +230,10 @@ static core_str_t piece_at(core_str_t hosts, size_t wanted) {
         if (index < hosts.len && hosts.ptr[index] != ',') {
             continue;
         }
-        if (piece++ == wanted) {
+        if (piece == wanted) {
             return (core_str_t){hosts.ptr + start, index - start};
         }
+        piece++;
         start = index + 1u;
     }
     return nothing();

@@ -9,8 +9,8 @@ turns the one closing record `reservations.answered` into the bytes a client get
 | module name | `reservations.view`; descriptor `reservations_view_module` (`src/reservations_view_glue.c`) |
 | handles | `reservations.answered` (`RESERVATIONS_ANSWERED`, with its tail: the argument error text) |
 | emits | `call.reply` (`RESERVATIONS_CALL_REPLY`), exactly one per answer, `conn` the answer's `call.ticket.conn` |
-| reads | `reservations.book` (`resv_book`, through `resv_view`, `resv_list_event`, `resv_view_text`, `resv_history`), `venue.calendar` (`venue_calendar_event`, `venue_calendar_events_on_night`), `venue.people` (`venue_people_name`) |
-| state | none; scratch 223,296 bytes (`reservations_view_scratch`): the views of one listing, the events of one night, the history pointers |
+| reads | `reservations.book` (`resv_book`, through `resv_view`, `resv_list_event`, `resv_view_text`, `resv_history`), `venue.calendar` (`venue_calendar_event`, `venue_calendar_night_next`), `venue.people` (`venue_people_name`) |
+| state | none; scratch 223,232 bytes (`reservations_view_scratch`): the views of one listing, the history pointers |
 
 The tool is `call.ticket.tool`: 0 list, 1 get, 2 update, 3 cancel, 4 reinstate, 5 book (`RESERVATIONS_TOOL_*`). What the
 module that closes a call must put in `reservations.answered` (the contract of T604b and T604c as this view reads it):

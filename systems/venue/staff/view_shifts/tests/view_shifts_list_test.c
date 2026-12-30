@@ -1,4 +1,6 @@
 #include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
@@ -103,6 +105,48 @@ static void t_a_planned_shift_with_a_person_is_not_open(ctest_t *test) {
     CHECK(test, vb_contains(&answered, "  host 1 | 21:30-05:00 | Kim Sample (#3) | EUR 65.00\n"));
 }
 
+static bool crowd(uint32_t events, const char *series) {
+    char uuid[37];
+    if (!vb_scene()) return false;
+    for (uint32_t index = 1; index <= events; index++) {
+        vb_event_spec event = {uuid, "2026-12-04", 19, (int32_t)(index / 4u), 60, "Crowd", series, 0};
+        (void)snprintf(uuid, sizeof uuid, "00000000-0000-4000-8000-%012u", index);
+        if (!view_shifts_vb_event(&event)) return false;
+    }
+    return vb_publish();
+}
+
+static void t_a_night_of_130_events_counts_and_reaches_every_one(ctest_t *test) {
+    staff_answered_shifts answered = list_of(STAFF_TARGET_NIGHT, "2026-12-04", "2026-12-04");
+    CHECK(test, crowd(130, VB_VELVET));
+    CHECK(test, vb_starts_with(&answered, "132 events on 2026-12-04, 524 shifts, 524 open.\n"));
+    answered.offset = 127;
+    CHECK(test, vb_contains(&answered, "event 00000000-0000-4000-8000-000000000128\n"));
+    CHECK(test, vb_contains(&answered, "event 00000000-0000-4000-8000-000000000130\n"));
+    CHECK(test, vb_contains(&answered, k_lounge_empty));
+    answered.offset = 130;
+    CHECK(test, vb_says(&answered, "", joined("132 events on 2026-12-04, 524 shifts, 524 open.\n", k_fri_open, k_lounge_empty, "")));
+}
+
+static void t_seventy_events_that_follow_a_set_are_all_counted(ctest_t *test) {
+    staff_answered_shifts set = vb_answered(STAFF_TOOL_SET_DEFAULT_SHIFTS, STAFF_OUTCOME_UNCHANGED);
+    vb_on_series(&set, VB_VELVET);
+    CHECK(test, crowd(70, VB_VELVET));
+    CHECK(test, vb_contains(&set, "\n72 planned events of this series follow it.\n"));
+}
+
+static void t_a_moved_started_event_is_listed_on_its_new_night(ctest_t *test) {
+    staff_answered_shifts old_night = list_of(STAFF_TARGET_NIGHT, "2026-12-04", "2026-12-04");
+    staff_answered_shifts new_night = list_of(STAFF_TARGET_NIGHT, "2026-12-08", "2026-12-08");
+    vb_event_spec moved = {VB_FRI, "2026-12-08", 22, 0, 420, "Velvet Friday", VB_VELVET, 0};
+    CHECK(test, vb_scene());
+    CHECK(test, vb_frozen(VB_FRI, VB_VELVET, vb_local("2026-12-04", 22, 0), vb_local("2026-12-05", 5, 0)));
+    CHECK(test, view_shifts_vb_event(&moved) && vb_publish());
+    CHECK(test, vb_says(&old_night, "", joined("1 event on 2026-12-04, 0 shifts, 0 open.\n", k_lounge_empty, "", "")));
+    CHECK(test, vb_starts_with(&new_night, "1 event on 2026-12-08, 4 shifts, 4 open.\n"));
+    CHECK(test, vb_contains(&new_night, "| event 6b0f3c1e-4a2d-4c8e-9f10-2b7d5e8a1c33\n"));
+}
+
 CTEST_SUITE("view_shifts_list",
             {"no_arguments_plan_tonight_and_the_next_six_nights", t_no_arguments_plan_tonight_and_the_next_six_nights},
             {"a_range_plans_its_nights_with_open_slots", t_a_range_plans_its_nights_with_open_slots},
@@ -112,4 +156,7 @@ CTEST_SUITE("view_shifts_list",
             {"the_default_week_starts_at_the_night_of_the_admission_time",
              t_the_default_week_starts_at_the_night_of_the_admission_time},
             {"a_range_of_one_night_is_titled_as_a_range", t_a_range_of_one_night_is_titled_as_a_range},
-            {"a_planned_shift_with_a_person_is_not_open", t_a_planned_shift_with_a_person_is_not_open})
+            {"a_planned_shift_with_a_person_is_not_open", t_a_planned_shift_with_a_person_is_not_open},
+            {"a_night_of_130_events_counts_and_reaches_every_one", t_a_night_of_130_events_counts_and_reaches_every_one},
+            {"seventy_events_that_follow_a_set_are_all_counted", t_seventy_events_that_follow_a_set_are_all_counted},
+            {"a_moved_started_event_is_listed_on_its_new_night", t_a_moved_started_event_is_listed_on_its_new_night})

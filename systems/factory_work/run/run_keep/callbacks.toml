@@ -1,0 +1,6 @@
+[module."//systems/factory_work/run/run_keep:ends_once"]
+callbacks = [
+    "ends_case.end",
+    "ends_case.ready",
+    "ends_case.view",
+]

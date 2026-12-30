@@ -47,12 +47,23 @@ size_t venue_calendar_events_between(const venue_calendar_calendar *calendar, co
     return count;
 }
 
-size_t venue_calendar_events_on_night(const venue_calendar_calendar *calendar, int32_t night,
-                                      const venue_calendar_entry **out, size_t cap) {
-    int32_t next = night < INT32_MAX ? night + 1 : night;
+static bool between_the_two(const venue_calendar_entry *entry, const venue_calendar_entry *previous, const venue_calendar_entry *next) {
+    if (next != NULL && !venue_calendar_comes_before(entry, next)) return false;
+    return previous == NULL || venue_calendar_comes_before(previous, entry);
+}
+
+const venue_calendar_entry *venue_calendar_night_next(const venue_calendar_calendar *calendar, int32_t night,
+                                                      const venue_calendar_entry *previous) {
+    int32_t next_night = night < INT32_MAX ? night + 1 : night;
     venue_calendar_span span = {.from_utc = eutime_night_start_utc(night, VENUE_CALENDAR_UTC_OFFSET_S),
-                                .to_utc = eutime_night_start_utc(next, VENUE_CALENDAR_UTC_OFFSET_S)};
-    return venue_calendar_events_between(calendar, &span, out, cap);
+                                .to_utc = eutime_night_start_utc(next_night, VENUE_CALENDAR_UTC_OFFSET_S)};
+    const venue_calendar_entry *next = NULL;
+    if (calendar == NULL || span.from_utc >= span.to_utc) return NULL;
+    for (size_t index = 0; index < VENUE_CALENDAR_EVENTS_CAP; index++) {
+        const venue_calendar_entry *entry = &calendar->events[index];
+        if (entry->core.start_utc < span.to_utc && between_the_two(entry, previous, next) && overlaps(entry, &span)) next = entry;
+    }
+    return next;
 }
 
 int32_t venue_calendar_event_night(const venue_calendar_entry *entry) {

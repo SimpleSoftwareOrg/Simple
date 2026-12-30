@@ -192,6 +192,20 @@ static void t_a_tick_of_an_extreme_time_never_overflows(ctest_t *test) {
     CHECK(test, shifts_bench_entry(11) == NULL);
 }
 
+static void t_a_crowded_day_past_48_events_still_freezes_later_starts(ctest_t *test) {
+    CHECK(test, world());
+    for (unsigned index = 0; index < 48; index++) {
+        int64_t start = BENCH_NOW - 10 * BENCH_HOUR + (int64_t)index * 60;
+        CHECK(test, night(100 + index, start, false));
+    }
+    CHECK(test, night(200, BENCH_NOW - 2 * BENCH_HOUR, true));
+    CHECK(test, night(201, BENCH_NOW - BENCH_HOUR, true));
+    CHECK_EQ_U64(test, tick_count(BENCH_NOW), 2);
+    CHECK(test, bench_is_frozen(0, 200, 3, BENCH_NOW - 2 * BENCH_HOUR));
+    CHECK(test, bench_is_frozen(1, 201, 3, BENCH_NOW - BENCH_HOUR));
+    CHECK_EQ_U64(test, tick_count(BENCH_NOW + 1), 0);
+}
+
 static void t_a_tick_without_its_state_emits_nothing(ctest_t *test) {
     clock_tick tick = {.missed = 0};
     direct_call call = {.kind = STAFF_CLOCK_TICK, .payload = &tick, .payload_bytes = sizeof tick,
@@ -227,4 +241,6 @@ CTEST_SUITE("shifts_freeze",
     {"a_step_older_than_the_last_is_handled", t_a_step_older_than_the_last_is_handled},
     {"a_step_of_unknown_time_decides_nothing_that_needs_it", t_a_step_of_unknown_time_decides_nothing_that_needs_it},
     {"a_tick_of_an_extreme_time_never_overflows", t_a_tick_of_an_extreme_time_never_overflows},
+    {"a_crowded_day_past_48_events_still_freezes_later_starts",
+     t_a_crowded_day_past_48_events_still_freezes_later_starts},
     {"a_tick_without_its_state_emits_nothing", t_a_tick_without_its_state_emits_nothing})

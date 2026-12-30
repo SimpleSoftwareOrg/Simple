@@ -1,0 +1,4 @@
+[module."//systems/posting/shared/switch_list:switch_list"]
+callbacks = [
+    "switch_list_ask.read",
+]

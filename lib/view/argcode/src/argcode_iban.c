@@ -1,9 +1,10 @@
+#include "lib/base/core/parse.h"
 #include "lib/view/argcode/src/argcode_internal.h"
 
 enum { IBAN_HEAD = 4, IBAN_COUNTRY = 2, IBAN_MODULUS = 97, IBAN_REMAINDER = 1, DECIMAL = 10, LETTER_VALUE_BASE = 10 };
 
-static uint32_t remainder_with(uint32_t remainder, char symbol) {
-    if (argcode_digit(symbol)) return (remainder * DECIMAL + (uint32_t)(symbol - '0')) % IBAN_MODULUS;
+static uint32_t remainder_with(uint32_t remainder, unsigned char symbol) {
+    if (core_ascii_digit(symbol)) return (remainder * DECIMAL + (uint32_t)(symbol - '0')) % IBAN_MODULUS;
     return (remainder * DECIMAL * DECIMAL + (uint32_t)(symbol - 'A') + LETTER_VALUE_BASE) % IBAN_MODULUS;
 }
 
@@ -17,7 +18,7 @@ bool argcode_iban_valid(core_str_t text) {
     uint32_t remainder = 0;
     if (!iban_layout(text)) return false;
     for (size_t index = 0; index < text.len; index++) {
-        remainder = remainder_with(remainder, text.ptr[(index + IBAN_HEAD) % text.len]);
+        remainder = remainder_with(remainder, (unsigned char)text.ptr[(index + IBAN_HEAD) % text.len]);
     }
     return remainder == IBAN_REMAINDER;
 }

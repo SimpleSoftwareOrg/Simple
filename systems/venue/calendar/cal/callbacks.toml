@@ -1,0 +1,4 @@
+[module."//systems/venue/calendar/cal:bench"]
+callbacks = [
+    "ev_handler.handle",
+]

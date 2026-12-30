@@ -1,0 +1,5 @@
+[module."//lib/view/argday:kit"]
+callbacks = [
+    "kit_day:read",
+    "kit_minutes:read",
+]

@@ -41,7 +41,10 @@ static void push_stand_in(const evhost_delivery *delivery) {
 static void act_as_effect_driver(const evhost_delivery *delivery) {
     if (delivery->system != DEMO_KIOSK || delivery->head.kind != DESK_ANSWER) return;
     if (!delivery->again) {
-        if (exit_outlet.effect_count < EXIT_DELIVERIES) exit_outlet.effects[exit_outlet.effect_count++] = delivery->head.seq;
+        if (exit_outlet.effect_count < EXIT_DELIVERIES) {
+            exit_outlet.effects[exit_outlet.effect_count] = delivery->head.seq;
+            exit_outlet.effect_count++;
+        }
         return;
     }
     exit_outlet.unknowns++;

@@ -264,16 +264,15 @@ static json_err_t member(json_parser_t *p) {
 static json_err_t close_container(json_parser_t *p) {
     json_value_t *c = p->cur;
     json_value_t *const *items = NULL;
-    json_value_t **w;
-    json_value_t *ch;
     if (c->u.c.n > 0) {
-        w = core_arena_alloc(p->a, c->u.c.n * sizeof *w, _Alignof(json_value_t *));
+        json_value_t **w = core_arena_alloc(p->a, c->u.c.n * sizeof *w, _Alignof(json_value_t *));
         if (w == NULL) {
             return nomem(p);
         }
         items = w;
-        for (ch = c->u.c.first; ch != NULL; ch = ch->next) {
-            *w++ = ch;
+        for (json_value_t *ch = c->u.c.first; ch != NULL; ch = ch->next) {
+            *w = ch;
+            w++;
         }
     }
     c->u.c.items = items;

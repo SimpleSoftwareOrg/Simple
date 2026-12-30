@@ -1,0 +1,4 @@
+[module."//systems/pictures/sets/picture_book:bench"]
+callbacks = [
+    "ev_fold.fold",
+]

@@ -1,0 +1,11 @@
+[module."//lib/view/argcode:argcode"]
+callbacks = [
+    "argcode_invoice_code:shape",
+    "argcode_shaped:shape",
+]
+
+[module."//lib/view/argcode:kit"]
+callbacks = [
+    "kit_agree_row:valid",
+    "kit_table.read",
+]
