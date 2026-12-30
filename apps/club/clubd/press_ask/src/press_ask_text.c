@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "lib/fmt/jw/jw.h"
 
@@ -171,7 +172,7 @@ const char *press_ask_write_ask(press_ask_ready *ready, const press_ask_card *ca
     if (out.changed) return press_ask_unseen;
     if (out.lost) return press_ask_too_long;
     if (!json_w_done(&writer) || core_buf_len(&buffer) > UINT32_MAX) return press_ask_too_long;
-    ready->len = core_buf_len(&buffer) & UINT32_MAX;
+    ready->len = core_at_most_u32(core_buf_len(&buffer), sizeof ready->bytes);
     return NULL;
 }
 

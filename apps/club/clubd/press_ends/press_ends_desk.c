@@ -1,4 +1,5 @@
 #include "apps/club/clubd/press_ends/press_ends_desk.h"
+#include "lib/base/core/narrow.h"
 
 #include <string.h>
 
@@ -44,7 +45,7 @@ void press_ends_begin(press_ends_desk *desk, press_ends_seat *seat, const pagese
                                   .closed = desk->host.context, .press_on = ends_any_press_on(desk)};
     const face_day_ask asker = ends_asker(desk, ask);
     press_ends_write(&out, &from, ask->was, &asker);
-    if (!core_buf_overflow(&out)) seat->bytes = core_buf_len(&out) & UINT32_MAX;
+    if (!core_buf_overflow(&out)) seat->bytes = core_at_most_u32(core_buf_len(&out), sizeof seat->text);
 }
 
 pageserve_step press_ends_finish(const press_ends_seat *seat, pageserve_step step, core_buf_t *lines) {

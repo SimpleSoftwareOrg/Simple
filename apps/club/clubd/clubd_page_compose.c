@@ -3,6 +3,7 @@
 #include <stddef.h>
 
 #include "apps/club/clubd/clubd_page_blocks.h"
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/parse.h"
 
 enum { COMPOSE_STEPS = 256, COMPOSE_MICROS = 1000 };
@@ -61,6 +62,6 @@ bool club_page_compose(const root_memory *memory, const club_page_wish *wish, co
     slowest = asks->slowest_read(asks->context);
     *size = (club_page_size){.parts = compose_parts(core_buf_str(lines)), .bytes = core_buf_len(lines), .slowest = slowest.name,
                              .slowest_micros = slowest.micros, .reads = clubd_blocks_reads() - reads,
-                             .whole_micros = ((compose_now(memory) - since) * COMPOSE_MICROS) & UINT32_MAX};
+                             .whole_micros = core_at_most_u32((compose_now(memory) - since) * COMPOSE_MICROS, UINT32_MAX)};
     return whole;
 }

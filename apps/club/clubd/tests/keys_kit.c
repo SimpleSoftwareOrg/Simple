@@ -291,7 +291,7 @@ static bool kit_request(const keys_kit_ask *ask) {
     }
     core_buf_put_str(&text, core_str_from_cstr("\r\n\r\n"));
     core_buf_put_str(&text, core_str_from_cstr(ask->body));
-    kit_text_len = core_buf_len(&text) & UINT32_MAX;
+    kit_text_len = testfit_u32(core_buf_len(&text));
     return !core_buf_overflow(&text);
 }
 
