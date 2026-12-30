@@ -212,7 +212,7 @@ static void t_posting_ask_audit_direct_invalid_ticket_silent(ctest_t *test) {
     request.ticket.caller = 0u;
     CHECK_EQ_U64(test, posting_ask_audit_direct_call(&request, NULL, 0u), 0u);
     request = base;
-    request.ticket.caller = CALL_CALLER_MAX + 1u;
+    request.ticket.caller = CALL_CALLER_LOGGED + 1u;
     CHECK_EQ_U64(test, posting_ask_audit_direct_call(&request, NULL, 0u), 0u);
     request = base;
     request.args_bytes = CALL_ARGS_MAX + 1u;
