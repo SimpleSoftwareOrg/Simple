@@ -49,6 +49,7 @@ typedef struct costs_night_scratch {
     uint32_t n_shifts;
     uint32_t n_live_shifts;
     bool over;
+    bool live_event_left_out;
 } costs_night_scratch;
 
 typedef struct costs_night_till {
