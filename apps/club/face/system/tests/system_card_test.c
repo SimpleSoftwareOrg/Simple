@@ -243,7 +243,24 @@ static void t_an_unknown_percent_is_not_a_zero(ctest_t *test) {
     CHECK(test, says(text, "\"service\":\"till\",\"answer\":\"not_yet\"") && says(text, "\"service\":\"sign_in\",\"answer\":\"unknown\""));
 }
 
+static void t_growth_alarm_carries_its_usual_value_from_parts(ctest_t *test) {
+    const char *text;
+    start();
+    book.open_count = 1;
+    book.open[0] = (watchbook_row){.began_us = NOW_S * INT64_C(1000000), .value = 90000000, .limit = 80000000, .rule = NOTIFY_WATCH_GROWTH};
+    text = run(system_card_now, &system_card_now_table);
+    CHECK(test, says(text, "\"rule\":\"growth\",\"value_count\":90000000,\"limit_count\":80000000") && says(text, "\"usual_count\":null"));
+    facts.growth_usual_parts = 5;
+    facts.growth_begins_parts = 8;
+    text = run(system_card_now, &system_card_now_table);
+    CHECK(test, says(text, "\"rule\":\"growth\",\"value_count\":90000000,\"limit_count\":80000000") && says(text, "\"usual_count\":50000000"));
+    book.open[0].limit = 112000000;
+    text = run(system_card_now, &system_card_now_table);
+    CHECK(test, says(text, "\"limit_count\":112000000") && says(text, "\"usual_count\":70000000"));
+}
+
 CTEST_SUITE("system_card",
+            {"growth_alarm_carries_its_usual_value_from_parts", t_growth_alarm_carries_its_usual_value_from_parts},
             {"an_unknown_percent_is_not_a_zero", t_an_unknown_percent_is_not_a_zero},
             {"an_alarm_of_a_group_names_the_fullest_table_and_the_others", t_an_alarm_of_a_group_names_the_fullest_table_and_the_others},
             {"the_tables_are_sound", t_the_tables_are_sound},

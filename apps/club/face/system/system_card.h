@@ -98,6 +98,8 @@ typedef struct system_card_facts {
     uint32_t slowest_count;
     uint32_t table_count;
     uint32_t tables_counted;
+    uint32_t growth_usual_parts;
+    uint32_t growth_begins_parts;
     bool sums_known;
     uint8_t reserved[3];
 } system_card_facts;

@@ -56,6 +56,8 @@ static void t_nothing_is_known_before_the_sums_are_read(ctest_t *test) {
     CHECK_EQ_I64(test, held.facts.days[6].count, SYSTEM_CARD_NOT_KNOWN);
     CHECK_EQ_I64(test, held.facts.services[0].silent_s, SYSTEM_CARD_NOT_KNOWN);
     CHECK_EQ_I64(test, held.facts.counted_utc, 0);
+    CHECK_EQ_U64(test, held.facts.growth_usual_parts, WATCHRULES_GROWTH_USUAL_PARTS);
+    CHECK_EQ_U64(test, held.facts.growth_begins_parts, WATCHRULES_GROWTH_BEGINS_PARTS);
 }
 
 static void t_what_people_asked_for_is_counted_and_nothing_else(ctest_t *test) {

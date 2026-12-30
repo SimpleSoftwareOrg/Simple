@@ -95,7 +95,29 @@ static void t_outside_distinguishes_unknown_from_not_asked_yet(ctest_t *test) {
     CHECK(test, says(states, "an error, last good answer 09:00") && says(states, "no good answer for 2 h"));
 }
 
+static void t_requests_with_none_today_and_growth_numbers(ctest_t *test) {
+    const char *empty = said_of(
+        "system_requests",
+        "{\"asked\":{\"rows\":[{\"id\":\"requests\",\"day_state\":\"running\",\"today_count\":0,\"failed_count\":0,\"left_count\":0,"
+        "\"by_itself_count\":0,\"by_itself_failed_count\":0,\"typical_ms_count\":null,\"most_ms_count\":null,\"days\":[],\"parts\":[]}]}}");
+    CHECK(test, says(empty, "No request today yet.") && !says(empty, "None failed") && !says(empty, "Where the time goes"));
+    const char *active = said_of(
+        "system_requests",
+        "{\"asked\":{\"rows\":[{\"id\":\"requests\",\"day_state\":\"running\",\"today_count\":10,\"failed_count\":0,\"left_count\":0,"
+        "\"by_itself_count\":0,\"by_itself_failed_count\":0,\"typical_ms_count\":40,\"most_ms_count\":90,\"days\":[],"
+        "\"parts\":[{\"id\":\"own\",\"part\":\"own\",\"share_count\":100}]}]}}");
+    CHECK(test, says(active, "5 of 100 took longer. None failed.") && says(active, "Where the time goes"));
+    const char *growth = said_of(
+        "system_now",
+        "{\"now\":{\"rows\":[{\"id\":\"now\",\"since_at\":\"2026-12-30T10:00\",\"day_began_at\":\"2026-12-30T00:00\",\"unread_day\":null,"
+        "\"unread_count\":0,\"away_ms_count\":2000,\"away_most_ms_count\":null,\"open_count\":1,"
+        "\"alarms\":[{\"id\":\"alarm0\",\"rule\":\"growth\",\"value_count\":90000000,\"limit_count\":80000000,\"usual_count\":50000000,"
+        "\"subject\":null,\"thing\":null,\"fullest\":null,\"others\":null,\"began_at\":\"2026-12-30T11:00\"}],\"last\":[]}]}}");
+    CHECK(test, says(growth, "90 MB in one day, 50 MB is usual, up to 80 MB is allowed"));
+}
+
 CTEST_SUITE("face_system_words",
+            {"requests_with_none_today_and_growth_numbers", t_requests_with_none_today_and_growth_numbers},
             {"now_says_all_is_well_only_when_both_are_known", t_now_says_all_is_well_only_when_both_are_known},
             {"now_shows_needs_a_look_for_alarm_or_unread_day", t_now_shows_needs_a_look_for_alarm_or_unread_day},
             {"room_shows_calm_text_only_after_counting", t_room_shows_calm_text_only_after_counting},

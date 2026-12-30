@@ -89,6 +89,9 @@ static void card_full(rows *builder, const system_card_facts *facts, core_str_t 
 static void card_open(rows *builder, const system_card_facts *facts, uint32_t place) {
     const watchbook_row *row = watchbook_open_at(facts->alarms, place);
     card_alarm(builder, CARD_ALARM, row, place);
+    if (row != NULL && row->rule == NOTIFY_WATCH_GROWTH && facts->growth_begins_parts > 0 && facts->growth_usual_parts > 0) {
+        rows_signed(builder, CARD_KEY_USUAL, row->limit / facts->growth_begins_parts * facts->growth_usual_parts);
+    }
     if (row != NULL && row->rule == NOTIFY_WATCH_ROOM && row->subject_bytes > 0) card_full(builder, facts, watchbook_subject(row));
 }
 
