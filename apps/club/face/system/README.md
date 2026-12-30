@@ -1,0 +1,16 @@
+# `system`: the club's own program as facts
+
+Four tables of facts and the functions that write them, for the page "System" of the owners. Pure: the caller hands in `system_card_facts`.
+
+| Read | Row and lists |
+|---|---|
+| `system.now` | running since, last stop; `alarms` that are open, `past` ones (10) |
+| `system.requests` | today: count, failed, usual answer, slow ones; `days` (the 7 before today), `parts` of the time in percent, the 10 `slowest` |
+| `system.outside` | waits for other services: this hour, today, the longest; `services` with their last answer |
+| `system.room` | the event file, `days` it grew, the 10 fullest `tables` from 60 percent on |
+
+- **Today is not a day in `days`.** It is not over, so it stands in the row itself, with the state `running`. A day that is not whole says so and has no figures.
+- **Not known is never 0.** The cell is missing, so the page gets `null`.
+- A day goes from 00:00 to 24:00 UTC, as the sums of `lib/io/reqtime` do.
+- Words that people read stand in the documents. A table has a state for what it holds (`system_card_thing`); what is not in the list is `other` with its internal name.
+- Who may read them is decided in `systems/front/shared/front_watch` (owners, not the login that only looks) and once more in `face_collect_system`.

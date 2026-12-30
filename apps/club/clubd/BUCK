@@ -60,6 +60,7 @@ c_library(
         "clubd_page_kept.c",
         "clubd_page_keys.c",
         "clubd_page_switches.c",
+        "clubd_page_system.c",
     ],
     headers = [
         "clubd_page.h",
@@ -67,9 +68,12 @@ c_library(
         "clubd_page_kept.h",
         "clubd_page_keys.h",
         "clubd_page_switches.h",
+        "clubd_page_system.h",
     ],
     deps = [
+        "//apps/club/clubd/figures:figures",
         "//apps/club/face/keycard:keycard",
+        "//systems/front/system:table",
         "//systems/money/money/view_month:view_month",
         "//systems/posting/system:system",
         "//lib/drv/keystore:keystore",
@@ -736,6 +740,12 @@ c_test(
 c_test(
     name = "page_screens_rights_test",
     srcs = ["tests/page_screens_rights_test.c", "tests/page_screens_kit.c"],
+    deps = [":page_screens_kit", "//apps/club/app:app", "//lib/mod/screenbook/catalog:book"],
+)
+
+c_test(
+    name = "page_system_reads_test",
+    srcs = ["tests/page_system_reads_test.c", "tests/page_screens_kit.c"],
     deps = [":page_screens_kit", "//apps/club/app:app", "//lib/mod/screenbook/catalog:book"],
 )
 

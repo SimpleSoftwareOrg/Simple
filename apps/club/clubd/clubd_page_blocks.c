@@ -14,6 +14,7 @@
 #include "apps/club/clubd/clubd_page.h"
 #include "apps/club/clubd/clubd_page_kept.h"
 #include "apps/club/clubd/clubd_page_switches.h"
+#include "apps/club/clubd/clubd_page_system.h"
 #include "apps/club/clubd/plan/clubd_page_need.h"
 #include "apps/club/clubd/plan/clubd_page_plan.h"
 #include "apps/club/clubd/plan/clubd_page_ways.h"
@@ -25,6 +26,7 @@
 #include "apps/club/face/face_collect_keys.h"
 #include "apps/club/face/face_collect_knowhow.h"
 #include "apps/club/face/face_collect_posts.h"
+#include "apps/club/face/face_collect_system.h"
 #include "apps/club/screens/clubd_screens.h"
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
@@ -61,6 +63,7 @@ typedef struct blocks_desk {
     bool bound;
     face_day_scratch scratch;
     clubd_page_kept kept;
+    clubd_page_system system;
     screenshelf shelf;
     clubd_press_desk press;
     press_ends_desk ends;
@@ -313,6 +316,7 @@ static pageblocks_state blocks_read_open(blocks_desk *desk, const pageblocks_ask
     uint64_t since = blocks_clock(desk);
     const keycard_ask keys = clubd_page_keys_of(blocks_store(desk), desk->facts.links, desk->facts.link_count);
     day.keys = &keys;
+    if (face_shows_system(&day)) day.system = clubd_page_system_of(&desk->system, desk->facts.memory, ask->now_utc);
     const uint32_t homes = blocks_seat_of(desk)->homes;
     const clubd_page_kept_read kept = {.from = &from, .ask = &day, .homes = homes, .events = clubd_page_store(desk->facts.memory, homes)};
     bool whole = source->only.len == 0 && clubd_page_kept_collect(&desk->kept, &kept, &read);
