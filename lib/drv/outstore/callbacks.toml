@@ -1,0 +1,17 @@
+[module."//lib/drv/outstore:outstore"]
+callbacks = [
+    "ports_foreign_ops.read_once",
+    "ports_kfs_ops_t.list",
+    "ports_kfs_ops_t.read_all",
+    "ports_kfs_ops_t.read_at",
+    "ports_kfs_ops_t.remove",
+    "ports_kfs_ops_t.replace",
+]
+
+[module."//lib/drv/outstore:outstore_kit"]
+callbacks = [
+    "ports_kfs_ops_t.read_all",
+    "ports_kfs_ops_t.read_at",
+    "ports_kfs_ops_t.remove",
+    "ports_kfs_ops_t.replace",
+]
