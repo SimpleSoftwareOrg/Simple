@@ -1,6 +1,8 @@
 #include "apps/demo/file/demo_page.h"
 
-static const unsigned char SHELL[] = "<!doctype html><title>demo</title>";
+static const unsigned char SHELL[] = "<!doctype html><title>demo</title><script src=/files/000000000000/demo.js></script>";
+static const unsigned char SCRIPT[] = "document.title = 'demo page';";
+static const pageserve_file files[] = {{.name = "demo.js", .type = "text/javascript; charset=utf-8", .bytes = SCRIPT, .len = sizeof SCRIPT - 1u}};
 
 static pageserve_person nobody(void *context, core_str_t email) {
     (void)context;
@@ -50,4 +52,7 @@ const root_club_page demo_page = {
     .owned = is_owned,
     .need_of = no_need,
     .shell = {.bytes = SHELL, .len = sizeof SHELL - 1u},
+    .files = files,
+    .file_count = sizeof files / sizeof files[0],
+    .files_mark = "000000000000",
 };
