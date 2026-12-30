@@ -62,10 +62,12 @@ static void build_money(vf_source *source) {
 }
 
 static void build_approval(vf_source *source) {
+    bool approved;
     if (vf_draw(source, 3) != 0u) return;
     vr_set_now(vr_local("2026-10-28", 18, 0));
-    (void)vr_approve(vr_month("2026-11"), person_pool[vf_draw(source, 6)], testfit_u8(vf_draw(source, 2)));
+    approved = vr_approve(vr_month("2026-11"), person_pool[vf_draw(source, 6)], testfit_u8(vf_draw(source, 2)));
     vr_set_now(0);
+    rigor_require(approved == (contracts_approval_of(vr_book(), vr_month("2026-11")) != NULL));
 }
 
 void vf_build_state(vf_source *source, uint8_t extremes) {
