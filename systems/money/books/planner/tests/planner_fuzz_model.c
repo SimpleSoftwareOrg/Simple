@@ -55,7 +55,7 @@ int32_t model_month_first(int32_t day) {
     int64_t day_of_year = of_era - (MODEL_YEAR_DAYS * year_of_era + year_of_era / 4 - year_of_era / 100);
     int64_t month_index = (5 * day_of_year + 2) / 153;
     int64_t day_of_month = day_of_year - (153 * month_index + 2) / 5;
-    return testfit_signed_i32((int64_t)day - day_of_month);
+    return (int32_t)testfit_low_u32((int64_t)day - day_of_month);
 }
 
 void planner_model_reset(model_world *model) {
