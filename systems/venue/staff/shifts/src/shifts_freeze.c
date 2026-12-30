@@ -75,13 +75,21 @@ static bool another_freezable(const venue_calendar_span *span, const freeze_run 
     return false;
 }
 
+static bool freeze_due(const venue_calendar_span *span, freeze_run *run, ev_out *out) {
+    staff_frozen fact;
+    while (run->emitted < SHIFTS_FREEZE_PER_TICK && next_freezable(span, run, &fact)) {
+        if (!shifts_emit_event_frozen(out, &fact)) return false;
+        if (shifts_entry_of(run->reader->roster, fact.event) == NULL) run->free_entries--;
+        run->emitted++;
+    }
+    return run->emitted == SHIFTS_FREEZE_PER_TICK && another_freezable(span, run);
+}
+
 void shifts_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
     shifts_reader reader = {.roster = shifts_read_roster(view), .calendar = shifts_read_calendar(view)};
     freeze_run run = {.reader = &reader};
     clockwake_need need = {.seconds = 1, .data_time = false};
     venue_calendar_span span;
-    staff_frozen fact;
-    bool stopped = false;
     int64_t now;
     if (reader.roster == NULL || reader.calendar == NULL) return;
     if (!ev_time_known(head)) {
@@ -91,15 +99,7 @@ void shifts_on_clock_tick(const ev_view *view, const ev_head *head, const clock_
     now = shifts_seconds_of(head->time_us);
     run.free_entries = shifts_free_entries(reader.roster);
     span = shifts_freeze_span(now);
-    while (run.emitted < SHIFTS_FREEZE_PER_TICK && next_freezable(&span, &run, &fact)) {
-        if (!shifts_emit_event_frozen(out, &fact)) {
-            stopped = true;
-            break;
-        }
-        if (shifts_entry_of(reader.roster, fact.event) == NULL) run.free_entries--;
-        run.emitted++;
-    }
-    if (!stopped && run.emitted == SHIFTS_FREEZE_PER_TICK) run.more = another_freezable(&span, &run);
+    run.more = freeze_due(&span, &run, out);
     if (!run.more) need = shifts_next_start(reader.calendar, now);
     clockwake_after_tick(out, STAFF_CLOCK_WAKE, need, event);
 }

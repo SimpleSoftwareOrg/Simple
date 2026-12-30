@@ -133,12 +133,12 @@ static bool shift_before(const money_venue_shifts_shift *left, const money_venue
 static void sort_shifts(money_venue_shifts_shift *list, size_t count) {
     for (size_t index = 1; index < count; index++) {
         money_venue_shifts_shift moved = list[index];
-        size_t at = index;
-        while (at > 0 && shift_before(&moved, &list[at - 1u])) {
-            list[at] = list[at - 1u];
-            at--;
+        size_t place = index;
+        while (place > 0 && shift_before(&moved, &list[place - 1u])) {
+            list[place] = list[place - 1u];
+            place--;
         }
-        list[at] = moved;
+        list[place] = moved;
     }
 }
 

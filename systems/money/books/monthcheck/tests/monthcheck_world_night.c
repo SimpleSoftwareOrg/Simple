@@ -150,9 +150,9 @@ bool world_event_starts_and_leaves(const char *night, uint8_t event) {
            money_venue_event_of(&world_now()->venue.venue, left.event_id) == NULL;
 }
 
-bool world_event_starts_and_moves(const char *from, const char *to, uint8_t event) {
+bool world_event_starts_and_moves(const char *from, const char *target, uint8_t event) {
     int32_t start_day = world_day(from);
-    int32_t target_day = world_day(to);
+    int32_t target_day = world_day(target);
     int64_t begin = eutime_night_start_utc(start_day, MONTHCHECK_UTC_OFFSET_S) + EVENT_STARTS_AFTER_S;
     int64_t moved = eutime_night_start_utc(target_day, MONTHCHECK_UTC_OFFSET_S) + EVENT_STARTS_AFTER_S;
     staff_frozen frozen = {.start_utc = begin, .end_utc = begin + EVENT_HOURS_S};

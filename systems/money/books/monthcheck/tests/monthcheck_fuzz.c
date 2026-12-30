@@ -175,10 +175,9 @@ static void add_view_shifts(const monthcheck_scope *scope, const money_venue_shi
     if (unfixed && (unfixed_before == 0 || night < expected->unfixed_day)) expected->unfixed_day = night;
 }
 
-static void expect_staff_month(const monthcheck_scope *scope, monthcheck_staffing *expected) {
+static void expect_planned(const monthcheck_scope *scope, monthcheck_staffing *expected) {
     const money_venue_venue *venue = scope->inputs->venue;
     money_venue_shifts_event event;
-    memset(expected, 0, sizeof *expected);
     for (size_t index = 0; index < MONEY_VENUE_EVENTS_CAP; index++) {
         const money_venue_event *known = money_venue_event_at(venue, index);
         int32_t night = money_venue_event_night(known);
@@ -186,6 +185,11 @@ static void expect_staff_month(const monthcheck_scope *scope, monthcheck_staffin
         if (!money_venue_shifts_event_of(venue, known->core.event_id, &event)) continue;
         if (event.state != MONEY_VENUE_STATE_STARTED) add_view_shifts(scope, &event, night, expected);
     }
+}
+
+static void expect_started(const monthcheck_scope *scope, monthcheck_staffing *expected) {
+    const money_venue_venue *venue = scope->inputs->venue;
+    money_venue_shifts_event event;
     for (uint32_t index = 0; index < MONEY_VENUE_ROSTER_EVENTS_CAP; index++) {
         const money_venue_held *entry = &venue->roster.event[index];
         int32_t night;
@@ -196,6 +200,12 @@ static void expect_staff_month(const monthcheck_scope *scope, monthcheck_staffin
             add_view_shifts(scope, &event, night, expected);
         }
     }
+}
+
+static void expect_staff_month(const monthcheck_scope *scope, monthcheck_staffing *expected) {
+    memset(expected, 0, sizeof *expected);
+    expect_planned(scope, expected);
+    expect_started(scope, expected);
 }
 
 static void check_staffing(const monthcheck_inputs *inputs, int32_t month, const books_month_figures *figures,
