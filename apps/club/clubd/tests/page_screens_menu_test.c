@@ -16,6 +16,9 @@ static const char menu_new_page[] = "{\"name\":\"plans\",\"title\":\"Plans\",\"a
 static const char menu_closed[] = "{\"name\":\"knowhow\",\"title\":\"Know-how\",\"address\":\"/knowhow\",\"need\":[\"owner\"],"
                                   "\"menu\":{\"place\":6,\"icon\":\"help\"},\"blocks\":[{\"block\":\"articles\"}]}";
 
+static const char menu_other_blocks[] = "{\"name\":\"shifts\",\"title\":\"My shifts\",\"address\":\"/shifts\",\"need\":[\"basic\"],"
+                                        "\"menu\":{\"place\":3,\"icon\":\"person\"},\"blocks\":[{\"block\":\"categories\"}]}";
+
 typedef struct menu_ask {
     const char *address;
     const char *token;
@@ -117,6 +120,13 @@ static void t_a_try_shows_a_new_page_in_the_menu(ctest_t *test) {
     page_screens_all(test, looks, sizeof looks / sizeof looks[0]);
 }
 
+static void t_a_try_reads_what_its_own_blocks_ask_for(ctest_t *test) {
+    static const page_screens_look_case looks[] = {{"/shifts?try=1", "page01", "\"_state\":[]", "could not be read"}};
+    CHECK(test, page_screens_start());
+    CHECK_EQ_STR(test, menu_tried("shifts", menu_other_blocks) ? "tried" : keys_kit_reply, "tried");
+    page_screens_all(test, looks, 1);
+}
+
 static void t_nobody_else_sees_the_menu_of_a_try(ctest_t *test) {
     static const menu_ask looks[] = {{"/shifts?try=1", "page02", 390}, {"/nights?try=1", "page02", 1280},
                                      {"/shifts", "page01", 390}, {"/menu?try=1", "page04", 390}};
@@ -172,6 +182,14 @@ static bool menu_end(uint32_t place) {
     return menu_seats[place].step == PAGESERVE_DONE;
 }
 
+static bool menu_has(const char *lines, const char *shown, const char *hidden) {
+    static char label[MENU_TARGET_BYTES];
+    (void)snprintf(label, sizeof label, "\"label\":\"%s\"", shown);
+    bool there = strstr(lines, label) != NULL;
+    (void)snprintf(label, sizeof label, "\"label\":\"%s\"", hidden);
+    return there && strstr(lines, label) == NULL;
+}
+
 static bool menu_two_tries(void) {
     return page_screens_start() && menu_tried("shifts", menu_shifts) && menu_tried("bar", menu_bar_gone);
 }
@@ -186,10 +204,10 @@ static bool menu_each_alone(void) {
 
 static void t_looks_with_two_tries_and_none_step_in_turn(ctest_t *test) {
     CHECK(test, menu_two_tries() && menu_each_alone());
-    CHECK(test, strstr(menu_seats[0].alone, "\"label\":\"Working times\"") != NULL && strstr(menu_seats[0].alone, "\"label\":\"Bar\"") == NULL);
-    CHECK(test, strstr(menu_seats[1].alone, "\"label\":\"My shifts\"") != NULL && strstr(menu_seats[1].alone, "\"label\":\"Bar\"") == NULL);
-    CHECK(test, strstr(menu_seats[2].alone, "\"label\":\"Bar\"") != NULL && strstr(menu_seats[2].alone, "Working times") == NULL);
-    for (uint32_t place = 0; place < MENU_SEATS; place++) CHECK(test, menu_begin(place));
+    CHECK(test, menu_has(menu_seats[0].alone, "Working times", "Bar"));
+    CHECK(test, menu_has(menu_seats[1].alone, "My shifts", "Bar"));
+    CHECK(test, menu_has(menu_seats[2].alone, "Bar", "Working times"));
+    CHECK(test, menu_begin(0) && menu_begin(1) && menu_begin(2));
     for (uint32_t count = 0; count < MENU_STEPS; count++) menu_step(count % MENU_SEATS);
     for (uint32_t place = 0; place < MENU_SEATS; place++) {
         CHECK_EQ_U64(test, menu_seats[place].step, PAGESERVE_DONE);
@@ -197,15 +215,21 @@ static void t_looks_with_two_tries_and_none_step_in_turn(ctest_t *test) {
     }
 }
 
+static bool menu_both_open(uint32_t steps) {
+    if (!menu_two_tries() || !menu_begin(0) || !menu_begin(1)) return false;
+    for (uint32_t count = 0; count < steps * 2; count++) menu_step(count % 2);
+    return menu_seats[0].step == PAGESERVE_MORE && menu_seats[1].step == PAGESERVE_MORE;
+}
+
 static void t_a_keep_between_two_steps_of_an_open_try(ctest_t *test) {
     for (uint32_t steps = 1; steps <= MENU_OPEN_STEPS; steps++) {
-        CHECK(test, menu_two_tries() && menu_begin(0) && menu_begin(1));
-        for (uint32_t count = 0; count < steps * 2; count++) menu_step(count % 2);
-        CHECK(test, menu_seats[0].step == PAGESERVE_MORE && menu_seats[1].step == PAGESERVE_MORE);
+        CHECK(test, menu_both_open(steps));
         CHECK(test, page_screens_keep(1));
-        CHECK(test, menu_end(1) && menu_end(0));
-        CHECK(test, strstr(menu_seats[1].lines, "\"label\":\"Working times\"") != NULL && strstr(menu_seats[1].lines, "\"label\":\"Bar\"") == NULL);
-        CHECK(test, strstr(menu_seats[0].lines, "\"label\":\"Working times\"") != NULL && strstr(menu_seats[0].lines, "This try is not here") != NULL);
+        CHECK(test, menu_end(1));
+        CHECK(test, menu_end(0));
+        CHECK(test, menu_has(menu_seats[1].lines, "Working times", "Bar"));
+        CHECK(test, menu_has(menu_seats[0].lines, "Working times", "My shifts"));
+        CHECK(test, strstr(menu_seats[0].lines, "This try is not here") != NULL);
         CHECK(test, page_screens_shows("/nights", "page02", "\"label\":\"Bar\""));
     }
 }
@@ -213,6 +237,7 @@ static void t_a_keep_between_two_steps_of_an_open_try(ctest_t *test) {
 CTEST_SUITE("page_screens_menu", {"a_try_shows_place_icon_title_and_words_of_the_menu", t_a_try_shows_place_icon_title_and_words_of_the_menu},
             {"a_try_shows_a_page_that_leaves_the_menu", t_a_try_shows_a_page_that_leaves_the_menu},
             {"a_try_shows_a_new_page_in_the_menu", t_a_try_shows_a_new_page_in_the_menu},
+            {"a_try_reads_what_its_own_blocks_ask_for", t_a_try_reads_what_its_own_blocks_ask_for},
             {"nobody_else_sees_the_menu_of_a_try", t_nobody_else_sees_the_menu_of_a_try},
             {"looks_with_two_tries_and_none_step_in_turn", t_looks_with_two_tries_and_none_step_in_turn},
             {"a_keep_between_two_steps_of_an_open_try", t_a_keep_between_two_steps_of_an_open_try})

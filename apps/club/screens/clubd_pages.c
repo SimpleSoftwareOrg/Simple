@@ -184,17 +184,21 @@ static void pages_stored(clubd_pages *pages, const screenbook_book *book, const 
     pages->left_out = left;
 }
 
-bool clubd_pages_fresh(clubd_pages *pages, const screenbook_book *book, const clubd_pages_work *work) {
-    uint64_t changes = book == NULL ? 0 : screenbook_changes(book);
-    if (pages->made && pages->changes == changes && pages->tried == work->tried.number) return true;
+static void pages_empty(clubd_pages *pages) {
     pages->count = 0;
     pages->made = false;
     pages->laying = false;
     pages->tried_laid = false;
-    pages->tried = work->tried.number;
-    pages->changes = changes;
     memset(pages->about, 0, sizeof pages->about);
     CORE_ARENA_START(&pages->texts, pages->text);
+}
+
+bool clubd_pages_fresh(clubd_pages *pages, const screenbook_book *book, const clubd_pages_work *work) {
+    uint64_t changes = book == NULL ? 0 : screenbook_changes(book);
+    if (pages->made && pages->changes == changes && pages->tried == work->tried.number) return true;
+    pages_empty(pages);
+    pages->tried = work->tried.number;
+    pages->changes = changes;
     if (!pages_standard(pages, work)) return false;
     pages_closing(pages);
     pages->laying = true;
