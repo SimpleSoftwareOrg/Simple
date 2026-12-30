@@ -35,7 +35,8 @@ static void param_number(model_request *out, uint64_t value) {
     size_t place = sizeof room - 1;
     room[place] = '\0';
     do {
-        room[--place] = '0' + value % DECIMAL;
+        place--;
+        room[place] = '0' + value % DECIMAL;
         value /= DECIMAL;
     } while (value > 0);
     model_param_raw(out, room + place);
@@ -112,7 +113,8 @@ static size_t lowered(core_str_t part, bool drop_dots, char *out, size_t len) {
     for (size_t place = 0; place < part.len; place++) {
         if (drop_dots && part.ptr[place] == '.') continue;
         if (len == EMAIL_ROOM) return EMAIL_ROOM + 1;
-        out[len++] = lower(part.ptr[place]);
+        out[len] = lower(part.ptr[place]);
+        len++;
     }
     return len;
 }
@@ -139,7 +141,8 @@ static size_t normalized(core_str_t email, char out[EMAIL_ROOM]) {
     local.len = plus;
     len = lowered(local, same_lower(domain, "gmail.com") || same_lower(domain, "googlemail.com"), out, 0);
     if (len >= EMAIL_ROOM) return EMAIL_ROOM + 1;
-    out[len++] = '@';
+    out[len] = '@';
+    len++;
     return lowered(domain, false, out, len);
 }
 

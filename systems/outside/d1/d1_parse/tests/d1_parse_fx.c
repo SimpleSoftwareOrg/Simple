@@ -52,7 +52,8 @@ void d1_parse_fx_put(const char *text) { core_buf_put_str(&doc, fx_text(text)); 
 
 void fx_put_row(const fx_row *row) {
     bool first = true;
-    if (rows_written++ > 0) d1_parse_fx_put(",");
+    if (rows_written > 0) d1_parse_fx_put(",");
+    rows_written++;
     d1_parse_fx_put("{");
     for (size_t column = 0; column < FX_COLS; column++) {
         if (row->value[column] == NULL) continue;

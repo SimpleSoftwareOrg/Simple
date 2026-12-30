@@ -126,7 +126,8 @@ static void fold_one(uint16_t kind, const unsigned char *payload, uint32_t len, 
 }
 
 void host_fold(uint16_t kind, const void *payload, uint32_t len) {
-    fold_one(kind, payload, len, host_seq++);
+    fold_one(kind, payload, len, host_seq);
+    host_seq++;
 }
 
 static void split_wakes(void) {
@@ -174,7 +175,8 @@ static void holds_p(void) {
 
 static void fold_outputs(void) {
     for (uint32_t index = 0; index < output_count; index++) {
-        outputs[index].head.seq = host_seq++;
+        outputs[index].head.seq = host_seq;
+        host_seq++;
         fold_one(outputs[index].head.kind, outputs[index].payload, outputs[index].head.len, outputs[index].head.seq);
     }
     for (uint32_t index = 0; index < host_wake_count; index++) {
@@ -191,7 +193,8 @@ static bool slice_follows(void) {
 }
 
 void host_deliver(uint16_t kind, const unsigned char *payload, uint32_t length, uint32_t tail_bytes) {
-    handled_seq = host_seq++;
+    handled_seq = host_seq;
+    host_seq++;
     handle(handler_of(kind), payload, length, tail_bytes);
     fold_one(kind, payload, length, handled_seq);
     fold_outputs();

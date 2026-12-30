@@ -305,7 +305,11 @@ uint32_t d1_parse_bench_step_outputs(void) { return last_outputs; }
 const unsigned char *d1_parse_bench_record(uint16_t kind, uint32_t nth, uint32_t *length, uint64_t *seq) {
     uint32_t seen = 0;
     for (uint32_t index = 0; index < taken_count; index++) {
-        if (taken_list[index].kind != kind || seen++ != nth) continue;
+        if (taken_list[index].kind != kind) continue;
+        if (seen != nth) {
+            seen++;
+            continue;
+        }
         if (length != NULL) *length = taken_list[index].length;
         if (seq != NULL) *seq = taken_list[index].seq;
         return bench_log + taken_list[index].offset;

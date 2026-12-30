@@ -50,7 +50,8 @@ void model_ident_of(uint16_t number, uint8_t ident[16]) {
 static model_record *add(model_result *result, uint16_t kind, const void *fixed, uint8_t fixed_bytes) {
     model_record *record;
     if (result->record_count >= MODEL_RECORDS_MAX) return NULL;
-    record = &result->records[result->record_count++];
+    record = &result->records[result->record_count];
+    result->record_count++;
     memset(record, 0, sizeof *record);
     record->kind = kind;
     record->fixed_bytes = fixed_bytes;

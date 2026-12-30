@@ -22,10 +22,14 @@ void notify_view_model_put_number(model_text *out, uint64_t value) {
     char digits[24];
     size_t count = 0;
     do {
-        digits[count++] = '0' + value % 10u;
+        digits[count] = '0' + value % 10u;
+        count++;
         value /= 10u;
     } while (value > 0u);
-    while (count > 0u) notify_view_model_put(out, &digits[--count], 1);
+    while (count > 0u) {
+        count--;
+        notify_view_model_put(out, &digits[count], 1);
+    }
 }
 
 void notify_view_model_put_counted(model_text *out, uint64_t count, const char *one, const char *many) {
