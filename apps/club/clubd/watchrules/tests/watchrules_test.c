@@ -7,6 +7,7 @@
 
 enum { MINUTES_OF_DAY = 1440, HOURS_OF_DAY = 24, WORST_DAYS = 3, WORST_TABLES = 60, EVENTS_MOST = 4096, CALLS_MOST = 100, NAME_BYTES = 16 };
 
+static const int64_t MEGA = 1000000;
 static const int64_t HOUR_US = 3600000000;
 static const int64_t MINUTE_US = 60000000;
 static const int64_t MORNING_US = 1000 * INT64_C(86400000000);
@@ -195,23 +196,69 @@ static void t_growth(ctest_t *test) {
     check_figure(test, 50000000, 65000000);
 }
 
+static void grows(int64_t today, int64_t yesterday, int64_t usual) {
+    day.grown_today = watchrules_known(today * MEGA);
+    day.grown_yesterday = watchrules_known(yesterday * MEGA);
+    day.grown_usual = watchrules_known(usual * MEGA);
+}
+
 static void t_growth_of_a_week_is_the_usual_one(ctest_t *test) {
     start();
-    day.grown_today = watchrules_known(81000000);
-    day.grown_yesterday = watchrules_known(70000000);
+    grows(81, 70, 70);
     CHECK_EQ_U64(test, told(day, 0), 1);
     CHECK_EQ_U64(test, told(day, 7 * HOURS_OF_DAY - 1), 0);
     CHECK_EQ_U64(test, told(day, 7 * HOURS_OF_DAY), 1);
-    check_figure(test, 70000000, 112000000);
+    check_figure(test, 70 * MEGA, 112 * MEGA);
     CHECK_EQ_U64(test, book.open_count, 0);
-    day.grown_today = watchrules_known(112000001);
+    day.grown_today = watchrules_known(112 * MEGA + 1);
     CHECK_EQ_U64(test, told(day, 200), 1);
-    check_figure(test, 112000001, 112000000);
-    day.grown_today = watchrules_known(20000000);
+    check_figure(test, 112 * MEGA + 1, 112 * MEGA);
+    grows(20, 70, 70);
     CHECK_EQ_U64(test, told(day, 206), 1);
-    check_figure(test, 70000000, 91000000);
-    day.grown_today = watchrules_known(111000000);
+    check_figure(test, 70 * MEGA, 91 * MEGA);
+    grows(111, 70, 70);
     CHECK_EQ_U64(test, told(day, 300), 0);
+}
+
+static void t_one_large_day_does_not_become_the_usual_one(ctest_t *test) {
+    start();
+    grows(81, 50, 50);
+    CHECK_EQ_U64(test, told(day, 0), 1);
+    grows(600, 70, 70);
+    CHECK_EQ_U64(test, told(day, 7 * HOURS_OF_DAY), 2);
+    CHECK_EQ_U64(test, book.open_count, 1);
+    check_figure(test, 600 * MEGA, 112 * MEGA);
+    grows(600, 600, 70);
+    CHECK_EQ_U64(test, told(day, 8 * HOURS_OF_DAY), 0);
+    CHECK_EQ_U64(test, book.open_count, 1);
+}
+
+static void t_the_limit_of_growth_comes_down_again(ctest_t *test) {
+    start();
+    grows(200, 200, 50);
+    CHECK_EQ_U64(test, told(day, 0), 1);
+    grows(200, 200, 200);
+    CHECK_EQ_U64(test, told(day, 9 * HOURS_OF_DAY), 1);
+    check_figure(test, 200 * MEGA, 320 * MEGA);
+    grows(300, 200, 200);
+    CHECK_EQ_U64(test, told(day, 10 * HOURS_OF_DAY), 0);
+    grows(300, 50, 50);
+    CHECK_EQ_U64(test, told(day, 100 * HOURS_OF_DAY), 1);
+    check_figure(test, 300 * MEGA, 80 * MEGA);
+}
+
+static void t_a_week_nobody_saw_is_not_the_usual_one(ctest_t *test) {
+    start();
+    grows(81, 50, 50);
+    CHECK_EQ_U64(test, told(day, 0), 1);
+    grows(75, 75, 0);
+    day.grown_usual = (watchrules_figure){.value = 75 * MEGA, .known = false};
+    CHECK_EQ_U64(test, told(day, 9 * HOURS_OF_DAY), 0);
+    CHECK_EQ_U64(test, book.open_count, 1);
+    grows(75, 75, 50);
+    CHECK_EQ_U64(test, told(day, 9 * HOURS_OF_DAY), 0);
+    grows(75, 75, 75);
+    CHECK_EQ_U64(test, told(day, 9 * HOURS_OF_DAY), 1);
 }
 
 static void t_failed(ctest_t *test) {
@@ -373,6 +420,9 @@ CTEST_SUITE("watchrules", {"an_ordinary_day_tells_nothing", t_an_ordinary_day_te
             {"a_figure_below_nought_is_not_known", t_a_figure_below_nought_is_not_known}, {"slow", t_slow},
             {"slow_ends_in_a_quiet_night", t_slow_ends_in_a_quiet_night}, {"turn", t_turn}, {"outside", t_outside},
             {"offline", t_offline}, {"growth", t_growth}, {"growth_of_a_week_is_the_usual_one", t_growth_of_a_week_is_the_usual_one},
+            {"one_large_day_does_not_become_the_usual_one", t_one_large_day_does_not_become_the_usual_one},
+            {"the_limit_of_growth_comes_down_again", t_the_limit_of_growth_comes_down_again},
+            {"a_week_nobody_saw_is_not_the_usual_one", t_a_week_nobody_saw_is_not_the_usual_one},
             {"failed", t_failed}, {"room", t_room}, {"a_table_that_is_gone_ends_its_alarm", t_a_table_that_is_gone_ends_its_alarm},
             {"nothing_is_judged_before_the_sums_are_there", t_nothing_is_judged_before_the_sums_are_there},
             {"a_clock_set_back_does_not_hold_an_alarm", t_a_clock_set_back_does_not_hold_an_alarm},
