@@ -108,14 +108,15 @@ static void t_a_try_is_seen_by_its_person_alone_on_the_pages_in_a_room(ctest_t *
 static void try_check_first(ctest_t *test, const root_config *root) {
     const pageserve_asks *asks = &root->club_page->asks;
     CHECK(test, try_start(root, TRY_FIRST));
-    CHECK(test, try_other_sees_nothing(asks, "/?try=1"));
+    CHECK(test, !try_begin(asks, TRY_OWNER, "/?try=1") && !try_begin(asks, TRY_OTHER, "/?try=1"));
+    CHECK(test, try_other_sees_nothing(asks, "/"));
     memcpy(try_alone, try_seats[TRY_OTHER].lines, sizeof try_alone);
-    CHECK(test, try_whole(asks, TRY_OWNER, "/?try=1"));
-    CHECK(test, try_other_sees_nothing(asks, "/?try=1"));
+    CHECK(test, try_whole(asks, TRY_OWNER, "/") && strstr(try_seats[TRY_OWNER].lines, TRY_WORDS) == NULL);
+    CHECK(test, try_other_sees_nothing(asks, "/"));
     CHECK_EQ_STR(test, try_seats[TRY_OTHER].lines, try_alone);
 }
 
-static void t_a_try_is_seen_by_nobody_else_on_the_first_page(ctest_t *test) {
+static void t_the_first_page_alone_knows_no_try(ctest_t *test) {
     try_check_first(test, &clubd_root_config);
     try_check_first(test, try_seated());
 }
@@ -133,5 +134,5 @@ static void t_a_page_that_is_off_stays_off_in_a_try(ctest_t *test) {
 CTEST_SUITE("clubd_page_try_room",
             {"a_try_is_seen_by_its_person_alone_on_the_linked_pages", t_a_try_is_seen_by_its_person_alone_on_the_linked_pages},
             {"a_try_is_seen_by_its_person_alone_on_the_pages_in_a_room", t_a_try_is_seen_by_its_person_alone_on_the_pages_in_a_room},
-            {"a_try_is_seen_by_nobody_else_on_the_first_page", t_a_try_is_seen_by_nobody_else_on_the_first_page},
+            {"the_first_page_alone_knows_no_try", t_the_first_page_alone_knows_no_try},
             {"a_page_that_is_off_stays_off_in_a_try", t_a_page_that_is_off_stays_off_in_a_try})
