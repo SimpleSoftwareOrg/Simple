@@ -32,6 +32,8 @@ targets="${5:-/dev/null}"
 scope=all
 [ -z "$selected" ] || scope="$(cat "$selected/scope")"
 timed=1 # cut by time
+lag=0 # a san job of everything takes so many seconds longer than its estimate, beside a release job (docs/ci.md, "Shards by time")
+[ "$scope" != all ] || lag=90
 case "$scope $1" in some*) ;; */*) part="$1" ;; *) timed=0 ;; esac
 
 packages="$(git ls-files '*BUCK' | grep -v '^gate/' | sed -n 's#/BUCK$##p' | sort -u)"
@@ -53,7 +55,7 @@ chosen() { # chosen: "MODE<TAB>PACKAGE" of the packages to plan
 }
 cut_up() { # cut_up: "MODE<TAB>SHARD<TAB>WEIGHT<TAB>TARGETS" lines, one for each package or part of one
   awk -F'\t' -v timed="$timed" -v shards="$1" -v part="$part" \
-    -v fixed="$fixed" -v build_rate="$build_rate" -v run_rate="$run_rate" -v run_share="$run_share" '
+    -v fixed="$fixed" -v build_rate="$build_rate" -v run_rate="$run_rate" -v run_share="$run_share" -v lag="$lag" '
     input == "timings" { if ($3 + 0 > 0) seconds[$1, $2] = $3 + 0; next }
     input == "cfiles" { cfiles[$1] = $2; next }
     input == "packages" { if ($0 != "") name[++n] = $0; next }
@@ -147,7 +149,7 @@ cut_up() { # cut_up: "MODE<TAB>SHARD<TAB>WEIGHT<TAB>TARGETS" lines, one for each
         exit
       }
       split(part, number, "/")
-      for (clock = number[1]; ; clock *= 1.03) { release = in_time("release", clock); san = in_time("san", clock); if (release + san <= number[2]) break }
+      for (clock = number[1]; ; clock *= 1.03) { release = in_time("release", clock); san = in_time("san", clock - lag); if (release + san <= number[2]) break }
       print_out("san", san)
       in_time("release", clock); print_out("release", release)
       printf "plan: a job of %d s, %d s wanted, at most %d jobs\n", clock, number[1], number[2] > "/dev/stderr"
