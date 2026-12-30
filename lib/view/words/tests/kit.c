@@ -21,14 +21,14 @@ static char kit_first[KIT_TEXT_BYTES];
 static rows kit_builder;
 static int64_t kit_numbers[KIT_INPUTS_MAX];
 
-rows *kit_begin(void) {
+rows *words_kit_begin(void) {
     memset(kit_tail, 0, sizeof kit_tail);
     kit_builder = (rows){.bytes = kit_tail, .capacity = sizeof kit_tail};
     rows_begin(&kit_builder, 1);
     return &kit_builder;
 }
 
-const char *kit_end(void) {
+const char *words_kit_end(void) {
     core_buf_t text;
     if (!core_buf_init(&text, kit_storage, sizeof kit_storage)) return "(no buffer)";
     if (kit_builder.overflow) return "(overflow)";
@@ -45,13 +45,13 @@ const unsigned char *kit_cells(void) {
 }
 
 bool words_kit_same(kit_writer model, kit_writer library, const kit_input *input) {
-    model(kit_begin(), input);
-    strncpy(kit_first, kit_end(), sizeof kit_first - 1);
-    library(kit_begin(), input);
-    return strcmp(kit_first, kit_end()) == 0;
+    model(words_kit_begin(), input);
+    strncpy(kit_first, words_kit_end(), sizeof kit_first - 1);
+    library(words_kit_begin(), input);
+    return strcmp(kit_first, words_kit_end()) == 0;
 }
 
-uint64_t kit_next(uint64_t *state) {
+uint64_t words_kit_next(uint64_t *state) {
     uint64_t value = *state;
     value ^= value << 13;
     value ^= value >> 7;
@@ -75,7 +75,7 @@ static size_t kit_put_edges(const int64_t *edges, size_t edge_count, size_t used
 static size_t kit_put_random(uint64_t seed, int64_t first, uint64_t span, size_t used) {
     uint64_t state = seed;
     for (size_t index = 0; index < KIT_RANDOM_INPUTS && used < KIT_INPUTS_MAX; index++) {
-        uint64_t value = kit_next(&state);
+        uint64_t value = words_kit_next(&state);
         kit_numbers[used] = span == 0 ? (int64_t)value : first + (int64_t)(value % span);
         used++;
     }
