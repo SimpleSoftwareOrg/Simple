@@ -9,7 +9,7 @@ static const rows_field now_columns[] = {
      .fact = "When the program that runs now began"},
     {.name = "away_ms_count", .shape = SYSTEM_CARD_SHAPE, .key = CARD_KEY_AWAY, .kind = ROWS_COLUMN_NUMBER,
      .label = "Last stop", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
-     .fact = "How long the club was away before the last start, in ms; not known: nothing recorded before it, or it ended without a word"},
+     .fact = "How long the club was away before the last start, in ms; not known: no row before it, or an end without a word"},
     {.name = "away_most_ms_count", .shape = SYSTEM_CARD_SHAPE, .key = CARD_KEY_AWAY_MOST, .kind = ROWS_COLUMN_NUMBER,
      .label = "Last stop at most", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
      .fact = "After an end without a word: from its last sign to the start, in ms; the stop was not longer"},
