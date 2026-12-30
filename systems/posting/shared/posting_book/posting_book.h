@@ -11,6 +11,8 @@
 enum {
     POSTING_BOOK_POSTS = 2048,
     POSTING_BOOK_PUBS = 4096,
+    POSTING_BOOK_SEATS = 128,
+    POSTING_BOOK_SEAT_WORDS = POSTING_BOOK_SEATS / 64,
     POSTING_BOOK_ID_BYTES = 16,
     POSTING_BOOK_HASH_BYTES = 32,
     POSTING_BOOK_AROUND_BYTES = 16,
@@ -113,13 +115,17 @@ typedef struct posting_book_picture_set {
     int64_t since_utc;
 } posting_book_picture_set;
 
+typedef struct posting_book_seats {
+    uint64_t words[POSTING_BOOK_SEAT_WORDS];
+} posting_book_seats;
+
 typedef struct posting_book_post {
     uint8_t post_id[POSTING_BOOK_ID_BYTES];
     uint8_t event_id[POSTING_BOOK_ID_BYTES];
     uint8_t approved_hash[POSTING_BOOK_HASH_BYTES];
     uint8_t approved_around[POSTING_BOOK_AROUND_BYTES];
     uint64_t order;
-    uint64_t week_events;
+    posting_book_seats week_events;
     int64_t event_start_utc;
     int64_t due_utc;
     int64_t pictures_utc;
@@ -260,6 +266,8 @@ typedef struct posting_book_counts {
     uint32_t pubs_final;
 } posting_book_counts;
 
+__attribute__((warn_unused_result)) bool posting_book_seats_have(const posting_book_seats *seats, uint32_t seat);
+void posting_book_seats_put(posting_book_seats *seats, uint32_t seat, bool is_in);
 __attribute__((warn_unused_result)) uint32_t posting_book_find_post(const posting_book_post *posts, const uint8_t post_id[POSTING_BOOK_ID_BYTES]);
 __attribute__((warn_unused_result)) uint32_t posting_book_find_pub(const posting_book_pub *pubs, const uint8_t pub_id[POSTING_BOOK_ID_BYTES]);
 __attribute__((warn_unused_result)) uint32_t posting_book_place_post(const posting_book_post *posts, const uint8_t post_id[POSTING_BOOK_ID_BYTES]);
