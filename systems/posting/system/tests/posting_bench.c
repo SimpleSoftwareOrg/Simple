@@ -159,7 +159,7 @@ size_t posting_bench_parts(posting_bench *bench, posting_bench_part *parts, size
         const evplan_instance *instance = &bench->instances[index];
         if (instance->module == NULL || instance->state == NULL || instance->module->state_bytes == 0u) continue;
         if (bench_has_part(parts, count, instance->state)) continue;
-        if (count == cap) return 0u;
+        if (count >= cap) return 0u;
         parts[count] = (posting_bench_part){.bytes = instance->state, .size = instance->module->state_bytes};
         count += 1u;
     }
