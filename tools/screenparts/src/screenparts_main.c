@@ -32,7 +32,8 @@ static bool main_inputs(int count, char **arguments, core_str_t *texts) {
 }
 
 static int main_usage(core_buf_t *fault) {
-    core_buf_put_str(fault, core_str_from_cstr("usage: screenparts <basic catalog.json> <table catalog.json> <form catalog.json> <chart catalog.json> <parts.json>\n"));
+    core_buf_put_str(fault, core_str_from_cstr("usage: screenparts <basic catalog.json> <table catalog.json> <form catalog.json> <chart catalog.json> "
+                                                 "<parts.json>\n"));
     main_say(stderr, fault);
     return 2;
 }

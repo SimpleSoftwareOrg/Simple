@@ -50,10 +50,14 @@ static bool forms_setting_same(forms_work *work, core_str_t name, const json_val
     return forms_value_same(work, one, other);
 }
 
+static bool forms_own(const json_value_t *part) {
+    return screendoc_is(part, "Button") || screendoc_is(part, "Series") || screendoc_chart_is(part);
+}
+
 static bool forms_part_same(forms_work *work, uint32_t place) {
     const screendoc_part *kept = &work->doc->parts[work->kept[place]];
     const screendoc_part *spare = &work->doc->parts[work->spare[place]];
-    if (json_len(kept->value) != json_len(spare->value) || screendoc_is(kept->value, "Button") || screendoc_chart_is(kept->value) || screendoc_is(kept->value, "Series") || kept->button != spare->button) return false;
+    if (json_len(kept->value) != json_len(spare->value) || forms_own(kept->value) || kept->button != spare->button) return false;
     for (size_t index = 0; index < json_len(kept->value); index++) {
         core_str_t name = json_key_at(kept->value, index);
         if (!forms_setting_same(work, name, json_at(kept->value, index), json_obj_get(spare->value, name))) return false;

@@ -68,16 +68,18 @@ static bool data_pictures(blockpage_work *work, const json_value_t *row) {
 }
 
 static void data_calm(blockpage_work *work, const screenframe_source *rows) {
+    screenframe_state state = frame_state(rows);
     frame_put(&work->data, "],'none':[", work->key);
-    if (frame_state(rows) != SCREENFRAME_NONE) return;
-    frame_put(&work->data, "{'text':", work->key);
-    frame_put_string(&work->data, rows->calm);
-    core_buf_put_char(&work->data, '}');
+    if (state == SCREENFRAME_NONE) {
+        frame_put(&work->data, "{'text':", work->key);
+        frame_put_string(&work->data, rows->calm);
+        core_buf_put_char(&work->data, '}');
+    }
+    frame_put(&work->data, state == SCREENFRAME_ROWS || state == SCREENFRAME_NONE ? "],'may':[{}]" : "],'may':[]", work->key);
 }
 
 static void data_source(blockpage_work *work, uint32_t source) {
     const screenframe_source *rows = &work->block->sources[source];
-    screenframe_state state = frame_state(rows);
     const screenchart charts = {.doc = work->block->doc, .key = work->key, .source = source, .told = work->build->page.charts_told};
     core_buf_t *out = &work->data;
     frame_put(out, ",'~':{'rows':[", work->block->doc->sources[source].name);
@@ -91,7 +93,6 @@ static void data_source(blockpage_work *work, uint32_t source) {
     }
     work->rows_text[source] = from == 0 ? 0 : core_buf_len(out) - from;
     data_calm(work, rows);
-    frame_put(out, state == SCREENFRAME_ROWS || state == SCREENFRAME_NONE ? "],'may':[{}]" : "],'may':[]", work->key);
     data_head(work, source);
     data_more(work, source);
     core_buf_put_char(out, '}');
