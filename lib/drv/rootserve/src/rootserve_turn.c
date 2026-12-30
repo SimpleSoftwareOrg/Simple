@@ -193,7 +193,6 @@ void root_forget(const root_crew *crew) {
     secrets_forget(&memory->store);
     root_wipe(&memory->access, sizeof memory->access);
     root_wipe(memory->why, sizeof memory->why);
-    root_wipe_drivers(memory);
     evhost_close(&memory->host);
 }
 

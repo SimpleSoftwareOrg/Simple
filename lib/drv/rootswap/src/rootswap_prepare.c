@@ -70,6 +70,7 @@ void rootswap_drop_other(rootswap *swap) {
     if (swap->other.memory->keys.opened && !swap->running.memory->keys.opened && swap->world.close != NULL) {
         swap->world.close(swap->world.context, ROOT_PLACE_KEYS);
     }
+    root_wipe_drivers(swap->other.memory);
     memset(swap->other.memory, 0, sizeof *swap->other.memory);
     swap->other.config = NULL;
 }
