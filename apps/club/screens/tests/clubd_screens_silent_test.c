@@ -180,46 +180,98 @@ static uint32_t silent_cuts(const screenbook_name *name, core_str_t text, silent
     return silent;
 }
 
-static void silent_all(ctest_t *test, uint8_t kind, uint32_t from, uint32_t step) {
-    screenbook_name name = {.kind = kind};
+static void silent_lane(ctest_t *test, uint32_t lane, silent_kind kind) {
+    screenbook_name name = {.kind = SCREENBOOK_BLOCK};
     core_str_t text = {0};
-    for (uint32_t index = from; clubd_screens_standard_at(kind, index, &name.name, &text); index += step) {
+    for (uint32_t index = lane; clubd_screens_standard_at(SCREENBOOK_BLOCK, index, &name.name, &text); index += SILENT_LANES) {
+        CHECK_EQ_U64(test, silent_cuts(&name, text, kind), 0);
+    }
+}
+
+static void t_what_a_page_loses_is_told(ctest_t *test) {
+    screenbook_name name = {.kind = SCREENBOOK_PAGE};
+    core_str_t text = {0};
+    for (uint32_t index = 0; clubd_screens_standard_at(SCREENBOOK_PAGE, index, &name.name, &text); index++) {
         for (uint32_t cut = SILENT_DROP; cut < SILENT_CUTS; cut++) CHECK_EQ_U64(test, silent_cuts(&name, text, (silent_kind)cut), 0);
     }
 }
 
-static void t_what_is_left_out_of_a_page_is_told(ctest_t *test) {
-    silent_all(test, SCREENBOOK_PAGE, 0, 1);
+static void t_left_out_0(ctest_t *test) {
+    silent_lane(test, 0, SILENT_DROP);
 }
 
-static void t_what_is_left_out_of_every_first_block_is_told(ctest_t *test) {
-    silent_all(test, SCREENBOOK_BLOCK, 0, SILENT_LANES);
+static void t_left_out_1(ctest_t *test) {
+    silent_lane(test, 1, SILENT_DROP);
 }
 
-static void t_what_is_left_out_of_every_second_block_is_told(ctest_t *test) {
-    silent_all(test, SCREENBOOK_BLOCK, 1, SILENT_LANES);
+static void t_left_out_2(ctest_t *test) {
+    silent_lane(test, 2, SILENT_DROP);
 }
 
-static void t_what_is_left_out_of_every_third_block_is_told(ctest_t *test) {
-    silent_all(test, SCREENBOOK_BLOCK, 2, SILENT_LANES);
+static void t_left_out_3(ctest_t *test) {
+    silent_lane(test, 3, SILENT_DROP);
 }
 
-static void t_what_is_left_out_of_every_fourth_block_is_told(ctest_t *test) {
-    silent_all(test, SCREENBOOK_BLOCK, 3, SILENT_LANES);
+static void t_left_out_4(ctest_t *test) {
+    silent_lane(test, 4, SILENT_DROP);
 }
 
-static void t_what_is_left_out_of_every_fifth_block_is_told(ctest_t *test) {
-    silent_all(test, SCREENBOOK_BLOCK, 4, SILENT_LANES);
+static void t_left_out_5(ctest_t *test) {
+    silent_lane(test, 5, SILENT_DROP);
 }
 
-static void t_what_is_left_out_of_every_sixth_block_is_told(ctest_t *test) {
-    silent_all(test, SCREENBOOK_BLOCK, 5, SILENT_LANES);
+static void t_exchanged_0(ctest_t *test) {
+    silent_lane(test, 0, SILENT_SWAP);
 }
 
-CTEST_SUITE("clubd_screens_silent", {"what_is_left_out_of_a_page_is_told", t_what_is_left_out_of_a_page_is_told},
-            {"what_is_left_out_of_every_first_block_is_told", t_what_is_left_out_of_every_first_block_is_told},
-            {"what_is_left_out_of_every_second_block_is_told", t_what_is_left_out_of_every_second_block_is_told},
-            {"what_is_left_out_of_every_third_block_is_told", t_what_is_left_out_of_every_third_block_is_told},
-            {"what_is_left_out_of_every_fourth_block_is_told", t_what_is_left_out_of_every_fourth_block_is_told},
-            {"what_is_left_out_of_every_fifth_block_is_told", t_what_is_left_out_of_every_fifth_block_is_told},
-            {"what_is_left_out_of_every_sixth_block_is_told", t_what_is_left_out_of_every_sixth_block_is_told})
+static void t_exchanged_1(ctest_t *test) {
+    silent_lane(test, 1, SILENT_SWAP);
+}
+
+static void t_exchanged_2(ctest_t *test) {
+    silent_lane(test, 2, SILENT_SWAP);
+}
+
+static void t_exchanged_3(ctest_t *test) {
+    silent_lane(test, 3, SILENT_SWAP);
+}
+
+static void t_exchanged_4(ctest_t *test) {
+    silent_lane(test, 4, SILENT_SWAP);
+}
+
+static void t_exchanged_5(ctest_t *test) {
+    silent_lane(test, 5, SILENT_SWAP);
+}
+
+static void t_twice_0(ctest_t *test) {
+    silent_lane(test, 0, SILENT_TWICE);
+}
+
+static void t_twice_1(ctest_t *test) {
+    silent_lane(test, 1, SILENT_TWICE);
+}
+
+static void t_twice_2(ctest_t *test) {
+    silent_lane(test, 2, SILENT_TWICE);
+}
+
+static void t_twice_3(ctest_t *test) {
+    silent_lane(test, 3, SILENT_TWICE);
+}
+
+static void t_twice_4(ctest_t *test) {
+    silent_lane(test, 4, SILENT_TWICE);
+}
+
+static void t_twice_5(ctest_t *test) {
+    silent_lane(test, 5, SILENT_TWICE);
+}
+
+CTEST_SUITE("clubd_screens_silent", {"what_a_page_loses_is_told", t_what_a_page_loses_is_told},
+            {"left_out_0", t_left_out_0}, {"left_out_1", t_left_out_1}, {"left_out_2", t_left_out_2},
+            {"left_out_3", t_left_out_3}, {"left_out_4", t_left_out_4}, {"left_out_5", t_left_out_5},
+            {"exchanged_0", t_exchanged_0}, {"exchanged_1", t_exchanged_1}, {"exchanged_2", t_exchanged_2},
+            {"exchanged_3", t_exchanged_3}, {"exchanged_4", t_exchanged_4}, {"exchanged_5", t_exchanged_5},
+            {"twice_0", t_twice_0}, {"twice_1", t_twice_1}, {"twice_2", t_twice_2},
+            {"twice_3", t_twice_3}, {"twice_4", t_twice_4}, {"twice_5", t_twice_5})
