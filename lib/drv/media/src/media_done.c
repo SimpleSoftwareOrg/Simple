@@ -16,13 +16,12 @@ static bool size_fits(const media_store *store, const media_finish *finish, uint
     return size >= 1u && size <= part_bytes;
 }
 
-static media_outcome part_present(const media_store *store, media_finish *finish, uint32_t part) {
-    ports_kfs_t files = store->config.files;
+static media_outcome part_present(media_store *store, media_finish *finish, uint32_t part) {
     media_name name;
-    size_t size = 0;
-    ports_kfs_err_t probe = files.ops->read_all(files.ctx, media_staging_name(&name, finish->upload, part), NULL, 0, &size);
-    if (probe == PORTS_KFS_E_NOT_FOUND) return MEDIA_INCOMPLETE;
-    if (probe != PORTS_KFS_OK && probe != PORTS_KFS_E_TOO_BIG) return MEDIA_DISK;
+    uint64_t size = 0;
+    media_probe probe = media_size(store, media_staging_name(&name, finish->upload, part), &size);
+    if (probe == MEDIA_PROBE_MISSING) return MEDIA_INCOMPLETE;
+    if (probe == MEDIA_PROBE_FAILED) return media_fail(store);
     if (!size_fits(store, finish, part, size)) return MEDIA_INCOMPLETE;
     finish->total += size;
     return MEDIA_OK;
@@ -62,7 +61,7 @@ static media_outcome part_read(media_store *store, const media_finish *finish, u
     core_str_t staging = media_staging_name(&name, finish->upload, part);
     ports_kfs_err_t read = files.ops->read_all(files.ctx, staging, store->work.bytes, store->config.part_bytes, got);
     if (read == PORTS_KFS_E_NOT_FOUND || read == PORTS_KFS_E_TOO_BIG) return MEDIA_INCOMPLETE;
-    if (read != PORTS_KFS_OK) return MEDIA_DISK;
+    if (read != PORTS_KFS_OK) return media_fail(store);
     return *got == size_of_part(store, finish, part) ? MEDIA_OK : MEDIA_INCOMPLETE;
 }
 
@@ -74,34 +73,44 @@ static media_outcome parts_kept(media_store *store, const media_finish *finish, 
     return MEDIA_OK;
 }
 
+static media_outcome keep_part_bytes(media_store *store, media_finish *finish, media_stored *stored, size_t got) {
+    uint32_t part = finish->stored;
+    media_piece piece = {.bytes = store->work.bytes, .len = got, .added = false};
+    media_outcome outcome = media_keep(store, &piece, stored->parts[part]);
+    if (piece.added) stored->added |= UINT64_C(1) << part;
+    if (outcome == MEDIA_OK || piece.added) finish->stored++;
+    return outcome;
+}
+
 static media_outcome part_kept(media_store *store, media_finish *finish, media_stored *stored) {
     uint32_t part = finish->stored;
-    uint64_t files = store->used.files;
     size_t got = 0;
     media_outcome outcome = part_read(store, finish, part, &got);
     if (outcome != MEDIA_OK) return outcome;
     if (!media_hash(store->work.bytes, got, stored->parts[part]) || !hash_add(finish, store->work.bytes, got)) return MEDIA_DISK;
     if (part == 0) stored->type = media_sniff(store->work.bytes, got);
-    outcome = media_keep(store, store->work.bytes, got, stored->parts[part]);
+    outcome = keep_part_bytes(store, finish, stored, got);
     if (outcome != MEDIA_OK) return outcome;
-    if (store->used.files > files) stored->added |= UINT64_C(1) << part;
-    finish->stored++;
     return finish->stored < finish->count ? MEDIA_OK : parts_kept(store, finish, stored);
 }
 
-static void staging_removed(const media_store *store, media_finish *finish, media_stored *stored) {
+static void staging_removed(media_store *store, media_finish *finish, media_stored *stored) {
     ports_kfs_t files = store->config.files;
     media_name name;
     ports_kfs_err_t gone = files.ops->remove(files.ctx, media_staging_name(&name, finish->upload, finish->removed));
-    if (gone != PORTS_KFS_OK && gone != PORTS_KFS_E_NOT_FOUND) stored->staging_left = true;
+    if (gone != PORTS_KFS_OK && gone != PORTS_KFS_E_NOT_FOUND) {
+        store->uncounted = true;
+        stored->staging_left = true;
+    }
     finish->removed++;
 }
 
 media_outcome media_finish_begin(media_store *store, media_finish *finish, media_stored *stored) {
-    media_outcome outcome = MEDIA_OK;
+    media_outcome outcome;
     memset(stored, 0, sizeof *stored);
     if (store == NULL || !store->ready || finish->upload == 0) return MEDIA_REFUSED;
     if (finish->count == 0 || finish->count > MEDIA_PARTS_MAX) return MEDIA_REFUSED;
+    outcome = media_sure(store);
     finish->total = 0;
     finish->stored = 0;
     finish->removed = 0;
