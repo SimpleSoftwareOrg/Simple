@@ -1,0 +1,26 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "watchbook",
+    srcs = glob(["src/*.c"]),
+    headers = ["watchbook.h"] + glob(["src/*.h"]),
+    deps = ["//lib/rt/evcontract:evcontract"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/front/notify/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/watchbook_kit.c"],
+    headers = ["tests/watchbook_kit.h"],
+    exported_deps = [":watchbook"],
+    visibility = ["//systems/front/notify/..."],
+)
+
+c_test(name = "watchbook_test", srcs = ["tests/watchbook_test.c"], deps = [":kit"])
+
+c_fuzz(name = "watchbook_fuzz", srcs = ["tests/watchbook_fuzz.c"], deps = [":kit"])

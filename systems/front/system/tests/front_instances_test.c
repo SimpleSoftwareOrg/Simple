@@ -12,6 +12,7 @@
 #include "systems/front/notify/catalog/notify_catalog.h"
 #include "systems/front/notify/notify_ask/notify_ask.h"
 #include "systems/front/notify/notify_view/notify_view.h"
+#include "systems/front/notify/watchbook/watchbook.h"
 #include "systems/front/shared/front_people/front_people.h"
 #include "systems/front/system/front_press.h"
 #include "systems/front/system/front_system.h"
@@ -39,13 +40,14 @@ static void t_the_system_is_front_with_mcp_and_notify(ctest_t *test) {
     CHECK(test, front_system.foreign == &front_foreign);
 }
 
-static void t_the_notify_instances_are_alerts_ask_and_view(ctest_t *test) {
+static void t_the_notify_instances_are_alerts_ask_view_and_watchbook(ctest_t *test) {
     const ev_subsystem *notify = &front_system.subsystems[1];
-    CHECK_EQ_U64(test, notify->instance_count, 3);
+    CHECK_EQ_U64(test, notify->instance_count, 4);
     CHECK(test, notify->instances[0].module == &alerts_module);
     CHECK(test, notify->instances[1].module == &notify_ask_module);
     CHECK(test, notify->instances[2].module == &notify_view_module);
-    for (uint16_t index = 0; index < 3; index++) {
+    CHECK(test, notify->instances[3].module == &watchbook_module);
+    for (uint16_t index = 0; index < 4; index++) {
         CHECK_EQ_U64(test, notify->instances[index].state_bytes, notify->instances[index].module->state_bytes);
         CHECK_EQ_U64(test, notify->instances[index].state != NULL, notify->instances[index].state_bytes > 0u);
         CHECK_EQ_U64(test, notify->instances[index].bind_count, 0);
@@ -162,7 +164,7 @@ CTEST_SUITE("front_instances",
             {"fragment_binds_follow_in_slot_order_within_the_served_slots", t_fragment_binds_follow_in_slot_order_within_the_served_slots},
             {"the_serve_send_blob_slot_is_bound_and_blobs_are_outlets",
              t_the_serve_send_blob_slot_is_bound_and_blobs_are_outlets},
-            {"the_notify_instances_are_alerts_ask_and_view", t_the_notify_instances_are_alerts_ask_and_view},
+            {"the_notify_instances_are_alerts_ask_view_and_watchbook", t_the_notify_instances_are_alerts_ask_view_and_watchbook},
             {"the_shared_instance_is_front_people", t_the_shared_instance_is_front_people},
             {"inputs_are_the_nine_that_have_a_subscriber", t_inputs_are_the_nine_that_have_a_subscriber},
             {"front_declares_io_blob_stored", t_front_declares_io_blob_stored},

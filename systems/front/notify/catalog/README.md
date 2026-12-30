@@ -22,6 +22,14 @@ is the time. A fixed part with a tail is a multiple of 8 bytes, so `notify.done`
 | 5 | `NOTIFY_MARK_DONE` 8197 | `notify.mark_done` | internal | 40 (`notify_mark_done`) | note: 160 |
 | 6 | `NOTIFY_ANSWERED` 8198 | `notify.answered` | internal | 56 (`notify_answered`) | text: 4,096 |
 | 7 | `NOTIFY_IMPORTED_CALL` 8199 | `notify.imported_call` | internal, recorded only | 8 (`notify_imported_call`) | none |
+| 8 | `NOTIFY_WATCH_BEGAN` 8200 | `notify.watch_began` | external | 32 (`notify_watch`) | subject: 48 |
+| 9 | `NOTIFY_WATCH_OVER` 8201 | `notify.watch_over` | external | 32 (`notify_watch`) | subject: 48 |
+
+`notify.watch_began` and `notify.watch_over` are decisions made from a measurement (rule R2 of `docs/measurements.md`): something about the running
+program got worse, or is well again. They come in from the driver and hold the number that decided, the limit it was held against, and the first
+12 hexadecimal digits of the program that ran. The measurements themselves are never here. `rule` 1..7 is slow requests, long turns, waiting for
+outside, offline, growth of the event file, room in a table, failed requests; only "room" has a subject, the name of the table.
+`notify_watch.h`, `notify_watch.c` hold the two; `watchrules` decides, `watchbook` keeps.
 
 `notify.raise`, `notify.opened` and `notify.rejected` are the entries the raising systems (Venue, Money and Outside)
 list in their foreign catalogs: the raise goes to Front, the two answers come back (D13, D40). Every raise is answered
@@ -75,11 +83,13 @@ a system shows the level either way.
 | File | Content |
 |---|---|
 | `notify_catalog.h`, `notify_catalog.c` | structs, constants, field rows, entries and the catalog |
+| `notify_watch.h`, `notify_watch.c` | the two entries about the running program and their check |
 | `notify.lock` | produced by `python3 -I -B tools/evlock.py write systems/front/notify/catalog` |
 | `tests/notify_lock_test.c` | layout and the lock against the catalog through `lib/rt/evcat` |
 | `tests/notify_catalog_test.c` | name, scope, no library, kind numbers, borders, lock lines and head |
 | `tests/notify_rows_test.c`, `tests/notify_call_rows_test.c` | every row against its struct, borders, tails |
 | `tests/notify_payload_test.c`, `tests/notify_call_payload_test.c` | every range at its edge and one past, lengths, reserved bytes |
+| `tests/notify_watch_test.c` | both watch entries: rows, ranges at the edge, which rule has a subject |
 | `tests/notify_raise_test.c` | `a_raise_from_each_system_validates`: the sixteen kinds of Venue, Money, Outside and House |
 | `tests/notify_values_fuzz.c` | layout and value check of every entry against a model in standard C |
 | `tests/full_list_kit.c` (`:full_list_kit`) | the cases of the one-hour wait after "list full" (`NOTIFY_FULL_WAIT_S`), run by each module that raises on its tick |
