@@ -39,3 +39,10 @@ the address where a try can be looked at, and the rules of `lib/view/screendoc`.
 
 The system stands at the end. A program without it carries its records, shows the pages in the program, and finds the kept ones again when the system
 is back. `club_screens_test` in `apps/club/app` shows it.
+
+## Two forms: states apart from code and tables
+
+The pattern is `systems/demo_tally/system/README.md`. `system/screens_rows.h` holds the tables, `screens_states.h` and `screens_states.c` the states: one
+struct, `screens_memory`, the only writable data of the package. `screens_system.c` is the form that is linked into a program; `screens_file.c` has the
+same rows without the addresses of the states, for a file that a program opens. Who grafts it gives the memory of the states.
+`tests/screens_file_test.c`: both forms have the same rows but for the states, and `evgraft_graft` starts each state as told.

@@ -107,8 +107,9 @@ static bool restart(handback_side *side) {
     if (side->restarted) return true;
     evhost_close(&side->host);
     if (open_host(side) != EVHOST_OK) return false;
-    for (uint32_t turn = 0; turn < EVHANDBACK_MAX_RUN_CALLS && result == EVHOST_OK; turn++) {
+    for (uint32_t groups = 0; groups < EVHANDBACK_MAX_RUN_CALLS && result == EVHOST_OK;) {
         result = evhost_run(&side->host, &ran);
+        if (ran.steps > 0) groups++;
     }
     side->restarted = result == EVHOST_IDLE;
     return side->restarted;

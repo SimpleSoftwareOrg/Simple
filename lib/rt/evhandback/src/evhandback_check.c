@@ -11,6 +11,7 @@ typedef struct evhandback_step_call {
     evhandback_phase push_phase;
     evhandback_phase run_phase;
     uint32_t input_index;
+    const evhandback_config *config;
 } evhandback_step_call;
 
 typedef struct evhandback_open_call {
@@ -106,11 +107,22 @@ static evhandback_verdict fail_step(const evhandback_step_call *call, evhandback
     return fail_at(report, verdict, call->side, phase);
 }
 
+static bool searches_for_ever(const evhandback_config *config, uint64_t searches) {
+    ports_kfs_t files = config->work_files;
+    size_t bytes = 0;
+    ports_kfs_err_t result;
+    if (searches <= EVHANDBACK_MAX_RUN_CALLS) return false;
+    result = files.ops->read_all(files.ctx, config->work_name, NULL, 0, &bytes);
+    if (result != PORTS_KFS_OK && result != PORTS_KFS_E_TOO_BIG) return true;
+    return searches - EVHANDBACK_MAX_RUN_CALLS > evhost_search_runs(bytes);
+}
+
 static evhandback_verdict drain_runs(const evhandback_step_call *call, bool *stepped, evhandback_report *report) {
     const evhandback_program *program = call->program;
     evhost_ran ran;
-    *stepped = false;
-    for (uint32_t calls = 0; calls < EVHANDBACK_MAX_RUN_CALLS; calls++) {
+    uint32_t groups = 0;
+    uint64_t searches = 0;
+    while (groups < EVHANDBACK_MAX_RUN_CALLS && !searches_for_ever(call->config, searches)) {
         evhost_rc result;
         memset(&ran, 0, sizeof ran);
         result = program->run(program->context, &ran);
@@ -119,7 +131,9 @@ static evhandback_verdict drain_runs(const evhandback_step_call *call, bool *ste
             report->host_result = result;
             return fail_step(call, EVHANDBACK_CANNOT_OPEN, call->run_phase, report);
         }
-        if (ran.steps > 0) *stepped = true;
+        if (ran.steps > 0) groups++;
+        else searches++;
+        *stepped = groups > 0;
     }
     return fail_step(call, EVHANDBACK_IO, call->run_phase, report);
 }
@@ -148,7 +162,8 @@ static evhandback_verdict feed_inputs(const evhandback_config *config, uint32_t 
     evhandback_step_call call = {.program = is_new ? config->new_program : config->old_program, .side = side,
                                  .push_phase = is_new ? EVHANDBACK_PHASE_NEW_PUSH : EVHANDBACK_PHASE_OLD_PUSH,
                                  .run_phase = is_new ? EVHANDBACK_PHASE_NEW_RUN : EVHANDBACK_PHASE_OLD_RUN,
-                                 .input_index = start};
+                                 .input_index = start,
+                                 .config = config};
     bool stepped = false;
     evhandback_verdict verdict = drain_runs(&call, &stepped, report);
     while (verdict == EVHANDBACK_CAN_GO_BACK && call.input_index < config->input_count) {

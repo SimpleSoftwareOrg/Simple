@@ -39,7 +39,7 @@ static void check_input(const unsigned char *bytes, uint32_t count) {
         saved = evlink_save(&g_links, g_written, sizeof g_written);
         require(saved == count && memcmp(g_written, bytes, count) == 0);
         began = evlink_begin(&g_links);
-        require(began <= EVLINK_ROUTES_FULL);
+        require(began < EVLINK_LATER);
         if (began == EVLINK_OK) {
             require(evlink_body(&g_links, g_written, RAWFILE_MAX_BODY_BYTES) > 0);
             (void)evlink_saved_pending(&g_links, g_next, NEXT_CAP);
@@ -63,10 +63,10 @@ static void prepare(void) {
     require(kit_deliver(&g_host, BETA, 8) == RAWFILE_OK);
     require(evlink_saved_fresh(&g_links, g_plan, &g_host.file));
     g_fresh_bytes = evlink_save(&g_links, g_fresh, sizeof g_fresh);
-    require(g_fresh_bytes == 424);
+    require(g_fresh_bytes == 432);
     require(evlink_saved_apply(&g_links, 64, UINT64_MAX));
     g_valid_bytes = evlink_save(&g_links, g_valid, sizeof g_valid);
-    require(g_valid_bytes == 784);
+    require(g_valid_bytes == 840);
     memcpy(g_input, g_valid, g_valid_bytes);
     g_input[FIXED_OFFSET] ^= FIXED_XOR;
     check_input(g_input, g_valid_bytes);

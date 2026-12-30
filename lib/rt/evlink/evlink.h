@@ -12,8 +12,9 @@ enum {
     EVLINK_FUTURE_BYTES = 19456,
     EVLINK_AHEAD_MAX = 64,
     EVLINK_HEAD_BYTES = 32,
-    EVLINK_SAVED_VERSION = 1,
-    EVLINK_SAVED_MOST = 33088
+    EVLINK_SAVED_VERSION = 2,
+    EVLINK_SAVED_MOST = 33352,
+    EVLINK_TAKER_ROWS = 256
 };
 
 typedef enum {
@@ -31,7 +32,8 @@ typedef enum {
     EVLINK_IMPORT,
     EVLINK_DROPPED,
     EVLINK_UNSAFE,
-    EVLINK_ROUTES_FULL
+    EVLINK_ROUTES_FULL,
+    EVLINK_LATER
 } evlink_rc;
 
 typedef struct evlink_route {
@@ -52,6 +54,9 @@ typedef struct evlink_outlets {
 typedef struct evlink_target {
     uint64_t next;
     uint64_t listed_at;
+    uint64_t first;
+    uint64_t last;
+    uint64_t seek;
     rawfile_cursor cursor;
     rawfile_record record;
     uint16_t kind;
@@ -115,6 +120,9 @@ typedef struct evlink {
     uint16_t listed;
     uint16_t build_routes;
     uint16_t unsafe;
+    uint64_t noted_end;
+    uint16_t takers[EVLINK_TAKER_ROWS];
+    uint16_t takers_after[EV_MAX_ROUTES];
 } evlink;
 
 typedef struct evlink_delivery {
@@ -123,6 +131,12 @@ typedef struct evlink_delivery {
     rawfile_record record;
 } evlink_delivery;
 
+typedef struct evlink_allowance {
+    uint64_t left;
+    uint32_t record_cost;
+    uint32_t byte_cost;
+} evlink_allowance;
+
 __attribute__((warn_unused_result)) bool evlink_init(evlink *links, const evlink_args *args);
 __attribute__((warn_unused_result)) evlink_rc evlink_apply(evlink *links, const rawfile_record *record);
 __attribute__((warn_unused_result)) evlink_rc evlink_begin(evlink *links);
@@ -130,6 +144,7 @@ __attribute__((warn_unused_result)) uint32_t evlink_body(const evlink *links, un
 __attribute__((warn_unused_result)) uint32_t evlink_save(const evlink *links, unsigned char *bytes, uint32_t cap);
 __attribute__((warn_unused_result)) evlink_rc evlink_load(evlink *links, const unsigned char *bytes, uint32_t count);
 __attribute__((warn_unused_result)) evlink_rc evlink_peek(evlink *links, uint16_t target, evlink_delivery *delivery);
+__attribute__((warn_unused_result)) evlink_rc evlink_peek_within(evlink *links, uint16_t target, evlink_allowance *allowance, evlink_delivery *delivery);
 void evlink_take(evlink *links, uint16_t target);
 __attribute__((warn_unused_result)) bool evlink_routed(const evlink *links, const rawfile_record *record, uint16_t target, uint16_t *kind);
 __attribute__((warn_unused_result)) uint64_t evlink_pending(evlink *links, uint16_t target);

@@ -92,6 +92,7 @@ __attribute__((warn_unused_result)) bool evhost_wait_ready(const evhost *host, u
 __attribute__((warn_unused_result)) bool evhost_waits_due(evhost *host);
 __attribute__((warn_unused_result)) bool evhost_inbox_left(const evhost *host);
 void evhost_flush(evhost *host);
+__attribute__((warn_unused_result)) evhost_rc evhost_run_within(evhost *host, evhost_ran *ran, uint64_t search_cost);
 
 __attribute__((warn_unused_result)) bool evhost_same_catalogs(const ev_system *left, const ev_system *right);
 __attribute__((warn_unused_result)) bool evhost_same_edges(const ev_system *left, const ev_system *right);

@@ -5,6 +5,8 @@
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
+enum { PC_EVICT_HISTORY = 210, PC_EVICT_COMING = PC_EVICT_HISTORY - 9, PC_EVICT_MIX = PC_EVICT_HISTORY + 1 };
+
 static const int64_t PC_EVICT_NOW_S = 1800000000;
 static const int64_t PC_EVICT_PAST_S = 1799999000;
 static const int64_t PC_EVICT_AHEAD_S = 1800001000;
@@ -57,7 +59,7 @@ static void pc_evict_post(uint32_t event_number) {
 static bool pc_evict_holds(uint32_t number) {
     uint8_t event_id[16];
     pc_evict_id(event_id, number);
-    for (uint32_t index = 0; index < 64; index++) {
+    for (uint32_t index = 0; index < POSTING_EVENT_BOOK_ROWS; index++) {
         if (pc_evict_state.events[index].used == 0) continue;
         if (memcmp(pc_evict_state.events[index].event_id, event_id, 16) == 0) return true;
     }
@@ -74,22 +76,22 @@ static uint32_t pc_evict_held(uint32_t first, uint32_t last) {
 
 static void pc_evict_fill(int64_t first_end_utc) {
     memset(&pc_evict_state, 0, sizeof pc_evict_state);
-    for (uint32_t number = 64; number >= 1; number--) pc_evict_put(number, first_end_utc + number);
+    for (uint32_t number = POSTING_EVENT_BOOK_ROWS; number >= 1; number--) pc_evict_put(number, first_end_utc + number);
 }
 
 static void t_pc_evict_upcoming_event_replaces_earliest_ended(ctest_t *test) {
     pc_evict_fill(PC_EVICT_PAST_S);
-    pc_evict_put(65, PC_EVICT_AHEAD_S);
+    pc_evict_put(POSTING_EVENT_BOOK_ROWS + 1, PC_EVICT_AHEAD_S);
     CHECK(test, !pc_evict_holds(1));
-    CHECK_EQ_U64(test, pc_evict_held(2, 65), 64);
+    CHECK_EQ_U64(test, pc_evict_held(2, POSTING_EVENT_BOOK_ROWS + 1), POSTING_EVENT_BOOK_ROWS);
     CHECK_EQ_U64(test, pc_evict_state.events_dropped, 0);
 }
 
 static void t_pc_evict_ended_event_leaves_upcoming_ones(ctest_t *test) {
     pc_evict_fill(PC_EVICT_AHEAD_S);
     pc_evict_other = pc_evict_state;
-    pc_evict_put(65, PC_EVICT_PAST_S);
-    pc_evict_name(65);
+    pc_evict_put(POSTING_EVENT_BOOK_ROWS + 1, PC_EVICT_PAST_S);
+    pc_evict_name(POSTING_EVENT_BOOK_ROWS + 1);
     pc_evict_other.events_dropped = 2;
     pc_evict_other.times = pc_evict_state.times;
     CHECK_EQ_I64(test, memcmp(&pc_evict_state, &pc_evict_other, sizeof pc_evict_state), 0);
@@ -97,94 +99,96 @@ static void t_pc_evict_ended_event_leaves_upcoming_ones(ctest_t *test) {
 
 static void t_pc_evict_upcoming_event_replaces_oldest_arrival_when_none_ended(ctest_t *test) {
     pc_evict_fill(PC_EVICT_AHEAD_S);
-    pc_evict_put(65, PC_EVICT_AHEAD_S);
-    CHECK(test, !pc_evict_holds(64));
-    CHECK_EQ_U64(test, pc_evict_held(1, 63), 63);
-    CHECK(test, pc_evict_holds(65));
+    pc_evict_put(POSTING_EVENT_BOOK_ROWS + 1, PC_EVICT_AHEAD_S);
+    CHECK(test, !pc_evict_holds(POSTING_EVENT_BOOK_ROWS));
+    CHECK_EQ_U64(test, pc_evict_held(1, POSTING_EVENT_BOOK_ROWS - 1), POSTING_EVENT_BOOK_ROWS - 1);
+    CHECK(test, pc_evict_holds(POSTING_EVENT_BOOK_ROWS + 1));
 }
 
 static void t_pc_evict_referenced_ended_event_goes_after_the_others(ctest_t *test) {
     pc_evict_fill(PC_EVICT_PAST_S);
     pc_evict_post(1);
-    pc_evict_put(65, PC_EVICT_AHEAD_S);
+    pc_evict_put(POSTING_EVENT_BOOK_ROWS + 1, PC_EVICT_AHEAD_S);
     CHECK(test, pc_evict_holds(1));
     CHECK(test, !pc_evict_holds(2));
-    CHECK(test, pc_evict_holds(65));
+    CHECK(test, pc_evict_holds(POSTING_EVENT_BOOK_ROWS + 1));
 }
 
 static void t_pc_evict_all_ended_events_referenced_frees_earliest(ctest_t *test) {
     pc_evict_fill(PC_EVICT_PAST_S);
-    for (uint32_t number = 1; number <= 64; number++) pc_evict_post(number);
-    pc_evict_put(65, PC_EVICT_AHEAD_S);
+    for (uint32_t number = 1; number <= POSTING_EVENT_BOOK_ROWS; number++) pc_evict_post(number);
+    pc_evict_put(POSTING_EVENT_BOOK_ROWS + 1, PC_EVICT_AHEAD_S);
     CHECK(test, !pc_evict_holds(1));
-    CHECK_EQ_U64(test, pc_evict_held(2, 65), 64);
+    CHECK_EQ_U64(test, pc_evict_held(2, POSTING_EVENT_BOOK_ROWS + 1), POSTING_EVENT_BOOK_ROWS);
     CHECK_EQ_U64(test, pc_evict_state.events_dropped, 0);
 }
 
 static void t_pc_evict_all_upcoming_events_referenced_drops_and_counts(ctest_t *test) {
     pc_evict_fill(PC_EVICT_AHEAD_S);
-    for (uint32_t number = 1; number <= 64; number++) pc_evict_post(number);
-    pc_evict_put(65, PC_EVICT_AHEAD_S);
-    CHECK_EQ_U64(test, pc_evict_held(1, 64), 64);
+    for (uint32_t number = 1; number <= POSTING_EVENT_BOOK_ROWS; number++) pc_evict_post(number);
+    pc_evict_put(POSTING_EVENT_BOOK_ROWS + 1, PC_EVICT_AHEAD_S);
+    CHECK_EQ_U64(test, pc_evict_held(1, POSTING_EVENT_BOOK_ROWS), POSTING_EVENT_BOOK_ROWS);
     CHECK_EQ_U64(test, pc_evict_state.events_dropped, 1);
 }
 
 static void t_pc_evict_equal_end_frees_lowest_event_id(ctest_t *test) {
     memset(&pc_evict_state, 0, sizeof pc_evict_state);
-    for (uint32_t number = 64; number >= 1; number--) pc_evict_put(number, PC_EVICT_PAST_S);
-    pc_evict_put(65, PC_EVICT_AHEAD_S);
+    for (uint32_t number = POSTING_EVENT_BOOK_ROWS; number >= 1; number--) pc_evict_put(number, PC_EVICT_PAST_S);
+    pc_evict_put(POSTING_EVENT_BOOK_ROWS + 1, PC_EVICT_AHEAD_S);
     CHECK(test, !pc_evict_holds(1));
-    CHECK_EQ_U64(test, pc_evict_held(2, 65), 64);
+    CHECK_EQ_U64(test, pc_evict_held(2, POSTING_EVENT_BOOK_ROWS + 1), POSTING_EVENT_BOOK_ROWS);
 }
 
 static void t_pc_evict_event_ending_at_fold_time_stays(ctest_t *test) {
     pc_evict_fill(PC_EVICT_AHEAD_S);
     pc_evict_put(1, PC_EVICT_NOW_S);
-    pc_evict_put(65, PC_EVICT_PAST_S);
+    pc_evict_put(POSTING_EVENT_BOOK_ROWS + 1, PC_EVICT_PAST_S);
     CHECK(test, pc_evict_holds(1));
-    CHECK(test, !pc_evict_holds(65));
-    pc_evict_put_at(65, PC_EVICT_AHEAD_S, (PC_EVICT_NOW_S + 1) * 1000000);
+    CHECK(test, !pc_evict_holds(POSTING_EVENT_BOOK_ROWS + 1));
+    pc_evict_put_at(POSTING_EVENT_BOOK_ROWS + 1, PC_EVICT_AHEAD_S, (PC_EVICT_NOW_S + 1) * 1000000);
     CHECK(test, !pc_evict_holds(1));
-    CHECK_EQ_U64(test, pc_evict_held(2, 65), 64);
+    CHECK_EQ_U64(test, pc_evict_held(2, POSTING_EVENT_BOOK_ROWS + 1), POSTING_EVENT_BOOK_ROWS);
 }
 
 static void t_pc_evict_extreme_times(ctest_t *test) {
     pc_evict_fill(PC_EVICT_PAST_S);
     pc_evict_put(1, INT64_MAX);
     pc_evict_put(40, INT64_MIN + 1);
-    pc_evict_put(65, INT64_MAX);
+    pc_evict_put(POSTING_EVENT_BOOK_ROWS + 1, INT64_MAX);
     CHECK(test, !pc_evict_holds(40));
     CHECK(test, pc_evict_holds(1));
-    pc_evict_put_at(66, INT64_MIN + 1, INT64_MIN);
-    CHECK(test, !pc_evict_holds(66));
-    pc_evict_put_at(66, INT64_MAX, INT64_MAX);
-    CHECK(test, pc_evict_holds(66));
+    pc_evict_put_at(POSTING_EVENT_BOOK_ROWS + 2, INT64_MIN + 1, INT64_MIN);
+    CHECK(test, !pc_evict_holds(POSTING_EVENT_BOOK_ROWS + 2));
+    pc_evict_put_at(POSTING_EVENT_BOOK_ROWS + 2, INT64_MAX, INT64_MAX);
+    CHECK(test, pc_evict_holds(POSTING_EVENT_BOOK_ROWS + 2));
     CHECK(test, !pc_evict_holds(2));
 }
 
 static void t_pc_evict_event_without_core_counts_as_oldest(ctest_t *test) {
     pc_evict_fill(INT64_MIN);
-    pc_evict_name(65);
+    pc_evict_name(POSTING_EVENT_BOOK_ROWS + 1);
     CHECK(test, !pc_evict_holds(1));
-    pc_evict_put(66, PC_EVICT_AHEAD_S);
-    CHECK(test, !pc_evict_holds(65));
-    CHECK_EQ_U64(test, pc_evict_held(2, 64), 63);
+    pc_evict_put(POSTING_EVENT_BOOK_ROWS + 2, PC_EVICT_AHEAD_S);
+    CHECK(test, !pc_evict_holds(POSTING_EVENT_BOOK_ROWS + 1));
+    CHECK_EQ_U64(test, pc_evict_held(2, POSTING_EVENT_BOOK_ROWS), POSTING_EVENT_BOOK_ROWS - 1);
 }
 
 static void t_pc_evict_never_happens_with_a_free_slot(ctest_t *test) {
+    uint8_t event_id[16];
     memset(&pc_evict_state, 0, sizeof pc_evict_state);
-    for (uint32_t number = 1; number <= 63; number++) pc_evict_put(number, PC_EVICT_PAST_S);
-    pc_evict_put(64, PC_EVICT_AHEAD_S);
-    for (uint32_t slot = 0; slot < 64; slot++) {
-        CHECK_EQ_U64(test, pc_evict_state.events[slot].event_id[15], slot + 1u);
+    for (uint32_t number = 1; number <= POSTING_EVENT_BOOK_ROWS - 1; number++) pc_evict_put(number, PC_EVICT_PAST_S);
+    pc_evict_put(POSTING_EVENT_BOOK_ROWS, PC_EVICT_AHEAD_S);
+    for (uint32_t slot = 0; slot < POSTING_EVENT_BOOK_ROWS; slot++) {
+        pc_evict_id(event_id, slot + 1u);
+        CHECK_EQ_MEM(test, pc_evict_state.events[slot].event_id, 16, event_id, 16);
     }
 }
 
 static void pc_evict_history(void) {
     memset(&pc_evict_state, 0, sizeof pc_evict_state);
-    for (uint32_t number = 1; number <= 210; number++) {
-        uint32_t mixed = (number * 37u) % 211u;
-        pc_evict_put(mixed, PC_EVICT_NOW_S + ((int64_t)mixed - 201) * 86400 + 3600);
+    for (uint32_t number = 1; number <= PC_EVICT_HISTORY; number++) {
+        uint32_t mixed = (number * 37u) % PC_EVICT_MIX;
+        pc_evict_put(mixed, PC_EVICT_NOW_S + ((int64_t)mixed - PC_EVICT_COMING) * 86400 + 3600);
         if (number % 5u == 0) pc_evict_name(number);
         if (number % 7u == 0) pc_evict_post(number);
     }
@@ -195,7 +199,7 @@ static void t_pc_evict_history_folded_twice_gives_equal_states(ctest_t *test) {
     pc_evict_other = pc_evict_state;
     pc_evict_history();
     CHECK_EQ_I64(test, memcmp(&pc_evict_state, &pc_evict_other, sizeof pc_evict_state), 0);
-    CHECK_EQ_U64(test, pc_evict_held(201, 210), 10);
+    CHECK_EQ_U64(test, pc_evict_held(PC_EVICT_COMING, PC_EVICT_HISTORY), 10);
 }
 
 CTEST_SUITE("posting_content_event_evict",

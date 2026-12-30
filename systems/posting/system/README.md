@@ -169,3 +169,6 @@ rows with every `state` empty, for a host that gives the memory (`lib/rt/evgraft
 in `posting_states.h`. There is no `simple_system` here: the file that a program opens is made by the application.
 
 `tests/posting_file_test.c`: both forms have the same rows but for the states, and `evgraft_graft` takes the file form and starts each state as told.
+
+`src/posting_key_states.c` finds the states for the key page by the places `POSTING_..._AT` of `posting_system.h`.
+`tests/posting_places_test.c`: in both forms the module at each of these places is the one that is meant; put a row in before it and count the place anew.
