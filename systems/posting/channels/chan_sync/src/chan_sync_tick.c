@@ -47,9 +47,8 @@ static void fill_started(const chan_sync_channel *chan, const chan_sync_item *it
 }
 
 static chan_sync_item as_it_leaves(const chan_sync_channel *chan, const chan_sync_item *item, uint16_t operation) {
-    const bool is_two_step = (chan->flags & EDITORIAL_CHAN_TWO_STEP) != 0;
     chan_sync_item leaves = *item;
-    if (operation == CHANNELS_OP_SEND) chan_sync_item_leaves_as(&leaves, is_two_step ? CHANNELS_STEP_CONTAINER : CHANNELS_STEP_SINGLE);
+    if (operation == CHANNELS_OP_SEND) chan_sync_item_leaves_as(&leaves, chan_sync_send_step(chan->service));
     return leaves;
 }
 

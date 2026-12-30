@@ -75,13 +75,25 @@ static uint32_t parked_on(const mcpserve_calls *calls, core_str_t email, uint64_
     return MCPSERVE_CALLS_MAX;
 }
 
+static void ask_for_the_next(mcpserve_work *work, core_str_t email, uint64_t after) {
+    uint32_t index = parked_on(work->calls, email, after);
+    const mcpserve_call *call;
+    if (index >= MCPSERVE_CALLS_MAX) return;
+    call = &work->calls->calls[index];
+    work->conn = call->pending.conn;
+    mcpserve_ask(work, email, call->pending.reader);
+}
+
 void mcpserve_on_known(const ev_view *view, const ev_head *head, const caller_known *event, ev_out *out) {
     mcpserve_work work;
     core_str_t email = {NULL, 0};
     uint32_t index = MCPSERVE_CALLS_MAX;
     if (event->person == 0u || !email_of(view, event->email_bytes, &email)) return;
     if (mcpserve_work_open(&work, view, head, out)) index = parked_on(work.calls, email, 0);
-    if (index < MCPSERVE_CALLS_MAX) mcpserve_resume(&work, index, event->person);
+    if (index < MCPSERVE_CALLS_MAX) {
+        mcpserve_resume(&work, index, event->person);
+        ask_for_the_next(&work, email, work.calls->calls[index].opened_seq);
+    }
     mcpserve_post_known(&work, email);
 }
 

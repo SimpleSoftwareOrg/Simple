@@ -6,7 +6,7 @@
 #include "systems/demo_tally/foreign/tally_foreign.h"
 #include "tools/lake/names/names_demo.h"
 
-const lakenames_place names_demo_places[NAMES_DEMO_PLACES] = {
+const evnames_place names_demo_places[NAMES_DEMO_PLACES] = {
     {&ev_rt_catalog, "lib/rt/evdecl"},
     {&desk_catalog, "systems/demo_kiosk/desk/catalog"},
     {&kiosk_foreign, "systems/demo_kiosk/foreign"},

@@ -137,6 +137,7 @@ int32_t root_serve_all(const root_crew *crew) {
     if (code == ROOT_GOING) root_media_listen(crew);
     if (code == ROOT_GOING) root_hooks_listen(crew);
     if (code == ROOT_GOING) root_ready_begin(crew);
+    if (code == ROOT_GOING) root_times_serving(crew);
     while (code == ROOT_GOING) code = root_turn_one(crew);
     return code;
 }
@@ -177,6 +178,7 @@ int32_t root_exit(const root_crew *crew, int32_t code) {
     wipe(memory->why, sizeof memory->why);
     evhost_close(&memory->host);
     ports_close(crew);
+    root_times_stopping(crew);
     root_times_end(crew);
     if (memory->locked) (void)world->lock.ops->release(world->lock.ctx);
     memory->locked = false;

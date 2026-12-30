@@ -51,6 +51,7 @@ static evlink_rc load_parts(evlink *links, evlink_reader *reader, const evlink_s
     if (result == EVLINK_OK) result = evlink_load_outlets(links, reader);
     if (result == EVLINK_OK) result = evlink_load_ahead(links, reader, saved);
     if (result == EVLINK_OK) result = evlink_load_routes(links, reader, saved);
+    if (result == EVLINK_OK) result = evlink_load_notes(links, reader);
     if (result == EVLINK_OK && !evlink_read_done(reader)) result = EVLINK_CORRUPT;
     return result;
 }

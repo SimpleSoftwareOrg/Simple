@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "fill",
@@ -77,9 +77,8 @@ c_library(
         "//apps/club/clubd:status",
         "//lib/rt/evplan:evplan",
     ],
+    visibility = ["//apps/club/clubd/..."],
 )
-
-c_binary(name = "fill_club", srcs = ["src/fill_main.c"], deps = [":fill"])
 
 c_test(
     name = "fill_test",

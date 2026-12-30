@@ -31,9 +31,11 @@ static bool settled(const root_memory *memory) {
 }
 
 static int32_t run_to_idle(const root_crew *crew) {
-    for (uint32_t turn = 0; turn < ROOT_START_TURNS; turn++) {
+    uint32_t turns = 0;
+    while (turns < ROOT_START_TURNS) {
         int32_t code = root_turn_one(crew);
         if (code != ROOT_GOING || settled(crew->memory)) return code;
+        if (!evhost_searching(&crew->memory->host)) turns++;
     }
     return ROOT_GOING;
 }

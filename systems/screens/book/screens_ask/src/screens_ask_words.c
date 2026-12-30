@@ -73,5 +73,8 @@ void screens_ask_standing(const screens_ask_run *run, uint32_t number) {
 }
 
 void screens_ask_address(const screens_ask_run *run, const screens_look *look) {
-    if (!screens_of_the_club.address(look, run->text)) screens_ask_say(run, "(no address)");
+    screens_look asked = *look;
+    asked.room = run->scratch->club;
+    asked.room_bytes = sizeof run->scratch->club;
+    if (!screens_of_the_club.address(&asked, run->text)) screens_ask_say(run, "(no address)");
 }

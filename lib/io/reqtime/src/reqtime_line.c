@@ -80,7 +80,7 @@ static void conn_ends(reqtime_line *line, reqtime_conn *conn) {
     row.longest_us = conn->unseen_us;
     reqtime_spread(&row, &conn->begun, &conn->first);
     reqtime_date(times, &row, conn->whole.at_us);
-    reqtime_put(&times->store, &row);
+    reqtime_put(&times->store, &row, TIMEROW_LAYOUT);
 }
 
 void reqtime_closing(reqtime_line *line, uint32_t conn) {

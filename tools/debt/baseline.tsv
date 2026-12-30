@@ -1228,7 +1228,7 @@
 6	0	plain-char-arithmetic	//systems/money/bank/bank_ask:model	systems/money/bank/bank_ask/tests/bank_ask_model_request.c		{}
 4	0	plain-char-arithmetic	//systems/money/bank/payreq:model	systems/money/bank/payreq/tests/payreq_model.c		{}
 2	0	plain-char-arithmetic	//systems/money/bank/wallet:model	systems/money/bank/wallet/tests/wallet_model_check.c		{}
-5	0	plain-char-arithmetic	//systems/money/bank/wallet:wallet	systems/money/bank/wallet/src/wallet_id.c		{}
+2	0	plain-char-arithmetic	//systems/money/bank/wallet:wallet	systems/money/bank/wallet/src/wallet_id.c		{}
 3	0	plain-char-arithmetic	//systems/money/books/ask_lines:ask_lines	systems/money/books/ask_lines/src/ask_lines_statement.c		{}
 3	0	plain-char-arithmetic	//systems/money/books/ask_lines:model	systems/money/books/ask_lines/tests/ask_lines_model_tools.c		{}
 3	0	plain-char-arithmetic	//systems/money/books/bankbook:bankbook	systems/money/books/bankbook/src/bankbook_check.c		{}
