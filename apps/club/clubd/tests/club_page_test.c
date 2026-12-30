@@ -10,6 +10,7 @@
 #include "apps/club/clubd/club_style_wide.h"
 #include "ctest/ctest.h"
 #include "lib/base/core/str.h"
+#include "lib/io/reqtime/sums/timesums.h"
 #include "lib/view/drawnsigns/drawnsigns.h"
 
 enum { CLUB_VERSION_SIGNS = 12, CLUB_PRELOADS = 3 };
@@ -404,6 +405,7 @@ static void t_the_press_script_sends_and_handles_one_press(ctest_t *test) {
     CHECK_EQ_U64(test, club_count(press, "Done."), 0);
     CHECK_EQ_U64(test, club_count(press, "body ? LONG_MS"), 0);
     CHECK_EQ_U64(test, club_count(club_body(script, "async function request("), "body ? LONG_MS : READ_MS"), 1);
+    CHECK_EQ_U64(test, club_count(script, "const READ_MS = 20000;"), TIMESUMS_GIVEN_UP_US < 20000000 ? 1u : 2u);
 }
 
 CTEST_SUITE("clubd_club_page",

@@ -6,7 +6,7 @@ static const char OTHER[] = "other";
 
 static const char *const KINDS[TIMELIFE_KINDS] = {
     [TIMELIFE_START] = "start", [TIMELIFE_STOP] = "stop", [TIMELIFE_SWITCH] = "switch",
-    [TIMELIFE_VERSION] = "version",
+    [TIMELIFE_VERSION] = "version", [TIMELIFE_SIZE] = "size",
 };
 
 static bool digit_allowed(uint8_t digit) {

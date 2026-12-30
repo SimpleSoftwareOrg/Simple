@@ -43,7 +43,7 @@ typedef struct mix_views_totals {
     uint32_t discount_rates[MIX_VIEWS_RATES];
     uint32_t lines_gone;
     uint32_t paid_only;
-    uint32_t reserved;
+    uint32_t lines_more;
 } mix_views_totals;
 
 typedef struct mix_views_scratch {

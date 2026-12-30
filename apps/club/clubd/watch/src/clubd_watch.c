@@ -4,22 +4,15 @@
 
 #include "lib/base/core/hex.h"
 
-enum { MICROS_IN_MILLI = 1000, HOURS_SIX = 6, HOURS_FOUR = 4, HOUR_S = 3600, DAY_S = 86400, USUAL_DAYS = TIMESUMS_DAYS - 2, USUAL_MIDDLE = 2,
+enum { MICROS_IN_MILLI = 1000, HOURS_SIX = 6, HOURS_FOUR = 4, HOUR_S = 3600, DAY_S = 86400, USUAL_DAYS = TIMESUMS_DAYS - 2, USUAL_MIDDLE = 3,
        PROGRAM_DIGITS = NOTIFY_WATCH_PROGRAM_BYTES * CORE_HEX_SIGNS_OF_BYTE };
 
 static const int64_t MICROS = 1000000;
 static const int64_t CLOCK_BEHIND_US = 60000000;
 
-static watchrules_figure size_of_day(const timesums *sums, int64_t day) {
-    const timesums_day *held = timesums_day_of(sums, day);
-    if (held == NULL || held->log_bytes == 0 || held->log_bytes > INT64_MAX) return (watchrules_figure){0};
-    return watchrules_known((int64_t)held->log_bytes);
-}
-
 static watchrules_figure grown_on(const timesums *sums, int64_t day) {
-    const watchrules_figure before = size_of_day(sums, day - 1);
-    const watchrules_figure after = size_of_day(sums, day);
-    return before.known && after.known ? watchrules_known(after.value - before.value) : (watchrules_figure){0};
+    int64_t bytes = 0;
+    return timesums_grown(sums, day, &bytes) ? watchrules_known(bytes) : (watchrules_figure){0};
 }
 
 static watchrules_figure usual_growth(const timesums *sums, int64_t today) {

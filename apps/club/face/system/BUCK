@@ -1,0 +1,16 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "system",
+    srcs = ["src/system_card.c", "src/system_card_asked.c", "src/system_card_tables.c", "src/system_card_things.c"],
+    headers = ["system_card.h", "src/system_card_internal.h"],
+    deps = ["//lib/io/reqtime/row:row"],
+    exported_deps = ["//lib/base/core:core", "//lib/view/rows:rows", "//systems/front/shared/watchbook:watchbook"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "system_card_test",
+    srcs = ["tests/system_card_test.c"],
+    deps = [":system", "//lib/base/core:core", "//lib/fmt/jw:jw", "//lib/io/reqtime/row:row"],
+)

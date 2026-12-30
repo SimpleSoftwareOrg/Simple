@@ -12,8 +12,8 @@
 #include "lib/io/reqtime/row/timerow.h"
 #include "lib/sim/hostsim/tests/j1.h"
 
-enum { PATH_BYTES = 512, EVENT_BYTES = 8388608, ROWS = 512, LIVES = 4, FOLDER_MODE = 0700, AFTER_MS = 11000, SLICES = 40, SLICES_NEVER = 1000 };
-enum { CALLS = 5, BETWEEN_CALLS_MS = 200, PATIENCE_MS = 30000 };
+enum { PATH_BYTES = 512, EVENT_BYTES = 8388608, ROWS = 512, LIVES = 8, FOLDER_MODE = 0700, AFTER_MS = 11000, SLICES = 40, SLICES_NEVER = 1000 };
+enum { CALLS = 5, BETWEEN_CALLS_MS = 200, PATIENCE_MS = 30000, HOURS_THREE_MS = 10800000 };
 
 typedef enum { FOLDER_GIVEN = 0, FOLDER_REFUSED, FOLDER_ABSENT } folder_kind;
 
@@ -355,6 +355,25 @@ static void t_a_program_says_when_it_serves_and_when_it_stops(ctest_t *test) {
     CHECK(test, lives[0].began_us <= rows[0].began_us && lives[2].began_us > rows[0].began_us);
 }
 
+static uint32_t sizes_at_the_hour(void) {
+    static const int64_t HOUR_US = 3600000000;
+    static const int64_t LATE_US = 120000000;
+    uint32_t count = 0;
+    for (uint32_t index = 0; index < lives_read; index++) {
+        if (lives[index].kind == TIMELIFE_SIZE && lives[index].log_bytes > 0 && lives[index].began_us % HOUR_US < LATE_US) count++;
+    }
+    return count;
+}
+
+static void t_a_running_program_writes_the_size_of_the_file_once_an_hour(ctest_t *test) {
+    CHECK(test, ready(true) && running());
+    CHECK_EQ_I64(test, hostsim_run_for(&j1_sim, HOURS_THREE_MS), HOSTSIM_RUNNING);
+    stopped_in_order();
+    CHECK_EQ_U64(test, rows_read(), 0);
+    CHECK_EQ_U64(test, lives_read, 6);
+    CHECK_EQ_U64(test, sizes_at_the_hour(), 3);
+}
+
 static void t_the_version_follows_the_start_and_no_call_waits_for_it(ctest_t *test) {
     CHECK(test, ready(true) && hostsim_start(&j1_sim) == HOSTSIM_RUNNING && slices_left > 1);
     client_that_waits = j1_call("alpha", "service_reader");
@@ -457,6 +476,7 @@ static void t_one_line_of_the_settings_switches_them_off(ctest_t *test) {
 }
 
 CTEST_SUITE("hostsim_times",
+            {"a_running_program_writes_the_size_of_the_file_once_an_hour", t_a_running_program_writes_the_size_of_the_file_once_an_hour},
             {"the_event_file_is_the_same_with_and_without_times", t_the_event_file_is_the_same_with_and_without_times},
             {"every_call_leaves_one_row_with_its_name", t_every_call_leaves_one_row_with_its_name},
             {"a_program_says_when_it_serves_and_when_it_stops", t_a_program_says_when_it_serves_and_when_it_stops},

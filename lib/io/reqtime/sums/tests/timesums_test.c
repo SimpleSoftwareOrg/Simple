@@ -112,13 +112,28 @@ static void t_an_hour_holds_its_waits_and_its_long_turns(ctest_t *test) {
     CHECK(test, timesums_hour_of(&sums, BEGIN_US / HOUR_US + TIMESUMS_HOURS) == NULL);
 }
 
-static void t_no_whole_answer_is_a_failed_request(ctest_t *test) {
+static void t_the_questions_of_an_open_page_push_no_slow_request_out(ctest_t *test) {
+    const timesums_hour *hour;
+    timerow question = row_of(TIMEROW_MEASUREMENT, "", 0, 300);
+    memset(&sums, 0, sizeof sums);
+    add(TIMEROW_PAGE, "tonight", 0, 2000000);
+    question.ended = TIMEROW_CUT;
+    for (uint32_t index = 0; index < 2 * TIMESUMS_LAST; index++) timesums_add(&sums, &question);
+    add(TIMEROW_FILE, "", 0, 3000000);
+    add(TIMEROW_KEYS, "", 0, 3000000);
+    hour = timesums_hour_of(&sums, BEGIN_US / HOUR_US);
+    CHECK_EQ_U64(test, timesums_slow_count(&sums), 1);
+    CHECK(test, hour != NULL && hour->requests == 1 && hour->failed == 0 && hour->slow == 1 && hour->long_turns == 0);
+}
+
+static void t_a_fault_of_ours_is_a_failed_look_and_a_left_one_is_not(ctest_t *test) {
     static const struct {
         uint16_t status;
         uint8_t ended;
         uint32_t failed;
-    } cases[] = {{200, TIMEROW_WHOLE, 0}, {404, TIMEROW_WHOLE, 0}, {499, TIMEROW_UNKNOWN, 0}, {500, TIMEROW_WHOLE, 1}, {503, TIMEROW_WHOLE, 1},
-                 {200, TIMEROW_CUT, 1},   {0, TIMEROW_UNANSWERED, 1}};
+        uint32_t left;
+    } cases[] = {{200, TIMEROW_WHOLE, 0, 0}, {404, TIMEROW_WHOLE, 0, 0}, {499, TIMEROW_UNKNOWN, 0, 0}, {500, TIMEROW_WHOLE, 1, 0},
+                 {503, TIMEROW_CUT, 1, 0},   {200, TIMEROW_CUT, 0, 1},   {0, TIMEROW_UNANSWERED, 0, 1}};
     for (size_t index = 0; index < sizeof cases / sizeof cases[0]; index++) {
         const timesums_hour *hour;
         timerow row = row_of(TIMEROW_PAGE, "tonight", 0, 2000000);
@@ -128,9 +143,50 @@ static void t_no_whole_answer_is_a_failed_request(ctest_t *test) {
         timesums_add(&sums, &row);
         hour = timesums_hour_of(&sums, BEGIN_US / HOUR_US);
         CHECK_EQ_U64(test, hour == NULL ? 9 : hour->failed, cases[index].failed);
+        CHECK_EQ_U64(test, hour == NULL ? 9 : hour->left, cases[index].left);
         CHECK_EQ_U64(test, hour == NULL ? 9 : hour->slow, 1);
+        CHECK_EQ_U64(test, timesums_day_of(&sums, DAY)->totals[place_of(TIMEROW_PAGE, "tonight")].left, cases[index].left);
         CHECK_EQ_U64(test, timesums_day_of(&sums, DAY)->totals[place_of(TIMEROW_PAGE, "tonight")].failed, cases[index].failed);
     }
+}
+
+static void t_a_look_that_the_page_gave_up_failed(ctest_t *test) {
+    static const struct {
+        timerow_end ended;
+        uint32_t whole_us;
+        uint32_t longest_us;
+        uint32_t reader_us;
+        uint32_t failed;
+        uint32_t left;
+    } cases[] = {{TIMEROW_UNANSWERED, 20000000, 0, 0, 1, 0},       {TIMEROW_UNANSWERED, 900, 30000000, 0, 1, 0},
+                 {TIMEROW_CUT, 12000000, 8000000, 0, 1, 0},        {TIMEROW_WHOLE, 900, 30000000, 0, 1, 0},
+                 {TIMEROW_CUT, 17999999, 0, 0, 0, 1},              {TIMEROW_CUT, 17999999, 1, 0, 1, 0},
+                 {TIMEROW_CUT, UINT32_MAX, UINT32_MAX, 0, 1, 0},   {TIMEROW_UNANSWERED, 2000000, 0, 0, 0, 1},
+                 {TIMEROW_CUT, 31000000, 1000, 30000000, 0, 1},    {TIMEROW_WHOLE, 40000000, 0, 39000000, 0, 0}};
+    for (size_t index = 0; index < sizeof cases / sizeof cases[0]; index++) {
+        const timesums_hour *hour;
+        timerow row = row_of(TIMEROW_PAGE, "tonight", 0, cases[index].whole_us);
+        memset(&sums, 0, sizeof sums);
+        row.ended = cases[index].ended & UINT8_MAX;
+        row.longest_us = cases[index].longest_us;
+        row.reader_us = cases[index].reader_us;
+        timesums_add(&sums, &row);
+        hour = timesums_hour_of(&sums, BEGIN_US / HOUR_US);
+        CHECK_EQ_U64(test, hour == NULL ? 9 : hour->failed, cases[index].failed);
+        CHECK_EQ_U64(test, hour == NULL ? 9 : hour->left, cases[index].left);
+    }
+}
+
+static void t_a_press_or_a_call_without_a_whole_answer_failed(ctest_t *test) {
+    static const timerow_kind kinds[] = {TIMEROW_CALL, TIMEROW_PRESS, TIMEROW_MEDIA};
+    memset(&sums, 0, sizeof sums);
+    for (size_t index = 0; index < sizeof kinds / sizeof kinds[0]; index++) {
+        timerow row = row_of(kinds[index], "a", 0, 5);
+        row.ended = index == 0 ? TIMEROW_CUT : TIMEROW_UNANSWERED;
+        timesums_add(&sums, &row);
+    }
+    CHECK_EQ_U64(test, timesums_hour_of(&sums, BEGIN_US / HOUR_US)->failed, 3);
+    CHECK_EQ_U64(test, timesums_hour_of(&sums, BEGIN_US / HOUR_US)->left, 0);
 }
 
 static void t_only_our_own_time_makes_a_request_slow(ctest_t *test) {
@@ -162,13 +218,34 @@ static void t_offline_is_from_the_stop_to_the_start(ctest_t *test) {
     CHECK_EQ_U64(test, timesums_day_of(&sums, DAY)->log_bytes, 200);
 }
 
-static void t_without_a_stop_the_last_row_is_the_end(ctest_t *test) {
+static void t_without_a_stop_offline_is_not_known_but_has_a_most(ctest_t *test) {
     memset(&sums, 0, sizeof sums);
     live(TIMELIFE_START, 0, 100);
     add(TIMEROW_CALL, "a", 1000000, 500000);
     live(TIMELIFE_START, 4500000, 100);
-    CHECK(test, sums.life.known && sums.life.killed);
+    CHECK(test, !sums.life.known && sums.life.killed);
     CHECK_EQ_I64(test, sums.life.offline_us, 3000000);
+}
+
+static int64_t grown_on(int64_t day) {
+    int64_t bytes = -1;
+    return timesums_grown(&sums, day, &bytes) ? bytes : -1;
+}
+
+static void t_growth_is_divided_by_the_time_between_two_sizes(ctest_t *test) {
+    memset(&sums, 0, sizeof sums);
+    live(TIMELIFE_START, 8 * HOUR_US, 1000000000);
+    CHECK_EQ_I64(test, grown_on(DAY), -1);
+    live(TIMELIFE_START, 45 * HOUR_US, 1080200000);
+    CHECK_EQ_I64(test, grown_on(DAY + 1), 52021621);
+    memset(&sums, 0, sizeof sums);
+    for (int64_t hour = 0; hour < 72; hour++) live(TIMELIFE_SIZE, hour * HOUR_US, 1000000000u + (uint64_t)hour * 2000000u);
+    CHECK_EQ_I64(test, grown_on(DAY + 1), 48000000);
+    CHECK_EQ_I64(test, grown_on(DAY + 2), 48000000);
+    CHECK_EQ_I64(test, grown_on(DAY + 3), -1);
+    live(TIMELIFE_SIZE, 72 * HOUR_US, 1172000000);
+    CHECK_EQ_I64(test, grown_on(DAY + 3), 30000000);
+    CHECK_EQ_U64(test, sums.life.row.kind, 0);
 }
 
 static void t_a_switch_is_a_new_version_and_never_offline(ctest_t *test) {
@@ -202,9 +279,13 @@ CTEST_SUITE("timesums", {"the_classes_cover_every_length_without_a_gap", t_the_c
             {"the_ninth_day_takes_the_place_of_the_first", t_the_ninth_day_takes_the_place_of_the_first},
             {"a_name_without_a_place_is_only_counted", t_a_name_without_a_place_is_only_counted},
             {"an_hour_holds_its_waits_and_its_long_turns", t_an_hour_holds_its_waits_and_its_long_turns},
-            {"no_whole_answer_is_a_failed_request", t_no_whole_answer_is_a_failed_request},
+            {"the_questions_of_an_open_page_push_no_slow_request_out", t_the_questions_of_an_open_page_push_no_slow_request_out},
+            {"a_fault_of_ours_is_a_failed_look_and_a_left_one_is_not", t_a_fault_of_ours_is_a_failed_look_and_a_left_one_is_not},
+            {"a_look_that_the_page_gave_up_failed", t_a_look_that_the_page_gave_up_failed},
+            {"a_press_or_a_call_without_a_whole_answer_failed", t_a_press_or_a_call_without_a_whole_answer_failed},
             {"only_our_own_time_makes_a_request_slow", t_only_our_own_time_makes_a_request_slow},
             {"offline_is_from_the_stop_to_the_start", t_offline_is_from_the_stop_to_the_start},
-            {"without_a_stop_the_last_row_is_the_end", t_without_a_stop_the_last_row_is_the_end},
+            {"without_a_stop_offline_is_not_known_but_has_a_most", t_without_a_stop_offline_is_not_known_but_has_a_most},
+            {"growth_is_divided_by_the_time_between_two_sizes", t_growth_is_divided_by_the_time_between_two_sizes},
             {"a_switch_is_a_new_version_and_never_offline", t_a_switch_is_a_new_version_and_never_offline},
             {"the_version_follows_the_start_and_changes_nothing_else", t_the_version_follows_the_start_and_changes_nothing_else})

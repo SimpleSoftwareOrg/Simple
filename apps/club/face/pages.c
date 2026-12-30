@@ -5,6 +5,7 @@
 #include "apps/club/face/month/month.h"
 #include "apps/club/face/presses/club_presses.h"
 #include "apps/club/face/night/night.h"
+#include "apps/club/face/system/system_card.h"
 #include "apps/club/face/waits/waits.h"
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
 #include "systems/money/money/view_costs/view_costs_sheet.h"
@@ -20,7 +21,7 @@
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
-enum { PAGES_READS = 28, PAGES_PARAMETERS = 6, PAGES_LINKS = 8, PAGES_THING_BYTES = 24, PAGES_LONG_THING_BYTES = 32 };
+enum { PAGES_READS = 34, PAGES_PARAMETERS = 6, PAGES_LINKS = 8, PAGES_THING_BYTES = 24, PAGES_LONG_THING_BYTES = 32 };
 
 static const screendoc_argument pages_upcoming_asks[] = {
     {.name = "limit", .least = 1, .most = CALENDAR_VIEW_LIMIT_MAX, .kind = SCREENDOC_ARGUMENT_NUMBER},
@@ -73,6 +74,12 @@ static const screendoc_read pages_reads[PAGES_READS] = {
     {.name = "money.night_costs", .table = &view_costs_sheet_night_table, .says = "night_day", .arguments = pages_night_asks, .argument_count = 1},
     {.name = "money.night_tips", .table = &view_money_sheet_tips_table, .says = "night_day", .arguments = pages_night_asks, .argument_count = 1},
     {.name = "money.month", .table = &view_month_sheet_table, .says = "month_day", .arguments = pages_month_asks, .argument_count = 2},
+    {.name = "system.now", .table = &system_card_now_table},
+    {.name = "system.requests", .table = &system_card_requests_table},
+    {.name = "system.outside", .table = &system_card_outside_table},
+    {.name = "system.room", .table = &system_card_room_table},
+    {.name = "system.slowest", .table = &system_card_slowest_table},
+    {.name = "system.tables", .table = &system_card_tables_table},
     {.name = "club.night", .table = &night_table, .says = NULL},
     {.name = "club.night_plan", .table = &night_table, .says = NULL},
     {.name = "club.month", .table = &month_table, .says = NULL},
