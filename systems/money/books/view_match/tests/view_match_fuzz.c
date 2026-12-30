@@ -72,12 +72,19 @@ static uint32_t outcome_word(fuzz_cursor *source) {
     return match_fuzz_pick(source, 6) | (match_fuzz_pick(source, 6) << 15) | (match_fuzz_pick(source, 8) << 18) | (match_fuzz_pick(source, 40) << 23);
 }
 
+static uint32_t fuzz_item_word(fuzz_cursor *source) {
+    if (match_fuzz_pick(source, 4) == 0u) {
+        return match_fuzz_pick(source, 6) | (match_fuzz_pick(source, 7) << 14) | (match_fuzz_pick(source, 3) << 17);
+    }
+    return match_fuzz_word(source);
+}
+
 static void apply_tail(fuzz_cursor *source, fuzz_call *call) {
     uint32_t lines = call->answered.item;
     call->tail_bytes = lines * 18u;
     for (uint32_t index = 0; index < lines; index++) {
         char *line = (char *)call->tail + index * 18u;
-        hex_word(line, match_fuzz_word(source));
+        hex_word(line, fuzz_item_word(source));
         line[8] = ' ';
         hex_word(line + 9, outcome_word(source));
         line[17] = '\n';
