@@ -222,7 +222,7 @@ static bool follows(const vm_model *model, const venue_calendar_entry *entry, sh
 }
 
 typedef struct follow_set {
-    const venue_calendar_entry *found[VIEW_SHIFTS_FOUND_CAP];
+    const venue_calendar_entry *found[VENUE_CALENDAR_EVENTS_CAP];
     size_t count;
 } follow_set;
 
@@ -230,8 +230,8 @@ static follow_set following;
 
 static void follow_load(vm_model *model) {
     venue_calendar_span span = {.from_utc = model->input.now, .to_utc = model->input.now + (int64_t)366 * 86400};
-    size_t total = venue_calendar_events_between(model->input.calendar, &span, following.found, VIEW_SHIFTS_FOUND_CAP);
-    following.count = total < VIEW_SHIFTS_FOUND_CAP ? total : VIEW_SHIFTS_FOUND_CAP;
+    size_t total = venue_calendar_events_between(model->input.calendar, &span, following.found, VENUE_CALENDAR_EVENTS_CAP);
+    following.count = total < VENUE_CALENDAR_EVENTS_CAP ? total : VENUE_CALENDAR_EVENTS_CAP;
 }
 
 static size_t kept_count(vm_model *model, const shifts_event *event) {

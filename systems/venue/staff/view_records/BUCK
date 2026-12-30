@@ -126,3 +126,9 @@ c_test(
     srcs = ["tests/view_records_chain_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest", "//systems/venue/staff/ask_labour:ask_labour"],
 )
+
+c_test(
+    name = "view_records_many_test",
+    srcs = ["tests/view_records_many_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)

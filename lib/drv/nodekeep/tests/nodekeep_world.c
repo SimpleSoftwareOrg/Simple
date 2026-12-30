@@ -155,11 +155,13 @@ static nodekeep_box port_state(void *context, const attemptfile_key *key) {
 static uint32_t port_list(void *context, attemptfile_key *keys, uint32_t capacity) {
     const world *place = context;
     uint64_t names[BOXSIM_BOXES];
-    const uint32_t count = boxsim_list(&place->boxes, names, capacity < BOXSIM_BOXES ? capacity : BOXSIM_BOXES);
+    uint32_t count = boxsim_list(&place->boxes, names, capacity < BOXSIM_BOXES ? capacity : BOXSIM_BOXES);
     for (uint32_t index = 0; index < count; index++) keys[index] = world_key(names[index]);
-    if (place->stranger.seq == 0u || count == capacity) return count;
-    keys[count] = place->stranger;
-    return count + 1u;
+    if (place->stranger.seq != 0u && count < capacity) {
+        keys[count] = place->stranger;
+        count++;
+    }
+    return place->counts_too_many ? 2u * capacity : count;
 }
 
 static bool port_forget(void *context, const attemptfile_key *key) {

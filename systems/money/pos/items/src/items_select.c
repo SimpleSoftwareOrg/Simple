@@ -74,20 +74,22 @@ static int item_order(const items_menu *menu, uint32_t left, uint32_t right) {
 }
 
 size_t items_list(const items_menu *menu, const items_query *query, uint32_t *keys, size_t cap) {
-    items_sorted sorted = {.menu = menu, .order = item_order, .slots = keys, .count = 0, .cap = cap};
+    items_sorted sorted = {.menu = menu, .order = item_order, .slots = keys};
+    size_t count = 0;
     items_view shown;
     if (menu == NULL || keys == NULL || cap == 0) return 0;
     for (uint32_t slot = 0; slot < POS_ITEMS_CAP; slot++) {
         if (menu->items[slot].key == 0) continue;
         items_view_at(menu, slot, &shown);
-        if (listed(&shown, query)) items_insert_sorted(&sorted, slot);
+        if (listed(&shown, query)) count = items_insert_sorted(&sorted, count, cap, slot);
     }
-    for (size_t index = 0; index < sorted.count; index++) keys[index] = menu->items[keys[index]].key;
-    return sorted.count;
+    for (size_t index = 0; index < count; index++) keys[index] = menu->items[keys[index]].key;
+    return count;
 }
 
-void items_insert_sorted(items_sorted *sorted, uint32_t slot) {
-    size_t low = 0, high = sorted->count;
+size_t items_insert_sorted(items_sorted *sorted, size_t count, size_t cap, uint32_t slot) {
+    size_t low = 0, high = count;
+    size_t kept = count < cap ? count : cap - 1u;
     while (low < high) {
         size_t middle = low + (high - low) / 2u;
         if (sorted->order(sorted->menu, sorted->slots[middle], slot) < 0) {
@@ -96,9 +98,8 @@ void items_insert_sorted(items_sorted *sorted, uint32_t slot) {
             high = middle;
         }
     }
-    if (low >= sorted->cap) return;
-    if (sorted->count == sorted->cap) sorted->count--;
-    memmove(&sorted->slots[low + 1u], &sorted->slots[low], (sorted->count - low) * sizeof sorted->slots[0]);
+    if (low >= cap) return count;
+    memmove(&sorted->slots[low + 1u], &sorted->slots[low], (kept - low) * sizeof sorted->slots[0]);
     sorted->slots[low] = slot;
-    sorted->count++;
+    return count < cap ? count + 1u : count;
 }

@@ -998,9 +998,7 @@
 2	0	multiple-side-effects	//systems/venue/staff/shifts:shifts	systems/venue/staff/shifts/src/shifts_fold_freeze.c		{}
 1	0	multiple-side-effects	//systems/venue/staff/shifts:shifts	systems/venue/staff/shifts/src/shifts_fold_rows.c		{}
 2	0	multiple-side-effects	//systems/venue/staff/view_records:model	systems/venue/staff/view_records/tests/view_records_model_export.c		{}
-2	0	multiple-side-effects	//systems/venue/staff/view_records:view_records	systems/venue/staff/view_records/src/view_records_when.c		{}
 1	0	multiple-side-effects	//systems/venue/staff/view_report:bench	systems/venue/staff/view_report/tests/view_report_bench_reply.c		{}
-1	0	multiple-side-effects	//systems/venue/staff/view_report:view_report	systems/venue/staff/view_report/src/view_report_findings.c		{}
 4	0	multiple-side-effects	//systems/venue/staff/view_shifts:model	systems/venue/staff/view_shifts/tests/view_shifts_model.c		{}
 1	0	multiple-side-effects	//systems/venue/staff/view_shifts:model	systems/venue/staff/view_shifts/tests/view_shifts_model_lists.c		{}
 1	0	multiple-side-effects	//systems/venue/staff/view_shifts:model	systems/venue/staff/view_shifts/tests/view_shifts_model_writes.c		{}
