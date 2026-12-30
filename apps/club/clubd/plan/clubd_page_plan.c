@@ -14,7 +14,7 @@ static const may_person plan_viewer = {.flags = MAY_IS_ACTIVE | MAY_IS_OWNER};
 static const char *const plan_viewer_pages[] = {"tonight", "nights", "night", "shifts", "bar", "group",
                                                 "product", "knowhow", "article", "posts", "post", "menu"};
 const char *const clubd_plan_off_names[CLUBD_PLAN_OFF_NAMES] = {"/nights", "/shifts", "/bar", "/knowhow", "/posts", "/night/{night}/money",
-                                                             "/money/{month}", "costs"};
+                                                             "/money/{month}", "/system", "costs"};
 
 typedef struct plan_off_page {
     const char *page;
@@ -22,7 +22,7 @@ typedef struct plan_off_page {
 } plan_off_page;
 
 static const plan_off_page plan_off_pages[CLUBD_PLAN_CLOSED] = {{"nights", 0}, {"shifts", 1}, {"bar", 2}, {"knowhow", 3}, {"posts", 4},
-                                                             {"money_night", 5}, {"sold_night", 5}, {"money", 6}, {"money_month", 6}};
+                                                             {"money_night", 5}, {"sold_night", 5}, {"money", 6}, {"money_month", 6}, {"system", 7}};
 
 static bool plan_named(const char *name, const char *wanted) {
     return strcmp(name, wanted) == 0;

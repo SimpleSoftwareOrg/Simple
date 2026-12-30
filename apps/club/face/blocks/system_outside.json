@@ -1,0 +1,56 @@
+{
+  "name": "system_outside",
+  "title": "Waiting for other services",
+  "says": "How long the club waited for other services, and when each answered last.",
+  "family": "system",
+  "need": [
+    "owner"
+  ],
+  "pages": [
+    "system"
+  ],
+  "needs_place": "",
+  "self_titled": true,
+  "quiet": false,
+  "card": false,
+  "icon": "info",
+  "settings": [],
+  "sources": [
+    {
+      "name": "others",
+      "read": "system.outside",
+      "rows": 1,
+      "words": {
+        "name": "The other services",
+        "area": "the program",
+        "calm": "Nothing is known yet."
+      }
+    }
+  ],
+  "weight": [
+    0,
+    0,
+    0
+  ],
+  "document": [
+    {"id": "root", "component": "Column", "children": {"path": "/others/rows", "componentId": "card"}},
+    {"id": "card", "component": "Card", "child": "all"},
+    {"id": "all", "component": "Column", "children": ["title", "why", "o", "list"]},
+    {"id": "title", "component": "Text", "text": "### Waiting for other services"},
+    {"id": "why", "component": "Text", "juiVerbatim": true, "text": "While the club waits for them, everybody waits. Waits under 0.1 s are not counted here.", "juiTone": "quiet"},
+    {"id": "o", "component": "Row", "children": ["o1", "o2", "o3"]},
+    {"id": "o1", "component": "Column", "weight": 1, "children": ["o1_b", "o1_s"]},
+    {"id": "o1_b", "component": "Text", "juiVerbatim": true, "text": {"@call": "juiChoose", "args": {"if": {"@call": "required", "args": {"value": {"@path": "hour_ms_count"}}}, "then": {"@call": "juiChoose", "args": {"if": {"@call": "juiLess", "args": {"a": {"@path": "hour_ms_count"}, "b": 1000}}, "then": {"@call": "formatString", "args": {"value": "${formatNumber(value: hour_ms_count)} ms"}}, "else": {"@call": "juiChoose", "args": {"if": {"@call": "juiLess", "args": {"a": {"@path": "hour_ms_count"}, "b": 60000}}, "then": {"@call": "formatString", "args": {"value": "${juiNumber(value: juiDivide(a: hour_ms_count, b: 1000, decimals: 1), decimals: 1)} s"}}, "else": {"@call": "formatString", "args": {"value": "${juiNumber(value: juiDivide(a: hour_ms_count, b: 60000, decimals: 1), decimals: 1)} min"}}}}}}, "else": "-"}}, "juiSize": "title"},
+    {"id": "o1_s", "component": "Text", "juiVerbatim": true, "text": "this hour", "juiTone": "quiet"},
+    {"id": "o2", "component": "Column", "weight": 1, "children": ["o2_b", "o2_s"]},
+    {"id": "o2_b", "component": "Text", "juiVerbatim": true, "text": {"@call": "juiChoose", "args": {"if": {"@call": "required", "args": {"value": {"@path": "today_ms_count"}}}, "then": {"@call": "juiChoose", "args": {"if": {"@call": "juiLess", "args": {"a": {"@path": "today_ms_count"}, "b": 1000}}, "then": {"@call": "formatString", "args": {"value": "${formatNumber(value: today_ms_count)} ms"}}, "else": {"@call": "juiChoose", "args": {"if": {"@call": "juiLess", "args": {"a": {"@path": "today_ms_count"}, "b": 60000}}, "then": {"@call": "formatString", "args": {"value": "${juiNumber(value: juiDivide(a: today_ms_count, b: 1000, decimals: 1), decimals: 1)} s"}}, "else": {"@call": "formatString", "args": {"value": "${juiNumber(value: juiDivide(a: today_ms_count, b: 60000, decimals: 1), decimals: 1)} min"}}}}}}, "else": "-"}}, "juiSize": "title"},
+    {"id": "o2_s", "component": "Text", "juiVerbatim": true, "text": "today", "juiTone": "quiet"},
+    {"id": "o3", "component": "Column", "weight": 1, "children": ["o3_b", "o3_s"]},
+    {"id": "o3_b", "component": "Text", "juiVerbatim": true, "text": {"@call": "juiChoose", "args": {"if": {"@call": "required", "args": {"value": {"@path": "worst_ms_count"}}}, "then": {"@call": "juiChoose", "args": {"if": {"@call": "juiLess", "args": {"a": {"@path": "worst_ms_count"}, "b": 1000}}, "then": {"@call": "formatString", "args": {"value": "${formatNumber(value: worst_ms_count)} ms"}}, "else": {"@call": "juiChoose", "args": {"if": {"@call": "juiLess", "args": {"a": {"@path": "worst_ms_count"}, "b": 60000}}, "then": {"@call": "formatString", "args": {"value": "${juiNumber(value: juiDivide(a: worst_ms_count, b: 1000, decimals: 1), decimals: 1)} s"}}, "else": {"@call": "formatString", "args": {"value": "${juiNumber(value: juiDivide(a: worst_ms_count, b: 60000, decimals: 1), decimals: 1)} min"}}}}}}, "else": "-"}}, "juiSize": "title"},
+    {"id": "o3_s", "component": "Text", "juiVerbatim": true, "text": "longest wait", "juiTone": "quiet"},
+    {"id": "list", "component": "Column", "juiRows": true, "children": {"path": "services", "componentId": "v"}},
+    {"id": "v", "component": "Row", "children": ["v_n", "v_u"]},
+    {"id": "v_n", "component": "Text", "juiVerbatim": true, "text": {"@call": "juiPick", "args": {"value": {"@path": "service"}, "from": {"till": "Till", "sign_in": "Sign-in", "website": "Website", "cards": "Card payments"}}}, "weight": 1},
+    {"id": "v_u", "component": "Text", "juiVerbatim": true, "text": {"@call": "juiPick", "args": {"value": {"@path": "answer"}, "from": {"not_yet": "not asked yet", "answered": {"@call": "formatString", "args": {"value": "answered ${formatDate(value: answered_at, format: 'HH:mm')}"}}, "refused": {"@call": "juiChoose", "args": {"if": {"@call": "required", "args": {"value": {"@path": "answered_at"}}}, "then": {"@call": "formatString", "args": {"value": "an error, last good answer ${formatDate(value: answered_at, format: 'HH:mm')}"}}, "else": "an error, no good answer since the start"}}, "late": {"@call": "juiChoose", "args": {"if": {"@call": "juiLess", "args": {"a": {"@path": "silent_minutes_count"}, "b": 120}}, "then": {"@call": "formatString", "args": {"value": "no good answer for ${formatNumber(value: silent_minutes_count)} min"}}, "else": {"@call": "formatString", "args": {"value": "no good answer for ${juiNumber(value: juiDivide(a: silent_minutes_count, b: 60, decimals: 0), decimals: 0)} h"}}}}}}}, "juiTone": {"@call": "juiChoose", "args": {"if": {"@call": "juiEqual", "args": {"a": {"@path": "answer"}, "b": "late"}}, "then": "warning", "else": {"@call": "juiChoose", "args": {"if": {"@call": "juiEqual", "args": {"a": {"@path": "answer"}, "b": "refused"}}, "then": "warning", "else": "quiet"}}}}}
+  ]
+}

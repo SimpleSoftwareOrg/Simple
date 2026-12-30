@@ -1,0 +1,58 @@
+{
+  "name": "system_now",
+  "title": "How the program is doing",
+  "says": "Whether an alarm about the program is open, and since when it runs.",
+  "family": "system",
+  "need": [
+    "owner"
+  ],
+  "pages": [
+    "system"
+  ],
+  "needs_place": "",
+  "self_titled": true,
+  "quiet": false,
+  "card": false,
+  "icon": "info",
+  "settings": [],
+  "sources": [
+    {
+      "name": "now",
+      "read": "system.now",
+      "rows": 1,
+      "words": {
+        "name": "How the program is doing",
+        "area": "the program",
+        "calm": "Nothing is known yet."
+      }
+    }
+  ],
+  "weight": [
+    0,
+    0,
+    0
+  ],
+  "document": [
+    {"id": "root", "component": "Column", "children": {"path": "/now/rows", "componentId": "card"}},
+    {"id": "card", "component": "Card", "juiTone": {"@call": "juiChoose", "args": {"if": {"@call": "juiGreater", "args": {"a": {"@path": "open_count"}, "b": 0}}, "then": "warning", "else": {"@call": "juiChoose", "args": {"if": {"@call": "required", "args": {"value": {"@path": "unread_day"}}}, "then": "warning", "else": ""}}}}, "child": "all"},
+    {"id": "all", "component": "Column", "children": ["title", "alarms", "unread", "runs", "last"]},
+    {"id": "title", "component": "Text", "juiVerbatim": true, "text": {"@call": "juiChoose", "args": {"if": {"@call": "juiGreater", "args": {"a": {"@path": "open_count"}, "b": 0}}, "then": "Needs a look", "else": {"@call": "juiChoose", "args": {"if": {"@call": "required", "args": {"value": {"@path": "unread_day"}}}, "then": "Needs a look", "else": "All is well"}}}}, "juiSize": "title"},
+    {"id": "unread", "component": "Column", "juiShown": {"@call": "required", "args": {"value": {"@path": "unread_day"}}}, "children": ["unread_t", "unread_u"]},
+    {"id": "unread_t", "component": "Text", "juiVerbatim": true, "text": {"@call": "formatString", "args": {"value": "The figures of ${formatDate(value: unread_day, format: 'd MMM')} cannot be read"}}, "juiTone": "warning"},
+    {"id": "unread_u", "component": "Text", "juiVerbatim": true, "text": "Until they can, only a full table raises an alarm.", "juiTone": "quiet"},
+    {"id": "alarms", "component": "Column", "juiRows": true, "children": {"path": "alarms", "componentId": "alarm"}},
+    {"id": "alarm", "component": "Row", "children": ["alarm_l", "alarm_r"]},
+    {"id": "runs", "component": "Column", "children": ["runs_t", "away"]},
+    {"id": "alarm_l", "component": "Column", "weight": 1, "children": ["alarm_n", "alarm_u"]},
+    {"id": "alarm_n", "component": "Text", "juiVerbatim": true, "text": {"@call": "juiChoose", "args": {"if": {"@call": "juiEqual", "args": {"a": {"@path": "rule"}, "b": "room"}}, "then": {"@call": "juiPick", "args": {"value": {"@path": "thing"}, "from": {"posts": "Posts", "publications": "Publications", "drafts": "Drafts of posts", "contents": "Contents of events", "events": "Events", "series": "Series", "menu": "Entries in the menu", "shifts": "Shifts", "recipes": "Recipes", "products": "Products", "categories": "Categories of products", "articles": "Articles", "feedback": "Feedback", "people": "People", "notices": "Notices", "invoices": "Invoices", "bank_lines": "Lines of the bank", "nights": "Nights", "screens": "Versions of screens", "reservations": "Reservations"}, "otherwise": {"@path": "subject"}}}, "else": {"@call": "juiPick", "args": {"value": {"@path": "rule"}, "from": {"slow": "Slow answers", "turn": "The program stood still", "outside": "Waiting for other services", "offline": "Long away at a start", "growth": "The event file grows fast", "room": "A table is nearly full", "failed": "Requests fail"}}}}}},
+    {"id": "alarm_u", "component": "Text", "juiVerbatim": true, "text": {"@call": "juiPick", "args": {"value": {"@path": "rule"}, "from": {"slow": {"@call": "formatString", "args": {"value": "${formatNumber(value: value_count)} of the last 50 took over 1 s"}}, "turn": {"@call": "formatString", "args": {"value": "${formatNumber(value: value_count)} times over half a second in one hour"}}, "outside": {"@call": "formatString", "args": {"value": "${juiNumber(value: juiDivide(a: value_count, b: 1000, decimals: 0), decimals: 0)} s in one hour, up to 40 s is usual"}}, "offline": {"@call": "formatString", "args": {"value": "${juiNumber(value: juiDivide(a: value_count, b: 1000, decimals: 0), decimals: 0)} s, up to 30 s is usual"}}, "growth": {"@call": "formatString", "args": {"value": "${juiNumber(value: juiDivide(a: value_count, b: 1000000, decimals: 0), decimals: 0)} MB in one day, up to 80 is usual"}}, "room": {"@call": "juiChoose", "args": {"if": {"@call": "required", "args": {"value": {"@path": "others"}}}, "then": {"@call": "formatString", "args": {"value": "${formatNumber(value: value_count)} % full when it began. Fullest: ${fullest}. Also: ${others}"}}, "else": {"@call": "juiChoose", "args": {"if": {"@call": "required", "args": {"value": {"@path": "fullest"}}}, "then": {"@call": "formatString", "args": {"value": "${formatNumber(value: value_count)} % full when it began. Fullest: ${fullest}"}}, "else": {"@call": "formatString", "args": {"value": "${formatNumber(value: value_count)} % full when it began"}}}}}}, "failed": {"@call": "formatString", "args": {"value": "${formatNumber(value: value_count)} in one hour"}}}}}, "juiTone": "quiet"},
+    {"id": "alarm_r", "component": "Text", "juiVerbatim": true, "text": {"@call": "formatString", "args": {"value": "since ${formatDate(value: began_at, format: 'd MMM, HH:mm')}"}}, "juiTone": "warning"},
+    {"id": "last", "component": "Column", "children": {"path": "last", "componentId": "gone"}},
+    {"id": "gone", "component": "Row", "children": ["gone_t"]},
+    {"id": "gone_t", "component": "Column", "weight": 1, "children": ["gone_w", "gone_d"]},
+    {"id": "gone_w", "component": "Text", "juiVerbatim": true, "text": {"@call": "juiPick", "args": {"value": {"@path": "rule"}, "from": {"slow": "Last alarm: slow answers", "turn": "Last alarm: the program stood still", "outside": "Last alarm: waiting for other services", "offline": "Last alarm: long away at a start", "growth": "Last alarm: the event file grows fast", "room": "Last alarm: a table is nearly full", "failed": "Last alarm: requests fail"}}}, "juiTone": "quiet"},
+    {"id": "gone_d", "component": "Text", "juiVerbatim": true, "text": {"@call": "formatString", "args": {"value": "${formatDate(value: began_at, format: 'd MMM, HH:mm')} to ${formatDate(value: ended_at, format: 'd MMM, HH:mm')}"}}, "juiTone": "quiet"},
+    {"id": "runs_t", "component": "Text", "juiVerbatim": true, "text": {"@call": "juiChoose", "args": {"if": {"@call": "required", "args": {"value": {"@path": "since_at"}}}, "then": {"@call": "formatString", "args": {"value": "Running since ${formatDate(value: since_at, format: 'd MMM, HH:mm')}"}}, "else": "The figures are being read"}}, "juiTone": "quiet"},
+    {"id": "away", "component": "Text", "juiVerbatim": true, "text": {"@call": "juiChoose", "args": {"if": {"@call": "required", "args": {"value": {"@path": "away_ms_count"}}}, "then": {"@call": "juiChoose", "args": {"if": {"@call": "juiLess", "args": {"a": {"@path": "away_ms_count"}, "b": 120000}}, "then": {"@call": "formatString", "args": {"value": "Last stop: ${juiNumber(value: juiDivide(a: away_ms_count, b: 1000, decimals: 0), decimals: 0)} s"}}, "else": {"@call": "juiChoose", "args": {"if": {"@call": "juiLess", "args": {"a": {"@path": "away_ms_count"}, "b": 7200000}}, "then": {"@call": "formatString", "args": {"value": "Last stop: ${juiNumber(value: juiDivide(a: away_ms_count, b: 60000, decimals: 0), decimals: 0)} min"}}, "else": {"@call": "formatString", "args": {"value": "Last stop: ${juiNumber(value: juiDivide(a: away_ms_count, b: 3600000, decimals: 0), decimals: 0)} h"}}}}}}, "else": {"@call": "juiChoose", "args": {"if": {"@call": "required", "args": {"value": {"@path": "away_most_ms_count"}}}, "then": {"@call": "juiChoose", "args": {"if": {"@call": "juiLess", "args": {"a": {"@path": "away_most_ms_count"}, "b": 120000}}, "then": {"@call": "formatString", "args": {"value": "Last stop: not known, at most ${juiNumber(value: juiDivide(a: away_most_ms_count, b: 1000, decimals: 0), decimals: 0)} s"}}, "else": {"@call": "juiChoose", "args": {"if": {"@call": "juiLess", "args": {"a": {"@path": "away_most_ms_count"}, "b": 7200000}}, "then": {"@call": "formatString", "args": {"value": "Last stop: not known, at most ${juiNumber(value: juiDivide(a: away_most_ms_count, b: 60000, decimals: 0), decimals: 0)} min"}}, "else": {"@call": "formatString", "args": {"value": "Last stop: not known, at most ${juiNumber(value: juiDivide(a: away_most_ms_count, b: 3600000, decimals: 0), decimals: 0)} h"}}}}}}, "else": "Last stop: not known"}}}}, "juiTone": "quiet"}
+  ]
+}

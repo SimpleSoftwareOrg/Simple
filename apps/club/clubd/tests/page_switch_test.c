@@ -29,6 +29,7 @@ static const switch_case switch_cases[CLUBD_PLAN_OFF_NAMES - 1] = {
     {.pattern = "/posts", .sample = "/posts", .child = "/posts/abc", .second_child = NULL},
     {.pattern = "/night/{night}/money", .sample = "/night/2027-01-16/money", .child = "/night/2027-01-16/sold", .second_child = NULL},
     {.pattern = "/money/{month}", .sample = "/money", .child = "/money/2027-01", .second_child = NULL},
+    {.pattern = "/system", .sample = "/system", .child = NULL, .second_child = NULL},
 };
 
 static const char *const switch_people[SWITCH_PEOPLE] = {"page01", "page02"};
@@ -183,7 +184,7 @@ static void t_a_page_that_is_off_is_like_a_closed_one(ctest_t *test) {
         CHECK_EQ_STR(test, switch_is_a_case(clubd_plan_rules.addresses[row].pattern) ? "" : clubd_plan_rules.addresses[row].pattern, "");
         allowed++;
     }
-    CHECK_EQ_U64(test, allowed, 5u);
+    CHECK_EQ_U64(test, allowed, 6u);
     CHECK_EQ_STR(test, clubd_plan_off_names[CLUBD_PLAN_OFF_NAMES - 1], "costs");
     for (size_t index = 0; index < CLUBD_PLAN_OFF_NAMES - 1; index++) switch_check_case(test, &switch_cases[index]);
 }

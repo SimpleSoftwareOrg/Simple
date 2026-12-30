@@ -50,6 +50,11 @@ static const clubd_screens_place clubd_screens_places[] = {
     {.name = "keys_fine", .line_bytes = 1291, .text_bytes = 1271, .number = 86, .kind = SCREENBOOK_BLOCK},
     {.name = "keys_now", .line_bytes = 5179, .text_bytes = 5160, .number = 87, .kind = SCREENBOOK_BLOCK},
     {.name = "keys_wrong", .line_bytes = 9244, .text_bytes = 9223, .number = 88, .kind = SCREENBOOK_BLOCK},
+    {.name = "system_now", .line_bytes = 7819, .text_bytes = 7797, .number = 121, .kind = SCREENBOOK_BLOCK},
+    {.name = "system_outside", .line_bytes = 5349, .text_bytes = 5323, .number = 122, .kind = SCREENBOOK_BLOCK},
+    {.name = "system_requests", .line_bytes = 5517, .text_bytes = 5490, .number = 123, .kind = SCREENBOOK_BLOCK},
+    {.name = "system_room", .line_bytes = 3623, .text_bytes = 3600, .number = 124, .kind = SCREENBOOK_BLOCK},
+    {.name = "system_slowest", .line_bytes = 2899, .text_bytes = 2873, .number = 125, .kind = SCREENBOOK_BLOCK},
     {.name = "tonight", .line_bytes = 209, .text_bytes = 193, .number = 1, .kind = SCREENBOOK_PAGE},
     {.name = "night", .line_bytes = 182, .text_bytes = 168, .number = 2, .kind = SCREENBOOK_PAGE},
     {.name = "shifts", .line_bytes = 273, .text_bytes = 258, .number = 3, .kind = SCREENBOOK_PAGE},
@@ -66,6 +71,7 @@ static const clubd_screens_place clubd_screens_places[] = {
     {.name = "posts", .line_bytes = 314, .text_bytes = 299, .number = 81, .kind = SCREENBOOK_PAGE},
     {.name = "post", .line_bytes = 173, .text_bytes = 159, .number = 82, .kind = SCREENBOOK_PAGE},
     {.name = "menu", .line_bytes = 135, .text_bytes = 120, .number = 101, .kind = SCREENBOOK_PAGE},
+    {.name = "system", .line_bytes = 325, .text_bytes = 308, .number = 121, .kind = SCREENBOOK_PAGE},
 };
 
 #endif
