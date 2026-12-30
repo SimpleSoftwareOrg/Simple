@@ -6,7 +6,7 @@
 #include "lib/drv/rootapp/rootapp.h"
 
 enum { ROOMS = 2, STATE_BYTES = 8388608, TABLE_BYTES = 1048576, BUFFER_BYTES = 4194304, SCRATCH = 65536, PLAN_ROWS = 512 };
-enum { WORDS = 8, WORD_BYTES = 64, SEAT_TURNS = 64 };
+enum { WORDS = 8, WORD_BYTES = 64, SEAT_TURNS = 64, INSTANCES = 4 };
 
 typedef struct kit_room {
     _Alignas(16) unsigned char states[STATE_BYTES];
@@ -23,6 +23,11 @@ swap_kit_book swap_kit;
 static kit_room rooms[ROOMS];
 static rootapp seats[ROOMS];
 static evhost_code codes[ROOMS];
+static ev_instance bare_instances[INSTANCES];
+static ev_subsystem bare_subsystem;
+static ev_system bare_system;
+static const ev_system *const bare_systems[] = {&bare_system};
+static ev_application bare_application;
 static evhost_config bare_host;
 static root_config bare;
 static char word_bytes[WORDS][WORD_BYTES] = {"demo", "serve", "--dir", "/srv/demo", "--port", "8080", "--credentials", "/etc/demo/credentials"};
@@ -118,21 +123,42 @@ static void ended(void *context, const rootswap_ended *how) {
     book->end = how->end;
 }
 
-bool swap_kit_starts(void) {
-    const rootswap_port port = {.context = &swap_kit, .look = look, .instead = instead, .begins = begins, .begun = begun, .settled = settled,
-                                .stopped = stopped, .wants_back = wants_back, .ended = ended};
-    for (uint32_t index = 0; index < WORDS; index++) words[index] = word_bytes[index];
+static bool application_without_states(void) {
+    const ev_subsystem *whole;
+    bare_application = *fx_serving;
+    if (bare_application.system_count != 1 || bare_application.systems[0]->subsystem_count != 1) return false;
+    bare_system = *bare_application.systems[0];
+    whole = &bare_system.subsystems[0];
+    if (whole->instance_count > INSTANCES) return false;
+    bare_subsystem = *whole;
+    memcpy(bare_instances, whole->instances, whole->instance_count * sizeof bare_instances[0]);
+    for (uint32_t index = 0; index < whole->instance_count; index++) bare_instances[index].state = NULL;
+    bare_subsystem.instances = bare_instances;
+    bare_system.subsystems = &bare_subsystem;
+    bare_application.systems = bare_systems;
+    return true;
+}
+
+static bool whole_is_bare(void) {
     bare = fx_config;
     bare_host = fx_template();
+    bare_host.application = &bare_application;
     bare_host.tables = (evplan_tables){.kinds = NULL};
     bare_host.memory = (evhost_memory){.bytes = NULL};
     bare_host.scratch = NULL;
     bare.host = &bare_host;
+    return application_without_states();
+}
+
+bool swap_kit_starts(void) {
+    const rootswap_port port = {.context = &swap_kit, .look = look, .instead = instead, .begins = begins, .begun = begun, .settled = settled,
+                                .stopped = stopped, .wants_back = wants_back, .ended = ended};
+    for (uint32_t index = 0; index < WORDS; index++) words[index] = word_bytes[index];
     memset(&swap_kit, 0, sizeof swap_kit);
     memset(&rootswap_one, 0, sizeof rootswap_one);
     memset(rootswap_memories, 0, sizeof rootswap_memories);
     fx_turns_left = UINT32_MAX;
-    if (!seated(0)) return false;
+    if (!whole_is_bare() || !seated(0)) return false;
     rootswap_one.port = port;
     rootswap_one.words = (root_words){.count = WORDS, .words = words};
     rootswap_watch(&rootswap_one, &fx_world);
@@ -142,13 +168,13 @@ bool swap_kit_starts(void) {
 }
 
 int32_t swap_kit_turns(uint32_t turns) {
-    int32_t code = ROOT_GOING;
+    int32_t code = rootswap_one.running.config == NULL ? ROOT_EXIT_FAILED : ROOT_GOING;
     for (uint32_t turn = 0; code == ROOT_GOING && turn < turns; turn++) code = rootswap_turn(&rootswap_one);
     return code;
 }
 
 int32_t swap_kit_turns_until(uint32_t ends) {
-    int32_t code = ROOT_GOING;
+    int32_t code = rootswap_one.running.config == NULL ? ROOT_EXIT_FAILED : ROOT_GOING;
     for (uint32_t turn = 0; code == ROOT_GOING && swap_kit.ends < ends && turn < SWAP_KIT_TURNS; turn++) code = rootswap_turn(&rootswap_one);
     return code;
 }
