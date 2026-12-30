@@ -33,7 +33,7 @@ c_library(
     exported_deps = [
         "//lib/base/ports:ports",
         "//lib/drv/pageserve:pageserve",
-        "//lib/rt/evhost:evhost",
+        "//lib/drv/rootsetup:rootsetup",
         "//lib/view/screenasks:screenasks",
         "//systems/posting/editorial/posting_view:posting_view",
     ],

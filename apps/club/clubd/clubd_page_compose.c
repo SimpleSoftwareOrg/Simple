@@ -12,7 +12,7 @@ static const pageserve_asks *compose_asks(void) {
 }
 
 static uint64_t compose_now(const root_memory *memory) {
-    const ports_clock_t *mono = &memory->crew.world->mono;
+    const ports_clock_t *mono = &memory->pages.ports.mono;
     return mono->ops->now_ms(mono->ctx);
 }
 
@@ -27,7 +27,7 @@ static uint64_t compose_parts(core_str_t lines) {
 
 static void compose_told(const root_memory *memory) {
     const root_pages *pages = &memory->pages;
-    const root_page_facts facts = {.memory = memory, .links = pages->links, .link_count = pages->link_count, .note = pages->note};
+    const root_page_facts facts = {.ports = &pages->ports, .links = pages->links, .link_count = pages->link_count, .note = pages->note};
     clubd_blocks_page.told(compose_asks()->context, &facts);
     compose_asks()->turn_to(compose_asks()->context, 0);
 }
@@ -50,12 +50,13 @@ static bool compose_run(core_buf_t *lines) {
 bool club_page_compose(const root_memory *memory, const club_page_wish *wish, core_buf_t *lines, club_page_size *size) {
     const pageserve_asks *asks = compose_asks();
     uint64_t since = compose_now(memory);
-    uint32_t reads = clubd_blocks_reads();
+    uint32_t reads;
     pageserve_read slowest;
     bool whole;
     *size = (club_page_size){0};
     if (!clubd_blocks_free()) return false;
     compose_told(memory);
+    reads = clubd_blocks_reads();
     whole = compose_begin(wish) && compose_run(lines);
     slowest = asks->slowest_read(asks->context);
     *size = (club_page_size){.parts = compose_parts(core_buf_str(lines)), .bytes = core_buf_len(lines), .slowest = slowest.name,

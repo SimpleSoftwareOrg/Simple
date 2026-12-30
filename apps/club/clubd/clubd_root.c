@@ -1,9 +1,9 @@
 #include "apps/club/clubd/clubd_root.h"
 
 #include <stdint.h>
-#include <string.h>
 
 #include "apps/club/app/club_app.h"
+#include "apps/club/clubd/clubd_kept.h"
 #include "apps/club/clubd/clubd_keys.h"
 #include "apps/club/clubd/clubd_page.h"
 #include "apps/club/clubd/clubd_page_blocks.h"
@@ -13,21 +13,6 @@
 #include "lib/mod/mcpserve/mcpserve.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
 #include "systems/house/system/house_system.h"
-
-_Static_assert(MCPSERVE_HASH_BYTES == IO_HASH_BYTES, "a kept answer is named as a blob is");
-
-static bool club_kept_wanted(const void *state, uint32_t row, blobs_wanted *wanted) {
-    const mcpserve_kept *kept = state;
-    const mcpserve_kept_row *line;
-    if (row >= MCPSERVE_KEPT_ROWS) return false;
-    line = &kept->rows[row];
-    if (line->phase != MCPSERVE_KEPT_STORED) return false;
-    memset(wanted, 0, sizeof *wanted);
-    wanted->stream = line->stream;
-    wanted->bytes = line->bytes;
-    memcpy(wanted->hash, line->hash, IO_HASH_BYTES);
-    return true;
-}
 
 static bool clubd_check(void *context, char *problem, uint32_t capacity) {
     return club_check(context, problem, capacity) && clubd_blocks_check(SIZE_MAX, problem, capacity);
@@ -48,7 +33,7 @@ const root_config clubd_root_config = {
     .pace_selector = "signin.pace",
     .settings = club_settings,
     .setting_count = CLUB_SETTINGS,
-    .kept = {.selector = "mcpserve.kept", .wanted = club_kept_wanted, .state_bytes = sizeof(mcpserve_kept),
+    .kept = {.selector = "mcpserve.kept", .wanted = clubd_kept_wanted, .state_bytes = sizeof(mcpserve_kept),
              .rows = MCPSERVE_KEPT_ROWS},
     .media_page = {.bytes = clubd_media_page, .len = CLUBD_PAGE_BYTES},
     .media_script = {.bytes = clubd_media_script, .len = CLUBD_SCRIPT_BYTES},

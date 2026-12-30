@@ -30,8 +30,8 @@ bool clubd_switch_press(core_str_t line, uint64_t *bits, char *bad, size_t bad_c
     return switch_said(understood, &result, bits, bad);
 }
 
-bool clubd_switch_press_on(uint64_t bits, clubd_press_family family) {
+bool clubd_switch_press_on(clubd_plan_desk *plan, uint64_t bits, clubd_press_family family) {
     uint32_t bit = (uint32_t)family;
-    if (bit >= CLUBD_PRESS_COUNT || clubd_plan_page_off(switch_press_pages[bit])) return false;
+    if (bit >= CLUBD_PRESS_COUNT || clubd_plan_page_off(plan, switch_press_pages[bit])) return false;
     return (bits & (UINT64_C(1) << bit)) != 0;
 }

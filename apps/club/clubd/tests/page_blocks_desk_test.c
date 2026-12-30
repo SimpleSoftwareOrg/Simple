@@ -146,7 +146,7 @@ static void t_who_does_not_work_tonight_reads_of_no_other_shift(ctest_t *test) {
 static void t_without_an_owner_nobody_gets_a_page(ctest_t *test) {
     CHECK(test, desk_club() && clubd_blocks_page.owned(desk_asks()->context));
     CHECK(test, page_kit_start_without_owner());
-    clubd_blocks_page.told(desk_asks()->context, &(root_page_facts){.memory = &clubd_kit_sim.memory});
+    clubd_blocks_page.told(desk_asks()->context, &(root_page_facts){.ports = &clubd_kit_sim.memory.pages.ports});
     CHECK(test, !clubd_blocks_page.owned(desk_asks()->context));
 }
 
