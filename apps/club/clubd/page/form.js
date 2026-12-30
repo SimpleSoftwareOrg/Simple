@@ -1,5 +1,6 @@
 const UNSURE = "Not known whether it was done. Look at the page before you press again.";
 const NOT_SENT = "Nothing was sent. Try again.";
+const ENDED = { "screens.keep": "Kept. Everybody sees it now.", "screens.drop": "Discarded. You see what everybody has now." };
 const LATER_MS = 1500;
 
 let busy = false;
@@ -68,9 +69,10 @@ export async function fill(action, tools) {
   try {
     const data = await through(action, tools, put);
     if (data.outcome === "done") await put("", {});
-    if (data.outcome === "done") await tools.look(/^screens\./.test(pressed(action).tap) ? tools.here.at.replace(/[?,]try=[\w.]+$/, "") : undefined);
+    const ended = data.outcome === "done" ? ENDED[pressed(action).tap] : undefined;
+    if (data.outcome === "done") await tools.look(ended ? tools.here.at.replace(/[?,]try=[\w.]+$/, "") : undefined);
     if (data.status === 401) tools.over(data.status);
-    else if (data.words && data.outcome !== "closed") tools.say("refused", String(data.words).slice(0, 400), "OK", () => tools.say("refused", ""));
+    else if ((ended ?? data.words) && data.outcome !== "closed") tools.say("refused", String(ended ?? data.words).slice(0, 400), "OK", () => tools.say("refused", ""));
   } finally {
     busy = false;
   }
