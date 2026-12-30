@@ -18,14 +18,14 @@ static void crowd_declared(ctest_t *test, uint8_t answer) {
     declare_bench_reword(0);
     fixture_answer(answer);
     CHECK_EQ_I64(test, declare_bench_start(1), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_sent(), BENCH_CROWD_ROWS);
+    CHECK_EQ_U64(test, mod_declare_bench_sent(), BENCH_CROWD_ROWS);
 }
 
 static void changed_rows_settle(ctest_t *test, uint32_t changed) {
     crowd_declared(test, FIXTURE_ACCEPTS);
     declare_bench_reword(changed);
     CHECK_EQ_I64(test, declare_bench_start(2), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_sent(), changed);
+    CHECK_EQ_U64(test, mod_declare_bench_sent(), changed);
     for (uint32_t nth = 0; nth < changed; nth++) CHECK(test, bench_row_matches(nth, DECLARE_ACTION, (uint16_t)nth));
     CHECK_EQ_U64(test, accepted_rows(), BENCH_CROWD_ROWS);
     CHECK_EQ_U64(test, bench_waiting(), 0);
@@ -43,12 +43,12 @@ static void t_a_refused_row_stops_no_other_and_waits_for_the_next_start(ctest_t 
     declare_bench_reword(BENCH_CROWD_ACTIONS);
     fixture_answer(FIXTURE_ONE_REFUSED);
     CHECK_EQ_I64(test, declare_bench_start(2), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_sent(), BENCH_CROWD_ACTIONS);
+    CHECK_EQ_U64(test, mod_declare_bench_sent(), BENCH_CROWD_ACTIONS);
     CHECK_EQ_U64(test, accepted_rows(), BENCH_CROWD_ROWS - 1u);
     CHECK_EQ_U64(test, bench_waiting(), 0);
     CHECK(test, bench_silent(LONG_TICKS));
     CHECK_EQ_I64(test, declare_bench_start(3), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_sent(), 1);
+    CHECK_EQ_U64(test, mod_declare_bench_sent(), 1);
     CHECK(test, bench_row_matches(0, DECLARE_ACTION, FIXTURE_REFUSED_ROW));
     CHECK(test, bench_silent(LONG_TICKS));
 }
@@ -56,12 +56,12 @@ static void t_a_refused_row_stops_no_other_and_waits_for_the_next_start(ctest_t 
 static void t_a_refused_step_of_the_start_loses_its_rows_until_the_next_tick(ctest_t *test) {
     crowd_declared(test, FIXTURE_ACCEPTS);
     declare_bench_reword(BENCH_CROWD_ACTIONS);
-    bench_refuse(true);
+    mod_declare_bench_refuse(true);
     CHECK_EQ_I64(test, declare_bench_start(2), EVTEST_REFUSED);
     CHECK_EQ_U64(test, accepted_rows(), BENCH_CROWD_ROWS);
-    bench_refuse(false);
+    mod_declare_bench_refuse(false);
     CHECK_EQ_I64(test, declare_bench_tick(0, bench_time() + BENCH_SECOND), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_sent(), BENCH_CROWD_ACTIONS);
+    CHECK_EQ_U64(test, mod_declare_bench_sent(), BENCH_CROWD_ACTIONS);
     CHECK_EQ_U64(test, accepted_rows(), BENCH_CROWD_ROWS);
 }
 

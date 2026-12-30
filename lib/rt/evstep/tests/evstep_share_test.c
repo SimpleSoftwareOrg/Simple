@@ -10,7 +10,7 @@ static lab_kit *shared(ctest_t *test, const share_order *order, evstep_rc expect
     lab_kit *kit = evstep_kit_open(&fill_application, EVWIRE_STRICT);
     CHECK_EQ_I64(test, kit->built, EVPLAN_OK);
     share_input(kit, order);
-    CHECK_EQ_I64(test, kit_run(kit), expected);
+    CHECK_EQ_I64(test, evstep_kit_run(kit), expected);
     return kit;
 }
 
@@ -41,7 +41,7 @@ static void t_the_bytes_begin_anew_in_every_step(ctest_t *test) {
     const share_order order = {.count = 4, .tails = {9, 9, 9, 9}};
     lab_kit *kit = shared(test, &order, EVSTEP_DONE);
     kit->input.head.seq = kit->result.next_seq;
-    CHECK_EQ_I64(test, kit_run(kit), EVSTEP_DONE);
+    CHECK_EQ_I64(test, evstep_kit_run(kit), EVSTEP_DONE);
 }
 
 static void t_a_record_made_longer_after_its_commit_is_refused_at_the_return(ctest_t *test) {
