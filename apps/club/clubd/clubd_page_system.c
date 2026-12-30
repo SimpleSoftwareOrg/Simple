@@ -20,7 +20,13 @@ static void system_put_page(core_str_t name, core_buf_t *title) {
 }
 
 static void system_put_action(core_str_t action, core_buf_t *title) {
-    for (size_t place = 0; place < action.len; place++) core_buf_put_char(title, action.ptr[place] == '_' ? ' ' : action.ptr[place]);
+    core_str_t word = {0};
+    core_str_t rest = action;
+    while (core_str_split_once(rest, core_str_from_cstr("_"), &word, &rest)) {
+        core_buf_put_str(title, word);
+        core_buf_put_char(title, ' ');
+    }
+    core_buf_put_str(title, word);
 }
 
 static void system_title(uint8_t kind, core_str_t name, core_buf_t *title) {

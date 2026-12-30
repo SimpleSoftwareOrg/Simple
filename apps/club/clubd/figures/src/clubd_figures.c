@@ -1,4 +1,5 @@
 #include "apps/club/clubd/figures/src/clubd_figures_internal.h"
+#include "lib/base/core/narrow.h"
 
 enum { MICROS_IN_MILLI = 1000 };
 
@@ -33,7 +34,7 @@ static void begin(clubd_figures *held, const clubd_figures_ask *ask, int64_t tod
                                  .most_us = SYSTEM_CARD_NOT_KNOWN, .file_bytes = SYSTEM_CARD_NOT_KNOWN, .grown_bytes = SYSTEM_CARD_NOT_KNOWN,
                                  .sums_known = ask->sums_known};
     for (uint32_t index = 0; index < SYSTEM_CARD_DAYS; index++) {
-        facts->days[index] = (system_card_day){.day = (int32_t)(today - SYSTEM_CARD_DAYS + index), .count = SYSTEM_CARD_NOT_KNOWN,
+        facts->days[index] = (system_card_day){.day = core_clamp_i32(today - SYSTEM_CARD_DAYS + index), .count = SYSTEM_CARD_NOT_KNOWN,
                                                .most_us = SYSTEM_CARD_NOT_KNOWN, .grown_bytes = SYSTEM_CARD_NOT_KNOWN};
     }
 }
