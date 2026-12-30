@@ -83,6 +83,12 @@ c_test(
 )
 
 c_test(
+    name = "items_said_test",
+    srcs = ["tests/items_said_test.c"],
+    deps = [":items"],
+)
+
+c_test(
     name = "items_category_view_test",
     srcs = ["tests/items_category_view_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],

@@ -8,6 +8,8 @@ enum { COURSE_SEND_MS = 720000, COURSE_LINES = 2048 };
 
 static const char LINES[] = "PAGE_BLOCKS=on\nPAGE_LINKS=store=https://store.example.org\n";
 
+static const char WAITS[] = "\"posts_wait\":\"channel\",\"waiting\":\"posts\",\"off\":\"none\",";
+
 static bool course_runs(uint32_t times) {
     return hostsim_run_for(&clubd_kit_sim, times * COURSE_SEND_MS) == HOSTSIM_RUNNING;
 }
@@ -24,7 +26,7 @@ static bool course_stops(ctest_t *test) {
     store_kit_made.entries[STORE_KIT_LIVE].there = false;
     store_kit_made.entries[STORE_KIT_STAFF].there = false;
     ready = store_kit_settle() && posts_kit_plan(POSTS_KIT_WAITING, 120) && course_runs(1);
-    CHECK(test, ready && posts_kit_look("/", "page01") && page_kit_says("Posts to Telegram wait until it is added."));
+    CHECK(test, ready && posts_kit_look("/", "page01") && page_kit_says(WAITS));
     return ready;
 }
 
@@ -34,19 +36,19 @@ static void t_a_post_goes_by_itself_once_the_key_is_added(ctest_t *test) {
     course_add(STORE_KIT_LIVE);
     CHECK(test, store_kit_settle() && course_runs(1));
     CHECK_EQ_U64(test, keys_kit_sent.posts, before + 1u);
-    CHECK(test, posts_kit_look("/", "page01") && !page_kit_says("Posts to Telegram wait"));
+    CHECK(test, posts_kit_look("/", "page01") && !page_kit_says("\"posts_wait\":\"channel\""));
 }
 
-static bool course_promises_nothing(const char *address, const char *words) {
-    return posts_kit_look(address, "page01") && page_kit_says(words) && !page_kit_says("go out at once");
+static bool course_promises_nothing(const char *address) {
+    return posts_kit_look(address, "page01") && page_kit_says("\"posts_wait\":\"channel\",\"waiting\":\"posts\",\"off\":\"all\",") &&
+           page_kit_says("stays off until a person switches it on.") && !page_kit_says(WAITS);
 }
 
 static void t_a_channel_switched_off_by_hand_stays_off(ctest_t *test) {
-    static const char words[] = "Posts to Telegram wait until it is added. The channel stays off until a person switches it on.";
     if (!course_stops(test)) return;
     const uint32_t before = keys_kit_sent.posts;
     CHECK(test, posts_kit_call("\"action\":\"switch_set\",\"channel\":1,\"enabled\":false"));
-    CHECK(test, course_promises_nothing("/", words) && course_promises_nothing("/posts", "The channel stays off"));
+    CHECK(test, course_promises_nothing("/") && course_promises_nothing("/posts"));
     course_add(STORE_KIT_LIVE);
     CHECK(test, store_kit_settle() && course_runs(1));
     CHECK_EQ_U64(test, keys_kit_sent.posts, before);
@@ -67,14 +69,14 @@ static void t_another_key_that_comes_leaves_the_post_waiting(ctest_t *test) {
     course_add(STORE_KIT_STAFF);
     CHECK(test, store_kit_settle() && course_runs(1));
     CHECK_EQ_U64(test, keys_kit_sent.posts, before);
-    CHECK(test, posts_kit_look("/", "page01") && page_kit_says("Posts to Telegram wait until it is added."));
+    CHECK(test, posts_kit_look("/", "page01") && page_kit_says(WAITS));
     course_add(STORE_KIT_LIVE);
     CHECK(test, store_kit_settle() && course_runs(1));
     CHECK_EQ_U64(test, keys_kit_sent.posts, before + 1u);
 }
 
 static bool course_locked(const char *address) {
-    return posts_kit_look(address, "page01") && page_kit_says("The keys are locked");
+    return posts_kit_look(address, "page01") && page_kit_says("\"store\":\"locked\"");
 }
 
 static void t_without_a_store_there_is_no_card(ctest_t *test) {

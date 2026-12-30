@@ -16,6 +16,9 @@ __attribute__((warn_unused_result)) bool face_know_stage_archive(uint32_t articl
 __attribute__((warn_unused_result)) bool face_know_stage_require_all(uint32_t article);
 __attribute__((warn_unused_result)) bool face_know_stage_set_time(uint32_t article, int64_t changed_us);
 __attribute__((warn_unused_result)) bool face_know_stage_set_plain_empty(uint32_t article);
+__attribute__((warn_unused_result)) bool face_know_stage_only_owners(uint32_t article, uint32_t linked_from);
+__attribute__((warn_unused_result)) bool face_know_stage_name_reader(uint32_t article, uint32_t person);
+__attribute__((warn_unused_result)) bool face_know_stage_checked(uint32_t article, uint32_t person);
 void face_know_stage_lose_text(uint32_t article);
 
 #endif

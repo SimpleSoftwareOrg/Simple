@@ -169,12 +169,14 @@ static void t_the_script_asks_as_the_server_reads(ctest_t *test) {
     CHECK_EQ_U64(test, club_count(club_js(), "fetch("), 1);
 }
 
-static const char *const club_buttons[] = {"if (action?.name === \"_again\") look();",
-                                           "if (action?.name === \"_signin\") reload();",
-                                           "if (action?.name === \"_next\" || action?.name === \"_first\") listed(action);",
-                                           "(action.name === \"_next\" ? `?after=${list ?? source}.${after}` : \"\");",
-                                           "if (action?.name.startsWith(\"_go\")) go(action.name.slice(4) || action.context.to);",
-                                           "if (action?.name.startsWith(\"_back\")) goBack(action.name.slice(6));"};
+static const char *const club_buttons[] = {"if (name === \"_again\") look();",
+                                           "if (name === \"_signin\") reload();",
+                                           "if (/^_(next|first)$/.test(name)) listed(name, context);",
+                                           ("const named = [name === \"_next\" && `after=${list ?? source}.${after}`,"
+                                           " /try=\\d+/.exec(top().at)?.[0]].filter(Boolean).join();"),
+                                           "if (name.startsWith(\"_go\")) go(name.slice(4) || context.to);",
+                                           "if (name.startsWith(\"_back\")) goBack(name.slice(6));",
+                                           "if (/^[a-z]+\\./.test(name)) filled(action);"};
 
 static void t_every_button_of_the_server_does_something(ctest_t *test) {
     for (size_t index = 0; index < sizeof club_buttons / sizeof club_buttons[0]; index++) {
@@ -380,11 +382,11 @@ static const char *const club_press_pieces[] = {
     "const out = done ? [] : [`{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"${here.surface}\",\"path\":\"/answers\",\"value\":[]}}`];",
     "if (tag) out.push(`{\"version\":\"1.0\",\"juiAnswered\":{\"press\":\"${tag}\"}}`);",
     "if (out.length) feed(out);",
-    "const { tap, thing, seen } = action.context;",
+    "const { tap, thing, seen } = context;",
     "const raw = action.metadata?.extensions?.org_simplesoftware_jui_press;",
     "const hit = /^([0-9a-f]{16})-([1-9]\\d{0,9})$/.exec(typeof raw === \"string\" ? raw : \"\");",
     "const num = hit && hit[2] < 2 ** 32 && hit[1] + (+hit[2]).toString(16).padStart(16, 0);",
-    "press({ tap, thing, seen, number: num || hex() }, num && raw, action.context);"};
+    "press({ tap, thing, seen, number: num || hex() }, num && raw, context);"};
 
 static void t_the_press_script_sends_and_handles_one_press(ctest_t *test) {
     core_str_t script = club_js();

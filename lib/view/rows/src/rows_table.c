@@ -115,7 +115,7 @@ bool rows_table_sound(const rows_table *table) {
         if (!rows_list_good(table, &table->lists[index])) return false;
     }
     for (uint32_t index = 0; index < table->column_count; index++) {
-        if (!rows_column_good(table, &table->columns[index])) return false;
+        if (!rows_column_good(table, &table->columns[index]) || !rows_with_sound(table, &table->columns[index])) return false;
     }
     return true;
 }

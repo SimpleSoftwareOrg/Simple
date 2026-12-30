@@ -7,7 +7,6 @@
 #include "apps/club/clubd/plan/clubd_page_plan.h"
 #include "apps/club/clubd/plan/clubd_page_reads.h"
 #include "apps/club/clubd/tests/till_kit.h"
-#include "apps/club/face/addresses.h"
 #include "ctest/ctest.h"
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
@@ -24,6 +23,8 @@ static const char PEOPLE_VIEWED[] = "PAGE_BLOCKS=on\nPAGE_VIEWER_CLIENT_ID=01234
 static const char *const people_facts[PEOPLE_FACTS] = {
     "Long drinks", "Beer", "Stock: Spirits", "Paper Moon", "Amber Ale", "6.50", "4.50", "12.34", "House gin", "50 ml",
     "Closing the bar", "Wipe the counter.", "The safe", "Behind the mirror.", "Old way out", "Through the yard.", "Changing a barrel", "Turn the tap."};
+static const char *const people_on_a_page[PEOPLE_FACTS] = {
+    [5] = "_cents\":650,", [6] = "_cents\":450,", [7] = "_cents\":1234,", [9] = "\"amount_milli\":50000,"};
 static const people_ask people_pages[PEOPLE_PAGES] = {
     {"/bar", 0}, {"/bar/group/10", 0}, {"/bar/group/20", 0}, {"/bar/group/60", 0}, {"/bar/101", 0}, {"/bar/104", 0}, {"/bar/501", 0},
     {"/knowhow", 0}, {"/knowhow/%u", 1}, {"/knowhow/%u", 2}, {"/knowhow/%u", 3}, {"/knowhow/%u", 4}};
@@ -88,8 +89,11 @@ static bool people_club(const char *lines) {
     return till_kit_club(lines) && people_write_articles();
 }
 
-static void people_note(bool *facts, const char *answer) {
-    for (uint32_t index = 0; index < PEOPLE_FACTS; index++) facts[index] = facts[index] || strstr(answer, people_facts[index]) != NULL;
+static void people_note(bool *facts, const char *answer, const char *const *said) {
+    for (uint32_t index = 0; index < PEOPLE_FACTS; index++) {
+        const char *words = said != NULL && said[index] != NULL ? said[index] : people_facts[index];
+        facts[index] = facts[index] || strstr(answer, words) != NULL;
+    }
 }
 
 static bool people_gather(const char *page_token, const char *claude_token) {
@@ -97,12 +101,12 @@ static bool people_gather(const char *page_token, const char *claude_token) {
     memset(people_in_claude, 0, sizeof people_in_claude);
     for (uint32_t index = 0; index < PEOPLE_PAGES; index++) {
         if (!people_get(&people_pages[index], page_token)) return false;
-        people_note(people_on_page, page_kit_reply);
+        people_note(people_on_page, page_kit_reply, people_on_a_page);
     }
     for (uint32_t index = 0; index < PEOPLE_CALLS && claude_token != NULL; index++) {
         if (!people_target_of("", &people_calls[index], "")) return false;
         (void)keys_kit_call(claude_token, people_tools[index], people_target);
-        people_note(people_in_claude, keys_kit_reply);
+        people_note(people_in_claude, keys_kit_reply, NULL);
     }
     return true;
 }
@@ -158,7 +162,7 @@ static void t_an_unknown_person_gets_nothing_until_claude_has_added_them(ctest_t
 }
 
 static bool people_page_is_closed(void) {
-    return page_kit_says("There is no such page") || page_kit_says("Must read") || page_kit_says("Not for this login");
+    return page_kit_says("There is no such page") || page_kit_says("\"confirm\":\"tell\"") || page_kit_says("Not for this login");
 }
 
 static void t_the_viewer_sees_what_an_owner_sees(ctest_t *test) {
@@ -168,14 +172,14 @@ static void t_the_viewer_sees_what_an_owner_sees(ctest_t *test) {
     memset(owner_sees, 0, sizeof owner_sees);
     for (uint32_t index = 0; index < sizeof asked / sizeof asked[0]; index++) {
         CHECK(test, people_get(&people_pages[asked[index]], "page01"));
-        people_note(owner_sees, page_kit_reply);
+        people_note(owner_sees, page_kit_reply, people_on_a_page);
     }
     clubd_kit_sim.memory.pages.viewer = hostsim_setting("reader_client_id");
     clubd_kit_sim.memory.pages.server.config.signin.site.token.audience = hostsim_setting("audience");
     memset(people_on_page, 0, sizeof people_on_page);
     for (uint32_t index = 0; index < sizeof asked / sizeof asked[0]; index++) {
         CHECK(test, people_get(&people_pages[asked[index]], "service_reader"));
-        people_note(people_on_page, page_kit_reply);
+        people_note(people_on_page, page_kit_reply, people_on_a_page);
         CHECK(test, !people_page_is_closed());
     }
     CHECK_EQ_MEM(test, people_on_page, sizeof people_on_page, owner_sees, sizeof owner_sees);
@@ -193,7 +197,7 @@ static void t_staff_cannot_tell_that_a_new_price_waits(ctest_t *test) {
         CHECK(test, people_get(&people_pages[index], "page02"));
         CHECK_EQ_STR(test, page_kit_reply, people_kept[index]);
     }
-    CHECK(test, people_get(&people_pages[0], "page01") && page_kit_says("12.34"));
+    CHECK(test, people_get(&people_pages[0], "page01") && page_kit_says("_cents\":1234,"));
 }
 
 static void t_only_an_owner_is_told_that_changes_wait(ctest_t *test) {
@@ -209,7 +213,8 @@ static bool people_led(const may_person *person, const pageaddress_row *row) {
 }
 
 static bool people_owners_page(const char *name) {
-    return strcmp(name, "posts") == 0 || strcmp(name, "post") == 0 || strcmp(name, "money_night") == 0 || strcmp(name, "sold_night") == 0;
+    return strcmp(name, "posts") == 0 || strcmp(name, "post") == 0 || strcmp(name, "money_night") == 0 || strcmp(name, "sold_night") == 0 ||
+           strcmp(name, "money") == 0 || strcmp(name, "money_month") == 0;
 }
 
 static void t_no_page_is_for_somebody_who_is_not_active(ctest_t *test) {
@@ -217,8 +222,9 @@ static void t_no_page_is_for_somebody_who_is_not_active(ctest_t *test) {
     static const may_person owner = {.person = 1, .flags = MAY_IS_ACTIVE | MAY_IS_OWNER};
     static const may_person former = {.person = 5};
     static const may_person former_owner = {.person = 5, .flags = MAY_IS_OWNER};
-    for (uint32_t index = 0; index < CLUB_ADDRESSES; index++) {
-        const pageaddress_row *row = &club_addresses[index];
+    CHECK(test, clubd_plan_fresh(NULL) && clubd_plan_rules.address_count >= 14);
+    for (uint32_t index = 0; index < clubd_plan_rules.address_count; index++) {
+        const pageaddress_row *row = &clubd_plan_rules.addresses[index];
         const bool is_owners = people_owners_page(row->name);
         CHECK_EQ_STR(test, people_led(&owner, row) ? row->name : "", row->name);
         CHECK_EQ_STR(test, people_led(&active, row) ? row->name : "", is_owners ? "" : row->name);

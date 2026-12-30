@@ -26,6 +26,7 @@ static const may_need front_needs_money[] = {
     {.action = "money.night_door", .kind = MAY_OWNER},
     {.action = "money.night_costs", .kind = MAY_OWNER},
     {.action = "money.night_tips", .kind = MAY_OWNER},
+    {.action = "money.month", .kind = MAY_OWNER},
 };
 
 static const front_why front_whys_money[] = {
@@ -47,6 +48,7 @@ static const front_why front_whys_money[] = {
     {.action = "money.night_door", .why = "The tickets of one night."},
     {.action = "money.night_costs", .why = "What one night cost and what is left."},
     {.action = "money.night_tips", .why = "The tips of one night."},
+    {.action = "money.month", .why = "What one month took and what stays."},
 };
 
 #endif

@@ -3,7 +3,6 @@
 
 #include "ctest/ctest.h"
 #include "lib/fmt/jdom/jdom.h"
-#include "lib/fmt/jw/jw.h"
 #include "systems/house/knowhow/knowhow_keep/tests/knowhow_keep_world.h"
 
 enum {
@@ -11,27 +10,18 @@ enum {
     LINES_ALL_BYTES = 24576,
     LINES_KEPT_BYTES = 16384,
     LINES_CELL_BYTES = 1024,
-    LINES_VISITS = 40,
-    LINES_CELL_ROOM = 4096
+    LINES_VISITS = 40
 };
 
 static knowhow_world lines_world;
 static unsigned char lines_place[ROWS_TAIL_MAX];
 static char lines_body[LINES_ALL_BYTES];
 static char lines_read[LINES_ALL_BYTES];
-static char lines_json[LINES_ALL_BYTES];
-static char lines_cells[LINES_CELL_ROOM];
 static unsigned char lines_arena[262144];
 static core_arena_t lines_store;
 static uint32_t lines_from;
 static uint32_t lines_visits;
 static uint32_t lines_rows;
-
-static core_str_t lines_keep(void *context, uint8_t kind, core_str_t text) {
-    (void)context;
-    (void)kind;
-    return text;
-}
 
 static void lines_open(const char *body, const char *steps) {
     knowhow_world_text_spec spec = {"Long manual", body, steps, "", LINES_ARTICLE, 1};
@@ -44,15 +34,11 @@ static void lines_open(const char *body, const char *steps) {
     lines_rows = 0;
 }
 
-static const json_value_t *lines_written(const rows_data *data, rows_place place) {
-    rows_words words = {.place = lines_cells, .capacity = sizeof lines_cells, .shown = lines_keep, .broken = core_str_from_cstr("(broken)")};
-    core_buf_t out;
-    json_writer_t writer;
+static const json_value_t *lines_written(uint32_t bytes) {
+    const char *row = knowhow_world_row(&knowhow_keep_article_table, lines_place, bytes);
     const json_value_t *root = NULL;
-    if (!core_buf_init(&out, lines_json, sizeof lines_json) || !json_w_init(&writer, &out)) return NULL;
-    if (!rows_data_write(data, place, &words, &writer) || core_buf_len(&out) > LINES_KEPT_BYTES) return NULL;
-    if (!core_arena_init(&lines_store, lines_arena, sizeof lines_arena)) return NULL;
-    return json_parse(&lines_store, core_buf_str(&out), NULL, &root, NULL) == JSON_OK ? root : NULL;
+    if (strlen(row) > LINES_KEPT_BYTES || !core_arena_init(&lines_store, lines_arena, sizeof lines_arena)) return NULL;
+    return json_parse(&lines_store, core_str_from_cstr(row), NULL, &root, NULL) == JSON_OK ? root : NULL;
 }
 
 static bool lines_add(core_str_t cell) {
@@ -65,40 +51,27 @@ static bool lines_add(core_str_t cell) {
 }
 
 static bool lines_kept(const json_value_t *root) {
-    const json_value_t *cards = json_obj_get(root, core_str_from_cstr("text_card"));
-    const json_value_t *text = json_len(cards) > 0 ? json_obj_get(json_at(cards, 0), core_str_from_cstr("text")) : NULL;
+    const json_value_t *text = json_obj_get(root, core_str_from_cstr("text"));
     for (size_t index = 0; index < json_len(text); index++) {
         core_str_t cell = {0};
         if (!json_get_str(json_obj_get(json_at(text, index), core_str_from_cstr("words")), &cell) || !lines_add(cell)) return false;
         lines_rows++;
     }
-    return json_len(cards) <= 1u && json_len(text) <= ROWS_PAGE_ROWS;
-}
-
-static void lines_way(const json_value_t *root, const char *title, core_str_t *link) {
-    const json_value_t *ways = json_obj_get(root, core_str_from_cstr("ways"));
-    for (size_t index = 0; index < json_len(ways); index++) {
-        core_str_t words = {0};
-        (void)json_get_str(json_obj_get(json_at(ways, index), core_str_from_cstr("title")), &words);
-        if (core_str_eq(words, core_str_from_cstr(title))) (void)json_get_str(json_obj_get(json_at(ways, index), core_str_from_cstr("open")), link);
-    }
+    return json_len(text) <= ROWS_PAGE_ROWS;
 }
 
 static bool lines_look(core_str_t *onward, core_str_t *first) {
     knowhow_keep_read read = knowhow_world_read(&lines_world, KNOWHOW_WORLD_STAFF, LINES_ARTICLE, 40);
-    rows_data data;
-    rows_place place = {0};
     uint32_t bytes = 0;
     read.line = lines_from;
     read.begun = lines_from > 0u ? 1u : 0u;
     *onward = (core_str_t){0};
     *first = (core_str_t){0};
     if (!knowhow_keep_article_collect(&read, lines_place, sizeof lines_place, &bytes)) return false;
-    if (!knowhow_world_open_clean(&knowhow_keep_page_table, lines_place, bytes, &data) || !rows_data_next(&data, &place)) return false;
-    const json_value_t *root = lines_written(&data, place);
+    const json_value_t *root = lines_written(bytes);
     if (root == NULL || !lines_kept(root)) return false;
-    lines_way(root, "Read on", onward);
-    lines_way(root, "From the beginning", first);
+    (void)json_get_str(json_obj_get(root, core_str_from_cstr("to_next")), onward);
+    (void)json_get_str(json_obj_get(root, core_str_from_cstr("to_start")), first);
     return true;
 }
 

@@ -98,72 +98,50 @@ typedef struct read_out {
     size_t cap;
 } read_out;
 
-typedef struct read_row_ref {
-    const rows_data *data;
-    const rows_table *table;
-    rows_place row;
-} read_row_ref;
+static core_str_t read_cell(const rows_data *data, rows_place row, const char *name) {
+    return rows_data_text(data, row, core_str_from_cstr(name), read_digits);
+}
 
-static void read_sheet_cell(const posting_sheets_page *sheet, uint16_t shape,
-                            const char *const names[2], read_out out) {
-    rows_table table = posting_sheets_post_table;
-    rows_data data;
-    rows_place place = {0};
+static bool read_word_is_one_of(core_str_t word, const char *const *words, size_t count) {
+    for (size_t index = 0u; index < count; index++) {
+        if (core_str_eq(word, core_str_from_cstr(words[index]))) return true;
+    }
+    return false;
+}
+
+static void read_way_out(const rows_data *data, rows_place row, read_out out) {
+    static const char *const holds[] = {"waits_for_the_others", "planned", "too_long"};
     out.dest[0] = '\0';
-    if (!rows_data_open(&data, sheet->place, sheet->bytes, &posting_sheets_post_table)) return;
-    table.shape = shape;
-    data.table = &table;
-    while (rows_data_next(&data, &place)) {
-        if (names[0] != NULL &&
-            !core_str_eq(rows_data_text(&data, place, core_str_from_cstr("id"), read_digits), core_str_from_cstr(names[0]))) {
-            continue;
-        }
-        read_copy(out.dest, out.cap, rows_data_text(&data, place, core_str_from_cstr(names[1]), read_digits));
-        return;
+    if (read_word_is_one_of(read_cell(data, row, "state"), holds, sizeof holds / sizeof holds[0])) {
+        read_copy(out.dest, out.cap, read_cell(data, row, "way_out"));
     }
 }
 
-static void read_append(char *dest, size_t cap, core_str_t text) {
-    size_t used = strlen(dest);
-    size_t room = used < cap - 1u ? cap - 1u - used : 0u;
-    size_t take = text.len < room ? text.len : room;
-    if (take == 0u || text.ptr == NULL) return;
-    if (used > 0u && used + 1u < cap) {
-        dest[used] = '|';
-        used += 1u;
-        if (take > cap - 1u - used) take = cap - 1u - used;
-    }
-    memcpy(dest + used, text.ptr, take);
-    dest[used + take] = '\0';
+static void read_reason(const rows_data *data, rows_place row, read_out out) {
+    static const char *const said[] = {"stopped", "switched_off", "no_key"};
+    read_copy(out.dest, out.cap, read_cell(data, row, "said"));
+    if (!core_str_eq(read_cell(data, row, "unsaid"), core_str_from_cstr("usual"))) return;
+    if (read_word_is_one_of(read_cell(data, row, "state"), said, sizeof said / sizeof said[0])) read_copy(out.dest, out.cap, read_cell(data, row, "state"));
 }
 
-static void read_row_sublines(const read_row_ref *ref, uint16_t shape, read_out out) {
-    rows_table inner = *ref->table;
-    rows_data lines = *ref->data;
-    rows_place line = {ref->row.start, ref->row.start};
-    inner.shape = shape;
+static void read_first_look(const rows_data *data, rows_place row, read_out out) {
+    rows_table inner = posting_sheets_whole_table;
+    rows_data lines = *data;
+    rows_place line = {row.start, row.start};
+    out.dest[0] = '\0';
+    inner.shape = POSTING_SHEETS_SHAPE_LOOK;
     lines.table = &inner;
-    while (rows_data_next(&lines, &line) && line.start < ref->row.end) {
-        read_append(out.dest, out.cap, rows_data_text(&lines, line, core_str_from_cstr("text"), read_digits));
-    }
+    if (rows_data_next(&lines, &line) && line.start < row.end) read_copy(out.dest, out.cap, read_cell(&lines, line, "what"));
 }
 
-static const rows_table *const read_tables[READ_LISTS] = {
-    &posting_sheets_waiting_table, &posting_sheets_planned_table, &posting_sheets_not_sent_table
-};
-
-static void read_row_found(const read_row_ref *ref, uint32_t list, hand_matrix_snap *snap) {
+static void read_row_found(const rows_data *data, rows_place row, uint32_t list, hand_matrix_snap *snap) {
     static const char *const names[READ_LISTS] = {"waiting", "planned", "not_sent"};
     snap->row_count += 1u;
     read_copy_cstr(snap->row_list, sizeof snap->row_list, names[list]);
-    if (list == POSTING_VIEW_LIST_WAITING) {
-        read_copy(snap->row_state, sizeof snap->row_state,
-                  rows_data_text(ref->data, ref->row, core_str_from_cstr("state"), read_digits));
-    } else {
-        read_copy_cstr(snap->row_state, sizeof snap->row_state, names[list]);
-    }
-    read_row_sublines(ref, POSTING_SHEETS_SHAPE_MORE, (read_out){snap->row_more, sizeof snap->row_more});
-    read_row_sublines(ref, POSTING_SHEETS_SHAPE_WARNING, (read_out){snap->row_warning, sizeof snap->row_warning});
+    read_copy(snap->row_state, sizeof snap->row_state, read_cell(data, row, "state"));
+    read_way_out(data, row, (read_out){snap->row_held, sizeof snap->row_held});
+    read_reason(data, row, (read_out){snap->row_more, sizeof snap->row_more});
+    read_first_look(data, row, (read_out){snap->row_warning, sizeof snap->row_warning});
 }
 
 static void read_row_from_list(const posting_view_sheet_ask *ask, const posting_sheets_page *sheet,
@@ -172,25 +150,21 @@ static void read_row_from_list(const posting_view_sheet_ask *ask, const posting_
     rows_place place = {0};
     rows_data data;
     (void)snprintf(open, sizeof open, "post:%s", post_hex);
-    if (!rows_data_open(&data, sheet->place, sheet->bytes, read_tables[ask->list])) return;
+    if (!rows_data_open(&data, sheet->place, sheet->bytes, &posting_sheets_list_table)) return;
     while (rows_data_next(&data, &place)) {
-        core_str_t cell = rows_data_text(&data, place, core_str_from_cstr("open"), read_digits);
-        read_row_ref ref = {.data = &data, .table = read_tables[ask->list], .row = place};
-        if (core_str_eq(cell, core_str_from_cstr(open))) read_row_found(&ref, ask->list, snap);
+        if (core_str_eq(read_cell(&data, place, "to_post"), core_str_from_cstr(open))) read_row_found(&data, place, ask->list, snap);
     }
 }
 
 static void read_page_cells(const posting_sheets_page *sheet, hand_matrix_snap *snap) {
-    read_sheet_cell(sheet, POSTING_SHEETS_SHAPE_POST, (const char *const[2]){NULL, "state"},
-                    (read_out){snap->page_state, sizeof snap->page_state});
-    read_sheet_cell(sheet, POSTING_SHEETS_SHAPE_TIME, (const char *const[2]){"leaves", "label"},
-                    (read_out){snap->page_label, sizeof snap->page_label});
-    read_sheet_cell(sheet, POSTING_SHEETS_SHAPE_FACT, (const char *const[2]){"held", "words"},
-                    (read_out){snap->page_held, sizeof snap->page_held});
-    read_sheet_cell(sheet, POSTING_SHEETS_SHAPE_FACT, (const char *const[2]){"says", "words"},
-                    (read_out){snap->page_says, sizeof snap->page_says});
-    read_sheet_cell(sheet, POSTING_SHEETS_SHAPE_WARNING, (const char *const[2]){NULL, "text"},
-                    (read_out){snap->page_warning, sizeof snap->page_warning});
+    rows_data data;
+    rows_place row = {0};
+    if (!rows_data_open(&data, sheet->place, sheet->bytes, &posting_sheets_whole_table) || !rows_data_next(&data, &row)) return;
+    read_copy(snap->page_state, sizeof snap->page_state, read_cell(&data, row, "state"));
+    read_copy(snap->page_leaves, sizeof snap->page_leaves, read_cell(&data, row, "leaves"));
+    read_way_out(&data, row, (read_out){snap->page_held, sizeof snap->page_held});
+    read_copy(snap->page_says, sizeof snap->page_says, read_cell(&data, row, "says"));
+    read_first_look(&data, row, (read_out){snap->page_warning, sizeof snap->page_warning});
 }
 
 static void read_page(const hand_matrix_world *world, hand_matrix_snap *snap) {
@@ -252,22 +226,24 @@ static bool read_has_any(const char *haystack, const char *const *needles, uint3
     return false;
 }
 
+static bool read_way_denies(const char *way) {
+    static const char *const goes[] = {"", "unchecked", "change", "itself", "later"};
+    return !read_word_is_one_of(core_str_from_cstr(way), goes, sizeof goes / sizeof goes[0]);
+}
+
 static bool read_page_says_held(const hand_matrix_snap *snap) {
-    static const char *const denies[] = {"Does not go out", "somebody has to post it", "not sent", "No address",
-                                         "switched off", "disabled", "stopped", "missing", "by hand", "too late"};
+    static const char *const denies[] = {"not sent", "switched off", "switched_off", "disabled", "stopped", "missing", "no_key", "by hand", "too late"};
     static const char *const bad_states[] = {"switched_off", "disabled", "stopped", "too_late",
                                              "not_sent", "by_hand", "needs_help", "taken_back", "gone"};
-    if (read_has_any(snap->page_held, denies, 10u) || read_has_any(snap->page_warning, denies, 10u)) return true;
-    if (read_has_any(snap->row_more, denies, 10u) || read_has_any(snap->row_warning, denies, 10u)) return true;
-    return read_has_any(snap->page_state, bad_states, 9u);
+    if (read_way_denies(snap->page_held) || read_way_denies(snap->row_held)) return true;
+    return read_has_any(snap->row_more, denies, 9u) || read_has_any(snap->page_state, bad_states, 9u);
 }
 
 static bool read_page_promises(const hand_matrix_snap *snap) {
-    static const char *const promises[] = {"Goes out by itself", "Goes out later than planned"};
-    bool is_planned = strcmp(snap->page_state, "planned") == 0;
-    if (read_has_any(snap->page_held, promises, 2u)) return true;
-    if (!is_planned) return false;
-    return strcmp(snap->page_label, "Goes out") == 0 || (snap->page_held[0] == '\0' && snap->page_denies == 0u);
+    static const char *const promises[] = {"itself", "change", "later"};
+    const bool is_planned = strcmp(snap->page_state, "planned") == 0;
+    if (read_word_is_one_of(core_str_from_cstr(snap->page_held), promises, 3u)) return true;
+    return is_planned && (strcmp(snap->page_leaves, "goes") == 0 || (snap->page_held[0] == '\0' && snap->page_denies == 0u));
 }
 
 static void read_classify_page(hand_matrix_snap *snap) {

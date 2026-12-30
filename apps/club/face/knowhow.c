@@ -18,7 +18,7 @@ const face_look club_look_knowhow_list = {
 
 const face_look club_look_knowhow_get = {
     .read = "knowhow.get",
-    .thing = &knowhow_keep_page_table,
+    .thing = &knowhow_keep_article_table,
     .arguments = knowhow_get_arguments,
     .argument_count = 1,
     .way = FACE_COLLECT,

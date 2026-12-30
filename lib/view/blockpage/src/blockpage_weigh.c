@@ -7,7 +7,7 @@ enum {
     WEIGH_ENVELOPE = 1024,
     WEIGH_NAME_SIGNS = 4,
     WEIGH_TEN = 10,
-    WEIGH_DEPTH = 13,
+    WEIGH_DEPTH = SCREENWEIGHT_DEPTH_MAX + 1,
     WEIGH_ELEMENTS = 32768
 };
 
@@ -20,7 +20,8 @@ static const uint64_t weigh_most[BLOCKPAGE_COSTS] = {
     [BLOCKPAGE_MESSAGE] = SCREENFRAME_ROOM_MESSAGE - WEIGH_MESSAGE_HEAD,
     [BLOCKPAGE_TEXT] = BLOCKPAGE_TEXT_BYTES - WEIGH_ENVELOPE,
     [BLOCKPAGE_DRAWN] = SCREENDOC_DRAWN_MAX,
-    [BLOCKPAGE_COMPUTED] = SCREENDOC_STORED_MAX,
+    [BLOCKPAGE_COMPUTED] = SCREENDOC_COMPUTED_MAX,
+    [BLOCKPAGE_SPOKEN] = SCREENDOC_SPOKEN_MAX,
 };
 
 static bool weigh_read(blockpage_work *work, const core_buf_t *from, const json_value_t **into) {
@@ -99,9 +100,11 @@ static bool weigh_rows(blockpage_work *work, uint32_t source) {
     cost[BLOCKPAGE_TEXT] = work->rows_text[source];
     cost[BLOCKPAGE_DRAWN] = screendoc_drawn(doc, &work->feed);
     cost[BLOCKPAGE_COMPUTED] = screendoc_computed(doc, &work->feed);
+    cost[BLOCKPAGE_SPOKEN] = screendoc_spoken(doc, &work->feed);
     work->feed.rows[source] = BLOCKPAGE_ROWS_LEAST;
     cost[BLOCKPAGE_DRAWN] -= screendoc_drawn(doc, &work->feed);
     cost[BLOCKPAGE_COMPUTED] -= screendoc_computed(doc, &work->feed);
+    cost[BLOCKPAGE_SPOKEN] -= screendoc_spoken(doc, &work->feed);
     work->feed.rows[source] = shown;
     return weigh_each(work, source);
 }
@@ -116,6 +119,7 @@ bool blockpage_weigh_block(blockpage_work *work) {
     work->feed.data = work->read;
     cost[BLOCKPAGE_DRAWN] += screendoc_drawn(doc, &work->feed) - doc->part_count;
     cost[BLOCKPAGE_COMPUTED] = screendoc_computed(doc, &work->feed);
+    cost[BLOCKPAGE_SPOKEN] = screendoc_spoken(doc, &work->feed);
     for (uint32_t index = 0; index < work->block->source_count; index++) {
         if (!weigh_rows(work, index)) return false;
     }
