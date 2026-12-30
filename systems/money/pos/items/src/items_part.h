@@ -28,8 +28,6 @@ typedef struct items_sorted {
     const items_menu *menu;
     items_order order;
     uint32_t *slots;
-    size_t count;
-    size_t cap;
 } items_sorted;
 
 __attribute__((warn_unused_result)) uint32_t items_up(uint32_t count);
@@ -59,7 +57,7 @@ __attribute__((warn_unused_result)) int32_t items_text_order(core_str_t left, co
 void items_view_at(const items_menu *menu, uint32_t slot, items_view *result);
 void items_till_view_at(const items_menu *menu, uint32_t slot, items_view *result);
 __attribute__((warn_unused_result)) bool items_view_has_group(const items_view *shown, uint32_t group);
-void items_insert_sorted(items_sorted *sorted, uint32_t slot);
+__attribute__((warn_unused_result)) size_t items_insert_sorted(items_sorted *sorted, size_t count, size_t cap, uint32_t slot);
 
 __attribute__((warn_unused_result)) bool items_entry_is(const items_category_entry *entry, uint32_t flag);
 __attribute__((warn_unused_result)) core_str_t items_category_name_at(const items_menu *menu, uint32_t slot);

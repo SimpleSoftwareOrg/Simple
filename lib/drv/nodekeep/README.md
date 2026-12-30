@@ -51,6 +51,8 @@ lost. After a `forget` that was cut short the end is reported once more, and the
   the new one. It never does so while a box of that key is starting or alive.
 - After `start` said true, `state` says starting or alive until the box is gone. `stop` and `forget` may be repeated.
 - `forget` says false while it cannot forget; the files then stay.
+- `list` says how many keys it wrote, at most as many as it was given room for. The node reads no key beyond its room of 64, whatever
+  number comes back.
 
 A report with all tries goes out at each change, each minute and when the head's number of starts changed; one that could not be
 sent comes with the next turn. A beat goes out every 2 s with the newest time and starts heard from the head.
