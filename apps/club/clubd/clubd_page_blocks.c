@@ -40,9 +40,9 @@ static bool blocks_is_off(const void *context, const char *page) {
     return clubd_plan_page_off(desk->plan, page);
 }
 
-static bool blocks_marked(const void *context, const pageserve_press *press) {
+static bool blocks_marked(const void *context, uint32_t person, const uint8_t *who) {
     const clubd_blocks_desk *desk = context;
-    return press_ends_marked(&desk->ends, press);
+    return press_ends_marked(&desk->ends, person, who);
 }
 
 static void blocks_press_told(clubd_blocks_desk *desk, const root_page_facts *facts) {

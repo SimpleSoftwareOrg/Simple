@@ -10,9 +10,8 @@ static core_str_t ends_audience(const press_ends_desk *desk) {
     return desk->ports->audience(desk->ports->context);
 }
 
-bool press_ends_marked(const void *context, const pageserve_press *press) {
-    const press_ends_desk *desk = context;
-    return desk->ports != NULL && press_ends_is_mark_of(ends_audience(desk), press->person.number, press->who);
+bool press_ends_marked(const press_ends_desk *desk, uint32_t person, const uint8_t *who) {
+    return desk->ports != NULL && press_ends_is_mark_of(ends_audience(desk), person, who);
 }
 
 static const void *ends_state(void *context, const char *name, size_t bytes) {

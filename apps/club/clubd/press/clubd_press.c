@@ -122,7 +122,7 @@ static press_status seat_status(const clubd_press_seat *seat, const press_book *
 
 static bool seat_is_of_another(const clubd_press_desk *desk, const pageserve_press *press) {
     if (press->has_who == 0) return false;
-    return desk->rules.is_marked_for == NULL || !desk->rules.is_marked_for(desk->rules.context, press);
+    return desk->rules.is_marked_for == NULL || !desk->rules.is_marked_for(desk->rules.context, press->person.number, press->who);
 }
 
 static bool seat_push(clubd_press_desk *desk, const clubd_press_seat *seat) {
