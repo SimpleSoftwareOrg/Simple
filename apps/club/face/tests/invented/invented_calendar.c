@@ -14,6 +14,7 @@ enum {
     INVENTED_CALENDAR_SERIES_MARK = 0x5Eu,
     INVENTED_CALENDAR_COMING_FIRST = 6u,
     INVENTED_CALENDAR_COMING_TOTAL = 41u,
+    INVENTED_CALENDAR_COMING_MOST = 64u,
     INVENTED_CALENDAR_BRAND_ID = 1u,
     INVENTED_CALENDAR_STATUS_COMPLETED = 2u,
     INVENTED_CALENDAR_KIND_PARTY = 1u,
@@ -218,7 +219,7 @@ bool invented_calendar_fill(invented_words words, venue_calendar_calendar *calen
 }
 
 bool invented_calendar_coming(uint32_t coming, venue_calendar_calendar *calendar, venue_calendar_content *content) {
-    if (calendar == NULL || content == NULL || coming > VENUE_CALENDAR_CONTENT_CAP) {
+    if (calendar == NULL || content == NULL || coming > INVENTED_CALENDAR_COMING_MOST) {
         return false;
     }
     memset(calendar, 0, sizeof *calendar);

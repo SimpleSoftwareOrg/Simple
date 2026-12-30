@@ -2,17 +2,6 @@
 
 #include "systems/posting/editorial/week_watch/src/week_watch_internal.h"
 
-typedef struct week_watch_list {
-    week_watch_change *out;
-    uint32_t cap;
-    uint32_t count;
-} week_watch_list;
-
-static void week_watch_note(week_watch_list *list, week_watch_change change) {
-    if (list->count < list->cap) list->out[list->count] = change;
-    list->count += 1u;
-}
-
 static bool week_watch_same_name(const week_watch_event *before, const week_watch_event *after) {
     return before->name_len == after->name_len && memcmp(before->name, after->name, before->name_len) == 0;
 }
@@ -35,16 +24,13 @@ static bool week_watch_tells(const week_watch_state *state, const week_watch_sin
     return change->kind == WEEK_WATCH_REMOVED || change->kind == WEEK_WATCH_NOT_PUBLIC || change->kind == WEEK_WATCH_CALLED_OFF;
 }
 
-static void week_watch_old_events(const week_watch_state *state, const week_watch_since *since, week_watch_list *list) {
-    const week_watch_mark *mark = since->mark;
-    for (uint32_t index = 0; index < mark->count; index++) {
-        const week_watch_event *before = &mark->seen[index];
-        const week_watch_event *after = week_watch_current(state, before->event_id);
-        week_watch_change change = {.before = before, .after = after, .kind = WEEK_WATCH_UNWATCHED};
-        if (week_watch_was_removed(state, before->event_id)) change.kind = WEEK_WATCH_REMOVED;
-        if (after != NULL && after->has_core != 0) change.kind = week_watch_compare(before, after);
-        if (change.kind != WEEK_WATCH_SAME && week_watch_tells(state, since, &change)) week_watch_note(list, change);
-    }
+static bool week_watch_old_event(const week_watch_walk *walk, uint32_t place, week_watch_change *change) {
+    const week_watch_event *before = &walk->since->mark->seen[place];
+    const week_watch_event *after = week_watch_current(walk->state, before->event_id);
+    *change = (week_watch_change){.before = before, .after = after, .kind = WEEK_WATCH_UNWATCHED};
+    if (week_watch_was_removed(walk->state, before->event_id)) change->kind = WEEK_WATCH_REMOVED;
+    if (after != NULL && after->has_core != 0) change->kind = week_watch_compare(before, after);
+    return change->kind != WEEK_WATCH_SAME && week_watch_tells(walk->state, walk->since, change);
 }
 
 static bool week_watch_seen_before(const week_watch_mark *mark, const uint8_t *event_id) {
@@ -61,19 +47,35 @@ static bool week_watch_is_new(const week_watch_state *state, const week_watch_po
     return week_watch_is_named(state, post->post_id, event->event_id) || week_watch_in_week(state, post->start_utc, event->start_utc);
 }
 
+static bool week_watch_new_event(const week_watch_walk *walk, uint32_t place, week_watch_change *change) {
+    const week_watch_state *state = walk->state;
+    const week_watch_post *post = walk->since->post;
+    const week_watch_mark *mark = walk->since->mark;
+    const week_watch_event *event = &state->events[place];
+    if (mark->cut != 0 && !week_watch_is_named(state, post->post_id, event->event_id)) return false;
+    if (!week_watch_is_new(state, post, event, walk->since->now_utc) || week_watch_seen_before(mark, event->event_id)) return false;
+    *change = (week_watch_change){.after = event, .kind = WEEK_WATCH_NEW};
+    return true;
+}
+
+bool week_watch_next(week_watch_walk *walk, week_watch_change *change) {
+    const week_watch_mark *mark = walk->since->mark;
+    if (mark == NULL || mark->set == 0) return false;
+    while (walk->place < mark->count + WEEK_WATCH_EVENTS) {
+        const uint32_t place = walk->place++;
+        if (place < mark->count ? week_watch_old_event(walk, place, change) : week_watch_new_event(walk, place - mark->count, change)) return true;
+    }
+    return false;
+}
+
 uint32_t week_watch_changes(const week_watch_state *state, const week_watch_since *since, week_watch_change *out,
                             uint32_t cap) {
-    week_watch_list list = {.out = out, .cap = cap};
-    const week_watch_post *post = since->post;
-    const week_watch_mark *mark = since->mark;
-    const int64_t now_utc = since->now_utc;
-    if (mark == NULL || mark->set == 0) return 0;
-    week_watch_old_events(state, since, &list);
-    for (uint32_t index = 0; index < WEEK_WATCH_EVENTS; index++) {
-        const week_watch_event *event = &state->events[index];
-        if (mark->cut != 0 && !week_watch_is_named(state, post->post_id, event->event_id)) continue;
-        if (!week_watch_is_new(state, post, event, now_utc) || week_watch_seen_before(mark, event->event_id)) continue;
-        week_watch_note(&list, (week_watch_change){.after = event, .kind = WEEK_WATCH_NEW});
+    week_watch_walk walk = {.state = state, .since = since};
+    week_watch_change change;
+    uint32_t count = 0;
+    while (week_watch_next(&walk, &change)) {
+        if (count < cap) out[count] = change;
+        count += 1u;
     }
-    return list.count;
+    return count;
 }

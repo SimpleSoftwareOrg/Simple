@@ -53,9 +53,9 @@ static void t_a_taken_name_comes_before_a_full_family_table(ctest_t *test) {
     CHECK(test, twin_open_front());
     CHECK(test, rows_family(&record, 3, &garden));
     CHECK_EQ_U64(test, twin_send(&record), ENDPOINTS_ACCEPTED);
-    CHECK(test, rows_family(&record, 30, &garden));
+    CHECK(test, rows_family(&record, ENDPOINTS_FAMILIES_MAX, &garden));
     CHECK_EQ_U64(test, twin_send(&record), ENDPOINTS_NAME_TAKEN);
-    CHECK(test, rows_family(&record, 30, &shed));
+    CHECK(test, rows_family(&record, ENDPOINTS_FAMILIES_MAX, &shed));
     CHECK_EQ_U64(test, twin_send(&record), ENDPOINTS_FULL);
 }
 
