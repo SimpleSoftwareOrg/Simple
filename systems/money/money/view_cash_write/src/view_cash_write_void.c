@@ -21,7 +21,7 @@ static void view_cash_write_put_already_voided(rows *builder, const view_cash_wr
 
 static void view_cash_write_put_lies_before(rows *builder, const view_cash_write_subject *subject) {
     uint32_t entry = subject->answered->subject;
-    uint32_t number = view_cash_write_first_count_after_entry(subject, entry);
+    uint32_t number = view_cash_write_entry_next_count(subject, entry);
     const money_ledger_shared_count *count = money_ledger_shared_count_of(subject->ledger, number);
     rows_literal(builder, "Refused: entry ");
     rows_unsigned(builder, VIEW_CASH_WRITE_KEY_NUMBER, entry);

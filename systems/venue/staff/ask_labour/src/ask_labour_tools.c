@@ -66,7 +66,7 @@ void ask_labour_set_contract(const ask_labour_run *run) {
     ask_labour_contract_checks(run, &args, &merged);
     if (ask_labour_refused(run) || ask_labour_overlap_refused(run, &merged)) return;
     put = ask_labour_request_of(run, &merged);
-    ask_labour_emit_staff_contracts_put(run->out, &put);
+    ask_labour_emit_contract(run->out, &put);
 }
 
 void ask_labour_set_role(const ask_labour_run *run) {
@@ -80,7 +80,7 @@ void ask_labour_set_role(const ask_labour_run *run) {
     if (ask_labour_refused(run) || chosen != ARGS_GIVEN) return;
     put.call = *run->call;
     put.role = choice.choice;
-    ask_labour_emit_staff_contracts_put_role(run->out, &put);
+    ask_labour_emit_role(run->out, &put);
 }
 
 void ask_labour_export(const ask_labour_run *run) {

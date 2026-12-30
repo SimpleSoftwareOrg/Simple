@@ -85,7 +85,7 @@ static void reservations_ask_send_book(const reservations_ask_run *run, const re
     reservations_book request = {.call = *run->call};
     unsigned char *tail;
     if (!reservations_ask_fill_book(&request, booking)) return;
-    tail = reservations_ask_emit_reservations_book(run->out, &request, (uint32_t)request.name_bytes + request.phone_bytes +
+    tail = reservations_ask_emit_book(run->out, &request, (uint32_t)request.name_bytes + request.phone_bytes +
                                                                            request.email_bytes + request.notes_bytes);
     if (tail == NULL) return;
     for (size_t index = 0; index < RESERVATIONS_ASK_BOOK_TEXTS; index++) {

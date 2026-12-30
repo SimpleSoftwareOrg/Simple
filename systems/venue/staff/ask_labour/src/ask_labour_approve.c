@@ -78,7 +78,7 @@ static void ask_labour_send_approve(const ask_labour_run *run, int32_t month, co
                              .minutes = print->minutes, .row_count = (uint16_t)rows->count,
                              .late = today >= month ? 1u : 0u};
     uint32_t bytes = rows->count * ROW_BYTES;
-    unsigned char *tail = ask_labour_emit_staff_contracts_approve(run->out, &request, bytes);
+    unsigned char *tail = ask_labour_emit_approve(run->out, &request, bytes);
     if (tail == NULL) return;
     if (bytes > 0u) memcpy(tail, rows->rows, bytes);
     ev_commit(run->out);

@@ -84,7 +84,7 @@ static void reservations_ask_send_update(const reservations_ask_run *run, const 
     unsigned char *tail = NULL;
     memcpy(request.reservation, identity, RESERVATIONS_ID_BYTES);
     if (!reservations_ask_fill_update(&request, changed)) return;
-    tail = reservations_ask_emit_reservations_update(run->out, &request, request.notes_bytes);
+    tail = reservations_ask_emit_update(run->out, &request, request.notes_bytes);
     if (tail == NULL) return;
     if (request.notes_bytes > 0u) memcpy(tail, changed->notes.ptr, request.notes_bytes);
     ev_commit(run->out);
@@ -121,7 +121,7 @@ void reservations_ask_cancel(const reservations_ask_run *run) {
         return;
     }
     if (!core_narrow_u16(reason.len, &request.reason_bytes)) return;
-    tail = reservations_ask_emit_reservations_cancel(run->out, &request, request.reason_bytes);
+    tail = reservations_ask_emit_cancel(run->out, &request, request.reason_bytes);
     if (tail == NULL) return;
     memcpy(tail, reason.ptr, request.reason_bytes);
     ev_commit(run->out);
@@ -135,5 +135,5 @@ void reservations_ask_reinstate(const reservations_ask_run *run) {
         reservations_ask_refuse(run);
         return;
     }
-    reservations_ask_emit_reservations_reinstate(run->out, &request);
+    reservations_ask_emit_reinstate(run->out, &request);
 }

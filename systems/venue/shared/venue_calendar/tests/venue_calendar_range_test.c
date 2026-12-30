@@ -25,8 +25,8 @@ static void direct_text(uint16_t kind, unsigned number, uint32_t bytes, uint32_t
     ev_bytes tail = {.bytes = text, .len = present};
     memset(text, 'x', sizeof text);
     calendar_bench_id(event.event_id, number);
-    if (kind == CALENDAR_EVENT_NAMED) venue_calendar_calendar_on_event_named(bench_calendar_to_change(), &head, &event, tail);
-    else venue_calendar_calendar_on_event_slugged(bench_calendar_to_change(), &head, &event, tail);
+    if (kind == CALENDAR_EVENT_NAMED) venue_calendar_calendar_on_named(bench_calendar_to_change(), &head, &event, tail);
+    else venue_calendar_calendar_on_slugged(bench_calendar_to_change(), &head, &event, tail);
 }
 
 static void direct_brand(uint8_t brand, uint8_t name_bytes, uint8_t url_bytes, uint32_t present) {
@@ -45,7 +45,7 @@ static void direct_series(unsigned number, uint32_t bytes, uint32_t present) {
     ev_bytes tail = {.bytes = text, .len = present};
     memset(text, 'x', sizeof text);
     venue_calendar_bench_series_id(event.series_id, number);
-    venue_calendar_calendar_on_series_set(bench_calendar_to_change(), &head, &event, tail);
+    venue_calendar_calendar_on_series(bench_calendar_to_change(), &head, &event, tail);
 }
 
 static void t_event_text_of_57_bytes_is_counted_not_stored(ctest_t *test) {
