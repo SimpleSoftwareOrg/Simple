@@ -207,6 +207,7 @@ void world_advance(world *place, uint64_t milliseconds) {
 }
 
 void world_let_stop(world *place) {
-    if (place->held_stop != 0u) testfit_sure(boxsim_stop(&place->boxes, place->held_stop));
+    const bool stands = place->held_stop != 0u && boxsim_state_of(&place->boxes, place->held_stop) != BOXSIM_GONE;
+    if (stands) testfit_sure(boxsim_stop(&place->boxes, place->held_stop));
     place->held_stop = 0;
 }
