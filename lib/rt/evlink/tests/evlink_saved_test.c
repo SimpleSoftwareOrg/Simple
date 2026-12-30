@@ -228,6 +228,20 @@ static void t_what_a_newer_program_wrote_is_kept(ctest_t *test) {
     CHECK_EQ_MEM(test, g_body_one, body_one, g_body_two, body_two);
 }
 
+static void t_a_way_back_to_a_program_without_a_system_is_saved(ctest_t *test) {
+    const evplan *pair = kit_plan(1, &evlink_pair_application);
+    CHECK(test, link_kit_start());
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, pair), EVLINK_OK);
+    CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_NOTE, 1), RAWFILE_OK);
+    CHECK_EQ_U64(test, evlink_kit_open(&g_host, kit_plan(0, &evlink_after_application)), EVLINK_OK);
+    CHECK_EQ_U64(test, kit_emit(&g_host, ALPHA, ALPHA_NOTE, 1), RAWFILE_OK);
+    (void)fold_save_load(test, pair, UINT64_MAX);
+    CHECK_EQ_U64(test, evlink_future_systems(&g_loaded), 1);
+    CHECK(test, evlink_saved_same(&g_folded, &g_loaded));
+    CHECK_EQ_U64(test, evlink_begin(&g_loaded), EVLINK_OK);
+    CHECK_EQ_U64(test, evlink_pending(&g_loaded, BETA), 2);
+}
+
 static void t_an_unsafe_route_stays_unsafe(ctest_t *test) {
     const evplan *pair = kit_plan(1, &evlink_pair_application);
     CHECK(test, link_kit_start());
@@ -257,5 +271,6 @@ CTEST_SUITE("evlink_saved",
             {"a_loaded_value_has_every_field", t_a_loaded_value_has_every_field},
             {"a_second_value_beside_a_running_host_is_a_fold", t_a_second_value_beside_a_running_host_is_a_fold},
             {"what_a_newer_program_wrote_is_kept", t_what_a_newer_program_wrote_is_kept},
+            {"a_way_back_to_a_program_without_a_system_is_saved", t_a_way_back_to_a_program_without_a_system_is_saved},
             {"an_unsafe_route_stays_unsafe", t_an_unsafe_route_stays_unsafe},
             {"import_marks_are_kept", t_import_marks_are_kept})

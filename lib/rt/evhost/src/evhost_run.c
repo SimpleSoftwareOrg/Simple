@@ -104,6 +104,7 @@ static evhost_rc take_turn(evhost_group *group, uint16_t system, bool *took) {
     if (result != EVHOST_OK) return result;
     if (answer != LINK_LATER) return take_ready(group, system, answer == LINK_READY ? &delivery : NULL, took);
     group->full = true;
+    group->host->searching = true;
     return EVHOST_OK;
 }
 
@@ -193,7 +194,9 @@ static evhost_rc find_ready(evhost *host, bool *ready, bool *later) {
     evhost_rc result = evhost_read_space(host);
     if (result == EVHOST_OK) result = search_links(host, ready, later);
     if (result == EVHOST_OK) result = any_ready(host, ready);
-    if (result != EVHOST_OK || *later) return result;
+    if (result != EVHOST_OK) return result;
+    host->searching = *later;
+    if (*later) return EVHOST_OK;
     if (host->config.wait_kind_count > 0 && evhost_waits_due(host)) *ready = true;
     return EVHOST_OK;
 }

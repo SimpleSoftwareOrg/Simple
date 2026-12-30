@@ -18,6 +18,7 @@ evhost_rc evhost_write_open_group(evhost *host, evhost_report *report) {
     report->file = committed;
     if (committed != RAWFILE_OK) return evhost_file_failure(committed);
     host->open = true;
+    host->searching = true;
     return EVHOST_OK;
 }
 

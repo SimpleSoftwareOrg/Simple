@@ -122,10 +122,32 @@ static void t_a_long_search_leaves_room_for_answers(ctest_t *test) {
     uint32_t answers = 0;
     CHECK(test, far_behind());
     CHECK_EQ_I64(test, kit_ask(1, ACT_QUIET), EVHOST_OK);
-    while (answers < ANSWERS_MOST && evhost_run(&kit_host, &ran) == EVHOST_OK && ran.steps == 0) answers++;
-    CHECK(test, answers >= 1 && answers < ANSWERS_MOST);
+    while (answers < ANSWERS_MOST && evhost_run(&kit_host, &ran) == EVHOST_OK && ran.steps == 0) {
+        CHECK(test, evhost_searching(&kit_host));
+        answers++;
+    }
+    CHECK(test, answers <= evhost_search_runs(evhost_synced_end(&kit_host)));
+    CHECK(test, answers >= 1);
     CHECK_EQ_U64(test, ran.steps, 1);
+    CHECK(test, !evhost_searching(&kit_host));
     CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
+}
+
+static void t_the_host_says_whether_a_search_is_open(ctest_t *test) {
+    kit_reset();
+    CHECK(test, !evhost_searching(NULL) && !evhost_searching(&kit_host));
+    CHECK_EQ_I64(test, kit_open_app(&pair_application), EVHOST_OK);
+    CHECK(test, evhost_searching(&kit_host));
+    CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_IDLE);
+    CHECK(test, !evhost_searching(&kit_host));
+    CHECK_EQ_I64(test, kit_ask(1, ACT_QUIET), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, evhost_run_within(&kit_host, NULL, ONE_RECORD), EVHOST_OK);
+    CHECK(test, evhost_searching(&kit_host));
+    CHECK_EQ_I64(test, kit_drain(NULL), EVHOST_IDLE);
+    CHECK(test, !evhost_searching(&kit_host));
+    evhost_close(&kit_host);
+    CHECK(test, !evhost_searching(&kit_host));
 }
 
 static void t_a_start_searches_nothing_old(ctest_t *test) {
@@ -141,4 +163,5 @@ static void t_a_start_searches_nothing_old(ctest_t *test) {
 
 CTEST_SUITE("evhost_search", {"a_search_in_turns_changes_no_step", t_a_search_in_turns_changes_no_step},
             {"a_long_search_leaves_room_for_answers", t_a_long_search_leaves_room_for_answers},
+            {"the_host_says_whether_a_search_is_open", t_the_host_says_whether_a_search_is_open},
             {"a_start_searches_nothing_old", t_a_start_searches_nothing_old})

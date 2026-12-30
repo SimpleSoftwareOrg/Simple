@@ -157,6 +157,10 @@ dropped. Then one group:
   The other systems then read what the group wrote sooner than after a full group, so steps of different systems can stand in
   another order in the file. Each system takes the same records in the same order. At
   `evhost_close` the last groups are written without a budget.
+- **Is a search open?** `evhost_searching(host)` is true from the open until a run has looked through every link, and again after a run that
+  had to stop a search. A program that takes over asks it before it says that it is ready, a program that hands over before it closes.
+  A caller that bounds its number of runs counts only runs with a step; `evhost_search_runs(bytes)` is the most runs without
+  one that a file of this size can need.
 - **Readiness.** A system is ready when its link has a routed record or its inbox holds an entry that makes a group
   by itself; an entry of a kind marked "may wait" does not, until it is due (next section).
 - **Order.** Systems take turns in index order, starting after the system that took the last step (system 0 after

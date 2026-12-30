@@ -220,6 +220,7 @@ typedef struct evhost {
     bool starting;
     bool flushing;
     bool stopping;
+    bool searching;
     evhost_waits waits[EV_MAX_SYSTEMS];
     evhost_skipped skipped_kinds[EVHOST_MAX_SKIPPED_KINDS];
     uint16_t skipped_kind_count;
@@ -258,6 +259,8 @@ void evhost_close(evhost *host);
 __attribute__((warn_unused_result)) bool evhost_is_open(const evhost *host);
 __attribute__((warn_unused_result)) bool evhost_has_input(const evhost *host);
 __attribute__((warn_unused_result)) uint64_t evhost_starts(const evhost *host);
+__attribute__((warn_unused_result)) bool evhost_searching(const evhost *host);
+__attribute__((warn_unused_result)) uint64_t evhost_search_runs(uint64_t file_bytes);
 __attribute__((warn_unused_result)) uint64_t evhost_next_seq(const evhost *host, uint16_t system);
 __attribute__((warn_unused_result)) uint64_t evhost_synced_end(const evhost *host);
 __attribute__((warn_unused_result)) uint16_t evhost_selector(const evhost *host, uint16_t system, const char *name);
