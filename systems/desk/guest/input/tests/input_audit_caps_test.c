@@ -11,12 +11,12 @@ static void input_audit_caps_refused_unchanged(ctest_t *test, uint16_t reason, u
 }
 
 static void input_audit_caps_actions_at_value_and_one_past(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_set_frame(1280, 800), EVTEST_OK);
     CHECK_EQ_I64(test, bench_set_seed(13), EVTEST_OK);
     CHECK_EQ_I64(test, bench_set_caps(2, 5, 5), EVTEST_OK);
     CHECK_EQ_I64(test, bench_start_run(1, 10), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, input_bench_outputs(), 0);
     CHECK_EQ_I64(test, bench_click(100, 100, 1, 0), EVTEST_OK);
     CHECK(test, bench_drain_sent(NULL));
     CHECK_EQ_I64(test, bench_move(200, 200, 10), EVTEST_OK);
@@ -30,7 +30,7 @@ static void input_audit_caps_actions_at_value_and_one_past(ctest_t *test) {
 }
 
 static void input_audit_caps_actions_zero_refuses_first(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_set_frame(1280, 800), EVTEST_OK);
     CHECK_EQ_I64(test, bench_set_caps(0, 5, 5), EVTEST_OK);
     memcpy(&audit_saved, bench_state(), sizeof audit_saved);
@@ -39,12 +39,12 @@ static void input_audit_caps_actions_zero_refuses_first(ctest_t *test) {
 }
 
 static void input_audit_caps_runs_at_value_and_one_past(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_set_frame(1280, 800), EVTEST_OK);
     CHECK_EQ_I64(test, bench_set_caps(100, 2, 5), EVTEST_OK);
     CHECK_EQ_I64(test, bench_start_run(1, 10), EVTEST_OK);
     CHECK_EQ_I64(test, bench_start_run(2, 10), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, input_bench_outputs(), 0);
     CHECK_EQ_U64(test, bench_state()->runs_today, 2);
     CHECK_EQ_I64(test, bench_start_run(3, 10), EVTEST_OK);
     CHECK(test, input_audit_single_refused(10, 2));
@@ -54,7 +54,7 @@ static void input_audit_caps_runs_at_value_and_one_past(ctest_t *test) {
 }
 
 static void input_audit_caps_runs_block_intents_until_next_day(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_set_frame(1280, 800), EVTEST_OK);
     CHECK_EQ_I64(test, bench_set_caps(100, 1, 5), EVTEST_OK);
     CHECK_EQ_I64(test, bench_start_run(1, 10), EVTEST_OK);
@@ -63,9 +63,9 @@ static void input_audit_caps_runs_block_intents_until_next_day(ctest_t *test) {
     memcpy(&audit_saved, bench_state(), sizeof audit_saved);
     CHECK_EQ_I64(test, bench_click(100, 100, 1, 0), EVTEST_OK);
     input_audit_caps_refused_unchanged(test, 10, 1);
-    bench_set_time(bench_base_time_us + bench_day_us);
+    input_bench_set_time(bench_base_time_us + bench_day_us);
     CHECK_EQ_I64(test, bench_start_run(2, 10), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, input_bench_outputs(), 0);
     CHECK_EQ_U64(test, bench_state()->runs_today, 1);
     CHECK_EQ_U64(test, bench_state()->run_blocked, 0);
     CHECK_EQ_I64(test, bench_click(100, 100, 1, 0), EVTEST_OK);
@@ -74,7 +74,7 @@ static void input_audit_caps_runs_block_intents_until_next_day(ctest_t *test) {
 }
 
 static void input_audit_caps_runs_lowered_refuses_intents(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_set_frame(1280, 800), EVTEST_OK);
     CHECK_EQ_I64(test, bench_start_run(1, 10), EVTEST_OK);
     CHECK_EQ_I64(test, bench_start_run(2, 10), EVTEST_OK);
@@ -89,7 +89,7 @@ static void input_audit_caps_runs_lowered_refuses_intents(ctest_t *test) {
 }
 
 static void input_audit_caps_submits_at_value_and_one_past(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_set_frame(1280, 800), EVTEST_OK);
     CHECK_EQ_I64(test, bench_set_seed(13), EVTEST_OK);
     CHECK_EQ_I64(test, bench_set_caps(10, 5, 2), EVTEST_OK);
@@ -113,7 +113,7 @@ static void input_audit_caps_submits_at_value_and_one_past(ctest_t *test) {
 }
 
 static void input_audit_caps_key_submit_counts_against_submits(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_set_frame(1280, 800), EVTEST_OK);
     CHECK_EQ_I64(test, bench_set_seed(13), EVTEST_OK);
     CHECK_EQ_I64(test, bench_set_caps(10, 5, 1), EVTEST_OK);
@@ -130,7 +130,7 @@ static void input_audit_caps_key_submit_counts_against_submits(ctest_t *test) {
 }
 
 static void input_audit_caps_sites_at_value_and_one_past(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_set_frame(1280, 800), EVTEST_OK);
     CHECK_EQ_I64(test, bench_set_seed(13), EVTEST_OK);
     CHECK_EQ_I64(test, bench_set_caps(100, 10, 5), EVTEST_OK);

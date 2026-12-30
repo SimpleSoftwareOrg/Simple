@@ -24,11 +24,11 @@ static void input_audit_driver_expect_cleared(ctest_t *test) {
 
 static void input_audit_driver_failure_mid_click_clears_pending(ctest_t *test) {
     uint64_t active_req;
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_set_frame(1280, 800), EVTEST_OK);
     CHECK_EQ_I64(test, bench_set_seed(11), EVTEST_OK);
     CHECK_EQ_I64(test, bench_click(900, 600, 1, 0), EVTEST_OK);
-    CHECK_EQ_I64(test, bench_sent(bench_last_req_id()), EVTEST_OK);
+    CHECK_EQ_I64(test, input_bench_sent(bench_last_req_id()), EVTEST_OK);
     CHECK_EQ_U64(test, bench_state()->active_kind, INPUT_ACTIVE_CLICK);
     active_req = bench_last_req_id();
     CHECK_EQ_I64(test, bench_failed(active_req, 55), EVTEST_OK);
@@ -41,10 +41,10 @@ static void input_audit_driver_failure_mid_click_clears_pending(ctest_t *test) {
 
 static void input_audit_driver_failure_mid_type_clears_pending(ctest_t *test) {
     uint64_t active_req;
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_set_seed(11), EVTEST_OK);
     CHECK_EQ_I64(test, bench_type((const unsigned char *)"ab", 2), EVTEST_OK);
-    CHECK_EQ_I64(test, bench_sent(bench_last_req_id()), EVTEST_OK);
+    CHECK_EQ_I64(test, input_bench_sent(bench_last_req_id()), EVTEST_OK);
     CHECK_EQ_U64(test, bench_state()->active_kind, INPUT_ACTIVE_TYPE);
     active_req = bench_last_req_id();
     CHECK_EQ_I64(test, bench_failed(active_req, 77), EVTEST_OK);
@@ -57,10 +57,10 @@ static void input_audit_driver_failure_mid_type_clears_pending(ctest_t *test) {
 
 static void input_audit_driver_failure_mid_key_clears_pending(ctest_t *test) {
     uint64_t active_req;
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_set_seed(11), EVTEST_OK);
     CHECK_EQ_I64(test, bench_key(GUEST_KEY_TAB, 1, 0, 0), EVTEST_OK);
-    CHECK_EQ_I64(test, bench_sent(bench_last_req_id()), EVTEST_OK);
+    CHECK_EQ_I64(test, input_bench_sent(bench_last_req_id()), EVTEST_OK);
     CHECK_EQ_U64(test, bench_state()->active_kind, INPUT_ACTIVE_KEY);
     active_req = bench_last_req_id();
     CHECK_EQ_I64(test, bench_failed(active_req, 88), EVTEST_OK);
@@ -77,10 +77,10 @@ static void input_audit_driver_failure_mid_blob_clears_pending(ctest_t *test) {
     event.blob_hash[0] = 1u;
     event.length = 3;
     event.key_events = 4;
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_set_seed(11), EVTEST_OK);
     CHECK_EQ_I64(test, input_audit_blob_type(&event), EVTEST_OK);
-    CHECK_EQ_I64(test, bench_sent(bench_last_req_id()), EVTEST_OK);
+    CHECK_EQ_I64(test, input_bench_sent(bench_last_req_id()), EVTEST_OK);
     CHECK_EQ_U64(test, bench_state()->active_kind, INPUT_ACTIVE_BLOB_TYPE);
     active_req = bench_last_req_id();
     CHECK_EQ_I64(test, bench_failed(active_req, 44), EVTEST_OK);
@@ -93,7 +93,7 @@ static void input_audit_driver_failure_mid_blob_clears_pending(ctest_t *test) {
 
 static void input_audit_driver_stale_after_failure_is_dropped(ctest_t *test) {
     uint64_t active_req;
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_set_frame(1280, 800), EVTEST_OK);
     CHECK_EQ_I64(test, bench_set_seed(11), EVTEST_OK);
     CHECK_EQ_I64(test, bench_click(900, 600, 1, 0), EVTEST_OK);
@@ -101,34 +101,34 @@ static void input_audit_driver_stale_after_failure_is_dropped(ctest_t *test) {
     CHECK_EQ_I64(test, bench_failed(active_req, 55), EVTEST_OK);
     CHECK(test, input_audit_single_refused(8, 55));
     memcpy(&audit_saved, bench_state(), sizeof audit_saved);
-    CHECK_EQ_I64(test, bench_sent(active_req), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_I64(test, input_bench_sent(active_req), EVTEST_OK);
+    CHECK_EQ_U64(test, input_bench_outputs(), 0);
     CHECK(test, input_audit_state_equals(&audit_saved));
     CHECK_EQ_I64(test, bench_failed(active_req, 66), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, input_bench_outputs(), 0);
     CHECK(test, input_audit_state_equals(&audit_saved));
 }
 
 static void input_audit_driver_wrong_request_while_active_dropped(ctest_t *test) {
     uint64_t wrong_req;
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_set_frame(1280, 800), EVTEST_OK);
     CHECK_EQ_I64(test, bench_set_seed(11), EVTEST_OK);
     CHECK_EQ_I64(test, bench_click(900, 600, 1, 0), EVTEST_OK);
     memcpy(&audit_saved, bench_state(), sizeof audit_saved);
     wrong_req = bench_last_req_id() + UINT64_C(1000);
-    CHECK_EQ_I64(test, bench_sent(wrong_req), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_I64(test, input_bench_sent(wrong_req), EVTEST_OK);
+    CHECK_EQ_U64(test, input_bench_outputs(), 0);
     CHECK(test, input_audit_state_equals(&audit_saved));
     CHECK_EQ_I64(test, bench_failed(wrong_req, 99), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_outputs(), 0);
+    CHECK_EQ_U64(test, input_bench_outputs(), 0);
     CHECK(test, input_audit_state_equals(&audit_saved));
     CHECK_EQ_U64(test, bench_state()->active_kind, INPUT_ACTIVE_CLICK);
 }
 
 static void input_audit_driver_failure_detail_saturates(ctest_t *test) {
     uint64_t active_req;
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_set_frame(1280, 800), EVTEST_OK);
     CHECK_EQ_I64(test, bench_set_seed(11), EVTEST_OK);
     CHECK_EQ_I64(test, bench_click(900, 600, 1, 0), EVTEST_OK);
