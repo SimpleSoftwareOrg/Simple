@@ -24,14 +24,16 @@ static json_err_t run(core_str_t in, const json_limits_t *lim, const json_value_
     }
     *root = SENTINEL;
     *off = OFF_MARK;
-    return json_parse(&g_a, in, lim, root, off);
+    return json_parse(&g_a, in, lim, (json_output_t){root, off});
 }
 
-static void expect_err(ctest_t *t, core_str_t in, const json_limits_t *lim, json_err_t code, size_t at) {
+typedef struct { json_err_t code; size_t at; } err_want_t;
+
+static void expect_err(ctest_t *t, core_str_t in, const json_limits_t *lim, err_want_t want) {
     const json_value_t *root;
     size_t off;
-    CHECK_EQ_I64(t, run(in, lim, &root, &off), code);
-    CHECK_EQ_U64(t, off, at);
+    CHECK_EQ_I64(t, run(in, lim, &root, &off), want.code);
+    CHECK_EQ_U64(t, off, want.at);
     CHECK(t, root == NULL);
 }
 
@@ -48,17 +50,17 @@ static core_str_t cut_of(const char *full, size_t full_len, size_t cut) {
 
 static void t_truncated_sequence_after_the_input(ctest_t *t) {
     /* the bytes behind the cut would complete the sequence; they must not count */
-    expect_err(t, cut_of("\"\xc3\xa9\"", 4, 2), NULL, JSON_E_UTF8, 1);
-    expect_err(t, cut_of("\"ab\xc3\xa9\"", 6, 4), NULL, JSON_E_UTF8, 3);
-    expect_err(t, cut_of("\"\xe2\x82\xac\"", 5, 3), NULL, JSON_E_UTF8, 1);
-    expect_err(t, cut_of("\"\xe2\x82\xac\"", 5, 2), NULL, JSON_E_UTF8, 1);
-    expect_err(t, cut_of("\"ab\xe2\x82\xac\"", 7, 5), NULL, JSON_E_UTF8, 3);
-    expect_err(t, cut_of("\"\xf0\x9f\x98\x80\"", 6, 4), NULL, JSON_E_UTF8, 1);
-    expect_err(t, cut_of("\"\xf0\x9f\x98\x80\"", 6, 3), NULL, JSON_E_UTF8, 1);
-    expect_err(t, cut_of("\"\xf0\x9f\x98\x80\"", 6, 2), NULL, JSON_E_UTF8, 1);
-    expect_err(t, cut_of("[\"abc\xf0\x9f\x98\x80\"", 10, 8), NULL, JSON_E_UTF8, 5);
-    expect_err(t, cut_of("{\"\xc3\xa9\":1}", 8, 3), NULL, JSON_E_UTF8, 2);
-    expect_err(t, cut_of("{\"k\":\"\xc3\xa9\"}", 10, 7), NULL, JSON_E_UTF8, 6);
+    expect_err(t, cut_of("\"\xc3\xa9\"", 4, 2), NULL, (err_want_t){JSON_E_UTF8, 1});
+    expect_err(t, cut_of("\"ab\xc3\xa9\"", 6, 4), NULL, (err_want_t){JSON_E_UTF8, 3});
+    expect_err(t, cut_of("\"\xe2\x82\xac\"", 5, 3), NULL, (err_want_t){JSON_E_UTF8, 1});
+    expect_err(t, cut_of("\"\xe2\x82\xac\"", 5, 2), NULL, (err_want_t){JSON_E_UTF8, 1});
+    expect_err(t, cut_of("\"ab\xe2\x82\xac\"", 7, 5), NULL, (err_want_t){JSON_E_UTF8, 3});
+    expect_err(t, cut_of("\"\xf0\x9f\x98\x80\"", 6, 4), NULL, (err_want_t){JSON_E_UTF8, 1});
+    expect_err(t, cut_of("\"\xf0\x9f\x98\x80\"", 6, 3), NULL, (err_want_t){JSON_E_UTF8, 1});
+    expect_err(t, cut_of("\"\xf0\x9f\x98\x80\"", 6, 2), NULL, (err_want_t){JSON_E_UTF8, 1});
+    expect_err(t, cut_of("[\"abc\xf0\x9f\x98\x80\"", 10, 8), NULL, (err_want_t){JSON_E_UTF8, 5});
+    expect_err(t, cut_of("{\"\xc3\xa9\":1}", 8, 3), NULL, (err_want_t){JSON_E_UTF8, 2});
+    expect_err(t, cut_of("{\"k\":\"\xc3\xa9\"}", 10, 7), NULL, (err_want_t){JSON_E_UTF8, 6});
 }
 
 static void str_case(ctest_t *t, core_str_t in, bool ok) {
@@ -92,15 +94,15 @@ static void t_later_continuation_bytes(ctest_t *t) {
 static void t_high_surrogate_then_bad_escape(ctest_t *t) {
     /* a high surrogate whose following \u escape is not a valid low surrogate escape is an error at the
      * high one's backslash, even when the following escape is malformed or cut short */
-    expect_err(t, LIT("\"\\ud83d\\uZZZZ\""), NULL, JSON_E_UTF8, 1);
-    expect_err(t, LIT("\"\\ud83d\\u12G4\""), NULL, JSON_E_UTF8, 1);
-    expect_err(t, LIT("\"\\ud83d\\ude0g\""), NULL, JSON_E_UTF8, 1);
-    expect_err(t, LIT("\"\\ud83d\\uDE0\""), NULL, JSON_E_UTF8, 1);
-    expect_err(t, LIT("\"\\ud83d\\u12\""), NULL, JSON_E_UTF8, 1);
-    expect_err(t, LIT("\"\\ud83d\\u\""), NULL, JSON_E_UTF8, 1);
-    expect_err(t, LIT("\"ab\\udbff\\uzzzz\""), NULL, JSON_E_UTF8, 3);
-    expect_err(t, LIT("\"\\ud83d\\ude00\\ud83d\\uzzzz\""), NULL, JSON_E_UTF8, 13);
-    expect_err(t, LIT("{\"\\ud83d\\uZZZZ\":1}"), NULL, JSON_E_UTF8, 2);
+    expect_err(t, LIT("\"\\ud83d\\uZZZZ\""), NULL, (err_want_t){JSON_E_UTF8, 1});
+    expect_err(t, LIT("\"\\ud83d\\u12G4\""), NULL, (err_want_t){JSON_E_UTF8, 1});
+    expect_err(t, LIT("\"\\ud83d\\ude0g\""), NULL, (err_want_t){JSON_E_UTF8, 1});
+    expect_err(t, LIT("\"\\ud83d\\uDE0\""), NULL, (err_want_t){JSON_E_UTF8, 1});
+    expect_err(t, LIT("\"\\ud83d\\u12\""), NULL, (err_want_t){JSON_E_UTF8, 1});
+    expect_err(t, LIT("\"\\ud83d\\u\""), NULL, (err_want_t){JSON_E_UTF8, 1});
+    expect_err(t, LIT("\"ab\\udbff\\uzzzz\""), NULL, (err_want_t){JSON_E_UTF8, 3});
+    expect_err(t, LIT("\"\\ud83d\\ude00\\ud83d\\uzzzz\""), NULL, (err_want_t){JSON_E_UTF8, 13});
+    expect_err(t, LIT("{\"\\ud83d\\uZZZZ\":1}"), NULL, (err_want_t){JSON_E_UTF8, 2});
 }
 
 static void expect_str(ctest_t *t, core_str_t in, core_str_t want) {
@@ -117,30 +119,30 @@ static void t_high_surrogate_then_no_low_escape(ctest_t *t) {
     /* a high surrogate escape must be followed IMMEDIATELY by a backslash, a `u` and four hex digits of a low
      * surrogate: a backslash and another letter, or a `u` without the backslash, is the lone-high error at the
      * high one's backslash, even when the bytes behind that pair are the digits of a valid low surrogate */
-    expect_err(t, LIT("\"\\uD83D\\xDE00\""), NULL, JSON_E_UTF8, 1);
-    expect_err(t, LIT("\"\\uD83DxuDE00\""), NULL, JSON_E_UTF8, 1);
-    expect_err(t, LIT("\"\\uD83D\\XDE00\""), NULL, JSON_E_UTF8, 1);
-    expect_err(t, LIT("\"\\uD83D\\UDE00\""), NULL, JSON_E_UTF8, 1);
-    expect_err(t, LIT("\"\\uD83D\\nDE00\""), NULL, JSON_E_UTF8, 1);
-    expect_err(t, LIT("\"\\uD83D\\\\DE00\""), NULL, JSON_E_UTF8, 1);
-    expect_err(t, LIT("\"\\uD83D\\/DE00\""), NULL, JSON_E_UTF8, 1);
-    expect_err(t, LIT("\"\\uD83D\\\"DE00\""), NULL, JSON_E_UTF8, 1);
-    expect_err(t, LIT("\"\\uD83D\\\\uDE00\""), NULL, JSON_E_UTF8, 1);
-    expect_err(t, LIT("\"\\uD83D uDE00\""), NULL, JSON_E_UTF8, 1);
-    expect_err(t, LIT("\"\\uD83DuDE00\""), NULL, JSON_E_UTF8, 1);
-    expect_err(t, LIT("\"\\uD83D\\uDBFF\""), NULL, JSON_E_UTF8, 1);
-    expect_err(t, LIT("\"\\uD83D\\u0041\""), NULL, JSON_E_UTF8, 1);
-    expect_err(t, LIT("\"\\uD83D\""), NULL, JSON_E_UTF8, 1);
-    expect_err(t, LIT("\"\\uD83D"), NULL, JSON_E_UTF8, 1);
-    expect_err(t, LIT("\"ab\\uD83D\\xDE00\""), NULL, JSON_E_UTF8, 3);
-    expect_err(t, LIT("\"ab\\uD83DxuDE00\""), NULL, JSON_E_UTF8, 3);
-    expect_err(t, LIT("[\"\\uD83D\\xDE00\"]"), NULL, JSON_E_UTF8, 2);
-    expect_err(t, LIT("{\"\\uD83D\\xDE00\":1}"), NULL, JSON_E_UTF8, 2);
-    expect_err(t, LIT("{\"\\uD83DxuDE00\":1}"), NULL, JSON_E_UTF8, 2);
-    expect_err(t, LIT("{\"k\":\"\\uD83DxuDE00\"}"), NULL, JSON_E_UTF8, 6);
-    expect_err(t, LIT("\"\\ud83d\\xde00\""), NULL, JSON_E_UTF8, 1);
-    expect_err(t, LIT("\"\\udbff\\xdfff\""), NULL, JSON_E_UTF8, 1);
-    expect_err(t, LIT("\"\\ud800xudc00\""), NULL, JSON_E_UTF8, 1);
+    expect_err(t, LIT("\"\\uD83D\\xDE00\""), NULL, (err_want_t){JSON_E_UTF8, 1});
+    expect_err(t, LIT("\"\\uD83DxuDE00\""), NULL, (err_want_t){JSON_E_UTF8, 1});
+    expect_err(t, LIT("\"\\uD83D\\XDE00\""), NULL, (err_want_t){JSON_E_UTF8, 1});
+    expect_err(t, LIT("\"\\uD83D\\UDE00\""), NULL, (err_want_t){JSON_E_UTF8, 1});
+    expect_err(t, LIT("\"\\uD83D\\nDE00\""), NULL, (err_want_t){JSON_E_UTF8, 1});
+    expect_err(t, LIT("\"\\uD83D\\\\DE00\""), NULL, (err_want_t){JSON_E_UTF8, 1});
+    expect_err(t, LIT("\"\\uD83D\\/DE00\""), NULL, (err_want_t){JSON_E_UTF8, 1});
+    expect_err(t, LIT("\"\\uD83D\\\"DE00\""), NULL, (err_want_t){JSON_E_UTF8, 1});
+    expect_err(t, LIT("\"\\uD83D\\\\uDE00\""), NULL, (err_want_t){JSON_E_UTF8, 1});
+    expect_err(t, LIT("\"\\uD83D uDE00\""), NULL, (err_want_t){JSON_E_UTF8, 1});
+    expect_err(t, LIT("\"\\uD83DuDE00\""), NULL, (err_want_t){JSON_E_UTF8, 1});
+    expect_err(t, LIT("\"\\uD83D\\uDBFF\""), NULL, (err_want_t){JSON_E_UTF8, 1});
+    expect_err(t, LIT("\"\\uD83D\\u0041\""), NULL, (err_want_t){JSON_E_UTF8, 1});
+    expect_err(t, LIT("\"\\uD83D\""), NULL, (err_want_t){JSON_E_UTF8, 1});
+    expect_err(t, LIT("\"\\uD83D"), NULL, (err_want_t){JSON_E_UTF8, 1});
+    expect_err(t, LIT("\"ab\\uD83D\\xDE00\""), NULL, (err_want_t){JSON_E_UTF8, 3});
+    expect_err(t, LIT("\"ab\\uD83DxuDE00\""), NULL, (err_want_t){JSON_E_UTF8, 3});
+    expect_err(t, LIT("[\"\\uD83D\\xDE00\"]"), NULL, (err_want_t){JSON_E_UTF8, 2});
+    expect_err(t, LIT("{\"\\uD83D\\xDE00\":1}"), NULL, (err_want_t){JSON_E_UTF8, 2});
+    expect_err(t, LIT("{\"\\uD83DxuDE00\":1}"), NULL, (err_want_t){JSON_E_UTF8, 2});
+    expect_err(t, LIT("{\"k\":\"\\uD83DxuDE00\"}"), NULL, (err_want_t){JSON_E_UTF8, 6});
+    expect_err(t, LIT("\"\\ud83d\\xde00\""), NULL, (err_want_t){JSON_E_UTF8, 1});
+    expect_err(t, LIT("\"\\udbff\\xdfff\""), NULL, (err_want_t){JSON_E_UTF8, 1});
+    expect_err(t, LIT("\"\\ud800xudc00\""), NULL, (err_want_t){JSON_E_UTF8, 1});
 }
 
 static void t_high_surrogate_then_low_escape(ctest_t *t) {
@@ -153,8 +155,8 @@ static void t_high_surrogate_then_low_escape(ctest_t *t) {
     expect_str(t, LIT("\"a\\uD83D\\uDE00b\""), LIT("a\xf0\x9f\x98\x80" "b"));
     expect_str(t, LIT("\"\\uD83D\\uDE00\\uD83D\\uDE00\""), LIT("\xf0\x9f\x98\x80\xf0\x9f\x98\x80"));
     /* a lone low surrogate, or a low then a high, is the error at the first backslash */
-    expect_err(t, LIT("\"\\uDE00\""), NULL, JSON_E_UTF8, 1);
-    expect_err(t, LIT("\"\\uDE00\\uD83D\""), NULL, JSON_E_UTF8, 1);
+    expect_err(t, LIT("\"\\uDE00\""), NULL, (err_want_t){JSON_E_UTF8, 1});
+    expect_err(t, LIT("\"\\uDE00\\uD83D\""), NULL, (err_want_t){JSON_E_UTF8, 1});
 }
 
 /* ---- writer ---- */

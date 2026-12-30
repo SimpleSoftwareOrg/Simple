@@ -90,7 +90,7 @@ static bool request_built(const mcpwrap_server *server, const mcpwrap_reply *rep
     const json_value_t *identity = NULL;
     json_writer_t writer;
     json_type_t kind = JSON_NONE;
-    if (json_parse(out->arena, reply->id_text, NULL, &identity, NULL) != JSON_OK || !json_w_init(&writer, out->args)) {
+    if (json_parse(out->arena, reply->id_text, NULL, (json_output_t){&identity, NULL}) != JSON_OK || !json_w_init(&writer, out->args)) {
         return false;
     }
     kind = json_type(identity);

@@ -176,7 +176,7 @@ static void check_verdict(ctest_t *t, core_str_t in) {
         g_bad++;
         return;
     }
-    e = json_parse(&g_a, in, NULL, &root, &off);
+    e = json_parse(&g_a, in, NULL, (json_output_t){&root, &off});
     if (e == JSON_OK) {
         (void)snprintf(want, sizeof want, "END@%zu", in.len);
     } else {

@@ -161,7 +161,7 @@ static bool signs_parsed(screenframe_signs *signs, core_str_t file, core_arena_t
         .max_depth = SIGNS_DEPTH, .max_input = SCREENFRAME_SIGNS_BYTES_MAX, .max_string = SIGNS_NAME_BYTES, .max_elements = SIGNS_VALUES};
     const json_value_t *root = NULL;
     uint64_t version = 0;
-    if (json_parse(arena, file, &limits, &root, NULL) != JSON_OK) return false;
+    if (json_parse(arena, file, &limits, (json_output_t){&root, NULL}) != JSON_OK) return false;
     if (!signs_number(signs_get(root, "version"), UINT64_MAX, &version) || version != SCREENFRAME_SIGNS_VERSION) return false;
     return signs_without_drawing(signs, root) && signs_faces(signs, signs_get(root, "faces"));
 }

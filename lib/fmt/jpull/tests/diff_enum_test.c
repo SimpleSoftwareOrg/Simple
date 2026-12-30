@@ -320,7 +320,7 @@ static bool differs(core_str_t in, diff_lim_t lim, err_buf_t msg) {
     json_err_t e;
     scan(in, lim.jp, &r);
     if (!core_arena_init(&g_a, g_mem, sizeof g_mem)) return true;
-    e = json_parse(&g_a, in, lim.jd, &root, &off);
+    e = json_parse(&g_a, in, lim.jd, (json_output_t){&root, &off});
     if (verdict_differs(&r, e, off, msg)) return true;
     if (e != JSON_OK) return false;
     walk(root);

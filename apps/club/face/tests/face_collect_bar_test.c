@@ -31,7 +31,7 @@ static bool bar_collect(face_day_ask ask, const char *arguments) {
     face_day_from from = {.context = bar_stage, .state = face_day_stage_state, .scratch = &bar_scratch};
     core_arena_t arena;
     if (!core_arena_init(&arena, bar_arena, sizeof bar_arena)) return false;
-    if (json_parse(&arena, core_str_from_cstr(arguments), NULL, &ask.arguments, NULL) != JSON_OK) return false;
+    if (json_parse(&arena, core_str_from_cstr(arguments), NULL, (json_output_t){&ask.arguments, NULL}) != JSON_OK) return false;
     if (ask.rows == 0) ask.rows = BAR_ROWS;
     bar_answer = (face_day_answer){.place = bar_place, .capacity = bar_capacity};
     return face_collect_day(&from, &ask, &bar_answer);

@@ -252,7 +252,7 @@ void said_take_line(said_work *work, core_str_t line) {
     size_t bad = 0;
     core_arena_t arena;
     if (line.len == 0u) return;
-    if (!core_arena_init(&arena, work->arena, sizeof work->arena) || json_parse(&arena, line, NULL, &root, &bad) != JSON_OK) {
+    if (!core_arena_init(&arena, work->arena, sizeof work->arena) || json_parse(&arena, line, NULL, (json_output_t){&root, &bad}) != JSON_OK) {
         said_lose_line(work);
         return;
     }

@@ -13,7 +13,7 @@ static uint8_t fields_read_images(ctest_t *test, const char *text, uint8_t *coun
     size_t offset = 0;
     uint8_t reason = 0;
     CHECK(test, core_arena_init(&arena, fields_memory, sizeof fields_memory));
-    CHECK_EQ_U64(test, json_parse(&arena, core_str_from_cstr(text), NULL, &root, &offset), JSON_OK);
+    CHECK_EQ_U64(test, json_parse(&arena, core_str_from_cstr(text), NULL, (json_output_t){&root, &offset}), JSON_OK);
     CHECK_EQ_U64(test, posting_fields_parse_images(root, fields_images, count, &reason), reason == 0);
     return reason;
 }

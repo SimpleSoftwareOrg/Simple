@@ -112,10 +112,15 @@ typedef struct json_limits_t {
 /* {64, 8 MiB, 1 MiB, 1048576}. */
 __attribute__((warn_unused_result)) json_limits_t json_limits_default(void);
 
-/* Parse `in` into `*root` (non-NULL), allocating from `a`. `lim == NULL` means json_limits_default().
- * `err_offset` may be NULL. See the error rules above. */
-__attribute__((warn_unused_result)) json_err_t json_parse(core_arena_t *a, core_str_t in, const json_limits_t *lim, const json_value_t **root,
-                                                          size_t *err_offset);
+typedef struct json_output_t {
+    const json_value_t **root;
+    size_t *err_offset;
+} json_output_t;
+
+/* Parse `in` into `*output.root` (non-NULL), allocating from `a`. `lim == NULL` means json_limits_default().
+ * `output.err_offset` may be NULL. See the error rules above. */
+__attribute__((warn_unused_result)) json_err_t json_parse(core_arena_t *a, core_str_t in, const json_limits_t *lim,
+                                                          json_output_t output);
 
 /* ---- Access. Every accessor tolerates NULL and the wrong type (returns NONE / NULL / false / 0 / {NULL,0})
  * and then leaves its out-parameter untouched. ---- */

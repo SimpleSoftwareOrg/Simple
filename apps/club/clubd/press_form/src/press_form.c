@@ -67,7 +67,7 @@ static bool form_open_room(press_form_desk *desk, press_form_looking *looking, c
 
 static bool form_read_args(press_form_looking *looking) {
     press_form_room *room = looking->room;
-    return json_parse(&room->arena, core_buf_str(&room->args), NULL, &looking->args, NULL) == JSON_OK;
+    return json_parse(&room->arena, core_buf_str(&room->args), NULL, (json_output_t){&looking->args, NULL}) == JSON_OK;
 }
 
 static bool form_takes(const pressfields *fields, uint8_t filled) {
@@ -99,7 +99,8 @@ static pressfields_rc form_read(press_form_looking *looking, const front_press_n
     press_form_room *room = looking->room;
     pressfields_given given = {.thing = press->thing, .seen = press->seen};
     if (!press_form_describe(name, &room->fields, &room->arena) || form_label_unwanted(&room->fields, press)) return PRESSFIELDS_STRANGE;
-    if (press->form == PRESSBODY_FILLED && json_parse(&room->arena, press->fields, NULL, &given.fields, NULL) != JSON_OK) return PRESSFIELDS_STRANGE;
+    if (press->form == PRESSBODY_FILLED &&
+        json_parse(&room->arena, press->fields, NULL, (json_output_t){&given.fields, NULL}) != JSON_OK) return PRESSFIELDS_STRANGE;
     pressfields_rc found = pressfields_read(&room->fields, &given, &room->args, &room->faults);
     if (found != PRESSFIELDS_READ) return found;
     return form_read_args(looking) ? PRESSFIELDS_READ : PRESSFIELDS_STRANGE;

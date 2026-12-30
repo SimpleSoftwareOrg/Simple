@@ -24,7 +24,7 @@ static json_err_t run(core_str_t in, const json_limits_t *lim, const json_value_
     }
     *root = SENTINEL;
     *off = OFF_MARK;
-    return json_parse(&g_a, in, lim, root, off);
+    return json_parse(&g_a, in, lim, (json_output_t){root, off});
 }
 
 
@@ -63,11 +63,13 @@ static size_t nest_objects(size_t d) {
     return n;
 }
 
-static void expect_err(ctest_t *t, core_str_t in, const json_limits_t *l, json_err_t code, size_t at) {
+typedef struct { json_err_t code; size_t at; } err_want_t;
+
+static void expect_err(ctest_t *t, core_str_t in, const json_limits_t *l, err_want_t want) {
     const json_value_t *root;
     size_t off;
-    CHECK_EQ_I64(t, run(in, l, &root, &off), code);
-    CHECK_EQ_U64(t, off, at);
+    CHECK_EQ_I64(t, run(in, l, &root, &off), want.code);
+    CHECK_EQ_U64(t, off, want.at);
     CHECK(t, root == NULL);
     CHECK_EQ_U64(t, core_arena_used(&g_a), 0);
 }
@@ -104,7 +106,7 @@ static void depth_sweep(ctest_t *t, size_t (*build)(size_t), size_t unit) {
                 CHECK_EQ_I64(t, run((core_str_t){g_text, n}, &l, &root, &off), JSON_OK);
                 CHECK_EQ_U64(t, chain_depth(root), d);
             } else {
-                expect_err(t, (core_str_t){g_text, n}, &l, JSON_E_DEPTH, max * unit);
+                expect_err(t, (core_str_t){g_text, n}, &l, (err_want_t){JSON_E_DEPTH, max * unit});
             }
         }
     }
@@ -119,13 +121,13 @@ static void t_depth_mixed_containers(ctest_t *t) {
     json_limits_t l = lim_depth(4);
     expect_ok(t, doc, &l);
     l = lim_depth(3);
-    expect_err(t, doc, &l, JSON_E_DEPTH, 7);
+    expect_err(t, doc, &l, (err_want_t){JSON_E_DEPTH, 7});
     l = lim_depth(2);
-    expect_err(t, doc, &l, JSON_E_DEPTH, 6);
+    expect_err(t, doc, &l, (err_want_t){JSON_E_DEPTH, 6});
     l = lim_depth(1);
-    expect_err(t, doc, &l, JSON_E_DEPTH, 1);
+    expect_err(t, doc, &l, (err_want_t){JSON_E_DEPTH, 1});
     l = lim_depth(0);
-    expect_err(t, doc, &l, JSON_E_DEPTH, 0);
+    expect_err(t, doc, &l, (err_want_t){JSON_E_DEPTH, 0});
 }
 
 static void t_depth_is_open_containers_not_total(ctest_t *t) {
@@ -137,36 +139,36 @@ static void t_depth_is_open_containers_not_total(ctest_t *t) {
     l = lim_depth(3);
     expect_ok(t, LIT("[[[1]],[[1]],[[1]]]"), &l);
     l = lim_depth(2);
-    expect_err(t, LIT("[[[1]],[[1]]]"), &l, JSON_E_DEPTH, 2);
-    expect_err(t, LIT("[[1],[[2]]]"), &l, JSON_E_DEPTH, 6);
+    expect_err(t, LIT("[[[1]],[[1]]]"), &l, (err_want_t){JSON_E_DEPTH, 2});
+    expect_err(t, LIT("[[1],[[2]]]"), &l, (err_want_t){JSON_E_DEPTH, 6});
     l = lim_depth(1);
     expect_ok(t, LIT("[1,2,3]"), &l);
     expect_ok(t, LIT("{\"a\":1,\"b\":2}"), &l);
-    expect_err(t, LIT("[[1],[2]]"), &l, JSON_E_DEPTH, 1);
-    expect_err(t, LIT("[1,[2]]"), &l, JSON_E_DEPTH, 3);
-    expect_err(t, LIT("{\"a\":[1]}"), &l, JSON_E_DEPTH, 5);
+    expect_err(t, LIT("[[1],[2]]"), &l, (err_want_t){JSON_E_DEPTH, 1});
+    expect_err(t, LIT("[1,[2]]"), &l, (err_want_t){JSON_E_DEPTH, 3});
+    expect_err(t, LIT("{\"a\":[1]}"), &l, (err_want_t){JSON_E_DEPTH, 5});
 }
 
 static void t_depth_checked_before_the_rest_is_read(ctest_t *t) {
     json_limits_t l = lim_depth(2);
-    expect_err(t, LIT("[[["), &l, JSON_E_DEPTH, 2);
-    expect_err(t, LIT("[[[[[[[[[["), &l, JSON_E_DEPTH, 2);
-    expect_err(t, LIT("[[[ garbage"), &l, JSON_E_DEPTH, 2);
-    expect_err(t, LIT("[[ garbage"), &l, JSON_E_SYNTAX, 3);   /* control: within the limit, the syntax error shows */
-    expect_err(t, LIT("{\"a\":{\"a\":{"), &l, JSON_E_DEPTH, 10);
+    expect_err(t, LIT("[[["), &l, (err_want_t){JSON_E_DEPTH, 2});
+    expect_err(t, LIT("[[[[[[[[[["), &l, (err_want_t){JSON_E_DEPTH, 2});
+    expect_err(t, LIT("[[[ garbage"), &l, (err_want_t){JSON_E_DEPTH, 2});
+    expect_err(t, LIT("[[ garbage"), &l, (err_want_t){JSON_E_SYNTAX, 3});
+    expect_err(t, LIT("{\"a\":{\"a\":{"), &l, (err_want_t){JSON_E_DEPTH, 10});
 }
 
 static void t_depth_default_is_64(ctest_t *t) {
     size_t n = nest_arrays(64);
     expect_ok(t, (core_str_t){g_text, n}, NULL);
     n = nest_arrays(65);
-    expect_err(t, (core_str_t){g_text, n}, NULL, JSON_E_DEPTH, 64);
+    expect_err(t, (core_str_t){g_text, n}, NULL, (err_want_t){JSON_E_DEPTH, 64});
     n = nest_objects(64);
     expect_ok(t, (core_str_t){g_text, n}, NULL);
     n = nest_objects(65);
-    expect_err(t, (core_str_t){g_text, n}, NULL, JSON_E_DEPTH, 320);
+    expect_err(t, (core_str_t){g_text, n}, NULL, (err_want_t){JSON_E_DEPTH, 320});
     memset(g_text, '[', 5000);
-    expect_err(t, (core_str_t){g_text, 5000}, NULL, JSON_E_DEPTH, 64);
+    expect_err(t, (core_str_t){g_text, 5000}, NULL, (err_want_t){JSON_E_DEPTH, 64});
 }
 
 static void t_depth_zero_allows_scalars_only(ctest_t *t) {
@@ -175,26 +177,26 @@ static void t_depth_zero_allows_scalars_only(ctest_t *t) {
     expect_ok(t, LIT(" \"s\" "), &l);
     expect_ok(t, LIT("null"), &l);
     expect_ok(t, LIT("true"), &l);
-    expect_err(t, LIT("[]"), &l, JSON_E_DEPTH, 0);
-    expect_err(t, LIT("{}"), &l, JSON_E_DEPTH, 0);
-    expect_err(t, LIT("  []"), &l, JSON_E_DEPTH, 2);
+    expect_err(t, LIT("[]"), &l, (err_want_t){JSON_E_DEPTH, 0});
+    expect_err(t, LIT("{}"), &l, (err_want_t){JSON_E_DEPTH, 0});
+    expect_err(t, LIT("  []"), &l, (err_want_t){JSON_E_DEPTH, 2});
 }
 
 static void t_invalid_limits(ctest_t *t) {
     json_limits_t l = json_limits_default();
     l.max_depth = 65;
-    expect_err(t, LIT("1"), &l, JSON_E_LIMIT, 0);
-    expect_err(t, LIT("["), &l, JSON_E_LIMIT, 0);
-    expect_err(t, LIT(""), &l, JSON_E_LIMIT, 0);
+    expect_err(t, LIT("1"), &l, (err_want_t){JSON_E_LIMIT, 0});
+    expect_err(t, LIT("["), &l, (err_want_t){JSON_E_LIMIT, 0});
+    expect_err(t, LIT(""), &l, (err_want_t){JSON_E_LIMIT, 0});
     l.max_depth = SIZE_MAX;
-    expect_err(t, LIT("1"), &l, JSON_E_LIMIT, 0);
+    expect_err(t, LIT("1"), &l, (err_want_t){JSON_E_LIMIT, 0});
     l.max_depth = 64;
     expect_ok(t, LIT("1"), &l);   /* control */
     l.max_input = JSON_MAX_INPUT + 1;
-    expect_err(t, LIT("1"), &l, JSON_E_LIMIT, 0);
-    expect_err(t, LIT("@"), &l, JSON_E_LIMIT, 0);
+    expect_err(t, LIT("1"), &l, (err_want_t){JSON_E_LIMIT, 0});
+    expect_err(t, LIT("@"), &l, (err_want_t){JSON_E_LIMIT, 0});
     l.max_input = SIZE_MAX;
-    expect_err(t, LIT("1"), &l, JSON_E_LIMIT, 0);
+    expect_err(t, LIT("1"), &l, (err_want_t){JSON_E_LIMIT, 0});
     l.max_input = JSON_MAX_INPUT;
     expect_ok(t, LIT("1"), &l);   /* control */
 }
@@ -204,31 +206,31 @@ static void t_input_size_boundaries(ctest_t *t) {
     l.max_input = 5;
     expect_ok(t, LIT("[1,2]"), &l);
     expect_ok(t, LIT("  [] "), &l);
-    expect_err(t, LIT("[1,2] "), &l, JSON_E_LIMIT, 5);
-    expect_err(t, LIT("[1, 2]"), &l, JSON_E_LIMIT, 5);
-    expect_err(t, LIT("[1,2]  "), &l, JSON_E_LIMIT, 5);
+    expect_err(t, LIT("[1,2] "), &l, (err_want_t){JSON_E_LIMIT, 5});
+    expect_err(t, LIT("[1, 2]"), &l, (err_want_t){JSON_E_LIMIT, 5});
+    expect_err(t, LIT("[1,2]  "), &l, (err_want_t){JSON_E_LIMIT, 5});
     l.max_input = 4;
-    expect_err(t, LIT("[1,2]"), &l, JSON_E_LIMIT, 4);
+    expect_err(t, LIT("[1,2]"), &l, (err_want_t){JSON_E_LIMIT, 4});
     expect_ok(t, LIT("[12]"), &l);
     l.max_input = 1;
     expect_ok(t, LIT("7"), &l);
-    expect_err(t, LIT("77"), &l, JSON_E_LIMIT, 1);
+    expect_err(t, LIT("77"), &l, (err_want_t){JSON_E_LIMIT, 1});
     l.max_input = 0;
-    expect_err(t, LIT("7"), &l, JSON_E_LIMIT, 0);
-    expect_err(t, LIT(""), &l, JSON_E_SYNTAX, 0);   /* nothing exceeds the limit; empty input is a syntax error */
+    expect_err(t, LIT("7"), &l, (err_want_t){JSON_E_LIMIT, 0});
+    expect_err(t, LIT(""), &l, (err_want_t){JSON_E_SYNTAX, 0});
 }
 
 static void t_input_size_wins_over_other_errors(ctest_t *t) {
     json_limits_t l = json_limits_default();
     l.max_input = 3;
-    expect_err(t, LIT("@@@@@"), &l, JSON_E_LIMIT, 3);
-    expect_err(t, LIT("[[[[[["), &l, JSON_E_LIMIT, 3);
-    expect_err(t, LIT("\"\xff\xff\xff\""), &l, JSON_E_LIMIT, 3);
-    expect_err(t, LIT("[1,]"), &l, JSON_E_LIMIT, 3);
+    expect_err(t, LIT("@@@@@"), &l, (err_want_t){JSON_E_LIMIT, 3});
+    expect_err(t, LIT("[[[[[["), &l, (err_want_t){JSON_E_LIMIT, 3});
+    expect_err(t, LIT("\"\xff\xff\xff\""), &l, (err_want_t){JSON_E_LIMIT, 3});
+    expect_err(t, LIT("[1,]"), &l, (err_want_t){JSON_E_LIMIT, 3});
     l.max_depth = 1;
-    expect_err(t, LIT("[[[["), &l, JSON_E_LIMIT, 3);
-    expect_err(t, LIT("[[["), &l, JSON_E_DEPTH, 1);   /* control: exactly at the size limit, the depth error shows */
-    expect_err(t, LIT("@@@"), &l, JSON_E_SYNTAX, 0);
+    expect_err(t, LIT("[[[["), &l, (err_want_t){JSON_E_LIMIT, 3});
+    expect_err(t, LIT("[[["), &l, (err_want_t){JSON_E_DEPTH, 1});
+    expect_err(t, LIT("@@@"), &l, (err_want_t){JSON_E_SYNTAX, 0});
 }
 
 static void t_input_size_at_the_hard_cap(ctest_t *t) {
@@ -238,16 +240,16 @@ static void t_input_size_at_the_hard_cap(ctest_t *t) {
     memset(g_big, ' ', sizeof g_big);
     g_big[cap - 1] = '7';
     CHECK(t, core_arena_init(&g_a, g_arena_big, sizeof g_arena_big));
-    CHECK_EQ_I64(t, json_parse(&g_a, (core_str_t){g_big, cap}, NULL, &root, &off), JSON_OK);
+    CHECK_EQ_I64(t, json_parse(&g_a, (core_str_t){g_big, cap}, NULL, (json_output_t){&root, &off}), JSON_OK);
     CHECK_EQ_I64(t, json_type(root), JSON_NUMBER);
     CHECK(t, core_arena_init(&g_a, g_arena_big, sizeof g_arena_big));
-    CHECK_EQ_I64(t, json_parse(&g_a, (core_str_t){g_big, cap + 1}, NULL, &root, &off), JSON_E_LIMIT);
+    CHECK_EQ_I64(t, json_parse(&g_a, (core_str_t){g_big, cap + 1}, NULL, (json_output_t){&root, &off}), JSON_E_LIMIT);
     CHECK_EQ_U64(t, off, cap);
     CHECK(t, root == NULL);
     memset(g_big, ' ', sizeof g_big);
-    g_big[0] = '7';   /* the same size but with the value first: still fine */
+    g_big[0] = '7';
     CHECK(t, core_arena_init(&g_a, g_arena_big, sizeof g_arena_big));
-    CHECK_EQ_I64(t, json_parse(&g_a, (core_str_t){g_big, cap}, NULL, &root, &off), JSON_OK);
+    CHECK_EQ_I64(t, json_parse(&g_a, (core_str_t){g_big, cap}, NULL, (json_output_t){&root, &off}), JSON_OK);
 }
 
 static void t_string_limit_boundaries(ctest_t *t) {
@@ -255,47 +257,47 @@ static void t_string_limit_boundaries(ctest_t *t) {
     l.max_string = 3;
     expect_ok(t, LIT("\"\""), &l);
     expect_ok(t, LIT("\"abc\""), &l);
-    expect_err(t, LIT("\"abcd\""), &l, JSON_E_LIMIT, 0);
-    expect_err(t, LIT("\"abcde\""), &l, JSON_E_LIMIT, 0);
-    expect_err(t, LIT("  \"abcd\""), &l, JSON_E_LIMIT, 2);
+    expect_err(t, LIT("\"abcd\""), &l, (err_want_t){JSON_E_LIMIT, 0});
+    expect_err(t, LIT("\"abcde\""), &l, (err_want_t){JSON_E_LIMIT, 0});
+    expect_err(t, LIT("  \"abcd\""), &l, (err_want_t){JSON_E_LIMIT, 2});
     l.max_string = 0;
     expect_ok(t, LIT("\"\""), &l);
     expect_ok(t, LIT("[\"\",\"\"]"), &l);
-    expect_err(t, LIT("\"a\""), &l, JSON_E_LIMIT, 0);
-    expect_err(t, LIT("[\"\",\"a\"]"), &l, JSON_E_LIMIT, 4);
-    expect_ok(t, LIT("[1,true,null,[],{}]"), &l);   /* only strings and keys are limited */
+    expect_err(t, LIT("\"a\""), &l, (err_want_t){JSON_E_LIMIT, 0});
+    expect_err(t, LIT("[\"\",\"a\"]"), &l, (err_want_t){JSON_E_LIMIT, 4});
+    expect_ok(t, LIT("[1,true,null,[],{}]"), &l);
 }
 
 static void t_string_limit_counts_decoded_bytes(ctest_t *t) {
     json_limits_t l = json_limits_default();
     l.max_string = 2;
-    expect_ok(t, LIT("\"\\u00e9\""), &l);            /* 6 input bytes, 2 decoded */
+    expect_ok(t, LIT("\"\\u00e9\""), &l);
     expect_ok(t, LIT("\"\xc3\xa9\""), &l);
     expect_ok(t, LIT("\"\\n\\n\""), &l);
     expect_ok(t, LIT("\"\\u0000\\u0000\""), &l);
-    expect_err(t, LIT("\"\\n\\n\\n\""), &l, JSON_E_LIMIT, 0);
-    expect_err(t, LIT("\"\\u20ac\""), &l, JSON_E_LIMIT, 0);   /* 3 bytes */
-    expect_err(t, LIT("\"\xe2\x82\xac\""), &l, JSON_E_LIMIT, 0);
+    expect_err(t, LIT("\"\\n\\n\\n\""), &l, (err_want_t){JSON_E_LIMIT, 0});
+    expect_err(t, LIT("\"\\u20ac\""), &l, (err_want_t){JSON_E_LIMIT, 0});
+    expect_err(t, LIT("\"\xe2\x82\xac\""), &l, (err_want_t){JSON_E_LIMIT, 0});
     l.max_string = 1;
     expect_ok(t, LIT("\"\\u0000\""), &l);
-    expect_err(t, LIT("\"\\u00e9\""), &l, JSON_E_LIMIT, 0);
+    expect_err(t, LIT("\"\\u00e9\""), &l, (err_want_t){JSON_E_LIMIT, 0});
     l.max_string = 4;
-    expect_ok(t, LIT("\"\\ud83d\\ude00\""), &l);   /* a surrogate pair is 4 bytes */
-    expect_err(t, LIT("\"\\ud83d\\ude00a\""), &l, JSON_E_LIMIT, 0);
+    expect_ok(t, LIT("\"\\ud83d\\ude00\""), &l);
+    expect_err(t, LIT("\"\\ud83d\\ude00a\""), &l, (err_want_t){JSON_E_LIMIT, 0});
     l.max_string = 3;
-    expect_err(t, LIT("\"\\ud83d\\ude00\""), &l, JSON_E_LIMIT, 0);
+    expect_err(t, LIT("\"\\ud83d\\ude00\""), &l, (err_want_t){JSON_E_LIMIT, 0});
 }
 
 static void t_string_limit_applies_to_keys_and_each_string(ctest_t *t) {
     json_limits_t l = json_limits_default();
     l.max_string = 3;
-    expect_ok(t, LIT("[\"abc\",\"abc\",\"abc\"]"), &l);   /* per string, not in total */
+    expect_ok(t, LIT("[\"abc\",\"abc\",\"abc\"]"), &l);
     expect_ok(t, LIT("{\"abc\":\"abc\",\"def\":\"def\"}"), &l);
-    expect_err(t, LIT("{\"abcd\":1}"), &l, JSON_E_LIMIT, 1);
-    expect_err(t, LIT("{\"ab\":\"abcd\"}"), &l, JSON_E_LIMIT, 6);
-    expect_err(t, LIT("[\"abc\",\"abcd\"]"), &l, JSON_E_LIMIT, 7);
-    expect_err(t, LIT("{\"a\":1,\"abcd\":2}"), &l, JSON_E_LIMIT, 7);
-    expect_err(t, LIT("[[\"a\"],{\"k\":[\"abcd\"]}]"), &l, JSON_E_LIMIT, 13);
+    expect_err(t, LIT("{\"abcd\":1}"), &l, (err_want_t){JSON_E_LIMIT, 1});
+    expect_err(t, LIT("{\"ab\":\"abcd\"}"), &l, (err_want_t){JSON_E_LIMIT, 6});
+    expect_err(t, LIT("[\"abc\",\"abcd\"]"), &l, (err_want_t){JSON_E_LIMIT, 7});
+    expect_err(t, LIT("{\"a\":1,\"abcd\":2}"), &l, (err_want_t){JSON_E_LIMIT, 7});
+    expect_err(t, LIT("[[\"a\"],{\"k\":[\"abcd\"]}]"), &l, (err_want_t){JSON_E_LIMIT, 13});
 }
 
 static void t_string_limit_default_is_1_mib(ctest_t *t) {
@@ -307,13 +309,13 @@ static void t_string_limit_default_is_1_mib(ctest_t *t) {
     g_big[n + 1] = '"';
     g_big[n + 2] = '"';
     CHECK(t, core_arena_init(&g_a, g_arena_big, sizeof g_arena_big));
-    CHECK_EQ_I64(t, json_parse(&g_a, (core_str_t){g_big, n + 2}, NULL, &root, &off), JSON_OK);
+    CHECK_EQ_I64(t, json_parse(&g_a, (core_str_t){g_big, n + 2}, NULL, (json_output_t){&root, &off}), JSON_OK);
     CHECK(t, json_get_str(root, &s));
     CHECK_EQ_U64(t, s.len, n);
     g_big[n + 1] = 'a';
     g_big[n + 2] = '"';
     CHECK(t, core_arena_init(&g_a, g_arena_big, sizeof g_arena_big));
-    CHECK_EQ_I64(t, json_parse(&g_a, (core_str_t){g_big, n + 3}, NULL, &root, &off), JSON_E_LIMIT);
+    CHECK_EQ_I64(t, json_parse(&g_a, (core_str_t){g_big, n + 3}, NULL, (json_output_t){&root, &off}), JSON_E_LIMIT);
     CHECK_EQ_U64(t, off, 0);
     CHECK(t, root == NULL);
 }
@@ -321,21 +323,21 @@ static void t_string_limit_default_is_1_mib(ctest_t *t) {
 static void t_element_limit_scalars_and_containers(ctest_t *t) {
     json_limits_t l = json_limits_default();
     l.max_elements = 0;
-    expect_err(t, LIT("7"), &l, JSON_E_LIMIT, 0);
-    expect_err(t, LIT("  []"), &l, JSON_E_LIMIT, 2);
+    expect_err(t, LIT("7"), &l, (err_want_t){JSON_E_LIMIT, 0});
+    expect_err(t, LIT("  []"), &l, (err_want_t){JSON_E_LIMIT, 2});
     l.max_elements = 1;
     expect_ok(t, LIT("7"), &l);
     expect_ok(t, LIT("\"s\""), &l);
     expect_ok(t, LIT("[]"), &l);
     expect_ok(t, LIT("{}"), &l);
-    expect_err(t, LIT("[1]"), &l, JSON_E_LIMIT, 1);
-    expect_err(t, LIT("[ []]"), &l, JSON_E_LIMIT, 2);
+    expect_err(t, LIT("[1]"), &l, (err_want_t){JSON_E_LIMIT, 1});
+    expect_err(t, LIT("[ []]"), &l, (err_want_t){JSON_E_LIMIT, 2});
     l.max_elements = 2;
     expect_ok(t, LIT("[1]"), &l);
-    expect_ok(t, LIT("{\"a\":1}"), &l);   /* keys are not values */
+    expect_ok(t, LIT("{\"a\":1}"), &l);
     expect_ok(t, LIT("{\"a\":[]}"), &l);
-    expect_err(t, LIT("{\"a\":[]}"), &(json_limits_t){64, JSON_MAX_INPUT, 1048576, 1}, JSON_E_LIMIT, 5);
-    expect_err(t, LIT("[1,2]"), &l, JSON_E_LIMIT, 3);
+    expect_err(t, LIT("{\"a\":[]}"), &(json_limits_t){64, JSON_MAX_INPUT, 1048576, 1}, (err_want_t){JSON_E_LIMIT, 5});
+    expect_err(t, LIT("[1,2]"), &l, (err_want_t){JSON_E_LIMIT, 3});
 }
 
 static void t_element_limit_counts_every_value(ctest_t *t) {
@@ -344,16 +346,16 @@ static void t_element_limit_counts_every_value(ctest_t *t) {
     expect_ok(t, LIT("[1,2,3]"), &l);
     expect_ok(t, LIT("[[],[],[]]"), &l);
     expect_ok(t, LIT("{\"a\":1,\"b\":2,\"c\":3}"), &l);
-    expect_err(t, LIT("[1,2,3,4]"), &l, JSON_E_LIMIT, 7);
-    expect_err(t, LIT("[[],[],[],[]]"), &l, JSON_E_LIMIT, 10);
-    expect_err(t, LIT("{\"a\":1,\"b\":2,\"c\":3,\"d\":4}"), &l, JSON_E_LIMIT, 23);
-    expect_err(t, LIT("[[1,2],[3]]"), &l, JSON_E_LIMIT, 7);
+    expect_err(t, LIT("[1,2,3,4]"), &l, (err_want_t){JSON_E_LIMIT, 7});
+    expect_err(t, LIT("[[],[],[],[]]"), &l, (err_want_t){JSON_E_LIMIT, 10});
+    expect_err(t, LIT("{\"a\":1,\"b\":2,\"c\":3,\"d\":4}"), &l, (err_want_t){JSON_E_LIMIT, 23});
+    expect_err(t, LIT("[[1,2],[3]]"), &l, (err_want_t){JSON_E_LIMIT, 7});
     l.max_elements = 3;
-    expect_err(t, LIT("[1,2,3]"), &l, JSON_E_LIMIT, 5);
+    expect_err(t, LIT("[1,2,3]"), &l, (err_want_t){JSON_E_LIMIT, 5});
     expect_ok(t, LIT("[1,2]"), &l);
     l.max_elements = 5;
     expect_ok(t, LIT("[1,2,3,4]"), &l);
-    expect_err(t, LIT("[1,2,3,4,5]"), &l, JSON_E_LIMIT, 9);
+    expect_err(t, LIT("[1,2,3,4,5]"), &l, (err_want_t){JSON_E_LIMIT, 9});
 }
 
 static void t_element_limit_with_generated_arrays(ctest_t *t) {
@@ -371,7 +373,7 @@ static void t_element_limit_with_generated_arrays(ctest_t *t) {
         if (n + 1 <= 10) {
             expect_ok(t, (core_str_t){g_text, len}, &l);
         } else {
-            expect_err(t, (core_str_t){g_text, len}, &l, JSON_E_LIMIT, 1 + 2 * 9);
+            expect_err(t, (core_str_t){g_text, len}, &l, (err_want_t){JSON_E_LIMIT, 1 + 2 * 9});
         }
     }
     {
@@ -382,46 +384,43 @@ static void t_element_limit_with_generated_arrays(ctest_t *t) {
         len = 19;
         expect_ok(t, (core_str_t){g_text, len}, &l);
         memcpy(g_text, "[0,0,0,0,0,0,0,0,0,0]", 21);
-        expect_err(t, (core_str_t){g_text, 21}, &l, JSON_E_LIMIT, 19);
+        expect_err(t, (core_str_t){g_text, 21}, &l, (err_want_t){JSON_E_LIMIT, 19});
     }
 }
-
-/* ---- out of memory ---- */
 
 static json_err_t parse_in_cap(core_str_t in, size_t cap, const json_value_t **root, size_t *off) {
-    if (!core_arena_init(&g_a, g_mem, cap)) {
-        return JSON_E_ARG;
-    }
-    return json_parse(&g_a, in, NULL, root, off);
+    if (!core_arena_init(&g_a, g_mem, cap)) return JSON_E_ARG;
+    return json_parse(&g_a, in, NULL, (json_output_t){root, off});
 }
 
-/* Finds the smallest capacity (<= 16384) that parses `in`; below it every parse is NOMEM, above it every
- * parse works; the minimum is at least `payload` (the bytes of decoded text that must be stored). */
+static void check_nomem_above(ctest_t *t, core_str_t in, size_t min) {
+    const json_value_t *root;
+    size_t off;
+    CHECK_EQ_I64(t, parse_in_cap(in, min, &root, &off), JSON_OK);
+    CHECK(t, core_arena_used(&g_a) <= min);
+    CHECK_EQ_I64(t, parse_in_cap(in, min + 1, &root, &off), JSON_OK);
+    CHECK_EQ_I64(t, parse_in_cap(in, min + 1000, &root, &off), JSON_OK);
+    CHECK_EQ_I64(t, parse_in_cap(in, 16384, &root, &off), JSON_OK);
+}
+
+static void check_nomem_fail(ctest_t *t, core_str_t in, size_t cap) {
+    const json_value_t *root;
+    size_t off;
+    CHECK_EQ_I64(t, parse_in_cap(in, cap, &root, &off), JSON_E_NOMEM);
+    CHECK(t, root == NULL && off <= in.len && core_arena_used(&g_a) == 0);
+}
+
 static void nomem_sweep(ctest_t *t, core_str_t in, size_t payload) {
     const json_value_t *root;
     size_t off, cap, min = SIZE_MAX;
     for (cap = 0; cap <= 16384 && min == SIZE_MAX; cap++) {
         root = SENTINEL;
         off = OFF_MARK;
-        if (parse_in_cap(in, cap, &root, &off) == JSON_OK) {
-            min = cap;
-        } else {
-            CHECK_EQ_I64(t, parse_in_cap(in, cap, &root, &off), JSON_E_NOMEM);
-            CHECK(t, root == NULL);
-            CHECK(t, off <= in.len);
-            CHECK_EQ_U64(t, core_arena_used(&g_a), 0);
-        }
+        if (parse_in_cap(in, cap, &root, &off) == JSON_OK) min = cap;
+        else check_nomem_fail(t, in, cap);
     }
-    CHECK(t, min != SIZE_MAX);
-    CHECK(t, min >= payload);
-    CHECK(t, min < 4096);
-    if (min != SIZE_MAX) {
-        CHECK_EQ_I64(t, parse_in_cap(in, min, &root, &off), JSON_OK);
-        CHECK(t, core_arena_used(&g_a) <= min);
-        CHECK_EQ_I64(t, parse_in_cap(in, min + 1, &root, &off), JSON_OK);
-        CHECK_EQ_I64(t, parse_in_cap(in, min + 1000, &root, &off), JSON_OK);
-        CHECK_EQ_I64(t, parse_in_cap(in, 16384, &root, &off), JSON_OK);
-    }
+    CHECK(t, min != SIZE_MAX && min >= payload && min < 4096);
+    if (min != SIZE_MAX) check_nomem_above(t, in, min);
 }
 
 static void t_nomem_sweeps(ctest_t *t) {
@@ -439,10 +438,10 @@ static void t_nomem_degenerate_arenas(ctest_t *t) {
     size_t off = OFF_MARK;
     core_arena_t zero = {0};
     CHECK(t, core_arena_init(&g_a, NULL, 0));
-    CHECK_EQ_I64(t, json_parse(&g_a, LIT("1"), NULL, &r, &off), JSON_E_NOMEM);
+    CHECK_EQ_I64(t, json_parse(&g_a, LIT("1"), NULL, (json_output_t){&r, &off}), JSON_E_NOMEM);
     CHECK(t, r == NULL);
     r = SENTINEL;
-    CHECK_EQ_I64(t, json_parse(&zero, LIT("null"), NULL, &r, &off), JSON_E_NOMEM);
+    CHECK_EQ_I64(t, json_parse(&zero, LIT("null"), NULL, (json_output_t){&r, &off}), JSON_E_NOMEM);
     CHECK(t, r == NULL);
     CHECK(t, off <= 4);
 }
@@ -463,12 +462,12 @@ static void t_nomem_restores_arena_and_allows_reuse(ctest_t *t) {
     CHECK(t, pre != NULL);
     mark = core_arena_used(&g_a);
     CHECK_EQ_U64(t, mark, 7);
-    CHECK_EQ_I64(t, json_parse(&g_a, (core_str_t){text, n}, NULL, &r, &off), JSON_E_NOMEM);
+    CHECK_EQ_I64(t, json_parse(&g_a, (core_str_t){text, n}, NULL, (json_output_t){&r, &off}), JSON_E_NOMEM);
     CHECK(t, r == NULL);
     CHECK_EQ_U64(t, core_arena_used(&g_a), mark);
-    CHECK_EQ_I64(t, json_parse(&g_a, LIT("[1]"), NULL, &r, &off), JSON_OK);
+    CHECK_EQ_I64(t, json_parse(&g_a, LIT("[1]"), NULL, (json_output_t){&r, &off}), JSON_OK);
     CHECK_EQ_U64(t, json_len(r), 1);
-    CHECK_EQ_I64(t, json_parse(&g_a, (core_str_t){text, n}, NULL, &r, &off), JSON_E_NOMEM);
+    CHECK_EQ_I64(t, json_parse(&g_a, (core_str_t){text, n}, NULL, (json_output_t){&r, &off}), JSON_E_NOMEM);
 }
 
 CTEST_SUITE("limits",

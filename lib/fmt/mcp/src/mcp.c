@@ -29,7 +29,7 @@ static bool refuse(core_buf_t *body, mcp_out_t *out) {
 static bool arena_exhausted_by(core_arena_t *scratch, core_str_t body) {
     const json_value_t *root = NULL;
     json_limits_t lim = json_limits_default();
-    return json_parse(scratch, body, &lim, &root, NULL) == JSON_E_NOMEM;
+    return json_parse(scratch, body, &lim, (json_output_t){&root, NULL}) == JSON_E_NOMEM;
 }
 
 static bool request_parsed(mcpi_call_t *c) {

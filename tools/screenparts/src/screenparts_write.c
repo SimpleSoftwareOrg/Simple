@@ -2,7 +2,7 @@
 
 static const json_value_t *write_read(const screenparts_job *job, core_arena_t *arena, core_str_t text, const char *name) {
     const json_value_t *root = NULL;
-    if (json_parse(arena, text, NULL, &root, NULL) == JSON_OK && json_type(root) == JSON_OBJECT) return root;
+    if (json_parse(arena, text, NULL, (json_output_t){&root, NULL}) == JSON_OK && json_type(root) == JSON_OBJECT) return root;
     screenparts_fail(job, core_str_from_cstr(name), (core_str_t){0}, "is no JSON object, or is too long");
     return NULL;
 }

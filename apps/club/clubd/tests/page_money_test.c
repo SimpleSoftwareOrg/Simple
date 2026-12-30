@@ -235,7 +235,7 @@ static bool money_december(uint32_t local_s, bool owner, face_day_answer *answer
     if (!eutime_day_from_text(core_str_from_cstr("2027-01-01"), &first_of_january)) return false;
     ask.now_utc = eutime_local_to_utc(first_of_january, (int32_t)local_s, MONEY_SALES_SHARED_UTC_OFFSET_S);
     if (!core_arena_init(&arena, room, sizeof room)) return false;
-    if (json_parse(&arena, core_str_from_cstr("{\"month\":\"2026-12\"}"), NULL, &ask.arguments, NULL) != JSON_OK) return false;
+    if (json_parse(&arena, core_str_from_cstr("{\"month\":\"2026-12\"}"), NULL, (json_output_t){&ask.arguments, NULL}) != JSON_OK) return false;
     return face_collect_day(&from, &ask, answer);
 }
 

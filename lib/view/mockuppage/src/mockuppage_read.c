@@ -35,7 +35,7 @@ static const json_value_t *read_context(const a2ui_action_t *action, core_str_t 
     if (!action->has_context || action->context.offset > line.len || action->context.len > line.len - action->context.offset) return NULL;
     text = (core_str_t){.ptr = line.ptr + action->context.offset, .len = action->context.len};
     if (!core_arena_init(&arena, room->bytes, sizeof room->bytes)) return NULL;
-    return json_parse(&arena, text, &limits, &root, NULL) == JSON_OK ? root : NULL;
+    return json_parse(&arena, text, &limits, (json_output_t){&root, NULL}) == JSON_OK ? root : NULL;
 }
 
 static bool read_word(const json_value_t *context, const char *key, core_str_t *word) {

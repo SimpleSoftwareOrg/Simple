@@ -75,7 +75,7 @@ jsonrpc_rc_t jsonrpc_parse(core_arena_t *scratch, core_str_t body, jsonrpc_req_t
     }
     id_clear(&out->id);
     method_and_params_clear(out);
-    if (scratch == NULL || json_parse(scratch, body, &lim, &root, NULL) != JSON_OK) {
+    if (scratch == NULL || json_parse(scratch, body, &lim, (json_output_t){&root, NULL}) != JSON_OK) {
         return JSONRPC_PARSE_ERROR;
     }
     if (json_type(root) != JSON_OBJECT) {

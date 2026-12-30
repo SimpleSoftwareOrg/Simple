@@ -175,7 +175,7 @@ static void t_a_post_without_a_text_has_no_text_field(ctest_t *test) {
     CHECK_EQ_STR(test, judge_written(core_str_from_cstr("button: none\ntext: none")), "");
     (void)core_arena_init(&arena, room, sizeof room);
     core_str_t answer = {.ptr = judge_ready.bytes, .len = judge_ready.len};
-    CHECK_EQ_I64(test, json_parse(&arena, answer, NULL, &root, NULL), JSON_OK);
+    CHECK_EQ_I64(test, json_parse(&arena, answer, NULL, (json_output_t){&root, NULL}), JSON_OK);
     CHECK_EQ_U64(test, json_len(root), 8);
     CHECK(test, json_obj_get(root, core_str_from_cstr("text")) == NULL);
     CHECK(test, json_get_str(json_at(json_obj_get(root, core_str_from_cstr("more")), 0), &first));
