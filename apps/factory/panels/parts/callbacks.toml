@@ -1,0 +1,4 @@
+[module."//apps/factory/panels/parts:parts"]
+callbacks = [
+    "parts_rows.fill",
+]

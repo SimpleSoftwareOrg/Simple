@@ -1,0 +1,6 @@
+[module."//apps/factory/disk:disk_walk"]
+callbacks = [
+    "disk_walk_sys_t.now_ms",
+    "disk_walk_sys_t.pressure",
+    "disk_walk_sys_t.rest_ms",
+]

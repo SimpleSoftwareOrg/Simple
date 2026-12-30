@@ -1,0 +1,7 @@
+[module."//apps/factory/loop/clean:clean"]
+callbacks = [
+    "loopworld_ops.clear",
+    "loopworld_ops.leave",
+    "loopworld_ops.look",
+    "loopworld_ops.real",
+]

@@ -1,0 +1,4 @@
+[module."//apps/factory/projects:projects"]
+callbacks = [
+    "projects_key.sound",
+]

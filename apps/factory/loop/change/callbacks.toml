@@ -1,0 +1,7 @@
+[module."//apps/factory/loop/change:change"]
+callbacks = [
+    "loopworld_ops.lay",
+    "loopworld_ops.make",
+    "loopworld_ops.read",
+    "loopworld_ops.run",
+]

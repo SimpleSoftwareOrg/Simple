@@ -1,0 +1,20 @@
+[module."//apps/factory/loop/work:loopstage"]
+callbacks = [
+    "ports_kfs_ops_t.free_bytes",
+    "ports_kfs_ops_t.read_all",
+    "ports_kfs_ops_t.remove",
+    "ports_kfs_ops_t.replace",
+]
+
+[module."//apps/factory/loop/work:work"]
+callbacks = [
+    "loopworld_ops.move",
+    "loopworld_ops.now_ms",
+    "loopworld_ops.open",
+    "loopworld_ops.room",
+    "ports_kfs_ops_t.list",
+    "ports_kfs_ops_t.read_at",
+    "ports_kfs_ops_t.remove",
+    "ports_kfs_ops_t.replace",
+    "ports_kfs_ops_t.truncate",
+]

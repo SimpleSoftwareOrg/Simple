@@ -1,0 +1,12 @@
+[module."//apps/factory/loop/work/desk:desk"]
+callbacks = [
+    "loopworld_ops.lay",
+    "loopworld_ops.local",
+    "loopworld_ops.move",
+    "loopworld_ops.now_ms",
+    "loopworld_ops.open",
+    "loopworld_ops.say",
+    "ports_kfs_ops_t.append_sync",
+    "ports_kfs_ops_t.list",
+    "ports_kfs_ops_t.read_all",
+]

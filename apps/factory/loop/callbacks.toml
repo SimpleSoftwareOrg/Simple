@@ -1,0 +1,19 @@
+[module."//apps/factory/loop:loopcli"]
+callbacks = [
+    "loopcli.lock",
+    "loopworld_ops.open",
+    "loopworld_ops.read",
+    "loopworld_ops.rest",
+    "loopworld_ops.say",
+    "ports_kfs_ops_t.append_sync",
+    "ports_kfs_ops_t.read_all",
+    "ports_kfs_ops_t.remove",
+    "ports_kfs_ops_t.replace",
+]
+
+[module."//apps/factory/loop:loopsys"]
+callbacks = [
+    "ports_clock_ops_t.now_ms",
+    "ports_lock_ops_t.acquire",
+    "ports_wall_ops_t.now_utc",
+]
