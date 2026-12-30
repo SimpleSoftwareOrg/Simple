@@ -16,12 +16,20 @@ root_ports root_ports_left(const root_memory *memory) {
                         .pages = pageserve_still_open(&memory->pages.server)};
 }
 
+static void close_one(const root_crew *crew, bool wanted, plis_t *listener) {
+    core_buf_t line;
+    if (!wanted || plis_close(listener) == PLIS_OK) return;
+    root_line_open(crew, &line);
+    root_line_put(&line, "a listener that nobody needs any more was closed already");
+    root_line_say(crew, &line, true);
+}
+
 static void close_apart(const root_crew *crew, root_held one, root_held other) {
     const root_world *world = crew->world;
-    if (one.media && !other.media) (void)plis_close(world->media_listener);
-    if (one.hooks && !other.hooks) (void)plis_close(world->hooks_listener);
-    if (one.keys && !other.keys) (void)plis_close(world->keys_listener);
-    if (one.pages && !other.pages) (void)plis_close(world->pages_listener);
+    close_one(crew, one.media && !other.media, world->media_listener);
+    close_one(crew, one.hooks && !other.hooks, world->hooks_listener);
+    close_one(crew, one.keys && !other.keys, world->keys_listener);
+    close_one(crew, one.pages && !other.pages, world->pages_listener);
 }
 
 void root_ports_take(const root_crew *crew, const root_ports *left) {

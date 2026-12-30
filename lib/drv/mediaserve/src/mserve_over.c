@@ -43,8 +43,9 @@ void mserve_take_over(mserve *driver, drv_open left) {
     if (driver == NULL || driver->config.host == NULL) return;
     if (driver->starts == 0) mserve_restart(driver, evhost_starts(driver->config.host));
     for (uint32_t index = 0; index < MSERVE_CONNECTIONS; index++) {
-        if ((left.fresh >> index & 1u) != 0) (void)mserve_open_slot(driver, index);
-        if ((left.answered >> index & 1u) == 0 || !mserve_open_slot(driver, index)) continue;
+        const uint32_t bit = 1u << index;
+        if (((left.fresh | left.answered) & bit) == 0 || !mserve_open_slot(driver, index)) continue;
+        if ((left.answered & bit) == 0) continue;
         driver->slots[index].phase = MSERVE_DRAINING;
         driver->slots[index].deadline_ms = mserve_later(mserve_now(driver), MSERVE_DRAIN_MS);
     }

@@ -49,8 +49,9 @@ void pageserve_take_over(pageserve *driver, drv_open left) {
     if (driver->starts == 0) pageserve_restart(driver, evhost_starts(driver->config.host));
     driver->listening = true;
     for (uint32_t index = 0; index < PAGESERVE_CONNECTIONS; index++) {
-        if ((left.fresh >> index & 1u) != 0) (void)pageserve_open_slot(driver, index);
-        if ((left.answered >> index & 1u) == 0 || !pageserve_open_slot(driver, index)) continue;
+        const uint32_t bit = 1u << index;
+        if (((left.fresh | left.answered) & bit) == 0 || !pageserve_open_slot(driver, index)) continue;
+        if ((left.answered & bit) == 0) continue;
         driver->slots[index].phase = PAGESERVE_DRAINING;
         driver->slots[index].deadline_ms = pageserve_later(pageserve_now(driver), PAGESERVE_DRAIN_MS);
     }

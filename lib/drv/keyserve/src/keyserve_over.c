@@ -48,8 +48,9 @@ void keyserve_take_over(keyserve *driver, drv_open left) {
     if (driver == NULL || driver->config.host == NULL) return;
     if (driver->starts == 0) keyserve_restart(driver, evhost_starts(driver->config.host));
     for (uint32_t index = 0; index < KEYSERVE_CONNECTIONS; index++) {
-        if ((left.fresh >> index & 1u) != 0) (void)keyserve_open_slot(driver, index);
-        if ((left.answered >> index & 1u) == 0 || !keyserve_open_slot(driver, index)) continue;
+        const uint32_t bit = 1u << index;
+        if (((left.fresh | left.answered) & bit) == 0 || !keyserve_open_slot(driver, index)) continue;
+        if ((left.answered & bit) == 0) continue;
         driver->slots[index].phase = KEYSERVE_DRAINING;
         driver->slots[index].deadline_ms = keyserve_later(keyserve_now(driver), KEYSERVE_DRAIN_MS);
     }
