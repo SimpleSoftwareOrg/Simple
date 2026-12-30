@@ -96,6 +96,8 @@ static bool settled(void *context, const rootswap_sight *sight, const rootswap_e
     book->settles++;
     book->settled_ms = sight->now_ms;
     book->outside_calls_at_settle = fx_exchanges;
+    if (book->has_no_room_aside && !simfs_fault(&fx_data_fs, &(simfs_fault_t){.kind = SIMFS_FAULT_NO_SPACE, .arg = 1})) return false;
+    if (book->names_another) book->left.digest[0] ^= 1u;
     if (book->settles_that_fail > 0) {
         book->settles_that_fail--;
         return false;

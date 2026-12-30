@@ -141,8 +141,7 @@ static void production_files(root_production *self) {
     self->timed_sys = posix_fs_sys_libc;
     self->timed_sys.fsync = fsync_timed;
     self->timed_sys.write = write_counted;
-    self->world.times = (root_times_ports){.clock = &self->clock, .folder = &self->times, .system = &posix_fs_sys_libc, .watched = &self->watched,
-                                           .program = root_file_digest(OWN_FILE, self->program)};
+    self->world.times = (root_times_ports){.clock = &self->clock, .folder = &self->times, .system = &posix_fs_sys_libc, .watched = &self->watched};
 }
 
 static bool production_init(root_production *self) {
@@ -171,4 +170,8 @@ const root_world *root_world_real(void) {
         return NULL;
     }
     return &production.world;
+}
+
+void root_world_name_program(void) {
+    production.world.times.program = root_file_digest(OWN_FILE, production.program);
 }

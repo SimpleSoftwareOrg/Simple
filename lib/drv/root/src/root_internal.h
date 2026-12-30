@@ -19,6 +19,7 @@ typedef struct root_job {
 __attribute__((warn_unused_result)) int32_t root_run(const root_world *world, root_memory *memory, const root_config *config, const root_words *words);
 
 __attribute__((warn_unused_result)) const root_world *root_world_real(void);
+void root_world_name_program(void);
 __attribute__((warn_unused_result)) int32_t root_begin(root_job *job, const root_words *words);
 __attribute__((warn_unused_result)) int32_t root_load(root_job *job);
 __attribute__((warn_unused_result)) int32_t root_access_check(root_job *job);

@@ -48,6 +48,7 @@ int32_t rootswap_main(const root_config *config, const rootswap_port *port, cons
     root_crew crew;
     int32_t code;
     if (world == NULL || plis_set_limits(world->listener, SOCK_CONNECTIONS, ROOTSWAP_BACKLOG) != PLIS_OK) return ROOT_EXIT_FAILED;
+    if (config != NULL && config->request_times) root_world_name_program();
     rootswap_one.port = *port;
     rootswap_one.words = *words;
     rootswap_watch(&rootswap_one, world);

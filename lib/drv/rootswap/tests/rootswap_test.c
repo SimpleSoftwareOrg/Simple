@@ -62,6 +62,26 @@ static void t_a_way_back_that_cannot_be_settled_ends_the_program(ctest_t *test) 
     CHECK_EQ_U64(test, fx_said_count("the answer to the order cannot be written; the program ends before anybody is answered"), 1);
 }
 
+static void t_what_cannot_be_put_aside_stays_named(ctest_t *test) {
+    root_fx_reset();
+    CHECK(test, serves());
+    swap_kit.settles_that_fail = 1;
+    swap_kit.has_no_room_aside = true;
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_EXIT_FAILED);
+    CHECK(test, swap_kit.begun && swap_kit.ends == 0 && swap_kit.settles == 1);
+    CHECK(test, fx_said_error("what the new application wrote cannot be put aside; nothing is served: "));
+}
+
+static void t_what_somebody_else_wrote_is_not_cut(ctest_t *test) {
+    root_fx_reset();
+    CHECK(test, serves());
+    swap_kit.settles_that_fail = 1;
+    swap_kit.names_another = true;
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_EXIT_FAILED);
+    CHECK(test, swap_kit.begun && swap_kit.ends == 0 && swap_kit.settles == 1 && !fx_data_has("events.raw.cut"));
+    CHECK(test, fx_said_error("nothing is cut and nothing is served: "));
+}
+
 static void t_a_place_that_cannot_be_written_changes_nothing(ctest_t *test) {
     root_fx_reset();
     CHECK(test, serves());
@@ -103,6 +123,8 @@ CTEST_SUITE("rootswap",
             {"a_call_of_one_that_gives_way_is_never_made", t_a_call_of_one_that_gives_way_is_never_made},
             {"an_exchange_that_cannot_be_settled_is_taken_back", t_an_exchange_that_cannot_be_settled_is_taken_back},
             {"a_way_back_that_cannot_be_settled_ends_the_program", t_a_way_back_that_cannot_be_settled_ends_the_program},
+            {"what_cannot_be_put_aside_stays_named", t_what_cannot_be_put_aside_stays_named},
+            {"what_somebody_else_wrote_is_not_cut", t_what_somebody_else_wrote_is_not_cut},
             {"a_place_that_cannot_be_written_changes_nothing", t_a_place_that_cannot_be_written_changes_nothing},
             {"a_place_neither_written_nor_taken_back_ends_the_program", t_a_place_neither_written_nor_taken_back_ends_the_program},
             {"an_exchange_waits_until_the_new_one_is_ready", t_an_exchange_waits_until_the_new_one_is_ready},
