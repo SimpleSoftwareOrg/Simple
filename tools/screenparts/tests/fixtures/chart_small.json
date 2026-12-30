@@ -1,0 +1,12 @@
+{
+  "catalogId": "example.chart",
+  "components": {
+    "Dots": {
+      "properties": {
+        "values": {"$ref": "#/$defs/NumberList"},
+        "labels": {"$ref": "common_types.json#/$defs/DynamicStringList"}
+      },
+      "required": ["component", "values"]
+    }
+  }
+}

@@ -983,7 +983,9 @@ jobs:
   # release-twin and reproducible, only the signing is outside, so that it never holds up clubd.
   club-app:
     needs: [release, reproducible]
-    if: github.event_name == 'merge_group'
+    # `!cancelled()` and the results by name: without a status function GitHub adds success(), which is false below any skipped job, and `promote`
+    # above `release` is skipped in every merge group (way-test.sh knows that rule for every job).
+    if: ${{ !cancelled() && github.event_name == 'merge_group' && needs.release.result == 'success' && needs.reproducible.result == 'success' }}
     runs-on: ubuntu-24.04
     concurrency:
       group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && ((endsWith(format('{0}', github.run_id), '0') || endsWith(format('{0}', github.run_id), '1') || endsWith(format('{0}', github.run_id), '2')) && 'prod-release-twin-0' || (endsWith(format('{0}', github.run_id), '3') || endsWith(format('{0}', github.run_id), '4') || endsWith(format('{0}', github.run_id), '5')) && 'prod-release-twin-1' || 'prod-release-twin-2') || 'pr-checks-1' }}
@@ -1104,6 +1106,36 @@ jobs:
           path: ${{ runner.temp }}/timings/fuzz-seconds.tsv
           retention-days: 90
           if-no-files-found: error
+
+  # Runs only when the pair was built twice alike (in a merge group `reproducible` is red without it) and nobody signed it. Outside of ci green too: it
+  # holds up no merge, and group.sh looks past it.
+  # The repository variable CI_PAIR=on, for the time when the server takes nothing but the pair, makes it red instead of a warning.
+  club-app-missing:
+    needs: [reproducible, club-app]
+    if: ${{ !cancelled() && github.event_name == 'merge_group' && needs.reproducible.result == 'success' && needs.club-app.result != 'success' }}
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && ((endsWith(format('{0}', github.run_id), '0') || endsWith(format('{0}', github.run_id), '1') || endsWith(format('{0}', github.run_id), '2')) && 'prod-release-twin-0' || (endsWith(format('{0}', github.run_id), '3') || endsWith(format('{0}', github.run_id), '4') || endsWith(format('{0}', github.run_id), '5')) && 'prod-release-twin-1' || 'prod-release-twin-2') || 'pr-checks-1' }}
+      queue: max
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/ci
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: club.so and club_host were built here, but not signed
+        env:
+          PAIR: ${{ vars.CI_PAIR }}
+          SIGNING: ${{ needs.club-app.result }}
+        run: |
+          why="this merge group built club.so and club_host, but club-app, which signs them, ended as '$SIGNING': main cannot deploy this commit as a pair"
+          echo "$why" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$PAIR" = on ]; then echo "::error::$why"; exit 1; fi
+          echo "::warning::$why"
 
   ci-green:
     name: ci green

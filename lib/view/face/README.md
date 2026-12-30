@@ -10,6 +10,7 @@ as `told` in `rows_words`, so that no view writes its own.
 | Function | Takes | Writes |
 |---|---|---|
 | `face_words_number` | a whole number | `4,310`, `−12` |
+| `face_words_decimal` | a number in units of its last decimal, at most 3 of them | `1,234.5` |
 | `face_words_money` | cents | `4,310.50 €`, `−12.00 €`, `0.05 €`: comma, point, always two digits, a space that does not break before the sign |
 | `face_words_day` | day number since 1970 | `Sat 26 Dec`; with the year only when it is not the year of `today`: `Fri 1 Jan 2027` |
 | `face_words_clock` | minutes after local midnight | `22:00` |

@@ -57,6 +57,7 @@ tools/guard/src	sealed
 .github/ci/fuzz.sh	sealed
 .github/ci/fuzz-test.sh	sealed
 .github/ci/green.sh	sealed
+.github/ci/group.sh	sealed
 .github/ci/guard.sh	sealed
 .github/ci/image.sh	sealed
 .github/ci/in-image.sh	sealed
