@@ -81,7 +81,17 @@ c_test(
 
 c_library(
     name = "model",
-    srcs = glob(["tests/view_export_model*.c"]),
+    srcs = [
+        "tests/view_export_model.c",
+        "tests/view_export_model_bank.c",
+        "tests/view_export_model_cash.c",
+        "tests/view_export_model_csv.c",
+        "tests/view_export_model_explain.c",
+        "tests/view_export_model_files.c",
+        "tests/view_export_model_lists.c",
+        "tests/view_export_model_manifest.c",
+        "tests/view_export_model_parts.c",
+    ],
     headers = ["tests/view_export_model.h"],
     deps = [
         "//lib/fmt/euro:euro",

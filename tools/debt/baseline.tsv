@@ -1891,7 +1891,6 @@
 2	0	unchecked-narrowing-cast	//systems/money/books/ask_match:ask_match	systems/money/books/ask_match/src/ask_match_why.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/money/books/bankbook:bankbook	systems/money/books/bankbook/src/bankbook_account.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//systems/money/books/bankbook:bankbook	systems/money/books/bankbook/src/bankbook_coverage.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
-1	0	unchecked-narrowing-cast	//systems/money/books/bankbook:bankbook	systems/money/books/bankbook/src/bankbook_names.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//systems/money/books/bankbook:bankbook	systems/money/books/bankbook/src/bankbook_select.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned char"}
 1	0	unchecked-narrowing-cast	//systems/money/books/bankbook:bankbook	systems/money/books/bankbook/src/bankbook_select.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
 1	0	unchecked-narrowing-cast	//systems/money/books/bankbook:bankbook	systems/money/books/bankbook/src/bankbook_statement.c		{"cast":"narrowing","source":"unsigned int","target":"unsigned short"}
