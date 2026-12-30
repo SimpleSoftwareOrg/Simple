@@ -49,16 +49,24 @@ static void add_before_words(gitrun *git, const gitrun_id *older, const gitrun_i
     gitrun_word(git, &git->arguments, newer->hex, "");
 }
 
+static bool pair_ok(const gitrun_id *older, const gitrun_id *newer) {
+    return gitrun_id_ok(older, false) && gitrun_id_ok(newer, false);
+}
+
+static bool said_nothing(const gitrun *git) {
+    return git->output_used == 0u && git->said_used == 0u;
+}
+
 gitrun_result gitrun_is_before(gitrun *git, const gitrun_id *older, const gitrun_id *newer, bool *before) {
     if (before != NULL) {
         *before = false;
     }
-    if (git == NULL || before == NULL || !gitrun_id_ok(older, false) || !gitrun_id_ok(newer, false)) {
+    if (git == NULL || before == NULL || !pair_ok(older, newer)) {
         return gitrun_refuse(git);
     }
     add_before_words(git, older, newer);
     gitrun_result result = gitrun_run(git);
-    bool silent = git->output_used == 0u && git->said_used == 0u;
+    bool silent = said_nothing(git);
     if (result == GITRUN_OK) {
         *before = silent;
         return silent ? GITRUN_OK : GITRUN_STRANGE_ANSWER;

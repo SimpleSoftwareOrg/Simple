@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/exports/src/exports_internal.h"
 
 enum { REMOVE_AGAIN_MS = 60000 };
@@ -117,7 +118,7 @@ void exports_owed_turn(exports *driver) {
 
 static uint32_t files_to_empty(const media_store *store) {
     if (store->used.files == 0) return 1u;
-    return store->used.files > UINT32_MAX ? UINT32_MAX : (uint32_t)store->used.files;
+    return core_at_most_u32(store->used.files, UINT32_MAX);
 }
 
 uint32_t exports_owed(const exports *driver) {

@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/mediaserve/src/mserve_internal.h"
 
 enum { SWEEP_AGAIN_MS = 3600000 };
@@ -131,7 +132,7 @@ static bool clear_step(mserve *driver, uint32_t row, uint64_t now, bool solo) {
         job->wait = MSERVE_NOTHING_LEFT;
         return touched;
     }
-    job->wait = (uint8_t)left;
+    job->wait = core_at_most_u8(left, MSERVE_LEFT_ON_DISK);
     mserve_owed_arm(driver, now);
     if (solo) sweep_parts(driver);
     return touched;

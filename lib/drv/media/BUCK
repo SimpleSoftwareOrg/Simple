@@ -48,6 +48,7 @@ c_library(
     exported_deps = [
         ":media",
         "//lib/sim/simfs:simfs",
+        "//lib/sim/simfs:simfs_tap",
     ],
     visibility = ["//apps/club/app/...", "//lib/drv/mediaserve/...", "//lib/drv/webhead/..."],
 )

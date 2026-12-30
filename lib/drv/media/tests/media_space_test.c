@@ -5,6 +5,7 @@
 
 #include "ctest/ctest.h"
 #include "lib/drv/media/tests/mediakit.h"
+#include "lib/sim/simfs/tests/simfs_tap.h"
 
 enum { PART = MEDIAKIT_SMALL_PART, CAP = 40, MANY = 300 };
 

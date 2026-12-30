@@ -7,6 +7,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/drv/mediaserve/src/mserve_internal.h"
 #include "lib/drv/mediaserve/tests/porter.h"
+#include "lib/sim/simfs/tests/simfs_tap.h"
 
 enum { SMALL = 3000, TURNS = 12, MINUTE_MS = 60000, HOUR_MS = 3600000, BAD_FATE = 3, OTHER_UPLOAD = 900 };
 

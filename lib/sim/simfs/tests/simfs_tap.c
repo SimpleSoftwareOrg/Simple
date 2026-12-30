@@ -1,4 +1,4 @@
-#include "lib/sim/simfs/simfs.h"
+#include "lib/sim/simfs/tests/simfs_tap.h"
 
 static bool should_fail(simfs_tap *tap, uint32_t kind, size_t len, bool is_probe) {
     if (tap->name_len != 0 && len != tap->name_len) return false;

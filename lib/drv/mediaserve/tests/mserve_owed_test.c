@@ -5,6 +5,7 @@
 
 #include "ctest/ctest.h"
 #include "lib/drv/mediaserve/tests/porter.h"
+#include "lib/sim/simfs/tests/simfs_tap.h"
 
 enum { PARTS = 3, LAST_BYTES = 100, BIG = 2 * UPLOAD_PART_BYTES + LAST_BYTES, TURNS = 12, SMALL = 300, OTHER_UPLOAD = 900 };
 enum { MINUTE_MS = 60000, HOUR_MS = 3600000, SOON_MS = 5000 };

@@ -5,6 +5,7 @@
 
 #include "ctest/ctest.h"
 #include "lib/drv/media/tests/mediakit.h"
+#include "lib/sim/simfs/tests/simfs_tap.h"
 
 static const unsigned char CONTENT[] = {1, 2, 3};
 

@@ -37,6 +37,7 @@ c_library(
         ":exports",
         "//lib/rt/evhost:evhost",
         "//lib/sim/simfs:simfs",
+        "//lib/sim/simfs:simfs_tap",
     ],
     visibility = ["//lib/drv/exports/...", "//lib/drv/root/..."],
 )

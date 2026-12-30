@@ -4,6 +4,7 @@
 
 #include "ctest/ctest.h"
 #include "lib/drv/exports/tests/desk.h"
+#include "lib/sim/simfs/tests/simfs_tap.h"
 
 enum { STREAM = 40, NINE = 9, LEN = 300, FIRST_CASE = 100, NAME_BYTES = 2 * EXPORT_HASH_BYTES, MINUTE_MS = 60000 };
 
