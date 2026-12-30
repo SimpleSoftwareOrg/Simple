@@ -144,13 +144,40 @@ evgraft_rc evgraft_match_catalog(evgraft_walk_ctx *ctx, const ev_catalog *catalo
     return res;
 }
 
+static bool entry_listed(const ev_catalog *catalog, const ev_entry *entry) {
+    if (catalog == NULL) return false;
+    for (uint16_t idx = 0; idx < catalog->entry_count; idx++) {
+        if (catalog->entries[idx] == entry) return true;
+    }
+    return false;
+}
+
+static bool entry_listed_in_tree(const ev_catalog *catalog, const ev_entry *entry) {
+    if (entry_listed(catalog, entry)) return true;
+    for (uint16_t lib = 0; catalog != NULL && lib < catalog->library_count; lib++) {
+        if (entry_listed(catalog->libraries[lib], entry)) return true;
+    }
+    return false;
+}
+
+static bool entry_matched(const ev_system *sys, const ev_entry *entry) {
+    for (uint16_t sub = 0; sub < sys->subsystem_count; sub++) {
+        if (entry_listed_in_tree(sys->subsystems[sub].catalog, entry)) return true;
+    }
+    return entry_listed_in_tree(sys->foreign, entry);
+}
+
+static evgraft_rc match_reference(evgraft_walk_ctx *ctx, const ev_entry *entry) {
+    return entry_matched(ctx->foreign, entry) ? EVGRAFT_OK : evgraft_match_entry(ctx, entry);
+}
+
 static evgraft_rc match_handlers(evgraft_walk_ctx *ctx, const ev_module *module) {
     evgraft_rc res = EVGRAFT_OK;
     for (uint16_t idx = 0; res == EVGRAFT_OK && idx < module->handler_count; idx++) {
         const ev_handler *handler = &module->handlers[idx];
-        res = evgraft_match_entry(ctx, handler->entry);
+        res = match_reference(ctx, handler->entry);
         for (uint16_t emit = 0; res == EVGRAFT_OK && emit < handler->emit_count; emit++) {
-            if (handler->emits[emit].entry != NULL) res = evgraft_match_entry(ctx, handler->emits[emit].entry);
+            if (handler->emits[emit].entry != NULL) res = match_reference(ctx, handler->emits[emit].entry);
         }
     }
     return res;
@@ -161,7 +188,7 @@ static evgraft_rc match_selectors(evgraft_walk_ctx *ctx, const ev_module *module
     for (uint16_t idx = 0; res == EVGRAFT_OK && idx < module->selector_count; idx++) {
         const ev_selector *selector = &module->selectors[idx];
         for (uint16_t fold = 0; res == EVGRAFT_OK && fold < selector->fold_count; fold++) {
-            res = evgraft_match_entry(ctx, selector->folds[fold].entry);
+            res = match_reference(ctx, selector->folds[fold].entry);
         }
     }
     return res;
@@ -170,7 +197,7 @@ static evgraft_rc match_selectors(evgraft_walk_ctx *ctx, const ev_module *module
 static evgraft_rc match_slots(evgraft_walk_ctx *ctx, const ev_module *module) {
     evgraft_rc res = EVGRAFT_OK;
     for (uint16_t idx = 0; res == EVGRAFT_OK && idx < module->slot_count; idx++) {
-        if (module->slots[idx] != NULL) res = evgraft_match_entry(ctx, module->slots[idx]);
+        if (module->slots[idx] != NULL) res = match_reference(ctx, module->slots[idx]);
     }
     return res;
 }
@@ -184,7 +211,7 @@ static evgraft_rc match_module(evgraft_walk_ctx *ctx, const ev_module *module) {
 
 static evgraft_rc match_refs(evgraft_walk_ctx *ctx, const ev_kind_ref *refs, uint16_t count) {
     for (uint16_t idx = 0; idx < count; idx++) {
-        evgraft_rc res = evgraft_match_entry(ctx, refs[idx].entry);
+        evgraft_rc res = match_reference(ctx, refs[idx].entry);
         if (res != EVGRAFT_OK) return res;
     }
     return EVGRAFT_OK;
