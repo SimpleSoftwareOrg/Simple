@@ -4,6 +4,7 @@
 #include <stdint.h>
 
 #include "apps/club/clubd/figures/clubd_figures.h"
+#include "apps/club/face/face_collect_day.h"
 #include "lib/drv/rootsetup/rootsetup.h"
 
 typedef struct clubd_page_system {
@@ -13,6 +14,6 @@ typedef struct clubd_page_system {
     uint32_t reserved;
 } clubd_page_system;
 
-__attribute__((warn_unused_result)) const system_card_facts *clubd_page_system_of(clubd_page_system *held, const root_memory *memory, int64_t now_utc);
+void clubd_page_system_told(clubd_page_system *held, const root_memory *memory, face_day_ask *ask);
 
 #endif

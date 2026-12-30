@@ -4,6 +4,7 @@
 
 #include "apps/club/clubd/plan/clubd_page_plan.h"
 #include "apps/club/clubd/plan/clubd_page_reads.h"
+#include "apps/club/face/face_collect_system.h"
 #include "systems/front/system/front_table.h"
 
 static const char SYSTEM_PAGE[] = "system";
@@ -36,20 +37,24 @@ static void system_title(uint8_t kind, core_str_t name, core_buf_t *title) {
     }
 }
 
-const system_card_facts *clubd_page_system_of(clubd_page_system *held, const root_memory *memory, int64_t now_utc) {
-    const reqtime *times = memory == NULL ? NULL : &memory->times.times;
-    if (memory == NULL) return NULL;
-    if (held->taken_utc == now_utc && held->requests == times->follow.sums.requests) return &held->figures.facts;
-    const clubd_figures_ask ask = {.sums = &times->follow.sums,
-                                   .alarms = clubd_page_state(memory, "notify.watch", sizeof(watchbook_state)),
-                                   .outside = clubd_page_state(memory, "outside.status", sizeof(outside_status_status)),
-                                   .rooms = clubd_watch_rooms_of(),
-                                   .title = system_title,
-                                   .own_page = core_str_from_cstr(SYSTEM_PAGE),
-                                   .now_utc = now_utc,
-                                   .sums_known = memory->times.running && reqtime_caught_up(times)};
-    clubd_figures_take(&held->figures, &ask);
-    held->taken_utc = now_utc;
-    held->requests = times->follow.sums.requests;
-    return &held->figures.facts;
+static clubd_figures_ask system_ask(const root_memory *memory, int64_t now_utc) {
+    const reqtime *times = &memory->times.times;
+    return (clubd_figures_ask){.sums = &times->follow.sums,
+                               .alarms = clubd_page_state(memory, "notify.watch", sizeof(watchbook_state)),
+                               .outside = clubd_page_state(memory, "outside.status", sizeof(outside_status_status)),
+                               .rooms = clubd_watch_rooms_of(),
+                               .title = system_title,
+                               .own_page = core_str_from_cstr(SYSTEM_PAGE),
+                               .now_utc = now_utc,
+                               .sums_known = memory->times.running && reqtime_caught_up(times)};
+}
+
+void clubd_page_system_told(clubd_page_system *held, const root_memory *memory, face_day_ask *ask) {
+    if (memory == NULL || !face_shows_system(ask)) return;
+    ask->system = &held->figures.facts;
+    if (held->taken_utc == ask->now_utc && held->requests == memory->times.times.follow.sums.requests) return;
+    const clubd_figures_ask figures = system_ask(memory, ask->now_utc);
+    clubd_figures_take(&held->figures, &figures);
+    held->taken_utc = ask->now_utc;
+    held->requests = memory->times.times.follow.sums.requests;
 }

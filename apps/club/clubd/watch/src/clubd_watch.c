@@ -84,4 +84,7 @@ static bool clubd_watch_next(root_watch_look *look) {
     return true;
 }
 
-const root_watch_plan clubd_watch_plan = {.selector = "notify.watch", .state_bytes = sizeof(watchbook_state), .piece = clubd_watch_piece, .next = clubd_watch_next};
+const root_watch_plan clubd_watch_plan = {.selector = "notify.watch",
+                                          .state_bytes = sizeof(watchbook_state),
+                                          .piece = clubd_watch_piece,
+                                          .next = clubd_watch_next};

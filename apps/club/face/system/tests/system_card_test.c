@@ -187,7 +187,8 @@ static void t_the_tables_keep_their_order(ctest_t *test) {
     facts.tables[1] = (system_card_table){.name = core_str_from_cstr("knowhow.text used"), .used = 7, .places = 10, .percent = 70};
     text = run(system_card_room, &system_card_room_table);
     CHECK(test, says(text, "\"tables_count\":147"));
-    CHECK(test, says(text, "\"id\":\"table0\",\"thing\":\"posts\",\"name\":\"editorial.posts entries\",\"used_count\":53,\"places_count\":64,\"percent_count\":83"));
+    CHECK(test, says(text, "\"id\":\"table0\",\"thing\":\"posts\",\"name\":\"editorial.posts entries\","));
+    CHECK(test, says(text, "\"used_count\":53,\"places_count\":64,\"percent_count\":83"));
     CHECK(test, says(text, "\"id\":\"table1\",\"thing\":\"other\",\"name\":\"knowhow.text used\""));
 }
 

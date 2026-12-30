@@ -26,7 +26,6 @@
 #include "apps/club/face/face_collect_keys.h"
 #include "apps/club/face/face_collect_knowhow.h"
 #include "apps/club/face/face_collect_posts.h"
-#include "apps/club/face/face_collect_system.h"
 #include "apps/club/screens/clubd_screens.h"
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
@@ -77,9 +76,7 @@ _Static_assert(CALENDAR_VIEW_NAME_BYTES <= POSTING_SHEETS_TITLE_BYTES, "a night'
 
 static blocks_desk blocks_place;
 
-static const pageserve_asks *blocks_first(void) {
-    return &clubd_app_page.asks;
-}
+static const pageserve_asks *blocks_first(void) { return &clubd_app_page.asks; }
 
 static blocks_seat *blocks_seat_of(blocks_desk *desk) {
     return &desk->seats[desk->seated];
@@ -316,7 +313,7 @@ static pageblocks_state blocks_read_open(blocks_desk *desk, const pageblocks_ask
     uint64_t since = blocks_clock(desk);
     const keycard_ask keys = clubd_page_keys_of(blocks_store(desk), desk->facts.links, desk->facts.link_count);
     day.keys = &keys;
-    if (face_shows_system(&day)) day.system = clubd_page_system_of(&desk->system, desk->facts.memory, ask->now_utc);
+    clubd_page_system_told(&desk->system, desk->facts.memory, &day);
     const uint32_t homes = blocks_seat_of(desk)->homes;
     const clubd_page_kept_read kept = {.from = &from, .ask = &day, .homes = homes, .events = clubd_page_store(desk->facts.memory, homes)};
     bool whole = source->only.len == 0 && clubd_page_kept_collect(&desk->kept, &kept, &read);
