@@ -275,7 +275,8 @@ static void reverse_into(json_value_t **w, json_value_t *ch, uint32_t len) {
     w += len;
     while (ch != NULL) {
         json_value_t *next = ch->next;
-        *(--w) = ch;
+        w--;
+        *w = ch;
         ch->next = prev;
         prev = ch;
         ch = next;
