@@ -187,17 +187,26 @@ static const words_case words_more[] = {
     {",\"costs_cents\":6000,\"known\":false,\"unknown_count\":2,\"lines\":[{\"like\":\"line\"}],\"more\":[{\"like\":\"tape\",\"known\":false},"
      "{\"like\":\"tape\",\"name\":\"Ice\",\"cents\":0,\"known\":false}]",
      "Cleaning|rate for each night|50.00 EUR|Tape: 10.00 EUR, not all of it is known|Ice: not known|Known so far|60.00 EUR"},
-    {",\"costs_cents\":5000,\"lines\":[{\"like\":\"line\"}],\"more_below\":[{\"name\":\"Paint\",\"cents\":99900,\"known\":true},"
-     "{\"name\":\"Lamp\",\"cents\":500,\"known\":false},{\"name\":\"Sofa\",\"cents\":0,\"known\":false}]",
+    {",\"costs_cents\":5000,\"lines\":[{\"like\":\"line\"}],\"more_below\":[{\"name\":\"Paint\",\"cents\":99900,\"known\":true,\"estimated\":false},"
+     "{\"name\":\"Lamp\",\"cents\":500,\"known\":false,\"estimated\":false},{\"name\":\"Sofa\",\"cents\":0,\"known\":false,\"estimated\":false}]",
      "Cleaning|rate for each night|50.00 EUR|Paint: 999.00 EUR, not in the result|Lamp: 5.00 EUR, not all of it is known, not in the result|"
      "Sofa: not known, not in the result|Together|50.00 EUR"},
+    {",\"costs_cents\":5000,\"lines\":[{\"like\":\"line\"}],\"more_below\":[{\"like\":\"tape\",\"estimated\":true},"
+     "{\"like\":\"tape\",\"name\":\"Lamp\",\"known\":false,\"estimated\":true},{\"like\":\"tape\",\"name\":\"Sofa\"}]",
+     "Cleaning|rate for each night|50.00 EUR|Tape: 10.00 EUR, an estimate, not in the result|"
+     "Lamp: 10.00 EUR, not all of it is known, an estimate, not in the result|Sofa: 10.00 EUR, not in the result|Together|50.00 EUR"},
 };
 
 static const words_case words_below[] = {
-    {",\"costs_cents\":5000,\"below\":[{\"name\":\"Paint\",\"cents\":99900,\"known\":true},"
-     "{\"name\":\"Lamp\",\"cents\":500,\"known\":false},{\"name\":\"Sofa\",\"cents\":0,\"known\":false}],\"lines\":[{\"like\":\"line\"}]",
+    {",\"costs_cents\":5000,\"below\":[{\"name\":\"Paint\",\"cents\":99900,\"known\":true,\"estimated\":false},"
+     "{\"name\":\"Lamp\",\"cents\":500,\"known\":false,\"estimated\":false},"
+     "{\"name\":\"Sofa\",\"cents\":0,\"known\":false,\"estimated\":false}],\"lines\":[{\"like\":\"line\"}]",
      "Cleaning|rate for each night|50.00 EUR|Paint|not in the result|999.00 EUR|Lamp|not in the result, not all of it is known|5.00 EUR|Sofa|"
      "not in the result|not known|Together|50.00 EUR"},
+    {",\"costs_cents\":5000,\"lines\":[{\"like\":\"line\"}],\"below\":[{\"like\":\"tape\",\"estimated\":true},"
+     "{\"like\":\"tape\",\"name\":\"Lamp\",\"known\":false,\"estimated\":true},{\"like\":\"tape\",\"name\":\"Sofa\"}]",
+     "Cleaning|rate for each night|50.00 EUR|Tape|not in the result, an estimate|10.00 EUR|Lamp|not in the result, not all of it is known|"
+     "10.00 EUR|Sofa|not in the result|10.00 EUR|Together|50.00 EUR"},
 };
 
 static void t_the_costs_and_their_total(ctest_t *test) {

@@ -30,6 +30,7 @@ static void begin_named(rows *builder, const view_costs_sheet_read *read, const 
 static void put_amount(rows *builder, const costs_night_row *row) {
     rows_cents(builder, VIEW_COSTS_KEY_CENTS, row->cents);
     rows_unsigned(builder, VIEW_COSTS_KEY_KNOWN, row->known);
+    rows_unsigned(builder, VIEW_COSTS_KEY_ESTIMATED, row->estimated);
 }
 
 static bool nothing_counts(const costs_night_row *row) {
@@ -65,7 +66,6 @@ static void put_how(rows *builder, const costs_night_row *row) {
 }
 
 static void put_origin(rows *builder, const costs_night_row *row) {
-    rows_unsigned(builder, VIEW_COSTS_KEY_ESTIMATED, row->estimated);
     put_how(builder, row);
     put_word(builder, VIEW_COSTS_KEY_SOURCE, source_word(row));
     if (!row->known) put_word(builder, VIEW_COSTS_KEY_WHY, why_word(row->why));
@@ -83,7 +83,6 @@ static void put_whole(rows *builder, const view_costs_sheet_read *read, const co
 static void put_short(rows *builder, const view_costs_sheet_read *read, const costs_night_row *row) {
     begin_named(builder, read, row, row->below ? VIEW_COSTS_ROW_MORE_BELOW : VIEW_COSTS_ROW_MORE);
     put_amount(builder, row);
-    if (!row->below) rows_unsigned(builder, VIEW_COSTS_KEY_ESTIMATED, row->estimated);
 }
 
 static void put_gap(rows *builder, const view_costs_sheet_read *read, const costs_night_row *row) {
