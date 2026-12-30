@@ -529,10 +529,10 @@ for table in "$work"/table.*; do
   planned_ "a table of ${table##*.}, three targets" "$table" "$work/all" "$work/some"
 done
 seconds="$here/fuzz-seconds.tsv"
-if [ ! -s "$seconds" ] || ! awk -F'\t' '!(NF == 2 && $1 ~ /^simple\/\/[^ :]+:[^ :]+$/ && $2 ~ /^[0-9]+(\.[0-9]+)?$/ && $2 < 100000 && !seen[$1]++) { print "fuzz-test: fuzz-seconds.tsv, line " NR ": " $0; bad = 1 } END { exit bad }' "$seconds"; then
-  echo "fuzz-test: fuzz-seconds.tsv must have lines \"TARGET<TAB>SECONDS\", each target once"; fail=1
+if [ ! -s "$seconds" ] || ! awk -F'\t' 'NR == 1 && /^# mix ordinary=[1-9][0-9]* long=(0|[1-9][0-9]*)$/ { next } !(NF == 2 && $1 ~ /^simple\/\/[^ :]+:[^ :]+$/ && $2 ~ /^[0-9]+(\.[0-9]+)?$/ && $2 < 100000 && !seen[$1]++) { print "fuzz-test: fuzz-seconds.tsv, line " NR ": " $0; bad = 1 } END { exit bad }' "$seconds"; then
+  echo "fuzz-test: fuzz-seconds.tsv may start with one line \"# mix ordinary=<N> long=<M>\" and must have lines \"TARGET<TAB>SECONDS\", each target once"; fail=1
 fi
-{ cut -f1 "$seconds"; echo simple//made/up:new_fuzz; } | sort > "$work/real"
+{ sed '1{/^# mix /d}' "$seconds" | cut -f1; echo simple//made/up:new_fuzz; } | sort > "$work/real"
 planned_ "fuzz-seconds.tsv, its targets and a new one" "$seconds" "$work/real" "$work/real"
 
 if RUNNER_ENVIRONMENT=self-hosted "$here/addresses.sh" > "$work/log" 2>&1; then echo "fuzz-test: addresses.sh ran on a self-hosted runner"; fail=1; fi
