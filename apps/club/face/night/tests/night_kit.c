@@ -6,6 +6,8 @@
 #include "lib/base/core/buf.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/fmt/jw/jw.h"
+#include "lib/view/face/face_words.h"
+#include "lib/view/pagelook/pagelook_clean.h"
 
 enum { NIGHT_KIT_HOUR = 3600, NIGHT_KIT_MINUTE = 60 };
 
@@ -227,10 +229,7 @@ bool night_kit_collect_shifts_open(uint32_t person, const char *now, night_kit_b
     return view_shifts_mine_collect(&read, out->place, sizeof out->place, &out->bytes);
 }
 
-static bool night_kit_one_night;
-
 bool night_kit_run_join(const night_ask *ask, night_kit_buf *out) {
-    night_kit_one_night = ask != NULL && ask->one_night;
     return night_join(ask, out->place, sizeof out->place, &out->bytes);
 }
 
@@ -244,7 +243,6 @@ bool night_kit_run_join_counted(const night_ask *ask, night_kit_buf *out, uint64
     uint64_t count = 0;
     night_target target = {.place = out->place, .capacity = sizeof out->place, .bytes = &out->bytes};
     night_probe probe = {.read_text = night_kit_count_text, .state = &count};
-    night_kit_one_night = ask != NULL && ask->one_night;
     bool result = night_join_probed(ask, &target, &probe);
     if (cells_read != NULL) *cells_read = count;
     return result;
@@ -259,44 +257,97 @@ bool night_kit_open_shifts(const night_kit_buf *buf, rows_data *data) {
 }
 
 static core_str_t night_kit_shown(void *context, uint8_t kind, core_str_t text) {
+    static char night_kit_shown_place[NIGHT_KIT_CLEAN_BYTES];
     (void)context;
     (void)kind;
-    return text;
+    return pagelook_clean(night_kit_shown_place, sizeof night_kit_shown_place, text);
 }
 
-static bool night_kit_open_out(rows_data *data, const night_kit_buf *buf) {
-    return rows_data_open(data, buf->place, buf->bytes, night_kit_one_night ? &night_plan_table : &night_table);
+static bool night_kit_write_rows(const rows_data *data, json_writer_t *writer) {
+    face_words plain = {.base_offset_s = VENUE_CALENDAR_UTC_OFFSET_S};
+    rows_words words = {.place = night_kit_clean, .capacity = sizeof night_kit_clean, .shown = night_kit_shown,
+                        .context = &plain, .broken = core_str_from_cstr("?"), .told = face_words_told};
+    rows_place place = {0};
+    bool written = true;
+    json_w_begin_array(writer);
+    while (written && rows_data_next(data, &place)) written = rows_data_write(data, place, &words, writer);
+    json_w_end_array(writer);
+    return written && json_w_ok(writer);
 }
 
 const char *night_kit_to_json(const night_kit_buf *buf) {
     rows_data data;
-    rows_words words = {.place = night_kit_clean, .capacity = sizeof night_kit_clean, .shown = night_kit_shown,
-                        .broken = core_str_from_cstr("?")};
-    rows_place place = {0};
     core_buf_t out;
     json_writer_t writer;
-    bool written = true;
-    if (!night_kit_open_out(&data, buf)) return "not open";
+    if (!rows_data_open(&data, buf->place, buf->bytes, &night_table)) return "not open";
     if (!core_buf_init(&out, night_kit_json, sizeof night_kit_json)) return "no buf";
     if (!json_w_init(&writer, &out)) return "no writer";
-    json_w_begin_array(&writer);
-    while (written && rows_data_next(&data, &place)) written = rows_data_write(&data, place, &words, &writer);
-    json_w_end_array(&writer);
-    if (!written || !json_w_ok(&writer)) return "not written";
+    if (!night_kit_write_rows(&data, &writer)) return "not written";
     night_kit_json[core_buf_str(&out).len] = 0;
     return night_kit_json;
 }
 
+static const char *night_kit_quoted_end(const char *place) {
+    const char *end = place + 1;
+    while (*end != 0 && *end != '"') {
+        if (*end == '\\' && end[1] != 0) end++;
+        end++;
+    }
+    return end;
+}
+
+static bool night_kit_is(char letter, const char *letters) {
+    return letter != 0 && strchr(letters, letter) != NULL;
+}
+
+static const char *night_kit_member_end(const char *place) {
+    uint32_t depth = 0;
+    for (; *place != 0; place++) {
+        if (*place == '"') place = night_kit_quoted_end(place);
+        if (*place == 0) return place;
+        if (depth == 0 && night_kit_is(*place, ",]}")) return place;
+        if (night_kit_is(*place, "[{")) depth++;
+        if (night_kit_is(*place, "]}")) depth--;
+    }
+    return place;
+}
+
+static bool night_kit_object_holds(const char *object, core_str_t member) {
+    const char *place = object + 1;
+    for (;;) {
+        const char *end = night_kit_member_end(place);
+        if (core_str_eq((core_str_t){place, (size_t)(end - place)}, member)) return true;
+        if (*end != ',') return false;
+        place = end + 1;
+    }
+}
+
+static bool night_kit_object_has(const char *object, const char *part) {
+    const char *place = part;
+    for (;;) {
+        const char *end = night_kit_member_end(place);
+        if (!night_kit_object_holds(object, (core_str_t){place, (size_t)(end - place)})) return false;
+        if (*end != ',') return true;
+        place = end + 1;
+    }
+}
+
+bool night_kit_row_has(const char *json, const char *part) {
+    for (const char *object = strstr(json, "{\""); object != NULL; object = strstr(object + 1, "{\"")) {
+        if (night_kit_object_has(object, part)) return true;
+    }
+    return false;
+}
+
 bool night_kit_json_has(const char *json, const char *part) {
-    return strstr(json, part) != NULL;
+    return strstr(json, part) != NULL || (part[0] == '"' && night_kit_row_has(json, part));
 }
 
 bool night_kit_check_sound(const night_kit_buf *buf) {
     rows_data data;
     rows_place found = {0};
-    const rows_table *table = night_kit_one_night ? &night_plan_table : &night_table;
-    if (!rows_table_sound(table) || !rows_table_told(table)) return false;
-    if (!rows_data_open(&data, buf->place, buf->bytes, table)) return false;
+    if (!rows_table_sound(&night_table) || !rows_table_facts(&night_table)) return false;
+    if (!rows_data_open(&data, buf->place, buf->bytes, &night_table)) return false;
     return !rows_data_unnamed(&data, &found) && !rows_data_idless(&data, &found);
 }
 
@@ -307,4 +358,21 @@ bool night_kit_bytes_contain(const night_kit_buf *buf, const char *needle) {
         if (memcmp(buf->place + offset, needle, needle_len) == 0) return true;
     }
     return false;
+}
+
+bool night_kit_troubled(const char *json, const char *why) {
+    char wanted[NIGHT_KIT_WHY_BYTES];
+    core_buf_t out;
+    if (!core_buf_init(&out, wanted, sizeof wanted - 1u)) return false;
+    core_buf_put_str(&out, core_str_from_cstr("\"why\":\""));
+    core_buf_put_str(&out, core_str_from_cstr(why));
+    core_buf_put_char(&out, '"');
+    wanted[core_buf_str(&out).len] = 0;
+    return night_kit_json_has(json, wanted);
+}
+
+uint32_t night_kit_count(const char *json, const char *part) {
+    uint32_t count = 0;
+    for (const char *found = strstr(json, part); found != NULL; found = strstr(found + 1, part)) count++;
+    return count;
 }

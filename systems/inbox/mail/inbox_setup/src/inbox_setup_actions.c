@@ -117,7 +117,7 @@ static bool inbox_setup_read_grant_args(inbox_setup_run *run, mail_access_set *r
 void inbox_setup_handle_grant(inbox_setup_run *run) {
     mail_access_set req;
     memset(&req, 0, sizeof req);
-    if (!inbox_setup_keys_ok(run, inbox_setup_grant_keys, 3U)) return;
+    if (!inbox_setup_keys_ok(run, inbox_setup_grant_keys, sizeof inbox_setup_grant_keys / sizeof inbox_setup_grant_keys[0])) return;
     if (!inbox_setup_read_grant_args(run, &req)) return;
     req.enabled = 1U;
     memcpy(run->viewed->thread_id, req.thread_id, MAIL_ID_BYTES);
@@ -134,7 +134,7 @@ void inbox_setup_handle_revoke(inbox_setup_run *run) {
     uint64_t person_raw = 0;
     inbox_setup_hex_opt thread_opt = {.bytes = req.thread_id, .count = MAIL_ID_BYTES};
     memset(&req, 0, sizeof req);
-    if (!inbox_setup_keys_ok(run, inbox_setup_revoke_keys, 2U)) return;
+    if (!inbox_setup_keys_ok(run, inbox_setup_revoke_keys, sizeof inbox_setup_revoke_keys / sizeof inbox_setup_revoke_keys[0])) return;
     if (!inbox_setup_read_u64_req(run, "person", &person_raw) || person_raw < 1U ||
         !inbox_setup_narrow_u32(person_raw, &req.person) ||
         !inbox_setup_read_hex_opt(run, "thread_id", &thread_opt)) {
@@ -168,7 +168,7 @@ static bool inbox_setup_read_window_args(inbox_setup_run *run, mail_answer_windo
 void inbox_setup_handle_window_set(inbox_setup_run *run) {
     mail_answer_window_set req;
     memset(&req, 0, sizeof req);
-    if (!inbox_setup_keys_ok(run, inbox_setup_window_keys, 2U)) return;
+    if (!inbox_setup_keys_ok(run, inbox_setup_window_keys, sizeof inbox_setup_window_keys / sizeof inbox_setup_window_keys[0])) return;
     if (!inbox_setup_read_window_args(run, &req)) return;
     run->viewed->items = 1U;
     if (!inbox_setup_emit_window_set(run->out, &req)) {
@@ -201,7 +201,7 @@ static bool inbox_setup_read_retention_args(inbox_setup_run *run, mail_retention
 void inbox_setup_handle_retention_set(inbox_setup_run *run) {
     mail_retention_set req;
     memset(&req, 0, sizeof req);
-    if (!inbox_setup_keys_ok(run, inbox_setup_retention_keys, 3U)) return;
+    if (!inbox_setup_keys_ok(run, inbox_setup_retention_keys, sizeof inbox_setup_retention_keys / sizeof inbox_setup_retention_keys[0])) return;
     if (!inbox_setup_read_retention_args(run, &req)) return;
     run->viewed->items = 1U;
     if (!inbox_setup_emit_retention_set(run->out, &req)) {
@@ -295,7 +295,7 @@ static void inbox_setup_run_erase(inbox_setup_run *run, const uint8_t thread_id[
 
 void inbox_setup_handle_erase_thread(inbox_setup_run *run) {
     uint8_t thread_id[MAIL_ID_BYTES];
-    if (!inbox_setup_keys_ok(run, inbox_setup_erase_keys, 2U)) return;
+    if (!inbox_setup_keys_ok(run, inbox_setup_erase_keys, sizeof inbox_setup_erase_keys / sizeof inbox_setup_erase_keys[0])) return;
     if (!inbox_setup_read_hex_req(run, "thread_id", thread_id, MAIL_ID_BYTES)) {
         inbox_setup_reply(run, "Refused: invalid thread_id.\n", 1U, MAIL_INBOX_AUDIT_INVALID);
         return;

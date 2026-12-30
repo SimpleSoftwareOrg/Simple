@@ -29,10 +29,12 @@ typedef struct pat_scan {
     pat_level levels[LINEMATCH_DEPTH];
 } pat_scan;
 
+enum { MORE_THAN_ONCE = 2, ESCAPED_SIGN = sizeof "\\n" - 1 };
+
 static size_t colon_end(core_str_t pattern, size_t place) {
-    core_str_t rest = shtext_behind(pattern, place + 2u);
+    core_str_t rest = shtext_behind(pattern, place + SHTEXT_CLASS_OPEN);
     size_t end = core_str_find(rest, core_str_from_cstr(":]"));
-    return end == CORE_NPOS ? pattern.len : place + 2u + end + 2u;
+    return end == CORE_NPOS ? pattern.len : place + SHTEXT_CLASS_OPEN + end + SHTEXT_CLASS_CLOSE;
 }
 
 static size_t set_end(core_str_t pattern, size_t index) {
@@ -99,7 +101,7 @@ static size_t parse_small_num(core_str_t pattern, size_t *place, uint32_t *out) 
     uint32_t value = 0;
     while (*place < pattern.len && shtext_is_digit(shtext_byte(pattern, *place))) {
         value = value * SHTEXT_TEN + (uint32_t)(shtext_byte(pattern, *place) - '0');
-        if (value > 2u) value = 2u;
+        if (value > MORE_THAN_ONCE) value = MORE_THAN_ONCE;
         *place += 1u;
         count++;
     }
@@ -198,7 +200,7 @@ static bool is_word_edge(core_str_t pattern, size_t place) {
 
 static bool scan_escape(pat_scan *scan, char next) {
     bool edge = is_word_edge(scan->pattern, scan->place);
-    scan->place += 2u;
+    scan->place += ESCAPED_SIGN;
     if (next == 'B') return false;
     return edge ? scan_edge(scan, false) : begin_part(scan, true, false);
 }
@@ -206,7 +208,7 @@ static bool scan_escape(pat_scan *scan, char next) {
 static bool scan_basic_escape(pat_scan *scan, char next) {
     if (next == '{') return read_brace(scan);
     if (strchr("()+?|", next) == NULL) return scan_escape(scan, next);
-    scan->place += 2u;
+    scan->place += ESCAPED_SIGN;
     if (next == '(') return scan_open(scan);
     if (next == ')') return scan_close(scan);
     return next == '|' ? scan_or(scan) : mark_quant(scan, next == '?', next == '+');

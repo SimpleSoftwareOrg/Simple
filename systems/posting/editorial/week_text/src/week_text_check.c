@@ -16,29 +16,14 @@ enum {
     WEEK_TEXT_TEN = 10
 };
 
-static void week_text_put_digits(char *out, size_t width, uint32_t value) {
-    static const char digits[] = "0123456789";
-    size_t place;
-    for (place = width; place > 0u; place--) {
-        out[place - 1u] = digits[value % WEEK_TEXT_TEN];
-        value /= WEEK_TEXT_TEN;
-    }
-}
-
 bool week_text_day_of(const post_local_date *date, int32_t *day_out) {
-    char text[EUTIME_DAY_TEXT_BYTES];
     if (date->year < POST_YEAR_MIN || date->year > POST_YEAR_MAX) {
         return false;
     }
     if (date->month < 1u || date->month > WEEK_TEXT_MONTH_MAX || date->day < 1u || date->day > WEEK_TEXT_DAY_MAX) {
         return false;
     }
-    week_text_put_digits(text, 4u, date->year);
-    text[4] = '-';
-    week_text_put_digits(text + 5, 2u, date->month);
-    text[7] = '-';
-    week_text_put_digits(text + 8, 2u, date->day);
-    return eutime_day_from_text((core_str_t){text, sizeof text}, day_out);
+    return eutime_day_of_date((eutime_date){.year = date->year, .month = date->month, .day = date->day}, day_out);
 }
 
 int32_t week_text_night_of(const post_local_date *start) {
@@ -47,43 +32,22 @@ int32_t week_text_night_of(const post_local_date *start) {
     return start->hour < WEEK_TEXT_NIGHT_END_HOUR ? cal_day - 1 : cal_day;
 }
 
-static bool week_text_read_pair(const char text[EUTIME_DAY_TEXT_BYTES], size_t offset, uint8_t *out) {
-    unsigned char tens = 0u;
-    unsigned char ones = 0u;
-    uint32_t value;
-    uint8_t step;
-    memcpy(&tens, text + offset, 1u);
-    memcpy(&ones, text + offset + 1u, 1u);
-    if (tens < '0' || tens > '9' || ones < '0' || ones > '9') {
-        return false;
-    }
-    value = (uint32_t)(tens - '0') * WEEK_TEXT_TEN + (uint32_t)(ones - '0');
-    for (step = 0u; step <= WEEK_TEXT_DAY_MAX; step++) {
-        if (value == step) {
-            *out = step;
-            return true;
-        }
-    }
-    return false;
-}
-
 bool week_text_day_parts(int32_t day_num, week_text_day *parts) {
     static const uint8_t weekdays[WEEK_TEXT_DAYS] = {0u, 1u, 2u, 3u, 4u, 5u, 6u};
-    char text[EUTIME_DAY_TEXT_BYTES];
+    const eutime_date date = eutime_date_of_day(day_num);
     int32_t weekday_num;
-    if (day_num < 0 || eutime_day_to_text(day_num, text, sizeof text) != EUTIME_DAY_TEXT_BYTES) {
+    if (day_num < 0 || date.year > POST_YEAR_MAX) {
         return false;
     }
     weekday_num = (day_num + WEEK_TEXT_EPOCH_WEEKDAY) % WEEK_TEXT_DAYS;
     if (weekday_num < 0 || weekday_num >= WEEK_TEXT_DAYS) {
         return false;
     }
-    if (!week_text_read_pair(text, 5u, &parts->month) || !week_text_read_pair(text, 8u, &parts->day)) {
-        return false;
-    }
+    parts->month = date.month & UINT8_MAX;
+    parts->day = date.day & UINT8_MAX;
     parts->weekday = weekdays[weekday_num];
     parts->reserved = 0u;
-    return parts->month >= 1u && parts->month <= WEEK_TEXT_MONTH_MAX && parts->day >= 1u;
+    return true;
 }
 
 static bool week_text_valid_utf8_line(core_str_t text) {

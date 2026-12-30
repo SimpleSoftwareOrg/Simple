@@ -13,7 +13,7 @@ c_library(
         "inflate.h",
         "src/inflate_internal.h",
     ],
-    deps = [],
+    deps = ["//lib/base/core:core"],
     exported_deps = [],
     visibility = ["PUBLIC"],
 )

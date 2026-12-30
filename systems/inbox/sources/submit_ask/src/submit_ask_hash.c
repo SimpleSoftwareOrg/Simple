@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/base/core/bytes.h"
+#include "lib/base/core/hex.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/inbox/sources/submit_ask/src/submit_ask_internal.h"
 
@@ -44,32 +45,8 @@ bool submit_ask_all_zero(const uint8_t *bytes, size_t count) {
     return seen == 0;
 }
 
-static bool submit_ask_hex_nibble(uint8_t byte, uint8_t *out_value) {
-    uint32_t digit = 0;
-    if (byte >= '0' && byte <= '9') {
-        digit = (uint32_t)(byte - '0');
-        return submit_ask_narrow_u8(digit, out_value);
-    }
-    if (byte >= 'a' && byte <= 'f') {
-        digit = (uint32_t)(byte - 'a') + 10U;
-        return submit_ask_narrow_u8(digit, out_value);
-    }
-    return false;
-}
-
 bool submit_ask_parse_sha256_hex(core_str_t text, uint8_t out_hash[SOURCES_HASH_BYTES]) {
-    if (text.ptr == NULL || text.len != SOURCES_HASH_BYTES * 2U) return false;
-    for (size_t index = 0; index < SOURCES_HASH_BYTES; index++) {
-        uint8_t high = 0;
-        uint8_t low = 0;
-        uint8_t first = (uint8_t)text.ptr[index * 2U];
-        uint8_t second = (uint8_t)text.ptr[index * 2U + 1U];
-        uint32_t combined;
-        if (!submit_ask_hex_nibble(first, &high) || !submit_ask_hex_nibble(second, &low)) return false;
-        combined = ((uint32_t)high << 4U) | (uint32_t)low;
-        if (!submit_ask_narrow_u8(combined, &out_hash[index])) return false;
-    }
-    return !submit_ask_all_zero(out_hash, SOURCES_HASH_BYTES);
+    return core_hex_read(out_hash, text, SOURCES_HASH_BYTES) && !submit_ask_all_zero(out_hash, SOURCES_HASH_BYTES);
 }
 
 bool submit_ask_worker_hash(uint32_t person, uint8_t out_hash[SOURCES_HASH_BYTES]) {

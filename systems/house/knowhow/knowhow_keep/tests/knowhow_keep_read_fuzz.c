@@ -97,16 +97,13 @@ static void knowhow_read_fuzz_check_links(const rows_data *data, rows_place plac
     words = (rows_words){.place = fuzz_words, .capacity = sizeof fuzz_words,
                          .shown = knowhow_read_fuzz_keep, .broken = core_str_from_cstr("(broken)")};
     const json_value_t *root = NULL;
-    const json_value_t *also = NULL;
     const json_value_t *links = NULL;
     knowhow_read_fuzz_require(core_buf_init(&buffer, fuzz_json, sizeof fuzz_json));
     knowhow_read_fuzz_require(json_w_init(&writer, &buffer));
     knowhow_read_fuzz_require(rows_data_write(data, place, &words, &writer) && json_w_done(&writer));
     knowhow_read_fuzz_require(core_arena_init(&arena, fuzz_arena, sizeof fuzz_arena));
     knowhow_read_fuzz_require(json_parse(&arena, core_buf_str(&buffer), NULL, &root, NULL) == JSON_OK);
-    also = json_obj_get(root, core_str_from_cstr("also"));
-    knowhow_read_fuzz_require(json_len(also) <= 1u);
-    links = json_len(also) > 0u ? json_obj_get(json_at(also, 0), core_str_from_cstr("links")) : NULL;
+    links = json_obj_get(root, core_str_from_cstr("links"));
     for (size_t index = 0; index < json_len(links); index++) {
         core_str_t link_id = {0};
         knowhow_read_fuzz_require(json_get_str(json_obj_get(json_at(links, index), core_str_from_cstr("id")), &link_id));
@@ -121,7 +118,7 @@ static void knowhow_read_fuzz_check_data(const rows_table *table, uint32_t bytes
     knowhow_read_fuzz_require(knowhow_world_open_clean(table, fuzz_buf, bytes, &data));
     while (rows_data_next(&data, &place)) {
         knowhow_read_fuzz_check_id(knowhow_world_cell(&data, place, "id", digits), is_staff);
-        if (table == &knowhow_keep_page_table) knowhow_read_fuzz_check_links(&data, place, is_staff);
+        if (table == &knowhow_keep_article_table) knowhow_read_fuzz_check_links(&data, place, is_staff);
     }
 }
 
@@ -146,7 +143,7 @@ static void knowhow_read_fuzz_run_article(const knowhow_keep_read *read, uint32_
     bool art_ok = knowhow_keep_article_collect(read, fuzz_buf, capacity, &bytes);
     knowhow_read_fuzz_require(bytes <= capacity && bytes <= ROWS_TAIL_MAX);
     if (!opens) knowhow_read_fuzz_require(!art_ok && bytes == 0u);
-    if (art_ok && bytes > 0u) knowhow_read_fuzz_check_data(&knowhow_keep_page_table, bytes, is_staff);
+    if (art_ok && bytes > 0u) knowhow_read_fuzz_check_data(&knowhow_keep_article_table, bytes, is_staff);
     if (is_staff && knowhow_read_fuzz_is_secret(read->article)) {
         knowhow_read_fuzz_require(!knowhow_keep_sees(read));
         knowhow_read_fuzz_require(art_ok && bytes == 0u);

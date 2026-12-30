@@ -26,7 +26,7 @@ Rules worth knowing:
 | File | Content |
 |---|---|
 | `worktime.h` | the types, limits and functions |
-| `src/worktime_civil.c`, `.h` | a day as year, month and day of the month, and back |
+| `src/worktime_civil.c`, `.h` | the day of a year, month and day of the month, or 0; the calendar is `lib/fmt/eutime` |
 | `src/worktime_holiday.c`, `worktime_minutes.c`, `worktime_period.c` | the holidays; the minutes of a shift; days, norms and periods |
 | `tests/worktime_test.c` | the named cases: the holidays of 2026 and 2027, conversion, break, every length up to a day, norms, periods |
 | `tests/worktime_table_test.c` | shifts over both clock changes and into and out of holidays, and the norm of months with holidays |

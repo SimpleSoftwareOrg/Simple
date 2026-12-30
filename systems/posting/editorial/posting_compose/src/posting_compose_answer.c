@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/base/core/hex.h"
+#include "lib/base/core/units.h"
 #include "lib/view/rows/rows.h"
 #include "systems/posting/shared/posting_zone/posting_zone.h"
 #include "systems/posting/editorial/posting_compose/src/posting_compose_internal.h"
@@ -80,7 +81,7 @@ static void put_stored(rows *builder, core_str_t text) {
 }
 
 static void put_two_digits(rows *builder, uint32_t value) {
-    if (value < 10u) rows_literal(builder, "0");
+    if (value < CORE_DECIMAL_BASE) rows_literal(builder, "0");
     rows_unsigned(builder, 0, value);
 }
 

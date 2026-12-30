@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/posting/editorial/notices/notices.h"
 
 typedef struct book {
@@ -26,7 +27,7 @@ static void keep(book *next, bool open) {
     uint32_t fresh = next->count;
     for (uint32_t index = 0; index < state->told_count && next->count < EDITORIAL_NOTICES_ROWS_MAX; index++) {
         const editorial_notices_row *row = &state->told[index];
-        bool again = next->facts->now_us - row->told_us < NOTICES_AGAIN_S * INT64_C(1000000);
+        bool again = next->facts->now_us - row->told_us < (int64_t)NOTICES_AGAIN_S * CORE_MICROS_PER_SECOND;
         bool taken = false;
         if (is_open(next->facts->words.alerts, row) != open || (!open && !again)) continue;
         for (uint32_t place = 0; place < fresh && !taken; place++) taken = same_alert(&next->rows[place], row);

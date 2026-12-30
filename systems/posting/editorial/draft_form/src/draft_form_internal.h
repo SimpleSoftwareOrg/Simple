@@ -14,6 +14,18 @@ enum {
     DRAFT_FORM_MONTHS = 12
 };
 
+enum {
+    DRAFT_FORM_CYRILLIC_LEAD = 0xD0,
+    DRAFT_FORM_CYRILLIC_NEXT_LEAD = 0xD1,
+    DRAFT_FORM_CYRILLIC_BYTES = 2,
+    DRAFT_FORM_CYRILLIC_FIRST = 0x400,
+    DRAFT_FORM_CYRILLIC_NEXT_FIRST = 0x440,
+    DRAFT_FORM_CYRILLIC_IO_TAIL = 0x81,
+    DRAFT_FORM_CYRILLIC_CAPITAL_TAIL_FIRST = 0x90,
+    DRAFT_FORM_CYRILLIC_CAPITAL_TAIL_LAST = 0xAF,
+    DRAFT_FORM_CYRILLIC_CASE_GAP = 0x20
+};
+
 typedef enum draft_form_clean {
     DRAFT_FORM_CLEAN_LINE = 0,
     DRAFT_FORM_CLEAN_TEXT = 1,
@@ -54,6 +66,7 @@ void draft_form_put_word(draft_form_writer *writer, const char *word);
 void draft_form_put_number(draft_form_writer *writer, uint64_t value, uint32_t digits);
 void draft_form_put_clean(draft_form_writer *writer, core_str_t text, draft_form_clean how);
 __attribute__((warn_unused_result)) uint32_t draft_form_units(core_str_t text, bool letters);
+__attribute__((warn_unused_result)) bool draft_form_cyrillic_capital(unsigned char tail);
 
 __attribute__((warn_unused_result)) const draft_form_words *draft_form_words_of(bool bulgarian);
 __attribute__((warn_unused_result)) bool draft_form_no_dress(core_str_t dress);

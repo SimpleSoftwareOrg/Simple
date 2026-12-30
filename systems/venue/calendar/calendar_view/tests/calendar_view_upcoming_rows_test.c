@@ -4,23 +4,21 @@
 #include <time.h>
 
 #include "ctest/ctest.h"
-#include "lib/fmt/eutime/eutime.h"
 #include "lib/fmt/jw/jw.h"
 #include "systems/venue/calendar/calendar_view/tests/calendar_view_bench.h"
+#include "systems/venue/calendar/calendar_view/tests/calendar_view_rows_kit.h"
 
 enum { FULL_TEXT_BYTES = 11406, BOOKED = 512, FIRST_START = 1796500800, APART = 3600, ASKED = 50 };
 
 static const uint64_t full_text_hash = 630708814012868935u;
 
 static const char golden_columns[] =
-    "[{\"event\":\"e1000000-0000-0000-0000-000000000001\",\"title\":\"Spring social\",\"day_words\":\"Tomorrow, 2"
-    "2:00\",\"start\":\"22:00\",\"end_words\":\"Sold out\",\"day_short\":\"Sat 5\",\"title_short\":\"Spring social\",\"id\":\"e1000000-0000-0000-0000-"
-    "000000000001\",\"night\":20792,\"end\":240,\"kind\":\"Social\",\"series\":\"\",\"state\":\"sold_out\","
-    "\"state_words\":\"Sold out\",\"to\":\"night:2026-12-05\",\"begins_this\":[{\"text\":\"This week\"}],\"begins_next\":[],\"begins_later\":[]},"
-    "{\"event\":\"e1000000-0000-0000-0000-000000000002\",\"title\":\"Odd \\\"night\\\"\",\"day_words\":\"Sun 6 De"
-    "c, 23:00\",\"start\":\"23:00\",\"end_words\":\"23:00\",\"day_short\":\"Sun 6\",\"title_short\":\"Odd \\\"night\\\"\",\"id\":\"e1000000-0000-0000-0000-"
-    "000000000002\",\"night\":20793,\"end\":300,\"kind\":\"Party\",\"series\":\"\",\"state\":\"open\","
-    "\"state_words\":\"\",\"to\":\"night:2026-12-06\",\"begins_this\":[],\"begins_next\":[],\"begins_later\":[]}]";
+    "[{\"id\":\"e1000000-0000-0000-0000-000000000001\",\"title\":\"Spring social\",\"title_short\":\"Spring social\","
+    "\"night_day\":20792,\"other_year\":false,\"start_at\":1796500800,\"end_at\":1796522400,\"near\":\"tomorrow\",\"running\":false,\"from_before\":false,"
+    "\"week\":\"this\",\"week_first\":true,\"kind\":\"social\",\"state\":\"sold_out\",\"to_night\":\"night:2026-12-05\",\"series\":null},"
+    "{\"id\":\"e1000000-0000-0000-0000-000000000002\",\"title\":\"Odd \\\"night\\\"\",\"title_short\":\"Odd \\\"night\\\"\","
+    "\"night_day\":20793,\"other_year\":false,\"start_at\":1796590800,\"end_at\":1796612400,\"near\":\"other\",\"running\":false,\"from_before\":false,"
+    "\"week\":\"this\",\"week_first\":false,\"kind\":\"party\",\"state\":\"open\",\"to_night\":\"night:2026-12-06\",\"series\":null}]";
 
 static const char golden_upcoming[] =
     "{\"now_utc\":\"2026-12-04T10:00:00Z\",\"count\":2,\"events\":[{\"name\":\"Spring social\",\"start_utc\":\"2026"
@@ -132,6 +130,7 @@ static uint64_t upcoming_left_out(void) {
 }
 
 static void t_upcoming_gives_named_columns(ctest_t *test) {
+    CHECK(test, rows_table_facts(&calendar_view_upcoming_table) && rows_table_facts(&calendar_view_line_up_due_table));
     CHECK(test, nights() && upcoming_collect(ASKED));
     CHECK_EQ_STR(test, upcoming_written(), golden_columns);
 }
@@ -142,11 +141,11 @@ static bool upcoming_says(int64_t now_utc, const char *words) {
 
 static void t_an_evening_of_the_day_is_tonight(ctest_t *test) {
     CHECK(test, nights());
-    CHECK(test, upcoming_says(FIRST_START, "\"day_words\":\"Tonight, 22:00\""));
-    CHECK(test, upcoming_says(FIRST_START - 15 * APART, "\"day_words\":\"Tonight, 22:00\""));
-    CHECK(test, upcoming_says(FIRST_START - 15 * APART - 1, "\"day_words\":\"Tomorrow, 22:00\""));
+    CHECK(test, upcoming_says(FIRST_START, "\"near\":\"tonight\""));
+    CHECK(test, upcoming_says(FIRST_START - 15 * APART, "\"near\":\"tonight\""));
+    CHECK(test, upcoming_says(FIRST_START - 15 * APART - 1, "\"near\":\"tomorrow\""));
     CHECK(test, vb_event(1, FIRST_START - 5 * APART, FIRST_START, "Afternoon") != NULL && calendar_view_vb_publish() == EVTEST_OK);
-    CHECK(test, upcoming_says(FIRST_START - 15 * APART, "\"day_words\":\"Today, 17:00\""));
+    CHECK(test, upcoming_says(FIRST_START - 15 * APART, "\"near\":\"today\""));
 }
 
 static bool upcoming_days(uint8_t days, uint8_t limit) {
@@ -178,37 +177,33 @@ typedef struct upcoming_case {
     const char *later;
 } upcoming_case;
 
+enum { CASE_BYTES = 48 };
+
 static const char NOT_THERE[] = "[]";
 
-static int32_t upcoming_pair(const char *digits) {
-    return (digits[0] - '0') * 10 + digits[1] - '0';
-}
-
-static int64_t upcoming_local(const char *text) {
-    int32_t day = 0;
-    int32_t second = upcoming_pair(text + 11) * 3600 + upcoming_pair(text + 14) * 60 + upcoming_pair(text + 17);
-    if (!eutime_day_from_text((core_str_t){text, 10}, &day)) return 0;
-    return eutime_local_to_utc(day, second, VENUE_CALENDAR_UTC_OFFSET_S);
-}
-
 static bool upcoming_one(const char *start, const char *end) {
-    if (!vb_standard() || vb_event(1, upcoming_local(start), upcoming_local(end), "The one") == NULL) return false;
+    if (!vb_standard() || vb_event(1, calendar_view_kit_local(start), calendar_view_kit_local(end), "The one") == NULL) return false;
     return calendar_view_vb_publish() == EVTEST_OK;
 }
 
 static const char *upcoming_block(uint8_t days, const char *now) {
-    calendar_view_upcoming_read read = {.calendar = vb_staged(), .scratch = &upcoming_scratch, .now_utc = upcoming_local(now), .rows = ASKED, .days = days};
+    calendar_view_upcoming_read read = {.calendar = vb_staged(), .scratch = &upcoming_scratch, .now_utc = calendar_view_kit_local(now),
+                                        .rows = ASKED, .days = days};
     if (!calendar_view_upcoming_collect(&read, upcoming_place, sizeof upcoming_place, &upcoming_bytes)) return "not collected";
     return upcoming_written();
 }
 
-static void upcoming_check_block(ctest_t *test, const upcoming_case *seen, uint8_t days, const char *words) {
+static void upcoming_check_block(ctest_t *test, const upcoming_case *seen, uint8_t days, const char *near) {
+    char words[CASE_BYTES];
     const char *shown = upcoming_block(days, seen->now);
-    if (words == NULL) {
+    if (near == NULL) {
         CHECK_EQ_STR(test, shown, NOT_THERE);
-    } else {
-        CHECK_EQ_STR(test, strstr(shown, words) != NULL ? words : shown, words);
+        return;
     }
+    (void)snprintf(words, sizeof words, "\"near\":\"%s\"", near);
+    CHECK_EQ_STR(test, strstr(shown, words) != NULL ? words : shown, words);
+    (void)snprintf(words, sizeof words, "\"start_at\":%lld,", (long long)calendar_view_kit_local(seen->start));
+    CHECK_EQ_STR(test, strstr(shown, words) != NULL ? words : shown, words);
 }
 
 static void upcoming_check(ctest_t *test, const upcoming_case *cases, size_t count) {
@@ -219,42 +214,43 @@ static void upcoming_check(ctest_t *test, const upcoming_case *cases, size_t cou
     }
 }
 
-static void t_the_start_is_the_hour_alone_in_venue_time(ctest_t *test) {
-    static const char *const starts[][2] = {{"2026-12-26 00:00:00", "\"start\":\"00:00\""}, {"2026-12-26 09:05:59", "\"start\":\"09:05\""},
-                                            {"2026-12-26 23:59:59", "\"start\":\"23:59\""}, {"2027-07-10 22:00:00", "\"start\":\"22:00\""}};
+static void t_the_start_is_a_moment_and_its_day_begins_at_seven(ctest_t *test) {
+    static const char *const starts[][2] = {{"2026-12-26 00:00:00", "\"night_day\":20812,\"other_year\":false,\"start_at\":1798236000,"},
+                                            {"2026-12-26 09:05:59", "\"night_day\":20813,\"other_year\":false,\"start_at\":1798268759,"},
+                                            {"2026-12-26 23:59:59", "\"night_day\":20813,\"other_year\":false,\"start_at\":1798322399,"},
+                                            {"2027-07-10 22:00:00", "\"night_day\":21009,\"other_year\":true,\"start_at\":1815246000,"}};
     for (size_t index = 0; index < sizeof starts / sizeof starts[0]; index++) {
         CHECK(test, upcoming_one(starts[index][0], "2027-07-11 04:00:00"));
         CHECK(test, strstr(upcoming_block(CALENDAR_VIEW_EVERY_DAY, "2026-12-24 12:00:00"), starts[index][1]) != NULL);
     }
 }
 
-static bool upcoming_says_start(const char *now, const char *start) {
-    const char *shown = strstr(upcoming_block(CALENDAR_VIEW_THIS_DAY, now), "\"start\":");
-    return shown != NULL && strncmp(shown + 8, start, strlen(start)) == 0;
+static bool upcoming_from_before(const char *now, bool before) {
+    return strstr(upcoming_block(CALENDAR_VIEW_THIS_DAY, now), before ? "\"from_before\":true" : "\"from_before\":false") != NULL;
 }
 
-static void t_a_night_of_an_earlier_day_says_since_when_it_runs(ctest_t *test) {
+static void t_a_night_of_an_earlier_day_says_so(ctest_t *test) {
     CHECK(test, upcoming_one("2026-12-31 22:00:00", "2027-01-01 09:00:00"));
-    CHECK(test, upcoming_says_start("2026-12-31 21:59:59", "\"22:00\"") && upcoming_says_start("2027-01-01 00:00:00", "\"22:00\""));
-    CHECK(test, upcoming_says_start("2027-01-01 06:59:59", "\"22:00\""));
-    CHECK(test, upcoming_says_start("2027-01-01 07:00:00", "\"since 22:00\""));
+    CHECK(test, upcoming_from_before("2026-12-31 21:59:59", false) && upcoming_from_before("2027-01-01 00:00:00", false));
+    CHECK(test, upcoming_from_before("2027-01-01 06:59:59", false));
+    CHECK(test, upcoming_from_before("2027-01-01 07:00:00", true));
     CHECK(test, strstr(upcoming_block(CALENDAR_VIEW_FROM_THIS_DAY, "2027-01-01 08:59:59"), "The one") != NULL);
     CHECK_EQ_STR(test, upcoming_block(CALENDAR_VIEW_FROM_THIS_DAY, "2027-01-01 09:00:00"), NOT_THERE);
-    CHECK(test, upcoming_says_start("2027-01-01 08:59:59", "\"since 22:00\""));
+    CHECK(test, upcoming_from_before("2027-01-01 08:59:59", true));
     CHECK_EQ_STR(test, upcoming_block(CALENDAR_VIEW_THIS_DAY, "2027-01-01 09:00:00"), NOT_THERE);
 }
 
 static void t_two_nights_at_the_same_hour_are_told_apart(ctest_t *test) {
     const char *shown;
     CHECK(test, vb_standard());
-    CHECK(test, vb_published(1, upcoming_local("2026-12-31 22:00:00"), upcoming_local("2027-01-01 09:00:00"), "Old year"));
-    CHECK(test, vb_published(2, upcoming_local("2027-01-01 22:00:00"), upcoming_local("2027-01-02 05:00:00"), "New year"));
+    CHECK(test, vb_published(1, calendar_view_kit_local("2026-12-31 22:00:00"), calendar_view_kit_local("2027-01-01 09:00:00"), "Old year"));
+    CHECK(test, vb_published(2, calendar_view_kit_local("2027-01-01 22:00:00"), calendar_view_kit_local("2027-01-02 05:00:00"), "New year"));
     CHECK(test, calendar_view_vb_publish() == EVTEST_OK);
     shown = upcoming_block(CALENDAR_VIEW_THIS_DAY, "2027-01-01 08:00:00");
-    CHECK(test, strstr(shown, "\"title\":\"Old year\",\"day_words\":\"Tonight, 22:00\",\"start\":\"since 22:00\"") != NULL);
-    CHECK(test, strstr(shown, "\"title\":\"New year\",\"day_words\":\"Tonight, 22:00\",\"start\":\"22:00\"") != NULL);
+    CHECK(test, strstr(shown, "\"near\":\"tonight\",\"running\":true,\"from_before\":true") != NULL);
+    CHECK(test, strstr(shown, "\"near\":\"tonight\",\"running\":false,\"from_before\":false") != NULL);
     shown = upcoming_block(CALENDAR_VIEW_THIS_DAY, "2027-01-01 09:00:00");
-    CHECK(test, strstr(shown, "Old year") == NULL && strstr(shown, "\"start\":\"22:00\"") != NULL);
+    CHECK(test, strstr(shown, "Old year") == NULL && strstr(shown, "\"from_before\":false") != NULL);
 }
 
 static void t_the_evening_is_over_when_a_night_of_it_has_ended(ctest_t *test) {
@@ -263,23 +259,23 @@ static void t_the_evening_is_over_when_a_night_of_it_has_ended(ctest_t *test) {
     calendar_view_upcoming_read read = {.calendar = vb_staged(), .scratch = &upcoming_scratch};
     CHECK(test, upcoming_one("2026-12-31 22:00:00", "2027-01-01 04:00:00"));
     for (size_t index = 0; index < sizeof cases / sizeof cases[0]; index++) {
-        read.now_utc = upcoming_local(cases[index][0]);
+        read.now_utc = calendar_view_kit_local(cases[index][0]);
         CHECK_EQ_STR(test, calendar_view_evening_over(&read) ? "over" : "", cases[index][1]);
     }
     CHECK(test, upcoming_one("2026-12-30 22:00:00", "2026-12-31 09:00:00"));
-    read.now_utc = upcoming_local("2026-12-31 10:00:00");
+    read.now_utc = calendar_view_kit_local("2026-12-31 10:00:00");
     CHECK(test, !calendar_view_evening_over(&read) && !calendar_view_evening_over(NULL));
 }
 
 static void t_a_night_belongs_to_tonight_until_it_ends(ctest_t *test) {
     static const upcoming_case cases[] = {
-        {"2026-12-25 22:00:00", "2026-12-26 09:00:00", "2026-12-25 06:59:59", NULL, "\"Tomorrow, 22:00\""},
-        {"2026-12-25 22:00:00", "2026-12-26 09:00:00", "2026-12-25 07:00:00", "\"Tonight, 22:00\"", NULL},
-        {"2026-12-25 22:00:00", "2026-12-26 09:00:00", "2026-12-26 06:59:59", "\"Tonight, 22:00\"", NULL},
-        {"2026-12-25 22:00:00", "2026-12-26 09:00:00", "2026-12-26 07:00:00", "\"Tonight, 22:00\"", NULL},
-        {"2026-12-25 22:00:00", "2026-12-26 09:00:00", "2026-12-26 08:59:59", "\"Tonight, 22:00\"", NULL},
+        {"2026-12-25 22:00:00", "2026-12-26 09:00:00", "2026-12-25 06:59:59", NULL, "tomorrow"},
+        {"2026-12-25 22:00:00", "2026-12-26 09:00:00", "2026-12-25 07:00:00", "tonight", NULL},
+        {"2026-12-25 22:00:00", "2026-12-26 09:00:00", "2026-12-26 06:59:59", "tonight", NULL},
+        {"2026-12-25 22:00:00", "2026-12-26 09:00:00", "2026-12-26 07:00:00", "tonight", NULL},
+        {"2026-12-25 22:00:00", "2026-12-26 09:00:00", "2026-12-26 08:59:59", "tonight", NULL},
         {"2026-12-25 22:00:00", "2026-12-26 09:00:00", "2026-12-26 09:00:00", NULL, NULL},
-        {"2026-12-25 22:00:00", "2026-12-26 04:00:00", "2026-12-26 03:59:59", "\"Tonight, 22:00\"", NULL},
+        {"2026-12-25 22:00:00", "2026-12-26 04:00:00", "2026-12-26 03:59:59", "tonight", NULL},
         {"2026-12-25 22:00:00", "2026-12-26 04:00:00", "2026-12-26 04:00:00", NULL, NULL},
     };
     upcoming_check(test, cases, sizeof cases / sizeof cases[0]);
@@ -289,63 +285,63 @@ static void t_a_night_belongs_to_tonight_until_it_ends(ctest_t *test) {
 
 static void t_a_start_belongs_to_its_own_day_from_seven_on(ctest_t *test) {
     static const upcoming_case cases[] = {
-        {"2026-12-26 06:59:59", "2026-12-26 10:00:00", "2026-12-25 18:00:00", "\"Tonight, 06:59\"", NULL},
-        {"2026-12-26 07:00:00", "2026-12-26 10:00:00", "2026-12-25 18:00:00", NULL, "\"Tomorrow, 07:00\""},
-        {"2026-12-26 11:00:00", "2026-12-26 14:00:00", "2026-12-25 18:00:00", NULL, "\"Tomorrow, 11:00\""},
-        {"2026-12-26 11:00:00", "2026-12-26 14:00:00", "2026-12-26 06:59:59", NULL, "\"Tomorrow, 11:00\""},
-        {"2026-12-26 11:00:00", "2026-12-26 14:00:00", "2026-12-26 07:00:00", "\"Today, 11:00\"", NULL},
-        {"2026-12-26 11:59:59", "2026-12-26 14:00:00", "2026-12-25 18:00:00", NULL, "\"Tomorrow, 11:59\""},
-        {"2026-12-26 12:00:00", "2026-12-26 14:00:00", "2026-12-25 18:00:00", NULL, "\"Tomorrow, 12:00\""},
-        {"2026-12-26 11:00:00", "2026-12-26 14:00:00", "2026-12-24 18:00:00", NULL, "\"Sat 26 Dec, 11:00\""},
-        {"2026-12-26 17:59:59", "2026-12-26 23:00:00", "2026-12-26 12:00:00", "\"Today, 17:59\"", NULL},
-        {"2026-12-26 18:00:00", "2026-12-26 23:00:00", "2026-12-26 12:00:00", "\"Tonight, 18:00\"", NULL},
+        {"2026-12-26 06:59:59", "2026-12-26 10:00:00", "2026-12-25 18:00:00", "tonight", NULL},
+        {"2026-12-26 07:00:00", "2026-12-26 10:00:00", "2026-12-25 18:00:00", NULL, "tomorrow"},
+        {"2026-12-26 11:00:00", "2026-12-26 14:00:00", "2026-12-25 18:00:00", NULL, "tomorrow"},
+        {"2026-12-26 11:00:00", "2026-12-26 14:00:00", "2026-12-26 06:59:59", NULL, "tomorrow"},
+        {"2026-12-26 11:00:00", "2026-12-26 14:00:00", "2026-12-26 07:00:00", "today", NULL},
+        {"2026-12-26 11:59:59", "2026-12-26 14:00:00", "2026-12-25 18:00:00", NULL, "tomorrow"},
+        {"2026-12-26 12:00:00", "2026-12-26 14:00:00", "2026-12-25 18:00:00", NULL, "tomorrow"},
+        {"2026-12-26 11:00:00", "2026-12-26 14:00:00", "2026-12-24 18:00:00", NULL, "other"},
+        {"2026-12-26 17:59:59", "2026-12-26 23:00:00", "2026-12-26 12:00:00", "today", NULL},
+        {"2026-12-26 18:00:00", "2026-12-26 23:00:00", "2026-12-26 12:00:00", "tonight", NULL},
     };
     upcoming_check(test, cases, sizeof cases / sizeof cases[0]);
 }
 
 static void t_midnight_does_not_part_a_night(ctest_t *test) {
     static const upcoming_case cases[] = {
-        {"2026-12-25 23:59:59", "2026-12-26 04:00:00", "2026-12-25 18:00:00", "\"Tonight, 23:59\"", NULL},
-        {"2026-12-26 00:00:00", "2026-12-26 04:00:00", "2026-12-25 18:00:00", "\"Tonight, 00:00\"", NULL},
-        {"2026-12-25 22:00:00", "2026-12-26 04:00:00", "2026-12-25 23:59:59", "\"Tonight, 22:00\"", NULL},
-        {"2026-12-25 22:00:00", "2026-12-26 04:00:00", "2026-12-26 00:00:00", "\"Tonight, 22:00\"", NULL},
-        {"2026-12-26 22:00:00", "2026-12-27 04:00:00", "2026-12-26 00:00:00", NULL, "\"Tomorrow, 22:00\""},
+        {"2026-12-25 23:59:59", "2026-12-26 04:00:00", "2026-12-25 18:00:00", "tonight", NULL},
+        {"2026-12-26 00:00:00", "2026-12-26 04:00:00", "2026-12-25 18:00:00", "tonight", NULL},
+        {"2026-12-25 22:00:00", "2026-12-26 04:00:00", "2026-12-25 23:59:59", "tonight", NULL},
+        {"2026-12-25 22:00:00", "2026-12-26 04:00:00", "2026-12-26 00:00:00", "tonight", NULL},
+        {"2026-12-26 22:00:00", "2026-12-27 04:00:00", "2026-12-26 00:00:00", NULL, "tomorrow"},
     };
     upcoming_check(test, cases, sizeof cases / sizeof cases[0]);
 }
 
 static void t_the_change_of_clocks_moves_no_border(ctest_t *test) {
     static const upcoming_case cases[] = {
-        {"2027-03-27 22:00:00", "2027-03-28 08:00:00", "2027-03-28 06:59:59", "\"Tonight, 22:00\"", NULL},
-        {"2027-03-27 22:00:00", "2027-03-28 08:00:00", "2027-03-28 07:59:59", "\"Tonight, 22:00\"", NULL},
+        {"2027-03-27 22:00:00", "2027-03-28 08:00:00", "2027-03-28 06:59:59", "tonight", NULL},
+        {"2027-03-27 22:00:00", "2027-03-28 08:00:00", "2027-03-28 07:59:59", "tonight", NULL},
         {"2027-03-27 22:00:00", "2027-03-28 08:00:00", "2027-03-28 08:00:00", NULL, NULL},
-        {"2027-03-28 06:59:59", "2027-03-28 10:00:00", "2027-03-27 18:00:00", "\"Tonight, 06:59\"", NULL},
-        {"2027-03-28 07:00:00", "2027-03-28 10:00:00", "2027-03-27 18:00:00", NULL, "\"Tomorrow, 07:00\""},
-        {"2027-03-28 22:00:00", "2027-03-29 04:00:00", "2027-03-28 06:59:59", NULL, "\"Tomorrow, 22:00\""},
-        {"2027-03-28 22:00:00", "2027-03-29 04:00:00", "2027-03-28 07:00:00", "\"Tonight, 22:00\"", NULL},
-        {"2027-10-30 22:00:00", "2027-10-31 08:00:00", "2027-10-31 07:59:59", "\"Tonight, 22:00\"", NULL},
+        {"2027-03-28 06:59:59", "2027-03-28 10:00:00", "2027-03-27 18:00:00", "tonight", NULL},
+        {"2027-03-28 07:00:00", "2027-03-28 10:00:00", "2027-03-27 18:00:00", NULL, "tomorrow"},
+        {"2027-03-28 22:00:00", "2027-03-29 04:00:00", "2027-03-28 06:59:59", NULL, "tomorrow"},
+        {"2027-03-28 22:00:00", "2027-03-29 04:00:00", "2027-03-28 07:00:00", "tonight", NULL},
+        {"2027-10-30 22:00:00", "2027-10-31 08:00:00", "2027-10-31 07:59:59", "tonight", NULL},
         {"2027-10-30 22:00:00", "2027-10-31 08:00:00", "2027-10-31 08:00:00", NULL, NULL},
-        {"2027-10-31 06:59:59", "2027-10-31 10:00:00", "2027-10-30 18:00:00", "\"Tonight, 06:59\"", NULL},
-        {"2027-10-31 07:00:00", "2027-10-31 10:00:00", "2027-10-30 18:00:00", NULL, "\"Tomorrow, 07:00\""},
-        {"2027-10-31 22:00:00", "2027-11-01 04:00:00", "2027-10-31 06:59:59", NULL, "\"Tomorrow, 22:00\""},
-        {"2027-10-31 22:00:00", "2027-11-01 04:00:00", "2027-10-31 07:00:00", "\"Tonight, 22:00\"", NULL},
+        {"2027-10-31 06:59:59", "2027-10-31 10:00:00", "2027-10-30 18:00:00", "tonight", NULL},
+        {"2027-10-31 07:00:00", "2027-10-31 10:00:00", "2027-10-30 18:00:00", NULL, "tomorrow"},
+        {"2027-10-31 22:00:00", "2027-11-01 04:00:00", "2027-10-31 06:59:59", NULL, "tomorrow"},
+        {"2027-10-31 22:00:00", "2027-11-01 04:00:00", "2027-10-31 07:00:00", "tonight", NULL},
     };
-    CHECK_EQ_I64(test, upcoming_local("2027-03-28 07:00:00") - upcoming_local("2027-03-27 22:00:00"), 8 * APART);
-    CHECK_EQ_I64(test, upcoming_local("2027-10-31 07:00:00") - upcoming_local("2027-10-30 22:00:00"), 10 * APART);
+    CHECK_EQ_I64(test, calendar_view_kit_local("2027-03-28 07:00:00") - calendar_view_kit_local("2027-03-27 22:00:00"), 8 * APART);
+    CHECK_EQ_I64(test, calendar_view_kit_local("2027-10-31 07:00:00") - calendar_view_kit_local("2027-10-30 22:00:00"), 10 * APART);
     upcoming_check(test, cases, sizeof cases / sizeof cases[0]);
 }
 
 static void t_new_year_s_morning_is_still_new_year_s_eve(ctest_t *test) {
     static const upcoming_case cases[] = {
-        {"2026-12-31 22:00:00", "2027-01-01 09:00:00", "2027-01-01 00:00:00", "\"Tonight, 22:00\"", NULL},
-        {"2026-12-31 22:00:00", "2027-01-01 09:00:00", "2027-01-01 06:59:59", "\"Tonight, 22:00\"", NULL},
-        {"2026-12-31 22:00:00", "2027-01-01 09:00:00", "2027-01-01 07:00:00", "\"Tonight, 22:00\"", NULL},
-        {"2026-12-31 22:00:00", "2027-01-01 09:00:00", "2027-01-01 08:59:59", "\"Tonight, 22:00\"", NULL},
+        {"2026-12-31 22:00:00", "2027-01-01 09:00:00", "2027-01-01 00:00:00", "tonight", NULL},
+        {"2026-12-31 22:00:00", "2027-01-01 09:00:00", "2027-01-01 06:59:59", "tonight", NULL},
+        {"2026-12-31 22:00:00", "2027-01-01 09:00:00", "2027-01-01 07:00:00", "tonight", NULL},
+        {"2026-12-31 22:00:00", "2027-01-01 09:00:00", "2027-01-01 08:59:59", "tonight", NULL},
         {"2026-12-31 22:00:00", "2027-01-01 09:00:00", "2027-01-01 09:00:00", NULL, NULL},
-        {"2027-01-01 11:00:00", "2027-01-01 15:00:00", "2026-12-31 23:00:00", NULL, "\"Tomorrow, 11:00\""},
-        {"2027-01-01 11:00:00", "2027-01-01 15:00:00", "2027-01-01 07:00:00", "\"Today, 11:00\"", NULL},
-        {"2027-01-01 22:00:00", "2027-01-02 04:00:00", "2027-01-01 06:59:59", NULL, "\"Tomorrow, 22:00\""},
-        {"2027-01-01 22:00:00", "2027-01-02 04:00:00", "2027-01-01 07:00:00", "\"Tonight, 22:00\"", NULL},
+        {"2027-01-01 11:00:00", "2027-01-01 15:00:00", "2026-12-31 23:00:00", NULL, "tomorrow"},
+        {"2027-01-01 11:00:00", "2027-01-01 15:00:00", "2027-01-01 07:00:00", "today", NULL},
+        {"2027-01-01 22:00:00", "2027-01-02 04:00:00", "2027-01-01 06:59:59", NULL, "tomorrow"},
+        {"2027-01-01 22:00:00", "2027-01-02 04:00:00", "2027-01-01 07:00:00", "tonight", NULL},
     };
     upcoming_check(test, cases, sizeof cases / sizeof cases[0]);
 }
@@ -359,10 +355,10 @@ static const char golden_running[] =
 static void t_the_text_of_upcoming_knows_nothing_of_tonight(ctest_t *test) {
     calendar_answered answered = vb_upcoming(20, 0);
     CHECK(test, vb_standard());
-    CHECK(test, vb_published(1, upcoming_local("2026-12-31 22:00:00"), upcoming_local("2027-01-01 09:00:00"), "Long night"));
-    CHECK(test, vb_published(2, upcoming_local("2027-01-01 11:00:00"), upcoming_local("2027-01-01 15:00:00"), "Brunch"));
+    CHECK(test, vb_published(1, calendar_view_kit_local("2026-12-31 22:00:00"), calendar_view_kit_local("2027-01-01 09:00:00"), "Long night"));
+    CHECK(test, vb_published(2, calendar_view_kit_local("2027-01-01 11:00:00"), calendar_view_kit_local("2027-01-01 15:00:00"), "Brunch"));
     CHECK(test, calendar_view_vb_publish() == EVTEST_OK);
-    vb_set_now(upcoming_local("2027-01-01 07:00:00"));
+    vb_set_now(calendar_view_kit_local("2027-01-01 07:00:00"));
     CHECK(test, vb_shows(&answered) && !vb_is_error());
     CHECK_EQ_STR(test, calendar_view_vb_text(), golden_running);
 }
@@ -482,8 +478,8 @@ CTEST_SUITE("calendar_view_upcoming_rows", {"the_text_of_upcoming_is_unchanged",
             {"upcoming_gives_named_columns", t_upcoming_gives_named_columns},
             {"an_evening_of_the_day_is_tonight", t_an_evening_of_the_day_is_tonight},
             {"this_day_and_the_later_ones_come_apart", t_this_day_and_the_later_ones_come_apart},
-            {"the_start_is_the_hour_alone_in_venue_time", t_the_start_is_the_hour_alone_in_venue_time},
-            {"a_night_of_an_earlier_day_says_since_when_it_runs", t_a_night_of_an_earlier_day_says_since_when_it_runs},
+            {"the_start_is_a_moment_and_its_day_begins_at_seven", t_the_start_is_a_moment_and_its_day_begins_at_seven},
+            {"a_night_of_an_earlier_day_says_so", t_a_night_of_an_earlier_day_says_so},
             {"the_evening_is_over_when_a_night_of_it_has_ended", t_the_evening_is_over_when_a_night_of_it_has_ended},
             {"two_nights_at_the_same_hour_are_told_apart", t_two_nights_at_the_same_hour_are_told_apart},
             {"a_night_belongs_to_tonight_until_it_ends", t_a_night_belongs_to_tonight_until_it_ends},

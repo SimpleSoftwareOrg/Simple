@@ -52,8 +52,18 @@ static void put_events_to_name(costs_enter_call *call) {
     costs_words_text(call->work.text, ", ");
 }
 
+static void note_look(costs_enter_call *call) {
+    costs_ask_look *noted = &call->work.plan->look;
+    core_buf_t event;
+    call->work.plan->entry = call->said;
+    *noted = (costs_ask_look){.seen = seen_of(call), .said_bytes = core_buf_len(call->work.text), .stands = true};
+    core_buf_start(&event, noted->event, sizeof noted->event);
+    if (call->how == MONEY_COSTS_PER_PERSON_EVENT) costs_enter_digits(&event, call->said.event);
+}
+
 static void look(costs_enter_call *call) {
     call->work.plan->outcome = MONEY_OUTCOME_READ;
+    note_look(call);
     costs_words_text(call->work.text, "\nNothing is changed yet. To do it, call again with confirm true, ");
     put_events_to_name(call);
     costs_words_text(call->work.text, "seen ");

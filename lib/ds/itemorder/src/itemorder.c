@@ -17,9 +17,11 @@ static uint32_t place_of(const itemorder_row *row) {
     return row->place != 0 ? row->place - 1u : UINT32_MAX;
 }
 
-static uint32_t risk_of(const itemorder_row *row) {
-    if (row->risk == ITEMORDER_RISK_HIGH) return 2;
-    return row->risk == ITEMORDER_RISK_LOW ? 0 : 1;
+typedef enum risk_rank { RANK_LOW_RISK, RANK_UNKNOWN_RISK, RANK_HIGH_RISK } risk_rank;
+
+static risk_rank risk_of(const itemorder_row *row) {
+    if (row->risk == ITEMORDER_RISK_HIGH) return RANK_HIGH_RISK;
+    return row->risk == ITEMORDER_RISK_LOW ? RANK_LOW_RISK : RANK_UNKNOWN_RISK;
 }
 
 itemorder_reason itemorder_ready(const itemorder_row *row) {

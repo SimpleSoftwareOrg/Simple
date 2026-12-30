@@ -1,8 +1,10 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/ds/shtext/src/shtext_internal.h"
 
 enum { SHTEXT_OCTAL_MOST = 255, SHTEXT_OCTAL_DIGITS = 3, SHTEXT_OCTAL_BASE = 8 };
+enum { FIRST_SET = 1, BOTH_SETS = 2 };
 
 typedef struct sign_atom {
     uint8_t byte;
@@ -27,7 +29,7 @@ static bool is_alnum(uint8_t byte) {
 }
 
 static bool is_graph(uint8_t byte) {
-    return byte >= 33u && byte <= 126u;
+    return core_ascii_visible(byte);
 }
 
 static bool is_xdigit(uint8_t byte) {
@@ -37,7 +39,7 @@ static bool is_xdigit(uint8_t byte) {
 static bool in_class_part(core_str_t name, uint8_t byte) {
     if (shtext_is(name, "lower")) return byte >= 'a' && byte <= 'z';
     if (shtext_is(name, "upper")) return byte >= 'A' && byte <= 'Z';
-    if (shtext_is(name, "print")) return byte >= 32u && byte <= 126u;
+    if (shtext_is(name, "print")) return byte >= ' ' && byte < CORE_ASCII_DELETE;
     if (shtext_is(name, "punct")) return is_graph(byte) && !is_alnum(byte);
     return false;
 }
@@ -51,7 +53,7 @@ static bool in_class(core_str_t name, uint8_t byte) {
     if (shtext_is(name, "alnum")) return is_alnum(byte);
     if (shtext_is(name, "alpha")) return is_alpha(byte);
     if (shtext_is(name, "blank")) return shtext_is_blank(byte);
-    if (shtext_is(name, "cntrl")) return byte < 32u || byte == 127u;
+    if (shtext_is(name, "cntrl")) return core_ascii_control(byte);
     if (shtext_is(name, "digit")) return shtext_is_digit(byte);
     if (shtext_is(name, "graph")) return is_graph(byte);
     return in_class_part(name, byte) || in_class_end(name, byte);
@@ -112,12 +114,12 @@ static bool read_escape(core_str_t text, size_t *place, uint8_t *byte) {
 }
 
 static bool read_class(core_str_t text, size_t *place, sign_atom *atom) {
-    core_str_t rest = shtext_behind(text, *place + 2u);
+    core_str_t rest = shtext_behind(text, *place + SHTEXT_CLASS_OPEN);
     size_t end = core_str_find(rest, core_str_from_cstr(":]"));
     if (end == CORE_NPOS) return false;
     atom->is_class = true;
     atom->name = shtext_part(rest, 0, end);
-    *place += 2u + end + 2u;
+    *place += SHTEXT_CLASS_OPEN + end + SHTEXT_CLASS_CLOSE;
     return true;
 }
 
@@ -196,8 +198,8 @@ static void complement_first(shtext_run *run) {
 static bool valid_tr_counts(const shtext_run *run) {
     bool del = shtext_has(run, SHTEXT_TR_DELETE);
     bool sqz = shtext_has(run, SHTEXT_TR_SQUEEZE);
-    if (del) return run->file_count == (sqz ? 2u : 1u);
-    return sqz ? (run->file_count == 1u || run->file_count == 2u) : run->file_count == 2u;
+    if (del) return run->file_count == (sqz ? BOTH_SETS : FIRST_SET);
+    return sqz ? (run->file_count == FIRST_SET || run->file_count == BOTH_SETS) : run->file_count == BOTH_SETS;
 }
 
 static bool one_sign(const uint8_t *signs, size_t count) {
@@ -248,7 +250,7 @@ bool shtext_tr_ready(shtext_run *run) {
         run->changing.counts[index] = states[index].count;
     }
     bool comp = shtext_has(run, SHTEXT_TR_COMPLEMENT);
-    if (!shtext_has(run, SHTEXT_TR_DELETE) && run->file_count == 2u && !pair_allowed(&states[0], &states[1], comp)) return false;
+    if (!shtext_has(run, SHTEXT_TR_DELETE) && run->file_count == BOTH_SETS && !pair_allowed(&states[0], &states[1], comp)) return false;
     if (comp) complement_first(run);
     build_tables(run);
     run->source = run->call.input;

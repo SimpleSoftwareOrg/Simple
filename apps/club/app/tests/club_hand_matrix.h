@@ -118,8 +118,9 @@ typedef struct hand_matrix_world {
 
 typedef struct hand_matrix_snap {
     char page_state[64];
-    char page_label[64];
+    char page_leaves[64];
     char page_held[HAND_MATRIX_TEXT_BYTES];
+    char row_held[HAND_MATRIX_TEXT_BYTES];
     char page_says[HAND_MATRIX_TEXT_BYTES];
     char page_warning[HAND_MATRIX_TEXT_BYTES];
     char row_list[32];

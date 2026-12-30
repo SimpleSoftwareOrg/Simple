@@ -129,7 +129,7 @@ void costs_ask_rate_back(costs_ask_work *work) {
     costs_ask_meant meant = {0};
     core_str_t reason = {0};
     uint32_t count = 0;
-    if (!only_the_fact(work, values, 6) || !read_meant(work, &meant)) return;
+    if (!only_the_fact(work, values, sizeof values / sizeof values[0]) || !read_meant(work, &meant)) return;
     (void)costs_ask_words(work, "reason", MONEY_COSTS_REASON_MAX, &reason);
     if (args_failing(work->input->reader)) return;
     count = rates_that_fit(work, &meant, &held);
@@ -219,9 +219,10 @@ static bool vat_hidden(const costs_book *book, const money_costs_income_vat_set 
 }
 
 static uint8_t vat_bits(const costs_book *book, const money_costs_income_vat_set *said, uint8_t wanted) {
+    static const uint8_t parts[] = {MONEY_COSTS_INCOME_BAR, MONEY_COSTS_INCOME_DOOR, MONEY_COSTS_INCOME_OTHER};
     uint8_t found = 0;
-    for (uint32_t part = 0; part < 3; part++) {
-        uint8_t bit = ((1u << part) & UINT8_MAX);
+    for (uint32_t part = 0; part < sizeof parts; part++) {
+        uint8_t bit = parts[part];
         if ((said->said & wanted & bit) == 0 || !costs_income_stands(book, said, bit)) continue;
         if (!vat_hidden(book, said, bit)) found = ((found | bit) & UINT8_MAX);
     }

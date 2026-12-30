@@ -7,7 +7,7 @@
 
 #include "lib/ds/shread/shread.h"
 
-enum { SHREAD_FOLDER_SIZE = 4096, SHREAD_DIGITS = 18 };
+enum { SHREAD_FOLDER_SIZE = 4096, SHREAD_DIGITS = 18, SHREAD_FORMAT_SIGN = sizeof "%s" - 1 };
 
 typedef enum shread_found {
     SHREAD_FOUND = 0,

@@ -3,6 +3,8 @@
 
 #include "lib/ds/rulesteps/src/rulesteps_internal.h"
 
+enum { STAMPS_OF_REACH = 2, HEADER_ENDING = sizeof ".h" - 1, HEADER_LEAST = HEADER_ENDING + 1 };
+
 typedef struct rulesteps_reach_ctx {
     const buildgraph *graph;
     rulesteps_work *work;
@@ -41,8 +43,8 @@ static void add_made(const rulesteps_reach_ctx *ctx, core_str_t name) {
     core_str_t folder = split_folder(name, &leaf);
     core_str_t stem;
     uint32_t target;
-    if (leaf.len < 3u || leaf.ptr[leaf.len - 2u] != '.' || leaf.ptr[leaf.len - 1u] != 'h') return;
-    stem = (core_str_t){leaf.ptr, leaf.len - 2u};
+    if (leaf.len < HEADER_LEAST || leaf.ptr[leaf.len - HEADER_ENDING] != '.' || leaf.ptr[leaf.len - 1u] != 'h') return;
+    stem = (core_str_t){leaf.ptr, leaf.len - HEADER_ENDING};
     target = buildgraph_target_at(ctx->graph, folder, stem);
     if (target == BUILDGRAPH_NONE || ctx->graph->targets[target].kind != BUCKREAD_EMBED) return;
     if (!is_seen_node(ctx, target) || ctx->work->node_stamp[target] == ctx->stamps.marked) return;
@@ -124,7 +126,7 @@ bool rulesteps_reach(const rulesteps *steps, uint32_t target, uint32_t file, rul
     work->made_count = 0u;
     work->hidden_count = 0u;
     if (target >= RULESTEPS_CTEST || file == BUILDGRAPH_NONE) return false;
-    rulesteps_ensure_stamps(work, 2u);
+    rulesteps_ensure_stamps(work, STAMPS_OF_REACH);
     rulesteps_walk(steps, target, true, work);
     ctx.stamps.seen = work->stamp;
     rulesteps_next_stamp(work);

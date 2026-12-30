@@ -963,7 +963,32 @@ case listed
  "account_hash":{"type":"string","minLength":64,"maxLength":64,"pattern":"^[0-9a-f]{64}$","description":"caller_add, caller_remove."},
  "chat_hash":{"type":"string","minLength":64,"maxLength":64,"pattern":"^[0-9a-f]{64}$","description":"caller_add, caller_remove."}},
  "required":["action"],"additionalProperties":false},
- "annotations":{"readOnlyHint":false,"destructiveHint":true,"idempotentHint":false}}]}}
+ "annotations":{"readOnlyHint":false,"destructiveHint":true,"idempotentHint":false}},
+ {"name":"screens","title":"Web screens","description":"Pages and blocks of the web screens, changed without a deploy (owners). Read guide first.
+ \\u000aGive action and that action's arguments; others are refused. Answers may name an action by its old tool name, shown in parentheses.
+ \\u000a- list (list_screens): What stands, and the tries that wait. Arguments: kind.
+ \\u000a- show (show_screen): The document and its number. Arguments: kind, name, number, built_in, from.
+ \\u000a- guide (get_screens_guide): How to write one, with an example. Arguments: about, read.
+ \\u000a- try (try_screen): Check one and store it as a try. Arguments: kind (required), name (required), document (required), made_from, reason (required).
+ \\u000a- keep (keep_screen): Put a try in place for everybody. Arguments: number (required), reason, confirm, seen.
+ \\u000a- undo (undo_screen): One step back, or to a number. Arguments: kind (required), name (required), number, reason, seen.
+ \\u000a- history (get_screen_history): Who changed it, when and why. Arguments: kind (required), name (required).
+ \\u000a- drop (drop_screen_try): Throw a try away for good. Arguments: number (required).
+ ","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["list","show","guide","try","keep","undo","history","drop"],"description":"What to do: one of the actions in the tool description."},
+ "kind":{"enum":["block","page"],"description":"list, show, try, undo, history."},
+ "name":{"type":"string","description":"show, try, undo, history."},
+ "number":{"type":"integer","description":"show, keep, undo, drop."},
+ "built_in":{"type":"boolean","description":"show."},
+ "from":{"type":"integer","description":"show."},
+ "about":{"enum":["start","document","reads","actions"],"description":"guide."},
+ "read":{"type":"string","description":"guide."},
+ "document":{"type":["object","string"],"description":"try."},
+ "made_from":{"type":"integer","description":"try."},
+ "reason":{"type":"string","description":"try, keep, undo."},
+ "confirm":{"type":"boolean","description":"keep."},
+ "seen":{"type":"integer","description":"keep, undo."}},
+ "required":["action"],"additionalProperties":false},
+ "annotations":{"readOnlyHint":false,"destructiveHint":false,"idempotentHint":false}}]}}
 2 0 {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25","capabilities":{"tools":{}},
  "serverInfo":
  {"name":"simple-club","version":"0.2.0"},

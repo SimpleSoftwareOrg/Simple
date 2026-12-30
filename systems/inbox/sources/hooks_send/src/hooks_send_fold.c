@@ -9,7 +9,7 @@ bool hooks_send_valid_wanted(const sources_send_wanted *event) {
     if (event->recipient_blob_bytes == 0U || event->recipient_blob_bytes > HOOKS_SEND_RECIPIENT_MAX_BYTES) {
         return false;
     }
-    if (hooks_send_all_zero(event->reply_id, 16U)) return false;
+    if (hooks_send_all_zero(event->reply_id, SOURCES_REPLY_ID_BYTES)) return false;
     if (hooks_send_all_zero(event->recipient_blob_hash, SOURCES_HASH_BYTES)) return false;
     return !hooks_send_all_zero(event->text_hash, SOURCES_HASH_BYTES);
 }
@@ -20,9 +20,9 @@ static bool hooks_send_lengths_valid(uint32_t text_bytes, uint32_t recipient_byt
     return true;
 }
 
-static bool hooks_send_hashes_present(const uint8_t reply_id[16], const uint8_t recipient_hash[32],
-                                      const uint8_t text_hash[32]) {
-    if (hooks_send_all_zero(reply_id, 16U)) return false;
+static bool hooks_send_hashes_present(const uint8_t reply_id[SOURCES_REPLY_ID_BYTES], const uint8_t recipient_hash[SOURCES_HASH_BYTES],
+                                      const uint8_t text_hash[SOURCES_HASH_BYTES]) {
+    if (hooks_send_all_zero(reply_id, SOURCES_REPLY_ID_BYTES)) return false;
     if (hooks_send_all_zero(recipient_hash, SOURCES_HASH_BYTES)) return false;
     return !hooks_send_all_zero(text_hash, SOURCES_HASH_BYTES);
 }
@@ -47,7 +47,7 @@ static void hooks_send_insert_queued(hooks_send_book *book, const hooks_send_ite
 static void hooks_send_fill_queued(hooks_send_item *item, const sources_send_wanted *event) {
     memset(item, 0, sizeof *item);
     item->send_seq = event->send_seq;
-    memcpy(item->reply_id, event->reply_id, 16U);
+    memcpy(item->reply_id, event->reply_id, SOURCES_REPLY_ID_BYTES);
     memcpy(item->recipient_blob_hash, event->recipient_blob_hash, SOURCES_HASH_BYTES);
     memcpy(item->text_hash, event->text_hash, SOURCES_HASH_BYTES);
     item->text_bytes = event->text_bytes;
@@ -59,7 +59,7 @@ static void hooks_send_fill_queued(hooks_send_item *item, const sources_send_wan
 static void hooks_send_fill_queued_page(hooks_send_item *item, const sources_send_wanted_page *event) {
     memset(item, 0, sizeof *item);
     item->send_seq = event->send_seq;
-    memcpy(item->reply_id, event->reply_id, 16U);
+    memcpy(item->reply_id, event->reply_id, SOURCES_REPLY_ID_BYTES);
     memcpy(item->recipient_blob_hash, event->recipient_blob_hash, SOURCES_HASH_BYTES);
     memcpy(item->text_hash, event->text_hash, SOURCES_HASH_BYTES);
     item->window_closes_utc = event->window_closes_utc;

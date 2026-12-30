@@ -16,7 +16,6 @@ static char edge_dress[161];
 typedef struct edge_event_spec {
     const char *row_id;
     const char *title;
-    const char *span;
     uint64_t over;
 } edge_event_spec;
 
@@ -50,7 +49,6 @@ static void edge_put_cal_event(rows *builder, const edge_event_spec *spec) {
     rows_begin(builder, CALENDAR_VIEW_SHAPE_NIGHT_EVENT);
     rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr(spec->row_id));
     rows_text_data(builder, CALENDAR_VIEW_KEY_TITLE, core_str_from_cstr(spec->title));
-    rows_text_data(builder, CALENDAR_VIEW_KEY_SPAN, core_str_from_cstr(spec->span));
     rows_unsigned_data(builder, CALENDAR_VIEW_KEY_OVER, spec->over);
 }
 
@@ -58,17 +56,17 @@ static void edge_put_shift(rows *builder, const edge_shift_spec *spec) {
     rows_begin(builder, VIEW_SHIFTS_SHAPE_MINE);
     rows_text_data(builder, VIEW_SHIFTS_KEY_ROW, core_str_from_cstr(spec->row_id));
     rows_text_data(builder, VIEW_SHIFTS_KEY_EVENT, core_str_from_cstr(spec->event_id));
-    rows_text_data(builder, VIEW_SHIFTS_KEY_TITLE, core_str_from_cstr(spec->title));
-    rows_unsigned_data(builder, VIEW_SHIFTS_KEY_NIGHT, spec->night_day);
-    rows_text_data(builder, VIEW_SHIFTS_KEY_WORK_WORDS, core_str_from_cstr("You work: barman"));
+    rows_text_data(builder, VIEW_SHIFTS_KEY_EVENT_TITLE, core_str_from_cstr(spec->title));
+    rows_unsigned_data(builder, VIEW_SHIFTS_KEY_NIGHT_DAY, spec->night_day);
+    rows_text_data(builder, VIEW_SHIFTS_KEY_POSITION_NAME, core_str_from_cstr("barman"));
 }
 
 static void edge_fill_simple_cal(rows *builder, const void *subject) {
-    edge_event_spec spec = {"ev-1", "Show", "22:00 to 04:00", 0};
+    edge_event_spec spec = {"ev-1", "Show", 0};
     (void)subject;
     rows_begin(builder, CALENDAR_VIEW_SHAPE_NIGHT);
     rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr("2026-12-04"));
-    rows_unsigned_data(builder, CALENDAR_VIEW_KEY_NIGHT, 20791);
+    rows_unsigned_data(builder, CALENDAR_VIEW_KEY_NIGHT_DAY, 20791);
     edge_put_cal_event(builder, &spec);
 }
 
@@ -76,6 +74,10 @@ static void edge_fill_empty(rows *builder, const void *subject) {
     (void)builder;
     (void)subject;
 }
+
+static const char edge_calm[] = "\"troubles\":[]";
+static const char edge_shift_unread[] = "\"troubles\":[{\"id\":\"trouble-1\",\"why\":\"shifts_unread\",\"title\":null}]";
+static const char edge_unread[] = "\"troubles\":[{\"id\":\"trouble-1\",\"why\":\"calendar_unread\",\"title\":null}]";
 
 static bool edge_state_says(uint8_t cal_state, uint8_t shift_state, const char *wanted) {
     return edge_join(cal_state, shift_state, true) && night_kit_json_has(night_kit_to_json(&edge_out), wanted);
@@ -93,28 +95,26 @@ static void t_null_args_return_false(ctest_t *test) {
 }
 
 static void t_shift_states_and_invalid_values(ctest_t *test) {
-    static const char shift_msg[] = "Your own shift could not be read just now. Load the page again.";
     CHECK(test, edge_collect(edge_fill_simple_cal, NULL, &edge_cal));
     CHECK(test, edge_collect(edge_fill_empty, NULL, &edge_shifts));
-    CHECK(test, edge_state_says(NIGHT_READ, NIGHT_FAILED, shift_msg));
-    CHECK(test, edge_state_says(NIGHT_READ, NIGHT_NOT_FOR_YOU, "\"troubles\":[]"));
-    CHECK(test, edge_state_says(NIGHT_READ, 0, shift_msg));
-    CHECK(test, edge_state_says(NIGHT_READ, 9, shift_msg));
-    CHECK(test, edge_state_says(NIGHT_READ, NIGHT_READ, "\"troubles\":[]"));
+    CHECK(test, edge_state_says(NIGHT_READ, NIGHT_FAILED, edge_shift_unread));
+    CHECK(test, edge_state_says(NIGHT_READ, NIGHT_NOT_FOR_YOU, edge_calm));
+    CHECK(test, edge_state_says(NIGHT_READ, 0, edge_shift_unread));
+    CHECK(test, edge_state_says(NIGHT_READ, 9, edge_shift_unread));
+    CHECK(test, edge_state_says(NIGHT_READ, NIGHT_READ, edge_calm));
 }
 
 static void t_calendar_states_and_invalid_values(ctest_t *test) {
-    static const char cal_msg[] = "The events of this night could not be read just now. Load the page again.";
     CHECK(test, edge_collect(edge_fill_simple_cal, NULL, &edge_cal));
     CHECK(test, edge_collect(edge_fill_empty, NULL, &edge_shifts));
-    CHECK(test, edge_state_says(NIGHT_FAILED, NIGHT_FAILED, cal_msg));
-    CHECK(test, edge_state_says(NIGHT_NOT_FOR_YOU, NIGHT_READ, cal_msg));
-    CHECK(test, edge_state_says(0, NIGHT_READ, cal_msg));
-    CHECK(test, edge_state_says(9, NIGHT_READ, cal_msg));
+    CHECK(test, edge_state_says(NIGHT_FAILED, NIGHT_FAILED, edge_unread));
+    CHECK(test, edge_state_says(NIGHT_NOT_FOR_YOU, NIGHT_READ, edge_unread));
+    CHECK(test, edge_state_says(0, NIGHT_READ, edge_unread));
+    CHECK(test, edge_state_says(9, NIGHT_READ, edge_unread));
 }
 
 static void edge_fill_no_night_row(rows *builder, const void *subject) {
-    edge_event_spec spec = {"ev-1", "Orphan", "22:00 to 04:00", 0};
+    edge_event_spec spec = {"ev-1", "Orphan", 0};
     (void)subject;
     edge_put_cal_event(builder, &spec);
 }
@@ -129,8 +129,7 @@ static bool edge_only_cal_failed(rows_data *cal_data) {
     const char *json = NULL;
     if (!night_kit_run_join(&ask, &edge_out)) return false;
     json = night_kit_to_json(&edge_out);
-    return night_kit_json_has(json, "The events of this night could not be read just now. Load the page again.") &&
-           !night_kit_json_has(json, "Your own shift");
+    return night_kit_json_has(json, edge_unread);
 }
 
 static void t_empty_cal_and_missing_night_row_fail_calendar(ctest_t *test) {
@@ -150,7 +149,7 @@ static void edge_fill_rest_cal(rows *builder, const void *subject) {
     (void)subject;
     rows_begin(builder, CALENDAR_VIEW_SHAPE_NIGHT);
     rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr("2026-12-04"));
-    rows_unsigned_data(builder, CALENDAR_VIEW_KEY_NIGHT, 20791);
+    rows_unsigned_data(builder, CALENDAR_VIEW_KEY_NIGHT_DAY, 20791);
     rows_rest(builder, CALENDAR_VIEW_SHAPE_NIGHT_EVENT, 2);
 }
 
@@ -170,8 +169,8 @@ static void edge_fill_dup_troubles(rows *builder, const void *subject) {
     rows_begin(builder, VIEW_SHIFTS_SHAPE_MINE);
     rows_text_data(builder, VIEW_SHIFTS_KEY_ROW, core_str_from_cstr("sh-6"));
     rows_text_data(builder, VIEW_SHIFTS_KEY_EVENT, core_str_from_cstr("ev-13"));
-    rows_text_data(builder, VIEW_SHIFTS_KEY_TITLE, core_str_from_cstr("GoneSet"));
-    rows_unsigned_data(builder, VIEW_SHIFTS_KEY_NIGHT, 20791);
+    rows_text_data(builder, VIEW_SHIFTS_KEY_EVENT_TITLE, core_str_from_cstr("GoneSet"));
+    rows_unsigned_data(builder, VIEW_SHIFTS_KEY_NIGHT_DAY, 20791);
     rows_text_data(builder, VIEW_SHIFTS_KEY_STATE, core_str_from_cstr("gone"));
 }
 
@@ -190,21 +189,21 @@ static void t_duplicate_troubles_appear_once_each(ctest_t *test) {
     CHECK(test, edge_seen_once(json, "Afterparty"));
     CHECK(test, edge_seen_once(json, "LateSet"));
     CHECK(test, !night_kit_json_has(json, "GoneSet"));
-    CHECK(test, edge_seen_once(json, "You have a shift on this night, but its event is no longer in the calendar."));
-    CHECK(test, !night_kit_json_has(json, "You have a shift whose event is no longer in the calendar."));
+    CHECK(test, edge_seen_once(json, "\"why\":\"event_gone\""));
+    CHECK(test, !night_kit_troubled(json, "event_gone_undated"));
     CHECK(test, night_kit_json_has(json, "\"id\":\"trouble-2\""));
     CHECK(test, night_kit_json_has(json, "\"id\":\"trouble-3\""));
 }
 
 static void edge_fill_rule_nine_cal(rows *builder, const void *subject) {
-    edge_event_spec empty_ev = {"", "EmptyId", "20:00", 0};
-    edge_event_spec winner = {"dup-ev", "Winner", "21:00 to 23:00", 0};
-    edge_event_spec loser = {"dup-ev", "Loser", "22:00 to 00:00", 1};
-    edge_event_spec done = {"over-ev", "Done", "10:00 to 12:00", 1};
+    edge_event_spec empty_ev = {"", "EmptyId", 0};
+    edge_event_spec winner = {"dup-ev", "Winner", 0};
+    edge_event_spec loser = {"dup-ev", "Loser", 1};
+    edge_event_spec done = {"over-ev", "Done", 1};
     (void)subject;
     rows_begin(builder, CALENDAR_VIEW_SHAPE_NIGHT);
     rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr("2026-12-04"));
-    rows_unsigned_data(builder, CALENDAR_VIEW_KEY_NIGHT, 20791);
+    rows_unsigned_data(builder, CALENDAR_VIEW_KEY_NIGHT_DAY, 20791);
     edge_put_cal_event(builder, &empty_ev);
     rows_begin(builder, CALENDAR_VIEW_SHAPE_NIGHT_EVENT);
     rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr("bad-over"));
@@ -231,17 +230,17 @@ static void edge_fill_rule_nine_shifts(rows *builder, const void *subject) {
     rows_begin(builder, VIEW_SHIFTS_SHAPE_MINE);
     rows_text_data(builder, VIEW_SHIFTS_KEY_ROW, core_str_from_cstr("text-digits-night"));
     rows_text_data(builder, VIEW_SHIFTS_KEY_EVENT, core_str_from_cstr("dup-ev"));
-    rows_text_data(builder, VIEW_SHIFTS_KEY_NIGHT, core_str_from_cstr("20791"));
+    rows_text_data(builder, VIEW_SHIFTS_KEY_NIGHT_DAY, core_str_from_cstr("20791"));
     rows_begin(builder, VIEW_SHIFTS_SHAPE_MINE);
     rows_text_data(builder, VIEW_SHIFTS_KEY_ROW, core_str_from_cstr("bad-night"));
     rows_text_data(builder, VIEW_SHIFTS_KEY_EVENT, core_str_from_cstr("dup-ev"));
-    rows_text_data(builder, VIEW_SHIFTS_KEY_NIGHT, core_str_from_cstr("not-a-day"));
+    rows_text_data(builder, VIEW_SHIFTS_KEY_NIGHT_DAY, core_str_from_cstr("not-a-day"));
     edge_put_shift(builder, &over_one);
     rows_begin(builder, VIEW_SHIFTS_SHAPE_MINE);
     rows_text_data(builder, VIEW_SHIFTS_KEY_ROW, core_str_from_cstr("ov-2"));
     rows_text_data(builder, VIEW_SHIFTS_KEY_EVENT, core_str_from_cstr("over-ev"));
-    rows_unsigned_data(builder, VIEW_SHIFTS_KEY_NIGHT, 20791);
-    rows_text_data(builder, VIEW_SHIFTS_KEY_WORK_WORDS, core_str_from_cstr("Second work"));
+    rows_unsigned_data(builder, VIEW_SHIFTS_KEY_NIGHT_DAY, 20791);
+    rows_text_data(builder, VIEW_SHIFTS_KEY_POSITION_NAME, core_str_from_cstr("Second work"));
 }
 
 static bool edge_has_all(const char *json, const char *const items[], uint32_t count) {
@@ -278,9 +277,11 @@ static void t_rule_nine_over_shift_rules(ctest_t *test) {
     CHECK(test, edge_collect(edge_fill_rule_nine_shifts, NULL, &edge_shifts));
     CHECK(test, edge_join(NIGHT_READ, NIGHT_READ, true));
     json = night_kit_to_json(&edge_out);
-    CHECK(test, night_kit_json_has(json, "\"work\":[{\"heading\":\"You work\",\"mine\":[{\"text\":\"barman\"},{\"text\":\"Second work\"}]}]"));
-    CHECK(test, night_kit_json_has(json, "\"id\":\"over-no-shift\",\"head_first\":[],\"head_more\":[{\"title\":\"NoShift\"}]"));
-    CHECK(test, !night_kit_json_has(json, "\"title\":\"NoShift\",\"time_words\""));
+    CHECK(test, night_kit_json_has(json, "\"mine\":[{\"id\":\"ov-1\",\"position_name\":\"barman\""));
+    CHECK(test, night_kit_json_has(json, "{\"id\":\"ov-2\",\"position_name\":\"Second work\""));
+    CHECK(test, night_kit_json_has(json, "\"id\":\"over-no-shift\",\"title\":\"NoShift\",\"what\":\"over\",\"night_day\":\"2026-12-04\","
+                                         "\"start_at\":null,\"end_at\":null"));
+    CHECK(test, night_kit_json_has(json, "\"id\":\"bad-over\",\"title\":null,\"what\":\"coming\""));
 }
 
 static void edge_fill_hostile_cal(rows *builder, const void *subject) {
@@ -288,7 +289,7 @@ static void edge_fill_hostile_cal(rows *builder, const void *subject) {
     (void)subject;
     rows_begin(builder, CALENDAR_VIEW_SHAPE_NIGHT);
     rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr("2026-12-04"));
-    rows_unsigned_data(builder, CALENDAR_VIEW_KEY_NIGHT, 20791);
+    rows_unsigned_data(builder, CALENDAR_VIEW_KEY_NIGHT_DAY, 20791);
     rows_begin(builder, CALENDAR_VIEW_SHAPE_NIGHT_EVENT);
     rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr("first-1"));
     rows_text_data(builder, CALENDAR_VIEW_KEY_TITLE, core_str_from_cstr("First"));
@@ -305,7 +306,7 @@ static void t_hostile_bytes_pass_through_unchanged(ctest_t *test) {
     CHECK(test, edge_collect(edge_fill_hostile_cal, NULL, &edge_cal));
     CHECK(test, edge_collect(edge_fill_empty, NULL, &edge_shifts));
     CHECK(test, edge_join(NIGHT_READ, NIGHT_READ, true));
-    CHECK(test, rows_data_open(&out_data, edge_out.place, edge_out.bytes, &night_plan_table));
+    CHECK(test, rows_data_open(&out_data, edge_out.place, edge_out.bytes, &night_table));
     CHECK(test, rows_data_next(&out_data, &root));
     for (uint32_t offset = 0; offset + sizeof wanted <= edge_out.bytes; offset++) {
         if (memcmp(edge_out.place + offset, wanted, sizeof wanted) == 0) found = true;
@@ -364,46 +365,30 @@ static void t_heavy_night_fits_and_one_byte_short_refuses(ctest_t *test) {
     CHECK(test, bytes == 0 && edge_guard[needed - 1] == 0xA5);
 }
 
-static uint32_t night_edge_count(const char *haystack, const char *needle) {
-    uint32_t found = 0;
-    const char *cursor = haystack;
-    while ((cursor = strstr(cursor, needle)) != NULL) {
-        found++;
-        cursor += strlen(needle);
-    }
-    return found;
-}
-
 static const char *night_edge_join_json(ctest_t *test, const night_ask *ask) {
     CHECK(test, night_kit_run_join(ask, &edge_out));
     return night_kit_to_json(&edge_out);
 }
 
-static void t_every_failed_read_says_load_the_page_again_once(ctest_t *test) {
-    static const char way_out[] = "Load the page again.";
+static void t_every_failed_read_is_told_once(ctest_t *test) {
     rows_data cal_data;
     rows_data shift_data;
-    const char *json = NULL;
     CHECK(test, edge_collect(edge_fill_simple_cal, NULL, &edge_cal) && edge_collect(edge_fill_empty, NULL, &edge_shifts));
     CHECK(test, night_kit_open_cal(&edge_cal, &cal_data) && night_kit_open_shifts(&edge_shifts, &shift_data));
     night_ask ask = {.calendar = &cal_data, .shifts = &shift_data, .calendar_state = NIGHT_FAILED, .shifts_state = NIGHT_READ};
-    json = night_edge_join_json(test, &ask);
-    CHECK_EQ_U64(test, night_edge_count(json, way_out), 1);
+    CHECK(test, night_kit_json_has(night_edge_join_json(test, &ask), edge_unread));
     ask.calendar_state = NIGHT_READ;
     ask.shifts_state = NIGHT_FAILED;
     ask.running_state = NIGHT_FAILED;
-    json = night_edge_join_json(test, &ask);
-    CHECK_EQ_U64(test, night_edge_count(json, way_out), 1);
-    CHECK(test, night_kit_json_has(json, "Whether an earlier event is still running could not be read just now. Load the page again."));
-    CHECK(test, night_kit_json_has(json, "\"Your own shift could not be read just now.\""));
+    CHECK(test, night_kit_json_has(night_edge_join_json(test, &ask),
+                                   "\"troubles\":[{\"id\":\"trouble-1\",\"why\":\"running_unread\",\"title\":null},"
+                                   "{\"id\":\"trouble-2\",\"why\":\"shifts_unread_too\",\"title\":null}]"));
     ask.running_state = NIGHT_NOT_ASKED;
-    json = night_edge_join_json(test, &ask);
-    CHECK_EQ_U64(test, night_edge_count(json, way_out), 1);
-    CHECK(test, night_kit_json_has(json, "Your own shift could not be read just now. Load the page again."));
+    CHECK(test, night_kit_json_has(night_edge_join_json(test, &ask), edge_shift_unread));
 }
 
 CTEST_SUITE("night_edge",
-            {"every_failed_read_says_load_the_page_again_once", t_every_failed_read_says_load_the_page_again_once},
+            {"every_failed_read_is_told_once", t_every_failed_read_is_told_once},
             {"null_args_return_false", t_null_args_return_false},
             {"shift_states_and_invalid_values", t_shift_states_and_invalid_values},
             {"calendar_states_and_invalid_values", t_calendar_states_and_invalid_values},

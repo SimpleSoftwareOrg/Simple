@@ -151,6 +151,10 @@ static const deeds_pin deeds_pinned[] = {
     {"inbox.caller_remove", "never"},
     {"posting.compose", "asked; refused; done"},
     {"posting.resolve", "never"},
+    {"screens.try", "never"},
+    {"screens.keep", "with care; refused; done"},
+    {"screens.undo", "with care; books twice; done; numbered"},
+    {"screens.drop", "asked; refused; done"},
 };
 
 #endif

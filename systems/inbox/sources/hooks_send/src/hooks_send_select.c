@@ -1,6 +1,9 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/inbox/sources/hooks_send/src/hooks_send_internal.h"
+
+enum { DOTS_BYTES = sizeof ".." - 1 };
 
 bool hooks_send_all_zero(const uint8_t *bytes, size_t count) {
     uint8_t seen = 0U;
@@ -26,8 +29,8 @@ int64_t hooks_send_time_seconds(int64_t time_us) {
     int64_t secs;
     int64_t rem;
     if (time_us <= 0) return 0;
-    secs = time_us / 1000000LL;
-    rem = time_us % 1000000LL;
+    secs = time_us / CORE_MICROS_PER_SECOND;
+    rem = time_us % CORE_MICROS_PER_SECOND;
     return rem < 0 ? secs - 1 : secs;
 }
 
@@ -46,7 +49,7 @@ static bool hooks_send_segment_range(const char *bytes, uint32_t length) {
 static bool hooks_send_segment_dot_run(const char *bytes, uint32_t length) {
     if (bytes[0] != '.') return true;
     if (length == 1U) return false;
-    return !(length == 2U && bytes[1] == '.');
+    return !(length == DOTS_BYTES && bytes[1] == '.');
 }
 
 bool hooks_send_segment_ok(const char *bytes, uint32_t length) {
@@ -104,7 +107,7 @@ bool hooks_send_want_arg_matches(const hooks_send_item *item, const outcall_want
     memcpy(&arg, event->arg, sizeof arg);
     if (!hooks_send_all_zero(arg.reserved, sizeof arg.reserved)) return false;
     if (item->send_seq != arg.send_seq) return false;
-    return memcmp(item->reply_id, arg.reply_id, 16U) == 0;
+    return memcmp(item->reply_id, arg.reply_id, SOURCES_REPLY_ID_BYTES) == 0;
 }
 
 bool hooks_send_go_arg_matches(const hooks_send_item *item, const outcall_go *event) {
@@ -113,7 +116,7 @@ bool hooks_send_go_arg_matches(const hooks_send_item *item, const outcall_go *ev
     memcpy(&arg, event->arg, sizeof arg);
     if (!hooks_send_all_zero(arg.reserved, sizeof arg.reserved)) return false;
     if (item->send_seq != arg.send_seq) return false;
-    return memcmp(item->reply_id, arg.reply_id, 16U) == 0;
+    return memcmp(item->reply_id, arg.reply_id, SOURCES_REPLY_ID_BYTES) == 0;
 }
 
 bool hooks_send_window_closed(const hooks_send_item *item, const ev_head *head) {
@@ -121,11 +124,11 @@ bool hooks_send_window_closed(const hooks_send_item *item, const ev_head *head) 
     return hooks_send_time_seconds(head->time_us) >= item->window_closes_utc;
 }
 
-uint32_t hooks_send_find_slot_reply(const hooks_send_book *book, const uint8_t reply_id[16]) {
+uint32_t hooks_send_find_slot_reply(const hooks_send_book *book, const uint8_t reply_id[SOURCES_REPLY_ID_BYTES]) {
     if (book == NULL || reply_id == NULL) return HOOKS_SEND_NO_SLOT;
     for (uint32_t index = 0U; index < HOOKS_SEND_QUEUE_CAP; index++) {
         if (book->items[index].state == HOOKS_SEND_SLOT_EMPTY) continue;
-        if (memcmp(book->items[index].reply_id, reply_id, 16U) == 0) return index;
+        if (memcmp(book->items[index].reply_id, reply_id, SOURCES_REPLY_ID_BYTES) == 0) return index;
     }
     return HOOKS_SEND_NO_SLOT;
 }
@@ -176,7 +179,7 @@ void hooks_send_recount(hooks_send_book *book) {
 }
 
 const hooks_send_item *hooks_send_find_reply(const hooks_send_book *book,
-                                            const uint8_t reply_id[16]) {
+                                            const uint8_t reply_id[SOURCES_REPLY_ID_BYTES]) {
     uint32_t slot = hooks_send_find_slot_reply(book, reply_id);
     return slot == HOOKS_SEND_NO_SLOT ? NULL : &book->items[slot];
 }

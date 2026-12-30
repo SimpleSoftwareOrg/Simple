@@ -8,7 +8,7 @@ size_t includes_line_end(const includes_cursor *cursor, size_t place) {
     if (place >= cursor->stop) return 0;
     if (cursor->bytes[place] == '\n') return 1;
     if (cursor->bytes[place] != '\r') return 0;
-    return place + 1u < cursor->stop && cursor->bytes[place + 1u] == '\n' ? 2u : 1u;
+    return place + 1u < cursor->stop && cursor->bytes[place + 1u] == '\n' ? sizeof "\r\n" - 1u : 1u;
 }
 
 static size_t joint(const includes_cursor *cursor) {

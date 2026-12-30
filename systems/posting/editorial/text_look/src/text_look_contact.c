@@ -3,6 +3,7 @@
 enum {
     TEXT_LOOK_LOCAL_MAX = 64,
     TEXT_LOOK_DOM_MAX = 253,
+    TEXT_LOOK_LAST_LABEL_LETTERS_MAX = 24,
     TEXT_LOOK_HANDLE_MIN = 3,
     TEXT_LOOK_HANDLE_MAX = 32
 };
@@ -37,7 +38,7 @@ static bool text_look_mail_dom_ok(text_look_ctx *ctx, size_t dom_start, size_t *
     size_t end = text_look_scan_domain(ctx, dom_start, &last_start, &dots);
     if (end == 0u || dots == 0u || end - dom_start > TEXT_LOOK_DOM_MAX) return false;
     size_t letters = text_look_letters(ctx->bytes, last_start, end);
-    if (letters < 2u || letters > 24u) return false;
+    if (letters < TEXT_LOOK_LAST_LABEL_LETTERS_MIN || letters > TEXT_LOOK_LAST_LABEL_LETTERS_MAX) return false;
     if (end < ctx->valid_len && ctx->bytes[end] == '@') return false;
     *out_end = end;
     return true;

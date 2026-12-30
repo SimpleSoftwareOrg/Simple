@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/parse.h"
 #include "lib/view/face/face_words.h"
 #include "systems/posting/editorial/posting_page/src/posting_page_internal.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
@@ -79,7 +80,7 @@ static core_str_t posting_page_ticket_name(const posting_page_ticket *ticket, si
 static void posting_page_put_clean_name(core_buf_t *out, core_str_t name) {
     for (size_t idx = 0u; idx < name.len; idx++) {
         unsigned char byte = (unsigned char)name.ptr[idx];
-        if (byte < 0x20u || byte == 0x7Fu) {
+        if (core_ascii_control(byte)) {
             core_buf_put_char(out, ' ');
         } else {
             core_buf_put_char(out, name.ptr[idx]);
@@ -137,8 +138,7 @@ static bool posting_page_append_ticket(const posting_page_show_input *input, uin
     core_str_t one;
     size_t sep = out->len > 0u ? 1u : 0u;
     size_t keep = 0u;
-    if (room->get_ticket != NULL) room->get_ticket(room->place_ctx, index, &local_ticket);
-    else if (input->tickets != NULL) ticket = &input->tickets[index];
+    if (input->tickets != NULL) ticket = &input->tickets[index];
     one = posting_page_format_ticket(ticket, (size_t)index + 1u, input->base.base_offset_s, room);
     if (index + 1u < total) keep = posting_page_more_bytes(out->len + sep + one.len, total - index - 1u);
     if (!posting_page_ticket_fits(out, sep, one.len, keep)) return false;
@@ -164,7 +164,7 @@ static core_str_t posting_page_build_prices(const posting_page_show_input *input
     uint32_t written;
     *cut = input->ticket_count > POSTING_PAGE_TICKETS_MAX ? 1u : 0u;
     if (input->has_event == 0u || input->ticket_count == 0u) return (core_str_t){NULL, 0u};
-    if (input->tickets == NULL && room->get_ticket == NULL) {
+    if (input->tickets == NULL) {
         *cut = 1u;
         return (core_str_t){NULL, 0u};
     }
@@ -256,7 +256,7 @@ static void posting_page_put_sheet_parts(const posting_page_show_input *input, c
     posting_page_apply_refuse_words(sheet, show);
     show->written = posting_view_buf_part_of(sheet, POSTING_PART_WRITTEN);
     show->hash = posting_view_buf_part_of(sheet, POSTING_PART_HASH);
-    if (show->item.can_approve == 0u && show->hash.len == 4u && memcmp(show->hash.ptr, "none", 4u) == 0) {
+    if (show->item.can_approve == 0u && core_str_eq(show->hash, core_str_from_cstr("none"))) {
         show->hash = (core_str_t){NULL, 0u};
     }
 }

@@ -19,7 +19,7 @@ static const char *form_setup_account_shape(const form_setup_run *run, editorial
     if (form_setup_number(run, &channels, &channel) != FORM_SETUP_GIVEN || !posting_values_narrow_u8(channel, &item->channel)) {
         return "Refused: channel must be 1..16.\n";
     }
-    if (!form_setup_only(run, ACCOUNT_KEYS, 3u)) return "Refused: test_account takes only channel and enabled.\n";
+    if (!form_setup_only(run, ACCOUNT_KEYS, sizeof ACCOUNT_KEYS / sizeof ACCOUNT_KEYS[0])) return "Refused: test_account takes only channel and enabled.\n";
     if (enabled == NULL || !json_get_bool(enabled, &is_test)) {
         return "Refused: enabled must be true (the test bot) or false (the live bot).\n";
     }

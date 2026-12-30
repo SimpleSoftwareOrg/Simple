@@ -1,6 +1,8 @@
 #include <string.h>
 
 #include "lib/base/core/hex.h"
+#include "lib/base/core/parse.h"
+#include "lib/base/core/units.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
 
 static const char VIEW_DIGITS[10] = "0123456789";
@@ -33,9 +35,9 @@ void posting_view_buf_u64(posting_view_buf *buf, uint64_t value) {
     size_t count = 0;
     if (value == 0) { posting_view_buf_raw(buf, "0", 1u); return; }
     while (value > 0 && count < sizeof tmp) {
-        tmp[count] = VIEW_DIGITS[value % 10u];
+        tmp[count] = VIEW_DIGITS[value % CORE_DECIMAL_BASE];
         count += 1u;
-        value /= 10u;
+        value /= CORE_DECIMAL_BASE;
     }
     while (count > 0) {
         count -= 1u;
@@ -68,7 +70,7 @@ void posting_view_buf_plain(posting_view_buf *buf, const char *text, size_t len)
     for (size_t idx = 0; idx < len; idx++) {
         unsigned char byte = (unsigned char)text[idx];
         char out_ch = ' ';
-        if (byte >= 0x20u && byte != 0x7Fu) out_ch = text[idx];
+        if (!core_ascii_control(byte)) out_ch = text[idx];
         posting_view_buf_raw(buf, &out_ch, 1u);
     }
 }
@@ -77,8 +79,8 @@ void posting_view_buf_digits(posting_view_buf *buf, uint64_t value, uint32_t wid
     char out[4];
     uint32_t used = width <= sizeof out ? width : 0u;
     for (uint32_t place = used; place > 0u; place--) {
-        out[place - 1u] = VIEW_DIGITS[value % 10u];
-        value /= 10u;
+        out[place - 1u] = VIEW_DIGITS[value % CORE_DECIMAL_BASE];
+        value /= CORE_DECIMAL_BASE;
     }
     posting_view_buf_raw(buf, out, used);
 }
@@ -86,22 +88,22 @@ void posting_view_buf_digits(posting_view_buf *buf, uint64_t value, uint32_t wid
 void posting_view_buf_day(posting_view_buf *buf, int32_t year, uint8_t month, uint8_t day) {
     posting_view_buf_u64(buf, (uint64_t)year);
     posting_view_buf_raw(buf, "-", 1u);
-    posting_view_buf_digits(buf, month, 2u);
+    posting_view_buf_digits(buf, month, POSTING_VIEW_DATE_DIGITS);
     posting_view_buf_raw(buf, "-", 1u);
-    posting_view_buf_digits(buf, day, 2u);
+    posting_view_buf_digits(buf, day, POSTING_VIEW_DATE_DIGITS);
 }
 
 void posting_view_buf_clock(posting_view_buf *buf, uint8_t hour, uint8_t minute) {
     posting_view_buf_raw(buf, " ", 1u);
-    posting_view_buf_digits(buf, hour, 2u);
+    posting_view_buf_digits(buf, hour, POSTING_VIEW_CLOCK_DIGITS);
     posting_view_buf_raw(buf, ":", 1u);
-    posting_view_buf_digits(buf, minute, 2u);
+    posting_view_buf_digits(buf, minute, POSTING_VIEW_CLOCK_DIGITS);
 }
 
 void posting_view_buf_length(posting_view_buf *buf, uint32_t seconds) {
-    uint32_t unit = seconds % 3600u == 0 ? 3600u : seconds % 60u == 0 ? 60u : 1u;
+    uint32_t unit = seconds % CORE_SECONDS_PER_HOUR == 0 ? CORE_SECONDS_PER_HOUR : seconds % CORE_SECONDS_PER_MINUTE == 0 ? CORE_SECONDS_PER_MINUTE : 1u;
     posting_view_buf_u64(buf, seconds / unit);
-    posting_view_buf_cstr(buf, unit == 3600u ? " h" : unit == 60u ? " min" : " s");
+    posting_view_buf_cstr(buf, unit == CORE_SECONDS_PER_HOUR ? " h" : unit == CORE_SECONDS_PER_MINUTE ? " min" : " s");
 }
 
 void posting_view_buf_id(posting_view_buf *buf, const char *label, const uint8_t id_bytes[EDITORIAL_ID_BYTES]) {

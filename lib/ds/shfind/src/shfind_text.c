@@ -2,7 +2,7 @@
 
 #include "lib/ds/shfind/src/shfind_internal.h"
 
-enum { TEN = 10, DIGITS = 18, ASCII_END = 0x80, REST_END = 0xC0, BLOCK = 128 };
+enum { TEN = 10, DIGITS = 18, ASCII_END = 0x80, REST_END = 0xC0, BLOCK = 128, REST_BEHIND_SECOND = 2 };
 
 typedef struct sign_form {
     uint8_t least;
@@ -84,7 +84,7 @@ size_t shfind_sign_length(core_str_t text, size_t place) {
     if (form == NULL || text.len - place <= form->rests) return 0;
     uint8_t second = shfind_byte(text, place + 1u);
     if (second < form->second_least || second > form->second_most) return 0;
-    for (size_t rest = 2; rest <= form->rests; rest++) {
+    for (size_t rest = REST_BEHIND_SECOND; rest <= form->rests; rest++) {
         if (!shfind_is_rest(text, place + rest)) return 0;
     }
     return form->rests + 1u;

@@ -8,6 +8,7 @@ c_library(
         "editorial_inputs.h",
         "editorial_notices.h",
     ],
+    deps = ["//lib/base/core:core"],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
     ],

@@ -230,7 +230,7 @@ static void settle_again(const posting_ask_run *run, posting_ask_unclear *item) 
 static void fill_case(const posting_ask_run *run, posting_ask_unclear *item) {
     const publications_record *record = item->record;
     const posting_when_moment due = schedule_choice_moment(run->facts.rules, record->due_utc);
-    resolve_case_init_words(record, run->now_us / 1000000, &due, &item->words);
+    resolve_case_init_words(record, run->now_us / CORE_MICROS_PER_SECOND, &due, &item->words);
     item->words.event = &run->scratch->event;
     item->words.person = run->call->ticket.person;
     item->service = resolve_case_channel(run->facts.content, record, &item->words);

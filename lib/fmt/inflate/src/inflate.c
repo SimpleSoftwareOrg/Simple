@@ -1,4 +1,16 @@
+#include "lib/base/core/bytes.h"
 #include "lib/fmt/inflate/src/inflate_internal.h"
+
+/* The two bytes before the blocks (RFC 1950): method and window size, then a check, the dictionary flag and the level. */
+enum {
+    ZLIB_METHOD_MASK = 0x0F,
+    ZLIB_METHOD_DEFLATE = 8,
+    ZLIB_WINDOW_SHIFT = 4,
+    ZLIB_WINDOW_MAX = 7,
+    ZLIB_CHECK_DIVISOR = 31,
+    ZLIB_FLAG_DICTIONARY = 0x20,
+    ZLIB_ADLER_BYTES = 4
+};
 
 static bool request_valid(const inflate_state *state, const inflate_request *request) {
     if (state == NULL || request == NULL || request->sink == NULL) {
@@ -20,26 +32,26 @@ static void state_reset(inflate_state *state) {
 }
 
 static bool inflate_header_valid(uint32_t cmf, uint32_t flg) {
-    if ((cmf & 0x0Fu) != 8u) {
+    if ((cmf & ZLIB_METHOD_MASK) != ZLIB_METHOD_DEFLATE) {
         return false;
     }
-    if ((cmf >> 4) > 7u) {
+    if ((cmf >> ZLIB_WINDOW_SHIFT) > ZLIB_WINDOW_MAX) {
         return false;
     }
-    if (((cmf << 8) | flg) % 31u != 0) {
+    if (((cmf << CORE_BITS_OF_BYTE) | flg) % ZLIB_CHECK_DIVISOR != 0) {
         return false;
     }
-    return (flg & 0x20u) == 0;
+    return (flg & ZLIB_FLAG_DICTIONARY) == 0;
 }
 
 static inflate_rc inflate_check_header(inflate_bits *bits) {
     uint32_t cmf = 0;
     uint32_t flg = 0;
-    inflate_rc status = inflate_bits_read(bits, 8, &cmf);
+    inflate_rc status = inflate_bits_read(bits, CORE_BITS_OF_BYTE, &cmf);
     if (status != INFLATE_OK) {
         return status;
     }
-    status = inflate_bits_read(bits, 8, &flg);
+    status = inflate_bits_read(bits, CORE_BITS_OF_BYTE, &flg);
     if (status != INFLATE_OK) {
         return status;
     }
@@ -49,15 +61,15 @@ static inflate_rc inflate_check_header(inflate_bits *bits) {
 static inflate_rc inflate_check_trailer(inflate_state *state, inflate_bits *bits) {
     inflate_bits_align(bits);
     uint32_t expected = 0;
-    for (uint32_t index = 0; index < 4u; index++) {
+    for (uint32_t index = 0; index < ZLIB_ADLER_BYTES; index++) {
         uint32_t byte_value = 0;
-        inflate_rc status = inflate_bits_read(bits, 8, &byte_value);
+        inflate_rc status = inflate_bits_read(bits, CORE_BITS_OF_BYTE, &byte_value);
         if (status != INFLATE_OK) {
             return status;
         }
-        expected = (expected << 8) | byte_value;
+        expected = (expected << CORE_BITS_OF_BYTE) | byte_value;
     }
-    uint32_t actual = (state->adler_b << 16) | state->adler_a;
+    uint32_t actual = (state->adler_b << CORE_BITS_OF_16) | state->adler_a;
     if (expected != actual) {
         return INFLATE_BAD_CHECK;
     }

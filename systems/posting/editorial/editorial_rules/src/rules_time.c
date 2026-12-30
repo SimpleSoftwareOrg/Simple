@@ -1,5 +1,7 @@
 #include "systems/posting/editorial/editorial_rules/src/rules_internal.h"
 
+#include <string.h>
+
 enum {
     SECONDS_PER_MINUTE = 60,
     SECONDS_PER_HOUR = 3600,
@@ -163,9 +165,7 @@ static void fill_local_time(int64_t local_sec, int32_t offset, bool is_dst, rule
     answer->second = rules_to_u8(sec_of_day % SECONDS_PER_MINUTE);
     answer->weekday = rules_weekday(local_day);
     answer->is_dst = is_dst ? 1u : 0u;
-    answer->reserved[0] = 0;
-    answer->reserved[1] = 0;
-    answer->reserved[2] = 0;
+    memset(answer->reserved, 0, sizeof answer->reserved);
 }
 
 bool rules_utc_to_local(const rules_zone_set *zone, int64_t utc, rules_local_time *answer) {
@@ -200,9 +200,7 @@ static void set_utc_match(rules_utc_match *answer, int64_t utc, int64_t alt_utc,
     answer->utc = utc;
     answer->alt_utc = alt_utc;
     answer->offset_s = offset_s;
-    answer->reserved[0] = 0;
-    answer->reserved[1] = 0;
-    answer->reserved[2] = 0;
+    memset(answer->reserved, 0, sizeof answer->reserved);
 }
 
 static uint8_t resolve_overlap(const rules_zone_set *zone, int64_t cand_std, int64_t cand_dst, rules_utc_match *answer) {
