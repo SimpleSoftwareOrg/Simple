@@ -72,7 +72,7 @@ static void t_a_cash_entry_with_31_invoices_is_matched(ctest_t *test) {
 }
 
 static void t_a_cash_entry_with_32_invoices_is_not_matched(ctest_t *test) {
-    rules_plan plan;
+    static rules_plan plan;
     const books_answered *answered;
     CHECK(test, scene_open() && scene_match_world());
     CHECK(test, full_cash(FULL_INVOICES + 1u));
@@ -85,7 +85,7 @@ static void t_a_cash_entry_with_32_invoices_is_not_matched(ctest_t *test) {
 }
 
 static void t_a_cash_entry_with_33_invoices_is_not_matched(ctest_t *test) {
-    rules_plan plan;
+    static rules_plan plan;
     const books_answered *answered;
     CHECK(test, scene_open() && scene_match_world());
     CHECK(test, full_cash(FULL_INVOICES + 2u));
