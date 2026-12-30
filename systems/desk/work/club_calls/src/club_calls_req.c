@@ -14,18 +14,19 @@ typedef struct club_calls_req_work {
     uint32_t json_bytes, path_bytes, auth_bytes, body_bytes;
 } club_calls_req_work;
 
-enum { CLUB_HEADER_COUNT = 3, CLUB_HEADER_EXTRA_BYTES = 65 };
+enum { HEADER_VERSION = 0, HEADER_METHOD = 1, HEADER_TOOL = 2, CLUB_HEADER_COUNT = 3, CLUB_HEADER_EXTRA_BYTES = 65 };
+enum { REQUEST_METHOD_BYTES = sizeof "POST" - 1, REQUEST_TYPE_BYTES = sizeof "application/json" - 1 };
 
 static const core_str_t club_calls_header_names[CLUB_HEADER_COUNT] = {
-    {.ptr = "MCP-Protocol-Version", .len = 20u},
-    {.ptr = "Mcp-Method", .len = 10u},
-    {.ptr = "Mcp-Name", .len = 8u}
+    {.ptr = "MCP-Protocol-Version", .len = sizeof "MCP-Protocol-Version" - 1u},
+    {.ptr = "Mcp-Method", .len = sizeof "Mcp-Method" - 1u},
+    {.ptr = "Mcp-Name", .len = sizeof "Mcp-Name" - 1u}
 };
 
 static const core_str_t club_calls_header_values[CLUB_HEADER_COUNT] = {
-    {.ptr = "2026-07-28", .len = 10u},
-    {.ptr = "tools/call", .len = 10u},
-    {.ptr = "posting", .len = 7u}
+    {.ptr = "2026-07-28", .len = sizeof "2026-07-28" - 1u},
+    {.ptr = "tools/call", .len = sizeof "tools/call" - 1u},
+    {.ptr = "posting", .len = sizeof "posting" - 1u}
 };
 
 static void club_calls_put_kv(json_writer_t *writer, const char *key, core_str_t value) {
@@ -33,10 +34,10 @@ static void club_calls_put_kv(json_writer_t *writer, const char *key, core_str_t
 }
 
 static void club_calls_put_hex(json_writer_t *writer, const char *key, const uint8_t *bytes, size_t count) {
-    char hex[64];
-    if (count > 32u) return;
+    char hex[WORK_CLUB_HASH_BYTES * CORE_HEX_SIGNS_OF_BYTE];
+    if (count > WORK_CLUB_HASH_BYTES) return;
     core_hex_write(hex, bytes, count);
-    club_calls_put_kv(writer, key, (core_str_t){hex, count * 2u});
+    club_calls_put_kv(writer, key, (core_str_t){hex, count * CORE_HEX_SIGNS_OF_BYTE});
 }
 
 static void club_calls_write_evidence(json_writer_t *writer, const club_calls_pending_report *report) {
@@ -44,8 +45,8 @@ static void club_calls_write_evidence(json_writer_t *writer, const club_calls_pe
     json_w_key(writer, core_str_from_cstr("evidence_hashes"));
     json_w_begin_array(writer);
     for (uint8_t index = 0u; index < count; index++) {
-        char hex[64]; core_hex_write(hex, report->evidence[index], WORK_CLUB_HASH_BYTES);
-        json_w_string(writer, (core_str_t){hex, 64u});
+        char hex[WORK_CLUB_HASH_BYTES * CORE_HEX_SIGNS_OF_BYTE]; core_hex_write(hex, report->evidence[index], WORK_CLUB_HASH_BYTES);
+        json_w_string(writer, (core_str_t){hex, sizeof hex});
     }
     json_w_end_array(writer);
 }
@@ -153,10 +154,10 @@ static unsigned char *club_calls_append(unsigned char *dst, const void *src, siz
 
 static void club_calls_copy_req_tail(const club_calls_config *config, const club_calls_req_work *work,
                                      unsigned char *tail) {
-    unsigned char *cursor = club_calls_append(tail, "POST", 4u);
+    unsigned char *cursor = club_calls_append(tail, "POST", REQUEST_METHOD_BYTES);
     cursor = club_calls_append(cursor, config->host, config->host_bytes);
     cursor = club_calls_append(cursor, work->path_room, work->path_bytes);
-    cursor = club_calls_append(cursor, "application/json", 16u);
+    cursor = club_calls_append(cursor, "application/json", REQUEST_TYPE_BYTES);
     cursor = club_calls_append(cursor, work->auth_room, work->auth_bytes);
     cursor = club_calls_append(cursor, work->body_room, work->body_bytes);
     for (size_t index = 0u; index < CLUB_HEADER_COUNT; index++)
@@ -167,17 +168,17 @@ static void club_calls_copy_req_tail(const club_calls_config *config, const club
 
 static void club_calls_init_headers(outcall_request_headers *fixed) {
     fixed->header_count = CLUB_HEADER_COUNT;
-    fixed->header_name_bytes_1 = 20u;
-    fixed->header_name_bytes_2 = 10u;
-    fixed->header_name_bytes_3 = 8u;
-    fixed->header_value_bytes_1 = 10u;
-    fixed->header_value_bytes_2 = 10u;
-    fixed->header_value_bytes_3 = 7u;
+    fixed->header_name_bytes_1 = club_calls_u8_of(club_calls_header_names[HEADER_VERSION].len);
+    fixed->header_name_bytes_2 = club_calls_u8_of(club_calls_header_names[HEADER_METHOD].len);
+    fixed->header_name_bytes_3 = club_calls_u8_of(club_calls_header_names[HEADER_TOOL].len);
+    fixed->header_value_bytes_1 = club_calls_u8_of(club_calls_header_values[HEADER_VERSION].len);
+    fixed->header_value_bytes_2 = club_calls_u8_of(club_calls_header_values[HEADER_METHOD].len);
+    fixed->header_value_bytes_3 = club_calls_u8_of(club_calls_header_values[HEADER_TOOL].len);
 }
 
 static bool club_calls_pack_req(const club_calls_req_in *input, const club_calls_req_work *work, club_calls_req_out *built) {
     const club_calls_config *config = &input->state->config;
-    size_t total = 20u + (size_t)config->host_bytes + work->path_bytes + work->auth_bytes + work->body_bytes +
+    size_t total = REQUEST_METHOD_BYTES + REQUEST_TYPE_BYTES + (size_t)config->host_bytes + work->path_bytes + work->auth_bytes + work->body_bytes +
                    CLUB_HEADER_EXTRA_BYTES;
     if (built->tail == NULL || total > built->tail_cap || total > CLUB_REQ_TAIL_MAX) return false;
     memset(&built->fixed, 0, sizeof built->fixed);
@@ -185,8 +186,8 @@ static bool club_calls_pack_req(const club_calls_req_in *input, const club_calls
         .starts = input->event->starts, .go_seq = input->head->seq,
         .start_by_us = input->event->start_by_us, .deadline_us = input->event->deadline_us,
         .budget_ms = input->event->budget_ms <= OUTCALL_BUDGET_MAX_MS ? input->event->budget_ms : OUTCALL_BUDGET_MAX_MS,
-        .answer_max = OUTCALL_ANSWER_MAX, .method_bytes = 4u, .host_bytes = config->host_bytes,
-        .path_bytes = club_calls_u16_of(work->path_bytes), .type_bytes = 16u,
+        .answer_max = OUTCALL_ANSWER_MAX, .method_bytes = REQUEST_METHOD_BYTES, .host_bytes = config->host_bytes,
+        .path_bytes = club_calls_u16_of(work->path_bytes), .type_bytes = REQUEST_TYPE_BYTES,
         .auth_bytes = club_calls_u16_of(work->auth_bytes), .body_bytes = work->body_bytes,
         .to_blob = input->event->operation == CLUB_OP_CLAIM ? 1u : 0u};
     club_calls_init_headers(&built->fixed);

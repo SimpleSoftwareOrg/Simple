@@ -21,7 +21,7 @@ static bool run_plan_bound_type_ready(const run_state *state, const work_step *s
         field = run_find_bound_field(state->bound_fields, state->bound_field_count,
                                      run_field_code_for_ref(step->text_ref));
     }
-    return field != NULL && field->key_events >= 2u && field->length >= 2u;
+    return field != NULL && field->key_events >= WORK_CONTENT_KEY_EVENTS_MIN && field->length >= WORK_CONTENT_QUOTES_BYTES;
 }
 
 static bool run_plan_bound_upload_ready(const run_state *state, const work_step *step) {
@@ -95,7 +95,7 @@ static bool run_plan_bound_type_field(const run_state *state, const work_step *s
     if (state->bound_has_text_blob != 0u) {
         field = run_find_bound_field(state->bound_fields, state->bound_field_count, *code_out);
     }
-    if (field == NULL || field->key_events < 2u || field->length < 2u) return false;
+    if (field == NULL || field->key_events < WORK_CONTENT_KEY_EVENTS_MIN || field->length < WORK_CONTENT_QUOTES_BYTES) return false;
     *field_out = field;
     return true;
 }

@@ -82,7 +82,7 @@ static verify_question_target *verify_client_target_of(const verify_client_item 
 
 static bool verify_client_question_of(const verify_client_item *item, unsigned char *buffer, uint32_t capacity,
                                       verify_client_question *question) {
-    playbook_rect_t region = {0u, 0u, 1280u, 800u};
+    playbook_rect_t region = {0u, 0u, PLAYBOOK_FRAME_W, PLAYBOOK_FRAME_H};
     verify_question_target target;
     verify_question_target *target_ptr = verify_client_target_of(item, &target);
     verify_question_output output = {.buffer = (char *)buffer, .capacity = capacity};

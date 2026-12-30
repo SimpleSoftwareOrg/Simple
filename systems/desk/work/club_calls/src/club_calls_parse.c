@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/fmt/httpdef/httpdef.h"
 #include "systems/desk/work/club_calls/src/club_calls_internal.h"
 
 static uint8_t club_calls_map_driver_outcome(uint8_t outcome) {
@@ -8,11 +9,11 @@ static uint8_t club_calls_map_driver_outcome(uint8_t outcome) {
 }
 
 static uint8_t club_calls_map_http_status(uint16_t status) {
-    if (status == 401u || status == 403u) return OUTCALL_OUTCOME_UNAUTHORIZED;
-    if (status == 429u) return OUTCALL_OUTCOME_LIMITED;
-    if (status == 413u) return OUTCALL_OUTCOME_TOO_LARGE;
-    if (status >= 500u && status <= 599u) return OUTCALL_OUTCOME_UNKNOWN;
-    return status == 200u ? OUTCALL_OUTCOME_OK : OUTCALL_OUTCOME_BAD_ANSWER;
+    if (status == HTTP_STATUS_UNAUTHORIZED || status == HTTP_STATUS_FORBIDDEN) return OUTCALL_OUTCOME_UNAUTHORIZED;
+    if (status == HTTP_STATUS_TOO_MANY_REQUESTS) return OUTCALL_OUTCOME_LIMITED;
+    if (status == HTTP_STATUS_CONTENT_TOO_LARGE) return OUTCALL_OUTCOME_TOO_LARGE;
+    if (status >= HTTP_STATUS_SERVER_ERROR_FIRST && status <= HTTP_STATUS_LAST) return OUTCALL_OUTCOME_UNKNOWN;
+    return status == HTTP_STATUS_OK ? OUTCALL_OUTCOME_OK : OUTCALL_OUTCOME_BAD_ANSWER;
 }
 
 static void club_calls_set_result(const outcall_answered_headers *event, uint8_t outcome, uint8_t exchanged,

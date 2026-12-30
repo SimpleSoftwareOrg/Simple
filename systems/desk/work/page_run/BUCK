@@ -16,6 +16,7 @@ c_library(
         "src/page_run_internal.h",
     ],
     deps = [
+        "//lib/base/core:core",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/clock/catalog:wake",
         "//lib/mod/pageread/catalog:catalog",

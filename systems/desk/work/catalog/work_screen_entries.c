@@ -85,7 +85,7 @@ static bool work_screen_rect_ok(const work_screen_check *record) {
 
 static bool work_screen_record_ok(const work_screen_check *record) {
     if (record->kind != WORK_SCREEN_KIND_HASH && record->kind != WORK_SCREEN_KIND_CROP) return false;
-    if (record->tol_pct > 100u) return false;
+    if (record->tol_pct > WORK_SCREEN_TOL_PCT_MAX) return false;
     if (!work_screen_reserved_zero(record->reserved, sizeof record->reserved)) return false;
     if (!work_screen_rect_ok(record)) return false;
     if (record->kind == WORK_SCREEN_KIND_HASH && (record->tol_pct != 0u || record->delta != 0u)) return false;

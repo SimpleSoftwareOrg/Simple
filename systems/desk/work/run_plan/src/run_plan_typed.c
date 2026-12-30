@@ -46,7 +46,7 @@ static void run_plan_fill_bound_field(const run_state *state, uint8_t code, work
     uint32_t raw_len;
     field = run_find_bound_field(state->bound_fields, state->bound_field_count, code);
     if (field == NULL) return;
-    raw_len = field->length >= 2u ? field->length - 2u : 0u;
+    raw_len = field->length >= WORK_CONTENT_QUOTES_BYTES ? field->length - WORK_CONTENT_QUOTES_BYTES : 0u;
     memcpy(record->field_hash, field->field_hash, WORK_HASH_BYTES);
     record->field_len = run_u16_of(raw_len > WORK_SEAMS_FIELD_LEN_MAX ? WORK_SEAMS_FIELD_LEN_MAX : raw_len);
     record->field_code = code;

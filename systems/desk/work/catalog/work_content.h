@@ -35,6 +35,7 @@ enum {
     WORK_MEDIA_ERR_MAX = 5
 };
 
+enum { WORK_CONTENT_QUOTES_BYTES = sizeof "\"\"" - 1, WORK_CONTENT_KEY_EVENTS_MIN = 2 };
 enum { WORK_MEDIA_NAME_DIGIT_AT = sizeof "image_" - 1, WORK_MEDIA_NAME_BYTES = WORK_MEDIA_NAME_DIGIT_AT + 1 };
 
 typedef struct work_club_job_content {

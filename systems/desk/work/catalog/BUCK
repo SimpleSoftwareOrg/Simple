@@ -25,6 +25,7 @@ c_library(
         "work_screen.h",
     ],
     deps = [
+        "//lib/base/core:core",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/framecheck/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
