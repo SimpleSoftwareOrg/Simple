@@ -55,6 +55,11 @@ typedef struct wallet_range {
     int64_t to_utc;
 } wallet_range;
 
+typedef struct wallet_tally {
+    int64_t oldest_utc;
+    uint64_t count;
+} wallet_tally;
+
 _Static_assert(sizeof(wallet_payee) == WALLET_PAYEE_BYTES, "wallet_payee is 164 bytes");
 _Static_assert(offsetof(wallet_payee, currency) == 52, "wallet_payee has no implicit padding");
 _Static_assert(offsetof(wallet_payee, name) == 56, "wallet_payee has no implicit padding");
@@ -65,6 +70,7 @@ _Static_assert(offsetof(wallet_book, newest_txn_utc) == 316288, "wallet_book has
 _Static_assert(sizeof(wallet_book) == WALLET_BOOK_BYTES, "the wallet book is 316,320 bytes");
 _Static_assert(sizeof(wallet_state) == WALLET_BOOK_BYTES, "the module state is the book");
 _Static_assert(sizeof(wallet_range) == 16, "wallet_range has no implicit padding");
+_Static_assert(sizeof(wallet_tally) == 16, "wallet_tally has no implicit padding");
 
 extern const ev_module wallet_module;
 
@@ -80,6 +86,7 @@ __attribute__((warn_unused_result)) core_str_t wallet_payee_iban(const wallet_pa
 __attribute__((warn_unused_result)) uint32_t wallet_txn_count(const wallet_book *book);
 __attribute__((warn_unused_result)) int64_t wallet_newest_txn_utc(const wallet_book *book);
 __attribute__((warn_unused_result)) size_t wallet_txns_between(const wallet_book *book, const wallet_range *range, const bank_wallet_txn **out, size_t cap);
+__attribute__((warn_unused_result)) wallet_tally wallet_txns_tally(const wallet_book *book, const wallet_range *range);
 
 __attribute__((warn_unused_result)) bool wallet_id_from_text(core_str_t text, uint8_t account[BANK_ID_BYTES]);
 __attribute__((warn_unused_result)) size_t wallet_id_to_text(const uint8_t account[BANK_ID_BYTES], char *text, size_t cap);

@@ -27,6 +27,7 @@ typedef struct fuzz_call {
 
 static const int64_t extremes_wide[] = {0, 1, -1, 99, INT64_MAX, INT64_MIN, 4102480799, 86400000000, INT32_MAX, INT32_MIN};
 static const int32_t amounts[] = {0, 1, 100, 1500, 2200, 10000000, 10000001, INT32_MAX, INT32_MIN, -1};
+static const char *const names[] = {"", "Ice supplier", "Sound rental", "\x01\x7f\xff abc", "A very long friendly name of a beneficiary 12345"};
 static const char *const dates[] = {"2026-11-27", "2026-11-28", "2026-11-29", "2026-11-30", "2026-12-01"};
 static const uint8_t small[] = {0, 1, 2, 3, 4, 5, 6, 7, 255};
 
@@ -87,11 +88,21 @@ static void seed_marks(cursor *source) {
     if (next_byte(source) % 2u == 0) (void)card_receipts_up_to(card_local(dates[next_pick(source, 5)], 12 + (int32_t)next_pick(source, 8), 0));
 }
 
+static void seed_txns(cursor *source) {
+    uint32_t many = next_byte(source) % 4u == 0 ? 45u + next_byte(source) % 100u : 0;
+    uint32_t few = next_byte(source) % 6u;
+    for (uint32_t slot = 0; slot < few; slot++) {
+        (void)card_txn(1u + slot, card_local(dates[next_pick(source, 4)], 8, 0) + slot * 60, (int64_t)amounts[next_pick(source, 8)] * 2,
+                       names[next_pick(source, 5)]);
+    }
+    for (uint32_t slot = few; slot < many; slot++) {
+        (void)card_txn(1u + slot, card_local(dates[slot % 4u], 8, 0) + slot * 60, (int64_t)amounts[slot % 8u] * 2, names[slot % 5u]);
+    }
+}
+
 static void seed_wallet(cursor *source) {
-    static const char *const names[] = {"", "Ice supplier", "Sound rental", "\x01\x7f\xff abc", "A very long friendly name of a beneficiary 12345"};
     uint32_t wallets = next_byte(source) % 4u;
     uint32_t payees = next_byte(source) % 6u;
-    uint32_t txns = next_byte(source) % 8u == 0 ? 51u + next_byte(source) % 40u : next_byte(source) % 6u;
     for (uint32_t slot = 0; slot < wallets; slot++) {
         int64_t cents = (int64_t)amounts[next_pick(source, 8)] * 3;
         uint16_t currency = next_byte(source) % 3u == 0 ? 975 : VIEW_CARD_CURRENCY_EUR;
@@ -105,10 +116,7 @@ static void seed_wallet(cursor *source) {
         (void)card_payee(account, iban, names[next_pick(source, 5)], names[next_pick(source, 5)]);
         if (next_byte(source) % 3u == 0) (void)card_payee_flagged(account, iban, BANK_BENEFICIARY_ARCHIVED);
     }
-    for (uint32_t slot = 0; slot < txns; slot++) {
-        (void)card_txn(1u + slot, card_local(dates[next_pick(source, 4)], 8, 0) + slot * 60, (int64_t)amounts[next_pick(source, 8)] * 2,
-                       names[next_pick(source, 5)]);
-    }
+    seed_txns(source);
 }
 
 static void poke_bank(cursor *source) {
