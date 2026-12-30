@@ -102,7 +102,7 @@ static void week_text_put_num(week_text_sink *sink, uint8_t value, bool pad_two)
     static const char digits[] = "0123456789";
     char pair[2] = {digits[(value / WEEK_TEXT_TEN) % WEEK_TEXT_TEN], digits[value % WEEK_TEXT_TEN]};
     size_t start = pad_two || value >= WEEK_TEXT_TEN ? 0u : 1u;
-    week_text_put_str(sink, (core_str_t){pair + start, 2u - start});
+    week_text_put_str(sink, (core_str_t){pair + start, sizeof pair - start});
 }
 
 static void week_text_put_clock(week_text_sink *sink, const post_local_date *start) {

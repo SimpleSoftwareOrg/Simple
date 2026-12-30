@@ -2,6 +2,8 @@
 
 #include "apps/desk/ctl_cfg/desk_ctl_cfg_internal.h"
 
+enum { CROP_BYTES_OF_PIXEL = 3 };
+
 typedef struct desk_pb_screen_target {
     desk_ctl_parsed *out;
     desk_ctl_parse_err *err;
@@ -97,7 +99,7 @@ static bool desk_pb_control_crop_use(desk_ctl_span rest, bool *out_use) {
     desk_ctl_span crop_ref;
     if (!desk_ctl_take_token(&rest, &name) || !desk_ctl_take_token(&rest, &rect) ||
         !desk_ctl_take_token(&rest, &crop_ref)) return false;
-    *out_use = !(crop_ref.len == 4u && memcmp(crop_ref.ptr, "none", 4u) == 0);
+    *out_use = !desk_cfg_key_eq(crop_ref, "none");
     return true;
 }
 
@@ -108,7 +110,7 @@ static bool desk_pb_check_crop_use(desk_ctl_span rest, bool *out_use) {
     desk_ctl_span hash;
     if (!desk_ctl_take_token(&rest, &name) || !desk_ctl_take_token(&rest, &kind) ||
         !desk_ctl_take_token(&rest, &rect) || !desk_ctl_take_token(&rest, &hash)) return false;
-    *out_use = kind.len == 4u && memcmp(kind.ptr, "crop", 4u) == 0;
+    *out_use = desk_cfg_key_eq(kind, "crop");
     return true;
 }
 
@@ -116,12 +118,8 @@ static bool desk_pb_line_is_crop_use(desk_ctl_span line, bool *out_use) {
     desk_ctl_span keyword;
     *out_use = false;
     if (!desk_ctl_take_token(&line, &keyword)) return false;
-    if (keyword.len == 7u && memcmp(keyword.ptr, "control", 7u) == 0) {
-        return desk_pb_control_crop_use(line, out_use);
-    }
-    if (keyword.len == 5u && memcmp(keyword.ptr, "check", 5u) == 0) {
-        return desk_pb_check_crop_use(line, out_use);
-    }
+    if (desk_cfg_key_eq(keyword, "control")) return desk_pb_control_crop_use(line, out_use);
+    if (desk_cfg_key_eq(keyword, "check")) return desk_pb_check_crop_use(line, out_use);
     return true;
 }
 
@@ -149,7 +147,7 @@ static bool desk_pb_rect_blob_length(const playbook_rect_t *rect, uint32_t *out_
     uint32_t width = rect->width;
     uint32_t height = rect->height;
     if (width == 0u || height == 0u || width > PLAYBOOK_FRAME_W || height > PLAYBOOK_FRAME_H) return false;
-    *out_length = width * height * 3u;
+    *out_length = width * height * CROP_BYTES_OF_PIXEL;
     return true;
 }
 

@@ -8,7 +8,7 @@
 
 enum {
     ADVICE_MAX_SEEN = 512,
-    ADVICE_KIND_COUNT = 16
+    ADVICE_KIND_COUNT = 15
 };
 
 typedef struct advice_seen {
@@ -52,7 +52,6 @@ static const advice_kind_text ADVICE_KIND_TEXTS[] = {
     {.why = "schedule answer says approve, and approve refuses reason 45: the text has a restricted term", .tool = 7u, .step = 3u, .reason = 45u},
     {.why = "schedule answer says approve, and approve refuses reason 46: this channel takes no prices", .tool = 7u, .step = 3u, .reason = 46u},
     {.why = "schedule answer says how to change the time after schedule accepted it, and the judge reads it as a step", .tool = 7u, .step = 6u, .reason = 0u},
-    {.why = "schedule answer says schedule a live post, and schedule refuses reason 54: the live post cannot change", .tool = 7u, .step = 6u, .reason = 54u},
     {.why = "alerts answer says check the server key or switch_set, outside posting tools, not a tool step", .tool = 19u, .step = 0u, .reason = 0u},
     {.why = "alerts answer after a refusal says check the server key instead of naming a tool step", .tool = 19u, .step = 0u, .reason = 37u},
     {.why = "approve answer with a choice of two texts says edit, and edit refuses reason 6: the event is over", .tool = 3u, .step = 2u, .reason = 6u},
@@ -70,7 +69,6 @@ static const advice_case_row ADVICE_CASE_ROWS[] = {
     {.case_name = "stale_edit_refusal_caught", .count = 1u, .tool = 1u, .step = 2u, .reason = 6u, .program = 0},
     {.case_name = "unhandled_sentence_is_reported", .count = 1u, .tool = 0u, .step = 0u, .reason = 0u, .program = 0},
     {.case_name = "unknown_lead_is_reported", .count = 1u, .tool = 0u, .step = 0u, .reason = 0u, .program = 0},
-    {.case_name = "facebook", .count = 2u, .tool = 7u, .step = 6u, .reason = 54u, .program = 1},
     {.case_name = "weekly_nlwea", .count = 1u, .tool = 0u, .step = 0u, .reason = 6u, .program = 1},
     {.case_name = "weekly_nlwea", .count = 8u, .tool = 1u, .step = 3u, .reason = 6u, .program = 1},
     {.case_name = "weekly_nlwea", .count = 2u, .tool = 6u, .step = 7u, .reason = 6u, .program = 1},

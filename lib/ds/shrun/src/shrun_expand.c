@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "lib/ds/shrun/src/shrun_internal.h"
 
 static bool is_meta(char byte) {
@@ -33,9 +34,9 @@ bool shrun_text_status(shrun *run, uint8_t status) {
     char digits[SHRUN_DIGITS_ROOM];
     size_t count = 0;
     do {
-        digits[count] = table[status % 10u];
+        digits[count] = table[status % CORE_DECIMAL_BASE];
         count++;
-        status /= 10u;
+        status /= CORE_DECIMAL_BASE;
     } while (status != 0);
     while (count > 0) {
         count--;

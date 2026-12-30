@@ -14,11 +14,18 @@ uint16_t verify_rules_effective_spacing(uint16_t value) {
     return value;
 }
 
+static bool verify_rules_rb_spare_zero(const work_step *step) {
+    for (uint32_t index = 0u; index < sizeof step->reserved; index++) {
+        if (step->reserved[index] != 0u) return false;
+    }
+    return true;
+}
+
 static bool verify_rules_rb_step_valid(const work_step *step) {
     if (step->kind < WORK_STEP_MOVE || step->kind > WORK_STEP_MAX) return false;
     if ((step->flags & WORK_STEP_FLAG_SUBMIT) != 0u) return false;
     if (step->question_code > WORK_QID_MAX) return false;
-    return step->reserved[0] == 0u && step->reserved[1] == 0u && step->reserved[2] == 0u;
+    return verify_rules_rb_spare_zero(step);
 }
 
 bool verify_rules_readback_header_ok(const work_readback_loaded *header, uint32_t tail_bytes) {
@@ -85,11 +92,11 @@ static bool verify_rules_ref_in(const char *text_ref, uint16_t text_len, const c
 }
 
 bool verify_rules_ref_allowed(uint8_t step_kind, const char *text_ref, uint16_t text_len) {
-    static const char *const field_names[9] = {"title", "short_text", "body_text", "event_date", "event_time",
-                                               "lineup", "dress_code", "ticket_note", "event_url"};
-    static const char *const slot_names[4] = {"image_1", "image_2", "image_3", "image_4"};
+    static const char *const field_names[] = {"title", "short_text", "body_text", "event_date", "event_time",
+                                              "lineup", "dress_code", "ticket_note", "event_url"};
+    static const char *const slot_names[] = {"image_1", "image_2", "image_3", "image_4"};
     if (text_ref == NULL) return false;
-    if (step_kind == WORK_STEP_TYPE) return verify_rules_ref_in(text_ref, text_len, field_names, 9u);
-    if (step_kind == WORK_STEP_UPLOAD) return verify_rules_ref_in(text_ref, text_len, slot_names, 4u);
+    if (step_kind == WORK_STEP_TYPE) return verify_rules_ref_in(text_ref, text_len, field_names, sizeof field_names / sizeof field_names[0]);
+    if (step_kind == WORK_STEP_UPLOAD) return verify_rules_ref_in(text_ref, text_len, slot_names, sizeof slot_names / sizeof slot_names[0]);
     return false;
 }

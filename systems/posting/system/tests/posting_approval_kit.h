@@ -39,6 +39,8 @@ void approval_kit_draft_pictures(ctest_t *test, uint8_t channel, uint8_t count);
 void approval_kit_schedule_pictures(ctest_t *test, uint8_t channel, uint8_t count, int64_t due_utc);
 void approval_kit_run_to_call(ctest_t *test);
 void approval_kit_answer(ctest_t *test, const char *body);
+void approval_kit_no_send_leaves(ctest_t *test);
+void approval_kit_one_send_leaves(ctest_t *test);
 __attribute__((warn_unused_result)) uint32_t approval_kit_calls(void);
 __attribute__((warn_unused_result)) bool approval_kit_repeat_call(uint16_t operation);
 __attribute__((warn_unused_result)) uint32_t approval_kit_count(uint16_t kind);

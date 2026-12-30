@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "apps/desk/app/desk_app.h"
+#include "lib/base/core/units.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "systems/desk/guest/input/input.h"
@@ -37,7 +38,7 @@ static bool desk_app_init_https(desk_app *app) {
 }
 
 static bool desk_app_init_clock(desk_app *app) {
-    static const drvclock_binding rows[2] = {
+    static const drvclock_binding rows[] = {
         {.system = DESK_APP_SYSTEM, .tick_kind = WORK_CLOCK_TICK, .wake_kind = WORK_CLOCK_WAKE},
         {.system = DESK_APP_SYSTEM, .tick_kind = GUEST_CLOCK_TICK, .wake_kind = GUEST_CLOCK_WAKE},
     };
@@ -45,7 +46,7 @@ static bool desk_app_init_clock(desk_app *app) {
         .host = &app->host,
         .mono = app->config.mono,
         .bindings = rows,
-        .binding_count = 2u,
+        .binding_count = sizeof rows / sizeof rows[0],
     };
     return drvclock_init(&app->clock_drv, &cfg);
 }
@@ -115,11 +116,11 @@ static bool desk_app_init_pages(desk_app *app) {
 
 static bool desk_app_init_loop(desk_app *app) {
     drv drivers[DESK_APP_LOOP_DRIVERS] = {
-        drvclock_driver(&app->clock_drv),
-        blobs_driver(&app->blobs_drv),
-        https_driver(&app->https_drv),
-        framecheck_driver(&app->framecheck_drv),
-        pageread_driver(&app->memory->pages.reader),
+        [DESK_APP_DRIVER_CLOCK] = drvclock_driver(&app->clock_drv),
+        [DESK_APP_DRIVER_BLOBS] = blobs_driver(&app->blobs_drv),
+        [DESK_APP_DRIVER_HTTPS] = https_driver(&app->https_drv),
+        [DESK_APP_DRIVER_FRAMECHECK] = framecheck_driver(&app->framecheck_drv),
+        [DESK_APP_DRIVER_PAGES] = pageread_driver(&app->memory->pages.reader),
     };
     drv_binding bindings[DESK_APP_LOOP_BINDINGS_MOST];
     uint16_t count = desk_app_fill_bindings(app, bindings);
@@ -437,7 +438,7 @@ void desk_app_step_clock(desk_app *app) {
         return;
     }
     app->tick_last_ms = now_ms;
-    new_s = desk_app_sec_of((now_ms - app->tick_origin_ms) / 1000u);
+    new_s = desk_app_sec_of((now_ms - app->tick_origin_ms) / CORE_MILLIS_PER_SECOND);
     if (new_s <= app->tick_last_s) return;
     desk_app_push_ticks(app);
     app->tick_last_s = new_s;

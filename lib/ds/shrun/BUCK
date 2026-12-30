@@ -22,7 +22,10 @@ c_library(
         "shrun.h",
         "src/shrun_internal.h",
     ],
-    deps = ["//lib/fmt/sha256:sha256"],
+    deps = [
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/fmt/sha256:sha256",
+    ],
     exported_deps = [
         "//lib/base/core:core",
         "//lib/ds/treerows:treerows",

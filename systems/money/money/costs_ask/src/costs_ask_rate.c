@@ -221,7 +221,7 @@ void costs_ask_rate(costs_ask_work *work) {
     static const char *const names[] = {"line", "from", "amount", "none", "ends", "about", "vat", "paid", "reason",
                                         "days", "kind", "confirm", "seen", "take_back"};
     costs_ask_given given = {0};
-    if (!costs_ask_known(work, names, 14)) return;
+    if (!costs_ask_known(work, names, sizeof names / sizeof names[0])) return;
     if (work->back) {
         costs_ask_rate_back(work);
         return;

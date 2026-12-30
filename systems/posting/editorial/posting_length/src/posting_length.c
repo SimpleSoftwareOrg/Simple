@@ -2,6 +2,8 @@
 
 #include "lib/fmt/jutf8/jutf8.h"
 
+enum { UTF16_UNITS_OF_SURROGATE_PAIR = 2 };
+
 bool posting_length_units(uint8_t service, core_str_t text, uint64_t *units) {
     size_t offset = 0;
     uint64_t total = 0;
@@ -9,7 +11,7 @@ bool posting_length_units(uint8_t service, core_str_t text, uint64_t *units) {
     while (offset < text.len) {
         size_t width = json_utf8_seq_len((const unsigned char *)text.ptr + offset, text.len - offset);
         if (width == 0) return false;
-        total += service == POSTING_LENGTH_SERVICE_TELEGRAM && width == UTF8_MAX_LENGTH ? 2u : 1u;
+        total += service == POSTING_LENGTH_SERVICE_TELEGRAM && width == UTF8_MAX_LENGTH ? UTF16_UNITS_OF_SURROGATE_PAIR : 1u;
         offset += width;
     }
     *units = total;

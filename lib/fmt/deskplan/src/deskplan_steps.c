@@ -2,6 +2,8 @@
 
 #include "lib/fmt/deskplan/src/deskplan_internal.h"
 
+enum { GATE_CONTROL, GATE_SCREEN, GATE_WAIT, GATE_TOKENS };
+
 static bool deskplan_need_ctrl(deskplan_parser_t *parser, deskplan_span_t tok, uint32_t kind_mask, uint8_t *out) {
     if (!deskplan_find_control(parser->plan, tok, out)) {
         return deskplan_fail(parser, DESKPLAN_REFUSED_REF, tok.col);
@@ -16,7 +18,7 @@ static bool deskplan_need_ctrl(deskplan_parser_t *parser, deskplan_span_t tok, u
 
 static bool deskplan_step_open(deskplan_parser_t *parser, deskplan_span_t rest, deskplan_step_t *step) {
     deskplan_span_t toks[2] = {{NULL, 0, 0}};
-    if (!deskplan_take_exact(parser, &rest, toks, 2) || rest.len != 0) {
+    if (!deskplan_take_exact(parser, &rest, toks, sizeof toks / sizeof toks[0]) || rest.len != 0) {
         return rest.len != 0 ? deskplan_fail(parser, DESKPLAN_REFUSED_SYNTAX, rest.col) : false;
     }
     if (!deskplan_find_screen(parser->plan, toks[0], &step->target)) {
@@ -48,7 +50,7 @@ static bool deskplan_step_ctrl_only(deskplan_parser_t *parser, deskplan_span_t r
 
 static bool deskplan_step_type(deskplan_parser_t *parser, deskplan_span_t rest, deskplan_step_t *step) {
     deskplan_span_t toks[2] = {{NULL, 0, 0}};
-    if (!deskplan_take_exact(parser, &rest, toks, 2) || rest.len != 0) {
+    if (!deskplan_take_exact(parser, &rest, toks, sizeof toks / sizeof toks[0]) || rest.len != 0) {
         return rest.len != 0 ? deskplan_fail(parser, DESKPLAN_REFUSED_SYNTAX, rest.col) : false;
     }
     if (!deskplan_need_ctrl(parser, toks[0], 1u << DESKPLAN_CTRL_ENTRY, &step->target)) {
@@ -73,7 +75,7 @@ static bool deskplan_step_select(deskplan_parser_t *parser, deskplan_span_t rest
 
 static bool deskplan_step_upload(deskplan_parser_t *parser, deskplan_span_t rest, deskplan_step_t *step) {
     deskplan_span_t toks[2] = {{NULL, 0, 0}};
-    if (!deskplan_take_exact(parser, &rest, toks, 2) || rest.len == 0) {
+    if (!deskplan_take_exact(parser, &rest, toks, sizeof toks / sizeof toks[0]) || rest.len == 0) {
         return rest.len == 0 ? deskplan_fail(parser, DESKPLAN_REFUSED_SYNTAX, rest.col) : false;
     }
     if (!deskplan_need_ctrl(parser, toks[0], 1u << DESKPLAN_CTRL_BUTTON, &step->target)) {
@@ -171,7 +173,7 @@ bool deskplan_on_compare(deskplan_parser_t *parser, deskplan_span_t rest) {
     if (parser->plan->compare_count >= DESKPLAN_COMPARES_MAX) {
         return deskplan_fail(parser, DESKPLAN_REFUSED_BOUND, rest.col);
     }
-    if (!deskplan_take_exact(parser, &rest, toks, 2) || rest.len != 0) {
+    if (!deskplan_take_exact(parser, &rest, toks, sizeof toks / sizeof toks[0]) || rest.len != 0) {
         return rest.len != 0 ? deskplan_fail(parser, DESKPLAN_REFUSED_SYNTAX, rest.col) : false;
     }
     return deskplan_add_compare(parser, toks);
@@ -242,16 +244,16 @@ bool deskplan_on_money(deskplan_parser_t *parser, deskplan_span_t rest) {
     return deskplan_money_name(parser, first, rest);
 }
 
-static bool deskplan_fill_gate(deskplan_parser_t *parser, const deskplan_span_t toks[3]) {
+static bool deskplan_fill_gate(deskplan_parser_t *parser, const deskplan_span_t toks[GATE_TOKENS]) {
     uint32_t mask = (1u << DESKPLAN_CTRL_BUTTON) | (1u << DESKPLAN_CTRL_LINK);
-    if (!deskplan_need_ctrl(parser, toks[0], mask, &parser->plan->gate.control_index)) {
+    if (!deskplan_need_ctrl(parser, toks[GATE_CONTROL], mask, &parser->plan->gate.control_index)) {
         return false;
     }
-    if (!deskplan_find_screen(parser->plan, toks[1], &parser->plan->gate.screen_index)) {
-        return deskplan_fail(parser, DESKPLAN_REFUSED_REF, toks[1].col);
+    if (!deskplan_find_screen(parser->plan, toks[GATE_SCREEN], &parser->plan->gate.screen_index)) {
+        return deskplan_fail(parser, DESKPLAN_REFUSED_REF, toks[GATE_SCREEN].col);
     }
     deskplan_mark_screen_used(parser, parser->plan->gate.screen_index);
-    if (!deskplan_parse_wait(parser, toks[2], &parser->plan->gate.wait_ms)) {
+    if (!deskplan_parse_wait(parser, toks[GATE_WAIT], &parser->plan->gate.wait_ms)) {
         return false;
     }
     parser->plan->gate.present = 1u;
@@ -260,11 +262,11 @@ static bool deskplan_fill_gate(deskplan_parser_t *parser, const deskplan_span_t 
 }
 
 bool deskplan_on_gate(deskplan_parser_t *parser, deskplan_span_t rest) {
-    deskplan_span_t toks[3] = {{NULL, 0, 0}};
+    deskplan_span_t toks[GATE_TOKENS] = {{NULL, 0, 0}};
     if (!deskplan_job_needs_gate(parser->plan->job) || parser->plan->gate.present != 0) {
         return deskplan_fail(parser, DESKPLAN_REFUSED_GATE, rest.col);
     }
-    if (!deskplan_take_exact(parser, &rest, toks, 3) || rest.len != 0) {
+    if (!deskplan_take_exact(parser, &rest, toks, GATE_TOKENS) || rest.len != 0) {
         return rest.len != 0 ? deskplan_fail(parser, DESKPLAN_REFUSED_SYNTAX, rest.col) : false;
     }
     return deskplan_fill_gate(parser, toks);
@@ -303,7 +305,7 @@ bool deskplan_on_readback(deskplan_parser_t *parser, deskplan_span_t rest) {
     if (parser->plan->readback_count >= DESKPLAN_READBACKS_MAX) {
         return deskplan_fail(parser, DESKPLAN_REFUSED_BOUND, rest.col);
     }
-    if (!deskplan_take_exact(parser, &rest, toks, 2) || rest.len != 0) {
+    if (!deskplan_take_exact(parser, &rest, toks, sizeof toks / sizeof toks[0]) || rest.len != 0) {
         return rest.len != 0 ? deskplan_fail(parser, DESKPLAN_REFUSED_SYNTAX, rest.col) : false;
     }
     return deskplan_add_readback(parser, toks);

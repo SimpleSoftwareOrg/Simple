@@ -167,10 +167,12 @@ bool posting_answer_lines_read_route(args_reader *reader, editorial_route_set *i
            posting_values_narrow_u32(lead, &item->lead_s) && posting_values_narrow_u8(flags, &item->flags);
 }
 
+enum { ROUTE_ID_FIELDS = 2 };
+
 static bool setup_parse_one_route_item(const json_value_t *obj, uint8_t *kind_out, core_str_t *val_out) {
     const json_value_t *kind_val, *str_val;
     uint64_t raw_kind = 0u;
-    if (json_type(obj) != JSON_OBJECT || json_len(obj) != 2u) return false;
+    if (json_type(obj) != JSON_OBJECT || json_len(obj) != ROUTE_ID_FIELDS) return false;
     kind_val = json_obj_get(obj, core_str_from_cstr("kind"));
     str_val = json_obj_get(obj, core_str_from_cstr("value"));
     if (kind_val == NULL || str_val == NULL || !json_get_u64(kind_val, &raw_kind)) return false;
@@ -180,10 +182,8 @@ static bool setup_parse_one_route_item(const json_value_t *obj, uint8_t *kind_ou
 }
 
 static void setup_store_rid_lens(editorial_route_ids_set *item, const uint8_t *lens) {
-    item->len_0 = lens[0];
-    item->len_1 = lens[1];
-    item->len_2 = lens[2];
-    item->len_3 = lens[3];
+    uint8_t *const places[EDITORIAL_ROUTE_IDS_MAX] = {&item->len_0, &item->len_1, &item->len_2, &item->len_3};
+    for (size_t index = 0u; index < EDITORIAL_ROUTE_IDS_MAX; index++) *places[index] = lens[index];
 }
 
 bool posting_answer_lines_setup_collect_route_ids(args_reader *reader, editorial_route_ids_set *item,

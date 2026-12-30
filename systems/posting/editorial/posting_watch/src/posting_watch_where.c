@@ -92,10 +92,15 @@ static void posting_watch_where_pub(const posting_watch_ctx *ctx, posting_view_b
     if (buf->overflow) buf->used = mark;
 }
 
+typedef struct posting_watch_where_count {
+    size_t rows;
+    size_t most;
+} posting_watch_where_count;
+
 static size_t posting_watch_append_post_pubs(const posting_watch_ctx *ctx, const posts_entry *entry,
-                                             posting_view_buf *buf, size_t limit_pair_start) {
-    size_t max_rows = limit_pair_start & 0xFFFFu;
-    size_t total = limit_pair_start >> 16;
+                                             posting_view_buf *buf, posting_watch_where_count count) {
+    const size_t max_rows = count.most;
+    size_t total = count.rows;
     size_t pcount = publications_by_post(ctx->facts.pubs, entry->post_id, ctx->scratch->pub_views,
                                          POSTING_WATCH_INLINE_MAX);
     if (pcount == 0) {
@@ -110,33 +115,30 @@ static size_t posting_watch_append_post_pubs(const posting_watch_ctx *ctx, const
 }
 
 static void posting_watch_where_append_page(const posting_watch_ctx *ctx, const posting_order_page *page,
-                                            posting_view_buf *buf, size_t *packed) {
-    size_t max_rows = *packed & 0xFFFFu;
-    size_t total = *packed >> 16;
+                                            posting_view_buf *buf, posting_watch_where_count *count) {
     for (uint32_t index = 0; index < page->count; index++) {
         const posts_entry *entry = &ctx->facts.posts->entries[page->items[index].slot];
-        total = posting_watch_append_post_pubs(ctx, entry, buf, (total << 16) | max_rows);
+        count->rows = posting_watch_append_post_pubs(ctx, entry, buf, *count);
     }
-    *packed = (total << 16) | max_rows;
 }
 
 static size_t posting_watch_collect_where(const posting_watch_ctx *ctx, posting_view_buf *buf, size_t max_rows,
                                           bool *truncated) {
     posting_order_key cursor = {0};
-    size_t packed = max_rows & 0xFFFFu;
+    posting_watch_where_count count = {.rows = 0u, .most = max_rows & UINT16_MAX};
     *truncated = ctx->facts.order == NULL;
     while (ctx->facts.order != NULL) {
         posting_order_page page;
         if (!posting_order_page_init(&page, ctx->facts.order->page_keys, POSTING_ORDER_PAGE_MAX, &cursor)) break;
         posting_answer_lines_offer_of_event(ctx->facts.posts, ctx->answer->event_id, &page);
         ctx->facts.order->looked_at += POSTS_CAP;
-        posting_watch_where_append_page(ctx, &page, buf, &packed);
+        posting_watch_where_append_page(ctx, &page, buf, &count);
         if (buf->overflow) *truncated = true;
         if (page.count < page.cap) break;
         cursor = page.items[page.count - 1u];
     }
-    if ((packed >> 16) > max_rows) *truncated = true;
-    return packed >> 16;
+    if (count.rows > max_rows) *truncated = true;
+    return count.rows;
 }
 
 static void posting_watch_send_where_blob(const posting_watch_ctx *ctx, size_t total) {

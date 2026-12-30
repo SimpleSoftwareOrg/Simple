@@ -78,7 +78,7 @@ void inbox_ask_handle_draft(inbox_ask_run *run, bool model) {
     uint8_t nonce[MAIL_ID_BYTES];
     inbox_ask_blob_ref blob;
     (void)model;
-    if (!inbox_ask_keys_ok(run, inbox_ask_draft_keys, 3U)) return;
+    if (!inbox_ask_keys_ok(run, inbox_ask_draft_keys, sizeof inbox_ask_draft_keys / sizeof inbox_ask_draft_keys[0])) return;
     if (!inbox_ask_read_hex_req(run, "thread_id", thread_id, MAIL_ID_BYTES) ||
         !inbox_ask_read_hex_req(run, "nonce", nonce, MAIL_ID_BYTES) ||
         !inbox_ask_read_blob(run, &blob)) {
@@ -123,7 +123,7 @@ static void inbox_ask_emit_rewrite_checked(inbox_ask_run *run, const uint8_t rep
 void inbox_ask_handle_rewrite(inbox_ask_run *run) {
     uint8_t reply_id[MAIL_ID_BYTES];
     inbox_ask_blob_ref blob;
-    if (!inbox_ask_keys_ok(run, inbox_ask_rewrite_keys, 2U)) return;
+    if (!inbox_ask_keys_ok(run, inbox_ask_rewrite_keys, sizeof inbox_ask_rewrite_keys / sizeof inbox_ask_rewrite_keys[0])) return;
     if (!inbox_ask_read_hex_req(run, "reply_id", reply_id, MAIL_ID_BYTES) || !inbox_ask_read_blob(run, &blob)) {
         inbox_ask_set_outcome(run, MAIL_INBOX_OUTCOME_INVALID, MAIL_INBOX_AUDIT_INVALID, 0U);
         return;
@@ -198,7 +198,7 @@ void inbox_ask_handle_approve(inbox_ask_run *run) {
     uint64_t rev_u64 = 0;
     mail_reply_approve req;
     memset(&req, 0, sizeof req);
-    if (!inbox_ask_keys_ok(run, inbox_ask_approve_keys, 3U)) return;
+    if (!inbox_ask_keys_ok(run, inbox_ask_approve_keys, sizeof inbox_ask_approve_keys / sizeof inbox_ask_approve_keys[0])) return;
     if (!inbox_ask_read_hex_req(run, "reply_id", req.reply_id, MAIL_ID_BYTES) ||
         !inbox_ask_read_hex_req(run, "expected_hash", req.expected_hash, MAIL_HASH_BYTES) ||
         args_u64(run->reader, &rev_f, &rev_u64) != ARGS_GIVEN ||
@@ -278,7 +278,7 @@ void inbox_ask_handle_resolve(inbox_ask_run *run) {
     inbox_ask_hex_opt far_opt;
     memset(&req, 0, sizeof req);
     far_opt = (inbox_ask_hex_opt){.bytes = req.far_id_hash, .count = MAIL_HASH_BYTES};
-    if (!inbox_ask_keys_ok(run, inbox_ask_resolve_keys, 3U)) return;
+    if (!inbox_ask_keys_ok(run, inbox_ask_resolve_keys, sizeof inbox_ask_resolve_keys / sizeof inbox_ask_resolve_keys[0])) return;
     if (!inbox_ask_read_hex_req(run, "reply_id", req.reply_id, MAIL_ID_BYTES) ||
         !inbox_ask_read_resolution(run, &req.resolution) ||
         !inbox_ask_read_hex_opt(run, "far_id_hash", &far_opt)) {

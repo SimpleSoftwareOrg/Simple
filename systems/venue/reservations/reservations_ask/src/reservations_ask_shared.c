@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/view/argday/argday.h"
 #include "lib/view/argtext/argtext.h"
 #include "systems/venue/reservations/reservations_ask/src/reservations_ask_glue.h"
@@ -80,7 +81,7 @@ static bool reservations_ask_means_no_table(core_str_t table) {
     size_t letters = sizeof word - 1;
     if (table.len < letters) return false;
     for (size_t index = 0; index < letters; index++) {
-        if (((unsigned char)table.ptr[index] | 0x20u) != (unsigned char)word[index]) return false;
+        if (core_ascii_lower(table.ptr[index]) != word[index]) return false;
     }
     return table.len == letters || table.ptr[letters] == ':';
 }

@@ -6,6 +6,17 @@
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/editorial/draft_text/draft_text.h"
 
+enum {
+    DRAFT_TEXT_CORE_START_AT = EDITORIAL_ID_BYTES,
+    DRAFT_TEXT_CORE_END_AT = DRAFT_TEXT_CORE_START_AT + sizeof(int64_t),
+    DRAFT_TEXT_CORE_BRAND_AT = DRAFT_TEXT_CORE_END_AT + sizeof(int64_t),
+    DRAFT_TEXT_CORE_EXTRA_BRANDS_AT,
+    DRAFT_TEXT_CORE_STATUS_AT,
+    DRAFT_TEXT_CORE_KIND_AT,
+    DRAFT_TEXT_CORE_FLAGS_AT,
+    DRAFT_TEXT_CORE_BYTES
+};
+
 static uint16_t draft_text_image_order(const draft_text_input *input, uint8_t index) {
     draft_text_image image;
     input->image_of(input->context, index, &image);
@@ -68,18 +79,18 @@ static bool draft_text_hash_text_into(uint8_t acc[SHA256_BYTES], const char *byt
 }
 
 static bool draft_text_hash_core_into(uint8_t acc[SHA256_BYTES], const draft_text_input *input) {
-    uint8_t buf[EDITORIAL_ID_BYTES + 21u];
+    uint8_t buf[DRAFT_TEXT_CORE_BYTES];
     uint8_t part[SHA256_BYTES];
     memset(buf, 0, sizeof buf);
     memcpy(buf, input->event_id, EDITORIAL_ID_BYTES);
     if (input->has_core != 0) {
-        memcpy(buf + 16, &input->start_utc, 8u);
-        memcpy(buf + 24, &input->end_utc, 8u);
-        buf[32] = input->brand;
-        buf[33] = input->extra_brands;
-        buf[34] = input->status;
-        buf[35] = input->kind;
-        buf[36] = input->flags;
+        memcpy(buf + DRAFT_TEXT_CORE_START_AT, &input->start_utc, sizeof input->start_utc);
+        memcpy(buf + DRAFT_TEXT_CORE_END_AT, &input->end_utc, sizeof input->end_utc);
+        buf[DRAFT_TEXT_CORE_BRAND_AT] = input->brand;
+        buf[DRAFT_TEXT_CORE_EXTRA_BRANDS_AT] = input->extra_brands;
+        buf[DRAFT_TEXT_CORE_STATUS_AT] = input->status;
+        buf[DRAFT_TEXT_CORE_KIND_AT] = input->kind;
+        buf[DRAFT_TEXT_CORE_FLAGS_AT] = input->flags;
     }
     return sha256_of(buf, sizeof buf, part) && draft_text_chain_digest(acc, part);
 }
@@ -147,10 +158,10 @@ static bool draft_text_hash_bg_content(uint8_t acc[SHA256_BYTES], const draft_te
 
 static bool draft_text_hash_head_and_meta(uint8_t acc[SHA256_BYTES], const draft_text_input *input,
                                           const char lang[EDITORIAL_LANG_BYTES]) {
-    uint8_t tail[4];
     uint16_t cut_mask = input->cut_mask;
+    uint8_t tail[sizeof cut_mask + EDITORIAL_LANG_BYTES];
     memcpy(tail, &cut_mask, sizeof cut_mask);
-    memcpy(tail + 2, lang, EDITORIAL_LANG_BYTES);
+    memcpy(tail + sizeof cut_mask, lang, EDITORIAL_LANG_BYTES);
     return sha256_of(tail, sizeof tail, acc) && draft_text_hash_core_into(acc, input) &&
            draft_text_hash_text_into(acc, input->name.bytes, input->name.len, input->name.cap) &&
            draft_text_hash_text_into(acc, input->slug.bytes, input->slug.len, input->slug.cap);

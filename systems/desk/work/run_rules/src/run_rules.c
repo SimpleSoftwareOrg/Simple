@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "systems/desk/work/run_rules/run_rules.h"
 
 typedef struct run_field_name_row {
@@ -28,11 +29,16 @@ bool run_step_kind_ok(uint8_t kind) {
     return kind >= WORK_STEP_MOVE && kind <= WORK_STEP_MAX;
 }
 
+static bool run_step_spare_zero(const work_step *step) {
+    for (uint32_t index = 0u; index < sizeof step->reserved; index++) {
+        if (step->reserved[index] != 0u) return false;
+    }
+    return true;
+}
+
 static bool run_step_valid(const work_step *step) {
     if (!run_step_kind_ok(step->kind)) return false;
-    if (step->question_code > WORK_QID_MAX) return false;
-    if (step->reserved[0] != 0 || step->reserved[1] != 0 || step->reserved[2] != 0) return false;
-    return true;
+    return step->question_code <= WORK_QID_MAX && run_step_spare_zero(step);
 }
 
 bool run_playbook_header_ok(const work_playbook_loaded *header, uint32_t tail_bytes) {
@@ -163,25 +169,25 @@ uint8_t run_field_code_for_ref(const char *text_ref) {
 }
 
 uint8_t run_media_slot_idx(const char *text_ref) {
-    static const char *const names[4] = {"image_1", "image_2", "image_3", "image_4"};
+    static const char *const names[] = {"image_1", "image_2", "image_3", "image_4"};
     uint16_t length = run_cstr_len(text_ref, WORK_NAME_BYTES);
-    for (uint8_t idx = 0u; idx < 4u; idx++) {
-        if (length == 7u && memcmp(text_ref, names[idx], 7u) == 0) return idx;
+    for (uint8_t idx = 0u; idx < sizeof names / sizeof names[0]; idx++) {
+        if (length == WORK_MEDIA_NAME_BYTES && memcmp(text_ref, names[idx], WORK_MEDIA_NAME_BYTES) == 0) return idx;
     }
-    return 255u;
+    return UINT8_MAX;
 }
 
 void run_write_media_path(unsigned char *tail, const char *dir, uint32_t dir_len, uint8_t slot_idx) {
-    static const unsigned char digits[4] = {'1', '2', '3', '4'};
+    static const unsigned char digits[] = {'1', '2', '3', '4'};
     uint32_t sep = (dir_len == 1u && dir[0] == '/') ? 0u : 1u;
     memcpy(tail, dir, dir_len);
     if (sep != 0u) tail[dir_len] = '/';
-    memcpy(tail + dir_len + sep, "image_1", 7u);
-    tail[dir_len + sep + 6u] = digits[slot_idx];
+    memcpy(tail + dir_len + sep, "image_1", WORK_MEDIA_NAME_BYTES);
+    tail[dir_len + sep + WORK_MEDIA_NAME_DIGIT_AT] = digits[slot_idx];
 }
 
 static bool run_media_byte_ok(const unsigned char *bytes, uint16_t idx, uint16_t len) {
-    if (bytes[idx] < 0x20u || bytes[idx] == 0x7fu) return false;
+    if (core_ascii_control(bytes[idx])) return false;
     return !(idx + 1u < len && bytes[idx] == '.' && bytes[idx + 1u] == '.');
 }
 

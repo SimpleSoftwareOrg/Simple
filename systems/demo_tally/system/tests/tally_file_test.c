@@ -6,22 +6,14 @@
 #include "ctest/ctest.h"
 #include "lib/rt/evgraft/evgraft.h"
 #include "lib/rt/evplan/evplan.h"
-#include "lib/rt/evstep/evstep.h"
 #include "systems/demo_tally/counts/catalog/counts_catalog.h"
 #include "systems/demo_tally/counts/counter/counter.h"
 #include "systems/demo_tally/system/tally_export.h"
 #include "systems/demo_tally/system/tally_file.h"
 #include "systems/demo_tally/system/tally_system.h"
+#include "systems/demo_tally/system/tests/file_bench.h"
 
-enum { FILE_TABLE_BYTES = 16384, FILE_STATE_BYTES = 1024, FILE_KINDS = 18, FILE_REFS = 32, FILE_INSTANCES = 4,
-       FILE_AREA_BYTES = 4096 };
-
-typedef struct file_plan {
-    evplan plan;
-    _Alignas(8) evplan_kind kinds[FILE_KINDS];
-    _Alignas(8) evplan_ref refs[FILE_REFS];
-    _Alignas(8) evplan_instance instances[FILE_INSTANCES];
-} file_plan;
+enum { FILE_TABLE_BYTES = 16384, FILE_STATE_BYTES = 1024 };
 
 static _Alignas(8) unsigned char table_memory[FILE_TABLE_BYTES];
 static _Alignas(8) unsigned char state_memory[FILE_STATE_BYTES];
@@ -67,16 +59,6 @@ static void t_the_export_names_the_system_and_its_sizes(ctest_t *test) {
     CHECK(test, simple_system.system == &tally_file_system);
 }
 
-static bool plan_of(file_plan *box, const ev_system *system) {
-    const ev_system *systems[] = {system};
-    ev_application application = {.name = "bench", .systems = systems, .system_count = 1};
-    evplan_args args = {.application = &application, .mode = EVWIRE_BENCH,
-                        .tables = {.kinds = box->kinds, .kind_cap = FILE_KINDS, .refs = box->refs, .ref_cap = FILE_REFS,
-                                   .instances = box->instances, .instance_cap = FILE_INSTANCES}};
-    evwire_report report;
-    return evplan_build(&box->plan, &args, &report) == EVPLAN_OK;
-}
-
 static void check_same_plan(ctest_t *test, const evplan *linked, const evplan *filed) {
     CHECK_EQ_U64(test, evplan_step_bytes(linked, 0), evplan_step_bytes(filed, 0));
     CHECK_EQ_U64(test, evplan_instance_count(linked, 0), evplan_instance_count(filed, 0));
@@ -91,21 +73,6 @@ static void check_same_plan(ctest_t *test, const evplan *linked, const evplan *f
         CHECK_EQ_U64(test, left->flags, right->flags);
         CHECK_EQ_U64(test, left->bound, right->bound);
     }
-}
-
-static uint32_t add_five(ctest_t *test, const evplan *plan, unsigned char *bytes) {
-    evstep_engine engine = {.plan = plan, .check_states = true};
-    evstep_area area = {.bytes = bytes, .used = 0, .cap = FILE_AREA_BYTES};
-    counts_add add = {.ticket = 1, .counter = 3, .amount = 5};
-    counts_added added = {.ticket = 1, .counter = 3, .total = 5};
-    evstep_call_args call = {.system = 0, .instance = 0, .payload = (const unsigned char *)&add,
-                             .head = {.len = sizeof add, .kind = COUNTS_ADD, .seq = 1, .time_us = 100}};
-    ev_head head = {.len = sizeof added, .kind = COUNTS_ADDED, .seq = 2, .time_us = 100};
-    evstep_result result;
-    CHECK_EQ_U64(test, evstep_call(&engine, &call, &area, &result), EVSTEP_DONE);
-    CHECK_EQ_U64(test, result.records, 1);
-    evstep_fold(plan, 0, &head, (const unsigned char *)&added);
-    return area.used;
 }
 
 static void check_same_states(ctest_t *test, const ev_instance *linked, const ev_instance *filed) {
@@ -127,11 +94,11 @@ static void t_a_graft_of_the_file_form_plans_and_handles_like_the_linked_one(cte
     static evgraft_report report;
     static ev_system grafted;
     CHECK_EQ_U64(test, evgraft_graft(&grafted, &args, &report), EVGRAFT_OK);
-    CHECK(test, plan_of(&linked_plan, &tally_system) && plan_of(&grafted_plan, &grafted));
+    CHECK(test, file_bench_plan(&linked_plan, &tally_system) && file_bench_plan(&grafted_plan, &grafted));
     check_same_plan(test, &linked_plan.plan, &grafted_plan.plan);
-    uint32_t used = add_five(test, &linked_plan.plan, linked_bytes);
+    uint32_t used = file_bench_add_five(&linked_plan.plan, linked_bytes);
     CHECK(test, used > 0);
-    CHECK_EQ_U64(test, add_five(test, &grafted_plan.plan, grafted_bytes), used);
+    CHECK_EQ_U64(test, file_bench_add_five(&grafted_plan.plan, grafted_bytes), used);
     CHECK_EQ_MEM(test, linked_bytes, sizeof linked_bytes, grafted_bytes, sizeof grafted_bytes);
     check_same_states(test, tally_system.subsystems[0].instances, grafted.subsystems[0].instances);
 }

@@ -16,6 +16,16 @@ typedef struct skewed_refs {
     evplan_ref refs[BOX_REFS];
 } skewed_refs;
 
+typedef struct filled_room {
+    evplan plan;
+    evplan_args args;
+    evplan_kind kinds[BOX_KINDS];
+    _Alignas(8) evplan_ref refs[BOX_REFS];
+    evplan_instance instances[BOX_INSTANCES];
+} filled_room;
+
+static filled_room room;
+static filled_room earlier_room;
 static evplan loose_plan;
 static evplan_kind loose_kinds[BOX_KINDS];
 static evplan_instance loose_instances[BOX_INSTANCES];
@@ -168,6 +178,32 @@ static void t_build_writes_only_what_need_counts(ctest_t *test) {
     expect_result(test, &chain_application, EVWIRE_STRICT, EVPLAN_WIRING);
 }
 
+static void build_over(ctest_t *test, int filler) {
+    memset(&room, filler, sizeof room);
+    room.args.application = &evplan_demo_application;
+    room.args.mode = EVWIRE_STRICT;
+    room.args.tables.kinds = room.kinds;
+    room.args.tables.kind_cap = BOX_KINDS;
+    room.args.tables.refs = room.refs;
+    room.args.tables.ref_cap = BOX_REFS;
+    room.args.tables.instances = room.instances;
+    room.args.tables.instance_cap = BOX_INSTANCES;
+    CHECK_EQ_I64(test, evplan_build(&room.plan, &room.args, NULL), EVPLAN_OK);
+}
+
+static void t_what_lay_in_the_memory_before_leaves_no_trace(ctest_t *test) {
+    evplan_counts need;
+    CHECK(test, evplan_need(&evplan_demo_application, &need));
+    build_over(test, 0xA5);
+    memcpy(&earlier_room, &room, sizeof earlier_room);
+    build_over(test, 0x5A);
+    CHECK_EQ_MEM(test, &room.plan, sizeof room.plan, &earlier_room.plan, sizeof earlier_room.plan);
+    CHECK_EQ_MEM(test, room.kinds, need.kinds * sizeof room.kinds[0], earlier_room.kinds, need.kinds * sizeof room.kinds[0]);
+    CHECK_EQ_MEM(test, room.refs, need.refs * sizeof room.refs[0], earlier_room.refs, need.refs * sizeof room.refs[0]);
+    CHECK_EQ_MEM(test, room.instances, need.instances * sizeof room.instances[0], earlier_room.instances,
+                 need.instances * sizeof room.instances[0]);
+}
+
 CTEST_SUITE("evplan_build",
             {"demo_builds_in_both_modes", t_demo_builds_in_both_modes},
             {"build_refuses_null_arguments", t_build_refuses_null_arguments},
@@ -178,4 +214,5 @@ CTEST_SUITE("evplan_build",
             {"build_reports_an_evreach_finding_unchanged", t_build_reports_an_evreach_finding_unchanged},
             {"result_names_are_stable", t_result_names_are_stable},
             {"failed_build_leaves_accessors_empty", t_failed_build_leaves_accessors_empty},
-            {"build_writes_only_what_need_counts", t_build_writes_only_what_need_counts})
+            {"build_writes_only_what_need_counts", t_build_writes_only_what_need_counts},
+            {"what_lay_in_the_memory_before_leaves_no_trace", t_what_lay_in_the_memory_before_leaves_no_trace})

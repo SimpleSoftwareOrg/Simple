@@ -104,7 +104,7 @@ static bool posting_page_said_is_stop(core_str_t line) {
 }
 
 static bool posting_page_said_is_cont(core_str_t line) {
-    return line.len >= 2u && line.ptr[0] == '|' && line.ptr[1] == ' ';
+    return posting_page_said_starts(line, "| ");
 }
 
 static const posting_page_said_rule *posting_page_said_find_rule(core_str_t sentence) {

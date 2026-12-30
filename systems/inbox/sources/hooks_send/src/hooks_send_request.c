@@ -2,6 +2,8 @@
 
 #include "systems/inbox/sources/hooks_send/src/hooks_send_internal.h"
 
+enum { BLOBS_RECIPIENT_AND_TEXT = 2 };
+
 static const char hooks_send_method[] = "POST";
 static const char hooks_send_host[] = "graph.facebook.com";
 static const char hooks_send_version_root[] = "/v26.0/";
@@ -93,7 +95,7 @@ static unsigned char *hooks_send_put_bytes(unsigned char *place, const void *byt
 }
 
 static void hooks_send_fill_blobs(const hooks_send_item *item, outcall_request_blobs *fixed) {
-    fixed->blob_count = 2U;
+    fixed->blob_count = BLOBS_RECIPIENT_AND_TEXT;
     if (hooks_send_operation_is_message(item->operation)) {
         fixed->blob_encoding[0] = OUTCALL_BLOB_ENC_URLENCODED;
     } else {

@@ -121,6 +121,46 @@ static void t_uuid_and_hex_texts_of_a_wrong_shape_are_refused(ctest_t *test) {
     CHECK_EQ_U64(test, account[0], 0x5a);
 }
 
+static void t_a_dash_stands_only_in_its_four_places(ctest_t *test) {
+    static const char whole[] = "3b1f0c2e-8a47-4d55-b0c1-2e3f4a5b6c7d";
+    static const uint8_t dashes[] = {8, 13, 18, 23};
+    uint8_t account[BANK_ID_BYTES] = {0x5a};
+    for (size_t index = 0; index < sizeof dashes; index++) {
+        char given[sizeof whole];
+        memcpy(given, whole, sizeof whole);
+        given[dashes[index]] = '0';
+        CHECK(test, !wallet_id_from_text(text(given), account));
+        given[dashes[index]] = ' ';
+        CHECK(test, !wallet_id_from_text(text(given), account));
+    }
+    CHECK_EQ_U64(test, account[0], 0x5a);
+}
+
+static void t_a_decimal_id_holds_the_ten_digits_only(ctest_t *test) {
+    static const uint8_t expected[BANK_ID_BYTES] = {0xd2, 0x02, 0x96, 0x49};
+    uint8_t account[BANK_ID_BYTES];
+    memset(account, 0x5a, sizeof account);
+    CHECK(test, wallet_id_from_text(text("1234567890"), account));
+    CHECK_EQ_MEM(test, account, sizeof account, expected, sizeof expected);
+    CHECK(test, !wallet_id_from_text(text("12/45"), account));
+    CHECK(test, !wallet_id_from_text(text("12:45"), account));
+}
+
+static void t_writing_into_exact_room_touches_nothing_behind(ctest_t *test) {
+    uint8_t account[BANK_ID_BYTES];
+    char written[WALLET_ID_TEXT_MAX + 1];
+    memset(written, 'z', sizeof written);
+    CHECK(test, wallet_id_from_text(text("3b1f0c2e-8a47-4d55-b0c1-2e3f4a5b6c7d"), account));
+    CHECK_EQ_U64(test, wallet_id_to_text(account, written, WALLET_ID_TEXT_MAX), 36);
+    CHECK_EQ_U64(test, written[WALLET_ID_TEXT_MAX], 'z');
+}
+
+static void t_a_ninth_byte_makes_the_id_a_uuid(ctest_t *test) {
+    char written[WALLET_ID_TEXT_MAX + 1];
+    CHECK_EQ_U64(test, round_trip("07000000-0000-0000-0100-000000000000", written, sizeof written), 36);
+    CHECK_EQ_STR(test, written, "07000000-0000-0000-0100-000000000000");
+}
+
 static void t_writing_needs_room_for_the_text_and_adds_a_nul_when_it_fits(ctest_t *test) {
     uint8_t account[BANK_ID_BYTES];
     char exact[WALLET_ID_TEXT_MAX];
@@ -161,4 +201,8 @@ CTEST_SUITE("wallet_id",
     {"uuid_and_hex_texts_of_a_wrong_shape_are_refused", t_uuid_and_hex_texts_of_a_wrong_shape_are_refused},
     {"writing_needs_room_for_the_text_and_adds_a_nul_when_it_fits",
      t_writing_needs_room_for_the_text_and_adds_a_nul_when_it_fits},
+    {"a_dash_stands_only_in_its_four_places", t_a_dash_stands_only_in_its_four_places},
+    {"a_decimal_id_holds_the_ten_digits_only", t_a_decimal_id_holds_the_ten_digits_only},
+    {"writing_into_exact_room_touches_nothing_behind", t_writing_into_exact_room_touches_nothing_behind},
+    {"a_ninth_byte_makes_the_id_a_uuid", t_a_ninth_byte_makes_the_id_a_uuid},
     {"null_arguments_give_false_and_zero", t_null_arguments_give_false_and_zero})

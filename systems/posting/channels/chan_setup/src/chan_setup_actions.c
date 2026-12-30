@@ -110,7 +110,7 @@ static void chan_setup_emit_watch(chan_setup_run *run, const chan_setup_watch_re
 }
 
 void chan_setup_do_watch(chan_setup_run *run) {
-    args_keys keys = {.names = WATCH_KEYS, .count = 6u};
+    args_keys keys = {.names = WATCH_KEYS, .count = sizeof WATCH_KEYS / sizeof WATCH_KEYS[0]};
     chan_setup_watch_req req = {.cfg = {.person = run->call->ticket.person}};
     args_known(run->reader, &keys);
     (void)chan_setup_read_policy(run->reader, &req.cfg, &req.has_pol, &req.bad);
@@ -169,7 +169,7 @@ void chan_setup_do_show(chan_setup_run *run) {
     uint64_t raw_ch = 0u;
     uint8_t filter = 0u;
     args_rc got_ch;
-    chan_setup_buf buf = {.data = run->scratch->reply_buf, .cap = CHAN_SETUP_REPLY_BYTES - 16u};
+    chan_setup_buf buf = {.data = run->scratch->reply_buf, .cap = CHAN_SETUP_REPLY_TEXT_MAX};
     chan_setup_audit_spec spec = {.outcome = CHANNELS_SETUP_OUTCOME_ALLOWED, .text = run->scratch->reply_buf};
     args_known(run->reader, &keys);
     got_ch = args_u64(run->reader, &FIELD_CHANNEL_OPT, &raw_ch);

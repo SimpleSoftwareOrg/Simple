@@ -23,9 +23,9 @@ void bankbook_texts_of_put(const books_line_put *put, books_bankbook_line_set *l
     line->party_account_len = put->party_account_len;
     line->seq = put->seq;
     line->subtype = put->subtype;
-    texts[0] = bankbook_text_bytes(put->name, put->name_len, BOOKS_NAME_MAX);
-    texts[1] = bankbook_text_bytes(put->reference, put->reference_len, BOOKS_REFERENCE_MAX);
-    texts[2] = bankbook_text_bytes(put->party_account, put->party_account_len, BOOKS_PARTY_ACCOUNT_MAX);
+    texts[BOOKS_TEXT_NAME - 1] = bankbook_text_bytes(put->name, put->name_len, BOOKS_NAME_MAX);
+    texts[BOOKS_TEXT_REFERENCE - 1] = bankbook_text_bytes(put->reference, put->reference_len, BOOKS_REFERENCE_MAX);
+    texts[BOOKS_TEXT_PARTY_ACCOUNT - 1] = bankbook_text_bytes(put->party_account, put->party_account_len, BOOKS_PARTY_ACCOUNT_MAX);
 }
 
 static uint8_t bankbook_statement_of_line(const bankbook_book *book, const books_bankbook_line_set *line) {

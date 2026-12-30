@@ -2,7 +2,7 @@
 
 #include "lib/ds/shread/src/shread_internal.h"
 
-enum { PATTERN_MOST = 255 };
+enum { PATTERN_MOST = 255, BEHIND_RANGE_FROM_DASH = 2, HIGH_FROM_LOW = 2, ESCAPED_SIGN = sizeof "\\*" - 1 };
 
 static size_t class_begin(core_str_t pattern, size_t open) {
     size_t index = open + 1u;
@@ -20,7 +20,7 @@ static bool range_ok(core_str_t pattern, size_t dash, size_t end) {
     uint8_t high = shread_byte(pattern, dash + 1u);
     shread_letter letter = shread_letter_of(low);
     if (letter == SHREAD_NO_LETTER || letter != shread_letter_of(high) || low > high) return false;
-    return dash + 2u >= end || pattern.ptr[dash + 2u] != '-';
+    return dash + BEHIND_RANGE_FROM_DASH >= end || pattern.ptr[dash + BEHIND_RANGE_FROM_DASH] != '-';
 }
 
 static bool class_ok(core_str_t pattern, size_t open) {
@@ -61,8 +61,8 @@ static bool in_class(core_str_t pattern, size_t open, uint8_t byte, bool fold) {
     for (size_t index = begin; index < end; index++) {
         uint8_t low = folded(shread_byte(pattern, index), fold);
         uint8_t high = low;
-        if (index + 2u < end && pattern.ptr[index + 1u] == '-') {
-            index += 2u;
+        if (index + HIGH_FROM_LOW < end && pattern.ptr[index + 1u] == '-') {
+            index += HIGH_FROM_LOW;
             high = folded(shread_byte(pattern, index), fold);
         }
         found = found || (byte >= low && byte <= high);
@@ -76,7 +76,7 @@ static size_t match_one(core_str_t pattern, size_t sign, uint8_t byte, bool fold
     byte = folded(byte, fold);
     if (wanted == '?') return 1;
     if (wanted == '[') return in_class(pattern, sign, byte, fold) ? class_end(pattern, sign) + 1u - sign : 0;
-    if (wanted == '\\') return folded(shread_byte(pattern, sign + 1u), fold) == byte ? 2 : 0;
+    if (wanted == '\\') return folded(shread_byte(pattern, sign + 1u), fold) == byte ? ESCAPED_SIGN : 0;
     return folded(wanted, fold) == byte ? 1 : 0;
 }
 

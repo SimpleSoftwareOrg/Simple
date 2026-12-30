@@ -1,3 +1,4 @@
+#include "lib/base/core/bytes.h"
 #include "lib/fmt/inflate/src/inflate_internal.h"
 
 void inflate_bits_init(inflate_bits *bits, const uint8_t *input, size_t length) {
@@ -16,7 +17,7 @@ static bool inflate_bits_refill(inflate_bits *bits, uint32_t need) {
         uint32_t next_byte = bits->input[bits->position];
         bits->held |= next_byte << bits->held_bits;
         bits->position++;
-        bits->held_bits += 8u;
+        bits->held_bits += CORE_BITS_OF_BYTE;
     }
     return true;
 }
@@ -33,7 +34,7 @@ inflate_rc inflate_bits_read(inflate_bits *bits, uint32_t count, uint32_t *value
 }
 
 void inflate_bits_align(inflate_bits *bits) {
-    uint32_t discard = bits->held_bits & 7u;
+    uint32_t discard = bits->held_bits % CORE_BITS_OF_BYTE;
     bits->held >>= discard;
     bits->held_bits -= discard;
 }

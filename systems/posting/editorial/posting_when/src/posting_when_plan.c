@@ -40,10 +40,7 @@ void posting_when_put_proposed(posting_view_buf *buf, const posting_when_plan *p
 
 static void put_stamp(posting_view_buf *buf, const posting_when_moment *moment) {
     posting_view_buf_day(buf, moment->year, moment->month, moment->day);
-    posting_view_buf_raw(buf, " ", 1u);
-    posting_view_buf_digits(buf, moment->hour, 2u);
-    posting_view_buf_raw(buf, ":", 1u);
-    posting_view_buf_digits(buf, moment->minute, 2u);
+    posting_view_buf_clock(buf, moment->hour, moment->minute);
 }
 
 void posting_when_put_row(posting_view_buf *buf, const posting_when_plan *plan) {

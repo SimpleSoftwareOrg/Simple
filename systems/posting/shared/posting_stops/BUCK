@@ -4,6 +4,7 @@ c_library(
     name = "posting_stops",
     srcs = ["src/posting_stops.c", "src/posting_stops_key.c"],
     headers = ["posting_stops.h"],
+    deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )
 
