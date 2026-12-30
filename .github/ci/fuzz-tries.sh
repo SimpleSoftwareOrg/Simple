@@ -17,14 +17,18 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 share() { # share LIMIT: OUT, and the lines for stdout, when a far program has LIMIT seconds and a near one CLOSE (0: each all it needs)
   awk -F'\t' -v OFS='\t' -v limit="$1" -v close_limit="$CLOSE" -v runs="$runs" -v floor="$FLOOR" -v short="$work/short" -v near="$near" '
-    BEGIN { while ((getline line < near) > 0) close_by[line] = 1; printf "" > short }
+    BEGIN { table_ord = 20000; table_long = 0; while ((getline line < near) > 0) close_by[line] = 1; printf "" > short }
+    FNR == 1 && input == "seconds" && /^# mix ordinary=[1-9][0-9]* long=(0|[1-9][0-9]*)$/ {
+      header = $0; sub(/^# mix ordinary=/, "", header); split(header, parts, / long=/)
+      table_ord = parts[1] + 0; table_long = parts[2] + 0; next
+    }
     input == "seconds" { if ($2 ~ /^[0-9]+(\.[0-9]+)?$/ && $2 < 100000) { known[$1] = $2; sum += $2; count++ } next }
     $1 == "" { next }
     { time = ($1 in known) ? known[$1] : (count ? sum / count : 0); tries = runs
       own = limit && ($1 in close_by) ? close_limit : limit
-      if (own && time > own) { tries = runs * own / time; if (tries < floor) tries = floor; tries = int((tries + 999) / 1000) * 1000 }
-      if (tries < runs) print $1, tries > short; else tries = runs
-      known[$1] = sprintf("%.1f", time * tries / runs) }
+      if (own && time > own) { tries = table_ord * own / time; if (tries < floor) tries = floor; tries = int((tries + 999) / 1000) * 1000 }
+      if (tries < runs) { print $1, tries > short; known[$1] = sprintf("%.1f", time * tries / table_ord) }
+      else { tries = runs; known[$1] = sprintf("%.1f", (table_ord < runs) ? time * runs / table_ord : time) } }
     END { for (target in known) print target, known[target] }' input=seconds "$seconds" input=selected "$selected" | sort > "$out"
 }
 longest() { FUZZ_SAY=1 "$here/fuzz-cut.sh" "$all" "$selected" "$shards" "$out" 2>&1 > /dev/null | sed -n 's/^fuzz-cut: .* at most \([0-9]*\) s .*/\1/p'; } # the seconds of the longest job

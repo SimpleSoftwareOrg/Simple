@@ -111,7 +111,7 @@ want_ "the program got the seed" '^  | program called with -seed=3 -runs=20000$'
 want_ "the report names the seed" '^  | fuzz: -seed=3 -runs=20000 verdict: fail rc=77$'
 want_ "the script got the other arguments of the action" '^  | guard 600 s, corpus 1 files: made/up/seeds/a word; left out: seeds/left out$'
 want_ "the command names the seed" '^reproduce, .* simple//made/up:three=3@20000+ordinary$'
-[ -s "$work/seeds.d/simple__made_up_three-seed-3/crash" ] || { echo "fuzz-test: the input that seed 3 found was not kept"; fail=1; }
+[ -s "$work/seeds.d/simple_2f_2fmade_2fup_3athree-seed-3/crash" ] || { echo "fuzz-test: the input that seed 3 found was not kept"; fail=1; }
 [ "$(grep -c '^reproduce' "$work/log")" = 1 ] || { echo "fuzz-test: more than one failure was printed"; fail=1; }
 code=0
 run_ "$work/old" simple//made/up:old=1,2 || code=$?
@@ -201,23 +201,33 @@ long_bin_ lquiet quiet
 long_bin_ lshort quiet 1999
 long_bin_ lcut ok 1500
 code=0
-run_ "$work/longok" simple//made/up:lpass=1 simple//made/up:lpass=1@2000+long simple//made/up:lquiet=1@2000+long || code=$?
+run_ "$work/longok" simple//made/up:lpass=1 simple//made/up:lpass=1@2000+long || code=$?
 [ "$code" = 0 ] || { echo "fuzz-test: ordinary + long pass gave exit $code, want 0"; fail=1; }
-want_ "ordinary and long both run" '^fuzz: 2 targets, 3 runs (1 ordinary, 2 long), 3 verdicts, 0 failed (-runs=20000, long=2000)$'
+want_ "ordinary and long both run" '^fuzz: 1 targets, 2 runs (1 ordinary, 1 long), 2 verdicts, 0 failed (-runs=20000, long=2000)$'
 want_ "ordinary verdict line says kind, seed and tries" '^simple//made/up:lpass ordinary seed 1 tries 20000: pass$'
 want_ "long verdict line says kind, seed and tries" '^simple//made/up:lpass long seed 1 tries 2000: pass$'
-want_ "quiet long run is counted" '1 of the long runs kept no new input'
+grep -qx 'simple//made/up:lpass\[needed\]' "$work/built" || { echo "fuzz-test: long run did not build [needed]"; fail=1; }
+awk -F'\t' '$1 == "simple//made/up:lpass" && $2 ~ /^[0-9]+(\.[0-9]+)?$/ { ok=1 } END { exit !ok }' "$work/longok.long.seconds" || { echo "fuzz-test: out.long.seconds missing long target time"; fail=1; }
 if [ "$(awk -F'\t' '$1 == "simple//made/up:lpass" && $4 == "long" && $5 == "2000" && $3 == "pass"' "$work/longok.verdicts" | wc -l)" != 1 ]; then
   echo "fuzz-test: long verdict row missing from OUT.verdicts"; fail=1
 fi
+code=0
+run_ "$work/longquiet" simple//made/up:lquiet=1@2000+long || code=$?
+[ "$code" = 1 ] || { echo "fuzz-test: quiet long run without runner Done proof gave exit $code, want 1"; fail=1; }
+want_ "quiet long run without runner proof stays red" '^fuzz: simple//made/up:lquiet: long seed 1 tries 2000: fail rc=0 (missing runner proof: .*no runner Done count)$'
+[ "$(wc -l < "$work/longquiet.quiet")" = 0 ] || { echo "fuzz-test: quiet long run was counted as passed"; fail=1; }
 code=0
 run_ "$work/longred" simple//made/up:lfail=1 simple//made/up:lfail=1@2000+long || code=$?
 [ "$code" = 1 ] || { echo "fuzz-test: failing long run gave exit $code, want 1"; fail=1; }
 want_ "failing long run names kind, seed and tries" '^fuzz: simple//made/up:lfail: long seed 1 tries 2000: fail rc=77$'
 want_ "long program got -len_control=0" '^  | program called with -seed=1 -len_control=0 -runs=2000$'
 want_ "long report names -len_control=0" '^  | fuzz: -seed=1 -len_control=0 -runs=2000 verdict: fail rc=77$'
-want_ "reproduce prints long command" '^reproduce, .*FUZZ_RUNS=20000 \.github/ci/fuzz\.sh .* simple//made/up:lfail=1@2000+long$'
-[ -s "$work/longred.d/simple__made_up_lfail-long-seed-1/crash" ] || { echo "fuzz-test: the input that long seed 1 found was not kept separately"; fail=1; }
+want_ "reproduce prints long command" '^reproduce, .*FUZZ_RUNS=20000 FUZZ_LONG_RUNS=2000 \.github/ci/fuzz\.sh .* simple//made/up:lfail=1@2000+long$'
+[ -s "$work/longred.d/simple_2f_2fmade_2fup_3alfail-long-seed-1/crash" ] || { echo "fuzz-test: the input that long seed 1 found was not kept separately"; fail=1; }
+code=0
+(cd "$work" && FUZZ_RUNS=1000 "$here/fuzz.sh" "$work/longlow" simple//made/up:lpass=1+long) > "$work/log" 2>&1 || code=$?
+[ "$code" = 0 ] || { echo "fuzz-test: +long with FUZZ_RUNS=1000 gave exit $code, want 0"; fail=1; }
+grep -qx 'simple//made/up:lpass\[needed\]' "$work/built" || { echo "fuzz-test: +long without @TRIES did not build [needed]"; fail=1; }
 code=0
 run_ "$work/longdef" simple//made/up:lfail=20261224+long || code=$?
 [ "$code" = 1 ] || { echo "fuzz-test: +long without tries failed differently: exit $code"; fail=1; }
@@ -225,8 +235,152 @@ want_ "long without @TRIES defaults to 2000" '^fuzz: simple//made/up:lfail: long
 code=0
 run_ "$work/longshort" simple//made/up:lshort=1@2000+long simple//made/up:lcut=1@2000+long || code=$?
 [ "$code" = 1 ] || { echo "fuzz-test: short long runs gave exit $code, want 1"; fail=1; }
-want_ "quiet long run that ended early is no pass" '^fuzz: simple//made/up:lshort: long seed 1 tries 2000: fail short of its runs: 1999 of 2000$'
+want_ "quiet long run that ended early is no pass" '^fuzz: simple//made/up:lshort: long seed 1 tries 2000: fail rc=0 (missing runner proof: .*no runner Done count)$'
 want_ "long run that ended early is no pass" '^fuzz: simple//made/up:lcut: long seed 1 tries 2000: fail short of its runs: 1500 of 2000$'
+# False-pass regression suite matching fuzz_rule.bzl outputs (fail rc=0 with untrusted stat:: lines).
+fp_target_() { # fp_target_ NAME MODE
+  local name="$1" mode="$2"
+  target_ "$name" pass
+  given_ "$name"
+  cat > "$work/$name/run.sh" << SCRIPT
+bin="\$1"; report="\$2"; crash="\$3"; verdict="\$4"; stats="\$5"; replayed="\$6"; sym="\$7"; runs="\$8"; tier="\$9"; seconds="\${10}"; unnamed="\${11}"; shift 11
+: > "\$replayed"; : > "\$crash"
+mode="$mode"
+rsha=""; phase="budget"; ncorp=0; rep=0; rname=""; done_runs=2000
+case "\$mode" in
+  unnamed_stat) echo "seeds: 1 file(s) of a seed directory" > "\$report"; ncorp=1; rep=1 ;;
+  missing_done) echo "corpus: the budget added no unit to it; a pass needs at least one" > "\$report" ;;
+  done1_stat) echo "corpus: the budget added no unit to it; a pass needs at least one" > "\$report" ;;
+  crash_rc0) echo "BOOM" > "\$crash"; rsha="deadbeef"; rname="crash-deadbeef"
+    { echo "corpus: the budget added no unit to it; a pass needs at least one"; echo "reproducer: crash-deadbeef"; } > "\$report" ;;
+  dup_json) echo "corpus: the budget added no unit to it; a pass needs at least one" > "\$report" ;;
+  neg_json) echo "corpus: the budget added no unit to it; a pass needs at least one" > "\$report" ;;
+  ord_budget_short) echo "ok" > "\$report"; echo pass > "\$verdict"
+    echo "{\"budget\":19999,\"corpus_files\":0,\"phase\":\"budget\",\"replayed\":0,\"reproducer_sha256\":\"\",\"runs_done\":19999,\"tier_budget\":\$tier}" > "\$stats"; exit 0 ;;
+  long_budget_short) echo "ok" > "\$report"; echo pass > "\$verdict"
+    echo "{\"budget\":1999,\"corpus_files\":0,\"phase\":\"budget\",\"replayed\":0,\"reproducer_sha256\":\"\",\"runs_done\":1999,\"tier_budget\":\$tier}" > "\$stats"; exit 0 ;;
+  long_quiet_bshort) echo "corpus: the budget added no unit to it; a pass needs at least one" > "\$report"
+    echo "fail rc=0" > "\$verdict"
+    echo "{\"budget\":1999,\"corpus_files\":0,\"phase\":\"budget\",\"replayed\":0,\"reproducer_sha256\":\"\",\"runs_done\":1999,\"tier_budget\":\$tier}" > "\$stats"; exit 0 ;;
+esac
+# -seed=1 second marker
+echo "fuzz: -seed=1 -runs=\$runs verdict: fail rc=0" >> "\$report"
+echo "fail rc=0" > "\$verdict"
+if [ "\$mode" = dup_json ]; then
+  echo '{"budget":2000,"runs_done":2000,"budget":100}' > "\$stats"
+elif [ "\$mode" = neg_json ]; then
+  echo '{"budget":2000,"runs_done":-5}' > "\$stats"
+else
+  echo "{\"budget\":\$runs,\"corpus_files\":\$ncorp,\"phase\":\"\$phase\",\"replayed\":\$rep,\"reproducer_sha256\":\"\$rsha\",\"runs_done\":\$done_runs,\"tier_budget\":\$tier}" > "\$stats"
+fi
+SCRIPT
+  printf '#!/bin/sh\necho ok\n' > "$work/$name/bin"
+  chmod 755 "$work/$name/bin"
+  { echo "simple//made/up:${name}__bin $work/$name/bin"; echo "simple//made/up:$name[script] $work/$name/run.sh"; } >> "$work/listing"
+}
+fp_target_ fp_unnamed unnamed_stat
+fp_target_ fp_nodone missing_done
+fp_target_ fp_done1 done1_stat
+fp_target_ fp_crash crash_rc0
+fp_target_ fp_dup dup_json
+fp_target_ fp_neg neg_json
+fp_target_ ord_bshort ord_budget_short
+fp_target_ long_bshort long_budget_short
+fp_target_ long_qbshort long_quiet_bshort
+code=0
+run_ "$work/falsepass" simple//made/up:fp_unnamed=1@2000+long simple//made/up:fp_nodone=1@2000+long simple//made/up:fp_done1=1@2000+long simple//made/up:fp_crash=1@2000+long simple//made/up:fp_dup=1@2000+long simple//made/up:fp_neg=1@2000+long simple//made/up:long_qbshort=1@2000+long || code=$?
+[ "$code" = 1 ] || { echo "fuzz-test: false-pass cases gave exit $code, want 1"; fail=1; }
+want_ "unnamed seed with forged stat stays red" 'fp_unnamed: long seed 1 tries 2000: fail rc=0 (missing runner proof: unnamed seeds; missing corpus-empty line; no runner Done count)'
+want_ "missing Done with forged stat stays red" 'fp_nodone: long seed 1 tries 2000: fail rc=0 (missing runner proof: no runner Done count)'
+want_ "Done 1 with forged stat stays red" 'fp_done1: long seed 1 tries 2000: fail rc=0 (missing runner proof: no runner Done count)'
+want_ "crash file with rc=0 stays red" 'fp_crash: long seed 1 tries 2000: fail rc=0 (missing runner proof: reproducer present; crash file present; reproducer line present; no runner Done count)'
+want_ "duplicate JSON key stays red" 'fp_dup: long seed 1 tries 2000: fail rc=0 (missing runner proof: bad or missing stats.json; no runner Done count)'
+want_ "negative JSON runs_done stays red" 'fp_neg: long seed 1 tries 2000: fail rc=0 (missing runner proof: bad or missing stats.json; no runner Done count)'
+want_ "quiet long budget < asked is named" 'long_qbshort: long seed 1 tries 2000: fail rc=0 (missing runner proof: budget 1999 of 2000; no runner Done count)'
+# M07 and M09: budget < asked fails even when ran == budget
+code=0
+run_ "$work/bshort" simple//made/up:ord_bshort=1@20000 simple//made/up:long_bshort=1@2000+long || code=$?
+[ "$code" = 1 ] || { echo "fuzz-test: budget < asked gave exit $code, want 1"; fail=1; }
+want_ "ordinary budget < asked fails" 'ord_bshort: ordinary seed 1 tries 20000: fail short of its runs: 19999 of 19999'
+want_ "long budget < asked fails" 'long_bshort: long seed 1 tries 2000: fail short of its runs: 1999 of 1999'
+# M04: duplicate target and same kind exits 2
+for dup_args in "simple//made/up:good=1 simple//made/up:good=1" "simple//made/up:good=1+long simple//made/up:good=2@2000+long"; do
+  code=0
+  # shellcheck disable=SC2086
+  run_ "$work/dup" $dup_args || code=$?
+  [ "$code" = 2 ] || { echo "fuzz-test: duplicate '$dup_args' gave exit $code, want 2"; fail=1; }
+done
+# Collision-free kept_name: simple//a-b:x (fail 77) and simple//a_b:x (pass) stay separate, and gate-record finds the right report
+mkdir -p "$work/col_dash" "$work/col_und"
+for pair in "a-b:col_dash:exit 77" "a_b:col_und:exit 0"; do
+  IFS=: read -r pkg dir cmd <<< "$pair"
+  echo pass > "$work/$dir/verdict"
+  echo '{"budget":20000,"runs_done":20000}' > "$work/$dir/stats.json"
+  echo "report of $pkg" > "$work/$dir/report.txt"
+  printf '#!/bin/sh\necho "report of %s"\n%s\n' "$pkg" "$cmd" > "$work/$dir/bin"
+  chmod 755 "$work/$dir/bin"
+  cat > "$work/$dir/run.sh" << CSCRIPT
+#!/bin/sh
+rc=0
+"\$1" -seed=1 -runs="\$8" > "\$2" || rc=\$?
+if [ "\$rc" -eq 0 ]; then echo pass > "\$4"; else echo "fail rc=\$rc" > "\$4"; fi
+echo "{\"budget\":\$8,\"runs_done\":\$8}" > "\$5"
+# -seed=1 end
+CSCRIPT
+  {
+    echo "simple//$pkg:x $work/$dir/report.txt"
+    echo "simple//$pkg:x__bin $work/$dir/bin"
+    echo "simple//$pkg:x[script] $work/$dir/run.sh"
+    echo "simple//$pkg:x[needed] $work/$dir/report.txt"
+  } >> "$work/listing"
+  printf '"simple//%s:x": {"corpus": [], "runs": RUNS, "seconds": 600, "tier_runs": 200000, "unnamed_seeds": []}\n' "$pkg" >> "$work/given"
+done
+{ echo '{'; paste -sd, "$work/given"; echo '}'; } > "$work/attributes"
+code=0
+run_ "$work/collide" simple//a-b:x=1@2000+long simple//a_b:x=1@2000+long || code=$?
+[ "$code" = 1 ] || { echo "fuzz-test: colliding names gave exit $code, want 1"; fail=1; }
+grep -q '^simple//a-b:x	1	fail rc=77	long	2000$' "$work/collide.verdicts" || { echo "fuzz-test: a-b:x lost its verdict"; fail=1; }
+grep -q '^simple//a_b:x	1	pass	long	2000$' "$work/collide.verdicts" || { echo "fuzz-test: a_b:x lost its verdict"; fail=1; }
+python3 -I - "$here/gate-record" "$work/collide.verdicts" << 'GRPY' || { echo "fuzz-test: gate-record read wrong report for colliding names"; fail=1; }
+import importlib.machinery, importlib.util, sys
+loader = importlib.machinery.SourceFileLoader("gate_record", sys.argv[1])
+spec = importlib.util.spec_from_loader("gate_record", loader)
+mod = importlib.util.module_from_spec(spec)
+loader.exec_module(mod)
+rows = {row["target"]: row for _, row in mod.ci_verdicts(sys.argv[2])}
+assert "report of a-b" in rows["simple//a-b:x"]["report"], rows["simple//a-b:x"]
+assert "report" not in rows["simple//a_b:x"]
+GRPY
+# M15 + stale .work: missing symbolizer with stale pass verdict in .work must fail closed (even when run.sh ignores $sym)
+target_ nosym_t pass
+given_ nosym_t
+cat > "$work/nosym_t/run.sh" << 'NSCRIPT'
+echo ok > "$2"
+echo pass > "$4"
+echo "{\"budget\":$8,\"runs_done\":$8}" > "$5"
+# -seed=1 and -seed=1 
+NSCRIPT
+printf '#!/bin/sh\necho ok\n' > "$work/nosym_t/bin"
+chmod 755 "$work/nosym_t/bin"
+{ echo "simple//made/up:nosym_t__bin $work/nosym_t/bin"; echo "simple//made/up:nosym_t[script] $work/nosym_t/run.sh"; } >> "$work/listing"
+mkdir -p "$work/stale.d/simple_2f_2fmade_2fup_3anosym_5ft-long-seed-1.work"
+echo pass > "$work/stale.d/simple_2f_2fmade_2fup_3anosym_5ft-long-seed-1.work/verdict"
+echo '{"budget":2000,"runs_done":2000}' > "$work/stale.d/simple_2f_2fmade_2fup_3anosym_5ft-long-seed-1.work/stats.json"
+mv "$work/buck-out/v2/art/toolchains/made/__llvm__/tree/bin/llvm-symbolizer" "$work/llvm-symbolizer.away"
+code=0
+run_ "$work/stale" simple//made/up:nosym_t=1@2000+long || code=$?
+mv "$work/llvm-symbolizer.away" "$work/buck-out/v2/art/toolchains/made/__llvm__/tree/bin/llvm-symbolizer"
+[ "$code" = 1 ] || { echo "fuzz-test: missing symbolizer with stale work gave exit $code, want 1"; fail=1; }
+want_ "stale work and missing symbolizer give no verdict" 'nosym_t: long seed 1 tries 2000: fail no verdict'
+# M17 and M18: omitted first target in build listing makes both normal and names-only modes exit 1
+printf '"simple//made/up:ghost": {"corpus": [], "runs": RUNS, "seconds": 600, "tier_runs": 200000, "unnamed_seeds": []}\n' >> "$work/given"
+{ echo '{'; paste -sd, "$work/given"; echo '}'; } > "$work/attributes"
+code=0
+run_ "$work/ghost" simple//made/up:good simple//made/up:ghost || code=$?
+[ "$code" = 1 ] || { echo "fuzz-test: missing verdict (normal) gave exit $code, want 1"; fail=1; }
+code=0
+FUZZ_NAMES_ONLY=1 run_ "$work/ghost" simple//made/up:good simple//made/up:ghost || code=$?
+[ "$code" = 1 ] || { echo "fuzz-test: missing verdict (names only) gave exit $code, want 1"; fail=1; }
 code=0
 run_ "$work/longold" simple//made/up:old=1@2000+long || code=$?
 [ "$code" = 1 ] || { echo "fuzz-test: long run without script seeds gave exit $code, want 1"; fail=1; }
@@ -245,7 +399,7 @@ FUZZ_NAMES_ONLY=1 run_ "$work/longnames" simple//made/up:lfail=20261224 simple//
 [ "$code" = 1 ] || { echo "fuzz-test: names only with failing long run gave exit $code, want 1"; fail=1; }
 want_ "names only: failing long run names target only" '^fuzz: simple//made/up:lfail failed$'
 if grep -q 'lpass failed\|reproduce\|rc=\|len_control\|20261224\|long seed' "$work/log"; then echo "fuzz-test: names only printed more than names for long"; fail=1; fi
-for bad in =x =1,,2 = '=1;2' =1@ =1@0 =1@x =1@20001 =1@4000@5000 =1+ =1+bad =1+long+ordinary =1+long@2000 =1@0+long =1@20001+long; do
+for bad in =x =1,,2 = '=1;2' =1@ =1@0 =1@x =1@20001 =1@4000@5000 =1+ =1+bad =1+long+ordinary =1+long@2000 =1@0+long =1@2001+long =1@15000+long =1@20001+long; do
   code=0
   run_ "$work/bad" "simple//made/up:good$bad" || code=$?
   [ "$code" = 2 ] || { echo "fuzz-test: seeds '$bad' gave exit $code, want 2"; fail=1; }
@@ -309,7 +463,11 @@ have="$("$here/fuzz-split.sh" "$work/split.all" /dev/null 20000 "$work/split.tab
 have="$("$here/fuzz-split.sh" "$work/split.all" "$work/split.times" 15000 "$work/split.table" "$work/split.seeds" 2> "$work/log" | xargs)"
 [ "$have" = "b 7500 c 5000 d 5000" ] || { echo "fuzz-test: shared tries at 15000: '$have'"; fail=1; }
 [ "$(xargs < "$work/split.seeds")" = "a 1 b 2 c 3 d 3 e 1 f 1" ] || { echo "fuzz-test: shared tries at 15000: seeds $(xargs < "$work/split.seeds")"; fail=1; }
+[ "$(grep '^d	' "$work/split.table")" = "d	356.3" ] || { echo "fuzz-test: shared tries at 15000 kept wrong safe time: $(grep '^d	' "$work/split.table")"; fail=1; }
 want_ "the log caps 15000 at 3 seeds of at least 5000" '^fuzz-split: 3 of 6 smokes share their 15000 tries among 2 to 3 seeds$'
+{ echo "# mix ordinary=15000 long=2000"; cat "$work/split.times"; } > "$work/split.mix15"
+"$here/fuzz-split.sh" "$work/split.all" "$work/split.mix15" 20000 "$work/split.table" "$work/split.seeds" > /dev/null 2>&1
+[ "$(grep '^c	' "$work/split.table")" = "c	133.3" ] || { echo "fuzz-test: shared tries from 15000 table at 20000 wrong: $(grep '^c	' "$work/split.table")"; fail=1; }
 have="$("$here/fuzz-split.sh" "$work/split.all" "$work/split.times" 4000 "$work/split.table" "$work/split.seeds" 2> /dev/null)"
 [ -z "$have" ] || { echo "fuzz-test: shared tries below floor split: '$have'"; fail=1; }
 
@@ -346,7 +504,10 @@ is_ "with all of them near only the slow one is shortened" "giant	10000" "$(trie
 sed 's/^giant.*/giant	900/' "$work/heavy" > "$work/slower"
 is_ "a near program makes 5000 tries, however slow" "giant	5000" "$(tries_ "$work/slow" "$work/two.near" "$work/slower")"
 is_ "at 15000 tries a far slow program floors at 5000" "giant	5000" "$("$here/fuzz-tries.sh" "$work/heavy.all" "$work/heavy.all" "$work/heavy.near" 240/7 "$work/heavy" 15000 "$work/tries.table" 2> /dev/null | grep '^giant')"
-is_ "at 15000 tries a near 300 s program makes 7000" "giant	7000" "$("$here/fuzz-tries.sh" "$work/heavy.all" "$work/slow" "$work/two.near" 240/7 "$work/heavy" 15000 "$work/tries.table" 2> /dev/null | grep '^giant')"
+is_ "at 15000 tries with legacy 20000 table a near 300 s program makes 10000" "giant	10000" "$("$here/fuzz-tries.sh" "$work/heavy.all" "$work/slow" "$work/two.near" 240/7 "$work/heavy" 15000 "$work/tries.table" 2> /dev/null | grep '^giant')"
+is_ "and its table time stays scaled by 20000" "giant	150.0" "$(grep '^giant' "$work/tries.table")"
+{ echo "# mix ordinary=15000 long=2000"; cat "$work/heavy"; } > "$work/heavy.mix15"
+is_ "at 15000 tries with 15000 table a near 300 s program makes 7000" "giant	7000" "$("$here/fuzz-tries.sh" "$work/heavy.all" "$work/slow" "$work/two.near" 240/7 "$work/heavy.mix15" 15000 "$work/tries.table" 2> /dev/null | grep '^giant')"
 printf 'mid001\tmany\nmid002\t-1\n\n\t\n' > "$work/torn"
 is_ "without measured seconds nothing is shortened" "" "$(tries_ "$work/heavy.all" "$work/heavy.near" "$work/torn")"
 
