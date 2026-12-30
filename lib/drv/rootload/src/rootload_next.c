@@ -4,6 +4,8 @@
 
 enum { LOOK_EVERY_MS = 1000 };
 
+static const char STILL_LOADED[] = "another application file is still loaded; start the program again";
+
 static uint8_t other_of(const rootload_next *next) {
     return next->running == 0 ? 1u : 0u;
 }
@@ -23,13 +25,19 @@ static void refuse(rootload_next *next, const char *sentence) {
     memcpy(next->said, sentence, strlen(sentence) + 1u);
 }
 
-static void close_file(rootload_next *next, uint8_t which) {
-    if (!rootload_close(&next->files[which])) refuse(next, "the file of the application before could not be closed");
+static rootswap_found refuse_all(rootload_next *next) {
+    static rootload unread;
+    rootload_place place = next->place;
+    place.after = UINT64_MAX;
+    if (!rootload_ordered(&unread, &place) && unread.order.number > next->place.after) refuse(next, STILL_LOADED);
+    return ROOTSWAP_NOTHING;
 }
 
 static rootswap_found look_for_order(rootload_next *next) {
     rootload *file = &next->files[other_of(next)];
-    bool taken = rootload_ordered(file, &next->place);
+    bool taken;
+    if (next->held) return refuse_all(next);
+    taken = rootload_ordered(file, &next->place);
     if (file->order.number > next->place.after) {
         next->place.after = file->order.number;
         next->said[0] = '\0';
@@ -38,11 +46,11 @@ static rootswap_found look_for_order(rootload_next *next) {
         refuse(next, file->sentence);
         return ROOTSWAP_NOTHING;
     }
+    next->held = true;
     next->seating = true;
     if (rootload_seat(next, other_of(next)) != ROOTAPP_REFUSED) return ROOTSWAP_GOING;
     next->seating = false;
     refuse(next, next->seats[other_of(next)].sentence);
-    close_file(next, other_of(next));
     return ROOTSWAP_NOTHING;
 }
 
@@ -56,7 +64,6 @@ static rootswap_found seat_on(rootload_next *next, const root_config **config) {
         return ROOTSWAP_FOUND;
     }
     refuse(next, seat->sentence);
-    close_file(next, other_of(next));
     return ROOTSWAP_NOTHING;
 }
 
@@ -74,7 +81,6 @@ static void ended(void *context, rootswap_end end) {
         next->running = other_of(next);
         rootload_tell_loaded(next->host->program, &next->files[next->running]);
     }
-    close_file(next, other_of(next));
 }
 
 rootswap_port rootload_next_port(rootload_next *next) {

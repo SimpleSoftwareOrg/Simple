@@ -35,6 +35,7 @@ typedef struct rootload_next {
     bool used[ROOTLOAD_ROOMS];
     uint8_t running;
     bool seating;
+    bool held;
     uint64_t look_ms;
     char said[ROOTLOAD_SENTENCE_BYTES];
 } rootload_next;

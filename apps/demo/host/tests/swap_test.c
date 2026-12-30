@@ -74,6 +74,8 @@ static void t_an_exchange_under_traffic_loses_nothing(ctest_t *test) {
     CHECK(test, seen.from_b > 0);
     CHECK_EQ_U64(test, seen.from_a + seen.from_b, seen.asked);
     CHECK_EQ_U64(test, seen.a_after_b, 0);
+    one.number = two.number + 1u;
+    CHECK(test, order_kit_give(one) && life_said("another application file is still loaded") && answered_by_b(life_send(life_hello)));
     CHECK_EQ_I64(test, life_stop(), 0);
     fprintf(stderr, "asked %u, a %u, b %u, longest round %llu us\n%s", seen.asked, seen.from_a, seen.from_b,
             (unsigned long long)seen.longest_us, life_words());
