@@ -114,6 +114,25 @@ WATCH_TAKEOVER=@N counts as @N: KEEP_COPIES=@N keeps the copy of clubd\.prev no 
 takeover: a stop does not end a watch: waiting for its end
 takeover: the application @S does not open the file after this version: waiting for the end of the watch
 the version in its watch is gone, or its watch is over: this one begins again
+the application that runs was not watched to its end, since a run was cut off: it runs for @N s more before it is a way back
+  the way to the order is not root's alone: nothing is ordered there
+  it is root's alone again
+  the file of the application @S is not whole: it is not ordered
+no order helps: going back by a stop
+the (previous binary cannot open the file the new one left|new binary changed what the file held at the stop): (cut back to its length at the stop \(what was cut is|restored the copy taken at the stop \(new file) kept in failed/@I\)
+the new binary changed what the file held at the stop and it was not restored \(archive=[a-z]+\)
+the previous binary could not be tried on the live file \(code @N\): the file stays as it is
+what the file held at the stop could not be read again
+a blob is damaged that the copy of the stop does not have: it stays as it is
+the mark that keeps clubd from starting on this file could not be written
+the event file is damaged: clubd is NOT started on it; a person must look \(DEPLOY\.md, An interrupted deploy\)
+state/phase could not be read: nothing done
+clubd was started after the way back: the data is left alone
+clubd\.prev is put back
+clubd\.prev does not open the live data \(code @N\)(; a person must look|: the new binary stays)
+the version that stayed serves
+it is not known whether the version that stayed serves: nothing is cut; a person must look \(DEPLOY\.md, An interrupted deploy\)
+the new binary does not serve \([a-z_ ]+\): the way back begins after all
 recovered: the old binary serves
 recovery: the service is not healthy \(@R\)
 unreadable state/phase: set aside

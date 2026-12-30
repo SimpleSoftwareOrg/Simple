@@ -203,6 +203,27 @@ BACK: health:tools_list_changed: the application before is ordered
 the application before serves again, without a stop
 the application before cannot read what the new one wrote: the new one stays, nothing is cut
 it does not go back by an order: going back by a stop
+the application that runs was not watched to its end, since a run was cut off: it runs for 412 s more before it is a way back
+  the way to the order is not root's alone: nothing is ordered there
+  it is root's alone again
+  the file of the application @S is not whole: it is not ordered
+no order helps: going back by a stop
+the previous binary cannot open the file the new one left: cut back to its length at the stop (what was cut is kept in failed/20260102-030405-678)
+the new binary changed what the file held at the stop: restored the copy taken at the stop (new file kept in failed/20260102-030405-678)
+the new binary changed what the file held at the stop and it was not restored (archive=none)
+the previous binary could not be tried on the live file (code 36): the file stays as it is
+what the file held at the stop could not be read again
+a blob is damaged that the copy of the stop does not have: it stays as it is
+the mark that keeps clubd from starting on this file could not be written
+the event file is damaged: clubd is NOT started on it; a person must look (DEPLOY.md, An interrupted deploy)
+state/phase could not be read: nothing done
+clubd was started after the way back: the data is left alone
+clubd.prev is put back
+clubd.prev does not open the live data (code 20); a person must look
+clubd.prev does not open the live data (code 20): the new binary stays
+the version that stayed serves
+it is not known whether the version that stayed serves: nothing is cut; a person must look (DEPLOY.md, An interrupted deploy)
+the new binary does not serve (no_answer): the way back begins after all
 an earlier run was interrupted after its order (application @S, before @S)
 the new application was taken for good before the run was cut off: it stays, not watched to its end
 the deploy that waited cannot go on: given up
