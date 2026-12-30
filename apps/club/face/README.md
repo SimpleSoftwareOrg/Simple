@@ -51,7 +51,7 @@ source.
 | By hand | Written by `tools/screenblocks.py write`, never by hand |
 |---|---|
 | `blocks/<name>.json`, `standard/<page>.json` | new lines at the end of the lock and its held copy |
-| `gone.json`: renamed and removed blocks, when there are some | `screens.texts`: the list of the files |
+| `gone.json`: renamed and removed blocks, when there are some | `screens.texts`: the list of the files; `../screens/clubd_screens_places.h`: the lengths of its lines, one row for each |
 
 No C is written for a block or a page. The program holds the files as text and reads them with the same reader as a kept one (`lib/view/screenfile`),
 at each look. So the file of a built-in block is also a valid document for `try`.

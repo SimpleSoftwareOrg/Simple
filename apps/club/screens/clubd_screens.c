@@ -6,9 +6,10 @@
 #include "apps/club/screens/clubd_pages.h"
 #include "apps/club/screens/clubd_program.h"
 #include "apps/club/screens/clubd_screens_blocks.h"
-#include "lib/base/core/parse.h"
+#include "apps/club/screens/clubd_screens_places.h"
 
-enum { SCREENS_ROOM_BYTES = 65536, SCREENS_SCRATCH_BYTES = 1048576, SCREENS_LINES_MOST = 256 };
+enum { SCREENS_ROOM_BYTES = 65536, SCREENS_SCRATCH_BYTES = 1048576,
+       SCREENS_PLACES = sizeof clubd_screens_places / sizeof clubd_screens_places[0] };
 
 typedef struct screens_line {
     core_str_t name;
@@ -22,61 +23,50 @@ static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char screens_room[SCREENS_ROOM_BY
 static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char screens_scratch[SCREENS_SCRATCH_BYTES];
 static clubd_pages screens_pages;
 
-static bool screens_line_next(core_str_t *rest, screens_line *line) {
-    const core_str_t space = core_str_from_cstr(" ");
-    core_str_t whole = {0};
-    core_str_t kind = {0};
-    core_str_t number = {0};
-    core_str_t tail = {0};
-    uint64_t read = 0;
-    if (!core_str_split_once(*rest, core_str_from_cstr("\n"), &whole, rest)) return false;
-    if (!core_str_split_once(whole, space, &kind, &tail) || !core_str_split_once(tail, space, &number, &tail)) return false;
-    if (!core_str_split_once(tail, space, &line->name, &line->text) || !core_parse_u64(number, &read)) return false;
-    line->number = read & UINT16_MAX;
-    line->kind = core_str_eq(kind, core_str_from_cstr("page")) ? SCREENBOOK_PAGE : SCREENBOOK_BLOCK;
+static bool screens_line_next(uint32_t *place, size_t *start, screens_line *line) {
+    if (*place >= SCREENS_PLACES) return false;
+    const clubd_screens_place *held = &clubd_screens_places[*place];
+    const size_t end = *start + held->line_bytes;
+    if (end > face_screens_texts_len) return false;
+    *line = (screens_line){.name = core_str_from_cstr(held->name),
+                           .text = {(const char *)face_screens_texts + end - 1 - held->text_bytes, held->text_bytes},
+                           .number = held->number,
+                           .kind = held->kind};
+    *start = end;
+    ++*place;
     return true;
 }
 
-static uint32_t screens_all(const screens_line **lines) {
-    static screens_line all[SCREENS_LINES_MOST];
-    static uint32_t count;
-    core_str_t rest = {(const char *)face_screens_texts, face_screens_texts_len};
-    *lines = all;
-    if (count > 0) return count;
-    while (count < SCREENS_LINES_MOST && screens_line_next(&rest, &all[count])) count++;
-    return count;
-}
-
-static const screens_line *screens_text(uint8_t kind, core_str_t name) {
-    const screens_line *lines = NULL;
-    uint32_t count = screens_all(&lines);
-    for (uint32_t index = 0; index < count; index++) {
-        if (lines[index].kind == kind && core_str_eq(lines[index].name, name)) return &lines[index];
+static bool screens_text(uint8_t kind, core_str_t name, screens_line *line) {
+    size_t start = 0;
+    for (uint32_t place = 0; screens_line_next(&place, &start, line);) {
+        if (line->kind == kind && core_str_eq(line->name, name)) return true;
     }
-    return NULL;
+    return false;
 }
 
 bool clubd_screens_standard(uint8_t kind, core_str_t name, core_str_t *text) {
-    const screens_line *line = screens_text(kind, name);
-    if (line != NULL) *text = line->text;
-    return line != NULL;
+    screens_line line;
+    if (!screens_text(kind, name, &line)) return false;
+    *text = line.text;
+    return true;
 }
 
 uint32_t clubd_screens_standard_number(uint8_t kind, core_str_t name) {
-    const screens_line *line = screens_text(kind, name);
-    return line == NULL ? 0 : line->number;
+    screens_line line;
+    return screens_text(kind, name, &line) ? line.number : 0;
 }
 
 bool clubd_screens_standard_at(uint8_t kind, uint32_t index, core_str_t *name, core_str_t *text) {
-    const screens_line *lines = NULL;
-    uint32_t count = screens_all(&lines);
+    size_t start = 0;
     uint32_t passed = 0;
-    for (uint32_t place = 0; place < count; place++) {
-        if (lines[place].kind != kind) continue;
+    screens_line line;
+    for (uint32_t place = 0; screens_line_next(&place, &start, &line);) {
+        if (line.kind != kind) continue;
         passed++;
         if (passed <= index) continue;
-        *name = lines[place].name;
-        *text = lines[place].text;
+        *name = line.name;
+        *text = line.text;
         return true;
     }
     return false;
@@ -188,10 +178,10 @@ static bool screens_line_fits(const screens_line *line, size_t bytes) {
 }
 
 core_str_t clubd_screens_unfit(size_t room) {
-    const screens_line *lines = NULL;
-    uint32_t count = screens_all(&lines);
-    for (uint32_t index = 0; index < count; index++) {
-        if (!screens_line_fits(&lines[index], room < SCREENS_ROOM_BYTES ? room : SCREENS_ROOM_BYTES)) return lines[index].name;
+    size_t start = 0;
+    screens_line line;
+    for (uint32_t place = 0; screens_line_next(&place, &start, &line);) {
+        if (!screens_line_fits(&line, room < SCREENS_ROOM_BYTES ? room : SCREENS_ROOM_BYTES)) return line.name;
     }
     return (core_str_t){0};
 }
@@ -213,11 +203,11 @@ static bool screens_line_stands(const screens_line *line, screenshelf *shelf) {
 }
 
 core_str_t clubd_screens_stand(screenshelf *shelf) {
-    const screens_line *lines = NULL;
-    uint32_t count = screens_all(&lines);
+    size_t start = 0;
+    screens_line line;
     screenshelf_clear(shelf);
-    for (uint32_t index = 0; index < count; index++) {
-        if (!screens_line_stands(&lines[index], shelf)) return lines[index].name;
+    for (uint32_t place = 0; screens_line_next(&place, &start, &line);) {
+        if (!screens_line_stands(&line, shelf)) return line.name;
     }
     screenshelf_stand(shelf);
     return (core_str_t){0};
