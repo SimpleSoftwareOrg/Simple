@@ -52,6 +52,9 @@ pushed earlier in the turn is stepped in that turn, not after a sleep; an idle l
 every driver's `idle_ms` and `DRVLOOP_WAIT_MAX_MS` (1,000). The clock driver's `idle_ms` is the time to its next due
 second.
 
+`drvloop_stay_awake(loop)`, called between two turns, sets `work_left`, so that the next turn looks at every driver without a sleep. It is for work
+in small pieces that nobody waits for.
+
 While `low_space` is set the loop never waits 0 for an input: a held or queued input cannot go in before space returns,
 so queued input is not counted and a driver that answers `idle_ms` 0 counts as `DRVLOOP_WAIT_MAX_MS`. A shorter
 `idle_ms` above 0 still bounds the wait, an entry of the wait set still ends it, and `work_left` still makes it 0. The

@@ -32,13 +32,11 @@ static bool view_export_amounts_pair(const bankbook_book *book, uint32_t line, u
 }
 
 static bool view_export_paired_line(const view_export_inputs *reads, uint32_t line, uint32_t other) {
-    uint32_t found[VIEW_EXPORT_PAIR_MATCHES];
-    size_t count;
+    recon_walk walk;
     if (!view_export_amounts_pair(reads->book, line, other)) return false;
-    count = recon_matches_of(reads->matches, (recon_ref){.ref = other, .kind = BOOKS_MEMBER_LINE}, found,
-                             VIEW_EXPORT_PAIR_MATCHES);
-    for (size_t place = 0; place < count; place++) {
-        if (view_export_own_transfer_match(reads, found[place])) return true;
+    recon_walk_start(&walk, reads->matches, (recon_ref){.ref = other, .kind = BOOKS_MEMBER_LINE});
+    for (uint32_t match = recon_walk_next(&walk); match != 0u; match = recon_walk_next(&walk)) {
+        if (view_export_own_transfer_match(reads, match)) return true;
     }
     return false;
 }
@@ -57,8 +55,9 @@ typedef struct view_export_explaining {
     core_buf_t *text;
     const view_export_inputs *reads;
     recon_ref subject;
-    bool joined;
-    uint8_t reserved[7];
+    size_t kept;
+    uint32_t members;
+    uint32_t shown;
 } view_export_explaining;
 
 static void view_export_put_own_transfer(const view_export_explaining *explaining) {
@@ -114,25 +113,46 @@ static void view_export_put_member(const view_export_explaining *explaining, con
     view_export_put_reason(explaining, member);
 }
 
+static void view_export_put_joined(view_export_explaining *explaining, const recon_member *member) {
+    core_buf_t *text = explaining->text;
+    explaining->members++;
+    if (core_buf_overflow(text)) return;
+    if (explaining->members > 1u) core_buf_put_str(text, core_str_from_cstr(" + "));
+    view_export_put_member(explaining, member);
+    if (core_buf_overflow(text) || core_buf_len(text) > VIEW_EXPORT_EXPLAINED_BYTES - VIEW_EXPORT_MORE_BYTES) return;
+    explaining->kept = core_buf_len(text);
+    explaining->shown = explaining->members;
+}
+
 static void view_export_put_match(view_export_explaining *explaining, uint32_t match) {
     const recon_member **members = explaining->reads->scratch->members;
     size_t count = recon_members_of(explaining->reads->matches, match, members, RECON_MATCH_MEMBERS_MAX);
     for (size_t place = 0; place < count; place++) {
         uint8_t kind = members[place]->kind;
         if (kind != BOOKS_MEMBER_INVOICE && kind != BOOKS_MEMBER_REQUEST && kind != BOOKS_MEMBER_REASON) continue;
-        if (explaining->joined) core_buf_put_str(explaining->text, core_str_from_cstr(" + "));
-        explaining->joined = true;
-        view_export_put_member(explaining, members[place]);
+        view_export_put_joined(explaining, members[place]);
     }
 }
 
-void view_export_explain(core_buf_t *text, const view_export_inputs *reads, recon_ref subject) {
-    view_export_explaining explaining = {.text = text, .reads = reads, .subject = subject};
-    uint32_t *matches = reads->scratch->matches;
-    size_t count = recon_matches_of(reads->matches, subject, matches, RECON_MATCH_MEMBERS_MAX);
-    for (size_t place = 0; place < count; place++) {
-        const recon_match *record = recon_match_of(reads->matches, matches[place]);
-        if (record == NULL || (record->flags & RECON_MATCH_DISSOLVED) != 0u) continue;
-        view_export_put_match(&explaining, matches[place]);
+static core_str_t view_export_explained_text(const view_export_explaining *explaining) {
+    char *explained = explaining->reads->scratch->explained;
+    core_buf_t more;
+    if (!core_buf_overflow(explaining->text)) return core_buf_str(explaining->text);
+    core_buf_start(&more, explained + explaining->kept, VIEW_EXPORT_EXPLAINED_BYTES - explaining->kept);
+    if (explaining->shown > 0u) core_buf_put_str(&more, core_str_from_cstr(" + "));
+    core_buf_put_u64(&more, explaining->members - explaining->shown);
+    core_buf_put_str(&more, core_str_from_cstr(" more not shown"));
+    return (core_str_t){explained, explaining->kept + core_buf_len(&more)};
+}
+
+core_str_t view_export_explain(const view_export_inputs *reads, recon_ref subject) {
+    core_buf_t text;
+    view_export_explaining explaining = {.text = &text, .reads = reads, .subject = subject};
+    recon_walk walk;
+    CORE_BUF_START(&text, reads->scratch->explained);
+    recon_walk_start(&walk, reads->matches, subject);
+    for (uint32_t match = recon_walk_next(&walk); match != 0u; match = recon_walk_next(&walk)) {
+        view_export_put_match(&explaining, match);
     }
+    return view_export_explained_text(&explaining);
 }

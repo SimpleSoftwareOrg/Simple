@@ -86,7 +86,9 @@ of `shifts.h`: the roster and the calendar). A NULL pointer or NULL output gives
 | `worktime_public_holiday`, `worktime_shift_minutes`, `worktime_norm_minutes`, `worktime_period` | `contracts_...` | in the helper `staff/worktime`, which `contracts.h` includes |
 | `contracts_fingerprint` | the same | the count, minutes and FNV-1a hash of the declared shifts of a month |
 | `contracts_findings` | the same | findings by rule in the order of the old module, the first `cap` and the total (`contracts_found`) |
-| `contracts_walk_all`, `contracts_blocking`, `contracts_finding_before` | `contracts_walk` | the walk with a visitor that the watch uses (`contracts_walk`), the blocking rules, the finding order |
+| `contracts_findings_next` | none | the findings after the last ones of `contracts_found`, as many as fit; `matched` then says how many were left with these. A caller that has to show every finding asks until all of them came |
+| `contracts_breaks_of` | none | how many blocking findings a month has and how many rules they break; it counts and keeps nothing, so no number of findings is too large |
+| `contracts_walk_all`, `contracts_blocking`, `contracts_finding_before` | `contracts_walk` | the walk with a visitor that the watch uses (`contracts_walk`: one person with `person`, only blocking rules with `blocking_only`, no fingerprint of a month with `without_months`), the blocking rules, the finding order |
 | `contracts_staff_night`, `contracts_judge`, `contracts_verdict_fails`, `contracts_coverage` | `contracts_staffing`, `contracts_judge`, `contracts_coverage` | the staffing of a night by hour, a register judged against the night figures, the coverage record of both registers |
 
 The computations take the night figures and the fiscal devices from `venue.money` (`venue_money_money`) instead of the old sales
@@ -127,5 +129,5 @@ module is at 1,999 of 2,000 code lines. A re-approval on another day now counts 
 | `src/contracts_reader.c`, `contracts_peek.c`, `contracts_rules.c`, `contracts_shift_rules.c`, `contracts_week.c`, `contracts_period_rules.c`, `contracts_month.c` | the shift reader, the findings and the fingerprint |
 | `src/contracts_cover.c`, `contracts_coverage.c` | the staffing and the coverage |
 | `tests/contracts_bench*.c`, `.h` | the bench on the kit (shifts, contracts, a stand-in `venue.calendar` and `venue.people`) with a direct path for requests the catalog refuses |
-| `tests/contracts_*_test.c` | put, approve, approved_on, stage, capacity, replay, module, stored, week, findings, month, coverage |
+| `tests/contracts_*_test.c` | put, approve, approved_on, stage, capacity, replay, module, stored, week, findings, month, coverage, pages (every finding comes, whatever the room), crowd (more than four shifts of one person at one time) |
 | `tests/contracts_fuzz*.c` | the fuzz target: stored facts with extreme fields first, then requests, each checked against a plain-C model |

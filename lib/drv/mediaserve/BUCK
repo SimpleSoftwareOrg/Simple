@@ -79,4 +79,6 @@ c_test(name = "mserve_sweep_test", srcs = ["tests/mserve_sweep_test.c"], deps = 
 
 c_test(name = "mserve_owed_test", srcs = ["tests/mserve_owed_test.c"], deps = _DEPS)
 
+c_test(name = "mserve_retry_test", srcs = ["tests/mserve_retry_test.c"], deps = _DEPS)
+
 c_test(name = "mserve_crash_test", srcs = ["tests/mserve_crash_test.c"], deps = _DEPS)

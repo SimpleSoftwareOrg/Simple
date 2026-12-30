@@ -54,9 +54,10 @@ typedef struct exports {
     uint32_t pending_first;
     uint32_t pending_count;
     exports_file owed[EXPORTS_OWED];
-    uint64_t owed_again_ms;
+    uint64_t owed_at_ms;
     uint32_t owed_count;
     bool beyond;
+    bool sweep_owed;
     bool ready;
     bool usable;
     bool low_space;

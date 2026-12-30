@@ -150,6 +150,32 @@ static void t_a_joined_answer_of_another_form(ctest_t *test) {
     }
 }
 
+static void t_exit_one_with_stderr_is_not_no(ctest_t *test) {
+    bool before = true;
+    CHECK(test, gitrun_kit_setup(&answer_kit, &answer_git, 5000u, GITRUN_OUTPUT_BYTES));
+    CHECK(test, gitrun_kit_script(&answer_kit, "echo 'fatal: broken' >&2; exit 1"));
+    CHECK_EQ_I64(test, gitrun_is_before(&answer_git, &answer_kit.first, &answer_kit.second, &before), GITRUN_SAID_NO);
+    CHECK_EQ_I64(test, gitrun_code(&answer_git), 1);
+    CHECK(test, !before);
+}
+
+static void t_is_before_rejects_any_output(ctest_t *test) {
+    bool before = true;
+    CHECK(test, gitrun_kit_setup(&answer_kit, &answer_git, 5000u, GITRUN_OUTPUT_BYTES));
+    CHECK(test, gitrun_kit_script(&answer_kit, "printf 'unexpected'; exit 1"));
+    CHECK_EQ_I64(test, gitrun_is_before(&answer_git, &answer_kit.first, &answer_kit.second, &before), GITRUN_SAID_NO);
+    CHECK_EQ_I64(test, gitrun_code(&answer_git), 1);
+    CHECK(test, !before);
+    before = true;
+    CHECK(test, gitrun_kit_script(&answer_kit, "printf 'unexpected'; exit 0"));
+    CHECK_EQ_I64(test, gitrun_is_before(&answer_git, &answer_kit.first, &answer_kit.second, &before), GITRUN_STRANGE_ANSWER);
+    CHECK(test, !before);
+    before = true;
+    CHECK(test, gitrun_kit_script(&answer_kit, "echo 'warn' >&2; exit 0"));
+    CHECK_EQ_I64(test, gitrun_is_before(&answer_git, &answer_kit.first, &answer_kit.second, &before), GITRUN_STRANGE_ANSWER);
+    CHECK(test, !before);
+}
+
 CTEST_SUITE("gitrun_answer",
     {"silence_is_no_yes", t_silence_is_no_yes},
     {"a_wrong_id_is_strange", t_a_wrong_id_is_strange},
@@ -159,4 +185,6 @@ CTEST_SUITE("gitrun_answer",
     {"a_conflict_names_its_paths", t_a_conflict_names_its_paths},
     {"a_conflict_without_paths", t_a_conflict_without_paths},
     {"a_conflict_without_words_is_a_no", t_a_conflict_without_words_is_a_no},
-    {"a_joined_answer_of_another_form", t_a_joined_answer_of_another_form})
+    {"a_joined_answer_of_another_form", t_a_joined_answer_of_another_form},
+    {"exit_one_with_stderr_is_not_no", t_exit_one_with_stderr_is_not_no},
+    {"is_before_rejects_any_output", t_is_before_rejects_any_output})

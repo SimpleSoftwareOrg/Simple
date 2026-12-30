@@ -184,6 +184,7 @@ typedef struct shifts_query {
     int64_t to_utc;
     int64_t event_from_utc;
     int64_t event_to_utc;
+    const shifts_person_shift *after;
 } shifts_query;
 
 typedef struct shifts_item {

@@ -56,11 +56,12 @@ static int group_order(const items_menu *menu, uint32_t left, uint32_t right) {
 }
 
 size_t items_group_list(const items_menu *menu, uint32_t *groups, size_t cap) {
-    items_sorted sorted = {.menu = menu, .order = group_order, .slots = groups, .count = 0, .cap = cap};
+    items_sorted sorted = {.menu = menu, .order = group_order, .slots = groups};
+    size_t count = 0;
     if (menu == NULL || groups == NULL || cap == 0) return 0;
     for (uint32_t slot = 0; slot < POS_GROUPS_CAP; slot++) {
-        if (menu->groups[slot].group != 0) items_insert_sorted(&sorted, slot);
+        if (menu->groups[slot].group != 0) count = items_insert_sorted(&sorted, count, cap, slot);
     }
-    for (size_t index = 0; index < sorted.count; index++) groups[index] = menu->groups[groups[index]].group;
-    return sorted.count;
+    for (size_t index = 0; index < count; index++) groups[index] = menu->groups[groups[index]].group;
+    return count;
 }

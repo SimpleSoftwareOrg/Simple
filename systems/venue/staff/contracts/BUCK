@@ -142,3 +142,15 @@ c_fuzz(
     srcs = ["tests/contracts_fuzz.c"],
     deps = [":model", "//lib/fmt/eutime:eutime", "//lib/rt/evtest:evtest"],
 )
+
+c_test(
+    name = "contracts_pages_test",
+    srcs = ["tests/contracts_pages_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "contracts_crowd_test",
+    srcs = ["tests/contracts_crowd_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)

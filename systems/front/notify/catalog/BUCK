@@ -2,8 +2,8 @@ load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "catalog",
-    srcs = ["notify_catalog.c"],
-    headers = ["notify_catalog.h"],
+    srcs = ["notify_catalog.c", "notify_watch.c"],
+    headers = ["notify_catalog.h", "notify_watch.h"],
     exported_deps = [
         "//lib/mod/call/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
@@ -46,6 +46,12 @@ c_test(
 c_test(
     name = "notify_call_payload_test",
     srcs = ["tests/notify_call_payload_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "notify_watch_test",
+    srcs = ["tests/notify_watch_test.c"],
     deps = [":catalog", "//lib/rt/evcat:evcat"],
 )
 

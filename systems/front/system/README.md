@@ -5,7 +5,7 @@ The family, action, server and endpoint rows that Front, system 4 of the club ap
 not a module (ruling AI3): no handlers, no folds, no glue. `front_table.h` declares `front_table` and, by ruling AT1,
 exports its row arrays (`front_server`, `front_families`, `front_actions`, `front_endpoints`) with the enum `FRONT_FAMILIES`,
 `FRONT_ACTIONS`, `FRONT_ENDPOINTS`, `FRONT_TOOLS` and the tool rows `front_tools`. `front_system.h` declares `extern const ev_system front_system;` and the enum
-`FRONT_SYSTEM_NUMBER` 4, `FRONT_SUBSYSTEM_SLOT` 1, `FRONT_INSTANCES` 9, `FRONT_NOTIFY_INSTANCES` 3, `FRONT_SHARED_INSTANCES` 1. The BUCK targets are `table` and `system`.
+`FRONT_SYSTEM_NUMBER` 4, `FRONT_SUBSYSTEM_SLOT` 1, `FRONT_INSTANCES` 9, `FRONT_NOTIFY_INSTANCES` 4, `FRONT_SHARED_INSTANCES` 1. The BUCK targets are `table` and `system`.
 
 ## What it holds
 

@@ -15,41 +15,13 @@ static const args_keys ask_labour_approve_keys = {.names = ask_labour_approve_na
 static const char ask_labour_changed[] = "Not approved: the shifts changed while approving; call again.";
 static const char ask_labour_full[] = "Refused: the schedule store is full (240 approvals, 8192 rows); nothing approved.";
 
-enum { ASK_LABOUR_RULE_BITS = 32 };
-
 _Static_assert(CONTRACTS_APPROVALS_CAP == 240 && CONTRACTS_ROWS_CAP == 8192, "the full text says 240 and 8192");
 
-typedef struct ask_labour_breaks {
-    uint32_t kept;
-    uint32_t rules;
-} ask_labour_breaks;
-
-static ask_labour_breaks ask_labour_blocking(const contracts_finding *items, size_t count) {
-    ask_labour_breaks breaks = {0, 0};
-    uint32_t seen = 0;
-    for (size_t index = 0; index < count; index++) {
-        if (!contracts_blocking(items[index].rule) || items[index].rule >= ASK_LABOUR_RULE_BITS) continue;
-        seen |= 1u << items[index].rule;
-        breaks.kept++;
-    }
-    for (uint32_t bit = 0; bit < ASK_LABOUR_RULE_BITS; bit++) breaks.rules += (seen >> bit) & 1u;
-    return breaks;
-}
-
 static bool ask_labour_rule_refusal(const ask_labour_run *run, const contracts_world *world, int32_t month) {
-    contracts_finding *items = core_arena_alloc(run->arena, sizeof(contracts_finding) * ASK_LABOUR_FINDINGS_CAP,
-                                                _Alignof(contracts_finding));
-    contracts_found found = {.items = items, .cap = ASK_LABOUR_FINDINGS_CAP};
-    worktime_range range = {.from_day = month, .to_day = eutime_month_next(month) - 1};
     staff_answered_records answered = {.outcome = STAFF_OUTCOME_REFUSED, .month_day = month};
-    ask_labour_breaks breaks;
-    if (items == NULL) {
-        ask_labour_broken(run);
-        return true;
-    }
-    breaks = ask_labour_blocking(items, contracts_findings(world, &range, &found));
-    if (breaks.kept == 0u) return false;
-    answered.shifts = breaks.kept;
+    contracts_breaks breaks = contracts_breaks_of(world, month);
+    if (breaks.findings == 0u) return false;
+    answered.shifts = breaks.findings;
     answered.minutes = breaks.rules;
     ask_labour_records(run, &answered);
     return true;

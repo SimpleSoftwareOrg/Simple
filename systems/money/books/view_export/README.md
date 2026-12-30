@@ -6,8 +6,8 @@ byte. It holds no state and takes no tick. It reads the eight selectors `books.m
 `call.reply` per answer.
 
 The facts come from the modules that own them: `monthcheck_invoice_counted` (which purchases count), `monthend_month_closed`,
-`monthend_month_of`, `monthend_class_held`, `monthend_fiscal_waived`, `bankbook_statements_of`, `bankbook_active`,
-`bankbook_account_label`, `bankbook_line_euro`, `fiscal_reports_held`, `fiscal_active`, `fiscal_expected_of`, `recon_matches_of`,
+`monthend_month_of`, `monthend_class_held`, `monthend_fiscal_waived`, `bankbook_statement_after`, `bankbook_active`,
+`bankbook_account_label`, `bankbook_line_euro`, `fiscal_reports_held`, `fiscal_active`, `fiscal_expected_of`, `recon_walk_next`,
 `recon_members_of`, `recon_line_matched`, `recon_transit` and `money_invoices_gross_cents`. Names and labels come from
 `books_labels` (closetool form: an empty account label prints "account N"). No rule of another module is copied.
 
@@ -29,8 +29,18 @@ Two rules have no owner module and stay in the view, as closetool had them:
   the month. A cash out entry is exported only when a live match documents it (an invoice or a reason other than undocumented);
   cash in is always exported.
 - The own-transfer pairing: an own-transfer reason on a bank line names the other account when a line of another account, not
-  void, booked within 7 days, with the opposite euro amount, also holds an own-transfer match (among its first 4 matches); else
-  "in transit". A cash subject is always "in transit".
+  void, booked within 7 days, with the opposite euro amount, also holds an own-transfer match; else "in transit". A cash subject
+  is always "in transit".
+
+## Nothing is left out in silence
+
+- Matches and statements are walked one after the other (`recon_walk_next`, `bankbook_statement_after`), never read into a room of
+  fixed size: a line or an entry may have 255 matches, an account 1,024 statements. `tests/view_export_many_test.c` holds a case
+  past every one of the old rooms (4, 8, 32 and 64).
+- One limit stays: the explanation of a row has 2,047 bytes. Up to there it is whole. When there is more, it shows the documents
+  that fit whole and ends with " + N more not shown"; the match column still names every match.
+- `paid_by` and `paid_ref` hold one payment: the money that opened the first live match of the invoice. An invoice paid in several
+  parts shows the first part only.
 
 ## Choices
 
@@ -41,8 +51,8 @@ Two rules have no owner module and stay in the view, as closetool had them:
   totals row when the offset is short of it).
 - Paging is the old one: a budget of 24000 - 128 shown characters; the header is not a row; once a row does not fit, no later row
   is shown; the cut line says how many rows were left and the next offset.
-- The explanation of one row is built in a 2048-byte scratch buffer with the old sticky overflow.
-- The scratch (`view_export_scratch`, 2688 bytes) holds the explanation and the match and member lists, so no stack frame passes
+- The explanation of one row is built in a 2048-byte scratch buffer.
+- The scratch (`view_export_scratch`, 2560 bytes) holds the explanation and the member lists, so no stack frame passes
   512 bytes.
 - The both-held glue of the manifest's device lines (`fiscal_reports_held` to `books_labels_put_held`) is the same 25 lines as in
   `view_devices`; a shared home would be `books_labels`, which may not read `fiscal`.
@@ -62,7 +72,7 @@ functions to the 20-line limit.
 
 ## Tests and fuzz
 
-Directed tests are in `tests/`; each is a c_test target (basic, month, bank, cash, purchases). The worked examples of the old
+Directed tests are in `tests/`; each is a c_test target (basic, month, bank, cash, purchases, many). The worked examples of the old
 tests (the manifest, the fiscal part, the bank line of match 240, the cash rows, the paging line and the refusal) are copied byte
 for byte. `tests/view_export_model*.c` is a plain-C model of the old texts that never calls the module (it reads the same facts)
 and produces the full reply text. The fuzz `view_export_fuzz` builds random accounts, statements, lines, matches, cash, counts,
@@ -71,5 +81,5 @@ with the model: one input in 64 goes through the event kit, the rest call the ha
 
     setarch -R <binary> -seed=1 -runs=200000 -reload=0 -rss_limit_mb=2048
 
-(about 75 seconds). `tests/mutate.sh <worktree>` applies 54 mutations one at a time, runs the tests and the fuzz, restores `src/`
+(about 75 seconds). `tests/mutate.sh <worktree>` applies 56 mutations one at a time, runs the tests and the fuzz, restores `src/`
 and prints `git status`. Set `ONLY=<regexp>` to run some.

@@ -4,12 +4,11 @@
 
 static const books_bankbook_statement_set *view_export_put_statements(rows *builder, const bankbook_book *book,
                                                                       const bankbook_range *range) {
-    uint16_t statements[VIEW_EXPORT_STATEMENTS];
     const books_bankbook_statement_set *last = NULL;
     const char *separator = " | statements ";
-    size_t count = bankbook_statements_of(book, range, statements, VIEW_EXPORT_STATEMENTS);
-    for (size_t place = 0; place < count && place < VIEW_EXPORT_STATEMENTS; place++) {
-        const books_bankbook_statement_set *held = bankbook_statement(book, statements[place]);
+    for (uint32_t statement = bankbook_statement_after(book, range, 0); statement != 0u;
+         statement = bankbook_statement_after(book, range, statement)) {
+        const books_bankbook_statement_set *held = bankbook_statement(book, statement);
         if (held == NULL || held->void_reason != 0u) continue;
         rows_literal(builder, separator);
         rows_unsigned(builder, VIEW_EXPORT_KEY_NUMBER, held->statement);

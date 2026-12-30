@@ -5,7 +5,7 @@
 #include <stdio.h>
 #include <string.h>
 
-enum { LANDAUDIT_SAID_DROP = 256, LANDAUDIT_SIGNAL_BASE = 128 };
+enum { LANDAUDIT_SAID_DROP = 256, LANDAUDIT_SIGNAL_BASE = 128, LANDAUDIT_GIT_FATAL = 128 };
 
 static bool copy_cstr(char *dest, size_t cap, const char *source) {
     if (source == NULL) return false;
@@ -277,19 +277,36 @@ static bool is_in_range(const landaudit_state *state, const char *commit_hex) {
     return false;
 }
 
+static bool missing_commit(const gitrun *handle, gitrun_result result, const gitrun_id *rec_id) {
+    static const char prefix[] = "fatal: Not a valid commit name ";
+    char expected[sizeof prefix + GITRUN_ID_BYTES + 1u];
+    int len;
+    if (result != GITRUN_SAID_NO || gitrun_code(handle) != LANDAUDIT_GIT_FATAL) return false;
+    len = snprintf(expected, sizeof expected, "%s%s\n", prefix, rec_id->hex);
+    if (len <= 0 || (size_t)len >= sizeof expected) return false;
+    return core_str_eq(gitrun_said(handle), (core_str_t){expected, (size_t)len});
+}
+
+static bool drop_one_record(landaudit_git *git, landaudit_record *rec, const gitrun_id *from_id) {
+    gitrun_id rec_id;
+    gitrun_result result;
+    if (!gitrun_id_from(core_str_from_cstr(rec->commit), &rec_id)) return false;
+    result = gitrun_is_before(&git->handle, &rec_id, from_id, &rec->contained);
+    if (missing_commit(&git->handle, result, &rec_id)) {
+        rec->contained = false;
+        return true;
+    }
+    if (result == GITRUN_OK) return true;
+    fail_why(git, "cannot compare a recorded commit with the from commit");
+    return false;
+}
+
 bool landaudit_git_drop_contained(landaudit_git *git, landaudit_state *state, core_str_t from_hex) {
     gitrun_id from_id;
     if (!gitrun_id_from(from_hex, &from_id)) return false;
     for (uint32_t index = 0u; index < state->record_count; index++) {
         landaudit_record *rec = &state->records[index];
-        if (is_in_range(state, rec->commit)) continue;
-        gitrun_id rec_id;
-        if (!gitrun_id_from(core_str_from_cstr(rec->commit), &rec_id)) return false;
-        gitrun_result result = gitrun_is_before(&git->handle, &rec_id, &from_id, &rec->contained);
-        if (result != GITRUN_OK && result != GITRUN_SAID_NO) {
-            fail_why(git, "cannot compare a recorded commit with the from commit");
-            return false;
-        }
+        if (!is_in_range(state, rec->commit) && !drop_one_record(git, rec, &from_id)) return false;
     }
     landaudit_drop_contained(state);
     return true;

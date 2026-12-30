@@ -84,7 +84,7 @@ the selectors, which bound them.
 | `src/view_shifts_write.c`, `src/view_shifts_defaults.c`, `src/view_shifts_position.c` | the writing tools, the default sets with their followers, the positions |
 | `src/view_shifts_glue.h`, `src/view_shifts_glue.c` | the glue of `runtime.md` 5.2: thunk, handler row, read rows, descriptor, emit function |
 | `tests/view_shifts_bench*.c`, `.h` | the bench: the kit with `shifts` as the owner of `staff.roster`, stand-ins for `venue.calendar` and `venue.people`, staged states, a direct harness |
-| `tests/view_shifts_*_test.c` | the ported cases of `shifttool_list`, `_person`, `_assign`, `_add`, `_position`, `_defaults`, `_freeze`, `_budget`, `_capacity` tests with their names and texts, the refusal table, `user_texts_are_written_as_shifttool_wrote_them`, stored answers no tool gives, the descriptor |
+| `tests/view_shifts_*_test.c` | the ported cases of `shifttool_list`, `_person`, `_assign`, `_add`, `_position`, `_defaults`, `_freeze`, `_budget`, `_capacity` tests with their names and texts, the refusal table, `user_texts_are_written_as_shifttool_wrote_them`, stored answers no tool gives, the descriptor, many (a series with more than 64 events to come) |
 | `tests/view_shifts_model*.c`, `.h`, `tests/view_shifts_fuzz.c` | the model in standard C and the fuzz target (below) |
 
 ## Old cases not ported here

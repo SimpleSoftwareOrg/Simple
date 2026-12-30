@@ -162,9 +162,10 @@ def planned(way, event, said, **env): # what plan puts out, or None when the job
     out = lambda: dict(line.split("=", 1) for line in (home / "output").read_text().splitlines())
     if bash(steps["select"], home, WAY=way, EVENT=event)[0] != 0:
         return None
-    if bash(steps["plan"], home, EVENT=event, FUZZ=out()["fuzz"], PR="", SHARDS="3,7", TESTS="240/9", FROM="0", MANY="18", STEP="11", GITHUB_REF="refs/heads/x", GITHUB_RUN_NUMBER="4", **env)[0] != 0:
+    if bash(steps["plan"], home, EVENT=event, FUZZ=out()["fuzz"], PR="", SHARDS="3,7", TESTS="240/9", FROM="0", MANY="18", STEP="11", LENT="", GITHUB_REF="refs/heads/x", GITHUB_RUN_NUMBER="4", **env)[0] != 0:
         return None
-    return out()
+    names = home / "targets.txt" # by these plan.sh cuts a heavy package
+    return {**out(), "names": names.read_text() if names.exists() else ""}
 
 
 def green(way, event, out, **ends): # the verdict when each job ended well but those of ENDS
@@ -190,6 +191,8 @@ for way_, event in (("selected", "pull_request"), ("selected", "merge_group"), (
         same(name, want, out and (out["test"], out["fuzz"], out["unreached"]))
         if out is None:
             continue
+        cut = reach not in ("none", "all") or (reach == "all" and event in ("merge_group", "push")) # width.sh cuts by time what a merge waits for
+        same(f"{name}: the names of the targets are there when a heavy package is cut", "simple//a:a\n" if cut else "", out["names"])
         if want[1] != "none":
             near = {"some, one near": "simple//b:b_fuzz", "some, none near": "", "all": ""}.get(reach, want[1])
             same(f"{name}: near the change; without a word from select.sh all of them", near, out["near"])

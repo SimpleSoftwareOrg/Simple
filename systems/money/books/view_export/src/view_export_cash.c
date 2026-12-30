@@ -16,13 +16,11 @@ static bool view_export_documented(const view_export_inputs *reads, uint32_t mat
 }
 
 static bool view_export_exported(const view_export_csv *csv, uint32_t entry, const money_ledger_shared_record *record) {
-    uint32_t matches[VIEW_EXPORT_ENTRY_MATCHES];
-    size_t count;
+    recon_walk walk;
     if (record->direction == LEDGER_SHARED_IN) return true;
-    count = recon_matches_of(csv->reads->matches, (recon_ref){.ref = entry, .kind = BOOKS_MEMBER_CASH}, matches,
-                             VIEW_EXPORT_ENTRY_MATCHES);
-    for (size_t place = 0; place < count; place++) {
-        if (view_export_documented(csv->reads, matches[place])) return true;
+    recon_walk_start(&walk, csv->reads->matches, (recon_ref){.ref = entry, .kind = BOOKS_MEMBER_CASH});
+    for (uint32_t match = recon_walk_next(&walk); match != 0u; match = recon_walk_next(&walk)) {
+        if (view_export_documented(csv->reads, match)) return true;
     }
     return false;
 }

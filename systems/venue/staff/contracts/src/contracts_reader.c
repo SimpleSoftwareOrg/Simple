@@ -3,7 +3,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/contracts/src/contracts_glue.h"
 
-enum { ROUNDS_MAX = SHIFTS_EVENTS_CAP * SHIFTS_PER_EVENT, BITS_PER_BYTE = 8, FIRST_BYTES = 4 };
+enum { BITS_PER_BYTE = 8, FIRST_BYTES = 4 };
 
 typedef struct shift_key {
     int64_t start_utc;
@@ -64,17 +64,17 @@ static bool eligible(const contracts_peek_run *run, const shifts_person_shift *s
     return run->after == NULL || key_before(key_of_item(run->after), key_of_seen(seen));
 }
 
-size_t contracts_peek_choose(contracts_peek_run *run, const shifts_person_shift *seen, size_t count) {
-    size_t best = CONTRACTS_PEEK;
-    run->reach = run->low;
+bool contracts_peek_choose(contracts_peek_run *run, const shifts_person_shift *seen, size_t count) {
     for (size_t index = 0; index < count && index < CONTRACTS_PEEK; index++) {
-        if (seen[index].shift.end_utc > run->reach) run->reach = seen[index].shift.end_utc;
         if (!eligible(run, &seen[index])) continue;
-        if (best == CONTRACTS_PEEK || key_before(key_of_seen(&seen[index]), key_of_seen(&seen[best]))) best = index;
+        if (run->found && !key_before(key_of_seen(&seen[index]), key_of_item(run->result))) continue;
+        item_of(&seen[index], run->result);
+        run->found = true;
     }
-    run->found = best < CONTRACTS_PEEK;
-    if (run->found) item_of(&seen[best], run->result);
-    return count;
+    if (count <= CONTRACTS_PEEK) return false;
+    run->last = seen[CONTRACTS_PEEK - 1];
+    run->paged = true;
+    return !run->found || run->last.shift.start_utc == run->result->start_utc;
 }
 
 static bool pick_ok(const contracts_pick *pick) {
@@ -83,15 +83,12 @@ static bool pick_ok(const contracts_pick *pick) {
 }
 
 bool contracts_next_shift(const contracts_pick *pick, const contracts_item *after, contracts_item *result) {
-    contracts_peek_run run = {.pick = pick, .after = after, .result = result};
+    contracts_peek_run run = {.pick = pick, .after = after, .result = result, .paged = false, .found = false};
+    bool more = true;
     if (!pick_ok(pick) || result == NULL) return false;
     run.low = after != NULL && after->start_utc > pick->from_utc ? after->start_utc : pick->from_utc;
-    for (size_t round = 0; round < ROUNDS_MAX && run.low < pick->to_utc; round++) {
-        size_t count = contracts_peek(&run);
-        if (run.found || count <= CONTRACTS_PEEK || run.reach <= run.low) return run.found;
-        run.low = run.reach;
-    }
-    return false;
+    while (more) more = contracts_peek(&run);
+    return run.found;
 }
 
 bool contracts_item_minutes(const contracts_book *book, const contracts_item *item, worktime_minutes *result) {

@@ -67,7 +67,7 @@ Form fields are percent-encoded with an internal RFC 3986 encoder (`pct_append` 
 - On `REFUSED` with a Graph error `"message"`, `instagram_on_answered` emits `channels.refusal_text` (sanitized via
   `channels_sanitize_refusal`, up to 128 bytes) directly before `outcall.result`.
 - On `CHECK` listing answers without an explicit `calls->target`, `instagram_on_answered` fills the check prefix
-  (up to 64 bytes) from approved `"posting.content"` and `start_utc` from `"channels.sends"` (start of the send less 300 s),
+  (up to 64 bytes) from approved `"posting.content"` and `start_utc` from `"channels.sends"` (start of the first send less 300 s),
   returning `CHECK_UNSURE` when one of them is missing. When the id of this publication is stored, only that id counts.
 
 ## Picture formats

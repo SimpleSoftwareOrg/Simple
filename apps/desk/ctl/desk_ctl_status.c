@@ -16,25 +16,16 @@ enum {
     DESK_ST_FACTS_RESERVE = 256
 };
 
-static const char *desk_st_find_evidence_hex(const desk_app *app, desk_ctl_state *ctl,
-                                             uint32_t run_id, char hex_buf[DESK_CTL_HASH_SIGNS + 1u]) {
+static const char *desk_st_find_evidence_hex(const desk_app *app, uint32_t run_id,
+                                             char hex_buf[DESK_CTL_HASH_SIGNS + 1u]) {
     uint32_t ebytes = 0u;
     const evidence_state *evi = desk_app_selector_state(app, app->sel_evidence, &ebytes);
-    uint32_t count;
-    uint64_t best_seq = 0u;
-    bool found = false;
+    uint8_t hash[WORK_HASH_BYTES];
     if (evi == NULL || ebytes != sizeof *evi || run_id == 0u) return "none";
-    count = evidence_list_run(evi, run_id, ctl->ev_items, DESK_CTL_EVIDENCE_ITEMS_MAX);
-    for (uint32_t idx = 0u; idx < count; idx++) {
-        if (ctl->ev_items[idx].kind == EVIDENCE_ITEM_FRAME &&
-            (!found || ctl->ev_items[idx].order_seq >= best_seq)) {
-            best_seq = ctl->ev_items[idx].order_seq;
-            desk_ctl_hex_lower(ctl->ev_items[idx].hash, WORK_HASH_BYTES, hex_buf);
-            found = true;
-        }
-    }
+    if (!evidence_newest_frame(evi, run_id, hash)) return "none";
+    desk_ctl_hex_lower(hash, WORK_HASH_BYTES, hex_buf);
     hex_buf[DESK_CTL_HASH_SIGNS] = '\0';
-    return found ? hex_buf : "none";
+    return hex_buf;
 }
 
 static const site_rest_item_info *desk_st_find_open(const desk_ctl_state *ctl, uint32_t open_count,
@@ -97,7 +88,7 @@ static void desk_st_put_site_state(const desk_app *app, desk_ctl_state *ctl,
                                            : "none");
     desk_st_put_site_u64(out, req->name, "stop_since_utc", desk_st_open_since(open_item));
     desk_st_put_site_str(out, req->name, "evidence_hash",
-                         open_item != NULL ? desk_st_find_evidence_hex(app, ctl, open_item->run_id, hex_buf)
+                         open_item != NULL ? desk_st_find_evidence_hex(app, open_item->run_id, hex_buf)
                                            : "none");
 }
 
