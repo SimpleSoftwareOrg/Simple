@@ -1,3 +1,4 @@
+#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -195,6 +196,19 @@ static void t_unknown_channel_changes_nothing(ctest_t *test) {
     CHECK(test, memcmp(&looks_before, &looks_book, sizeof looks_before) == 0);
 }
 
+static void t_a_look_of_an_unknown_post_takes_the_step_it_names(ctest_t *test) {
+    static const uint8_t named[] = {CHANNELS_STEP_SINGLE, CHANNELS_STEP_CONTAINER, CHANNELS_STEP_PUBLISH, CHANNELS_STEP_MAX + 3};
+    static const uint8_t taken[] = {CHANNELS_STEP_SINGLE, CHANNELS_STEP_CONTAINER, CHANNELS_STEP_PUBLISH, CHANNELS_STEP_SINGLE};
+    for (size_t index = 0; index < sizeof named; index++) {
+        const channels_started event = {.pub_id = {9}, .call = 13, .operation = CHANNELS_OP_CHECK, .attempt = 1,
+                                        .channel = LOOKS_CHANNEL, .service = CHANNELS_SERVICE_PHOTO_NET, .step = named[index]};
+        memset(&looks_book, 0, sizeof looks_book);
+        chan_sync_book_on_started(&looks_book, &looks_head, &event);
+        CHECK_EQ_U64(test, looks_book.items[0].call, 13u);
+        CHECK_EQ_U64(test, looks_book.items[0].step, taken[index]);
+    }
+}
+
 CTEST_SUITE("chan_sync_fold_looks",
             {"full_quota_holds_and_room_ends_only_that_hold", t_full_quota_holds_and_room_ends_only_that_hold},
             {"longer_hold_stays", t_longer_hold_stays},
@@ -204,4 +218,5 @@ CTEST_SUITE("chan_sync_fold_looks",
             {"look_number_only_grows", t_look_number_only_grows},
             {"absent_look_makes_the_step_due_again", t_absent_look_makes_the_step_due_again},
             {"alert_halts_or_frees_the_item", t_alert_halts_or_frees_the_item},
-            {"unknown_channel_changes_nothing", t_unknown_channel_changes_nothing})
+            {"unknown_channel_changes_nothing", t_unknown_channel_changes_nothing},
+            {"a_look_of_an_unknown_post_takes_the_step_it_names", t_a_look_of_an_unknown_post_takes_the_step_it_names})

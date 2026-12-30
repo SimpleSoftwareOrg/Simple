@@ -147,6 +147,7 @@ static void init_started_slot(chan_sync_item *item, const channels_started *even
     free_item(item);
     memcpy(item->pub_id, event->pub_id, CHANNELS_ID_BYTES);
     item->channel = event->channel;
+    item->step = event->step <= CHANNELS_STEP_MAX ? event->step : CHANNELS_STEP_SINGLE;
 }
 
 static bool started_valid(const channels_started *event) {
@@ -158,8 +159,7 @@ static void assign_started(chan_sync_item *item, const channels_started *event) 
     item->call = event->call;
     item->operation = event->operation;
     item->attempt = event->attempt;
-    item->step = event->step <= CHANNELS_STEP_MAX ? event->step : CHANNELS_STEP_SINGLE;
-    if (event->operation == CHANNELS_OP_SEND) chan_sync_item_leaves_as(item, item->step);
+    if (event->operation == CHANNELS_OP_SEND) chan_sync_item_leaves_as(item, chan_sync_send_step(event->service));
     item->phase = event->operation == CHANNELS_OP_CHECK ? CHAN_PHASE_CHECK_IN_FLIGHT : CHAN_PHASE_IN_FLIGHT;
     item->has_left = 0;
     item->wait_s = 0;
