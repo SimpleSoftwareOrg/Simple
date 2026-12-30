@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/hex.h"
 #include "lib/fmt/cred/cred.h"
 #include "lib/fmt/jw/jw.h"
 #include "systems/desk/work/club_calls/src/club_calls_internal.h"
@@ -34,7 +35,7 @@ static void club_calls_put_kv(json_writer_t *writer, const char *key, core_str_t
 static void club_calls_put_hex(json_writer_t *writer, const char *key, const uint8_t *bytes, size_t count) {
     char hex[64];
     if (count > 32u) return;
-    club_calls_hex_encode(bytes, count, hex);
+    core_hex_write(hex, bytes, count);
     club_calls_put_kv(writer, key, (core_str_t){hex, count * 2u});
 }
 
@@ -43,7 +44,7 @@ static void club_calls_write_evidence(json_writer_t *writer, const club_calls_pe
     json_w_key(writer, core_str_from_cstr("evidence_hashes"));
     json_w_begin_array(writer);
     for (uint8_t index = 0u; index < count; index++) {
-        char hex[64]; club_calls_hex_encode(report->evidence[index], WORK_CLUB_HASH_BYTES, hex);
+        char hex[64]; core_hex_write(hex, report->evidence[index], WORK_CLUB_HASH_BYTES);
         json_w_string(writer, (core_str_t){hex, 64u});
     }
     json_w_end_array(writer);

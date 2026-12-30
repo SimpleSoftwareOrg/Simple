@@ -65,7 +65,6 @@ typedef struct desk_ask_report_parsed {
 
 __attribute__((warn_unused_result)) bool desk_ask_all_zero(const void *bytes, size_t len);
 __attribute__((warn_unused_result)) bool desk_ask_parse_hex(core_str_t text, uint8_t *out, size_t out_bytes, bool allow_zero);
-void desk_ask_format_hex(const uint8_t *bytes, size_t len, char *out);
 __attribute__((warn_unused_result)) bool desk_ask_narrow_u8(uint64_t value, uint8_t *out);
 __attribute__((warn_unused_result)) bool desk_ask_narrow_u16(size_t value, uint16_t *out);
 __attribute__((warn_unused_result)) bool desk_ask_narrow_u32(size_t value, uint32_t *out);

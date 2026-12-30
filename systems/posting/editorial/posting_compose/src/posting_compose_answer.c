@@ -1,17 +1,13 @@
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/view/rows/rows.h"
 #include "systems/posting/shared/posting_zone/posting_zone.h"
 #include "systems/posting/editorial/posting_compose/src/posting_compose_internal.h"
 
-static const char COMPOSE_HEX_DIGITS[16] = "0123456789abcdef";
-
 static void put_post_id(rows *builder, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     char shown[POSTING_COMPOSE_HEX_BYTES];
-    for (size_t index = 0; index < EDITORIAL_ID_BYTES; index++) {
-        shown[index * 2u] = COMPOSE_HEX_DIGITS[(post_id[index] >> 4) & 0x0Fu];
-        shown[index * 2u + 1u] = COMPOSE_HEX_DIGITS[post_id[index] & 0x0Fu];
-    }
+    core_hex_write(shown, post_id, EDITORIAL_ID_BYTES);
     rows_literal(builder, "post: ");
     rows_text(builder, 0, (core_str_t){.ptr = shown, .len = sizeof shown});
 }

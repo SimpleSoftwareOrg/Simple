@@ -16,14 +16,6 @@ uint32_t club_calls_inc_u32(uint32_t value) {
     return value == UINT32_MAX ? UINT32_MAX : value + 1u;
 }
 
-void club_calls_hex_encode(const uint8_t *src, size_t count, char *dst) {
-    static const char hex_chars[] = "0123456789abcdef";
-    for (size_t index = 0; index < count; index++) {
-        dst[index * 2u] = hex_chars[(src[index] >> 4u) & 0x0Fu];
-        dst[index * 2u + 1u] = hex_chars[src[index] & 0x0Fu];
-    }
-}
-
 bool club_calls_path_valid(core_str_t path) {
     if (path.ptr == NULL || path.len == 0u || path.len > WORK_CLUB_PATH_MAX || path.ptr[0] != '/') return false;
     for (size_t index = 0; index < path.len; index++) {

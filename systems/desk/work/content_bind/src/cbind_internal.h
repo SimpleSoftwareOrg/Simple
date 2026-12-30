@@ -31,7 +31,6 @@ __attribute__((warn_unused_result)) uint8_t cbind_u8_of(uint32_t value);
 __attribute__((warn_unused_result)) uint16_t cbind_u16_of(uint32_t value);
 __attribute__((warn_unused_result)) uint32_t cbind_u32_of(size_t value);
 __attribute__((warn_unused_result)) bool cbind_all_zero(const uint8_t *bytes, size_t count);
-void cbind_hex_encode(const uint8_t *src, size_t count, char *dst);
 __attribute__((warn_unused_result)) bool cbind_config_valid(const work_club_config_set *header, ev_bytes tail);
 typedef struct cbind_req_ctx {
     const content_bind_state *state;

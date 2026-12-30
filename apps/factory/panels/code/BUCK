@@ -8,6 +8,7 @@ c_library(
         "//apps/factory/panels/parts:parts",
         "//systems/factory_work/run/run_screen:look",
     ],
+    deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )
 

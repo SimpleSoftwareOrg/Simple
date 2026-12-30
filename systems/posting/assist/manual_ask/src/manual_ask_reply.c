@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/fmt/jw/jw.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/view/rows/rows.h"
@@ -107,7 +108,7 @@ static void manual_ask_put_kv(json_writer_t *writer, const char *key, core_str_t
 static void manual_ask_put_hex(json_writer_t *writer, const char *key, const uint8_t *bytes, size_t len) {
     char hex[64];
     if (len > 32u) return;
-    manual_ask_format_hex(bytes, len, hex);
+    core_hex_write(hex, bytes, len);
     manual_ask_put_kv(writer, key, (core_str_t){hex, len * 2u});
 }
 

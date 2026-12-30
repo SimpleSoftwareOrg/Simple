@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "apps/desk/ctl_cfg/desk_ctl_cfg.h"
+#include "lib/base/core/hex.h"
 
 uint32_t desk_ctl_u32_from_size(size_t value) {
     uint32_t out = 0u;
@@ -137,11 +138,7 @@ bool desk_ctl_parse_hex_bytes(desk_ctl_span span, uint8_t *out_bytes, size_t byt
 }
 
 void desk_ctl_hex_lower(const uint8_t *src, size_t byte_len, char *dst) {
-    static const char digits[] = "0123456789abcdef";
-    for (size_t idx = 0u; idx < byte_len; idx++) {
-        dst[idx * 2u] = digits[(src[idx] >> 4u) & 0x0Fu];
-        dst[idx * 2u + 1u] = digits[src[idx] & 0x0Fu];
-    }
+    core_hex_write(dst, src, byte_len);
 }
 
 static size_t desk_ctl_find_space(desk_ctl_span span) {

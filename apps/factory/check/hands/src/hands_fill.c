@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/fmt/sha256/sha256.h"
 
 enum { HANDS_DECIMAL = 10 };
@@ -48,7 +49,7 @@ static const container_mount hands_mounts_all_fourth[] = {
 static const char *const hands_env_allow[] = {
     "LC_ALL", "PATH", "GIT_CONFIG_NOSYSTEM", "GIT_CONFIG_GLOBAL", "GIT_TERMINAL_PROMPT",
     "GIT_ATTR_NOSYSTEM", "GH_PROMPT_DISABLED", "GH_NO_UPDATE_NOTIFIER", "NO_COLOR", "HOME", "GH_CONFIG_DIR"};
-static const char hands_digest_hex[] = "0123456789abcdef";
+enum { HANDS_DIGEST_BYTES = HANDS_DIGEST_HEX / 2 };
 
 static const factory_programs_spec hands_spec = {
     .container = {
@@ -319,10 +320,7 @@ bool hands_env_digest(const char *pair, size_t len, size_t name_len, char out[HA
     size_t val_start = name_len + 1u;
     if (pair == NULL || out == NULL || val_start > len || !env_name_allowed(pair, name_len)) return false;
     if (!sha256_of(pair + val_start, len - val_start, hash)) return false;
-    for (size_t index = 0u; index < HANDS_DIGEST_HEX / 2u; index++) {
-        out[index * 2u] = hands_digest_hex[hash[index] >> 4u];
-        out[index * 2u + 1u] = hands_digest_hex[hash[index] & 0x0Fu];
-    }
+    core_hex_write(out, hash, HANDS_DIGEST_BYTES);
     return true;
 }
 

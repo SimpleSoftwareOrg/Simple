@@ -1,4 +1,5 @@
 #include <string.h>
+#include "lib/base/core/hex.h"
 #include "lib/view/rows/rows.h"
 
 #include "lib/fmt/jutf8/jutf8.h"
@@ -131,12 +132,10 @@ void mail_link_put_u64(mail_link_writer *writer, uint64_t value) {
 }
 
 void mail_link_put_hex(mail_link_writer *writer, const uint8_t *bytes, size_t count) {
-    static const char hex_digits[] = "0123456789abcdef";
     char pair[2];
     for (size_t index = 0; index < count; index++) {
-        pair[0] = hex_digits[(bytes[index] >> 4U) & 0x0FU];
-        pair[1] = hex_digits[bytes[index] & 0x0FU];
-        mail_link_put_bytes(writer, pair, 2U);
+        core_hex_write(pair, &bytes[index], 1U);
+        mail_link_put_bytes(writer, pair, sizeof pair);
     }
 }
 

@@ -1,4 +1,5 @@
 #include <string.h>
+#include "lib/base/core/hex.h"
 #include "lib/view/rows/rows.h"
 
 #include "systems/inbox/mail/inbox_setup/src/inbox_setup_internal.h"
@@ -137,12 +138,10 @@ void inbox_setup_put_u64(inbox_setup_writer *writer, uint64_t value) {
 }
 
 void inbox_setup_put_hex(inbox_setup_writer *writer, const uint8_t *bytes, size_t count) {
-    static const char hex_digits[] = "0123456789abcdef";
     char pair[2];
     for (size_t index = 0; index < count; index++) {
-        pair[0] = hex_digits[(bytes[index] >> 4U) & 0x0FU];
-        pair[1] = hex_digits[bytes[index] & 0x0FU];
-        inbox_setup_put_bytes(writer, pair, 2U);
+        core_hex_write(pair, &bytes[index], 1U);
+        inbox_setup_put_bytes(writer, pair, sizeof pair);
     }
 }
 

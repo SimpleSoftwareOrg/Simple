@@ -2,8 +2,6 @@
 
 #include "systems/posting/assist/manual_ask/src/manual_ask_internal.h"
 
-static const char MANUAL_ASK_HEX[16] = "0123456789abcdef";
-
 bool manual_ask_all_zero(const void *bytes, size_t len) {
     const unsigned char *ptr = bytes;
     for (size_t idx = 0u; idx < len; idx++) {
@@ -29,13 +27,6 @@ bool manual_ask_parse_hex(core_str_t text, uint8_t *out, size_t out_bytes) {
         if (!manual_ask_narrow_u8(joined, &out[idx])) return false;
     }
     return !manual_ask_all_zero(out, out_bytes);
-}
-
-void manual_ask_format_hex(const uint8_t *bytes, size_t len, char *out) {
-    for (size_t idx = 0u; idx < len; idx++) {
-        out[idx * 2u] = MANUAL_ASK_HEX[(bytes[idx] >> 4u) & 0x0Fu];
-        out[idx * 2u + 1u] = MANUAL_ASK_HEX[bytes[idx] & 0x0Fu];
-    }
 }
 
 bool manual_ask_narrow_u8(uint64_t value, uint8_t *out) {
