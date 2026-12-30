@@ -336,27 +336,41 @@ static void fill_hash(uint32_t seed, unsigned char *hash) {
     mediakit_digest(mediakit_body, PART, hash);
 }
 
+static bool step_counted(media_outcome outcome) {
+    return outcome != MEDIA_REFUSED && count_matches_or_unsure();
+}
+
 static void run_reap_sweep_clear(ctest_t *test, const unsigned char *reaped) {
     media_reap reap;
     media_index index = {.context = reaped, .known = is_the_one};
     uint32_t open = 4;
     media_reap_begin(&reap);
-    CHECK(test, media_reap_step(&mediakit_store, &reap, &index) != MEDIA_REFUSED && count_matches_or_unsure());
-    CHECK(test, media_sweep(&mediakit_store, &open, 1) != MEDIA_REFUSED && count_matches_or_unsure());
-    CHECK(test, media_clear(&mediakit_store) != MEDIA_REFUSED && count_matches_or_unsure());
+    CHECK(test, step_counted(media_reap_step(&mediakit_store, &reap, &index)));
+    CHECK(test, step_counted(media_sweep(&mediakit_store, &open, 1)));
+    CHECK(test, step_counted(media_clear(&mediakit_store)));
+}
+
+static void stage_two(ctest_t *test) {
+    if (media_admit(&mediakit_store, 4, PART) == MEDIA_OK) CHECK(test, part(4, 0, PART, 4) != MEDIA_REFUSED);
+    if (media_admit(&mediakit_store, 5, PART) == MEDIA_OK) CHECK(test, part(5, 0, PART, 5) != MEDIA_REFUSED);
 }
 
 static void run_cycle_ops(ctest_t *test) {
     unsigned char hash[MEDIA_HASH_BYTES];
-    CHECK(test, stored_whole(1, PART, 1) != MEDIA_REFUSED && count_matches_or_unsure());
-    CHECK(test, stored_whole(2, PART, 2) != MEDIA_REFUSED && count_matches_or_unsure());
-    CHECK(test, stored_whole(3, PART, 3) != MEDIA_REFUSED && count_matches_or_unsure());
-    if (media_admit(&mediakit_store, 4, PART) == MEDIA_OK) CHECK(test, part(4, 0, PART, 4) != MEDIA_REFUSED);
-    if (media_admit(&mediakit_store, 5, PART) == MEDIA_OK) CHECK(test, part(5, 0, PART, 5) != MEDIA_REFUSED);
+    CHECK(test, step_counted(stored_whole(1, PART, 1)));
+    CHECK(test, step_counted(stored_whole(2, PART, 2)));
+    CHECK(test, step_counted(stored_whole(3, PART, 3)));
+    stage_two(test);
     fill_hash(1, hash);
-    CHECK(test, media_drop(&mediakit_store, hash) != MEDIA_REFUSED && count_matches_or_unsure());
+    CHECK(test, step_counted(media_drop(&mediakit_store, hash)));
     fill_hash(2, hash);
     run_reap_sweep_clear(test, hash);
+}
+
+static void check_cycle_end(ctest_t *test, uint32_t target) {
+    if (target != 0) CHECK(test, space_tap.hit);
+    space_tap.fail_at = 0;
+    if (mediakit_store.ready) CHECK(test, media_sure(&mediakit_store) == MEDIA_OK && count_matches_or_unsure());
 }
 
 static uint32_t run_fault_cycle(ctest_t *test, uint32_t target, bool after) {
@@ -369,9 +383,7 @@ static uint32_t run_fault_cycle(ctest_t *test, uint32_t target, bool after) {
         CHECK(test, count_matches_or_unsure());
         run_cycle_ops(test);
     }
-    if (target != 0) CHECK(test, space_tap.hit);
-    space_tap.fail_at = 0;
-    if (mediakit_store.ready) CHECK(test, media_sure(&mediakit_store) == MEDIA_OK && count_matches_or_unsure());
+    check_cycle_end(test, target);
     return space_tap.seen;
 }
 

@@ -185,23 +185,12 @@ static void t_reap_step_reports_unreadable_size_recount_failure(ctest_t *test) {
     CHECK(test, first_unreadable && !reap.running && mediakit_store.uncounted);
 }
 
-static ports_kfs_err_t list_empty_with_more(void *context, core_str_t after, ports_kfs_dirent_t *out, uint32_t capacity,
-                                              uint32_t *count, bool *more) {
-    (void)context;
-    (void)after;
-    (void)out;
-    (void)capacity;
-    *count = 0;
-    *more = true;
-    return PORTS_KFS_OK;
-}
+static simfs_tap reap_tap;
 
 static void t_a_listing_saying_more_with_no_entries_fails(ctest_t *test) {
-    static ports_kfs_ops_t operations;
     CHECK(test, fresh());
-    operations = *mediakit_files().ops;
-    operations.list = list_empty_with_more;
-    mediakit_store.config.files.ops = &operations;
+    reap_tap = (simfs_tap){.empty_more = true};
+    mediakit_store.config.files = simfs_tap_port(&reap_tap, mediakit_files());
     media_reap_begin(&reap);
     CHECK_EQ_U64(test, media_reap_step(&mediakit_store, &reap, unwanted()), MEDIA_DISK);
     CHECK(test, !reap.running && mediakit_store.uncounted);
