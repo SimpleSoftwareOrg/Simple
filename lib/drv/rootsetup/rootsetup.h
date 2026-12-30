@@ -17,6 +17,7 @@
 #include "lib/drv/media/media.h"
 #include "lib/drv/mediaserve/mediaserve.h"
 #include "lib/drv/pageserve/pageserve.h"
+#include "lib/drv/reqtime/reqtime.h"
 #include "lib/drv/rootsetup/rootclubpage.h"
 #include "lib/drv/rootsetup/rootdriver.h"
 #include "lib/drv/rootsetup/rootkeypage.h"
@@ -61,7 +62,8 @@ enum {
     ROOT_PLACE_CREDENTIALS,
     ROOT_PLACE_MEDIA,
     ROOT_PLACE_EXPORTS,
-    ROOT_PLACE_KEYS
+    ROOT_PLACE_KEYS,
+    ROOT_PLACE_TIMES
 };
 
 typedef struct root_words {
@@ -94,6 +96,7 @@ typedef struct root_world {
     void (*say)(void *context, const root_said *said);
     bool (*stopping)(void *context);
     ports_clock_t mono;
+    reqtime_clock micros;
     ports_wall_t wall;
     ports_random_t random;
     ports_lock_t lock;
@@ -204,6 +207,28 @@ typedef struct root_pages {
     char viewer_bytes[ROOT_PAGES_VIEWER_BYTES];
 } root_pages;
 
+typedef struct root_timed_driver {
+    reqtime *times;
+    drv inner;
+    core_str_t name;
+} root_timed_driver;
+
+typedef struct root_times {
+    reqtime times;
+    reqtime_line *calls;
+    reqtime_line *pages;
+    root_exchanger exchanger;
+    evhost_outlet outlet;
+    pageserve_asks asks;
+    pageserve_presses presses;
+    root_timed_driver drivers[DRVLOOP_DRIVERS];
+    uint64_t tickets[PAGESERVE_CONNECTIONS];
+    uint32_t place;
+    bool running;
+    bool told;
+    uint8_t reserved[2];
+} root_times;
+
 struct root_memory;
 
 typedef struct root_crew {
@@ -226,6 +251,7 @@ typedef struct root_memory {
     root_keys keys;
     root_vault vault;
     root_pages pages;
+    root_times times;
     root_console console;
     root_crew crew;
     root_counter counter;

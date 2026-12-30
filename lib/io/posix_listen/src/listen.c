@@ -43,6 +43,27 @@ bool plis_is_listening(const plis_t *p) { return p != NULL && p->lfd >= 0; }
 
 bool plis_conn_open(const plis_t *p, uint32_t conn) { return p != NULL && conn < PLIS_ROOM_CONN && p->fd[conn] >= 0; }
 
+static bool seam_free(const plis_t *listener) {
+    if (listener->lfd >= 0) return false;
+    for (uint32_t conn = 0; conn < PLIS_ROOM_CONN; conn++) {
+        if (listener->fd[conn] >= 0) return false;
+    }
+    return true;
+}
+
+bool plis_through(plis_t *listener, const plis_seam *seam, plis_seam *was) {
+    if (listener == NULL || seam == NULL || was == NULL || seam->sys == NULL) return false;
+    if (!seam_complete(seam->sys) || !seam_free(listener)) return false;
+    *was = (plis_seam){.sys = listener->sys, .sys_ctx = listener->sys_ctx};
+    listener->sys = seam->sys;
+    listener->sys_ctx = seam->sys_ctx;
+    return true;
+}
+
+int32_t plis_descriptor(const plis_t *listener, uint32_t conn) {
+    return plis_conn_open(listener, conn) ? listener->fd[conn] : -1;
+}
+
 /* Map a negative seam result: AGAIN for -EAGAIN/-EINTR, NET otherwise. */
 static plis_rc_t map_err(int64_t r) { return (r == -(int64_t)EAGAIN || r == -(int64_t)EINTR) ? PLIS_AGAIN : PLIS_NET; }
 

@@ -3,6 +3,8 @@
 
 #define MS_PER_SEC INT64_C(1000)
 #define NS_PER_MS INT64_C(1000000)
+#define US_PER_SEC UINT64_C(1000000)
+#define NS_PER_US INT64_C(1000)
 #define MAX_NSEC INT64_C(999999999)
 
 /* One seam call; true iff it returned a valid reading. Counts a fault otherwise. */
@@ -79,6 +81,18 @@ static ports_wall_err_t wall_now(void *ctx, ports_wall_time_t *out) {
     return PORTS_WALL_OK;
 }
 
+uint64_t posix_clock_now_us(void *clock) {
+    posix_clock_t *c = clock;
+    int64_t sec = 0;
+    int64_t nsec = 0;
+    uint64_t now;
+    if (c == NULL) return 1;
+    if (!read_clock(c, POSIX_CLOCK_MONOTONIC, &sec, &nsec) || (uint64_t)sec >= UINT64_MAX / US_PER_SEC) return c->last_us;
+    now = (uint64_t)sec * US_PER_SEC + (uint64_t)(nsec / NS_PER_US);
+    if (now > c->last_us) c->last_us = now;
+    return c->last_us;
+}
+
 static const ports_clock_ops_t k_clock_ops = {mono_now};
 static const ports_wall_ops_t k_wall_ops = {wall_now};
 
@@ -91,6 +105,7 @@ bool posix_clock_init(posix_clock_t *c, const posix_clock_sys_t *sys, void *sys_
     c->last_ms = 1;
     c->faults = 0;
     c->wall_offset_ms = 0;
+    c->last_us = 1;
     return true;
 }
 

@@ -205,6 +205,18 @@ __attribute__((warn_unused_result)) bool plis_is_listening(const plis_t *p);
 /* True iff p is non-NULL and slot `conn` holds an open connection. */
 __attribute__((warn_unused_result)) bool plis_conn_open(const plis_t *p, uint32_t conn);
 
+/* The seam of a listener, to stand between it and the system: plis_through gives the seam it had and puts another in its
+ * place. False, and nothing changed, for NULL, a seam that is not complete, or while it listens or holds a connection. */
+typedef struct plis_seam {
+    const plis_sys_t *sys;
+    void *sys_ctx;
+} plis_seam;
+
+__attribute__((warn_unused_result)) bool plis_through(plis_t *listener, const plis_seam *seam, plis_seam *was);
+
+/* The descriptor of an open connection, -1 for any other `conn`. */
+__attribute__((warn_unused_result)) int32_t plis_descriptor(const plis_t *listener, uint32_t conn);
+
 __attribute__((warn_unused_result)) plis_rc_t plis_set_limits(plis_t *listener, uint32_t connections, uint32_t backlog);
 
 /* *port in-out: the port to bind (0 = kernel picks) on entry, the bound port on PLIS_OK; see above. */

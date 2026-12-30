@@ -27,6 +27,7 @@ c_library(
         "//lib/drv/media:media",
         "//lib/drv/mediaserve:mediaserve",
         "//lib/drv/pageserve:pageserve",
+        "//lib/drv/reqtime:reqtime",
         "//lib/drv/rootslots:rootslots",
         "//lib/drv/secrets:secrets",
         "//lib/drv/socket:socket",

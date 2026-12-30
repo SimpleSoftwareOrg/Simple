@@ -67,6 +67,7 @@ typedef struct posix_clock_t {
     uint64_t last_ms;
     uint64_t faults;
     int64_t wall_offset_ms;
+    uint64_t last_us;
 } posix_clock_t;
 
 /* Initialise over `sys`/`sys_ctx`: remembered monotonic value 1, faults 0, wall offset 0. Returns false and leaves
@@ -85,6 +86,10 @@ __attribute__((warn_unused_result)) ports_clock_t posix_clock_port(posix_clock_t
 
 /* The wall port view of `c` (valid while `c` lives; one shared const ops table). */
 __attribute__((warn_unused_result)) ports_wall_t posix_wall_port(posix_clock_t *c);
+
+/* The same clock in whole microseconds, for measuring: never decreases, at least 1. A fault or NULL gives the last
+ * reading, or 1. `clock` is a posix_clock_t; the argument is void so that the function fits a port. */
+__attribute__((warn_unused_result)) uint64_t posix_clock_now_us(void *clock);
 
 /* How many now_ms / now_utc calls so far hit a fault (seam error, invalid reading, wall sec overflow). NULL
  * gives 0. */

@@ -6,6 +6,7 @@
 #include "lib/drv/rootkeys/rootkeys.h"
 #include "lib/drv/rootpages/rootpages.h"
 #include "lib/drv/rootstore/rootstore.h"
+#include "lib/drv/roottimes/roottimes.h"
 #include "lib/mod/hooks/catalog/hooks_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 
@@ -202,5 +203,6 @@ int32_t root_start(root_job *job) {
     int code = root_wire(job);
     if (code == ROOT_GOING) code = root_places_open(&crew);
     if (code != ROOT_GOING) return code;
+    root_times_start(&crew, job->config->request_times);
     return start_drivers(job);
 }

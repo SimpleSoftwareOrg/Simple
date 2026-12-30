@@ -55,6 +55,7 @@ typedef struct root_config {
     const char *const *identifiers;
     uint16_t identifier_count;
     bool local_access;
+    bool request_times;
 } root_config;
 
 __attribute__((warn_unused_result)) int32_t root_main(const root_config *config, int32_t count, char **words);

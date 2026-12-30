@@ -21,7 +21,10 @@ typedef struct root_production {
     posix_fs_t credentials;
     posix_fs_t media;
     posix_fs_t exports;
+    posix_fs_t times;
+    posix_fs_sys_t timed_sys;
     posix_fs_sys_t credentials_sys;
+    posix_fs_sys_t times_sys;
     root_keydir keys;
     posix_clock_t clock;
     plis_t listener;
@@ -48,12 +51,44 @@ static void catch_signals(void) {
     (void)posix_signal_catch(SIGINT, on_signal);
 }
 
+static int64_t fsync_timed(void *context, int descriptor) {
+    root_times *watch = context;
+    reqtime_class was;
+    int64_t result;
+    if (!watch->running) return posix_fs_sys_libc.fsync(NULL, descriptor);
+    was = reqtime_enter(&watch->times.book, REQTIME_SYNC);
+    result = posix_fs_sys_libc.fsync(NULL, descriptor);
+    reqtime_leave(&watch->times.book, was);
+    return result;
+}
+
+static int64_t write_counted(void *context, int descriptor, const void *bytes, size_t len) {
+    root_times *watch = context;
+    int64_t wrote = posix_fs_sys_libc.write(NULL, descriptor, bytes, len);
+    if (wrote > 0) watch->times.book.sums.written += (uint64_t)wrote;
+    return wrote;
+}
+
+static int64_t fsync_skipped(void *context, int descriptor) {
+    (void)context;
+    (void)descriptor;
+    return 0;
+}
+
+static posix_fs_t *times_place(root_production *self, const posix_fs_sys_t **sys) {
+    self->times_sys = posix_fs_sys_libc;
+    self->times_sys.fsync = fsync_skipped;
+    *sys = &self->times_sys;
+    return &self->times;
+}
+
 static posix_fs_t *place_of(root_production *self, uint8_t place, const posix_fs_sys_t **sys) {
-    *sys = &posix_fs_sys_libc;
+    *sys = &self->timed_sys;
     if (place == ROOT_PLACE_DATA) return &self->data;
     if (place == ROOT_PLACE_BLOBS) return &self->blobs;
     if (place == ROOT_PLACE_MEDIA) return &self->media;
     if (place == ROOT_PLACE_EXPORTS) return &self->exports;
+    if (place == ROOT_PLACE_TIMES) return times_place(self, sys);
     self->credentials_sys = posix_fs_sys_libc;
     self->credentials_sys.mkdir = root_mkdir_refused;
     *sys = &self->credentials_sys;
@@ -70,7 +105,7 @@ static bool open_place(void *context, uint8_t place, const char *path, ports_kfs
     }
     opened = place_of(self, place, &sys);
     posix_fs_close(opened);
-    if (posix_fs_open(opened, sys, NULL, path, DIRECTORY_MODE) != PORTS_KFS_OK) return false;
+    if (posix_fs_open(opened, sys, &self->memory.times, path, DIRECTORY_MODE) != PORTS_KFS_OK) return false;
     *files = posix_fs_port(opened);
     return true;
 }
@@ -115,12 +150,16 @@ static bool production_listeners(root_production *self) {
 static bool production_init(root_production *self) {
     root_world *world = &self->world;
     if (!posix_clock_init_real(&self->clock) || !production_listeners(self)) return false;
+    self->timed_sys = posix_fs_sys_libc;
+    self->timed_sys.fsync = fsync_timed;
+    self->timed_sys.write = write_counted;
     world->context = self;
     world->open = open_place;
     world->close = close_place;
     world->say = say_line;
     world->stopping = stopping;
     world->mono = posix_clock_port(&self->clock);
+    world->micros = (reqtime_clock){.context = &self->clock, .now_us = posix_clock_now_us};
     world->wall = posix_wall_port(&self->clock);
     world->random = prand_port();
     world->local = &punix_sys_libc;

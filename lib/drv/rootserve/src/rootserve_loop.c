@@ -3,6 +3,7 @@
 #include <stdint.h>
 
 #include "lib/drv/rootserve/rootserve.h"
+#include "lib/drv/roottimes/roottimes.h"
 
 static const char *const DRIVER_NAMES[] = {
     [ROOT_DRIVER_SOCKET] = "socket",
@@ -28,9 +29,14 @@ static uint8_t driver_id_at(const root_memory *memory, uint8_t slot) {
     return 0;
 }
 
+static const char *driver_name(uint8_t driver_id) {
+    if (driver_id >= sizeof DRIVER_NAMES / sizeof DRIVER_NAMES[0]) return NULL;
+    return DRIVER_NAMES[driver_id];
+}
+
 static void put_slow_driver(core_buf_t *line, uint8_t driver_id) {
-    if (driver_id < sizeof DRIVER_NAMES / sizeof DRIVER_NAMES[0] && DRIVER_NAMES[driver_id] != NULL) {
-        root_line_put(line, DRIVER_NAMES[driver_id]);
+    if (driver_name(driver_id) != NULL) {
+        root_line_put(line, driver_name(driver_id));
         return;
     }
     root_line_put(line, "driver-");
@@ -63,6 +69,11 @@ static void say_slow_turn(void *context, uint8_t slot, uint32_t millis) {
     root_line_say(crew, &line, false);
 }
 
+static drv timed_driver(const root_crew *crew, const root_driver_spec *spec) {
+    const char *name = driver_name(spec->driver_id);
+    return root_times_driver(crew->memory, spec->slot, name == NULL ? "driver" : name, spec->port(crew));
+}
+
 bool root_loop_init(const root_crew *crew) {
     root_memory *memory = crew->memory;
     root_wiring *wiring = &memory->wiring;
@@ -76,7 +87,7 @@ bool root_loop_init(const root_crew *crew) {
     for (uint8_t index = 0; index < count; index++) {
         const root_driver_spec *spec = &drivers[index];
         if (spec->slot >= count || spec->port == NULL) return false;
-        wiring->drivers[spec->slot] = spec->port(crew);
+        wiring->drivers[spec->slot] = timed_driver(crew, spec);
         if (spec->driver_id == ROOT_DRIVER_HTTPS) config.outside = (spec->slot + 1u) & UINT8_MAX;
     }
     memory->crew = *crew;
