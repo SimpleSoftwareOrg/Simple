@@ -1872,6 +1872,8 @@ difference is latency only and goes into port.md Appendix B, row 22 ("concurrent
 new caller: the second and later wait for Front's next tick"). After the tick switch (P751) mcpserve requests its own
 wake one second ahead while calls remain parked (added to the tick queue as P754). The second `caller.known` per ask
 is correct (the ask's answer and the `people.added` announcement, ruling N7).
+Amended December 2026: still one per step, but the step that resumes a call sends `caller.ask` for the next call parked on
+the same email, and its answer resumes that one; none waits for a tick any more.
 
 **CA2. The bench's `calls_together_take_no_more_syncs_in_a_shared_group` measures group sharing, not parking:** its
 case registers its caller first (one call, answered) and then posts the calls together; a new pin by value records the

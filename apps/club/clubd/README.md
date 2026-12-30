@@ -2,13 +2,13 @@
 
 `clubd` is the club's new binary (`plan/wave5/port.md` 4.8 and H12, task T605g), in the form of the demo binary
 (`apps/demo/root`): `main.c` is one call, `clubd_words(count, words)`, which
-answers `fill` and gives every other word to `clubd_dispatch`; that ends in `root_main(&clubd_root_config, count, words)`. `clubd_root.h` declares the
+answers `fill` and `names` and gives every other word to `clubd_dispatch`; that ends in `root_main(&clubd_root_config, count, words)`. `clubd_root.h` declares the
 configuration and `clubd_root.c` defines it with the club application (`apps/club/app`, T605f): the template
 `club_host`, the bindings `club_bindings`, the start check `clubd_check` (`club_check`, then every block of the page against what it reads: the first one that does not fit is named and the program ends), program `clubd`, front system `CLUB_FRONT`,
 issuer kind `MCP_SIGNIN_ISSUER`, the selectors `signin.keys` and `endpoints.table`, and the venue settings
 `club_settings` (`apps/club/venue`, T679a: the iCash map, Viva tills and D1 brands from the credentials file), and the `/media` page. Targets: `root` (the
 configuration), `status` (the commands `status` and `states` and the dispatch
-`clubd_dispatch`), `words` (`fill`, which stands above `status` because its tables use it), `clubd` (the binary), `kit`
+`clubd_dispatch`), `words` (`fill` and `names`, which stand above `status` because its tables use it), `clubd` (the binary), `kit`
 (the test kit).
 
 ```
@@ -16,6 +16,7 @@ clubd serve --dir D --port P [--origin O]... [--credentials PATH] [--media-port 
 clubd status --dir D
 clubd states --dir D
 clubd fill --dir D
+clubd names
 ```
 
 `--hooks-port P` binds the public webhook listener (`ROOT_DRIVER_HOOKS`) of the inbox on loopback, serving
@@ -250,6 +251,11 @@ The command line, the start-up refusals, the exit codes and the lines are those 
 
 Reads `D/events.raw` as `status` does and says how full each fixed table is (`tools/fill/README.md`). It is a word of this binary so that
 the sizes and the kinds of events are always those of the release: a report made with the deployed `clubd` cannot be older than the log.
+
+## `clubd names`
+
+Prints the kinds of events and their fields as [`tools/evnames`](../../../tools/evnames/README.md) writes them. It opens no folder and reads
+no secret. A word of this binary for the same reason: the lake takes the names from the deployed `clubd`, and a new kind has its name from the first day.
 
 ## Tests
 

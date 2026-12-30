@@ -100,6 +100,20 @@ static void only_one_spelling_opens(ctest_t *test) {
     }
 }
 
+static void a_missing_token_is_not_a_token_of_zeros(ctest_t *test) {
+    static const char *const text[] = {NULL, "", "a=b", "__Host-door", "__Host-door=", "$; $", "$; &", "$A"};
+    static const uint8_t digest_zeros[PASSKEYS_DIGEST_BYTES] = {
+        0x66, 0x68, 0x7a, 0xad, 0xf8, 0x62, 0xbd, 0x77, 0x6c, 0x8f, 0xc1, 0x8b, 0x8e, 0x9f, 0x8e, 0x20,
+        0x08, 0x97, 0x14, 0x85, 0x6e, 0xe2, 0x33, 0xb3, 0x90, 0x2a, 0x59, 0x1d, 0x0d, 0x5f, 0x29, 0x25};
+    sessioncheck_kit_world *world = sessioncheck_kit_fresh();
+    memcpy(world->sessions.rows[0].token_digest, digest_zeros, sizeof digest_zeros);
+    CHECK(test, sessioncheck_kit_reads(world, "__Host-door=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"));
+    for (size_t index = 0; index < sizeof text / sizeof text[0]; index++) {
+        CHECK(test, !sessioncheck_kit_reads(world, text[index]));
+        CHECK(test, sessioncheck_kit_nobody(world));
+    }
+}
+
 CTEST_SUITE("sessioncheck_cookie",
     {"the_cookie_twice_opens_nothing", the_cookie_twice_opens_nothing},
     {"two_cookie_lines_open_nothing", two_cookie_lines_open_nothing},
@@ -109,4 +123,5 @@ CTEST_SUITE("sessioncheck_cookie",
     {"another_length_opens_nothing", another_length_opens_nothing},
     {"a_shorter_token_opens_nothing", a_shorter_token_opens_nothing},
     {"another_sign_opens_nothing", another_sign_opens_nothing},
-    {"only_one_spelling_opens", only_one_spelling_opens})
+    {"only_one_spelling_opens", only_one_spelling_opens},
+    {"a_missing_token_is_not_a_token_of_zeros", a_missing_token_is_not_a_token_of_zeros})

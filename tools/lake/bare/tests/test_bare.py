@@ -26,7 +26,7 @@ import bare
 import lake_files
 import typed
 
-MADE = (LAKE_TOOLS / "names" / "tests" / "made.names").read_text(encoding="ascii")
+MADE = (LAKE_TOOLS.parent / "evnames" / "tests" / "made.names").read_text(encoding="ascii")
 HEAD = ["head_system", "head_kind", "head_seq", "head_cause", "head_time_us", "head_received", "head_origin_system", "head_origin_seq", "head_version"]
 MARKS = ("rt rt.started field starts\n"
          "shop.till till.wide field tiny\n"

@@ -19,8 +19,10 @@
 #include "systems/front/mcp/catalog/mcp_catalog.h"
 #include "systems/front/notify/alerts/alerts.h"
 #include "systems/front/notify/catalog/notify_catalog.h"
+#include "systems/front/notify/catalog/notify_watch.h"
 #include "systems/front/notify/notify_ask/notify_ask.h"
 #include "systems/front/notify/notify_view/notify_view.h"
+#include "systems/front/notify/watchbook/watchbook.h"
 #include "systems/front/shared/front_people/front_people.h"
 #include "systems/front/system/front_press.h"
 #include "systems/front/system/front_states.h"
@@ -80,6 +82,7 @@ static const ev_instance front_notify_instances[FRONT_NOTIFY_INSTANCES] = {
     {.module = &alerts_module, .state = FRONT_LINKED ? &front_memory.alerts : NULL, .state_bytes = sizeof(alerts_state)},
     {.module = &notify_ask_module},
     {.module = &notify_view_module},
+    {.module = &watchbook_module, .state = FRONT_LINKED ? &front_memory.watch : NULL, .state_bytes = sizeof(watchbook_state)},
 };
 
 static const ev_instance front_shared[FRONT_SHARED_INSTANCES] = {
@@ -97,7 +100,8 @@ static const ev_kind_ref front_inputs[] = {
     {MCP_HTTP_CLOSED, &http_closed_entry},     {MCP_CLOCK_TICK, &clock_tick_entry},
     {MCP_OUTCALL_ANSWERED, &outcall_answered_entry},   {MCP_SIGNIN_ISSUER, &signin_issuer_entry},
     {MCP_IO_BLOB_STORED, &io_blob_stored_entry},       {MCP_SIGNIN_HOLD, &signin_hold_entry},
-    {MCP_PRESS_ASKED, &press_asked_entry},
+    {MCP_PRESS_ASKED, &press_asked_entry},             {NOTIFY_WATCH_BEGAN, &notify_watch_began_entry},
+    {NOTIFY_WATCH_OVER, &notify_watch_over_entry},
 };
 
 static const ev_kind_ref front_outlets[] = {
