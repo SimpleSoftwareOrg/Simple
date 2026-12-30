@@ -70,6 +70,12 @@ c_test(
 )
 
 c_test(
+    name = "evidence_newest_frame_test",
+    srcs = ["tests/evidence_newest_frame_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
     name = "evidence_fate_test",
     srcs = ["tests/evidence_fate_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],

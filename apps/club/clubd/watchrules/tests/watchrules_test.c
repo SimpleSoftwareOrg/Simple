@@ -1,3 +1,4 @@
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -346,6 +347,74 @@ static void every_rule_begins(watchrules_figures *figures) {
     figures->failed_hour = watchrules_known(5);
 }
 
+typedef struct missing_figure {
+    size_t place;
+    uint8_t rule;
+} missing_figure;
+
+static void take_away(watchrules_figures *figures, size_t place) {
+    memcpy((unsigned char *)figures + place + offsetof(watchrules_figure, known), &(bool){false}, sizeof(bool));
+}
+
+static bool is_open(uint8_t rule) {
+    return watchbook_find(&book, rule, (core_str_t){NULL, 0}) != NULL;
+}
+
+static void t_with_one_figure_missing_its_alarm_does_not_begin(ctest_t *test) {
+    static const missing_figure cases[] = {
+        {offsetof(watchrules_figures, slow_of_last), NOTIFY_WATCH_SLOW},     {offsetof(watchrules_figures, full_days), NOTIFY_WATCH_SLOW},
+        {offsetof(watchrules_figures, slow_ago_s), NOTIFY_WATCH_SLOW},       {offsetof(watchrules_figures, long_turns_hour), NOTIFY_WATCH_TURN},
+        {offsetof(watchrules_figures, outside_ms_hour), NOTIFY_WATCH_OUTSIDE}, {offsetof(watchrules_figures, offline_ms), NOTIFY_WATCH_OFFLINE},
+        {offsetof(watchrules_figures, grown_today), NOTIFY_WATCH_GROWTH},    {offsetof(watchrules_figures, failed_hour), NOTIFY_WATCH_FAILED},
+        {offsetof(watchrules_figures, requests_hour), NOTIFY_WATCH_FAILED},  {offsetof(watchrules_figures, full_days), NOTIFY_WATCH_FAILED}};
+    for (size_t index = 0; index < sizeof cases / sizeof cases[0]; index++) {
+        start();
+        every_rule_begins(&day);
+        take_away(&day, cases[index].place);
+        CHECK(test, told(day, 0) > 0);
+        CHECK(test, !is_open(cases[index].rule));
+    }
+}
+
+static void t_with_one_figure_missing_its_alarm_does_not_end(ctest_t *test) {
+    static const missing_figure cases[] = {
+        {offsetof(watchrules_figures, slow_six_hours), NOTIFY_WATCH_SLOW},       {offsetof(watchrules_figures, requests_six_hours), NOTIFY_WATCH_SLOW},
+        {offsetof(watchrules_figures, slow_of_last), NOTIFY_WATCH_SLOW},         {offsetof(watchrules_figures, long_turns_six_hours), NOTIFY_WATCH_TURN},
+        {offsetof(watchrules_figures, outside_ms_most_of_four), NOTIFY_WATCH_OUTSIDE}, {offsetof(watchrules_figures, offline_ms), NOTIFY_WATCH_OFFLINE},
+        {offsetof(watchrules_figures, grown_yesterday), NOTIFY_WATCH_GROWTH},    {offsetof(watchrules_figures, grown_today), NOTIFY_WATCH_GROWTH},
+        {offsetof(watchrules_figures, failed_four_hours), NOTIFY_WATCH_FAILED}};
+    for (size_t index = 0; index < sizeof cases / sizeof cases[0]; index++) {
+        start();
+        every_rule_begins(&day);
+        CHECK_EQ_U64(test, told(day, 0), NOTIFY_WATCH_RULE_LAST - 1);
+        take_away(&well, cases[index].place);
+        CHECK(test, told(well, 7) > 0);
+        CHECK(test, is_open(cases[index].rule));
+        CHECK_EQ_U64(test, book.open_count, 1);
+    }
+}
+
+static void t_a_usual_week_waits_for_the_figure_of_today(ctest_t *test) {
+    start();
+    grows(81, 50, 50);
+    CHECK_EQ_U64(test, told(day, 0), 1);
+    grows(79, 70, 70);
+    take_away(&day, offsetof(watchrules_figures, grown_today));
+    CHECK_EQ_U64(test, told(day, 8 * HOURS_OF_DAY), 0);
+    grows(79, 70, 70);
+    CHECK_EQ_U64(test, told(day, 8 * HOURS_OF_DAY), 1);
+}
+
+static void t_an_alarm_that_would_begin_again_does_not_end(ctest_t *test) {
+    start();
+    every_rule_begins(&day);
+    CHECK_EQ_U64(test, told(day, 0), NOTIFY_WATCH_RULE_LAST - 1);
+    day.offline_ms = well.offline_ms;
+    CHECK_EQ_U64(test, told(day, 7), 1);
+    CHECK_EQ_U64(test, book.open_count, NOTIFY_WATCH_RULE_LAST - 2);
+    CHECK_EQ_U64(test, told(well, 8), NOTIFY_WATCH_RULE_LAST - 2);
+}
+
 static void t_full_tables_leave_every_rule_its_place(ctest_t *test) {
     start();
     full_tables(99);
@@ -426,5 +495,9 @@ CTEST_SUITE("watchrules", {"an_ordinary_day_tells_nothing", t_an_ordinary_day_te
             {"failed", t_failed}, {"room", t_room}, {"a_table_that_is_gone_ends_its_alarm", t_a_table_that_is_gone_ends_its_alarm},
             {"nothing_is_judged_before_the_sums_are_there", t_nothing_is_judged_before_the_sums_are_there},
             {"a_clock_set_back_does_not_hold_an_alarm", t_a_clock_set_back_does_not_hold_an_alarm},
+            {"with_one_figure_missing_its_alarm_does_not_begin", t_with_one_figure_missing_its_alarm_does_not_begin},
+            {"with_one_figure_missing_its_alarm_does_not_end", t_with_one_figure_missing_its_alarm_does_not_end},
+            {"a_usual_week_waits_for_the_figure_of_today", t_a_usual_week_waits_for_the_figure_of_today},
+            {"an_alarm_that_would_begin_again_does_not_end", t_an_alarm_that_would_begin_again_does_not_end},
             {"full_tables_leave_every_rule_its_place", t_full_tables_leave_every_rule_its_place},
             {"the_worst_figures_write_little", t_the_worst_figures_write_little})

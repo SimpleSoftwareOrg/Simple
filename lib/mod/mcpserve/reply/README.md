@@ -51,8 +51,12 @@ restart (`rt.started` empties the table) all end without a second answer.
 | `calls[4]` | 40 | 4 x 65,544 = 262,176 |
 | `wake_s` | 262,216 | 4 |
 | `held_timeouts` | 262,220 | 4 |
+| `seen_seq` | 262,224 | 8 |
+| `seen_conn` | 262,232 | 8 |
+| `seen_caller` | 262,240 | 1 |
+| `seen_reserved` | 262,241 | 7 |
 
-`reply_calls` is 262,224 bytes.
+`reply_calls` is 262,248 bytes.
 
 | `reply_call` field | Offset | Bytes |
 |---|---|---|
@@ -65,7 +69,8 @@ restart (`rt.started` empties the table) all end without a second answer.
 | `used` | 72 | 1 |
 | `fresh` | 73 | 1 |
 | `refused` | 74 | 1 |
-| `reserved` | 75 | 5 |
+| `caller` | 75 | 1 |
+| `reserved` | 76 | 4 |
 | `tail` | 80 | 65,464 |
 
 `reply_call` is 65,544 bytes. The tail holds the parts of `mcpserve.pending` in the order id, version, method, name,

@@ -13,7 +13,7 @@ void resolve_words_settle(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_
 
 void resolve_words_blocked(posting_view_buf *buf, const char *lead, const uint8_t pub_id[EDITORIAL_ID_BYTES], bool is_looking) {
     posting_view_buf_cstr(buf, lead);
-    posting_view_buf_cstr(buf, "this post may already be online, because the channel's answer was lost.");
+    posting_view_buf_cstr(buf, "this post may already be online, because the channel gave no clear answer.");
     resolve_words_settle(buf, pub_id, is_looking);
 }
 

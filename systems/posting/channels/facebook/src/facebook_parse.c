@@ -104,8 +104,7 @@ static bool is_bad_token(uint32_t code) {
 }
 
 static bool is_refused_content(uint32_t code) {
-    static const uint32_t refused[] = {FACEBOOK_ERR_PARAM, FACEBOOK_ERR_IMAGE, FACEBOOK_ERR_POLICY, FACEBOOK_ERR_DUPLICATE,
-                                       FACEBOOK_ERR_LINK};
+    static const uint32_t refused[] = {FACEBOOK_ERR_PARAM, FACEBOOK_ERR_IMAGE, FACEBOOK_ERR_POLICY, FACEBOOK_ERR_LINK};
     for (size_t index = 0; index < sizeof refused / sizeof refused[0]; index++) {
         if (code == refused[index]) return true;
     }
@@ -125,6 +124,7 @@ static uint8_t classify_error_code(const facebook_error_info *info, const facebo
         return OUTCALL_OUTCOME_LIMITED;
     }
     if (is_refused_content(info->code)) return OUTCALL_OUTCOME_REFUSED;
+    if (info->code == FACEBOOK_ERR_DUPLICATE && changes_a_post(input->operation)) return OUTCALL_OUTCOME_REFUSED;
     return OUTCALL_OUTCOME_UNKNOWN;
 }
 
