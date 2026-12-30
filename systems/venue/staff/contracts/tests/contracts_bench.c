@@ -337,6 +337,21 @@ static const ev_handler *handler_of(uint16_t kind) {
     return NULL;
 }
 
+static evtest_rc replay_direct_outputs(int64_t time_us) {
+    for (uint32_t index = 0; index < seen_count; index++) {
+        ev_head fact = {.len = seen[index].len, .kind = seen[index].kind, .seq = 1, .time_us = time_us};
+        seen[index].time_us = time_us;
+        if (fast_fold) {
+            if (seen[index].kind != STAFF_ANSWERED_RECORDS) {
+                rigor_require(fold_head(&contracts_instance_state.book, &fact, seen[index].bytes));
+            }
+        } else if (!contracts_bench_fold_at(seen[index].kind, seen[index].bytes, seen[index].len, time_us)) {
+            return EVTEST_INVALID;
+        }
+    }
+    return EVTEST_OK;
+}
+
 static evtest_rc direct_step(const evtest_event *event, uint32_t fixed_bytes) {
     ev_view_read reads[3] = {{.state = &contracts_instance_state.book, .bytes = sizeof(contracts_book)},
                              {.state = &shifts_instance_state.roster, .bytes = sizeof(shifts_roster)},
@@ -348,18 +363,7 @@ static evtest_rc direct_step(const evtest_event *event, uint32_t fixed_bytes) {
     seen_count = 0;
     if (handler == NULL) return EVTEST_NOT_HANDLED;
     handler->handle(&view, &head, sent, &out);
-    for (uint32_t index = 0; index < seen_count; index++) {
-        ev_head fact = {.len = seen[index].len, .kind = seen[index].kind, .seq = 1, .time_us = event->time_us};
-        seen[index].time_us = event->time_us;
-        if (fast_fold) {
-            if (seen[index].kind != STAFF_ANSWERED_RECORDS) {
-                rigor_require(fold_head(&contracts_instance_state.book, &fact, seen[index].bytes));
-            }
-        } else if (!contracts_bench_fold_at(seen[index].kind, seen[index].bytes, seen[index].len, event->time_us)) {
-            return EVTEST_INVALID;
-        }
-    }
-    return EVTEST_OK;
+    return replay_direct_outputs(event->time_us);
 }
 
 static uint32_t fixed_bytes_of(uint16_t kind) {
