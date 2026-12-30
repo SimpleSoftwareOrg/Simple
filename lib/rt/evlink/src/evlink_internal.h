@@ -35,6 +35,8 @@ enum {
     EVLINK_SAVED_SYSTEM_BYTES = 56,
     EVLINK_SAVED_SYSTEM_ZERO_BYTES = 6,
     EVLINK_SAVED_TARGET_BYTES = 16,
+    EVLINK_SAVED_END_BYTES = 8,
+    EVLINK_SAVED_NOTE_BYTES = 16,
     EVLINK_SAVED_AHEAD_BYTES = 40,
     EVLINK_SAVED_AHEAD_HEAD_AT = 8
 };
@@ -152,6 +154,13 @@ __attribute__((warn_unused_result)) evlink_rc evlink_open_skips(evlink *links, c
 __attribute__((warn_unused_result)) evlink_rc evlink_import_apply(evlink *links, const rawfile_record *record);
 __attribute__((warn_unused_result)) bool evlink_inside_ended_group(const evlink *links, const rawfile_record *record);
 
+void evlink_note_takers(evlink *links);
+void evlink_note_unread(evlink_target *slot, uint64_t end);
+void evlink_note_event(evlink *links, const rawfile_record *record);
+__attribute__((warn_unused_result)) evlink_rc evlink_note_open(evlink *links, const rawfile_record *record);
+void evlink_note_seek(evlink *links);
+__attribute__((warn_unused_result)) bool evlink_refusal_for(const rawfile_record *record, uint16_t target);
+
 void evlink_routes_from_build(evlink *links);
 void evlink_routes_forget(evlink *links);
 __attribute__((warn_unused_result)) bool evlink_same_route(const evlink_route *left, const evlink_route *right);
@@ -172,7 +181,7 @@ void evlink_history_rewind(evlink *links);
 void evlink_targets_place(evlink *links, uint64_t end);
 
 __attribute__((warn_unused_result)) evlink_rc evlink_file_rc(rawfile_rc result);
-__attribute__((warn_unused_result)) evlink_rc evlink_find(evlink *links, uint16_t target);
+__attribute__((warn_unused_result)) evlink_rc evlink_find(evlink *links, uint16_t target, evlink_allowance *allowance);
 __attribute__((warn_unused_result)) evlink_rc evlink_recover_received(evlink *links, const rawfile_record *record, uint16_t target);
 __attribute__((warn_unused_result)) evlink_rc evlink_model_received(evlink *links, const rawfile_record *record, uint16_t target);
 __attribute__((warn_unused_result)) evlink_rc evlink_model_skips(evlink *links, uint16_t target, uint64_t position);
@@ -182,6 +191,7 @@ __attribute__((warn_unused_result)) bool evlink_place_fits(uint64_t place);
 __attribute__((warn_unused_result)) evlink_rc evlink_load_systems(evlink *links, evlink_reader *reader);
 __attribute__((warn_unused_result)) evlink_rc evlink_load_future(evlink *links, evlink_reader *reader);
 __attribute__((warn_unused_result)) evlink_rc evlink_load_places(evlink *links, evlink_reader *reader);
+__attribute__((warn_unused_result)) evlink_rc evlink_load_notes(evlink *links, evlink_reader *reader);
 __attribute__((warn_unused_result)) evlink_rc evlink_load_outlets(evlink *links, evlink_reader *reader);
 __attribute__((warn_unused_result)) evlink_rc evlink_load_ahead(evlink *links, evlink_reader *reader, const evlink_saved *saved);
 __attribute__((warn_unused_result)) evlink_rc evlink_load_routes(evlink *links, evlink_reader *reader, const evlink_saved *saved);

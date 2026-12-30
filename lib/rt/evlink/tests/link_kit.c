@@ -14,7 +14,9 @@ enum {
     KIT_REFS = 1024,
     KIT_INSTANCES = 8,
     KIT_PLANS = 2,
-    KIT_BLOCKS = 2
+    KIT_BLOCKS = 3,
+    KIT_SEARCH_BLOCK = 2,
+    KIT_SEARCH_COST = 1000
 };
 
 static _Alignas(16) unsigned char g_store[KIT_STORE_BYTES];
@@ -143,6 +145,54 @@ evlink_rc evlink_kit_walk(kit_host *host, const evplan *plan, bool replay) {
     return result == RAWFILE_OK ? EVLINK_OK : EVLINK_IO;
 }
 
+static bool same_delivery(const evlink_delivery *left, const evlink_delivery *right) {
+    const rawfile_record *one = &left->record;
+    const rawfile_record *two = &right->record;
+    return left->target == right->target && left->kind == right->kind && one->offset == two->offset && one->system == two->system;
+}
+
+static evlink_rc peek_in_turns(evlink *links, uint16_t target, evlink_delivery *delivery) {
+    evlink_rc result;
+    do {
+        evlink_allowance allowance = {.left = KIT_SEARCH_COST, .record_cost = KIT_SEARCH_COST, .byte_cost = 0};
+        result = evlink_peek_within(links, target, &allowance, delivery);
+    } while (result == EVLINK_LATER);
+    return result;
+}
+
+static evlink_rc same_waiting(evlink *noted, evlink *plain, uint16_t target) {
+    evlink_delivery left;
+    evlink_delivery right;
+    evlink_rc found;
+    plain->targets[target].seek = 0;
+    do {
+        found = evlink_peek(plain, target, &right);
+        memset(&plain->targets[target].cursor, 0, sizeof plain->targets[target].cursor);
+        if (peek_in_turns(noted, target, &left) != found) return found == EVLINK_IO ? EVLINK_IO : EVLINK_MISMATCH;
+        memset(&noted->targets[target].cursor, 0, sizeof noted->targets[target].cursor);
+        if (found == EVLINK_OK && !same_delivery(&left, &right)) return EVLINK_MISMATCH;
+        evlink_take(noted, target);
+        evlink_take(plain, target);
+    } while (found == EVLINK_OK);
+    return found == EVLINK_END ? EVLINK_OK : found;
+}
+
+static evlink_rc finds_what_a_full_search_finds(const kit_host *host) {
+    static evlink noted;
+    static evlink plain;
+    evlink_rc result = EVLINK_OK;
+    noted = host->links;
+    noted.args.windows = g_windows[KIT_SEARCH_BLOCK];
+    for (uint16_t target = 0; target < EV_MAX_SYSTEMS; target++) {
+        memset(&noted.targets[target].cursor, 0, sizeof noted.targets[target].cursor);
+    }
+    plain = noted;
+    for (uint16_t target = 0; result == EVLINK_OK && target < evplan_system_count(host->links.args.plan); target++) {
+        result = same_waiting(&noted, &plain, target);
+    }
+    return result;
+}
+
 evlink_rc kit_write_open(kit_host *host) {
     evlink_rc result = evlink_begin(&host->links);
     uint32_t bytes;
@@ -151,7 +201,7 @@ evlink_rc kit_write_open(kit_host *host) {
     if (bytes == 0) return EVLINK_ARG;
     kit_group_begin(host);
     if (!kit_group_body(host, RAWFILE_OPEN, g_body, bytes)) return EVLINK_ARG;
-    return kit_group_commit(host) == RAWFILE_OK ? EVLINK_OK : EVLINK_IO;
+    return kit_group_commit(host) == RAWFILE_OK ? finds_what_a_full_search_finds(host) : EVLINK_IO;
 }
 
 evlink_rc evlink_kit_open(kit_host *host, const evplan *plan) {

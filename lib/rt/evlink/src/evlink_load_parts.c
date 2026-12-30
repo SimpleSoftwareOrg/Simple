@@ -75,6 +75,27 @@ evlink_rc evlink_load_places(evlink *links, evlink_reader *reader) {
     return EVLINK_OK;
 }
 
+static bool note_sound(const evlink *links, uint16_t target, uint64_t first, uint64_t last) {
+    if (first == 0 && last == 0) return true;
+    if (target >= evlink_system_total(links) || !evlink_place_fits(first) || !evlink_place_fits(last)) return false;
+    return first <= last && last < links->noted_end;
+}
+
+evlink_rc evlink_load_notes(evlink *links, evlink_reader *reader) {
+    uint16_t target;
+    links->noted_end = evlink_read64(reader);
+    if (reader->broken || (links->noted_end != 0 && !evlink_place_fits(links->noted_end))) return EVLINK_CORRUPT;
+    if (links->noted_end < links->opened_at) return EVLINK_CORRUPT;
+    for (target = 0; target < links->listed; target++) {
+        uint64_t first = evlink_read64(reader);
+        uint64_t last = evlink_read64(reader);
+        if (reader->broken || !note_sound(links, target, first, last)) return EVLINK_CORRUPT;
+        links->targets[target].first = first;
+        links->targets[target].last = last;
+    }
+    return EVLINK_OK;
+}
+
 static evlink_rc load_outlet_set(evlink_reader *reader, evlink_outlets *outlets) {
     uint16_t count = evlink_read16(reader);
     uint16_t index;

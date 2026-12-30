@@ -163,8 +163,8 @@ static void t_loaded_links_go_on_like_folded_ones(ctest_t *test) {
 }
 
 static uint32_t expected_border_bytes(uint32_t border) {
-    if (border == 0) return 856;
-    return border <= 6 ? 920 : 936;
+    if (border == 0) return 864;
+    return border <= 6 ? 992 : 1008;
 }
 
 static void t_a_loaded_value_has_every_field(ctest_t *test) {
@@ -199,7 +199,7 @@ static void t_a_second_value_beside_a_running_host_is_a_fold(ctest_t *test) {
     CHECK(test, evlink_saved_apply(&g_folded, 64, UINT64_MAX));
     copied = evlink_save(&g_copy, g_saved, sizeof g_saved);
     folded = evlink_save(&g_folded, g_other, sizeof g_other);
-    CHECK_EQ_U64(test, copied, 936);
+    CHECK_EQ_U64(test, copied, 1008);
     CHECK_EQ_MEM(test, g_saved, copied, g_other, folded);
     CHECK_EQ_U64(test, evlink_save(&g_host.links, g_saved, sizeof g_saved), 0);
 }
@@ -216,7 +216,7 @@ static void t_what_a_newer_program_wrote_is_kept(ctest_t *test) {
     CHECK_EQ_U64(test, kit_deliver(&g_host, GAMMA, 1), RAWFILE_OK);
     CHECK_EQ_U64(test, kit_deliver(&g_host, BETA, 8), RAWFILE_OK);
     size = fold_save_load(test, pair, UINT64_MAX);
-    CHECK_EQ_U64(test, size, 784);
+    CHECK_EQ_U64(test, size, 840);
     CHECK_EQ_U64(test, evlink_future_systems(&g_loaded), 1);
     CHECK_EQ_U64(test, evlink_ahead_catalogs(&g_loaded), 2);
     CHECK_EQ_U64(test, g_loaded.route_count, 4);
