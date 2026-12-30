@@ -1,7 +1,6 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "lib/base/core/narrow.h"
 #include "lib/mod/landing/hands/src/hands_part.h"
 
 enum { HANDS_LAST_S = 2147483646 };
@@ -97,8 +96,8 @@ void hands_desk_on_opened(hands_desk *desk, const ev_head *head, const landing_o
 void hands_desk_on_blob_close(hands_desk *desk, const ev_head *head, const io_blob_close *event) {
     hands_order *row = hands_row(desk, event->stream);
     if (row == NULL || row->state != HANDS_IS_NEW) return;
-    if (!core_narrow_u32(event->bytes, &row->text_bytes)) return;
     row->state = HANDS_IS_WRITTEN;
+    row->text_bytes = event->bytes & UINT32_MAX;
     row->until_s = clockwake_end(head->time_us, HANDS_WRITE_MOST_S);
 }
 

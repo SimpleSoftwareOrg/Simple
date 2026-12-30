@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/ds/designfit/src/designfit_internal.h"
 
 enum { SEARCH_HALVES = 2 };
@@ -21,12 +22,12 @@ static bool comes_before(const designfit_give *left, const designfit_give *right
 }
 
 static void sort_in(walk *steps, uint32_t give) {
+    if (give >= DESIGNFIT_LINES || steps->count >= DESIGNFIT_LINES) return;
     uint32_t place = steps->count++;
-    if (give > UINT16_MAX) return;
     for (; place > 0 && comes_before(&steps->gives[give], at(steps, place - 1u)); place--) {
         steps->room->order[place] = steps->room->order[place - 1u];
     }
-    steps->room->order[place] = give & UINT16_MAX;
+    steps->room->order[place] = core_at_most_u16(give, DESIGNFIT_LINES - 1u);
 }
 
 static uint32_t first_on(const walk *steps, uint32_t event) {
@@ -45,8 +46,8 @@ static void queue_all_on(walk *steps, uint32_t event) {
     if (place == steps->count || steps->room->seen[place]) return;
     steps->room->seen[place] = true;
     for (; place < steps->count && at(steps, place)->on == event; place++) {
-        if (place > UINT16_MAX) return;
-        steps->room->queue[steps->queued] = place & UINT16_MAX;
+        if (place >= DESIGNFIT_LINES || steps->queued >= DESIGNFIT_LINES) return;
+        steps->room->queue[steps->queued] = core_at_most_u16(place, DESIGNFIT_LINES - 1u);
         steps->queued++;
     }
 }

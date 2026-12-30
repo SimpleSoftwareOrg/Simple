@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/drv/pageserve/felt/pageserve_felt.h"
 
 #include <stdbool.h>
@@ -49,24 +50,18 @@ static bool sign_read(webhead_bytes *rest, unsigned char sign) {
     return true;
 }
 
-static uint32_t word_of(uint64_t number) {
-    return number <= UINT32_MAX ? number & UINT32_MAX : UINT32_MAX;
-}
-
-static uint8_t byte_of(uint64_t number) {
-    return number <= UINT8_MAX ? number & UINT8_MAX : UINT8_MAX;
-}
-
 static timetap tap_of(const uint64_t *fields) {
     return (timetap){
-        .kind = byte_of(fields[FELT_KIND]),
-        .ended = byte_of(fields[FELT_END]),
+        .kind = core_at_most_u8(fields[FELT_KIND], TIMETAP_KINDS - 1),
+        .ended = core_at_most_u8(fields[FELT_END], TIMETAP_ENDS - 1),
         .numbers = {(int64_t)fields[FELT_NUMBER], (int64_t)fields[FELT_NUMBER_NEXT]},
-        .reacted_ms = word_of(fields[FELT_REACTED]),
-        .sent_ms = {word_of(fields[FELT_SENT]), word_of(fields[FELT_SENT_NEXT])},
-        .answered_ms = {word_of(fields[FELT_ANSWERED]), word_of(fields[FELT_ANSWERED_NEXT])},
-        .drawn_ms = word_of(fields[FELT_DRAWN]),
-        .missed = word_of(fields[FELT_MISSED]),
+        .reacted_ms = core_at_most_u32(fields[FELT_REACTED], PAGESERVE_FELT_LONGEST_MS),
+        .sent_ms = {core_at_most_u32(fields[FELT_SENT], PAGESERVE_FELT_LONGEST_MS),
+                    core_at_most_u32(fields[FELT_SENT_NEXT], PAGESERVE_FELT_LONGEST_MS)},
+        .answered_ms = {core_at_most_u32(fields[FELT_ANSWERED], PAGESERVE_FELT_LONGEST_MS),
+                        core_at_most_u32(fields[FELT_ANSWERED_NEXT], PAGESERVE_FELT_LONGEST_MS)},
+        .drawn_ms = core_at_most_u32(fields[FELT_DRAWN], PAGESERVE_FELT_LONGEST_MS),
+        .missed = core_at_most_u32(fields[FELT_MISSED], FELT_MISSED_MOST),
     };
 }
 

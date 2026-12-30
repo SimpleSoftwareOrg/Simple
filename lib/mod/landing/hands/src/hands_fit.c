@@ -153,11 +153,18 @@ static uint8_t result_of(const hands_order *row, const landorder_fitted *said) {
     return some && trees_stand(row, said) ? result_of_steps(row, said) : 0;
 }
 
+static bool step_enums_valid(const landorder_fitted *said) {
+    for (uint32_t place = 0; place < said->steps; place++) {
+        const landorder_step *from = &said->step[place];
+        if (from->layout < LANDORDER_LAYOUT_NOT_KNOWN || from->layout > LANDORDER_LAYOUT_YES) return false;
+        if (from->protected < LANDORDER_PROTECTED_NOT_KNOWN || from->protected > LANDORDER_PROTECTED_JUDGE_ALONE) return false;
+    }
+    return true;
+}
+
 static void say_step(const hands_step *step, const landorder_fitted *said, landing_fitted *event, uint32_t place) {
     const landorder_step *from = &said->step[place];
     fit_list list = {.bytes = step->scratch->tail};
-    if (from->layout < LANDORDER_LAYOUT_NOT_KNOWN || from->layout > LANDORDER_LAYOUT_YES) return;
-    if (from->protected < LANDORDER_PROTECTED_NOT_KNOWN || from->protected > LANDORDER_PROTECTED_JUDGE_ALONE) return;
     event->layout = core_at_most_u8(from->layout - 1u, LANDORDER_LAYOUT_YES - 1u);
     event->protected = core_at_most_u8(from->protected - 1u, LANDORDER_PROTECTED_JUDGE_ALONE - 1u);
     if (event->result != LANDING_FITTED_FITS) put_paths(said, &list, event);
@@ -177,6 +184,7 @@ bool hands_tell_fitted(const hands_step *step, const hands_order *row, const lan
         say_alone(step, row, result);
         return true;
     }
+    if (!step_enums_valid(said)) return false;
     *order = *row;
     for (uint32_t place = 0; place < said->steps; place++) {
         landing_fitted event = fitted_of(order, place, place + 1 == said->steps ? result : LANDING_FITTED_FITS);

@@ -18,13 +18,16 @@ static void keep_step(relbook_row *row, const relplan *plan, uint32_t place) {
     kept->parts = step->parts;
     kept->wait_s = step->wait_s;
     kept->answers = step->answers;
-    kept->kind = step->kind & UINT8_MAX;
-    kept->waits = relplan_waits(plan, place) & UINT8_MAX;
+    kept->kind = core_at_most_u8(step->kind, RELPLAN_KINDS - 1u);
+    kept->waits = core_at_most_u8(relplan_waits(plan, place), RELPLAN_WAITS_UNLESS_GOOD);
     kept->words = words_of(step);
     if (step->property.len == 0u) return;
     ptrdiff_t offset = step->property.ptr - row->text;
-    if (offset < 0 || !core_narrow_u16((uint64_t)offset, &kept->property_at)) return;
-    if (!core_narrow_u16(step->property.len, &kept->property_bytes)) kept->property_bytes = 0;
+    uint16_t property_at = 0;
+    uint16_t property_bytes = 0;
+    if (offset < 0 || !core_narrow_u16((uint64_t)offset, &property_at) || !core_narrow_u16(step->property.len, &property_bytes)) return;
+    kept->property_at = property_at;
+    kept->property_bytes = property_bytes;
 }
 
 static void keep_steps(relbook_book *book, relbook_row *row) {

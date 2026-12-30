@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/uistream/src/uistream_internal.h"
 
 static uint32_t line_end(const uistream_slot *open) {
@@ -43,9 +44,11 @@ static void push_lines(uistream *stream, uint32_t slot) {
     while (more && readable(stream, slot)) more = one_line(stream, slot);
 }
 
-static void grow(uistream_slot *open, size_t got) {
-    if (got > UISTREAM_READ_BYTES - open->read_len) return;
-    open->read_len += got & UINT32_MAX;
+static bool grow(uistream_slot *open, size_t got) {
+    uint32_t more = 0;
+    if (got > UISTREAM_READ_BYTES - open->read_len || !core_narrow_u32(got, &more)) return false;
+    open->read_len += more;
+    return true;
 }
 
 static bool receive(uistream *stream, uint32_t slot) {
@@ -59,11 +62,10 @@ static bool receive(uistream *stream, uint32_t slot) {
     }
     said = punix_recv(&stream->listener, slot, room, &got);
     if (said == PUNIX_AGAIN) return false;
-    if (said != PUNIX_OK || got == 0u || got > room.len) {
+    if (said != PUNIX_OK || got == 0u || got > room.len || !grow(open, got)) {
         uistream_close(stream, slot, UI_CLOSED_PEER_GONE);
         return false;
     }
-    grow(open, got);
     return true;
 }
 

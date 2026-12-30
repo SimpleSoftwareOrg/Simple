@@ -1,8 +1,11 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/ds/landbook/landbook.h"
 #include "lib/ds/landbook/src/landbook_internal.h"
+
+_Static_assert(LANDBOOK_MACHINES <= UINT8_MAX + 1u, "a machine index fits into a byte");
 
 enum { HASH_SHIFT = 32 };
 
@@ -56,8 +59,7 @@ static void enter(landbook_row *row, const landbook_run *run) {
         return;
     }
     row->red_runs[row->reds] = run->number;
-    if (run->machine > UINT8_MAX) return;
-    row->red_machines[row->reds] = run->machine & UINT8_MAX;
+    row->red_machines[row->reds] = core_at_most_u8(run->machine, LANDBOOK_MACHINES - 1u);
     row->reds++;
 }
 

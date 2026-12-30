@@ -63,7 +63,7 @@ static void block_fill(screenfile_work *work, const screenfile_ask *ask, screenf
     if (root == NULL) return;
     screenfile_keys(work, root, block_keys);
     block_row(work, root, &block->row);
-    if (!core_narrow_u16(ask->number, &block->row.number)) screenfile_say(work, "number", "is too large.");
+    if (!core_narrow_u16(ask->number, &block->row.number)) screenfile_say(work, "number", "is a whole number inside its limits.");
     block->counts = screenfile_flag(work, root, "counts");
     block->has_narrow = screenfile_get(root, "narrow") != NULL;
     block->has_pressed = screenfile_get(root, "pressed") != NULL;

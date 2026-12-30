@@ -14,7 +14,7 @@ typedef struct judged {
 } judged;
 
 static uint32_t capped(uint64_t value) {
-    return value < UINT32_MAX ? value & UINT32_MAX : UINT32_MAX;
+    return core_at_most_u32(value, UINT32_MAX);
 }
 
 static core_str_t stored_text(const order_step *step, const uint8_t digest[LANDING_DIGEST_BYTES], uint32_t length) {
