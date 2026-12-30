@@ -25,7 +25,8 @@ static void unhex(const char *h, uint8_t b[32]) {
 }
 
 static bool jefe(const uint8_t *tag, size_t tl) {
-    return hmac_sha256_verify((const uint8_t *)"Jefe", 4, (const uint8_t *)JEFE_MSG, strlen(JEFE_MSG), tag, tl);
+    return hmac_sha256_verify((hmac_bytes_t){(const uint8_t *)"Jefe", 4},
+                              (hmac_bytes_t){(const uint8_t *)JEFE_MSG, strlen(JEFE_MSG)}, (hmac_bytes_t){tag, tl});
 }
 
 static void t_exact_tag_accepted(ctest_t *t) {
@@ -33,7 +34,8 @@ static void t_exact_tag_accepted(ctest_t *t) {
     CHECK(t, jefe(TAG, 32));
     memset(KEY, 0xaa, sizeof KEY);
     unhex(C6_HEX, TAG);
-    CHECK(t, hmac_sha256_verify(KEY, 131, (const uint8_t *)C6_MSG, strlen(C6_MSG), TAG, 32));
+    CHECK(t, hmac_sha256_verify((hmac_bytes_t){KEY, 131}, (hmac_bytes_t){(const uint8_t *)C6_MSG, strlen(C6_MSG)},
+                                (hmac_bytes_t){TAG, 32}));
 }
 
 static void t_every_single_bit_flip_refused(ctest_t *t) {
@@ -55,7 +57,8 @@ static void t_every_single_bit_flip_refused_long_key(ctest_t *t) {
     for (size_t bit = 0; bit < 256; bit++) {
         memcpy(TAG, good, 32);
         TAG[bit / 8] = (uint8_t)(TAG[bit / 8] ^ (1u << (bit % 8)));
-        CHECK(t, !hmac_sha256_verify(KEY, 131, (const uint8_t *)C6_MSG, strlen(C6_MSG), TAG, 32));
+        CHECK(t, !hmac_sha256_verify((hmac_bytes_t){KEY, 131}, (hmac_bytes_t){(const uint8_t *)C6_MSG, strlen(C6_MSG)},
+                                     (hmac_bytes_t){TAG, 32}));
     }
 }
 
@@ -83,40 +86,39 @@ static void t_wrong_key_or_message_refused(ctest_t *t) {
     unhex(JEFE_HEX, TAG);
     const uint8_t *m = (const uint8_t *)JEFE_MSG;
     size_t ml = strlen(JEFE_MSG);
-    CHECK(t, !hmac_sha256_verify((const uint8_t *)"Jeff", 4, m, ml, TAG, 32));
-    CHECK(t, !hmac_sha256_verify((const uint8_t *)"Jefe", 3, m, ml, TAG, 32));
-    CHECK(t, !hmac_sha256_verify((const uint8_t *)"Jefe", 4, m, ml - 1, TAG, 32));
-    CHECK(t, !hmac_sha256_verify(NULL, 0, m, ml, TAG, 32));
-    CHECK(t, !hmac_sha256_verify((const uint8_t *)"Jefe", 4, NULL, 0, TAG, 32));
+    CHECK(t, !hmac_sha256_verify((hmac_bytes_t){(const uint8_t *)"Jeff", 4}, (hmac_bytes_t){m, ml}, (hmac_bytes_t){TAG, 32}));
+    CHECK(t, !hmac_sha256_verify((hmac_bytes_t){(const uint8_t *)"Jefe", 3}, (hmac_bytes_t){m, ml}, (hmac_bytes_t){TAG, 32}));
+    CHECK(t, !hmac_sha256_verify((hmac_bytes_t){(const uint8_t *)"Jefe", 4}, (hmac_bytes_t){m, ml - 1}, (hmac_bytes_t){TAG, 32}));
+    CHECK(t, !hmac_sha256_verify((hmac_bytes_t){NULL, 0}, (hmac_bytes_t){m, ml}, (hmac_bytes_t){TAG, 32}));
+    CHECK(t, !hmac_sha256_verify((hmac_bytes_t){(const uint8_t *)"Jefe", 4}, (hmac_bytes_t){NULL, 0}, (hmac_bytes_t){TAG, 32}));
 }
 
 static void t_zero_tag_refused(ctest_t *t) {
     memset(TAG, 0, sizeof TAG);
     CHECK(t, !jefe(TAG, 32));
-    CHECK(t, !hmac_sha256_verify(NULL, 0, NULL, 0, TAG, 32));
+    CHECK(t, !hmac_sha256_verify((hmac_bytes_t){NULL, 0}, (hmac_bytes_t){NULL, 0}, (hmac_bytes_t){TAG, 32}));
     memset(TAG, 0xFF, sizeof TAG);
     CHECK(t, !jefe(TAG, 32));
 }
 
 static void t_empty_inputs_accepted(ctest_t *t) {
     unhex("b613679a0814d9ec772f95d778c35fc5ff1697c493715653c6c712144292c5ad", TAG);
-    CHECK(t, hmac_sha256_verify(NULL, 0, NULL, 0, TAG, 32));
-    CHECK(t, hmac_sha256_verify(KEY, 0, KEY, 0, TAG, 32));
+    CHECK(t, hmac_sha256_verify((hmac_bytes_t){NULL, 0}, (hmac_bytes_t){NULL, 0}, (hmac_bytes_t){TAG, 32}));
+    CHECK(t, hmac_sha256_verify((hmac_bytes_t){KEY, 0}, (hmac_bytes_t){KEY, 0}, (hmac_bytes_t){TAG, 32}));
 }
 
 static void t_null_rules(ctest_t *t) {
     unhex(JEFE_HEX, TAG);
     const uint8_t *m = (const uint8_t *)JEFE_MSG;
     size_t ml = strlen(JEFE_MSG);
-    CHECK(t, !hmac_sha256_verify((const uint8_t *)"Jefe", 4, m, ml, NULL, 32));
-    CHECK(t, !hmac_sha256_verify((const uint8_t *)"Jefe", 4, m, ml, NULL, 0));
-    CHECK(t, !hmac_sha256_verify(NULL, 4, m, ml, TAG, 32));
-    CHECK(t, !hmac_sha256_verify((const uint8_t *)"Jefe", 4, NULL, ml, TAG, 32));
-    /* the empty key's tag with a NULL key and kl > 0 is still refused */
+    CHECK(t, !hmac_sha256_verify((hmac_bytes_t){(const uint8_t *)"Jefe", 4}, (hmac_bytes_t){m, ml}, (hmac_bytes_t){NULL, 32}));
+    CHECK(t, !hmac_sha256_verify((hmac_bytes_t){(const uint8_t *)"Jefe", 4}, (hmac_bytes_t){m, ml}, (hmac_bytes_t){NULL, 0}));
+    CHECK(t, !hmac_sha256_verify((hmac_bytes_t){NULL, 4}, (hmac_bytes_t){m, ml}, (hmac_bytes_t){TAG, 32}));
+    CHECK(t, !hmac_sha256_verify((hmac_bytes_t){(const uint8_t *)"Jefe", 4}, (hmac_bytes_t){NULL, ml}, (hmac_bytes_t){TAG, 32}));
     unhex("b613679a0814d9ec772f95d778c35fc5ff1697c493715653c6c712144292c5ad", TAG);
-    CHECK(t, !hmac_sha256_verify(NULL, 1, NULL, 0, TAG, 32));
-    CHECK(t, !hmac_sha256_verify(NULL, 0, NULL, 1, TAG, 32));
-    CHECK(t, hmac_sha256_verify(NULL, 0, NULL, 0, TAG, 32));
+    CHECK(t, !hmac_sha256_verify((hmac_bytes_t){NULL, 1}, (hmac_bytes_t){NULL, 0}, (hmac_bytes_t){TAG, 32}));
+    CHECK(t, !hmac_sha256_verify((hmac_bytes_t){NULL, 0}, (hmac_bytes_t){NULL, 1}, (hmac_bytes_t){TAG, 32}));
+    CHECK(t, hmac_sha256_verify((hmac_bytes_t){NULL, 0}, (hmac_bytes_t){NULL, 0}, (hmac_bytes_t){TAG, 32}));
 }
 
 static void t_tag_unchanged(ctest_t *t) {

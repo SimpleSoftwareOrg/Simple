@@ -172,7 +172,7 @@ static void token_param(model_request *out, const uint8_t resv[D1_ID_BYTES]) {
     char token[TOKEN_TEXT];
     size_t len = d1_request_model_uuid(resv, uuid);
     if (!hmac_hex_decode(fx_manage_key, strlen(fx_manage_key), key) ||
-        !hmac_sha256(key, sizeof key, (const uint8_t *)uuid, len, mac)) {
+        !hmac_sha256((hmac_bytes_t){key, sizeof key}, (hmac_bytes_t){(const uint8_t *)uuid, len}, mac)) {
         out->broken = true;
         return;
     }
