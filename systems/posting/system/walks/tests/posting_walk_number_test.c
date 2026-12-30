@@ -148,6 +148,59 @@ static void t_number_after_one_correction_the_next_one_is_sent_or_refused(ctest_
     CHECK_EQ_U64(test, walk_now()->finding_count, 0u);
 }
 
+static const char NUMBER_LONG[] = "100000000000001_100000000000000042";
+static const char NUMBER_LONG_NEXT[] = "100000000000001_100000000000000043";
+static const char NUMBER_SHORT[] = "100000000001_42";
+
+static const publications_record *number_latest_live(uint8_t channel) {
+    const publications_book *book = posting_bench_pubs(approval_kit_bench());
+    const publications_record *best = NULL;
+    for (uint32_t index = 0; index < PUBLICATIONS_CAP; index++) {
+        const publications_record *record = publications_at(book, index);
+        if (record == NULL || record->channel != channel || record->state != EDITORIAL_PUB_LIVE_STATE) continue;
+        if (best == NULL || record->revision > best->revision) best = record;
+    }
+    return best;
+}
+
+static bool number_record_has(const publications_record *record, const char *number) {
+    const core_str_t stored = record == NULL ? (core_str_t){NULL, 0} : publications_remote_id(posting_bench_pubs(approval_kit_bench()), record);
+    return stored.len == strlen(number) && memcmp(stored.ptr, number, stored.len) == 0;
+}
+
+static void number_edit_keeps_same_number(ctest_t *test, bool is_long, const char *number) {
+    const publications_record *record;
+    if (is_long) walk_open_with_long_numbers(test);
+    else walk_open(test, WALK_FACEBOOK, 0, false);
+    number_acts(test, "lealeal");
+    record = number_latest_live(WALK_FACEBOOK);
+    CHECK(test, number_record_has(record, number));
+    CHECK_EQ_U64(test, walk_now()->messages[0].text, 2u);
+    CHECK_EQ_U64(test, walk_now()->finding_count, 0u);
+}
+
+static void t_number_long_edit_keeps_its_number_for_a_second_edit(ctest_t *test) {
+    number_edit_keeps_same_number(test, true, NUMBER_LONG);
+}
+
+static void t_number_short_edit_keeps_its_number_for_a_second_edit(ctest_t *test) {
+    number_edit_keeps_same_number(test, false, NUMBER_SHORT);
+}
+
+static void t_number_withdrawn_and_sent_again_keeps_new_number(ctest_t *test) {
+    const publications_record *record;
+    walk_open_with_long_numbers(test);
+    number_acts(test, "lwleapl");
+    record = number_latest_live(WALK_FACEBOOK);
+    CHECK(test, number_record_has(record, NUMBER_LONG_NEXT));
+    number_acts(test, "ealeal");
+    record = number_latest_live(WALK_FACEBOOK);
+    CHECK(test, number_record_has(record, NUMBER_LONG_NEXT));
+    CHECK_EQ_U64(test, walk_now()->message_count, 2u);
+    CHECK_EQ_U64(test, walk_now()->messages[1].text, 3u);
+    CHECK_EQ_U64(test, walk_now()->finding_count, 0u);
+}
+
 static void t_number_the_message_can_still_be_taken_down(ctest_t *test) {
     number_lose_the_edit(test, true);
     number_noted_without_it(test);
@@ -161,4 +214,7 @@ CTEST_SUITE("posting_walk_number",
             {"an_older_log_replays_to_the_same_state", t_number_an_older_log_replays_to_the_same_state},
             {"a_correction_waits_until_it_is_known", t_number_a_correction_waits_until_it_is_known},
             {"after_one_correction_the_next_one_is_sent_or_refused", t_number_after_one_correction_the_next_one_is_sent_or_refused},
+            {"long_edit_keeps_its_number_for_a_second_edit", t_number_long_edit_keeps_its_number_for_a_second_edit},
+            {"short_edit_keeps_its_number_for_a_second_edit", t_number_short_edit_keeps_its_number_for_a_second_edit},
+            {"withdrawn_and_sent_again_keeps_new_number", t_number_withdrawn_and_sent_again_keeps_new_number},
             {"the_message_can_still_be_taken_down", t_number_the_message_can_still_be_taken_down})
