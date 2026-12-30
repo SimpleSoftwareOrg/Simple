@@ -124,7 +124,9 @@ static void seed_ledger(fuzz_cursor *source) {
         rigor_require(export_entry(&seed) != 0u);
     }
     total = fuzz_pick(source, 4);
-    for (uint32_t place = 0; place < total; place++) rigor_require(export_count(fuzz_night(source), testfit_signed_i32(fuzz_modest(source)), fuzz_modest(source)) != 0u);
+    for (uint32_t place = 0; place < total; place++) {
+        rigor_require(export_count(fuzz_night(source), testfit_signed_i32(fuzz_modest(source)), fuzz_modest(source)) != 0u);
+    }
 }
 
 void fuzz_seed_money(fuzz_cursor *source) {
