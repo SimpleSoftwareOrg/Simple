@@ -66,7 +66,7 @@ static unsigned add_values(const items_menu *menu, const pos_request_add *add, m
 
 static uint32_t free_key(const items_menu *menu) {
     uint32_t key = menu->next_key == 0 ? 1u : menu->next_key;
-    for (unsigned tries = 0; tries <= POS_ITEMS_CAP && key < UINT32_MAX; tries++, key++) {
+    for (unsigned tries = 0; tries <= POS_ITEMS_CAP && key < UINT32_MAX; tries++) {
         char inv[POS_INV_BYTES] = {0};
         bool taken = false;
         (void)snprintf(inv, sizeof inv, "CLUB-%u", (unsigned)key);
@@ -75,6 +75,7 @@ static uint32_t free_key(const items_menu *menu) {
             taken = taken || (item->key != 0 && (item->flags & POS_FLAG_INV_CUT) == 0 && model_inv_same(item->inv, inv));
         }
         if (!taken) return key;
+        key++;
     }
     return 0;
 }

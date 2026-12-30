@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/pos/changes/src/changes_part.h"
 
 typedef struct changes_category_plan {
@@ -44,7 +45,8 @@ static changes_category_plan add_plan(const items_menu *menu, const pos_request_
 static uint32_t emit_add(const changes_reply *reply, const pos_request_category_add *add) {
     pos_category_change_set set = {.change = changes_first_category_change(reply->menu), .rev = 1,
                                    .group = POS_GROUP_LOCAL + changes_first_category_key(reply->menu),
-                                   .order = (uint16_t)add->order, .kind = POS_CHANGE_ADD, .mask = add->mask};
+                                   .order = core_at_most_u16(add->order, POS_CATEGORY_ORDER_MAX),
+                                   .kind = POS_CHANGE_ADD, .mask = add->mask};
     memcpy(set.name, add->name, sizeof set.name);
     changes_put_category_change_set(reply, &set);
     return set.group;
