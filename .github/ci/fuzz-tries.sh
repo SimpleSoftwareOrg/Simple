@@ -6,17 +6,18 @@
 # A near program gets as many tries as fit into CLOSE seconds, with which it ends in SECONDS when it is alone in its job. A far one gets as many as fit into
 # a number of seconds that is the same for all, the most with which each job ends in SECONDS or with the slowest near program, but never fewer than KEEP seconds, so the quick two thirds
 # of the programs make all their tries whatever changed. No program makes fewer than FLOOR (5000) ordinary tries. Where these limits hold, the jobs take
-# longer. KEEP and FLOOR follow the mix of December 2026 (15000 ordinary, 5000 for slow ones; long runs stay 2000). Says on stderr what it did.
+# longer. KEEP, FLOOR and LONG_SHARE follow the mix of December 2026 (15000 ordinary, 5000 for slow ones; long runs stay 2000).
+# For a combined table (long > 0), LONG_SHARE=0.6 keeps the long part whole (covers 53 of 54 slowest programs in measured.tsv; worst -0.9% at 5000 tries). Says on stderr what it did.
 set -euo pipefail
 export LC_ALL=C
 [ $# = 7 ] && [[ "$4" =~ ^[1-9][0-9]*/[1-9][0-9]*$ ]] && [[ "$6" =~ ^[1-9][0-9]*$ ]] || { echo "usage: .github/ci/fuzz-tries.sh ALL SELECTED NEAR SECONDS/MOST SECONDS RUNS OUT" >&2; exit 2; }
-KEEP=8 CLOSE=140 FLOOR=5000
+KEEP=8 CLOSE=140 FLOOR=5000 LONG_SHARE=0.6
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 all="$1" selected="$2" near="$3" shards="$4" seconds="$5" runs="$6" out="$7"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 share() { # share LIMIT: OUT, and the lines for stdout, when a far program has LIMIT seconds and a near one CLOSE (0: each all it needs)
-  awk -F'\t' -v OFS='\t' -v limit="$1" -v close_limit="$CLOSE" -v runs="$runs" -v floor="$FLOOR" -v short="$work/short" -v near="$near" '
+  awk -F'\t' -v OFS='\t' -v limit="$1" -v close_limit="$CLOSE" -v runs="$runs" -v floor="$FLOOR" -v long_share="$LONG_SHARE" -v short="$work/short" -v near="$near" '
     BEGIN { table_ord = 20000; table_long = 0; while ((getline line < near) > 0) close_by[line] = 1; printf "" > short }
     FNR == 1 && input == "seconds" && /^# mix ordinary=[1-9][0-9]* long=(0|[1-9][0-9]*)$/ {
       header = $0; sub(/^# mix ordinary=/, "", header); split(header, parts, / long=/)
@@ -26,9 +27,10 @@ share() { # share LIMIT: OUT, and the lines for stdout, when a far program has L
     $1 == "" { next }
     { time = ($1 in known) ? known[$1] : (count ? sum / count : 0); tries = runs
       own = limit && ($1 in close_by) ? close_limit : limit
+      share_long = (table_long > 0) ? long_share : 0
       if (own && time > own) { tries = table_ord * own / time; if (tries < floor) tries = floor; tries = int((tries + 999) / 1000) * 1000 }
-      if (tries < runs) { print $1, tries > short; known[$1] = sprintf("%.1f", time * tries / table_ord) }
-      else { tries = runs; known[$1] = sprintf("%.1f", (table_ord < runs) ? time * runs / table_ord : time) } }
+      if (tries < runs) { print $1, tries > short; known[$1] = sprintf("%.1f", time * (share_long + (1 - share_long) * tries / table_ord)) }
+      else { tries = runs; known[$1] = sprintf("%.1f", (table_ord < runs) ? time * (share_long + (1 - share_long) * runs / table_ord) : time) } }
     END { for (target in known) print target, known[target] }' input=seconds "$seconds" input=selected "$selected" | sort > "$out"
 }
 longest() { FUZZ_SAY=1 "$here/fuzz-cut.sh" "$all" "$selected" "$shards" "$out" 2>&1 > /dev/null | sed -n 's/^fuzz-cut: .* at most \([0-9]*\) s .*/\1/p'; } # the seconds of the longest job

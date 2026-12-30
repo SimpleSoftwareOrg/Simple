@@ -501,6 +501,7 @@ is_ "at 15000 tries with legacy 20000 table a near 300 s program makes 10000" "g
 is_ "and its table time stays scaled by 20000" "giant	150.0" "$(grep '^giant' "$work/tries.table")"
 { echo "# mix ordinary=15000 long=2000"; cat "$work/heavy"; } > "$work/heavy.mix15"
 is_ "at 15000 tries with 15000 table a near 300 s program makes 7000" "giant	7000" "$("$here/fuzz-tries.sh" "$work/heavy.all" "$work/slow" "$work/two.near" 240/7 "$work/heavy.mix15" 15000 "$work/tries.table" 2> /dev/null | grep '^giant')"
+is_ "and its combined table time keeps the long share whole" "giant	236.0" "$(grep '^giant' "$work/tries.table")"
 printf 'mid001\tmany\nmid002\t-1\n\n\t\n' > "$work/torn"
 is_ "without measured seconds nothing is shortened" "" "$(tries_ "$work/heavy.all" "$work/heavy.near" "$work/torn")"
 
