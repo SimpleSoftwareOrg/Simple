@@ -91,6 +91,7 @@ checked = [
     "tools/dump",
     "tools/e2e",
     "tools/eventcopy",
+    "tools/evnames",
     "tools/farcopy",
     "tools/fill",
     "tools/findticket",

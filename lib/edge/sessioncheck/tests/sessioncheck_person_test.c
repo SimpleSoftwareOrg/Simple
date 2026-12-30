@@ -64,6 +64,8 @@ static void without_a_known_time_nobody_is_signed_in(ctest_t *test) {
     refuse_anna(test, world);
     world->request.now_us = INT64_MIN;
     refuse_anna(test, world);
+    world->request.now_us = 1;
+    CHECK(test, sessioncheck_kit_reads(world, "$"));
     world->request.now_us = sessioncheck_kit_now();
     CHECK(test, sessioncheck_kit_reads(world, "$"));
 }
