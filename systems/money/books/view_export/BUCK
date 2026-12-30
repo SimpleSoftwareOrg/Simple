@@ -33,7 +33,7 @@ c_library(
     name = "bench",
     srcs = ["tests/view_export_bench.c", "tests/view_export_seed.c"],
     headers = ["tests/view_export_bench.h"],
-    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit", "gate//rt:require"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit", "//systems/money/books/books_labels:books_labels", "gate//rt:require"],
     exported_deps = [
         ":view_export",
         "//lib/base/core:core",
