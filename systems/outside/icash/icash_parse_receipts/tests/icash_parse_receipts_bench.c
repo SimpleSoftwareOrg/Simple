@@ -25,7 +25,7 @@ static icash_parse_receipts_state bench_state;
 static icash_parse_receipts_state bench_initial;
 static outcall_state bench_queue_state;
 static evtest_kit kit;
-static int opened_mode;
+static uint32_t opened_mode;
 static bool refusing;
 static bool blob_missing;
 static uint32_t blob_length;
@@ -149,7 +149,7 @@ void bench_set_tills(const icash_parse_receipts_tills *tills) {
     (void)evtest_kit_refold(&kit);
 }
 
-static bool reset_mode(int mode, const ev_subsystem *subsystem) {
+static bool reset_mode(uint32_t mode, const ev_subsystem *subsystem) {
     memset(&bench_initial, 0, sizeof bench_initial);
     bench_initial.tills = bench_default_tills();
     refusing = false;

@@ -16,9 +16,8 @@ static bool split_line(core_str_t line, core_str_t *name, uint64_t *number) {
 
 static core_str_t name_of(guardfiles_item item) {
     core_str_t name;
-    uint64_t number = 0;
-    (void)split_line(guardfiles_text_of(item), &name, &number);
-    return name;
+    core_str_halve(guardfiles_text_of(item), is_sign, &name, NULL);
+    return core_str_trim(name);
 }
 
 static uint64_t number_of(guardfiles_item item) {

@@ -134,9 +134,7 @@ core_str_t shwrite_clip(core_str_t text) {
 }
 
 bool shwrite_refuse_option(shwrite_work *work, core_str_t word, const char *after) {
-    size_t offset = 0;
-    shwrite_line line = {0};
-    (void)shwrite_line_next(word, &offset, &line);
-    if (line.text.len != 0 && line.text.ptr[line.text.len - 1u] == '\n') line.text.len--;
-    return refuse_quoted(work, shwrite_clip(line.text), after);
+    core_str_t line;
+    core_str_halve(word, core_str_from_cstr("\n"), &line, NULL);
+    return refuse_quoted(work, shwrite_clip(line), after);
 }

@@ -151,8 +151,7 @@ void crash_second_process(crash_findings *findings) {
     uint32_t count;
     crash_config = kit_config(&pair_application);
     memset(findings, 0, sizeof *findings);
-    findings->reopened = kit_open(&crash_config, NULL) == EVHOST_OK;
-    (void)kit_drain(NULL);
+    findings->reopened = kit_open(&crash_config, NULL) == EVHOST_OK && kit_drain(NULL) == EVHOST_IDLE;
     findings->states_match = kit_states_match();
     count = kit_walk();
     if (!findings->reopened || count == UINT32_MAX) return;

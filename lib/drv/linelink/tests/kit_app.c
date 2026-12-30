@@ -2,6 +2,7 @@
 
 #include "lib/drv/linelink/tests/kit.h"
 #include "lib/mod/line/linebook/linebook.h"
+#include "lib/sim/testfit/testfit.h"
 
 uint16_t linelink_kit_refuse_kind;
 
@@ -22,7 +23,7 @@ static void on_ask(const ev_view *view, const ev_head *head, const unsigned char
 static void on_news(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     (void)view;
     (void)payload;
-    if (linelink_kit_refuse_kind != 0 && head->kind == linelink_kit_refuse_kind) (void)ev_reserve(out, KIT_IN, sizeof(line_text));
+    if (linelink_kit_refuse_kind != 0 && head->kind == linelink_kit_refuse_kind) testfit_sure(ev_reserve(out, KIT_IN, sizeof(line_text)) == NULL);
 }
 
 static void fold_in(void *state, const ev_head *head, const unsigned char *payload) {

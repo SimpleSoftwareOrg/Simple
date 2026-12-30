@@ -4,6 +4,7 @@
 
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/sim/simrng/simrng.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { KIT_FILES = 4, KIT_CONTENT = 8 << 20, KIT_HEADS = 4096, KIT_SEED = 1554, KIT_MODE = 0600 };
 
@@ -50,13 +51,13 @@ bool personkeys_kit_empty_disk(void) {
 personkeys_rc personkeys_kit_begin(void) {
     personkeys_config config = personkeys_kit_config();
     config.may_begin = true;
-    (void)simfs_revive(&kit_disk);
+    testfit_sure(simfs_revive(&kit_disk));
     return personkeys_start(&kit_store, &config);
 }
 
 personkeys_rc personkeys_kit_restart(void) {
     personkeys_config config = personkeys_kit_config();
-    (void)simfs_revive(&kit_disk);
+    testfit_sure(simfs_revive(&kit_disk));
     return personkeys_start(&kit_store, &config);
 }
 
@@ -95,7 +96,7 @@ bool personkeys_kit_put_list(const uint8_t *bytes, size_t length) { return put(k
 bool personkeys_kit_remove(const char *name) { return simfs_remove(&kit_disk, core_str_from_cstr(name)) == PORTS_KFS_OK; }
 
 void personkeys_kit_sum(uint8_t *file, size_t length) {
-    (void)sha256_of(file + SHA256_BYTES, length - SHA256_BYTES, file);
+    sha256_must(file + SHA256_BYTES, length - SHA256_BYTES, file);
 }
 
 bool personkeys_kit_holds(const void *memory, size_t length, core_str_t words) {

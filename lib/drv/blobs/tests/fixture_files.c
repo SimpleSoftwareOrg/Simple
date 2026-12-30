@@ -75,7 +75,7 @@ static ports_kfs_err_t watched_truncate(void *context, core_str_t name, uint64_t
 }
 
 void fx_files_reset(void) {
-    (void)simfs_init(&fx_blob_fs, blob_storage, sizeof blob_storage, BLOB_FILES, BLOB_DATA_BYTES);
+    testfit_sure(simfs_init(&fx_blob_fs, blob_storage, sizeof blob_storage, BLOB_FILES, BLOB_DATA_BYTES));
     watched_ops = *simfs_port(&fx_blob_fs).ops;
     watched_ops.remove = watched_remove;
     watched_ops.append_sync = watched_append;
@@ -214,5 +214,5 @@ bool fx_reads_right(const unsigned char *hash, const unsigned char *bytes, uint3
 }
 
 void fx_fault(simfs_fault_kind_t kind, uint64_t arg) {
-    (void)simfs_fault(&fx_blob_fs, &(simfs_fault_t){kind, arg});
+    testfit_sure(simfs_fault(&fx_blob_fs, &(simfs_fault_t){kind, arg}));
 }

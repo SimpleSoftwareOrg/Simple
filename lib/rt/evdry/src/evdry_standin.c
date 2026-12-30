@@ -140,19 +140,14 @@ static bool count_all_foreign(const ev_system *system, evdry_standin_counts *cou
     return true;
 }
 
-bool evdry_foreign_counts(const ev_system *system, uint16_t system_index, evdry_standin_counts *counts,
-                          evdry_report *report) {
+bool evdry_foreign_counts(const ev_system *system, uint16_t system_index, evdry_standin_counts *counts) {
     *counts = (evdry_standin_counts){0};
     if (system->foreign == NULL) {
         counts->has_peer = system_index == 1;
         counts->entry_count = 0;
         return true;
     }
-    if (!count_all_foreign(system, counts)) {
-        (void)evdry_fail(report, EVDRY_LIMIT);
-        return false;
-    }
-    return true;
+    return count_all_foreign(system, counts);
 }
 
 static void *standin_take(evdry_standin_mem *mem, size_t bytes) {

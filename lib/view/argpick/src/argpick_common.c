@@ -5,8 +5,12 @@ args_rc argpick_broken(args_reader *reader) {
     return ARGS_FAILED;
 }
 
-args_rc argpick_refuse(args_reader *reader, const args_field *field) {
+void argpick_tell_bad(args_reader *reader, const args_field *field) {
     args_fail(reader, field->bad != NULL ? field->bad : field->wrong);
+}
+
+args_rc argpick_refuse(args_reader *reader, const args_field *field) {
+    argpick_tell_bad(reader, field);
     return ARGS_FAILED;
 }
 
@@ -41,7 +45,7 @@ void argpick_tell(args_reader *reader, const args_keys *table, core_str_t given,
 
 void argpick_tell_unknown(args_reader *reader, const args_field *field, const args_keys *table, core_str_t given) {
     if (table->before == NULL) {
-        (void)argpick_refuse(reader, field);
+        argpick_tell_bad(reader, field);
         return;
     }
     argpick_tell(reader, table, given, table->after);

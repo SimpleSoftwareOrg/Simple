@@ -29,6 +29,7 @@ c_library(
         "tests/accountsim_week.h",
     ],
     exported_deps = [":accountsim"],
+    deps = ["//lib/sim/testfit:testfit"],
 )
 
 c_test(name = "accountsim_window_test", srcs = ["tests/accountsim_window_test.c"], deps = [":accountsim_kit"])

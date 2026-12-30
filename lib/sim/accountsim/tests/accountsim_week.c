@@ -1,4 +1,5 @@
 #include "lib/sim/accountsim/tests/accountsim_week.h"
+#include "lib/sim/testfit/testfit.h"
 
 #include <string.h>
 
@@ -31,11 +32,11 @@ static void told(void *context, const accountsim_news *news) {
     put(week, news->word);
     week->words[news->word]++;
     if (news->word != ACCOUNTSIM_DONE) {
-        (void)accountsim_go_on(&week->sim, news->session, &place);
+        testfit_sure(accountsim_go_on(&week->sim, news->session, &place) == ACCOUNTSIM_OK);
         return;
     }
     place = (accountsim_place){.at_ms = news->at_ms + 1000, .account = news->account};
-    (void)accountsim_start(&week->sim, news->session, &week->script, &place);
+    testfit_sure(accountsim_start(&week->sim, news->session, &week->script, &place) == ACCOUNTSIM_OK);
 }
 
 static void lay_accounts(accountsim_week *week) {
@@ -70,10 +71,10 @@ void accountsim_week_lay(accountsim_week *week, uint64_t seed, uint32_t accounts
     week->account_count = accounts;
     lay_accounts(week);
     lay_script(week);
-    (void)accountsim_init(&week->sim, &setup);
+    testfit_sure(accountsim_init(&week->sim, &setup));
     for (uint32_t session = 0; session < sessions; session++) {
         const accountsim_place place = {.at_ms = (uint64_t)session * 1000, .account = session % accounts};
-        (void)accountsim_start(&week->sim, session, &week->script, &place);
+        testfit_sure(accountsim_start(&week->sim, session, &week->script, &place) == ACCOUNTSIM_OK);
     }
 }
 

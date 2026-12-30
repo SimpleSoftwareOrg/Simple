@@ -6,6 +6,7 @@
 #include "lib/drv/blobs/src/blobs_internal.h"
 #include "lib/drv/blobs/tests/fixture.h"
 #include "lib/sim/simrng/simrng.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     EVENT_FILES = 4,
@@ -110,7 +111,7 @@ static void default_kinds(void) {
 
 void fx_reset(void) {
     memset(&room, 0, sizeof room);
-    (void)simfs_init(&fx_event_fs, event_storage, sizeof event_storage, EVENT_FILES, EVENT_DATA_BYTES);
+    testfit_sure(simfs_init(&fx_event_fs, event_storage, sizeof event_storage, EVENT_FILES, EVENT_DATA_BYTES));
     fx_files_reset();
     simclock_init(&blobs_fx_clock, CLOCK_START_MS);
     simclock_wall_set(&blobs_fx_clock, FIXTURE_WALL_SECONDS, 0);
@@ -198,8 +199,8 @@ bool fx_start(void) {
 }
 
 bool fx_restart(void) {
-    (void)simfs_revive(&fx_blob_fs);
-    (void)simfs_revive(&fx_event_fs);
+    testfit_sure(simfs_revive(&fx_blob_fs));
+    testfit_sure(simfs_revive(&fx_event_fs));
     fx_died();
     return fx_start();
 }

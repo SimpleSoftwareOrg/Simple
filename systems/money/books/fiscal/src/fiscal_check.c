@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/books/fiscal/src/fiscal_glue.h"
 
 enum { PAYMENTS = 0, VAT = 1, PRINTED = 0, ZSUM = 1 };
@@ -11,8 +12,8 @@ static void mark_held(const fiscal_held *held, fiscal_device_check *result) {
     for (unsigned kind = 0; kind < FISCAL_KINDS; kind++) {
         for (unsigned source = 0; source < FISCAL_SOURCES; source++) {
             const books_fiscal_report_set *report = held->report[kind][source];
-            uint8_t bit = fiscal_held_bit((uint8_t)(kind + BOOKS_REPORT_PAYMENTS),
-                                          (uint8_t)(source + BOOKS_REPORT_PRINTED));
+            uint8_t bit = fiscal_held_bit(core_at_most_u8(kind + BOOKS_REPORT_PAYMENTS, UINT8_MAX),
+                                          core_at_most_u8(source + BOOKS_REPORT_PRINTED, UINT8_MAX));
             if (report != NULL) result->held |= bit;
             if (report != NULL && report->file != 0) result->files |= bit;
         }

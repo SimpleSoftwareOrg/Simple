@@ -25,7 +25,7 @@ c_library(
     name = "bench",
     srcs = ["tests/view_shifts_bench.c", "tests/view_shifts_bench_reply.c"],
     headers = ["tests/view_shifts_bench.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":view_shifts",
         "//lib/base/core:core",
@@ -126,7 +126,7 @@ c_library(
         "tests/view_shifts_model_writes.c",
     ],
     headers = ["tests/view_shifts_model.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":view_shifts",
         "//systems/venue/shared/venue_calendar:venue_calendar",

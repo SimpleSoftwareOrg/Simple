@@ -7,6 +7,8 @@
 
 enum { LOAD_BATCH = 64 };
 
+static const char LETTERS[] = "abcdefghijklmnopqrstuvwxyz";
+
 void demo_load_random(simrng_t *rng, uint32_t request, demo_load_ask *ask) {
     memset(ask, 0, sizeof *ask);
     ask->request = request;
@@ -14,7 +16,7 @@ void demo_load_random(simrng_t *rng, uint32_t request, demo_load_ask *ask) {
     ask->amount = testfit_i32(simrng_below(rng, 2u * DEMO_LOAD_AMOUNT_SPAN + 1u)) - DEMO_LOAD_AMOUNT_SPAN;
     ask->label_bytes = testfit_u16(simrng_below(rng, DESK_LABEL_MAX + 1u));
     for (uint16_t index = 0; index < ask->label_bytes; index++) {
-        ask->label[index] = "abcdefghijklmnopqrstuvwxyz"[simrng_below(rng, 26u)];
+        ask->label[index] = LETTERS[simrng_below(rng, sizeof LETTERS - 1u)];
     }
 }
 

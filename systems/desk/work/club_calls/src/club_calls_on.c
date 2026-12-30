@@ -53,15 +53,15 @@ static void club_calls_fill_report_head(const club_calls_state *state, const clu
         .evidence_count = ev_count, .bad_job = spec->bad_job, .reason_detail = spec->reason_detail};
     memcpy(event->job_id, spec->job_id, WORK_CLUB_ID_BYTES); memcpy(event->pub_id, spec->pub_id, WORK_CLUB_ID_BYTES);
 }
-static bool club_calls_emit_report_event(const club_calls_state *state, const club_calls_report_spec *spec, ev_out *out) {
+static void club_calls_emit_report_event(const club_calls_state *state, const club_calls_report_spec *spec, ev_out *out) {
     work_club_report_queued event; unsigned char *tail;
     club_calls_fill_report_head(state, spec, &event);
     tail = club_calls_emit_report_queued(out, &event, (uint32_t)event.evidence_bytes + event.url_bytes);
-    if (tail == NULL) return false;
+    if (tail == NULL) return;
     for (uint8_t index = 0u; index < event.evidence_count; index++)
         memcpy(tail + (size_t)index * WORK_CLUB_HASH_BYTES, state->evidence[index], WORK_CLUB_HASH_BYTES);
     if (event.url_bytes > 0u) memcpy(tail + event.evidence_bytes, state->readback_url, event.url_bytes);
-    ev_commit(out); return true;
+    ev_commit(out);
 }
 static void club_calls_post_report_wake(const club_calls_state *state, int64_t time_us, ev_out *out) {
     club_calls_wake_snap snap = club_calls_snap_of(state, time_us);
@@ -260,7 +260,7 @@ static void club_calls_claim_emit_bad(const club_calls_state *state, const outca
     if (arg->has_bad_ids == 0u) return;
     club_calls_report_spec spec = {.lease_seq = arg->lease_seq, .result = WORK_CLUB_RES_FAILED, .bad_job = 1u};
     memcpy(spec.job_id, arg->job_id, WORK_CLUB_ID_BYTES);
-    (void)club_calls_emit_report_event(state, &spec, out);
+    club_calls_emit_report_event(state, &spec, out);
 }
 
 static bool club_calls_claim_matches_staged(const club_calls_state *state, const club_calls_done_arg *arg) {
@@ -396,7 +396,8 @@ static void club_calls_emit_job_report(const club_calls_state *state, int64_t ti
     memcpy(spec->job_id, state->active_job.job_id, WORK_CLUB_ID_BYTES);
     memcpy(spec->pub_id, state->active_job.pub_id, WORK_CLUB_ID_BYTES);
     spec->lease_seq = state->active_job.lease_seq;
-    if (club_calls_emit_report_event(state, spec, out)) club_calls_post_report_wake(state, time_us, out);
+    club_calls_emit_report_event(state, spec, out);
+    club_calls_post_report_wake(state, time_us, out);
 }
 
 static void club_calls_end_lease_lost(const club_calls_state *state, int64_t time_us, uint32_t run_id, ev_out *out) {

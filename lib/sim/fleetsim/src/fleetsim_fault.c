@@ -2,6 +2,7 @@
 #include <stdint.h>
 
 #include "lib/sim/fleetsim/src/fleetsim_internal.h"
+#include "lib/sim/testfit/testfit.h"
 
 typedef struct fault_range {
     int32_t amount_least;
@@ -74,7 +75,7 @@ static void set_link(fleetsim *fleet, const fleetsim_fault *changed) {
         const bool same_way = row->fault.host == changed->host && row->fault.other == changed->other;
         if (row->phase == FLEETSIM_ACTS && is_link(&row->fault) && same_way) worsen(&link, &row->fault, fleet->setup.link.most_ms);
     }
-    (void)netsim_link_set(&fleet->net, (netsim_path){changed->host, changed->other}, &link, fleet->world_ms);
+    testfit_sure(netsim_link_set(&fleet->net, (netsim_path){changed->host, changed->other}, &link, fleet->world_ms));
     forget_delays(fleet, changed);
 }
 
@@ -112,7 +113,7 @@ static void stall(fleetsim *fleet, uint16_t host) {
 
 static void bring_up(fleetsim *fleet, uint16_t host) {
     const bool returns = fleet->script.down[host] && !is_held(&fleet->script, host);
-    if (returns) (void)machinesim_start(&fleet->machines[host]);
+    if (returns && !machinesim_is_up(&fleet->machines[host])) testfit_sure(machinesim_start(&fleet->machines[host]));
     stall(fleet, host);
     if (!returns || !machinesim_runs(&fleet->machines[host])) return;
     fleet->script.down[host] = false;

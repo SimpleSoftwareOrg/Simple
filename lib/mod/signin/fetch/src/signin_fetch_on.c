@@ -13,7 +13,7 @@ static void start(const signin_pace *pace, uint8_t reason, ev_out *out) {
     started.call = signin_pace_next_call(pace->last_call);
     started.phase = SIGNIN_STARTED;
     started.reason = reason;
-    if (!fetch_send_status(out, &started)) return;
+    fetch_send_status(out, &started);
     want.call = started.call;
     want.service = SIGNIN_FETCH_SERVICE;
     want.operation = SIGNIN_FETCH_OPERATION;

@@ -226,7 +226,9 @@ const char *argpick_kit_run(const kit_table *table, const kit_row *row) {
 
 const char *kit_rows(const kit_table *table) {
     if (!core_buf_init(&kit_report, kit_report_storage, sizeof kit_report_storage)) return "kit: no report";
-    for (size_t index = 0; index < table->count; index++) (void)argpick_kit_run(table, &table->rows[index]);
+    for (size_t index = 0; index < table->count; index++) {
+        if (argpick_kit_run(table, &table->rows[index]) == NULL) return "kit: nothing shown";
+    }
     return core_buf_cstr(&kit_report);
 }
 

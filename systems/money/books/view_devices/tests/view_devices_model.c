@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { LAST_DAY = 84005, FIRST_TOOL = 12, LAST_TOOL = 15, DAY_TEXT = 16, MONTH_TEXT = 8 };
 
@@ -29,7 +30,7 @@ void devices_model_u64(uint64_t value) {
     char digits[24];
     size_t count = 0;
     do {
-        digits[count++] = (char)('0' + value % 10u);
+        digits[count++] = '0' + value % 10u;
         value /= 10u;
     } while (value != 0u);
     while (count > 0) devices_model_put_bytes(&digits[--count], 1);
@@ -37,7 +38,7 @@ void devices_model_u64(uint64_t value) {
 
 void devices_model_cents(int64_t cents) {
     uint64_t size = cents < 0 ? 0u - (uint64_t)cents : (uint64_t)cents;
-    char pair[3] = {(char)('0' + size % 100u / 10u), (char)('0' + size % 10u), 0};
+    char pair[3] = {'0' + size % 100u / 10u, '0' + size % 10u, 0};
     if (cents < 0) devices_model_put("-");
     devices_model_u64(size / 100u);
     devices_model_put(".");
@@ -45,7 +46,7 @@ void devices_model_cents(int64_t cents) {
 }
 
 void model_rate(uint16_t rate) {
-    char pair[3] = {(char)('0' + rate % 100u / 10u), (char)('0' + rate % 10u), 0};
+    char pair[3] = {'0' + rate % 100u / 10u, '0' + rate % 10u, 0};
     devices_model_u64(rate / 100u);
     devices_model_put(".");
     devices_model_put(pair);
@@ -53,7 +54,7 @@ void model_rate(uint16_t rate) {
 
 static int32_t shown(int64_t day) {
     if (day < 0) return 0;
-    return day > LAST_DAY ? LAST_DAY : (int32_t)day;
+    return day > LAST_DAY ? LAST_DAY : testfit_signed_i32(day);
 }
 
 void devices_model_date(int64_t day) {

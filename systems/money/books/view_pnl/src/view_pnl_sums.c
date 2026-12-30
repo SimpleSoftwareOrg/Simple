@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/euro/euro.h"
 #include "systems/money/books/view_pnl/src/view_pnl_glue.h"
 
@@ -96,7 +97,7 @@ static void view_pnl_add_money(const view_pnl_inputs *reads, int32_t month, view
     figures->other_taxes = view_pnl_negate(view_pnl_reason_money(reads, month, BOOKS_REASON_OTHER_TAX, 0));
     figures->vat_paid = view_pnl_reason_money(reads, month, BOOKS_REASON_VAT, 0);
     for (uint8_t kind = 0; kind < VIEW_PNL_UNDOCUMENTED_KINDS; kind++) {
-        int64_t held = view_pnl_reason_money(reads, month, BOOKS_REASON_UNDOCUMENTED, (uint8_t)(kind + BOOKS_UNDOCUMENTED_SHIFT_PAY));
+        int64_t held = view_pnl_reason_money(reads, month, BOOKS_REASON_UNDOCUMENTED, core_at_most_u8(kind + BOOKS_UNDOCUMENTED_SHIFT_PAY, UINT8_MAX));
         figures->undocumented[kind] = view_pnl_negate(held);
     }
 }

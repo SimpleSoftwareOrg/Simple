@@ -63,13 +63,19 @@ evhost_outlet exit_driver_outlet(void) {
     return (evhost_outlet){.context = NULL, .deliver = deliver};
 }
 
-uint32_t exit_deliveries_of(uint16_t system, uint64_t seq, bool *again_seen) {
+uint32_t exit_deliveries_of(uint16_t system, uint64_t seq) {
     uint32_t found = 0;
     for (uint32_t index = 0; index < exit_outlet.count && index < EXIT_DELIVERIES; index++) {
         const exit_delivery *seen = &exit_outlet.seen[index];
-        if (seen->system != system || seen->seq != seq) continue;
-        found++;
-        if (again_seen != NULL && seen->again) *again_seen = true;
+        if (seen->system == system && seen->seq == seq) found++;
     }
     return found;
+}
+
+bool exit_delivered_again(uint16_t system, uint64_t seq) {
+    for (uint32_t index = 0; index < exit_outlet.count && index < EXIT_DELIVERIES; index++) {
+        const exit_delivery *seen = &exit_outlet.seen[index];
+        if (seen->system == system && seen->seq == seq && seen->again) return true;
+    }
+    return false;
 }

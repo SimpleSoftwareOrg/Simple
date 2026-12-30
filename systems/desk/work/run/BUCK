@@ -35,6 +35,7 @@ c_library(
     name = "bench",
     srcs = ["tests/run_bench.c"],
     headers = ["tests/run_bench.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":run",
         "//lib/mod/clock/catalog:catalog",

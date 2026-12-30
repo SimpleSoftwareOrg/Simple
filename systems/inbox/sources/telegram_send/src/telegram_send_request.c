@@ -87,7 +87,7 @@ static void telegram_send_fill_tail(const telegram_send_req_work *work, unsigned
     place = telegram_send_put_bytes(place, telegram_send_host, sizeof telegram_send_host - 1U);
     place = telegram_send_put_bytes(place, work->path_room, core_buf_len(&work->path));
     place = telegram_send_put_bytes(place, telegram_send_type, sizeof telegram_send_type - 1U);
-    (void)telegram_send_put_bytes(place, work->body_room, core_buf_len(&work->body));
+    memcpy(place, work->body_room, core_buf_len(&work->body));
 }
 
 static void telegram_send_refuse_go(ev_out *out, uint64_t go_seq) {

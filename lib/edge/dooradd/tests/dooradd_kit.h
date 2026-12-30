@@ -55,7 +55,7 @@ __attribute__((warn_unused_result)) uint16_t dooradd_kit_begin_code(dooradd_kit_
 __attribute__((warn_unused_result)) uint16_t dooradd_kit_begin_link(dooradd_kit_world *world);
 __attribute__((warn_unused_result)) uint16_t dooradd_kit_invite(dooradd_kit_world *world, uint32_t person, const char *body);
 __attribute__((warn_unused_result)) dooradd_code_answer dooradd_kit_code(dooradd_kit_world *world, const char *rescue);
-__attribute__((warn_unused_result)) acts_open *dooradd_kit_yes(dooradd_kit_world *world);
+void dooradd_kit_yes(dooradd_kit_world *world);
 __attribute__((warn_unused_result)) passkeysim_code dooradd_kit_make(dooradd_kit_world *world, size_t phone, passkeysim_fault fault);
 __attribute__((warn_unused_result)) uint16_t dooradd_kit_finish(dooradd_kit_world *world, const char *name);
 void dooradd_kit_fold(dooradd_kit_world *world);

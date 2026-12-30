@@ -25,7 +25,7 @@ __attribute__((warn_unused_result)) const outcall_calls *outcall_read_calls(cons
 __attribute__((warn_unused_result)) bool outcall_emit_go(ev_out *out, const outcall_go *event);
 __attribute__((warn_unused_result)) bool outcall_emit_done(ev_out *out, const outcall_done *event);
 __attribute__((warn_unused_result)) bool outcall_send_go(ev_out *out, const outcall_go *event);
-__attribute__((warn_unused_result)) bool outcall_send_done(ev_out *out, const outcall_done *event);
+void outcall_send_done(ev_out *out, const outcall_done *event);
 
 void outcall_on_want(const ev_view *view, const ev_head *head, const outcall_want *event, ev_out *out);
 void outcall_on_result(const ev_view *view, const ev_head *head, const outcall_result *event, ev_out *out);

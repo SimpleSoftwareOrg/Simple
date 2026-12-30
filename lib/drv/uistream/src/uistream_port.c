@@ -43,9 +43,18 @@ void uistream_ask_screens(uistream *stream, uistream_ask *ask) {
     screens->ops->ask(screens->context, ask);
 }
 
+static evhost_input input_of(const uistream *stream, uint16_t kind, uint32_t len) {
+    return (evhost_input){.system = stream->config.kinds.system, .kind = kind, .len = len, .payload = stream->event};
+}
+
 drv_push_rc uistream_push(uistream *stream, uint16_t kind, uint32_t len) {
-    evhost_input input = {.system = stream->config.kinds.system, .kind = kind, .len = len, .payload = stream->event};
+    const evhost_input input = input_of(stream, kind, len);
     return drv_inlet_push(&stream->inlet, &input);
+}
+
+void uistream_give(uistream *stream, uint16_t kind, uint32_t len) {
+    const evhost_input input = input_of(stream, kind, len);
+    drv_inlet_give(&stream->inlet, &input);
 }
 
 static bool live_due(uistream *stream) {

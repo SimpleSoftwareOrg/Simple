@@ -99,7 +99,7 @@ The tables say in `fact` what each column means; what is not plain from there:
 - Pure text writers moved from `knowhow.ask` (`src/knowhow_columns_text.c`, `src/knowhow_columns_lines.c`): `put_name`, `put_head_line`, `put_tags_line`, `put_steps`, `put_steps_from`, `put_body_page`, `put_checked`, `put_own_read`, `put_snippet_line`, `put_search_head`, `put_positions`, `put_roles`, `put_list_line`, `put_list_more`, `put_version_line_item`, `put_link_line`, `put_restored_line`.
 - `knowhow_columns_tag_listed(tags, tag)` — matches a comma-separated tag ignoring ASCII case (`A` to `Z`). Bounded by `tags.len` (single linear pass, no backtracking).
 - `knowhow_columns_text_holds(text, body)` — validates strict UTF-8 without control characters (allowing newline and tab when `body` is true). Bounded by `text.len`.
-- `knowhow_columns_sort(order, count)` — iterative in-place heapsort over caller callbacks (`before`, `swap`) with no recursion or allocation; returns the number of comparisons. Bounded by at most `2 * count * log2(count)` comparisons (under 10,000 for 512 items).
+- `knowhow_columns_sort(order, count)` — iterative in-place heapsort over caller callbacks (`before`, `swap`) with no recursion or allocation; a caller that wants the number of comparisons counts in `before`. Bounded by at most `2 * count * log2(count)` comparisons (under 10,000 for 512 items).
 
 ## Files
 

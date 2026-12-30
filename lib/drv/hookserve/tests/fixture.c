@@ -9,6 +9,7 @@
 #include "lib/drv/hookserve/tests/fixture.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/sim/simrng/simrng.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     EVENT_FILES = 8,
@@ -228,8 +229,8 @@ bool hookserve_test_start(void) {
 }
 
 bool hookserve_test_restart(void) {
-    (void)simfs_revive(&fixture_event_fs);
-    (void)simfs_revive(&fixture_blob_fs);
+    testfit_sure(simfs_revive(&fixture_event_fs));
+    testfit_sure(simfs_revive(&fixture_blob_fs));
     return fixture_process_start();
 }
 

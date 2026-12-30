@@ -14,14 +14,14 @@ static uint8_t cut_of(pproc_stream_t stream) {
     return stream == PPROC_STDOUT ? PROC_CUT_STDOUT : PROC_CUT_STDERR;
 }
 
-static bool store_stream(procd *driver, procd_run *run, pproc_stream_t stream) {
+static void put_stream(procd *driver, procd_run *run, pproc_stream_t stream) {
     unsigned char hash[IO_HASH_BYTES];
     uint32_t len = run->out_used[stream];
-    if (len == 0u) return true;
+    if (len == 0u) return;
     blobs_put_request put = {.system = driver->config.kinds.system, .kind = driver->config.kinds.blob_stored,
                              .source = IO_SOURCE_DRIVER, .stream = run->run_id,
                              .bytes = buffer_of(driver, run, stream), .len = len};
-    if (!blobs_put(driver->config.store, &put, hash)) return false;
+    if (!blobs_put(driver->config.store, &put, hash)) return;
     proc_output_stored record = {.run_id = run->run_id, .index = run->chunks[stream], .length = len,
                                  .stream = stream == PPROC_STDOUT ? PROC_STREAM_STDOUT : PROC_STREAM_STDERR};
     memcpy(record.hash, hash, PROC_HASH_BYTES);
@@ -29,7 +29,11 @@ static bool store_stream(procd *driver, procd_run *run, pproc_stream_t stream) {
     run->chunks[stream]++;
     run->out_used[stream] = 0;
     run->since_ms[stream] = 0;
-    return true;
+}
+
+static bool store_stream(procd *driver, procd_run *run, pproc_stream_t stream) {
+    put_stream(driver, run, stream);
+    return run->out_used[stream] == 0u;
 }
 
 static bool room_for(procd *driver, procd_run *run, pproc_stream_t stream) {
@@ -56,7 +60,7 @@ void procd_read(procd *driver, procd_run *run, pproc_stream_t stream, uint64_t n
 
 static void due_stream(procd *driver, procd_run *run, pproc_stream_t stream, uint64_t now) {
     bool waiting = run->out_used[stream] > 0u && now - run->since_ms[stream] >= driver->config.flush_ms;
-    if (waiting) (void)store_stream(driver, run, stream);
+    if (waiting) put_stream(driver, run, stream);
 }
 
 void procd_due(procd *driver, procd_run *run, uint64_t now) {

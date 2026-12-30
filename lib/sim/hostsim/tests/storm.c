@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/sim/hostsim/tests/storm.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { TURNS_PER_SECOND = 8, TURNS_SPARE = 1000, BETWEEN_TICKS_MS = 500, SECOND_MS = 1000 };
 
@@ -72,7 +73,7 @@ static void post_calls(const storm_calls *calls) {
     if (calls == NULL) return;
     for (uint32_t index = 0; index < calls->count; index++) {
         uint64_t second = storm_log.seconds[0] + calls->first_s + calls->every_s * index;
-        (void)fix_call(mono_at(second * SECOND_MS + BETWEEN_TICKS_MS), calls->token);
+        testfit_sure(fix_call(mono_at(second * SECOND_MS + BETWEEN_TICKS_MS), calls->token) != 0);
     }
 }
 

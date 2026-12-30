@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/pos/view_products/src/view_products_glue.h"
 
 static const rows_fill_fn view_products_fills[POS_TOOL_GET_PRODUCT_CHANGE + 1][POS_OUTCOME_DROPPED + 1] = {
@@ -100,7 +101,7 @@ static view_products_subject view_products_subject_of(const ev_view *view, const
 
 void view_products_on_answered(const ev_view *view, const ev_head *head, const pos_answered_products *event, ev_out *out) {
     view_products_subject subject = view_products_subject_of(view, event, out);
-    view_products_plan plan = view_products_plan_for(&subject, (uint32_t)subject.text.len);
+    view_products_plan plan = view_products_plan_for(&subject, core_at_most_u32(subject.text.len, UINT32_MAX));
     rows_reply reply = {.fill = plan.fill, .subject = &subject, .is_error = plan.is_error,
                         .fill_data = plan.fill_data, .table = plan.table};
     call_reply fixed = {0};

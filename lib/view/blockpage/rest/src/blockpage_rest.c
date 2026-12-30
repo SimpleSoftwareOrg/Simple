@@ -20,7 +20,7 @@ void blockpage_rest_parts(core_buf_t *out) {
 
 uint64_t blockpage_rest_batch(const json_value_t *source_value, uint32_t asked) {
     int64_t wanted = SCREENDOC_ROWS_MAX;
-    if (source_value != NULL) (void)json_get_i64(json_obj_get(source_value, core_str_from_cstr("rows")), &wanted);
+    if (source_value != NULL && !json_get_i64(json_obj_get(source_value, core_str_from_cstr("rows")), &wanted)) wanted = SCREENDOC_ROWS_MAX;
     if (wanted < 1 || wanted > SCREENDOC_ROWS_MAX) wanted = SCREENDOC_ROWS_MAX;
     return asked > 0 && asked < (uint64_t)wanted ? asked : (uint64_t)wanted;
 }
@@ -67,8 +67,7 @@ static core_str_t blockpage_rest_last(core_buf_t *text, const json_value_t *row)
     core_str_t name = frame_key(row, "id");
     if (name.len > 0 || !json_get_i64(json_obj_get(row, core_str_from_cstr("id")), &number)) return name;
     core_buf_truncate(text, 0);
-    (void)json_write(text, json_obj_get(row, core_str_from_cstr("id")));
-    return core_buf_str(text);
+    return json_write(text, json_obj_get(row, core_str_from_cstr("id"))) ? core_buf_str(text) : name;
 }
 
 static uint64_t blockpage_rest_left(const screenframe_source *rows, uint32_t shown) {

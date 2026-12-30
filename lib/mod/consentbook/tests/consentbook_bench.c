@@ -1,3 +1,4 @@
+#include <stdlib.h>
 #include <string.h>
 
 #include "lib/fmt/sha256/sha256.h"
@@ -112,7 +113,7 @@ bool consentbook_bench_forget(const consentbook_person *person) {
 }
 
 void consentbook_bench_seal(consentbook_bench_sheet *sheet) {
-    (void)sha256_of(sheet->signs, sheet->length, sheet->digest);
+    if (!sha256_of(sheet->signs, sheet->length, sheet->digest)) abort();
 }
 
 void consentbook_bench_add_line(consentbook_bench_sheet *sheet, const char *language, char digit) {

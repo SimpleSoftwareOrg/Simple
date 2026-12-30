@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "lib/mod/signin/fetch/tests/signin_fetch_bench.h"
@@ -41,7 +42,7 @@ static void refuser_on_status(const ev_view *view, const ev_head *head, const un
     (void)view;
     (void)head;
     (void)payload;
-    if (refusing) (void)ev_reserve(out, REFUSER_SLOT_REQUEST, sizeof(outcall_request));
+    if (refusing && ev_reserve(out, REFUSER_SLOT_REQUEST, sizeof(outcall_request)) != NULL) abort();
 }
 
 static const ev_entry *const refuser_slots[] = {&signin_fetch_status_entry, &outcall_request_entry};

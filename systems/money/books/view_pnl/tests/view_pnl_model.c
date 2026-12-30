@@ -5,6 +5,7 @@
 
 #include "lib/fmt/euro/euro.h"
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 
 static char buffer[MODEL_TEXT_BYTES];
 
@@ -39,7 +40,7 @@ void model_put_cents(model_text *out, int64_t cents) {
     char shown[40];
     uint64_t magnitude = cents < 0 ? (uint64_t)0 - (uint64_t)cents : (uint64_t)cents;
     (void)snprintf(shown, sizeof shown, "%s%llu.%02u", cents < 0 ? "-" : "", (unsigned long long)(magnitude / 100u),
-                   (unsigned)(magnitude % 100u));
+                   testfit_u32(magnitude % 100u));
     view_pnl_model_put(out, shown);
 }
 
@@ -51,7 +52,7 @@ void view_pnl_model_put_number(model_text *out, uint64_t value) {
 
 void model_put_month(model_text *out, int64_t day) {
     char shown[16];
-    int32_t held = day < 0 ? 0 : (day > VIEW_PNL_LAST_DAY ? VIEW_PNL_LAST_DAY : (int32_t)day);
+    int32_t held = day < 0 ? 0 : (day > VIEW_PNL_LAST_DAY ? VIEW_PNL_LAST_DAY : testfit_signed_i32(day));
     size_t length = eutime_month_to_text(eutime_month_first(held), shown, sizeof shown);
     shown[length] = 0;
     view_pnl_model_put(out, shown);
@@ -68,7 +69,7 @@ uint8_t model_class_of(const model_state *state, const money_invoices_record *re
     uint8_t found;
     if (length == 0u) return BOOKS_CLASS_NONE;
     found = monthend_class_of(state->months, (core_str_t){record->eik, length});
-    return found > BOOKS_CLASS_MAX ? (uint8_t)BOOKS_CLASS_NONE : found;
+    return found > BOOKS_CLASS_MAX ? BOOKS_CLASS_NONE : found;
 }
 
 bool model_counted(const model_state *state, uint32_t invoice, int32_t month) {

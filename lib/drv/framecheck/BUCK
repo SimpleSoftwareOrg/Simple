@@ -45,6 +45,7 @@ c_library(
     headers = ["tests/kit.h"],
     deps = [
         "//lib/sim/simrng:simrng",
+        "//lib/sim/testfit:testfit",
     ],
     exported_deps = [
         ":framecheck",

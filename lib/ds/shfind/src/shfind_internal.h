@@ -108,6 +108,7 @@ __attribute__((warn_unused_result)) bool shfind_wanted_named(const shfind_run *r
 __attribute__((warn_unused_result)) bool shfind_wanted_below(const shfind_run *run, core_str_t name, bool folder);
 
 __attribute__((warn_unused_result)) core_str_t shfind_path(const shfind_spot *spot);
+void shfind_leave(shfind_spot *spot);
 __attribute__((warn_unused_result)) bool shfind_climb(shfind_spot *spot);
 __attribute__((warn_unused_result)) bool shfind_add(shfind_spot *spot, core_str_t part);
 __attribute__((warn_unused_result)) bool shfind_is_folder(const treerows_row *row);

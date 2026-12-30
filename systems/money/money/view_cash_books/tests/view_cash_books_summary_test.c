@@ -21,7 +21,7 @@ static bool till_entry(const char *date, uint8_t till, int32_t cents) {
 
 static void t_the_summary_compares_till_cash_with_the_receipts(ctest_t *test) {
     money_answered_cash_books answered = summary("2026-12-04", "2026-12-05");
-    CHECK(test, books_story(1));
+    CHECK(test, books_story(true));
     CHECK(test, books_says(&answered,
         "Cash ledger from 2026-12-04 to 2026-12-05 (2 nights). Amounts in EUR.\n"
         "Book balance before 2026-12-04: 1200.00; after 2026-12-05: 1849.30; change +649.30.\n"

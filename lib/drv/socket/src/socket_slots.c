@@ -70,7 +70,7 @@ uint64_t sock_due(const sock_connection *slot) {
 void sock_restart(sock *driver, uint64_t starts) {
     for (uint32_t index = 0; index < SOCK_CONNECTIONS; index++) {
         uint8_t state = sock_state(&driver->connections[index]);
-        if (state != SOCK_PHASE_FREE && state < SOCK_PHASE_NOTICE) (void)plis_close_conn(driver->config.listener, index);
+        if (state != SOCK_PHASE_FREE && state < SOCK_PHASE_NOTICE) plis_drop_conn(driver->config.listener, index);
     }
     memset(driver->connections, 0, sizeof driver->connections);
     memset(driver->held, 0, sizeof driver->held);

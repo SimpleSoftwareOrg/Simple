@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/view_lines/tests/view_lines_bench.h"
 #include "systems/money/books/view_lines/tests/view_lines_fuzz_seed.h"
 
@@ -22,11 +23,11 @@ uint8_t view_lines_fuzz_byte(fuzz_cursor *source) {
     source->state ^= source->state << 13;
     source->state ^= source->state >> 7;
     source->state ^= source->state << 17;
-    return (uint8_t)(source->state >> 24);
+    return (source->state >> 24) & UINT8_MAX;
 }
 
 uint32_t view_lines_fuzz_pick(fuzz_cursor *source, size_t count) {
-    return (uint32_t)(view_lines_fuzz_byte(source) % count);
+    return view_lines_fuzz_byte(source) % count;
 }
 
 uint32_t view_lines_fuzz_word(fuzz_cursor *source) {
@@ -48,12 +49,12 @@ static void seed_accounts(fuzz_cursor *source) {
     uint32_t count = view_lines_fuzz_byte(source) % 32u == 0 ? 16u : view_lines_fuzz_byte(source) % ACCOUNTS_MAX;
     char text[24];
     for (uint32_t slot = 0; slot < count; slot++) {
-        lines_account_seed seed = {.label = labels[view_lines_fuzz_pick(source, 7)], .kind = (uint8_t)view_lines_fuzz_pick(source, 6),
+        lines_account_seed seed = {.label = labels[view_lines_fuzz_pick(source, 7)], .kind = testfit_u8(view_lines_fuzz_pick(source, 6)),
                                    .currency = currencies[view_lines_fuzz_pick(source, 5)], .opened = days[view_lines_fuzz_pick(source, 3)],
                                    .closed = view_lines_fuzz_byte(source) % 6u == 0 ? days[3 + view_lines_fuzz_pick(source, 4)] : NULL};
         if (count > ACCOUNTS_MAX) {
             memcpy(text, "acc-", 4);
-            text[4] = (char)('a' + slot);
+            text[4] = testfit_ascii('a' + slot);
             text[5] = 0;
             seed.label = text;
         }
@@ -65,7 +66,7 @@ static void seed_accounts(fuzz_cursor *source) {
 static void seed_statements(fuzz_cursor *source) {
     uint32_t count = view_lines_fuzz_byte(source) % (STATEMENTS_MAX + 1u);
     for (uint32_t slot = 0; slot < count; slot++) {
-        lines_statement_seed seed = {.account = (uint8_t)(1u + view_lines_fuzz_pick(source, lines_book()->n_accounts + 1u)),
+        lines_statement_seed seed = {.account = testfit_u8(1u + view_lines_fuzz_pick(source, lines_book()->n_accounts + 1u)),
                                      .from = days[1 + view_lines_fuzz_pick(source, 3)], .until = days[3 + view_lines_fuzz_pick(source, 4)],
                                      .opening_cents = modest(source), .closing_cents = modest(source),
                                      .n_lines = view_lines_fuzz_byte(source) % 5u, .file = view_lines_fuzz_byte(source) % 3u};
@@ -80,18 +81,18 @@ static void seed_texts(fuzz_cursor *source, lines_line_seed *seed) {
 }
 
 static void seed_line(fuzz_cursor *source, uint32_t statements) {
-    lines_line_seed seed = {.statement = (uint16_t)(1u + view_lines_fuzz_pick(source, statements)),
+    lines_line_seed seed = {.statement = testfit_u16(1u + view_lines_fuzz_pick(source, statements)),
                             .booked = days[1 + view_lines_fuzz_pick(source, 6)],
                             .amount_cents = view_lines_fuzz_byte(source) % 6u == 0 ? view_lines_fuzz_wide(source) : modest(source),
-                            .seq = (uint16_t)view_lines_fuzz_pick(source, 6), .kind = (uint8_t)view_lines_fuzz_pick(source, 16)};
+                            .seq = testfit_u16(view_lines_fuzz_pick(source, 6)), .kind = testfit_u8(view_lines_fuzz_pick(source, 16))};
     uint32_t line;
     seed_texts(source, &seed);
     line = lines_line(&seed);
     if (line == 0u) return;
-    if (view_lines_fuzz_byte(source) % 6u == 0) lines_book()->lines[line - 1u].line.void_reason = (uint8_t)view_lines_fuzz_pick(source, 6);
+    if (view_lines_fuzz_byte(source) % 6u == 0) lines_book()->lines[line - 1u].line.void_reason = testfit_u8(view_lines_fuzz_pick(source, 6));
     if (view_lines_fuzz_byte(source) % 8u == 0) {
         lines_book()->lines[line - 1u].line.flags = BOOKS_LINE_AGGREGATE;
-        lines_book()->lines[line - 1u].line.rows = (uint16_t)view_lines_fuzz_word(source);
+        lines_book()->lines[line - 1u].line.rows = view_lines_fuzz_word(source) & UINT16_MAX;
         lines_book()->lines[line - 1u].line.value_day = view_lines_fuzz_byte(source) % 2u == 0 ? lines_day(days[2]) : 0;
     }
 }
@@ -106,14 +107,14 @@ void fuzz_seed_book(fuzz_cursor *source, uint32_t run) {
 }
 
 static lines_entry_seed entry_seed(fuzz_cursor *source) {
-    lines_entry_seed seed = {.night = days[1 + view_lines_fuzz_pick(source, 6)], .direction = (uint8_t)(1u + view_lines_fuzz_pick(source, 2)),
+    lines_entry_seed seed = {.night = days[1 + view_lines_fuzz_pick(source, 6)], .direction = testfit_u8(1u + view_lines_fuzz_pick(source, 2)),
                              .amount_cents = (int32_t)(view_lines_fuzz_word(source) % 200000u),
-                             .category = (uint8_t)(1u + view_lines_fuzz_pick(source, 3)),
+                             .category = testfit_u8(1u + view_lines_fuzz_pick(source, 3)),
                              .flags = view_lines_fuzz_byte(source) % 5u == 0 ? LEDGER_SHARED_FLAG_VOIDED : 0u,
                              .counterparty = names[view_lines_fuzz_pick(source, 5)]};
-    if (view_lines_fuzz_byte(source) % 8u == 0) seed.direction = (uint8_t)view_lines_fuzz_pick(source, 4);
+    if (view_lines_fuzz_byte(source) % 8u == 0) seed.direction = testfit_u8(view_lines_fuzz_pick(source, 4));
     if (view_lines_fuzz_byte(source) % 8u == 0) seed.amount_cents = (int32_t)view_lines_fuzz_word(source);
-    if (view_lines_fuzz_byte(source) % 8u == 0) seed.category = (uint8_t)view_lines_fuzz_pick(source, 14);
+    if (view_lines_fuzz_byte(source) % 8u == 0) seed.category = testfit_u8(view_lines_fuzz_pick(source, 14));
     if (strlen(seed.counterparty) > 32u) seed.counterparty = "Short";
     return seed;
 }
@@ -165,7 +166,7 @@ static uint8_t member_kind(fuzz_cursor *source) {
     uint8_t pick = view_lines_fuzz_byte(source) % 8u;
     if (pick < 3u) return BOOKS_MEMBER_LINE;
     if (pick < 5u) return BOOKS_MEMBER_CASH;
-    return pick < 7u ? BOOKS_MEMBER_REASON : (uint8_t)(1u + view_lines_fuzz_pick(source, 6));
+    return pick < 7u ? BOOKS_MEMBER_REASON : testfit_u8(1u + view_lines_fuzz_pick(source, 6));
 }
 
 static recon_member member_of(fuzz_cursor *source) {
@@ -177,7 +178,7 @@ static recon_member member_of(fuzz_cursor *source) {
         amount = lines_ledger()->entries[member.ref - 1u].amount_cents;
     }
     if (member.kind == BOOKS_MEMBER_REASON) {
-        member.reason = view_lines_fuzz_byte(source) % 2u == 0 ? BOOKS_REASON_OWN_TRANSFER : (uint8_t)(1u + view_lines_fuzz_pick(source, 8));
+        member.reason = view_lines_fuzz_byte(source) % 2u == 0 ? BOOKS_REASON_OWN_TRANSFER : testfit_u8(1u + view_lines_fuzz_pick(source, 8));
         amount = view_lines_fuzz_byte(source) % 8u == 0 ? view_lines_fuzz_wide(source) : (int64_t)view_lines_fuzz_pick(source, 5) * 100 - 200;
     }
     member.amount_cents = amount;
@@ -191,7 +192,7 @@ void fuzz_seed_matches(fuzz_cursor *source) {
         uint32_t members = 1u + view_lines_fuzz_byte(source) % 4u;
         recon_match *held = &matches->matches[matches->n_matches++];
         memset(held, 0, sizeof *held);
-        held->flags = (uint16_t)((view_lines_fuzz_byte(source) % 4u != 0 ? RECON_MATCH_BALANCED : 0u) | (view_lines_fuzz_byte(source) % 8u == 0
+        held->flags = ((view_lines_fuzz_byte(source) % 4u != 0 ? RECON_MATCH_BALANCED : 0u) | (view_lines_fuzz_byte(source) % 8u == 0
                 ? RECON_MATCH_DISSOLVED : 0u));
         held->month_day = lines_day(days[1 + view_lines_fuzz_pick(source, 3)]);
         for (uint32_t place = 0; place < members; place++) {
@@ -212,7 +213,7 @@ static void poke_statement(fuzz_cursor *source, uint8_t pick) {
 static void poke_account(fuzz_cursor *source, uint8_t pick) {
     bankbook_book *book = lines_book();
     uint32_t accounts = book->n_accounts < 16u ? book->n_accounts : 16u;
-    if (pick == 6u && accounts > 0u) book->accounts[view_lines_fuzz_pick(source, accounts)].label_len = (uint8_t)view_lines_fuzz_pick(source, 64);
+    if (pick == 6u && accounts > 0u) book->accounts[view_lines_fuzz_pick(source, accounts)].label_len = testfit_u8(view_lines_fuzz_pick(source, 64));
     if (pick == 7u && view_lines_fuzz_byte(source) % 4u == 0) book->n_accounts = view_lines_fuzz_word(source);
 }
 

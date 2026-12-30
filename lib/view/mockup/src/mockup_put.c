@@ -93,8 +93,7 @@ static bool put_member(mockup_work *work, core_str_t key, const json_value_t *va
     if (mockup_is(key, "@call")) return put_scalar(work, value);
     if (mockup_is(key, "args") && json_type(value) == JSON_OBJECT) return put_arguments(work, value);
     if (mockup_is(key, "catalogId") && !put_is_open(value)) {
-        core_str_t name = {0};
-        (void)json_get_str(value, &name);
+        core_str_t name = mockup_text(value);
         return mockup_known_catalog(name) ? put_scalar(work, value) : mockup_refuse(work, name, "is not a known catalog");
     }
     return mockup_refuse(work, key, "is not known in a call");
@@ -135,14 +134,12 @@ static bool put_step(mockup_work *work) {
 }
 
 static bool put_is_pattern(const json_value_t *value) {
-    core_str_t text = {0};
-    (void)json_get_str(value, &text);
+    core_str_t text = mockup_text(value);
     return text.len <= PUT_PATTERN_MAX && core_str_starts_with(text, mockup_str("pattern:"));
 }
 
 static bool put_allowed(mockup_work *work, core_str_t key, const json_value_t *value) {
-    core_str_t text = {0};
-    (void)json_get_str(value, &text);
+    core_str_t text = mockup_text(value);
     if ((mockup_is(key, "url") || mockup_is(key, "posterUrl")) && !put_is_pattern(value)) {
         return mockup_refuse(work, key, "must be written out as pattern:NAME, nothing is loaded from outside");
     }

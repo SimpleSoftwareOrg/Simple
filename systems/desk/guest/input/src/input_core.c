@@ -2,9 +2,9 @@
 
 #include "systems/desk/guest/input/src/input_glue.h"
 
-static bool input_emit_refused(ev_out *out, uint16_t reason, uint16_t detail) {
+static void input_emit_refused(ev_out *out, uint16_t reason, uint16_t detail) {
     guest_input_refused event = {.reason = reason, .detail = detail};
-    return input_emit_guest_input_refused(out, &event);
+    input_emit_guest_input_refused(out, &event);
 }
 
 uint64_t input_effective_next_req(const input_state *state) {
@@ -46,7 +46,7 @@ void input_on_move_wanted(const ev_view *view, const ev_head *head, const guest_
     if (state == NULL) return;
     problem = input_move_problem(state, head, event);
     if (problem.reason != 0) {
-        (void)input_emit_refused(out, problem.reason, problem.detail);
+        input_emit_refused(out, problem.reason, problem.detail);
         return;
     }
     plan = (input_click_plan){.target_x = event->pos_x, .target_y = event->pos_y};
@@ -61,7 +61,7 @@ void input_on_click_wanted(const ev_view *view, const ev_head *head, const guest
     if (state == NULL) return;
     problem = input_click_problem(state, head, event);
     if (problem.reason != 0) {
-        (void)input_emit_refused(out, problem.reason, problem.detail);
+        input_emit_refused(out, problem.reason, problem.detail);
         return;
     }
     plan = (input_click_plan){.target_x = event->pos_x, .target_y = event->pos_y, .button = event->button};
@@ -84,12 +84,12 @@ void input_on_type_wanted(const ev_view *view, const ev_head *head, const guest_
     input_problem problem;
     if (state == NULL) return;
     if (event->text_bytes != tail_bytes) {
-        (void)input_emit_refused(out, GUEST_REFUSE_BAD_TEXT, event->text_bytes);
+        input_emit_refused(out, GUEST_REFUSE_BAD_TEXT, event->text_bytes);
         return;
     }
     problem = input_type_problem(state, head, tail, tail_bytes);
     if (problem.reason != 0) {
-        (void)input_emit_refused(out, problem.reason, problem.detail);
+        input_emit_refused(out, problem.reason, problem.detail);
         return;
     }
     input_emit_first_type_char(state, tail, tail_bytes, out);
@@ -121,7 +121,7 @@ void input_on_blob_type_wanted(const ev_view *view, const ev_head *head, const g
     if (state == NULL) return;
     problem = input_blob_type_problem(state, head, event);
     if (problem.reason != 0) {
-        (void)input_emit_refused(out, problem.reason, problem.detail);
+        input_emit_refused(out, problem.reason, problem.detail);
         return;
     }
     slice = (input_blob_slice){event->blob_hash, event->offset, event->length, 0u};
@@ -136,7 +136,7 @@ void input_on_key_wanted(const ev_view *view, const ev_head *head, const guest_i
     if (state == NULL) return;
     problem = input_key_problem(state, head, event);
     if (problem.reason != 0) {
-        (void)input_emit_refused(out, problem.reason, problem.detail);
+        input_emit_refused(out, problem.reason, problem.detail);
         return;
     }
     input_fill_key_chord(event, queue, &queue_len);
@@ -186,7 +186,7 @@ void input_on_failed(const ev_view *view, const ev_head *head, const guest_input
     (void)head;
     if (state == NULL || state->active_kind == INPUT_ACTIVE_IDLE) return;
     if (event->request_id != state->last_request_id) return;
-    (void)input_emit_refused(out, GUEST_REFUSE_DRIVER, detail);
+    input_emit_refused(out, GUEST_REFUSE_DRIVER, detail);
 }
 
 void input_on_run_started(const ev_view *view, const ev_head *head, const guest_input_run_started *event,
@@ -196,7 +196,7 @@ void input_on_run_started(const ev_view *view, const ev_head *head, const guest_
     (void)event;
     if (state == NULL) return;
     problem = input_run_problem(state, head);
-    if (problem.reason != 0) (void)input_emit_refused(out, problem.reason, problem.detail);
+    if (problem.reason != 0) input_emit_refused(out, problem.reason, problem.detail);
 }
 
 static void input_load_type_char(input_state *state) {

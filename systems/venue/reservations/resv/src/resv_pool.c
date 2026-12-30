@@ -24,7 +24,7 @@ size_t resv_pool_before(const resv_book *book, uint32_t offset, uint8_t field) {
 }
 
 uint32_t resv_blob_size(const resv_book *book, uint32_t offset) {
-    return (uint32_t)(RESV_BLOB_HEADER + resv_pool_before(book, offset, RESERVATIONS_FIELD_REASON + 1));
+    return core_at_most_u32(RESV_BLOB_HEADER + resv_pool_before(book, offset, RESERVATIONS_FIELD_REASON + 1), UINT32_MAX);
 }
 
 uint32_t resv_blob_at(const resv_book *book, const uint8_t *owner, uint8_t kind) {

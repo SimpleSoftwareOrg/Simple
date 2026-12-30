@@ -14,7 +14,7 @@ void landmark_check_evt_on_playbook(landmark_check_state *state, const ev_head *
     (void)head;
     if (scan.valid == 0u) return;
     action = landmark_check_playbook_action(state, event, &scan);
-    (void)landmark_check_playbook_insert(state, event, &scan);
+    landmark_check_playbook_insert(state, event, &scan);
     if (action == LANDMARK_CHECK_PLAYBOOK_FRAME) {
         state->phase = LANDMARK_CHECK_PHASE_FRAME;
         state->verify_wait_ticks = 0u;

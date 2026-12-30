@@ -24,6 +24,7 @@ c_library(
         ":tailcopy",
         "//lib/sim/simfs:simfs",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
 )
 
 _DEPS = [

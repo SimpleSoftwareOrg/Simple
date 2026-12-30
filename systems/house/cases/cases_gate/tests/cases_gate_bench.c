@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/house/cases/cases_gate/tests/cases_gate_bench.h"
 
 #include <string.h>
@@ -66,7 +67,7 @@ static void person(uint32_t number) {
     memcpy(sent, &added, sizeof added);
     sent[sizeof added] = 'p';
     memcpy(sent + sizeof added + 1u, gate_emails[number], length);
-    (void)gate_fold(HOUSE_FOREIGN_PEOPLE_ADDED, sent, sizeof added + 1u + length);
+    testfit_sure(gate_fold(HOUSE_FOREIGN_PEOPLE_ADDED, sent, sizeof added + 1u + length) == EVTEST_OK);
 }
 
 static void open_case(uint32_t case_id) {
@@ -74,7 +75,7 @@ static void open_case(uint32_t case_id) {
                             .place = CASES_PLACE_INSIDE, .reason = CASES_REASON_LEGAL_EVIDENCE, .title_bytes = 1};
     memcpy(sent, &event, sizeof event);
     sent[sizeof event] = 't';
-    (void)gate_fold(CASES_CASE_SET, sent, sizeof event + 1u);
+    testfit_sure(gate_fold(CASES_CASE_SET, sent, sizeof event + 1u) == EVTEST_OK);
 }
 
 static void seed(void) {
@@ -84,9 +85,9 @@ static void seed(void) {
     for (uint32_t number = GATE_OWNER; number <= GATE_TWIN_TOO; number++) person(number);
     memcpy(sent, &seeded, sizeof seeded);
     memcpy(sent + sizeof seeded, gate_emails[GATE_OWNER], EMAIL_OWNER_BYTES);
-    (void)gate_fold(HOUSE_FOREIGN_PEOPLE_OWNERS_SEEDED, sent, sizeof seeded + EMAIL_OWNER_BYTES);
-    (void)gate_fold(HOUSE_FOREIGN_PEOPLE_REMOVED, &removed, sizeof removed);
-    (void)gate_fold(EV_KIND_STARTED, &started, sizeof started);
+    testfit_sure(gate_fold(HOUSE_FOREIGN_PEOPLE_OWNERS_SEEDED, sent, sizeof seeded + EMAIL_OWNER_BYTES) == EVTEST_OK);
+    testfit_sure(gate_fold(HOUSE_FOREIGN_PEOPLE_REMOVED, &removed, sizeof removed) == EVTEST_OK);
+    testfit_sure(gate_fold(EV_KIND_STARTED, &started, sizeof started) == EVTEST_OK);
     open_case(GATE_CASE);
     open_case(GATE_OTHER_CASE);
     gate_grant(GATE_CASE, GATE_STAFF, CASES_LEVEL_CONTRIBUTE, 0);
@@ -123,7 +124,7 @@ void gate_erase(uint32_t case_id) {
 static void deliver(uint16_t kind, uint32_t bytes) {
     evtest_event event = {.kind = kind, .len = bytes, .payload = sent, .time_us = now_us, .stored = true};
     taken_bytes = bytes;
-    (void)evtest_kit_step(&kit, &event);
+    testfit_sure(evtest_kit_step(&kit, &event) == EVTEST_OK);
 }
 
 void gate_deliver(uint16_t kind, const void *fixed, uint32_t bytes) {

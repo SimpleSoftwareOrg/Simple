@@ -69,7 +69,7 @@ static void climb_behind(shfind_run *run) {
         walk->links--;
         return;
     }
-    (void)shfind_climb(&walk->spot);
+    shfind_leave(&walk->spot);
 }
 
 static bool list_on(shfind_run *run) {
@@ -114,7 +114,7 @@ static bool goes_round(const shfind_walk *walk, core_str_t folder) {
 static bool enter_link(shfind_run *run) {
     shfind_walk *walk = &run->walk;
     core_str_t folder = shfind_path(&walk->target);
-    (void)shfind_climb(&walk->spot);
+    shfind_leave(&walk->spot);
     if (walk->links == SHFIND_LINKS || goes_round(walk, folder)) return false;
     shfind_link *link = &walk->link[walk->links];
     memcpy(link->path, walk->spot.path, walk->spot.length);

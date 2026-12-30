@@ -16,10 +16,13 @@ static doortalk_field *field_named(const doortalk_fields *fields, core_str_t nam
     return NULL;
 }
 
+static jpull_kind_t kind_of(const doortalk_field *field) {
+    return field->number ? JP_NUMBER : JP_STRING;
+}
+
 static bool value_kept(doortalk_field *field, const jpull_tok_t *token, doortalk_work *work, size_t *used) {
-    jpull_kind_t wanted = field->number ? JP_NUMBER : JP_STRING;
     char *place = work->values + *used;
-    if (token->kind != wanted || token->text.len > sizeof work->values - *used) {
+    if (token->text.len > sizeof work->values - *used) {
         return false;
     }
     if (token->text.len > 0) {
@@ -37,8 +40,7 @@ static bool fields_read(jpull_t *parser, const doortalk_fields *fields, doortalk
     jpull_kind_t kind = jpull_next(parser, &token);
     while (kind == JP_KEY) {
         doortalk_field *field = field_named(fields, token.text);
-        (void)jpull_next(parser, &token);
-        if (field == NULL || !value_kept(field, &token, work, &used)) {
+        if (field == NULL || jpull_next(parser, &token) != kind_of(field) || !value_kept(field, &token, work, &used)) {
             return false;
         }
         kind = jpull_next(parser, &token);

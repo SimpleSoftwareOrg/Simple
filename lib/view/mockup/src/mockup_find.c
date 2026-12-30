@@ -10,10 +10,13 @@ bool mockup_is(core_str_t text, const char *other) {
     return core_str_eq(text, mockup_str(other));
 }
 
-core_str_t mockup_member(const json_value_t *object, const char *key) {
+core_str_t mockup_text(const json_value_t *value) {
     core_str_t text = {0};
-    (void)json_get_str(json_obj_get(object, mockup_str(key)), &text);
-    return text;
+    return json_get_str(value, &text) ? text : (core_str_t){0};
+}
+
+core_str_t mockup_member(const json_value_t *object, const char *key) {
+    return mockup_text(json_obj_get(object, mockup_str(key)));
 }
 
 static bool find_is_letter(char sign) {

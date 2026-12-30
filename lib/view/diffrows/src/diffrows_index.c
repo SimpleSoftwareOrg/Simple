@@ -6,7 +6,7 @@
 #include "lib/view/diffrows/diffrows.h"
 #include "lib/view/diffrows/src/diffrows_internal.h"
 
-diffrows_span *diffrows_add_span(diffrows_reader *reader, diffrows_kind kind, const diffrows_cursor *cursor) {
+void diffrows_put_span(diffrows_reader *reader, diffrows_kind kind, const diffrows_cursor *cursor) {
     diffrows *rows = reader->rows;
     diffrows_span *span;
     if (rows->span_count < DIFFROWS_SPANS) rows->span_count++;
@@ -14,7 +14,11 @@ diffrows_span *diffrows_add_span(diffrows_reader *reader, diffrows_kind kind, co
     *span = (diffrows_span){.place = cursor->place, .old_number = cursor->old_number, .new_number = cursor->new_number};
     span->file = rows->file_count - 1u;
     span->kind = kind;
-    return span;
+}
+
+diffrows_span *diffrows_add_span(diffrows_reader *reader, diffrows_kind kind, const diffrows_cursor *cursor) {
+    diffrows_put_span(reader, kind, cursor);
+    return &reader->rows->spans[reader->rows->span_count - 1u];
 }
 
 static uint32_t rows_of(const diffrows_span *span) {

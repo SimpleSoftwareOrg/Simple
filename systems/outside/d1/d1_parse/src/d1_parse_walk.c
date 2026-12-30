@@ -207,13 +207,13 @@ static void on_token(d1_parse_walker *walker, const jpull_tok_t *tok) {
     }
 }
 
-static int halted(const d1_parse_walker *walker) {
+static d1_parse_walked halted(const d1_parse_walker *walker) {
     if (walker->slice.paused) return D1_PARSE_PAUSED;
     if (walker->slice.misplaced) return D1_PARSE_BROKEN;
     return walker->envelope.stopped ? D1_PARSE_STOPPED : D1_PARSE_COMPLETE;
 }
 
-int d1_parse_walk_run(d1_parse_walker *walker, core_str_t body) {
+d1_parse_walked d1_parse_walk_run(d1_parse_walker *walker, core_str_t body) {
     jpull_limits_t limits = {.max_depth = D1_PARSE_DEPTH, .max_string = SIZE_MAX, .skip_overlong = true};
     jpull_tok_t tok;
     if (!jpull_init(&walker->parser, walker->token, sizeof walker->token, &limits) ||

@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "lib/view/shell/tests/shell_kit.h"
 
 #include <string.h>
@@ -55,14 +56,14 @@ shell_kit *shell_kit_begin(void) {
     memset(&kit, 0, sizeof kit);
     for (uint32_t index = 0; index < 2; index++) {
         a2ui_view_mem_t memory = {kit_storages[index].comps, kit_storages[index].props, kit_storages[index].data, kit_storages[index].text};
-        (void)a2ui_view_init(&kit_surfaces[index], &caps, &memory);
+        testfit_sure(a2ui_view_init(&kit_surfaces[index], &caps, &memory) == A2UI_VIEW_OK);
     }
     kit.standards[0] = (shell_standard){.key = kit_str("runs"), .name = kit_str("Runs"), .layout = kit_str("tabs(runs,cost)")};
     kit.standards[1] = (shell_standard){.key = kit_str("money"), .name = kit_str("Money"), .layout = kit_str("tabs(cost)")};
     kit.standard_count = 2;
     kit_shown = false;
     kit_page();
-    (void)shell_begin(&kit.screens, &(shell_standards){.rows = kit.standards, .count = 2}, &kit_room);
+    testfit_sure(shell_begin(&kit.screens, &(shell_standards){.rows = kit.standards, .count = 2}, &kit_room));
     return &kit;
 }
 

@@ -93,7 +93,7 @@ static void fold_body(model_state *model, model_request *entry, const feedback_e
         entry->missing |= 2u;
         return;
     }
-    entry->missing &= (uint8_t)~2u;
+    entry->missing &= ~2u;
     if (!model_fits(model->body_used, entry->body_len, added, REQUESTS_BODY_POOL_BYTES)) {
         added = 0;
         entry->missing |= 2u;

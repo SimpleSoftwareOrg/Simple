@@ -1,5 +1,7 @@
 #include "systems/money/shared/money_ledger_shared/src/money_ledger_shared_part.h"
 
+#include "lib/base/core/narrow.h"
+
 const int32_t money_ledger_shared_denomination_cents[LEDGER_SHARED_DENOMINATIONS] = {
     50000, 20000, 10000, 5000, 2000, 1000, 500, 200, 100,
 };
@@ -51,7 +53,7 @@ static bool value_of(const char *const *names, size_t count, core_str_t name, ui
     if (value == NULL || name.ptr == NULL || name.len == 0) return false;
     for (size_t slot = 1; slot < count; slot++) {
         if (core_str_eq(name, core_str_from_cstr(names[slot]))) {
-            *value = (uint8_t)slot;
+            *value = core_at_most_u8(slot, UINT8_MAX);
             return true;
         }
     }
