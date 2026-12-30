@@ -48,6 +48,8 @@ case "$step:$command" in
   # the last result is another commit's, which has the same club.so, and a minute later the one of this commit
   same:status) printf 'result=status sha=x commit=- active=active held=no pair=on\nlast: result=deployed sha=%s commit=%s live=x reason=ok watch=ok pulls=ok\n' "$APP" "$LATER" ;;
   mine:status) printf 'result=status sha=x commit=- active=active held=no pair=on\nlast: result=rolled_back sha=%s commit=%s live=x reason=watch:x old_health=ok old_watch=ok pulls=ok\n' "$APP" "$COMMIT" ;;
+  # the machine was started again meanwhile: the recovery names no commit
+  dead:status) printf 'result=status sha=x commit=- active=inactive held=no pair=on\nlast: result=rolled_back sha=%s live=x reason=interrupted_by_reboot swapped=yes old_health=failed:service_inactive pulls=unchecked\n' "$APP" ;;
   nobody:pair*) cat > /dev/null; echo "result=superseded sha=$APP commit=$COMMIT live=$SHA reason=newer_commit superseded_by=- log=/x" ;;
   later:status) printf 'result=status sha=x commit=%s prev=x active=active held=no pair=on\nlast: result=deployed sha=%064d reason=ok\n' "$LATER" 0 ;;
   *-up:deploy* | *-up:pair*) cat > "$WORK/stdin"; echo "$command" > "$WORK/command"
@@ -263,6 +265,8 @@ OPEN_ISSUE=91 try "a newer pair took its place, and the VM cannot name it" yes "
 [ ! -s "$work/closed" ] && grep -q "superseded on the VM by one it does not name" "$work/summary" || { bad=1; echo "deploy-test: a pair that was replaced by one without a name closes an issue, or the summary does not say it"; }
 OPEN_ISSUE=91 try "the connection breaks, and another commit with the same club.so ends first" yes "on cut same same mine" "1, 1, 1, 0"
 [ ! -s "$work/closed" ] && grep -q "result=rolled_back" "$work/summary" || { bad=1; echo "deploy-test: the result of another commit is taken for this one's"; }
+try "the connection breaks, and the recovery after a reboot names no commit" yes "on cut dead" "1, 1, 1, 0"
+grep -q 'label deploy:urgent ' "$work/issues" && [ "$(slept)" = 30 ] || { bad=1; echo "deploy-test: a club that is down after a reboot is not urgent at the first look"; }
 
 # the files are signed by another job of the same run: fetched only for a VM that takes the pair, and waited for only then
 mv "$work/clubd/app" "$work/signed"
@@ -280,11 +284,15 @@ missing() { # missing NAME JOBS SECONDS
   [ "$(slept)" = "$3" ] || { bad=1; echo "deploy-test: $1: waited $(slept) s, not $3"; }
   [ ! -e "$work/clubd/app" ] || { bad=1; echo "deploy-test: $1: half of the files are left"; }
 }
-missing "the signing failed" "in_progress completed" 15
+missing "the signing failed" "in_progress completed" 45
+fetched "one download fails after the signing" "completed completed there" 30
+rm -rf "$work/clubd/app"
 missing "no such job in this run" "none" 60
 APP_SECONDS=0 missing "the signing takes too long" "in_progress" 0
 JOBS=in_progress as_ever "the files are not signed yet, a VM that does not take the pair" "up"
 [ "$(slept)" = 0 ] && [ ! -e "$work/looked" ] || { bad=1; echo "deploy-test: a VM that takes clubd alone waits for the pair"; }
+HEAD_AFTER="$later" JOBS=in_progress try "main has a later commit while the signing goes on" yes "on-up" "0, 0, 0, 0"
+[ "$(slept)" = 135 ] || { bad=1; echo "deploy-test: an outdated deploy waited $(slept) s for the signing, not 135"; }
 HEAD_AFTER="$later" JOBS=there try "main has a later commit when the files are there" yes "on-up" "0, 0, 0, 0"
 rm -rf "$work/clubd/app"; mv "$work/signed" "$work/clubd/app"
 

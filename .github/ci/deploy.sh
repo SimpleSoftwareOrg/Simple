@@ -176,18 +176,20 @@ attested() {
 }
 
 # fetch_app: the artifact club-app-main of this run into DIR/app. While the job of that name may still upload it: a look every 15 s, for at most
-# APP_SECONDS. 1: there is none, the job is over, or not part of this run a minute from now.
+# APP_SECONDS, and every tenth look whether main has a later commit, which deploys instead. 1: there is none: at three looks after the end of the job, or
+# the job is not part of this run a minute from now.
 fetch_app() {
-  local start=$SECONDS looks=0 state
+  local start=$SECONDS looks=0 over=0 state head
   while :; do
     state="$(gh api --paginate "repos/$repo/actions/runs/${GITHUB_RUN_ID:-0}/jobs?per_page=100" \
       --jq '.jobs[] | select(.name == "club-app-main") | .status' 2> /dev/null)" || state=unread
     if gh run download "${GITHUB_RUN_ID:-0}" -R "$repo" -n club-app-main -D "$dir/app" > /dev/null 2>&1; then return 0; fi
     rm -rf "${dir:?}/app"
     looks=$((looks + 1))
-    case "$state" in completed) return 1 ;; '') [ "$looks" -lt 5 ] || return 1 ;; esac
+    case "$state" in completed) over=$((over + 1)); [ "$over" -lt 3 ] || return 1 ;; '') [ "$looks" -lt 5 ] || return 1 ;; esac
     [ $((SECONDS - start)) -lt "${APP_SECONDS:-900}" ] || return 1
     [ "$looks" != 1 ] || echo "deploy: waiting for this run's signed club_host and club.so (job club-app-main), at most ${APP_SECONDS:-900} s"
+    if [ $((looks % 10)) = 0 ] && head="$(later_on_main)"; then superseded "$head"; fi
     sleep 15
   done
 }
@@ -298,14 +300,16 @@ if [ -n "$live_commit" ] && [ "$live_commit" != "$commit" ] &&
   exit 0
 fi
 
-# wait_result: follows `status` until the VM's last result is a new one for this sha and this commit (another commit may have the same file); prints it.
+# wait_result: follows `status` until the VM's last result is a new one for this sha and this commit (another commit may have the same file); prints it. A
+# recovery after a reboot or a killed run may name no commit: that counts for this one, since the club may be down.
 wait_result() {
   local start=$SECONDS last live
   while [ $((SECONDS - start)) -lt "$poll_seconds" ]; do
     sleep 30
     status "$work/poll" || continue
     last="$(sed -n 's/^last: //p' "$work/poll")"
-    if [ -n "$last" ] && [ "$last" != "$last_before" ] && [[ "$last" == *" sha=$sha "* && "$last" == *" commit=$commit "* ]]; then
+    if [ -n "$last" ] && [ "$last" != "$last_before" ] && 
+      [[ "$last" == *" sha=$sha "* && ( "$last" == *" commit=$commit "* || "$last" != *" commit="* ) ]]; then
       public < "$work/poll" >&2
       printf '%s\n' "$last"
       return 0
