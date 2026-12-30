@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/shline/src/shline_internal.h"
 
 enum { SHLINE_NODES_WITH_MARK = 2, SHLINE_STANDARD_OUTPUT = 1, SHLINE_STANDARD_ERROR = 2 };
@@ -56,7 +57,7 @@ static bool shline_mark(shline_reader *reader, uint16_t node) {
     if (!shline_file(reader, SHLINE_MARK)) {
         return false;
     }
-    mark = shline_text(line, (node + 1u) & UINT16_MAX);
+    mark = shline_text(line, core_at_most_u16(node + 1u, SHLINE_NODES));
     if (line->count != node + SHLINE_NODES_WITH_MARK || here[1].kind != SHLINE_TEXT || (mark.len > 0u && memchr(mark.ptr, '\n', mark.len) != NULL)) {
         return shline_refuse(reader, reader->word);
     }
@@ -133,7 +134,7 @@ bool shline_redirect(shline_reader *reader) {
     if (!shline_add(reader, SHLINE_REDIRECT, &node)) {
         return false;
     }
-    reader->line->nodes[node].place = place & UINT32_MAX;
+    reader->line->nodes[node].place = core_at_most_u32(place, SHLINE_BYTES);
     if (sign == '<') {
         return shline_input(reader, node);
     }

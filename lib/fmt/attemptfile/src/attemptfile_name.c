@@ -2,6 +2,7 @@
 #include <stdint.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/parse.h"
 #include "lib/fmt/attemptfile/src/attemptfile_rules.h"
 
@@ -42,6 +43,14 @@ static bool attemptfile_take_parts(core_str_t *rest, uint64_t parts[ATTEMPTFILE_
     return true;
 }
 
+static bool attemptfile_set_key(const uint64_t parts[ATTEMPTFILE_PARTS], attemptfile_key *key) {
+    uint32_t cluster = 0;
+    uint32_t epoch = 0;
+    if (!core_narrow_u32(parts[ATTEMPTFILE_CLUSTER], &cluster) || !core_narrow_u32(parts[ATTEMPTFILE_EPOCH], &epoch)) return false;
+    *key = (attemptfile_key){parts[ATTEMPTFILE_SEQ], cluster, epoch};
+    return true;
+}
+
 bool attemptfile_name_read(core_str_t name, attemptfile_key *key, attemptfile_kind *kind) {
     uint64_t parts[ATTEMPTFILE_PARTS] = {0};
     core_str_t rest;
@@ -52,9 +61,8 @@ bool attemptfile_name_read(core_str_t name, attemptfile_key *key, attemptfile_ki
     }
     for (attemptfile_kind ending = ATTEMPTFILE_SPEC; ending <= ATTEMPTFILE_END; ending++) {
         if (core_str_eq(rest, core_str_from_cstr(attemptfile_endings[ending]))) {
-            *key = (attemptfile_key){parts[ATTEMPTFILE_SEQ], parts[ATTEMPTFILE_CLUSTER] & UINT32_MAX, parts[ATTEMPTFILE_EPOCH] & UINT32_MAX};
             *kind = ending;
-            return true;
+            return attemptfile_set_key(parts, key);
         }
     }
     return false;

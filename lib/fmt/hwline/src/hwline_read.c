@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/parse.h"
 #include "lib/fmt/hwline/src/hwline_names.h"
 
@@ -28,8 +29,7 @@ static bool hwline_take_u32(core_str_t *rest, uint32_t *into) {
     if (!hwline_take_field(rest, &field) || !hwline_parse_number(field, UINT32_MAX, &number)) {
         return false;
     }
-    *into = number & UINT32_MAX;
-    return true;
+    return core_narrow_u32(number, into);
 }
 
 static bool hwline_take_time(core_str_t *rest, int64_t *into) {
@@ -58,11 +58,12 @@ static bool hwline_take_fold(core_str_t *rest, hwline_fold *into) {
 
 static bool hwline_take_machine(core_str_t *rest, hwline *line) {
     core_str_t field;
-    if (!hwline_take_field(rest, &field) || !hwline_label_valid(field.ptr, field.len)) {
+    uint8_t name_len = 0;
+    if (!hwline_take_field(rest, &field) || !hwline_label_valid(field.ptr, field.len) || !core_narrow_u8(field.len, &name_len)) {
         return false;
     }
     memcpy(line->machine, field.ptr, field.len);
-    line->machine_len = field.len & UINT8_MAX;
+    line->machine_len = name_len;
     return true;
 }
 

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/cardform/src/cardform_internal.h"
 #include "lib/fmt/jutf8/jutf8.h"
 
@@ -9,7 +10,7 @@ static const char first_line[] = "answer 1";
 static const char card_mark[] = "card ";
 
 bool cardform_refuse(const cardform_scan *scan, cardform_reason reason, size_t place, const char *expected) {
-    uint32_t before = place & UINT32_MAX;
+    uint32_t before = core_at_most_u32(place, CARDFORM_BYTES);
     *scan->why = (cardform_refusal){reason, scan->number, before + 1u, expected};
     return false;
 }

@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/factname/src/factname_internal.h"
 
 enum { LETTERS_FROM = 10, NO_DIGIT = 16 };
@@ -68,31 +69,27 @@ static bool read_parts(core_str_t text, factname_part last, factname_values *val
     return rest.len == 0u;
 }
 
-static factname_event event_of(const factname_values *values) {
-    return (factname_event){.number = values->part[FACTNAME_NUMBER],
-                            .cluster = values->part[FACTNAME_CLUSTER] & UINT32_MAX,
-                            .list = values->part[FACTNAME_LIST] & UINT32_MAX,
-                            .writer = values->part[FACTNAME_WRITER] & UINT32_MAX,
-                            .system = values->part[FACTNAME_SYSTEM] & UINT32_MAX};
+static bool event_from(const factname_values *values, factname_event *event) {
+    event->number = values->part[FACTNAME_NUMBER];
+    return core_narrow_u32(values->part[FACTNAME_CLUSTER], &event->cluster) &&
+           core_narrow_u32(values->part[FACTNAME_LIST], &event->list) &&
+           core_narrow_u32(values->part[FACTNAME_WRITER], &event->writer) &&
+           core_narrow_u32(values->part[FACTNAME_SYSTEM], &event->system);
 }
 
 bool factname_event_read(core_str_t text, factname_event *event) {
     factname_values values;
     memset(event, 0, sizeof *event);
-    if (!read_parts(text, FACTNAME_NUMBER, &values)) return false;
-    *event = event_of(&values);
-    return true;
+    return read_parts(text, FACTNAME_NUMBER, &values) && event_from(&values, event);
 }
 
 bool factname_run_read(core_str_t text, factname_run *run) {
     factname_values values;
     memset(run, 0, sizeof *run);
-    if (!read_parts(text, FACTNAME_BOOT, &values)) return false;
-    run->event = event_of(&values);
-    run->project = values.part[FACTNAME_PROJECT] & UINT32_MAX;
+    if (!read_parts(text, FACTNAME_BOOT, &values) || !event_from(&values, &run->event)) return false;
     run->line = values.line;
     run->change = values.part[FACTNAME_LINE];
-    run->machine = values.part[FACTNAME_MACHINE] & UINT32_MAX;
     run->boot = values.part[FACTNAME_BOOT];
-    return true;
+    return core_narrow_u32(values.part[FACTNAME_PROJECT], &run->project) &&
+           core_narrow_u32(values.part[FACTNAME_MACHINE], &run->machine);
 }

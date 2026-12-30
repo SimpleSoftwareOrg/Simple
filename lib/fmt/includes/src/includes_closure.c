@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/includes/includes.h"
 
 static const uint32_t g_hash_begin = 2166136261u;
@@ -35,7 +36,7 @@ static bool enter(includes_needs *needs, core_str_t name, includes_file file) {
     needs->files[needs->count] = file;
     needs->count++;
     needs->name_bytes += file.name_length;
-    needs->slots[slot] = needs->count & UINT16_MAX;
+    needs->slots[slot] = core_at_most_u16(needs->count, INCLUDES_FILES);
     return true;
 }
 
