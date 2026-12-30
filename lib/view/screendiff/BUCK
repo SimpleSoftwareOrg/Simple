@@ -20,6 +20,8 @@ c_test(name = "screendiff_test", srcs = ["tests/screendiff_test.c"], deps = [":k
 
 c_test(name = "screendiff_page_test", srcs = ["tests/screendiff_page_test.c"], deps = [":kit"])
 
+c_test(name = "screendiff_moves_test", srcs = ["tests/screendiff_moves_test.c"], deps = [":kit"])
+
 c_test(name = "screendiff_block_test", srcs = ["tests/screendiff_block_test.c"], deps = [":kit"])
 
 c_test(name = "screendiff_deed_test", srcs = ["tests/screendiff_deed_test.c"], deps = [":kit"])
