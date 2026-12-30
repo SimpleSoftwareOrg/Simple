@@ -5,11 +5,11 @@
 #include "lib/base/core/buf.h"
 #include "lib/drv/rootload/src/rootload_internal.h"
 
-enum { LABEL_DIGITS = 12, BOUNDARY_NUMBERS = 2 };
+enum { LABEL_DIGITS = 12, BOUNDARY_NUMBERS = ROOTAPP_NUMBERS };
 
 static const char LABEL_START[] = "app-";
 static const char ORDER_FILE[] = "order";
-static const uint32_t boundary[BOUNDARY_NUMBERS] = {ROOTAPP_CONTRACT, ROOTAPP_SHAPE};
+static const uint32_t boundary[BOUNDARY_NUMBERS] = {ROOTAPP_CONTRACT, ROOTAPP_SHAPE, ROOTAPP_TEXT};
 
 _Static_assert((int)ROOTORDER_DIGEST_BYTES == (int)PDL_DIGEST_BYTES, "an order names a digest of the loader");
 _Static_assert(sizeof LABEL_START + LABEL_DIGITS == ROOTLOAD_LABEL_BYTES, "the label holds the start of the digest");

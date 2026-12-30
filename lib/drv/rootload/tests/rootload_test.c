@@ -90,6 +90,8 @@ static void t_a_file_that_is_missing_or_another_one_is_refused(ctest_t *test) {
     CHECK(test, put(NAME, "no program at all"));
     CHECK_EQ_STR(test, refusal(true), "the application is refused: it is not the file of this digest");
     CHECK(test, load.exported == NULL && !rootload_close(&load));
+    CHECK(test, chmod(path_in(NAME), 0666) == 0);
+    CHECK_EQ_STR(test, refusal(true), "the application could be changed by this program or by others");
     CHECK(test, unlink(path_in(NAME)) == 0 && unlink(path_in("order")) == 0 && rmdir(folder) == 0);
 }
 

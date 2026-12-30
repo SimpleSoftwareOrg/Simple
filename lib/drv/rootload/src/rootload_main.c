@@ -52,8 +52,9 @@ static const char *take_folder(int32_t *count, char **words) {
     return NULL;
 }
 
-static bool seat_loaded(const evseat_room *room) {
-    rootapp_state state = rootapp_begin(&seated, loaded.exported, room);
+static bool seat_loaded(const rootload_host *host) {
+    const rootapp_host given = {.room = host->room, .local_allowed = host->local_allowed};
+    rootapp_state state = rootapp_begin(&seated, loaded.exported, &given);
     while (state == ROOTAPP_GOING) state = rootapp_turn(&seated);
     return state == ROOTAPP_READY;
 }
@@ -63,7 +64,7 @@ int32_t rootload_main(const rootload_host *host, int32_t count, char **words) {
     place.folder = take_folder(&count, words);
     if (place.folder == NULL) return refuse(host->program, "--app-dir FOLDER is missing", ROOT_EXIT_USAGE);
     if (!rootload_ordered(&loaded, &place)) return refuse(host->program, loaded.sentence, ROOT_EXIT_FAILED);
-    if (!seat_loaded(host->room)) return refuse(host->program, seated.sentence, ROOT_EXIT_FAILED);
+    if (!seat_loaded(host)) return refuse(host->program, seated.sentence, ROOT_EXIT_FAILED);
     say_loaded(host->program);
     return root_main(&seated.config, count, words);
 }

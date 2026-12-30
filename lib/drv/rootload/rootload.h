@@ -27,6 +27,7 @@ typedef struct rootload_host {
     const char *program;
     const evseat_room *room;
     bool own_folder_allowed;
+    bool local_allowed;
 } rootload_host;
 
 __attribute__((warn_unused_result)) bool rootload_ordered(rootload *load, const rootload_place *place);

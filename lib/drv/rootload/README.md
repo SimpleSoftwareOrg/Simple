@@ -36,12 +36,14 @@ The digest finds mix-ups. It does not stop somebody who may write in FOLDER.
 |---|---|
 | rights, the form of the order, a missing file | `rootload_ordered` |
 | the digest, a file that needs a library, the symbol | `lib/io/posix_dl`, on a sealed copy in memory |
-| `contract` and `shape`, before anything behind them is read | `lib/io/posix_dl` |
-| drivers, memory or ports that the application brings | `lib/drv/rootapp` |
+| `contract`, `shape` and `text`, before anything behind them is read | `lib/io/posix_dl` |
+| drivers, memory or ports that the application brings; `local_access`, unless the program itself allows it (`local_allowed`) | `lib/drv/rootapp` |
 | an event that the program knows in another layout | `lib/rt/evgraft` |
 | states, tables, plan, buffers, scratch memory or head rows above the room, with both numbers | `lib/rt/evhost/seat` |
 
-`shape` is folded from the sizes of all structs that both sides read. Two swapped fields do not change it; `rootapp_layout_test` looks at the
-place of every field and is red until `ROOTAPP_CONTRACT` is raised.
+`shape` is folded from the sizes of all structs that both sides read, `text` is a number over their declarations: it changes with two swapped fields or another
+parameter. Nobody keeps the list: `tools/evshape.py` follows every field, pointer, parameter and result from `root_config` on, and writes
+`lib/drv/rootapp/rootapp_shape.h`. `tools/wave5-check.sh` is red while that file is not the one it would write. `ROOTAPP_CONTRACT` is raised by hand when the
+meaning changes and no declaration does.
 
 The loaded copy is named `app-<12 digits of the digest>`, so `/proc/PID/maps` and the kernel's line of a crash show which application it was.

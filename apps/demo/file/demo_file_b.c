@@ -38,4 +38,4 @@ static const root_config file_config = {
     .pace_selector = "signin.pace",
 };
 
-const rootapp_export simple_application = {.contract = ROOTAPP_CONTRACT, .shape = ROOTAPP_SHAPE, .config = &file_config};
+const rootapp_export simple_application = {.contract = ROOTAPP_CONTRACT, .shape = ROOTAPP_SHAPE, .text = ROOTAPP_TEXT, .config = &file_config};

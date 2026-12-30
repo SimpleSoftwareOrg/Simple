@@ -6,25 +6,30 @@
 #include "lib/drv/rootapp/src/rootapp_internal.h"
 #include "lib/drv/rootknown/rootknown.h"
 
-static const char *refusal_of(const rootapp_export *exported) {
+static bool is_of_this_boundary(const rootapp_export *exported) {
+    return exported->contract == ROOTAPP_CONTRACT && exported->shape == ROOTAPP_SHAPE && exported->text == ROOTAPP_TEXT;
+}
+
+static const char *refusal_of(const rootapp_export *exported, bool local_allowed) {
     const root_config *config;
     if (exported == NULL) return "the application is missing";
-    if (exported->contract != ROOTAPP_CONTRACT || exported->shape != ROOTAPP_SHAPE) {
-        return "the application was built for another version of the program";
-    }
+    if (!is_of_this_boundary(exported)) return "the application was built for another version of the program";
     config = exported->config;
     if (config == NULL || config->host == NULL) return "the application is not whole";
     if (config->drivers != NULL || config->driver_count != 0) return "the application brings drivers of its own";
+    if (config->local_access && !local_allowed) return "the application wants a local sign-in, and this program does not allow one";
     return NULL;
 }
 
-rootapp_state rootapp_begin(rootapp *application, const rootapp_export *exported, const evseat_room *room) {
-    evseat_args args = {.known = &root_known_system, .room = room};
+rootapp_state rootapp_begin(rootapp *application, const rootapp_export *exported, const rootapp_host *host) {
+    evseat_args args = {.known = &root_known_system};
     const char *refusal;
     if (application == NULL) return ROOTAPP_REFUSED;
     memset(application, 0, sizeof *application);
-    refusal = refusal_of(exported);
+    if (host == NULL) return rootapp_say(application, "the program gives the application no room");
+    refusal = refusal_of(exported, host->local_allowed);
     if (refusal != NULL) return rootapp_say(application, refusal);
+    args.room = host->room;
     args.foreign = exported->config->host;
     if (evseat_begin(&application->seat, &args, &application->report) != EVSEAT_OK) return rootapp_say_seat(application);
     application->foreign = exported->config;

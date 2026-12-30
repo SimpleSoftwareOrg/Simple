@@ -96,6 +96,7 @@ static void t_the_walk_judges_each_folder_on_the_way_and_says_where_it_ends(ctes
 static void t_the_walk_takes_no_link_and_no_way_back(ctest_t *test) {
     CHECK(test, made());
     CHECK_EQ_STR(test, walked("/link/two/three"), "/link");
+    CHECK_EQ_STR(test, walked("/link/"), "/link");
     CHECK_EQ_STR(test, walked("/one/../one/two"), "/one/..");
     CHECK_EQ_STR(test, walked("/one/none/three"), "/one/none");
     gone(test);

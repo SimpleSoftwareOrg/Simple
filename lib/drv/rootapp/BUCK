@@ -2,7 +2,7 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "export",
-    headers = ["rootapp_export.h"],
+    headers = ["rootapp_export.h", "rootapp_shape.h"],
     exported_deps = ["//lib/drv/root:config"],
     visibility = ["PUBLIC"],
 )
@@ -22,13 +22,5 @@ c_library(
     ],
     visibility = ["PUBLIC"],
 )
-
-c_library(
-    name = "layout_kit",
-    headers = ["tests/rootapp_layout.h"],
-    exported_deps = [":export"],
-)
-
-c_test(name = "rootapp_layout_test", srcs = ["tests/rootapp_layout_test.c"], deps = [":layout_kit"])
 
 c_test(name = "rootapp_test", srcs = ["tests/rootapp_test.c"], deps = [":rootapp"])
