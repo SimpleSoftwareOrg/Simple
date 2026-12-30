@@ -123,8 +123,10 @@ static void keep_running(rootload_next *next, uint64_t now_ms) {
     next->unwritten = true;
 }
 
-static void leave_before(rootload_next *next) {
-    if (next->left == ROOTLOAD_LEAVING && rootload_leave(next)) next->said[0] = '\0';
+static rootswap_found leave_before(rootload_next *next, uint64_t now_ms) {
+    next->look_ms = now_ms;
+    if (rootload_leave(next)) next->said[0] = '\0';
+    return ROOTSWAP_GOING;
 }
 
 static rootswap_found look(void *context, const rootswap_sight *sight, const root_config **config) {
@@ -134,8 +136,7 @@ static rootswap_found look(void *context, const rootswap_sight *sight, const roo
     if (sight->now_ms < next->look_ms) return ROOTSWAP_NOTHING;
     next->look_ms = sight->now_ms + ROOTLOAD_LOOK_MS;
     keep_running(next, sight->now_ms);
-    leave_before(next);
-    found = look_for_order(next, sight);
+    found = next->left == ROOTLOAD_LEAVING ? leave_before(next, sight->now_ms) : look_for_order(next, sight);
     if (next->unwritten && !rootload_answer_keep(next, sight->data)) rootload_refuse(next, "its answer cannot be written into the data directory");
     return found;
 }
