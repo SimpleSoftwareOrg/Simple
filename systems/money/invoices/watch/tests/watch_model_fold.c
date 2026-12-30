@@ -70,7 +70,7 @@ void model_fold_release(watch_raises *raises, uint16_t kind, const uint8_t *subj
     if (ours(raises, kind, subject, &invoice)) drop_pending(raises, invoice);
 }
 
-bool model_fold_rejected(watch_raises *raises, uint16_t kind, const uint8_t *subject) {
+bool watch_model_fold_rejected(watch_raises *raises, uint16_t kind, const uint8_t *subject) {
     uint32_t invoice = 0;
     uint32_t slot;
     if (!ours(raises, kind, subject, &invoice)) return false;

@@ -9,7 +9,7 @@
 enum { WINDOW_DAYS = 60, OLDER_DAYS = 20 };
 
 static uint32_t outputs(void) {
-    return evtest_output_count(&bench_kit()->bench);
+    return evtest_output_count(&watch_bench_kit()->bench);
 }
 
 static bool quiet_at(int64_t now_s) {
