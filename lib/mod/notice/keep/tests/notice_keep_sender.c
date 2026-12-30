@@ -1,4 +1,5 @@
 #include "lib/mod/notice/keep/tests/notice_keep_sender.h"
+#include "lib/sim/testfit/testfit.h"
 
 #include <stddef.h>
 #include <stdlib.h>
@@ -18,7 +19,7 @@ const ev_entry notice_keep_many_entry = {.name = "work.many", .border = EV_INTER
                                          .fixed_bytes = sizeof(notice_keep_many), .fields = many_fields, .field_count = 2};
 
 static uint32_t part_write(unsigned char *bytes, const char *text) {
-    uint32_t length = strlen(text) & UINT32_MAX;
+    uint32_t length = testfit_u32(strlen(text));
     memcpy(bytes, text, length);
     return length;
 }
@@ -37,7 +38,7 @@ uint32_t notice_keep_say_write(const notice_keep_say *say, unsigned char *bytes)
 
 static uint32_t say_length(const notice_keep_say *say) {
     if (say->ends) return sizeof say->over;
-    return (sizeof say->raise + strlen(say->title) + strlen(say->words) + strlen(say->choices)) & UINT32_MAX;
+    return testfit_u32(sizeof say->raise + strlen(say->title) + strlen(say->words) + strlen(say->choices));
 }
 
 static void send_from(uint32_t first, const ev_head *head, const unsigned char *payload, ev_out *out) {

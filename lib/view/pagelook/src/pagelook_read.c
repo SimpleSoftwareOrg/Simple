@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/jw/jw.h"
 #include "lib/view/pagelook/src/pagelook_internal.h"
 
@@ -40,7 +41,7 @@ static bool read_row(pagelook *look, pagelook_list *list, rows_place place) {
     if (!written) return false;
     if (list->rows > 0) look->lines[start - 1] = ',';
     list->used = start + core_buf_len(&row);
-    look->ends[list->rows] = list->used & UINT32_MAX;
+    if (!core_narrow_u32(list->used, &look->ends[list->rows])) return false;
     list->rows++;
     return true;
 }

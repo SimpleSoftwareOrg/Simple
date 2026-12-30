@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/parse.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "lib/view/screentext/screentext.h"
@@ -9,7 +10,7 @@ typedef enum { FOLD_ONE = 0, FOLD_RUN = 1, FOLD_CYRILLIC = 2 } fold_way;
 typedef struct fold_range {
     uint32_t first;
     uint32_t last;
-    uint32_t into;
+    uint8_t into;
     fold_way way;
 } fold_range;
 
@@ -44,13 +45,13 @@ screentext_letter screentext_letter_at(core_str_t text, size_t place) {
     return (screentext_letter){.code = code, .bytes = length, .hidden = json_utf8_hidden(bytes, length)};
 }
 
-static uint32_t fold_code(uint32_t code) {
-    if (code < UTF8_ONE_BYTE_LIMIT) return code;
+static uint8_t fold_code(uint32_t code) {
+    if (code < UTF8_ONE_BYTE_LIMIT) return code & INT8_MAX;
     for (size_t index = 0; index < sizeof fold_ranges / sizeof *fold_ranges; index++) {
         const fold_range *range = &fold_ranges[index];
         if (code < range->first || code > range->last) continue;
         if (range->way == FOLD_CYRILLIC) return fold_cyrillic[code - range->first];
-        return range->way == FOLD_RUN ? range->into + (code - range->first) : range->into;
+        return range->way == FOLD_RUN ? core_at_most_u8(range->into + (code - range->first), FOLD_LETTER) : range->into;
     }
     return FOLD_LETTER;
 }
@@ -59,10 +60,10 @@ core_str_t screentext_folded(unsigned char *folded_text, size_t capacity, core_s
     size_t length = 0;
     for (size_t place = 0; place < text.len && length < capacity;) {
         screentext_letter letter = screentext_letter_at(text, place);
-        uint32_t folded = fold_code(letter.code);
+        uint8_t folded = fold_code(letter.code);
         place += letter.bytes;
         if (folded == FOLD_NOTHING) continue;
-        folded_text[length] = folded & UINT8_MAX;
+        folded_text[length] = folded;
         length++;
     }
     return (core_str_t){.ptr = (const char *)folded_text, .len = length};

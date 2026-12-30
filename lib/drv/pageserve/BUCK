@@ -53,6 +53,7 @@ c_library(
         "//lib/sim/hostsim:hostsim",
         "//lib/sim/simclock:simclock",
         "//lib/sim/simrng:simrng",
+        "//lib/sim/testfit:testfit",
     ],
     exported_deps = [
         ":pageserve",

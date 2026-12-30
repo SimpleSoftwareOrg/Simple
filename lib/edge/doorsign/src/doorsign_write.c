@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/edge/doorsign/src/doorsign_internal.h"
 #include "lib/mod/passkeys/catalog/passkeys_rules.h"
 
@@ -67,9 +68,9 @@ void doorsign_write_agreed(doorsign_job *job) {
                          .key = job->key->key,
                          .random_bytes = ACTS_RANDOM_BYTES,
                          .asking_part = job->act->asking_part,
-                         .device_bytes = parts->device_bytes & UINT16_MAX,
-                         .client_bytes = parts->client_bytes & UINT16_MAX,
-                         .signature_bytes = parts->signature_bytes & UINT16_MAX};
+                         .device_bytes = core_at_most_u16(parts->device_bytes, ACTS_DEVICE_MOST),
+                         .client_bytes = core_at_most_u16(parts->client_bytes, ACTS_CLIENT_MOST),
+                         .signature_bytes = core_at_most_u16(parts->signature_bytes, ACTS_SIGNATURE_MOST)};
     result->act = job->act->act;
     doortalk_say(result, &acts_agreed_entry, &event);
     doortalk_say_more(result, bytes_of(job->row.note, sizeof job->row.note));

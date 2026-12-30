@@ -1,4 +1,5 @@
 #include "lib/sim/landsim/tests/landsim_kit.h"
+#include "lib/sim/testfit/testfit.h"
 
 #include <string.h>
 
@@ -25,8 +26,8 @@ void kit_plant(uint32_t change, landworld_effect effect, uint32_t check, uint32_
     landworld_change *row = &kit_plan.changes[change];
     row->edits |= 1ull << check;
     row->effect = effect;
-    row->check = check & UINT16_MAX;
-    row->partner = partner & UINT16_MAX;
+    row->check = testfit_u16(check);
+    row->partner = testfit_u16(partner);
 }
 
 bool landsim_kit_run(void) {

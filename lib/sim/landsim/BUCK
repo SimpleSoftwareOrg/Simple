@@ -33,6 +33,7 @@ c_library(
     name = "landsim_kit",
     srcs = ["tests/landsim_kit.c"],
     headers = ["tests/landsim_kit.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [":landsim"],
 )
 

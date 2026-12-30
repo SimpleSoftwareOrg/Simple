@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/rt/evhost/tests/many.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     MANY_HALLS = 3,
@@ -111,8 +112,8 @@ static void fill_note(uint16_t note) {
     many_entries[note] = (ev_entry){.name = name, .border = EV_EXTERNAL, .use = EV_CONSUMED,
                                     .fixed_bytes = sizeof(many_note), .fields = many_fields, .field_count = 1};
     many_listed[note] = &many_entries[note];
-    many_inputs[note] = (ev_kind_ref){.kind = (MANY_GATE_NOTE + note) & UINT16_MAX, .entry = &many_entries[note]};
-    many_folds[note] = (ev_fold){.kind = (MANY_HALL_NOTE + note) & UINT16_MAX, .least = sizeof(many_note),
+    many_inputs[note] = (ev_kind_ref){.kind = testfit_u16(MANY_GATE_NOTE + note), .entry = &many_entries[note]};
+    many_folds[note] = (ev_fold){.kind = testfit_u16(MANY_HALL_NOTE + note), .least = sizeof(many_note),
                                  .entry = &many_entries[note], .fold = many_fold_note};
 }
 

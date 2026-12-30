@@ -12,6 +12,7 @@ c_library(
     name = "listframe_kit",
     srcs = ["tests/listframe_kit.c"],
     headers = ["tests/listframe_kit.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [":listframe"],
 )
 

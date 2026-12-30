@@ -81,7 +81,7 @@ void reqtime_answer_head(reqtime_conn *conn, core_str_t head) {
     size_t end = place_of(head, core_str_from_cstr("\r\n\r\n"));
     size_t length_at = place_of((core_str_t){head.ptr, end}, line);
     uint64_t status = head.len >= STATUS_AT + STATUS_DIGITS ? number_at((core_str_t){head.ptr, STATUS_AT + STATUS_DIGITS}, STATUS_AT) : 0;
-    conn->status = status & UINT16_MAX;
+    if (!core_narrow_u16(status, &conn->status)) conn->status = 0;
     if (end == head.len || length_at == end) return;
     conn->wanted = end + HEAD_END_BYTES + number_at(head, length_at + line.len);
 }

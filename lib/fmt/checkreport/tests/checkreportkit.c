@@ -4,13 +4,14 @@
 #include <string.h>
 
 #include "lib/fmt/sha256/sha256.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { KIT_FILE = 0x31, KIT_OTHER_FILE = 0x51 };
 
 static checkreport kit_seen;
 
 void checkreportkit_hash(uint8_t hash[CHECKREPORT_HASH_BYTES], uint32_t first) {
-    for (uint32_t place = 0; place < CHECKREPORT_HASH_BYTES; place++) hash[place] = (first + place) & UINT8_MAX;
+    for (uint32_t place = 0; place < CHECKREPORT_HASH_BYTES; place++) hash[place] = testfit_low_u8(first + place);
 }
 
 static core_str_t text_of(const char *text) {

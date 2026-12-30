@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/view/screenframe/src/screenframe_work.h"
 
 enum { PAGE_WORDS_BYTES = 4096, PAGE_DATA_BYTES = 262144, PAGE_STEP = 4, PAGE_TURNS_MAX = 128 };
@@ -65,7 +66,7 @@ static bool page_shorten(frame_work *work) {
     if (longest == SCREENDOC_SOURCES_MAX) return false;
     uint32_t rows = work->feed.rows[longest];
     uint32_t step = rows < PAGE_STEP ? 1 : rows / PAGE_STEP;
-    work->feed.rows[longest] = (rows - step) & UINT8_MAX;
+    work->feed.rows[longest] = core_at_most_u8(rows - step, SCREENDOC_ROWS_MAX);
     return true;
 }
 
@@ -90,7 +91,8 @@ uint8_t frame_wanted(const screendoc_source *source, const screenframe_source *r
     int64_t wanted = 0;
     if (!json_get_i64(json_obj_get(source->value, core_str_from_cstr("rows")), &wanted)) wanted = SCREENDOC_ROWS_MAX;
     int64_t count = (int64_t)json_len(rows->rows);
-    return (count < wanted ? count : wanted) & UINT8_MAX;
+    if (count <= 0 || wanted <= 0) return 0;
+    return core_at_most_u8((uint64_t)(count < wanted ? count : wanted), SCREENDOC_ROWS_MAX);
 }
 
 static void page_begin(frame_work *work) {

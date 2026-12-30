@@ -27,7 +27,7 @@ void personkeys_kit_random_fails(bool fails) { kit_random_fails = fails; }
 
 static ports_random_err_t random_fill(void *context, void *bytes, size_t length) {
     uint8_t *place = bytes;
-    for (size_t index = 0; index < length; index++) place[index] = simrng_u64(context) & UINT8_MAX;
+    for (size_t index = 0; index < length; index++) place[index] = testfit_low_u8((int64_t)simrng_u64(context));
     return kit_random_fails ? PORTS_RANDOM_E_FAIL : PORTS_RANDOM_OK;
 }
 

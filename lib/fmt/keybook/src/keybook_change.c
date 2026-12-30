@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/keybook/src/keybook_internal.h"
 
 void keybook_wipe_bytes(void *memory, size_t bytes) {
@@ -50,7 +51,7 @@ static keybook_row *keybook_row_to_fill(keybook *book, core_str_t name, size_t i
     keybook_row *row = &book->rows[book->count];
     keybook_wipe_bytes(row, sizeof *row);
     memcpy(row->name, name.ptr, name.len);
-    row->name_len = name.len & UINT32_MAX;
+    row->name_len = core_at_most_u32(name.len, KEYBOOK_NAME_MAX);
     book->count++;
     return row;
 }
@@ -73,7 +74,7 @@ static void keybook_replace(keybook *book, keybook_row *row, core_str_t value, c
     }
     memmove(row->current.bytes, source, value.len);
     keybook_wipe_bytes(row->current.bytes + value.len, sizeof row->current.bytes - value.len);
-    row->current.stamp.len = value.len & UINT32_MAX;
+    row->current.stamp.len = core_at_most_u32(value.len, KEYBOOK_VALUE_MAX);
     keybook_stamp_by(book, &row->current, by);
 }
 

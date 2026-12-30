@@ -2,6 +2,7 @@
 
 #include "lib/ds/shtext/tests/shtext_golden.h"
 #include "lib/ds/shtext/tests/shtext_kit.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     KIT_FILES = 64,
@@ -74,7 +75,7 @@ static bool add_file(treerows_base *base, const shtext_golden_file *file) {
     if (base->count == KIT_FILES || length > sizeof g_tree.paths - base->path_bytes) return false;
     *row = row_of(TREEROWS_PLAIN, file->text);
     row->path_at = base->path_bytes;
-    row->path_length = length & UINT8_MAX;
+    row->path_length = testfit_u8(length);
     memcpy(g_tree.paths + base->path_bytes, file->path, length);
     base->path_bytes += row->path_length;
     base->count++;

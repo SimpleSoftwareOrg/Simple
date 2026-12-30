@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "lib/sim/uiline/tests/uiline_kit.h"
 
 uiline uilinekit_line;
@@ -26,7 +27,7 @@ uint64_t uilinekit_come(uint32_t *conn) {
 }
 
 uiline_rc uilinekit_say(uint64_t person, const char *line) {
-    return uiline_write(&uilinekit_line, person, line, strlen(line) & UINT32_MAX);
+    return uiline_write(&uilinekit_line, person, line, testfit_u32(strlen(line)));
 }
 
 size_t uilinekit_hear(uint32_t conn, void *bytes, size_t cap) {

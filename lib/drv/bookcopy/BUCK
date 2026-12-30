@@ -26,6 +26,7 @@ c_library(
     name = "bookcopy_kit",
     srcs = ["tests/bookcopy_kit.c"],
     headers = ["tests/bookcopy_kit.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":bookcopy",
         "//lib/fmt/sha256:sha256",

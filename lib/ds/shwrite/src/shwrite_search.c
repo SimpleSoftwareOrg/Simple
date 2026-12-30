@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/ds/shwrite/src/shwrite_internal.h"
 
 void shwrite_learn(shwrite_search *search, uint32_t *steps) {
@@ -7,7 +8,7 @@ void shwrite_learn(shwrite_search *search, uint32_t *steps) {
     for (size_t pos = 1; pos < old.len; pos++) {
         while (same > 0 && old.ptr[pos] != old.ptr[same]) same = steps[same - 1u];
         if (old.ptr[pos] == old.ptr[same]) same++;
-        steps[pos] = same & UINT32_MAX;
+        steps[pos] = core_at_most_u32(same, UINT32_MAX);
     }
     search->steps = steps;
 }

@@ -4,6 +4,7 @@ c_library(
     name = "designfit",
     srcs = glob(["src/*.c"]),
     headers = ["designfit.h"] + glob(["src/*.h"]),
+    deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )
 

@@ -2,6 +2,7 @@
 
 #include "lib/drv/rootserve/rootserve.h"
 #include "lib/sim/uiline/tests/uiline_desk.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { DESK_DRIVER_ID = 11, DESK_DRIVER_SLOT = 7, DESK_SOCKET_SLOT = 8, DESK_DRIVERS = 9, DESK_MODE = 0600 };
 
@@ -27,7 +28,7 @@ static void draw(const uistream_ask *ask) {
     core_buf_put_u64(&text, view.count);
     for (uint32_t index = 0; index < screen_pad; index++) core_buf_put_char(&text, 'x');
     core_buf_put_char(&text, '\n');
-    screen_len = core_buf_len(&text) & UINT32_MAX;
+    screen_len = testfit_u32(core_buf_len(&text));
     version = view.count + 1;
 }
 

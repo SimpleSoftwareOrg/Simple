@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/sim/checksim/src/checksim_internal.h"
 
 enum {
@@ -29,7 +30,7 @@ uint32_t checksim_index(uint32_t corner, uint32_t place) {
 
 static uint32_t drawn_wait_ms(simrng_t *random) {
     bool dear = simrng_below(random, DEAR_ONE_IN) == 0;
-    uint32_t size = simrng_below(random, DEAR_SPREAD_MS) & UINT32_MAX;
+    uint32_t size = core_at_most_u32(simrng_below(random, DEAR_SPREAD_MS), DEAR_SPREAD_MS);
     return dear ? DEAR_LEAST_MS + size : CHEAP_LEAST_MS + size % CHEAP_SPREAD_MS;
 }
 
@@ -50,7 +51,7 @@ static void lay_check(checksim *sim, uint32_t corner, uint32_t place, simrng_t *
 static void lay_kind(checksim *sim, uint32_t corner, uint32_t kind, simrng_t *random) {
     uint32_t first = corner < CHECKSIM_PLANTED ? 1u : 0u;
     checksim_kind *made = &sim->kinds[corner][kind];
-    made->chance = CHANCE_LEAST + (simrng_below(random, CHANCE_SPREAD) & UINT32_MAX);
+    made->chance = CHANCE_LEAST + core_at_most_u32(simrng_below(random, CHANCE_SPREAD), CHANCE_SPREAD);
     for (uint32_t index = 0; index < SEEN_BY; index++) {
         made->sees |= 1u << (first + simrng_below(random, SEEING_PLACES - first));
     }

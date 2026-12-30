@@ -33,7 +33,7 @@ static void reseal(unsigned char *payload) {
 
 void lab_change(unsigned char *payload, uint32_t offset) {
     if (payload == NULL) return;
-    payload[offset] = (payload[offset] + 1u) & UINT8_MAX;
+    payload[offset] = testfit_low_u8(payload[offset] + 1u);
     lab_remembered.cheated = true;
     if (lab_remembered.cheat == CHEAT_RESEAL) reseal(payload);
 }
@@ -201,7 +201,7 @@ static void fold_write(uint16_t target, const unsigned char *payload) {
     unsigned char *bytes = cheat_writable(payload);
     lab_remembered.cheated = true;
     if (target == FOLD_OTHER_STATE) lab_kept_state()->notes++;
-    if (target == FOLD_RECORD) bytes[0] = (bytes[0] + 1u) & UINT8_MAX;
+    if (target == FOLD_RECORD) bytes[0] = testfit_low_u8(bytes[0] + 1u);
     if (target == FOLD_PLAN) lab_bump_plan(NULL, 2);
     if (target == FOLD_WINDOW) bytes[LAB_STEP_BYTES] = STRAY_BYTE;
 }

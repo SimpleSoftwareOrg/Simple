@@ -224,7 +224,7 @@ const judgetoy_view *judgetoy_view_of(void) {
 
 void judgetoy_send(const char *lines) {
     hostsim_unix_span span = {.ptr = lines};
-    span.len = strlen(lines) & UINT32_MAX;
+    span.len = testfit_u32(strlen(lines));
     testfit_sure(hostsim_unix_client_more(&judgetoy_unix, person, hostsim_now(&judgetoy_sim) + TOY_ARRIVE_MS, span));
     person_lines++;
 }

@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/fmt/verwire/tests/verwirekit.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { HEAD_BYTES = 24, BODY_SUM_PLACE = 16, HEAD_SUM_PLACE = 20, NEW_DIGEST_FIRST = 101 };
 
@@ -31,7 +32,7 @@ static const verwire_message samples[VERWIRE_TYPES] = {
 
 static void count_up(uint8_t *into, uint32_t count, uint32_t first) {
     for (uint32_t place = 0; place < count; place++) {
-        into[place] = (first + place) & UINT8_MAX;
+        into[place] = testfit_low_u8(first + place);
     }
 }
 

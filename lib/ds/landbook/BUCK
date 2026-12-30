@@ -10,6 +10,7 @@ c_library(
         "landbook.h",
         "src/landbook_internal.h",
     ],
+    deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )
 

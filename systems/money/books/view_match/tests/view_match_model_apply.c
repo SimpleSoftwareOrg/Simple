@@ -1,13 +1,14 @@
 #include <string.h>
 
 #include "lib/base/core/narrow.h"
-#include "rt/require.h"
 #include "systems/money/books/view_match/tests/view_match_model.h"
 
 typedef struct pick_t {
     rules_item item;
     rules_plan plan;
     planner_outcome outcome;
+    bool fits;
+    uint8_t reserved[3];
 } pick_t;
 
 static rules_inputs inputs_of(const model_state *state) {
@@ -25,7 +26,7 @@ static bool pick_of(const model_state *state, core_str_t tail, uint32_t index, p
     if (!planner_apply_line(tail, index, &item_word, &outcome_word)) return false;
     pick->outcome = planner_outcome_of(outcome_word);
     if (!planner_item_of(state->book, item_word, &pick->item)) return false;
-    rigor_require(rules_plan_of(&inputs, &pick->item, &pick->item.candidates[0], &pick->plan));
+    pick->fits = rules_plan_of(&inputs, &pick->item, &pick->item.candidates[0], &pick->plan);
     return true;
 }
 
@@ -37,12 +38,43 @@ static bool not_made(const pick_t *pick) {
     return pick->outcome.failure != PLANNER_FAIL_NONE && pick->outcome.failure != PLANNER_FAIL_SKIPPED;
 }
 
+static uint32_t invoices_paid(const money_invoices_slice *invoices, uint8_t paid_by, uint32_t reference) {
+    uint32_t count = 0;
+    for (uint32_t place = 0; reference != 0u && place < invoices->n_records; place++) {
+        if (invoices->records[place].paid_by == paid_by && invoices->records[place].paid_ref == reference) count++;
+    }
+    return count;
+}
+
+static uint32_t invoices_wanted(const money_invoices_slice *invoices, const rules_item *item) {
+    const rules_candidate *candidate = &item->candidates[0];
+    if (candidate->kind == BOOKS_MEMBER_REQUEST) return invoices_paid(invoices, INVOICES_PAID_BY_REQUEST, candidate->refs[0]);
+    return candidate->rule == RULES_LINKED_INVOICES ? invoices_paid(invoices, INVOICES_PAID_BY_LEDGER, item->item) : 0u;
+}
+
+static void left_out_text(const money_invoices_slice *invoices, const pick_t *pick) {
+    uint32_t left = invoices_wanted(invoices, &pick->item);
+    for (uint32_t member = 0; member < pick->plan.count && member < RULES_PLAN_MAX; member++) {
+        if (left > 0u && pick->plan.members[member].kind == BOOKS_MEMBER_INVOICE) left--;
+    }
+    if (left == 0u) return;
+    match_model_put(", ");
+    match_model_count(left, "more invoice", "more invoices");
+}
+
 static void plan_items(const model_state *state, const pick_t *pick) {
     model_why why = {pick->plan.reason, pick->plan.undocumented, pick->plan.night, 0};
+    const rules_candidate *candidate = &pick->item.candidates[0];
     for (uint32_t member = 0; member < pick->plan.count && member < RULES_PLAN_MAX; member++) {
         if (member > 0u) match_model_put(", ");
         model_listed(state, &pick->plan.members[member], &why);
     }
+    if (pick->fits) return;
+    if (candidate->kind == BOOKS_MEMBER_REQUEST) {
+        match_model_put(", ");
+        model_item(candidate->kind, candidate->refs[0]);
+    }
+    left_out_text(state->invoices, pick);
 }
 
 typedef struct apply_counts {
@@ -154,7 +186,11 @@ static void not_made_line(const model_state *state, const pick_t *pick) {
     match_model_put("Not made: ");
     plan_items(state, pick);
     match_model_put(": ");
-    failure_words(state, pick);
+    if (!pick->fits) {
+        match_model_put("it needs more than the 32 items that one match can hold");
+    } else {
+        failure_words(state, pick);
+    }
     match_model_put(".\n");
 }
 

@@ -420,6 +420,35 @@ static void t_immediate_word_work_is_paid(ctest_t *test) {
     CHECK_EQ_U64(test, g_said.turns, 3u);
 }
 
+static shline g_group_line;
+
+static void t_a_group_child_at_the_last_node(ctest_t *test) {
+    size_t len = 0;
+    add_text(g_line_buf, &len, "(LC_ALL=C true ");
+    for (size_t index = 0; index < 251u; index++) add_text(g_line_buf, &len, "a ");
+    add_text(g_line_buf, &len, ")");
+    CHECK_EQ_U64(test, shline_read(&g_group_line, (core_str_t){g_line_buf, len}), SHLINE_READ);
+    CHECK_EQ_U64(test, g_group_line.count, SHLINE_NODES);
+    CHECK(test, shrun_kit_open());
+    shrun_kit_run_line(&g_group_line, NULL, SHRUN_LIMIT_BUDGET, &g_said);
+    CHECK(test, g_said.answer == SHRUN_DONE);
+    CHECK_EQ_U64(test, g_said.exit_code, 0);
+    len = 0;
+    add_text(g_line_buf, &len, "true");
+    for (size_t index = 0; index < 252u; index++) add_text(g_line_buf, &len, " a");
+    CHECK_EQ_U64(test, shline_read(&g_group_line, (core_str_t){g_line_buf, len}), SHLINE_READ);
+    CHECK_EQ_U64(test, g_group_line.count, SHLINE_NODES - 3u);
+    g_group_line.nodes[0].end = SHLINE_NODES;
+    g_group_line.nodes[SHLINE_NODES - 3u] = (shline_node){.kind = SHLINE_PIPE, .end = SHLINE_NODES};
+    g_group_line.nodes[SHLINE_NODES - 2u] = (shline_node){.kind = SHLINE_GROUP, .end = SHLINE_NODES};
+    g_group_line.nodes[SHLINE_NODES - 1u] = (shline_node){.kind = SHLINE_LIST, .end = SHLINE_NODES};
+    g_group_line.count = SHLINE_NODES;
+    CHECK(test, shrun_kit_open());
+    shrun_kit_run_line(&g_group_line, NULL, SHRUN_LIMIT_BUDGET, &g_said);
+    CHECK(test, g_said.answer == SHRUN_DONE);
+    CHECK_EQ_U64(test, g_said.exit_code, 0);
+}
+
 CTEST_SUITE("shrun_limit",
             {"a_loop_without_an_end_is_stopped", t_a_loop_without_an_end_is_stopped},
             {"ten_thousand_turns_are_fine", t_ten_thousand_turns_are_fine},
@@ -432,4 +461,5 @@ CTEST_SUITE("shrun_limit",
             {"what_is_skipped_is_paid", t_what_is_skipped_is_paid},
             {"too_much_of_everything", t_too_much_of_everything},
             {"walk_limit_skips_same_length_names", t_walk_limit_skips_same_length_names},
-            {"immediate_word_work_is_paid", t_immediate_word_work_is_paid})
+            {"immediate_word_work_is_paid", t_immediate_word_work_is_paid},
+            {"a_group_child_at_the_last_node", t_a_group_child_at_the_last_node})

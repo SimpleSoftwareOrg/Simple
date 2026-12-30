@@ -9,15 +9,15 @@ enum { LIST_FIELDS = 7, LIST_FIRST_SIGN = 0x21, LIST_LAST_SIGN = 0x7E };
 enum { LIST_SCREEN, LIST_SCREEN_NUMBER, LIST_ELEMENT, LIST_ELEMENT_NUMBER, LIST_TYPE, LIST_PRESSED, LIST_FOLDER };
 
 static const char list_head[] = "names 1\n";
-static const uint64_t fnv_start = 2166136261;
-static const uint64_t fnv_times = 16777619;
+static const uint32_t fnv_start = 2166136261u;
+static const uint32_t fnv_times = 16777619u;
 
 uint32_t useline_number(core_str_t name) {
-    uint64_t number = fnv_start;
+    uint32_t number = fnv_start;
     for (size_t index = 0; index < name.len; index++) {
-        number = ((number ^ (unsigned char)name.ptr[index]) * fnv_times) & UINT32_MAX;
+        number = (number ^ (unsigned char)name.ptr[index]) * fnv_times;
     }
-    return number & UINT32_MAX;
+    return number;
 }
 
 static bool text_ok(core_str_t text, size_t most, bool digits) {

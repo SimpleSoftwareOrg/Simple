@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/rt/evreplay/tests/replay_host.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { CONV_EVENT_PAYLOAD_AT = 48, CONV_RECEIVED_PAYLOAD_AT = 64, CONV_TIME_START = 5000000 };
 
@@ -67,7 +68,7 @@ static bool put(const rawfile_event *event, ev_bytes payload) {
 static rawfile_event event_of(uint16_t system, uint16_t kind, uint64_t cause, uint32_t len) {
     rawfile_event event;
     memset(&event, 0, sizeof event);
-    event.system = (system + 1u) & UINT16_MAX;
+    event.system = testfit_u16(system + 1u);
     event.head.len = len;
     event.head.kind = kind;
     event.head.seq = host.conv_seq[system];
@@ -110,7 +111,7 @@ bool conv_end_import(uint16_t systems) {
     uint16_t system;
     uint32_t index;
     memset(bytes, 0, sizeof bytes);
-    bytes[0] = systems & UINT8_MAX;
+    bytes[0] = testfit_u8(systems);
     bytes[2] = 2;
     for (system = 0; system < systems && system < EV_MAX_SYSTEMS; system++) {
         uint64_t last = host.conv_seq[system] - 1u;

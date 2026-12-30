@@ -32,7 +32,7 @@ static uint32_t share_of(uint64_t wanted, uint64_t per_s) {
     uint64_t share;
     if (per_s == 0 || wanted <= capacity) return PLACESIM_MILLION;
     share = capacity * PLACESIM_MILLION / wanted;
-    return share == 0 ? 1u : share & UINT32_MAX;
+    return share == 0 ? 1u : core_at_most_u32(share, PLACESIM_MILLION);
 }
 
 static void share_one(placesim *sim, uint32_t machine, placesim_shared shared) {

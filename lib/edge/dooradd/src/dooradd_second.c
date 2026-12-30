@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/units.h"
 #include "lib/edge/dooradd/src/dooradd_internal.h"
 #include "lib/fmt/sha256/sha256.h"
@@ -76,21 +77,20 @@ const acts_open *dooradd_second_still(dooradd_job *job, uint64_t number) {
 
 static bool question_made(const dooradd_job *job, acts_asked *event, core_buf_t *text) {
     int64_t now_us = job->request->now_us;
+    uint16_t text_bytes = 0;
     core_buf_put_str(text, core_str_from_cstr("Add one more passkey for person "));
     core_buf_put_u64(text, job->request->person);
     core_buf_put_str(text, core_str_from_cstr(". Whoever has this passkey can sign in as this person."));
+    if (core_buf_overflow(text) || !core_narrow_u16(core_buf_len(text), &text_bytes)) return false;
     *event = (acts_asked){.until_us = now_us > INT64_MAX - act_us ? INT64_MAX : now_us + act_us,
-                          .asker = job->request->person,
-                          .whose = job->request->person,
-                          .kind = ACTS_NEW_PASSKEY,
-                          .text_bytes = core_buf_len(text) & UINT16_MAX,
-                          .asker_class = ACTS_ASKER_PERSON,
-                          .asking_part = ACTS_PART_PEOPLE};
+                          .asker = job->request->person, .whose = job->request->person,
+                          .kind = ACTS_NEW_PASSKEY, .text_bytes = text_bytes,
+                          .asker_class = ACTS_ASKER_PERSON, .asking_part = ACTS_PART_PEOPLE};
     for (size_t index = 0; index < sizeof event->reference; index++) {
         event->reference = event->reference << BYTE_BITS | job->request->random[index];
     }
     memcpy(event->subject_digest, job->memory->now.digest, sizeof event->subject_digest);
-    return !core_buf_overflow(text);
+    return true;
 }
 
 static void second_asked(dooradd_job *job) {

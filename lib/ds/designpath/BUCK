@@ -12,6 +12,7 @@ c_library(
     name = "designpath_kit",
     srcs = ["tests/designpath_kit.c"],
     headers = ["tests/designpath_kit.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":designpath",
         "//lib/sim/simrng:simrng",

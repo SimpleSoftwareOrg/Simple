@@ -1,6 +1,7 @@
 #include <errno.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/keystore/src/keystore_internal.h"
 
 static baoread_want want_of(keystore_stage stage) {
@@ -24,8 +25,7 @@ keystore_motion keystore_wire_open(keystore *store) {
     if (!keystore_ask_build(store) || !http_parser_init(&wire->head)) return KEYSTORE_GARBLED;
     if (!baoread_start(&wire->body, want_of(store->job.stage))) return KEYSTORE_GARBLED;
     opened = config->sys->socket(config->sys_context);
-    if (opened < 0) return KEYSTORE_BROKE;
-    wire->descriptor = opened & INT32_MAX;
+    if (opened < 0 || !core_narrow_i32(opened, &wire->descriptor)) return KEYSTORE_BROKE;
     wire->open = true;
     wire->sending = true;
     if (config->sys->connect(config->sys_context, wire->descriptor, store->socket) < 0) return KEYSTORE_BROKE;
@@ -59,7 +59,7 @@ static keystore_motion send_more(keystore *store) {
 }
 
 static bool take_event(keystore_wire *wire, const http_event_t *event) {
-    if (event->kind == HTTP_EV_STATUS) wire->status = event->status & UINT16_MAX;
+    if (event->kind == HTTP_EV_STATUS && (event->status < 0 || !core_narrow_u16((uint64_t)event->status, &wire->status))) return false;
     if (event->kind == HTTP_EV_END) wire->ended = true;
     if (event->kind == HTTP_EV_BODY && wire->status == HTTP_STATUS_OK) return baoread_feed(&wire->body, event->data);
     return true;
@@ -92,8 +92,8 @@ static keystore_motion read_more(keystore *store) {
         if (only_waits(got)) return KEYSTORE_WAITS_READ;
         if (got == 0) return take_close(wire);
         if (got < 0 || (uint64_t)got > sizeof wire->piece) return KEYSTORE_BROKE;
-        wire->received = (wire->received + (uint64_t)got) & UINT32_MAX;
-        if (wire->received > KEYSTORE_ANSWER_MOST || !take_piece(wire, (size_t)got)) return KEYSTORE_GARBLED;
+        uint64_t total = (uint64_t)wire->received + (uint64_t)got;
+        if (total > KEYSTORE_ANSWER_MOST || !core_narrow_u32(total, &wire->received) || !take_piece(wire, (size_t)got)) return KEYSTORE_GARBLED;
     }
     return KEYSTORE_ANSWERED;
 }

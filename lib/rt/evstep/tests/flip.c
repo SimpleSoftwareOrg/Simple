@@ -127,7 +127,7 @@ static const ev_system *const flip_systems[] = {&flip_system, &far_system};
 static const ev_application flip_application = {.name = "flip", .systems = flip_systems, .system_count = 2};
 
 static void fill_initial(unsigned char *bytes, uint32_t count, unsigned char seed) {
-    for (uint32_t index = 0; index < count; index++) bytes[index] = (seed + index * 37u) & UINT8_MAX;
+    for (uint32_t index = 0; index < count; index++) bytes[index] = testfit_low_u8(seed + index * 37u);
 }
 
 lab_kit *flip_open(void) {

@@ -71,6 +71,9 @@ static void t_low_bits_wrap_around_and_never_end_the_test(ctest_t *t) {
     CHECK_EQ_U64(t, testfit_low_u8(-1), UINT8_MAX);
     CHECK_EQ_U64(t, testfit_low_u8(UINT8_MAX + 1), 0);
     CHECK_EQ_U64(t, testfit_low_u8(INT64_MIN), 0);
+    CHECK_EQ_U64(t, testfit_low_u16(-1), UINT16_MAX);
+    CHECK_EQ_U64(t, testfit_low_u16(UINT16_MAX + INT64_C(1)), 0);
+    CHECK_EQ_U64(t, testfit_low_u16(INT64_MIN), 0);
     CHECK_EQ_I64(t, testfit_low_i32(0), 0);
     CHECK_EQ_I64(t, testfit_low_i32(-1), -1);
     CHECK_EQ_I64(t, testfit_low_i32(INT32_MIN), INT32_MIN);

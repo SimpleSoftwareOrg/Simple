@@ -2,6 +2,7 @@
 
 #include "ctest/ctest.h"
 #include "lib/view/screendoc/tests/screendoc_kit.h"
+#include "lib/view/screenframe/screenframe_put.h"
 #include "lib/view/screenframe/tests/screenframe_page_kit.h"
 
 enum { PAGE_POSTS = 40, PAGE_TURNS = 45 };
@@ -243,6 +244,31 @@ static void t_the_frame_uses_nothing_that_is_weighed_too_light(ctest_t *test) {
     CHECK(test, own > 20);
 }
 
+static const json_value_t *parse_rows_limit(core_arena_t *arena, const char *text) {
+    const json_value_t *value = NULL;
+    return json_parse(arena, core_str_from_cstr(text), NULL, (json_output_t){&value, NULL}) == JSON_OK ? value : NULL;
+}
+
+static void t_rows_wanted_stops_at_zero_and_forty(ctest_t *test) {
+    static _Alignas(16) unsigned char room[4096];
+    core_arena_t arena;
+    const json_value_t *rows;
+    screendoc_source source;
+    screenframe_source feed;
+    (void)page_kit_begin(page_kit_today());
+    rows = page_kit_rows("1", 0, 300);
+    feed = (screenframe_source){.rows = rows};
+    CORE_ARENA_START(&arena, room);
+    CHECK(test, rows != NULL);
+    CHECK_EQ_U64(test, json_len(rows), 300);
+    source.value = parse_rows_limit(&arena, "{\"rows\":-1}");
+    CHECK(test, source.value != NULL);
+    CHECK_EQ_U64(test, frame_wanted(&source, &feed), 0);
+    source.value = parse_rows_limit(&arena, "{\"rows\":300}");
+    CHECK(test, source.value != NULL);
+    CHECK_EQ_U64(test, frame_wanted(&source, &feed), SCREENDOC_ROWS_MAX);
+}
+
 CTEST_SUITE("screenframe_page", {"forty_long_posts_come_page_by_page_each_once", t_forty_long_posts_come_page_by_page_each_once},
             {"the_line_says_how_many_more_wait", t_the_line_says_how_many_more_wait},
             {"short_rows_end_where_the_page_draws_no_more", t_short_rows_end_where_the_page_draws_no_more},
@@ -255,4 +281,5 @@ CTEST_SUITE("screenframe_page", {"forty_long_posts_come_page_by_page_each_once",
             {"when_one_row_of_each_list_is_too_much_nothing_is_written", t_when_one_row_of_each_list_is_too_much_nothing_is_written},
             {"words_from_people_cannot_break_out", t_words_from_people_cannot_break_out},
             {"the_frame_uses_nothing_that_is_weighed_too_light", t_the_frame_uses_nothing_that_is_weighed_too_light},
-            {"no_button_carries_a_count_or_a_time", t_no_button_carries_a_count_or_a_time})
+            {"no_button_carries_a_count_or_a_time", t_no_button_carries_a_count_or_a_time},
+            {"rows_wanted_stops_at_zero_and_forty", t_rows_wanted_stops_at_zero_and_forty})

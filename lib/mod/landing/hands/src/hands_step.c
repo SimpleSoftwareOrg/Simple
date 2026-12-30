@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/landing/hands/src/hands_part.h"
 
 enum { PROGRAM_BYTES = 12, MOST_START_TAIL = PROGRAM_BYTES + HANDS_NAME_BYTES, MICROS_IN_MS = 1000 };
@@ -46,9 +47,10 @@ typedef struct start_text {
 } start_text;
 
 static void put(start_text *text, const char *from, size_t count) {
-    if (count > sizeof text->bytes - text->used) return;
+    uint32_t added = 0;
+    if (count > sizeof text->bytes - text->used || !core_narrow_u32(count, &added)) return;
     memcpy(text->bytes + text->used, from, count);
-    text->used += count & UINT32_MAX;
+    text->used += added;
 }
 
 static void start(const hands_step *step, const hands_order *row) {
@@ -59,7 +61,8 @@ static void start(const hands_step *step, const hands_order *row) {
     put(&text, moves ? move_program : fit_program, moves ? sizeof move_program - 1 : sizeof fit_program - 1);
     proc_start_wanted event = {.starts = step->after->starts, .run_id = hands_run_id(row), .corr_id = row->order, .deadline_us = INT64_MIN,
                                .wall_limit_ms = moves ? HANDS_MOVE_MOST_MS : HANDS_FIT_MOST_MS, .arg_count = 1,
-                               .program_bytes = text.used & UINT16_MAX, .stream_mask = PROC_STREAM_STDOUT | PROC_STREAM_STDERR};
+                               .program_bytes = core_at_most_u16(text.used, MOST_START_TAIL),
+                               .stream_mask = PROC_STREAM_STDOUT | PROC_STREAM_STDERR};
     put(&text, hands_hex(name, row->digest, LANDING_DIGEST_BYTES).ptr, sizeof name);
     event.args_bytes = text.used - event.program_bytes;
     unsigned char *place = hands_emit_start_wanted(step->out, &event, text.used);
@@ -75,9 +78,9 @@ void hands_start_next(const hands_step *step, uint32_t project) {
 }
 
 static uint8_t code_of(int32_t exit_code) {
-    uint32_t code = UINT8_MAX;
-    if (exit_code >= 0 && exit_code < UINT8_MAX) code = exit_code & INT32_MAX;
-    return code & UINT8_MAX;
+    uint8_t code = UINT8_MAX;
+    if (exit_code >= 0 && exit_code < UINT8_MAX && core_narrow_u8((uint64_t)exit_code, &code)) return code;
+    return UINT8_MAX;
 }
 
 void hands_end_run(const hands_step *step, const hands_end *end) {

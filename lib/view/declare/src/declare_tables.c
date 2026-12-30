@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/str.h"
 #include "lib/view/declare/src/declare_internal.h"
 
@@ -125,7 +126,7 @@ static declare_problem declare_tools_run(const declare_set *set, declare_clash *
 }
 
 static uint32_t declare_length(const char *text) {
-    return text == NULL ? 0u : strlen(text) & UINT32_MAX;
+    return text == NULL ? 0u : core_at_most_u32(strlen(text), ENDPOINTS_LIST_MAX + 1u);
 }
 
 static uint32_t declare_list_share(const declare_table *table) {

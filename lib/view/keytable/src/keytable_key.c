@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/view/keytable/src/keytable_internal.h"
 
 enum { HOLDS = 3, HOLD_WORDS = 4, KEY_WORDS = 2, NAMED = KEYTABLE_F12 - KEYTABLE_ENTER + 1 };
@@ -60,7 +61,7 @@ keytable_rc keytable_read(core_str_t text, keytable_key *key) {
     code = code_of(word);
     if (code == 0) return KEYTABLE_KEY;
     if ((held & KEYTABLE_SHIFT) != 0 && is_visible(code) && !is_letter(code)) return KEYTABLE_SIGN;
-    *key = (keytable_key){.hold = held & UINT8_MAX, .code = code & UINT8_MAX};
+    if (!core_narrow_u8(held, &key->hold) || !core_narrow_u8(code, &key->code)) return KEYTABLE_KEY;
     return KEYTABLE_OK;
 }
 
