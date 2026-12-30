@@ -8,6 +8,7 @@ c_library(
         "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcontract:evcontract",
+        "gate//rt:conv",
     ],
     exported_deps = [
         "//lib/ds/slotindex:slotindex",

@@ -2,6 +2,7 @@
 
 #include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
+#include "rt/conv.h"
 #include "systems/money/shared/money_sales_shared/src/money_sales_shared_part.h"
 
 enum { SECONDS_PER_HOUR = 3600, LAST_HOUR = MONEY_SALES_SHARED_HOURS - 1 };
@@ -78,13 +79,20 @@ static void tally_split(money_sales_shared_split *split, const money_sales_share
     if (refund) money_sales_shared_add_cents(&split->refund_cents, direction * payments_of(kept));
 }
 
+static int32_t wrap_add_i32(int32_t current, int64_t delta) {
+    uint64_t sum = ((uint64_t)(uint32_t)current + (uint64_t)delta) & UINT32_MAX;
+    uint32_t wrapped = 0;
+    if (conv_u64_to_u32(sum, &wrapped) != CONV_OK) return current;
+    return (int32_t)wrapped;
+}
+
 static void tally_hour(money_sales_hour *hour, const money_sales_shared_kept *kept, int64_t direction) {
     bool refund = kept->kind == MONEY_RECEIPT_REFUND;
     int64_t income = payments_of(kept) - kept->tip_cents;
     int64_t delta = (refund ? -direction : direction) * income;
     if (!refund && direction > 0 && hour->receipts < UINT16_MAX) hour->receipts++;
     if (!refund && direction < 0 && hour->receipts > 0) hour->receipts--;
-    hour->cents = (int32_t)((uint32_t)hour->cents + (uint32_t)delta);
+    hour->cents = wrap_add_i32(hour->cents, delta);
 }
 
 static void tally_time(money_sales_shared_night *night, const money_sales_shared_kept *kept, int64_t direction) {
