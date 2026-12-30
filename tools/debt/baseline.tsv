@@ -85,7 +85,6 @@
 1	21	function-length	//lib/ds/textparts:textparts	lib/ds/textparts/src/textparts.c	lead_len	{"limit":20}
 1	21	function-length	//lib/edge/access:kit	lib/edge/access/tests/edgekit_read.c	read_received	{"limit":20}
 1	22	function-length	//lib/fmt/hmac:hmac	lib/fmt/hmac/src/hmac.c	hmac_sha256	{"limit":20}
-1	32	function-length	//lib/fmt/httpchunk:httpchunk_test	lib/fmt/httpchunk/tests/httpchunk_test.c	t_ext_control_bytes	{"limit":30}
 1	40	function-length	//lib/fmt/jnum:jnum	lib/fmt/jnum/src/jnum.c	jnum_scan	{"limit":20}
 1	21	function-length	//lib/fmt/jnum:jnum	lib/fmt/jnum/src/jnum.c	jnum_to_i64	{"limit":20}
 1	42	function-length	//lib/fmt/jpnum:jpnum_test	lib/fmt/jpnum/tests/jpnum_test.c	t_whole_numbers	{"limit":30}
