@@ -71,13 +71,25 @@ static bool own_fault(const timerow *row) {
     return row->failed != 0 || row->status >= OWN_FAULT;
 }
 
-static bool left(const timerow *row) {
-    return (row->kind == TIMEROW_PAGE || row->kind == TIMEROW_MEASUREMENT) && !own_fault(row) &&
-           (row->ended == TIMEROW_CUT || row->ended == TIMEROW_UNANSWERED);
+static bool looks(const timerow *row) {
+    return row->kind == TIMEROW_PAGE || row->kind == TIMEROW_MEASUREMENT;
+}
+
+static bool page_gave_up(const timerow *row) {
+    const uint64_t waited_us = (uint64_t)row->whole_us + row->longest_us;
+    return looks(row) && waited_us >= (uint64_t)TIMESUMS_GIVEN_UP_US + row->reader_us;
+}
+
+static bool not_whole(const timerow *row) {
+    return row->ended == TIMEROW_CUT || row->ended == TIMEROW_UNANSWERED;
 }
 
 static bool failed(const timerow *row) {
-    return own_fault(row) || (!left(row) && (row->ended == TIMEROW_CUT || row->ended == TIMEROW_UNANSWERED));
+    return own_fault(row) || page_gave_up(row) || (!looks(row) && not_whole(row));
+}
+
+static bool left(const timerow *row) {
+    return looks(row) && not_whole(row) && !failed(row);
 }
 
 static void add_total(timesums_day *day, uint32_t place, const timerow *row) {

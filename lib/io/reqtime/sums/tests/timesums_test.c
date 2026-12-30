@@ -150,6 +150,33 @@ static void t_a_fault_of_ours_is_a_failed_look_and_a_left_one_is_not(ctest_t *te
     }
 }
 
+static void t_a_look_that_the_page_gave_up_failed(ctest_t *test) {
+    static const struct {
+        timerow_end ended;
+        uint32_t whole_us;
+        uint32_t longest_us;
+        uint32_t reader_us;
+        uint32_t failed;
+        uint32_t left;
+    } cases[] = {{TIMEROW_UNANSWERED, 20000000, 0, 0, 1, 0},       {TIMEROW_UNANSWERED, 900, 30000000, 0, 1, 0},
+                 {TIMEROW_CUT, 12000000, 8000000, 0, 1, 0},        {TIMEROW_WHOLE, 900, 30000000, 0, 1, 0},
+                 {TIMEROW_CUT, 17999999, 0, 0, 0, 1},              {TIMEROW_CUT, 17999999, 1, 0, 1, 0},
+                 {TIMEROW_CUT, UINT32_MAX, UINT32_MAX, 0, 1, 0},   {TIMEROW_UNANSWERED, 2000000, 0, 0, 0, 1},
+                 {TIMEROW_CUT, 31000000, 1000, 30000000, 0, 1},    {TIMEROW_WHOLE, 40000000, 0, 39000000, 0, 0}};
+    for (size_t index = 0; index < sizeof cases / sizeof cases[0]; index++) {
+        const timesums_hour *hour;
+        timerow row = row_of(TIMEROW_PAGE, "tonight", 0, cases[index].whole_us);
+        memset(&sums, 0, sizeof sums);
+        row.ended = cases[index].ended & UINT8_MAX;
+        row.longest_us = cases[index].longest_us;
+        row.reader_us = cases[index].reader_us;
+        timesums_add(&sums, &row);
+        hour = timesums_hour_of(&sums, BEGIN_US / HOUR_US);
+        CHECK_EQ_U64(test, hour == NULL ? 9 : hour->failed, cases[index].failed);
+        CHECK_EQ_U64(test, hour == NULL ? 9 : hour->left, cases[index].left);
+    }
+}
+
 static void t_a_press_or_a_call_without_a_whole_answer_failed(ctest_t *test) {
     static const timerow_kind kinds[] = {TIMEROW_CALL, TIMEROW_PRESS, TIMEROW_MEDIA};
     memset(&sums, 0, sizeof sums);
@@ -254,6 +281,7 @@ CTEST_SUITE("timesums", {"the_classes_cover_every_length_without_a_gap", t_the_c
             {"an_hour_holds_its_waits_and_its_long_turns", t_an_hour_holds_its_waits_and_its_long_turns},
             {"the_questions_of_an_open_page_push_no_slow_request_out", t_the_questions_of_an_open_page_push_no_slow_request_out},
             {"a_fault_of_ours_is_a_failed_look_and_a_left_one_is_not", t_a_fault_of_ours_is_a_failed_look_and_a_left_one_is_not},
+            {"a_look_that_the_page_gave_up_failed", t_a_look_that_the_page_gave_up_failed},
             {"a_press_or_a_call_without_a_whole_answer_failed", t_a_press_or_a_call_without_a_whole_answer_failed},
             {"only_our_own_time_makes_a_request_slow", t_only_our_own_time_makes_a_request_slow},
             {"offline_is_from_the_stop_to_the_start", t_offline_is_from_the_stop_to_the_start},
