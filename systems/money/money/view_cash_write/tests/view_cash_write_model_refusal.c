@@ -160,6 +160,15 @@ static void void_refusal(const cwm_input *input, cwm_expect *expect) {
     }
 }
 
+static void count_full(const cwm_input *input, cwm_expect *expect) {
+    if (input->ledger->n_counts >= LEDGER_SHARED_COUNTS_CAP) {
+        cwm_append(expect, "Refused: the list of cash counts is full (512); nothing changed.\n");
+        return;
+    }
+    cwm_append(expect, "Refused: the cash ledger is full (6144 entries), so the difference cannot be booked; record the count "
+                       "with book_difference false. Nothing changed.\n");
+}
+
 static void count_too_large(cwm_expect *expect, uint64_t size) {
     cwm_append(expect, "Refused: the difference (");
     cwm_cents(expect, (int64_t)size);
