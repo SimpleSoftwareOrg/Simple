@@ -73,7 +73,7 @@ state trade recipes.book e988d838addfb7ae
 state trade recipes.sold 509b885cecc39896
 state trade recipes.drained 3dcc8885048649eb
 state trade supply.book 6c4d1e8b1ef0f7da
-state trade supply.staff f0d15b916d23ced9
+state trade supply.staff 6d9d2dc6b44322a6
 state trade supply.nights 70ba5ba70c56e411
 state house house.roles d942f18336a5f9ca
 state house knowhow.tally c9b0e317018cf5ce

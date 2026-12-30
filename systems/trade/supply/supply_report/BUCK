@@ -45,7 +45,7 @@ c_test(
 c_test(
     name = "supply_report_contribution_test",
     srcs = ["tests/supply_report_contribution_test.c"],
-    deps = [":bench"],
+    deps = [":bench", "//systems/trade/supply/supply_staff:kit"],
 )
 
 c_test(
