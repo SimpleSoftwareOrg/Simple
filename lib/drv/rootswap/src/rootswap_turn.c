@@ -74,9 +74,12 @@ static bool answers_are_whole(const rootswap *swap) {
 }
 
 static int32_t begin_when_all_is_there(rootswap *swap) {
-    if (!answers_are_whole(swap)) rootswap_leave_to_a_start(swap, NOT_WHOLE);
-    else if (rootswap_signin_answers(swap)) return begin_drain(swap);
-    else if (swap->signin.asks_in_vain >= ROOTSWAP_SIGNIN_ASKS) return rootswap_refuse_for(swap, SILENT, EVHOST_OK);
+    if (!rootswap_signin_answers(swap)) {
+        const bool goes_on = swap->signin.asks_in_vain < ROOTSWAP_SIGNIN_ASKS;
+        return goes_on ? ROOT_GOING : rootswap_refuse_for(swap, SILENT, EVHOST_OK);
+    }
+    if (answers_are_whole(swap)) return begin_drain(swap);
+    rootswap_leave_to_a_start(swap, NOT_WHOLE);
     return ROOT_GOING;
 }
 

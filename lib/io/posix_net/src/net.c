@@ -4,6 +4,7 @@
 
 #include "lib/base/core/narrow.h"
 #include "lib/io/posix_net/posix_net.h"
+#include "lib/io/posix_net/src/look_up.h"
 
 bool pnet_init(pnet_t *p, const pnet_sys_t *sys, void *sys_ctx) {
     if (p == NULL || sys == NULL || sys->resolve == NULL || sys->socket == NULL || sys->connect == NULL ||
@@ -128,10 +129,17 @@ static bool find_addrs(const pnet_t *p, const char *name, pnet_addr_t *addrs, si
     return found;
 }
 
+static uint64_t time_left(const pnet_t *p, uint64_t deadline_ms) {
+    const uint64_t now = deadline_ms == PORTS_NO_DEADLINE ? 0 : now_of(p);
+    if (deadline_ms == PORTS_NO_DEADLINE) return UINT64_MAX;
+    return now < deadline_ms ? deadline_ms - now : 0;
+}
+
 pnet_rc_t pnet_connect(pnet_t *p, core_str_t host, uint16_t port, uint64_t deadline_ms) {
     char name[PNET_HOST_MAX + 1u];
     pnet_addr_t addrs[PNET_ADDR_MAX];
     size_t n;
+    uint64_t left_ms;
     if (p == NULL || host.ptr == NULL || host.len == 0u || host.len > PNET_HOST_MAX || port == 0u ||
         !copy_host(name, host)) {
         return PNET_E_ARG;
@@ -139,9 +147,11 @@ pnet_rc_t pnet_connect(pnet_t *p, core_str_t host, uint16_t port, uint64_t deadl
     if (p->fd >= 0) {
         return PNET_E_OPEN;
     }
-    if (deadline_ms != PORTS_NO_DEADLINE && now_of(p) >= deadline_ms) {
+    left_ms = time_left(p, deadline_ms);
+    if (left_ms == 0) {
         return PNET_E_TIMEOUT;
     }
+    pnet_look_up_most(left_ms);
     if (!find_addrs(p, name, addrs, &n)) {
         return PNET_E_NET;
     }

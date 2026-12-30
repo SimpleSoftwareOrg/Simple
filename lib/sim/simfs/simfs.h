@@ -212,7 +212,7 @@ void simfs_watch_set(simfs_t *fs, simfs_watch *watch);
 __attribute__((warn_unused_result)) uint64_t simfs_steps(const simfs_t *fs);
 __attribute__((warn_unused_result)) uint64_t simfs_fsyncs(const simfs_t *fs);
 
-/* The bytes that read_at gave since simfs_init, to hold a program to a limit. read_all is not counted. */
+/* The bytes that read_at and read_all gave since simfs_init, to hold a program to a limit. */
 __attribute__((warn_unused_result)) uint64_t simfs_bytes_read(const simfs_t *fs);
 
 /* The visible permission bits (0..0777) of file `name`. false, *mode untouched, when fs or mode is NULL, the

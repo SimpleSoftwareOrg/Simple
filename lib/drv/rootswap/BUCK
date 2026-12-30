@@ -57,5 +57,5 @@ c_test(
 c_test(
     name = "rootswap_signin_test",
     srcs = ["tests/rootswap_signin_test.c"],
-    deps = [":swap_kit", "//lib/drv/root:root_kit", "//lib/fmt/keyset:doc_kit"],
+    deps = [":swap_kit", "//lib/drv/root:root_kit", "//lib/fmt/keyset:doc_kit", "//lib/fmt/sha256:sha256"],
 )

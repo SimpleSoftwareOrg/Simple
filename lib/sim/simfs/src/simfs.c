@@ -172,6 +172,7 @@ static ports_kfs_err_t kfs_read_all(void *ctx, core_str_t name, void *buf, size_
         return PORTS_KFS_E_TOO_BIG;
     }
     if (buf != NULL) {
+        l.f->bytes_read += e->size;
         memcpy(buf, l.f->tab.data + simtab_off(&l.f->tab, l.i), e->size);
     }
     return PORTS_KFS_OK;

@@ -90,10 +90,11 @@ static void t_an_address_in_the_root_keeps_the_old_file(ctest_t *test) {
 static const char IN_USE[] = "an application file before is still in use; start the program again";
 
 static bool order_waits_behind_a_file(order_kit_file wanted) {
-    const uint64_t kept_ms = ROOTPLAN_KEEP_MS + 3 * LOOK;
+    const uint64_t kept_ms = ROOTPLAN_KEEP_MS + 4 * LOOK;
     if (!exchanged()) return false;
     pown_mark();
-    if (!put_address(&somewhere, INSIDE) || next_kit_look(kept_ms) != ROOTSWAP_NOTHING || next_kit.left != ROOTLOAD_STUCK) return false;
+    if (!put_address(&somewhere, INSIDE) || next_kit_look(3 * LOOK) != ROOTSWAP_NOTHING || next_kit.left != ROOTLOAD_STUCK) return false;
+    if (next_kit_look(kept_ms) != ROOTSWAP_NOTHING) return false;
     return order_kit_give(wanted) && next_kit_look(kept_ms + LOOK) == ROOTSWAP_NOTHING;
 }
 
