@@ -140,6 +140,32 @@ static void t_a_drop_that_fails_keeps_the_count(ctest_t *test) {
     CHECK_EQ_U64(test, mediakit_store.used.files, mediakit_count().finals);
 }
 
+static ports_kfs_err_t unreadable(void *context, core_str_t name, void *bytes, size_t capacity, size_t *len) {
+    (void)context;
+    (void)name;
+    (void)bytes;
+    (void)capacity;
+    *len = 0;
+    return PORTS_KFS_E_IO;
+}
+
+static void t_a_file_whose_size_cannot_be_read_stays_and_stays_counted(ctest_t *test) {
+    unsigned char hash[MEDIA_HASH_BYTES];
+    ports_kfs_ops_t operations = *mediakit_files().ops;
+    const ports_kfs_ops_t *sound = NULL;
+    operations.read_all = unreadable;
+    CHECK(test, start_capped(CAP, 0));
+    CHECK_EQ_U64(test, stored_whole(1, PART, 1), MEDIA_OK);
+    memcpy(hash, mediakit_stored.parts[0], sizeof hash);
+    sound = mediakit_store.config.files.ops;
+    mediakit_store.config.files.ops = &operations;
+    CHECK_EQ_U64(test, media_drop(&mediakit_store, hash), MEDIA_DISK);
+    mediakit_store.config.files.ops = sound;
+    CHECK(test, uses(PART, 1) && mediakit_count().finals == 1);
+    CHECK_EQ_U64(test, media_drop(&mediakit_store, hash), MEDIA_OK);
+    CHECK(test, uses(0, 0));
+}
+
 static void t_a_clear_removes_every_file_of_the_store_and_no_other(ctest_t *test) {
     core_str_t other = core_str_from_cstr("notes");
     CHECK(test, start_capped(MEDIAKIT_CAP_BYTES, 0));
@@ -187,6 +213,7 @@ CTEST_SUITE("media_space", {"the_cap_counts_files_and_open_uploads", t_the_cap_c
              t_the_same_content_counts_once_and_a_start_counts_again},
             {"a_dropped_file_gives_its_room_back", t_a_dropped_file_gives_its_room_back},
             {"a_drop_that_fails_keeps_the_count", t_a_drop_that_fails_keeps_the_count},
+            {"a_file_whose_size_cannot_be_read_stays_and_stays_counted", t_a_file_whose_size_cannot_be_read_stays_and_stays_counted},
             {"a_clear_removes_every_file_of_the_store_and_no_other",
              t_a_clear_removes_every_file_of_the_store_and_no_other},
             {"orphans_are_counted_and_kept", t_orphans_are_counted_and_kept})

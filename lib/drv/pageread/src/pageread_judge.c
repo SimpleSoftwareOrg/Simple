@@ -141,9 +141,7 @@ static pageread_verdict pageread_of_kind(pageread *driver, const pageread_reques
 static pageread_verdict pageread_control(pageread *driver, const pageread_request *request) {
     const pagetree_doc *doc = &driver->doc;
     pagetree_role role;
-    if (!pageread_role_of(request->fixed.role, &role)) {
-        return pageread_says(PAGEREAD_UNUSABLE);
-    }
+    if (!pageread_role_of(request->fixed.role, &role)) return pageread_says(PAGEREAD_UNUSABLE);
     pagetree_find_result found = pagetree_find(doc, role, request->name);
     pagetree_item_info info;
     if (pageread_absent(found.status) != 0u) {
