@@ -12,7 +12,7 @@ extern bool reqtime_kit_disk_full;
 
 __attribute__((warn_unused_result)) bool reqtime_kit_start(timerow_kind kind);
 __attribute__((warn_unused_result)) bool reqtime_kit_limits(uint64_t day_bytes, uint64_t folder_bytes);
-void reqtime_kit_end(void);
+__attribute__((warn_unused_result)) bool reqtime_kit_end(void);
 void reqtime_kit_pass(uint32_t micros);
 void reqtime_kit_day(void);
 void reqtime_kit_wall_back(uint32_t micros);
