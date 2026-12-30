@@ -1,4 +1,3 @@
-/* The real libc seam over POSIX sockets (see posix_listen.h). Loopback 127.0.0.1 only. Ignores ctx. */
 #define _GNU_SOURCE
 #include <errno.h>
 #include <limits.h>
@@ -25,14 +24,18 @@ static int64_t s_reuse(void *ctx, int fd) {
     return setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one) == 0 ? 0 : neg_errno();
 }
 
+_Static_assert(sizeof(struct sockaddr_in) == sizeof(struct sockaddr), "ipv4 sockaddr matches sockaddr");
+
 static int64_t s_bind(void *ctx, int fd, const uint8_t ip[4], uint16_t port) {
     (void)ctx;
     struct sockaddr_in sa;
+    struct sockaddr raw;
     memset(&sa, 0, sizeof sa);
     sa.sin_family = AF_INET;
-    sa.sin_port = ((unsigned)port >> CORE_BITS_OF_BYTE | (unsigned)port << CORE_BITS_OF_BYTE) & UINT16_MAX;
+    core_store_be16((unsigned char *)&sa.sin_port, port);
     memcpy(&sa.sin_addr, ip, sizeof sa.sin_addr);
-    return bind(fd, (const struct sockaddr *)(const void *)&sa, sizeof sa) == 0 ? 0 : neg_errno();
+    memcpy(&raw, &sa, sizeof raw);
+    return bind(fd, &raw, sizeof raw) == 0 ? 0 : neg_errno();
 }
 
 static int64_t s_listen(void *ctx, int fd, int backlog) {
@@ -42,12 +45,14 @@ static int64_t s_listen(void *ctx, int fd, int backlog) {
 
 static int64_t s_getsockname(void *ctx, int fd, uint16_t *port) {
     (void)ctx;
+    struct sockaddr raw;
     struct sockaddr_in sa;
-    socklen_t len = sizeof sa;
-    if (getsockname(fd, (struct sockaddr *)(void *)&sa, &len) != 0) {
+    socklen_t len = sizeof raw;
+    if (getsockname(fd, &raw, &len) != 0) {
         return neg_errno();
     }
-    *port = ((unsigned)sa.sin_port >> CORE_BITS_OF_BYTE | (unsigned)sa.sin_port << CORE_BITS_OF_BYTE) & UINT16_MAX;
+    memcpy(&sa, &raw, sizeof sa);
+    *port = core_load_be16((const unsigned char *)&sa.sin_port);
     return 0;
 }
 
@@ -74,15 +79,7 @@ static int64_t s_close(void *ctx, int fd) {
     return close(fd) == 0 ? 0 : neg_errno();
 }
 
-static int64_t s_wait(void *ctx, const int *fds, size_t n, uint32_t timeout_ms) {
-    (void)ctx;
-    struct pollfd pf[1u + PLIS_ROOM_CONN];
-    if ((fds == NULL && n != 0u) || n > 1u + PLIS_ROOM_CONN) {
-        return -(int64_t)EINVAL;
-    }
-    for (size_t i = 0; i < n; i++) {
-        pf[i] = (struct pollfd){fds[i], POLLIN, 0};
-    }
+static int64_t poll_fds(struct pollfd *pf, size_t n, uint32_t timeout_ms) {
     int ms = timeout_ms > (uint32_t)INT_MAX ? INT_MAX : (int)timeout_ms;
     int r = poll(pf, (nfds_t)n, ms);
     if (r < 0) {
@@ -96,18 +93,22 @@ static int64_t s_wait(void *ctx, const int *fds, size_t n, uint32_t timeout_ms) 
     return (int64_t)r;
 }
 
+static int64_t s_wait(void *ctx, const int *fds, size_t n, uint32_t timeout_ms) {
+    (void)ctx;
+    struct pollfd pf[1u + PLIS_ROOM_CONN];
+    if ((fds == NULL && n != 0u) || n > 1u + PLIS_ROOM_CONN) {
+        return -(int64_t)EINVAL;
+    }
+    for (size_t i = 0; i < n; i++) {
+        pf[i] = (struct pollfd){fds[i], POLLIN, 0};
+    }
+    return poll_fds(pf, n, timeout_ms);
+}
+
 static int64_t s_wait_fd(void *ctx, int fd, bool want_write, uint32_t timeout_ms) {
     (void)ctx;
     struct pollfd pf = {fd, want_write ? POLLOUT : POLLIN, 0};
-    int ms = timeout_ms > (uint32_t)INT_MAX ? INT_MAX : (int)timeout_ms;
-    int r = poll(&pf, 1, ms);
-    if (r < 0) {
-        return neg_errno();
-    }
-    if ((pf.revents & POLLNVAL) != 0) {
-        return -(int64_t)EBADF;
-    }
-    return (int64_t)r;
+    return poll_fds(&pf, 1u, timeout_ms);
 }
 
 const plis_sys_t plis_sys_libc = {s_socket, s_reuse, s_bind, s_listen, s_getsockname, s_accept, s_recv, s_send, s_close,

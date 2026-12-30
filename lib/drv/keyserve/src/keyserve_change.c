@@ -132,7 +132,7 @@ void keyserve_read_body(keyserve *driver, uint32_t index) {
     while (slot->received < slot->body_len) {
         size_t got = 0;
         size_t room = slot->body_len - slot->received;
-        plis_rc_t received = plis_recv(driver->config.listener, index, slot->body + slot->received, room, &got);
+        plis_rc_t received = plis_recv(driver->config.listener, index, (plis_room_t){slot->body + slot->received, room}, &got);
         if (received == PLIS_AGAIN) return;
         if (received != PLIS_OK || got == 0 || got > room) {
             keyserve_close(driver, index);

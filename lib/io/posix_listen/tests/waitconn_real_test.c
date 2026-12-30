@@ -51,11 +51,16 @@ static bool listen_real(ctest_t *t, plis_t *p, uint16_t *port) {
     return rc == PLIS_OK && *port != 0;
 }
 
-static bool accepted_client(ctest_t *t, plis_t *p, uint16_t port, int *cl, uint32_t *conn) {
-    *cl = client_to(port);
-    CHECK(t, *cl >= 0);
-    *conn = 99;
-    return *cl >= 0 && accept_wait(p, conn) == PLIS_OK;
+typedef struct accepted_pair_t {
+    int fd;
+    uint32_t conn;
+} accepted_pair_t;
+
+static bool accepted_client(ctest_t *t, plis_t *p, uint16_t port, accepted_pair_t *out) {
+    out->fd = client_to(port);
+    CHECK(t, out->fd >= 0);
+    out->conn = 99;
+    return out->fd >= 0 && accept_wait(p, &out->conn) == PLIS_OK;
 }
 
 static void t_real_readable_times_out_while_a_second_client_waits_on_the_listener(ctest_t *t) {
@@ -64,21 +69,20 @@ static void t_real_readable_times_out_while_a_second_client_waits_on_the_listene
     if (!listen_real(t, &p, &port)) {
         return;
     }
-    int first = -1;
-    uint32_t c = 0;
-    if (!accepted_client(t, &p, port, &first, &c)) {
+    accepted_pair_t first = {-1, 0};
+    if (!accepted_client(t, &p, port, &first)) {
         return;
     }
     int second = client_to(port);
     CHECK(t, second >= 0);
-    CHECK_EQ_I64(t, plis_wait(&p, WAIT_MS), PLIS_OK); /* the queued client makes the listener ready */
+    CHECK_EQ_I64(t, plis_wait(&p, WAIT_MS), PLIS_OK);
     for (int i = 0; i < 3; i++) {
-        CHECK_EQ_I64(t, plis_wait_conn(&p, c, PLIS_READABLE, 30), PLIS_AGAIN);
+        CHECK_EQ_I64(t, plis_wait_conn(&p, first.conn, PLIS_READABLE, 30), PLIS_AGAIN);
     }
     uint32_t c2 = 99;
-    CHECK_EQ_I64(t, plis_accept(&p, &c2), PLIS_OK); /* the second client was never lost */
+    CHECK_EQ_I64(t, plis_accept(&p, &c2), PLIS_OK);
     CHECK_EQ_U64(t, c2, 1);
-    close(first);
+    close(first.fd);
     close(second);
     CHECK_EQ_I64(t, plis_close(&p), PLIS_OK);
 }
@@ -86,53 +90,50 @@ static void t_real_readable_times_out_while_a_second_client_waits_on_the_listene
 static void t_real_readable_after_the_client_sends(ctest_t *t) {
     plis_t p;
     uint16_t port = 0;
-    int cl = -1;
-    uint32_t c = 0;
-    if (!listen_real(t, &p, &port) || !accepted_client(t, &p, port, &cl, &c)) {
+    accepted_pair_t peer = {-1, 0};
+    if (!listen_real(t, &p, &port) || !accepted_client(t, &p, port, &peer)) {
         return;
     }
-    CHECK_EQ_I64(t, plis_wait_conn(&p, c, PLIS_READABLE, 20), PLIS_AGAIN);
-    CHECK_EQ_I64(t, write(cl, "hello", 5), 5);
-    CHECK_EQ_I64(t, plis_wait_conn(&p, c, PLIS_READABLE, WAIT_MS), PLIS_OK);
+    CHECK_EQ_I64(t, plis_wait_conn(&p, peer.conn, PLIS_READABLE, 20), PLIS_AGAIN);
+    CHECK_EQ_I64(t, write(peer.fd, "hello", 5), 5);
+    CHECK_EQ_I64(t, plis_wait_conn(&p, peer.conn, PLIS_READABLE, WAIT_MS), PLIS_OK);
     unsigned char b[16];
     size_t n = 0;
-    CHECK_EQ_I64(t, plis_recv(&p, c, b, sizeof b, &n), PLIS_OK);
+    CHECK_EQ_I64(t, plis_recv(&p, peer.conn, (plis_room_t){b, sizeof b}, &n), PLIS_OK);
     CHECK_EQ_U64(t, n, 5);
     CHECK_EQ_MEM(t, b, 5, "hello", 5);
-    CHECK_EQ_I64(t, plis_wait_conn(&p, c, PLIS_READABLE, 20), PLIS_AGAIN);
-    close(cl);
+    CHECK_EQ_I64(t, plis_wait_conn(&p, peer.conn, PLIS_READABLE, 20), PLIS_AGAIN);
+    close(peer.fd);
     CHECK_EQ_I64(t, plis_close(&p), PLIS_OK);
 }
 
 static void t_real_writable_on_a_fresh_connection(ctest_t *t) {
     plis_t p;
     uint16_t port = 0;
-    int cl = -1;
-    uint32_t c = 0;
-    if (!listen_real(t, &p, &port) || !accepted_client(t, &p, port, &cl, &c)) {
+    accepted_pair_t peer = {-1, 0};
+    if (!listen_real(t, &p, &port) || !accepted_client(t, &p, port, &peer)) {
         return;
     }
-    CHECK_EQ_I64(t, plis_wait_conn(&p, c, PLIS_WRITABLE, WAIT_MS), PLIS_OK);
+    CHECK_EQ_I64(t, plis_wait_conn(&p, peer.conn, PLIS_WRITABLE, WAIT_MS), PLIS_OK);
     size_t n = 0;
-    CHECK_EQ_I64(t, plis_send(&p, c, "x", 1, &n), PLIS_OK);
+    CHECK_EQ_I64(t, plis_send(&p, peer.conn, (plis_bytes_t){"x", 1}, &n), PLIS_OK);
     CHECK_EQ_U64(t, n, 1);
-    close(cl);
+    close(peer.fd);
     CHECK_EQ_I64(t, plis_close(&p), PLIS_OK);
 }
 
 static void t_real_readable_after_the_client_closes_and_recv_says_end_of_stream(ctest_t *t) {
     plis_t p;
     uint16_t port = 0;
-    int cl = -1;
-    uint32_t c = 0;
-    if (!listen_real(t, &p, &port) || !accepted_client(t, &p, port, &cl, &c)) {
+    accepted_pair_t peer = {-1, 0};
+    if (!listen_real(t, &p, &port) || !accepted_client(t, &p, port, &peer)) {
         return;
     }
-    close(cl);
-    CHECK_EQ_I64(t, plis_wait_conn(&p, c, PLIS_READABLE, WAIT_MS), PLIS_OK);
+    close(peer.fd);
+    CHECK_EQ_I64(t, plis_wait_conn(&p, peer.conn, PLIS_READABLE, WAIT_MS), PLIS_OK);
     unsigned char b[16];
     size_t n = 99;
-    CHECK_EQ_I64(t, plis_recv(&p, c, b, sizeof b, &n), PLIS_OK);
+    CHECK_EQ_I64(t, plis_recv(&p, peer.conn, (plis_room_t){b, sizeof b}, &n), PLIS_OK);
     CHECK_EQ_U64(t, n, 0);
     CHECK_EQ_I64(t, plis_close(&p), PLIS_OK);
 }

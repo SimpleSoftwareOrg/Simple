@@ -81,7 +81,7 @@ bool pageserve_discard_ended(pageserve *driver, uint32_t index) {
     pageserve_slot *slot = &driver->slots[index];
     for (uint32_t round = 0; round < PAGESERVE_DISCARDS; round++) {
         size_t got = 0;
-        plis_rc_t received = plis_recv(driver->config.listener, index, slot->head, sizeof slot->head, &got);
+        plis_rc_t received = plis_recv(driver->config.listener, index, (plis_room_t){slot->head, sizeof slot->head}, &got);
         pageserve_wipe(slot->head, got < sizeof slot->head ? got : sizeof slot->head);
         if (received == PLIS_AGAIN) return false;
         if (received != PLIS_OK || got == 0) return true;

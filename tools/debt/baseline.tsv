@@ -52,13 +52,6 @@
 1	14	cyclomatic-complexity	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	op_list	{"limit":10}
 1	11	cyclomatic-complexity	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	op_read_all	{"limit":10}
 1	12	cyclomatic-complexity	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/replace.c	posix_fs_op_replace	{"limit":10}
-1	17	cyclomatic-complexity	//lib/io/posix_listen:listen_test	lib/io/posix_listen/tests/listen_test.c	t_accessors_and_real_init	{"limit":10}
-1	11	cyclomatic-complexity	//lib/io/posix_listen:listen_test	lib/io/posix_listen/tests/listen_test.c	t_init_rules	{"limit":10}
-1	11	cyclomatic-complexity	//lib/io/posix_listen:listen_test	lib/io/posix_listen/tests/listen_test.c	table_without	{"limit":10}
-1	11	cyclomatic-complexity	//lib/io/posix_listen:posix_listen	lib/io/posix_listen/src/listen.c	seam_complete	{"limit":10}
-1	11	cyclomatic-complexity	//lib/io/posix_listen:real_test	lib/io/posix_listen/tests/real_test.c	t_real_close_closes_everything_and_relistens	{"limit":10}
-1	11	cyclomatic-complexity	//lib/io/posix_listen:real_test	lib/io/posix_listen/tests/real_test.c	t_real_request_reply_round_trip	{"limit":10}
-1	21	cyclomatic-complexity	//lib/io/posix_listen:real_test	lib/io/posix_listen/tests/real_test.c	t_real_table_primitives	{"limit":10}
 1	11	cyclomatic-complexity	//lib/io/posix_net:connect_test	lib/io/posix_net/tests/connect_test.c	t_init_validates_and_makes_no_seam_call	{"limit":10}
 1	14	cyclomatic-complexity	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_connect	{"limit":10}
 1	12	cyclomatic-complexity	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_init	{"limit":10}
@@ -142,12 +135,6 @@
 1	32	function-length	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	op_read_all	{"limit":20}
 1	23	function-length	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	posix_fs_open	{"limit":20}
 1	31	function-length	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/replace.c	posix_fs_op_replace	{"limit":20}
-1	31	function-length	//lib/io/posix_listen:listen_test	lib/io/posix_listen/tests/listen_test.c	t_listen_failure_at_each_step_closes_once	{"limit":30}
-1	21	function-length	//lib/io/posix_listen:posix_listen	lib/io/posix_listen/src/sys.c	s_wait	{"limit":20}
-1	33	function-length	//lib/io/posix_listen:real_test	lib/io/posix_listen/tests/real_test.c	t_real_close_closes_everything_and_relistens	{"limit":30}
-1	36	function-length	//lib/io/posix_listen:real_test	lib/io/posix_listen/tests/real_test.c	t_real_four_connections_then_a_full_table	{"limit":30}
-1	35	function-length	//lib/io/posix_listen:real_test	lib/io/posix_listen/tests/real_test.c	t_real_request_reply_round_trip	{"limit":30}
-1	58	function-length	//lib/io/posix_listen:real_test	lib/io/posix_listen/tests/real_test.c	t_real_table_primitives	{"limit":30}
 1	30	function-length	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_connect	{"limit":20}
 1	28	function-length	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_drain	{"limit":20}
 1	29	function-length	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_recv	{"limit":20}
@@ -469,11 +456,6 @@
 1	5	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/replace.c	posix_fs_op_replace	{"limit":4}
 1	5	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/replace.c	posix_fs_write_all	{"limit":4}
 1	5	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/replace.c	replace_fill	{"limit":4}
-1	5	parameter-count	//lib/io/posix_listen:fixed_test	lib/io/posix_listen/tests/fixed_test.c	recv_wait	{"limit":4}
-1	5	parameter-count	//lib/io/posix_listen:posix_listen	lib/io/posix_listen/src/listen.c	plis_recv	{"limit":4}
-1	5	parameter-count	//lib/io/posix_listen:posix_listen	lib/io/posix_listen/src/listen.c	plis_send	{"limit":4}
-1	5	parameter-count	//lib/io/posix_listen:real_test	lib/io/posix_listen/tests/real_test.c	recv_wait	{"limit":4}
-1	5	parameter-count	//lib/io/posix_listen:waitconn_real_test	lib/io/posix_listen/tests/waitconn_real_test.c	accepted_client	{"limit":4}
 1	5	parameter-count	//lib/io/posix_net:connect_test	lib/io/posix_net/tests/kit.c	f_resolve	{"limit":4}
 1	5	parameter-count	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_recv	{"limit":4}
 1	5	parameter-count	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	try_addr	{"limit":4}
@@ -595,8 +577,6 @@
 1	0	pointer-cast	//lib/io/osal:osal	lib/io/osal/src/sys.c		{"cast":"pointer-to-integer","source":"void *","target":"unsigned long"}
 1	0	pointer-cast	//lib/io/osal:osal	lib/io/osal/src/sys.c		{"cast":"pointer-to-integer","source":"volatile unsigned char *","target":"unsigned long"}
 2	0	pointer-cast	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c		{"cast":"byte-to-object","source":"void *","target":"DIR *"}
-1	0	pointer-cast	//lib/io/posix_listen:posix_listen	lib/io/posix_listen/src/sys.c		{"cast":"byte-to-object","source":"const void *","target":"const struct sockaddr *"}
-1	0	pointer-cast	//lib/io/posix_listen:posix_listen	lib/io/posix_listen/src/sys.c		{"cast":"byte-to-object","source":"void *","target":"struct sockaddr *"}
 2	0	pointer-cast	//lib/io/posix_net:posix_net	lib/io/posix_net/src/sys.c		{"cast":"byte-to-object","source":"const void *","target":"const struct sockaddr *"}
 1	0	pointer-cast	//lib/io/posix_net:posix_net	lib/io/posix_net/src/sys.c		{"cast":"byte-to-object","source":"const void *","target":"const struct sockaddr_in *"}
 1	0	pointer-cast	//lib/io/posix_net:posix_net	lib/io/posix_net/src/sys.c		{"cast":"byte-to-object","source":"const void *","target":"const struct sockaddr_in6 *"}
@@ -718,8 +698,6 @@
 1	22	statement-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/ops_at.c	posix_fs_op_read_at	{"limit":20}
 1	24	statement-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	op_read_all	{"limit":20}
 1	25	statement-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/replace.c	posix_fs_op_replace	{"limit":20}
-1	36	statement-count	//lib/io/posix_listen:listen_test	lib/io/posix_listen/tests/listen_test.c	table_without	{"limit":30}
-1	52	statement-count	//lib/io/posix_listen:real_test	lib/io/posix_listen/tests/real_test.c	t_real_table_primitives	{"limit":30}
 1	21	statement-count	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_drain	{"limit":20}
 1	21	statement-count	//lib/io/posix_net:posix_net	lib/io/posix_net/src/net.c	pnet_send	{"limit":20}
 1	39	statement-count	//lib/io/posix_net:real_test	lib/io/posix_net/tests/real_test.c	t_real_table_primitives	{"limit":30}
