@@ -13,3 +13,6 @@ said <one sentence, or nothing>
 ```
 
 `rootload` decides what stands in it (see there). A text that is not whole is no answer, and `rootload` does not start with it.
+
+`examples.txt` holds orders and answers that are read and some that are refused, for every program that writes the one or reads the other. A line
+`== <order or answer> <good or bad> <name>` begins an example, all lines up to the next one are its text. The tests here and in `rootload` read it.

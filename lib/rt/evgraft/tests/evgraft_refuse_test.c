@@ -24,6 +24,37 @@ static void t_another_layout_with_the_same_name_is_refused(ctest_t *test) {
     CHECK(test, evgraft_kit_untouched(&refuse_buf));
 }
 
+static ev_entry stray;
+static ev_field stray_fields[2];
+
+static void refer_to_stray(uint32_t place) {
+    evgraft_twin_copy(&bad_twin);
+    memcpy(stray_fields, bad_twin.ask_fields, sizeof stray_fields);
+    stray = bad_twin.ask_entry;
+    stray.fields = stray_fields;
+    if (place == 0) bad_twin.kiosk_inputs[0].entry = &stray;
+    if (place == 1) bad_twin.kiosk_outlets[0].entry = &stray;
+    if (place == 2) bad_twin.desk_handlers[0].entry = &stray;
+    if (place == 3) bad_twin.desk_ask_emits[0].entry = &stray;
+    if (place == 4) bad_twin.desk_folds[0].entry = &stray;
+    if (place == 5) bad_twin.desk_slots[0] = &stray;
+}
+
+static void t_a_reference_to_an_entry_of_no_catalog_is_checked(ctest_t *test) {
+    enum { PLACES = 6, ODD_OFFSET = 3 };
+    evgraft_report report;
+    for (uint32_t place = 0; place < PLACES; place++) {
+        refer_to_stray(place);
+        stray_fields[1].scalar = EV_U64;
+        CHECK_EQ_I64(test, evgraft_kit_graft(&refuse_buf, &bad_twin.kiosk, &report), EVGRAFT_ENTRY_CHANGED);
+        CHECK(test, strcmp(report.name, "desk.ask") == 0);
+        refer_to_stray(place);
+        stray_fields[0].offset = ODD_OFFSET;
+        CHECK_EQ_I64(test, evgraft_kit_graft(&refuse_buf, &bad_twin.kiosk, &report), EVGRAFT_CATALOG_LAYOUT);
+        CHECK(test, evgraft_kit_untouched(&refuse_buf));
+    }
+}
+
 static void t_a_table_without_states_gets_them_from_the_caller(ctest_t *test) {
     static const unsigned char no_events[GRAFT_DESK_STATE_BYTES] = {0};
     evgraft_report greport;
@@ -214,6 +245,7 @@ static void t_shared_library_catalog_is_counted_once(ctest_t *test) {
 
 CTEST_SUITE("evgraft_refuse",
             {"another_layout_with_the_same_name_is_refused", t_another_layout_with_the_same_name_is_refused},
+            {"a_reference_to_an_entry_of_no_catalog_is_checked", t_a_reference_to_an_entry_of_no_catalog_is_checked},
             {"a_table_without_states_gets_them_from_the_caller", t_a_table_without_states_gets_them_from_the_caller},
             {"foreign_state_and_catalog_refusals_leave_caller_unchanged",
              t_foreign_state_and_catalog_refusals_leave_caller_unchanged},

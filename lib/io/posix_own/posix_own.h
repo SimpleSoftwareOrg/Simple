@@ -28,6 +28,8 @@ typedef struct pown_search {
 
 __attribute__((warn_unused_result)) uintptr_t pown_address(const void *place);
 __attribute__((warn_unused_result)) bool pown_holds(const void *start, size_t bytes, uintptr_t address);
+__attribute__((warn_unused_result)) bool pown_open(void);
+__attribute__((warn_unused_result)) bool pown_opened(void);
 void pown_mark(void);
 __attribute__((warn_unused_result)) pown_result pown_begin(pown_search *search);
 __attribute__((warn_unused_result)) pown_result pown_turn(pown_search *search);

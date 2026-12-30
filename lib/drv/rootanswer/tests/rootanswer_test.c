@@ -2,6 +2,9 @@
 
 #include "ctest/ctest.h"
 #include "lib/drv/rootanswer/rootanswer.h"
+#include "lib/drv/rootanswer/tests/examples.h"
+
+enum { EXAMPLES_LEAST = 10 };
 
 static const char DIGEST[] = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";
 static const char WRITER[] = "ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100";
@@ -78,8 +81,21 @@ static void t_a_sentence_stays_on_its_line(ctest_t *test) {
     CHECK(test, is_read(written(&answer)));
 }
 
+static void t_the_examples_are_read_as_they_say(ctest_t *test) {
+    static rootanswer answer;
+    example one;
+    uint32_t place = 0;
+    uint32_t count = 0;
+    for (; example_next(&place, "answer", &one); count++) {
+        CHECK_EQ_I64(test, rootanswer_read(one.text, &answer), one.good);
+        CHECK(test, !one.good || core_str_eq(core_str_from_cstr(written(&answer)), one.text));
+    }
+    CHECK(test, count >= EXAMPLES_LEAST);
+}
+
 CTEST_SUITE("rootanswer",
             {"what_is_written_is_read", t_what_is_written_is_read},
             {"nothing_runs_yet", t_nothing_runs_yet},
             {"what_is_not_whole_is_not_read", t_what_is_not_whole_is_not_read},
-            {"a_sentence_stays_on_its_line", t_a_sentence_stays_on_its_line})
+            {"a_sentence_stays_on_its_line", t_a_sentence_stays_on_its_line},
+            {"the_examples_are_read_as_they_say", t_the_examples_are_read_as_they_say})

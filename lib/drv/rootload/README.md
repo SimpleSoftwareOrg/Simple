@@ -8,6 +8,11 @@ goes on with `rootswap_main` and the other words. A page of the application that
 (whole pages, zero at the start; NULL when the program has none). When it cannot, it says one sentence on standard error and ends with 1, or with 2 without a folder.
 While it runs it reads the order once a second and exchanges the application (`lib/drv/rootswap`).
 
+Before all that it opens what the search needs (`pown_open`, `lib/io/posix_own`) and only then sets `PR_SET_DUMPABLE` to 0, for every program of
+this kind: no core file, and other processes of the same user cannot read the memory or the open files under `/proc`. In the other order the program
+could not look at itself any more, and no application would ever be unloaded. If the system refuses one of the two, one line says so and the program
+runs on.
+
 ## The order
 
 FOLDER holds the applications, each named `<digest>.so` after its SHA-256 (64 small hex digits), and the file `order`, exactly these three lines:

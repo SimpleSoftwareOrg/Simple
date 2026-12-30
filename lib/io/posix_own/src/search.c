@@ -14,7 +14,6 @@ typedef struct own_room {
 
 typedef struct look {
     pown_search *search;
-    pown_reader reader;
     uintptr_t here;
     uint64_t pages_left;
     bool only_changed;
@@ -75,7 +74,7 @@ static bool holds(uint64_t count, pown_span file) {
 static pown_result search_run(look *now, pown_span run) {
     pown_search *search = now->search;
     const uint64_t count = (run.end - run.start) / sizeof(uintptr_t);
-    if (!pown_sys_read(now->reader.memory, run.start, room.words, run.end - run.start)) return POWN_FAILED;
+    if (!pown_sys_read_memory(run.start, room.words, run.end - run.start)) return POWN_FAILED;
     search->words += count;
     if (!holds(count, search->file)) return POWN_NOTHING;
     for (uint64_t index = 0; index < count; index++) {
@@ -98,7 +97,7 @@ static pown_result search_block(look *now, pown_span *left) {
     const uint64_t count = pages < MARKS ? pages : MARKS;
     uint64_t cost = 1u + count / MARKS_A_PAGE;
     pown_result result = POWN_NOTHING;
-    if (!pown_sys_read(now->reader.marks, left->start / POWN_PAGE * sizeof room.marks[0], room.marks, count * sizeof room.marks[0])) return POWN_FAILED;
+    if (!pown_sys_read_marks(left->start / POWN_PAGE * sizeof room.marks[0], room.marks, count * sizeof room.marks[0])) return POWN_FAILED;
     for (uint64_t first = 0; first < count && result == POWN_NOTHING; first++) {
         const uint64_t last = run_from(now, left->start, first, count);
         if (last == first) continue;
@@ -174,7 +173,7 @@ static bool mark_stands(uintptr_t place) {
 
 static bool begin_look(look *now) {
     size_t length = 0;
-    if (!pown_sys_open(&now->reader) || !pown_sys_alone() || !pown_sys_maps(room.text, sizeof room.text, &length)) return false;
+    if (!pown_opened() || !pown_sys_alone() || !pown_sys_maps(room.text, sizeof room.text, &length)) return false;
     return pown_maps_read(&room.maps, room.text, length) && (room.maps.shadowed || mark_stands(now->here));
 }
 
@@ -183,31 +182,28 @@ pown_result pown_turn(pown_search *search) {
     pown_result result = POWN_FAILED;
     if (begin_look(&now)) result = search->place < UINTPTR_MAX ? search_first(&now) : search_last(&now);
     search->narrow = room.maps.shadowed;
-    pown_sys_close(&now.reader);
     return result;
 }
 
-static bool probe_changed(const pown_reader *reader) {
+static bool probe_changed(void) {
     uint64_t mark = 0;
     const uintptr_t page = probe_address() / POWN_PAGE;
-    return pown_sys_read(reader->marks, page * sizeof mark, &mark, sizeof mark) && (mark >> MARK_CHANGED & 1u) != 0;
+    return pown_sys_read_marks(page * sizeof mark, &mark, sizeof mark) && (mark >> MARK_CHANGED & 1u) != 0;
 }
 
-static bool changes_are_marked(const pown_reader *reader) {
+static bool changes_are_marked(void) {
     probe[0]++;
-    if (!pown_sys_unmark() || probe_changed(reader)) return false;
+    if (!pown_sys_unmark() || probe_changed()) return false;
     probe[0]++;
-    return probe_changed(reader);
+    return probe_changed();
 }
 
 pown_result pown_begin(pown_search *search) {
-    pown_reader reader;
-    const bool opened = pown_sys_open(&reader);
-    search->marked = opened && changes_are_marked(&reader);
+    const bool opened = pown_opened();
+    search->marked = opened && changes_are_marked();
     search->place = search->marked ? 0 : UINTPTR_MAX;
     search->where = 0;
     search->words = 0;
     search->last_words = 0;
-    pown_sys_close(&reader);
     return opened && search->file.start < search->file.end && search->part_count > 0 && search->part_count <= POWN_PARTS ? POWN_GOING : POWN_FAILED;
 }

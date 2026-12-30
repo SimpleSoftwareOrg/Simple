@@ -37,7 +37,7 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
-c_test(name = "rootorder_test", srcs = ["tests/rootorder_test.c"], deps = [":order"])
+c_test(name = "rootorder_test", srcs = ["tests/rootorder_test.c"], deps = [":order", "//lib/drv/rootanswer:examples"])
 
 c_test(name = "rootload_way_test", srcs = ["tests/rootload_way_test.c"], deps = [":rootload"])
 
