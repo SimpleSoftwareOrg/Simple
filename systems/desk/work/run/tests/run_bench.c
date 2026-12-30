@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/desk/work/run/tests/run_bench.h"
 
 enum {
@@ -386,5 +387,5 @@ void run_bench_record_outputs(run_bench_trace *trace) {
 }
 
 void run_bench_clear_journal_restart(void) {
-    (void)evtest_kit_refold(&run_bench_evkit);
+    testfit_sure(evtest_kit_refold(&run_bench_evkit) == EVTEST_OK);
 }
