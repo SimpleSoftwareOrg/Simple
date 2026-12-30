@@ -78,11 +78,11 @@ void run_brief_table_on_stored(run_brief_table *briefs, const ev_head *head, con
     slot = &briefs->slots[index];
     if (slot->step == BRIEF_STEP_ISSUE) {
         memcpy(slot->card, event->hash, RUN_BRIEF_HASH_BYTES);
-        slot->has = (slot->has | RUN_BRIEF_HAS_CARD) & UINT8_MAX;
+        slot->has |= RUN_BRIEF_HAS_CARD;
     }
     if (slot->step == BRIEF_STEP_RULES) {
         memcpy(slot->rules, event->hash, RUN_BRIEF_HASH_BYTES);
-        slot->has = (slot->has | RUN_BRIEF_HAS_RULES) & UINT8_MAX;
+        slot->has |= RUN_BRIEF_HAS_RULES;
     }
 }
 

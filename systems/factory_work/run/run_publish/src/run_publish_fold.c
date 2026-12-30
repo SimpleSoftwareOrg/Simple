@@ -26,7 +26,7 @@ void run_publish_table_on_found(run_publish_table *table, const ev_head *head, c
     run_publish_slot *slot = working(table, event->run_id);
     (void)head;
     if (slot == NULL || slot->step != event->step) return;
-    slot->has = (slot->has | RUN_PUBLISH_HAS_FOUND) & UINT8_MAX;
+    slot->has |= RUN_PUBLISH_HAS_FOUND;
     if (run_publish_proves(slot->step)) return;
     if (slot->step == PUBLISH_STEP_FIND || slot->step == PUBLISH_STEP_MAKE) slot->pull = event->pull;
     else memcpy(slot->head, event->head, sizeof slot->head);
@@ -74,7 +74,7 @@ void run_publish_table_on_blob(run_publish_table *table, const ev_head *head, co
     slot = &table->slots[index];
     step = core_at_most_u8(steps_field(event->stream) - STEPS_PUBLISH_FIRST, RUN_PUBLISH_LAST_STEP);
     memcpy(step == PUBLISH_STEP_MESSAGE ? slot->message : slot->request, event->hash, sizeof event->hash);
-    slot->has = (slot->has | run_publish_flag(step)) & UINT8_MAX;
+    slot->has |= run_publish_flag(step);
     if (slot->has == RUN_PUBLISH_HAS_BOTH) slot->step = PUBLISH_STEP_SCAN;
 }
 
