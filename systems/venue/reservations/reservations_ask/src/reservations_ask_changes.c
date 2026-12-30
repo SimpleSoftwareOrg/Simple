@@ -67,7 +67,7 @@ static bool reservations_ask_fill_update(reservations_update *request, const res
     }
     if (changed->values.party_given == ARGS_GIVEN) {
         request->fields |= RESERVATIONS_CHANGE_PARTY;
-        request->party = (uint8_t)changed->values.party;
+        request->party = changed->values.party > 0 ? core_at_most_u8((uint64_t)changed->values.party, RESERVATIONS_PARTY_MAX) : 0u;
     }
     if (changed->values.arrival_given == ARGS_GIVEN) {
         request->fields |= RESERVATIONS_CHANGE_ARRIVAL;
