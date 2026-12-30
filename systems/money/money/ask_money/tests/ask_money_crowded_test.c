@@ -41,7 +41,7 @@ static bool answers(uint16_t tool, const char *arguments, uint8_t wanted, const 
     said[0] = 0;
     (void)snprintf(whole, sizeof whole, "{%s}", arguments);
     if (ask_money_bench_step(tool, whole, call_time_us) != EVTEST_OK || ask_money_bench_outputs() == 0) return false;
-    if (!bench_output_payload(ask_money_bench_outputs() - 1u, &payload, &bytes)) return false;
+    if (!ask_money_bench_output_payload(ask_money_bench_outputs() - 1u, &payload, &bytes)) return false;
     keep(payload, bytes, &answered);
     return answered.outcome == wanted && strstr(said, words) != NULL;
 }

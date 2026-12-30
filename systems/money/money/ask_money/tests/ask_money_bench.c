@@ -148,7 +148,7 @@ uint16_t ask_money_bench_output_kind(uint32_t index) {
     return head.kind;
 }
 
-bool bench_output_payload(uint32_t index, const unsigned char **payload, uint32_t *bytes) {
+bool ask_money_bench_output_payload(uint32_t index, const unsigned char **payload, uint32_t *bytes) {
     ev_head head;
     if (!evtest_output(&kit.bench, index, &head, payload)) return false;
     *bytes = head.len;
