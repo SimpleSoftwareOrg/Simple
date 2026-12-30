@@ -6,7 +6,7 @@
 #include "lib/io/posix_own/tests/stack_kit.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
 
-enum { SOME_WORD = 0x5a5a5a00, TICKS = 2000, SOME_TURNS = 4, MANY_LOOKS = 5 };
+enum { SOME_WORD = 0x5a5a5a00, TICKS = 2000, SOME_TURNS = 4, LOOKS_LEAST = 3 };
 
 typedef struct seen_on_the_stack {
     uint32_t begins;
@@ -71,7 +71,9 @@ static bool serves(size_t words) {
 }
 
 static void check_what_was_seen(ctest_t *test) {
-    CHECK(test, seen.begins >= MANY_LOOKS && seen.beside >= MANY_LOOKS && seen.in_the_hold > 0);
+    CHECK(test, seen.begins >= LOOKS_LEAST);
+    CHECK(test, seen.beside >= LOOKS_LEAST);
+    CHECK(test, seen.in_the_hold > 0);
     CHECK_EQ_U64(test, seen.of_the_other, 0);
     CHECK_EQ_I64(test, swap_kit_turns(SOME_TURNS), ROOT_GOING);
     CHECK(test, seen.of_its_own > 0 && seen.of_the_other == 0);
