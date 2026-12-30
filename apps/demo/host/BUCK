@@ -136,6 +136,7 @@ c_test(
         "//apps/demo/file:demo_a_so_bytes",
         "//apps/demo/file:demo_b_so_bytes",
         "//lib/io/posix_fs:posix_fs",
+        "//lib/sim/simfs:simfs",
     ],
 )
 

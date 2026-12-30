@@ -66,7 +66,7 @@ static void give_back(rootload_next *next, uint8_t which) {
 
 static const char UNSEARCHED[] = "the memory of the program could not be searched";
 static const char UNOPENED[] = "the program did not open its memory before it closed it to others";
-static const char MAPS_FULL[] = "the list of mapped memory ranges is close to its limit; start the program again";
+const char rootload_maps_full[] = "the list of mapped memory ranges is close to its limit; start the program again";
 
 static bool begin_search(rootload_next *next, const pdl_file *file) {
     pdl_span span;
@@ -89,7 +89,7 @@ static bool begin_leave(rootload_next *next, uint8_t which) {
 
 static rootload_left stay(rootload_next *next, pown_result result) {
     const rootload_trace trace = trace_of(next);
-    const char *why = next->search.maps_full ? MAPS_FULL : (pown_opened() ? UNSEARCHED : UNOPENED);
+    const char *why = next->search.maps_full ? rootload_maps_full : (pown_opened() ? UNSEARCHED : UNOPENED);
     if (result == POWN_FOUND) rootload_tell_left(next->host->program, &trace);
     else rootload_tell_refusal(next->host->program, core_str_from_cstr("the application file before stays loaded: "), why);
     return ROOTLOAD_STUCK;

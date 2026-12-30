@@ -12,7 +12,7 @@ goes on with `rootswap_main` and the other words. A page of the application that
 | 1 | the folder, the rights, the digest, the form or the size of the file are wrong, the application does not fit this program, or `events.raw.poisoned` is there (no application is blamed for that) | no, somebody has to change something |
 | 2 | no `--app-dir`, or words that nobody knows | no |
 | 3 | a server's end by the disk: an append failed, the event file cannot be opened, or what has to be put aside cannot be written (`ROOT_EXIT_HOST`) | yes |
-| 4 | the order or the ordered file is not there, the order is not whole, or there was no memory or no free file for the copy; the port is taken, another server holds the data directory, the credentials cannot be read; or the application failed, its end was counted and another one may serve | yes (`ROOT_EXIT_AGAIN`) |
+| 4 | the order or the ordered file is not there, the order is not whole, or there was no memory or no free file for the copy; the port is taken, another server holds the data directory, the credentials cannot be read; or the application failed, its end was counted and another one may serve (while running, a missing ordered file or transient copy, memory, or answer-write failure is retried after 10 s and 60 s, then left in `state waits`) | yes (`ROOT_EXIT_AGAIN`) |
 
 So a service that restarts on failures is told not to on 1 and 2 alone. When the reason is outside the application (all of 3 that the disk caused, and 4 but for its last case), a life
 lasts at most `host->rest_ms`, counted from its start, before it ends; a stop ends the rest at once. The reason stands in the log before the rest begins.
@@ -62,8 +62,7 @@ A start with `served` begins its 60 seconds anew. A newer order that waits in th
 When `running` serves again after two ends, it leaves out the records that only the new one knows. They stay in the event file. How many there are stands in `skipped`
 (0 when there are none), in one line on standard output, and pages can ask for it (`root_page_ports.skipped`). Another order that knows them brings them back.
 
-- `waits`: the ordered application has old records to look through (`lib/drv/rootswap`, "Old records"), which takes too long with every request held. The running one serves on, and the next
-  start of the program, for whatever reason, takes the ordered one. Whoever ordered it stops and starts the program when it suits.
+- `waits`: the order is left to the next start of the program, for whatever reason, while the running one serves on: old records to look through (`lib/drv/rootswap`, "Old records"), a kept answer that is missing, an application file before that is still in use, the list of mapped memory ranges close to its limit, or a transient disk, outside, sign-in, or file-loading error that failed three times (retried after 10 s and 60 s, sharing one budget across loader and exchange). Whoever ordered it stops and starts the program when it suits, or sends a newer order.
 - `place` is where the last exchange that settled took place (`lib/drv/rootanswer`).
 - `begun` is the place where the application before stopped (`lib/drv/rootswap`, "The way back"). It is written before that one closes and taken away
   before the first request is accepted. A start that finds it puts everything behind the place aside into `events.raw.cut`, a piece after the other, and nothing in

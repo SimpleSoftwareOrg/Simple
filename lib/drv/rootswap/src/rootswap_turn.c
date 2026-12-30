@@ -23,16 +23,21 @@ static void look(rootswap *swap) {
     const rootswap_sight sight = rootswap_seen(swap);
     rootswap_retry *retry = rootswap_retry_of(swap);
     rootswap_found found;
-    if (swap->port.retry == NULL && (retry->waiting || sight.now_ms < retry->next_ms)) return;
+    if (swap->port.retry == NULL && rootswap_retry_waits(retry, retry->order, sight.now_ms)) return;
     found = look_apart(swap, &sight, &config);
     drvloop_hurry(loop_of(swap), found != ROOTSWAP_NOTHING);
     if (found != ROOTSWAP_FOUND) return;
     if (retry->give_up_ms == 0) retry->give_up_ms = sight.now_ms + ROOTSWAP_GIVE_UP_MS;
     swap->ordered_ms = sight.now_ms;
     swap->again_ms = sight.now_ms;
+    swap->again_wait_ms = ROOTSWAP_AGAIN_MS;
     rootswap_signin_reset(&swap->signin);
     if (rootswap_takes(swap, config)) swap->step = ROOTSWAP_SEATING;
     else rootswap_refuse(swap, false);
+}
+
+static bool retry_timed_out(const rootswap_retry *retry, uint64_t now) {
+    return retry->failing && now >= retry->give_up_ms;
 }
 
 static int32_t prepare_seat(rootswap *swap) {
@@ -61,7 +66,7 @@ static int32_t prepare(rootswap *swap) {
     const uint64_t now = rootswap_now(swap);
     const rootswap_retry *retry = rootswap_retry_of(swap);
     if (now < retry->next_ms) return ROOT_GOING;
-    if (retry->failing && now >= retry->give_up_ms) return rootswap_disk_wait(swap, NULL, EVHOST_OK);
+    if (retry_timed_out(retry, now)) return rootswap_disk_wait(swap, NULL, EVHOST_OK);
     return swap->step == ROOTSWAP_SEATING ? prepare_seat(swap) : prepare_fold(swap);
 }
 
@@ -70,7 +75,9 @@ static int32_t drain(rootswap *swap) {
     if (root_rests(swap->running.memory) && evhost_seal(&swap->running.memory->host)) return rootswap_switch(swap);
     if (now < swap->until_ms) return ROOT_GOING;
     rootswap_shut(swap, false);
-    swap->again_ms = now + ROOTSWAP_AGAIN_MS;
+    rootswap_retry_recovered(swap);
+    swap->again_ms = now + swap->again_wait_ms;
+    swap->again_wait_ms = swap->again_wait_ms < ROOTSWAP_AGAIN_MOST_MS / 2u ? swap->again_wait_ms * 2u : ROOTSWAP_AGAIN_MOST_MS;
     swap->step = ROOTSWAP_FOLDING;
     return ROOT_GOING;
 }
@@ -108,10 +115,6 @@ static int32_t begin_when_all_is_there(rootswap *swap) {
 
 static bool is_quiet(const rootswap *swap, uint64_t now) {
     return root_calm(swap->running.memory) || now - swap->ordered_ms >= ROOTSWAP_REQUESTS_MS;
-}
-
-static bool retry_timed_out(const rootswap_retry *retry, uint64_t now) {
-    return retry->failing && now >= retry->give_up_ms;
 }
 
 static bool keeps_folding(const rootswap *swap, const evhost_behind *behind, uint64_t now) {

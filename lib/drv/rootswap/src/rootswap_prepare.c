@@ -73,10 +73,11 @@ bool rootswap_is_disk_rc(evhost_rc result) {
 }
 
 static const char *heard_body(const char *text, char *kept) {
+    static const char SEP[] = ": ";
     const char *body;
     rootswap_copy_text(kept, ROOT_HEARD_BYTES, text);
-    body = strstr(kept, ": ");
-    return body == NULL ? kept : body + 2;
+    body = strstr(kept, SEP);
+    return body == NULL ? kept : body + sizeof SEP - 1u;
 }
 
 static const char *join_why(char *into, size_t cap, const char *sentence, evhost_rc result) {
@@ -87,18 +88,29 @@ static const char *join_why(char *into, size_t cap, const char *sentence, evhost
     return core_buf_cstr(&out);
 }
 
+static void settle_quietly(rootswap *swap, const rootswap_ended *how) {
+    const rootswap_port *port = &swap->port;
+    const rootswap_sight sight = rootswap_seen(swap);
+    if (!port->settled(port->context, &sight, how)) rootswap_say(swap, "the answer to the order cannot be written");
+}
+
 int32_t rootswap_disk_wait(rootswap *swap, const char *sentence, evhost_rc result) {
     static char kept[ROOT_HEARD_BYTES];
     static char full[ROOT_HEARD_BYTES];
     bool began = false;
-    if (rootswap_retry_fail(rootswap_retry_of(swap), rootswap_now(swap), &began)) {
-        const char *why = sentence != NULL ? sentence : heard_body(swap->heard.text, kept);
-        const char *named = join_why(full, sizeof full, why, result);
+    const bool waits = rootswap_retry_fail(rootswap_retry_of(swap), rootswap_now(swap), &began);
+    const char *why = sentence != NULL ? sentence : heard_body(swap->heard.text, kept);
+    const char *named = join_why(full, sizeof full, why, result);
+    const rootswap_ended how = {.end = waits ? ROOTSWAP_AT_START : ROOTSWAP_REFUSED, .unblamed = !waits, .sentence = named};
+    if (waits) {
         rootswap_say_waits(swap, named, EVHOST_OK);
-        rootswap_forget(swap, (rootswap_ended){.end = ROOTSWAP_AT_START, .sentence = named});
+        drvloop_hurry(&swap->running.memory->loop, false);
+        settle_quietly(swap, &how);
+        rootswap_forget(swap, how);
         return ROOT_GOING;
     }
     if (began && sentence != NULL) rootswap_say_why(swap, sentence, result);
+    settle_quietly(swap, &how);
     return ROOT_GOING;
 }
 
@@ -184,8 +196,10 @@ void rootswap_refuse(rootswap *swap, bool wanted) {
 }
 
 void rootswap_leave_to_a_start(rootswap *swap, const char *sentence) {
+    const rootswap_ended how = {.end = ROOTSWAP_AT_START, .sentence = swap->heard.text};
     rootswap_say(swap, sentence);
-    give_way(swap, (rootswap_ended){.end = ROOTSWAP_AT_START, .sentence = swap->heard.text});
+    settle_quietly(swap, &how);
+    give_way(swap, how);
 }
 
 int32_t rootswap_refuse_for(rootswap *swap, const char *sentence, evhost_rc result) {

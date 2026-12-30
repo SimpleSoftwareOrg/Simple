@@ -107,12 +107,15 @@ static void t_on_the_way_back_the_old_one_holds_its_keys_too(ctest_t *test) {
     CHECK_EQ_U64(test, fx_said_count("has no sign-in keys"), 0);
 }
 
+static bool waits_while_silent(void) {
+    is_silent = true;
+    return passes(ROOTSWAP_RETRY_FIRST_MS / SECOND_MS - 1u) && swap_kit.ends == 0 && swap_kit.begins == 0 && swap_kit_running() == 0 &&
+           fx_exchanges == 2;
+}
+
 static void t_an_exchange_waits_for_the_sign_in_service(ctest_t *test) {
     CHECK(test, serves_with_keys());
-    is_silent = true;
-    CHECK(test, passes(ROOTSWAP_RETRY_FIRST_MS / SECOND_MS - 1u));
-    CHECK(test, swap_kit.ends == 0 && swap_kit.begins == 0 && swap_kit_running() == 0);
-    CHECK_EQ_U64(test, fx_exchanges, 2);
+    CHECK(test, waits_while_silent());
     CHECK_EQ_U64(test, fx_said_count("the sign-in service gives no good answer; the exchange waits for it"), 1);
     is_silent = false;
     CHECK(test, passes(4) && swap_kit_turns_until(1) == ROOT_GOING);

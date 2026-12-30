@@ -182,13 +182,17 @@ static void t_a_group_appended_while_draining_is_folded_before_the_hold(ctest_t 
     CHECK(test, swap_kit.end == ROOTSWAP_SWITCHED && swap_kit_running() == 1);
 }
 
+static bool wait_for_tail_hit(void) {
+    for (uint32_t turn = 0; !tail_watch.hit && turn < SWAP_KIT_TURNS; turn++) {
+        if (swap_kit_turns(1) != ROOT_GOING) return false;
+    }
+    return tail_watch.hit;
+}
+
 static void t_a_tail_that_cannot_be_read_before_the_hand_over_holds_nothing(ctest_t *test) {
     CHECK(test, serves_for_drain());
     arm_tail_read_fail = true;
-    for (uint32_t turn = 0; !tail_watch.hit && turn < SWAP_KIT_TURNS; turn++) {
-        CHECK_EQ_I64(test, swap_kit_turns(1), ROOT_GOING);
-    }
-    CHECK(test, tail_watch.hit && swap_kit.begins == 0 && swap_kit.ends == 0);
+    CHECK(test, wait_for_tail_hit() && swap_kit.begins == 0 && swap_kit.ends == 0);
     CHECK(test, !rootswap_one.running.memory->loop.hurry);
     simfs_watch_set(&fx_data_fs, NULL);
     simclock_advance(&fx_clock, ROOTSWAP_RETRY_FIRST_MS);

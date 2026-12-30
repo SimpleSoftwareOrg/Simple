@@ -7,7 +7,6 @@ _Static_assert(sizeof(((evhost_code *)0)->digest) == ROOTORDER_DIGEST_BYTES, "a 
 
 static const char UNWRITTEN[] = "its answer cannot be written into the data directory";
 static const char STILL_IN_USE[] = "an application file before is still in use; start the program again";
-static const char MAPS_FULL[] = "the list of mapped memory ranges is close to its limit; start the program again";
 
 uint8_t rootload_other(const rootload_next *next) {
     return next->running == 0 ? 1u : 0u;
@@ -103,13 +102,13 @@ static rootswap_found leave_on(rootload_next *next, const rootswap_sight *sight)
     rootload_left left = rootload_leave(next);
     if (left == ROOTLOAD_STUCK) {
         const bool full = next->search.where == 0 && next->search.maps_full;
-        return left_to_a_start(next, sight->data, full ? MAPS_FULL : STILL_IN_USE);
+        return left_to_a_start(next, sight->data, full ? rootload_maps_full : STILL_IN_USE);
     }
     return left == ROOTLOAD_ALONE ? begin_next(next, sight) : ROOTSWAP_GOING;
 }
 
 static rootswap_found load_next(rootload_next *next, const rootswap_sight *sight) {
-    if (next->search.where == 0 && next->search.maps_full) return left_to_a_start(next, sight->data, MAPS_FULL);
+    if (next->search.where == 0 && next->search.maps_full) return left_to_a_start(next, sight->data, rootload_maps_full);
     if (next->left == ROOTLOAD_STUCK) next->left = ROOTLOAD_LEAVING;
     next->work = ROOTLOAD_LEAVES;
     return leave_on(next, sight);
@@ -136,6 +135,17 @@ static rootswap_found read_on(rootload_next *next, const rootswap_sight *sight) 
     return ROOTSWAP_GOING;
 }
 
+static rootswap_found count_seen_order(rootload_next *next, const rootswap_sight *sight, rootplan_sight found) {
+    if (rootplan_counts(&next->plan, sight->data)) {
+        if (found == ROOTPLAN_HAS_IT) note_recovered(next);
+        next->said[0] = '\0';
+        return found == ROOTPLAN_TRIES_IT ? load_next(next, sight) : ROOTSWAP_NOTHING;
+    }
+    if (found == ROOTPLAN_TRIES_IT) return retry_unblamed(next, sight, UNWRITTEN, false);
+    rootload_refuse(next, UNWRITTEN);
+    return ROOTSWAP_NOTHING;
+}
+
 static rootswap_found look_for_order(rootload_next *next, const rootswap_sight *sight) {
     rootplan_order order;
     rootplan_sight found;
@@ -149,14 +159,7 @@ static rootswap_found look_for_order(rootload_next *next, const rootswap_sight *
     found = rootplan_sees(&next->plan, &order, sight->now_ms);
     if (found == ROOTPLAN_LEAVES) return ROOTSWAP_NOTHING;
     rootswap_retry_begin(&next->retry, order.number, sight->now_ms);
-    if (rootplan_counts(&next->plan, sight->data)) {
-        if (found == ROOTPLAN_HAS_IT) note_recovered(next);
-        next->said[0] = '\0';
-        return found == ROOTPLAN_TRIES_IT ? load_next(next, sight) : ROOTSWAP_NOTHING;
-    }
-    if (found == ROOTPLAN_TRIES_IT) return retry_unblamed(next, sight, UNWRITTEN, false);
-    rootload_refuse(next, UNWRITTEN);
-    return ROOTSWAP_NOTHING;
+    return count_seen_order(next, sight, found);
 }
 
 static rootswap_found seat_on(rootload_next *next, const root_config **config) {
@@ -173,7 +176,7 @@ static rootswap_found leave_before(rootload_next *next, uint64_t now_ms) {
     next->look_ms = now_ms;
     if (rootload_leave(next) == ROOTLOAD_ALONE) {
         next->said[0] = '\0';
-        if (next->search.maps_full) tell_once(next, "the next application waits for a start: ", MAPS_FULL);
+        if (next->search.maps_full) tell_once(next, "the next application waits for a start: ", rootload_maps_full);
     }
     return ROOTSWAP_GOING;
 }
@@ -224,6 +227,11 @@ static bool starts(void *context, const rootswap_sight *sight) {
 static bool begins(void *context, const rootswap_sight *sight, const rawfile_place *place) {
     rootload_next *next = context;
     rootanswer_place begun = {.offset = place->offset, .group = place->group, .crc = place->crc};
+    if (!next->plan.tries_it && next->plan.book == ROOTPLAN_UNCOUNTED) {
+        next->plan.tries_it = true;
+        next->plan.owes_mark = true;
+        if (!rootplan_counts(&next->plan, sight->data)) return false;
+    }
     memcpy(begun.digest, next->files[rootload_other(next)].order.name, ROOTANSWER_HEX_BYTES);
     return rootplan_begins(&next->plan, sight->data, &begun);
 }

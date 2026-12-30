@@ -42,15 +42,7 @@ static bool watch_begun(void *context, evhost_left *left) {
     return inner_port.begun(context, left);
 }
 
-static bool watch_begins(void *context, const rootswap_sight *sight, const rawfile_place *place) {
-    bool ok;
-    if (arm_begins_room) fx_data_room(room_size);
-    if (use_plan) {
-        rootanswer_place begun = {.offset = place->offset, .group = place->group, .crc = place->crc};
-        memcpy(begun.digest, DIG_TWO, ROOTANSWER_HEX_BYTES);
-        if (!rootplan_begins(&plan, sight->data, &begun)) return false;
-    }
-    ok = inner_port.begins(context, sight, place);
+static void arm_at_begins(void) {
     if (arm_free_at_begins) {
         watch = (simfs_watch){.fail_kind = SIMFS_WATCH_FREE, .fail_at = 1};
         simfs_watch_set(&fx_data_fs, &watch);
@@ -71,6 +63,18 @@ static bool watch_begins(void *context, const rootswap_sight *sight, const rawfi
         fx_data_room(room_at_begins);
         rootswap_one.other.memory->access.endpoints_selector = "desk.none";
     }
+}
+
+static bool watch_begins(void *context, const rootswap_sight *sight, const rawfile_place *place) {
+    bool ok;
+    if (arm_begins_room) fx_data_room(room_size);
+    if (use_plan) {
+        rootanswer_place begun = {.offset = place->offset, .group = place->group, .crc = place->crc};
+        memcpy(begun.digest, DIG_TWO, ROOTANSWER_HEX_BYTES);
+        if (!rootplan_begins(&plan, sight->data, &begun)) return false;
+    }
+    ok = inner_port.begins(context, sight, place);
+    arm_at_begins();
     return ok;
 }
 

@@ -74,24 +74,27 @@ int32_t rootswap_put_back(rootswap *swap, const rootswap_ended *how) {
     return result == EVHOST_STRANGER ? ROOT_EXIT_FAILED : ROOT_EXIT_HOST;
 }
 
+static int32_t finish_back(rootswap *swap, const rootswap_ended *how) {
+    int32_t code = rootswap_put_back(swap, how);
+    if (code == ROOT_GOING) code = start_shut(&swap->running, NULL);
+    if (code != ROOT_GOING) return code;
+    take_over(swap, how);
+    swap->until_ms = rootswap_now(swap) + ROOTSWAP_READY_MS;
+    swap->step = ROOTSWAP_RETURNING;
+    if (!rootswap_signin_misses(swap)) rootswap_let_in(swap);
+    return ROOT_GOING;
+}
+
 static int32_t back_with(rootswap *swap, bool wanted, bool unblamed, const char *sentence) {
     static char why[ROOT_HEARD_BYTES];
     bool began = false;
     const bool waits = unblamed && rootswap_retry_fail(rootswap_retry_of(swap), rootswap_now(swap), &began);
     const rootswap_ended how = {.end = waits ? ROOTSWAP_AT_START : ROOTSWAP_BACK, .wanted = wanted, .unblamed = unblamed && !waits, .sentence = why};
-    int32_t code;
     rootswap_copy_text(why, sizeof why, sentence);
     if (waits) rootswap_say_waits(swap, sentence, EVHOST_OK);
     else if (unblamed && began) rootswap_say(swap, sentence);
     give_way(swap);
-    code = rootswap_put_back(swap, &how);
-    if (code == ROOT_GOING) code = start_shut(&swap->running, NULL);
-    if (code != ROOT_GOING) return code;
-    take_over(swap, &how);
-    swap->until_ms = rootswap_now(swap) + ROOTSWAP_READY_MS;
-    swap->step = ROOTSWAP_RETURNING;
-    if (!rootswap_signin_misses(swap)) rootswap_let_in(swap);
-    return ROOT_GOING;
+    return finish_back(swap, &how);
 }
 
 int32_t rootswap_back(rootswap *swap, bool wanted) {

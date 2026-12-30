@@ -231,6 +231,44 @@ static bool is_busy_until_shut(const void *self) {
     return !busy_loop->shut;
 }
 
+static bool is_busy_forever(const void *self) {
+    (void)self;
+    return true;
+}
+
+enum { BACKOFF_HOLDS = 13, BACKOFF_STEP_MS = 1000, BACKOFF_MAX_GAPS = 64 };
+
+static bool pauses_match(const uint64_t *pauses, uint32_t count) {
+    static const uint64_t expected[] = {5000, 10000, 20000, 40000, 60000};
+    if (count < sizeof expected / sizeof expected[0]) return false;
+    for (uint32_t index = 0; index < count; index++) {
+        const uint64_t want = index < 4u ? expected[index] : expected[4];
+        if (pauses[index] != want) return false;
+    }
+    return true;
+}
+
+static void t_a_busy_program_backs_off_its_drain_holds(ctest_t *test) {
+    static uint64_t pauses[BACKOFF_MAX_GAPS];
+    uint32_t holds = 0;
+    uint32_t gap_count = 0;
+    bool was_draining = false;
+    root_fx_reset();
+    CHECK(test, serves());
+    rootswap_one.running.memory->loop.drivers[0].busy = is_busy_forever;
+    while (swap_kit.ends == 0) {
+        bool draining;
+        CHECK_EQ_I64(test, swap_kit_turns(1), ROOT_GOING);
+        draining = rootswap_one.step == ROOTSWAP_DRAINING;
+        if (draining && !was_draining) holds++;
+        if (!draining && was_draining && gap_count < BACKOFF_MAX_GAPS) pauses[gap_count++] = rootswap_one.again_ms - rootswap_now(&rootswap_one);
+        was_draining = draining;
+        if (swap_kit.ends == 0) simclock_advance(&fx_clock, BACKOFF_STEP_MS);
+    }
+    CHECK(test, swap_kit.end == ROOTSWAP_REFUSED && holds == BACKOFF_HOLDS);
+    CHECK(test, pauses_match(pauses, gap_count));
+}
+
 static void t_a_busy_program_is_exchanged_10_s_after_the_order(ctest_t *test) {
     uint64_t ordered;
     root_fx_reset();
@@ -289,6 +327,7 @@ CTEST_SUITE("rootswap",
             {"a_slow_turn_after_the_exchange_is_told", t_a_slow_turn_after_the_exchange_is_told},
             {"a_call_before_the_first_answer_is_in_the_time_requests_waited", t_a_call_before_the_first_answer_is_in_the_time_requests_waited},
             {"a_busy_program_is_exchanged_10_s_after_the_order", t_a_busy_program_is_exchanged_10_s_after_the_order},
+            {"a_busy_program_backs_off_its_drain_holds", t_a_busy_program_backs_off_its_drain_holds},
             {"a_start_is_counted_once_and_with_the_lock", t_a_start_is_counted_once_and_with_the_lock},
             {"a_start_that_finds_another_server_is_not_counted", t_a_start_that_finds_another_server_is_not_counted},
             {"a_stop_is_told_once", t_a_stop_is_told_once})
