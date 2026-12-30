@@ -1,4 +1,8 @@
+#include <string.h>
+
 #include "systems/factory_work/run/disk_book/src/disk_book_internal.h"
+
+enum { DISK_BOOK_LIMIT_TIMES = 2 };
 
 typedef struct disk_book_cand {
     uint64_t age_us;
@@ -54,13 +58,13 @@ static bool disk_book_row_due(const disk_book *book, uint32_t row_idx, int64_t n
 uint32_t disk_book_limit_s(uint32_t took_ms) {
     uint32_t min_ms = DISK_BOOK_LIMIT_MIN_S * DISK_BOOK_MS_PER_S;
     uint32_t max_ms = DISK_BOOK_LIMIT_MAX_S * DISK_BOOK_MS_PER_S;
-    if (took_ms < min_ms / 2u) {
+    if (took_ms < min_ms / DISK_BOOK_LIMIT_TIMES) {
         return DISK_BOOK_LIMIT_MIN_S;
     }
-    if (took_ms > max_ms / 2u) {
+    if (took_ms > max_ms / DISK_BOOK_LIMIT_TIMES) {
         return DISK_BOOK_LIMIT_MAX_S;
     }
-    return (took_ms * 2u) / DISK_BOOK_MS_PER_S;
+    return (took_ms * DISK_BOOK_LIMIT_TIMES) / DISK_BOOK_MS_PER_S;
 }
 
 static bool disk_book_cand_better(const disk_book_cand *left, const disk_book_cand *right) {
@@ -89,7 +93,7 @@ static bool disk_book_pick_next(const disk_book *book, int64_t now_us, const dis
 }
 
 static bool disk_book_pick_turn(const disk_book *book, int64_t now_us, disk_book_turns *turns, disk_book_cand *best) {
-    for (uint32_t tried = 0u; tried < 2u; tried++) {
+    for (uint32_t tried = 0u; tried < sizeof turns->last / sizeof turns->last[0]; tried++) {
         disk_book_cand *last = &turns->last[turns->side];
         turns->side = turns->side == 0u ? 1u : 0u;
         if (disk_book_pick_next(book, now_us, last, best)) {
@@ -116,9 +120,7 @@ static void disk_book_write_due(const disk_book_row *row, disk_book_due_item *it
     item->number = row->number;
     item->limit_s = disk_book_limit_s(row->took_ms);
     item->root = row->root;
-    item->reserved[0] = 0u;
-    item->reserved[1] = 0u;
-    item->reserved[2] = 0u;
+    memset(item->reserved, 0, sizeof item->reserved);
 }
 
 uint32_t disk_book_due(const disk_book *book, int64_t now_us, disk_book_due_item *out, uint32_t cap) {

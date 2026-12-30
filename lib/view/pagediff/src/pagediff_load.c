@@ -1,5 +1,7 @@
 #include "lib/view/pagediff/src/pagediff_internal.h"
 
+enum { MESSAGE_MEMBERS = 2 };
+
 static uint32_t load_find_part(const pagediff_side *side, core_str_t name) {
     for (uint32_t index = 1; index <= side->part_count; index++) {
         if (core_str_eq(side->parts[index].name, name)) return index;
@@ -105,7 +107,7 @@ static bool load_dispatch(pagediff_side *side, uint32_t body) {
 static bool load_message(pagediff_side *side, uint32_t root) {
     uint32_t version = pagediff_child(side, root, pagediff_text_of("version"));
     uint32_t body = side->values[root].first;
-    if (side->values[root].kind != JP_BEGIN_OBJ || side->values[root].count != 2) return pagediff_fail(side, PAGEDIFF_NOT_A_PAGE);
+    if (side->values[root].kind != JP_BEGIN_OBJ || side->values[root].count != MESSAGE_MEMBERS) return pagediff_fail(side, PAGEDIFF_NOT_A_PAGE);
     if (version == 0 || side->values[version].kind != JP_STRING || !pagediff_is(side->values[version].text, "1.0")) {
         return pagediff_fail(side, PAGEDIFF_NOT_A_PAGE);
     }

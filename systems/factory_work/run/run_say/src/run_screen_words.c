@@ -10,7 +10,9 @@
 
 enum { RUN_SCREEN_WORD_FIRST = 0x20, RUN_SCREEN_WORD_LAST = 0x7E };
 
-enum { RUN_SCREEN_FILE_PARTS = 3, RUN_SCREEN_DOTS = 3, RUN_SCREEN_LEAD_MASK = 0xc0, RUN_SCREEN_LEAD_INSIDE = 0x80 };
+enum { RUN_SCREEN_FILE_KIND = 0, RUN_SCREEN_FILE_ADDED, RUN_SCREEN_FILE_REMOVED, RUN_SCREEN_FILE_PARTS };
+
+enum { RUN_SCREEN_DOTS = 3, RUN_SCREEN_LEAD_MASK = 0xc0, RUN_SCREEN_LEAD_INSIDE = 0x80 };
 
 static const char *const run_screen_phases[] = {"", "Preparing", "Running", "Collecting the result", "Ready",
                                                 "Publishing", "Published", "Failed", "Discarding", "Discarded"};
@@ -444,11 +446,11 @@ void run_screen_say_file(core_buf_t *into, core_str_t row) {
         put_plain(into, row);
         return;
     }
-    put_plain(into, parts[0]);
+    put_plain(into, parts[RUN_SCREEN_FILE_KIND]);
     run_words_put(into, " +");
-    put_plain(into, parts[1]);
+    put_plain(into, parts[RUN_SCREEN_FILE_ADDED]);
     run_words_put(into, " -");
-    put_plain(into, parts[2]);
+    put_plain(into, parts[RUN_SCREEN_FILE_REMOVED]);
     run_words_put(into, " ");
     run_screen_put_path(into, rest);
 }

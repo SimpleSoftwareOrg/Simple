@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "systems/outside/d1/d1_content/src/d1_content_part.h"
 
 enum { IMAGE_KEY_NONE = 0, IMAGE_KEY_PATH, IMAGE_KEY_VARIANT, IMAGE_KEY_ORDER };
@@ -25,7 +26,7 @@ static bool path_ok(core_str_t text) {
     if (text.len < 1u || text.len > D1_CONTENT_IMAGE_URL_MAX) return false;
     for (size_t index = 0; index < text.len; index++) {
         unsigned char letter = (unsigned char)text.ptr[index];
-        if (letter < 0x21u || letter > 0x7Eu) return false;
+        if (!core_ascii_visible(letter)) return false;
     }
     return true;
 }

@@ -6,22 +6,22 @@
 #include "apps/demo/app/demo_app.h"
 #include "ctest/ctest.h"
 #include "tools/lake/names/demo_ask_names.h"
-#include "tools/lake/names/lakenames.h"
-#include "tools/lake/names/lakenames_program.h"
+#include "tools/evnames/evnames.h"
+#include "tools/evnames/evnames_program.h"
 #include "tools/lake/names/names_demo.h"
-#include "tools/lake/names/tests/lakenames_kit.h"
+#include "tools/evnames/tests/evnames_kit.h"
 
 enum { DEMO_SYSTEMS = 3, KIND_WORD_BYTES = 5 };
 
-static lakenames_capture listing;
+static evnames_capture listing;
 
-static const lakenames_request request = {
-    &demo_served_application, names_demo_places, NAMES_DEMO_PLACES, lakenames_capture_write, &listing,
+static const evnames_request request = {
+    &demo_served_application, names_demo_places, NAMES_DEMO_PLACES, evnames_capture_write, &listing,
 };
 
 static void print_demo(ctest_t *test) {
     memset(&listing, 0, sizeof listing);
-    CHECK_EQ_I64(test, lakenames_print(&request), LAKENAMES_OK);
+    CHECK_EQ_I64(test, evnames_print(&request), EVNAMES_OK);
     CHECK(test, listing.used < sizeof listing.text);
 }
 
@@ -38,12 +38,12 @@ static uint32_t number_at(const char **text) {
 }
 
 static void t_every_scope_has_a_folder(ctest_t *test) {
-    const ev_catalog *missing = lakenames_without_folder(&request);
+    const ev_catalog *missing = evnames_without_folder(&request);
     CHECK_EQ_STR(test, missing == NULL ? "" : missing->name, "");
 }
 
 static void t_an_application_without_a_table_is_printed(ctest_t *test) {
-    CHECK_EQ_I64(test, lakenames_program_plain(&demo_served_application, "apps/demo/app"), 0);
+    CHECK_EQ_I64(test, evnames_program_plain(&demo_served_application, "apps/demo/app"), 0);
 }
 
 static void t_every_entry_appears_once(ctest_t *test) {
@@ -77,8 +77,8 @@ static void t_the_ask_of_the_demo_is_as_written_down(ctest_t *test) {
     static char ask[512];
     const char *found;
     print_demo(test);
-    CHECK(test, lakenames_demo_ask_len < sizeof ask);
-    memcpy(ask, lakenames_demo_ask, lakenames_demo_ask_len < sizeof ask ? lakenames_demo_ask_len : 0);
+    CHECK(test, names_demo_ask_len < sizeof ask);
+    memcpy(ask, names_demo_ask, names_demo_ask_len < sizeof ask ? names_demo_ask_len : 0);
     found = strstr(listing.text, line_after(ask));
     CHECK(test, found != NULL);
     CHECK(test, found != NULL && strstr(found + 1, line_after(ask)) == NULL);

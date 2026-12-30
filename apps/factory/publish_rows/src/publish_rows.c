@@ -142,16 +142,22 @@ static void hub_rows(const publish_rows_spec *spec, publish_rows *rows) {
     }
 }
 
+enum { PUSH_HOME = CLONE_ROWS_ENV_COUNT, PUSH_CONFIG, PUSH_SILENT };
+
+enum { HUB_HOME = sizeof hub_settings / sizeof hub_settings[0], HUB_CONFIG, HUB_COUNT };
+
+_Static_assert(HUB_COUNT == PUBLISH_ROWS_GH_ENV, "a place for every setting");
+
 static void environments(publish_rows *rows) {
     memcpy(rows->push_environment, clone_rows_environment, sizeof clone_rows_environment);
-    rows->push_environment[CLONE_ROWS_ENV_COUNT] = rows->home;
-    rows->push_environment[CLONE_ROWS_ENV_COUNT + 1] = rows->config;
-    rows->push_environment[CLONE_ROWS_ENV_COUNT + 2] = publish_rows_silent;
+    rows->push_environment[PUSH_HOME] = rows->home;
+    rows->push_environment[PUSH_CONFIG] = rows->config;
+    rows->push_environment[PUSH_SILENT] = publish_rows_silent;
     memcpy(rows->diff_environment, clone_rows_environment, sizeof clone_rows_environment);
     rows->diff_environment[CLONE_ROWS_ENV_COUNT] = publish_rows_attributes;
     memcpy(rows->hub_environment, hub_settings, sizeof hub_settings);
-    rows->hub_environment[PUBLISH_ROWS_GH_ENV - 2] = rows->home;
-    rows->hub_environment[PUBLISH_ROWS_GH_ENV - 1] = rows->config;
+    rows->hub_environment[HUB_HOME] = rows->home;
+    rows->hub_environment[HUB_CONFIG] = rows->config;
 }
 
 static bool texts(const publish_rows_spec *spec, publish_rows *rows) {

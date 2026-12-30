@@ -5,11 +5,15 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define PUNIX_PATH_MAX 107u
-#define PUNIX_STAGE_EXTRA 6u
-#define PUNIX_MAX_CONN 31u
-#define PUNIX_BACKLOG 4
-#define PUNIX_WATCH_LISTENER ((uint64_t)1u << 63)
+enum {
+    PUNIX_PATH_MAX = 107,
+    PUNIX_STAGE_EXTRA = 6,
+    PUNIX_MAX_CONN = 31,
+    PUNIX_BACKLOG = 4,
+    PUNIX_WATCH_LISTENER_BIT = 63
+};
+
+#define PUNIX_WATCH_LISTENER ((uint64_t)1u << PUNIX_WATCH_LISTENER_BIT)
 
 enum {
     PUNIX_KIND_SOCK = 1,

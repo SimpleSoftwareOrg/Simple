@@ -1,0 +1,4 @@
+[module."//lib/drv/roottimes:roottimes"]
+callbacks = [
+    "ports_kfs_ops_t.read_all",
+]

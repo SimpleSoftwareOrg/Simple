@@ -16,7 +16,7 @@ typedef struct about_level {
 static const about_level about_levels[] = {
     {.name = "metadata", .keys = about_metadata, .key_count = 1},
     {.name = "extensions", .keys = about_extensions, .key_count = 1},
-    {.name = "simple_screen", .keys = about_screen, .key_count = 3},
+    {.name = "simple_screen", .keys = about_screen, .key_count = sizeof about_screen / sizeof *about_screen},
 };
 
 static bool about_blank(core_str_t text) {
@@ -74,7 +74,7 @@ static void about_names(screendoc_judge *judge, const json_value_t *root) {
 
 void screendoc_about(screendoc_judge *judge, const json_value_t *root) {
     const json_value_t *value = root;
-    if (!screendoc_only(judge, screendoc_at("screen"), root, screendoc_names_text(about_document, 4))) return;
+    if (!screendoc_only(judge, screendoc_at("screen"), root, screendoc_names_text(about_document, sizeof about_document / sizeof *about_document))) return;
     about_names(judge, root);
     for (uint32_t index = 0; index < sizeof about_levels / sizeof *about_levels; index++) {
         const about_level *level = &about_levels[index];

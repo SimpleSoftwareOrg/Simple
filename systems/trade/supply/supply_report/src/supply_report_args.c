@@ -5,7 +5,7 @@
 #include "lib/view/argday/argday.h"
 #include "systems/trade/supply/supply_report/src/supply_report_glue.h"
 
-enum { EIK_SHORT = 9, EIK_LONG = 13 };
+enum { EIK_SHORT = 9, EIK_LONG = 13, KNOWN_KEYS = 5 };
 
 static const args_field date_field = {.name = "date", .wrong = "date must be a day such as 2026-12-05"};
 static const args_field from_field = {.name = "from_date", .missing = "from_date is required with to_date",
@@ -16,9 +16,9 @@ static const args_field supplier_field = {.name = "supplier", .missing = "suppli
                                           .wrong = "supplier must be an EIK of 9 or 13 digits"};
 
 static void known(const supply_report_run *run, bool dated) {
-    static const char *const dated_keys[] = {"date", "from_date", "to_date", "from", "to"};
-    static const char *const supplier_keys[] = {"supplier", "from_date", "to_date", "from", "to"};
-    args_keys keys = {.names = dated ? dated_keys : supplier_keys, .count = 5, .echo = ARGS_ECHO_MARK_CUT,
+    static const char *const dated_keys[KNOWN_KEYS] = {"date", "from_date", "to_date", "from", "to"};
+    static const char *const supplier_keys[KNOWN_KEYS] = {"supplier", "from_date", "to_date", "from", "to"};
+    args_keys keys = {.names = dated ? dated_keys : supplier_keys, .count = KNOWN_KEYS, .echo = ARGS_ECHO_MARK_CUT,
                       .before = "unknown argument: ", .after = "."};
     args_known(run->reader, &keys);
 }

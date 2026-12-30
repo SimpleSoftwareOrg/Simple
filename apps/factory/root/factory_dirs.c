@@ -19,6 +19,8 @@ static const char dirs_no_toolchains[] = "factory: FACTORY_TOOLCHAINS must be an
 
 _Static_assert(sizeof dirs_mountpoint <= FACTORY_DIRS_SUFFIX, "the mountpoint fits after the longest name");
 
+enum { DIRS_SLASH_AND_END = sizeof "/" };
+
 static bool dirs_starts(const char *handle, size_t len, const char *text) {
     size_t text_len = strlen(text);
     return len >= text_len && memcmp(handle, text, text_len) == 0;
@@ -28,7 +30,7 @@ static bool dirs_path(factory_dirs *dirs, dirs_name name) {
     size_t root_len = strlen(dirs->root);
     size_t first_len = strlen(name.first);
     char *path = dirs->path;
-    if (root_len + first_len + name.rest_len + 2u > FACTORY_DIRS_NAME) return false;
+    if (root_len + first_len + name.rest_len + DIRS_SLASH_AND_END > FACTORY_DIRS_NAME) return false;
     memcpy(path, dirs->root, root_len);
     path[root_len] = '/';
     memcpy(path + root_len + 1u, name.first, first_len);

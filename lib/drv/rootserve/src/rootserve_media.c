@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/units.h"
 #include "lib/drv/rootserve/rootserve.h"
 
 static const char MEDIA_SUFFIX[] = "/media";
@@ -9,9 +10,10 @@ static const char EXPORTS_SUFFIX[] = "/exports";
 static const char NO_EXPORTS[] = "cannot use the export directory, so no case can be exported: ";
 static const char NO_FILES[] = "cannot use the media directory, so no media file can be served: ";
 static const char NO_PORT[] = "cannot listen for media on 127.0.0.1; going on without it";
-static const uint64_t MEDIA_CAP_BYTES = 10ull * 1024u * 1024u * 1024u;
-static const uint64_t EXPORTS_CAP_BYTES = 256ull * 1024u * 1024u;
-static const uint64_t MEDIA_FLOOR_BYTES = 20ull * 1024u * 1024u * 1024u;
+enum { MEDIA_CAP_GIB = 10, EXPORTS_CAP_MIB = 256, MEDIA_FLOOR_GIB = 20 };
+static const uint64_t MEDIA_CAP_BYTES = (uint64_t)MEDIA_CAP_GIB * CORE_BYTES_PER_GIB;
+static const uint64_t EXPORTS_CAP_BYTES = (uint64_t)EXPORTS_CAP_MIB * CORE_BYTES_PER_MIB;
+static const uint64_t MEDIA_FLOOR_BYTES = (uint64_t)MEDIA_FLOOR_GIB * CORE_BYTES_PER_GIB;
 
 typedef struct root_shelf {
     const char *suffix;

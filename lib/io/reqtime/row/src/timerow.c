@@ -57,10 +57,14 @@ void timerow_name(timerow *row, core_str_t name) {
     row->name_bytes = bytes;
 }
 
-void timerow_seal(timerow *row) {
+void timerow_seal_as(timerow *row, uint16_t layout) {
     row->mark = TIMEROW_MARK;
-    row->layout = TIMEROW_LAYOUT;
+    row->layout = layout;
     row->check = sum_of(row);
+}
+
+void timerow_seal(timerow *row) {
+    timerow_seal_as(row, TIMEROW_LAYOUT);
 }
 
 static bool row_sound(const timerow *row) {
@@ -69,11 +73,17 @@ static bool row_sound(const timerow *row) {
     return name_allowed((core_str_t){row->name, row->name_bytes});
 }
 
-bool timerow_read(const unsigned char *bytes, timerow *row) {
+bool timerow_whole(const unsigned char *bytes, uint16_t layout, timerow *row) {
     timerow found;
     memcpy(&found, bytes, sizeof found);
-    if (found.mark != TIMEROW_MARK || found.layout != TIMEROW_LAYOUT) return false;
-    if (found.check != sum_of(&found) || !row_sound(&found)) return false;
+    if (found.mark != TIMEROW_MARK || found.layout != layout || found.check != sum_of(&found)) return false;
+    *row = found;
+    return true;
+}
+
+bool timerow_read(const unsigned char *bytes, timerow *row) {
+    timerow found;
+    if (!timerow_whole(bytes, TIMEROW_LAYOUT, &found) || !row_sound(&found)) return false;
     *row = found;
     return true;
 }

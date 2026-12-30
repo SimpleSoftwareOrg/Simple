@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/drv/pageread/src/pageread_internal.h"
 
 typedef struct pageread_cursor {
@@ -28,7 +29,7 @@ static uint8_t pageread_byte(pageread_cursor *cursor) {
 static bool pageread_plain(core_str_t text) {
     for (size_t index = 0u; index < text.len; index++) {
         unsigned char byte = (unsigned char)text.ptr[index];
-        if (byte < 0x20u || byte == 0x7Fu) {
+        if (core_ascii_control(byte)) {
             return false;
         }
     }

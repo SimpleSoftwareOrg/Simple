@@ -5,6 +5,7 @@
 #include "systems/house/cases/cases_ask/src/cases_ask_glue.h"
 
 enum { SET_KEYS = 4, GET_KEYS = 1 };
+enum { PART_ALIAS, PART_DESCRIPTION, PART_CONTACTS };
 
 static const char *const set_keys[SET_KEYS] = {"profile", "alias", "description", "contacts"};
 static const char *const get_keys[GET_KEYS] = {"profile"};
@@ -79,9 +80,9 @@ void cases_ask_set_person(const cases_ask_run *run) {
     given = draft.texts;
     keep_old(run, &draft, &given);
     room_for(run, &draft);
-    record.parts[0] = draft.texts.alias;
-    record.parts[1] = draft.texts.description;
-    record.parts[2] = draft.texts.contacts;
+    record.parts[PART_ALIAS] = draft.texts.alias;
+    record.parts[PART_DESCRIPTION] = draft.texts.description;
+    record.parts[PART_CONTACTS] = draft.texts.contacts;
     if (cases_ask_refused(run) || !cases_ask_emit(run, &record)) return;
     run->seen->profile = draft.event.profile;
     note.first = draft.event.profile;

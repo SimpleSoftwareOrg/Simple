@@ -16,11 +16,11 @@ static void put_head(unsigned char *into, const ev_head *head) {
     uint64_t time_bits;
     memcpy(&time_bits, &head->time_us, sizeof time_bits);
     core_store_le32(into, head->len);
-    core_store_le16(into + 4, head->kind);
-    core_store_le16(into + 6, head->reserved);
-    core_store_le64(into + 8, head->seq);
-    core_store_le64(into + 16, head->cause);
-    core_store_le64(into + 24, time_bits);
+    core_store_le16(into + RAWFILE_HEAD_KIND_AT, head->kind);
+    core_store_le16(into + RAWFILE_HEAD_RESERVED_AT, head->reserved);
+    core_store_le64(into + RAWFILE_HEAD_SEQ_AT, head->seq);
+    core_store_le64(into + RAWFILE_HEAD_CAUSE_AT, head->cause);
+    core_store_le64(into + RAWFILE_HEAD_TIME_AT, time_bits);
 }
 
 static bool event_is_storable(const rawfile_event *event) {

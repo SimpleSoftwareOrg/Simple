@@ -15,6 +15,7 @@ c_library(
         "landsim.h",
         "src/landsim_internal.h",
     ],
+    deps = ["//lib/base/core:core"],
     exported_deps = [
         "//lib/ds/landblame:landblame",
         "//lib/ds/landbook:landbook",

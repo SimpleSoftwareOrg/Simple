@@ -5,17 +5,19 @@
 
 #include "lib/rt/evstep/src/evstep_internal.h"
 
+enum { SCRAMBLE_SHIFT_BEFORE_FIRST = 30, SCRAMBLE_SHIFT_BEFORE_SECOND = 27, SCRAMBLE_SHIFT_LAST = 31 };
+
 static const uint64_t position_spacing = 0x9e3779b97f4a7c15u;
 static const uint64_t length_salt = 0xd6e8feb86659fd93u;
 static const uint64_t scramble_first = 0xbf58476d1ce4e5b9u;
 static const uint64_t scramble_second = 0x94d049bb133111ebu;
 
 static uint64_t scramble(uint64_t value) {
-    value ^= value >> 30;
+    value ^= value >> SCRAMBLE_SHIFT_BEFORE_FIRST;
     value *= scramble_first;
-    value ^= value >> 27;
+    value ^= value >> SCRAMBLE_SHIFT_BEFORE_SECOND;
     value *= scramble_second;
-    return value ^ (value >> 31);
+    return value ^ (value >> SCRAMBLE_SHIFT_LAST);
 }
 
 static uint64_t tail_word(const unsigned char *bytes, uint32_t count) {

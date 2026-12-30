@@ -1,18 +1,21 @@
+#include "lib/base/core/bytes.h"
 #include "systems/factory_work/run/disk_book/src/disk_book_internal.h"
+
+enum { DISK_BOOK_DIVIDED_BITS = 64, DISK_BOOK_TOP_BIT = DISK_BOOK_DIVIDED_BITS - 1 };
 
 disk_book_u128 disk_book_mul128(uint64_t left, uint64_t right) {
     uint64_t left_low = left & UINT32_MAX;
-    uint64_t left_high = left >> 32u;
+    uint64_t left_high = left >> CORE_BITS_OF_32;
     uint64_t right_low = right & UINT32_MAX;
-    uint64_t right_high = right >> 32u;
+    uint64_t right_high = right >> CORE_BITS_OF_32;
     uint64_t prod_ll = left_low * right_low;
     uint64_t prod_lh = left_low * right_high;
     uint64_t prod_hl = left_high * right_low;
     uint64_t prod_hh = left_high * right_high;
-    uint64_t mid = (prod_ll >> 32u) + (prod_lh & UINT32_MAX) + (prod_hl & UINT32_MAX);
+    uint64_t mid = (prod_ll >> CORE_BITS_OF_32) + (prod_lh & UINT32_MAX) + (prod_hl & UINT32_MAX);
     disk_book_u128 out;
-    out.high = prod_hh + (prod_lh >> 32u) + (prod_hl >> 32u) + (mid >> 32u);
-    out.low = (mid << 32u) | (prod_ll & UINT32_MAX);
+    out.high = prod_hh + (prod_lh >> CORE_BITS_OF_32) + (prod_hl >> CORE_BITS_OF_32) + (mid >> CORE_BITS_OF_32);
+    out.low = (mid << CORE_BITS_OF_32) | (prod_ll & UINT32_MAX);
     return out;
 }
 
@@ -20,9 +23,9 @@ uint64_t disk_book_div128(uint64_t high, uint64_t low, uint64_t den) {
     uint64_t quot = 0u;
     uint64_t rem = high;
     uint32_t bit;
-    for (bit = 0u; bit < 64u; bit++) {
-        uint64_t carry = rem >> 63u;
-        rem = (rem << 1u) | (low >> 63u);
+    for (bit = 0u; bit < DISK_BOOK_DIVIDED_BITS; bit++) {
+        uint64_t carry = rem >> DISK_BOOK_TOP_BIT;
+        rem = (rem << 1u) | (low >> DISK_BOOK_TOP_BIT);
         low <<= 1u;
         quot <<= 1u;
         if (carry != 0u || rem >= den) {

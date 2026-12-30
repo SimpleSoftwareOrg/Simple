@@ -144,7 +144,7 @@ bool nastyserve_message(nastyserve *serve, core_str_t host, nastyserve_delivery 
     *delivery = (nastyserve_delivery){.at_ms = {now, 0}, .times = 1};
     if (pick.order.kind == NASTYSERVE_GOOD) return true;
     note(serve, &pick.order);
-    if (pick.order.kind == NASTYSERVE_MESSAGE_TWICE) delivery->times = 2;
+    if (pick.order.kind == NASTYSERVE_MESSAGE_TWICE) delivery->times = sizeof delivery->at_ms / sizeof delivery->at_ms[0];
     delivery->at_ms[delivery->times - 1u] = now + pick.order.value;
     return true;
 }
