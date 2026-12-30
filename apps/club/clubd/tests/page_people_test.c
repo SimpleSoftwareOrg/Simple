@@ -214,7 +214,7 @@ static bool people_led(const may_person *person, const pageaddress_row *row) {
 
 static bool people_owners_page(const char *name) {
     return strcmp(name, "posts") == 0 || strcmp(name, "post") == 0 || strcmp(name, "money_night") == 0 || strcmp(name, "sold_night") == 0 ||
-           strcmp(name, "money") == 0 || strcmp(name, "money_month") == 0;
+           strcmp(name, "money") == 0 || strcmp(name, "money_month") == 0 || strcmp(name, "system") == 0;
 }
 
 static void t_no_page_is_for_somebody_who_is_not_active(ctest_t *test) {

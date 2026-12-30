@@ -7,7 +7,8 @@ The plan of `lib/drv/rootwatch` for the club. Once a minute it turns the sums of
   marked so (`known`), it is not zero, and when the clock is more than a minute behind
   the last row of the sums, none is known. The growth of a day (`timesums_grown`) is the
   difference between the last size of the event file on that day and on the day before, for 24 hours when more time lies between them. The sizes
-  are written once an hour. Offline is not known after an end without a stop.
+  are written once an hour. Offline is the time that the last start left the club away: not known after an end without a
+  stop, and 0 a day after the start and after an application was exchanged in the running program, which takes no time.
 - `clubd_watch_piece`: once an hour the fixed tables of `tools/fill` are counted again, at most `CLUBD_WATCH_PIECE_BYTES` in a turn and one
   table at least, so that no turn is held up. The names are `state table`; they are the subject of an alarm about room. Tables whose
   names begin alike up to a dot (`menu.tools`, `menu.actions`) fill for one cause and are one subject, `state menu`, with the fullest of them.

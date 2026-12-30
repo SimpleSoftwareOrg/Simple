@@ -5,11 +5,14 @@ enum { PERCENT_WHOLE = 100 };
 
 static const int64_t MICROS = 1000000;
 
-static uint32_t percent_of(const watchrules_table *table) { return table->percent.known ? core_at_most_u32((uint64_t)table->percent.value, PERCENT_WHOLE) : 0; }
+static bool known_percent(const watchrules_table *table, int32_t *percent) {
+    if (!table->percent.known || table->percent.value < 0) return false;
+    *percent = (int32_t)core_at_most_u32((uint64_t)table->percent.value, PERCENT_WHOLE);
+    return true;
+}
 
-static void keep_table(clubd_figures *held, const clubd_watch_rooms *rooms, uint32_t place) {
+static void keep_table(clubd_figures *held, const clubd_watch_rooms *rooms, uint32_t place, int32_t percent) {
     system_card_table *rows = held->facts.tables;
-    const uint32_t percent = percent_of(&rooms->tables[place]);
     uint32_t rank = 0;
     while (rank < held->facts.table_count && rows[rank].percent >= percent) rank++;
     if (rank == SYSTEM_CARD_TABLES) return;
@@ -18,12 +21,28 @@ static void keep_table(clubd_figures *held, const clubd_watch_rooms *rooms, uint
     rows[rank] = (system_card_table){.name = rooms->tables[place].name, .used = rooms->used[place], .places = rooms->places[place], .percent = percent};
 }
 
+static bool room_is_counted(const clubd_watch_rooms *rooms) {
+    return rooms != NULL && rooms->count > 0 && rooms->counted_us > 0;
+}
+
+static uint32_t record_table(clubd_figures *held, const clubd_watch_rooms *rooms, uint32_t place) {
+    int32_t percent = SYSTEM_CARD_NOT_KNOWN;
+    if (known_percent(&rooms->tables[place], &percent)) {
+        if (percent >= CLUBD_FIGURES_FULL_PERCENT) keep_table(held, rooms, place, percent);
+        return 1u;
+    }
+    if (rooms->tables[place].name.len > 0) keep_table(held, rooms, place, SYSTEM_CARD_NOT_KNOWN);
+    return 0u;
+}
+
 void clubd_figures_tables(clubd_figures *held, const clubd_figures_ask *ask) {
     const clubd_watch_rooms *rooms = ask->rooms;
-    if (rooms == NULL || rooms->count == 0) return;
-    held->facts.counted_utc = rooms->counted_us / MICROS;
-    held->facts.tables_counted = rooms->count;
+    uint32_t counted = 0;
+    if (!room_is_counted(rooms)) return;
     for (uint32_t place = 0; place < rooms->count && place < CLUBD_WATCH_TABLES; place++) {
-        if (percent_of(&rooms->tables[place]) >= CLUBD_FIGURES_FULL_PERCENT) keep_table(held, rooms, place);
+        counted += record_table(held, rooms, place);
     }
+    if (counted == 0 && held->facts.table_count == 0) return;
+    held->facts.counted_utc = rooms->counted_us / MICROS;
+    held->facts.tables_counted = counted;
 }

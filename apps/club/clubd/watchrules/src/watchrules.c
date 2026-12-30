@@ -3,7 +3,7 @@
 
 #include <string.h>
 
-enum { GROWTH_BEGINS_PARTS = 8, GROWTH_USUAL_PARTS = 5, GROWTH_OVER_OF_BEGINS = 13, GROWTH_OF_BEGINS = 16 };
+enum { GROWTH_OVER_OF_BEGINS = 13, GROWTH_OF_BEGINS = 16 };
 
 static const int64_t MICROS = 1000000;
 
@@ -76,7 +76,7 @@ static int64_t open_seconds(const watchbook_row *row, int64_t now_us) {
 
 static int64_t growth_over(int64_t begins) { return begins / GROWTH_OF_BEGINS * GROWTH_OVER_OF_BEGINS; }
 
-static int64_t growth_begins(int64_t usual) { return usual / GROWTH_USUAL_PARTS * GROWTH_BEGINS_PARTS; }
+static int64_t growth_begins(int64_t usual) { return usual / WATCHRULES_GROWTH_USUAL_PARTS * WATCHRULES_GROWTH_BEGINS_PARTS; }
 
 static int64_t growth_kept(const watchbook_state *book) {
     for (uint32_t back = 0; back < book->past_count; back++) {
