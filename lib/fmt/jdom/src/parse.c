@@ -13,6 +13,7 @@ static const char g_empty[1] = {0};
 enum {
     DEFAULT_MAX_STRING = 1 << 20,
     DEFAULT_MAX_ELEMENTS = 1048576,
+    QUOTES_LENGTH = sizeof "\"\"" - 1,
     TRUE_REST_LENGTH = sizeof "rue" - 1,
     FALSE_REST_LENGTH = sizeof "alse" - 1,
     NULL_REST_LENGTH = sizeof "ull" - 1
@@ -47,30 +48,38 @@ static json_err_t decode_str(json_parser_t *p, char *dst, size_t *out_len) {
     return g_str_err[e];
 }
 
+/* Writes the string whose quote is at start, which decode_str has just accepted with this length, into buf. Every
+ * escape is longer than what it decodes to, so a string of the same length has none and is copied as it stands. A
+ * second pass re-reads what the first accepted: same bytes, same limits, so it cannot fail and ends where the first
+ * did. */
+static void write_str(json_parser_t *p, size_t start, char *buf, size_t len) {
+    if (p->i - start == len + QUOTES_LENGTH) {
+        memcpy(buf, p->s + start + 1, len);
+        return;
+    }
+    p->i = start;
+    (void)decode_str(p, buf, &len);
+}
+
 /* Decodes the string at p->i into the arena: a counting pass first, so errors win over NOMEM and the
  * allocation is exact. */
 static json_err_t read_str(json_parser_t *p, core_str_t *out) {
-    size_t start = p->i, len, len2;
+    size_t start = p->i, len;
     char *buf = NULL;
     json_err_t e = decode_str(p, NULL, &len);
     if (e != JSON_OK) {
         return e;
     }
+    *out = (core_str_t){g_empty, 0};
     if (len == 0) {
-        out->ptr = g_empty;
-        out->len = 0;
         return JSON_OK;
     }
     buf = core_arena_alloc(p->a, len, 1);
     if (buf == NULL) {
         return nomem(p);
     }
-    /* The second pass re-reads what the first accepted: same bytes, same limits, so it cannot fail and ends
-     * where the first did. */
-    p->i = start;
-    (void)decode_str(p, buf, &len2);
-    out->ptr = buf;
-    out->len = len;
+    write_str(p, start, buf, len);
+    *out = (core_str_t){buf, len};
     return JSON_OK;
 }
 

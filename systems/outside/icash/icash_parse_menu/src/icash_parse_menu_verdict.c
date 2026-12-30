@@ -1,12 +1,9 @@
 #include <string.h>
 
+#include "systems/money/pos/catalog/pos_reasons.h"
 #include "systems/outside/icash/icash_parse_menu/src/icash_parse_menu_part.h"
 
 enum { HTTP_UNAUTHORIZED = 401, HTTP_FORBIDDEN = 403, HTTP_TOO_MANY = 429, PLAIN_GIVEN = 1, PLAIN_CUT = 2 };
-
-static const char made_a_new_one[] = "the POS made a new category instead of changing this one";
-
-_Static_assert(sizeof made_a_new_one - 1u <= ICASH_REASON_BYTES, "the fixed refusal fits a reason");
 
 static const uint8_t driver_outcomes[OUTCALL_DRIVER_OUTCOME_MAX + 1] = {
     OUTCALL_OUTCOME_OK,          OUTCALL_OUTCOME_UNREACHABLE, OUTCALL_OUTCOME_UNREACHABLE, OUTCALL_OUTCOME_TIMEOUT,
@@ -73,7 +70,7 @@ static void malformed(menu_verdict *verdict) {
 
 static void group_update(const icash_arg *arg, const icash_doc_survey *survey, menu_verdict *verdict) {
     if (survey->mode == ICASH_DOC_MODE_CREATED) {
-        refused_with(made_a_new_one, sizeof made_a_new_one - 1u, verdict);
+        refused_with(POS_REASON_MADE_A_NEW_ONE, sizeof POS_REASON_MADE_A_NEW_ONE - 1u, verdict);
     } else if (survey->mode != ICASH_DOC_MODE_UPDATED || survey->group_id == 0 || survey->group_id != arg->group) {
         malformed(verdict);
     } else {

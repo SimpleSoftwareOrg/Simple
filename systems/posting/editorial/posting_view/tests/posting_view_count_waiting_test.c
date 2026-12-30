@@ -201,13 +201,13 @@ static uint64_t posting_view_count_waiting_read_page(ctest_t *test, const postin
     uint64_t rest;
     uint32_t rows = 0u;
     CHECK(test, posting_view_collect_list(&ask, &page));
-    CHECK(test, rows_data_open(&data, page.place, page.bytes, &posting_sheets_waiting_table));
+    CHECK(test, rows_data_open(&data, page.place, page.bytes, &posting_sheets_list_table));
     while (rows_data_next(&data, &place)) {
         core_str_t item_id = rows_data_text(&data, place, core_str_from_cstr("id"), count_waiting_digits);
         if (item_id.len == EDITORIAL_ID_BYTES * 2u) memcpy(count_waiting_id, item_id.ptr, EDITORIAL_ID_BYTES * 2u);
         rows += 1u;
     }
-    rest = rows_data_rest(&data, (rows_place){0u, data.bytes}, POSTING_SHEETS_SHAPE_WAITING);
+    rest = rows_data_rest(&data, (rows_place){0u, data.bytes}, POSTING_SHEETS_SHAPE_POST);
     *rows_on_page = rows;
     return rest;
 }

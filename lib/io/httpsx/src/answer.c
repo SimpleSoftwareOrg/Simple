@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/httpresp/httpresp.h"
 #include "lib/io/httpsx/src/internal.h"
 
@@ -42,8 +43,7 @@ static verdict_t on_event(httpsx_obj_t *o, const http_event_t *ev)
 {
     switch (ev->kind) {
     case HTTP_EV_STATUS:
-        o->status = (uint16_t) ev->status;
-        return more();
+        return core_narrow_u16((uint64_t) ev->status, &o->status) ? more() : failed(HTTPSX_E_BAD_ANSWER);
     case HTTP_EV_HEADER:
         httpsx_retry_after_take(o, ev->name, ev->value);
         return more();

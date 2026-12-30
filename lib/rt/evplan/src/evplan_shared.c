@@ -69,6 +69,37 @@ bool evplan_tables_meet(const evplan_tables *left, const evplan_tables *right) {
     return false;
 }
 
+bool evplan_memory_meets(const void *left, size_t left_bytes, const void *right, size_t right_bytes) {
+    evplan_span first;
+    evplan_span second;
+    if (left == NULL || right == NULL) return false;
+    make_span(left, left_bytes, &first);
+    make_span(right, right_bytes, &second);
+    return overlap(&first, &second) > 0;
+}
+
+static bool meets_a_state(const evplan *plan, const evplan_instance *wanted) {
+    for (uint16_t system = 0; system < evplan_system_count(plan); system++) {
+        uint16_t count = evplan_instance_count(plan, system);
+        for (uint16_t number = 0; number < count; number++) {
+            const evplan_instance *instance = evplan_instance_at(plan, system, number);
+            if (instance != NULL && evplan_states_meet(instance, wanted)) return true;
+        }
+    }
+    return false;
+}
+
+bool evplan_stands_apart(const evplan *left, const evplan *right) {
+    for (uint16_t system = 0; system < evplan_system_count(right); system++) {
+        uint16_t count = evplan_instance_count(right, system);
+        for (uint16_t number = 0; number < count; number++) {
+            const evplan_instance *instance = evplan_instance_at(right, system, number);
+            if (instance != NULL && meets_a_state(left, instance)) return false;
+        }
+    }
+    return true;
+}
+
 typedef struct evplan_clash {
     const evplan_holder *later;
     const evplan_holder *earlier;

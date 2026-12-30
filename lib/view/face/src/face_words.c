@@ -116,6 +116,39 @@ core_str_t face_words_told(void *context, uint8_t kind, int64_t value) {
     case ROWS_COLUMN_DAY: return face_words_day(words, value);
     case ROWS_COLUMN_MOMENT: return face_words_moment(words, value);
     case ROWS_COLUMN_CLOCK: return face_words_clock(words, value);
+    case ROWS_PLAIN_DAY: return face_words_plain(words, ROWS_COLUMN_DAY, value);
+    case ROWS_PLAIN_MOMENT: return face_words_plain(words, ROWS_COLUMN_MOMENT, value);
+    case ROWS_PLAIN_CLOCK: return face_words_clock(words, value);
     default: return (core_str_t){NULL, 0};
     }
+}
+
+static bool face_put_plain_day(core_buf_t *out, int64_t day) {
+    char date[WORDS_DATE_BYTES];
+    if (day < WORDS_FIRST_DAY || day > WORDS_LAST_DAY) return false;
+    core_buf_put_str(out, (core_str_t){date, words_date_text(day, date, sizeof date)});
+    return true;
+}
+
+static core_str_t face_plain_day(face_words *words, int64_t day) {
+    core_buf_t out;
+    if (!face_words_open(words, &out) || !face_put_plain_day(&out, day)) return (core_str_t){NULL, 0};
+    return face_words_done(&out);
+}
+
+static core_str_t face_plain_moment(face_words *words, int64_t utc) {
+    char clock[WORDS_CLOCK_BYTES];
+    core_buf_t out;
+    if (utc < 0 || utc / FACE_DAY_S >= WORDS_LAST_DAY || !face_words_open(words, &out)) return (core_str_t){NULL, 0};
+    if (!face_put_plain_day(&out, eutime_local_day(utc, words->base_offset_s))) return (core_str_t){NULL, 0};
+    core_buf_put_char(&out, 'T');
+    core_buf_put_str(&out, (core_str_t){clock, words_clock_text(utc, words->base_offset_s, clock, sizeof clock)});
+    return face_words_done(&out);
+}
+
+core_str_t face_words_plain(void *context, uint8_t kind, int64_t value) {
+    face_words *words = context;
+    if (kind == ROWS_COLUMN_DAY) return face_plain_day(words, value);
+    if (kind == ROWS_COLUMN_MOMENT) return face_plain_moment(words, value);
+    return kind == ROWS_COLUMN_CLOCK ? face_words_clock(words, value) : (core_str_t){NULL, 0};
 }

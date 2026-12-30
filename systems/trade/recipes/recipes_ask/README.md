@@ -86,10 +86,14 @@ A product that is neither on the menu nor in a recipe has no row. Every column i
 
 | Place | Column | Value |
 |---|---|---|
-| the product | `id`, `name` | its number; its name, or `not on the menu` |
-| `notes` | `words` | `No recipe yet.`, `Uses no stock.`, or for a stock item `Stock item, bottle 700 ml, used by 2 recipes.` |
-| `parts` | `id`, `open`, `amount`, `name` | as in `get`; every row leads to a product; for a stock item without a recipe of its own that has parts, the drinks that use it stand here in book order (`amount` `40 ml in`, `1 piece in`, or `40 in`; `name` may be `(no name)`), at most 20 with those in `plain` |
-| `plain` | `id`, `amount`, `name` | the rows that lead nowhere, in the same order: a part that is not in the book, a drink off the menu (`product <id>, not on the menu`), and last, when more than 20 use the stock item, `id` `more`, `amount` `and N`, `name` `more` |
+| the product | `id`, `name`, `on_menu` | its number; its name when it has one; whether it is on the menu |
+| | `stock`, `recipe` | whether it is a stock item; `none`, `empty` (a recipe without parts) or `parts` |
+| | `size_milli`, `unit` | what one bottle or pack holds, in thousandths of `ml` or `piece`; not known when none is written |
+| | `used_by_count`, `more_users_count` | for a stock item: how many recipes use it, and how many of them are not in the rows |
+| `parts` | `id`, `to_product`, `role`, `name`, `amount_milli`, `unit` | every row leads to a product. `role` `part`: it goes into this product; `user`: a drink that uses this stock item, at most 20 with those in `plain`, in book order, when the item has no parts of its own |
+| `plain` | the same without the link, and `product_number`, `article_code` | the rows that lead nowhere: a part that is not in the book, or a drink off the menu |
+
+The rows hold facts only; the sentences stand in the document of the page.
 
 Left out on purpose (no column): `item.status`, categories 2 to 4, and `link.eik`.
 
@@ -109,7 +113,7 @@ continuation bytes at most `limit` steps (196 for summary). `list` iterates at m
 | `tests/recipes_ask_write_test.c` | the facts by value with their answers, decimals, limits, every refusal text, full tables, person 0 |
 | `tests/recipes_ask_fuzz.c` | random books and nights and random or generated arguments: one answer, at most one valid fact only for a signed-in person, a book that stays sorted and drainable after the facts fold, page-mode answers open cleanly with nothing unnamed or idless and no overflow, and a stock item page's note count matches its drink rows and rest row |
 | `tests/recipes_ask_article_test.c` | the name and the code of a supplier article in a recipe, in the text and in the cells; the old words without a name or without the article; the longest name and code; a product of the menu keeps its own name |
-| `tests/recipes_ask_page_test.c` | the rows of a page: parts, the three notes, stock-item drinks (links, units, 20-row cap and `more` row, last part, missing drink, 55-byte UTF-8 and empty names, own recipe with and without parts, buffer too small for drinks), a product nobody knows, a recipe whose product or part is gone |
+| `tests/recipes_ask_page_test.c` | the rows of a page: parts, what there is of a recipe, stock-item drinks (links, units, 20-row cap and how many more, last part, missing drink, 55-byte UTF-8 and empty names, own recipe with and without parts, buffer too small for drinks), a product nobody knows, a recipe whose product or part is gone |
 | `tests/recipes_ask_golden_test.c` | golden text answers for `get_recipe` and `list_recipes` written and passed before the data changes |
 | `tests/recipes_ask_data_words_test.c` | `recipes_ask_data_put_amount` vs `recipes_ask_amount`, units and sizes, `summary` at 200 and 201 bytes, whole-part cut, single long UTF-8 cut, hostile continuation bytes |
 | `tests/recipes_ask_data_test.c` | table shape and columns, full rows, states, stock variants, 8 parts, missing and removed parents, 0/1/40/41/512 rows, offsets, text/data id agreement, text budget vs 40-row data cap, hostile text as valid JSON, no leakage of status/extra categories/eik, errors and writes in page mode |

@@ -1,5 +1,6 @@
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
@@ -154,78 +155,70 @@ static void knowhow_columns_text_snippet_and_search_head(ctest_t *test) {
     knowhow_columns_put_search_head(NULL, pair[1], 1);
 }
 
-static const rows_field line_test_fields[] = {
+static const rows_field row_test_fields[] = {
     {.name = "id", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE, .key = KNOWHOW_COLUMNS_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
-     .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Number"},
-    {.name = "open", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE, .key = KNOWHOW_COLUMNS_KEY_OPEN, .kind = ROWS_COLUMN_LINK,
-     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Open"},
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "id"},
+    {.name = "to_article", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE, .key = KNOWHOW_COLUMNS_KEY_OPEN, .kind = ROWS_COLUMN_LINK,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "to_article", .thing = "article"},
     {.name = "title", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE, .key = KNOWHOW_COLUMNS_KEY_TITLE, .kind = ROWS_COLUMN_WORDS,
-     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Article"},
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "title"},
     {.name = "tags", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE, .key = KNOWHOW_COLUMNS_KEY_TAGS, .kind = ROWS_COLUMN_WORDS,
-     .rank = ROWS_RANK_WIDE, .class = ROWS_CLASS_OPEN, .label = "Tags"},
-    {.name = "changed", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE, .key = KNOWHOW_COLUMNS_KEY_CHANGED, .kind = ROWS_COLUMN_DAY,
-     .rank = ROWS_RANK_WIDE, .class = ROWS_CLASS_OPEN, .label = "Changed"},
-    {.name = "version", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE, .key = KNOWHOW_COLUMNS_KEY_VERSION, .kind = ROWS_COLUMN_NUMBER,
-     .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Version"},
-    {.name = "end_words", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE, .key = KNOWHOW_COLUMNS_KEY_END_WORDS, .kind = ROWS_COLUMN_WORDS,
-     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Status"},
-    {.name = "line_words", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE, .key = KNOWHOW_COLUMNS_KEY_LINE_WORDS, .kind = ROWS_COLUMN_WORDS,
-     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Details"},
-    {.name = "words", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE_NOTE, .key = KNOWHOW_COLUMNS_KEY_WORDS, .kind = ROWS_COLUMN_WORDS,
-     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Note"},
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "tags"},
+    {.name = "more_tags", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE, .key = KNOWHOW_COLUMNS_FACT_MORE_TAGS, .kind = ROWS_COLUMN_SWITCH,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "more_tags"},
+    {.name = "changed_day", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE, .key = KNOWHOW_COLUMNS_KEY_CHANGED, .kind = ROWS_COLUMN_DAY,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "changed_day"},
+    {.name = "version_number", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE, .key = KNOWHOW_COLUMNS_KEY_VERSION, .kind = ROWS_COLUMN_NUMBER,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "version_number"},
+    {.name = "owners_only", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE, .key = KNOWHOW_COLUMNS_FACT_OWNERS_ONLY, .kind = ROWS_COLUMN_SWITCH,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "owners_only"},
+    {.name = "to_read", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE, .key = KNOWHOW_COLUMNS_FACT_TO_READ, .kind = ROWS_COLUMN_SWITCH,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "to_read"},
+    {.name = "to_read_count", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE, .key = KNOWHOW_COLUMNS_FACT_TO_READ_COUNT, .kind = ROWS_COLUMN_NUMBER,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "to_read_count"},
+    {.name = "other_year", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE, .key = KNOWHOW_COLUMNS_FACT_OTHER_YEAR, .kind = ROWS_COLUMN_SWITCH,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "other_year"},
 };
 
-static const rows_list line_test_lists[] = {
-    {.name = "notes", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE_NOTE, .parent = KNOWHOW_COLUMNS_SHAPE_PAGE},
-};
-
-static const rows_table line_test_table = {
-    .columns = line_test_fields,
-    .lists = line_test_lists,
-    .shape = KNOWHOW_COLUMNS_SHAPE_PAGE,
-    .column_count = sizeof line_test_fields / sizeof line_test_fields[0],
-    .list_count = 1,
-};
+static const rows_table row_test_table = {.columns = row_test_fields,
+                                          .shape = KNOWHOW_COLUMNS_SHAPE_PAGE,
+                                          .column_count = sizeof row_test_fields / sizeof row_test_fields[0]};
 
 static void knowhow_columns_text_fill_page_row(rows *builder, const void *subject) {
-    knowhow_columns_put_page_row(builder, subject, true);
+    knowhow_columns_put_page_row(builder, subject);
 }
 
-static core_str_t knowhow_columns_text_line_of(const knowhow_columns_article *article) {
-    rows_reply reply = {.fill = knowhow_columns_text_fill_page_row, .subject = article};
+static bool knowhow_columns_text_tags_are(const char *tags, const char *want, const char *more) {
+    knowhow_columns_article item = {.article = 1, .version = 1, .has_text = 1, .changed_day = 1, .tags = core_str_from_cstr(tags)};
+    rows_reply reply = {.fill = knowhow_columns_text_fill_page_row, .subject = &item};
     rows_data data;
     rows_place place = {0};
+    rows_place unnamed = {0};
     char digits[ROWS_DIGITS_BYTES];
     uint32_t bytes = 0;
-    if (!rows_collect(&reply, text_test_tail, sizeof text_test_tail, &bytes)) return (core_str_t){0};
-    if (!rows_data_open(&data, text_test_tail, bytes, &line_test_table)) return (core_str_t){0};
-    if (!rows_data_next(&data, &place)) return (core_str_t){0};
-    return rows_data_text(&data, place, core_str_from_cstr("line_words"), digits);
+    if (!rows_collect(&reply, text_test_tail, sizeof text_test_tail, &bytes)) return false;
+    if (!rows_data_open(&data, text_test_tail, bytes, &row_test_table) || rows_data_unnamed(&data, &unnamed)) return false;
+    if (!rows_data_next(&data, &place)) return false;
+    core_str_t said = rows_data_text(&data, place, core_str_from_cstr("tags"), digits);
+    if (want == NULL ? said.ptr != NULL : !core_str_eq(said, core_str_from_cstr(want))) return false;
+    said = rows_data_text(&data, place, core_str_from_cstr("more_tags"), digits);
+    return more == NULL ? said.ptr == NULL : core_str_eq(said, core_str_from_cstr(more));
 }
 
-static void t_the_line_leaves_out_what_is_missing(ctest_t *test) {
-    static const char nine_tags[] =
-        "alphaalphaalpha, betabetabetabeta, gammagammagamma, deltadeltadeltad, epsilonepsilone, "
-        "zetazetazetazeta, etaetaetaetaeta, thetathetatheta, iotaiotaiotaiota";
-    static const char want_cut[] =
-        "alphaalphaalpha, betabetabetabeta, gammagammagamma, deltadeltadeltad, epsilonepsilone "
-        "\xC2\xB7 Owners only \xC2\xB7 22 Jan";
-    int32_t today = knowhow_columns_day(1798459200);
-    int32_t this_year = knowhow_columns_today(1769083200000000);
-    int32_t last_year = knowhow_columns_today(1737547200000000);
-    knowhow_columns_article item = {.article = 1, .version = 1, .has_text = 1, .asked = 1, .everyone = 1,
-                                    .changed_day = this_year, .today_day = today, .title = core_str_from_cstr("Bar")};
-    CHECK_EQ_STR(test, core_str_eq(knowhow_columns_text_line_of(&item), core_str_from_cstr("22 Jan")) ? "ok" : "bad", "ok");
-    item.owners_only = 1;
-    CHECK(test, core_str_eq(knowhow_columns_text_line_of(&item), core_str_from_cstr("Owners only \xC2\xB7 22 Jan")));
-    item.tags = core_str_from_cstr(nine_tags);
-    core_str_t cut = knowhow_columns_text_line_of(&item);
-    CHECK(test, cut.len <= 120u && core_str_eq(cut, core_str_from_cstr(want_cut)));
-    item.owners_only = 0;
-    item.tags = core_str_from_cstr("\xD0\xB1\xD0\xB0\xD1\x80, \xD0\xB2\xD0\xB5\xD1\x87\xD0\xB5\xD1\x80");
-    item.changed_day = last_year;
-    CHECK(test, core_str_eq(knowhow_columns_text_line_of(&item),
-                            core_str_from_cstr("\xD0\xB1\xD0\xB0\xD1\x80, \xD0\xB2\xD0\xB5\xD1\x87\xD0\xB5\xD1\x80 \xC2\xB7 22 Jan 2025")));
+static void t_the_tags_of_a_page_are_whole_tags(ctest_t *test) {
+    static const char tag[] = "forty letters stand in this one tag here";
+    static char many[400];
+    static char whole[400];
+    size_t used = 0;
+    CHECK(test, knowhow_columns_text_tags_are("", NULL, NULL));
+    CHECK(test, knowhow_columns_text_tags_are(" , ,", NULL, "0"));
+    CHECK(test, knowhow_columns_text_tags_are("bar,  evening ,cash", "bar, evening, cash", "0"));
+    CHECK(test, knowhow_columns_text_tags_are("\xD0\xB1\xD0\xB0\xD1\x80, \xD0\xB2\xD0\xB5\xD1\x87\xD0\xB5\xD1\x80",
+                                              "\xD0\xB1\xD0\xB0\xD1\x80, \xD0\xB2\xD0\xB5\xD1\x87\xD0\xB5\xD1\x80", "0"));
+    for (uint32_t index = 0; index < 7u; index++) used += (size_t)snprintf(many + used, sizeof many - used, index == 0u ? "%s" : ", %s", tag);
+    (void)snprintf(whole, sizeof whole, "%s, %s, %s, %s, %s", tag, tag, tag, tag, tag);
+    CHECK(test, strlen(whole) <= KNOWHOW_COLUMNS_TAGS_SHOWN && knowhow_columns_text_tags_are(many, whole, "1"));
+    CHECK(test, knowhow_columns_text_tags_are(whole, whole, "0"));
 }
 
 CTEST_SUITE("knowhow_columns_text", {"head_and_tags", knowhow_columns_text_head_and_tags},
@@ -233,4 +226,4 @@ CTEST_SUITE("knowhow_columns_text", {"head_and_tags", knowhow_columns_text_head_
             {"body_page", knowhow_columns_text_body_page},
             {"checked_and_read", knowhow_columns_text_checked_and_read},
             {"snippet_and_search_head", knowhow_columns_text_snippet_and_search_head},
-            {"the_line_leaves_out_what_is_missing", t_the_line_leaves_out_what_is_missing})
+            {"the_tags_of_a_page_are_whole_tags", t_the_tags_of_a_page_are_whole_tags})

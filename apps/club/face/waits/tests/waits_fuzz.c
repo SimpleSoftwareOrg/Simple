@@ -12,7 +12,7 @@ enum { WAITS_FUZZ_BYTES = 65488, WAITS_FUZZ_POST_SHAPE = 1 };
 static const rows_field waits_fuzz_post_cols[2] = {
     {.name = "id", .shape = WAITS_FUZZ_POST_SHAPE, .key = 1, .kind = ROWS_COLUMN_IDENTITY,
      .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
-    {.name = "text", .shape = WAITS_FUZZ_POST_SHAPE, .key = 2, .kind = ROWS_COLUMN_WORDS,
+    {.name = "count", .shape = WAITS_FUZZ_POST_SHAPE, .key = 2, .kind = ROWS_COLUMN_NUMBER,
      .label = "Waiting", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
 };
 static const rows_table waits_fuzz_post_table = {
@@ -45,7 +45,7 @@ static void waits_fuzz_fill_post(rows *builder, const void *subject) {
     if (*flag == 0u) return;
     rows_begin(builder, WAITS_FUZZ_POST_SHAPE);
     rows_text_data(builder, 1u, core_str_from_cstr("waiting"));
-    rows_text_data(builder, 2u, core_str_from_cstr(*flag == 1u ? "1 post is waiting" : "3 posts are waiting"));
+    rows_unsigned_data(builder, 2u, *flag == 1u ? 1u : 3u);
 }
 
 static void waits_fuzz_join(rows *builder, const void *subject) {

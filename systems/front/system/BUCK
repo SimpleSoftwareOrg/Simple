@@ -24,8 +24,9 @@ c_library(
         "//systems/front/notify/notify_ask:notify_ask",
         "//systems/front/notify/notify_view:notify_view",
         "//systems/front/shared/front_people:front_people",
+        "//systems/front/shared/front_screens:front_screens",
     ],
-    exported_deps = ["//lib/mod/press:press", "//lib/rt/evdecl:evdecl"],
+    exported_deps = ["//lib/mod/press:press", "//lib/rt/evdecl:evdecl", "//lib/view/pressfields:pressfields"],
     visibility = ["PUBLIC"],
 )
 
@@ -57,7 +58,7 @@ c_library(
         "front_families_trade.h",
         "front_table.h",
     ],
-    deps = ["//lib/fmt/httproute:httproute"],
+    deps = ["//lib/fmt/httproute:httproute", "//systems/front/shared/front_screens:front_screens"],
     exported_deps = ["//lib/view/declare:declare"],
     visibility = ["PUBLIC"],
 )
@@ -90,7 +91,7 @@ c_library(
         "front_needs_supply.h",
         "front_needs_sync.h",
     ],
-    deps = ["//systems/venue/people/catalog:areas"],
+    deps = ["//systems/front/shared/front_screens:front_screens", "//systems/venue/people/catalog:areas"],
     exported_deps = ["//lib/view/may:may"],
     visibility = ["PUBLIC"],
 )
@@ -142,7 +143,7 @@ c_library(
 c_test(
     name = "front_table_golden_test",
     srcs = ["tests/front_table_golden_test.c"],
-    deps = [":golden", ":table"],
+    deps = [":golden", ":table", "//tools/e2e/golden:schema"],
 )
 
 c_test(
@@ -233,6 +234,8 @@ c_test(name = "front_f538_rows_test", srcs = ["tests/front_f538_rows_test.c"], d
 c_test(name = "front_content_rows_test", srcs = ["tests/front_content_rows_test.c"], deps = _DEPS)
 
 c_test(name = "front_posting_rows_test", srcs = ["tests/front_posting_rows_test.c"], deps = _DEPS)
+
+c_test(name = "front_screens_rows_test", srcs = ["tests/front_screens_rows_test.c"], deps = _DEPS)
 
 c_test(name = "front_inbox_rows_test", srcs = ["tests/front_inbox_rows_test.c"], deps = _DEPS)
 

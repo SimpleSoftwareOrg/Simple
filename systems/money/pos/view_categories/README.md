@@ -134,16 +134,12 @@ Left out on purpose (no column): stand name and number, tax group, unit, count o
 `view_categories_list_collect` fills the categories of a page straight from the state, all of them or the one of `group`; groups with nothing on sale stand last, unlike in the tool;
 `view_categories_waiting_collect` fills only those with a change that waits or was refused, for an owner only: what was asked, how it stands, the till's reason. A
 refused new name stands there and nowhere else: the group itself keeps the name of the till. Its table is `view_categories_waiting_table`,
-which also carries `end_words` (class `open`, at most 120 bytes): state first when not waiting (for a refusal followed by
-`Ask for it again or drop it` for a new group or `Ask again or ask for the old value` for a change of an existing group, then
-the reason when present; "Not in the till yet" omitted under the waiting heading), then "New group" or "New name <name>" without colons ("Place in the till"
-stays in `asked`); when a rename has a group name in the till, `asked` always carries ` (now ...)` (`(no name)` when empty), and
-`end_words` drops the bracket if it would exceed 120 bytes; cut in one forward UTF-8 pass at a blank before byte 117 with `…`.
-In `notes`, a refusal ends with `Ask for it again or drop it` for a new group, or
-`Ask for the change again, or ask for the old value to leave it as it is` for a change of an existing group.
+one row for each group: `kind` (`new` or `change`), `state` (`waiting`, `refused`, `unclear`), the words of the till in `till_words`
+(`till_words_cut`: the till said more than the 64 bytes that are kept), what this server found out itself in `server_words`,
+the new name and place, and the old name when the till has the group (`in_till`).
 `_before` finds the place after the last row a reader has seen. `view_categories_page_table` holds number, link, name, how many
-products are on sale, a note ("Not in the till yet" for a category the till
-does not have, "Change not in the till yet" for one whose new name waits), and `end_words` (the note, or `<n> on sale`).
+products are on sale, and `waits`: `new` for a group the till does not have yet, `change` for one whose new name waits, else `none`.
+Both tables hold facts only; the sentences stand in the documents of the pages.
 
 ## Fuzz and mutation check
 

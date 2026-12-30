@@ -29,8 +29,10 @@ extern char page_ask_hash[PAGE_ASK_HASH_HEX + 1];
 extern uint64_t page_ask_clock_ms;
 extern uint8_t page_ask_random_seed;
 extern bool page_ask_random_fail;
+extern bool page_ask_random_repeats;
 
 void page_ask_install_ports(void);
+void page_ask_pass(uint64_t millis);
 __attribute__((warn_unused_result)) bool page_ask_start(const char *lines);
 __attribute__((warn_unused_result)) bool page_ask_start_with_viewer(const char *lines);
 __attribute__((warn_unused_result)) bool page_ask_compute_hash(const char *post_hex, char out_hex[PAGE_ASK_HASH_HEX + 1]);

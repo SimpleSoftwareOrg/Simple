@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { deferred, lookResponse, makeHarness, okResponse } from "./club_js_press_test.mjs";
+import "./club_js_form_test.mjs";
 
 const source = fs.readFileSync(path.resolve(process.cwd(), "apps/club/clubd/page/emoji.js"), "utf8");
 const FROM_TEST = "const { performance, OffscreenCanvas, requestIdleCallback, setTimeout } = globalThis.emojiDevice;\n";

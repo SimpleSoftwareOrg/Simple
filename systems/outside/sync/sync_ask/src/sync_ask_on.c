@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/outside/sync/sync_ask/src/sync_ask_glue.h"
 
 typedef void (*sync_ask_fn)(const call_request *call, args_reader *reader, ev_out *out);
@@ -19,10 +20,10 @@ typedef struct sync_ask_work {
 void sync_ask_answer(const sync_answered *answered, core_str_t text, ev_out *out) {
     sync_answered fixed = *answered;
     unsigned char *tail = NULL;
-    fixed.text_bytes = (uint16_t)text.len;
-    tail = sync_ask_emit_sync_answered(out, &fixed, (uint32_t)text.len);
+    if (!core_narrow_u16(text.len, &fixed.text_bytes)) return;
+    tail = sync_ask_emit_sync_answered(out, &fixed, fixed.text_bytes);
     if (tail == NULL) return;
-    if (text.len > 0u) memcpy(tail, text.ptr, text.len);
+    if (fixed.text_bytes > 0u) memcpy(tail, text.ptr, fixed.text_bytes);
     ev_commit(out);
 }
 

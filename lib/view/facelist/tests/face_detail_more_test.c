@@ -335,7 +335,7 @@ static void t_face_detail_largest_within_ceilings(ctest_t *test) {
     CHECK_EQ_U64(test, face_detail_write(&ask, &out), FACE_LIST_MADE);
     CHECK(test, more_doc_check(core_buf_str(&out), ask.name));
     CHECK_EQ_U64(test, more_parsed.part_count, 74);
-    CHECK_EQ_U64(test, more_weight(test).kept, 8593);
+    CHECK_EQ_U64(test, more_weight(test).kept, 4664);
     CHECK(test, more_parsed.part_count <= 80);
     CHECK(test, more_weight(test).kept <= 9000);
     CHECK(test, strstr(core_buf_cstr(&out), "\"a_name\"") != NULL);
@@ -412,7 +412,7 @@ static void t_face_detail_nine_facts_weight(ctest_t *test) {
     CHECK(test, core_arena_init(&arena, more_arena, sizeof more_arena) && core_buf_init(&reasons, more_reasons, sizeof more_reasons));
     CHECK(test, screendoc_check(&more_parsed, &input, &reasons));
     CHECK_EQ_U64(test, more_parsed.part_count, 32);
-    CHECK_EQ_U64(test, more_weight(test).kept, 3419);
+    CHECK_EQ_U64(test, more_weight(test).kept, 1976);
 }
 
 static void t_face_detail_closed_link_no_button_or_arrow(ctest_t *test) {

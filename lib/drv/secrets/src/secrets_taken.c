@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/secrets/src/secrets_internal.h"
 
 static bool slot_sound(const secrets_slot *slot) {
@@ -72,15 +73,17 @@ static secrets_rc check_take(const secrets *store, core_str_t name, core_str_t h
     return printable(host) ? SECRETS_OK : SECRETS_E_ARG;
 }
 
-static void fill_slot(secrets_slot *slot, core_str_t name, core_str_t host, core_str_t value) {
+static bool fill_slot(secrets_slot *slot, core_str_t name, core_str_t host, core_str_t value) {
     secrets_wipe(slot, sizeof *slot);
+    if (!core_narrow_u16(name.len, &slot->name_len) || !core_narrow_u16(host.len, &slot->host_len) ||
+        !core_narrow_u16(value.len, &slot->value_len)) {
+        return false;
+    }
     memcpy(slot->name, name.ptr, name.len);
     memcpy(slot->host, host.ptr, host.len);
     memcpy(slot->value, value.ptr, value.len);
-    slot->name_len = (uint16_t)name.len;
-    slot->host_len = (uint16_t)host.len;
-    slot->value_len = (uint16_t)value.len;
     slot->used = 1;
+    return true;
 }
 
 secrets_rc secrets_take(secrets *store, core_str_t name, core_str_t host, core_str_t value) {
@@ -96,8 +99,7 @@ secrets_rc secrets_take(secrets *store, core_str_t name, core_str_t host, core_s
     if (position == SECRETS_TAKEN) {
         return SECRETS_E_FULL;
     }
-    fill_slot(&store->slots[position], name, host, value);
-    return SECRETS_OK;
+    return fill_slot(&store->slots[position], name, host, value) ? SECRETS_OK : SECRETS_E_TOO_LONG;
 }
 
 core_str_t secrets_taken(const secrets *store, core_str_t name, core_str_t host) {

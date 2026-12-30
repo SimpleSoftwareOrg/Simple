@@ -54,8 +54,8 @@ __attribute__((warn_unused_result)) bool viva_request_path_text(const viva_reque
 __attribute__((warn_unused_result)) bool viva_request_body_text(const viva_request_plan *plan, core_buf_t *text);
 
 __attribute__((warn_unused_result)) bool viva_request_templates(viva_request_work *work);
-__attribute__((warn_unused_result)) uint32_t viva_request_tail_bytes(const viva_request_work *work);
-void viva_request_fixed_of(const viva_request_work *work, const ev_head *head, const outcall_go *event,
+__attribute__((warn_unused_result)) uint32_t viva_request_tail_bytes(const outcall_request *fixed);
+__attribute__((warn_unused_result)) bool viva_request_fixed_of(const viva_request_work *work, const ev_head *head, const outcall_go *event,
                            outcall_request *fixed);
 void viva_request_tail_of(const viva_request_work *work, unsigned char *tail);
 

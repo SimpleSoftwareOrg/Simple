@@ -20,13 +20,21 @@ bool rows_bound_column(const rows_table *table, const rows_bound *bound, const r
     return rows_bound_asked(table, bound, column) && !rows_class_closed(bound->classes_left_out, column->class);
 }
 
-static bool rows_shape_inside(const rows_table *table, uint32_t shape, const rows_list *list) {
+static bool rows_shape_inside(const rows_table *table, uint32_t shape, uint32_t outer) {
     uint32_t inner = shape;
     for (uint32_t level = 0; level < ROWS_LEVELS_MAX; level++) {
-        if (inner == list->shape) return true;
+        if (inner == outer) return true;
         const rows_list *own = rows_list_of(table, inner);
         if (own == NULL) return false;
         inner = own->parent;
+    }
+    return false;
+}
+
+bool rows_shape_open(const rows_table *table, uint32_t classes_left_out, uint32_t shape) {
+    for (uint32_t index = 0; index < table->column_count; index++) {
+        const rows_field *column = &table->columns[index];
+        if (!rows_class_closed(classes_left_out, column->class) && rows_shape_inside(table, column->shape, shape)) return true;
     }
     return false;
 }
@@ -35,7 +43,7 @@ bool rows_bound_list(const rows_table *table, const rows_bound *bound, const row
     if (bound == NULL) return true;
     for (uint32_t index = 0; index < table->column_count; index++) {
         const rows_field *column = &table->columns[index];
-        if (rows_bound_column(table, bound, column) && rows_shape_inside(table, column->shape, list)) return true;
+        if (rows_bound_column(table, bound, column) && rows_shape_inside(table, column->shape, list->shape)) return true;
     }
     return false;
 }
