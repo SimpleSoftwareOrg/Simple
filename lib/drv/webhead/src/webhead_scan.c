@@ -5,7 +5,7 @@
 
 #include "lib/drv/webhead/webhead.h"
 
-enum { FOLD_OFFSET = 32, HTAB = 9, SPACE = 32, TILDE = 126, DELETE = 127, VERSION_BYTES = 8, TERMINATOR_BYTES = 4 };
+enum { FOLD_OFFSET = 32, HTAB = 9, SPACE = 32, TILDE = 126, DELETE = 127, VERSION_BYTES = 8, TERMINATOR_BYTES = 4, LINE_END_BYTES = sizeof "\r\n" - 1 };
 
 static const char TERMINATOR[] = "\r\n\r\n";
 static const unsigned char TOKEN_SIGNS[] = "!#$%&'*+-.^_`|~";
@@ -61,7 +61,7 @@ static bool next_line(const unsigned char *bytes, size_t end, size_t *position, 
     while (index + 1u < end && bytes[index] != '\r') index++;
     if (index + 1u >= end || bytes[index + 1u] != '\n') return false;
     *line = (webhead_bytes){.bytes = bytes + start, .len = index - start};
-    *position = index + 2u;
+    *position = index + LINE_END_BYTES;
     return true;
 }
 

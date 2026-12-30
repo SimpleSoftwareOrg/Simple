@@ -6,7 +6,7 @@
 
 #include "lib/drv/boxrun/src/boxrun_parts.h"
 
-enum { BOXRUN_STREAMS = 3, BOXRUN_ANSWER = 3, BOXRUN_HEARING = 4, BOXRUN_FIRST_FOREIGN = 5 };
+enum { BOXRUN_STREAMS = 3, BOXRUN_ANSWER = 3, BOXRUN_HEARING = 4, BOXRUN_FIRST_FOREIGN = 5, BOXRUN_ENDS = 2 };
 
 extern char **environ;
 
@@ -24,9 +24,9 @@ static bool boxrun_move(int64_t from, int32_t target) {
     return boxrun_sys->dup2(NULL, from, target) >= 0 && boxrun_sys->fcntl(NULL, target, F_SETFD, FD_CLOEXEC) >= 0;
 }
 
-static bool boxrun_keep_both_ends(const int32_t ends[2]) {
+static bool boxrun_keep_both_ends(const int32_t ends[BOXRUN_ENDS]) {
     int64_t spare = BOXRUN_FIRST_FOREIGN;
-    for (int32_t end = 0; end < 2; end++) {
+    for (int32_t end = 0; end < BOXRUN_ENDS; end++) {
         spare = ends[end] >= spare ? (int64_t)ends[end] + 1 : spare;
     }
     return boxrun_sys->dup2(NULL, ends[0], spare) >= 0 && boxrun_sys->dup2(NULL, ends[1], spare + 1) >= 0
@@ -45,11 +45,11 @@ bool boxrun_own_signals(void) {
     return boxrun_sys->sigaction_default(NULL, SIGCHLD) >= 0 && boxrun_sys->sigprocmask_reset(NULL) >= 0;
 }
 
-static bool boxrun_alone(const int32_t ends[2]) {
+static bool boxrun_alone(const int32_t ends[BOXRUN_ENDS]) {
     return boxrun_sys->setpgid(NULL, 0, 0) >= 0 && boxrun_own_signals() && boxrun_keep_both_ends(ends) && boxrun_own_streams() && chdir("/") == 0;
 }
 
-static int32_t boxrun_child(boxrun *run, const int32_t ends[2]) {
+static int32_t boxrun_child(boxrun *run, const int32_t ends[BOXRUN_ENDS]) {
     int32_t code;
     uint8_t byte;
     if (!boxrun_alone(ends)) {

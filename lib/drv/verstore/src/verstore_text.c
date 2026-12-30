@@ -3,11 +3,10 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/drv/verstore/src/verstore_parts.h"
 
-enum { NIBBLE_BITS = 4, NIBBLE_MASK = 0xF, FIRST_PRINTED = 0x20, LAST_PRINTED = 0x7E };
-
-static const char digits[] = "0123456789abcdef";
+enum { FIRST_PRINTED = 0x20, LAST_PRINTED = 0x7E };
 
 static const char *const acts[] = {"", "order", "change", "back", "bar", "freeze"};
 
@@ -24,24 +23,13 @@ _Static_assert(sizeof roles / sizeof roles[0] == VERSTORE_KEPT + 1, "a word for 
 _Static_assert(sizeof states / sizeof states[0] == VERSTORE_MISSING + 1, "a word for each state");
 
 core_str_t verstore_hex(char text[VERSTORE_HEX_BYTES], const uint8_t digest[SHA256_BYTES]) {
-    for (size_t index = 0; index < SHA256_BYTES; index++) {
-        text[2u * index] = digits[digest[index] >> NIBBLE_BITS];
-        text[2u * index + 1u] = digits[digest[index] & NIBBLE_MASK];
-    }
+    core_hex_write(text, digest, SHA256_BYTES);
     text[VERSTORE_HEX] = '\0';
     return (core_str_t){text, VERSTORE_HEX};
 }
 
 bool verstore_unhex(uint8_t digest[SHA256_BYTES], core_str_t text) {
-    char again[VERSTORE_HEX_BYTES];
-    if (text.len != VERSTORE_HEX) return false;
-    for (size_t index = 0; index < SHA256_BYTES; index++) {
-        const int high = core_parse_hex_nibble(text.ptr[2u * index]);
-        const int low = core_parse_hex_nibble(text.ptr[2u * index + 1u]);
-        if (high < 0 || low < 0) return false;
-        digest[index] = (high << NIBBLE_BITS | low) & UINT8_MAX;
-    }
-    return core_str_eq(verstore_hex(again, digest), text);
+    return core_hex_read(digest, text, SHA256_BYTES);
 }
 
 bool verstore_knows(verstore_act act) {

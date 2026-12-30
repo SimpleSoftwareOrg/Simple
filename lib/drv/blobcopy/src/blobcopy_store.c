@@ -3,14 +3,8 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/drv/blobcopy/src/blobcopy_internal.h"
-
-enum {
-    NIBBLE_BITS = 4,
-    NIBBLE_MASK = 0x0F
-};
-
-static const char hex_digits[] = "0123456789abcdef";
 
 static const unsigned char empty_digest[LISTFRAME_DIGEST_BYTES] = {
     0xE3, 0xB0, 0xC4, 0x42, 0x98, 0xFC, 0x1C, 0x14,
@@ -20,10 +14,7 @@ static const unsigned char empty_digest[LISTFRAME_DIGEST_BYTES] = {
 };
 
 core_str_t blobcopy_name(char name[BLOBCOPY_NAME_ROOM], const unsigned char digest[LISTFRAME_DIGEST_BYTES]) {
-    for (uint32_t index = 0; index < LISTFRAME_DIGEST_BYTES; index++) {
-        name[2u * index] = hex_digits[digest[index] >> NIBBLE_BITS];
-        name[2u * index + 1u] = hex_digits[digest[index] & NIBBLE_MASK];
-    }
+    core_hex_write(name, digest, LISTFRAME_DIGEST_BYTES);
     name[BLOBCOPY_NAME_BYTES] = '\0';
     return (core_str_t){name, BLOBCOPY_NAME_BYTES};
 }

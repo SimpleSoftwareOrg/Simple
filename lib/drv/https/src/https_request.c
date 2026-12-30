@@ -93,15 +93,13 @@ static bool header_offset_store(uint16_t *into, uint64_t offset) {
 
 static bool header_parts(const unsigned char *bytes, uint64_t offset, const outcall_request_headers *fixed,
                          https_request *request) {
+    const uint8_t name_bytes[HTTPS_HEADERS] = {fixed->header_name_bytes_1, fixed->header_name_bytes_2,
+                                               fixed->header_name_bytes_3, fixed->header_name_bytes_4};
+    const uint16_t value_bytes[HTTPS_HEADERS] = {fixed->header_value_bytes_1, fixed->header_value_bytes_2,
+                                                 fixed->header_value_bytes_3, fixed->header_value_bytes_4};
     offset = fill_parts(bytes, offset, request);
-    request->header_name_bytes[0] = fixed->header_name_bytes_1;
-    request->header_name_bytes[1] = fixed->header_name_bytes_2;
-    request->header_name_bytes[2] = fixed->header_name_bytes_3;
-    request->header_name_bytes[3] = fixed->header_name_bytes_4;
-    request->header_value_bytes[0] = fixed->header_value_bytes_1;
-    request->header_value_bytes[1] = fixed->header_value_bytes_2;
-    request->header_value_bytes[2] = fixed->header_value_bytes_3;
-    request->header_value_bytes[3] = fixed->header_value_bytes_4;
+    memcpy(request->header_name_bytes, name_bytes, sizeof name_bytes);
+    memcpy(request->header_value_bytes, value_bytes, sizeof value_bytes);
     for (uint8_t index = 0; index < HTTPS_HEADERS; index++) {
         if (!header_offset_store(&request->header_name_at[index], offset)) return false;
         offset += request->header_name_bytes[index];
