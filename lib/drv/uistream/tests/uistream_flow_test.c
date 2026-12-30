@@ -233,7 +233,7 @@ static void t_skipped_above_255_tells_255(ctest_t *test) {
     }
 }
 
-static void t_unknown_reason_tells_stale_timeout(ctest_t *test) {
+static void t_unknown_reason_is_told_as_unknown(ctest_t *test) {
     static const uint32_t reasons[] = {UI_CLOSED_STALE_TIMEOUT + 1u, 256u};
     for (size_t index = 0; index < sizeof reasons / sizeof reasons[0]; index++) {
         const stream_view *view;
@@ -244,7 +244,7 @@ static void t_unknown_reason_tells_stale_timeout(ctest_t *test) {
         uistream_close(&uikit_driver, 0, reasons[index]);
         CHECK_EQ_I64(test, hostsim_run_for(&uikit_sim, 200), HOSTSIM_RUNNING);
         view = closed_view(test, client);
-        if (view != NULL) CHECK_EQ_U64(test, view->last_reason, UI_CLOSED_STALE_TIMEOUT);
+        if (view != NULL) CHECK_EQ_U64(test, view->last_reason, UI_CLOSED_UNKNOWN);
     }
 }
 
@@ -258,4 +258,4 @@ CTEST_SUITE("uistream_flow",
             {"non_reader_closes_as_stalled", t_non_reader_closes_as_stalled},
             {"slow_reader_closes_as_stale", t_slow_reader_closes_as_stale},
             {"skipped_above_255_tells_255", t_skipped_above_255_tells_255},
-            {"unknown_reason_tells_stale_timeout", t_unknown_reason_tells_stale_timeout})
+            {"unknown_reason_is_told_as_unknown", t_unknown_reason_is_told_as_unknown})

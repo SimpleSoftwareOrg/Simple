@@ -45,24 +45,23 @@ static inflate_rc huffman_check_counts(const uint32_t *counts, inflate_tree_kind
     return INFLATE_BAD_CODE;
 }
 
-static inflate_rc huffman_assign_symbols(inflate_huffman *table, const uint8_t *lengths, uint32_t symbol_count,
-                                         const uint32_t *counts) {
+static void huffman_assign_symbols(inflate_huffman *table, const uint8_t *lengths, uint32_t symbol_count,
+                                   const uint32_t *counts) {
     uint32_t offsets[INFLATE_MAX_CODE_BITS + 1] = {0};
     uint32_t next = 0;
+    uint16_t last = core_at_most_u16(symbol_count, INFLATE_LITERAL_SYMBOLS_MAX);
     for (uint32_t length = 1; length <= INFLATE_MAX_CODE_BITS; length++) {
         offsets[length] = next;
         next += counts[length];
         table->counts[length] = core_at_most_u16(counts[length], INFLATE_LITERAL_SYMBOLS_MAX);
     }
-    for (uint32_t symbol = 0; symbol < symbol_count; symbol++) {
+    for (uint16_t symbol = 0; symbol < last; symbol++) {
         uint32_t length = lengths[symbol];
-        uint16_t narrowed = 0;
-        if (length == 0) continue;
-        if (symbol >= INFLATE_LITERAL_SYMBOLS_MAX || !core_narrow_u16(symbol, &narrowed)) return INFLATE_BAD_CODE;
-        table->symbols[offsets[length]] = narrowed;
-        offsets[length]++;
+        if (length != 0) {
+            table->symbols[offsets[length]] = symbol;
+            offsets[length]++;
+        }
     }
-    return INFLATE_OK;
 }
 
 inflate_rc inflate_huffman_build(inflate_huffman *table, const uint8_t *lengths, uint32_t symbol_count,
@@ -77,10 +76,7 @@ inflate_rc inflate_huffman_build(inflate_huffman *table, const uint8_t *lengths,
     if (status != INFLATE_OK) {
         return status;
     }
-    status = huffman_assign_symbols(table, lengths, symbol_count, counts);
-    if (status != INFLATE_OK) {
-        return status;
-    }
+    huffman_assign_symbols(table, lengths, symbol_count, counts);
     table->counts[0] = core_at_most_u16(max_length, INFLATE_MAX_CODE_BITS);
     return INFLATE_OK;
 }

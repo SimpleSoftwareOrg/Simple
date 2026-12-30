@@ -14,10 +14,14 @@ static void reset_screens(uistream *stream, uint32_t slot) {
     uistream_ask_screens(stream, &ask);
 }
 
+static uint8_t told_reason(uint32_t reason) {
+    return reason <= UI_CLOSED_STALE_TIMEOUT ? core_at_most_u8(reason, UI_CLOSED_STALE_TIMEOUT) : UI_CLOSED_UNKNOWN;
+}
+
 static void post_notice(uistream *stream, uint32_t slot) {
     uistream_slot *open = &stream->slots[slot];
     ui_closed note = {.conn = open->conn, .sent = open->sent, .drop_bytes = open->drop_bytes,
-                      .reason = core_at_most_u8(open->reason, UI_CLOSED_STALE_TIMEOUT),
+                      .reason = told_reason(open->reason),
                       .skipped = core_at_most_u8(open->skipped, UINT8_MAX)};
     open->phase = UISTREAM_NOTICE;
     if (drv_inlet_holding(&stream->inlet)) return;
