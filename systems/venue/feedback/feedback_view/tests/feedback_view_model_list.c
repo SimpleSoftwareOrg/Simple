@@ -31,7 +31,8 @@ void model_collect(const model_case *current, model_ids *ids) {
     for (uint32_t request = 1; request <= known; request++) {
         size_t place = ids->count;
         if (!matches(current, &current->book->request[request - 1u])) continue;
-        ids->request[ids->count++] = request;
+        ids->request[ids->count] = request;
+        ids->count++;
         while (place > 0 && before(current->book, ids->request[place], ids->request[place - 1u])) {
             uint32_t held = ids->request[place];
             ids->request[place] = ids->request[place - 1u];

@@ -46,7 +46,7 @@ static bool two_ask_while_shut(void) {
 
 static bool may_change(void) {
     drv port = pageserve_driver(&pageserve_kit_driver);
-    return port.rests(port.self) && port.calm(port.self, DRV_WAITS);
+    return port.rests(port.self) && port.calm(port.self);
 }
 
 static bool the_next_takes(drv_open left) {
@@ -75,18 +75,20 @@ static void pageserve_over_a_silent_connection_goes_on_with_the_next(ctest_t *te
     CHECK_EQ_U64(test, pageserve_kit_status(waits), 200);
 }
 
-static void pageserve_over_half_a_request_is_waited_for(ctest_t *test) {
+static void pageserve_over_half_a_request_is_waited_for_until_it_is_let_go(ctest_t *test) {
     const pageserve *driver = &pageserve_kit_driver;
     drv port = pageserve_driver(&pageserve_kit_driver);
     CHECK(test, pageserve_kit_start() && one_waits_silent());
-    CHECK(test, port.calm(driver, DRV_WAITS));
+    CHECK(test, port.calm(driver));
     memcpy(fresh->given, HALF, sizeof HALF);
     fresh->given_len = sizeof HALF;
     CHECK(test, pages_settle());
-    CHECK(test, !port.calm(driver, DRV_WAITS) && !port.rests(driver));
+    CHECK(test, !port.calm(driver) && !port.rests(driver));
     CHECK_EQ_U64(test, pageserve_still_open(driver).fresh, 0);
     turn_shut();
     CHECK(test, !fresh->closed);
+    port.let_go(port.self);
+    CHECK(test, fresh->closed && may_change());
 }
 
 static void pageserve_over_an_answered_connection_ends_in_order(ctest_t *test) {
@@ -106,39 +108,6 @@ static void pageserve_over_an_answered_connection_ends_in_order(ctest_t *test) {
     CHECK(test, waits->closed);
 }
 
-static void pageserve_over_half_a_request_is_closed_when_nobody_waits_for_it(ctest_t *test) {
-    drv port = pageserve_driver(&pageserve_kit_driver);
-    CHECK(test, pageserve_kit_start() && one_waits_silent());
-    port.let_go(port.self, DRV_WAITS_FOR_NO_ANSWER);
-    CHECK(test, !fresh->closed);
-    memcpy(fresh->given, HALF, sizeof HALF);
-    fresh->given_len = sizeof HALF;
-    CHECK(test, pages_settle());
-    port.let_go(port.self, DRV_WAITS);
-    CHECK(test, !fresh->closed && port.calm(port.self, DRV_WAITS_FOR_NO_REQUEST));
-    port.let_go(port.self, DRV_WAITS_FOR_NO_REQUEST);
-    CHECK(test, fresh->closed && may_change());
-}
-
-static bool one_reads_slowly(void) {
-    waits = pageserve_kit_look("/a");
-    if (waits == NULL) return false;
-    waits->window = 1;
-    return pages_settle() && waits->out_len == 1;
-}
-
-static void pageserve_over_a_slow_reader_is_waited_for_longer(ctest_t *test) {
-    drv port = pageserve_driver(&pageserve_kit_driver);
-    CHECK(test, pageserve_kit_start() && one_reads_slowly());
-    CHECK(test, !port.calm(port.self, DRV_WAITS_FOR_NO_REQUEST) && port.calm(port.self, DRV_WAITS_FOR_NO_ANSWER));
-    port.let_go(port.self, DRV_WAITS_FOR_NO_REQUEST);
-    CHECK(test, !waits->closed);
-    port.let_go(port.self, DRV_WAITS_FOR_NO_ANSWER);
-    CHECK(test, waits->closed && may_change());
-}
-
 CTEST_SUITE("pageserve_over", {"a_silent_connection_goes_on_with_the_next", pageserve_over_a_silent_connection_goes_on_with_the_next},
-            {"half_a_request_is_closed_when_nobody_waits_for_it", pageserve_over_half_a_request_is_closed_when_nobody_waits_for_it},
-            {"a_slow_reader_is_waited_for_longer", pageserve_over_a_slow_reader_is_waited_for_longer},
-            {"half_a_request_is_waited_for", pageserve_over_half_a_request_is_waited_for},
+            {"half_a_request_is_waited_for_until_it_is_let_go", pageserve_over_half_a_request_is_waited_for_until_it_is_let_go},
             {"an_answered_connection_ends_in_order", pageserve_over_an_answered_connection_ends_in_order})

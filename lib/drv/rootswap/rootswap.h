@@ -7,6 +7,7 @@
 #include "lib/drv/root/root.h"
 #include "lib/drv/root/src/root_internal.h"
 #include "lib/drv/socket/socket.h"
+#include "lib/fmt/keyset/keyset.h"
 #include "lib/rt/evhost/evhost.h"
 
 enum {
@@ -15,10 +16,15 @@ enum {
     ROOTSWAP_DRAIN_MS = 1000,
     ROOTSWAP_AGAIN_MS = 5000,
     ROOTSWAP_REQUESTS_MS = 10000,
-    ROOTSWAP_ANSWERS_MS = 30000,
-    ROOTSWAP_UPLOADS_MS = 130000,
     ROOTSWAP_GIVE_UP_MS = 600000,
     ROOTSWAP_READY_MS = 1000,
+    ROOTSWAP_ANSWER_MS = 1000,
+    ROOTSWAP_SIGNIN_MS = 1000,
+    ROOTSWAP_SIGNIN_ASKS = 3,
+    ROOTSWAP_SIGNIN_SECOND_MS = 60000,
+    ROOTSWAP_SIGNIN_THIRD_MS = 240000,
+    ROOTSWAP_SIGNIN_FRESH_MS = 60000,
+    ROOTSWAP_SIGNIN_KEPT_MS = 75000,
     ROOTSWAP_BACKLOG = 64
 };
 
@@ -52,7 +58,35 @@ typedef struct rootswap_port {
     void (*ended)(void *context, const rootswap_ended *ended);
 } rootswap_port;
 
-typedef enum { ROOTSWAP_LOOKING = 0, ROOTSWAP_SEATING, ROOTSWAP_BEGINNING, ROOTSWAP_FOLDING, ROOTSWAP_DRAINING, ROOTSWAP_OPENING } rootswap_step;
+typedef enum {
+    ROOTSWAP_LOOKING = 0,
+    ROOTSWAP_SEATING,
+    ROOTSWAP_BEGINNING,
+    ROOTSWAP_FOLDING,
+    ROOTSWAP_DRAINING,
+    ROOTSWAP_OPENING,
+    ROOTSWAP_RETURNING,
+    ROOTSWAP_ANSWERING
+} rootswap_step;
+
+enum { ROOTSWAP_PATH_BYTES = 64, ROOTSWAP_PARSE_BYTES = sizeof(keyset_store_t) + KEYSET_SCRATCH_BYTES + 32 };
+
+typedef struct rootswap_signin {
+    root_exchanger real;
+    https_wire wire;
+    https_reply reply;
+    uint64_t answered_ms;
+    uint64_t next_ms;
+    uint8_t asks_in_vain;
+    bool is_held;
+    bool is_due;
+    char host[KEYSET_HOST_MAX + 1];
+    char path[ROOTSWAP_PATH_BYTES];
+    core_str_t path_written;
+    _Alignas(16) unsigned char room[ROOTSWAP_PARSE_BYTES];
+    keyset_session_t session;
+    unsigned char answer[KEYSET_DOC_MAX];
+} rootswap_signin;
 
 typedef struct rootswap {
     rootswap_port port;
@@ -73,6 +107,10 @@ typedef struct rootswap {
     uint64_t give_up_ms;
     uint64_t until_ms;
     uint64_t shut_ms;
+    evhost_config before;
+    bool came_back;
+    uint32_t turns_open;
+    rootswap_signin signin;
 } rootswap;
 
 __attribute__((warn_unused_result)) int32_t rootswap_turn(rootswap *swap);

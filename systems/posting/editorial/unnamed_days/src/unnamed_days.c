@@ -1,8 +1,8 @@
+#include "lib/base/core/narrow.h"
 #include "systems/posting/editorial/unnamed_days/unnamed_days.h"
 
 #include <string.h>
 
-#include "systems/posting/editorial/posting_values/posting_values.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
 #include "systems/posting/editorial/text_dates/text_dates.h"
 
@@ -69,7 +69,7 @@ static int32_t unnamed_near_day(const unnamed_days_ask *ask) {
     const int64_t day = unnamed_local_day(ask->week, ask->start_utc);
     int32_t near_day = 0;
     if (day < 0) return 0;
-    if (day > POSTING_ZONE_LAST_DAY || !posting_values_narrow_i32(day, &near_day)) return POSTING_ZONE_LAST_DAY;
+    if (day > POSTING_ZONE_LAST_DAY || !core_narrow_i32(day, &near_day)) return POSTING_ZONE_LAST_DAY;
     return near_day;
 }
 
@@ -90,7 +90,7 @@ static void unnamed_put_day(posting_view_buf *words, int32_t local_day) {
     posting_when_moment moment = {.weekday = posting_zone_weekday(local_day), .is_local = 1u};
     int32_t year = 0;
     posting_zone_civil_from_day(local_day, &year, &moment.month, &moment.day);
-    if (year < POSTING_ZONE_FIRST_YEAR || year > POSTING_ZONE_LAST_YEAR || !posting_values_narrow_u16((size_t)year, &moment.year)) return;
+    if (year < POSTING_ZONE_FIRST_YEAR || year > POSTING_ZONE_LAST_YEAR || !core_narrow_u16((size_t)year, &moment.year)) return;
     posting_when_put_day(words, &moment);
 }
 

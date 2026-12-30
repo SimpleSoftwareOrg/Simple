@@ -44,11 +44,11 @@ static bool posts_loses_approval(const posts_state *state, const posts_entry *en
     return posting_pictures_would_change(posts_pictures_of(state, entry), entry->images, entry->image_count, change);
 }
 
-static bool posts_emit_picture_stale(ev_out *out, const ev_head *head, const posts_entry *entry) {
+static void posts_emit_picture_stale(ev_out *out, const ev_head *head, const posts_entry *entry) {
     editorial_post_stale fact = {.cause_event_seq = head->seq, .revision = entry->revision,
                                  .reason = EDITORIAL_STALE_EVENT_CHANGED};
     memcpy(fact.post_id, entry->post_id, sizeof fact.post_id);
-    return posts_emit_post_stale(out, &fact);
+    posts_emit_post_stale(out, &fact);
 }
 
 void posts_on_post_images_set(const ev_view *view, const ev_head *head, const editorial_post_images_set *event, ev_out *out) {
@@ -62,6 +62,8 @@ void posts_on_post_images_set(const ev_view *view, const ev_head *head, const ed
     for (size_t slot = 0; slot < POSTS_CAP && written < POSTS_PICTURE_STALES_MAX; slot++) {
         const posts_entry *entry = &state->entries[slot];
         if (entry->state == 0 || memcmp(entry->event_id, event->event_id, EDITORIAL_ID_BYTES) != 0) continue;
-        if (posts_loses_approval(state, entry, &change) && posts_emit_picture_stale(out, head, entry)) written += 1u;
+        if (!posts_loses_approval(state, entry, &change)) continue;
+        posts_emit_picture_stale(out, head, entry);
+        written += 1u;
     }
 }

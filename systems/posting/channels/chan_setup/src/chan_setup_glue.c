@@ -151,6 +151,13 @@ const posting_content_state *chan_setup_read_content(const ev_view *view) {
     return ev_view_state(view, 3, sizeof(posting_content_state));
 }
 
+void chan_setup_emit_switch_followed(ev_out *out, const channels_switch_set *event) {
+    unsigned char *payload = ev_reserve(out, CHANNELS_SWITCH_SET, sizeof *event);
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+}
+
 bool chan_setup_emit_switch_set(ev_out *out, const channels_switch_set *event) {
     unsigned char *payload = ev_reserve(out, CHANNELS_SWITCH_SET, sizeof *event);
     if (payload == NULL) return false;

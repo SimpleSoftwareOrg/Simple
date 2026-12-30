@@ -137,6 +137,6 @@ outcall_go direct_change_go(uint16_t operation, uint32_t change) {
     outside_venue_outbound outbound;
     d1_arg_change arg;
     memset(&arg, 0, sizeof arg);
-    if (outside_venue_outbound_of(&venue_state.venue, change, &outbound)) (void)d1_request_change_arg(&outbound, 0, &arg);
+    if (outside_venue_outbound_of(&venue_state.venue, change, &outbound)) testfit_sure(d1_request_change_arg(&outbound, 0, &arg));
     return d1_request_bench_go_of(operation, &arg);
 }

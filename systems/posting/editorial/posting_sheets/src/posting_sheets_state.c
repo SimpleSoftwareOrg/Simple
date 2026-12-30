@@ -7,9 +7,9 @@ shown_state_facts posting_sheets_facts_of(const posting_sheets_source *source) {
                                .channel = source->channel};
 }
 
-bool posting_sheets_note_state(posting_columns_item *item, const posting_sheets_source *source) {
+void posting_sheets_note_state(posting_columns_item *item, const posting_sheets_source *source) {
     const shown_state_facts facts = posting_sheets_facts_of(source);
-    return shown_state_note(item, &facts);
+    shown_state_note(item, &facts);
 }
 
 uint8_t posting_sheets_state_of_call(const posting_content_pub *pub, bool is_online) {

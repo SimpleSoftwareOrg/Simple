@@ -1,0 +1,30 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "watch",
+    srcs = ["src/clubd_watch.c", "src/clubd_watch_rooms.c"],
+    headers = ["clubd_watch.h"],
+    deps = [
+        "//lib/base/core:core",
+        "//tools/fill:tables",
+    ],
+    exported_deps = [
+        "//apps/club/clubd/watchrules:watchrules",
+        "//lib/drv/rootsetup:rootsetup",
+        "//lib/io/reqtime/sums:sums",
+        "//lib/rt/evhost:evhost",
+    ],
+    visibility = ["//apps/club/clubd/..."],
+)
+
+c_test(
+    name = "clubd_watch_test",
+    srcs = ["tests/clubd_watch_test.c"],
+    deps = [
+        ":watch",
+        "//apps/club/app:app",
+        "//apps/club/clubd:kit",
+        "//lib/sim/hostsim:times_kit",
+        "//tools/fill:tables",
+    ],
+)

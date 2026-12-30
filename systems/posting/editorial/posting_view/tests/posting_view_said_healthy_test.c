@@ -5,6 +5,7 @@
 #include "ctest/ctest.h"
 #include "lib/base/core/arena.h"
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/jdom/jdom.h"
 #include "lib/fmt/jw/jw.h"
 #include "lib/rt/evcat/evcat.h"
@@ -164,7 +165,7 @@ static bool healthy_call_approve(const uint8_t post_id[EDITORIAL_ID_BYTES], core
     memcpy(healthy_args + 44u, "\",\"content_hash\":\"", 18u);
     memcpy(healthy_args + 62u, hash.ptr, 64u);
     memcpy(healthy_args + 126u, "\"}", 3u);
-    if (!posting_view_narrow_u32(strlen(healthy_args), &safe_len)) return false;
+    if (!core_narrow_u32(strlen(healthy_args), &safe_len)) return false;
     req.args_bytes = safe_len;
     memcpy(healthy_req_buf, &req, sizeof req);
     memcpy(healthy_req_buf + sizeof req, healthy_args, safe_len);

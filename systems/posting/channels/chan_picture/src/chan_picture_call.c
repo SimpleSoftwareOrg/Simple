@@ -26,9 +26,9 @@ static bool picture_path(chan_picture_scratch *room, size_t *bytes) {
     return !core_buf_overflow(&buffer) && writer.depth == 0u && *bytes <= sizeof room->path;
 }
 
-static unsigned char *put_part(unsigned char *place, const void *bytes, size_t length) {
-    memcpy(place, bytes, length);
-    return place + length;
+static void put_part(unsigned char **place, const void *bytes, size_t length) {
+    memcpy(*place, bytes, length);
+    *place += length;
 }
 
 static outcall_request_headers picture_fixed(const ev_head *head, const outcall_go *event) {
@@ -45,13 +45,13 @@ static outcall_request_headers picture_fixed(const ev_head *head, const outcall_
 
 static void picture_tail(unsigned char *place, const chan_picture_scratch *room, const outcall_request_headers *fixed,
                          const char date[POSTING_PICTURE_ASK_DATE_BYTES]) {
-    place = put_part(place, ask_method, fixed->method_bytes);
-    place = put_part(place, room->place.host.ptr, fixed->host_bytes);
-    place = put_part(place, room->path, fixed->path_bytes);
-    place = put_part(place, ask_range_name, fixed->header_name_bytes_1);
-    place = put_part(place, ask_since_name, fixed->header_name_bytes_2);
-    place = put_part(place, ask_range, fixed->header_value_bytes_1);
-    (void)put_part(place, date, fixed->header_value_bytes_2);
+    put_part(&place, ask_method, fixed->method_bytes);
+    put_part(&place, room->place.host.ptr, fixed->host_bytes);
+    put_part(&place, room->path, fixed->path_bytes);
+    put_part(&place, ask_range_name, fixed->header_name_bytes_1);
+    put_part(&place, ask_since_name, fixed->header_name_bytes_2);
+    put_part(&place, ask_range, fixed->header_value_bytes_1);
+    put_part(&place, date, fixed->header_value_bytes_2);
 }
 
 static bool picture_send(chan_picture_scratch *room, outcall_request_headers fixed, int64_t since_utc, ev_out *out) {

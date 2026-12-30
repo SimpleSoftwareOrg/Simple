@@ -12,28 +12,18 @@ static bool hookserve_slot_rests(const hookserve_slot_t *slot) {
     return slot->phase == HOOKSERVE_PHASE_FREE || hookserve_is_fresh(slot);
 }
 
-static drv_patience hookserve_slot_holds(const hookserve_slot_t *slot) {
-    if (slot->phase == HOOKSERVE_PHASE_SENDING && slot->blocked) return DRV_WAITS_FOR_NO_ANSWER;
-    if (slot->phase == HOOKSERVE_PHASE_BODY) return DRV_WAITS_FOR_NO_REQUEST;
-    return slot->phase == HOOKSERVE_PHASE_HEAD && slot->head_len > 0 ? DRV_WAITS_FOR_NO_REQUEST : DRV_WAITS;
+static bool hookserve_slot_calm(const hookserve_slot_t *slot) {
+    if (slot->phase == HOOKSERVE_PHASE_HEAD) return slot->head_len == 0;
+    return slot->phase != HOOKSERVE_PHASE_BODY && !(slot->phase == HOOKSERVE_PHASE_SENDING && slot->blocked);
 }
 
-bool hookserve_calm(const void *self, drv_patience patience) {
+bool hookserve_calm(const void *self) {
     const hookserve *driver = self;
     if (driver == NULL) return true;
     for (uint32_t index = 0; index < HOOKSERVE_CONNECTIONS; index++) {
-        if (hookserve_slot_holds(&driver->slots[index]) > patience) return false;
+        if (!hookserve_slot_calm(&driver->slots[index])) return false;
     }
     return true;
-}
-
-void hookserve_let_go(void *self, drv_patience patience) {
-    hookserve *driver = self;
-    if (driver == NULL) return;
-    for (uint32_t index = 0; index < HOOKSERVE_CONNECTIONS; index++) {
-        const drv_patience holds = hookserve_slot_holds(&driver->slots[index]);
-        if (holds != DRV_WAITS && holds <= patience) hookserve_close(driver, index);
-    }
 }
 
 bool hookserve_rests(const void *self) {

@@ -58,7 +58,10 @@ size_t requests_list(const requests_book *book, const requests_filter *filter, u
     page->total = all;
     for (place = 0; place < all && written < page->room; place++) {
         if (!next_match(book, filter, place == 0, &key)) break;
-        if (place >= page->skip) out[written++] = key.request;
+        if (place >= page->skip) {
+            out[written] = key.request;
+            written++;
+        }
     }
     return written;
 }
@@ -70,7 +73,10 @@ size_t requests_changes(const requests_book *book, uint32_t request, const reque
     known = book->n_changes < FEEDBACK_CHANGES_CAP ? book->n_changes : FEEDBACK_CHANGES_CAP;
     for (uint32_t place = 0; place < known; place++) {
         if (book->change[place].request != request) continue;
-        if (page->total >= page->skip && written < page->room) out[written++] = &book->change[place];
+        if (page->total >= page->skip && written < page->room) {
+            out[written] = &book->change[place];
+            written++;
+        }
         page->total++;
     }
     return written;
@@ -84,8 +90,37 @@ size_t requests_comments_of(const requests_book *book, uint32_t request, const r
     known = book->n_comments < FEEDBACK_COMMENTS_CAP ? book->n_comments : FEEDBACK_COMMENTS_CAP;
     for (uint32_t place = 0; place < known; place++) {
         if (book->comment[place].request != request) continue;
-        if (page->total >= page->skip && written < page->room) out[written++] = &book->comment[place];
+        if (page->total >= page->skip && written < page->room) {
+            out[written] = &book->comment[place];
+            written++;
+        }
         page->total++;
     }
     return written;
+}
+
+size_t requests_match_count(const requests_book *book, const requests_filter *filter) {
+    return book == NULL ? 0 : count_matches(book, filter);
+}
+
+size_t requests_change_count(const requests_book *book, uint32_t request) {
+    size_t total = 0;
+    uint32_t known;
+    if (book == NULL) return 0;
+    known = book->n_changes < FEEDBACK_CHANGES_CAP ? book->n_changes : FEEDBACK_CHANGES_CAP;
+    for (uint32_t place = 0; place < known; place++) {
+        if (book->change[place].request == request) total++;
+    }
+    return total;
+}
+
+size_t requests_comment_count(const requests_book *book, uint32_t request) {
+    size_t total = 0;
+    uint32_t known;
+    if (book == NULL) return 0;
+    known = book->n_comments < FEEDBACK_COMMENTS_CAP ? book->n_comments : FEEDBACK_COMMENTS_CAP;
+    for (uint32_t place = 0; place < known; place++) {
+        if (book->comment[place].request == request) total++;
+    }
+    return total;
 }

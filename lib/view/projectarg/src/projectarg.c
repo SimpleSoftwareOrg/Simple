@@ -104,3 +104,9 @@ const project_row *projectarg_read(args_reader *reader, const project_book *proj
     *project = row == NULL ? 0u : row->facts.project;
     return row;
 }
+
+uint32_t projectarg_number(args_reader *reader, const project_book *projects) {
+    uint32_t project = 0;
+    const project_row *row = projectarg_read(reader, projects, &project);
+    return row == NULL ? project : row->facts.project;
+}

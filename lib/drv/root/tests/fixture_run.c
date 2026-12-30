@@ -184,6 +184,7 @@ void root_fx_reset(void) {
     fx_set_endpoint("/mcp", true);
     fx_note_outlet(false);
     fx_use_rows(false);
+    fx_keep_keys(false);
     reset_counters();
     fx_lines_reset();
     default_config();

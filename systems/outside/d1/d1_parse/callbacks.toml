@@ -1,0 +1,10 @@
+[module."//systems/outside/d1/d1_parse:bench"]
+callbacks = [
+    "ev_fold.fold",
+    "ev_handler.handle",
+]
+
+[module."//systems/outside/d1/d1_parse:d1_parse"]
+callbacks = [
+    "d1_parse_hush:issue",
+]

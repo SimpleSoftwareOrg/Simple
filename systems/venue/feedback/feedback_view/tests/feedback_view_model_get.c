@@ -79,19 +79,8 @@ static void put_body(const model_case *current, model_text *out, const requests_
     }
 }
 
-static void put_change(const model_case *current, model_text *out, const requests_entry *entry, const requests_change *change) {
+static void put_change_status(model_text *out, const requests_entry *entry, const requests_change *change) {
     size_t note = change->note_len < FEEDBACK_NOTE_MAX ? change->note_len : FEEDBACK_NOTE_MAX;
-    model_put_text(out, "- ");
-    feedback_view_model_put_time(out, change->time_utc);
-    model_put_text(out, " ");
-    model_put_name(current, out, change->person);
-    model_put_text(out, ": ");
-    if (change->edits != 0) {
-        model_put_text(out, change->edits == FEEDBACK_EDITS_ALL ? "edited the title and the body"
-                            : change->edits == FEEDBACK_EDITS_TITLE ? "edited the title" : "edited the body");
-        model_put_text(out, "\n");
-        return;
-    }
     model_put_text(out, model_status_name(entry->kind, change->from_status));
     model_put_text(out, " -> ");
     model_put_text(out, model_status_name(entry->kind, change->status));
@@ -104,12 +93,22 @@ static void put_change(const model_case *current, model_text *out, const request
     model_put_text(out, "\n");
 }
 
-static void put_history(const model_case *current, model_text *out, uint32_t request, const requests_entry *entry) {
-    size_t total = 0;
-    size_t skip;
-    size_t seen = 0;
-    for (size_t place = 0; place < changes_known(current); place++) total += current->book->change[place].request == request;
-    skip = total > MODEL_PAGE ? total - MODEL_PAGE : 0;
+static void put_change(const model_case *current, model_text *out, const requests_entry *entry, const requests_change *change) {
+    model_put_text(out, "- ");
+    feedback_view_model_put_time(out, change->time_utc);
+    model_put_text(out, " ");
+    model_put_name(current, out, change->person);
+    model_put_text(out, ": ");
+    if (change->edits != 0) {
+        model_put_text(out, change->edits == FEEDBACK_EDITS_ALL ? "edited the title and the body"
+                            : change->edits == FEEDBACK_EDITS_TITLE ? "edited the title" : "edited the body");
+        model_put_text(out, "\n");
+        return;
+    }
+    put_change_status(out, entry, change);
+}
+
+static void put_history_head(const model_case *current, model_text *out, const requests_entry *entry, size_t total) {
     model_put_text(out, "History (");
     feedback_view_model_put_number(out, total + 1u);
     model_put_text(out, "):\n- ");
@@ -119,13 +118,24 @@ static void put_history(const model_case *current, model_text *out, uint32_t req
     model_put_text(out, ": created as ");
     model_put_text(out, model_status_name(entry->kind, FEEDBACK_STATUS_NEW));
     model_put_text(out, "\n");
+}
+
+static void put_history(const model_case *current, model_text *out, uint32_t request, const requests_entry *entry) {
+    size_t total = 0;
+    size_t skip;
+    size_t seen = 0;
+    for (size_t place = 0; place < changes_known(current); place++) total += current->book->change[place].request == request;
+    skip = total > MODEL_PAGE ? total - MODEL_PAGE : 0;
+    put_history_head(current, out, entry, total);
     if (skip > 0) {
         model_put_text(out, "- (");
         model_put_counted(out, skip, "earlier change", "earlier changes");
         model_put_text(out, " not shown)\n");
     }
     for (size_t place = 0; place < changes_known(current); place++) {
-        if (current->book->change[place].request != request || seen++ < skip) continue;
+        if (current->book->change[place].request != request) continue;
+        seen++;
+        if (seen <= skip) continue;
         put_change(current, out, entry, &current->book->change[place]);
     }
 }
@@ -163,15 +173,17 @@ static void put_comment(const model_case *current, model_text *out, const reques
     model_put_text(out, "\n");
 }
 
-static size_t gather(const model_case *current, uint32_t request, size_t lowest, model_window *window) {
+static void gather(const model_case *current, uint32_t request, size_t lowest, model_window *window) {
     size_t number = 0;
     window->count = 0;
     for (size_t place = 0; place < comments_known(current); place++) {
         if (current->book->comment[place].request != request) continue;
         number++;
-        if (number >= lowest && window->count < MODEL_PAGE) window->entry[window->count++] = &current->book->comment[place];
+        if (number >= lowest && window->count < MODEL_PAGE) {
+            window->entry[window->count] = &current->book->comment[place];
+            window->count++;
+        }
     }
-    return window->count;
 }
 
 static size_t fitting(const model_case *current, const model_text *out, const model_window *window) {
@@ -188,6 +200,24 @@ static size_t fitting(const model_case *current, const model_text *out, const mo
     return fit;
 }
 
+static void put_comments_range(model_text *out, size_t newest, size_t fit, size_t total) {
+    model_put_text(out, "Comments ");
+    feedback_view_model_put_number(out, newest + 1 - fit);
+    model_put_text(out, "-");
+    feedback_view_model_put_number(out, newest);
+    model_put_text(out, " of ");
+    feedback_view_model_put_number(out, total);
+    model_put_text(out, ", oldest first:\n");
+}
+
+static void put_comments_more(model_text *out, size_t newest, size_t fit) {
+    if (newest + 1 - fit <= 1) return;
+    model_put_counted(out, newest - fit, "earlier comment", "earlier comments");
+    model_put_text(out, " not shown; call get_request with comments_from ");
+    feedback_view_model_put_number(out, newest - fit);
+    model_put_text(out, newest - fit == 1 ? " to see it.\n" : " to see them.\n");
+}
+
 static void put_comments(const model_case *current, model_text *out, uint32_t request) {
     size_t total = model_comment_total(current, request);
     size_t newest = current->answered->position;
@@ -200,23 +230,12 @@ static void put_comments(const model_case *current, model_text *out, uint32_t re
     }
     if (newest == 0 || newest > total) newest = total;
     lowest = newest > MODEL_PAGE ? newest - MODEL_PAGE + 1 : 1;
-    (void)gather(current, request, lowest, &window);
+    gather(current, request, lowest, &window);
     if (window.count > newest - lowest + 1) window.count = newest - lowest + 1;
     fit = fitting(current, out, &window);
-    model_put_text(out, "Comments ");
-    feedback_view_model_put_number(out, newest + 1 - fit);
-    model_put_text(out, "-");
-    feedback_view_model_put_number(out, newest);
-    model_put_text(out, " of ");
-    feedback_view_model_put_number(out, total);
-    model_put_text(out, ", oldest first:\n");
+    put_comments_range(out, newest, fit, total);
     for (size_t place = window.count - fit; place < window.count; place++) put_comment(current, out, window.entry[place]);
-    if (newest + 1 - fit > 1) {
-        model_put_counted(out, newest - fit, "earlier comment", "earlier comments");
-        model_put_text(out, " not shown; call get_request with comments_from ");
-        feedback_view_model_put_number(out, newest - fit);
-        model_put_text(out, newest - fit == 1 ? " to see it.\n" : " to see them.\n");
-    }
+    put_comments_more(out, newest, fit);
 }
 
 void model_get(const model_case *current, model_text *out) {

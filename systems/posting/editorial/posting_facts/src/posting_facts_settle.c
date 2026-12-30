@@ -11,7 +11,7 @@ static void put_looking(posting_view_buf *buf, const posting_view_facts *facts, 
                                pub->due_utc == 0 ? "nothing yet: Simple is still looking whether the new text is online"
                                                  : "nothing yet: Simple is still looking whether the post is online");
     posting_view_buf_mark_step(buf, "show");
-    if (until_utc > facts->now_utc) (void)posting_names_append_time(buf, facts, until_utc, ", until about ");
+    if (until_utc > facts->now_utc) posting_names_append_time(buf, facts, until_utc, ", until about ");
 }
 
 bool posting_facts_put_settle_first(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record,

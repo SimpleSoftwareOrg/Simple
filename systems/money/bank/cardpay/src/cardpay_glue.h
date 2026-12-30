@@ -13,7 +13,7 @@ __attribute__((warn_unused_result)) const money_bank_bank *cardpay_read_bank(con
 
 void cardpay_emit_sale_set(ev_out *out, const bank_cardpay_sale *event);
 void cardpay_emit_taken_up_to(ev_out *out, const bank_cardpay_mark *event);
-__attribute__((warn_unused_result)) bool cardpay_emit_rejected(ev_out *out, const bank_cardpay_rejected *event);
+void cardpay_emit_rejected(ev_out *out, const bank_cardpay_rejected *event);
 
 void cardpay_on_put_sale(const ev_view *view, const ev_head *head, const bank_cardpay_sale *event, ev_out *out);
 void cardpay_on_put_taken_up_to(const ev_view *view, const ev_head *head, const bank_cardpay_mark *event, ev_out *out);

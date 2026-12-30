@@ -237,20 +237,18 @@ unsigned char *cal_emit_calendar_brand_set(ev_out *out, const calendar_brand_set
     return payload + sizeof *event;
 }
 
-bool cal_emit_calendar_event_removed(ev_out *out, const calendar_drop_event *event) {
+void cal_emit_calendar_event_removed(ev_out *out, const calendar_drop_event *event) {
     unsigned char *payload = ev_reserve(out, CALENDAR_EVENT_REMOVED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool cal_emit_calendar_rejected(ev_out *out, const calendar_rejected *event) {
+void cal_emit_calendar_rejected(ev_out *out, const calendar_rejected *event) {
     unsigned char *payload = ev_reserve(out, CALENDAR_REJECTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 void cal_emit_calendar_event_series_set(ev_out *out, const calendar_put_event_series *event) {
@@ -267,12 +265,11 @@ unsigned char *cal_emit_calendar_series_set(ev_out *out, const calendar_put_seri
     return payload + sizeof *event;
 }
 
-bool cal_emit_calendar_series_removed(ev_out *out, const calendar_drop_series *event) {
+void cal_emit_calendar_series_removed(ev_out *out, const calendar_drop_series *event) {
     unsigned char *payload = ev_reserve(out, CALENDAR_SERIES_REMOVED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *cal_emit_calendar_event_content_set(ev_out *out, const calendar_event_content_set *event,

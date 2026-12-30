@@ -36,6 +36,7 @@ c_library(
     ],
     headers = ["tests/watch_bench.h", "tests/watch_direct.h", "tests/watch_foreign.h"],
     deps = [
+        "gate//rt:require",
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcat:evcat",
         "//lib/sim/testfit:testfit",

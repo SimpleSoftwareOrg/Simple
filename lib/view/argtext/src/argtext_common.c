@@ -60,7 +60,7 @@ bool argtext_printable_bytes(core_str_t text) {
 }
 
 bool argtext_digit(char symbol) {
-    return symbol >= '0' && symbol <= '9';
+    return core_ascii_digit((unsigned char)symbol);
 }
 
 bool argtext_hex_pair(const char *pair, uint8_t *byte) {

@@ -24,8 +24,14 @@ static planner_money planner_money_of(const rules_plan *plan, uint32_t match) {
     planner_money money = {.lines = 0, .cash = 0, .first_line = 0, .first_cash = 0, .match = match};
     for (uint32_t member = 0; member < planner_members_used(plan); member++) {
         const books_match_member *held = &plan->members[member];
-        if (held->kind == BOOKS_MEMBER_LINE && money.lines++ == 0u) money.first_line = held->ref;
-        if (held->kind == BOOKS_MEMBER_CASH && money.cash++ == 0u) money.first_cash = held->ref;
+        if (held->kind == BOOKS_MEMBER_LINE) {
+            if (money.lines == 0u) money.first_line = held->ref;
+            money.lines++;
+        }
+        if (held->kind == BOOKS_MEMBER_CASH) {
+            if (money.cash == 0u) money.first_cash = held->ref;
+            money.cash++;
+        }
     }
     return money;
 }
@@ -93,7 +99,7 @@ static void planner_link_invoice(planner_run *run, uint32_t member, uint32_t inv
     if (money->lines != 0u) note = planner_bank_note(run, money);
     if (!core_narrow_u16(note.len, &payment.note_len)) return;
     problem = planner_link_problem(run, &payment);
-    (void)planner_put_set_payment(run->out, &payment, note);
+    planner_put_set_payment(run->out, &payment, note);
     if (problem != PLANNER_VALID) planner_mark(run, member, PLANNER_NOTE_WARNED, problem);
     if (problem == PLANNER_VALID) planner_mark(run, member, money->lines == 0u ? PLANNER_NOTE_CASH : PLANNER_NOTE_BANK, 0);
 }
@@ -179,7 +185,7 @@ static void planner_unlink_invoice(planner_run *run, const rules_plan *plan, uin
     core_str_t none = {NULL, 0};
     if (made == PLANNER_NOTE_NONE) return;
     problem = planner_unlink_problem(run, &payment);
-    (void)planner_put_set_payment(run->out, &payment, none);
+    planner_put_set_payment(run->out, &payment, none);
     planner_mark(run, member, problem == PLANNER_VALID ? made : PLANNER_NOTE_WARNED, problem);
 }
 

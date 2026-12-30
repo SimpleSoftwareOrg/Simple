@@ -25,7 +25,7 @@ static bool valid_tail(uint32_t expected, ev_bytes tail) {
 
 static void emit_reject(ev_out *out, const uint8_t subject[EDITORIAL_ID_BYTES], uint8_t reason) {
     editorial_rejected rejected;
-    (void)posts_reject_with(&rejected, subject, reason);
+    posts_reject_fill(&rejected, subject, reason);
     posts_emit_rejected(out, &rejected);
 }
 
@@ -265,7 +265,7 @@ void posts_on_stale_wanted(const ev_view *view, const ev_head *head, const edito
         posts_emit_rejected(out, &room->rejected);
         return;
     }
-    (void)posts_emit_post_stale(out, &fact);
+    posts_emit_post_stale(out, &fact);
 }
 
 static void fill_schedule_req(posts_schedule_req *req, const editorial_schedule_wanted *event) {

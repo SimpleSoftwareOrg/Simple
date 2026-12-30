@@ -23,9 +23,10 @@ static void links_add(fuzz_model *model, const kit_record *record) {
         model_links *links = &model->links[route->into];
         if (route->from != record->system || route->from_kind != record->kind || route->into >= MODEL_SYSTEMS) continue;
         model_require(links->count < KIT_RECORDS);
-        links->items[links->count++] = (model_link){.kind = route->into_kind,
-                                                    .origin_system = testfit_u16(record->system + 1u),
-                                                    .origin_seq = record->seq};
+        links->items[links->count] = (model_link){.kind = route->into_kind,
+                                                  .origin_system = testfit_u16(record->system + 1u),
+                                                  .origin_seq = record->seq};
+        links->count++;
     }
 }
 
@@ -53,7 +54,8 @@ void model_rebuild_links(fuzz_model *model, uint32_t count) {
 static void step_open(model_group *group, const kit_record *record) {
     model_step *step;
     model_require(group->count < MODEL_STEPS);
-    step = &group->steps[group->count++];
+    step = &group->steps[group->count];
+    group->count++;
     *step = (model_step){.system = record->system, .kind = record->kind, .routed = record->type == RAWFILE_RECEIVED,
                          .size = record->size, .value = record->value, .origin = record->origin};
 }
@@ -74,8 +76,9 @@ static void group_records(model_seen *seen, uint32_t from, uint32_t upto) {
         const kit_record *record = &kit_records[index];
         if (seen->count == 0 || record->group != number) {
             model_require(seen->count < MODEL_GROUPS);
-            memset(&seen->groups[seen->count++], 0, sizeof seen->groups[0]);
-            seen->groups[seen->count - 1u].first_record = index;
+            memset(&seen->groups[seen->count], 0, sizeof seen->groups[0]);
+            seen->groups[seen->count].first_record = index;
+            seen->count++;
             number = record->group;
         }
         step_record(&seen->groups[seen->count - 1u], record);
@@ -129,7 +132,8 @@ static void take_step(model_fill *fill, uint16_t system, bool from_inbox) {
     model_group *group = fill->group;
     const model_step *step;
     model_require(group != NULL && group->next < group->count);
-    step = &group->steps[group->next++];
+    step = &group->steps[group->next];
+    group->next++;
     model_require(step->system == system);
     if (from_inbox) take_input(fill, system, step);
     if (!from_inbox) take_link(fill, system, step);
@@ -228,7 +232,8 @@ static void flush_groups(fuzz_model *model, model_seen *seen, uint64_t cap, bool
             model_require(faulty);
             return;
         }
-        simulate(model, &seen->groups[used++], cap, true);
+        simulate(model, &seen->groups[used], cap, true);
+        used++;
         if (model->refusals >= model->config.refusal_limit) break;
     }
     model_require(used == seen->count);

@@ -1,0 +1,4 @@
+[module."//systems/money/books/monthcheck:world"]
+callbacks = [
+    "ev_handler.handle",
+]

@@ -1,0 +1,4 @@
+[module."//systems/venue/feedback/requests:bench"]
+callbacks = [
+    "ev_handler.handle",
+]

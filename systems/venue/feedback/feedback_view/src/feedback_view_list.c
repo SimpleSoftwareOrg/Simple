@@ -37,9 +37,7 @@ requests_filter feedback_view_filter(const feedback_view_subject *subject) {
 
 size_t feedback_view_list_total(const feedback_view_subject *subject) {
     requests_filter filter = feedback_view_filter(subject);
-    requests_page page = {.skip = 0, .room = 0, .total = 0};
-    (void)requests_list(subject->book, &filter, NULL, &page);
-    return page.total;
+    return requests_match_count(subject->book, &filter);
 }
 
 static void feedback_view_put_first_line(rows *builder, const feedback_view_subject *subject, size_t total, size_t shown) {

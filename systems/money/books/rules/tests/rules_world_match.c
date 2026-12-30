@@ -70,6 +70,7 @@ uint8_t world_add_reason(uint32_t match, uint8_t reason, int64_t cents) {
 bool world_draft_member(uint8_t kind, uint32_t ref, int64_t cents) {
     recon_draft *held = world_draft();
     if (held->count >= RECON_DRAFT_MAX) return false;
-    held->member[held->count++] = world_member_of(0, kind, ref, cents);
+    held->member[held->count] = world_member_of(0, kind, ref, cents);
+    held->count++;
     return true;
 }

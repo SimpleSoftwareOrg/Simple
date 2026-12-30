@@ -43,13 +43,13 @@ static void read_hour(mix_views_run *run) {
 }
 
 static void read_offset(mix_views_run *run) {
-    (void)args_u64(run->reader, &offset_field, &run->query.offset);
+    run->query.offset = args_u64_or(run->reader, &offset_field, run->query.offset);
 }
 
 bool mix_views_parse_receipts(mix_views_run *run) {
     int32_t night = 0;
     if (!known(run, receipt_names, RECEIPT_KEYS)) return false;
-    (void)argday_day_2000(run->reader, &date_required, &night);
+    if (argday_day_2000(run->reader, &date_required, &night) == ARGS_FAILED) return false;
     read_register(run);
     read_hour(run);
     read_offset(run);
@@ -61,7 +61,7 @@ bool mix_views_parse_receipts(mix_views_run *run) {
 bool mix_views_parse_night(mix_views_run *run) {
     int32_t night = 0;
     if (!known(run, night_names, NIGHT_KEYS)) return false;
-    (void)argday_day_2000(run->reader, &date_required, &night);
+    if (argday_day_2000(run->reader, &date_required, &night) == ARGS_FAILED) return false;
     run->query.first = night;
     run->query.last = night;
     return !args_failing(run->reader);

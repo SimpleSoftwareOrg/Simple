@@ -20,7 +20,8 @@ typedef struct loopcli_words {
     uint32_t count;
 } loopcli_words;
 
-__attribute__((warn_unused_result)) bool loopcli_usage(const loopworld *world);
+__attribute__((warn_unused_result)) loopcli_end loopcli_usage(const loopworld *world);
+__attribute__((warn_unused_result)) loopcli_end loopcli_trouble(const loopcli *cli, const char *words);
 __attribute__((warn_unused_result)) loopcli_end loopcli_run(const loopcli *cli, const char *what, const loopcli_words *more);
 
 #endif

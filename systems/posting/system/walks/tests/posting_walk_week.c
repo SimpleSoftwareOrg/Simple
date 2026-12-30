@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "rt/require.h"
 #include "systems/posting/system/tests/posting_kit_checks.h"
 #include "systems/posting/system/walks/tests/posting_walk_kit.h"
 
@@ -56,19 +57,20 @@ static int64_t week_latest(void) {
     return (start_utc > APPROVAL_KIT_START ? start_utc : APPROVAL_KIT_START) - WEEK_LEAD_S;
 }
 
-static bool walk_waits_for_its_time(void) {
-    const int64_t left = POSTING_BENCH_START_UTC + WALK_LATER_S - walk_clock();
-    if (left <= 0) return false;
-    walk_pass(posting_kit_seconds(left));
-    return true;
+static int64_t walk_week_left(void) {
+    if (walk_now()->kind == WALK_FOR_LATER) return POSTING_BENCH_START_UTC + WALK_LATER_S - walk_clock();
+    return walk_is_in_a_week() ? week_latest() + 1 - walk_clock() : 0;
+}
+
+void walk_wait_out_the_week(void) {
+    const int64_t left = walk_week_left();
+    if (left > 0) walk_pass(posting_kit_seconds(left));
 }
 
 bool walk_week_goes_out(ctest_t *test) {
-    const int64_t left = week_latest() + 1 - walk_clock();
     (void)test;
-    if (walk_now()->kind == WALK_FOR_LATER) return walk_waits_for_its_time();
-    if (!walk_is_in_a_week() || left <= 0) return false;
-    walk_pass(posting_kit_seconds(left));
+    if (walk_week_left() <= 0) return false;
+    walk_wait_out_the_week();
     return true;
 }
 
@@ -117,7 +119,7 @@ void walk_answer_neighbour(void) {
     const e2e_answer_spec spec = {.status = 200, .exchanged = 1, .body = body};
     if (walk_now()->neighbour_calls == 0) return;
     walk_now()->neighbour_calls = 0;
-    (void)e2e_answer_latest_go(approval_kit_bench(), &spec);
+    rigor_require(e2e_answer_latest_go(approval_kit_bench(), &spec) == EVSTEP_DONE);
     walk_read_log();
     e2e_drain_editorial(approval_kit_bench(), 3);
     walk_read_log();

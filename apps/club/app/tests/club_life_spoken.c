@@ -5,6 +5,7 @@
 
 #include "apps/club/app/tests/club_life_advice.h"
 #include "apps/club/app/tests/club_life_twins.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { SPOKEN_SENTENCE = 640, SPOKEN_TEXT = 512, SPOKEN_ARGUMENTS = 768, SPOKEN_SETTLE_S = 1200, SPOKEN_WORD = 16 };
 
@@ -190,7 +191,7 @@ static void spoken_message(const char *row, spoken_turn *turn) {
         const char *place = strstr(row, names[index]);
         if (place == NULL) continue;
         place += strlen(names[index]);
-        (void)spoken_copy(turn->message, sizeof turn->message, place, strcspn(place, " \\"));
+        testfit_sure(spoken_copy(turn->message, sizeof turn->message, place, strcspn(place, " \\")));
     }
 }
 

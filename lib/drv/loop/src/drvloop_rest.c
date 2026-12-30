@@ -25,19 +25,19 @@ bool drvloop_is_busy(const drvloop *loop) {
     return false;
 }
 
-void drvloop_let_go(drvloop *loop, drv_patience patience) {
+void drvloop_let_go(drvloop *loop) {
     if (loop == NULL) return;
     for (uint8_t index = 0; index < loop->config.driver_count; index++) {
         const drv *driver = &loop->drivers[index];
-        if (driver->let_go != NULL) driver->let_go(driver->self, patience);
+        if (driver->let_go != NULL) driver->let_go(driver->self);
     }
 }
 
-bool drvloop_calm(const drvloop *loop, drv_patience patience) {
-    if (loop == NULL || drvloop_is_busy(loop)) return false;
+bool drvloop_calm(const drvloop *loop) {
+    if (loop == NULL) return false;
     for (uint8_t index = 0; index < loop->config.driver_count; index++) {
         const drv *driver = &loop->drivers[index];
-        if (driver->calm != NULL && !driver->calm(driver->self, patience)) return false;
+        if (driver->calm != NULL && !driver->calm(driver->self)) return false;
     }
     return true;
 }

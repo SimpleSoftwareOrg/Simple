@@ -1,7 +1,10 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/venue/feedback/feedback_ask/src/feedback_ask_glue.h"
+
+enum { STATUS_BITS = 16 };
 
 static const char *const feedback_ask_list_names[] = {"status", "kind", "mine", "offset"};
 static const char *const feedback_ask_get_names[] = {"id", "comments_from"};
@@ -42,8 +45,12 @@ static void feedback_ask_list_status(const feedback_ask_run *run, feedback_answe
         return;
     }
     answered->word = found->number;
-    filter->statuses = (uint16_t)(found->status == FEEDBACK_ASK_ANY_STATUS ? REQUESTS_OPEN_STATUSES
-                                                                            : 1u << found->status);
+    if (found->status == FEEDBACK_ASK_ANY_STATUS) {
+        filter->statuses = REQUESTS_OPEN_STATUSES;
+    } else if (found->status < STATUS_BITS) {
+        uint16_t mask = 0;
+        if (core_narrow_u16((uint64_t)1u << found->status, &mask)) filter->statuses = mask;
+    }
 }
 
 static void feedback_ask_list_kind(const feedback_ask_run *run, feedback_answered *answered,
@@ -69,11 +76,10 @@ static void feedback_ask_mine(const feedback_ask_run *run, feedback_answered *an
 }
 
 static void feedback_ask_offset(const feedback_ask_run *run, const requests_filter *filter, int64_t *offset) {
-    requests_page page = {.skip = 0, .room = 0, .total = 0};
+    size_t total = requests_match_count(run->book, filter);
     args_field bounds = {.name = "offset", .low = 0, .high = 0};
     if (args_failing(run->reader)) return;
-    (void)requests_list(run->book, filter, NULL, &page);
-    if (page.total > 0u) bounds.high = (int64_t)page.total - 1;
+    if (total > 0u) bounds.high = (int64_t)total - 1;
     feedback_ask_range(run, &bounds, offset);
 }
 
@@ -90,32 +96,31 @@ void feedback_ask_list(const feedback_ask_run *run) {
         feedback_ask_refuse(run);
         return;
     }
-    answered.position = (uint32_t)offset;
+    answered.position = offset > 0 ? core_at_most_u32((uint64_t)offset, UINT32_MAX) : 0u;
     feedback_ask_answer_read(run, &answered);
 }
 
 static void feedback_ask_comments_from(const feedback_ask_run *run, uint32_t request, int64_t *from) {
-    requests_page page = {.skip = 0, .room = 0, .total = 0};
+    size_t total = requests_comment_count(run->book, request);
     args_field bounds = {.name = "comments_from", .low = 1, .high = 1};
     if (args_failing(run->reader)) return;
-    (void)requests_comments_of(run->book, request, NULL, &page);
-    *from = (int64_t)page.total;
-    if (page.total > 0u) bounds.high = (int64_t)page.total;
+    *from = (int64_t)total;
+    if (total > 0u) bounds.high = (int64_t)total;
     feedback_ask_range(run, &bounds, from);
 }
 
 void feedback_ask_get(const feedback_ask_run *run) {
     feedback_answered answered = {.word = FEEDBACK_WORD_ANY};
-    uint32_t request = 0;
+    uint32_t request;
     int64_t from = 0;
     args_known(run->reader, &feedback_ask_get_keys);
-    (void)feedback_ask_request(run, &feedback_ask_id_field, &request);
+    request = feedback_ask_request(run, &feedback_ask_id_field);
     feedback_ask_comments_from(run, request, &from);
     if (args_failing(run->reader)) {
         feedback_ask_refuse(run);
         return;
     }
     answered.request = request;
-    answered.position = (uint32_t)from;
+    answered.position = from > 0 ? core_at_most_u32((uint64_t)from, UINT32_MAX) : 0u;
     feedback_ask_answer_read(run, &answered);
 }

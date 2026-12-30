@@ -40,7 +40,8 @@ static const char *secrets_code_name(secrets_rc code) {
 static void put_printable(core_buf_t *line, core_str_t text) {
     for (size_t index = 0; index < text.len; index++) {
         unsigned char byte = (unsigned char)text.ptr[index];
-        core_buf_put_char(line, core_ascii_visible(byte) ? (char)byte : '?');
+        if (!core_ascii_visible(byte)) byte = '?';
+        core_buf_put_char(line, (char)byte);
     }
 }
 

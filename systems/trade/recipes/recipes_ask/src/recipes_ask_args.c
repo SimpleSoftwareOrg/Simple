@@ -44,32 +44,31 @@ static bool milli_text(core_str_t text, int32_t *value) {
     return true;
 }
 
-args_rc recipes_ask_milli(args_reader *reader, const args_field *field, int32_t *value) {
+void recipes_ask_milli(args_reader *reader, const args_field *field, int32_t *value) {
     const json_value_t *member = NULL;
     core_str_t text = {NULL, 0};
     int32_t milli = 0;
     args_rc presence = args_presence(reader, field, &member);
-    if (presence != ARGS_GIVEN) return presence;
+    if (presence != ARGS_GIVEN) return;
     if (!json_number_text(member, &text) && !json_get_str(member, &text)) {
         args_fail(reader, field->wrong);
-        return ARGS_FAILED;
+        return;
     }
     if (!milli_text(text, &milli) || milli < field->low || milli > field->high) {
         args_fail(reader, field->bad);
-        return ARGS_FAILED;
+        return;
     }
     *value = milli;
-    return ARGS_GIVEN;
 }
 
-args_rc recipes_ask_unit(args_reader *reader, const args_field *field, uint8_t *value) {
+void recipes_ask_unit(args_reader *reader, const args_field *field, uint8_t *value) {
     const json_value_t *member = NULL;
     core_str_t text = {NULL, 0};
     args_rc presence = args_presence(reader, field, &member);
-    if (presence != ARGS_GIVEN) return presence;
+    if (presence != ARGS_GIVEN) return;
     if (!json_get_str(member, &text)) {
         args_fail(reader, field->wrong);
-        return ARGS_FAILED;
+        return;
     }
     if (core_str_eq(text, core_str_from_cstr("ml"))) {
         *value = RECIPES_UNIT_ML;
@@ -77,21 +76,17 @@ args_rc recipes_ask_unit(args_reader *reader, const args_field *field, uint8_t *
         *value = RECIPES_UNIT_PIECE;
     } else {
         args_fail(reader, field->bad);
-        return ARGS_FAILED;
     }
-    return ARGS_GIVEN;
 }
 
-args_rc recipes_ask_product(args_reader *reader, const args_field *field, uint32_t *value) {
+void recipes_ask_product(args_reader *reader, const args_field *field, uint32_t *value) {
     uint64_t read = 0;
-    args_rc result = argtext_product_id(reader, field, &read);
-    if (result != ARGS_GIVEN) return result;
+    if (argtext_product_id(reader, field, &read) != ARGS_GIVEN) return;
     if (read > UINT32_MAX) {
         args_fail(reader, field->bad);
-        return ARGS_FAILED;
+        return;
     }
     *value = read & UINT32_MAX;
-    return ARGS_GIVEN;
 }
 
 const recipes_item *recipes_ask_stock(args_reader *reader, const recipes_book *book, uint32_t stock, const char *name) {

@@ -13,24 +13,6 @@ bool desk_setup_all_zero(const uint8_t *bytes, size_t count) {
     return true;
 }
 
-bool desk_setup_narrow_u8(uint64_t value, uint8_t *out) {
-    if (out == NULL || value > UINT8_MAX) return false;
-    memcpy(out, &value, sizeof *out);
-    return true;
-}
-
-bool desk_setup_narrow_u16(uint64_t value, uint16_t *out) {
-    if (out == NULL || value > UINT16_MAX) return false;
-    memcpy(out, &value, sizeof *out);
-    return true;
-}
-
-bool desk_setup_narrow_u32(uint64_t value, uint32_t *out) {
-    if (out == NULL || value > UINT32_MAX) return false;
-    memcpy(out, &value, sizeof *out);
-    return true;
-}
-
 static bool desk_setup_pb_byte_ok(unsigned char byte, bool first) {
     if (byte >= 'a' && byte <= 'z') return true;
     if (first) return false;

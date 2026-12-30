@@ -45,12 +45,13 @@ static const uint8_t *next_inside(const cal_gap_scan *scan, const uint8_t *last)
     return best;
 }
 
-static bool emit_removal(ev_out *out, const uint8_t *identity, bool series) {
+static void emit_removal(ev_out *out, const uint8_t *identity, bool series) {
     calendar_drop_event removed;
     calendar_drop_series gone;
     memcpy(removed.event_id, identity, CAL_ID_BYTES);
     memcpy(gone.series_id, identity, CAL_ID_BYTES);
-    return series ? cal_emit_calendar_series_removed(out, &gone) : cal_emit_calendar_event_removed(out, &removed);
+    if (series) cal_emit_calendar_series_removed(out, &gone);
+    else cal_emit_calendar_event_removed(out, &removed);
 }
 
 static void remove_inside(const ev_view *view, const calendar_drop_event_gap *gap, ev_out *out, bool series) {
@@ -58,12 +59,13 @@ static void remove_inside(const ev_view *view, const calendar_drop_event_gap *ga
     const uint8_t *last = NULL;
     if (scan.calendar == NULL) return;
     if (gap_is_malformed(gap)) {
-        (void)cal_reject(out, gap->after, CALENDAR_REJECTED_BAD_TEXT);
+        cal_reject(out, gap->after, CALENDAR_REJECTED_BAD_TEXT);
         return;
     }
     for (uint32_t count = 0; count < CAL_REMOVES_MAX; count++) {
         const uint8_t *identity = next_inside(&scan, last);
-        if (identity == NULL || !emit_removal(out, identity, series)) return;
+        if (identity == NULL) return;
+        emit_removal(out, identity, series);
         last = identity;
     }
 }

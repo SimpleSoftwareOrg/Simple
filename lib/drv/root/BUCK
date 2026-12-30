@@ -32,6 +32,7 @@ c_library(
     deps = [
         "//lib/io/posix_clock:posix_clock",
         "//lib/drv/roottimes:roottimes",
+        "//lib/drv/rootwatch:rootwatch",
         "//lib/mod/hooks/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//lib/io/posix_rand:posix_rand",
@@ -80,6 +81,7 @@ c_library(
     ],
     headers = ["tests/fixture.h", "tests/fixture_rows.h", "tests/root_call.h"],
     deps = [
+        "//lib/fmt/cred:cred",
         "//lib/fmt/credfile:credfile",
         "//lib/fmt/httproute:httproute",
         "//lib/mod/clock/catalog:catalog",

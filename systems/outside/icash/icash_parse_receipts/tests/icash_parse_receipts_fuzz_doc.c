@@ -50,7 +50,8 @@ static uint32_t draw(doc_writer *writer, uint32_t below) {
 
 static void put(doc_writer *writer, const char *text) {
     for (const char *cursor = text; *cursor != 0 && writer->used < writer->room; cursor++) {
-        writer->body[writer->used++] = *cursor == '\'' ? '"' : (unsigned char)*cursor;
+        writer->body[writer->used] = *cursor == '\'' ? '"' : (unsigned char)*cursor;
+        writer->used++;
     }
 }
 

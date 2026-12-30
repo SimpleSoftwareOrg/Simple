@@ -167,7 +167,52 @@ static void t_transactions_keep_room_before_the_beneficiaries_are_cut(ctest_t *t
     text = card_text(&answered, &is_error);
     CHECK(test, card_text_length() <= BUDGET);
     CHECK_EQ_U64(test, count_prefixed(text, " | balance after "), 50);
-    CHECK(test, strstr(text, " more saved beneficiaries not shown.\nWallet transactions 2026-11-20 to 2026-11-30: 50.\n") != NULL);
+    CHECK(test, strstr(text, " more saved beneficiaries not shown.\nWallet transactions 2026-11-20 to 2026-11-30: 80.\n") != NULL);
+    CHECK(test, strstr(text, "\n30 more transactions not shown.\n") != NULL);
+}
+
+static bool one_transaction_an_hour(const char *first_day, uint32_t count) {
+    bool added = card_open() && card_balance(100000000001u, 100000, 978, 1);
+    for (uint32_t position = 0; position < count; position++) {
+        added = added && card_txn(1u + position, card_local(first_day, 1, 0) + (int64_t)position * 3600, -100, "Fee");
+    }
+    return added;
+}
+
+static void t_a_range_with_more_transactions_than_the_list_says_how_many(ctest_t *test) {
+    bank_answered_card answered = card_wallet_query(false, "2026-11-20", "2026-11-25");
+    bool is_error = true;
+    const char *text;
+    CHECK(test, one_transaction_an_hour("2026-11-19", 130));
+    text = card_text(&answered, &is_error);
+    CHECK_EQ_U64(test, count_prefixed(text, " | balance after "), 50);
+    CHECK(test, strstr(text, "Wallet transactions 2026-11-20 to 2026-11-25: 107.\n- 2026-11-24 10:00 ") != NULL);
+    CHECK(test, strstr(text, "\n57 more transactions not shown.\n") != NULL);
+}
+
+static void t_without_a_first_day_the_oldest_transaction_names_it(ctest_t *test) {
+    bank_answered_card answered = card_wallet_query(false, NULL, NULL);
+    bool is_error = true;
+    const char *text;
+    CHECK(test, one_transaction_an_hour("2026-11-19", 130));
+    text = card_text(&answered, &is_error);
+    CHECK_EQ_U64(test, count_prefixed(text, " | balance after "), 50);
+    CHECK(test, strstr(text, "Wallet transactions 2026-11-19 to 2026-11-30: 130.\n") != NULL);
+    CHECK(test, strstr(text, "\n80 more transactions not shown.\n") != NULL);
+}
+
+static void t_the_line_starts_with_the_first_transaction_past_the_list(ctest_t *test) {
+    bank_answered_card answered = card_wallet_query(false, NULL, NULL);
+    bool is_error = true;
+    const char *text;
+    CHECK(test, one_transaction_an_hour("2026-11-19", 50));
+    text = card_text(&answered, &is_error);
+    CHECK(test, strstr(text, "Wallet transactions 2026-11-19 to 2026-11-30: 50.\n") != NULL);
+    CHECK(test, strstr(text, "not shown") == NULL);
+    CHECK(test, card_txn(51, card_local("2026-11-18", 9, 0), -100, "Fee"));
+    text = card_text(&answered, &is_error);
+    CHECK(test, strstr(text, "Wallet transactions 2026-11-18 to 2026-11-30: 51.\n") != NULL);
+    CHECK(test, strstr(text, "\n1 more transaction not shown.\n") != NULL);
 }
 
 CTEST_SUITE("view_card_paging",
@@ -177,4 +222,7 @@ CTEST_SUITE("view_card_paging",
             {"receipts_that_do_not_fit_are_counted", t_receipts_that_do_not_fit_are_counted},
             {"the_budget_line_appears_at_the_old_place", t_the_budget_line_appears_at_the_old_place},
             {"many_beneficiaries_stop_at_the_text_budget", t_many_beneficiaries_stop_at_the_text_budget},
-            {"transactions_keep_room_before_the_beneficiaries_are_cut", t_transactions_keep_room_before_the_beneficiaries_are_cut})
+            {"transactions_keep_room_before_the_beneficiaries_are_cut", t_transactions_keep_room_before_the_beneficiaries_are_cut},
+            {"a_range_with_more_transactions_than_the_list_says_how_many", t_a_range_with_more_transactions_than_the_list_says_how_many},
+            {"without_a_first_day_the_oldest_transaction_names_it", t_without_a_first_day_the_oldest_transaction_names_it},
+            {"the_line_starts_with_the_first_transaction_past_the_list", t_the_line_starts_with_the_first_transaction_past_the_list})

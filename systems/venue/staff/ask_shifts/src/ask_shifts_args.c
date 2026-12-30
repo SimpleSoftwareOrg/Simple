@@ -106,5 +106,6 @@ void ask_shifts_pay(const ask_shifts_run *run, bool *given, int32_t *cents) {
 }
 
 void ask_shifts_series(const ask_shifts_run *run, uint8_t series[STAFF_ID_BYTES]) {
-    (void)argtext_uuid(run->reader, &ask_shifts_series_field, series);
+    uint8_t given[STAFF_ID_BYTES];
+    if (argtext_uuid(run->reader, &ask_shifts_series_field, given) == ARGS_GIVEN) memcpy(series, given, sizeof given);
 }

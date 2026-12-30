@@ -1,0 +1,9 @@
+[module."//systems/outside/icash/icash_parse_receipts:fuzzkit"]
+callbacks = [
+    "ev_handler.handle",
+]
+
+[module."//systems/outside/icash/icash_parse_receipts:icash_parse_receipts"]
+callbacks = [
+    "receipts_fields.field",
+]

@@ -234,6 +234,23 @@ static void t_ask_num_a_new_send_does_not_take_the_number_of_the_old_one(ctest_t
     ask_num_check(test, &(ask_num_row){",\"message\":\"42\"", NULL, "belongs to another post on this channel"});
 }
 
+static void t_ask_num_a_long_number_is_kept_whole_or_refused(ctest_t *test) {
+    static const ask_num_row FEED[] = {
+        {",\"message\":\"1000000000000001_1000000000000000042\"", "1000000000000001_1000000000000000042",
+         "message 1000000000000001_1000000000000000042."},
+        {",\"message\":\"1000000000000001_10000000000000000042\"", NULL, "Simple keeps no number longer than 36 signs."}};
+    static const ask_num_row BUSINESS[] = {
+        {",\"message\":\"abcdefghijklmnopqrstuvwxyz0123456789\"", "abcdefghijklmnopqrstuvwxyz0123456789",
+         "message abcdefghijklmnopqrstuvwxyz0123456789."},
+        {",\"message\":\"abcdefghijklmnopqrstuvwxyz0123456789-\"", NULL, "Simple keeps no id longer than 36 signs."}};
+    ask_num_setup(test, CHANNELS_SERVICE_SOCIAL_FEED, EDITORIAL_ROUTE_ID_PAGE, "1000000000000001");
+    ask_num_unclear(test, 1u, ASK_NUM_DUE);
+    ask_num_all(test, FEED, sizeof FEED / sizeof FEED[0]);
+    ask_num_setup(test, CHANNELS_SERVICE_BUSINESS, EDITORIAL_ROUTE_ID_ACCOUNT, "100001");
+    ask_num_unclear(test, 1u, ASK_NUM_DUE);
+    ask_num_all(test, BUSINESS, sizeof BUSINESS / sizeof BUSINESS[0]);
+}
+
 CTEST_SUITE("posting_ask_number",
             {"a_link_to_another_chat_is_refused", t_ask_num_a_link_to_another_chat_is_refused},
             {"a_taken_number_counts_with_its_chat", t_ask_num_a_taken_number_counts_with_its_chat},
@@ -244,6 +261,7 @@ CTEST_SUITE("posting_ask_number",
              t_ask_num_an_approval_for_another_chat_takes_no_message_there},
             {"an_approval_for_the_same_chat_keeps_the_number", t_ask_num_an_approval_for_the_same_chat_keeps_the_number},
             {"each_service_has_its_form", t_ask_num_each_service_has_its_form},
+            {"a_long_number_is_kept_whole_or_refused", t_ask_num_a_long_number_is_kept_whole_or_refused},
             {"a_changed_message_keeps_the_known_number", t_ask_num_a_changed_message_keeps_the_known_number},
             {"a_change_without_a_known_number_takes_none", t_ask_num_a_change_without_a_known_number_takes_none},
             {"a_typed_number_is_corrected_only_after_a_refusal", t_ask_num_a_typed_number_is_corrected_only_after_a_refusal},

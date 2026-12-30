@@ -70,11 +70,11 @@ static void task_ask_read_title(args_reader *reader, core_str_t *title) {
 }
 
 void task_ask_tool_add(const call_request *call, args_reader *reader, ev_out *out) {
-    uint64_t issue = 0;
+    uint64_t issue;
     core_str_t title = {NULL, 0};
     task_ask_digits digits;
     args_known(reader, &task_ask_add_keys);
-    (void)args_u64(reader, &task_ask_issue_field, &issue);
+    issue = args_u64_or(reader, &task_ask_issue_field, 0);
     task_ask_read_title(reader, &title);
     if (args_failing(reader)) {
         task_ask_refuse(call, core_buf_str(reader->text), out);

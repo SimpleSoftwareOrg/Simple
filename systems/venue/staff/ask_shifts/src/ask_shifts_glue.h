@@ -51,8 +51,8 @@ typedef struct ask_shifts_selection {
     uint8_t event[STAFF_ID_BYTES];
 } ask_shifts_selection;
 
-void ask_shifts_emit_staff_shifts_put_position(ev_out *out, const staff_put_position *event);
-__attribute__((warn_unused_result)) unsigned char *ask_shifts_emit_staff_shifts_put_defaults(ev_out *out, const staff_put_defaults *event,
+void ask_shifts_emit_position(ev_out *out, const staff_put_position *event);
+__attribute__((warn_unused_result)) unsigned char *ask_shifts_emit_defaults(ev_out *out, const staff_put_defaults *event,
                                                                                              uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *ask_shifts_emit_staff_shifts_assign(ev_out *out, const staff_put_shift *event, uint32_t tail_bytes);
 void ask_shifts_emit_staff_shifts_unassign(ev_out *out, const staff_shift_key *event);

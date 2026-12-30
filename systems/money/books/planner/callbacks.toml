@@ -1,0 +1,4 @@
+[module."//systems/money/books/planner:world"]
+callbacks = [
+    "ev_handler.handle",
+]

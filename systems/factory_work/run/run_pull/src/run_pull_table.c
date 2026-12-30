@@ -92,7 +92,7 @@ void run_pull_wait(run_pull_slot *slot, uint32_t left_s) {
     slot->fresh_left = 1u;
 }
 
-run_pull_slot *run_pull_claim(run_pull_table *table, const run_published *event) {
+void run_pull_claim(run_pull_table *table, const run_published *event) {
     uint32_t index = run_pull_index(table, event->run_id);
     run_pull_slot *slot;
     if (index >= RUN_PULL_SLOTS) index = room_index(table);
@@ -101,7 +101,6 @@ run_pull_slot *run_pull_claim(run_pull_table *table, const run_published *event)
                             .fresh_life = 1u};
     run_pull_wait(slot, RUN_PULL_FIRST_S);
     if (table->claims < UINT64_MAX) table->claims++;
-    return slot;
 }
 
 bool run_pull_exited_good(const proc_exited *event) {

@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "rt/require.h"
 #include "systems/posting/editorial/alert_book/alert_book_write.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 #include "systems/posting/shared/posting_channel_mode/posting_channel_mode.h"
@@ -10,10 +11,18 @@
 static schedule_state posting_view_wait_kit_schedule;
 static posting_view_order posting_view_wait_kit_order;
 
-bool posting_view_wait_kit_open(posting_view_bench *bench) {
+static bool posting_view_wait_kit_zone(void) {
     rules_zone_set zone = {.std_offset_s = 0, .dst_offset_s = 0};
-    if (!posting_view_bench_open(bench)) return false;
     return rules_apply_zone(posting_view_bench_rules(), &zone) == RULES_OK;
+}
+
+bool posting_view_wait_kit_open(posting_view_bench *bench) {
+    return posting_view_bench_open(bench) && posting_view_wait_kit_zone();
+}
+
+void posting_view_wait_kit_again(posting_view_bench *bench) {
+    posting_view_bench_reset_facts(bench);
+    rigor_require(posting_view_wait_kit_zone());
 }
 
 bool posting_view_wait_kit_render(posting_view_bench *bench, uint32_t offset, uint16_t limit) {
@@ -221,8 +230,8 @@ static void posting_view_wait_kit_seed_nowhere_post(uint32_t num, bool is_stale)
                                    .revision = 1u, .text_bytes = 4u, .channel = 1u, .brand = 1u, .lang = {'e', 'n'}};
     posting_view_bench_id(fact.post_id, 0x10u, num);
     posting_approval_mark_no_event(fact.event_id);
-    (void)posting_content_kit_post(content, &fact, "Post");
-    (void)posting_content_kit_approve(content, fact.post_id);
+    rigor_require(posting_content_kit_post(content, &fact, "Post"));
+    rigor_require(posting_content_kit_approve(content, fact.post_id));
     if (is_stale) {
         content->posts[0].state = EDITORIAL_POST_STALE_STATE;
         content->posts[0].lost_why = POSTING_APPROVAL_SETUP_CHANGED;
@@ -283,8 +292,8 @@ static void posting_view_wait_kit_seed_plan_posts(posting_view_wait_kit_plan kin
 void posting_view_wait_kit_seed_plan(posting_view_wait_kit_plan kind) {
     rules_cadence_set rhythm = {.lead_s = 3600u, .max_per_day = 1u, .channel = 1u, .pref_hour = 9u};
     posting_view_wait_kit_channel(1u, "news", 1u, 0u);
-    (void)rules_apply_cadence(posting_view_bench_rules(), &rhythm);
-    (void)rules_apply_week_batch(posting_view_bench_rules(), 1u, kind == POSTING_VIEW_WAIT_KIT_PLAN_RHYTHM ? 0u : 1u);
+    rigor_require(rules_apply_cadence(posting_view_bench_rules(), &rhythm) == RULES_OK);
+    rigor_require(rules_apply_week_batch(posting_view_bench_rules(), 1u, kind == POSTING_VIEW_WAIT_KIT_PLAN_RHYTHM ? 0u : 1u) == RULES_OK);
     posting_view_wait_kit_seed_plan_posts(kind);
 }
 
@@ -300,8 +309,8 @@ void posting_view_wait_kit_seed_side_note(uint32_t num, uint8_t channel) {
     slot = pubs->count - 1u;
     rec = &pubs->records[slot];
     rec->mode = EDITORIAL_MODE_API;
-    (void)publications_key(rec->post_id, rec->revision, rec->channel, rec->pub_id);
-    (void)posting_pub_index_insert(pubs->index, rec->pub_id, slot);
+    rigor_require(publications_key(rec->post_id, rec->revision, rec->channel, rec->pub_id));
+    rigor_require(posting_pub_index_insert(pubs->index, rec->pub_id, slot));
     posting_view_wait_kit_pub_text(slot, "side refusal");
 }
 
@@ -331,9 +340,9 @@ static void posting_view_wait_kit_fold_plan(void) {
     plan = (editorial_post_scheduled){.revision = 1u, .channel = 1u, .due_utc = POSTING_VIEW_WAIT_KIT_NOW + 600};
     posting_view_bench_id(approved.post_id, 0x10u, 1u);
     posting_view_bench_id(plan.post_id, 0x10u, 1u);
-    (void)schedule_fold(&posting_view_wait_kit_schedule, &app_head, &approved);
-    (void)schedule_fold(&posting_view_wait_kit_schedule, &plan_head, &plan);
-    (void)rules_fold(posting_view_bench_rules(), &date_head, &date);
+    rigor_require(schedule_fold(&posting_view_wait_kit_schedule, &app_head, &approved));
+    rigor_require(schedule_fold(&posting_view_wait_kit_schedule, &plan_head, &plan));
+    rigor_require(rules_fold(posting_view_bench_rules(), &date_head, &date));
 }
 
 static void posting_view_wait_kit_seed_quiet_day(bool with_stopped) {

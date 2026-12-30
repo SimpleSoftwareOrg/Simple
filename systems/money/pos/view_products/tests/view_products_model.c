@@ -16,10 +16,14 @@ void view_products_vm_number(vm_model *model, uint64_t value) {
     char digits[24];
     size_t count = 0;
     do {
-        digits[count++] = '0' + value % 10u;
+        digits[count] = '0' + value % 10u;
+        count++;
         value /= 10u;
     } while (value != 0u);
-    while (count > 0u) view_products_vm_put(model, &digits[--count], 1);
+    while (count > 0u) {
+        count--;
+        view_products_vm_put(model, &digits[count], 1);
+    }
 }
 
 void vm_amount(vm_model *model, int32_t cents) {
@@ -175,7 +179,8 @@ void vm_requested(vm_model *model, const items_change_info *change) {
     }
     for (unsigned part = 0; part < 4u; part++) {
         if (!vm_has(change, part)) continue;
-        if (shown++ > 0u) vm_words(model, ", ");
+        if (shown > 0u) vm_words(model, ", ");
+        shown++;
         vm_part(model, change, part);
     }
 }

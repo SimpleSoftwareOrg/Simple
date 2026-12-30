@@ -22,9 +22,12 @@ static const unsigned char *find_line(golden_file file, const char *key, size_t 
     while (room > 0) {
         const unsigned char *end = memchr(line, '\n', room);
         size_t length = end == NULL ? room : (size_t)(end - line);
-        if (line_has_key(line, length, key) && nth-- == 0) {
-            *line_length = length;
-            return line;
+        if (line_has_key(line, length, key)) {
+            if (nth == 0) {
+                *line_length = length;
+                return line;
+            }
+            nth--;
         }
         line = next_line(line, &room);
     }

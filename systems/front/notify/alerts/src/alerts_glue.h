@@ -26,7 +26,7 @@ typedef struct alerts_mark {
 __attribute__((warn_unused_result)) const alerts_list *alerts_read_list(const ev_view *view);
 
 __attribute__((warn_unused_result)) unsigned char *alerts_emit_notify_opened(ev_out *out, const notify_opened *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool alerts_emit_notify_rejected(ev_out *out, const notify_rejected *event);
+void alerts_emit_notify_rejected(ev_out *out, const notify_rejected *event);
 __attribute__((warn_unused_result)) bool alerts_emit_notify_refused(ev_out *out, const notify_refused *event);
 __attribute__((warn_unused_result)) unsigned char *alerts_emit_notify_done(ev_out *out, const notify_done *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *alerts_emit_notify_answered(ev_out *out, const notify_answered *event, uint32_t tail_bytes);
@@ -52,12 +52,12 @@ __attribute__((warn_unused_result)) uint32_t alerts_index_find(const alerts_list
 void alerts_index_insert(alerts_list *list, uint16_t kind, const uint8_t subject[NOTIFY_SUBJECT_BYTES],
                          uint16_t notification);
 
-__attribute__((warn_unused_result)) bool alerts_say_new(ev_out *out, const notify_raise *raise, core_str_t title);
+void alerts_say_new(ev_out *out, const notify_raise *raise, core_str_t title);
 __attribute__((warn_unused_result)) bool alerts_record_fits(const alerts_record *record);
-__attribute__((warn_unused_result)) bool alerts_say_existing(ev_out *out, const alerts_record *record);
-__attribute__((warn_unused_result)) bool alerts_reject(ev_out *out, const notify_raise *raise, uint8_t reason);
+void alerts_say_existing(ev_out *out, const alerts_record *record);
+void alerts_reject(ev_out *out, const notify_raise *raise, uint8_t reason);
 __attribute__((warn_unused_result)) bool alerts_say_done(ev_out *out, const alerts_mark *mark);
 __attribute__((warn_unused_result)) bool alerts_say_refused(ev_out *out, const alerts_mark *mark, uint8_t reason);
-__attribute__((warn_unused_result)) bool alerts_answer(ev_out *out, const alerts_mark *mark, uint8_t outcome, uint8_t reason);
+void alerts_answer(ev_out *out, const alerts_mark *mark, uint8_t outcome, uint8_t reason);
 
 #endif

@@ -77,7 +77,9 @@ void outside_venue_apply_requested(outside_venue_reservations *state, const ev_h
                                                          event->notes_bytes, event->reason_bytes};
     outside_venue_texts texts;
     outside_venue_entry *entry;
-    if (event->change == 0 || (entry = claim_entry(state, event->change)) == NULL) return;
+    if (event->change == 0) return;
+    entry = claim_entry(state, event->change);
+    if (entry == NULL) return;
     memset(entry, 0, sizeof *entry);
     request_of(event, head, &entry->request);
     entry->state = OUTSIDE_VENUE_ENTRY_WAITING;

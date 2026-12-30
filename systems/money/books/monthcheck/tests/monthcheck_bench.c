@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "rt/require.h"
 #include "systems/money/books/monthcheck/tests/monthcheck_bench.h"
 #include "systems/money/books/monthcheck/tests/monthcheck_foreign.h"
 
@@ -73,7 +74,7 @@ static void refuser_on_raise(const ev_view *view, const ev_head *head, const uns
     (void)view;
     (void)head;
     (void)payload;
-    if (refusing) (void)ev_reserve(out, BOOKS_MONTHEND_CLOSED, 8);
+    if (refusing) rigor_require(ev_reserve(out, BOOKS_MONTHEND_CLOSED, 8) == NULL);
 }
 
 static const ev_entry *const refuser_slots[] = {&notify_raise_entry};

@@ -36,15 +36,13 @@ bool posting_ask_correction_lost_of(const posting_ask_facts *facts, const postin
     return approval->edits_live != 0 && item.message == CORRECT_WORDS_GONE;
 }
 
-bool posting_ask_say_approval(const posting_ask_run *run, const posts_entry *entry, const char *lead) {
+bool posting_ask_say_approval(const posting_ask_run *run, const posts_entry *entry, const approval_words_case *said) {
     posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
     const correct_words_case item = posting_ask_correction_of(&run->facts, entry);
     if (posting_ask_correction_lost_of(&run->facts, &run->scratch->gate.approval, entry)) {
         correct_words_why_not(&words, &item);
     } else {
-        approval_words_post post = posting_ask_judge(run, entry)->post;
-        post.for_send = entry->state == EDITORIAL_POST_APPROVED_STATE || entry->state == EDITORIAL_POST_SCHEDULED_STATE ? 1u : 0u;
-        if (!approval_words_refuse(&words, &post, lead, &run->scratch->gate.approval)) return false;
+        if (!approval_words_refuse_sending(&words, &posting_ask_judge(run, entry)->post, said, &run->scratch->gate.approval)) return false;
     }
     posting_ask_refuse_saying(run, entry->post_id, POSTING_REASON_APPROVAL_REFUSED, &words);
     return true;
@@ -62,5 +60,5 @@ static bool is_online(const posting_ask_run *run, const uint8_t post_id[EDITORIA
 
 bool posting_ask_refuse_out_of_reach(const posting_ask_run *run, const posts_entry *entry, const char *lead) {
     if (run->facts.content == NULL || posting_content_approval_of(run->facts.content, entry->post_id, &run->scratch->gate.approval)) return false;
-    return is_online(run, entry->post_id) && posting_ask_say_approval(run, entry, lead);
+    return is_online(run, entry->post_id) && posting_ask_say_approval(run, entry, &(approval_words_case){.lead = lead});
 }

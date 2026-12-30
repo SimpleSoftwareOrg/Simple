@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/sim/testfit/testfit.h"
+#include "rt/require.h"
 #include "systems/money/money/catalog/money_catalog.h"
 #include "systems/money/shared/money_venue/tests/money_venue_bench.h"
 
@@ -25,7 +26,7 @@ static void refuser_on_fact(const ev_view *view, const ev_head *head, const unsi
     (void)view;
     (void)head;
     (void)payload;
-    if (refusing) (void)ev_reserve(out, MONEY_SALES_PUT_TAKEN_UP_TO, sizeof(uint64_t));
+    if (refusing) rigor_require(ev_reserve(out, MONEY_SALES_PUT_TAKEN_UP_TO, sizeof(uint64_t)) == NULL);
 }
 
 static const ev_handler refuser_handlers[] = {

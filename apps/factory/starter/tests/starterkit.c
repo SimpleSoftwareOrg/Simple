@@ -10,6 +10,7 @@
 #include <unistd.h>
 
 #include "lib/fmt/sha256/sha256.h"
+#include "lib/sim/testfit/testfit.h"
 
 extern char *mkdtemp(char *template_name);
 
@@ -22,7 +23,7 @@ static char *environment[] = {(char[]){"PATH=/usr/bin:/bin"}, (char[]){"STARTER_
 static uint64_t now_ms(void) {
     static posix_clock_t clock;
     const ports_clock_t steady = posix_clock_port(&clock);
-    if (clock.sys == NULL) (void)posix_clock_init_real(&clock);
+    if (clock.sys == NULL) testfit_sure(posix_clock_init_real(&clock));
     return steady.ops->now_ms(steady.ctx);
 }
 
@@ -58,7 +59,7 @@ static void remove_folder(const char *folder) {
 }
 
 void starterkit_end(starterkit *kit) {
-    if (kit->machine.listener.sys != NULL && punix_is_listening(&kit->machine.listener)) (void)starterkit_stop(kit);
+    if (kit->machine.listener.sys != NULL && punix_is_listening(&kit->machine.listener)) testfit_sure(starterkit_stop(kit));
     remove_folder(kit->folder);
 }
 
@@ -165,9 +166,10 @@ bool starterkit_stop(starterkit *kit) {
 
 bool starterkit_until(starterkit *kit, starter_state state, starter_stage stage) {
     const uint64_t end = now_ms() + WAIT_MS;
-    while (kit->machine.state != state || kit->machine.note.stage != stage) {
-        if (now_ms() > end || kit->machine.state == STARTER_DONE) return false;
-        (void)starter_turn(&kit->machine, TURN_MS);
+    starter_state now = kit->machine.state;
+    while (now != state || kit->machine.note.stage != stage) {
+        if (now_ms() > end || now == STARTER_DONE) return false;
+        now = starter_turn(&kit->machine, TURN_MS);
     }
     return true;
 }
@@ -175,15 +177,15 @@ bool starterkit_until(starterkit *kit, starter_state state, starter_stage stage)
 bool starterkit_until_starts(starterkit *kit, const char *starts) {
     const uint64_t end = now_ms() + WAIT_MS;
     while (strcmp(starterkit_read(kit, "starts"), starts) != 0) {
-        if (now_ms() > end) return false;
-        (void)starter_turn(&kit->machine, TURN_MS);
+        if (now_ms() > end || starter_turn(&kit->machine, TURN_MS) == STARTER_DONE) return false;
     }
     return true;
 }
 
 void starterkit_turns(starterkit *kit, uint64_t milliseconds) {
     const uint64_t end = now_ms() + milliseconds;
-    while (now_ms() < end) (void)starter_turn(&kit->machine, TURN_MS);
+    bool goes = true;
+    while (goes && now_ms() < end) goes = starter_turn(&kit->machine, TURN_MS) != STARTER_DONE;
 }
 
 int32_t starterkit_apart(starterkit *kit, void (*before)(starter *self)) {

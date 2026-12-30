@@ -59,6 +59,7 @@ void fake_flood_and_spin(uint8_t number, uint16_t system) {
 }
 
 void fx_ring_to(uint8_t number) {
-    fx_settings.bindings[fx_settings.binding_count++] = (drv_binding){.system = LONE, .kind = LONE_RING, .driver = number};
+    fx_settings.bindings[fx_settings.binding_count] = (drv_binding){.system = LONE, .kind = LONE_RING, .driver = number};
+    fx_settings.binding_count++;
 }
 

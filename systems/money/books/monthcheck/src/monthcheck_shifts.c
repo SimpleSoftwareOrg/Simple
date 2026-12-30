@@ -1,54 +1,36 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "lib/fmt/eutime/eutime.h"
 #include "systems/money/books/monthcheck/src/monthcheck_inner.h"
-
-static void tally_night(const money_venue_venue *venue, int32_t night, monthcheck_tally *tally) {
-    money_venue_shifts_event events[MONTHCHECK_EVENTS_PER_NIGHT];
-    money_venue_span span = {.from_utc = eutime_night_start_utc(night, MONTHCHECK_UTC_OFFSET_S),
-                             .to_utc = eutime_night_start_utc(night + 1, MONTHCHECK_UTC_OFFSET_S)};
-    size_t found = money_venue_shifts_events_between(venue, &span, events, MONTHCHECK_EVENTS_PER_NIGHT);
-    size_t count = found < MONTHCHECK_EVENTS_PER_NIGHT ? found : MONTHCHECK_EVENTS_PER_NIGHT;
-    memset(tally, 0, sizeof *tally);
-    for (size_t index = 0; index < count; index++) monthcheck_tally_event(venue, &events[index], tally);
-}
 
 static bool night_has_receipts(const money_sales_shared_sales *sales, int32_t night) {
     const money_sales_shared_night *record = money_sales_shared_night_of(sales, night);
     return record != NULL && (record->receipts != 0 || record->bar_cents != 0 || record->door_cents != 0);
 }
 
-static void add_night(const monthcheck_scope *scope, int32_t night, monthcheck_staffing *result) {
-    monthcheck_tally tally;
-    tally_night(scope->inputs->venue, night, &tally);
-    result->pay_cents += tally.pay_cents;
-    result->staffed += tally.staffed;
-    if (tally.staffed == 0 && night_has_receipts(scope->inputs->sales, night)) {
-        if (result->unstaffed_night == 0) result->unstaffed_day = night;
-        result->unstaffed_night++;
-    }
-    if (tally.unfixed != 0) {
-        if (result->unfixed == 0) result->unfixed_day = night;
-        result->unfixed += tally.unfixed;
-    }
+static void note_unstaffed(const monthcheck_scope *scope, int32_t night, monthcheck_staffing *result) {
+    bool staffed = (result->staffed_nights >> (night - scope->month) & 1) != 0;
+    if (staffed || !night_has_receipts(scope->inputs->sales, night)) return;
+    if (result->unstaffed_night == 0) result->unstaffed_day = night;
+    result->unstaffed_night++;
 }
 
 bool monthcheck_staffing_of(const monthcheck_scope *scope, monthcheck_staffing *result) {
     memset(result, 0, sizeof *result);
     if (scope->inputs->venue == NULL || scope->inputs->sales == NULL) return false;
-    for (int32_t night = scope->month; night <= scope->last_day; night++) add_night(scope, night, result);
+    monthcheck_staff_month(scope, result);
+    for (int32_t night = scope->month; night <= scope->last_day; night++) note_unstaffed(scope, night, result);
     return true;
 }
 
 static bool unmirrored_device(const monthcheck_scope *scope, uint8_t *device) {
-    const books_fiscal_device_set *record;
-    for (uint8_t number = 1; (record = fiscal_device(scope->inputs->fiscal, number)) != NULL; number++) {
+    for (uint8_t number = 1;; number++) {
+        const books_fiscal_device_set *record = fiscal_device(scope->inputs->fiscal, number);
+        if (record == NULL) return false;
         if (record->mirror != BOOKS_MIRROR_NONE || !fiscal_active(scope->inputs->fiscal, number, scope->month)) continue;
         *device = number;
         return true;
     }
-    return false;
 }
 
 static void staffing_gap(const monthcheck_scope *scope, const monthcheck_staffing *staffing, monthcheck_item *item) {

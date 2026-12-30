@@ -137,7 +137,9 @@ static void apply_requested(model_book *model, const unsigned char *payload, uin
     outside_venue_entry *entry;
     uint32_t total;
     memcpy(&head, payload, sizeof head);
-    if (head.change == 0 || (entry = claim_entry(model, head.change)) == NULL) return;
+    if (head.change == 0) return;
+    entry = claim_entry(model, head.change);
+    if (entry == NULL) return;
     memset(entry, 0, sizeof *entry);
     request_of(&head, &entry->request);
     entry->state = 1;

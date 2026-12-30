@@ -34,6 +34,7 @@ static void take_one(sock *driver, uint32_t index, const sock_connection *left) 
 void sock_take_over(sock *socket_driver, sock *left) {
     uint64_t after = 0;
     if (socket_driver == NULL || left == NULL) return;
+    socket_driver->answered_ms = 0;
     if (socket_driver->starts == 0) sock_restart(socket_driver, evhost_starts(socket_driver->config.host));
     for (uint32_t index = sock_next(left, after); index < SOCK_NONE; index = sock_next(left, after)) {
         const sock_connection *slot = &left->connections[index];

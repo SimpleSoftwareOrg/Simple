@@ -126,10 +126,7 @@ bool desk_app_enqueue_host(desk_app *app, uint16_t kind, const void *payload, ui
     if (len > DESK_APP_QUEUE_PAYLOAD_MAX || (payload == NULL && len > 0u)) {
         return false;
     }
-    if (app->host_count >= DESK_APP_QUEUE_CAP) {
-        if (app->counts.host_dropped < UINT64_MAX) app->counts.host_dropped++;
-        return false;
-    }
+    if (app->host_count >= DESK_APP_QUEUE_CAP) return false;
     index = (app->host_head + app->host_count) % DESK_APP_QUEUE_CAP;
     slot = &app->host_q[index];
     memset(slot, 0, sizeof *slot);
@@ -140,12 +137,16 @@ bool desk_app_enqueue_host(desk_app *app, uint16_t kind, const void *payload, ui
     return true;
 }
 
+void desk_app_tell_host(desk_app *app, uint16_t kind, const void *payload, uint32_t len) {
+    if (!desk_app_enqueue_host(app, kind, payload, len)) app->report_lost = 1u;
+}
+
 static void desk_app_bridge_from_outlet(desk_app *app, const evhost_delivery *delivery) {
     uint32_t index;
     desk_app_queued *slot;
     if (desk_app_find_bridge(delivery->head.kind) == NULL) return;
     if (app->bridge_count >= DESK_APP_QUEUE_CAP) {
-        if (app->counts.bridge_dropped < UINT64_MAX) app->counts.bridge_dropped++;
+        app->report_lost = 1u;
         return;
     }
     index = (app->bridge_head + app->bridge_count) % DESK_APP_QUEUE_CAP;
@@ -167,6 +168,10 @@ bool desk_app_enqueue_mon(desk_app *app, const desk_app_mon_req *req) {
     app->mon_q[slot] = *req;
     app->mon_count++;
     return true;
+}
+
+void desk_app_keep_mon(desk_app *app, const desk_app_mon_req *req) {
+    if (!desk_app_enqueue_mon(app, req)) app->report_lost = 1u;
 }
 
 void desk_app_queue_cancel_monitor(desk_app *app) {
@@ -204,9 +209,7 @@ static bool desk_app_flush_one(desk_app *app, desk_app_queued *queue, uint32_t *
     }
     *head = (*head + 1u) % DESK_APP_QUEUE_CAP;
     (*count)--;
-    if (pushed != EVHOST_OK && app->counts.host_dropped < UINT64_MAX) {
-        app->counts.host_dropped++;
-    }
+    if (pushed != EVHOST_OK) app->report_lost = 1u;
     return true;
 }
 
@@ -240,7 +243,7 @@ static void desk_app_capture_mon(desk_app *app, uint16_t kind, const unsigned ch
         if (app->counts.monitor_cancelled < UINT64_MAX) app->counts.monitor_cancelled++;
         return;
     }
-    (void)desk_app_enqueue_mon(app, &req);
+    desk_app_keep_mon(app, &req);
 }
 
 static bool desk_app_observe_mon(desk_app *app, uint16_t kind, const unsigned char *payload, uint32_t len) {
@@ -275,7 +278,7 @@ static void desk_app_observe_outlet(desk_app *app, uint16_t kind, const unsigned
         desk_media_note_stage_wanted(app, payload, len);
         return;
     }
-    if (desk_app_is_media_clear_kind(kind)) (void)desk_media_clear(app);
+    if (desk_app_is_media_clear_kind(kind)) desk_media_end(app);
     if (desk_app_is_verifier_note(kind)) desk_app_note_verifier(app, kind, payload, len);
     else if (desk_app_is_verifier_clear(kind)) desk_app_clear_verifier(app, kind, payload, len);
 }
@@ -287,7 +290,7 @@ static void desk_app_clear_before_claim(desk_app *app) {
     const content_bind_state *cbind = desk_app_selector_state(app, app->sel_content_bind, &cbind_bytes);
     bool idle_bind = cbind == NULL || cbind_bytes != sizeof *cbind || cbind->phase == CBIND_PHASE_IDLE;
     if (club != NULL && club_bytes == sizeof *club && club->active_op == CLUB_OP_CLAIM && idle_bind) {
-        (void)desk_media_clear(app);
+        desk_media_end(app);
     }
 }
 

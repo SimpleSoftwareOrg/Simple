@@ -92,10 +92,11 @@ void resv_on_put(const ev_view *view, const ev_head *head, const reservations_co
     problem = put_problem(&run, tail_ok);
     if (problem != 0) {
         reservations_rejected rejected = resv_rejection(event->reservation, RESERVATIONS_COMMAND_PUT, problem);
-        (void)resv_emit_rejected(out, &rejected);
+        resv_emit_rejected(out, &rejected);
         return;
     }
     plan_texts(&run);
-    if (!resv_put_emit_core_or_texts(&run, out) || !resv_put_emit_refusals(&run, out)) return;
+    if (!resv_put_emit_core_or_texts(&run, out)) return;
+    resv_put_emit_refusals(&run, out);
     resv_put_emit_outside(&run, out);
 }

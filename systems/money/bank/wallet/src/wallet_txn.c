@@ -10,7 +10,7 @@ void wallet_on_put_txn(const ev_view *view, const ev_head *head, const bank_wall
     if (book == NULL) return;
     reason = wallet_txn_problem(event);
     if (reason != WALLET_NO_PROBLEM) {
-        (void)wallet_reject(out, event->txn_id, BANK_WALLET_COMMAND_PUT_TXN, reason);
+        wallet_reject(out, event->txn_id, BANK_WALLET_COMMAND_PUT_TXN, reason);
         return;
     }
     if (wallet_find_txn(book, event->txn_id, &place) && memcmp(&book->txns[place], event, sizeof *event) == 0) return;

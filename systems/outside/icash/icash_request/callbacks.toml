@@ -1,0 +1,4 @@
+[module."//systems/outside/icash/icash_request:bench"]
+callbacks = [
+    "ev_fold.fold",
+]

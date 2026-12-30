@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "systems/money/books/monthcheck/src/monthcheck_inner.h"
 #include "systems/money/books/monthcheck/tests/monthcheck_fuzz.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
@@ -153,19 +154,95 @@ static void refusal(fuzz_cursor *cursor) {
     fold_answer(2, refused.kind, refused.subject);
 }
 
+static void add_view_shifts(const monthcheck_scope *scope, const money_venue_shifts_event *event, int32_t night,
+                            monthcheck_staffing *expected) {
+    static money_venue_shifts_shift shown[MONEY_VENUE_PER_EVENT];
+    size_t count = money_venue_shifts_view(scope->inputs->venue, event, shown, MONEY_VENUE_PER_EVENT);
+    uint32_t staffed_before = expected->staffed;
+    uint32_t unfixed_before = expected->unfixed;
+    bool unfixed = false;
+    for (size_t index = 0; index < count; index++) {
+        if (shown[index].person != 0) {
+            expected->staffed++;
+            if (shown[index].pay_cents > 0) expected->pay_cents += shown[index].pay_cents;
+        }
+        if ((shown[index].flags & STAFF_ROW_TIMES_FIXED) == 0) {
+            expected->unfixed++;
+            unfixed = true;
+        }
+    }
+    if (expected->staffed != staffed_before) expected->staffed_nights |= (uint32_t)1 << (night - scope->month);
+    if (unfixed && (unfixed_before == 0 || night < expected->unfixed_day)) expected->unfixed_day = night;
+}
+
+static void expect_calendar(const monthcheck_scope *scope, monthcheck_staffing *expected) {
+    const money_venue_venue *venue = scope->inputs->venue;
+    money_venue_shifts_event event;
+    for (size_t index = 0; index < MONEY_VENUE_EVENTS_CAP; index++) {
+        const money_venue_event *known = money_venue_event_at(venue, index);
+        int32_t night = money_venue_event_night(known);
+        if (night < scope->month || night > scope->last_day) continue;
+        if (money_venue_shifts_event_of(venue, known->core.event_id, &event)) add_view_shifts(scope, &event, night, expected);
+    }
+}
+
+static bool calendar_has(const money_venue_venue *venue, const uint8_t *identity) {
+    for (size_t index = 0; index < MONEY_VENUE_EVENTS_CAP; index++) {
+        const money_venue_event *known = money_venue_event_at(venue, index);
+        if (known == NULL || known->core.brand == 0) continue;
+        if (memcmp(known->core.event_id, identity, sizeof known->core.event_id) == 0) return true;
+    }
+    return false;
+}
+
+static void expect_left(const monthcheck_scope *scope, monthcheck_staffing *expected) {
+    const money_venue_venue *venue = scope->inputs->venue;
+    money_venue_shifts_event event;
+    for (uint32_t index = 0; index < MONEY_VENUE_ROSTER_EVENTS_CAP; index++) {
+        const money_venue_held *entry = &venue->roster.event[index];
+        int32_t night;
+        if (entry->state != MONEY_VENUE_ENTRY_FROZEN || calendar_has(venue, entry->identity)) continue;
+        night = eutime_night(entry->start_utc, MONTHCHECK_UTC_OFFSET_S);
+        if (night < scope->month || night > scope->last_day) continue;
+        if (money_venue_shifts_event_of(venue, entry->identity, &event)) add_view_shifts(scope, &event, night, expected);
+    }
+}
+
+static void expect_staff_month(const monthcheck_scope *scope, monthcheck_staffing *expected) {
+    memset(expected, 0, sizeof *expected);
+    expect_calendar(scope, expected);
+    expect_left(scope, expected);
+}
+
+static void check_staffing(const monthcheck_inputs *inputs, int32_t month, const books_month_figures *figures,
+                           bool has_figures) {
+    monthcheck_scope scope;
+    monthcheck_staffing expected;
+    monthcheck_staffing actual;
+    if (!monthcheck_scope_of(inputs, month, &scope)) return;
+    expect_staff_month(&scope, &expected);
+    monthcheck_fuzz_require(monthcheck_staffing_of(&scope, &actual));
+    monthcheck_fuzz_require(actual.staffed == expected.staffed && actual.staffed_nights == expected.staffed_nights);
+    monthcheck_fuzz_require(actual.unfixed == expected.unfixed && actual.unfixed_day == expected.unfixed_day);
+    monthcheck_fuzz_require(actual.pay_cents == expected.pay_cents);
+    if (has_figures) monthcheck_fuzz_require(figures->shift_pay_cents == expected.pay_cents);
+}
+
 static void probe(fuzz_cursor *cursor) {
     monthcheck_inputs inputs = monthcheck_world_inputs();
-    monthcheck_list list;
-    books_month_figures figures;
+    static monthcheck_list list;
+    static books_month_figures figures;
     int32_t month = monthcheck_fuzz_month(cursor);
     int32_t today = fuzz_day(cursor);
+    bool has_figures;
     if (monthcheck_check(&inputs, month, today, &list)) {
         for (uint32_t index = 0; index < MONTHCHECK_ITEMS; index++) {
             monthcheck_fuzz_require(list.items[index].state >= MONTHCHECK_DONE && list.items[index].state <= MONTHCHECK_BEFORE_BOOKS);
         }
         monthcheck_fuzz_require(list.month_day == month && list.ready <= 1u && list.closed <= 1u);
     }
-    (void)monthcheck_figures(&inputs, month, &figures);
+    has_figures = monthcheck_figures(&inputs, month, &figures);
+    check_staffing(&inputs, month, &figures, has_figures);
 }
 
 static void run_op(fuzz_cursor *cursor, uint8_t operation) {

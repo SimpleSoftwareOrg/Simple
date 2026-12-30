@@ -32,7 +32,7 @@ __attribute__((warn_unused_result)) ports_kfs_t bench_files(void);
 __attribute__((warn_unused_result)) bool bench_remove(core_str_t name);
 __attribute__((warn_unused_result)) uint64_t bench_file_bytes(const char *name);
 __attribute__((warn_unused_result)) evhost_config bench_config(const ev_application *application, uint16_t group_steps);
-__attribute__((warn_unused_result)) int bench_sync_probe(const char *directory);
-__attribute__((warn_unused_result)) int bench_refold(const char *directory, uint32_t asks);
+__attribute__((warn_unused_result)) int32_t bench_sync_probe(const char *directory);
+__attribute__((warn_unused_result)) int32_t bench_refold(const char *directory, uint32_t asks);
 
 #endif

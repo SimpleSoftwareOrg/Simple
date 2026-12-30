@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/posting/assist/desk_ask/src/desk_ask_internal.h"
 
 static const char *const DESK_ASK_REPORT_NAMES[] = {
@@ -29,7 +30,7 @@ static bool desk_ask_parse_evidence(const desk_ask_run *run, desk_ask_report_par
     size_t count;
     if (array == NULL || json_type(array) != JSON_ARRAY) return false;
     count = json_len(array);
-    if (count > DESK_ASK_EVIDENCE_MAX || !desk_ask_narrow_u8(count, &parsed->evidence_count)) return false;
+    if (count > DESK_ASK_EVIDENCE_MAX || !core_narrow_u8(count, &parsed->evidence_count)) return false;
     for (size_t idx = 0; idx < count; idx++) {
         core_str_t item = {NULL, 0};
         if (!json_get_str(json_at(array, idx), &item)) return false;
@@ -59,7 +60,7 @@ static bool desk_ask_parse_report_url(const desk_ask_run *run, desk_ask_report_p
     if (status == ARGS_FAILED) return false;
     if (status == ARGS_ABSENT) return true;
     if (parsed->result != ASSIST_RESULT_LIVE || url.len > DESK_ASK_URL_MAX) return false;
-    if (!desk_ask_narrow_u16(url.len, &parsed->url_bytes)) return false;
+    if (!core_narrow_u16(url.len, &parsed->url_bytes)) return false;
     if (url.len > 0) memcpy(run->scratch->url, url.ptr, url.len);
     return desk_ask_url_valid(run->scratch->url, parsed->url_bytes);
 }
@@ -68,7 +69,7 @@ static bool desk_ask_parse_report_stop(const desk_ask_run *run, desk_ask_report_
     uint64_t stop_raw = 0;
     bool submitted = false;
     if (args_u64(run->reader, &DESK_ASK_STOP_FIELD, &stop_raw) != ARGS_GIVEN) return false;
-    if (!desk_ask_narrow_u8(stop_raw, &parsed->stop_reason)) return false;
+    if (!core_narrow_u8(stop_raw, &parsed->stop_reason)) return false;
     if (args_bool(run->reader, &DESK_ASK_SUBMITTED_FIELD, &submitted) != ARGS_GIVEN) return false;
     parsed->submitted = submitted ? 1u : 0u;
     if (parsed->result == ASSIST_RESULT_STOPPED) return parsed->stop_reason >= ASSIST_STOP_PLAYBOOK;
@@ -101,14 +102,12 @@ static void desk_ask_reply_ok(const desk_ask_run *run, const uint8_t job_id[ASSI
 
 static void desk_ask_fill_reported(const desk_ask_run *run, const desk_job_summary *job,
                                    const desk_ask_report_parsed *parsed, assist_job_reported *report) {
-    uint16_t ev_u16 = 0;
-    (void)desk_ask_narrow_u16((size_t)parsed->evidence_count * ASSIST_HASH_BYTES, &ev_u16);
     memset(report, 0, sizeof *report);
     memcpy(report->job_id, job->job_id, ASSIST_ID_BYTES);
     memcpy(report->pub_id, job->pub_id, ASSIST_ID_BYTES);
     report->lease_seq = parsed->lease_seq;
     report->worker_id = run->call->ticket.person;
-    report->evidence_bytes = ev_u16;
+    report->evidence_bytes = core_at_most_u16((size_t)parsed->evidence_count * ASSIST_HASH_BYTES, ASSIST_EVIDENCE_BYTES_MAX);
     report->url_bytes = parsed->url_bytes;
     report->channel = job->channel;
     report->result = parsed->result;

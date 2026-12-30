@@ -303,3 +303,5 @@ to its host: in the inline body, in each plain text, in each plain number, and i
 index, `work` and `answer` are zero and no secret that no answer carried is anywhere in the stored files.
 
 While a turn says `indoors` no request begins an exchange; it stays queued and `idle_ms` does not count it (`indoors_no_exchange_begins`).
+The one exception is a request whose answer the transport holds already (`https_transport.at_hand`, asked with the path as it was written): it is served, also
+from behind others that wait (`indoors_a_request_with_its_answer_at_hand_is_served`).

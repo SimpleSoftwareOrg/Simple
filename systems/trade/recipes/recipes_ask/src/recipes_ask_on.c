@@ -45,11 +45,14 @@ void recipes_ask_fail_text(const recipes_ask_run *run, const char *text) {
     recipes_ask_reply(run, fill_text, &shown, 1);
 }
 
-bool recipes_ask_refused(const recipes_ask_run *run) {
-    core_str_t text;
-    if (!args_failing(run->reader)) return false;
-    text = core_buf_str(run->reader->text);
+void recipes_ask_say_failure(const recipes_ask_run *run) {
+    core_str_t text = core_buf_str(run->reader->text);
     recipes_ask_reply(run, fill_text, &text, 1);
+}
+
+bool recipes_ask_refused(const recipes_ask_run *run) {
+    if (!args_failing(run->reader)) return false;
+    recipes_ask_say_failure(run);
     return true;
 }
 

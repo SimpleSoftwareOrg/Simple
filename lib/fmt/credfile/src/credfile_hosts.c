@@ -1,13 +1,14 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/credfile/src/credfile_internal.h"
 
 static const char hosts_suffix[] = "_HOSTS";
 
 enum { HOSTS_SUFFIX_BYTES = sizeof hosts_suffix - 1 };
 
-static bool host_byte_ok(char byte) {
-    return (byte >= 'a' && byte <= 'z') || (byte >= '0' && byte <= '9') || byte == '.' || byte == '-';
+static bool host_byte_ok(unsigned char byte) {
+    return core_ascii_small(byte) || core_ascii_digit(byte) || byte == '.' || byte == '-';
 }
 
 static bool host_edge_ok(char byte) { return byte != '.' && byte != '-'; }
@@ -17,7 +18,7 @@ static bool host_name_ok(core_str_t name) {
         return false;
     }
     for (size_t index = 0; index < name.len; index++) {
-        if (!host_byte_ok(name.ptr[index])) {
+        if (!host_byte_ok((unsigned char)name.ptr[index])) {
             return false;
         }
     }
@@ -35,7 +36,8 @@ bool credfile_split_hosts(core_str_t value, credfile_hosts *hosts) {
             memset(hosts, 0, sizeof *hosts);
             return false;
         }
-        hosts->host[hosts->count++] = (core_str_t){value.ptr + start, index - start};
+        hosts->host[hosts->count] = (core_str_t){value.ptr + start, index - start};
+        hosts->count++;
         start = index + 1u;
     }
     return true;

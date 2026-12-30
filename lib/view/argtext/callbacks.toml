@@ -1,0 +1,11 @@
+[module."//lib/view/argtext:argtext"]
+callbacks = [
+    "argtext_shaped:shape",
+    "text_or_number:parse",
+]
+
+[module."//lib/view/argtext:kit"]
+callbacks = [
+    "kit_number_table.read",
+    "kit_table.read",
+]

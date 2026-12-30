@@ -32,7 +32,7 @@ __attribute__((warn_unused_result)) unsigned char *planner_emit_set_payment(ev_o
 __attribute__((warn_unused_result)) unsigned char *planner_emit_answered_match(ev_out *out, const books_answered *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) bool planner_put_member_added(ev_out *out, const books_recon_member_added *event, core_str_t note);
 __attribute__((warn_unused_result)) bool planner_put_dissolved(ev_out *out, const books_recon_dissolved *event, core_str_t reason);
-__attribute__((warn_unused_result)) bool planner_put_set_payment(ev_out *out, const invoices_set_payment *event, core_str_t note);
-__attribute__((warn_unused_result)) bool planner_put_answered_match(ev_out *out, const books_answered *event, core_str_t text);
+void planner_put_set_payment(ev_out *out, const invoices_set_payment *event, core_str_t note);
+void planner_put_answered_match(ev_out *out, const books_answered *event, core_str_t text);
 
 #endif

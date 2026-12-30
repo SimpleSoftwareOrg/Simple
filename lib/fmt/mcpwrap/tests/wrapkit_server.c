@@ -10,7 +10,7 @@
 enum { TOOLSET_COUNT = 3, TOOL_COUNT = 8, FAMILY_COUNT = 3, ACTION_COUNT = 8, FLOOD_BYTES = 40000, SIZE_MOST = 70000 };
 
 bool wrapkit_admission(size_t toolset, size_t tool, core_buf_t *text);
-unsigned wrapkit_note_admission(void);
+uint32_t wrapkit_note_admission(void);
 
 static char calendar_label[] = "calendar";
 static char people_label[] = "people";
@@ -183,7 +183,8 @@ static void fill_toolsets(mcpwrap_server *view, const mcp_server_t *oracle) {
         const mcp_toolset_t *from = &oracle->toolsets[set];
         view->toolsets[set] = (mcp_toolset_t){&view->tools[next], from->n_tools, NULL};
         for (size_t tool = 0; tool < from->n_tools; tool++) {
-            view->tools[next++] = from->tools[tool];
+            view->tools[next] = from->tools[tool];
+            next++;
         }
     }
 }
@@ -195,7 +196,8 @@ static void fill_view_families(mcpwrap_server *view, const mcp_server_t *oracle)
         view->families[family] = *from;
         view->families[family].actions = &view->actions[next];
         for (size_t action = 0; action < from->n_actions; action++) {
-            view->actions[next++] = from->actions[action];
+            view->actions[next] = from->actions[action];
+            next++;
         }
     }
 }

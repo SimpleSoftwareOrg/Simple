@@ -34,9 +34,9 @@ typedef struct pos_ask_product_fields {
 
 void pos_ask_emit_pos_request_add(ev_out *out, const pos_request_add *event);
 void pos_ask_emit_pos_request_change(ev_out *out, const pos_request_change *event);
-void pos_ask_emit_pos_request_category_add(ev_out *out, const pos_request_category_add *event);
-void pos_ask_emit_pos_request_category_change(ev_out *out, const pos_request_category_change *event);
-void pos_ask_emit_pos_request_category_discard(ev_out *out, const pos_request_category_discard *event);
+void pos_ask_emit_category_add(ev_out *out, const pos_request_category_add *event);
+void pos_ask_emit_category_change(ev_out *out, const pos_request_category_change *event);
+void pos_ask_emit_category_discard(ev_out *out, const pos_request_category_discard *event);
 __attribute__((warn_unused_result)) unsigned char *pos_ask_emit_pos_answered_products(ev_out *out, const pos_answered_products *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *pos_ask_emit_pos_answered_categories(ev_out *out, const pos_answered_categories *event,
                                                                                         uint32_t tail_bytes);

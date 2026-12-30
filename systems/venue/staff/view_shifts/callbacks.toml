@@ -1,0 +1,9 @@
+[module."//systems/venue/staff/view_shifts:model"]
+callbacks = [
+    "item_window:item",
+]
+
+[module."//systems/venue/staff/view_shifts:view_shifts"]
+callbacks = [
+    "view_shifts_items:item",
+]

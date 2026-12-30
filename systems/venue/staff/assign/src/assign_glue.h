@@ -61,7 +61,7 @@ __attribute__((warn_unused_result)) bool assign_emit_row_set(ev_out *out, const 
 __attribute__((warn_unused_result)) bool assign_emit_row_dropped(ev_out *out, const staff_row_drop *event);
 __attribute__((warn_unused_result)) unsigned char *assign_emit_note_set(ev_out *out, const staff_note *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) bool assign_emit_rejected(ev_out *out, const staff_shift_refusal *event);
-__attribute__((warn_unused_result)) bool assign_emit_answered(ev_out *out, const staff_answered_shifts *event);
+void assign_emit_answered(ev_out *out, const staff_answered_shifts *event);
 
 void assign_on_assign(const ev_view *view, const ev_head *head, const staff_put_shift *event, ev_out *out);
 void assign_on_add(const ev_view *view, const ev_head *head, const staff_put_shift *event, ev_out *out);
@@ -88,8 +88,8 @@ __attribute__((warn_unused_result)) assign_problem assign_key_problem(assign_key
 __attribute__((warn_unused_result)) staff_shift_row assign_row_fact(const uint8_t event[STAFF_ID_BYTES], const shifts_row *row);
 __attribute__((warn_unused_result)) bool assign_emit_row(ev_out *out, const uint8_t event[STAFF_ID_BYTES], const shifts_row *row);
 __attribute__((warn_unused_result)) bool assign_reject(ev_out *out, const assign_request *request, const assign_problem *problem);
-__attribute__((warn_unused_result)) bool assign_refuse(ev_out *out, const assign_request *request, const assign_problem *problem);
-__attribute__((warn_unused_result)) bool assign_answer(ev_out *out, const assign_request *request, const assign_result *result);
-__attribute__((warn_unused_result)) bool assign_conclude(ev_out *out, const assign_put_run *run, assign_result *result);
+void assign_refuse(ev_out *out, const assign_request *request, const assign_problem *problem);
+void assign_answer(ev_out *out, const assign_request *request, const assign_result *result);
+void assign_conclude(ev_out *out, const assign_put_run *run, assign_result *result);
 
 #endif

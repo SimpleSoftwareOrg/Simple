@@ -1,3 +1,4 @@
+#include "rt/require.h"
 #include "systems/venue/staff/ask_shifts/tests/ask_shifts_bench.h"
 #include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/shifts/tests/shifts_calendar.h"
@@ -207,7 +208,7 @@ staff_put_shift ask_shifts_bench_put(uint16_t tool, const char *event, uint8_t p
     staff_put_shift put;
     memset(&put, 0, sizeof put);
     put.call = ask_shifts_bench_call(tool, 0);
-    (void)bench_uuid(event, put.event);
+    rigor_require(bench_uuid(event, put.event));
     put.position = position;
     put.slot = slot;
     return put;
@@ -217,7 +218,7 @@ staff_shift_key ask_shifts_bench_key(uint16_t tool, const char *event, uint8_t p
     staff_shift_key key;
     memset(&key, 0, sizeof key);
     key.call = ask_shifts_bench_call(tool, 0);
-    (void)bench_uuid(event, key.event);
+    rigor_require(bench_uuid(event, key.event));
     key.position = position;
     key.slot = slot;
     return key;

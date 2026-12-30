@@ -1,0 +1,4 @@
+[module."//systems/outside/d1/d1_request:bench"]
+callbacks = [
+    "ev_fold.fold",
+]

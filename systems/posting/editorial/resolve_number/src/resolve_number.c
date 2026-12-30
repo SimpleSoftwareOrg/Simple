@@ -16,6 +16,10 @@ resolve_words_no resolve_number_of_send(const resolve_number_wish *wish, message
     return why_not(wish->place.service, message_number_read(&wish->place, &wish->given, dest));
 }
 
+static resolve_words_no keep_known(message_number_service service, core_str_t known, message_number *dest) {
+    return message_number_keep(known, dest) ? RESOLVE_WORDS_NO_CLEAR : why_not(service, MESSAGE_NUMBER_BAD);
+}
+
 resolve_words_no resolve_number_of_edit(const resolve_number_wish *wish, core_str_t known, message_number *dest) {
     core_str_t home = message_number_home(known);
     message_number_place place = wish->place;
@@ -29,6 +33,5 @@ resolve_words_no resolve_number_of_edit(const resolve_number_wish *wish, core_st
     if (message_number_text(dest).len > 0 && !message_number_same(message_number_text(dest), known, true)) {
         return wish->is_corrected != 0 ? RESOLVE_WORDS_NO_CLEAR : RESOLVE_WORDS_NO_KNOWN;
     }
-    (void)message_number_keep(known, dest);
-    return RESOLVE_WORDS_NO_CLEAR;
+    return keep_known(place.service, known, dest);
 }

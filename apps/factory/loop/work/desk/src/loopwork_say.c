@@ -6,12 +6,16 @@
 
 enum { LOOPWORK_SECOND = 1000, LOOPWORK_SAID = 200, LOOPWORK_BEAT_MS = 10000, LOOPWORK_NUMBER_BYTES = 32 };
 
-bool loopwork_fail(loopwork *work, const char *step, core_str_t said) {
+void loopwork_note_trouble(loopwork *work, const char *step, core_str_t said) {
     core_buf_t into;
     CORE_BUF_START(&into, work->trouble);
     looptext_put(&into, step);
     if (said.len > 0) looptext_put(&into, ": ");
     core_buf_put_str(&into, looptext_cut(said, LOOPWORK_SAID));
+}
+
+bool loopwork_fail(loopwork *work, const char *step, core_str_t said) {
+    loopwork_note_trouble(work, step, said);
     return false;
 }
 
@@ -29,8 +33,12 @@ int64_t loopwork_now(const loopwork *work) {
     return work->world->ops->now_ms(work->world->context) / LOOPWORK_SECOND;
 }
 
+void loopwork_empty_arena(loopwork *work, loopwork_store store) {
+    core_arena_empty(&work->arena[store]);
+}
+
 core_arena_t *loopwork_arena(loopwork *work, loopwork_store store) {
-    (void)core_arena_reset_to(&work->arena[store], 0);
+    loopwork_empty_arena(work, store);
     return &work->arena[store];
 }
 
@@ -44,17 +52,21 @@ bool loopwork_file(loopwork *work, const ports_kfs_t *files, const char *name, c
     return true;
 }
 
-bool loopwork_read_hold(loopwork *work) {
+void loopwork_note_hold(loopwork *work) {
     const ports_kfs_t *home = &work->world->home;
     core_buf_t into;
     char text[LOOPWORK_SAID];
     size_t length = 0;
     const ports_kfs_err_t error = home->ops->read_all(home->ctx, core_str_from_cstr("STOP"), text, sizeof text, &length);
     CORE_BUF_START(&into, work->hold);
-    if (error == PORTS_KFS_E_NOT_FOUND) return false;
+    if (error == PORTS_KFS_E_NOT_FOUND) return;
     if (error == PORTS_KFS_OK && looptext_whole((core_str_t){text, length})) core_buf_put_str(&into, core_str_trim((core_str_t){text, length}));
     if (core_buf_len(&into) == 0) looptext_put(&into, "stop");
-    return true;
+}
+
+bool loopwork_read_hold(loopwork *work) {
+    loopwork_note_hold(work);
+    return work->hold[0] != '\0';
 }
 
 bool loopwork_free(loopwork *work) {
@@ -66,9 +78,13 @@ bool loopwork_free_to_queue(loopwork *work) {
     return holds || work->book.halt[0] != '\0' ? loopwork_held(work) : true;
 }
 
-loopevent *loopwork_event(loopwork *work, loopevent_what what, const loopbook_ticket *ticket) {
+static void loopwork_begin_event(loopwork *work, loopevent_what what, const loopbook_ticket *ticket) {
     work->event = (loopevent){.what = what};
     if (ticket != NULL) work->event.number[LOOPEVENT_ISSUE] = ticket->issue;
+}
+
+loopevent *loopwork_event(loopwork *work, loopevent_what what, const loopbook_ticket *ticket) {
+    loopwork_begin_event(work, what, ticket);
     return &work->event;
 }
 
@@ -109,7 +125,7 @@ bool loopwork_tell(loopwork *work) {
 }
 
 bool loopwork_tell_plain(loopwork *work, loopevent_what what, const loopbook_ticket *ticket) {
-    (void)loopwork_event(work, what, ticket);
+    loopwork_begin_event(work, what, ticket);
     return loopwork_tell(work);
 }
 
@@ -162,7 +178,7 @@ static void loopwork_write_works(loopwork *work, json_writer_t *writer) {
 
 static bool loopwork_write_alive(loopwork *work, const char *state, core_str_t why, core_buf_t *into) {
     json_writer_t writer;
-    (void)json_w_init(&writer, into);
+    json_w_start(&writer, into);
     json_w_begin_object(&writer);
     json_w_key(&writer, core_str_from_cstr("at"));
     json_w_i64(&writer, loopwork_now(work));

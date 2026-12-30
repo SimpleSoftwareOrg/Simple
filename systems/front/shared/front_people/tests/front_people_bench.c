@@ -19,7 +19,7 @@ static void refuser_on_fact(const ev_view *view, const ev_head *head, const unsi
     (void)view;
     (void)head;
     (void)payload;
-    if (refusing) (void)ev_reserve(out, NOTIFY_REFUSED, sizeof(uint64_t));
+    if (refusing) testfit_sure(ev_reserve(out, NOTIFY_REFUSED, sizeof(uint64_t)) == NULL);
 }
 
 static const ev_handler refuser_handlers[] = {

@@ -1,0 +1,70 @@
+#include <stdint.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "lib/drv/root/tests/fixture.h"
+#include "lib/drv/rootswap/tests/swap_kit.h"
+
+enum { SOME_TURNS = 4, SECOND_MS = 1000, TICKS = 2000, LONG_LOG_BYTES = 150000, HELD_READS_MOST = 4096, KEPT_BYTES = 10 };
+
+static bool is_kept_missing;
+
+static bool wanted(const void *state, uint32_t row, blobs_wanted *answer) {
+    *answer = (blobs_wanted){.stream = 1, .bytes = KEPT_BYTES};
+    memset(answer->hash, 1, sizeof answer->hash);
+    return is_kept_missing && state != NULL && row == 0;
+}
+
+static bool serves(void) {
+    if (!swap_kit_starts() || swap_kit_turns(SOME_TURNS) != ROOT_GOING) return false;
+    swap_kit.offered = true;
+    return true;
+}
+
+static bool grows(void) {
+    swap_kit.offered = false;
+    for (uint32_t tick = 0; tick < TICKS; tick++) {
+        simclock_advance(&fx_clock, SECOND_MS);
+        if (swap_kit_turns(1) != ROOT_GOING) return false;
+    }
+    swap_kit.offered = true;
+    return fx_data_size("events.raw") > LONG_LOG_BYTES;
+}
+
+static void t_a_long_file_is_not_read_while_requests_wait(ctest_t *test) {
+    root_fx_reset();
+    CHECK(test, serves() && grows());
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
+    CHECK(test, swap_kit.end == ROOTSWAP_SWITCHED && swap_kit_running() == 1);
+    CHECK(test, swap_kit.read_at_begin > LONG_LOG_BYTES);
+    CHECK(test, swap_kit.read_at_settle - swap_kit.read_at_begin <= HELD_READS_MOST);
+}
+
+static void t_what_was_folded_beside_and_does_not_fit_gives_way(ctest_t *test) {
+    root_fx_reset();
+    CHECK(test, serves());
+    swap_kit.does_not_fit = true;
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
+    CHECK(test, swap_kit.end == ROOTSWAP_BACK && swap_kit_running() == 0 && !swap_kit.begun);
+    CHECK_EQ_I64(test, swap_kit_turns(SOME_TURNS), ROOT_GOING);
+}
+
+static void t_a_kept_answer_that_is_missing_is_left_to_a_start(ctest_t *test) {
+    root_fx_reset();
+    fx_bindings[fx_config.binding_count++] = (root_binding){.system = FX_FRONT, .kind = FX_PART, .reply = FX_STORED, .driver = ROOT_DRIVER_BLOBS};
+    fx_bindings[fx_config.binding_count++] = (root_binding){.system = FX_FRONT, .kind = FX_CLOSE, .reply = FX_STORED, .driver = ROOT_DRIVER_BLOBS};
+    fx_config.kept = (root_kept){.selector = "desk.book", .wanted = wanted, .state_bytes = sizeof(fx_book), .rows = 1};
+    is_kept_missing = true;
+    CHECK(test, serves());
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
+    CHECK(test, swap_kit.end == ROOTSWAP_AT_START && swap_kit.begins == 0 && swap_kit_running() == 0);
+    CHECK_EQ_U64(test, fx_said_count("an answer that was kept is missing and is rebuilt by a start"), 1);
+    is_kept_missing = false;
+    swap_kit.offered = true;
+    CHECK_EQ_I64(test, swap_kit_turns_until(2), ROOT_GOING);
+    CHECK(test, swap_kit.end == ROOTSWAP_SWITCHED && swap_kit_running() == 1);
+}
+
+CTEST_SUITE("rootswap_held", {"a_long_file_is_not_read_while_requests_wait", t_a_long_file_is_not_read_while_requests_wait},
+            {"what_was_folded_beside_and_does_not_fit_gives_way", t_what_was_folded_beside_and_does_not_fit_gives_way},
+            {"a_kept_answer_that_is_missing_is_left_to_a_start", t_a_kept_answer_that_is_missing_is_left_to_a_start})

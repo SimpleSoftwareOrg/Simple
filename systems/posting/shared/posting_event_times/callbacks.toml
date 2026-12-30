@@ -1,0 +1,4 @@
+[module."//systems/posting/shared/posting_event_times:posting_event_times"]
+callbacks = [
+    "posting_event_seats.seat_at",
+]

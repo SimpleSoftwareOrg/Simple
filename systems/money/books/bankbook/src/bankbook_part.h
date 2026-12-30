@@ -64,7 +64,7 @@ __attribute__((warn_unused_result)) int32_t bankbook_first_outside(const bankboo
 __attribute__((warn_unused_result)) uint8_t bankbook_line_standing(const bankbook_book *book, const bankbook_candidate *candidate, uint32_t *held);
 void bankbook_texts_of_put(const books_line_put *put, books_bankbook_line_set *line, ev_bytes *texts);
 
-__attribute__((warn_unused_result)) bool bankbook_answer_lines(const bankbook_reply *reply, const books_answered *answered);
+void bankbook_answer_lines(const bankbook_reply *reply, const books_answered *answered);
 __attribute__((warn_unused_result)) bool bankbook_refuse(const bankbook_reply *reply, const books_bankbook_rejected *rejected);
 __attribute__((warn_unused_result)) books_answered bankbook_answered_of(const call_request *call, uint8_t outcome, uint8_t reason);
 void bankbook_answer_broken(const bankbook_reply *reply);

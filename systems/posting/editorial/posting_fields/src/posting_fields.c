@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/base/core/hex.h"
+#include "lib/base/core/narrow.h"
 #include "systems/posting/editorial/posting_fields/posting_fields.h"
 #include "systems/posting/editorial/posting_values/posting_values.h"
 
@@ -53,5 +54,5 @@ bool posting_fields_parse_images(const json_value_t *array, char out_images[EDIT
             return false;
         }
     }
-    return posting_values_narrow_u8(count, out_count);
+    return core_narrow_u8(count, out_count);
 }

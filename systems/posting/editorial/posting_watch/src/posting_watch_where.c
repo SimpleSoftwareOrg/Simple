@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/posting/editorial/posting_watch/src/posting_watch_internal.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
 
@@ -41,7 +42,7 @@ static void posting_watch_where_marks(const posting_watch_ctx *ctx, posting_view
         posting_answer_lines_where_gone(buf, post_known_typed_number(&books, item->pub_id).len > 0u, gone_utc);
         return;
     }
-    (void)posting_view_put_old_version(buf, &ctx->facts, posts_find(ctx->facts.posts, post_id), " online=");
+    posting_view_put_old_version(buf, &ctx->facts, posts_find(ctx->facts.posts, post_id), " online=");
     if (!posting_watch_is_watched(&ctx->facts, item->channel)) {
         posting_view_buf_cstr(buf, " watch=unwatched (channel cannot be asked)");
     }
@@ -97,10 +98,18 @@ typedef struct posting_watch_where_count {
     size_t most;
 } posting_watch_where_count;
 
+static void posting_watch_where_later(const posting_watch_ctx *ctx, const posts_entry *entry, posting_view_buf *buf, size_t rows) {
+    publications_channel_view item = ctx->scratch->pub_views[POSTING_WATCH_INLINE_MAX - 1];
+    for (size_t row = 0; row < rows; row++) {
+        if (!publications_next_view(ctx->facts.pubs, entry->post_id, &item)) return;
+        posting_watch_where_pub(ctx, buf, entry, &item);
+    }
+}
+
 static size_t posting_watch_append_post_pubs(const posting_watch_ctx *ctx, const posts_entry *entry,
                                              posting_view_buf *buf, posting_watch_where_count count) {
     const size_t max_rows = count.most;
-    size_t total = count.rows;
+    const size_t total = count.rows;
     size_t pcount = publications_by_post(ctx->facts.pubs, entry->post_id, ctx->scratch->pub_views,
                                          POSTING_WATCH_INLINE_MAX);
     if (pcount == 0) {
@@ -108,10 +117,12 @@ static size_t posting_watch_append_post_pubs(const posting_watch_ctx *ctx, const
         return total + 1u;
     }
     for (size_t idx = 0; idx < pcount && idx < POSTING_WATCH_INLINE_MAX; idx++) {
-        if (total < max_rows) posting_watch_where_pub(ctx, buf, entry, &ctx->scratch->pub_views[idx]);
-        total += 1u;
+        if (total + idx < max_rows) posting_watch_where_pub(ctx, buf, entry, &ctx->scratch->pub_views[idx]);
     }
-    return total;
+    if (pcount > POSTING_WATCH_INLINE_MAX && total + POSTING_WATCH_INLINE_MAX < max_rows) {
+        posting_watch_where_later(ctx, entry, buf, max_rows - total - POSTING_WATCH_INLINE_MAX);
+    }
+    return total + pcount;
 }
 
 static void posting_watch_where_append_page(const posting_watch_ctx *ctx, const posting_order_page *page,
@@ -141,14 +152,14 @@ static size_t posting_watch_collect_where(const posting_watch_ctx *ctx, posting_
     return count.rows;
 }
 
-static void posting_watch_send_where_blob(const posting_watch_ctx *ctx, size_t total) {
+static void posting_watch_send_where_blob(const posting_watch_ctx *ctx) {
     posting_view_buf list = {.data = (char *)ctx->scratch->list_buf, .cap = POSTING_WATCH_LIST_CAP};
     posting_view_buf reply = {.data = ctx->scratch->reply_buf, .cap = POSTING_WATCH_REPLY_MAX};
     bool truncated = false;
     uint32_t list_len = 0;
-    (void)posting_watch_collect_where(ctx, &list, POSTING_WATCH_BLOB_ROWS_MAX, &truncated);
-    if (!posting_view_narrow_u32(list.used, &list_len)) return;
-    (void)posting_reply_pages_emit_blob(&ctx->reply_io, ctx->scratch->list_buf, list_len, ctx->scratch->blob_hash);
+    const size_t total = posting_watch_collect_where(ctx, &list, POSTING_WATCH_BLOB_ROWS_MAX, &truncated);
+    if (!core_narrow_u32(list.used, &list_len)) return;
+    if (!posting_reply_pages_emit_blob(&ctx->reply_io, ctx->scratch->list_buf, list_len, ctx->scratch->blob_hash)) return;
     posting_answer_lines_where_blob(&reply, ctx->answer->event_id, total);
     posting_answer_lines_where_ref(&reply, ctx->scratch->blob_hash, list_len, truncated);
     drafting_put_undrafted(&reply, ctx->facts.drafting, ctx->facts.content, ctx->answer->event_id);
@@ -163,7 +174,7 @@ void posting_watch_render_where(const posting_watch_ctx *ctx) {
     posting_view_buf_hex(&reply, ctx->answer->event_id, EDITORIAL_ID_BYTES);
     posting_view_buf_raw(&reply, "\n", 1u);
     total = posting_watch_collect_where(ctx, &reply, POSTING_WATCH_INLINE_MAX, &truncated);
-    if (total > POSTING_WATCH_INLINE_MAX || truncated) { posting_watch_send_where_blob(ctx, total); return; }
+    if (total > POSTING_WATCH_INLINE_MAX || truncated) { posting_watch_send_where_blob(ctx); return; }
     drafting_put_undrafted(&reply, ctx->facts.drafting, ctx->facts.content, ctx->answer->event_id);
     posting_reply_pages_send_text(&ctx->reply_io, (core_str_t){reply.data, reply.used}, 0);
 }

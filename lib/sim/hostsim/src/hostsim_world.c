@@ -55,7 +55,8 @@ static void say(void *context, const root_said *said) {
     core_str_t line = said->line;
     size_t len = line.len < HOSTSIM_LINE_BYTES - 1u ? line.len : HOSTSIM_LINE_BYTES - 1u;
     if (sim->line_count >= HOSTSIM_LINES) return;
-    kept = &sim->lines[sim->line_count++];
+    kept = &sim->lines[sim->line_count];
+    sim->line_count++;
     kept->error = said->error;
     kept->said_ms = hostsim_now_of(sim);
     memset(kept->text, 0, sizeof kept->text);

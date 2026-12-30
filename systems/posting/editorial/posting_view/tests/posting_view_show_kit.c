@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "rt/require.h"
 #include "systems/posting/editorial/alert_book/alert_book_write.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 #include "systems/posting/shared/posting_channel_mode/posting_channel_mode.h"
@@ -76,8 +77,8 @@ static void show_kit_set_zone_and_base(void) {
     rules_zone_set zone = {.std_offset_s = 0, .dst_offset_s = 0};
     rules_cadence_set rhythm = {.lead_s = 3600u, .max_per_day = 1u, .channel = POSTING_VIEW_SHOW_KIT_CHAN, .pref_hour = 9u};
     posting_content_state *content = posting_view_bench_content();
-    (void)rules_apply_zone(posting_view_bench_rules(), &zone);
-    (void)rules_apply_cadence(posting_view_bench_rules(), &rhythm);
+    rigor_require(rules_apply_zone(posting_view_bench_rules(), &zone) == RULES_OK);
+    rigor_require(rules_apply_cadence(posting_view_bench_rules(), &rhythm) == RULES_OK);
     content->has_zone = 1u;
     content->has_image_base = 1u;
     content->image_base_bytes = show_kit_u16(strlen("https://cdn.example.test/img/"), POSTING_CONTENT_IMAGE_BASE_MAX);
@@ -134,13 +135,13 @@ static void show_kit_add_picture(uint8_t slot, const char *variant, const char *
 
 static void show_kit_sync_hash(void) {
     posts_entry *entry = &posting_view_bench_posts()->entries[0];
-    (void)posts_post_content_hash(posting_view_bench_posts(), entry->post_id, entry->content_hash);
+    rigor_require(posts_post_content_hash(posting_view_bench_posts(), entry->post_id, entry->content_hash));
 }
 
 static void show_kit_approve(uint8_t state) {
     posting_content_post *held = &posting_view_bench_content()->posts[0];
     show_kit_sync_hash();
-    (void)posting_content_kit_approve(posting_view_bench_content(), held->post_id);
+    rigor_require(posting_content_kit_approve(posting_view_bench_content(), held->post_id));
     held->state = state;
 }
 
@@ -215,7 +216,7 @@ static void show_kit_seed_pub_both(uint32_t revision, uint8_t state, int64_t due
     rec->revision = revision;
     rec->due_utc = due_utc;
     rec->mode = EDITORIAL_MODE_API;
-    (void)publications_key(rec->post_id, rec->revision, rec->channel, rec->pub_id);
+    rigor_require(publications_key(rec->post_id, rec->revision, rec->channel, rec->pub_id));
     show_kit_fill_held_pub(rec, state, due_utc);
 }
 
@@ -492,8 +493,7 @@ void posting_view_show_kit_seed(posting_view_show_kit_case which) {
 }
 
 bool posting_view_show_kit_render(posting_view_bench *bench, posting_view_show_kit_case which) {
-    editorial_posting_answered ans = {.call = {.ticket = {.conn = 1u, .person = 1u, .caller = 1u},
-                                               .address = {.system = 1u, .slot = 1u}},
+    editorial_posting_answered ans = {.call = {.ticket = {.conn = 1u, .person = 1u, .caller = 1u}, .address = {.system = 1u, .slot = 1u}},
                                       .action = POSTING_TOOL_SHOW, .outcome = 1u, .has_blob = 1u};
     posting_view_bench_id(ans.post_id, 0x10u, which == SHOW_KIT_UNKNOWN_ID ? 99u : POSTING_VIEW_SHOW_KIT_POST);
     return posting_view_bench_render(bench, &ans, NULL, 0u) == EVTEST_OK;

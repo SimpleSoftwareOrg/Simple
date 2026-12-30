@@ -29,7 +29,7 @@ static bool how_and_result(costs_ask_work *work, money_costs_line_added *added) 
     core_str_t how = {0};
     core_str_t result = core_str_from_cstr("cost");
     if (!costs_ask_string(work, "how", &how, "how: required.")) return false;
-    (void)costs_ask_string(work, "result", &result, NULL);
+    if (!costs_ask_string(work, "result", &result, NULL) && args_failing(work->input->reader)) return false;
     added->how = choose(hows, sizeof hows / sizeof hows[0], how);
     added->result = choose(results, sizeof results / sizeof results[0], result);
     if (added->how != 0 && added->result != 0) return true;

@@ -4,6 +4,7 @@
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/declare/catalog/declare_catalog.h"
 #include "lib/mod/endpoints/catalog/endpoints_catalog.h"
+#include "rt/require.h"
 #include "systems/posting/system/posting_system.h"
 #include "systems/posting/system/tests/posting_bench.h"
 #include "systems/venue/people/catalog/people_catalog.h"
@@ -159,7 +160,7 @@ size_t posting_bench_parts(posting_bench *bench, posting_bench_part *parts, size
         const evplan_instance *instance = &bench->instances[index];
         if (instance->module == NULL || instance->state == NULL || instance->module->state_bytes == 0u) continue;
         if (bench_has_part(parts, count, instance->state)) continue;
-        if (count == cap) return 0u;
+        if (count >= cap) return 0u;
         parts[count] = (posting_bench_part){.bytes = instance->state, .size = instance->module->state_bytes};
         count += 1u;
     }
@@ -488,7 +489,7 @@ evstep_rc posting_bench_pub_due(posting_bench *bench, const posting_bench_call *
     editorial_pub_due_wanted req;
     memset(&req, 0, sizeof req);
     posting_bench_id(req.post_id, 0x10u, call->num);
-    (void)publications_key(req.post_id, call->rev, 1u, req.pub_id);
+    rigor_require(publications_key(req.post_id, call->rev, 1u, req.pub_id));
     req.due_utc = POSTING_BENCH_START_UTC + 100;
     req.revision = call->rev;
     req.channel = 1u;

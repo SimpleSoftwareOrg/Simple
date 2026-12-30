@@ -81,7 +81,8 @@ size_t resv_record_ids(const resv_book *book, const uint8_t after[16], uint8_t r
     while (count < cap) {
         const uint8_t *identity = next_id_after(book, last);
         if (identity == NULL) break;
-        memcpy(result[count++], identity, RESV_ID_BYTES);
+        memcpy(result[count], identity, RESV_ID_BYTES);
+        count++;
         last = identity;
     }
     return count;

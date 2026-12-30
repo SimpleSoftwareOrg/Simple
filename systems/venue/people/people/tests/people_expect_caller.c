@@ -1,17 +1,18 @@
 #include <string.h>
 
 #include "lib/sim/testfit/testfit.h"
+#include "rt/require.h"
 #include "systems/venue/people/people/tests/people_model.h"
 
 static void push_known(model_output *output, uint64_t conn, uint32_t person, const model_span *email) {
     caller_known known = {.conn = conn, .person = person, .email_bytes = testfit_u16(email->bytes)};
-    (void)people_model_push(output, PEOPLE_CALLER_KNOWN, &known, sizeof known);
+    rigor_require(people_model_push(output, PEOPLE_CALLER_KNOWN, &known, sizeof known) != NULL);
     model_append(output, email);
 }
 
 static void push_refused(model_output *output, uint64_t conn, const model_span *email, uint8_t reason) {
     caller_refused refused = {.conn = conn, .email_bytes = testfit_u16(email->bytes), .reason = reason};
-    (void)people_model_push(output, PEOPLE_CALLER_REFUSED, &refused, sizeof refused);
+    rigor_require(people_model_push(output, PEOPLE_CALLER_REFUSED, &refused, sizeof refused) != NULL);
     model_append(output, email);
 }
 
@@ -44,7 +45,7 @@ static void add_caller(const model_case *input, uint64_t conn, model_output *out
     people_added added = {.person = person, .email_bytes = testfit_u16(input->first.bytes)};
     model_span shown = input->second;
     if (reason != 0) {
-        (void)people_model_push(output, PEOPLE_REJECTED, &rejected, sizeof rejected);
+        rigor_require(people_model_push(output, PEOPLE_REJECTED, &rejected, sizeof rejected) != NULL);
         push_refused(output, conn, &input->first, CALLER_NOT_ADDED);
         return;
     }
@@ -53,7 +54,7 @@ static void add_caller(const model_case *input, uint64_t conn, model_output *out
         memcpy(shown.text, input->first.text, shown.bytes);
     }
     added.name_bytes = testfit_u16(shown.bytes);
-    (void)people_model_push(output, PEOPLE_ADDED, &added, sizeof added);
+    rigor_require(people_model_push(output, PEOPLE_ADDED, &added, sizeof added) != NULL);
     model_append(output, &shown);
     model_append(output, &input->first);
     push_known(output, conn, person, &input->first);
@@ -99,7 +100,7 @@ void model_email_set(const model_case *input, model_output *output) {
         push_known(output, 0, input->person, &input->second);
         return;
     }
-    (void)people_model_push(output, PEOPLE_CALLER_GONE, &gone, sizeof gone);
+    rigor_require(people_model_push(output, PEOPLE_CALLER_GONE, &gone, sizeof gone) != NULL);
 }
 
 void model_resend(const model_case *input, uint32_t from, model_output *output) {
@@ -113,5 +114,5 @@ void model_resend(const model_case *input, uint32_t from, model_output *output) 
             push_known(output, 0, index + 1u, &email);
         }
     }
-    (void)people_model_push(output, PEOPLE_SEED_NEXT, &next, sizeof next);
+    rigor_require(people_model_push(output, PEOPLE_SEED_NEXT, &next, sizeof next) != NULL);
 }

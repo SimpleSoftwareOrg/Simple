@@ -1,6 +1,7 @@
 [module."//lib/drv/rootswap:rootswap"]
 callbacks = [
     "ports_clock_ops_t.now_ms",
+    "root_exchanger.exchange",
     "rootswap_port.begins",
     "rootswap_port.begun",
     "rootswap_port.ended",

@@ -44,15 +44,13 @@ static const char *feedback_view_edited_fields(uint8_t edits) {
 
 void feedback_view_fill_edited(rows *builder, const void *subject) {
     const feedback_view_subject *view_subject = subject;
-    uint8_t edits = 0;
     feedback_view_head(builder, "Edited ", view_subject->answered->request);
     if (view_subject->answered->missing != 0) {
         feedback_view_finish(builder, view_subject, ", but the new text was not fully stored; call edit_request again with the same text.\n");
         return;
     }
-    (void)feedback_view_edit_bits(view_subject, &edits);
     rows_literal(builder, " (");
-    rows_literal(builder, feedback_view_edited_fields(edits));
+    rows_literal(builder, feedback_view_edited_fields(feedback_view_edit_bits(view_subject)));
     feedback_view_finish(builder, view_subject, ").\n");
 }
 
@@ -74,15 +72,11 @@ void feedback_view_fill_moved(rows *builder, const void *subject) {
     feedback_view_finish(builder, view_subject, ".\n");
 }
 
-bool feedback_view_edit_bits(const feedback_view_subject *subject, uint8_t *edits) {
+uint8_t feedback_view_edit_bits(const feedback_view_subject *subject) {
     const requests_change *changes[1];
-    requests_page page = {.skip = 0, .room = 0, .total = 0};
-    size_t total;
-    (void)requests_changes(subject->book, subject->answered->request, changes, &page);
-    total = page.total;
-    if (total == 0) return false;
-    page = (requests_page){.skip = total - 1, .room = 1, .total = 0};
-    if (requests_changes(subject->book, subject->answered->request, changes, &page) != 1) return false;
-    *edits = changes[0]->edits;
-    return changes[0]->edits != 0;
+    size_t total = requests_change_count(subject->book, subject->answered->request);
+    requests_page page = {.skip = 0, .room = 1, .total = 0};
+    if (total == 0) return 0;
+    page.skip = total - 1;
+    return requests_changes(subject->book, subject->answered->request, changes, &page) == 1 ? changes[0]->edits : 0;
 }

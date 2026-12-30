@@ -26,7 +26,7 @@ void people_on_added(const ev_view *view, const ev_head *head, const people_adde
     if (people == NULL || !people_texts_fit(event->name_bytes, event->email_bytes)) return;
     if (!people_split(view, event->name_bytes, event->email_bytes, &texts)) return;
     if (!people_placeable(people, event->person)) return;
-    if (people_wins(people, event->person, texts.second)) (void)people_known(out, 0, event->person, texts.second);
+    if (people_wins(people, event->person, texts.second)) people_known(out, 0, event->person, texts.second);
 }
 
 void people_on_email_set(const ev_view *view, const ev_head *head, const people_email_set *event, ev_out *out) {
@@ -36,14 +36,14 @@ void people_on_email_set(const ev_view *view, const ev_head *head, const people_
     if (people == NULL || !venue_people_exists(people, event->person)) return;
     if (!people_texts_fit(0, event->email_bytes) || !people_split(view, 0, event->email_bytes, &texts)) return;
     if (venue_people_active(people, event->person) && people_wins(people, event->person, texts.second)) {
-        (void)people_known(out, 0, event->person, texts.second);
+        people_known(out, 0, event->person, texts.second);
         return;
     }
-    (void)people_gone(out, event->person);
+    people_gone(out, event->person);
 }
 
 void people_on_removed(const ev_view *view, const ev_head *head, const people_removed *event, ev_out *out) {
     (void)view;
     (void)head;
-    if (event->person != 0u) (void)people_gone(out, event->person);
+    if (event->person != 0u) people_gone(out, event->person);
 }

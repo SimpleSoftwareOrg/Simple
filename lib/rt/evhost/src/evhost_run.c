@@ -123,7 +123,8 @@ static evhost_rc fill_pass(evhost_group *group) {
         evhost_rc result = take_turn(group, system, &took);
         if (result != EVHOST_OK) return result;
         if (took) host->last_system = system;
-        idle = took ? 0 : (uint16_t)(idle + 1u);
+        if (took) idle = 0;
+        else idle++;
         system = (system + 1u) % count;
     }
     return EVHOST_OK;

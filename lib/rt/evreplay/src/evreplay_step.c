@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/rt/evreplay/src/evreplay_internal.h"
 
 static evstep_engine engine_of(evreplay *replay) {
@@ -60,7 +61,7 @@ evreplay_rc evreplay_start(evreplay *replay, const rawfile_record *record) {
     if (record->offset < record->group || record->offset - record->group > replay->area_cap) {
         return evreplay_fail(replay, EVREPLAY_CORRUPT, record);
     }
-    area.used = (uint32_t)(record->offset - record->group);
+    area.used = core_at_most_u32(record->offset - record->group, replay->area_cap);
     evreplay_watch_step(replay);
     ran = evstep_run(&engine, &input, &area, &result);
     if (ran != EVSTEP_DONE && ran != EVSTEP_REFUSED) return refused_to_run(replay, record, ran);

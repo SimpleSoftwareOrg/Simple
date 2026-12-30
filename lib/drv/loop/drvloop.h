@@ -73,8 +73,8 @@ void drvloop_shut(drvloop *loop, bool shut);
 void drvloop_hurry(drvloop *loop, bool hurry);
 void drvloop_indoors(drvloop *loop, bool indoors);
 __attribute__((warn_unused_result)) bool drvloop_is_busy(const drvloop *loop);
-__attribute__((warn_unused_result)) bool drvloop_calm(const drvloop *loop, drv_patience patience);
-void drvloop_let_go(drvloop *loop, drv_patience patience);
+__attribute__((warn_unused_result)) bool drvloop_calm(const drvloop *loop);
+void drvloop_let_go(drvloop *loop);
 __attribute__((warn_unused_result)) bool drvloop_rests(const drvloop *loop);
 
 #endif

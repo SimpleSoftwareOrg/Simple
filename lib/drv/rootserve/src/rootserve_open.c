@@ -91,10 +91,9 @@ static void say_newer(const root_crew *crew) {
 
 static evhost_rc opened(root_memory *memory) {
     evhost_rc result = evhost_open(&memory->host, &memory->hosting, &memory->report);
-    bool from_the_start = result == EVHOST_PLACE && memory->hosting.resume != NULL;
     memory->hosting.resume = NULL;
     memory->resume = NULL;
-    return from_the_start ? evhost_open(&memory->host, &memory->hosting, &memory->report) : result;
+    return result;
 }
 
 int32_t root_events_open(const root_crew *crew) {

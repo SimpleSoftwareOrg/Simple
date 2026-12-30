@@ -91,7 +91,36 @@ static void t_a_passing_reader_writes_no_text(ctest_t *test) {
     CHECK_EQ_STR(test, kit_text(), "b");
 }
 
+typedef core_str_t (*text_or_reader)(args_reader *reader, const args_field *field, core_str_t other);
+
+static const text_or_reader or_readers[] = {argtext_printable_or, argtext_bytes_or, argtext_feedback_line_or,
+                                            argtext_feedback_lines_or};
+enum { OR_READERS = sizeof or_readers / sizeof or_readers[0] };
+
+static void t_or_gives_the_text_or_the_other_one(ctest_t *test) {
+    static const args_field absent = {.name = "none", .wrong = "w", .bad = "b", .high = 100};
+    core_str_t other = core_str_from_cstr("other");
+    for (size_t index = 0; index < OR_READERS; index++) {
+        args_reader *reader = argtext_kit_open(passing_json);
+        CHECK(test, core_str_eq(or_readers[index](reader, &any_field, other), core_str_from_cstr("7")));
+        CHECK(test, core_str_eq(or_readers[index](reader, &absent, other), other));
+        CHECK(test, !args_failing(reader));
+    }
+}
+
+static void t_or_leaves_the_refusal_in_the_reader(ctest_t *test) {
+    core_str_t other = core_str_from_cstr("other");
+    for (size_t index = 0; index < OR_READERS; index++) {
+        args_reader *reader = argtext_kit_open("{\"v\":5}");
+        CHECK(test, core_str_eq(or_readers[index](reader, &any_field, other), other));
+        CHECK(test, args_failing(reader));
+        CHECK_EQ_STR(test, kit_text(), "w");
+    }
+}
+
 CTEST_SUITE("argtext_order",
+            {"or_gives_the_text_or_the_other_one", t_or_gives_the_text_or_the_other_one},
+            {"or_leaves_the_refusal_in_the_reader", t_or_leaves_the_refusal_in_the_reader},
             {"every_reader_does_nothing_once_the_reader_failed", t_every_reader_does_nothing_once_the_reader_failed},
             {"text_readers_fail_without_text_for_a_missing_pointer",
              t_text_readers_fail_without_text_for_a_missing_pointer},

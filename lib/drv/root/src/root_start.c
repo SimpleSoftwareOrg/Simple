@@ -7,6 +7,7 @@
 #include "lib/drv/rootpages/rootpages.h"
 #include "lib/drv/rootstore/rootstore.h"
 #include "lib/drv/roottimes/roottimes.h"
+#include "lib/drv/rootwatch/rootwatch.h"
 #include "lib/mod/hooks/catalog/hooks_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 
@@ -129,24 +130,43 @@ static int32_t take_drivers(root_job *job) {
     return code;
 }
 
+static void keep_front(root_job *job) {
+    root_access *access = &job->memory->access;
+    access->front = job->config->front;
+    access->keys_selector = job->config->keys_selector;
+    access->endpoints_selector = job->config->endpoints_selector;
+    access->pace_selector = job->config->pace_selector;
+    access->kept = job->config->kept;
+    job->memory->identifiers = job->config->identifiers;
+    job->memory->identifier_count = job->config->identifier_count;
+    job->memory->media.page = job->config->media_page;
+    job->memory->media.script = job->config->media_script;
+    job->memory->media.fate = job->config->media_fate;
+    job->memory->media.source = job->config->exports;
+}
+
+static int32_t clock_fits(root_job *job) {
+    const root_crew crew = root_crew_of(job);
+    uint16_t system = 0;
+    uint16_t kind = 0;
+    return root_clock_misfit(&job->memory->wiring, &system, &kind) ? binding_misfit(&crew, system, kind) : ROOT_GOING;
+}
+
 int32_t root_wire(root_job *job) {
     const ev_application *application = job->config->host->application;
     const ev_system *front = application->systems[job->config->front];
     root_crew crew = root_crew_of(job);
-    uint16_t system = 0;
-    uint16_t kind = 0;
     int32_t code;
     if (!root_drivers_sound(job->config->drivers, job->config->driver_count)) return config_invalid(&crew);
-    code = take_drivers(job);
+    code = root_watch_fits(&crew, job->config->watch);
+    if (code == ROOT_GOING) code = take_drivers(job);
     if (code != ROOT_GOING) return code;
     if (!root_wire_front(&job->memory->wiring, front, job->config->front)) {
         return root_fail_on(&crew, "the front system lacks an http input: ", core_str_from_cstr(front->name));
     }
     code = wire_bindings(job, application);
-    if (code == ROOT_GOING && root_clock_misfit(&job->memory->wiring, &system, &kind)) {
-        return binding_misfit(&crew, system, kind);
-    }
-    return code;
+    keep_front(job);
+    return code == ROOT_GOING ? clock_fits(job) : code;
 }
 
 int32_t root_outlets_bound(root_job *job) {
@@ -166,26 +186,17 @@ int32_t root_outlets_bound(root_job *job) {
     return ROOT_EXIT_FAILED;
 }
 
-static void keep_front(root_job *job) {
-    root_access *access = &job->memory->access;
-    access->front = job->config->front;
-    access->keys_selector = job->config->keys_selector;
-    access->endpoints_selector = job->config->endpoints_selector;
-    access->pace_selector = job->config->pace_selector;
-    access->kept = job->config->kept;
-    job->memory->identifiers = job->config->identifiers;
-    job->memory->identifier_count = job->config->identifier_count;
-    job->memory->media.page = job->config->media_page;
-    job->memory->media.script = job->config->media_script;
-    job->memory->media.fate = job->config->media_fate;
-    job->memory->media.source = job->config->exports;
+static int32_t wired_to_the_end(root_job *job) {
+    root_crew crew = root_crew_of(job);
+    const int32_t code = root_outlets_bound(job);
+    return code == ROOT_GOING ? root_watch_stands(&crew) : code;
 }
 
 static void prepare(root_job *job) {
     const root_crew crew = root_crew_of(job);
     root_times_start(&crew, job->config->request_times);
+    root_watch_begin(&crew, job->config->watch);
     root_hosting_prepare(&crew, job->config->host);
-    keep_front(job);
 }
 
 int32_t root_start_drivers(root_job *job) {
@@ -197,7 +208,7 @@ int32_t root_start_drivers(root_job *job) {
     code = root_drivers_init(&crew);
     if (code == ROOT_GOING) code = root_events_open(&crew);
     if (code == ROOT_GOING) root_kept_mend(&crew);
-    if (code == ROOT_GOING) code = root_outlets_bound(job);
+    if (code == ROOT_GOING) code = wired_to_the_end(job);
     if (code == ROOT_GOING) code = root_settle(&crew, job->config->issuer_kind);
     if (code == ROOT_GOING) root_keys_clear(&crew);
     if (code == ROOT_GOING) root_pages_open(&crew);
@@ -206,7 +217,7 @@ int32_t root_start_drivers(root_job *job) {
 
 int32_t root_start(root_job *job) {
     root_crew crew = root_crew_of(job);
-    int code = root_wire(job);
+    int32_t code = root_wire(job);
     if (code == ROOT_GOING) code = root_places_open(&crew);
     if (code != ROOT_GOING) return code;
     return root_start_drivers(job);

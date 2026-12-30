@@ -1,4 +1,6 @@
 #include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
 
 #include "ctest/ctest.h"
 #include "lib/drv/root/tests/fixture.h"
@@ -165,46 +167,20 @@ static void t_a_look_into_the_past_is_left_to_a_start(ctest_t *test) {
     CHECK_EQ_I64(test, swap_kit_turns(SOME_TURNS), ROOT_GOING);
 }
 
-static drv_patience holds;
-static drv_patience let_go_at;
-
-static bool holds_on(const void *self, drv_patience patience) {
-    (void)self;
-    return holds <= patience;
-}
-
-static void is_let_go(void *self, drv_patience patience) {
-    (void)self;
-    let_go_at = patience;
-    holds = DRV_WAITS;
-}
-
-static uint64_t waits_for(drv_patience kind) {
-    drv *driver = &rootswap_one.running.memory->loop.drivers[0];
-    const uint64_t ordered = rootswap_now(&rootswap_one);
-    holds = kind;
-    let_go_at = DRV_WAITS;
-    driver->calm = holds_on;
-    driver->let_go = is_let_go;
-    while (swap_kit.ends == 0 && rootswap_now(&rootswap_one) - ordered < ROOTSWAP_GIVE_UP_MS) {
-        simclock_advance(&fx_clock, SLOW_MS);
-        if (swap_kit_turns(1) != ROOT_GOING) return 0;
+static uint64_t waited_ms(void) {
+    static const char BEFORE[] = "exchanged; requests waited ";
+    for (uint32_t index = 0; index < fx_line_count(); index++) {
+        const char *found = strstr(fx_line_at(index)->text, BEFORE);
+        if (found != NULL) return strtoull(found + sizeof BEFORE - 1u, NULL, 10);
     }
-    return swap_kit.begun_ms - ordered;
+    return 0;
 }
 
-static bool ends_after(drv_patience kind, uint64_t limit) {
-    uint64_t waited;
-    root_fx_reset();
-    if (!serves()) return false;
-    waited = waits_for(kind);
-    return swap_kit.end == ROOTSWAP_SWITCHED && let_go_at == kind && waited >= limit && waited < limit + SOME_TURNS * SLOW_MS;
-}
-
-static void t_the_wait_for_others_ends(ctest_t *test) {
-    CHECK(test, ends_after(DRV_WAITS_FOR_NO_REQUEST, ROOTSWAP_REQUESTS_MS));
-    CHECK(test, ends_after(DRV_WAITS_FOR_NO_ANSWER, ROOTSWAP_ANSWERS_MS));
-    CHECK(test, ends_after(DRV_WAITS_FOR_NO_UPLOAD, ROOTSWAP_UPLOADS_MS));
+static bool now_it_answers(void) {
+    for (uint32_t turn = 0; rootswap_one.step != ROOTSWAP_ANSWERING && turn < SWAP_KIT_TURNS; turn++) {
+        if (swap_kit_turns(1) != ROOT_GOING) return false;
+    }
+    return rootswap_one.step == ROOTSWAP_ANSWERING;
 }
 
 static https_outcome slow_exchange(void *context, const root_asked *asked) {
@@ -215,13 +191,80 @@ static https_outcome slow_exchange(void *context, const root_asked *asked) {
 static void t_a_slow_turn_after_the_exchange_is_told(ctest_t *test) {
     root_fx_reset();
     fx_requests = 1;
-    CHECK(test, serves());
-    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
+    CHECK(test, serves() && now_it_answers());
     CHECK(test, swap_kit.end == ROOTSWAP_SWITCHED && fx_said_count("slow turn: https") == 0);
     quick = rootswap_one.running.memory->counter.inner;
     rootswap_one.running.memory->counter.inner.exchange = slow_exchange;
     CHECK_EQ_I64(test, swap_kit_turns(SOME_TURNS), ROOT_GOING);
     CHECK_EQ_U64(test, fx_said_count("slow turn: https"), 1);
+}
+
+static void t_a_call_before_the_first_answer_is_in_the_time_requests_waited(ctest_t *test) {
+    root_fx_reset();
+    fx_requests = 1;
+    CHECK(test, serves() && now_it_answers());
+    CHECK_EQ_U64(test, fx_said_count("exchanged; requests waited "), 0);
+    quick = rootswap_one.running.memory->counter.inner;
+    rootswap_one.running.memory->counter.inner.exchange = slow_exchange;
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
+    CHECK(test, waited_ms() >= SLOW_MS && waited_ms() < 2 * SLOW_MS);
+    CHECK_EQ_I64(test, swap_kit_turns(SOME_TURNS), ROOT_GOING);
+    CHECK_EQ_U64(test, fx_said_count("exchanged; requests waited "), 1);
+}
+
+static drvloop *busy_loop;
+
+static bool is_busy_until_shut(const void *self) {
+    (void)self;
+    return !busy_loop->shut;
+}
+
+static void t_a_busy_program_is_exchanged_10_s_after_the_order(ctest_t *test) {
+    uint64_t ordered;
+    root_fx_reset();
+    CHECK(test, serves());
+    busy_loop = &rootswap_one.running.memory->loop;
+    busy_loop->drivers[0].busy = is_busy_until_shut;
+    ordered = rootswap_now(&rootswap_one);
+    while (swap_kit.begins == 0 && rootswap_now(&rootswap_one) < ordered + 2 * ROOTSWAP_REQUESTS_MS) {
+        simclock_advance(&fx_clock, SLOW_MS);
+        CHECK_EQ_I64(test, swap_kit_turns(1), ROOT_GOING);
+    }
+    CHECK(test, swap_kit.begun_ms - ordered >= ROOTSWAP_REQUESTS_MS && swap_kit.begun_ms - ordered < ROOTSWAP_REQUESTS_MS + SOME_TURNS * SLOW_MS);
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
+    CHECK(test, swap_kit.end == ROOTSWAP_SWITCHED && swap_kit_running() == 1);
+}
+
+static bool half_is_open;
+
+static bool is_calm_without_half(const void *self) {
+    (void)self;
+    return !half_is_open;
+}
+
+static void half_is_closed(void *self) {
+    (void)self;
+    half_is_open = false;
+}
+
+static void t_half_a_request_is_waited_for_10_s_and_then_closed(ctest_t *test) {
+    drv *driver;
+    uint64_t ordered;
+    root_fx_reset();
+    CHECK(test, serves());
+    half_is_open = true;
+    driver = &rootswap_one.running.memory->loop.drivers[0];
+    driver->calm = is_calm_without_half;
+    driver->let_go = half_is_closed;
+    ordered = rootswap_now(&rootswap_one);
+    while (half_is_open && rootswap_now(&rootswap_one) < ordered + 2 * ROOTSWAP_REQUESTS_MS) {
+        CHECK(test, swap_kit.begins == 0);
+        simclock_advance(&fx_clock, SLOW_MS);
+        CHECK_EQ_I64(test, swap_kit_turns(1), ROOT_GOING);
+    }
+    CHECK(test, rootswap_now(&rootswap_one) - ordered >= ROOTSWAP_REQUESTS_MS);
+    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
+    CHECK(test, swap_kit.end == ROOTSWAP_SWITCHED && swap_kit_running() == 1);
 }
 
 static void t_a_start_is_counted_once_and_with_the_lock(ctest_t *test) {
@@ -261,8 +304,10 @@ CTEST_SUITE("rootswap",
             {"a_write_behind_the_place_is_refused_and_seen", t_a_write_behind_the_place_is_refused_and_seen},
             {"a_new_one_without_its_tool_rows_gives_way", t_a_new_one_without_its_tool_rows_gives_way},
             {"a_look_into_the_past_is_left_to_a_start", t_a_look_into_the_past_is_left_to_a_start},
-            {"the_wait_for_others_ends", t_the_wait_for_others_ends},
+            {"half_a_request_is_waited_for_10_s_and_then_closed", t_half_a_request_is_waited_for_10_s_and_then_closed},
             {"a_slow_turn_after_the_exchange_is_told", t_a_slow_turn_after_the_exchange_is_told},
+            {"a_call_before_the_first_answer_is_in_the_time_requests_waited", t_a_call_before_the_first_answer_is_in_the_time_requests_waited},
+            {"a_busy_program_is_exchanged_10_s_after_the_order", t_a_busy_program_is_exchanged_10_s_after_the_order},
             {"a_start_is_counted_once_and_with_the_lock", t_a_start_is_counted_once_and_with_the_lock},
             {"a_start_that_finds_another_server_is_not_counted", t_a_start_that_finds_another_server_is_not_counted},
             {"a_stop_is_told_once", t_a_stop_is_told_once})

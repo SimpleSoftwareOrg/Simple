@@ -244,10 +244,15 @@ static void t_desk_ctl_bad_file_changes_nothing_and_shows_status(ctest_t *test) 
     CHECK(test, desk_ctl_test_has_bad_cfg_status());
 }
 
+static bool desk_ctl_test_load_refused(const char *want) {
+    uint64_t before = ctl_kit.ctl.settings_errors;
+    desk_ctl_settings_load(&ctl_kit.app, &ctl_kit.ctl, true);
+    return ctl_kit.ctl.settings_errors == before + 1u && strcmp(ctl_kit.ctl.settings_error_reason, want) == 0;
+}
+
 static bool desk_ctl_test_refuse_case(desk_ctl_stat_rc st_rc, uint32_t uid, uint32_t mode, const char *want) {
     desk_ctl_test_set_stat("/etc/desk/desk.cfg", st_rc, uid, mode);
-    if (desk_ctl_settings_load(&ctl_kit.app, &ctl_kit.ctl, true)) return false;
-    return strcmp(ctl_kit.ctl.settings_error_reason, want) == 0;
+    return desk_ctl_test_load_refused(want);
 }
 
 static bool desk_ctl_test_spool_empty(void) {
@@ -266,8 +271,7 @@ static bool desk_ctl_test_bad_modes_and_hash(const char *rb_hex) {
            desk_ctl_test_refuse_case(DESK_CTL_STAT_REGULAR, DESK_KIT_LOCK_UID, 0646u, "settings_writable_by_others") &&
            desk_ctl_test_refuse_case(DESK_CTL_STAT_SYMLINK, DESK_KIT_LOCK_UID, 0600u, "settings_symlink") &&
            desk_ctl_test_write_full_files(bad_hex, rb_hex, "site_hours 1 540 1020", "verify_timeout 9") &&
-           !desk_ctl_settings_load(&ctl_kit.app, &ctl_kit.ctl, true) &&
-           strcmp(ctl_kit.ctl.settings_error_reason, "playbook_hash_mismatch") == 0;
+           desk_ctl_test_load_refused("playbook_hash_mismatch");
 }
 
 static bool desk_ctl_test_bad_owner_mode_hash(void) {

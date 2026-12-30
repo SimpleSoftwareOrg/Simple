@@ -26,21 +26,21 @@ uint8_t icash_parse_menu_slice(menu_run *run, core_str_t body) {
     return MENU_SLICE_MALFORMED;
 }
 
-bool icash_parse_menu_emit_verdict(ev_out *out, const outcall_result *base, const menu_verdict *verdict, uint32_t call) {
+void icash_parse_menu_emit_verdict(ev_out *out, const outcall_result *base, const menu_verdict *verdict, uint32_t call) {
     outcall_result result = *base;
     if (verdict->refusal != 0) {
         icash_refusal_text text;
         memset(&text, 0, sizeof text);
         text.call = call;
         memcpy(text.reason, verdict->reason, sizeof text.reason);
-        if (!icash_parse_menu_emit_refusal_text(out, &text)) return false;
+        if (!icash_parse_menu_emit_refusal_text(out, &text)) return;
     }
     result.outcome = verdict->outcome;
     memcpy(result.done_arg, &verdict->done, sizeof result.done_arg);
-    return icash_parse_menu_put_result(out, &result);
+    icash_parse_menu_put_result(out, &result);
 }
 
-static bool emit_next(ev_out *out, const icash_parse_menu_walk *walk, const menu_run *run) {
+static void emit_next(ev_out *out, const icash_parse_menu_walk *walk, const menu_run *run) {
     icash_parse_next next;
     memset(&next, 0, sizeof next);
     next.go_seq = walk->go_seq;
@@ -51,10 +51,10 @@ static bool emit_next(ev_out *out, const icash_parse_menu_walk *walk, const menu
     memcpy(next.hash, walk->hash, sizeof next.hash);
     memcpy(next.arg, walk->arg, sizeof next.arg);
     memcpy(next.done, &run->done, sizeof next.done);
-    return icash_parse_menu_put_next(out, &next);
+    icash_parse_menu_put_next(out, &next);
 }
 
-static bool emit_data(ev_out *out, const outcall_result *base, const menu_run *run) {
+static void emit_data(ev_out *out, const outcall_result *base, const menu_run *run) {
     outcall_result result = *base;
     icash_done done = run->done;
     done.answer = ICASH_ANSWER_DATA;
@@ -62,17 +62,23 @@ static bool emit_data(ev_out *out, const outcall_result *base, const menu_run *r
     result.commands = run->commands;
     result.outcome = OUTCALL_OUTCOME_OK;
     memcpy(result.done_arg, &done, sizeof result.done_arg);
-    return icash_parse_menu_put_result(out, &result);
+    icash_parse_menu_put_result(out, &result);
 }
 
-bool icash_parse_menu_conclude(ev_out *out, const icash_parse_menu_walk *walk, const outcall_result *base,
+void icash_parse_menu_conclude(ev_out *out, const icash_parse_menu_walk *walk, const outcall_result *base,
                                const menu_run *run) {
     menu_verdict verdict;
     uint8_t ended = run->ended;
     bool last_slice = walk->slices >= ICASH_PARSE_MENU_SLICES_MAX - 1u;
     if (ended == MENU_SLICE_MORE && (walk->open == 0 || last_slice)) ended = MENU_SLICE_MALFORMED;
-    if (ended == MENU_SLICE_MORE) return emit_next(out, walk, run);
-    if (ended == MENU_SLICE_DONE) return emit_data(out, base, run);
+    if (ended == MENU_SLICE_MORE) {
+        emit_next(out, walk, run);
+        return;
+    }
+    if (ended == MENU_SLICE_DONE) {
+        emit_data(out, base, run);
+        return;
+    }
     icash_parse_menu_verdict_of(ICASH_ANSWER_MALFORMED, OUTCALL_OUTCOME_BAD_ANSWER, &verdict);
-    return icash_parse_menu_emit_verdict(out, base, &verdict, walk->call);
+    icash_parse_menu_emit_verdict(out, base, &verdict, walk->call);
 }

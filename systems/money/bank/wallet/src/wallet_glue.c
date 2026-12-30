@@ -139,12 +139,11 @@ void wallet_emit_balance_set(ev_out *out, const bank_wallet_balance *event) {
     ev_commit(out);
 }
 
-bool wallet_emit_beneficiary_set(ev_out *out, const bank_wallet_beneficiary *event) {
+void wallet_emit_beneficiary_set(ev_out *out, const bank_wallet_beneficiary *event) {
     unsigned char *payload = ev_reserve(out, BANK_WALLET_BENEFICIARY_SET, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 void wallet_emit_beneficiary_named(ev_out *out, const bank_wallet_name *event) {
@@ -161,10 +160,9 @@ void wallet_emit_txn_set(ev_out *out, const bank_wallet_txn *event) {
     ev_commit(out);
 }
 
-bool wallet_emit_rejected(ev_out *out, const bank_wallet_rejected *event) {
+void wallet_emit_rejected(ev_out *out, const bank_wallet_rejected *event) {
     unsigned char *payload = ev_reserve(out, BANK_WALLET_REJECTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # .github/ci/deploy-fetch.sh DIR: the release of main's newest push run of ci.yml that has one, into DIR (clubd, clubd.sha256,
-# clubd.sigstore.json, the provenance bundle for main); prints COMMIT=<its commit> for $GITHUB_ENV. A run has one when its job `promote`
+# clubd.sigstore.json, the provenance bundle for main; and DIR/app, when the run has club-app-main); prints COMMIT=<its commit> for $GITHUB_ENV. A run has one when its job `promote`
 # took the merge queue's clubd (artifact `clubd-main`) or, failing that, when it built clubd itself and its `ci green` and `reproducible`
 # succeeded (artifact `clubd`). GH_TOKEN with actions: read. Fails when no such run is found among the newest 30.
 set -euo pipefail
@@ -16,6 +16,7 @@ while read -r id sha; do
     gh run download "$id" -R "$repo" -n clubd -D "$dir" > /dev/null 2>&1 || continue
   fi
   [ -s "$dir/clubd.sigstore.json" ] || continue
+  gh run download "$id" -R "$repo" -n club-app-main -D "$dir/app" > /dev/null 2>&1 || rm -rf "${dir:?}/app"
   echo "deploy-fetch: run $id, commit $sha, $(cat "$dir/clubd.sha256")" >&2
   echo "COMMIT=$sha"
   exit 0

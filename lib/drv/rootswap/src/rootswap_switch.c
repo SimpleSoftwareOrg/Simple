@@ -21,35 +21,25 @@ static int32_t start_shut(rootswap *swap, evhost_beside *resume) {
     return root_start_drivers(&swap->running);
 }
 
-static void note_switch(const rootswap *swap, bool came_back) {
-    const root_crew crew = root_crew_of(&swap->running);
-    const root_times_switch how = {.before = &swap->other.memory->hosting, .waited_ms = rootswap_now(swap) - swap->shut_ms, .came_back = came_back};
-    root_times_switched(&crew, &how);
+void rootswap_let_in(rootswap *swap) {
+    root_memory *memory = swap->running.memory;
+    memory->shut = false;
+    drvloop_shut(&memory->loop, false);
+    drvloop_indoors(&memory->loop, false);
+    drvloop_hurry(&memory->loop, true);
+    swap->turns_open = 0;
+    swap->until_ms = rootswap_now(swap) + ROOTSWAP_ANSWER_MS;
+    swap->step = ROOTSWAP_ANSWERING;
 }
 
-static void put_waited(const rootswap *swap, core_buf_t *line) {
-    root_line_put(line, "; requests waited ");
-    core_buf_put_u64(line, rootswap_now(swap) - swap->shut_ms);
-    root_line_put(line, " ms");
-}
-
-static void say_back(const rootswap *swap) {
-    const root_crew crew = root_crew_of(&swap->running);
-    core_buf_t line;
-    root_line_open(&crew, &line);
-    root_line_put(&line, "back to the application before");
-    put_waited(swap, &line);
-    root_line_say(&crew, &line, true);
-}
-
-static void open_requests(rootswap *swap) {
+static void take_over(rootswap *swap, const rootswap_ended *how) {
     root_memory *memory = swap->running.memory;
     const root_crew crew = root_crew_of(&swap->running);
     sock_take_over(&memory->sockets, &swap->parked);
     root_ports_take(&crew, &swap->ports);
-    memory->shut = false;
-    drvloop_shut(&memory->loop, false);
-    drvloop_indoors(&memory->loop, false);
+    swap->before = swap->other.memory->hosting;
+    swap->came_back = how->end == ROOTSWAP_BACK;
+    rootswap_forget(swap, *how);
 }
 
 static const char STRANGER[] = "what stands behind the place of the exchange is not from the new application; nothing is cut and nothing is served: ";
@@ -92,10 +82,10 @@ int32_t rootswap_back(rootswap *swap, bool wanted) {
     code = rootswap_put_back(swap, &how);
     if (code == ROOT_GOING) code = start_shut(swap, NULL);
     if (code != ROOT_GOING) return code;
-    open_requests(swap);
-    say_back(swap);
-    note_switch(swap, true);
-    rootswap_forget(swap, how);
+    take_over(swap, &how);
+    swap->until_ms = rootswap_now(swap) + ROOTSWAP_READY_MS;
+    swap->step = ROOTSWAP_RETURNING;
+    if (!rootswap_signin_misses(swap)) rootswap_let_in(swap);
     return ROOT_GOING;
 }
 
@@ -105,7 +95,7 @@ static int32_t wait_for_ready(rootswap *swap) {
     swap->step = ROOTSWAP_OPENING;
     swap->rows_waited = root_rows_missing(swap->running.memory);
     root_ready_begin(&crew);
-    return swap->rows_waited == 0 ? rootswap_open(swap) : ROOT_GOING;
+    return swap->rows_waited == 0 && !rootswap_signin_misses(swap) ? rootswap_open(swap) : ROOT_GOING;
 }
 
 static bool hold_place(rootswap *swap) {
@@ -125,6 +115,7 @@ static int32_t open_new(rootswap *swap) {
     int32_t code;
     memcpy(&swap->parked, &left->sockets, sizeof swap->parked);
     swap->ports = root_ports_left(left);
+    swap->signin.is_due = true;
     swap->other.memory->guard = left->guard;
     evhost_close(&left->host);
     rootswap_turn_round(swap);
@@ -146,17 +137,6 @@ int32_t rootswap_switch(rootswap *swap) {
     return code == ROOT_EXIT_OK ? code : rootswap_back(swap, false);
 }
 
-static void say_exchanged(const rootswap *swap) {
-    root_crew crew = root_crew_of(&swap->running);
-    core_buf_t line;
-    root_line_open(&crew, &line);
-    root_line_put(&line, "exchanged");
-    put_waited(swap, &line);
-    root_line_put(&line, ", tool rows waited for ");
-    core_buf_put_u64(&line, swap->rows_waited);
-    root_line_say(&crew, &line, false);
-}
-
 int32_t rootswap_open(rootswap *swap) {
     const rootswap_port *port = &swap->port;
     const rootswap_ended how = {.end = ROOTSWAP_SWITCHED, .sentence = ""};
@@ -165,9 +145,7 @@ int32_t rootswap_open(rootswap *swap) {
         rootswap_say(swap, "the answer to the order cannot be written");
         return rootswap_back(swap, false);
     }
-    open_requests(swap);
-    say_exchanged(swap);
-    note_switch(swap, false);
-    rootswap_forget(swap, how);
+    take_over(swap, &how);
+    rootswap_let_in(swap);
     return ROOT_GOING;
 }

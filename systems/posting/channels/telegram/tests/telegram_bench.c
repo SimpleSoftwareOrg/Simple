@@ -4,6 +4,7 @@
 
 #include "lib/base/core/buf.h"
 #include "lib/rt/evplan/evplan.h"
+#include "rt/require.h"
 #include "systems/posting/channels/telegram/tests/telegram_bench.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/foreign/posting_foreign.h"
@@ -127,7 +128,7 @@ void tg_bench_set_content(const posting_content_view *content) {
     if (text_len > 0) memcpy(post->text, content->text.ptr, text_len);
     if (content->image_count > 0 && content->images[0].has_url != 0) seed_photo_event(&tg_pc_state, content);
     seed_pub_slot(&tg_pc_state, content);
-    (void)posting_content_kit_approve_held(&tg_pc_state, post->post_id);
+    rigor_require(posting_content_kit_approve_held(&tg_pc_state, post->post_id));
 }
 
 bool tg_bench_open(void) {

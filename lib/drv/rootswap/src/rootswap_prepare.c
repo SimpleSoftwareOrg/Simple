@@ -78,8 +78,8 @@ void rootswap_refuse(rootswap *swap, bool wanted) {
     give_way(swap, (rootswap_ended){.end = ROOTSWAP_REFUSED, .wanted = wanted, .sentence = swap->heard.text});
 }
 
-void rootswap_leave_to_a_start(rootswap *swap) {
-    rootswap_say(swap, "a new system has old records to look through; it is taken at the next start of the program");
+void rootswap_leave_to_a_start(rootswap *swap, const char *sentence) {
+    rootswap_say(swap, sentence);
     give_way(swap, (rootswap_ended){.end = ROOTSWAP_AT_START, .sentence = swap->heard.text});
 }
 

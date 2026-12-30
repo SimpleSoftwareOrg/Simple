@@ -14,6 +14,7 @@ __attribute__((warn_unused_result)) uint32_t venue_calendar_find_series(const ve
 __attribute__((warn_unused_result)) bool venue_calendar_id_is_zero(const uint8_t *identity);
 __attribute__((warn_unused_result)) bool venue_calendar_has_core(const venue_calendar_entry *entry);
 void venue_calendar_count_unapplied(venue_calendar_calendar *calendar);
+__attribute__((warn_unused_result)) bool venue_calendar_comes_before(const venue_calendar_entry *left, const venue_calendar_entry *right);
 __attribute__((warn_unused_result)) size_t venue_calendar_insert_newest(const venue_calendar_entry *entry, const venue_calendar_entry **out, size_t count,
                                                                         size_t cap);
 __attribute__((warn_unused_result)) size_t venue_calendar_insert_by_start(const venue_calendar_entry *entry, const venue_calendar_entry **out, size_t count,

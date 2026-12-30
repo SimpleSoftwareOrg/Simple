@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/factory_work/run/run_screen/tests/look_kit.h"
 
 enum { OUT_BYTES = 65536, MARK_BYTES = 96, PAGES = 2 };
@@ -102,7 +103,7 @@ static bool draws(uint32_t page) {
     a2ui_view_caps_t caps = {RUN_SCREEN_COMPS, RUN_SCREEN_PROPS, RUN_SCREEN_DATA, RUN_SCREEN_TEXT};
     a2ui_view_mem_t mem = {rooms[page].comps, rooms[page].props, rooms[page].data, rooms[page].words};
     uiscreens_draw request = {.state = &look_kit_sight, .bytes = sizeof look_kit_sight, .out = &pages[page], .scratch = &scratch};
-    (void)a2ui_view_init(&pages[page], &caps, &mem);
+    testfit_sure(a2ui_view_init(&pages[page], &caps, &mem) == A2UI_VIEW_OK);
     CORE_BUF_START(&out, out_room);
     return run_screen_render(&request) == A2UI_VIEW_OK;
 }

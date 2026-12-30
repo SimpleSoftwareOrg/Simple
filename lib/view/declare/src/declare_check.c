@@ -41,7 +41,9 @@ static bool declare_held_twice(const declare_table *table, uint8_t row_kind, uin
     uint16_t count = declare_row_count(table, row_kind);
     const uint8_t keys[2] = {key, scope};
     for (uint16_t first = 0; first < count; first++) {
-        for (uint16_t second = (uint16_t)(first + 1); second < count; second++) {
+        uint16_t start = first;
+        start++;
+        for (uint16_t second = start; second < count; second++) {
             const uint16_t rows[2] = {first, second};
             if (declare_same_key(table, row_kind, rows, keys)) return true;
         }

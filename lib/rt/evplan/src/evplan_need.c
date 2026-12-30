@@ -3,6 +3,7 @@
 #include <stdint.h>
 
 #include "lib/rt/evplan/evplan.h"
+#include "lib/base/core/narrow.h"
 #include "lib/rt/evplan/src/evplan_internal.h"
 
 static bool listed(const void *list, uint16_t count, uint16_t cap) {
@@ -108,7 +109,7 @@ bool evplan_need(const ev_application *application, evplan_counts *counts) {
         kinds += kinds_of(application->systems[system]);
         refs += system_refs(application, system, &instances);
     }
-    if (kinds > UINT32_MAX || refs > UINT32_MAX) return false;
-    *counts = (evplan_counts){(uint32_t)kinds, (uint32_t)refs, (uint32_t)instances};
+    if (!core_narrow_u32(kinds, &counts->kinds) || !core_narrow_u32(refs, &counts->refs) ||
+        !core_narrow_u32(instances, &counts->instances)) return false;
     return true;
 }

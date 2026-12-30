@@ -27,6 +27,14 @@ _FIXTURE = ["tests/keyset_fixture.c", "tests/keyset_moduli.c", "tests/keyset_see
 
 _DEPS = [":keyset", ":testkit"]
 
+c_library(
+    name = "doc_kit",
+    srcs = _FIXTURE,
+    deps = _DEPS,
+    exported_deps = [":testkit"],
+    visibility = ["//lib/drv/rootswap/..."],
+)
+
 c_test(name = "keyset_doc_test", srcs = ["tests/keyset_doc_test.c"] + _FIXTURE, deps = _DEPS)
 
 c_test(name = "keyset_skip_test", srcs = ["tests/keyset_skip_test.c"] + _FIXTURE, deps = _DEPS)

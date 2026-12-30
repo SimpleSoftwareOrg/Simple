@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "rt/require.h"
 #include "systems/money/books/monthcheck/src/monthcheck_glue.h"
 #include "systems/money/books/monthcheck/tests/monthcheck_world.h"
 
@@ -138,7 +139,7 @@ void world_replay(void) {
     for (uint32_t index = 0; index < entry_count; index++) {
         ev_head head = {.len = entries[index].length, .kind = entries[index].kind, .seq = entries[index].seq,
                         .time_us = entries[index].time_us};
-        (void)fold_into(entries[index].target, &head, log_bytes + entries[index].start);
+        rigor_require(fold_into(entries[index].target, &head, log_bytes + entries[index].start));
     }
     worlds[WORLD_SECOND].next_seq = first->next_seq;
     worlds[WORLD_SECOND].opened = first->opened;

@@ -73,7 +73,5 @@ void mserve_service(mserve *driver, uint32_t index);
 __attribute__((warn_unused_result)) bool mserve_open_slot(mserve *driver, uint32_t handle);
 __attribute__((warn_unused_result)) bool mserve_is_fresh(const mserve_slot *slot);
 __attribute__((warn_unused_result)) bool mserve_rests(const void *self);
-__attribute__((warn_unused_result)) bool mserve_calm(const void *self, drv_patience patience);
-void mserve_give_way(void *self, drv_patience patience);
 
 #endif

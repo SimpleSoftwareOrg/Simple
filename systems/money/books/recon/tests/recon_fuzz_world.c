@@ -232,7 +232,10 @@ static uint32_t fill_text(char *text, uint8_t length_byte, uint8_t variant) {
     for (uint32_t position = 0; position < length; position++) text[position] = 'A' + position % ALPHABET;
     if (length > 0 && variant % 4u == 1) text[length / 2u] = '\t';
     if (length > 0 && variant % 4u == 2) text[0] = (char)0x7F;
-    if (variant % 4u == 3 && length < FUZZ_TEXT_BYTES) text[length++] = 'x';
+    if (variant % 4u == 3 && length < FUZZ_TEXT_BYTES) {
+        text[length] = 'x';
+        length++;
+    }
     return length;
 }
 

@@ -12,7 +12,7 @@ void posting_facts_put_why_missed(posting_view_buf *buf, const posting_view_fact
 
 void posting_view_append_missed(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *missed) {
     posting_view_buf_cstr(buf, "missed");
-    (void)posting_names_append_time(buf, facts, missed->due_utc, ", planned for ");
+    posting_names_append_time(buf, facts, missed->due_utc, ", planned for ");
     posting_view_buf_cstr(buf, ", not sent: ");
     posting_facts_put_why_missed(buf, facts, missed);
 }

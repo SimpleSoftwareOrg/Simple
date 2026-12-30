@@ -285,8 +285,7 @@ static void a_link_is_replaced_and_not_followed(ctest_t *test) {
 
 static void a_signal_ends_the_rest_each_time(ctest_t *test) {
     const loopworld *world = &loopsys_test_system.world;
-    CHECK(test, loopsys_test_open());
-    loopsys_catch_signals();
+    CHECK(test, loopsys_test_open() && loopsys_catch_signals());
     CHECK(test, world->ops->rest(world->context, 1));
     CHECK_EQ_I64(test, raise(SIGTERM), 0);
     CHECK_EQ_I64(test, raise(SIGTERM), 0);

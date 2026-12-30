@@ -6,7 +6,7 @@
 #include "apps/club/app/tests/club_life_before.h"
 #include "apps/club/app/tests/club_life_book.h"
 #include "apps/club/app/tests/club_order_kit.h"
-#include "systems/posting/editorial/posting_values/posting_values.h"
+#include "lib/base/core/narrow.h"
 
 enum {
     LIFE_CHANNEL = 10,
@@ -140,7 +140,7 @@ static bool life_clock(int64_t wrong_s) {
         club_sim_host.clock.wall_synced = false;
         return true;
     }
-    if (!posting_values_narrow_u16((uint64_t)(true_ms % 1000), &rest_ms)) return false;
+    if (!core_narrow_u16((uint64_t)(true_ms % 1000), &rest_ms)) return false;
     simclock_wall_set(&club_sim_host.clock, true_ms / 1000 + wrong_s, rest_ms);
     return true;
 }
@@ -258,7 +258,8 @@ static bool life_update(int64_t amount) {
     }
     life_now.events = CLUB_LIFE_BEFORE_EVENTS;
     for (uint32_t number = 1; number <= CLUB_LIFE_BEFORE_EVENTS; number++) {
-        life_now.event_starts[number] = club_life_before_world(number);
+        club_life_before_world(number);
+        life_now.event_starts[number] = club_life_before_start(number);
     }
     return life_take_over_posts(&life_before) && life_quiet(LIFE_POST_PASS_S) && club_life_book_look(CLUB_LIFE_IN_TROUBLE);
 }
@@ -386,7 +387,7 @@ static bool life_approve_anew(void) {
 static bool life_repair(void) {
     life_now.was_down = false;
     club_life_telegram.side = CLUB_LIFE_SIDE_WELL;
-    if (life_now.clock_wrong) (void)life_clock(0);
+    if (life_now.clock_wrong && !life_clock(0)) return false;
     if ((life_now.has & CLUB_LIFE_HAS_KEY) == 0u && !life_key(1)) return false;
     if ((life_now.switched_off || club_life_stopped()) && !life_switch(1)) return false;
     return life_quiet(LIFE_POST_PASS_S) && club_life_book_look(CLUB_LIFE_ALL_WELL);

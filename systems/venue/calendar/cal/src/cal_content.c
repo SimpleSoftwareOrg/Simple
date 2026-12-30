@@ -107,11 +107,11 @@ void cal_on_put_content(const ev_view *view, const ev_head *head, const calendar
     (void)head;
     if (content == NULL) return;
     if (!content_lengths_ok(event, tail_bytes) || (tail_bytes > 0u && tail == NULL) || !content_tail_ok(event, tail)) {
-        (void)cal_reject(out, event->event_id, CALENDAR_REJECTED_BAD_TEXT);
+        cal_reject(out, event->event_id, CALENDAR_REJECTED_BAD_TEXT);
         return;
     }
     if (!content_room_ok(content, event->event_id)) {
-        (void)cal_reject(out, event->event_id, CALENDAR_REJECTED_FULL);
+        cal_reject(out, event->event_id, CALENDAR_REJECTED_FULL);
         return;
     }
     if (content_unchanged(venue_calendar_content_of(content, event->event_id), event, tail)) return;

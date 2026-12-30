@@ -8,8 +8,8 @@
 enum {
     MODEL_LINES = 12,
     MODEL_ENTRIES = 8,
-    MODEL_INVOICES = 18,
-    MODEL_REQUESTS = 4,
+    MODEL_INVOICES = 24,
+    MODEL_REQUESTS = 7,
     MODEL_ACCOUNTS = 3,
     MODEL_DRAFT = 4,
     MODEL_KEPT = 4,
@@ -107,6 +107,8 @@ typedef struct model_item {
     model_candidate candidates[MODEL_KEPT];
     uint32_t item;
     uint32_t count;
+    uint32_t more;
+    uint32_t unsearched;
     uint8_t source;
 } model_item;
 

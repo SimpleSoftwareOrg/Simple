@@ -5,7 +5,6 @@
 #include "ctest/ctest.h"
 #include "systems/venue/reservations/reservations_ask/tests/reservations_ask_bench.h"
 
-enum { EVENTS_SEEN = 8 };
 
 typedef struct answer_seen {
     reservations_answered fixed;
@@ -77,7 +76,8 @@ static void t_a_list_by_event_names_what_the_view_lists(ctest_t *test) {
 
 static void t_a_list_by_date_names_a_night_the_view_finds(ctest_t *test) {
     answer_seen seen;
-    const venue_calendar_entry *events[EVENTS_SEEN];
+    const venue_calendar_entry *first;
+    const venue_calendar_entry *second;
     uint8_t winter[RESERVATIONS_ID_BYTES];
     ask_bench_event_id(winter, ASK_BENCH_WINTER);
     CHECK(test, ask_bench_seeded());
@@ -86,9 +86,11 @@ static void t_a_list_by_date_names_a_night_the_view_finds(ctest_t *test) {
     CHECK_EQ_U64(test, seen.fixed.target, RESERVATIONS_TARGET_NIGHT);
     CHECK_EQ_U64(test, seen.fixed.include_cancelled, 0);
     CHECK_EQ_U64(test, seen.fixed.offset, 0);
-    CHECK_EQ_U64(test, venue_calendar_events_on_night(held_calendar(), seen.fixed.night, events, EVENTS_SEEN), 2);
-    CHECK(test, memcmp(events[0]->core.event_id, winter, sizeof winter) == 0);
-    CHECK_EQ_U64(test, venue_calendar_event_night(events[0]), seen.fixed.night);
+    first = venue_calendar_night_next(held_calendar(), seen.fixed.night, NULL);
+    second = first == NULL ? NULL : venue_calendar_night_next(held_calendar(), seen.fixed.night, first);
+    CHECK(test, second != NULL && venue_calendar_night_next(held_calendar(), seen.fixed.night, second) == NULL);
+    CHECK(test, memcmp(first->core.event_id, winter, sizeof winter) == 0);
+    CHECK_EQ_U64(test, venue_calendar_event_night(first), seen.fixed.night);
     CHECK(test, unused_fields_clear(&seen.fixed));
 }
 

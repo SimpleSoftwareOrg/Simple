@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/books/bankbook/src/bankbook_glue.h"
 
 static void bankbook_copy_label(books_bankbook_account_set *command, const books_set_account *request) {
@@ -114,19 +115,19 @@ static void bankbook_account_refused(const bankbook_reply *reply, const books_se
     if (problem == BOOKS_BANKBOOK_REJECT_HAS_LINES) {
         answered.from_day = bankbook_day_or_zero(bankbook_first_outside(reply->book, command));
     }
-    if (bankbook_refuse(reply, &rejected)) (void)bankbook_answer_lines(reply, &answered);
+    if (bankbook_refuse(reply, &rejected)) bankbook_answer_lines(reply, &answered);
 }
 
 static void bankbook_account_done(const bankbook_reply *reply, const books_set_account *request,
                                   books_bankbook_account_set *command, uint8_t problem) {
     uint8_t outcome = problem == BANKBOOK_NOTHING ? BOOKS_OUTCOME_UNCHANGED : BOOKS_OUTCOME_DONE;
     books_answered answered = bankbook_answered_of(reply->call, outcome, 0);
-    if (request->account == 0u) command->account = (uint8_t)(bankbook_accounts_used(reply->book) + 1u);
+    if (request->account == 0u && !core_narrow_u8(bankbook_accounts_used(reply->book) + 1u, &command->account)) return;
     answered.account = command->account;
     answered.subject = command->account;
     answered.added = request->account == 0u ? 1u : 0u;
     if (outcome == BOOKS_OUTCOME_DONE && !bankbook_emit_account_set(reply->out, command)) return;
-    (void)bankbook_answer_lines(reply, &answered);
+    bankbook_answer_lines(reply, &answered);
 }
 
 static void bankbook_set_account(const bankbook_reply *reply, const books_set_account *event) {

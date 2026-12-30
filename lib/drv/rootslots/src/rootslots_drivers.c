@@ -56,10 +56,16 @@ static https_outcome counted(void *context, const https_exchange *exchange, http
     return outcome;
 }
 
+static bool is_at_hand(const void *context, const https_wire *wire) {
+    const root_counter *counter = context;
+    const root_exchanger *inner = &counter->inner;
+    return inner->at_hand != NULL && inner->at_hand(inner->context, wire);
+}
+
 https_transport root_counter_transport(root_counter *counter, root_exchanger inner) {
     counter->inner = inner;
     counter->exchanges = 0;
-    return (https_transport){.context = counter, .exchange = counted};
+    return (https_transport){.context = counter, .exchange = counted, .at_hand = is_at_hand};
 }
 
 static ports_lock_err_t hold_acquire(void *context, core_str_t key, uint64_t deadline_ms) {

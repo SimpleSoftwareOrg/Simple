@@ -41,6 +41,7 @@ c_library(
     deps = [
         "//apps/factory/loop/read:read",
         "//lib/fmt/kernkeys:kernkeys",
+        "//lib/io/posix_signal:posix_signal",
     ],
     exported_deps = [
         "//apps/factory/loop/change:change",

@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "rt/require.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/shared/posting_phase/posting_phase.h"
 #include "systems/posting/shared/posting_picture_form/posting_picture_form.h"
@@ -272,6 +273,12 @@ static void t_a_message_simple_cannot_delete_is_deleted_by_hand(ctest_t *test) {
     CHECK(test, words_hidden_by_hand("", 0));
 }
 
+static void words_show(posting_view_buf *buf, const approval_words_post *post, core_str_t text) {
+    const bool is_open = approval_words_show_top(buf, post, text);
+    rigor_require(!is_open || strstr(buf->data, "content_hash: none") == NULL);
+    approval_words_show_rest(buf, post, false);
+}
+
 static bool words_promise_a_change(pub_follow_next next) {
     static const uint8_t post_id[EDITORIAL_ID_BYTES] = {5};
     static const char STAYS[] = "online: this post was withdrawn and its message is still online.";
@@ -280,7 +287,7 @@ static bool words_promise_a_change(pub_follow_next next) {
                                       .will = {.kind = APPROVAL_WORDS_CHANGES}};
     posting_view_buf buf = {.data = words_room, .cap = sizeof words_room - 1u};
     memset(words_room, 0, sizeof words_room);
-    approval_words_show(&buf, &post, (core_str_t){NULL, 0});
+    words_show(&buf, &post, (core_str_t){NULL, 0});
     return strstr(words_room, STAYS) != NULL && strstr(words_room, "the text changes the live message") != NULL;
 }
 
@@ -307,7 +314,7 @@ static const char *words_sheet_of(uint8_t state, const char *text) {
                                       .revision = 2, .channel = 1, .state = state};
     posting_view_buf buf = {.data = words_room, .cap = sizeof words_room - 1u};
     memset(words_room, 0, sizeof words_room);
-    approval_words_show(&buf, &post, core_str_from_cstr(text));
+    words_show(&buf, &post, core_str_from_cstr(text));
     return strchr(words_room, '\n') != NULL ? strchr(words_room, '\n') + 1 : "no line";
 }
 
@@ -357,7 +364,7 @@ static bool words_of_a_cancelled_event(uint8_t state, uint8_t withdrawn_for, con
                                       .reason = state == EDITORIAL_POST_WITHDRAWN_STATE ? EDITORIAL_WITHDRAW_EVENT_CANCELLED : 0};
     posting_view_buf buf = {.data = words_room, .cap = sizeof words_room - 1u};
     memset(words_room, 0, sizeof words_room);
-    approval_words_show(&buf, &post, (core_str_t){NULL, 0});
+    words_show(&buf, &post, (core_str_t){NULL, 0});
     return strstr(words_room, needle) != NULL;
 }
 

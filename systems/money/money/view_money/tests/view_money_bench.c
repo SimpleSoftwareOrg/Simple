@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/sim/testfit/testfit.h"
 #include "systems/money/foreign/money_foreign.h"
@@ -222,11 +223,8 @@ bool vmb_forecast_parts(const char *date, uint8_t has, const int64_t parts[4]) {
     return true;
 }
 
-static int hex_value(char symbol) {
-    if (symbol >= '0' && symbol <= '9') return symbol - '0';
-    if (symbol >= 'a' && symbol <= 'f') return symbol - 'a' + 10;
-    if (symbol >= 'A' && symbol <= 'F') return symbol - 'A' + 10;
-    return -1;
+static int32_t hex_value(char symbol) {
+    return core_parse_hex_nibble(symbol);
 }
 
 bool vmb_identity(const char *uuid, uint8_t identity[16]) {

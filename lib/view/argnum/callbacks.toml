@@ -1,0 +1,11 @@
+[module."//lib/view/argnum:argnum"]
+callbacks = [
+    "argnum_small_rule.parse",
+]
+
+[module."//lib/view/argnum:kit"]
+callbacks = [
+    "kit_amount_table.read",
+    "kit_one:read",
+    "kit_small_table.read",
+]

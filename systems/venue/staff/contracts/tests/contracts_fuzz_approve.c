@@ -72,7 +72,8 @@ static void expect_batches(const staff_approve *request, const staff_schedule_ro
     for (uint32_t offset = 0; offset < request->row_count; offset += FUZZ_BATCH) {
         uint32_t part = request->row_count - offset < FUZZ_BATCH ? request->row_count - offset : FUZZ_BATCH;
         staff_planned planned = {.month_day = request->month_day, .index = testfit_u16(offset), .row_count = testfit_u16(part)};
-        fuzz_fact *fact = &fuzz_wanted.fact[fuzz_wanted.fact_count++];
+        fuzz_fact *fact = &fuzz_wanted.fact[fuzz_wanted.fact_count];
+        fuzz_wanted.fact_count++;
         fact->kind = STAFF_CONTRACTS_PLANNED_SET;
         fact->len = testfit_u32(sizeof planned) + part * 32u;
         memcpy(fact->bytes, &planned, sizeof planned);
@@ -86,7 +87,8 @@ static void expect_accepted(const staff_approve *request, const staff_schedule_r
                                .minutes = request->minutes, .late = request->late};
     fuzz_fact *fact;
     expect_batches(request, rows);
-    fact = &fuzz_wanted.fact[fuzz_wanted.fact_count++];
+    fact = &fuzz_wanted.fact[fuzz_wanted.fact_count];
+    fuzz_wanted.fact_count++;
     fact->kind = STAFF_CONTRACTS_APPROVED;
     fact->len = sizeof approval;
     memcpy(fact->bytes, &approval, sizeof approval);
@@ -100,7 +102,8 @@ static void expect_refused(const staff_approve *request, uint8_t reason) {
     staff_contract_refusal refusal = {.subject = (uint32_t)request->month_day,
                                       .command = STAFF_CONTRACT_COMMAND_APPROVE, .reason = reason,
                                       .person = request->call.ticket.person};
-    fuzz_fact *fact = &fuzz_wanted.fact[fuzz_wanted.fact_count++];
+    fuzz_fact *fact = &fuzz_wanted.fact[fuzz_wanted.fact_count];
+    fuzz_wanted.fact_count++;
     fact->kind = STAFF_CONTRACTS_REJECTED;
     fact->len = sizeof refusal;
     memcpy(fact->bytes, &refusal, sizeof refusal);

@@ -69,6 +69,7 @@ enum {
     DESK_APP_SECRET_NAMES = 2,
     DESK_APP_BRIDGE_COUNT = 18,
     DESK_APP_QUEUE_CAP = 64,
+    DESK_APP_PROBES_WAIT_MOST = 32,
     DESK_APP_QUEUE_PAYLOAD_MAX = 2056,
     DESK_APP_ERR_NONE = 0,
     DESK_APP_ERR_UNMAPPED_KEY = 2,
@@ -150,8 +151,6 @@ typedef struct desk_app_landmark_wait {
 
 typedef struct desk_app_counts {
     uint64_t bridge_pushed;
-    uint64_t bridge_dropped;
-    uint64_t host_dropped;
     uint64_t monitor_sent;
     uint64_t monitor_cancelled;
     uint64_t unmapped_keys;
@@ -276,7 +275,7 @@ typedef struct desk_app {
     uint8_t open;
     uint8_t input_end_pending;
     uint8_t mon_start_release;
-    uint8_t reserved_state[1];
+    uint8_t report_lost;
     uint64_t mon_active_req_id;
     uint64_t mon_active_req_num;
     desk_app_keys mon_keys_down;
@@ -310,7 +309,8 @@ typedef struct desk_app {
     uint16_t sel_content_bind;
     uint16_t sel_pad;
     uint8_t has_pending_media_stage;
-    uint8_t media_pad[7];
+    uint8_t media_left;
+    uint8_t media_pad[6];
     work_media_stage_wanted pending_media_stage;
     work_club_image_ref pending_media_images[WORK_CONTENT_IMAGES_MAX];
     desk_app_observe_fn observer;
@@ -361,6 +361,7 @@ __attribute__((warn_unused_result)) evreplay_rc desk_app_replay(ports_kfs_t data
                                                                 evreplay_report *report);
 
 __attribute__((warn_unused_result)) bool desk_app_deliver(desk_app *app, const evhost_delivery *delivery);
+void desk_app_keep_mon(desk_app *app, const desk_app_mon_req *req);
 void desk_app_queue_cancel_monitor(desk_app *app);
 __attribute__((warn_unused_result)) bool desk_app_host_locked(const desk_app *app);
 __attribute__((warn_unused_result)) bool desk_app_holds_any(const desk_app *app);
@@ -368,6 +369,7 @@ __attribute__((warn_unused_result)) const struct input_state *desk_app_input_sta
 __attribute__((warn_unused_result)) uint8_t desk_app_number_key(const desk_app *app, uint16_t mon_key);
 __attribute__((warn_unused_result)) bool desk_app_half_typed(const desk_app *app);
 __attribute__((warn_unused_result)) bool desk_app_enqueue_host(desk_app *app, uint16_t kind, const void *payload, uint32_t len);
+void desk_app_tell_host(desk_app *app, uint16_t kind, const void *payload, uint32_t len);
 void desk_app_push_probe(desk_app *app);
 __attribute__((warn_unused_result)) bool desk_app_enqueue_mon(desk_app *app, const desk_app_mon_req *req);
 void desk_app_flush_queues(desk_app *app);
@@ -381,7 +383,8 @@ __attribute__((warn_unused_result)) bool desk_app_init_drivers(desk_app *app);
 __attribute__((warn_unused_result)) uint16_t desk_app_kind_of(const ev_entry *entry);
 __attribute__((warn_unused_result)) https_kinds desk_app_https_row(void);
 __attribute__((warn_unused_result)) uint16_t desk_app_fill_bindings(const desk_app *app, drv_binding *bindings);
-__attribute__((warn_unused_result)) bool desk_media_clear(desk_app *app);
+void desk_media_end(desk_app *app);
+void desk_media_end_again(desk_app *app);
 void desk_media_note_stage_wanted(desk_app *app, const unsigned char *payload, uint32_t len);
 void desk_media_run_pending_stage(desk_app *app);
 __attribute__((warn_unused_result)) bool desk_content_decode(desk_app *app, const desk_content_query *query,

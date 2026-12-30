@@ -100,9 +100,10 @@ bool changes_inv_taken(const items_menu *menu, const char *inv) {
 uint32_t changes_free_key(const items_menu *menu) {
     uint32_t key = changes_first_key(menu);
     char inv[POS_INV_BYTES];
-    for (uint32_t tries = 0; tries <= POS_ITEMS_CAP && key < UINT32_MAX; tries++, key++) {
+    for (uint32_t tries = 0; tries <= POS_ITEMS_CAP && key < UINT32_MAX; tries++) {
         changes_club_inv(key, inv);
         if (!changes_inv_taken(menu, inv)) return key;
+        key++;
     }
     return 0;
 }

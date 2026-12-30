@@ -29,6 +29,7 @@ c_library(
     srcs = ["tests/notice_setup_bench.c"],
     headers = ["tests/notice_setup_bench.h"],
     deps = [
+        "gate//rt:require",
         "//lib/view/rows:rows",
     ],
     exported_deps = [

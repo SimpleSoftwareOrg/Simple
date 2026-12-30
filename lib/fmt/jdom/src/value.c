@@ -79,3 +79,18 @@ bool json_get_i64(const json_value_t *v, int64_t *out) {
     }
     return jnum_to_i64(v->u.s, out);
 }
+
+bool json_bool_or(const json_value_t *value, bool other) {
+    bool read = other;
+    return json_get_bool(value, &read) ? read : other;
+}
+
+core_str_t json_str_or(const json_value_t *value, core_str_t other) {
+    core_str_t read = other;
+    return json_get_str(value, &read) ? read : other;
+}
+
+int64_t json_i64_or(const json_value_t *value, int64_t other) {
+    int64_t read = other;
+    return json_get_i64(value, &read) ? read : other;
+}

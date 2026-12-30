@@ -306,13 +306,15 @@ posting_last_look_book *bench_last_look(void) {
     return &bench_content_state.last_look;
 }
 
-posting_book_pub *bench_hold_message(uint32_t pub_num, uint32_t post_num, uint8_t channel) {
+static posting_book_pub *bench_row_for(uint32_t pub_num) {
     uint8_t pub_id[CHANNELS_ID_BYTES];
-    posting_book_pub *row;
     bench_make_id(pub_id, pub_num);
-    row = &bench_content_state.pubs[posting_book_place_pub(bench_content_state.pubs, pub_id) % POSTING_BOOK_PUBS];
+    return &bench_content_state.pubs[posting_book_place_pub(bench_content_state.pubs, pub_id) % POSTING_BOOK_PUBS];
+}
+
+static void bench_fill_message(posting_book_pub *row, uint32_t pub_num, uint32_t post_num, uint8_t channel) {
     memset(row, 0, sizeof *row);
-    memcpy(row->pub_id, pub_id, sizeof pub_id);
+    bench_make_id(row->pub_id, pub_num);
     bench_make_id(row->post_id, post_num);
     row->due_utc = BENCH_BASE_TIME_S;
     row->revision = pub_num;
@@ -320,6 +322,11 @@ posting_book_pub *bench_hold_message(uint32_t pub_num, uint32_t post_num, uint8_
     row->mode = POSTING_BOOK_MODE_API;
     row->state = POSTING_BOOK_PUB_DUE;
     row->used = 1;
+}
+
+posting_book_pub *bench_hold_message(uint32_t pub_num, uint32_t post_num, uint8_t channel) {
+    posting_book_pub *row = bench_row_for(pub_num);
+    bench_fill_message(row, pub_num, post_num, channel);
     return row;
 }
 
@@ -334,7 +341,7 @@ bool bench_queue_pub(uint32_t pub_num, uint8_t channel, uint8_t mode) {
     due.channel = channel;
     due.mode = mode;
     if (posting_book_find_pub(bench_content_state.pubs, due.pub_id) >= POSTING_BOOK_PUBS) {
-        (void)bench_hold_message(pub_num, pub_num + 1000, channel);
+        bench_fill_message(bench_row_for(pub_num), pub_num, pub_num + 1000, channel);
     }
     return bench_step(BENCH_PUB_DUE_KIND, &due, sizeof due);
 }

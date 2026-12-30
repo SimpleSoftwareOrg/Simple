@@ -42,7 +42,7 @@ void ask_match_unmatch(const ask_match_run *run) {
     request.call = *run->call;
     if (ask_match_keys(run, ask_match_unmatch_names, ASK_MATCH_UNMATCH_KEYS)) {
         ask_match_match_id(run, &request.match);
-        (void)argtext_printable(run->reader, &ask_match_why_field, &why);
+        why = argtext_printable_or(run->reader, &ask_match_why_field, why);
     }
     if (ask_match_settled(run) || !core_narrow_u16(why.len, &request.why_len)) return;
     ask_match_commit(run->out, ask_match_emit_books_unmatch(run->out, &request, request.why_len), why.ptr,
@@ -56,8 +56,9 @@ static void ask_match_id(const ask_match_run *run, const args_field *field, uint
 
 static void ask_match_void_reason(const ask_match_run *run, uint8_t *reason) {
     argpick_choice choice = {.words = &ask_match_void_reasons};
+    uint8_t picked = 0;
     if (argpick_exact_word(run->reader, &ask_match_void_reason_field, &choice) != ARGS_GIVEN) return;
-    *reason = (uint8_t)(choice.choice + BOOKS_VOID_DUPLICATE);
+    if (core_narrow_u8(choice.choice + BOOKS_VOID_DUPLICATE, &picked)) *reason = picked;
 }
 
 static void ask_match_target(const ask_match_run *run, uint32_t line, uint32_t statement, books_void *request) {

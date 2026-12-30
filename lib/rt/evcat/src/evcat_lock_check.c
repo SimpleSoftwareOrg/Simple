@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/rt/evcat/src/evcat_internal.h"
 
 enum { FIRST_LINE = 1 };
@@ -84,8 +85,8 @@ static evcat_lock_rc entry_line(lock_walk *walk, const evcat_tokens *split, cons
     if (!grammar || index != walk->next_entry) return lock_fail(walk, EVCAT_LOCK_SYNTAX, EVCAT_NO_INDEX, NULL);
     ranges_verdict = ranges_done(walk);
     if (ranges_verdict != EVCAT_LOCK_OK) return ranges_verdict;
-    if (index >= walk->catalog->entry_count) return lock_fail(walk, EVCAT_LOCK_ENTRY_REMOVED, (uint16_t)index, NULL);
-    return entry_identity(walk, split, (uint16_t)index, bytes);
+    if (index >= walk->catalog->entry_count) return lock_fail(walk, EVCAT_LOCK_ENTRY_REMOVED, core_at_most_u16(index, UINT16_MAX), NULL);
+    return entry_identity(walk, split, core_at_most_u16(index, UINT16_MAX), bytes);
 }
 
 static evcat_lock_rc range_line(lock_walk *walk, const evcat_tokens *split, const uint8_t *bytes, size_t len) {
@@ -111,7 +112,7 @@ static evcat_lock_rc head_line(lock_walk *walk, const evcat_tokens *split, const
     ranges_verdict = ranges_done(walk);
     if (ranges_verdict != EVCAT_LOCK_OK) return ranges_verdict;
     if (walk->next_entry < walk->catalog->entry_count) {
-        uint16_t missing = (uint16_t)walk->next_entry;
+        uint16_t missing = core_at_most_u16(walk->next_entry, UINT16_MAX);
         bool built = evcat_entry_line(walk->catalog->entries[missing], missing, &walk->expected);
         return lock_fail(walk, EVCAT_LOCK_STALE, missing, built ? &walk->expected : NULL);
     }

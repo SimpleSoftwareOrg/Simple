@@ -26,9 +26,8 @@ static void known(const supply_report_run *run, bool dated) {
 static void read_range(const supply_report_run *run, supply_report_span *span) {
     args_field first = args_old_spelling(run->reader, &from_field, "from");
     args_field last = args_old_spelling(run->reader, &to_field, "to");
-    (void)argday_day_2000(run->reader, &first, &span->from);
-    (void)argday_day_2000(run->reader, &last, &span->until);
-    if (args_failing(run->reader)) return;
+    if (argday_day_2000(run->reader, &first, &span->from) == ARGS_FAILED) return;
+    if (argday_day_2000(run->reader, &last, &span->until) == ARGS_FAILED) return;
     if (span->until < span->from) {
         args_fail(run->reader, "to_date must not be before from_date");
     } else if (span->until - span->from >= SUPPLY_REPORT_NIGHTS_MAX) {
@@ -37,7 +36,7 @@ static void read_range(const supply_report_run *run, supply_report_span *span) {
 }
 
 static void read_date(const supply_report_run *run, supply_report_span *span) {
-    (void)argday_day_2000(run->reader, &date_field, &span->from);
+    if (argday_day_2000(run->reader, &date_field, &span->from) == ARGS_FAILED) return;
     span->until = span->from;
     span->one = true;
 }

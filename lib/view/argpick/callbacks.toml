@@ -1,0 +1,16 @@
+[module."//lib/view/argpick:argpick"]
+callbacks = [
+    "argpick_find:same",
+    "map_rule.key",
+    "map_rule.value",
+]
+
+[module."//lib/view/argpick:kit"]
+callbacks = [
+    "kit_reader.choice",
+    "kit_reader.ids",
+    "kit_reader.list",
+    "kit_reader.map",
+    "kit_reader.ref",
+    "kit_reader.walk",
+]

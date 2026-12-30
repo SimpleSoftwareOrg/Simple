@@ -152,18 +152,27 @@ plis_rc_t plis_send(plis_t *p, uint32_t conn, const void *buf, size_t len, size_
     return PLIS_OK;
 }
 
+static size_t watched_fds(const plis_t *p, uint32_t watch, int *fds) {
+    size_t count = 0u;
+    if ((watch & PLIS_WATCH_LISTENER) != 0u) {
+        fds[count] = p->lfd;
+        count++;
+    }
+    for (uint32_t slot = 0; slot < PLIS_ROOM_CONN; slot++) {
+        if ((watch & (1u << slot)) != 0u && p->fd[slot] >= 0) {
+            fds[count] = p->fd[slot];
+            count++;
+        }
+    }
+    return count;
+}
+
 plis_rc_t plis_wait(plis_t *p, uint32_t timeout_ms) {
     if (p == NULL || p->lfd < 0) {
         return PLIS_ARG;
     }
     int fds[1u + PLIS_ROOM_CONN];
-    size_t n = 0u;
-    fds[n++] = p->lfd;
-    for (uint32_t i = 0; i < PLIS_ROOM_CONN; i++) {
-        if (p->fd[i] >= 0) {
-            fds[n++] = p->fd[i];
-        }
-    }
+    size_t n = watched_fds(p, UINT32_MAX, fds);
     if (timeout_ms > 0) reqtime_waiting(p->times);
     int64_t r = p->sys->wait_readable(p->sys_ctx, fds, n, timeout_ms);
     if (timeout_ms > 0) reqtime_waited(p->times);
@@ -171,19 +180,6 @@ plis_rc_t plis_wait(plis_t *p, uint32_t timeout_ms) {
         return r == -(int64_t)EINTR ? PLIS_AGAIN : PLIS_NET;
     }
     return r == 0 ? PLIS_AGAIN : PLIS_OK;
-}
-
-static size_t watched_fds(const plis_t *p, uint32_t watch, int *fds) {
-    size_t count = 0u;
-    if ((watch & PLIS_WATCH_LISTENER) != 0u) {
-        fds[count++] = p->lfd;
-    }
-    for (uint32_t slot = 0; slot < PLIS_ROOM_CONN; slot++) {
-        if ((watch & (1u << slot)) != 0u && p->fd[slot] >= 0) {
-            fds[count++] = p->fd[slot];
-        }
-    }
-    return count;
 }
 
 plis_rc_t plis_wait_some(plis_t *p, uint32_t watch, uint32_t timeout_ms) {

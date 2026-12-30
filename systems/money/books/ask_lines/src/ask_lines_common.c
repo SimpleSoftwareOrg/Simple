@@ -4,6 +4,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/view/argday/argday.h"
 #include "lib/view/argnum/argnum.h"
+#include "lib/base/core/narrow.h"
 #include "lib/view/argpick/argpick.h"
 #include "systems/money/books/ask_lines/src/ask_lines_glue.h"
 
@@ -12,23 +13,21 @@ static const char ask_lines_balance_rest[] = ": give an amount with at most two 
 
 enum { ASK_LINES_JOINED_PARTS = 3 };
 
-static void ask_lines_join(char *room, size_t room_bytes, const char *const *parts) {
+static const char *ask_lines_join(char *room, size_t room_bytes, const char *const *parts) {
     core_buf_t text;
     core_buf_start(&text, room, room_bytes);
     for (size_t part = 0; part < ASK_LINES_JOINED_PARTS; part++) core_buf_put_str(&text, core_str_from_cstr(parts[part]));
-    (void)core_buf_cstr(&text);
+    return core_buf_cstr(&text);
 }
 
 void ask_lines_name(ask_lines_naming *naming, const char *prefix, const char *name, const char *rest) {
     const char *const parts[ASK_LINES_JOINED_PARTS] = {prefix, name, rest};
-    ask_lines_join(naming->wrong, sizeof naming->wrong, parts);
-    naming->field = (args_field){.name = name, .wrong = naming->wrong};
+    naming->field = (args_field){.name = name, .wrong = ask_lines_join(naming->wrong, sizeof naming->wrong, parts)};
 }
 
 void ask_lines_need(ask_lines_naming *naming, const char *prefix, const char *name) {
     const char *const parts[ASK_LINES_JOINED_PARTS] = {prefix, name, ": required."};
-    ask_lines_join(naming->missing, sizeof naming->missing, parts);
-    naming->field.missing = naming->missing;
+    naming->field.missing = ask_lines_join(naming->missing, sizeof naming->missing, parts);
 }
 
 void ask_lines_fail_number(args_reader *reader, const char *before, uint64_t number, const char *after) {
@@ -49,22 +48,24 @@ void ask_lines_put_label(core_buf_t *text, const bankbook_book *book, uint32_t a
 }
 
 static bool ask_lines_account_held(const bankbook_book *book, const args_ref *given, uint8_t *account) {
+    uint32_t number = 0;
     uint8_t found = 0;
-    if (given->by_name != 0u) found = bankbook_account_by_label(book, given->name);
-    if (given->by_name == 0u && bankbook_account(book, (uint32_t)given->number) != NULL) found = (uint8_t)given->number;
+    if (given->by_name != 0u) {
+        found = bankbook_account_by_label(book, given->name);
+    } else if (given->number >= 0 && core_narrow_u32((uint64_t)given->number, &number) &&
+               bankbook_account(book, number) != NULL && !core_narrow_u8(number, &found)) {
+        found = 0;
+    }
     *account = found;
     return found != 0u;
 }
 
-args_rc ask_lines_account(const ask_lines_run *run, uint8_t *account) {
+void ask_lines_account(const ask_lines_run *run, uint8_t *account) {
     static const char text[] = "account: give an account label or id from accounts.";
     args_field field = {.name = "account", .wrong = text, .low = 1, .high = BOOKS_ACCOUNTS_MAX};
     args_ref given = {0};
-    args_rc got = argpick_account(run->reader, &field, &given);
-    if (got != ARGS_GIVEN) return got;
-    if (ask_lines_account_held(run->books->book, &given, account)) return ARGS_GIVEN;
-    args_fail(run->reader, text);
-    return ARGS_FAILED;
+    if (argpick_account(run->reader, &field, &given) != ARGS_GIVEN) return;
+    if (!ask_lines_account_held(run->books->book, &given, account)) args_fail(run->reader, text);
 }
 
 args_rc ask_lines_statement(const ask_lines_run *run, uint16_t *statement) {
@@ -77,25 +78,20 @@ args_rc ask_lines_statement(const ask_lines_run *run, uint16_t *statement) {
     return ARGS_FAILED;
 }
 
-args_rc ask_lines_file(const ask_lines_run *run, const char *name, uint32_t *file) {
+void ask_lines_file(const ask_lines_run *run, const char *name, uint32_t *file) {
     const char *const parts[ASK_LINES_JOINED_PARTS] = {"", name, ": no file "};
     ask_lines_naming naming;
-    args_rc got = ARGS_FAILED;
     ask_lines_name(&naming, "", name, ": give a whole number from 1 to 8192.");
     naming.field.low = 1;
     naming.field.high = BOOKS_FILES_MAX;
-    got = args_u32(run->reader, &naming.field, file);
-    if (got != ARGS_GIVEN) return got;
-    if (money_invoices_exists(run->books->invoices, *file)) return ARGS_GIVEN;
-    ask_lines_join(naming.missing, sizeof naming.missing, parts);
-    ask_lines_fail_number(run->reader, naming.missing, *file, ".");
-    return ARGS_FAILED;
+    if (args_u32(run->reader, &naming.field, file) != ARGS_GIVEN || money_invoices_exists(run->books->invoices, *file)) return;
+    ask_lines_fail_number(run->reader, ask_lines_join(naming.missing, sizeof naming.missing, parts), *file, ".");
 }
 
-args_rc ask_lines_day(args_reader *reader, const char *prefix, const char *name, int32_t *day) {
+int32_t ask_lines_day(args_reader *reader, const char *prefix, const char *name) {
     ask_lines_naming naming;
     ask_lines_name(&naming, prefix, name, ask_lines_day_rest);
-    return argday_day_2000(reader, &naming.field, day);
+    return argday_day_2000_or(reader, &naming.field, 0);
 }
 
 args_rc ask_lines_balance(args_reader *reader, const char *prefix, const char *name, int64_t *cents) {

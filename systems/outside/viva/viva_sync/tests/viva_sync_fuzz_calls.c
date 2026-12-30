@@ -45,7 +45,8 @@ static void begin_model(uint16_t operation, const viva_arg *arg) {
         expected.pass_active = ((arg->flags & VIVA_ARG_LAST_WINDOW) != 0 && arg->from_utc == 0) ? 0 : 1;
         expected.pass_wanted = 0;
         expected.pass_started_utc = arg->now_utc;
-        expected.pass_from_utc = expected.pass_cursor_utc = arg->from_utc;
+        expected.pass_from_utc = arg->from_utc;
+        expected.pass_cursor_utc = arg->from_utc;
         expected.pass_to_utc = arg->pass_to_utc;
         plain(VIVA_SYNC_COUNT_PASS_RUNNING, VIVA_SYNC_RUNNING_S);
         plain(VIVA_SYNC_COUNT_PASS_IDLE, VIVA_SYNC_IDLE_S);
