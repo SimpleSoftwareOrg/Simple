@@ -7,6 +7,7 @@ enum {
     WEIGHT_WRITE = 56,
     WEIGHT_WRITE_STEP = 8,
     WEIGHT_TEN = 10,
+    WEIGHT_INDEX_LEAST = sizeof "/0" - 1,
     WEIGHT_WORD = 4,
     WEIGHT_PART = 4,
     WEIGHT_PART_HEAD = 8,
@@ -48,7 +49,7 @@ static void weight_key(screenweight_bulk *bulk, core_str_t key) {
 }
 
 static uint64_t weight_below(const weight_stop *stop) {
-    uint64_t bytes = 2;
+    uint64_t bytes = WEIGHT_INDEX_LEAST;
     if (json_type(stop->value) == JSON_OBJECT) {
         core_str_t key = json_key_at(stop->value, stop->next);
         bytes = 1 + (uint64_t)key.len;

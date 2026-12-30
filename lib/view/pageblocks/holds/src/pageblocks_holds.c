@@ -2,7 +2,7 @@
 #include "lib/base/core/parse.h"
 #include "lib/view/screenframe/screenframe.h"
 
-enum { PAGEBLOCKS_HOLDS_NUMBERS = 4 };
+enum { PAGEBLOCKS_HOLDS_COMPONENTS, PAGEBLOCKS_HOLDS_VALUES, PAGEBLOCKS_HOLDS_BYTES, PAGEBLOCKS_HOLDS_KEPT, PAGEBLOCKS_HOLDS_NUMBERS };
 
 static bool pageblocks_holds_part(core_str_t *rest, const char *mark, core_str_t *part) {
     core_str_t after = {0};
@@ -17,12 +17,13 @@ static bool pageblocks_holds_number(core_str_t *rest, uint64_t *number) {
 }
 
 static bool pageblocks_holds_weight(core_str_t rest, screenframe_held *held) {
-    uint64_t numbers[PAGEBLOCKS_HOLDS_NUMBERS] = {[PAGEBLOCKS_HOLDS_NUMBERS - 1] = SCREENFRAME_ROOM_KEPT};
+    uint64_t numbers[PAGEBLOCKS_HOLDS_NUMBERS] = {[PAGEBLOCKS_HOLDS_KEPT] = SCREENFRAME_ROOM_KEPT};
     for (uint32_t index = 0; index < PAGEBLOCKS_HOLDS_NUMBERS; index++) {
-        if (rest.len == 0 && index == PAGEBLOCKS_HOLDS_NUMBERS - 1) break;
+        if (rest.len == 0 && index == PAGEBLOCKS_HOLDS_KEPT) break;
         if (!pageblocks_holds_number(&rest, &numbers[index])) return false;
     }
-    *held = (screenframe_held){.components = numbers[0], .values = numbers[1], .bytes = numbers[2], .kept = numbers[3]};
+    *held = (screenframe_held){.components = numbers[PAGEBLOCKS_HOLDS_COMPONENTS], .values = numbers[PAGEBLOCKS_HOLDS_VALUES],
+                               .bytes = numbers[PAGEBLOCKS_HOLDS_BYTES], .kept = numbers[PAGEBLOCKS_HOLDS_KEPT]};
     return rest.len == 0;
 }
 
