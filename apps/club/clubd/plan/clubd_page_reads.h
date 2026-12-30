@@ -15,6 +15,7 @@
 enum { CLUBD_PAGE_READS = 2 };
 
 typedef struct clubd_page_reads_room {
+    const root_memory *memory;
     calendar_view_scratch nights;
     view_shifts_scratch shifts;
 } clubd_page_reads_room;
@@ -32,8 +33,8 @@ __attribute__((warn_unused_result)) const venue_people_people *clubd_page_people
 __attribute__((warn_unused_result)) const people_owners *clubd_page_owners(const root_memory *memory);
 __attribute__((warn_unused_result)) uint32_t clubd_page_owner(const root_memory *memory, uint32_t place);
 __attribute__((warn_unused_result)) bool clubd_page_is_owner(const root_memory *memory, uint32_t person);
-__attribute__((warn_unused_result)) bool clubd_page_evening_over(clubd_page_reads_room *room, const root_memory *memory, int64_t now_utc);
-__attribute__((warn_unused_result)) pagelook_state clubd_page_read(clubd_page_reads_room *room, const root_memory *memory, const pagelook_ask *ask,
-                                                                   const pagelook_source *source, pagelook_answer *answer);
+__attribute__((warn_unused_result)) bool clubd_page_evening_over(clubd_page_reads_room *room, int64_t now_utc);
+__attribute__((warn_unused_result)) pagelook_state clubd_page_read(clubd_page_reads_room *room, const pagelook_ask *ask, const pagelook_source *source,
+                                                                   pagelook_answer *answer);
 
 #endif
