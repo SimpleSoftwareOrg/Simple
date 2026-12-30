@@ -1,0 +1,4 @@
+[module."//apps/demo/root:kit"]
+callbacks = [
+    "ports_kfs_ops_t.free_bytes",
+]

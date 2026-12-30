@@ -1614,16 +1614,7 @@
 1	0	fnptr-not-constant	//apps/club/face:collect_day	apps/club/face/face_collect_posts.c	posts_state_of	{"callback":"face_day_from.state","source":"port"}
 1	0	fnptr-not-constant	//apps/club/face:day_stage	apps/club/face/tests/face_day_stage.c	stage_fold	{"source":"mutable"}
 1	0	fnptr-not-constant	//apps/club/face:know_stage	apps/club/face/tests/face_know_stage.c	know_folded	{"source":"mutable"}
-1	0	fnptr-not-constant	//apps/demo/exit:bench	apps/demo/exit/bench/bench_disk.c	bench_remove	{"callback":"ports_kfs_ops_t.remove","source":"port"}
-1	0	fnptr-not-constant	//apps/demo/exit:bench	apps/demo/exit/bench/bench_probe.c	probe_calls	{"callback":"ports_kfs_ops_t.replace","source":"port"}
-1	0	fnptr-not-constant	//apps/demo/exit:bench	apps/demo/exit/bench/bench_probe.c	timed_append	{"callback":"ports_kfs_ops_t.append_sync","source":"port"}
-1	0	fnptr-not-constant	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_damage.c	poison_mark_present	{"callback":"ports_kfs_ops_t.read_all","source":"port"}
-1	0	fnptr-not-constant	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_damage_cases.c	find_in_group	{"callback":"find_in_group:wanted","source":"parameter"}
 2	0	fnptr-not-constant	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_driver.c	deliver	{"source":"mutable"}
-1	0	fnptr-not-constant	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_rig.c	exit_file_read	{"callback":"ports_kfs_ops_t.read_all","source":"port"}
-1	0	fnptr-not-constant	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_rig.c	exit_file_size	{"callback":"ports_kfs_ops_t.read_all","source":"port"}
-1	0	fnptr-not-constant	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_rig.c	exit_file_write	{"callback":"ports_kfs_ops_t.replace","source":"port"}
-1	0	fnptr-not-constant	//apps/demo/root:kit	apps/demo/root/tests/kit_file.c	demo_root_kit_file_bytes	{"callback":"ports_kfs_ops_t.free_bytes","source":"port"}
 1	0	fnptr-not-constant	//apps/demo/root:kit	apps/demo/root/tests/kit_file.c	step	{"source":"mutable"}
 1	0	fnptr-not-constant	//apps/desk/app:app	apps/desk/app/desk_app.c	desk_app_away_ms	{"callback":"ports_clock_ops_t.now_ms","source":"port"}
 1	0	fnptr-not-constant	//apps/desk/app:app	apps/desk/app/desk_app.c	desk_app_stop	{"callback":"qmp_port_ops.close","source":"port"}
