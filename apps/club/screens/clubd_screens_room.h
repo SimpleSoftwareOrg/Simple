@@ -28,4 +28,6 @@ __attribute__((warn_unused_result)) const clubd_pages *clubd_pages_live_in(clubd
 __attribute__((warn_unused_result)) const clubd_pages *clubd_pages_tried_in(clubd_screens_room *held, clubd_pages *pages, const screenbook_book *book,
                                                                             const clubd_pages_tried *tried);
 
+__attribute__((warn_unused_result)) clubd_screens_room *clubd_screens_held(void);
+
 #endif

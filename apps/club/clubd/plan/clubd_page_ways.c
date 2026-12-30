@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-#include "apps/club/clubd/plan/clubd_page_plan.h"
+#include "apps/club/clubd/plan/clubd_page_plan_desk.h"
 #include "apps/club/clubd/plan/clubd_page_reads.h"
 #include "apps/club/face/reach/face_costs.h"
 #include "lib/base/core/buf.h"
@@ -12,9 +12,7 @@
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
-enum { WAYS_BACK_BYTES = 32, WAYS_WEEKDAY_BYTES = 3 };
-
-static char ways_back[WAYS_BACK_BYTES];
+enum { WAYS_WEEKDAY_BYTES = 3 };
 
 static core_str_t ways_title(const char *before, core_str_t day_words, core_str_t plain, core_buf_t *title) {
     core_str_t weekday = {0};
@@ -49,33 +47,33 @@ bool clubd_page_is_night(const pageaddress_row *row) {
     return core_str_find(core_str_from_cstr(row->pattern), core_str_from_cstr("{night}")) != CORE_NPOS;
 }
 
-core_str_t clubd_page_back(const pageaddress_row *above, const pageaddress *address) {
+core_str_t clubd_page_back(clubd_plan_desk *desk, const pageaddress_row *above, const pageaddress *address) {
     pageaddress parent = {.row = above, .path_count = 1};
     core_buf_t text;
     core_str_t written = core_str_from_cstr(above->pattern);
     if (strchr(above->pattern, '{') == NULL || address->path_count != 1) return written;
     parent.path[0] = address->path[0];
-    if (!core_buf_init(&text, ways_back, sizeof ways_back)) return written;
-    return pageaddress_write(clubd_plan_rules.addresses, clubd_plan_rules.address_count, &parent, &text) ? core_buf_str(&text) : written;
+    if (!core_buf_init(&text, desk->back, sizeof desk->back)) return written;
+    return pageaddress_write(desk->rules->addresses, desk->rules->address_count, &parent, &text) ? core_buf_str(&text) : written;
 }
 
-bool clubd_page_leads_money(const may_asking *asking, core_str_t address) {
-    if (!core_str_eq(clubd_plan_name(address), core_str_from_cstr("night"))) return false;
-    const pageaddress_row *money = clubd_plan_row("money_night");
-    return money != NULL && clubd_plan_leads(asking, money);
+bool clubd_page_leads_money(clubd_plan_desk *desk, const may_asking *asking, core_str_t address) {
+    if (!core_str_eq(clubd_plan_name(desk, address), core_str_from_cstr("night"))) return false;
+    const pageaddress_row *money = clubd_plan_row_in(desk, "money_night");
+    return money != NULL && clubd_plan_leads_in(desk, asking, money);
 }
 
-bool clubd_plan_shows_tonight(core_str_t address) {
-    return core_str_eq(clubd_plan_name(address), core_str_from_cstr("tonight"));
+bool clubd_plan_shows_tonight(clubd_plan_desk *desk, core_str_t address) {
+    return core_str_eq(clubd_plan_name(desk, address), core_str_from_cstr("tonight"));
 }
 
-bool clubd_plan_shows_posts(core_str_t address) {
-    core_str_t name = clubd_plan_name(address);
+bool clubd_plan_shows_posts(clubd_plan_desk *desk, core_str_t address) {
+    core_str_t name = clubd_plan_name(desk, address);
     return core_str_eq(name, core_str_from_cstr("posts")) || core_str_eq(name, core_str_from_cstr("post"));
 }
 
-bool clubd_page_costs(const root_memory *memory) {
-    return face_costs_shown(clubd_page_state(memory, "money.costs", sizeof(costs_state)), clubd_plan_costs_off());
+bool clubd_page_costs(const clubd_plan_desk *desk, const root_page_ports *ports) {
+    return face_costs_shown(clubd_page_state(ports, "money.costs", sizeof(costs_state)), clubd_plan_costs_off(desk));
 }
 
 bool clubd_page_is_month(const pageaddress_row *row) {

@@ -69,8 +69,5 @@ __attribute__((warn_unused_result)) bool clubd_pages_fresh(clubd_pages *pages, c
 __attribute__((warn_unused_result)) const pageaddress_row *clubd_pages_row(const clubd_pages *pages, const char *name);
 __attribute__((warn_unused_result)) const clubd_page_about *clubd_pages_about(const clubd_pages *pages, const char *name);
 __attribute__((warn_unused_result)) pageaddress_fault clubd_pages_fits(clubd_pages *pages, const screenfile_page *page);
-__attribute__((warn_unused_result)) const clubd_pages *clubd_pages_live(const screenbook_book *book);
-__attribute__((warn_unused_result)) const clubd_pages *clubd_pages_live_tried(const screenbook_book *book, const clubd_pages_tried *tried);
-void clubd_pages_live_close(const char *const *names, uint32_t count);
 
 #endif

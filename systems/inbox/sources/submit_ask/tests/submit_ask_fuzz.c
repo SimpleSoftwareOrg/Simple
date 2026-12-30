@@ -49,7 +49,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     req.ticket.conn = 1;
     req.ticket.person = (data[1] & 1U) != 0 ? SUBMIT_ASK_BENCH_WORKER_ONE : data[1];
     req.ticket.tool = data[2] % 4U;
-    req.ticket.caller = (uint8_t)((data[3] % 4U) + 1U);
+    req.ticket.caller = (uint8_t)((data[3] % 5U) + 1U);
     req.starts = 1;
     req.address.system = 8;
     req.address.slot = 2;

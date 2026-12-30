@@ -15,11 +15,15 @@ static void close_call(mcpserve_calls *state, uint64_t conn) {
 }
 
 void mcpserve_calls_on_received(mcpserve_calls *state, const ev_head *head, const http_received *event, ev_bytes tail) {
-    (void)head;
+    uint8_t caller = mcpserve_service_caller(event->check.identity);
     (void)tail;
     if (mcpserve_headers_damaged(event->headers, event->version_bytes, event->method_bytes, event->name_bytes)) {
         count(&state->damaged);
     }
+    if (caller == 0u) return;
+    state->seen_seq = head->seq;
+    state->seen_conn = event->conn;
+    state->seen_caller = caller;
 }
 
 void mcpserve_calls_on_closed(mcpserve_calls *state, const ev_head *head, const http_closed *event) {
@@ -30,10 +34,19 @@ void mcpserve_calls_on_closed(mcpserve_calls *state, const ev_head *head, const 
     close_call(state, event->conn);
 }
 
+static void clear_seen(mcpserve_calls *state, uint64_t cause) {
+    if (cause == 0u || cause != state->seen_seq) return;
+    state->seen_seq = 0;
+    state->seen_conn = 0;
+    state->seen_caller = 0;
+}
+
 void mcpserve_calls_on_send(mcpserve_calls *state, const ev_head *head, const http_send *event, ev_bytes tail) {
-    (void)head;
     (void)tail;
-    if (event->last == 1u) close_call(state, event->conn);
+    if (event->last == 1u) {
+        clear_seen(state, head->cause);
+        close_call(state, event->conn);
+    }
 }
 
 void mcpserve_calls_on_tick(mcpserve_calls *state, const ev_head *head, const clock_tick *event) {
@@ -66,6 +79,16 @@ static void adopt_envelope(mcpserve_calls *state, mcpserve_call *call) {
     state->stash_seq = 0;
 }
 
+static void adopt_request(mcpserve_calls *state, mcpserve_call *call, const ev_head *head) {
+    if (call->pending.reader == 1u && head->cause != 0u && state->seen_seq == head->cause &&
+        state->seen_conn == call->pending.conn) {
+        call->caller = state->seen_caller;
+    }
+    state->seen_seq = 0;
+    state->seen_conn = 0;
+    state->seen_caller = 0;
+}
+
 static void open_call(mcpserve_call *call, const ev_head *head, const mcpserve_pending *event, ev_bytes tail) {
     memset(call, 0, sizeof *call);
     call->pending = *event;
@@ -88,6 +111,7 @@ void mcpserve_calls_on_pending(mcpserve_calls *state, const ev_head *head, const
     }
     open_call(&state->calls[index], head, event, tail);
     adopt_envelope(state, &state->calls[index]);
+    adopt_request(state, &state->calls[index], head);
 }
 
 void mcpserve_calls_on_resumed(mcpserve_calls *state, const ev_head *head, const mcpserve_resumed *event) {
@@ -129,7 +153,11 @@ static void refuse_parked_like(mcpserve_calls *state, const mcpserve_call *asker
 }
 
 void mcpserve_calls_on_step_refused(mcpserve_calls *state, const ev_head *head, const ev_step_refused *event) {
-    if (head->cause != 0u || event->origin_seq == 0u) return;
+    if (head->cause != 0u) {
+        clear_seen(state, head->cause);
+        return;
+    }
+    if (event->origin_seq == 0u) return;
     for (uint32_t index = 0; index < MCPSERVE_CALLS_MAX; index++) {
         mcpserve_call *call = &state->calls[index];
         if (call->used != 1u) continue;

@@ -63,14 +63,14 @@ static bool bar_club(void) {
 
 static bool bar_article_written(void) {
     if (!keys_kit_call("caller01", "knowhow", "\"action\":\"create\",\"title\":\"Closing the bar\",\"body\":\"Wipe the counter.\"")) return false;
-    const knowhow_book *book = clubd_page_state(&clubd_kit_sim.memory, "knowhow.book", sizeof(knowhow_book));
+    const knowhow_book *book = clubd_page_state(&clubd_kit_sim.memory.pages.ports, "knowhow.book", sizeof(knowhow_book));
     if (book == NULL || book->count != 1) return false;
     (void)snprintf(bar_article, sizeof bar_article, "{\"article\":\"%u\"}", (unsigned)book->articles[0].article);
     return true;
 }
 
 static bool bar_collected(const bar_read *read) {
-    face_day_from from = {.context = &clubd_kit_sim.memory, .state = bar_state, .scratch = &bar_scratch};
+    face_day_from from = {.context = &clubd_kit_sim.memory.pages.ports, .state = bar_state, .scratch = &bar_scratch};
     face_day_ask ask = {.look = read->look, .rows = 40, .now_utc = hostsim_wall_ms(&clubd_kit_sim) / 1000, .person = 1, .owner = true};
     core_arena_t arena;
     if (!core_arena_init(&arena, bar_arena, sizeof bar_arena)) return false;
@@ -125,7 +125,7 @@ static void t_every_read_of_every_block_finds_the_states_it_names(ctest_t *test)
     core_str_t name = {0};
     core_str_t text = {0};
     for (uint32_t block = 0; clubd_screens_standard_at(SCREENBOOK_BLOCK, block, &name, &text); block++) bar_check_block(test, name, text);
-    CHECK(test, clubd_page_state(&clubd_kit_sim.memory, "venue.nothing", 8) == NULL && clubd_page_home("venue.nothing") == 0);
+    CHECK(test, clubd_page_state(&clubd_kit_sim.memory.pages.ports, "venue.nothing", 8) == NULL && clubd_page_home("venue.nothing") == 0);
 }
 
 static void t_the_reads_of_the_posts_find_the_states_they_name(ctest_t *test) {
@@ -156,7 +156,7 @@ static void t_a_page_counts_the_systems_its_blocks_read(ctest_t *test) {
 }
 
 static uint64_t bar_store(const char *page) {
-    return clubd_page_store(&clubd_kit_sim.memory, clubd_plan_homes(page));
+    return clubd_page_store(&clubd_kit_sim.memory.pages.ports, clubd_plan_homes(page));
 }
 
 static uint64_t bar_events(uint16_t system) {

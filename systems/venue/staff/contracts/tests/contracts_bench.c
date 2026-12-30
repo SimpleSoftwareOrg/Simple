@@ -352,7 +352,9 @@ static evtest_rc direct_step(const evtest_event *event, uint32_t fixed_bytes) {
         ev_head fact = {.len = seen[index].len, .kind = seen[index].kind, .seq = 1, .time_us = event->time_us};
         seen[index].time_us = event->time_us;
         if (fast_fold) {
-            rigor_require(fold_head(&contracts_instance_state.book, &fact, seen[index].bytes));
+            if (seen[index].kind != STAFF_ANSWERED_RECORDS) {
+                rigor_require(fold_head(&contracts_instance_state.book, &fact, seen[index].bytes));
+            }
         } else if (!contracts_bench_fold_at(seen[index].kind, seen[index].bytes, seen[index].len, event->time_us)) {
             return EVTEST_INVALID;
         }

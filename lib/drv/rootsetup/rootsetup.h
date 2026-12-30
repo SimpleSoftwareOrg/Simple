@@ -124,6 +124,8 @@ typedef struct root_access {
     char issuer[EDGETOKEN_ISSUER_MAX];
     char audience[EDGETOKEN_AUDIENCE_MAX];
     char reader[EDGETOKEN_CLIENT_ID_BYTES];
+    char desk[EDGETOKEN_CLIENT_ID_BYTES];
+    char inbox[EDGETOKEN_CLIENT_ID_BYTES];
     edge_local_table local;
     core_str_t host;
     const char *keys_selector;
@@ -191,7 +193,9 @@ typedef struct root_vault {
 } root_vault;
 
 typedef struct root_pages {
+    const root_club_page *fitting;
     const root_club_page *page;
+    root_page_ports ports;
     pageserve server;
     root_driver_spec table[DRVLOOP_DRIVERS];
     core_str_t origin;

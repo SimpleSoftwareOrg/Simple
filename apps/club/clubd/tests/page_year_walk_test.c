@@ -24,7 +24,7 @@ static const char WALK_EARLIER[] = "\"title_short\":\"Masks and Mirrors\",\"nigh
 static bool walk_second;
 
 static venue_calendar_entry *walk_entry(uint8_t number) {
-    venue_calendar_calendar *held = (venue_calendar_calendar *)(uintptr_t)clubd_page_state(&clubd_kit_sim.memory, "venue.calendar",
+    venue_calendar_calendar *held = (venue_calendar_calendar *)(uintptr_t)clubd_page_state(&clubd_kit_sim.memory.pages.ports, "venue.calendar",
                                                                                            sizeof(venue_calendar_calendar));
     for (size_t slot = 0; held != NULL && slot < VENUE_CALENDAR_EVENTS_CAP; slot++) {
         if (held->events[slot].used != 0 && held->events[slot].core.event_id[15] == number) return &held->events[slot];
@@ -33,7 +33,7 @@ static venue_calendar_entry *walk_entry(uint8_t number) {
 }
 
 static bool walk_move(uint8_t number, int64_t start, int64_t end) {
-    shifts_roster *roster = (shifts_roster *)(uintptr_t)clubd_page_state(&clubd_kit_sim.memory, "staff.roster", sizeof(shifts_roster));
+    shifts_roster *roster = (shifts_roster *)(uintptr_t)clubd_page_state(&clubd_kit_sim.memory.pages.ports, "staff.roster", sizeof(shifts_roster));
     venue_calendar_entry *entry = walk_entry(number);
     if (entry == NULL || roster == NULL) return false;
     entry->core.start_utc = start;

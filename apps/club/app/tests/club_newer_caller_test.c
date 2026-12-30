@@ -48,6 +48,11 @@ static https_outcome club_nwc_serve(void *context, const https_exchange *call, h
     return HTTPS_UNREACHABLE;
 }
 
+static const char club_nwc_desk_client_id[] = "5d2a8f1c7e3b94a60d1c2e8f7a3b5946.access";
+static const char club_nwc_inbox_client_id[] =
+    "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"
+    "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss";
+
 static bool club_nwc_settings(void) {
     ports_kfs_t files = simfs_port(&club_sim_host.secret_fs);
     core_str_t issuer = hostsim_setting("issuer");
@@ -55,9 +60,11 @@ static bool club_nwc_settings(void) {
     core_str_t reader = hostsim_setting("reader_client_id");
     int written = snprintf(club_nwc_text, sizeof club_nwc_text,
                            "ACCESS_ISSUER=%.*s\nACCESS_AUDIENCE=%.*s\nACCESS_READER_CLIENT_ID=%.*s\n"
+                           "ACCESS_DESK_CLIENT_ID=%s\nACCESS_INBOX_CLIENT_ID=%s\n"
                            "ACCESS_MODE=enforce\nCLUB_OWNERS=%s\n",
                            (int)issuer.len, issuer.ptr, (int)audience.len, audience.ptr,
-                           (int)reader.len, reader.ptr, club_nwc_owner);
+                           (int)reader.len, reader.ptr, club_nwc_desk_client_id, club_nwc_inbox_client_id,
+                           club_nwc_owner);
     if (written <= 0 || (size_t)written >= sizeof club_nwc_text) return false;
     return files.ops->replace(files.ctx, core_str_from_cstr("credentials"),
                               club_nwc_text, (size_t)written, 0600) == PORTS_KFS_OK;
@@ -94,18 +101,27 @@ static bool club_nwc_call(const char *token, const char *tool, const char *argum
     return club_sim_served(core_str_from_cstr(club_nwc_reply));
 }
 
+static void club_nwc_call_reader_cases(ctest_t *test) {
+    static const char *const actions[3] = {"\"action\":\"list\"", "\"action\":\"status\"", "\"action\":\"bans\""};
+    for (size_t index = 0; index < 3u; index++) {
+        CHECK(test, !club_nwc_call("service_reader", "cases", actions[index]));
+        CHECK(test, strstr(club_nwc_reply, "case files are for owners") != NULL);
+    }
+}
+
 static void club_nwc_write_reader_log(ctest_t *test) {
     CHECK(test, club_nwc_start());
     CHECK(test, club_nwc_call("caller01", "people",
                               "\"action\":\"add\",\"name\":\"desk\",\"email\":\"invoice-reader@service.invalid\""));
     CHECK(test, club_nwc_call("caller01", "posting", "\"action\":\"desk_caller_set\",\"person\":2,\"enabled\":true"));
-    CHECK(test, club_nwc_call("service_reader", "posting", "\"action\":\"desk_claim\""));
+    CHECK(test, club_nwc_call("service_other", "posting", "\"action\":\"desk_claim\""));
     CHECK(test, strstr(club_nwc_reply, "none") != NULL);
-    (void)club_nwc_call("service_reader", "posting",
+    (void)club_nwc_call("service_other", "posting",
                         "\"action\":\"desk_blob\",\"job_id\":\"00000000000000000000000000000001\",\"lease_seq\":1,"
                         "\"hash\":\"abababababababababababababababababababababababababababababababab\"");
-    (void)club_nwc_call("service_reader", "inbox", "\"action\":\"known\"");
+    (void)club_nwc_call("service_name_128", "inbox", "\"action\":\"known\"");
     (void)club_nwc_call("service_reader", "invoices", "\"action\":\"list_files\"");
+    club_nwc_call_reader_cases(test);
 }
 
 static club_nwc_place club_nwc_place_of(const char *name) {
@@ -184,7 +200,7 @@ static uint32_t club_nwc_desk_number(const char *which) {
 static void club_nwc_check_serves(ctest_t *test) {
     CHECK(test, hostsim_running(&club_sim_host));
     CHECK(test, club_nwc_call("caller01", "people", "\"action\":\"list\""));
-    CHECK(test, club_nwc_call("service_reader", "posting", "\"action\":\"desk_claim\""));
+    CHECK(test, club_nwc_call("service_other", "posting", "\"action\":\"desk_claim\""));
 }
 
 static void club_nwc_whole_log(ctest_t *test, uint8_t value) {

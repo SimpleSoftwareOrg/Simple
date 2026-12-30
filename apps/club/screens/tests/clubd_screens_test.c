@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "apps/club/screens/clubd_program.h"
+#include "apps/club/screens/clubd_screens_room.h"
 #include "ctest/ctest.h"
 #include "lib/mod/screenbook/catalog/screenbook_book.h"
 
@@ -263,6 +264,13 @@ static void t_a_try_has_an_address(ctest_t *test) {
     CHECK_EQ_STR(test, screens_tried(SCREENBOOK_PAGE, "to_order", text, 3), "none");
 }
 
+static void t_a_room_that_is_too_small_is_refused(ctest_t *test) {
+    static clubd_screens_room room;
+    CHECK(test, clubd_screens_open(&room, sizeof room - 1U) == NULL && clubd_screens_open(NULL, sizeof room) == NULL);
+    CHECK(test, room.program.program.looks == NULL);
+    CHECK(test, clubd_screens_open(&room, sizeof room) == &room && room.program.program.looks != NULL);
+}
+
 CTEST_SUITE("clubd_screens", {"everything_that_comes_with_the_program_fits_it", t_everything_that_comes_with_the_program_fits_it},
             {"what_comes_with_the_program_stands_on_the_shelf", t_what_comes_with_the_program_stands_on_the_shelf},
             {"a_changed_block_fits", t_a_changed_block_fits},
@@ -272,4 +280,5 @@ CTEST_SUITE("clubd_screens", {"everything_that_comes_with_the_program_fits_it", 
             {"a_text_that_is_too_long_is_refused", t_a_text_that_is_too_long_is_refused},
             {"a_changed_page_fits_and_keeps_where_it_stands", t_a_changed_page_fits_and_keeps_where_it_stands},
             {"a_new_page_stands_where_nothing_stands", t_a_new_page_stands_where_nothing_stands},
-            {"a_try_has_an_address", t_a_try_has_an_address})
+            {"a_try_has_an_address", t_a_try_has_an_address},
+            {"a_room_that_is_too_small_is_refused", t_a_room_that_is_too_small_is_refused})

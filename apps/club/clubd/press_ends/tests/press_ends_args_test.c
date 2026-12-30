@@ -17,7 +17,8 @@ static char args_written[PRESS_ENDS_BYTES];
 static char args_lines[ARGS_LINES];
 static char args_wanted[ARGS_LINES];
 
-static bool args_nothing_is_off(const char *page) {
+static bool args_nothing_is_off(const void *closed, const char *page) {
+    (void)closed;
     (void)page;
     return false;
 }

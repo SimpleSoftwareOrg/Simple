@@ -93,6 +93,10 @@ static bool compare(uint8_t register_kind) {
     return compare_at(register_kind, november(), fiscal_bench_sales());
 }
 
+static bool kinds_in_order(uint8_t payments, uint8_t vat) {
+    return compared.payments_in_order == payments && compared.vat_in_order == vat;
+}
+
 static void t_printed_reports_equal_to_the_receipts_are_ok(ctest_t *test) {
     books_fiscal_report_set payments = till_payments();
     books_fiscal_report_set vat = till_vat();
@@ -124,6 +128,7 @@ static void t_a_journal_device_on_the_register_is_shown_not_compared(ctest_t *te
     CHECK_EQ_I64(test, compared.payments[FISCAL_PAY_CASH], CASH);
     CHECK_EQ_I64(test, compared.payments_difference[FISCAL_PAY_CASH], 0);
     CHECK_EQ_U64(test, compared.in_order, 1);
+    CHECK(test, kinds_in_order(1, 1));
 }
 
 static void t_a_journal_device_with_a_missing_sum_makes_the_register_open(ctest_t *test) {
@@ -132,6 +137,7 @@ static void t_a_journal_device_with_a_missing_sum_makes_the_register_open(ctest_
     CHECK(test, reset() && put_till(&payments, &vat));
     CHECK(test, compare(BOOKS_REGISTER_BAR));
     CHECK_EQ_U64(test, compared.in_order, 0);
+    CHECK(test, kinds_in_order(1, 1));
     CHECK_EQ_U64(test, compared.none_devices, 1);
 }
 
@@ -156,6 +162,7 @@ static void t_a_difference_above_a_euro_is_not_ok(ctest_t *test) {
     CHECK(test, compare(BOOKS_REGISTER_BAR));
     CHECK_EQ_I64(test, compared.payments_difference[FISCAL_PAY_STORNO], FISCAL_TOLERANCE_CENTS + 1);
     CHECK_EQ_U64(test, compared.in_order, 0);
+    CHECK(test, kinds_in_order(0, 1));
 }
 
 static void t_a_missing_scan_or_report_is_not_ok(ctest_t *test) {
@@ -174,6 +181,41 @@ static void t_a_missing_scan_or_report_is_not_ok(ctest_t *test) {
     CHECK_EQ_U64(test, compared.in_order, 0);
 }
 
+static bool till_kinds_are(const books_fiscal_report_set *payments, const books_fiscal_report_set *vat,
+                           uint8_t payments_order, uint8_t vat_order) {
+    return reset() && put_till(payments, vat) && compare(BOOKS_REGISTER_BAR) &&
+           kinds_in_order(payments_order, vat_order);
+}
+
+static void t_a_report_without_a_scan_leaves_the_other_kind_in_order(ctest_t *test) {
+    books_fiscal_report_set payments = till_payments();
+    books_fiscal_report_set vat = till_vat();
+    CHECK(test, till_kinds_are(&payments, &vat, 1, 1));
+    payments.file = 0;
+    CHECK(test, till_kinds_are(&payments, &vat, 0, 1));
+    payments = till_payments();
+    vat.file = 0;
+    CHECK(test, till_kinds_are(&payments, &vat, 1, 0));
+}
+
+static void t_a_missing_report_leaves_the_other_kind_in_order(ctest_t *test) {
+    books_fiscal_report_set payments = till_payments();
+    books_fiscal_report_set vat = till_vat();
+    CHECK(test, reset() && bench_put_report(&payments) && compare(BOOKS_REGISTER_BAR));
+    CHECK(test, kinds_in_order(1, 0));
+    CHECK(test, reset() && bench_put_report(&vat) && compare(BOOKS_REGISTER_BAR));
+    CHECK(test, kinds_in_order(0, 1));
+}
+
+static void t_a_vat_group_above_a_euro_is_not_in_order(ctest_t *test) {
+    books_fiscal_report_set payments = till_payments();
+    books_fiscal_report_set vat = till_vat();
+    vat.amounts[FISCAL_GROUP_G] = FISCAL_TOLERANCE_CENTS;
+    CHECK(test, till_kinds_are(&payments, &vat, 1, 1));
+    vat.amounts[FISCAL_GROUP_G] = FISCAL_TOLERANCE_CENTS + 1;
+    CHECK(test, till_kinds_are(&payments, &vat, 1, 0));
+}
+
 static void t_a_month_printed_in_leva_is_shown_not_compared(ctest_t *test) {
     books_fiscal_report_set payments = till_payments();
     books_fiscal_report_set vat = till_vat();
@@ -184,6 +226,7 @@ static void t_a_month_printed_in_leva_is_shown_not_compared(ctest_t *test) {
     CHECK_EQ_U64(test, compared.has_payments, 0);
     CHECK_EQ_U64(test, compared.has_vat, 0);
     CHECK_EQ_U64(test, compared.in_order, 0);
+    CHECK(test, kinds_in_order(0, 0));
     CHECK_EQ_I64(test, compared.payments[FISCAL_PAY_TOTAL], 0);
 }
 
@@ -198,6 +241,7 @@ static void t_group_b_must_be_printed_at_twenty_percent(ctest_t *test) {
     CHECK_EQ_U64(test, compared.vat_ok, 1);
     CHECK_EQ_U64(test, compared.other_groups, 1);
     CHECK_EQ_U64(test, compared.in_order, 0);
+    CHECK(test, kinds_in_order(1, 0));
 }
 
 static void t_vat_groups_that_do_not_add_up_are_not_ok(ctest_t *test) {
@@ -208,6 +252,7 @@ static void t_vat_groups_that_do_not_add_up_are_not_ok(ctest_t *test) {
     CHECK(test, compare(BOOKS_REGISTER_BAR));
     CHECK_EQ_U64(test, compared.vat_ok, 0);
     CHECK_EQ_U64(test, compared.in_order, 0);
+    CHECK(test, kinds_in_order(1, 0));
 }
 
 static bool replace_till_mid_month(void) {
@@ -241,12 +286,14 @@ static void t_two_tills_of_one_register_in_a_month_are_summed(ctest_t *test) {
     CHECK_EQ_I64(test, compared.payments[FISCAL_PAY_TOTAL], TOTAL);
     CHECK_EQ_I64(test, compared.vat[FISCAL_GROUP_B], GROUP_B);
     CHECK_EQ_U64(test, compared.in_order, 1);
+    CHECK(test, kinds_in_order(1, 1));
 }
 
 static void t_a_register_without_devices_compares_nothing(ctest_t *test) {
     CHECK(test, reset());
     CHECK(test, compare(BOOKS_REGISTER_OTHER));
     CHECK_EQ_U64(test, compared.in_order, 1);
+    CHECK(test, kinds_in_order(1, 1));
     CHECK_EQ_U64(test, compared.pos_devices + compared.none_devices, 0);
     CHECK(test, !compare(4));
     CHECK(test, !compare_at(BOOKS_REGISTER_BAR, november() + 1, fiscal_bench_sales()));
@@ -321,6 +368,10 @@ CTEST_SUITE("fiscal_compare",
     {"differences_up_to_a_euro_are_within_tolerance", t_differences_up_to_a_euro_are_within_tolerance},
     {"a_difference_above_a_euro_is_not_ok", t_a_difference_above_a_euro_is_not_ok},
     {"a_missing_scan_or_report_is_not_ok", t_a_missing_scan_or_report_is_not_ok},
+    {"a_report_without_a_scan_leaves_the_other_kind_in_order",
+     t_a_report_without_a_scan_leaves_the_other_kind_in_order},
+    {"a_missing_report_leaves_the_other_kind_in_order", t_a_missing_report_leaves_the_other_kind_in_order},
+    {"a_vat_group_above_a_euro_is_not_in_order", t_a_vat_group_above_a_euro_is_not_in_order},
     {"a_month_printed_in_leva_is_shown_not_compared", t_a_month_printed_in_leva_is_shown_not_compared},
     {"group_b_must_be_printed_at_twenty_percent", t_group_b_must_be_printed_at_twenty_percent},
     {"vat_groups_that_do_not_add_up_are_not_ok", t_vat_groups_that_do_not_add_up_are_not_ok},
