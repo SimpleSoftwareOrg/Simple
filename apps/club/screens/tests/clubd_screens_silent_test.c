@@ -169,7 +169,7 @@ static uint32_t silent_cuts(const screenbook_name *name, core_str_t text, silent
     core_arena_t arena;
     uint32_t silent = 0;
     CORE_ARENA_START(&arena, silent_tree);
-    if (json_parse(&arena, text, NULL, &root, NULL) != JSON_OK) return 1;
+    if (json_parse(&arena, text, NULL, (json_output_t){&root, NULL}) != JSON_OK) return 1;
     for (uint32_t wanted = 0; wanted == 0 || silent_now.cut.done; wanted++) {
         silent_now.cut = (silent_cut){.kind = kind, .wanted = wanted};
         silent_write(&silent_now, root);

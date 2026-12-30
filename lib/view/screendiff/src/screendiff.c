@@ -27,7 +27,7 @@ static void new_page(diff_work *work, const json_value_t *page) {
 
 static bool read_one(core_arena_t *arena, core_str_t text, const json_value_t **root) {
     if (text.len == 0) return true;
-    return json_parse(arena, text, NULL, root, NULL) == JSON_OK && json_type(*root) == JSON_OBJECT;
+    return json_parse(arena, text, NULL, (json_output_t){root, NULL}) == JSON_OK && json_type(*root) == JSON_OBJECT;
 }
 
 static bool read_both(diff_work *work, diff_pair *pair) {

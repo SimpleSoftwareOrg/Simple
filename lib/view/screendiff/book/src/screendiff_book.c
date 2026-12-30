@@ -44,7 +44,7 @@ static core_str_t titles_read(core_arena_t *arena, core_str_t text, const screen
     char *kept = core_arena_alloc(arena, SCREENDIFF_LINE_BYTES, 1);
     size_t mark = core_arena_mark(arena);
     core_str_t title = {0};
-    if (kept == NULL || json_parse(arena, text, NULL, &root, NULL) != JSON_OK) return title;
+    if (kept == NULL || json_parse(arena, text, NULL, (json_output_t){&root, NULL}) != JSON_OK) return title;
     title = wanted->kind == SCREENDIFF_OF_SETTING ? titles_setting(root, wanted->key) : titles_member(root, "title");
     if (title.len > SCREENDIFF_LINE_BYTES) title.len = 0;
     if (title.len > 0) memcpy(kept, title.ptr, title.len);

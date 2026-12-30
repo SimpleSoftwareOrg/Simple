@@ -136,7 +136,7 @@ static void t_the_order_of_keys_and_spaces_are_no_change(ctest_t *test) {
             core_buf_t out;
             CORE_ARENA_START(&arena, changes_room);
             CORE_BUF_START(&out, changes_text);
-            CHECK(test, json_parse(&arena, text, NULL, &root, NULL) == JSON_OK && changes_again(&out, root));
+            CHECK(test, json_parse(&arena, text, NULL, (json_output_t){&root, NULL}) == JSON_OK && changes_again(&out, root));
             CHECK(test, changes_read(kind, text, core_buf_str(&out)) && changes_found.count == 0);
         }
     }

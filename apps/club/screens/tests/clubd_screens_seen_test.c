@@ -259,7 +259,7 @@ static uint32_t seen_hidden(const clubd_screens_change *stands, const seen_edit 
     core_buf_t why;
     change.text = seen_changed(edit);
     CORE_ARENA_START(&arena, seen_trees[1]);
-    if (json_parse(&arena, change.text, NULL, &after, NULL) != JSON_OK || !seen_differs(edit->root, after)) return 0;
+    if (json_parse(&arena, change.text, NULL, (json_output_t){&after, NULL}) != JSON_OK || !seen_differs(edit->root, after)) return 0;
     const screendiff_ask ask = {.before = stands->text, .after = change.text};
     CORE_ARENA_START(&arena, seen_room);
     bool told = screendiff_read(&ask, &arena, &seen_found) && seen_found.weighty > 0;
@@ -314,7 +314,7 @@ static uint32_t seen_kept_by_a_phone(const clubd_screens_change *stands, const j
     core_buf_put_char(&out, '}');
     CORE_ARENA_START(&arena, seen_trees[2]);
     change.text = core_buf_str(&out);
-    if (core_buf_overflow(&out) || json_parse(&arena, change.text, NULL, &both, NULL) != JSON_OK) return 1;
+    if (core_buf_overflow(&out) || json_parse(&arena, change.text, NULL, (json_output_t){&both, NULL}) != JSON_OK) return 1;
     return seen_block(&change, both, SEEN_KEEP);
 }
 
@@ -324,7 +324,7 @@ static void seen_lane(ctest_t *test, uint32_t lane) {
         const json_value_t *root = NULL;
         core_arena_t arena;
         CORE_ARENA_START(&arena, seen_trees[0]);
-        CHECK(test, json_parse(&arena, stands.text, NULL, &root, NULL) == JSON_OK);
+        CHECK(test, json_parse(&arena, stands.text, NULL, (json_output_t){&root, NULL}) == JSON_OK);
         for (uint32_t kind = SEEN_REMOVE; kind < SEEN_KINDS; kind++) {
             CHECK_EQ_U64(test, kind == SEEN_KEEP ? seen_kept_by_a_phone(&stands, root) : seen_block(&stands, root, kind), 0);
         }
