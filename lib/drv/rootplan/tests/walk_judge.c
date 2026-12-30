@@ -27,10 +27,15 @@ void walk_now_last(walk_world *world, uint8_t app) {
     world->last = app;
 }
 
+static bool was_a_try(const walk_world *world) {
+    const rootanswer_state state = world->plan.answer.state;
+    return world->trying != WALK_NOBODY || state == ROOTANSWER_SERVING || (state == ROOTANSWER_REFUSED && world->plan.unwritten);
+}
+
 void walk_dies(walk_world *world, walk_process how) {
     world->process = how;
     if (how != WALK_ENDED_BADLY) return;
-    if (world->trying != WALK_NOBODY || world->plan.answer.state == ROOTANSWER_SERVING) count_end(&world->order_ends[world->plan.answer.number]);
+    if (was_a_try(world)) count_end(&world->order_ends[world->plan.answer.number]);
     if (world->last != WALK_NOBODY && (world->trying != WALK_NOBODY || world->serves == world->last)) count_end(&world->apps[world->last].ends);
 }
 
