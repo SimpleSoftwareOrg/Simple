@@ -38,7 +38,7 @@ uint32_t first_kit_comps;
 
 static void kit_project(uint32_t index, const char *name) {
     project_row *row = &first_kit_projects.rows[index];
-    row->facts = (project_set){.project = index + 1u, .state = PROJECT_OPEN, .name_bytes = strlen(name) & UINT8_MAX};
+    row->facts = (project_set){.project = index + 1u, .state = PROJECT_OPEN, .name_bytes = testfit_u8(strlen(name))};
     memcpy(row->name, name, strlen(name));
     first_kit_projects.count = index + 1u;
 }
@@ -61,31 +61,32 @@ void first_kit_open(void) {
 run_ledger_row *first_kit_add(const first_kit_run *run) {
     run_ledger_row *row = &first_kit_ledger.rows[first_kit_ledger.used];
     first_kit_ledger.used++;
-    *row = (run_ledger_row){.run_id = run->run_id, .project = run->project, .phase = run->phase, .issue = FIRST_KIT_ISSUES + (run->run_id & UINT8_MAX)};
+    *row = (run_ledger_row){.run_id = run->run_id, .project = run->project, .phase = run->phase,
+                            .issue = FIRST_KIT_ISSUES + testfit_low_u8((int64_t)run->run_id)};
     row->ended_us = (int64_t)(FIRST_KIT_NOW_S - run->ago_s) * FIRST_KIT_SECOND;
     row->asked_us = row->ended_us;
     row->verdict = RUN_PATCH_GOOD;
     row->cause = RUN_AGENT_CAUSE_EXIT;
     row->patch_bytes = 1;
-    row->title_bytes = strlen(run->title) & UINT16_MAX;
+    row->title_bytes = testfit_u16(strlen(run->title));
     memcpy(row->title, run->title, row->title_bytes);
     return row;
 }
 
 void first_kit_pull(run_ledger_row *row, uint8_t pull_state) {
-    row->pull = (row->run_id & UINT8_MAX) + 1u;
+    row->pull = testfit_low_u8((int64_t)row->run_id) + 1u;
     row->pull_state = pull_state;
 }
 
 void first_kit_says(run_ledger_row *row, const char *message) {
-    said_facts facts = {.mark = said_facts_mark, .message_bytes = strlen(message) & UINT32_MAX, .message = SAID_MESSAGE, .whole = 1};
+    said_facts facts = {.mark = said_facts_mark, .message_bytes = testfit_u32(strlen(message)), .message = SAID_MESSAGE, .whole = 1};
     core_buf_t stored;
     facts.message_shown = facts.message_bytes;
     core_buf_start(&stored, stores[store_count], sizeof stores[0]);
     said_put_facts(&stored, &facts, message);
     store_bytes[store_count] = core_buf_len(&stored);
     store_count++;
-    row->said = (run_ledger_said){.bytes = core_buf_len(&stored) & UINT16_MAX, .status = RUN_SAID_WHOLE, .message = SAID_MESSAGE};
+    row->said = (run_ledger_said){.bytes = testfit_u16(core_buf_len(&stored)), .status = RUN_SAID_WHOLE, .message = SAID_MESSAGE};
     row->said.hash[0] = store_count;
 }
 

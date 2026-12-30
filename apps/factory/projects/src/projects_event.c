@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/sha256/sha256.h"
 
 _Static_assert(SHA256_BYTES == PROJECT_DIGEST_BYTES, "the digest of a project is a SHA-256");
@@ -62,9 +63,12 @@ static bool digest_of(const projects_row *row, projects_event *event) {
 
 static uint16_t put_text(projects_event *event, const char *text) {
     size_t len = strlen(text);
-    memcpy(event->tail + event->tail_bytes, text, len);
-    event->tail_bytes += len & UINT16_MAX;
-    return len & UINT16_MAX;
+    if (event->tail_bytes >= PROJECT_TAIL_MOST) return 0u;
+    uint16_t room = core_at_most_u16(PROJECT_TAIL_MOST - event->tail_bytes, PROJECT_TAIL_MOST);
+    uint16_t stored = core_at_most_u16(len, room);
+    memcpy(event->tail + event->tail_bytes, text, stored);
+    event->tail_bytes += stored;
+    return stored;
 }
 
 static projects_verdict answer(const project_book *book, const projects_event *event, core_buf_t *why) {
