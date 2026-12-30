@@ -132,6 +132,9 @@ static void t_order_of_keys_and_spaces_are_nothing(ctest_t *test) {
                                            "'counts':false}],\n'need':['basic'],'title':'A' }"),
                  "\nNothing differs.");
     CHECK_EQ_U64(test, screendiff_kit_found.count, 0);
+    CHECK_EQ_STR(test, screendiff_kit_told(false, "{'document':[{'id':'a','text':{'@call':'f','args':{'x':1,'y':{'p':2,'q':3}}}}]}",
+                                           "{'document':[{'text':{'args':{'y':{'q':3,'p':2},'x':1},'@call':'f'},'id':'a'}]}"),
+                 "\nNothing differs.");
 }
 
 static void t_what_is_no_document_is_not_read(ctest_t *test) {
