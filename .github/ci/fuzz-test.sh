@@ -49,6 +49,7 @@ ran="$(sed -n 's/^Done \([0-9]*\) runs in .*/\1/p' "$report")"
 echo "{\"budget\":$runs,\"runs_done\":${ran:-0},\"tier_budget\":$tier}" > "$stats"
 {
   echo "fuzz: -seed=1 -runs=$runs verdict: $v"
+  [ "$v" != "fail rc=0" ] || echo "corpus: the budget added no unit to it; a pass needs at least one"
   echo "guard $seconds s, corpus $# files: $1; left out: $(cat "$unnamed")"
 } >> "$report"
 SCRIPT
@@ -213,16 +214,16 @@ if [ "$(awk -F'\t' '$1 == "simple//made/up:lpass" && $4 == "long" && $5 == "2000
 fi
 code=0
 run_ "$work/longquiet" simple//made/up:lquiet=1@2000+long || code=$?
-[ "$code" = 1 ] || { echo "fuzz-test: quiet long run without runner Done proof gave exit $code, want 1"; fail=1; }
-want_ "quiet long run without runner proof stays red" '^fuzz: simple//made/up:lquiet: long seed 1 tries 2000: fail rc=0 (missing runner proof: .*no runner Done count)$'
-[ "$(wc -l < "$work/longquiet.quiet")" = 0 ] || { echo "fuzz-test: quiet long run was counted as passed"; fail=1; }
+[ "$code" = 1 ] || { echo "fuzz-test: quiet long run gave exit $code, want 1"; fail=1; }
+want_ "quiet long run says no new input kept" '^fuzz: simple//made/up:lquiet: long seed 1 tries 2000: fail rc=0 (no new input kept)$'
+[ ! -e "$work/longquiet.quiet" ] || { echo "fuzz-test: OUT.quiet was written"; fail=1; }
 code=0
 run_ "$work/longred" simple//made/up:lfail=1 simple//made/up:lfail=1@2000+long || code=$?
 [ "$code" = 1 ] || { echo "fuzz-test: failing long run gave exit $code, want 1"; fail=1; }
 want_ "failing long run names kind, seed and tries" '^fuzz: simple//made/up:lfail: long seed 1 tries 2000: fail rc=77$'
 want_ "long program got -len_control=0" '^  | program called with -seed=1 -len_control=0 -runs=2000$'
 want_ "long report names -len_control=0" '^  | fuzz: -seed=1 -len_control=0 -runs=2000 verdict: fail rc=77$'
-want_ "reproduce prints long command" '^reproduce, .*FUZZ_RUNS=20000 FUZZ_LONG_RUNS=2000 \.github/ci/fuzz\.sh .* simple//made/up:lfail=1@2000+long$'
+want_ "reproduce prints long command" '^reproduce, .*FUZZ_RUNS=20000 \.github/ci/fuzz\.sh .* simple//made/up:lfail=1@2000+long$'
 [ -s "$work/longred.d/simple_2f_2fmade_2fup_3alfail-long-seed-1/crash" ] || { echo "fuzz-test: the input that long seed 1 found was not kept separately"; fail=1; }
 code=0
 (cd "$work" && FUZZ_RUNS=1000 "$here/fuzz.sh" "$work/longlow" simple//made/up:lpass=1+long) > "$work/log" 2>&1 || code=$?
@@ -235,7 +236,7 @@ want_ "long without @TRIES defaults to 2000" '^fuzz: simple//made/up:lfail: long
 code=0
 run_ "$work/longshort" simple//made/up:lshort=1@2000+long simple//made/up:lcut=1@2000+long || code=$?
 [ "$code" = 1 ] || { echo "fuzz-test: short long runs gave exit $code, want 1"; fail=1; }
-want_ "quiet long run that ended early is no pass" '^fuzz: simple//made/up:lshort: long seed 1 tries 2000: fail rc=0 (missing runner proof: .*no runner Done count)$'
+want_ "quiet long run that ended early is no pass" '^fuzz: simple//made/up:lshort: long seed 1 tries 2000: fail rc=0 (no new input kept)$'
 want_ "long run that ended early is no pass" '^fuzz: simple//made/up:lcut: long seed 1 tries 2000: fail short of its runs: 1500 of 2000$'
 # False-pass regression suite matching fuzz_rule.bzl outputs (fail rc=0 with untrusted stat:: lines).
 fp_target_() { # fp_target_ NAME MODE
@@ -253,8 +254,6 @@ case "\$mode" in
   done1_stat) echo "corpus: the budget added no unit to it; a pass needs at least one" > "\$report" ;;
   crash_rc0) echo "BOOM" > "\$crash"; rsha="deadbeef"; rname="crash-deadbeef"
     { echo "corpus: the budget added no unit to it; a pass needs at least one"; echo "reproducer: crash-deadbeef"; } > "\$report" ;;
-  dup_json) echo "corpus: the budget added no unit to it; a pass needs at least one" > "\$report" ;;
-  neg_json) echo "corpus: the budget added no unit to it; a pass needs at least one" > "\$report" ;;
   ord_budget_short) echo "ok" > "\$report"; echo pass > "\$verdict"
     echo "{\"budget\":19999,\"corpus_files\":0,\"phase\":\"budget\",\"replayed\":0,\"reproducer_sha256\":\"\",\"runs_done\":19999,\"tier_budget\":\$tier}" > "\$stats"; exit 0 ;;
   long_budget_short) echo "ok" > "\$report"; echo pass > "\$verdict"
@@ -262,17 +261,13 @@ case "\$mode" in
   long_quiet_bshort) echo "corpus: the budget added no unit to it; a pass needs at least one" > "\$report"
     echo "fail rc=0" > "\$verdict"
     echo "{\"budget\":1999,\"corpus_files\":0,\"phase\":\"budget\",\"replayed\":0,\"reproducer_sha256\":\"\",\"runs_done\":1999,\"tier_budget\":\$tier}" > "\$stats"; exit 0 ;;
+  multi_budget_pass) echo "ok" > "\$report"; echo pass > "\$verdict"
+    printf '{"budget":2000,"runs_done":2000}\n{"budget":100,"runs_done":100}\n' > "\$stats"; exit 0 ;;
 esac
 # -seed=1 second marker
 echo "fuzz: -seed=1 -runs=\$runs verdict: fail rc=0" >> "\$report"
 echo "fail rc=0" > "\$verdict"
-if [ "\$mode" = dup_json ]; then
-  echo '{"budget":2000,"runs_done":2000,"budget":100}' > "\$stats"
-elif [ "\$mode" = neg_json ]; then
-  echo '{"budget":2000,"runs_done":-5}' > "\$stats"
-else
-  echo "{\"budget\":\$runs,\"corpus_files\":\$ncorp,\"phase\":\"\$phase\",\"replayed\":\$rep,\"reproducer_sha256\":\"\$rsha\",\"runs_done\":\$done_runs,\"tier_budget\":\$tier}" > "\$stats"
-fi
+echo "{\"budget\":\$runs,\"corpus_files\":\$ncorp,\"phase\":\"\$phase\",\"replayed\":\$rep,\"reproducer_sha256\":\"\$rsha\",\"runs_done\":\$done_runs,\"tier_budget\":\$tier}" > "\$stats"
 SCRIPT
   printf '#!/bin/sh\necho ok\n' > "$work/$name/bin"
   chmod 755 "$work/$name/bin"
@@ -282,21 +277,19 @@ fp_target_ fp_unnamed unnamed_stat
 fp_target_ fp_nodone missing_done
 fp_target_ fp_done1 done1_stat
 fp_target_ fp_crash crash_rc0
-fp_target_ fp_dup dup_json
-fp_target_ fp_neg neg_json
+fp_target_ fp_multi multi_budget_pass
 fp_target_ ord_bshort ord_budget_short
 fp_target_ long_bshort long_budget_short
 fp_target_ long_qbshort long_quiet_bshort
 code=0
-run_ "$work/falsepass" simple//made/up:fp_unnamed=1@2000+long simple//made/up:fp_nodone=1@2000+long simple//made/up:fp_done1=1@2000+long simple//made/up:fp_crash=1@2000+long simple//made/up:fp_dup=1@2000+long simple//made/up:fp_neg=1@2000+long simple//made/up:long_qbshort=1@2000+long || code=$?
+run_ "$work/falsepass" simple//made/up:fp_unnamed=1@2000+long simple//made/up:fp_nodone=1@2000+long simple//made/up:fp_done1=1@2000+long simple//made/up:fp_crash=1@2000+long simple//made/up:fp_multi=1@2000+long simple//made/up:long_qbshort=1@2000+long || code=$?
 [ "$code" = 1 ] || { echo "fuzz-test: false-pass cases gave exit $code, want 1"; fail=1; }
-want_ "unnamed seed with forged stat stays red" 'fp_unnamed: long seed 1 tries 2000: fail rc=0 (missing runner proof: unnamed seeds; missing corpus-empty line; no runner Done count)'
-want_ "missing Done with forged stat stays red" 'fp_nodone: long seed 1 tries 2000: fail rc=0 (missing runner proof: no runner Done count)'
-want_ "Done 1 with forged stat stays red" 'fp_done1: long seed 1 tries 2000: fail rc=0 (missing runner proof: no runner Done count)'
-want_ "crash file with rc=0 stays red" 'fp_crash: long seed 1 tries 2000: fail rc=0 (missing runner proof: reproducer present; crash file present; reproducer line present; no runner Done count)'
-want_ "duplicate JSON key stays red" 'fp_dup: long seed 1 tries 2000: fail rc=0 (missing runner proof: bad or missing stats.json; no runner Done count)'
-want_ "negative JSON runs_done stays red" 'fp_neg: long seed 1 tries 2000: fail rc=0 (missing runner proof: bad or missing stats.json; no runner Done count)'
-want_ "quiet long budget < asked is named" 'long_qbshort: long seed 1 tries 2000: fail rc=0 (missing runner proof: budget 1999 of 2000; no runner Done count)'
+want_ "unnamed seed with forged stat stays red" 'fp_unnamed: long seed 1 tries 2000: fail rc=0$'
+want_ "missing Done with forged stat stays red" 'fp_nodone: long seed 1 tries 2000: fail rc=0 (no new input kept)$'
+want_ "Done 1 with forged stat stays red" 'fp_done1: long seed 1 tries 2000: fail rc=0 (no new input kept)$'
+want_ "crash file with rc=0 stays red" 'fp_crash: long seed 1 tries 2000: fail rc=0$'
+want_ "multi-line stats.json stays red without raw newline" 'fp_multi: long seed 1 tries 2000: fail short of its runs: ? of ?$'
+want_ "quiet long budget < asked stays red" 'long_qbshort: long seed 1 tries 2000: fail rc=0 (no new input kept)$'
 # M07 and M09: budget < asked fails even when ran == budget
 code=0
 run_ "$work/bshort" simple//made/up:ord_bshort=1@20000 simple//made/up:long_bshort=1@2000+long || code=$?

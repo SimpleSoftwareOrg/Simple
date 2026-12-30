@@ -68,7 +68,7 @@ case_five_column_fuzz_verdicts_keep_kinds_apart() {
   cp -r "$top/small" "$top/five" || return 1
   printf '%s\t1\tpass\tordinary\t15000\n%s\t1\tpass\tlong\t2000\n%s\t1\tpass\tordinary\t15000\n%s\t1\tpass\tlong\t2000\n' \
     "$due" "$due" "$far" "$far" > "$top/five/out/before/random.verdicts"
-  printf '%s\t1\tpass\tordinary\t15000\n%s\t1\tfail rc=77\tlong\t2000\n%s\t1\tpass\tordinary\t15000\n%s\t1\tfail rc=0 (missing runner proof: no runner Done count)\tlong\t2000\n' \
+  printf '%s\t1\tpass\tordinary\t15000\n%s\t1\tfail rc=77\tlong\t2000\n%s\t1\tpass\tordinary\t15000\n%s\t1\tfail rc=0 (no new input kept)\tlong\t2000\n' \
     "$due" "$due" "$far" "$far" > "$top/five/out/after/random.verdicts"
   "$here/../compare.sh" "$top/five" 1 release > /dev/null || { why="five-column verdicts failed"; return 1; }
   row five/table.tsv 'random\tall\t0\t2\t2' &&

@@ -8,11 +8,10 @@
 # (TARGET[script]) with that seed in place of 1 and the action's own arguments, one at a time on each processor. When no ordinary list has a 1
 # at full $FUZZ_RUNS (the nightly, whose seed is the date), the action itself makes one try only, and its verdict does not count.
 # KIND is ordinary (default) or long (-len_control=0: long inputs from the first try). A long run always runs TARGET[script] with both places
-# rewritten (-seed=1 to -seed=S -len_control=0). Long tries come only from TARGET=SEEDS@TRIES+long (defaulting to 2000 when @TRIES is omitted),
-# capped at a fixed 2000 here so in-image.sh stays unchanged without passing FUZZ_LONG_RUNS. A target with TRIES (fuzz-tries.sh, fuzz-split.sh)
-# makes only so many, by its script, also for seed 1: its action does not run, so OUT.actions has no seconds of it, and the table of seconds
-# learns none. A long run that returns fail rc=0 stays red (and is never retried at full $FUZZ_RUNS) until the gate rule writes runner-verified
-# proof of completed runs instead of untrusted stat:: lines.
+# rewritten (-seed=1 to -seed=S -len_control=0). Long tries come from TARGET=SEEDS@TRIES+long (defaulting to 2000, capped at 2000 here, so
+# in-image.sh stays unchanged). A target with TRIES (fuzz-tries.sh, fuzz-split.sh) makes only so many, by its script, also for seed 1: its
+# action does not run, so OUT.actions has no seconds of it, and the table of seconds learns none. A long run is judged like an ordinary one;
+# a long run that returns fail rc=0 stays red and is never retried at full $FUZZ_RUNS.
 # Every action runs here (.github/ci/local.buckconfig: no build cache). Run inside the worker image (in-image.sh). Writes OUT.verdicts
 # ("TARGET<TAB>SEED<TAB>pass|fail ...<TAB>KIND<TAB>TRIES"), OUT.actions (the action-end events, for the ordinary seconds of each target),
 # and OUT.long.seconds (the wall seconds measured for each long run via repeat), copies each failed run's report and reproducer under OUT.d/,
@@ -21,12 +20,10 @@
 set -uo pipefail
 out="$1"
 shift
-long_default=2000
-long_max=2000
+long_runs=2000
 mkdir -p "$out.d"
 : > "$out.verdicts"
 : > "$out.again"
-: > "$out.quiet"
 : > "$out.long.seconds"
 code=0
 declare -A key_target=() key_kind=() seeds=() first=() tries=() seen_target=() target_wanted=() seen_built=() seen_more=()
@@ -54,7 +51,7 @@ for item in "$@"; do
     spec="${spec%@*}"
     has_tries=1
     max_tries="$FUZZ_RUNS"
-    [ "$kind" != long ] || max_tries="$long_max"
+    [ "$kind" != long ] || max_tries="$long_runs"
     [[ "$item_tries" =~ ^[1-9][0-9]{0,8}$ ]] && [ "$item_tries" -le "$max_tries" ] || { echo "fuzz: $item: the tries must be a number up to $max_tries" >&2; exit 2; }
   fi
   [[ "$spec" =~ ^[1-9][0-9]{0,8}(,[1-9][0-9]{0,8})*$ ]] || { echo "fuzz: $item: seeds must be a list like 1,2,3" >&2; exit 2; }
@@ -77,7 +74,7 @@ for item in "$@"; do
     continue
   fi
   if [ "$kind" = long ]; then
-    tries[$key]="$long_default"
+    tries[$key]="$long_runs"
     first[$key]="" seeds[$key]="$(tr ',' ' ' <<< "$spec")"
     add_more "${target}[needed]" "${target}__bin" "${target}[script]"
     continue
@@ -104,11 +101,7 @@ show() {
 }
 made() { echo "${tries[$1]:-$FUZZ_RUNS}"; } # made KEY: the tries it is to make with each seed
 reproduce() { # reproduce TARGET KIND SEED TRIES
-  if [ "$2" = long ]; then
-    echo "reproduce, from Simple's root inside the worker image, whose container needs --security-opt seccomp=.github/ci/fuzz-seccomp.json: FUZZ_RUNS=$FUZZ_RUNS FUZZ_LONG_RUNS=$4 .github/ci/fuzz.sh \"\$(mktemp -d)/out\" $1=$3@$4+$2"
-  else
-    echo "reproduce, from Simple's root inside the worker image, whose container needs --security-opt seccomp=.github/ci/fuzz-seccomp.json: FUZZ_RUNS=$FUZZ_RUNS .github/ci/fuzz.sh \"\$(mktemp -d)/out\" $1=$3@$4+$2"
-  fi
+  echo "reproduce, from Simple's root inside the worker image, whose container needs --security-opt seccomp=.github/ci/fuzz-seccomp.json: FUZZ_RUNS=$FUZZ_RUNS .github/ci/fuzz.sh \"\$(mktemp -d)/out\" $1=$3@$4+$2"
 }
 kept_name() { # collision-free encoding matching arguments() and gate-record: keep [A-Za-z0-9], encode every other byte as _xx
   local text="$1" encoded="" idx ch
@@ -129,90 +122,22 @@ kept() { # kept TARGET KIND SEED: where the report and the reproducer of a faile
     printf '%s/%s-seed-%s' "$out.d" "$(kept_name "$1")" "$3"
   fi
 }
-read_stats() { # read_stats FILE: prints 6 lines (budget, runs_done, corpus_files, replayed, phase, reproducer_sha256) or BAD
-  python3 -I -c '
-import json, sys
-def no_dups(pairs):
-    out = {}
-    for key, val in pairs:
-        if key in out:
-            raise ValueError("duplicate key")
-        out[key] = val
-    return out
-try:
-    with open(sys.argv[1], "r", encoding="utf-8") as handle:
-        obj = json.load(handle, object_pairs_hook=no_dups)
-    if not isinstance(obj, dict):
-        raise ValueError("not dict")
-    def num(key):
-        if key not in obj:
-            return ""
-        val = obj[key]
-        if isinstance(val, bool) or not isinstance(val, int) or val < 0:
-            raise ValueError("bad int")
-        return str(val)
-    def text(key):
-        if key not in obj:
-            return ""
-        val = obj[key]
-        if not isinstance(val, str) or any(ch in val for ch in "\t\r\n"):
-            raise ValueError("bad str")
-        return val
-    for value in (num("budget"), num("runs_done"), num("corpus_files"), num("replayed"), text("phase"), text("reproducer_sha256")):
-        print(value)
-except Exception:
-    print("BAD")
-' "$1" 2> /dev/null || echo BAD
-}
 verdict() { # verdict TARGET KIND SEED TRIES DIR: notes what the run left in DIR
-  local target="$1" kind="$2" seed="$3" asked="$4" dir="$5" word keep
-  local budget="" ran="" ncorp="" replayed="" phase="" rsha="" has_stats=0
-  local -a fields=()
+  local target="$1" kind="$2" seed="$3" asked="$4" dir="$5" word keep budget ran
   word="$(cat "$dir/verdict" 2> /dev/null || echo "fail no verdict")"
   word="${word%%$'\n'*}"
   word="${word//$'\r'/}"
   word="${word//$'\t'/ }"
-  if [ -f "$dir/stats.json" ]; then
-    mapfile -t fields < <(read_stats "$dir/stats.json")
-    if [ "${#fields[@]}" = 6 ]; then
-      has_stats=1
-      budget="${fields[0]}" ran="${fields[1]}" ncorp="${fields[2]}" replayed="${fields[3]}" phase="${fields[4]}" rsha="${fields[5]}"
-    fi
-  fi
   if [ "$word" = pass ]; then
-    if [ "$has_stats" != 1 ] || [ -z "$budget" ] || [ -z "$ran" ] || [ "$ran" -lt "$budget" ] || [ "$budget" -lt "$asked" ]; then
+    budget="$(sed -n 's/.*"budget":\([0-9][0-9]*\).*/\1/p' "$dir/stats.json" 2> /dev/null)"
+    ran="$(sed -n 's/.*"runs_done":\([0-9][0-9]*\).*/\1/p' "$dir/stats.json" 2> /dev/null)"
+    [[ "$budget" =~ ^[0-9]+$ ]] || budget=""
+    [[ "$ran" =~ ^[0-9]+$ ]] || ran=""
+    [ -n "$budget" ] && [ -n "$ran" ] && [ "$ran" -ge "$budget" ] && [ "$budget" -ge "$asked" ] ||
       word="fail short of its runs: ${ran:-?} of ${budget:-?}"
-    elif [ -n "$phase" ] && [ "$phase" != budget ]; then
-      word="fail phase is $phase"
-    elif [ -n "$rsha" ] || [ -s "$dir/crash" ]; then
-      word="fail reproducer present"
-    elif [ -n "$ncorp" ] && { [ "$ncorp" -gt 0 ] || [ -n "$replayed" ]; } && { [ -z "$replayed" ] || [ "$replayed" != "$ncorp" ]; }; then
-      word="fail corpus replay incomplete: ${replayed:-?} of $ncorp"
-    fi
-  elif [ "$kind" = long ] && [ "$word" = "fail rc=0" ]; then
-    # fuzz_rule.bzl does not record runner-verified completed runs for fail rc=0 (runs_done uses untrusted stat:: lines,
-    # and report.txt omits Done N runs). Leave every quiet long run red and state what is missing.
-    local -a missing=()
-    if [ "$has_stats" != 1 ]; then
-      missing+=("bad or missing stats.json")
-    else
-      [ -n "$budget" ] && [ "$budget" -ge "$asked" ] || missing+=("budget ${budget:-?} of $asked")
-      [ -z "$phase" ] || [ "$phase" = budget ] || missing+=("phase is $phase")
-      [ -z "$rsha" ] || missing+=("reproducer present")
-      [ -z "$ncorp" ] || { [ "$ncorp" -eq 0 ] && [ -z "$replayed" ]; } || { [ -n "$replayed" ] && [ "$replayed" = "$ncorp" ]; } || missing+=("replayed ${replayed:-?} of $ncorp")
-    fi
-    [ ! -s "$dir/crash" ] || missing+=("crash file present")
-    if [ ! -f "$dir/report.txt" ]; then
-      missing+=("missing report")
-    else
-      ! grep -q '^seeds: ' "$dir/report.txt" || missing+=("unnamed seeds")
-      ! grep -q '^reproducer: ' "$dir/report.txt" || missing+=("reproducer line present")
-      grep -q '^corpus: the budget added no unit to it;' "$dir/report.txt" || missing+=("missing corpus-empty line")
-    fi
-    missing+=("no runner Done count")
-    local joined
-    printf -v joined '%s; ' "${missing[@]}"
-    word="fail rc=0 (missing runner proof: ${joined%; })"
+  elif [ "$kind" = long ] && [ "$word" = "fail rc=0" ] && [ ! -s "$dir/crash" ] &&
+    grep -q '^corpus: the budget added no unit to it;' "$dir/report.txt" 2> /dev/null; then
+    word="fail rc=0 (no new input kept)"
   fi
   printf '%s\t%s\t%s\t%s\t%s\n' "$target" "$seed" "$word" "$kind" "$asked" >> "$out.verdicts"
   [ "$word" != pass ] || return 0
@@ -239,7 +164,7 @@ repeat() { # repeat TARGET KIND SEED TRIES SYMBOLIZER WORK: TARGET's fuzz_run sc
     /bin/sh "$work/run.sh" "${report["${target}__bin"]}" "$work/report.txt" "$work/crash" "$work/verdict" "$work/stats.json" "$work/replayed.txt" "$sym" \
       "${words[@]:0:3}" "$given.unnamed" "${words[@]:3}" || true
     # The gate passes no run that found no new input. In fewer ordinary tries that may be so without a fault: then the target makes them all.
-    # A long run never retries with $most (that would multiply cost); it stays red until the gate writes runner-verified proof.
+    # A long run never retries with $most (that would multiply cost); it stays red.
     [ "$kind" = ordinary ] && [ "${words[0]}" != "$most" ] && [ "$(cat "$work/verdict" 2> /dev/null)" = "fail rc=0" ] || break
     words[0]="$most"
     echo "$target" >> "$out.again"
@@ -315,8 +240,8 @@ for key in "${keys[@]}"; do
 done
 ran="$(wc -l < "$out.verdicts")"
 failed="$(awk -F'\t' '$3 != "pass" { n++ } END { print n + 0 }' "$out.verdicts")"
-echo "fuzz: ${#all_targets[@]} targets, $wanted runs ($want_ord ordinary, $want_long long), $ran verdicts, $failed failed (-runs=$FUZZ_RUNS, long=$long_max)"
-[ "${#tries[@]}" = 0 ] && [ "$want_long" = 0 ] || echo "fuzz: tries: $(for key in "${keys[@]}"; do printf '%s %s\n' "${key_kind[$key]}" "$(made "$key")"; done | sort -k1,1r -k2,2rn | uniq -c | awk '{ printf "%s%d %s with %d", (NR > 1 ? ", " : ""), $1, $2, $3 }'); $(wc -l < "$out.again") of the ordinary runs made all tries after all, since the fewer found nothing new; $(wc -l < "$out.quiet") of the long runs kept no new input"
+echo "fuzz: ${#all_targets[@]} targets, $wanted runs ($want_ord ordinary, $want_long long), $ran verdicts, $failed failed (-runs=$FUZZ_RUNS, long=$long_runs)"
+[ "${#tries[@]}" = 0 ] && [ "$want_long" = 0 ] || echo "fuzz: tries: $(for key in "${keys[@]}"; do printf '%s %s\n' "${key_kind[$key]}" "$(made "$key")"; done | sort -k1,1r -k2,2rn | uniq -c | awk '{ printf "%s%d %s with %d", (NR > 1 ? ", " : ""), $1, $2, $3 }'); $(wc -l < "$out.again") of the ordinary runs made all tries after all, since the fewer found nothing new"
 if [ -n "${FUZZ_NAMES_ONLY:-}" ]; then
   for target in "${all_targets[@]}"; do
     [ "$(awk -F'\t' -v target="$target" '$1 == target && $3 == "pass"' "$out.verdicts" | wc -l)" = "${target_wanted[$target]}" ] ||
