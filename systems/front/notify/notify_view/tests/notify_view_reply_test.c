@@ -72,14 +72,12 @@ static void t_a_refused_reservation_emits_nothing_and_commits_nothing(ctest_t *t
     CHECK_EQ_U64(test, run.commits, 0);
 }
 
-static void t_the_module_reads_three_selectors_and_emits_one_kind(ctest_t *test) {
-    CHECK_EQ_U64(test, notify_view_module.read_count, 3u);
+static void t_the_module_reads_two_selectors_and_emits_one_kind(ctest_t *test) {
+    CHECK_EQ_U64(test, notify_view_module.read_count, 2u);
     CHECK_EQ_STR(test, notify_view_module.reads[0].selector, "notify.list");
     CHECK_EQ_STR(test, notify_view_module.reads[1].selector, "front.people");
     CHECK_EQ_U64(test, notify_view_module.reads[0].bytes, sizeof(alerts_list));
     CHECK_EQ_U64(test, notify_view_module.reads[1].bytes, sizeof(front_people_people));
-    CHECK_EQ_STR(test, notify_view_module.reads[2].selector, "notify.watch");
-    CHECK_EQ_U64(test, notify_view_module.reads[2].bytes, sizeof(watchbook_state));
     CHECK_EQ_U64(test, notify_view_module.handler_count, 1u);
     CHECK_EQ_U64(test, notify_view_module.handlers[0].emit_count, 1u);
     CHECK_EQ_U64(test, notify_view_module.handlers[0].emits[0].most, 1u);
@@ -104,5 +102,5 @@ CTEST_SUITE("notify_view_reply",
             {"refusals_and_argument_errors_are_errors", t_refusals_and_argument_errors_are_errors},
             {"a_refused_reservation_emits_nothing_and_commits_nothing",
              t_a_refused_reservation_emits_nothing_and_commits_nothing},
-            {"the_module_reads_three_selectors_and_emits_one_kind", t_the_module_reads_three_selectors_and_emits_one_kind},
+            {"the_module_reads_two_selectors_and_emits_one_kind", t_the_module_reads_two_selectors_and_emits_one_kind},
             {"the_module_is_named_after_its_subsystem", t_the_module_is_named_after_its_subsystem})

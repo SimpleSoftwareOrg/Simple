@@ -17,7 +17,6 @@ c_library(
         "//systems/front/notify/alerts:alerts",
         "//systems/front/notify/catalog:catalog",
         "//systems/front/shared/front_people:front_people",
-        "//systems/front/shared/watchbook:watchbook",
     ],
     visibility = ["PUBLIC"],
 )
@@ -125,12 +124,6 @@ c_test(
 )
 
 c_test(
-    name = "notify_view_alarms_test",
-    srcs = ["tests/notify_view_alarms_test.c"],
-    deps = [":bench", "//systems/front/shared/watchbook:kit"],
-)
-
-c_test(
     name = "notify_view_wiring_test",
     srcs = ["tests/notify_view_wiring_test.c"],
     deps = [
@@ -141,7 +134,6 @@ c_test(
         "//systems/front/mcp/catalog:catalog",
         "//systems/front/notify/alerts:alerts",
         "//systems/front/shared/front_people:front_people",
-        "//systems/front/shared/watchbook:watchbook",
     ],
 )
 

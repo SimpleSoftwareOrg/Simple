@@ -2,8 +2,6 @@
 
 #include "systems/front/shared/watchbook/src/watchbook_internal.h"
 
-enum { WATCHBOOK_OVER_OF_BEGINS = 13, WATCHBOOK_OF_BEGINS = 16 };
-
 static void watchbook_not_applied(watchbook_state *book) {
     if (book->unapplied < UINT32_MAX) book->unapplied++;
 }
@@ -81,10 +79,4 @@ bool watchbook_full(const watchbook_state *book) {
 core_str_t watchbook_subject(const watchbook_row *row) {
     if (row == NULL || row->subject_bytes > NOTIFY_WATCH_SUBJECT_MAX) return (core_str_t){NULL, 0};
     return (core_str_t){.ptr = row->subject, .len = row->subject_bytes};
-}
-
-int64_t watchbook_growth_over(int64_t begins) { return begins / WATCHBOOK_OF_BEGINS * WATCHBOOK_OVER_OF_BEGINS; }
-
-bool watchbook_growth_usual(const watchbook_row *row) {
-    return row->rule == NOTIFY_WATCH_GROWTH && row->over_us != 0 && row->over_value >= watchbook_growth_over(row->limit);
 }

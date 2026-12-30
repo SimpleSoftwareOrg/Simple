@@ -11,7 +11,7 @@ module of Front's own subsystems may.
 | module name | `notify.view`; descriptor `notify_view_module` (`src/notify_view_glue.c`) |
 | handles | `notify.answered` (`NOTIFY_ANSWERED`, tail: the argument error text, or the internal-failure text of a refusal with reason 0) |
 | emits | `call.reply` (`MCP_CALL_REPLY`, entry `call_reply_entry`), exactly one per answer, `conn` the answer's `call.ticket.conn` |
-| reads | `notify.list` (`alerts_list`, through the selector functions of `alerts.h`), `front.people` (`front_people_name`), `notify.watch` (`watchbook.h`) |
+| reads | `notify.list` (`alerts_list`, through the selector functions of `alerts.h`), `front.people` (`front_people_name`) |
 | state, selector, scratch | none; the module is pure |
 
 ## The answer fields this view reads (the contract for `notify_ask`, T631b, and `alerts`, T631a)
@@ -34,13 +34,6 @@ tool cannot give, a list shape no tool gives (`show` outside 1..3, `from_day` ab
 a notification the list does not hold, a missing selector. Text: `notifications are not available.` for the list tool or
 when a selector is missing (the old unbound text), else `Not marked: the change could not be recorded.` (both errors).
 An argument error is shown even when a selector is missing, as the old order had it.
-
-## Alarms about the program
-
-Below the notifications of the first part (`offset` 0) stand the alarms of `watchbook`: the open ones, newest first, when open notifications are asked for,
-and the ten that ended last when done ones are. The days asked for hold for the day an alarm began. They have no number, because nobody marks them as done:
-an alarm is over when its figure is well again. One of growth that ended because the growth became the usual one says that too, with the new figure.
-Their bytes are taken from the budget before the lines, like those of the warnings.
 
 ## Where the design was silent, and what was chosen
 
