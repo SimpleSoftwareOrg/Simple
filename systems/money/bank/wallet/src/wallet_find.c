@@ -30,11 +30,13 @@ bool wallet_find_balance(const wallet_book *book, uint64_t wallet, uint32_t *pla
     return false;
 }
 
+static const uint32_t wallet_search_half = 2u;
+
 bool wallet_find_payee(const wallet_book *book, const uint8_t account[BANK_ID_BYTES], uint32_t *place) {
     uint32_t low = 0;
     uint32_t high = wallet_payees_used(book);
     while (low < high) {
-        uint32_t middle = low + (high - low) / 2u;
+        uint32_t middle = low + (high - low) / wallet_search_half;
         int order = wallet_account_order(book->payees[middle].account, account);
         if (order == 0) {
             *place = middle;
