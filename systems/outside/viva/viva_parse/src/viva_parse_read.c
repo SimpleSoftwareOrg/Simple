@@ -100,6 +100,5 @@ bool viva_parse_value_string(const viva_parse_reader *reader, jpull_kind_t kind,
 bool viva_parse_value_currency(const viva_parse_reader *reader, jpull_kind_t kind, uint16_t *currency) {
     uint64_t value;
     if (!viva_parse_value_u64(reader, kind, CURRENCY_MOST, &value) || value == 0) return false;
-    *currency = (uint16_t)value;
-    return true;
+    return core_narrow_u16(value, currency);
 }

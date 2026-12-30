@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/shifts/src/shifts_glue.h"
 #include "systems/venue/staff/shifts/tests/shifts_fuzz.h"
 
@@ -113,8 +114,8 @@ static void check_emitted(size_t emitted, size_t expected_count) {
     fuzz_require(emitted == expected_count);
     for (size_t index = 0; index < emitted; index++) {
         staff_frozen fact;
-        fuzz_require(fuzz_out_kind((uint32_t)index) == STAFF_SHIFTS_EVENT_FROZEN);
-        memcpy(&fact, fuzz_out_payload((uint32_t)index), sizeof fact);
+        fuzz_require(fuzz_out_kind(testfit_u32(index)) == STAFF_SHIFTS_EVENT_FROZEN);
+        memcpy(&fact, fuzz_out_payload(testfit_u32(index)), sizeof fact);
         fuzz_require(shifts_same_id(fact.event, wanted[index].identity) && fact.start_utc == wanted[index].start_utc);
         fuzz_require(!fuzz_folded() || shifts_entry_of(bench_roster(), fact.event) != NULL);
         fuzz_require(!fuzz_folded() || shifts_entry_of(bench_roster(), fact.event)->state == SHIFTS_ENTRY_FROZEN);

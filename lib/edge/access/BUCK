@@ -47,6 +47,7 @@ c_library(
         "//lib/fmt/httproute:httproute",
         "//lib/fmt/keyset:keyset",
         "//lib/rt/evcat:evcat",
+        "//lib/sim/testfit:testfit",
     ],
     exported_deps = [
         ":access",

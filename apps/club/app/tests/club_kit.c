@@ -7,6 +7,7 @@
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "lib/mod/upload/catalog/upload_catalog.h"
+#include "lib/sim/testfit/testfit.h"
 
 static const ev_catalog *catalog_of(const ev_system *system, uint16_t scope) {
     if (scope == EV_SCOPE_FOREIGN) return system->foreign;
@@ -155,8 +156,8 @@ static uint16_t rows_in(const ev_system *system, uint16_t number, club_rows *fou
 uint16_t club_rows_find(club_rows *found, uint16_t capacity) {
     uint16_t count = 0;
     for (uint16_t system = 0; system < club_application.system_count; system++) {
-        count = (uint16_t)(count + rows_in(club_application.systems[system], system, found + count,
-                                           (uint16_t)(capacity - count)));
+        count = testfit_signed_u16(count + rows_in(club_application.systems[system], system, found + count,
+                                           testfit_signed_u16(capacity - count)));
     }
     return count;
 }

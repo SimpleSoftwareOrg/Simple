@@ -29,6 +29,7 @@ c_embed(name = "bank_lock", src = "bank.lock", symbol = "bank_lock", max_bytes =
 c_library(
     name = "kit",
     srcs = ["tests/bank_kit.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/bank_kit.h"],
     exported_deps = [":catalog", "//lib/rt/evcat:evcat"],
 )

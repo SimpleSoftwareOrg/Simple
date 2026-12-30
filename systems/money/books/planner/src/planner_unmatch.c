@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/books/planner/src/planner_glue.h"
 
 static bool planner_unmatch_holds(const books_unmatch *event, uint32_t tail_bytes) {
@@ -65,9 +66,9 @@ static recon_dissolving planner_dissolving_of(const planner_run *run, const book
     memset(&dissolving, 0, sizeof dissolving);
     dissolving.dissolved.match = event->match;
     dissolving.dissolved.person = run->person;
-    dissolving.dissolved.reason_len = (uint8_t)event->why_len;
-    dissolving.reason = (core_str_t){(const char *)tail, event->why_len};
     dissolving.seconds = run->seconds;
+    if (!core_narrow_u8(event->why_len, &dissolving.dissolved.reason_len)) return dissolving;
+    dissolving.reason = (core_str_t){(const char *)tail, event->why_len};
     return dissolving;
 }
 

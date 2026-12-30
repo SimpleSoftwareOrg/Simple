@@ -29,6 +29,7 @@ c_embed(name = "staff_lock", src = "staff.lock", symbol = "staff_lock", max_byte
 c_library(
     name = "kit",
     srcs = ["tests/staff_kit.c", "tests/staff_kit_check.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/staff_kit.h"],
     exported_deps = [":catalog", "//lib/rt/evcat:evcat"],
 )

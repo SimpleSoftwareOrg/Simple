@@ -532,7 +532,7 @@ jobs:
         id: debt
         if: env.TESTED != 'true'
         run: |
-          .github/ci/when.sh --here gate-debt lib apps systems gate tools/debt tools/debtcheck.sh tools/wave5-check.sh .github/ci/debt-tools.sh -- \
+          .github/ci/when.sh --here gate-debt lib apps systems gate tools/debt tools/debtcheck.sh tools/debtpolicy.sh tools/wave5-check.sh .github/ci/debt-tools.sh -- \
             bash -c 'echo needed=true >> "$GITHUB_OUTPUT"'
       - name: Tools of the gate-debt ratchet
         if: steps.debt.outputs.needed == 'true'

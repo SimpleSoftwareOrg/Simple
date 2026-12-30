@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/demo_tally/counts/counts_ask/tests/counts_ask_bench.h"
 
 #include <string.h>
@@ -46,17 +47,17 @@ evtest_rc counts_ask_bench_send(const call_request *call, const void *tail, uint
 }
 
 evtest_rc counts_ask_bench_ask(uint16_t tool, const char *arguments) {
-    uint32_t length = (uint32_t)strlen(arguments);
+    uint32_t length = testfit_u32(strlen(arguments));
     call_request call = counts_ask_bench_call(tool, length);
     return counts_ask_bench_send(&call, arguments, length, false);
 }
 
 bool counts_ask_bench_only_answered(const call_request *call, const counts_answered *answered, const char *text) {
     counts_answered fixed = *answered;
-    uint32_t length = (uint32_t)strlen(text);
+    uint32_t length = testfit_u32(strlen(text));
     evtest_expect want = {.kind = COUNTS_ANSWERED, .len = COUNTS_ANSWERED_BYTES + length, .payload = expected};
     fixed.call = *call;
-    fixed.text_bytes = (uint16_t)length;
+    fixed.text_bytes = testfit_u16(length);
     memset(expected, 0, sizeof expected);
     memcpy(expected, &fixed, sizeof fixed);
     memcpy(expected + sizeof fixed, text, length);

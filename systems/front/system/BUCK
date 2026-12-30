@@ -117,6 +117,7 @@ c_test(
 c_library(
     name = "golden",
     srcs = ["tests/golden_rows.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/golden_rows.h"],
     exported_deps = [
         "//tools/e2e/golden:rows_bank",
@@ -173,6 +174,7 @@ c_library(
         "//lib/sim/simclock:simclock",
         "//lib/sim/simfs:simfs",
         "//lib/sim/simrng:simrng",
+        "//lib/sim/testfit:testfit",
         "//lib/view/rows:rows",
         "//systems/front/foreign:foreign",
         "//systems/front/mcp/catalog:catalog",

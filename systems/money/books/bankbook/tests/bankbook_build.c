@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/bankbook/tests/bankbook_bench.h"
 
 enum { BITS_PER_BYTE = 8, SEED_BYTES = 4, REF_MARK = 0x5A, CALL_CONN = 7, CALL_ARGS = 64 };
@@ -30,7 +31,7 @@ call_request bankbook_bench_call(void) {
 void bench_ref(uint32_t seed, uint8_t *ref) {
     memset(ref, 0, BOOKS_REF_BYTES);
     for (uint32_t position = 0; position < SEED_BYTES; position++) {
-        ref[position] = (uint8_t)(seed >> (BITS_PER_BYTE * position));
+        ref[position] = (seed >> (BITS_PER_BYTE * position)) & UINT8_MAX;
     }
     ref[BOOKS_REF_BYTES - 1u] = REF_MARK;
 }
@@ -40,7 +41,7 @@ void bench_label(books_set_account *request, const char *label) {
     if (length > sizeof request->label) length = sizeof request->label;
     memset(request->label, 0, sizeof request->label);
     memcpy(request->label, label, length);
-    request->label_len = (uint8_t)length;
+    request->label_len = testfit_u8(length);
 }
 
 books_set_account bench_account(const char *label, uint16_t currency, int32_t opened_day) {
@@ -51,7 +52,7 @@ books_set_account bench_account(const char *label, uint16_t currency, int32_t op
     request.currency = currency;
     request.opened_day = opened_day;
     request.given = BOOKS_ACCOUNT_GIVEN_ALL;
-    request.iban_len = (uint8_t)strlen(fixture_iban);
+    request.iban_len = testfit_u8(strlen(fixture_iban));
     memcpy(request.iban, fixture_iban, strlen(fixture_iban));
     bench_label(&request, label);
     return request;
@@ -95,7 +96,7 @@ static uint8_t bench_copy(char *field, size_t room, const char *text) {
     if (length > room) length = room;
     memset(field, 0, room);
     if (length > 0u) memcpy(field, text, length);
-    return (uint8_t)length;
+    return testfit_u8(length);
 }
 
 void bench_texts(books_line_put *line, const char *name, const char *reference, const char *party_account) {
@@ -120,7 +121,7 @@ void bench_batch_record(const bench_batch *batch, bench_record *record) {
     uint32_t count = batch->head.line_count;
     if (count > BOOKS_SUBMIT_LINES_MAX) count = BOOKS_SUBMIT_LINES_MAX;
     record->kind = BOOKS_SUBMIT_LINES;
-    record->length = (uint32_t)(sizeof batch->head + count * sizeof batch->lines[0]);
+    record->length = testfit_u32(sizeof batch->head + count * sizeof batch->lines[0]);
     memcpy(record->bytes, &batch->head, sizeof batch->head);
     memcpy(record->bytes + sizeof batch->head, batch->lines, count * sizeof batch->lines[0]);
 }

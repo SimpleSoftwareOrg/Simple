@@ -11,6 +11,7 @@
 
 enum {
     VENUE_CALENDAR_CONTENT_CAP = 64,
+    VENUE_CALENDAR_CONTENT_ROWS = 512,
     VENUE_CALENDAR_CONTENT_ID_BYTES = CALENDAR_ID_BYTES,
     VENUE_CALENDAR_CONTENT_CUT_TEXTS = CALENDAR_CONTENT_CUT_MASK,
     VENUE_CALENDAR_CUT_TICKETS = CALENDAR_CUT_TICKETS,
@@ -47,7 +48,7 @@ typedef struct venue_calendar_content_entry {
 } venue_calendar_content_entry;
 
 typedef struct venue_calendar_content {
-    venue_calendar_content_entry entries[VENUE_CALENDAR_CONTENT_CAP];
+    venue_calendar_content_entry entries[VENUE_CALENDAR_CONTENT_ROWS];
     uint32_t n_entries;
     uint32_t n_unapplied;
 } venue_calendar_content;
@@ -57,7 +58,7 @@ typedef struct venue_calendar_content_state {
 } venue_calendar_content_state;
 
 _Static_assert(sizeof(venue_calendar_content_entry) == 23720, "one content entry is 23,720 bytes");
-_Static_assert(sizeof(venue_calendar_content) == 1518088, "content selector is 1,518,088 bytes");
+_Static_assert(sizeof(venue_calendar_content) == 12144648, "content selector is 12,144,648 bytes");
 _Static_assert(sizeof(venue_calendar_content_state) == sizeof(venue_calendar_content), "one selector, one state");
 
 extern const ev_module venue_calendar_content_module;

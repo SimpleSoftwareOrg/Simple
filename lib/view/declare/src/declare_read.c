@@ -1,7 +1,7 @@
 #include "lib/view/declare/src/declare_internal.h"
 
 static uint16_t declare_get_u16(const unsigned char *wire) {
-    return (uint16_t)(wire[0] | (wire[1] << 8));
+    return (wire[0] | (wire[1] << 8)) & UINT16_MAX;
 }
 
 static bool declare_read_lengths(const unsigned char *wire, uint32_t bytes, const declare_kind *kind,

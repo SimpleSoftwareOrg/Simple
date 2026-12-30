@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/ask_labour/tests/ask_labour_fuzz.h"
 
 enum { STORED_MAX = 10, FOLD_CAP = 256, EXTRA_SLOT = 40, KIT_SHARE = 0x30, EVENT_MARK = 0xE7, BASE_EVENTS = 6 };
@@ -58,16 +59,16 @@ static void fold_into(const ev_module *module, void *state, uint16_t kind, uint3
 static void stored_contract(uint64_t *state) {
     staff_contract fact;
     memset(&fact, 0, sizeof fact);
-    fact.contract = (uint16_t)(pick_of(state, 2) == 0u ? pick_of(state, 5) : 64u + pick_of(state, 2));
-    fact.kind = (uint8_t)pick_of(state, 6);
+    fact.contract = testfit_u16(pick_of(state, 2) == 0u ? pick_of(state, 5) : 64u + pick_of(state, 2));
+    fact.kind = testfit_u8(pick_of(state, 6));
     fact.person = person_values[pick_of(state, sizeof person_values / sizeof person_values[0])];
     fact.start_day = day_values[pick_of(state, sizeof day_values / sizeof day_values[0])];
     fact.end_day = pick_of(state, 2) == 0u ? 0 : day_values[pick_of(state, sizeof day_values / sizeof day_values[0])];
     fact.daily_minutes = minute_values[pick_of(state, sizeof minute_values / sizeof minute_values[0])];
-    fact.reference_months = (uint8_t)pick_of(state, 6);
+    fact.reference_months = testfit_u8(pick_of(state, 6));
     fact.period_start_day = pick_of(state, 2) == 0u ? 0 : 20758;
-    fact.break_minutes = (uint8_t)pick_of(state, 62);
-    fact.flags = (uint8_t)pick_of(state, 3);
+    fact.break_minutes = testfit_u8(pick_of(state, 62));
+    fact.flags = testfit_u8(pick_of(state, 3));
     memcpy(folded, &fact, sizeof fact);
     fold_into(&contracts_module, &book_work, STAFF_CONTRACTS_CONTRACT_SET, sizeof fact);
 }
@@ -75,8 +76,8 @@ static void stored_contract(uint64_t *state) {
 static void stored_role(uint64_t *state) {
     staff_role fact;
     memset(&fact, 0, sizeof fact);
-    fact.position = (uint8_t)pick_of(state, 40);
-    fact.role = (uint8_t)pick_of(state, 4);
+    fact.position = testfit_u8(pick_of(state, 40));
+    fact.role = testfit_u8(pick_of(state, 4));
     memcpy(folded, &fact, sizeof fact);
     fold_into(&contracts_module, &book_work, STAFF_CONTRACTS_ROLE_SET, sizeof fact);
 }
@@ -84,9 +85,9 @@ static void stored_role(uint64_t *state) {
 static void event_identity(uint8_t identity[STAFF_ID_BYTES], unsigned number) {
     memset(identity, 0, STAFF_ID_BYTES);
     identity[0] = EVENT_MARK;
-    identity[1] = (uint8_t)number;
-    identity[2] = (uint8_t)(number >> 8);
-    identity[15] = (uint8_t)number;
+    identity[1] = number & UINT8_MAX;
+    identity[2] = (number >> 8) & UINT8_MAX;
+    identity[15] = number & UINT8_MAX;
 }
 
 static void stored_row(uint64_t *state) {
@@ -94,9 +95,9 @@ static void stored_row(uint64_t *state) {
     staff_shift_row fact;
     memset(&fact, 0, sizeof fact);
     event_identity(fact.event, event_numbers[pick_of(state, sizeof event_numbers / sizeof event_numbers[0])]);
-    fact.position = (uint8_t)pick_of(state, 5);
+    fact.position = testfit_u8(pick_of(state, 5));
     fact.slot = slots[pick_of(state, sizeof slots)];
-    fact.flags = (uint8_t)next_random(state);
+    fact.flags = next_random(state) & UINT8_MAX;
     fact.person = person_values[pick_of(state, sizeof person_values / sizeof person_values[0])];
     fact.start_offset = offset_values[pick_of(state, sizeof offset_values / sizeof offset_values[0])];
     fact.end_offset = offset_values[pick_of(state, sizeof offset_values / sizeof offset_values[0])];
@@ -110,8 +111,8 @@ static void stored_event(uint64_t *state) {
     memset(entry, 0, sizeof *entry);
     entry->used = 1;
     event_identity(entry->core.event_id, event_numbers[pick_of(state, sizeof event_numbers / sizeof event_numbers[0])]);
-    entry->core.brand = (uint8_t)pick_of(state, 2);
-    entry->core.status = (uint8_t)pick_of(state, 4);
+    entry->core.brand = testfit_u8(pick_of(state, 2));
+    entry->core.status = testfit_u8(pick_of(state, 4));
     entry->core.kind = 1;
     entry->core.start_utc = extremes[pick_of(state, sizeof extremes / sizeof extremes[0])];
     entry->core.end_utc = extremes[pick_of(state, sizeof extremes / sizeof extremes[0])];
@@ -123,7 +124,7 @@ static void stored_people(uint64_t *state) {
     people_work.n_people = counts[pick_of(state, sizeof counts / sizeof counts[0])];
     if (pick_of(state, 2) == 0u) memset(person->name, 'n', sizeof person->name);
     if (pick_of(state, 2) == 0u) memset(person->email, 'e', sizeof person->email);
-    person->active = (uint8_t)pick_of(state, 3);
+    person->active = testfit_u8(pick_of(state, 3));
 }
 
 static void fold_stored(uint64_t *state) {

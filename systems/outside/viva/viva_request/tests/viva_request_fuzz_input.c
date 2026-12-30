@@ -19,7 +19,7 @@ uint8_t viva_request_fuzz_byte(fuzz_input *input) { return input->place < input-
 
 uint16_t viva_request_fuzz_u16(fuzz_input *input) {
     uint16_t low = viva_request_fuzz_byte(input);
-    return (uint16_t)(low | (uint16_t)viva_request_fuzz_byte(input) << 8);
+    return (low | (uint16_t)viva_request_fuzz_byte(input) << 8) & UINT16_MAX;
 }
 
 uint64_t viva_request_fuzz_u64(fuzz_input *input) {
@@ -80,7 +80,7 @@ outcall_go fuzz_go(fuzz_input *input) {
 outcall_go fuzz_stored_go(fuzz_input *input) {
     outcall_go outgoing = fuzz_go(input);
     if ((viva_request_fuzz_byte(input) & 1) != 0) memset(outgoing.arg, 0xFF, sizeof outgoing.arg);
-    outgoing.call = (uint32_t)viva_request_fuzz_u64(input);
+    outgoing.call = viva_request_fuzz_u64(input) & UINT32_MAX;
     if (outgoing.budget_ms > OUTCALL_BUDGET_MAX_MS) outgoing.budget_ms = OUTCALL_BUDGET_MAX_MS;
     return outgoing;
 }

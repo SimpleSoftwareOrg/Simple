@@ -39,7 +39,7 @@ c_library(
         "tests/edgefx.h",
         "tests/edgefx_tokens.h",
     ],
-    deps = [],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [":tokencheck"],
 )
 

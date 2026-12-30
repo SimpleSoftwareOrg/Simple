@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/ask_lines/tests/ask_lines_model.h"
 
 enum {
@@ -80,10 +81,10 @@ void ask_lines_model_range(model_run *run, model_expect *want) {
         return;
     }
     model_range_window(top, &answered);
-    answered.account = (uint8_t)top[RANGE_ACCOUNT]->number;
-    answered.source = (uint8_t)top[RANGE_SOURCE]->number;
-    answered.status = (uint8_t)top[RANGE_STATUS]->number;
-    answered.offset = (uint32_t)top[RANGE_OFFSET]->number;
+    answered.account = testfit_signed_u8(top[RANGE_ACCOUNT]->number);
+    answered.source = testfit_signed_u8(top[RANGE_SOURCE]->number);
+    answered.status = testfit_signed_u8(top[RANGE_STATUS]->number);
+    answered.offset = testfit_signed_u32(top[RANGE_OFFSET]->number);
     ask_lines_model_answer(run, want, &answered);
 }
 
@@ -116,14 +117,14 @@ static bool model_fixed_differ(const model_pick *const *top) {
 
 static uint8_t model_owner(const char *label) {
     for (uint8_t account = 0; account < MODEL_ACCOUNTS; account++) {
-        if (strcmp(label, held_accounts[account].label) == 0) return (uint8_t)(account + 1u);
+        if (strcmp(label, held_accounts[account].label) == 0) return testfit_u8(account + 1u);
     }
     return 0;
 }
 
 static bool model_set_refused(model_run *run, model_expect *want) {
     const model_pick *const *top = run->call->top;
-    uint8_t account = (uint8_t)top[SET_ACCOUNT]->number;
+    uint8_t account = testfit_signed_u8(top[SET_ACCOUNT]->number);
     const char *label = ask_lines_model_given(top[SET_LABEL]) ? top[SET_LABEL]->text : held_accounts[account - 1u].label;
     books_answered answered = {.outcome = BOOKS_OUTCOME_REFUSED, .account = account, .added = account == 0u ? 1u : 0u};
     if (account != 0u && model_fixed_differ(top)) {
@@ -141,7 +142,7 @@ static bool model_set_refused(model_run *run, model_expect *want) {
 }
 
 static void model_text_into(char *room, uint8_t *length, const char *text) {
-    *length = (uint8_t)strlen(text);
+    *length = testfit_u8(strlen(text));
     memcpy(room, text, *length);
 }
 
@@ -150,14 +151,14 @@ static void model_set_request(const model_run *run, model_expect *want) {
     books_set_account request;
     memset(&request, 0, sizeof request);
     request.call = *run->prefix;
-    request.account = (uint8_t)top[SET_ACCOUNT]->number;
+    request.account = testfit_signed_u8(top[SET_ACCOUNT]->number);
     request.given = model_given_bits(top);
     if (ask_lines_model_given(top[SET_LABEL])) model_text_into(request.label, &request.label_len, top[SET_LABEL]->text);
     request.opened_day = model_day(top[SET_OPENED]->text);
     request.closed_day = model_day(top[SET_CLOSED]->text);
     if (request.account == 0u) {
-        request.kind = (uint8_t)top[SET_KIND]->number;
-        request.currency = (uint16_t)top[SET_CURRENCY]->number;
+        request.kind = testfit_signed_u8(top[SET_KIND]->number);
+        request.currency = testfit_signed_u16(top[SET_CURRENCY]->number);
         if (ask_lines_model_given(top[SET_IBAN])) model_text_into(request.iban, &request.iban_len, top[SET_IBAN]->text);
     }
     ask_lines_model_put(want, BOOKS_SET_ACCOUNT, &request, sizeof request);
@@ -189,7 +190,7 @@ static void model_only_file(model_run *run) {
 
 static uint8_t model_entered(const model_run *run) {
     int64_t entered = run->call->top[PUT_ENTERED]->number;
-    if (entered != 0) return (uint8_t)entered;
+    if (entered != 0) return testfit_signed_u8(entered);
     return model_has(run, PUT_MD5) ? BOOKS_STATEMENT_FILE : BOOKS_STATEMENT_TYPED;
 }
 
@@ -211,14 +212,14 @@ static void model_range_ready(model_run *run) {
 }
 
 static uint8_t model_nibble(char digit) {
-    if (digit >= '0' && digit <= '9') return (uint8_t)(digit - '0');
-    if (digit >= 'a' && digit <= 'f') return (uint8_t)(digit - 'a' + MODEL_LETTER);
-    return (uint8_t)(digit - 'A' + MODEL_LETTER);
+    if (digit >= '0' && digit <= '9') return testfit_signed_u8(digit - '0');
+    if (digit >= 'a' && digit <= 'f') return testfit_signed_u8(digit - 'a' + MODEL_LETTER);
+    return testfit_signed_u8(digit - 'A' + MODEL_LETTER);
 }
 
 void model_hex(const char *hex, uint8_t *bytes, size_t count) {
     for (size_t place = 0; place < count; place++) {
-        bytes[place] = (uint8_t)((model_nibble(hex[2u * place]) << MODEL_NIBBLE) | model_nibble(hex[2u * place + 1u]));
+        bytes[place] = ((model_nibble(hex[2u * place]) << MODEL_NIBBLE) | model_nibble(hex[2u * place + 1u])) & UINT8_MAX;
     }
 }
 
@@ -227,17 +228,17 @@ static void model_statement_request(const model_run *run, model_expect *want) {
     books_submit_statement request;
     memset(&request, 0, sizeof request);
     request.call = *run->prefix;
-    request.statement = (uint16_t)top[PUT_STATEMENT]->number;
-    request.account = (uint8_t)top[PUT_ACCOUNT]->number;
+    request.statement = testfit_signed_u16(top[PUT_STATEMENT]->number);
+    request.account = testfit_signed_u8(top[PUT_ACCOUNT]->number);
     request.from_day = model_day(top[PUT_FROM]->text);
     request.to_day = model_day(top[PUT_TO]->text);
     request.opening_cents = top[PUT_OPENING]->number;
     request.closing_cents = top[PUT_CLOSING]->number;
-    request.n_lines = (uint32_t)top[PUT_COUNT]->number;
+    request.n_lines = testfit_signed_u32(top[PUT_COUNT]->number);
     if (model_has(run, PUT_MD5)) model_hex(top[PUT_MD5]->text, request.checksum, BOOKS_CHECKSUM_BYTES);
-    request.file = (uint32_t)top[PUT_FILE]->number;
+    request.file = testfit_signed_u32(top[PUT_FILE]->number);
     request.source = request.statement == 0u ? model_entered(run) : 0u;
-    request.source_file = top[PUT_SOURCE_FILE]->number == top[PUT_FILE]->number ? 0u : (uint32_t)top[PUT_SOURCE_FILE]->number;
+    request.source_file = top[PUT_SOURCE_FILE]->number == top[PUT_FILE]->number ? 0u : testfit_signed_u32(top[PUT_SOURCE_FILE]->number);
     ask_lines_model_put(want, BOOKS_SUBMIT_STATEMENT, &request, sizeof request);
 }
 

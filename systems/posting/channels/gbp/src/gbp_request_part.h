@@ -16,7 +16,8 @@ enum {
     GBP_REQ_PATH_ROOM = 512,
     GBP_REQ_AUTH_ROOM = 128,
     GBP_REQ_CAPTURE_ROOM = 64,
-    GBP_REQ_BODY_ROOM = 12288
+    GBP_REQ_BODY_ROOM = 12288,
+    GBP_LANG_MIN_BYTES = 2
 };
 
 typedef struct gbp_request_work {

@@ -14,7 +14,7 @@ enum {
 };
 
 static void put_two(char *out, int64_t value) {
-    out[0] = (char)('0' + value / DECIMAL);
+    out[0] = ('0' + value / DECIMAL) & INT8_MAX;
     out[1] = '0' + value % DECIMAL;
 }
 

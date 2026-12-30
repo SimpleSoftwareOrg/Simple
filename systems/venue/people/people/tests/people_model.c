@@ -1,9 +1,10 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/people/people/tests/people_model.h"
 
 #include <string.h>
 
 static unsigned char lower(unsigned char letter) {
-    return letter >= 'A' && letter <= 'Z' ? (unsigned char)(letter + ('a' - 'A')) : letter;
+    return letter >= 'A' && letter <= 'Z' ? testfit_signed_u8(letter + ('a' - 'A')) : letter;
 }
 
 static uint32_t lead_need(uint32_t lead) {

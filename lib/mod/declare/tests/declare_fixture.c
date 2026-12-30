@@ -7,6 +7,7 @@
 #include "lib/mod/declare/catalog/declare_catalog.h"
 #include "lib/mod/declare/tests/declare_bench.h"
 #include "lib/mod/endpoints/catalog/endpoints_catalog.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { KIND_BASE = EV_SCOPE_SLOT * EV_SCOPE_KINDS, SLOT_ROW = 0, SLOT_TICK = 1 };
 
@@ -161,7 +162,7 @@ static void fill_huge(void) {
     }
     for (uint32_t index = 0; index < BENCH_HUGE_FAMILIES; index++) {
         huge_families[index] = (declare_family){.name = huge_names[index], .title = "Family", .summary = "A family.",
-                                                .order = (uint16_t)index};
+                                                .order = testfit_u16(index)};
     }
     for (uint32_t index = 0; index < BENCH_HUGE_ACTIONS; index++) {
         huge_actions[index] = (declare_action){.family = huge_names[index % BENCH_HUGE_FAMILIES], .name = huge_names[index],

@@ -18,7 +18,7 @@ static bool kind_waived(uint8_t waived_kinds, uint8_t kind) {
 
 static bool kind_missing(const fiscal_device_check *check, uint8_t kind, monthcheck_item *gap) {
     uint8_t source = check->mirror == BOOKS_MIRROR_POS ? BOOKS_REPORT_PRINTED : BOOKS_REPORT_ZSUM;
-    uint8_t bit = (uint8_t)(1u << ((kind - BOOKS_REPORT_PAYMENTS) * KIND_BITS + (source - BOOKS_REPORT_PRINTED)));
+    uint8_t bit = (1u << ((kind - BOOKS_REPORT_PAYMENTS) * KIND_BITS + (source - BOOKS_REPORT_PRINTED))) & UINT8_MAX;
     if ((check->held & bit) == 0) {
         gap->code = MONTHCHECK_CODE_REPORT_MISSING;
         gap->count = (uint32_t)kind * SOURCE_SPAN + source;
@@ -66,7 +66,7 @@ static bool device_problem(const fiscal_device_check *check, uint8_t waived_kind
 static uint8_t waived_kinds_of(const monthcheck_scope *scope, uint8_t device) {
     uint8_t waived_kinds = 0;
     for (uint8_t kind = BOOKS_REPORT_PAYMENTS; kind <= BOOKS_REPORT_VAT; kind++) {
-        if (monthcheck_waived(scope, BOOKS_ITEM_FISCAL, device, kind)) waived_kinds |= (uint8_t)(1u << kind);
+        if (monthcheck_waived(scope, BOOKS_ITEM_FISCAL, device, kind)) waived_kinds |= (1u << kind) & UINT8_MAX;
     }
     return waived_kinds;
 }

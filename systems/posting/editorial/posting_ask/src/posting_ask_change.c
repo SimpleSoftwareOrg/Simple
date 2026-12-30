@@ -32,10 +32,15 @@ static void emit_note_and_reply(const posting_ask_run *run, const editorial_note
     posting_ask_emit_ok_reply(run, event, &words);
 }
 
+static bool has_something_out(const posting_ask_run *run, const posts_entry *entry) {
+    if (posting_book_is_being_sent(run->facts.content->pubs, entry->post_id, 0u)) return true;
+    return pub_follow_online_of(run->facts.pubs, run->facts.content, entry) != NULL || posting_ask_unclear_pub(run, entry->post_id) != NULL;
+}
+
 static bool posting_ask_note_state_ok(const posting_ask_run *run, const posts_entry *entry, bool is_withdraw) {
     if (!is_withdraw) return entry->state == EDITORIAL_POST_DRAFT || posting_out_may_drop_text(run->facts.content, entry->post_id);
     if (entry->state != EDITORIAL_POST_REJECTED_STATE) return entry->state != EDITORIAL_POST_WITHDRAWN_STATE;
-    return pub_follow_online_of(run->facts.pubs, run->facts.content, entry) != NULL || posting_ask_unclear_pub(run, entry->post_id) != NULL;
+    return has_something_out(run, entry);
 }
 
 static bool refuse_left(const posting_ask_run *run, const posts_entry *entry, posting_view_buf *words) {

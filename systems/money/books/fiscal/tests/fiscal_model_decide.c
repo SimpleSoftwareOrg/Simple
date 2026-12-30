@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/fiscal/tests/fiscal_model.h"
 
 typedef struct model_asked {
@@ -139,7 +140,7 @@ static void decide_device(const fiscal_book *book, const books_monthend_set_devi
     } else if (held != NULL && memcmp(held, &device, sizeof device) == 0) {
         answer(result, &asked, BOOKS_OUTCOME_UNCHANGED, 0);
     } else {
-        device.device = held == NULL ? (uint8_t)(model_devices_used(book) + 1u) : device.device;
+        device.device = held == NULL ? testfit_u8(model_devices_used(book) + 1u) : device.device;
         asked.device = device.device;
         put(result, BOOKS_FISCAL_DEVICE_SET, &device, sizeof device);
         answer(result, &asked, BOOKS_OUTCOME_DONE, 0);

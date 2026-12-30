@@ -38,7 +38,7 @@ int64_t fiscal_difference(int64_t left, int64_t right) {
 uint8_t fiscal_held_bit(uint8_t kind, uint8_t source) {
     unsigned kind_index = (unsigned)(kind - BOOKS_REPORT_PAYMENTS) & 1u;
     unsigned source_index = (unsigned)(source - BOOKS_REPORT_PRINTED) & 1u;
-    return (uint8_t)(1u << (kind_index * FISCAL_SOURCES + source_index));
+    return (1u << (kind_index * FISCAL_SOURCES + source_index)) & UINT8_MAX;
 }
 
 static bool upper_or_digit(char symbol) {

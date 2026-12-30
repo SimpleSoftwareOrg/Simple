@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/foreign/outside_foreign.h"
 #include "systems/outside/shared/outside_venue/tests/outside_venue_fuzz.h"
 
@@ -36,7 +37,7 @@ static uint32_t build_text(const uint8_t *record, bool direct, unsigned char *pa
     if (series) memcpy(payload, &named, sizeof named);
     else memcpy(payload, &head, sizeof head);
     memset(payload + sizeof head, 'a' + record[3] % 3, present);
-    return (uint32_t)sizeof head + present;
+    return testfit_u32(sizeof head) + present;
 }
 
 static uint32_t build_calendar(uint16_t kind, const uint8_t *record, bool direct, unsigned char *payload) {
@@ -85,7 +86,7 @@ static uint32_t build_requested(const uint8_t *record, bool direct, unsigned cha
     memcpy(payload, &head, sizeof head);
     memset(payload + sizeof head, 'g' + record[1] % 5, total);
     if (direct && record[2] % 5u == 0u && total > 0) total -= 1u;
-    return (uint32_t)sizeof head + total;
+    return testfit_u32(sizeof head) + total;
 }
 
 static uint32_t build_book(uint16_t kind, const uint8_t *record, bool direct, unsigned char *payload) {

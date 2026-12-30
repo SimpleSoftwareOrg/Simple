@@ -158,7 +158,49 @@ static void t_u32_refuses_what_only_the_field_would_let_in(ctest_t *test) {
     CHECK(test, args_u32(args_kit_open("{\"offset\":1}"), &offset_field, NULL) == ARGS_FAILED);
 }
 
-CTEST_SUITE("args_fields", {"u32_refuses_what_only_the_field_would_let_in", t_u32_refuses_what_only_the_field_would_let_in},
+static const char *u16_answer(const char *json, const args_field *field, uint16_t *value) {
+    args_reader *reader = args_kit_open(json);
+    args_rc result = args_u16(reader, field, value);
+    if ((result == ARGS_FAILED) != args_failing(reader)) return "kit: result and failing disagree";
+    return args_kit_text();
+}
+
+static void t_u16_refuses_what_only_the_field_would_let_in(ctest_t *test) {
+    uint16_t offset = 7;
+    CHECK_EQ_STR(test, u16_answer("{\"offset\":65536}", &offset_field, &offset), offset_field.wrong);
+    CHECK_EQ_STR(test, u16_answer("{\"offset\":-1}", &offset_field, &offset), offset_field.wrong);
+    CHECK_EQ_STR(test, u16_answer("{}", &offset_field, &offset), "");
+    CHECK_EQ_U64(test, offset, 7);
+    CHECK_EQ_STR(test, u16_answer("{\"offset\":65535}", &offset_field, &offset), "");
+    CHECK_EQ_U64(test, offset, UINT16_MAX);
+    CHECK_EQ_STR(test, u16_answer("{\"slot\":10}", &split_field, &offset), "slot: give 1 to 9.");
+    CHECK_EQ_U64(test, offset, UINT16_MAX);
+    CHECK(test, args_u16(args_kit_open("{\"offset\":1}"), &offset_field, NULL) == ARGS_FAILED);
+}
+
+static const char *u8_answer(const char *json, const args_field *field, uint8_t *value) {
+    args_reader *reader = args_kit_open(json);
+    args_rc result = args_u8(reader, field, value);
+    if ((result == ARGS_FAILED) != args_failing(reader)) return "kit: result and failing disagree";
+    return args_kit_text();
+}
+
+static void t_u8_refuses_what_only_the_field_would_let_in(ctest_t *test) {
+    uint8_t offset = 7;
+    CHECK_EQ_STR(test, u8_answer("{\"offset\":256}", &offset_field, &offset), offset_field.wrong);
+    CHECK_EQ_STR(test, u8_answer("{\"offset\":-1}", &offset_field, &offset), offset_field.wrong);
+    CHECK_EQ_STR(test, u8_answer("{}", &offset_field, &offset), "");
+    CHECK_EQ_U64(test, offset, 7);
+    CHECK_EQ_STR(test, u8_answer("{\"offset\":255}", &offset_field, &offset), "");
+    CHECK_EQ_U64(test, offset, UINT8_MAX);
+    CHECK_EQ_STR(test, u8_answer("{\"slot\":10}", &split_field, &offset), "slot: give 1 to 9.");
+    CHECK_EQ_U64(test, offset, UINT8_MAX);
+    CHECK(test, args_u8(args_kit_open("{\"offset\":1}"), &offset_field, NULL) == ARGS_FAILED);
+}
+
+CTEST_SUITE("args_fields", {"u16_refuses_what_only_the_field_would_let_in", t_u16_refuses_what_only_the_field_would_let_in},
+            {"u8_refuses_what_only_the_field_would_let_in", t_u8_refuses_what_only_the_field_would_let_in},
+            {"u32_refuses_what_only_the_field_would_let_in", t_u32_refuses_what_only_the_field_would_let_in},
             {"u64_required_person_as_people_reads_it", t_u64_required_person_as_people_reads_it},
             {"u64_type_and_range_texts_differ_when_bad_is_given", t_u64_type_and_range_texts_differ_when_bad_is_given},
             {"u64_with_a_negative_high_accepts_nothing", t_u64_with_a_negative_high_accepts_nothing},

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/recon/src/recon_glue.h"
 #include "systems/money/books/recon/tests/recon_world.h"
 
@@ -45,21 +46,21 @@ recon_candidate world_candidate(const books_recon_member_added *member, const ch
 
 void world_fold_member(const books_recon_member_added *member, const char *note) {
     core_str_t text = text_of(note, member->note_len);
-    ev_bytes tail = {.bytes = (const unsigned char *)text.ptr, .len = (uint32_t)text.len};
+    ev_bytes tail = {.bytes = (const unsigned char *)text.ptr, .len = testfit_u32(text.len)};
     world_log_put(BOOKS_RECON_MEMBER_ADDED, member, sizeof *member, tail);
     recon_matches_on_member_added(world_book(), &fold_head, member, tail);
 }
 
 void world_fold_dissolved(const books_recon_dissolved *dissolved, const char *why) {
     core_str_t text = text_of(why, dissolved->reason_len);
-    ev_bytes tail = {.bytes = (const unsigned char *)text.ptr, .len = (uint32_t)text.len};
+    ev_bytes tail = {.bytes = (const unsigned char *)text.ptr, .len = testfit_u32(text.len)};
     world_log_put(BOOKS_RECON_DISSOLVED, dissolved, sizeof *dissolved, tail);
     recon_matches_on_dissolved(world_book(), &fold_head, dissolved, tail);
 }
 
 void world_fold_text(uint32_t match, uint8_t field, const char *text) {
-    books_recon_text_set event = {.match = match, .field = field, .reserved = 0, .text_bytes = (uint16_t)strlen(text)};
-    ev_bytes tail = {.bytes = (const unsigned char *)text, .len = (uint32_t)strlen(text)};
+    books_recon_text_set event = {.match = match, .field = field, .reserved = 0, .text_bytes = testfit_u16(strlen(text))};
+    ev_bytes tail = {.bytes = (const unsigned char *)text, .len = testfit_u32(strlen(text))};
     world_log_put(BOOKS_RECON_TEXT_SET, &event, sizeof event, tail);
     recon_matches_on_text_set(world_book(), &fold_head, &event, tail);
 }
@@ -93,7 +94,7 @@ recon_dissolving world_dissolving(uint32_t match, const char *why) {
     memset(&dissolving, 0, sizeof dissolving);
     dissolving.dissolved.match = match;
     dissolving.dissolved.person = WORLD_PERSON;
-    dissolving.dissolved.reason_len = (uint8_t)strlen(why);
+    dissolving.dissolved.reason_len = testfit_u8(strlen(why));
     dissolving.reason = core_str_from_cstr(why);
     dissolving.seconds = WORLD_SECONDS;
     return dissolving;

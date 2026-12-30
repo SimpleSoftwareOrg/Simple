@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/outside/viva/viva_parse/src/viva_parse_glue.h"
 
 enum { BALANCE_WALLET, BALANCE_CURRENCY, BALANCE_PRIMARY, BALANCE_AMOUNT, BALANCE_AVAILABLE, BALANCE_OVERDRAFT, BALANCE_KEYS };
@@ -67,19 +68,17 @@ static void take_txn_text(const viva_parse_reader *reader, jpull_kind_t kind, ch
     core_str_t text;
     bool cut;
     if (!viva_parse_value_string(reader, kind, &text)) return;
-    *length = (uint8_t)viva_text_clean_copy(text, out, BANK_TXN_TEXT_MAX, &cut);
+    *length = core_at_most_u8(viva_text_clean_copy(text, out, BANK_TXN_TEXT_MAX, &cut), BANK_TXN_TEXT_MAX);
 }
 
 static void take_txn_numbers(const viva_parse_reader *reader, viva_parse_txn_row *row, uint8_t key, jpull_kind_t kind) {
     uint64_t value = 0;
     if (key == TXN_WALLET) row->wallet_ok = viva_parse_value_u64(reader, kind, INT64_MAX, &row->txn.wallet);
     if (key == TXN_TYPE && viva_parse_value_u64(reader, kind, TXN_TYPE_MOST, &value)) {
-        row->txn.type = (uint8_t)value;
-        row->type_ok = true;
+        row->type_ok = core_narrow_u8(value, &row->txn.type);
     }
     if (key == TXN_SUBTYPE && viva_parse_value_u64(reader, kind, TXN_SUBTYPE_MOST, &value)) {
-        row->txn.subtype = (uint16_t)value;
-        row->subtype_ok = true;
+        row->subtype_ok = core_narrow_u16(value, &row->txn.subtype);
     }
     if (key == TXN_AMOUNT) row->amount_ok = kind != JP_NULL && balance_cents(reader, kind, &row->txn.amount_cents);
     if (key == TXN_TARGET && !balance_cents(reader, kind, &row->txn.balance_after_cents)) row->bad = true;

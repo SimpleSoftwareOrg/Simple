@@ -4,7 +4,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/view/argtext/argtext.h"
 
-enum { ARGTEXT_FIRST_PRINTABLE = 0x20, ARGTEXT_DELETE = 0x7F, ARGTEXT_NOT_HEX = 16, ARGTEXT_BUILT_BYTES = 320 };
+enum { ARGTEXT_FIRST_PRINTABLE = 0x20, ARGTEXT_DELETE = 0x7F, ARGTEXT_BUILT_BYTES = 320 };
 
 typedef bool (*argtext_shape)(core_str_t text);
 

@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/view/argday/argday.h"
 #include "lib/view/argtext/argtext.h"
@@ -86,8 +87,7 @@ static void ask_shifts_fill(const ask_shifts_run *run, const ask_shifts_shift_ar
         put->pay_cents = args->extras.pay_cents;
     }
     ask_shifts_times(run, args, put);
-    put->note_given = args->extras.note_given ? 1u : 0u;
-    put->note_bytes = args->extras.note_given ? (uint16_t)args->extras.note.len : 0u;
+    if (args->extras.note_given && core_narrow_u16(args->extras.note.len, &put->note_bytes)) put->note_given = 1u;
 }
 
 void ask_shifts_note_room(const ask_shifts_run *run, const ask_shifts_shift_args *args) {

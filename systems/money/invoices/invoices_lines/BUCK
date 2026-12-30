@@ -28,6 +28,7 @@ c_library(
     deps = [
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcat:evcat",
+        "//lib/sim/testfit:testfit",
     ],
     exported_deps = [
         ":invoices_lines",

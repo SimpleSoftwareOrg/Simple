@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/demo_tally/counts/counts_view/tests/counts_view_bench.h"
 
 #include <string.h>
@@ -35,11 +36,11 @@ counts_answered counts_view_bench_answered(uint8_t outcome, uint32_t counter, in
 }
 
 evtest_rc counts_view_bench_deliver(const counts_answered *answered, const char *text, bool stored) {
-    uint32_t length = (uint32_t)strlen(text);
+    uint32_t length = testfit_u32(strlen(text));
     counts_answered fixed = *answered;
     evtest_event event = {.kind = COUNTS_ANSWERED, .len = COUNTS_ANSWERED_BYTES + length, .payload = sent,
                           .time_us = 1000, .stored = stored};
-    fixed.text_bytes = (uint16_t)length;
+    fixed.text_bytes = testfit_u16(length);
     memset(sent, 0, sizeof sent);
     memcpy(sent, &fixed, sizeof fixed);
     memcpy(sent + sizeof fixed, text, length);

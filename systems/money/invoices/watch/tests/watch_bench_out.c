@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/invoices/watch/tests/watch_bench.h"
 
 enum { SUBJECT_NUMBER_BYTES = 4, NO_RUN = 1000 };
@@ -43,11 +44,11 @@ uint32_t bench_tick_open(int64_t now_s) {
 }
 
 static uint32_t pack_notify(uint16_t kind, uint32_t invoice, const char *title) {
-    notify_raise raise = {.kind = kind, .title_bytes = (uint16_t)strlen(title), .night = 0, .amount_cents = 1};
+    notify_raise raise = {.kind = kind, .title_bytes = testfit_u16(strlen(title)), .night = 0, .amount_cents = 1};
     memcpy(raise.subject, &invoice, SUBJECT_NUMBER_BYTES);
     memcpy(packed, &raise, sizeof raise);
     memcpy(packed + sizeof raise, title, raise.title_bytes);
-    return (uint32_t)sizeof raise + raise.title_bytes;
+    return testfit_u32(sizeof raise) + raise.title_bytes;
 }
 
 evtest_rc watch_bench_opened(uint16_t kind, uint32_t invoice) {

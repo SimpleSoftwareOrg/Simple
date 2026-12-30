@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/drv/https/tests/fuzz.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { BINDINGS_ALL = 0x7FFF, BINDINGS_NONE = 0xFFFF, HOST_BITS = 3, DECIMAL_BYTES = 24 };
 
@@ -140,7 +141,7 @@ uint8_t fz_host_index(core_str_t host) {
         bool same = host.len == strlen(bound);
         for (size_t offset = 0; same && offset < host.len; offset++) {
             char letter = host.ptr[offset];
-            if (letter >= 'A' && letter <= 'Z') letter = (char)(letter - 'A' + 'a');
+            if (letter >= 'A' && letter <= 'Z') letter = testfit_ascii(letter - 'A' + 'a');
             same = letter == bound[offset];
         }
         if (same) return index;
@@ -151,13 +152,13 @@ uint8_t fz_host_index(core_str_t host) {
 uint8_t fz_held(uint8_t host) {
     uint8_t mask = 0;
     for (uint8_t secret = 0; secret < FZ_SECRETS && host < FZ_BOUND_HOSTS; secret++) {
-        if ((fz_state.bound[secret] >> host & 1u) != 0) mask = (uint8_t)(mask | 1u << secret);
+        if ((fz_state.bound[secret] >> host & 1u) != 0) mask = (mask | 1u << secret) & UINT8_MAX;
     }
     return mask;
 }
 
 static unsigned char folded(unsigned char byte) {
-    return byte >= 'A' && byte <= 'F' ? (unsigned char)(byte - 'A' + 'a') : byte;
+    return byte >= 'A' && byte <= 'F' ? testfit_signed_u8(byte - 'A' + 'a') : byte;
 }
 
 static bool run_qualifies(const unsigned char *run, size_t len) {
@@ -195,7 +196,7 @@ uint8_t fz_runs(const unsigned char *bytes, size_t len, uint8_t secrets_mask) {
     uint8_t found = 0;
     for (uint8_t secret = 0; secret < FZ_SECRETS && len > 0; secret++) {
         if ((secrets_mask >> secret & 1u) == 0) continue;
-        if (shares_run(bytes, len, FZ_SECRET_VALUES[secret])) found = (uint8_t)(found | 1u << secret);
+        if (shares_run(bytes, len, FZ_SECRET_VALUES[secret])) found = (found | 1u << secret) & UINT8_MAX;
     }
     return found;
 }
@@ -203,7 +204,7 @@ uint8_t fz_runs(const unsigned char *bytes, size_t len, uint8_t secrets_mask) {
 uint8_t fz_echoes(const unsigned char *bytes, size_t len) {
     uint8_t found = 0;
     for (uint8_t secret = 0; secret < FZ_SECRETS && len > 0; secret++) {
-        if (fx_holds_run(bytes, len, https_fx_text(FZ_SECRET_VALUES[secret]))) found = (uint8_t)(found | 1u << secret);
+        if (fx_holds_run(bytes, len, https_fx_text(FZ_SECRET_VALUES[secret]))) found = (found | 1u << secret) & UINT8_MAX;
     }
     return found;
 }

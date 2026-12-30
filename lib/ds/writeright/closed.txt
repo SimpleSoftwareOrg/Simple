@@ -12,6 +12,7 @@ systems/*/*/catalog events
 systems/*/foreign events
 tools/debt gate
 tools/debtcheck.sh gate
+tools/debtpolicy.sh gate
 tools/evborders.py gate
 tools/evlimits.py gate
 tools/evlock.py gate

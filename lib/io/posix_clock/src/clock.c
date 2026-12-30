@@ -75,7 +75,7 @@ static ports_wall_err_t wall_now(void *ctx, ports_wall_time_t *out) {
         return PORTS_WALL_E_UNSYNCED;
     }
     out->sec = sec + q;
-    out->ms = (uint16_t)t;
+    out->ms = t & UINT16_MAX;
     return PORTS_WALL_OK;
 }
 

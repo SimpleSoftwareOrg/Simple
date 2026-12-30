@@ -26,6 +26,7 @@ c_library(
     deps = [
         "//lib/fmt/euro:euro",
         "//lib/fmt/eutime:eutime",
+        "//lib/sim/testfit:testfit",
     ],
     exported_deps = [":recon"],
 )
@@ -132,6 +133,7 @@ c_library(
         "tests/recon_model.c",
         "tests/recon_model_check.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = [
         "tests/recon_fuzz.h",
         "tests/recon_fuzz_check.h",

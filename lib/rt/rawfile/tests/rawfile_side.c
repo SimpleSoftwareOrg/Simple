@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/rt/rawfile/tests/rawfile_side.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     MAGIC_BYTES = 8,
@@ -82,8 +83,8 @@ static bool whole_at(uint64_t size, uint64_t start, side_record *record) {
     record->offset = load(head + OFFSET_AT, 8);
     record->length = length;
     record->file_size = load(head + SIZE_AT, 8);
-    record->header_crc = (uint32_t)load(head + HEADER_CRC_AT, 4);
-    record->group_max = (uint32_t)load(head + GROUP_MAX_AT, 4);
+    record->header_crc = testfit_u32(load(head + HEADER_CRC_AT, 4));
+    record->group_max = testfit_u32(load(head + GROUP_MAX_AT, 4));
     return record->offset <= UINT64_MAX - length && record->offset + length == record->file_size;
 }
 

@@ -24,6 +24,7 @@ c_library(
         "tests/endpoints_rows.c",
         "tests/endpoints_twin.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = [
         "tests/endpoints_bench.h",
         "tests/endpoints_model.h",

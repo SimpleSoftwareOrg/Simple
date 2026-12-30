@@ -1,9 +1,10 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/pos/changes/tests/changes_model.h"
 
 static void reject_group(const model_scene *scene, unsigned reason, uint32_t group) {
-    model_rejection(scene, &(pos_rejected){.reason = (uint8_t)reason, .other = group, .pos_id = group});
+    model_rejection(scene, &(pos_rejected){.reason = testfit_u8(reason), .other = group, .pos_id = group});
 }
 
 static unsigned name_problem(const pos_group *put) {

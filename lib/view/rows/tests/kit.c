@@ -22,7 +22,7 @@ static bool kit_guards_kept(uint32_t bytes) {
 
 static bool kit_is_flat(uint32_t bytes, uint32_t shown) {
     const unsigned char head[KIT_FLAT_HEAD_BYTES] = {ROWS_TAG_ROW, 0, 0, ROWS_TAG_LITERAL, shown & 0xFFu,
-                                                     (unsigned char)(shown >> 8u)};
+                                                     (shown >> 8u) & UINT8_MAX};
     if (bytes != (uint64_t)KIT_FLAT_HEAD_BYTES + shown || shown >= ROWS_TEXT_MAX) return false;
     return memcmp(kit_area + KIT_GUARD_BYTES, head, sizeof head) == 0;
 }

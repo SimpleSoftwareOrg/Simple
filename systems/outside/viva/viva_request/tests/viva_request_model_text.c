@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/viva/viva_request/tests/viva_request_model.h"
 
 enum { OFFSET_S = 7200, DAY_S = 86400, HOUR_S = 3600, MINUTE_S = 60 };
@@ -19,8 +20,8 @@ bool model_local(int64_t utc, char out[MODEL_LOCAL_BYTES + 1]) {
     second = utc + eutime_offset_s(utc, OFFSET_S) - (int64_t)day * DAY_S;
     if (eutime_day_to_text(day, day_text, sizeof day_text) != 10) return false;
     day_text[10] = '\0';
-    (void)snprintf(out, MODEL_LOCAL_BYTES + 1, "%sT%02d:%02d:%02d", day_text, (int)(second / HOUR_S),
-                   (int)(second / MINUTE_S % 60), (int)(second % MINUTE_S));
+    (void)snprintf(out, MODEL_LOCAL_BYTES + 1, "%sT%02d:%02d:%02d", day_text, testfit_signed_i32(second / HOUR_S),
+                   testfit_signed_i32(second / MINUTE_S % 60), testfit_signed_i32(second % MINUTE_S));
     return strlen(out) == MODEL_LOCAL_BYTES;
 }
 

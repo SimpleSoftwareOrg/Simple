@@ -2,13 +2,16 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/venue/people/people/src/people_glue.h"
 
 static bool people_caller_refuse(ev_out *out, uint64_t conn, core_str_t email, uint8_t reason) {
-    caller_refused refused = {.conn = conn, .email_bytes = (uint16_t)email.len, .reason = reason};
-    unsigned char *tail = people_emit_caller_refused(out, &refused, (uint32_t)email.len);
+    caller_refused refused = {.conn = conn, .reason = reason};
+    unsigned char *tail;
+    if (!core_narrow_u16(email.len, &refused.email_bytes)) return false;
+    tail = people_emit_caller_refused(out, &refused, refused.email_bytes);
     if (tail == NULL) return false;
-    if (email.len > 0) memcpy(tail, email.ptr, email.len);
+    if (refused.email_bytes > 0) memcpy(tail, email.ptr, refused.email_bytes);
     ev_commit(out);
     return true;
 }

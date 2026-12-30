@@ -9,7 +9,7 @@ static uint8_t list_problem(const monthcheck_list *list, books_answered *answere
         uint8_t state = list->items[index].state;
         before_books = before_books && state == MONTHCHECK_BEFORE_BOOKS;
         if (index + 1u < MONTHCHECK_ITEMS && state != MONTHCHECK_DONE && state != MONTHCHECK_WAIVED) {
-            answered->not_ready = (uint16_t)(answered->not_ready | (1u << index));
+            answered->not_ready = (answered->not_ready | (1u << index)) & UINT16_MAX;
         }
     }
     if (!before_books) return answered->not_ready != 0u ? BOOKS_MONTHEND_REJECT_NOT_MARKED : MONTHEND_EMIT;
