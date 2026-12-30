@@ -43,7 +43,8 @@ static bool stand_side(diff_work *work, diff_side *side) {
 }
 
 bool diff_stands_read(diff_work *work, const diff_deed_place *place, diff_stands *stands) {
-    *stands = (diff_stands){.before = {.list = place->list.before, .base = place->base.before}, .after = {.list = place->list.after, .base = place->base.after}};
+    *stands = (diff_stands){.before = {.list = place->list.before, .base = place->base.before},
+                            .after = {.list = place->list.after, .base = place->base.after}};
     return stand_side(work, &stands->before) && stand_side(work, &stands->after);
 }
 

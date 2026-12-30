@@ -193,23 +193,30 @@ static bool seen_dropped(const seen_edit *edit, core_str_t name) {
     return false;
 }
 
-static bool seen_put_list(core_buf_t *out, const seen_edit *edit, bool phone) {
-    static const seen_edit nothing = {0};
-    const json_value_t *list = seen_get(edit->root, phone ? "narrow" : "document");
-    bool late = edit->kind >= SEEN_PHONE_REMOVE;
+static bool seen_put_parts(core_buf_t *out, const seen_edit *edit, const json_value_t *list) {
     bool good = true;
-    core_buf_put_str(out, core_str_from_cstr(phone ? ",\"narrow\":[" : "\"document\":["));
-    size_t start = core_buf_len(out);
     for (size_t index = 0; index < json_len(list); index++) {
         if (seen_dropped(edit, seen_string(seen_get(json_at(list, index), "id")))) continue;
-        good = good && seen_put_part(out, late && !phone ? &nothing : edit, json_at(list, index));
+        good = good && seen_put_part(out, edit, json_at(list, index));
         core_buf_put_char(out, ',');
     }
-    if (phone && late && seen_named(list, edit->part) == NULL) {
-        good = good && seen_put_part(out, edit, seen_named(seen_get(edit->root, "document"), edit->part));
-        core_buf_put_char(out, ',');
-    }
-    if (core_buf_len(out) > start) core_buf_truncate(out, core_buf_len(out) - 1);
+    return good;
+}
+
+static bool seen_put_forms(core_buf_t *out, const seen_edit *edit) {
+    static const seen_edit nothing = {.kind = SEEN_KINDS};
+    const json_value_t *wide = seen_get(edit->root, "document");
+    const json_value_t *phone = seen_get(edit->root, "narrow");
+    bool late = edit->kind >= SEEN_PHONE_REMOVE;
+    core_buf_put_str(out, core_str_from_cstr("\"document\":["));
+    bool good = seen_put_parts(out, late ? &nothing : edit, wide);
+    core_buf_truncate(out, core_buf_len(out) - 1);
+    core_buf_put_char(out, ']');
+    if (!late && phone == NULL) return good;
+    core_buf_put_str(out, core_str_from_cstr(",\"narrow\":["));
+    good = good && seen_put_parts(out, edit, phone);
+    if (late && seen_named(phone, edit->part) == NULL) good = good && seen_put_part(out, edit, seen_named(wide, edit->part));
+    else core_buf_truncate(out, core_buf_len(out) - 1);
     core_buf_put_char(out, ']');
     return good;
 }
@@ -219,8 +226,7 @@ static core_str_t seen_changed(const seen_edit *edit) {
     CORE_BUF_START(&out, seen_text);
     if (edit->kind == SEEN_REMOVE) seen_walk(&seen_below, edit->root, edit->child, false);
     core_buf_put_char(&out, '{');
-    bool good = seen_put_list(&out, edit, false);
-    if (edit->kind >= SEEN_PHONE_REMOVE || seen_get(edit->root, "narrow") != NULL) good = good && seen_put_list(&out, edit, true);
+    bool good = seen_put_forms(&out, edit);
     for (size_t index = 0; index < json_len(edit->root); index++) {
         core_str_t key = json_key_at(edit->root, index);
         if (core_str_eq(key, core_str_from_cstr("document")) || core_str_eq(key, core_str_from_cstr("narrow"))) continue;

@@ -150,13 +150,17 @@ static bool deed_touched(const diff_tree *tree) {
     return tree->count == DIFF_PLACES;
 }
 
+static bool deed_as_in_document(const diff_work *work, const diff_deed_place *place) {
+    return place->borrowed && !deed_touched(&work->rooms->before) && !deed_touched(&work->rooms->after);
+}
+
 static void deed_told(diff_work *work, const diff_deed_place *place, const diff_pair *part) {
     const diff_labels labels = deed_labels(work, place, part);
     const diff_pair action = diff_member(part, "action");
     const diff_pair same = {.before = part->after, .after = part->after};
     bool fresh = place->list.before == NULL && place->base.before == NULL;
     bool both = action.before != NULL && action.after != NULL;
-    if (place->borrowed && !deed_touched(&work->rooms->before) && !deed_touched(&work->rooms->after)) return;
+    if (deed_as_in_document(work, place)) return;
     deed_about(work, &labels, part);
     if (both) diff_called(work, &labels, part);
     if (!place->borrowed) deed_action(work, part);

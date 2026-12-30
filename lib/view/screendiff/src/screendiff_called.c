@@ -94,6 +94,11 @@ static void called_unnamed(diff_work *work, uint32_t unnamed, bool gone) {
     diff_say(work, form, &(diff_said){.now = core_buf_str(&out)});
 }
 
+static bool called_elsewhere(const diff_labels *labels, const diff_pair *one, const json_value_t *part) {
+    if (part == labels->before.part || part == labels->after.part) return true;
+    return (one->before == NULL || one->after == NULL) && diff_text(part, "text").len > 0;
+}
+
 static void called_crossed(diff_work *work, const diff_deed_place *place, const diff_labels *labels, bool gone) {
     const diff_tree *from = gone ? &work->rooms->before : &work->rooms->after;
     const diff_tree *other = gone ? &work->rooms->after : &work->rooms->before;
@@ -101,8 +106,7 @@ static void called_crossed(diff_work *work, const diff_deed_place *place, const 
     for (uint32_t index = 0; index < from->count; index++) {
         const diff_pair one = diff_part(place, from->names[index]);
         const json_value_t *part = gone ? one.before : one.after;
-        bool plain = (one.before == NULL || one.after == NULL) && diff_text(part, "text").len > 0;
-        if (plain || called_holds(other, from->names[index]) || part == labels->before.part || part == labels->after.part) continue;
+        if (called_holds(other, from->names[index]) || called_elsewhere(labels, &one, part)) continue;
         if (!called_crosses(work, part, gone)) unnamed++;
     }
     called_unnamed(work, unnamed, gone);

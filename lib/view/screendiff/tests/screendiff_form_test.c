@@ -10,7 +10,7 @@ static const screendiff_kit_whole form_phone = {
 static const char form_whole[] = ",'narrow':[{'id':'root','children':['box','other']}]";
 
 static void form_check(ctest_t *test, const char *before, const char *after, const char *told) {
-    char wanted[512];
+    static char wanted[512];
     core_buf_t out;
     CORE_BUF_START(&out, wanted);
     core_buf_put_str(&out, core_str_from_cstr(told));
