@@ -1,13 +1,14 @@
 #include <string.h>
 
 #include "lib/base/core/narrow.h"
-#include "rt/require.h"
 #include "systems/money/books/view_match/tests/view_match_model.h"
 
 typedef struct pick_t {
     rules_item item;
     rules_plan plan;
     planner_outcome outcome;
+    bool fits;
+    uint8_t reserved[3];
 } pick_t;
 
 static rules_inputs inputs_of(const model_state *state) {
@@ -25,7 +26,7 @@ static bool pick_of(const model_state *state, core_str_t tail, uint32_t index, p
     if (!planner_apply_line(tail, index, &item_word, &outcome_word)) return false;
     pick->outcome = planner_outcome_of(outcome_word);
     if (!planner_item_of(state->book, item_word, &pick->item)) return false;
-    rigor_require(rules_plan_of(&inputs, &pick->item, &pick->item.candidates[0], &pick->plan));
+    pick->fits = rules_plan_of(&inputs, &pick->item, &pick->item.candidates[0], &pick->plan);
     return true;
 }
 
@@ -39,10 +40,14 @@ static bool not_made(const pick_t *pick) {
 
 static void plan_items(const model_state *state, const pick_t *pick) {
     model_why why = {pick->plan.reason, pick->plan.undocumented, pick->plan.night, 0};
+    const rules_candidate *candidate = &pick->item.candidates[0];
     for (uint32_t member = 0; member < pick->plan.count && member < RULES_PLAN_MAX; member++) {
         if (member > 0u) match_model_put(", ");
         model_listed(state, &pick->plan.members[member], &why);
     }
+    if (pick->fits || candidate->kind != BOOKS_MEMBER_REQUEST) return;
+    match_model_put(", ");
+    model_item(candidate->kind, candidate->refs[0]);
 }
 
 typedef struct apply_counts {
@@ -154,7 +159,11 @@ static void not_made_line(const model_state *state, const pick_t *pick) {
     match_model_put("Not made: ");
     plan_items(state, pick);
     match_model_put(": ");
-    failure_words(state, pick);
+    if (!pick->fits) {
+        match_model_put("it needs more than the 32 items that one match can hold");
+    } else {
+        failure_words(state, pick);
+    }
     match_model_put(".\n");
 }
 

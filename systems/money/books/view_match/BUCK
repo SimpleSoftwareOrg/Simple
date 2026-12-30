@@ -57,7 +57,7 @@ c_test(
 c_test(
     name = "view_match_full_test",
     srcs = ["tests/view_match_full_test.c"],
-    deps = [":bench"],
+    deps = [":bench", ":model"],
 )
 
 c_test(
@@ -85,7 +85,7 @@ c_library(
         "tests/view_match_model_text.c",
     ],
     headers = ["tests/view_match_model.h"],
-    deps = ["//lib/fmt/euro:euro", "//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit", "gate//rt:require"],
+    deps = ["//lib/fmt/euro:euro", "//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
     exported_deps = [
         "//lib/base/core:core",
         "//systems/money/books/bankbook:bankbook",
