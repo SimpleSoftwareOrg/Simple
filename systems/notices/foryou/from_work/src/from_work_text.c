@@ -2,10 +2,12 @@
 
 #include <string.h>
 
+#include "lib/base/core/parse.h"
+#include "lib/base/core/units.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "lib/mod/notice/catalog/notice_checks.h"
 
-enum { DECIMAL_ROOM = 10, ASCII_CONTROL_LIMIT = 0x20, ASCII_DELETE = 0x7f, ELLIPSIS_BYTES = 3 };
+enum { DECIMAL_ROOM = 10, ELLIPSIS_BYTES = 3 };
 
 static const char ellipsis_utf8[] = "\xe2\x80\xa6";
 
@@ -57,9 +59,9 @@ void from_work_writer_u32(from_work_writer *writer, uint32_t value) {
         return;
     }
     while (value > 0) {
-        digits[count] = decimal_digits[value % 10];
+        digits[count] = decimal_digits[value % CORE_DECIMAL_BASE];
         count++;
-        value /= 10;
+        value /= CORE_DECIMAL_BASE;
     }
     for (size_t index = count; index > 0; index--) {
         from_work_writer_bytes(writer, &digits[index - 1], 1);
@@ -78,7 +80,7 @@ bool from_work_text_ok(core_str_t text, bool required) {
     while (place < text.len) {
         size_t span = json_utf8_seq_len(bytes + place, text.len - place);
         if (span == 0) return false;
-        if (span == 1 && (bytes[place] < ASCII_CONTROL_LIMIT || bytes[place] == ASCII_DELETE)) return false;
+        if (span == 1 && core_ascii_control(bytes[place])) return false;
         if (shows_as_nothing(bytes, text.len, place, span)) return false;
         place += span;
     }
@@ -101,8 +103,8 @@ static size_t cut_utf8_len(core_str_t text, size_t max_bytes) {
 void from_work_put_subject(uint8_t subject[NOTICE_SUBJECT_BYTES], from_work_key key) {
     memset(subject, 0, NOTICE_SUBJECT_BYTES);
     memcpy(subject, &key.seq, sizeof key.seq);
-    memcpy(subject + 8, &key.cluster, sizeof key.cluster);
-    memcpy(subject + 12, &key.epoch, sizeof key.epoch);
+    memcpy(subject + sizeof key.seq, &key.cluster, sizeof key.cluster);
+    memcpy(subject + sizeof key.seq + sizeof key.cluster, &key.epoch, sizeof key.epoch);
 }
 
 void from_work_put_title(from_work_context *context, core_str_t title) {
@@ -126,13 +128,8 @@ void from_work_put_duration(from_work_writer *writer, uint32_t seconds) {
     static const uint32_t units[] = {FROM_WORK_DAY_S, FROM_WORK_HOUR_S, FROM_WORK_MINUTE_S, 1};
     static const char *const ones[] = {" day", " hour", " minute", " second"};
     static const char *const manys[] = {" days", " hours", " minutes", " seconds"};
-    size_t pick = 3;
-    for (size_t index = 0; index < 3; index++) {
-        if (seconds % units[index] == 0) {
-            pick = index;
-            break;
-        }
-    }
+    size_t pick = 0;
+    while (pick < sizeof units / sizeof units[0] - 1 && seconds % units[pick] != 0) pick++;
     uint32_t value = seconds / units[pick];
     from_work_writer_text(writer, "Waits ");
     from_work_writer_u32(writer, value);

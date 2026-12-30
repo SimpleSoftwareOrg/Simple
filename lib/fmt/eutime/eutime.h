@@ -7,7 +7,13 @@
 
 #include "lib/base/core/str.h"
 
-enum { EUTIME_DAY_TEXT_BYTES = 10, EUTIME_STAMP_TEXT_BYTES = 19, EUTIME_NIGHT_STARTS_AT_S = 43200 };
+enum {
+    EUTIME_DAY_TEXT_BYTES = 10,
+    EUTIME_HOUR_MINUTE_TEXT_BYTES = 5,
+    EUTIME_CLOCK_TEXT_BYTES = 8,
+    EUTIME_STAMP_TEXT_BYTES = 19,
+    EUTIME_NIGHT_STARTS_AT_S = 43200
+};
 
 typedef struct eutime_date {
     int32_t year;
@@ -32,6 +38,8 @@ __attribute__((warn_unused_result)) bool eutime_day_of_date(eutime_date date, in
  * after the date: a month 13 or a second 61 is for the caller to refuse. */
 __attribute__((warn_unused_result)) bool eutime_stamp_read(core_str_t text, eutime_stamp *stamp);
 
+__attribute__((warn_unused_result)) bool eutime_day_second_read(core_str_t text, int32_t *day, int32_t *second_of_day);
+
 /* The second of a text like 2026-12-30T22:14:05Z; +0200 or +02:00 may stand in the place of the Z. False, and *utc as it was, for
  * every other text, for a year before 1970 or after 2199, and for the second 60. */
 __attribute__((warn_unused_result)) bool eutime_utc_read(core_str_t text, int64_t *utc);
@@ -52,6 +60,8 @@ __attribute__((warn_unused_result)) int64_t eutime_local_to_utc(int32_t day, int
 __attribute__((warn_unused_result)) bool eutime_day_from_text(core_str_t text, int32_t *day);
 
 __attribute__((warn_unused_result)) size_t eutime_day_to_text(int32_t day, char *out, size_t cap);
+
+__attribute__((warn_unused_result)) size_t eutime_clock_to_text(int32_t second_of_day, char *out, size_t cap);
 
 __attribute__((warn_unused_result)) int32_t eutime_month_first(int32_t day);
 

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/posting/editorial/posting_watch/src/posting_watch_internal.h"
 
 int64_t posting_watch_draft_utc(const posting_watch_ctx *ctx, const posts_entry *entry) {
@@ -211,7 +212,7 @@ static void posting_watch_fill_planned_row(const posting_watch_ctx *ctx, uint32_
     memset(dst, 0, sizeof *dst);
     dst->due_utc = entry->due_utc > 0 ? entry->due_utc : 0;
     dst->rank = planned->rank[group];
-    dst->stamp = dst->due_utc < INT64_MAX / 1000000 ? -dst->due_utc * 1000000 : INT64_MIN + 1;
+    dst->stamp = dst->due_utc < INT64_MAX / CORE_MICROS_PER_SECOND ? -dst->due_utc * CORE_MICROS_PER_SECOND : INT64_MIN + 1;
     dst->slot = POSTING_WATCH_SLOT_PLANNED + group;
     dst->count = planned->count[group];
     dst->row_kind = unknown ? POSTING_WATCH_ROW_PLANNED_UNKNOWN : POSTING_WATCH_ROW_PLANNED;
@@ -230,7 +231,7 @@ static bool posting_watch_step_alerts(posting_watch_walk *walk, posting_watch_wa
         posting_watch_fill_alert_row(walk->ctx, slot, dst);
         return true;
     }
-    walk->phase = 1u;
+    walk->phase = POSTING_WATCH_PHASE_POSTS;
     walk->index = 0u;
     return false;
 }
@@ -243,7 +244,7 @@ static bool posting_watch_step_posts(posting_watch_walk *walk, posting_watch_wal
         posting_watch_fill_post_row(walk->ctx, slot, dst);
         return true;
     }
-    walk->phase = 2u;
+    walk->phase = POSTING_WATCH_PHASE_PUBS;
     walk->index = 0u;
     return false;
 }
@@ -256,7 +257,7 @@ static bool posting_watch_step_pubs(posting_watch_walk *walk, posting_watch_walk
         posting_watch_fill_pub_row(walk->ctx, slot, dst);
         return true;
     }
-    walk->phase = 3u;
+    walk->phase = POSTING_WATCH_PHASE_PLANNED;
     walk->index = 0u;
     return false;
 }
@@ -269,14 +270,14 @@ static bool posting_watch_step_planned(posting_watch_walk *walk, posting_watch_w
         posting_watch_fill_planned_row(walk->ctx, group, dst);
         return true;
     }
-    walk->phase = 4u;
+    walk->phase = POSTING_WATCH_PHASE_DONE;
     return false;
 }
 
 bool posting_watch_walk_next(posting_watch_walk *walk, posting_watch_walk_row *dst) {
-    if (walk->phase == 0u && posting_watch_step_alerts(walk, dst)) return true;
-    if (walk->phase == 1u && posting_watch_step_posts(walk, dst)) return true;
-    if (walk->phase == 2u && posting_watch_step_pubs(walk, dst)) return true;
-    if (walk->phase == 3u && posting_watch_step_planned(walk, dst)) return true;
+    if (walk->phase == POSTING_WATCH_PHASE_ALERTS && posting_watch_step_alerts(walk, dst)) return true;
+    if (walk->phase == POSTING_WATCH_PHASE_POSTS && posting_watch_step_posts(walk, dst)) return true;
+    if (walk->phase == POSTING_WATCH_PHASE_PUBS && posting_watch_step_pubs(walk, dst)) return true;
+    if (walk->phase == POSTING_WATCH_PHASE_PLANNED && posting_watch_step_planned(walk, dst)) return true;
     return false;
 }

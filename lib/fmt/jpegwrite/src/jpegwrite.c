@@ -6,7 +6,8 @@ enum {
     JPEGWRITE_AC_MAX_MAG = 1023,
     JPEGWRITE_AC_RUN_LIMIT = 16,
     JPEGWRITE_AC_ZRL = 0xF0,
-    JPEGWRITE_AC_EOB = 0x00
+    JPEGWRITE_AC_EOB = 0x00,
+    JPEGWRITE_AC_RUN_SHIFT = 4
 };
 
 static uint32_t jpegwrite_magnitude_bits(int32_t value, uint32_t *category) {
@@ -63,7 +64,7 @@ static bool jpegwrite_emit_ac_coeff(jpegwrite_work_t *work, bool is_chroma,
     }
     uint32_t category = 0u;
     uint32_t mag_bits = jpegwrite_magnitude_bits(value, &category);
-    uint32_t symbol = (zero_run << 4) | category;
+    uint32_t symbol = (zero_run << JPEGWRITE_AC_RUN_SHIFT) | category;
     if (!jpegwrite_emit_huff(work, jpegwrite_ac_code(is_chroma, symbol))) {
         return false;
     }
@@ -127,9 +128,9 @@ static void jpegwrite_reset_work(jpegwrite_work_t *work) {
     work->strip_count = 0u;
     work->bit_buffer = 0u;
     work->bit_count = 0u;
-    work->dc_prev[0] = 0;
-    work->dc_prev[1] = 0;
-    work->dc_prev[2] = 0;
+    work->dc_prev[JPEGWRITE_COLOR_LUMA] = 0;
+    work->dc_prev[JPEGWRITE_COLOR_CB] = 0;
+    work->dc_prev[JPEGWRITE_COLOR_CR] = 0;
     work->status = JPEGWRITE_OK;
     work->started = false;
     work->finished = false;

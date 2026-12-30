@@ -3,11 +3,11 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/hex.h"
+#include "lib/base/core/units.h"
 #include "lib/rt/evcat/src/evcat_internal.h"
 
 static const char *const ROLE_NAMES[] = {"plain", "reserved", "part", "count"};
-
-static const char HEX_DIGITS[] = "0123456789abcdef";
 
 enum { DECIMAL_DIGITS = 20 };
 
@@ -35,8 +35,8 @@ void evcat_line_unsigned(evcat_line *line, uint64_t value) {
     char digits[DECIMAL_DIGITS];
     size_t count = 0;
     do {
-        digits[DECIMAL_DIGITS - 1 - count] = '0' + value % 10;
-        value /= 10;
+        digits[DECIMAL_DIGITS - 1 - count] = '0' + value % CORE_DECIMAL_BASE;
+        value /= CORE_DECIMAL_BASE;
         count++;
     } while (value > 0);
     evcat_line_bytes(line, digits + DECIMAL_DIGITS - count, count);
@@ -51,11 +51,10 @@ void evcat_line_signed(evcat_line *line, int64_t value) {
     evcat_line_unsigned(line, (uint64_t)0 - (uint64_t)value);
 }
 
-void evcat_line_hex(evcat_line *line, const uint8_t *bytes, size_t count) {
-    for (size_t index = 0; index < count; index++) {
-        char pair[2] = {HEX_DIGITS[bytes[index] >> 4], HEX_DIGITS[bytes[index] & 0x0F]};
-        evcat_line_bytes(line, pair, sizeof pair);
-    }
+void evcat_line_hash(evcat_line *line, const uint8_t hash[EVCAT_HASH_BYTES]) {
+    char text[EVCAT_HASH_BYTES * CORE_HEX_SIGNS_OF_BYTE];
+    core_hex_write(text, hash, EVCAT_HASH_BYTES);
+    evcat_line_bytes(line, text, sizeof text);
 }
 
 static void line_name(evcat_line *line, const char *name) {

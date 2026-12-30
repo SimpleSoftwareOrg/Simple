@@ -24,10 +24,14 @@ static uint32_t peak_wait_s(const outside_row *row, int64_t now_us) {
     return best;
 }
 
+static bool warned(const outside_row *row, uint32_t slot) {
+    return (row->warned_mask & (1u << slot)) != 0;
+}
+
 static clockwake_need row_due_need(const outside_book *book, const outside_row *row, int64_t now_us, bool time_known) {
     clockwake_need none = {0, false};
     for (uint32_t slot = 0; slot < OUTSIDE_WARN_SLOTS; slot++) {
-        bool is_open = (row->warned_mask & (1u << slot)) != 0;
+        bool is_open = warned(row, slot);
         outside_want want = outside_want_slot(book, row, slot, now_us);
         if (want.active != is_open) return clockwake_data(0, time_known);
     }
@@ -38,11 +42,11 @@ static clockwake_need row_late_need(const outside_book *book, const outside_row 
     clockwake_need best = {0, false};
     int64_t copy_ref = row->taken_us > 0 ? row->taken_us : book->first_start_us;
     int64_t rest_ref = row->equal_us > 0 ? row->equal_us : book->first_start_us;
-    if ((row->warned_mask & 1u) == 0 && (row->taken_us > 0 || book->started != 0)) {
+    if (!warned(row, OUTSIDE_SLOT_LATE) && (row->taken_us > 0 || book->started != 0)) {
         uint32_t wait = outside_seconds_until(now_us, copy_ref, row->copy_limit_s);
         best = clockwake_least(best, clockwake_data(wait, time_known));
     }
-    if ((row->warned_mask & 4u) == 0 && (row->equal_us > 0 || book->started != 0)) {
+    if (!warned(row, OUTSIDE_SLOT_RESTORE_LATE) && (row->equal_us > 0 || book->started != 0)) {
         uint32_t wait = outside_seconds_until(now_us, rest_ref, row->restore_limit_s);
         best = clockwake_least(best, clockwake_data(wait, time_known));
     }
@@ -51,14 +55,14 @@ static clockwake_need row_late_need(const outside_book *book, const outside_row 
 
 static clockwake_need row_expire_need(const outside_row *row, int64_t now_us, bool time_known) {
     clockwake_need best = {0, false};
-    if ((row->warned_mask & 16u) != 0) {
+    if (warned(row, OUTSIDE_SLOT_SMALLER)) {
         best = clockwake_least(best, clockwake_data(peak_wait_s(row, now_us), time_known));
     }
-    if ((row->warned_mask & 32u) != 0 && row->oldest_us > 0) {
+    if (warned(row, OUTSIDE_SLOT_HISTORY_SHORT) && row->oldest_us > 0) {
         uint32_t wait = outside_seconds_until(now_us, row->oldest_us, row->oldest_limit_s);
         best = clockwake_least(best, clockwake_data(wait, time_known));
     }
-    if ((row->warned_mask & 32u) != 0 && row->oldest_moved_us > 0) {
+    if (warned(row, OUTSIDE_SLOT_HISTORY_SHORT) && row->oldest_moved_us > 0) {
         uint32_t wait = outside_seconds_until(now_us, row->oldest_moved_us, OUTSIDE_OLDEST_QUIET_S);
         best = clockwake_least(best, clockwake_data(wait, time_known));
     }

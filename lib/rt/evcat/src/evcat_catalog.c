@@ -5,6 +5,8 @@
 
 #include "lib/rt/evcat/src/evcat_internal.h"
 
+enum { SUBSYSTEM_CATALOG_WORDS = 2 };
+
 static const char FOREIGN_WORD[] = "foreign";
 
 static evcat_form scope_form(uint16_t scope) {
@@ -41,7 +43,7 @@ static bool catalog_name_holds(const ev_catalog *catalog, evcat_place *place) {
     place->prefix_bytes = evcat_first_word_bytes(catalog->name);
     if (place->form == EVCAT_FORM_RUNTIME) return true;
     if (place->form == EVCAT_FORM_LIBRARY) return words == 1;
-    if (words != 2) return false;
+    if (words != SUBSYSTEM_CATALOG_WORDS) return false;
     second_word(catalog->name, place);
     return place->form == EVCAT_FORM_SUBSYSTEM || evcat_same_name(place->prefix, FOREIGN_WORD);
 }

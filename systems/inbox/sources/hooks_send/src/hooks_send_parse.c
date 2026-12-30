@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/fmt/httpdef/httpdef.h"
 #include "systems/inbox/sources/hooks_send/src/hooks_send_internal.h"
 
 static core_str_t hooks_send_body_of(const ev_view *view, const outcall_answered_blobs *event) {
@@ -105,7 +106,7 @@ static bool hooks_send_http_auth(uint32_t code, bool from_error) {
 }
 
 static uint8_t hooks_send_http_server(uint32_t code) {
-    return code >= 500U && code <= 599U ? OUTCALL_OUTCOME_UNKNOWN : 0U;
+    return code >= HTTP_STATUS_SERVER_ERROR_FIRST && code <= HTTP_STATUS_LAST ? OUTCALL_OUTCOME_UNKNOWN : 0U;
 }
 
 static uint8_t hooks_send_http_auth_class(uint32_t code, bool from_error, hooks_send_done_arg *done_arg) {
@@ -123,7 +124,7 @@ static uint8_t hooks_send_http_refused(uint32_t code, bool from_error, hooks_sen
     if (from_error && (code == HOOKS_SEND_ERR_PARAM || code == HOOKS_SEND_ERR_POLICY)) {
         return hooks_send_http_refusal(code, done_arg);
     }
-    if (!from_error && code >= 400U && code <= 499U) return hooks_send_http_refusal(code, done_arg);
+    if (!from_error && code >= HTTP_STATUS_BAD_REQUEST && code < HTTP_STATUS_SERVER_ERROR_FIRST) return hooks_send_http_refusal(code, done_arg);
     return 0U;
 }
 

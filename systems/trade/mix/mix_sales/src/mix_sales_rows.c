@@ -2,15 +2,16 @@
 
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "lib/fmt/eutime/eutime.h"
 
-static const uint8_t hours[24] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23};
+static const uint8_t hours[CORE_HOURS_PER_DAY] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23};
 
 uint8_t mix_sales_hour(int64_t utc) {
     int64_t local = utc + eutime_offset_s(utc, MIX_SALES_UTC_OFFSET_S);
-    int64_t second = local % 86400;
-    if (second < 0) second += 86400;
-    return hours[second / 3600];
+    int64_t second = local % CORE_SECONDS_PER_DAY;
+    if (second < 0) second += CORE_SECONDS_PER_DAY;
+    return hours[second / CORE_SECONDS_PER_HOUR];
 }
 
 static mix_sales_row *fresh_row(mix_sales_book *book, uint32_t receipt) {

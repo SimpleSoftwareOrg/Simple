@@ -10,17 +10,15 @@
 
 enum { VIEW_MONEY_SHEET_NIGHT_MIN = 10957, VIEW_MONEY_SHEET_NIGHT_MAX = 47481 };
 
-enum { VIEW_MONEY_SHEET_BEFORE_TOLD = 0, VIEW_MONEY_SHEET_BEFORE_NOTHING, VIEW_MONEY_SHEET_BEFORE_COSTS };
-
 typedef struct view_money_sheet_read {
     const money_sales_shared_sales *sales;
     const money_bank_bank *bank;
     int64_t now_utc;
     int32_t night;
-    bool lead;
-    bool way_to_costs;
-    bool costs_page;
-    uint8_t before;
+    bool to_sold;
+    bool to_costs;
+    bool costs_here;
+    bool left_out;
 } view_money_sheet_read;
 
 extern const rows_table view_money_sheet_night_table;

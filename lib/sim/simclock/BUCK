@@ -4,7 +4,7 @@ c_library(
     name = "simclock",
     srcs = ["src/simclock.c"],
     headers = ["simclock.h"],
-    deps = [], exported_deps = [
+    deps = ["//lib/base/core:core"], exported_deps = [
         "//lib/base/ports:ports",
     ],
     visibility = ["PUBLIC"],

@@ -54,15 +54,16 @@ static bool run_emit_bound_type(const run_state *state, const run_stop_ctx *ctx,
 }
 
 static bool run_emit_bound_upload(const run_state *state, const run_stop_ctx *ctx, uint16_t step_index, ev_out *out) {
+    static const char default_dir[] = "/media";
     uint8_t slot_idx = run_media_slot_idx(state->steps[step_index].text_ref);
-    const char *dir = state->media_dir_len > 0u ? state->media_dir : "/media";
-    uint32_t dir_len = state->media_dir_len > 0u ? state->media_dir_len : 6u;
+    const char *dir = state->media_dir_len > 0u ? state->media_dir : default_dir;
+    uint32_t dir_len = state->media_dir_len > 0u ? state->media_dir_len : sizeof default_dir - 1u;
     uint32_t sep = (dir_len == 1u && dir[0] == '/') ? 0u : 1u;
-    uint16_t total = run_u16_of(dir_len + sep + 7u);
+    uint16_t total = run_u16_of(dir_len + sep + WORK_MEDIA_NAME_BYTES);
     work_guest_type_wanted event = {.text_bytes = total};
     unsigned char *tail;
     (void)ctx;
-    if (slot_idx >= state->bound_image_count || slot_idx >= WORK_CONTENT_IMAGES_MAX || total > WORK_MEDIA_DIR_MAX + 8u) return false;
+    if (slot_idx >= state->bound_image_count || slot_idx >= WORK_CONTENT_IMAGES_MAX || total > WORK_MEDIA_DIR_MAX + 1u + WORK_MEDIA_NAME_BYTES) return false;
     tail = run_emit_guest_input_type_wanted(out, &event, total);
     if (tail == NULL) return false;
     run_write_media_path(tail, dir, dir_len, slot_idx);

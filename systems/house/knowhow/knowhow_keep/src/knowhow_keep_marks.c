@@ -17,12 +17,14 @@ static knowhow_keep_article *held(knowhow_book *state, uint32_t article) {
     return NULL;
 }
 
-static bool reserved_clear(const uint8_t *reserved) {
-    return (reserved[0] | reserved[1] | reserved[2]) == 0u;
+static bool reserved_clear(const uint8_t *reserved, size_t bytes) {
+    uint32_t used = 0;
+    for (size_t place = 0; place < bytes; place++) used |= reserved[place];
+    return used == 0u;
 }
 
 static bool link_holds(const knowhow_book *state, const knowhow_linked *event) {
-    if (event->editor == 0u || event->linked > 1u || event->target == event->article || !reserved_clear(event->reserved)) return false;
+    if (event->editor == 0u || event->linked > 1u || event->target == event->article || !reserved_clear(event->reserved, sizeof event->reserved)) return false;
     return knowhow_keep_find(state, event->target) != NULL;
 }
 
@@ -71,7 +73,7 @@ void knowhow_keep_book_on_checked(knowhow_book *state, const ev_head *head, cons
 void knowhow_keep_book_on_archived(knowhow_book *state, const ev_head *head, const knowhow_archived *event) {
     knowhow_keep_article *article = held(state, event->article);
     (void)head;
-    if (article == NULL || event->editor == 0u || event->archived > 1u || !reserved_clear(event->reserved) ||
+    if (article == NULL || event->editor == 0u || event->archived > 1u || !reserved_clear(event->reserved, sizeof event->reserved) ||
         article->marks.archived == event->archived) {
         knowhow_keep_book_unapplied(state);
         return;
@@ -82,7 +84,7 @@ void knowhow_keep_book_on_archived(knowhow_book *state, const ev_head *head, con
 void knowhow_keep_book_on_required_set(knowhow_book *state, const ev_head *head, const knowhow_required_set *event) {
     knowhow_keep_article *article = held(state, event->article);
     (void)head;
-    if (article == NULL || event->editor == 0u || event->roles > KNOWHOW_ROLES_ALL || !reserved_clear(event->reserved) ||
+    if (article == NULL || event->editor == 0u || event->roles > KNOWHOW_ROLES_ALL || !reserved_clear(event->reserved, sizeof event->reserved) ||
         (article->marks.roles == event->roles && article->marks.positions == event->positions)) {
         knowhow_keep_book_unapplied(state);
         return;

@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/ds/buildgraph/src/buildgraph_internal.h"
 #include "lib/fmt/sha256/sha256.h"
 
@@ -37,10 +38,8 @@ void buildgraph_sum_bytes(buildgraph_sum *sum, const void *data, size_t length) 
 }
 
 void buildgraph_sum_number(buildgraph_sum *sum, uint64_t value) {
-    uint8_t bytes[8];
-    for (size_t index = 0; index < 8; index++) {
-        bytes[index] = (value >> (index * 8u)) & UINT8_MAX;
-    }
+    uint8_t bytes[sizeof value];
+    core_store_le64(bytes, value);
     buildgraph_sum_bytes(sum, bytes, sizeof bytes);
 }
 

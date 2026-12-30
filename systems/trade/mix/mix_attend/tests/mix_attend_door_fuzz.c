@@ -100,11 +100,20 @@ static int64_t number_of(const json_value_t *object, const char *key) {
     return value;
 }
 
+static int64_t known_of(const json_value_t *night, const char *key) {
+    return json_type(json_obj_get(night, core_str_from_cstr(key))) == JSON_NULL ? 0 : number_of(night, key);
+}
+
 static int64_t total_of(const json_value_t *night, const char *list) {
     const json_value_t *found = json_obj_get(night, core_str_from_cstr(list));
     int64_t total = 0;
-    for (size_t index = 0; index < json_len(found); index++) total += number_of(json_at(found, index), "amount");
+    for (size_t index = 0; index < json_len(found); index++) total += number_of(json_at(found, index), "cents");
     return total;
+}
+
+static bool sold_is_known(const json_value_t *night) {
+    core_str_t sold = {0};
+    return json_get_str(json_obj_get(night, core_str_from_cstr("sold")), &sold) && core_str_eq(sold, core_str_from_cstr("known"));
 }
 
 static core_str_t plain(void *context, uint8_t kind, core_str_t text) {
@@ -114,10 +123,10 @@ static core_str_t plain(void *context, uint8_t kind, core_str_t text) {
 }
 
 static void check_door_sums(const json_value_t *night, int64_t door_cents) {
-    bool summed = json_len(json_obj_get(night, core_str_from_cstr("totals"))) > 0;
-    if (summed && total_of(night, "totals") != door_cents) abort();
-    if (door_cents != 0 && summed != (sheet_scratch.sums.receipts_with_lines > 0u || sheet_scratch.sums.entry_lines > 0u)) abort();
-    if (total_of(night, "lines") != (summed ? door_cents : 0)) abort();
+    int64_t tickets = total_of(night, "tickets") + known_of(night, "other_tickets_cents") + known_of(night, "not_tickets_cents");
+    if (number_of(night, "door_cents") != door_cents) abort();
+    if (!sold_is_known(night) && (sheet_scratch.sums.receipts_with_lines > 0u || sheet_scratch.sums.entry_lines > 0u)) abort();
+    if (tickets - known_of(night, "discount_cents") + known_of(night, "above_cents") != known_of(night, "receipts_cents")) abort();
 }
 
 static void check_sum(uint32_t bytes, int64_t door_cents) {

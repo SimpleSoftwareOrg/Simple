@@ -12,7 +12,7 @@ static const char *form_setup_prefix(const form_setup_run *run, editorial_image_
         !posting_values_narrow_u8(channel, &form->channel)) {
         return "Refused: channel must be 1..16.\n";
     }
-    if (!form_setup_only(run, IMAGE_KEYS, 3u)) return "Refused: image_form takes only channel and prefix.\n";
+    if (!form_setup_only(run, IMAGE_KEYS, sizeof IMAGE_KEYS / sizeof IMAGE_KEYS[0])) return "Refused: image_form takes only channel and prefix.\n";
     if (!json_get_str(args_value(&run->args, "prefix"), prefix) ||
         !editorial_image_prefix_settable(prefix->ptr, prefix->len) ||
         !posting_values_narrow_u16(prefix->len, &form->prefix_bytes)) {

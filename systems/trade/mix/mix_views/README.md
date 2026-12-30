@@ -69,21 +69,22 @@ All sales detail is read through the connector's `sales` actions; only `backfill
 
 ## The bar table of one night (`mix_views_sheets.h`)
 
-`mix_views_bar_collect` writes `mix_views_bar_table` for a page: one row (`id` is the night) with the lists `words`,
-`lines` and `totals`. Every column but `id` is of the money class. The caller gives a scratch of its own, the figure Money
-has for the bar without tips (`bar_cents`), how many groups and products to list (1 to 40 each), `open` (the night can
-still grow) and `money_unknown`. It is apart from the tools above, which keep their texts and sum all tills.
+`mix_views_bar_collect` writes `mix_views_bar_table` for a page: one row of facts (`id` is the night) with the lists `groups`
+and `products`. Every column but `id` is of the money class. The words, the differences and the total are in the document
+`night_bar.json` (`apps/club/face/blocks`). The caller gives a scratch of its own, the figure Money has for the bar without
+tips (`bar_cents`), how many groups and products to list (1 to 40 each), `open` (the night can still grow) and
+`money_unknown`. It is apart from the tools above, which keep their texts and sum all tills.
 
 - Only bar-till receipts with lines, status normal, count; tip lines and deleted lines do not.
-- `lines` in this order: the groups at line prices, by amount then name; the differences; the line `Best sellers`; the
-  products by amount, then by the product's place in the menu, each with `count_words`. Past the number asked, the others
-  are one line, `Other groups` or `Other products`, so both have the same sum.
-- A difference stands only when not 0: `Discounts`, `Receipts above their lines`, and the bar figure minus the income by
-  receipt totals counted here: `Not broken down` (receipts without lines, or whose lines have left the ring), or, below
-  0, `More sold than Money has`. **All groups plus all differences equal `bar_cents`**, the one line of `totals`. Only a
+- `sold` is `known`, `none` (the bar sold nothing) or `unknown` (`money_unknown`, or no receipt with lines): then every
+  figure but `bar_cents` is not known and both lists are empty.
+- `groups` at line prices, by amount then name; `products` by amount, then by place in the menu, each with `sold_milli`
+  (thousandths). Past the number asked, the others are together in `other_groups_cents`, `other_products_cents` and
+  `other_products_milli`, so both have the same sum. A group without a name has none; a product without a name has its `inventory`.
+- **All groups, less `discount_cents`, plus `above_cents`, equal `receipts_cents`**; `bar_cents` less `receipts_cents` is what
+  is not broken down (receipts without lines, or whose lines have left the ring), or, below 0, more than Money has. Only a
   figure within 2^56 of the ends of int64 saturates and breaks this.
-- `words` says `So far` for an open night. With `money_unknown` or without a receipt with lines, `words` says only that
-  what was sold is not known, and `lines` and `totals` are empty.
+- `mix_views_sheet_test` checks that these facts are the amounts `products` and `categories` tell for the same night.
 - False for a missing book or scratch, a night outside 2000-01-01..2099-12-31, a number out of range, or no room.
 
 ## Files

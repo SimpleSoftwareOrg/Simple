@@ -1,12 +1,13 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/ds/relguard/relguard.h"
 #include "lib/ds/relguard/src/relguard_internal.h"
 
 __extension__ typedef unsigned __int128 relguard_wide;
 
-static const uint32_t MOST_TOTAL = UINT32_C(1) << 31;
+static const uint32_t MOST_TOTAL = UINT32_C(1) << (CORE_BITS_OF_32 - 1);
 
 static uint32_t halvings_for(relguard_sum before, relguard_sum now) {
     return before.total > MOST_TOTAL || now.total > MOST_TOTAL ? 1 : 0;

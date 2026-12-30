@@ -28,7 +28,7 @@ static bool head_sound(const evlink *links, const evlink_saved *saved) {
 
 static void read_head(evlink *links, evlink_reader *reader, evlink_saved *saved) {
     saved->version = evlink_read16(reader);
-    evlink_read_zero(reader, 2);
+    evlink_read_zero(reader, EVLINK_SAVED_VERSION_ZERO_BYTES);
     saved->systems = evlink_read16(reader);
     saved->build_routes = evlink_read16(reader);
     saved->routes = evlink_read16(reader);

@@ -22,7 +22,7 @@ static bool desk_ctl_net_digits(core_str_t text, size_t *pos, uint64_t *out_val)
         if (byte < '0' || byte > '9') break;
         cursor++;
     }
-    if (cursor == start || cursor - start > 20u) return false;
+    if (cursor == start || cursor - start > DESK_CTL_U64_DIGITS_MAX) return false;
     if (!desk_ctl_parse_u64_span((desk_ctl_span){text.ptr + start, cursor - start}, &value)) return false;
     *pos = cursor;
     *out_val = value;

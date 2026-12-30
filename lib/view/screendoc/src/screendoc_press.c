@@ -6,26 +6,6 @@ static const char *const press_action[] = {"event"};
 static const char *const press_event[] = {"name", "context"};
 static const char *const press_binding[] = {"@path"};
 
-static const char *const press_goes_to[] = {"to"};
-static const char *const press_tap_takes[] = {"tap", "thing", "seen", "named", "kind"};
-
-const screendoc_press screendoc_moves[] = {
-    {.name = "_go", .takes = press_goes_to, .take_count = 1},
-    {.name = "_back"},
-    {.name = "_again"},
-    {.name = "_next"},
-    {.name = "_first"},
-    {.name = "_press", .takes = press_tap_takes, .take_count = 3, .may_count = 2},
-};
-const uint32_t screendoc_move_count = sizeof screendoc_moves / sizeof screendoc_moves[0];
-
-const screendoc_press *screendoc_move_named(core_str_t name) {
-    for (uint32_t index = 0; index < screendoc_move_count; index++) {
-        if (core_str_eq(name, core_str_from_cstr(screendoc_moves[index].name))) return &screendoc_moves[index];
-    }
-    return NULL;
-}
-
 const screendoc_press *screendoc_press_named(const screendoc_rules *rules, core_str_t name) {
     for (uint32_t index = 0; index < rules->press_count; index++) {
         if (core_str_eq(name, core_str_from_cstr(rules->presses[index].name))) return &rules->presses[index];
@@ -42,7 +22,7 @@ core_str_t screendoc_link_of(const json_value_t *action) {
     const json_value_t *event = screendoc_get(action, press_action[0]);
     core_str_t name = {0};
     if (!core_str_eq(screendoc_text(screendoc_get(event, press_event[0])), core_str_from_cstr(screendoc_moves[0].name))) return name;
-    core_str_t text = screendoc_text(screendoc_get(screendoc_get(event, press_event[1]), press_goes_to[0]));
+    core_str_t text = screendoc_text(screendoc_get(screendoc_get(event, press_event[1]), screendoc_moves[0].takes[0]));
     return text.ptr != NULL && press_link_name(text, &name) ? name : (core_str_t){0};
 }
 
@@ -129,7 +109,9 @@ void screendoc_press_judge(const screendoc_spot *spot, const json_value_t *given
     if (press == NULL || !press_allowed_on_part(spot, press)) return;
     screendoc_names known = screendoc_names_text(press->takes, (uint32_t)press->take_count + press->may_count);
     if (context != NULL && !screendoc_only(spot->judge, spot->where, context, known)) return;
-    press_context(spot, press, context);
+    if (press->at_once != NULL) screendoc_at_once_named(spot, press);
+    else if (press->fields) screendoc_takes_judge(spot, press, context);
+    else press_context(spot, press, context);
 }
 
 static bool press_is_switch(const screendoc_spot *spot, const json_value_t *given) {

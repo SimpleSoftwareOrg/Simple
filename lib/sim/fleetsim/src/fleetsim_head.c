@@ -61,7 +61,7 @@ bool fleetsim_head_open(fleetsim *fleet) {
     head->beat_at_ms = fleet->world_ms;
     head->up = true;
     return evhost_open(&head->core, &config, NULL) == EVHOST_OK &&
-           nodehealth_init(&head->health, (1u << fleet->setup.hosts) - 2u, evhost_starts(&head->core),
+           nodehealth_init(&head->health, (1u << fleet->setup.hosts) - 1u - (1u << FLEETSIM_HEAD), evhost_starts(&head->core),
                            fleetsim_own_ms(fleet, FLEETSIM_HEAD));
 }
 

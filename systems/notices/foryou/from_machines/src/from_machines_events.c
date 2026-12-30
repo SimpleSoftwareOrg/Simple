@@ -4,6 +4,8 @@
 
 #include "systems/notices/foryou/notice_kinds/notice_kinds.h"
 
+enum { COPIES_ENOUGH = 2 };
+
 static void write_disk_target(fm_writer *writer, const from_machines_disk_fact *fact) {
     if (fact->path_len > 0) {
         fm_writer_clean(writer, fact->path, fact->path_len);
@@ -139,7 +141,7 @@ from_machines_result from_machines_copies(const from_machines_meta *meta, const 
     if (fact->list == 0) return FROM_MACHINES_REFUSED_FIELD;
     fm_header header = {.project = meta->project, .kind = NOTICE_KIND_SINGLE_COPY_LEFT};
     from_machines_subject_copies(fact->list, header.subject);
-    if (fact->copies >= 2) return fm_emit_over(meta, header.kind, header.subject, out);
+    if (fact->copies >= COPIES_ENOUGH) return fm_emit_over(meta, header.kind, header.subject, out);
     fm_parts parts = {"List ", fact->list, true, NULL, 0, false};
     check = fm_start_titled(out, &parts, &writer);
     if (check != FROM_MACHINES_NONE) return check;

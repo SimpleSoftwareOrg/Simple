@@ -1,0 +1,54 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "press_form",
+    srcs = [
+        "src/press_form.c",
+        "src/press_form_card.c",
+        "src/press_form_known.c",
+        "src/press_form_looks.c",
+        "src/press_form_screens.c",
+        "src/press_form_tell.c",
+    ],
+    headers = [
+        "press_form.h",
+        "src/press_form_internal.h",
+    ],
+    deps = [
+        "//apps/club/app:app",
+        "//apps/club/clubd/plan:plan",
+        "//apps/club/face/deeds:deeds",
+        "//apps/club/screens:screens",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jw:jw",
+        "//lib/fmt/sha256:sha256",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/declare:declare",
+        "//lib/mod/screenbook/catalog:book",
+        "//lib/view/may:may",
+        "//systems/front/system:needs",
+        "//systems/money/money/ask_money:ask_money",
+        "//systems/money/shared/money_sales_shared:money_sales_shared",
+    ],
+    exported_deps = [
+        "//apps/club/clubd/press_ask:press_ask",
+        "//lib/base/core:core",
+        "//lib/drv/pageserve:pageserve",
+        "//lib/drv/rootsetup:rootsetup",
+        "//lib/mod/press:press",
+        "//lib/view/face:deed",
+        "//lib/view/pressfields:pressfields",
+        "//systems/front/system:system",
+    ],
+    visibility = ["//apps/club/clubd/..."],
+)
+
+c_test(
+    name = "press_form_table_test",
+    srcs = ["tests/press_form_table_test.c"],
+    deps = [
+        ":press_form",
+        "//apps/club/face/deeds:deeds",
+        "//apps/club/face/presses:presses",
+    ],
+)

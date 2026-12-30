@@ -58,7 +58,7 @@ static void fuzz_fill_cal(rows *builder, const void *subject) {
     if ((fuzz_byte(&fuzz_state) & 1u) != 0) {
         rows_begin(builder, CALENDAR_VIEW_SHAPE_NIGHT);
         rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr("2026-12-04"));
-        fuzz_put_token(builder, CALENDAR_VIEW_KEY_NIGHT, (uint8_t)(fuzz_byte(&fuzz_state) % 6));
+        fuzz_put_token(builder, CALENDAR_VIEW_KEY_NIGHT_DAY, (uint8_t)(fuzz_byte(&fuzz_state) % 6));
     }
     for (uint8_t index = 0; index < events; index++) {
         uint8_t tickets = (uint8_t)(fuzz_byte(&fuzz_state) % 4);
@@ -73,7 +73,7 @@ static void fuzz_fill_cal(rows *builder, const void *subject) {
             rows_begin(builder, CALENDAR_VIEW_SHAPE_NIGHT_TICKET);
             fuzz_put_token(builder, CALENDAR_VIEW_KEY_ROW, (uint8_t)(fuzz_byte(&fuzz_state) % 4));
             fuzz_put_token(builder, CALENDAR_VIEW_KEY_NAME, (uint8_t)(fuzz_byte(&fuzz_state) % 4));
-            fuzz_put_token(builder, CALENDAR_VIEW_KEY_PRICE_WORDS, (uint8_t)(fuzz_byte(&fuzz_state) % 4));
+            fuzz_put_token(builder, CALENDAR_VIEW_KEY_PRICE, (uint8_t)(fuzz_byte(&fuzz_state) % 4));
         }
     }
     rows_rest(builder, CALENDAR_VIEW_SHAPE_NIGHT_EVENT, fuzz_byte(&fuzz_state) % 3);
@@ -84,12 +84,12 @@ static void fuzz_fill_running(rows *builder, const void *subject) {
     (void)subject;
     for (uint8_t index = 0; index < count; index++) {
         rows_begin(builder, CALENDAR_VIEW_SHAPE_UPCOMING);
-        fuzz_put_token(builder, CALENDAR_VIEW_KEY_EVENT, (uint8_t)(fuzz_byte(&fuzz_state) % 5));
+        fuzz_put_token(builder, CALENDAR_VIEW_KEY_ROW, (uint8_t)(fuzz_byte(&fuzz_state) % 5));
         fuzz_put_token(builder, CALENDAR_VIEW_KEY_TITLE, (uint8_t)(fuzz_byte(&fuzz_state) % 5));
         rows_text_data(builder, CALENDAR_VIEW_KEY_STATE,
                        core_str_from_cstr((fuzz_byte(&fuzz_state) & 1u) != 0 ? "open" : "sold_out"));
-        fuzz_put_token(builder, CALENDAR_VIEW_KEY_NIGHT, (uint8_t)(fuzz_byte(&fuzz_state) % 6));
-        rows_unsigned_data(builder, CALENDAR_VIEW_KEY_END, fuzz_byte(&fuzz_state) % 1440);
+        fuzz_put_token(builder, CALENDAR_VIEW_KEY_NIGHT_DAY, (uint8_t)(fuzz_byte(&fuzz_state) % 6));
+        rows_unsigned_data(builder, CALENDAR_VIEW_KEY_START_AT, fuzz_byte(&fuzz_state) * 3600u);
     }
 }
 
@@ -100,52 +100,51 @@ static void fuzz_fill_shifts(rows *builder, const void *subject) {
         rows_begin(builder, VIEW_SHIFTS_SHAPE_MINE);
         fuzz_put_token(builder, VIEW_SHIFTS_KEY_ROW, (uint8_t)(fuzz_byte(&fuzz_state) % 5));
         fuzz_put_token(builder, VIEW_SHIFTS_KEY_EVENT, (uint8_t)(fuzz_byte(&fuzz_state) % 5));
-        fuzz_put_token(builder, VIEW_SHIFTS_KEY_TITLE, (uint8_t)(fuzz_byte(&fuzz_state) % 5));
+        fuzz_put_token(builder, VIEW_SHIFTS_KEY_EVENT_TITLE, (uint8_t)(fuzz_byte(&fuzz_state) % 5));
         fuzz_put_token(builder, VIEW_SHIFTS_KEY_STATE, (uint8_t)(fuzz_byte(&fuzz_state) % 5));
         if ((fuzz_byte(&fuzz_state) & 1u) != 0) {
-            fuzz_put_token(builder, VIEW_SHIFTS_KEY_NIGHT, (uint8_t)(fuzz_byte(&fuzz_state) % 6));
+            fuzz_put_token(builder, VIEW_SHIFTS_KEY_NIGHT_DAY, (uint8_t)(fuzz_byte(&fuzz_state) % 6));
         }
     }
 }
 
-static void fuzz_check_trouble_before(const rows_data *inner, rows_place current, core_str_t text) {
+static void fuzz_check_trouble_before(const rows_data *inner, rows_place current, core_str_t why, core_str_t title) {
     rows_place prior = {0};
     char digits[ROWS_DIGITS_BYTES];
     while (rows_data_next(inner, &prior) && prior.start < current.start) {
-        core_str_t other = rows_data_text(inner, prior, core_str_from_cstr("text"), digits);
-        if (other.len == text.len && (text.len == 0 || memcmp(other.ptr, text.ptr, text.len) == 0)) {
-            fuzz_require(false);
-        }
+        if (!core_str_eq(rows_data_text(inner, prior, core_str_from_cstr("why"), digits), why)) continue;
+        fuzz_require(!core_str_eq(rows_data_text(inner, prior, core_str_from_cstr("title"), digits), title));
     }
 }
 
 static void fuzz_check_unique_troubles(const rows_data *data, rows_place root) {
-    static const rows_field trouble_col[1] = {
-        {.name = "text", .shape = 3, .key = 9, .kind = ROWS_COLUMN_WORDS},
+    static const rows_field trouble_cols[2] = {
+        {.name = "why", .shape = 2, .key = 13, .kind = ROWS_COLUMN_WORDS},
+        {.name = "title", .shape = 2, .key = 14, .kind = ROWS_COLUMN_WORDS},
     };
-    static const rows_table trouble_tbl = {.columns = trouble_col, .shape = 3, .column_count = 1};
+    static const rows_table trouble_tbl = {.columns = trouble_cols, .shape = 2, .column_count = 2};
     rows_data inner;
     rows_place place = {0};
     char digits[ROWS_DIGITS_BYTES];
+    char title_digits[ROWS_DIGITS_BYTES];
     if (!rows_data_open(&inner, data->tail + root.start, root.end - root.start, &trouble_tbl)) return;
     while (rows_data_next(&inner, &place)) {
-        core_str_t text = rows_data_text(&inner, place, core_str_from_cstr("text"), digits);
-        fuzz_check_trouble_before(&inner, place, text);
+        core_str_t why = rows_data_text(&inner, place, core_str_from_cstr("why"), digits);
+        fuzz_check_trouble_before(&inner, place, why, rows_data_text(&inner, place, core_str_from_cstr("title"), title_digits));
     }
 }
 
 static void fuzz_check_lead(const rows_data *data, rows_place root, bool one_night) {
     static const rows_field lead_cols[1] = {
-        {.name = "id", .shape = 13, .key = 1, .kind = ROWS_COLUMN_IDENTITY},
+        {.name = "id", .shape = 3, .key = 1, .kind = ROWS_COLUMN_IDENTITY},
     };
-    static const rows_table lead_tbl = {.columns = lead_cols, .shape = 13, .column_count = 1};
+    static const rows_table lead_tbl = {.columns = lead_cols, .shape = 3, .column_count = 1};
     rows_data inner;
     rows_place place = {0};
     uint32_t count = 0;
     if (!rows_data_open(&inner, data->tail + root.start, root.end - root.start, &lead_tbl)) return;
     while (rows_data_next(&inner, &place)) count += 1;
-    fuzz_require(count <= 1);
-    if (one_night) fuzz_require(count == 0);
+    fuzz_require(count == (one_night ? 0u : 1u));
 }
 
 static void fuzz_verify_out(uint32_t bytes, bool one_night) {
@@ -153,8 +152,7 @@ static void fuzz_verify_out(uint32_t bytes, bool one_night) {
     rows_place root = {0};
     rows_place found = {0};
     uint32_t outer = 0;
-    const rows_table *table = one_night ? &night_plan_table : &night_table;
-    fuzz_require(rows_data_open(&data, fuzz_out, bytes, table));
+    fuzz_require(rows_data_open(&data, fuzz_out, bytes, &night_table));
     fuzz_require(!rows_data_unnamed(&data, &found));
     while (rows_data_next(&data, &root)) {
         outer += 1;
@@ -177,7 +175,7 @@ static void fuzz_run_pair(uint32_t cal_bytes, uint32_t shift_bytes, uint32_t run
     rows_data shift_data;
     rows_data run_data;
     uint32_t out_bytes = 0;
-    int64_t lead_now = fuzz_read_i64(&fuzz_state);
+    int64_t now_utc = fuzz_read_i64(&fuzz_state);
     bool cal_ok = rows_data_open(&cal_data, fuzz_cal, cal_bytes, &calendar_view_night_table);
     bool shift_ok = rows_data_open(&shift_data, fuzz_shifts, shift_bytes, &view_shifts_mine_table);
     bool run_ok = rows_data_open(&run_data, fuzz_running, running_bytes, &calendar_view_upcoming_table);
@@ -185,12 +183,11 @@ static void fuzz_run_pair(uint32_t cal_bytes, uint32_t shift_bytes, uint32_t run
         .calendar = cal_ok ? &cal_data : NULL,
         .shifts = shift_ok ? &shift_data : NULL,
         .running = run_ok ? &run_data : NULL,
-        .lead_now_utc = lead_now,
+        .now_utc = now_utc,
         .calendar_state = (uint8_t)(flags & 3u),
         .shifts_state = (uint8_t)((flags >> 2u) & 3u),
         .running_state = (uint8_t)((flags >> 5u) & 3u),
         .one_night = (flags & 16u) != 0,
-        .has_lead_now = (flags & 128u) != 0,
     };
     if (!night_join(&ask, fuzz_out, sizeof fuzz_out, &out_bytes)) {
         fuzz_require(out_bytes == 0);

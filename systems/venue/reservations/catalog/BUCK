@@ -76,6 +76,7 @@ c_test(
         ":catalog",
         "//lib/view/declare:declare",
         "//tools/e2e/golden:rows_reservations",
+        "//tools/e2e/golden:schema",
     ],
 )
 

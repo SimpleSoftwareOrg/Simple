@@ -7,7 +7,7 @@
 #include "systems/front/system/front_needs.h"
 #include "systems/front/system/front_table.h"
 
-enum { DEEDS_NAME_BYTES = 64, DEEDS_ACTIONS_MAX = 512, DEEDS_NEVER = 25, DEEDS_TOLD_BYTES = 128 };
+enum { DEEDS_NAME_BYTES = 64, DEEDS_ACTIONS_MAX = 512, DEEDS_NEVER = 26, DEEDS_TOLD_BYTES = 128 };
 
 static const char *const deeds_dangers[] = {"at once", "asked", "with care", "typed", "never"};
 

@@ -21,14 +21,14 @@ static evlink_rc head_matches(const evlink *links, const ev_catalog *catalog, ui
 
 static evlink_rc frame_catalog(const unsigned char *bytes, uint32_t *lowest) {
     uint16_t scope = core_load_le16(bytes);
-    if (scope < *lowest || scope >= EV_SCOPE_COUNT || core_load_le16(bytes + 2) != 0) return EVLINK_CORRUPT;
+    if (scope < *lowest || scope >= EV_SCOPE_COUNT || core_load_le16(bytes + EVLINK_CATALOG_ZERO_AT) != 0) return EVLINK_CORRUPT;
     *lowest = (uint32_t)scope + 1u;
-    return core_load_le32(bytes + 4) > EV_MAX_ENTRIES ? EVLINK_CATALOG : EVLINK_OK;
+    return core_load_le32(bytes + EVLINK_CATALOG_ENTRIES_AT) > EV_MAX_ENTRIES ? EVLINK_CATALOG : EVLINK_OK;
 }
 
 static evlink_rc check_listed(evlink_pass *pass, const ev_system *system, const unsigned char *bytes) {
     const ev_catalog *catalog = evlink_catalog_of(system, core_load_le16(bytes));
-    uint32_t entries = core_load_le32(bytes + 4);
+    uint32_t entries = core_load_le32(bytes + EVLINK_CATALOG_ENTRIES_AT);
     if (catalog != NULL && entries <= catalog->entry_count) {
         return head_matches(pass->links, catalog, entries, bytes + EVLINK_CATALOG_HEAD_AT);
     }

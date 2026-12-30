@@ -7,7 +7,7 @@
 #include "lib/sim/machinesim/machinesim.h"
 
 #define BOXSIM_NEVER UINT64_MAX
-#define BOXSIM_WORK_MOST 1000000000000ull
+static const uint64_t BOXSIM_WORK_MOST = 1000000000000u;
 
 enum { BOXSIM_BOXES = 40, BOXSIM_STEPS = 4, BOXSIM_START_MOST_MS = 180000 };
 

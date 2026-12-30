@@ -2,7 +2,19 @@
 
 #include <string.h>
 
+#include "lib/fmt/jutf8/jutf8.h"
 #include "systems/posting/editorial/text_rules/text_rules.h"
+
+typedef enum text_look_script {
+    TEXT_LOOK_SCRIPT_NONE = 0,
+    TEXT_LOOK_SCRIPT_LATIN = 1,
+    TEXT_LOOK_SCRIPT_OTHER = 2
+} text_look_script;
+
+static const char TEXT_LOOK_HTTPS[] = "https://";
+static const char TEXT_LOOK_HTTP[] = "http://";
+static const char TEXT_LOOK_WWW[] = "www.";
+enum { TEXT_LOOK_WWW_BYTES = sizeof TEXT_LOOK_WWW - 1u, TEXT_LOOK_DOTTED_HOST_MIN = sizeof "a.b" - 1u };
 
 static bool text_look_is_trail_punct(uint8_t byte) {
     static const char punct[] = ".,;:!?)";
@@ -53,13 +65,13 @@ static size_t text_look_host_width(const uint8_t *bytes, size_t len, size_t pos)
 }
 
 static size_t text_look_script_cut(const uint8_t *bytes, size_t start, size_t end) {
-    uint8_t script = 0u;
+    text_look_script script = TEXT_LOOK_SCRIPT_NONE;
     for (size_t cur = start; cur < end; cur++) {
-        uint8_t here = 0u;
-        if (text_look_is_ascii_alpha(bytes[cur])) here = 1u;
-        else if (bytes[cur] >= 0xC0u) here = 2u;
-        if (here == 0u) continue;
-        if (script != 0u && here != script) return cur;
+        text_look_script here = TEXT_LOOK_SCRIPT_NONE;
+        if (text_look_is_ascii_alpha(bytes[cur])) here = TEXT_LOOK_SCRIPT_LATIN;
+        else if (bytes[cur] >= UTF8_TWO_BYTE_LEAD) here = TEXT_LOOK_SCRIPT_OTHER;
+        if (here == TEXT_LOOK_SCRIPT_NONE) continue;
+        if (script != TEXT_LOOK_SCRIPT_NONE && here != script) return cur;
         script = here;
     }
     return end;
@@ -101,8 +113,8 @@ size_t text_look_scan_domain(text_look_ctx *ctx, size_t pos, size_t *last_start,
 bool text_look_match_scheme(text_look_ctx *ctx, size_t pos, size_t *out_end) {
     size_t scheme_len = 0u;
     size_t end = 0u;
-    if (text_look_prefix_ci(ctx->bytes, ctx->valid_len, pos, "https://")) scheme_len = 8u;
-    else if (text_look_prefix_ci(ctx->bytes, ctx->valid_len, pos, "http://")) scheme_len = 7u;
+    if (text_look_prefix_ci(ctx->bytes, ctx->valid_len, pos, TEXT_LOOK_HTTPS)) scheme_len = sizeof TEXT_LOOK_HTTPS - 1u;
+    else if (text_look_prefix_ci(ctx->bytes, ctx->valid_len, pos, TEXT_LOOK_HTTP)) scheme_len = sizeof TEXT_LOOK_HTTP - 1u;
     else return false;
     end = text_look_trim_url_end(ctx->bytes, pos + scheme_len, text_look_scan_url_tail(ctx, pos + scheme_len));
     if (end <= pos + scheme_len) return false;
@@ -117,7 +129,7 @@ static bool text_look_is_path_start(uint8_t byte) {
 static bool text_look_has_inner_dot(const uint8_t *bytes, size_t start, size_t end) {
     size_t host_end = start;
     while (host_end < end && !text_look_is_path_start(bytes[host_end])) host_end += 1u;
-    if (host_end < start + 3u || bytes[start] == '.') return false;
+    if (host_end < start + TEXT_LOOK_DOTTED_HOST_MIN || bytes[start] == '.') return false;
     for (size_t idx = start + 1u; idx + 1u < host_end; idx++) {
         if (bytes[idx] == '.' && bytes[idx - 1u] != '.' && bytes[idx + 1u] != '.') return true;
     }
@@ -178,7 +190,7 @@ static bool text_look_starts_tail(uint8_t byte) {
 
 static size_t text_look_finish_bare(text_look_ctx *ctx, size_t pos, size_t label_start, size_t dom_end) {
     uint8_t next = dom_end < ctx->valid_len ? ctx->bytes[dom_end] : 0u;
-    if (next != '/' || text_look_letters(ctx->bytes, label_start, dom_end) < 2u) {
+    if (next != '/' || text_look_letters(ctx->bytes, label_start, dom_end) < TEXT_LOOK_LAST_LABEL_LETTERS_MIN) {
         if (!text_look_is_tld(ctx->bytes, pos, dom_end) || next == '@') return 0u;
     }
     if (text_look_starts_tail(next)) {
@@ -189,10 +201,10 @@ static size_t text_look_finish_bare(text_look_ctx *ctx, size_t pos, size_t label
 
 static bool text_look_match_www(text_look_ctx *ctx, size_t pos, size_t *out_end) {
     size_t end = 0u;
-    if (!text_look_prefix_ci(ctx->bytes, ctx->valid_len, pos, "www.")) return false;
+    if (!text_look_prefix_ci(ctx->bytes, ctx->valid_len, pos, TEXT_LOOK_WWW)) return false;
     if (!text_look_word_start(ctx->bytes, pos) || text_look_bad_prev(ctx->bytes, pos)) return false;
-    end = text_look_trim_url_end(ctx->bytes, pos + 4u, text_look_scan_url_tail(ctx, pos + 4u));
-    if (!text_look_has_inner_dot(ctx->bytes, pos + 4u, end)) return false;
+    end = text_look_trim_url_end(ctx->bytes, pos + TEXT_LOOK_WWW_BYTES, text_look_scan_url_tail(ctx, pos + TEXT_LOOK_WWW_BYTES));
+    if (!text_look_has_inner_dot(ctx->bytes, pos + TEXT_LOOK_WWW_BYTES, end)) return false;
     *out_end = end;
     return true;
 }

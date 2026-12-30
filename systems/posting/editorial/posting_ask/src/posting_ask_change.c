@@ -32,10 +32,15 @@ static void emit_note_and_reply(const posting_ask_run *run, const editorial_note
     posting_ask_emit_ok_reply(run, event, &words);
 }
 
+static bool has_something_out(const posting_ask_run *run, const posts_entry *entry) {
+    if (posting_book_is_being_sent(run->facts.content->pubs, entry->post_id, 0u)) return true;
+    return pub_follow_online_of(run->facts.pubs, run->facts.content, entry) != NULL || posting_ask_unclear_pub(run, entry->post_id) != NULL;
+}
+
 static bool posting_ask_note_state_ok(const posting_ask_run *run, const posts_entry *entry, bool is_withdraw) {
     if (!is_withdraw) return entry->state == EDITORIAL_POST_DRAFT || posting_out_may_drop_text(run->facts.content, entry->post_id);
     if (entry->state != EDITORIAL_POST_REJECTED_STATE) return entry->state != EDITORIAL_POST_WITHDRAWN_STATE;
-    return pub_follow_online_of(run->facts.pubs, run->facts.content, entry) != NULL || posting_ask_unclear_pub(run, entry->post_id) != NULL;
+    return has_something_out(run, entry);
 }
 
 static bool refuse_left(const posting_ask_run *run, const posts_entry *entry, posting_view_buf *words) {
@@ -66,7 +71,7 @@ static bool say_reject_stale(const posting_ask_run *run, const posts_entry *entr
     bool all_quiet;
     if (is_withdraw || entry->state != EDITORIAL_POST_STALE_STATE) return false;
     post = posting_ask_judge(run, entry)->post;
-    all_quiet = schedule_choice_all_days_quiet(run->facts.rules, run->facts.content, entry, run->now_us / 1000000);
+    all_quiet = schedule_choice_all_days_quiet(run->facts.rules, run->facts.content, entry, run->now_us / CORE_MICROS_PER_SECOND);
     post.for_send = 0u;
     if (!approval_words_refuse_stale_reject(&words, &post, &run->scratch->gate.approval, all_quiet)) return false;
     posting_ask_refuse_saying(run, entry->post_id, POSTING_REASON_BAD_TRANSITION, &words);

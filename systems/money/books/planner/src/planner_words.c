@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "systems/money/books/planner/src/planner_part.h"
 
 enum {
@@ -135,7 +136,7 @@ void planner_put_word(char *text, uint32_t word) {
 uint32_t planner_put_notes(const planner_run *run, uint32_t count) {
     uint32_t used = 0;
     for (uint32_t member = 0; member < count && member < RULES_PLAN_MAX; member++) {
-        uint32_t word = run->scratch->notes[member] | (uint32_t)run->scratch->codes[member] << PLANNER_NIBBLE_BITS * 2u;
+        uint32_t word = run->scratch->notes[member] | (uint32_t)run->scratch->codes[member] << CORE_BITS_OF_BYTE;
         planner_put_word(run->scratch->text + used, word);
         run->scratch->text[used + PLANNER_WORD_DIGITS] = '\n';
         used += PLANNER_NOTE_LINE_BYTES;
@@ -185,6 +186,6 @@ bool planner_note_line(core_str_t tail, uint32_t member, uint8_t *note, uint8_t 
     line = tail.ptr + (size_t)member * PLANNER_NOTE_LINE_BYTES;
     if (line[PLANNER_WORD_DIGITS] != '\n' || !planner_read_word(line, &word)) return false;
     *note = word & PLANNER_BYTE_MASK;
-    *code = word >> PLANNER_NIBBLE_BITS * 2u & PLANNER_BYTE_MASK;
+    *code = word >> CORE_BITS_OF_BYTE & PLANNER_BYTE_MASK;
     return true;
 }

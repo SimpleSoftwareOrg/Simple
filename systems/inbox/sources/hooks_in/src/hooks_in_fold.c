@@ -1,6 +1,9 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/inbox/sources/hooks_in/src/hooks_in_internal.h"
+
+enum { DOTS_BYTES = sizeof ".." - 1 };
 
 bool hooks_in_valid_product(uint8_t product) {
     return product == SOURCES_HOOK_PRODUCT_PAGE || product == SOURCES_HOOK_PRODUCT_INSTAGRAM;
@@ -29,7 +32,7 @@ static bool hooks_in_segment_range(const char *bytes, uint32_t length) {
 static bool hooks_in_segment_dot_run(const char *bytes, uint32_t length) {
     if (bytes[0] != '.') return true;
     if (length == 1U) return false;
-    return !(length == 2U && bytes[1] == '.');
+    return !(length == DOTS_BYTES && bytes[1] == '.');
 }
 
 bool hooks_in_segment_ok(const char *bytes, uint32_t length) {
@@ -64,7 +67,7 @@ int64_t hooks_in_add_window(int64_t base_utc, uint32_t window_s) {
 int64_t hooks_in_normalize_utc(int64_t raw_time) {
     static const int64_t hooks_in_ms_threshold = 1000000000000LL;
     if (raw_time < 0) return 0;
-    if (raw_time >= hooks_in_ms_threshold) return raw_time / 1000;
+    if (raw_time >= hooks_in_ms_threshold) return raw_time / CORE_MILLIS_PER_SECOND;
     return raw_time;
 }
 

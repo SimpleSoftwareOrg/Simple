@@ -4,6 +4,7 @@ c_library(
     name = "checkpick",
     srcs = ["src/checkpick.c"],
     headers = ["checkpick.h"],
+    deps = ["//lib/base/core:core"],
     exported_deps = ["//lib/ds/checkrule:checkrule"],
     visibility = ["PUBLIC"],
 )

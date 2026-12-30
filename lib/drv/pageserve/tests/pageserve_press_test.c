@@ -197,7 +197,7 @@ static const press_expect PRESS_OFF_SIGNED_IN = {"HTTP/1.1 200 OK\r\n", "text/ht
                                                  "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
                                                  "<title>Signed in</title>\n<p>You are signed in. Go back to the other page.</p>\n</html>\n"};
 static const press_expect PRESS_OFF_SCRIPT = {"HTTP/1.1 200 OK\r\n", "text/javascript; charset=utf-8", "export const club = 1;"};
-static const press_expect PRESS_OFF_LOOK = {"HTTP/1.1 200 OK\r\n", "application/jsonl", "{\"at\":\"/\"}\n"};
+static const press_expect PRESS_OFF_LOOK = {"HTTP/1.1 200 OK\r\n", "text/plain; charset=utf-8", "{\"at\":\"/\"}\n"};
 static const press_expect PRESS_OFF_UNAUTH = {"HTTP/1.1 401 Unauthorized\r\n", "application/json", "{}"};
 static const press_expect PRESS_OFF_FORBIDDEN = {"HTTP/1.1 403 Forbidden\r\n", "application/json", "{}"};
 

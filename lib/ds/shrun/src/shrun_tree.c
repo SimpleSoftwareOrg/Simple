@@ -74,7 +74,7 @@ bool shrun_tree_open_has(const shrun *run, core_str_t path) {
 
 static bool is_spoken_to(const shrun *run, size_t capture) {
     const shrun_frame *frame = &run->frames[run->depth - 1u];
-    for (size_t channel = 0; channel < 2u; channel++) {
+    for (size_t channel = 0; channel < SHRUN_CHANNELS; channel++) {
         int8_t sink = frame->sinks[channel];
         if (run->spoken[channel].length != 0 && sink >= 0 && (uint8_t)sink == capture) return true;
     }
@@ -323,13 +323,15 @@ static bool check_path_parts(shrun *run, core_str_t path) {
     return true;
 }
 
+enum { THIS_FOLDER = sizeof "./" - 1 };
+
 static core_str_t strip_path_lead(core_str_t word, core_str_t place) {
     core_str_t rest = word;
     if (core_str_starts_with(rest, place) && rest.len > place.len && rest.ptr[place.len] == '/') {
         rest = (core_str_t){rest.ptr + place.len + 1u, rest.len - place.len - 1u};
     }
     while (core_str_starts_with(rest, core_str_from_cstr("./"))) {
-        rest = (core_str_t){rest.ptr + 2u, rest.len - 2u};
+        rest = (core_str_t){rest.ptr + THIS_FOLDER, rest.len - THIS_FOLDER};
     }
     if (rest.len != 0 && rest.ptr[rest.len - 1u] == '/') rest.len--;
     return rest;

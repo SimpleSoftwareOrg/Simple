@@ -18,7 +18,8 @@ typedef struct fuzz_head {
     uint32_t open;
     uint32_t capacity;
     uint8_t source;
-    uint8_t reserved[3];
+    uint8_t ways;
+    uint8_t reserved[2];
 } fuzz_head;
 
 static void require(bool held) {
@@ -46,10 +47,15 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     money_sales_shared_night *record = sheet_kit_night(SHEET_KIT_NIGHT, head.source % 3, &head.money);
     record->open = head.open;
     record->open_cents = head.money.bar;
+    record->refused = head.reserved[0];
     sheet_kit_terminal(SHEET_KIT_NIGHT, head.terminal_tip);
     sheet_kit_sales()->taken_up_to_utc = head.taken_up_to_utc;
     view_money_sheet_read read = sheet_kit_asked(SHEET_KIT_NIGHT + head.night_shift % 2);
     read.now_utc = head.now_utc;
+    read.costs_here = (head.ways & 1) != 0;
+    read.to_costs = (head.ways & 2) != 0;
+    read.to_sold = (head.ways & 4) != 0;
+    read.left_out = (head.ways & 8) != 0;
     uint32_t capacity = head.capacity % FUZZ_PLACE_STEP == 0 ? sizeof place : head.capacity % sizeof place;
     bool whole = view_money_sheet_night_collect(&read, place, capacity, &bytes);
     check_reply(whole, place, bytes);

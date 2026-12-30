@@ -17,7 +17,9 @@ static const char factory_runs_setting[] = "FACTORY_RUNS_AT_ONCE";
 static const char factory_runs_refused[] = "FACTORY_RUNS_AT_ONCE must be 1, 2, 3 or 4";
 static const char factory_disk_unset_refused[] = "factory disk watch state was not checked before start";
 static const char runs_digits[] = "01234";
-_Static_assert(PROJECTS_MOST == 5, "a setting for every project");
+enum { FIRST_PROJECT = 0, SECOND_PROJECT, THIRD_PROJECT, FOURTH_PROJECT, FIFTH_PROJECT, PROJECT_PLACES };
+
+_Static_assert(PROJECTS_MOST == PROJECT_PLACES, "a setting for every project");
 _Static_assert(sizeof runs_digits == RUN_RUNS_MAX + 2, "a digit for every number of runs");
 
 static uint32_t runs_given(core_str_t value) {
@@ -69,23 +71,23 @@ static uint8_t make_watch(root_setting_job *job) {
 }
 
 static uint8_t make_first(root_setting_job *job) {
-    return projects_setting(factory_procs_view().projects, 0, job);
+    return projects_setting(factory_procs_view().projects, FIRST_PROJECT, job);
 }
 
 static uint8_t make_second(root_setting_job *job) {
-    return projects_setting(factory_procs_view().projects, 1, job);
+    return projects_setting(factory_procs_view().projects, SECOND_PROJECT, job);
 }
 
 static uint8_t make_third(root_setting_job *job) {
-    return projects_setting(factory_procs_view().projects, 2, job);
+    return projects_setting(factory_procs_view().projects, THIRD_PROJECT, job);
 }
 
 static uint8_t make_fourth(root_setting_job *job) {
-    return projects_setting(factory_procs_view().projects, 3, job);
+    return projects_setting(factory_procs_view().projects, FOURTH_PROJECT, job);
 }
 
 static uint8_t make_fifth(root_setting_job *job) {
-    return projects_setting(factory_procs_view().projects, 4, job);
+    return projects_setting(factory_procs_view().projects, FIFTH_PROJECT, job);
 }
 
 const root_setting factory_settings[] = {

@@ -3,18 +3,14 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/hash.h"
+
 enum { WISH_ANY = 0, WISH_ALL = EXPLOREPICK_REST + 1 };
 
 static const uint64_t seed_step = 618033988u;
 
-static uint64_t mixed(uint64_t value) {
-    value = (value ^ (value >> 30u)) * 0xBF58476D1CE4E5B9u;
-    value = (value ^ (value >> 27u)) * 0x94D049BB133111EBu;
-    return value ^ (value >> 31u);
-}
-
 static uint32_t seed_of(const explorepick_row *row) {
-    uint64_t begin = mixed(mixed(row->number) ^ row->version) % EXPLOREPICK_SEEDS;
+    uint64_t begin = core_mix64(core_mix64(row->number) ^ row->version) % EXPLOREPICK_SEEDS;
     uint64_t place = begin + row->next_piece % EXPLOREPICK_SEEDS * seed_step;
     return (place % EXPLOREPICK_SEEDS + 1u) & UINT32_MAX;
 }

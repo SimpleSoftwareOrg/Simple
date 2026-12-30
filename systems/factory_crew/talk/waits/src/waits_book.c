@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/factory_crew/talk/waits/src/waits_glue.h"
 
 const waits_run *waits_find_run(const waits_book *book, uint64_t run) {
@@ -179,22 +180,11 @@ int64_t waits_add_seconds(int64_t base_us, uint32_t seconds) {
     return base_us + delta_us;
 }
 
-static uint32_t clamp_seconds(uint64_t span_s) {
-    uint32_t result = 0;
-    uint64_t left = span_s > UINT32_MAX ? UINT32_MAX : span_s;
-    for (uint32_t bit = 2147483648u; bit > 0; bit /= 2u) {
-        if (left < bit) continue;
-        left -= bit;
-        result += bit;
-    }
-    return result;
-}
-
 uint32_t waits_elapsed_seconds(int64_t start_us, int64_t now_us) {
     uint64_t span_us;
     if (start_us == INT64_MIN || now_us <= start_us) return 0;
     span_us = (uint64_t)now_us - (uint64_t)start_us;
-    return clamp_seconds(span_us / (uint64_t)WAITS_SECOND_US);
+    return core_at_most_u32(span_us / (uint64_t)WAITS_SECOND_US, UINT32_MAX);
 }
 
 static bool can_be_woken(const waits_slot *slot) {

@@ -20,7 +20,7 @@ static uint8_t waits_for(const posting_ask_run *run, const posts_entry *entry) {
 }
 
 static void note_pause(const posting_ask_run *run, const posts_entry *entry, posting_ask_outlook *found) {
-    const int64_t now_utc = run->now_us / 1000000;
+    const int64_t now_utc = run->now_us / CORE_MICROS_PER_SECOND;
     const uint64_t left_s = posting_stops_pause_left_s(&run->facts.alerts->stops, entry->channel, now_utc);
     if (!approval_words_note_pause(&found->post.will, left_s)) return;
     found->leaves = (week_batch_outlook){.kind = WEEK_BATCH_OUTLOOK_PLANNED, .due_utc = now_utc + (int64_t)left_s};
@@ -78,7 +78,7 @@ static void will_send(const posting_ask_run *run, const posts_entry *entry, post
 
 static void see_week(const posting_ask_run *run, const posts_entry *entry, posting_ask_outlook *found) {
     if (run->facts.alerts == NULL) return;
-    if (!week_watch_sheet_sum(&run->facts.alerts->week, entry->post_id, run->now_us / 1000000, found->week_sum)) return;
+    if (!week_watch_sheet_sum(&run->facts.alerts->week, entry->post_id, run->now_us / CORE_MICROS_PER_SECOND, found->week_sum)) return;
     found->post.week_sum = found->week_sum;
 }
 

@@ -22,7 +22,7 @@ static const args_field FIELD_DUE = {"due_utc", "Refused: due_utc is required.\n
     "Refused: due_utc must fit i64.\n", "Refused: due_utc must fit i64.\n", INT64_MIN, INT64_MAX};
 
 static void posting_setup_rule_zone(posting_setup_run *run) {
-    args_keys keys = {.names = RULE_ZONE_KEYS, .count = 7u};
+    args_keys keys = {.names = RULE_ZONE_KEYS, .count = sizeof RULE_ZONE_KEYS / sizeof RULE_ZONE_KEYS[0]};
     editorial_rule_zone_set item = {0};
     posting_setup_audit_spec spec = {.outcome = EDITORIAL_SETUP_OUTCOME_ALLOWED, .text = "Updated timezone rule.\n"};
     posting_zone_setting zone;
@@ -44,7 +44,7 @@ static bool posting_setup_prices_on(const posting_setup_run *run, const editoria
 }
 
 static void posting_setup_rule_cadence(posting_setup_run *run) {
-    args_keys keys = {.names = RULE_CADENCE_KEYS, .count = 10u};
+    args_keys keys = {.names = RULE_CADENCE_KEYS, .count = sizeof RULE_CADENCE_KEYS / sizeof RULE_CADENCE_KEYS[0]};
     editorial_rule_cadence_set item = {0};
     posting_setup_audit_spec spec = {.outcome = EDITORIAL_SETUP_OUTCOME_ALLOWED, .text = "Updated cadence rule.\n"};
     run->setting = POSTING_SETUP_SET_CADENCE;
@@ -90,7 +90,7 @@ static void posting_setup_emit_quiet(posting_setup_run *run, bool adding, int32_
 }
 
 static void posting_setup_rule_quiet(posting_setup_run *run, bool adding) {
-    args_keys keys = {.names = RULE_DATE_KEYS, .count = 2u};
+    args_keys keys = {.names = RULE_DATE_KEYS, .count = sizeof RULE_DATE_KEYS / sizeof RULE_DATE_KEYS[0]};
     int64_t raw_day = 0;
     int32_t local_day = 0;
     run->setting = adding ? POSTING_SETUP_SET_QUIET_ADD : POSTING_SETUP_SET_QUIET_REMOVE;
@@ -132,7 +132,7 @@ static void posting_setup_emit_term(posting_setup_run *run, bool adding, core_st
 }
 
 static void posting_setup_rule_term(posting_setup_run *run, bool adding) {
-    args_keys keys = {.names = RULE_TERM_KEYS, .count = 2u};
+    args_keys keys = {.names = RULE_TERM_KEYS, .count = sizeof RULE_TERM_KEYS / sizeof RULE_TERM_KEYS[0]};
     core_str_t term = {0};
     run->setting = adding ? POSTING_SETUP_SET_TERM_ADD : POSTING_SETUP_SET_TERM_REMOVE;
     args_known(run->reader, &keys);
@@ -176,7 +176,7 @@ static bool posting_setup_check_slot_room(posting_setup_run *run, const editoria
 }
 
 static void posting_setup_rule_slot_set(posting_setup_run *run) {
-    args_keys keys = {.names = RULE_SLOT_KEYS, .count = 4u};
+    args_keys keys = {.names = RULE_SLOT_KEYS, .count = sizeof RULE_SLOT_KEYS / sizeof RULE_SLOT_KEYS[0]};
     int64_t due_utc = 0;
     editorial_rule_slot_set item = {0};
     posting_setup_audit_spec spec = {.outcome = EDITORIAL_SETUP_OUTCOME_ALLOWED, .text = "Updated rule slot.\n"};
@@ -194,7 +194,7 @@ static void posting_setup_rule_slot_set(posting_setup_run *run) {
 }
 
 static void posting_setup_rule_slot_rem(posting_setup_run *run) {
-    args_keys keys = {.names = RULE_SLOT_REM_KEYS, .count = 3u};
+    args_keys keys = {.names = RULE_SLOT_REM_KEYS, .count = sizeof RULE_SLOT_REM_KEYS / sizeof RULE_SLOT_REM_KEYS[0]};
     editorial_rule_slot_removed item = {0};
     posting_setup_audit_spec spec = {.outcome = EDITORIAL_SETUP_OUTCOME_ALLOWED, .text = "Removed rule slot.\n"};
     run->setting = POSTING_SETUP_SET_SLOT_REMOVE;

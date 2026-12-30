@@ -109,6 +109,9 @@ or by two (the tool, and the second action); `DECLARE_E_LIST` when the strings `
 `ENDPOINTS_LIST_MAX` 196,608 bytes in all (`declare_tables_list_bytes`, the same sum as the endpoint table keeps). Retired rows (an empty name) are skipped; names compare byte for byte.
 On `DECLARE_FINE` `*clash` is all zero.
 
+A schema of a tool that a family runs leaves out `additionalProperties` at its own end: `lib/fmt/mcp` writes it once for the whole family and
+reads it from no tool, so there it only took room in the list. Inside a schema (the rows of a list, an object as an argument) it stays.
+
 ## What the reader refuses
 
 `declare_wire_read` returns false, and leaves the view all zero, for: no wire or no view; fewer than 16 bytes;

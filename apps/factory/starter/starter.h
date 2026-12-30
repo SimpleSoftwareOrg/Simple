@@ -24,6 +24,8 @@ enum {
     STARTER_ANSWER = 2048
 };
 
+enum { STARTER_APP_FOLDER = 1, STARTER_SYSTEM_FOLDERS };
+
 typedef struct starter_times {
     uint64_t ready_ms;
     uint64_t trial_ms;
@@ -55,7 +57,7 @@ typedef struct starter {
     char pipe_path[STARTER_PATH];
     posix_clock_t clock;
     pflock lock;
-    posix_fs_t folders[STARTER_SYSTEMS + 2];
+    posix_fs_t folders[STARTER_SYSTEM_FOLDERS + STARTER_SYSTEMS];
     starter_shelf shelves[STARTER_SYSTEMS + 1];
     starter_program program;
     starter_note note;

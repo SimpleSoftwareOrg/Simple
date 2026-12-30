@@ -50,7 +50,7 @@ void ask_close_pnl(const ask_close_run *run) {
     books_answered answered;
     ask_close_month month;
     memset(&answered, 0, sizeof answered);
-    (void)ask_close_keys(run, names, 2);
+    (void)ask_close_keys(run, names, sizeof names / sizeof names[0]);
     ask_close_month_of(run, false, &month);
     answered.view = ask_close_chosen(run, &view, &ask_close_views, BOOKS_VIEW_ACCOUNTING);
     if (ask_close_settled(run)) return;
@@ -83,7 +83,7 @@ void ask_close_export(const ask_close_run *run) {
     books_answered answered;
     ask_close_month month;
     memset(&answered, 0, sizeof answered);
-    (void)ask_close_keys(run, names, 3);
+    (void)ask_close_keys(run, names, sizeof names / sizeof names[0]);
     ask_close_month_of(run, true, &month);
     answered.part = ask_close_chosen(run, &part, &ask_close_parts, 0);
     ask_close_offset(run, &answered.offset);
@@ -131,7 +131,7 @@ void ask_close_reopen(const ask_close_run *run) {
     ask_close_month month;
     core_str_t reason = {NULL, 0};
     memset(&request, 0, sizeof request);
-    (void)ask_close_keys(run, names, 2);
+    (void)ask_close_keys(run, names, sizeof names / sizeof names[0]);
     ask_close_month_of(run, true, &month);
     reason = ask_close_reason(run);
     if (ask_close_settled(run)) return;

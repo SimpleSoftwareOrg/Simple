@@ -1,1 +1,7 @@
 # Kinds (system and event) that the recording of small.case has and small-prev.raw lacks, one per line. See README.md.
+screens clock.tick
+screens clock.wake
+screens endpoints.verdict
+screens people.added
+screens people.named
+screens rt.started

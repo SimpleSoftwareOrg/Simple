@@ -6,9 +6,11 @@
 
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 
-static const int64_t POSTING_ORDER_UNDATED = 1LL << 41;
-static const int64_t POSTING_ORDER_ENDED = 1LL << 42;
-static const int64_t POSTING_ORDER_HIDDEN = 1LL << 43;
+enum { POSTING_ORDER_UNDATED_BIT = 41, POSTING_ORDER_ENDED_BIT = 42, POSTING_ORDER_HIDDEN_BIT = 43 };
+
+static const int64_t POSTING_ORDER_UNDATED = 1LL << POSTING_ORDER_UNDATED_BIT;
+static const int64_t POSTING_ORDER_ENDED = 1LL << POSTING_ORDER_ENDED_BIT;
+static const int64_t POSTING_ORDER_HIDDEN = 1LL << POSTING_ORDER_HIDDEN_BIT;
 
 enum {
     POSTING_ORDER_PAGE_MAX = 41
