@@ -850,7 +850,7 @@ jobs:
       - name: Build clubd (release)
         id: build
         run: |
-          .github/ci/in-image.sh .github/ci/release.sh "$RUNNER_TEMP/clubd" "$RUNNER_TEMP/club-app"
+          .github/ci/in-image.sh .github/ci/release.sh "$RUNNER_TEMP/clubd" "$RUNNER_TEMP/club-app" "$RUNNER_TEMP/club-pair"
           echo "sha256=$(cut -c1-64 "$RUNNER_TEMP/clubd/clubd.sha256")" >> "$GITHUB_OUTPUT"
           echo "app=$(cd "$RUNNER_TEMP/club-app" && find . -name '*.sha256' | sort | xargs -r cut -c1-64 | paste -sd ' ')" >> "$GITHUB_OUTPUT"
           [ ! -f "$RUNNER_TEMP/club-app/host-now.txt" ] || echo mark=true >> "$GITHUB_OUTPUT"
@@ -878,9 +878,17 @@ jobs:
           retention-days: 90
           if-no-files-found: error
       # The club's application as one shared file and the program that loads it. Nothing delivers them yet, and no fault of theirs stops clubd here.
+      - name: The released pair answers like clubd and runs like it (tools/pair); on main only a warning, and the pair stays here
+        id: pair
+        if: steps.build.outputs.app != ''
+        continue-on-error: ${{ github.event_name == 'push' }}
+        timeout-minutes: 3
+        run: |
+          sudo python3 -B tools/pair/pair.py "$RUNNER_TEMP/clubd/clubd" "$RUNNER_TEMP/club-app/club_host" "$RUNNER_TEMP/club-app/club.so" \
+            tools/e2e/seeds/full_venue.raw "$RUNNER_TEMP/club-pair/club_forms" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         id: attest-so
-        if: ${{ !inputs.full && steps.build.outputs.app != '' }}
+        if: ${{ !inputs.full && steps.pair.outcome == 'success' }}
         continue-on-error: true
         timeout-minutes: 2
         with:

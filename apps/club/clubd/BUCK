@@ -320,6 +320,8 @@ c_library(
     exported_deps = [":page_kit", "//apps/club/host:rooms", "//lib/drv/rootapp:rootapp"],
 )
 
+c_binary(name = "club_forms", srcs = ["tests/club_forms_main.c"], deps = [":form_kit", "//lib/drv/rootload:rootload"])
+
 c_test(name = "file_test", srcs = ["tests/file_test.c"], deps = [":file", ":form_kit"])
 
 c_test(name = "file_keys_test", srcs = ["tests/file_keys_test.c"], deps = [":file", ":form_kit", ":keys_kit"])
