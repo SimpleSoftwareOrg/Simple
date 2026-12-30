@@ -7,9 +7,12 @@
 enum { LOOPRULES_MINUTE = 60, LOOPRULES_HOUR = 3600, LOOPRULES_PRESSES = 3, LOOPRULES_MACHINES = 6 };
 
 enum {
-    LOOPRULES_LOGIN_WAIT = 15 * LOOPRULES_MINUTE,
-    LOOPRULES_NETWORK_WAIT = 5 * LOOPRULES_MINUTE,
-    LOOPRULES_MACHINE_WAIT = 10 * LOOPRULES_MINUTE
+    LOOPRULES_LOGIN_MINUTES = 15,
+    LOOPRULES_NETWORK_MINUTES = 5,
+    LOOPRULES_MACHINE_MINUTES = 10,
+    LOOPRULES_LOGIN_WAIT = LOOPRULES_LOGIN_MINUTES * LOOPRULES_MINUTE,
+    LOOPRULES_NETWORK_WAIT = LOOPRULES_NETWORK_MINUTES * LOOPRULES_MINUTE,
+    LOOPRULES_MACHINE_WAIT = LOOPRULES_MACHINE_MINUTES * LOOPRULES_MINUTE
 };
 
 const char looprules_only_starts[] = "starts:";
@@ -181,6 +184,8 @@ looprules_kind looprules_ending(const loopread_view *view) {
     return looprules_ended(view, word);
 }
 
+static const int64_t LOOPRULES_BACKOFF_FACTOR = 2;
+
 looprules_next looprules_rule(looprules_kind kind, uint32_t before) {
     const looprules_row *row = &looprules_table[kind < LOOPRULES_KINDS ? kind : LOOPRULES_UNKNOWN];
     looprules_next next = row->next;
@@ -191,7 +196,7 @@ looprules_next looprules_rule(looprules_kind kind, uint32_t before) {
         next.wait = 0;
         return next;
     }
-    for (uint32_t turn = 0; kind == LOOPRULES_NETWORK && turn < before; turn++) next.wait *= 2;
+    for (uint32_t turn = 0; kind == LOOPRULES_NETWORK && turn < before; turn++) next.wait *= LOOPRULES_BACKOFF_FACTOR;
     return next;
 }
 

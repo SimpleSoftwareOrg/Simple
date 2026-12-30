@@ -12,6 +12,7 @@ __attribute__((warn_unused_result)) bool loopbox_start(loopbox *box, loopbox_whi
 __attribute__((warn_unused_result)) bool loopbox_look(loopbox *box, loopbox_which which, loopbox_state *state);
 __attribute__((warn_unused_result)) bool loopbox_list(loopbox *box, core_str_t *runs);
 __attribute__((warn_unused_result)) bool loopbox_drop(loopbox *box);
+void loopbox_drop_now(loopbox *box);
 __attribute__((warn_unused_result)) core_str_t loopbox_last_line(core_str_t said);
 void loopbox_keep_said(loopbox *box, core_str_t said, bool only_red);
 

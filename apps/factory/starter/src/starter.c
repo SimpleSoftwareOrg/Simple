@@ -11,11 +11,13 @@ static const char *const reasons[] = {"it ended as asked",  "it crashed in its t
 
 _Static_assert(sizeof reasons / sizeof reasons[0] == STARTER_NOT_WHOLE + 1, "a reason for each end");
 
+static const uint64_t STARTER_BACKOFF_FACTOR = 2u;
+
 void starter_wait(starter *self, bool longer) {
     const starter_times *times = &self->setup.times;
     uint64_t pause = 0;
     if (longer) {
-        pause = self->pause_ms > 0 ? 2u * self->pause_ms : times->pause_ms;
+        pause = self->pause_ms > 0 ? STARTER_BACKOFF_FACTOR * self->pause_ms : times->pause_ms;
         if (pause > times->pause_most_ms) pause = times->pause_most_ms;
         self->pause_ms = pause;
     }

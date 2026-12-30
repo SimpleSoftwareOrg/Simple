@@ -1,10 +1,3 @@
-1	0	discarded-result	//apps/factory/loop/box:box	apps/factory/loop/box/src/loopbox.c	loopbox_try	{}
-1	0	discarded-result	//apps/factory/loop/box:box	apps/factory/loop/box/src/loopbox_step.c	loopbox_drop	{}
-1	0	discarded-result	//apps/factory/loop/work/desk:desk	apps/factory/loop/work/desk/src/loopwork_say.c	loopwork_alive	{}
-1	0	discarded-result	//apps/factory/loop/work/desk:desk	apps/factory/loop/work/desk/src/loopwork_say.c	loopwork_print	{}
-1	0	discarded-result	//apps/factory/loop/work:work	apps/factory/loop/work/src/loopwork_old.c	loopwork_alive	{}
-3	0	discarded-result	//apps/factory/loop/work:work	apps/factory/loop/work/src/loopwork_round.c	loopwork_alive	{}
-1	0	discarded-result	//apps/factory/loop:loopsys	apps/factory/loop/src/loopsys_beside.c	syscall	{}
 1	0	discarded-result	//lib/drv/alivebeat:alivebeat	lib/drv/alivebeat/src/alivebeat.c	say	{}
 1	0	discarded-result	//lib/drv/blobs:blobs	lib/drv/blobs/src/blobs_parts.c	drop_staging	{}
 1	0	discarded-result	//lib/drv/blobs:blobs_kit	lib/drv/blobs/tests/crash_kit.c	fx_close	{}
@@ -626,13 +619,7 @@
 1	90	magic-literal	//apps/demo/exit:bench	apps/demo/exit/bench/bench_probe.c		{}
 1	10	magic-literal	//apps/demo/exit:demo_bench	apps/demo/exit/bench/demo_bench.c		{}
 1	26	magic-literal	//apps/demo/exit:load	apps/demo/exit/load/demo_load.c		{}
-3	2	magic-literal	//apps/desk/ctl_cfg:ctl_cfg	apps/desk/ctl_cfg/desk_ctl_playbook.c		{}
 1	64	magic-literal	//apps/desk/ctl_cfg:ctl_cfg	lib/base/ports/ports.h		{}
-1	3	magic-literal	//apps/factory/loop/issue:issue	apps/factory/loop/issue/src/loopissue_fit.c		{}
-1	15	magic-literal	//apps/factory/loop/read:read	apps/factory/loop/read/src/looprules.c		{}
-1	2	magic-literal	//apps/factory/loop/work:work	apps/factory/loop/work/src/loopwork_round.c		{}
-1	2	magic-literal	//apps/factory/loop:loopsys	apps/factory/loop/src/loopsys_run.c		{}
-1	2	magic-literal	//apps/factory/starter:app	apps/factory/starter/src/starter.c		{}
 1	2	magic-literal	//apps/fleet/list:list	apps/fleet/list/src/fleetlist_main.c		{}
 1	64	magic-literal	//lib/base/core:core	lib/base/core/arena.h		{}
 6	3	magic-literal	//lib/draw/ink:ink	lib/draw/ink/src/ink.c		{}
