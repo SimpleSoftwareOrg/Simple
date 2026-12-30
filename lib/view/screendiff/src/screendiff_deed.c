@@ -110,18 +110,59 @@ static void deed_about(diff_work *work, const diff_labels *labels, const diff_pa
     work->noun = diff_noun(gone ? &work->rooms->before : &work->rooms->after, stands);
 }
 
+static void deed_nobody(diff_work *work) {
+    work->about = (core_str_t){0};
+    work->small = (core_str_t){0};
+}
+
+static bool deed_kept(const diff_stands *stands, const diff_tree *tree) {
+    for (uint32_t index = 0; index < tree->count; index++) {
+        if (diff_stand_of(stands, tree->names[index]) == DIFF_STAYS) return true;
+    }
+    return tree->count == DIFF_PLACES;
+}
+
+static void deed_stood(diff_work *work, const diff_deed_place *place, const diff_stands *stands, const diff_pair *part) {
+    const diff_labels labels = deed_labels(work, place, part);
+    const diff_pair action = diff_member(part, "action");
+    deed_about(work, &labels, part);
+    if (action.after != NULL) diff_say(work, "~b stands there now: it ~n.", &(diff_said){.now = diff_deed_words(work, part->after)});
+    if (action.before != NULL) diff_say(work, "~b is gone (it ~w).", &(diff_said){.was = diff_deed_words(work, part->before)});
+    if (part->after != NULL || (action.before == NULL && deed_kept(stands, &work->rooms->before))) diff_conditions(work, part);
+    deed_nobody(work);
+}
+
+void diff_deed_stood(diff_work *work, const diff_deed_place *place, const diff_stands *stands, core_str_t name) {
+    size_t mark = core_arena_mark(work->arena);
+    diff_stand stand = diff_stand_of(stands, name);
+    diff_pair part = diff_part(place, name);
+    if (stand != DIFF_CAME && stand != DIFF_LEFT) return;
+    if (stand == DIFF_CAME) part.before = NULL;
+    else part.after = NULL;
+    if (deed_any(&part)) deed_stood(work, place, stands, &part);
+    work->full = work->full || !core_arena_reset_to(work->arena, mark);
+}
+
+static bool deed_touched(const diff_tree *tree) {
+    for (uint32_t index = 0; index < tree->count; index++) {
+        if (diff_named(tree->list, "id", tree->names[index]) != NULL) return true;
+    }
+    return tree->count == DIFF_PLACES;
+}
+
 static void deed_told(diff_work *work, const diff_deed_place *place, const diff_pair *part) {
     const diff_labels labels = deed_labels(work, place, part);
     const diff_pair action = diff_member(part, "action");
+    const diff_pair same = {.before = part->after, .after = part->after};
     bool fresh = place->list.before == NULL && place->base.before == NULL;
     bool both = action.before != NULL && action.after != NULL;
+    if (place->borrowed && !deed_touched(&work->rooms->before) && !deed_touched(&work->rooms->after)) return;
     deed_about(work, &labels, part);
-    if (both) diff_called(work, place, &labels, part);
+    if (both) diff_called(work, &labels, part);
     if (!place->borrowed) deed_action(work, part);
-    if (!place->borrowed && !fresh) diff_conditions(work, part);
-    if (both) diff_called_inside(work, place);
-    work->about = (core_str_t){0};
-    work->small = (core_str_t){0};
+    if (!fresh) diff_conditions(work, place->borrowed ? &same : part);
+    if (both) diff_called_inside(work, place, &labels);
+    deed_nobody(work);
 }
 
 void diff_deed(diff_work *work, const diff_deed_place *place, const diff_pair *part) {

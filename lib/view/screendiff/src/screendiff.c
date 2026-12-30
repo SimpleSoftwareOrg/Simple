@@ -33,7 +33,8 @@ static bool read_one(core_arena_t *arena, core_str_t text, const json_value_t **
 static bool read_both(diff_work *work, diff_pair *pair) {
     work->rooms = core_arena_alloc(work->arena, sizeof *work->rooms, _Alignof(diff_rooms));
     if (work->rooms == NULL || work->ask->after.len == 0) return false;
-    return read_one(work->arena, work->ask->before, &pair->before) && read_one(work->arena, work->ask->after, &pair->after);
+    if (!read_one(work->arena, work->ask->before, &pair->before) || !read_one(work->arena, work->ask->after, &pair->after)) return false;
+    return diff_told_room(work, pair);
 }
 
 bool screendiff_read(const screendiff_ask *ask, core_arena_t *scratch, screendiff *found) {
@@ -57,14 +58,25 @@ core_str_t screendiff_words(const screendiff *found, uint32_t index) {
     return (core_str_t){.ptr = found->lines[index].words, .len = found->lines[index].bytes};
 }
 
+static void more_weighty(const screendiff *found, uint32_t shown, core_buf_t *out) {
+    const char *about = found->page ? " in who sees it, where it leads or what is taken off" : " in what its buttons do, when they are shown or what it reads";
+    uint32_t rest = found->count - shown;
+    if (found->weighty <= shown) return;
+    uint32_t weighty = found->weighty - shown;
+    core_buf_put_char(out, ',');
+    if (weighty == rest && rest > 1) core_buf_put_str(out, core_str_from_cstr(" all"));
+    if (weighty < rest) core_buf_put_char(out, ' ');
+    if (weighty < rest) core_buf_put_u64(out, weighty);
+    if (weighty < rest) core_buf_put_str(out, core_str_from_cstr(" of them"));
+    core_buf_put_str(out, core_str_from_cstr(about));
+}
+
 void screendiff_more(const screendiff *found, uint32_t shown, core_buf_t *out) {
     if (found->count <= shown) return;
     core_buf_put_str(out, core_str_from_cstr("And "));
     core_buf_put_u64(out, found->count - shown);
     core_buf_put_str(out, core_str_from_cstr(found->count - shown == 1 ? " more change" : " more changes"));
-    const char *weighty = ", also in what its buttons do, when they are shown or what it reads";
-    if (found->page) weighty = ", also in who sees it, where it leads or what is taken off";
-    if (found->weighty > shown) core_buf_put_str(out, core_str_from_cstr(weighty));
+    more_weighty(found, shown, out);
     core_buf_put_char(out, '.');
 }
 

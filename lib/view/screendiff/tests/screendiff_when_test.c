@@ -82,6 +82,9 @@ static void t_what_stands_under_a_condition(ctest_t *test) {
     CHECK_EQ_STR(test, screendiff_kit_member(&when_parts, one, two),
                  "\n- What stands under the condition of \"Go\" changed.\n- The way it is drawn changed: 1 part is changed.");
     CHECK_EQ_U64(test, screendiff_kit_found.weighty, 1);
+    CHECK_EQ_STR(test, screendiff_kit_member(&when_parts, two, one),
+                 "\n- What stands under the condition of \"Go\" changed.\n- The way it is drawn changed: 1 part is changed.");
+    CHECK_EQ_U64(test, screendiff_kit_found.weighty, 1);
 }
 
 static void t_when_a_button_can_never_be_pressed(ctest_t *test) {

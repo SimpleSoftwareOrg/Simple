@@ -80,7 +80,7 @@ static void computed_rest(diff_work *work, uint32_t unnamed) {
 }
 
 void diff_computed(diff_work *work, const diff_pair *text) {
-    computed_leaves leaves = {.rows = core_arena_alloc(work->arena, sizeof(computed_leaf) * COMPUTED_LEAVES, _Alignof(computed_leaf))};
+    computed_leaves leaves = {.rows = diff_take(work, sizeof(computed_leaf) * COMPUTED_LEAVES, _Alignof(computed_leaf))};
     const computed_leaf whole = {.pair = *text};
     if (leaves.rows == NULL) leaves.unnamed = 1;
     else computed_push(work, &leaves, &whole);

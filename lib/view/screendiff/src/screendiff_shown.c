@@ -81,6 +81,6 @@ void diff_conditions(diff_work *work, const diff_pair *part) {
     uint32_t before = work->found->count;
     shown_checks(work, part);
     shown_tell(work, shown_part, &shown);
-    if (work->found->count > before || shown_of(shown.before) != SHOWN_UNDER || shown_of(shown.after) != SHOWN_UNDER) return;
+    if (work->found->count > before || shown_of(shown.before) == SHOWN_ALWAYS || shown_of(shown.after) == SHOWN_ALWAYS) return;
     if (shown_others(work)) diff_say(work, "What stands under the condition of ~p changed.", &(diff_said){0});
 }

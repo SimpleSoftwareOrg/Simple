@@ -87,8 +87,14 @@ void diff_say(diff_work *work, const char *form, const diff_said *said) {
     line->name_bytes = name.len & UINT16_MAX;
 }
 
+void *diff_take(diff_work *work, size_t bytes, size_t align) {
+    void *room = core_arena_alloc(work->arena, bytes, align);
+    work->full = work->full || room == NULL;
+    return room;
+}
+
 bool diff_room(diff_work *work, core_buf_t *out) {
-    char *room = core_arena_alloc(work->arena, WORDS_ROOM, 1);
+    char *room = diff_take(work, WORDS_ROOM, 1);
     return room != NULL && core_buf_init(out, room, WORDS_ROOM);
 }
 

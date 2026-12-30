@@ -67,8 +67,8 @@ static void t_the_other_words_in_a_button_weigh_too(ctest_t *test) {
 
 static void t_the_words_of_a_button_on_a_phone(ctest_t *test) {
     static const screendiff_kit_whole phone = {
-        .head = "{'document':[{'id':'one','child':'a','action':{'event':{'name':'_back'}}},{'id':'a','text':'Go back'}],'narrow':[{'id':'row',"
-                "'children':['one']}",
+        .head = "{'document':[{'id':'root','children':['one']},{'id':'one','child':'a','action':{'event':{'name':'_back'}}},{'id':'a','text':'Go back'}],"
+                "'narrow':[{'id':'root','children':['one']}",
         .tail = "]}"};
     CHECK_EQ_STR(test, screendiff_kit_member(&phone, "", ",{'id':'a','text':'Away'}"),
                  "\n- On a phone: The button \"Go back\" is called \"Away\" now. It still goes back.");

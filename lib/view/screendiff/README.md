@@ -8,7 +8,7 @@ out from the documents alone; what somebody wrote about a change plays no part.
 | `screendiff_read(&ask, scratch, &found)` | true when both are read; `found` holds the lines. An empty `before` is a new page or block |
 | `screendiff_shown(&found)` | how many lines are held, at most `SCREENDIFF_LINES`; `found.count` counts all |
 | `screendiff_words(&found, index)` | one sentence |
-| `screendiff_more(&found, shown, &out)` | "And 4 more changes.", and whether a weighty one is among them. Nothing when all are shown |
+| `screendiff_more(&found, shown, &out)` | "And 4 more changes, 1 of them in what its buttons do, ...": how many are left out and how many of these weigh. Nothing when all are shown |
 | `screendiff_tell(&found, &out)` | the whole list, with the small name of a block in parentheses behind its line |
 
 `ask.title` gives the title of a page, a block, a setting or a deed by its small name. Where it knows none, the small name stands in
@@ -22,9 +22,11 @@ and from the deeds of the program.
 - The order of keys, spaces and a value that is left out where it is empty or false are no difference.
 - `found.weighty` lines come first: who may see it, where it opens and leads, which block is taken off a page, what a button is called,
   does and sends, under which condition something is shown or can be pressed, what is read and how lists are joined. They are never
-  hidden behind "more" without being said.
+  hidden behind "more" without being counted there. That holds for each form of a block, also the one for phones.
 - A button is told as a person sees it, its words and what it does together: "The button "A" is called "B" now. It still leads to ...".
-  It does not matter whether the words changed or another part stands in it. All words inside a button weigh.
+  It does not matter whether the words changed or another part stands in it. All words inside a button weigh, also those that
+  enter or leave it: "The words "for good" no longer stand in the button "Delete".", "Words from "how many" stand in the button "Delete" now.",
+  and for words with no plain name "Words made from the data stand in the button "Delete" now."
 - A condition belongs to its part: a part that comes with a condition, goes with one, or is put around others says so. One comparison
   of one value is told in words ("shown only when "posts" is more than 50"), for a compound one only that it is there, gone or another.
   When the parts under a condition are others, that is told too.
@@ -33,8 +35,12 @@ and from the deeds of the program.
 - Of words made from data every branch that changed is told; what has no plain words is counted.
 - Each change stays one line: `blockpage_clean` makes a space of every line end and control sign in the words of a document and leaves
   out the signs that are not seen or turn the direction of writing. A small name with such a sign is not put behind the line.
-- A phone form and a form while buttons are on are compared as a person sees them: a part that the form leaves out is the one of the
-  document. Their lines begin with "On a phone: " and "While buttons are on: ".
+- A phone form and a form while buttons are on are compared as a person sees them. A part that the form does not write itself is the one
+  of the document, and it stands there only when the form still leads to it from `root`. Which buttons and conditions stand is compared for
+  each form: "On a phone: The button "Posts" is gone (it leads to the posts).", "On a phone: The condition of "Posts" is gone: it was shown
+  only when "posts count" is more than 0." Their lines begin with "On a phone: " and "While buttons are on: ". What changes in the
+  document itself is told once, without such a beginning.
+- When the room does not suffice nothing is answered: `screendiff_read` is false, never a list with something left out.
 - A document cannot say whether a deed is asked once more: that stands with the deed, not in the document.
 - `found.entries` marks each block of the later page and `found.menu` its entry in the menu: the same, changed, moved or new.
   `found.in_menu` counts the lines that nobody sees on the page itself, only in the menu or in the list of pages.
@@ -46,5 +52,7 @@ and from the deeds of the program.
   the menu, or is new, the place beside another page is not told.
 - Of a block that is wholly new the conditions are not told, only who may see it, what it reads and what its buttons do.
 - What stands inside a button or under a condition is followed through the first 48 parts.
+- A text outside a button that a phone form leaves out or shows again is only counted as a changed part. A button that is new in the
+  document is told, but not that a phone form leaves it out.
 - A block that stands twice on a page is compared in the order in which it stands.
 - `children.path`, the list a part repeats itself for, is counted as a changed part and not named.

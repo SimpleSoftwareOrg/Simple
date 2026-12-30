@@ -66,7 +66,7 @@ bool diff_empty(const json_value_t *value) {
 bool diff_same(diff_work *work, const diff_pair *pair) {
     if (diff_empty(pair->before) && diff_empty(pair->after)) return true;
     size_t mark = core_arena_mark(work->arena);
-    same_step *steps = core_arena_alloc(work->arena, sizeof(same_step) * SAME_STEPS, _Alignof(same_step));
+    same_step *steps = diff_take(work, sizeof(same_step) * SAME_STEPS, _Alignof(same_step));
     bool same = steps != NULL && same_walk(steps, pair);
     return core_arena_reset_to(work->arena, mark) && same;
 }

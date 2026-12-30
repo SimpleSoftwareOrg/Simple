@@ -55,26 +55,51 @@ static bool parts_at(const diff_deed_place *place, size_t index, diff_pair *part
     return true;
 }
 
-static void parts_borrowed(diff_work *work, const diff_deed_place *place) {
+static void parts_borrowed(diff_work *work, const diff_deed_place *place, const diff_stands *stands) {
     diff_deed_place borrowed = *place;
     borrowed.borrowed = true;
-    if (json_len(place->list.after) + json_len(place->list.before) == 0) return;
     for (size_t index = 0; index < json_len(place->base.after); index++) {
         core_str_t name = diff_text(json_at(place->base.after, index), "id");
+        if (diff_named(place->list.after, "id", name) != NULL || diff_named(place->list.before, "id", name) != NULL) continue;
+        if (diff_stand_of(stands, name) != DIFF_STAYS) continue;
         const diff_pair part = diff_part(place, name);
-        if (diff_named(place->list.after, "id", name) == NULL && diff_named(place->list.before, "id", name) == NULL) diff_deed(work, &borrowed, &part);
+        diff_deed(work, &borrowed, &part);
     }
+}
+
+static void parts_stood(diff_work *work, const diff_deed_place *place, const diff_stands *stands) {
+    size_t own = json_len(place->list.after);
+    for (uint32_t index = 0; index < stands->after.count; index++) {
+        core_str_t name = stands->after.names[index];
+        if (index < own || diff_named(place->list.after, "id", name) == NULL) diff_deed_stood(work, place, stands, name);
+    }
+}
+
+static void parts_own(diff_work *work, const diff_deed_place *place, const diff_stands *stands) {
+    diff_pair part = {0};
+    for (size_t index = 0; index < parts_all(place); index++) {
+        if (!parts_at(place, index, &part)) continue;
+        diff_stand stand = stands == NULL ? DIFF_STAYS : diff_stand_of(stands, diff_text(part.after, "id"));
+        if (stand != DIFF_CAME && stand != DIFF_LEFT) diff_deed(work, place, &part);
+    }
+}
+
+static void parts_formed(diff_work *work, const diff_deed_place *place) {
+    diff_stands stands = {0};
+    size_t mark = core_arena_mark(work->arena);
+    if (parts_all(place) == 0 || !diff_stands_read(work, place, &stands)) return;
+    parts_stood(work, place, &stands);
+    parts_own(work, place, &stands);
+    parts_borrowed(work, place, &stands);
+    work->full = work->full || !core_arena_reset_to(work->arena, mark);
 }
 
 void diff_deeds(diff_work *work, const diff_pair *pair) {
     for (uint32_t form = 0; form < PARTS_FORMS; form++) {
         const diff_deed_place place = parts_place(pair, form);
-        diff_pair part = {0};
         work->prefix = parts_forms[form].prefix;
-        for (size_t index = 0; index < parts_all(&place); index++) {
-            if (parts_at(&place, index, &part)) diff_deed(work, &place, &part);
-        }
-        parts_borrowed(work, &place);
+        if (form == 0) parts_own(work, &place, NULL);
+        else parts_formed(work, &place);
     }
     work->prefix = "";
 }

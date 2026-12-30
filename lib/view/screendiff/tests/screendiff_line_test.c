@@ -99,7 +99,7 @@ static void t_a_block_that_is_taken_off_comes_first(ctest_t *test) {
     CHECK_EQ_U64(test, screendiff_kit_found.weighty, 1);
     CHECK_EQ_U64(test, screendiff_kit_found.entries[LINE_BLOCKS], SCREENDIFF_ADDED);
     screendiff_more(&screendiff_kit_found, 0, &out);
-    CHECK_EQ_STR(test, core_buf_cstr(&out), "And 23 more changes, also in who sees it, where it leads or what is taken off.");
+    CHECK_EQ_STR(test, core_buf_cstr(&out), "And 23 more changes, 1 of them in who sees it, where it leads or what is taken off.");
 }
 
 CTEST_SUITE("screendiff_line", {"words_of_a_document_stay_in_their_line", t_words_of_a_document_stay_in_their_line},

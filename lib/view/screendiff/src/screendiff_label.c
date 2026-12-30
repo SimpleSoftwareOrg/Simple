@@ -9,13 +9,20 @@ static void label_add(diff_tree *tree, core_str_t name) {
     tree->count++;
 }
 
-static void label_inside(diff_tree *tree, const json_value_t *part) {
+bool diff_child(const json_value_t *part, size_t index, core_str_t *name) {
     static const char *const single[] = {"child", "trigger", "content"};
+    size_t alone = sizeof single / sizeof single[0];
     const json_value_t *children = diff_get(part, "children");
-    for (uint32_t index = 0; index < sizeof single / sizeof single[0]; index++) label_add(tree, diff_text(part, single[index]));
-    label_add(tree, diff_text(children, "componentId"));
-    if (json_type(children) != JSON_ARRAY) return;
-    for (size_t index = 0; index < json_len(children); index++) label_add(tree, diff_string(json_at(children, index)));
+    if (index < alone) *name = diff_text(part, single[index]);
+    else if (index == alone) *name = diff_text(children, "componentId");
+    else if (json_type(children) != JSON_ARRAY || index - alone > json_len(children)) return false;
+    else *name = diff_string(json_at(children, index - alone - 1));
+    return true;
+}
+
+static void label_inside(diff_tree *tree, const json_value_t *part) {
+    core_str_t name = {0};
+    for (size_t index = 0; diff_child(part, index, &name); index++) label_add(tree, name);
 }
 
 static const json_value_t *label_part(const diff_tree *tree, uint32_t index) {
