@@ -183,5 +183,6 @@ __attribute__((warn_unused_result)) reqtime_kept reqtime_flush(reqtime *times);
 
 void reqtime_live(reqtime *times, timelife *life);
 void reqtime_catch_up(reqtime *times);
+__attribute__((warn_unused_result)) bool reqtime_caught_up(const reqtime *times);
 
 #endif

@@ -7,6 +7,7 @@
 #include "lib/drv/rootserve/rootserve.h"
 #include "lib/drv/rootstore/rootstore.h"
 #include "lib/drv/roottimes/roottimes.h"
+#include "lib/drv/rootwatch/rootwatch.h"
 
 static const char APPEND_FAILED[] = "appending to the event log failed; stopping so that a restart replays the log";
 
@@ -43,6 +44,7 @@ static uint32_t stop_cause(const root_memory *memory) {
     if (result != EVHOST_OK && result != EVHOST_NOT_OPEN) return result;
     code = built_in ? default_stop_cause(memory) : custom_stop_cause(memory);
     if (code == EVHOST_OK) code = failed_push(&memory->keys.gone);
+    if (code == EVHOST_OK) code = failed_push(&memory->watch.inlet);
     if (code != EVHOST_OK) return code;
     if (root_settings_stop_cause(memory) != EVHOST_OK) return root_settings_stop_cause(memory);
     return result;
@@ -104,6 +106,7 @@ int32_t root_turn_one(const root_crew *crew) {
     if (result != DRVLOOP_OK && result != DRVLOOP_LOW_SPACE) return host_failed(crew);
     space_note(crew, result);
     if (crew->memory->times.running) root_times_turn_end(crew, root_part_name(crew->memory, root_times_ran(crew->memory)));
+    if (!root_watch_turn(crew)) return host_failed(crew);
     root_ready_check(crew);
     return ROOT_GOING;
 }

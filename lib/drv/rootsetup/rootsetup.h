@@ -225,6 +225,16 @@ typedef struct root_times {
     uint8_t reserved[2];
 } root_times;
 
+typedef struct root_watch {
+    const root_watch_plan *plan;
+    drv_inlet inlet;
+    uint64_t looked_ms;
+    bool again;
+    uint8_t reserved[7];
+    unsigned char held[ROOT_WATCH_BYTES];
+    _Alignas(8) unsigned char payload[ROOT_WATCH_BYTES];
+} root_watch;
+
 struct root_memory;
 
 typedef struct root_crew {
@@ -248,6 +258,7 @@ typedef struct root_memory {
     root_vault vault;
     root_pages pages;
     root_times times;
+    root_watch watch;
     root_console console;
     root_crew crew;
     root_counter counter;

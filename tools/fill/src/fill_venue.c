@@ -7,7 +7,7 @@
 #include "systems/venue/staff/contracts/contracts.h"
 #include "systems/venue/staff/labourwatch/labourwatch.h"
 #include "systems/venue/staff/shifts/shifts.h"
-#include "tools/fill/fill.h"
+#include "tools/fill/fill_tables.h"
 
 static const fill_table tables[] = {
     {"venue", "venue.people", "person", sizeof(venue_people_people), offsetof(venue_people_people, person),

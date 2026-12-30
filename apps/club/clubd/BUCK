@@ -119,6 +119,7 @@ c_library(
         ":media_page",
         ":media_script",
         "//apps/club/app:app",
+        "//apps/club/clubd/watch:watch",
         "//apps/club/venue:venue",
         "//lib/mod/mcpserve:mcpserve",
         "//systems/front/mcp/catalog:catalog",
@@ -191,6 +192,7 @@ c_library(
         "//lib/rt/evreplay:evreplay",
         "//lib/sim/hostsim:hostsim",
     ],
+    visibility = ["//apps/club/clubd/..."],
 )
 
 c_test(name = "usage_test", srcs = ["tests/usage_test.c"], deps = [":kit"])

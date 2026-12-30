@@ -77,3 +77,7 @@ void reqtime_catch_up(reqtime *times) {
     if (read_piece(times, follow->day)) return;
     follow->day = follow->day == follow->last ? 0 : follow->day + 1;
 }
+
+bool reqtime_caught_up(const reqtime *times) {
+    return times->follow.begun && !times->follow.behind && times->follow.day == 0;
+}

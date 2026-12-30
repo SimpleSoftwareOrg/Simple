@@ -175,6 +175,29 @@ c_library(
 
 c_test(name = "hostsim_j1_test", srcs = ["tests/hostsim_j1_test.c"], deps = [":hostsim", ":hostsim_j1_kit"])
 
+c_library(
+    name = "times_kit",
+    srcs = ["tests/times_kit.c"],
+    headers = ["tests/times_kit.h"],
+    deps = [
+        "//lib/io/posix_clock:posix_clock",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+    exported_deps = [":hostsim"],
+    visibility = ["//apps/club/clubd/...", "//lib/sim/hostsim/..."],
+)
+
+c_test(
+    name = "hostsim_watch_test",
+    srcs = ["tests/hostsim_watch_test.c"],
+    deps = [
+        ":hostsim",
+        ":hostsim_j1_kit",
+        ":times_kit",
+        "//lib/mod/signin/catalog:catalog",
+    ],
+)
+
 c_test(
     name = "hostsim_times_test",
     srcs = ["tests/hostsim_times_test.c"],

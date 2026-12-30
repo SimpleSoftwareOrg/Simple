@@ -3,7 +3,7 @@
 #include "systems/house/cases/cases_media/cases_media.h"
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
 #include "systems/house/knowhow/knowhow_store/knowhow_store.h"
-#include "tools/fill/fill.h"
+#include "tools/fill/fill_tables.h"
 
 static const fill_table tables[] = {
     {"house", "knowhow.book", "articles", sizeof(knowhow_book), offsetof(knowhow_book, articles),
