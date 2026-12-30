@@ -84,7 +84,6 @@
 1	21	function-length	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_host.c	kit_restore	{"limit":20}
 1	21	function-length	//lib/ds/textparts:textparts	lib/ds/textparts/src/textparts.c	lead_len	{"limit":20}
 1	21	function-length	//lib/edge/access:kit	lib/edge/access/tests/edgekit_read.c	read_received	{"limit":20}
-1	22	function-length	//lib/fmt/claims:claims	lib/fmt/claims/src/claims.c	parse_i64	{"limit":20}
 1	22	function-length	//lib/fmt/hmac:hmac	lib/fmt/hmac/src/hmac.c	hmac_sha256	{"limit":20}
 1	32	function-length	//lib/fmt/httpchunk:httpchunk_test	lib/fmt/httpchunk/tests/httpchunk_test.c	t_ext_control_bytes	{"limit":30}
 1	40	function-length	//lib/fmt/jnum:jnum	lib/fmt/jnum/src/jnum.c	jnum_scan	{"limit":20}
@@ -404,13 +403,6 @@
 1	6	parameter-count	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	k_read_at	{"limit":4}
 1	5	parameter-count	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	k_replace	{"limit":4}
 1	6	parameter-count	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	o_tstart	{"limit":4}
-1	7	parameter-count	//lib/fmt/claims:claims	lib/fmt/claims/src/claims.c	claims_has_string	{"limit":4}
-1	6	parameter-count	//lib/fmt/claims:claims	lib/fmt/claims/src/claims.c	claims_i64	{"limit":4}
-1	8	parameter-count	//lib/fmt/claims:claims	lib/fmt/claims/src/claims.c	claims_string	{"limit":4}
-1	5	parameter-count	//lib/fmt/claims:claims	lib/fmt/claims/src/claims.c	storage_ok	{"limit":4}
-1	5	parameter-count	//lib/fmt/claims:claims_has_string_test	lib/fmt/claims/tests/has_string_test.c	call_with	{"limit":4}
-1	5	parameter-count	//lib/fmt/claims:claims_i64_test	lib/fmt/claims/tests/i64_test.c	call_with	{"limit":4}
-1	5	parameter-count	//lib/fmt/claims:claims_string_test	lib/fmt/claims/tests/string_test.c	call_with	{"limit":4}
 1	6	parameter-count	//lib/fmt/hmac:edge_test	lib/fmt/hmac/tests/edge_test.c	expect	{"limit":4}
 1	5	parameter-count	//lib/fmt/hmac:hmac	lib/fmt/hmac/src/hmac.c	hmac_sha256	{"limit":4}
 1	6	parameter-count	//lib/fmt/hmac:hmac	lib/fmt/hmac/src/hmac.c	hmac_sha256_verify	{"limit":4}
