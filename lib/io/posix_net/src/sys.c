@@ -66,10 +66,14 @@ static size_t store_list(struct addrinfo *list, pnet_addr_t *out, size_t cap) {
     return count;
 }
 
+static int family_for(const char *host) {
+    return pnet_look_up_is_short() && strchr(host, ':') == NULL ? AF_INET : AF_UNSPEC;
+}
+
 static int64_t s_resolve(void *ctx, const char *host, pnet_addr_t *out, size_t cap, size_t *n) {
     (void)ctx;
     struct addrinfo *list = NULL;
-    int64_t rc = look_up(AF_UNSPEC, host, &list);
+    int64_t rc = look_up(family_for(host), host, &list);
     if (rc != 0) {
         return rc;
     }

@@ -124,6 +124,7 @@ static bool find_addrs(const pnet_t *p, const char *name, pnet_addr_t *addrs, si
     } else {
         say(p, PNET_LOOKING, NULL);
         found = p->sys->resolve(p->sys_ctx, name, addrs, PNET_ADDR_MAX, n) >= 0 && *n > 0u;
+        pnet_look_up_most(UINT64_MAX);
     }
     say(p, PNET_FOUND, NULL);
     return found;

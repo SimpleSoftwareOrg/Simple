@@ -56,12 +56,12 @@ A start whose application cannot start, or cannot read the file, may be given an
 credentials are the reason, and not when somebody else wrote behind the place.
 
 **Sign-in keys.** A program forgets its keys at a start and fetches them anew, and until then every request is refused. An exchange is such a start, so the
-answer has to be there before: `rootswap_signin.c` asks the sign-in service for the issuer of the new application while the running one serves, and checks the answer.
-Without a good one there is no exchange: a line says so once, it is asked again after 1 minute and after 5, and then the order is refused. The question is one
-call of at most 1 s, and for that time the running program stands still, therefore no more than three. In the hold no call goes outside. The new application sends
-its key request as at any start, and that one request is answered from what was fetched, when it is the same and not too old (`https_transport.at_hand`). The same
-holds for the old one on the way back: it waits for its keys for at most 1 s and then serves, with a line if it has none. An application without a sign-in service
-of its own waits for nothing.
+answer has to be there before: `rootswap_signin.c` asks the sign-in service for the issuer of the new application while the running one serves, and checks the
+answer. Without a good one there is no exchange: a line says so once, it is asked again after 1 minute and after 5, and then the order is refused. The question
+is one call of at most 1 s (the name look-up in it asks for IPv4 only and takes at most 1 s for each name server), and for that time the running program stands
+still, therefore no more than three. In the hold no call goes outside. The new application sends its key request as at any start, and that one request is
+answered from what was fetched, when it is the same and not too old (`https_transport.at_hand`). The same holds for the old one on the way back: it waits for
+its keys for at most 1 s and then serves, with a line if it has none. An application without a sign-in service of its own waits for nothing.
 
 **What the way back costs.** The old one folds the whole event file while everybody waits. That happens only when the new one failed after the hold began.
 

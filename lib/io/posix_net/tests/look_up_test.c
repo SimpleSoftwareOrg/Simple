@@ -11,7 +11,7 @@
 #include "lib/io/posix_net/posix_net.h"
 #include "lib/io/posix_net/src/look_up.h"
 
-enum { ONE_SECOND_MS = 1000, SOON_MS = 2500, LONG_MS = 60000 };
+enum { ONE_SECOND_MS = 1000, SOON_MS = 2500, LONG_MS = PNET_SHORT_MS };
 
 static uint64_t now(void) { return pnet_sys_libc.now_ms(NULL); }
 
@@ -45,6 +45,29 @@ static void t_a_silent_name_server_holds_a_connect_for_its_time_only(ctest_t *te
     CHECK_EQ_I64(test, close(server), 0);
 }
 
+static void t_a_search_line_does_not_make_it_longer(ctest_t *test) {
+    static pnet_t connection;
+    static char domain[] = "one.example";
+    const int server = silent_server();
+    const uint64_t begun = now();
+    _res.dnsrch[0] = domain;
+    _res.dnsrch[1] = NULL;
+    _res.retrans = 1;
+    _res.retry = 1;
+    CHECK(test, server >= 0 && pnet_init_real(&connection));
+    CHECK(test, pnet_connect(&connection, core_str_from_cstr("nobody.example"), 1, begun + ONE_SECOND_MS) != PNET_OK);
+    CHECK(test, now() - begun < SOON_MS - ONE_SECOND_MS / 2);
+    CHECK_EQ_I64(test, close(server), 0);
+}
+
+static void t_an_ipv6_literal_is_no_name(ctest_t *test) {
+    pnet_addr_t found[1];
+    size_t count = 0;
+    pnet_look_up_most(ONE_SECOND_MS);
+    CHECK(test, pnet_sys_libc.resolve(NULL, "::1", found, 1, &count) == 0 && count == 1 && found[0].family == PNET_V6);
+    pnet_look_up_most(UINT64_MAX);
+}
+
 static void t_a_look_up_with_time_keeps_the_times_of_the_system(ctest_t *test) {
     pnet_look_up_times before;
     CHECK_EQ_I64(test, res_init(), 0);
@@ -56,10 +79,12 @@ static void t_a_look_up_with_time_keeps_the_times_of_the_system(ctest_t *test) {
     pnet_look_up_ends(&before);
     pnet_look_up_most(ONE_SECOND_MS);
     pnet_look_up_begins(&before);
-    CHECK(test, _res.retrans == 1 && _res.retry == 1);
+    CHECK(test, _res.retrans == 1 && _res.retry == 1 && (_res.options & (RES_DNSRCH | RES_DEFNAMES)) == 0);
     pnet_look_up_ends(&before);
     CHECK(test, _res.retrans == seconds && _res.retry == rounds);
 }
 
-CTEST_SUITE("look_up", {"a_silent_name_server_holds_a_connect_for_its_time_only", t_a_silent_name_server_holds_a_connect_for_its_time_only},
+CTEST_SUITE("look_up", {"a_search_line_does_not_make_it_longer", t_a_search_line_does_not_make_it_longer},
+            {"an_ipv6_literal_is_no_name", t_an_ipv6_literal_is_no_name},
+            {"a_silent_name_server_holds_a_connect_for_its_time_only", t_a_silent_name_server_holds_a_connect_for_its_time_only},
             {"a_look_up_with_time_keeps_the_times_of_the_system", t_a_look_up_with_time_keeps_the_times_of_the_system})
