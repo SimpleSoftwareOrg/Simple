@@ -49,6 +49,7 @@ typedef struct walk_world {
     bool port_taken;
     bool is_counted;
     bool was_left;
+    bool nobody_started;
     walk_process process;
     const char *fault;
 } walk_world;

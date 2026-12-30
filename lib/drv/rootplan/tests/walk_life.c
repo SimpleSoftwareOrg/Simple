@@ -156,6 +156,7 @@ static void keep(walk_world *world) {
 }
 
 static void has_served(walk_world *world) {
+    world->nobody_started = false;
     if (world->last != world->serves) world->apps[world->serves].ends = world->order_ends[world->plan.answer.number];
     walk_now_last(world, world->serves);
 }

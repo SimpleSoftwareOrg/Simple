@@ -34,10 +34,10 @@ static bool was_a_try(const walk_world *world) {
 
 void walk_dies(walk_world *world, walk_process how) {
     world->process = how;
-    if (how == WALK_ENDED_WELL) return;
-    if (how == WALK_ENDED_BADLY && was_a_try(world)) count_end(&world->order_ends[world->plan.answer.number]);
-    if (world->last == WALK_NOBODY) return;
-    if (how == WALK_STAYS_DOWN || world->trying != WALK_NOBODY || world->serves == world->last) count_end(&world->apps[world->last].ends);
+    if (how == WALK_STAYS_DOWN) world->nobody_started = true;
+    if (how != WALK_ENDED_BADLY) return;
+    if (was_a_try(world)) count_end(&world->order_ends[world->plan.answer.number]);
+    if (world->last != WALK_NOBODY && (world->trying != WALK_NOBODY || world->serves == world->last)) count_end(&world->apps[world->last].ends);
 }
 
 bool walk_cannot_start(const walk_world *world, uint8_t app) {
@@ -46,7 +46,7 @@ bool walk_cannot_start(const walk_world *world, uint8_t app) {
 
 static bool may_be_given_up(const walk_world *world) {
     const uint8_t last = world->last;
-    if (last == WALK_NOBODY || walk_cannot_start(world, last)) return true;
+    if (last == WALK_NOBODY || world->nobody_started || walk_cannot_start(world, last)) return true;
     return world->before != WALK_NOBODY && world->apps[last].ends >= ROOTPLAN_TRIES;
 }
 
