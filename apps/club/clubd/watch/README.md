@@ -5,8 +5,9 @@ The plan of `lib/drv/rootwatch` for the club. Once a minute it turns the sums of
 
 - `clubd_watch_figures`: the hours, days and the last start of `lib/io/reqtime/sums`. A figure that is not known is
   marked so (`known`), it is not zero, and when the clock is more than a minute behind
-  the last row of the sums, none is known. The growth of a day is the difference between the largest size of the event file on that day and on
-  the day before.
+  the last row of the sums, none is known. The growth of a day (`timesums_grown`) is the
+  difference between the last size of the event file on that day and on the day before, for 24 hours when more time lies between them. The sizes
+  are written once an hour. Offline is not known after an end without a stop.
 - `clubd_watch_piece`: once an hour the fixed tables of `tools/fill` are counted again, at most `CLUBD_WATCH_PIECE_BYTES` in a turn and one
   table at least, so that no turn is held up. The names are `state table`; they are the subject of an alarm about room. Tables whose
   names begin alike up to a dot (`menu.tools`, `menu.actions`) fill for one cause and are one subject, `state menu`, with the fullest of them.

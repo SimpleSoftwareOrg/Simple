@@ -63,6 +63,12 @@ bool times_kit_ready(hostsim *sim) {
     return true;
 }
 
+bool times_kit_unreadable(const char *name) {
+    const int folder = open(folder_path, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    const bool made = folder >= 0 && symlinkat(name, folder, name) == 0;
+    return folder >= 0 && close(folder) == 0 && made;
+}
+
 bool times_kit_end(void) {
     uint32_t count = 0;
     bool more = false;

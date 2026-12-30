@@ -1,0 +1,7 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "front_watch",
+    headers = ["front_needs_watch.h"],
+    visibility = ["PUBLIC"],
+)
