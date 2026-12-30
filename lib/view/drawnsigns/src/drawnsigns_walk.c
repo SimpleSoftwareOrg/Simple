@@ -11,7 +11,8 @@ enum {
     DRAWNSIGNS_KEYCAP_MARK = 0x20E3,
     DRAWNSIGNS_FLAG_BASE = 0x1F3F4,
     DRAWNSIGNS_MAX_BYTES = DRAWNSIGNS_SEQUENCE_MAX * UTF8_MAX_LENGTH,
-    DRAWNSIGNS_COPY_PAD = 8
+    DRAWNSIGNS_COPY_PAD = 8,
+    DRAWNSIGNS_JOINER_AND_JOINED = 2
 };
 
 typedef struct drawnsigns_cluster {
@@ -173,7 +174,7 @@ static bool drawnsigns_take_join(const drawnsigns_walk *walk, drawnsigns_code ne
     drawnsigns_code joined = drawnsigns_decode_point(walk->text, cluster->end + next.bytes);
     if (joined.bytes == 0) return false;
     cluster->end += next.bytes + joined.bytes;
-    if (cluster->points <= DRAWNSIGNS_SEQUENCE_MAX) cluster->points += 2;
+    if (cluster->points <= DRAWNSIGNS_SEQUENCE_MAX) cluster->points += DRAWNSIGNS_JOINER_AND_JOINED;
     cluster->browser = cluster->browser && drawnsigns_in_bundle(walk->bundle, joined.point);
     cluster->has_mod = false;
     cluster->has_join = true;

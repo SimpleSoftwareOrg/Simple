@@ -62,9 +62,10 @@ static bool parts_hides(const json_value_t *part, const json_value_t *given) {
 
 static void parts_label(const screendoc_spot *spot, const json_value_t *given) {
     static const char *const keys[] = {"label", "description"};
+    enum { KEYS = sizeof keys / sizeof *keys };
     if (parts_hides(spot->part->value, given)) return;
-    if (!screendoc_only(spot->judge, spot->where, given, screendoc_names_text(keys, 2))) return;
-    for (uint32_t index = 0; index < 2; index++) {
+    if (!screendoc_only(spot->judge, spot->where, given, screendoc_names_text(keys, KEYS))) return;
+    for (uint32_t index = 0; index < KEYS; index++) {
         const json_value_t *words = screendoc_get(given, keys[index]);
         if (words != NULL) screendoc_words(spot, words);
     }
@@ -96,7 +97,8 @@ static void parts_one(screendoc_spot *spot, const screendoc_kind *kind, core_str
 
 static void parts_settings(screendoc_spot *spot, const screendoc_kind *kind) {
     static const char *const frame[] = {"id", "component", "@catalogId", "juiVerbatim"};
-    screendoc_names framed = screendoc_names_text(frame, screendoc_is(spot->part->value, "Text") ? 4 : 3);
+    enum { FRAME_OF_TEXT = sizeof frame / sizeof *frame, FRAME_OF_OTHERS = FRAME_OF_TEXT - 1 };
+    screendoc_names framed = screendoc_names_text(frame, screendoc_is(spot->part->value, "Text") ? FRAME_OF_TEXT : FRAME_OF_OTHERS);
     const json_value_t *value = spot->part->value;
     for (size_t index = 0; index < json_len(value); index++) {
         core_str_t name = json_key_at(value, index);

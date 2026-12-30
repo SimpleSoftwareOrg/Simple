@@ -1,22 +1,19 @@
+#include "lib/base/core/bytes.h"
 #include "lib/view/declare/src/declare_internal.h"
-
-static uint16_t declare_get_u16(const unsigned char *wire) {
-    return (wire[0] | (wire[1] << 8)) & UINT16_MAX;
-}
 
 static bool declare_read_lengths(const unsigned char *wire, uint32_t bytes, const declare_kind *kind,
                                  declare_view *view) {
     uint64_t total = DECLARE_HEADER_BYTES;
     uint64_t place = DECLARE_HEADER_BYTES;
     for (uint8_t index = 0; index < DECLARE_TEXTS; index++) {
-        uint16_t length = declare_get_u16(wire + index * DECLARE_LENGTH_BYTES);
+        uint16_t length = core_load_le16(wire + index * DECLARE_LENGTH_BYTES);
         uint16_t cap = index < kind->text_count ? kind->caps[index] : 0;
         if (length > cap) return false;
         total += length;
     }
     if (total != bytes) return false;
     for (uint8_t index = 0; index < kind->text_count; index++) {
-        size_t length = declare_get_u16(wire + index * DECLARE_LENGTH_BYTES);
+        size_t length = core_load_le16(wire + index * DECLARE_LENGTH_BYTES);
         view->texts[index] = (core_str_t){length == 0 ? NULL : (const char *)wire + place, length};
         place += length;
     }
@@ -24,7 +21,7 @@ static bool declare_read_lengths(const unsigned char *wire, uint32_t bytes, cons
 }
 
 static void declare_read_fields(const unsigned char *wire, declare_view *view) {
-    view->order = declare_get_u16(wire + DECLARE_ORDER_AT);
+    view->order = core_load_le16(wire + DECLARE_ORDER_AT);
     view->annotations = wire[DECLARE_ANNOTATIONS_AT];
     view->has_directory = wire[DECLARE_DIRECTORY_AT];
     view->verbs = wire[DECLARE_VERBS_AT];

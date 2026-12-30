@@ -6,12 +6,12 @@
 
 static ev_head head_from(const unsigned char *bytes) {
     ev_head head;
-    uint64_t time_bits = core_load_le64(bytes + 24);
+    uint64_t time_bits = core_load_le64(bytes + RAWFILE_HEAD_TIME_AT);
     head.len = core_load_le32(bytes);
-    head.kind = core_load_le16(bytes + 4);
-    head.reserved = core_load_le16(bytes + 6);
-    head.seq = core_load_le64(bytes + 8);
-    head.cause = core_load_le64(bytes + 16);
+    head.kind = core_load_le16(bytes + RAWFILE_HEAD_KIND_AT);
+    head.reserved = core_load_le16(bytes + RAWFILE_HEAD_RESERVED_AT);
+    head.seq = core_load_le64(bytes + RAWFILE_HEAD_SEQ_AT);
+    head.cause = core_load_le64(bytes + RAWFILE_HEAD_CAUSE_AT);
     memcpy(&head.time_us, &time_bits, sizeof head.time_us);
     return head;
 }

@@ -29,20 +29,22 @@ static secrets_rules secrets_known_rules(const secrets *store) {
     return (secrets_rules){.rule = store->apart, .count = store->apart_count};
 }
 
-static uint32_t secrets_rank(const keybook_rule *rule) {
+typedef enum secrets_order { RANK_NONE, RANK_STAFF, RANK_TEST, RANK_LIVE } secrets_order;
+
+static secrets_order secrets_rank(const keybook_rule *rule) {
     if (rule->account == KEYBOOK_ACCOUNT_LIVE) {
-        return 3;
+        return RANK_LIVE;
     }
     if (rule->account == KEYBOOK_ACCOUNT_TEST) {
-        return 2;
+        return RANK_TEST;
     }
-    return rule->account == KEYBOOK_ACCOUNT_STAFF ? 1 : 0;
+    return rule->account == KEYBOOK_ACCOUNT_STAFF ? RANK_STAFF : RANK_NONE;
 }
 
 typedef struct secrets_claim {
     const keybook_rule *rule;
     core_str_t bot;
-    uint32_t above;
+    secrets_order above;
 } secrets_claim;
 
 static bool secrets_comes_first(const secrets_claim *claim, const keybook_rule *other) {
@@ -61,7 +63,7 @@ static bool secrets_meets(const secrets *store, const keybook *book, const secre
 }
 
 bool secrets_twin(const secrets *store, const keybook *book, const keybook_rule *rule) {
-    const secrets_claim claim = {.rule = rule, .bot = secrets_bot(store, book, rule), .above = 0};
+    const secrets_claim claim = {.rule = rule, .bot = secrets_bot(store, book, rule), .above = RANK_NONE};
     return secrets_meets(store, book, &claim);
 }
 

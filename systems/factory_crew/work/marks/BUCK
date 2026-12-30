@@ -15,6 +15,7 @@ c_library(
         "src/marks_glue.h",
     ],
     deps = [
+        "//lib/base/core:core",
         "//lib/rt/evcontract:evcontract",
     ],
     exported_deps = [

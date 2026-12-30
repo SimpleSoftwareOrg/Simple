@@ -1,11 +1,15 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "lib/io/gitrun/gitrun.h"
 
 static gitrun try_git;
 static char try_output[GITRUN_OUTPUT_BYTES];
 static char try_message[GITRUN_MESSAGE_BYTES + 2];
+
+enum { WRONG_CALL = 2 };
+enum { PROGRAM_AT = 1, HOME_AT, ACTION_AT, VALUES_AT };
 
 static void load_id(gitrun_id *out_id, const char *text) {
     size_t length = strlen(text);
@@ -28,11 +32,11 @@ static bool parse_seconds(const char *text, uint64_t *seconds_out) {
             return false;
         }
         uint64_t digit = byte - '0';
-        if (value > (UINT64_MAX - digit) / 10u) {
+        if (value > (UINT64_MAX - digit) / CORE_DECIMAL_BASE) {
             *seconds_out = UINT64_MAX;
             return true;
         }
-        value = value * 10u + digit;
+        value = value * CORE_DECIMAL_BASE + digit;
     }
     *seconds_out = value;
     return true;
@@ -62,12 +66,13 @@ static void print_result(gitrun_result result) {
 }
 
 static int run_tree(int argc, char **argv) {
+    enum { INPUT_AT = VALUES_AT, WORDS };
     gitrun_id input_id;
     gitrun_id tree_id;
-    if (argc != 5) {
-        return 2;
+    if (argc != WORDS) {
+        return WRONG_CALL;
     }
-    load_id(&input_id, argv[4]);
+    load_id(&input_id, argv[INPUT_AT]);
     gitrun_result result = gitrun_tree_of(&try_git, &input_id, &tree_id);
     print_result(result);
     if (result == GITRUN_OK) {
@@ -77,11 +82,12 @@ static int run_tree(int argc, char **argv) {
 }
 
 static int run_name(int argc, char **argv) {
+    enum { NAME_AT = VALUES_AT, WORDS };
     gitrun_id out_id;
-    if (argc != 5) {
-        return 2;
+    if (argc != WORDS) {
+        return WRONG_CALL;
     }
-    gitrun_result result = gitrun_id_of(&try_git, core_str_from_cstr(argv[4]), &out_id);
+    gitrun_result result = gitrun_id_of(&try_git, core_str_from_cstr(argv[NAME_AT]), &out_id);
     print_result(result);
     if (result == GITRUN_OK) {
         (void)printf("%s\n", out_id.hex);
@@ -90,14 +96,15 @@ static int run_name(int argc, char **argv) {
 }
 
 static int run_before(int argc, char **argv) {
+    enum { OLDER_AT = VALUES_AT, NEWER_AT, WORDS };
     gitrun_id older;
     gitrun_id newer;
     bool before = false;
-    if (argc != 6) {
-        return 2;
+    if (argc != WORDS) {
+        return WRONG_CALL;
     }
-    load_id(&older, argv[4]);
-    load_id(&newer, argv[5]);
+    load_id(&older, argv[OLDER_AT]);
+    load_id(&newer, argv[NEWER_AT]);
     gitrun_result result = gitrun_is_before(&try_git, &older, &newer, &before);
     print_result(result);
     if (result == GITRUN_OK) {
@@ -120,30 +127,32 @@ static void print_joined(gitrun_result result, gitrun_joined *joined) {
 }
 
 static int run_join(int argc, char **argv) {
+    enum { OURS_AT = VALUES_AT, THEIRS_AT, ANCESTOR_AT, WORDS };
     gitrun_id ours;
     gitrun_id theirs;
     gitrun_id ancestor;
     gitrun_joined joined;
-    if (argc != 6 && argc != 7) {
-        return 2;
+    if (argc != ANCESTOR_AT && argc != WORDS) {
+        return WRONG_CALL;
     }
-    load_id(&ours, argv[4]);
-    load_id(&theirs, argv[5]);
-    if (argc == 7) {
-        load_id(&ancestor, argv[6]);
+    load_id(&ours, argv[OURS_AT]);
+    load_id(&theirs, argv[THEIRS_AT]);
+    if (argc == WORDS) {
+        load_id(&ancestor, argv[ANCESTOR_AT]);
     }
-    gitrun_join_order order = {.ours = &ours, .theirs = &theirs, .ancestor = argc == 7 ? &ancestor : NULL};
+    gitrun_join_order order = {.ours = &ours, .theirs = &theirs, .ancestor = argc == WORDS ? &ancestor : NULL};
     print_joined(gitrun_join(&try_git, &order, &joined), &joined);
     return 0;
 }
 
 static int run_lay(int argc, char **argv) {
+    enum { TREE_AT = VALUES_AT, FOLDER_AT, WORDS };
     gitrun_id tree_id;
-    if (argc != 6) {
-        return 2;
+    if (argc != WORDS) {
+        return WRONG_CALL;
     }
-    load_id(&tree_id, argv[4]);
-    print_result(gitrun_lay(&try_git, &tree_id, argv[5]));
+    load_id(&tree_id, argv[TREE_AT]);
+    print_result(gitrun_lay(&try_git, &tree_id, argv[FOLDER_AT]));
     return 0;
 }
 
@@ -160,38 +169,40 @@ static void print_id_result(gitrun_result result, const gitrun_id *out_id) {
 }
 
 static int run_commit(int argc, char **argv) {
+    enum { TREE_AT = VALUES_AT, PARENT_AT, PERSON_AT, ADDRESS_AT, SECONDS_AT, WORDS };
     gitrun_id tree_id;
     gitrun_id parent_id;
     gitrun_id out_id;
     uint64_t seconds = 0u;
-    if (argc != 9 || !parse_seconds(argv[8], &seconds)) {
-        return 2;
+    if (argc != WORDS || !parse_seconds(argv[SECONDS_AT], &seconds)) {
+        return WRONG_CALL;
     }
-    load_id(&tree_id, argv[4]);
-    load_id(&parent_id, argv[5]);
+    load_id(&tree_id, argv[TREE_AT]);
+    load_id(&parent_id, argv[PARENT_AT]);
     gitrun_commit_order order = {
-        &tree_id, &parent_id, core_str_from_cstr(argv[6]),
-        core_str_from_cstr(argv[7]), seconds, read_stdin_message(),
+        &tree_id, &parent_id, core_str_from_cstr(argv[PERSON_AT]),
+        core_str_from_cstr(argv[ADDRESS_AT]), seconds, read_stdin_message(),
     };
     print_id_result(gitrun_commit(&try_git, &order, &out_id), &out_id);
     return 0;
 }
 
 static int run_move(int argc, char **argv) {
+    enum { NAME_AT = VALUES_AT, FROM_AT, INTO_AT, WORDS };
     gitrun_id from_id;
     gitrun_id into_id;
-    if (argc != 7) {
-        return 2;
+    if (argc != WORDS) {
+        return WRONG_CALL;
     }
-    load_id(&from_id, argv[5]);
-    load_id(&into_id, argv[6]);
-    gitrun_move_order order = {.name = core_str_from_cstr(argv[4]), .from = &from_id, .into = &into_id};
+    load_id(&from_id, argv[FROM_AT]);
+    load_id(&into_id, argv[INTO_AT]);
+    gitrun_move_order order = {.name = core_str_from_cstr(argv[NAME_AT]), .from = &from_id, .into = &into_id};
     print_result(gitrun_move(&try_git, &order));
     return 0;
 }
 
 static int dispatch(int argc, char **argv) {
-    const char *what = argv[3];
+    const char *what = argv[ACTION_AT];
     if (strcmp(what, "tree") == 0) return run_tree(argc, argv);
     if (strcmp(what, "name") == 0) return run_name(argc, argv);
     if (strcmp(what, "before") == 0) return run_before(argc, argv);
@@ -199,20 +210,20 @@ static int dispatch(int argc, char **argv) {
     if (strcmp(what, "lay") == 0) return run_lay(argc, argv);
     if (strcmp(what, "commit") == 0) return run_commit(argc, argv);
     if (strcmp(what, "move") == 0) return run_move(argc, argv);
-    return 2;
+    return WRONG_CALL;
 }
 
 int main(int argc, char **argv) {
-    if (argc < 4) {
-        return 2;
+    if (argc < VALUES_AT) {
+        return WRONG_CALL;
     }
     gitrun_setup setup = {
-        .program = argv[1], .home = argv[2],
+        .program = argv[PROGRAM_AT], .home = argv[HOME_AT],
         .output = try_output, .output_bytes = sizeof try_output,
         .time_ms = GITRUN_TIME_MS,
     };
     if (!gitrun_open(&try_git, &setup)) {
-        return 2;
+        return WRONG_CALL;
     }
     return dispatch(argc, argv);
 }

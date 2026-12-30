@@ -1,9 +1,10 @@
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/view/blockpage/src/blockpage_internal.h"
 
-enum { SEND_HALF = 4, SEND_LOW = 15 };
+_Static_assert(BLOCKPAGE_STAMP % CORE_HEX_SIGNS_OF_BYTE == 0, "a stamp is whole bytes");
 
 static core_str_t send_text(const char *bytes) {
     return core_str_from_cstr(bytes);
@@ -18,14 +19,10 @@ static bool send_parts(blockpage_work *work) {
 }
 
 static bool send_stamp(blockpage *build) {
-    static const char letters[] = "0123456789abcdef";
     uint8_t sum[SHA256_BYTES];
     core_str_t parts = core_buf_str(&build->parts);
     if (!sha256_of(parts.ptr, parts.len, sum)) return false;
-    for (size_t index = 0; index < BLOCKPAGE_STAMP; index++) {
-        uint8_t both = sum[index / 2];
-        build->stamp[index] = letters[index % 2 == 0 ? both >> SEND_HALF : both & SEND_LOW];
-    }
+    core_hex_write(build->stamp, sum, BLOCKPAGE_STAMP / CORE_HEX_SIGNS_OF_BYTE);
     return true;
 }
 

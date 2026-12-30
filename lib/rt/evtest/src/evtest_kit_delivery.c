@@ -5,6 +5,8 @@
 
 #include "lib/rt/evtest/src/evtest_kit_internal.h"
 
+enum { NEXT_SEQ_AFTER_FIRST_INPUT = 2 };
+
 static uint32_t payload_crc(const evtest_event *event) {
     static const unsigned char none[EV_ALIGN] = {0};
     return rawfile_crc32c(event->len == 0 ? none : event->payload, event->len);
@@ -32,7 +34,7 @@ static bool given_back(const evtest_kit *kit, const evtest_event *event) {
 
 static bool input_seq(const evtest *bench, uint64_t *seq) {
     rawfile_record first;
-    if (bench->next_seq < (uint64_t)bench->outputs + 2u) return false;
+    if (bench->next_seq < (uint64_t)bench->outputs + NEXT_SEQ_AFTER_FIRST_INPUT) return false;
     *seq = bench->next_seq - 1u - bench->outputs;
     if (bench->outputs == 0) return true;
     return evtest_record_at(bench, 0, &first) && first.head.cause == *seq && first.head.seq == *seq + 1u;

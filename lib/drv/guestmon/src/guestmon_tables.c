@@ -1,5 +1,8 @@
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
+#include "lib/base/core/hex.h"
+#include "lib/base/core/parse.h"
 #include "lib/drv/guestmon/src/guestmon_internal.h"
 
 static const char *const guestmon_key_table[GUESTMON_KEY_CODE_MAX] = {
@@ -17,7 +20,15 @@ static const uint32_t guestmon_backoff_table[GUESTMON_BACKOFF_STEPS] = {
     250u, 500u, 1000u, 2000u, 4000u, 8000u, 16000u, 30000u,
 };
 
-static const char guestmon_hex_digits[] = "0123456789abcdef";
+static const char guestmon_shot_ending[] = ".png";
+
+enum {
+    SHOT_DIGITS = sizeof(uint64_t) * CORE_HEX_SIGNS_OF_BYTE,
+    SHOT_ENDING_AT = GUESTMON_SHOT_PREFIX_BYTES + SHOT_DIGITS,
+    SHOT_ENDING_BYTES = sizeof guestmon_shot_ending - 1
+};
+
+_Static_assert(SHOT_ENDING_AT + SHOT_ENDING_BYTES == GUESTMON_SHOT_NAME_BYTES, "a shot is named by its number");
 
 const char *guestmon_key_qcode(uint16_t key_code) {
     if (key_code == 0u || key_code > GUESTMON_KEY_CODE_MAX) {
@@ -114,7 +125,7 @@ bool guestmon_valid_socket_path(core_str_t path) {
 }
 
 static bool guestmon_dir_byte_ok(unsigned char byte) {
-    return byte >= 0x20u && byte != 0x7fu && byte != '"' && byte != '\\';
+    return !core_ascii_control(byte) && byte != '"' && byte != '\\';
 }
 
 bool guestmon_valid_shots_dir(core_str_t dir) {
@@ -133,13 +144,11 @@ bool guestmon_valid_shots_dir(core_str_t dir) {
 }
 
 void guestmon_format_shot_name(uint64_t counter, char *out_name) {
-    memcpy(out_name, "shot-", 5u);
-    for (size_t idx = 0u; idx < 16u; idx++) {
-        uint64_t shift = (15u - idx) * 4u;
-        out_name[5u + idx] = guestmon_hex_digits[(counter >> shift) & 0xfu];
-    }
-    memcpy(out_name + 21u, ".png", 4u);
-    out_name[25u] = '\0';
+    unsigned char number[sizeof counter];
+    core_store_be64(number, counter);
+    memcpy(out_name, "shot-", GUESTMON_SHOT_PREFIX_BYTES);
+    core_hex_write(out_name + GUESTMON_SHOT_PREFIX_BYTES, number, sizeof number);
+    memcpy(out_name + SHOT_ENDING_AT, guestmon_shot_ending, sizeof guestmon_shot_ending);
 }
 
 static bool guestmon_is_lower_hex(unsigned char byte) {
@@ -147,13 +156,13 @@ static bool guestmon_is_lower_hex(unsigned char byte) {
 }
 
 bool guestmon_is_shot_name(const char *name, size_t len) {
-    if (len != GUESTMON_SHOT_NAME_BYTES || memcmp(name, "shot-", 5u) != 0) {
+    if (len != GUESTMON_SHOT_NAME_BYTES || memcmp(name, "shot-", GUESTMON_SHOT_PREFIX_BYTES) != 0) {
         return false;
     }
-    if (memcmp(name + 21u, ".png", 4u) != 0) {
+    if (memcmp(name + SHOT_ENDING_AT, guestmon_shot_ending, SHOT_ENDING_BYTES) != 0) {
         return false;
     }
-    for (size_t idx = 5u; idx < 21u; idx++) {
+    for (size_t idx = GUESTMON_SHOT_PREFIX_BYTES; idx < SHOT_ENDING_AT; idx++) {
         if (!guestmon_is_lower_hex((unsigned char)name[idx])) {
             return false;
         }

@@ -10,7 +10,7 @@ static uint32_t put_begun_group(unsigned char *into, uint64_t value) {
     ev_bytes begun;
     uint32_t record_bytes;
     memset(body, 0, sizeof body);
-    core_store_le16(body + 2, RAWFILE_IMPORT_BEGUN);
+    core_store_le16(body + RAWFILE_BEGUN_STATE_AT, RAWFILE_IMPORT_BEGUN);
     begun.bytes = body;
     begun.len = sizeof body;
     begun.reserved = 0;

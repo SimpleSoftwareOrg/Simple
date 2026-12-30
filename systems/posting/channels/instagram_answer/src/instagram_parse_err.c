@@ -150,17 +150,17 @@ static bool is_not_ready_step_two(const instagram_call_record *record, const ins
     return err->has_subcode && err->subcode == INSTAGRAM_GRAPH_SUBCODE_NOT_READY;
 }
 
-static bool is_server_or_temp(uint32_t code, uint16_t http_status) {
-    if (code == INSTAGRAM_GRAPH_CODE_TEMP_1 || code == INSTAGRAM_GRAPH_CODE_TEMP_2) return true;
+static bool is_server_fault(uint16_t http_status) {
     return http_status >= INSTAGRAM_HTTP_SERVER_MIN && http_status <= INSTAGRAM_HTTP_SERVER_MAX;
 }
 
 static uint8_t classify_error_code(const instagram_call_record *record, const instagram_graph_error *err,
                                    uint16_t http_status) {
     uint32_t code = err->code;
+    if (is_server_fault(http_status)) return OUTCALL_OUTCOME_UNKNOWN;
     if (is_auth_or_perm(code)) return OUTCALL_OUTCOME_UNAUTHORIZED;
     if (is_rate_limit(err, http_status) || is_not_ready_step_two(record, err)) return OUTCALL_OUTCOME_LIMITED;
-    if (is_server_or_temp(code, http_status)) return OUTCALL_OUTCOME_UNKNOWN;
+    if (code == INSTAGRAM_GRAPH_CODE_TEMP_1 || code == INSTAGRAM_GRAPH_CODE_TEMP_2) return OUTCALL_OUTCOME_UNKNOWN;
     if (code == INSTAGRAM_GRAPH_CODE_CONTENT_100 || code == INSTAGRAM_GRAPH_CODE_CONTENT_36003) {
         return OUTCALL_OUTCOME_REFUSED;
     }

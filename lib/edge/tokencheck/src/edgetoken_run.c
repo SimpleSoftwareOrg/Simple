@@ -32,13 +32,13 @@ static edgetoken_verdict_t signature_verdict(const edgetoken_job_t *job) {
     uint8_t *signature = (uint8_t *)edgetoken_value_room(job);
     size_t len = 0;
     core_str_t signed_part = job->parts.signed_part;
-    rs256_rc_t outcome;
+    rs256_room room = {.work = job->scratch + EDGETOKEN_WORK_AT, .cap = RS256_WORK_BYTES};
+    rs256_signed given;
     if (claims_decode(job->parts.signature, signature, EDGETOKEN_SIGNATURE_MAX, &len) != CLAIMS_OK) {
         return EDGETOKEN_E_SIGNATURE;
     }
-    outcome = rs256_verify(job->key, (const uint8_t *)signed_part.ptr, signed_part.len, signature, len,
-                           job->scratch + EDGETOKEN_WORK_AT, RS256_WORK_BYTES, NULL);
-    return verdict_of_rs256(outcome);
+    given = (rs256_signed){(const uint8_t *)signed_part.ptr, signed_part.len, signature, len};
+    return verdict_of_rs256(rs256_verify(job->key, &given, &room));
 }
 
 static edgetoken_verdict_t checked(edgetoken_job_t *job) {

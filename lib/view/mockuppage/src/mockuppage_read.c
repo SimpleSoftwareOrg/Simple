@@ -1,8 +1,10 @@
 #include "lib/base/core/arena.h"
+#include "lib/base/core/narrow.h"
+#include "lib/base/core/parse.h"
 #include "lib/fmt/jdom/jdom.h"
 #include "lib/view/mockuppage/src/mockuppage_internal.h"
 
-enum { READ_LINE_MAX = 13312, READ_STRING_MAX = 4096, READ_VALUES_MAX = 8, READ_TEN = 10 };
+enum { READ_LINE_MAX = 13312, READ_STRING_MAX = 4096, READ_VALUES_MAX = 8, WHOLE_DIGITS = 4 };
 
 typedef struct read_row {
     const char *action;
@@ -41,15 +43,9 @@ static bool read_word(const json_value_t *context, const char *key, core_str_t *
 }
 
 static bool read_whole(core_str_t text, uint32_t *whole) {
-    uint32_t found = 0;
-    if (text.len == 0 || text.len > 4 || (text.len > 1 && text.ptr[0] == '0')) return false;
-    for (size_t index = 0; index < text.len; index++) {
-        unsigned char digit = (unsigned char)text.ptr[index];
-        if (digit < '0' || digit > '9') return false;
-        found = found * READ_TEN + (uint32_t)(digit - '0');
-    }
-    *whole = found;
-    return found <= MARKS_WHOLE;
+    uint64_t found = 0;
+    if (text.len == 0 || text.len > WHOLE_DIGITS || (text.len > 1 && text.ptr[0] == '0')) return false;
+    return core_parse_u64(text, &found) && found <= MARKS_WHOLE && core_narrow_u32(found, whole);
 }
 
 static bool read_place(const json_value_t *context, mockuppage_press *press) {

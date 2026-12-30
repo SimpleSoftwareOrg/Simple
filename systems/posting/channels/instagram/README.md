@@ -89,8 +89,9 @@ holds the same formats, compared at build time. An address changed by the channe
 
 A miss in the list is not certain: the service answered about the list and not about this one message, so Simple records the post as not found and never as taken down by the service.
 
-- Graph API errors: `190` -> `UNAUTHORIZED`; `4`, `17`, `32`, `613`, HTTP `429`, `9`/`2207042` -> `LIMITED`;
-  `10`, `200..299` -> `UNAUTHORIZED`; `9007`/`2207027` on step 2 -> `LIMITED` (wait); `1`, `2`, HTTP `5xx` -> `UNKNOWN`;
+- HTTP `5xx` -> `UNKNOWN`, whatever code the answer names: the post may be online, so no step goes again by itself.
+- Graph API errors in any other answer: `190` -> `UNAUTHORIZED`; `4`, `17`, `32`, `613`, HTTP `429`, `9`/`2207042` -> `LIMITED`;
+  `10`, `200..299` -> `UNAUTHORIZED`; `9007`/`2207027` on step 2 -> `LIMITED` (wait); `1`, `2` -> `UNKNOWN`;
   `100`, `36003` -> `REFUSED`; unknown code or malformed error object -> `BAD_ANSWER`.
 - Driver errors preserve `exchanged` in `done_arg.flags`. An exchanged failure on step 2 never reports clean refusal.
 

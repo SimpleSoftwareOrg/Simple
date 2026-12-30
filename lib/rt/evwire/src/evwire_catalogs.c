@@ -4,6 +4,8 @@
 
 #include "lib/rt/evwire/src/evwire_internal.h"
 
+enum { RUNTIME_CATALOG = 1, RUNTIME_AND_FOREIGN_CATALOGS };
+
 static evwire_finding catalog_holds(evwire_walk *walk, const ev_catalog *catalog) {
     evcat_report report;
     if (evcat_check(catalog, &report) == EVCAT_OK) return EVWIRE_OK;
@@ -60,7 +62,8 @@ evwire_finding evwire_find_scope(evwire_walk *walk) {
 }
 
 static uint16_t catalog_count(const ev_system *system) {
-    return (uint16_t)(system->subsystem_count + (system->foreign == NULL ? 1u : 2u));
+    const uint32_t subsystems = system->subsystem_count;
+    return (uint16_t)(subsystems + (system->foreign == NULL ? RUNTIME_CATALOG : RUNTIME_AND_FOREIGN_CATALOGS));
 }
 
 static const ev_catalog *catalog_at(const ev_system *system, uint16_t index) {

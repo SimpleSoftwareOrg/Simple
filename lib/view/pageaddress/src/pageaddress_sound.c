@@ -84,7 +84,7 @@ static bool patterns_clash(core_str_t first, core_str_t second) {
 }
 
 static bool row_complete(const pageaddress_row *row) {
-    uint32_t all_takes = (1U << (PAGEADDRESS_SPAN + 1)) - 2U;
+    uint32_t all_takes = ((1U << PAGEADDRESS_SPAN) - 1U) << PAGEADDRESS_AFTER;
     bool texts = row->name != NULL && row->pattern != NULL && row->title != NULL && row->thing != NULL;
     return texts && row->name[0] != '\0' && (row->takes & ~all_takes) == 0;
 }

@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/fmt/sha256/sha256.h"
 
 outstore_rc outstore_said(outindex_rc said) {
@@ -22,38 +23,13 @@ outstore_rc outstore_said(outindex_rc said) {
 }
 
 core_str_t outstore_hex(char text[OUTSTORE_NAME_BYTES], const outindex_digest *digest) {
-    static const char digits[] = "0123456789abcdef";
-    for (size_t spot = 0; spot < OUTINDEX_DIGEST_BYTES; spot++) {
-        const uint8_t value = digest->bytes[spot];
-        text[spot * 2u] = digits[value >> 4u];
-        text[spot * 2u + 1u] = digits[value & 15u];
-    }
+    core_hex_write(text, digest->bytes, OUTINDEX_DIGEST_BYTES);
     text[OUTSTORE_DIGEST_HEX] = '\0';
     return (core_str_t){text, OUTSTORE_DIGEST_HEX};
 }
 
-static bool hex_digit(uint8_t symbol, uint8_t *value) {
-    if (symbol >= '0' && symbol <= '9') {
-        *value = symbol - (uint8_t)'0';
-        return true;
-    }
-    if (symbol >= 'a' && symbol <= 'f') {
-        *value = symbol - (uint8_t)'a' + 10u;
-        return true;
-    }
-    return false;
-}
-
 bool outstore_parse_hex(const char *name, size_t len, outindex_digest *digest) {
-    if (name == NULL || len != OUTSTORE_DIGEST_HEX || digest == NULL) return false;
-    for (size_t spot = 0; spot < OUTINDEX_DIGEST_BYTES; spot++) {
-        uint8_t high = 0u;
-        uint8_t low = 0u;
-        if (!hex_digit((uint8_t)name[spot * 2u], &high)) return false;
-        if (!hex_digit((uint8_t)name[spot * 2u + 1u], &low)) return false;
-        digest->bytes[spot] = (((uint32_t)high << 4u) | (uint32_t)low) & 255u;
-    }
-    return true;
+    return digest != NULL && core_hex_read(digest->bytes, (core_str_t){name, len}, OUTINDEX_DIGEST_BYTES);
 }
 
 outbook_digest outstore_book_digest(const outindex_digest *digest) {
@@ -99,9 +75,7 @@ bool outstore_init(outstore *store, const outstore_config *config) {
     store->tight = false;
     for (size_t spot = 0; spot < OUTSTORE_CHECKED; spot++) store->is_checked[spot] = false;
     store->book_memory.rows = store->rows;
-    store->book_memory.queues[0] = store->queues[0];
-    store->book_memory.queues[1] = store->queues[1];
-    store->book_memory.queues[2] = store->queues[2];
+    for (size_t queue = 0; queue < OUTBOOK_QUEUES; queue++) store->book_memory.queues[queue] = store->queues[queue];
     store->book_memory.row_count = OUTBOOK_ROWS;
     outbook_init(&store->book, &store->book_memory, store->config.limits);
     return true;

@@ -3,12 +3,15 @@
 #include <limits.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
+#include "lib/base/core/units.h"
 #include "lib/mod/notice/catalog/notice_book.h"
 #include "lib/mod/notice/catalog/notice_checks.h"
 #include "systems/notices/foryou/from_accounts/src/from_accounts_internal.h"
 
-static const int64_t MS_PER_SECOND = 1000;
-static const int64_t MAX_RESET_MS = (int64_t)UINT32_MAX * 1000;
+enum { SUBJECT_WINDOW_AT = sizeof(uint64_t), SUBJECT_GROUP_AT = SUBJECT_WINDOW_AT + sizeof(uint32_t) };
+
+static const int64_t MAX_RESET_MS = (int64_t)UINT32_MAX * CORE_MILLIS_PER_SECOND;
 static const uint32_t RAISE_FIXED_BYTES = 80u;
 static const uint32_t OVER_FIXED_BYTES = 32u;
 
@@ -33,8 +36,8 @@ typedef struct raise_ctx {
 
 void from_accounts_subject(uint64_t account, uint32_t window, uint32_t group, uint8_t subject[NOTICE_SUBJECT_BYTES]) {
     memcpy(subject, &account, sizeof account);
-    memcpy(subject + 8u, &window, sizeof window);
-    memcpy(subject + 12u, &group, sizeof group);
+    memcpy(subject + SUBJECT_WINDOW_AT, &window, sizeof window);
+    memcpy(subject + SUBJECT_GROUP_AT, &group, sizeof group);
 }
 
 static from_accounts_rc check_common(const from_accounts_fact *fact, const from_accounts_out *out) {
@@ -54,15 +57,10 @@ static from_accounts_rc empty_reset_s(const emptyrule_time *reset, bool *known, 
     *known = false;
     *seconds = 0;
     if (!reset->known) return FROM_ACCOUNTS_OK;
-    if (reset->at_ms < MS_PER_SECOND || reset->at_ms > MAX_RESET_MS) return FROM_ACCOUNTS_BAD_TIME;
-    uint64_t divided = (uint64_t)(reset->at_ms / MS_PER_SECOND);
-    if (divided == 0 || divided > UINT32_MAX) return FROM_ACCOUNTS_BAD_TIME;
-    uint32_t out_seconds = 0;
-    for (uint32_t bit = 0; bit < 32u; bit++) {
-        if ((divided & (UINT64_C(1) << bit)) != 0) out_seconds |= (1u << bit);
-    }
+    if (reset->at_ms < CORE_MILLIS_PER_SECOND || reset->at_ms > MAX_RESET_MS) return FROM_ACCOUNTS_BAD_TIME;
+    uint64_t divided = (uint64_t)(reset->at_ms / CORE_MILLIS_PER_SECOND);
+    if (divided == 0 || !core_narrow_u32(divided, seconds)) return FROM_ACCOUNTS_BAD_TIME;
     *known = true;
-    *seconds = out_seconds;
     return FROM_ACCOUNTS_OK;
 }
 

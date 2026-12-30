@@ -6,7 +6,7 @@
 #include "lib/drv/hooks/src/hooks_internal.h"
 
 enum { HOOKS_UPPER_OFFSET = 32, HOOKS_TAB_CODE = 9, HOOKS_SPACE_CODE = 32, HOOKS_TILDE_CODE = 126, HOOKS_DELETE_CODE = 127,
-       HOOKS_VERSION_BYTES = 8 };
+       HOOKS_VERSION_BYTES = 8, HOOKS_LINE_END_BYTES = sizeof "\r\n" - 1 };
 
 static const uint8_t HOOKS_TOKEN_SIGNS[] = "!#$%&'*+-.^_`|~";
 static const uint8_t HOOKS_VERSION[] = "HTTP/1.1";
@@ -62,7 +62,7 @@ static bool hooks_next_line(const uint8_t *bytes, size_t end, size_t *position, 
     while (index + 1 < end && bytes[index] != '\r') index++;
     if (index + 1 >= end || bytes[index + 1] != '\n') return false;
     *line = (hooks_bytes_t){bytes + start, index - start};
-    *position = index + 2;
+    *position = index + HOOKS_LINE_END_BYTES;
     return true;
 }
 

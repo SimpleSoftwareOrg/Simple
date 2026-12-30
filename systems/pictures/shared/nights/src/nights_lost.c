@@ -1,13 +1,14 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/pictures/shared/nights/src/nights_internal.h"
 
-enum { LOST_SECOND_US = 1000000 };
+enum { LOST_LEAP_DAYS = 366 };
 
-static const int64_t lost_leap_us = INT64_C(366) * 86400 * 1000000;
+static const int64_t lost_leap_us = (int64_t)LOST_LEAP_DAYS * CORE_SECONDS_PER_DAY * CORE_MICROS_PER_SECOND;
 
 int64_t nights_seconds(int64_t time_us) {
-    return time_us / LOST_SECOND_US;
+    return time_us / CORE_MICROS_PER_SECOND;
 }
 
 static bool lost_leaps(const nights_book *book, int64_t time_us) {

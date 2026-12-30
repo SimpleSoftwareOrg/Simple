@@ -6,6 +6,8 @@
 enum { ROOT_TIMES_RUN = DRVLOOP_DRIVERS };
 
 void root_times_start(const root_crew *crew, bool wanted);
+void root_times_serving(const root_crew *crew);
+void root_times_stopping(const root_crew *crew);
 void root_times_turn_begin(root_memory *memory);
 __attribute__((warn_unused_result)) uint8_t root_times_ran(root_memory *memory);
 void root_times_turn_end(const root_crew *crew, core_str_t longest);

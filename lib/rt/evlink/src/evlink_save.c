@@ -15,7 +15,7 @@ _Static_assert(sizeof(void *) != 8 || sizeof(evlink) == 55744,
                "review evlink_save and evlink_load when evlink changes");
 
 uint32_t evlink_outlets_bytes(uint16_t count) {
-    return (EVLINK_OUTLET_BYTES * ((uint32_t)count + 1u) + 7u) & ~7u;
+    return (EVLINK_OUTLET_BYTES * ((uint32_t)count + 1u) + (EVLINK_ALIGN - 1)) & ~(uint32_t)(EVLINK_ALIGN - 1);
 }
 
 static uint64_t saved_size(const evlink *links) {

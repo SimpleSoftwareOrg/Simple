@@ -1,6 +1,6 @@
 #include "lib/view/mockup/src/mockup_internal.h"
 
-enum { TEMPLATE_DEEPEST = 16, TEMPLATE_FIRST_WIDE = 0x80 };
+enum { TEMPLATE_DEEPEST = 16, TEMPLATE_FIRST_WIDE = 0x80, ESCAPED_SIGN_BYTES = sizeof "\\'" - 1 };
 
 typedef struct template_text {
     mockup_work *work;
@@ -39,7 +39,7 @@ static bool template_plain(template_text *here) {
 static bool template_quoted(template_text *here) {
     core_str_t rest = template_rest(here);
     size_t end = 1;
-    while (end < rest.len && rest.ptr[end] != rest.ptr[0]) end += rest.ptr[end] == '\\' ? 2 : 1;
+    while (end < rest.len && rest.ptr[end] != rest.ptr[0]) end += rest.ptr[end] == '\\' ? ESCAPED_SIGN_BYTES : 1;
     return end < rest.len && template_copy(here, end + 1);
 }
 
