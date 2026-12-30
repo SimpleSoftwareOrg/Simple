@@ -301,3 +301,5 @@ equal to "a request byte left". Every answer must arrive once (answers dropped w
 from the inlet), and no answer may share a run (the rule of `lib/fmt/cred`, computed by the model) with a secret bound
 to its host: in the inline body, in each plain text, in each plain number, and in a body put in a blob. At the end the
 index, `work` and `answer` are zero and no secret that no answer carried is anywhere in the stored files.
+
+While a turn says `indoors` no request begins an exchange; it stays queued and `idle_ms` does not count it (`indoors_no_exchange_begins`).

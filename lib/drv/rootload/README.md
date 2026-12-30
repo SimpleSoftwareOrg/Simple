@@ -26,6 +26,11 @@ Leave the files of the applications before in FOLDER: a start and a way back nee
 The program keeps the file `application` in the data directory (`lib/drv/rootanswer`). `running` is the application that a start takes. A new one is written there after it
 has served for 60 seconds; the very first one at once, since there is none to go back to.
 
+- `begun` is the place where the application before stopped (`lib/drv/rootswap`, "The way back"). It is written before that one closes and taken away
+  before the first request is accepted. A start that finds it puts everything behind the place aside into `events.raw.cut`, a piece after the other, and nothing in
+  that file is ever overwritten.
+- If the ordered application was killed after its first request, the application of `running` may not be able to read what it wrote. Then the ordered
+  one goes on, and one line says so.
 - An order with a number that was answered is not looked at again. To try the same file again, order it under a higher number.
 - `tries` is written before anybody waits. If the program ends before the 60 seconds are over, the next start takes `running` and tries the order once more. After the second
   end the order is refused, so a bad application cannot keep a program down.
