@@ -1,5 +1,5 @@
 #include "ctest/ctest.h"
-#include "systems/screens/book/screens_diff/screens_diff.h"
+#include "lib/view/screendiff/book/screendiff_book.h"
 
 enum { DIFF_ARENA_BYTES = 262144, DIFF_OUT_BYTES = 4096 };
 
@@ -20,13 +20,13 @@ static const char *diff_told(uint8_t kind, const char *before, const char *after
     static const screendoc_press presses[] = {{.name = "post.approve", .says = "Approves a post"},
                                               {.name = "post.stop", .says = "Stops it", .word = "Stop now"}};
     static const screendoc_rules rules = {.presses = presses, .press_count = 2};
-    const screens_diff_ask ask = {.book = &diff_book, .rules = &rules, .standard = diff_standard, .before = core_str_from_cstr(before),
-                                  .after = core_str_from_cstr(after), .kind = kind};
+    const screendiff_book_ask ask = {.book = &diff_book, .rules = &rules, .standard = diff_standard, .before = core_str_from_cstr(before),
+                                     .after = core_str_from_cstr(after), .kind = kind};
     core_arena_t arena;
     core_buf_t out;
     CORE_ARENA_START(&arena, room);
     CORE_BUF_START(&out, told);
-    const screendiff *found = screens_diff_read(&ask, &arena);
+    const screendiff *found = screendiff_book_read(&ask, &arena);
     if (found == NULL) return "not read";
     screendiff_tell(found, &out);
     return core_buf_cstr(&out);
@@ -53,5 +53,6 @@ static void t_what_is_no_document_gives_nothing(ctest_t *test) {
     CHECK_EQ_STR(test, diff_told(SCREENBOOK_BLOCK, "{\"title\":\"a\"}", "{"), "not read");
 }
 
-CTEST_SUITE("screens_diff", {"titles_come_from_what_stands", t_titles_come_from_what_stands}, {"deeds_come_from_the_program", t_deeds_come_from_the_program},
+CTEST_SUITE("screendiff_book", {"titles_come_from_what_stands", t_titles_come_from_what_stands},
+            {"deeds_come_from_the_program", t_deeds_come_from_the_program},
             {"what_is_no_document_gives_nothing", t_what_is_no_document_gives_nothing})

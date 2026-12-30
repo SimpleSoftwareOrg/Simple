@@ -4,7 +4,7 @@
 
 #include "lib/mod/press/catalog/press_catalog.h"
 #include "systems/screens/book/screens_ask/src/screens_ask_part.h"
-#include "systems/screens/book/screens_diff/screens_diff.h"
+#include "lib/view/screendiff/book/screendiff_book.h"
 
 static const uint64_t PRINT_START = UINT64_C(14695981039346656037);
 static const uint64_t PRINT_TIMES = UINT64_C(1099511628211);
@@ -52,11 +52,11 @@ bool screens_ask_fits(screens_ask_run *run, const screenbook_name *name, core_st
 }
 
 void screens_ask_changes(const screens_ask_run *run, const screens_ask_stands *stands, uint8_t kind, core_str_t text) {
-    const screens_diff_ask ask = {.book = run->book, .rules = screens_of_the_club.rules, .standard = screens_of_the_club.standard,
-                                  .before = stands->text, .after = text, .kind = kind};
+    const screendiff_book_ask ask = {.book = run->book, .rules = screens_of_the_club.rules, .standard = screens_of_the_club.standard,
+                                     .before = stands->text, .after = text, .kind = kind};
     core_arena_t arena;
     CORE_ARENA_START(&arena, run->scratch->club);
-    const screendiff *found = screens_diff_read(&ask, &arena);
+    const screendiff *found = screendiff_book_read(&ask, &arena);
     screens_ask_say(run, found == NULL ? "\nWhat changes could not be worked out." : "\nWhat changes against what stands now:");
     if (found != NULL) screendiff_tell(found, run->text);
 }
