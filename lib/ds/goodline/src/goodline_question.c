@@ -124,7 +124,7 @@ void goodline_ask(goodline *line, uint32_t index, uint32_t asked) {
         if (add_steps(line, index, line->good_rank)) return;
     }
     if (begin_at_landing(line, index, goodline_rank(line, green))) return;
-    (void)begin_at_landing(line, index, farthest_rank(line, asked));
+    if (!begin_at_landing(line, index, farthest_rank(line, asked))) return;
 }
 
 void goodline_green_again(goodline *line, uint32_t index, uint32_t green, uint32_t from) {

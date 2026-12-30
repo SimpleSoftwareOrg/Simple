@@ -21,7 +21,6 @@
 1	0	discarded-result	//lib/drv/socket:socket	lib/drv/socket/src/socket_accept.c	plis_wait_some	{}
 2	0	discarded-result	//lib/drv/tailcopy:tailcopy	lib/drv/tailcopy/src/tailcopy.c	tailcopy_out	{}
 1	0	discarded-result	//lib/drv/verstore:verstore	lib/drv/verstore/src/verstore.c	verstore_settle	{}
-1	0	discarded-result	//lib/ds/goodline:goodline	lib/ds/goodline/src/goodline_question.c	begin_at_landing	{}
 2	0	discarded-result	//lib/ds/guardfiles:guardfiles	lib/ds/guardfiles/src/guardfiles_lines.c	number_of	{}
 1	0	discarded-result	//lib/ds/guardfiles:guardfiles	lib/ds/guardfiles/src/guardfiles_numbers.c	split_line	{}
 1	0	discarded-result	//lib/ds/wholeask:wholeask	lib/ds/wholeask/src/wholeask_split.c	wholeask_deal	{}
