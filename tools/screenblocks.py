@@ -27,6 +27,7 @@ GONE = "apps/club/face/gone.json"
 LOCK = "apps/club/face/screens.list"
 HELD = "apps/club/face/tests/screens.list.held"
 TEXTS = "apps/club/face/screens.texts"
+PLACES = "apps/club/screens/clubd_screens_places.h"
 SHARED_FAMILY = "screens"
 MARKS = ("<<<<<<< ", "||||||| ", ">>>>>>> ")
 WAY_OUT = f"take the lock of main, then run write again (git checkout origin/main -- {LOCK} {HELD})"
@@ -37,6 +38,28 @@ READ = re.compile(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*")
 BLOCK_KEYS = {"name": str, "family": str, "sources": list, "settings": list}
 PAGE_KEYS = {"name": str, "family": str, "blocks": list}
 OF_THE_TOOL = {"block": ("family", "weight", "pages", "needs_place"), "page": ("family",), "join": ("header", "fill", "table")}
+PLACES_HEAD = """#ifndef APPS_CLUB_SCREENS_CLUBD_SCREENS_PLACES_H
+#define APPS_CLUB_SCREENS_CLUBD_SCREENS_PLACES_H
+
+#include <stdint.h>
+
+#include "lib/mod/screenbook/catalog/screenbook_book.h"
+
+typedef struct clubd_screens_place {
+    const char *name;
+    uint32_t line_bytes;
+    uint32_t text_bytes;
+    uint16_t number;
+    uint8_t kind;
+    uint8_t reserved[5];
+} clubd_screens_place;
+
+static const clubd_screens_place clubd_screens_places[] = {
+"""
+PLACES_TAIL = """};
+
+#endif
+"""
 
 
 class InputError(Exception):
@@ -236,6 +259,16 @@ def texts_file(blocks, pages, lock):
     return "".join(lines)
 
 
+def places_file(texts):
+    """Where each document lies in the texts, as a constant table: lengths, so that an edit changes only its own row."""
+    rows = []
+    for line in texts.split("\n")[:-1]:
+        kind, number, name, text = line.split(" ", 3)
+        rows.append(f"    {{.name = \"{name}\", .line_bytes = {len(line.encode()) + 1}, .text_bytes = {len(text.encode())}, "
+                    f".number = {number}, .kind = SCREENBOOK_{kind.upper()}}},\n")
+    return PLACES_HEAD + "".join(rows) + PLACES_TAIL
+
+
 def outputs(root):
     """What every written file has to be: path to text."""
     blocks = sources_in(root, BLOCKS, BLOCK_KEYS)
@@ -249,7 +282,8 @@ def outputs(root):
     for page in pages.values():
         check_page(page, blocks)
     lock = grown_lock(root, blocks, pages, names)
-    return {LOCK: lock.text(), HELD: lock.text(), TEXTS: texts_file(blocks, pages, lock)}
+    texts = texts_file(blocks, pages, lock)
+    return {LOCK: lock.text(), HELD: lock.text(), TEXTS: texts, PLACES: places_file(texts)}
 
 
 def differing(root, files):
