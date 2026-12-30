@@ -834,6 +834,7 @@ jobs:
     outputs:
       sha256: ${{ steps.build.outputs.sha256 }}
       app: ${{ steps.build.outputs.app }}
+      why: ${{ steps.build.outputs.why }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -852,6 +853,7 @@ jobs:
           .github/ci/in-image.sh .github/ci/release.sh "$RUNNER_TEMP/clubd" "$RUNNER_TEMP/club-app"
           echo "sha256=$(cut -c1-64 "$RUNNER_TEMP/clubd/clubd.sha256")" >> "$GITHUB_OUTPUT"
           echo "app=$(cd "$RUNNER_TEMP/club-app" && find . -name '*.sha256' | sort | xargs -r cut -c1-64 | paste -sd ' ')" >> "$GITHUB_OUTPUT"
+          [ ! -f "$RUNNER_TEMP/club-app/why" ] || echo "why=$(head -n 1 "$RUNNER_TEMP/club-app/why")" >> "$GITHUB_OUTPUT"
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         id: attest
         if: ${{ !inputs.full }} # nobody deploys the binary of a full run, so nothing vouches for it
@@ -922,6 +924,7 @@ jobs:
     outputs:
       sha256: ${{ steps.build.outputs.sha256 }}
       app: ${{ steps.build.outputs.app }}
+      why: ${{ steps.build.outputs.why }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -940,6 +943,7 @@ jobs:
           .github/ci/in-image.sh .github/ci/release.sh "$RUNNER_TEMP/clubd" "$RUNNER_TEMP/club-app"
           echo "sha256=$(cut -c1-64 "$RUNNER_TEMP/clubd/clubd.sha256")" >> "$GITHUB_OUTPUT"
           echo "app=$(cd "$RUNNER_TEMP/club-app" && find . -name '*.sha256' | sort | xargs -r cut -c1-64 | paste -sd ' ')" >> "$GITHUB_OUTPUT"
+          [ ! -f "$RUNNER_TEMP/club-app/why" ] || echo "why=$(head -n 1 "$RUNNER_TEMP/club-app/why")" >> "$GITHUB_OUTPUT"
 
   reproducible:
     needs: [release, release-twin]
@@ -972,14 +976,16 @@ jobs:
         env:
           FIRST: ${{ needs.release.outputs.app }}
           SECOND: ${{ needs.release-twin.outputs.app }}
+          WHY: ${{ needs.release.outputs.why || needs.release-twin.outputs.why }}
         run: |
           echo "club.so and club_host sha256: ${FIRST:-not built} (attested build), ${SECOND:-not built} (twin build)" | tee -a "$GITHUB_STEP_SUMMARY"
           if [ -n "$FIRST" ] && [ "$FIRST" = "$SECOND" ]; then
             echo same=true >> "$GITHUB_OUTPUT"
           else
             echo same=false >> "$GITHUB_OUTPUT"
-            echo "::warning::club.so and club_host were not built twice with the same sha256"
-            [ "$GITHUB_EVENT_NAME" = push ]
+            why="${WHY:-two builds of club.so or club_host on two runners differ: something in them depends on the runner}"
+            echo "$why" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$GITHUB_EVENT_NAME" = push ]; then echo "::warning::$why"; else echo "::error::$why"; exit 1; fi
           fi
 
   timings:

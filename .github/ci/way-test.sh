@@ -32,8 +32,11 @@ def executable(path, text):
 
 # A stand-in gh: its answers are files named after the address without what follows `?`; the file of the runs of a commit ends in the commit.
 executable(work / "bin/gh", """#!/usr/bin/env bash
-if [ "$1" = run ]; then [ -e "$ANSWERS/artifact" ] && cp "$ANSWERS"/artifact/* "${@: -1}"; exit; fi
-if [ "$1" = attestation ]; then exit 0; fi
+if [ "$1" = run ]; then # run download ID -R REPOSITORY -n NAME -D FOLDER
+  from="$ANSWERS/artifact"; [ "$7" = clubd ] || from="$from-$7"
+  [ -e "$from" ] && cp "$from"/* "${@: -1}"; exit
+fi
+if [ "$1" = attestation ]; then [ ! -e "$ANSWERS/foreign-${3##*/}" ]; exit; fi
 [ "$1" = api ] || exit 1
 name="${2%%\\?*}"
 [[ "$2" != *head_sha=* ]] || { name="${2##*head_sha=}"; name="runs/${name%%&*}"; }
@@ -316,6 +319,47 @@ stand(c="red")
 same("the entry itself red", ("tested=false", "exit 1"), push(c, old, "on"))
 stand(c="gone")
 same("a push that no group tested", NO, push(c, old, "on"))
+# The club's application goes with clubd: both files as the queue built and attested them, or neither, and clubd in every case.
+APP = ("club.so", "club_host")
+
+
+def application(**wrong): # WRONG: what to put in the place of a file of the artifact (None: no such file), by its name with _ for .
+    stand()
+    for name in APP:
+        answer(f"artifact-club-app/{name}", name)
+        answer(f"artifact-club-app/{name}.sha256", subprocess.run(["sha256sum"], input=name, capture_output=True, text=True).stdout)
+        answer(f"artifact-club-app/{name}.sigstore.json", "{}")
+    for file in (answers / "artifact-club-app").iterdir() if wrong else ():
+        if file.name.replace(".", "_") in wrong:
+            text = wrong[file.name.replace(".", "_")]
+            file.unlink() if text is None else file.write_text(text)
+
+
+def promoted(folder=work / "club-app"):
+    code, out, _ = run(ci / "promote.sh", str(work / "clubd"), a, old, str(folder), cwd=tree, QUEUE_SELECTS="on", HISTORY=str(work / "none"))
+    have = sorted(path.name for path in folder.iterdir()) if folder.is_dir() else []
+    return code, out.split()[1:], have, (work / "clubd/clubd").exists()
+
+
+BOTH = (0, ["found=true", "app=true"], sorted(name + end for name in APP for end in ("", ".sha256")), True)
+ALONE = (0, ["found=true", "app=false"], [], True)
+application()
+same("club.so and club_host of the queue", BOTH, promoted())
+for name in APP:
+    word = name.replace(".", "_")
+    for what, wrong in (("missing", {word: None}), ("empty", {word: ""}), ("of another build", {word: "other"}), ("without a sum", {word + "_sha256": None}),
+                        ("with an empty sum", {word + "_sha256": ""}), ("with a foreign sum", {word + "_sha256": "0" * 64}), ("without a bundle", {word + "_sigstore_json": None})):
+        application(**wrong)
+        same(f"{name} {what}: clubd alone", ALONE, promoted())
+    application()
+    answer(f"foreign-{name}", "")
+    same(f"{name} with a foreign signature: clubd alone", ALONE, promoted())
+stand()
+same("a queue run without them: clubd alone", ALONE, promoted())
+application()
+answer("foreign-clubd", "")
+same("clubd with a foreign signature, the two others good", (1, []), promoted()[:2])
+stand()
 same("merges that cannot be counted are turn 0", {"turn=0"}, set(turns))
 # The turn of a push: even or odd merges on main, whatever was committed on the branches; two after each other never share a group.
 turns.clear()
