@@ -18,6 +18,8 @@ static const args_field RULES_FIELD_SECTION = {
     .bad = "Refused: section must be all, channels, routes, rules, limits, or access.\n"};
 static const char *const RULES_SECTION_NAMES[6] = {"all", "channels", "routes", "rules", "limits", "access"};
 
+enum { RULES_MONTH_LAST = 12, RULES_HOUR_LAST = 23, RULES_MINUTE_LAST = 59, RULES_ORDER_RANK_MAX = 16 };
+
 static bool rules_req_u8(args_reader *reader, const char *name, uint8_t high, uint8_t *out) {
     args_field fld = {name, "Refused: missing required rule field.\n", "Refused: rule field out of range.\n",
                       "Refused: rule field out of range.\n", 0, high};
@@ -51,10 +53,10 @@ bool posting_answer_lines_read_zone(args_reader *reader, editorial_rule_zone_set
     (void)args_i64(reader, &RULES_FIELD_OFFSET_DST, &dst_val);
     return posting_values_narrow_i32(std_val, &item->std_offset_s) &&
            posting_values_narrow_i32(dst_val, &item->dst_offset_s) &&
-           rules_req_u8(reader, "dst_start_month", 12u, &item->dst_start_month) &&
-           rules_req_u8(reader, "dst_start_hour_utc", 23u, &item->dst_start_hour_utc) &&
-           rules_req_u8(reader, "dst_end_month", 12u, &item->dst_end_month) &&
-           rules_req_u8(reader, "dst_end_hour_utc", 23u, &item->dst_end_hour_utc) &&
+           rules_req_u8(reader, "dst_start_month", RULES_MONTH_LAST, &item->dst_start_month) &&
+           rules_req_u8(reader, "dst_start_hour_utc", RULES_HOUR_LAST, &item->dst_start_hour_utc) &&
+           rules_req_u8(reader, "dst_end_month", RULES_MONTH_LAST, &item->dst_end_month) &&
+           rules_req_u8(reader, "dst_end_hour_utc", RULES_HOUR_LAST, &item->dst_end_hour_utc) &&
            !args_failing(reader) && posting_values_zone_valid(item);
 }
 
@@ -62,10 +64,10 @@ bool posting_answer_lines_read_cadence(args_reader *reader, editorial_rule_caden
     uint64_t raw_ch = 0u;
     (void)args_u64(reader, &RULES_FIELD_CHANNEL, &raw_ch);
     return posting_values_narrow_u8(raw_ch, &item->channel) && rules_opt_cadence(reader, item) &&
-           rules_req_u8(reader, "pref_hour", 23u, &item->pref_hour) &&
-           rules_req_u8(reader, "pref_minute", 59u, &item->pref_minute) &&
-           rules_req_u8(reader, "quiet_weekdays", 127u, &item->quiet_weekdays) &&
-           rules_req_u8(reader, "order_rank", 16u, &item->order_rank) && !args_failing(reader);
+           rules_req_u8(reader, "pref_hour", RULES_HOUR_LAST, &item->pref_hour) &&
+           rules_req_u8(reader, "pref_minute", RULES_MINUTE_LAST, &item->pref_minute) &&
+           rules_req_u8(reader, "quiet_weekdays", EDITORIAL_RULE_WEEKDAYS_MASK, &item->quiet_weekdays) &&
+           rules_req_u8(reader, "order_rank", RULES_ORDER_RANK_MAX, &item->order_rank) && !args_failing(reader);
 }
 
 bool posting_answer_lines_read_slot_id(args_reader *reader, uint8_t event_id[EDITORIAL_ID_BYTES],

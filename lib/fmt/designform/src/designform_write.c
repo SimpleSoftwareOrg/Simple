@@ -1,3 +1,4 @@
+#include "lib/base/core/hex.h"
 #include "lib/fmt/designform/src/designform_internal.h"
 
 static void put_word(core_buf_t *into, const char *word) {
@@ -5,11 +6,9 @@ static void put_word(core_buf_t *into, const char *word) {
 }
 
 static void put_hash(core_buf_t *into, const uint8_t hash[DESIGNFORM_HASH_BYTES]) {
-    static const char signs[] = "0123456789abcdef";
-    for (size_t place = 0; place < DESIGNFORM_HASH_BYTES; place++) {
-        core_buf_put_char(into, signs[hash[place] >> 4]);
-        core_buf_put_char(into, signs[hash[place] & 15u]);
-    }
+    char signs[DESIGNFORM_HASH_BYTES * CORE_HEX_SIGNS_OF_BYTE];
+    core_hex_write(signs, hash, DESIGNFORM_HASH_BYTES);
+    core_buf_put(into, signs, sizeof signs);
 }
 
 static bool put_choice(core_buf_t *into, uint32_t slot, designform_line *line) {

@@ -6,7 +6,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/books/fiscal/src/fiscal_glue.h"
 
-enum { FISCAL_MONTH_TEXT = 7, FISCAL_MONTHS_A_YEAR = 12, FISCAL_DECIMAL = 10, FISCAL_HELD_EUR = 978, FISCAL_HELD_BGN = 975 };
+enum { FISCAL_MONTHS_A_YEAR = 12, FISCAL_HELD_EUR = 978, FISCAL_HELD_BGN = 975 };
 
 static uint32_t clamp(uint32_t count, uint32_t capacity) {
     return count < capacity ? count : capacity;
@@ -152,18 +152,10 @@ void fiscal_hold(const fiscal_book *book, uint8_t device, int32_t month_day, fis
     }
 }
 
-static int32_t digits_of(const char *text, size_t count) {
-    int32_t value = 0;
-    for (size_t position = 0; position < count; position++) value = value * FISCAL_DECIMAL + (text[position] - '0');
-    return value;
-}
-
 int32_t fiscal_month_index(int32_t month_day) {
-    char text[FISCAL_MONTH_TEXT];
-    int32_t index;
+    eutime_date date = eutime_date_of_day(month_day);
+    int32_t index = (date.year - FISCAL_FIRST_YEAR) * FISCAL_MONTHS_A_YEAR + date.month - 1;
     if (!fiscal_month_ok(month_day)) return -1;
-    if (eutime_month_to_text(month_day, text, sizeof text) != FISCAL_MONTH_TEXT) return -1;
-    index = (digits_of(text, 4) - FISCAL_FIRST_YEAR) * FISCAL_MONTHS_A_YEAR + digits_of(text + 5, 2) - 1;
     return index >= 0 && index < FISCAL_MONTHS ? index : -1;
 }
 
@@ -172,7 +164,7 @@ bool fiscal_month_closed(const fiscal_book *book, int32_t day) {
     if (book == NULL) return false;
     index = fiscal_month_index(eutime_month_first(day));
     if (index < 0) return false;
-    return (book->closed[(uint32_t)index / 64u] >> ((uint32_t)index % 64u) & 1u) != 0;
+    return (book->closed[(uint32_t)index / FISCAL_MONTHS_A_WORD] >> ((uint32_t)index % FISCAL_MONTHS_A_WORD) & 1u) != 0;
 }
 
 size_t fiscal_reports_held(const fiscal_book *book, const fiscal_key *key, const books_fiscal_report_set **held, size_t cap) {

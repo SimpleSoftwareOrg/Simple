@@ -273,7 +273,9 @@ static void posting_compose_week_put_when(posting_view_buf *buf, const post_loca
     posting_view_buf_raw(buf, " ", 1u);
     posting_view_buf_u64(buf, start->day);
     posting_view_buf_raw(buf, " ", 1u);
-    if (start->month >= 1u && start->month <= 12u) posting_view_buf_cstr(buf, COMPOSE_WEEK_MONTHS[start->month - 1u]);
+    if (start->month >= 1u && start->month <= sizeof COMPOSE_WEEK_MONTHS / sizeof COMPOSE_WEEK_MONTHS[0]) {
+        posting_view_buf_cstr(buf, COMPOSE_WEEK_MONTHS[start->month - 1u]);
+    }
     posting_view_buf_clock(buf, start->hour, start->minute);
 }
 

@@ -1,9 +1,10 @@
+#include "lib/base/core/units.h"
 #include "systems/posting/editorial/sent_place/sent_place.h"
 
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 
 int64_t sent_place_changed_utc(uint8_t stand, const posting_content_approval *found) {
-    return stand == SENT_PLACE_MOVED && (found->marks & POSTING_ROUTE_PLACE_CHANGED) != 0 ? found->place_changed_us / 1000000 : 0;
+    return stand == SENT_PLACE_MOVED && (found->marks & POSTING_ROUTE_PLACE_CHANGED) != 0 ? found->place_changed_us / CORE_MICROS_PER_SECOND : 0;
 }
 
 const char *sent_place_why(uint8_t stand) {

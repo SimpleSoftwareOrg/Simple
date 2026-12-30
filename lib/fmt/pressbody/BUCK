@@ -4,6 +4,7 @@ c_library(
     name = "pressbody",
     srcs = ["src/pressbody.c"],
     headers = ["pressbody.h"],
+    deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )
 

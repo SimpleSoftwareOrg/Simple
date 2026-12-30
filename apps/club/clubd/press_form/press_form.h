@@ -31,13 +31,8 @@ typedef struct press_form_out {
     const char *words;
 } press_form_out;
 
-void press_form_told(const root_memory *memory);
 __attribute__((warn_unused_result)) const front_press_name *press_form_named(core_str_t tap);
 __attribute__((warn_unused_result)) bool press_form_describe(const front_press_name *name, pressfields *fields, core_arena_t *arena);
 __attribute__((warn_unused_result)) bool press_form_tell(const front_press_name *name, core_buf_t *out);
-__attribute__((warn_unused_result)) press_form_step press_form_tap(const front_press_name *name, const pageserve_press *press, press_form_out *out);
-__attribute__((warn_unused_result)) const front_press_name *press_form_holds(const pageserve_press *press);
-__attribute__((warn_unused_result)) press_form_step press_form_yes(const pageserve_press *press, press_form_out *out);
-__attribute__((warn_unused_result)) screenasks_answer press_form_no(const pageserve_press *press);
 
 #endif

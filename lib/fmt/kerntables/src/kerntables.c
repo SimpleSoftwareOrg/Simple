@@ -6,7 +6,24 @@
 
 #include "lib/base/core/parse.h"
 
-enum { KERNTABLES_DISK_NUMBERS = 11, KERNTABLES_CARD_NUMBERS = 16, KERNTABLES_GROUP_VALUES = 4, KERNTABLES_GROUP_ALL = 15 };
+enum { KERNTABLES_CARD_NUMBERS = 16, KERNTABLES_CARD_BYTES_OUT = 8 };
+
+enum {
+    DISK_READS,
+    DISK_READS_MERGED,
+    DISK_SECTORS_READ,
+    DISK_MS_READING,
+    DISK_WRITES,
+    DISK_WRITES_MERGED,
+    DISK_SECTORS_WRITTEN,
+    DISK_MS_WRITING,
+    DISK_IN_FLIGHT,
+    DISK_MS_BUSY,
+    DISK_MS_WEIGHTED,
+    KERNTABLES_DISK_NUMBERS
+};
+
+enum { GROUP_READ_BYTES, GROUP_WRITE_BYTES, GROUP_READS, GROUP_WRITES, KERNTABLES_GROUP_VALUES, KERNTABLES_GROUP_ALL = 15 };
 
 static bool kerntables_refuse(kernrows *rows) {
     rows->broken = true;
@@ -81,7 +98,7 @@ static bool kerntables_cpu_name(core_str_t name, kerncpu_row *row) {
     if (!core_str_starts_with(name, core_str_from_cstr("cpu"))) {
         return false;
     }
-    number = kerntables_after(name, 3u);
+    number = kerntables_after(name, sizeof "cpu" - 1u);
     row->all = number.len == 0u;
     return row->all || kerntables_parse_u32(number, &row->cpu);
 }
@@ -125,12 +142,12 @@ static bool kerntables_disk_numbers(core_str_t line, kerndisk_row *row) {
     if (!kerntables_take_numbers(&line, numbers, KERNTABLES_DISK_NUMBERS)) {
         return false;
     }
-    row->read_ops = numbers[0];
-    row->read_sectors = numbers[2];
-    row->write_ops = numbers[4];
-    row->write_sectors = numbers[6];
-    return kerntables_narrow(numbers[3], &row->read_ms) && kerntables_narrow(numbers[7], &row->write_ms)
-        && kerntables_narrow(numbers[9], &row->busy_ms);
+    row->read_ops = numbers[DISK_READS];
+    row->read_sectors = numbers[DISK_SECTORS_READ];
+    row->write_ops = numbers[DISK_WRITES];
+    row->write_sectors = numbers[DISK_SECTORS_WRITTEN];
+    return kerntables_narrow(numbers[DISK_MS_READING], &row->read_ms) && kerntables_narrow(numbers[DISK_MS_WRITING], &row->write_ms)
+        && kerntables_narrow(numbers[DISK_MS_BUSY], &row->busy_ms);
 }
 
 bool kerntables_disk(kernrows *rows, kerndisk_row *row) {
@@ -157,7 +174,7 @@ static bool kerntables_card_line(core_str_t line, kerncard_row *row) {
         return false;
     }
     row->in_bytes = numbers[0];
-    row->out_bytes = numbers[8];
+    row->out_bytes = numbers[KERNTABLES_CARD_BYTES_OUT];
     return kerntables_at_end(rest);
 }
 
@@ -231,10 +248,10 @@ static bool kerntables_group_fields(core_str_t line, kerngroup_row *row, uint32_
         }
         (void)kerntables_take_field(&line, &field);
     }
-    row->read_bytes = values[0];
-    row->write_bytes = values[1];
-    row->read_ops = values[2];
-    row->write_ops = values[3];
+    row->read_bytes = values[GROUP_READ_BYTES];
+    row->write_bytes = values[GROUP_WRITE_BYTES];
+    row->read_ops = values[GROUP_READS];
+    row->write_ops = values[GROUP_WRITES];
     return true;
 }
 

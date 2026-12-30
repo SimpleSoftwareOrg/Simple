@@ -7,6 +7,8 @@ enum {
     PAGETREE_BOX_FIELDS = 4
 };
 
+
+enum { BOX_LEFT, BOX_TOP, BOX_WIDTH, BOX_HEIGHT };
 pagetree_code pagetree_map_jpull_err(jpull_err_t err) {
     if (err == JPULL_E_UTF8) {
         return PAGETREE_E_JSON_UTF8;
@@ -209,6 +211,6 @@ bool pagetree_parse_box(pagetree_json_cursor *cursor, pagetree_box *box) {
     if (!pagetree_expect_box_kind(cursor, JP_END_ARR)) {
         return false;
     }
-    *box = (pagetree_box){coords[0], coords[1], coords[2], coords[3]};
+    *box = (pagetree_box){coords[BOX_LEFT], coords[BOX_TOP], coords[BOX_WIDTH], coords[BOX_HEIGHT]};
     return true;
 }

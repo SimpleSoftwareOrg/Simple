@@ -36,8 +36,10 @@ static int64_t week_day(const week_watch_state *week, int64_t utc) {
     return posting_zone_floor_div(utc + posting_zone_offset_s(&week->zone, utc), POSTING_ZONE_SECONDS_PER_DAY);
 }
 
+enum { WEEK_NOON_AT_S = POSTING_ZONE_SECONDS_PER_DAY / 2 };
+
 static int64_t week_noon(const week_watch_state *week, int64_t day) {
-    const int64_t noon = day * POSTING_ZONE_SECONDS_PER_DAY + POSTING_ZONE_SECONDS_PER_DAY / 2;
+    const int64_t noon = day * POSTING_ZONE_SECONDS_PER_DAY + WEEK_NOON_AT_S;
     return noon - posting_zone_offset_s(&week->zone, noon);
 }
 

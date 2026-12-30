@@ -2,8 +2,8 @@
 
 static jpeghead_rc_t jpeghead_check_dqt_info(const jpeghead_state_t *state, uint32_t info_byte,
                                              uint32_t *table_ident, size_t *table_bytes) {
-    uint32_t precision = (info_byte >> 4) & 0x0Fu;
-    uint32_t ident = info_byte & 0x0Fu;
+    uint32_t precision = (info_byte >> JPEGHEAD_HALF_BITS) & JPEGHEAD_HALF_MASK;
+    uint32_t ident = info_byte & JPEGHEAD_HALF_MASK;
     if (precision > 1u || ident >= JPEGHEAD_DQT_TABLES_MAX) {
         return JPEGHEAD_BAD_DQT;
     }
@@ -50,8 +50,8 @@ jpeghead_rc_t jpeghead_check_dqt(jpeghead_state_t *state, const jpeghead_segment
 }
 
 static jpeghead_rc_t jpeghead_check_dht_info(uint32_t info_byte) {
-    uint32_t table_class = (info_byte >> 4) & 0x0Fu;
-    uint32_t table_ident = info_byte & 0x0Fu;
+    uint32_t table_class = (info_byte >> JPEGHEAD_HALF_BITS) & JPEGHEAD_HALF_MASK;
+    uint32_t table_ident = info_byte & JPEGHEAD_HALF_MASK;
     if (table_class > 1u || table_ident >= JPEGHEAD_DHT_TABLES_MAX) {
         return JPEGHEAD_BAD_DHT;
     }

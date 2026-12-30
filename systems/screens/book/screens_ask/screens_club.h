@@ -9,7 +9,11 @@
 #include "lib/mod/screenbook/catalog/screenbook_book.h"
 #include "lib/view/screendoc/screendoc.h"
 
+enum { SCREENS_CLUB_ROOM_BYTES = 1213440 };
+
 typedef struct screens_change {
+    void *room;
+    size_t room_bytes;
     const screenbook_book *book;
     core_str_t name;
     core_str_t text;
@@ -23,6 +27,8 @@ typedef bool (*screens_standard_fn)(uint8_t kind, core_str_t name, core_str_t *t
 typedef bool (*screens_standard_at_fn)(uint8_t kind, uint32_t index, core_str_t *name, core_str_t *text);
 
 typedef struct screens_look {
+    void *room;
+    size_t room_bytes;
     core_str_t name;
     core_str_t text;
     uint32_t number;

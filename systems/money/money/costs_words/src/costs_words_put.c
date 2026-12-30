@@ -3,8 +3,11 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/money/costs_words/costs_words.h"
+
+enum { HUNDREDTHS_OF_ONE = 100 };
 
 static uint32_t folded(char letter) {
     uint32_t code = (unsigned char)letter;
@@ -65,10 +68,10 @@ void costs_words_number(core_buf_t *text, uint64_t number) {
 }
 
 static void two_places(core_buf_t *text, uint64_t hundredths) {
-    core_buf_put_u64(text, hundredths / 100u);
+    core_buf_put_u64(text, hundredths / HUNDREDTHS_OF_ONE);
     core_buf_put_char(text, '.');
-    core_buf_put_u64(text, (hundredths / 10u) % 10u);
-    core_buf_put_u64(text, hundredths % 10u);
+    core_buf_put_u64(text, (hundredths / CORE_DECIMAL_BASE) % CORE_DECIMAL_BASE);
+    core_buf_put_u64(text, hundredths % CORE_DECIMAL_BASE);
 }
 
 void costs_words_cents(core_buf_t *text, int64_t cents) {

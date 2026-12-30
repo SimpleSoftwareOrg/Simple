@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/base/core/parse.h"
 #include "lib/ds/landproof/landproof.h"
 #include "lib/ds/landproof/src/landproof_internal.h"
@@ -33,12 +34,12 @@ static bool id_of_tree(core_str_t name, buildask_digest *into) {
     core_str_t hex;
     memset(into, 0, sizeof *into);
     if (!core_str_split_once(name, core_str_from_cstr(":"), &kind, &hex) || !core_str_eq(kind, core_str_from_cstr("git"))) return false;
-    if (hex.len != GIT_ID_BYTES * 2) return false;
+    if (hex.len != GIT_ID_BYTES * CORE_HEX_SIGNS_OF_BYTE) return false;
     for (size_t index = 0; index < hex.len; index++) {
         int nibble = core_parse_hex_nibble(hex.ptr[index]);
         if (nibble < 0) return false;
-        uint32_t byte = into->bytes[index / 2] * (uint32_t)NIBBLE + (nibble & INT32_MAX);
-        into->bytes[index / 2] = byte & UINT8_MAX;
+        uint32_t byte = into->bytes[index / CORE_HEX_SIGNS_OF_BYTE] * (uint32_t)NIBBLE + (nibble & INT32_MAX);
+        into->bytes[index / CORE_HEX_SIGNS_OF_BYTE] = byte & UINT8_MAX;
     }
     return true;
 }

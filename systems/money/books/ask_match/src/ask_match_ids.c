@@ -5,7 +5,7 @@
 #include "lib/base/core/buf.h"
 #include "systems/money/books/ask_match/src/ask_match_glue.h"
 
-enum { ASK_MATCH_KEY_REASON = 4 };
+enum { ASK_MATCH_LINES = 0, ASK_MATCH_CASH = 1, ASK_MATCH_INVOICES = 2, ASK_MATCH_REQUESTS = 3, ASK_MATCH_KEY_REASON = 4 };
 
 static const char ask_match_amounts_text[] =
     "amounts: give euro above 0 with at most two decimals, at most 1000000, for keys line:<id>, cash:<id>, "
@@ -95,7 +95,7 @@ static void ask_match_add_list(ask_match_plan *plan, uint32_t list) {
 
 static void ask_match_add_request_invoices(const ask_match_run *run, ask_match_plan *plan) {
     uint32_t found[BOOKS_MATCH_MEMBERS_MAX - 1];
-    const argpick_ids *requests = &plan->ids[ASK_MATCH_ID_LISTS - 1];
+    const argpick_ids *requests = &plan->ids[ASK_MATCH_REQUESTS];
     for (uint32_t index = 0; index < requests->used; index++) {
         size_t count = money_invoices_of_request(run->reads->invoices, requests->ids[index], found,
                                                  BOOKS_MATCH_MEMBERS_MAX - 1);
@@ -109,11 +109,11 @@ static void ask_match_add_request_invoices(const ask_match_run *run, ask_match_p
 
 void ask_match_build(const ask_match_run *run, ask_match_plan *plan) {
     if (args_failing(run->reader)) return;
-    ask_match_add_list(plan, 0);
-    ask_match_add_list(plan, 1);
-    ask_match_add_list(plan, 2);
+    ask_match_add_list(plan, ASK_MATCH_LINES);
+    ask_match_add_list(plan, ASK_MATCH_CASH);
+    ask_match_add_list(plan, ASK_MATCH_INVOICES);
     ask_match_add_request_invoices(run, plan);
-    ask_match_add_list(plan, 3);
+    ask_match_add_list(plan, ASK_MATCH_REQUESTS);
     if (plan->request.reason != 0u && plan->count >= BOOKS_MATCH_MEMBERS_MAX) plan->full = true;
     if (plan->full) args_fail(run->reader, "line_ids: a match holds at most 32 items.");
 }

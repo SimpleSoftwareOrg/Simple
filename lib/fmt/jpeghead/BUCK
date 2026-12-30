@@ -11,7 +11,7 @@ c_library(
         "jpeghead.h",
         "src/jpeghead_internal.h",
     ],
-    deps = [],
+    deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )
 

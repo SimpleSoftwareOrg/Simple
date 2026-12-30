@@ -37,11 +37,11 @@ static void copy_reading(money_invoices_record *record, const invoices_reading_s
 }
 
 uint16_t money_invoices_given_missing(uint8_t given) {
-    static const uint16_t bits[5] = {MONEY_INVOICES_MISSING_SUPPLIER, MONEY_INVOICES_MISSING_NUMBER,
+    static const uint16_t bits[] = {MONEY_INVOICES_MISSING_SUPPLIER, MONEY_INVOICES_MISSING_NUMBER,
                                      MONEY_INVOICES_MISSING_VAT_NO, MONEY_INVOICES_MISSING_READER_NOTE,
                                      MONEY_INVOICES_MISSING_IBAN};
     uint16_t missing = 0;
-    for (uint32_t index = 0; index < 5; index++) {
+    for (uint32_t index = 0; index < sizeof bits / sizeof bits[0]; index++) {
         if ((given & (1u << index)) != 0) missing |= bits[index];
     }
     return missing;

@@ -3,11 +3,12 @@
 #include <stdbool.h>
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/base/core/parse.h"
 
 #define LANDQUESTION_COUNT(list) (sizeof(list) / sizeof((list)[0]))
 
-enum { LANDQUESTION_HEX_BYTES = 2 * LANDQUESTION_DIGEST_BYTES, LANDQUESTION_HEX_DIGITS = 16 };
+enum { LANDQUESTION_HEX_DIGITS = 16 };
 
 typedef struct landquestion_tree_kind {
     const char *mark;
@@ -72,11 +73,10 @@ landquestion_refusal landquestion_values_check(const landquestion *question) {
 
 static void landquestion_put_digest(core_buf_t *into, const void *from) {
     landquestion_digest digest;
+    char signs[sizeof digest.bytes * CORE_HEX_SIGNS_OF_BYTE];
     memcpy(&digest, from, sizeof digest);
-    for (size_t place = 0; place < sizeof digest.bytes; place++) {
-        core_buf_put_char(into, landquestion_hex[digest.bytes[place] / LANDQUESTION_HEX_DIGITS]);
-        core_buf_put_char(into, landquestion_hex[digest.bytes[place] % LANDQUESTION_HEX_DIGITS]);
-    }
+    core_hex_write(signs, digest.bytes, sizeof digest.bytes);
+    core_buf_put(into, signs, sizeof signs);
 }
 
 static void landquestion_put_number(core_buf_t *into, const void *from) {
@@ -134,13 +134,8 @@ static bool landquestion_take_number(core_str_t value, void *into) {
 
 static bool landquestion_take_digest(core_str_t value, void *into) {
     landquestion_digest digest;
-    if (value.len != LANDQUESTION_HEX_BYTES || !landquestion_is_hex(value)) {
+    if (!core_hex_read(digest.bytes, value, sizeof digest.bytes)) {
         return false;
-    }
-    for (size_t place = 0; place < sizeof digest.bytes; place++) {
-        uint32_t high = landquestion_nibble(value.ptr[2u * place]);
-        uint32_t low = landquestion_nibble(value.ptr[2u * place + 1u]);
-        digest.bytes[place] = (high * LANDQUESTION_HEX_DIGITS + low) & UINT8_MAX;
     }
     memcpy(into, &digest, sizeof digest);
     return true;

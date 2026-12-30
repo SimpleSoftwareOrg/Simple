@@ -55,6 +55,8 @@ c_library(
     srcs = [
         "clubd_page.c",
         "clubd_page_blocks.c",
+        "clubd_page_check.c",
+        "clubd_page_held.c",
         "clubd_page_kept.c",
         "clubd_page_keys.c",
         "clubd_page_switches.c",
@@ -150,8 +152,17 @@ c_library(
 c_binary(
     name = "clubd",
     srcs = ["main.c"],
-    deps = [":status"],
+    deps = [":words"],
 )
+
+c_library(
+    name = "words",
+    srcs = ["clubd_words.c"],
+    headers = ["clubd_words.h"],
+    deps = [":status", "//tools/fill:fill"],
+)
+
+c_test(name = "words_test", srcs = ["tests/words_test.c"], deps = [":kit", ":status", ":words", "//tools/fill:fill"])
 
 c_library(
     name = "kit",

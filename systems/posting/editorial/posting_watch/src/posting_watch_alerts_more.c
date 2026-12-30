@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "systems/posting/editorial/goes_out/goes_out.h"
 #include "systems/posting/editorial/missed_words/missed_words.h"
 #include "systems/posting/editorial/posting_watch/src/posting_watch_internal.h"
@@ -129,7 +130,7 @@ bool posting_watch_is_held_item(const posting_view_facts *facts, const publicati
 }
 
 static bool posting_watch_leads_channel(const posting_view_facts *facts, const publications_record *rec, uint32_t *told) {
-    const uint32_t mark = 1u << (rec->channel % 32u);
+    const uint32_t mark = 1u << (rec->channel % CORE_BITS_OF_32);
     if ((*told & mark) != 0 || !posting_watch_is_held_item(facts, rec)) return false;
     *told |= mark;
     return true;

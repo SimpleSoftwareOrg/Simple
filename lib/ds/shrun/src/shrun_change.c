@@ -71,7 +71,7 @@ static void drop_old_made(shrun *run, core_str_t path, core_str_t content, const
 static bool store_made(shrun *run, core_str_t path, core_str_t content, const uint8_t digest[TREEROWS_DIGEST_BYTES]) {
     drop_old_made(run, path, content, digest);
     if (content.len == 0 || find_made(run, digest) < run->made_count) return true;
-    if (run->made_count >= SHRUN_CHANGES * 2u || content.len > SHRUN_MADE - run->made_bytes) return shrun_other(run);
+    if (run->made_count >= SHRUN_MADE_ROWS || content.len > SHRUN_MADE - run->made_bytes) return shrun_other(run);
     memmove(run->contents + run->made_bytes, content.ptr, content.len);
     shrun_spend(run, content.len);
     run->made[run->made_count].content = (core_str_t){run->contents + run->made_bytes, content.len};
@@ -117,7 +117,7 @@ static bool copy_combined(shrun *run, core_str_t old_bytes, core_str_t added, ui
     size_t start = run->made_bytes;
     core_str_t whole = {run->contents + start, old_bytes.len + added.len};
     if (old_bytes.len > SHRUN_MADE - start || added.len > SHRUN_MADE - start - old_bytes.len) return shrun_other(run);
-    if (run->made_count >= SHRUN_CHANGES * 2u) return shrun_other(run);
+    if (run->made_count >= SHRUN_MADE_ROWS) return shrun_other(run);
     if (old_bytes.len != 0) memmove(run->contents + start, old_bytes.ptr, old_bytes.len);
     memcpy(run->contents + start + old_bytes.len, added.ptr, added.len);
     shrun_spend(run, whole.len);

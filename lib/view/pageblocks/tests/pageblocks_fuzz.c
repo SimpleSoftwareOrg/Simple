@@ -322,7 +322,7 @@ static pageblocks_asks fuzz_whole_asks;
 
 static void fuzz_whole_drawn_run(const uint8_t *data, size_t size) {
     fuzz_whole_ctx *ctx = &fuzz_whole_state;
-    const drawnsigns_bundle *bundle = drawnsigns_of(core_str_from_cstr("d3cc3ad8cd73"));
+    const drawnsigns_bundle *bundle = drawnsigns_of(core_str_from_cstr("80da2de06c0b"));
     fuzz_whole_init();
     fuzz_whole_letters = screenframe_kit_letters("regular");
     size_t body_len = size > PAGEBLOCKS_WHOLE_BYTES + 128 ? PAGEBLOCKS_WHOLE_BYTES + 128 : size;

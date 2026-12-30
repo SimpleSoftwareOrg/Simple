@@ -4,7 +4,7 @@
 
 static uint32_t next_left_after_tick(const reviews_in_poll *poll, const clock_tick *event) {
     uint32_t delta = 0;
-    if ((poll->tick_seen & 1U) == 0U) return 0;
+    if ((poll->tick_seen & REVIEWS_IN_TICK_SEEN) == 0U) return 0;
     if (event->at_s >= poll->last_tick_s) delta = event->at_s - poll->last_tick_s;
     return delta >= poll->left_s ? 0U : poll->left_s - delta;
 }
@@ -31,7 +31,7 @@ void reviews_in_on_clock_tick(const ev_view *view, const ev_head *head, const cl
     uint32_t left_s;
     (void)head;
     if (poll == NULL || event == NULL || out == NULL) return;
-    if ((poll->tick_seen & 2U) != 0U || reviews_in_stopped(poll, &reason) || poll->in_flight != 0) return;
+    if ((poll->tick_seen & REVIEWS_IN_SWITCHED_OFF) != 0U || reviews_in_stopped(poll, &reason) || poll->in_flight != 0) return;
     if (poll->has_target == 0) return;
     left_s = next_left_after_tick(poll, event);
     if (left_s == 0) {
@@ -45,7 +45,7 @@ void reviews_in_on_clock_tick(const ev_view *view, const ev_head *head, const cl
 static bool reviews_in_done_skips(const reviews_in_poll *poll, const outcall_done *event) {
     uint8_t reason = SOURCES_STOP_NONE;
     if (poll == NULL || event == NULL || event->service != SOURCES_SERVICE_REVIEWS) return true;
-    if ((poll->tick_seen & 2U) != 0U || reviews_in_stopped(poll, &reason)) return true;
+    if ((poll->tick_seen & REVIEWS_IN_SWITCHED_OFF) != 0U || reviews_in_stopped(poll, &reason)) return true;
     return poll->poll_active != 0 &&
            event->outcome != OUTCALL_OUTCOME_LOST && event->outcome != OUTCALL_OUTCOME_UNKNOWN;
 }

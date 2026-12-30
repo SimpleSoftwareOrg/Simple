@@ -19,11 +19,24 @@ c_test(
         ":osal",
         "//lib/base/ports:ports",
     ],
+    threads = True,
 )
 
 c_test(
     name = "osal_real_test",
     srcs = ["tests/osal_real_test.c"],
+    deps = [
+        ":osal",
+        "//lib/base/ports:ports",
+    ],
+    threads = True,
+)
+
+# It starts threads without `threads = True`, on purpose: ThreadSanitizer (and MemorySanitizer) want 128 KiB of stack for themselves and say
+# so on one of 16 KiB, which the results count as a report. The same calls run under ThreadSanitizer in osal_real_test, on a larger stack.
+c_test(
+    name = "osal_least_stack_test",
+    srcs = ["tests/osal_least_stack_test.c"],
     deps = [
         ":osal",
         "//lib/base/ports:ports",

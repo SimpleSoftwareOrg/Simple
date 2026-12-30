@@ -6,6 +6,8 @@
 
 #include "lib/base/core/parse.h"
 
+enum { KERNKEYS_SHORTEST_FIELD = sizeof " 0" - 1 };
+
 static bool kernkeys_whole(core_str_t text) {
     return text.ptr != NULL && text.len > 0u && text.ptr[text.len - 1u] == '\n';
 }
@@ -60,7 +62,7 @@ static core_str_t kernkeys_without_unit(core_str_t field) {
 
 bool kernkeys_find(core_str_t text, core_str_t key, uint64_t *value) {
     core_str_t field;
-    if (!kernkeys_named_line(text, key, &field) || field.len < 2u) {
+    if (!kernkeys_named_line(text, key, &field) || field.len < KERNKEYS_SHORTEST_FIELD) {
         return false;
     }
     if (field.ptr[0] == ' ') {
@@ -117,7 +119,7 @@ static bool kernkeys_cpu_range(core_str_t part, uint64_t *first, uint64_t *last)
 
 static void kernkeys_cpu_add(kerncpus *set, uint64_t first, uint64_t last) {
     for (uint64_t cpu = first; cpu <= last; cpu++) {
-        set->word[cpu / 64u] |= UINT64_C(1) << (cpu % 64u);
+        set->word[cpu / KERNKEYS_CPUS_OF_WORD] |= UINT64_C(1) << (cpu % KERNKEYS_CPUS_OF_WORD);
         set->count++;
     }
 }
@@ -157,7 +159,7 @@ bool kernkeys_own_group(core_str_t text, core_str_t *path) {
     }
     while (kernkeys_next_line(&rest, &line)) {
         if (core_str_starts_with(line, core_str_from_cstr("0::/"))) {
-            *path = kernkeys_after(line, 3u);
+            *path = kernkeys_after(line, sizeof "0::" - 1u);
             return true;
         }
     }

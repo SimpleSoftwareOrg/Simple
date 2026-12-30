@@ -14,8 +14,7 @@ enum {
     TEXT_RULES_CYR_BLOCK_LAST = 0x04FF,
     TEXT_RULES_CASE_STEP = 0x20,
     TEXT_RULES_UTF8_MAX_BYTES = 4,
-    TEXT_RULES_CONT_MASK = 0x3F,
-    TEXT_RULES_LEAD_PAYLOAD = 0x7F
+    TEXT_RULES_CRLF_BYTES = 2
 };
 
 void text_rules_answer_clear(text_rules_answer *answer) {
@@ -46,18 +45,6 @@ void text_rules_step(text_rules_cursor *cursor) {
     }
 }
 
-static uint32_t text_rules_decode_point(const uint8_t *bytes, size_t width) {
-    uint32_t point = 0;
-    if (width == 1u) {
-        return bytes[0];
-    }
-    point = (uint32_t)(bytes[0] & (TEXT_RULES_LEAD_PAYLOAD >> width));
-    for (size_t idx = 1u; idx < width; idx++) {
-        point = (point << 6u) | (uint32_t)(bytes[idx] & TEXT_RULES_CONT_MASK);
-    }
-    return point;
-}
-
 size_t text_rules_utf8_next(text_rules_span text, size_t offset, uint32_t *codepoint) {
     size_t width = 0;
     if (text.bytes == NULL || offset >= text.length) {
@@ -67,7 +54,7 @@ size_t text_rules_utf8_next(text_rules_span text, size_t offset, uint32_t *codep
     if (width == 0) {
         return 0;
     }
-    *codepoint = text_rules_decode_point(text.bytes + offset, width);
+    *codepoint = json_utf8_character(text.bytes + offset, width);
     return width;
 }
 
@@ -238,7 +225,7 @@ size_t text_rules_skip_soft(text_rules_cursor *cursor, size_t offset) {
 
 static size_t text_rules_consume_break(text_rules_span text, size_t pos, text_rules_sign sign) {
     if (sign.codepoint == '\r' && pos + 1u < text.length && text.bytes[pos + 1u] == '\n') {
-        return pos + 2u;
+        return pos + TEXT_RULES_CRLF_BYTES;
     }
     return pos + sign.width;
 }

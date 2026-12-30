@@ -50,7 +50,7 @@ T649a):
 - A change of a held account sends kind, currency and IBAN as 0 (bankbook keeps the held values); `given` has one bit for
   label, opened and closed date. An empty `closed_date` reopens.
 - A `bank_ref` of no known form (UUID, 32 hex digits, decimal id) is hashed with SHA-256 and its first 16 bytes kept, as the
-  old `booktool_ref.c` did (`src/ask_lines_ref.c`, a one-block port).
+  old `booktool_ref.c` did (`src/ask_lines_ref.c`, `lib/fmt/sha256`).
 - `name` and `reference` are cut to 140 bytes on a character boundary, with their cut flags; `party_account` is compacted.
 - A line with `night` is an aggregate whose value day is the night; a value date equal to the booked day is stored as 0.
 - Defaults from the call's time (`eutime_local_day`, UTC+2; an unknown time counts as 1970-01-01): `list_bank_accounts`
@@ -83,7 +83,7 @@ request side is ported in `ask_lines_request_test.c`.
 | `src/ask_lines_statement.c` | `submit_statement` |
 | `src/ask_lines_batch.c`, `src/ask_lines_line.c` | `submit_lines` and one line record |
 | `src/ask_lines_range.c` | `list_bank_accounts` and `lines` |
-| `src/ask_lines_ref.c` | The bank reference and its SHA-256 |
+| `src/ask_lines_ref.c` | The bank reference, or the start of its SHA-256 |
 
 ## Tests
 
