@@ -12,19 +12,19 @@ static bool readable(const json_value_t *v, json_type_t ty, const void *out) {
 
 json_type_t json_type(const json_value_t *v) { return v == NULL ? JSON_NONE : v->type; }
 
-size_t json_len(const json_value_t *v) { return is_container(v) ? v->c.n : 0; }
+size_t json_len(const json_value_t *v) { return is_container(v) ? v->u.c.n : 0; }
 
 const json_value_t *json_at(const json_value_t *v, size_t i) {
-    if (!is_container(v) || i >= v->c.n) {
+    if (!is_container(v) || i >= v->u.c.n) {
         return NULL;
     }
-    return v->c.items[i];
+    return v->u.c.items[i];
 }
 
 core_str_t json_key_at(const json_value_t *v, size_t i) {
     core_str_t k = {NULL, 0};
-    if (v != NULL && v->type == JSON_OBJECT && i < v->c.n) {
-        k = v->c.items[i]->key;
+    if (v != NULL && v->type == JSON_OBJECT && i < v->u.c.n) {
+        k = v->u.c.items[i]->key;
     }
     return k;
 }
@@ -34,9 +34,9 @@ const json_value_t *json_obj_get(const json_value_t *v, core_str_t key) {
     if (v == NULL || v->type != JSON_OBJECT) {
         return NULL;
     }
-    for (i = 0; i < v->c.n; i++) {
-        if (core_str_eq(v->c.items[i]->key, key)) {
-            return v->c.items[i];
+    for (i = 0; i < v->u.c.n; i++) {
+        if (core_str_eq(v->u.c.items[i]->key, key)) {
+            return v->u.c.items[i];
         }
     }
     return NULL;
@@ -54,7 +54,7 @@ bool json_get_str(const json_value_t *v, core_str_t *out) {
     if (!readable(v, JSON_STRING, out)) {
         return false;
     }
-    *out = v->s;
+    *out = v->u.s;
     return true;
 }
 
@@ -62,7 +62,7 @@ bool json_number_text(const json_value_t *v, core_str_t *out) {
     if (!readable(v, JSON_NUMBER, out)) {
         return false;
     }
-    *out = v->s;
+    *out = v->u.s;
     return true;
 }
 
@@ -70,14 +70,14 @@ bool json_get_u64(const json_value_t *v, uint64_t *out) {
     if (!readable(v, JSON_NUMBER, out)) {
         return false;
     }
-    return jnum_to_u64(v->s, out);
+    return jnum_to_u64(v->u.s, out);
 }
 
 bool json_get_i64(const json_value_t *v, int64_t *out) {
     if (!readable(v, JSON_NUMBER, out)) {
         return false;
     }
-    return jnum_to_i64(v->s, out);
+    return jnum_to_i64(v->u.s, out);
 }
 
 bool json_bool_or(const json_value_t *value, bool other) {

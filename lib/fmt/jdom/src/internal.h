@@ -16,15 +16,19 @@ struct json_value {
     bool b;
     struct json_value *next;
     struct json_value *parent;
-    core_str_t key;
-    core_str_t s;
-    struct {
-        struct json_value *const *items;
-        jkidx_node_t *tree;
-        size_t n;
-        struct json_value *first;
-        struct json_value *last;
-    } c;
+    core_str_t key; /* set for object members */
+    union {
+        core_str_t s; /* string value / number text */
+        struct {
+            union {
+                struct json_value *const *items;
+                jkidx_node_t *tree; /* open object: root of its key index; replaced by items at close */
+            };
+            size_t n;
+            struct json_value *first;
+            struct json_value *last;
+        } c;
+    } u;
 };
 
 /* An object member: the node plus its entry in the duplicate-key index (jkidx) used to reject repeated keys in

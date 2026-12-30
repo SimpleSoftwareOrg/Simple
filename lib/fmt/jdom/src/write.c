@@ -6,8 +6,8 @@ static void emit_value(json_writer_t *w, const json_value_t *v) {
     switch (v->type) {
     case JSON_OBJECT: json_w_begin_object(w); break;
     case JSON_ARRAY: json_w_begin_array(w); break;
-    case JSON_STRING: json_w_string(w, v->s); break;
-    case JSON_NUMBER: json_w_number_text(w, v->s); break;
+    case JSON_STRING: json_w_string(w, v->u.s); break;
+    case JSON_NUMBER: json_w_number_text(w, v->u.s); break;
     case JSON_BOOL: json_w_bool(w, v->b); break;
     default: json_w_null(w); break;
     }
@@ -20,7 +20,7 @@ static bool emit_open(json_writer_t *w, const json_value_t *v, bool member) {
         json_w_key(w, v->key);
     }
     emit_value(w, v);
-    return is_container(v) && v->c.first != NULL;
+    return is_container(v) && v->u.c.first != NULL;
 }
 
 static void emit_close(json_writer_t *w, const json_value_t *v) {
@@ -55,7 +55,7 @@ bool json_write(core_buf_t *b, const json_value_t *top) {
     }
     while (cur != NULL) {
         if (down && emit_open(&w, cur, is_member(cur, top))) {
-            cur = cur->c.first;
+            cur = cur->u.c.first;
             continue;
         }
         cur = leave_node(&w, cur, top, &down);

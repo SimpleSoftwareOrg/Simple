@@ -113,8 +113,8 @@ static json_err_t read_number(json_parser_t *p, core_str_t *out) {
 
 static json_err_t scalar(json_parser_t *p, json_value_t *v) {
     switch (v->type) {
-    case JSON_STRING: return read_str(p, &v->s);
-    case JSON_NUMBER: return read_number(p, &v->s);
+    case JSON_STRING: return read_str(p, &v->u.s);
+    case JSON_NUMBER: return read_number(p, &v->u.s);
     case JSON_NULL: return literal(p, "ull", NULL_REST_LENGTH);
     default:
         v->b = p->s[p->i] == 't';
@@ -130,14 +130,14 @@ static json_type_t start_type(unsigned char c) { return g_kind_type[jtok_kind(c)
 /* Links v as the next child of the current container p->cur (never NULL here). */
 static void link_node(json_parser_t *p, json_value_t *v) {
     v->parent = p->cur;
-    if (p->cur->c.first == NULL) {
-        p->cur->c.first = v;
-        p->cur->c.last = v;
-        p->cur->c.n = 1;
+    if (p->cur->u.c.first == NULL) {
+        p->cur->u.c.first = v;
+        p->cur->u.c.last = v;
+        p->cur->u.c.n = 1;
     } else {
-        p->cur->c.last->next = v;
-        p->cur->c.last = v;
-        p->cur->c.n++;
+        p->cur->u.c.last->next = v;
+        p->cur->u.c.last = v;
+        p->cur->u.c.n++;
     }
 }
 
@@ -249,7 +249,7 @@ static json_err_t insert_member(json_parser_t *p, core_str_t key, size_t start, 
     if (m == NULL) {
         return nomem(p);
     }
-    if (!jkidx_insert(&p->cur->c.tree, &m->idx)) {
+    if (!jkidx_insert(&p->cur->u.c.tree, &m->idx)) {
         return fail(p, JSON_E_SYNTAX, start);
     }
     *out = m;
@@ -278,18 +278,18 @@ static json_err_t member(json_parser_t *p) {
 
 static json_err_t collect_items(json_parser_t *p, json_value_t *c) {
     json_value_t *const *items = NULL;
-    if (c->c.n > 0) {
-        json_value_t **w = core_arena_alloc(p->a, c->c.n * sizeof *w, _Alignof(json_value_t *));
+    if (c->u.c.n > 0) {
+        json_value_t **w = core_arena_alloc(p->a, c->u.c.n * sizeof *w, _Alignof(json_value_t *));
         if (w == NULL) {
             return nomem(p);
         }
         items = w;
-        for (json_value_t *ch = c->c.first; ch != NULL; ch = ch->next) {
+        for (json_value_t *ch = c->u.c.first; ch != NULL; ch = ch->next) {
             *w = ch;
             w++;
         }
     }
-    c->c.items = items;
+    c->u.c.items = items;
     return JSON_OK;
 }
 
