@@ -4,7 +4,13 @@
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 #include "systems/posting/shared/posting_event_book/posting_event_book.h"
 
-enum { EVENTS_NOW_S = 1800000000, EVENTS_HOUR_S = 3600 };
+enum {
+    EVENTS_NOW_S = 1800000000,
+    EVENTS_HOUR_S = 3600,
+    EVENTS_NEXT = POSTING_EVENT_BOOK_ROWS,
+    EVENTS_AFTER = EVENTS_NEXT + 1,
+    EVENTS_UNKNOWN = EVENTS_NEXT + 2
+};
 
 static posting_event_book_event events_rows[POSTING_EVENT_BOOK_ROWS];
 static posting_event_times events_times;
@@ -59,12 +65,12 @@ static void t_events_a_full_table_gives_up_the_ended_one_and_counts_a_refusal(ct
         memcpy(events_posts[number].event_id, events_id_of(number), POSTING_EVENT_BOOK_ID_BYTES);
         events_posts[number].used = number != 7u ? 1u : 0u;
     }
-    CHECK_EQ_U64(test, events_put(100, POSTING_EVENT_CORE, EVENTS_NOW_S + EVENTS_HOUR_S), 7);
+    CHECK_EQ_U64(test, events_put(EVENTS_NEXT, POSTING_EVENT_CORE, EVENTS_NOW_S + EVENTS_HOUR_S), 7);
     CHECK_EQ_U64(test, events_dropped, 0);
     CHECK_EQ_U64(test, posting_event_book_count(events_rows), POSTING_EVENT_BOOK_ROWS);
-    memcpy(events_posts[7].event_id, events_id_of(100), POSTING_EVENT_BOOK_ID_BYTES);
+    memcpy(events_posts[7].event_id, events_id_of(EVENTS_NEXT), POSTING_EVENT_BOOK_ID_BYTES);
     events_posts[7].used = 1;
-    CHECK(test, events_put(101, POSTING_EVENT_NAME, 0) >= POSTING_EVENT_BOOK_ROWS);
+    CHECK(test, events_put(EVENTS_AFTER, POSTING_EVENT_NAME, 0) >= POSTING_EVENT_BOOK_ROWS);
     CHECK_EQ_U64(test, events_dropped, 1);
 }
 
@@ -171,8 +177,8 @@ static void t_events_an_ended_event_with_a_post_goes_after_one_without(ctest_t *
     }
     memcpy(events_posts[0].event_id, events_id_of(3), POSTING_EVENT_BOOK_ID_BYTES);
     events_posts[0].used = 1;
-    CHECK_EQ_U64(test, events_put(100, POSTING_EVENT_CORE, EVENTS_NOW_S + EVENTS_HOUR_S), 7);
-    CHECK_EQ_U64(test, events_put(101, POSTING_EVENT_CORE, EVENTS_NOW_S + EVENTS_HOUR_S), 3);
+    CHECK_EQ_U64(test, events_put(EVENTS_NEXT, POSTING_EVENT_CORE, EVENTS_NOW_S + EVENTS_HOUR_S), 7);
+    CHECK_EQ_U64(test, events_put(EVENTS_AFTER, POSTING_EVENT_CORE, EVENTS_NOW_S + EVENTS_HOUR_S), 3);
 }
 
 static uint32_t events_given_up_with_a_post(uint32_t named, uint8_t used) {
@@ -183,13 +189,13 @@ static uint32_t events_given_up_with_a_post(uint32_t named, uint8_t used) {
     }
     memcpy(events_posts[POSTING_BOOK_POSTS - 1].event_id, events_id_of(named), POSTING_EVENT_BOOK_ID_BYTES);
     events_posts[POSTING_BOOK_POSTS - 1].used = used;
-    return events_put(100, POSTING_EVENT_CORE, EVENTS_NOW_S + EVENTS_HOUR_S);
+    return events_put(EVENTS_NEXT, POSTING_EVENT_CORE, EVENTS_NOW_S + EVENTS_HOUR_S);
 }
 
 static void t_events_only_a_post_in_the_table_holds_its_event(ctest_t *test) {
     CHECK_EQ_U64(test, events_given_up_with_a_post(3, 1), 7);
     CHECK_EQ_U64(test, events_given_up_with_a_post(3, 0), 3);
-    CHECK_EQ_U64(test, events_given_up_with_a_post(200, 1), 3);
+    CHECK_EQ_U64(test, events_given_up_with_a_post(EVENTS_UNKNOWN, 1), 3);
 }
 
 static void t_events_a_post_without_an_event_needs_no_route(ctest_t *test) {

@@ -465,10 +465,11 @@ uint32_t clubd_blocks_reads(void) {
 }
 
 bool clubd_blocks_free(void) {
-    for (uint32_t place = 0; place < PAGESERVE_CONNECTIONS; place++) {
-        if (blocks_place.seats[place].turn != SEAT_FREE) return false;
-    }
-    return true;
+    return blocks_none(&blocks_place, SEAT_BLOCKS) && blocks_none(&blocks_place, SEAT_WAITS) && blocks_none(&blocks_place, SEAT_FIRST);
+}
+
+bool clubd_blocks_shelf_full(void) {
+    return blocks_place.shelf.full;
 }
 
 static const pageserve_file blocks_files[] = {

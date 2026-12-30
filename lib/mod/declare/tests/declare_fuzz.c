@@ -22,7 +22,7 @@ static const uint32_t mix_start = 2166136261u;
 static const call_address owns[PICKS] = {{BENCH_SYSTEM, BENCH_SLOT}, {BENCH_SYSTEM, BENCH_SLOT}, {BENCH_SYSTEM, BENCH_SLOT},
                                          {1, 1}, {16, 5}, {0, 0}, {17, 1}, {1, 6}};
 static const uint8_t kinds[PICKS] = {0, 1, 2, 3, 4, 5, 6, UINT8_MAX};
-static const uint16_t rows[PICKS + 5] = {0, 1, 2, 7, 8, 19, 23, 24, 159, 160, 191, 192, UINT16_MAX};
+static const uint16_t rows[PICKS + 5] = {0, 1, 2, 7, 8, 19, 31, 32, 255, 256, 319, 320, UINT16_MAX};
 static const uint32_t counts[] = {0, 1, 2, 58, 59, 60, 61, 3600, UINT32_MAX};
 static declare_progress prior;
 static fuzz_row expected[DECLARE_SEND_MAX];

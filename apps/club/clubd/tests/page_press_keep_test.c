@@ -71,9 +71,9 @@ static void t_the_question_says_who_may_open_the_new_page(ctest_t *test) {
     static const char *const rows[][2] = {
         {"[\"own\"]", "\"Everybody on the list may open it and sees it so at once.\""},
         {"[\"owner\"]", "\"Only owners may open it. They see it so at once.\""},
-        {"[\"stock 1\"]", "\"Whoever has the right to see stock may open it and sees it so at once.\""},
-        {"[\"stock 2\",\"till 1\"]", "\"Whoever has the right to change stock and to see till may open it and sees it so at once.\""},
-        {"[\"stock 1\",\"till 1\"],\"any\":true", "\"Whoever has the right to see stock or to see till may open it and sees it so at once.\""},
+        {"[\"stock 1\"]", "\"Nobody can open it yet, not even an owner: the right to see stock is not in use.\""},
+        {"[\"stock 2\",\"till 1\"]", "\"Nobody can open it yet, not even an owner: the right to change stock and to see till is not in use.\""},
+        {"[\"stock 1\",\"till 1\"],\"any\":true", "\"Nobody can open it yet, not even an owner: the right to see stock or to see till is not in use.\""},
     };
     for (size_t index = 0; index < sizeof rows / sizeof rows[0]; index++) {
         CHECK(test, keep_tried_for(KEEP_ON, rows[index][0]));

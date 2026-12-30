@@ -719,6 +719,12 @@ c_test(
 )
 
 c_test(
+    name = "page_screens_room_test",
+    srcs = ["tests/page_screens_room_test.c", "tests/page_screens_kit.c"],
+    deps = [":page", ":page_screens_kit", "//apps/club/app:app", "//lib/drv/pageserve:pageserve", "//lib/mod/screenbook/catalog:book"],
+)
+
+c_test(
     name = "page_screens_empty_test",
     srcs = ["tests/page_screens_empty_test.c", "tests/page_screens_kit.c"],
     deps = [":page_press_ask_kit", ":page_screens_kit", "//apps/club/app:app", "//lib/mod/screenbook/catalog:book"],

@@ -218,6 +218,11 @@ static const money_said money_saids[] = {
     {"month_left", ",\"whole\":false,\"goods_whole\":false,\"goods_cents\":null", "|What the goods cost is not known yet.", "has not begun"},
     {"month_left", ",\"whole\":false,\"goods_whole\":false,\"sold_count\":0,\"no_price_count\":1",
      "|by recipe, 1 item has no price, it can become more|", " sold"},
+    {"month_left", ",\"whole\":false,\"goods_whole\":false,\"goods_cents\":null",
+     "|by recipe, for all 1,858 products sold|", "it can become more"},
+    {"month_left", ",\"whole\":false,\"goods_whole\":false,\"no_price_count\":1",
+     "|by recipe, for all 1,858 products sold, 1 item has no price, it can become more|", " of 1,858"},
+    {"month_left", ",\"sold_count\":1,\"covered_count\":1", "|by recipe, for the 1 product sold|", " all "},
     {"month_left", ",\"sold_count\":0,\"covered_count\":0,\"goods_cents\":0", "|by recipe, no products sold|", "without waste"},
     {"month_left", ",\"begun\":false,\"known\":false,\"reckoned\":false", "February has not begun.", "The month"},
     {"month_left", ",\"empty\":true,\"known\":false", "Nothing is entered for February yet.", "entered yet"},
@@ -226,8 +231,9 @@ static const money_said money_saids[] = {
     {"month_below", "", "### Not in the result", "Tips"},
     {"month_below", ",\"tips_cents\":-1250", "|\xE2\x88\x92" "12.50\xC2\xA0\xE2\x82\xAC", "not known"},
     {"month_below", ",\"tips_cents\":1250", "|Tips|for the staff; tips given on the card terminal's own prompt are not included|12.50", "not known"},
-    {"month_below", ",\"tips_cents\":1250,\"tips_unknown_count\":3", "|Tips|for the staff; not known for the 3 imported nights; tips given on the", "so far"},
-    {"month_below", ",\"tips_unknown_count\":1", "; not known for the 1 imported night; tips given on the", "nights"},
+    {"month_below", ",\"tips_cents\":1250,\"tips_unknown_count\":3",
+     "|Tips|for the staff; not known for the 3 nights without receipts; tips given on the", "so far"},
+    {"month_below", ",\"tips_unknown_count\":1", "; not known for the 1 night without receipts; tips given on the", "nights"},
     {"month_below", ",\"tips_cents\":null", "not included|not known", "\xE2\x82\xAC"},
     {"month_below", ",\"below\":[{\"like\":\"line\"}]", "|Paint|an investment|100.00", "estimate"},
     {"month_below", ",\"below\":[{\"like\":\"line\",\"estimated\":true}]", "|an investment, estimate until the bill is here|100.00", "not known"},
@@ -251,6 +257,12 @@ static void t_the_month_says_what_is_not_known(ctest_t *test) {
         CHECK_EQ_STR(test, strstr(said, one->holds) != NULL ? one->holds : said, one->holds);
         CHECK_EQ_STR(test, strstr(said, one->misses) == NULL ? "" : said, "");
     }
+}
+
+static void t_the_ways_out_of_a_night_s_money_stand_at_the_left(ctest_t *test) {
+    const screenfile_block *block = face_day_kit_read("night_money", SCREENFILE_WIDE);
+    CHECK(test, block != NULL && strstr(block->drawn.document, "\"children\":[\"costs_go\"],\"juiRows\":true}") != NULL);
+    CHECK(test, block != NULL && strstr(block->drawn.document, "\"children\":[\"sold_go\"],\"juiRows\":true}") != NULL);
 }
 
 static void t_the_costs_and_the_tips_are_read_for_an_owner_alone(ctest_t *test) {
@@ -354,6 +366,7 @@ CTEST_SUITE("face_money_blocks", {"a_failed_read_has_its_card", t_a_failed_read_
             {"the_month_is_read_for_an_owner_alone", t_the_month_is_read_for_an_owner_alone},
             {"the_month_says_what_is_not_known", t_the_month_says_what_is_not_known},
             {"the_month_writes_the_sign_after_the_amount", t_the_month_writes_the_sign_after_the_amount},
+            {"the_ways_out_of_a_night_s_money_stand_at_the_left", t_the_ways_out_of_a_night_s_money_stand_at_the_left},
             {"the_costs_and_the_tips_are_read_for_an_owner_alone", t_the_costs_and_the_tips_are_read_for_an_owner_alone},
             {"what_was_sold_is_read_for_an_owner_alone", t_what_was_sold_is_read_for_an_owner_alone},
             {"the_cards_of_what_was_sold_are_drawn", t_the_cards_of_what_was_sold_are_drawn},

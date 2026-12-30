@@ -22,6 +22,7 @@ typedef enum {
     BESIDE_LATE_LINK,
     BESIDE_OLD_LINK,
     BESIDE_FEWER_KINDS,
+    BESIDE_FEWER_SYSTEMS,
     BESIDE_CHANGES
 } beside_change;
 
