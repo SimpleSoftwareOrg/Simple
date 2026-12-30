@@ -141,6 +141,7 @@ c_library(
         ":media_page",
         ":media_script",
         "//apps/club/app:app",
+        "//apps/club/clubd/watch:watch",
         "//apps/club/venue:venue",
         "//lib/mod/mcpserve:mcpserve",
         "//systems/front/mcp/catalog:catalog",
@@ -213,6 +214,7 @@ c_library(
         "//lib/rt/evreplay:evreplay",
         "//lib/sim/hostsim:hostsim",
     ],
+    visibility = ["//apps/club/clubd/..."],
 )
 
 c_test(name = "usage_test", srcs = ["tests/usage_test.c"], deps = [":kit"])
@@ -292,11 +294,13 @@ c_library(
     exported_deps = [":page_kit", "//apps/club/host:rooms", "//lib/drv/rootapp:rootapp"],
 )
 
-c_test(name = "file_test", srcs = ["tests/file_test.c"], deps = ["//apps/club/clubd/file:file", ":form_kit"])
+c_test(name = "file_test", srcs = ["tests/file_test.c"], deps = ["//apps/club/clubd/file:file", ":form_kit", "//lib/drv/rootload:rootload"])
 
 c_test(name = "file_keys_test", srcs = ["tests/file_keys_test.c"], deps = ["//apps/club/clubd/file:file", ":form_kit", ":keys_kit"])
 
 c_test(name = "file_press_test", srcs = ["tests/file_press_test.c"], deps = ["//apps/club/clubd/file:file", ":form_kit", ":keys_kit"])
+
+c_test(name = "watchform_test", srcs = ["tests/watchform_test.c"], deps = ["//apps/club/clubd/file:file", ":form_kit", ":kit", "//apps/club/app:app", "//apps/club/clubd/watch:watch", "//lib/sim/hostsim:times_kit"])
 
 c_test(name = "two_forms_test", srcs = ["tests/two_forms_test.c"], deps = ["//apps/club/clubd/file:file", ":keys", ":page", ":root", "//apps/club/app:app", "//apps/club/host:rooms", "//lib/drv/rootapp:rootapp"])
 

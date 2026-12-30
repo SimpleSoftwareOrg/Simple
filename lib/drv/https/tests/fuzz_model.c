@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/drv/https/tests/fuzz.h"
+#include "lib/base/core/parse.h"
 #include "lib/sim/testfit/testfit.h"
 
 enum { BINDINGS_ALL = 0x7FFF, BINDINGS_NONE = 0xFFFF, HOST_BITS = 3, DECIMAL_BYTES = 24 };
@@ -73,7 +74,8 @@ static uint8_t number_runs(uint64_t number, uint8_t mask) {
     unsigned char digits[DECIMAL_BYTES];
     size_t start = sizeof digits;
     do {
-        digits[--start] = '0' + number % 10u;
+        start--;
+        digits[start] = '0' + number % 10u;
         number /= 10u;
     } while (number > 0 && start > 0);
     return fz_runs(digits + start, sizeof digits - start, mask);
@@ -140,9 +142,9 @@ uint8_t fz_host_index(core_str_t host) {
         const char *bound = BOUND_HOSTS[index];
         bool same = host.len == strlen(bound);
         for (size_t offset = 0; same && offset < host.len; offset++) {
-            char letter = host.ptr[offset];
-            if (letter >= 'A' && letter <= 'Z') letter = testfit_ascii(letter - 'A' + 'a');
-            same = letter == bound[offset];
+            unsigned char letter = (unsigned char)host.ptr[offset];
+            if (core_ascii_capital(letter)) letter = testfit_signed_u8(letter - 'A' + 'a');
+            same = letter == (unsigned char)bound[offset];
         }
         if (same) return index;
     }
@@ -212,7 +214,8 @@ uint8_t fz_echoes(const unsigned char *bytes, size_t len) {
 void fz_expect(const fz_queued *entry, uint16_t outcomes, uint8_t exchanged, uint8_t body_held) {
     fz_expected *expected;
     fz_require(fz_state.expected_count < FZ_EXPECTED);
-    expected = &fz_state.expected[fz_state.expected_count++];
+    expected = &fz_state.expected[fz_state.expected_count];
+    fz_state.expected_count++;
     memset(expected, 0, sizeof *expected);
     expected->go_seq = entry->go_seq;
     expected->subsystem = entry->subsystem;

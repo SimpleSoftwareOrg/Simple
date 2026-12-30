@@ -132,7 +132,8 @@ static void add_member(recon_matches *matches, uint32_t match, const recon_membe
     recon_member *member;
     recon_match *owner = &matches->matches[match - 1u];
     if (matches->n_members >= RECON_MEMBERS_CAP) return;
-    member = &matches->members[matches->n_members++];
+    member = &matches->members[matches->n_members];
+    matches->n_members++;
     *member = *given;
     member->match = match;
     if (owner->first == 0u) owner->first = matches->n_members;
@@ -191,7 +192,8 @@ void fuzz_seed_matches(fuzz_cursor *source) {
     uint32_t count = view_lines_fuzz_byte(source) % 12u;
     for (uint32_t slot = 0; slot < count; slot++) {
         uint32_t members = 1u + view_lines_fuzz_byte(source) % 4u;
-        recon_match *held = &matches->matches[matches->n_matches++];
+        recon_match *held = &matches->matches[matches->n_matches];
+        matches->n_matches++;
         memset(held, 0, sizeof *held);
         held->flags = ((view_lines_fuzz_byte(source) % 4u != 0 ? RECON_MATCH_BALANCED : 0u) | (view_lines_fuzz_byte(source) % 8u == 0
                 ? RECON_MATCH_DISSOLVED : 0u));

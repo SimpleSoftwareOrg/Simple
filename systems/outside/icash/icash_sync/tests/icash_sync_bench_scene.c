@@ -27,7 +27,9 @@ void icash_sync_scene_fold(const ev_entry *entry, const void *payload, int64_t n
     const ev_selector *selector = &icash_sync_module.selectors[0];
     for (uint16_t index = 0; index < selector->fold_count; index++) {
         const ev_fold *row = &selector->folds[index];
-        ev_head head = {.len = row->least, .kind = row->kind, .seq = ++scene_seq, .time_us = now_s * MICROS};
+        ev_head head;
+        scene_seq++;
+        head = (ev_head){.len = row->least, .kind = row->kind, .seq = scene_seq, .time_us = now_s * MICROS};
         if (row->entry == entry) row->fold(&scene_sync, &head, payload);
     }
 }
@@ -35,7 +37,8 @@ void icash_sync_scene_fold(const ev_entry *entry, const void *payload, int64_t n
 static void record(const icash_started *started, int64_t now_s) {
     scene_call *call;
     if (scene_used >= SCENE_CALLS_CAP) return;
-    call = &scene_log[scene_used++];
+    call = &scene_log[scene_used];
+    scene_used++;
     call->at_utc = now_s;
     call->operation = started->operation;
     call->call = started->call;
@@ -91,7 +94,8 @@ const scene_call *icash_sync_scene_nth_from(int64_t from_s, uint32_t nth) {
     uint32_t seen = 0;
     for (uint32_t index = 0; index < scene_used; index++) {
         if (scene_log[index].at_utc < from_s) continue;
-        if (seen++ == nth) return &scene_log[index];
+        if (seen == nth) return &scene_log[index];
+        seen++;
     }
     return NULL;
 }

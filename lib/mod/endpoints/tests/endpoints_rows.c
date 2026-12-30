@@ -75,7 +75,7 @@ void rows_filled(bench_record *record, uint8_t row_kind, const uint16_t *lengths
         record->wire[2 * index] = lengths[index] & 0xFFu;
         record->wire[2 * index + 1] = lengths[index] >> 8;
         if (place + lengths[index] > DECLARE_WIRE_MAX) return;
-        memset(record->wire + place, fill + index, lengths[index]);
+        memset(record->wire + place, (unsigned char)fill + index, lengths[index]);
         place += lengths[index];
     }
     record->row.row_kind = row_kind;

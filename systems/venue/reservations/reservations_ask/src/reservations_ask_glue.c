@@ -39,14 +39,14 @@ const ev_module reservations_ask_module = {
     .scratch_bytes = sizeof(reservations_ask_scratch),
 };
 
-unsigned char *reservations_ask_emit_reservations_book(ev_out *out, const reservations_book *event, uint32_t tail_bytes) {
+unsigned char *reservations_ask_emit_book(ev_out *out, const reservations_book *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, RESERVATIONS_BOOK, RESERVATIONS_BOOK_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
     return payload + sizeof *event;
 }
 
-unsigned char *reservations_ask_emit_reservations_update(ev_out *out, const reservations_update *event,
+unsigned char *reservations_ask_emit_update(ev_out *out, const reservations_update *event,
                                                          uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, RESERVATIONS_UPDATE, RESERVATIONS_UPDATE_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
@@ -54,7 +54,7 @@ unsigned char *reservations_ask_emit_reservations_update(ev_out *out, const rese
     return payload + sizeof *event;
 }
 
-unsigned char *reservations_ask_emit_reservations_cancel(ev_out *out, const reservations_cancel *event,
+unsigned char *reservations_ask_emit_cancel(ev_out *out, const reservations_cancel *event,
                                                          uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, RESERVATIONS_CANCEL, RESERVATIONS_CANCEL_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
@@ -62,14 +62,14 @@ unsigned char *reservations_ask_emit_reservations_cancel(ev_out *out, const rese
     return payload + sizeof *event;
 }
 
-void reservations_ask_emit_reservations_reinstate(ev_out *out, const reservations_reinstate *event) {
+void reservations_ask_emit_reinstate(ev_out *out, const reservations_reinstate *event) {
     unsigned char *payload = ev_reserve(out, RESERVATIONS_REINSTATE, sizeof *event);
     if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
 }
 
-unsigned char *reservations_ask_emit_reservations_answered(ev_out *out, const reservations_answered *event,
+unsigned char *reservations_ask_emit_answered(ev_out *out, const reservations_answered *event,
                                                            uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, RESERVATIONS_ANSWERED, RESERVATIONS_ANSWERED_BYTES + tail_bytes);
     if (payload == NULL) return NULL;

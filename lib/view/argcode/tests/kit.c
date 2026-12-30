@@ -1,3 +1,4 @@
+#include "lib/base/core/parse.h"
 #include "lib/sim/testfit/testfit.h"
 #include "lib/view/argcode/tests/kit.h"
 
@@ -73,9 +74,11 @@ const char *argcode_kit_rows(const kit_table *table) {
 static core_str_t kit_compacted(core_str_t given) {
     size_t kept = 0;
     for (size_t index = 0; index < given.len && kept < KIT_PLAIN_BYTES; index++) {
-        char symbol = given.ptr[index];
+        unsigned char symbol = (unsigned char)given.ptr[index];
         if (symbol == ' ') continue;
-        kit_plain_storage[kept++] = symbol >= 'a' && symbol <= 'z' ? testfit_ascii(symbol - 'a' + 'A') : symbol;
+        kit_plain_storage[kept] = given.ptr[index];
+        if (core_ascii_small(symbol)) kit_plain_storage[kept] = testfit_ascii(symbol - 'a' + 'A');
+        kept++;
     }
     return (core_str_t){kit_plain_storage, kept};
 }

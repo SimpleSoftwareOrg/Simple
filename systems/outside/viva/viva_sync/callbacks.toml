@@ -1,0 +1,11 @@
+[module."//systems/outside/viva/viva_sync:bench"]
+callbacks = [
+    "answer_call:answer",
+    "bench_edit:change",
+    "ev_fold.fold",
+]
+
+[module."//systems/outside/viva/viva_sync:fuzzkit"]
+callbacks = [
+    "ev_handler.handle",
+]

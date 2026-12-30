@@ -18,7 +18,8 @@ static bool status_fits(const requests_entry *entry, const feedback_status_set *
 static void status_history(requests_book *book, const ev_head *head, const feedback_status_set *event, ev_bytes tail) {
     requests_change *change;
     if (book->n_changes >= FEEDBACK_CHANGES_CAP) return;
-    change = &book->change[book->n_changes++];
+    change = &book->change[book->n_changes];
+    book->n_changes++;
     memset(change, 0, sizeof *change);
     change->time_utc = requests_seconds(head->time_us);
     change->request = event->request;

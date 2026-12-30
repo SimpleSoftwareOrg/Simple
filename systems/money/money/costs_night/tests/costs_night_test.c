@@ -167,7 +167,7 @@ static void t_one_night_and_the_whole_month_pick_the_same(ctest_t *test) {
     static costs_picked month;
     static costs_night_scratch scratch;
     static costs_night answer;
-    costs_night_input input = {&kit_book, &kit_venue, &kit_sales_state, &month, KIT_DAY};
+    costs_night_input input = {.book = &kit_book, .venue = &kit_venue, .sales = &kit_sales_state, .picked = &month, .day = KIT_DAY};
     const costs_night *alone;
     full_night();
     (void)kit_entry((kit_said){8, KIT_DAY + 1, 0, 0, MONEY_COSTS_ENTRY_REAL, 11});

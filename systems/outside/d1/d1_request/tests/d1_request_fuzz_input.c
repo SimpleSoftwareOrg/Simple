@@ -33,7 +33,13 @@ void fuzz_input_init(void) {
     ready = true;
 }
 
-uint8_t d1_request_fuzz_byte(fuzz_input *input) { return input->place < input->size ? input->data[input->place++] : 0; }
+uint8_t d1_request_fuzz_byte(fuzz_input *input) {
+    uint8_t byte;
+    if (input->place >= input->size) return 0;
+    byte = input->data[input->place];
+    input->place++;
+    return byte;
+}
 
 uint16_t fuzz_u16(fuzz_input *input) {
     uint16_t low = d1_request_fuzz_byte(input);

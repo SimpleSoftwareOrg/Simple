@@ -29,7 +29,7 @@ _Static_assert(sizeof(ask_shifts_scratch) == 266240, "the ask scratch is Venue's
 _Static_assert(ASK_SHIFTS_TEXT_BYTES <= STAFF_ANSWERED_TEXT_MAX, "the reader's text fits the answer's tail");
 _Static_assert(ASK_SHIFTS_TOOLS == STAFF_TOOL_SET_POSITION + 1, "the shift tools are the first ten rows");
 _Static_assert(ASK_SHIFTS_LABOUR_FIRST == STAFF_TOOL_LIST_CONTRACTS, "the labour tools follow the shift tools");
-_Static_assert(ASK_SHIFTS_EVENTS_CAP == 2 * SHIFTS_RANGE_CAP, "a night lists as many events as the old tool held");
+_Static_assert(ASK_SHIFTS_EVENTS_CAP == 128, "a night lists as many events as the old tool held");
 _Static_assert(ASK_SHIFTS_NOTES_CAP == SHIFTS_NOTES_CAP, "the note store text names 512 notes");
 
 extern const ev_module ask_shifts_module;

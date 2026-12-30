@@ -281,8 +281,8 @@ __attribute__((warn_unused_result)) uint16_t money_ledger_shared_note_len(const 
 __attribute__((warn_unused_result)) bool money_ledger_shared_note_complete(const money_ledger_shared_ledger *ledger, uint32_t entry);
 __attribute__((warn_unused_result)) bool money_ledger_shared_note_missing(const money_ledger_shared_ledger *ledger, uint32_t entry);
 __attribute__((warn_unused_result)) core_str_t money_ledger_shared_count_note(const money_ledger_shared_ledger *ledger, uint32_t count);
-__attribute__((warn_unused_result)) bool money_ledger_shared_count_note_complete(const money_ledger_shared_ledger *ledger, uint32_t count);
-__attribute__((warn_unused_result)) bool money_ledger_shared_count_note_missing(const money_ledger_shared_ledger *ledger, uint32_t count);
+__attribute__((warn_unused_result)) bool money_ledger_shared_complete_count_note(const money_ledger_shared_ledger *ledger, uint32_t count);
+__attribute__((warn_unused_result)) bool money_ledger_shared_missing_count_note(const money_ledger_shared_ledger *ledger, uint32_t count);
 __attribute__((warn_unused_result)) core_str_t money_ledger_shared_void_reason(const money_ledger_shared_ledger *ledger, uint32_t entry);
 
 __attribute__((warn_unused_result)) int64_t money_ledger_shared_balance(const money_ledger_shared_ledger *ledger);

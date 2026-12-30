@@ -10,6 +10,7 @@
 #include "apps/club/clubd/clubd_page_room.h"
 #include "apps/club/clubd/media_page.h"
 #include "apps/club/clubd/media_script.h"
+#include "apps/club/clubd/watch/clubd_watch.h"
 #include "apps/club/venue/club_venue.h"
 #include "lib/drv/rootapp/rootapp_export.h"
 #include "lib/mod/mcpserve/mcpserve.h"
@@ -40,6 +41,7 @@ static const root_config file_config = {
     .key_page = &clubd_file_key_page,
     .key_store = &clubd_key_store,
     .club_page = &clubd_room_page,
+    .watch = &clubd_watch_plan,
     .identifiers = club_identifiers,
     .identifier_count = CLUB_IDENTIFIERS,
     .request_times = true,

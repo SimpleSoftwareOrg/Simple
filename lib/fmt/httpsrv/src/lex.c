@@ -36,7 +36,7 @@ bool hs_is_host_char(unsigned char c) {
     return is_alnum(c) || is_one_of(c, "-._~!$&'()*+,;=%:[]");
 }
 
-int hs_hex_value(char c) {
+int32_t hs_hex_value(unsigned char c) {
     if (c >= '0' && c <= '9') {
         return c - '0';
     }

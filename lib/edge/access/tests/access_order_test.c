@@ -11,7 +11,7 @@ static const edgekit_outcome *run(const char *form, edgekit_token token, edgekit
     edgekit_case item = edgekit_named(form, token, variant, mode);
     if (!edgekit_run_case(&item, &g_outcome)) {
         memset(&g_outcome, 0, sizeof g_outcome);
-        g_outcome.returned = (edge_rc)3;
+        g_outcome.returned = 3;
     }
     return &g_outcome;
 }

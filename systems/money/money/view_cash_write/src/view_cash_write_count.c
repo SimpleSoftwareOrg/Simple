@@ -94,7 +94,7 @@ void view_cash_write_fill_recorded(rows *builder, const void *subject) {
         rows_literal(builder, "\n");
         view_cash_write_put_settlement(builder, view_subject, &view);
     }
-    view_cash_write_put_note_warning(builder, money_ledger_shared_count_note_missing(view_subject->ledger, number));
+    view_cash_write_put_note_warning(builder, money_ledger_shared_missing_count_note(view_subject->ledger, number));
     view_cash_write_put_balance_now(builder, view_subject);
     view_cash_write_put_nearly_full(builder, view_subject);
 }

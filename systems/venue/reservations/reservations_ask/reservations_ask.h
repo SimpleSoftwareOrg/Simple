@@ -6,8 +6,7 @@
 
 enum {
     RESERVATIONS_ASK_ARENA_BYTES = 262144,
-    RESERVATIONS_ASK_TEXT_BYTES = 4096,
-    RESERVATIONS_ASK_EVENTS_CAP = 8
+    RESERVATIONS_ASK_TEXT_BYTES = 4096
 };
 
 typedef struct reservations_ask_scratch {

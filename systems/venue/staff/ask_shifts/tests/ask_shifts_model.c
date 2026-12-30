@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/ask_shifts/tests/ask_shifts_model.h"
 
@@ -42,10 +43,10 @@ bool model_format(model_run *run, model_member member) {
     return !run->failed;
 }
 
-static int hex_of(char letter) {
-    if (letter >= '0' && letter <= '9') return letter - '0';
-    if (letter >= 'a' && letter <= 'f') return letter - 'a' + 10;
-    return -1;
+static int32_t hex_of(char letter) {
+    int32_t value = core_parse_hex_nibble(letter);
+    if (core_ascii_capital((unsigned char)letter)) return -1;
+    return value;
 }
 
 bool ask_shifts_model_uuid(const char *text, uint8_t identity[STAFF_ID_BYTES]) {
@@ -172,7 +173,10 @@ static void list_combination(model_run *run, staff_answered_shifts *answered) {
         model_fail(run, "from_date and to_date must be given together");
     }
     if (list_forbidden(run, answered)) model_fail(run, forbidden);
-    if (date != NULL) answered->from_night = answered->to_night = testfit_signed_i32(date->number);
+    if (date != NULL) {
+        answered->from_night = testfit_signed_i32(date->number);
+        answered->to_night = answered->from_night;
+    }
     if (answered->to_night < answered->from_night) model_fail(run, "to_date must not be before from_date");
     if (answered->to_night - answered->from_night >= RANGE_LAST) model_fail(run, "a range holds at most 31 nights");
     answered->target = list_target(run);

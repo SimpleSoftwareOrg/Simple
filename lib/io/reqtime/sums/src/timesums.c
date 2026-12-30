@@ -64,10 +64,15 @@ static timesums_hour *hour_for(timesums *sums, int64_t hour) {
     return held;
 }
 
+static bool failed(const timerow *row) {
+    static const uint16_t OWN_FAULT = 500;
+    return row->failed != 0 || row->status >= OWN_FAULT || row->ended == TIMEROW_CUT || row->ended == TIMEROW_UNANSWERED;
+}
+
 static void add_total(timesums_day *day, uint32_t place, const timerow *row) {
     timesums_total *total = &day->totals[place];
     total->count++;
-    total->failed += row->failed;
+    total->failed += failed(row) ? 1u : 0u;
     if (row->whole_us > total->worst_us) total->worst_us = row->whole_us;
     total->whole_us += row->whole_us;
     total->wait_us += row->wait_us;
@@ -94,7 +99,8 @@ static void add_request(timesums *sums, timesums_hour *hour, const timerow *row)
     if (slow && row->began_us > sums->slow_seen_us) sums->slow_seen_us = row->began_us;
     if (hour == NULL) return;
     hour->requests++;
-    hour->failed += row->failed;
+    hour->failed += failed(row) ? 1u : 0u;
+    hour->slow += slow ? 1u : 0u;
 }
 
 static void seen(timesums *sums, int64_t until_us) {

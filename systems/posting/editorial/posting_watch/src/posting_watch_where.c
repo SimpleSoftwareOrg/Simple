@@ -98,10 +98,18 @@ typedef struct posting_watch_where_count {
     size_t most;
 } posting_watch_where_count;
 
+static void posting_watch_where_later(const posting_watch_ctx *ctx, const posts_entry *entry, posting_view_buf *buf, size_t rows) {
+    publications_channel_view item = ctx->scratch->pub_views[POSTING_WATCH_INLINE_MAX - 1];
+    for (size_t row = 0; row < rows; row++) {
+        if (!publications_next_view(ctx->facts.pubs, entry->post_id, &item)) return;
+        posting_watch_where_pub(ctx, buf, entry, &item);
+    }
+}
+
 static size_t posting_watch_append_post_pubs(const posting_watch_ctx *ctx, const posts_entry *entry,
                                              posting_view_buf *buf, posting_watch_where_count count) {
     const size_t max_rows = count.most;
-    size_t total = count.rows;
+    const size_t total = count.rows;
     size_t pcount = publications_by_post(ctx->facts.pubs, entry->post_id, ctx->scratch->pub_views,
                                          POSTING_WATCH_INLINE_MAX);
     if (pcount == 0) {
@@ -109,10 +117,12 @@ static size_t posting_watch_append_post_pubs(const posting_watch_ctx *ctx, const
         return total + 1u;
     }
     for (size_t idx = 0; idx < pcount && idx < POSTING_WATCH_INLINE_MAX; idx++) {
-        if (total < max_rows) posting_watch_where_pub(ctx, buf, entry, &ctx->scratch->pub_views[idx]);
-        total += 1u;
+        if (total + idx < max_rows) posting_watch_where_pub(ctx, buf, entry, &ctx->scratch->pub_views[idx]);
     }
-    return total;
+    if (pcount > POSTING_WATCH_INLINE_MAX && total + POSTING_WATCH_INLINE_MAX < max_rows) {
+        posting_watch_where_later(ctx, entry, buf, max_rows - total - POSTING_WATCH_INLINE_MAX);
+    }
+    return total + pcount;
 }
 
 static void posting_watch_where_append_page(const posting_watch_ctx *ctx, const posting_order_page *page,

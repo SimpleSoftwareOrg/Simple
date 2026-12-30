@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "apps/demo/root/tests/kit.h"
+#include "lib/sim/testfit/testfit.h"
 
 typedef struct kit_walk {
     kit_visit_fn visit;
@@ -18,7 +19,7 @@ typedef struct kit_count {
 
 static bool step(void *context, const rawfile_record *record) {
     kit_walk *walk = context;
-    kit_record seen = {.system = record->system, .kind = record->head.kind, .type = (uint8_t)record->type,
+    kit_record seen = {.system = record->system, .kind = record->head.kind, .type = testfit_u8(record->type),
                        .bytes = record->size,
                        .payload_bytes = record->head.len, .payload = record->payload};
     if (record->type != RAWFILE_EVENT && record->type != RAWFILE_RECEIVED) seen.kind = 0;

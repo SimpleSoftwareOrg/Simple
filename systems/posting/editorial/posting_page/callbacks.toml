@@ -1,0 +1,7 @@
+[module."//systems/posting/editorial/posting_page:posting_page"]
+callbacks = [
+    "posting_page_dedup_ops.hide_row",
+    "posting_page_dedup_ops.read_row",
+    "posting_page_dedup_scan:skip_post",
+    "posting_page_wait_source.gather",
+]

@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/money/view_cash_books/src/view_cash_books_glue.h"
 
 typedef struct view_cash_books_night {
@@ -49,7 +50,10 @@ static void view_cash_books_add_night(view_cash_books_totals *totals, const view
 static view_cash_books_totals view_cash_books_gather(const view_cash_books_subject *subject) {
     view_cash_books_totals totals = {0};
     for (int64_t night = subject->answered->first_night; night <= subject->answered->last_night; night++) {
-        view_cash_books_night figures = view_cash_books_night_of(subject, (int32_t)night);
+        int32_t day = 0;
+        view_cash_books_night figures;
+        if (!core_narrow_i32(night, &day)) break;
+        figures = view_cash_books_night_of(subject, day);
         if (figures.listed) view_cash_books_add_night(&totals, &figures);
     }
     return totals;
@@ -118,22 +122,36 @@ static uint32_t view_cash_books_closing_bytes(rows *builder, const view_cash_boo
     return bytes;
 }
 
+typedef struct view_cash_books_seen {
+    uint64_t index;
+    uint64_t shown;
+} view_cash_books_seen;
+
+static bool view_cash_books_show_night(rows *builder, const view_cash_books_paging *paging, int32_t day,
+                                       view_cash_books_seen *seen) {
+    rows mark = *builder;
+    view_cash_books_night figures = view_cash_books_night_of(paging->subject, day);
+    if (!figures.listed) return true;
+    seen->index++;
+    if (seen->index <= paging->offset) return true;
+    view_cash_books_put_night(builder, day, &figures);
+    if (rows_shown(builder) > paging->limit) {
+        rows_restore(builder, &mark);
+        return false;
+    }
+    seen->shown++;
+    return true;
+}
+
 static uint64_t view_cash_books_put_nights(rows *builder, const view_cash_books_paging *paging) {
     const money_answered_cash_books *answered = paging->subject->answered;
-    uint64_t index = 0;
-    uint64_t shown = 0;
+    view_cash_books_seen seen = {0};
     for (int64_t night = answered->first_night; night <= answered->last_night; night++) {
-        rows mark = *builder;
-        view_cash_books_night figures = view_cash_books_night_of(paging->subject, (int32_t)night);
-        if (!figures.listed || index++ < paging->offset) continue;
-        view_cash_books_put_night(builder, (int32_t)night, &figures);
-        if (rows_shown(builder) > paging->limit) {
-            rows_restore(builder, &mark);
-            break;
-        }
-        shown++;
+        int32_t day = 0;
+        if (!core_narrow_i32(night, &day)) break;
+        if (!view_cash_books_show_night(builder, paging, day, &seen)) break;
     }
-    return shown;
+    return seen.shown;
 }
 
 void view_cash_books_put_till(rows *builder, const view_cash_books_subject *subject) {

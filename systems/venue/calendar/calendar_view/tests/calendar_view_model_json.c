@@ -35,7 +35,8 @@ static size_t pick(const selection *select, const venue_calendar_entry **chosen,
             if (best == NULL || before(entry, best)) best = entry;
         }
         if (best == NULL) break;
-        chosen[count++] = best;
+        chosen[count] = best;
+        count++;
     }
     return count;
 }

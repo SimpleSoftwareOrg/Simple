@@ -38,9 +38,11 @@ static void ask_match_class(const ask_match_run *run, books_match *request) {
 }
 
 static uint32_t ask_match_payee_of(const ask_match_run *run, const args_ref *given) {
+    uint32_t number = 0;
     if (given->by_name != 0u) return money_venue_person_by_email(run->reads->venue, given->name);
-    if (!money_venue_person_exists(run->reads->venue, (uint32_t)given->number)) return 0;
-    return (uint32_t)given->number;
+    if (given->number < 0 || !core_narrow_u32((uint64_t)given->number, &number)) return 0;
+    if (!money_venue_person_exists(run->reads->venue, number)) return 0;
+    return number;
 }
 
 static void ask_match_payee(const ask_match_run *run, books_match *request) {

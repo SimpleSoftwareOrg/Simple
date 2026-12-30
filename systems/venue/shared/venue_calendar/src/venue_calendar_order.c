@@ -2,7 +2,7 @@
 
 #include "systems/venue/shared/venue_calendar/src/venue_calendar_part.h"
 
-static bool comes_before(const venue_calendar_entry *left, const venue_calendar_entry *right) {
+bool venue_calendar_comes_before(const venue_calendar_entry *left, const venue_calendar_entry *right) {
     if (left->core.start_utc != right->core.start_utc) return left->core.start_utc < right->core.start_utc;
     return memcmp(left->core.event_id, right->core.event_id, VENUE_CALENDAR_ID_BYTES) < 0;
 }
@@ -10,10 +10,10 @@ static bool comes_before(const venue_calendar_entry *left, const venue_calendar_
 size_t venue_calendar_insert_newest(const venue_calendar_entry *entry, const venue_calendar_entry **out, size_t count,
                                     size_t cap) {
     size_t place;
-    if (count == cap && !comes_before(out[count - 1u], entry)) return count;
+    if (count == cap && !venue_calendar_comes_before(out[count - 1u], entry)) return count;
     place = count < cap ? count : cap - 1u;
     if (count < cap) count++;
-    while (place > 0 && comes_before(out[place - 1u], entry)) {
+    while (place > 0 && venue_calendar_comes_before(out[place - 1u], entry)) {
         out[place] = out[place - 1u];
         place--;
     }
@@ -24,9 +24,10 @@ size_t venue_calendar_insert_newest(const venue_calendar_entry *entry, const ven
 size_t venue_calendar_insert_by_start(const venue_calendar_entry *entry, const venue_calendar_entry **out, size_t count,
                                       size_t cap) {
     size_t place;
-    if (count == cap && !comes_before(entry, out[count - 1u])) return count;
-    place = count < cap ? count++ : count - 1u;
-    while (place > 0 && comes_before(entry, out[place - 1u])) {
+    if (count == cap && !venue_calendar_comes_before(entry, out[count - 1u])) return count;
+    place = count < cap ? count : count - 1u;
+    if (count < cap) count++;
+    while (place > 0 && venue_calendar_comes_before(entry, out[place - 1u])) {
         out[place] = out[place - 1u];
         place--;
     }

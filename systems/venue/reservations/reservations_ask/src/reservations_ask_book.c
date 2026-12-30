@@ -72,7 +72,7 @@ static void reservations_ask_book_args(const reservations_ask_run *run, reservat
 static bool reservations_ask_fill_book(reservations_book *request, const reservations_ask_booking *booking) {
     memcpy(request->event, booking->target.event, RESERVATIONS_ID_BYTES);
     reservations_ask_table_into(request->table, booking->table);
-    request->party = (uint8_t)booking->values.party;
+    request->party = booking->values.party > 0 ? core_at_most_u8((uint64_t)booking->values.party, RESERVATIONS_PARTY_MAX) : 0u;
     request->arrival_min = booking->values.arrival;
     memcpy(request->lang, booking->language.ptr, RESERVATIONS_LANG_BYTES);
     return core_narrow_u16(booking->texts[GUEST_NAME_AT].len, &request->name_bytes) &&
@@ -85,7 +85,7 @@ static void reservations_ask_send_book(const reservations_ask_run *run, const re
     reservations_book request = {.call = *run->call};
     unsigned char *tail;
     if (!reservations_ask_fill_book(&request, booking)) return;
-    tail = reservations_ask_emit_reservations_book(run->out, &request, (uint32_t)request.name_bytes + request.phone_bytes +
+    tail = reservations_ask_emit_book(run->out, &request, (uint32_t)request.name_bytes + request.phone_bytes +
                                                                            request.email_bytes + request.notes_bytes);
     if (tail == NULL) return;
     for (size_t index = 0; index < RESERVATIONS_ASK_BOOK_TEXTS; index++) {

@@ -13,7 +13,10 @@ static const char *const sources[] = {"fiscal reports", "Z sums", "printed repor
 static void pad_to(model_text *out, size_t column) {
     size_t start = out->used;
     while (start > 0u && out->text[start - 1u] != '\n') start--;
-    while (out->used - start < column && out->used + 1u < MODEL_TEXT_BYTES) out->text[out->used++] = ' ';
+    while (out->used - start < column && out->used + 1u < MODEL_TEXT_BYTES) {
+        out->text[out->used] = ' ';
+        out->used++;
+    }
 }
 
 static void figure(model_text *out, int64_t cents, bool applies) {

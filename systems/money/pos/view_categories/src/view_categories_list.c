@@ -44,7 +44,8 @@ size_t view_categories_listed(const items_menu *menu, uint32_t *groups) {
     items_category_info info;
     for (size_t index = 0; index < count; index++) {
         if (!items_category_describe(menu, groups[index], &info) || (info.flags & POS_CATEGORY_FLAG_GONE) != 0u) continue;
-        groups[kept++] = groups[index];
+        groups[kept] = groups[index];
+        kept++;
     }
     return kept;
 }

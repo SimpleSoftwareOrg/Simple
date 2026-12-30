@@ -11,7 +11,12 @@ size_t money_venue_calendar_insert_by_start(const money_venue_event *entry, cons
                                             size_t cap) {
     size_t place;
     if (count == cap && !comes_before(entry, out[count - 1u])) return count;
-    place = count < cap ? count++ : count - 1u;
+    if (count < cap) {
+        place = count;
+        count++;
+    } else {
+        place = count - 1u;
+    }
     while (place > 0 && comes_before(entry, out[place - 1u])) {
         out[place] = out[place - 1u];
         place--;

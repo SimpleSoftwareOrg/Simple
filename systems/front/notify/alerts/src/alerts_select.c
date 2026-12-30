@@ -64,7 +64,10 @@ static void alerts_collect(const alerts_list *list, const alerts_filter *filter,
     uint32_t notification = list->n_records < NOTIFY_CAP ? list->n_records : NOTIFY_CAP;
     for (; notification >= 1u; notification--) {
         if (!alerts_matches(&list->records[notification - 1u], filter)) continue;
-        if (page->matched >= page->skip && page->written < page->cap) page->ids[page->written++] = notification;
+        if (page->matched >= page->skip && page->written < page->cap) {
+            page->ids[page->written] = notification;
+            page->written++;
+        }
         page->matched++;
     }
 }

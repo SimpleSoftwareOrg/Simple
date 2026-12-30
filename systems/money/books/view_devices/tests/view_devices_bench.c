@@ -154,7 +154,8 @@ bool devices_report(const devices_report_seed *seed) {
 bool devices_receipt(const devices_sale *given) {
     money_sales_receipt sale;
     memset(&sale, 0, sizeof sale);
-    sale.receipt = ++receipts;
+    receipts++;
+    sale.receipt = receipts;
     sale.night = devices_day(given->night);
     sale.complete_utc = eutime_night_start_utc(sale.night, 7200) + EVENING_S;
     sale.cash_cents = given->cash;

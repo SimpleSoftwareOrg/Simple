@@ -105,7 +105,9 @@ world_class world_class_of(const char *eik, uint8_t class_kind) {
 
 static unsigned weighted(const char *digits, const uint8_t *weights) {
     unsigned sum = 0;
-    for (size_t position = 0; position < EIK_BODY; position++) sum += (unsigned)(digits[position] - '0') * weights[position];
+    for (size_t position = 0; position < EIK_BODY; position++) {
+        sum += (unsigned)((unsigned char)digits[position] - '0') * weights[position];
+    }
     return sum % EIK_MODULUS;
 }
 

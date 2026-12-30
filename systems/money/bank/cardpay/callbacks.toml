@@ -1,0 +1,5 @@
+[module."//systems/money/bank/cardpay:bench"]
+callbacks = [
+    "ev_fold.fold",
+    "ev_handler.handle",
+]

@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/rt/evcat/evcat.h"
+#include "lib/base/core/narrow.h"
 #include "lib/rt/evinbox/src/evinbox_internal.h"
 
 static evinbox_rc check_payload(const ev_entry *declared, const evinbox_entry *entry) {
@@ -46,7 +47,7 @@ static void store(evinbox *inbox, uint32_t offset, const evinbox_entry *entry, u
     memcpy(inbox->bytes + offset, &header, EVINBOX_HEADER_BYTES);
     if (entry->len > 0) memcpy(inbox->bytes + offset + EVINBOX_HEADER_BYTES, entry->payload, entry->len);
     if (inbox->entries == 0) inbox->first = offset;
-    inbox->end = offset + (uint32_t)size;
+    inbox->end = offset + core_at_most_u32(size, UINT32_MAX);
     inbox->entries++;
 }
 

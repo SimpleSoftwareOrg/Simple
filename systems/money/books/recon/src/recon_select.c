@@ -14,7 +14,8 @@ size_t recon_members_of(const recon_matches *book, uint32_t match, const recon_m
     if (record == NULL || listed == NULL) return 0;
     for (uint32_t index = record->first; index != 0 && written < cap; index = recon_member_after(book, index)) {
         if (index > recon_members_used(book)) break;
-        listed[written++] = &book->members[index - 1u];
+        listed[written] = &book->members[index - 1u];
+        written++;
     }
     return written;
 }

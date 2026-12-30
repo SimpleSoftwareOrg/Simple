@@ -19,6 +19,22 @@ static void t_more_events_than_fit_are_told(ctest_t *test) {
     CHECK((test), (month->gaps & COSTS_MONTH_GAP_NIGHT_COST) != 0);
 }
 
+static int64_t ahead_of(uint8_t events) {
+    uint32_t line;
+    kit_month_reset();
+    line = kit_line(MONEY_COSTS_PER_PERSON_EVENT, MONEY_COSTS_IS_COST);
+    for (uint8_t number = 1; number <= events; number++) {
+        kit_event(number, KIT_JANUARY + 1, 1);
+        (void)kit_entry((kit_said){line, KIT_JANUARY + 1, number, 0, MONEY_COSTS_ENTRY_REAL, 100});
+    }
+    return kit_month(KIT_JANUARY, KIT_JANUARY)->ahead_cents;
+}
+
+static void t_the_costs_ahead_hold_every_event(ctest_t *test) {
+    CHECK_EQ_I64(test, ahead_of(1), 100);
+    CHECK_EQ_I64(test, ahead_of(COSTS_NIGHT_EVENTS_CAP + 1), 100 * (COSTS_NIGHT_EVENTS_CAP + 1));
+}
+
 static void t_an_overflow_gives_no_result_and_never_wraps(ctest_t *test) {
     const costs_month *month;
     uint32_t line = a_night_line();
@@ -74,6 +90,7 @@ static void t_a_full_month_keeps_every_night(ctest_t *test) {
 
 CTEST_SUITE("costs_month_limits",
             {"more_events_than_fit_are_told", t_more_events_than_fit_are_told},
+            {"the_costs_ahead_hold_every_event", t_the_costs_ahead_hold_every_event},
             {"an_overflow_gives_no_result_and_never_wraps", t_an_overflow_gives_no_result_and_never_wraps},
             {"a_full_book_of_replaced_entries_reads_what_still_stands",
              t_a_full_book_of_replaced_entries_reads_what_still_stands},

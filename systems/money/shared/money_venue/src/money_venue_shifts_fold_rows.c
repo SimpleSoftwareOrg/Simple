@@ -29,7 +29,8 @@ static bool put_row(money_venue_held *entry, const money_venue_row *row) {
     uint32_t index = money_venue_shifts_row_index(entry, (money_venue_shifts_place){row->position, row->slot});
     if (index == MONEY_VENUE_NOT_FOUND) {
         if (entry->n_rows >= MONEY_VENUE_PER_EVENT) return false;
-        index = entry->n_rows++;
+        index = entry->n_rows;
+        entry->n_rows++;
     }
     entry->row[index] = *row;
     return true;

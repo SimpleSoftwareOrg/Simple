@@ -144,7 +144,7 @@ bool buildgraph_model_marks_hold(const buildgraph_model *model, const buildgraph
 bool buildgraph_model_circle_holds(const buildgraph_model *model, const buildgraph *graph) {
     uint32_t ring[BUILDGRAPH_MODEL_SLOTS];
     uint32_t length = buildgraph_circle(graph, ring, BUILDGRAPH_MODEL_SLOTS);
-    if ((length > 0u) != buildgraph_model_in_circle(model) || length > model->count) return false;
+    if ((length > 0u) != buildgraph_model_in_circle(model) || length > BUILDGRAPH_MODEL_SLOTS || length > model->count) return false;
     for (uint32_t index = 0; index < length; index++) {
         uint32_t next = ring[(index + 1u) % length];
         if (ring[index] >= model->count || next >= model->count || !model->edges[ring[index]][next]) return false;

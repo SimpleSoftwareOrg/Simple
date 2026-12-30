@@ -5,7 +5,7 @@ shifts (`plan/wave5/port.md` sections 2.1 and 2.2 rows 5 to 11, 4.1 shape D, D5,
 11.4; rulings T1, AD1, AE4). It is fold-only: no handler, no read, no slot, no scratch. It replaces the reads of the old
 `moneytool`, `ledgertool`, `booktool`, `banktool`, `invtool`, `closetool` and `monthcheck` code from the calendar slice (`cal_event`,
 `cal_events_between`, `cal_event_night`), the people slice (`people_by_email`, `people_exists`, `people_name`) and the shifts
-slice (`shifts_events_between`, `shifts_view`). The modules of `money`, `bank`, `invoices` and `books` read it.
+slice (`shifts_view`). The modules of `money`, `bank`, `invoices` and `books` read it.
 
 | Part | Content |
 |---|---|
@@ -14,7 +14,7 @@ slice (`shifts_events_between`, `shifts_view`). The modules of `money`, `bank`, 
 | folds | the 14 entries of `money.foreign` (kinds `MONEY_FOREIGN_CALENDAR_EVENT_SET`, `_EVENT_NAMED`, `_EVENT_SLUGGED`, `_EVENT_REMOVED`, `_EVENT_SERIES_SET`, `MONEY_FOREIGN_PEOPLE_ADDED`, `_NAMED`, `_EMAIL_SET`, `_REMOVED`, `MONEY_FOREIGN_STAFF_SHIFTS_POSITION_SET`, `_DEFAULTS_SET`, `_ROW_SET`, `_ROW_DROPPED`, `_EVENT_FROZEN`) |
 | reads | none |
 
-One selector holds the three parts because a read of the shifts needs the calendar (`shifts_events_between` walks the
+One selector holds the three parts because a read of the shifts needs the calendar (`shifts_left_next` looks into the
 calendar, `shifts_view` needs the series of an event) and a fold may read only its own selector (D49): with one
 selector every reader gets one pointer and the reads are plain functions of it.
 
@@ -54,13 +54,15 @@ All take `const money_venue_venue *` and treat NULL as empty.
 |---|---|---|
 | `money_venue_event_of`, `_event_at` | `cal_event` | the used entry of an id, with or without a core; the used slot at an index (NULL past the array) |
 | `money_venue_events_between` | `cal_events_between` | entries with a core whose nights overlap a span, by start then id bytes, the first `cap` |
+| `money_venue_events_count` | | how many events lie in the span, without a limit |
 | `money_venue_event_night` | `cal_event_night` | the night of the start; `INT32_MIN` without a core |
 | `money_venue_event_series` | (shifts) | the series id of an event; false and zeroed when it has none |
 | `money_venue_person_by_email` | `people_by_email` | the first active person with that email (ASCII case ignored, no trim); 0 for none, an empty or a 65-byte email |
 | `money_venue_person_exists`, `_active`, `_name`, `_email`, `_count` | `people_exists`, `people_name` | 1 to `min(n_people, 128)`, removed people included; views into the state; `n_people` as stored |
 | `money_venue_shifts_event_of` | `shifts_event` | planned, started or orphan, with times and the calendar entry |
-| `money_venue_shifts_events_between` | `shifts_events_between` | events by start then id; at most 64 calendar events considered, in windows of 48 |
+| `money_venue_shifts_left_next` | | the next started event of a span that the calendar no longer holds; `place` starts at 0; every one of them, in no order |
 | `money_venue_shifts_view` | `shifts_view` | the shifts of an event by position then slot, rows first, at most 16 |
+| `money_venue_shifts_open`, `_next` | | the same shifts one after the other, without a table and in no order |
 | `money_venue_position_of`, `_defaults_of` | `shifts_position`, `shifts_defaults` | a position by number; the set of a series |
 
 The signatures with five old parameters take a `money_venue_span` (the limit of four parameters).
@@ -75,7 +77,7 @@ The signatures with five old parameters take a `money_venue_span` (the limit of 
 | `src/money_venue_part.h` | what the files of the module share |
 | `src/money_venue_calendar_*.c` | calendar folds, search, order, selectors |
 | `src/money_venue_people_*.c` | people folds and selectors |
-| `src/money_venue_shifts_*.c` | position, defaults, row and freeze folds, the walk over defaults and rows, the view, the range scan |
+| `src/money_venue_shifts_*.c` | position, defaults, row and freeze folds, the walk over defaults and rows, the view, the events left |
 | `tests/money_venue_bench.*`, `_bench_samples.c` | the bench (a test kit): Money with `money.foreign`, the money catalog, a test-only refuser and this module; one sample fact per entry |
 | `tests/money_venue_module_test.c` | the descriptor |
 | `tests/money_venue_calendar_{fold,select}_test.c` | the old `cal_fold` and `cal_select` cases for the five facts (same names where the case is kept) |

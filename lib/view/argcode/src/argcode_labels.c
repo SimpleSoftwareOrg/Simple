@@ -1,3 +1,4 @@
+#include "lib/base/core/parse.h"
 #include "lib/view/argcode/src/argcode_internal.h"
 
 enum { CURRENCY_CODES = 13 };
@@ -6,7 +7,7 @@ static const char *const currency_codes[CURRENCY_CODES] = {"EUR", "BGN", "USD", 
                                                            "CZK", "HUF", "SEK", "DKK", "NOK", "TRY"};
 
 static bool lower_letter(char symbol) {
-    return symbol >= 'a' && symbol <= 'z';
+    return core_ascii_small((unsigned char)symbol);
 }
 
 static bool label_symbol(char symbol) {

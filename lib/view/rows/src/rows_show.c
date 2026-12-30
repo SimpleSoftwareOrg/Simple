@@ -10,10 +10,15 @@ static uint32_t rows_put_digits(char *shown, uint32_t length, uint64_t value) {
     uint32_t count = 0;
     uint64_t rest = value;
     do {
-        reversed[count++] = '0' + rest % ROWS_DECIMAL;
+        reversed[count] = '0' + rest % ROWS_DECIMAL;
+        count++;
         rest /= ROWS_DECIMAL;
     } while (rest > 0);
-    while (count > 0) shown[length++] = reversed[--count];
+    while (count > 0) {
+        count--;
+        shown[length] = reversed[count];
+        length++;
+    }
     return length;
 }
 
@@ -21,12 +26,18 @@ uint32_t rows_number_text(uint8_t tag, uint64_t raw, char shown[ROWS_NUMBER_TEXT
     bool negative = tag != ROWS_TAG_UNSIGNED && (raw >> ROWS_SIGN_BIT) != 0;
     uint64_t magnitude = negative ? 0u - raw : raw;
     uint32_t length = 0;
-    if (negative) shown[length++] = '-';
+    if (negative) {
+        shown[length] = '-';
+        length++;
+    }
     if (tag != ROWS_TAG_CENTS) return rows_put_digits(shown, length, magnitude);
     length = rows_put_digits(shown, length, magnitude / ROWS_CENTS_PER_UNIT);
-    shown[length++] = '.';
-    shown[length++] = '0' + magnitude % ROWS_CENTS_PER_UNIT / ROWS_DECIMAL;
-    shown[length++] = '0' + magnitude % ROWS_DECIMAL;
+    shown[length] = '.';
+    length++;
+    shown[length] = '0' + magnitude % ROWS_CENTS_PER_UNIT / ROWS_DECIMAL;
+    length++;
+    shown[length] = '0' + magnitude % ROWS_DECIMAL;
+    length++;
     return length;
 }
 

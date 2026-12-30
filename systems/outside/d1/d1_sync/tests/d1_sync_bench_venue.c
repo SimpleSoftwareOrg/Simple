@@ -23,7 +23,7 @@ bool d1_sync_bench_mirror(uint8_t tag, int64_t updated_utc, uint8_t party) {
     d1_sync_bench_id(tag, core.reservation);
     d1_sync_bench_id(BENCH_EVENT_TAG, core.event);
     core.table[0] = 'T';
-    core.table[1] = 'A' + testfit_ascii(tag % 26u);
+    core.table[1] = testfit_ascii('A' + (int64_t)(tag % 26u));
     memcpy(core.lang, "en", 2);
     return bench_mirror_core(&core);
 }

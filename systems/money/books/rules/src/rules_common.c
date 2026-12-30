@@ -55,8 +55,12 @@ rules_candidate rules_candidate_of(uint8_t rule, uint8_t kind) {
 }
 
 void rules_keep(rules_item *item, const rules_candidate *found, uint32_t *seen) {
-    if (item->count < RULES_CANDIDATES_MAX) item->candidates[item->count++] = *found;
+    if (item->count < RULES_CANDIDATES_MAX) {
+        item->candidates[item->count] = *found;
+        item->count++;
+    }
     if (*seen < UINT32_MAX) (*seen)++;
+    if (*seen > RULES_CANDIDATES_MAX && item->more < UINT32_MAX) item->more++;
 }
 
 void rules_settle_certainty(rules_item *item, uint32_t seen) {

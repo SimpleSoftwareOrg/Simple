@@ -94,6 +94,24 @@ size_t publications_by_post(const publications_book *book, const uint8_t post_id
     return matched;
 }
 
+static bool publications_book_comes_after(const publications_record *record, uint8_t channel, uint32_t revision) {
+    return record->channel != channel ? record->channel > channel : record->revision > revision;
+}
+
+bool publications_next_view(const publications_book *book, const uint8_t post_id[EDITORIAL_ID_BYTES], publications_channel_view *item) {
+    uint32_t nearest = PUBLICATIONS_CAP;
+    if (book == NULL || post_id == NULL || item == NULL) return false;
+    for (uint32_t slot = publications_next_of(book, post_id, 0u); slot < PUBLICATIONS_CAP;
+         slot = publications_next_of(book, post_id, slot + 1u)) {
+        const publications_record *record = &book->records[slot];
+        if (!publications_book_comes_after(record, item->channel, item->revision)) continue;
+        if (nearest == PUBLICATIONS_CAP || publications_book_comes_after(&book->records[nearest], record->channel, record->revision)) nearest = slot;
+    }
+    if (nearest == PUBLICATIONS_CAP) return false;
+    *item = publications_book_build_channel_view(book, nearest);
+    return true;
+}
+
 size_t publications_waiting_person(const publications_book *book, const publications_record **out, size_t cap) {
     uint32_t count = publications_safe_count(book);
     size_t matched = 0;

@@ -434,10 +434,11 @@ uint8_t model_check_dissolve(const model_view *view, const fuzz_input *input) {
 bool model_step_add(model_step *step, const model_book *book, const books_recon_member_added *fact) {
     if (step->count >= MODEL_PENDING) return false;
     if (fact->match > book->n_matches + step->opened) step->opened++;
-    step->members[step->count++] = (model_member){.match = fact->match, .ref = fact->ref, .night = fact->night,
-                                                  .payee = fact->payee, .person = fact->person,
-                                                  .amount = fact->amount_cents, .kind = fact->kind,
-                                                  .reason = fact->reason, .undocumented = fact->undocumented,
-                                                  .note_len = fact->note_len};
+    step->members[step->count] = (model_member){.match = fact->match, .ref = fact->ref, .night = fact->night,
+                                                .payee = fact->payee, .person = fact->person,
+                                                .amount = fact->amount_cents, .kind = fact->kind,
+                                                .reason = fact->reason, .undocumented = fact->undocumented,
+                                                .note_len = fact->note_len};
+    step->count++;
     return true;
 }

@@ -102,7 +102,8 @@ size_t outside_venue_record_ids(const outside_venue_venue *state, const uint8_t 
     while (count < cap) {
         const uint8_t *identity = next_id_after(&state->reservations, last);
         if (identity == NULL) break;
-        memcpy(out[count++], identity, OUTSIDE_VENUE_ID_BYTES);
+        memcpy(out[count], identity, OUTSIDE_VENUE_ID_BYTES);
+        count++;
         last = identity;
     }
     return count;

@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/rt/rawfile/src/rawfile_internal.h"
 
 const unsigned char *rawfile_walk_bytes(const rawfile_walk_state *walk) {
@@ -8,7 +9,7 @@ const unsigned char *rawfile_walk_bytes(const rawfile_walk_state *walk) {
 }
 
 static uint32_t held_bytes(const rawfile_walk_state *walk) {
-    return (uint32_t)(walk->window_at + walk->window_bytes - walk->start);
+    return core_at_most_u32(walk->window_at + walk->window_bytes - walk->start, UINT32_MAX);
 }
 
 static rawfile_rc hold_window(rawfile_walk_state *walk, uint32_t want) {
@@ -49,7 +50,7 @@ static bool scan_group(const rawfile_walk_state *walk, uint32_t want, uint32_t *
 static uint32_t window_wanted(const rawfile_walk_state *walk) {
     uint64_t left = walk->size - walk->start;
     uint64_t limit = (uint64_t)walk->file->group_max + RAWFILE_COMMIT_BYTES;
-    return (uint32_t)(left < limit ? left : limit);
+    return core_at_most_u32(left < limit ? left : limit, UINT32_MAX);
 }
 
 rawfile_rc rawfile_walk_find(rawfile_walk_state *walk, uint32_t *group_bytes, bool *found) {
@@ -113,7 +114,7 @@ static bool longer_than_a_first_group(const rawfile_walk_state *walk, uint64_t l
 
 static rawfile_rc tail_verdict(rawfile_walk_state *walk, uint64_t left) {
     if (left > (uint64_t)walk->file->group_max + RAWFILE_COMMIT_BYTES) return RAWFILE_CORRUPT;
-    if (tail_has_commit_frame(walk, (uint32_t)left)) return RAWFILE_CORRUPT;
+    if (tail_has_commit_frame(walk, core_at_most_u32(left, UINT32_MAX))) return RAWFILE_CORRUPT;
     if (longer_than_a_first_group(walk, left)) return RAWFILE_CORRUPT;
     walk->opened->torn_bytes = left;
     if (walk->args->read_only) return RAWFILE_OK;

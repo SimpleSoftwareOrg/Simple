@@ -1,0 +1,4 @@
+[module."//systems/money/bank/view_card:bench"]
+callbacks = [
+    "ev_fold.fold",
+]

@@ -55,7 +55,8 @@ static bool bankbook_record_line(const bankbook_lines_run *run, books_bankbook_l
     if (tail == NULL) return false;
     written = bankbook_copy_texts(tail, texts);
     ev_commit(run->reply->out);
-    run->batch->made[run->batch->made_count++] = *line;
+    run->batch->made[run->batch->made_count] = *line;
+    run->batch->made_count++;
     run->batch->made_bytes += written;
     result->outcome = BOOKS_LINE_RECORDED;
     result->line = line->line;

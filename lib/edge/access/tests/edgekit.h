@@ -76,13 +76,13 @@ typedef struct edgekit_form {
 
 typedef struct edgekit_case {
     uint8_t form;
-    uint8_t token;
-    uint8_t variant;
+    edgekit_token token;
+    edgekit_variant variant;
     uint8_t mode;
 } edgekit_case;
 
 typedef struct edgekit_outcome {
-    edge_rc returned;
+    uint32_t returned;
     uint32_t len;
     http_received received;
     http_refused refused;

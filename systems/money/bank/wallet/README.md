@@ -83,7 +83,8 @@ Every selector takes a `const wallet_book *` (the other modules of the subsystem
 (not gone, not archived unless asked, by friendly name bytes, then name bytes, then account; the first `cap`),
 `wallet_payee_name`, `_friendly`, `_iban`, `wallet_txn_count`, `wallet_newest_txn_utc` and `wallet_txns_between` (from
 `range->from_utc` up to `range->to_utc`, newest first, equal times by ascending `txn_id`, the newest `cap`; the range is a
-`wallet_range`, so the call has four parameters).
+`wallet_range`, so the call has four parameters). `wallet_txns_tally` counts every transaction of such a range, without a
+cap, and gives the time of its oldest one (both 0 when the range holds none).
 
 `wallet_id_from_text` (36 characters with dashes, or 32 hex digits, or 1 to 19 decimal digits without a leading 0: the 16
 raw bytes, the decimal value as 8 little-endian bytes) and `wallet_id_to_text` (decimal when bytes 8..15 are zero, else the

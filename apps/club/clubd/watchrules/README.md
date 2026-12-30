@@ -22,8 +22,11 @@ A pure function, no module. `watchrules_next(book, figures, &change)` holds the 
   in 24 hours, and all together, with 32 places in the book, write at most 256 events in 24 hours (`WATCHRULES_EVENTS_A_DAY`).
 - The time between two clocks counts without its sign, so a clock that is set back does not hold an alarm open for ever.
 - A day is a day in UTC.
-- Growth that lasts a week is the usual one: the alarm ends with the growth of yesterday and, as its limit, the new one, 8/5 of it, as 80 MB
-  is of the usual 50. That limit holds as long as the row is among the past alarms of the book.
+- Growth that lasts a week is the usual one. `grown_usual` is the middle one of the last six whole days, and it is known only when each of the
+  six is. After seven days, when it is 65 MB or more, the alarm ends with it and with the new limit, 8/5 of it, as 80 MB is of the usual 50. One
+  day alone decides nothing: a day of 600 MB after a week of 70 ends the old alarm and begins the next one.
+- The limit comes down again by itself: it is never above 8/5 of the usual growth of the last week, and never below 80 MB. While that week is
+  not known, 80 MB counts: better one alarm too many than a silent one.
 - slow and failed wait until two full days of figures are there.
 - Tables take at most 26 places of the book, so each of the other six rules always has its own.
 

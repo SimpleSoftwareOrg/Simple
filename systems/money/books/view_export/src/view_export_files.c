@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/books/view_export/src/view_export_glue.h"
 
@@ -59,7 +60,7 @@ void view_export_files(view_export_csv *csv) {
     bankbook_range range = {.from_day = csv->month, .to_day = eutime_month_next(csv->month) - 1};
     view_export_csv_head(csv, "part;file_id;drive_id;source_path;target_name");
     for (uint32_t account = 1; bankbook_account(csv->reads->book, account) != NULL; account++) {
-        range.account = (uint8_t)account;
+        range.account = core_at_most_u8(account, UINT8_MAX);
         view_export_statement_files(csv, range);
     }
     for (uint32_t place = 0; place < fiscal->n_reports && place < FISCAL_REPORTS_CAP; place++) {

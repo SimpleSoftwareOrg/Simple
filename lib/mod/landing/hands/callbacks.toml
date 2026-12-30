@@ -1,0 +1,4 @@
+[module."//lib/mod/landing/hands:hands"]
+callbacks = [
+    "end_rows:way",
+]

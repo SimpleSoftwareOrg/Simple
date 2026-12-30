@@ -81,7 +81,7 @@ typedef struct timesums_hour {
     uint32_t long_waits;
     uint32_t worst_wait_us;
     uint32_t long_turns;
-    uint32_t reserved;
+    uint32_t slow;
 } timesums_hour;
 
 typedef struct timesums_life {

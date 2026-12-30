@@ -21,7 +21,8 @@ static void apply_collect(const model_world *model, int32_t month, uint8_t accou
     for (uint32_t index = 0; index < model->n_lines && index < MODEL_LINES; index++) {
         uint32_t place;
         if (!apply_listed(&model->lines[index], month)) continue;
-        place = applied->count++;
+        place = applied->count;
+        applied->count++;
         while (place > 0u && apply_before(model, index, applied->items[place - 1u].line - 1u)) {
             applied->items[place] = applied->items[place - 1u];
             place--;

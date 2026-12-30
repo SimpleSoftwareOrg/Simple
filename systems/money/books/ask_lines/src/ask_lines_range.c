@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/view/argpick/argpick.h"
 #include "systems/money/books/ask_lines/src/ask_lines_glue.h"
@@ -12,7 +13,10 @@ static const args_keys ask_lines_statuses = {.names = ask_lines_status_words, .c
 
 static void ask_lines_choose(args_reader *reader, const args_field *field, const args_keys *words, uint8_t *chosen) {
     argpick_choice choice = {.words = words};
-    if (argpick_exact_word(reader, field, &choice) == ARGS_GIVEN) *chosen = (uint8_t)(choice.choice + 1u);
+    uint8_t picked = 0;
+    if (argpick_exact_word(reader, field, &choice) == ARGS_GIVEN && core_narrow_u8(choice.choice + 1u, &picked)) {
+        *chosen = picked;
+    }
 }
 
 static void ask_lines_offset(args_reader *reader, uint32_t *offset) {

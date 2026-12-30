@@ -1,0 +1,9 @@
+[module."//systems/venue/staff/shifts:bench"]
+callbacks = [
+    "ev_handler.handle",
+]
+
+[module."//systems/venue/staff/shifts:shifts"]
+callbacks = [
+    "line_problem:bad",
+]

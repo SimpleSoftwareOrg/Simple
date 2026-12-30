@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/shifts/shifts.h"
@@ -380,6 +381,8 @@ size_t vr_number_after(const char *text, const char *marker) {
     const char *found = strstr(text, marker);
     size_t value = 0;
     if (found == NULL) return 0;
-    for (found += strlen(marker); *found >= '0' && *found <= '9'; found++) value = value * 10u + (size_t)(*found - '0');
+    for (const unsigned char *cursor = (const unsigned char *)(found + strlen(marker)); core_ascii_digit(*cursor); cursor++) {
+        value = value * 10u + (size_t)(*cursor - '0');
+    }
     return value;
 }

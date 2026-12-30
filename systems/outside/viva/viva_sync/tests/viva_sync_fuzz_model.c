@@ -87,7 +87,10 @@ static bool wanted_holds(const viva_sync_sync *before, const viva_sync_sync *aft
     memcpy(&wanted, payload, sizeof wanted);
     expected = *before;
     if (wanted.adapter == SYNC_ADAPTER_VIVA) {
-        expected.pass_wanted = expected.wallets_wanted = expected.beneficiaries_wanted = expected.account_wanted = 1;
+        expected.pass_wanted = 1;
+        expected.wallets_wanted = 1;
+        expected.beneficiaries_wanted = 1;
+        expected.account_wanted = 1;
         expected.left_s[VIVA_SYNC_COUNT_CONFIG] = 0;
         expected.left_s[VIVA_SYNC_COUNT_ACCOUNT_OFF] = 0;
         if (before->last_outcome != OUTCALL_OUTCOME_LIMITED) {

@@ -150,7 +150,9 @@ static const direct_event *direct_nth(uint16_t kind, uint32_t nth) {
     uint32_t found = 0;
     for (uint32_t index = 0; index < event_count; index++) {
         if (!events[index].committed || events[index].head.kind != kind) continue;
-        if (found++ == nth) return &events[index];
+        uint32_t current = found;
+        found++;
+        if (current == nth) return &events[index];
     }
     return NULL;
 }

@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/base/core/bytes.h"
+#include "lib/base/core/parse.h"
 #include "lib/ds/textparts/textparts.h"
 #include "systems/venue/reservations/resv/src/resv_part.h"
 
@@ -31,7 +32,7 @@ bool resv_padded_text_ok(const char *text, size_t cap) {
 }
 
 bool resv_lang_letters(const char *lang) {
-    return lang[0] >= 'a' && lang[0] <= 'z' && lang[1] >= 'a' && lang[1] <= 'z';
+    return core_ascii_small((unsigned char)lang[0]) && core_ascii_small((unsigned char)lang[1]);
 }
 
 int64_t resv_seconds_of(int64_t time_us) {

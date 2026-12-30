@@ -51,7 +51,10 @@ static void check_target(uint32_t count, const ev_application *application, uint
     uint32_t taken = 0;
     for (uint32_t index = 0; index < count; index++) {
         uint16_t kind = EV_NO_KIND;
-        if (routed_into(&exit_records[index], application, target, &kind)) routed_list[routed++] = (routed_record){index, kind};
+        if (routed_into(&exit_records[index], application, target, &kind)) {
+            routed_list[routed] = (routed_record){index, kind};
+            routed++;
+        }
     }
     for (uint32_t index = 0; index < count; index++) {
         const exit_record *record = &exit_records[index];

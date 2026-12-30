@@ -14,6 +14,9 @@ typedef struct place_parts {
 typedef struct stored_event {
     const uint8_t *event;
     int32_t day;
+    uint32_t entries_before;
+    uint32_t bills_before;
+    uint32_t rows_before;
 } stored_event;
 
 static void note_part(place_parts *parts, uint8_t part) {
@@ -89,6 +92,24 @@ static costs_around around_of(const costs_night_walk *walk) {
     return around;
 }
 
+static void walk_every_event(const costs_night_walk *walk) {
+    costs_night_scratch *scratch = walk->scratch;
+    costs_around around = around_of(walk);
+    costs_night_cursor cursor = {.step = 0};
+    while (costs_night_next_event(walk->input->venue, walk->input->day, &cursor, &scratch->met)) {
+        costs_place place = {.line = walk->line, .day = walk->input->day};
+        costs_event event = costs_night_event_met(scratch);
+        if (!costs_night_wants(walk->input, event.event)) continue;
+        memcpy(place.event, event.event, sizeof place.event);
+        around.events = &event;
+        around.n_events = 1;
+        around.shifts = scratch->alone;
+        around.n_shifts = costs_night_shifts_alone(walk->input, scratch);
+        around.gone = scratch->met.cancelled;
+        walk_place(walk, &place, &around);
+    }
+}
+
 static void walk_events(const costs_night_walk *walk) {
     costs_around around = around_of(walk);
     around.shifts = walk->scratch->shifts;
@@ -104,7 +125,7 @@ static void walk_events(const costs_night_walk *walk) {
 }
 
 static bool left_the_calendar(const costs_night_walk *walk, const uint8_t event[MONEY_COSTS_ID_BYTES]) {
-    money_venue_shifts_event *held = &walk->scratch->held;
+    money_venue_shifts_event *held = &walk->scratch->met.held;
     const money_venue_event *known = money_venue_event_of(walk->input->venue, event);
     if (known != NULL && known->core.brand != 0) return false;
     if (!money_venue_shifts_event_of(walk->input->venue, event, held)) return true;
@@ -150,33 +171,42 @@ static int32_t stored_night(const costs_night_walk *walk, const uint8_t event[MO
     return newest.day;
 }
 
-typedef struct left_events {
-    uint8_t event[COSTS_NIGHT_EVENTS_CAP][MONEY_COSTS_ID_BYTES];
-    uint32_t count;
-} left_events;
-
-static bool met_before(const left_events *seen, const uint8_t event[MONEY_COSTS_ID_BYTES]) {
-    for (uint32_t index = 0; index < seen->count; index++)
-        if (costs_same_id(seen->event[index], event)) return true;
+static bool entries_name(const costs_night_walk *walk, const stored_event *stored) {
+    const costs_picked *picked = walk->input->picked;
+    for (uint32_t index = picked->entry_from[walk->line]; index < stored->entries_before; index++) {
+        const money_costs_entry_set *entry = &walk->input->book->entry[picked->entry[index]].said;
+        if (entry->day == stored->day && costs_same_id(entry->event, stored->event)) return true;
+    }
     return false;
 }
 
-static bool names_left_event(const costs_night_walk *walk, const left_events *seen, const stored_event *stored) {
-    if (stored->day != walk->input->day || costs_no_id(stored->event) || listed(walk->scratch, stored->event)) return false;
-    if (met_before(seen, stored->event) || stored_night(walk, stored->event) != walk->input->day) return false;
-    return left_the_calendar(walk, stored->event);
+static bool rows_name(const costs_bill *bill, uint32_t rows, const stored_event *stored) {
+    for (uint32_t row = 0; row < rows && row < MONEY_COSTS_ROWS_MAX; row++)
+        if (bill->rows[row].day == stored->day && costs_same_id(bill->rows[row].event, stored->event)) return true;
+    return false;
 }
 
-static void walk_left_event(const costs_night_walk *walk, left_events *seen, const stored_event *stored) {
+static bool met_before(const costs_night_walk *walk, const stored_event *stored) {
+    const costs_picked *picked = walk->input->picked;
+    if (entries_name(walk, stored)) return true;
+    for (uint32_t index = picked->bill_from[walk->line]; index < stored->bills_before; index++) {
+        const costs_bill *bill = &walk->input->book->bill[picked->bill[index]];
+        if (rows_name(bill, bill->said.count, stored)) return true;
+    }
+    if (stored->rows_before == 0) return false;
+    return rows_name(&walk->input->book->bill[picked->bill[stored->bills_before]], stored->rows_before, stored);
+}
+
+static bool names_left_event(const costs_night_walk *walk, const stored_event *stored) {
+    if (stored->day != walk->input->day || costs_no_id(stored->event) || listed(walk->scratch, stored->event)) return false;
+    if (!costs_night_wants(walk->input, stored->event) || stored_night(walk, stored->event) != walk->input->day) return false;
+    return left_the_calendar(walk, stored->event) && !met_before(walk, stored);
+}
+
+static void walk_left_event(const costs_night_walk *walk, const stored_event *stored) {
     costs_place place = {.line = walk->line, .day = walk->input->day};
     costs_around around;
-    if (!names_left_event(walk, seen, stored)) return;
-    if (seen->count >= COSTS_NIGHT_EVENTS_CAP) {
-        walk->scratch->over = true;
-        return;
-    }
-    memcpy(seen->event[seen->count], stored->event, MONEY_COSTS_ID_BYTES);
-    seen->count++;
+    if (!names_left_event(walk, stored)) return;
     memcpy(place.event, stored->event, sizeof place.event);
     around = around_of(walk);
     around.n_events = 0;
@@ -184,18 +214,29 @@ static void walk_left_event(const costs_night_walk *walk, left_events *seen, con
     walk_place(walk, &place, &around);
 }
 
+static void walk_left_rows(const costs_night_walk *walk, const costs_bill *bill, stored_event stored) {
+    for (uint32_t row = 0; row < bill->said.count && row < MONEY_COSTS_ROWS_MAX; row++) {
+        stored.event = bill->rows[row].event;
+        stored.day = bill->rows[row].day;
+        stored.rows_before = row;
+        walk_left_event(walk, &stored);
+    }
+}
+
 static void walk_left_events(const costs_night_walk *walk) {
     const costs_picked *picked = walk->input->picked;
     const costs_book *book = walk->input->book;
-    left_events seen = {.count = 0};
+    stored_event stored = {.bills_before = picked->bill_from[walk->line]};
     for (uint32_t index = picked->entry_from[walk->line]; index < picked->entry_from[walk->line + 1]; index++) {
-        const money_costs_entry_set *entry = &book->entry[picked->entry[index]].said;
-        walk_left_event(walk, &seen, &(stored_event){entry->event, entry->day});
+        stored.event = book->entry[picked->entry[index]].said.event;
+        stored.day = book->entry[picked->entry[index]].said.day;
+        stored.entries_before = index;
+        walk_left_event(walk, &stored);
     }
+    stored.entries_before = picked->entry_from[walk->line + 1];
     for (uint32_t index = picked->bill_from[walk->line]; index < picked->bill_from[walk->line + 1]; index++) {
-        const costs_bill *bill = &book->bill[picked->bill[index]];
-        for (uint32_t row = 0; row < bill->said.count && row < MONEY_COSTS_ROWS_MAX; row++)
-            walk_left_event(walk, &seen, &(stored_event){bill->rows[row].event, bill->rows[row].day});
+        stored.bills_before = index;
+        walk_left_rows(walk, &book->bill[picked->bill[index]], stored);
     }
 }
 
@@ -205,7 +246,8 @@ void costs_night_walk_line(const costs_night_walk *walk) {
     how = walk->input->book->line[walk->line - 1].how;
     if (how == MONEY_COSTS_PER_MONTH) return;
     if (how == MONEY_COSTS_PER_PERSON_EVENT) {
-        walk_events(walk);
+        if (walk->scratch->over) walk_every_event(walk);
+        else walk_events(walk);
         walk_left_events(walk);
         return;
     }

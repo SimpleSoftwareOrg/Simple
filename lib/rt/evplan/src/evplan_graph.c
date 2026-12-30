@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/rt/evplan/src/evplan_internal.h"
 
 typedef struct evplan_tally {
@@ -34,7 +35,7 @@ static void tally_emit(const evplan *plan, const evplan_call *call, const ev_emi
     }
     if (target->pending != 0) {
         tally->unresolved++;
-        tally->next = (uint32_t)(target - plan->tables.kinds);
+        tally->next = core_at_most_u32((uint64_t)(target - plan->tables.kinds), UINT32_MAX);
         return;
     }
     tally->sum = evplan_add(tally->sum, evplan_times(emit->most, target->bound));
