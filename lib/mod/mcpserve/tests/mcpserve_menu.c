@@ -33,6 +33,7 @@ static char oracle_args[MENU_ARGS_ROOM];
 static core_buf_t oracle_args_buf;
 static uint32_t oracle_tool_index;
 static const menu_oracle_mode *oracle_mode;
+static menu_oracle_mode oracle_mode_slot;
 static bool oracle_every;
 static uint16_t oracle_slot_ids[MENU_TOOLS] = {MENU_TALLY_ADD, MENU_TALLY_SHOW, MENU_KIOSK_PING, MENU_FAR_AWAY};
 static mcp_tool_t oracle_tools[MENU_TOOLS];
@@ -250,13 +251,19 @@ static uint32_t oracle_write(mcp_out_t status, core_str_t body, char *answer, ui
     return testfit_u32(core_buf_len(&out));
 }
 
+static const menu_oracle_mode *keep_oracle_mode(const menu_oracle_mode *mode) {
+    if (mode == NULL) return NULL;
+    oracle_mode_slot = *mode;
+    return &oracle_mode_slot;
+}
+
 uint32_t menu_oracle_answer(const mcp_in_t *request, const menu_oracle_mode *mode, char *answer, uint32_t room) {
     core_arena_t arena;
     core_buf_t text;
     core_buf_t body;
     mcp_out_t out = {0, false};
     mcp_scratch_t scratch;
-    oracle_mode = mode;
+    oracle_mode = keep_oracle_mode(mode);
     oracle_tool_index = UINT32_MAX;
     CORE_BUF_START(&oracle_args_buf, oracle_args);
     if (!core_arena_init(&arena, oracle_arena, sizeof oracle_arena) ||

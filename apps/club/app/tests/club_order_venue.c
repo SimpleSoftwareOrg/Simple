@@ -65,10 +65,12 @@ void club_order_world_name(uint32_t number, const char *name) {
 }
 
 void club_order_world_words(uint32_t number, const club_order_words *words) {
+    static club_order_words saved_words[CLUB_ORDER_WORLD + 1];
     if (number > CLUB_ORDER_WORLD) return;
-    club_order_world[number].words = words;
-    club_order_world[number].name = words->name;
-    club_order_world[number].picture = words->picture;
+    saved_words[number] = *words;
+    club_order_world[number].words = &saved_words[number];
+    club_order_world[number].name = saved_words[number].name;
+    club_order_world[number].picture = saved_words[number].picture;
 }
 
 static int club_order_stamp(char *out, size_t room, int64_t utc) {

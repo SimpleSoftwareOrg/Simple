@@ -144,13 +144,23 @@ static void closing(const model_run *run, uint8_t outcome, const char *text, mod
     invoices_ask_model_append(want, text, strlen(text));
 }
 
+static void init_run(model_run *run, const model_call *call, const call_request *prefix, const model_state *state) {
+    static model_call saved_call;
+    static call_request saved_prefix;
+    static model_state saved_state;
+    saved_call = *call;
+    saved_prefix = *prefix;
+    saved_state = *state;
+    memset(run, 0, sizeof *run);
+    run->call = &saved_call;
+    run->state = &saved_state;
+    run->prefix = &saved_prefix;
+    run->clearing = call->tool == MODEL_TOOL_CORRECT;
+}
+
 void invoices_ask_model_expect_of(const model_call *call, const call_request *prefix, const model_state *state, model_expect *want) {
     static model_run run;
-    memset(&run, 0, sizeof run);
-    run.call = call;
-    run.state = state;
-    run.prefix = prefix;
-    run.clearing = call->tool == MODEL_TOOL_CORRECT;
+    init_run(&run, call, prefix, state);
     if (call->unknown) fail(&run, "unknown argument: zz_extra.", NULL);
     for (uint8_t index = 0; index < model_slot_count(call->tool) && !run.failed; index++) {
         judge(&run, index);

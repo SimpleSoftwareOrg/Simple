@@ -273,7 +273,10 @@ static void t_enosys_fails_closed(ctest_t *t) {
 static void t_other_errors_fail_closed_at_once(ctest_t *t) {
     static const int errs[] = {EIO, EFAULT, EINVAL, EAGAIN, EPERM, ENOMEM, EBADF, ENOENT, 200};
     for (size_t i = 0; i < N(errs); i++) {
-        const int64_t s[] = {-errs[i], 64, 64};
+        static int64_t s[3];
+        s[0] = -errs[i];
+        s[1] = 64;
+        s[2] = 64;
         gbuf_t g;
         gbuf_prepare(&g);
         ports_random_t p = start(t, s, N(s), g.data);

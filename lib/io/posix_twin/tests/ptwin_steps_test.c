@@ -146,7 +146,8 @@ static void t_a_system_with_other_pages_is_refused(ctest_t *test) {
 }
 
 static void t_a_table_with_a_hole_is_refused(ctest_t *test) {
-    ptwin_sys holed[6] = {fake_sys, fake_sys, fake_sys, fake_sys, fake_sys, fake_sys};
+    static ptwin_sys holed[6];
+    for (size_t index = 0; index < sizeof holed / sizeof holed[0]; index++) holed[index] = fake_sys;
     holed[0].page_bytes = NULL;
     holed[1].create = NULL;
     holed[2].resize = NULL;

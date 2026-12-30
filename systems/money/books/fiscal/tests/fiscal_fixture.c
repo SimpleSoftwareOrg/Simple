@@ -231,8 +231,9 @@ bool bench_put_sale(const money_sales_receipt *receipt) {
     _Alignas(8) unsigned char bytes[sizeof *receipt];
     memcpy(bytes, receipt, sizeof bytes);
     for (uint32_t index = 0; index < selector->fold_count; index++) {
-        if (selector->folds[index].kind != MONEY_SALES_RECEIPT_SET) continue;
-        selector->folds[index].fold(&sales_state.sales, &head, bytes);
+        const ev_fold *fold = &selector->folds[index];
+        if (fold->kind != MONEY_SALES_RECEIPT_SET) continue;
+        fold->fold(&sales_state.sales, &head, bytes);
         return money_sales_shared_receipt(&sales_state.sales, receipt->receipt) != NULL;
     }
     return false;

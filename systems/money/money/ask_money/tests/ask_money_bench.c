@@ -3,6 +3,8 @@
 
 #include <string.h>
 
+#include "systems/money/money/ask_money/src/ask_money_glue.h"
+
 enum {
     AREA_BYTES = 262144,
     JOURNAL_BYTES = 1048576,
@@ -232,12 +234,10 @@ void ask_money_bench_direct(const bench_scene *scene, const call_request *call, 
     ev_view view = {.reads = reads, .read_count = book->without_state ? 0u : 3u, .tail = scene->tail,
                     .tail_bytes = scene->tail_bytes};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book, .scratch = direct_scratch};
-    unsigned char payload[CALL_REQUEST_BYTES];
     ev_head head = {.len = CALL_REQUEST_BYTES, .kind = MONEY_CALL_ASKED, .seq = 1, .time_us = 1};
     bool without_state = book->without_state;
-    memcpy(payload, call, sizeof payload);
     memset(book, 0, sizeof *book);
     book->without_state = without_state;
     book->scratch_bytes = scene->scratch_bytes;
-    ask_money_module.handlers[0].handle(&view, &head, payload, &out);
+    ask_money_on_call_asked(&view, &head, call, &out);
 }

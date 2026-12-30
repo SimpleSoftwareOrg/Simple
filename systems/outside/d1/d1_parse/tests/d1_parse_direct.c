@@ -31,6 +31,7 @@ static bool refused;
 static bool pending;
 static uint64_t go_seq;
 static core_str_t blob_body;
+static _Alignas(8) unsigned char handled_room[sizeof(outcall_answered) + OUTCALL_ANSWERED_TAIL_MAX];
 static const unsigned char *handled;
 static uint32_t handled_bytes;
 static unsigned char blob_hash[OUTCALL_HASH_BYTES];
@@ -163,18 +164,25 @@ static bool finish_handle(uint32_t first, uint32_t used) {
     return false;
 }
 
+static void keep_handled(const unsigned char *payload, uint32_t length) {
+    testfit_sure(length <= sizeof handled_room);
+    if (length > 0u) memcpy(handled_room, payload, length);
+    handled = handled_room;
+    handled_bytes = length;
+}
+
 static bool handle(const ev_head *head, const unsigned char *payload) {
     ev_view_read reads[2] = {{.state = &state.walk, .bytes = sizeof state.walk},
                              {.state = &state.brands, .bytes = sizeof state.brands}};
     ev_view view = {.reads = reads, .read_count = 2, .blob = fake_blob, .system = SYSTEM};
-    ev_out out = {.reserve = fake_reserve, .commit = fake_commit, .scratch = fake_scratch};
+    static ev_out out;
+    out = (ev_out){.reserve = fake_reserve, .commit = fake_commit, .scratch = fake_scratch};
     uint32_t first = record_count, used = area_used;
     calling = handler_of(head->kind);
     if (calling == NULL || head->len < calling->least) return false;
     view.tail = payload + calling->least;
     view.tail_bytes = head->len - calling->least;
-    handled = payload;
-    handled_bytes = head->len;
+    keep_handled(payload, head->len);
     fresh_call();
     windows = 0;
     reserves = 0;

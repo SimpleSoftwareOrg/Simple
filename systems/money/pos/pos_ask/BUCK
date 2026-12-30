@@ -23,7 +23,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/pos_ask_bench.c", "tests/pos_ask_seed.c"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/sim/testfit:testfit", "//lib/view/argpick:argpick", "//lib/view/args:args"],
     headers = ["tests/pos_ask_bench.h"],
     exported_deps = [
         ":pos_ask",

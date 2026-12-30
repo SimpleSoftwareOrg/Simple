@@ -27,7 +27,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/invoices_ask_bench.c", "tests/invoices_ask_expect.c"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/sim/testfit:testfit", "//lib/view/args:args"],
     headers = ["tests/invoices_ask_bench.h"],
     exported_deps = [
         ":invoices_ask",

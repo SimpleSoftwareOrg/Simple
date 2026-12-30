@@ -1,6 +1,8 @@
 #include <stdbool.h>
 #include <string.h>
 
+#include "systems/venue/staff/contracts/src/contracts_glue.h"
+
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/sim/testfit/testfit.h"
 #include "rt/require.h"
@@ -291,14 +293,47 @@ staff_put_contract bench_request_of(const staff_contract *contract) {
     return request;
 }
 
-static bool fold_head(contracts_book *state, const ev_head *head, const void *payload) {
-    const ev_selector *selector = &contracts_module.selectors[0];
-    for (uint16_t index = 0; index < selector->fold_count; index++) {
-        if (selector->folds[index].kind != head->kind || head->len < selector->folds[index].least) continue;
-        selector->folds[index].fold(state, head, payload);
+static bool fold_head_tail(contracts_book *state, const ev_head *head, const void *payload) {
+    if (head->kind == STAFF_CONTRACTS_PLANNED_SET && head->len >= sizeof(staff_planned)) {
+        staff_planned event;
+        uint32_t fixed = sizeof event;
+        memcpy(&event, payload, fixed);
+        contracts_book_on_planned_set(state, head, &event, (ev_bytes){(const unsigned char *)payload + fixed, head->len - fixed, 0});
         return true;
     }
     return false;
+}
+
+static bool fold_head_more(contracts_book *state, const ev_head *head, const void *payload) {
+    if (head->kind == STAFF_CONTRACTS_APPROVED && head->len >= sizeof(staff_approval)) {
+        staff_approval event;
+        memcpy(&event, payload, sizeof event);
+        contracts_book_on_approved(state, head, &event);
+        return true;
+    }
+    if (head->kind == STAFF_CONTRACTS_REJECTED && head->len >= sizeof(staff_contract_refusal)) {
+        staff_contract_refusal event;
+        memcpy(&event, payload, sizeof event);
+        contracts_book_on_rejected(state, head, &event);
+        return true;
+    }
+    return fold_head_tail(state, head, payload);
+}
+
+static bool fold_head(contracts_book *state, const ev_head *head, const void *payload) {
+    if (head->kind == STAFF_CONTRACTS_CONTRACT_SET && head->len >= sizeof(staff_contract)) {
+        staff_contract event;
+        memcpy(&event, payload, sizeof event);
+        contracts_book_on_contract_set(state, head, &event);
+        return true;
+    }
+    if (head->kind == STAFF_CONTRACTS_ROLE_SET && head->len >= sizeof(staff_role)) {
+        staff_role event;
+        memcpy(&event, payload, sizeof event);
+        contracts_book_on_role_set(state, head, &event);
+        return true;
+    }
+    return fold_head_more(state, head, payload);
 }
 
 static void keep_kit_outputs(void) {

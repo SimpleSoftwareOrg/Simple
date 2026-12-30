@@ -10,7 +10,7 @@
 #include "lib/io/es256/src/es256_form.h"
 #include "lib/io/es256/src/es256_heap.h"
 
-enum { DIGEST_BYTES = 32, POINT_BYTES = 1 + 2 * ES256_COORDINATE_BYTES, POINT_PLAIN = 0x04, KEY_WORK_BYTES = 384 };
+enum { DIGEST_BYTES = 32, POINT_BYTES = 1 + 2 * ES256_COORDINATE_BYTES, POINT_PLAIN = 0x04 };
 
 typedef struct curve_key_t {
     mbedtls_ecp_group group;
@@ -64,7 +64,7 @@ static es256_rc_t claim_check(curve_key_t *loaded, const claim_t *claim) {
     return code_of(answer, MBEDTLS_ERR_ECP_VERIFY_FAILED, ES256_E_BAD);
 }
 
-static es256_rc_t check_in_heap(es256_heap_t *heap, const uint8_t *x, const uint8_t *y, const claim_t *claim) {
+static es256_rc_t check_in_heap(const uint8_t *x, const uint8_t *y, const claim_t *claim) {
     curve_key_t loaded;
     es256_rc_t code;
     mbedtls_ecp_group_init(&loaded.group);
@@ -75,21 +75,19 @@ static es256_rc_t check_in_heap(es256_heap_t *heap, const uint8_t *x, const uint
     }
     mbedtls_ecp_point_free(&loaded.point);
     mbedtls_ecp_group_free(&loaded.group);
-    return heap->refused ? ES256_E_MEMORY : code;
+    return es256_heap_refused() ? ES256_E_MEMORY : code;
 }
 
 es256_rc_t es256_key_set(es256_key_t *key, const uint8_t x[ES256_COORDINATE_BYTES],
                          const uint8_t y[ES256_COORDINATE_BYTES]) {
-    _Alignas(ES256_HEAP_ALIGN) uint8_t work[KEY_WORK_BYTES];
-    es256_heap_t heap;
     es256_rc_t code;
     if (key == NULL || x == NULL || y == NULL) {
         return ES256_E_ARG;
     }
-    if (!es256_heap_enter(&heap, work, sizeof work)) {
+    if (!es256_heap_enter_key()) {
         return ES256_E_CRYPTO;
     }
-    code = check_in_heap(&heap, x, y, NULL);
+    code = check_in_heap(x, y, NULL);
     es256_heap_leave();
     if (code == ES256_OK) {
         memmove(key->x, x, sizeof key->x);
@@ -105,14 +103,13 @@ static bool arguments_ok(const es256_key_t *key, es256_bytes_t message, es256_by
 }
 
 static es256_rc_t check_in_work(const es256_key_t *key, const claim_t *claim, es256_work_t *work) {
-    es256_heap_t heap;
     es256_rc_t code;
-    if (!es256_heap_enter(&heap, work->bytes, work->size)) {
+    if (!es256_heap_enter(work->bytes, work->size)) {
         return ES256_E_CRYPTO;
     }
-    code = check_in_heap(&heap, key->x, key->y, claim);
+    code = check_in_heap(key->x, key->y, claim);
     es256_heap_leave();
-    work->used = es256_heap_used(&heap);
+    work->used = es256_heap_used();
     return code;
 }
 

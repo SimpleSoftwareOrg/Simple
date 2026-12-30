@@ -15,49 +15,105 @@ static uint32_t landorder_rows_of(const landorder_walk *walk, const landorder_pa
     return count;
 }
 
-static landorder_fault landorder_one_row(landorder_walk *walk, const landorder_part *part, size_t base) {
-    landorder_fault fault = LANDORDER_FINE;
-    for (size_t place = 0; place < part->field_count && fault == LANDORDER_FINE; place++) {
-        fault = walk->line(walk, &part->fields[place], base + part->fields[place].offset);
-    }
-    return fault;
-}
-
 static bool landorder_has_inside(const landorder_shape *shape, size_t place) {
     return place + 1u < shape->part_count && shape->parts[place + 1u].repeat == LANDORDER_INSIDE;
 }
 
-static landorder_fault landorder_inside_rows(landorder_walk *walk, const landorder_part *part, size_t base) {
-    landorder_fault fault = LANDORDER_FINE;
-    uint32_t count = landorder_rows_of(walk, part, base);
-    for (uint32_t row = 0; row < count && fault == LANDORDER_FINE; row++) {
-        fault = landorder_one_row(walk, part, base + part->rows_offset + row * part->row_bytes);
+static void landorder_enter_part(landorder_walk *walk) {
+    while (walk->part < walk->shape->part_count && walk->shape->parts[walk->part].repeat == LANDORDER_INSIDE) {
+        walk->part++;
     }
-    return fault;
+    if (walk->part >= walk->shape->part_count) return;
+    walk->outer_row = 0;
+    walk->field = 0;
+    walk->in_inside = false;
+    walk->outer_count = landorder_rows_of(walk, &walk->shape->parts[walk->part], 0);
 }
 
-static landorder_fault landorder_part_rows(landorder_walk *walk, size_t place) {
-    const landorder_part *part = &walk->shape->parts[place];
-    landorder_fault fault = LANDORDER_FINE;
-    uint32_t count = landorder_rows_of(walk, part, 0);
-    for (uint32_t row = 0; row < count && fault == LANDORDER_FINE; row++) {
-        size_t base = part->rows_offset + row * part->row_bytes;
-        fault = landorder_one_row(walk, part, base);
-        if (fault == LANDORDER_FINE && landorder_has_inside(walk->shape, place)) {
-            fault = landorder_inside_rows(walk, part + 1, base);
-        }
-    }
-    return fault;
+static void landorder_advance_outer(landorder_walk *walk) {
+    walk->in_inside = false;
+    walk->field = 0;
+    walk->outer_row++;
+    if (walk->outer_row < walk->outer_count) return;
+    walk->part++;
+    landorder_enter_part(walk);
 }
 
-landorder_fault landorder_walk_lines(landorder_walk *walk) {
-    landorder_fault fault = LANDORDER_FINE;
-    for (size_t place = 0; place < walk->shape->part_count && fault == LANDORDER_FINE; place++) {
-        if (walk->shape->parts[place].repeat != LANDORDER_INSIDE) {
-            fault = landorder_part_rows(walk, place);
+static void landorder_enter_inside(landorder_walk *walk, const landorder_part *outer, size_t base) {
+    walk->in_inside = true;
+    walk->outer_base = base;
+    walk->inner_row = 0;
+    walk->field = 0;
+    walk->inner_count = landorder_rows_of(walk, outer + 1, base);
+}
+
+static bool landorder_open_row(landorder_walk *walk, const landorder_part *part, size_t base) {
+    if (part->field_count == 0u) return false;
+    walk->row_fields = part->fields;
+    walk->row_field_count = part->field_count;
+    walk->row_base = base;
+    walk->field = 1u;
+    return true;
+}
+
+static bool landorder_next_inside(landorder_walk *walk) {
+    const landorder_part *inner = &walk->shape->parts[walk->part + 1u];
+    while (walk->inner_row < walk->inner_count) {
+        size_t base = walk->outer_base + inner->rows_offset + walk->inner_row * inner->row_bytes;
+        if (walk->field < inner->field_count && landorder_open_row(walk, inner, base)) return true;
+        walk->field = 0;
+        walk->inner_row++;
+    }
+    return false;
+}
+
+static bool landorder_step_outer(landorder_walk *walk) {
+    const landorder_part *outer = &walk->shape->parts[walk->part];
+    size_t base = outer->rows_offset + walk->outer_row * outer->row_bytes;
+    if (walk->outer_row >= walk->outer_count) {
+        walk->part++;
+        landorder_enter_part(walk);
+        return false;
+    }
+    if (walk->field < outer->field_count && landorder_open_row(walk, outer, base)) return true;
+    if (landorder_has_inside(walk->shape, walk->part)) landorder_enter_inside(walk, outer, base);
+    else landorder_advance_outer(walk);
+    return false;
+}
+
+void landorder_walk_start(landorder_walk *walk) {
+    walk->row_fields = NULL;
+    walk->row_base = 0;
+    walk->row_field_count = 0;
+    walk->part = 0;
+    walk->outer_row = 0;
+    walk->outer_count = 0;
+    walk->inner_row = 0;
+    walk->inner_count = 0;
+    walk->outer_base = 0;
+    walk->field = 0;
+    walk->in_inside = false;
+    walk->started = false;
+}
+
+bool landorder_walk_step(landorder_walk *walk, const landorder_field **field, size_t *offset) {
+    walk->row_field_count = 0;
+    if (!walk->started) {
+        walk->started = true;
+        landorder_enter_part(walk);
+    }
+    while (walk->part < walk->shape->part_count) {
+        if (walk->in_inside) {
+            if (landorder_next_inside(walk)) break;
+            landorder_advance_outer(walk);
+        } else if (landorder_step_outer(walk)) {
+            break;
         }
     }
-    return fault;
+    if (walk->row_field_count == 0u) return false;
+    *field = &walk->row_fields[0];
+    *offset = walk->row_base + walk->row_fields[0].offset;
+    return true;
 }
 
 static bool landorder_hex(core_str_t text) {

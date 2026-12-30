@@ -17,24 +17,13 @@ static uint32_t next_arrival;
 static uint64_t moves;
 static uint64_t moves_seen;
 static uint64_t last_wait_ms;
-static uint64_t (*clock_now)(void);
-static void (*clock_advance)(uint64_t);
 
 static uint64_t now_ms(void) {
-    return clock_now != NULL ? clock_now() : socket_kit_now();
+    return socket_kit_now();
 }
 
 static void advance(uint64_t millis) {
-    if (clock_advance != NULL) {
-        clock_advance(millis);
-        return;
-    }
     socket_kit_advance(millis);
-}
-
-void net_clock_use(uint64_t (*now)(void), void (*advance_by)(uint64_t)) {
-    clock_now = now;
-    clock_advance = advance_by;
 }
 
 static net_conn *conn_of(int handle) {

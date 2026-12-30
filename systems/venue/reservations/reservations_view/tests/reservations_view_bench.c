@@ -1,3 +1,4 @@
+#include "systems/venue/reservations/reservations_view/src/reservations_view_glue.h"
 #include "systems/venue/reservations/reservations_view/tests/reservations_view_bench.h"
 
 #include <string.h>
@@ -355,12 +356,10 @@ bool reserve_view_bench_direct_is(const reservations_answered *answered, const c
                                    {.state = &people_staged, .bytes = sizeof people_staged}};
     ev_view view = {.tail = (const unsigned char *)tail, .tail_bytes = tail_bytes, .reads = reads, .read_count = run->reads};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = run, .scratch = direct_scratch};
-    unsigned char payload[RESERVATIONS_ANSWERED_BYTES];
     ev_head head = {.len = RESERVATIONS_ANSWERED_BYTES + tail_bytes, .kind = RESERVATIONS_ANSWERED, .seq = 1, .time_us = 1};
-    memcpy(payload, answered, sizeof payload);
     run->reserves = 0;
     run->commits = 0;
-    reservations_view_module.handlers[0].handle(&view, &head, payload, &out);
+    reservations_view_on_answered(&view, &head, answered, &out);
     return run->reserves == 1u && run->commits == 1u;
 }
 
