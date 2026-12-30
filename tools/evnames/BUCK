@@ -1,0 +1,43 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "evnames",
+    srcs = [
+        "src/evnames.c",
+        "src/evnames_line.c",
+        "src/evnames_program.c",
+    ],
+    headers = [
+        "evnames.h",
+        "evnames_program.h",
+        "src/evnames_line.h",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "made_names", src = "tests/made.names", symbol = "evnames_made_text", max_bytes = 65536)
+
+c_library(
+    name = "evnames_kit",
+    srcs = [
+        "tests/evnames_kit.c",
+        "tests/evnames_made.c",
+    ],
+    headers = [
+        "tests/evnames_kit.h",
+        "tests/evnames_made.h",
+    ],
+    exported_deps = [":evnames"],
+    visibility = ["//tools/lake/names:"],
+)
+
+c_test(
+    name = "evnames_test",
+    srcs = ["tests/evnames_test.c"],
+    deps = [
+        ":evnames_kit",
+        ":made_names",
+        "//lib/rt/evcat:evcat",
+    ],
+)

@@ -9,7 +9,7 @@
 #include "apps/club/clubd/tests/kit.h"
 #include "ctest/ctest.h"
 #include "tools/fill/fill.h"
-#include "tools/lake/names/lakenames_program.h"
+#include "tools/evnames/evnames_program.h"
 
 enum { NAMES_MAX = 32, FILE_ROOM = 8388608, WORDS_MAX = 5, WORD_BYTES = 64 };
 
@@ -89,7 +89,7 @@ static void t_a_missing_folder_is_a_failure(ctest_t *test) {
 
 static void t_names_has_a_folder_for_every_catalog_and_takes_no_more_words(ctest_t *test) {
     uint32_t lines = 0;
-    CHECK_EQ_I64(test, lakenames_print_plain(&club_application, clubd_names_folder, count_names, &lines), LAKENAMES_OK);
+    CHECK_EQ_I64(test, evnames_print_plain(&club_application, clubd_names_folder, count_names, &lines), EVNAMES_OK);
     CHECK(test, lines > club_application.system_count);
     CHECK_EQ_I64(test, run("names", "--dir", "/srv/clubd", NULL), CLUBD_STATUS_USAGE);
 }

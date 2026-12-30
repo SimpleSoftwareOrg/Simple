@@ -254,8 +254,8 @@ the sizes and the kinds of events are always those of the release: a report made
 
 ## `clubd names`
 
-Prints the kinds of events and their fields as `tools/lake/names` writes them for the lake. It opens no folder and reads no secret. A
-word of this binary for the same reason: the lake takes the names from the deployed `clubd`, and a new kind has its name from the first day.
+Prints the kinds of events and their fields as [`tools/evnames`](../../../tools/evnames/README.md) writes them. It opens no folder and reads
+no secret. A word of this binary for the same reason: the lake takes the names from the deployed `clubd`, and a new kind has its name from the first day.
 
 ## Tests
 

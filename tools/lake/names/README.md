@@ -3,7 +3,7 @@
 System 3, kind 4117 becomes a word, a table with columns, and a place in the code. Two parts:
 
 - **`names-demo`** (C) walks the application that `demo` writes its event file with, and prints every kind and field. The library
-  `:names` does it for any `ev_application`; each application gets one tiny program.
+  `tools/evnames` does it for any `ev_application`; each application gets one tiny program.
 - **`typed.py`** (Python) turns this listing into SQL for a lake of `tools/lake/parquet`: one view for each kind.
 
 ```
@@ -20,16 +20,8 @@ Load `views.sql` into DuckDB and ask, for example:
 
 ## The listing
 
-Tabs between the words, a newline after every line, decimal numbers. `typed.py` refuses anything else.
-
-| Line | Words after the first |
-|---|---|
-| `lakenames` | `1`, name of the application. The first line, once |
-| `kind` | system (from 1), kind, system name, catalog, entry, `internal` or `external`, bytes of the fixed part, `none`, `text` or `records`, largest tail, bytes of one record, folder |
-| `field` | name, type, place, count, `plain`, `reserved`, `part` or `count`; one for each field of the kind above |
-| `record` | the same for a field of one tail record; its place counts from the begin of the record |
-
-`clubd names` prints the same for the club (`apps/club/clubd`). `names-demo` ends with 0, with 3 when a catalog has no folder, with 6 when the output cannot be written.
+[`tools/evnames`](../../evnames/README.md) writes it and describes its lines; `typed.py` refuses anything else. `names-demo` ends with 0, with 3
+when a catalog has no folder, with 6 when the output cannot be written.
 
 ## The views
 
