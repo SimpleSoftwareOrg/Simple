@@ -1,6 +1,7 @@
 #include <stddef.h>
 
 #include "lib/base/core/bytes.h"
+#include "lib/base/core/narrow.h"
 #include "lib/view/rows/rows.h"
 #include "lib/view/rows/src/rows_internal.h"
 
@@ -12,7 +13,7 @@ uint64_t rows_load_le(const unsigned char *place, uint32_t width) {
 
 static bool rows_item_payload(const unsigned char *place, uint32_t left, uint32_t head_bytes, rows_item *item) {
     if (left < head_bytes) return false;
-    item->length = (uint32_t)rows_load_le(place + head_bytes - ROWS_LENGTH_BYTES, ROWS_LENGTH_BYTES);
+    item->length = core_at_most_u32(rows_load_le(place + head_bytes - ROWS_LENGTH_BYTES, ROWS_LENGTH_BYTES), UINT32_MAX);
     item->payload = place + head_bytes;
     item->size = head_bytes + item->length;
     return (uint64_t)item->size <= left;

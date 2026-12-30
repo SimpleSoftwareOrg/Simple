@@ -24,8 +24,14 @@ static planner_money planner_money_of(const rules_plan *plan, uint32_t match) {
     planner_money money = {.lines = 0, .cash = 0, .first_line = 0, .first_cash = 0, .match = match};
     for (uint32_t member = 0; member < planner_members_used(plan); member++) {
         const books_match_member *held = &plan->members[member];
-        if (held->kind == BOOKS_MEMBER_LINE && money.lines++ == 0u) money.first_line = held->ref;
-        if (held->kind == BOOKS_MEMBER_CASH && money.cash++ == 0u) money.first_cash = held->ref;
+        if (held->kind == BOOKS_MEMBER_LINE) {
+            if (money.lines == 0u) money.first_line = held->ref;
+            money.lines++;
+        }
+        if (held->kind == BOOKS_MEMBER_CASH) {
+            if (money.cash == 0u) money.first_cash = held->ref;
+            money.cash++;
+        }
     }
     return money;
 }

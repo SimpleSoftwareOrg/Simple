@@ -60,7 +60,8 @@ void world_setup(void) {
 uint32_t world_line(uint8_t account, const char *day, int64_t amount) {
     world_bank_line *line;
     if (line_count >= WORLD_LINES || account == 0 || account > WORLD_WALLET) return 0;
-    line = &lines[line_count++];
+    line = &lines[line_count];
+    line_count++;
     line->amount_cents = amount;
     line->booked_day = recon_world_day(day);
     line->currency = account_currency[account];

@@ -1,16 +1,14 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/sim/testfit/testfit.h"
 #include "systems/money/money/ask_money/tests/ask_money_bench.h"
 
 enum { NAME_BYTES = 128, MINUTE_S = 60 };
 
-static int hex_value(char symbol) {
-    if (symbol >= '0' && symbol <= '9') return symbol - '0';
-    if (symbol >= 'a' && symbol <= 'f') return symbol - 'a' + 10;
-    if (symbol >= 'A' && symbol <= 'F') return symbol - 'A' + 10;
-    return -1;
+static int32_t hex_value(char symbol) {
+    return core_parse_hex_nibble(symbol);
 }
 
 bool bench_identity(const char *uuid, uint8_t identity[16]) {

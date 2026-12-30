@@ -52,7 +52,9 @@ void shifts_walk_start(shifts_walk *walk, const shifts_scope *scope) {
 static bool next_head(shifts_walk *walk, shifts_item *result) {
     const shifts_series *defaults = walk->scope.defaults;
     while (defaults != NULL && walk->head < defaults->n_heads && walk->taken < SHIFTS_PER_EVENT) {
-        if (!shifts_head_at(defaults, walk->head++, result)) return false;
+        uint8_t head = walk->head;
+        walk->head++;
+        if (!shifts_head_at(defaults, head, result)) return false;
         if (shifts_row_index(walk->scope.entry, (shifts_place){result->position, result->slot}) != SHIFTS_NOT_FOUND) continue;
         result->source = SHIFTS_FROM_DEFAULTS;
         result->pay_cents = shifts_position_pay(walk->scope.roster, result->position);
@@ -65,7 +67,8 @@ static bool next_head(shifts_walk *walk, shifts_item *result) {
 bool shifts_walk_next(shifts_walk *walk, shifts_item *result) {
     const shifts_entry *entry = walk->scope.entry;
     while (entry != NULL && walk->row < entry->n_rows && walk->row < SHIFTS_PER_EVENT) {
-        const shifts_row *row = &entry->row[walk->row++];
+        const shifts_row *row = &entry->row[walk->row];
+        walk->row++;
         if (shifts_classify(&walk->scope, row, result)) {
             walk->taken++;
             return true;

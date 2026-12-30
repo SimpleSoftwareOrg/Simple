@@ -26,7 +26,8 @@ static bool scene_put_iban(money_invoices_record *record, const char *iban) {
     money_invoices_iban *entry;
     if (bytes == 0) return true;
     if (bytes > INVOICES_IBAN_MAX || slice->n_ibans >= MONEY_INVOICES_IBANS_CAP) return false;
-    entry = &slice->ibans[slice->n_ibans++];
+    entry = &slice->ibans[slice->n_ibans];
+    slice->n_ibans++;
     memcpy(entry->iban, iban, bytes);
     entry->length = testfit_u8(bytes);
     record->iban = testfit_u16(slice->n_ibans);
@@ -37,7 +38,8 @@ uint32_t scene_invoice(int32_t gross_cents, uint8_t kind, const char *number, co
     money_invoices_slice *slice = scene_invoices();
     money_invoices_record *record;
     if (slice->n_records >= MONEY_INVOICES_CAP) return 0;
-    record = &slice->records[slice->n_records++];
+    record = &slice->records[slice->n_records];
+    slice->n_records++;
     memset(record, 0, sizeof *record);
     record->reader_state = INVOICES_READ;
     record->verdict = MONEY_INVOICES_VERDICT_INVOICE;
@@ -61,7 +63,8 @@ uint32_t scene_request(int32_t cents, const char *iban, const char *requested_da
     money_bank_request *record;
     size_t bytes = iban == NULL ? 0 : strlen(iban);
     if (held->n_requests >= MONEY_BANK_REQUESTS_CAP || bytes > BANK_IBAN_MAX) return 0;
-    record = &held->request[held->n_requests++];
+    record = &held->request[held->n_requests];
+    held->n_requests++;
     memset(record, 0, sizeof *record);
     record->request = held->n_requests;
     record->requested_by = SCENE_PERSON;

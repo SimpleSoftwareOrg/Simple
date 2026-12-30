@@ -45,7 +45,7 @@ static void t_a_mixed_note_is_stored_whole(ctest_t *test) {
     CHECK(test, ledger_bench_text_is(money_ledger_shared_note(bench_ledger(), 1), mixed_note));
     CHECK_EQ_U64(test, bench_record_count(&count), 1);
     CHECK(test, ledger_bench_text_is(money_ledger_shared_count_note(bench_ledger(), 1), mixed_note));
-    CHECK(test, money_ledger_shared_count_note_complete(bench_ledger(), 1));
+    CHECK(test, money_ledger_shared_complete_count_note(bench_ledger(), 1));
 }
 
 static void t_cyrillic_counterparty_and_reason_round_trip_at_their_limits(ctest_t *test) {
@@ -80,7 +80,7 @@ static void t_a_note_that_is_not_utf8_is_missing_and_the_line_stands(ctest_t *te
     count.note = "\xff\xfe";
     CHECK_EQ_U64(test, bench_record_count(&count), 1);
     CHECK_EQ_U64(test, bench_counted().text_missing, 1);
-    CHECK(test, money_ledger_shared_count_note_missing(bench_ledger(), 1));
+    CHECK(test, money_ledger_shared_missing_count_note(bench_ledger(), 1));
     CHECK_EQ_U64(test, bench_ledger()->pool_used, strlen("Invented Supplier"));
 }
 

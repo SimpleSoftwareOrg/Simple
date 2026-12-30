@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/books/bankbook/src/bankbook_glue.h"
 
 static void bankbook_copy_label(books_bankbook_account_set *command, const books_set_account *request) {
@@ -121,7 +122,7 @@ static void bankbook_account_done(const bankbook_reply *reply, const books_set_a
                                   books_bankbook_account_set *command, uint8_t problem) {
     uint8_t outcome = problem == BANKBOOK_NOTHING ? BOOKS_OUTCOME_UNCHANGED : BOOKS_OUTCOME_DONE;
     books_answered answered = bankbook_answered_of(reply->call, outcome, 0);
-    if (request->account == 0u) command->account = (uint8_t)(bankbook_accounts_used(reply->book) + 1u);
+    if (request->account == 0u && !core_narrow_u8(bankbook_accounts_used(reply->book) + 1u, &command->account)) return;
     answered.account = command->account;
     answered.subject = command->account;
     answered.added = request->account == 0u ? 1u : 0u;

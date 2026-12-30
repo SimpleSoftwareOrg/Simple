@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/shifts/src/shifts_glue.h"
 #include "systems/venue/staff/shifts/tests/shifts_fuzz.h"
@@ -26,9 +27,7 @@ static bool same_lower(const char *left, const char *right) {
     size_t right_bytes = shifts_text_length(right, SHIFTS_NAME_BYTES);
     if (left_bytes != right_bytes) return false;
     for (size_t index = 0; index < left_bytes; index++) {
-        char first = left[index] >= 'A' && left[index] <= 'Z' ? testfit_ascii(left[index] + 32) : left[index];
-        char second = right[index] >= 'A' && right[index] <= 'Z' ? testfit_ascii(right[index] + 32) : right[index];
-        if (first != second) return false;
+        if (core_ascii_lower(left[index]) != core_ascii_lower(right[index])) return false;
     }
     return true;
 }

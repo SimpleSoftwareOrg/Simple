@@ -80,7 +80,8 @@ static void ask_match_add(ask_match_plan *plan, uint8_t kind, uint32_t ref) {
         plan->full = true;
         return;
     }
-    member = &plan->members[plan->count++];
+    member = &plan->members[plan->count];
+    plan->count++;
     memset(member, 0, sizeof *member);
     member->kind = kind;
     member->ref = ref;

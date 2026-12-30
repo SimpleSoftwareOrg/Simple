@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/euro/euro.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/sim/testfit/testfit.h"
@@ -85,7 +86,7 @@ bool view_pnl_model_euro(const money_invoices_record *record, bool gross, int64_
 static bool eik_text_ok(core_str_t eik) {
     if (eik.len != 9u && eik.len != 13u) return false;
     for (size_t place = 0; place < eik.len; place++) {
-        if (eik.ptr[place] < '0' || eik.ptr[place] > '9') return false;
+        if (!core_ascii_digit((unsigned char)eik.ptr[place])) return false;
     }
     return true;
 }

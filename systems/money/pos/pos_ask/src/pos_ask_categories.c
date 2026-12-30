@@ -46,7 +46,7 @@ void pos_ask_add_category(const pos_ask_run *run) {
     }
     if (ordered == ARGS_GIVEN) request.mask |= POS_CATEGORY_FIELD_ORDER;
     pos_ask_copy_name(request.name, name);
-    pos_ask_emit_pos_request_category_add(run->out, &request);
+    pos_ask_emit_category_add(run->out, &request);
 }
 
 typedef struct pos_ask_category_fields {
@@ -87,7 +87,7 @@ void pos_ask_update_category(const pos_ask_run *run) {
         return;
     }
     pos_ask_fill_category(&request, &fields);
-    pos_ask_emit_pos_request_category_change(run->out, &request);
+    pos_ask_emit_category_change(run->out, &request);
 }
 
 static bool pos_ask_failed_add(const items_category_info *info) {
@@ -108,7 +108,7 @@ static void pos_ask_remove_found(const pos_ask_run *run, const items_category_in
         pos_ask_answer_categories(run, &answered);
         return;
     }
-    pos_ask_emit_pos_request_category_discard(run->out, &discard);
+    pos_ask_emit_category_discard(run->out, &discard);
 }
 
 void pos_ask_remove_category(const pos_ask_run *run) {

@@ -9,7 +9,8 @@ void rules_plan_clear(rules_plan *plan) {
 bool rules_plan_add(rules_plan *plan, uint8_t kind, uint32_t ref) {
     books_match_member *member;
     if (plan == NULL || plan->count >= RULES_PLAN_MAX) return false;
-    member = &plan->members[plan->count++];
+    member = &plan->members[plan->count];
+    plan->count++;
     memset(member, 0, sizeof *member);
     member->kind = kind;
     member->ref = ref;

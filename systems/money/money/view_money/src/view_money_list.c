@@ -149,7 +149,8 @@ static uint32_t put_lines(rows *builder, const view_money_subject *subject, int6
         rows mark = *builder;
         view_money_night_of(subject, night, &current);
         if (!view_money_night_listed(&current)) continue;
-        if (index++ < subject->answered->offset) continue;
+        index++;
+        if (index <= subject->answered->offset) continue;
         view_money_put_night_line(builder, &current);
         if ((int64_t)rows_shown(builder) > limit) {
             rows_restore(builder, &mark);

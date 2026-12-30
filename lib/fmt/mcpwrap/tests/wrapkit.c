@@ -12,7 +12,7 @@
 enum { ID_MEASURE = 600 };
 
 bool wrapkit_admission(size_t toolset, size_t tool, core_buf_t *text);
-unsigned wrapkit_note_admission(void);
+uint32_t wrapkit_note_admission(void);
 
 static const char bad_id_answer[] = "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32600,\"message\":\"Invalid Request\"}}";
 
@@ -30,7 +30,7 @@ static char elsewhere_text_memory[WRAPKIT_TEXT];
 static size_t arena_size = WRAPKIT_ARENA;
 static size_t text_size = WRAPKIT_TEXT;
 static size_t body_size = WRAPKIT_BODY;
-static unsigned admissions;
+static uint32_t admissions;
 static bool view_filled;
 static mcpwrap_server view;
 static wrapkit_scratch scratch;
@@ -58,9 +58,9 @@ void wrapkit_sizes(size_t arena, size_t text, size_t body) {
 
 void wrapkit_section_sizes(void) { wrapkit_sizes(WRAPKIT_ARENA, WRAPKIT_TEXT, WRAPKIT_BODY); }
 
-unsigned wrapkit_note_admission(void) { return ++admissions; }
+uint32_t wrapkit_note_admission(void) { return ++admissions; }
 
-unsigned wrapkit_admissions(void) { return admissions; }
+uint32_t wrapkit_admissions(void) { return admissions; }
 
 mcpwrap_server *wrapkit_view(void) {
     if (!view_filled) {
@@ -187,7 +187,7 @@ static bool is_bad_id(wrapkit_answer answer) {
 }
 
 wrapkit_verdict wrapkit_compare(const mcp_in_t *request) {
-    unsigned before = admissions;
+    uint32_t before = admissions;
     bool resolved = false;
     one_pass(request);
     resolved = admissions != before;

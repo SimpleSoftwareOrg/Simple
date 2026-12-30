@@ -58,7 +58,10 @@ static size_t collect(const model_case *current, uint32_t *ids) {
     uint32_t last = current->list->n_records < NOTIFY_CAP ? current->list->n_records : NOTIFY_CAP;
     size_t count = 0;
     for (uint32_t notification = last; notification >= 1u; notification--) {
-        if (matches(&current->list->records[notification - 1u], current->answered)) ids[count++] = notification;
+        if (matches(&current->list->records[notification - 1u], current->answered)) {
+            ids[count] = notification;
+            count++;
+        }
     }
     return count;
 }

@@ -86,13 +86,15 @@ static uint32_t fold_use(const ev_module *module, uint16_t kind) {
 }
 
 static bool fold_only(const ev_module *module, uint16_t slot) {
-    uint16_t kind = (uint16_t)(EVWIRE_SLOT_BASE + slot);
+    uint16_t kind = EVWIRE_SLOT_BASE;
+    kind += slot;
     return handler_use(module, kind) == 0 && fold_use(module, kind) == USE_FOLD;
 }
 
 static bool handled_only_to_wake(const evwire_walk *walk, uint16_t slot) {
     const ev_module *module = walk->module;
-    uint16_t kind = (uint16_t)(EVWIRE_SLOT_BASE + slot);
+    uint16_t kind = EVWIRE_SLOT_BASE;
+    kind += slot;
     if (handler_use(module, kind) != USE_HANDLER) return false;
     for (uint16_t handler = 0; handler < module->handler_count; handler++) {
         if (module->handlers[handler].kind == kind && !evwire_emits_only_wake(walk, handler)) return false;
@@ -135,7 +137,9 @@ static evwire_finding slots_resolve(evwire_walk *walk) {
     for (uint16_t slot = 0; slot < module->slot_count; slot++) {
         if (module->slots[slot] == NULL) continue;
         if (evwire_resolve(walk->system_decl, walk->subsystem_decl, walk->instance_decl, slot) == EV_NO_KIND) {
-            return unresolved(walk, (uint16_t)(EVWIRE_SLOT_BASE + slot), EVWIRE_NONE);
+            uint16_t kind = EVWIRE_SLOT_BASE;
+            kind += slot;
+            return unresolved(walk, kind, EVWIRE_NONE);
         }
     }
     return EVWIRE_OK;

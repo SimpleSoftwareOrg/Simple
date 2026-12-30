@@ -10,7 +10,7 @@
 enum { TOOLSET_COUNT = 3, TOOL_COUNT = 8, FAMILY_COUNT = 3, ACTION_COUNT = 8, FLOOD_BYTES = 40000, SIZE_MOST = 70000 };
 
 bool wrapkit_admission(size_t toolset, size_t tool, core_buf_t *text);
-unsigned wrapkit_note_admission(void);
+uint32_t wrapkit_note_admission(void);
 
 static char calendar_label[] = "calendar";
 static char people_label[] = "people";

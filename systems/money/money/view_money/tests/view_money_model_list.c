@@ -23,28 +23,29 @@ typedef struct totals {
     uint32_t imported_nights;
 } totals;
 
+static void add_record(totals *sum, const money_sales_shared_night *record) {
+    sum->bar = vm_add(sum->bar, record->bar_cents);
+    sum->door = vm_add(sum->door, record->door_cents);
+    sum->other_register = vm_add(sum->other_register, record->other_reg_cents);
+    sum->cash = vm_add(sum->cash, record->cash_cents);
+    sum->card = vm_add(sum->card, record->card_cents);
+    sum->other_payment = vm_add(sum->other_payment, record->other_pay_cents);
+    sum->tips = vm_add(sum->tips, record->tip_cents);
+    sum->receipts += record->receipts;
+    sum->voided += record->voided;
+    if (record->source == MONEY_SOURCE_TOTALS) sum->imported_nights++;
+    if (record->source == MONEY_SOURCE_RECEIPTS) sum->receipt_nights++;
+}
+
 static void add_night(totals *sum, const vm_night *view) {
-    const money_sales_shared_night *record = view->record;
     sum->listed++;
-    if (record != NULL) {
-        sum->bar = vm_add(sum->bar, record->bar_cents);
-        sum->door = vm_add(sum->door, record->door_cents);
-        sum->other_register = vm_add(sum->other_register, record->other_reg_cents);
-        sum->cash = vm_add(sum->cash, record->cash_cents);
-        sum->card = vm_add(sum->card, record->card_cents);
-        sum->other_payment = vm_add(sum->other_payment, record->other_pay_cents);
-        sum->tips = vm_add(sum->tips, record->tip_cents);
-        sum->receipts += record->receipts;
-        sum->voided += record->voided;
-        if (record->source == MONEY_SOURCE_TOTALS) sum->imported_nights++;
-        if (record->source == MONEY_SOURCE_RECEIPTS) sum->receipt_nights++;
-    }
+    if (view->record != NULL) add_record(sum, view->record);
     if (view->forecast != NULL && !view->started) {
         sum->forecast_ahead = vm_add(sum->forecast_ahead, view->forecast->expected_cents);
         sum->ahead_nights++;
     } else if (view->forecast != NULL) {
         sum->forecast_expected = vm_add(sum->forecast_expected, view->forecast->expected_cents);
-        sum->forecast_income = vm_add(sum->forecast_income, vm_income(record));
+        sum->forecast_income = vm_add(sum->forecast_income, vm_income(view->record));
         sum->forecast_nights++;
     }
     if (view->state == VM_RUNNING || view->state == VM_NOTHING_TAKEN) sum->not_final++;
@@ -122,6 +123,18 @@ static void put_events(vm_result *result, const vm_night *view) {
     }
 }
 
+static void put_line_forecast(vm_result *result, const vm_night *view) {
+    if (view->forecast == NULL) {
+        view_money_vm_put(result, "forecast none");
+        return;
+    }
+    view_money_vm_put(result, "forecast ");
+    vm_put_cents(result, view->forecast->expected_cents);
+    if (!view->started) return;
+    view_money_vm_put(result, ", diff ");
+    vm_put_versus(result, vm_income(view->record), view->forecast->expected_cents);
+}
+
 static void put_line(vm_result *result, const vm_night *view) {
     vm_put_date(result, view->night);
     view_money_vm_put(result, " ");
@@ -134,29 +147,27 @@ static void put_line(vm_result *result, const vm_night *view) {
     view_money_vm_put(result, " | ");
     put_income(result, view->record);
     view_money_vm_put(result, " | ");
-    if (view->forecast == NULL) {
-        view_money_vm_put(result, "forecast none");
-    } else {
-        view_money_vm_put(result, "forecast ");
-        vm_put_cents(result, view->forecast->expected_cents);
-        if (view->started) view_money_vm_put(result, ", diff ");
-        if (view->started) vm_put_versus(result, vm_income(view->record), view->forecast->expected_cents);
-    }
+    put_line_forecast(result, view);
     view_money_vm_put(result, " | ");
     put_events(result, view);
     view_money_vm_put(result, "\n");
 }
 
+static void put_forecast_ahead(vm_result *result, const totals *sum) {
+    if (sum->ahead_nights > 0) {
+        view_money_vm_put(result, "forecast ");
+        vm_put_cents(result, sum->forecast_ahead);
+        view_money_vm_put(result, " over ");
+        vm_put_count(result, sum->ahead_nights, "night", "nights");
+        view_money_vm_put(result, " not started yet; nothing to compare yet.\n");
+        return;
+    }
+    view_money_vm_put(result, "no forecast to compare.\n");
+}
+
 static void put_forecast_total(vm_result *result, const totals *sum) {
     if (sum->forecast_nights == 0) {
-        if (sum->ahead_nights > 0) {
-            view_money_vm_put(result, "forecast ");
-            vm_put_cents(result, sum->forecast_ahead);
-            view_money_vm_put(result, " over ");
-            vm_put_count(result, sum->ahead_nights, "night", "nights");
-            view_money_vm_put(result, " not started yet");
-        }
-        view_money_vm_put(result, sum->ahead_nights > 0 ? "; nothing to compare yet.\n" : "no forecast to compare.\n");
+        put_forecast_ahead(result, sum);
         return;
     }
     view_money_vm_put(result, "forecast ");
@@ -206,21 +217,30 @@ static void put_trailer(vm_result *result, const vm_input *input, const totals *
     view_money_vm_put(result, "Tips: tips recorded at the bar's POS; tips given on the card terminal's own prompt are not included.\n");
 }
 
+static bool put_line_fitting(vm_result *result, const vm_night *view, size_t limit) {
+    size_t mark = result->used;
+    put_line(result, view);
+    if (result->used > limit) {
+        result->used = mark;
+        return false;
+    }
+    return true;
+}
+
 static void put_lines(vm_result *result, const vm_input *input, size_t limit, uint32_t *shown) {
     const money_answered_money *answered = input->answered;
     uint32_t index = 0;
     vm_night view;
     *shown = 0;
     for (int32_t night = answered->first_night; night <= answered->last_night; night++) {
-        size_t mark = result->used;
         vm_night_of(input, night, &view);
         if (!vm_listed(&view)) continue;
-        if (index++ < answered->offset) continue;
-        put_line(result, &view);
-        if (result->used > limit) {
-            result->used = mark;
-            return;
+        if (index < answered->offset) {
+            index++;
+            continue;
         }
+        index++;
+        if (!put_line_fitting(result, &view, limit)) return;
         (*shown)++;
     }
 }

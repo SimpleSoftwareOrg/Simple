@@ -1,11 +1,12 @@
 #include <string.h>
 
 #include "lib/base/core/bytes.h"
+#include "lib/base/core/narrow.h"
 #include "lib/view/declare/src/declare_internal.h"
 
 static void declare_put_header(const declare_view *view, unsigned char *wire) {
     for (uint8_t index = 0; index < DECLARE_TEXTS; index++) {
-        core_store_le16(wire + index * DECLARE_LENGTH_BYTES, (uint16_t)view->texts[index].len);
+        core_store_le16(wire + index * DECLARE_LENGTH_BYTES, core_at_most_u16(view->texts[index].len, UINT16_MAX));
     }
     core_store_le16(wire + DECLARE_ORDER_AT, view->order);
     wire[DECLARE_ANNOTATIONS_AT] = view->annotations;

@@ -25,8 +25,9 @@ static size_t pool_used;
 void d1_parse_fx_reset(void) { pool_used = 0; }
 
 static int hex_value(char digit) {
-    if (digit >= '0' && digit <= '9') return digit - '0';
-    if (digit >= 'a' && digit <= 'f') return digit - 'a' + 10;
+    unsigned char byte = (unsigned char)digit;
+    if (byte >= '0' && byte <= '9') return byte - '0';
+    if (byte >= 'a' && byte <= 'f') return byte - 'a' + 10;
     return 0;
 }
 
@@ -51,7 +52,8 @@ void d1_parse_fx_put(const char *text) { core_buf_put_str(&doc, fx_text(text)); 
 
 void fx_put_row(const fx_row *row) {
     bool first = true;
-    if (rows_written++ > 0) d1_parse_fx_put(",");
+    if (rows_written > 0) d1_parse_fx_put(",");
+    rows_written++;
     d1_parse_fx_put("{");
     for (size_t column = 0; column < FX_COLS; column++) {
         if (row->value[column] == NULL) continue;

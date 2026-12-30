@@ -23,7 +23,8 @@ bool recon_closed_add(recon_closed *closed, int32_t day) {
     if (closed == NULL || month == 0) return false;
     if (recon_closed_has(closed, month)) return true;
     if (closed->count >= RECON_CLOSED_CAP) return false;
-    closed->month_day[closed->count++] = month;
+    closed->month_day[closed->count] = month;
+    closed->count++;
     return true;
 }
 
@@ -38,7 +39,8 @@ bool recon_draft_add(recon_draft *draft, const recon_matches *book, const books_
     if (draft == NULL || book == NULL || fact == NULL || draft->count >= RECON_DRAFT_MAX) return false;
     used = recon_matches_used(book);
     if (draft->opened < RECON_MATCHES_CAP && fact->match > used + draft->opened) draft->opened++;
-    draft->member[draft->count++] = *fact;
+    draft->member[draft->count] = *fact;
+    draft->count++;
     return true;
 }
 

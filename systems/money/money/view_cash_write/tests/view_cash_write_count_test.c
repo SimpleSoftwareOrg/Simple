@@ -152,7 +152,7 @@ static void t_a_long_cyrillic_count_note_arrives_whole(ctest_t *test) {
     CHECK(test, text != NULL && strstr(text, " | note: пет пет ") != NULL);
     CHECK(test, strstr(text, cwb_repeat("пет ", 60)) != NULL);
     CHECK(test, strstr(text, "\nWarning: the note") == NULL);
-    CHECK(test, money_ledger_shared_count_note_complete(cwb_ledger(), 1));
+    CHECK(test, money_ledger_shared_complete_count_note(cwb_ledger(), 1));
 }
 
 static void t_a_count_note_that_is_missing_is_warned_about(ctest_t *test) {

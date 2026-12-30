@@ -40,7 +40,8 @@ void outside_money_club_inv(uint32_t key, char *inv) {
     memset(inv, 0, POS_INV_BYTES);
     memcpy(inv, "CLUB-", CLUB_PREFIX_BYTES);
     do {
-        digits[count++] = '0' + key % CORE_DECIMAL_BASE;
+        digits[count] = '0' + key % CORE_DECIMAL_BASE;
+        count++;
         key /= CORE_DECIMAL_BASE;
     } while (key != 0);
     for (size_t index = 0; index < count; index++) inv[CLUB_PREFIX_BYTES + index] = digits[count - 1u - index];

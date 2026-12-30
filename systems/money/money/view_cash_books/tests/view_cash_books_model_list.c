@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/money/view_cash_books/tests/view_cash_books_model.h"
 
@@ -26,7 +27,10 @@ void model_pick(const model_state *state, const money_answered_cash_books *answe
         if (night < answered->first_night || night > answered->last_night) continue;
         if (line >= ENTRY_SLOTS) wanted = lists_entries ? !narrowed : true;
         else wanted = lists_entries ? passes(&state->ledger->entries[line], answered) : false;
-        if (wanted) model_chosen.slots[model_chosen.matched++] = slot;
+        if (wanted) {
+            model_chosen.slots[model_chosen.matched] = slot;
+            model_chosen.matched++;
+        }
     }
 }
 
@@ -136,7 +140,7 @@ static uint32_t check_lines(const model_state *state, const money_answered_cash_
     const char *cursor = text.ptr + start;
     const char *end = text.ptr + text.len;
     uint32_t shown = 0;
-    while (end - cursor > 8 && cursor[0] >= '0' && cursor[0] <= '9' && cursor[4] == '-' && cursor[7] == '-') {
+    while (end - cursor > 8 && core_ascii_digit((unsigned char)cursor[0]) && cursor[4] == '-' && cursor[7] == '-') {
         const char *stop = memchr(cursor, '\n', (size_t)(end - cursor));
         uint32_t slot;
         view_cash_books_model_require(stop != NULL && answered->offset + (uint64_t)shown < model_chosen.matched);

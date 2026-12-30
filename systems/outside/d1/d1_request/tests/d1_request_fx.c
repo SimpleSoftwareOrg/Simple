@@ -27,8 +27,9 @@ static char numbered_room[NUMBERED_ROOM];
 const bench_secrets *bench_default_secrets(void) { return &default_secrets; }
 
 static int hex_value(char digit) {
-    if (digit >= '0' && digit <= '9') return digit - '0';
-    if (digit >= 'a' && digit <= 'f') return digit - 'a' + DIGIT_TEN;
+    unsigned char byte = (unsigned char)digit;
+    if (byte >= '0' && byte <= '9') return byte - '0';
+    if (byte >= 'a' && byte <= 'f') return byte - 'a' + DIGIT_TEN;
     return 0;
 }
 

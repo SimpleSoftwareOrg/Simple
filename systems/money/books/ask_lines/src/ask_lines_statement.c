@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/base/core/hex.h"
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/parse.h"
 #include "lib/view/argcode/argcode.h"
 #include "lib/view/argpick/argpick.h"
@@ -63,14 +64,17 @@ static void ask_lines_count(args_reader *reader, ask_lines_statement_args *given
                         .high = BOOKS_LINE_COUNT_MAX};
     uint64_t count = 0;
     given->has_count = args_u64(reader, &field, &count) == ARGS_GIVEN;
-    given->request.n_lines = (uint32_t)count;
+    if (!core_narrow_u32(count, &given->request.n_lines)) args_fail(reader, field.wrong);
 }
 
 static void ask_lines_files(const ask_lines_run *run, ask_lines_statement_args *given) {
     args_field field = {.name = "entered", .wrong = "entered: give file or typed."};
     argpick_choice choice = {.words = &ask_lines_entered};
     ask_lines_file(run, "file_id", &given->request.file);
-    if (argpick_exact_word(run->reader, &field, &choice) == ARGS_GIVEN) given->entered = (uint8_t)(choice.choice + 1u);
+    uint8_t picked = 0;
+    if (argpick_exact_word(run->reader, &field, &choice) == ARGS_GIVEN && core_narrow_u8(choice.choice + 1u, &picked)) {
+        given->entered = picked;
+    }
     ask_lines_file(run, "source_file_id", &given->request.source_file);
 }
 

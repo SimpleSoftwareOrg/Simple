@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "systems/money/shared/money_venue/src/money_venue_part.h"
 
 static uint32_t last_id(const money_venue_people *people) {
@@ -13,14 +14,10 @@ static core_str_t field_of(const char *field, size_t capacity) {
     return (core_str_t){field, end == NULL ? capacity : (size_t)(end - field)};
 }
 
-static char ascii_lower(char letter) {
-    return letter >= 'A' && letter <= 'Z' ? (letter - 'A' + 'a') & INT8_MAX : letter;
-}
-
 static bool email_equal(core_str_t left, core_str_t right) {
     if (left.len != right.len) return false;
     for (size_t index = 0; index < left.len; index++) {
-        if (ascii_lower(left.ptr[index]) != ascii_lower(right.ptr[index])) return false;
+        if (core_ascii_lower(left.ptr[index]) != core_ascii_lower(right.ptr[index])) return false;
     }
     return true;
 }
