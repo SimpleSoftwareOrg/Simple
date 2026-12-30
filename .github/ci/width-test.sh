@@ -63,6 +63,15 @@ done
 select_ "$work/packages" "$work/packages"
 planned "the whole tree" "$here/timings.tsv" 240/16 "$work/targets"
 is "the whole tree takes all jobs it may" 16 "$(jobs)"
+# pack.sh: what the job plan hands on holds the same lists, and is far from the half million characters that GitHub takes.
+"$here/pack.sh" < "$work/matrix" > "$work/small"
+is "packed, every job has its list" "" "$(for job in $(seq 0 15); do
+  diff <(jq -r ".include[$job].packages" "$work/matrix") <(jq -r ".include[$job].packages" "$work/small" | "$here/pack.sh" -d) > /dev/null || echo "job $job"; done)"
+is "packed, nothing else is changed" "" "$(diff <(jq -c 'del(.include[].packages)' "$work/matrix") <(jq -c 'del(.include[].packages)' "$work/small") | head -c 300)"
+is "packed, the whole tree is one line of less than 100,000 characters" "1 true" "$(wc -l < "$work/small") $([ "$(wc -c < "$work/small")" -lt 100000 ] && echo true)"
+is "a matrix without jobs or lists stays as it is" '{"include":[]} {"include":[{"mode":"san"}]}' "$(for matrix in '{"include": []}' '{"include": [{"mode": "san"}]}'; do "$here/pack.sh" <<< "$matrix"; done | xargs -d '\n')"
+is "a broken word, an empty one and an empty list are errors" "1 1 1" "$(for word in 'H4sI!' '' "$(printf '' | gzip -9n | base64 -w 0)"; do
+  if "$here/pack.sh" -d <<< "$word" > /dev/null 2>&1; then echo 0; else echo 1; fi; done | xargs)"
 planned "the whole tree in fewer jobs" "$here/timings.tsv" 240/12 "$work/targets"
 cp "$work/matrix" "$work/whole" && echo all > "$work/select/scope"
 is "a run of everything can be cut by time like that" "" "$("$here/plan.sh" 240/12 "$here/timings.tsv" "$work/select" 240/16 "$work/targets" 2> /dev/null | diff "$work/whole" - | head -c 300)"
@@ -204,6 +213,7 @@ is "a list that fails is a warning with Buck2's words, no command of theirs, and
 # start with it in the environment. Stand-ins for the container, the verdict and the record; test.sh and timings.sh are the real ones.
 awk 'BEGIN { for (i = 1; i <= 6000; i++) printf "%ssimple//p:a_test_with_a_name_%d", (i == 1 ? "" : " "), i }' > "$work/long"
 is "the list is too long for one word" "true true" "$([ "$(wc -c < "$work/long")" -gt 131072 ] && echo true) $(env LIST="$(cat "$work/long")" true 2> /dev/null || echo true)"
+jq -Rc '{include: [{packages: .}]}' "$work/long" | "$here/pack.sh" | jq -r '.include[0].packages' > "$work/packed"
 mkdir -p "$work/tree/.github" "$work/temp" && cp -R "$here" "$work/tree/.github/ci"
 printf '#!/usr/bin/env bash\nexec "$@"\n' > "$work/tree/.github/ci/in-image.sh"
 printf '#!/usr/bin/env bash\n' > "$work/tree/.github/ci/results.sh"
@@ -212,7 +222,7 @@ printf '#!/usr/bin/env bash\nwhile [ "$1" != --scope ]; do shift; done\nprintf %
 python3 - "$here/../workflows/ci.yml" "$work" << 'PY'
 import sys, yaml
 steps = yaml.safe_load(open(sys.argv[1]))["jobs"]["test"]["steps"]
-listed = open(sys.argv[2] + "/long").read()
+listed = open(sys.argv[2] + "/packed").read()
 for name, mark in (("build", ".github/ci/test.sh \"$MODE\""), ("report", ".github/ci/timings.sh ")):
     step, = [step for step in steps if mark in step.get("run", "")]
     words = [key for key, value in step["env"].items() if "matrix.packages" in str(value)]
