@@ -14,7 +14,7 @@ coverage, norms and periods; this module only reads them and prints.
 | emits | `call.reply` (`STAFF_CALL_REPLY`), exactly one per answer, `conn` the answer's `call.ticket.conn` |
 | reads | `staff.contracts` (`contracts_book`), `staff.roster` (`shifts_roster`), `venue.calendar`, `venue.people`, `venue.money` |
 | state, selector | none; the module is pure |
-| scratch | `view_report_scratch` (about 148 KB): 512 findings, one night's coverage, the fingerprint, 31 night marks and two buffers of 704 shifts of one person |
+| scratch | `view_report_scratch` (about 148 KB): a page of 512 findings of one person, one night's coverage, the fingerprint, 31 night marks and two buffers of 704 shifts of one person |
 
 The tool is `call.ticket.tool` (`STAFF_TOOL_GET_LABOUR_REPORT` or `STAFF_TOOL_GET_STAFF_COVERAGE`, the two rows 13 and 14 of
 `staff_tool_table`). "Now" is the answer's admission time, `head->time_us` in whole seconds, clamped to 1970 to 2199 (D11, 4.10); an
@@ -50,6 +50,8 @@ are written as they are (`rows_text`), as `labourtool` wrote them; only the argu
 Budget: 24,000 bytes less 128 (`LABOURTOOL_NOT_SHOWN_RESERVE`): a line that brings the text above 23,872 bytes is dropped
 (`rows_restore`), and so is every line after it; the closing line says how many lines are left and the offset to ask for. The
 report pages every line after its head; the coverage range every night line after its head; one night's detail is not paged.
+A person with more findings than one text holds gets several findings lines: each but the last ends with a comma, and the next one
+begins with `Findings, continued: `.
 
 ## Changed readings (the old text, the new one, why)
 
@@ -76,7 +78,7 @@ report pages every line after its head; the coverage range every night line afte
 | `src/view_report_coverage.c`, `src/view_report_cover_text.c` | coverage: one night, a range, registers, hours, devices |
 | `src/view_report_glue.h`, `src/view_report_glue.c` | the glue of `runtime.md` 5.2: thunk, handler row, read rows, descriptor, emit function |
 | `tests/view_report_bench*.c`, `.h` | the bench: the kit with `shifts` and `contracts` as owners, stand-ins for `venue.calendar`, `venue.people` and `venue.money`, a direct harness |
-| `tests/view_report_*_test.c` | the ported cases of `labourtool_report_test`, `_coverage_test`, `_examples_test` (the report and coverage examples) and the approval lines of `_schedule_test`, the broken answers, the masked error text, the descriptor, the budget and the offsets |
+| `tests/view_report_*_test.c` | the ported cases of `labourtool_report_test`, `_coverage_test`, `_examples_test` (the report and coverage examples) and the approval lines of `_schedule_test`, the broken answers, the masked error text, the descriptor, the budget and the offsets, many (more than 512 findings) |
 | `tests/view_report_fuzz*.c`, `.h` | the fuzz target (below) |
 
 ## Old cases not ported here

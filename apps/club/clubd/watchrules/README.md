@@ -1,0 +1,32 @@
+# `watchrules`: when does an alarm about the program begin, and when is it over
+
+A pure function, no module. `watchrules_next(book, figures, &change)` holds the figures of now against the open alarms of
+`systems/front/shared/watchbook` and names the next change, or none. The caller sends it as `notify.watch_began` or `notify.watch_over`
+(`watchrules_event`) and asks again when it is folded. So an alarm is told once when it begins and once when it is over, also over a restart.
+
+| Rule | Begins | Over | Value at the end |
+|---|---|---|---|
+| slow | 3 of the last 50 requests were slow by our own fault, the last one within six hours | in six hours fewer than 1 of 50 requests | slow ones in six hours |
+| turn | 3 long turns in this hour | none in six hours | turns in six hours |
+| outside | over 60 s waited for other services in this hour | this hour and the three before each under 40 s | ms of the worst of the four hours |
+| offline | the last start left the club away for over 30 s | the next one under 25 s | ms |
+| growth | the event file grew by over 80 MB today | yesterday was under 65 MB, and today is not over 80 | bytes of yesterday |
+| room | a table is 80 % full | under 75 %, or there is no such table any more | percent, 0 without a table |
+| failed | 5 failed requests in this hour, and over 5 % | none in this hour and the three before | requests in four hours |
+
+- An event holds the figure that decided and its limit, at the beginning and at the end.
+- A figure that is not known (`known` false, or below 0) decides nothing: with it no alarm begins and none ends. A table that is listed
+  without a percentage is such a figure. Before the tables are counted (`table_count` 0) no alarm about room changes, and before the sums
+  are read back after a start (`sums_known`) none of the others.
+- Between the two limits an alarm stays as it is, and every alarm stays open for at least six hours. So one source begins at most four times
+  in 24 hours, and all together, with 32 places in the book, write at most 256 events in 24 hours (`WATCHRULES_EVENTS_A_DAY`).
+- The time between two clocks counts without its sign, so a clock that is set back does not hold an alarm open for ever.
+- A day is a day in UTC.
+- Growth that lasts a week is the usual one: the alarm ends with the growth of yesterday and, as its limit, the new one, 8/5 of it, as 80 MB
+  is of the usual 50. That limit holds as long as the row is among the past alarms of the book.
+- slow and failed wait until two full days of figures are there.
+- Tables take at most 26 places of the book, so each of the other six rules always has its own.
+
+`tests/watchrules_test.c` has an ordinary day that tells nothing and one planted fault for each rule, every
+figure unknown, and three days in which every figure turns from good to bad each minute. `tests/watchrules_fuzz.c`: for any
+figures the changes come to an end, each is a valid event, and the book takes each.

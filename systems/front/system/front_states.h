@@ -9,6 +9,7 @@
 #include "lib/mod/signin/fetch/signin_fetch.h"
 #include "lib/mod/signin/signin.h"
 #include "systems/front/notify/alerts/alerts.h"
+#include "systems/front/shared/watchbook/watchbook.h"
 #include "systems/front/shared/front_people/front_people.h"
 
 typedef struct front_states {
@@ -21,6 +22,7 @@ typedef struct front_states {
     outcall_state outcall;
     press_state press;
     alerts_state alerts;
+    watchbook_state watch;
     front_people_state shared_people;
 } front_states;
 

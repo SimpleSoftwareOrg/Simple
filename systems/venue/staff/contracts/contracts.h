@@ -112,6 +112,8 @@ typedef struct contracts_found {
     contracts_finding *items;
     size_t cap;
     size_t matched;
+    size_t repeats;
+    contracts_finding last;
 } contracts_found;
 
 typedef void (*contracts_visit_fn)(void *context, const contracts_finding *finding);
@@ -119,10 +121,17 @@ typedef void (*contracts_visit_fn)(void *context, const contracts_finding *findi
 typedef struct contracts_walk {
     const contracts_world *world;
     worktime_range range;
+    uint32_t person;
     bool blocking_only;
+    bool without_months;
     contracts_visit_fn visit;
     void *context;
 } contracts_walk;
+
+typedef struct contracts_breaks {
+    uint32_t findings;
+    uint32_t rules;
+} contracts_breaks;
 
 typedef struct contracts_hour {
     uint16_t receipts;
@@ -185,6 +194,8 @@ __attribute__((warn_unused_result)) size_t contracts_approved_rows(const contrac
 __attribute__((warn_unused_result)) bool contracts_world_ok(const contracts_world *world);
 __attribute__((warn_unused_result)) bool contracts_fingerprint(const contracts_world *world, int32_t month_day, contracts_print *out);
 __attribute__((warn_unused_result)) size_t contracts_findings(const contracts_world *world, const worktime_range *range, contracts_found *found);
+__attribute__((warn_unused_result)) size_t contracts_findings_next(const contracts_walk *wanted, contracts_found *found);
+__attribute__((warn_unused_result)) contracts_breaks contracts_breaks_of(const contracts_world *world, int32_t month_day);
 void contracts_walk_all(const contracts_walk *walk);
 __attribute__((warn_unused_result)) bool contracts_finding_before(const contracts_finding *left, const contracts_finding *right);
 __attribute__((warn_unused_result)) bool contracts_blocking(uint8_t rule);

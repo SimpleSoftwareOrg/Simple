@@ -11,28 +11,9 @@
 #include <string.h>
 
 #include "lib/sim/simfs/simfs.h"
+#include "lib/sim/simfs/src/simfs_internal.h"
+#include "lib/sim/simfs/src/simfs_watch.h"
 #include "lib/sim/simfs_tab/simfs_tab.h"
-
-enum { MAGIC = 0x53494d46, MAX_FILES = 65535, MODE_MASK = 0777, MODE_NEW = 0600, STORAGE_ALIGNMENT = 16 };
-
-typedef struct fs_t {
-    uint32_t magic;
-    simtab_t tab;
-    bool torn_on;
-    uint64_t cap;
-    uint64_t limit; /* min(cap, NO_SPACE fault's limit) */
-    uint64_t steps;
-    uint64_t fsyncs;
-    uint64_t fsync_left; /* countdowns of the armed faults; 0 = disarmed */
-    uint64_t rename_left;
-    uint64_t crash_left;
-    uint64_t torn_j;
-    uint64_t die_left;
-    bool dead;
-} fs_t;
-
-_Static_assert(sizeof(fs_t) <= SIMFS_STATE_SIZE, "simfs state fits the opaque block");
-_Static_assert(_Alignof(fs_t) <= 16, "simfs state alignment");
 
 typedef struct loc_t {
     fs_t *f;
@@ -44,7 +25,7 @@ typedef struct loc_t {
 
 static fs_t *lookup(void *p) {
     fs_t *f = p;
-    return (f != NULL && f->magic == MAGIC) ? f : NULL;
+    return (f != NULL && f->magic == SIMFS_MAGIC) ? f : NULL;
 }
 
 static bool is_dead(void *ctx) {
@@ -172,7 +153,7 @@ static ports_kfs_err_t kfs_read_all(void *ctx, core_str_t name, void *buf, size_
     loc_t l;
     const simtab_ent_t *e;
     ports_kfs_err_t r;
-    if (is_dead(ctx)) {
+    if (simfs_watch_stop(ctx, (simfs_watch_call){SIMFS_WATCH_READ_ALL, name.len, buf == NULL})) {
         return PORTS_KFS_E_IO;
     }
     if (n == NULL) {
@@ -199,28 +180,25 @@ static ports_kfs_err_t kfs_read_all(void *ctx, core_str_t name, void *buf, size_
 static ports_kfs_err_t kfs_replace(void *ctx, core_str_t name, const void *p, size_t n, uint16_t mode) {
     loc_t l;
     bool apply;
-    ports_kfs_err_t r = locate(ctx, name, p, n, &l);
-    if (r != PORTS_KFS_OK) {
-        return r;
-    }
-    if (no_room(l.f, !l.found, n)) {
-        return PORTS_KFS_E_NO_SPACE;
-    }
+    simfs_watch_hit hit = simfs_watch_ask(ctx, (simfs_watch_call){SIMFS_WATCH_REPLACE, name.len, false});
+    ports_kfs_err_t r;
+    if (hit == SIMFS_WATCH_FAIL) return simfs_watch_replace_err(ctx);
+    r = locate(ctx, name, p, n, &l);
+    if (r != PORTS_KFS_OK) return r;
+    if (no_room(l.f, !l.found, n)) return PORTS_KFS_E_NO_SPACE;
     r = run(l.f, k_replace, &apply);
     if (apply) {
-        if (!l.found) {
-            simtab_insert(&l.f->tab, l.i, name);
-        }
+        if (!l.found) simtab_insert(&l.f->tab, l.i, name);
         simtab_set_data(&l.f->tab, l.i, 0, p, n);
-        l.f->tab.ents[l.i].mode = mode & MODE_MASK;
+        l.f->tab.ents[l.i].mode = mode & SIMFS_MODE_MASK;
     }
-    return r;
+    return r == PORTS_KFS_OK && hit == SIMFS_WATCH_AFTER ? simfs_watch_replace_err(ctx) : r;
 }
 
 static void append_apply(const loc_t *l, core_str_t name, const void *p, size_t n) {
     if (!l->found) {
         simtab_insert(&l->f->tab, l->i, name);
-        l->f->tab.ents[l->i].mode = MODE_NEW;
+        l->f->tab.ents[l->i].mode = SIMFS_MODE_NEW;
     }
     simtab_set_data(&l->f->tab, l->i, l->f->tab.ents[l->i].size, p, n);
 }
@@ -272,11 +250,9 @@ static void fill_dirent(ports_kfs_dirent_t *d, const simtab_ent_t *e) {
 static ports_kfs_err_t kfs_list(void *ctx, core_str_t after, ports_kfs_dirent_t *out, uint32_t cap, uint32_t *n,
                                 bool *more) {
     const fs_t *f = lookup(ctx);
-    uint32_t i;
-    uint32_t k = 0;
-    if (is_dead(ctx)) {
-        return PORTS_KFS_E_IO;
-    }
+    uint32_t i, k = 0;
+    ports_kfs_err_t r;
+    if (simfs_watch_list(ctx, n, more, &r)) return r;
     if (list_args_bad(f, after, out, cap, n, more)) {
         return PORTS_KFS_E_ARG;
     }
@@ -296,24 +272,21 @@ static ports_kfs_err_t kfs_list(void *ctx, core_str_t after, ports_kfs_dirent_t 
 static ports_kfs_err_t kfs_remove(void *ctx, core_str_t name) {
     loc_t l;
     bool apply;
-    ports_kfs_err_t r = locate(ctx, name, NULL, 0, &l);
-    if (r != PORTS_KFS_OK) {
-        return r;
-    }
-    if (!l.found) {
-        return PORTS_KFS_E_NOT_FOUND;
-    }
+    simfs_watch_hit hit = simfs_watch_remove(ctx, name.len);
+    ports_kfs_err_t r;
+    if (hit == SIMFS_WATCH_FAIL) return PORTS_KFS_E_IO;
+    r = locate(ctx, name, NULL, 0, &l);
+    if (r != PORTS_KFS_OK) return hit == SIMFS_WATCH_AFTER ? PORTS_KFS_E_IO : r;
+    if (!l.found) return hit == SIMFS_WATCH_AFTER ? PORTS_KFS_E_IO : PORTS_KFS_E_NOT_FOUND;
     r = run(l.f, k_remove, &apply);
-    if (apply) {
-        simtab_erase(&l.f->tab, l.i);
-    }
-    return r;
+    if (apply) simtab_erase(&l.f->tab, l.i);
+    return hit == SIMFS_WATCH_AFTER ? PORTS_KFS_E_IO : r;
 }
 
 static ports_kfs_err_t kfs_free(void *ctx, uint64_t *out) {
     const fs_t *f = lookup(ctx);
     uint64_t used;
-    if (is_dead(ctx)) {
+    if (simfs_watch_stop(ctx, (simfs_watch_call){SIMFS_WATCH_FREE, 0, false})) {
         return PORTS_KFS_E_IO;
     }
     if (f == NULL || out == NULL) {
@@ -329,7 +302,7 @@ static ports_kfs_err_t kfs_read_at(void *ctx, core_str_t name, uint64_t offset, 
     const simtab_ent_t *e;
     size_t got = 0;
     ports_kfs_err_t r;
-    if (is_dead(ctx)) {
+    if (simfs_watch_stop(ctx, (simfs_watch_call){SIMFS_WATCH_READ_AT, name.len, false})) {
         return PORTS_KFS_E_IO;
     }
     if (n == NULL) {
@@ -380,7 +353,7 @@ static const ports_kfs_ops_t k_ops = {kfs_read_all, kfs_read_at, kfs_truncate, k
 /* ---- the public functions ------------------------------------------------------------------------------- */
 
 size_t simfs_storage_bytes(uint32_t nfiles, size_t data_cap) {
-    if (nfiles == 0 || nfiles > MAX_FILES || data_cap > SIMFS_MAX_IO) {
+    if (nfiles == 0 || nfiles > SIMFS_MAX_FILES || data_cap > SIMFS_MAX_IO) {
         return 0;
     }
     return (size_t)nfiles * sizeof(simtab_ent_t) + data_cap;
@@ -389,12 +362,12 @@ size_t simfs_storage_bytes(uint32_t nfiles, size_t data_cap) {
 bool simfs_init(simfs_t *fs, void *storage, size_t bytes, uint32_t nfiles, size_t data_cap) {
     size_t need = simfs_storage_bytes(nfiles, data_cap);
     fs_t *f;
-    if (fs == NULL || storage == NULL || need == 0 || bytes < need || (uintptr_t)storage % STORAGE_ALIGNMENT != 0) {
+    if (fs == NULL || storage == NULL || need == 0 || bytes < need || (uintptr_t)storage % SIMFS_ALIGN != 0) {
         return false;
     }
     f = (void *)fs;
     memset(f, 0, sizeof *f);
-    f->magic = MAGIC;
+    f->magic = SIMFS_MAGIC;
     simtab_init(&f->tab, storage, nfiles);
     f->cap = data_cap;
     disarm(f);

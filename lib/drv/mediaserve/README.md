@@ -54,16 +54,24 @@ program binds `ROOT_DRIVER_MEDIA` and is started with `--media-port`.
 5. A client that leaves during done does not stop it: the file may be recorded without the client knowing. Asking again gives
    409 while it runs and 404 afterwards.
 6. An upload not finished an hour after its opening, or whose client left before the number came, ends as `CUT`. A restart
-   drops every open upload with its parts; House ends them on its side too.
+   drops every open upload with its parts; House ends them on its side too. An in-process restart moves `STORING`, `TELLING`
+   and `WAITING` rows to `CLEARING` so fate decides at once: `USED` stays, `ERASED` goes, and `UNKNOWN` goes only if that
+   row added it and no other active row holds it; an unexpected fate keeps the file owed. Without a restart, a finished
+   upload that House has not answered for an hour gives its place back and leaves its files: nothing proves that the record will
+   not come. The root counts them at the next start.
 
 ## Erased files
 
 House tells the fate of a hash (`mserve_config.fate`): 0 unknown, 1 used, 2 only erased items have it. A pass over the store
 removes the files with fate 2, at most 8 and 256 names a turn, asking right before each. There is one pass at every start and
 one after each `upload.sweep`. A file the disk does not let go does not end the pass; such a pass, or
-one whose listing failed, starts anew after an hour. `mserve_owed` counts the files of both kinds that the disk did not let go;
-a listing is no file. The root says the count in the log. Files with fate 0 are never removed; the root counts them at the start. Without the function
-nothing is removed, and uploads cannot be switched on.
+one whose listing failed, starts anew after an hour; one put off because another list failed earlier in the turn retries
+after a minute. Owed files are checked each minute and the hourly whole pass runs each
+hour on separate timers, so neither moves the other; a healthy store with files runs one pass an hour (one page of up to
+256 names per turn plus the trailing empty page), no more. `mserve_owed` counts the files of both kinds that the disk did not
+let go (or that got an unexpected fate); a listing is no file. Files with fate 0 are never removed by a sweep; the root counts
+them at the start. Without the function nothing is removed, and uploads cannot be switched on. A monotonic clock standing
+still or at its maximum only delays retries and hourly passes; a clock set back restarts future timers from now.
 
 When the application is exchanged while the program runs, an answer in work and an open upload are finished first. Permits are left
 behind on purpose: the next application asks again who may read. So is the list of files that could not be removed yet, as at a start

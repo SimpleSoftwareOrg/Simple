@@ -159,13 +159,18 @@ printf 'a\nb\nc\nd\n' > "$work/a"
 smokes "smokes that fit" "$work/a" 240/9 "$work/table"
 is "smokes of 80 s have fewer seeds, those of 10 s all five" "a3 b3 c3 d5" "$(tr -d '\t' < "$work/seeds" | paste -sd ' ')"
 
-# test.sh with a stand-in Buck2 that writes its calls down. QUERY=broken: the query fails; BUILD=broken: the first build does.
+# test.sh with a stand-in Buck2 that writes its calls down. QUERY=broken: each query fails, QUERY=unaudited: that of the audits; BUILD=broken: the first build does.
 mkdir -p "$work/tree/gate/tools" && cat > "$work/tree/gate/tools/buck2" <<'STUB'
 #!/usr/bin/env bash
 case "$1" in
   log) cat "${EVENTS:-/dev/null}" ;;
   cquery) printf '%s\n' "${@:9}" > asked # after the query and three flags with their values
     [ "$QUERY" != broken ] || { echo "::error::no such target" >&2; exit 3; }
+    if [ "$2" = "attrfilter(audit_needed, True, %Ss)" ]; then
+      [ "$QUERY" != unaudited ] || { echo "::error::no such attribute" >&2; exit 3; }
+      echo "simple//p:a_test_results (toolchains//:linux_san#1)"
+      exit 0
+    fi
     printf 'simple//p:%s (toolchains//:linux_san#1)\n' a_test a_test_results kit
     case "$2" in # the reports of the gate, by the kinds of their rules
       "%Ss except kind('^(c_facts|c_san_facts|c_structure_rule)$', %Ss)") [ "$QUERY" != renamed ] || echo "simple//p:kit_structure (toolchains//:linux_san#1)" ;;
@@ -180,16 +185,18 @@ chmod 755 "$work/tree/gate/tools/buck2"
 tested() { # tested QUERY BUILD [REPORTS]: what test.sh says on stdout, its exit status and the builds it called
   (cd "$work/tree" && rm -f calls && QUERY="$1" BUILD="$2" TEST_REPORTS="${3:-}" TEST_JOBS=2 "$here/test.sh" san "$work/ran" simple//p: 2> /dev/null; echo "exit $?"; cat calls)
 }
-first="build --skip-incompatible-targets simple//p:a_test simple//p:kit simple//p:a_test_facts_san simple//p:kit_structure"
+first="build --skip-incompatible-targets simple//p:a_test simple//p:kit simple//p:a_test_facts_san simple//p:kit_structure simple//p:a_test_results[needed]"
 second="build -j 2 --skip-incompatible-targets --show-full-output simple//p:"
 is "everything but the test runs is built first" "$(printf 'exit 0\n%s\n%s' "$first" "$second")" "$(tested good good | grep -v '^phases:')"
 is "without the reports, neither build names one, and every test runs" \
-  "$(printf 'exit 0\nbuild --skip-incompatible-targets simple//p:a_test simple//p:kit\nbuild -j 2 --skip-incompatible-targets --show-full-output simple//p:a_test simple//p:a_test_results simple//p:kit')" \
+  "$(printf 'exit 0\nbuild --skip-incompatible-targets simple//p:a_test simple//p:kit simple//p:a_test_results[needed]\nbuild -j 2 --skip-incompatible-targets --show-full-output simple//p:a_test simple//p:a_test_results simple//p:kit')" \
   "$(tested good good off | grep -v '^phases:')"
 is "without the reports, a list that fails builds and tests all" "$(printf '::warning\ncquery: ::error::no such target\nexit 0\n%s' "$second")" \
   "$(tested broken good off | grep -v '^phases:' | sed 's/^::warning .*/::warning/')"
 is "a report that the kinds no longer catch is built, with a warning" "::warning title=The san job builds reports that no test reads::1 targets are named" \
   "$(tested renamed good off | grep -o '^::warning .* targets are named')"
+is "audits that cannot be listed are a warning, and run with the tests" "$(printf '::warning\ncquery: ::error::no such attribute\nexit 0\n%s\n%s' "${first% *}" "$second")" \
+  "$(tested unaudited good | grep -v '^phases:' | sed 's/^::warning .*/::warning/')"
 is "a first build that fails stays red" "exit 5" "$(tested good broken | grep '^exit')"
 is "a list that fails is a warning with Buck2's words, no command of theirs, and all is built and tested" \
   "$(printf '::warning\ncquery: ::error::no such target\nexit 0\n%s' "$second")" "$(tested broken good | grep -v '^phases:' | sed 's/^::warning .*/::warning/')"
