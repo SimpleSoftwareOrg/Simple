@@ -31,7 +31,8 @@ changed page is an event, not a deploy.
 
 ## What the application gives (`book/screens_ask/screens_club.h`)
 
-The tool knows no page of an application. `screens_of_the_club` is a table the application defines: the check of a document, the documents in the program,
+The tool knows no page of an application. `screens_of_the_club` is a table the application defines: the check of a change (a new document, one to
+go back to, or none when it is taken away; the check has the book and may refuse, or say what else changes), the documents in the program,
 the address where a try can be looked at, and the rules of `lib/view/screendoc`. `tests/screens_example_club.c` is one for tests.
 
 ## Going back

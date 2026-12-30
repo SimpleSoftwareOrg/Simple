@@ -51,12 +51,12 @@ static bool go_to_version(screens_ask_run *run, undo_ask *ask) {
         screens_ask_say(run, " is no kept version of this one that is still here. See history. Nothing changed.");
         return false;
     }
-    return screens_ask_fits(run, &move->name, move->held.text) && screens_ask_send_kept(run, move);
+    return screens_ask_goes_back(run, &move->name, move->held.text) && screens_ask_send_kept(run, move);
 }
 
 static bool go_back(screens_ask_run *run, undo_ask *ask) {
     if (ask->target != 0) return go_to_version(run, ask);
-    return screens_ask_send_dropped(run, &ask->move, SCREENBOOK_DROPPED_STORED);
+    return screens_ask_goes_back(run, &ask->move.name, (core_str_t){0}) && screens_ask_send_dropped(run, &ask->move, SCREENBOOK_DROPPED_STORED);
 }
 
 static void tell(const screens_ask_run *run, const undo_ask *ask) {
@@ -69,7 +69,8 @@ static void tell(const screens_ask_run *run, const undo_ask *ask) {
         screens_ask_say(run, " is again ");
         screens_ask_standing(run, ask->target);
     }
-    screens_ask_say(run, ".");
+    screens_ask_say(run, core_buf_len(&run->why) > 0 ? ". " : ".");
+    screens_ask_put(run, core_buf_str(&run->why));
     if (ask->stands.number == 0) return;
     screens_ask_say(run, "\nForward again: undo with number ");
     screens_ask_number(run, ask->stands.number);

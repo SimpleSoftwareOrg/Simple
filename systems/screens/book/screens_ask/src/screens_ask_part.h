@@ -89,6 +89,7 @@ __attribute__((warn_unused_result)) screens_ask_stands screens_ask_stands_now(co
 __attribute__((warn_unused_result)) uint8_t screens_ask_doer(const screens_ask_run *run);
 __attribute__((warn_unused_result)) screenbook_name screens_ask_name_of(const screenbook_found *found);
 __attribute__((warn_unused_result)) bool screens_ask_fits(screens_ask_run *run, const screenbook_name *name, core_str_t text);
+__attribute__((warn_unused_result)) bool screens_ask_goes_back(screens_ask_run *run, const screenbook_name *name, core_str_t text);
 __attribute__((warn_unused_result)) bool screens_ask_send_kept(screens_ask_run *run, const screens_ask_move *move);
 __attribute__((warn_unused_result)) bool screens_ask_send_dropped(screens_ask_run *run, const screens_ask_move *move, uint8_t what);
 

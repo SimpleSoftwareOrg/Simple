@@ -7,10 +7,10 @@
 #include "apps/club/screens/clubd_screens.h"
 #include "systems/front/system/front_needs.h"
 
-enum { BLOCKS_NEW_FROM = 10000, BLOCKS_COPY_MOST = 9, BLOCKS_TEXTS = 3 };
+enum { BLOCKS_NEW_FROM = 10000, BLOCKS_COPY_MOST = 9 };
 enum { BLOCKS_LEADS = sizeof ((pageblocks_block *)0)->leads / sizeof (core_str_t) };
 
-typedef enum { BLOCKS_REPLACED = 0, BLOCKS_LEFT_OUT, BLOCKS_PAGE, BLOCKS_FULL } blocks_said;
+typedef enum { BLOCKS_REPLACED = 0, BLOCKS_LEFT_OUT, BLOCKS_PAGE, BLOCKS_BARE, BLOCKS_FULL } blocks_said;
 
 typedef struct blocks_work {
     const clubd_blocks_ask *asked;
@@ -46,7 +46,7 @@ bool clubd_plan_sees(const may_asking *asking, const screenblock_need *need) {
     return blocks_holds_areas(asking, need);
 }
 
-static uint32_t blocks_texts(const clubd_choice *choice, uint8_t kind, core_str_t name, core_str_t texts[BLOCKS_TEXTS]) {
+uint32_t clubd_plan_texts(const clubd_choice *choice, uint8_t kind, core_str_t name, core_str_t texts[CLUBD_PLAN_TEXTS]) {
     screenbook_found kept;
     uint32_t count = 0;
     bool stored = choice->book != NULL && (kind == SCREENBOOK_BLOCK || choice->page_kept);
@@ -66,26 +66,50 @@ static bool blocks_page_replaced(const clubd_choice *choice, core_str_t page, co
     return choice->book != NULL && screenbook_now(choice->book, &(screenbook_name){.kind = SCREENBOOK_PAGE, .name = page}, &kept);
 }
 
-const screenfile_page *clubd_plan_document(const screenfile_desk *desk, const clubd_choice *choice, core_str_t page, bool *replaced) {
-    core_str_t texts[BLOCKS_TEXTS] = {0};
-    uint32_t count = blocks_texts(choice, SCREENBOOK_PAGE, page, texts);
-    *replaced = false;
+static bool blocks_readable(const screenfile_desk *desk, const clubd_choice *choice, core_str_t name) {
+    core_str_t texts[CLUBD_PLAN_TEXTS] = {0};
+    uint32_t count = clubd_plan_texts(choice, SCREENBOOK_BLOCK, name, texts);
+    size_t mark = core_arena_mark(desk->room);
+    bool good = false;
+    for (uint32_t index = 0; !good && index < count; index++) {
+        good = screenfile_block_read(desk, &(screenfile_ask){.name = name, .text = texts[index]}) != NULL;
+    }
+    return core_arena_reset_to(desk->room, mark) && good;
+}
+
+static bool blocks_any_readable(const screenfile_desk *desk, const clubd_choice *choice, const screenfile_page *page) {
+    for (uint32_t index = 0; index < page->entry_count; index++) {
+        if (blocks_readable(desk, choice, core_str_from_cstr(page->entries[index].block))) return true;
+    }
+    return false;
+}
+
+const screenfile_page *clubd_plan_document(const screenfile_desk *desk, const clubd_choice *choice, core_str_t page, uint8_t *state) {
+    core_str_t texts[CLUBD_PLAN_TEXTS] = {0};
+    uint32_t count = clubd_plan_texts(choice, SCREENBOOK_PAGE, page, texts);
+    const screenfile_page *bare = NULL;
+    *state = CLUBD_PAGE_STANDS;
     for (uint32_t index = 0; index < count; index++) {
         const screenfile_page *found = screenfile_page_read(desk, &(screenfile_ask){.name = page, .text = texts[index]});
         if (found == NULL) continue;
-        *replaced = blocks_page_replaced(choice, page, texts[index]);
-        return found;
+        if (index + 1 == count || blocks_any_readable(desk, choice, found)) {
+            if (blocks_page_replaced(choice, page, texts[index])) *state = bare == NULL ? CLUBD_PAGE_UNFIT : CLUBD_PAGE_BARE;
+            return found;
+        }
+        bare = found;
     }
-    return NULL;
+    return bare;
 }
 
 static const char *const blocks_before[] = {[BLOCKS_REPLACED] = "The stored block \"",
                                             [BLOCKS_LEFT_OUT] = "The stored block \"",
                                             [BLOCKS_PAGE] = "The stored page \"",
+                                            [BLOCKS_BARE] = "The stored page \"",
                                             [BLOCKS_FULL] = "The tried block \""};
 static const char *const blocks_after[] = {[BLOCKS_REPLACED] = "\" does not fit this program any more. The one that comes with it stands here.",
                                            [BLOCKS_LEFT_OUT] = "\" is not here, or does not fit this program. It is left out.",
                                            [BLOCKS_PAGE] = "\" does not fit this program any more. The one that comes with it stands here.",
+                                           [BLOCKS_BARE] = "\" has no block now that can be shown. The one that comes with it stands here.",
                                            [BLOCKS_FULL] = "\" finds no place here: this page has 12 blocks already."};
 
 static void blocks_note(blocks_work *work, core_str_t named, blocks_said said) {
@@ -141,8 +165,8 @@ static bool blocks_viewer_gets(const screenfile_glance *glance) {
 
 static bool blocks_glance(const blocks_work *work, const screenfile_entry *entry, screenfile_glance *glance) {
     core_str_t name = core_str_from_cstr(entry->block);
-    core_str_t texts[BLOCKS_TEXTS] = {0};
-    uint32_t count = blocks_texts(&work->asked->choice, SCREENBOOK_BLOCK, name, texts);
+    core_str_t texts[CLUBD_PLAN_TEXTS] = {0};
+    uint32_t count = clubd_plan_texts(&work->asked->choice, SCREENBOOK_BLOCK, name, texts);
     for (uint32_t index = 0; index < count; index++) {
         if (screenfile_glance_at(&work->desk, &(screenfile_ask){.name = name, .text = texts[index]}, glance)) return true;
     }
@@ -212,8 +236,8 @@ static uint32_t blocks_form(const blocks_work *work, const screenfile_entry *ent
 
 static const screenfile_block *blocks_read(blocks_work *work, const screenfile_entry *entry) {
     core_str_t name = core_str_from_cstr(entry->block);
-    core_str_t texts[BLOCKS_TEXTS] = {0};
-    uint32_t count = blocks_texts(&work->asked->choice, SCREENBOOK_BLOCK, name, texts);
+    core_str_t texts[CLUBD_PLAN_TEXTS] = {0};
+    uint32_t count = clubd_plan_texts(&work->asked->choice, SCREENBOOK_BLOCK, name, texts);
     screenfile_ask ask = {.name = name, .form = blocks_form(work, entry), .number = clubd_screens_standard_number(SCREENBOOK_BLOCK, name)};
     for (uint32_t index = 0; index < count; index++) {
         ask.text = texts[index];
@@ -305,7 +329,9 @@ __attribute__((noinline)) static void blocks_put(blocks_work *work, uint32_t pla
 
 bool clubd_plan_blocks(const clubd_blocks_ask *asked, pageblocks_plan *plan, clubd_blocks_room *room) {
     blocks_work work = {.asked = asked, .plan = plan, .room = room, .desk = {.program = clubd_program(), .room = plan->room, .scratch = plan->scratch}};
-    if (asked->page_replaced) blocks_note(&work, core_str_from_cstr(asked->page->address.name), BLOCKS_PAGE);
+    if (asked->page_state != CLUBD_PAGE_STANDS) {
+        blocks_note(&work, core_str_from_cstr(asked->page->address.name), asked->page_state == CLUBD_PAGE_BARE ? BLOCKS_BARE : BLOCKS_PAGE);
+    }
     blocks_entries(&work);
     blocks_columns(&work);
     for (uint32_t place = 0; place < room->entry_count; place++) blocks_put(&work, place);

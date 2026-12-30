@@ -48,10 +48,17 @@ static bool example_holds(core_str_t text, const char *word) {
     return false;
 }
 
-static bool example_check(uint8_t kind, core_str_t name, core_str_t text, core_buf_t *why) {
-    (void)kind;
-    if (!example_holds(text, "broken")) return true;
-    core_buf_put_str(why, name);
+static bool example_goes_back(const screens_change *change, core_buf_t *why) {
+    bool needed = example_holds(change->name, "needed") || example_holds(change->text, "all_gone");
+    if (needed) core_buf_put_str(why, core_str_from_cstr("These pages need it: nights."));
+    if (!needed && example_holds(change->name, "shared")) core_buf_put_str(why, core_str_from_cstr("It is gone from these pages: nights."));
+    return !needed;
+}
+
+static bool example_check(const screens_change *change, core_buf_t *why) {
+    if (change->back) return change->book != NULL && example_goes_back(change, why);
+    if (!example_holds(change->text, "broken")) return true;
+    core_buf_put_str(why, change->name);
     core_buf_put_str(why, core_str_from_cstr(".document.root: \"broken\" is no part."));
     return false;
 }

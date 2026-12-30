@@ -36,8 +36,9 @@ static const char guide_page[] =
     "\nA page, keys in any order:\n"
     "name, title, says, need: as for a block. address: such as /nights or /night/{night}. parent: the page the way back leads to.\n"
     "menu: {\"place\":2,\"icon\":\"calendarToday\"}; left out, it stands in no menu.\n"
-    "blocks: at most 12 of {\"block\":\"month\",\"title\":\"\",\"width\":\"half\",\"settings\":{\"days\":\"31\"}}. width: full, half, third or broad; "
-    "left out, the block's own.\n";
+    "blocks: 1 to 12 of {\"block\":\"month\",\"title\":\"\",\"width\":\"half\",\"settings\":{\"days\":\"31\"}}. width: full, half, third or broad; "
+    "left out, the block's own. Each block is in the program or kept already: keep a new block before the page that names it. The page at / "
+    "has need [\"basic\"].\n";
 
 static const char guide_document[] =
     "The document of a block is a list of parts. The part with the id root is the first; every other part has one place, named by its id in "
