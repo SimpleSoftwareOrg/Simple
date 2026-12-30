@@ -25,7 +25,8 @@ void watchbook_book_on_watch_began(watchbook_state *book, const ev_head *head, c
         watchbook_not_applied(book);
         return;
     }
-    row = &book->open[book->open_count++];
+    row = &book->open[book->open_count];
+    book->open_count++;
     *row = (watchbook_row){.began_us = head->time_us, .value = event->value, .limit = event->limit, .rule = event->rule,
                            .subject_bytes = event->subject_bytes & UINT8_MAX};
     memcpy(row->program, event->program, sizeof row->program);
