@@ -142,7 +142,7 @@ static size_t words_shared(core_str_t one, core_str_t other, bool from_end, cons
 
 diff_said diff_middle(core_str_t now, core_str_t was, bool always) {
     diff_said said = {.now = now, .was = was};
-    if (!always && now.len <= WORDS_MOST && was.len <= WORDS_MOST) return said;
+    if (now.len == 0 || was.len == 0 || (!always && now.len <= WORDS_MOST && was.len <= WORDS_MOST)) return said;
     const char *quote = always ? "'" : " ";
     size_t start = words_shared(now, was, false, quote);
     said.now = (core_str_t){.ptr = now.ptr + start, .len = now.len - start};

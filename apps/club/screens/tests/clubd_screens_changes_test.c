@@ -11,7 +11,7 @@ enum { CHANGES_TEXT_BYTES = SCREENBOOK_TEXT_BYTES + 8, CHANGES_ROOM_BYTES = 1048
 
 typedef struct changes_place {
     core_str_t text;
-    size_t at;
+    size_t from;
     size_t until;
     uint8_t kind;
     uint8_t reserved[7];
@@ -29,32 +29,32 @@ static bool changes_read(uint8_t kind, core_str_t before, core_str_t after) {
 }
 
 static size_t changes_end(const changes_place *place) {
-    size_t at = place->at;
-    if (place->text.ptr[at] != '"') {
-        while (strchr(",]} \n", place->text.ptr[at]) == NULL) at++;
-        return at;
+    size_t spot = place->from;
+    if (place->text.ptr[spot] != '"') {
+        while (strchr(",]} \n", place->text.ptr[spot]) == NULL) spot++;
+        return spot;
     }
-    at++;
-    while (place->text.ptr[at] != '"') at += place->text.ptr[at] == '\\' ? 2 : 1;
-    return at + 1;
+    spot++;
+    while (place->text.ptr[spot] != '"') spot += place->text.ptr[spot] == '\\' ? 2 : 1;
+    return spot + 1;
 }
 
 static bool changes_is_key(const changes_place *place) {
-    size_t at = place->until;
-    while (at < place->text.len && (place->text.ptr[at] == ' ' || place->text.ptr[at] == '\n')) at++;
-    return at < place->text.len && place->text.ptr[at] == ':';
+    size_t spot = place->until;
+    while (spot < place->text.len && (place->text.ptr[spot] == ' ' || place->text.ptr[spot] == '\n')) spot++;
+    return spot < place->text.len && place->text.ptr[spot] == ':';
 }
 
 static bool changes_next(changes_place *place) {
-    place->at = place->until;
-    while (place->at < place->text.len) {
-        if (strchr("{}[],: \n", place->text.ptr[place->at]) != NULL) {
-            place->at++;
+    place->from = place->until;
+    while (place->from < place->text.len) {
+        if (strchr("{}[],: \n", place->text.ptr[place->from]) != NULL) {
+            place->from++;
             continue;
         }
         place->until = changes_end(place);
         if (!changes_is_key(place)) return true;
-        place->at = place->until;
+        place->from = place->until;
     }
     return false;
 }
@@ -76,8 +76,8 @@ static void changes_value(core_buf_t *out, core_str_t value) {
 static core_str_t changes_made(const changes_place *place) {
     core_buf_t out;
     CORE_BUF_START(&out, changes_text);
-    core_buf_put_str(&out, changes_slice(place->text, 0, place->at));
-    changes_value(&out, changes_slice(place->text, place->at, place->until));
+    core_buf_put_str(&out, changes_slice(place->text, 0, place->from));
+    changes_value(&out, changes_slice(place->text, place->from, place->until));
     core_buf_put_str(&out, changes_slice(place->text, place->until, place->text.len));
     return core_buf_overflow(&out) ? (core_str_t){0} : core_buf_str(&out);
 }
@@ -87,7 +87,7 @@ static uint32_t changes_silent(const changes_place *first) {
     uint32_t silent = 0;
     while (changes_next(&place)) {
         if (changes_read(place.kind, place.text, changes_made(&place)) && changes_found.count > 0) continue;
-        (void)printf("nothing is said of %.60s\n", place.text.ptr + place.at);
+        (void)printf("nothing is said of %.60s\n", place.text.ptr + place.from);
         silent++;
     }
     return silent;
