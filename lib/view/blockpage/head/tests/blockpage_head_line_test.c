@@ -36,7 +36,7 @@ static void line_test_t_the_way_back_stands_above(ctest_t *test) {
     const char *parts = line_test_parts(&line);
     CHECK(test, strstr(parts, "\"children\":[\"_back_row\",\"_again_row\"]") != NULL);
     CHECK(test, strstr(parts, "\"@accessibility\":{\"label\":\"Back to All nights\"}") != NULL);
-    CHECK(test, strstr(parts, "\"name\":\"_go./nights\"") != NULL && strstr(parts, "\"text\":\"All nights\"}") != NULL);
+    CHECK(test, strstr(parts, "\"name\":\"_back./nights\"") != NULL && strstr(parts, "\"text\":\"All nights\"}") != NULL);
     CHECK(test, strstr(parts, "\"id\":\"_head__day\"") != NULL);
 }
 
