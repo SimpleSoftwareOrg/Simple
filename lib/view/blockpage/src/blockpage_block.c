@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/view/blockpage/lead/blockpage_lead.h"
 #include "lib/view/blockpage/src/blockpage_internal.h"
 
 enum { ROWS_HALVES = 2 };
@@ -45,6 +46,11 @@ static void block_standing_set(blockpage_work *work) {
     piece->aside = work->block->aside;
 }
 
+static void block_chart_set(blockpage_work *work) {
+    work->chart = (screenchart){.doc = work->block->doc, .key = work->key, .today = work->build->page.today,
+                                .classes_left_out = work->build->page.classes_left_out, .told = work->build->page.charts_told};
+}
+
 bool blockpage_block_name(blockpage_work *work) {
     bool sound = blockpage_key_sound(work->block->key) && block_new_key(work);
     blockpage_piece *piece = &work->piece;
@@ -60,6 +66,7 @@ bool blockpage_block_name(blockpage_work *work) {
     piece->key_bytes = core_buf_len(&key);
     memcpy(piece->key, bytes, piece->key_bytes);
     work->key = (core_str_t){.ptr = piece->key, .len = piece->key_bytes};
+    block_chart_set(work);
     block_standing_set(work);
     block_title_clean(work);
     return sound;
@@ -107,7 +114,7 @@ static void block_title_slot(blockpage_work *work, bool leads) {
 
 static void block_children(blockpage_work *work, bool leads) {
     const blockpage_block *block = work->block;
-    if (leads) blockpage_lead_box(work, block->quiet);
+    if (leads) blockpage_lead_box(&work->parts, work->key, block->quiet);
     else block_box(work, block->quiet);
     frame_put(&work->parts, ",'component':'Column','children':[", work->key);
     if (blockpage_ruled(work)) frame_put(&work->parts, "'_~__rule',", work->key);
@@ -176,7 +183,7 @@ bool blockpage_block_whole(blockpage_work *work) {
         block_begin(work);
         block_parts(work);
         blockpage_block_data(work);
-        if (!core_buf_overflow(&work->data)) return blockpage_good(work) && blockpage_weigh_block(work);
+        if (!core_buf_overflow(&work->data) && !core_buf_overflow(&work->text)) return blockpage_good(work) && blockpage_weigh_block(work);
         work->full = work->rows_most <= BLOCKPAGE_ROWS_LEAST;
         if (work->full) return false;
         work->rows_most = work->rows_most / ROWS_HALVES > BLOCKPAGE_ROWS_LEAST ? work->rows_most / ROWS_HALVES : BLOCKPAGE_ROWS_LEAST;

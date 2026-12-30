@@ -45,7 +45,7 @@ static void append_pub_row(posting_view_buf *buf, const posting_view_facts *fact
 }
 
 static void append_show_pubs(const posting_view_ctx *ctx, posting_view_buf *buf, const posts_entry *entry) {
-    size_t total = publications_by_post(ctx->facts.pubs, entry->post_id, ctx->scratch->pub_views, POSTING_VIEW_INLINE_MAX);
+    size_t total = publications_latest_by_post(ctx->facts.pubs, entry->post_id, ctx->scratch->pub_views, POSTING_VIEW_INLINE_MAX);
     size_t shown = total < POSTING_VIEW_INLINE_MAX ? total : POSTING_VIEW_INLINE_MAX;
     if (total == 0) { posting_view_buf_part_cstr(buf, POSTING_PART_OTHER, "publications: ", "none"); posting_lines_put_row_end(buf); return; }
     posting_view_buf_part(buf, POSTING_PART_OTHER, "publications:");

@@ -106,6 +106,18 @@ static void parts_settings(screendoc_spot *spot, const screendoc_kind *kind) {
     }
 }
 
+static bool parts_root(const screendoc_spot *spot) {
+    if (screendoc_is(spot->part->value, "Series")) {
+        screendoc_say(spot->judge, spot->where, "stands only in the children of a BarChart, never as the root.");
+        return false;
+    }
+    if (screendoc_is(spot->part->value, "CalendarEntry")) {
+        screendoc_say(spot->judge, spot->where, "stands only in the children of a Calendar, never as the root.");
+        return false;
+    }
+    return true;
+}
+
 static void parts_judge(screendoc_judge *judge, const screendoc_part *part) {
     const screendoc_kind *kind = screendoc_kind_of(part->value);
     screendoc_spot spot = {.judge = judge, .part = part, .where = {.what = "part", .name = part->name}};
@@ -116,19 +128,19 @@ static void parts_judge(screendoc_judge *judge, const screendoc_part *part) {
         screendoc_refuse(judge, spot.where, &reason);
         return;
     }
-    if (part->depth == 1 && screendoc_is(part->value, "CalendarEntry")) {
-        screendoc_say(judge, spot.where, "stands only in the children of a Calendar, never as the root.");
-        return;
-    }
+    if (part->depth == 1 && !parts_root(&spot)) return;
     parts_catalog(&spot, kind);
     parts_needed(&spot, kind);
     screendoc_verbatim(&spot);
     screendoc_press_busy(&spot);
     parts_settings(&spot, kind);
+    if (screendoc_get(part->value, "value") != NULL &&
+        (screendoc_is(part->value, "Series") || screendoc_is(part->value, "PieChart"))) screendoc_whole_judge(&spot);
 }
 
 static void parts_left(screendoc_judge *judge) {
-    for (uint32_t index = 0; index < judge->doc->part_count; index++) {
+    bool sound = judge->reason_count == 0;
+    for (uint32_t index = 0; sound && index < judge->doc->part_count; index++) {
         const screendoc_part *part = &judge->doc->parts[index];
         if (part->placed) continue;
         screendoc_say(judge, (screendoc_where){.what = "part", .name = part->name},
@@ -153,6 +165,6 @@ void screendoc_parts(screendoc_judge *judge, const json_value_t *list) {
     doc->order[0] = root;
     judge->placed = 1;
     for (uint32_t next = 0; next < judge->placed; next++) parts_judge(judge, &doc->parts[doc->order[next]]);
-    if (judge->reason_count == 0) parts_left(judge);
+    parts_left(judge);
     if (judge->reason_count == 0) screendoc_buttons(judge);
 }

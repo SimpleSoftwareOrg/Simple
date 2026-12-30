@@ -28,7 +28,6 @@
 1	0	discarded-result	//systems/money/books/monthcheck:fuzz_model	systems/money/books/monthcheck/tests/monthcheck_fuzz_stored.c	world_receipt	{}
 1	0	discarded-result	//systems/money/books/view_devices:seed	systems/money/books/view_devices/tests/view_devices_fuzz_seed.c	devices_report	{}
 1	0	discarded-result	//systems/money/books/view_export:seed	systems/money/books/view_export/tests/view_export_fuzz_world.c	export_receipt	{}
-1	0	discarded-result	//systems/money/books/view_match:view_match	systems/money/books/view_match/src/view_match_pick.c	rules_plan_of	{}
 1	0	discarded-result	//systems/money/books/view_pnl:seed	systems/money/books/view_pnl/tests/view_pnl_fuzz_seed.c	vp_close	{}
 1	0	discarded-result	//systems/money/books/view_pnl:seed	systems/money/books/view_pnl/tests/view_pnl_fuzz_seed.c	vp_receipt	{}
 1	0	discarded-result	//systems/money/books/view_pnl:seed	systems/money/books/view_pnl/tests/view_pnl_fuzz_seed.c	vp_report	{}
@@ -278,4 +277,5 @@
 2	0	kept-stack-address	//systems/posting/editorial/posting_sheets:posting_sheets_yes_test	systems/posting/editorial/posting_sheets/tests/posting_sheets_yes_test.c	yes_sheets_test_who_only_looks_gets_no_person	{"callee":"yes_sheets_post_viewer","into":"static storage","parameter":3,"path":["systems/posting/editorial/posting_sheets/tests/posting_sheets_yes_test.c yes_sheets_test_who_only_looks_gets_no_person","systems/posting/editorial/posting_sheets/tests/posting_sheets_yes_test.c yes_sheets_post_viewer"]}
 1	64	magic-literal	//apps/desk/ctl_cfg:ctl_cfg	lib/base/ports/ports.h		{}
 1	64	magic-literal	//lib/base/core:core	lib/base/core/arena.h		{}
+1	2	magic-literal	//lib/drv/rootserve:rootserve	lib/drv/rootserve/src/rootserve_places.c		{}
 1	0	missing-warn-unused-result	//lib/drv/agebox:agebox	gate/third_party/mbedtls/gate_mbedtls_config.h	mbedtls_gate_time_unset	{}
