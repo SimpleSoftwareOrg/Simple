@@ -2,6 +2,8 @@
 
 #include "systems/inbox/sources/hooks_in/src/hooks_in_internal.h"
 
+enum { CHANGE_HAS_FIELD = 1u << 0, CHANGE_HAS_VALUE = 1u << 1 };
+
 static bool parse_obj_id(hooks_in_reader *reader, char room[HOOKS_IN_ID_MAX_BYTES],
                          uint32_t *out_len, uint8_t *out_has) {
     for (;;) {
@@ -280,12 +282,12 @@ static bool handle_change_key(hooks_in_parse_work *work, const jpull_tok_t *key,
     jpull_kind_t kind = hooks_in_next_tok(&work->reader);
     if (hooks_in_key_is(key, "field")) {
         if (!field_allowed(&work->reader, kind)) return false;
-        *flags |= 1U;
+        *flags |= CHANGE_HAS_FIELD;
         return true;
     }
     if (hooks_in_key_is(key, "value")) {
         if (kind != JP_BEGIN_OBJ || !parse_value_obj(work, body)) return false;
-        *flags |= 2U;
+        *flags |= CHANGE_HAS_VALUE;
         return true;
     }
     return hooks_in_skip_value(&work->reader, kind);
@@ -302,5 +304,5 @@ bool hooks_in_parse_change_obj(const hooks_in_book *book, hooks_in_parse_work *w
         }
         if (!handle_change_key(work, &work->tmp_tok_outer, body, &flags)) return false;
     }
-    return finalize_cmt_item(book, work, (flags & 1U) != 0, (flags & 2U) != 0);
+    return finalize_cmt_item(book, work, (flags & CHANGE_HAS_FIELD) != 0, (flags & CHANGE_HAS_VALUE) != 0);
 }

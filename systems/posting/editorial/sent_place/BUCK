@@ -4,7 +4,10 @@ c_library(
     name = "sent_place",
     srcs = ["src/sent_place.c"],
     headers = ["sent_place.h"],
-    deps = ["//systems/posting/editorial/catalog:catalog"],
+    deps = [
+        "//lib/base/core:core",
+        "//systems/posting/editorial/catalog:catalog",
+    ],
     exported_deps = [
         "//systems/posting/editorial/message_number:message_number",
         "//systems/posting/shared/posting_content:posting_content",

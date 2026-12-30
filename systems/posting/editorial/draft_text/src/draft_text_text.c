@@ -3,12 +3,14 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/posting/editorial/draft_text/draft_text.h"
 #include "systems/posting/shared/posting_utf8/posting_utf8.h"
 
 enum {
     DRAFT_TEXT_DECIMAL_MAX = 20,
-    DRAFT_TEXT_CUT_NAMES = 9
+    DRAFT_TEXT_CENTS_PER_EURO = 100,
+    DRAFT_TEXT_CENT_DIGITS = 2
 };
 
 typedef struct draft_text_text_buf {
@@ -18,7 +20,8 @@ typedef struct draft_text_text_buf {
     bool first_section;
 } draft_text_text_buf;
 
-static const char DRAFT_TEXT_DECIMAL_DIGITS[10] = "0123456789";
+static const char DRAFT_TEXT_DECIMAL_DIGITS[CORE_DECIMAL_BASE] = "0123456789";
+static const char DRAFT_TEXT_SECTION_GAP[] = "\n\n";
 
 static void draft_text_append_raw(draft_text_text_buf *buf, const char *bytes, size_t len) {
     size_t room;
@@ -28,6 +31,10 @@ static void draft_text_append_raw(draft_text_text_buf *buf, const char *bytes, s
     copy = len < room ? len : room;
     memcpy(buf->data + buf->used, bytes, copy);
     buf->used += copy;
+}
+
+static void draft_text_append_word(draft_text_text_buf *buf, const char *word) {
+    draft_text_append_raw(buf, word, strlen(word));
 }
 
 static void draft_text_append_utf8(draft_text_text_buf *buf, const char *bytes, size_t len, size_t max_len) {
@@ -41,7 +48,7 @@ static void draft_text_begin_section(draft_text_text_buf *buf) {
         buf->first_section = false;
         return;
     }
-    draft_text_append_raw(buf, "\n\n", 2u);
+    draft_text_append_word(buf, DRAFT_TEXT_SECTION_GAP);
 }
 
 static void draft_text_append_lineup(draft_text_text_buf *buf, const draft_text_slice *djs, size_t name_cap) {
@@ -50,11 +57,11 @@ static void draft_text_append_lineup(draft_text_text_buf *buf, const draft_text_
     bool first = true;
     if (safe == 0) return;
     draft_text_begin_section(buf);
-    draft_text_append_raw(buf, "Lineup: ", 8u);
+    draft_text_append_word(buf, "Lineup: ");
     for (size_t index = 0; index <= safe; index++) {
         if (index < safe && djs->bytes[index] != '\n') continue;
         if (index > start) {
-            if (!first) draft_text_append_raw(buf, ", ", 2u);
+            if (!first) draft_text_append_word(buf, ", ");
             draft_text_append_utf8(buf, djs->bytes + start, index - start, name_cap);
             first = false;
         }
@@ -70,9 +77,9 @@ static size_t draft_text_format_u64(uint64_t value, char out[DRAFT_TEXT_DECIMAL_
         return 1u;
     }
     while (value > 0 && count < sizeof temp) {
-        temp[count] = DRAFT_TEXT_DECIMAL_DIGITS[value % 10u];
+        temp[count] = DRAFT_TEXT_DECIMAL_DIGITS[value % CORE_DECIMAL_BASE];
         count += 1u;
-        value /= 10u;
+        value /= CORE_DECIMAL_BASE;
     }
     for (size_t index = 0; index < count; index++) out[index] = temp[count - 1u - index];
     return count;
@@ -83,27 +90,27 @@ static void draft_text_append_price(draft_text_text_buf *buf, int64_t price) {
     uint64_t cents;
     uint64_t rest;
     if (price <= 0) {
-        draft_text_append_raw(buf, "free", 4u);
+        draft_text_append_word(buf, "free");
         return;
     }
     cents = (uint64_t)price;
-    rest = cents % 100u;
-    draft_text_append_raw(buf, digits, draft_text_format_u64(cents / 100u, digits));
-    draft_text_append_raw(buf, ".", 1u);
-    digits[0] = DRAFT_TEXT_DECIMAL_DIGITS[rest / 10u];
-    digits[1] = DRAFT_TEXT_DECIMAL_DIGITS[rest % 10u];
-    draft_text_append_raw(buf, digits, 2u);
-    draft_text_append_raw(buf, " EUR", 4u);
+    rest = cents % DRAFT_TEXT_CENTS_PER_EURO;
+    draft_text_append_raw(buf, digits, draft_text_format_u64(cents / DRAFT_TEXT_CENTS_PER_EURO, digits));
+    draft_text_append_word(buf, ".");
+    digits[0] = DRAFT_TEXT_DECIMAL_DIGITS[rest / CORE_DECIMAL_BASE];
+    digits[1] = DRAFT_TEXT_DECIMAL_DIGITS[rest % CORE_DECIMAL_BASE];
+    draft_text_append_raw(buf, digits, DRAFT_TEXT_CENT_DIGITS);
+    draft_text_append_word(buf, " EUR");
 }
 
 static void draft_text_append_ticket_row(draft_text_text_buf *buf, const draft_text_ticket *ticket, bool use_bg) {
     const draft_text_slice *name = use_bg ? &ticket->name_bg : &ticket->name_en;
-    draft_text_append_raw(buf, "\n- ", 3u);
+    draft_text_append_word(buf, "\n- ");
     if (name->len > 0) draft_text_append_utf8(buf, name->bytes, name->len, name->cap);
-    else draft_text_append_raw(buf, "ticket", 6u);
-    draft_text_append_raw(buf, ": ", 2u);
+    else draft_text_append_word(buf, "ticket");
+    draft_text_append_word(buf, ": ");
     draft_text_append_price(buf, ticket->price);
-    if (ticket->per_couple != 0) draft_text_append_raw(buf, " (per couple)", 13u);
+    if (ticket->per_couple != 0) draft_text_append_word(buf, " (per couple)");
 }
 
 static void draft_text_append_tickets(draft_text_text_buf *buf, const draft_text_input *input, bool use_bg) {
@@ -112,7 +119,7 @@ static void draft_text_append_tickets(draft_text_text_buf *buf, const draft_text
     if (count == 0) return;
     if (count > DRAFT_TEXT_TICKETS_MAX) count = DRAFT_TEXT_TICKETS_MAX;
     draft_text_begin_section(buf);
-    draft_text_append_raw(buf, "Tickets:", 8u);
+    draft_text_append_word(buf, "Tickets:");
     for (uint8_t index = 0; index < count; index++) {
         input->ticket_of(input->context, index, &ticket);
         draft_text_append_ticket_row(buf, &ticket, use_bg);
@@ -120,17 +127,17 @@ static void draft_text_append_tickets(draft_text_text_buf *buf, const draft_text
 }
 
 static size_t draft_text_build_cut_suffix(uint16_t mask, char suffix[DRAFT_TEXT_SUFFIX_MAX]) {
-    static const char *const cut_names[DRAFT_TEXT_CUT_NAMES] = {
+    static const char *const cut_names[] = {
         "djs", "description_en", "description_bg", "short_description_en",
         "short_description_bg", "dress_code", "dress_code_bg", "tickets", "images"};
     draft_text_text_buf buf = {.data = suffix, .cap = DRAFT_TEXT_SUFFIX_MAX, .used = 0, .first_section = true};
     bool first = true;
     if (mask == 0) return 0;
-    draft_text_append_raw(&buf, "Cut: ", 5u);
-    for (uint16_t bit = 0; bit < DRAFT_TEXT_CUT_NAMES; bit++) {
+    draft_text_append_word(&buf, "Cut: ");
+    for (uint16_t bit = 0; bit < sizeof cut_names / sizeof cut_names[0]; bit++) {
         if (((mask >> bit) & 1u) == 0) continue;
-        if (!first) draft_text_append_raw(&buf, ", ", 2u);
-        draft_text_append_raw(&buf, cut_names[bit], strlen(cut_names[bit]));
+        if (!first) draft_text_append_word(&buf, ", ");
+        draft_text_append_word(&buf, cut_names[bit]);
         first = false;
     }
     return buf.used;
@@ -153,7 +160,7 @@ static void draft_text_append_dress(draft_text_text_buf *buf, const draft_text_i
     const draft_text_slice *dress = use_bg ? &input->dress_code_bg : &input->dress_code;
     if (dress->len == 0) return;
     draft_text_begin_section(buf);
-    draft_text_append_raw(buf, "Dress code: ", 12u);
+    draft_text_append_word(buf, "Dress code: ");
     draft_text_append_utf8(buf, dress->bytes, dress->len, dress->cap);
 }
 
@@ -184,7 +191,7 @@ uint16_t draft_text_assemble(const draft_text_input *input, const char lang[EDIT
     if (input == NULL || lang == NULL || out == NULL || suffix == NULL) return 0;
     if (input->ticket_of == NULL || input->image_of == NULL) return 0;
     cut_len = draft_text_build_cut_suffix(input->cut_mask, suffix);
-    reserve = cut_len > 0 ? cut_len + 2u : 0;
+    reserve = cut_len > 0 ? cut_len + sizeof DRAFT_TEXT_SECTION_GAP - 1u : 0;
     body_cap = reserve < EDITORIAL_TEXT_MAX ? EDITORIAL_TEXT_MAX - reserve : 0;
     buf = (draft_text_text_buf){.data = out, .cap = body_cap, .used = 0, .first_section = true};
     draft_text_append_event_body(&buf, input, drafting_is_bg(lang));

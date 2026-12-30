@@ -30,6 +30,8 @@ enum {
     TG_CTX_SKIP = 5
 };
 
+enum { TG_OK_UNSAID = 0, TG_OK_TRUE = 1, TG_OK_FALSE = 2 };
+
 enum {
     TG_RES_ABSENT = 0,
     TG_RES_OBJ = 1,

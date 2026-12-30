@@ -2,6 +2,8 @@
 
 #include "lib/fmt/playbook/src/playbook_internal.h"
 
+enum { FIRST_PRINTED = ' ', LAST_PRINTED = '~' };
+
 static bool check_line_bytes(playbook_parser_t *parser, const char *ptr, uint32_t len) {
     if (len == 0) {
         return playbook_fail(parser, PLAYBOOK_REFUSED_SYNTAX, 1);
@@ -11,7 +13,7 @@ static bool check_line_bytes(playbook_parser_t *parser, const char *ptr, uint32_
     }
     for (uint32_t idx = 0; idx < len; idx++) {
         unsigned char byte = (unsigned char)ptr[idx];
-        if (byte < 0x20u || byte > 0x7Eu) {
+        if (byte < FIRST_PRINTED || byte > LAST_PRINTED) {
             return playbook_fail(parser, PLAYBOOK_REFUSED_SYNTAX, idx + 1u);
         }
     }

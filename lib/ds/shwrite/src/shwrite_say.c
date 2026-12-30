@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/ds/shwrite/src/shwrite_internal.h"
+#include "lib/fmt/jutf8/jutf8.h"
 
 bool shwrite_is(core_str_t text, const char *word) {
     return core_str_eq(text, core_str_from_cstr(word));
@@ -46,7 +47,7 @@ bool shwrite_line_next(core_str_t text, size_t *offset, shwrite_line *line) {
 void shwrite_say_begin(shwrite_work *work) {
     CORE_BUF_START(&work->text, work->said->text);
     core_buf_put_str(&work->text, work->name);
-    core_buf_put(&work->text, ": ", 2);
+    core_buf_put(&work->text, ": ", sizeof ": " - 1u);
 }
 
 void shwrite_say_put(shwrite_work *work, const char *text) {
@@ -65,7 +66,7 @@ void shwrite_say_end(shwrite_work *work) {
     core_buf_put_char(&work->text, '\n');
     size_t len = core_buf_len(&work->text);
     if (core_buf_overflow(&work->text)) {
-        if (len >= SHWRITE_SAID - 1u) len = SHWRITE_SAID - 2u;
+        if (len >= SHWRITE_SAID - 1u) len = SHWRITE_SAID - sizeof "\n";
         work->said->text[len] = '\n';
         work->said->text[len + 1u] = '\0';
         len++;
@@ -128,7 +129,7 @@ bool shwrite_other_quoted(shwrite_work *work, core_str_t word, const char *after
 core_str_t shwrite_clip(core_str_t text) {
     if (text.len <= SHWRITE_SHOWN_MAX) return text;
     size_t len = SHWRITE_SHOWN_MAX;
-    while (len > 0 && ((uint8_t)text.ptr[len] & 0xC0u) == 0x80u) len--;
+    while (len > 0 && ((uint8_t)text.ptr[len] & ~UTF8_CONTINUATION_MASK) == UTF8_CONTINUATION) len--;
     return (core_str_t){text.ptr, len};
 }
 

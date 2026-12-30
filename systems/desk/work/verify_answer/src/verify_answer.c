@@ -1,6 +1,8 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
+#include "lib/base/core/parse.h"
 #include "lib/fmt/jpull/jpull.h"
 #include "systems/desk/work/catalog/work_catalog.h"
 #include "systems/desk/work/verify_answer/verify_answer.h"
@@ -23,7 +25,8 @@ enum {
 enum {
     VERIFY_ANSWER_JSON_DEPTH = 1,
     VERIFY_ANSWER_STRING_MAX = 16,
-    VERIFY_ANSWER_SCRATCH_BYTES = 32
+    VERIFY_ANSWER_SCRATCH_BYTES = 32,
+    VERIFY_ANSWER_U32_DIGITS_MAX = sizeof "4294967295" - 1
 };
 
 typedef struct verify_answer_scan {
@@ -118,18 +121,9 @@ static uint8_t verify_answer_u8_of(uint32_t value) {
 }
 
 static bool verify_answer_parse_uint(core_str_t text, uint32_t *value) {
-    uint32_t accum = 0u;
-    if (text.ptr == NULL || text.len == 0u || text.len > 10u) return false;
-    for (size_t index = 0u; index < text.len; index++) {
-        unsigned char byte = (unsigned char)text.ptr[index];
-        uint32_t digit;
-        if (byte < 48u || byte > 57u) return false;
-        digit = (uint32_t)(byte - 48u);
-        if (accum > (UINT32_MAX - digit) / 10u) return false;
-        accum = accum * 10u + digit;
-    }
-    *value = accum;
-    return true;
+    uint64_t wide = 0u;
+    if (text.ptr == NULL || text.len > VERIFY_ANSWER_U32_DIGITS_MAX) return false;
+    return core_parse_u64(text, &wide) && core_narrow_u32(wide, value);
 }
 
 static bool verify_answer_set_number(verify_answer_scan *scan, uint8_t key, uint32_t value) {

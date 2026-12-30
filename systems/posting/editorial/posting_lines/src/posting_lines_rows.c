@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
 
 bool posting_view_narrow_u32(size_t value, uint32_t *out) {
@@ -15,7 +16,7 @@ bool posting_view_narrow_u8(uint32_t value, uint8_t *out) {
 }
 
 int64_t posting_view_utc(int64_t time_us) {
-    return time_us == INT64_MIN ? 0 : time_us / 1000000;
+    return time_us == INT64_MIN ? 0 : time_us / CORE_MICROS_PER_SECOND;
 }
 
 void posting_view_put_past_end(posting_view_buf *buf, size_t offset, size_t total) {

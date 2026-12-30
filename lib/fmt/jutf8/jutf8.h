@@ -41,6 +41,10 @@ enum {
  * sequence is malformed, truncated, overlong, a surrogate, or above U+10FFFF. p is non-NULL and n >= 1. */
 __attribute__((warn_unused_result)) size_t json_utf8_seq_len(const unsigned char *p, size_t n);
 
+__attribute__((warn_unused_result)) static inline bool json_utf8_continues(unsigned char byte) {
+    return byte >= UTF8_CONTINUATION && byte <= UTF8_CONTINUATION_LAST;
+}
+
 /* The character of a valid sequence of len bytes (json_utf8_seq_len has said so): U+0000 to U+10FFFF. */
 __attribute__((warn_unused_result)) uint32_t json_utf8_character(const unsigned char *p, size_t len);
 

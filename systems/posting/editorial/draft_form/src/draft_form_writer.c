@@ -1,14 +1,17 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
+#include "lib/fmt/jutf8/jutf8.h"
 #include "systems/posting/editorial/draft_form/src/draft_form_internal.h"
 
 enum {
     DRAFT_FORM_DIGITS_MAX = 20,
     DRAFT_FORM_DASH_BYTES = 3,
-    DRAFT_FORM_FOUR_BYTES = 0xF0
+    DRAFT_FORM_UTF16_PAIR_UNITS = 2
 };
 
 static const char draft_form_digits[] = "0123456789";
+static const char draft_form_hard_space[] = "\xC2\xA0";
 
 void draft_form_put(draft_form_writer *writer, core_str_t text) {
     if (text.len == 0 || writer->full) return;
@@ -31,8 +34,8 @@ void draft_form_put_number(draft_form_writer *writer, uint64_t value, uint32_t d
     uint64_t rest = value;
     while (place > 0 && (rest > 0 || sizeof text - place < digits)) {
         place -= 1u;
-        text[place] = draft_form_digits[rest % 10u];
-        rest /= 10u;
+        text[place] = draft_form_digits[rest % CORE_DECIMAL_BASE];
+        rest /= CORE_DECIMAL_BASE;
     }
     draft_form_put(writer, (core_str_t){text + place, sizeof text - place});
 }
@@ -46,11 +49,15 @@ static size_t draft_form_spaces(core_str_t text, size_t start) {
     size_t offset = start;
     while (offset < text.len) {
         core_str_t rest = {text.ptr + offset, text.len - offset};
-        if (core_str_starts_with(rest, core_str_from_cstr("\xC2\xA0"))) offset += 2u;
+        if (core_str_starts_with(rest, core_str_from_cstr(draft_form_hard_space))) offset += sizeof draft_form_hard_space - 1u;
         else if (rest.ptr[0] == ' ' || rest.ptr[0] == '\t' || rest.ptr[0] == '\r') offset += 1u;
         else return offset - start;
     }
     return offset - start;
+}
+
+bool draft_form_cyrillic_capital(unsigned char tail) {
+    return tail >= DRAFT_FORM_CYRILLIC_CAPITAL_TAIL_FIRST && tail <= DRAFT_FORM_CYRILLIC_CAPITAL_TAIL_LAST;
 }
 
 static bool draft_form_capital(core_str_t text, size_t offset) {
@@ -59,9 +66,9 @@ static bool draft_form_capital(core_str_t text, size_t offset) {
     if (offset >= text.len) return false;
     lead = (unsigned char)text.ptr[offset];
     if (lead >= 'A' && lead <= 'Z') return true;
-    if (lead != 0xD0u || offset + 1u >= text.len) return false;
+    if (lead != DRAFT_FORM_CYRILLIC_LEAD || offset + 1u >= text.len) return false;
     next = (unsigned char)text.ptr[offset + 1u];
-    return next == 0x81u || (next >= 0x90u && next <= 0xAFu);
+    return next == DRAFT_FORM_CYRILLIC_IO_TAIL || draft_form_cyrillic_capital(next);
 }
 
 static size_t draft_form_sentence_gap(core_str_t text, size_t offset) {
@@ -99,8 +106,8 @@ uint32_t draft_form_units(core_str_t text, bool letters) {
     uint32_t units = 0;
     for (size_t index = 0; index < text.len; index++) {
         unsigned char lead = (unsigned char)text.ptr[index];
-        if ((lead & 0xC0u) == 0x80u) continue;
-        units += !letters && lead >= DRAFT_FORM_FOUR_BYTES ? 2u : 1u;
+        if (json_utf8_continues(lead)) continue;
+        units += !letters && lead >= UTF8_FOUR_BYTE_LEAD ? DRAFT_FORM_UTF16_PAIR_UNITS : 1u;
     }
     return units;
 }

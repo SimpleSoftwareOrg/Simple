@@ -5,6 +5,7 @@ c_library(
     srcs = ["src/posting_values.c"],
     headers = ["posting_values.h"],
     deps = [
+        "//lib/fmt/jutf8:jutf8",
         "//lib/fmt/sha256:sha256",
     ],
     exported_deps = [

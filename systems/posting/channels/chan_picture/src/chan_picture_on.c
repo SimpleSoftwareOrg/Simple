@@ -1,10 +1,11 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "lib/mod/clock/catalog/clockwake.h"
 #include "systems/posting/channels/chan_picture/src/chan_picture_internal.h"
 #include "systems/posting/shared/posting_pictures/posting_pictures.h"
 
-static const int64_t picture_out_us = CHAN_SYNC_PICTURE_WAIT_S * INT64_C(1000000);
+static const int64_t picture_out_us = (int64_t)CHAN_SYNC_PICTURE_WAIT_S * CORE_MICROS_PER_SECOND;
 
 static core_str_t picture_of_post(const posting_content_view *post, uint8_t wanted, uint8_t *count) {
     core_str_t found = {NULL, 0};

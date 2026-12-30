@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/posting_words/posting_words.h"
 #include "systems/posting/editorial/text_rules/text_rules.h"
@@ -9,7 +10,7 @@ enum { ANSWER_WORDS_QUOTE_BUF = 256 };
 static void answer_words_sanitize(char *text, size_t len) {
     for (size_t idx = 0u; idx < len; idx++) {
         unsigned char byte = (unsigned char)text[idx];
-        if (byte < 0x20u || byte == 0x7Fu) {
+        if (core_ascii_control(byte)) {
             text[idx] = ' ';
         }
     }
@@ -19,10 +20,10 @@ static void answer_words_emit_escaped(posting_view_buf *buf, core_str_t quote) {
     for (size_t idx = 0u; idx < quote.len; idx++) {
         unsigned char byte = (unsigned char)quote.ptr[idx];
         if (byte == '"') {
-            posting_view_buf_raw(buf, "\\\"", 2u);
+            posting_view_buf_cstr(buf, "\\\"");
         } else {
             char shown = quote.ptr[idx];
-            if (byte < 0x20u || byte == 0x7Fu) shown = ' ';
+            if (core_ascii_control(byte)) shown = ' ';
             posting_view_buf_raw(buf, &shown, 1u);
         }
     }

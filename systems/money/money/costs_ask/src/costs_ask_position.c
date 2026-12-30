@@ -75,7 +75,7 @@ void costs_ask_position(costs_ask_work *work) {
     static const char *const names[] = {"line", "position", "from", "ended", "confirm", "seen"};
     money_costs_position_set said = {0};
     bool ended = false;
-    if (!costs_ask_known(work, names, 6)) return;
+    if (!costs_ask_known(work, names, sizeof names / sizeof names[0])) return;
     ended = costs_ask_flag(work, "ended");
     said.state = ended ? MONEY_COSTS_POSITION_IS_ENDED : MONEY_COSTS_POSITION_IS_SET;
     said.line = costs_ask_line(work, "line");

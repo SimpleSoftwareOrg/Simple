@@ -7,7 +7,7 @@
 
 #include "lib/base/core/str.h"
 
-enum { KERNKEYS_CPUS_MAX = 1024, KERNKEYS_CPU_WORDS = KERNKEYS_CPUS_MAX / 64 };
+enum { KERNKEYS_CPUS_MAX = 1024, KERNKEYS_CPUS_OF_WORD = 64, KERNKEYS_CPU_WORDS = KERNKEYS_CPUS_MAX / KERNKEYS_CPUS_OF_WORD };
 
 typedef struct kernlimit {
     uint64_t amount;

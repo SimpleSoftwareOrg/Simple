@@ -1,9 +1,13 @@
 #include <string.h>
 #include "lib/base/core/hex.h"
+#include "lib/base/core/parse.h"
+#include "lib/base/core/units.h"
 #include "lib/view/rows/rows.h"
 
 #include "lib/fmt/jutf8/jutf8.h"
 #include "systems/inbox/mail/mail_link/src/mail_link_internal.h"
+
+enum { SECOND_BYTE_CONTROL_LIMIT = 0xA0 };
 
 bool mail_link_all_zero(const uint8_t *bytes, size_t count) {
     uint8_t seen = 0;
@@ -17,33 +21,8 @@ bool mail_link_narrow_u32(uint64_t value, uint32_t *target) {
     return true;
 }
 
-static bool mail_link_hex_nibble(uint8_t byte, uint8_t *target) {
-    static const char digits[] = "0123456789abcdef";
-    for (uint8_t value = 0; value < 16U; value++) {
-        if (byte == (uint8_t)digits[value]) {
-            *target = value;
-            return true;
-        }
-    }
-    return false;
-}
-
 bool mail_link_parse_hex(core_str_t text, uint8_t *target, size_t byte_count) {
-    if (text.ptr == NULL || text.len != byte_count * 2U) return false;
-    for (size_t index = 0; index < byte_count; index++) {
-        uint8_t high = 0;
-        uint8_t low = 0;
-        uint8_t first = 0;
-        uint8_t second = 0;
-        uint32_t combined;
-        memcpy(&first, text.ptr + index * 2U, 1U);
-        memcpy(&second, text.ptr + index * 2U + 1U, 1U);
-        if (!mail_link_hex_nibble(first, &high) || !mail_link_hex_nibble(second, &low)) return false;
-        combined = ((uint32_t)high << 4U) | (uint32_t)low;
-        if (combined > UINT8_MAX) return false;
-        memcpy(&target[index], &combined, 1U);
-    }
-    return !mail_link_all_zero(target, byte_count);
+    return core_hex_read(target, text, byte_count) && !mail_link_all_zero(target, byte_count);
 }
 
 bool mail_link_read_hex_req(const mail_link_run *run, const char *name, uint8_t *target, size_t count) {
@@ -60,9 +39,9 @@ bool mail_link_read_u64_req(const mail_link_run *run, const char *name, uint64_t
 
 static bool mail_link_utf8_step_ok(const unsigned char *bytes, size_t remain, size_t *step, bool *has_ink) {
     size_t width = json_utf8_seq_len(bytes, remain);
-    if (width == 0U || bytes[0] < 0x20U || bytes[0] == 0x7FU) return false;
-    if (width == 2U && bytes[0] == 0xC2U && bytes[1] < 0xA0U) return false;
-    if (bytes[0] != 0x20U) *has_ink = true;
+    if (width == 0U || core_ascii_control(bytes[0])) return false;
+    if (width == UTF8_MULTIBYTE_MIN_LENGTH && bytes[0] == UTF8_TWO_BYTE_LEAD_FIRST && bytes[1] < SECOND_BYTE_CONTROL_LIMIT) return false;
+    if (bytes[0] != ' ') *has_ink = true;
     *step = width;
     return true;
 }
@@ -125,8 +104,8 @@ void mail_link_put_u64(mail_link_writer *writer, uint64_t value) {
     }
     while (value > 0U && pos > 0U) {
         pos -= 1U;
-        digits[pos] = decimal[value % 10U];
-        value /= 10U;
+        digits[pos] = decimal[value % CORE_DECIMAL_BASE];
+        value /= CORE_DECIMAL_BASE;
     }
     mail_link_put_bytes(writer, digits + pos, sizeof digits - pos);
 }
@@ -140,18 +119,19 @@ void mail_link_put_hex(mail_link_writer *writer, const uint8_t *bytes, size_t co
 }
 
 static unsigned char *mail_link_call_tail(const mail_link_run *run, const call_reply *call, uint32_t len) {
-    static const unsigned char head[4] = {ROWS_TAG_ROW, 0, 0, ROWS_TAG_LITERAL};
+    static const unsigned char head[] = {ROWS_TAG_ROW, 0, 0, ROWS_TAG_LITERAL};
+    enum { FLAT_HEAD_BYTES = sizeof head + sizeof(uint16_t) };
     call_reply fixed = *call;
     unsigned char *tail;
     uint16_t len16 = 0;
-    if (len > CALL_REPLY_MAX - 6U) return NULL;
+    if (len > CALL_REPLY_MAX - FLAT_HEAD_BYTES) return NULL;
     memcpy(&len16, &len, sizeof len16);
-    fixed.bytes = len + 6U;
-    tail = mail_link_emit_call_reply(run->out, &fixed, len + 6U);
+    fixed.bytes = len + FLAT_HEAD_BYTES;
+    tail = mail_link_emit_call_reply(run->out, &fixed, len + FLAT_HEAD_BYTES);
     if (tail == NULL) return NULL;
     memcpy(tail, head, sizeof head);
-    memcpy(tail + 4, &len16, sizeof len16);
-    return tail + 6U;
+    memcpy(tail + sizeof head, &len16, sizeof len16);
+    return tail + FLAT_HEAD_BYTES;
 }
 
 void mail_link_reply(const mail_link_run *run, const char *text, uint8_t is_error, uint8_t audit_outcome) {

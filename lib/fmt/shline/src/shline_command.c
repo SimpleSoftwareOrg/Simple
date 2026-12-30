@@ -5,6 +5,8 @@
 
 #include "lib/fmt/shline/src/shline_internal.h"
 
+enum { SHLINE_NODES_WITH_MARK = 2, SHLINE_STANDARD_OUTPUT = 1, SHLINE_STANDARD_ERROR = 2 };
+
 static bool shline_at_word(shline_reader *reader) {
     uint8_t byte = shline_blanks(&reader->cursor);
     if (shline_opens_process(reader->cursor)) {
@@ -55,7 +57,7 @@ static bool shline_mark(shline_reader *reader, uint16_t node) {
         return false;
     }
     mark = shline_text(line, (node + 1u) & UINT16_MAX);
-    if (line->count != node + 2u || here[1].kind != SHLINE_TEXT || (mark.len > 0u && memchr(mark.ptr, '\n', mark.len) != NULL)) {
+    if (line->count != node + SHLINE_NODES_WITH_MARK || here[1].kind != SHLINE_TEXT || (mark.len > 0u && memchr(mark.ptr, '\n', mark.len) != NULL)) {
         return shline_refuse(reader, reader->word);
     }
     here->flow = SHLINE_HERE;
@@ -77,7 +79,7 @@ static bool shline_copy(shline_reader *reader, uint16_t node) {
         return shline_refuse(reader, reader->line->nodes[node].place);
     }
     reader->line->nodes[node].flow = SHLINE_COPY;
-    reader->line->nodes[node].source = byte == '1' ? 1u : 2u;
+    reader->line->nodes[node].source = byte == '1' ? SHLINE_STANDARD_OUTPUT : SHLINE_STANDARD_ERROR;
     return true;
 }
 
@@ -135,7 +137,7 @@ bool shline_redirect(shline_reader *reader) {
     if (sign == '<') {
         return shline_input(reader, node);
     }
-    reader->line->nodes[node].channel = number == '2' ? 2u : 1u;
+    reader->line->nodes[node].channel = number == '2' ? SHLINE_STANDARD_ERROR : SHLINE_STANDARD_OUTPUT;
     return shline_output(reader, node);
 }
 

@@ -16,7 +16,7 @@ typedef struct desk_ask_blob_req {
 } desk_ask_blob_req;
 
 static bool desk_ask_parse_blob(args_reader *reader, desk_ask_blob_req *req) {
-    args_keys keys = {.names = DESK_ASK_BLOB_KEYS, .count = 3u};
+    args_keys keys = {.names = DESK_ASK_BLOB_KEYS, .count = sizeof DESK_ASK_BLOB_KEYS / sizeof DESK_ASK_BLOB_KEYS[0]};
     core_str_t job_text = {0};
     core_str_t hash_text = {0};
     args_known(reader, &keys);

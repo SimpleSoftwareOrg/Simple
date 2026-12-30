@@ -14,7 +14,7 @@ static bool edit_is_refused(const posting_ask_run *run, const posts_entry *entry
     posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
     const correct_words_case item = posting_ask_correction_of(&run->facts, entry);
     if (correct_words_edit_is_open(&item)) return false;
-    if (!(schedule_choice_all_days_quiet(run->facts.rules, run->facts.content, entry, run->now_us / 1000000) &&
+    if (!(schedule_choice_all_days_quiet(run->facts.rules, run->facts.content, entry, run->now_us / CORE_MICROS_PER_SECOND) &&
           item.message == CORRECT_WORDS_NO_MESSAGE && item.typed.len == 0u &&
           approval_words_closed_for_edit_quiet(&words, &item.post, true))) correct_words_why_not(&words, &item);
     if (words.used == 0u) posting_ask_refuse(run, entry->post_id, POSTING_OUTCOME_REFUSED, POSTING_REASON_BAD_TRANSITION);

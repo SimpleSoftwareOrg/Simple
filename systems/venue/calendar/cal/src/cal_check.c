@@ -2,9 +2,10 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/fmt/jutf8/jutf8.h"
 #include "systems/venue/calendar/cal/src/cal_glue.h"
 
-enum { UTF8_ASCII_END = 0x80, UTF8_LAST_CONTINUATION = 0xBF, STATUS_LAST = 4, KIND_LAST = 3, FLAGS_KNOWN = 0x01 };
+enum { STATUS_LAST = 4, KIND_LAST = 3, FLAGS_KNOWN = 0x01 };
 
 bool cal_all_zero(const void *bytes, size_t count) {
     const uint8_t *place = bytes;
@@ -14,36 +15,10 @@ bool cal_all_zero(const void *bytes, size_t count) {
     return true;
 }
 
-static size_t lead_length(uint8_t first) {
-    if (first >= 0xC2 && first <= 0xDF) return 2;
-    if (first >= 0xE0 && first <= 0xEF) return 3;
-    if (first >= 0xF0 && first <= 0xF4) return 4;
-    return 0;
-}
-
-static uint8_t second_low(uint8_t first) {
-    return first == 0xE0 ? 0xA0 : (first == 0xF0 ? 0x90 : UTF8_ASCII_END);
-}
-
-static uint8_t second_high(uint8_t first) {
-    return first == 0xED ? 0x9F : (first == 0xF4 ? 0x8F : UTF8_LAST_CONTINUATION);
-}
-
-static size_t sequence_length(const uint8_t *bytes, size_t count) {
-    size_t length = lead_length(bytes[0]);
-    if (bytes[0] < UTF8_ASCII_END) return 1;
-    if (length == 0 || length > count) return 0;
-    if (bytes[1] < second_low(bytes[0]) || bytes[1] > second_high(bytes[0])) return 0;
-    for (size_t index = 2; index < length; index++) {
-        if (bytes[index] < UTF8_ASCII_END || bytes[index] > UTF8_LAST_CONTINUATION) return 0;
-    }
-    return length;
-}
-
 static bool utf8_valid(const uint8_t *bytes, size_t count) {
     size_t offset = 0;
     while (offset < count) {
-        size_t length = sequence_length(bytes + offset, count - offset);
+        size_t length = json_utf8_seq_len(bytes + offset, count - offset);
         if (length == 0) return false;
         offset += length;
     }

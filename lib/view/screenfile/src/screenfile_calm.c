@@ -154,7 +154,7 @@ static const char *calm_filled(const char *text, const screenfile_now *now, core
     core_str_t rest = core_str_from_cstr(text);
     core_buf_t out;
     calm_piece piece;
-    if (strstr(text, "${") == NULL) return text;
+    if (core_str_find(rest, core_str_from_cstr("${")) == CORE_NPOS) return text;
     char *place = core_arena_alloc(room, SCREENFILE_WORDS_BYTES + 1, 1);
     if (place == NULL || !core_buf_init(&out, place, SCREENFILE_WORDS_BYTES + 1)) return "";
     while (calm_next(&rest, &piece)) {

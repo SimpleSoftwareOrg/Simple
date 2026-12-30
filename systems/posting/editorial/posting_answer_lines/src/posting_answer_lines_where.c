@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/base/core/str.h"
 #include "systems/posting/editorial/alert_words/alert_words.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
@@ -8,7 +9,7 @@
 #include "systems/posting/editorial/posting_words/posting_words.h"
 
 int64_t posting_answer_lines_where_rank(const posts_entry *entry) {
-    return (int64_t)entry->channel << 16 | (int64_t)(unsigned char)entry->lang[0] << 8 |
+    return (int64_t)entry->channel << CORE_BITS_OF_16 | (int64_t)(unsigned char)entry->lang[0] << CORE_BITS_OF_BYTE |
            (int64_t)(unsigned char)entry->lang[1];
 }
 
@@ -66,10 +67,10 @@ void posting_answer_lines_where_ref(posting_view_buf *buf, const uint8_t hash[IO
 static bool posting_answer_lines_parse_moved(core_str_t line, uint8_t post_id[EDITORIAL_ID_BYTES],
                                              posting_lines_moved *moved) {
     static const char refused[] = " 0 57";
-    const size_t head = 32u + sizeof refused - 1u;
+    const size_t head = POSTING_LINES_PERIOD_ID_SIGNS + sizeof refused - 1u;
     if (line.ptr == NULL || line.len <= head + 1u) return false;
-    if (memcmp(line.ptr + 32u, refused, sizeof refused - 1u) != 0 || line.ptr[head] != ' ') return false;
-    if (!posting_fields_parse_hex((core_str_t){line.ptr, 32u}, post_id, EDITORIAL_ID_BYTES)) return false;
+    if (memcmp(line.ptr + POSTING_LINES_PERIOD_ID_SIGNS, refused, sizeof refused - 1u) != 0 || line.ptr[head] != ' ') return false;
+    if (!posting_fields_parse_hex((core_str_t){line.ptr, POSTING_LINES_PERIOD_ID_SIGNS}, post_id, EDITORIAL_ID_BYTES)) return false;
     return posting_lines_read_moved((core_str_t){line.ptr + head + 1u, line.len - head - 1u}, moved);
 }
 
@@ -82,7 +83,7 @@ bool posting_answer_lines_say_new_place(posting_view_buf *buf, const posts_state
     if (!posting_answer_lines_parse_moved(line, post_id, &moved)) return false;
     entry = posts_find(posts, post_id);
     if (entry != NULL) channel_name = drafting_channel_name(drafting, entry->channel);
-    posting_view_buf_plain(buf, line.ptr, 32u);
+    posting_view_buf_plain(buf, line.ptr, POSTING_LINES_PERIOD_ID_SIGNS);
     posting_view_buf_cstr(buf, " refused: ");
     posting_view_buf_cstr(buf, posting_view_reason_text(POSTING_REASON_PLACE_CHANGED));
     posting_lines_put_moved(buf, &moved, channel_name);

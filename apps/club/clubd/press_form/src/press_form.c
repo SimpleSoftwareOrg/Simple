@@ -54,7 +54,8 @@ static bool form_fault_named(press_form_room *room, core_str_t words) {
     if (!core_str_split_once(words, core_str_from_cstr(": "), &name, &said)) return false;
     field = pressfields_named(&room->fields, name);
     if (field == NULL || field->filled == PRESSFIELDS_SERVER || said.len >= sizeof room->faults.rows[0].said.text) return false;
-    room->faults = (pressfields_faults){.count = 1};
+    memset(&room->faults, 0, offsetof(pressfields_faults, work));
+    room->faults.count = 1;
     room->faults.rows[0].name = field->name;
     core_buf_start(&text, room->faults.rows[0].said.text, sizeof room->faults.rows[0].said.text);
     core_buf_put_str(&text, said);
@@ -121,16 +122,15 @@ static pressfields_rc form_read(press_form_looking *looking, const front_press_n
     return form_read_args(looking) ? PRESSFIELDS_READ : PRESSFIELDS_STRANGE;
 }
 
-static bool form_mark(const press_form_room *room, uint8_t shown[PRESS_SHOWN_BYTES]) {
-    static char bytes[PRESS_FORM_ARGS_MAX + FORM_WORDS_BYTES + FORM_SETS_BYTES + 2];
+static bool form_mark(press_form_room *room, uint8_t shown[PRESS_SHOWN_BYTES]) {
     core_buf_t all;
-    core_buf_start(&all, bytes, sizeof bytes);
+    core_buf_start(&all, room->mark_bytes, sizeof room->mark_bytes);
     core_buf_put_str(&all, core_buf_str(&room->args));
     core_buf_put_char(&all, '\n');
     core_buf_put_str(&all, core_buf_str(&room->words));
     core_buf_put_char(&all, '\n');
     core_buf_put_str(&all, core_buf_str(&room->sets));
-    return !core_buf_overflow(&all) && sha256_of(bytes, core_buf_len(&all), shown);
+    return !core_buf_overflow(&all) && sha256_of(room->mark_bytes, core_buf_len(&all), shown);
 }
 
 static bool form_seen_number(const press_form_looking *looking, uint32_t *number) {

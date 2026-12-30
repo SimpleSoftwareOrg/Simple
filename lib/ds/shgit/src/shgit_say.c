@@ -115,7 +115,7 @@ static const shgit_say_row *say_row_of(const shgit_call *call) {
         return shgit_say_find(word, call->words[index]);
     }
     if (shgit_is(word, "gh")) {
-        return call->count >= 2u ? shgit_say_find(word, call->words[1]) : NULL;
+        return call->count >= SHGIT_WORDS_WITH_COMMAND ? shgit_say_find(word, call->words[1]) : NULL;
     }
     return shgit_say_find(word, core_str_from_cstr(""));
 }

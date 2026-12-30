@@ -68,10 +68,10 @@
     {"id": "no_till", "component": "Column", "juiShown": {"@call": "and", "args": {"values": [{"@call": "juiEqual", "args": {"a": {"@path": "costs_here"}, "b": false}}, {"@call": "not", "args": {"value": {"@call": "required", "args": {"value": {"@path": "to_costs"}}}}}, {"@call": "juiEqual", "args": {"a": {"@path": "source"}, "b": "totals"}}]}}, "children": ["no_till_t"]},
     {"id": "no_till_t", "component": "Text", "juiTone": "quiet", "text": "Tips at the till are not known for this night."},
     {"id": "more", "component": "Column", "juiRows": true, "children": ["costs", "sold"]},
-    {"id": "costs", "component": "Column", "juiShown": {"@call": "required", "args": {"value": {"@path": "to_costs"}}}, "children": ["costs_go"]},
+    {"id": "costs", "component": "Column", "juiShown": {"@call": "required", "args": {"value": {"@path": "to_costs"}}}, "children": ["costs_go"], "juiRows": true},
     {"id": "costs_go", "component": "Button", "variant": "borderless", "child": "costs_t", "action": {"event": {"name": "_go", "context": {"to": {"@path": "to_costs"}}}}},
     {"id": "costs_t", "component": "Text", "juiVerbatim": true, "juiTone": "accent", "text": {"@call": "juiChoose", "args": {"if": {"@call": "or", "args": {"values": [{"@call": "required", "args": {"value": {"@path": "source"}}}, {"@path": "begun"}]}}, "then": "Costs and what is left", "else": "Costs so far"}}},
-    {"id": "sold", "component": "Column", "juiShown": {"@call": "required", "args": {"value": {"@path": "to_sold"}}}, "children": ["sold_go"]},
+    {"id": "sold", "component": "Column", "juiShown": {"@call": "required", "args": {"value": {"@path": "to_sold"}}}, "children": ["sold_go"], "juiRows": true},
     {"id": "sold_go", "component": "Button", "variant": "borderless", "child": "sold_t", "action": {"event": {"name": "_go", "context": {"to": {"@path": "to_sold"}}}}},
     {"id": "sold_t", "component": "Text", "juiTone": "accent", "text": "What was sold"}
   ]

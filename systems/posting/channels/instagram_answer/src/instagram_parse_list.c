@@ -13,6 +13,8 @@ enum {
     LIST_ROWS_ASKED = 10
 };
 
+enum { LIST_DEPTH_DATA = 2, LIST_DEPTH_ITEM = 3 };
+
 typedef instagram_list_item list_item;
 typedef instagram_list_walk list_walk;
 
@@ -105,17 +107,17 @@ static void on_list_key(list_walk *walk, const jpull_tok_t *tok) {
         walk->expect = LIST_EXPECT_DATA;
         return;
     }
-    if (walk->in_item != 0 && walk->depth == 3) on_item_key(walk, tok->text);
+    if (walk->in_item != 0 && walk->depth == LIST_DEPTH_ITEM) on_item_key(walk, tok->text);
 }
 
 static void on_list_open(list_walk *walk, jpull_kind_t kind) {
     walk->depth++;
-    if (kind == JP_BEGIN_ARR && walk->expect == LIST_EXPECT_DATA && walk->depth == 2) {
+    if (kind == JP_BEGIN_ARR && walk->expect == LIST_EXPECT_DATA && walk->depth == LIST_DEPTH_DATA) {
         walk->in_data = 1;
         walk->expect = LIST_EXPECT_NONE;
         return;
     }
-    if (kind == JP_BEGIN_OBJ && walk->in_data != 0 && walk->depth == 3) {
+    if (kind == JP_BEGIN_OBJ && walk->in_data != 0 && walk->depth == LIST_DEPTH_ITEM) {
         walk->in_item = 1;
         memset(&walk->item, 0, sizeof walk->item);
         walk->expect = LIST_EXPECT_NONE;
@@ -127,10 +129,10 @@ static void on_list_open(list_walk *walk, jpull_kind_t kind) {
 }
 
 static void on_list_close(list_walk *walk, jpull_kind_t kind) {
-    if (kind == JP_END_OBJ && walk->in_item != 0 && walk->depth == 3) {
+    if (kind == JP_END_OBJ && walk->in_item != 0 && walk->depth == LIST_DEPTH_ITEM) {
         finish_item(walk);
         walk->in_item = 0;
-    } else if (kind == JP_END_ARR && walk->in_data != 0 && walk->depth == 2) {
+    } else if (kind == JP_END_ARR && walk->in_data != 0 && walk->depth == LIST_DEPTH_DATA) {
         walk->in_data = 0;
     }
     if (walk->depth > 0) walk->depth--;
@@ -138,7 +140,7 @@ static void on_list_close(list_walk *walk, jpull_kind_t kind) {
 }
 
 static void on_list_value(list_walk *walk, const jpull_tok_t *tok) {
-    bool in_row = walk->in_item != 0 && walk->depth == 3;
+    bool in_row = walk->in_item != 0 && walk->depth == LIST_DEPTH_ITEM;
     if (tok->kind == JP_STRING && in_row && walk->expect != LIST_EXPECT_NONE) {
         store_item_str(walk, tok);
     } else if (walk->expect == LIST_EXPECT_DATA) {
@@ -153,7 +155,7 @@ static void on_list_tok(list_walk *walk, const jpull_tok_t *tok) {
     if (kind == JP_BEGIN_OBJ || kind == JP_BEGIN_ARR) { on_list_open(walk, kind); return; }
     if (kind == JP_END_OBJ || kind == JP_END_ARR) { on_list_close(walk, kind); return; }
     if (kind == JP_KEY) { on_list_key(walk, tok); return; }
-    if (walk->in_data != 0 && walk->depth == 2) { walk->dest->malformed = true; return; }
+    if (walk->in_data != 0 && walk->depth == LIST_DEPTH_DATA) { walk->dest->malformed = true; return; }
     on_list_value(walk, tok);
     walk->expect = LIST_EXPECT_NONE;
 }
@@ -161,7 +163,7 @@ static void on_list_tok(list_walk *walk, const jpull_tok_t *tok) {
 static void run_list_walk(core_str_t body, instagram_parse_work *work, list_walk *walk) {
     jpull_t pull;
     jpull_tok_t tok;
-    jpull_limits_t limits = {.max_depth = 16, .max_string = INSTAGRAM_PARSE_TOK_CAP, .skip_overlong = true};
+    jpull_limits_t limits = {.max_depth = INSTAGRAM_PARSE_DEPTH_MAX, .max_string = INSTAGRAM_PARSE_TOK_CAP, .skip_overlong = true};
     if (!jpull_init(&pull, work->tok_room, sizeof work->tok_room, &limits)) { walk->dest->malformed = true; return; }
     if (!jpull_feed(&pull, body, true)) { walk->dest->malformed = true; return; }
     if (jpull_next(&pull, &tok) != JP_BEGIN_OBJ) { walk->dest->malformed = true; return; }

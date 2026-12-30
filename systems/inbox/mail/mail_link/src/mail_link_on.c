@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/inbox/mail/mail_link/src/mail_link_internal.h"
 
 typedef struct mail_link_work {
@@ -86,7 +87,7 @@ void mail_link_on_call_asked(const ev_view *view, const ev_head *head,
     uint32_t scratch_bytes = 0;
     mail_link_scratch *scratch = ev_scratch(out, &scratch_bytes);
     mail_link_work work;
-    int64_t secs = head->time_us / 1000000;
+    int64_t secs = head->time_us / CORE_MICROS_PER_SECOND;
     mail_link_viewed viewed;
     mail_link_run run;
     if (!mail_link_ticket_valid(event) || !mail_link_address_own(view, event)) return;
@@ -95,7 +96,7 @@ void mail_link_on_call_asked(const ev_view *view, const ev_head *head,
     run = (mail_link_run){.call = event, .messages = mail_link_read_messages(view),
         .roles = mail_link_read_roles(view), .access = mail_link_read_access(view),
         .audit = mail_link_read_audit(view), .reader = &work.reader, .viewed = &viewed, .out = out,
-        .now_utc = head->time_us % 1000000 < 0 ? secs - 1 : secs,
+        .now_utc = head->time_us % CORE_MICROS_PER_SECOND < 0 ? secs - 1 : secs,
         .scratch = scratch_bytes < sizeof *scratch ? NULL : scratch};
     mail_link_run_call(&run, &work, view);
     mail_link_emit_viewed(out, &viewed);

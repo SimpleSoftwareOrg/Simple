@@ -1,5 +1,8 @@
 #include "lib/base/core/parse.h"
+#include "lib/base/core/units.h"
 #include "lib/fmt/issuetext/src/issuetext_internal.h"
+
+enum { AND_BYTES = sizeof "and " - 1, SENTENCE_END = sizeof ". " - 1 };
 
 static bool is_word(char sign) {
     unsigned char byte = (unsigned char)core_ascii_lower(sign);
@@ -22,7 +25,7 @@ static uint32_t value_end(const fmtissue_line *line, uint32_t first, uint32_t *v
     uint32_t place = first;
     uint64_t sum = 0;
     for (; place < line->end && fmtissue_is_digit(line->text[place]) && sum <= UINT32_MAX; place++) {
-        sum = sum * 10u + (uint64_t)((unsigned char)line->text[place] - '0');
+        sum = sum * CORE_DECIMAL_BASE + (uint64_t)((unsigned char)line->text[place] - '0');
     }
     if (sum == 0 || sum > UINT32_MAX || line->text[first] == '0') return first;
     if (place < line->end && is_word(line->text[place])) return first;
@@ -61,7 +64,7 @@ void fmtissue_keep_parent(fmtissue *parts, const fmtissue_number *number) {
 static uint32_t past_joint(const fmtissue_line *line, uint32_t at) {
     bool comma = at < line->end && line->text[at] == ',';
     if (comma) at = fmtissue_blanks(line, at + 1u);
-    if (fmtissue_word_at(line, at, "and ")) return fmtissue_blanks(line, at + 4u);
+    if (fmtissue_word_at(line, at, "and ")) return fmtissue_blanks(line, at + AND_BYTES);
     return comma ? at : line->end;
 }
 
@@ -87,7 +90,7 @@ static uint32_t past_code(const fmtissue_line *line, uint32_t at) {
 
 static bool starts_sentence(const fmtissue_line *line, uint32_t place) {
     if (place == line->at) return true;
-    return place >= line->at + 2u && line->text[place - 1u] == ' ' && line->text[place - 2u] == '.';
+    return place >= line->at + SENTENCE_END && line->text[place - 1u] == ' ' && line->text[place - SENTENCE_END] == '.';
 }
 
 static void take_parent(fmtissue *parts, const fmtissue_line *line, uint32_t at) {

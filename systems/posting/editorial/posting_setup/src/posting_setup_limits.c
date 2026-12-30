@@ -24,7 +24,7 @@ static void posting_setup_emit_limits(posting_setup_run *run, const posting_answ
 }
 
 void posting_setup_do_limits(posting_setup_run *run) {
-    args_keys keys = {.names = LIMITS_KEYS, .count = 2u};
+    args_keys keys = {.names = LIMITS_KEYS, .count = sizeof LIMITS_KEYS / sizeof LIMITS_KEYS[0]};
     posting_answer_lines_limits req = {0};
     args_known(run->reader, &keys);
     if (!posting_answer_lines_read_limits(run->reader, &req)) {
@@ -56,7 +56,7 @@ static void posting_setup_emit_editor(posting_setup_run *run, const editorial_po
 }
 
 void posting_setup_do_editors(posting_setup_run *run) {
-    args_keys keys = {.names = EDITOR_KEYS, .count = 2u};
+    args_keys keys = {.names = EDITOR_KEYS, .count = sizeof EDITOR_KEYS / sizeof EDITOR_KEYS[0]};
     editorial_posting_editor_set event = {0};
     args_known(run->reader, &keys);
     if (!posting_answer_lines_read_editor(run->reader, &event)) {
@@ -84,7 +84,7 @@ static void posting_setup_emit_approver(posting_setup_run *run, const editorial_
 }
 
 void posting_setup_do_approvers(posting_setup_run *run) {
-    args_keys keys = {.names = APPROVER_KEYS, .count = 2u};
+    args_keys keys = {.names = APPROVER_KEYS, .count = sizeof APPROVER_KEYS / sizeof APPROVER_KEYS[0]};
     editorial_posting_approver_set event = {0};
     args_known(run->reader, &keys);
     if (!posting_answer_lines_read_approver(run->reader, &event)) {

@@ -44,9 +44,11 @@ static void put_counts(shread_run *run, const uint64_t kinds[KINDS]) {
     }
 }
 
+enum { FILES_WITH_TOTAL = 2 };
+
 static void end_all(shread_run *run) {
     run->finished = true;
-    if (run->operands.given < 2) return;
+    if (run->operands.given < FILES_WITH_TOTAL) return;
     put_counts(run, run->counts.total);
     shread_put_word(run, " total\n");
 }

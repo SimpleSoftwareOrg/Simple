@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/fmt/jutf8/jutf8.h"
 #include "lib/view/words/words.h"
 #include "systems/posting/editorial/posting_sheets/src/posting_sheets_internal.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
@@ -31,7 +32,9 @@ static void put_without_quotes(posting_view_buf *buf, core_str_t text, const cha
 
 static size_t last_mark_bytes(core_str_t text) {
     static const char *const marks[] = {".", ",", ";", ":", "-", " ", "\u2026", "\u2013", "\u2014"};
-    for (size_t bytes = 1u; bytes <= 3u && bytes < text.len; bytes += 2u) {
+    static const size_t widths[] = {1u, sizeof "\u2026" - 1u};
+    for (size_t index = 0u; index < sizeof widths / sizeof widths[0] && widths[index] < text.len; index++) {
+        const size_t bytes = widths[index];
         const size_t found = mark_at(text, text.len - bytes, marks, sizeof marks / sizeof marks[0]);
         if (found == bytes) return bytes;
     }
@@ -53,7 +56,7 @@ static core_str_t short_of(core_str_t title) {
     size_t word_end = 0u;
     size_t pos = 0u;
     while (pos < title.len) {
-        if (((unsigned char)title.ptr[pos] & 0xC0u) != 0x80u) {
+        if (!json_utf8_continues((unsigned char)title.ptr[pos])) {
             if (title.ptr[pos] == ' ') word_end = pos;
             if (signs == CALL_SIGNS) break;
             signs += 1u;

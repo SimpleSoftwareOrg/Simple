@@ -1,5 +1,7 @@
 #include <string.h>
 
+#include "lib/base/core/hex.h"
+#include "lib/base/core/units.h"
 #include "systems/posting/assist/manual_ask/src/manual_ask_internal.h"
 
 bool manual_ask_all_zero(const void *bytes, size_t len) {
@@ -10,23 +12,8 @@ bool manual_ask_all_zero(const void *bytes, size_t len) {
     return true;
 }
 
-static bool manual_ask_hex_nibble(unsigned char byte, uint8_t *out) {
-    if (byte >= '0' && byte <= '9') return manual_ask_narrow_u8((uint64_t)(byte - '0'), out);
-    if (byte >= 'a' && byte <= 'f') return manual_ask_narrow_u8((uint64_t)(byte - 'a' + 10), out);
-    return false;
-}
-
 bool manual_ask_parse_hex(core_str_t text, uint8_t *out, size_t out_bytes) {
-    if (text.ptr == NULL || text.len != out_bytes * 2u || out == NULL) return false;
-    for (size_t idx = 0u; idx < out_bytes; idx++) {
-        uint8_t high = 0u;
-        uint8_t low = 0u;
-        if (!manual_ask_hex_nibble((unsigned char)text.ptr[idx * 2u], &high)) return false;
-        if (!manual_ask_hex_nibble((unsigned char)text.ptr[idx * 2u + 1u], &low)) return false;
-        uint32_t joined = ((uint32_t)high << 4u) | (uint32_t)low;
-        if (!manual_ask_narrow_u8(joined, &out[idx])) return false;
-    }
-    return !manual_ask_all_zero(out, out_bytes);
+    return core_hex_read(out, text, out_bytes) && !manual_ask_all_zero(out, out_bytes);
 }
 
 bool manual_ask_narrow_u8(uint64_t value, uint8_t *out) {
@@ -49,7 +36,7 @@ bool manual_ask_narrow_u32(size_t value, uint32_t *out) {
 
 int64_t manual_ask_now_utc(const ev_head *head) {
     if (head == NULL || head->time_us <= 0) return 0;
-    return head->time_us / 1000000;
+    return head->time_us / CORE_MICROS_PER_SECOND;
 }
 
 manual_ask_site manual_ask_limits_of(const manual_ask_state *state, uint8_t channel) {

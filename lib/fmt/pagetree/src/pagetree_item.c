@@ -31,7 +31,7 @@ typedef struct pagetree_flag_entry {
     uint32_t flag_bit;
 } pagetree_flag_entry;
 
-static const pagetree_flag_entry pagetree_flag_entries[5] = {
+static const pagetree_flag_entry pagetree_flag_entries[] = {
     {"focused", ITEM_FOCUSED, PAGETREE_FLAG_FOCUSED},
     {"editable", ITEM_EDITABLE, PAGETREE_FLAG_EDITABLE},
     {"enabled", ITEM_ENABLED, PAGETREE_FLAG_ENABLED},
@@ -135,7 +135,7 @@ static bool pagetree_parse_flag_member(pagetree_json_cursor *cursor, pagetree_it
 }
 
 static bool pagetree_item_flag_key(core_str_t key, uint32_t *seen_bit, uint32_t *flag_bit) {
-    for (size_t index = 0u; index < 5u; index++) {
+    for (size_t index = 0u; index < sizeof pagetree_flag_entries / sizeof pagetree_flag_entries[0]; index++) {
         if (pagetree_key_equals(key, pagetree_flag_entries[index].name)) {
             *seen_bit = pagetree_flag_entries[index].seen_bit;
             *flag_bit = pagetree_flag_entries[index].flag_bit;

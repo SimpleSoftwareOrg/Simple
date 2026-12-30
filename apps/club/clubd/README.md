@@ -1,19 +1,21 @@
 # clubd: the club server binary
 
 `clubd` is the club's new binary (`plan/wave5/port.md` 4.8 and H12, task T605g), in the form of the demo binary
-(`apps/demo/root`): `main.c` is one call, `root_main(&clubd_root_config, count, words)`. `clubd_root.h` declares the
+(`apps/demo/root`): `main.c` is one call, `clubd_words(count, words)`, which
+answers `fill` and gives every other word to `clubd_dispatch`; that ends in `root_main(&clubd_root_config, count, words)`. `clubd_root.h` declares the
 configuration and `clubd_root.c` defines it with the club application (`apps/club/app`, T605f): the template
 `club_host`, the bindings `club_bindings`, the start check `clubd_check` (`club_check`, then every block of the page against what it reads: the first one that does not fit is named and the program ends), program `clubd`, front system `CLUB_FRONT`,
 issuer kind `MCP_SIGNIN_ISSUER`, the selectors `signin.keys` and `endpoints.table`, and the venue settings
 `club_settings` (`apps/club/venue`, T679a: the iCash map, Viva tills and D1 brands from the credentials file), and the `/media` page. Targets: `root` (the
 configuration), `status` (the commands `status` and `states` and the dispatch
-`clubd_dispatch` that `main.c` calls), `clubd` (the binary), `kit`
+`clubd_dispatch`), `words` (`fill`, which stands above `status` because its tables use it), `clubd` (the binary), `kit`
 (the test kit).
 
 ```
 clubd serve --dir D --port P [--origin O]... [--credentials PATH] [--media-port P --media-origin O] [--hooks-port P]
 clubd status --dir D
 clubd states --dir D
+clubd fill --dir D
 ```
 
 `--hooks-port P` binds the public webhook listener (`ROOT_DRIVER_HOOKS`) of the inbox on loopback, serving
@@ -36,7 +38,7 @@ no system has an input for the picture of the store yet.
 
 Before `clubd_dispatch` starts the server, and so before a secret is read, it sets `PR_SET_DUMPABLE` to 0: no core file, and other
 processes of the same user cannot read the server's memory or open files under `/proc`. If the system refuses, one line says so and the
-server runs on. `status` and `states` read no secret and stay as they were.
+server runs on. `status`, `states` and `fill` read no secret and stay as they were.
 
 ## The club page
 
@@ -243,6 +245,11 @@ The command line, the start-up refusals, the exit codes and the lines are those 
 (`systems/club/root/clubd`) minus `import` (H12): the host's root (`lib/drv/root`) gives them. Exit codes: 0 a signal,
 1 a start failure, 2 usage, 3 an append to the event log failed. The signin access line keeps its prefix `clubd:`
 (AW3); the club application has no `ROOT_DRIVER_DROP` binding, so the exit line `dropped <n>` (AX7) never appears.
+
+## `clubd fill --dir D`
+
+Reads `D/events.raw` as `status` does and says how full each fixed table is (`tools/fill/README.md`). It is a word of this binary so that
+the sizes and the kinds of events are always those of the release: a report made with the deployed `clubd` cannot be older than the log.
 
 ## Tests
 

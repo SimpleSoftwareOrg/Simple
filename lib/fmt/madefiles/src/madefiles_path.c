@@ -5,7 +5,7 @@
 enum { FIRST_PRINTED = 0x20, DELETE_SIGN = 0x7F };
 
 static bool part_ok(core_str_t part) {
-    return part.len != 0 && !core_str_eq(part, (core_str_t){".", 1}) && !core_str_eq(part, (core_str_t){"..", 2});
+    return part.len != 0 && !core_str_eq(part, (core_str_t){".", 1}) && !core_str_eq(part, (core_str_t){"..", sizeof ".." - 1u});
 }
 
 static bool is_control(char sign) {

@@ -50,7 +50,7 @@ static const rows_field view_month_columns[] = {
      .with = "so_far tips_unknown_count"},
     {.name = "tips_unknown_count", .shape = VIEW_MONTH_SHAPE_ROOT, .key = VIEW_MONTH_KEY_TIPS_UNKNOWN,
      .kind = ROWS_COLUMN_NUMBER, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Tips not known",
-     .fact = "Nights known by their totals only; their tips are not known and not in tips_cents"},
+     .fact = "Past nights without receipts, by their totals only or without income; their tips are not known and not in tips_cents"},
     {.name = "nights_cents", .shape = VIEW_MONTH_SHAPE_ROOT, .key = VIEW_MONTH_KEY_NIGHTS_COST,
      .kind = ROWS_COLUMN_MONEY, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Nights",
      .fact = "What the nights cost, as far as it is known",

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/inbox/sources/reviews_send/src/reviews_send_internal.h"
 
 bool reviews_send_all_zero(const uint8_t *bytes, size_t count) {
@@ -28,7 +29,7 @@ bool reviews_send_go_matches(const reviews_send_item *item, const outcall_go *ev
     memcpy(&arg, event->arg, sizeof arg);
     if (!reviews_send_all_zero(arg.reserved, sizeof arg.reserved)) return false;
     if (item->send_seq != arg.send_seq) return false;
-    return memcmp(item->reply_id, arg.reply_id, 16U) == 0;
+    return memcmp(item->reply_id, arg.reply_id, SOURCES_REPLY_ID_BYTES) == 0;
 }
 
 void reviews_send_bump(uint32_t *counter) {
@@ -48,16 +49,16 @@ int64_t reviews_send_time_seconds(int64_t time_us) {
     int64_t secs;
     int64_t rem;
     if (time_us <= 0) return 0;
-    secs = time_us / 1000000LL;
-    rem = time_us % 1000000LL;
+    secs = time_us / CORE_MICROS_PER_SECOND;
+    rem = time_us % CORE_MICROS_PER_SECOND;
     return rem < 0 ? secs - 1 : secs;
 }
 
-uint32_t reviews_send_find_slot_reply(const reviews_send_book *book, const uint8_t reply_id[16]) {
+uint32_t reviews_send_find_slot_reply(const reviews_send_book *book, const uint8_t reply_id[SOURCES_REPLY_ID_BYTES]) {
     if (book == NULL || reply_id == NULL) return REVIEWS_SEND_NO_SLOT;
     for (uint32_t index = 0U; index < REVIEWS_SEND_QUEUE_CAP; index++) {
         if (book->items[index].state == REVIEWS_SEND_SLOT_EMPTY) continue;
-        if (memcmp(book->items[index].reply_id, reply_id, 16U) == 0) return index;
+        if (memcmp(book->items[index].reply_id, reply_id, SOURCES_REPLY_ID_BYTES) == 0) return index;
     }
     return REVIEWS_SEND_NO_SLOT;
 }
@@ -108,7 +109,7 @@ void reviews_send_recount(reviews_send_book *book) {
 }
 
 const reviews_send_item *reviews_send_find_reply(const reviews_send_book *book,
-                                                 const uint8_t reply_id[16]) {
+                                                 const uint8_t reply_id[SOURCES_REPLY_ID_BYTES]) {
     uint32_t slot = reviews_send_find_slot_reply(book, reply_id);
     return slot == REVIEWS_SEND_NO_SLOT ? NULL : &book->items[slot];
 }

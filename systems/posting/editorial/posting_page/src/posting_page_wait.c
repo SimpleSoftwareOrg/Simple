@@ -79,7 +79,7 @@ void posting_page_put_lang(const posting_page_wait_row *input, posting_page_room
     item->lang = (core_str_t){room->lang, POSTING_PAGE_LANG_BYTES};
 }
 
-static core_str_t posting_page_refuse_step(core_str_t full) {
+static bool posting_page_is_step(core_str_t rest) {
     static const char *const leads[] = {
         "To post it after all, ", "Publish it there first.", "Nothing goes out for it", "Change the pictures with edit,",
         "Give the event a .jpg", "An owner sets ", "Give another picture with compose,",
@@ -89,13 +89,19 @@ static core_str_t posting_page_refuse_step(core_str_t full) {
         "Wait a minute, then call waiting", "Tell the operator;", "To send it as a new post,",
         "To post it all the same, write it with compose.", "Settle that first: call resolve with ",
         "Simple is still looking whether it is online,"};
-    size_t total = sizeof leads / sizeof leads[0];
-    for (size_t pos = 0u; pos + 2u < full.len; pos++) {
-        if (full.ptr[pos] != '.' || full.ptr[pos + 1u] != ' ') continue;
-        const core_str_t rest = {full.ptr + pos + 2u, full.len - pos - 2u};
-        for (size_t idx = 0u; idx < total; idx++) {
-            if (posting_page_said_starts(rest, leads[idx])) return rest;
-        }
+    for (size_t idx = 0u; idx < sizeof leads / sizeof leads[0]; idx++) {
+        if (posting_page_said_starts(rest, leads[idx])) return true;
+    }
+    return false;
+}
+
+static core_str_t posting_page_refuse_step(core_str_t full) {
+    static const char stop[] = ". ";
+    const size_t stop_len = sizeof stop - 1u;
+    for (size_t pos = 0u; pos + stop_len < full.len; pos++) {
+        if (memcmp(full.ptr + pos, stop, stop_len) != 0) continue;
+        const core_str_t rest = {full.ptr + pos + stop_len, full.len - pos - stop_len};
+        if (posting_page_is_step(rest)) return rest;
     }
     return (core_str_t){NULL, 0u};
 }
@@ -103,11 +109,12 @@ static core_str_t posting_page_refuse_step(core_str_t full) {
 static bool posting_page_put_cannot(const posting_page_wait_row *input, posting_view_buf *buf,
                                     posting_columns_item *item) {
     posting_when_plan none = {0};
-    size_t start = 15u;
+    static const char lead[] = "after approve: ";
+    const size_t start = sizeof lead - 1u;
     size_t len;
     if (input->refuse_post->will.kind != APPROVAL_WORDS_CANNOT) return false;
     approval_words_put_after(buf, &input->refuse_post->will, &none);
-    if (buf->overflow || buf->used <= start || memcmp(buf->data, "after approve: ", start) != 0) return false;
+    if (buf->overflow || buf->used <= start || memcmp(buf->data, lead, start) != 0) return false;
     len = buf->used - start;
     if (buf->data[buf->used - 1u] == '\n') len -= 1u;
     if (len == 0u) return false;

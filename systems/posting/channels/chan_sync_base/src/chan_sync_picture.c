@@ -1,8 +1,9 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/posting/channels/chan_sync_base/chan_sync_base.h"
 
-static const int64_t picture_wait_us = CHAN_SYNC_PICTURE_WAIT_S * INT64_C(1000000);
+static const int64_t picture_wait_us = (int64_t)CHAN_SYNC_PICTURE_WAIT_S * CORE_MICROS_PER_SECOND;
 
 static bool picture_is_of(const chan_sync_picture *row, const uint8_t pub_id[CHANNELS_ID_BYTES]) {
     return row->tries != 0 && memcmp(row->pub_id, pub_id, CHANNELS_ID_BYTES) == 0;
@@ -51,7 +52,7 @@ uint32_t chan_sync_picture_hold_s(const chan_sync_book *book, uint8_t channel, i
     if (chan_sync_picture_gate(row, row->pub_id, now_us) != CHAN_PICTURE_HOLD) return 0;
     index = chan_sync_find_by_pub(book, row->pub_id);
     if (index == CHAN_SYNC_QUEUE_CAP || book->items[index].phase != CHAN_PHASE_DUE) return 0;
-    left_s = (row->asked_us + picture_wait_us - now_us + INT64_C(999999)) / INT64_C(1000000);
+    left_s = (row->asked_us + picture_wait_us - now_us + CORE_MICROS_PER_SECOND - 1) / CORE_MICROS_PER_SECOND;
     if (left_s > CHAN_SYNC_PICTURE_WAIT_S) left_s = CHAN_SYNC_PICTURE_WAIT_S;
     memcpy(&left, &left_s, sizeof left);
     return left;
