@@ -1,4 +1,0 @@
-[module."//lib/view/screendoc:screendoc"]
-callbacks = [
-    "screendoc_names.named",
-]
