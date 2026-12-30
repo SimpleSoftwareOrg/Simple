@@ -22,6 +22,7 @@ static void add_name(clubd_figures *held, const timesums_day *day, uint32_t plac
     const timesums_total *total = &day->totals[place];
     held->all.count += total->count;
     held->all.failed += total->failed;
+    held->all.left += total->left;
     if (total->worst_us > held->all.worst_us) held->all.worst_us = total->worst_us;
     held->all.wait_us += total->wait_us;
     held->all.own_us += total->own_us;
@@ -75,6 +76,7 @@ void clubd_figures_requests(clubd_figures *held, const clubd_figures_ask *ask, i
     add_day(held, ask, day);
     held->facts.count = held->all.count;
     held->facts.failed = held->all.failed;
+    held->facts.left = held->all.left;
     held->facts.typical_us = length_of(held, FIGURES_HALF);
     held->facts.most_us = length_of(held, FIGURES_MOST);
     clubd_figures_shares(held);

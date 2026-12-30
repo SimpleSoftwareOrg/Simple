@@ -65,7 +65,7 @@ static void start(void) {
     memset(&facts, 0, sizeof facts);
     memset(&book, 0, sizeof book);
     facts.alarms = &book;
-    facts.away_ms = SYSTEM_CARD_NOT_KNOWN;
+    facts.away_ms = facts.away_most_ms = SYSTEM_CARD_NOT_KNOWN;
     facts.typical_us = facts.most_us = SYSTEM_CARD_NOT_KNOWN;
     facts.file_bytes = facts.grown_bytes = SYSTEM_CARD_NOT_KNOWN;
     for (int32_t index = 0; index < SYSTEM_CARD_DAYS; index++) {
@@ -90,7 +90,7 @@ static void t_nothing_known_is_never_a_zero(ctest_t *test) {
     start();
     facts.alarms = NULL;
     text = run(system_card_now, &system_card_now_table);
-    CHECK_EQ_STR(test, text, "[{\"id\":\"now\",\"since_at\":null,\"away_ms_count\":null,\"open_count\":null,\"alarms\":[],\"last\":[]}]");
+    CHECK_EQ_STR(test, text, "[{\"id\":\"now\",\"since_at\":null,\"away_ms_count\":null,\"away_most_ms_count\":null,\"open_count\":null,\"alarms\":[],\"last\":[]}]");
     text = run(system_card_requests, &system_card_requests_table);
     CHECK(test, says(text, "\"day_state\":\"unknown\"") && says(text, "\"today_count\":null") && says(text, "\"days\":[]"));
     text = run(system_card_outside, &system_card_outside_table);
@@ -108,9 +108,24 @@ static void t_an_open_alarm_says_what_it_is_about(ctest_t *test) {
     facts.since_utc = NOW_S;
     facts.away_ms = 2000;
     text = run(system_card_now, &system_card_now_table);
-    CHECK(test, says(text, "\"away_ms_count\":2000,\"open_count\":1"));
+    CHECK(test, says(text, "\"away_ms_count\":2000,\"away_most_ms_count\":null,\"open_count\":1"));
     CHECK(test, says(text, "\"rule\":\"room\",\"value_count\":83,\"limit_count\":80,\"subject\":\"editorial.posts entries\",\"thing\":\"posts\""));
     CHECK(test, says(text, "\"last\":[]"));
+}
+
+static void t_an_alarm_of_a_group_names_the_fullest_table_and_the_others(ctest_t *test) {
+    static const char *const names[] = {"pos.menu items", "endpoints.table menu.families", "endpoints.table menus", "endpoints.table menu.tools"};
+    const char *text;
+    start();
+    book.open_count = 1;
+    book.open[0] = (watchbook_row){.began_us = NOW_S * INT64_C(1000000), .value = 81, .limit = 80, .rule = NOTIFY_WATCH_ROOM, .subject_bytes = 20};
+    memcpy(book.open[0].subject, "endpoints.table menu", 20);
+    text = run(system_card_now, &system_card_now_table);
+    CHECK(test, says(text, "\"thing\":\"menu\",\"fullest\":null,\"others\":null"));
+    facts.table_count = 4;
+    for (uint32_t index = 0; index < 4; index++) facts.tables[index] = (system_card_table){.name = core_str_from_cstr(names[index]), .percent = 90 - index};
+    text = run(system_card_now, &system_card_now_table);
+    CHECK(test, says(text, "\"fullest\":\"endpoints.table menu.families\",\"others\":\"endpoints.table menu.tools 87 %\""));
 }
 
 static void t_only_the_last_alarm_of_the_past_is_told(ctest_t *test) {
@@ -195,6 +210,7 @@ static void t_the_tables_keep_their_order(ctest_t *test) {
 }
 
 CTEST_SUITE("system_card",
+            {"an_alarm_of_a_group_names_the_fullest_table_and_the_others", t_an_alarm_of_a_group_names_the_fullest_table_and_the_others},
             {"the_tables_are_sound", t_the_tables_are_sound},
             {"nothing_known_is_never_a_zero", t_nothing_known_is_never_a_zero},
             {"an_open_alarm_says_what_it_is_about", t_an_open_alarm_says_what_it_is_about},

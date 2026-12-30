@@ -38,9 +38,13 @@ static const thing_row thing_rows[] = {
     {"reservations.book records", "reservations"},
 };
 
+bool system_card_covers(core_str_t subject, core_str_t name) {
+    return core_str_eq(subject, name) || (name.len > subject.len && name.ptr[subject.len] == '.' && core_str_starts_with(name, subject));
+}
+
 const char *system_card_thing(core_str_t name) {
     for (size_t index = 0; index < sizeof thing_rows / sizeof thing_rows[0]; index++) {
-        if (core_str_eq(name, core_str_from_cstr(thing_rows[index].name))) return thing_rows[index].thing;
+        if (system_card_covers(name, core_str_from_cstr(thing_rows[index].name))) return thing_rows[index].thing;
     }
     return "other";
 }

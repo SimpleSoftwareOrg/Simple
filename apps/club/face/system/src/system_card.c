@@ -4,7 +4,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/io/reqtime/row/timerow.h"
 
-enum { MICROS_IN_MILLI = 1000, HALF_MILLI = 500, SECONDS_IN_MINUTE = 60 };
+enum { MICROS_IN_MILLI = 1000, HALF_MILLI = 500, SECONDS_IN_MINUTE = 60, CARD_OTHERS_BYTES = 256 };
 
 static const int64_t MICROS = 1000000;
 
@@ -62,13 +62,43 @@ static void card_alarm(rows *builder, uint16_t shape, const watchbook_row *row, 
     if (shape == CARD_PAST) rows_signed(builder, CARD_KEY_ENDED, row->over_us / MICROS);
 }
 
+static void card_other(core_buf_t *others, const system_card_table *table) {
+    if (core_buf_len(others) > 0) core_buf_put_str(others, core_str_from_cstr(", "));
+    core_buf_put_str(others, table->name);
+    core_buf_put_char(others, ' ');
+    core_buf_put_u64(others, table->percent);
+    core_buf_put_str(others, core_str_from_cstr(" %"));
+}
+
+static void card_full(rows *builder, const system_card_facts *facts, core_str_t subject) {
+    char room[CARD_OTHERS_BYTES];
+    core_buf_t others;
+    bool first = true;
+    CORE_BUF_START(&others, room);
+    for (uint32_t index = 0; index < facts->table_count && index < SYSTEM_CARD_TABLES; index++) {
+        const system_card_table *table = &facts->tables[index];
+        if (!system_card_covers(subject, table->name)) continue;
+        if (first) rows_text(builder, CARD_KEY_FULLEST, table->name);
+        if (!first) card_other(&others, table);
+        first = false;
+    }
+    if (core_buf_len(&others) > 0 && !core_buf_overflow(&others)) rows_text(builder, CARD_KEY_OTHERS, core_buf_str(&others));
+}
+
+static void card_open(rows *builder, const system_card_facts *facts, uint32_t place) {
+    const watchbook_row *row = watchbook_open_at(facts->alarms, place);
+    card_alarm(builder, CARD_ALARM, row, place);
+    if (row != NULL && row->rule == NOTIFY_WATCH_ROOM && row->subject_bytes > 0) card_full(builder, facts, watchbook_subject(row));
+}
+
 void system_card_now(rows *builder, const system_card_facts *facts) {
     card_begin(builder, SYSTEM_CARD_SHAPE, "now", SYSTEM_CARD_NOT_KNOWN);
     if (facts->since_utc > 0) rows_signed(builder, CARD_KEY_SINCE, facts->since_utc);
     card_number(builder, CARD_KEY_AWAY, facts->away_ms);
+    card_number(builder, CARD_KEY_AWAY_MOST, facts->away_most_ms);
     if (facts->alarms == NULL) return;
     rows_unsigned(builder, CARD_KEY_OPEN, facts->alarms->open_count);
-    for (uint32_t place = 0; place < facts->alarms->open_count; place++) card_alarm(builder, CARD_ALARM, watchbook_open_at(facts->alarms, place), place);
+    for (uint32_t place = 0; place < facts->alarms->open_count; place++) card_open(builder, facts, place);
     card_alarm(builder, CARD_PAST, watchbook_past_at(facts->alarms, 0), 0);
 }
 
@@ -112,6 +142,7 @@ void system_card_requests(rows *builder, const system_card_facts *facts) {
     if (!facts->sums_known) return;
     rows_signed(builder, CARD_KEY_COUNT, facts->count);
     rows_signed(builder, CARD_KEY_FAILED, facts->failed);
+    rows_signed(builder, CARD_KEY_LEFT, facts->left);
     card_millis(builder, CARD_KEY_TYPICAL, facts->typical_us);
     card_millis(builder, CARD_KEY_MOST, facts->most_us);
     for (uint32_t index = 0; index < SYSTEM_CARD_DAYS; index++) card_requests_day(builder, &facts->days[index]);

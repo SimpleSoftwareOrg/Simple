@@ -227,6 +227,7 @@ typedef struct root_times {
     posix_fs_sys_t system;
     uint64_t noted[PAGESERVE_CONNECTIONS];
     uint64_t served_us;
+    uint64_t size_due_us;
     reqtime_kept told;
     bool running;
     bool serving;

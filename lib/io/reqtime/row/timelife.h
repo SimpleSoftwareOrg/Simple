@@ -5,7 +5,7 @@
 
 enum { TIMELIFE_DIGITS = 12, TIMELIFE_RESERVED = 9 };
 
-typedef enum { TIMELIFE_START = 1, TIMELIFE_STOP, TIMELIFE_SWITCH, TIMELIFE_VERSION, TIMELIFE_KINDS } timelife_kind;
+typedef enum { TIMELIFE_START = 1, TIMELIFE_STOP, TIMELIFE_SWITCH, TIMELIFE_VERSION, TIMELIFE_SIZE, TIMELIFE_KINDS } timelife_kind;
 
 typedef struct timelife {
     uint32_t mark;
