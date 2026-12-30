@@ -2,39 +2,36 @@
 #include <string.h>
 
 #include "apps/club/face/face_collect_day.h"
-#include "apps/club/face/face_day_words.h"
 #include "apps/club/face/looks.h"
-#include "apps/club/face/reach/face_blocks_at.h"
-#include "apps/club/face/screens/screens_blocks.h"
+#include "apps/club/face/pages.h"
+#include "apps/club/face/reach/face_viewer.h"
 #include "apps/club/face/tests/face_day_kit.h"
+#include "apps/club/screens/clubd_program.h"
+#include "apps/club/screens/clubd_screens.h"
 #include "ctest/ctest.h"
 #include "lib/fmt/eutime/eutime.h"
-#include "lib/view/screenmerge/screenmerge.h"
+#include "lib/mod/screenbook/catalog/screenbook_book.h"
 #include "lib/view/words/words.h"
 #include "systems/front/system/front_needs.h"
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
 
 enum {
     MONTH_BLK_STEPS = 200,
-    MONTH_BLK_SHEET_BYTES = 1024,
     MONTH_BLK_COMING = 40,
     MONTH_BLK_PAST = 20,
-    MONTH_BLK_TITLE_BYTES = 199
+    MONTH_BLK_TITLE_BYTES = 199,
+    MONTH_BLK_SHORT_BYTES = 80
 };
 
 static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char month_blk_arena[PAGEBLOCKS_ARENA_BYTES];
 static char month_blk_lines[PAGEBLOCKS_LINES_BYTES];
 static pageblocks month_blk_page;
-static screenmerge_room month_blk_room;
-static screenmerge_page month_blk_laid;
 static face_day_scratch month_blk_scratch;
 static char month_blk_long_title[MONTH_BLK_TITLE_BYTES + 1];
 
 typedef struct month_blk_env {
     face_day_stage *stage;
-    pageblocks_part parts[2];
-    pageblocks_bound bounds[2];
-    pageblocks_block blocks[2];
+    const char *names[2];
     pageblocks_ask ask;
     pageblocks_asks asks;
     pageblocks_rules rules;
@@ -64,37 +61,11 @@ static const pageaddress_row month_blk_addresses[2] = {
      .thing = "night", .takes = 1 << PAGEADDRESS_AFTER},
 };
 
-static bool month_blk_sees(const void *person, const screenblock_need *need) {
-    const may_person *asker = person;
-    if (asker == NULL || (asker->flags & MAY_IS_ACTIVE) == 0) return false;
-    return need->kind == SCREENBLOCK_BASIC || need->kind == SCREENBLOCK_OWN ||
-           (need->kind == SCREENBLOCK_OWNER && (asker->flags & MAY_IS_OWNER) != 0);
-}
-
-static const screenblock_page *month_blk_page_named(const char *name) {
-    for (size_t index = 0; index < screens_blocks.page_count; index++) {
-        if (strcmp(screens_blocks.pages[index].name, name) == 0) return &screens_blocks.pages[index];
-    }
-    return NULL;
-}
-
-static bool month_blk_lay(const char *sheet) {
-    screenmerge_input input = {
-        .table = &screens_blocks,
-        .page = month_blk_page_named("nights"),
-        .club_sheet = core_str_from_cstr(sheet),
-        .sheet_max = MONTH_BLK_SHEET_BYTES,
-        .asker = {.person = &month_blk_one.person, .sees = month_blk_sees},
-    };
-    return input.page != NULL && screenmerge_lay(&month_blk_laid, &input, &month_blk_room);
-}
-
-static bool month_blk_laid_has(const char *name) {
-    for (uint8_t index = 0; index < month_blk_laid.count; index++) {
-        core_str_t entry = screensheet_name_text(&month_blk_laid.blocks[index].name);
-        if (core_str_eq(entry, core_str_from_cstr(name))) return true;
-    }
-    return false;
+static bool month_blk_page_has(const char *name) {
+    core_str_t text = {0};
+    char wanted[48];
+    (void)snprintf(wanted, sizeof wanted, "\"block\":\"%s\"", name);
+    return clubd_screens_standard(SCREENBOOK_PAGE, core_str_from_cstr("nights"), &text) && core_str_find(text, core_str_from_cstr(wanted)) != CORE_NPOS;
 }
 
 static void month_blk_fill_long_title(void) {
@@ -128,14 +99,13 @@ static void month_blk_emit_fake(rows *builder, const void *subject) {
         (void)snprintf(event_id, sizeof event_id, "%s%u", spec->past ? "p" : "c", index + 1u);
         (void)snprintf(link, sizeof link, "night:%s", date);
         rows_begin(builder, CALENDAR_VIEW_SHAPE_UPCOMING);
-        rows_text_data(builder, CALENDAR_VIEW_KEY_EVENT, core_str_from_cstr(event_id));
         rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr(event_id));
         rows_text_data(builder, CALENDAR_VIEW_KEY_TITLE, core_str_from_cstr(month_blk_long_title));
-        rows_text_data(builder, CALENDAR_VIEW_KEY_START, core_str_from_cstr("22:00"));
+        rows_text_data(builder, CALENDAR_VIEW_KEY_TITLE_SHORT, (core_str_t){.ptr = month_blk_long_title, .len = MONTH_BLK_SHORT_BYTES});
+        rows_signed_data(builder, CALENDAR_VIEW_KEY_START_AT, eutime_local_to_utc(day, 22 * 3600, VENUE_CALENDAR_UTC_OFFSET_S));
         rows_text_data(builder, CALENDAR_VIEW_KEY_STATE, core_str_from_cstr(spec->past ? "completed" : "open"));
-        rows_text_data(builder, CALENDAR_VIEW_KEY_STATE_WORDS, core_str_from_cstr(spec->past ? "Over" : ""));
-        rows_text_data(builder, CALENDAR_VIEW_KEY_TO, core_str_from_cstr(link));
-        rows_unsigned_data(builder, CALENDAR_VIEW_KEY_NIGHT, (uint64_t)day);
+        rows_text_data(builder, CALENDAR_VIEW_KEY_TO_NIGHT, core_str_from_cstr(link));
+        rows_signed_data(builder, CALENDAR_VIEW_KEY_NIGHT_DAY, day);
     }
     if (month_blk_more > 0) rows_rest(builder, CALENDAR_VIEW_SHAPE_UPCOMING, month_blk_more);
 }
@@ -147,7 +117,7 @@ static void month_blk_emit_fake_due(rows *builder, const void *subject) {
         (void)snprintf(event_id, sizeof event_id, "c%u", index + 1u);
         rows_begin(builder, CALENDAR_VIEW_SHAPE_LINE_UP_DUE);
         rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr(event_id));
-        rows_unsigned_data(builder, CALENDAR_VIEW_KEY_NIGHT, (uint64_t)(spec->start_day + (int32_t)index));
+        rows_signed_data(builder, CALENDAR_VIEW_KEY_NIGHT_DAY, spec->start_day + (int32_t)index);
     }
 }
 
@@ -161,6 +131,19 @@ static const may_person *month_blk_asker(const month_blk_env *env, const may_ask
     return asking->caller == MAY_CALLER_VIEWER ? &env->person : asking->person;
 }
 
+static bool month_blk_put(const char *name, uint32_t wide, pageblocks_plan *plan) {
+    const screenfile_desk desk = {.program = clubd_program(), .room = plan->room, .scratch = plan->scratch};
+    screenfile_ask ask = {.name = core_str_from_cstr(name), .form = wide < BLOCKPAGE_NARROW_BELOW ? SCREENFILE_NARROW : SCREENFILE_WIDE};
+    if (!clubd_screens_standard(SCREENBOOK_BLOCK, ask.name, &ask.text)) return false;
+    const screenfile_block *found = screenfile_block_read(&desk, &ask);
+    if (found == NULL) return false;
+    plan->blocks[plan->block_count] = (pageblocks_block){.key = core_str_from_cstr(plan->block_count == 0u ? "b1" : "b2"), .bound = &found->bound,
+                                                         .title = core_str_from_cstr(found->row.title), .self_titled = found->row.self_titled,
+                                                         .quiet = found->row.quiet, .card = found->row.card};
+    plan->block_count++;
+    return true;
+}
+
 static pageblocks_found month_blk_plan_cb(void *context, const pageaddress *address, const pageblocks_ask *ask,
                                           pageblocks_plan *plan) {
     const month_blk_env *env = context;
@@ -170,10 +153,8 @@ static pageblocks_found month_blk_plan_cb(void *context, const pageaddress *addr
                                   .person = core_str_from_cstr("Anna Example"),
                                   .owners = core_str_from_cstr("Clara Example"), .next_answered = true};
     for (uint32_t index = 0; index < env->block_count; index++) {
-        plan->blocks[index] = env->blocks[index];
-        plan->blocks[index].bound = &env->bounds[index];
+        if (!month_blk_put(env->names[index], ask->wide, plan)) return PAGEBLOCKS_NO_PAGE;
     }
-    plan->block_count = env->block_count;
     return PAGEBLOCKS_PAGE;
 }
 
@@ -242,20 +223,8 @@ static bool month_blk_leads_cb(void *context, const pageblocks_ask *ask, const p
 }
 
 static bool month_blk_add_block(month_blk_env *env, const char *name) {
-    core_arena_t arena;
-    const screenblock_row *row = face_day_kit_row(name);
-    const screenblock_drawn *drawn = face_day_kit_drawn(name);
-    uint32_t place = env->block_count;
-    if (place >= 2u || row == NULL || drawn == NULL) return false;
-    if (!core_arena_init(&arena, month_blk_arena, sizeof month_blk_arena)) return false;
-    env->parts[place] = (pageblocks_part){.drawn = drawn,
-                                          .words = strcmp(name, "earlier_nights") == 0 ? face_words_earlier : face_words_night,
-                                          .settings = row->settings,
-                                          .setting_count = row->setting_count};
-    if (!pageblocks_bind(&env->bounds[place], &env->parts[place], &club_documents, &arena)) return false;
-    env->blocks[place] = (pageblocks_block){.key = core_str_from_cstr(place == 0u ? "b1" : "b2"),
-                                            .title = core_str_from_cstr(row->title),
-                                            .self_titled = row->self_titled, .quiet = row->quiet, .card = row->card};
+    if (env->block_count >= 2u || face_day_kit_read(name, SCREENFILE_WIDE) == NULL) return false;
+    env->names[env->block_count] = name;
     env->block_count += 1u;
     return true;
 }
@@ -309,11 +278,11 @@ static void month_blk_check_layout(ctest_t *test) {
 
 static void month_blk_check_nights(ctest_t *test, uint32_t wide, uint8_t flags, uint8_t caller) {
     month_blk_begin(wide, flags, caller);
-    CHECK(test, month_blk_lay(""));
-    CHECK(test, month_blk_laid_has("month"));
-    CHECK(test, month_blk_laid_has("earlier_nights"));
-    CHECK(test, !month_blk_laid_has("coming"));
-    CHECK(test, face_viewer_gets("month"));
+    CHECK(test, month_blk_page_has("month"));
+    CHECK(test, month_blk_page_has("earlier_nights"));
+    CHECK(test, !month_blk_page_has("coming"));
+    const screenfile_block *month = face_day_kit_read("month", SCREENFILE_WIDE);
+    CHECK(test, month != NULL && face_viewer_gets_drawn(&month->drawn));
     CHECK(test, month_blk_add_block(&month_blk_one, "month"));
     CHECK(test, month_blk_add_block(&month_blk_one, "earlier_nights"));
     CHECK(test, month_blk_run());
@@ -336,32 +305,24 @@ static void t_a_draft_in_the_month_says_so(ctest_t *test) {
     kit->ask.now_utc = month_blk_now();
     kit->stage->calendar.events[STAGE_TOMORROW].core.status = 0;
     CHECK(test, face_day_kit_run(kit));
-    bool coming_shows_draft = face_day_kit_says("Draft, not public");
+    bool coming_shows_draft = face_day_kit_says("\"state\":\"draft\"");
     month_blk_begin(390, MAY_IS_ACTIVE, CALL_CALLER_PERSON);
     month_blk_one.stage->calendar.events[STAGE_TOMORROW].core.status = 0;
     CHECK(test, month_blk_add_block(&month_blk_one, "month"));
     CHECK(test, month_blk_run());
-    bool month_shows_draft = strstr(month_blk_lines, "Draft, not public") != NULL;
+    bool month_shows_draft = strstr(month_blk_lines, "\"state\":\"draft\"") != NULL;
     CHECK(test, month_shows_draft == coming_shows_draft);
-}
-
-static void t_an_arranged_page_keeps_coming(ctest_t *test) {
-    month_blk_begin(390, MAY_IS_ACTIVE, CALL_CALLER_PERSON);
-    CHECK(test, month_blk_lay("order month earlier_nights coming\nadded coming"));
-    CHECK(test, month_blk_laid_has("month"));
-    CHECK(test, month_blk_laid_has("earlier_nights"));
-    CHECK(test, month_blk_laid_has("coming"));
 }
 
 static void t_a_press_on_a_night_of_the_month_opens_it(ctest_t *test) {
     face_day_kit *coming_kit = face_day_kit_begin("coming");
     coming_kit->ask.now_utc = month_blk_now();
     CHECK(test, face_day_kit_run(coming_kit));
-    CHECK(test, face_day_kit_says("\"to\":\"/night/2027-01-22\""));
+    CHECK(test, face_day_kit_says("\"to_night\":\"/night/2027-01-22\""));
     face_day_kit *past_kit = face_day_kit_begin("earlier_nights");
     past_kit->ask.now_utc = month_blk_now();
     CHECK(test, face_day_kit_run(past_kit));
-    CHECK(test, face_day_kit_says("\"to\":\"/night/2027-01-14\""));
+    CHECK(test, face_day_kit_says("\"to_night\":\"/night/2027-01-14\""));
     month_blk_begin(390, MAY_IS_ACTIVE, CALL_CALLER_PERSON);
     CHECK(test, month_blk_add_block(&month_blk_one, "month"));
     CHECK(test, month_blk_run());
@@ -369,21 +330,29 @@ static void t_a_press_on_a_night_of_the_month_opens_it(ctest_t *test) {
     CHECK(test, strstr(month_blk_lines, "\"to\":\"/night/2027-01-14\"") != NULL);
 }
 
+static bool month_blk_says(const char *words) {
+    return strstr(month_blk_lines, words) != NULL;
+}
+
+static void month_blk_check_no_coming(ctest_t *test) {
+    CHECK(test, month_blk_says("\"coming\":null") && month_blk_says("\"coming_cut\":null"));
+    CHECK(test, month_blk_says("\"unknown\":\"The coming nights could not be read just now.\""));
+    CHECK(test, month_blk_says("\"past\":\"whole\""));
+}
+
 static void t_a_failed_read_of_either_is_said(ctest_t *test) {
     month_blk_begin(390, MAY_IS_ACTIVE, CALL_CALLER_PERSON);
     month_blk_one.fail_coming = true;
     CHECK(test, month_blk_add_block(&month_blk_one, "month"));
     CHECK(test, month_blk_run());
-    CHECK(test, strstr(month_blk_lines, "The coming nights could not be read just now.") != NULL);
-    CHECK(test, strstr(month_blk_lines, "The earlier nights could not be read just now.") == NULL);
+    month_blk_check_no_coming(test);
     month_blk_one.fail_coming = false;
     month_blk_one.fail_past = true;
     CHECK(test, month_blk_run());
-    CHECK(test, strstr(month_blk_lines, "The earlier nights could not be read just now.") != NULL);
+    CHECK(test, month_blk_says("\"past\":\"unread\"") && !month_blk_says("\"coming\":null"));
     month_blk_one.fail_coming = true;
     CHECK(test, month_blk_run());
-    CHECK(test, strstr(month_blk_lines, "could not be read just now.") != NULL);
-    CHECK(test, strstr(month_blk_lines, "No nights to come") == NULL);
+    CHECK(test, month_blk_says("could not be read just now.") && !month_blk_says("\"coming\":0"));
 }
 
 static void t_sixty_entries_fit_the_page(ctest_t *test) {
@@ -393,9 +362,9 @@ static void t_sixty_entries_fit_the_page(ctest_t *test) {
     CHECK(test, month_blk_add_block(&month_blk_one, "month"));
     CHECK(test, month_blk_run());
     CHECK(test, strlen(month_blk_lines) > 0);
-    CHECK(test, strstr(month_blk_lines, "40 nights to come") != NULL);
+    CHECK(test, month_blk_says("\"coming\":40,\"coming_cut\":false"));
     CHECK(test, strstr(month_blk_lines, "\"component\":\"Calendar\"") != NULL);
-    CHECK(test, strstr(month_blk_lines, month_blk_long_title) != NULL || strstr(month_blk_lines, "cut") != NULL);
+    CHECK(test, strstr(month_blk_lines, month_blk_long_title) != NULL);
 }
 
 static void t_more_nights_than_the_reads_gave_are_said(ctest_t *test) {
@@ -404,14 +373,14 @@ static void t_more_nights_than_the_reads_gave_are_said(ctest_t *test) {
     month_blk_begin(390, MAY_IS_ACTIVE, CALL_CALLER_PERSON);
     month_blk_one.use_sixty = true;
     CHECK(test, month_blk_add_block(&month_blk_one, "month") && month_blk_run());
-    CHECK(test, strstr(month_blk_lines, "\"headline\":\"More than 40 nights to come\"") != NULL);
-    CHECK(test, strstr(month_blk_lines, "Older nights may be missing.") != NULL);
+    CHECK(test, month_blk_says("\"coming\":40,\"coming_cut\":true"));
+    CHECK(test, month_blk_says("\"past\":\"cut\""));
     month_blk_more = 0;
     month_blk_begin(390, MAY_IS_ACTIVE, CALL_CALLER_PERSON);
     month_blk_one.use_sixty = true;
     CHECK(test, month_blk_add_block(&month_blk_one, "month") && month_blk_run());
-    CHECK(test, strstr(month_blk_lines, "\"headline\":\"40 nights to come\"") != NULL);
-    CHECK(test, strstr(month_blk_lines, "Older nights may be missing.") == NULL);
+    CHECK(test, month_blk_says("\"coming\":40,\"coming_cut\":false"));
+    CHECK(test, month_blk_says("\"past\":\"whole\""));
 }
 
 static void t_nothing_at_all(ctest_t *test) {
@@ -419,9 +388,9 @@ static void t_nothing_at_all(ctest_t *test) {
     for (uint32_t event = 0; event < STAGE_EVENTS; event++) face_day_stage_remove(event);
     CHECK(test, month_blk_add_block(&month_blk_one, "month"));
     CHECK(test, month_blk_run());
-    CHECK(test, strstr(month_blk_lines, "No nights to come") != NULL);
-    CHECK(test, strstr(month_blk_lines, "\"2027-01-16\"") != NULL);
-    CHECK(test, strstr(month_blk_lines, "No event on this day.") != NULL);
+    CHECK(test, month_blk_says("\"coming\":0,\"coming_cut\":false"));
+    CHECK(test, month_blk_says("\"today_day\":\"2027-01-16\",\"chosen_day\":\"2027-01-16\""));
+    CHECK(test, month_blk_says("\"past\":\"whole\"") && !month_blk_says("\"night_day\":\""));
 }
 
 static void t_a_login_without_the_right_sees_no_month(ctest_t *test) {
@@ -442,21 +411,16 @@ static void month_blk_check_no_due(ctest_t *test, uint8_t flags, uint8_t caller)
     CHECK(test, month_blk_add_block(&month_blk_one, "month"));
     CHECK(test, month_blk_run());
     CHECK_EQ_U64(test, month_blk_one.due_calls, 0);
-    CHECK(test, strstr(month_blk_lines, "Line-up missing") == NULL);
-    CHECK(test, strstr(month_blk_lines, "need you") == NULL);
-    CHECK(test, strstr(month_blk_lines, "needs you") == NULL);
+    CHECK(test, month_blk_says("\"due\":null") && !month_blk_says("\"due\":true"));
 }
 
 static void t_owner_sees_line_up_missing_staff_and_viewer_do_not(ctest_t *test) {
-    bool has_need = false;
     month_blk_begin(390, MAY_IS_ACTIVE | MAY_IS_OWNER, CALL_CALLER_PERSON);
     CHECK(test, month_blk_add_block(&month_blk_one, "month"));
     CHECK(test, month_blk_run());
     CHECK_EQ_U64(test, month_blk_one.due_calls, 1);
-    CHECK(test, strstr(month_blk_lines, "Line-up missing") != NULL);
-    CHECK(test, strstr(month_blk_lines, "\"juiTone\":\"warning\"") != NULL);
-    has_need = strstr(month_blk_lines, "need you") != NULL || strstr(month_blk_lines, "needs you") != NULL;
-    CHECK(test, has_need);
+    CHECK(test, month_blk_says("\"due\":true"));
+    CHECK(test, !month_blk_says("\"due\":null") && !month_blk_says("\"due\":0"));
     month_blk_check_no_due(test, MAY_IS_ACTIVE, CALL_CALLER_PERSON);
     month_blk_check_no_due(test, MAY_IS_ACTIVE | MAY_IS_OWNER, MAY_CALLER_VIEWER);
 }
@@ -467,7 +431,7 @@ static void t_failed_due_read_marks_nothing_and_says_some(ctest_t *test) {
     CHECK(test, month_blk_add_block(&month_blk_one, "month"));
     CHECK(test, month_blk_run());
     CHECK_EQ_U64(test, month_blk_one.due_calls, 1);
-    CHECK(test, strstr(month_blk_lines, "Line-up missing") == NULL);
+    CHECK(test, !month_blk_says("\"due\":true") && month_blk_says("\"due\":null"));
     CHECK(test, strstr(month_blk_lines, "Some of this could not be read just now.") != NULL);
 }
 
@@ -478,14 +442,50 @@ static void t_forty_missing_line_ups_fit_the_page(ctest_t *test) {
     month_blk_one.due_all_forty = true;
     CHECK(test, month_blk_add_block(&month_blk_one, "month"));
     CHECK(test, month_blk_run());
-    CHECK(test, strstr(month_blk_lines, "40 need you") != NULL);
-    CHECK(test, strstr(month_blk_lines, "Line-up missing") != NULL);
+    CHECK(test, month_blk_says("\"due\":40"));
+    CHECK(test, month_blk_says("\"due\":true"));
+}
+
+static void month_blk_line_ups_written(void) {
+    for (uint32_t event = 0; event < STAGE_EVENTS; event++) face_day_stage_texts(event, &face_day_stage_plain);
+}
+
+static void month_blk_tomorrow_gone(void) {
+    face_day_stage_remove(STAGE_TOMORROW);
+}
+
+static void month_blk_tomorrow_draft(void) {
+    month_blk_one.stage->calendar.events[STAGE_TOMORROW].core.status = 0;
+}
+
+static bool month_blk_after(uint8_t flags, uint8_t caller, void (*change)(void)) {
+    month_blk_begin(390, flags, caller);
+    if (change != NULL) change();
+    return month_blk_add_block(&month_blk_one, "month") && month_blk_run();
+}
+
+static bool month_blk_same(uint8_t flags, uint8_t caller, void (*change)(void), void (*other)(void)) {
+    static char before[sizeof month_blk_lines];
+    if (!month_blk_after(flags, caller, change)) return false;
+    memcpy(before, month_blk_lines, sizeof before);
+    return month_blk_after(flags, caller, other) && strcmp(before, month_blk_lines) == 0;
+}
+
+static void t_only_an_owner_can_tell_that_a_line_up_is_missing(ctest_t *test) {
+    CHECK(test, month_blk_same(MAY_IS_ACTIVE, CALL_CALLER_PERSON, NULL, month_blk_line_ups_written));
+    CHECK(test, month_blk_same(MAY_IS_ACTIVE | MAY_IS_OWNER, MAY_CALLER_VIEWER, NULL, month_blk_line_ups_written));
+    CHECK(test, !month_blk_same(MAY_IS_ACTIVE | MAY_IS_OWNER, CALL_CALLER_PERSON, NULL, month_blk_line_ups_written));
+}
+
+static void t_nobody_can_tell_that_a_draft_waits(ctest_t *test) {
+    CHECK(test, month_blk_same(MAY_IS_ACTIVE, CALL_CALLER_PERSON, month_blk_tomorrow_gone, month_blk_tomorrow_draft));
+    CHECK(test, month_blk_same(MAY_IS_ACTIVE | MAY_IS_OWNER, MAY_CALLER_VIEWER, month_blk_tomorrow_gone, month_blk_tomorrow_draft));
+    CHECK(test, !month_blk_same(MAY_IS_ACTIVE, CALL_CALLER_PERSON, NULL, month_blk_tomorrow_draft));
 }
 
 CTEST_SUITE("face_month_blocks",
             {"nights_shows_one_month", t_nights_shows_one_month},
             {"a_draft_in_the_month_says_so", t_a_draft_in_the_month_says_so},
-            {"an_arranged_page_keeps_coming", t_an_arranged_page_keeps_coming},
             {"a_press_on_a_night_of_the_month_opens_it", t_a_press_on_a_night_of_the_month_opens_it},
             {"a_failed_read_of_either_is_said", t_a_failed_read_of_either_is_said},
             {"sixty_entries_fit_the_page", t_sixty_entries_fit_the_page},
@@ -494,4 +494,6 @@ CTEST_SUITE("face_month_blocks",
             {"a_login_without_the_right_sees_no_month", t_a_login_without_the_right_sees_no_month},
             {"owner_sees_line_up_missing_staff_and_viewer_do_not", t_owner_sees_line_up_missing_staff_and_viewer_do_not},
             {"failed_due_read_marks_nothing_and_says_some", t_failed_due_read_marks_nothing_and_says_some},
-            {"forty_missing_line_ups_fit_the_page", t_forty_missing_line_ups_fit_the_page})
+            {"forty_missing_line_ups_fit_the_page", t_forty_missing_line_ups_fit_the_page},
+            {"only_an_owner_can_tell_that_a_line_up_is_missing", t_only_an_owner_can_tell_that_a_line_up_is_missing},
+            {"nobody_can_tell_that_a_draft_waits", t_nobody_can_tell_that_a_draft_waits})

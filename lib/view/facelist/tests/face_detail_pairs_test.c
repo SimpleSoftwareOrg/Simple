@@ -203,7 +203,7 @@ static void t_face_detail_pairs_in_inner_list(ctest_t *test) {
     static const rows_field outer_col = {
         .name = "note", .shape = PAIRS_LIST_A, .key = 1, .kind = ROWS_COLUMN_WORDS,
         .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Note"};
-    rows_field combined[8];
+    static rows_field combined[8];
     combined[0] = outer_col;
     memcpy(combined + 1, pair_ranks_fields, sizeof pair_ranks_fields);
     rows_table inner_table = {.columns = combined, .lists = &inner_spec, .shape = PAIRS_LIST_A, .column_count = 8, .list_count = 1};

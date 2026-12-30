@@ -12,6 +12,9 @@ old registry is followed by a new run, and `old_golden_test` and `old_rows_test`
 Catalog and Front table tasks compare their rows with the `rows/` files through these `c_embed`
 targets (`<symbol>` and `<symbol>_len`).
 
+The rows of today leave out `,"additionalProperties":false` at the end of a schema, because Front writes it for the family. `golden_schema_whole`
+(`:schema`) puts it back before a test compares a schema with a row file.
+
 ## Row files
 
 One field a line, `<key> <value>`, in the order below; a text value is escaped as a transcript escapes it

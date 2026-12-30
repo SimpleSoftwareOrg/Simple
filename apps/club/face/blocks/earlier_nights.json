@@ -11,26 +11,27 @@
   "card": true,
   "icon": "calendarToday",
   "settings": [],
-  "sources": [{"name": "nights", "read": "calendar.upcoming", "arguments": {"limit": 3, "past": 1}, "also": ["id"]}],
-  "weight": [15, 1792, 30],
+  "sources": [{"name": "nights", "read": "calendar.upcoming", "arguments": {"limit": 3, "past": 1}, "also": ["id"],
+    "words": {"name": "Earlier nights", "area": "the calendar", "calm": "No night is over yet.", "one": "night", "many": "nights", "more": "Show earlier nights"}}],
+  "weight": [15, 3136, 30],
   "document": [
     {"id": "root", "component": "Column", "children": ["calm", "nights"]},
     {"id": "calm", "component": "Column", "children": {"path": "/nights/none", "componentId": "calm_words"}},
     {"id": "calm_words", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}},
     {"id": "nights", "component": "Column", "juiRows": true, "children": {"path": "/nights/rows", "componentId": "past"}},
-    {"id": "past", "component": "Button", "variant": "borderless", "child": "past_row", "action": {"event": {"name": "_go", "context": {"to": {"@path": "to"}}}}},
+    {"id": "past", "component": "Button", "variant": "borderless", "child": "past_row", "action": {"event": {"name": "_go", "context": {"to": {"@path": "to_night"}}}}},
     {"id": "past_row", "component": "Row", "align": "center", "children": ["past_line", "past_go"]},
     {"id": "past_line", "component": "Row", "align": "center", "weight": 1, "children": ["past_day", "past_title", "past_start"]},
-    {"id": "past_day", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "weight": 2, "text": {"@path": "day_short"}},
-    {"id": "past_title", "component": "Text", "juiVerbatim": true, "weight": 7, "text": {"@path": "title_short"}},
-    {"id": "past_start", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "end_words"}},
+    {"id": "past_day", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "weight": 2, "text": {"@call": "juiChoose", "args": {"if": {"@path": "other_year"}, "then": {"@call": "formatDate", "args": {"value": {"@path": "night_day"}, "format": "E d MMM yyyy"}}, "else": {"@call": "formatDate", "args": {"value": {"@path": "night_day"}, "format": "E d MMM"}}}}},
+    {"id": "past_title", "component": "Text", "juiVerbatim": true, "weight": 7, "text": {"@call": "juiKnown", "args": {"value": {"@path": "title_short"}, "otherwise": "(no name)"}}},
+    {"id": "past_start", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@call": "formatDate", "args": {"value": {"@path": "start_at"}, "format": "HH:mm"}}},
     {"id": "past_go", "component": "Icon", "name": "arrowForward", "juiTone": "quiet"}
   ],
   "narrow": [
     {"id": "past_line", "component": "Column", "weight": 1, "children": ["past_title", "past_under"]},
     {"id": "past_under", "component": "Row", "children": ["past_day", "past_dot", "past_start"]},
-    {"id": "past_day", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "day_short"}},
+    {"id": "past_day", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@call": "juiChoose", "args": {"if": {"@path": "other_year"}, "then": {"@call": "formatDate", "args": {"value": {"@path": "night_day"}, "format": "E d MMM yyyy"}}, "else": {"@call": "formatDate", "args": {"value": {"@path": "night_day"}, "format": "E d MMM"}}}}},
     {"id": "past_dot", "component": "Text", "juiTone": "quiet", "@accessibility": {"hidden": true}, "text": "\u00b7"},
-    {"id": "past_title", "component": "Text", "juiVerbatim": true, "text": {"@path": "title_short"}}
+    {"id": "past_title", "component": "Text", "juiVerbatim": true, "text": {"@call": "juiKnown", "args": {"value": {"@path": "title_short"}, "otherwise": "(no name)"}}}
   ]
 }

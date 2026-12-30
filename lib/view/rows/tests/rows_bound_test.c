@@ -128,6 +128,11 @@ static void t_a_class_left_out_is_nowhere_and_is_told(ctest_t *test) {
     bound = (rows_bound){.columns = {3}, .rows = 1};
     CHECK(test, !rows_bound_misses(&table, &bound));
     CHECK_EQ_STR(test, bound_written(&builder, &table, &bound), "[{\"who\":\"Ash\",\"pay\":\"marked\"}]");
+    bound.classes_left_out = UINT32_C(1) << ROWS_CLASS_PAY;
+    builder = bound_begin();
+    rows_begin(&builder, 1);
+    rows_text_data(&builder, 1, core_str_from_cstr("Ash"));
+    CHECK_EQ_STR(test, bound_written(&builder, &table, &bound), "[{\"who\":\"Ash\"}]");
 }
 
 static void t_only_the_kept_rows_are_written_and_never_more_than_sixty_four(ctest_t *test) {
