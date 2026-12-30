@@ -65,17 +65,22 @@ static void t_the_table_of_the_checker_is_what_the_actions_say(ctest_t *test) {
     CHECK_EQ_U64(test, open, CLUB_PRESSES + 2u);
 }
 
+static bool table_named_open(const char *name) {
+    return table_name(name) != NULL && table_open(table_name(name));
+}
+
 static bool table_of_screens(const char *name) {
     return strncmp(name, "screens.", strlen("screens.")) == 0;
 }
 
 static void t_no_document_can_place_keep_or_discard(ctest_t *test) {
-    CHECK(test, table_name("screens.keep") != NULL && table_open(table_name("screens.keep")));
-    CHECK(test, table_name("screens.drop") != NULL && table_open(table_name("screens.drop")));
+    CHECK(test, table_named_open("screens.keep"));
+    CHECK(test, table_named_open("screens.drop"));
     for (uint32_t index = 0; index < CLUB_PRESSES; index++) CHECK(test, !table_of_screens(club_presses[index].name));
     CHECK(test, strstr(table_told("screens.drop"), "\"asks_first\":true") != NULL);
     CHECK(test, strstr(table_told("screens.keep"), "\"asks_first\":true") != NULL);
-    CHECK(test, strstr(table_told("screens.keep"), "seen") == NULL && strstr(table_told("screens.keep"), "confirm") == NULL);
+    CHECK(test, strstr(table_told("screens.keep"), "seen") == NULL);
+    CHECK(test, strstr(table_told("screens.keep"), "confirm") == NULL);
 }
 
 static void t_an_action_tells_what_it_asks_for(ctest_t *test) {
