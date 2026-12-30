@@ -294,6 +294,14 @@ static void t_a_box_that_nobody_ordered_is_reported_as_running(ctest_t *test) {
     CHECK_EQ_U64(test, bench.place.stops, 0);
 }
 
+static void t_a_box_port_that_counts_too_many_is_read_within_the_room(ctest_t *test) {
+    CHECK(test, kit_open(&bench) && kit_pass(&bench, 0));
+    bench.place.endless = true;
+    bench.place.counts_too_many = true;
+    CHECK(test, world_appear(&bench.place, SEQ) && comes_to(SHORT_MS, NODEWORK_RUNNING, 0));
+    CHECK_EQ_U64(test, bench.head.count, 1);
+}
+
 static void t_the_list_is_read_beyond_its_first_page(ctest_t *test) {
     CHECK(test, kit_open(&bench) && world_write_text(&bench.place, "a-note", "not ours"));
     for (uint64_t seq = 1; seq <= NODEWORK_TRIES_MOST; seq++) CHECK(test, kit_order(&bench, NODEWORK_RUN, seq));
@@ -351,6 +359,7 @@ CTEST_SUITE("nodekeep_table",
             {"a_box_without_spec_that_ends_right_after_a_restart_is_reported",
              t_a_box_without_spec_that_ends_right_after_a_restart_is_reported},
             {"a_box_that_nobody_ordered_is_reported_as_running", t_a_box_that_nobody_ordered_is_reported_as_running},
+            {"a_box_port_that_counts_too_many_is_read_within_the_room", t_a_box_port_that_counts_too_many_is_read_within_the_room},
             {"the_list_is_read_beyond_its_first_page", t_the_list_is_read_beyond_its_first_page},
             {"a_damaged_file_keeps_the_node_from_starting", t_a_damaged_file_keeps_the_node_from_starting},
             {"a_record_under_the_name_of_another_try_is_damaged", t_a_record_under_the_name_of_another_try_is_damaged},
