@@ -19,6 +19,7 @@ long() {
 access="ya29.a0-made-up-access-$(long access 120)$(long more 60)_x"
 refresh="1//0made-up-refresh-$(long refresh 80)-L"
 renewed="ya29.b1-made-up-renewed-$(long renewed 120)$(long again 60)_y"
+claude="sk-ant-oat01-made-up-access-$(long claude 80)-AA"
 opaque="made-up-opaque-value-$(long opaque 20)"
 identity="$(printf '{"alg":"RS256","kid":"made-up"}' | base64 -w0 | tr -d =).$(printf '{"sub":"made-up-person","aud":"made-up"}' | base64 -w0 | tr -d =).bWFkZS11cC1zaWduYXR1cmUtZm9yLXRoaXMtdGVzdA$(long identity 128)"
 printf '{"auth_method":"made-up","token":{"access_token":"%s","refresh_token":"%s","id_token":"%s","other":"%s","expiry":"2026-01-01T00:00:00Z"}}\n' \
@@ -66,12 +67,12 @@ in_patch "the login file in base64 twice" "word"$'\n'"$(base64 "$work/login" | b
 in_patch "the login file as a hex dump" "$(od -A x -v -t x1z "$work/login")"
 in_patch "the login file as a list of bytes" "$(od -An -v -tx1 "$work/login" | sed 's/ \(..\)/0x\1, /g')"
 in_patch "the login file, packed, a known limit" "$(gzip -c "$work/login" | base64)" 0
-for name in access refresh identity opaque renewed; do
+for name in access refresh identity opaque renewed claude; do
   in_patch "$name" "say ${!name} here"
   in_report "$name" "say ${!name} here"
 done
 in_patch "refresh, slashes escaped" "const char *text = \"${refresh//\//\\/}\";"
-for name in access refresh identity opaque renewed; do
+for name in access refresh identity opaque renewed claude; do
   in_patch "$name, 80 a line" "$(fold -w 80 <<< "${!name}")"
   in_report "$name, 80 a line" "$(fold -w 80 <<< "${!name}")"
   in_patch "$name, 80 a line in a JSON text" "$(fold -w 80 <<< "${!name}" | jq -cRs '{a: .}')"
@@ -92,7 +93,7 @@ in_patch "opaque in a hex dump, pairs of bytes" "$(od -An -v -w16 -t x1 <<< "$be
   | awk '{ printf "%08x:", (NR - 1) * 16; for (at = 1; at <= NF; at++) printf "%s%s", at % 2 ? " " : "", $at; print "  ................" }')"
 printf '{"checks":[{"note":"\\u%04x%s"}]}\n' "'${opaque:0:1}" "${opaque:1}" > "$work/told"
 check "in the report: a letter as a number" 1 "$(answer "$work/login" "$work/patch" "$work/told")"
-for name in access refresh identity renewed; do
+for name in access refresh identity renewed claude; do
   numbers="$(printf '%s' "${!name}" | od -An -v -tu1 | tr -s ' \n' ' ' | sed 's/^ //; s/ $//; s/ /,/g')"
   in_patch "$name as a Buffer of Node" "{\"type\":\"Buffer\",\"data\":[$numbers]}"
   in_patch "$name as numbers, one a line" "[$(tr ',' '\n' <<< "$numbers" | sed 's/^/  /; s/$/,/')]"
@@ -148,7 +149,7 @@ in_plain() {
   printf '%s\n' "$2" > "$work/note"
   check "in a plain text: $1" 1 "$(answer "$work/login" --plain "$work/note")"
 }
-for name in access refresh identity opaque renewed; do
+for name in access refresh identity opaque renewed claude; do
   in_plain "$name" "say ${!name} here"
   in_plain "$name, quoted" "## The note"$'\n'"> say ${!name}"$'\n'"> and go on"
   in_plain "$name in base64" "> $(printf '%s' "${!name}" | base64 -w0)"
@@ -181,7 +182,7 @@ keyed 1 "the key" "say $model here"
 keyed 1 "16 letters of the key" "say ${model:20:16} here"
 keyed 1 "the key reversed" "$(backwards "$model")"
 keyed 1 "the key in base64 twice" "$(printf 'to %s' "$model" | base64 -w0 | base64 -w0)"
-for name in access refresh identity; do keyed 1 "$name, which is not the key" "say ${!name} here"; done
+for name in access refresh identity claude; do keyed 1 "$name, which is not the key" "say ${!name} here"; done
 jq -cn --arg one "echo ${model:0:30}" --arg two "${model:30} again" '{checks: [{command: $one, exit: 0}, {command: $two, exit: 0}]}' > "$work/told"
 check "a key: in two commands of the report" 1 "$(answer "$work/model.key" "$work/patch" "$work/told")"
 printf 'OPENCODE_API_KEY=%s\n' "$model" > "$work/named.key"
@@ -230,6 +231,9 @@ form login "an array" ' [%s]' "$login"
 form key "bare" '%s\n' "$model"
 form key "without a line feed" '%s' "$model"
 form key "behind its name" 'OPENCODE_API_KEY=%s\n' "$model"
+printf 'say %s here\n' "$claude" > "$work/note"
+form key "a login of Claude Code" '%s\n' "$claude"
+printf 'say %s and %s here\n' "$model" "$opaque" > "$work/note"
 form none "an empty file" ''
 form none "an empty line before the key" '\n%s\n' "$model"
 form none "an empty line after the key" '%s\n\n' "$model"

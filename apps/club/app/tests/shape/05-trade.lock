@@ -1,5 +1,5 @@
 system 5 trade
-catalog trade 0 rt 2
+catalog trade 0 rt 3
 catalog trade 1 trade.mix 10
 catalog trade 2 trade.recipes 9
 catalog trade 3 trade.supply 8

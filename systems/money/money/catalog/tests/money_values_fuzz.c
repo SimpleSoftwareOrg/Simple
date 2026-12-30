@@ -9,12 +9,15 @@
 #include "systems/money/money/catalog/money_catalog.h"
 
 enum {
-    OWN_ENTRIES = 23,
+    OWN_ENTRIES = 34,
+    FIRST_OWN = 23,
+    LIBRARY_ENTRIES = 5,
     PAYLOAD_CAP = 4300,
     HEADER_BYTES = 2,
     SPAN_MAX = 2,
+    PARTS_MAX = 4,
     MODEL_ROWS_MAX = 64,
-    RANGE_ROWS = 119,
+    RANGE_ROWS = 183,
     FIGURES_ENTRY = 7,
     HOURS_OFFSET = 6,
     HOUR_BYTES = 8,
@@ -30,7 +33,7 @@ typedef struct shape {
     uint16_t fixed;
     uint16_t tail_max;
     span reserved[SPAN_MAX];
-    span parts[SPAN_MAX];
+    span parts[PARTS_MAX];
 } shape;
 
 typedef struct range_row {
@@ -55,7 +58,16 @@ static const shape shapes[OWN_ENTRIES] = {
     {16, 52, {{12, 4}, {0, 0}}, {{11, 1}, {0, 0}}}, {64, 768, {{58, 6}, {0, 0}}, {{54, 2}, {0, 0}}},
     {16, 0, {{0, 0}, {0, 0}}, {{0, 0}, {0, 0}}}, {72, 4096, {{15, 1}, {68, 4}}, {{62, 2}, {0, 0}}},
     {56, 4096, {{15, 1}, {55, 1}}, {{48, 2}, {0, 0}}}, {56, 4096, {{15, 1}, {53, 3}}, {{48, 2}, {0, 0}}},
-    {8, 0, {{0, 0}, {0, 0}}, {{0, 0}, {0, 0}}}
+    {8, 0, {{0, 0}, {0, 0}}, {{0, 0}, {0, 0}}}, {56, 0, {{15, 1}, {0, 0}}, {{0, 0}, {0, 0}}},
+    {8, 0, {{0, 0}, {0, 0}}, {{0, 0}, {0, 0}}}, {64, 0, {{15, 1}, {59, 5}}, {{0, 0}, {0, 0}}},
+    {8, 256, {{5, 3}, {0, 0}}, {{1, 1}, {2, 1}, {3, 1}, {4, 1}}},
+    {16, 48, {{0, 0}, {0, 0}}, {{14, 2}, {0, 0}}},
+    {16, 48, {{14, 2}, {0, 0}}, {{12, 2}, {0, 0}}},
+    {20, 0, {{18, 2}, {0, 0}}, {{0, 0}, {0, 0}}},
+    {104, 200, {{45, 3}, {0, 0}}, {{22, 2}, {0, 0}}},
+    {48, 0, {{42, 6}, {0, 0}}, {{0, 0}, {0, 0}}},
+    {24, 0, {{0, 0}, {0, 0}}, {{0, 0}, {0, 0}}},
+    {28, 0, {{25, 3}, {0, 0}}, {{0, 0}}}
 };
 
 static const range_row ranges[RANGE_ROWS] = {
@@ -98,7 +110,63 @@ static const range_row ranges[RANGE_ROWS] = {
     {20, 51, 1, 1, false, 0, 6}, {20, 52, 1, 1, false, 0, 10}, {20, 53, 1, 1, false, 0, 2},
     {20, 54, 1, 1, false, 0, 1}, {21, 12, 2, 1, false, 0, 159}, {21, 14, 1, 1, false, 1, 3},
     {21, 24, 2, 1, false, 1, 16}, {21, 26, 2, 1, false, 1, 5}, {21, 28, 4, 1, false, 0, 65472},
-    {21, 48, 2, 1, false, 0, 4096}, {21, 50, 1, 1, false, 1, 5}
+    {21, 48, 2, 1, false, 0, 4096}, {21, 50, 1, 1, false, 1, 5},
+    {23, 12, 2, 1, false, 0, 159}, {23, 14, 1, 1, false, 1, 3},
+    {23, 24, 2, 1, false, 1, 16}, {23, 26, 2, 1, false, 1, 5}, {23, 28, 4, 1, false, 0, 65472},
+    {24, 0, 4, 1, true, 10957, 47481}, {24, 4, 4, 1, false, 1, 100000},
+    {25, 12, 2, 1, false, 0, 159}, {25, 14, 1, 1, false, 1, 3},
+    {25, 24, 2, 1, false, 1, 16}, {25, 26, 2, 1, false, 1, 5}, {25, 28, 4, 1, false, 0, 65472},
+    {25, 56, 1, 1, false, 2, 4}, {25, 58, 1, 1, false, 0, 2},
+    {26, 0, 1, 1, false, 0, 4},
+    {26, 1, 1, 1, false, 0, 64},
+    {26, 2, 1, 1, false, 0, 64},
+    {26, 3, 1, 1, false, 0, 64},
+    {26, 4, 1, 1, false, 0, 64},
+    {27, 0, 4, 1, false, 1, 2147483647},
+    {27, 4, 4, 1, false, 1, 65535},
+    {27, 12, 1, 1, false, 1, 6},
+    {27, 13, 1, 1, false, 1, 4},
+    {27, 14, 2, 1, false, 1, 48},
+    {28, 0, 4, 1, false, 1, 2147483647},
+    {28, 4, 4, 1, false, 1, 65535},
+    {28, 12, 2, 1, false, 1, 48},
+    {29, 0, 4, 1, false, 1, 2147483647},
+    {29, 4, 4, 1, false, 1, 65535},
+    {29, 12, 4, 1, true, 10957, 47481},
+    {29, 17, 1, 1, false, 1, 2},
+    {30, 0, 4, 1, false, 1, 2147483647},
+    {30, 4, 4, 1, false, 1, 65535},
+    {30, 12, 4, 1, true, 10957, 47481},
+    {30, 16, 4, 1, false, 0, 2147483647},
+    {30, 20, 2, 1, false, 0, 10000},
+    {30, 22, 2, 1, false, 0, 200},
+    {30, 40, 1, 1, false, 0, 127},
+    {30, 41, 1, 1, false, 0, 127},
+    {30, 42, 1, 1, false, 1, 3},
+    {30, 43, 1, 1, false, 0, 2},
+    {30, 44, 1, 1, false, 0, 1},
+    {30, 48, 8, 7, true, -1000000000, 1000000000},
+    {31, 0, 4, 1, false, 1, 2147483647},
+    {31, 4, 4, 1, false, 1, 65535},
+    {31, 12, 4, 1, true, 10957, 47481},
+    {31, 16, 4, 1, false, 0, 1000000},
+    {31, 20, 4, 1, false, 0, 2147483647},
+    {31, 40, 1, 1, false, 1, 2},
+    {31, 41, 1, 1, false, 1, 127},
+    {32, 0, 4, 1, false, 1, 2147483647},
+    {32, 8, 4, 1, true, 10957, 47481},
+    {32, 12, 4, 1, false, 0, 2147483647},
+    {32, 16, 2, 1, false, 0, 10000},
+    {32, 18, 2, 1, false, 0, 10000},
+    {32, 20, 2, 1, false, 0, 10000},
+    {32, 22, 1, 1, false, 1, 2},
+    {32, 23, 1, 1, false, 1, 7},
+    {33, 0, 4, 1, false, 1, 2147483647},
+    {33, 4, 4, 1, false, 0, 65535},
+    {33, 12, 4, 1, true, 10957, 47481},
+    {33, 16, 4, 1, false, 1, 4294967295LL},
+    {33, 20, 4, 1, false, 0, 2147483647},
+    {33, 24, 1, 1, false, 1, 2}
 };
 
 static unsigned char buffer[PAYLOAD_CAP];
@@ -107,6 +175,10 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 static void require(bool holds) {
     if (!holds) abort();
+}
+
+static const ev_entry *own_entry(uint8_t entry) {
+    return money_catalog.entries[entry < FIRST_OWN ? entry : entry + LIBRARY_ENTRIES];
 }
 
 static uint64_t load(const unsigned char *bytes, uint32_t offset, uint32_t width) {
@@ -125,7 +197,7 @@ static bool reserved_is_zero(const shape *model) {
 
 static evcat_validity text_shape(const shape *model, uint32_t length) {
     uint64_t remaining = length - model->fixed;
-    for (size_t index = 0; index < SPAN_MAX && model->parts[index].bytes != 0; index++) {
+    for (size_t index = 0; index < PARTS_MAX && model->parts[index].bytes != 0; index++) {
         uint64_t part = load(buffer, model->parts[index].offset, model->parts[index].bytes);
         if (part > remaining) return EVCAT_TAIL_MISMATCH;
         remaining -= part;
@@ -177,14 +249,13 @@ static void clear_reserved(const shape *model, uint8_t entry, uint32_t length) {
 }
 
 static void write_parts(const shape *model, uint32_t tail) {
-    if (model->parts[0].bytes == 0) return;
-    buffer[model->parts[0].offset] = (unsigned char)(tail & 0xFF);
-    if (model->parts[0].bytes == 2) buffer[model->parts[0].offset + 1] = (unsigned char)(tail >> 8);
-    if (model->parts[1].bytes == 0) return;
-    buffer[model->parts[0].offset] = (unsigned char)((tail / 2) & 0xFF);
-    buffer[model->parts[0].offset + 1] = (unsigned char)((tail / 2) >> 8);
-    buffer[model->parts[1].offset] = (unsigned char)((tail - tail / 2) & 0xFF);
-    buffer[model->parts[1].offset + 1] = (unsigned char)((tail - tail / 2) >> 8);
+    uint32_t parts = 0;
+    while (parts < PARTS_MAX && model->parts[parts].bytes != 0) parts++;
+    for (uint32_t index = 0; index < parts; index++) {
+        uint32_t share = tail / parts + (index < tail % parts ? 1u : 0u);
+        buffer[model->parts[index].offset] = (unsigned char)(share & 0xFF);
+        if (model->parts[index].bytes == 2) buffer[model->parts[index].offset + 1] = (unsigned char)(share >> 8);
+    }
 }
 
 static void shape_payload(uint8_t entry, uint32_t *length) {
@@ -204,7 +275,7 @@ static void shape_payload(uint8_t entry, uint32_t *length) {
 static model_row catalog_rows[MODEL_ROWS_MAX];
 
 static void require_model_rows(uint8_t entry) {
-    const ev_entry *catalog = money_catalog.entries[entry];
+    const ev_entry *catalog = own_entry(entry);
     size_t used = 0;
     for (size_t index = 0; index < RANGE_ROWS; index++) {
         if (ranges[index].entry != entry) continue;
@@ -225,9 +296,9 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     memset(buffer, 0, sizeof buffer);
     memcpy(buffer, data + HEADER_BYTES, length);
     if ((data[1] & 1) != 0) shape_payload(entry, &length);
-    layout = evcat_layout(money_catalog.entries[entry], buffer, length);
+    layout = evcat_layout(own_entry(entry), buffer, length);
     require(layout == model_layout(entry, length));
-    if (layout == EVCAT_VALID) require(evcat_values(money_catalog.entries[entry], buffer, length) == model_values(entry));
-    else require((uint32_t)evcat_values(money_catalog.entries[entry], buffer, length) <= EVCAT_OUT_OF_RANGE);
+    if (layout == EVCAT_VALID) require(evcat_values(own_entry(entry), buffer, length) == model_values(entry));
+    else require((uint32_t)evcat_values(own_entry(entry), buffer, length) <= EVCAT_OUT_OF_RANGE);
     return 0;
 }

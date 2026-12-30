@@ -19,6 +19,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/wallet_bench.c", "tests/wallet_direct.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/wallet_bench.h", "tests/wallet_direct.h"],
     exported_deps = [
         ":wallet",
@@ -76,6 +77,18 @@ c_test(
 )
 
 c_test(
+    name = "wallet_limits_test",
+    srcs = ["tests/wallet_limits_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "wallet_order_test",
+    srcs = ["tests/wallet_order_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
     name = "wallet_id_test",
     srcs = ["tests/wallet_id_test.c"],
     deps = [":wallet", "//lib/view/argcode:argcode"],
@@ -103,6 +116,7 @@ c_library(
         "tests/wallet_fuzz_prelude.c",
         "tests/wallet_fuzz_records.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/wallet_model.h", "tests/wallet_fuzz.h"],
     exported_deps = [":bench"],
 )

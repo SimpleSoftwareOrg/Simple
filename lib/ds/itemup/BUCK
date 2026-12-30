@@ -1,0 +1,59 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "itemup",
+    srcs = [
+        "src/itemup_facts.c",
+        "src/itemup_raise.c",
+        "src/itemup_redesign.c",
+        "src/itemup_walk.c",
+    ],
+    headers = [
+        "itemup.h",
+        "src/itemup_internal.h",
+    ],
+    exported_deps = [
+        "//lib/ds/designfit:designfit",
+        "//lib/ds/itembook:itembook",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "itemup_kit",
+    srcs = ["tests/itemup_kit.c"],
+    headers = ["tests/itemup_kit.h"],
+    exported_deps = [":itemup"],
+)
+
+c_library(
+    name = "itemup_world",
+    srcs = [
+        "tests/itemup_plain.c",
+        "tests/itemup_world.c",
+    ],
+    headers = [
+        "tests/itemup_plain.h",
+        "tests/itemup_world.h",
+    ],
+    exported_deps = [":itemup"],
+)
+
+c_test(name = "itemup_raise_test", srcs = ["tests/itemup_raise_test.c"], deps = [":itemup_kit"])
+
+c_test(name = "itemup_design_test", srcs = ["tests/itemup_design_test.c"], deps = [":itemup_kit"])
+
+c_test(name = "itemup_person_test", srcs = ["tests/itemup_person_test.c"], deps = [":itemup_kit"])
+
+c_test(name = "itemup_refuse_test", srcs = ["tests/itemup_refuse_test.c"], deps = [":itemup_kit"])
+
+c_test(
+    name = "itemup_random_test",
+    srcs = ["tests/itemup_random_test.c"],
+    deps = [
+        ":itemup_world",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_fuzz(name = "itemup_fuzz", srcs = ["tests/itemup_fuzz.c"], deps = [":itemup_world"])

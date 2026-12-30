@@ -136,23 +136,38 @@ static void deliver(const uint8_t *record) {
 
 static void read_items(const items_menu *menu) {
     static items_view view;
+    static items_view till;
+    int32_t cents = 0;
     items_query query = {.include_retired = true, .search = core_str_from_cstr("a")};
     size_t count = items_list(menu, &query, keys, POS_ITEMS_CAP);
     for (size_t index = 0; index < count; index++) {
         items_fuzz_require(items_item_view(menu, keys[index], &view));
         items_fuzz_require(view.name.len < POS_NAME_BYTES && view.inv.len < POS_INV_BYTES);
         items_fuzz_require(view.n_groups <= POS_ITEM_GROUPS);
+        bool on_till = items_till_item(menu, keys[index], &till);
+        items_fuzz_require(on_till == items_till_price(menu, keys[index], &cents));
+        if (!on_till) continue;
+        items_fuzz_require(till.name.len < POS_NAME_BYTES && till.inv.len < POS_INV_BYTES);
+        items_fuzz_require(till.n_groups <= POS_ITEM_GROUPS && till.price_cents == cents);
+        items_fuzz_require(till.change == 0 && till.reason.len == 0);
     }
 }
 
 static void read_groups(const items_menu *menu) {
     static items_group_info info;
     static items_category_info category;
+    core_str_t till_name;
     size_t count = items_group_list(menu, keys, POS_GROUPS_CAP);
     for (size_t index = 0; index < count; index++) {
         items_fuzz_require(items_group_describe(menu, keys[index], &info));
         items_fuzz_require(items_category_describe(menu, keys[index], &category));
         items_fuzz_require(info.name.len < POS_NAME_BYTES && category.stand_name.len < POS_STAND_BYTES);
+        bool on_till = items_till_group_name(menu, keys[index], &till_name);
+        bool local = items_group_is_local(keys[index]) || (category.flags & POS_CATEGORY_FLAG_LOCAL) != 0;
+        bool unlisted = category.key != 0 && (category.flags & POS_CATEGORY_FLAG_LISTED) == 0;
+        items_fuzz_require(on_till ? !local : local || unlisted);
+        items_fuzz_require(on_till ? till_name.len < POS_NAME_BYTES : till_name.len == 0);
+        items_fuzz_require(!on_till || till_name.len != 0 || !unlisted);
     }
 }
 

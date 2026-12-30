@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/cred/src/cred_index.h"
 #include "lib/fmt/cred/src/cred_internal.h"
 
@@ -18,7 +19,7 @@ static const uint64_t g_hex_mask = 0xFFFFFFFFFFu;
 static const uint64_t g_decimal_span = 1000000000000u;
 
 static unsigned char folded(unsigned char byte) {
-    return byte >= 'A' && byte <= 'F' ? (unsigned char)(byte + ('a' - 'A')) : byte;
+    return byte >= 'A' && byte <= 'F' ? (byte + ('a' - 'A')) & UINT8_MAX : byte;
 }
 
 static int nibble_of(unsigned char symbol) {
@@ -29,7 +30,7 @@ static int nibble_of(unsigned char symbol) {
 }
 
 static uint8_t counted(uint8_t count) {
-    return count < DIGIT_BYTES ? (uint8_t)(count + 1) : count;
+    return core_at_most_u8(count + 1u, DIGIT_BYTES);
 }
 
 static void take_nibble(cred_window *window, int nibble) {

@@ -114,6 +114,30 @@ static void t_long_rules_fail_the_compose(ctest_t *test) {
     CHECK(test, brief_bench_slot(THIRD) != NULL && brief_bench_slot(THIRD)->state == RUN_BRIEF_SLOT_FAILED);
 }
 
+static void t_a_commit_without_the_files_of_the_project_says_so(ctest_t *test) {
+    CHECK(test, brief_bench_open());
+    CHECK_EQ_I64(test, brief_bench_want(RUN, BRIEF_BENCH_ISSUE), EVTEST_OK);
+    CHECK(test, card_and_head(RUN, brief_issue_42, brief_issue_42_len));
+    CHECK_EQ_I64(test, brief_bench_exit(brief_step_id(RUN, BRIEF_STEP_RULES), 128, 0u), EVTEST_OK);
+    CHECK(test, failed_with(RUN, BRIEF_STEP_RULES, RUN_BRIEF_WHY_RULES));
+    CHECK_EQ_I64(test, brief_bench_want(OTHER, BRIEF_BENCH_ISSUE), EVTEST_OK);
+    CHECK(test, card_and_head(OTHER, brief_issue_42, brief_issue_42_len));
+    CHECK_EQ_I64(test, brief_bench_exit(brief_step_id(OTHER, BRIEF_STEP_RULES), 1, 0u), EVTEST_OK);
+    CHECK(test, failed_with(OTHER, BRIEF_STEP_RULES, RUN_BRIEF_WHY_EXIT));
+}
+
+static void t_an_empty_file_of_the_checks_fails_the_compose(ctest_t *test) {
+    static const char empty[] = "# Rules\ntree 4b825dc642cb6eb9a060e54bf8d69288fbee4904\n\n\n";
+    static const char both[] = "# Rules\ntree 4b825dc642cb6eb9a060e54bf8d69288fbee4904\n\n# Checks\n";
+    CHECK(test, brief_bench_open());
+    CHECK_EQ_I64(test, brief_bench_want(RUN, BRIEF_BENCH_ISSUE), EVTEST_OK);
+    CHECK(test, card_and_head(RUN, brief_issue_42, brief_issue_42_len) && rules_of(RUN, empty, sizeof empty - 1u));
+    CHECK(test, failed_with(RUN, BRIEF_STEP_STORE, RUN_BRIEF_WHY_RULES));
+    CHECK_EQ_I64(test, brief_bench_want(OTHER, BRIEF_BENCH_ISSUE), EVTEST_OK);
+    CHECK(test, card_and_head(OTHER, brief_issue_42, brief_issue_42_len) && rules_of(OTHER, both, sizeof both - 1u));
+    CHECK_EQ_U64(test, brief_bench_kinds(RUN_IO_BLOB_PART), 1u);
+}
+
 static void t_a_failed_store_ends_the_brief(ctest_t *test) {
     CHECK(test, brief_bench_open());
     CHECK_EQ_I64(test, brief_bench_want(RUN, BRIEF_BENCH_ISSUE), EVTEST_OK);
@@ -188,12 +212,14 @@ static void t_the_failures_of_an_old_log_keep_their_meaning(ctest_t *test) {
 }
 
 CTEST_SUITE("run_brief_fail",
+            {"a_commit_without_the_files_of_the_project_says_so", t_a_commit_without_the_files_of_the_project_says_so},
             {"the_failures_of_an_old_log_keep_their_meaning", t_the_failures_of_an_old_log_keep_their_meaning},
             {"bad_and_duplicate_wants_are_refused", t_bad_and_duplicate_wants_are_refused},
             {"a_failed_step_ends_the_brief", t_a_failed_step_ends_the_brief},
             {"missing_output_fails_the_step", t_missing_output_fails_the_step},
             {"a_bad_card_fails_the_compose", t_a_bad_card_fails_the_compose},
             {"long_rules_fail_the_compose", t_long_rules_fail_the_compose},
+            {"an_empty_file_of_the_checks_fails_the_compose", t_an_empty_file_of_the_checks_fails_the_compose},
             {"a_failed_store_ends_the_brief", t_a_failed_store_ends_the_brief},
             {"a_restart_fails_the_working_brief", t_a_restart_fails_the_working_brief},
             {"outsiders_and_pulls_fail_at_store", t_outsiders_and_pulls_fail_at_store})

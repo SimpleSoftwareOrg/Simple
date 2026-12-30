@@ -144,8 +144,9 @@ static const screendoc_press kit_presses[] = {
     {.name = "desk.tell", .takes = kit_takes_words, .take_count = 2},
     {.name = "desk.withdraw", .takes = kit_takes_withdraw, .word = "Withdraw", .shown = "content_hash", .take_count = 2},
 };
-const screendoc_rules screendoc_kit_rules = {
-    .reads = kit_reads, .closed = kit_closed, .presses = kit_presses, .read_count = 6, .closed_count = 3, .press_count = 6};
+static const char *const kit_links[] = {"staff", "keys"};
+const screendoc_rules screendoc_kit_rules = {.reads = kit_reads, .closed = kit_closed, .presses = kit_presses, .links = kit_links, .read_count = 6,
+                                             .closed_count = 3, .press_count = 6, .link_count = 2, .moves = true};
 
 static char kit_texts[KIT_TEXTS][KIT_TEXT_BYTES];
 static uint32_t kit_turn;
@@ -157,7 +158,7 @@ static screendoc kit_doc;
 static core_buf_t screendoc_kit_text(void) {
     core_buf_t text = {0};
     kit_turn = (kit_turn + 1) % KIT_TEXTS;
-    core_buf_init(&text, kit_texts[kit_turn], KIT_TEXT_BYTES);
+    CORE_BUF_START(&text, kit_texts[kit_turn]);
     return text;
 }
 
@@ -197,6 +198,50 @@ const char *screendoc_kit_repeated(const char *unit, uint32_t count) {
     return core_buf_overflow(&text) ? "too long" : core_buf_cstr(&text);
 }
 
+const char *screendoc_kit_sum(void) {
+    enum { DOUBLED = 4 };
+    const char *sum = "juiAdd(a:1,b:2)";
+    for (uint32_t turn = 0; turn < DOUBLED; turn++) {
+        sum = screendoc_kit_joined(screendoc_kit_joined("juiAdd(a:", sum, ",b:"), sum, ")");
+    }
+    return screendoc_kit_joined("${formatNumber(value:", sum, ")}");
+}
+
+const char *screendoc_kit_heavy(uint32_t texts) {
+    const char *part = "{\"@call\":\"formatString\",\"args\":{\"value\":\"";
+    const char *text = screendoc_kit_joined(",{\"id\":\"t#\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":", part, screendoc_kit_sum());
+    const char *each = screendoc_kit_repeated(screendoc_kit_joined(text, "\"}}}", ""), texts);
+    const char *head = screendoc_kit_joined("{\"id\":\"root\",\"component\":\"Column\",\"children\":[", screendoc_kit_repeated("\"t#\",", texts), "\"end\"]}");
+    return screendoc_kit_small("", screendoc_kit_joined(head, each, ",{\"id\":\"end\",\"component\":\"Divider\"}"));
+}
+
+static void kit_letter(core_buf_t *text, char letter) {
+    if (letter == '\'') core_buf_put_char(text, '"');
+    else core_buf_put_char(text, letter);
+}
+
+static void kit_quoted(core_buf_t *text, const char *said) {
+    for (const char *letter = said; *letter != '\0'; letter++) kit_letter(text, *letter);
+}
+
+static void kit_shape(core_buf_t *text, const screendoc_kit_shape *shape) {
+    for (const char *letter = shape->pattern; *letter != '\0'; letter++) {
+        if (*letter == '^') kit_quoted(text, shape->name);
+        else if (*letter == '<') kit_quoted(text, shape->first);
+        else if (*letter == '>') kit_quoted(text, shape->second);
+        else kit_letter(text, *letter);
+    }
+}
+
+const char *screendoc_kit_shaped(const screendoc_kit_shape *shapes, size_t count) {
+    core_buf_t text = screendoc_kit_text();
+    for (size_t index = 0; index < count; index++) {
+        if (index > 0) core_buf_put_char(&text, ',');
+        kit_shape(&text, &shapes[index]);
+    }
+    return core_buf_overflow(&text) ? "too long" : core_buf_cstr(&text);
+}
+
 const char *screendoc_kit_small(const char *sources, const char *parts) {
     const char *head = screendoc_kit_joined(
         "{\"surfaceId\":\"today\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadata\":"
@@ -206,13 +251,24 @@ const char *screendoc_kit_small(const char *sources, const char *parts) {
 }
 
 const char *screendoc_kit_reasons(const char *document, const char *screen) {
+    return screendoc_kit_judged(&screendoc_kit_rules, document, screen);
+}
+
+static const char kit_too_long[] = "the reasons do not fit";
+static const char kit_differ[] = "the answer and the reasons differ";
+
+bool screendoc_kit_broke(const char *said) {
+    return strcmp(said, kit_too_long) == 0 || strcmp(said, kit_differ) == 0;
+}
+
+const char *screendoc_kit_judged(const screendoc_rules *rules, const char *document, const char *screen) {
     core_arena_t arena;
     core_buf_t reasons;
-    screendoc_input input = {.text = core_str_from_cstr(document), .screen = core_str_from_cstr(screen), .rules = &screendoc_kit_rules, .arena = &arena};
+    screendoc_input input = {.text = core_str_from_cstr(document), .screen = core_str_from_cstr(screen), .rules = rules, .arena = &arena};
     if (!core_arena_init(&arena, kit_arena, sizeof kit_arena) || !core_buf_init(&reasons, kit_reasons, sizeof kit_reasons)) return "no room";
     bool sound = screendoc_check(&kit_doc, &input, &reasons);
-    if (core_buf_overflow(&reasons)) return "the reasons do not fit";
-    return sound == (core_buf_len(&reasons) == 0) ? core_buf_cstr(&reasons) : "the answer and the reasons differ";
+    if (core_buf_overflow(&reasons)) return kit_too_long;
+    return sound == (core_buf_len(&reasons) == 0) ? core_buf_cstr(&reasons) : kit_differ;
 }
 
 screendoc *screendoc_kit_read(void) {

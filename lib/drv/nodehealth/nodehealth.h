@@ -34,8 +34,8 @@ typedef struct nodehealth {
     uint32_t watched;
 } nodehealth;
 
-bool nodehealth_init(nodehealth *health, uint32_t watched, uint64_t starts, uint64_t now_ms);
+__attribute__((warn_unused_result)) bool nodehealth_init(nodehealth *health, uint32_t watched, uint64_t starts, uint64_t now_ms);
 void nodehealth_heard(nodehealth *health, const nodehealth_sign *sign, uint64_t now_ms);
-uint32_t nodehealth_turn(nodehealth *health, uint64_t now_ms, nodework_node_changed *changes, uint32_t capacity);
+__attribute__((warn_unused_result)) uint32_t nodehealth_turn(nodehealth *health, uint64_t now_ms, nodework_node_changed *changes, uint32_t capacity);
 
 #endif

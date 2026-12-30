@@ -42,6 +42,7 @@ typedef struct host_room {
 https fx_driver;
 blobs https_fx_store;
 secrets fx_secrets;
+keystore *https_fx_keystore;
 evhost https_fx_host;
 simclock_t https_fx_clock;
 simfs_t https_fx_event_fs;
@@ -134,6 +135,7 @@ https_config https_fx_config(void) {
     config.transport = https_fx_transport();
     config.sink.say = https_fx_say;
     config.secrets = &fx_secrets;
+    config.keystore = https_fx_keystore;
     config.blobs = &https_fx_store;
     config.mono = simclock_port(&https_fx_clock);
     config.wall = simclock_wall_port(&https_fx_clock);
@@ -146,8 +148,8 @@ drv https_fx_port(void) {
     return https_driver(&fx_driver);
 }
 
-static bool outlet_deliver(void *context, const evhost_delivery *delivery) {
-    (void)context;
+static bool outlet_deliver(const evhost_outlet *outlet, const evhost_delivery *delivery) {
+    (void)outlet;
     (void)delivery;
     return true;
 }
@@ -182,7 +184,8 @@ static bool open_all(void) {
     blobs_config store = {.host = &https_fx_host, .files = simfs_port(&https_fx_blob_fs), .kinds = blob_kinds,
                           .windows = &windows, .kind_count = 2};
     https_config config = https_fx_config();
-    evhost_config hosting = host_config();
+    static evhost_config hosting;
+    hosting = host_config();
     if (!blobs_init(&https_fx_store, &store) || !https_init(&fx_driver, &config)) return false;
     evhost_set_blobs(&https_fx_host, blobs_window, &https_fx_store);
     return evhost_open(&https_fx_host, &hosting, NULL) == EVHOST_OK && https_fx_run();
@@ -255,7 +258,7 @@ static uint64_t word_at(const unsigned char *bytes) {
 }
 
 static uint32_t slot_of(uint64_t word) {
-    return (uint32_t)((word * 0x9E3779B97F4A7C15u) >> (64 - RUN_TABLE_BITS));
+    return (word * 0x9E3779B97F4A7C15u) >> (64 - RUN_TABLE_BITS);
 }
 
 static void runs_build(core_str_t secret) {

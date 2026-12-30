@@ -1,0 +1,34 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "alarmline",
+    srcs = [
+        "src/alarmline_cause.c",
+        "src/alarmline_look.c",
+        "src/alarmline_read.c",
+        "src/alarmline_rules.c",
+        "src/alarmline_write.c",
+    ],
+    headers = ["alarmline.h", "src/alarmline_rules.h"],
+    deps = [
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/fmt/sha256:sha256",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "alarmline_line_test", srcs = ["tests/alarmline_line_test.c"], deps = [":alarmline"])
+
+c_test(name = "alarmline_look_test", srcs = ["tests/alarmline_look_test.c"], deps = [":alarmline"])
+
+c_test(
+    name = "alarmline_random_test",
+    srcs = ["tests/alarmline_random_test.c"],
+    deps = [
+        ":alarmline",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_fuzz(name = "alarmline_fuzz", srcs = ["tests/alarmline_fuzz.c"], deps = [":alarmline"])

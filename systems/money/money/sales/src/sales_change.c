@@ -42,7 +42,8 @@ static money_sales_hour *bucket_of(sales_change *change, uint32_t lane, uint32_t
         if (change->bucket[index].lane == lane && change->bucket[index].hour == hour) return &change->bucket[index].value;
     }
     if (change->buckets >= SALES_CHANGED_HOURS) return NULL;
-    bucket = &change->bucket[change->buckets++];
+    bucket = &change->bucket[change->buckets];
+    change->buckets++;
     bucket->lane = lane;
     bucket->hour = hour;
     bucket->value = base_hour(change, lane, hour);
@@ -54,16 +55,16 @@ static uint32_t hour_of(const money_sales_shared_kept *kept) {
     int64_t hour;
     if (kept->complete_utc <= start) return 0;
     hour = (kept->complete_utc - start) / SECONDS_PER_HOUR;
-    return hour > LAST_HOUR ? LAST_HOUR : (uint32_t)hour;
+    return hour > LAST_HOUR ? LAST_HOUR : (hour & UINT32_MAX);
 }
 
 static void tally_hour(money_sales_hour *hour, const money_sales_shared_kept *kept, int64_t direction) {
     bool refund = kept->kind == MONEY_RECEIPT_REFUND;
     int64_t income = (int64_t)kept->cash_cents + kept->card_cents + kept->other_cents - kept->tip_cents;
-    int64_t delta = (refund ? -direction : direction) * income;
+    uint32_t delta = ((refund ? -direction : direction) * income) & UINT32_MAX;
     if (!refund && direction > 0 && hour->receipts < UINT16_MAX) hour->receipts++;
     if (!refund && direction < 0 && hour->receipts > 0) hour->receipts--;
-    hour->cents = (int32_t)((uint32_t)hour->cents + (uint32_t)delta);
+    hour->cents = (int32_t)((uint32_t)hour->cents + delta);
 }
 
 static void tally(sales_change *change, const money_sales_shared_kept *kept, int64_t direction) {
@@ -87,6 +88,11 @@ void sales_change_add(sales_change *change, const money_sales_receipt *receipt) 
     change->source = MONEY_SOURCE_RECEIPTS;
     change->final = final_of(change->source, change->night, change->mark);
     tally(change, &kept, 1);
+}
+
+void sales_change_totals(sales_change *change) {
+    change->source = MONEY_SOURCE_TOTALS;
+    change->final = final_of(change->source, change->night, change->mark);
 }
 
 void sales_change_mark(sales_change *change, int64_t mark) {

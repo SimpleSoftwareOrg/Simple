@@ -4,7 +4,9 @@
 
 #include "systems/posting/channels/chan_sync/src/chan_sync_glue.h"
 
-static void fill_done_input(const chan_sync_channel *chan, const chan_sync_item *item, const outcall_done *event,
+enum { SERVER_FAULTS_FROM = 500 };
+
+static void fill_done_input(const chan_sync_item *item, const outcall_done *event,
                             posting_media_done_input *input) {
     channels_done_arg arg;
     memcpy(&arg, event->done_arg, sizeof arg);
@@ -19,19 +21,30 @@ static void fill_done_input(const chan_sync_channel *chan, const chan_sync_item 
     input->flags = arg.flags;
     input->check_verdict = arg.check_verdict;
     input->remote_id_bytes = arg.remote_id_bytes;
-    input->two_step = (chan->flags & EDITORIAL_CHAN_TWO_STEP) != 0 ? 1 : 0;
+    input->two_step = event->service == CHANNELS_SERVICE_PHOTO_NET ? 1 : 0;
     input->retry_count = item->retry_count;
     memcpy(input->remote_id, arg.remote_id, POSTING_MEDIA_REMOTE_ID_MAX);
 }
 
 _Static_assert(sizeof(chan_sync_parsed_done) == sizeof(posting_media_done_output), "done output layout matches");
 
-void chan_sync_classify_done(const chan_sync_channel *chan, const chan_sync_item *item, const outcall_done *event,
+void chan_sync_classify_done(const chan_sync_item *item, const outcall_done *event,
                              chan_sync_parsed_done *parsed) {
     posting_media_done_input input;
     posting_media_done_output output;
-    if (chan == NULL || item == NULL || event == NULL || parsed == NULL) return;
-    fill_done_input(chan, item, event, &input);
+    if (item == NULL || event == NULL || parsed == NULL) return;
+    fill_done_input(item, event, &input);
     posting_media_done_classify(&input, &output);
     memcpy(parsed, &output, sizeof *parsed);
+}
+
+static bool may_go_elsewhere(const chan_sync_item *item, const outcall_done *event, const chan_sync_parsed_done *parsed) {
+    if (item->operation == CHANNELS_OP_EDIT || item->operation == CHANNELS_OP_DELETE) return false;
+    return parsed->result == CHANNELS_RESULT_AUTH_REFUSED && event->http_status < SERVER_FAULTS_FROM;
+}
+
+bool chan_sync_answer_is_of_before(const chan_sync_channel *chan, const chan_sync_item *item, const outcall_done *event,
+                                   const chan_sync_parsed_done *parsed) {
+    if (chan->service == CHANNELS_SERVICE_NONE || chan->service == (event->service & UINT8_MAX)) return false;
+    return may_go_elsewhere(item, event, parsed) || parsed->result == CHANNELS_RESULT_CONTAINER_READY;
 }

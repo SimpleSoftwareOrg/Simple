@@ -22,27 +22,27 @@ typedef struct model_state {
     uint32_t reserved;
 } model_state;
 
-bool view_card_model_valid_read(const bank_answered_card *answered);
-core_str_t model_read(const model_state *state, const bank_answered_card *answered);
+__attribute__((warn_unused_result)) bool view_card_model_valid_read(const bank_answered_card *answered);
+__attribute__((warn_unused_result)) core_str_t model_read(const model_state *state, const bank_answered_card *answered);
 
 void view_card_model_reset(void);
 void view_card_model_put(const char *literal);
 void model_u64(uint64_t value);
 void model_two(uint64_t value);
 void view_card_model_put_bytes(const void *bytes, size_t length);
-size_t model_length(void);
+__attribute__((warn_unused_result)) size_t model_length(void);
 void model_truncate(size_t length);
-const char *view_card_model_chars(void);
+__attribute__((warn_unused_result)) const char *view_card_model_chars(void);
 void view_card_model_cents(int64_t cents);
 void view_card_model_eur(int64_t cents);
 void model_date(int64_t day);
 void model_time(int64_t utc);
 void model_weekday(int32_t night, bool full);
 void model_uuid(const uint8_t bytes[BANK_ID_BYTES]);
-int64_t view_card_model_add(int64_t first, int64_t second);
-int64_t view_card_model_subtract(int64_t first, int64_t second);
-int64_t view_card_model_negate(int64_t value);
-size_t model_limit(size_t start);
+__attribute__((warn_unused_result)) int64_t view_card_model_add(int64_t first, int64_t second);
+__attribute__((warn_unused_result)) int64_t view_card_model_subtract(int64_t first, int64_t second);
+__attribute__((warn_unused_result)) int64_t view_card_model_negate(int64_t value);
+__attribute__((warn_unused_result)) size_t model_limit(size_t start);
 void model_count(uint64_t count, const char *one, const char *many);
 
 void model_card_income(const model_state *state, const bank_answered_card *answered);

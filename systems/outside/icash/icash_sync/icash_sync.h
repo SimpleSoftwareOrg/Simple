@@ -13,11 +13,11 @@ typedef struct icash_sync_state {
     icash_sync_sync sync;
 } icash_sync_state;
 
-_Static_assert(sizeof(icash_sync_state) == 21408, "the module state is the selector");
+_Static_assert(sizeof(icash_sync_state) == 21416, "the module state is the selector");
 
 extern const ev_module icash_sync_module;
 
-clockwake_need icash_sync_need_view(const ev_view *view, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need icash_sync_need_view(const ev_view *view, int64_t time_us);
 
 extern const clockwake_probe icash_sync_clock_probe;
 

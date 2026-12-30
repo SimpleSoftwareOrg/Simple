@@ -1,0 +1,12 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "noticeladder",
+    srcs = ["src/noticeladder.c"],
+    headers = ["noticeladder.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "noticeladder_test", srcs = ["tests/noticeladder_test.c"], deps = [":noticeladder"])
+
+c_fuzz(name = "noticeladder_fuzz", srcs = ["tests/noticeladder_fuzz.c"], deps = [":noticeladder"])

@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/rows/rows.h"
@@ -20,6 +21,11 @@ typedef struct view_shifts_subject {
     view_shifts_scratch *scratch;
     core_str_t text;
     int64_t now_utc;
+    bool tells_running;
+    bool names_lost;
+    uint8_t reserved[6];
+    int32_t lost_from;
+    int32_t lost_to;
 } view_shifts_subject;
 
 typedef struct view_shifts_plan {
@@ -47,6 +53,14 @@ typedef struct view_shifts_span {
     uint8_t reserved;
 } view_shifts_span;
 
+typedef struct view_shifts_nights {
+    uint32_t person;
+    int32_t from_night;
+    int32_t to_night;
+    uint8_t earlier;
+    uint8_t reserved[3];
+} view_shifts_nights;
+
 typedef struct view_shifts_range {
     size_t offset;
     size_t total;
@@ -54,15 +68,21 @@ typedef struct view_shifts_range {
 
 typedef bool (*view_shifts_item_fn)(const view_shifts_subject *subject, rows *builder, size_t index);
 
-unsigned char *view_shifts_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
-const shifts_roster *view_shifts_read_roster(const ev_view *view);
-const venue_calendar_calendar *view_shifts_read_calendar(const ev_view *view);
-const venue_people_people *view_shifts_read_people(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *view_shifts_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const shifts_roster *view_shifts_read_roster(const ev_view *view);
+__attribute__((warn_unused_result)) const venue_calendar_calendar *view_shifts_read_calendar(const ev_view *view);
+__attribute__((warn_unused_result)) const venue_people_people *view_shifts_read_people(const ev_view *view);
+
+__attribute__((warn_unused_result)) core_str_t view_shifts_padded(const char *field, size_t capacity);
+void view_shifts_put_name(core_buf_t *out, const char *field, size_t capacity);
+__attribute__((warn_unused_result)) bool view_shifts_runs_since_before(const view_shifts_subject *subject, const shifts_person_shift *item);
+__attribute__((warn_unused_result)) bool view_shifts_lost_night(const view_shifts_subject *subject, const shifts_event *event);
+void view_shifts_facts(rows *builder, const view_shifts_subject *subject, const shifts_person_shift *item, const shifts_person_shift *other);
 
 void view_shifts_on_answered(const ev_view *view, const ev_head *head, const staff_answered_shifts *event, ev_out *out);
-view_shifts_plan view_shifts_plan_for(const view_shifts_subject *subject, uint32_t tail_bytes);
-int64_t view_shifts_seconds_of(int64_t time_us);
-shifts_reader view_shifts_reader(const view_shifts_subject *subject);
+__attribute__((warn_unused_result)) view_shifts_plan view_shifts_plan_for(const view_shifts_subject *subject, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) int64_t view_shifts_seconds_of(int64_t time_us);
+__attribute__((warn_unused_result)) shifts_reader view_shifts_reader(const view_shifts_subject *subject);
 
 void view_shifts_fill_bad_arguments(rows *builder, const void *subject);
 void view_shifts_fill_broken(rows *builder, const void *subject);
@@ -92,21 +112,24 @@ void view_shifts_put_series(rows *builder, const view_shifts_subject *subject, c
 void view_shifts_put_night(rows *builder, const shifts_event *event);
 void view_shifts_put_reason(rows *builder, const view_shifts_subject *subject, const view_shifts_refusal *refusal);
 void view_shifts_put_note_line(rows *builder, const view_shifts_subject *subject);
-bool view_shifts_zero_id(const uint8_t identity[STAFF_ID_BYTES]);
+__attribute__((warn_unused_result)) bool view_shifts_zero_id(const uint8_t identity[STAFF_ID_BYTES]);
 
 void view_shifts_put_block(rows *builder, const view_shifts_subject *subject, const shifts_event *event);
 void view_shifts_put_person_line(rows *builder, const view_shifts_subject *subject, const shifts_person_shift *item);
 void view_shifts_put_defaults(rows *builder, const view_shifts_subject *subject, const shifts_series *defaults);
 void view_shifts_put_position(rows *builder, const shifts_position *position);
 void view_shifts_put_warning(rows *builder, const view_shifts_subject *subject);
-size_t view_shifts_view_of(const view_shifts_subject *subject, const shifts_event *event);
-size_t view_shifts_items(const view_shifts_subject *subject, rows *builder, const view_shifts_range *range,
-                         view_shifts_item_fn item);
+__attribute__((warn_unused_result)) size_t view_shifts_view_of(const view_shifts_subject *subject, const shifts_event *event);
+__attribute__((warn_unused_result)) size_t view_shifts_items(const view_shifts_subject *subject, rows *builder, const view_shifts_range *range,
+                                                             view_shifts_item_fn item);
 void view_shifts_put_more(rows *builder, size_t left, const char *what, size_t next_offset);
-bool view_shifts_fits(const rows *builder);
-shifts_event view_shifts_event_named(const view_shifts_subject *subject, const uint8_t identity[STAFF_ID_BYTES]);
+__attribute__((warn_unused_result)) bool view_shifts_fits(const rows *builder);
+__attribute__((warn_unused_result)) shifts_event view_shifts_event_named(const view_shifts_subject *subject, const uint8_t identity[STAFF_ID_BYTES]);
 
-size_t view_shifts_collect_upcoming(const view_shifts_subject *subject, uint32_t person);
+__attribute__((warn_unused_result)) size_t view_shifts_collect_upcoming(const view_shifts_subject *subject, uint32_t person);
+__attribute__((warn_unused_result)) size_t view_shifts_walk(const view_shifts_subject *subject, const shifts_query *query, shifts_person_shift *out);
+__attribute__((warn_unused_result)) int32_t view_shifts_night_of(const shifts_event *event);
+__attribute__((warn_unused_result)) size_t view_shifts_collect_days(const view_shifts_subject *subject, const view_shifts_nights *nights);
 void view_shifts_put_person_list(rows *builder, const view_shifts_subject *subject, const view_shifts_span *span);
 void view_shifts_put_overlaps(rows *builder, const view_shifts_subject *subject, const shifts_event *event,
                               shifts_place place);

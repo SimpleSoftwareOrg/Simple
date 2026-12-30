@@ -63,31 +63,30 @@ typedef struct desk_ask_report_parsed {
     uint8_t reserved[2];
 } desk_ask_report_parsed;
 
-bool desk_ask_all_zero(const void *bytes, size_t len);
-bool desk_ask_parse_hex(core_str_t text, uint8_t *out, size_t out_bytes, bool allow_zero);
-void desk_ask_format_hex(const uint8_t *bytes, size_t len, char *out);
-bool desk_ask_narrow_u8(uint64_t value, uint8_t *out);
-bool desk_ask_narrow_u16(size_t value, uint16_t *out);
-bool desk_ask_narrow_u32(size_t value, uint32_t *out);
-bool desk_ask_url_valid(const char *url, uint16_t url_bytes);
-int64_t desk_ask_now_utc(const ev_head *head);
-uint32_t desk_ask_effective_lease_minutes(const desk_ask_state *state);
-uint64_t desk_ask_next_lease_seq(const desk_ask_state *state, const desk_jobs_state *jobs);
-bool desk_ask_calc_lease_end(int64_t now_utc, uint32_t minutes, int64_t *out_end);
-uint32_t desk_ask_find_lease_by_job(const desk_ask_state *state, const uint8_t job_id[ASSIST_ID_BYTES]);
-uint32_t desk_ask_find_lease_by_worker(const desk_ask_state *state, uint32_t worker_id);
-uint32_t desk_ask_find_history_by_job(const desk_ask_state *state, const uint8_t job_id[ASSIST_ID_BYTES]);
-uint32_t desk_ask_find_open_job(const desk_jobs_state *jobs, const uint8_t job_id[ASSIST_ID_BYTES]);
-bool desk_ask_job_active_for(const desk_ask_run *run, const uint8_t job_id[ASSIST_ID_BYTES], desk_job_summary *out_job);
-clockwake_need desk_ask_lease_need(const desk_ask_state *state, int64_t now_utc, const uint8_t *skip_job);
+__attribute__((warn_unused_result)) bool desk_ask_all_zero(const void *bytes, size_t len);
+__attribute__((warn_unused_result)) bool desk_ask_parse_hex(core_str_t text, uint8_t *out, size_t out_bytes, bool allow_zero);
+__attribute__((warn_unused_result)) bool desk_ask_narrow_u8(uint64_t value, uint8_t *out);
+__attribute__((warn_unused_result)) bool desk_ask_narrow_u16(size_t value, uint16_t *out);
+__attribute__((warn_unused_result)) bool desk_ask_narrow_u32(size_t value, uint32_t *out);
+__attribute__((warn_unused_result)) bool desk_ask_url_valid(const char *url, uint16_t url_bytes);
+__attribute__((warn_unused_result)) int64_t desk_ask_now_utc(const ev_head *head);
+__attribute__((warn_unused_result)) uint32_t desk_ask_effective_lease_minutes(const desk_ask_state *state);
+__attribute__((warn_unused_result)) uint64_t desk_ask_next_lease_seq(const desk_ask_state *state, const desk_jobs_state *jobs);
+__attribute__((warn_unused_result)) bool desk_ask_calc_lease_end(int64_t now_utc, uint32_t minutes, int64_t *out_end);
+__attribute__((warn_unused_result)) uint32_t desk_ask_find_lease_by_job(const desk_ask_state *state, const uint8_t job_id[ASSIST_ID_BYTES]);
+__attribute__((warn_unused_result)) uint32_t desk_ask_find_lease_by_worker(const desk_ask_state *state, uint32_t worker_id);
+__attribute__((warn_unused_result)) uint32_t desk_ask_find_history_by_job(const desk_ask_state *state, const uint8_t job_id[ASSIST_ID_BYTES]);
+__attribute__((warn_unused_result)) uint32_t desk_ask_find_open_job(const desk_jobs_state *jobs, const uint8_t job_id[ASSIST_ID_BYTES]);
+__attribute__((warn_unused_result)) bool desk_ask_job_active_for(const desk_ask_run *run, const uint8_t job_id[ASSIST_ID_BYTES], desk_job_summary *out_job);
+__attribute__((warn_unused_result)) clockwake_need desk_ask_lease_need(const desk_ask_state *state, int64_t now_utc, const uint8_t *skip_job);
 
 void desk_ask_reply_text(const desk_ask_run *run, core_str_t text, uint8_t is_error, const desk_ask_audit_spec *audit);
 void desk_ask_refuse(const desk_ask_run *run, const uint8_t *job_id, const char *word, const desk_ask_audit_spec *audit);
 void desk_ask_reply_broken(const call_request *call, ev_out *out, uint8_t action);
-bool desk_ask_build_none_json(char *buf, size_t cap, core_str_t *out);
-bool desk_ask_build_ok_json(char *buf, size_t cap, core_str_t *out);
-bool desk_ask_build_renew_json(char *buf, size_t cap, int64_t lease_end_utc, core_str_t *out);
-bool desk_ask_build_job_json(char *buf, size_t cap, const desk_ask_job_json *spec, core_str_t *out);
+__attribute__((warn_unused_result)) bool desk_ask_build_none_json(char *buf, size_t cap, core_str_t *out);
+__attribute__((warn_unused_result)) bool desk_ask_build_ok_json(char *buf, size_t cap, core_str_t *out);
+__attribute__((warn_unused_result)) bool desk_ask_build_renew_json(char *buf, size_t cap, int64_t lease_end_utc, core_str_t *out);
+__attribute__((warn_unused_result)) bool desk_ask_build_job_json(char *buf, size_t cap, const desk_ask_job_json *spec, core_str_t *out);
 void desk_ask_emit_expired_for(ev_out *out, const desk_job_summary *job, const desk_ask_lease *lease, int64_t now_utc);
 void desk_ask_wake_for_lease(const desk_ask_run *run, int64_t lease_end_utc);
 
@@ -96,9 +95,9 @@ void desk_ask_do_report(const desk_ask_run *run);
 void desk_ask_do_renew(const desk_ask_run *run);
 void desk_ask_do_blob(const desk_ask_run *run);
 void desk_ask_format_untypeable(uint32_t count, char *buf, size_t cap);
-const char *desk_ask_send_refusal(const desk_ask_run *run, const desk_job_summary *job);
-const char *desk_ask_content_refusal(const desk_ask_run *run, const desk_job_summary *job,
-                                     desk_ask_job_json *spec);
+__attribute__((warn_unused_result)) const char *desk_ask_send_refusal(const desk_ask_run *run, const desk_job_summary *job);
+__attribute__((warn_unused_result)) const char *desk_ask_content_refusal(const desk_ask_run *run, const desk_job_summary *job,
+                                                                         desk_ask_job_json *spec);
 
 void desk_ask_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
 void desk_ask_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
@@ -118,15 +117,15 @@ void desk_ask_state_on_desk_blob_audited(void *raw_state, const ev_head *head,
 void desk_ask_state_on_clock_tick(void *raw_state, const ev_head *head, const clock_tick *event);
 void desk_ask_state_on_clock_wake(void *raw_state, const ev_head *head, const clock_wake *event);
 
-const desk_ask_state *desk_ask_read_state(const ev_view *view);
-const desk_jobs_state *desk_ask_read_jobs(const ev_view *view);
-const posting_content_state *desk_ask_read_content(const ev_view *view);
-bool desk_ask_emit_job_claimed(ev_out *out, const assist_job_claimed *event);
-bool desk_ask_emit_lease_renewed(ev_out *out, const assist_lease_renewed *event);
-bool desk_ask_emit_lease_expired(ev_out *out, const assist_lease_expired *event);
-unsigned char *desk_ask_emit_job_reported(ev_out *out, const assist_job_reported *event, uint32_t tail_bytes);
-bool desk_ask_emit_desk_audited(ev_out *out, const assist_desk_audited *event);
-bool desk_ask_emit_desk_blob_audited(ev_out *out, const assist_desk_blob_audited *event);
-unsigned char *desk_ask_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const desk_ask_state *desk_ask_read_state(const ev_view *view);
+__attribute__((warn_unused_result)) const desk_jobs_state *desk_ask_read_jobs(const ev_view *view);
+__attribute__((warn_unused_result)) const posting_content_state *desk_ask_read_content(const ev_view *view);
+__attribute__((warn_unused_result)) bool desk_ask_emit_job_claimed(ev_out *out, const assist_job_claimed *event);
+__attribute__((warn_unused_result)) bool desk_ask_emit_lease_renewed(ev_out *out, const assist_lease_renewed *event);
+void desk_ask_emit_lease_expired(ev_out *out, const assist_lease_expired *event);
+__attribute__((warn_unused_result)) unsigned char *desk_ask_emit_job_reported(ev_out *out, const assist_job_reported *event, uint32_t tail_bytes);
+void desk_ask_emit_desk_audited(ev_out *out, const assist_desk_audited *event);
+void desk_ask_emit_desk_blob_audited(ev_out *out, const assist_desk_blob_audited *event);
+__attribute__((warn_unused_result)) unsigned char *desk_ask_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
 #endif

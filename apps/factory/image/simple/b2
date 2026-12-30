@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+usage="usage: b2 build|run|test|targets|uquery|cquery|clean|kill|... [WORD...], in the root of Simple"
+command="${1:?$usage}"
+shift
+[ -x gate/tools/buck2 ] || { echo "$usage" >&2; exit 2; }
+export GIT_DIR=/nonexistent-for-buck2-identity
+case "$command" in
+  build | run | test) exec gate/tools/buck2 "$command" --config-file .github/ci/local.buckconfig -j 8 "$@" ;;
+  targets | uquery | cquery | aquery | audit) exec gate/tools/buck2 "$command" --config-file .github/ci/local.buckconfig "$@" ;;
+  *) exec gate/tools/buck2 "$command" "$@" ;;
+esac

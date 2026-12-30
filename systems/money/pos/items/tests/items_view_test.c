@@ -66,6 +66,81 @@ static void t_a_failed_update_is_not_overlaid_but_a_failed_add_is(ctest_t *test)
     CHECK(test, items_bench_is(view.reason, "Name too long"));
 }
 
+static int32_t till_price(uint32_t key) {
+    int32_t cents = -5;
+    return items_till_price(items_bench_menu(), key, &cents) ? cents : -1;
+}
+
+static void check_till_refusals(ctest_t *test) {
+    int32_t cents = 9;
+    items_view till;
+    CHECK(test, !items_till_price(NULL, 1, &cents));
+    CHECK_EQ_I64(test, cents, 0);
+    CHECK(test, !items_till_price(items_bench_menu(), 1, NULL));
+    CHECK(test, !items_till_item(NULL, 1, &till));
+    CHECK(test, !items_till_item(items_bench_menu(), 1, NULL));
+    CHECK(test, !items_till_item(items_bench_menu(), 0, &till));
+    CHECK(test, !items_till_item(items_bench_menu(), 99, &till));
+}
+
+static void t_the_price_of_the_till_is_not_the_one_that_waits(ctest_t *test) {
+    pos_change_set dearer = bench_change_fact(1, 1, POS_CHANGE_UPDATE, POS_FIELD_PRICE);
+    items_view till;
+    dearer.price_cents = 900;
+    CHECK(test, items_bench_open_menu());
+    CHECK(test, bench_change_set_fact(&dearer));
+    CHECK_EQ_I64(test, items_bench_view(1).price_cents, 900);
+    CHECK_EQ_I64(test, till_price(1), 650);
+    CHECK(test, items_till_item(items_bench_menu(), 1, &till));
+    CHECK_EQ_I64(test, till.price_cents, 650);
+    CHECK(test, items_bench_is(till.name, "Gin tonic"));
+    check_till_refusals(test);
+}
+
+static void t_the_till_item_keeps_old_name_and_group_while_a_change_waits(ctest_t *test) {
+    items_view till;
+    CHECK(test, items_bench_open_menu());
+    CHECK(test, bench_change_set(1, 1, POS_CHANGE_UPDATE, POS_FIELD_NAME | POS_FIELD_GROUP));
+    CHECK(test, bench_change_named(1, "Джин"));
+    CHECK(test, items_till_item(items_bench_menu(), 1, &till));
+    CHECK(test, items_bench_is(till.name, "Gin tonic"));
+    CHECK_EQ_U64(test, till.n_groups, 1);
+    CHECK_EQ_U64(test, till.groups[0], BENCH_COCKTAILS);
+    CHECK_EQ_U64(test, till.change, 0);
+    CHECK_EQ_U64(test, till.reason.len, 0);
+}
+
+static void check_absent_from_till(ctest_t *test, uint32_t key) {
+    items_view till;
+    CHECK_EQ_I64(test, till_price(key), -1);
+    CHECK(test, !items_till_item(items_bench_menu(), key, &till));
+    CHECK(test, !items_till_sells(items_bench_menu(), key));
+}
+
+static void t_the_till_has_and_sells_a_product_only_once_it_took_it(ctest_t *test) {
+    pos_change_set add = bench_change_fact(2, 5, POS_CHANGE_ADD, POS_FIELDS_ALL);
+    items_view till;
+    add.price_cents = 300;
+    CHECK(test, items_bench_open_menu());
+    CHECK(test, bench_change_set_fact(&add));
+    CHECK(test, bench_change_named(2, "Боза"));
+    CHECK_EQ_I64(test, items_bench_view(5).price_cents, 300);
+    check_absent_from_till(test, 5);
+    CHECK(test, bench_change_applied(2, 5, 240, POS_APPLIED_STILL_WAITING));
+    check_absent_from_till(test, 5);
+    CHECK(test, bench_change_applied(2, 5, 240, POS_APPLIED_DONE));
+    CHECK_EQ_I64(test, till_price(5), 300);
+    CHECK(test, items_till_item(items_bench_menu(), 5, &till));
+    CHECK(test, items_bench_is(till.name, "Боза"));
+    CHECK(test, items_till_sells(items_bench_menu(), 5));
+}
+
+static void t_the_till_sells_nothing_it_does_not_know(ctest_t *test) {
+    CHECK(test, items_bench_open_menu() && !items_till_sells(NULL, 1));
+    CHECK(test, till_price(0) == -1 && till_price(99) == -1);
+    CHECK(test, !items_till_sells(items_bench_menu(), 0) && !items_till_sells(items_bench_menu(), 99));
+}
+
 static uint8_t sale_of(uint32_t key) {
     return items_bench_view(key).sale;
 }
@@ -92,6 +167,7 @@ static void t_sale_and_sync_follow_status_gone_and_forbid(ctest_t *test) {
     CHECK_EQ_U64(test, sale_of(3), ITEMS_SALE_ON);
     CHECK_EQ_U64(test, sale_of(4), ITEMS_SALE_GONE);
     CHECK_EQ_U64(test, sync_of(4), ITEMS_SYNC_NONE);
+    for (uint32_t key = 1; key <= 4; key++) CHECK_EQ_U64(test, items_till_sells(items_bench_menu(), key), key == 3);
 }
 
 static void t_item_selectors_refuse_null_and_zero_inputs(ctest_t *test) {
@@ -273,6 +349,10 @@ static void t_change_selectors_describe_waiting_and_failed_changes(ctest_t *test
 
 CTEST_SUITE("items_view",
     {"a_waiting_change_beats_the_pos_field_by_field", t_a_waiting_change_beats_the_pos_field_by_field},
+    {"the_price_of_the_till_is_not_the_one_that_waits", t_the_price_of_the_till_is_not_the_one_that_waits},
+    {"the_till_item_keeps_old_name_and_group_while_a_change_waits", t_the_till_item_keeps_old_name_and_group_while_a_change_waits},
+    {"the_till_has_and_sells_a_product_only_once_it_took_it", t_the_till_has_and_sells_a_product_only_once_it_took_it},
+    {"the_till_sells_nothing_it_does_not_know", t_the_till_sells_nothing_it_does_not_know},
     {"a_failed_update_is_not_overlaid_but_a_failed_add_is", t_a_failed_update_is_not_overlaid_but_a_failed_add_is},
     {"sale_and_sync_follow_status_gone_and_forbid", t_sale_and_sync_follow_status_gone_and_forbid},
     {"item_selectors_refuse_null_and_zero_inputs", t_item_selectors_refuse_null_and_zero_inputs},

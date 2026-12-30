@@ -27,6 +27,7 @@ c_library(
         "//lib/drv/root:root",
         "//lib/drv/rootkeys:rootkeys",
         "//lib/drv/rootpages:rootpages",
+        "//lib/drv/rootstore:rootstore",
         "//lib/mod/clock/catalog:wake",
         "//lib/rt/evreplay:evreplay",
         "//lib/rt/rawfile:rawfile",
@@ -55,6 +56,7 @@ c_library(
         "//lib/mod/outcall/catalog:catalog",
         "//lib/mod/signin:signin",
         "//lib/mod/signin/fetch:fetch",
+        "//lib/sim/testfit:testfit",
     ],
     exported_deps = [
         ":hostsim",
@@ -161,6 +163,7 @@ c_library(
         "//lib/mod/signin:signin",
         "//lib/mod/signin/catalog:catalog",
         "//lib/mod/signin/fetch:fetch",
+        "//lib/sim/testfit:testfit",
         "//lib/view/declare:declare",
         "//lib/view/rows:rows",
     ],
@@ -171,6 +174,19 @@ c_library(
 )
 
 c_test(name = "hostsim_j1_test", srcs = ["tests/hostsim_j1_test.c"], deps = [":hostsim", ":hostsim_j1_kit"])
+
+c_test(
+    name = "hostsim_times_test",
+    srcs = ["tests/hostsim_times_test.c"],
+    deps = [
+        ":hostsim",
+        ":hostsim_j1_kit",
+        "//lib/drv/roottimes:roottimes",
+        "//lib/io/posix_clock:posix_clock",
+        "//lib/io/posix_fs:posix_fs",
+        "//lib/io/reqtime/row:row",
+    ],
+)
 
 c_library(
     name = "hostsim_wake_kit",

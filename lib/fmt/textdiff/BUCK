@@ -1,0 +1,47 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "textdiff",
+    srcs = glob(["src/*.c"]),
+    headers = ["textdiff.h"] + glob(["src/*.h"]),
+    deps = ["//lib/fmt/jutf8:jutf8"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(
+    name = "git_pairs",
+    src = "tests/git_pairs.txt",
+    symbol = "textdiff_git_pairs",
+)
+
+c_library(
+    name = "textdiff_kit",
+    srcs = ["tests/textdiff_kit.c"],
+    headers = ["tests/textdiff_kit.h"],
+    exported_deps = [":textdiff"],
+)
+
+c_test(name = "textdiff_test", srcs = ["tests/textdiff_test.c"], deps = [":textdiff_kit"])
+
+c_test(
+    name = "textdiff_git_test",
+    srcs = ["tests/textdiff_git_test.c"],
+    deps = [
+        ":git_pairs",
+        ":textdiff_kit",
+    ],
+)
+
+c_test(
+    name = "textdiff_random_test",
+    srcs = ["tests/textdiff_random_test.c"],
+    deps = [
+        ":textdiff_kit",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_test(name = "textdiff_limit_test", srcs = ["tests/textdiff_limit_test.c"], deps = [":textdiff_kit"])
+
+c_fuzz(name = "textdiff_fuzz", srcs = ["tests/textdiff_fuzz.c"], deps = [":textdiff_kit"])

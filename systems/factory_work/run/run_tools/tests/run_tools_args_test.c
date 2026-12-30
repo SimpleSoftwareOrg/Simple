@@ -4,6 +4,8 @@
 #include "ctest/ctest.h"
 #include "systems/factory_work/run/run_tools/tests/run_tools_bench.h"
 
+enum { SECOND = 2 };
+
 typedef struct args_case {
     uint16_t tool;
     const char *args;
@@ -21,10 +23,13 @@ typedef struct start_case {
     run_start_asked want;
 } start_case;
 
+static run_issues_book first_list;
+static run_lists_table lists;
 static const char not_object[] = "the arguments must be a JSON object";
 static const char issue_wrong[] = "issue must be an integer from 1 to 99999999";
 static const char minutes_wrong[] = "minutes must be an integer from 1 to 60";
 static const char steps_wrong[] = "steps must be an integer from 1 to 500";
+static const char project_wrong[] = "project must be the name of a project or its number, from 1 to 999; leave it out for project 1";
 static const char run_wrong[] = "run must be a run number, a positive integer; leave it out for the newest run";
 static const char named_wrong[] = "run must be a run number, a positive integer";
 static const char run_missing[] = "run is required: the number of the run, as in runs";
@@ -41,10 +46,13 @@ static const args_case bad_cases[] = {
     {RUN_TOOLS_START, "{\"issue\":576,\"minutes\":0}", minutes_wrong},
     {RUN_TOOLS_START, "{\"issue\":576,\"minutes\":61}", minutes_wrong},
     {RUN_TOOLS_START, "{\"issue\":576,\"minutes\":1.5}", minutes_wrong},
-    {RUN_TOOLS_START, "{\"issue\":576,\"run\":1}", "unknown argument; the arguments are issue, minutes and steps"},
+    {RUN_TOOLS_START, "{\"issue\":576,\"run\":1}", "unknown argument; the arguments are issue, project, minutes and steps"},
     {RUN_TOOLS_START, "{\"issue\":576,\"steps\":0}", steps_wrong},
     {RUN_TOOLS_START, "{\"issue\":576,\"steps\":501}", steps_wrong},
     {RUN_TOOLS_START, "{\"issue\":576,\"steps\":\"9\"}", steps_wrong},
+    {RUN_TOOLS_START, "{\"issue\":576,\"project\":0}", project_wrong},
+    {RUN_TOOLS_START, "{\"issue\":576,\"project\":1000}", project_wrong},
+    {RUN_TOOLS_START, "{\"issue\":576,\"project\":\"two\"}", "there is no such project"},
     {RUN_TOOLS_START, "[576]", not_object},
     {RUN_TOOLS_STOP, "{\"run\":0}", run_wrong},
     {RUN_TOOLS_STOP, "{\"run\":-1}", run_wrong},
@@ -54,7 +62,7 @@ static const args_case bad_cases[] = {
     {RUN_TOOLS_DISCARD, "{\"issue\":1}", only_run},
     {RUN_TOOLS_RETRY, "{\"run\":null}", run_wrong},
     {RUN_TOOLS_RUN, "{\"run\":9223372036854775808}", run_wrong},
-    {RUN_TOOLS_ISSUES, "{\"label\":\"x\"}", no_arguments},
+    {RUN_TOOLS_ISSUES, "{\"label\":\"x\"}", "unknown argument; the only argument is project"},
     {RUN_TOOLS_RUNS, "{\"run\":1}", no_arguments},
     {RUN_TOOLS_LOG, "nope", not_object},
     {RUN_TOOLS_LOG, "{\"lines\":9}", only_run},
@@ -91,6 +99,7 @@ static const order_case good_cases[] = {
 
 static const start_case starts[] = {
     {"{\"issue\":576}", {.issue = 576}},
+    {"{\"issue\":576,\"project\":1}", {.issue = 576}},
     {"{\"minutes\":60,\"issue\":99999999}", {.issue = 99999999, .wall_limit_ms = RUN_ASKED_WALL_MAX_MS, .given = RUN_GIVEN_WALL}},
     {"{\"issue\":576,\"steps\":1}", {.issue = 576, .steps = 1, .given = RUN_GIVEN_STEPS}},
     {"{\"issue\":576,\"steps\":500,\"minutes\":1}", {.issue = 576, .wall_limit_ms = RUN_MINUTE_MS, .steps = RUN_STEPS_MAX, .given = RUN_GIVEN_ALL}},
@@ -137,10 +146,77 @@ static void t_a_start_carries_only_the_limits_given(ctest_t *test) {
     }
 }
 
-static void t_the_texts_know_of_two_runs(ctest_t *test) {
+static void t_the_issues_of_another_project_are_asked_for(ctest_t *test) {
+    CHECK(test, run_tools_bench_open(false) && run_tools_bench_project(SECOND, "Kettle", "someone/kettle"));
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_ISSUES, 1, "{\"project\":\"Kettle\"}"), EVTEST_OK);
+    CHECK(test, run_tools_bench_says(1, 0, "project 2 (someone/kettle): the issues are not read yet\nrefreshing, ask again"));
+    CHECK_EQ_U64(test, run_tools_bench_count(RUN_LIST_ASKED), 1);
+    CHECK_EQ_U64(test, run_tools_bench_count(RUN_ASKED), 0);
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_ISSUES, 1, "{\"project\":\"Kettle\"}"), EVTEST_OK);
+    CHECK_EQ_U64(test, run_tools_bench_count(RUN_LIST_ASKED), 0);
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_ISSUES, 1, "{\"project\":\"Cup\"}"), EVTEST_OK);
+    CHECK(test, run_tools_bench_says(1, 1, "there is no such project; the projects are: Kettle (2)"));
+}
+
+static void hold_list(run_issues_book *book, const char *rows) {
+    memset(book, 0, sizeof *book);
+    book->at_us = run_tools_bench_now() - RUN_TOOLS_BENCH_SECOND;
+    book->count = 1;
+    book->text_bytes = strlen(rows) & UINT32_MAX;
+    memcpy(book->text, rows, book->text_bytes);
+}
+
+static void t_each_project_shows_its_own_issues(ctest_t *test) {
+    CHECK(test, run_tools_bench_open(false));
+    memset(&lists, 0, sizeof lists);
+    hold_list(&first_list, "12\tOf the first\n");
+    hold_list(&lists.slots[1].book, "12\tOf the second\n");
+    lists.slots[1].project = SECOND;
+    CHECK(test, run_tools_bench_issues(&first_list) && run_tools_bench_lists(&lists));
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_ISSUES, 1, "{}"), EVTEST_OK);
+    CHECK(test, run_tools_bench_says(1, 0, "1 open issue with the factory's label, read 1 s ago\nissue 12: Of the first"));
+    CHECK(test, run_tools_bench_project(SECOND, "Kettle", "someone/kettle"));
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_ISSUES, 1, "{\"project\":2}"), EVTEST_OK);
+    CHECK(test, run_tools_bench_says(1, 0, "project 2 (someone/kettle): 1 open issue with the factory's label, read 1 s ago\nissue 12: Of the second"));
+}
+
+static void t_a_project_can_be_named(ctest_t *test) {
+    run_project_asked asked = {.call_seq = 0};
+    CHECK(test, run_tools_bench_open(false) && run_tools_bench_project(SECOND, "Kettle", "someone/kettle"));
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_START, 1, "{\"issue\":12,\"project\":\"Kettle\"}"), EVTEST_OK);
+    CHECK(test, run_tools_bench_named(&asked));
+    CHECK_EQ_U64(test, asked.project, SECOND);
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_START, SECOND, "{\"issue\":12,\"project\":3}"), EVTEST_OK);
+    CHECK(test, run_tools_bench_says(SECOND, 1, "there is no such project; the projects are: Kettle (2)"));
+}
+
+static void t_hold_and_open_are_left_to_the_projects(ctest_t *test) {
+    CHECK(test, run_tools_bench_open(false));
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_HOLD, 1, "{\"project\":2}"), EVTEST_OK);
+    CHECK_EQ_U64(test, run_tools_bench_outputs(), 0);
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_OPEN, 1, "{\"project\":2}"), EVTEST_OK);
+    CHECK_EQ_U64(test, run_tools_bench_outputs(), 0);
+}
+
+static void t_a_start_in_another_project_names_it(ctest_t *test) {
+    run_project_asked want = {.project = RUN_TOOLS_PROJECT_MAX, .issue = 12, .wall_limit_ms = RUN_MINUTE_MS, .steps = 2,
+                              .given = RUN_GIVEN_ALL, .source = RUN_SOURCE_TOOL, .role = RUN_ROLE_BUILDING};
+    run_project_asked asked = {.call_seq = 0};
+    CHECK(test, run_tools_bench_open(false));
+    want.call_seq = run_tools_bench_seq();
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_START, 1, "{\"issue\":12,\"project\":999,\"minutes\":1,\"steps\":2}"), EVTEST_OK);
+    CHECK_EQ_U64(test, run_tools_bench_outputs(), 1);
+    CHECK(test, run_tools_bench_named(&asked));
+    CHECK_EQ_MEM(test, &asked, sizeof asked, &want, sizeof want);
+    CHECK_EQ_U64(test, run_tools_bench_waits()->open[0].call_seq, want.call_seq);
+}
+
+static void t_the_texts_know_of_more_than_one_run(ctest_t *test) {
     CHECK(test, strstr(run_tools_rows[RUN_TOOLS_START].description, "One run works at a time") == NULL);
-    CHECK(test, strstr(run_tools_rows[RUN_TOOLS_START].description, "two when the factory is set so") != NULL);
-    CHECK(test, strstr(run_tools_rows[RUN_TOOLS_STOP].schema, "While two runs work, 'stop', 'discard' and 'retry' need it.") != NULL);
+    CHECK(test, strstr(run_tools_rows[RUN_TOOLS_START].description, "up to four when the factory is set so") != NULL);
+    CHECK(test, strstr(run_tools_rows[RUN_TOOLS_START].schema,
+                       "\"project\":{\"type\":[\"string\",\"integer\"],\"maxLength\":48,\"minimum\":1,\"maximum\":999,") != NULL);
+    CHECK(test, strstr(run_tools_rows[RUN_TOOLS_STOP].schema, "While more than one run works, 'stop', 'discard' and 'retry' need it.") != NULL);
 }
 
 static void t_the_table_is_well_formed(ctest_t *test) {
@@ -159,9 +235,25 @@ static void t_the_table_is_well_formed(ctest_t *test) {
     CHECK(test, strstr(run_tools_rows[RUN_TOOLS_RETRY].description, "To repair its patch, use action 'again'.") != NULL);
 }
 
+static void t_a_worker_gets_no_answer(ctest_t *test) {
+    CHECK(test, run_tools_bench_open(false));
+    for (uint8_t caller = 4; caller <= 5; caller++) {
+        for (uint16_t tool = 0; tool <= RUN_TOOLS_COUNT; tool++) {
+            CHECK_EQ_I64(test, run_tools_bench_call_as(caller, tool, caller, core_str_from_cstr("{}")), EVTEST_OK);
+            CHECK_EQ_U64(test, run_tools_bench_outputs(), 0);
+        }
+    }
+}
+
 CTEST_SUITE("run_tools_args",
             {"bad_arguments_are_refused_in_words", t_bad_arguments_are_refused_in_words},
             {"good_arguments_become_one_order", t_good_arguments_become_one_order},
             {"a_start_carries_only_the_limits_given", t_a_start_carries_only_the_limits_given},
+            {"the_issues_of_another_project_are_asked_for", t_the_issues_of_another_project_are_asked_for},
+            {"each_project_shows_its_own_issues", t_each_project_shows_its_own_issues},
+            {"a_project_can_be_named", t_a_project_can_be_named},
+            {"hold_and_open_are_left_to_the_projects", t_hold_and_open_are_left_to_the_projects},
+            {"a_start_in_another_project_names_it", t_a_start_in_another_project_names_it},
             {"the_table_is_well_formed", t_the_table_is_well_formed},
-            {"the_texts_know_of_two_runs", t_the_texts_know_of_two_runs})
+            {"the_texts_know_of_more_than_one_run", t_the_texts_know_of_more_than_one_run},
+            {"a_worker_gets_no_answer", t_a_worker_gets_no_answer})

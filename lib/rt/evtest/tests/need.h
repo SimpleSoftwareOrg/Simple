@@ -82,19 +82,19 @@ extern const evtest_need_config need_config;
 extern const evtest_need_config need_cross_config;
 extern const evtest_need_config need_two_config;
 
-evtest_need need_of(const need_state *state, bool time_known);
+__attribute__((warn_unused_result)) evtest_need need_of(const need_state *state, bool time_known);
 void need_apply_set(need_state *state, const need_set *order);
 void need_apply_tick(need_state *state, uint32_t missed);
-bool need_open_with(evtest_kit *kit, const evtest_need_config *config);
-bool need_open(evtest_kit *kit);
-bool need_open_plain(evtest_kit *kit);
-evtest_rc need_step_set(evtest_kit *kit, const need_set *order, int64_t time_us);
-evtest_rc need_step_tick(evtest_kit *kit, uint32_t missed, uint32_t at_s);
-evtest_rc need_step_start(evtest_kit *kit, uint64_t starts, int64_t time_us);
-evtest_rc need_step_due(evtest_kit *kit, uint32_t due_s, uint32_t owed);
-evtest_rc need_step_refused(evtest_kit *kit, uint32_t due_s);
-evtest_rc need_step_seen(evtest_kit *kit);
-const need_state *need_state_of(const evtest_kit *kit);
-void need_preset(evtest_kit *kit, const need_state *state);
+__attribute__((warn_unused_result)) bool need_open_with(evtest_kit *kit, const evtest_need_config *config);
+__attribute__((warn_unused_result)) bool need_open(evtest_kit *kit);
+__attribute__((warn_unused_result)) bool need_open_plain(evtest_kit *kit);
+__attribute__((warn_unused_result)) evtest_rc need_step_set(evtest_kit *kit, const need_set *order, int64_t time_us);
+__attribute__((warn_unused_result)) evtest_rc need_step_tick(evtest_kit *kit, uint32_t missed, uint32_t at_s);
+__attribute__((warn_unused_result)) evtest_rc need_step_start(evtest_kit *kit, uint64_t starts, int64_t time_us);
+__attribute__((warn_unused_result)) evtest_rc need_step_due(evtest_kit *kit, uint32_t due_s, uint32_t owed);
+__attribute__((warn_unused_result)) evtest_rc need_step_refused(evtest_kit *kit, uint32_t due_s);
+__attribute__((warn_unused_result)) evtest_rc need_step_seen(evtest_kit *kit);
+__attribute__((warn_unused_result)) const need_state *need_state_of(const evtest_kit *kit);
+__attribute__((warn_unused_result)) evtest_rc need_preset(evtest_kit *kit, const need_state *state);
 
 #endif

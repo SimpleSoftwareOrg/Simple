@@ -15,9 +15,9 @@ enum { MIX_BACKFILL_SHAPE_LINE = 1, MIX_BACKFILL_KEY_DAY = 1, MIX_BACKFILL_KEY_C
 void mix_backfill_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
 void mix_backfill_book_on_wanted(mix_backfill_book *book, const ev_head *head, const mix_backfill_wanted *event);
 
-bool mix_backfill_parse(args_reader *reader, int32_t tonight, mix_backfill_wanted *wanted);
+__attribute__((warn_unused_result)) bool mix_backfill_parse(args_reader *reader, int32_t tonight, mix_backfill_wanted *wanted);
 
-unsigned char *mix_backfill_emit_backfill_wanted(ev_out *out, const mix_backfill_wanted *event, uint32_t tail_bytes);
-unsigned char *mix_backfill_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *mix_backfill_emit_backfill_wanted(ev_out *out, const mix_backfill_wanted *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *mix_backfill_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
 #endif

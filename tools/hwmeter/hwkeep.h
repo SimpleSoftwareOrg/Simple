@@ -20,8 +20,15 @@ typedef struct hwkeep_file {
     int64_t told;
 } hwkeep_file;
 
+typedef struct hwkeep_days {
+    int64_t day[HWNAME_KINDS];
+} hwkeep_days;
+
+extern const hwkeep_days hwkeep_usual;
+
 typedef struct hwkeep {
     ports_kfs_t folder;
+    hwkeep_days days;
     hwkeep_file file[HWNAME_KINDS];
     int64_t first_ms;
     uint32_t waiting;
@@ -33,7 +40,7 @@ typedef struct hwkeep {
     char storage[HWKEEP_TEXT_MAX];
 } hwkeep;
 
-void hwkeep_open(hwkeep *keep, ports_kfs_t folder);
+void hwkeep_open(hwkeep *keep, ports_kfs_t folder, const hwkeep_days *days);
 void hwkeep_add(hwkeep *keep, hwline *line);
 bool hwkeep_flush(hwkeep *keep);
 

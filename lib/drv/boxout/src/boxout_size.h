@@ -7,6 +7,6 @@
 #include "lib/base/core/str.h"
 #include "lib/base/ports/ports.h"
 
-bool boxout_size(const ports_kfs_t *files, core_str_t name, uint64_t *size);
+__attribute__((warn_unused_result)) bool boxout_size(const ports_kfs_t *files, core_str_t name, uint64_t *size);
 
 #endif

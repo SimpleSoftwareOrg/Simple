@@ -19,6 +19,7 @@ enum {
 typedef struct postshadow_kit_draft {
     uint8_t event_tag;
     uint8_t channel;
+    uint8_t post_id_tag;
     char lang[EDITORIAL_LANG_BYTES];
     int64_t event_start_utc;
     const char *text;
@@ -42,11 +43,34 @@ typedef struct postshadow_kit_lines {
     size_t used;
 } postshadow_kit_lines;
 
+typedef struct postshadow_kit_weekly {
+    uint8_t event_tag;
+    uint8_t channel;
+    uint8_t post_id_tag;
+    char lang[EDITORIAL_LANG_BYTES];
+    const char *text;
+    const char *images[EDITORIAL_IMAGES_MAX];
+    uint8_t image_count;
+    bool approve;
+    bool schedule;
+    bool mark_stale;
+    int64_t due_utc;
+    int64_t event_start_utc;
+} postshadow_kit_weekly;
+
 bool postshadow_kit_open(void);
 bool postshadow_kit_open_posting_only(void);
+bool postshadow_kit_open_house(const evreplay_config *house);
 bool postshadow_kit_open_empty_fs(void);
 void postshadow_kit_close(void);
+bool postshadow_kit_set_zone(const posting_zone_setting *zone);
+bool postshadow_kit_open_in_zone(void);
 bool postshadow_kit_add_draft(const postshadow_kit_draft *spec);
+bool postshadow_kit_add_weekly_draft(const postshadow_kit_weekly *spec);
+bool postshadow_kit_step_event(uint16_t kind, const void *payload, uint32_t length);
+bool postshadow_kit_route_and_hash(uint8_t channel, const char lang[EDITORIAL_LANG_BYTES],
+                                   const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                   uint8_t out_hash[EDITORIAL_HASH_BYTES]);
 bool postshadow_kit_add_routed_calendar_draft(uint8_t event_tag, uint8_t channel,
                                               const char lang[EDITORIAL_LANG_BYTES], const char *desc_en);
 bool postshadow_kit_finish_log(void);

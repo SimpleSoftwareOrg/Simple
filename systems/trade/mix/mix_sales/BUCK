@@ -5,6 +5,7 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["mix_sales.h"] + glob(["src/*.h"]),
     deps = [
+        "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcontract:evcontract",
         "//systems/trade/shared/trade_text:trade_text",
@@ -23,7 +24,7 @@ c_library(
     headers = ["tests/mix_sales_kit.h"],
     deps = ["//lib/fmt/eutime:eutime"],
     exported_deps = [":mix_sales"],
-    visibility = ["//systems/trade/mix/..."],
+    visibility = ["//apps/club/face/...", "//systems/trade/mix/..."],
 )
 
 c_test(

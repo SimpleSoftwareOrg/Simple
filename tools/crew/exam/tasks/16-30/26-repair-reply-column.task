@@ -1,0 +1,19 @@
+# reading a table in Python; tool of pull request 4
+commit dd20689afd74ad6dacd09b9e839effe520e8a96e
+break tools/bench/perf/tables.py
+old     if name in ("call.reply", "http.send"):
+new     if name == "http.send":
+hidden tools/bench/perf/tests
+may tools/bench/perf/tables.py
+run python3 -I -B tools/bench/perf/tests/test_tables.py -v
+pass test_every_record_has_one_role
+pass test_the_roles_sum_to_the_bytes_of_a_call
+minutes 10
+level easy
+why one name is missing in one condition of a table of names
+words
+`tools/bench/perf/tables.py` makes tables from the measures of a run. In the table of roles the column `reply` is too small and `facts` is too large by the same number of bytes. The record `call.reply` is counted in the wrong column.
+
+Find the cause and repair it. Every record has exactly one role.
+
+Python 3, standard library only. A test of your own is welcome; it is not handed in.

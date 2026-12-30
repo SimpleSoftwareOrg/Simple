@@ -28,6 +28,19 @@ c_library(
 )
 
 c_test(
+    name = "watch_test",
+    srcs = [
+        "tests/watch_test.c",
+        "tests/kit.c",
+    ],
+    deps = [
+        ":posix_net",
+        ":testkit",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
     name = "connect_test",
     srcs = [
         "tests/connect_test.c",

@@ -14,25 +14,25 @@ typedef struct d1_sync_turn {
     uint8_t reserved[7];
 } d1_sync_turn;
 
-int64_t d1_sync_seconds(int64_t time_us);
-uint16_t d1_sync_add_count(uint16_t count, uint16_t more);
+__attribute__((warn_unused_result)) int64_t d1_sync_seconds(int64_t time_us);
+__attribute__((warn_unused_result)) uint16_t d1_sync_add_count(uint16_t count, uint16_t more);
 void d1_sync_set_count(d1_sync_sync *sync, uint32_t count, uint32_t seconds);
-bool d1_sync_count_over(const d1_sync_sync *sync, uint32_t count, uint32_t step_s);
+__attribute__((warn_unused_result)) bool d1_sync_count_over(const d1_sync_sync *sync, uint32_t count, uint32_t step_s);
 void d1_sync_count_down(d1_sync_sync *sync, uint32_t step_s);
-uint32_t d1_sync_step_of(uint32_t missed);
-uint8_t d1_sync_outcome_of(uint8_t outcome);
-bool d1_sync_operation_known(uint16_t operation);
-bool d1_sync_is_change(uint16_t operation);
-uint8_t d1_sync_stream_of(uint16_t operation);
-uint16_t d1_sync_operation_of(uint8_t stream);
-uint32_t d1_sync_period_s(uint8_t stream);
-int64_t d1_sync_retry_s(uint8_t rounds);
-uint32_t d1_sync_budget_of(uint16_t operation);
+__attribute__((warn_unused_result)) uint32_t d1_sync_step_of(uint32_t missed);
+__attribute__((warn_unused_result)) uint8_t d1_sync_outcome_of(uint8_t outcome);
+__attribute__((warn_unused_result)) bool d1_sync_operation_known(uint16_t operation);
+__attribute__((warn_unused_result)) bool d1_sync_is_change(uint16_t operation);
+__attribute__((warn_unused_result)) uint8_t d1_sync_stream_of(uint16_t operation);
+__attribute__((warn_unused_result)) uint16_t d1_sync_operation_of(uint8_t stream);
+__attribute__((warn_unused_result)) uint32_t d1_sync_period_s(uint8_t stream);
+__attribute__((warn_unused_result)) uint32_t d1_sync_retry_s(uint8_t rounds);
+__attribute__((warn_unused_result)) uint32_t d1_sync_budget_of(const d1_sync_sync *sync, uint16_t operation);
 
-bool d1_sync_pick_push(const d1_sync_sync *sync, const outside_venue_venue *venue, const d1_sync_clock *clock,
-                       d1_started *chosen);
-bool d1_sync_pick_pull(const d1_sync_sync *sync, const outside_venue_venue *venue, const d1_sync_clock *clock,
-                       d1_started *chosen);
+__attribute__((warn_unused_result)) bool d1_sync_pick_push(const d1_sync_sync *sync, const outside_venue_venue *venue, const d1_sync_clock *clock,
+                                                           d1_started *chosen);
+__attribute__((warn_unused_result)) bool d1_sync_pick_pull(const d1_sync_sync *sync, const outside_venue_venue *venue, const d1_sync_clock *clock,
+                                                           d1_started *chosen);
 
 void d1_sync_start(d1_sync_sync *sync, const d1_started *started);
 void d1_sync_end(d1_sync_turn *turn, const d1_ended *ended);

@@ -18,6 +18,7 @@ c_library(
         "src/dump_new_outside_money.c",
         "src/dump_new_outside_venue.c",
         "src/dump_new_people.c",
+        "src/dump_new_press.c",
         "src/dump_new_reservations.c",
         "src/dump_new_roster.c",
         "src/dump_new_run.c",
@@ -48,6 +49,7 @@ c_library(
     exported_deps = [
         "//lib/base/core:core",
         "//lib/base/ports:ports",
+        "//lib/mod/press:press",
         "//lib/rt/evdecl:evdecl",
         "//lib/rt/evplan:evplan",
         "//lib/rt/evreplay:evreplay",
@@ -85,6 +87,7 @@ c_library(
         ":dump_new",
         "//lib/base/ports:ports",
     ],
+    visibility = ["//tools/fill/..."],
 )
 
 _TEST_DEPS = [
@@ -94,6 +97,8 @@ _TEST_DEPS = [
 ]
 
 c_test(name = "dump_new_line_test", srcs = ["tests/dump_new_line_test.c"], deps = [":dump_new"])
+
+c_test(name = "dump_new_press_test", srcs = ["tests/dump_new_press_test.c"], deps = _TEST_DEPS)
 
 c_test(name = "dump_new_frame_test", srcs = ["tests/dump_new_frame_test.c"], deps = _TEST_DEPS)
 

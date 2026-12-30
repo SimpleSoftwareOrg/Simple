@@ -26,12 +26,12 @@ uint32_t verify_verify_wait_ticks(const verify_state *state) {
 
 void verify_wake_after_step(const verify_state *state, ev_out *out) {
     clockwake_need need = {.seconds = 1u, .data_time = false};
-    (void)clockwake_after_step(out, VERIFY_SLOT_CLOCK_WAKE, need, state->wake_s);
+    clockwake_after_step(out, VERIFY_SLOT_CLOCK_WAKE, need, state->wake_s);
 }
 
 void verify_wake_after_start(ev_out *out) {
     clockwake_need need = {.seconds = 1u, .data_time = false};
-    (void)clockwake_after_start(out, VERIFY_SLOT_CLOCK_WAKE, need);
+    clockwake_after_start(out, VERIFY_SLOT_CLOCK_WAKE, need);
 }
 
 void verify_on_verify_timeout_set(const ev_view *view, const ev_head *head, const work_verify_timeout_set *event,
@@ -69,7 +69,7 @@ static void verify_rb_defer_start(const verify_state *state, ev_out *out) {
     started.try_index += 1u;
     started.max_tries = max_tries;
     started.trigger = WORK_RB_TRIGGER_UNKNOWN;
-    (void)verify_emit_readback_started(out, &started);
+    verify_emit_readback_started(out, &started);
     (void)verify_readback_emit_step(state, 0u, out);
 }
 
@@ -122,7 +122,7 @@ void verify_on_clock_tick(const ev_view *view, const ev_head *head, const clock_
     rb_delta = verify_rules_clock_delta(state->rb_wait_fresh, event->missed);
     verify_delta = verify_rules_clock_delta(state->verify_wait_fresh, event->missed);
     if (verify_handle_tick(state, rb_delta, verify_delta, out)) {
-        (void)clockwake_after_tick(out, VERIFY_SLOT_CLOCK_WAKE, need, event);
+        clockwake_after_tick(out, VERIFY_SLOT_CLOCK_WAKE, need, event);
     }
 }
 

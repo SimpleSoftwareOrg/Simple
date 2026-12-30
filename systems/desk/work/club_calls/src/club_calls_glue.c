@@ -304,12 +304,11 @@ const ev_module club_calls_module = {
 const club_calls_state *club_calls_read_state(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(club_calls_state));
 }
-bool club_calls_emit_want(ev_out *out, const outcall_want *event) {
+void club_calls_emit_want(ev_out *out, const outcall_want *event) {
     unsigned char *payload = ev_reserve(out, CLUB_SLOT_OUTCALL_WANT, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 unsigned char *club_calls_emit_request(ev_out *out, const outcall_request_headers *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, CLUB_SLOT_OUTCALL_REQUEST, OUTCALL_REQUEST_HEADERS_BYTES + tail_bytes);
@@ -317,26 +316,23 @@ unsigned char *club_calls_emit_request(ev_out *out, const outcall_request_header
     memcpy(payload, event, sizeof *event);
     return payload + sizeof *event;
 }
-bool club_calls_emit_result(ev_out *out, const outcall_result *event) {
+void club_calls_emit_result(ev_out *out, const outcall_result *event) {
     unsigned char *payload = ev_reserve(out, CLUB_SLOT_OUTCALL_RESULT, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
-bool club_calls_emit_run_wanted(ev_out *out, const work_run_wanted *event) {
+void club_calls_emit_run_wanted(ev_out *out, const work_run_wanted *event) {
     unsigned char *payload = ev_reserve(out, WORK_RUN_WANTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
-bool club_calls_emit_stop_wanted(ev_out *out, const work_run_stop_wanted *event) {
+void club_calls_emit_stop_wanted(ev_out *out, const work_run_stop_wanted *event) {
     unsigned char *payload = ev_reserve(out, WORK_RUN_STOP_WANTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 unsigned char *club_calls_emit_job_claimed(ev_out *out, const work_club_job_claimed *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, WORK_CLUB_JOB_CLAIMED, WORK_CLUB_JOB_CLAIMED_BYTES + tail_bytes);
@@ -356,17 +352,15 @@ unsigned char *club_calls_emit_report_queued(ev_out *out, const work_club_report
     memcpy(payload, event, sizeof *event);
     return payload + sizeof *event;
 }
-bool club_calls_emit_report_done(ev_out *out, const work_club_report_done *event) {
+void club_calls_emit_report_done(ev_out *out, const work_club_report_done *event) {
     unsigned char *payload = ev_reserve(out, WORK_CLUB_REPORT_DONE, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
-bool club_calls_emit_claim_done(ev_out *out, const work_club_claim_done *event) {
+void club_calls_emit_claim_done(ev_out *out, const work_club_claim_done *event) {
     unsigned char *payload = ev_reserve(out, WORK_CLUB_CLAIM_DONE, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

@@ -2,99 +2,33 @@
 
 #include "lib/io/httpsx/src/internal.h"
 
-static httpsx_obj_t *obj_of(void *ctx)
+static const pnet_addr_t *known_addr(void *ctx, const char *host)
 {
-    return (httpsx_obj_t *) ctx;
+    const httpsx_obj_t *o = ctx;
+    (void) host;
+    return o->hint == NULL ? NULL : &o->hint->addr;
 }
 
-static const pnet_sys_t *under(const httpsx_obj_t *o)
+static void note_step(void *ctx, pnet_step_t step, const pnet_addr_t *addr)
 {
-    return o->cfg.net;
-}
-
-static int64_t memo_resolve(void *ctx, const char *host, pnet_addr_t *out, size_t cap, size_t *n)
-{
-    httpsx_obj_t *o = obj_of(ctx);
-    if (o->hint == NULL) {
-        return under(o)->resolve(o->cfg.net_ctx, host, out, cap, n);
+    httpsx_obj_t *o = ctx;
+    if (step == PNET_LOOKING) {
+        httpsx_phase_enter(o, HTTPSX_PHASE_LOOKUP);
+    } else if (step == PNET_FOUND) {
+        httpsx_phase_enter(o, HTTPSX_PHASE_CONNECT);
+    } else if (step == PNET_TRYING) {
+        o->connect_began = true;
+    } else {
+        httpsx_phase_enter(o, HTTPSX_PHASE_HANDSHAKE);
+        o->reached = true;
+        o->reached_addr = *addr;
     }
-    out[0] = o->hint->addr;
-    *n = 1u;
-    return 0;
 }
 
-static int64_t memo_socket(void *ctx, uint8_t family)
+bool httpsx_net_begin(httpsx_obj_t *o)
 {
-    httpsx_obj_t *o = obj_of(ctx);
-    return under(o)->socket(o->cfg.net_ctx, family);
-}
-
-static void note_reached(httpsx_obj_t *o)
-{
-    o->reached = true;
-    o->reached_addr = o->tried;
-}
-
-static int64_t memo_connect(void *ctx, int fd, const pnet_addr_t *addr, uint16_t port)
-{
-    httpsx_obj_t *o = obj_of(ctx);
-    int64_t r;
-    o->connect_began = true;
-    r = under(o)->connect(o->cfg.net_ctx, fd, addr, port);
-    o->tried = *addr;
-    o->tried_fd = fd;
-    if (r == 0) {
-        note_reached(o);
-    }
-    return r;
-}
-
-static int64_t memo_so_error(void *ctx, int fd)
-{
-    httpsx_obj_t *o = obj_of(ctx);
-    int64_t r = under(o)->so_error(o->cfg.net_ctx, fd);
-    if (r == 0 && fd == o->tried_fd) {
-        note_reached(o);
-    }
-    return r;
-}
-
-static int64_t memo_poll(void *ctx, int fd, uint32_t events, int64_t timeout_ms)
-{
-    httpsx_obj_t *o = obj_of(ctx);
-    return under(o)->poll(o->cfg.net_ctx, fd, events, timeout_ms);
-}
-
-static int64_t memo_send(void *ctx, int fd, const void *buf, size_t len)
-{
-    httpsx_obj_t *o = obj_of(ctx);
-    return under(o)->send(o->cfg.net_ctx, fd, buf, len);
-}
-
-static int64_t memo_recv(void *ctx, int fd, void *buf, size_t cap)
-{
-    httpsx_obj_t *o = obj_of(ctx);
-    return under(o)->recv(o->cfg.net_ctx, fd, buf, cap);
-}
-
-static int64_t memo_close(void *ctx, int fd)
-{
-    httpsx_obj_t *o = obj_of(ctx);
-    return under(o)->close(o->cfg.net_ctx, fd);
-}
-
-static uint64_t memo_now(void *ctx)
-{
-    httpsx_obj_t *o = obj_of(ctx);
-    return o->cfg.clock.ops->now_ms(o->cfg.clock.ctx);
-}
-
-static const pnet_sys_t k_memo_net = {memo_resolve, memo_socket,  memo_connect, memo_so_error, memo_poll,
-                                      memo_send,    memo_recv,    memo_close,   memo_now};
-
-const pnet_sys_t *httpsx_memo_net(void)
-{
-    return &k_memo_net;
+    o->watch = (pnet_watch_t) {.ctx = o, .clock = o->cfg.clock, .known = known_addr, .said = note_step};
+    return pnet_init_watched(&o->pnet, o->cfg.net, o->cfg.net_ctx, &o->watch);
 }
 
 static bool memo_is(const httpsx_memo_t *m, core_str_t host)

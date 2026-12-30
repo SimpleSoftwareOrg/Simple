@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_embed")
+load("@gate//rules:c.bzl", "c_embed", "c_test")
 
 c_embed(name = "leaks_scan", src = "factory-scan", symbol = "factory_leaks_scan", max_bytes = 65536, visibility = ["PUBLIC"])
 
@@ -9,3 +9,13 @@ c_embed(name = "leaks_rules", src = "leaks.toml", symbol = "factory_leaks_rules"
 c_embed(name = "leaks_no_key", src = "no.key", symbol = "factory_leaks_no_key", max_bytes = 4096)
 
 c_embed(name = "leaks_test", src = "tests/leaks_test.sh", symbol = "factory_leaks_test_script", max_bytes = 65536)
+
+c_test(
+    name = "leaks_rules_test",
+    srcs = ["tests/leaks_rules_test.c"],
+    deps = [
+        ":leaks_rules",
+        ":leaks_scan",
+        "//lib/base/core:core",
+    ],
+)

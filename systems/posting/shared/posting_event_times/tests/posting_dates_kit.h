@@ -20,9 +20,9 @@ typedef struct dates_kit_fact {
     bool is_set;
 } dates_kit_fact;
 
-bool dates_kit_is_upcoming(uint32_t number);
-int64_t dates_kit_end(uint32_t number);
+__attribute__((warn_unused_result)) bool dates_kit_is_upcoming(uint32_t number);
+__attribute__((warn_unused_result)) int64_t dates_kit_end(uint32_t number);
 void dates_kit_start(dates_kit_order order, uint32_t seed);
-dates_kit_fact dates_kit_at(uint32_t index);
+__attribute__((warn_unused_result)) dates_kit_fact dates_kit_at(uint32_t index);
 
 #endif

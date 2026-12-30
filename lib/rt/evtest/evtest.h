@@ -37,6 +37,8 @@ typedef struct evtest_config {
     void *scratch;
     uint32_t scratch_bytes;
     uint16_t system_number;
+    evstep_page *pages;
+    uint32_t page_count;
 } evtest_config;
 
 typedef struct evtest_event {
@@ -110,15 +112,15 @@ struct evtest {
     evtest_need_memory memory;
 };
 
-evtest_rc evtest_open(evtest *bench, const evtest_config *config, evwire_report *report);
+__attribute__((warn_unused_result)) evtest_rc evtest_open(evtest *bench, const evtest_config *config, evwire_report *report);
 void evtest_set_source(evtest *bench, uint64_t source_seq);
-evtest_rc evtest_fold(evtest *bench, const evtest_event *event);
-evtest_rc evtest_deliver(evtest *bench, const evtest_event *event);
-uint32_t evtest_output_count(const evtest *bench);
-bool evtest_output(const evtest *bench, uint32_t index, ev_head *head, const unsigned char **payload);
-ev_refusal evtest_refusal(const evtest *bench);
-const void *evtest_state(const evtest *bench, const char *selector, uint32_t *bytes);
-uint64_t evtest_next_seq(const evtest *bench);
+__attribute__((warn_unused_result)) evtest_rc evtest_fold(evtest *bench, const evtest_event *event);
+__attribute__((warn_unused_result)) evtest_rc evtest_deliver(evtest *bench, const evtest_event *event);
+__attribute__((warn_unused_result)) uint32_t evtest_output_count(const evtest *bench);
+__attribute__((warn_unused_result)) bool evtest_output(const evtest *bench, uint32_t index, ev_head *head, const unsigned char **payload);
+__attribute__((warn_unused_result)) ev_refusal evtest_refusal(const evtest *bench);
+__attribute__((warn_unused_result)) const void *evtest_state(const evtest *bench, const char *selector, uint32_t *bytes);
+__attribute__((warn_unused_result)) uint64_t evtest_next_seq(const evtest *bench);
 
 typedef struct evtest_kit_config {
     unsigned char *journal;
@@ -172,24 +174,24 @@ typedef struct evtest_idle_clock {
     uint32_t reserved;
 } evtest_idle_clock;
 
-evtest_rc evtest_kit_open(evtest_kit *kit, const evtest_config *config, const evtest_kit_config *extra,
-                          evwire_report *report);
-evtest_rc evtest_kit_fold(evtest_kit *kit, const evtest_event *event);
-evtest_rc evtest_kit_preset(evtest_kit *kit, const char *selector, const void *bytes, uint32_t len);
-evtest_rc evtest_kit_deliver(evtest_kit *kit, const evtest_event *event);
-evtest_rc evtest_kit_step(evtest_kit *kit, const evtest_event *event);
-evtest_rc evtest_kit_fold_outputs(evtest_kit *kit);
-evtest_rc evtest_kit_refold(evtest_kit *kit);
-evtest_refusal_info evtest_kit_refusal(const evtest_kit *kit);
-bool evtest_kit_spoiled(const evtest_kit *kit);
-bool evtest_output_is(const evtest *bench, uint32_t index, const evtest_expect *expected);
-bool evtest_only_output(const evtest *bench, const evtest_expect *expected);
-evtest_rc evtest_kit_start(evtest_kit *kit, uint64_t starts, int64_t time_us);
-evtest_rc evtest_kit_fold_delivery(evtest_kit *kit, const evtest_event *event);
-bool evtest_outputs_caused_by(const evtest *bench, uint64_t cause, int64_t time_us);
-evtest_idle evtest_kit_idle(evtest_kit *kit, const evtest_idle_clock *clock);
-evtest_need_fault evtest_kit_need_fault(const evtest_kit *kit);
-uint32_t evtest_wake_count(const evtest *bench);
-bool evtest_wake(const evtest *bench, uint32_t index, evtest_wake_record *wake);
+__attribute__((warn_unused_result)) evtest_rc evtest_kit_open(evtest_kit *kit, const evtest_config *config, const evtest_kit_config *extra,
+                                                              evwire_report *report);
+__attribute__((warn_unused_result)) evtest_rc evtest_kit_fold(evtest_kit *kit, const evtest_event *event);
+__attribute__((warn_unused_result)) evtest_rc evtest_kit_preset(evtest_kit *kit, const char *selector, const void *bytes, uint32_t len);
+__attribute__((warn_unused_result)) evtest_rc evtest_kit_deliver(evtest_kit *kit, const evtest_event *event);
+__attribute__((warn_unused_result)) evtest_rc evtest_kit_step(evtest_kit *kit, const evtest_event *event);
+__attribute__((warn_unused_result)) evtest_rc evtest_kit_fold_outputs(evtest_kit *kit);
+__attribute__((warn_unused_result)) evtest_rc evtest_kit_refold(evtest_kit *kit);
+__attribute__((warn_unused_result)) evtest_refusal_info evtest_kit_refusal(const evtest_kit *kit);
+__attribute__((warn_unused_result)) bool evtest_kit_spoiled(const evtest_kit *kit);
+__attribute__((warn_unused_result)) bool evtest_output_is(const evtest *bench, uint32_t index, const evtest_expect *expected);
+__attribute__((warn_unused_result)) bool evtest_only_output(const evtest *bench, const evtest_expect *expected);
+__attribute__((warn_unused_result)) evtest_rc evtest_kit_start(evtest_kit *kit, uint64_t starts, int64_t time_us);
+__attribute__((warn_unused_result)) evtest_rc evtest_kit_fold_delivery(evtest_kit *kit, const evtest_event *event);
+__attribute__((warn_unused_result)) bool evtest_outputs_caused_by(const evtest *bench, uint64_t cause, int64_t time_us);
+__attribute__((warn_unused_result)) evtest_idle evtest_kit_idle(evtest_kit *kit, const evtest_idle_clock *clock);
+__attribute__((warn_unused_result)) evtest_need_fault evtest_kit_need_fault(const evtest_kit *kit);
+__attribute__((warn_unused_result)) uint32_t evtest_wake_count(const evtest *bench);
+__attribute__((warn_unused_result)) bool evtest_wake(const evtest *bench, uint32_t index, evtest_wake_record *wake);
 
 #endif

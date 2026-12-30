@@ -1,0 +1,12 @@
+{
+  "name": "article",
+  "title": "Know-how",
+  "family": "bar",
+  "address": "/knowhow/{line}",
+  "parent": "knowhow",
+  "thing": "article",
+  "need": ["own"],
+  "blocks": [
+    {"block": "article"}
+  ]
+}

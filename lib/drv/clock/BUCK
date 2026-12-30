@@ -17,6 +17,7 @@ c_library(
         "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evhost:evhost",
     ],
+    deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )
 
@@ -26,6 +27,7 @@ c_library(
         "tests/kit_app.c",
         "tests/kit_host.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/kit.h"],
     exported_deps = [
         ":clock",

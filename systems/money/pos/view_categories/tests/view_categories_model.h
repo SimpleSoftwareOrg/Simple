@@ -38,7 +38,7 @@ void vcm_group(vcm_model *model, uint32_t group);
 void vcm_reason(vcm_model *model, core_str_t reason);
 void vcm_product_line(vcm_model *model, const items_view *shown);
 void vcm_key_line(vcm_model *model, uint32_t key);
-bool vcm_fits(const vcm_model *model, size_t left_after);
+__attribute__((warn_unused_result)) bool vcm_fits(const vcm_model *model, size_t left_after);
 void vcm_signed(vcm_model *model, int32_t value);
 void vcm_category_line(vcm_model *model, const items_category_info *info);
 void vcm_group_line(vcm_model *model, uint32_t group);

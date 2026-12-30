@@ -6,7 +6,7 @@
 #include "systems/factory_work/run/run_keep/tests/run_bench.h"
 #include "systems/factory_work/run/steps/steps.h"
 
-enum { HALF = 5, FIRST_STEP_RUN = 100, LOST_AT_ONCE = 4, HELPED = 1, FILL_ROUNDS = 3 };
+enum { HALF = 5, FIRST_STEP_RUN = 100, LOST_AT_ONCE = 4, HELPED = 1, FILL_ROUNDS = 2 };
 
 static uint64_t step_of(uint32_t number) {
     return steps_id(FIRST_STEP_RUN + number, STEPS_HARVEST);

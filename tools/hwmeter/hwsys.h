@@ -13,5 +13,6 @@ bool hwsys_space(void *ctx, const char *path, hwspace *space);
 bool hwsys_open_through(const char *path, int32_t *file);
 bool hwsys_write_through(void *file, const void *bytes, size_t count, uint64_t offset);
 bool hwsys_open_folder(void *ctx, const char *path, ports_kfs_t *folder);
+int64_t hwsys_list_dirs(void *ctx, const char *path, bool (*take)(void *ctx, const char *name), void *take_ctx);
 
 #endif

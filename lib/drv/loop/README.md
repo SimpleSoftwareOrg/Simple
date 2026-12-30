@@ -33,11 +33,14 @@ enum `DRVLOOP_RUN_STEPS` added after the first enum, `drvloop_config` and `drvlo
    - `away_ms`: monotonic milliseconds from the end of this driver's previous turn (`turn_ended_ms[i]`) to the
      start of this one, 0 at its first turn and when the clock reads earlier than that end, at most `UINT32_MAX`;
    - `starts`: `evhost_starts`;
+   - `outside_ms`: milliseconds since this driver's previous turn began in which the driver named by `config.outside` (its slot + 1, 0 for none) had its
+     turn, without the wait it was given: how long outside calls held up this driver. At its first turn all of them since the start;
    - `accept`: false while any driver's `busy` is true, asked right before this turn (J8);
    - `low_space`: the loop's `low_space` as the previous turn left it (step 4).
 3. **A bounded run.** `evhost_run` with an `evhost_ran`, again while it answers `EVHOST_OK` and the steps of this
-   turn are below `DRVLOOP_RUN_STEPS` (64). `work_left` is set when the run stopped at the bound (`host_rc`
-   `EVHOST_OK`), and cleared when it stopped at `EVHOST_IDLE` or `EVHOST_LOW_SPACE`. Any other result stops the loop
+   turn are below `DRVLOOP_RUN_STEPS` (64). A run that answers `EVHOST_OK` with 0 steps has used up its budget on a search in
+   the event file: it ends the turn too, so the drivers get theirs before the search goes on. `work_left` is set when the run stopped
+   at the bound or in a search (`host_rc` `EVHOST_OK`), and cleared when it stopped at `EVHOST_IDLE` or `EVHOST_LOW_SPACE`. Any other result stops the loop
    with `DRVLOOP_HOST`; `host_rc` keeps the last result.
 4. **Low space.** The loop reads the host's figures with `evhost_space_read` (the reading taken at the start of the
    last `evhost_run`, the one every push of the next turn is checked against). `low_space` is true when the run
@@ -156,7 +159,7 @@ follows the wait with `wait_ms` 0); no deployed app has such a driver, because e
 | Table | Row | Meaning |
 |---|---|---|
 | `drivers` | `drv {self, take, idle_ms, turn, busy, inlet, report, watch_max}` | at most `DRVLOOP_DRIVERS` (16); every function present but `report` optional (NULL: no descriptors, `watch_max` 0); `watch_max` is the most entries the driver reports |
-| `bindings` | `drv_binding {system, kind, driver}` | an outlet of `system` (index, 0-based, as `evhost_delivery.system`) with `head.kind == kind` goes to `drivers[driver]`; at most `DRVLOOP_BINDINGS` (128); `rt.step_refused` is kind 0; one row given twice is refused; several drivers may share one (system, kind) and take it in row order |
+| `bindings` | `drv_binding {system, kind, driver}` | an outlet of `system` (index, 0-based, as `evhost_delivery.system`) with `head.kind == kind` goes to `drivers[driver]`; at most `DRVLOOP_BINDINGS` (192); `rt.step_refused` is kind 0; one row given twice is refused; several drivers may share one (system, kind) and take it in row order |
 
 `drvloop_init` copies the two tables and returns false (and leaves the loop zeroed, so every call answers as
 uninitialised) for: a NULL loop or config, a NULL host, a monotonic port without its function, a count above
@@ -167,7 +170,8 @@ above 0 and no `report`, a declared watch maximum total above `DRVLOOP_WATCHES`.
 initialised before `evhost_open`, because the open's redelivery already calls `drvloop_deliver`. The loop reads no
 clock but the monotonic port of `away_ms` (`drvloop_config` has no wall clock).
 
-`drvloop_deliver(context, delivery)` is the root's `evhost_outlet.deliver`, with the loop as `context`:
+`drvloop_deliver(outlet, delivery)` is the root's `evhost_outlet.deliver`, with the loop as `outlet->context`; a root with
+an outlet of its own calls `drvloop_take(loop, delivery)`:
 
 | Case | Result |
 |---|---|
@@ -219,10 +223,10 @@ What a driver may assume about the turn:
 |---|---|
 | `DRV_PUSHED` | `evhost_push` was `OK` |
 | `DRV_HELD` | `FULL`: the input is copied into `bytes` and pushed again by `drv_inlet_retry` |
-| `DRV_STOPPED` | any other result, an input larger than `capacity` on `FULL`, a NULL input, or a push while one is held: a defect. The inlet closes the host (outside a delivery), so the loop stops at its next check |
+| `DRV_STOPPED` | any other result, an input larger than `capacity` on `FULL`, a NULL input, or a push while one is held: a defect. The inlet stops the host (`evhost_stop`, nothing inside a delivery); the loop closes it when the driver's turn has ended and stops. What the close writes is delivered then, not inside the push. Who pushes outside a turn closes the host itself or leaves it to the next `drvloop_turn` |
 
 `drv_inlet_retry`: `DRV_PUSHED` when nothing is held or the held input went in, `DRV_HELD` while it is still
-`FULL`, `DRV_STOPPED` (the input stays held, the host is closed) for anything else. A NULL inlet or one without a
+`FULL`, `DRV_STOPPED` (the input stays held, the host is stopped) for anything else. A NULL inlet or one without a
 host is `DRV_STOPPED` with nothing closed.
 
 A driver may assume an outlet it gets is stored and synced. It may **not** assume that an answer it pushes survives:
@@ -247,7 +251,7 @@ A stopped loop is re-initialised with `drvloop_init` before the host is opened a
 | Capacity | Value | At the limit | One past |
 |---|---|---|---|
 | drivers | 16 | accepted | `drvloop_init` false |
-| bindings | 128 | accepted | `drvloop_init` false |
+| bindings | 192 | accepted | `drvloop_init` false |
 | systems | `EV_MAX_SYSTEMS` (16) | system 15 accepted | binding refused at init; delivery refused (false) |
 | wait entries | `DRVLOOP_WATCHES` (32), sum of drivers' declared `watch_max` | declared total 32 accepted; a driver reporting its declared maximum accepted | declared total 33: `drvloop_init` false; a driver reporting above its declared `watch_max`: loop keeps its room, waits 0, increments `drvloop.watch_overflows` |
 | steps of one turn | 64 (`DRVLOOP_RUN_STEPS`) | the run stops after the call that reaches it | at most `group_steps - 1` more |
@@ -266,7 +270,7 @@ has more than four.
 ## Tests
 
 `drvloop_init_test` (capacities and refusals), `drvloop_inlet_test` (push, hold, retry, defects),
-`drvloop_deliver_test` (bindings, duplicates, refusals), `drvloop_again_test` (the flag after a crash with
+`drvloop_stop_test` (what a stop writes, in a turn, between turns, inside a delivery), `drvloop_deliver_test` (bindings, duplicates, refusals), `drvloop_again_test` (the flag after a crash with
 `SIMFS_FAULT_DIE` and a reopen, at every crash point of a turn), `drvloop_turn_test` (order, wait, away, accept,
 starts, the run until idle, stops, a byte-identical file from the same inputs), `drvloop_space_test` (low space in
 one turn, held inputs in order, no wait of 0 while an input is held or queued),

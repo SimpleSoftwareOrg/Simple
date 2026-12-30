@@ -5,6 +5,33 @@ c_library(
     srcs = ["outside_system.c"],
     headers = ["outside_system.h"],
     deps = [
+        ":rows",
+        ":settle",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "head",
+    headers = ["outside_system.h"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "settle",
+    srcs = ["outside_settle.c"],
+    deps = ["//systems/outside/shared/outside_steady:outside_steady"],
+    exported_deps = [":head"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "rows",
+    headers = ["outside_rows.h", "outside_system.h"],
+    exported_deps = [
+        ":states",
         "//lib/mod/call:call",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/declare:declare",
@@ -13,17 +40,15 @@ c_library(
         "//systems/outside/d1/catalog:catalog",
         "//systems/outside/d1/d1_parse:d1_parse",
         "//systems/outside/d1/d1_request:d1_request",
-    "//systems/outside/d1/d1_seen:d1_seen",
         "//systems/outside/d1/d1_seen:d1_seen",
         "//systems/outside/d1/d1_sync:d1_sync",
         "//systems/outside/foreign:foreign",
         "//systems/outside/icash/catalog:catalog",
+        "//systems/outside/icash/icash_parse_lines:icash_parse_lines",
         "//systems/outside/icash/icash_parse_menu:icash_parse_menu",
-        "//systems/outside/icash/icash_parse_lines:icash_parse_lines",
-        "//systems/outside/icash/icash_parse_lines:icash_parse_lines",
         "//systems/outside/icash/icash_parse_receipts:icash_parse_receipts",
-        "//systems/outside/icash/icash_seen:icash_seen",
         "//systems/outside/icash/icash_request:icash_request",
+        "//systems/outside/icash/icash_seen:icash_seen",
         "//systems/outside/icash/icash_sync:icash_sync",
         "//systems/outside/shared/outside_money:outside_money",
         "//systems/outside/shared/outside_status:outside_status",
@@ -36,7 +61,42 @@ c_library(
         "//systems/outside/viva/viva_parse:viva_parse",
         "//systems/outside/viva/viva_request:viva_request",
         "//systems/outside/viva/viva_sync:viva_sync",
+        "//lib/rt/evdecl:evdecl",
     ],
+    visibility = ["//systems/outside/system/..."],
+)
+
+c_library(
+    name = "states",
+    srcs = ["outside_states.c"],
+    headers = ["outside_states.h"],
+    exported_deps = [
+        "//lib/mod/call:call",
+        "//lib/mod/declare:declare",
+        "//lib/mod/outcall:outcall",
+        "//systems/outside/d1/d1_parse:d1_parse",
+        "//systems/outside/d1/d1_seen:d1_seen",
+        "//systems/outside/d1/d1_sync:d1_sync",
+        "//systems/outside/icash/icash_parse_lines:icash_parse_lines",
+        "//systems/outside/icash/icash_parse_menu:icash_parse_menu",
+        "//systems/outside/icash/icash_parse_receipts:icash_parse_receipts",
+        "//systems/outside/icash/icash_request:icash_request",
+        "//systems/outside/icash/icash_seen:icash_seen",
+        "//systems/outside/icash/icash_sync:icash_sync",
+        "//systems/outside/shared/outside_money:outside_money",
+        "//systems/outside/shared/outside_status:outside_status",
+        "//systems/outside/shared/outside_venue:outside_venue",
+        "//systems/outside/viva/viva_parse:viva_parse",
+        "//systems/outside/viva/viva_sync:viva_sync",
+    ],
+    visibility = ["//systems/outside/system/..."],
+)
+
+c_library(
+    name = "file",
+    srcs = ["outside_file.c"],
+    headers = ["outside_file.h"],
+    deps = [":rows"],
     exported_deps = ["//lib/rt/evdecl:evdecl"],
     visibility = ["PUBLIC"],
 )
@@ -137,3 +197,14 @@ c_test(name = "outside_line_test", srcs = ["tests/outside_line_test.c"], deps = 
     "//systems/outside/icash/catalog:catalog",
     "//systems/outside/viva/catalog:catalog",
 ])
+
+c_test(
+    name = "outside_file_test",
+    srcs = ["tests/outside_file_test.c"],
+    deps = [
+        ":file",
+        ":states",
+        ":system",
+        "//lib/rt/evgraft:formkit",
+    ],
+)

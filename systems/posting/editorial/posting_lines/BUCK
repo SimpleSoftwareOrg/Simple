@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "posting_lines",
@@ -10,8 +10,10 @@ c_library(
     ],
     exported_deps = [
         "//lib/base/core:core",
+        "//lib/mod/io/catalog:catalog",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/shared/posting_content:posting_content",
+        "//systems/posting/shared/posting_route:posting_route",
     ],
     visibility = ["PUBLIC"],
 )
@@ -24,4 +26,34 @@ c_test(
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_pictures:kit",
     ],
+)
+
+c_test(
+    name = "posting_lines_place_test",
+    srcs = ["tests/posting_lines_place_test.c"],
+    deps = [":posting_lines"],
+)
+
+c_test(
+    name = "posting_lines_parts_test",
+    srcs = ["tests/posting_lines_parts_test.c"],
+    deps = [":posting_lines"],
+)
+
+c_test(
+    name = "posting_lines_actions_test",
+    srcs = ["tests/posting_lines_actions_test.c"],
+    deps = [":posting_lines"],
+)
+
+c_fuzz(
+    name = "posting_lines_parts_fuzz",
+    srcs = ["tests/posting_lines_parts_fuzz.c"],
+    deps = [":posting_lines"],
+)
+
+c_test(
+    name = "posting_lines_shut_test",
+    srcs = ["tests/posting_lines_shut_test.c"],
+    deps = [":posting_lines"],
 )

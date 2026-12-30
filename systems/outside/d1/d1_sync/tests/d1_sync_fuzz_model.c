@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/d1/d1_sync/tests/d1_sync_fuzz.h"
 
 enum { CALL_BIT = 1, NO_STREAM = D1_SYNC_STREAMS };
@@ -20,7 +21,7 @@ uint8_t fuzz_stream_of(uint16_t operation) {
     static const uint8_t streams[] = {NO_STREAM, D1_SYNC_STREAM_RESV_CHANGED, D1_SYNC_STREAM_RESV_ALL,
                                       D1_SYNC_STREAM_RESV_MISSING, D1_SYNC_STREAM_EVENTS, D1_SYNC_STREAM_SERIES,
                                       NO_STREAM, NO_STREAM, D1_SYNC_STREAM_EVENT_CONTENT};
-    return operation < sizeof streams ? streams[operation] : (uint8_t)NO_STREAM;
+    return operation < sizeof streams ? streams[operation] : NO_STREAM;
 }
 
 uint32_t d1_sync_fuzz_left_after(const d1_sync_sync *sync, uint32_t count, uint32_t step_s) {
@@ -30,7 +31,7 @@ uint32_t d1_sync_fuzz_left_after(const d1_sync_sync *sync, uint32_t count, uint3
 
 void fuzz_set(d1_sync_sync *sync, uint32_t count, uint32_t seconds) {
     sync->left_s[count] = seconds;
-    sync->fresh = (uint16_t)(sync->fresh | (1u << count));
+    sync->fresh = (sync->fresh | (1u << count)) & UINT16_MAX;
 }
 
 int64_t fuzz_retry(uint8_t rounds) {
@@ -98,7 +99,7 @@ static void start_model(const d1_started *started) {
         expected.stream[stream].pages = 0;
         expected.stream[stream].skipped = 0;
         expected.stream[stream].going = stream == D1_SYNC_STREAM_RESV_CHANGED && changed.from_ms == 0
-                                            ? (uint8_t)D1_SYNC_GOING_WHOLE_TABLE : (uint8_t)D1_SYNC_GOING_PAGES;
+                                            ? D1_SYNC_GOING_WHOLE_TABLE : D1_SYNC_GOING_PAGES;
     } else if (expected.stream[stream].going == D1_SYNC_GOING_NO) {
         expected.stream[stream].going = D1_SYNC_GOING_PAGES;
     }
@@ -141,7 +142,7 @@ static bool restart_holds(const d1_sync_sync *before, const d1_sync_sync *after)
         memcpy(expected.arg, before->arg, sizeof expected.arg);
         expected.operation = before->operation;
         expected.left_s[D1_SYNC_COUNT_CALL] = before->left_s[D1_SYNC_COUNT_CALL];
-        expected.fresh = (uint16_t)(before->fresh & CALL_BIT);
+        expected.fresh = before->fresh & CALL_BIT;
     }
     return same(after);
 }
@@ -187,7 +188,7 @@ static bool unsure_holds(const d1_sync_sync *before, const d1_sync_sync *after, 
     if (found == D1_SYNC_BOOK_CAP) return same(after);
     expected.book[found].open = 0;
     expected.push_change = unsure.change;
-    expected.push_rounds = before->book[found].rounds < UINT8_MAX ? (uint8_t)(before->book[found].rounds + 1u) : UINT8_MAX;
+    expected.push_rounds = before->book[found].rounds < UINT8_MAX ? testfit_u8(before->book[found].rounds + 1u) : UINT8_MAX;
     expected.push_phase = D1_SYNC_PHASE_CHECK;
     fuzz_set(&expected, D1_SYNC_COUNT_PUSH, 0);
     return same(after);

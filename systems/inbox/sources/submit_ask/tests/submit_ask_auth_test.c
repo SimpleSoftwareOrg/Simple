@@ -77,6 +77,21 @@ static void t_bad_address_and_ticket_dropped_silently(ctest_t *test) {
     CHECK_EQ_U64(test, submit_ask_bench_outputs(), 0);
 }
 
+static void t_worker_classes_are_dropped_silently(ctest_t *test) {
+    submit_ask_bench_call spec = {.conn = 1, .person = SUBMIT_ASK_BENCH_WORKER_ONE,
+                                  .tool = SUBMIT_ASK_TOOL_SUBMIT,
+                                  .time_us = (int64_t)SUBMIT_ASK_BENCH_BASE_TIME_S * 1000000,
+                                  .args_json = "{\"site\":\"mail_alpha\"}"};
+    CHECK(test, submit_ask_bench_open());
+    CHECK(test, submit_ask_bench_configure_default());
+    for (uint8_t caller = 4; caller <= 5; caller++) {
+        spec.caller = caller;
+        CHECK(test, submit_ask_bench_send(&spec));
+        CHECK_EQ_U64(test, submit_ask_bench_outputs(), 0);
+    }
+    CHECK_EQ_U64(test, submit_ask_refused_count(submit_ask_bench_book()), 0);
+}
+
 static void t_four_worker_allowlist_accepts_listed_only(ctest_t *test) {
     static const uint32_t workers[4] = {10, 20, 30, 40};
     static const char *const sites[1] = {"mail_alpha"};
@@ -104,4 +119,5 @@ CTEST_SUITE("submit_ask_auth",
             {"unlisted_reader_and_zero_person_refused_with_same_text",
              t_unlisted_reader_and_zero_person_refused_with_same_text},
             {"bad_address_and_ticket_dropped_silently", t_bad_address_and_ticket_dropped_silently},
+            {"worker_classes_are_dropped_silently", t_worker_classes_are_dropped_silently},
             {"four_worker_allowlist_accepts_listed_only", t_four_worker_allowlist_accepts_listed_only})

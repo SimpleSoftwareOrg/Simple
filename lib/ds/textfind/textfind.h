@@ -12,10 +12,10 @@ enum {
     TEXTFIND_OFFSETS_MAX = 4096
 };
 
-bool textfind_fold(core_str_t text, char *out, uint32_t cap, uint32_t *written);
+__attribute__((warn_unused_result)) bool textfind_fold(core_str_t text, char *out, uint32_t cap, uint32_t *written);
 
-uint32_t textfind_all(core_str_t pool, core_str_t needle, uint32_t *offsets, uint32_t cap);
+__attribute__((warn_unused_result)) uint32_t textfind_all(core_str_t pool, core_str_t needle, uint32_t *offsets, uint32_t cap);
 
-bool textfind_contains(core_str_t hay, core_str_t needle);
+__attribute__((warn_unused_result)) bool textfind_contains(core_str_t hay, core_str_t needle);
 
 #endif

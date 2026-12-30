@@ -1,0 +1,21 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "pressbody",
+    srcs = ["src/pressbody.c"],
+    headers = ["pressbody.h"],
+    deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "pressbody_test",
+    srcs = ["tests/pressbody_test.c"],
+    deps = [":pressbody"],
+)
+
+c_fuzz(
+    name = "pressbody_fuzz",
+    srcs = ["tests/pressbody_fuzz.c"],
+    deps = [":pressbody"],
+)

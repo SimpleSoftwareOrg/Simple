@@ -1,0 +1,48 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "sessioncheck",
+    srcs = [
+        "src/sessioncheck_cookie.c",
+        "src/sessioncheck_run.c",
+        "src/sessioncheck_wipe.c",
+    ],
+    headers = [
+        "sessioncheck.h",
+        "src/sessioncheck_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/claims:claims",
+        "//lib/fmt/sha256:sha256",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/mod/members/catalog:catalog",
+        "//lib/mod/passkeys/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/sessioncheck_kit.c"],
+    headers = ["tests/sessioncheck_kit.h"],
+    deps = [],
+    exported_deps = [":sessioncheck"],
+)
+
+_DEPS = [":sessioncheck", ":kit"]
+
+c_test(name = "sessioncheck_person_test", srcs = ["tests/sessioncheck_person_test.c"], deps = _DEPS)
+
+c_test(name = "sessioncheck_state_test", srcs = ["tests/sessioncheck_state_test.c"], deps = _DEPS)
+
+c_test(name = "sessioncheck_cookie_test", srcs = ["tests/sessioncheck_cookie_test.c"], deps = _DEPS)
+
+c_test(name = "sessioncheck_origin_test", srcs = ["tests/sessioncheck_origin_test.c"], deps = _DEPS)
+
+c_test(name = "sessioncheck_used_test", srcs = ["tests/sessioncheck_used_test.c"], deps = _DEPS)
+
+c_test(name = "sessioncheck_wipe_test", srcs = ["tests/sessioncheck_wipe_test.c"], deps = _DEPS)
+
+c_fuzz(name = "sessioncheck_cookie_fuzz", srcs = ["tests/sessioncheck_cookie_fuzz.c"], deps = _DEPS)

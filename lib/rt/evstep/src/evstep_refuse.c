@@ -56,7 +56,7 @@ static ev_step_refused refusal_payload(const evstep_work *work, const evstep_inp
 
 static uint32_t put_refusal(evstep_work *work, uint32_t offset, const ev_step_refused *refusal) {
     unsigned char *place = work->area->bytes + offset;
-    rawfile_event event = {.system = (uint16_t)(work->system + 1u), .origin = NULL};
+    rawfile_event event = {.system = ev_system_number(work->system), .origin = NULL};
     uint32_t size;
     event.head = (ev_head){.len = EVSTEP_REFUSAL_PAYLOAD_BYTES, .kind = EV_KIND_STEP_REFUSED, .reserved = 0,
                            .seq = work->input_seq + 1u, .cause = work->input_seq, .time_us = work->time_us};

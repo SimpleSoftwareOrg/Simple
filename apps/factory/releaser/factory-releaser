@@ -1,0 +1,354 @@
+#!/usr/bin/env bash
+set -euo pipefail
+usage="usage: factory-releaser FOLDER release DIGEST --dir DIR [--hold FILE] [--past-unproven REASON] [--parts-read]
+       factory-releaser FOLDER go-on | show
+0: the new version stays, 1: it does not; the old one runs, or the one that a person took meanwhile
+2: nothing was begun, or the release has not ended: the error output says what to do"
+folder="" starter="" place="" now="" note="" ended=""
+declare -A order=() told=()
+names=(new old dir hold own_hold past parts_read step mark bytes sum why)
+
+say() { echo "releaser: $*" >&2 || true; }
+die() {
+  ended=yes
+  say "$*"
+  exit 2
+}
+ask() { "$starter" "$folder" "$@" 9>&-; }
+look_at_starter() {
+  local word value
+  note="$(cat "$folder/run" 2> /dev/null)" || note=""
+  now="$(ask status)" || now=""
+  told=()
+  while read -r word value; do
+    [ -z "$word" ] || [ -n "${told[$word]+there}" ] || told["$word"]="$value"
+  done <<< "$now"
+}
+finish() {
+  ended=yes
+  exit "$1"
+}
+last_word() {
+  [ -n "$ended" ] || {
+    say "this ended in the middle of step ${order[step]:-none}; which version runs is not certain. Call: factory-releaser $folder go-on"
+    exit 2
+  }
+}
+part_of() {
+  local digest
+  digest="$(sed -n "s/^#: part \([0-9a-f]\{64\}\) ${2//\//\\/}\$/\1/p" "$folder/app/$1" | head -n 1)"
+  [ -n "$digest" ] && [ -x "$folder/parts/$digest" ] && echo "$folder/parts/$digest"
+}
+
+keep_order() {
+  local name
+  order[why]="${order[why]//$'\n'/ }"
+  for name in "${names[@]}"; do printf '%s %s\n' "$name" "${order[$name]:-}"; done > "$place/order.next"
+  sync "$place/order.next"
+  mv "$place/order.next" "$place/order"
+  sync "$place"
+}
+
+read_order() {
+  local name value
+  [ -e "$place/order" ] || return 0
+  while read -r name value; do order["$name"]="$value"; done < "$place/order"
+}
+
+step() {
+  local more="${2:-}"
+  more="${more//$'\n'/ }"
+  order[step]="$1"
+  keep_order
+  TZ=UTC0 printf '%(%Y-%m-%dT%H:%M:%SZ)T %s new %s old %s %s\n' -1 "$1" "${order[new]}" "${order[old]}" "$more" >> "$place/log"
+  say "$1${more:+: $more}"
+}
+
+rows_of_runs() { timeout 70 "$(part_of "${order[old]}" factory-call)" --dir "${order[dir]}" runs 2> /dev/null 9>&-; }
+
+why_at_work() {
+  local rows names live
+  names="$(docker ps -a --format '{{.Names}}' 9>&-)" || { echo "docker does not tell its containers"; return; }
+  live="$(grep -E '^factory-(harvest-)?[0-9]+(-[0-9]+)?$' <<< "$names" | paste -sd ' ' || true)"
+  [ -z "$live" ] || { echo "the container of a run is there: $live"; return; }
+  rows="$(rows_of_runs)" && grep -qE '^(run [0-9]+: issue |no runs)' <<< "$rows" || { echo "the factory does not tell its runs"; return; }
+  live="$(grep -oE '^run [0-9]+: issue [0-9]+, (preparing|running|harvesting|collecting|publishing|discarding)' <<< "$rows" | head -n 1 || true)"
+  [ -z "$live" ] || { echo "the factory is at work: $live"; return; }
+  [ -z "${order[parts_read]}" ] || return 0
+  live="$(grep -oE '^run [0-9]+: issue [0-9]+, ready' <<< "$rows" | head -n 1 || true)"
+  [ -z "$live" ] || echo "a run waits for Publish: $live (go on with --parts-read and open all its parts again)"
+}
+
+copy_past() {
+  rm -rf -- "$place/past" "$place/back" \
+    && mkdir -p "$place/past/blobs" \
+    && cp -a "${order[dir]}/events.raw" "$place/past/events.raw" 9>&- \
+    && cp -a "${order[dir]}/blobs/." "$place/past/blobs/" 9>&-
+}
+
+why_past_is_wrong() {
+  local code=0 check handback old
+  check="$(part_of "${order[new]}" factory-check)" && handback="$(part_of "${order[new]}" factory-handback)" \
+    || { echo "the new version has no factory-check or no factory-handback"; return; }
+  old="$(part_of "${order[old]}" factory-handback)" || { echo "the old version has no factory-handback, so the way back is not proven"; return; }
+  copy_past || { echo "the past cannot be copied"; return; }
+  "$check" replay "$place/past" > "$place/replay" 2>&1 9>&- || code=$?
+  [ "$code" = 0 ] || [ -n "${order[past]}" ] \
+    || { echo "the replay of the past ends with $code: $(head -n 2 "$place/replay" | paste -sd ' ') (all of it: $place/replay)"; return; }
+  "$handback" check "$old" "$place/past" "$place/back" > "$place/way-back" 2>&1 9>&- \
+    || echo "there is no way back to the old version: $(head -n 2 "$place/way-back" | paste -sd ' ') (all of it: $place/way-back)"
+}
+
+why_cannot_start() {
+  local said
+  [ -f "$folder/app/$1" ] || { echo "version $1 is not in $folder/app"; return; }
+  said="$("$folder/app/$1" look 2>&1 > /dev/null 9>&-)" || echo "version $1 cannot start here: ${said:-no reason given}"
+}
+
+why_not_now() {
+  look_at_starter
+  [ "${told[state]:-}" = runs ] || { echo "the starter does not run a factory"; return; }
+  [ "${told[frozen]:-}" = no ] || { echo "a person has closed the way for releases (factory-rescue FOLDER open)"; return; }
+  [ "${told[version]:-}" = "${order[old]}" ] && [ "${told[started]:-}" = "${order[old]}" ] || { echo "another version runs now"; return; }
+  [ "${told[trial]:-}" = passed ] || { echo "the version that runs is still on trial, so it is no way back"; return; }
+  why_at_work
+}
+
+take_hold() {
+  [ -n "${order[hold]}" ] || return 0
+  [ -n "${order[own_hold]}" ] || order[own_hold]="factory-releaser $$ $(date +%s%N)"
+  keep_order
+  (set -C && echo "${order[own_hold]}" > "${order[hold]}") 2> /dev/null || [ -e "${order[hold]}" ] || refuse "the hold file cannot be written: ${order[hold]}"
+}
+
+end_hold() {
+  [ -z "${order[own_hold]}" ] || [ "$(cat "${order[hold]}" 2> /dev/null)" != "${order[own_hold]}" ] || rm -f -- "${order[hold]}"
+}
+
+end_copy() { rm -rf -- "$place/past" "$place/back"; }
+
+refuse() {
+  end_hold
+  end_copy
+  order[why]="$1"
+  step refused "$1"
+  finish 1
+}
+
+do_check() {
+  local why
+  take_hold
+  why="$(why_not_now)"
+  [ -n "$why" ] || why="$(why_cannot_start "${order[new]}")"
+  [ -n "$why" ] || why="$(why_cannot_start "${order[old]}")"
+  [ -n "$why" ] || why="$(why_past_is_wrong)"
+  [ -z "$why" ] || refuse "$why"
+  order[mark]="$(tail -n 1 "$folder/app/journal" 2> /dev/null | cut -d ' ' -f 1)"
+  step change
+}
+
+was_taken() {
+  look_at_starter
+  [ "${told[version]:-}" != "${order[new]}" ] || return 0
+  awk -v mark="${order[mark]:-0}" -v new="${order[new]}" \
+    '$1 > mark && $3 == "change" && $4 == "done" && $6 == new {found = 1} END {exit !found}' "$folder/app/journal"
+}
+
+head_sum() { head -c "$1" "${order[dir]}/events.raw" | sha256sum | cut -d ' ' -f 1; }
+
+old_events_stay() {
+  [ -z "${order[sum]}" ] || [ "$(head_sum "${order[bytes]}")" = "${order[sum]}" ]
+}
+
+take_new() {
+  local said left=30
+  said="$(ask take "${order[new]}")" || true
+  until [[ "$said" = done* ]] || was_taken; do
+    [[ "$said" != refused* ]] && [ "$left" -gt 0 ] || refuse "the starter did not take it: ${said:-no answer}"
+    left=$((left - 1))
+    sleep 0.5 9>&-
+  done
+}
+
+do_change() {
+  local why
+  if ! was_taken; then
+    why="$(why_not_now)"
+    [ -z "$why" ] || refuse "$why"
+    order[bytes]="$(stat -c %s "${order[dir]}/events.raw")"
+    order[sum]="$(head_sum "${order[bytes]}")"
+    keep_order
+    take_new
+  fi
+  step watch
+}
+
+runs_now() { [ "${told[state]:-}" = runs ] && [ "${told[version]:-}" = "$1" ] && [ "${told[started]:-}" = "$1" ]; }
+ready() {
+  runs_now "$1" && grep -qE "^run ${told[run]:-} ready " <<< "$note" && grep -qE "^(trial|proven) $1\$" <<< "$note"
+}
+proven() { ready "$1" && [ "${told[trial]:-}" = passed ]; }
+answers() { timeout 70 "$(part_of "$1" factory-call)" --dir "${order[dir]}" "$2" > /dev/null 2>&1 9>&-; }
+time_to_ask() { [ "$((SECONDS - $1))" -ge "${RELEASER_ASK_S:-15}" ] || proven "${order[new]}"; }
+
+go_back() {
+  order[why]="$1"
+  step back "$1"
+}
+
+do_watch() {
+  local silent=0 what=runs asked=-1000 end=$((SECONDS + ${RELEASER_WATCH_S:-1800}))
+  while :; do
+    look_at_starter
+    if [ -n "$now" ] && [ "${told[version]:-}" != "${order[new]}" ]; then
+      go_back "the starter left it: ${told[said]:-}"
+      return
+    fi
+    old_events_stay || { go_back "it changed old events"; return; }
+    if ready "${order[new]}" && time_to_ask "$asked"; then
+      asked="$SECONDS"
+      ! proven "${order[new]}" || what=runs
+      if answers "${order[new]}" "$what"; then silent=0 what=status; else silent=$((silent + 1)); fi
+      [ "$silent" -lt 3 ] || { go_back "it runs but does not answer"; return; }
+      [ "$silent" != 0 ] || ! proven "${order[new]}" || break
+    fi
+    [ "$SECONDS" -lt "$end" ] || { go_back "its trial did not end in time"; return; }
+    sleep "${RELEASER_PAUSE_S:-5}" 9>&-
+  done
+  step settle
+}
+
+say_what_is_forgotten() {
+  local check old verdict code=0 limit="${RELEASER_FORGETS_S:-60}" asked="$place/forgets" unknown=". What the old version forgets is not known: "
+  check="$(part_of "${order[new]}" factory-handback)" && old="$(part_of "${order[old]}" factory-handback)" || { order[why]+="${unknown}nobody could be asked"; return 0; }
+  timeout -k 1 "$limit" bash -c 'rm -rf -- "$3" && mkdir "$3" "$3/now" "$3/back" && cp "$4/events.raw" "$3/now/" && exec "$1" check "$2" "$3/now" "$3/back" > "$3/said" 2>&1' \
+    ask "$check" "$old" "$asked" "${order[dir]}" < /dev/null > /dev/null 2>&1 9>&- || code=$?
+  verdict="$(grep -a -m 1 '^way back: ' "$asked/said" 2> /dev/null | tr -d '\000-\037' | cut -c 1-300)" || verdict=""
+  timeout -k 2 20 rm -rf -- "$asked" 2> /dev/null 9>&- || order[why]+=". Delete $asked by hand"
+  case "$code $verdict" in
+    "0 way back: can go back"*) ;;
+    "1 way back: different; "*) verdict="${verdict#*different; }" order[why]="THE OLD VERSION DOES NOT KNOW this and may start runs there: ${verdict%%: open it*}. ${order[why]}" ;;
+    "1 way back: different"*) order[why]="THE OLD VERSION tells the runs, the tasks or the presses otherwise. ${order[why]}" ;;
+    124* | 137*) order[why]+="${unknown}no answer in $limit s" ;;
+    *) order[why]+="$unknown${verdict:-no answer, or no room for a copy of the events}" ;;
+  esac
+}
+
+end_left() {
+  end_hold
+  if old_events_stay; then
+    end_copy
+  else
+    [ ! -e "$place/past" ] || mv -T "$place/past" "$place/before-change"
+    order[why]+=". OLD EVENTS WERE CHANGED: the copy from before is $place/before-change; stop the factory and look before anything else"
+  fi
+  [ "${1:-}" != asks ] || say_what_is_forgotten
+  step left "${order[why]}"
+  finish 1
+}
+
+do_back() {
+  local version pause=0.5 end=$((SECONDS + ${RELEASER_WATCH_S:-1800}))
+  while :; do
+    look_at_starter
+    version="${told[version]:-}"
+    if [ "$version" = "${order[new]}" ]; then
+      ask back > /dev/null || pause="${RELEASER_PAUSE_S:-5}"
+    elif [ -n "$version" ] && [ "$version" != "${order[old]}" ]; then
+      order[why]+=". Neither the new nor the old version is the current one now, but $version. What that one forgets is not known"
+      end_left
+    fi
+    ! ready "${order[old]}" || end_left asks
+    [ "$SECONDS" -lt "$end" ] || die "the old version does not get ready: use factory-rescue $folder start pinned, then go-on"
+    sleep "$pause" 9>&-
+  done
+}
+
+do_settle() {
+  look_at_starter
+  if ! proven "${order[new]}"; then
+    if [ "${told[version]:-}" = "${order[new]}" ]; then step watch; else go_back "another version was taken before the end"; fi
+    return
+  fi
+  "$folder/app/${order[new]}" settle || die "the lowest number cannot be written; call go-on again"
+  end_hold
+  end_copy
+  step stays
+}
+
+go_on() {
+  while :; do
+    case "${order[step]:-}" in
+      check) do_check ;;
+      change) do_change ;;
+      watch) do_watch ;;
+      back) do_back ;;
+      settle) do_settle ;;
+      stays) finish 0 ;;
+      refused | left) finish 1 ;;
+      *) die "there is no release here" ;;
+    esac
+  done
+}
+
+open_step() { [[ "${order[step]:-}" =~ ^(check|change|watch|back|settle)$ ]]; }
+
+begin() {
+  local new="$1" name
+  shift
+  ! open_step || die "the release of ${order[new]} has not ended (step ${order[step]}): call go-on first"
+  [ ! -e "$place/before-change" ] || die "an earlier version changed old events: compare $place/before-change with the factory's events, then move it away"
+  for name in "${names[@]}"; do order["$name"]=""; done
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --dir | --hold) order["${1#--}"]="$(readlink -m "${2:?$usage}")" ;;
+      --past-unproven) order[past]="${2:?$usage}" ;;
+      --parts-read)
+        order[parts_read]=yes
+        shift
+        continue
+        ;;
+      *) die "$usage" ;;
+    esac
+    shift 2
+  done
+  [[ "$new" =~ ^[0-9a-f]{64}$ ]] && [ -r "${order[dir]:-/nowhere}/events.raw" ] || die "$usage"
+  look_at_starter
+  order[new]="$new"
+  order[old]="${told[version]:-}"
+  [[ "${order[past]}" != *$'\n'* ]] || die "the reason must be one line"
+  [ -z "${order[hold]}" ] || [ -w "$(dirname "${order[hold]}")" ] || die "the hold file cannot be written: ${order[hold]}"
+  [ "${order[old]}" != "$new" ] || die "this version runs already"
+  [ -f "$folder/app/${order[old]}" ] || die "there is no version to go back to"
+  step check "${order[past]:+the past may stay unproven: ${order[past]}}"
+}
+
+main() {
+  [ "$#" -ge 2 ] && [ -d "$1/app" ] || die "$usage"
+  folder="$(readlink -f "$1")"
+  starter="$folder/starter"
+  place="$folder/release"
+  mkdir -p "$place"
+  read_order
+  case "$2" in
+    show)
+      cat "$place/order" 2> /dev/null || say "no release was made here"
+      return
+      ;;
+    release | go-on) ;;
+    *) die "$usage" ;;
+  esac
+  [ -w "$place" ] || die "the folder $place cannot be written, nothing was changed"
+  exec 9> "$place/lock"
+  flock -w "${RELEASER_LOCK_S:-20}" 9 || die "another releaser is at work here"
+  if [ "$2" = release ]; then
+    [ "$#" -ge 3 ] || die "$usage"
+    begin "${@:3}"
+  fi
+  trap last_word EXIT
+  if [ "${order[step]:-}" = change ] && ! was_taken; then step check "from the beginning, the copy of the past may be old"; fi
+  go_on
+}
+
+umask 077
+main "$@"

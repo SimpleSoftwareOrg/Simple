@@ -1,0 +1,222 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "work",
+    srcs = [
+        "src/loopwork_begin.c",
+        "src/loopwork_beside.c",
+        "src/loopwork_check.c",
+        "src/loopwork_clean.c",
+        "src/loopwork_leave.c",
+        "src/loopwork_neighbour.c",
+        "src/loopwork_often.c",
+        "src/loopwork_old.c",
+        "src/loopwork_open.c",
+        "src/loopwork_press.c",
+        "src/loopwork_pull.c",
+        "src/loopwork_reading.c",
+        "src/loopwork_red.c",
+        "src/loopwork_round.c",
+        "src/loopwork_start.c",
+        "src/loopwork_steps.c",
+        "src/loopwork_verdict.c",
+    ],
+    headers = [
+        "loopwork.h",
+        "src/loopwork_parts.h",
+    ],
+    deps = [
+        "//apps/factory/loop/read:read",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jw:jw",
+    ],
+    exported_deps = [
+        "//apps/factory/loop/work/desk:desk",
+        "//lib/base/core:core",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "loopstage",
+    srcs = [
+        "tests/loopstage.c",
+        "tests/loopstage_box.c",
+        "tests/loopstage_factory.c",
+        "tests/loopstage_github.c",
+    ],
+    headers = ["tests/loopstage.h"],
+    deps = [
+        "//apps/factory/loop/read:read",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/sha256:sha256",
+    ],
+    exported_deps = [
+        "//apps/factory/loop/change:change",
+        "//lib/sim/simfs:simfs",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "loopwork_test",
+    srcs = ["tests/loopwork_test.c"],
+    deps = [
+        ":loopstage",
+        ":work",
+    ],
+)
+
+c_test(
+    name = "loopwork_hold_test",
+    srcs = ["tests/loopwork_hold_test.c"],
+    deps = [
+        ":loopstage",
+        ":work",
+    ],
+)
+
+c_test(
+    name = "loopwork_person_test",
+    srcs = ["tests/loopwork_person_test.c"],
+    deps = [
+        ":loopstage",
+        ":work",
+    ],
+)
+
+c_test(
+    name = "loopwork_verdict_test",
+    srcs = ["tests/loopwork_verdict_test.c"],
+    deps = [
+        ":loopstage",
+        ":work",
+    ],
+)
+
+c_test(
+    name = "loopwork_hang_test",
+    srcs = ["tests/loopwork_hang_test.c"],
+    deps = [
+        ":loopstage",
+        ":work",
+    ],
+)
+
+c_test(
+    name = "loopwork_steps_test",
+    srcs = ["tests/loopwork_steps_test.c"],
+    deps = [
+        ":loopstage",
+        ":work",
+    ],
+)
+
+c_test(
+    name = "loopwork_red_test",
+    srcs = ["tests/loopwork_red_test.c"],
+    deps = [
+        ":loopstage",
+        ":work",
+    ],
+)
+
+c_test(
+    name = "loopwork_leave_test",
+    srcs = ["tests/loopwork_leave_test.c"],
+    deps = [
+        ":loopstage",
+        ":work",
+    ],
+)
+
+c_test(
+    name = "loopwork_check_test",
+    srcs = ["tests/loopwork_check_test.c"],
+    deps = [
+        ":loopstage",
+        ":work",
+    ],
+)
+
+c_test(
+    name = "loopwork_box_test",
+    srcs = ["tests/loopwork_box_test.c"],
+    deps = [
+        ":loopstage",
+        ":work",
+    ],
+)
+
+c_test(
+    name = "loopwork_tree_test",
+    srcs = ["tests/loopwork_tree_test.c"],
+    deps = [
+        ":loopstage",
+        ":work",
+    ],
+)
+
+c_test(
+    name = "loopwork_machine_test",
+    srcs = ["tests/loopwork_machine_test.c"],
+    deps = [
+        ":loopstage",
+        ":work",
+    ],
+)
+
+c_test(
+    name = "loopwork_beside_test",
+    srcs = ["tests/loopwork_beside_test.c"],
+    deps = [
+        ":loopstage",
+        ":work",
+    ],
+)
+
+c_test(
+    name = "loopwork_clear_test",
+    srcs = ["tests/loopwork_clear_test.c"],
+    deps = [
+        ":loopstage",
+        ":work",
+    ],
+)
+
+c_test(
+    name = "loopwork_play_test",
+    srcs = ["tests/loopwork_play_test.c"],
+    deps = [
+        ":loopstage",
+        ":work",
+    ],
+)
+
+c_test(
+    name = "loopwork_old_test",
+    srcs = ["tests/loopwork_old_test.c"],
+    deps = [
+        ":loopstage",
+        ":work",
+    ],
+)
+
+c_test(
+    name = "loopwork_waits_test",
+    srcs = ["tests/loopwork_waits_test.c"],
+    deps = [
+        ":loopstage",
+        ":work",
+    ],
+)
+
+c_test(
+    name = "loopwork_held_test",
+    srcs = ["tests/loopwork_held_test.c"],
+    deps = [
+        ":loopstage",
+        ":work",
+        "//apps/factory/loop/work/status:status",
+    ],
+)

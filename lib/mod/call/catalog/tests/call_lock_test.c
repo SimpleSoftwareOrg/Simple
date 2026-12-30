@@ -15,7 +15,7 @@ typedef struct range_expect {
 
 static const range_expect range_lines[] = {
     {"range field ticket.tool 0 159\n", 17},
-    {"range field ticket.caller 1 3\n", 17},
+    {"range field ticket.caller 1 5\n", 17},
     {"range field address.system 1 16\n", 17},
     {"range field address.slot 1 5\n", 17},
     {"range field args_bytes 0 65472\n", 17},

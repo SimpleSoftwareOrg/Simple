@@ -19,7 +19,7 @@ static void wall_add(simclock_t *c, uint64_t add_sec, uint32_t add_ms) {
         return;
     }
     c->wall_sec = (int64_t)((uint64_t)c->wall_sec + carry);
-    c->wall_ms = (uint16_t)(total_ms % 1000u);
+    c->wall_ms = total_ms % 1000u;
 }
 
 void simclock_advance(simclock_t *c, uint64_t ms) {
@@ -29,7 +29,7 @@ void simclock_advance(simclock_t *c, uint64_t ms) {
     uint64_t sum = c->mono_ms + ms;
     c->mono_ms = sum < c->mono_ms ? UINT64_MAX : sum;
     if (c->wall_synced) {
-        wall_add(c, ms / 1000u, (uint32_t)(ms % 1000u));
+        wall_add(c, ms / 1000u, ms % 1000u);
     }
 }
 

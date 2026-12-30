@@ -1,0 +1,21 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "proofrule",
+    srcs = ["src/proofrule.c"],
+    headers = ["proofrule.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "proofrule_kit",
+    srcs = [],
+    headers = ["tests/proofrule_kit.h"],
+    exported_deps = [":proofrule"],
+)
+
+c_test(name = "proofrule_parts_test", srcs = ["tests/proofrule_kit.c", "tests/proofrule_parts_test.c"], deps = [":proofrule_kit"])
+
+c_test(name = "proofrule_quiet_test", srcs = ["tests/proofrule_kit.c", "tests/proofrule_quiet_test.c"], deps = [":proofrule_kit"])
+
+c_fuzz(name = "proofrule_fuzz", srcs = ["tests/proofrule_fuzz.c"], deps = [":proofrule"])

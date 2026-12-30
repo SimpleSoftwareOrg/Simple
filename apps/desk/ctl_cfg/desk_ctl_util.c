@@ -1,6 +1,8 @@
 #include <string.h>
 
 #include "apps/desk/ctl_cfg/desk_ctl_cfg.h"
+#include "lib/base/core/hex.h"
+#include "lib/base/core/parse.h"
 
 uint32_t desk_ctl_u32_from_size(size_t value) {
     uint32_t out = 0u;
@@ -67,24 +69,14 @@ bool desk_ctl_kfs_name_ok(core_str_t name) {
     if (name.ptr[0] == '.') return false;
     for (size_t idx = 0u; idx < name.len; idx++) {
         unsigned char byte = (unsigned char)name.ptr[idx];
-        if (byte == '/' || byte < 0x20u || byte == 0x7fu) return false;
+        if (byte == '/' || core_ascii_control(byte)) return false;
     }
     return true;
 }
 
 bool desk_ctl_parse_u64_span(desk_ctl_span span, uint64_t *out_val) {
-    uint64_t accum = 0u;
-    if (span.ptr == NULL || span.len == 0u || span.len > 20u || out_val == NULL) return false;
-    for (size_t idx = 0u; idx < span.len; idx++) {
-        unsigned char byte = (unsigned char)span.ptr[idx];
-        uint64_t digit;
-        if (byte < '0' || byte > '9') return false;
-        digit = (uint64_t)(byte - '0');
-        if (accum > (UINT64_MAX - digit) / 10u) return false;
-        accum = accum * 10u + digit;
-    }
-    *out_val = accum;
-    return true;
+    if (span.ptr == NULL || span.len > DESK_CTL_U64_DIGITS_MAX) return false;
+    return core_parse_u64((core_str_t){span.ptr, span.len}, out_val);
 }
 
 bool desk_ctl_parse_u32_span(desk_ctl_span span, uint32_t *out_val) {
@@ -110,38 +102,12 @@ bool desk_ctl_parse_i64_span(desk_ctl_span span, int64_t *out_val) {
     return true;
 }
 
-static bool desk_ctl_hex_nibble(unsigned char byte, uint8_t *out_nib) {
-    if (byte >= '0' && byte <= '9') {
-        *out_nib = desk_ctl_u8_from_u32((uint32_t)(byte - '0'));
-        return true;
-    }
-    if (byte >= 'a' && byte <= 'f') {
-        *out_nib = desk_ctl_u8_from_u32((uint32_t)(byte - 'a') + 10u);
-        return true;
-    }
-    return false;
-}
-
 bool desk_ctl_parse_hex_bytes(desk_ctl_span span, uint8_t *out_bytes, size_t byte_len) {
-    if (span.ptr == NULL || out_bytes == NULL || span.len != byte_len * 2u) return false;
-    for (size_t idx = 0u; idx < byte_len; idx++) {
-        uint8_t high = 0u;
-        uint8_t low = 0u;
-        if (!desk_ctl_hex_nibble((unsigned char)span.ptr[idx * 2u], &high) ||
-            !desk_ctl_hex_nibble((unsigned char)span.ptr[idx * 2u + 1u], &low)) {
-            return false;
-        }
-        out_bytes[idx] = desk_ctl_u8_from_u32(((uint32_t)high << 4u) | low);
-    }
-    return true;
+    return core_hex_read(out_bytes, (core_str_t){span.ptr, span.len}, byte_len);
 }
 
 void desk_ctl_hex_lower(const uint8_t *src, size_t byte_len, char *dst) {
-    static const char digits[] = "0123456789abcdef";
-    for (size_t idx = 0u; idx < byte_len; idx++) {
-        dst[idx * 2u] = digits[(src[idx] >> 4u) & 0x0Fu];
-        dst[idx * 2u + 1u] = digits[src[idx] & 0x0Fu];
-    }
+    core_hex_write(dst, src, byte_len);
 }
 
 static size_t desk_ctl_find_space(desk_ctl_span span) {
@@ -170,18 +136,18 @@ bool desk_ctl_take_token(desk_ctl_span *rest, desk_ctl_span *out_tok) {
 
 bool desk_ctl_file_owner_mode_ok(const desk_ctl_stat_info *info, uint32_t owner_uid) {
     if (info == NULL || info->owner_uid != owner_uid) return false;
-    return (info->mode & 0022u) == 0u;
+    return (info->mode & DESK_CTL_FILE_WRITE_BY_GROUP_OR_OTHERS) == 0u;
 }
 
 bool desk_ctl_dir_owner_mode_ok(const desk_ctl_stat_info *info, uint32_t owner_uid) {
     if (info == NULL || info->owner_uid != owner_uid) return false;
-    return (info->mode & 0777u) == 0700u;
+    return (info->mode & DESK_CTL_FILE_RIGHTS) == DESK_CTL_DIR_OWNER_ONLY;
 }
 
-bool desk_ctl_join_path(core_str_t dir, core_str_t name, char out[324]) {
+bool desk_ctl_join_path(core_str_t dir, core_str_t name, char out[DESK_CTL_FULL_PATH_BYTES]) {
     size_t need = dir.len + 1u + name.len;
     if (dir.ptr == NULL || name.ptr == NULL || dir.len == 0u || name.len == 0u) return false;
-    if (need >= 324u) return false;
+    if (need >= DESK_CTL_FULL_PATH_BYTES) return false;
     memcpy(out, dir.ptr, dir.len);
     out[dir.len] = '/';
     memcpy(out + dir.len + 1u, name.ptr, name.len);

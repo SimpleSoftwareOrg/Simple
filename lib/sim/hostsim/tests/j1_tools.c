@@ -9,6 +9,7 @@
 #include "lib/mod/declare/catalog/declare_catalog.h"
 #include "lib/mod/declare/declare.h"
 #include "lib/sim/hostsim/tests/j1.h"
+#include "lib/sim/testfit/testfit.h"
 #include "lib/view/rows/rows.h"
 
 enum { ECHO_KEY_SYSTEM = 1, ECHO_KEY_SLOT = 2, ECHO_KEY_TOOL = 3, TOOL_STEP_BYTES = 524288 };
@@ -59,11 +60,11 @@ static void echo_on_asked(const ev_view *view, const ev_head *head, const unsign
     unsigned char *place;
     (void)head;
     memcpy(&asked, payload, sizeof asked);
-    subject = (echo_subject){.system = ev_view_system(view), .slot = (uint16_t)(ev_view_base(view) / EV_SCOPE_KINDS),
+    subject = (echo_subject){.system = ev_view_system(view), .slot = ev_view_base(view) / EV_SCOPE_KINDS,
                              .tool = asked.ticket.tool};
     memset(&fixed, 0, sizeof fixed);
     bytes = rows_prepare(&reply, asked.ticket.conn, &fixed);
-    place = ev_reserve(out, J1_TOOL_REPLY, (uint32_t)sizeof fixed + bytes);
+    place = ev_reserve(out, J1_TOOL_REPLY, testfit_u32(sizeof fixed) + bytes);
     if (place == NULL) return;
     memcpy(place, &fixed, sizeof fixed);
     if (bytes > 0u) rows_fill(&reply, place + sizeof fixed, bytes);

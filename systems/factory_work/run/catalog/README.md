@@ -83,6 +83,70 @@ library catalog. The module `run.keep` (`systems/factory_work/run/run_keep`) han
 | 74 | `run.follows` | 96 bytes | text: the note, at most 2,048 bytes | `run.order` | `run.ledger`, `run.clone`, `run.brief` and `run.screen` keep it |
 | 75 | `run.clone.check` | 48 bytes | none | `run.clone` (internal) | `run.clone` handles it |
 | 76 | `run.place.set` | 16 bytes | none | `run.order` | `run.ledger` keeps it |
+| 77 | `run.project.asked` | 80 bytes | none | an asker that names a project | `run.order` handles it |
+| 78 | `run.project.set` | 64 bytes | none | `run.order` | `run.ledger` keeps it |
+| 79 | `run.read_over` | 224 bytes | none | nobody yet | nobody yet: what the reader of a change said |
+| 80 | `run.patch.guarded` | 32 bytes | at most 2,048 bytes: one row for each protected file | `run.guard` | `run.screen` shows it beside Publish |
+| 81 | `run.guard.check` | 48 bytes | none | `run.guard` (internal) | `run.guard` |
+| 82 | `run.list.asked` | 16 bytes | none | a tool that asks | `run.issues` reads the list |
+| 83 | `run.project.issues` | 40 bytes | at most 8,192 bytes: the rows of the list | `run.issues` | `run.issues` keeps it as `run.lists` |
+| 84 | `run.list.check` | 48 bytes | none | `run.issues` (internal) | `run.issues` opens the list |
+
+### The open issues of a project after the first (82 to 84)
+
+`run.list.asked` asks for a fresh list of a `project`. The answer, `run.project.issues`, has a `state`: 1 the list was read (`count` rows in the
+tail, as `run/listing` writes them), 2 the reading failed (`reason`, one of `RUN_WHY_*`; the rows that were known stay). `step_id` is the step that
+read the list, made from the seq of the question. Question and answer are two events, because one that the same module handles and sends again
+could go round for ever, and the wiring refuses that. The list of project 1 keeps its own events. The spare fields are 0.
+
+A question gets at most one answer, written when the program has ended: *read* only after exit code 0, with no output (no open issue) or with
+output that came whole and has a row that can be read. Everything else is *failed*. A question without an answer (a version from before these events ran in between) is
+over with the end of its step: nothing is known, ask again. `reason` goes from 0 to 9 (`RUN_WHY_STORE`), and `count` from 0 to 2,048: the
+shortest row, one digit, a tab, one character and a line break, has 4 bytes, and the tail at most 8,192. Today's list stops at 40 rows, so 40 means 40 or more.
+
+`run.list.check` (84) names the stored output of a list, `hash` and `length` (at most 1,048,576, one stored piece), once its program ended with 0 and
+wrote it in one piece. Its handler may open the output; that is why it is an event.
+
+### The protected files of a patch (80)
+
+`run.patch.guarded` says which files of a ready patch stand in the list of protected files (`tools/guard/files.tsv`) of the
+base commit. `list_bytes` is the size of the list that was read, `files` how many files it covers, `owner_files` how many of
+these need the owner; the others need two readers, and the owner when they get looser. The tail has one row for each, `owner PATH` first, then
+`readers PATH`, with a line break; `rows_bytes` is its length. Rows that do not fit are left out whole and counted. `unread_files` counts the
+files of the patch that were not compared, because the rows of `run.patch.ready` end at 8,192 bytes: they may be protected too. No event: the list was not read, and nobody knows whether a protected file is in the patch. `spare_count` is 0.
+
+`run.guard.check` (81) names the stored list, `hash` and `length`, once the program that read it ended with 0 and wrote it in one piece. Its handler
+may open the list; `spare_count` is 0.
+
+### A run of a project (77 to 79)
+
+A run without `run.project.set` belongs to project 1; so every log from before these entries keeps its meaning. A number
+of an issue means something only together with the project.
+
+- `run.project.asked` asks for a start like `run.start.asked`, with the same `call_seq`, `issue`, `wall_limit_ms`, `steps`,
+  `given` and `source`. It names more: `project` from 1; `version` of its settings, 0 not known; `item`, the log number of
+  the item, and the key of its step (`step_seq`, `step_cluster`, `step_epoch`: all three, or all 0); `person`; `read_run`,
+  the run that is to be read; `role` 1 building, 2 reading; `program` 0 the one in the settings, 1 Claude Code,
+  2 Antigravity, 3 OpenCode (the numbers of the crew catalog); `starter` 0 not known, 1 a person, 2 a script, 3 an item.
+  Every number that is not known is 0. The model is the one of the settings; it has no field.
+- `run.project.set` follows `run.answered` in the same step, for each start asked with entry 77, and for each retry or
+  follow-up of a run that is not of project 1. Such a retry says project and role; who and for what stand with the run before.
+- `run.read_over` is the answer of one reader about one change. `run_id` is the reader's own run, 0 when the reader was no
+  run; `read_run` the run whose change was read. `base` is the commit the patch lies on, `head` the commit of the change
+  itself, all 0 while there is none; both have `commit_bytes` (20 or 32), the rest is 0. `patch` is the SHA-256 of the
+  patch, all 0 when no patch was read. `text` is the blob with the answer in the form of `lib/fmt/findingform`,
+  `text_bytes` its length, `rules` the SHA-256 of the rules the reader was given. `verdict` 1 yes, 2 must be repaired,
+  3 no answer; `must_fix` and `notes` count the findings, and a yes has `must_fix` 0. `person` and `program` say who read;
+  `program` 0 means none or not known here.
+  `reader` is 1 or 2: a change of permanent forms or of judges needs both.
+- **A yes counts only for exactly what was read.** With a `head` it holds for that commit alone. With `head` 0, base and
+  patch decide: it holds for a commit whose parent is that base and whose difference is that patch. When the same reader
+  answers twice about the same change, the later yes or "must be repaired" counts; a later "no answer" replaces nothing.
+  One "must be repaired" that counts outweighs a yes of the other reader.
+- **The spare fields** are plain fields with the range 0 to 0. A later version may widen the range and give them a meaning.
+
+An older version skips these entries and takes every run for one of project 1; it could also retry or publish one that has
+ended. So a step back needs that no run of another project is left that can still be stopped, tried again or published.
 
 ### `run.wanted`
 
@@ -151,7 +215,7 @@ the scanner's state (`agent_scan`, layout 1), so the log alone rebuilds the read
 usage lines; `chunk` and `offset` point at the line in the stored chunk. `run.agent.ended {run_id, task_id,
 exit_code, outcome, cause, signal, tally}` is the harness's outcome: 1 success, 2 failed, 3 timeout, 4 quota,
 5 crashed; causes 0 none, 1 wall, 2 stopped, 3 killed, 4 lost, 5 refused, 6 auth, 7 quota, 8 provider, 9 error,
-10 signal, 11 exit, 12 empty, 13 silent. They were appended as entries 27 to 31.
+10 signal, 11 exit, 12 empty, 13 silent, 14 no answer. They were appended as entries 27 to 31.
 
 ### The brief entries (#300)
 
@@ -226,8 +290,8 @@ not bounded, because the refusal is an answer to a person. A start in `run.asked
 before it has none, and its runs have no step limit. `run.limits.reached {run_id, most, limit}` says that a run was stopped
 because of a limit; limit 1 is the steps. The types are in `run/catalog_records/run_limit_records.h`.
 
-`run.place.set {run_id, place}` says which of the two places (1 or 2) a run takes, in the step that takes its start,
-beside `run.limits.set`. `run.order` sends it only for place 2: a run without one has place 1, so also every run of a log
+`run.place.set {run_id, place}` says which of the four places (1 to 4) a run takes, in the step that takes its start,
+beside `run.limits.set`. `run.order` sends it only for places 2 to 4: a run without one has place 1, so also every run of a log
 from before it, and with one run at a time the log never holds the kind.
 
 ### The disk entries
@@ -257,7 +321,7 @@ The types are in `run/catalog_records/run_disk_records.h`.
 Entries 52 to 54 are library entries and keep the library's `EV_CONSUMED`: nothing in
 this subsystem emits them until the run tools are wired. Entries 39 to 56 were appended together.
 
-On merge, the catalog name `factory.run` (scope 3) and the order of these seventy-six entries become permanent.
+On merge, the catalog name `factory.run` (scope 3) and the order of these eighty entries become permanent.
 
 `run.lock` is generated with:
 

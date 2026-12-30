@@ -28,20 +28,20 @@ typedef struct bench_request {
     int64_t seconds;
 } bench_request;
 
-bool monthend_bench_open(void);
-evtest_kit *monthend_bench_kit(void);
-const monthend_months *bench_months(void);
-bool monthend_bench_preset(const monthend_months *months);
-bool monthend_bench_fold(uint16_t kind, const void *payload, uint32_t length, int64_t seconds);
-evtest_rc monthend_bench_deliver(const bench_request *request);
+__attribute__((warn_unused_result)) bool monthend_bench_open(void);
+__attribute__((warn_unused_result)) evtest_kit *monthend_bench_kit(void);
+__attribute__((warn_unused_result)) const monthend_months *bench_months(void);
+__attribute__((warn_unused_result)) bool monthend_bench_preset(const monthend_months *months);
+__attribute__((warn_unused_result)) bool monthend_bench_fold(uint16_t kind, const void *payload, uint32_t length, int64_t seconds);
+__attribute__((warn_unused_result)) evtest_rc monthend_bench_deliver(const bench_request *request);
 void monthend_bench_direct(const bench_request *request, const monthend_months *months, int64_t time_us, direct_sink *sink);
-call_request monthend_bench_call(uint32_t person);
+__attribute__((warn_unused_result)) call_request monthend_bench_call(uint32_t person);
 
-uint32_t monthend_bench_count(void);
-uint16_t monthend_bench_kind(uint32_t index);
-const unsigned char *monthend_bench_payload(uint32_t index, uint32_t *length);
-bool monthend_bench_answered(uint32_t index, books_answered *answered);
-uint8_t monthend_bench_outcome(const bench_request *request);
-uint32_t bench_direct_folds(void);
+__attribute__((warn_unused_result)) uint32_t monthend_bench_count(void);
+__attribute__((warn_unused_result)) uint16_t monthend_bench_kind(uint32_t index);
+__attribute__((warn_unused_result)) const unsigned char *monthend_bench_payload(uint32_t index, uint32_t *length);
+__attribute__((warn_unused_result)) bool monthend_bench_answered(uint32_t index, books_answered *answered);
+__attribute__((warn_unused_result)) uint8_t monthend_bench_outcome(const bench_request *request);
+__attribute__((warn_unused_result)) uint32_t bench_direct_folds(void);
 
 #endif

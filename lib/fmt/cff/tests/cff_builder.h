@@ -57,8 +57,8 @@ void cff_buf_cs_int(cff_buf_t *buf, int32_t whole);
 void cff_buf_cs_fixed(cff_buf_t *buf, int32_t fixed);
 void cff_buf_index(cff_buf_t *buf, const cff_bytes_t *items, size_t count, uint8_t off_size);
 
-cff_table_cfg_t cff_default_cfg(const cff_bytes_t *glyphs, size_t glyph_count);
-bool cff_build_table(cff_buf_t *buf, const cff_table_cfg_t *cfg);
-bool cff_build_simple_table(cff_buf_t *buf, const cff_bytes_t *glyphs, size_t glyph_count);
+__attribute__((warn_unused_result)) cff_table_cfg_t cff_default_cfg(const cff_bytes_t *glyphs, size_t glyph_count);
+__attribute__((warn_unused_result)) bool cff_build_table(cff_buf_t *buf, const cff_table_cfg_t *cfg);
+__attribute__((warn_unused_result)) bool cff_build_simple_table(cff_buf_t *buf, const cff_bytes_t *glyphs, size_t glyph_count);
 
 #endif

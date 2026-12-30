@@ -1,0 +1,330 @@
+#!/usr/bin/env bash
+set -euo pipefail
+usage="usage: factory-rescue FOLDER [show | start WHICH | ask WHICH | pin WHICH | open]
+WHICH: pinned, before, or the first 8 or more signs of a version
+show: what runs and which versions are kept    start: runs a kept version and lets no release in until open
+pin: this version is the one that pinned means    open: releases may come in again
+ask: what this version would forget of what holds now; changes nothing"
+folder="" starter="" now="" before="" problem="" renewed="" again="" closed="" answer="" reason="" work="" asking="" wait_s="${RESCUE_WAIT_S:-420}"
+digests=()
+
+say() { echo "rescue: $*"; }
+die() {
+  echo "rescue: $*" >&2
+  exit 2
+}
+order() { "$starter" "$folder" "$@"; }
+line_of() { sed -n "s/^$1 //p" <<< "$now" | head -n 1; }
+look_at_starter() { now="$(order status 2> /dev/null)" || now=""; }
+
+find_versions() {
+  local file name
+  for file in "$folder"/app/*; do
+    name="${file##*/}"
+    [[ ! "$name" =~ ^[0-9a-f]{64}$ ]] || digests+=("$name")
+  done
+  [ "${#digests[@]}" != 0 ] || die "no version is kept in $folder/app"
+}
+
+pinned() { cat "$folder/pinned" 2> /dev/null || true; }
+
+why_not() {
+  local said code=0
+  [ "$(sha256sum < "$folder/app/$1" | cut -d ' ' -f 1)" = "$1" ] || { echo "its file is damaged"; return; }
+  said="$(timeout --foreground "${RESCUE_LOOK_S:-60}" "$folder/app/$1" look 2>&1 > /dev/null)" || code=$?
+  [ "$code" != 124 ] || said="it did not answer in ${RESCUE_LOOK_S:-60} s (does docker work?)"
+  [ "$code" = 0 ] || echo "${said:-it gives no reason}"
+}
+
+show() {
+  local digest marks why
+  look_at_starter
+  printf '%s\n' "${now:-the starter does not answer}"
+  for digest in "${digests[@]}"; do
+    marks=""
+    [ "$digest" != "$(line_of version)" ] || marks+=" current"
+    [ "$digest" != "$(line_of before)" ] || marks+=" before"
+    [ "$digest" != "$(pinned)" ] || marks+=" pinned"
+    why="$(why_not "$digest")"
+    echo "kept $digest$marks${why:+ CANNOT-START: ${why//$'\n'/, }}"
+  done
+}
+
+pick() {
+  local word="$1" digest found=()
+  case "$word" in
+    pinned)
+      word="$(pinned)"
+      [ -n "$word" ] || die "no version is pinned here; call show, then start before, or start with the first signs of a version"
+      ;;
+    before)
+      look_at_starter
+      word="$(line_of before)"
+      ;;
+  esac
+  [[ "$word" =~ ^[0-9a-f]{8,64}$ ]] || die "there is no version \"$1\"; call show"
+  for digest in "${digests[@]}"; do
+    [[ "$digest" != "$word"* ]] || found+=("$digest")
+  done
+  [ "${#found[@]}" = 1 ] || die "${#found[@]} kept versions begin with $word; call show"
+  echo "${found[0]}"
+}
+
+must_start() {
+  local why
+  why="$(why_not "$1")"
+  [ -z "$why" ] || die "version $1 cannot start here, nothing was changed: $why"
+}
+
+part_of() {
+  local digest
+  digest="$(sed -n "s/^#: part \([0-9a-f]\{64\}\) $2\$/\1/p" "$folder/app/$1" 2> /dev/null | head -n 1)"
+  [ -n "$digest" ] && [ -x "$folder/parts/$digest" ] && echo "$folder/parts/$digest"
+}
+
+remove_copy() {
+  [ -z "$asking" ] || kill -TERM "$asking" 2> /dev/null || true
+  asking=""
+  [ -z "$work" ] || timeout -k 2 20 rm -rf -- "$work" 2> /dev/null || say "delete $work by hand"
+  work=""
+}
+
+put_question() {
+  local code=0 limit="${RESCUE_ASK_S:-60}" verdict
+  work="$folder/rescue-ask.$$"
+  timeout -k 1 "$limit" bash -c 'mkdir "$3" "$3/now" "$3/back" && cp "$4/events.raw" "$3/now/" && exec "$1" check "$2" "$3/now" "$3/back" > "$3/said" 2>&1' \
+    ask "$1" "$2" "$work" "$3" < /dev/null > /dev/null 2>&1 &
+  asking="$!"
+  { wait "$asking" || code=$?; } 2> /dev/null
+  asking=""
+  verdict="$(grep -a -m 1 '^way back: ' "$work/said" 2> /dev/null | tr -d '\000-\037' | cut -c 1-300)" || verdict=""
+  remove_copy
+  case "$code $verdict" in
+    "0 way back: can go back"*) answer=knows ;;
+    "1 way back: different; "*) answer=forgets reason="${verdict#*different; }" reason="${reason%%: open it*}" ;;
+    "1 way back: different"*) answer=otherwise ;;
+    124* | 137*) reason="no answer in $limit s" ;;
+    *) reason="${verdict:-no answer, or no room for a copy of the events}" ;;
+  esac
+}
+
+ask_what_it_forgets() {
+  local check old dir
+  answer=unknown reason="nobody could be asked"
+  dir="$(sed -n 's/^dir //p' "$folder/release/order" 2> /dev/null)" || dir=""
+  if [ -n "$1" ] && check="$(part_of "$1" factory-handback)" && old="$(part_of "$2" factory-handback)" && [ -s "$dir/events.raw" ]; then
+    put_question "$check" "$old" "$dir"
+  fi
+  case "$answer" in
+    knows) say "version $2 knows everything that version $1 holds to" ;;
+    forgets) say "version $2 DOES NOT KNOW this and may start runs there: $reason" ;;
+    otherwise) say "version $2 tells the runs, the tasks or the presses otherwise than version $1" ;;
+    *) say "what version $2 forgets is not known: $reason" ;;
+  esac
+}
+
+ran_last() {
+  local started
+  started="$(line_of started)"
+  [ "$started" != none ] || started=""
+  echo "${started:-$(line_of version)}"
+}
+
+ask_before() {
+  local digest last
+  digest="$(pick "$1")" || exit 2
+  look_at_starter
+  last="$(ran_last)"
+  [ "$last" != "$digest" ] || die "version $digest is the one that runs or ran last"
+  trap remove_copy EXIT
+  ask_what_it_forgets "$last" "$digest"
+  case "$answer" in knows) exit 0 ;; forgets | otherwise) exit 1 ;; *) exit 2 ;; esac
+}
+
+pin() {
+  local digest
+  digest="$(pick "$1")" || exit 2
+  must_start "$digest"
+  echo "$digest" > "$folder/pinned.next"
+  sync "$folder/pinned.next"
+  mv "$folder/pinned.next" "$folder/pinned"
+  say "pinned is $digest"
+}
+
+open_way() {
+  look_at_starter
+  [ "$(line_of frozen)" = no ] || order thaw > /dev/null
+}
+
+close_way() {
+  look_at_starter
+  [ "$(line_of frozen)" = yes ] || order freeze > /dev/null 2>&1 || {
+    say "WARNING: the way for releases could not be closed; let nobody release"
+    return 0
+  }
+  [ -n "$closed" ] || say "no release comes in until: factory-rescue $folder open"
+  closed=yes
+}
+
+starter_process() {
+  local place words=()
+  for place in /proc/[0-9]*; do
+    mapfile -d '' -t words 2> /dev/null < "$place/cmdline" || continue
+    if [ "${words[2]:-}" = run ] && [[ "${words[0]}" == *starter ]] && [ "$(readlink -f -- "${words[1]}")" = "$folder" ]; then
+      echo "${place#/proc/}"
+      return
+    fi
+  done
+}
+
+end_starter() {
+  local process left=$((${RESCUE_END_S:-90} * 5))
+  [ -x "$folder/begin" ] || die "$folder/begin is missing, so nothing could be started again; nothing was ended"
+  process="$(starter_process)"
+  if [ -z "$process" ]; then
+    look_at_starter
+    case "$(line_of state)" in "" | "no starter") return 0 ;; esac
+    die "a starter answers, but its process is not found; end it by hand and call this again"
+  fi
+  say "the starter is ended, and with it what it runs"
+  kill -TERM "$process" 2> /dev/null || true
+  while kill -0 "$process" 2> /dev/null; do
+    [ "$left" != 0 ] || kill -KILL "$process" 2> /dev/null || true
+    [ "$left" -gt -50 ] || die "the process $process of the starter does not end"
+    left=$((left - 1))
+    sleep 0.2
+  done
+}
+
+answers_soon() {
+  local left=$((${RESCUE_SOON_S:-10} * 5))
+  while [ "$left" -gt 0 ]; do
+    look_at_starter
+    case "$(line_of state)" in "" | "no starter") ;; *) return 0 ;; esac
+    left=$((left - 1))
+    sleep 0.2
+  done
+  return 1
+}
+
+begin_starter() {
+  local unit
+  unit="$(cat "$folder/unit" 2> /dev/null || true)"
+  if [ -n "$unit" ]; then
+    systemctl --user reset-failed "$unit" 2> /dev/null || true
+    if timeout 30 systemctl --user start "$unit" && answers_soon; then
+      say "the service $unit was started"
+      return
+    fi
+    say "the service $unit does not bring the starter up"
+  fi
+  [ -x "$folder/begin" ] || die "there is no program $folder/begin that could start it"
+  setsid -f "$folder/begin" < /dev/null >> "$folder/rescue.log" 2>&1
+  answers_soon || die "no starter runs. A file HALT in the folder of the factory stops every start; else read $folder/rescue.log"
+  say "$folder/begin was started without a service (its words: $folder/rescue.log)"
+}
+
+take() {
+  local answer
+  [ "$(line_of version)" != "$1" ] || return 0
+  answer="$(order take "$1" 2>&1)" || true
+  if [[ "$answer" == *"held after a going back"* ]]; then
+    order lift > /dev/null || true
+    answer="$(order take "$1" 2>&1)" || true
+  fi
+  [[ "$answer" == done* ]] || problem="the starter does not take version $1: $answer"
+}
+
+runs_now() {
+  local process note
+  process="$(line_of process)"
+  note="$(cat "$folder/run" 2> /dev/null || true)"
+  [ "$(line_of state)" = runs ] && [ "$(line_of started)" = "$1" ] && [ "$(line_of run)" != "$before" ] \
+    && grep -qE "^run $(line_of run) ready $process " <<< "$note" && grep -qx "ends no 0" <<< "$note" && kill -0 "$process" 2> /dev/null
+}
+
+renew_if_needed() {
+  local state
+  state="$(line_of state)"
+  [ -z "$renewed" ] || return 0
+  if [ "$state" = stopped ] || { [ "$state" = runs ] && [ "$(line_of started)" = "$1" ] && [ "$(line_of run)" = "$before" ]; }; then
+    renewed=yes
+    end_starter
+    begin_starter
+  fi
+}
+
+await_start() {
+  local end=$((SECONDS + wait_s))
+  say "waiting until version $1 says that it is ready, at most $wait_s s"
+  while [ "$SECONDS" -lt "$end" ]; do
+    look_at_starter
+    ! runs_now "$1" || return 0
+    if [ -n "$now" ] && [ "$(line_of version)" != "$1" ]; then
+      [ -z "$again" ] || die "the starter went back to $(line_of version): $(line_of said)"
+      again=yes
+      say "the starter went back ($(line_of said)); version $1 is tried once more"
+      open_way || true
+      take "$1"
+      close_way
+      [ -z "$problem" ] || die "$problem"
+    fi
+    [ "$(line_of state)" != "no starter" ] \
+      || die "the starter has ended. A file HALT in the folder of the factory stops every start; else read its journal"
+    renew_if_needed "$1"
+    sleep 0.2
+  done
+  die "version $1 did not say ready in $wait_s s; call show, then start another one"
+}
+
+start() {
+  local digest state last
+  digest="$(pick "$1")" || exit 2
+  must_start "$digest"
+  look_at_starter
+  last="$(ran_last)"
+  [ -n "$now" ] || end_starter
+  look_at_starter
+  before="$(line_of run)"
+  trap close_way EXIT
+  open_way || true
+  take "$digest"
+  close_way
+  look_at_starter
+  state="$(line_of state)"
+  if [ -n "$problem" ]; then
+    [ "$state" != runs ] || die "$problem. What ran before still runs"
+    say "$problem"
+    say "the starter now starts what it can"
+    [ "$state" = "no starter" ] || end_starter
+    begin_starter
+    show
+    look_at_starter
+    die "version $(line_of started) was started; look above whether it is the wanted one and runs"
+  fi
+  [ "$state" != "no starter" ] || begin_starter
+  await_start "$digest"
+  say "version $digest runs and is ready"
+  [ "$last" != "$digest" ] || return 0
+  trap 'remove_copy; close_way' EXIT
+  ask_what_it_forgets "$last" "$digest" || true
+}
+
+umask 077
+[ "$#" -ge 1 ] && [ -d "$1/app" ] || die "$usage"
+folder="$(readlink -f "$1")"
+starter="$folder/starter"
+[ -x "$starter" ] || die "the starter $starter is missing"
+[[ "$("$starter" 2>&1 || true)" == "usage: starter "* ]] || die "the program $starter is damaged: copy it again; nothing was changed"
+find_versions
+case "${2:-show} $#" in
+  show\ [12]) show ;;
+  open\ 2)
+    open_way || die "the starter does not open the way"
+    say "releases may come in again"
+    ;;
+  start\ 3) start "$3" ;;
+  ask\ 3) ask_before "$3" ;;
+  pin\ 3) pin "$3" ;;
+  *) die "$usage" ;;
+esac

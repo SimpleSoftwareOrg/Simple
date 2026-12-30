@@ -20,7 +20,7 @@ static void judge_fuzz_require(bool holds) {
     }
 }
 
-static void judge_fuzz_truth(core_str_t text) {
+__attribute__((noinline)) static void judge_fuzz_truth(core_str_t text) {
     char again[256];
     core_buf_t into;
     hwtruth truth;
@@ -52,7 +52,8 @@ static core_str_t judge_fuzz_lines(const uint8_t *data, size_t size) {
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
-    const hwtruth truth = {HWTRUTH_CPU, {FUZZ_ORIGIN_MS + 7000, FUZZ_ORIGIN_MS + 7200, FUZZ_ORIGIN_MS + 12200, 1u + (size > 0u ? data[0] : 0u)}};
+    static hwtruth truth;
+    truth = (hwtruth){HWTRUTH_CPU, {FUZZ_ORIGIN_MS + 7000, FUZZ_ORIGIN_MS + 7200, FUZZ_ORIGIN_MS + 12200, 1u + (size > 0u ? data[0] : 0u)}};
     core_str_t raw = {(const char *)data, size};
     hwjudge_result result = hwjudge_step(judge_fuzz_lines(data, size), &truth, &fuzz_line);
     core_buf_t rows;

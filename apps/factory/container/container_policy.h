@@ -25,7 +25,7 @@ typedef enum {
     CONTAINER_WITH_LOGIN
 } container_need;
 
-typedef enum { CONTAINER_SHARED = 0, CONTAINER_KEY, CONTAINER_LOGIN } container_use;
+typedef enum { CONTAINER_SHARED = 0, CONTAINER_KEY, CONTAINER_LOGIN, CONTAINER_WAY } container_use;
 
 typedef enum {
     CONTAINER_POLICY_OK = 0,
@@ -60,11 +60,11 @@ extern const container_place container_places[CONTAINER_PLACES];
 extern const char container_offline[];
 extern const char container_login_disk[];
 extern const char container_no_core[];
-bool container_place_private(const char *target);
-bool container_place_login(const char *target);
+__attribute__((warn_unused_result)) bool container_place_private(const char *target);
+__attribute__((warn_unused_result)) bool container_source_allowed(const char *source);
 extern const char *const container_denied[CONTAINER_DENIED];
 
-container_verdict container_policy_check(const char *bytes, size_t len, uint64_t run_id, uint8_t place);
-container_verdict container_policy_check_harvest(const char *bytes, size_t len, uint64_t run_id);
+__attribute__((warn_unused_result)) container_verdict container_policy_check(const char *bytes, size_t len, uint64_t run_id, uint8_t place);
+__attribute__((warn_unused_result)) container_verdict container_policy_check_harvest(const char *bytes, size_t len, uint64_t run_id);
 
 #endif

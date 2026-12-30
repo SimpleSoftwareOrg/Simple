@@ -6,6 +6,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <netinet/in.h>
+#include <netinet/tcp.h>
 #include <poll.h>
 #include <signal.h>
 #include <string.h>
@@ -128,6 +129,28 @@ static void t_real_table_primitives(ctest_t *t) {
     CHECK(t, s->so_error(NULL, -1) < 0);
 
     close(lfd);
+}
+
+static void write_later(int fd) {
+    (void)poll(NULL, 0, 50);
+    _exit(write(fd, "x", 1) == 1 ? 0 : 1);
+}
+
+/* 2^32 ms cut to an int is 0: poll would return at once, before the child writes. */
+static void t_real_poll_waits_longer_than_an_int_holds(ctest_t *t) {
+    int ends[2] = {-1, -1};
+    int status = 1;
+    if (pipe(ends) != 0) {
+        CHECK(t, false);
+        return;
+    }
+    pid_t pid = fork();
+    if (pid == 0) {
+        write_later(ends[1]);
+    }
+    CHECK_EQ_I64(t, pnet_sys_libc.poll(NULL, ends[0], PNET_POLL_IN, (int64_t)UINT32_MAX + 1), 1);
+    CHECK(t, waitpid(pid, &status, 0) == pid && status == 0);
+    CHECK(t, close(ends[0]) == 0 && close(ends[1]) == 0);
 }
 
 static void t_real_connect_send_recv_round_trip_v4(ctest_t *t) {
@@ -416,8 +439,40 @@ static void t_real_wait_reports_readiness_and_timeout(ctest_t *t) {
     close(lfd);
 }
 
+static void check_sends_at_once(ctest_t *test, int family, const char *host) {
+    uint16_t port = 0;
+    int listener = listen_on(family, &port);
+    CHECK(test, listener >= 0);
+    int accepted = connect_pair(test, listener, host, port);
+    int enabled = 0;
+    socklen_t len = sizeof enabled;
+    CHECK_EQ_I64(test, getsockopt(pnet_fd(&P), IPPROTO_TCP, TCP_NODELAY, &enabled, &len), 0);
+    CHECK(test, enabled != 0);
+    CHECK_EQ_I64(test, pnet_close(&P), PNET_OK);
+    close(accepted);
+    close(listener);
+}
+
+static void t_real_connection_sends_small_writes_at_once(ctest_t *test) {
+    check_sends_at_once(test, AF_INET, "127.0.0.1");
+    check_sends_at_once(test, AF_INET6, "::1");
+}
+
+static void t_real_connect_goes_on_when_the_option_is_refused(ctest_t *test) {
+    uint16_t port = 0;
+    int listener = listen_on(AF_INET, &port);
+    int datagram = socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0);
+    int enabled = 1;
+    CHECK(test, listener >= 0 && datagram >= 0);
+    CHECK(test, setsockopt(datagram, IPPROTO_TCP, TCP_NODELAY, &enabled, sizeof enabled) != 0);
+    CHECK_EQ_I64(test, pnet_sys_libc.connect(NULL, datagram, &(pnet_addr_t){PNET_V4, {127, 0, 0, 1}}, port), 0);
+    close(datagram);
+    close(listener);
+}
+
 CTEST_SUITE("posix_net_real",
     {"real_table_primitives", t_real_table_primitives},
+    {"real_poll_waits_longer_than_an_int_holds", t_real_poll_waits_longer_than_an_int_holds},
     {"real_connect_send_recv_round_trip_v4", t_real_connect_send_recv_round_trip_v4},
     {"real_connect_send_recv_round_trip_v6", t_real_connect_send_recv_round_trip_v6},
     {"real_connect_refused_and_passed_deadline", t_real_connect_refused_and_passed_deadline},
@@ -428,4 +483,6 @@ CTEST_SUITE("posix_net_real",
     {"real_send_to_a_closed_peer_is_net_and_no_signal", t_real_send_to_a_closed_peer_is_net_and_no_signal},
     {"real_stream_port_round_trip", t_real_stream_port_round_trip},
     {"real_object_reconnects_after_close", t_real_object_reconnects_after_close},
-    {"real_wait_reports_readiness_and_timeout", t_real_wait_reports_readiness_and_timeout})
+    {"real_wait_reports_readiness_and_timeout", t_real_wait_reports_readiness_and_timeout},
+    {"real_connection_sends_small_writes_at_once", t_real_connection_sends_small_writes_at_once},
+    {"real_connect_goes_on_when_the_option_is_refused", t_real_connect_goes_on_when_the_option_is_refused})

@@ -187,10 +187,10 @@ static const model_tool model_tools[RESERVATIONS_TOOL_COUNT] = {
 
 void reserve_ask_model_choose(model_call *call, uint16_t tool, const uint8_t *selectors, uint8_t shape) {
     const model_tool *chosen = &model_tools[tool % RESERVATIONS_TOOL_COUNT];
-    call->tool = (uint16_t)(tool % RESERVATIONS_TOOL_COUNT);
+    call->tool = tool % RESERVATIONS_TOOL_COUNT;
     call->members = chosen->members;
     call->member_count = chosen->count;
-    call->unknown_at = (uint8_t)(shape % 3u);
+    call->unknown_at = shape % 3u;
     call->reversed = (shape & 4u) != 0u;
     for (size_t index = 0; index < chosen->count; index++) {
         call->chosen[index] = &chosen->members[index].picks[selectors[index] % chosen->members[index].count];

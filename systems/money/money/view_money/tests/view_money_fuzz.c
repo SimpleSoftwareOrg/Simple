@@ -82,6 +82,7 @@ static void stage_sales(reader *source) {
         record->voided = counts[pick(source, sizeof counts / sizeof counts[0])];
         record->open = counts[pick(source, sizeof counts / sizeof counts[0])] % 4u;
         record->refused = counts[pick(source, sizeof counts / sizeof counts[0])] % 4u;
+        record->visitors = (night + index) % 3 == 0 ? 0u : record->receipts ^ (uint32_t)record->bar_cents;
     }
     sales->n_nights = count;
     sales->taken_up_to_utc = taken_marks[pick(source, sizeof taken_marks / sizeof taken_marks[0])];
@@ -215,6 +216,23 @@ static void check_kit(const fuzz_case *current) {
     require(reply_agrees(&expected, payload, head.len));
 }
 
+static void check_income(const fuzz_case *current) {
+    static vmb_direct_run run;
+    static vm_result expected;
+    const money_answered_money *given = &current->answered;
+    money_answered_income answered = {.call = given->call, .before_bar_cents = given->replaced_expected_cents,
+                                      .before_door_cents = given->replaced_made_utc, .night = given->night,
+                                      .before_visitors = (uint32_t)given->first_night * (given->offset % 2u),
+                                      .outcome = given->outcome, .reason = given->reason,
+                                      .before_source = given->replaced};
+    vm_income_input input = {.answered = &answered, .sales = vmb_sales()};
+    if (given->offset % 8u != 0u) answered.call.ticket.tool = 11;
+    vm_income_answer(&expected, &input);
+    vmb_direct_income(&answered, &run);
+    require(run.reserves == 1u && run.commits == 1u && run.reserved_kind == MONEY_CALL_REPLY);
+    require(reply_agrees(&expected, run.bytes, run.reserved_bytes));
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     static fuzz_case current;
     static bool opened;
@@ -230,6 +248,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     stage_venue(&source);
     tail_from(&current, &source);
     check_direct(&current);
+    check_income(&current);
     if (++runs % KIT_EVERY == 0u && current.answered.text_bytes == current.tail_bytes) check_kit(&current);
     return 0;
 }

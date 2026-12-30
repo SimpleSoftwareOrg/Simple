@@ -61,6 +61,6 @@ void alerts_model_clear(model_list *list);
 void alerts_model_raise(const model_list *list, const model_raise_in *input, model_output *out);
 void alerts_model_mark(const model_list *list, const model_mark_in *input, model_output *out);
 void alerts_model_fold(model_list *list, const model_record *record, int64_t time_us);
-bool alerts_model_same(const model_list *list, const alerts_list *actual);
+__attribute__((warn_unused_result)) bool alerts_model_same(const model_list *list, const alerts_list *actual);
 
 #endif

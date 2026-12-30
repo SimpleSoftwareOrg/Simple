@@ -42,21 +42,21 @@ typedef struct menu_oracle_mode {
 } menu_oracle_mode;
 
 void menu_reset(endpoints_state *table);
-endpoints_text menu_put(endpoints_state *table, const char *text, uint32_t bytes);
+__attribute__((warn_unused_result)) endpoints_text menu_put(endpoints_state *table, const char *text, uint32_t bytes);
 void menu_server(endpoints_state *table, const char *service_email, uint8_t has_directory);
 void menu_tool(endpoints_state *table, uint16_t slot, const menu_tool_row *row);
 void menu_family(endpoints_state *table, uint16_t slot, uint16_t order, const char *name);
 void menu_action(endpoints_state *table, uint16_t slot, const menu_action_row *row);
 void menu_endpoint(endpoints_state *table, uint16_t row, const char *path, uint8_t verbs);
 void menu_default(endpoints_state *table);
-const menu_tool_row *menu_tool_of(uint16_t slot);
+__attribute__((warn_unused_result)) const menu_tool_row *menu_tool_of(uint16_t slot);
 
 const declare_table *menu_reader_front(uint8_t has_directory);
 
 void menu_oracle_every(bool every);
-const mcp_server_t *menu_oracle(void);
-uint32_t menu_oracle_answer(const mcp_in_t *request, const menu_oracle_mode *mode, char *answer, uint32_t room);
-core_str_t menu_oracle_args(void);
-uint32_t menu_oracle_tool(void);
+__attribute__((warn_unused_result)) const mcp_server_t *menu_oracle(void);
+__attribute__((warn_unused_result)) uint32_t menu_oracle_answer(const mcp_in_t *request, const menu_oracle_mode *mode, char *answer, uint32_t room);
+__attribute__((warn_unused_result)) core_str_t menu_oracle_args(void);
+__attribute__((warn_unused_result)) uint32_t menu_oracle_tool(void);
 
 #endif

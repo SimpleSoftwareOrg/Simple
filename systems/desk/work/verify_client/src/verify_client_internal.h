@@ -33,45 +33,45 @@ typedef struct verify_client_local_target {
 
 _Static_assert(sizeof(verify_client_build_room) <= VERIFY_CLIENT_SCRATCH_BYTES, "build room fits the scratch budget");
 
-const verify_client_state *verify_client_read_state(const ev_view *view);
+__attribute__((warn_unused_result)) const verify_client_state *verify_client_read_state(const ev_view *view);
 void verify_client_item_label(verify_client_item *item, const char *label, uint8_t label_len);
 void verify_client_item_from_asked(verify_client_state *state, const work_verify_asked *event,
                                    const work_control_check *record);
-uint16_t verify_client_slot_free(const verify_client_state *state);
-uint16_t verify_client_slot_unassigned(const verify_client_state *state);
-uint16_t verify_client_slot_call(const verify_client_state *state, uint32_t call);
-uint16_t verify_client_slot_go(const verify_client_state *state, uint64_t go_seq);
+__attribute__((warn_unused_result)) uint16_t verify_client_slot_free(const verify_client_state *state);
+__attribute__((warn_unused_result)) uint16_t verify_client_slot_unassigned(const verify_client_state *state);
+__attribute__((warn_unused_result)) uint16_t verify_client_slot_call(const verify_client_state *state, uint32_t call);
+__attribute__((warn_unused_result)) uint16_t verify_client_slot_go(const verify_client_state *state, uint64_t go_seq);
 
-bool verify_client_emit_want(ev_out *out, const outcall_want *event);
-bool verify_client_emit_result(ev_out *out, const outcall_result *event);
-unsigned char *verify_client_emit_request_blobs(ev_out *out, const outcall_request_blobs *event,
-                                                uint32_t tail_bytes);
-bool verify_client_emit_replied(ev_out *out, const work_verify_replied *event);
-bool verify_client_emit_usage(ev_out *out, const work_verify_usage *event);
-bool verify_client_emit_framecheck_wanted(ev_out *out, const framecheck_wanted *event);
+void verify_client_emit_want(ev_out *out, const outcall_want *event);
+void verify_client_emit_result(ev_out *out, const outcall_result *event);
+__attribute__((warn_unused_result)) unsigned char *verify_client_emit_request_blobs(ev_out *out, const outcall_request_blobs *event,
+                                                                                    uint32_t tail_bytes);
+void verify_client_emit_replied(ev_out *out, const work_verify_replied *event);
+void verify_client_emit_usage(ev_out *out, const work_verify_usage *event);
+__attribute__((warn_unused_result)) bool verify_client_emit_framecheck_wanted(ev_out *out, const framecheck_wanted *event);
 
-bool verify_client_local_match(const verify_client_state *state, const work_verify_asked *event,
-                               uint16_t *out_position);
-bool verify_client_landmark_match(const verify_client_state *state, const work_verify_asked *event,
-                                  uint16_t *out_screen_step, uint16_t *out_position);
-bool verify_client_local_path(const verify_client_state *state, const work_verify_asked *event,
-                              verify_client_local_target *out_target);
-bool verify_client_local_next(const verify_client_state *state, uint16_t *out_position);
+__attribute__((warn_unused_result)) bool verify_client_local_match(const verify_client_state *state, const work_verify_asked *event,
+                                                                   uint16_t *out_position);
+__attribute__((warn_unused_result)) bool verify_client_landmark_match(const verify_client_state *state, const work_verify_asked *event,
+                                                                      uint16_t *out_screen_step, uint16_t *out_position);
+__attribute__((warn_unused_result)) bool verify_client_local_path(const verify_client_state *state, const work_verify_asked *event,
+                                                                  verify_client_local_target *out_target);
+__attribute__((warn_unused_result)) bool verify_client_local_next(const verify_client_state *state, uint16_t *out_position);
 void verify_client_local_count_asked(verify_client_state *state);
 void verify_client_local_count_matched(verify_client_state *state);
 void verify_client_local_count_model(verify_client_state *state);
 void verify_client_local_count_no(verify_client_state *state);
 void verify_client_local_fold_ask(verify_client_state *state, const work_verify_asked *event,
                                   const verify_client_local_target *target);
-bool verify_client_local_emit_ask(const verify_client_state *state, const work_verify_asked *event,
-                                  uint16_t position, ev_out *out);
+__attribute__((warn_unused_result)) bool verify_client_local_emit_ask(const verify_client_state *state, const work_verify_asked *event,
+                                                                      uint16_t position, ev_out *out);
 void verify_client_local_emit_model(const verify_client_state *state, const ev_view *view,
                                     const uint8_t *frame_hash, ev_out *out);
 void verify_client_local_emit_model_pending(const verify_client_state *state, ev_out *out);
 void verify_client_local_to_item(verify_client_state *state);
 void verify_client_local_emit_replied(const verify_client_pending *pending, uint8_t answer, ev_out *out);
-const work_control_check *verify_client_control_record(const verify_client_state *state,
-                                                       const work_verify_asked *event);
+__attribute__((warn_unused_result)) const work_control_check *verify_client_control_record(const verify_client_state *state,
+                                                                                           const work_verify_asked *event);
 void verify_client_control_on_ask(const verify_client_state *state, const ev_view *view,
                                   const work_verify_asked *event, ev_out *out);
 void verify_client_control_on_done(const verify_client_state *state, const framecheck_done *event, ev_out *out);

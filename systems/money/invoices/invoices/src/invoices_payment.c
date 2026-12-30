@@ -69,7 +69,7 @@ uint8_t invoices_payment_problem(const invoices_sources *reads, const invoices_p
 
 bool invoices_emit_payment(ev_out *out, const invoices_payment *payment) {
     invoices_payment_set made = {.invoice = payment->invoice, .reference = payment->reference, .person = payment->person,
-                                 .note_len = (uint16_t)payment->note.len, .paid_by = payment->paid_by};
+                                 .note_len = payment->note_len, .paid_by = payment->paid_by};
     invoices_texts note = {.part = {payment->note}, .count = 1};
     return invoices_commit_tail(out, invoices_emit_payment_set(out, &made, payment->note.len), &note);
 }

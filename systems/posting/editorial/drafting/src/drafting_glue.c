@@ -131,6 +131,15 @@ static void drafting_thunk_base(const ev_view *view, const ev_head *head, const 
 static void drafting_thunk_prefix(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     editorial_image_form_set event; memcpy(&event, payload, sizeof event); drafting_on_prefix(view, head, &event, out);
 }
+static void drafting_thunk_term_added(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    editorial_rule_term event; memcpy(&event, payload, sizeof event); drafting_on_term_added(view, head, &event, out);
+}
+static void drafting_thunk_cadence(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    editorial_rule_cadence_set event; memcpy(&event, payload, sizeof event); drafting_on_cadence(view, head, &event, out);
+}
+static void drafting_thunk_started(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    ev_started event; memcpy(&event, payload, sizeof event); drafting_on_started(view, head, &event, out);
+}
 static void drafting_thunk_form(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     editorial_route_form_set event; memcpy(&event, payload, sizeof event); drafting_on_form(view, head, &event, out);
 }
@@ -170,6 +179,7 @@ static const ev_emit drafting_change_emits[] = {
 static const ev_emit drafting_drop_emits[] = {
     {.kind = EDITORIAL_WITHDRAW_WANTED, .most = DRAFTING_ACTION_BATCH_MAX, .entry = &editorial_withdraw_wanted_entry},
     {.kind = EDITORIAL_PUB_ATTENTION_NEEDED, .most = DRAFTING_ACTION_BATCH_MAX, .entry = &editorial_pub_attention_needed_entry},
+    {.kind = EDITORIAL_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 static const ev_emit drafting_route_emits[] = {
     {.kind = EDITORIAL_STALE_WANTED, .most = DRAFTING_ACTION_BATCH_MAX, .entry = &editorial_stale_wanted_entry},
@@ -195,7 +205,7 @@ static const ev_handler drafting_handlers[] = {
     {.kind = POSTING_FOREIGN_CALENDAR_EVENT_SLUGGED, .least = sizeof(calendar_put_name), .entry = &calendar_event_slugged_entry,
      .handle = drafting_thunk_cal_slug, .emits = drafting_change_emits, .emit_count = 4},
     {.kind = POSTING_FOREIGN_CALENDAR_EVENT_REMOVED, .least = sizeof(calendar_drop_event), .entry = &calendar_event_removed_entry,
-     .handle = drafting_thunk_cal_drop, .emits = drafting_drop_emits, .emit_count = 2},
+     .handle = drafting_thunk_cal_drop, .emits = drafting_drop_emits, .emit_count = 3},
     {.kind = POSTING_FOREIGN_CALENDAR_EVENT_CONTENT_SET, .least = sizeof(calendar_event_content_set),
      .entry = &calendar_event_content_set_entry, .handle = drafting_thunk_cal_body, .emits = drafting_change_emits, .emit_count = 4},
     {.kind = POSTING_FOREIGN_CALENDAR_EVENT_TICKETS_SET, .least = sizeof(calendar_event_tickets_set),
@@ -228,11 +238,19 @@ static const ev_handler drafting_handlers[] = {
      .handle = drafting_thunk_base, .emits = drafting_setup_emits, .emit_count = 1},
     {.kind = EDITORIAL_IMAGE_FORM_SET, .least = sizeof(editorial_image_form_set), .entry = &editorial_image_form_set_entry,
      .handle = drafting_thunk_prefix, .emits = drafting_setup_emits, .emit_count = 1},
+    {.kind = EDITORIAL_RULE_TERM_ADDED, .least = sizeof(editorial_rule_term), .entry = &editorial_rule_term_added_entry,
+     .handle = drafting_thunk_term_added, .emits = drafting_setup_emits, .emit_count = 1},
+    {.kind = EDITORIAL_RULE_CADENCE_SET, .least = sizeof(editorial_rule_cadence_set), .entry = &editorial_rule_cadence_set_entry,
+     .handle = drafting_thunk_cadence, .emits = drafting_setup_emits, .emit_count = 1},
+    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
+     .handle = drafting_thunk_started, .emits = drafting_setup_emits, .emit_count = 1},
 };
 
 static const ev_read drafting_reads[] = {
     {.selector = "editorial.drafting", .bytes = sizeof(drafting_state)},
     {.selector = "posting.content", .bytes = sizeof(posting_content_state)},
+    {.selector = "editorial.rules", .bytes = sizeof(rules_state)},
+    {.selector = "editorial.posts", .bytes = sizeof(posts_state)},
 };
 
 static const ev_fold drafting_state_folds[] = {
@@ -304,6 +322,10 @@ const ev_module drafting_module = {
 const drafting_state *drafting_read_state(const ev_view *view) { return ev_view_state(view, 0, sizeof(drafting_state)); }
 
 const posting_content_state *drafting_read_content(const ev_view *view) { return ev_view_state(view, 1, sizeof(posting_content_state)); }
+
+const rules_state *drafting_read_rules(const ev_view *view) { return ev_view_state(view, 2, sizeof(rules_state)); }
+
+const posts_state *drafting_read_posts(const ev_view *view) { return ev_view_state(view, 3, sizeof(posts_state)); }
 
 unsigned char *drafting_emit_draft(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_DRAFT_WANTED, EDITORIAL_DRAFT_WANTED_BYTES + tail_bytes);

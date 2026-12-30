@@ -71,7 +71,7 @@ static cases_gate_verdict stored_verdict(const cases_gate_run *run, const cases_
 static void refuse(cases_gate_run *run, cases_gate_verdict verdict) {
     upload_sweep sweep = {.starts = run->answer.starts};
     cases_gate_finish(run, verdict);
-    (void)cases_gate_emit_upload_sweep(run->out, &sweep);
+    cases_gate_emit_upload_sweep(run->out, &sweep);
 }
 
 static void record(cases_gate_run *run, const ev_view *view, const cases_media_upload *open, const upload_finished *event) {

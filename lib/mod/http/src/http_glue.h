@@ -16,9 +16,9 @@ enum {
     HTTP_SLOT_SEND = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 2
 };
 
-const endpoints_state *http_read_table(const ev_view *view);
-const declare_table *http_read_front(const ev_view *view);
-unsigned char *http_emit_send(ev_out *out, const http_send *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const endpoints_state *http_read_table(const ev_view *view);
+__attribute__((warn_unused_result)) const declare_table *http_read_front(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *http_emit_send(ev_out *out, const http_send *event, uint32_t tail_bytes);
 
 void http_on_received(const ev_view *view, const ev_head *head, const http_received *event, ev_out *out);
 void http_on_refused(const ev_view *view, const ev_head *head, const http_refused *event, ev_out *out);

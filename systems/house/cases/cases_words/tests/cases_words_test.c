@@ -88,10 +88,21 @@ static void t_a_long_text_and_a_wrong_choice_are_refused(ctest_t *test) {
     CHECK(test, strstr(said(), "level must be view or contribute") != NULL);
 }
 
+static void t_a_flag_that_is_no_flag_is_refused_by_its_name(ctest_t *test) {
+    bool flag = false;
+    CHECK(test, opened("{\"done\":5}"));
+    CHECK_EQ_I64(test, cases_words_flag(&reader, "done", &flag), ARGS_FAILED);
+    CHECK_EQ_STR(test, said(), "done must be true or false");
+    CHECK(test, opened("{\"related\":5}"));
+    CHECK_EQ_I64(test, cases_words_flag(&reader, "related", &flag), ARGS_FAILED);
+    CHECK_EQ_STR(test, said(), "related must be true or false");
+}
+
 CTEST_SUITE("cases_words", {"texts_hold_utf8_and_only_long_texts_hold_line_breaks", t_texts_hold_utf8_and_only_long_texts_hold_line_breaks},
             {"days_and_years_follow_the_venue_clock", t_days_and_years_follow_the_venue_clock},
             {"the_club_night_runs_from_noon_to_noon", t_the_club_night_runs_from_noon_to_noon},
             {"ids_and_days_are_read_with_their_limits", t_ids_and_days_are_read_with_their_limits},
             {"a_day_outside_the_century_is_refused", t_a_day_outside_the_century_is_refused},
             {"choices_texts_and_flags_are_read_by_name", t_choices_texts_and_flags_are_read_by_name},
-            {"a_long_text_and_a_wrong_choice_are_refused", t_a_long_text_and_a_wrong_choice_are_refused})
+            {"a_long_text_and_a_wrong_choice_are_refused", t_a_long_text_and_a_wrong_choice_are_refused},
+            {"a_flag_that_is_no_flag_is_refused_by_its_name", t_a_flag_that_is_no_flag_is_refused_by_its_name})

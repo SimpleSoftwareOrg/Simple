@@ -45,6 +45,30 @@ bool posting_book_start_pub(posting_book_pub *pub, const posting_book_new_pub *s
     return again;
 }
 
+void posting_book_note_handed(posting_book_pub *pubs, uint8_t channel) {
+    for (uint32_t slot = 0; slot < POSTING_BOOK_PUBS; slot++) {
+        posting_book_pub *pub = &pubs[slot];
+        if (pub->used == 0 || pub->channel != channel) continue;
+        if (pub->state == POSTING_BOOK_PUB_DUE || pub->state == POSTING_BOOK_PUB_IN_FLIGHT) pub->is_handed = 1;
+    }
+}
+
+void posting_book_plan(posting_book_post *post, int64_t due_utc) {
+    post->state = POSTING_BOOK_POST_SCHEDULED;
+    post->due_utc = due_utc;
+    post->is_kept_back = 0;
+    post->missed = 0;
+    post->held = 0;
+}
+
+void posting_book_keep_back(posting_book_post *posts, uint8_t channel, const posting_channel_mode_change *change) {
+    for (uint32_t slot = 0; slot < POSTING_BOOK_POSTS; slot++) {
+        posting_book_post *post = &posts[slot];
+        if (post->used == 0 || post->channel != channel || post->state != POSTING_BOOK_POST_SCHEDULED) continue;
+        if (posting_channel_mode_keeps_back(change, post->due_utc)) post->is_kept_back = 1;
+    }
+}
+
 void posting_book_note_again(posting_book_post *posts, const posting_book_pub *pub) {
     uint32_t slot = posting_book_find_revision(posts, pub->post_id, pub->revision);
     if (slot != MARKS_NONE) posts[slot].sent_again = 1;

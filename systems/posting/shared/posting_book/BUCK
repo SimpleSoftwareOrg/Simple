@@ -5,6 +5,8 @@ c_library(
     srcs = [
         "src/posting_book.c",
         "src/posting_book_marks.c",
+        "src/posting_book_out.c",
+        "src/posting_book_seats.c",
         "src/posting_book_sent.c",
         "src/posting_book_verdict.c",
     ],
@@ -15,6 +17,7 @@ c_library(
     deps = ["//lib/fmt/sha256:sha256"],
     exported_deps = [
         "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_channel_mode:posting_channel_mode",
         "//systems/posting/shared/posting_route:posting_route",
     ],
     visibility = ["PUBLIC"],
@@ -35,5 +38,17 @@ c_test(
 c_test(
     name = "posting_book_marks_test",
     srcs = ["tests/posting_book_marks_test.c"],
+    deps = [":posting_book"],
+)
+
+c_test(
+    name = "posting_book_out_test",
+    srcs = ["tests/posting_book_out_test.c"],
+    deps = [":posting_book"],
+)
+
+c_test(
+    name = "posting_book_search_test",
+    srcs = ["tests/posting_book_search_test.c"],
     deps = [":posting_book"],
 )

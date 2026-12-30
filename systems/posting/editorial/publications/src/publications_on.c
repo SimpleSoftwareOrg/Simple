@@ -34,7 +34,7 @@ static void emit_reject(ev_out *out, const uint8_t subject[EDITORIAL_ID_BYTES], 
     memset(&rejected, 0, sizeof rejected);
     if (subject != NULL) memcpy(rejected.subject, subject, EDITORIAL_ID_BYTES);
     rejected.reason = reason;
-    (void)publications_emit_rejected(out, &rejected);
+    publications_emit_rejected(out, &rejected);
 }
 
 static unsigned char *reserve_live(ev_out *out, const publications_emitted *emitted, uint32_t *fixed) {
@@ -69,7 +69,7 @@ static void emit_tailed_pub(ev_out *out, const publications_emitted *emitted) {
     if (emitted->kind == EDITORIAL_REJECTED && emitted->len == EDITORIAL_REJECTED_BYTES) {
         editorial_rejected rejected;
         memcpy(&rejected, emitted->payload, sizeof rejected);
-        (void)publications_emit_rejected(out, &rejected);
+        publications_emit_rejected(out, &rejected);
         return;
     }
     slot = reserve_tailed_pub(out, emitted, &fixed);
@@ -82,7 +82,7 @@ static void emit_fixed_pub(ev_out *out, const publications_emitted *emitted) {
     if (emitted->kind == EDITORIAL_REJECTED && emitted->len == EDITORIAL_REJECTED_BYTES) {
         editorial_rejected body;
         memcpy(&body, emitted->payload, sizeof body);
-        (void)publications_emit_rejected(out, &body);
+        publications_emit_rejected(out, &body);
     } else if (emitted->kind == EDITORIAL_PUB_DUE && emitted->len == EDITORIAL_PUB_DUE_BYTES) {
         editorial_pub_due body;
         memcpy(&body, emitted->payload, sizeof body);
@@ -90,11 +90,11 @@ static void emit_fixed_pub(ev_out *out, const publications_emitted *emitted) {
     } else if (emitted->kind == EDITORIAL_PUB_IN_FLIGHT && emitted->len == EDITORIAL_PUB_IN_FLIGHT_BYTES) {
         editorial_pub_in_flight body;
         memcpy(&body, emitted->payload, sizeof body);
-        (void)publications_emit_pub_in_flight(out, &body);
+        publications_emit_pub_in_flight(out, &body);
     } else if (emitted->kind == EDITORIAL_PUB_UNKNOWN && emitted->len == EDITORIAL_PUB_UNKNOWN_BYTES) {
         editorial_pub_unknown body;
         memcpy(&body, emitted->payload, sizeof body);
-        (void)publications_emit_pub_unknown(out, &body);
+        publications_emit_pub_unknown(out, &body);
     }
 }
 
@@ -193,7 +193,7 @@ void publications_on_chan_confirmed(const ev_view *view, const ev_head *head, co
     channels_address_slice slice;
     if (book == NULL || room == NULL || event == NULL) return;
     if (!confirmed_fields_ok(event, tail)) { emit_reject(out, event->pub_id, EDITORIAL_REJECTED_BAD_RULE); return; }
-    slice = channels_address_cache_get(&book->address_cache, event->pub_id, event->channel);
+    slice = publications_address_get(&book->address_cache, event->pub_id, event->channel);
     fill_confirmed_live(&live, event, slice.bytes);
     input = (publications_live_input){.event = &live, .remote_id = tail,
                                       .url = {.bytes = slice.url, .len = slice.bytes, .reserved = 0}};

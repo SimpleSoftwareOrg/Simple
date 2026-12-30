@@ -155,7 +155,7 @@ application
 | Module | test lines | not counted in the module limit; about 3,000 allowed | Decided |
 | Subsystem | modules | 10 to 20 at most | Decided |
 | System | subsystems | 5 at most | Decided |
-| Application | systems | no limit | Decided |
+| Application | systems | 16 at most (`EV_MAX_SYSTEMS`, `lib/rt/evdecl`) | Decided |
 | Module | event kinds it subscribes to and emits | to set after the prototype | Open |
 | Subsystem | event kinds marked external | to set after the prototype | Open |
 
@@ -213,10 +213,11 @@ memory the caller passes in.
 
 ### 3.4 Binary shape and build modes
 
-These rules are carried over from the earlier design (§14). The one change is the import allowlist, which
-now also admits the libraries a module declares.
+These rules are carried over from the earlier design (§14). Two things changed: the import allowlist, which now also
+admits the libraries a module declares, and a system may be a file of its own.
 
-- **One binary for release, one `.so` per module in development.**
+- **One binary for release, one `.so` per module in development.** A release will also ship a *system* as one `.so`
+  of its own ("A system as a file of its own" below; not built yet).
 - **One exported symbol.** Modules are built with `-fvisibility=hidden`. The symbol gate (G1) checks that a
   module exports exactly one symbol, its entry point.
 - **A short import allowlist.** G1 also checks that a module's imports are limited to the `memcpy` family
@@ -236,12 +237,55 @@ The build modes:
 | dev | one `.so` per module, `dlopen`, hot swap | the agent inner loop, running app | 0.12 s, 1 step, no relink |
 | check | static link, no LTO, sanitizers | tests, CI | 0.39 s |
 | release | static link with LTO, one binary | shipping | 5.7 s / 80 CPU-s per edit, so never in the inner loop |
+| system file | one `.so` for one system, with the flags of release | shipping one system without the rest of the program; the file is built (`c_shared`), no program opens one yet | not measured |
 
 - **The edit costs were measured in a prototype of the earlier design** (Appendix).
 - **LTO is for release builds only.** It makes every edit cost a whole-program link.
 - **Build speed comes from header discipline, not from `.so` files.** Static linking without LTO is nearly
-  as fast. The `.so` files are there for hot swap, for shipping one module on its own, and for making
-  isolation checkable by G1.
+  as fast. The `.so` files are there for hot swap in development, and for making isolation checkable by G1. What a
+  release ships on its own is a system, never a module.
+
+**A system as a file of its own.** A system is the smallest part with its own events, its own order and its own place
+in the log, so it is the smallest part that is released alone. The program can link it in as today, or open the same
+system as one `.so`. In both forms it has the same tables but for the addresses of its states, writes the same events
+and answers the same. The rules of the tables are built (`lib/rt/evgraft`), and so are the file itself (`c_shared` of the gate, for `systems/demo_tally/system`) and the
+package that opens it (`lib/io/posix_dl`). A program that starts with such a file and the exchange are not built yet; the
+last column names the issue.
+
+| The file | What refuses anything else | Built |
+|---|---|---|
+| shows one symbol, `simple_system`: a row of numbers (the contract, the sizes of the tables) and the address of the system | the gate, when the file is made; `evgraft_check_export` for other numbers, before a table is read | yes |
+| needs nothing from outside but `memcpy`, `memset`, `memmove` and `memcmp`; so it opens no file, asks no clock, starts no thread and allocates nothing | the gate, when the file is made | yes |
+| holds no writable data. Its states are memory of the host: `state` is empty and `state_bytes` says how much | the gate, when the file is made; `evgraft_graft` (`EVGRAFT_STATE_GIVEN`) | yes |
+| keeps the catalogs of the program: the same name has the same layout, and a catalog only grows at its end | `evgraft_graft` (`EVGRAFT_ENTRY_CHANGED`, `EVGRAFT_CATALOG_SHORT`, `EVGRAFT_CATALOG_MISMATCH`) and, as for a system that is linked in, `evplan_build` and the open of the event file | yes |
+| keeps no address in a part of a state that has folds. A part without folds is a constant of the version that runs (§5) | nothing at a start; before an exchange `evgraft_drop` (`EVGRAFT_IN_USE`) refuses while a table or a word of a state points into the old file. It counts names and does not look at code addresses | the check; the exchange: #1685 |
+| asks for no more memory than a system that is linked in: states, scratch, step and inbox. The rules for time are those of a linked-in system | `evgraft_graft` (`EVGRAFT_LIMIT`) for states and scratch, `evplan_build` for step and inbox | yes |
+| is exactly the one that was ordered: the start file of the program names it by its SHA-256, its system name and its place in the list. Only who may order a release writes the start file; the system file cannot name itself | `lib/io/posix_dl`, which opens the same bytes whose digest it has compared, and no link; the program, which reads the digest and refuses another name or place | the first; the program: #1632 |
+
+- **What the file does not decide.** Its place in the list of systems, its routes and its bindings to drivers stay with
+  the application. A file therefore cannot give itself a new route or a driver.
+- **When it comes in.** First only at the start: before the event file is opened, the program checks the file, grafts
+  its tables and builds the plan. An exchange while the program runs is #1685. The file stays open while its system runs,
+  because code and names stay in it.
+- **Never with fewer systems.** If a system that the start file names is missing, has another digest or is refused, the
+  program does not start: it ends with the reason before it opens the event file, which stays as it is. It never leaves
+  the system out and never skips its records in silence; whoever started the program sees a start that failed and takes
+  the version before. The one exception is a person's explicit word in the start file that a named system is off. Its
+  kinds are then in the list of kinds that may be skipped, and the screen shows it. None of this is built yet (#1632).
+- **Replay and the way back.** `rt.version` stores the SHA-256 of the file (`EV_VERSION_SHARED_OBJECT`), so each record
+  leads to the file that wrote it when the program gives the host its digests (built, `lib/rt/evhost`). States are
+  folded again from the log by the file that runs. Going back is a start with the file before; the rules of §6.4 hold
+  for it as for any older build. A file that a start file still names is kept (not built).
+- **The form from the start.** Every new system keeps its states in a file apart from its tables
+  (`systems/demo_tally/system` is the pattern), so that it can be shipped alone later without a rewrite.
+- **The one exception for loading.** Only the package that opens such files, `lib/io/posix_dl`, may ask for `dlopen` or another function
+  of the C library that opens a library (`.buckconfig`, `dl_packages`). The gate reads the tests, fuzz runs, models, cost runs and
+  simulations, and each program whose `<name>_needed` is built, and refuses one in which another part asks for it. Inside the package one
+  function opens files, and it compares the digest itself, on a copy that can no longer change. The digest is the one that its caller
+  gives: this keeps a wrong file out, not wrong code of our own program. `getaddrinfo` is allowed everywhere (`lib/io/posix_net` needs it);
+  it opens the machine's libraries that `/etc/nsswitch.conf` names (`gate/docs/toolchain.md`, "What may open a library"). A program that is
+  linked without the dynamic loader (a static libc) cannot; it runs with the systems that are linked in. "Static link"
+  in the table above is about our own modules.
 
 ## 4. The module contract
 
@@ -257,7 +301,7 @@ typedef struct ev_out ev_out;   /* append-only: the events this handler emits; f
 typedef struct {
     uint32_t len;       /* payload bytes after this header: the entry's fixed size plus the tail in use */
     uint16_t kind;      /* index into the scope's catalog */
-    uint16_t reserved;  /* zero */
+    uint16_t reserved;  /* number of the version that wrote the event; 0: not known */
     uint64_t seq;       /* position in the owning system's log */
     uint64_t cause;     /* seq of the event whose handler emitted this one; 0 for an input from a driver;
                          * in memory, for a routed record: its number in the source's stream, stored as 0 */
@@ -369,6 +413,9 @@ transient). Both are dropped. A message is an event, and every event is stored (
 - **The caller is in the payload.** Not every event needs to know who is acting, so the identity of the
   caller is data of the request that starts a chain. Later events reach it through `cause`. Whether the
   first event of every chain must carry a caller is open (§16).
+- **The version that wrote an event is in the header**, as a number in the 2 bytes `reserved` (`lib/rt/evcontract`
+  README, "The version that wrote an event"). 0 means not known. Handlers and folds always see 0, so no answer of a
+  module can depend on it; drivers and outlets see the number. No free field is left after this.
 - **Also kept out of the header on purpose:** a layout version (a new layout is a new entry, §6.1) and a
   checksum (it belongs to the log record, §9).
 - **The header is fixed when the first catalog is locked.** Until then a field can still be added. After
@@ -400,6 +447,8 @@ Proposed details:
 - **A snapshot is the selector states at one log position.** Restart loads the newest snapshot and folds the
   tail.
 - **Selectors that read other selectors form an acyclic graph.**
+- **A part of a state without folds is a constant of the running version** (its `initial`); it never comes from the
+  log. A part with folds holds no address.
 
 ## 6. The catalog
 
@@ -479,6 +528,11 @@ Each time, the live binary then starts on the same copy. If the live binary refu
 `oneway=yes`. If a probe could not tell, it is `oneway=unknown`, with the cause in `why=`: the new binary did not get
 ready, the read plan failed or went unanswered, or the live binary did not start for another reason. Both block the
 deploy. The log also gives `ahead=`, the number of records the live binary skipped.
+
+Skipping is how an older build *starts*. It is no proof that going back is safe: what it skipped is missing in its
+states. An open with `EVHOST_SKIP_NONE` (`lib/rt/evhost` README, "The rule") refuses such a file; one with
+`EVHOST_SKIP_LISTED` refuses it unless every skipped kind is in the caller's list. The report gives the system and number
+of up to 16 skipped kinds.
 
 | Change | Steps | Gate |
 |---|---|---|

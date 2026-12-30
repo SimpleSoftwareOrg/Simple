@@ -1,0 +1,24 @@
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "reading",
+    srcs = ["src/reading.c"],
+    headers = ["reading.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/findingform:findingform",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(name = "factory-reading", srcs = ["src/reading_main.c"], deps = [":reading"])
+
+c_test(name = "reading_test", srcs = ["tests/reading_test.c"], deps = [":reading"])
+
+c_embed(name = "reader_rules", src = "rules.md", symbol = "factory_reader_rules", max_bytes = 65536, visibility = ["PUBLIC"])
+
+c_embed(name = "reader_form", src = "form.md", symbol = "factory_reader_form", max_bytes = 65536, visibility = ["PUBLIC"])
+
+c_embed(name = "reader_box", src = "factory-read", symbol = "factory_reader_box", max_bytes = 65536, visibility = ["PUBLIC"])
+
+c_embed(name = "reader_box_test", src = "tests/reader_test.sh", symbol = "factory_reader_box_test", max_bytes = 65536)

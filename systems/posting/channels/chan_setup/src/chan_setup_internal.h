@@ -26,6 +26,8 @@ enum {
     CHAN_SETUP_SET_STATUS = 6
 };
 
+enum { CHAN_SETUP_REPLY_SPARE = 16, CHAN_SETUP_REPLY_TEXT_MAX = CHAN_SETUP_REPLY_BYTES - CHAN_SETUP_REPLY_SPARE };
+
 typedef struct chan_setup_facts {
     const chan_setup_state *owners;
     const chan_sync_book *sync;
@@ -71,23 +73,27 @@ void chan_setup_owners_on_owners_seeded(void *state, const ev_head *head, const 
 void chan_setup_owners_on_audited(void *state, const ev_head *head, const channels_setup_audited *event);
 
 void chan_setup_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
+void chan_setup_on_channel_set(const ev_view *view, const ev_head *head, const editorial_channel_set *event, ev_out *out);
+void chan_setup_on_channel_desc(const ev_view *view, const ev_head *head, const editorial_channel_desc *event, ev_out *out);
+void chan_setup_on_switch_agreed(const ev_view *view, const ev_head *head, const editorial_switch_agreed *event, ev_out *out);
 
-const chan_setup_state *chan_setup_read_owners(const ev_view *view);
-const chan_sync_book *chan_setup_read_sync(const ev_view *view);
-const chan_watch_book *chan_setup_read_watch(const ev_view *view);
-const posting_content_state *chan_setup_read_content(const ev_view *view);
+__attribute__((warn_unused_result)) const chan_setup_state *chan_setup_read_owners(const ev_view *view);
+__attribute__((warn_unused_result)) const chan_sync_book *chan_setup_read_sync(const ev_view *view);
+__attribute__((warn_unused_result)) const chan_watch_book *chan_setup_read_watch(const ev_view *view);
+__attribute__((warn_unused_result)) const posting_content_state *chan_setup_read_content(const ev_view *view);
 
-bool chan_setup_emit_switch_set(ev_out *out, const channels_switch_set *event);
-bool chan_setup_emit_watch_config(ev_out *out, const channels_watch_config *event);
-bool chan_setup_emit_watch_until_set(ev_out *out, const channels_watch_until_set *event);
-bool chan_setup_emit_setup_audited(ev_out *out, const channels_setup_audited *event);
-unsigned char *chan_setup_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool chan_setup_emit_switch_set(ev_out *out, const channels_switch_set *event);
+void chan_setup_emit_switch_asked(ev_out *out, const channels_switch_asked *event);
+__attribute__((warn_unused_result)) bool chan_setup_emit_watch_config(ev_out *out, const channels_watch_config *event);
+__attribute__((warn_unused_result)) bool chan_setup_emit_watch_until_set(ev_out *out, const channels_watch_until_set *event);
+void chan_setup_emit_setup_audited(ev_out *out, const channels_setup_audited *event);
+__attribute__((warn_unused_result)) unsigned char *chan_setup_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
-bool chan_setup_all_zero(const uint8_t *bytes, size_t count);
-bool chan_setup_narrow_u8(uint64_t value, uint8_t *out);
-bool chan_setup_narrow_u16(uint64_t value, uint16_t *out);
-bool chan_setup_narrow_u32(uint64_t value, uint32_t *out);
-bool chan_setup_parse_hex_id(core_str_t text, uint8_t out[CHANNELS_ID_BYTES]);
+__attribute__((warn_unused_result)) bool chan_setup_all_zero(const uint8_t *bytes, size_t count);
+__attribute__((warn_unused_result)) bool chan_setup_narrow_u8(uint64_t value, uint8_t *out);
+__attribute__((warn_unused_result)) bool chan_setup_narrow_u16(uint64_t value, uint16_t *out);
+__attribute__((warn_unused_result)) bool chan_setup_narrow_u32(uint64_t value, uint32_t *out);
+__attribute__((warn_unused_result)) bool chan_setup_parse_hex_id(core_str_t text, uint8_t out[CHANNELS_ID_BYTES]);
 void chan_setup_hash_bytes(const void *bytes, size_t len, uint8_t out[32]);
 void chan_setup_send_reply(ev_out *out, uint64_t conn, core_str_t text, uint8_t is_error);
 void chan_setup_finish(chan_setup_run *run, const chan_setup_audit_spec *spec);
@@ -102,11 +108,13 @@ void chan_setup_buf_plain(chan_setup_buf *buf, const char *text, size_t len);
 
 void chan_setup_do_show(chan_setup_run *run);
 void chan_setup_do_switch(chan_setup_run *run);
+__attribute__((warn_unused_result)) bool chan_setup_has_route_and_ids(const posting_content_state *content, uint8_t channel, bool *has_route, bool *has_ids);
+void chan_setup_do_agreed(chan_setup_run *run, const editorial_switch_agreed *agreed);
 void chan_setup_do_watch(chan_setup_run *run);
 void chan_setup_put_no_channel(chan_setup_buf *buf);
 void chan_setup_put_no_place(chan_setup_buf *buf, const posting_content_state *content, uint8_t channel);
 void chan_setup_do_status(chan_setup_run *run);
-const char *chan_setup_halt_word(const chan_sync_book *sync, uint8_t channel);
-uint32_t chan_setup_missed_count(const chan_setup_facts *facts, uint8_t channel);
+__attribute__((warn_unused_result)) const char *chan_setup_halt_word(const chan_sync_book *sync, uint8_t channel);
+__attribute__((warn_unused_result)) uint32_t chan_setup_missed_count(const chan_setup_facts *facts, uint8_t channel);
 
 #endif

@@ -40,7 +40,7 @@ static int64_t near_at(int32_t day, int32_t hour, int32_t minute) {
 }
 
 static const char *near_of(int64_t start, int64_t now) {
-    const char *words = words_near_start(start, now, NEAR_BASE);
+    const char *words = words_near_span((words_span){start, start + 6 * NEAR_HOUR}, now, NEAR_BASE);
     return words == NULL ? "none" : words;
 }
 
@@ -74,6 +74,28 @@ static void t_the_shown_day_changes_at_seven(ctest_t *test) {
     check_change_at_seven(test, NEAR_AUTUMN);
 }
 
+static void t_a_start_belongs_to_a_day_by_the_same_border(ctest_t *test) {
+    int64_t evening = near_at(NEAR_DAY, 18, 0);
+    CHECK_EQ_STR(test, near_of(near_at(NEAR_DAY, 23, 59), evening), "Tonight");
+    CHECK_EQ_STR(test, near_of(near_at(NEAR_DAY + 1, 0, 0), evening), "Tonight");
+    CHECK_EQ_STR(test, near_of(near_at(NEAR_DAY + 1, 7, 0) - 1, evening), "Tonight");
+    CHECK_EQ_STR(test, near_of(near_at(NEAR_DAY + 1, 7, 0), evening), "Tomorrow");
+    CHECK_EQ_STR(test, near_of(near_at(NEAR_DAY + 1, 11, 59), evening), "Tomorrow");
+    CHECK_EQ_STR(test, near_of(near_at(NEAR_DAY + 1, 11, 0), near_at(NEAR_DAY + 1, 7, 0)), "Today");
+}
+
+static void t_what_runs_is_of_the_shown_day_until_it_ends(ctest_t *test) {
+    words_span night = {near_at(NEAR_DAY, 22, 0), near_at(NEAR_DAY + 1, 9, 0)};
+    words_span day = {near_at(NEAR_DAY, 15, 0), near_at(NEAR_DAY + 1, 9, 0)};
+    CHECK_EQ_STR(test, words_near_span(night, near_at(NEAR_DAY + 1, 7, 0), NEAR_BASE), "Tonight");
+    CHECK_EQ_STR(test, words_near_span(night, night.end_utc - 1, NEAR_BASE), "Tonight");
+    CHECK(test, words_near_span(night, night.end_utc, NEAR_BASE) == NULL);
+    CHECK_EQ_STR(test, words_near_span(day, day.end_utc - 1, NEAR_BASE), "Today");
+    CHECK_EQ_I64(test, words_span_day(night, night.start_utc, NEAR_BASE), NEAR_DAY);
+    CHECK_EQ_I64(test, words_span_day(night, night.end_utc - 1, NEAR_BASE), NEAR_DAY + 1);
+    CHECK_EQ_I64(test, words_span_day(night, night.end_utc, NEAR_BASE), NEAR_DAY);
+}
+
 static char long_place[WORDS_LONG_DAY_BYTES + 1];
 
 static const char *long_of(int64_t day) {
@@ -95,4 +117,6 @@ CTEST_SUITE("words_day", {"a_day_is_written_with_its_weekday_and_month", t_a_day
             {"today_and_tomorrow_have_their_own_words", t_today_and_tomorrow_have_their_own_words},
             {"an_evening_of_the_shown_day_is_tonight", t_an_evening_of_the_shown_day_is_tonight},
             {"the_shown_day_changes_at_seven", t_the_shown_day_changes_at_seven},
+            {"a_start_belongs_to_a_day_by_the_same_border", t_a_start_belongs_to_a_day_by_the_same_border},
+            {"what_runs_is_of_the_shown_day_until_it_ends", t_what_runs_is_of_the_shown_day_until_it_ends},
             {"a_long_day_has_whole_words", t_a_long_day_has_whole_words})

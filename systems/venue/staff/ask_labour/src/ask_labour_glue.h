@@ -57,17 +57,17 @@ typedef struct ask_labour_rows {
     bool full;
 } ask_labour_rows;
 
-bool ask_labour_emit_staff_contracts_put(ev_out *out, const staff_put_contract *event);
-bool ask_labour_emit_staff_contracts_put_role(ev_out *out, const staff_put_role *event);
-unsigned char *ask_labour_emit_staff_contracts_approve(ev_out *out, const staff_approve *event, uint32_t tail_bytes);
-unsigned char *ask_labour_emit_staff_answered_report(ev_out *out, const staff_answered_report *event,
-                                                     uint32_t tail_bytes);
-unsigned char *ask_labour_emit_staff_answered_records(ev_out *out, const staff_answered_records *event,
-                                                      uint32_t tail_bytes);
-const contracts_book *ask_labour_read_book(const ev_view *view);
-const shifts_roster *ask_labour_read_roster(const ev_view *view);
-const venue_calendar_calendar *ask_labour_read_calendar(const ev_view *view);
-const venue_people_people *ask_labour_read_people(const ev_view *view);
+void ask_labour_emit_staff_contracts_put(ev_out *out, const staff_put_contract *event);
+void ask_labour_emit_staff_contracts_put_role(ev_out *out, const staff_put_role *event);
+__attribute__((warn_unused_result)) unsigned char *ask_labour_emit_staff_contracts_approve(ev_out *out, const staff_approve *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *ask_labour_emit_staff_answered_report(ev_out *out, const staff_answered_report *event,
+                                                                                         uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *ask_labour_emit_staff_answered_records(ev_out *out, const staff_answered_records *event,
+                                                                                          uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const contracts_book *ask_labour_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) const shifts_roster *ask_labour_read_roster(const ev_view *view);
+__attribute__((warn_unused_result)) const venue_calendar_calendar *ask_labour_read_calendar(const ev_view *view);
+__attribute__((warn_unused_result)) const venue_people_people *ask_labour_read_people(const ev_view *view);
 
 void ask_labour_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
 
@@ -81,28 +81,28 @@ void ask_labour_export(const ask_labour_run *run);
 
 void ask_labour_records(const ask_labour_run *run, const staff_answered_records *answered);
 void ask_labour_report(const ask_labour_run *run, const staff_answered_report *answered);
-bool ask_labour_begin(const ask_labour_run *run, const args_keys *keys);
-bool ask_labour_refused(const ask_labour_run *run);
+__attribute__((warn_unused_result)) bool ask_labour_begin(const ask_labour_run *run, const args_keys *keys);
+__attribute__((warn_unused_result)) bool ask_labour_refused(const ask_labour_run *run);
 void ask_labour_broken(const ask_labour_run *run);
 
-core_buf_t *ask_labour_failure(const ask_labour_run *run);
+__attribute__((warn_unused_result)) core_buf_t *ask_labour_failure(const ask_labour_run *run);
 void ask_labour_put(core_buf_t *text, const char *piece);
 void ask_labour_put_month(core_buf_t *text, int32_t day);
 
 void ask_labour_offset(const ask_labour_run *run, uint32_t *offset);
 void ask_labour_person(const ask_labour_run *run, uint32_t *person);
 void ask_labour_position(const ask_labour_run *run, bool required, uint8_t *position);
-args_rc ask_labour_day(const ask_labour_run *run, const char *name, int32_t *day);
-args_rc ask_labour_clearable_day(const ask_labour_run *run, const char *name, int32_t *day);
-args_rc ask_labour_month(const ask_labour_run *run, const char *name, bool required, int32_t *month);
-args_rc ask_labour_whole(const ask_labour_run *run, const args_field *field, uint8_t *value);
+__attribute__((warn_unused_result)) args_rc ask_labour_day(const ask_labour_run *run, const char *name, int32_t *day);
+__attribute__((warn_unused_result)) args_rc ask_labour_clearable_day(const ask_labour_run *run, const char *name, int32_t *day);
+__attribute__((warn_unused_result)) args_rc ask_labour_month(const ask_labour_run *run, const char *name, bool required, int32_t *month);
+__attribute__((warn_unused_result)) args_rc ask_labour_whole(const ask_labour_run *run, const args_field *field, uint8_t *value);
 
 void ask_labour_contract_read(const ask_labour_run *run, ask_labour_contract_args *args);
 void ask_labour_contract_merge(const ask_labour_run *run, const ask_labour_contract_args *args,
                                staff_contract *merged);
 void ask_labour_contract_checks(const ask_labour_run *run, const ask_labour_contract_args *args,
                                 const staff_contract *merged);
-bool ask_labour_overlap_refused(const ask_labour_run *run, const staff_contract *merged);
+__attribute__((warn_unused_result)) bool ask_labour_overlap_refused(const ask_labour_run *run, const staff_contract *merged);
 
 void ask_labour_collect_rows(const ask_labour_run *run, int32_t month, ask_labour_rows *rows);
 

@@ -273,7 +273,7 @@ static void t_an_unknown_time_never_counts_overdue_days(ctest_t *test) {
     invoices_answered_list answered = vlb_get_invoice(1);
     CHECK(test, opened());
     vlb_set_time_us(INT64_MIN);
-    vlb_ok(&answered);
+    (void)vlb_ok(&answered);
     CHECK_EQ_STR(test, vlb_line(0), "Invoice 1: read; unpaid, due 2026-12-04 (none printed).");
 }
 

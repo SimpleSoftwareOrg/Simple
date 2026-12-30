@@ -1,5 +1,6 @@
 import pathlib
 import re
+import shutil
 import sys
 import tempfile
 import tomllib
@@ -7,9 +8,10 @@ import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
+import indexkit
 import textkit
+from indexkit import clean, index, spoken, thing_line
 
-clean = textkit.load("clean")
 FALSE_FRIENDS = """the share 0.0512345678 of version 1.2.3
 at 2026-01-02 03:04:05 or 2026-01-02T03:04:05Z on 127.0.0.1:80
 commit dd8730134abcdd8730134abcdd8730134abcdd87 and SHA1 of it
@@ -127,6 +129,220 @@ class Clean(unittest.TestCase):
         most = clean.LINE_MOST
         self.assertEqual(self.one("before", "a " * (most // 2), "after").count("a "), most // 2)
         self.assertEqual(self.one("before", "a " * (most // 2) + "b", "after"), "before\n[removed: long-line]\nafter")
+
+
+class Talk(indexkit.Talk):
+    def test_no_planted_value_is_in_the_file_and_the_words_around_are_found(self):
+        for number, (name, lines) in enumerate(textkit.PLANTED.items()):
+            text = "\n".join(["before%d" % number, *lines, "after%d" % number])
+            self.write("one.jsonl", spoken("user", text))
+            self.note("%s.md" % name, text.replace("before", "above").replace("after", "below"))
+        self.good()
+        self.assertEqual([secret for secret in textkit.SECRETS if self.stored(secret)], [])
+        for number in range(len(textkit.PLANTED)):
+            for word in ("before", "after", "above", "below"):
+                self.assertEqual(self.hits("%s%d" % (word, number)), 1, (word, number))
+
+    def test_a_mail_address_in_a_file_name_is_not_stored(self):
+        self.note("letters/invented.person@mail.example.md", "some words")
+        self.good()
+        self.assertFalse(self.stored("invented.person"))
+        self.assertEqual(self.rows()[0][1], "[removed: mail-address]")
+
+    def test_a_refused_batch_stores_nothing_and_is_read_again(self):
+        self.note("one.md", "some words")
+        self.good()
+        self.note("two.md", "other words")
+        rules, clean.RULES = clean.RULES, self.home / "rules.toml"
+        shutil.copy(rules, clean.RULES)
+        real = clean.version
+        clean.version = lambda program: clean.RULES.write_text("") and b"" or real(program)
+        self.addCleanup(setattr, clean, "version", real)
+        shutil.rmtree(self.place)
+        self.assertEqual(self.run_index(), index.CLEANER)
+        self.assertIn("not stored", self.err)
+        self.assertEqual(self.rows(), [])
+        clean.RULES, clean.version = rules, real
+        self.good()
+        self.assertEqual(self.texts(), ["some words", "other words"])
+
+    def test_a_missing_gitleaks_stops_before_anything_is_made(self):
+        self.config.write_text(self.config.read_text().replace(textkit.GITLEAKS, "/invented/no/gitleaks"))
+        self.assertEqual(self.run_index(), index.CLEANER)
+        self.assertFalse(self.place.exists())
+
+    def test_a_message_that_does_not_fit_goes_whole_into_the_next_batch(self):
+        clean.BATCH_MOST = 40000
+        key = "\n".join([textkit.BEGIN, *textkit.KEY])
+        for before in range(39000, 40000, 100):
+            name = "%d.jsonl" % before
+            filler = ("words " * 10 + "\n") * (before // 61)
+            self.write(name, spoken("user", filler + "x" * (before % 61)), spoken("user", key + "\nafter the key"))
+        sizes, real = [], clean.clean
+        clean.clean = lambda program, texts: sizes.append(sum(map(len, texts))) or real(program, texts)
+        self.addCleanup(setattr, clean, "clean", real)
+        self.good()
+        self.assertGreater(len(sizes), 5)
+        self.assertLessEqual(max(sizes), clean.BATCH_MOST)
+        self.assertEqual([line for line in textkit.KEY if self.stored(line)], [])
+        self.assertEqual(sum("after the key" in text for text in self.texts()), 10)
+
+
+class Rules(indexkit.Talk):
+    def setUp(self):
+        super().setUp()
+        self.note("one.md", "about apples\nabout pears")
+        self.good()
+        self.rules = clean.RULES
+        clean.RULES = self.home / "rules.toml"
+        clean.RULES.write_text(self.rules.read_text() + "[[rules]]\nid = \"fruit\"\nregex = '''apples'''\n")
+
+    def test_other_rules_build_a_new_index_and_the_old_one_stays_until_the_rename(self):
+        seen, real = [], index.commit
+
+        def watching(database):
+            real(database)
+            seen.append(self.texts())
+        index.commit = watching
+        self.good()
+        self.assertGreaterEqual(len(seen), 2)
+        self.assertEqual({tuple(texts) for texts in seen}, {("about apples\nabout pears",)})
+        self.assertEqual(self.texts(), ["[removed: fruit]\nabout pears"])
+        self.assertEqual(sorted(path.name for path in self.place.iterdir()), ["lock", "text.db"])
+
+    def test_the_old_index_stays_while_a_source_cannot_be_read(self):
+        self.notes.rename(self.home / "elsewhere")
+        self.assertEqual(self.run_index(), index.SOURCE)
+        self.assertEqual(self.texts(), ["about apples\nabout pears"])
+        (self.home / "elsewhere").rename(self.notes)
+        self.good()
+        self.assertEqual(self.texts(), ["[removed: fruit]\nabout pears"])
+
+    def test_a_half_built_index_with_rules_of_yesterday_is_not_used(self):
+        self.notes.rename(self.home / "elsewhere")
+        self.assertEqual(self.run_index(), index.SOURCE)
+        self.assertTrue((self.place / "text.db.new").exists())
+        clean.RULES = self.rules
+        (self.home / "elsewhere").rename(self.notes)
+        self.good()
+        self.assertFalse((self.place / "text.db.new").exists())
+        self.assertEqual(self.texts(), ["about apples\nabout pears"])
+
+
+class Things(indexkit.Things):
+    def test_no_secret_in_title_link_or_text_is_in_the_database(self):
+        key = textkit.service_key("thing-key")
+        mail = "invented.person@mail.example"
+        bank = "BG11 ABCD 1234 5678 9012 34"
+        secrets = [
+            ("service-key", key, "secretkey"),
+            ("mail", mail, "invented.person"),
+            ("bank", bank, "BG11 ABCD"),
+        ]
+        lines = []
+        for idx, (label, secret, needle) in enumerate(secrets):
+            lines.append(thing_line(
+                "amber-t-%d" % idx, title="titlebefore%d %s" % (idx, secret),
+                text="titlebody%d" % idx, link="https://example.invalid/item/%d" % idx))
+            lines.append(thing_line(
+                "amber-l-%d" % idx, title="linktitle%d" % idx,
+                text="linkbody%d" % idx, link="https://example.invalid/" + secret.replace(" ", "-")))
+            lines.append(thing_line(
+                "amber-p-%d" % idx, title="pathtitle%d" % idx,
+                text="pathbody%d" % idx, link="/invented/my notes/%s/one.md:7" % secret))
+            lines.append(thing_line(
+                "amber-b-%d" % idx, title="bodytitle%d" % idx,
+                text="bodybefore%d\n%s\nbodyafter%d" % (idx, secret, idx),
+                link="https://example.invalid/body/%d" % idx))
+        lines.append(thing_line(
+            "amber-pem", title="pemtitle",
+            text="pembefore\n" + "\n".join([textkit.BEGIN, *textkit.KEY, textkit.END]) + "\npemafter"))
+        lines.append(thing_line(
+            "amber-link-mail", title="mailinktitle", text="mailinkbody",
+            link="https://example.invalid/" + mail))
+        self.put("one.things.jsonl", "".join(lines))
+        self.good()
+        for value in (key, mail, "invented.person", bank, "BG11 ABCD", "BG11ABCD", "BG11-ABCD", *textkit.KEY):
+            self.assertFalse(self.stored(value), value)
+        for idx in range(len(secrets)):
+            self.assertEqual(self.hits("titlebody%d" % idx), 1)
+            self.assertEqual(self.hits("linkbody%d" % idx), 1)
+            self.assertEqual(self.hits("bodybefore%d" % idx), 1)
+            self.assertEqual(self.hits("bodyafter%d" % idx), 1)
+        self.assertEqual(self.hits("pembefore"), 1)
+        self.assertEqual(self.hits("pemafter"), 1)
+        with self.db() as database:
+            row = database.execute("SELECT title, link FROM things WHERE id = 'amber-link-mail'").fetchone()
+            for idx in range(len(secrets)):
+                link_val = database.execute("SELECT link FROM things WHERE id = ?", ("amber-l-%d" % idx,)).fetchone()[0]
+                self.assertTrue(link_val.startswith("[removed: "), (idx, link_val))
+                path_val = database.execute("SELECT link FROM things WHERE id = ?", ("amber-p-%d" % idx,)).fetchone()[0]
+                self.assertTrue(path_val.startswith("[removed: "), (idx, path_val))
+        self.assertEqual(row, ("mailinktitle", "[removed: mail-address]"))
+
+    def test_two_adjacent_fields_with_the_same_rule_do_not_shift(self):
+        self.put("one.things.jsonl", thing_line(
+            "amber-1", title="ask invented.person@mail.example",
+            link="https://example.invalid/other.person@mail.example",
+            text="uniquebodyword stays whole"))
+        self.good()
+        self.assertFalse(self.stored("invented.person"))
+        self.assertFalse(self.stored("other.person"))
+        with self.db() as database:
+            title, link = database.execute("SELECT title, link FROM things WHERE id = 'amber-1'").fetchone()
+        self.assertEqual((title, link), ("[removed: mail-address]", "[removed: mail-address]"))
+        self.assertEqual(self.hits("uniquebodyword"), 1)
+
+    def test_private_key_without_end_does_not_span_between_things(self):
+        first, second = clean.clean(textkit.GITLEAKS, [textkit.BEGIN.encode("ascii"), b"supercalifragilistic"])
+        self.assertEqual((first, second), (b"[removed: private-key]", b"supercalifragilistic"))
+        self.put("one.things.jsonl",
+                 thing_line("t0", title="note " + textkit.BEGIN, text="mention " + textkit.BEGIN) +
+                 thing_line("t1", title="supercalifragilistic", text="supercalifragilistic"))
+        self.good()
+        with self.db() as database:
+            rows = database.execute("SELECT id, title FROM things ORDER BY id").fetchall()
+            passages = database.execute("SELECT text FROM passages ORDER BY rowid").fetchall()
+        self.assertEqual(rows, [("t0", "[removed: private-key]"), ("t1", "supercalifragilistic")])
+        self.assertEqual(passages, [("[removed: private-key]\n[removed: private-key]",), ("supercalifragilistic\nsupercalifragilistic",)])
+
+    def test_literal_wall_char_does_not_hide_private_key_body(self):
+        short_key = textkit.key_lines("wallleak", 2)
+        with_end = "\n".join([textkit.BEGIN, "some note", "\ue000", *short_key, textkit.END])
+        no_end = "\n".join([textkit.BEGIN, "Proc-Type: 4,ENCRYPTED", "\ue000", *short_key])
+        inline_wall = "before " + textkit.BEGIN + " a\ue000b " + textkit.END + " after"
+        plain = "keep\ue000literal"
+        cleaned = [part.decode("utf-8") for part in clean.clean(
+            textkit.GITLEAKS, [item.encode("utf-8") for item in (with_end, no_end, inline_wall, plain)])]
+        for line in short_key:
+            self.assertNotIn(line, cleaned[0])
+            self.assertNotIn(line, cleaned[1])
+        self.assertEqual(cleaned[0], "[removed: private-key]")
+        self.assertEqual(cleaned[1], "[removed: private-key]")
+        self.assertEqual(cleaned[2], "[removed: private-key]")
+        self.assertEqual(cleaned[3], plain)
+        self.put("wall.things.jsonl", thing_line("amber-wall", title="wall title", text="beforewall\n" + with_end + "\nafterwall"))
+        self.good()
+        for line in short_key:
+            self.assertFalse(self.stored(line), line)
+        self.assertEqual(self.hits("beforewall"), 1)
+        self.assertEqual(self.hits("afterwall"), 1)
+
+    def test_about_json_path_is_cleaned_before_storage(self):
+        mail = "invented.person@mail.example"
+        bank = "BG11ABCD12345678901234"
+        key = textkit.service_key("feedpath")
+        self.about("feed-mail", 1000, folder=self.things / mail)
+        self.about("feed-bank", 2000, folder=self.things / bank)
+        self.about("feed-key", 3000, folder=self.things / key)
+        self.good()
+        for value in (mail, "invented.person", bank, key):
+            self.assertFalse(self.stored(value), value)
+        with self.db() as database:
+            rows = database.execute("SELECT name, path FROM feeds ORDER BY name").fetchall()
+        self.assertEqual(len(rows), 3)
+        for name, path in rows:
+            self.assertTrue(path.startswith("[removed: "), (name, path))
 
 
 if __name__ == "__main__":

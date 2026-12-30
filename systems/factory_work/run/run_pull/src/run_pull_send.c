@@ -57,7 +57,7 @@ const clockwake_probe run_pull_clock_probe = {
 
 bool run_pull_send_ask(ev_out *out, const run_pull_slot *slot, uint64_t tick_seq) {
     run_pull_tail tail;
-    run_wanted want = {.run_id = steps_id(tick_seq, STEPS_PULL), .wall_limit_ms = RUN_PULL_STEP_WALL_MS,
+    run_wanted want = {.run_id = steps_id(tick_seq, STEPS_PULL), .task_id = slot->run_id, .wall_limit_ms = RUN_PULL_STEP_WALL_MS,
                        .arg_count = 1u, .stream_mask = RUN_PULL_STREAMS};
     unsigned char *rest;
     if (want.run_id == 0u) return false;

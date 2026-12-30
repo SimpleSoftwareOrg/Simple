@@ -23,16 +23,16 @@ typedef struct model_run {
 void model_handle(const money_ledger_shared_ledger *ledger, const bench_record *request, int64_t time_us,
                   model_output *output);
 
-bool model_recorder_known(uint32_t person, int64_t seconds);
-bool model_night_ok(int32_t night, int64_t seconds);
-bool model_printable(const unsigned char *text, uint32_t bytes);
-bool model_utf8(const unsigned char *text, uint32_t bytes);
-uint32_t model_text_free(const money_ledger_shared_ledger *ledger);
-const money_ledger_shared_record *ledger_model_entry(const money_ledger_shared_ledger *ledger, uint32_t entry);
-int64_t model_balance(const money_ledger_shared_ledger *ledger);
+__attribute__((warn_unused_result)) bool model_recorder_known(uint32_t person, int64_t seconds);
+__attribute__((warn_unused_result)) bool model_night_ok(int32_t night, int64_t seconds);
+__attribute__((warn_unused_result)) bool model_printable(const unsigned char *text, uint32_t bytes);
+__attribute__((warn_unused_result)) bool model_utf8(const unsigned char *text, uint32_t bytes);
+__attribute__((warn_unused_result)) uint32_t model_text_free(const money_ledger_shared_ledger *ledger);
+__attribute__((warn_unused_result)) const money_ledger_shared_record *ledger_model_entry(const money_ledger_shared_ledger *ledger, uint32_t entry);
+__attribute__((warn_unused_result)) int64_t model_balance(const money_ledger_shared_ledger *ledger);
 
-uint8_t model_add_problem(const model_run *run, const money_ledger_add *add);
-uint8_t model_void_problem(const model_run *run, const money_ledger_void *voiding);
-uint8_t model_count_problem(const model_run *run, const money_ledger_count *count);
+__attribute__((warn_unused_result)) uint8_t model_add_problem(const model_run *run, const money_ledger_add *add);
+__attribute__((warn_unused_result)) uint8_t model_void_problem(const model_run *run, const money_ledger_void *voiding);
+__attribute__((warn_unused_result)) uint8_t model_count_problem(const model_run *run, const money_ledger_count *count);
 
 #endif

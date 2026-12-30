@@ -9,4 +9,28 @@ range field email_bytes 0 254
 3 caller.refused c69397a3078459bdc56670eafc352a717ba1d4bba083d9e445672627245caee2
 range field email_bytes 0 254
 range field reason 1 3
-head 4 82e9549a436b19e7067716bfaa9a517f0e3b90881d19f2a7d9e49e4077200b88
+4 caller.ask_sealed a262e9067112491a7571ef1fe248417563d0c09bd213e6930b8c21366e020963
+range field conn 4294967296 9223372036854775807
+range field digest_key 1 65535
+range field address_bytes 0 294
+range field name_bytes 0 168
+range field key_sort 3 3
+range field caller 1 4
+range field spare_byte 0 0
+range field spare 0 0
+5 caller.known_sealed 577ce67e996361dbe2afd6f3a9c33f089b7df19b87ae7f2bd36301f724b61b31
+range field conn 4294967296 9223372036854775807
+range field person 1 4294967295
+range field digest_key 1 65535
+range field address_bytes 0 294
+range field name_bytes 0 168
+range field key_sort 1 3
+range field is_owner 0 2
+range field spare_byte 0 0
+range field spare_short 0 0
+6 caller.refused_sealed 04268f36d2672d5a5c66f521162afb3b98bdb2b01bc29da0c1218656cd286e6d
+range field conn 4294967296 9223372036854775807
+range field digest_key 1 65535
+range field reason 1 6
+range field spare_byte 0 0
+head 7 645054b6faf81d7caba8da06f4441a62c8e2e648f6595674ac6e90f158de9656

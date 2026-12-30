@@ -48,7 +48,7 @@ static void put_text(core_buf_t *line, const char *text) {
 }
 
 static void line_begin(core_buf_t *line, char *storage, core_str_t host) {
-    (void)core_buf_init(line, storage, HTTPS_LINE_BYTES);
+    core_buf_start(line, storage, HTTPS_LINE_BYTES);
     put_text(line, "https: ");
     put_printable(line, host);
     put_text(line, ": ");
@@ -80,6 +80,31 @@ void https_line_fill(const https *driver, core_str_t host, const https_filled *f
     put_text(&line, cred_code_name(code));
     put_text(&line, filled->name_len > 0 ? "); last secret asked: " : "); no secret was asked");
     put_printable(&line, (core_str_t){.ptr = filled->name, .len = filled->name_len});
+    line_end(driver, &line);
+}
+
+static const char *store_reason(keystore_rc code) {
+    switch (code) {
+    case KEYSTORE_OK: return "ok";
+    case KEYSTORE_LOCKED: return "locked";
+    case KEYSTORE_ABSENT: return "no such key for this host";
+    case KEYSTORE_REFUSED: return "it refuses us";
+    case KEYSTORE_UNREACHABLE: return "no answer";
+    case KEYSTORE_BAD_ANSWER: return "a bad answer";
+    case KEYSTORE_UNUSABLE: return "its value has not the form of this key";
+    }
+    return "unknown";
+}
+
+void https_line_store(const https *driver, core_str_t host, const https_filled *filled) {
+    char storage[HTTPS_LINE_BYTES];
+    core_buf_t line;
+    line_begin(&line, storage, host);
+    put_text(&line, "the key store gave no ");
+    put_printable(&line, (core_str_t){.ptr = filled->name, .len = filled->name_len});
+    put_text(&line, " (");
+    put_text(&line, store_reason(filled->store_rc));
+    put_text(&line, ")");
     line_end(driver, &line);
 }
 
@@ -149,10 +174,18 @@ void https_line_take(const https *driver, core_str_t host, secrets_rc code) {
     line_end(driver, &line);
 }
 
+void https_line_own_key(const https *driver, core_str_t host) {
+    char storage[HTTPS_LINE_BYTES];
+    core_buf_t line;
+    line_begin(&line, storage, host);
+    put_text(&line, "a captured value was not kept (it is a key of the request); captured is 0");
+    line_end(driver, &line);
+}
+
 void https_line_dropped(const https *driver, uint16_t system, uint16_t kind, const char *why) {
     char storage[HTTPS_LINE_BYTES];
     core_buf_t line;
-    (void)core_buf_init(&line, storage, sizeof storage);
+    CORE_BUF_START(&line, storage);
     put_text(&line, "https: a request of system ");
     core_buf_put_u64(&line, system);
     put_text(&line, " kind ");
@@ -165,7 +198,7 @@ void https_line_dropped(const https *driver, uint16_t system, uint16_t kind, con
 void https_line_malformed(const https *driver, uint16_t system) {
     char storage[HTTPS_LINE_BYTES];
     core_buf_t line;
-    (void)core_buf_init(&line, storage, sizeof storage);
+    CORE_BUF_START(&line, storage);
     put_text(&line, "https: a request of system ");
     core_buf_put_u64(&line, system);
     put_text(&line, " is malformed; answered as no secret");

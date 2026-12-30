@@ -369,40 +369,40 @@ bool run_emit_work_step_started(ev_out *out, const work_step_started *event) {
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event); ev_commit(out); return true;
 }
-bool run_emit_work_step_ended(ev_out *out, const work_step_ended *event) {
+void run_emit_work_step_ended(ev_out *out, const work_step_ended *event) {
     unsigned char *payload = ev_reserve(out, WORK_STEP_ENDED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }
-bool run_emit_work_verify_asked(ev_out *out, const work_verify_asked *event) {
+void run_emit_work_verify_asked(ev_out *out, const work_verify_asked *event) {
     unsigned char *payload = ev_reserve(out, WORK_VERIFY_ASKED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }
-bool run_emit_work_typed_content(ev_out *out, const work_typed_content *event) {
+void run_emit_work_typed_content(ev_out *out, const work_typed_content *event) {
     unsigned char *payload = ev_reserve(out, WORK_TYPED_CONTENT, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }
 unsigned char *run_emit_work_typed_fields(ev_out *out, const work_typed_fields *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, WORK_TYPED_FIELDS, WORK_TYPED_FIELDS_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event); return payload + sizeof *event;
 }
-bool run_emit_work_run_stop_detail(ev_out *out, const work_run_stop_detail *event) {
+void run_emit_work_run_stop_detail(ev_out *out, const work_run_stop_detail *event) {
     unsigned char *payload = ev_reserve(out, WORK_RUN_STOP_DETAIL, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }
-bool run_emit_work_run_ended(ev_out *out, const work_run_ended *event) {
+void run_emit_work_run_ended(ev_out *out, const work_run_ended *event) {
     unsigned char *payload = ev_reserve(out, WORK_RUN_ENDED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }
-bool run_emit_work_rejected(ev_out *out, const work_rejected *event) {
+void run_emit_work_rejected(ev_out *out, const work_rejected *event) {
     unsigned char *payload = ev_reserve(out, WORK_REJECTED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }
 bool run_emit_guest_input_move_wanted(ev_out *out, const guest_input_move_wanted *event) {
     unsigned char *payload = ev_reserve(out, RUN_SLOT_INPUT_MOVE, sizeof *event);

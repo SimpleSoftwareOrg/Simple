@@ -28,7 +28,7 @@ void sync_view_model_put_number(model *out, uint64_t value) {
     char digits[24];
     size_t length = 0;
     do {
-        digits[length++] = (char)('0' + value % 10u);
+        digits[length++] = '0' + value % 10u;
         value /= 10u;
     } while (value > 0u);
     while (length > 0u) sync_view_model_put(out, &digits[--length], 1);

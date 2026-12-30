@@ -63,6 +63,26 @@ void chan_keys_book_on_key_page(void *raw_state, const ev_head *head, const chan
     state->page_bytes = tail.len;
 }
 
+void chan_keys_book_on_store_seen(void *raw_state, const ev_head *head, const channels_store_seen *event) {
+    chan_keys_state *state = raw_state;
+    (void)head;
+    if (state == NULL || event == NULL) return;
+    if (!channels_store_seen_valid(event)) {
+        chan_keys_count_unapplied(state);
+        return;
+    }
+    state->store = *event;
+}
+
+uint8_t chan_keys_store_of(const chan_keys_state *state) {
+    return state == NULL ? CHANNELS_STORE_NONE : state->store.state;
+}
+
+uint8_t chan_keys_held_of(const chan_keys_state *state, uint32_t number) {
+    if (state == NULL || number == 0u || number > CHANNELS_KEYS_MAX) return CHANNELS_STORE_KEY_NOT_KNOWN;
+    return state->store.held[number - 1u];
+}
+
 const chan_keys_row *chan_keys_row_of(const chan_keys_state *state, uint32_t number) {
     if (state == NULL || number == 0u || number > CHANNELS_KEYS_MAX) return NULL;
     return &state->rows[number - 1u];

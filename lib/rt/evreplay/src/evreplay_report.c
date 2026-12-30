@@ -11,7 +11,7 @@ static bool is_stream(const rawfile_record *record) {
 evreplay_rc evreplay_fail(evreplay *replay, evreplay_rc result, const rawfile_record *record) {
     replay->report.offset = record->offset;
     replay->report.byte = 0;
-    replay->report.system = record->system > 0 ? (uint16_t)(record->system - 1u) : (uint16_t)EVREPLAY_NO_SYSTEM;
+    replay->report.system = ev_system_place(record->system);
     replay->report.step_seq = is_stream(record) ? record->head.seq : 0;
     return result;
 }
@@ -39,13 +39,3 @@ evreplay_rc evreplay_of_file(rawfile_rc result) {
     return EVREPLAY_IO;
 }
 
-uint16_t evreplay_load16(const unsigned char *bytes) {
-    return (uint16_t)((uint16_t)bytes[0] | (uint16_t)((uint16_t)bytes[1] << 8));
-}
-
-uint64_t evreplay_load64(const unsigned char *bytes) {
-    uint64_t value = 0;
-    uint32_t index;
-    for (index = 0; index < 8; index++) value |= (uint64_t)bytes[index] << (8u * index);
-    return value;
-}

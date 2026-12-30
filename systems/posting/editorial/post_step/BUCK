@@ -1,0 +1,24 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "post_step",
+    srcs = glob(["src/*.c"]),
+    headers = ["post_step.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "rules",
+    srcs = ["tests/post_step_rules.c"],
+    headers = ["tests/post_step_rules.h"],
+    exported_deps = [":post_step"],
+)
+
+c_test(
+    name = "post_step_test",
+    srcs = ["tests/post_step_test.c"],
+    deps = [
+        ":post_step",
+        ":rules",
+    ],
+)

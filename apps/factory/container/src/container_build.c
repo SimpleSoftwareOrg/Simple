@@ -22,9 +22,10 @@ typedef struct container_out {
 } container_out;
 
 const char container_run_program[] = "docker";
-const char container_second_program[] = "docker-2";
 const char container_kill_program[] = "docker-kill";
 
+static const char *const container_programs[CONTAINER_LAST_PLACE + 1] = {container_run_program, container_run_program, "docker-2",
+                                                                          "docker-3", "docker-4"};
 static const char container_digit_text[] = "0123456789";
 static const char word_run[] = "run";
 static const char word_remove[] = "--rm";
@@ -46,7 +47,7 @@ static const char mark_dot[] = ".";
 static const char mark_read_only[] = ":ro";
 
 const char *container_program_of(uint8_t place) {
-    return place == CONTAINER_SECOND_PLACE ? container_second_program : container_run_program;
+    return place <= CONTAINER_LAST_PLACE ? container_programs[place] : container_run_program;
 }
 
 size_t container_decimal(uint64_t value, char *out) {
@@ -175,7 +176,7 @@ static void add_guards(container_writer *writer, bool offline) {
 
 static void add_login_disk(container_writer *writer, const container_spec *spec) {
     bool login = false;
-    for (uint32_t index = 0; index < spec->mount_count; index++) login = login || container_place_login(spec->mounts[index].target);
+    for (uint32_t index = 0; index < spec->mount_count; index++) login = login || container_place_private(spec->mounts[index].target);
     if (login) add_fixed(writer, container_login_disk, NULL);
 }
 

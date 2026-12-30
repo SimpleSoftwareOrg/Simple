@@ -6,6 +6,7 @@
 enum { VENDORED_BUNDLE_MAX = 229377 };
 
 static const uint32_t k_magic = 0x68747378u;
+static void *(*const volatile wipe_with)(void *, int, size_t) = memset;
 
 _Static_assert(sizeof(httpsx_obj_t) <= sizeof(httpsx_t), "httpsx_obj_t fits HTTPSX_STATE_BYTES");
 _Static_assert(HTTPSX_HEAP_BYTES >= TLS_STREAM_HEAP_BYTES(VENDORED_BUNDLE_MAX), "the arena holds the bundle");
@@ -63,7 +64,6 @@ bool httpsx_init(httpsx_t *x, const httpsx_config_t *cfg)
     }
     o->cfg = *cfg;
     o->cfg.ca_pem = trusted(cfg->ca_pem);
-    o->tried_fd = -1;
     o->magic = k_magic;
     return true;
 }
@@ -88,7 +88,7 @@ static bool tls_begin(httpsx_obj_t *o)
     c.ca_pem = o->cfg.ca_pem;
     c.heap = o->cfg.heap;
     c.heap_size = o->cfg.heap_size;
-    return pnet_init(&o->pnet, httpsx_memo_net(), o) && tls_stream_init(&o->tls, &c);
+    return httpsx_net_begin(o) && tls_stream_init(&o->tls, &c);
 }
 
 bool httpsx_late(const httpsx_obj_t *o)
@@ -133,6 +133,7 @@ static httpsx_rc_t run(httpsx_obj_t *o, const httpsx_request_t *rq, const httpsx
     }
     port = tls_stream_port(&o->tls);
     rc = httpsx_open(o, port, rq->host);
+    httpsx_phase_enter(o, HTTPSX_PHASE_ANSWER);
     if (rc == HTTPSX_OK) {
         rc = converse(o, port, core_buf_str(&out), rq->body);
         (void) port.ops->close(port.ctx);
@@ -143,9 +144,9 @@ static httpsx_rc_t run(httpsx_obj_t *o, const httpsx_request_t *rq, const httpsx
 static void wipe(httpsx_obj_t *o)
 {
     tls_stream_deinit(&o->tls);
-    memset(o->cfg.out, 0, o->cfg.out_cap);
-    memset(o->cfg.in, 0, o->cfg.in_cap);
-    memset(o->cfg.heap, 0, o->cfg.heap_size);
+    (void) wipe_with(o->cfg.out, 0, o->cfg.out_cap);
+    (void) wipe_with(o->cfg.in, 0, o->cfg.in_cap);
+    (void) wipe_with(o->cfg.heap, 0, o->cfg.heap_size);
     memset(&o->parser, 0, sizeof o->parser);
 }
 
@@ -158,6 +159,7 @@ static void clear_outputs(httpsx_obj_t *obj, httpsx_response_t *response)
     }
     if (obj != NULL) {
         obj->connect_began = false;
+        httpsx_phase_begin(obj);
     }
 }
 
@@ -185,6 +187,7 @@ httpsx_rc_t httpsx_exchange_headers(httpsx_t *x, const httpsx_call_t *call)
     obj->body = call->body;
     obj->cap = call->cap;
     rc = run(obj, call->request, call->extra);
+    httpsx_phase_enter(obj, HTTPSX_PHASE_ANSWER);
     wipe(obj);
     if (rc == HTTPSX_OK) copy_response(obj, call->response);
     return rc;
@@ -196,6 +199,13 @@ httpsx_rc_t httpsx_exchange(httpsx_t *x, const httpsx_request_t *rq, uint64_t de
     httpsx_call_t call = {.request = rq, .extra = NULL, .deadline_ms = deadline_ms, .body = body, .cap = cap,
                           .response = rs};
     return httpsx_exchange_headers(x, &call);
+}
+
+httpsx_spent_t httpsx_spent(httpsx_t *client)
+{
+    static const httpsx_spent_t nothing;
+    const httpsx_obj_t *obj = obj_of(client);
+    return obj != NULL ? obj->spent : nothing;
 }
 
 bool httpsx_connect_began(httpsx_t *client)

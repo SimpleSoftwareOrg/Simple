@@ -8,6 +8,13 @@ static uint32_t least(uint32_t left, uint32_t right) {
     return left < right ? left : right;
 }
 
+static uint32_t longest_stack(const landline *line) {
+    uint32_t waiting = landline_waiting(line);
+    uint32_t depth = 0;
+    while (depth < waiting && line->changes[depth].alone == 0) depth++;
+    return depth == 0 ? least(1, waiting) : depth;
+}
+
 static const landline_build *build_of(const landline *line, uint32_t depth) {
     uint64_t digest = landline_digest(line, depth);
     for (uint32_t index = 0; index < LANDLINE_BUILDS; index++) {
@@ -44,7 +51,7 @@ static landrule_reason judge(const landline *line, uint32_t depth) {
 landrule_landing landrule_may_land(const landline *line) {
     landrule_landing landing = {.reason = line->landing != 0 ? LANDRULE_LANDING_OPEN : LANDRULE_NO_BUILD};
     if (line->landing != 0) return landing;
-    for (uint32_t depth = landline_waiting(line); depth > 0; depth--) {
+    for (uint32_t depth = longest_stack(line); depth > 0; depth--) {
         landrule_reason reason = judge(line, depth);
         if (reason == LANDRULE_LANDS) return (landrule_landing){depth, reason};
         if (reason != LANDRULE_NO_BUILD) landing.reason = reason;
@@ -81,9 +88,10 @@ static uint32_t missing_among(const landline *line, uint32_t stacks, uint32_t ba
 }
 
 static uint32_t missing(const landline *line) {
+    uint32_t longest = longest_stack(line);
     uint32_t repairs = 0;
-    if (line->mark_count == 0) return missing_among(line, LANDRULE_BUILDS, LANDRULE_BATCH, landline_waiting(line));
-    while (repairs < landline_waiting(line) && line->changes[repairs].repair != 0) repairs++;
+    if (line->mark_count == 0) return missing_among(line, LANDRULE_BUILDS, LANDRULE_BATCH, longest);
+    while (repairs < longest && line->changes[repairs].repair != 0) repairs++;
     return missing_among(line, 1, LANDRULE_REPAIRS, repairs);
 }
 

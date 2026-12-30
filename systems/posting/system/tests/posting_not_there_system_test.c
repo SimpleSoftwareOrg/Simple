@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ctest/ctest.h"
 #include "systems/posting/channels/chan_sync_base/chan_sync_base.h"
 #include "systems/posting/editorial/resolve_words/resolve_words.h"
 #include "systems/posting/system/tests/posting_approval_kit.h"

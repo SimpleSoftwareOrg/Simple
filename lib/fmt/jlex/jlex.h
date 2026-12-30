@@ -63,15 +63,15 @@ typedef struct jlex_t {
 void jlex_init(jlex_t *lx, void *scratch, size_t cap, size_t max_string);
 
 void jlex_str(jlex_t *lx, uint64_t off);                           /* after the opening quote at off */
-jlex_res_t jlex_num(jlex_t *lx, unsigned char c, uint64_t off);    /* c is '-' or a digit, at off */
+__attribute__((warn_unused_result)) jlex_res_t jlex_num(jlex_t *lx, unsigned char c, uint64_t off);    /* c is '-' or a digit, at off */
 void jlex_lit(jlex_t *lx, unsigned char c, uint64_t off);          /* c is 't', 'f' or 'n', at off */
 
-bool jlex_active(const jlex_t *lx);                                /* a unit is open */
-jlex_res_t jlex_byte(jlex_t *lx, unsigned char c, uint64_t off);   /* the next byte of the open unit */
-jlex_res_t jlex_end(jlex_t *lx, uint64_t total);                   /* the input ended; total = bytes fed */
+__attribute__((warn_unused_result)) bool jlex_active(const jlex_t *lx);                                /* a unit is open */
+__attribute__((warn_unused_result)) jlex_res_t jlex_byte(jlex_t *lx, unsigned char c, uint64_t off);   /* the next byte of the open unit */
+__attribute__((warn_unused_result)) jlex_res_t jlex_end(jlex_t *lx, uint64_t total);                   /* the input ended; total = bytes fed */
 
-core_str_t jlex_text(const jlex_t *lx);
-uint64_t jlex_off(const jlex_t *lx);
-jlex_err_t jlex_err(const jlex_t *lx);
+__attribute__((warn_unused_result)) core_str_t jlex_text(const jlex_t *lx);
+__attribute__((warn_unused_result)) uint64_t jlex_off(const jlex_t *lx);
+__attribute__((warn_unused_result)) jlex_err_t jlex_err(const jlex_t *lx);
 
 #endif

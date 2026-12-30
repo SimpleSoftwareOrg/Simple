@@ -1,0 +1,76 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["explore_catalog.c"],
+    headers = ["explore_catalog.h"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "read",
+    srcs = [
+        "src/explore_code.c",
+        "src/explore_digest.c",
+        "src/explore_read_find.c",
+        "src/explore_read_rule.c",
+        "src/explore_read_work.c",
+    ],
+    headers = ["explore_read.h", "src/explore_digest.h"],
+    exported_deps = [":catalog", "//lib/rt/evcontract:evcontract"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "explore_lock", src = "explore.lock", symbol = "explore_lock", max_bytes = 65536)
+
+c_embed(name = "explore_stories", src = "tests/explore_stories.txt", symbol = "explore_stories", max_bytes = 131072)
+
+c_library(
+    name = "explore_kit",
+    srcs = [
+        "tests/explore_kit.c",
+        "tests/explore_kit_good.c",
+        "tests/explore_kit_layouts.c",
+        "tests/explore_kit_sound.c",
+    ],
+    headers = ["tests/explore_kit.h"],
+    deps = [":read", "//lib/fmt/sha256:sha256", "//lib/rt/evcat:evcat"],
+    exported_deps = [":catalog", "//lib/base/core:core"],
+)
+
+c_test(
+    name = "explore_lock_test",
+    srcs = ["tests/explore_lock_test.c"],
+    deps = [":catalog", ":explore_kit", ":explore_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "explore_rows_test",
+    srcs = ["tests/explore_rows_test.c"],
+    deps = [":catalog", ":explore_kit", "//lib/rt/evcat:evcat"],
+)
+
+c_test(name = "explore_codes_test", srcs = ["tests/explore_codes_test.c"], deps = [":read"])
+
+c_test(
+    name = "explore_payload_test",
+    srcs = ["tests/explore_payload_test.c"],
+    deps = [":catalog", ":explore_kit", "//lib/rt/evcat:evcat"],
+)
+
+c_test(name = "explore_alone_test", srcs = ["tests/explore_alone_test.c"], deps = [":catalog", ":explore_kit"])
+
+c_test(name = "explore_read_test", srcs = ["tests/explore_read_test.c"], deps = [":explore_kit", ":read"])
+
+c_test(
+    name = "explore_stories_test",
+    srcs = ["tests/explore_stories_test.c"],
+    deps = [":catalog", ":explore_kit", ":explore_stories"],
+)
+
+c_fuzz(
+    name = "explore_read_fuzz",
+    srcs = ["tests/explore_read_fuzz.c"],
+    deps = [":explore_kit", ":read", "//lib/rt/evcat:evcat"],
+)

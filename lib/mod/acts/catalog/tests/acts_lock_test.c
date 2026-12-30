@@ -35,7 +35,9 @@ static void t_acts_lock_names_the_library_and_each_entry_once(ctest_t *test) {
     CHECK_EQ_U64(test, count_lines("0 acts.asked "), 1);
     CHECK_EQ_U64(test, count_lines("1 acts.agreed "), 1);
     CHECK_EQ_U64(test, count_lines("2 acts.ended "), 1);
-    CHECK_EQ_U64(test, count_lines("head 3 "), 1);
+    CHECK_EQ_U64(test, count_lines("3 acts.accepted "), 1);
+    CHECK_EQ_U64(test, count_lines("4 acts.not_counted "), 1);
+    CHECK_EQ_U64(test, count_lines("head 5 "), 1);
 }
 
 CTEST_SUITE("acts_lock",

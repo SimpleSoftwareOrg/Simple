@@ -92,19 +92,19 @@ _Static_assert(NOTIFY_NOTE_MAX <= UINT16_MAX, "a note length fits 16 bits");
 
 extern const ev_module alerts_module;
 
-bool alerts_kind_known(uint16_t kind);
-core_str_t alerts_kind_words(uint16_t kind);
-core_str_t alerts_subject_words(uint16_t kind);
-bool alerts_filling_of(const uint8_t subject[NOTIFY_SUBJECT_BYTES], notify_filling *filling);
+__attribute__((warn_unused_result)) bool alerts_kind_known(uint16_t kind);
+__attribute__((warn_unused_result)) core_str_t alerts_kind_words(uint16_t kind);
+__attribute__((warn_unused_result)) core_str_t alerts_subject_words(uint16_t kind);
+__attribute__((warn_unused_result)) bool alerts_filling_of(const uint8_t subject[NOTIFY_SUBJECT_BYTES], notify_filling *filling);
 
-bool alerts_raised(const alerts_list *list, uint16_t kind, const uint8_t subject[NOTIFY_SUBJECT_BYTES]);
-const alerts_record *alerts_get(const alerts_list *list, uint32_t notification);
-core_str_t alerts_title(const alerts_record *record);
-core_str_t alerts_note(const alerts_list *list, uint32_t notification);
-uint32_t alerts_count(const alerts_list *list);
-uint32_t alerts_open_count(const alerts_list *list);
-uint32_t alerts_free(const alerts_list *list);
-uint32_t alerts_note_room(const alerts_list *list);
-bool alerts_list_page(const alerts_list *list, const alerts_filter *filter, alerts_page *page);
+__attribute__((warn_unused_result)) bool alerts_raised(const alerts_list *list, uint16_t kind, const uint8_t subject[NOTIFY_SUBJECT_BYTES]);
+__attribute__((warn_unused_result)) const alerts_record *alerts_get(const alerts_list *list, uint32_t notification);
+__attribute__((warn_unused_result)) core_str_t alerts_title(const alerts_record *record);
+__attribute__((warn_unused_result)) core_str_t alerts_note(const alerts_list *list, uint32_t notification);
+__attribute__((warn_unused_result)) uint32_t alerts_count(const alerts_list *list);
+__attribute__((warn_unused_result)) uint32_t alerts_open_count(const alerts_list *list);
+__attribute__((warn_unused_result)) uint32_t alerts_free(const alerts_list *list);
+__attribute__((warn_unused_result)) uint32_t alerts_note_room(const alerts_list *list);
+__attribute__((warn_unused_result)) bool alerts_list_page(const alerts_list *list, const alerts_filter *filter, alerts_page *page);
 
 #endif

@@ -90,6 +90,7 @@ static bool build_git(const clone_rows_spec *spec, clone_rows_list *list, const 
 }
 
 static bool build_gate(const clone_rows_spec *spec, clone_rows_list *list) {
+    if (spec->gate == NULL) return build_git(spec, list, base_words, sizeof base_words / sizeof base_words[0]);
     if (!build_git(spec, list, file_words, sizeof file_words / sizeof file_words[0])) return false;
     if (!put_piece(list, clone_rows_setting, NULL) || !put_piece(list, clone_rows_gate_url, spec->gate)) return false;
     return put_words(list, gate_words, sizeof gate_words / sizeof gate_words[0]);

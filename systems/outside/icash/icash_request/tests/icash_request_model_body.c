@@ -2,6 +2,7 @@
 
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/fmt/hmac/hmac.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/icash/icash_request/tests/icash_request_model.h"
 
 enum { TAG_BYTES = 32, DAY_S = 86400, LOCAL_BYTES = 19, LAST_DAY = 84005, NUMBER_ROOM = 24, MESSAGE_ROOM = 64 };
@@ -44,7 +45,7 @@ static size_t digits_of(uint64_t value, bool negative, char room[NUMBER_ROOM]) {
     size_t count = 0;
     size_t length = 0;
     do {
-        reversed[count++] = (char)('0' + value % 10);
+        reversed[count++] = '0' + value % 10;
         value /= 10;
     } while (value > 0);
     if (negative) room[length++] = '-';
@@ -102,14 +103,14 @@ bool icash_request_model_local(int64_t utc, char out[LOCAL_BYTES]) {
     second = utc + eutime_offset_s(utc, 7200) - (int64_t)day * DAY_S;
     if (second < 0 || second >= DAY_S || eutime_day_to_text(day, out, LOCAL_BYTES) != 10) return false;
     out[10] = ' ';
-    out[11] = (char)('0' + second / 36000);
-    out[12] = (char)('0' + second / 3600 % 10);
+    out[11] = testfit_ascii('0' + second / 36000);
+    out[12] = '0' + second / 3600 % 10;
     out[13] = ':';
-    out[14] = (char)('0' + second / 600 % 6);
-    out[15] = (char)('0' + second / 60 % 10);
+    out[14] = '0' + second / 600 % 6;
+    out[15] = '0' + second / 60 % 10;
     out[16] = ':';
-    out[17] = (char)('0' + second % 60 / 10);
-    out[18] = (char)('0' + second % 10);
+    out[17] = testfit_ascii('0' + second % 60 / 10);
+    out[18] = '0' + second % 10;
     return true;
 }
 

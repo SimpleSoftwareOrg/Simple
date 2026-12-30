@@ -87,7 +87,7 @@ static const args_call ARGS_OWNER_CALLS[ARGS_CALLS] = {
     {.slot = POSTING_CHANNELS_SLOT, .tool = 0u,
      .args = "{\"channel\":1}"},
     {.slot = POSTING_CHANNELS_SLOT, .tool = 1u,
-     .args = "{\"channel\":1,\"enabled\":true,\"old_publisher_stopped\":true}"},
+     .args = "{\"channel\":1,\"enabled\":true,\"old_publisher_stopped\":true,\"leaves\":\"0123456789abcdef\",\"from\":1}"},
     {.slot = POSTING_CHANNELS_SLOT, .tool = 2u,
      .args = "{\"first_delay_s\":120,\"repeat_s\":600,\"watch_days\":7,\"channel\":1,"
              "\"pub_id\":\"0102030405060708090a0b0c0d0e0f10\",\"until_utc\":1800009999}"},

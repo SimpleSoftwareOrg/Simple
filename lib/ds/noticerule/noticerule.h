@@ -51,8 +51,8 @@ typedef struct noticerule_entry {
     bool can_undo;
 } noticerule_entry;
 
-noticerule_loudness noticerule_level(const noticerule_row *row, uint32_t facts, uint32_t choices);
-noticerule_end noticerule_silence(const noticerule_entry *entry, uint64_t now);
-bool noticerule_counts(const noticerule_row *row, const noticerule_entry *entry, noticerule_step step, noticerule_way way);
+__attribute__((warn_unused_result)) noticerule_loudness noticerule_level(const noticerule_row *row, uint32_t facts, uint32_t choices);
+__attribute__((warn_unused_result)) noticerule_end noticerule_silence(const noticerule_entry *entry, uint64_t now);
+__attribute__((warn_unused_result)) bool noticerule_counts(const noticerule_row *row, const noticerule_entry *entry, noticerule_step step, noticerule_way way);
 
 #endif

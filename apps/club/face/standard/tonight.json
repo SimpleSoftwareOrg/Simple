@@ -1,0 +1,14 @@
+{
+  "name": "tonight",
+  "title": "Tonight",
+  "family": "day",
+  "address": "/",
+  "need": ["basic"],
+  "menu": {"place": 1, "icon": "home"},
+  "blocks": [
+    {"block": "tonight"},
+    {"block": "keys_now"},
+    {"block": "waits"},
+    {"block": "next_shift"}
+  ]
+}

@@ -7,7 +7,7 @@
 #include "systems/money/books/recon/tests/recon_world.h"
 
 void recon_fuzz_require(bool holds);
-bool fuzz_build_world(uint8_t flags, model_view *view);
+__attribute__((warn_unused_result)) bool fuzz_build_world(uint8_t flags, model_view *view);
 void fuzz_compare(const model_book *model);
 
 #endif

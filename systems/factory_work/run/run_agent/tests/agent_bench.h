@@ -19,19 +19,19 @@ enum {
     AGENT_BENCH_RECORD = 128
 };
 
-bool agent_bench_open(void);
-const evtest *agent_bench_view(void);
-evtest_rc agent_bench_want(uint64_t run_id);
-evtest_rc agent_bench_chunk(uint64_t run_id, uint32_t index, const char *bytes, uint32_t len);
-evtest_rc agent_bench_stderr(uint64_t run_id, uint32_t index, const char *bytes);
-evtest_rc agent_bench_lost_chunk(uint64_t run_id, uint32_t index);
-evtest_rc agent_bench_exit(uint64_t run_id, int32_t code, uint8_t term_kind, uint32_t chunks);
-evtest_rc agent_bench_end(uint16_t kind, uint64_t run_id, uint8_t reason);
-const run_agent_table *agent_bench_table(void);
-const run_agent_slot *agent_bench_slot(uint64_t run_id);
-uint32_t agent_bench_count(void);
-uint32_t agent_bench_kinds(uint16_t kind);
-bool agent_bench_output(uint16_t kind, uint32_t nth, void *event, uint32_t len);
-bool agent_bench_find(uint16_t kind, uint64_t run_id, void *event, uint32_t len);
+__attribute__((warn_unused_result)) bool agent_bench_open(void);
+__attribute__((warn_unused_result)) const evtest *agent_bench_view(void);
+__attribute__((warn_unused_result)) evtest_rc agent_bench_want(uint64_t run_id);
+__attribute__((warn_unused_result)) evtest_rc agent_bench_chunk(uint64_t run_id, uint32_t index, const char *bytes, uint32_t len);
+__attribute__((warn_unused_result)) evtest_rc agent_bench_stderr(uint64_t run_id, uint32_t index, const char *bytes);
+__attribute__((warn_unused_result)) evtest_rc agent_bench_lost_chunk(uint64_t run_id, uint32_t index);
+__attribute__((warn_unused_result)) evtest_rc agent_bench_exit(uint64_t run_id, int32_t code, uint8_t term_kind, uint32_t chunks);
+__attribute__((warn_unused_result)) evtest_rc agent_bench_end(uint16_t kind, uint64_t run_id, uint8_t reason);
+__attribute__((warn_unused_result)) const run_agent_table *agent_bench_table(void);
+__attribute__((warn_unused_result)) const run_agent_slot *agent_bench_slot(uint64_t run_id);
+__attribute__((warn_unused_result)) uint32_t agent_bench_count(void);
+__attribute__((warn_unused_result)) uint32_t agent_bench_kinds(uint16_t kind);
+__attribute__((warn_unused_result)) bool agent_bench_output(uint16_t kind, uint32_t nth, void *event, uint32_t len);
+__attribute__((warn_unused_result)) bool agent_bench_find(uint16_t kind, uint64_t run_id, void *event, uint32_t len);
 
 #endif

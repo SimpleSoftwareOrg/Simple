@@ -28,8 +28,17 @@
  *   smallest arena init() accepts (enough for any handshake of the test PKI and 16 KiB records, with an
  *   empty-ish CA bundle); TLS_STREAM_HEAP_BYTES(n) is the arena to provide for a CA bundle of n bytes (the
  *   parsed certificates are held in the arena for the life of the connection). If the arena runs out at any
- *   point, connect() fails with PORTS_STREAM_E_NET and everything it took is returned to the arena.
- *   After close(), and after any failed connect(), tls_stream_heap_used() is 0.
+ *   point, connect() fails with PORTS_STREAM_E_NET and what it took is returned to the arena.
+ *   After close(), and after any failed connect(), tls_stream_heap_used() is 0, with one exception: when the
+ *   arena refused a request, mbedTLS can keep a few blocks (256 to 1,136 bytes were measured, at 2 to 6 of
+ *   some thousand places). They stay in use, through later connects too, until init() is called again.
+ *   A block takes its size rounded up to 16 bytes plus 16, at least 32. A request takes the first free block by
+ *   address that is large enough; it walks the free blocks only. A block given back is wiped and joins its free
+ *   neighbours at once, so after close() nothing of the connection is left in the arena but such kept blocks.
+ *   A block given back twice, or a pointer that is none of ours, changes nothing in the arena and breaks the
+ *   object: nothing is handed out any more, the connect(), read() or write() under way or next fails with
+ *   PORTS_STREAM_E_NET, and so does every connect() until init() is called again. A pointer given back a second
+ *   time after its block went to somebody else cannot be told from a right one.
  *
  * PROCESS-GLOBAL HOOKS (a property of mbedTLS, documented so nobody is surprised)
  *   The allocator and the time function are process-global in mbedTLS. Therefore AT MOST ONE tls_stream_t
@@ -125,7 +134,7 @@ typedef struct tls_stream_transport_t {
  *   close: pnet_close.
  * A NULL `p` gives a transport whose connect returns EINVAL, send and recv -EINVAL, wait EINVAL, and close nothing. Everything
  * else (the logic above) is tested through fakes; the table is exercised on loopback by tests/pnet_test.c. */
-tls_stream_transport_t tls_stream_pnet_transport(pnet_t *p);
+__attribute__((warn_unused_result)) tls_stream_transport_t tls_stream_pnet_transport(pnet_t *p);
 
 /* ---- seam 2: wall-clock time for certificate validity ---------------------------------------------------- */
 
@@ -174,19 +183,19 @@ typedef struct tls_stream_config_t {
  * cfg is NULL; any transport op, clock.ops->now_ms, or wall.unix_seconds is NULL; ca_pem.ptr is NULL, ca_pem.len
  * is 0 or its last byte is not NUL; heap is NULL or heap_size < TLS_STREAM_HEAP_MIN. Nothing is parsed or
  * allocated yet. */
-bool tls_stream_init(tls_stream_t *s, const tls_stream_config_t *cfg);
+__attribute__((warn_unused_result)) bool tls_stream_init(tls_stream_t *s, const tls_stream_config_t *cfg);
 
 /* The port view of `s` (valid while `s` lives). A NULL `s` gives a port whose calls return PORTS_STREAM_E_ARG. */
-ports_stream_t tls_stream_port(tls_stream_t *s);
+__attribute__((warn_unused_result)) ports_stream_t tls_stream_port(tls_stream_t *s);
 
 /* Close if open, release everything, make `s` unusable until init() again. NULL is a no-op. */
 void tls_stream_deinit(tls_stream_t *s);
 
 /* "TLSv1.3" or "TLSv1.2" while a connection is open (also when broken), else NULL. */
-const char *tls_stream_version(const tls_stream_t *s);
+__attribute__((warn_unused_result)) const char *tls_stream_version(const tls_stream_t *s);
 
 /* Arena bytes in use now, and the highest value since init(); 0 for NULL / unusable objects. */
-size_t tls_stream_heap_used(const tls_stream_t *s);
-size_t tls_stream_heap_peak(const tls_stream_t *s);
+__attribute__((warn_unused_result)) size_t tls_stream_heap_used(const tls_stream_t *s);
+__attribute__((warn_unused_result)) size_t tls_stream_heap_peak(const tls_stream_t *s);
 
 #endif

@@ -31,21 +31,21 @@ typedef struct declare_need_scan {
     bool hashes_checked;
 } declare_need_scan;
 
-const declare_table *declare_read_table(const ev_view *view);
-const declare_progress *declare_read_progress(const ev_view *view);
-unsigned char *declare_emit_row(ev_out *out, const declare_row *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const declare_table *declare_read_table(const ev_view *view);
+__attribute__((warn_unused_result)) const declare_progress *declare_read_progress(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *declare_emit_row(ev_out *out, const declare_row *event, uint32_t tail_bytes);
 
-uint32_t declare_place_of(uint8_t row_kind, uint16_t row);
-uint32_t declare_cap_of(uint8_t row_kind);
-bool declare_own_valid(call_address own);
-bool declare_mine(const declare_progress *progress, call_address address);
-uint32_t declare_after(uint32_t left_s, uint32_t missed);
-uint32_t declare_rows_of(const declare_table *table, uint8_t row_kind);
+__attribute__((warn_unused_result)) uint32_t declare_place_of(uint8_t row_kind, uint16_t row);
+__attribute__((warn_unused_result)) uint32_t declare_cap_of(uint8_t row_kind);
+__attribute__((warn_unused_result)) bool declare_own_valid(call_address own);
+__attribute__((warn_unused_result)) bool declare_mine(const declare_progress *progress, call_address address);
+__attribute__((warn_unused_result)) uint32_t declare_after(uint32_t left_s, uint32_t missed);
+__attribute__((warn_unused_result)) uint32_t declare_rows_of(const declare_table *table, uint8_t row_kind);
 void declare_wait_tick(declare_wait *wait, uint32_t missed);
 void declare_wait_restart(declare_wait *wait);
-bool declare_refusal_hits(const declare_wait *wait, uint64_t origin_seq);
-uint32_t declare_wait_need(const declare_wait *wait);
-uint32_t declare_need(const declare_need_scan *scan);
+__attribute__((warn_unused_result)) bool declare_refusal_hits(const declare_wait *wait, uint64_t origin_seq);
+__attribute__((warn_unused_result)) uint32_t declare_wait_need(const declare_wait *wait);
+__attribute__((warn_unused_result)) uint32_t declare_need(const declare_need_scan *scan);
 
 void declare_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 void declare_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out);

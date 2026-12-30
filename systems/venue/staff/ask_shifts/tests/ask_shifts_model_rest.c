@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/ask_shifts/tests/ask_shifts_model.h"
 
 enum { LINE_TEXT = 160, HEADS_MAX = 12, COUNT_MAX = 12, OFFSET_MAX = 1440 };
@@ -23,7 +24,8 @@ static void series_of_event(model_run *run, model_selection *selection) {
     static const uint8_t zero[STAFF_ID_BYTES] = {0};
     shifts_event event;
     memset(&event, 0, sizeof event);
-    if (!model_event(run, &event)) return;
+    model_event(run, &event);
+    if (run->failed) return;
     if (memcmp(event.series, zero, sizeof zero) == 0) model_fail(run, "the event has no series");
     memcpy(selection->series, event.series, STAFF_ID_BYTES);
     memcpy(selection->event, event.identity, STAFF_ID_BYTES);
@@ -80,7 +82,7 @@ static bool line_number(model_run *run, size_t index, const model_line *line, st
     if (outside(line->ended, line->end, -OFFSET_MAX, OFFSET_MAX)) {
         return line_fail(run, index, ".end_offset_min must be minutes from -1440 to 1440");
     }
-    out->count = (uint8_t)(line->counted ? line->count : 1);
+    out->count = testfit_signed_u8(line->counted ? line->count : 1);
     out->start_offset = (int16_t)(line->started ? line->start : 0);
     out->end_offset = (int16_t)(line->ended ? line->end : 0);
     return true;
@@ -135,7 +137,7 @@ static void set_defaults(model_run *run) {
     memcpy(put.series, selection.series, STAFF_ID_BYTES);
     put.line_count = count;
     run->want->kind = STAFF_SHIFTS_PUT_DEFAULTS;
-    run->want->bytes = (uint32_t)(sizeof put + count * sizeof lines[0]);
+    run->want->bytes = testfit_u32(sizeof put + count * sizeof lines[0]);
     memcpy(run->want->payload, &put, sizeof put);
     memcpy(run->want->payload + sizeof put, lines, count * sizeof lines[0]);
 }
@@ -161,12 +163,12 @@ static void position_reads(model_run *run, model_position_args *args) {
     args->pay_given = pay != NULL;
     args->pay = SHIFTS_NO_PAY;
     args->name = "";
-    if (model_format(run, MEMBER_ID) && number != NULL) args->number = (uint8_t)number->number;
+    if (model_format(run, MEMBER_ID) && number != NULL) args->number = testfit_signed_u8(number->number);
     if (!run->failed && number != NULL && shifts_position_of(run->reader.roster, args->number) == NULL) {
         model_fail(run, "id: no position with that id");
     }
     if (model_format(run, MEMBER_NAME) && name != NULL) args->name = name->ident;
-    if (model_format(run, MEMBER_PAY) && pay != NULL) args->pay = (int32_t)pay->number;
+    if (model_format(run, MEMBER_PAY) && pay != NULL) args->pay = testfit_signed_i32(pay->number);
 }
 
 static void position_args(model_run *run, model_position_args *args) {

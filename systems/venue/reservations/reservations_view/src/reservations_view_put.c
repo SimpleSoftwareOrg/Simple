@@ -36,8 +36,8 @@ void reservations_view_put_padded(rows *builder, uint8_t key, const char *bytes,
 }
 
 static void reservations_view_two_digits(char *out, int64_t value) {
-    out[0] = (char)('0' + value / 10 % 10);
-    out[1] = (char)('0' + value % 10);
+    out[0] = '0' + value / 10 % 10;
+    out[1] = '0' + value % 10;
 }
 
 void reservations_view_put_time(rows *builder, uint8_t key, int64_t utc) {

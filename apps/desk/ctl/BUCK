@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "desk_ctl.c",
         "desk_ctl_control_checks.c",
+        "desk_ctl_landmarks.c",
         "desk_ctl_pages.c",
         "desk_ctl_playbook_checks.c",
         "desk_ctl_settings_apply.c",

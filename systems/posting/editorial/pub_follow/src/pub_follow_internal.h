@@ -27,31 +27,27 @@ typedef struct pub_follow_before {
     uint8_t reserved[3];
 } pub_follow_before;
 
-uint8_t pub_follow_event_reason(const ev_view *view, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-const publications_record *pub_follow_live_before(const pub_follow_state *follow, const publications_book *book,
-                                                  const uint8_t post_id[EDITORIAL_ID_BYTES], pub_follow_before before);
-const publications_book *pub_follow_read_publications(const ev_view *view);
-const posts_state *pub_follow_read_posts(const ev_view *view);
-const drafting_state *pub_follow_read_drafting(const ev_view *view);
-const posting_content_state *pub_follow_read_content(const ev_view *view);
-const pub_follow_state *pub_follow_read_follow(const ev_view *view);
+__attribute__((warn_unused_result)) uint8_t pub_follow_event_reason(const ev_view *view, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) const publications_record *pub_follow_live_before(const pub_follow_state *follow, const publications_book *book,
+                                                                                      const uint8_t post_id[EDITORIAL_ID_BYTES], pub_follow_before before);
+__attribute__((warn_unused_result)) const publications_book *pub_follow_read_publications(const ev_view *view);
+__attribute__((warn_unused_result)) const posts_state *pub_follow_read_posts(const ev_view *view);
+__attribute__((warn_unused_result)) const drafting_state *pub_follow_read_drafting(const ev_view *view);
+__attribute__((warn_unused_result)) const posting_content_state *pub_follow_read_content(const ev_view *view);
+__attribute__((warn_unused_result)) const pub_follow_state *pub_follow_read_follow(const ev_view *view);
 
-void pub_follow_point_newer_at(pub_follow_state *state, const pub_follow_action *landed, core_str_t number);
-bool pub_follow_is_overtaken(const pub_follow_state *state, const pub_follow_action *landed, core_str_t number);
-bool pub_follow_is_found(const pub_follow_state *state, const editorial_pub_live *event);
-bool pub_follow_emit_post_stale(ev_out *out, const editorial_post_stale *event);
-unsigned char *pub_follow_emit_edit(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes);
-bool pub_follow_emit_pub_due(ev_out *out, const editorial_pub_due *event);
-unsigned char *pub_follow_emit_pub_follow_op(ev_out *out, const editorial_pub_follow_op *event,
-                                             uint32_t tail_bytes);
-bool pub_follow_emit_pub_follow_alert(ev_out *out, const editorial_pub_follow_alert *event);
-unsigned char *pub_follow_emit_pub_failed_report(ev_out *out, const editorial_pub_failed_report *event, uint32_t tail_bytes);
-bool pub_follow_emit_pub_follow_closed(ev_out *out, const editorial_pub_follow_closed *event);
-unsigned char *pub_follow_emit_address(ev_out *out, const channels_address *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool pub_follow_is_found(const pub_follow_state *state, const editorial_pub_live *event);
+void pub_follow_emit_post_stale(ev_out *out, const editorial_post_stale *event);
+__attribute__((warn_unused_result)) unsigned char *pub_follow_emit_edit(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool pub_follow_emit_pub_due(ev_out *out, const editorial_pub_due *event);
+__attribute__((warn_unused_result)) unsigned char *pub_follow_emit_pub_follow_op(ev_out *out, const editorial_pub_follow_op *event,
+                                                                                 uint32_t tail_bytes);
+void pub_follow_emit_pub_follow_alert(ev_out *out, const editorial_pub_follow_alert *event);
+__attribute__((warn_unused_result)) unsigned char *pub_follow_emit_pub_failed_report(ev_out *out, const editorial_pub_failed_report *event,
+                                                                                     uint32_t tail_bytes);
+void pub_follow_emit_pub_follow_closed(ev_out *out, const editorial_pub_follow_closed *event);
+__attribute__((warn_unused_result)) unsigned char *pub_follow_emit_address(ev_out *out, const channels_address *event, uint32_t tail_bytes);
 
-void pub_follow_book_on_op(void *state, const ev_head *head, const editorial_pub_follow_op *event, ev_bytes tail);
-void pub_follow_book_on_alert(void *state, const ev_head *head, const editorial_pub_follow_alert *event);
-void pub_follow_book_on_closed(void *state, const ev_head *head, const editorial_pub_follow_closed *event);
 void pub_follow_book_on_pub_live(void *state, const ev_head *head, const editorial_pub_live *event, ev_bytes tail);
 void pub_follow_book_on_pub_failed(void *state, const ev_head *head, const editorial_pub_failed *event);
 void pub_follow_book_on_pub_unknown(void *state, const ev_head *head, const editorial_pub_unknown *event);
@@ -67,18 +63,23 @@ void pub_follow_on_week_batch_released(const ev_view *view, const ev_head *head,
 void pub_follow_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 void pub_follow_on_post_withdrawn(const ev_view *view, const ev_head *head, const editorial_post_withdrawn *event,
                                   ev_out *out);
-bool pub_follow_stays_withdrawn(const ev_view *view, const editorial_pub_live *event, const publications_record *record, ev_out *out);
-bool pub_follow_withdraw_late(const ev_view *view, const editorial_pub_live *event, const editorial_post_withdrawn *withdrawn, ev_out *out);
+__attribute__((warn_unused_result)) bool pub_follow_stays_withdrawn(const ev_view *view, const editorial_pub_live *event, const publications_record *record,
+                                                                    ev_out *out);
+__attribute__((warn_unused_result)) bool pub_follow_withdraw_late(const ev_view *view, const editorial_pub_live *event,
+                                                                  const editorial_post_withdrawn *withdrawn, ev_out *out);
 void pub_follow_tell_late(const ev_view *view, const ev_head *head, const editorial_pub_live *event, ev_out *out);
 void pub_follow_on_pub_live(const ev_view *view, const ev_head *head, const editorial_pub_live *event, ev_out *out);
 void pub_follow_on_chan_ended(const ev_view *view, const ev_head *head, const channels_ended *event, ev_out *out);
 void pub_follow_offer_again(const ev_view *view, uint8_t channel, ev_out *out);
-bool pub_follow_place_holds(const ev_view *view, const pub_follow_action *action);
-bool pub_follow_channel_can(const ev_view *view, const pub_follow_action *action);
-bool pub_follow_text_is_late(const ev_view *view, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-bool pub_follow_is_replaced_or_withdrawn(const ev_view *view, const pub_follow_action *action);
-uint8_t pub_follow_reason_of(uint8_t operation, pub_follow_hold hold);
-bool pub_follow_is_settled(const pub_follow_action *action);
+__attribute__((warn_unused_result)) bool pub_follow_place_holds(const ev_view *view, const pub_follow_action *action);
+__attribute__((warn_unused_result)) bool pub_follow_channel_can(const ev_view *view, const pub_follow_action *action);
+__attribute__((warn_unused_result)) bool pub_follow_text_is_late(const ev_view *view, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool pub_follow_is_replaced_or_withdrawn(const ev_view *view, const pub_follow_action *action);
+__attribute__((warn_unused_result)) bool pub_follow_left_to_a_hand(pub_follow_hold hold);
+__attribute__((warn_unused_result)) const char *pub_follow_words_of_hold(pub_follow_hold hold);
+__attribute__((warn_unused_result)) uint8_t pub_follow_reason_of(uint8_t operation, pub_follow_hold hold);
+__attribute__((warn_unused_result)) bool pub_follow_missed_but_seen(const pub_follow_state *state, const channels_ended *event);
+__attribute__((warn_unused_result)) bool pub_follow_is_settled(const pub_follow_action *action);
 void pub_follow_give_up_change(ev_out *out, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel, const char *words);
 void pub_follow_on_gone(const ev_view *view, const ev_head *head, const channels_gone *event, ev_out *out);
 

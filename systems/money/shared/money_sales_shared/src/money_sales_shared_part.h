@@ -11,19 +11,20 @@ enum {
     MONEY_SALES_SHARED_KEPT_ABSENT = MONEY_SALES_SHARED_KEPT_CAP
 };
 
-bool money_sales_shared_night_valid(int32_t night);
-uint32_t money_sales_shared_nights_used(const money_sales_shared_sales *state);
-uint32_t money_sales_shared_night_lower(const money_sales_shared_sales *state, int32_t night);
-uint32_t money_sales_shared_night_index(const money_sales_shared_sales *state, int32_t night);
-uint32_t money_sales_shared_kept_index(const money_sales_shared_sales *state, uint32_t receipt);
-bool money_sales_shared_lane_valid(uint8_t lane_register);
-uint32_t money_sales_shared_lane_of(uint8_t lane_register);
+__attribute__((warn_unused_result)) bool money_sales_shared_night_valid(int32_t night);
+__attribute__((warn_unused_result)) uint32_t money_sales_shared_nights_used(const money_sales_shared_sales *state);
+__attribute__((warn_unused_result)) uint32_t money_sales_shared_night_lower(const money_sales_shared_sales *state, int32_t night);
+__attribute__((warn_unused_result)) uint32_t money_sales_shared_night_index(const money_sales_shared_sales *state, int32_t night);
+__attribute__((warn_unused_result)) uint32_t money_sales_shared_kept_index(const money_sales_shared_sales *state, uint32_t receipt);
+__attribute__((warn_unused_result)) bool money_sales_shared_lane_valid(uint8_t lane_register);
+__attribute__((warn_unused_result)) uint32_t money_sales_shared_lane_of(uint8_t lane_register);
 
 void money_sales_shared_normalise(money_sales_receipt *receipt);
-bool money_sales_shared_receipt_valid(const money_sales_receipt *receipt);
-bool money_sales_shared_totals_valid(const money_sales_night_totals *totals);
+__attribute__((warn_unused_result)) bool money_sales_shared_receipt_valid(const money_sales_receipt *receipt);
+__attribute__((warn_unused_result)) bool money_sales_shared_totals_valid(const money_sales_night_totals *totals);
+__attribute__((warn_unused_result)) bool money_sales_shared_visitors_valid(const money_sales_night_visitors *visitors);
 
-money_sales_shared_kept money_sales_shared_kept_of(const money_sales_receipt *receipt);
+__attribute__((warn_unused_result)) money_sales_shared_kept money_sales_shared_kept_of(const money_sales_receipt *receipt);
 void money_sales_shared_count(uint32_t *counter);
 void money_sales_shared_add_cents(int64_t *column, int64_t delta);
 void money_sales_shared_tally_add(money_sales_shared_night *night, const money_sales_shared_kept *kept);

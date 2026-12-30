@@ -13,14 +13,14 @@ typedef struct direct_sink {
 } direct_sink;
 
 void invoices_direct_reset(void);
-money_invoices_slice *direct_invoices(void);
-const money_invoices_slice *direct_invoices_view(void);
+__attribute__((warn_unused_result)) money_invoices_slice *direct_invoices(void);
+__attribute__((warn_unused_result)) const money_invoices_slice *direct_invoices_view(void);
 void direct_counters(uint32_t records, uint32_t ibans, uint32_t text_used);
-money_ledger_shared_ledger *invoices_direct_ledger(void);
-money_bank_bank *invoices_direct_bank(void);
-money_ledger_shared_ledger *direct_ledger_entries(void);
-money_bank_bank *direct_bank_requests(void);
+__attribute__((warn_unused_result)) money_ledger_shared_ledger *invoices_direct_ledger(void);
+__attribute__((warn_unused_result)) money_bank_bank *invoices_direct_bank(void);
+__attribute__((warn_unused_result)) money_ledger_shared_ledger *direct_ledger_entries(void);
+__attribute__((warn_unused_result)) money_bank_bank *direct_bank_requests(void);
 void invoices_direct_handle(const bench_record *request, int64_t time_us, direct_sink *sink);
-bool invoices_direct_fold(const bench_record *record, int64_t time_us);
+__attribute__((warn_unused_result)) bool invoices_direct_fold(const bench_record *record, int64_t time_us);
 
 #endif

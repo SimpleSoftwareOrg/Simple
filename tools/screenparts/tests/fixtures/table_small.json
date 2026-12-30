@@ -8,6 +8,7 @@
       },
       "required": ["children"]
     },
-    "Photo": {"properties": {}}
+    "Photo": {"properties": {}},
+    "Twin": {"properties": {}}
   }
 }

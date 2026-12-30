@@ -7,7 +7,7 @@
 #include "lib/ds/askbook/askbook.h"
 
 enum { RECORD = 5, FACTS = 256, ASKS = 32, KINDS = 14, FACT_KINDS = 12, PEOPLE = 3, ITEMS = 4, EDGES = 4, STEP = 8 };
-enum { HALF = 128, FULL_FROM = 240, FILLED = 1100, KEPT_OPEN = 485, OWNER_BIT = 128, TEAM_BIT = 64, OPEN_BIT = 128 };
+enum { HALF = 128, FULL_FROM = 240, FILLED = 1100, KEPT_OPEN = 485, OWNER_BIT = 128, TEAM_BIT = 64, OPEN_BIT = 128, FAULTS = 9 };
 
 static askbook g_book;
 static askbook g_before;
@@ -27,6 +27,11 @@ static void require(bool holds) {
 
 static uint32_t mostly(uint32_t detail, uint32_t most) {
     return detail == 0 ? 0 : detail % most + 1u;
+}
+
+static uint64_t asker_of(uint32_t detail) {
+    uint32_t asker = mostly(detail, 2);
+    return asker == 2 ? FAULTS : asker;
 }
 
 static askbook_paper paper_of(uint32_t detail) {
@@ -55,7 +60,7 @@ static askbook_question question_of(const uint8_t *record) {
     askbook_question question = {.kind = (askbook_kind)(record[2] % KINDS), .person = mostly(record[3], PEOPLE)};
     question.ask.seq = record[1] % ASKS;
     question.item.seq = record[1] / ASKS % ITEMS;
-    question.asker = mostly(record[3], 2);
+    question.asker = asker_of(record[3]);
     question.paper = paper_of(record[4]);
     question.undo = record[3] >= HALF ? ASKBOOK_LASTS : ASKBOOK_CAN_BE_UNDONE;
     question.from = record[2] >= HALF ? ASKBOOK_FROM_OTHERS : ASKBOOK_FROM_AGENT;
@@ -76,7 +81,7 @@ static void read_fact(askbook_fact *fact, const uint8_t *record) {
     fact->question = question_of(record);
     fact->ask.seq = record[1] % ASKS;
     fact->item.seq = record[1] % ITEMS;
-    fact->asker = mostly(record[2], 2);
+    fact->asker = asker_of(record[2]);
     fact->time_s = time_of(record[3], record[4]);
     fact->paper = paper_of(record[3]);
     fact->answer = (askbook_answer)(record[2] / PEOPLE % (ASKBOOK_LATER + 2));
@@ -106,10 +111,28 @@ static askbook_how how_of(askbook_fact_kind kind) {
     return kind == ASKBOOK_ANSWERED || kind == ASKBOOK_OVERRULED ? ASKBOOK_BY_PERSON : ASKBOOK_BY_WITHDRAWAL;
 }
 
+static bool may_answer(const askbook_question *question, const askbook_fact *fact) {
+    bool team = fact->team && question->project != 0;
+    if (fact->person == 0) return false;
+    if (question->kind == ASKBOOK_VERSION_FOR_ALL) return team;
+    return fact->owner || fact->person == question->person || (team && question->kind == ASKBOOK_LIVE_ONLY_FOR_YOU);
+}
+
+static bool may_have_none(const askbook_question *question) {
+    return question->kind != ASKBOOK_CHOOSE || (question->asker == FAULTS && question->undo != ASKBOOK_CAN_BE_UNDONE);
+}
+
+static void check_refused(const askbook_fact *fact, askbook_rc rc) {
+    const askbook_ask *ask = askbook_find(&g_book, &fact->ask);
+    bool answered = fact->kind == ASKBOOK_ANSWERED || fact->kind == ASKBOOK_OVERRULED;
+    if (answered && rc == ASKBOOK_MAY_NOT) require(!may_answer(&ask->question, fact));
+    if (fact->kind != ASKBOOK_ASKED || rc != ASKBOOK_NO_SUCH_CHOICE) return;
+    require(fact->question.choices != 0 || !may_have_none(&fact->question));
+}
+
 static void check_person(const askbook_ask *ask, const askbook_fact *fact) {
-    bool version = ask->question.kind == ASKBOOK_VERSION_FOR_ALL;
     require(ask->settled.person != 0 && ask->settled.person == fact->person);
-    require(version ? fact->team : fact->owner || fact->person == ask->question.person);
+    require(may_answer(&ask->question, fact));
     require(memcmp(ask->question.paper.hash, fact->seen, sizeof fact->seen) == 0);
 }
 
@@ -167,6 +190,7 @@ static void check_new(uint32_t place, const askbook_fact *fact) {
     }
     if (place < g_before.count) check_pushed_out(&g_before.asks[place]);
     require(ask->question.kind < ASKBOOK_MONEY || ask->question.undo != ASKBOOK_CAN_BE_UNDONE);
+    require(ask->question.choices != 0 || may_have_none(&ask->question));
     check_limit(ask);
     if (ask->settled.how != ASKBOOK_STANDS_OPEN) check_settled(ask, fact);
 }
@@ -198,8 +222,10 @@ static void check_book(const askbook_fact *fact) {
 
 static void step(const askbook_fact *fact) {
     memcpy(&g_before, &g_book, sizeof g_before);
-    if (askbook_apply(&g_book, fact) != ASKBOOK_APPLIED) {
+    askbook_rc rc = askbook_apply(&g_book, fact);
+    if (rc != ASKBOOK_APPLIED) {
         require(memcmp(&g_book, &g_before, sizeof g_book) == 0);
+        check_refused(fact, rc);
         return;
     }
     check_book(fact);

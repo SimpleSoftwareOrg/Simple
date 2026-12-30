@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/calendar/cal/tests/cal_fuzz.h"
 
 enum { ID_POOL = 10, SERIES_POOL = 8, TEXT_POOL = 11, TAIL_AT = 0 };
@@ -54,20 +55,20 @@ int64_t cal_fuzz_time(uint8_t selector) {
 }
 
 static void event_id(uint8_t *identity, uint8_t selector) {
-    selector = (uint8_t)(selector % ID_POOL);
+    selector = selector % ID_POOL;
     memset(identity, selector == 1 ? 0xFF : 0, 16);
     if (selector >= 2) cal_bench_id(identity, selector - 1u);
 }
 
 static void series_id(uint8_t *identity, uint8_t selector) {
-    selector = (uint8_t)(selector % SERIES_POOL);
+    selector = selector % SERIES_POOL;
     bench_series_id(identity, selector);
 }
 
 static fuzz_record build_event(uint16_t kind, const uint8_t *seed) {
-    calendar_put_event core = {.start_utc = cal_fuzz_time(seed[2]), .end_utc = cal_fuzz_time(seed[3]), .brand = (uint8_t)(seed[4] % 11u),
-                               .extra_brands = seed[5], .status = (uint8_t)(seed[6] % 7u), .kind = (uint8_t)(seed[7] % 6u),
-                               .flags = (uint8_t)(seed[8] % 4u)};
+    calendar_put_event core = {.start_utc = cal_fuzz_time(seed[2]), .end_utc = cal_fuzz_time(seed[3]), .brand = seed[4] % 11u,
+                               .extra_brands = seed[5], .status = seed[6] % 7u, .kind = seed[7] % 6u,
+                               .flags = seed[8] % 4u};
     event_id(core.event_id, seed[1]);
     if (seed[9] == 0xFF) core.reserved[seed[10] % 3u] = 1;
     if (seed[11] % 4u != 0u && core.start_utc < INT64_MAX - 8) core.end_utc = core.start_utc + (int64_t)(seed[12] % 8u);
@@ -79,21 +80,21 @@ static fuzz_record build_text(uint16_t kind, const uint8_t *seed) {
     calendar_put_name head = {0};
     pooled_text text = text_of(seed[2]);
     event_id(head.event_id, seed[1]);
-    head.text_bytes = (uint16_t)text.length;
-    if (seed[13] % 8u == 0u) head.text_bytes = (uint16_t)(seed[14] % 70u);
+    head.text_bytes = testfit_u16(text.length);
+    if (seed[13] % 8u == 0u) head.text_bytes = seed[14] % 70u;
     memcpy(cal_fuzz_payload, &head, sizeof head);
     if (text.length > 0) memcpy(cal_fuzz_payload + sizeof head, text.bytes, text.length);
     return (fuzz_record){kind, sizeof head, text.length};
 }
 
 static fuzz_record build_brand(uint16_t kind, const uint8_t *seed) {
-    calendar_put_brand head = {.brand = (uint8_t)(seed[1] % 11u)};
+    calendar_put_brand head = {.brand = seed[1] % 11u};
     pooled_text name = text_of(seed[2]);
     pooled_text url = text_of(seed[3]);
     if (name.length > 28u) name.length = 28u;
-    head.name_bytes = (uint8_t)name.length;
-    head.url_bytes = (uint8_t)url.length;
-    if (seed[13] % 8u == 0u) head.name_bytes = (uint8_t)(seed[14] % 40u);
+    head.name_bytes = testfit_u8(name.length);
+    head.url_bytes = testfit_u8(url.length);
+    if (seed[13] % 8u == 0u) head.name_bytes = seed[14] % 40u;
     if (seed[9] == 0xFF) head.reserved[seed[10] % 5u] = 1;
     memcpy(cal_fuzz_payload, &head, sizeof head);
     if (name.length > 0) memcpy(cal_fuzz_payload + sizeof head, name.bytes, name.length);
@@ -105,8 +106,8 @@ static fuzz_record build_series(uint16_t kind, const uint8_t *seed) {
     calendar_put_series head = {0};
     pooled_text text = text_of(seed[2]);
     series_id(head.series_id, seed[1]);
-    head.name_bytes = (uint16_t)text.length;
-    if (seed[13] % 8u == 0u) head.name_bytes = (uint16_t)(seed[14] % 70u);
+    head.name_bytes = testfit_u16(text.length);
+    if (seed[13] % 8u == 0u) head.name_bytes = seed[14] % 70u;
     memcpy(cal_fuzz_payload, &head, sizeof head);
     if (text.length > 0) memcpy(cal_fuzz_payload + sizeof head, text.bytes, text.length);
     return (fuzz_record){kind, sizeof head, text.length};
@@ -114,7 +115,7 @@ static fuzz_record build_series(uint16_t kind, const uint8_t *seed) {
 
 static fuzz_record build_small(uint16_t kind, const uint8_t *seed) {
     calendar_put_event_series link;
-    calendar_rejected rejected = {.reason = (uint8_t)(seed[2] % 8u)};
+    calendar_rejected rejected = {.reason = seed[2] % 8u};
     if (kind == CALENDAR_PUT_EVENT_SERIES || kind == CALENDAR_EVENT_SERIES_SET) {
         event_id(link.event_id, seed[1]);
         series_id(link.series_id, seed[2]);
@@ -132,7 +133,7 @@ static fuzz_record build_small(uint16_t kind, const uint8_t *seed) {
 }
 
 static fuzz_record build_gap(uint16_t kind, const uint8_t *seed) {
-    calendar_drop_event_gap gap = {.bounds = (uint8_t)(seed[3] % 6u)};
+    calendar_drop_event_gap gap = {.bounds = seed[3] % 6u};
     if (kind == CALENDAR_DROP_SERIES_GAP) {
         series_id(gap.after, seed[1]);
         series_id(gap.before, seed[2]);

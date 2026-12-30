@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_embed")
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
 
 c_embed(name = "launch", src = "launch", symbol = "factory_launch_script", max_bytes = 65536)
 
@@ -10,6 +10,63 @@ c_embed(name = "tools_folder_test", src = "tests/tools_folder_test.sh", symbol =
 
 c_embed(name = "launch_test", src = "tests/launch_test.sh", symbol = "factory_launch_test_script", max_bytes = 65536)
 
-c_embed(name = "esbuild_cases", src = "tests/esbuild_cases.sh", symbol = "factory_esbuild_cases_script", max_bytes = 65536)
+c_embed(name = "tools_cases", src = "tests/tools_cases.sh", symbol = "factory_tools_cases_script", max_bytes = 65536)
+
+c_embed(name = "projects_cases", src = "tests/projects_cases.sh", symbol = "factory_projects_cases_script", max_bytes = 65536)
 
 c_embed(name = "launch_stand_in", src = "tests/stand_in", symbol = "factory_launch_stand_in", max_bytes = 65536)
+
+c_library(
+    name = "scriptbox",
+    srcs = ["tests/scriptbox.c"],
+    headers = ["tests/scriptbox.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "launchpart",
+    srcs = ["tests/launchpart.c"],
+    headers = ["tests/launchpart.h"],
+    deps = [
+        ":factory_call",
+        ":launch",
+        ":launch_stand_in",
+        ":launch_test",
+        ":scriptbox",
+        "//apps/factory/leaks:leaks_scan",
+    ],
+)
+
+c_test(
+    name = "launch_login_test",
+    srcs = ["tests/launch_login_test.c"],
+    deps = [":launchpart"],
+)
+
+c_test(
+    name = "launch_opencode_test",
+    srcs = ["tests/launch_opencode_test.c"],
+    deps = [":launchpart"],
+)
+
+c_test(
+    name = "launch_program_test",
+    srcs = ["tests/launch_program_test.c"],
+    deps = [":launchpart"],
+)
+
+c_test(
+    name = "launch_settings_test",
+    srcs = ["tests/launch_settings_test.c"],
+    deps = [":launchpart"],
+)
+
+c_test(
+    name = "tools_folder_program_test",
+    srcs = ["tests/tools_folder_program_test.c"],
+    deps = [
+        ":scriptbox",
+        ":tools_folder",
+        ":tools_folder_test",
+    ],
+)

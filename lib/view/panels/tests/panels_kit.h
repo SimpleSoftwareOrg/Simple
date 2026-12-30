@@ -17,18 +17,19 @@ typedef struct kit_size {
 } kit_size;
 
 void kit_begin(void);
-panels_row *kit_row(const char *name);
-kit_size *kit_size_of(const char *name);
-bool kit_can_take(const char *change);
+__attribute__((warn_unused_result)) panels_row *kit_row(const char *name);
+__attribute__((warn_unused_result)) kit_size *kit_size_of(const char *name);
+__attribute__((warn_unused_result)) bool kit_can_take(const char *change);
+void kit_frame(const panels_frame *frame);
 void kit_table_ends_before(const char *name);
-a2ui_view_rc_t kit_show(const char *layout);
-const char *kit_sent(void);
-const a2ui_view_surface_t *kit_surface(void);
-const panels_known *kit_known(void);
-bool kit_has(const char *label);
-const char *kit_prop(const char *label, const char *key);
-uint32_t kit_count(const char *words);
-uint32_t kit_longest_line(void);
-bool kit_can_be_sent_anew(void);
+__attribute__((warn_unused_result)) a2ui_view_rc_t kit_show(const char *layout);
+__attribute__((warn_unused_result)) const char *kit_sent(void);
+__attribute__((warn_unused_result)) const a2ui_view_surface_t *kit_surface(void);
+__attribute__((warn_unused_result)) const panels_known *kit_known(void);
+__attribute__((warn_unused_result)) bool kit_has(const char *label);
+__attribute__((warn_unused_result)) const char *kit_prop(const char *label, const char *key);
+__attribute__((warn_unused_result)) uint32_t kit_count(const char *words);
+__attribute__((warn_unused_result)) uint32_t kit_longest_line(void);
+__attribute__((warn_unused_result)) bool kit_can_be_sent_anew(void);
 
 #endif

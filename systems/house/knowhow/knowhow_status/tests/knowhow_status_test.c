@@ -144,8 +144,19 @@ static void t_the_article_tools_are_left_to_knowhow_ask(ctest_t *test) {
     }
 }
 
+static void t_a_worker_is_refused(ctest_t *test) {
+    bool is_error = false;
+    CHECK(test, open_with(1));
+    for (uint8_t caller = 4; caller <= 5; caller++) {
+        CHECK_EQ_I64(test, ask(KNOWHOW_TOOL_STATUS, caller), EVTEST_OK);
+        CHECK(test, reply(&is_error) && is_error);
+        CHECK_EQ_STR(test, rendered, "Failed: the know-how status is not available.");
+    }
+}
+
 CTEST_SUITE("knowhow_status",
             {"the_status_says_open_and_counts_what_arrived", t_the_status_says_open_and_counts_what_arrived},
             {"the_article_tools_are_left_to_knowhow_ask", t_the_article_tools_are_left_to_knowhow_ask},
             {"a_fresh_house_counts_nothing", t_a_fresh_house_counts_nothing},
-            {"another_tool_or_a_bad_caller_fails_politely", t_another_tool_or_a_bad_caller_fails_politely})
+            {"another_tool_or_a_bad_caller_fails_politely", t_another_tool_or_a_bad_caller_fails_politely},
+            {"a_worker_is_refused", t_a_worker_is_refused})

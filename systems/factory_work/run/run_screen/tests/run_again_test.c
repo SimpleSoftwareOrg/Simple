@@ -63,6 +63,23 @@ static void t_the_tool_leaves_the_screen_alone(ctest_t *test) {
     CHECK(test, stands(RUN_SCREEN_AGAIN_ASKED, RUN_VERB_START, 0u));
 }
 
+static void t_a_plain_retry_keeps_the_run_it_was_pressed_on(ctest_t *test) {
+    run_asked asked = {.run_id = RUN, .verb = RUN_VERB_RETRY, .source = RUN_SOURCE_TOOL};
+    CHECK(test, opens() && screen_bench_step(RUN_ASKED, &asked, sizeof asked) == EVTEST_OK);
+    CHECK_EQ_U64(test, screen_bench_view()->again_run, 0u);
+    asked.source = RUN_SOURCE_SCREEN;
+    asked.verb = RUN_VERB_DISCARD;
+    CHECK(test, screen_bench_step(RUN_ASKED, &asked, sizeof asked) == EVTEST_OK);
+    CHECK_EQ_U64(test, screen_bench_view()->again_run, 0u);
+    asked.verb = RUN_VERB_RETRY;
+    CHECK(test, screen_bench_step(RUN_ASKED, &asked, sizeof asked) == EVTEST_OK);
+    CHECK_EQ_U64(test, screen_bench_view()->again_run, RUN);
+    CHECK_EQ_U64(test, screen_bench_view()->again, RUN_SCREEN_AGAIN_NONE);
+    asked.run_id = RUN + 1u;
+    CHECK(test, asks(RUN_SOURCE_SCREEN) && screen_bench_step(RUN_ASKED, &asked, sizeof asked) == EVTEST_OK);
+    CHECK_EQ_U64(test, screen_bench_view()->again_run, RUN);
+}
+
 static void t_a_restart_forgets_an_open_ask_and_keeps_an_answer(ctest_t *test) {
     CHECK(test, opens() && asks(RUN_SOURCE_SCREEN) && screen_bench_restart() == EVTEST_OK);
     CHECK_EQ_U64(test, screen_bench_view()->again, RUN_SCREEN_AGAIN_NONE);
@@ -76,4 +93,5 @@ CTEST_SUITE("run_again",
             {"a_publish_pressed_just_before_keeps_the_mark", t_a_publish_pressed_just_before_keeps_the_mark},
             {"a_publish_pressed_just_after_has_its_own_answer", t_a_publish_pressed_just_after_has_its_own_answer},
             {"the_tool_leaves_the_screen_alone", t_the_tool_leaves_the_screen_alone},
+            {"a_plain_retry_keeps_the_run_it_was_pressed_on", t_a_plain_retry_keeps_the_run_it_was_pressed_on},
             {"a_restart_forgets_an_open_ask_and_keeps_an_answer", t_a_restart_forgets_an_open_ask_and_keeps_an_answer})

@@ -28,12 +28,12 @@ enum {
     FETCH_SLOT_HOLD = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 13
 };
 
-const signin_pace *fetch_read_pace(const ev_view *view);
-bool fetch_emit_fetch_status(ev_out *out, const signin_fetch_status *event);
-bool fetch_emit_want(ev_out *out, const outcall_want *event);
-unsigned char *fetch_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes);
-bool fetch_emit_result(ev_out *out, const outcall_result *event);
-unsigned char *fetch_emit_keys_fetched(ev_out *out, const signin_keys_fetched *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const signin_pace *fetch_read_pace(const ev_view *view);
+__attribute__((warn_unused_result)) bool fetch_emit_fetch_status(ev_out *out, const signin_fetch_status *event);
+void fetch_emit_want(ev_out *out, const outcall_want *event);
+__attribute__((warn_unused_result)) unsigned char *fetch_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool fetch_emit_result(ev_out *out, const outcall_result *event);
+__attribute__((warn_unused_result)) unsigned char *fetch_emit_keys_fetched(ev_out *out, const signin_keys_fetched *event, uint32_t tail_bytes);
 
 void fetch_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 void fetch_on_issuer(const ev_view *view, const ev_head *head, const signin_issuer *event, ev_out *out);
@@ -51,8 +51,8 @@ void fetch_wanted_decide(const ev_view *view, const ev_head *head, const signin_
 void fetch_go_decide(const ev_view *view, const ev_head *head, const outcall_go *event, ev_out *out);
 void fetch_answered_decide(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out);
 void fetch_done_decide(const ev_view *view, const ev_head *head, const outcall_done *event, ev_out *out);
-signin_fetch_after *fetch_after_of(ev_out *out);
-bool fetch_send_status(ev_out *out, const signin_fetch_status *event);
+__attribute__((warn_unused_result)) signin_fetch_after *fetch_after_of(ev_out *out);
+__attribute__((warn_unused_result)) bool fetch_send_status(ev_out *out, const signin_fetch_status *event);
 void fetch_note_keys(ev_out *out);
 
 void fetch_pace_on_issuer(signin_pace *state, const ev_head *head, const signin_issuer *event, ev_bytes tail);

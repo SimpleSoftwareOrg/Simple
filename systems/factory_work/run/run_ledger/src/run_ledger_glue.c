@@ -29,6 +29,12 @@ static void run_ledger_book_thunk_place_set(void *state, const ev_head *head, co
     run_ledger_book_on_place_set(state, head, &event);
 }
 
+static void run_ledger_book_thunk_project_set(void *state, const ev_head *head, const unsigned char *payload) {
+    run_project_set event;
+    memcpy(&event, payload, sizeof event);
+    run_ledger_book_on_project_set(state, head, &event);
+}
+
 static void run_ledger_book_thunk_limits_reached(void *state, const ev_head *head, const unsigned char *payload) {
     run_limits_reached event;
     memcpy(&event, payload, sizeof event);
@@ -179,6 +185,8 @@ static const ev_fold run_ledger_book_folds[] = {
      .fold = run_ledger_book_thunk_limits_set},
     {.kind = RUN_PLACE_SET, .least = sizeof(run_place_set), .entry = &run_place_set_entry,
      .fold = run_ledger_book_thunk_place_set},
+    {.kind = RUN_PROJECT_SET, .least = sizeof(run_project_set), .entry = &run_project_set_entry,
+     .fold = run_ledger_book_thunk_project_set},
     {.kind = RUN_LIMITS_REACHED, .least = sizeof(run_limits_reached), .entry = &run_limits_reached_entry,
      .fold = run_ledger_book_thunk_limits_reached},
     {.kind = RUN_BRIEF_WANTED, .least = sizeof(run_brief_wanted), .entry = &run_brief_wanted_entry,

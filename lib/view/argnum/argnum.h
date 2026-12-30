@@ -17,12 +17,12 @@ enum {
     ARGNUM_QUARTER_HUNDREDTHS = 25
 };
 
-args_rc argnum_euro_7(args_reader *reader, const args_field *field, int64_t *value);
-args_rc argnum_euro_9(args_reader *reader, const args_field *field, int64_t *value);
-args_rc argnum_amount_12(args_reader *reader, const args_field *field, int64_t *value);
-args_rc argnum_cents_9(args_reader *reader, const args_field *field, int64_t *value);
-args_rc argnum_pos_price(args_reader *reader, const args_field *field, int64_t *value);
-args_rc argnum_vat_rate(args_reader *reader, const args_field *field, uint16_t *value);
-args_rc argnum_daily_hours(args_reader *reader, const args_field *field, uint16_t *value);
+__attribute__((warn_unused_result)) args_rc argnum_euro_7(args_reader *reader, const args_field *field, int64_t *value);
+__attribute__((warn_unused_result)) args_rc argnum_euro_9(args_reader *reader, const args_field *field, int64_t *value);
+__attribute__((warn_unused_result)) args_rc argnum_amount_12(args_reader *reader, const args_field *field, int64_t *value);
+__attribute__((warn_unused_result)) args_rc argnum_cents_9(args_reader *reader, const args_field *field, int64_t *value);
+__attribute__((warn_unused_result)) args_rc argnum_pos_price(args_reader *reader, const args_field *field, int64_t *value);
+__attribute__((warn_unused_result)) args_rc argnum_vat_rate(args_reader *reader, const args_field *field, uint16_t *value);
+__attribute__((warn_unused_result)) args_rc argnum_daily_hours(args_reader *reader, const args_field *field, uint16_t *value);
 
 #endif

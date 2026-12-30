@@ -2,6 +2,7 @@
 
 #include "lib/edge/access/tests/edgekit.h"
 #include "lib/fmt/claims/claims.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { POST_BODY = 40, CLAIM_ROOM = 256, REQUEST_TOKENS = 3, REQUEST_VARIANTS = 2, MODES = 2, FIRST_FORMS = 4 };
 
@@ -82,10 +83,10 @@ size_t edgekit_token_cases(edgekit_case *cases, size_t room) {
     size_t total = (size_t)FIRST_FORMS * EDGEKIT_TOKENS * EDGEKIT_UNSYNCED * MODES;
     size_t count = 0;
     for (size_t index = 0; index < total && count < room; index++) {
-        uint8_t mode = (uint8_t)(index % MODES + 1);
-        uint8_t variant = (uint8_t)(index / MODES % EDGEKIT_UNSYNCED);
-        uint8_t token = (uint8_t)(index / MODES / EDGEKIT_UNSYNCED % EDGEKIT_TOKENS);
-        uint8_t form = (uint8_t)(index / MODES / EDGEKIT_UNSYNCED / EDGEKIT_TOKENS);
+        uint8_t mode = index % MODES + 1;
+        uint8_t variant = index / MODES % EDGEKIT_UNSYNCED;
+        uint8_t token = index / MODES / EDGEKIT_UNSYNCED % EDGEKIT_TOKENS;
+        uint8_t form = testfit_u8(index / MODES / EDGEKIT_UNSYNCED / EDGEKIT_TOKENS);
         cases[count++] = (edgekit_case){form, token, variant, mode};
     }
     return count;
@@ -97,10 +98,10 @@ size_t edgekit_request_cases(edgekit_case *cases, size_t room) {
     size_t total = edgekit_form_count * REQUEST_TOKENS * REQUEST_VARIANTS * MODES;
     size_t count = 0;
     for (size_t index = 0; index < total && count < room; index++) {
-        uint8_t mode = (uint8_t)(index % MODES + 1);
+        uint8_t mode = index % MODES + 1;
         uint8_t variant = variants[index / MODES % REQUEST_VARIANTS];
         uint8_t token = tokens[index / MODES / REQUEST_VARIANTS % REQUEST_TOKENS];
-        uint8_t form = (uint8_t)(index / MODES / REQUEST_VARIANTS / REQUEST_TOKENS);
+        uint8_t form = testfit_u8(index / MODES / REQUEST_VARIANTS / REQUEST_TOKENS);
         cases[count++] = (edgekit_case){form, token, variant, mode};
     }
     return count;

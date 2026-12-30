@@ -162,7 +162,7 @@ static const ev_field cases_viewed_fields[] = {
     {.name = "outcome", .scalar = EV_U8, .offset = offsetof(cases_viewed, outcome), .count = 1,
      .bounded = true, .low = CASES_SEEN_ALLOWED, .high = CASES_SEEN_INVALID},
     {.name = "caller", .scalar = EV_U8, .offset = offsetof(cases_viewed, caller), .count = 1,
-     .bounded = true, .low = CALL_CALLER_PERSON, .high = CALL_CALLER_LOGGED},
+     .bounded = true, .low = CALL_CALLER_PERSON, .high = CALL_CALLER_MAX},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(cases_viewed, reserved), .count = 7},
 };
 

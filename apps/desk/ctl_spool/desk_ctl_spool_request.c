@@ -1,6 +1,12 @@
 #include <string.h>
 
 #include "apps/desk/ctl_spool/desk_ctl_spool.h"
+#include "lib/base/core/parse.h"
+#include "lib/base/core/units.h"
+
+enum { REQUEST_KIND = 0, REQUEST_VERSION = 1, REQUEST_SITE = 2, REQUEST_AFTER_SITE = 3 };
+enum { REQUEST_MINUTES = REQUEST_AFTER_SITE };
+enum { REQUEST_TIME_AND_NONCE = 2, REQUEST_WORDS = REQUEST_AFTER_SITE + REQUEST_TIME_AND_NONCE, REQUEST_WORDS_OF_REST = REQUEST_WORDS + 1 };
 
 typedef struct desk_sp_cmd_row {
     const char *name;
@@ -42,18 +48,18 @@ static bool desk_sp_strip_line(core_str_t text, desk_ctl_span *out_line) {
     if (len == 0u) return false;
     for (size_t index = 0u; index < len; index++) {
         unsigned char byte = (unsigned char)text.ptr[index];
-        if (byte < 0x20u || byte == 0x7fu) return false;
+        if (core_ascii_control(byte)) return false;
     }
     out_line->ptr = text.ptr;
     out_line->len = len;
     return true;
 }
 
-static bool desk_sp_collect_tokens(desk_ctl_span line, desk_ctl_span toks[6],
+static bool desk_sp_collect_tokens(desk_ctl_span line, desk_ctl_span toks[REQUEST_WORDS_OF_REST],
                                    uint32_t *out_count, desk_ctl_parse_err *err) {
     uint32_t count = 0u;
     while (line.len != 0u) {
-        if (count >= 6u) {
+        if (count >= REQUEST_WORDS_OF_REST) {
             desk_ctl_set_err(err, 1u, "bad_req_fields");
             return false;
         }
@@ -63,7 +69,7 @@ static bool desk_sp_collect_tokens(desk_ctl_span line, desk_ctl_span toks[6],
         }
         count++;
     }
-    if (count < 5u) {
+    if (count < REQUEST_WORDS) {
         desk_ctl_set_err(err, 1u, "bad_req_fields");
         return false;
     }
@@ -71,7 +77,7 @@ static bool desk_sp_collect_tokens(desk_ctl_span line, desk_ctl_span toks[6],
     return true;
 }
 
-static bool desk_sp_split_request(core_str_t text, desk_ctl_span toks[6], uint32_t *out_count,
+static bool desk_sp_split_request(core_str_t text, desk_ctl_span toks[REQUEST_WORDS_OF_REST], uint32_t *out_count,
                                   desk_ctl_parse_err *err) {
     desk_ctl_span line;
     if (!desk_sp_strip_line(text, &line)) {
@@ -81,25 +87,25 @@ static bool desk_sp_split_request(core_str_t text, desk_ctl_span toks[6], uint32
     return desk_sp_collect_tokens(line, toks, out_count, err);
 }
 
-static bool desk_sp_parse_head(const desk_ctl_span toks[6], uint32_t count,
+static bool desk_sp_parse_head(const desk_ctl_span toks[REQUEST_WORDS_OF_REST], uint32_t count,
                                desk_ctl_clear_req *out) {
     uint32_t version = 0u;
-    if (!desk_sp_kind_of(toks[0], &out->kind)) return false;
-    if (count != (out->kind == DESK_CTL_REQ_REST ? 6u : 5u)) return false;
-    if (!desk_ctl_parse_u32_span(toks[1], &version) || version != 1u) return false;
-    if (!desk_ctl_site_name_ok((core_str_t){toks[2].ptr, toks[2].len})) return false;
+    if (!desk_sp_kind_of(toks[REQUEST_KIND], &out->kind)) return false;
+    if (count != (out->kind == DESK_CTL_REQ_REST ? REQUEST_WORDS_OF_REST : REQUEST_WORDS)) return false;
+    if (!desk_ctl_parse_u32_span(toks[REQUEST_VERSION], &version) || version != 1u) return false;
+    if (!desk_ctl_site_name_ok((core_str_t){toks[REQUEST_SITE].ptr, toks[REQUEST_SITE].len})) return false;
     out->version = version;
-    out->site_len = desk_ctl_u8_from_u32(desk_ctl_u32_from_size(toks[2].len));
-    memcpy(out->site_name, toks[2].ptr, toks[2].len);
+    out->site_len = desk_ctl_u8_from_u32(desk_ctl_u32_from_size(toks[REQUEST_SITE].len));
+    memcpy(out->site_name, toks[REQUEST_SITE].ptr, toks[REQUEST_SITE].len);
     return true;
 }
 
-static bool desk_sp_parse_tail(const desk_ctl_span toks[6], desk_ctl_clear_req *out) {
+static bool desk_sp_parse_tail(const desk_ctl_span toks[REQUEST_WORDS_OF_REST], desk_ctl_clear_req *out) {
     uint32_t minutes = 0u;
-    uint32_t time_index = out->kind == DESK_CTL_REQ_REST ? 4u : 3u;
+    uint32_t time_index = out->kind == DESK_CTL_REQ_REST ? REQUEST_MINUTES + 1u : REQUEST_AFTER_SITE;
     uint32_t nonce_index = time_index + 1u;
     if (out->kind == DESK_CTL_REQ_REST) {
-        if (!desk_ctl_parse_u32_span(toks[3], &minutes)) return false;
+        if (!desk_ctl_parse_u32_span(toks[REQUEST_MINUTES], &minutes)) return false;
         if (minutes < DESK_CTL_REST_MIN_MINUTES || minutes > DESK_CTL_REST_MAX_MINUTES) return false;
     }
     if (!desk_ctl_parse_i64_span(toks[time_index], &out->req_time_us) || out->req_time_us <= 0) return false;
@@ -109,7 +115,7 @@ static bool desk_sp_parse_tail(const desk_ctl_span toks[6], desk_ctl_clear_req *
 }
 
 bool desk_ctl_parse_request(core_str_t text, desk_ctl_clear_req *out, desk_ctl_parse_err *err) {
-    desk_ctl_span toks[6];
+    desk_ctl_span toks[REQUEST_WORDS_OF_REST];
     uint32_t count = 0u;
     if (out == NULL) return false;
     memset(out, 0, sizeof *out);
@@ -131,7 +137,7 @@ bool desk_ctl_parse_clear_req(core_str_t text, desk_ctl_clear_req *out, desk_ctl
 }
 
 static bool desk_sp_format_body(const desk_ctl_clear_req *req, const char *name, core_buf_t *out) {
-    char nonce_hex[DESK_CTL_NONCE_BYTES * 2u];
+    char nonce_hex[DESK_CTL_NONCE_BYTES * CORE_HEX_SIGNS_OF_BYTE];
     desk_ctl_hex_lower(req->nonce, DESK_CTL_NONCE_BYTES, nonce_hex);
     core_buf_put_str(out, core_str_from_cstr(name));
     core_buf_put_str(out, core_str_from_cstr(" 1 "));
@@ -186,22 +192,22 @@ static bool desk_sp_fill_req(ports_wall_t wall, ports_random_t random,
     req->minutes = spec->kind == DESK_CTL_REQ_REST ? spec->minutes : 0u;
     req->site_len = desk_ctl_u8_from_u32(desk_ctl_u32_from_size(spec->site_name.len));
     memcpy(req->site_name, spec->site_name.ptr, spec->site_name.len);
-    req->req_time_us = now.sec * INT64_C(1000000) + (int64_t)now.ms * INT64_C(1000);
+    req->req_time_us = now.sec * CORE_MICROS_PER_SECOND + (int64_t)now.ms * CORE_MICROS_PER_MILLI;
     return true;
 }
 
 static bool desk_sp_make_file_name(int64_t time_us, const uint8_t nonce[DESK_CTL_NONCE_BYTES],
                                    core_buf_t *out) {
     static const char dec_digits[] = "0123456789";
-    char digits[20];
+    char digits[DESK_CTL_U64_DIGITS_MAX];
     uint64_t val = (uint64_t)time_us;
-    char hex[DESK_CTL_NONCE_BYTES * 2u];
-    for (size_t idx = 20u; idx > 0u; idx--) {
-        digits[idx - 1u] = dec_digits[val % 10u];
-        val /= 10u;
+    char hex[DESK_CTL_NONCE_BYTES * CORE_HEX_SIGNS_OF_BYTE];
+    for (size_t idx = sizeof digits; idx > 0u; idx--) {
+        digits[idx - 1u] = dec_digits[val % CORE_DECIMAL_BASE];
+        val /= CORE_DECIMAL_BASE;
     }
     desk_ctl_hex_lower(nonce, DESK_CTL_NONCE_BYTES, hex);
-    core_buf_put_str(out, (core_str_t){digits, 20u});
+    core_buf_put_str(out, (core_str_t){digits, sizeof digits});
     core_buf_put_char(out, '-');
     core_buf_put_str(out, (core_str_t){hex, sizeof hex});
     core_buf_put_str(out, core_str_from_cstr(".req"));
@@ -222,7 +228,7 @@ bool desk_ctl_write_request(ports_kfs_t spool_files, ports_wall_t wall, ports_ra
         return false;
     }
     return spool_files.ops->replace(spool_files.ctx, core_buf_str(&name_buf),
-                                    body, core_buf_len(&body_buf), 0600u) == PORTS_KFS_OK;
+                                    body, core_buf_len(&body_buf), DESK_CTL_FILE_OWNER_ONLY) == PORTS_KFS_OK;
 }
 
 bool desk_ctl_write_clear_req(ports_kfs_t spool_files, ports_wall_t wall, ports_random_t random,

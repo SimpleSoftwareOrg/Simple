@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/str.h"
 #include "systems/posting/editorial/notices/notice_words.h"
 
 enum { STEP_NAMES = 6 };
@@ -10,7 +11,7 @@ typedef struct step_sentence {
 } step_sentence;
 
 static const step_sentence SENTENCES[STEP_NAMES] = {
-    {"approve", "look at it with show, then approve it"},
+    {"approve", "look at it with show"},
     {"withdraw", "look at it with show, then call withdraw"},
     {"edit", "look at it with show, then call edit and approve it"},
     {"show", "look at it with show"},
@@ -48,13 +49,13 @@ void notice_words_put_not_sent(posting_view_buf *buf, const posting_view_facts *
 }
 
 static void put_named(posting_view_buf *buf, const char *name) {
-    if (strncmp(name, "resolve", strlen("resolve")) == 0) {
+    if (core_str_starts_with(core_str_from_cstr(name), core_str_from_cstr("resolve"))) {
         posting_view_buf_cstr(buf, "do nothing else with this post first; look whether it is online, then call ");
         posting_view_buf_cstr(buf, name);
         return;
     }
     for (size_t index = 0; index < STEP_NAMES; index++) {
-        if (strcmp(SENTENCES[index].name, name) != 0) continue;
+        if (!core_str_same(SENTENCES[index].name, name)) continue;
         posting_view_buf_cstr(buf, SENTENCES[index].text);
         return;
     }
@@ -66,7 +67,7 @@ static void put_desk_step(posting_view_buf *buf, uint8_t reason, const char *nam
     const char *text = posting_alerts_stop_action_text(reason);
     if (reason == 0 || reason > POSTING_ALERT_DESK_STOP_MAX) text = "Look at the console.";
     posting_view_buf_cstr(buf, text);
-    if (strstr(text, "clear the stop") != NULL) return;
+    if (core_str_find(core_str_from_cstr(text), core_str_from_cstr("clear the stop")) != CORE_NPOS) return;
     posting_view_buf_cstr(buf, " Then call ");
     posting_view_buf_cstr(buf, name);
 }
@@ -88,18 +89,41 @@ static void hide_number(posting_view_buf *buf, size_t start) {
     buf->used = place + sizeof KNOWN - 1u + left;
 }
 
+static void notice_words_strip_refuse_ticks(posting_view_buf *buf, size_t start) {
+    static const char WITH_TICKS[] = "look at it with show; `approve` refuses this post now, and show says why";
+    static const char PLAIN[] = "look at it with show; approve refuses it now, and show says why";
+    size_t len = buf->used - start;
+    if (len != sizeof WITH_TICKS - 1u || memcmp(buf->data + start, WITH_TICKS, len) != 0) return;
+    memcpy(buf->data + start, PLAIN, sizeof PLAIN - 1u);
+    buf->used = start + sizeof PLAIN - 1u;
+}
+
 static bool put_shared_step(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
     size_t start = buf->used;
     if (!posting_rows_put_not_sent(buf, facts, record)) posting_view_put_alert_action(buf, facts, record);
     if (buf->overflow) return true;
     if (!keep_after(buf, start, " do=")) return false;
     hide_number(buf, start);
+    notice_words_strip_refuse_ticks(buf, start);
     return true;
+}
+
+static void notice_words_put_approve(posting_view_buf *buf, const posting_view_facts *facts,
+                                     const posting_alert_record *record) {
+    uint8_t verdict = posting_facts_may_approve(facts, posts_find(facts->posts, record->post_id));
+    if (verdict == POSTING_APPROVE_TAKES) {
+        posting_view_buf_cstr(buf, "look at it with show, then approve it");
+    } else if (verdict == POSTING_APPROVE_REFUSES) {
+        posting_view_buf_cstr(buf, "look at it with show; approve refuses it now, and show says why");
+    } else {
+        posting_view_buf_cstr(buf, "look at it with show");
+    }
 }
 
 void notice_words_put_step(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
     posting_alert_action action = posting_alerts_action(record->kind, record->reason, posting_alerts_has_post(record));
     if (put_shared_step(buf, facts, record)) return;
     if (record->kind == POSTING_ALERT_DESK_STOPPED) put_desk_step(buf, record->reason, action.name);
+    else if (core_str_same(action.name, "approve")) notice_words_put_approve(buf, facts, record);
     else put_named(buf, action.name);
 }

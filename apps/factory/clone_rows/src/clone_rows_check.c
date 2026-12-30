@@ -50,9 +50,26 @@ bool clone_rows_path_ok(const char *path) {
     return true;
 }
 
+static bool repository_part_ok(const char *text, size_t len) {
+    if (len == 0u || text[0] == '-' || text[0] == '.') return false;
+    for (size_t index = 0; index < len; index++) {
+        if (!path_char((unsigned char)text[index])) return false;
+    }
+    return true;
+}
+
+bool clone_rows_repository_ok(const char *repository) {
+    size_t len = repository == NULL ? 0u : bounded_len(repository, CLONE_ROWS_REPOSITORY_MAX + 1u);
+    size_t owner = 0;
+    if (len == 0u || len > CLONE_ROWS_REPOSITORY_MAX) return false;
+    while (owner < len && repository[owner] != '/') owner++;
+    if (owner == len) return false;
+    return repository_part_ok(repository, owner) && repository_part_ok(repository + owner + 1u, len - owner - 1u);
+}
+
 bool clone_rows_spec_ok(const clone_rows_spec *spec) {
     if (spec == NULL) return false;
     if (!clone_rows_path_ok(spec->git) || !clone_rows_path_ok(spec->usage)) return false;
     if (!clone_rows_path_ok(spec->mirror) || !clone_rows_path_ok(spec->hooks)) return false;
-    return clone_rows_path_ok(spec->gate) && clone_rows_path_ok(spec->blobs);
+    return (spec->gate == NULL || clone_rows_path_ok(spec->gate)) && clone_rows_path_ok(spec->blobs);
 }

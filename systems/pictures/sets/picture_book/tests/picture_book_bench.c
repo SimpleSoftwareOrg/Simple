@@ -1,5 +1,6 @@
 #include "systems/pictures/sets/picture_book/tests/picture_book_bench.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 enum { BENCH_PERSON = 7, BENCH_SECOND_US = 1000000, BENCH_FILL = 0x5a };
@@ -47,6 +48,10 @@ bool picture_book_bench_fold(uint16_t kind, const void *payload, uint32_t length
     return false;
 }
 
+static void fold_or_stop(uint16_t kind, const void *payload, uint32_t length) {
+    if (!picture_book_bench_fold(kind, payload, length)) abort();
+}
+
 void picture_book_bench_night(uint32_t night, uint8_t *subject) {
     memset(subject, BENCH_FILL, SETS_SUBJECT_BYTES);
     memcpy(subject, &night, sizeof night);
@@ -77,7 +82,7 @@ sets_attached picture_book_bench_own(uint32_t night, uint8_t size, uint32_t seed
 }
 
 void picture_book_bench_attached(const sets_attached *event) {
-    picture_book_bench_fold(SETS_ATTACHED, event, sizeof *event);
+    fold_or_stop(SETS_ATTACHED, event, sizeof *event);
 }
 
 void picture_book_bench_bring(uint32_t night, uint8_t size, uint32_t seed) {
@@ -104,7 +109,7 @@ void picture_book_bench_ok(uint32_t number, const sets_ok_record *records, uint8
     memcpy(bench_payload + sizeof event, records, count * sizeof *records);
     uint32_t fixed = sizeof event;
     uint32_t each = sizeof *records;
-    picture_book_bench_fold(SETS_OK_GIVEN, bench_payload, fixed + count * each);
+    fold_or_stop(SETS_OK_GIVEN, bench_payload, fixed + count * each);
 }
 
 void picture_book_bench_ok_one(uint32_t number, uint32_t night, uint8_t size, uint32_t seed) {
@@ -115,7 +120,7 @@ void picture_book_bench_ok_one(uint32_t number, uint32_t night, uint8_t size, ui
 
 void picture_book_bench_undo(uint32_t number) {
     sets_ok_taken_back event = {.number = number, .person = BENCH_PERSON};
-    picture_book_bench_fold(SETS_OK_TAKEN_BACK, &event, sizeof event);
+    fold_or_stop(SETS_OK_TAKEN_BACK, &event, sizeof event);
 }
 
 void picture_book_bench_note(uint32_t night, const char *text) {
@@ -125,18 +130,18 @@ void picture_book_bench_note(uint32_t night, const char *text) {
     memcpy(bench_payload, &event, sizeof event);
     memcpy(bench_payload + sizeof event, text, event.text_bytes);
     uint32_t fixed = sizeof event;
-    picture_book_bench_fold(SETS_NOTE_SET, bench_payload, fixed + event.text_bytes);
+    fold_or_stop(SETS_NOTE_SET, bench_payload, fixed + event.text_bytes);
 }
 
 void picture_book_bench_waive(uint32_t night, uint8_t size, uint8_t waived) {
     sets_size_waived event = {.person = BENCH_PERSON, .subject_kind = SETS_SUBJECT_NIGHT, .size = size, .waived = waived};
     picture_book_bench_night(night, event.subject);
-    picture_book_bench_fold(SETS_SIZE_WAIVED, &event, sizeof event);
+    fold_or_stop(SETS_SIZE_WAIVED, &event, sizeof event);
 }
 
 void picture_book_bench_event(uint32_t night, int64_t end_day) {
     int64_t end_s = end_day * PICTURE_BOOK_BENCH_DAY_S;
     calendar_event_set event = {.start_utc = end_s - 21600, .end_utc = end_s, .brand = 1};
     picture_book_bench_night(night, event.event_id);
-    picture_book_bench_fold(PICTURES_FOREIGN_CALENDAR_EVENT_SET, &event, sizeof event);
+    fold_or_stop(PICTURES_FOREIGN_CALENDAR_EVENT_SET, &event, sizeof event);
 }

@@ -252,6 +252,16 @@ static void t_no_row_of_a_table_has_the_shape_of_a_rest(ctest_t *test) {
     CHECK(test, !rows_table_sound(&inner));
 }
 
+static void t_the_rows_after_the_kept_ones_are_counted(ctest_t *test) {
+    rows_data data;
+    CHECK(test, rest_collected(&data, 3));
+    CHECK_EQ_U64(test, rows_data_after(&data, 0), 14);
+    CHECK_EQ_U64(test, rows_data_after(&data, 2), 12);
+    CHECK_EQ_U64(test, rows_data_after(&data, 14), 0);
+    CHECK_EQ_U64(test, rows_data_after(&data, 15), 0);
+    CHECK_EQ_U64(test, rows_data_after(NULL, 0), 0);
+}
+
 CTEST_SUITE("rows_rest", {"a_shortened_list_says_how_many_are_missing", t_a_shortened_list_says_how_many_are_missing},
             {"a_rest_never_reaches_a_text_reply", t_a_rest_never_reaches_a_text_reply},
             {"a_rest_of_nothing_is_not_written_and_large_ones_do_not_wrap", t_a_rest_of_nothing_is_not_written_and_large_ones_do_not_wrap},
@@ -264,4 +274,5 @@ CTEST_SUITE("rows_rest", {"a_shortened_list_says_how_many_are_missing", t_a_shor
             {"words_named_for_one_kind_of_row_are_found_in_others", t_words_named_for_one_kind_of_row_are_found_in_others},
             {"what_the_table_leaves_out_on_purpose_is_not_a_fault", t_what_the_table_leaves_out_on_purpose_is_not_a_fault},
             {"a_table_cannot_leave_out_what_it_names", t_a_table_cannot_leave_out_what_it_names},
-            {"no_row_of_a_table_has_the_shape_of_a_rest", t_no_row_of_a_table_has_the_shape_of_a_rest})
+            {"no_row_of_a_table_has_the_shape_of_a_rest", t_no_row_of_a_table_has_the_shape_of_a_rest},
+            {"the_rows_after_the_kept_ones_are_counted", t_the_rows_after_the_kept_ones_are_counted})

@@ -89,6 +89,19 @@ static void t_a_head_copied_to_bytes_has_no_byte_outside_its_fields(ctest_t *tes
     CHECK_EQ_MEM(test, image, sizeof image, expected, sizeof expected);
 }
 
+static void t_the_version_is_the_number_at_byte_6(ctest_t *test) {
+    unsigned char image[EV_HEAD_BYTES];
+    ev_head head;
+    memset(image, 0, sizeof image);
+    memcpy(&head, image, sizeof head);
+    CHECK_EQ_U64(test, ev_head_version(&head), 0);
+    put_fields(image);
+    memcpy(&head, image, sizeof head);
+    CHECK_EQ_U64(test, ev_head_version(&head), SAMPLE_RESERVED);
+    head.reserved = UINT16_MAX;
+    CHECK_EQ_U64(test, ev_head_version(&head), UINT16_MAX);
+}
+
 static void t_the_limits_have_their_values(ctest_t *test) {
     CHECK_EQ_I64(test, EV_HEAD_BYTES, 32);
     CHECK_EQ_I64(test, EV_ALIGN, 8);
@@ -143,15 +156,28 @@ static void t_time_known_reads_only_the_time(ctest_t *test) {
     CHECK(test, ev_time_known(&head));
 }
 
+static void t_a_system_has_a_number_above_its_place(ctest_t *test) {
+    CHECK(test, ev_system_number(0) == 1u && ev_system_place(1) == 0u);
+    CHECK(test, ev_system_number(UINT16_MAX - 1u) == UINT16_MAX && ev_system_place(UINT16_MAX) == UINT16_MAX - 1u);
+}
+
+static void t_no_system_is_number_0_and_a_place_no_table_has(ctest_t *test) {
+    CHECK(test, ev_system_place(0) == EV_NO_SYSTEM && ev_system_number(EV_NO_SYSTEM) == 0u);
+    CHECK(test, EV_NO_SYSTEM == UINT16_MAX);
+}
+
 CTEST_SUITE("evcontract_head",
     {"the_head_is_32_bytes", t_the_head_is_32_bytes},
     {"the_head_fields_sit_at_their_offsets", t_the_head_fields_sit_at_their_offsets},
     {"the_head_fields_have_their_widths", t_the_head_fields_have_their_widths},
     {"a_head_copied_from_bytes_reads_each_field_at_its_offset", t_a_head_copied_from_bytes_reads_each_field_at_its_offset},
     {"a_head_copied_to_bytes_has_no_byte_outside_its_fields", t_a_head_copied_to_bytes_has_no_byte_outside_its_fields},
+    {"the_version_is_the_number_at_byte_6", t_the_version_is_the_number_at_byte_6},
     {"the_limits_have_their_values", t_the_limits_have_their_values},
     {"the_limits_keep_payloads_aligned", t_the_limits_keep_payloads_aligned},
     {"the_kind_scheme_has_its_values", t_the_kind_scheme_has_its_values},
     {"no_kind_is_above_every_kind_of_a_full_catalog", t_no_kind_is_above_every_kind_of_a_full_catalog},
     {"time_is_unknown_only_at_int64_min", t_time_is_unknown_only_at_int64_min},
-    {"time_known_reads_only_the_time", t_time_known_reads_only_the_time})
+    {"time_known_reads_only_the_time", t_time_known_reads_only_the_time},
+    {"a_system_has_a_number_above_its_place", t_a_system_has_a_number_above_its_place},
+    {"no_system_is_number_0_and_a_place_no_table_has", t_no_system_is_number_0_and_a_place_no_table_has})

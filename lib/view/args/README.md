@@ -24,7 +24,7 @@ internal-failure text. `today` starts at 0; the `ask` sets it before a reader th
 
 `args_known` walks the members in source order before any value is read. The first key that is not in
 `names` (exact bytes) fails the reader and writes `before`, then the key shown by `echo`, then `after`; later
-keys are not looked at. `args_known_in` does the same in a nested object with a prefix: prefix and key are
+keys are not looked at. It returns nothing: the reader is failing then, and `args_failing` or any later read says so. `args_known_in` does the same in a nested object with a prefix: prefix and key are
 joined and cut to 127 bytes (`ARGS_PREFIXED_MAX`), then shown by `echo`. A value that is not an object has no
 keys and passes.
 

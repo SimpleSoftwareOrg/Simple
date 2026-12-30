@@ -23,8 +23,8 @@ enum { D1_SEEN_SLOT_RUN_WANTED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0 };
 
 void d1_seen_note(d1_seen_rows *seen, const d1_seen_part *part);
 void d1_seen_drop_gap(d1_seen_rows *seen, uint8_t family, const calendar_drop_event_gap *gap, int64_t time_us);
-uint32_t d1_seen_above(const d1_seen_rows *seen, uint8_t family, const uint8_t *ident);
-uint32_t d1_seen_first_of(const d1_seen_rows *seen, uint8_t family);
+__attribute__((warn_unused_result)) uint32_t d1_seen_above(const d1_seen_rows *seen, uint8_t family, const uint8_t *ident);
+__attribute__((warn_unused_result)) uint32_t d1_seen_first_of(const d1_seen_rows *seen, uint8_t family);
 void d1_seen_bounds(const d1_seen_rows *seen, const d1_seen_span *span, uint32_t *from, uint32_t *upto);
 
 void d1_seen_rows_on_go(d1_seen_rows *seen, const ev_head *head, const outcall_go *event);
@@ -41,6 +41,10 @@ void d1_seen_rows_on_put_cancelled(d1_seen_rows *seen, const ev_head *head, cons
 void d1_seen_rows_on_resv_set(d1_seen_rows *seen, const ev_head *head, const reservations_core *event, ev_bytes tail);
 void d1_seen_rows_on_resv_drop(d1_seen_rows *seen, const ev_head *head, const reservations_removal *event);
 void d1_seen_rows_on_resv_removed(d1_seen_rows *seen, const ev_head *head, const reservations_removal *event);
+void d1_seen_rows_on_put_content(d1_seen_rows *seen, const ev_head *head, const calendar_put_content *event, ev_bytes tail);
+void d1_seen_rows_on_put_tickets(d1_seen_rows *seen, const ev_head *head, const calendar_put_tickets *event, ev_bytes tail);
+void d1_seen_rows_on_put_images(d1_seen_rows *seen, const ev_head *head, const calendar_put_images *event, ev_bytes tail);
+void d1_seen_rows_on_event_removed(d1_seen_rows *seen, const ev_head *head, const calendar_drop_event *event);
 void d1_seen_rows_on_pull_again(d1_seen_rows *seen, const ev_head *head, const d1_pull_again *event);
 void d1_seen_rows_on_run_wanted(d1_seen_rows *seen, const ev_head *head, const sync_run_wanted *event);
 void d1_seen_rows_on_rt_started(d1_seen_rows *seen, const ev_head *head, const ev_started *event);

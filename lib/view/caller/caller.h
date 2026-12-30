@@ -30,13 +30,14 @@ typedef struct caller_admission {
     core_str_t email;
 } caller_admission;
 
-caller_admission caller_refuse_action(void);
-bool caller_is_service(const caller_check *check);
-caller_admission caller_admit(const caller_check *check, const caller_parts *parts, core_str_t service_email);
-bool caller_name(core_str_t email, bool reader, core_buf_t *name);
-bool caller_email_equal(core_str_t left, core_str_t right);
-bool caller_email_reserved(core_str_t email, core_str_t service_email);
-const char *caller_refusal_text(uint8_t reason);
-const char *caller_verdict_word(uint8_t verdict);
+__attribute__((warn_unused_result)) caller_admission caller_refuse_action(void);
+__attribute__((warn_unused_result)) bool caller_is_service(const caller_check *check);
+__attribute__((warn_unused_result)) caller_admission caller_admit(const caller_check *check, const caller_parts *parts, core_str_t service_email);
+__attribute__((warn_unused_result)) bool caller_name(core_str_t email, bool reader, core_buf_t *name);
+__attribute__((warn_unused_result)) const char *caller_service_name(uint8_t identity);
+__attribute__((warn_unused_result)) bool caller_email_equal(core_str_t left, core_str_t right);
+__attribute__((warn_unused_result)) bool caller_email_reserved(core_str_t email, core_str_t service_email);
+__attribute__((warn_unused_result)) const char *caller_refusal_text(uint8_t reason);
+__attribute__((warn_unused_result)) const char *caller_verdict_word(uint8_t verdict);
 
 #endif

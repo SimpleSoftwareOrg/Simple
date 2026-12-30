@@ -28,15 +28,15 @@ typedef struct posting_zone_setting {
 
 _Static_assert(sizeof(posting_zone_setting) == 16, "posting_zone_setting is 16 bytes");
 
-bool posting_zone_valid(const posting_zone_setting *zone);
-bool posting_zone_is_dst(const posting_zone_setting *zone, int64_t utc);
-int32_t posting_zone_offset_s(const posting_zone_setting *zone, int64_t utc);
-bool posting_zone_local_date(const posting_zone_setting *zone, int64_t utc, post_local_date *out);
+__attribute__((warn_unused_result)) bool posting_zone_valid(const posting_zone_setting *zone);
+__attribute__((warn_unused_result)) bool posting_zone_is_dst(const posting_zone_setting *zone, int64_t utc);
+__attribute__((warn_unused_result)) int32_t posting_zone_offset_s(const posting_zone_setting *zone, int64_t utc);
+__attribute__((warn_unused_result)) bool posting_zone_local_date(const posting_zone_setting *zone, int64_t utc, post_local_date *out);
 
-int64_t posting_zone_floor_div(int64_t numerator, int64_t denominator);
-uint8_t posting_zone_weekday(int32_t local_day);
-uint8_t posting_zone_month_days(int32_t year, uint8_t month);
-int32_t posting_zone_day_from_civil(int32_t year, uint8_t month, uint8_t day);
+__attribute__((warn_unused_result)) int64_t posting_zone_floor_div(int64_t numerator, int64_t denominator);
+__attribute__((warn_unused_result)) uint8_t posting_zone_weekday(int32_t local_day);
+__attribute__((warn_unused_result)) uint8_t posting_zone_month_days(int32_t year, uint8_t month);
+__attribute__((warn_unused_result)) int32_t posting_zone_day_from_civil(int32_t year, uint8_t month, uint8_t day);
 void posting_zone_civil_from_day(int32_t local_day, int32_t *year, uint8_t *month, uint8_t *day);
 
 #endif

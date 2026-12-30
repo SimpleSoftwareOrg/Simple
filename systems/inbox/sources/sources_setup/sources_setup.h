@@ -104,9 +104,9 @@ _Static_assert(sizeof(sources_setup_scratch) == SOURCES_SETUP_SCRATCH_BYTES,
 
 extern const ev_module sources_setup_module;
 
-uint32_t sources_setup_audit_held(const sources_setup_audit_book *audit, bool refused);
-const sources_setup_audit_row *sources_setup_audit_newest(const sources_setup_audit_book *audit, bool refused,
-                                                          uint32_t back);
-bool sources_setup_source_enabled(const sources_setup_config_book *config, uint8_t channel);
+__attribute__((warn_unused_result)) uint32_t sources_setup_audit_held(const sources_setup_audit_book *audit, bool refused);
+__attribute__((warn_unused_result)) const sources_setup_audit_row *sources_setup_audit_newest(const sources_setup_audit_book *audit, bool refused,
+                                                                                              uint32_t back);
+__attribute__((warn_unused_result)) bool sources_setup_source_enabled(const sources_setup_config_book *config, uint8_t channel);
 
 #endif

@@ -44,7 +44,7 @@ static int64_t *ask_money_place(money_forecast_put *put, uint8_t has) {
 static void ask_money_part(args_reader *reader, const args_field *field, uint8_t has, money_forecast_put *put) {
     int64_t cents = 0;
     if (argnum_euro_7(reader, field, &cents) != ARGS_GIVEN) return;
-    put->has = (uint8_t)(put->has | has);
+    put->has |= has;
     *ask_money_place(put, has) = cents;
 }
 
@@ -59,16 +59,23 @@ static void ask_money_agree(args_reader *reader, const money_forecast_put *put) 
     }
 }
 
+static bool ask_money_set_read(const ask_money_run *run, money_forecast_put *put) {
+    if (!ask_money_known(run, ask_money_set_names, sizeof ask_money_set_names / sizeof ask_money_set_names[0])) return false;
+    if (argday_day_2000(run->reader, &ask_money_night_field, &put->night) != ARGS_GIVEN) return false;
+    if (argnum_euro_7(run->reader, &ask_money_expected_field, &put->expected_cents) != ARGS_GIVEN) return false;
+    ask_money_part(run->reader, &ask_money_low_field, ASK_MONEY_HAS_LOW, put);
+    ask_money_part(run->reader, &ask_money_high_field, ASK_MONEY_HAS_HIGH, put);
+    ask_money_part(run->reader, &ask_money_bar_field, ASK_MONEY_HAS_BAR, put);
+    ask_money_part(run->reader, &ask_money_door_field, ASK_MONEY_HAS_DOOR, put);
+    ask_money_agree(run->reader, put);
+    return !args_failing(run->reader);
+}
+
 void ask_money_set(const ask_money_run *run) {
     money_forecast_put put = {.call = *run->call};
-    ask_money_known(run, ask_money_set_names, 6);
-    (void)argday_day_2000(run->reader, &ask_money_night_field, &put.night);
-    (void)argnum_euro_7(run->reader, &ask_money_expected_field, &put.expected_cents);
-    ask_money_part(run->reader, &ask_money_low_field, ASK_MONEY_HAS_LOW, &put);
-    ask_money_part(run->reader, &ask_money_high_field, ASK_MONEY_HAS_HIGH, &put);
-    ask_money_part(run->reader, &ask_money_bar_field, ASK_MONEY_HAS_BAR, &put);
-    ask_money_part(run->reader, &ask_money_door_field, ASK_MONEY_HAS_DOOR, &put);
-    ask_money_agree(run->reader, &put);
-    if (ask_money_refused(run)) return;
-    (void)ask_money_emit_money_forecast_put(run->out, &put);
+    if (!ask_money_set_read(run, &put)) {
+        ask_money_refuse(run);
+    } else if (ask_money_emit_money_forecast_put(run->out, &put, 0) != NULL) {
+        ev_commit(run->out);
+    }
 }

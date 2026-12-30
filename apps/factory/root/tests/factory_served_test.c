@@ -38,6 +38,8 @@ static const char LIST_6[] = "{\"jsonrpc\":\"2.0\",\"id\":6,\"result\":{\"conten
                              "\"task 1: issue 279: Add the tasks module\\u000atask 2: issue 280: Serve the skeleton screen"
                              "\\u000atask 3: issue 281: Third task\"}],\"isError\":false}}";
 
+static const char TOOLS_7[] = "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/list\",\"params\":{}}";
+
 static hostsim sim_host;
 static hostsim_unix twin;
 static simproc procs_world;
@@ -70,6 +72,18 @@ static uint16_t status_of(core_str_t answer) {
     return status;
 }
 
+static bool lists_the_tools(void) {
+    static const char *const parts[] = {"\"tools\"", "hold", "open", "\"reason\"", "\"note\"", "\"project\""};
+    hostsim_request request = {.body = core_str_from_cstr(TOOLS_7), .token = hostsim_token("caller01")};
+    uint32_t client = hostsim_post(&sim_host, hostsim_now(&sim_host), &request);
+    if (client == 0 || hostsim_settle(&sim_host) != HOSTSIM_RUNNING) return false;
+    if (status_of(hostsim_answer_of(&sim_host, client)) != 200) return false;
+    for (size_t index = 0; index < sizeof parts / sizeof parts[0]; index++) {
+        if (core_str_find(hostsim_body_of(&sim_host, client), core_str_from_cstr(parts[index])) == CORE_NPOS) return false;
+    }
+    return true;
+}
+
 static bool answers(const char *body, const char *want) {
     hostsim_request request = {.body = core_str_from_cstr(body), .token = hostsim_token("caller01")};
     uint32_t client = hostsim_post(&sim_host, hostsim_now(&sim_host), &request);
@@ -90,6 +104,12 @@ static void t_factory_status_answers_no_tasks(ctest_t *test) {
     CHECK_EQ_I64(test, hostsim_stop(&sim_host), ROOT_EXIT_OK);
 }
 
+static void t_the_list_of_tools_is_whole(ctest_t *test) {
+    CHECK(test, start_serving());
+    CHECK(test, lists_the_tools());
+    CHECK_EQ_I64(test, hostsim_stop(&sim_host), ROOT_EXIT_OK);
+}
+
 static void t_three_tasks_are_listed_and_replayed(ctest_t *test) {
     CHECK(test, start_serving());
     CHECK(test, answers(ADD_2, CREATED_2));
@@ -105,5 +125,6 @@ static void t_three_tasks_are_listed_and_replayed(ctest_t *test) {
 }
 
 CTEST_SUITE("factory_served",
+            {"the_list_of_tools_is_whole", t_the_list_of_tools_is_whole},
             {"factory_status_answers_no_tasks", t_factory_status_answers_no_tasks},
             {"three_tasks_are_listed_and_replayed", t_three_tasks_are_listed_and_replayed})

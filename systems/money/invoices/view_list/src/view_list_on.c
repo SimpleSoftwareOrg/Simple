@@ -43,7 +43,7 @@ static view_list_plan view_list_known(const view_list_subject *subject) {
     return (view_list_plan){.fill = fill, .is_error = answered->outcome == INVOICES_OUTCOME_REFUSED ? 1u : 0u};
 }
 
-view_list_plan view_list_plan_for(const view_list_subject *subject, uint32_t tail_bytes) {
+view_list_plan view_list_plan_for(const view_list_subject *subject, size_t tail_bytes) {
     const invoices_answered_list *answered = subject->answered;
     uint16_t tool = answered->call.ticket.tool;
     if (tool < VIEW_LIST_TOOL_LIST || tool > VIEW_LIST_TOOL_MARK) return view_list_broken();
@@ -78,7 +78,7 @@ static view_list_subject view_list_subject_of(const ev_view *view, const ev_head
 
 void view_list_on_answered_list(const ev_view *view, const ev_head *head, const invoices_answered_list *event, ev_out *out) {
     view_list_subject subject = view_list_subject_of(view, head, event, out);
-    view_list_plan plan = view_list_plan_for(&subject, (uint32_t)(subject.text.len + subject.supplier.len));
+    view_list_plan plan = view_list_plan_for(&subject, subject.text.len + subject.supplier.len);
     rows_reply reply = {.fill = plan.fill, .subject = &subject, .is_error = plan.is_error};
     call_reply fixed = {0};
     uint32_t bytes = rows_prepare(&reply, event->call.ticket.conn, &fixed);

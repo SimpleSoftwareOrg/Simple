@@ -7,7 +7,7 @@ It holds no state, performs no I/O, reads no clock, and renders every `editorial
 | Part | Content |
 |---|---|
 | module name | `editorial.posting_view`; descriptor `posting_view_module` |
-| handles | `editorial.posting_answered` (96 B fixed + up to 4,096 B tail) |
+| handles | `editorial.posting_answered` (96 B fixed + up to 4,096 B tail) except when `posting_reply_pages_is_watch_answer` is true (accepted `alerts` and `where`, handled by `../posting_watch`) |
 | emits | `call.reply` (most 1), `io.blob_part` (most 1), `io.blob_close` (most 1) |
 | reads | `editorial.posts`, `editorial.publications`, `editorial.drafting`, `editorial.posting_alerts`,
   `editorial.pub_marks`, `posting.content`, `editorial.rules`, `editorial.week_batch`, `editorial.pub_follow`,
@@ -30,9 +30,55 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   `(event not known)` otherwise. An event without a name is `(no name)`.
 - Control bytes in names become spaces.
 
+## The same rows without an answer
+
+`posting_view_visit_waiting` and `posting_view_visit_show` (`posting_view_visit.h`) gather the rows of `waiting` and `show` from the read tables and hand them to a
+function of the caller; nothing is sent. The list begins behind the row `after`, or at the first row if that row is not in the list any more. The answers of this module go the same way, so both show the same. What the caller gets lives only
+until its function returns: it points into the scratch. The room for a post is the memory of one `posting_view_scratch`. The time is the whole second in `facts->now_utc`.
+
+## The question before a yes
+
+`posting_view_question_of` (`posting_view_question.h`) is the one door for a caller outside posting that asks a person before an approval. It takes the 32 signs of a post, finds it, builds the sheet of `show` and hands out the sheet's rows, the text, the hash (bytes and signs, empty when the sheet has none), the channel's number and words, whether it can be approved and whether it was read whole. `false` means no such post, or signs in a wrong form. `rows`, `text` and `shown_hex` point into the scratch of the caller and live until its next use; `channel` may point into the answer itself, so a copy of the answer keeps reading the first one.
+
+A sheet is read whole when it did not overflow and no part but the prices and the day is unread (`posting_view_question_is_whole`). `posting_view_question_hex` writes bytes as signs, two for each, without an end byte.
+
+## The reads of the posts pages
+
+`posting_view_sheets.h`, for the pages of the club and for nothing else; no tool of Claude calls it.
+
+- `posting_view_collect_list`: up to `rows` rows of the waiting list, of the posts that go out by themselves, or of those that were not sent, behind the row `item`. If that number is unknown, broken or the last one, the list
+  begins anew and `gone` says so. `before` is the number of rows above.
+- On the waiting list of the club (`POSTING_VIEW_LIST_WAITING`), `NOT_SURE` and `NEEDS_HELP` rows stand before all others, then taken-back posts still online (`POSTING_PAGE_ROW_LEFT`), then the remaining waiting rows, each group in its existing order. Claude's `waiting` tool uses `order_waiting` and stays unchanged.
+- `posting_view_count_waiting` (`posting_view_visit.h`): the number of rows of the waiting list for one viewer, without building a row or a page; `false` when a needed fact, the viewer or its content is missing, and `count` stays untouched. The right to read is the caller's, as for `posting_view_collect_list`. The list choice, order, merging of doubles and left posts go through the same `posting_view_prepare_waiting_list` as `posting_view_visit_waiting`.
+- `posting_view_collect_post`: one post. An unknown or broken number gives no bytes and is no error.
+- A post is planned when its state is scheduled, it is in no waiting group, and its publication is not on its way yet. Next first.
+- A post was not sent when its current text is approved or scheduled, the publication of that text failed, neither is in a waiting group, and the event is
+  ahead. That is so after a person says with `resolve` that a post is not online, or when the channel refuses a correction of a post that was scheduled once
+  more. The row says why, and the step for Claude.
+- No post is in two of these lists. In none: withdrawn, rejected, online, being sent, an approved correction on its way, and every post whose event has begun.
+  `posting_lists_test` in `systems/posting/system` holds this over stories of real events.
+- Both answer false only when the page has no room or the call is wrong. The cells are those of `posting_sheets`; the rights are the caller's business.
+
+Cost: a page of `posting_view_visit_waiting` (and `posting_view_collect_list`) uses `posting_order_page_init` and
+`posting_order_page_offer`, called by `../posting_pick`, in `posting_view_order`'s scratch buffers (`page_keys`, `first_keys`) so a page without `after`
+or with an unknown `after` takes 1 pass over `POSTS_CAP + PUBLICATIONS_CAP` (6,144 places), and a page with a known
+`after` (including the last item wrap) takes 2 passes (12,288 places). Every pass is bounded by `POSTS_CAP + PUBLICATIONS_CAP`
+and counted in `looked_at`. Numeric `offset` in `render_waiting_page` and `collect_waiting_rows` skips in batches of up to
+`POSTING_ORDER_PAGE_MAX` (41) keys per pass. `posting_view_sheets_cost_test` checks both exact `looked_at` counts.
+`posting_view_page_cost_test` counts the instructions of the first page beside 1,000 posts online: at most 20 million with ten waiting posts, 40
+million with twenty. It needs a release build and the counter of the machine; without them it says that the limit was not checked.
+Deduplication of waiting rows by post (`posting_page_dedup_list` in `../posting_page/src/posting_page_dedup.c`) uses an 8,192-slot open-addressed table inside `scratch->list_buf`
+(`POSTS_CAP + PUBLICATIONS_CAP < 8192`), probing at most 8,192 slots per row (1 probe when rows share a post).
+What the page of the waiting list knows of every post stands in `scratch->list_buf` after that table; `../posting_left` fills it. A sending or a deletion in doubt, or one under way,
+can stand on a draft: the rows that read "Not sure" or need help stand on top by this word. The posts that were taken back and are still online are rows of the list like all others,
+looked at in the same pass (2,048 more places in `looked_at` when there is one). `posting_view_top_test` holds the order.
+
+`posting_view_count_waiting` builds no proposal, no row and no page, but it makes the same choice as the list, and that has a price: about 0.8 M instructions for an empty book, 1.7 M with
+140 drafts, and about half a million more for each post that was ever sent, because each of them is judged anew. It is not a read for a page that is drawn all the time.
+
 ## Small answers and blob references
 
-- `show`: prints `post`, `event`, `channel`, `lang`, `revision`, `state`, `content_hash`, `button` (the address
+- `show`: prints `post`, `event`, `channel`, `lang`, `revision`, `state`, `content_hash`, `unseen` (only when the text holds signs nobody can see), `button` (the address
   behind the button, or `none` with the cause), why the post cannot go out if so, `text_blob: <64-hex sha256>
   bytes=<len>`, `place`, `starts` and `ends`, image variant names, one `image:` line per picture, cut fields with reasons and publications (up to 16 inline), then the post's text
   as the last part of the answer. The text starts on the line after `text:` and nothing follows it, so a line in it
@@ -40,6 +86,13 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   all other bytes are as stored. An empty text prints `text: none`. When `text_bytes > 0` it also emits
   `io.blob_part` and `io.blob_close` for the text. The text is at most 8,192 bytes; a stored length above that
   prints as empty. The answer has its own buffer of `POSTING_VIEW_SHOW_MAX` (24,576 bytes).
+  `posting_view_show_sheet` renders the same sheet bytes into a caller `posting_view_buf` without emitting events, recording
+  `POSTING_PART_STATE`, `POSTING_PART_REASON`, `POSTING_PART_DO`, `POSTING_PART_PROPOSED`, `POSTING_PART_AFTER`,
+  `POSTING_PART_HASH`, `POSTING_PART_BUTTON`, `POSTING_PART_PLACE`, `POSTING_PART_WRITTEN` and `POSTING_PART_ONLINE`
+  (with every other label opening `POSTING_PART_OTHER` and line breaks outside the part spans) when `buf->parts` is set.
+  All part lookups are O(1) over fixed arrays; no search scans the rendered text or user-typed fields.
+  Covered by `posting_view_show_golden_test`, `posting_view_show_golden_more_test`, `posting_view_show_parts_test`,
+  `posting_view_show_parts_more_test` and `posting_view_show_approve_test`.
   `where`, `waiting`, `alerts` and `waiting_all` never print post text.
   `title:`, `date:` and `channel_name:` come before `text_blob:`. A line `image: <variant> <https address>` is printed
   for each picture as `posting.content` resolves it (event picture of that variant, under the set image base), else
@@ -59,8 +112,18 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   A `due` or `in_flight` API publication of a stopped channel prints `state=waiting, the channel is stopped: <reason>
   action=switch_set channel=<n>`; `show` and `where` use the same words, and `never sent, the post was withdrawn or
   changed` when its post no longer wants it. The stop is read from the open `channel_halted` or `refresh_failed` alert.
-  A `due` publication of a channel that is switched off prints `state=waits, the channel is switched off` the same way.
-  The message of a withdrawn post that Simple cannot delete now, because the channel is off, stopped or wants a pause, has its row too:
+  A `due` publication of a channel that is switched off prints `state=waits, the channel is switched off` the same way. When the channel is
+  disabled the row reads `state=waits, the channel is disabled action=channel_set channel=<n>`. A planned post in a pause reads
+  `state=waits, the channel asked for a pause`, or `the bot takes no call for this channel now` when its call has started and not left;
+  both with `action=none`. A call that has started is looked at again when the bot takes calls again: past the missed limit, or with the channel
+  disabled or switched off by then, it does not leave, and its row says so. Every row names the delay up to which the post still goes
+  out (the missed limit). Past that limit, or when the event has begun, it promises nothing more: `action=withdraw post_id=<hex>`. A correction or
+  a deletion whose call has started and not left has no row.
+  A planned post whose day became quiet after it got its time has a row with `reason=its day became a quiet day after its time was set`
+  and `action=withdraw post_id=<hex>`; it does not go out on that day, but it may be scheduled for a day that is not quiet.
+  A post that was due already does not go out either. While it waits for another reason, its row says `do=today became a quiet day, ...` with `action=withdraw`, and `alerts` counts it as a post that does not go out;
+  when its turn comes it ends as `failed`, with a `post_failed` alert.
+  The message of a withdrawn post that Simple cannot delete now, because the channel is disabled, off, stopped or wants a pause, has its row too:
   `state=the message is still online, its deletion waits: <why> action=resolve pub_id=<hex> do=...`, or `action=none` during a pause. A
   correction during a pause reads `state=waits, the channel asked for a pause`. `alerts` has the same deletion as `kind=pub_attention`, unless
   another alert already names the message. Both rows are computed (`posting_view_alerts_more.c`): they end by themselves, and no staff notice goes out for them.
@@ -77,7 +140,7 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   `do=...`. `unknown`, `in_flight` and `waits_person` publications stay, because something may have left or a person began.
   In `show` and `where` a failed API publication with a stored refusal prints `state=failed, <the words>`; an `alerts` row of
   a stopped channel names the post that stopped it with `post_id=<hex>`.
-  The post's state in `show` and `where` (`../posting_facts/src/posting_facts_state.c`): an approved or scheduled post whose revision has a
+  The post's state in `show` and `where` (`src/posting_view_state.c`): an approved or scheduled post whose revision has a
   publication shows that publication's state, or `gone, the message is no longer on the channel`; a withdrawn post shows
   `, the message is still on the channel` while a live publication of it has neither a follow mark nor a gone mark (when a person typed its
   number: `, as far as Simple knows the message is still on the channel`, the look whether that number is this post, and the steps; a
@@ -87,16 +150,31 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   A publication whose answer was lost has `action=resolve` in its row of `show`, as in `waiting` and `alerts`.
   Until it is settled, every row and group of that post names `resolve` with the `pub_id` in place of `edit`, `approve` or `schedule`.
   Long lists are paged; see "Long lists".
+  When `rows_looked(conn)` is true, `waiting` answers with `posting_columns_waiting_table` data rows (no `io.blob_part`,
+  no `io.blob_close`, no header lines before rows, `limit` ignored, at most 40 rows from `offset`, remainder reported
+  via `rows_rest`). It chooses items once using `posting_view_note_waiting`, ranks and `posting_order_consider`, calls
+  `posting_view_fill_wait_row` once per row per pass (`rows_prepare` / `rows_fill_asked`) to extract `REASON`, `DO` and
+  `PROPOSED` via `posting_parts`, and builds cells via `../posting_page`. A post gets a yes (`can_approve` 1) only when the real `approve` accepts it and every action advised in `step`, the list, `refused:`, or `online:` is `approve` (or `edit` when the writer marked `"approve this new text"`). Only `posting.show` decides and carries `can_approve`. `posting.waiting` only says what waits, using `"Needs a look"` instead of `"Needs a yes"`.
+  `can_approve` calls `posting_view_after_approve`, `approval_words_sheet_hash` and `approval_words_sheet_why` (for drafts and posts with `approve_again != 0`).
+  `posting.show` and `posting.waiting` read the same `pub_marks_pub_word_kind` / `pub_marks_gone_word_kind` verdicts as
+  the text answers (a place whose message a look did not find is `gone` or `not_sure` too, although the line of the place
+  in the text says `state=live` and only the line `state:` above it says it), and ask `posting_alerts_stop_of` / `posting_stops_pause_left_s` / `publications_channel_of` directly
+  for the channel even when the post has no publication yet. Pure helpers moved unchanged from this module live in
+  `../posting_lines/src/posting_lines_moved.c`, `../posting_page/src/posting_page_moved.c` and
+  `../posting_answer_lines`. Undrafted-route formatting and soon-draft counting live in `../drafting/src/drafting_undrafted.c`
+  (`drafting_put_undrafted`, `drafting_count_soon`); single-publication questions and the publication state word live in
+  `../pub_marks/src/pub_marks_pub.c` (`pub_marks_books`, `pub_marks_pub_word`).
 - `where`: lists channels, post states, publication states, and live addresses for one event, sorted by channel,
   language, and `post_id`. A live publication whose channel cannot be asked per `posting.content` prints
   `watch=unwatched (channel cannot be asked)`. `show` and `where` print `confirmed=` only for a channel that Simple can look at
-  (`../posting_facts/src/posting_facts_seen.c`); a live one with `confirmed=0` says `note=in review by Google, not yet seen online`
-  or `note=not yet seen online, look there`. A live publication with an `editorial.pub_marks` gone mark prints
+  (`../posting_facts`); a live one with `confirmed=0` says `note=in review by Google, not yet seen online`
+  or `note=not yet seen online, look there`. One that a look did not find and a person saw says who said so and when. A live publication with an `editorial.pub_marks` gone mark prints
   `gone=1 gone_utc=<seconds>` (`not_found=1 not_found_utc=<seconds>` when a person typed its number) and keeps its address.
   A publication with a `pub_follow` mark prints
   `state=withdrawn` or `superseded=1`, and a non-marked publication with a follow action prints `follow=<status>`
   (`edit_pending`, `edit_in_flight`, `edit_applied`, `edit_failed`, `edit_unknown`, `delete_pending`,
   `delete_in_flight`, `delete_applied`, `delete_failed`, `delete_unknown`, `withdrawn`, `manual_remove`).
+  In `waiting` a `failed` publication that Simple did not send, or that was refused, prints `reason=<plain words>`.
   A `waits_person` publication prints `waits for a person`
   with `reason=<plain words>` and, when an open desk stop covers its post, `site=<site id>` using the stop's
   reason; a `failed` publication with an open desk stop prints the same wait line. An approved post held by the
@@ -119,7 +197,8 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   ends with `do=<the step that helps>` (`../live_words`): never a deletion where the channel can edit.
   Week batch alerts append `week=<YYYY-MM-DD> left_out=N total=M`, a `post_missed` row
   `planned=<date and time>`. Posts that were not sent because their channel was switched off have one line per channel,
-  `alert kind=posts_not_sent channel=<n> severity=info count=<n>`, for 7 days after the last of them. An `approval_lost` row gives the reason in words, the same `planned=`, `, the time has passed` once it
+  `alert kind=posts_not_sent channel=<n> severity=info count=<n>`, for 7 days after the last of them. A post that a person put online after that is counted no more. While such a channel is
+  still switched off or disabled, `alert kind=posts_held channel=<n> severity=info count=<n>` counts the posts it holds that are too late by now. An `approval_lost` row gives the reason in words, the same `planned=`, `, the time has passed` once it
   has, and the action that is next for the post (`edit`, `approve` or `schedule`). A `post_failed` row gives the refusal in words,
   `planned=` and the next action (`withdraw`, then change and approve again). While it is open, `show` has the lines
   `not sent, it was planned for <time>: <words>` and `do: <next step>` with the same words. Paging uses
@@ -128,10 +207,11 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
   (`drafting_look_ahead`). Those drafts keep their state until then, so no row shows `stale` and vanishes a moment later.
 - `waiting` and `waiting_all` then say `not_seen_online count=<n> in_review_by_google=<n> action=none` while live posts of a channel that
   Simple can look at have not been seen online yet. It asks nothing of a person; `alerts` has a `not_seen` row when it takes too long.
-- `waiting_all`: one small inline answer. `posting_view_note_waiting` gives each row of `waiting` one of 15 groups, and both
+  After it comes one `seen_by_person` line for each message that a look did not find and a person saw (`../posting_facts`).
+- `waiting_all`: one small inline answer. `posting_view_note_waiting` gives each row of `waiting` one of 20 groups, and both
   answers read that note, so the counts add up to the total of `waiting`: `pictures_missing`, `drafts`, `edited_texts_kept`, `stale`, `held_batches`, `publications_wait`,
-  `unknown`, `manual_packs`, `posts_stopped`, `no_time`, `posts_missed`, `plans_lost`, `posts_failed`, `event_begun`, `no_destination`,
-  `changes_paused`. `desk_runs` and
+  `unknown`, `manual_packs`, `posts_stopped`, `no_time`, `posts_missed`, `plans_lost`, `posts_failed`, `posts_not_sent`, `event_begun`, `no_destination`,
+  `changes_paused`, `channels_disabled`, `held_back` and `quiet_days`; the last three have a line only when something waits there. `desk_runs` and
   `channels_halted` count alerts, not posts.
   Each group gives count, age of the oldest item, and resolving action (`desk_runs` uses
   `clear site_id=<n> reason=<n>`). For an active seeded owner (the posting setup owner rule), a `messages` group
@@ -167,6 +247,7 @@ event that is moved to a later day brings its rows back.
 
 - Inline row cap: `POSTING_VIEW_INLINE_MAX` (16).
 - Inline reply buffer: `POSTING_VIEW_REPLY_MAX` (4,096 bytes).
+- `waiting_all` is written in the buffer of `show` (`POSTING_VIEW_SHOW_MAX`, 24,576 bytes): every group and 16 needs always fit.
 - A blob or an inline answer never ends in a cut row.
 
 ## Long lists
@@ -198,3 +279,7 @@ alone.
 - `mail.waiting_for_posting` fields: `waiting_count` above 1024 or `replies_pending_count` above 256 is ignored and the
   previous summary stays; `oldest_age_s` is 0 when the count is 0, when the oldest time is `INT64_MIN`, or when it is
   later than the answer's time.
+
+## Posts that are online
+
+`posting_view_note_waiting` asks `../posting_sent` first. A post or publication that is finished there is `POSTING_VIEW_GROUP_NONE`; every other one is judged by `posting_view_group_of_post` or `posting_view_group_of_pub`.

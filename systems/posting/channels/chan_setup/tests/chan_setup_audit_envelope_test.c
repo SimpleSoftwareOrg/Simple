@@ -19,14 +19,27 @@ static call_request chan_setup_audit_envelope_base(void) {
     return request;
 }
 
-static void t_chan_setup_audit_envelope_caller_zero_and_four_silent(ctest_t *test) {
-    static const uint8_t callers[] = {0u, 4u};
+static void t_chan_setup_audit_envelope_caller_zero_and_six_silent(ctest_t *test) {
+    static const uint8_t callers[] = {0u, 6u};
     size_t index;
     chan_setup_audit_open(test, &chan_setup_audit_envelope_bench);
     chan_setup_audit_mark(&chan_setup_audit_envelope_before);
     for (index = 0u; index < sizeof callers / sizeof callers[0]; index++) {
         CHECK_EQ_I64(test, chan_setup_audit_ask_caller(&chan_setup_audit_envelope_bench, 0u, callers[index], "{}"),
                      EVTEST_INVALID);
+        chan_setup_audit_expect_silent(test, &chan_setup_audit_envelope_bench,
+                                       &chan_setup_audit_envelope_before);
+    }
+}
+
+static void t_chan_setup_audit_envelope_workers_silent(ctest_t *test) {
+    static const uint8_t callers[] = {4u, 5u};
+    size_t index;
+    chan_setup_audit_open(test, &chan_setup_audit_envelope_bench);
+    chan_setup_audit_mark(&chan_setup_audit_envelope_before);
+    for (index = 0u; index < sizeof callers / sizeof callers[0]; index++) {
+        CHECK_EQ_I64(test, chan_setup_audit_ask_caller(&chan_setup_audit_envelope_bench, 0u, callers[index], "{}"),
+                     EVTEST_OK);
         chan_setup_audit_expect_silent(test, &chan_setup_audit_envelope_bench,
                                        &chan_setup_audit_envelope_before);
     }
@@ -136,7 +149,8 @@ static void t_chan_setup_audit_the_key_list_tool_is_left_to_its_own_module(ctest
 }
 
 CTEST_SUITE("chan_setup_audit_envelope",
-            {"envelope_caller_zero_and_four_silent", t_chan_setup_audit_envelope_caller_zero_and_four_silent},
+            {"envelope_caller_zero_and_six_silent", t_chan_setup_audit_envelope_caller_zero_and_six_silent},
+            {"envelope_workers_silent", t_chan_setup_audit_envelope_workers_silent},
             {"envelope_reserved_ticket_silent", t_chan_setup_audit_envelope_reserved_ticket_silent},
             {"envelope_tool_above_max_silent", t_chan_setup_audit_envelope_tool_above_max_silent},
             {"envelope_args_bytes_above_max_silent", t_chan_setup_audit_envelope_args_bytes_above_max_silent},

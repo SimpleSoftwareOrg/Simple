@@ -1,7 +1,7 @@
 #include <stddef.h>
 #include <stdint.h>
-#include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/posting/shared/posting_zone/posting_zone.h"
 
 enum {
@@ -14,35 +14,11 @@ enum {
 static const int64_t MAX_UTC = ((int64_t)POSTING_ZONE_LAST_DAY + 1) * POSTING_ZONE_SECONDS_PER_DAY - 1;
 
 static uint8_t posting_zone_clamp_u8(int64_t value) {
-    uint64_t safe = value < 0 ? 0u : (value > UINT8_MAX ? (uint64_t)UINT8_MAX : (uint64_t)value);
-    uint8_t out = 0;
-    memcpy(&out, &safe, 1);
-    return out;
+    return value < 0 ? 0 : core_at_most_u8((uint64_t)value, UINT8_MAX);
 }
 
 static uint16_t posting_zone_clamp_u16(int64_t value) {
-    uint64_t safe = value < 0 ? 0u : (value > UINT16_MAX ? (uint64_t)UINT16_MAX : (uint64_t)value);
-    uint16_t out = 0;
-    memcpy(&out, &safe, 2);
-    return out;
-}
-
-static int32_t posting_zone_clamp_i32(int64_t value) {
-    if (value < INT32_MIN) {
-        return INT32_MIN;
-    }
-    if (value > INT32_MAX) {
-        return INT32_MAX;
-    }
-    if (value == INT32_MIN) {
-        return INT32_MIN;
-    }
-    uint64_t mag = (value >= 0 ? (uint64_t)value : (uint64_t)(-value)) & UINT32_MAX;
-    uint32_t low = 0;
-    int32_t res = 0;
-    memcpy(&low, &mag, 4);
-    memcpy(&res, &low, 4);
-    return value >= 0 ? res : -res;
+    return value < 0 ? 0 : core_at_most_u16((uint64_t)value, UINT16_MAX);
 }
 
 static bool posting_zone_offset_ok(int32_t offset_s) {
@@ -94,27 +70,31 @@ static int64_t posting_zone_last_sunday_utc(int32_t year, uint8_t month, uint8_t
     return (int64_t)sunday_day * POSTING_ZONE_SECONDS_PER_DAY + (int64_t)hour_utc * POSTING_ZONE_SECONDS_PER_HOUR;
 }
 
-static bool posting_zone_in_window(int64_t clamped, int64_t start_utc, int64_t end_utc) {
-    if (start_utc < end_utc) {
-        return clamped >= start_utc && clamped < end_utc;
+typedef struct posting_zone_moment {
+    int64_t utc;
+    int32_t year;
+    uint8_t month;
+} posting_zone_moment;
+
+static bool posting_zone_is_past(const posting_zone_moment *moment, uint8_t month, uint8_t hour_utc) {
+    if (moment->month != month) {
+        return moment->month > month;
     }
-    return clamped >= start_utc || clamped < end_utc;
+    return moment->utc >= posting_zone_last_sunday_utc(moment->year, month, hour_utc);
 }
 
 bool posting_zone_is_dst(const posting_zone_setting *zone, int64_t utc) {
-    int64_t clamped = utc < 0 ? 0 : (utc > MAX_UTC ? MAX_UTC : utc);
-    int32_t year = 0;
-    uint8_t month = 0;
+    posting_zone_moment moment = {.utc = utc < 0 ? 0 : (utc > MAX_UTC ? MAX_UTC : utc)};
     uint8_t day = 0;
-    int64_t start_utc;
-    int64_t end_utc;
+    bool has_started;
+    bool has_ended;
     if (!posting_zone_valid(zone) || zone->std_offset_s == zone->dst_offset_s || zone->dst_start_month == 0) {
         return false;
     }
-    posting_zone_civil_from_day(posting_zone_clamp_i32(clamped / POSTING_ZONE_SECONDS_PER_DAY), &year, &month, &day);
-    start_utc = posting_zone_last_sunday_utc(year, zone->dst_start_month, zone->dst_start_hour_utc);
-    end_utc = posting_zone_last_sunday_utc(year, zone->dst_end_month, zone->dst_end_hour_utc);
-    return posting_zone_in_window(clamped, start_utc, end_utc);
+    posting_zone_civil_from_day(core_clamp_i32(moment.utc / POSTING_ZONE_SECONDS_PER_DAY), &moment.year, &moment.month, &day);
+    has_started = posting_zone_is_past(&moment, zone->dst_start_month, zone->dst_start_hour_utc);
+    has_ended = posting_zone_is_past(&moment, zone->dst_end_month, zone->dst_end_hour_utc);
+    return zone->dst_start_month < zone->dst_end_month ? has_started && !has_ended : has_started || !has_ended;
 }
 
 int32_t posting_zone_offset_s(const posting_zone_setting *zone, int64_t utc) {
@@ -132,14 +112,14 @@ static bool posting_zone_fill_date(int64_t local_sec, post_local_date *dest) {
         return false;
     }
     sec_of_day = local_sec - local_day * POSTING_ZONE_SECONDS_PER_DAY;
-    posting_zone_civil_from_day(posting_zone_clamp_i32(local_day), &year, &dest->month, &dest->day);
+    posting_zone_civil_from_day(core_clamp_i32(local_day), &year, &dest->month, &dest->day);
     if (year < POSTING_ZONE_FIRST_YEAR || year > POSTING_ZONE_LAST_YEAR) {
         return false;
     }
     dest->year = posting_zone_clamp_u16(year);
     dest->hour = posting_zone_clamp_u8(sec_of_day / POSTING_ZONE_SECONDS_PER_HOUR);
     dest->minute = posting_zone_clamp_u8((sec_of_day % POSTING_ZONE_SECONDS_PER_HOUR) / POSTING_ZONE_SECONDS_PER_MINUTE);
-    dest->weekday = posting_zone_weekday(posting_zone_clamp_i32(local_day));
+    dest->weekday = posting_zone_weekday(core_clamp_i32(local_day));
     dest->reserved = 0;
     return true;
 }

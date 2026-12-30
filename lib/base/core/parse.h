@@ -12,14 +12,26 @@
  * leaves *out untouched): empty s, any sign ('+' or '-'), whitespace, any other byte (including an
  * embedded NUL), a value above UINT64_MAX (18446744073709551616 and beyond), `out == NULL`.
  * UINT64_MAX itself ("18446744073709551615") is accepted. */
-bool core_parse_u64(core_str_t s, uint64_t *out);
+__attribute__((warn_unused_result)) bool core_parse_u64(core_str_t s, uint64_t *out);
 
 /* Value 0..15 of the hex digit c ('0'-'9', 'a'-'f', 'A'-'F'), or -1 for every other byte value
  * (c is treated as an unsigned byte; 'g', 'G', '/', ':', '@', '`' are all -1). */
-int core_parse_hex_nibble(char c);
+__attribute__((warn_unused_result)) int core_parse_hex_nibble(char c);
 
 /* ASCII lower-casing: 'A'..'Z' map to 'a'..'z'; every other byte (including '@', '[' and bytes
  * >= 0x80) is returned unchanged. */
-char core_ascii_lower(char c);
+__attribute__((warn_unused_result)) char core_ascii_lower(char c);
+
+enum { CORE_ASCII_DELETE = 0x7F };
+
+/* The ASCII bytes that leave a mark, '!' to '~': the space is not one of them. */
+__attribute__((warn_unused_result)) static inline bool core_ascii_visible(unsigned char byte) {
+    return byte > ' ' && byte < CORE_ASCII_DELETE;
+}
+
+/* 0x00 to 0x1F and 0x7F. */
+__attribute__((warn_unused_result)) static inline bool core_ascii_control(unsigned char byte) {
+    return byte < ' ' || byte == CORE_ASCII_DELETE;
+}
 
 #endif

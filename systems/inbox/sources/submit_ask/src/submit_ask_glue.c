@@ -97,12 +97,11 @@ bool submit_ask_emit_submit_seen(ev_out *out, const sources_submit_seen *event) 
     return true;
 }
 
-bool submit_ask_emit_submit_refused(ev_out *out, const sources_submit_refused *event) {
+void submit_ask_emit_submit_refused(ev_out *out, const sources_submit_refused *event) {
     unsigned char *payload = ev_reserve(out, SOURCES_SUBMIT_REFUSED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *submit_ask_emit_submit_answered(ev_out *out, const sources_submit_answered *event,

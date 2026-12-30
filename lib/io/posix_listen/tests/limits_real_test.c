@@ -105,8 +105,53 @@ static void t_four_clients_connect_to_a_backlog_of_four(ctest_t *test) {
     CHECK_EQ_I64(test, plis_close(&listener), PLIS_OK);
 }
 
+static void accept_clients(ctest_t *test, plis_t *listener, uint32_t count) {
+    uint32_t slot = UNTOUCHED;
+    for (uint32_t index = 0; index < count; index++) {
+        CHECK_EQ_I64(test, accept_soon(listener, &slot), PLIS_OK);
+        CHECK_EQ_U64(test, slot, index);
+    }
+}
+
+static void t_twenty_four_clients_are_taken_and_the_next_waits(ctest_t *test) {
+    int clients[25];
+    plis_t listener;
+    uint32_t slot = UNTOUCHED;
+    uint16_t port = listening_with(test, &listener, 24, 64);
+    CHECK_EQ_U64(test, connect_clients(clients, 25, port), 25);
+    accept_clients(test, &listener, 24);
+    slot = UNTOUCHED;
+    CHECK_EQ_I64(test, plis_accept(&listener, &slot), PLIS_AGAIN);
+    CHECK_EQ_U64(test, slot, UNTOUCHED);
+    CHECK_EQ_I64(test, plis_wait(&listener, PATIENCE_MS), PLIS_OK);
+    CHECK_EQ_I64(test, plis_close_conn(&listener, 17), PLIS_OK);
+    CHECK_EQ_I64(test, accept_soon(&listener, &slot), PLIS_OK);
+    CHECK_EQ_U64(test, slot, 17);
+    close_clients(clients, 25);
+    CHECK_EQ_I64(test, plis_close(&listener), PLIS_OK);
+}
+
+static void t_a_client_nobody_reads_does_not_wake_the_wait(ctest_t *test) {
+    int clients[24];
+    plis_t listener;
+    uint8_t byte = 'x';
+    uint32_t others = PLIS_WATCH_LISTENER | (0x00FFFFFFu & ~(1u << 9));
+    uint16_t port = listening_with(test, &listener, 24, 64);
+    CHECK_EQ_U64(test, connect_clients(clients, 24, port), 24);
+    accept_clients(test, &listener, 24);
+    CHECK_EQ_I64(test, write(clients[9], &byte, 1), 1);
+    CHECK_EQ_I64(test, plis_wait_some(&listener, 1u << 9, PATIENCE_MS), PLIS_OK);
+    CHECK_EQ_I64(test, plis_wait_some(&listener, others, 50), PLIS_AGAIN);
+    CHECK_EQ_I64(test, write(clients[10], &byte, 1), 1);
+    CHECK_EQ_I64(test, plis_wait_some(&listener, others, PATIENCE_MS), PLIS_OK);
+    close_clients(clients, 24);
+    CHECK_EQ_I64(test, plis_close(&listener), PLIS_OK);
+}
+
 CTEST_SUITE("posix_listen_limits_real",
             {"eight_clients_are_taken_and_the_ninth_waits_for_a_free_place",
              t_eight_clients_are_taken_and_the_ninth_waits_for_a_free_place},
             {"sixteen_clients_connect_before_the_first_is_taken", t_sixteen_clients_connect_before_the_first_is_taken},
-            {"four_clients_connect_to_a_backlog_of_four", t_four_clients_connect_to_a_backlog_of_four})
+            {"four_clients_connect_to_a_backlog_of_four", t_four_clients_connect_to_a_backlog_of_four},
+            {"twenty_four_clients_are_taken_and_the_next_waits", t_twenty_four_clients_are_taken_and_the_next_waits},
+            {"a_client_nobody_reads_does_not_wake_the_wait", t_a_client_nobody_reads_does_not_wake_the_wait})

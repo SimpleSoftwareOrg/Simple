@@ -17,24 +17,24 @@ static supply_report_item *item_for(supply_report_scratch *scratch, const recipe
     return &scratch->items[place];
 }
 
-static bool add_cost(supply_report_item *item, const recipes_drained_stock *line, const supply_report_cost *cost) {
+static bool add_cost(supply_report_item *item, const recipes_drained_stock *line, const supply_goods_cost *cost) {
     item->flags |= cost->flags;
-    if (!supply_report_add(&item->amount_milli, line->amount_milli)) return false;
-    if (cost->flags != SUPPLY_REPORT_PRICED) return supply_report_add(&item->unpriced_milli, line->amount_milli);
+    if (!supply_goods_add(&item->amount_milli, line->amount_milli)) return false;
+    if (cost->flags != SUPPLY_GOODS_PRICED) return supply_goods_add(&item->unpriced_milli, line->amount_milli);
     item->supplier = cost->supplier;
     item->article = cost->article;
-    return supply_report_add(&item->net_cents, cost->net_cents) && supply_report_add(&item->gross_cents, cost->gross_cents);
+    return supply_goods_add(&item->net_cents, cost->net_cents) && supply_goods_add(&item->gross_cents, cost->gross_cents);
 }
 
 static bool take_line(const supply_report_run *run, const recipes_drained_stock *line, supply_report_night *into) {
     supply_report_item *item = item_for(run->scratch, line);
-    supply_report_cost cost = supply_report_price(run->books->supply, line, into->night);
+    supply_goods_cost cost = supply_goods_price(run->books->supply, line, into->night);
     if (item == NULL || !add_cost(item, line, &cost)) return false;
-    if (cost.flags != SUPPLY_REPORT_PRICED) {
+    if (cost.flags != SUPPLY_GOODS_PRICED) {
         into->unpriced++;
         return true;
     }
-    return supply_report_add(&into->restock_cents, cost.net_cents);
+    return supply_goods_add(&into->restock_cents, cost.net_cents);
 }
 
 bool supply_report_take_night(const supply_report_run *run, int32_t night, supply_report_night *into) {

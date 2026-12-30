@@ -1,0 +1,13 @@
+{
+  "name": "nights",
+  "title": "Nights",
+  "family": "day",
+  "address": "/nights",
+  "says": "The month and every night",
+  "need": ["basic"],
+  "menu": {"place": 2, "icon": "calendarToday"},
+  "blocks": [
+    {"block": "month"},
+    {"block": "earlier_nights"}
+  ]
+}

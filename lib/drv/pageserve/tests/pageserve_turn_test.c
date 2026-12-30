@@ -50,7 +50,7 @@ static void pageserve_the_lines_come_whole_and_in_order(ctest_t *test) {
     client = pageserve_kit_look("/");
     pageserve_kit_turns(1);
     CHECK_EQ_U64(test, pageserve_kit_status(client), 200);
-    CHECK(test, pageserve_kit_says(client, "\r\nContent-Type: application/jsonl\r\n"));
+    CHECK(test, pageserve_kit_says(client, "\r\nContent-Type: text/plain; charset=utf-8\r\n"));
     CHECK(test, pageserve_kit_says(client, "\r\nCache-Control: no-store\r\n"));
     CHECK(test, pageserve_kit_body_is(client, "{\"at\":\"/\"}\n"));
     CHECK(test, client->closed);
@@ -127,6 +127,50 @@ static void pageserve_a_long_step_is_told_once_a_minute(ctest_t *test) {
     CHECK_EQ_STR(test, pageserve_kit_lines(), "I page tonight: a step took 21 ms\nI page tonight: a step took 21 ms\n");
 }
 
+static const char *slow_told(uint32_t before_ms, uint32_t between_ms, uint32_t step_ms) {
+    if (!pageserve_kit_start()) return "not started";
+    pageserve_kit_asked.steps_needed = 2;
+    pageserve_kit_asked.step_ms = step_ms;
+    if (pageserve_kit_look("/") == NULL) return "no look";
+    pageserve_kit_turn_outside(before_ms);
+    pageserve_kit_wait(between_ms);
+    pageserve_kit_turn_outside(between_ms);
+    return pageserve_kit_lines();
+}
+
+static void pageserve_an_answer_after_more_than_100_ms_is_told(ctest_t *test) {
+    CHECK_EQ_STR(test, slow_told(0, 0, 0), "");
+    CHECK_EQ_STR(test, slow_told(40, 40, 10), "");
+    CHECK_EQ_STR(test, slow_told(41, 40, 10), "I slow answer: page tonight 101 ms, outside calls 81 ms, own work 20 ms\n");
+    CHECK_EQ_STR(test, slow_told(300, 0, 0), "I slow answer: page tonight 300 ms, outside calls 300 ms, own work 0 ms\n");
+}
+
+static void pageserve_time_without_an_outside_call_is_not_put_on_one(ctest_t *test) {
+    CHECK(test, pageserve_kit_start());
+    pageserve_kit_asked.steps_needed = 2;
+    CHECK(test, pageserve_kit_look("/") != NULL);
+    pageserve_kit_turns(1);
+    pageserve_kit_wait(250);
+    pageserve_kit_turn_away(250);
+    CHECK_EQ_STR(test, pageserve_kit_lines(), "I slow answer: page tonight 250 ms, outside calls 0 ms, own work 0 ms\n");
+}
+
+static void pageserve_the_next_client_does_not_carry_the_wait_of_the_last(ctest_t *test) {
+    CHECK_EQ_STR(test, slow_told(300, 0, 0), "I slow answer: page tonight 300 ms, outside calls 300 ms, own work 0 ms\n");
+    pageserve_kit_lines_reset();
+    CHECK(test, pageserve_kit_look("/") != NULL);
+    pageserve_kit_turns(2);
+    CHECK_EQ_STR(test, pageserve_kit_lines(), "");
+}
+
+static void pageserve_a_slow_answer_that_failed_is_told_too(ctest_t *test) {
+    CHECK(test, pageserve_kit_start());
+    pageserve_kit_asked.ends = PAGESERVE_FAILED;
+    CHECK(test, pageserve_kit_look("/") != NULL);
+    pageserve_kit_turn_outside(150);
+    CHECK_EQ_STR(test, pageserve_kit_lines(), "I slow answer: page tonight 150 ms, outside calls 150 ms, own work 0 ms\n");
+}
+
 static void pageserve_the_loop_does_not_wait_while_a_page_is_made(ctest_t *test) {
     drv port = pageserve_driver(&pageserve_kit_driver);
     CHECK(test, pageserve_kit_start());
@@ -148,4 +192,8 @@ CTEST_SUITE("pageserve_turn", {"a_turn_makes_one_step", pageserve_a_turn_makes_o
             {"a_failed_step_is_told", pageserve_a_failed_step_is_told},
             {"a_failed_step_sends_nothing_it_wrote", pageserve_a_failed_step_sends_nothing_it_wrote},
             {"a_long_step_is_told_once_a_minute", pageserve_a_long_step_is_told_once_a_minute},
+            {"an_answer_after_more_than_100_ms_is_told", pageserve_an_answer_after_more_than_100_ms_is_told},
+            {"time_without_an_outside_call_is_not_put_on_one", pageserve_time_without_an_outside_call_is_not_put_on_one},
+            {"the_next_client_does_not_carry_the_wait_of_the_last", pageserve_the_next_client_does_not_carry_the_wait_of_the_last},
+            {"a_slow_answer_that_failed_is_told_too", pageserve_a_slow_answer_that_failed_is_told_too},
             {"the_loop_does_not_wait_while_a_page_is_made", pageserve_the_loop_does_not_wait_while_a_page_is_made})

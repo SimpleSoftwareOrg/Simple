@@ -130,7 +130,7 @@ static size_t kit_line_count(const char *items) {
 
 bool pageread_kit_say_page(uint32_t number, const char *url, const char *items) {
     core_buf_t page;
-    (void)core_buf_init(&page, kit_page, sizeof kit_page);
+    CORE_BUF_START(&page, kit_page);
     core_buf_put_str(&page, core_str_from_cstr("{\"page\":2,\"ask\":"));
     core_buf_put_u64(&page, number);
     core_buf_put_str(&page, core_str_from_cstr(",\"url\":\""));
@@ -151,7 +151,7 @@ const char *pageread_kit_item(const char *role, const char *name, const char *bo
     const char *parts[] = {"{\"role\":\"", role, "\",\"name\":\"", name, "\",\"box\":[", box, "]", more, "}\n"};
     core_buf_t item;
     next = (next + 1u) % KIT_TEXTS;
-    (void)core_buf_init(&item, items[next], KIT_TEXT_BYTES);
+    core_buf_start(&item, items[next], KIT_TEXT_BYTES);
     for (size_t index = 0u; index < sizeof parts / sizeof parts[0]; index++) {
         core_buf_put_str(&item, core_str_from_cstr(parts[index]));
     }
@@ -164,7 +164,7 @@ const char *pageread_kit_page(const char *one, const char *two, const char *thre
     const char *parts[] = {one, two, three};
     core_buf_t page;
     next = (next + 1u) % KIT_TEXTS;
-    (void)core_buf_init(&page, pages[next], KIT_TEXT_BYTES);
+    core_buf_start(&page, pages[next], KIT_TEXT_BYTES);
     for (size_t index = 0u; index < sizeof parts / sizeof parts[0] && parts[index] != NULL; index++) {
         core_buf_put_str(&page, core_str_from_cstr(parts[index]));
     }

@@ -16,9 +16,10 @@ enum { MCPWRAP_PHASE_IDLE = 0, MCPWRAP_PHASE_ROUTE = 1, MCPWRAP_PHASE_ANSWER = 2
 
 enum { MCPWRAP_STATUS_BAD_REQUEST = 400, MCPWRAP_STATUS_INTERNAL = 500, MCPWRAP_INVALID_REQUEST = -32600 };
 
-bool mcpwrap_buffer_fresh(const core_buf_t *buffer);
-bool mcpwrap_view_sound(const mcpwrap_server *server);
+__attribute__((warn_unused_result)) bool mcpwrap_buffer_fresh(const core_buf_t *buffer);
+__attribute__((warn_unused_result)) bool mcpwrap_view_sound(const mcpwrap_server *server);
 void mcpwrap_start(mcpwrap_server *server, uint8_t phase, mcpwrap_out *out);
-bool mcpwrap_refuse(mcpwrap_out *out);
+void mcpwrap_mark_failed(mcpwrap_out *out);
+__attribute__((warn_unused_result)) bool mcpwrap_refuse(mcpwrap_out *out);
 
 #endif

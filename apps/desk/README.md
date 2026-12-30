@@ -106,6 +106,10 @@ driver failure, monitor reconnect, and after console unlock (zero input is sent 
 monitor refuses is tried 3 times for each new request; while a key is still held nothing else is typed, the request
 is refused (`DESK_APP_ERR_STUCK_KEY`), and the run stops for a person.
 
+At every start the desk first moves the pointer to the lower right corner and lets go of all keys and mouse buttons
+(`guestmon.release`), before any other input and only once the console is free. A mouse button held at a stop also comes
+up in that corner, never on its target. Details: `apps/desk/app/README.md`.
+
 A stop between the `u` and the closing key of a Ctrl+Shift+U number leaves the number open in the guest, and it takes
 the next letters. The desk then releases every key, sends one Escape and releases it, only if nothing else is
 possible to have closed or changed the number: the console was not locked or held since, the monitor did not go down,

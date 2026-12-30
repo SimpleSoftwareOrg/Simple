@@ -35,21 +35,21 @@ typedef struct call_bench_scene {
 
 extern const ev_catalog call_bench_foreign;
 
-const ev_module *call_bench_module(uint16_t number);
-bool call_bench_open(uint16_t number, uint16_t system, uint16_t scope);
-bool call_bench_open_stepping(uint16_t number, uint16_t system, uint16_t scope);
-evtest_kit *call_bench_kit(void);
-uint16_t call_bench_request_kind(uint16_t number);
-uint16_t call_bench_asked_kind(uint16_t scope);
-uint16_t call_bench_reply_kind(uint16_t scope);
-call_request call_bench_envelope(uint16_t system, uint16_t slot, uint64_t starts);
-evtest_event call_bench_event(const call_request *request, const void *tail, uint32_t tail_bytes);
-evtest_rc call_bench_send(const call_request *request, const void *tail, uint32_t tail_bytes);
-evtest_rc call_bench_send_stored(const call_request *request, const void *tail, uint32_t tail_bytes);
-bool call_bench_is_asked(const call_request *request, const void *tail, uint32_t tail_bytes);
-bool call_bench_silent(void);
-evtest_rc call_bench_fold_started(uint64_t starts);
-uint64_t call_bench_starts(void);
+__attribute__((warn_unused_result)) const ev_module *call_bench_module(uint16_t number);
+__attribute__((warn_unused_result)) bool call_bench_open(uint16_t number, uint16_t system, uint16_t scope);
+__attribute__((warn_unused_result)) bool call_bench_open_stepping(uint16_t number, uint16_t system, uint16_t scope);
+__attribute__((warn_unused_result)) evtest_kit *call_bench_kit(void);
+__attribute__((warn_unused_result)) uint16_t call_bench_request_kind(uint16_t number);
+__attribute__((warn_unused_result)) uint16_t call_bench_asked_kind(uint16_t scope);
+__attribute__((warn_unused_result)) uint16_t call_bench_reply_kind(uint16_t scope);
+__attribute__((warn_unused_result)) call_request call_bench_envelope(uint16_t system, uint16_t slot, uint64_t starts);
+__attribute__((warn_unused_result)) evtest_event call_bench_event(const call_request *request, const void *tail, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) evtest_rc call_bench_send(const call_request *request, const void *tail, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) evtest_rc call_bench_send_stored(const call_request *request, const void *tail, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool call_bench_is_asked(const call_request *request, const void *tail, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool call_bench_silent(void);
+__attribute__((warn_unused_result)) evtest_rc call_bench_fold_started(uint64_t starts);
+__attribute__((warn_unused_result)) uint64_t call_bench_starts(void);
 void call_bench_run_direct(const call_bench_scene *scene, uint16_t number, const call_request *request,
                            call_bench_book *book);
 void call_bench_fill(unsigned char *bytes, uint32_t length, unsigned char seed);

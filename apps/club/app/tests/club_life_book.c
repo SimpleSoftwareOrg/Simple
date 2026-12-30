@@ -12,7 +12,8 @@ enum {
     LIFE_MISSED_LIMIT_S = 3600,
     LIFE_STOP_AFTER = 5,
     LIFE_PUB_DIGITS = 32,
-    LIFE_SUBJECT_BYTES = 48
+    LIFE_SUBJECT_BYTES = 48,
+    LIFE_WEEK_BYTES = 80
 };
 
 typedef struct life_planned {
@@ -120,6 +121,17 @@ bool club_life_book_plan_again(uint32_t number, int64_t due_utc) {
     return true;
 }
 
+static uint32_t life_alerts_with(const char *words) {
+    uint32_t rows = 0;
+    return club_life_list_count("alerts", words, &rows) ? rows : 0u;
+}
+
+static bool life_alerts_name(const char *post) {
+    char week[LIFE_WEEK_BYTES] = "";
+    (void)snprintf(week, sizeof week, "kind=week_changed subject=%.32s", post);
+    return life_alerts_with(post) > 2u * life_alerts_with(week);
+}
+
 static bool life_alerted(const char *post) {
     static const char before_post[] = " post=";
     char subject[LIFE_SUBJECT_BYTES] = "";
@@ -129,8 +141,7 @@ static bool life_alerted(const char *post) {
     if (strncmp(row, before_post, sizeof before_post - 1u) == 0) {
         (void)snprintf(subject, sizeof subject, "subject=%.32s", row - LIFE_PUB_DIGITS);
     }
-    if (club_life_told("\"action\":\"alerts\"", post)) return true;
-    return (subject[0] != '\0' && strstr(club_life_reply(), subject) != NULL) || club_life_stopped();
+    return life_alerts_name(post) || (subject[0] != '\0' && life_alerts_with(subject) > 0u) || club_life_stopped();
 }
 
 void club_life_book_hold(void) {

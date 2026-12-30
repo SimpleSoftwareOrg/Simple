@@ -60,7 +60,7 @@ and 5 carry the check; framing and unsynced refusals do not), gets one line on t
 | word | `caller_verdict_word(check.verdict)`: today's words, `unknown` above 15 |
 | kid | the `kid` part when it is 1 to 128 bytes, inside the tail and a valid key id (`keyset_kid_ok`); else `-` |
 | exp_in | `check.exp_utc` minus the step's time in whole seconds, when `times` has bit 1, `exp_utc` lies within half the `int64_t` range and the step's time is known; else `-` |
-| identity | verdict not `ok`: `email=no`; identity 2 or 3: `email=no service=yes`; identity 1: `email=yes`; else `email=no` |
+| identity | verdict not `ok`: `email=no`; identity 2 or 3: `email=no service=yes`; identity 4: `email=no service=desk`; identity 5: `email=no service=inbox`; identity 1: `email=yes`; else `email=no` |
 | count | the lines suppressed since the last line written, then set back to 0 |
 
 No token, email or claim is ever printed: the email and claim parts are not read.

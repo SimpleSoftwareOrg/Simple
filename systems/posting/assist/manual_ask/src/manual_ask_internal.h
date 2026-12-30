@@ -66,15 +66,14 @@ typedef struct manual_ask_posted_json {
     uint8_t reserved[7];
 } manual_ask_posted_json;
 
-bool manual_ask_all_zero(const void *bytes, size_t len);
-bool manual_ask_parse_hex(core_str_t text, uint8_t *out, size_t out_bytes);
-void manual_ask_format_hex(const uint8_t *bytes, size_t len, char *out);
-bool manual_ask_narrow_u8(uint64_t value, uint8_t *out);
-bool manual_ask_narrow_u16(size_t value, uint16_t *out);
-bool manual_ask_narrow_u32(size_t value, uint32_t *out);
-int64_t manual_ask_now_utc(const ev_head *head);
-manual_ask_site manual_ask_limits_of(const manual_ask_state *state, uint8_t channel);
-core_str_t manual_ask_site_name(const manual_ask_state *state, uint8_t channel);
+__attribute__((warn_unused_result)) bool manual_ask_all_zero(const void *bytes, size_t len);
+__attribute__((warn_unused_result)) bool manual_ask_parse_hex(core_str_t text, uint8_t *out, size_t out_bytes);
+__attribute__((warn_unused_result)) bool manual_ask_narrow_u8(uint64_t value, uint8_t *out);
+__attribute__((warn_unused_result)) bool manual_ask_narrow_u16(size_t value, uint16_t *out);
+__attribute__((warn_unused_result)) bool manual_ask_narrow_u32(size_t value, uint32_t *out);
+__attribute__((warn_unused_result)) int64_t manual_ask_now_utc(const ev_head *head);
+__attribute__((warn_unused_result)) manual_ask_site manual_ask_limits_of(const manual_ask_state *state, uint8_t channel);
+__attribute__((warn_unused_result)) core_str_t manual_ask_site_name(const manual_ask_state *state, uint8_t channel);
 
 void manual_ask_reply_text(const manual_ask_run *run, core_str_t text, uint8_t is_error,
                            const manual_ask_audit_spec *audit);
@@ -83,8 +82,8 @@ void manual_ask_reply_post(const manual_ask_run *run, core_str_t head, core_str_
 void manual_ask_refuse(const manual_ask_run *run, const uint8_t *pub_id, const char *word,
                        const manual_ask_audit_spec *audit);
 void manual_ask_reply_broken(const call_request *call, ev_out *out, uint8_t action);
-bool manual_ask_emit_text_blob(const manual_ask_run *run, const unsigned char *bytes, uint32_t len,
-                               uint8_t out_hash[IO_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool manual_ask_emit_text_blob(const manual_ask_run *run, const unsigned char *bytes, uint32_t len,
+                                                                   uint8_t out_hash[IO_HASH_BYTES]);
 
 typedef struct manual_ask_list_json {
     const manual_summary_page *page;
@@ -97,10 +96,10 @@ typedef struct manual_ask_skip_json {
     uint8_t reserved[7];
 } manual_ask_skip_json;
 
-bool manual_ask_build_list_json(char *buf, size_t cap, const manual_ask_list_json *spec, core_str_t *out);
-bool manual_ask_build_pack_json(char *buf, size_t cap, const manual_ask_pack_json *spec, core_str_t *out);
-bool manual_ask_build_posted_json(char *buf, size_t cap, const manual_ask_posted_json *spec, core_str_t *out);
-bool manual_ask_build_skip_json(char *buf, size_t cap, const manual_ask_skip_json *spec, core_str_t *out);
+__attribute__((warn_unused_result)) bool manual_ask_build_list_json(char *buf, size_t cap, const manual_ask_list_json *spec, core_str_t *out);
+__attribute__((warn_unused_result)) bool manual_ask_build_pack_json(char *buf, size_t cap, const manual_ask_pack_json *spec, core_str_t *out);
+__attribute__((warn_unused_result)) bool manual_ask_build_posted_json(char *buf, size_t cap, const manual_ask_posted_json *spec, core_str_t *out);
+__attribute__((warn_unused_result)) bool manual_ask_build_skip_json(char *buf, size_t cap, const manual_ask_skip_json *spec, core_str_t *out);
 
 void manual_ask_do_list(const manual_ask_run *run);
 void manual_ask_do_pack(const manual_ask_run *run);
@@ -121,17 +120,17 @@ void manual_ask_state_on_chan_desc(void *raw_state, const ev_head *head,
                                    const editorial_channel_desc *event, ev_bytes tail);
 void manual_ask_state_on_audited(void *raw_state, const ev_head *head, const assist_manual_audited *event);
 
-const manual_ask_state *manual_ask_read_state(const ev_view *view);
-const manual_state *manual_ask_read_manual(const ev_view *view);
-const desk_setup_state *manual_ask_read_owners(const ev_view *view);
-const posting_content_state *manual_ask_read_content(const ev_view *view);
+__attribute__((warn_unused_result)) const manual_ask_state *manual_ask_read_state(const ev_view *view);
+__attribute__((warn_unused_result)) const manual_state *manual_ask_read_manual(const ev_view *view);
+__attribute__((warn_unused_result)) const desk_setup_state *manual_ask_read_owners(const ev_view *view);
+__attribute__((warn_unused_result)) const posting_content_state *manual_ask_read_content(const ev_view *view);
 
-unsigned char *manual_ask_emit_link_recorded(ev_out *out, const assist_manual_link_recorded *event,
-                                             uint32_t tail_bytes);
-bool manual_ask_emit_closed(ev_out *out, const assist_manual_closed *event);
-unsigned char *manual_ask_emit_blob_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes);
-bool manual_ask_emit_blob_close(ev_out *out, const io_blob_close *event);
-bool manual_ask_emit_audited(ev_out *out, const assist_manual_audited *event);
-unsigned char *manual_ask_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *manual_ask_emit_link_recorded(ev_out *out, const assist_manual_link_recorded *event,
+                                                                                 uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool manual_ask_emit_closed(ev_out *out, const assist_manual_closed *event);
+__attribute__((warn_unused_result)) unsigned char *manual_ask_emit_blob_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool manual_ask_emit_blob_close(ev_out *out, const io_blob_close *event);
+void manual_ask_emit_audited(ev_out *out, const assist_manual_audited *event);
+__attribute__((warn_unused_result)) unsigned char *manual_ask_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
 #endif

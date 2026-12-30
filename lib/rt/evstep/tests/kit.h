@@ -53,21 +53,21 @@ typedef struct kit_walk {
 
 extern const int64_t kit_time;
 
-lab_kit *evstep_kit_open(const ev_application *application, evwire_mode mode);
+__attribute__((warn_unused_result)) lab_kit *evstep_kit_open(const ev_application *application, evwire_mode mode);
 void evstep_kit_reset(lab_kit *kit);
 void kit_go(lab_kit *kit, const probe_go *order, const unsigned char *tail);
 void kit_started(lab_kit *kit, uint64_t starts);
 void kit_routed(lab_kit *kit, uint64_t value, uint64_t origin_seq);
-evstep_rc kit_run(lab_kit *kit);
-evstep_rc kit_act(lab_kit *kit, uint16_t act, uint16_t arg);
-bool kit_guards_hold(const lab_kit *kit);
-bool kit_plan_holds(const lab_kit *kit);
+__attribute__((warn_unused_result)) evstep_rc kit_run(lab_kit *kit);
+__attribute__((warn_unused_result)) evstep_rc kit_act(lab_kit *kit, uint16_t act, uint16_t arg);
+__attribute__((warn_unused_result)) bool kit_guards_hold(const lab_kit *kit);
+__attribute__((warn_unused_result)) bool kit_plan_holds(const lab_kit *kit);
 void kit_restore_plan(lab_kit *kit);
-bool kit_zero_from(const lab_kit *kit, uint32_t offset);
-bool kit_walk_area(const lab_kit *kit, kit_walk *walk);
-uint32_t kit_input_record(const lab_kit *kit, unsigned char *place, uint32_t cap);
-bool kit_refused_cleanly(const lab_kit *kit);
-bool kit_refusal(const lab_kit *kit, ev_head *head, ev_step_refused *refusal);
-bool kit_second_at(const kit_walk *walk, uint32_t index, probe_second *second);
+__attribute__((warn_unused_result)) bool kit_zero_from(const lab_kit *kit, uint32_t offset);
+__attribute__((warn_unused_result)) bool kit_walk_area(const lab_kit *kit, kit_walk *walk);
+__attribute__((warn_unused_result)) uint32_t kit_input_record(const lab_kit *kit, unsigned char *place, uint32_t cap);
+__attribute__((warn_unused_result)) bool kit_refused_cleanly(const lab_kit *kit);
+__attribute__((warn_unused_result)) bool kit_refusal(const lab_kit *kit, ev_head *head, ev_step_refused *refusal);
+__attribute__((warn_unused_result)) bool kit_second_at(const kit_walk *walk, uint32_t index, probe_second *second);
 
 #endif

@@ -45,21 +45,21 @@ typedef struct reply_verdict {
     uint8_t reserved[6];
 } reply_verdict;
 
-bool reply_work_open(reply_work *work, const ev_view *view, ev_out *out);
-bool reply_send_answer(reply_work *work, core_str_t answer);
-bool reply_send_bare(reply_work *work, uint16_t status);
-bool reply_send_reply(reply_work *work, const mcpwrap_reply *reply);
+__attribute__((warn_unused_result)) bool reply_work_open(reply_work *work, const ev_view *view, ev_out *out);
+__attribute__((warn_unused_result)) bool reply_send_answer(reply_work *work, core_str_t answer);
+__attribute__((warn_unused_result)) bool reply_send_bare(reply_work *work, uint16_t status);
+__attribute__((warn_unused_result)) bool reply_send_reply(reply_work *work, const mcpwrap_reply *reply);
 
-uint32_t reply_call_of(const reply_calls *calls, uint64_t conn);
-bool reply_call_sent(const reply_call *call);
-bool reply_call_due(const reply_call *call, const clock_tick *tick);
-bool reply_call_parts(const reply_call *call, reply_stored *stored);
-bool reply_headers_damaged(uint8_t headers, uint32_t version_bytes, uint32_t method_bytes, uint32_t name_bytes);
-mcp_in_t reply_request_of(uint8_t headers, const reply_stored *stored);
+__attribute__((warn_unused_result)) uint32_t reply_call_of(const reply_calls *calls, uint64_t conn);
+__attribute__((warn_unused_result)) bool reply_call_sent(const reply_call *call);
+__attribute__((warn_unused_result)) bool reply_call_due(const reply_call *call, const clock_tick *tick);
+__attribute__((warn_unused_result)) bool reply_call_parts(const reply_call *call, reply_stored *stored);
+__attribute__((warn_unused_result)) bool reply_headers_damaged(uint8_t headers, uint32_t version_bytes, uint32_t method_bytes, uint32_t name_bytes);
+__attribute__((warn_unused_result)) mcp_in_t reply_request_of(uint8_t headers, const reply_stored *stored);
 
-uint32_t reply_mend(char *text, size_t bytes);
-bool reply_note_mended(const reply_work *work, const mcpserve_pending *pending, uint32_t replaced);
+__attribute__((warn_unused_result)) uint32_t reply_mend(char *text, size_t bytes);
+__attribute__((warn_unused_result)) bool reply_note_mended(const reply_work *work, const mcpserve_pending *pending, uint32_t replaced);
 
-bool reply_answer_call(reply_work *work, const reply_call *call, const reply_verdict *verdict);
+__attribute__((warn_unused_result)) bool reply_answer_call(reply_work *work, const reply_call *call, const reply_verdict *verdict);
 
 #endif

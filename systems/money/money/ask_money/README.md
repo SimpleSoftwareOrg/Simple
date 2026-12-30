@@ -1,25 +1,39 @@
 # money.ask_money
 
-The argument module of Money's three money tools (`plan/wave5/port.md` 4.1, 4.5 and the T643d row of 11.4;
+The argument module of Money's four money tools (`plan/wave5/port.md` 4.1, 4.5 and the T643d row of 11.4;
 `plan/wave5/host.md` 5.1 its shape; `plan/wave5/arguments.md` "money" its order and texts). It reads the raw arguments
 of a `call.asked` with `lib/view/args`, `argday`, `argnum` and `argtext` in the order and with the texts of the old
 `moneytool` (`systems/club/money/moneytool`), looks up what the old tool looked up before it answered (the event of an
-`event_id` in Money's copy of the calendar), and turns the call into the typed request `money.forecast_put` or the
-closing `money.answered_money`. It replaces the argument half of `moneytool`; the replies are `view_money`'s (T643f).
+`event_id` in Money's copy of the calendar), and turns the call into the typed request `money.forecast_put` or
+`money.sales_put_night_income`, or the closing `money.answered_money`. It replaces the argument half of `moneytool`; the replies are `view_money`'s (T643f).
+
+`ask_money_sheet.h` is the one door for a page: `ask_money_sheet_set_cost` says what `set_cost` would do with these arguments, in the words of the
+tool, and which `seen` belongs to it. It writes nothing.
 
 | Part | Content |
 |---|---|
 | module name | `money.ask_money`; descriptor `ask_money_module` (`src/ask_money_glue.c`) |
 | handles | `call.asked` (`MONEY_CALL_ASKED`, with its tail: the arguments object) |
-| emits | `money.forecast_put` or `money.answered_money`, exactly one record per call that is not dropped or left to `ask_cash` |
-| reads | `money.venue` (`money_venue_venue`: `money_venue_event_of`, `money_venue_event_night`) |
+| emits | `money.forecast_put`, `money.sales_put_night_income` or `money.answered_money`, exactly one record per call that is not dropped or left to `ask_cash` |
+| reads | `money.venue` (`money_venue_venue`: `money_venue_event_of`, `money_venue_event_night`, `money_venue_person_owner`) |
 | state | none; scratch `ask_money_scratch` (arena 262,144 and text 4,096 bytes, 266,240) |
-| tool index | `call.ticket.tool` is the row of `money_table`: 0 `get_night_income`, 1 `list_income`, 2 `set_night_forecast` (`MONEY_TOOL_*`) |
+| tool index | `call.ticket.tool` is the row of `money_table`: 0 `get_night_income`, 1 `list_income`, 2 `set_night_forecast`, 11 `set_night_income` (`MONEY_TOOL_*`) |
 
 The module is pure: no writable data, no I/O, no call into another module, no allocation, no recursion. It does not
 read `money.sales_shared` (the row lists T642a): no argument check of the old tool read the sales slice, and a read
 would digest 3,801,120 bytes in every step for nothing (AW4). The old bind refused to start without the sales slice;
 the selectors a module reads are the plan's to give, so that check has no counterpart.
+
+## Money tools check for owners
+
+`set_night_forecast` and `set_night_income` are for a caller of class person whose person is an owner
+(`money_venue_person_owner`). Everybody else, the service reader and a logged call too, gets
+`money.answered_money {BAD_ARGUMENTS}` with the text `Refused: only an owner signed in as a person can change this.`,
+before any argument is read. The eight tools of the costs, `list_costs` too, are refused the same way with the text
+`Refused: only owners signed in as a person can see or change costs; nothing was changed.`. `get_night_income` and
+`list_income` have no such check. The tables in `src/ask_money_on.c` name the check of each tool; a tool that names
+none is for owners only. The row of `set_forecast` that pages ask (`front_needs`) says less
+than this; the tool itself is the stricter of the two.
 
 ## Order of checks
 
@@ -27,8 +41,9 @@ the selectors a module reads are the plan's to give, so that check has no counte
    caller outside 1..3, a non-zero reserved byte, a system outside 1..16, a slot outside 1..5, `args_bytes` above
    65,472) is dropped without an answer (rulings AQ1, AF2, as `people.ask` and `calendar.ask`).
 2. Tools 3 to 10 are the cash tools of the same `call.asked` kind: this module emits nothing for them and leaves them to
-   `ask_cash` (T643e). A tool of 11 or more is answered here (below), so `ask_cash` must leave those.
-3. No `money.venue` selector, no scratch or a smaller one, a tool of 11 or more, a tail not as long as `args_bytes`, or
+   `ask_cash` (T643e). Tool 11, `set_night_income`, came after the cash tools; it and a tool of 12 or more are answered here
+   (below), so `ask_cash` must leave those (`MONEY_CASH_TOOLS_END`).
+3. No `money.venue` selector, no scratch or a smaller one, a tool of 12 or more, a tail not as long as `args_bytes`, or
    arguments that are not a JSON object (not JSON, a duplicate key, invalid UTF-8, another JSON type):
    `money.answered_money {BROKEN}` with the old internal-failure text `the money data is not available.` as its tail.
    `arguments: give a JSON object.` is not answered any more (host 4.9: Front sends only objects).
@@ -43,6 +58,7 @@ the selectors a module reads are the plan's to give, so that check has no counte
 | `get_night_income` | keys `date`, `event_id`; exactly one of them is present (a `null` member is present): `give either date or event_id.`; then `date` (`argday_day_2000`, 2000-01-01 to 2099-12-31): `date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.`, or `event_id` (`argtext_uuid`: 36 bytes, dashes at 8, 13, 18, 23, hex in either case): `event_id: not a UUID.` for a wrong type too; then the lookup: no used entry of that id, or one without a core (brand 0, a draft): `event_id: no event with this id in the calendar.`; the night of the event's start (`money_venue_event_night`, noon to noon local time) outside 10,957..47,481: `event_id: the event's night is not between 2000-01-01 and 2099-12-31.` |
 | `list_income` | keys `from_date`, `to_date`, `offset`; `from_date` then `to_date`: `<name>: required.`, else the night text with `<name>`; `to_date: must not be before from_date.`; `from_date, to_date: the range holds <n> nights; at most 62.` (63 nights or more, `<n>` the count); `offset` (`args_i64` 0..62: an integer literal, `-0` reads as 0): `offset: give a whole number from 0 to 62.` |
 | `set_night_forecast` | keys `date`, `expected`, `low`, `high`, `bar`, `door`; `date` (required, the night text); `expected` (required); then `low`, `high`, `bar`, `door`, each `argnum_euro_7` (a JSON number of 1 to 7 unit digits and at most two decimals, no sign, no exponent, at most 1000000 euro): `<name>: give euro as a number from 0 to 1000000 with at most two decimals.`; then `low: must not be above expected.` (low given), `high: must not be below expected.` (high given), `bar, door: together must not be above expected.` (absent parts count 0) |
+| `set_night_income` | keys `date`, `bar`, `door`, `visitors`; `date` (required, the night text); `bar`, then `door` (both required, the euro text: 0 is written out, so no half of a night is stored by oversight); `visitors` (`args_i64` 1..100000): `visitors: give a whole number from 1 to 100000.` Whether the night is over or has receipts is `sales`' to say |
 
 ## Outputs
 
@@ -53,6 +69,7 @@ Every record starts with the `call.asked` fixed part copied whole; reserved byte
 | `get_night_income` | `money.answered_money {READ}` | `night`, whichever argument gave it | none |
 | `list_income` | `money.answered_money {READ}` | `first_night`, `last_night` (at most 62 nights), `offset` 0..62 | none |
 | `set_night_forecast` | `money.forecast_put` | `night`, `expected_cents`; `has` bit 1 low, 2 high, 4 bar, 8 door for each part given (the bits `forecast` reads as `FORECAST_PART_*`), its cents in its field; absent parts 0 | none |
+| `set_night_income` | `money.sales_put_night_income` | `night`, `bar_cents`, `door_cents`, `visitors` (0 when not given) | none |
 | any, refused | `money.answered_money {BAD_ARGUMENTS}` | nothing else | the argument text, no newline |
 | any, broken | `money.answered_money {BROKEN}` | nothing else | `the money data is not available.` |
 
@@ -83,11 +100,12 @@ in `a_from_date_outside_the_nights_is_named`, 653 (`to_date: ...`) in `a_to_date
 |---|---|
 | `ask_money.h` | `ask_money_scratch`, the `has` bits, the limits and the descriptor |
 | `src/ask_money_on.c` | the handler: envelope, the cash tools, selector, scratch, tool and tail checks, the reader, the answers |
-| `src/ask_money_get.c`, `_list.c`, `_set.c` | the three tools |
+| `src/ask_money_get.c`, `_list.c`, `_set.c`, `_income.c` | the four tools |
 | `src/ask_money_glue.h`, `src/ask_money_glue.c` | the glue of `runtime.md` 5.2 |
 | `tests/ask_money_bench.c`, `_seed.c`, `.h` | the bench: the money catalog with this module and `forecast`, Money's foreign catalog and the real `money.venue` as the shared instance on the kit (calendar facts folded to seed); a direct harness for what the kit cannot deliver |
 | `tests/ask_money_args_test.c` | every case of the old `moneytool_args_test.c` with its text |
 | `tests/ask_money_set_test.c` | the argument cases of the old `moneytool_set_test.c`, the put's fields, the order of parts and checks |
+| `tests/ask_money_income_test.c` | `set_night_income`: the request, the required values and their order, each bad value |
 | `tests/ask_money_read_test.c` | the `READ` fields of the old get and list cases, the night of an event, the edges of the nights, texts 115, 184, 653 |
 | `tests/ask_money_call_test.c` | broken and dropped calls, the cash tools, the call prefix, one record per call, the descriptor |
 | `tests/ask_money_chain_test.c` | a step through this module and the real `forecast`: the stored forecast, `UNCHANGED` on a repeat, a refused call ends at the ask |

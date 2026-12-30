@@ -4,7 +4,10 @@
 #include <string.h>
 
 enum {
-    KEYS_KIT_TEXT_BYTES = 4096,
+    KEYS_KIT_TEXT_BYTES = 16384,
+    KIT_YES_BYTES = 256,
+    KIT_CODE_CHARS = 16,
+    KEYS_KIT_ROWS_BYTES = 16384,
     KEYS_KIT_BLOBS = 201326592,
     KEYS_KIT_BLOB_ROOM = 16777216,
     KEYS_KIT_CHUNK_BYTES = 65536,
@@ -35,6 +38,8 @@ static const char no_rows[] = "{\"result\":[{\"results\":[],\"success\":true,\"m
                               "\"errors\":[],\"messages\":[],\"success\":true}";
 static const char post_taken[] = "{\"ok\":true,\"result\":{\"message_id\":42,\"chat\":{\"id\":-1009998887776,\"type\":\"channel\"}}}";
 
+static const char message_deleted[] = "{\"ok\":true,\"result\":true}";
+
 static const char key_refused[] = "{\"ok\":false,\"error_code\":401,\"description\":\"Unauthorized\"}";
 
 static const char kit_channel_words[] =
@@ -42,8 +47,9 @@ static const char kit_channel_words[] =
     "\"enabled\":true,\"text_max_chars\":2200,\"image_rule\":1,\"langs\":[\"en\"],\"name\":\"tg_main\"";
 
 static char kit_text[KEYS_KIT_TEXT_BYTES];
+static char kit_yes[KIT_YES_BYTES];
 static uint32_t kit_text_len;
-static char kit_rows[KEYS_KIT_TEXT_BYTES];
+static char kit_rows[KEYS_KIT_ROWS_BYTES];
 static char kit_chunk[KEYS_KIT_CHUNK_BYTES];
 static _Alignas(16) unsigned char kit_blobs[KEYS_KIT_BLOBS];
 
@@ -57,6 +63,10 @@ static https_outcome kit_answer(const https_exchange *call, https_reply *reply, 
 }
 
 static void kit_event_day(core_buf_t *rows, uint32_t event) {
+    if (keys_kit_sent.days != NULL) {
+        core_buf_put_str(rows, core_str_from_cstr(keys_kit_sent.days[event - 1u]));
+        return;
+    }
     core_buf_put_str(rows, core_str_from_cstr("2027-01-"));
     core_buf_put_u64(rows, KEYS_KIT_FIRST_NIGHT + (keys_kit_sent.nights == NULL ? 1u : event - 1u));
 }
@@ -100,22 +110,62 @@ static bool kit_has(core_str_t text, const char *part) {
     return core_str_find(text, core_str_from_cstr(part)) != CORE_NPOS;
 }
 
-static https_outcome kit_serve(void *context, const https_exchange *call, https_reply *reply) {
+static https_outcome kit_till(const keys_kit_net *net, const https_exchange *call, https_reply *reply) {
+    core_str_t said = net->till == NULL ? (core_str_t){NULL, 0} : net->till(call->wire->path);
+    if (net->till_form != NULL) said = net->till_form(call->wire->path, call->wire->body);
+    return said.len == 0 ? HTTPS_UNREACHABLE : kit_answer(call, reply, said);
+}
+
+static https_outcome kit_turn_away(keys_kit_net *net, const https_exchange *call, https_reply *reply) {
+    const bool wrong_key = net->refused != NULL && kit_has(call->wire->path, net->refused);
+    net->turned_away++;
+    (void)kit_answer(call, reply, core_str_from_cstr(wrong_key || net->lost ? key_refused : net->wrong));
+    reply->status = wrong_key ? 401u : net->wrong != NULL && strstr(net->wrong, ":429,") != NULL ? 429u : 400u;
+    return net->lost && !wrong_key ? HTTPS_TIMEOUT : HTTPS_ANSWERED;
+}
+
+static bool kit_arrives(const keys_kit_net *net, core_str_t path) {
+    return !net->lost && net->wrong == NULL && (net->refused == NULL || !kit_has(path, net->refused));
+}
+
+static void kit_note_send(keys_kit_net *net, bool arrives) {
+    if (arrives) {
+        net->messages++;
+        net->outside = KEYS_KIT_ONLINE;
+    } else if (net->lost && net->outside == KEYS_KIT_NOWHERE) {
+        net->outside = KEYS_KIT_MAYBE;
+    }
+}
+
+static void kit_note_outside(keys_kit_net *net, core_str_t path) {
+    const bool arrives = kit_arrives(net, path);
+    if (kit_has(path, "/send")) kit_note_send(net, arrives);
+    if (kit_has(path, "/delete") && (arrives || net->lost)) net->outside = arrives ? KEYS_KIT_NOWHERE : KEYS_KIT_MAYBE;
+}
+
+static void kit_die(keys_kit_net *net) {
+    const simfs_fault_t fault = {.kind = SIMFS_FAULT_DIE, .arg = 1u};
+    if (net->dies) net->dies = !club_disk_fault(&fault);
+}
+
+static https_outcome kit_telegram(keys_kit_net *net, const https_exchange *call, https_reply *reply) {
+    kit_note_outside(net, call->wire->path);
+    kit_die(net);
+    if (!kit_arrives(net, call->wire->path)) return kit_turn_away(net, call, reply);
+    net->posts++;
+    net->first_used += kit_has(call->wire->path, keys_kit_first) ? 1u : 0u;
+    net->second_used += kit_has(call->wire->path, keys_kit_second) ? 1u : 0u;
+    return kit_answer(call, reply, core_str_from_cstr(kit_has(call->wire->path, "/delete") ? message_deleted : post_taken));
+}
+
+https_outcome keys_kit_serve(void *context, const https_exchange *call, https_reply *reply) {
     keys_kit_net *net = context;
     if (core_str_eq(call->wire->host, core_str_from_cstr("api.cloudflare.com"))) {
         return kit_answer(call, reply, kit_has(call->wire->body, "FROM event)") ? kit_event_rows() : core_str_from_cstr(no_rows));
     }
+    if (core_str_eq(call->wire->host, core_str_from_cstr("v5.icash.bg"))) return kit_till(net, call, reply);
     if (!core_str_eq(call->wire->host, core_str_from_cstr("api.telegram.org"))) return HTTPS_UNREACHABLE;
-    if (net->refused != NULL && kit_has(call->wire->path, net->refused)) {
-        net->turned_away++;
-        (void)kit_answer(call, reply, core_str_from_cstr(key_refused));
-        reply->status = 401u;
-        return HTTPS_ANSWERED;
-    }
-    net->posts++;
-    net->first_used += kit_has(call->wire->path, keys_kit_first) ? 1u : 0u;
-    net->second_used += kit_has(call->wire->path, keys_kit_second) ? 1u : 0u;
-    return kit_answer(call, reply, core_str_from_cstr(post_taken));
+    return kit_telegram(net, call, reply);
 }
 
 bool keys_kit_credentials(const char *owner, const char *lines) {
@@ -150,16 +200,24 @@ bool keys_kit_drop(const char *name) {
     return files.ops->remove(files.ctx, core_str_from_cstr(name)) == PORTS_KFS_OK;
 }
 
+const punix_sys_t *keys_kit_local;
+void *keys_kit_local_context;
+
 bool keys_kit_start_with(const root_config *root, const char *lines) {
     uint64_t mark = hostsim_push_mark(root);
     size_t blob_bytes = (size_t)mark + KEYS_KIT_BLOB_ROOM;
-    hostsim_config given = {.root = root, .serve = kit_serve, .serve_context = &keys_kit_sent,
+    hostsim_config given = {.root = root, .serve = keys_kit_serve, .serve_context = &keys_kit_sent,
                             .blobs = {kit_blobs, sizeof kit_blobs, blob_bytes}};
     memset(&keys_kit_sent, 0, sizeof keys_kit_sent);
     if (mark == 0 || simfs_storage_bytes(HOSTSIM_BLOB_FILES, blob_bytes) > sizeof kit_blobs) return false;
     if (!club_disk_ready(&given) || !hostsim_init(&clubd_kit_sim, &given)) return false;
     if (!keys_kit_put("keys.new", "") || !keys_kit_credentials(keys_kit_owner, lines)) return false;
-    if (hostsim_serve_keys(&clubd_kit_sim) != 1 || !kit_begin()) return false;
+    if (hostsim_serve_keys(&clubd_kit_sim) != 1) return false;
+    if (keys_kit_local != NULL) {
+        clubd_kit_sim.world.local = keys_kit_local;
+        clubd_kit_sim.world.local_context = keys_kit_local_context;
+    }
+    if (!kit_begin()) return false;
     return keys_kit_call("caller01", "people", "\"action\":\"add\",\"name\":\"guest\",\"email\":\"caller02@example.org\"");
 }
 
@@ -171,6 +229,12 @@ bool keys_kit_restart(void) {
     return clubd_kit_stopped() && kit_begin();
 }
 
+bool keys_kit_start_after_a_stop(void) {
+    if (hostsim_running(&clubd_kit_sim)) return false;
+    hostsim_crash(&clubd_kit_sim);
+    return club_disk_revive() && kit_begin();
+}
+
 static bool kit_reply_keep(uint32_t client) {
     core_str_t answer = hostsim_body_of(&clubd_kit_sim, client);
     size_t len = answer.len < sizeof keys_kit_reply - 1u ? answer.len : sizeof keys_kit_reply - 1u;
@@ -179,7 +243,7 @@ static bool kit_reply_keep(uint32_t client) {
     return len > 0;
 }
 
-bool keys_kit_call(const char *token_name, const char *tool, const char *arguments) {
+bool keys_kit_call_once(const char *token_name, const char *tool, const char *arguments) {
     hostsim_request request = {.token = hostsim_token(token_name)};
     uint32_t client;
     int written = snprintf(kit_text, sizeof kit_text,
@@ -190,6 +254,22 @@ bool keys_kit_call(const char *token_name, const char *tool, const char *argumen
     client = hostsim_post(&clubd_kit_sim, hostsim_now(&clubd_kit_sim), &request);
     if (client == 0 || !clubd_kit_quiet() || !kit_reply_keep(client)) return false;
     return strstr(keys_kit_reply, "\"isError\":true") == NULL && strstr(keys_kit_reply, "\"error\"") == NULL;
+}
+
+static bool kit_was_shown_a_list(const char *arguments) {
+    static const char hex[] = "0123456789abcdef";
+    const char *code = strstr(keys_kit_reply, "leaves=");
+    int written;
+    if (strstr(arguments, "\"switch_set\"") == NULL || code == NULL) return false;
+    code += strcspn(code, "\"") + 1u;
+    if (strspn(code, hex) != KIT_CODE_CHARS) return false;
+    written = snprintf(kit_yes, sizeof kit_yes, "%s,\"leaves\":\"%.*s\"", arguments, KIT_CODE_CHARS, code);
+    return written > 0 && (size_t)written < sizeof kit_yes;
+}
+
+bool keys_kit_call(const char *token_name, const char *tool, const char *arguments) {
+    if (keys_kit_call_once(token_name, tool, arguments)) return true;
+    return kit_was_shown_a_list(arguments) && keys_kit_call_once(token_name, tool, kit_yes);
 }
 
 static bool kit_request(const keys_kit_ask *ask) {

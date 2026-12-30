@@ -11,6 +11,8 @@
 #include "systems/posting/editorial/editorial_rules/rules.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
+enum { POSTS_NOTE_RESERVED_BYTES = 4 };
+
 typedef struct posts_scratch {
     posts_draft_req draft_req;
     editorial_post_drafted draft_fact;
@@ -19,14 +21,14 @@ typedef struct posts_scratch {
     posting_content_approval approval;
 } posts_scratch;
 
-bool posts_fold_calendar(posts_state *state, const ev_head *head, const unsigned char *payload);
+__attribute__((warn_unused_result)) bool posts_fold_calendar(posts_state *state, const ev_head *head, const unsigned char *payload);
 void posts_posts_on_event_set(posts_state *state, const ev_head *head, const calendar_event_set *event);
 void posts_posts_on_event_removed(posts_state *state, const ev_head *head, const calendar_drop_event *event);
 void posts_posts_on_tick(posts_state *state, const ev_head *head, const clock_tick *event);
-bool posts_fold_event_images(posts_state *state, const ev_head *head, const unsigned char *payload);
+__attribute__((warn_unused_result)) bool posts_fold_event_images(posts_state *state, const ev_head *head, const unsigned char *payload);
 void posts_posts_on_event_images(posts_state *state, const ev_head *head,
                                  const calendar_event_images_set *event, ev_bytes tail);
-bool posts_fold_post_images(posts_state *state, const ev_head *head, const unsigned char *payload);
+__attribute__((warn_unused_result)) bool posts_fold_post_images(posts_state *state, const ev_head *head, const unsigned char *payload);
 void posts_posts_on_post_images(posts_state *state, const ev_head *head, const editorial_post_images_set *event,
                                 ev_bytes tail);
 void posts_posts_on_pub_live(posts_state *state, const ev_head *head, const editorial_pub_live *event, ev_bytes tail);
@@ -41,17 +43,17 @@ void posts_posts_on_post_rejected(posts_state *state, const ev_head *head, const
 void posts_posts_on_post_withdrawn(posts_state *state, const ev_head *head, const editorial_post_withdrawn *event,
                                    ev_bytes tail);
 
-const posts_state *posts_read_posts(const ev_view *view);
-const rules_state *posts_read_rules(const ev_view *view);
-const posting_content_state *posts_read_content(const ev_view *view);
-unsigned char *posts_emit_post_drafted(ev_out *out, const editorial_post_drafted *event, uint32_t tail_bytes);
-bool posts_emit_post_approved(ev_out *out, const editorial_post_approved *event);
-unsigned char *posts_emit_post_rejected(ev_out *out, const editorial_post_rejected *event, uint32_t tail_bytes);
-unsigned char *posts_emit_post_withdrawn(ev_out *out, const editorial_post_withdrawn *event, uint32_t tail_bytes);
-bool posts_emit_post_stale(ev_out *out, const editorial_post_stale *event);
-bool posts_emit_schedule_checked(ev_out *out, const editorial_schedule_wanted *event);
-bool posts_emit_pub_due_checked(ev_out *out, const editorial_pub_due_wanted *event);
-bool posts_emit_rejected(ev_out *out, const editorial_rejected *event);
+__attribute__((warn_unused_result)) const posts_state *posts_read_posts(const ev_view *view);
+__attribute__((warn_unused_result)) const rules_state *posts_read_rules(const ev_view *view);
+__attribute__((warn_unused_result)) const posting_content_state *posts_read_content(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *posts_emit_post_drafted(ev_out *out, const editorial_post_drafted *event, uint32_t tail_bytes);
+void posts_emit_post_approved(ev_out *out, const editorial_post_approved *event);
+__attribute__((warn_unused_result)) unsigned char *posts_emit_post_rejected(ev_out *out, const editorial_post_rejected *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *posts_emit_post_withdrawn(ev_out *out, const editorial_post_withdrawn *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool posts_emit_post_stale(ev_out *out, const editorial_post_stale *event);
+void posts_emit_schedule_checked(ev_out *out, const editorial_schedule_wanted *event);
+void posts_emit_pub_due_checked(ev_out *out, const editorial_pub_due_wanted *event);
+void posts_emit_rejected(ev_out *out, const editorial_rejected *event);
 
 void posts_on_draft_wanted(const ev_view *view, const ev_head *head, const editorial_draft_wanted *event, ev_out *out);
 void posts_on_edit_wanted(const ev_view *view, const ev_head *head, const editorial_draft_wanted *event, ev_out *out);

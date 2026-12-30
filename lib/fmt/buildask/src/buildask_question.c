@@ -8,10 +8,11 @@
 
 static const char *const buildask_kinds[] = {"folder", "parents", "whole", "required"};
 static const char *const buildask_uses[] = {"look", "land"};
+static const char *const buildask_stores[] = {"any", "none"};
 static const char *const buildask_modes[] = {"release", "san", "release+san", "fuzz", "release+fuzz", "san+fuzz", "release+san+fuzz"};
 
 static const buildask_field buildask_key_fields[] = {
-    {"build question 1\nproject ", offsetof(buildask_question, project), BUILDASK_PROJECT_BYTES, NULL, BUILDASK_AS_NAME, false},
+    {"build question 2\nproject ", offsetof(buildask_question, project), BUILDASK_PROJECT_BYTES, NULL, BUILDASK_AS_NAME, false},
     {"tree ", offsetof(buildask_question, tree), 0, NULL, BUILDASK_AS_DIGEST, false},
     {"against ", offsetof(buildask_question, against), 0, NULL, BUILDASK_AS_DIGEST, false},
     {"kind ", offsetof(buildask_question, kind), BUILDASK_COUNT(buildask_kinds), buildask_kinds, BUILDASK_AS_WORD, false},
@@ -26,14 +27,16 @@ static const buildask_field buildask_key_fields[] = {
     {"policy ", offsetof(buildask_question, policy), 0, NULL, BUILDASK_AS_DIGEST, false},
     {"wall ", offsetof(buildask_question, wall_limit_ms), 0, NULL, BUILDASK_AS_NUMBER, false},
     {"memory ", offsetof(buildask_question, memory_limit_bytes), 0, NULL, BUILDASK_AS_NUMBER, false},
+    {"store ", offsetof(buildask_question, store), BUILDASK_COUNT(buildask_stores), buildask_stores, BUILDASK_AS_WORD, false},
 };
 static const buildask_field buildask_asker_fields[] = {
     {"asker ", offsetof(buildask_question, asker), 0, NULL, BUILDASK_AS_DIGEST, false},
 };
 static const buildask_field buildask_order_fields[] = {
-    {"build order 1\nworkspace ", offsetof(buildask_order, workspace), 0, NULL, BUILDASK_AS_NUMBER, false},
+    {"build order 2\nworkspace ", offsetof(buildask_order, workspace), 0, NULL, BUILDASK_AS_NUMBER, false},
     {"edit ", offsetof(buildask_order, edit), 0, NULL, BUILDASK_AS_NUMBER, false},
     {"table ", offsetof(buildask_order, table), 0, NULL, BUILDASK_AS_DIGEST, false},
+    {"avoid ", offsetof(buildask_order, avoid), 0, NULL, BUILDASK_AS_NUMBER, false},
     {"ended ", offsetof(buildask_order, ended_count), 0, NULL, BUILDASK_AS_NUMBER, false},
 };
 static const buildask_field buildask_ended_fields[] = {
@@ -94,9 +97,13 @@ bool buildask_question_read(core_str_t text, buildask_question *question) {
     return taken;
 }
 
+static bool buildask_order_valid(const buildask_order *order) {
+    return order->ended_count <= BUILDASK_ENDED && order->avoid % 2u == 0u && order->avoid >> BUILDASK_AVOIDABLE <= 1u;
+}
+
 static bool buildask_order_put(core_buf_t *into, buildask_order *order) {
     size_t before = core_buf_len(into);
-    if (order->ended_count > BUILDASK_ENDED || !buildask_put(into, order, buildask_order_line)) {
+    if (!buildask_order_valid(order) || !buildask_put(into, order, buildask_order_line)) {
         return false;
     }
     for (uint64_t row = 0; row < order->ended_count; row++) {
@@ -110,7 +117,7 @@ static bool buildask_order_put(core_buf_t *into, buildask_order *order) {
 
 static bool buildask_order_take(core_str_t text, buildask_order *order) {
     core_str_t rest = text;
-    if (!buildask_take(&rest, order, buildask_order_line) || order->ended_count > BUILDASK_ENDED) {
+    if (!buildask_take(&rest, order, buildask_order_line) || !buildask_order_valid(order)) {
         return false;
     }
     for (uint64_t row = 0; row < order->ended_count; row++) {

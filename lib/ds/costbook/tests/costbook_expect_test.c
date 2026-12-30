@@ -18,7 +18,7 @@ static void t_a_class_answers_for_a_new_kind(ctest_t *test) {
     kit_answer answer;
     kit_begin(8);
     question.first = kit_run(5);
-    kit_add_used(KIT_KIND + 1, kit_run(700));
+    (void)kit_add_used(KIT_KIND + 1, kit_run(700));
     answer = kit_ask(&question);
     CHECK_EQ_U64(test, answer.value.run_ms, 700);
     CHECK_EQ_U64(test, answer.source.of[COSTBOOK_RUN], COSTBOOK_FROM_CLASS);
@@ -27,8 +27,8 @@ static void t_a_class_answers_for_a_new_kind(ctest_t *test) {
 static void t_a_kind_answers_before_its_class(ctest_t *test) {
     kit_answer answer;
     kit_begin(8);
-    kit_add_used(KIT_KIND, kit_run(40));
-    for (uint32_t index = 0; index < 5; index++) kit_add_used(KIT_KIND + 1, kit_run(700));
+    (void)kit_add_used(KIT_KIND, kit_run(40));
+    for (uint32_t index = 0; index < 5; index++) (void)kit_add_used(KIT_KIND + 1, kit_run(700));
     answer = kit_ask_kind(KIT_KIND);
     CHECK_EQ_U64(test, answer.value.run_ms, 40);
     CHECK_EQ_U64(test, answer.source.of[COSTBOOK_RUN], COSTBOOK_FROM_KIND);
@@ -40,8 +40,8 @@ static void t_each_figure_takes_its_own_step(ctest_t *test) {
     kit_begin(8);
     question.first = kit_nothing();
     question.first.network_kib = 11;
-    kit_add_used(KIT_KIND, kit_run(40));
-    kit_add_used(KIT_KIND + 1, kit_memory(900));
+    (void)kit_add_used(KIT_KIND, kit_run(40));
+    (void)kit_add_used(KIT_KIND + 1, kit_memory(900));
     answer = kit_ask(&question);
     CHECK_EQ_U64(test, answer.source.of[COSTBOOK_RUN], COSTBOOK_FROM_KIND);
     CHECK_EQ_U64(test, answer.source.of[COSTBOOK_MEMORY], COSTBOOK_FROM_CLASS);
@@ -54,7 +54,7 @@ static void t_each_figure_takes_its_own_step(ctest_t *test) {
 static void t_a_class_and_a_kind_with_one_number_are_two_rows(ctest_t *test) {
     costbook_question question = kit_question(9);
     kit_begin(8);
-    kit_add_used(KIT_CLASS, kit_run(40));
+    (void)kit_add_used(KIT_CLASS, kit_run(40));
     question.job_class = 9;
     CHECK_EQ_U64(test, kit_ask(&question).source.of[COSTBOOK_RUN], COSTBOOK_FROM_NOTHING);
     CHECK_EQ_U64(test, kit_used_rows(), 2);
@@ -63,14 +63,14 @@ static void t_a_class_and_a_kind_with_one_number_are_two_rows(ctest_t *test) {
 static void t_a_kind_does_not_get_the_row_of_a_class_with_its_number(ctest_t *test) {
     costbook_question question = kit_question(KIT_CLASS);
     kit_begin(8);
-    kit_add_used(0, kit_run(40));
+    (void)kit_add_used(0, kit_run(40));
     question.job_class = 9;
     CHECK_EQ_U64(test, kit_ask(&question).source.of[COSTBOOK_RUN], COSTBOOK_FROM_NOTHING);
 }
 
 static void t_a_job_without_a_kind_enters_its_class_only(ctest_t *test) {
     kit_begin(8);
-    kit_add_used(0, kit_run(40));
+    (void)kit_add_used(0, kit_run(40));
     CHECK_EQ_U64(test, kit_used_rows(), 1);
     CHECK_EQ_U64(test, kit_ask_kind(0).source.of[COSTBOOK_RUN], COSTBOOK_FROM_CLASS);
 }
@@ -80,7 +80,7 @@ static void add_at_speed(uint32_t time_ms, uint32_t speed_milli) {
     end.used.processor_ms = time_ms;
     end.used.memory_kib = time_ms;
     end.speed_milli = speed_milli;
-    kit_add(&end);
+    (void)kit_add(&end);
 }
 
 static void t_times_are_kept_at_the_reference_speed(ctest_t *test) {
@@ -119,20 +119,20 @@ static void t_speeds_at_the_edges(ctest_t *test) {
 
 static void t_new_behaviour_is_followed_within_9_ends(ctest_t *test) {
     kit_begin(8);
-    for (uint32_t index = 0; index < 100; index++) kit_add_used(KIT_KIND, kit_run(1000));
-    for (uint32_t index = 0; index < 8; index++) kit_add_used(KIT_KIND, kit_run(9000));
+    for (uint32_t index = 0; index < 100; index++) (void)kit_add_used(KIT_KIND, kit_run(1000));
+    for (uint32_t index = 0; index < 8; index++) (void)kit_add_used(KIT_KIND, kit_run(9000));
     CHECK_EQ_U64(test, kit_ask_kind(KIT_KIND).value.run_ms, 1000);
-    kit_add_used(KIT_KIND, kit_run(9000));
+    (void)kit_add_used(KIT_KIND, kit_run(9000));
     CHECK_EQ_U64(test, kit_ask_kind(KIT_KIND).value.run_ms, 9000);
 }
 
 static void t_an_unknown_figure_stays_unknown(ctest_t *test) {
     kit_answer answer;
     kit_begin(8);
-    kit_add_used(KIT_KIND, kit_run(50));
-    kit_add_used(KIT_KIND, kit_run(60));
-    kit_add_used(KIT_KIND, kit_run(70));
-    for (uint32_t index = 0; index < 20; index++) kit_add_used(KIT_KIND, kit_nothing());
+    (void)kit_add_used(KIT_KIND, kit_run(50));
+    (void)kit_add_used(KIT_KIND, kit_run(60));
+    (void)kit_add_used(KIT_KIND, kit_run(70));
+    for (uint32_t index = 0; index < 20; index++) (void)kit_add_used(KIT_KIND, kit_nothing());
     answer = kit_ask_kind(KIT_KIND);
     CHECK_EQ_U64(test, answer.value.run_ms, 60);
     CHECK_EQ_U64(test, answer.value.memory_kib, DEMAND_UNKNOWN);
@@ -142,9 +142,9 @@ static void t_an_unknown_figure_stays_unknown(ctest_t *test) {
 
 static void t_a_zero_is_a_value(ctest_t *test) {
     kit_begin(8);
-    kit_add_used(KIT_KIND, kit_run(0));
-    kit_add_used(KIT_KIND, kit_run(0));
-    kit_add_used(KIT_KIND, kit_run(500));
+    (void)kit_add_used(KIT_KIND, kit_run(0));
+    (void)kit_add_used(KIT_KIND, kit_run(0));
+    (void)kit_add_used(KIT_KIND, kit_run(500));
     CHECK_EQ_U64(test, kit_ask_kind(KIT_KIND).value.run_ms, 0);
     CHECK_EQ_U64(test, kit_ask_kind(KIT_KIND).source.of[COSTBOOK_RUN], COSTBOOK_FROM_KIND);
 }

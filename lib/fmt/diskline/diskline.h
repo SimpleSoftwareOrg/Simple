@@ -66,8 +66,8 @@ _Static_assert(DISKLINE_LONGEST_FOUND <= DISKLINE_MAX, "FOUND fits in DISKLINE_M
 _Static_assert(DISKLINE_LONGEST_GONE <= DISKLINE_MAX, "GONE fits in DISKLINE_MAX");
 _Static_assert(DISKLINE_LONGEST_END <= DISKLINE_MAX, "END fits in DISKLINE_MAX");
 
-bool diskline_write(core_buf_t *into, const diskline *line);
-bool diskline_read(core_str_t text, diskline *line);
-bool diskline_next(core_str_t *rest, core_str_t *text);
+__attribute__((warn_unused_result)) bool diskline_write(core_buf_t *into, const diskline *line);
+__attribute__((warn_unused_result)) bool diskline_read(core_str_t text, diskline *line);
+__attribute__((warn_unused_result)) bool diskline_next(core_str_t *rest, core_str_t *text);
 
 #endif

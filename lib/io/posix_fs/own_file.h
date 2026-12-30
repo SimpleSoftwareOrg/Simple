@@ -3,6 +3,6 @@
 
 #include "lib/io/posix_fs/posix_fs.h"
 
-posix_fs_sys_t posix_fs_own_sys(void);
+__attribute__((warn_unused_result)) posix_fs_sys_t posix_fs_own_sys(void);
 
 #endif

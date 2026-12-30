@@ -1,0 +1,81 @@
+load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")
+
+c_library(
+    name = "loopcli",
+    srcs = [
+        "src/loopcli.c",
+        "src/loopcli_verdict.c",
+    ],
+    headers = [
+        "loopcli.h",
+        "src/loopcli_verdict.h",
+    ],
+    deps = [
+        "//apps/factory/loop/read:read",
+        "//apps/factory/loop/work/status:status",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jw:jw",
+    ],
+    exported_deps = [
+        "//apps/factory/loop/change:change",
+        "//apps/factory/loop/work:work",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "loopsys",
+    srcs = [
+        "src/loopsys.c",
+        "src/loopsys_beside.c",
+        "src/loopsys_clean.c",
+        "src/loopsys_files.c",
+        "src/loopsys_run.c",
+    ],
+    headers = [
+        "loopsys.h",
+        "src/loopsys_parts.h",
+    ],
+    deps = [
+        "//apps/factory/loop/read:read",
+        "//lib/fmt/kernkeys:kernkeys",
+    ],
+    exported_deps = [
+        "//apps/factory/loop/change:change",
+        "//apps/factory/loop/clean:tree",
+        "//lib/io/posix_clock:posix_clock",
+        "//lib/io/posix_flock:posix_flock",
+        "//lib/io/posix_fs:posix_fs",
+        "//lib/io/posix_proc:posix_proc",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "factory-loop",
+    srcs = ["src/main.c"],
+    deps = [
+        ":loopcli",
+        ":loopsys",
+    ],
+)
+
+c_test(
+    name = "loopcli_test",
+    srcs = ["tests/loopcli_test.c"],
+    deps = [
+        ":loopcli",
+        "//apps/factory/loop/work:loopstage",
+    ],
+)
+
+c_test(
+    name = "loopsys_test",
+    srcs = ["tests/loopsys_test.c"],
+    deps = [
+        ":loopsys",
+        "//apps/factory/loop/read:read",
+    ],
+)

@@ -44,22 +44,20 @@ void calendar_ask_brand(const calendar_ask_run *run, uint8_t *brand) {
 }
 
 void calendar_ask_upcoming(const calendar_ask_run *run) {
-    int64_t limit = CALENDAR_ASK_LIMIT_DEFAULT;
-    calendar_answered answered = {.outcome = CALENDAR_OUTCOME_UPCOMING};
-    (void)args_known(run->reader, &calendar_ask_upcoming_keys);
-    (void)args_i64(run->reader, &calendar_ask_limit_field, &limit);
+    calendar_answered answered = {.outcome = CALENDAR_OUTCOME_UPCOMING, .limit = CALENDAR_ASK_LIMIT_DEFAULT};
+    args_known(run->reader, &calendar_ask_upcoming_keys);
+    args_rc limited = args_u8(run->reader, &calendar_ask_limit_field, &answered.limit);
     calendar_ask_brand(run, &answered.brand);
-    if (args_failing(run->reader)) {
+    if (limited == ARGS_FAILED || args_failing(run->reader)) {
         calendar_ask_refuse(run);
         return;
     }
-    answered.limit = (uint8_t)limit;
     calendar_ask_read(run, &answered);
 }
 
 void calendar_ask_series(const calendar_ask_run *run) {
     calendar_answered answered = {.outcome = CALENDAR_OUTCOME_SERIES};
-    (void)args_known(run->reader, &calendar_ask_series_keys);
+    args_known(run->reader, &calendar_ask_series_keys);
     if (args_failing(run->reader)) {
         calendar_ask_refuse(run);
         return;
@@ -69,7 +67,7 @@ void calendar_ask_series(const calendar_ask_run *run) {
 
 void calendar_ask_content(const calendar_ask_run *run) {
     calendar_content_answered answered = {.outcome = CALENDAR_CONTENT_OUTCOME_CONTENT};
-    (void)args_known(run->reader, &calendar_ask_content_keys);
+    args_known(run->reader, &calendar_ask_content_keys);
     if (argtext_uuid(run->reader, &calendar_ask_event_id_field, answered.event_id) != ARGS_GIVEN) {
         if (!args_failing(run->reader)) args_fail(run->reader, "event_id is required");
     }

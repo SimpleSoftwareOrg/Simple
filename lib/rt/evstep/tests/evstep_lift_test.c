@@ -119,7 +119,32 @@ static void t_zero_is_found_only_where_every_byte_is_zero(ctest_t *test) {
     }
 }
 
+static uint32_t missed_marks(uint32_t shift) {
+    enum { RUNS_BYTES = 2 * EVSTEP_ZERO_RUN + EVSTEP_ZERO_PAGE, MARK_STEP = 1021 };
+    static _Alignas(8) unsigned char runs[RUNS_BYTES + SHIFTS];
+    static evstep_page pages[4];
+    const evstep_cache cache = {.pages = pages, .count = 4};
+    uint32_t missed = 0;
+    for (uint32_t mark = 0; mark < RUNS_BYTES; mark += MARK_STEP) {
+        uint64_t word = 0;
+        uint64_t expected;
+        runs[shift + mark] = 1;
+        memcpy(&word, runs + shift + mark / sizeof word * sizeof word, sizeof word);
+        expected = evstep_lifted_term(word, mark / sizeof word);
+        if (evstep_lifted_sum(runs + shift, RUNS_BYTES, 0) != expected) missed++;
+        if (evstep_cached_sum(&cache, runs + shift, RUNS_BYTES, 0) != expected) missed++;
+        if (evstep_zero_ahead(runs + shift, RUNS_BYTES) != mark / EVSTEP_ZERO_PAGE * EVSTEP_ZERO_PAGE) missed++;
+        runs[shift + mark] = 0;
+    }
+    return missed;
+}
+
+static void t_a_lone_byte_in_a_run_of_zero_pages_is_summed(ctest_t *test) {
+    for (uint32_t shift = 0; shift < SHIFTS; shift += 3u) CHECK_EQ_U64(test, missed_marks(shift), 0);
+}
+
 CTEST_SUITE("evstep_lift",
+            {"a_lone_byte_in_a_run_of_zero_pages_is_summed", t_a_lone_byte_in_a_run_of_zero_pages_is_summed},
             {"a_lifted_sum_is_the_word_sum_less_that_of_zeros", t_a_lifted_sum_is_the_word_sum_less_that_of_zeros},
             {"a_lifted_sum_reads_no_byte_past_its_count", t_a_lifted_sum_reads_no_byte_past_its_count},
             {"a_lifted_term_is_the_word_term_less_that_of_zero", t_a_lifted_term_is_the_word_term_less_that_of_zero},

@@ -14,6 +14,7 @@ enum {
     EV_SCOPE_KINDS = 4096,
     EV_SCOPE_SLOT = 14,
     EV_NO_KIND = 0xFFFF,
+    EV_NO_SYSTEM = 0xFFFF,
     EV_BLOB_HASH_BYTES = 32
 };
 
@@ -70,7 +71,7 @@ struct ev_out {
 typedef void (*ev_handle_fn)(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out);
 typedef void (*ev_fold_fn)(void *state, const ev_head *head, const unsigned char *payload);
 
-static inline unsigned char *ev_reserve(ev_out *out, uint16_t kind, uint32_t len) {
+__attribute__((warn_unused_result)) static inline unsigned char *ev_reserve(ev_out *out, uint16_t kind, uint32_t len) {
     return out->reserve(out, kind, len);
 }
 
@@ -78,41 +79,53 @@ static inline void ev_commit(ev_out *out) {
     out->commit(out);
 }
 
-static inline void *ev_scratch(ev_out *out, uint32_t *bytes) {
+__attribute__((warn_unused_result)) static inline void *ev_scratch(ev_out *out, uint32_t *bytes) {
     return out->scratch(out, bytes);
 }
 
-static inline const void *ev_view_state(const ev_view *view, uint32_t index, uint32_t bytes) {
+__attribute__((warn_unused_result)) static inline const void *ev_view_state(const ev_view *view, uint32_t index, uint32_t bytes) {
     if (index >= view->read_count || view->reads[index].bytes != bytes) return NULL;
     return view->reads[index].state;
 }
 
-static inline const unsigned char *ev_view_tail(const ev_view *view, uint32_t *bytes) {
+__attribute__((warn_unused_result)) static inline const unsigned char *ev_view_tail(const ev_view *view, uint32_t *bytes) {
     *bytes = view->tail_bytes;
     return view->tail;
 }
 
-static inline const unsigned char *ev_view_blob(const ev_view *view, const unsigned char *hash, uint32_t *bytes) {
+__attribute__((warn_unused_result)) static inline const unsigned char *ev_view_blob(const ev_view *view, const unsigned char *hash, uint32_t *bytes) {
     *bytes = 0;
     if (view->blob == NULL) return NULL;
     return view->blob(view, hash, bytes);
 }
 
-static inline uint16_t ev_view_kind(const ev_view *view, uint16_t index) {
+__attribute__((warn_unused_result)) static inline uint16_t ev_view_kind(const ev_view *view, uint16_t index) {
     if (index >= view->slot_count) return EV_NO_KIND;
     return view->slots[index];
 }
 
-static inline uint16_t ev_view_base(const ev_view *view) {
+__attribute__((warn_unused_result)) static inline uint16_t ev_view_base(const ev_view *view) {
     return view->base;
 }
 
-static inline uint16_t ev_view_system(const ev_view *view) {
+__attribute__((warn_unused_result)) static inline uint16_t ev_system_place(uint16_t number) {
+    return number == 0 ? EV_NO_SYSTEM : (number - 1u) & UINT16_MAX;
+}
+
+__attribute__((warn_unused_result)) static inline uint16_t ev_system_number(uint16_t place) {
+    return place == EV_NO_SYSTEM ? 0 : (place + 1u) & UINT16_MAX;
+}
+
+__attribute__((warn_unused_result)) static inline uint16_t ev_view_system(const ev_view *view) {
     return view->system;
 }
 
-static inline bool ev_time_known(const ev_head *head) {
+__attribute__((warn_unused_result)) static inline bool ev_time_known(const ev_head *head) {
     return head->time_us != INT64_MIN;
+}
+
+__attribute__((warn_unused_result)) static inline uint16_t ev_head_version(const ev_head *head) {
+    return head->reserved;
 }
 
 _Static_assert(sizeof(ev_head) == EV_HEAD_BYTES, "the event head is 32 bytes");

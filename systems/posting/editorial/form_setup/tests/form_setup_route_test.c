@@ -309,7 +309,7 @@ static void t_only_an_active_owner_and_only_these_kinds(ctest_t *test) {
                                              "\"enabled\":false}", 2u, 18u), EVTEST_OK);
     CHECK_EQ_STR(test, form_setup_bench_reply(), "Refused: only an active owner may use posting setup actions.\n");
     CHECK_EQ_U64(test, form_setup_bench_count(EDITORIAL_ROUTE_FORM_SET), 0u);
-    CHECK_EQ_I64(test, form_setup_bench_submit("{\"kind\":\"route_story\",\"route_id\":3,\"channel\":1}"), EVTEST_OK);
+    CHECK_EQ_I64(test, form_setup_bench_submit("{\"kind\":\"quiet_date_add\",\"local_day\":5}"), EVTEST_OK);
     CHECK_EQ_U64(test, form_setup_bench_count(EDITORIAL_CALL_REPLY), 0u);
     CHECK_EQ_U64(test, form_setup_bench_count(EDITORIAL_SETUP_AUDITED), 0u);
     CHECK_EQ_I64(test, form_setup_bench_call("{\"kind\":\"route_form\"}", 1u, 17u), EVTEST_OK);

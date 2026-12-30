@@ -62,6 +62,7 @@ slot `i` is a further kind of handler and fold rows; an emit row uses the primar
 
 | Function | Result |
 |---|---|
+| `evwire_declared` | false exactly when `evwire_check` with the same arguments returns finding 1 (`EVWIRE_ARG`), without running the other findings; for a caller that only needs to follow the pointers |
 | `evwire_finding_name` | the name in the table above for 1 to 25, `ok` for 0, `unknown-finding` otherwise; never NULL |
 | `evwire_kind_entry` | the entry of a kind in system `system`: `rt` for scope 0, the subsystem catalog of that scope for 1 to 5, the foreign catalog for 15; NULL otherwise, for a system out of range or a malformed declaration |
 | `evwire_instance` | the instance at a place (`subsystem` NONE: system-scope instance `instance`), or NULL |

@@ -1,0 +1,12 @@
+{
+  "name": "shifts",
+  "title": "My shifts",
+  "family": "day",
+  "address": "/shifts",
+  "says": "Your coming nights and times",
+  "need": ["basic"],
+  "menu": {"place": 3, "icon": "person", "with": {"page": "money", "place": 5}},
+  "blocks": [
+    {"block": "my_shifts", "settings": {"days": "31"}, "self_titled": true}
+  ]
+}

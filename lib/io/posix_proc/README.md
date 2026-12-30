@@ -26,8 +26,9 @@ when its `execve` returns a value above 0, nothing is written to the error pipe 
 parent of that value as the child's pid; when its `exit` returns a value above 0 after the errno was written, it
 does the same, and `pproc_start_poll` then reads that errno. The real `execve` returns only on failure.
 
-Pipes are three `pipe2(O_CLOEXEC)` pairs: standard output, standard error and the failed-exec error pipe. The
-parent makes each read end non-blocking (`fcntl(F_SETFL, O_NONBLOCK)`) and opens a pidfd (`pidfd_open`) where
+Pipes are three `pipe2(O_CLOEXEC)` pairs (four with `pproc_start_with_input`): standard output, standard error,
+the failed-exec error pipe, and optionally standard input. The parent makes each read end and any input write end
+non-blocking (`fcntl(F_SETFL, O_NONBLOCK)`) and opens a pidfd (`pidfd_open`) where
 the kernel has it; a negative `pidfd_open` means "no pidfd" and exit falls back to `wait4` with `WNOHANG`.
 `cwd_fd`'s ownership stays with the caller. The parent's `setpgid(child, child)` treats `EACCES` and `ESRCH`
 as success, because the child may already have joined its own group and run `execve`.
@@ -40,7 +41,8 @@ In the child, before `execve`, in this order:
 3. exit when `getppid()` is no longer the parent's pid (captured with `getpid` before `fork`).
 4. `setpgid(0, 0)`; the parent also calls `setpgid(child, child)`.
 5. `fchdir(cwd_fd)`.
-6. standard input from `/dev/null`; standard output and standard error to the write ends of their pipes.
+6. standard input from `/dev/null` or from the input pipe's read end; standard output and standard error to the
+   write ends of their pipes.
 7. the limits (below).
 8. close every other descriptor, preserving 0, 1, 2 and the error-pipe write end: `close_range` on the spans
    around the error fd, else on `-ENOSYS` a `close` loop from `getrlimit(RLIMIT_NOFILE)`.
@@ -91,9 +93,30 @@ when the exit is seen it signals the group `-pid` with `SIGKILL` (ignoring `ESRC
 `wait4(WNOHANG)`. Without a pidfd it observes with `P_PID` and still reaps with `wait4(WNOHANG)`. Once it
 returns `PPROC_OK` the child has been reaped: no zombie is left. The result is remembered; later calls return
 it without a seam call. `pproc_poll_exit` and `pproc_kill_step` accept a pending start (`error_fd` still open).
-`pproc_close` (allowed after the exit is recorded) closes the pidfd, both read ends and `error_fd` when it is
-still open through `close` and returns the object to its idle state; a run that never exited is refused with
-`PPROC_ARG`.
+`pproc_close` (allowed after the exit is recorded) closes the pidfd, both read ends, any open input write end and
+`error_fd` when it is still open through `close` and returns the object to its idle state; a run that never exited
+is refused with `PPROC_ARG`.
+
+## Input
+
+`pproc_start_with_input` starts the same way as `pproc_start` except that standard input is a pipe whose write end
+the parent keeps in `in_fd` (non-blocking); `pproc_start_t` is unchanged so callers need not be edited.
+`pproc_write(proc, piece, &written)` performs one non-blocking `write`: `PPROC_OK` sets `*written` to the bytes
+accepted (often fewer than given, so continue after them); `PPROC_AGAIN` means the pipe is full or the call was
+interrupted and nothing was written; `PPROC_ERR` sets `pproc_error()`, and on `EPIPE` closes the input pipe while
+letting the run continue so its output and exit stay intact; `PPROC_ARG` rejects NULL, zero length, no run, a run
+without input or an ended input. `*written` changes only on `PPROC_OK`. `pproc_end_input` closes the input pipe
+once (`PPROC_OK`, then `PPROC_ARG`) so programs like `cat` see end of input. Both calls are allowed while the start
+is pending and after the exit is recorded. After the exit `pproc_write` gives `PPROC_ERR` with `EPIPE` as soon as no
+process holds the read end, and `pproc_end_input` still closes an open input and returns `PPROC_OK`. Write and read
+in turns: a caller that only writes can wait forever because the child blocks waiting for its output to be read.
+Always call `pproc_end_input` when done.
+
+In `os/sys.c`, `s_write` guards against `SIGPIPE` by blocking it in the calling thread with `sigprocmask`,
+checking whether it was already pending, draining it with `sigtimedwait` if this write returned `EPIPE` and it was
+not already pending, and restoring the thread's signal mask. The process-wide `SIGPIPE` disposition is left
+untouched because that belongs to the application, not a library. A program started at the same time from another
+thread can hold a copy of the pipe open until its own `execve`.
 
 ## Kill
 
@@ -128,3 +151,7 @@ temporary directory, and `/bin/sleep` with no shell anywhere; they read output w
 `sleep 60` with the kill step and check the group is gone and no zombie remains (`waitpid` gives `ECHILD`).
 They read `/proc/<pid>/limits` of a running `/bin/sleep` for each limit, and run the test binary again through
 `/proc/self/exe` in its spin mode to show a 1-second `RLIMIT_CPU` ends it with `SIGXCPU` or `SIGKILL`.
+`tests/input_test.c` covers the input pipe, partial writes, `AGAIN`, `EPIPE`, error handling and cleanup on the
+scripted seam; `tests/input_real_test.c` exercises 1 MiB through `/bin/cat` (normal and slow reader, plus empty
+input), early exit with `/bin/false`, both input calls after a recorded exit, pipe backpressure with
+`/bin/sleep 60`, the `SIGPIPE` guard and `/dev/null` versus pipe on `/bin/readlink /proc/self/fd/0`.

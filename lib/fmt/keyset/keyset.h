@@ -141,20 +141,20 @@ _Static_assert(sizeof(keyset_wanted_t) == 64, "keyset_wanted_t is 64 bytes");
 _Static_assert(offsetof(keyset_wanted_t, arg) == 8, "keyset_wanted_t: arg at 8");
 _Static_assert(KEYSET_KID_BYTES <= 255, "kid_len fits a byte");
 
-bool keyset_issuer_host(core_str_t issuer, core_str_t *host);
+__attribute__((warn_unused_result)) bool keyset_issuer_host(core_str_t issuer, core_str_t *host);
 
-bool keyset_kid_ok(core_str_t kid);
+__attribute__((warn_unused_result)) bool keyset_kid_ok(core_str_t kid);
 
-keyset_doc_rc_t keyset_parse_doc(core_str_t body, keyset_scratch_t scratch, keyset_store_t *out,
-                                 keyset_doc_stats_t *stats);
+__attribute__((warn_unused_result)) keyset_doc_rc_t keyset_parse_doc(core_str_t body, keyset_scratch_t scratch, keyset_store_t *out,
+                                                                     keyset_doc_stats_t *stats);
 
-const rs256_key_t *keyset_find(const keyset_store_t *store, core_str_t kid);
+__attribute__((warn_unused_result)) const rs256_key_t *keyset_find(const keyset_store_t *store, core_str_t kid);
 
-const keyset_store_t *keyset_store(const keyset_session_t *session);
+__attribute__((warn_unused_result)) const keyset_store_t *keyset_store(const keyset_session_t *session);
 
-bool keyset_build(const keyset_config_t *config, const keyset_wanted_t *wanted, core_buf_t *scratch,
-                  keyset_request_t *request);
+__attribute__((warn_unused_result)) bool keyset_build(const keyset_config_t *config, const keyset_wanted_t *wanted, core_buf_t *scratch,
+                                                      keyset_request_t *request);
 
-keyset_outcome_t keyset_parse(keyset_session_t *session, const keyset_answer_t *answer, core_arena_t *arena,
-                              uint8_t done_arg[KEYSET_DONE_ARG_BYTES]);
+__attribute__((warn_unused_result)) keyset_outcome_t keyset_parse(keyset_session_t *session, const keyset_answer_t *answer, core_arena_t *arena,
+                                                                  uint8_t done_arg[KEYSET_DONE_ARG_BYTES]);
 #endif

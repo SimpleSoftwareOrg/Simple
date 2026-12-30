@@ -165,7 +165,7 @@ void verify_client_local_emit_replied(const verify_client_pending *pending, uint
     replied.question_code = pending->question_code;
     replied.answer_code = answer;
     replied.question_kind = pending->question_kind;
-    (void)verify_client_emit_replied(out, &replied);
+    verify_client_emit_replied(out, &replied);
 }
 
 static bool verify_client_local_emit_next(const verify_client_state *state, uint16_t position,

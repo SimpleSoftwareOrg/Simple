@@ -2,6 +2,9 @@
 
 #include "apps/desk/ctl_cfg/desk_ctl_cfg_internal.h"
 
+enum { LANDMARK_SITE = 0, LANDMARK_BOOK_HASH = 1, LANDMARK_CODE = 2 };
+enum { CAPS_ACTIONS_A_RUN = 0, CAPS_RUNS_A_DAY = 1, CAPS_SUBMITS_A_SITE_AND_DAY = 2 };
+
 static bool desk_cfg_landmark_dup(const desk_ctl_parsed *out, uint16_t site_id) {
     for (uint32_t idx = 0u; idx < out->landmark_count; idx++) {
         if (out->landmarks[idx].site_id == site_id) return true;
@@ -9,8 +12,15 @@ static bool desk_cfg_landmark_dup(const desk_ctl_parsed *out, uint16_t site_id) 
     return false;
 }
 
-static bool desk_cfg_take_triple_toks(desk_ctl_span rest, desk_ctl_span toks[3]) {
-    for (uint32_t idx = 0u; idx < 3u; idx++) {
+static bool desk_cfg_hash_named(const uint8_t hash[EV_BLOB_HASH_BYTES]) {
+    for (uint32_t idx = 0u; idx < EV_BLOB_HASH_BYTES; idx++) {
+        if (hash[idx] != 0u) return true;
+    }
+    return false;
+}
+
+static bool desk_cfg_take_triple_toks(desk_ctl_span rest, desk_ctl_span toks[DESK_CFG_TRIPLE]) {
+    for (uint32_t idx = 0u; idx < DESK_CFG_TRIPLE; idx++) {
         if (!desk_ctl_take_token(&rest, &toks[idx])) return false;
     }
     return rest.len == 0u;
@@ -18,16 +28,17 @@ static bool desk_cfg_take_triple_toks(desk_ctl_span rest, desk_ctl_span toks[3])
 
 static bool desk_cfg_parse_landmark(desk_ctl_span rest, const desk_ctl_parsed *out,
                                     guest_console_landmark_set *slot) {
-    desk_ctl_span toks[3];
+    desk_ctl_span toks[DESK_CFG_TRIPLE];
     uint32_t site_raw = 0u;
     uint32_t code = 0u;
     if (!desk_cfg_take_triple_toks(rest, toks)) return false;
-    if (!desk_ctl_parse_u32_span(toks[0], &site_raw) || site_raw == 0u || site_raw > UINT16_MAX) {
+    if (!desk_ctl_parse_u32_span(toks[LANDMARK_SITE], &site_raw) || site_raw == 0u || site_raw > UINT16_MAX) {
         return false;
     }
     if (desk_cfg_landmark_dup(out, desk_ctl_u16_from_u32(site_raw))) return false;
-    if (!desk_ctl_parse_hex_bytes(toks[1], slot->playbook_hash, EV_BLOB_HASH_BYTES)) return false;
-    if (!desk_ctl_parse_u32_span(toks[2], &code)) return false;
+    if (!desk_ctl_parse_hex_bytes(toks[LANDMARK_BOOK_HASH], slot->playbook_hash, EV_BLOB_HASH_BYTES)) return false;
+    if (!desk_cfg_hash_named(slot->playbook_hash)) return false;
+    if (!desk_ctl_parse_u32_span(toks[LANDMARK_CODE], &code)) return false;
     slot->site_id = desk_ctl_u16_from_u32(site_raw);
     slot->landmark_code = code;
     return true;
@@ -50,7 +61,7 @@ static bool desk_cfg_on_landmark(desk_ctl_span rest, desk_cfg_ctx *ctx) {
 }
 
 static bool desk_cfg_on_caps(desk_ctl_span rest, desk_cfg_ctx *ctx) {
-    uint32_t vals[3] = {0u, 0u, 0u};
+    uint32_t vals[DESK_CFG_TRIPLE] = {0u, 0u, 0u};
     if (ctx->out->has_input_caps != 0u) {
         desk_ctl_set_err(ctx->err, ctx->line_num, "dup_input_caps");
         return false;
@@ -59,9 +70,9 @@ static bool desk_cfg_on_caps(desk_ctl_span rest, desk_cfg_ctx *ctx) {
         desk_ctl_set_err(ctx->err, ctx->line_num, "bad_input_caps");
         return false;
     }
-    ctx->out->input_caps.actions_per_run = vals[0];
-    ctx->out->input_caps.runs_per_day = vals[1];
-    ctx->out->input_caps.submits_per_site_per_day = vals[2];
+    ctx->out->input_caps.actions_per_run = vals[CAPS_ACTIONS_A_RUN];
+    ctx->out->input_caps.runs_per_day = vals[CAPS_RUNS_A_DAY];
+    ctx->out->input_caps.submits_per_site_per_day = vals[CAPS_SUBMITS_A_SITE_AND_DAY];
     ctx->out->has_input_caps = 1u;
     return true;
 }

@@ -42,5 +42,5 @@ void invoices_on_mark_not_invoice(const ev_view *view, const ev_head *head, cons
     if (problem == INVOICES_VALID && !invoices_emit_mark(out, event, &texts)) return;
     if (!invoices_refused(out, &request, problem)) return;
     answer = invoices_list_answer(&event->call, event->invoice, problem);
-    (void)invoices_emit_answered_list(out, &answer);
+    invoices_emit_answered_list(out, &answer);
 }

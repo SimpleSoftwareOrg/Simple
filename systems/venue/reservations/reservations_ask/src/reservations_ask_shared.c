@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/view/argday/argday.h"
 #include "lib/view/argtext/argtext.h"
 #include "systems/venue/reservations/reservations_ask/src/reservations_ask_glue.h"
@@ -73,6 +74,21 @@ void reservations_ask_late_refusal(const reservations_ask_run *run, reservations
     answered->outcome = RESERVATIONS_OUTCOME_REFUSED;
     answered->reason = reason;
     reservations_ask_answer(answered, (core_str_t){NULL, 0}, run->out);
+}
+
+static bool reservations_ask_means_no_table(core_str_t table) {
+    static const char word[] = "none";
+    size_t letters = sizeof word - 1;
+    if (table.len < letters) return false;
+    for (size_t index = 0; index < letters; index++) {
+        if (core_ascii_lower(table.ptr[index]) != word[index]) return false;
+    }
+    return table.len == letters || table.ptr[letters] == ':';
+}
+
+void reservations_ask_real_table(const reservations_ask_run *run, core_str_t table) {
+    if (!reservations_ask_means_no_table(table)) return;
+    args_fail(run->reader, "table: 'none' means no table and cannot be asked for");
 }
 
 void reservations_ask_table_into(char table[RESERVATIONS_TABLE_BYTES], core_str_t text) {

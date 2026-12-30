@@ -44,14 +44,14 @@ const ev_module invoices_ask_module = {
     .scratch_bytes = sizeof(invoices_ask_scratch),
 };
 
-unsigned char *invoices_ask_emit_invoices_submit_file(ev_out *out, const invoices_submit_file *event, uint32_t tail_bytes) {
+unsigned char *invoices_ask_emit_submit_file(ev_out *out, const invoices_submit_file *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, INVOICES_SUBMIT_FILE, INVOICES_ASK_FIXED_SUBMIT_FILE + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
     return payload + sizeof *event;
 }
 
-unsigned char *invoices_ask_emit_invoices_submit_reading(ev_out *out, const invoices_submit_reading *event,
+unsigned char *invoices_ask_emit_submit_reading(ev_out *out, const invoices_submit_reading *event,
                                                          uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, INVOICES_SUBMIT_READING, INVOICES_ASK_FIXED_SUBMIT_READING + tail_bytes);
     if (payload == NULL) return NULL;
@@ -59,14 +59,14 @@ unsigned char *invoices_ask_emit_invoices_submit_reading(ev_out *out, const invo
     return payload + sizeof *event;
 }
 
-unsigned char *invoices_ask_emit_invoices_correct(ev_out *out, const invoices_correct *event, uint32_t tail_bytes) {
+unsigned char *invoices_ask_emit_correct(ev_out *out, const invoices_correct *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, INVOICES_CORRECT, INVOICES_ASK_FIXED_CORRECT + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
     return payload + sizeof *event;
 }
 
-unsigned char *invoices_ask_emit_invoices_link_payment(ev_out *out, const invoices_link_payment *event,
+unsigned char *invoices_ask_emit_link_payment(ev_out *out, const invoices_link_payment *event,
                                                        uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, INVOICES_LINK_PAYMENT, INVOICES_ASK_FIXED_LINK_PAYMENT + tail_bytes);
     if (payload == NULL) return NULL;
@@ -74,15 +74,14 @@ unsigned char *invoices_ask_emit_invoices_link_payment(ev_out *out, const invoic
     return payload + sizeof *event;
 }
 
-bool invoices_ask_emit_invoices_unlink_payment(ev_out *out, const invoices_unlink_payment *event) {
+void invoices_ask_emit_unlink_payment(ev_out *out, const invoices_unlink_payment *event) {
     unsigned char *payload = ev_reserve(out, INVOICES_UNLINK_PAYMENT, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-unsigned char *invoices_ask_emit_invoices_mark_not_invoice(ev_out *out, const invoices_mark_not_invoice *event,
+unsigned char *invoices_ask_emit_mark_not_invoice(ev_out *out, const invoices_mark_not_invoice *event,
                                                            uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, INVOICES_MARK_NOT_INVOICE, INVOICES_ASK_FIXED_MARK_NOT_INVOICE + tail_bytes);
     if (payload == NULL) return NULL;
@@ -90,7 +89,7 @@ unsigned char *invoices_ask_emit_invoices_mark_not_invoice(ev_out *out, const in
     return payload + sizeof *event;
 }
 
-unsigned char *invoices_ask_emit_invoices_answered_files(ev_out *out, const invoices_answered_files *event,
+unsigned char *invoices_ask_emit_answered_files(ev_out *out, const invoices_answered_files *event,
                                                          uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, INVOICES_ANSWERED_FILES, INVOICES_ASK_FIXED_ANSWERED_FILES + tail_bytes);
     if (payload == NULL) return NULL;
@@ -98,7 +97,7 @@ unsigned char *invoices_ask_emit_invoices_answered_files(ev_out *out, const invo
     return payload + sizeof *event;
 }
 
-unsigned char *invoices_ask_emit_invoices_answered_list(ev_out *out, const invoices_answered_list *event,
+unsigned char *invoices_ask_emit_answered_list(ev_out *out, const invoices_answered_list *event,
                                                         uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, INVOICES_ANSWERED_LIST, INVOICES_ASK_FIXED_ANSWERED_LIST + tail_bytes);
     if (payload == NULL) return NULL;

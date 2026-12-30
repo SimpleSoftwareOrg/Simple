@@ -98,7 +98,7 @@ static void t_chan_sync_fold_started_allocates_and_updates_item(ctest_t *test) {
     event.operation = CHANNELS_OP_SEND;
     event.attempt = 2;
     event.channel = 1;
-    event.service = 4;
+    event.service = CHANNELS_SERVICE_PHOTO_NET;
     event.step = CHANNELS_STEP_CONTAINER;
     chan_sync_book_on_started(&chan_sync_fold_test_book, &chan_sync_fold_test_head, &event);
     CHECK_EQ_U64(test, chan_sync_fold_test_book.items[0].phase, CHAN_PHASE_IN_FLIGHT);
@@ -113,7 +113,7 @@ static void t_chan_sync_fold_started_allocates_and_updates_item(ctest_t *test) {
     chan_sync_book_on_started(&chan_sync_fold_test_book, &chan_sync_fold_test_head, &event);
     CHECK_EQ_U64(test, chan_sync_fold_test_book.items[0].phase, CHAN_PHASE_CHECK_IN_FLIGHT);
     CHECK_EQ_U64(test, chan_sync_fold_test_book.items[0].call, 12);
-    CHECK_EQ_U64(test, chan_sync_fold_test_book.items[0].step, CHANNELS_STEP_SINGLE);
+    CHECK_EQ_U64(test, chan_sync_fold_test_book.items[0].step, CHANNELS_STEP_CONTAINER);
     CHECK_EQ_U64(test, chan_sync_fold_test_book.next_call, 12);
 }
 

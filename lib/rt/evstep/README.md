@@ -349,10 +349,13 @@ payload with `len > 0`, or a fold row whose `least` is above `len`. It does not 
 
 ## The head a fold or a handler gets (`evstep_head_of`)
 
-`evstep_head_of(record)` is the stored head, except that for a RECEIVED record `cause` is the record's `origin.seq`:
+`evstep_head_of(record)` is the stored head with two changes. The version (`reserved`, `ev_head_version`) is always 0: a
+module never sees who wrote an event, because its answer must not depend on it. And for a RECEIVED record `cause` is the
+record's `origin.seq`:
 its number in the source system's stream, read by modules with `ev_source_seq`. A RECEIVED `rt.step_refused` keeps
 `cause` 0, because its readers take a 0 there for a refusal of another system's step. The stored bytes keep `cause`
-0 for every input; a driver or outlet gets the stored head.
+0 for every input; a driver or outlet gets the stored head, with its version. `evstep_fold` and `evstep_call` hand on the
+head they are given, so their callers take it from here.
 
 Every place that folds or handles a stored record takes its head from here, so that a state is the same live, after
 a restart, after a refused step and in replay: the engine's loop (also for the running form, whose origin it reads
@@ -395,6 +398,7 @@ restore, and checks that a refused area holds exactly the input and the refusal.
 | File | Proves |
 |---|---|
 | `tests/evstep_order_test.c` | the input record byte by byte (driver and routed); a fan-out cascade breadth first; `cause`; a handler sees state before its event, two handlers of one event alike; folds after handlers in `seq` order; `seq` at return in commit order; every record carries the input's time (unknown, earlier than the previous step, routed); slot relocation for two instances of one generic module; same input, same bytes; the result |
+| `tests/evstep_head_test.c` | `evstep_head_of` gives version 0 and leaves the record and the other fields alone (EVENT, RECEIVED, a refusal); a stored input with a version runs to the same bytes |
 | `tests/evstep_args_test.c` | every argument rule, the room check at and past the capacity and without 32-bit wrap, not-input and invalid inputs, `stored` skipping the value check, a routed `rt.step_refused`, nothing written on failure |
 | `tests/evstep_emit_test.c` | every refusal at `reserve` and `commit`, each with its behaving twin; the budget edge; reserves after a refusal; a refusal in a later record |
 | `tests/evstep_return_test.c` | every check at return with twins (layout, values, reserved bytes, padding, a write after commit, the own head); the refusal record byte by byte; a routed refusal and its origin; the cut-back zeroes |
@@ -597,6 +601,10 @@ only). A zero word adds exactly 0, so the sum skips, without computing a term: a
 finds equal to a constant zero page, a 32-byte block whose words OR to zero, and a zero word. Every other word costs
 two terms (`f(w + k_i)` and `f(k_i)`) where it cost one. `evstep_zero` (the entry check, the window, the scratch and
 the step-end pass) compares with the same zero page by `memcmp`, 4,096 bytes at a time: the same answer, faster.
+
+Sixteen pages (`EVSTEP_ZERO_RUN`) are taken in two calls (`evstep_zero_ahead`): the first page equals the zero page, and
+every later byte equals the byte one page before it, so all of them are zero. When either call differs, the pages of the
+run are looked at one by one. Every byte is read as before, with fewer calls; under the sanitizers each call is costly.
 
 **Why every outcome is the same, for any memory.** For a run of words at positions `P`, the lifted sum is the old sum
 less `Z(P)`, the old sum of zeros at those positions (`tests/evstep_lift_test.c` checks this identity for six

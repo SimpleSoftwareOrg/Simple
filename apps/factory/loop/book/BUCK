@@ -1,0 +1,27 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "book",
+    srcs = [
+        "src/loopbook.c",
+        "src/loopbook_ask.c",
+        "src/looppick.c",
+    ],
+    headers = [
+        "loopbook.h",
+        "looppick.h",
+        "src/loopbook_ask.h",
+    ],
+    exported_deps = [
+        "//apps/factory/loop/issue:issue",
+        "//apps/factory/loop/read:read",
+        "//lib/base/core:core",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "loopbook_test",
+    srcs = ["tests/loopbook_test.c"],
+    deps = [":book"],
+)

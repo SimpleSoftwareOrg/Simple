@@ -85,34 +85,34 @@ typedef struct vm_entry_seed {
     const char *counterparty;
 } vm_entry_seed;
 
-bool vm_open(void);
-evtest_kit *vm_kit(void);
-bankbook_book *vm_book(void);
-recon_matches *vm_matches(void);
-money_ledger_shared_ledger *vm_ledger(void);
-money_invoices_slice *vm_invoices(void);
-money_bank_bank *vm_bank(void);
-money_venue_venue *vm_venue(void);
-int32_t vm_day(const char *text);
-uint8_t vm_account(const vm_account_seed *seed);
-uint16_t vm_statement(const vm_statement_seed *seed);
-uint32_t vm_line(const vm_line_seed *seed);
-uint32_t vm_entry(const vm_entry_seed *seed);
-uint32_t vm_match(const uint32_t *lines, uint32_t count, bool balanced);
-uint32_t vm_match_cash(uint32_t entry, bool balanced);
-uint32_t vm_match_of(const recon_member *given, uint32_t count);
-uint32_t vm_transfer(uint32_t line, int64_t cents, int32_t month);
+__attribute__((warn_unused_result)) bool vm_open(void);
+__attribute__((warn_unused_result)) evtest_kit *vm_kit(void);
+__attribute__((warn_unused_result)) bankbook_book *vm_book(void);
+__attribute__((warn_unused_result)) recon_matches *vm_matches(void);
+__attribute__((warn_unused_result)) money_ledger_shared_ledger *vm_ledger(void);
+__attribute__((warn_unused_result)) money_invoices_slice *vm_invoices(void);
+__attribute__((warn_unused_result)) money_bank_bank *vm_bank(void);
+__attribute__((warn_unused_result)) money_venue_venue *vm_venue(void);
+__attribute__((warn_unused_result)) int32_t vm_day(const char *text);
+__attribute__((warn_unused_result)) uint8_t vm_account(const vm_account_seed *seed);
+__attribute__((warn_unused_result)) uint16_t vm_statement(const vm_statement_seed *seed);
+__attribute__((warn_unused_result)) uint32_t vm_line(const vm_line_seed *seed);
+__attribute__((warn_unused_result)) uint32_t vm_entry(const vm_entry_seed *seed);
+__attribute__((warn_unused_result)) uint32_t vm_match(const uint32_t *lines, uint32_t count, bool balanced);
+__attribute__((warn_unused_result)) uint32_t vm_match_cash(uint32_t entry, bool balanced);
+__attribute__((warn_unused_result)) uint32_t vm_match_of(const recon_member *given, uint32_t count);
+__attribute__((warn_unused_result)) uint32_t vm_transfer(uint32_t line, int64_t cents, int32_t month);
 
-books_answered vm_answered(uint16_t tool, uint8_t outcome);
+__attribute__((warn_unused_result)) books_answered vm_answered(uint16_t tool, uint8_t outcome);
 
-evtest_rc vm_deliver(const books_answered *answered, const void *tail, uint32_t tail_bytes, bool stored);
-bool vm_rendered(core_str_t *text, bool *is_error);
-bool vm_render_payload(const unsigned char *payload, uint32_t bytes, core_str_t *text, bool *is_error);
-uint32_t vm_outputs(void);
-const char *match_vm_text(const books_answered *answered, bool *is_error);
-const char *vm_says(const books_answered *answered);
-bool vm_error_is(const books_answered *answered, const char *tail, const char *expected);
-bool vm_broken_reply(const books_answered *answered, const char *tail, bool stored);
+__attribute__((warn_unused_result)) evtest_rc vm_deliver(const books_answered *answered, const void *tail, uint32_t tail_bytes, bool stored);
+__attribute__((warn_unused_result)) bool vm_rendered(core_str_t *text, bool *is_error);
+__attribute__((warn_unused_result)) bool vm_render_payload(const unsigned char *payload, uint32_t bytes, core_str_t *text, bool *is_error);
+__attribute__((warn_unused_result)) uint32_t vm_outputs(void);
+__attribute__((warn_unused_result)) const char *match_vm_text(const books_answered *answered, bool *is_error);
+__attribute__((warn_unused_result)) const char *vm_says(const books_answered *answered);
+__attribute__((warn_unused_result)) bool vm_error_is(const books_answered *answered, const char *tail, const char *expected);
+__attribute__((warn_unused_result)) bool vm_broken_reply(const books_answered *answered, const char *tail, bool stored);
 void vm_direct_run(const books_answered *answered, const vm_direct *given, vm_capture *capture);
 
 #endif

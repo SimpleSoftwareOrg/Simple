@@ -106,6 +106,36 @@ static void t_away_is_the_time_since_the_turn_ended(ctest_t *test) {
     CHECK_EQ_U64(test, fake_drivers[0].turns[2].away_ms, 0);
 }
 
+static bool open_outside(uint8_t outside) {
+    drvloop_config config;
+    loop_fx_reset();
+    config = fx_loop_config();
+    config.outside = outside;
+    return drvloop_init(&fx_loop, &config) && fx_reopen();
+}
+
+static void t_time_outside_is_told_to_every_driver_once(ctest_t *test) {
+    CHECK(test, open_outside(1));
+    fake_drivers[0].spend_ms = 300;
+    fake_drivers[1].spend_ms = 200;
+    CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
+    fake_drivers[0].spend_ms = 0;
+    CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
+    CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
+    CHECK_EQ_U64(test, fake_drivers[1].turns[0].outside_ms, 300);
+    CHECK_EQ_U64(test, fake_drivers[1].turns[1].outside_ms, 0);
+    CHECK_EQ_U64(test, fake_drivers[0].turns[1].outside_ms, 300);
+    CHECK_EQ_U64(test, fake_drivers[0].turns[2].outside_ms, 0);
+}
+
+static void t_without_a_named_driver_no_time_is_outside(ctest_t *test) {
+    CHECK(test, open_quiet());
+    fake_drivers[0].spend_ms = 300;
+    CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
+    CHECK_EQ_U64(test, fake_drivers[1].turns[0].outside_ms, 0);
+    CHECK(test, !open_outside(FIXTURE_DRIVERS + 1u));
+}
+
 static void t_accept_is_false_while_any_driver_is_busy(ctest_t *test) {
     CHECK(test, open_quiet());
     fake_drivers[0].busy = true;
@@ -210,6 +240,8 @@ CTEST_SUITE("drvloop_turn",
             {"away_is_the_time_spent_outside_the_drivers_own_turns",
              t_away_is_the_time_spent_outside_the_drivers_own_turns},
             {"away_is_the_time_since_the_turn_ended", t_away_is_the_time_since_the_turn_ended},
+            {"time_outside_is_told_to_every_driver_once", t_time_outside_is_told_to_every_driver_once},
+            {"without_a_named_driver_no_time_is_outside", t_without_a_named_driver_no_time_is_outside},
             {"accept_is_false_while_any_driver_is_busy", t_accept_is_false_while_any_driver_is_busy},
             {"starts_is_the_hosts_count_of_starts", t_starts_is_the_hosts_count_of_starts},
             {"inputs_pushed_in_a_turn_are_stepped_in_that_turn", t_inputs_pushed_in_a_turn_are_stepped_in_that_turn},

@@ -25,9 +25,9 @@ typedef struct hooks_fields_t {
     hooks_bytes_t target;
 } hooks_fields_t;
 
-uint16_t hooks_scan_fields(const uint8_t *bytes, size_t end, hooks_fields_t *fields);
-bool hooks_bytes_valid(hooks_bytes_t value);
-hooks_product_t hooks_product_of(hooks_route_t route);
-bool hooks_route_is_delivery(hooks_route_t route);
+__attribute__((warn_unused_result)) uint16_t hooks_scan_fields(const uint8_t *bytes, size_t end, hooks_fields_t *fields);
+__attribute__((warn_unused_result)) bool hooks_bytes_valid(hooks_bytes_t value);
+__attribute__((warn_unused_result)) hooks_product_t hooks_product_of(hooks_route_t route);
+__attribute__((warn_unused_result)) bool hooks_route_is_delivery(hooks_route_t route);
 
 #endif

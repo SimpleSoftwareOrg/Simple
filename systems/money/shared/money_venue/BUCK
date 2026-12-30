@@ -12,6 +12,7 @@ c_library(
     exported_deps = [
         "//lib/base/core:core",
         "//lib/rt/evdecl:evdecl",
+        "//systems/money/money/catalog:catalog",
         "//systems/venue/calendar/catalog:catalog",
         "//systems/venue/people/catalog:catalog",
         "//systems/venue/staff/catalog:catalog",
@@ -22,6 +23,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/money_venue_bench.c", "tests/money_venue_bench_samples.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/money_venue_bench.h"],
     exported_deps = [
         ":money_venue",
@@ -29,6 +31,12 @@ c_library(
         "//systems/money/foreign:foreign",
         "//systems/money/money/catalog:catalog",
     ],
+)
+
+c_test(
+    name = "money_venue_owners_test",
+    srcs = ["tests/money_venue_owners_test.c"],
+    deps = [":money_venue", "//systems/money/foreign:foreign", "//systems/money/money/catalog:catalog"],
 )
 
 c_test(
@@ -117,6 +125,7 @@ c_library(
         "tests/money_venue_model_people.c",
         "tests/money_venue_model_roster.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/money_venue_model.h"],
     exported_deps = [
         ":money_venue",
@@ -128,6 +137,7 @@ c_library(
 c_library(
     name = "fuzzkit",
     srcs = ["tests/money_venue_fuzz_build.c", "tests/money_venue_fuzz_check.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/money_venue_fuzz.h"],
     exported_deps = [":bench", ":model"],
 )

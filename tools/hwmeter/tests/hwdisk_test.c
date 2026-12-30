@@ -247,6 +247,27 @@ static void hwdisk_test_too_many(ctest_t *test) {
     }
 }
 
+static void hwdisk_test_counters_alone(ctest_t *test) {
+    hwdisk_test_open(test, "/work/box", "/on/part", "/not/there");
+    memcpy(&test_before, &test_after, sizeof test_before);
+    hwtree_space("/on/part", (hwspace){9000, 8000, {259, 1}});
+    hwtree_space("/not/there", (hwspace){5000, 4000, {8, 0}});
+    hwdisk_test_grow(TEST_WHOLE, 10, 2048);
+    hwdisk_test_stats();
+    hwdisk_read_counters(&test_reader, &test_set, &test_before, &test_after);
+    memset(test_line.value, UINT8_MAX, sizeof test_line.value);
+    test_line.span_ms = 1000;
+    hwdisk_fill(&test_before, &test_after, &test_line);
+    CHECK(test, test_after.folder[0].has_space);
+    CHECK(test, !test_after.folder[1].has_space);
+    CHECK(test, test_after.folder[0].has_disk);
+    CHECK_EQ_I64(test, test_line.value[HWLINE_DISK0_SIZE_KIB], 1000);
+    CHECK_EQ_I64(test, test_line.value[HWLINE_DISK0_FREE_KIB], 400);
+    CHECK_EQ_I64(test, test_line.value[HWLINE_DISK1_SIZE_KIB], HWLINE_UNKNOWN);
+    CHECK_EQ_I64(test, test_line.value[HWLINE_WRITE_KIB], 3072);
+    CHECK_EQ_I64(test, test_line.value[HWLINE_DISK0_WRITE_KIB], 3072);
+}
+
 CTEST_SUITE(
     "hwdisk",
     {"once", hwdisk_test_once},
@@ -256,4 +277,5 @@ CTEST_SUITE(
     {"one_group_without_io_stat", hwdisk_test_one_group_without},
     {"other_disk", hwdisk_test_other_disk},
     {"unreadable", hwdisk_test_unreadable},
-    {"too_many", hwdisk_test_too_many})
+    {"too_many", hwdisk_test_too_many},
+    {"counters_alone_keep_the_space", hwdisk_test_counters_alone})

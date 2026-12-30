@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "lib/sim/hostsim/src/hostsim_internal.h"
 
 static hostsim_client *open_client(hostsim *sim, uint64_t at_ms) {
@@ -26,7 +27,7 @@ static hostsim_client *client_at(hostsim *sim, uint32_t client) {
 static bool add_chunk(hostsim_client *client, uint64_t at_ms, core_str_t bytes) {
     if (client->chunk_count >= HOSTSIM_CHUNKS || bytes.len > HOSTSIM_REQUEST_BYTES - client->request_len) return false;
     if (bytes.len > 0) memcpy(client->request + client->request_len, bytes.ptr, bytes.len);
-    client->request_len += (uint32_t)bytes.len;
+    client->request_len += core_at_most_u32(bytes.len, HOSTSIM_REQUEST_BYTES);
     client->chunks[client->chunk_count++] = (hostsim_chunk){.at_ms = at_ms, .end = client->request_len};
     return true;
 }
@@ -108,7 +109,7 @@ uint32_t hostsim_post(hostsim *sim, uint64_t at_ms, const hostsim_request *reque
         sim->client_count--;
         return 0;
     }
-    client->request_len = (uint32_t)core_buf_len(&text);
+    client->request_len = core_at_most_u32(core_buf_len(&text), HOSTSIM_REQUEST_BYTES);
     client->chunks[client->chunk_count++] = (hostsim_chunk){.at_ms = at_ms, .end = client->request_len};
     return sim->client_count;
 }

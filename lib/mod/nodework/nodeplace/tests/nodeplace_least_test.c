@@ -7,7 +7,7 @@
 #include "lib/sim/simrng/simrng.h"
 
 enum { NODE = 4, SIZE = 1000, SEED = 942, QUESTIONS = 1000, MACHINES = 24, SPEEDS = 4, SECOND_US = 1000000,
-       SMALL_MS = 100000, LARGE_MS = 240000, HEAD_START_US = 300000000, LAST_OLDER_US = 94000000 };
+       WORKS = 5, IN_LINE = 4, SMALL_MS = 100000, LARGE_MS = 240000, HEAD_START_US = 300000000, LAST_OLDER_US = 94000000 };
 
 static const uint64_t TIB = 1ull << 40u;
 static const int64_t WAIT_WRAP_US = 4294967296000;
@@ -57,11 +57,37 @@ static void t_the_smaller_job_goes_first_and_the_older_one_catches_up(ctest_t *t
     check_first(test, &run, true);
 }
 
-static void t_a_job_of_unknown_work_counts_as_the_largest(ctest_t *test) {
-    race run = {.older_ms = UINT32_MAX, .younger_ms = UINT32_MAX / 2u};
+static void t_jobs_without_a_known_time_keep_their_order(ctest_t *test) {
+    static const uint32_t works[IN_LINE] = {UINT32_MAX, LARGE_MS, UINT32_MAX, SMALL_MS};
+    static const uint32_t expected[IN_LINE] = {3, 0, 2, 1};
+    nodework_demand demand = farm_demand(1);
+    uint64_t jobs[IN_LINE];
+    CHECK(test, open_least());
+    for (uint32_t index = 0; index < IN_LINE; index++) {
+        farm_set_time(FARM_START_US + (int64_t)index * SECOND_US);
+        jobs[index] = farm_want_work(&demand, NODEWORK_PURE, works[index]);
+    }
+    CHECK(test, join_at(FARM_START_US + (int64_t)IN_LINE * SECOND_US));
+    CHECK_EQ_U64(test, farm_placed_count(), IN_LINE);
+    for (uint32_t index = 0; index < IN_LINE; index++) {
+        farm_placed placed = {0};
+        CHECK(test, farm_placed_at(index, &placed));
+        CHECK_EQ_U64(test, placed.event.job, jobs[expected[index]]);
+    }
+}
+
+static void t_a_job_without_a_known_time_counts_as_120_seconds(ctest_t *test) {
+    race run = {.older_ms = UINT32_MAX, .younger_ms = PLACERULE_GUESS_MS};
+    check_first(test, &run, true);
+    run.younger_ms = PLACERULE_GUESS_MS - 1;
     check_first(test, &run, false);
     run.head_start_us = HEAD_START_US;
     check_first(test, &run, true);
+}
+
+static void t_the_longest_known_time_is_no_guess(ctest_t *test) {
+    race run = {.older_ms = UINT32_MAX - 1u, .younger_ms = LARGE_MS};
+    check_first(test, &run, false);
 }
 
 static void t_the_wait_ends_at_the_time_of_the_event(ctest_t *test) {
@@ -250,6 +276,7 @@ static void t_the_same_question_gets_the_same_answer_as_placerule(ctest_t *test)
 }
 
 static void t_two_jobs_get_the_same_order_as_in_placerule(ctest_t *test) {
+    static const uint32_t works[WORKS] = {0, SMALL_MS, PLACERULE_GUESS_MS, LARGE_MS, UINT32_MAX};
     simrng_t random;
     simrng_seed(&random, SEED);
     for (uint32_t index = 0; index < QUESTIONS; index++) {
@@ -258,7 +285,8 @@ static void t_two_jobs_get_the_same_order_as_in_placerule(ctest_t *test) {
         plain[0].number = 1u + drawn(&random, 9);
         plain[1].number = plain[0].number + 1u;
         for (uint32_t side = 0; side < 2; side++) {
-            plain[side].processor_ms = drawn(&random, 3);
+            plain[side].processor_ms = works[drawn(&random, WORKS - 1)];
+            plain[side].guessed = plain[side].processor_ms == UINT32_MAX;
             plain[side].wait_ms = drawn(&random, 3) * PLACERULE_AGING_MS;
             jobs[side] = (nodeplace_job){.number = plain[side].number, .waited_ms = plain[side].wait_ms,
                                          .processor_ms = plain[side].processor_ms};
@@ -278,7 +306,9 @@ static void t_equal_jobs_go_by_their_whole_number(ctest_t *test) {
 
 CTEST_SUITE("nodeplace_least",
             {"the_smaller_job_goes_first_and_the_older_one_catches_up", t_the_smaller_job_goes_first_and_the_older_one_catches_up},
-            {"a_job_of_unknown_work_counts_as_the_largest", t_a_job_of_unknown_work_counts_as_the_largest},
+            {"jobs_without_a_known_time_keep_their_order", t_jobs_without_a_known_time_keep_their_order},
+            {"a_job_without_a_known_time_counts_as_120_seconds", t_a_job_without_a_known_time_counts_as_120_seconds},
+            {"the_longest_known_time_is_no_guess", t_the_longest_known_time_is_no_guess},
             {"the_wait_ends_at_the_time_of_the_event", t_the_wait_ends_at_the_time_of_the_event},
             {"a_wait_of_many_weeks_is_not_cut", t_a_wait_of_many_weeks_is_not_cut},
             {"an_empty_node_takes_a_job_with_too_many_threads", t_an_empty_node_takes_a_job_with_too_many_threads},

@@ -56,43 +56,43 @@ typedef struct vp_change_spec {
     const char *name;
 } vp_change_spec;
 
-bool view_products_vp_open(void);
-bool vp_reset(void);
-evtest_kit *vp_kit(void);
-const items_menu *vp_image(void);
-bool vp_fold(uint16_t kind, const void *payload, uint32_t bytes);
+__attribute__((warn_unused_result)) bool view_products_vp_open(void);
+__attribute__((warn_unused_result)) bool vp_reset(void);
+__attribute__((warn_unused_result)) evtest_kit *vp_kit(void);
+__attribute__((warn_unused_result)) const items_menu *vp_image(void);
+__attribute__((warn_unused_result)) bool vp_fold(uint16_t kind, const void *payload, uint32_t bytes);
 void vp_copy(char *field, uint32_t bytes, const char *text);
 
-bool vp_group(uint32_t group, const char *name);
-pos_put_item vp_put_of(uint32_t pos_id, int32_t price_cents, uint32_t group);
-bool vp_put(const pos_put_item *put, const char *name);
-bool vp_item(uint32_t pos_id, int32_t price_cents, uint32_t group, const char *name);
-bool vp_pull_complete(uint32_t last_pos_id, uint32_t count);
-bool vp_menu(void);
-bool vp_many_products(uint32_t count);
+__attribute__((warn_unused_result)) bool vp_group(uint32_t group, const char *name);
+__attribute__((warn_unused_result)) pos_put_item vp_put_of(uint32_t pos_id, int32_t price_cents, uint32_t group);
+__attribute__((warn_unused_result)) bool vp_put(const pos_put_item *put, const char *name);
+__attribute__((warn_unused_result)) bool vp_item(uint32_t pos_id, int32_t price_cents, uint32_t group, const char *name);
+__attribute__((warn_unused_result)) bool vp_pull_complete(uint32_t last_pos_id, uint32_t count);
+__attribute__((warn_unused_result)) bool vp_menu(void);
+__attribute__((warn_unused_result)) bool vp_many_products(uint32_t count);
 
-bool vp_change(const vp_change_spec *spec);
-bool vp_add_tonic(uint8_t forbid);
-bool vp_update(uint32_t change, uint32_t pos_id, uint8_t mask, int32_t price_cents);
-bool vp_retire(uint32_t change, uint32_t pos_id, uint8_t forbid);
-bool vp_held(uint32_t change, const char *reason);
-bool vp_failed(uint32_t change, uint32_t rev, const char *reason);
-bool vp_applied(uint32_t change, uint32_t key, uint32_t pos_id);
-bool vp_local_category(uint32_t change, uint32_t local_key, const char *name);
-bool vp_category_failed(uint32_t change, const char *reason);
-bool vp_category_listed(uint32_t group);
-uint32_t vp_key_of(uint32_t pos_id);
+__attribute__((warn_unused_result)) bool vp_change(const vp_change_spec *spec);
+__attribute__((warn_unused_result)) bool vp_add_tonic(uint8_t forbid);
+__attribute__((warn_unused_result)) bool vp_update(uint32_t change, uint32_t pos_id, uint8_t mask, int32_t price_cents);
+__attribute__((warn_unused_result)) bool vp_retire(uint32_t change, uint32_t pos_id, uint8_t forbid);
+__attribute__((warn_unused_result)) bool vp_held(uint32_t change, const char *reason);
+__attribute__((warn_unused_result)) bool vp_failed(uint32_t change, uint32_t rev, const char *reason);
+__attribute__((warn_unused_result)) bool vp_applied(uint32_t change, uint32_t key, uint32_t pos_id);
+__attribute__((warn_unused_result)) bool vp_local_category(uint32_t change, uint32_t local_key, const char *name);
+__attribute__((warn_unused_result)) bool vp_category_failed(uint32_t change, const char *reason);
+__attribute__((warn_unused_result)) bool vp_category_listed(uint32_t group);
+__attribute__((warn_unused_result)) uint32_t vp_key_of(uint32_t pos_id);
 
-pos_answered_products vp_answered(uint16_t tool, uint8_t outcome);
-evtest_rc vp_deliver(const pos_answered_products *answered, const unsigned char *tail, uint32_t length);
-bool vp_rendered(core_str_t *text, bool *is_error);
-const char *vp_joined(const char *const *lines, size_t count);
-bool vp_says(const pos_answered_products *answered, const char *tail, const char *expected);
-bool vp_says_error(const pos_answered_products *answered, const char *tail, const char *expected);
-bool vp_lists(const char *search, uint32_t group, const char *expected);
-bool vp_lists_all(const char *search, uint32_t group, const char *expected);
-bool vp_changes_say(uint32_t key, const char *expected);
-const vp_direct_run *vp_direct(const vp_direct_input *input);
-bool vp_direct_text(const vp_direct_run *run, core_str_t *text, bool *is_error);
+__attribute__((warn_unused_result)) pos_answered_products vp_answered(uint16_t tool, uint8_t outcome);
+__attribute__((warn_unused_result)) evtest_rc vp_deliver(const pos_answered_products *answered, const unsigned char *tail, uint32_t length);
+__attribute__((warn_unused_result)) bool vp_rendered(core_str_t *text, bool *is_error);
+__attribute__((warn_unused_result)) const char *vp_joined(const char *const *lines, size_t count);
+__attribute__((warn_unused_result)) bool vp_says(const pos_answered_products *answered, const char *tail, const char *expected);
+__attribute__((warn_unused_result)) bool vp_says_error(const pos_answered_products *answered, const char *tail, const char *expected);
+__attribute__((warn_unused_result)) bool vp_lists(const char *search, uint32_t group, const char *expected);
+__attribute__((warn_unused_result)) bool vp_lists_all(const char *search, uint32_t group, const char *expected);
+__attribute__((warn_unused_result)) bool vp_changes_say(uint32_t key, const char *expected);
+__attribute__((warn_unused_result)) const vp_direct_run *vp_direct(const vp_direct_input *input);
+__attribute__((warn_unused_result)) bool vp_direct_text(const vp_direct_run *run, core_str_t *text, bool *is_error);
 
 #endif

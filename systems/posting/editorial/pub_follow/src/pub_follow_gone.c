@@ -7,11 +7,10 @@
 
 static bool was_answered_to_us(const publications_book *book, const publications_record *record) {
     const core_str_t number = publications_remote_id(book, record);
-    const uint32_t count = publications_count(book);
-    for (uint32_t index = 0; index < count; index++) {
+    for (uint32_t index = publications_next_of(book, record->post_id, 0u); index < PUBLICATIONS_CAP;
+         index = publications_next_of(book, record->post_id, index + 1u)) {
         const publications_record *other = publications_at(book, index);
         if (other->is_number_answered == 0 || other->channel != record->channel) continue;
-        if (memcmp(other->post_id, record->post_id, EDITORIAL_ID_BYTES) != 0) continue;
         if (message_number_same(publications_remote_id(book, other), number, true)) return true;
     }
     return false;
@@ -38,5 +37,5 @@ void pub_follow_on_gone(const ev_view *view, const ev_head *head, const channels
     memcpy(closed.post_id, record->post_id, EDITORIAL_ID_BYTES);
     closed.channel = record->channel;
     closed.reason = EDITORIAL_FOLLOW_CLOSED_WITHDRAWN;
-    (void)pub_follow_emit_pub_follow_closed(out, &closed);
+    pub_follow_emit_pub_follow_closed(out, &closed);
 }

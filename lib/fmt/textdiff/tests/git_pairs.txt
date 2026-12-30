@@ -1,0 +1,609 @@
+pair one_line_file 3 4 4 95
+one
+two
+diff --git a/old b/new
+index 5626abf..f719efd 100644
+--- a/old
++++ b/new
+@@ -1 +1 @@
+-one
++two
+
+pair line_changed 3 21 24 116
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+1
+2
+3
+4
+five
+6
+7
+8
+9
+10
+diff --git a/old b/new
+index f00c965..33011fd 100644
+--- a/old
++++ b/new
+@@ -2,7 +2,7 @@
+ 2
+ 3
+ 4
+-5
++five
+ 6
+ 7
+ 8
+
+pair line_added_first 3 14 16 101
+1
+2
+3
+4
+5
+6
+7
+0
+1
+2
+3
+4
+5
+6
+7
+diff --git a/old b/new
+index 06e567b..95caba1 100644
+--- a/old
++++ b/new
+@@ -1,3 +1,4 @@
++0
+ 1
+ 2
+ 3
+
+pair line_added_last 3 14 16 101
+1
+2
+3
+4
+5
+6
+7
+1
+2
+3
+4
+5
+6
+7
+8
+diff --git a/old b/new
+index 06e567b..535d2b0 100644
+--- a/old
++++ b/new
+@@ -5,3 +5,4 @@
+ 5
+ 6
+ 7
++8
+
+pair lines_removed_first 3 18 14 104
+1
+2
+3
+4
+5
+6
+7
+8
+9
+3
+4
+5
+6
+7
+8
+9
+diff --git a/old b/new
+index 0719398..0a9cc2b 100644
+--- a/old
++++ b/new
+@@ -1,5 +1,3 @@
+-1
+-2
+ 3
+ 4
+ 5
+
+pair all_removed 3 6 0 98
+a
+b
+c
+diff --git a/old b/new
+index de98044..e69de29 100644
+--- a/old
++++ b/new
+@@ -1,3 +0,0 @@
+-a
+-b
+-c
+
+pair all_added 3 0 6 98
+a
+b
+c
+diff --git a/old b/new
+index e69de29..de98044 100644
+--- a/old
++++ b/new
+@@ -0,0 +1,3 @@
++a
++b
++c
+
+pair six_lines_between_are_one_hunk 3 33 40 152
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+1
+2
+3
+four
+5
+6
+7
+8
+9
+10
+eleven
+12
+13
+14
+diff --git a/old b/new
+index b83bdb1..7acc56d 100644
+--- a/old
++++ b/new
+@@ -1,14 +1,14 @@
+ 1
+ 2
+ 3
+-4
++four
+ 5
+ 6
+ 7
+ 8
+ 9
+ 10
+-11
++eleven
+ 12
+ 13
+ 14
+
+pair seven_lines_between_are_two_hunks 3 39 46 167
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+1
+2
+3
+four
+5
+6
+7
+8
+9
+10
+11
+twelve
+13
+14
+15
+16
+diff --git a/old b/new
+index 469c856..de3085a 100644
+--- a/old
++++ b/new
+@@ -1,7 +1,7 @@
+ 1
+ 2
+ 3
+-4
++four
+ 5
+ 6
+ 7
+@@ -9,7 +9,7 @@
+ 9
+ 10
+ 11
+-12
++twelve
+ 13
+ 14
+ 15
+
+pair old_ends_without_newline 3 5 8 132
+a
+b
+ca
+b
+c
+d
+diff --git a/old b/new
+index 1c943a9..d68dd40 100644
+--- a/old
++++ b/new
+@@ -1,3 +1,4 @@
+ a
+ b
+-c
+\ No newline at end of file
++c
++d
+
+pair new_ends_without_newline 3 8 5 132
+a
+b
+c
+d
+a
+b
+cdiff --git a/old b/new
+index d68dd40..1c943a9 100644
+--- a/old
++++ b/new
+@@ -1,4 +1,3 @@
+ a
+ b
+-c
+-d
++c
+\ No newline at end of file
+
+pair both_end_without_newline 3 7 7 132
+a
+b
+c
+dx
+b
+c
+ddiff --git a/old b/new
+index 27a7ea6..1523cb4 100644
+--- a/old
++++ b/new
+@@ -1,4 +1,4 @@
+-a
++x
+ b
+ c
+ d
+\ No newline at end of file
+
+pair only_the_newline_is_new 3 3 4 126
+a
+ba
+b
+diff --git a/old b/new
+index 0a207c0..422c2b7 100644
+--- a/old
++++ b/new
+@@ -1,2 +1,2 @@
+ a
+-b
+\ No newline at end of file
++b
+
+pair heading_of_the_hunk 3 277 279 440
+# notes
+int first(void) {
+    step();
+    step();
+    step();
+    step();
+    step();
+    step();
+    return 1;
+}
+
+static_assert_that_the_name_is_so_long_that_the_cut_after_eighty_bytes_is_here_  tail
+    more();
+    more();
+    more();
+    more();
+    more();
+    return 2;
+}
+# notes
+int first(void) {
+    step();
+    step();
+    step();
+    step();
+    step();
+    step();
+    return 10;
+}
+
+static_assert_that_the_name_is_so_long_that_the_cut_after_eighty_bytes_is_here_  tail
+    more();
+    more();
+    more();
+    more();
+    more();
+    return 20;
+}
+diff --git a/old b/new
+index 97c5725..8a27bdb 100644
+--- a/old
++++ b/new
+@@ -6,7 +6,7 @@ int first(void) {
+     step();
+     step();
+     step();
+-    return 1;
++    return 10;
+ }
+ 
+ static_assert_that_the_name_is_so_long_that_the_cut_after_eighty_bytes_is_here_  tail
+@@ -15,5 +15,5 @@ static_assert_that_the_name_is_so_long_that_the_cut_after_eighty_bytes_is_here_
+     more();
+     more();
+     more();
+-    return 2;
++    return 20;
+ }
+
+pair heading_is_kept_for_the_next_hunk 3 192 192 347
+_ддддддддддддддддддддддддддддддддддддддддддддд
+  b
+  c
+  d
+  e
+  f
+  g
+  h
+  i
+  j
+  k
+  l
+  m
+  n
+  o
+  p
+  q
+  r
+  s
+  t
+  u
+  v
+  w
+  x
+  y
+  z
+_ддддддддддддддддддддддддддддддддддддддддддддд
+  b
+  c
+  d
+  e
+  E
+  g
+  h
+  i
+  j
+  k
+  l
+  m
+  n
+  o
+  p
+  q
+  r
+  s
+  t
+  u
+  V
+  w
+  x
+  y
+  z
+diff --git a/old b/new
+index e160a03..7a9a0fe 100644
+--- a/old
++++ b/new
+@@ -3,7 +3,7 @@ _ддддддддддддддддддддддддддддддддддддддд
+   c
+   d
+   e
+-  f
++  E
+   g
+   h
+   i
+@@ -19,7 +19,7 @@ _ддддддддддддддддддддддддддддддддддддддд
+   s
+   t
+   u
+-  v
++  V
+   w
+   x
+   y
+
+pair repeated_block_slides_down 3 41 57 147
+begin
+one {
+  work
+}
+
+two {
+  work
+}
+end
+begin
+one {
+  work
+}
+
+one {
+  work
+}
+
+two {
+  work
+}
+end
+diff --git a/old b/new
+index 77605fa..0ad1904 100644
+--- a/old
++++ b/new
+@@ -3,6 +3,10 @@ one {
+   work
+ }
+ 
++one {
++  work
++}
++
+ two {
+   work
+ }
+
+pair blank_line_joins_two_groups 3 20 11 116
+a
+}
+
+plant
+
+scrub
+z
+a
+
+scrub
+z
+diff --git a/old b/new
+index 92ab195..72dffcd 100644
+--- a/old
++++ b/new
+@@ -1,7 +1,4 @@
+ a
+-}
+-
+-plant
+ 
+ scrub
+ z
+
+pair lines_that_look_like_a_patch 3 62 36 170
+--- a/x
++++ b/x
+@@ -1 +1 @@
+\ No newline at end of file
+-
++
+ 
+--- a/x
++++ b/y
+@@ -1 +1 @@
+-
++
++
+ 
+diff --git a/old b/new
+index 4969cc0..5898ebd 100644
+--- a/old
++++ b/new
+@@ -1,7 +1,7 @@
+ --- a/x
+-+++ b/x
+++++ b/y
+ @@ -1 +1 @@
+-\ No newline at end of file
+ -
+ +
+++
+  
+
+pair carriage_returns_tabs_and_letters 3 31 34 154
+ein
+	zwei
+добър ден
+ein
+	zwei
+добър вечер
+diff --git a/old b/new
+index f5f9fe2..1c37d7a 100644
+--- a/old
++++ b/new
+@@ -1,3 +1,3 @@
+ ein
+-	zwei
+-добър ден
++	zwei
++добър вечер
+
+pair nothing_around 0 18 23 130
+1
+2
+3
+4
+5
+6
+7
+8
+9
+1
+2
+new
+3
+4
+5
+7
+8
+nine
+diff --git a/old b/new
+index 0719398..e1bd79d 100644
+--- a/old
++++ b/new
+@@ -2,0 +3 @@
++new
+@@ -6 +6,0 @@
+-6
+@@ -9 +9 @@
+-9
++nine
+

@@ -51,7 +51,7 @@ clockwake_need mcpserve_need_view(const ev_view *view, int64_t time_us) {
 
 void mcpserve_post_opened(const mcpserve_work *work) {
     if (work->opened == 0u || work->calls == NULL) return;
-    (void)clockwake_after_step(work->out, MCPSERVE_SLOT_WAKE, need_seconds(1), work->calls->wake_s);
+    clockwake_after_step(work->out, MCPSERVE_SLOT_WAKE, need_seconds(1), work->calls->wake_s);
 }
 
 void mcpserve_post_known(const mcpserve_work *work, core_str_t email) {
@@ -61,7 +61,7 @@ void mcpserve_post_known(const mcpserve_work *work, core_str_t email) {
     for (uint32_t index = 0; index < MCPSERVE_CALLS_MAX; index++) {
         const mcpserve_call *call = &calls->calls[index];
         if (index == work->moved || !mcpserve_call_waits(call) || !email_known(call, emails, email)) continue;
-        (void)clockwake_after_step(work->out, MCPSERVE_SLOT_WAKE, need_seconds(1), calls->wake_s);
+        clockwake_after_step(work->out, MCPSERVE_SLOT_WAKE, need_seconds(1), calls->wake_s);
         return;
     }
 }
@@ -81,7 +81,7 @@ void mcpserve_post_tick(const mcpserve_work *work, const clock_tick *tick) {
         if (calls->calls[index].used != 1u) continue;
         least = least_of(least, ticked(work, index, &calls->calls[index], tick));
     }
-    (void)clockwake_after_tick(work->out, MCPSERVE_SLOT_WAKE, need_seconds(least), tick);
+    clockwake_after_tick(work->out, MCPSERVE_SLOT_WAKE, need_seconds(least), tick);
 }
 
 static bool marks(const mcpserve_call *call, uint64_t origin_seq) {
@@ -95,7 +95,7 @@ void mcpserve_on_step_refused(const ev_view *view, const ev_head *head, const ev
     if (calls == NULL || head->cause != 0u || event->origin_seq == 0u) return;
     for (uint32_t index = 0; index < MCPSERVE_CALLS_MAX; index++) {
         if (!marks(&calls->calls[index], event->origin_seq)) continue;
-        (void)clockwake_after_step(out, MCPSERVE_SLOT_WAKE, need_seconds(1), calls->wake_s);
+        clockwake_after_step(out, MCPSERVE_SLOT_WAKE, need_seconds(1), calls->wake_s);
         return;
     }
 }

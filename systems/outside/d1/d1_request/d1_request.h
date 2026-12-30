@@ -27,9 +27,9 @@ typedef struct d1_request_scratch {
 
 extern const ev_module d1_request_module;
 
-bool d1_request_change_arg(const outside_venue_outbound *change, uint8_t rounds, d1_arg_change *arg);
-uint64_t d1_request_notes_hash(core_str_t notes);
-size_t d1_request_key_text(int64_t millis, char out[D1_REQUEST_KEY_TEXT_BYTES]);
-size_t d1_request_normalized_email(core_str_t email, char *out, size_t cap);
+__attribute__((warn_unused_result)) bool d1_request_change_arg(const outside_venue_outbound *change, uint8_t rounds, d1_arg_change *arg);
+__attribute__((warn_unused_result)) uint64_t d1_request_notes_hash(core_str_t notes);
+__attribute__((warn_unused_result)) size_t d1_request_key_text(int64_t millis, char out[D1_REQUEST_KEY_TEXT_BYTES]);
+__attribute__((warn_unused_result)) size_t d1_request_normalized_email(core_str_t email, char *out, size_t cap);
 
 #endif

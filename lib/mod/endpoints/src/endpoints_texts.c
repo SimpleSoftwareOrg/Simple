@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/endpoints/src/endpoints_internal.h"
 
 static void shift_run(endpoints_menu *menu, uint8_t row_kind, uint16_t slot, endpoints_cut cut) {
@@ -43,10 +44,11 @@ void endpoints_texts_append(endpoints_state *state, const endpoints_decision *de
     run.count = endpoints_span_count(row_kind);
     for (uint8_t index = 0; index < run.count && !decision->retired; index++) {
         core_str_t text = decision->view.texts[index];
-        if (text.len == 0 || texts->used > ENDPOINTS_TEXT_MAX || text.len > ENDPOINTS_TEXT_MAX - texts->used) continue;
-        memcpy(texts->bytes + texts->used, text.ptr, text.len);
-        run.spans[index] = (endpoints_text){.start = texts->used, .bytes = (uint32_t)text.len};
-        texts->used += (uint32_t)text.len;
+        uint32_t bytes = core_at_most_u32(text.len, UINT32_MAX);
+        if (bytes == 0 || texts->used > ENDPOINTS_TEXT_MAX || bytes > ENDPOINTS_TEXT_MAX - texts->used) continue;
+        memcpy(texts->bytes + texts->used, text.ptr, bytes);
+        run.spans[index] = (endpoints_text){.start = texts->used, .bytes = bytes};
+        texts->used += bytes;
     }
     endpoints_run_put(&state->menu, row_kind, decision->slot, &run);
 }

@@ -5,6 +5,7 @@
 
 #include "lib/base/core/buf.h"
 #include "lib/drv/socket/tests/fixture.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { PLAN_DIGITS = 6 };
 
@@ -18,14 +19,14 @@ uint32_t kit_request_body(const char *body, uint32_t body_len, char *into, uint3
     core_buf_put_u64(&request, body_len);
     core_buf_put_str(&request, core_str_from_cstr("\r\n\r\n"));
     core_buf_put(&request, body, body_len);
-    return core_buf_overflow(&request) ? 0 : (uint32_t)core_buf_len(&request);
+    return core_buf_overflow(&request) ? 0 : testfit_u32(core_buf_len(&request));
 }
 
 uint32_t socket_kit_request(char plan, uint32_t size, char *into, uint32_t room) {
     char body[1 + PLAN_DIGITS];
     body[0] = plan;
     for (uint32_t digit = 0; digit < PLAN_DIGITS; digit++) {
-        body[PLAN_DIGITS - digit] = (char)('0' + size % 10u);
+        body[PLAN_DIGITS - digit] = '0' + size % 10u;
         size /= 10u;
     }
     return kit_request_body(body, sizeof body, into, room);
@@ -105,7 +106,7 @@ uint32_t kit_post(const char *path, const char *headers, const char *body, uint3
     core_buf_put_u64(&built, body_len);
     core_buf_put_str(&built, core_str_from_cstr("\r\n\r\n"));
     core_buf_put(&built, body, body_len);
-    return core_buf_overflow(&built) ? 0 : (uint32_t)core_buf_len(&built);
+    return core_buf_overflow(&built) ? 0 : testfit_u32(core_buf_len(&built));
 }
 
 uint32_t kit_initialize(void) {
@@ -117,7 +118,7 @@ uint32_t kit_raw(const char *text) {
     size_t len = strlen(text);
     if (len > sizeof kit_built) return 0;
     memcpy(kit_built, text, len);
-    return (uint32_t)len;
+    return testfit_u32(len);
 }
 
 uint32_t kit_filler(uint32_t body_len) {

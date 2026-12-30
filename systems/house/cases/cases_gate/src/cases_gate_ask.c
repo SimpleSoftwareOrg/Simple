@@ -56,7 +56,7 @@ void cases_gate_open(cases_gate_run *run, const upload_asked *event) {
     run->answer.parts = opened.parts;
     run->answer.status = CASES_GATE_OK;
     if (opened.upload == 0u || !cases_gate_emit_upload_opened(run->out, &opened)) return;
-    (void)cases_gate_emit_upload_answer(run->out, &run->answer);
+    cases_gate_emit_upload_answer(run->out, &run->answer);
 }
 
 static uint8_t done_why(const cases_gate_run *run, const cases_media_upload *open) {
@@ -75,7 +75,7 @@ void cases_gate_done(cases_gate_run *run, const upload_asked *event) {
     }
     run->answer.upload = open->upload;
     run->answer.status = CASES_GATE_GO_ON;
-    (void)cases_gate_emit_upload_answer(run->out, &run->answer);
+    cases_gate_emit_upload_answer(run->out, &run->answer);
 }
 
 static void serve(cases_gate_run *run, const cases_media_item *item, const cases_media_part *parts) {
@@ -84,7 +84,7 @@ static void serve(cases_gate_run *run, const cases_media_item *item, const cases
     uint32_t bytes = (uint32_t)item->parts * CASES_HASH_BYTES;
     unsigned char *tail = NULL;
     run->seen.why = CASES_WHY_ALLOWED;
-    if (!cases_gate_emit_media_seen(run->out, &run->seen)) return;
+    cases_gate_emit_media_seen(run->out, &run->seen);
     tail = cases_gate_emit_upload_serve(run->out, &event, bytes);
     if (tail == NULL) return;
     memcpy(tail, parts, bytes);

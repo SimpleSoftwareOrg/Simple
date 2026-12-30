@@ -4,7 +4,7 @@ c_library(
     name = "evstep",
     srcs = glob(["src/*.c"]),
     headers = ["evstep.h"] + glob(["src/*.h"]),
-    deps = ["//lib/rt/evcat:evcat"],
+    deps = ["//lib/base/core:core", "//lib/rt/evcat:evcat"],
     exported_deps = [
         "//lib/rt/evcontract:evcontract",
         "//lib/rt/evdecl:evdecl",
@@ -26,6 +26,7 @@ c_library(
         "tests/lab_script.c",
         "tests/lab_systems.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = [
         "tests/expect.h",
         "tests/kit.h",
@@ -45,6 +46,8 @@ _TEST_SRCS = ["tests/expect.c"]
 _TEST_DEPS = [":evstep", ":lab"]
 
 c_test(name = "evstep_order_test", srcs = ["tests/evstep_order_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)
+
+c_test(name = "evstep_head_test", srcs = ["tests/evstep_head_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)
 
 c_test(name = "evstep_args_test", srcs = ["tests/evstep_args_test.c"] + _TEST_SRCS, deps = _TEST_DEPS)
 
@@ -73,6 +76,7 @@ c_test(name = "evstep_blob_test", srcs = ["tests/evstep_blob_test.c"] + _TEST_SR
 c_library(
     name = "fill",
     srcs = ["tests/fill.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/fill.h"],
     exported_deps = [
         "//lib/rt/evcontract:evcontract",
@@ -85,6 +89,7 @@ c_test(name = "evstep_reserve_test", srcs = ["tests/evstep_reserve_test.c"] + _T
 c_library(
     name = "flip",
     srcs = ["tests/flip.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/flip.h"],
     exported_deps = [":evstep", ":lab"],
 )

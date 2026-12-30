@@ -97,17 +97,17 @@ typedef struct evstep_call_args {
     const unsigned char *payload;
 } evstep_call_args;
 
-evstep_rc evstep_run(const evstep_engine *engine, const evstep_input *input, evstep_area *area,
-                     evstep_result *result);
-evstep_rc evstep_call(const evstep_engine *engine, const evstep_call_args *call, evstep_area *area,
-                      evstep_result *result);
-ev_head evstep_head_of(const rawfile_record *record);
+__attribute__((warn_unused_result)) evstep_rc evstep_run(const evstep_engine *engine, const evstep_input *input, evstep_area *area,
+                                                         evstep_result *result);
+__attribute__((warn_unused_result)) evstep_rc evstep_call(const evstep_engine *engine, const evstep_call_args *call, evstep_area *area,
+                                                          evstep_result *result);
+__attribute__((warn_unused_result)) ev_head evstep_head_of(const rawfile_record *record);
 void evstep_fold(const evplan *plan, uint16_t system, const ev_head *head, const unsigned char *payload);
 void evstep_fold_watched(const evplan *plan, evstep_near *near, const evstep_input *input);
-bool evstep_near_init(evstep_near *near, const evstep_near_room *room, const evplan *plan);
-bool evstep_near_holds(evstep_near *near);
+__attribute__((warn_unused_result)) bool evstep_near_init(evstep_near *near, const evstep_near_room *room, const evplan *plan);
+__attribute__((warn_unused_result)) bool evstep_near_holds(evstep_near *near);
 void evstep_near_rescan(evstep_near *near);
 void evstep_near_settle(evstep_near *near);
-uint32_t evstep_reservation(const evplan *plan, uint16_t system, uint16_t kind, bool routed);
+__attribute__((warn_unused_result)) uint32_t evstep_reservation(const evplan *plan, uint16_t system, uint16_t kind, bool routed);
 
 #endif

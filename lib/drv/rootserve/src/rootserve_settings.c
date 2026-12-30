@@ -56,6 +56,7 @@ static int32_t push_one(const root_crew *crew, uint16_t index) {
     if (verdict == ROOT_SETTING_REFUSED) return refused(crew);
     if (verdict == ROOT_SETTING_SAME) return ROOT_GOING;
     if (drv_inlet_push(&memory->setting_inlets[index], &input) == DRV_STOPPED) {
+        evhost_close(&memory->host);
         return root_fail(crew, "the configuration could not be pushed");
     }
     return ROOT_GOING;

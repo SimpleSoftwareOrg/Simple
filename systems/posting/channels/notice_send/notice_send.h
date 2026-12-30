@@ -20,7 +20,7 @@ enum {
     NOTICE_SEND_PATH_MAX = 128
 };
 
-enum { OUTCALL_DRIVER_NO_SECRET = 6, OUTCALL_DRIVER_AGAIN = 9 };
+enum { OUTCALL_DRIVER_NO_SECRET = 6, OUTCALL_DRIVER_AGAIN = 9, OUTCALL_DRIVER_KEY_LOCKED = 12, OUTCALL_DRIVER_KEY_AWAY = 13 };
 
 typedef struct notice_send_state {
     int64_t chat_id;
@@ -83,9 +83,9 @@ _Static_assert(sizeof(notice_send_verdict) == OUTCALL_DONE_ARG_BYTES, "a notice 
 
 extern const ev_module notice_send_module;
 
-bool notice_send_chat_valid(int64_t chat_id);
-bool notice_send_write(const notice_send_letter *letter, notice_send_page *page);
-notice_send_verdict notice_send_judge(const notice_send_answer *answer, void *arena, uint32_t arena_bytes);
-channels_notice_ended notice_send_ended_of(const outcall_done *done);
+__attribute__((warn_unused_result)) bool notice_send_chat_valid(int64_t chat_id);
+__attribute__((warn_unused_result)) bool notice_send_write(const notice_send_letter *letter, notice_send_page *page);
+__attribute__((warn_unused_result)) notice_send_verdict notice_send_judge(const notice_send_answer *answer, void *arena, uint32_t arena_bytes);
+__attribute__((warn_unused_result)) channels_notice_ended notice_send_ended_of(const outcall_done *done);
 
 #endif

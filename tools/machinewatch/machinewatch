@@ -1,0 +1,411 @@
+#!/usr/bin/env python3
+"""machinewatch look SETTINGS | tell SETTINGS | gather SETTINGS
+
+`look` lists what is wrong on this machine now: a disk that fills, a deleted file that still takes room, a command that takes
+too long, a check that says no. `gather` asks several machines for their lists and writes one line for each new alarm.
+"""
+
+import argparse
+import fcntl
+import os
+import pathlib
+import re
+import shlex
+import signal
+import subprocess
+import sys
+import time
+
+DONE, FAILED, USAGE, LOCKED = 0, 1, 2, 3
+WATCHER = "machinewatch"
+GB = 1_000_000_000
+ANSWER_SECONDS = 25
+SILENT_SECONDS = 600
+QUIET_SECONDS = 1800
+MOST_ALARMS = 256
+TOO_MANY = "too-many"
+SUBJECT_BYTES, TITLE_BYTES, WORDS_BYTES = 64, 96, 480
+LOOK_FIELDS, ALARM_FIELDS = 5, 8
+RULES = {"machine": 1, "state": 1, "also": 1, "floor": 2, "held": 1, "late": 2, "spent": 1, "fine": 1, "asked": 1, "answer": 1}
+COMMANDS = {"ask": 2, "look": 1, "from": 2}
+GATHER = {"silent": 1, "quiet": 1, "log": 1}
+INTERPRETER = re.compile(r"(python|bash|sh|dash|node|perl)[0-9.]*")
+
+
+class WatchError(Exception):
+    pass
+
+
+class Alarm:
+    def __init__(self, kind, subject, title, words="", since=0, until=""):
+        self.kind = clean(kind, SUBJECT_BYTES)
+        self.subject = clean(subject, SUBJECT_BYTES)
+        self.title = clean(title, TITLE_BYTES)
+        self.words = clean(words, WORDS_BYTES)
+        self.since = since
+        self.until = clean(until, SUBJECT_BYTES)
+
+    def cause(self):
+        return self.kind, self.subject
+
+    def line(self):
+        return "\t".join(("alarm-1", self.kind, self.subject, str(self.since), self.until, "", self.title, self.words))
+
+
+def clean(text, most):
+    text = "".join(c if c.isprintable() else " " for c in str(text))
+    return text.encode("utf-8", "replace")[:most].decode("utf-8", "ignore")
+
+
+def clock_ms():
+    return int(float(os.environ.get("MACHINEWATCH_NOW") or time.time()) * 1000)
+
+
+# ---- settings
+
+
+def rows_of(path):
+    rows = []
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        words = shlex.split(line, comments=True)
+        if not words:
+            continue
+        name, given = words[0], words[1:]
+        exact = {**RULES, **GATHER}
+        if not (len(given) == exact[name] if name in exact else len(given) >= COMMANDS.get(name, len(given) + 1)):
+            raise WatchError(f"{path.name}, line {number}: {name} is no rule or has the wrong number of words")
+        rows.append((name, given))
+    return rows
+
+
+class Settings:
+    def __init__(self, path):
+        path = pathlib.Path(path)
+        self.rows = rows_of(path)
+        for name, given in list(self.rows):
+            extra = path.parent / given[0]
+            if name == "also" and extra.exists():
+                self.rows += rows_of(extra)
+        folder = self.one("state", None)
+        if folder is None:
+            raise WatchError("the settings need a line state")
+        self.state = pathlib.Path(folder).expanduser()
+        self.state.mkdir(mode=0o700, parents=True, exist_ok=True)
+
+    def all(self, name):
+        return [given for row, given in self.rows if row == name]
+
+    def one(self, name, other):
+        found = self.all(name)
+        return found[-1][0] if found else other
+
+
+# ---- a look at this machine
+
+
+def floors(settings):
+    for folder, least in settings.all("floor"):
+        try:
+            room = os.statvfs(folder)
+        except OSError as error:
+            yield Alarm("disk-unknown", folder, "The free space cannot be read", error.strerror)
+            continue
+        free = room.f_bavail * room.f_frsize
+        if free < float(least) * GB:
+            yield Alarm("disk-low", folder, "A disk is nearly full", f"{free / GB:.1f} GB free, the floor is {least} GB")
+
+
+class Process:
+    def __init__(self, folder, now_s, ticks):
+        self.pid = int(folder.name)
+        self.folder = folder
+        text = (folder / "stat").read_text(encoding="utf-8", errors="replace")
+        fields = text[text.rindex(")") + 2:].split()
+        words = (folder / "cmdline").read_bytes().split(b"\0")
+        self.name = text[text.index("(") + 1:text.rindex(")")]
+        self.names = [self.name, *names_of([word.decode("utf-8", "replace") for word in words])]
+        self.spent = (int(fields[11]) + int(fields[12])) / ticks
+        self.age = now_s - int(fields[19]) / ticks
+
+    def label(self, name=""):
+        """Only the name in the kernel or one from the settings: the other words of a process can be secret."""
+        return f"{name or self.name} {self.pid}"
+
+
+def names_of(words):
+    """The name of the program and, behind an interpreter, the first word that is no option: its script."""
+    names = [os.path.basename(words[0].split(" ")[0])]
+    if INTERPRETER.fullmatch(names[0]):
+        names += [os.path.basename(word) for word in words[1:] if not word.startswith("-")][:1]
+    return names
+
+
+def processes(root):
+    ticks = os.sysconf("SC_CLK_TCK")
+    now_s = float((root / "uptime").read_text(encoding="ascii").split()[0])
+    for folder in root.iterdir():
+        if not folder.name.isdigit():
+            continue
+        try:
+            yield Process(folder, now_s, ticks)
+        except (OSError, ValueError, IndexError):
+            continue
+
+
+def spoken(seconds):
+    return f"{int(seconds // 3600)} h {int(seconds % 3600 // 60)} min" if seconds >= 3600 else f"{int(seconds // 60)} min {int(seconds % 60)} s"
+
+
+def late(settings, running):
+    limits = {name: float(seconds) for name, seconds in settings.all("late")}
+    spent = float(settings.one("spent", "inf"))
+    fine = {given[0] for given in settings.all("fine")}
+    for process in running:
+        limit, name = min(((limits[name], name) for name in process.names if name in limits), default=(None, ""))
+        if limit is not None and process.age > limit:
+            yield Alarm("command-long", process.label(name), "A command takes far too long", f"open for {spoken(process.age)}, the limit is {spoken(limit)}")
+        elif process.spent > spent and not fine & set(process.names):
+            yield Alarm("command-busy", process.label(), "A command used very much processor time", f"{spoken(process.spent)} of processor time")
+
+
+def held_files(running, least):
+    """Deleted files that a process still holds, each once: folder listings do not show them, and they fill a disk all the same."""
+    seen = set()
+    for process in running:
+        try:
+            names = os.listdir(process.folder / "fd")
+        except OSError:
+            continue
+        for name in names:
+            link = process.folder / "fd" / name
+            try:
+                place = os.readlink(link)
+                if not place.endswith(" (deleted)") or place.startswith(("/memfd:", "/dev/", "/SYSV")):
+                    continue
+                file = os.stat(link)
+            except OSError:
+                continue
+            if file.st_blocks * 512 >= least and (file.st_dev, file.st_ino) not in seen:
+                seen.add((file.st_dev, file.st_ino))
+                yield process, file.st_blocks * 512
+
+
+def held(settings, running):
+    least = settings.one("held", None)
+    if least is None:
+        return
+    for process, size in held_files(running, float(least) * GB):
+        yield Alarm("deleted-file", process.label(), "A deleted file still takes room", f"{size / GB:.1f} GB, freed when process {process.pid} ends")
+
+
+def ran(settings, words):
+    """The exit code and the output; a command that cannot run or does not end has no exit code."""
+    seconds = float(settings.one("answer", ANSWER_SECONDS))
+    try:
+        with subprocess.Popen(words, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True) as child:
+            try:
+                out, err = child.communicate(timeout=seconds)
+            except subprocess.TimeoutExpired:
+                os.killpg(child.pid, signal.SIGKILL)
+                return None, f"no answer within {seconds:g} seconds"
+    except OSError as error:
+        return None, f"does not start: {error.strerror}"
+    return child.returncode, (out if out.strip() else err).decode("utf-8", "replace")
+
+
+def asks(settings):
+    for given in settings.all("ask"):
+        code, text = ran(settings, given[1:])
+        if code != 0:
+            yield Alarm("check-says-no", given[0], "A check says no", (text.strip().splitlines() or [f"exit code {code}"])[0])
+
+
+def looks(settings):
+    for given in settings.all("look"):
+        code, text = ran(settings, given)
+        try:
+            if code != 0:
+                raise WatchError(f"exit code {code}: {(text.strip().splitlines() or [''])[-1]}")
+            yield from read_look(text)[1]
+        except WatchError as error:
+            yield Alarm("watcher-fails", os.path.basename(given[0]), "A watcher gives no list", str(error))
+
+
+def asked(settings):
+    most = settings.one("asked", None)
+    if most is None:
+        return
+    mark = settings.state / "asked"
+    if not mark.exists():
+        mark.touch()
+        os.utime(mark, (clock_ms() / 1000,) * 2)
+    age = clock_ms() / 1000 - mark.stat().st_mtime
+    if age > float(most):
+        yield Alarm("nobody-asks", "gather", "Nobody asked this machine for its alarms", f"for {spoken(age)}")
+
+
+def each_once(alarms):
+    """Each cause once. The form holds 256 alarms: when there are more, the last line says so, and nothing counts as over."""
+    alarms = list({alarm.cause(): alarm for alarm in alarms}.values())
+    if len(alarms) > MOST_ALARMS:
+        alarms[MOST_ALARMS - 1:] = [Alarm(TOO_MANY, WATCHER, "More alarms than the list can hold")]
+    return alarms
+
+
+def write_look(path, alarms, at_ms):
+    head = f"look-1\t{WATCHER}\t{at_ms}\t{len(alarms)}"
+    replace_text(path, "".join(line + "\n" for line in [head] + [alarm.line() for alarm in alarms]))
+
+
+def read_look(text):
+    """The time and the alarms of a whole list. A cut one is refused."""
+    lines = text.split("\n")
+    head = lines[0].split("\t")
+    if len(head) != LOOK_FIELDS - 1 or head[0] != "look-1" or not (head[2].isdecimal() and head[3].isdecimal()) or lines[-1]:
+        raise WatchError("this is no list of alarms")
+    rows = [line.split("\t") for line in lines[1:-1]]
+    if len(rows) != int(head[3]) or any(len(row) != ALARM_FIELDS or row[0] != "alarm-1" or not row[3].isdecimal() for row in rows):
+        raise WatchError("the list of alarms is not whole")
+    return int(head[2]), [Alarm(row[1], row[2], row[6], row[7], int(row[3]), row[4]) for row in rows]
+
+
+def put_beside(path, text):
+    beside = path.with_name(path.name + ".next")
+    beside.write_text(text, encoding="utf-8")
+    return beside
+
+
+def replace_text(path, text):
+    os.replace(put_beside(path, text), path)
+
+
+def keep_begin(alarms, path, at_ms):
+    try:
+        old = {alarm.cause(): alarm.since for alarm in read_look(path.read_text(encoding="utf-8"))[1]}
+    except (OSError, WatchError):
+        old = {}
+    for alarm in alarms:
+        alarm.since = old.get(alarm.cause()) or alarm.since or at_ms
+
+
+def look(settings):
+    running = list(processes(pathlib.Path(os.environ.get("MACHINEWATCH_PROC") or "/proc")))
+    parts = (floors(settings), held(settings, running), late(settings, running), asks(settings), looks(settings), asked(settings))
+    alarms = each_once([alarm for part in parts for alarm in part])
+    path, at_ms = settings.state / "now", clock_ms()
+    keep_begin(alarms, path, at_ms)
+    write_look(path, alarms, at_ms)
+    return DONE
+
+
+def tell(settings):
+    (settings.state / "asked").touch()
+    sys.stdout.write((settings.state / "now").read_text(encoding="utf-8"))
+    return DONE
+
+
+# ---- all machines together
+
+
+def read_table(path):
+    try:
+        rows = [line.split("\t") for line in path.read_text(encoding="utf-8").splitlines()]
+    except OSError:
+        return {}
+    return {tuple(row[:-1]): int(row[-1]) for row in rows if len(row) > 1 and row[-1].isdecimal()}
+
+
+def table_text(table):
+    return "".join("\t".join((*key, str(value))) + "\n" for key, value in sorted(table.items()))
+
+
+def hear(settings, seen, at_ms):
+    """Per machine its alarms and whether this is its whole list: only then what is missing in it is over.
+
+    A machine lives while its list gets a new time. Only the change counts, so a wrong clock there does no harm.
+    """
+    silent = float(settings.one("silent", SILENT_SECONDS)) * 1000
+    heard = {}
+    for given in settings.all("from"):
+        name = given[0]
+        code, text = ran(settings, given[1:])
+        try:
+            if code != 0:
+                raise WatchError((text.strip().splitlines() or [f"exit code {code}"])[-1])
+            looked, alarms = read_look(text)
+            why = "its last list is old"
+        except WatchError as error:
+            looked, alarms, why = 0, [], str(error)
+        if (name, "seen") not in seen or looked not in (0, seen.get((name, "list"))):
+            seen[(name, "seen")], seen[(name, "list")] = at_ms, looked
+        age = at_ms - seen[(name, "seen")]
+        whole = looked > 0 and age <= silent and all(alarm.kind != TOO_MANY for alarm in alarms)
+        if age > silent:
+            alarms = [Alarm("machine-silent", name, "A machine is silent", f"for {spoken(age / 1000)}: {why}")]
+        heard[name] = alarms, whole
+    return heard
+
+
+def news(heard, open_alarms, told, quiet_ms, at_ms):
+    """The lines to write. Changes OPEN_ALARMS (what is open and was said) and TOLD (when a cause was said last)."""
+    for name, (alarms, whole) in heard.items():
+        now_open = {(name, *alarm.cause()): alarm for alarm in alarms}
+        for key, alarm in now_open.items():
+            if key not in open_alarms and at_ms - told.get(key, 0) >= quiet_ms:
+                open_alarms[key] = told[key] = at_ms
+                yield name, "open", alarm.kind, alarm.subject, f"{alarm.title}: {alarm.words}" if alarm.words else alarm.title
+        for key in [key for key in open_alarms if whole and key[0] == name and key not in now_open]:
+            yield name, "over", key[1], key[2], f"after {spoken((at_ms - open_alarms.pop(key)) / 1000)}"
+
+
+def add_lines(path, text):
+    """All of the text or nothing; after a half line of a killed run it begins a new one."""
+    with open(path, "ab+", buffering=0) as file:
+        size = file.seek(0, os.SEEK_END)
+        file.seek(max(0, size - 1))
+        data = (b"\n" if text and file.read(1) not in (b"", b"\n") else b"") + text.encode("utf-8")
+        try:
+            while data:
+                data = data[file.write(data):]
+        except OSError:
+            file.truncate(size)
+            raise
+
+
+def gather(settings):
+    log = settings.one("log", None)
+    if log is None or not settings.all("from"):
+        raise WatchError("the settings of gather need a line log and a line from")
+    state, at_ms = settings.state, clock_ms()
+    with open(state / "lock", "a", encoding="ascii") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return LOCKED
+        seen, open_alarms, told = (read_table(state / name) for name in ("seen", "open", "told"))
+        quiet_ms = float(settings.one("quiet", QUIET_SECONDS)) * 1000
+        lines = list(news(hear(settings, seen, at_ms), open_alarms, told, quiet_ms, at_ms))
+        told = {key: at for key, at in told.items() if key in open_alarms or at_ms - at < quiet_ms}
+        stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(at_ms / 1000))
+        beside = [(put_beside(state / name, table_text(table)), state / name) for name, table in (("seen", seen), ("open", open_alarms), ("told", told))]
+        add_lines(pathlib.Path(log).expanduser(), "".join("\t".join((stamp, *line)) + "\n" for line in lines))
+        for new, path in beside:
+            os.replace(new, path)
+    return DONE
+
+
+def main(words):
+    os.umask(0o077)
+    parser = argparse.ArgumentParser(prog="machinewatch", description=__doc__.split("\n\n")[1])
+    parser.add_argument("command", choices=("look", "tell", "gather"))
+    parser.add_argument("settings")
+    options = parser.parse_args(words)
+    try:
+        return {"look": look, "tell": tell, "gather": gather}[options.command](Settings(options.settings))
+    except (WatchError, OSError, ValueError) as error:
+        print(f"machinewatch: {error}", file=sys.stderr)
+        return USAGE
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

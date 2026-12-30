@@ -21,6 +21,8 @@ static void init_ctx(drafting_emit_ctx *ctx, const ev_view *view, const ev_head 
     memset(ctx, 0, sizeof *ctx);
     ctx->state = drafting_read_state(view);
     ctx->content = drafting_read_content(view);
+    ctx->rules = drafting_read_rules(view);
+    ctx->posts = drafting_read_posts(view);
     ctx->room = get_scratch(out);
     ctx->out = out;
     ctx->now_utc = head != NULL ? drafting_time_us_to_utc(head->time_us) : 0;
@@ -47,7 +49,7 @@ static bool open_fact(drafting_emit_ctx *ctx, const ev_head *head, posting_event
 }
 static void emit_wake_step(const drafting_emit_ctx *ctx) {
     clockwake_need need = {.seconds = 1u, .data_time = false};
-    if (ctx->need_wake) (void)clockwake_after_step(ctx->out, EDITORIAL_CLOCK_WAKE, need, ctx->state->wake_s);
+    if (ctx->need_wake) clockwake_after_step(ctx->out, EDITORIAL_CLOCK_WAKE, need, ctx->state->wake_s);
 }
 static void emit_check_step(drafting_emit_ctx *ctx, const uint8_t *event_id) {
     if (approval_watch_has_approved(ctx->content, event_id)) ctx->need_wake = true;
@@ -289,7 +291,7 @@ void drafting_on_cal_set(const ev_view *view, const ev_head *head, const calenda
     if (!drafting_apply_core(&ctx.room->merged, event)) return;
     if (event->status == DRAFTING_STATUS_PUBLISHED) {
         if (drafting_ended_and_unknown(&ctx, event)) {
-            emit_wake_step(&ctx);
+            emit_check_step(&ctx, event->event_id);
             return;
         }
         sync_event_routes(&ctx, &ctx.room->merged, true);
@@ -315,8 +317,9 @@ void drafting_on_cal_slug(const ev_view *view, const ev_head *head, const calend
 }
 void drafting_on_cal_drop(const ev_view *view, const ev_head *head, const calendar_drop_event *event, ev_out *out) {
     drafting_emit_ctx ctx; init_ctx(&ctx, view, head, out);
-    if (open_fact(&ctx, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_REMOVED}))
-        withdraw_event_posts(&ctx, event->event_id, EDITORIAL_WITHDRAW_EVENT_REMOVED, EDITORIAL_ATTENTION_EVENT_REMOVED);
+    if (!open_fact(&ctx, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_REMOVED})) return;
+    withdraw_event_posts(&ctx, event->event_id, EDITORIAL_WITHDRAW_EVENT_REMOVED, EDITORIAL_ATTENTION_EVENT_REMOVED);
+    emit_check_step(&ctx, event->event_id);
 }
 void drafting_on_cal_body(const ev_view *view, const ev_head *head, const calendar_event_content_set *event, ev_out *out) {
     drafting_emit_ctx ctx; init_ctx(&ctx, view, head, out);
@@ -433,15 +436,15 @@ void drafting_on_pub_live(const ev_view *view, const ev_head *head, const editor
     ctx.need_wake = true;
     emit_wake_step(&ctx);
 }
-static void look_after_setup(const ev_view *view, const ev_head *head, ev_out *out) {
+void drafting_look_after_setup(const ev_view *view, const ev_head *head, ev_out *out) {
     drafting_emit_ctx ctx; init_ctx(&ctx, view, head, out);
     if (ctx.state != NULL && ctx.room != NULL) emit_check_step(&ctx, NULL);
 }
 void drafting_on_ids(const ev_view *view, const ev_head *head, const editorial_route_ids_set *event, ev_out *out) {
-    if (event != NULL) look_after_setup(view, head, out);
+    if (event != NULL) drafting_look_after_setup(view, head, out);
 }
 void drafting_on_account(const ev_view *view, const ev_head *head, const editorial_channel_account *event, ev_out *out) {
-    if (event != NULL) look_after_setup(view, head, out);
+    if (event != NULL) drafting_look_after_setup(view, head, out);
 }
 static void look_after_drafts(const ev_view *view, const ev_head *head, ev_out *out) {
     drafting_emit_ctx ctx; init_ctx(&ctx, view, head, out);
@@ -454,10 +457,10 @@ void drafting_on_desc(const ev_view *view, const ev_head *head, const editorial_
     if (event != NULL) look_after_drafts(view, head, out);
 }
 void drafting_on_base(const ev_view *view, const ev_head *head, const editorial_image_base_set *event, ev_out *out) {
-    if (event != NULL) look_after_setup(view, head, out);
+    if (event != NULL) drafting_look_after_setup(view, head, out);
 }
 void drafting_on_prefix(const ev_view *view, const ev_head *head, const editorial_image_form_set *event, ev_out *out) {
-    if (event != NULL) look_after_setup(view, head, out);
+    if (event != NULL) drafting_look_after_setup(view, head, out);
 }
 void drafting_on_window(const ev_view *view, const ev_head *head, const editorial_planning_window_set *event, ev_out *out) {
     drafting_emit_ctx ctx; init_ctx(&ctx, view, head, out);
@@ -479,5 +482,5 @@ void drafting_on_tick(const ev_view *view, const ev_head *head, const clock_tick
     need = ctx.need_wake ? (clockwake_need){.seconds = 1u, .data_time = false}
                          : (clockwake_need){.seconds = drafting_next_window_wait(ctx.state, ctx.now_utc), .data_time = true};
     if (need.seconds == 0 && drafting_any_route_on(ctx.state)) need.seconds = CLOCKWAKE_DATA_MAX_S;
-    if (need.seconds > 0) (void)clockwake_after_tick(out, EDITORIAL_CLOCK_WAKE, need, event);
+    if (need.seconds > 0) clockwake_after_tick(out, EDITORIAL_CLOCK_WAKE, need, event);
 }

@@ -135,12 +135,12 @@ Outside Simple, channels fall into three wire-deduplication tiers:
 | 429 / rate-limit body code | `LIMITED` (7) | 1 | Wait `max(Retry-After, 360 s)` <= 3,600 s; check first if unsure | `rate_limited`, next retry time |
 | Queue full / bad service | `LIMITED` (7), `attempts = 0` | 0 | Nothing sent; stay `pub_due`, wake next tick | `queued_busy`, waiting for slot |
 | 400, 403 policy, 404 (not Telegram), 406, 415, 422 | `REFUSED` (1) | 1 | No repeat; `pub_failed` (`retryable = 0`), sanitized reason | `refused`, reason, edit needed |
-| 413 or answer over buffer | `TOO_LARGE` (5) | 1 | No repeat; `pub_failed` (`retryable = 0`), sanitized reason | `refused`, size limit exceeded |
+| 413; an answer over the buffer in an Instagram step before publishing | `TOO_LARGE` (5) | 1 | No repeat; `pub_failed` (`retryable = 0`), sanitized reason | `refused`, size limit exceeded |
 | 401 / 403 auth; Telegram 404, and 400 for no such chat or no right there | `UNAUTHORIZED` (6) | 1 | Halt channel; 1 refresh, else the post waits | `waiting, the channel is stopped` |
 | Missing secret (`HTTPS_NO_SECRET`) | `NOT_CONFIGURED` (8) | 0 | Halt channel only + alert; the post waits | `waiting, the channel is stopped` |
 | Pre-write connect/TLS/start-by | `UNREACHABLE` (2), `TIMEOUT` (3) | 0 | Backoff 60..900 s; `retryable = 1` -> `pub_due` | `retrying`, next time |
 | 500, 502, 503, 504 | `REFUSED`/`TIMEOUT`/`UNKNOWN` | 1 | Outage: `pub_unknown` (`reason = 3`/`4`); honor `Retry-After` | `unknown`, outage, next check |
-| Restart, `AGAIN`, `LOST`, echo hit | `UNKNOWN`/`LOST`/`BAD_ANSWER` | 1 | Never repeat; `pub_unknown` (`1`/`2`/`4`), see §2 | `unknown`, check status |
+| Restart, `AGAIN`, `LOST`, echo hit, any other answer over the buffer or not stored | `UNKNOWN`/`LOST`/`BAD_ANSWER` | 1 | Never repeat; `pub_unknown` (`1`/`2`/`4`), see §2 | `unknown`, check status |
 | Build refusal (`http_status = 0`) | `REFUSED` (1) | 0 | Codec rejected before send; `pub_failed` (`retryable = 0`) | `refused`, local build error |
 
 Two safety rules apply across every row:
@@ -216,7 +216,10 @@ While `shadow`:
 - `drafting`, `rules`, `editorial.post_approved`, and `schedule` run normally.
 - Drafts can be inspected and compared side by side with what the old publisher posted.
 - `chan_sync` sends **nothing** (`outcall.want` and `outcall.request` are suppressed; `pub_due` waits or logs shadow).
-No config file flag or system/worker event may flip the switch on.
+No config file flag or system/worker event may flip the switch on. The call of the owner writes `channels.switch_asked`; `editorial`
+answers it with the list of what would go out by itself, or, when nothing would or the call carries the code of that list, writes
+`editorial.switch_agreed`. Only then does `chan_setup` write `channels.switch_set` with `enabled` 1. Disabling a channel, or giving it to
+people or the desk, writes `channels.switch_set` with `enabled` 0.
 
 **Cutover day order (one channel at a time):**
 1. Review shadow drafts against recent posts from the old publisher; verify text, images, times, and credentials.
@@ -236,11 +239,13 @@ Only then re-enable the old publisher for that channel.
 
 **Host restarts while a call is in flight.** On `rt.started`, `outcall.queue` ends every call in flight with
 `outcall.done {OUTCALL_OUTCOME_UNKNOWN (9)}`. Queued wants and `repeat` calls stay queued (and `lib/drv/https`
-replies `HTTPS_AGAIN` if a stored request arrives again). `chan_sync` reports unknown so `publications` emits
+replies `HTTPS_AGAIN` if a stored request arrives again). A queued want has not left: `chan_sync` keeps the post in
+flight, the want goes at the next tick, and nobody is asked. For a call that has left, `chan_sync` reports unknown so `publications` emits
 `editorial.pub_unknown` (`reason = 1`). No resend happens. `listing` channels schedule a check via `watch`;
 `record_only` and `neither` channels escalate straight to `pub_waits_person` (`reason = 2`).
 A restart also clears in-memory taken tokens ([token-refresh.md](token-refresh.md)), so the Google channel fetches a
-new one before its next call.
+new one before its next call. A Google call that waited in the queue goes without a token, is not sent, and is repeated
+after a new token. A new token is asked for at most once in 60 seconds.
 
 **Answer is lost after the far side accepted.** Either `lib/drv/https` reports `TIMEOUT` with `exchanged == 1`,
 or `outcall.queue`'s `lost_left_s` hits 0 and emits `OUTCALL_OUTCOME_LOST (10)`. `chan_sync` emits

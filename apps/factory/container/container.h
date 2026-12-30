@@ -5,7 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-enum { CONTAINER_FIRST_PLACE = 1, CONTAINER_SECOND_PLACE = 2 };
+enum { CONTAINER_FIRST_PLACE = 1, CONTAINER_SECOND_PLACE = 2, CONTAINER_LAST_PLACE = 4, CONTAINER_BESIDE = 3 };
 
 enum {
     CONTAINER_MOUNTS_MAX = 7,
@@ -69,15 +69,14 @@ typedef struct container_fill {
 } container_fill;
 
 extern const char container_run_program[];
-extern const char container_second_program[];
 extern const char container_kill_program[];
 
-const char *container_program_of(uint8_t place);
-bool container_spec_ok(const container_spec *spec);
-size_t container_decimal(uint64_t value, char *out);
-bool container_run_list(const container_spec *spec, container_list *list);
-bool container_harvest_list(const container_spec *spec, container_list *list);
-bool container_kill_list(const container_spec *spec, container_list *list);
-size_t container_render(const container_list *list, container_fill fill, char *bytes, size_t cap);
+__attribute__((warn_unused_result)) const char *container_program_of(uint8_t place);
+__attribute__((warn_unused_result)) bool container_spec_ok(const container_spec *spec);
+__attribute__((warn_unused_result)) size_t container_decimal(uint64_t value, char *out);
+__attribute__((warn_unused_result)) bool container_run_list(const container_spec *spec, container_list *list);
+__attribute__((warn_unused_result)) bool container_harvest_list(const container_spec *spec, container_list *list);
+__attribute__((warn_unused_result)) bool container_kill_list(const container_spec *spec, container_list *list);
+__attribute__((warn_unused_result)) size_t container_render(const container_list *list, container_fill fill, char *bytes, size_t cap);
 
 #endif

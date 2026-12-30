@@ -95,16 +95,86 @@ The arguments (`postool_args_test`, `postool_price_test`), the table and bind ca
 
 | File | Content |
 |---|---|
-| `view_products.h` | shapes, keys, limits, the scratch type, the descriptor |
-| `src/view_products_on.c` | the handler, the plan (which fill, error or not), the arguments that must hold |
+| `view_products.h` | shapes (including page data shapes 4 to 6), keys, data and change keys, limits, the scratch type, the descriptor, the three tables, `view_products_asked_words` |
+| `src/view_products_on.c` | the handler (`rows_fill_asked`), the plan (which fill, data fill, table, error or not), the arguments that must hold |
+| `src/view_products_columns.c`, `src/view_products_data.c`, `src/view_products_data_change.c`, `src/view_products_asked.c` | `view_products_list_table`, `view_products_changes_table`, `view_products_one_table`, the page data fills, and `view_products_asked_words` |
 | `src/view_products_line.c` | ids, categories, prices, reasons, the product line |
 | `src/view_products_requested.c`, `src/view_products_refuse.c` | the `Requested:` text of a change, the refusal texts |
 | `src/view_products_list.c`, `src/view_products_change.c` | the budget loop and the closing line, `list_products`, `get_product_change` |
 | `src/view_products_write.c` | the heads of the writing tools, the text and the broken reply |
 | `src/view_products_glue.h`, `.c` | the glue of `runtime.md` 5.2 |
 | `tests/view_products_bench*.c`, `_seed.c`, `.h` | the bench (`items` and this module in the evtest kit; menus built with the old fixture through `put_*` inputs and stored facts), the direct harness |
-| `tests/view_products_*_test.c` | the tests above |
-| `tests/view_products_model*.c`, `.h`, `tests/view_products_fuzz.c` | the model and the fuzz target |
+| `tests/view_products_*_test.c`, `tests/view_products_data_kit.h` | the tests above, plus `view_products_golden_test.c` (text golden snapshot), `view_products_data_test.c` (`list_products` data mode), `view_products_data_change_test.c` (`get_product_change` data mode), and the shared page-data helper header |
+| `tests/view_products_model*.c`, `.h`, `tests/view_products_fuzz.c` | the model and the fuzz target (checks both text and page data mode) |
+
+## Data for a page
+
+`list_products` (`POS_TOOL_LIST_PRODUCTS`, outcome `POS_OUTCOME_READ`) answers in data mode (`conn` with bits 63 and 62 set) using `view_products_data_list` and `view_products_list_table` (shape `VIEW_PRODUCTS_SHAPE_PRODUCT = 4`). `get_product_change` (`POS_TOOL_GET_PRODUCT_CHANGE`, outcome `POS_OUTCOME_READ`) answers in data mode using `view_products_data_changes` and `view_products_changes_table` (shape `VIEW_PRODUCTS_SHAPE_CHANGE = 5`) when `key` is 0, and `view_products_data_one` and `view_products_one_table` (shape `VIEW_PRODUCTS_SHAPE_ONE = 6`) when `key` is non-zero. All write tools have no data fill and answer a page with `"not on a page yet"`. Error answers keep no bytes and `is_error = 1`.
+
+| Column | Kind | Label | Rank | Class | Value | Left out when |
+|---|---|---|---|---|---|---|
+| `id` | identity | Number | 3 | open | `17`, or `new-3` when `pos_id` is 0 (uses key) | never |
+| `open` | link | Open | 1 | open | `product:` and `id` | never |
+| `name` | words | Name | 1 | open | product name, or `(no name)` when empty | never |
+| `price` | money | Price | 1 | open | `price_cents` as cents | never |
+| `groups` | words | Category | 2 | open | up to 4 names with `, `; `group 7` when unnamed or missing; `group new-1` when local and unnamed or missing; `no category` when none | never |
+| `group_id` | identity | Category number | 3 | open | first category id (`5` or `new-1`) | no category |
+| `sale` | state | On sale | 1 | open | `on_sale`, `not_on_sale` (retired), `deleted`, `gone` | never |
+| `sale_words` | words | On sale | 1 | open | `On sale`, `Not on sale now`, `Deleted at the till`, `Gone from the till` (`words_of` = `sale`, key 11) | never |
+| `sync` | state | Till | 2 | open | `in_the_till`, `not_yet` (waiting), `refused` (failed) | `ITEMS_SYNC_NONE` |
+| `sync_words` | words | Till | 2 | open | `In the till`, `Not in the till yet`, `Refused by the till` (`words_of` = `sync`, key 12) | `ITEMS_SYNC_NONE` |
+| `why` | words | What the till said | 3 | open | failure reason, or `no reason given` when empty | `sync` is not `refused` |
+
+Left out on purpose (no column): inventory number (`inv`), tax group (`tax_group`), unit (`unit`), change number (`change`), item flags (`flags`, including `name shortened`), and the reason of a waiting (held) change.
+
+Rows are written from `answered->offset` through the count; `lib/view/rows` enforces the 40-row page limit and records the remainder as a rest row. An unread menu yields 0 rows with no error. User texts use masked cells (`ROWS_MASK_SPACE`).
+
+### Changes list (`view_products_changes_table`, shape `VIEW_PRODUCTS_SHAPE_CHANGE = 5`)
+
+| Column | Kind | Label | Rank | Class | Value | Left out when |
+|---|---|---|---|---|---|---|
+| `id` | identity | Number | 3 | open | `17`, or `new-3` when `pos_id` is 0 (uses key) | never |
+| `open` | link | Open | 1 | open | `product:` and `id` | never |
+| `name` | words | Name | 1 | open | current product name, or the change name when missing or empty, or `(no name)` when both are empty | never |
+| `kind` | words | What | 1 | open | `new product` (ADD), `take off sale` or `put back on sale` when mask is exactly `POS_FIELD_SALES`, else `change` | never |
+| `asked` | words | Asked for | 1 | open | words of `view_products_asked_words` joined with `, ` (`name`, `category`, `price` without currency, `off sale`/`back on sale`), built in a 257-byte buffer cut on a UTF-8 boundary | empty |
+| `sync` | state | Till | 1 | open | `refused`, `waits_for_category`, `category_refused`, `not_yet` | never |
+| `sync_words` | words | Till | 1 | open | `Refused by the till`, `Waiting for its category`, `Its category was refused`, `Not in the till yet` (`words_of` = `sync`, key 8) | never |
+| `why` | words | What the till said | 2 | open | change or category refusal reason, or `no reason given` when empty | `sync` is `waits_for_category` or `not_yet` (held reasons are never shown) |
+
+### Single product change (`view_products_one_table`, shape `VIEW_PRODUCTS_SHAPE_ONE = 6`)
+
+Uses all eleven columns and keys (1 to 9, 11, 12) of `view_products_list_table`, plus `asked` (key 10, `WORDS`, label `Asked for`, rank 1, class `open`). When `items_change_of` finds a change, `sync`, `sync_words` and `why` follow the change state pairs above and `asked` is written when non-empty. Without a change, `sync`, `sync_words` and `why` match `list_products` and `asked` is left out.
+
+Both `sale` and `sync` pairs come from single tables in `src/view_products_data.c` (`view_products_sale_pairs`, `view_products_sync_pairs`); `view_products_data_change.c` writes `sync` and `sync_words` through `view_products_sync_keys` and `view_products_data_put_sync_pair`.
+
+Left out on purpose for changes and single-product answers: tax group (`tax_group`), unit (`unit`), inventory number (`inv`), change number (`change`), revision (`rev`), and the reason of a waiting (held) change.
+
+`view_products_asked_words` walks forward once over each chunk (`view_products_utf8_fit`) without backtracking; `view_products_data_changes` iterates once from `answered->offset` up to `POS_CHANGES_CAP`.
+
+## Reads for the pages of the club
+
+`view_products_list_collect`, `_one_collect` and `_changes_collect` fill the rows of a page straight from the state; no event is
+written. `_before` finds the place after the last row a reader has seen. A list and one product share `view_products_page_table`:
+number, link, name, price in cents, `sale` (`on`, `off`, `deleted`, `gone`, `leaving`, `coming`), `waits` (`none`, `new`, `change`), and the price
+that waits (class `money`, so only an owner gets it). The table is not the one of the tools, on purpose:
+
+What waits has a table of its own, `view_products_waiting_table`: `kind` (`new` or `change`), `state` (`waiting`, `refused`, `unclear`, and `group_waits`
+or `group_refused` when its new group is not there), the words of the till in `till_words` (`till_words_cut`: the till said more than the 64 bytes
+that are kept), what this server found out itself in `server_words` (`items_said_of` tells the two apart), and beside each value asked for the one the till
+has now. Both tables hold facts only; the sentences stand in the documents of the pages. The tools keep `view_products_changes_table`.
+
+| On a page | Why |
+|---|---|
+| The price is the one the till holds | that is what is charged; while a new price waits, `pos.list_products` shows the asked one |
+| A product the till no longer has or has deleted shows no price | nothing is charged for it any more |
+| A product in a category whose name starts with `Stock: ` shows no price while the till holds 0 | it is not sold; a free drink still says 0.00 € |
+| A product the till does not have shows no price and `waits` is `new` | the asked price is not charged anywhere |
+| A waiting name or category has `waits` as `change` | it is shown as asked, so the page must say so |
+| A product that is to leave the sale, or to return to it, is `leaving` or `coming` | the list already leaves it out, or has it, as the tools do |
+| A waiting price alone leaves `waits` at `none` | staff must not see that a price is about to change |
+| `owner` adds `new_price_cents` | the reader of a page sets it for owners only |
+| `_changes_collect` answers nothing without `owner` | new prices and refusals are for owners |
 
 ## Fuzz and mutation check
 

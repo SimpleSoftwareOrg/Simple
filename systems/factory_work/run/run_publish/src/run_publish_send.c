@@ -128,13 +128,13 @@ void run_publish_send_step(ev_out *out, const run_publish_slot *slot, uint8_t st
 
 void run_publish_send_failed(ev_out *out, const run_publish_slot *slot, uint8_t why) {
     run_publish_failed failed = {.run_id = slot->run_id, .step = slot->step, .reason = why};
-    (void)run_publish_emit_failed(out, &failed);
+    run_publish_emit_failed(out, &failed);
 }
 
 void run_publish_send_done(ev_out *out, const run_publish_slot *slot) {
     run_published done = {.run_id = slot->run_id, .issue = slot->issue, .pull = slot->pull};
     memcpy(done.head, slot->head, sizeof done.head);
-    (void)run_publish_emit_published(out, &done);
+    run_publish_emit_published(out, &done);
 }
 
 void run_publish_send_store(ev_out *out, const run_publish_store *store) {
@@ -144,5 +144,5 @@ void run_publish_send_store(ev_out *out, const run_publish_store *store) {
     if (rest == NULL) return;
     memcpy(rest, store->text, store->len);
     ev_commit(out);
-    (void)run_publish_emit_close(out, &ending);
+    run_publish_emit_close(out, &ending);
 }

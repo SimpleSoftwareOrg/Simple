@@ -47,13 +47,14 @@ static void t_the_reply_names_the_calls_conn(ctest_t *test) {
     CHECK(test, conn_is_named(0));
     CHECK(test, conn_is_named(1));
     CHECK(test, conn_is_named(0x1122334455667788u));
-    CHECK(test, conn_is_named(UINT64_MAX));
+    CHECK(test, conn_is_named(0x7FFFFFFFFFFFFFFFu));
+    CHECK(test, conn_is_named(0xBFFFFFFFFFFFFFFFu));
 }
 
 static void t_the_conn_of_a_refusal_and_of_a_broken_answer_is_named_too(ctest_t *test) {
     counts_answered refused = counts_view_bench_answered(COUNTS_OUTCOME_BAD_ARGUMENTS, 0, 0, 0);
     counts_answered broken = counts_view_bench_answered(COUNTS_OUTCOME_BROKEN, 0, 0, 0);
-    view_bench_reply refusal = {.conn = UINT64_MAX - 3, .is_error = true, .text = "counter is required"};
+    view_bench_reply refusal = {.conn = 0xBFFFFFFFFFFFFFFCu, .is_error = true, .text = "counter is required"};
     view_bench_reply refusal_of_broken = {.conn = 99, .is_error = true,
                                           .text = "Refused: the counter could not be read or changed.\n"};
     refused.call.ticket.conn = refusal.conn;

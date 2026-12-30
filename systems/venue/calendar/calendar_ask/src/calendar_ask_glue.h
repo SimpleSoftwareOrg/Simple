@@ -19,10 +19,10 @@ typedef struct calendar_ask_run {
     ev_out *out;
 } calendar_ask_run;
 
-unsigned char *calendar_ask_emit_calendar_answered(ev_out *out, const calendar_answered *event, uint32_t tail_bytes);
-unsigned char *calendar_ask_emit_calendar_content_answered(ev_out *out, const calendar_content_answered *event,
-                                                           uint32_t tail_bytes);
-const venue_calendar_calendar *calendar_ask_read_calendar(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *calendar_ask_emit_calendar_answered(ev_out *out, const calendar_answered *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *calendar_ask_emit_calendar_content_answered(ev_out *out, const calendar_content_answered *event,
+                                                                                               uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const venue_calendar_calendar *calendar_ask_read_calendar(const ev_view *view);
 
 void calendar_ask_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
 
@@ -37,9 +37,9 @@ void calendar_ask_content_refuse(const calendar_ask_run *run);
 void calendar_ask_content_read(const calendar_ask_run *run, calendar_content_answered *answered);
 void calendar_ask_brand(const calendar_ask_run *run, uint8_t *brand);
 
-bool calendar_ask_same_letters(core_str_t left, core_str_t right);
-core_str_t calendar_ask_padded(const char *bytes, size_t capacity);
-uint8_t calendar_ask_brand_named(const venue_calendar_calendar *calendar, core_str_t name);
-size_t calendar_ask_series_named(const venue_calendar_calendar *calendar, core_str_t name, uint8_t series[16]);
+__attribute__((warn_unused_result)) bool calendar_ask_same_letters(core_str_t left, core_str_t right);
+__attribute__((warn_unused_result)) core_str_t calendar_ask_padded(const char *bytes, size_t capacity);
+__attribute__((warn_unused_result)) uint8_t calendar_ask_brand_named(const venue_calendar_calendar *calendar, core_str_t name);
+__attribute__((warn_unused_result)) size_t calendar_ask_series_named(const venue_calendar_calendar *calendar, core_str_t name, uint8_t series[16]);
 
 #endif

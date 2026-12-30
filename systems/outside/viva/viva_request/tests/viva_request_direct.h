@@ -16,12 +16,12 @@ typedef struct direct_setup {
     int64_t time_us;
 } direct_setup;
 
-direct_setup direct_default(void);
+__attribute__((warn_unused_result)) direct_setup direct_default(void);
 void direct_set_config(const viva_parse_config *config);
-bool direct_go(const outcall_go *outgoing, const direct_setup *setup);
-uint32_t viva_request_direct_outputs(void);
-const unsigned char *viva_request_direct_output(uint16_t *kind, uint32_t *length);
-bool viva_request_direct_refused(void);
-bool direct_sent(bench_sent *sent);
+__attribute__((warn_unused_result)) bool direct_go(const outcall_go *outgoing, const direct_setup *setup);
+__attribute__((warn_unused_result)) uint32_t viva_request_direct_outputs(void);
+__attribute__((warn_unused_result)) const unsigned char *viva_request_direct_output(uint16_t *kind, uint32_t *length);
+__attribute__((warn_unused_result)) bool viva_request_direct_refused(void);
+__attribute__((warn_unused_result)) bool direct_sent(bench_sent *sent);
 
 #endif

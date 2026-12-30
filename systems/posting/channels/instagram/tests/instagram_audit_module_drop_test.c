@@ -24,7 +24,7 @@ static void instagram_audit_drop_run(const outcall_go *go_event, const outcall_a
     if ((flags & 4u) != 0) event.body_bytes += 4u;
     if ((flags & 8u) != 0) event.in_blob = 1;
     ans_head.len = sizeof event;
-    bench_host_run_handler(&instagram_audit_drop_host, &instagram_2_module, &ans_head, &event);
+    (void)bench_host_run_handler(&instagram_audit_drop_host, &instagram_2_module, &ans_head, &event);
 }
 
 static void instagram_audit_drop_expect_none(ctest_t *test) {

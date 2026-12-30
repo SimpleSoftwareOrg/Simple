@@ -1,0 +1,27 @@
+# written from its README; module of pull request 1030
+commit dd20689afd74ad6dacd09b9e839effe520e8a96e
+take lib/drv/nodehealth/src
+hidden lib/drv/nodehealth/tests
+may lib/drv/nodehealth/src
+run bash -c 'clang -std=c17 -w -D_POSIX_C_SOURCE=200809L -I. -Igate -fsanitize=address,undefined -fno-sanitize-recover=undefined lib/drv/nodehealth/tests/nodehealth_test.c lib/mod/nodework/catalog/nodework_catalog.c lib/drv/nodehealth/src/*.c lib/mod/nodework/catalog/src/*.c lib/rt/evdecl/src/*.c gate/ctest/{ctest,sanlog}.c -lm -o t.out && ./t.out'
+pass a_node_heard_after_the_start_is_reported_healthy_once
+pass a_node_never_heard_is_away_after_sixty_seconds
+pass silence_is_reported_once_per_change
+pass a_node_that_does_not_hear_the_head_is_suspect
+pass an_echo_that_proves_nothing_does_not_count
+pass a_late_beat_does_not_take_back_a_newer_echo
+pass a_pause_of_fifteen_seconds_makes_no_node_suspect
+pass a_pause_moves_no_deadline_beyond_now
+pass a_silent_node_is_away_although_every_turn_takes_1100_ms
+pass a_change_without_a_place_comes_with_the_next_turn
+pass only_watched_nodes_are_reported
+pass a_bad_beginning_is_refused
+minutes 20
+level middle
+why three states and one hard part: a pause of the head moves every deadline, but never beyond now
+words
+`lib/drv/nodehealth/src` is gone. Write `lib/drv/nodehealth/src/nodehealth.c` as `lib/drv/nodehealth/README.md` and the header say.
+
+The numbers of the states are in `lib/mod/nodework/catalog`. A change that found no place must come with the next turn, so it is not yet noted as told.
+
+It is C17. AGENTS.md has the rules of the house. The headers and the BUCK files stay as they are. `gate/ctest` has the small test frame, if you want to write a test of your own; it is not handed in.

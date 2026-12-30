@@ -1,0 +1,236 @@
+E	abc	xabcabc	1 4
+E	abc	ab	no
+E	abc	abc	0 3
+E	abc		no
+E	a.c	abc	0 3
+E	a.c	ac	no
+E	a.c	xa c	1 4
+E	a.c	aжc	0 4
+E	^abc	abcabc	0 3
+E	^abc	xabc	no
+E	abc$	abcabc	3 6
+E	abc$	abcx	no
+E	^$		empty
+E	^$	 	no
+E	^		empty
+E	^	a	empty
+E	a*	baa	1 3
+E	a*	aab	0 2
+E	a*	b	empty
+E	a*		empty
+E	a+	baab	1 3
+E	a+	b	no
+E	ab?c	ac	0 2
+E	ab?c	abc	0 3
+E	ab?c	abbc	no
+E	a{2}	aaaaa	0 2
+E	a{2}	a	no
+E	a{2,}	baaaa	1 5
+E	a{2,}	ba	no
+E	a{2,3}	aaaaa	0 3
+E	a{2,3}	xa	no
+E	a{,2}b	aaab	1 4
+E	a{,2}b	b	0 1
+E	(ab){2}	ababab	0 4
+E	(ab){2}	abb	no
+E	a{0}b	ab	1 2
+E	a{0}b	a	no
+E	a{	xa{	1 3
+E	a{	a	no
+E	struct [a-z_]+ {	struct tree_row {	0 17
+E	struct [a-z_]+ {	struct tree	no
+E	a{1,x}	a{1,x}	0 6
+E	a{1,x}	a	no
+E	cat|category	category	0 8
+E	cat|category	a cat	2 5
+E	cat|category	ca	no
+E	a|bc|	xbc	1 3
+E	a|bc|	zz	empty
+E	(a|ab)(c|bcd)	abcd	0 4
+E	(a|ab)(c|bcd)	ac	0 2
+E	x(a|b|c)*y	xy	0 2
+E	x(a|b|c)*y	xabcy	0 5
+E	x(a|b|c)*y	xabdy	no
+E	()a	ba	1 2
+E	()a	b	no
+E	a)	ba)	1 3
+E	a)	a	no
+E	(a*)*b	aaab	0 4
+E	(a*)*b	aaa	no
+E	(a*)+	baa	1 3
+E	(a*)+	b	empty
+E	(a|b)*abb	ababbabb	0 8
+E	(a|b)*abb	abab	no
+E	[abc]	xxb	2 3
+E	[abc]	x	no
+E	[^abc]	abx	2 3
+E	[^abc]	abc	no
+E	[^abc]	aж	1 3
+E	[]a]	x]	1 2
+E	[]a]	b	no
+E	[^]a]	a]b	2 3
+E	[^]a]	]a	no
+E	[a-]	x-	1 2
+E	[a-]	x	no
+E	[-a]	-	0 1
+E	[-a]	b	no
+E	[a-cx-z]+	mabyzn	1 5
+E	[a-cx-z]+	m	no
+E	[--/]	.	0 1
+E	[--/]	0	no
+E	[\w]	x\	1 2
+E	[\w]	w	0 1
+E	[\w]	x	no
+E	[.*]+	a.*b	1 3
+E	[.*]+	ab	no
+E	[[:alpha:]_]+	9_ab9	1 4
+E	[[:alpha:]_]+	9	no
+E	[[:digit:]]{3}	12 3456	3 6
+E	[[:digit:]]{3}	12	no
+E	[[:space:]]	a b	1 2
+E	[[:space:]]	ab	no
+E	[^[:alnum:]]+	ab, c	2 4
+E	[^[:alnum:]]+	ab	no
+E	[[:upper:]][[:lower:]]+	see Tree	4 8
+E	[[:upper:]][[:lower:]]+	TREE	no
+E	[[:punct:]]	a_b	1 2
+E	[[:punct:]]	a b	no
+E	[[:xdigit:]]+$	0xBEEf	2 6
+E	[[:xdigit:]]+$	0xz	no
+E	[[:blank:]]+$	a  	1 3
+E	[[:blank:]]+$	a b	no
+E	\bcat\b	a cat.	2 5
+E	\bcat\b	cats	no
+E	\bcat\b	concat	no
+E	\Bcat	concat	3 6
+E	\Bcat	cat	no
+E	\<row	a row	2 5
+E	\<row	arow	no
+E	row\>	arow b	1 4
+E	row\>	rows	no
+E	\w+\s\w+	a  bb cc	3 8
+E	\w+\s\w+	abc	no
+E	\W	a-b	1 2
+E	\W	ab_1	no
+E	\S+	  ab 	2 4
+E	\S+	  	no
+E	\.c\$	a.c$	1 4
+E	\.c\$	abc$	no
+E	\(\*	f(*x)	1 3
+E	\(\*	f(x)	no
+E	ж+	aжжb	1 5
+E	ж+	a	no
+E	^.{3}$	aжb	0 4
+E	^.{3}$	жж	no
+E	^.{3}$	abc	0 3
+E	.	ж	0 2
+E	.		no
+E	\bжена\b	a жена	2 10
+E	\bжена\b	женат	no
+E	[^a]b	жb	0 3
+E	[^a]b	ab	no
+E	a^b	a^b	no
+E	^a|b$	ab	0 1
+E	^a|b$	cb	1 2
+E	^a|b$	ca	no
+E	(^a|b)c	bac	no
+E	(^a|b)c	abc	1 3
+E	(^a|b)c	ac	0 2
+E	0x[0-9a-f]+u?	0xb5u;	0 5
+E	0x[0-9a-f]+u?	0x	no
+E	lib/(ds|fmt)/[a-z]+/src	lib/fmt/said/src/a.c	0 16
+E	lib/(ds|fmt)/[a-z]+/src	lib/rt/x/src	no
+E	^#include "[^"]+"$	#include "a/b.h"	0 16
+E	^#include "[^"]+"$	#include <a.h>	no
+E	return( |;)	  return;	2 9
+E	return( |;)	returns	no
+G	a*	baa	1 3
+G	a*	b	empty
+G	*a	x*a	1 3
+G	*a	a	no
+G	\(*a\)	*a	0 2
+G	\(*a\)	a	no
+G	^*a	*a	0 2
+G	^*a	a	no
+G	a+	aa+	1 3
+G	a+	aa	no
+G	a\+	baa	1 3
+G	a\+	b	no
+G	ab\?c	ac	0 2
+G	ab\?c	ab	no
+G	a{2}	aa{2}	1 5
+G	a{2}	aa	no
+G	a\{2\}	aaa	0 2
+G	a\{2\}	a	no
+G	a\{2,\}	baaa	1 4
+G	a\{2,\}	a	no
+G	\(ab\)*c	ababc	0 5
+G	\(ab\)*c	abd	no
+G	a\|b	xb	1 2
+G	a\|b	a|b	0 1
+G	a\|b	c	no
+G	(a)	(a)	0 3
+G	(a)	a	no
+G	a^b	a^b	0 3
+G	a^b	ab	no
+G	a$b	a$b	0 3
+G	a$b	ab	no
+G	\(a$\)	ba	1 2
+G	\(a$\)	ab	no
+G	\(^a\)	ab	0 1
+G	\(^a\)	ba	no
+G	a\|^b	cb	no
+G	a\|^b	ba	0 1
+G	^^a	^a	0 2
+G	^^a	a	no
+G	a$$	a$	0 2
+G	a$$	a	no
+G	foo(	foo(1)	0 4
+G	foo(	foo	no
+G	\.h"	a.h"	1 4
+G	\.h"	ah"	no
+G	[0-9]\{3\}	a1234	1 4
+G	[0-9]\{3\}	12	no
+F	a.b*	xa.b*	1 5
+F	a.b*	aXb	no
+F		a	empty
+F			empty
+F	\(	f\(	1 3
+F	\(	f(	no
+F	[a]	b[a]	1 4
+F	[a]	a	no
+Ei	abc	xABc	1 4
+Ei	abc	ab	no
+Ei	[a-c]+x	ABCX	0 4
+Ei	[a-c]+x	dx	no
+Ei	[^a]	Aa	no
+Ei	[^a]	Ab	1 2
+Fi	Tree_Row	my tree_row	3 11
+Fi	Tree_Row	tree row	no
+Ei	\bT	at t	3 4
+Ei	\bT	at	no
+Ew	cat	concat cat	7 10
+Ew	cat	cats	no
+Ew	cat	cat_	no
+Ew	a|ab	ab a	0 2
+Ew	a|ab	abc	no
+Ew	a.*b	a b bc	0 3
+Ew	a.*b	xa b	no
+Fw	-1	x -1	2 4
+Fw	-1	x-1	no
+Fw	-1	-12	no
+Ew	[ab]+	abc ab	4 6
+Ew	[ab]+	cab	no
+Ew	a*	aab	no
+Ew	a*	b a	2 3
+Ex	a|ab	ab	0 2
+Ex	a|ab	abc	no
+Ex	a|ab	a	0 1
+Ex	a*		empty
+Ex	a*	aa	0 2
+Ex	a*	ab	no
+Fx	a.b	a.b	0 3
+Fx	a.b	axb	no
+Fx	a.b	a.b 	no
+Gx	a\|b	b	0 1
+Gx	a\|b	ab	no

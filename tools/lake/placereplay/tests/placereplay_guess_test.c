@@ -41,6 +41,37 @@ static void t_a_fixed_prognosis_learns_nothing(ctest_t *test) {
     memory_is(test, 2, 600000, COSTBOOK_FROM_FIRST);
 }
 
+static void guesses_are(ctest_t *test, placereplay_input *input, placereplay_guess guess, const char *wanted) {
+    run(test, input, guess);
+    for (uint32_t job = 0; job < 3; job++) CHECK_EQ_U64(test, kit_work()->answers[job].guessed, wanted[job] == 'g');
+}
+
+static void t_only_a_first_value_of_the_processor_time_is_a_guess(ctest_t *test) {
+    guesses_are(test, kit_input(three_jobs, 1, 1), PLACEREPLAY_FIXED, "ggg");
+    guesses_are(test, kit_input(three_jobs, 1, 1), PLACEREPLAY_STATISTICS, "g--");
+    guesses_are(test, kit_input(three_jobs, 1, 1), PLACEREPLAY_TRUE_SPACE, "g--");
+    guesses_are(test, kit_input(three_jobs, 1, 1), PLACEREPLAY_ALL_TRUE, "---");
+}
+
+static void t_learnt_work_beside_assumed_memory_is_no_guess(ctest_t *test) {
+    static const char rows[] =
+        "0\t7\ttest\tnorth\texit\t1000\t1000\t\t\t\t\t\n"
+        "5000\t7\ttest\tnorth\texit\t1000\t1000\t\t\t\t\t\n"
+        "9000\t7\ttest\tnorth\texit\t1000\t1000\t\t\t\t\t\n";
+    guesses_are(test, kit_input(rows, 1, 1), PLACEREPLAY_STATISTICS, "g--");
+    memory_is(test, 1, 600000, COSTBOOK_FROM_FIRST);
+}
+
+static void t_a_class_without_a_first_value_is_a_guess_too(ctest_t *test) {
+    static placereplay_classes classes;
+    placereplay_input *input = kit_input(three_jobs, 1, 1);
+    classes = *input->classes;
+    for (uint32_t row = 0; row < classes.count; row++) classes.rows[row].first.processor_ms = DEMAND_UNKNOWN;
+    input->classes = &classes;
+    guesses_are(test, input, PLACEREPLAY_STATISTICS, "g--");
+    CHECK_EQ_U64(test, kit_work()->answers[0].source.of[COSTBOOK_PROCESSOR], COSTBOOK_FROM_NOTHING);
+}
+
 static void t_a_true_prognosis_takes_only_what_it_names(ctest_t *test) {
     run(test, kit_input(three_jobs, 1, 1), PLACEREPLAY_TRUE_SPACE);
     CHECK_EQ_U64(test, kit_work()->answers[0].value.safe_memory_kib, 500000);
@@ -180,6 +211,9 @@ static void t_a_stopped_job_has_a_line_with_its_row_for_each_try(ctest_t *test) 
 CTEST_SUITE("placereplay_guess",
             {"the_first_job_of_a_kind_gets_the_value_of_its_class", t_the_first_job_of_a_kind_gets_the_value_of_its_class},
             {"a_fixed_prognosis_learns_nothing", t_a_fixed_prognosis_learns_nothing},
+            {"only_a_first_value_of_the_processor_time_is_a_guess", t_only_a_first_value_of_the_processor_time_is_a_guess},
+            {"learnt_work_beside_assumed_memory_is_no_guess", t_learnt_work_beside_assumed_memory_is_no_guess},
+            {"a_class_without_a_first_value_is_a_guess_too", t_a_class_without_a_first_value_is_a_guess_too},
             {"a_true_prognosis_takes_only_what_it_names", t_a_true_prognosis_takes_only_what_it_names},
             {"a_copy_does_not_teach_another_copy", t_a_copy_does_not_teach_another_copy},
             {"copies_are_moved_inside_the_day_and_sorted", t_copies_are_moved_inside_the_day_and_sorted},

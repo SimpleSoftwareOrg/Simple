@@ -42,14 +42,14 @@ typedef struct view_cash_books_paging {
     uint32_t reserved;
 } view_cash_books_paging;
 
-const money_ledger_shared_ledger *view_cash_books_read_ledger(const ev_view *view);
-const money_sales_shared_sales *view_cash_books_read_sales(const ev_view *view);
-const money_venue_venue *view_cash_books_read_venue(const ev_view *view);
-unsigned char *view_cash_books_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const money_ledger_shared_ledger *view_cash_books_read_ledger(const ev_view *view);
+__attribute__((warn_unused_result)) const money_sales_shared_sales *view_cash_books_read_sales(const ev_view *view);
+__attribute__((warn_unused_result)) const money_venue_venue *view_cash_books_read_venue(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *view_cash_books_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 void view_cash_books_on_answered(const ev_view *view, const ev_head *head, const money_answered_cash_books *event, ev_out *out);
-view_cash_books_plan view_cash_books_plan_for(const view_cash_books_subject *subject, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) view_cash_books_plan view_cash_books_plan_for(const view_cash_books_subject *subject, uint32_t tail_bytes);
 
-int64_t view_cash_books_clamped_moment(int64_t utc);
+__attribute__((warn_unused_result)) int64_t view_cash_books_clamped_moment(int64_t utc);
 void view_cash_books_put_weekday(rows *builder, int32_t night);
 void view_cash_books_put_person(rows *builder, const money_venue_venue *venue, uint32_t person);
 void view_cash_books_put_verdict(rows *builder, int64_t difference);
@@ -59,7 +59,7 @@ void view_cash_books_put_reference(rows *builder, const char *label, uint32_t nu
 void view_cash_books_put_note(rows *builder, const view_cash_books_note *note);
 void view_cash_books_put_nearly_full(rows *builder, const money_ledger_shared_ledger *ledger);
 void view_cash_books_put_pieces(rows *builder, const money_ledger_shared_count *count);
-uint32_t view_cash_books_budget_left(uint32_t closing_bytes);
+__attribute__((warn_unused_result)) uint32_t view_cash_books_budget_left(uint32_t closing_bytes);
 
 void view_cash_books_put_entry_line(rows *builder, const view_cash_books_subject *subject, const money_ledger_shared_view *line);
 void view_cash_books_put_count_line(rows *builder, const view_cash_books_subject *subject,

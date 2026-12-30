@@ -17,19 +17,29 @@ static void direct_commit(ev_out *out) {
     sink->commits++;
 }
 
-static void run(const money_sales_shared_sales *part, uint16_t kind, const void *payload, direct_sink *sink) {
+static void run_at(const money_sales_shared_sales *part, const ev_head *head, const void *payload, direct_sink *sink) {
     ev_view_read reads[1] = {{.state = part, .bytes = sizeof *part}};
     ev_view view = {.reads = reads, .read_count = 1, .system = 2};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = sink};
-    ev_head head = {.kind = kind, .seq = 1, .time_us = INT64_MIN};
     memset(sink, 0, sizeof *sink);
     for (uint32_t index = 0; index < sales_module.handler_count; index++) {
-        if (sales_module.handlers[index].kind == kind) sales_module.handlers[index].handle(&view, &head, payload, &out);
+        if (sales_module.handlers[index].kind == head->kind) sales_module.handlers[index].handle(&view, head, payload, &out);
     }
+}
+
+static void run(const money_sales_shared_sales *part, uint16_t kind, const void *payload, direct_sink *sink) {
+    ev_head head = {.kind = kind, .seq = 1, .time_us = INT64_MIN};
+    run_at(part, &head, payload, sink);
 }
 
 void direct_put(const money_sales_shared_sales *part, const money_sales_receipt *receipt, direct_sink *sink) {
     run(part, MONEY_SALES_PUT_RECEIPT, receipt, sink);
+}
+
+void direct_income(const money_sales_shared_sales *part, const money_sales_night_income *income, int64_t time_us,
+                   direct_sink *sink) {
+    ev_head head = {.kind = MONEY_SALES_PUT_NIGHT_INCOME, .seq = 1, .time_us = time_us};
+    run_at(part, &head, income, sink);
 }
 
 void direct_mark(const money_sales_shared_sales *part, int64_t up_to_utc, direct_sink *sink) {

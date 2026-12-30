@@ -1,0 +1,8 @@
+simple//apps/factory/root:factory
+simple//apps/factory/scan:factory-scan
+simple//apps/factory/said:factory-said
+simple//apps/factory/disk:factory-disk
+simple//apps/factory/check:factory-check
+simple//apps/factory/handback:factory-handback
+simple//apps/factory/loop:factory-loop
+simple//tools/guard:guard

@@ -41,6 +41,7 @@ c_library(
         "tests/reader.h",
     ],
     deps = [
+        "//lib/sim/testfit:testfit",
         "gate//third_party/mbedtls:mbedtls",
         "//lib/sim/simrng:simrng",
     ],
@@ -88,8 +89,8 @@ c_test(name = "blobs_answers_test", srcs = ["tests/blobs_answers_test.c"], deps 
 
 c_test(name = "blobs_mend_test", srcs = ["tests/blobs_mend_test.c"], deps = _DEPS)
 
-c_fuzz(name = "blobs_fuzz", srcs = ["tests/blobs_fuzz.c"], deps = _DEPS)
+c_fuzz(name = "blobs_fuzz", srcs = ["tests/blobs_fuzz.c"], corpus = glob(["tests/seeds/**"]), deps = _DEPS)
 
 c_test(name = "blobs_rows_test", srcs = ["tests/blobs_rows_test.c"], deps = _DEPS)
 
-c_fuzz(name = "blobs_rows_fuzz", srcs = ["tests/blobs_rows_fuzz.c"], deps = _DEPS)
+c_fuzz(name = "blobs_rows_fuzz", srcs = ["tests/blobs_rows_fuzz.c"], corpus = glob(["tests/seeds/**"]), deps = _DEPS)

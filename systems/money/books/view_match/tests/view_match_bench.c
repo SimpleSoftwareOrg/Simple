@@ -272,7 +272,7 @@ uint32_t vm_match(const uint32_t *lines, uint32_t count, bool balanced) {
     uint32_t match = open_match(matches, balanced, 0);
     for (uint32_t place = 0; place < count; place++) {
         recon_member given = {.ref = lines[place], .kind = BOOKS_MEMBER_LINE};
-        bankbook_line_euro(vm_book(), lines[place], &given.amount_cents);
+        if (!bankbook_line_euro(vm_book(), lines[place], &given.amount_cents)) return 0;
         add_member(matches, match, &given);
         allocate_line(matches, lines[place], balanced);
     }
@@ -296,7 +296,7 @@ uint32_t vm_transfer(uint32_t line, int64_t cents, int32_t month) {
     uint32_t match = open_match(matches, true, month);
     recon_member given = {.ref = line, .kind = BOOKS_MEMBER_LINE};
     recon_member reason = {.kind = BOOKS_MEMBER_REASON, .reason = BOOKS_REASON_OWN_TRANSFER, .amount_cents = cents};
-    bankbook_line_euro(vm_book(), line, &given.amount_cents);
+    if (!bankbook_line_euro(vm_book(), line, &given.amount_cents)) return 0;
     add_member(matches, match, &given);
     add_member(matches, match, &reason);
     allocate_line(matches, line, true);

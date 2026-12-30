@@ -1,0 +1,17 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "harmrule",
+    srcs = [
+        "src/harmrule_heat.c",
+        "src/harmrule_wear.c",
+    ],
+    headers = ["harmrule.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "harmrule_heat_test", srcs = ["tests/harmrule_heat_test.c"], deps = [":harmrule"])
+
+c_test(name = "harmrule_wear_test", srcs = ["tests/harmrule_wear_test.c"], deps = [":harmrule"])
+
+c_fuzz(name = "harmrule_fuzz", srcs = ["tests/harmrule_fuzz.c"], deps = [":harmrule"])

@@ -116,7 +116,7 @@ uint32_t world_correction(const char *night, uint8_t direction, int32_t amount) 
 
 void world_void_cash(uint32_t entry) {
     if (entry == 0 || entry > ledger.n_entries) return;
-    ledger.entries[entry - 1u].flags = (uint8_t)(ledger.entries[entry - 1u].flags | LEDGER_SHARED_FLAG_VOIDED);
+    ledger.entries[entry - 1u].flags = ledger.entries[entry - 1u].flags | LEDGER_SHARED_FLAG_VOIDED;
 }
 
 uint32_t world_invoice(uint8_t kind, int32_t gross, uint16_t currency) {

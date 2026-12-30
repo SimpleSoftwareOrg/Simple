@@ -9,6 +9,7 @@ void run_ledger_apply_limit(run_ledger_book *book, const ev_head *head, const ru
 void run_ledger_apply_limits_set(run_ledger_book *book, const ev_head *head, const run_limits_set *event);
 void run_ledger_apply_limits_reached(run_ledger_book *book, const ev_head *head, const run_limits_reached *event);
 void run_ledger_apply_place_set(run_ledger_book *book, const ev_head *head, const run_place_set *event);
+void run_ledger_apply_project_set(run_ledger_book *book, const ev_head *head, const run_project_set *event);
 void run_ledger_apply_brief_wanted(run_ledger_book *book, const ev_head *head, const run_brief_wanted *event);
 void run_ledger_apply_brief_titled(run_ledger_book *book, const ev_head *head, const run_brief_titled *event, ev_bytes title);
 void run_ledger_apply_clone_based(run_ledger_book *book, const ev_head *head, const run_clone_based *event);

@@ -24,7 +24,8 @@ static bool parse_note_tail(args_reader *reader, editorial_note_wanted *event, c
 bool posting_request_read_note(args_reader *reader, editorial_note_wanted *event, core_str_t *note, uint8_t *out_reason) {
     core_str_t post_raw = {NULL, 0};
     uint64_t reason_val = 1u;
-    if (!args_known(reader, &NOTE_KEYS) || args_string(reader, &POST_ID_FIELD, &post_raw) != ARGS_GIVEN ||
+    args_known(reader, &NOTE_KEYS);
+    if (args_string(reader, &POST_ID_FIELD, &post_raw) != ARGS_GIVEN ||
         !posting_fields_parse_hex(post_raw, event->post_id, EDITORIAL_ID_BYTES)) {
         *out_reason = POSTING_REASON_BAD_ARGS;
         return false;

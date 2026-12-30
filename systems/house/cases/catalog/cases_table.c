@@ -12,29 +12,27 @@ static const char cases_open_schema[] =
     "\"status\":{\"type\":\"string\",\"enum\":[\"open\",\"investigating\",\"decided\",\"closed\"],\"default\":\"open\"},"
     "\"assignee\":{\"type\":\"integer\",\"description\":\"The directory person who follows the case up.\"},\"reason\":{\"type\":"
     "\"string\",\"enum\":[\"legal evidence\",\"stated\"],\"default\":\"legal evidence\",\"description\":\"Why the case is "
-    "kept; stated means the description says why.\"}},\"required\":[\"title\",\"place\"],\"additionalProperties\":false}";
+    "kept; stated means the description says why.\"}},\"required\":[\"title\",\"place\"]}";
 
 static const char cases_get_schema[] =
     "{\"type\":\"object\",\"properties\":{\"case\":{\"type\":\"integer\",\"description\":\"The case number.\"}},"
-    "\"required\":[\"case\"],\"additionalProperties\":false}";
+    "\"required\":[\"case\"]}";
 
 static const char cases_list_schema[] =
-    "{\"type\":\"object\",\"properties\":{\"offset\":{\"type\":\"integer\",\"minimum\":0,\"default\":0}},"
-    "\"additionalProperties\":false}";
+    "{\"type\":\"object\",\"properties\":{\"offset\":{\"type\":\"integer\",\"minimum\":0,\"default\":0}}}";
 
 static const char cases_grant_schema[] =
     "{\"type\":\"object\",\"properties\":{\"case\":{\"type\":\"integer\",\"description\":\"The case number.\"},\"person\":"
     "{\"type\":\"integer\",\"description\":\"The directory person who gets access.\"},\"level\":{\"type\":\"string\",\"enum\":"
     "[\"view\",\"contribute\"],\"default\":\"view\",\"description\":\"view reads the case; contribute also adds entries and "
     "actions.\"},\"until\":{\"type\":\"string\",\"description\":\"The last day of access, YYYY-MM-DD; no end when left out.\"}},"
-    "\"required\":[\"case\",\"person\"],\"additionalProperties\":false}";
+    "\"required\":[\"case\",\"person\"]}";
 
-static const char cases_status_schema[] = "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}";
+static const char cases_status_schema[] = "{\"type\":\"object\",\"properties\":{}}";
 
 static const char cases_revoke_schema[] =
     "{\"type\":\"object\",\"properties\":{\"case\":{\"type\":\"integer\",\"description\":\"The case number.\"},\"person\":"
-    "{\"type\":\"integer\",\"description\":\"The directory person whose access ends.\"}},\"required\":[\"case\",\"person\"],"
-    "\"additionalProperties\":false}";
+    "{\"type\":\"integer\",\"description\":\"The directory person whose access ends.\"}},\"required\":[\"case\",\"person\"]}";
 
 const declare_tool cases_rows[CASES_TOOLS] = {
     {.name = "open_case",
@@ -52,8 +50,9 @@ const declare_tool cases_rows[CASES_TOOLS] = {
      .annotations = DECLARE_READ_ONLY},
     {.name = "list_cases",
      .title = "List incident cases",
-     .description = "Lists the cases you may see, newest first: number | title | status | place | night. Owners see every "
-                    "case, others the cases granted to them. Every list is recorded in the case audit; it changes nothing else.",
+     .description = "Lists the cases you may see, newest first: number, status, the day of the last change and title; owners "
+                    "also see the yearly number. Owners see every case, others the cases granted to them. Every list is "
+                    "recorded in the case audit; it changes nothing else.",
      .schema = cases_list_schema,
      .annotations = DECLARE_READ_ONLY},
     {.name = "grant_case_access",
@@ -94,7 +93,9 @@ const declare_tool cases_rows[CASES_TOOLS] = {
     {.name = "set_case_role",
      .title = "Set a profile's role in a case",
      .description = "Puts a profile into a case as subject, victim, witness, reporter or staff, changes its role, or takes it "
-                    "out with none; at most 32 cases a profile. Owners only. Recorded in the case audit. Immediate.",
+                    "out with none, which is refused while a ban of the profile from this case is running or still to "
+                    "come: withdraw it first. At most 32 cases a profile. Owners only. Recorded in the case audit. "
+                    "Immediate.",
      .schema = cases_role_schema},
     {.name = "relate_cases",
      .title = "Link two cases",

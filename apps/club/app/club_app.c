@@ -3,6 +3,7 @@
 #include "apps/club/app/club_house.h"
 #include "apps/club/app/club_inbox.h"
 #include "apps/club/app/club_posting.h"
+#include "apps/club/app/club_screens.h"
 #include "apps/club/app/club_trade.h"
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/caller/catalog/caller_catalog.h"
@@ -13,14 +14,12 @@
 #include "systems/front/foreign/front_foreign.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
 #include "systems/front/notify/catalog/notify_catalog.h"
-#include "systems/front/system/front_system.h"
 #include "systems/money/bank/catalog/bank_catalog.h"
 #include "systems/money/books/catalog/books_catalog.h"
 #include "systems/money/foreign/money_foreign.h"
 #include "systems/money/invoices/catalog/invoices_catalog.h"
 #include "systems/money/money/catalog/money_catalog.h"
 #include "systems/money/pos/catalog/pos_catalog.h"
-#include "systems/money/system/money_system.h"
 #include "systems/outside/d1/catalog/d1_catalog.h"
 #include "systems/outside/foreign/outside_foreign.h"
 #include "systems/outside/icash/catalog/icash_catalog.h"
@@ -33,17 +32,8 @@
 #include "systems/venue/people/catalog/people_catalog.h"
 #include "systems/venue/reservations/catalog/reservations_catalog.h"
 #include "systems/venue/staff/catalog/staff_catalog.h"
-#include "systems/venue/system/venue_system.h"
 
-static const ev_system *const club_systems[] = {
-    &venue_system, &money_system, &outside_system, &front_system,
-#include "apps/club/app/club_trade_systems.h"
-#include "apps/club/app/club_house_systems.h"
-    &posting_system,
-    &inbox_system,
-};
-
-static const ev_route club_routes[CLUB_ROUTES] = {
+const ev_route club_routes[CLUB_ROUTES] = {
     {.from = CLUB_FRONT, .from_kind = MCP_CALL_REQUEST_1, .into = CLUB_VENUE, .into_kind = VENUE_FOREIGN_CALL_REQUEST_1,
      .entry = &call_request_1_entry},
     {.from = CLUB_FRONT, .from_kind = MCP_ENDPOINTS_VERDICT, .into = CLUB_VENUE, .into_kind = VENUE_FOREIGN_ENDPOINTS_VERDICT,
@@ -353,14 +343,7 @@ static const ev_route club_routes[CLUB_ROUTES] = {
     {.from = CLUB_VENUE, .from_kind = PEOPLE_OWNERS_SEEDED, .into = CLUB_POSTING,
      .into_kind = POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED, .entry = &people_owners_seeded_entry, .backfill = true},
 #include "apps/club/app/club_inbox_routes.h"
-};
-
-const ev_application club_application = {
-    .name = "club",
-    .systems = club_systems,
-    .system_count = sizeof club_systems / sizeof club_systems[0],
-    .routes = club_routes,
-    .route_count = CLUB_ROUTES,
+#include "apps/club/app/club_screens_routes.h"
 };
 
 const root_binding club_bindings[CLUB_BINDINGS] = {
@@ -434,4 +417,7 @@ const root_binding club_bindings[CLUB_BINDINGS] = {
     {.system = CLUB_POSTING, .kind = CHANNELS_OUTCALL_REQUEST_HEADERS,
      .reply = CHANNELS_OUTCALL_ANSWERED_HEADERS, .driver = ROOT_DRIVER_HTTPS},
 #include "apps/club/app/club_inbox_bindings.h"
+#include "apps/club/app/club_screens_bindings.h"
 };
+
+const evhost_wait_kind club_waits[CLUB_HOST_WAITS] = {{.system = CLUB_FRONT, .kind = MCP_HTTP_CLOSED}};

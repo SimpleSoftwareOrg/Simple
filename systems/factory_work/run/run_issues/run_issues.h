@@ -10,11 +10,13 @@
 #include "systems/factory_work/run/catalog/run_catalog.h"
 #include "systems/factory_work/run/listing/listing.h"
 #include "systems/factory_work/run/run_book/run_book_issues.h"
+#include "systems/factory_work/run/run_book/run_book_lists.h"
 
 enum { RUN_ISSUES_STEP_WALL_MS = 120000, RUN_ISSUES_STREAMS = 3 };
 
 typedef struct run_issues_state {
     run_issues_book book;
+    run_lists_table lists;
 } run_issues_state;
 
 typedef struct run_issues_room {
@@ -27,6 +29,6 @@ extern const ev_module run_issues_module;
 extern const char run_issues_program[];
 extern const char run_issues_dir[];
 
-bool run_issues_mine(const run_issues_book *book, uint64_t step_id);
+__attribute__((warn_unused_result)) bool run_issues_mine(const run_issues_book *book, uint64_t step_id);
 
 #endif

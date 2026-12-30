@@ -42,7 +42,7 @@ bool d1_sync_pick_push(const d1_sync_sync *sync, const outside_venue_venue *venu
     same = change.request.change == sync->push_change;
     if (same && !d1_sync_count_over(sync, D1_SYNC_COUNT_PUSH, clock->step_s)) return false;
     if (!d1_sync_change_arg(&change, same ? sync->push_rounds : 0u, &arg) || arg.change == 0) return false;
-    chosen->operation = same && sync->push_phase == D1_SYNC_PHASE_PUSH ? (uint16_t)D1_OP_PUSH : (uint16_t)D1_OP_CHECK;
+    chosen->operation = same && sync->push_phase == D1_SYNC_PHASE_PUSH ? D1_OP_PUSH : D1_OP_CHECK;
     memcpy(chosen->arg, &arg, sizeof arg);
     return true;
 }

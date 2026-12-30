@@ -1,0 +1,44 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "scorebook",
+    srcs = [
+        "src/scorebook_expect.c",
+        "src/scorebook_look.c",
+        "src/scorebook_note.c",
+        "src/scorebook_range.c",
+    ],
+    headers = [
+        "scorebook.h",
+        "src/scorebook_internal.h",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "scorebook_kit",
+    srcs = ["tests/scorebook_kit.c"],
+    headers = ["tests/scorebook_kit.h"],
+    exported_deps = [":scorebook"],
+)
+
+c_test(name = "scorebook_note_test", srcs = ["tests/scorebook_note_test.c"], deps = [":scorebook_kit"])
+
+c_test(name = "scorebook_judge_test", srcs = ["tests/scorebook_judge_test.c"], deps = [":scorebook_kit"])
+
+c_test(name = "scorebook_reader_test", srcs = ["tests/scorebook_reader_test.c"], deps = [":scorebook_kit"])
+
+c_test(name = "scorebook_range_test", srcs = ["tests/scorebook_range_test.c"], deps = [":scorebook_kit"])
+
+c_test(
+    name = "scorebook_compare_test",
+    srcs = ["tests/scorebook_compare_test.c"],
+    deps = [
+        ":scorebook_kit",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_test(name = "scorebook_expect_test", srcs = ["tests/scorebook_expect_test.c"], deps = [":scorebook_kit"])
+
+c_fuzz(name = "scorebook_fuzz", srcs = ["tests/scorebook_fuzz.c"], deps = [":scorebook_kit"])

@@ -40,7 +40,7 @@ static void item_set(outside_money_pos *pos, const pos_item_set *set) {
     outside_money_item *item = &pos->items[slot];
     item->pos_id = set->pos_id;
     memcpy(item->inv, set->inv, sizeof item->inv);
-    item->flags = (uint8_t)((item->flags & 1u) | 16u | (set->flags & 6u));
+    item->flags = (item->flags & 1u) | 16u | (set->flags & 6u);
     if (set->status == 1u) forget_change_of(pos, set->key);
 }
 
@@ -49,7 +49,7 @@ static void item_end(outside_money_pos *pos, uint16_t kind, uint32_t key) {
     if (slot == MODEL_NONE) return;
     forget_change_of(pos, key);
     if (kind == OUTSIDE_FOREIGN_POS_ITEM_GONE) {
-        pos->items[slot].flags = (uint8_t)(pos->items[slot].flags | 8u);
+        pos->items[slot].flags = pos->items[slot].flags | 8u;
         return;
     }
     memset(&pos->items[slot], 0, sizeof pos->items[slot]);

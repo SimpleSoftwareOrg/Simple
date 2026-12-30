@@ -36,13 +36,13 @@ typedef struct reservations_view_walk {
     bool stopped;
 } reservations_view_walk;
 
-unsigned char *reservations_view_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
-const resv_book *reservations_view_read_book(const ev_view *view);
-const venue_calendar_calendar *reservations_view_read_calendar(const ev_view *view);
-const venue_people_people *reservations_view_read_people(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *reservations_view_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const resv_book *reservations_view_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) const venue_calendar_calendar *reservations_view_read_calendar(const ev_view *view);
+__attribute__((warn_unused_result)) const venue_people_people *reservations_view_read_people(const ev_view *view);
 
 void reservations_view_on_answered(const ev_view *view, const ev_head *head, const reservations_answered *event, ev_out *out);
-reservations_view_plan reservations_view_plan_for(const reservations_view_subject *subject, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) reservations_view_plan reservations_view_plan_for(const reservations_view_subject *subject, uint32_t tail_bytes);
 
 void reservations_view_put_value(rows *builder, uint8_t key, core_str_t text);
 void reservations_view_put_padded(rows *builder, uint8_t key, const char *bytes, size_t capacity);
@@ -50,12 +50,12 @@ void reservations_view_put_time(rows *builder, uint8_t key, int64_t utc);
 void reservations_view_put_day(rows *builder, uint8_t key, int32_t day);
 void reservations_view_put_arrival(rows *builder, uint16_t minutes);
 void reservations_view_put_fields(rows *builder, uint8_t fields);
-const char *reservations_view_status_word(uint8_t status);
-const char *reservations_view_mark_word(uint8_t mark);
-core_str_t reservations_view_padded(const char *bytes, size_t capacity);
+__attribute__((warn_unused_result)) const char *reservations_view_status_word(uint8_t status);
+__attribute__((warn_unused_result)) const char *reservations_view_mark_word(uint8_t mark);
+__attribute__((warn_unused_result)) core_str_t reservations_view_padded(const char *bytes, size_t capacity);
 
 void reservations_view_put_event(rows *builder, const reservations_view_subject *subject, const uint8_t event[16]);
-bool reservations_view_put_block(rows *builder, const reservations_view_subject *subject, const uint8_t identity[16]);
+__attribute__((warn_unused_result)) bool reservations_view_put_block(rows *builder, const reservations_view_subject *subject, const uint8_t identity[16]);
 void reservations_view_put_history(rows *builder, const reservations_view_subject *subject, const uint8_t identity[16]);
 void reservations_view_put_person(rows *builder, const venue_people_people *people, uint32_t person);
 
@@ -69,8 +69,9 @@ void reservations_view_fill_broken(rows *builder, const void *subject);
 
 void reservations_view_walk_event(reservations_view_walk *walk, const uint8_t event[16]);
 void reservations_view_put_closing(const reservations_view_walk *walk, uint64_t total);
-bool reservations_view_offset_fits(const reservations_view_subject *subject);
-uint64_t reservations_view_list_total(const reservations_view_subject *subject);
-uint64_t reservations_view_event_total(const reservations_view_subject *subject, const uint8_t event[16], bool with_cancelled);
+__attribute__((warn_unused_result)) bool reservations_view_offset_fits(const reservations_view_subject *subject);
+__attribute__((warn_unused_result)) uint64_t reservations_view_list_total(const reservations_view_subject *subject);
+__attribute__((warn_unused_result)) uint64_t reservations_view_event_total(const reservations_view_subject *subject, const uint8_t event[16],
+                                                                           bool with_cancelled);
 
 #endif

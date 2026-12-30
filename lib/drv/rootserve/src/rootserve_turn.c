@@ -5,6 +5,8 @@
 #include "lib/drv/rootkeys/rootkeys.h"
 #include "lib/drv/rootpages/rootpages.h"
 #include "lib/drv/rootserve/rootserve.h"
+#include "lib/drv/rootstore/rootstore.h"
+#include "lib/drv/roottimes/roottimes.h"
 
 static const char APPEND_FAILED[] = "appending to the event log failed; stopping so that a restart replays the log";
 
@@ -47,7 +49,9 @@ static uint32_t stop_cause(const root_memory *memory) {
 }
 
 static int32_t host_failed(const root_crew *crew) {
-    uint32_t result = stop_cause(crew->memory);
+    uint32_t result;
+    evhost_close(&crew->memory->host);
+    result = stop_cause(crew->memory);
     if (result == EVHOST_IO || result == EVHOST_NO_SPACE) {
         (void)root_fail(crew, APPEND_FAILED);
         return ROOT_EXIT_HOST;
@@ -94,9 +98,12 @@ int32_t root_turn_one(const root_crew *crew) {
     if (crew->world->stopping(crew->world->context)) return ROOT_EXIT_OK;
     if (drv_inlet_retry(&crew->memory->issuer_inlet) == DRV_STOPPED) return host_failed(crew);
     if (!root_settings_retry(crew->memory) || !root_keys_retry(crew->memory)) return host_failed(crew);
+    crew->memory->counter.spent = (root_spent){{0}};
+    root_times_turn_begin(crew->memory);
     result = drvloop_turn(&crew->memory->loop);
     if (result != DRVLOOP_OK && result != DRVLOOP_LOW_SPACE) return host_failed(crew);
     space_note(crew, result);
+    if (crew->memory->times.running) root_times_turn_end(crew, root_part_name(crew->memory, root_times_ran(crew->memory)));
     root_ready_check(crew);
     return ROOT_GOING;
 }
@@ -160,11 +167,13 @@ int32_t root_exit(const root_crew *crew, int32_t code) {
     root_memory *memory = crew->memory;
     const root_world *world = crew->world;
     say_dropped(crew);
+    root_store_end(crew);
     secrets_forget(&memory->store);
     wipe(&memory->access, sizeof memory->access);
     wipe(memory->why, sizeof memory->why);
     evhost_close(&memory->host);
     ports_close(crew);
+    root_times_end(crew);
     if (memory->locked) (void)world->lock.ops->release(world->lock.ctx);
     memory->locked = false;
     return code;

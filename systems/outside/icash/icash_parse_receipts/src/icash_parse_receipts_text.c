@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/outside/icash/icash_parse_receipts/src/icash_parse_receipts_part.h"
 
@@ -17,9 +18,7 @@ static bool is_digit(char byte) {
 }
 
 int32_t icash_parse_receipts_clamp(int64_t value) {
-    if (value > INT32_MAX) return INT32_MAX;
-    if (value < INT32_MIN) return INT32_MIN;
-    return (int32_t)value;
+    return core_clamp_i32(value);
 }
 
 static bool two_digits(const char *text, int32_t most, int32_t *value) {

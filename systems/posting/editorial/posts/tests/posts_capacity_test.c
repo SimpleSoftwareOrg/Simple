@@ -14,18 +14,18 @@ static editorial_rejected out_rej;
 
 static void t_limits_and_sizes_match_spec(ctest_t *test) {
     CHECK_EQ_U64(test, POSTS_CAP, 2048);
-    CHECK_EQ_U64(test, POSTS_EVENTS_CAP, 64);
+    CHECK_EQ_U64(test, POSTS_EVENTS_CAP, 128);
     CHECK_EQ_U64(test, EDITORIAL_TEXT_MAX, 8192);
     CHECK_EQ_U64(test, EDITORIAL_NOTE_MAX, 512);
     CHECK_EQ_U64(test, EDITORIAL_IMAGES_MAX, 4);
     CHECK_EQ_U64(test, EDITORIAL_CHANNELS_MAX, 16);
-    CHECK_EQ_U64(test, sizeof(posts_entry), 352);
+    CHECK_EQ_U64(test, sizeof(posts_entry), 368);
     CHECK_EQ_U64(test, sizeof(posts_event_images), 4768);
     CHECK_EQ_U64(test, offsetof(posts_event_images, reserved), 26);
     CHECK_EQ_U64(test, offsetof(posts_event_images, event_end_s), 28);
     CHECK_EQ_U64(test, offsetof(posts_event_images, images), 32);
-    CHECK_EQ_U64(test, sizeof(posts_state), 19077192);
-    CHECK_EQ_U64(test, posts_module.state_bytes, 19077192);
+    CHECK_EQ_U64(test, sizeof(posts_state), 19415112);
+    CHECK_EQ_U64(test, posts_module.state_bytes, 19415112);
 }
 
 static void t_posts_full_refuses_next_with_no_partial_state(ctest_t *test) {

@@ -24,22 +24,22 @@ static uint32_t open_many(uint64_t first, uint32_t count, uint64_t parent) {
 }
 
 static void t_4096_items_are_open_and_no_more(ctest_t *test) {
-    itembook_kit_begin(KIT_ROWS);
+    (void)itembook_kit_begin(KIT_ROWS);
     CHECK_EQ_U64(test, open_many(1, ITEMBOOK_OPEN_MOST, 0), ITEMBOOK_OPEN_MOST);
     itembook_kit_remember();
     refused(test, itembook_kit_open(ITEMBOOK_OPEN_MOST + 1, 0), ITEMBOOK_OPEN_FULL);
-    itembook_kit_close(1);
+    (void)itembook_kit_close(1);
     CHECK_EQ_U64(test, itembook_kit_state_open(), ITEMBOOK_OPEN_MOST - 1);
     CHECK_EQ_U64(test, itembook_kit_open(ITEMBOOK_OPEN_MOST + 1, 0), ITEMBOOK_APPLIED);
 }
 
 static void t_closed_items_need_rows_too(ctest_t *test) {
-    itembook_kit_begin(SMALL);
+    (void)itembook_kit_begin(SMALL);
     CHECK_EQ_U64(test, open_many(1, SMALL, 0), SMALL);
-    itembook_kit_close(2);
+    (void)itembook_kit_close(2);
     itembook_kit_remember();
     refused(test, itembook_kit_open(SMALL + 1, 0), ITEMBOOK_ROWS_FULL);
-    itembook_kit_begin(0);
+    (void)itembook_kit_begin(0);
     itembook_kit_remember();
     refused(test, itembook_kit_open(1, 0), ITEMBOOK_ROWS_FULL);
 }
@@ -49,8 +49,8 @@ static void t_rows_above_32768_are_not_used(ctest_t *test) {
     g_item = (itembook_item){.kind = ITEMBOOK_PART, .origin = ITEMBOOK_OWNER};
     for (uint64_t seq = 1; seq <= ITEMBOOK_ROWS_MOST; seq++) {
         g_item.key.seq = seq;
-        itembook_opened(&book, &g_item);
-        itembook_closed(&book, &(itembook_close){.item = g_item.key, .how = ITEMBOOK_DONE});
+        (void)itembook_opened(&book, &g_item);
+        (void)itembook_closed(&book, &(itembook_close){.item = g_item.key, .how = ITEMBOOK_DONE});
     }
     CHECK_EQ_U64(test, g_rows[ITEMBOOK_ROWS_MOST - 1].item.key.seq, ITEMBOOK_ROWS_MOST);
     g_item.key.seq = ITEMBOOK_ROWS_MOST + 1;
@@ -58,17 +58,17 @@ static void t_rows_above_32768_are_not_used(ctest_t *test) {
 }
 
 static void t_an_item_has_32_children(ctest_t *test) {
-    itembook_kit_begin(KIT_FEW);
-    itembook_kit_open(1, 0);
+    (void)itembook_kit_begin(KIT_FEW);
+    (void)itembook_kit_open(1, 0);
     CHECK_EQ_U64(test, open_many(2, ITEMBOOK_CHILDREN_MOST, 1), ITEMBOOK_CHILDREN_MOST);
-    itembook_kit_close(2);
+    (void)itembook_kit_close(2);
     itembook_kit_remember();
     refused(test, itembook_kit_open(BRANCH, 1), ITEMBOOK_CHILDREN_FULL);
     CHECK_EQ_U64(test, itembook_kit_open(BRANCH, 3), ITEMBOOK_APPLIED);
 }
 
 static void t_a_tree_has_6_levels(ctest_t *test) {
-    itembook_kit_begin(KIT_FEW);
+    (void)itembook_kit_begin(KIT_FEW);
     for (uint64_t seq = 1; seq <= ITEMBOOK_LEVELS_MOST; seq++) CHECK_EQ_U64(test, itembook_kit_open(seq, seq - 1), ITEMBOOK_APPLIED);
     itembook_kit_remember();
     refused(test, itembook_kit_open(BRANCH, ITEMBOOK_LEVELS_MOST), ITEMBOOK_TOO_DEEP);
@@ -76,12 +76,12 @@ static void t_a_tree_has_6_levels(ctest_t *test) {
 }
 
 static void t_64_items_stand_below_a_root(ctest_t *test) {
-    itembook_kit_begin(KIT_FEW);
-    itembook_kit_open(1, 0);
+    (void)itembook_kit_begin(KIT_FEW);
+    (void)itembook_kit_open(1, 0);
     CHECK_EQ_U64(test, open_many(2, ITEMBOOK_CHILDREN_MOST, 1), ITEMBOOK_CHILDREN_MOST);
     CHECK_EQ_U64(test, open_many(BRANCH, ITEMBOOK_CHILDREN_MOST, 2), ITEMBOOK_CHILDREN_MOST);
     CHECK_EQ_U64(test, itembook_kit_row(1)->below, ITEMBOOK_BELOW_MOST);
-    itembook_kit_close(3);
+    (void)itembook_kit_close(3);
     itembook_kit_remember();
     refused(test, itembook_kit_open(KIT_FEW, 4), ITEMBOOK_TREE_FULL);
     CHECK_EQ_U64(test, itembook_kit_open(KIT_FEW, 0), ITEMBOOK_APPLIED);
@@ -90,7 +90,7 @@ static void t_64_items_stand_below_a_root(ctest_t *test) {
 
 static void t_8192_pairs_wait_and_no_more(ctest_t *test) {
     uint32_t added = 0;
-    itembook_kit_begin(KIT_FEW);
+    (void)itembook_kit_begin(KIT_FEW);
     open_many(1, WAITERS + OTHERS + 1, 0);
     for (uint64_t pair = 0; pair < ITEMBOOK_PAIRS_MOST; pair++) {
         added += itembook_kit_wait(pair / OTHERS + 1, WAITERS + 1 + pair % OTHERS) == ITEMBOOK_APPLIED ? 1u : 0u;
@@ -98,7 +98,8 @@ static void t_8192_pairs_wait_and_no_more(ctest_t *test) {
     CHECK_EQ_U64(test, added, ITEMBOOK_PAIRS_MOST);
     itembook_kit_remember();
     refused(test, itembook_kit_wait(WAITERS + OTHERS + 1, 1), ITEMBOOK_PAIRS_FULL);
-    itembook_kit_free(WAITERS, WAITERS + 1);
+    CHECK_EQ_U64(test, itembook_kit_wait_why(WAITERS, WAITERS + OTHERS, ITEMBOOK_WHY_MOST), ITEMBOOK_APPLIED);
+    (void)itembook_kit_free(WAITERS, WAITERS + 1);
     CHECK_EQ_U64(test, itembook_kit_wait(WAITERS + OTHERS + 1, 1), ITEMBOOK_APPLIED);
     CHECK_EQ_U64(test, itembook_kit_state_pairs(), ITEMBOOK_PAIRS_MOST);
 }

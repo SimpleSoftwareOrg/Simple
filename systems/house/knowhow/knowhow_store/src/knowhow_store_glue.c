@@ -86,20 +86,18 @@ unsigned char *knowhow_store_emit_io_blob_part(ev_out *out, const io_blob_part *
     return payload + sizeof *event;
 }
 
-bool knowhow_store_emit_io_blob_close(ev_out *out, const io_blob_close *event) {
+void knowhow_store_emit_io_blob_close(ev_out *out, const io_blob_close *event) {
     unsigned char *payload = ev_reserve(out, KNOWHOW_IO_BLOB_CLOSE, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool knowhow_store_emit_body_stored(ev_out *out, const knowhow_body_stored *event) {
+void knowhow_store_emit_body_stored(ev_out *out, const knowhow_body_stored *event) {
     unsigned char *payload = ev_reserve(out, KNOWHOW_BODY_STORED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 const knowhow_book *knowhow_store_read_book(const ev_view *view) {

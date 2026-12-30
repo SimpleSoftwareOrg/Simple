@@ -17,9 +17,9 @@ enum {
 
 extern root_driver_spec factory_drivers[FACTORY_DRIVERS];
 
-bool factory_drivers_ready(void);
+__attribute__((warn_unused_result)) bool factory_drivers_ready(void);
 void factory_stream_use(const punix_sys_t *sys, void *sys_ctx);
-bool factory_screens_ready(const evhost *host);
-uistream_screens factory_screens_port(void);
+__attribute__((warn_unused_result)) bool factory_screens_ready(const evhost *host);
+__attribute__((warn_unused_result)) uistream_screens factory_screens_port(void);
 
 #endif

@@ -28,6 +28,7 @@ typedef struct policy_seen {
     policy_text swap;
     policy_text way_out;
     policy_text hosts;
+    policy_text key;
     uint8_t place;
 } policy_seen;
 
@@ -54,8 +55,9 @@ static const char mark_dots[] = "..";
 static const char mark_way_out[] = "/run/factory/out";
 static const char mark_hosts[] = "/etc/hosts";
 static const char mark_hosts_file[] = "/hosts";
-static const char mark_first_box[] = "/1/box";
-static const char mark_second_box[] = "/2/box";
+static const char mark_key[] = "/run/factory/model.key";
+static const char mark_key_file[] = "/model.key";
+static const char *const mark_boxes[CONTAINER_LAST_PLACE] = {"/1/box", "/2/box", "/3/box", "/4/box"};
 
 const char *const container_guards[CONTAINER_GUARDS] = {guard_user,      guard_caps,  guard_privileges, guard_read_only,
                                                         guard_tmpfs,     guard_network, guard_home};
@@ -112,8 +114,8 @@ const container_place container_places[CONTAINER_PLACES] = {
     {"/run/factory/model.key", true, false, CONTAINER_KEY},
     {"/work/brief", true, true, CONTAINER_SHARED},
     {"/run/factory/agy-login", true, false, CONTAINER_LOGIN},
-    {"/run/factory/out", true, false, CONTAINER_LOGIN},
-    {"/etc/hosts", true, false, CONTAINER_LOGIN},
+    {"/run/factory/out", true, false, CONTAINER_WAY},
+    {"/etc/hosts", true, false, CONTAINER_WAY},
 };
 
 const char *const container_denied[CONTAINER_DENIED] = {"/home", "/root", "/run", "/var/run", "/var/lib/docker",
@@ -214,10 +216,18 @@ static uint32_t used_for(const policy_seen *seen, uint8_t use) {
     return count;
 }
 
+static uint32_t secrets_of(const policy_seen *seen) {
+    return used_for(seen, CONTAINER_KEY) + used_for(seen, CONTAINER_LOGIN);
+}
+
+static bool private_run(const policy_seen *seen) {
+    return secrets_of(seen) + used_for(seen, CONTAINER_WAY) > 0u;
+}
+
 static bool use_allowed(const policy_seen *seen, uint32_t place) {
     uint8_t use = container_places[place].use;
     if (use == CONTAINER_SHARED) return true;
-    return !seen->harvest && used_for(seen, use == CONTAINER_KEY ? CONTAINER_LOGIN : CONTAINER_KEY) == 0u;
+    return !seen->harvest && (use == CONTAINER_WAY || secrets_of(seen) == 0u);
 }
 
 static void count_mount(policy_seen *seen, size_t place, policy_text source) {
@@ -225,6 +235,7 @@ static void count_mount(policy_seen *seen, size_t place, policy_text source) {
     seen->places[place]++;
     if (strcmp(target, mark_way_out) == 0) seen->way_out = source;
     if (strcmp(target, mark_hosts) == 0) seen->hosts = source;
+    if (strcmp(target, mark_key) == 0) seen->key = source;
 }
 
 static container_verdict mount_of(policy_seen *seen, policy_text word) {
@@ -296,7 +307,7 @@ static bool image_word(policy_text word) {
 }
 
 static bool sealed(const policy_seen *seen) {
-    return seen->harvest || used_for(seen, CONTAINER_LOGIN) > 0u;
+    return seen->harvest || private_run(seen);
 }
 
 static bool needed(const policy_seen *seen, uint32_t rule) {
@@ -304,7 +315,7 @@ static bool needed(const policy_seen *seen, uint32_t rule) {
     if (need == CONTAINER_HARVEST) return seen->harvest;
     if (need == CONTAINER_ONLINE) return !sealed(seen);
     if (need == CONTAINER_OFFLINE) return sealed(seen);
-    if (need == CONTAINER_WITH_LOGIN) return used_for(seen, CONTAINER_LOGIN) > 0u;
+    if (need == CONTAINER_WITH_LOGIN) return private_run(seen);
     return need == CONTAINER_REQUIRED;
 }
 
@@ -319,9 +330,8 @@ static bool out_of_place(const policy_seen *seen) {
 
 static bool half_a_login(const policy_seen *seen) {
     uint32_t all = 0;
-    uint32_t count = used_for(seen, CONTAINER_LOGIN);
-    for (uint32_t index = 0; index < CONTAINER_PLACES; index++) all += container_places[index].use == CONTAINER_LOGIN ? 1u : 0u;
-    return count > 0u && count < all;
+    for (uint32_t index = 0; index < CONTAINER_PLACES; index++) all += container_places[index].use == CONTAINER_WAY ? 1u : 0u;
+    return private_run(seen) && (used_for(seen, CONTAINER_WAY) < all || secrets_of(seen) == 0u);
 }
 
 static container_verdict missing(const policy_seen *seen) {
@@ -333,15 +343,15 @@ static container_verdict missing(const policy_seen *seen) {
     return CONTAINER_POLICY_OK;
 }
 
-static bool hosts_beside(const policy_seen *seen) {
-    size_t folder = seen->way_out.len;
-    if (seen->hosts.len != folder + sizeof mark_hosts_file - 1u) return false;
-    return memcmp(seen->hosts.bytes, seen->way_out.bytes, folder) == 0 && ends(seen->hosts, mark_hosts_file);
+static bool inside(policy_text file, policy_text folder, const char *name) {
+    if (file.len != folder.len + strlen(name)) return false;
+    return memcmp(file.bytes, folder.bytes, folder.len) == 0 && ends(file, name);
 }
 
 static bool in_its_place(const policy_seen *seen) {
-    if (used_for(seen, CONTAINER_LOGIN) == 0u) return true;
-    return ends(seen->way_out, seen->place == CONTAINER_FIRST_PLACE ? mark_first_box : mark_second_box) && hosts_beside(seen);
+    if (!private_run(seen)) return true;
+    if (used_for(seen, CONTAINER_KEY) > 0u && !inside(seen->key, seen->way_out, mark_key_file)) return false;
+    return ends(seen->way_out, mark_boxes[seen->place - CONTAINER_FIRST_PLACE]) && inside(seen->hosts, seen->way_out, mark_hosts_file);
 }
 
 static container_verdict closing(const policy_seen *seen) {
@@ -374,12 +384,12 @@ bool container_place_private(const char *target) {
     return use_of(target) != CONTAINER_SHARED;
 }
 
-bool container_place_login(const char *target) {
-    return use_of(target) == CONTAINER_LOGIN;
+bool container_source_allowed(const char *source) {
+    return source != NULL && source_allowed((policy_text){source, strlen(source)});
 }
 
 container_verdict container_policy_check(const char *bytes, size_t len, uint64_t run_id, uint8_t place) {
-    if (place != CONTAINER_FIRST_PLACE && place != CONTAINER_SECOND_PLACE) return CONTAINER_POLICY_PLACE;
+    if (place < CONTAINER_FIRST_PLACE || place > CONTAINER_LAST_PLACE) return CONTAINER_POLICY_PLACE;
     return judged((policy_scan){bytes, len, 0u}, (policy_seen){.run_id = run_id, .place = place});
 }
 

@@ -18,6 +18,12 @@ void run_screen_view_on_again_asked(run_view *screen, const ev_head *head, const
     screen->again_run = event->run_id;
 }
 
+void run_screen_view_on_asked(run_view *screen, const ev_head *head, const run_asked *event) {
+    (void)head;
+    if (event->source != RUN_SOURCE_SCREEN || event->verb != RUN_VERB_RETRY) return;
+    if (screen->again != RUN_SCREEN_AGAIN_ASKED) screen->again_run = event->run_id;
+}
+
 static uint8_t again_after(const run_view *screen, const run_answered *event) {
     if (screen->again != RUN_SCREEN_AGAIN_ASKED) return RUN_SCREEN_AGAIN_NONE;
     return event->verb == RUN_VERB_RETRY ? RUN_SCREEN_AGAIN_ANSWERED : RUN_SCREEN_AGAIN_ASKED;

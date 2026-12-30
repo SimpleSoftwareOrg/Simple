@@ -1,0 +1,19 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "orders",
+    srcs = glob(["src/*.c"]),
+    headers = ["orders.h"] + glob(["src/*.h"]),
+    deps = ["//lib/rt/evcontract:evcontract"],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/demo_shop/till/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "orders_fold_test",
+    srcs = ["tests/orders_fold_test.c"],
+    deps = [":orders", "//lib/rt/evcontract:evcontract"],
+)

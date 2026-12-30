@@ -11,6 +11,7 @@ enum {
     WORDS_DATE_BYTES = 10,
     WORDS_DAY_BYTES = 11,
     WORDS_LONG_DAY_BYTES = 23,
+    WORDS_YEAR_BYTES = 6,
     WORDS_MONTH_BYTES = 7,
     WORDS_CLOCK_BYTES = 5,
     WORDS_TIME_BYTES = 16,
@@ -29,19 +30,26 @@ typedef struct words_noun {
     const char *many;
 } words_noun;
 
-size_t words_date_text(int64_t day, char *place, size_t capacity);
-size_t words_month_text(int64_t day, char *place, size_t capacity);
-size_t words_time_text(int64_t utc, int32_t base_offset_s, char *place, size_t capacity);
-size_t words_clock_text(int64_t utc, int32_t base_offset_s, char *place, size_t capacity);
-size_t words_cents_text(int64_t cents, char *place, size_t capacity);
-size_t words_uuid_text(const uint8_t identity[WORDS_IDENTITY_BYTES], char *place, size_t capacity);
-core_str_t words_currency_code(uint16_t currency);
+typedef struct words_span {
+    int64_t start_utc;
+    int64_t end_utc;
+} words_span;
 
-size_t words_day_text(int64_t day, char *place, size_t capacity);
-size_t words_long_day_text(int64_t day, char *place, size_t capacity);
-const char *words_near_day(int64_t day, int64_t today);
-int32_t words_shown_day(int64_t now_utc, int32_t base_offset_s);
-const char *words_near_start(int64_t start_utc, int64_t now_utc, int32_t base_offset_s);
+__attribute__((warn_unused_result)) size_t words_date_text(int64_t day, char *place, size_t capacity);
+__attribute__((warn_unused_result)) size_t words_month_text(int64_t day, char *place, size_t capacity);
+__attribute__((warn_unused_result)) size_t words_time_text(int64_t utc, int32_t base_offset_s, char *place, size_t capacity);
+__attribute__((warn_unused_result)) size_t words_clock_text(int64_t utc, int32_t base_offset_s, char *place, size_t capacity);
+__attribute__((warn_unused_result)) size_t words_cents_text(int64_t cents, char *place, size_t capacity);
+__attribute__((warn_unused_result)) size_t words_uuid_text(const uint8_t identity[WORDS_IDENTITY_BYTES], char *place, size_t capacity);
+__attribute__((warn_unused_result)) core_str_t words_currency_code(uint16_t currency);
+
+__attribute__((warn_unused_result)) size_t words_day_text(int64_t day, char *place, size_t capacity);
+__attribute__((warn_unused_result)) size_t words_long_day_text(int64_t day, char *place, size_t capacity);
+__attribute__((warn_unused_result)) size_t words_other_year(int64_t day, int64_t today, char *place, size_t capacity);
+__attribute__((warn_unused_result)) const char *words_near_day(int64_t day, int64_t today);
+__attribute__((warn_unused_result)) int32_t words_shown_day(int64_t now_utc, int32_t base_offset_s);
+__attribute__((warn_unused_result)) int32_t words_span_day(words_span span, int64_t now_utc, int32_t base_offset_s);
+__attribute__((warn_unused_result)) const char *words_near_span(words_span span, int64_t now_utc, int32_t base_offset_s);
 
 void words_put_date(rows *builder, uint8_t key, int64_t day);
 void words_put_month(rows *builder, uint8_t key, int64_t day);

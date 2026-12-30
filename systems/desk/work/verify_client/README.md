@@ -48,6 +48,13 @@ that end a landmark check in `landmark_check`: a matching landmark `work.verify_
 `work.guest_console_locked`, `guest.console_unlocked`, `work.guest_screen_refused`, a playbook without the
 landmark step, a clock or work tick timeout, and `EV_KIND_STARTED`.
 
+`verify_client_landmark_step` gives the same first step index for a playbook that is not loaded yet, so that a loader
+can refuse one whose step looks at another screen than the landmark.
+
+`verify_client_landmark_judge` says who answers the landmark question for a playbook hash: `PICTURE` (2, a stored picture
+of the landmark step is loaded), `MODEL` (1, the step is known and has no picture), or `NOBODY` (0, no loaded playbook with
+that hash checks a landmark).
+
 A `work.verify_asked` with `run_id` `WORK_LANDMARK_RUN_ID`, an open request hash equal to the loaded set's
 playbook hash, and a local record at the remembered landmark step takes the local path. Its pending request
 uses `WORK_QKIND_LANDMARK` and selects records at the remembered landmark step. Every reply carries

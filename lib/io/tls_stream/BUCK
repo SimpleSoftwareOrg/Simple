@@ -25,7 +25,12 @@ c_library(
 c_library(
     name = "testkit",
     srcs = [],
-    headers = ["tests/kit.h"],
+    headers = [
+        "tests/kit.h",
+        "tests/split_cut_kit.h",
+        "tests/split_early_kit.h",
+        "tests/split_seq_kit.h",
+    ],
     deps = [],
     exported_deps = [
         ":tls_stream",
@@ -99,6 +104,679 @@ c_test(
     name = "split_test",
     srcs = [
         "tests/split_test.c",
+        "tests/split_early_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_tls13_b_test",
+    srcs = [
+        "tests/split_tls13_b_test.c",
+        "tests/split_early_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_tls13_c_test",
+    srcs = [
+        "tests/split_tls13_c_test.c",
+        "tests/split_early_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_tls12_a_test",
+    srcs = [
+        "tests/split_tls12_a_test.c",
+        "tests/split_early_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_tls12_b_test",
+    srcs = [
+        "tests/split_tls12_b_test.c",
+        "tests/split_early_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_tls12_c_test",
+    srcs = [
+        "tests/split_tls12_c_test.c",
+        "tests/split_early_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_seq_test",
+    srcs = [
+        "tests/split_seq_test.c",
+        "tests/split_seq_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_seq_send_tls13_test",
+    srcs = [
+        "tests/split_seq_send_tls13_test.c",
+        "tests/split_seq_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_seq_tls12_test",
+    srcs = [
+        "tests/split_seq_tls12_test.c",
+        "tests/split_seq_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_seq_send_tls12_test",
+    srcs = [
+        "tests/split_seq_send_tls12_test.c",
+        "tests/split_seq_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_recv_tls13_a_test",
+    srcs = [
+        "tests/split_recv_tls13_a_test.c",
+        "tests/split_cut_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_recv_tls13_b_test",
+    srcs = [
+        "tests/split_recv_tls13_b_test.c",
+        "tests/split_cut_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_recv_tls13_c_test",
+    srcs = [
+        "tests/split_recv_tls13_c_test.c",
+        "tests/split_cut_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_recv_tls13_d_test",
+    srcs = [
+        "tests/split_recv_tls13_d_test.c",
+        "tests/split_cut_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_recv_tls13_e_test",
+    srcs = [
+        "tests/split_recv_tls13_e_test.c",
+        "tests/split_cut_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_recv_tls13_f_test",
+    srcs = [
+        "tests/split_recv_tls13_f_test.c",
+        "tests/split_cut_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_recv_tls13_g_test",
+    srcs = [
+        "tests/split_recv_tls13_g_test.c",
+        "tests/split_cut_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_recv_tls13_h_test",
+    srcs = [
+        "tests/split_recv_tls13_h_test.c",
+        "tests/split_cut_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_recv_tls13_i_test",
+    srcs = [
+        "tests/split_recv_tls13_i_test.c",
+        "tests/split_cut_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_recv_tls13_j_test",
+    srcs = [
+        "tests/split_recv_tls13_j_test.c",
+        "tests/split_cut_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_recv_tls13_k_test",
+    srcs = [
+        "tests/split_recv_tls13_k_test.c",
+        "tests/split_cut_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_recv_tls13_l_test",
+    srcs = [
+        "tests/split_recv_tls13_l_test.c",
+        "tests/split_cut_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_recv_tls12_a_test",
+    srcs = [
+        "tests/split_recv_tls12_a_test.c",
+        "tests/split_cut_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_recv_tls12_b_test",
+    srcs = [
+        "tests/split_recv_tls12_b_test.c",
+        "tests/split_cut_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_recv_tls12_c_test",
+    srcs = [
+        "tests/split_recv_tls12_c_test.c",
+        "tests/split_cut_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_recv_tls12_d_test",
+    srcs = [
+        "tests/split_recv_tls12_d_test.c",
+        "tests/split_cut_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_recv_tls12_e_test",
+    srcs = [
+        "tests/split_recv_tls12_e_test.c",
+        "tests/split_cut_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_recv_tls12_f_test",
+    srcs = [
+        "tests/split_recv_tls12_f_test.c",
+        "tests/split_cut_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_recv_tls12_g_test",
+    srcs = [
+        "tests/split_recv_tls12_g_test.c",
+        "tests/split_cut_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_recv_tls12_h_test",
+    srcs = [
+        "tests/split_recv_tls12_h_test.c",
+        "tests/split_cut_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_recv_tls12_i_test",
+    srcs = [
+        "tests/split_recv_tls12_i_test.c",
+        "tests/split_cut_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_recv_tls12_j_test",
+    srcs = [
+        "tests/split_recv_tls12_j_test.c",
+        "tests/split_cut_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_recv_tls12_k_test",
+    srcs = [
+        "tests/split_recv_tls12_k_test.c",
+        "tests/split_cut_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_send_tls13_test",
+    srcs = [
+        "tests/split_send_tls13_test.c",
+        "tests/split_cut_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_send_tls13_b_test",
+    srcs = [
+        "tests/split_send_tls13_b_test.c",
+        "tests/split_cut_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_send_tls13_c_test",
+    srcs = [
+        "tests/split_send_tls13_c_test.c",
+        "tests/split_cut_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_send_tls13_d_test",
+    srcs = [
+        "tests/split_send_tls13_d_test.c",
+        "tests/split_cut_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_send_tls13_e_test",
+    srcs = [
+        "tests/split_send_tls13_e_test.c",
+        "tests/split_cut_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_send_tls12_test",
+    srcs = [
+        "tests/split_send_tls12_test.c",
+        "tests/split_cut_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_send_tls12_b_test",
+    srcs = [
+        "tests/split_send_tls12_b_test.c",
+        "tests/split_cut_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_send_tls12_c_test",
+    srcs = [
+        "tests/split_send_tls12_c_test.c",
+        "tests/split_cut_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_send_tls12_d_test",
+    srcs = [
+        "tests/split_send_tls12_d_test.c",
+        "tests/split_cut_kit.c",
+        "tests/kit_net.c",
+        "tests/kit_peer.c",
+    ],
+    deps = [
+        ":testkit",
+        ":tls_stream",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "split_send_tls12_e_test",
+    srcs = [
+        "tests/split_send_tls12_e_test.c",
+        "tests/split_cut_kit.c",
         "tests/kit_net.c",
         "tests/kit_peer.c",
     ],
@@ -289,6 +967,15 @@ c_test(
         "//lib/base/core:core",
         "gate//third_party/mbedtls:mbedtls",
         "gate//third_party/tls_peer:tls_peer",
+    ],
+)
+
+c_test(
+    name = "heap_block_test",
+    srcs = ["tests/heap_block_test.c"],
+    deps = [
+        ":tls_stream",
+        "gate//third_party/mbedtls:mbedtls",
     ],
 )
 

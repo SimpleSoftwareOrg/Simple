@@ -22,12 +22,12 @@ typedef struct exit_conv_placed {
     uint64_t offset;
 } exit_conv_placed;
 
-rawfile_rc exit_conv_create(void);
-bool exit_conv_put(const exit_conv_record *record, exit_conv_placed *placed);
-rawfile_rc exit_conv_commit(void);
-rawfile_rc exit_conv_end_import(void);
+__attribute__((warn_unused_result)) rawfile_rc exit_conv_create(void);
+__attribute__((warn_unused_result)) bool exit_conv_put(const exit_conv_record *record, exit_conv_placed *placed);
+__attribute__((warn_unused_result)) rawfile_rc exit_conv_commit(void);
+__attribute__((warn_unused_result)) rawfile_rc exit_conv_end_import(void);
 void exit_conv_close(void);
-uint64_t exit_conv_end(void);
-uint64_t exit_conv_records(void);
+__attribute__((warn_unused_result)) uint64_t exit_conv_end(void);
+__attribute__((warn_unused_result)) uint64_t exit_conv_records(void);
 
 #endif

@@ -29,9 +29,9 @@ typedef struct many_tally {
     uint32_t taken[MANY_NOTES];
 } many_tally;
 
-const ev_application *many_routes_before_application(void);
-const ev_application *many_routes_application(void);
-const many_tally *many_routes_tally(uint16_t system);
+__attribute__((warn_unused_result)) const ev_application *many_routes_before_application(void);
+__attribute__((warn_unused_result)) const ev_application *many_routes_application(void);
+__attribute__((warn_unused_result)) const many_tally *many_routes_tally(uint16_t system);
 void many_routes_reset(void);
 
 #endif

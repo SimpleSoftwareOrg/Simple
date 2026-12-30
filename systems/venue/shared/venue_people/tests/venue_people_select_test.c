@@ -12,11 +12,11 @@ static core_str_t text(const char *value) {
 }
 
 static const venue_people_people *start(void) {
-    venue_people_bench_open();
-    venue_people_bench_added(1, "Ana Example", "ana@example.com");
-    venue_people_bench_added(2, "Old Example", "old@example.com");
-    venue_people_bench_added(3, "Иван Пример", "");
-    venue_people_bench_removed(2);
+    (void)venue_people_bench_open();
+    (void)venue_people_bench_added(1, "Ana Example", "ana@example.com");
+    (void)venue_people_bench_added(2, "Old Example", "old@example.com");
+    (void)venue_people_bench_added(3, "Иван Пример", "");
+    (void)venue_people_bench_removed(2);
     return venue_people_bench_people();
 }
 

@@ -16,6 +16,12 @@ if compgen -G "$reports/*.report" > /dev/null; then
   cat "$reports"/*.report | awk -F'\t' '$1 == "fail" { print "  failed: " $2 " " $3 " " $4 " " $5 }' | sort | uniq -c | head -n 50
 fi
 jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$needs"
-jq -e 'all(.[]; .result == "success")' <<< "$needs" > /dev/null || { echo "ci green: a required job did not succeed"; code=1; }
+if ! jq -e 'all(.[]; .result == "success")' <<< "$needs" > /dev/null; then
+  # A red job ends its merge group (ci.yml, stop-*), so most others then read `cancelled`: the red ones are named first, and apart from them.
+  jq -r '[(["failure", "failed"], ["cancelled", "cancelled"], ["skipped", "skipped"]) as [$end, $word]
+      | [to_entries[] | select(.value.result == $end) | .key] | if . != [] then "\($word): \(join(" "))" elif $end == "failure" then "none failed" else empty end]
+    | "ci green: a required job did not succeed: " + join("; ")' <<< "$needs"
+  code=1
+fi
 [ "$code" = 0 ] && echo "ci green: every required job succeeded"
 exit "$code"

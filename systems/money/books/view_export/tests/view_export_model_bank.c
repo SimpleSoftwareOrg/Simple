@@ -15,7 +15,7 @@ static void count_line(model_csv *csv, uint32_t line_id) {
 
 static void put_head(model_csv *csv, const books_bankbook_line_set *line) {
     core_str_t label = {NULL, 0};
-    bankbook_account_label(csv->state->book, line->account, &label);
+    label = bankbook_account_label(csv->state->book, line->account);
     model_csv_begin(csv);
     model_csv_quoted(csv, label);
     model_csv_next(csv);

@@ -45,17 +45,17 @@ typedef struct viva_request_work {
 
 _Static_assert(sizeof(viva_request_work) <= sizeof(viva_request_scratch), "the work fits the declared scratch");
 
-viva_arg viva_request_arg_of(const outcall_go *event);
-bool viva_request_go_valid(const outcall_go *event);
-bool viva_request_plan_of(const viva_parse_config *config, const outcall_go *event, viva_request_plan *plan);
-bool viva_request_is_search(uint16_t operation);
+__attribute__((warn_unused_result)) viva_arg viva_request_arg_of(const outcall_go *event);
+__attribute__((warn_unused_result)) bool viva_request_go_valid(const outcall_go *event);
+__attribute__((warn_unused_result)) bool viva_request_plan_of(const viva_parse_config *config, const outcall_go *event, viva_request_plan *plan);
+__attribute__((warn_unused_result)) bool viva_request_is_search(uint16_t operation);
 
-bool viva_request_path_text(const viva_request_plan *plan, core_buf_t *text);
-bool viva_request_body_text(const viva_request_plan *plan, core_buf_t *text);
+__attribute__((warn_unused_result)) bool viva_request_path_text(const viva_request_plan *plan, core_buf_t *text);
+__attribute__((warn_unused_result)) bool viva_request_body_text(const viva_request_plan *plan, core_buf_t *text);
 
-bool viva_request_templates(viva_request_work *work);
-uint32_t viva_request_tail_bytes(const viva_request_work *work);
-void viva_request_fixed_of(const viva_request_work *work, const ev_head *head, const outcall_go *event,
+__attribute__((warn_unused_result)) bool viva_request_templates(viva_request_work *work);
+__attribute__((warn_unused_result)) uint32_t viva_request_tail_bytes(const outcall_request *fixed);
+__attribute__((warn_unused_result)) bool viva_request_fixed_of(const viva_request_work *work, const ev_head *head, const outcall_go *event,
                            outcall_request *fixed);
 void viva_request_tail_of(const viva_request_work *work, unsigned char *tail);
 

@@ -314,36 +314,32 @@ const input_state *input_read_state(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(input_state));
 }
 
-bool input_emit_pointer_move(ev_out *out, const guest_input_pointer_move *event) {
+void input_emit_pointer_move(ev_out *out, const guest_input_pointer_move *event) {
     unsigned char *payload = ev_reserve(out, GUEST_INPUT_POINTER_MOVE, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool input_emit_button(ev_out *out, const guest_input_button *event) {
+void input_emit_button(ev_out *out, const guest_input_button *event) {
     unsigned char *payload = ev_reserve(out, GUEST_INPUT_BUTTON, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool input_emit_key(ev_out *out, const guest_input_key *event) {
+void input_emit_key(ev_out *out, const guest_input_key *event) {
     unsigned char *payload = ev_reserve(out, GUEST_INPUT_KEY, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool input_emit_blob_key(ev_out *out, const guest_input_blob_key *event) {
+void input_emit_blob_key(ev_out *out, const guest_input_blob_key *event) {
     unsigned char *payload = ev_reserve(out, GUEST_INPUT_BLOB_KEY, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 bool input_emit_guest_input_refused(ev_out *out, const guest_input_refused *event) {
@@ -354,10 +350,9 @@ bool input_emit_guest_input_refused(ev_out *out, const guest_input_refused *even
     return true;
 }
 
-bool input_emit_input_done(ev_out *out, const guest_input_done *event) {
+void input_emit_input_done(ev_out *out, const guest_input_done *event) {
     unsigned char *payload = ev_reserve(out, GUEST_INPUT_DONE, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

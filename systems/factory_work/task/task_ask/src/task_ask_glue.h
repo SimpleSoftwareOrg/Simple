@@ -17,9 +17,9 @@ void task_ask_on_caller_ask(const ev_view *view, const ev_head *head, const call
 void task_ask_refuse(const call_request *call, core_str_t text, ev_out *out);
 void task_ask_tool_add(const call_request *call, args_reader *reader, ev_out *out);
 
-unsigned char *task_ask_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
-unsigned char *task_ask_emit_task_asked(ev_out *out, const task_asked *event, uint32_t tail_bytes);
-unsigned char *task_ask_emit_caller_known(ev_out *out, const caller_known *event, uint32_t tail_bytes);
-unsigned char *task_ask_emit_caller_refused(ev_out *out, const caller_refused *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *task_ask_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *task_ask_emit_task_asked(ev_out *out, const task_asked *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *task_ask_emit_caller_known(ev_out *out, const caller_known *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *task_ask_emit_caller_refused(ev_out *out, const caller_refused *event, uint32_t tail_bytes);
 
 #endif

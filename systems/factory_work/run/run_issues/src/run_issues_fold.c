@@ -25,8 +25,8 @@ static uint64_t order_of(core_str_t text) {
     core_str_t number;
     core_str_t title;
     while (text.len > 0u) {
-        (void)core_str_split_once(text, core_str_from_cstr("\n"), &line, &text);
-        (void)core_str_split_once(line, core_str_from_cstr("\t"), &number, &title);
+        core_str_halve(text, core_str_from_cstr("\n"), &line, &text);
+        core_str_halve(line, core_str_from_cstr("\t"), &number, &title);
         for (size_t index = 0; index < number.len; index++) sum = (sum ^ (unsigned char)number.ptr[index]) * RUN_ISSUES_MIX;
         sum = (sum ^ '\n') * RUN_ISSUES_MIX;
     }

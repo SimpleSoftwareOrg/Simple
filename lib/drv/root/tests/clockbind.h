@@ -19,7 +19,7 @@ typedef struct clockbind_table {
     uint16_t reserved[3];
 } clockbind_table;
 
-bool clockbind_wake_gap(const clockbind_table *table, clockbind_gap *gap);
-bool clockbind_refusal_gap(const clockbind_table *table, clockbind_gap *gap);
+__attribute__((warn_unused_result)) bool clockbind_wake_gap(const clockbind_table *table, clockbind_gap *gap);
+__attribute__((warn_unused_result)) bool clockbind_refusal_gap(const clockbind_table *table, clockbind_gap *gap);
 
 #endif

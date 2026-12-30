@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/foreign/outside_foreign.h"
 #include "systems/outside/shared/outside_venue/tests/outside_venue_fuzz.h"
 
@@ -36,7 +37,7 @@ static uint32_t build_text(const uint8_t *record, bool direct, unsigned char *pa
     if (series) memcpy(payload, &named, sizeof named);
     else memcpy(payload, &head, sizeof head);
     memset(payload + sizeof head, 'a' + record[3] % 3, present);
-    return (uint32_t)sizeof head + present;
+    return testfit_u32(sizeof head) + present;
 }
 
 static uint32_t build_calendar(uint16_t kind, const uint8_t *record, bool direct, unsigned char *payload) {
@@ -58,12 +59,12 @@ static uint32_t build_calendar(uint16_t kind, const uint8_t *record, bool direct
 
 static uint32_t build_set(const uint8_t *record, unsigned char *payload) {
     reservations_core core = {.created_utc = fuzz_extreme(record[3]), .updated_utc = fuzz_extreme(record[4]),
-                              .arrival_min = (uint16_t)(record[5] * 8u), .party = record[6], .status = record[7] % 4u,
+                              .arrival_min = record[5] * 8u, .party = record[6], .status = record[7] % 4u,
                               .texts = record[2], .reserved_core = record[4] % 2u};
     resv_identity(core.reservation, record[1]);
     outside_venue_bench_id(core.event, record[2] % 3u);
     memcpy(core.table, "booth", 5);
-    core.table[5] = (char)('0' + record[3] % 4u);
+    core.table[5] = '0' + record[3] % 4u;
     memcpy(payload, &core, sizeof core);
     return sizeof core;
 }
@@ -71,21 +72,21 @@ static uint32_t build_set(const uint8_t *record, unsigned char *payload) {
 static uint32_t build_requested(const uint8_t *record, bool direct, unsigned char *payload) {
     reservations_requested head = {.change = changes[record[1] % 8u], .kind = record[2] % 6u, .fields = record[3],
                                    .texts = record[4] % 40u, .party = record[6] % 8u, .person = record[7],
-                                   .arrival_min = (uint16_t)(record[7] * 6u)};
+                                   .arrival_min = record[7] * 6u};
     uint16_t *lengths[OUTSIDE_VENUE_TEXT_FIELDS] = {&head.name_bytes, &head.phone_bytes, &head.email_bytes, &head.notes_bytes,
                                                      &head.reason_bytes};
     uint32_t total = 0;
     resv_identity(head.resv, record[5]);
     outside_venue_bench_id(head.event, record[5] % 3u);
     for (unsigned field = 0; field < OUTSIDE_VENUE_TEXT_FIELDS; field++) {
-        *lengths[field] = (uint16_t)(((record[6] >> field) & 1u) != 0 ? 3u + (record[7] + field * 7u) % 40u : 0u);
-        if (record[0] >= 240u && field == 3u) *lengths[field] = (uint16_t)(1000u + record[7] % 40u);
+        *lengths[field] = ((record[6] >> field) & 1u) != 0 ? 3u + (record[7] + field * 7u) % 40u : 0u;
+        if (record[0] >= 240u && field == 3u) *lengths[field] = 1000u + record[7] % 40u;
         total += *lengths[field];
     }
     memcpy(payload, &head, sizeof head);
     memset(payload + sizeof head, 'g' + record[1] % 5, total);
     if (direct && record[2] % 5u == 0u && total > 0) total -= 1u;
-    return (uint32_t)sizeof head + total;
+    return testfit_u32(sizeof head) + total;
 }
 
 static uint32_t build_book(uint16_t kind, const uint8_t *record, bool direct, unsigned char *payload) {
@@ -103,7 +104,7 @@ static uint32_t build_book(uint16_t kind, const uint8_t *record, bool direct, un
 }
 
 fuzz_record outside_venue_fuzz_build(const uint8_t *record, bool direct, unsigned char *payload) {
-    fuzz_record built = {.kind = (uint16_t)(OUTSIDE_FOREIGN_CALENDAR_EVENT_SET + record[0] % BENCH_FACT_COUNT)};
+    fuzz_record built = {.kind = OUTSIDE_FOREIGN_CALENDAR_EVENT_SET + record[0] % BENCH_FACT_COUNT};
     if (record[0] % BENCH_FACT_COUNT < 7) built.length = build_calendar(built.kind, record, direct, payload);
     else built.length = build_book(built.kind, record, direct, payload);
     return built;

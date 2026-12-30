@@ -31,13 +31,17 @@ typedef struct mix_attend_run {
     mix_entries_set wanted;
 } mix_attend_run;
 
-bool mix_attend_parse_night(mix_attend_run *run);
-bool mix_attend_parse_range(mix_attend_run *run);
-bool mix_attend_parse_products(mix_attend_run *run);
+__attribute__((warn_unused_result)) bool mix_attend_parse_night(mix_attend_run *run);
+__attribute__((warn_unused_result)) bool mix_attend_parse_range(mix_attend_run *run);
+__attribute__((warn_unused_result)) bool mix_attend_parse_products(mix_attend_run *run);
 
 void mix_attend_scan(mix_attend_run *run);
 void mix_attend_mark(mix_attend_run *run);
-bool mix_attend_well_formed(const mix_entries_set *event);
+void mix_attend_count_entry(mix_attend_sums *sums, uint8_t reg, const mix_sales_line *line, mix_scheme_visitors each);
+__attribute__((warn_unused_result)) mix_attend_price *mix_attend_price_of(mix_attend_price *prices, uint32_t *count, uint32_t most, const mix_sales_line *line);
+__attribute__((warn_unused_result)) mix_scheme_visitors mix_attend_visitors(const mix_sales_book *book, const mix_scheme_entry *entry,
+                                                                            const mix_sales_line *line);
+__attribute__((warn_unused_result)) bool mix_attend_well_formed(const mix_entries_set *event);
 
 void mix_attend_fill_night(rows *builder, const void *subject);
 void mix_attend_fill_range(rows *builder, const void *subject);
@@ -60,10 +64,10 @@ void mix_attend_put_paid_only(rows *builder, uint32_t receipts);
 void mix_attend_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
 void mix_attend_entries_on_entries_set(mix_attend_book *book, const ev_head *head, const mix_entries_set *event);
 
-const mix_attend_book *mix_attend_read_entries(const ev_view *view);
-const mix_sales_book *mix_attend_read_book(const ev_view *view);
-const mix_scheme_book *mix_attend_read_schemes(const ev_view *view);
-bool mix_attend_emit_entries_set(ev_out *out, const mix_entries_set *event);
-unsigned char *mix_attend_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const mix_attend_book *mix_attend_read_entries(const ev_view *view);
+__attribute__((warn_unused_result)) const mix_sales_book *mix_attend_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) const mix_scheme_book *mix_attend_read_schemes(const ev_view *view);
+__attribute__((warn_unused_result)) bool mix_attend_emit_entries_set(ev_out *out, const mix_entries_set *event);
+__attribute__((warn_unused_result)) unsigned char *mix_attend_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
 #endif

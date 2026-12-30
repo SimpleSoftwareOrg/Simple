@@ -18,6 +18,7 @@ static void t_selector_sizes_and_offsets_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, offsetof(viva_sync_sync, asked), 192);
     CHECK_EQ_U64(test, offsetof(viva_sync_sync, pending), 224);
     CHECK_EQ_U64(test, offsetof(viva_sync_sync, raised), 288);
+    CHECK_EQ_U64(test, offsetof(viva_sync_sync, late), 548);
     CHECK_EQ_U64(test, offsetof(viva_sync_sync, wake_s), 544);
 }
 

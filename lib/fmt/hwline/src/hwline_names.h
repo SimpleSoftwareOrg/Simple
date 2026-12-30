@@ -6,8 +6,8 @@
 
 #include "lib/fmt/hwline/hwline.h"
 
-const char *hwline_name(uint32_t place);
-const char *hwline_fold_name(hwline_fold fold);
-bool hwline_label_valid(const char *label, size_t length);
+__attribute__((warn_unused_result)) const char *hwline_name(uint32_t place);
+__attribute__((warn_unused_result)) const char *hwline_fold_name(hwline_fold fold);
+__attribute__((warn_unused_result)) bool hwline_label_valid(const char *label, size_t length);
 
 #endif

@@ -45,8 +45,8 @@ _Static_assert(sizeof(lines_book_book) == 221200, "the lines book is 221,200 byt
 
 extern const ev_module lines_book_module;
 
-const lines_book_set *lines_book_find(const lines_book_book *book, uint32_t invoice);
-bool lines_book_kept(const lines_book_book *book, const lines_book_set *set);
-const invoices_line *lines_book_line_at(const lines_book_book *book, const lines_book_set *set, uint32_t index);
+__attribute__((warn_unused_result)) const lines_book_set *lines_book_find(const lines_book_book *book, uint32_t invoice);
+__attribute__((warn_unused_result)) bool lines_book_kept(const lines_book_book *book, const lines_book_set *set);
+__attribute__((warn_unused_result)) const invoices_line *lines_book_line_at(const lines_book_book *book, const lines_book_set *set, uint32_t index);
 
 #endif

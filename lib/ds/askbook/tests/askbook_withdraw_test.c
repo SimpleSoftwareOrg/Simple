@@ -22,7 +22,7 @@ static askbook_how how(uint64_t seq) {
 static void ask_about(uint64_t seq, askbook_kind kind, askbook_key item) {
     askbook_question question = kit_question(seq, kind);
     question.item = item;
-    kit_ask(&g_book, &question);
+    (void)kit_ask(&g_book, &question);
 }
 
 static askbook_rc withdraw(uint64_t seq, uint64_t asker) {
@@ -51,7 +51,7 @@ static void t_what_is_withdrawn_stays_withdrawn(ctest_t *test) {
     g_fact = kit_word(FIRST, ASKBOOK_SEND_BACK);
     begin();
     ask_about(FIRST, ASKBOOK_CHOOSE, kit_key(KIT_ITEM));
-    kit_close_item(&g_book, KIT_ITEM);
+    (void)kit_close_item(&g_book, KIT_ITEM);
     memcpy(&g_before, &g_book, sizeof g_before);
     CHECK_EQ_U64(test, askbook_apply(&g_book, &g_fact), ASKBOOK_ALREADY_SETTLED);
     g_fact.kind = ASKBOOK_OVERRULED;

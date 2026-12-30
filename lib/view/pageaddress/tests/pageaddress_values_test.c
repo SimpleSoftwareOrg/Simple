@@ -12,7 +12,7 @@ static bool address_taken(const char *pattern, const char *value) {
     pageaddress address;
     int shaped = snprintf(shape, sizeof shape, "/v/%s", pattern);
     int written = snprintf(full, sizeof full, "/v/%s", value);
-    row = (pageaddress_row){"v", shape, NULL, "t", "h", 0, 0};
+    row = (pageaddress_row){"v", shape, NULL, "t", "h", 0, 0, {0}, NULL};
     if (shaped < 0 || written < 0) return false;
     return pageaddress_read(&row, 1, core_str_from_cstr(full), &address);
 }
@@ -105,6 +105,14 @@ static void t_a_field_is_a_name_or_a_name_and_a_row_number(ctest_t *test) {
     address_check_none(test, "{field}", bad, 7);
 }
 
+static void t_a_line_is_a_number_or_a_number_and_a_line_number(ctest_t *test) {
+    static const char *const good[] = {"105", "105.17", "1.1", "4294967295.4294967295", "105.17.1", "4294967295.4294967295.4294967295"};
+    static const char *const bad[] = {"0",        "105.",        ".17",         "105.0",         "105.017",    "0105.17",          "105,17", "a.1",
+                                      "105.17.0", "105.4294967296", "105.17.01", "105.17.", "105..1", "105.17.1.1", "105.17.4294967296", "new-1"};
+    address_check_all(test, "{line}", good, 6);
+    address_check_none(test, "{line}", bad, 16);
+}
+
 CTEST_SUITE("pageaddress_values",
     { "a_night_is_a_real_day_from_2020_to_2099", t_a_night_is_a_real_day_from_2020_to_2099 },
     { "a_month_is_from_2020_to_2099", t_a_month_is_from_2020_to_2099 },
@@ -116,4 +124,5 @@ CTEST_SUITE("pageaddress_values",
     { "an_eik_is_9_or_13_digits", t_an_eik_is_9_or_13_digits },
     { "a_place_is_0_to_9999_without_a_leading_zero", t_a_place_is_0_to_9999_without_a_leading_zero },
     { "a_form_is_32_small_hex_bytes", t_a_form_is_32_small_hex_bytes },
-    { "a_field_is_a_name_or_a_name_and_a_row_number", t_a_field_is_a_name_or_a_name_and_a_row_number })
+    { "a_field_is_a_name_or_a_name_and_a_row_number", t_a_field_is_a_name_or_a_name_and_a_row_number },
+    { "a_line_is_a_number_or_a_number_and_a_line_number", t_a_line_is_a_number_or_a_number_and_a_line_number })

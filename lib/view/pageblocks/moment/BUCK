@@ -1,0 +1,15 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "moment",
+    srcs = ["src/pageblocks_moment.c"],
+    headers = ["pageblocks_moment.h"],
+    exported_deps = ["//lib/view/may:may"],
+    visibility = ["//lib/view/pageblocks/..."],
+)
+
+c_test(
+    name = "pageblocks_moment_test",
+    srcs = ["tests/pageblocks_moment_test.c"],
+    deps = [":moment"],
+)

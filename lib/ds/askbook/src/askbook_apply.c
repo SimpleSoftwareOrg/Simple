@@ -18,6 +18,7 @@ static const fact_rule rules[] = {
     [ASKBOOK_WITHDRAWN] = askbook_withdraw,
     [ASKBOOK_ITEM_CLOSED] = askbook_close_item,
     [ASKBOOK_VERSION_STOPPED] = askbook_stop_version,
+    [ASKBOOK_REPLIED] = askbook_hear_reply,
 };
 
 askbook_rc askbook_apply(askbook *book, const askbook_fact *fact) {

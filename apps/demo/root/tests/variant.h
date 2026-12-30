@@ -7,9 +7,9 @@ enum { VARIANT_REFUSING_COUNTER = 62, VARIANT_SILENT_COUNTER = 63 };
 
 extern const char VARIANT_FRONT_PATH[];
 
-const root_config *variant_tally_root(void);
-const root_config *variant_front_root(void);
-const root_config *variant_refusing_front_root(void);
-const root_config *variant_unready_root(void);
+__attribute__((warn_unused_result)) const root_config *variant_tally_root(void);
+__attribute__((warn_unused_result)) const root_config *variant_front_root(void);
+__attribute__((warn_unused_result)) const root_config *variant_refusing_front_root(void);
+__attribute__((warn_unused_result)) const root_config *variant_unready_root(void);
 
 #endif

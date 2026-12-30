@@ -23,12 +23,12 @@ static void fold_balance(wallet_book *book, const bank_wallet_balance *balance) 
 }
 
 static void take_beneficiary(wallet_payee *payee, const bank_wallet_beneficiary *beneficiary) {
-    uint8_t kept_cuts = (uint8_t)(payee->flags & (BANK_BENEFICIARY_NAME_CUT | BANK_BENEFICIARY_FRIENDLY_CUT));
+    uint8_t kept_cuts = payee->flags & (BANK_BENEFICIARY_NAME_CUT | BANK_BENEFICIARY_FRIENDLY_CUT);
     memcpy(payee->account, beneficiary->account, BANK_ID_BYTES);
     memcpy(payee->iban, beneficiary->iban, BANK_IBAN_MAX);
     payee->iban_len = beneficiary->iban_len;
     payee->currency = beneficiary->currency;
-    payee->flags = (uint8_t)(kept_cuts | (beneficiary->flags & 3u));
+    payee->flags = kept_cuts | (beneficiary->flags & 3u);
 }
 
 static void fold_beneficiary(wallet_book *book, const bank_wallet_beneficiary *beneficiary) {
@@ -64,7 +64,7 @@ static void fold_name(wallet_book *book, const bank_wallet_name *name) {
     memcpy(friendly ? payee->friendly : payee->name, name->text, name->len);
     if (friendly) payee->friendly_len = name->len;
     else payee->name_len = name->len;
-    payee->flags = (uint8_t)(name->flags == 1 ? payee->flags | cut_bit : payee->flags & ~cut_bit);
+    payee->flags = name->flags == 1 ? payee->flags | cut_bit : payee->flags & ~cut_bit;
 }
 
 static void fold_txn(wallet_book *book, const bank_wallet_txn *txn) {

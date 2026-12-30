@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "lib/view/argtext/argtext.h"
 #include "systems/venue/feedback/feedback_ask/src/feedback_ask_glue.h"
 
@@ -30,14 +31,10 @@ void feedback_ask_put_texts(unsigned char *tail, const feedback_ask_texts *texts
     if (texts->second.len > 0u) memcpy(tail + texts->first.len, texts->second.ptr, texts->second.len);
 }
 
-uint32_t feedback_ask_texts_bytes(const feedback_ask_texts *texts) {
-    return (uint32_t)(texts->first.len + texts->second.len);
-}
-
 static void feedback_ask_unknown(args_reader *reader, const char *name, uint32_t request) {
     char storage[FEEDBACK_ASK_BUILT_BYTES];
     core_buf_t text;
-    (void)core_buf_init(&text, storage, sizeof storage);
+    CORE_BUF_START(&text, storage);
     core_buf_put_str(&text, core_str_from_cstr(name));
     core_buf_put_str(&text, core_str_from_cstr(": there is no request R-"));
     core_buf_put_u64(&text, request);
@@ -48,7 +45,10 @@ args_rc feedback_ask_request(const feedback_ask_run *run, const args_field *fiel
     uint64_t number = 0;
     args_rc read = argtext_request_id(run->reader, field, &number);
     if (read != ARGS_GIVEN) return read;
-    *request = (uint32_t)number;
+    if (!core_narrow_u32(number, request)) {
+        args_fail(run->reader, field->wrong);
+        return ARGS_FAILED;
+    }
     if (requests_get(run->book, *request) != NULL) return ARGS_GIVEN;
     feedback_ask_unknown(run->reader, field->name, *request);
     return ARGS_FAILED;
@@ -58,7 +58,7 @@ void feedback_ask_range(const feedback_ask_run *run, const args_field *bounds, i
     char storage[FEEDBACK_ASK_BUILT_BYTES];
     core_buf_t text;
     args_field field = *bounds;
-    (void)core_buf_init(&text, storage, sizeof storage);
+    CORE_BUF_START(&text, storage);
     core_buf_put_str(&text, core_str_from_cstr(bounds->name));
     core_buf_put_str(&text, core_str_from_cstr(" must be an integer from "));
     core_buf_put_u64(&text, (uint64_t)bounds->low);
@@ -70,7 +70,7 @@ void feedback_ask_range(const feedback_ask_run *run, const args_field *bounds, i
 }
 
 static char feedback_ask_folded(char byte) {
-    if (byte >= 'A' && byte <= 'Z') return (char)(byte - 'A' + 'a');
+    if (byte >= 'A' && byte <= 'Z') return (byte - 'A' + 'a') & INT8_MAX;
     if (byte == ' ' || byte == '-') return '_';
     return byte;
 }

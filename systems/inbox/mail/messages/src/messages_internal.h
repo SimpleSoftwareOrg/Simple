@@ -12,34 +12,34 @@
 
 static const uint32_t MAIL_NO_SLOT = 0xFFFFFFFFU;
 
-const mail_messages_book *messages_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) const mail_messages_book *messages_read_book(const ev_view *view);
 
-bool messages_emit_mail_thread_opened(ev_out *out, const mail_thread_opened *event);
-bool messages_emit_mail_message_received(ev_out *out, const mail_message_received *event);
-bool messages_emit_mail_message_seen(ev_out *out, const mail_state_changed *event);
-bool messages_emit_mail_message_answered(ev_out *out, const mail_state_changed *event);
-bool messages_emit_mail_message_dropped(ev_out *out, const mail_state_changed *event);
-bool messages_emit_mail_message_removed(ev_out *out, const mail_message_removed *event);
-bool messages_emit_mail_retention_set(ev_out *out, const mail_retention_set *event);
-bool messages_emit_mail_rejected(ev_out *out, const mail_rejected *event);
+__attribute__((warn_unused_result)) bool messages_emit_mail_thread_opened(ev_out *out, const mail_thread_opened *event);
+void messages_emit_mail_message_received(ev_out *out, const mail_message_received *event);
+void messages_emit_mail_message_seen(ev_out *out, const mail_state_changed *event);
+void messages_emit_mail_message_answered(ev_out *out, const mail_state_changed *event);
+void messages_emit_mail_message_dropped(ev_out *out, const mail_state_changed *event);
+void messages_emit_mail_message_removed(ev_out *out, const mail_message_removed *event);
+void messages_emit_mail_retention_set(ev_out *out, const mail_retention_set *event);
+void messages_emit_mail_rejected(ev_out *out, const mail_rejected *event);
 
-bool mail_all_zero(const uint8_t *bytes, size_t count);
-bool mail_valid_channel(uint8_t channel);
-bool mail_valid_retention(uint16_t days);
-int64_t mail_time_seconds(int64_t time_us);
-uint16_t mail_open_days(const mail_messages_book *book, uint8_t channel);
-uint16_t mail_closed_days(const mail_messages_book *book, uint8_t channel);
-bool mail_message_older(const mail_message_slot *left, const mail_message_slot *right);
-bool mail_removal_older(const mail_removal_item *left, const mail_removal_item *right);
-bool mail_next_removal_after(const mail_messages_book *book, int64_t now_utc,
-                             const mail_removal_item *after, mail_removal_item *out_item);
+__attribute__((warn_unused_result)) bool mail_all_zero(const uint8_t *bytes, size_t count);
+__attribute__((warn_unused_result)) bool mail_valid_channel(uint8_t channel);
+__attribute__((warn_unused_result)) bool mail_valid_retention(uint16_t days);
+__attribute__((warn_unused_result)) int64_t mail_time_seconds(int64_t time_us);
+__attribute__((warn_unused_result)) uint16_t mail_open_days(const mail_messages_book *book, uint8_t channel);
+__attribute__((warn_unused_result)) uint16_t mail_closed_days(const mail_messages_book *book, uint8_t channel);
+__attribute__((warn_unused_result)) bool mail_message_older(const mail_message_slot *left, const mail_message_slot *right);
+__attribute__((warn_unused_result)) bool mail_removal_older(const mail_removal_item *left, const mail_removal_item *right);
+__attribute__((warn_unused_result)) bool mail_next_removal_after(const mail_messages_book *book, int64_t now_utc,
+                                                                 const mail_removal_item *after, mail_removal_item *out_item);
 
-uint32_t mail_find_message_slot(const mail_messages_book *book, const uint8_t message_id[MAIL_ID_BYTES]);
-uint32_t mail_find_free_message(const mail_messages_book *book);
-uint32_t mail_find_evict_message(const mail_messages_book *book);
-uint32_t mail_find_thread_slot(const mail_messages_book *book, const uint8_t thread_id[MAIL_ID_BYTES]);
-uint32_t mail_find_free_thread(const mail_messages_book *book);
-uint32_t mail_find_evict_thread(const mail_messages_book *book);
+__attribute__((warn_unused_result)) uint32_t mail_find_message_slot(const mail_messages_book *book, const uint8_t message_id[MAIL_ID_BYTES]);
+__attribute__((warn_unused_result)) uint32_t mail_find_free_message(const mail_messages_book *book);
+__attribute__((warn_unused_result)) uint32_t mail_find_evict_message(const mail_messages_book *book);
+__attribute__((warn_unused_result)) uint32_t mail_find_thread_slot(const mail_messages_book *book, const uint8_t thread_id[MAIL_ID_BYTES]);
+__attribute__((warn_unused_result)) uint32_t mail_find_free_thread(const mail_messages_book *book);
+__attribute__((warn_unused_result)) uint32_t mail_find_evict_thread(const mail_messages_book *book);
 
 void messages_on_receive(const ev_view *view, const ev_head *head, const mail_receive_message *event, ev_out *out);
 void messages_on_mark_seen(const ev_view *view, const ev_head *head, const mail_mark_state *event, ev_out *out);

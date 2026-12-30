@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ctest/ctest.h"
 #include "systems/posting/system/tests/posting_approval_kit.h"
 
 enum {
@@ -24,7 +25,7 @@ typedef struct open_case {
 } open_case;
 
 static const char OPEN_POST[] = "reason=the channel's answer was lost; the post may be online first_utc=";
-static const char OPEN_TEXT[] = "reason=the channel's answer was lost; the new text may be online first_utc=";
+static const char OPEN_TEXT[] = "reason=the channel's answer was lost; the old text is online, the new one may be first_utc=";
 static const open_case OPEN_SEND = {.reason = OPEN_POST, .revision = 1u, .channel = OPEN_BOT};
 static const open_case OPEN_LOOKED = {.reason = OPEN_POST, .revision = 1u, .channel = OPEN_GOOGLE};
 static const open_case OPEN_CHANGE = {.reason = OPEN_TEXT, .revision = 2u, .channel = OPEN_BOT};

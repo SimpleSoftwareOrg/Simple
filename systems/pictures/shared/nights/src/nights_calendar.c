@@ -61,7 +61,7 @@ void nights_book_on_removed(nights_book *book, const ev_head *head, const calend
         return;
     }
     nights_see(book, head->time_us);
-    nights_lost_take(book, event->event_id);
+    nights_lost_forget(book, event->event_id);
     nights_night *night = nights_held(book, event->event_id);
     if (night != NULL) memset(night, 0, sizeof *night);
 }

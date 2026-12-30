@@ -27,5 +27,5 @@ void screen_press_on_ui_action(const ev_view *view, const ev_head *head, const u
     if (scratch == NULL || scratch_bytes < sizeof *scratch || tail == NULL || tail_bytes != event->bytes) return;
     memset(&scratch->event, 0, sizeof scratch->event);
     if (!a2ui_decode_line(&scratch->wire, line, &scratch->event) || !screen_press_is_add(&scratch->event)) return;
-    (void)screen_press_emit_pressed(out, &pressed);
+    screen_press_emit_pressed(out, &pressed);
 }

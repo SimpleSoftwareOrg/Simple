@@ -18,6 +18,7 @@ static int32_t push_issuer(const root_crew *crew, uint16_t issuer_kind) {
     }
     memory->issuer_inlet = (drv_inlet){.host = &memory->host, .bytes = memory->issuer_held, .capacity = ROOT_ISSUER_BYTES};
     if (drv_inlet_push(&memory->issuer_inlet, &input) == DRV_STOPPED) {
+        evhost_close(&memory->host);
         return root_fail(crew, "the issuer could not be pushed into the front system");
     }
     return ROOT_GOING;
@@ -30,9 +31,11 @@ static bool settled(const root_memory *memory) {
 }
 
 static int32_t run_to_idle(const root_crew *crew) {
-    for (uint32_t turn = 0; turn < ROOT_START_TURNS; turn++) {
+    uint32_t turns = 0;
+    while (turns < ROOT_START_TURNS) {
         int32_t code = root_turn_one(crew);
         if (code != ROOT_GOING || settled(crew->memory)) return code;
+        if (!evhost_searching(&crew->memory->host)) turns++;
     }
     return ROOT_GOING;
 }

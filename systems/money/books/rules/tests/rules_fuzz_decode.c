@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/catalog/books_catalog.h"
 #include "systems/money/books/rules/tests/rules_fuzz.h"
 #include "systems/money/invoices/catalog/invoices_limits.h"
@@ -48,42 +49,42 @@ static int64_t fuzz_allocated(uint8_t byte, int64_t full) {
 
 static void fuzz_line(fuzz_reader *reader, model_line *line) {
     uint8_t shape = fuzz_take(reader), flags = fuzz_take(reader), seq = fuzz_take(reader);
-    line->account = (uint8_t)(1u + shape % 3u);
-    line->kind = (uint8_t)(1u + (shape / 3u) % 8u);
+    line->account = 1u + shape % 3u;
+    line->kind = 1u + (shape / 3u) % 8u;
     line->day = fuzz_day(fuzz_take(reader));
     line->cents = fuzz_cents(fuzz_take(reader));
-    line->voided = (uint8_t)(flags & 1u);
-    line->aggregate = (uint8_t)((flags >> 1) & 1u);
-    line->unbalanced = (uint8_t)((flags >> 2) & 1u);
-    line->reference = (uint8_t)((flags >> 3) % MODEL_TEXTS);
-    line->party = (uint8_t)((flags >> 6) % MODEL_PARTIES);
+    line->voided = flags & 1u;
+    line->aggregate = (flags >> 1) & 1u;
+    line->unbalanced = (flags >> 2) & 1u;
+    line->reference = (flags >> 3) % MODEL_TEXTS;
+    line->party = (flags >> 6) % MODEL_PARTIES;
     line->allocated = fuzz_allocated(fuzz_take(reader), line->cents);
-    line->seq = (uint16_t)(seq % 4u);
-    line->value_day = fuzz_day((uint8_t)(seq >> 2));
+    line->seq = seq % 4u;
+    line->value_day = fuzz_day(seq >> 2);
 }
 
 static void fuzz_entry(fuzz_reader *reader, model_entry *entry) {
     uint8_t shape = fuzz_take(reader), flags = fuzz_take(reader);
     entry->night = fuzz_day(fuzz_take(reader));
     entry->amount = fuzz_small(fuzz_take(reader));
-    entry->kind = (uint8_t)(1u + shape % 6u);
+    entry->kind = 1u + shape % 6u;
     entry->category = categories[(shape / 6u) % 4u];
-    entry->outgoing = (uint8_t)((flags & 1u) == 0);
-    entry->voided = (uint8_t)((flags >> 1) % 8u == 0);
-    entry->unbalanced = (uint8_t)((flags >> 4) & 1u);
-    entry->allocated = fuzz_allocated((uint8_t)(flags >> 5), entry->outgoing ? -(int64_t)entry->amount : entry->amount);
+    entry->outgoing = (flags & 1u) == 0;
+    entry->voided = (flags >> 1) % 8u == 0;
+    entry->unbalanced = (flags >> 4) & 1u;
+    entry->allocated = fuzz_allocated(flags >> 5, entry->outgoing ? -(int64_t)entry->amount : entry->amount);
 }
 
 static void fuzz_invoice(fuzz_reader *reader, const model_world *world, model_invoice *invoice) {
     uint8_t shape = fuzz_take(reader), link = fuzz_take(reader), age = fuzz_take(reader);
     invoice->gross = fuzz_small(fuzz_take(reader));
-    invoice->kind = (uint8_t)(1u + shape % 4u);
-    invoice->number = (uint8_t)((shape / 4u) % MODEL_NUMBERS);
-    invoice->iban = (uint8_t)((shape / 24u) % MODEL_PARTIES);
+    invoice->kind = 1u + shape % 4u;
+    invoice->number = (shape / 4u) % MODEL_NUMBERS;
+    invoice->iban = (shape / 24u) % MODEL_PARTIES;
     invoice->day = FUZZ_BASE_DAY - 60 + (int32_t)(age % 64u);
-    invoice->link = (uint8_t)(link % 3u == 1u ? INVOICES_PAID_BY_LEDGER : (link % 3u == 2u ? INVOICES_PAID_BY_REQUEST : 0u));
+    invoice->link = link % 3u == 1u ? INVOICES_PAID_BY_LEDGER : (link % 3u == 2u ? INVOICES_PAID_BY_REQUEST : 0u);
     invoice->link_ref = 1u + (uint32_t)(link / 3u) % 8u;
-    invoice->allocated = fuzz_allocated((uint8_t)(age >> 6), model_gross(invoice));
+    invoice->allocated = fuzz_allocated(age >> 6, model_gross(invoice));
     (void)world;
 }
 
@@ -92,7 +93,7 @@ static void fuzz_anchor(const model_world *world, uint8_t pick, uint8_t when, mo
     const model_line *anchor;
     if (world->n_lines == 0) return;
     anchor = &world->lines[(pick >> 4) % world->n_lines];
-    if ((pick & 8u) != 0 && anchor->cents < 0 && anchor->cents > INT32_MIN) request->amount = (int32_t)-anchor->cents;
+    if ((pick & 8u) != 0 && anchor->cents < 0 && anchor->cents > INT32_MIN) request->amount = testfit_signed_i32(-anchor->cents);
     if ((when & 1u) == 0 || anchor->day < FUZZ_BASE_DAY - 100 || anchor->day > FUZZ_BASE_DAY + 100) return;
     request->utc = eutime_local_to_utc(anchor->day - back[(when >> 1) % 8u], FUZZ_NOON_S, FUZZ_OFFSET_S);
     request->iban = anchor->party;
@@ -101,10 +102,10 @@ static void fuzz_anchor(const model_world *world, uint8_t pick, uint8_t when, mo
 static void fuzz_request(fuzz_reader *reader, const model_world *world, model_request *request) {
     uint8_t shape = fuzz_take(reader), when = fuzz_take(reader), pick = fuzz_take(reader);
     request->amount = fuzz_small(pick);
-    request->status = (uint8_t)(shape % 5u);
-    request->iban = (uint8_t)((shape / 5u) % MODEL_PARTIES);
-    request->iban_len = (uint8_t)((shape / 15u) % 8u == 0 ? MODEL_IBAN_BAD : 0u);
-    request->matched = (uint8_t)(shape / 120u);
+    request->status = shape % 5u;
+    request->iban = (shape / 5u) % MODEL_PARTIES;
+    request->iban_len = (shape / 15u) % 8u == 0 ? MODEL_IBAN_BAD : 0u;
+    request->matched = shape / 120u;
     request->utc = eutime_local_to_utc(FUZZ_BASE_DAY - 40 + (int32_t)(when % 80u), FUZZ_NOON_S, FUZZ_OFFSET_S);
     fuzz_anchor(world, pick, when, request);
     if (when >= FUZZ_EXTREME_FROM) request->utc = when % 2u == 0 ? INT64_MAX : INT64_MIN;
@@ -113,7 +114,7 @@ static void fuzz_request(fuzz_reader *reader, const model_world *world, model_re
 
 static void fuzz_drafted(fuzz_reader *reader, model_drafted *drafted) {
     uint8_t shape = fuzz_take(reader);
-    drafted->kind = (uint8_t)(1u + shape % 4u);
+    drafted->kind = 1u + shape % 4u;
     drafted->ref = 1u + (uint32_t)(shape / 4u) % 6u;
     drafted->cents = fuzz_cents(fuzz_take(reader));
 }
@@ -125,7 +126,7 @@ static void fuzz_range(uint8_t flags, model_range *range) {
         range->from_day = INT32_MIN;
         range->to_day = INT32_MAX;
     }
-    range->account = (uint8_t)((flags >> 2) % 4u);
+    range->account = (flags >> 2) % 4u;
     range->source = (flags & 16u) != 0 ? BOOKS_FROM_CASH : ((flags & 32u) != 0 ? 0 : BOOKS_FROM_BANK);
 }
 

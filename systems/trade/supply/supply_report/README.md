@@ -38,3 +38,13 @@ The drained amounts are the recipes' as they were when the night was last sent (
 | `tests/supply_report_fuzz.c` | random books, nights and calls: every call gets one reply with text, and the same call answers the same |
 
 The kit `tests/supply_report_bench.c` stages the three selectors and runs a call.
+
+## Goods of a night or a month
+
+`supply_report_goods.h`: `supply_goods_night` and `supply_goods_span` (1 to 62 nights, else false), for a page. Pure, the
+caller owns the scratch; the lines are priced as the tools price them, so `net_cents` is the total of `get_restock_cost`.
+The night masks have the first night at bit 0. `uncosted_lines` counts night lines, the `_items` fields different stock
+items. `known` is 0 when the sum overflows or over 256 items are uncosted: money and counts are 0, the masks hold.
+A product sold without a recipe and without an article is missing in silence here; it can be counted from `recipes.sold`
+and `recipes.book` (`unrecipied_count`). Pinned by `tests/supply_report_goods_*`.
+

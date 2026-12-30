@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/mcpserve/src/mcpserve_internal.h"
 #include "lib/view/caller/caller.h"
 
@@ -25,7 +26,7 @@ static int64_t due_of(const ev_head *head) {
     return head->time_us + wait_us;
 }
 
-static mcpserve_pending pending_of(const mcpserve_work *work, const mcpserve_taking *call, uint8_t state, const core_str_t *parts) {
+static mcpserve_pending pending_of(const mcpserve_work *work, const mcpserve_taking *call, uint8_t state) {
     mcpserve_pending pending;
     memset(&pending, 0, sizeof pending);
     pending.conn = work->conn;
@@ -35,13 +36,7 @@ static mcpserve_pending pending_of(const mcpserve_work *work, const mcpserve_tak
     pending.tool = call->tool;
     pending.state = state;
     pending.reader = call->reader;
-    pending.id_bytes = (uint16_t)parts[MCPSERVE_PART_ID].len;
-    pending.version_bytes = (uint16_t)parts[MCPSERVE_PART_VERSION].len;
-    pending.method_bytes = (uint16_t)parts[MCPSERVE_PART_METHOD].len;
-    pending.name_bytes = (uint16_t)parts[MCPSERVE_PART_NAME].len;
-    pending.email_bytes = (uint16_t)parts[MCPSERVE_PART_EMAIL].len;
     pending.headers = call->event->headers;
-    pending.args_bytes = (uint32_t)parts[MCPSERVE_PART_ARGS].len;
     return pending;
 }
 
@@ -50,13 +45,16 @@ static bool table_room(const mcpserve_work *work) {
            mcpserve_call_free(work->calls) < MCPSERVE_CALLS_MAX;
 }
 
-static bool parts_fit(const core_str_t *parts) {
+static bool take_lengths(const core_str_t *parts, mcpserve_pending *pending) {
     uint64_t sum = 0;
-    for (uint32_t part = 0; part < MCPSERVE_STORED_PARTS; part++) {
-        if (part != MCPSERVE_PART_ARGS && parts[part].len > UINT16_MAX) return false;
-        sum += parts[part].len;
-    }
-    return sum <= MCPSERVE_PENDING_TAIL_MAX && parts[MCPSERVE_PART_ARGS].len <= CALL_ARGS_MAX;
+    for (uint32_t part = 0; part < MCPSERVE_STORED_PARTS; part++) sum += parts[part].len;
+    return sum <= MCPSERVE_PENDING_TAIL_MAX && parts[MCPSERVE_PART_ARGS].len <= CALL_ARGS_MAX &&
+           core_narrow_u16(parts[MCPSERVE_PART_ID].len, &pending->id_bytes) &&
+           core_narrow_u16(parts[MCPSERVE_PART_VERSION].len, &pending->version_bytes) &&
+           core_narrow_u16(parts[MCPSERVE_PART_METHOD].len, &pending->method_bytes) &&
+           core_narrow_u16(parts[MCPSERVE_PART_NAME].len, &pending->name_bytes) &&
+           core_narrow_u16(parts[MCPSERVE_PART_EMAIL].len, &pending->email_bytes) &&
+           core_narrow_u32(parts[MCPSERVE_PART_ARGS].len, &pending->args_bytes);
 }
 
 static void stored_parts(const mcpserve_work *work, const mcpserve_taking *call, core_str_t *parts) {
@@ -73,8 +71,8 @@ void mcpserve_send_now(mcpserve_work *work, const mcpserve_taking *call, uint32_
     mcpserve_dispatch dispatch = {work->conn, person, call->tool, call->caller, 0, core_buf_str(&work->args)};
     mcpserve_pending pending;
     stored_parts(work, call, parts);
-    pending = pending_of(work, call, MCPSERVE_SENT, parts);
-    if (!table_room(work) || !parts_fit(parts) || !mcpserve_dispatch_possible(work, &dispatch)) {
+    pending = pending_of(work, call, MCPSERVE_SENT);
+    if (!table_room(work) || !take_lengths(parts, &pending) || !mcpserve_dispatch_possible(work, &dispatch)) {
         answer_failed(work, call);
         return;
     }
@@ -92,21 +90,23 @@ static bool someone_waits_on(const mcpserve_calls *calls, core_str_t email) {
     return false;
 }
 
-static void send_ask(mcpserve_work *work, const mcpserve_taking *call) {
+void mcpserve_ask(mcpserve_work *work, core_str_t email, uint8_t reader) {
     char name_bytes[NAME_ROOM];
     core_buf_t name;
     caller_ask ask;
     unsigned char *tail = NULL;
     if (!core_buf_init(&name, name_bytes, sizeof name_bytes)) return;
-    if (!caller_name(call->email, call->reader != 0u, &name) && !core_buf_init(&name, name_bytes, sizeof name_bytes)) {
+    if (!caller_name(email, reader != 0u, &name) && !core_buf_init(&name, name_bytes, sizeof name_bytes)) {
         return;
     }
     memset(&ask, 0, sizeof ask);
-    ask = (caller_ask){work->conn, (uint16_t)call->email.len, (uint16_t)core_buf_len(&name), call->reader, {0}};
-    tail = mcpserve_emit_ask(work->out, &ask, (uint32_t)(call->email.len + core_buf_len(&name)));
+    ask.conn = work->conn;
+    ask.reader = reader;
+    if (!core_narrow_u16(email.len, &ask.email_bytes) || !core_narrow_u16(core_buf_len(&name), &ask.name_bytes)) return;
+    tail = mcpserve_emit_ask(work->out, &ask, (uint32_t)ask.email_bytes + ask.name_bytes);
     if (tail == NULL) return;
-    memcpy(tail, call->email.ptr, call->email.len);
-    if (core_buf_len(&name) > 0u) memcpy(tail + call->email.len, name_bytes, core_buf_len(&name));
+    memcpy(tail, email.ptr, ask.email_bytes);
+    if (ask.name_bytes > 0u) memcpy(tail + ask.email_bytes, name_bytes, ask.name_bytes);
     ev_commit(work->out);
 }
 
@@ -117,12 +117,12 @@ void mcpserve_park(mcpserve_work *work, const mcpserve_taking *call) {
     stored_parts(work, call, parts);
     parts[MCPSERVE_PART_EMAIL] = call->email;
     parts[MCPSERVE_PART_ARGS] = core_buf_str(&work->args);
-    pending = pending_of(work, call, MCPSERVE_PARKED, parts);
-    if (!table_room(work) || !parts_fit(parts) || call->email.len > CALLER_EMAIL_MAX) {
+    pending = pending_of(work, call, MCPSERVE_PARKED);
+    if (!table_room(work) || !take_lengths(parts, &pending) || call->email.len > CALLER_EMAIL_MAX) {
         answer_failed(work, call);
         return;
     }
     if (!mcpserve_emit_call(work, &pending, parts)) return;
-    if (!asked) send_ask(work, call);
+    if (!asked) mcpserve_ask(work, call->email, call->reader);
 }
 

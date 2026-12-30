@@ -9,7 +9,13 @@ Pure C parsers and converters for the desk control settings. No allocation, no I
 step records are unchanged.
 
 A playbook of which no step checks the landmark is refused (`no step checks landmark: <screen>`): the check of a locked
-console takes its records and its question from such a step.
+console takes its records and its question from the first step that waits for the landmark or asks `session_alive`
+(`verify_client_landmark_step`, the rule of the running desk itself). When that step looks at another
+screen, the playbook is refused (`landmark check looks at: <screen>`): the console would open on that screen's picture,
+or never.
+
+A `console_landmark` line whose playbook hash is 64 zeros is refused (`bad_console_landmark`): that value takes a landmark
+back (`systems/desk/guest/console_lock`).
 
 `desk_pb_fill_screen_checks` fills `desk_ctl_parsed.screen_checks_hdr` (playbook hash and `record_count`) and
 `screen_checks` with at most 128 `work_screen_check` records in ascending (`step_index`, `kind`) order. Each step

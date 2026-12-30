@@ -27,12 +27,12 @@ typedef struct host_state {
 extern host_state host;
 extern unsigned char host_area[KIT_SLOT_BYTES];
 
-int64_t host_clock(void);
-rawfile_open_args host_file_args(bool import);
-bool host_commit(void);
-bool host_commit_bytes(uint32_t bytes);
-bool host_step(const evstep_input *input);
-bool host_fits(uint16_t system);
-evlink *host_links(void);
+__attribute__((warn_unused_result)) int64_t host_clock(void);
+__attribute__((warn_unused_result)) rawfile_open_args host_file_args(bool import);
+__attribute__((warn_unused_result)) bool host_commit(void);
+__attribute__((warn_unused_result)) bool host_commit_bytes(uint32_t bytes);
+__attribute__((warn_unused_result)) bool host_step(const evstep_input *input);
+__attribute__((warn_unused_result)) bool host_fits(uint16_t system);
+__attribute__((warn_unused_result)) evlink *host_links(void);
 
 #endif

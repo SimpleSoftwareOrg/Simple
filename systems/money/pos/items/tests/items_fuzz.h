@@ -29,9 +29,9 @@ typedef struct fuzz_model {
 } fuzz_model;
 
 void items_fuzz_require(bool holds);
-uint32_t items_fuzz_word(const uint8_t *bytes);
-uint32_t items_fuzz_extreme(uint8_t selector, uint32_t raw);
-uint32_t fuzz_group(uint8_t selector, uint32_t raw);
+__attribute__((warn_unused_result)) uint32_t items_fuzz_word(const uint8_t *bytes);
+__attribute__((warn_unused_result)) uint32_t items_fuzz_extreme(uint8_t selector, uint32_t raw);
+__attribute__((warn_unused_result)) uint32_t fuzz_group(uint8_t selector, uint32_t raw);
 void items_fuzz_text(char *field, size_t bytes, uint8_t selector);
 
 void items_fuzz_fold_record(fuzz_model *model, const uint8_t *record);
@@ -40,6 +40,6 @@ void items_fuzz_model_reset(fuzz_model *model);
 void fuzz_model_apply(fuzz_model *model, uint16_t kind, const unsigned char *payload);
 void fuzz_model_check(const fuzz_model *model, const items_menu *menu);
 void fuzz_counts_check(const items_menu *menu);
-uint32_t fuzz_model_gone_run(const fuzz_model *model, const uint32_t bounds[2], uint32_t most, uint32_t *keys);
+__attribute__((warn_unused_result)) uint32_t fuzz_model_gone_run(const fuzz_model *model, const uint32_t bounds[2], uint32_t most, uint32_t *keys);
 
 #endif

@@ -26,6 +26,6 @@ extern asked_state asked_desk;
 extern const ev_module asked_module;
 extern const clockwake_probe asked_probe;
 
-clockwake_need asked_need_of(const asked_state *state);
+__attribute__((warn_unused_result)) clockwake_need asked_need_of(const asked_state *state);
 
 #endif

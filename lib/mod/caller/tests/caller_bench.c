@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/mod/caller/tests/caller_bench.h"
+#include "lib/sim/testfit/testfit.h"
 #include "lib/view/caller/caller.h"
 
 typedef struct bench_frame {
@@ -60,19 +61,19 @@ bool caller_bench_guards_hold(void) {
 }
 
 void caller_bench_known_record(caller_bench_record *record, uint32_t person, const void *email, uint32_t email_bytes) {
-    caller_known fixed = {.conn = 0, .person = person, .email_bytes = (uint16_t)email_bytes};
+    caller_known fixed = {.conn = 0, .person = person, .email_bytes = testfit_u16(email_bytes)};
     uint32_t carried = email_bytes <= CALLER_EMAIL_MAX + 8u ? email_bytes : 0u;
     memset(record, 0, sizeof *record);
     memcpy(record->bytes, &fixed, sizeof fixed);
     if (carried > 0u) memcpy(record->bytes + sizeof fixed, email, carried);
-    record->length = (uint32_t)sizeof fixed + carried;
+    record->length = testfit_u32(sizeof fixed) + carried;
 }
 
 void caller_bench_gone_record(caller_bench_record *record, uint32_t person) {
     caller_gone fixed = {.person = person};
     memset(record, 0, sizeof *record);
     memcpy(record->bytes, &fixed, sizeof fixed);
-    record->length = (uint32_t)sizeof fixed;
+    record->length = sizeof fixed;
 }
 
 evtest_rc caller_bench_fold(uint16_t kind, const caller_bench_record *record, bool stored) {
@@ -88,7 +89,7 @@ evtest_rc caller_bench_known_bytes(uint32_t person, const void *email, uint32_t 
 }
 
 evtest_rc caller_bench_known(uint32_t person, const char *email) {
-    return caller_bench_known_bytes(person, email, (uint32_t)strlen(email));
+    return caller_bench_known_bytes(person, email, testfit_u32(strlen(email)));
 }
 
 evtest_rc caller_bench_gone(uint32_t person) {
@@ -131,7 +132,7 @@ uint32_t caller_bench_find_bytes(const void *email, uint32_t email_bytes) {
 }
 
 uint32_t caller_bench_find_text(const char *email) {
-    return caller_bench_find_bytes(email, (uint32_t)strlen(email));
+    return caller_bench_find_bytes(email, testfit_u32(strlen(email)));
 }
 
 bool caller_bench_holds(uint32_t person, const char *email) {

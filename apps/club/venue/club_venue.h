@@ -12,7 +12,7 @@
 #include "systems/outside/viva/catalog/viva_catalog.h"
 #include "systems/venue/people/people/people.h"
 
-enum { CLUB_SETTINGS = 7, CLUB_VENUE_ICASH_KEYS = 5, CLUB_VENUE_BRAND_KEYS = 8, CLUB_HOLD_SLOTS = 1, CLUB_IDENTIFIERS = 6 };
+enum { CLUB_SETTINGS = 8, CLUB_VENUE_ICASH_KEYS = 5, CLUB_VENUE_BRAND_KEYS = 8, CLUB_HOLD_SLOTS = 1, CLUB_IDENTIFIERS = 6 };
 
 typedef enum {
     VENUE_KEY_DOOR = 0,
@@ -72,14 +72,14 @@ _Static_assert(offsetof(club_venue_image, url) == sizeof(d1_image_base_set), "th
 extern const root_setting club_settings[CLUB_SETTINGS];
 extern const char *const club_identifiers[CLUB_IDENTIFIERS];
 
-const char *club_venue_key_name(uint32_t key);
-const char *club_venue_rule_text(uint32_t rule);
-bool club_venue_present(core_str_t value);
-club_venue_rule club_venue_ids(core_str_t text, uint32_t *ids, uint8_t most, uint8_t *count);
-club_venue_refusal club_venue_tills(const core_str_t values[CLUB_VENUE_ICASH_KEYS], icash_tills_set *tills);
-club_venue_refusal club_venue_viva(core_str_t terminals, core_str_t from, viva_config_set *config);
-club_venue_refusal club_venue_brands_parse(const core_str_t values[CLUB_VENUE_BRAND_KEYS], club_venue_brands *brands);
-club_venue_refusal club_venue_owners(core_str_t value, people_owners *owners);
-club_venue_refusal club_venue_image_base(core_str_t value, club_venue_image *image);
+__attribute__((warn_unused_result)) const char *club_venue_key_name(uint32_t key);
+__attribute__((warn_unused_result)) const char *club_venue_rule_text(uint32_t rule);
+__attribute__((warn_unused_result)) bool club_venue_present(core_str_t value);
+__attribute__((warn_unused_result)) club_venue_rule club_venue_ids(core_str_t text, uint32_t *ids, uint8_t most, uint8_t *count);
+__attribute__((warn_unused_result)) club_venue_refusal club_venue_tills(const core_str_t values[CLUB_VENUE_ICASH_KEYS], icash_tills_set *tills);
+__attribute__((warn_unused_result)) club_venue_refusal club_venue_viva(core_str_t terminals, core_str_t from, viva_config_set *config);
+__attribute__((warn_unused_result)) club_venue_refusal club_venue_brands_parse(const core_str_t values[CLUB_VENUE_BRAND_KEYS], club_venue_brands *brands);
+__attribute__((warn_unused_result)) club_venue_refusal club_venue_owners(core_str_t value, people_owners *owners);
+__attribute__((warn_unused_result)) club_venue_refusal club_venue_image_base(core_str_t value, club_venue_image *image);
 
 #endif

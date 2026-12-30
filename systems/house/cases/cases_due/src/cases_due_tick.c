@@ -70,7 +70,7 @@ void cases_due_on_tick(const ev_view *view, const ev_head *head, const clock_tic
     if (now_s != 0u && book != NULL && world.book != NULL && world.people != NULL && world.actions != NULL) {
         raise_all(out, &world, ticked(book, now), now);
     }
-    (void)clockwake_after_tick(out, CASES_CLOCK_WAKE, need, event);
+    clockwake_after_tick(out, CASES_CLOCK_WAKE, need, event);
 }
 
 void cases_due_book_on_tick(cases_due_book *state, const ev_head *head, const clock_tick *event) {

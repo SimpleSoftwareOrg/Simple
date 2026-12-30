@@ -226,7 +226,7 @@ static void t_resolve_words_every_refusal_has_its_own_words(ctest_t *test) {
 
 static void t_resolve_words_the_block_names_the_call(ctest_t *test) {
     posting_view_buf buf = {.data = resolve_words_room, .cap = sizeof resolve_words_room - 1u};
-    resolve_words_blocked(&buf, "Not changed: ", RESOLVE_WORDS_PUB);
+    resolve_words_blocked(&buf, "Not changed: ", RESOLVE_WORDS_PUB, false);
     resolve_words_give_up(&buf);
     resolve_words_room[buf.used] = '\0';
     CHECK_EQ_STR(test, resolve_words_room,
@@ -418,7 +418,11 @@ static void t_resolve_words_a_held_deletion_says_why_and_what_to_do(ctest_t *tes
                  "The message is still on the channel, and Simple does not delete it now: the channel is switched off. Delete it there by"
                  " hand, then call resolve with pub_id=30000000000000000000000000000001 and outcome \"not_online\". Until then the message"
                  " counts as online. Or let the channel run again with `switch_set`: then Simple deletes it by itself, and all"
-                 " that waits goes out too, so look at `waiting` first.");
+                 " that waits goes out too, so look at `alerts` and `waiting` first.");
+    told.held_by = "the channel is disabled";
+    told.is_disabled = 1;
+    CHECK(test, strstr(resolve_words_told(&told), "Or let the channel run again with `channel_set`, then `switch_set`:"
+                                                  " then Simple deletes it by itself") != NULL);
     told.held_by = "the channel asked for a pause";
     told.is_paused = 1;
     CHECK_EQ_STR(test, resolve_words_told(&told),
@@ -426,8 +430,50 @@ static void t_resolve_words_a_held_deletion_says_why_and_what_to_do(ctest_t *tes
                  " itself after the pause. If that is too late, delete the message there by hand.");
 }
 
+static void t_resolve_words_an_unsent_post_names_the_work_by_hand(ctest_t *test) {
+    resolve_words_case item = resolve_words_plain();
+    CHECK_EQ_STR(test, resolve_words_of(resolve_words_ask_unsent, &item),
+                 "Simple did not send this post, and this channel is worked by hand now. Open channel 2 and post it there by hand; it"
+                 " is a post that begins \"Blue Party tonight\"; show has the whole text and the pictures. Then call resolve with"
+                 " pub_id=30000000000000000000000000000001 and outcome \"online\", with its message number or url if you have it; or call"
+                 " withdraw if nobody shall post it.");
+    item.is_old_out = 1u;
+    CHECK_EQ_STR(test, resolve_words_of(resolve_words_ask_unsent, &item),
+                 "Simple did not send this post, because an older message of it is online or could be. Do not post it by hand beside that one: do"
+                 " first what `alerts` and `waiting` say about it.");
+}
+
+static void t_resolve_words_again_respects_promise_and_overflow(ctest_t *test) {
+    resolve_words_case item = {.place = {.channel = 2}, .now_utc = 1799999999, .due = {.utc = 1800000000}};
+    posting_when_promise promise = {.kind = POSTING_WHEN_PROMISE_PLANNED,
+                                    .words = core_str_from_cstr("it is not known whether the key is there")};
+    char tiny[20];
+    posting_view_buf buf = {.data = tiny, .cap = sizeof tiny - 1u};
+    item.promise = &promise;
+    CHECK(test, strstr(resolve_words_of(resolve_words_again, &item),
+                       "This post is planned once more for channel 2: due_utc 1800000000; "
+                       "it is not known whether the key is there.") != NULL);
+    promise = (posting_when_promise){.kind = POSTING_WHEN_PROMISE_NOT,
+                                     .words = core_str_from_cstr("the channel is stopped")};
+    CHECK(test, strstr(resolve_words_of(resolve_words_again, &item),
+                       "This post is planned once more for channel 2: due_utc 1800000000, "
+                       "but as things stand it will not go out: the channel is stopped.") != NULL);
+    item.due.utc = item.now_utc;
+    CHECK(test, strstr(resolve_words_of(resolve_words_again, &item),
+                       "This post is planned once more for channel 2, "
+                       "but as things stand it will not go out: the channel is stopped.") != NULL);
+    promise = (posting_when_promise){.kind = POSTING_WHEN_PROMISE_GOES, .is_later = 1u,
+                                     .words = core_str_from_cstr("it goes out later than planned")};
+    CHECK(test, strstr(resolve_words_of(resolve_words_again, &item),
+                       "This post is planned once more for channel 2; it goes out later than planned.") != NULL);
+    resolve_words_again(&buf, &item);
+    CHECK_EQ_U64(test, buf.used, 0u);
+    CHECK(test, buf.overflow);
+}
+
 CTEST_SUITE("resolve_words",
             {"a_held_deletion_says_why_and_what_to_do", t_resolve_words_a_held_deletion_says_why_and_what_to_do},
+            {"an_unsent_post_names_the_work_by_hand", t_resolve_words_an_unsent_post_names_the_work_by_hand},
             {"find_by_what_was_sent_and_correct_to_what_is_now", t_resolve_words_find_by_what_was_sent_and_correct_to_what_is_now},
             {"a_taken_number_names_its_post", t_resolve_words_a_taken_number_names_its_post},
             {"two_online_name_the_step", t_resolve_words_two_online_name_the_step},
@@ -444,6 +490,7 @@ CTEST_SUITE("resolve_words",
             {"online_says_what_works_then", t_resolve_words_online_says_what_works_then},
             {"online_of_a_withdrawn_post", t_resolve_words_online_of_a_withdrawn_post},
             {"again_names_the_time_only_when_it_is_ahead", t_resolve_words_again_names_the_time_only_when_it_is_ahead},
+            {"again_respects_promise_and_overflow", t_resolve_words_again_respects_promise_and_overflow},
             {"left_says_the_next_step", t_resolve_words_left_says_the_next_step},
             {"after_the_start_no_plan_is_named", t_resolve_words_after_the_start_no_plan_is_named},
             {"an_old_message_names_its_reason_and_one_call", t_resolve_words_an_old_message_names_its_reason_and_one_call},

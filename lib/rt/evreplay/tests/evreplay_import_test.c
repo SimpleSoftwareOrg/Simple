@@ -60,6 +60,16 @@ static void t_imported_range_is_folded_and_not_rerun(ctest_t *test) {
     CHECK(test, evreplay_kit_states_match(&model));
 }
 
+static void t_an_imported_range_with_versions_replays_the_same(ctest_t *test) {
+    static const uint16_t versions[] = {1, 2};
+    CHECK(test, served_after_import());
+    CHECK(test, replay_kit_put_versions(versions, 2));
+    CHECK_EQ_I64(test, replay_mode(false), EVREPLAY_SAME);
+    CHECK_EQ_U64(test, report.imported, IMPORTED_RECORDS);
+    CHECK(test, kit_model_fold(&model));
+    CHECK(test, evreplay_kit_states_match(&model));
+}
+
 static void t_unfinished_import_is_import(ctest_t *test) {
     CHECK(test, converted_file(false));
     CHECK_EQ_I64(test, replay_mode(false), EVREPLAY_IMPORT);
@@ -149,6 +159,7 @@ static void t_ended_mark_with_other_last_seqs_is_sequence(ctest_t *test) {
 }
 
 CTEST_SUITE("evreplay_import", {"imported_range_is_folded_and_not_rerun", t_imported_range_is_folded_and_not_rerun},
+            {"an_imported_range_with_versions_replays_the_same", t_an_imported_range_with_versions_replays_the_same},
             {"unfinished_import_is_import", t_unfinished_import_is_import},
             {"fold_only_states_also_on_an_unfinished_import", t_fold_only_states_also_on_an_unfinished_import},
             {"fold_only_states_equal_the_fold_of_the_file", t_fold_only_states_equal_the_fold_of_the_file},

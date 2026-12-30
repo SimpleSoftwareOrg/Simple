@@ -161,12 +161,11 @@ const screen_state *screen_read_state(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(screen_state));
 }
 
-bool screen_emit_frame(ev_out *out, const guest_screen_frame *event) {
+void screen_emit_frame(ev_out *out, const guest_screen_frame *event) {
     unsigned char *payload = ev_reserve(out, GUEST_SCREEN_FRAME, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 bool screen_emit_guest_screen_refused(ev_out *out, const guest_screen_refused *event) {
@@ -177,10 +176,9 @@ bool screen_emit_guest_screen_refused(ev_out *out, const guest_screen_refused *e
     return true;
 }
 
-bool screen_emit_driver_wanted(ev_out *out, const guest_screen_wanted *event) {
+void screen_emit_driver_wanted(ev_out *out, const guest_screen_wanted *event) {
     unsigned char *payload = ev_reserve(out, GUEST_DRIVER_SCREEN_WANTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

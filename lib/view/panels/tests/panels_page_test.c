@@ -170,6 +170,38 @@ static void t_only_a_panel_of_the_table_may_be_added(ctest_t *test) {
     CHECK(test, kit_can_take("close ghost") && kit_can_take("undo") && kit_can_take("share 1 300"));
 }
 
+static a2ui_view_rc_t draw_line(const void *context, a2ui_view_surface_t *out, a2ui_view_scratch_t *scratch) {
+    a2ui_view_rc_t fault = a2ui_view_begin_component(out, core_str_from_cstr("Line"), core_str_from_cstr("Text"));
+    if (fault == A2UI_VIEW_OK) fault = a2ui_view_prop_str(out, scratch, core_str_from_cstr("text"), core_str_from_cstr(context));
+    return fault;
+}
+
+static void t_a_frame_stands_around_the_dock(ctest_t *test) {
+    const panels_frame frame = {.children = "[\"Line\",\"Bar\",\"Dock\"]", .draw = draw_line, .context = "All is quiet", .parts = 1};
+    kit_begin();
+    kit_frame(&frame);
+    CHECK_EQ_I64(test, kit_show("tabs(runs)"), A2UI_VIEW_OK);
+    CHECK_EQ_STR(test, kit_prop("root", "children"), "[\"Line\",\"Bar\",\"Dock\"]");
+    CHECK_EQ_STR(test, kit_prop("Line", "text"), "\"All is quiet\"");
+    CHECK(test, kit_has("runsC"));
+    kit_begin();
+    CHECK_EQ_I64(test, kit_show("tabs(runs)"), A2UI_VIEW_OK);
+    CHECK_EQ_STR(test, kit_prop("root", "children"), "[\"Bar\",\"Dock\"]");
+}
+
+static void t_a_frame_takes_its_parts_from_the_440(ctest_t *test) {
+    panels_frame frame = {.children = "[\"Line\",\"Bar\",\"Dock\"]", .draw = draw_line, .context = "All is quiet", .parts = PANELS_PARTS_MAX - 2};
+    kit_begin();
+    kit_row("runs")->scrolls = true;
+    kit_frame(&frame);
+    CHECK_EQ_I64(test, kit_show("tabs(runs)"), A2UI_VIEW_OK);
+    CHECK(test, kit_has("runsC_l001"));
+    frame.parts++;
+    CHECK_EQ_I64(test, kit_show("tabs(runs)"), A2UI_VIEW_OK);
+    CHECK(test, !kit_has("runsC_l001"));
+    CHECK_EQ_STR(test, kit_prop("runsC", "text"), "\"There is no room left on this page for this panel. Close another one.\"");
+}
+
 CTEST_SUITE("panels_page",
             {"runs_and_runs_tab_stand_on_one_page", t_runs_and_runs_tab_stand_on_one_page},
             {"a_content_that_does_not_scroll_stands_in_a_list", t_a_content_that_does_not_scroll_stands_in_a_list},
@@ -178,4 +210,6 @@ CTEST_SUITE("panels_page",
             {"panels_in_sides_and_tiles_are_open_too", t_panels_in_sides_and_tiles_are_open_too},
             {"the_closed_panels_can_be_added", t_the_closed_panels_can_be_added},
             {"a_panel_draws_only_under_its_own_name", t_a_panel_draws_only_under_its_own_name},
-            {"only_a_panel_of_the_table_may_be_added", t_only_a_panel_of_the_table_may_be_added})
+            {"only_a_panel_of_the_table_may_be_added", t_only_a_panel_of_the_table_may_be_added},
+            {"a_frame_stands_around_the_dock", t_a_frame_stands_around_the_dock},
+            {"a_frame_takes_its_parts_from_the_440", t_a_frame_takes_its_parts_from_the_440})

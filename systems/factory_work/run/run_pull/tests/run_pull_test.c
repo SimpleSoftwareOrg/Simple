@@ -57,6 +57,7 @@ static void t_first_question_is_thirty_seconds_after_published(ctest_t *test) {
     CHECK(test, steps_id(pull_bench_slot(1000u)->step_run, STEPS_PULL) == step);
     CHECK(test, pull_bench_wanted(tail_77, sizeof tail_77, &fixed));
     CHECK_EQ_U64(test, fixed.run_id, step);
+    CHECK_EQ_U64(test, fixed.task_id, 1000u);
     CHECK_EQ_U64(test, fixed.wall_limit_ms, 120000u);
     CHECK_EQ_U64(test, fixed.stream_mask, 3u);
     CHECK_EQ_U64(test, fixed.arg_count, 1u);

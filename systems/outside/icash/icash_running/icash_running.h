@@ -12,7 +12,7 @@ enum {
     ICASH_RUNNING_SCAN = 16
 };
 
-bool icash_running_open(const outside_venue_venue *venue, int64_t now_utc);
-int64_t icash_running_next_open(const outside_venue_venue *venue, int64_t now_utc, uint32_t horizon_s);
+__attribute__((warn_unused_result)) bool icash_running_open(const outside_venue_venue *venue, int64_t now_utc);
+__attribute__((warn_unused_result)) int64_t icash_running_next_open(const outside_venue_venue *venue, int64_t now_utc, uint32_t horizon_s);
 
 #endif

@@ -4,7 +4,7 @@ bool mcpi_tool_named(const mcp_server_t *srv, core_str_t name, mcpi_found_t *fou
     for (size_t s = 0; s < srv->n_toolsets; s++) {
         const mcp_toolset_t *set = &srv->toolsets[s];
         for (size_t k = 0; k < set->n_tools; k++) {
-            if (core_str_eq(set->tools[k].name, name)) {
+            if (set->tools[k].name.len == name.len && core_str_eq(set->tools[k].name, name)) {
                 *found = (mcpi_found_t){s, k, &set->tools[k], set->ctx};
                 return true;
             }
@@ -40,7 +40,7 @@ void mcpi_write_text_result(mcpi_call_t *c, bool is_error) {
 
 static void run_tool(mcpi_call_t *c, const mcpi_found_t *f, const json_value_t *args) {
     bool is_error = false;
-    if (f->row->call == NULL || !f->row->call(f->ctx, args, c->text, &is_error) || core_buf_overflow(c->text)) {
+    if (f->row->call == NULL || !f->row->call->run(f->ctx, args, c->text, &is_error) || core_buf_overflow(c->text)) {
         c->internal_failure = true;
         return;
     }
@@ -48,7 +48,7 @@ static void run_tool(mcpi_call_t *c, const mcpi_found_t *f, const json_value_t *
 }
 
 void mcpi_admit_and_run(mcpi_call_t *c, const mcpi_found_t *f, const json_value_t *args) {
-    bool admitted = c->srv->admit == NULL || c->srv->admit(c->srv->admit_ctx, f->toolset, f->tool, c->text);
+    bool admitted = c->srv->admit == NULL || c->srv->admit->admits(c->srv->admit_ctx, f->toolset, f->tool, c->text);
     if (core_buf_overflow(c->text)) {
         c->internal_failure = true;
         return;

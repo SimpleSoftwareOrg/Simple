@@ -1,0 +1,134 @@
+#include <stddef.h>
+#include <string.h>
+
+#include "systems/posting/editorial/posting_watch/src/posting_watch_internal.h"
+
+static void posting_watch_thunk_posting_answered(const ev_view *view, const ev_head *head,
+                                                 const unsigned char *payload, ev_out *out) {
+    editorial_posting_answered event;
+    memcpy(&event, payload, sizeof event);
+    posting_watch_on_posting_answered(view, head, &event, out);
+}
+
+static const ev_emit posting_watch_posting_answered_emits[] = {
+    {.kind = EDITORIAL_CALL_REPLY, .most = 1, .entry = &call_reply_entry},
+    {.kind = EDITORIAL_IO_BLOB_PART, .most = 1, .entry = &io_blob_part_entry},
+    {.kind = EDITORIAL_IO_BLOB_CLOSE, .most = 1, .entry = &io_blob_close_entry},
+};
+
+static const ev_handler posting_watch_handlers[] = {
+    {.kind = EDITORIAL_POSTING_ANSWERED, .least = sizeof(editorial_posting_answered),
+     .entry = &editorial_posting_answered_entry, .handle = posting_watch_thunk_posting_answered,
+     .emits = posting_watch_posting_answered_emits,
+     .emit_count = sizeof posting_watch_posting_answered_emits / sizeof posting_watch_posting_answered_emits[0]},
+};
+
+static const ev_read posting_watch_reads[] = {
+    {.selector = "editorial.posts", .bytes = sizeof(posts_state)},
+    {.selector = "editorial.publications", .bytes = sizeof(publications_book)},
+    {.selector = "editorial.drafting", .bytes = sizeof(drafting_state)},
+    {.selector = "editorial.posting_alerts", .bytes = sizeof(posting_alerts_state)},
+    {.selector = "editorial.pub_marks", .bytes = sizeof(pub_marks_state)},
+    {.selector = "posting.content", .bytes = sizeof(posting_content_state)},
+    {.selector = "editorial.rules", .bytes = sizeof(rules_state)},
+    {.selector = "editorial.week_batch", .bytes = sizeof(week_batch_state)},
+    {.selector = "editorial.pub_follow", .bytes = sizeof(pub_follow_state)},
+    {.selector = "editorial.posting_view_messages", .bytes = sizeof(posting_facts_state)},
+    {.selector = "editorial.setup_owners", .bytes = sizeof(posting_setup_state)},
+    {.selector = "editorial.schedule", .bytes = sizeof(schedule_state)},
+    {.selector = "editorial.posting_access", .bytes = sizeof(posting_ask_access)},
+};
+
+const ev_module posting_watch_module = {
+    .name = "editorial.posting_watch",
+    .handlers = posting_watch_handlers,
+    .handler_count = sizeof posting_watch_handlers / sizeof posting_watch_handlers[0],
+    .reads = posting_watch_reads,
+    .read_count = sizeof posting_watch_reads / sizeof posting_watch_reads[0],
+    .scratch_bytes = sizeof(posting_watch_scratch),
+};
+
+const posts_state *posting_watch_read_posts(const ev_view *view) {
+    return ev_view_state(view, 0, sizeof(posts_state));
+}
+
+const publications_book *posting_watch_read_pubs(const ev_view *view) {
+    return ev_view_state(view, 1, sizeof(publications_book));
+}
+
+const drafting_state *posting_watch_read_drafting(const ev_view *view) {
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(drafting_state));
+}
+
+const posting_alerts_state *posting_watch_read_alerts(const ev_view *view) {
+    enum { row = 3 };
+    return ev_view_state(view, row, sizeof(posting_alerts_state));
+}
+
+const pub_marks_state *posting_watch_read_marks(const ev_view *view) {
+    enum { row = 4 };
+    return ev_view_state(view, row, sizeof(pub_marks_state));
+}
+
+const posting_content_state *posting_watch_read_content(const ev_view *view) {
+    enum { row = 5 };
+    return ev_view_state(view, row, sizeof(posting_content_state));
+}
+
+const rules_state *posting_watch_read_rules(const ev_view *view) {
+    enum { row = 6 };
+    return ev_view_state(view, row, sizeof(rules_state));
+}
+
+const week_batch_state *posting_watch_read_week_batch(const ev_view *view) {
+    enum { row = 7 };
+    return ev_view_state(view, row, sizeof(week_batch_state));
+}
+
+const pub_follow_state *posting_watch_read_follow(const ev_view *view) {
+    enum { row = 8 };
+    return ev_view_state(view, row, sizeof(pub_follow_state));
+}
+
+const posting_facts_state *posting_watch_read_messages(const ev_view *view) {
+    enum { row = 9 };
+    return ev_view_state(view, row, sizeof(posting_facts_state));
+}
+
+const posting_setup_state *posting_watch_read_owners(const ev_view *view) {
+    enum { row = 10 };
+    return ev_view_state(view, row, sizeof(posting_setup_state));
+}
+
+const schedule_state *posting_watch_read_schedule(const ev_view *view) {
+    enum { row = 11 };
+    return ev_view_state(view, row, sizeof(schedule_state));
+}
+
+const posting_ask_access *posting_watch_read_access(const ev_view *view) {
+    enum { row = 12 };
+    return ev_view_state(view, row, sizeof(posting_ask_access));
+}
+
+unsigned char *posting_watch_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, EDITORIAL_CALL_REPLY, CALL_REPLY_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
+
+unsigned char *posting_watch_emit_io_blob_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, EDITORIAL_IO_BLOB_PART, IO_BLOB_PART_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
+
+bool posting_watch_emit_io_blob_close(ev_out *out, const io_blob_close *event) {
+    unsigned char *payload = ev_reserve(out, EDITORIAL_IO_BLOB_CLOSE, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}

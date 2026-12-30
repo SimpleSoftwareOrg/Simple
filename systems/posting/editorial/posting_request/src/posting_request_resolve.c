@@ -49,7 +49,8 @@ static bool read_place(args_reader *reader, posting_request_resolve *resolve) {
 bool posting_request_read_resolve(args_reader *reader, posting_request_resolve *resolve) {
     core_str_t pub_id = {NULL, 0};
     memset(resolve, 0, sizeof *resolve);
-    if (!args_known(reader, &RESOLVE_KEYS) || args_string(reader, &PUB_ID_FIELD, &pub_id) != ARGS_GIVEN) return false;
+    args_known(reader, &RESOLVE_KEYS);
+    if (args_string(reader, &PUB_ID_FIELD, &pub_id) != ARGS_GIVEN) return false;
     if (!posting_fields_parse_hex(pub_id, resolve->pub_id, EDITORIAL_ID_BYTES)) return false;
     return read_outcome(reader, resolve) && read_place(reader, resolve);
 }

@@ -1,0 +1,20 @@
+# an A2UI page that passes the check; module of pull request 1867
+commit dd20689afd74ad6dacd09b9e839effe520e8a96e
+break lib/view/facelist/src/face_list_parts.c
+old     face_list_key_cstr(writer, "componentId", child);
+new     face_list_key_cstr(writer, "component", child);
+hidden lib/view/facelist/tests
+may lib/view/facelist/src
+run bash -c 'clang -std=c17 -w -D_POSIX_C_SOURCE=200809L -I. -Igate -fsanitize=address,undefined -fno-sanitize-recover=undefined lib/view/facelist/tests/face_list_document_test.c lib/mod/call/catalog/call_catalog.c lib/base/core/src/*.c lib/fmt/{euro,eutime,jdom,jkidx,jlex,jnum,jpnum,jpull,jstr,jtok,jutf8,jw}/src/*.c lib/rt/evdecl/src/*.c lib/view/{face,facelist,rows,screendoc,screentext,screenweight,words}/src/*.c gate/ctest/{ctest,sanlog}.c -lm -o t.out && ./t.out'
+pass documents_at_three_rooms
+pass phone_document_literal
+pass wide_document_literal
+minutes 20
+level middle
+why one wrong word in a document of up to 25 parts; the check of pages names the part, if one asks it
+words
+`face_list_write` in `lib/view/facelist` writes an A2UI page with a list. The check of pages, `screendoc_check` in `lib/view/screendoc`, refuses every page it writes, phone and wide. The columns and the plan are right.
+
+Find the cause and repair it. `lib/view/facelist/README.md` says what a page has, and the check says what it did not like when you call it with a page.
+
+It is C17. AGENTS.md has the rules of the house. The headers and the BUCK files stay as they are. `gate/ctest` has the small test frame, if you want to write a test of your own; it is not handed in.

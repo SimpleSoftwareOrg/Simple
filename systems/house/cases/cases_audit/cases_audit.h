@@ -71,11 +71,11 @@ _Static_assert(sizeof(cases_audit_state) == CASES_AUDIT_STATE_BYTES, "cases.audi
 
 extern const ev_module cases_audit_module;
 
-uint32_t cases_audit_held(const cases_audit_book *book, bool refused);
-const cases_audit_row *cases_audit_newest(const cases_audit_book *book, bool refused, uint32_t back);
-bool cases_audit_matches(const cases_audit_row *row, const cases_audit_want *want);
-uint64_t cases_audit_older_calls(const cases_audit_book *book, bool refused);
-uint32_t cases_audit_older_of(const cases_audit_book *book, uint32_t case_id);
-int32_t cases_audit_day(int64_t time_us);
+__attribute__((warn_unused_result)) uint32_t cases_audit_held(const cases_audit_book *book, bool refused);
+__attribute__((warn_unused_result)) const cases_audit_row *cases_audit_newest(const cases_audit_book *book, bool refused, uint32_t back);
+__attribute__((warn_unused_result)) bool cases_audit_matches(const cases_audit_row *row, const cases_audit_want *want);
+__attribute__((warn_unused_result)) uint64_t cases_audit_older_calls(const cases_audit_book *book, bool refused);
+__attribute__((warn_unused_result)) uint32_t cases_audit_older_of(const cases_audit_book *book, uint32_t case_id);
+__attribute__((warn_unused_result)) int32_t cases_audit_day(int64_t time_us);
 
 #endif

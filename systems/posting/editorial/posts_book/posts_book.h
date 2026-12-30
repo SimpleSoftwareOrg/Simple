@@ -14,11 +14,11 @@
 
 enum {
     POSTS_CAP = 2048,
-    POSTS_EVENTS_CAP = 64,
+    POSTS_EVENTS_CAP = POSTING_EVENT_SEATS,
     POSTS_USED_FIELDS_KNOWN_MASK = 0x01FF,
-    POSTS_ENTRY_BYTES = 352,
+    POSTS_ENTRY_BYTES = 368,
     POSTS_EVENT_IMAGES_BYTES = 4768,
-    POSTS_STATE_BYTES = 19077192
+    POSTS_STATE_BYTES = 19415112
 };
 
 typedef enum posts_wish {
@@ -35,6 +35,9 @@ typedef struct posts_entry {
     uint64_t created_seq;
     int64_t updated_us;
     uint64_t updated_seq;
+    int64_t yes_us;
+    uint32_t yes_person;
+    uint32_t yes_reserved;
     uint32_t revision;
     uint32_t editor;
     uint32_t approver;
@@ -99,26 +102,26 @@ typedef struct posts_page {
     const posts_entry **items;
 } posts_page;
 
-_Static_assert(sizeof(posts_entry) == POSTS_ENTRY_BYTES, "posts_entry is 352 bytes");
+_Static_assert(sizeof(posts_entry) == POSTS_ENTRY_BYTES, "posts_entry is 368 bytes");
 _Static_assert(sizeof(posts_event_images) == POSTS_EVENT_IMAGES_BYTES, "posts_event_images is 4,768 bytes");
-_Static_assert(sizeof(posts_state) == POSTS_STATE_BYTES, "posts_state is 19,077,192 bytes");
+_Static_assert(sizeof(posts_state) == POSTS_STATE_BYTES, "posts_state is 19,415,112 bytes");
 _Static_assert(POSTS_STATE_BYTES <= EV_MAX_STATE_BYTES, "posts_state fits EV_MAX_STATE_BYTES");
 
 void posts_init(posts_state *state);
-bool posts_post_content_hash(const posts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
-                             uint8_t out[EDITORIAL_HASH_BYTES]);
-posting_pictures_why posts_pictures_check(const posts_state *state, const editorial_post_images_set *event, ev_bytes tail);
+__attribute__((warn_unused_result)) bool posts_post_content_hash(const posts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                                                 uint8_t out[EDITORIAL_HASH_BYTES]);
+__attribute__((warn_unused_result)) posting_pictures_why posts_pictures_check(const posts_state *state, const editorial_post_images_set *event, ev_bytes tail);
 
-const posts_entry *posts_find(const posts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-posts_wish posts_wish_beside(const posts_entry *entry, uint32_t online_revision);
-core_str_t posts_text_of(const posts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-core_str_t posts_note_of(const posts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-size_t posts_for_event(const posts_state *state, const uint8_t event_id[EDITORIAL_ID_BYTES], const posts_entry **out,
-                       size_t cap);
-size_t posts_waiting_approval(const posts_state *state, const posts_page *page, size_t *total);
-size_t posts_approved_or_scheduled(const posts_state *state, const posts_page *page, size_t *total);
-uint8_t posts_why_not_approvable(const posts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], uint16_t cut_mask);
-uint8_t posts_why_not_approvable_for(const posts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
-                                     const posts_cut_check *check);
+__attribute__((warn_unused_result)) const posts_entry *posts_find(const posts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) posts_wish posts_wish_beside(const posts_entry *entry, uint32_t online_revision);
+__attribute__((warn_unused_result)) core_str_t posts_text_of(const posts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) core_str_t posts_note_of(const posts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) size_t posts_for_event(const posts_state *state, const uint8_t event_id[EDITORIAL_ID_BYTES], const posts_entry **out,
+                                                           size_t cap);
+__attribute__((warn_unused_result)) size_t posts_waiting_approval(const posts_state *state, const posts_page *page, size_t *total);
+__attribute__((warn_unused_result)) size_t posts_approved_or_scheduled(const posts_state *state, const posts_page *page, size_t *total);
+__attribute__((warn_unused_result)) uint8_t posts_why_not_approvable(const posts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], uint16_t cut_mask);
+__attribute__((warn_unused_result)) uint8_t posts_why_not_approvable_for(const posts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                                                         const posts_cut_check *check);
 
 #endif

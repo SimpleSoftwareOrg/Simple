@@ -1,29 +1,30 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "lib/view/rows/rows.h"
 #include "systems/posting/editorial/notice_setup/src/notice_setup_internal.h"
 
-enum { CLOCK_CHARS = 5, MINUTES_PER_HOUR = 60, HOURS_PER_DAY = 24 };
+enum { CLOCK_MARK_AT = sizeof "00" - 1u, CLOCK_MINUTE_AT, CLOCK_CHARS = sizeof "00:00" - 1u };
 
 static const char *const SETUP_KEYS[6] = {"kind", "daily", "quiet_from", "quiet_to", "chat", "enabled"};
 static const char BAD_TIMES[] = "Refused: daily, quiet_from and quiet_to are times like 09:30, and daily must not be in the quiet hours.\n";
 
 static void fill_reply(rows *builder, const void *subject) {
-    const posting_view_buf *text = subject;
+    const core_str_t *text = subject;
     rows_begin(builder, 0u);
-    rows_text(builder, 0u, (core_str_t){.ptr = text->data, .len = text->used});
+    rows_text(builder, 0u, *text);
 }
 
-static void send_reply(const notice_setup_run *run, uint8_t is_error) {
-    rows_reply reply = {.fill = fill_reply, .subject = &run->reply, .is_error = is_error};
+void notice_setup_send(ev_out *out, uint64_t conn, core_str_t text, uint8_t is_error) {
+    rows_reply reply = {.fill = fill_reply, .subject = &text, .is_error = is_error};
     call_reply fixed;
-    uint32_t tail_bytes = rows_prepare(&reply, run->call->ticket.conn, &fixed);
+    uint32_t tail_bytes = rows_prepare(&reply, conn, &fixed);
     unsigned char *tail;
     if (tail_bytes > CALL_REPLY_MAX) return;
-    tail = notice_setup_emit_call_reply(run->out, &fixed, tail_bytes);
+    tail = notice_setup_emit_call_reply(out, &fixed, tail_bytes);
     if (tail == NULL) return;
     rows_fill(&reply, tail, tail_bytes);
-    ev_commit(run->out);
+    ev_commit(out);
 }
 
 static void finish(const notice_setup_run *run, notice_setup_end end) {
@@ -31,8 +32,9 @@ static void finish(const notice_setup_run *run, notice_setup_end end) {
     const editorial_setup_audited audit = {.call_conn = ticket->conn, .person = ticket->person, .action = ticket->tool,
                                            .caller = ticket->caller, .setting_kind = NOTICE_SETUP_SETTING_KIND,
                                            .outcome = end.outcome, .reason = end.reason};
-    (void)notice_setup_emit_setup_audited(run->out, &audit);
-    send_reply(run, end.outcome == EDITORIAL_SETUP_OUTCOME_ALLOWED ? 0u : 1u);
+    notice_setup_emit_setup_audited(run->out, &audit);
+    notice_setup_send(run->out, ticket->conn, (core_str_t){.ptr = run->reply.data, .len = run->reply.used},
+                      end.outcome == EDITORIAL_SETUP_OUTCOME_ALLOWED ? 0u : 1u);
 }
 
 static void refuse(notice_setup_run *run, notice_setup_end end, const char *text) {
@@ -47,8 +49,8 @@ static uint32_t digit_of(char text) {
 static bool digit_pair(const char *text, uint32_t limit, uint32_t *value) {
     uint32_t tens = digit_of(text[0]);
     uint32_t ones = digit_of(text[1]);
-    if (tens > 9u || ones > 9u) return false;
-    *value = tens * 10u + ones;
+    if (tens >= CORE_DECIMAL_BASE || ones >= CORE_DECIMAL_BASE) return false;
+    *value = tens * CORE_DECIMAL_BASE + ones;
     return *value < limit;
 }
 
@@ -58,9 +60,9 @@ static bool read_clock(notice_setup_run *run, const char *name, uint16_t *minute
     uint32_t hours = 0u;
     uint32_t minutes = 0u;
     if (args_value(&run->reader, name) == NULL) return true;
-    if (args_string(&run->reader, &field, &text) != ARGS_GIVEN || text.len != CLOCK_CHARS || text.ptr[2] != ':') return false;
-    if (!digit_pair(text.ptr, HOURS_PER_DAY, &hours) || !digit_pair(text.ptr + 3, MINUTES_PER_HOUR, &minutes)) return false;
-    minutes += hours * MINUTES_PER_HOUR;
+    if (args_string(&run->reader, &field, &text) != ARGS_GIVEN || text.len != CLOCK_CHARS || text.ptr[CLOCK_MARK_AT] != ':') return false;
+    if (!digit_pair(text.ptr, CORE_HOURS_PER_DAY, &hours) || !digit_pair(text.ptr + CLOCK_MINUTE_AT, CORE_MINUTES_PER_HOUR, &minutes)) return false;
+    minutes += hours * CORE_MINUTES_PER_HOUR;
     memcpy(minute, &minutes, sizeof *minute);
     return true;
 }
@@ -82,12 +84,28 @@ static bool may_apply(notice_setup_run *run) {
                "Refused: only an active owner may use posting setup actions.\n");
         return false;
     }
-    if (!args_known(&run->reader, &keys)) {
+    args_known(&run->reader, &keys);
+    if (args_failing(&run->reader)) {
         refuse(run, (notice_setup_end){EDITORIAL_SETUP_OUTCOME_INVALID, NOTICE_SETUP_REASON_BAD_ARGS},
                "Refused: notices takes only daily, quiet_from, quiet_to, chat and enabled.\n");
         return false;
     }
     return true;
+}
+
+static bool take_set(notice_setup_run *run, const editorial_notices_set *event) {
+    static const ev_head head = {.len = EDITORIAL_NOTICES_SET_BYTES};
+    if (!notice_setup_emit_notices_set(run->out, event)) return false;
+    notices_state_on_notices_set(&run->scratch->after, &head, event);
+    return true;
+}
+
+static bool write_change(notice_setup_run *run, const editorial_notices_set *before, const editorial_notices_set *after) {
+    const notices_state *now = &run->scratch->after;
+    run->scratch->after = *run->facts.state;
+    if (!same_settings(before, after) && !take_set(run, after)) return false;
+    if (after->enabled != 0u || args_value(&run->reader, "enabled") == NULL || now->comes_back == NOTICES_STAYS_OFF) return true;
+    return take_set(run, after);
 }
 
 static void apply(notice_setup_run *run) {
@@ -105,7 +123,7 @@ static void apply(notice_setup_run *run) {
         return;
     }
     after.person = run->call->ticket.person;
-    if (!same_settings(&before, &after) && !notice_setup_emit_notices_set(run->out, &after)) return;
+    if (!write_change(run, &before, &after)) return;
     notice_setup_show(run, &after);
     finish(run, (notice_setup_end){EDITORIAL_SETUP_OUTCOME_ALLOWED, NOTICE_SETUP_REASON_OK});
 }
@@ -138,10 +156,10 @@ static bool load(notice_setup_run *run, const ev_view *view, const ev_head *head
     run->owners = notice_setup_read_owners(view);
     if (run->scratch == NULL || room < sizeof *run->scratch || run->owners == NULL || tail == NULL) return false;
     if (tail_bytes != run->call->args_bytes || !read_facts(run, view, head)) return false;
-    core_arena_init(&run->arena, run->scratch->arena, sizeof run->scratch->arena);
-    core_buf_init(&run->text, run->scratch->text, sizeof run->scratch->text - 1u);
+    CORE_ARENA_START(&run->arena, run->scratch->arena);
     run->reply = (posting_view_buf){.data = run->scratch->reply, .cap = sizeof run->scratch->reply};
-    return args_open(&run->reader, &run->arena, (core_str_t){.ptr = (const char *)tail, .len = tail_bytes}, &run->text);
+    return core_buf_init(&run->text, run->scratch->text, sizeof run->scratch->text - 1u) &&
+           args_open(&run->reader, &run->arena, (core_str_t){.ptr = (const char *)tail, .len = tail_bytes}, &run->text);
 }
 
 static bool is_notices(notice_setup_run *run) {

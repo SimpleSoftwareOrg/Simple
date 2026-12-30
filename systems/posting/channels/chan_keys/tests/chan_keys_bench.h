@@ -38,23 +38,24 @@ typedef struct chan_keys_bench_question {
     uint8_t reserved;
 } chan_keys_bench_question;
 
-bool chan_keys_bench_open(chan_keys_bench *bench);
+__attribute__((warn_unused_result)) bool chan_keys_bench_open(chan_keys_bench *bench);
 void chan_keys_bench_reset(chan_keys_bench *bench);
-const chan_keys_state *chan_keys_bench_state(void);
-chan_setup_state *chan_keys_bench_owners(void);
+__attribute__((warn_unused_result)) const chan_keys_state *chan_keys_bench_state(void);
+__attribute__((warn_unused_result)) chan_setup_state *chan_keys_bench_owners(void);
 
 void chan_keys_bench_add_person(uint32_t person, const char *email);
 void chan_keys_bench_remove_person(uint32_t person);
 void chan_keys_bench_seed_owners(const char *first, const char *second);
 void chan_keys_bench_seed_people(void);
 
-channels_key_changed chan_keys_bench_change(uint8_t key, uint8_t action, uint32_t change);
-evtest_rc chan_keys_bench_push(chan_keys_bench *bench, const channels_key_changed *event);
-evtest_rc chan_keys_bench_page(chan_keys_bench *bench, const char *address);
-evtest_rc chan_keys_bench_ask(chan_keys_bench *bench, const chan_keys_bench_question *question);
-evtest_rc chan_keys_bench_ask_owner(chan_keys_bench *bench, const char *args);
-bool chan_keys_bench_says(const chan_keys_bench *bench, const char *words);
-bool chan_keys_bench_holds(const void *area, size_t area_bytes, const char *words);
-bool chan_keys_bench_outputs_hold(const chan_keys_bench *bench, const char *words);
+__attribute__((warn_unused_result)) channels_key_changed chan_keys_bench_change(uint8_t key, uint8_t action, uint32_t change);
+__attribute__((warn_unused_result)) evtest_rc chan_keys_bench_push(chan_keys_bench *bench, const channels_key_changed *event);
+__attribute__((warn_unused_result)) evtest_rc chan_keys_bench_store(chan_keys_bench *bench, const channels_store_seen *event);
+__attribute__((warn_unused_result)) evtest_rc chan_keys_bench_page(chan_keys_bench *bench, const char *address);
+__attribute__((warn_unused_result)) evtest_rc chan_keys_bench_ask(chan_keys_bench *bench, const chan_keys_bench_question *question);
+__attribute__((warn_unused_result)) evtest_rc chan_keys_bench_ask_owner(chan_keys_bench *bench, const char *args);
+__attribute__((warn_unused_result)) bool chan_keys_bench_says(const chan_keys_bench *bench, const char *words);
+__attribute__((warn_unused_result)) bool chan_keys_bench_holds(const void *area, size_t area_bytes, const char *words);
+__attribute__((warn_unused_result)) bool chan_keys_bench_outputs_hold(const chan_keys_bench *bench, const char *words);
 
 #endif

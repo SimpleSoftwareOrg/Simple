@@ -33,14 +33,14 @@ static void listed(outside_money_pos *pos, const pos_category_set *set) {
     entry->order = set->order;
     entry->stand = set->stand;
     memcpy(entry->stand_name, set->stand_name, sizeof entry->stand_name);
-    entry->flags = (uint8_t)((entry->flags & ~(PUT_FLAGS | POS_CATEGORY_FLAG_GONE)) | POS_CATEGORY_FLAG_LISTED | (set->flags & PUT_FLAGS));
+    entry->flags = (entry->flags & ~(PUT_FLAGS | POS_CATEGORY_FLAG_GONE)) | POS_CATEGORY_FLAG_LISTED | (set->flags & PUT_FLAGS);
 }
 
 static void group_out(outside_money_pos *pos, uint16_t kind, uint32_t group) {
     uint32_t slot = group == 0 ? MODEL_NONE : model_find_group(pos, group);
     if (slot == MODEL_NONE) return;
     if (kind == OUTSIDE_FOREIGN_POS_CATEGORY_GONE) {
-        pos->categories[slot].flags = (uint8_t)(pos->categories[slot].flags | POS_CATEGORY_FLAG_GONE);
+        pos->categories[slot].flags = pos->categories[slot].flags | POS_CATEGORY_FLAG_GONE;
         forget_change(&pos->categories[slot]);
         return;
     }
@@ -88,7 +88,7 @@ static bool adopt(outside_money_pos *pos, uint32_t slot, uint32_t pos_group) {
         if (local) pos->changes[change].group = pos_group;
     }
     pos->groups[slot].group = pos_group;
-    pos->categories[slot].flags = (uint8_t)(pos->categories[slot].flags & ~POS_CATEGORY_FLAG_LOCAL);
+    pos->categories[slot].flags = pos->categories[slot].flags & ~POS_CATEGORY_FLAG_LOCAL;
     return true;
 }
 
@@ -101,7 +101,7 @@ static void done(outside_money_pos *pos, uint32_t slot) {
     }
     if ((entry->mask & POS_CATEGORY_FIELD_NAME) != 0) {
         memcpy(pos->groups[slot].name, entry->want_name, sizeof entry->want_name);
-        pos->groups[slot].flags = (uint8_t)(pos->groups[slot].flags & ~POS_FLAG_NAME_CUT);
+        pos->groups[slot].flags = pos->groups[slot].flags & ~POS_FLAG_NAME_CUT;
     }
     if ((entry->mask & POS_CATEGORY_FIELD_ORDER) != 0) entry->order = entry->want_order;
     forget_change(entry);

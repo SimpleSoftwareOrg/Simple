@@ -9,6 +9,8 @@
 
 enum { LABEL_COPIES = 3, NUMBER_MOST = 20, ISSUE_DIGITS = 8, FILES_MOST = 64, PATH_FILL = 240, ROWS_FULL = 8, SAID_MESSAGES = 4, FULLEST_SAID = 22 };
 
+enum { GUARD_FILES = 64, GUARD_NAME_ENDS = 130 };
+
 enum { PULL_MOST = 99999999, FIRST_ISSUE = 99999900, TOTAL = 60000, PASSED = 50000, FAILED = 10000, QUARTER_S = 900 };
 
 static a2ui_view_comp_t comps[RUN_SCREEN_COMPS];
@@ -200,7 +202,7 @@ static size_t words_of_data(void) {
 static void fill_issues(void) {
     static char list[RUN_ISSUES_TEXT_MAX + 1];
     core_buf_t rows;
-    (void)core_buf_init(&rows, list, sizeof list);
+    CORE_BUF_START(&rows, list);
     for (uint32_t index = 0; index < LISTING_ROWS_MAX; index++) {
         core_buf_put_u64(&rows, FIRST_ISSUE + index);
         core_buf_put_char(&rows, '\t');
@@ -213,7 +215,7 @@ static void fill_issues(void) {
 static void fill_files(void) {
     static char list[RUN_PATCH_ROWS_MAX];
     core_buf_t rows;
-    (void)core_buf_init(&rows, list, sizeof list);
+    CORE_BUF_START(&rows, list);
     for (uint32_t index = 0; index < ROWS_FULL; index++) {
         core_buf_put_str(&rows, core_str_from_cstr("M+x 4000000000 4000000000 "));
         for (uint32_t place = 0; place < PATH_FILL; place++) core_buf_put_char(&rows, 'p');
@@ -224,6 +226,7 @@ static void fill_files(void) {
 
 static void fill_row(run_ledger_row *row) {
     row->issue = PULL_MOST;
+    row->project = look_kit_projects.count;
     row->tokens[0] = UINT64_MAX;
     row->title_bytes = sizeof row->title;
     memset(row->title, 'W', sizeof row->title);
@@ -275,6 +278,16 @@ void room_kit_title(run_ledger_row *row, const char *letter) {
     for (size_t place = 0; place < row->title_bytes; place++) row->title[place] = letter[place % size];
 }
 
+static void fill_guard(uint64_t run_id) {
+    run_screen_guard *guard = &look_kit_view.guards[0];
+    *guard = (run_screen_guard){.run_id = run_id, .files = GUARD_FILES, .owner_files = GUARD_FILES / 2, .unread_files = GUARD_FILES,
+                                .bytes = sizeof guard->text};
+    memset(guard->text, 'W', sizeof guard->text);
+    memcpy(guard->text, "owner ", strlen("owner "));
+    memcpy(guard->text + GUARD_NAME_ENDS, "\nreaders ", strlen("\nreaders "));
+    guard->text[sizeof guard->text - 1u] = '\n';
+}
+
 run_ledger_row *room_kit_fullest_patch(void) {
     run_screen_patch *patch;
     run_ledger_row *row = room_kit_fullest(RUN_PHASE_READY, RUN_STAGE_PUBLISH, RUN_WHY_CONTENT);
@@ -289,6 +302,7 @@ run_ledger_row *room_kit_fullest_patch(void) {
     patch->bytes = UINT32_MAX;
     patch->marked = UINT32_MAX;
     memset(patch->lines, UINT8_MAX, sizeof patch->lines);
+    fill_guard(row->run_id);
     return row;
 }
 

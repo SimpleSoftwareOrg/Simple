@@ -47,9 +47,9 @@ static ports_kfs_err_t probe_free(void *context, uint64_t *free_bytes) {
     return base_ops->free_bytes(context, free_bytes);
 }
 
-static bool probe_deliver(void *context, const evhost_delivery *delivery) {
+static bool probe_deliver(const evhost_outlet *outlet, const evhost_delivery *delivery) {
     probe_seen *entry = &seen[seen_count % SEEN_CAP];
-    (void)context;
+    (void)outlet;
     entry->again = delivery->again;
     entry->answered = evhost_space_read(&kit_host, &entry->space);
     seen_count++;

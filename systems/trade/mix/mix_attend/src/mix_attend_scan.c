@@ -16,16 +16,16 @@ static bool before(const mix_attend_price *price, const mix_sales_line *line) {
     return price->unit_cents < line->unit_cents;
 }
 
-static mix_attend_price *price_of(mix_attend_totals *totals, const mix_sales_line *line) {
+mix_attend_price *mix_attend_price_of(mix_attend_price *prices, uint32_t *count, uint32_t most, const mix_sales_line *line) {
     uint32_t place = 0;
     mix_attend_price *found = NULL;
-    while (place < totals->price_count && before(&totals->prices[place], line)) place++;
-    found = &totals->prices[place];
-    if (place < totals->price_count && found->item == line->item && found->unit_cents == line->unit_cents) return found;
-    if (totals->price_count >= MIX_ATTEND_PRICES) return NULL;
-    memmove(found + 1, found, (totals->price_count - place) * sizeof *found);
+    while (place < *count && before(&prices[place], line)) place++;
+    if (place < *count && prices[place].item == line->item && prices[place].unit_cents == line->unit_cents) return &prices[place];
+    if (*count >= most) return NULL;
+    found = &prices[place];
+    memmove(found + 1, found, (*count - place) * sizeof *found);
     *found = (mix_attend_price){.item = line->item, .unit_cents = line->unit_cents};
-    totals->price_count++;
+    (*count)++;
     return found;
 }
 
@@ -34,21 +34,39 @@ static void add_visitors(const mix_scheme_visitors *each, int64_t quantity_milli
     sums[1] += quantity_milli * each->high;
 }
 
-static mix_scheme_visitors visitors_of(const mix_attend_run *run, const mix_sales_row *row, const mix_sales_line *line) {
-    const mix_scheme_entry *entry = run->scratch->totals.picks[row->night - run->query.first].entry;
-    const mix_sales_item *item = mix_sales_item_at(run->book, line->item);
+mix_scheme_visitors mix_attend_visitors(const mix_sales_book *book, const mix_scheme_entry *entry, const mix_sales_line *line) {
+    const mix_sales_item *item = mix_sales_item_at(book, line->item);
     if (entry == NULL) return (mix_scheme_visitors){.low = 1, .high = 1};
     return mix_scheme_count(entry, item == NULL ? 0u : item->pos_id, line->unit_cents);
 }
 
-static void take_paid(mix_attend_totals *totals, mix_attend_sums *sums, const mix_sales_line *line, mix_scheme_visitors each) {
-    mix_attend_price *price = price_of(totals, line);
+static mix_scheme_visitors visitors_of(const mix_attend_run *run, const mix_sales_row *row, const mix_sales_line *line) {
+    return mix_attend_visitors(run->book, run->scratch->totals.picks[row->night - run->query.first].entry, line);
+}
+
+static void count_paid(mix_attend_sums *sums, const mix_sales_line *line, mix_scheme_visitors each) {
     int64_t visitors[2] = {0, 0};
     add_visitors(&each, line->quantity_milli, visitors);
     sums->tickets_milli += line->quantity_milli;
     sums->paid_milli += visitors[0];
     sums->paid_most_milli += visitors[1];
     sums->paid_cents += line->line_cents;
+}
+
+static void count_comp(mix_attend_sums *sums, const mix_sales_line *line, mix_scheme_visitors each) {
+    int64_t visitors[2] = {0, 0};
+    add_visitors(&each, line->quantity_milli, visitors);
+    sums->comps_milli += visitors[0];
+    sums->comps_most_milli += visitors[1];
+}
+
+void mix_attend_count_entry(mix_attend_sums *sums, uint8_t reg, const mix_sales_line *line, mix_scheme_visitors each) {
+    if (line->line_cents != 0) count_paid(sums, line, each);
+    else if (reg == MIX_REG_DOOR) count_comp(sums, line, each);
+}
+
+static void take_price(mix_attend_totals *totals, const mix_sales_line *line, mix_scheme_visitors each) {
+    mix_attend_price *price = mix_attend_price_of(totals->prices, &totals->price_count, MIX_ATTEND_PRICES, line);
     if (price == NULL) {
         totals->prices_dropped++;
         return;
@@ -58,21 +76,18 @@ static void take_paid(mix_attend_totals *totals, mix_attend_sums *sums, const mi
     price->cents += line->line_cents;
 }
 
-static void take_comp(mix_attend_sums *sums, const mix_sales_line *line, mix_scheme_visitors each) {
-    int64_t visitors[2] = {0, 0};
-    add_visitors(&each, line->quantity_milli, visitors);
-    sums->comps_milli += visitors[0];
-    sums->comps_most_milli += visitors[1];
-}
-
 static void take_line(const mix_attend_run *run, const mix_sales_row *row, const mix_sales_line *line) {
     mix_attend_totals *totals = &run->scratch->totals;
     mix_attend_sums *sums = &totals->nights[row->night - run->query.first];
     bool entry = line->item <= MIX_SALES_ITEMS && totals->entry[line->item] != 0u;
     if (!mix_sales_line_counts(line) || (line->flags & MIX_LINE_TIP) != 0u) return;
-    if (entry && line->line_cents != 0) take_paid(totals, sums, line, visitors_of(run, row, line));
-    else if (entry && row->reg == MIX_REG_DOOR) take_comp(sums, line, visitors_of(run, row, line));
-    else if (line->line_cents == 0) sums->free_milli += line->quantity_milli;
+    if (entry && (line->line_cents != 0 || row->reg == MIX_REG_DOOR)) {
+        mix_scheme_visitors each = visitors_of(run, row, line);
+        mix_attend_count_entry(sums, row->reg, line, each);
+        if (line->line_cents != 0) take_price(totals, line, each);
+    } else if (line->line_cents == 0) {
+        sums->free_milli += line->quantity_milli;
+    }
 }
 
 static void take_amounts(mix_attend_sums *sums, const mix_sales_row *row, const mix_sales_amounts *amounts) {

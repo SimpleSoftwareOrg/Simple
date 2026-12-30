@@ -26,6 +26,7 @@ static money_sales_shared_night *night_or_new(money_sales_shared_sales *state, i
 static void forget_totals(money_sales_shared_night *night) {
     night->bar_cents = 0;
     night->door_cents = 0;
+    night->visitors = 0;
     night->totals_dropped = 1;
 }
 
@@ -95,6 +96,18 @@ void money_sales_shared_sales_on_night_totals_dropped(money_sales_shared_sales *
     if (position == MONEY_SALES_SHARED_NIGHT_ABSENT || state->nights[position].source != MONEY_SOURCE_TOTALS) return;
     forget_totals(&state->nights[position]);
     state->nights[position].source = MONEY_SOURCE_NONE;
+}
+
+void money_sales_shared_sales_on_visitors_set(money_sales_shared_sales *state, const ev_head *head,
+                                              const money_sales_night_visitors *event) {
+    uint32_t position = money_sales_shared_night_index(state, event->night);
+    (void)head;
+    if (!money_sales_shared_visitors_valid(event) || position == MONEY_SALES_SHARED_NIGHT_ABSENT ||
+        state->nights[position].source != MONEY_SOURCE_TOTALS) {
+        money_sales_shared_count(&state->n_rejected);
+        return;
+    }
+    state->nights[position].visitors = event->visitors;
 }
 
 void money_sales_shared_sales_on_taken_up_to(money_sales_shared_sales *state, const ev_head *head,

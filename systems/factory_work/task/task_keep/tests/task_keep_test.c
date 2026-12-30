@@ -175,6 +175,14 @@ static void t_other_tools_are_silent(ctest_t *test) {
     CHECK_EQ_U64(test, evtest_output_count(task_bench_get()), 0);
 }
 
+static void t_a_worker_gets_no_answer(ctest_t *test) {
+    CHECK(test, task_bench_open());
+    for (uint8_t caller = 4; caller <= 5; caller++) {
+        CHECK_EQ_I64(test, task_bench_call_as(caller, TASK_TOOL_STATUS, caller, core_str_from_cstr("{}")), EVTEST_OK);
+        CHECK_EQ_U64(test, evtest_output_count(task_bench_get()), 0);
+    }
+}
+
 CTEST_SUITE("task_keep",
             {"status_with_no_tasks_says_no_tasks", t_status_with_no_tasks_says_no_tasks},
             {"add_gives_asked_created_and_reply", t_add_gives_asked_created_and_reply},
@@ -183,4 +191,5 @@ CTEST_SUITE("task_keep",
             {"full_book_is_refused", t_full_book_is_refused},
             {"direct_asked_gets_no_reply", t_direct_asked_gets_no_reply},
             {"ring_wraps_after_eight", t_ring_wraps_after_eight},
-            {"other_tools_are_silent", t_other_tools_are_silent})
+            {"other_tools_are_silent", t_other_tools_are_silent},
+            {"a_worker_gets_no_answer", t_a_worker_gets_no_answer})

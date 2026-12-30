@@ -72,7 +72,7 @@ static bool fuzz_row_named(const rows_table *table, uint32_t shape) {
 
 static void fuzz_button(const screendoc_part *part) {
     core_str_t component = {0};
-    json_get_str(json_obj_get(part->value, core_str_from_cstr("component")), &component);
+    (void)json_get_str(json_obj_get(part->value, core_str_from_cstr("component")), &component);
     if (part->scope != 1 || !core_str_eq(component, core_str_from_cstr("Button"))) return;
     uint32_t shape = part->shape;
     screendoc_fuzz_require(fuzz_row_named(part->table, shape));
@@ -103,7 +103,7 @@ static void screendoc_fuzz_counts(void) {
 static bool fuzz_judge(const char *document, uint8_t which) {
     static const char *const screens[] = {"today", "week", "channels", "mynights"};
     const char *said = screendoc_kit_reasons(document, screens[which % FUZZ_DOCUMENTS]);
-    screendoc_fuzz_require(!screendoc_kit_holds(said, "do not fit") && !screendoc_kit_holds(said, "reasons differ"));
+    screendoc_fuzz_require(!screendoc_kit_broke(said));
     if (*said != '\0') return false;
     screendoc_fuzz_counts();
     return true;

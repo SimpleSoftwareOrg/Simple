@@ -86,12 +86,12 @@ _Static_assert(offsetof(edgetoken_result_t, email) == 20, "edgetoken_result_t ha
 _Static_assert(EDGETOKEN_EMAIL_BYTES <= 65535, "email_len fits 16 bits");
 _Static_assert(EDGETOKEN_CLIENT_ID_BYTES <= 256, "client_id_len fits 8 bits");
 
-bool edgetoken_config_ok(const edgetoken_config_t *config);
+__attribute__((warn_unused_result)) bool edgetoken_config_ok(const edgetoken_config_t *config);
 
-edgetoken_verdict_t edgetoken_run(const edgetoken_input_t *input, void *scratch, size_t scratch_cap,
-                                  edgetoken_result_t *out);
+__attribute__((warn_unused_result)) edgetoken_verdict_t edgetoken_run(const edgetoken_input_t *input, void *scratch, size_t scratch_cap,
+                                                                      edgetoken_result_t *out);
 
-edgetoken_class_t edgetoken_class(edgetoken_verdict_t verdict);
+__attribute__((warn_unused_result)) edgetoken_class_t edgetoken_class(edgetoken_verdict_t verdict);
 
-const char *edgetoken_word(edgetoken_verdict_t verdict);
+__attribute__((warn_unused_result)) const char *edgetoken_word(edgetoken_verdict_t verdict);
 #endif

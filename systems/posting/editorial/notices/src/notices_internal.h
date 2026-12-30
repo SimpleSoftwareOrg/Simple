@@ -13,21 +13,22 @@ enum {
     NOTICES_SLOT_STORY_REFUSED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 2,
     NOTICES_SLOT_MANUAL_ALERTED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 3,
     NOTICES_SLOT_JOB_REPORTED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 4,
-    NOTICES_SLOT_NOTICE_ENDED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 5
+    NOTICES_SLOT_NOTICE_ENDED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 5,
+    NOTICES_SLOT_STORE_SEEN = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 6
 };
 
-const posting_alerts_state *notices_read_alerts(const ev_view *view);
-const posting_content_state *notices_read_content(const ev_view *view);
-const posts_state *notices_read_posts(const ev_view *view);
-const publications_book *notices_read_pubs(const ev_view *view);
-const drafting_state *notices_read_drafting(const ev_view *view);
-const rules_state *notices_read_rules(const ev_view *view);
-const pub_follow_state *notices_read_follow(const ev_view *view);
-const pub_marks_state *notices_read_marks(const ev_view *view);
-const posting_ask_access *notices_read_access(const ev_view *view);
-const notices_state *notices_read_notices(const ev_view *view);
-unsigned char *notices_emit_notices_told(ev_out *out, const editorial_notices_told *event, uint32_t tail_bytes);
-unsigned char *notices_emit_notice_wanted(ev_out *out, const editorial_notice_wanted *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const posting_alerts_state *notices_read_alerts(const ev_view *view);
+__attribute__((warn_unused_result)) const posting_content_state *notices_read_content(const ev_view *view);
+__attribute__((warn_unused_result)) const posts_state *notices_read_posts(const ev_view *view);
+__attribute__((warn_unused_result)) const publications_book *notices_read_pubs(const ev_view *view);
+__attribute__((warn_unused_result)) const drafting_state *notices_read_drafting(const ev_view *view);
+__attribute__((warn_unused_result)) const rules_state *notices_read_rules(const ev_view *view);
+__attribute__((warn_unused_result)) const pub_follow_state *notices_read_follow(const ev_view *view);
+__attribute__((warn_unused_result)) const pub_marks_state *notices_read_marks(const ev_view *view);
+__attribute__((warn_unused_result)) const posting_ask_access *notices_read_access(const ev_view *view);
+__attribute__((warn_unused_result)) const notices_state *notices_read_notices(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *notices_emit_notices_told(ev_out *out, const editorial_notices_told *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *notices_emit_notice_wanted(ev_out *out, const editorial_notice_wanted *event, uint32_t tail_bytes);
 
 void notices_note_wanted(notices_state *state, const editorial_notice_wanted *event);
 void notices_note_set(notices_state *state, const editorial_notices_set *event);
@@ -49,6 +50,9 @@ void notices_on_ended(const ev_view *view, const ev_head *head, const channels_e
 void notices_on_story_refused(const ev_view *view, const ev_head *head, const channels_story_refused *event, ev_out *out);
 void notices_on_manual_alerted(const ev_view *view, const ev_head *head, const assist_manual_alerted *event, ev_out *out);
 void notices_on_job_reported(const ev_view *view, const ev_head *head, const assist_job_reported *event, ev_out *out);
+void notices_on_store_seen(const ev_view *view, const ev_head *head, const channels_store_seen *event, ev_out *out);
+__attribute__((warn_unused_result)) bool notices_key_comes(const notices_state *state, const channels_store_seen *event);
+__attribute__((warn_unused_result)) bool notices_emit_notices_set(ev_out *out, const editorial_notices_set *event);
 void notices_on_notice_ended(const ev_view *view, const ev_head *head, const channels_notice_ended *event, ev_out *out);
 
 #endif

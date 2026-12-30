@@ -1,6 +1,6 @@
 # posts_book
 
-What `posts` keeps, and how it is read: the state with its 2,048 posts, their texts and notes, and the pictures of 64 events.
+What `posts` keeps, and how it is read: the state with its 2,048 posts, their texts and notes, and the pictures of 128 events.
 Pure: no handler, no emitted event, no clock. `posts` is the only package that writes this state.
 
 - `posts_book.h`: the state, its limits and the selectors that other packages may call. The selectors, the content hash and the
@@ -16,4 +16,5 @@ Pure: no handler, no emitted event, no clock. `posts` is the only package that w
 | `src/posts_book_evict.c` | which picture row makes room for a new one |
 | `src/posts_book_pictures.c` | the pictures of a post, also of a composed one |
 
-`tests/` checks limits, order and damaged states on a state filled by hand. `../posts/tests` fold real records and read the result here.
+`posts_find_slot` scans at most `POSTS_CAP` (2,048) entries and compares the first eight bytes of the post id before
+the whole id. `tests/` checks limits, order and damaged states on a state filled by hand. `../posts/tests` fold real records and read the result here.

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/bank/wallet/tests/wallet_bench.h"
 
 enum { AREA_BYTES = 65536, STEP_BYTES = 16384, JOURNAL_BYTES = 8388608, MICROSECONDS = 1000000 };
@@ -175,8 +176,8 @@ bool wallet_bench_only_rejected(uint8_t command, uint8_t reason) {
 void wallet_bench_account(uint8_t account[BANK_ID_BYTES], uint32_t number) {
     memset(account, 0, BANK_ID_BYTES);
     if (number == 0) return;
-    account[0] = (uint8_t)(number >> 8);
-    account[1] = (uint8_t)number;
+    account[0] = (number >> 8) & UINT8_MAX;
+    account[1] = number & UINT8_MAX;
     memcpy(account + 2, account_tail, sizeof account_tail);
 }
 
@@ -203,7 +204,7 @@ bank_wallet_beneficiary bench_beneficiary(unsigned number, unsigned previous, co
     wallet_bench_account(beneficiary.account, number);
     wallet_bench_account(beneficiary.prev_account, previous);
     memcpy(beneficiary.iban, iban, length < BANK_IBAN_MAX ? length : BANK_IBAN_MAX);
-    beneficiary.iban_len = (uint8_t)length;
+    beneficiary.iban_len = testfit_u8(length);
     beneficiary.currency = BENCH_EUR;
     return beneficiary;
 }
@@ -222,7 +223,7 @@ bank_wallet_name bench_name(unsigned number, uint8_t field, const char *text) {
     wallet_bench_account(name.account, number);
     name.field = field;
     memcpy(name.text, text, length < BANK_NAME_MAX ? length : BANK_NAME_MAX);
-    name.len = (uint8_t)length;
+    name.len = testfit_u8(length);
     return name;
 }
 
@@ -239,7 +240,7 @@ bank_wallet_txn bench_txn(unsigned number, int64_t created_utc, int64_t amount_c
     txn.subtype = 3;
     txn.type = 2;
     memcpy(txn.text, text, sizeof text - 1u);
-    txn.text_len = (uint8_t)(sizeof text - 1u);
+    txn.text_len = sizeof text - 1u;
     return txn;
 }
 

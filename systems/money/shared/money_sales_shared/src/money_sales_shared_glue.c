@@ -34,6 +34,13 @@ static void money_sales_shared_sales_thunk_rejected(void *state, const ev_head *
     money_sales_shared_sales_on_rejected(state, head, &event);
 }
 
+static void money_sales_shared_sales_thunk_visitors_set(void *state, const ev_head *head,
+                                                        const unsigned char *payload) {
+    money_sales_night_visitors event;
+    memcpy(&event, payload, sizeof event);
+    money_sales_shared_sales_on_visitors_set(state, head, &event);
+}
+
 static const ev_fold money_sales_shared_sales_folds[] = {
     {.kind = MONEY_SALES_RECEIPT_SET, .least = sizeof(money_sales_receipt), .entry = &money_sales_receipt_set_entry,
      .fold = money_sales_shared_sales_thunk_receipt_set},
@@ -45,6 +52,8 @@ static const ev_fold money_sales_shared_sales_folds[] = {
      .fold = money_sales_shared_sales_thunk_taken_up_to},
     {.kind = MONEY_SALES_REJECTED, .least = sizeof(money_sales_rejected), .entry = &money_sales_rejected_entry,
      .fold = money_sales_shared_sales_thunk_rejected},
+    {.kind = MONEY_SALES_NIGHT_VISITORS_SET, .least = sizeof(money_sales_night_visitors),
+     .entry = &money_sales_night_visitors_set_entry, .fold = money_sales_shared_sales_thunk_visitors_set},
 };
 
 static const ev_selector money_sales_shared_selectors[] = {

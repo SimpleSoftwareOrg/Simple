@@ -17,7 +17,7 @@ static void emit_bad_rule(ev_out *out, const uint8_t subject[EDITORIAL_ID_BYTES]
     memset(&rejected, 0, sizeof rejected);
     memcpy(rejected.subject, subject, EDITORIAL_ID_BYTES);
     rejected.reason = EDITORIAL_REJECTED_BAD_RULE;
-    (void)schedule_emit_rejected(out, &rejected);
+    schedule_emit_rejected(out, &rejected);
 }
 
 static void fill_schedule_req(schedule_req *request, const editorial_schedule_wanted *event) {
@@ -31,7 +31,7 @@ static void fill_schedule_req(schedule_req *request, const editorial_schedule_wa
 
 static void wake_after_schedule(ev_out *out, const schedule_state *state) {
     clockwake_need need = {.seconds = 1u, .data_time = false};
-    (void)clockwake_after_step(out, EDITORIAL_CLOCK_WAKE, need, state->wake_s);
+    clockwake_after_step(out, EDITORIAL_CLOCK_WAKE, need, state->wake_s);
 }
 
 void schedule_state_on_clock_tick(void *state, const ev_head *head, const clock_tick *event) {
@@ -56,10 +56,10 @@ void schedule_on_schedule_checked(const ev_view *view, const ev_head *head, cons
     }
     fill_schedule_req(&request, event);
     if (!schedule_request(state, &request, &result)) {
-        (void)schedule_emit_rejected(out, &result.rejected);
+        schedule_emit_rejected(out, &result.rejected);
         return;
     }
-    (void)schedule_emit_post_scheduled(out, &result.scheduled);
+    schedule_emit_post_scheduled(out, &result.scheduled);
     wake_after_schedule(out, state);
 }
 
@@ -70,7 +70,7 @@ static void emit_missed_item(ev_out *out, const schedule_missed_item *item) {
     missed.due_utc = item->due_utc;
     missed.revision = item->revision;
     missed.channel = item->channel;
-    (void)schedule_emit_post_missed(out, &missed);
+    schedule_emit_post_missed(out, &missed);
 }
 
 void schedule_on_pub_failed(const ev_view *view, const ev_head *head, const editorial_pub_failed *event, ev_out *out) {
@@ -92,12 +92,12 @@ static void maybe_wake_after_tick(ev_out *out, const schedule_tick_result *resul
     } else if (result->wake.after_s > 0) {
         need.seconds = result->wake.after_s;
     }
-    (void)clockwake_after_tick(out, EDITORIAL_CLOCK_WAKE, need, event);
+    clockwake_after_tick(out, EDITORIAL_CLOCK_WAKE, need, event);
 }
 
 static void emit_due(ev_out *out, const schedule_tick_result *room) {
     for (uint32_t index = 0; index < room->due_count && index < SCHEDULE_DUE_BATCH_MAX; index++) {
-        (void)schedule_emit_pub_due(out, &room->due[index]);
+        schedule_emit_pub_due(out, &room->due[index]);
     }
 }
 
@@ -111,7 +111,8 @@ void schedule_on_clock_tick(const ev_view *view, const ev_head *head, const cloc
     const schedule_state *state = schedule_read_schedule(view);
     schedule_tick_result *room = get_scratch(out);
     if (state == NULL || room == NULL) return;
-    const schedule_sources sources = {.state = state, .content = schedule_read_content(view), .posts = schedule_read_posts(view)};
+    const schedule_sources sources = {.state = state, .content = schedule_read_content(view), .posts = schedule_read_posts(view),
+                                      .rules = schedule_read_rules(view)};
     if (!schedule_tick_with(&sources, head, event, room)) return;
     const schedule_others others = {.publications = schedule_read_publications(view), .posts = sources.posts};
     if (others.publications != NULL && ev_time_known(head)) {

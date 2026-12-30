@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/fiscal/tests/fiscal_fuzz.h"
 
 enum { STORED_KINDS = 10, CALL_SPOILS = 96 };
@@ -25,7 +26,7 @@ static void stored_device(fuzz_draw *draw, fuzz_record *record) {
     books_fiscal_device_set device;
     memset(&device, 0, sizeof device);
     fuzz_device_fields(draw, &device);
-    device.device = (uint8_t)(fiscal_fuzz_pick(draw, 8) == 0 ? fiscal_fuzz_pick(draw, 256) : 1u + fiscal_fuzz_pick(draw, 4));
+    device.device = testfit_u8(fiscal_fuzz_pick(draw, 8) == 0 ? fiscal_fuzz_pick(draw, 256) : 1u + fiscal_fuzz_pick(draw, 4));
     put_record(record, BOOKS_FISCAL_DEVICE_SET, &device, sizeof device);
 }
 
@@ -57,7 +58,7 @@ void fiscal_fuzz_stored(const uint8_t *seed, fuzz_record *record) {
     } else if (choice == 8) {
         stored_month(&draw, record, fiscal_fuzz_pick(&draw, 3) == 0 ? BOOKS_MONTHEND_REOPENED : BOOKS_MONTHEND_CLOSED);
     } else {
-        rejected.reason = (uint8_t)(1u + fiscal_fuzz_pick(&draw, BOOKS_FISCAL_REJECT_MAX));
+        rejected.reason = testfit_u8(1u + fiscal_fuzz_pick(&draw, BOOKS_FISCAL_REJECT_MAX));
         put_record(record, BOOKS_FISCAL_REJECTED, &rejected, sizeof rejected);
     }
 }
@@ -102,7 +103,7 @@ static void device_request(fuzz_draw *draw, fuzz_record *record) {
     memcpy((unsigned char *)&request + sizeof request.call, &fields, sizeof fields);
     request.call = fuzz_call(draw);
     request.device = devices[fiscal_fuzz_pick(draw, sizeof devices / sizeof devices[0])];
-    request.given = (uint8_t)(fiscal_fuzz_pick(draw, 16) == 0 ? fiscal_fuzz_pick(draw, 256) : fiscal_fuzz_pick(draw, 16));
+    request.given = testfit_u8(fiscal_fuzz_pick(draw, 16) == 0 ? fiscal_fuzz_pick(draw, 256) : fiscal_fuzz_pick(draw, 16));
     if (request.device != 0) request_fixed(draw, &request);
     if (fiscal_fuzz_pick(draw, 32) == 0) request.reserved[fiscal_fuzz_pick(draw, sizeof request.reserved)] = 1;
     put_record(record, BOOKS_MONTHEND_SET_DEVICE, &request, sizeof request);
@@ -116,7 +117,7 @@ static void report_request(fuzz_draw *draw, fuzz_record *record) {
     fuzz_report_fields(draw, &fields);
     memcpy((unsigned char *)&request + sizeof request.call, &fields, sizeof fields);
     request.call = fuzz_call(draw);
-    request.figures_given = (uint16_t)fiscal_fuzz_pick(draw, 1024);
+    request.figures_given = testfit_u16(fiscal_fuzz_pick(draw, 1024));
     if (fiscal_fuzz_pick(draw, 32) == 0) request.reserved[fiscal_fuzz_pick(draw, sizeof request.reserved)] = 1;
     put_record(record, BOOKS_MONTHEND_SUBMIT_FISCAL_REPORT, &request, sizeof request);
 }

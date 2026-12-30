@@ -50,6 +50,11 @@ static const items_category_info *info_of(uint32_t group) {
     return &info;
 }
 
+static bool wished(uint32_t group, const char *name, int32_t order) {
+    items_category_wish wish = {.order = -1};
+    return items_category_wished(items_bench_menu(), group, &wish) && items_bench_is(wish.name, name) && wish.order == order;
+}
+
 static int32_t order_of(uint32_t group) {
     return info_of(group)->order;
 }
@@ -94,6 +99,25 @@ static void t_a_failed_update_is_not_overlaid_but_a_local_failed_add_is(ctest_t 
     CHECK(test, named(FIRST_LOCAL, "Ядки"));
     CHECK_EQ_I64(test, order_of(FIRST_LOCAL), 5);
     CHECK(test, info_of(FIRST_LOCAL)->order_known);
+}
+
+static void t_a_refused_change_still_says_what_was_asked(ctest_t *test) {
+    pos_category_change_set rename = {.change = 1, .rev = 1, .group = BENCH_HOT, .kind = POS_CHANGE_UPDATE, .mask = POS_CATEGORY_FIELD_NAME};
+    bench_copy(rename.name, sizeof rename.name, "Топли");
+    CHECK(test, listed() && !wished(BENCH_HOT, "", 0));
+    CHECK(test, category_change(&rename) && wished(BENCH_HOT, "Топли", 0));
+    CHECK(test, refused(1, "Locked") && named(BENCH_HOT, "Hot drinks"));
+    CHECK(test, wished(BENCH_HOT, "Топли", 0));
+    CHECK(test, add_ordered(2, FIRST_LOCAL, "Ядки", 5) && wished(FIRST_LOCAL, "Ядки", 5));
+}
+
+static void t_a_wish_needs_a_menu_a_group_and_a_place(ctest_t *test) {
+    items_category_wish wish;
+    CHECK(test, listed() && add_ordered(2, FIRST_LOCAL, "Ядки", 5));
+    CHECK(test, !items_category_wished(NULL, FIRST_LOCAL, &wish));
+    CHECK(test, !items_category_wished(items_bench_menu(), 0, &wish));
+    CHECK(test, !items_category_wished(items_bench_menu(), FIRST_LOCAL, NULL));
+    CHECK(test, !items_category_wished(items_bench_menu(), 912, &wish) && wish.name.len == 0);
 }
 
 static void t_order_and_stand_are_known_only_from_the_list(ctest_t *test) {
@@ -214,10 +238,124 @@ static void t_category_selectors_refuse_null_and_zero_inputs(ctest_t *test) {
     CHECK(test, !items_group_is_local(0x7FFFFFFFu));
 }
 
+static void check_till_group_refusals(ctest_t *test) {
+    core_str_t name;
+    CHECK(test, !items_till_group_name(items_bench_menu(), FIRST_LOCAL, &name));
+    CHECK_EQ_U64(test, name.len, 0);
+    CHECK(test, !items_till_group_name(NULL, BENCH_HOT, &name));
+    CHECK_EQ_U64(test, name.len, 0);
+    CHECK(test, !items_till_group_name(items_bench_menu(), 0, &name));
+    CHECK(test, !items_till_group_name(items_bench_menu(), BENCH_HOT, NULL));
+    CHECK(test, !items_till_group_name(items_bench_menu(), SNACKS, &name));
+    CHECK_EQ_U64(test, name.len, 0);
+}
+
+static void t_the_till_group_name_keeps_the_old_name_and_skips_local(ctest_t *test) {
+    pos_category_change_set rename = {.change = 1, .rev = 1, .group = BENCH_HOT, .kind = POS_CHANGE_UPDATE,
+                                      .mask = POS_CATEGORY_FIELD_NAME};
+    core_str_t name;
+    bench_copy(rename.name, sizeof rename.name, "Топли");
+    CHECK(test, listed());
+    CHECK(test, category_change(&rename));
+    CHECK(test, named(BENCH_HOT, "Топли"));
+    CHECK(test, items_till_group_name(items_bench_menu(), BENCH_HOT, &name));
+    CHECK(test, items_bench_is(name, "Hot drinks"));
+    CHECK(test, items_bench_category_add(2, 1, "Ядки"));
+    check_till_group_refusals(test);
+}
+
+static bool change_named(uint32_t change, uint32_t rev, uint32_t group, const char *name) {
+    uint8_t kind = items_group_is_local(group) ? POS_CHANGE_ADD : POS_CHANGE_UPDATE;
+    pos_category_change_set set = {.change = change, .rev = rev, .group = group, .kind = kind,
+                                   .mask = POS_CATEGORY_FIELD_NAME};
+    bench_copy(set.name, sizeof set.name, name);
+    return category_change(&set);
+}
+
+static bool bound_waiting(uint32_t change, uint32_t local_group, uint32_t pos_group) {
+    pos_category_applied fact = {.change = change, .rev = 1, .group = local_group, .pos_group = pos_group,
+                                 .outcome = POS_APPLIED_STILL_WAITING};
+    return items_bench_fold(POS_CATEGORY_APPLIED, &fact, sizeof fact);
+}
+
+static bool fold_group_named(uint32_t group, const char *name) {
+    pos_group set = {.group = group};
+    bench_copy(set.name, sizeof set.name, name);
+    return items_bench_fold(POS_GROUP_SET, &set, sizeof set);
+}
+
+static bool till_name_missing(uint32_t group) {
+    core_str_t name;
+    return !items_till_group_name(items_bench_menu(), group, &name) && name.len == 0;
+}
+
+static bool till_name_is(uint32_t group, const char *expected) {
+    core_str_t name;
+    return items_till_group_name(items_bench_menu(), group, &name) && items_bench_is(name, expected);
+}
+
+static bool setup_bound_group(uint32_t pos_group) {
+    return listed() && change_named(1, 1, FIRST_LOCAL, "Summer") && change_named(1, 2, FIRST_LOCAL, "Winter") &&
+           bound_waiting(1, FIRST_LOCAL, pos_group);
+}
+
+static bool fail_change(uint32_t change, uint32_t rev, const char *reason) {
+    pos_failure fail = {.change = change, .rev = rev};
+    bench_copy(fail.reason, sizeof fail.reason, reason);
+    return items_bench_fold(POS_CATEGORY_FAILED, &fail, sizeof fail);
+}
+
+static bool setup_twice_bound(uint32_t pos_group) {
+    return change_named(3, 1, FIRST_LOCAL, "Summer") && change_named(3, 2, FIRST_LOCAL, "Autumn") &&
+           change_named(3, 3, FIRST_LOCAL, "Winter") && bound_waiting(3, FIRST_LOCAL, pos_group);
+}
+
+static bool setup_empty_group(uint32_t group) {
+    return listed() && fold_group_named(group, "") && change_named(2, 1, group, "Named");
+}
+
+static void t_an_unread_bound_group_has_no_till_name_until_read(ctest_t *test) {
+    enum { BOUND = 42 };
+    CHECK(test, setup_bound_group(BOUND));
+    CHECK(test, till_name_missing(BOUND));
+    CHECK(test, named(BOUND, "Winter"));
+    CHECK(test, wished(BOUND, "Winter", 0));
+    CHECK(test, fail_change(1, 2, "Taken"));
+    CHECK(test, till_name_missing(BOUND));
+    CHECK(test, fold_group_named(BOUND, "Summer"));
+    CHECK(test, till_name_is(BOUND, "Summer"));
+}
+
+static void t_unread_empty_twice_renamed_and_read_groups_keep_their_names(ctest_t *test) {
+    enum { EMPTY_GROUP = 22, TWICE_BOUND = 43 };
+    CHECK(test, setup_empty_group(EMPTY_GROUP));
+    CHECK(test, till_name_is(EMPTY_GROUP, ""));
+    CHECK(test, setup_twice_bound(TWICE_BOUND));
+    CHECK(test, till_name_missing(TWICE_BOUND));
+    CHECK(test, wished(TWICE_BOUND, "Winter", 0));
+    CHECK(test, change_named(4, 1, BENCH_HOT, "Hot things"));
+    CHECK(test, till_name_is(BENCH_HOT, "Hot drinks"));
+}
+
+static void t_a_bound_group_that_was_read_without_a_name_has_an_empty_one(ctest_t *test) {
+    enum { BOUND = 42 };
+    CHECK(test, setup_bound_group(BOUND) && till_name_missing(BOUND));
+    CHECK(test, fold_group_named(BOUND, "") && list(BOUND, 4));
+    CHECK(test, till_name_is(BOUND, ""));
+    CHECK(test, wished(BOUND, "Winter", 0));
+}
+
 CTEST_SUITE("items_category_view",
     {"a_waiting_change_overlays_name_and_order", t_a_waiting_change_overlays_name_and_order},
+    {"the_till_group_name_keeps_the_old_name_and_skips_local", t_the_till_group_name_keeps_the_old_name_and_skips_local},
+    {"an_unread_bound_group_has_no_till_name_until_read", t_an_unread_bound_group_has_no_till_name_until_read},
+    {"unread_empty_twice_renamed_and_read_groups_keep_their_names",
+     t_unread_empty_twice_renamed_and_read_groups_keep_their_names},
+    {"a_bound_group_that_was_read_without_a_name_has_an_empty_one", t_a_bound_group_that_was_read_without_a_name_has_an_empty_one},
     {"a_failed_update_is_not_overlaid_but_a_local_failed_add_is",
      t_a_failed_update_is_not_overlaid_but_a_local_failed_add_is},
+    {"a_refused_change_still_says_what_was_asked", t_a_refused_change_still_says_what_was_asked},
+    {"a_wish_needs_a_menu_a_group_and_a_place", t_a_wish_needs_a_menu_a_group_and_a_place},
     {"order_and_stand_are_known_only_from_the_list", t_order_and_stand_are_known_only_from_the_list},
     {"counts_split_by_sale_and_skip_gone_items", t_counts_split_by_sale_and_skip_gone_items},
     {"a_local_category_has_no_defaults_and_counts_waiting_products",

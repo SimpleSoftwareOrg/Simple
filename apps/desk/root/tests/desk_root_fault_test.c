@@ -170,7 +170,7 @@ static void t_desk_fault_unmapped_key_refused_and_stops_run(ctest_t *test) {
     desk_app_mon_req req = {.kind = DESK_MON_KEY, .button_or_pressed = 1u,
                             .key_or_pad = GUEST_KEY_F12, .request_id = 77u};
     CHECK(test, desk_fault_setup(false));
-    CHECK(test, desk_kit_run_turns(&fault_kit, 4u, 250u));
+    CHECK(test, desk_kit_finish_start(&fault_kit));
     CHECK(test, desk_app_enqueue_mon(&fault_kit.app, &req));
     desk_app_step_drivers(&fault_kit.app, 0u, false);
     CHECK_EQ_U64(test, desk_app_get_counts(&fault_kit.app)->unmapped_keys, 1u);

@@ -31,7 +31,7 @@ static const char CALL_HEAD[] = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tool
 static const char CALL_END[] = "}}}";
 static const char ASK_START[] = "\"start\",\"issue\":576";
 static const char ASK_RUN[] = "\"run\"";
-static const char OUTSIDER_WORDS[] = "the issue was written by someone outside the repository";
+static const char OUTSIDER_WORDS[] = "the issue was written by someone outside the repository, or written or changed by someone not among its people";
 static const char PULL_WORDS[] = "the number belongs to a pull request, not to an issue";
 
 static const char MEMBER_ISSUE[] = "{\"author_association\":\"MEMBER\",\"pull_request\":false,"
@@ -69,7 +69,7 @@ static const simproc_program tools[TOOLS] = {
     {.path = "/usr/bin/docker", .word = "kill", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/docker", .word = "rm", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/docker", .word = "run", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
-    {.path = "/usr/bin/gh", .word = "repos/SimpleSoftwareOrg/jui/issues/", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
+    {.path = "/usr/bin/gh", .word = "number=", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/gh", .chunks = &list_chunk, .chunk_count = 1, .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/git", .word = "clone", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/git", .chunks = &commit_chunk, .chunk_count = 1, .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},

@@ -63,31 +63,41 @@ typedef struct rawfile_walk_state {
     uint32_t header_crc;
 } rawfile_walk_state;
 
-uint16_t rawfile_load16(const unsigned char *bytes);
-uint32_t rawfile_load32(const unsigned char *bytes);
-uint64_t rawfile_load64(const unsigned char *bytes);
-void rawfile_store16(unsigned char *bytes, uint16_t value);
-void rawfile_store32(unsigned char *bytes, uint32_t value);
-void rawfile_store64(unsigned char *bytes, uint64_t value);
-bool rawfile_aligned(const void *pointer);
-uint64_t rawfile_round8(uint64_t value);
-bool rawfile_all_zero(const unsigned char *bytes, uint64_t from, uint64_t until);
-rawfile_rc rawfile_rc_of(ports_kfs_err_t err);
+__attribute__((warn_unused_result)) bool rawfile_aligned(const void *pointer);
+__attribute__((warn_unused_result)) uint64_t rawfile_round8(uint64_t value);
+__attribute__((warn_unused_result)) bool rawfile_all_zero(const unsigned char *bytes, uint64_t from, uint64_t until);
+__attribute__((warn_unused_result)) rawfile_rc rawfile_rc_of(ports_kfs_err_t err);
 
-bool rawfile_decode(const unsigned char *bytes, uint32_t available, uint64_t offset, rawfile_record *record);
-rawfile_commit_fields rawfile_commit_of(const rawfile_record *record);
-bool rawfile_is_commit_frame(const unsigned char *bytes, uint32_t available, uint64_t value);
+__attribute__((warn_unused_result)) bool rawfile_decode(const unsigned char *bytes, uint32_t available, uint64_t offset, rawfile_record *record);
+__attribute__((warn_unused_result)) rawfile_commit_fields rawfile_commit_of(const rawfile_record *record);
+__attribute__((warn_unused_result)) bool rawfile_is_commit_frame(const unsigned char *bytes, uint32_t available, uint64_t value);
 void rawfile_put_commit(unsigned char *record, const rawfile_commit_fields *fields);
 
 void rawfile_header_build(unsigned char *header, uint32_t group_max, const unsigned char *value);
-bool rawfile_header_check(const unsigned char *header, uint32_t *group_max, uint64_t *value);
+__attribute__((warn_unused_result)) bool rawfile_header_check(const unsigned char *header, uint32_t *group_max, uint64_t *value);
 
-rawfile_rc rawfile_create(const rawfile_open_args *args, uint64_t *size);
-rawfile_rc rawfile_walk(rawfile_walk_state *walk);
-rawfile_rc rawfile_cut(const rawfile_walk_state *walk, const unsigned char *tail, uint64_t length);
+__attribute__((warn_unused_result)) rawfile_rc rawfile_create(const rawfile_open_args *args, uint64_t *size);
+__attribute__((warn_unused_result)) bool rawfile_name_fits(core_str_t name);
+__attribute__((warn_unused_result)) rawfile_rc rawfile_read_header(rawfile_walk_state *walk, uint32_t *group_max, uint64_t *value);
+__attribute__((warn_unused_result)) bool rawfile_place_given(const rawfile_place *place);
+__attribute__((warn_unused_result)) rawfile_rc rawfile_open_checks(const rawfile_open_args *args);
+__attribute__((warn_unused_result)) rawfile_rc rawfile_start(rawfile_walk_state *walk);
+__attribute__((warn_unused_result)) rawfile_rc rawfile_begin(rawfile_walk_state *walk);
+__attribute__((warn_unused_result)) rawfile_rc rawfile_commit_failed(rawfile *file, ports_kfs_err_t cause);
 
-bool rawfile_mark_name(core_str_t name, char *mark, core_str_t *out);
-rawfile_rc rawfile_mark_probe(const rawfile_open_args *args, rawfile_opened *opened);
+__attribute__((warn_unused_result)) rawfile_rc rawfile_walk_step(rawfile_walk_state *walk, bool *more);
+__attribute__((warn_unused_result)) rawfile_rc rawfile_walk(rawfile_walk_state *walk);
+__attribute__((warn_unused_result)) const unsigned char *rawfile_walk_bytes(const rawfile_walk_state *walk);
+__attribute__((warn_unused_result)) rawfile_rc rawfile_walk_find(rawfile_walk_state *walk, uint32_t *group_bytes, bool *found);
+__attribute__((warn_unused_result)) rawfile_rc rawfile_walk_number(rawfile_walk_state *walk, uint64_t *number);
+
+__attribute__((warn_unused_result)) rawfile_rc rawfile_cut(const rawfile_walk_state *walk, const unsigned char *tail, uint64_t length);
+__attribute__((warn_unused_result)) bool rawfile_side_has_room(const rawfile_walk_state *walk, uint64_t length, uint64_t *size);
+__attribute__((warn_unused_result)) bool rawfile_side_save(const rawfile_walk_state *walk, const unsigned char *tail, uint64_t length);
+__attribute__((warn_unused_result)) rawfile_rc rawfile_cut_back(const rawfile_walk_state *walk);
+
+__attribute__((warn_unused_result)) bool rawfile_mark_name(core_str_t name, char *mark, core_str_t *out);
+__attribute__((warn_unused_result)) rawfile_rc rawfile_mark_probe(const rawfile_open_args *args, rawfile_opened *opened);
 void rawfile_mark_write(ports_kfs_t files, core_str_t name, uint64_t synced_end);
 
 #endif

@@ -1,9 +1,12 @@
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/fmt/jw/jw.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/view/rows/rows.h"
 #include "systems/posting/assist/manual_ask/src/manual_ask_internal.h"
+
+enum { ANSWER_LINE = 1, ANSWER_TEXT = 2 };
 
 typedef struct manual_ask_answer {
     core_str_t line;
@@ -12,12 +15,12 @@ typedef struct manual_ask_answer {
 
 static void manual_ask_fill_text_line(rows *builder, const void *subject) {
     const manual_ask_answer *answer = subject;
-    rows_begin(builder, 1u);
-    rows_text(builder, 1u, answer->line);
+    rows_begin(builder, ANSWER_LINE);
+    rows_text(builder, ANSWER_LINE, answer->line);
     if (answer->post.len == 0u) return;
-    rows_begin(builder, 2u);
+    rows_begin(builder, ANSWER_TEXT);
     rows_literal(builder, "\ntext:\n");
-    rows_text(builder, 2u, answer->post);
+    rows_text(builder, ANSWER_TEXT, answer->post);
 }
 
 static void manual_ask_send_rows(ev_out *out, uint64_t conn, const manual_ask_answer *answer, uint8_t is_error) {
@@ -40,7 +43,7 @@ static void manual_ask_emit_audit(const manual_ask_run *run, const manual_ask_au
     entry.caller = run->call->ticket.caller;
     entry.outcome = audit->outcome;
     entry.reason = audit->reason;
-    (void)manual_ask_emit_audited(run->out, &entry);
+    manual_ask_emit_audited(run->out, &entry);
 }
 
 void manual_ask_reply_text(const manual_ask_run *run, core_str_t text, uint8_t is_error,
@@ -73,7 +76,7 @@ void manual_ask_reply_broken(const call_request *call, ev_out *out, uint8_t acti
     entry.caller = call->ticket.caller;
     entry.outcome = ASSIST_AUDIT_REFUSED;
     entry.reason = MANUAL_ASK_REASON_UNAVAILABLE;
-    (void)manual_ask_emit_audited(out, &entry);
+    manual_ask_emit_audited(out, &entry);
     const manual_ask_answer answer = {.line = core_str_from_cstr("unavailable")};
     manual_ask_send_rows(out, call->ticket.conn, &answer, 1u);
 }
@@ -105,10 +108,10 @@ static void manual_ask_put_kv(json_writer_t *writer, const char *key, core_str_t
 }
 
 static void manual_ask_put_hex(json_writer_t *writer, const char *key, const uint8_t *bytes, size_t len) {
-    char hex[64];
-    if (len > 32u) return;
-    manual_ask_format_hex(bytes, len, hex);
-    manual_ask_put_kv(writer, key, (core_str_t){hex, len * 2u});
+    char hex[ASSIST_HASH_BYTES * CORE_HEX_SIGNS_OF_BYTE];
+    if (len > ASSIST_HASH_BYTES) return;
+    core_hex_write(hex, bytes, len);
+    manual_ask_put_kv(writer, key, (core_str_t){hex, len * CORE_HEX_SIGNS_OF_BYTE});
 }
 
 static void manual_ask_write_list_item(json_writer_t *writer, const manual_pack_summary *item) {

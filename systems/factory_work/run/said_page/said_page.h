@@ -25,6 +25,6 @@ typedef struct said_page_from {
     uint8_t claims;
 } said_page_from;
 
-page_got said_page_write(core_buf_t *into, const said_page_from *from, const page_ask *ask);
+__attribute__((warn_unused_result)) page_got said_page_write(core_buf_t *into, const said_page_from *from, const page_ask *ask);
 
 #endif

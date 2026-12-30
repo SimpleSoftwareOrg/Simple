@@ -16,12 +16,12 @@ static char third_text[FILE_ROOM];
 
 static bool read_file(core_buf_t *file) {
     core_buf_t why;
-    core_buf_init(&why, why_room, sizeof why_room);
+    (void)core_buf_init(&why, why_room, sizeof why_room);
     return case_read(&parsed, core_buf_str(file), &why) == CASE_OK;
 }
 
 static loggen_rc next_file(core_buf_t *file) {
-    core_buf_init(file, file_room, sizeof file_room);
+    (void)core_buf_init(file, file_room, sizeof file_room);
     return loggen_next_file(&generator, file);
 }
 

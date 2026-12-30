@@ -113,7 +113,7 @@ previous outputs stay.
 
 | Constant | Limit | One past |
 |---|---|---|
-| `EVTEST_MAX_KINDS` 512 | one kind row per entry of `rt` (2), the subsystem catalog and the foreign catalog: a subsystem catalog of 510 entries opens | `EVTEST_MEMORY` |
+| `EVTEST_MAX_KINDS` 512 | one kind row per entry of `rt` (3), the subsystem catalog and the foreign catalog: a subsystem catalog of 509 entries opens | `EVTEST_MEMORY` |
 | `EVTEST_MAX_REFS` 1024 | one reference per handler row and fold row per kind it resolves to, plus routes (none): two instances with 64 handlers and 448 fold rows each open | `EVTEST_MEMORY` |
 | `EVTEST_MAX_INSTANCES` 28 | 20 subsystem instances and 8 system-scope instances open | 21 or 9 is a wiring finding (`EVWIRE_TOO_MANY`), not `EVTEST_MEMORY`: the declaration caps of `evdecl.h` are checked first and equal this sum |
 

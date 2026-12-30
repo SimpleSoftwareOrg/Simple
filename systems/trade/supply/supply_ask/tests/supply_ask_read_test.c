@@ -104,10 +104,21 @@ static void t_a_tool_of_another_version_is_refused_at_once(ctest_t *test) {
     }
 }
 
+static void t_a_worker_is_refused(ctest_t *test) {
+    call_request call = supply_bench_call(SUPPLY_TOOL_PRICES, 2);
+    CHECK(test, supply_bench_reset());
+    for (uint8_t caller = 4; caller <= 5; caller++) {
+        call.ticket.caller = caller;
+        CHECK_EQ_I64(test, supply_bench_send(&call, "{}", 2), EVTEST_OK);
+        CHECK_EQ_U64(test, supply_bench_outputs(), 0);
+    }
+}
+
 CTEST_SUITE("supply_ask_read", {"the_module_is_pinned", t_the_module_is_pinned},
             {"suppliers_are_listed", t_suppliers_are_listed},
             {"articles_show_the_pack_the_stock_and_the_latest_price", t_articles_show_the_pack_the_stock_and_the_latest_price},
             {"a_long_article_list_is_cut_with_the_next_offset", t_a_long_article_list_is_cut_with_the_next_offset},
             {"prices_show_the_history_or_the_latest", t_prices_show_the_history_or_the_latest},
             {"the_report_tools_are_left_to_supply_report", t_the_report_tools_are_left_to_supply_report},
-            {"a_tool_of_another_version_is_refused_at_once", t_a_tool_of_another_version_is_refused_at_once})
+            {"a_tool_of_another_version_is_refused_at_once", t_a_tool_of_another_version_is_refused_at_once},
+            {"a_worker_is_refused", t_a_worker_is_refused})

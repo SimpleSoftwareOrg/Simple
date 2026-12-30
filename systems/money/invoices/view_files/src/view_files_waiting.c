@@ -34,7 +34,9 @@ static uint32_t view_files_put_page(rows *builder, const view_files_subject *sub
     uint32_t shown = 0;
     for (uint32_t invoice = 1; invoice <= count; invoice++) {
         rows mark = *builder;
-        if (!view_files_waits(subject, invoice) || index++ < subject->answered->offset) continue;
+        if (!view_files_waits(subject, invoice)) continue;
+        index++;
+        if (index <= subject->answered->offset) continue;
         invoices_lines_put_invoice_line(builder, &subject->world, invoice);
         if ((int64_t)rows_shown(builder) > limit) {
             rows_restore(builder, &mark);

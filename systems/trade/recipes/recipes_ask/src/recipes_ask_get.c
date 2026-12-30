@@ -57,5 +57,7 @@ void recipes_ask_get(const recipes_ask_run *run) {
     if (item == NULL && shown.recipe == NULL) recipes_ask_fail_id(run->reader, "product: there is no product ", shown.product, "");
     if (recipes_ask_refused(run)) return;
     shown.stock_item = item != NULL && recipes_book_is_stock(run->book, item);
-    recipes_ask_reply(run, recipes_ask_fill_shown, &shown, 0);
+    rows_reply reply = {.fill = recipes_ask_fill_shown, .subject = &shown, .fill_data = recipes_ask_fill_get_data,
+                        .table = &recipes_ask_product_table};
+    recipes_ask_answer(run, &reply);
 }

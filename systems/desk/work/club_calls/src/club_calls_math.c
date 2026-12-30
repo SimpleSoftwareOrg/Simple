@@ -3,6 +3,8 @@
 #include "lib/fmt/url/url.h"
 #include "systems/desk/work/club_calls/src/club_calls_internal.h"
 
+enum { BACKOFF_STEPS_MAX = 10 };
+
 uint32_t club_calls_sat_sub_u32(uint32_t left, uint64_t right) {
     uint64_t diff;
     uint32_t result = 0u;
@@ -16,14 +18,6 @@ uint32_t club_calls_inc_u32(uint32_t value) {
     return value == UINT32_MAX ? UINT32_MAX : value + 1u;
 }
 
-void club_calls_hex_encode(const uint8_t *src, size_t count, char *dst) {
-    static const char hex_chars[] = "0123456789abcdef";
-    for (size_t index = 0; index < count; index++) {
-        dst[index * 2u] = hex_chars[(src[index] >> 4u) & 0x0Fu];
-        dst[index * 2u + 1u] = hex_chars[src[index] & 0x0Fu];
-    }
-}
-
 bool club_calls_path_valid(core_str_t path) {
     if (path.ptr == NULL || path.len == 0u || path.len > WORK_CLUB_PATH_MAX || path.ptr[0] != '/') return false;
     for (size_t index = 0; index < path.len; index++) {
@@ -33,8 +27,8 @@ bool club_calls_path_valid(core_str_t path) {
 }
 
 static bool club_calls_name_byte_ok(unsigned char byte) {
-    if ((byte >= 65u && byte <= 90u) || (byte >= 97u && byte <= 122u)) return true;
-    return (byte >= 48u && byte <= 57u) || byte == 95u || byte == 45u || byte == 46u;
+    if ((byte >= 'A' && byte <= 'Z') || (byte >= 'a' && byte <= 'z')) return true;
+    return (byte >= '0' && byte <= '9') || byte == '_' || byte == '-' || byte == '.';
 }
 
 bool club_calls_secret_name_valid(core_str_t name) {
@@ -119,7 +113,7 @@ uint32_t club_calls_effective_budget_ms(const club_calls_config *config) {
 uint32_t club_calls_backoff_delay(const club_calls_config *config, uint32_t attempts) {
     uint32_t delay = club_calls_effective_base_s(config);
     uint32_t limit = club_calls_effective_max_s(config);
-    uint32_t shift = attempts > 10u ? 10u : attempts;
+    uint32_t shift = attempts > BACKOFF_STEPS_MAX ? BACKOFF_STEPS_MAX : attempts;
     for (uint32_t step = 0u; step < shift; step++) {
         if (delay >= limit / 2u) return limit;
         delay *= 2u;

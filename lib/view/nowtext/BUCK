@@ -1,0 +1,40 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "nowtext",
+    srcs = [
+        "src/nowtext.c",
+        "src/nowtext_rows.c",
+        "src/nowtext_words.c",
+    ],
+    headers = [
+        "nowtext.h",
+        "src/nowtext_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jutf8:jutf8",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "nowtext_kit",
+    srcs = ["tests/nowtext_kit.c"],
+    headers = ["tests/nowtext_kit.h"],
+    exported_deps = [
+        ":nowtext",
+        "//lib/fmt/jutf8:jutf8",
+    ],
+)
+
+c_test(name = "nowtext_section_test", srcs = ["tests/nowtext_section_test.c"], deps = [":nowtext_kit"])
+
+c_test(name = "nowtext_folder_test", srcs = ["tests/nowtext_folder_test.c"], deps = [":nowtext_kit"])
+
+c_test(name = "nowtext_title_test", srcs = ["tests/nowtext_title_test.c"], deps = [":nowtext_kit"])
+
+c_test(name = "nowtext_room_test", srcs = ["tests/nowtext_room_test.c"], deps = [":nowtext_kit"])
+
+c_fuzz(name = "nowtext_fuzz", srcs = ["tests/nowtext_fuzz.c"], deps = [":nowtext_kit"])

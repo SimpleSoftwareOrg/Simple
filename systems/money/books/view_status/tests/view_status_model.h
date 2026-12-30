@@ -42,7 +42,7 @@ typedef struct model_frame {
     bool figured;
 } model_frame;
 
-model_reply model_answered(const model_state *state, const model_call *call);
+__attribute__((warn_unused_result)) model_reply model_answered(const model_state *state, const model_call *call);
 
 void model_text(model_buffer *buffer, const char *text);
 void model_bytes(model_buffer *buffer, const void *bytes, size_t length);

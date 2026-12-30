@@ -15,8 +15,8 @@ typedef struct root_hooks_app_book {
     uint64_t reserved;
 } root_hooks_app_book;
 
-const ev_application *root_hooks_app_with_front(void);
+__attribute__((warn_unused_result)) const ev_application *root_hooks_app_with_front(void);
 void root_hooks_app_reset(void);
-const root_hooks_app_book *root_hooks_app_book_state(void);
+__attribute__((warn_unused_result)) const root_hooks_app_book *root_hooks_app_book_state(void);
 
 #endif

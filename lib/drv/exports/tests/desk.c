@@ -72,8 +72,8 @@ static bool lock_held(void *context) {
 
 static const ports_lock_ops_t lock_ops = {.acquire = lock_acquire, .release = lock_release, .held = lock_held};
 
-static bool outlet_deliver(void *context, const evhost_delivery *delivery) {
-    (void)context;
+static bool outlet_deliver(const evhost_outlet *outlet, const evhost_delivery *delivery) {
+    (void)outlet;
     return !desk_stopped && exports_take(&desk_driver, delivery);
 }
 

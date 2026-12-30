@@ -5,6 +5,8 @@
 #include "lib/drv/root/src/root_internal.h"
 #include "lib/drv/rootkeys/rootkeys.h"
 #include "lib/drv/rootpages/rootpages.h"
+#include "lib/drv/rootstore/rootstore.h"
+#include "lib/drv/roottimes/roottimes.h"
 #include "lib/mod/hooks/catalog/hooks_catalog.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 
@@ -110,17 +112,21 @@ static int32_t wire_bindings(root_job *job, const ev_application *application) {
     return ROOT_GOING;
 }
 
-static void take_drivers(root_job *job) {
+static int32_t take_drivers(root_job *job) {
     root_crew crew = root_crew_of(job);
     uint8_t count = 0;
     const root_driver_spec *drivers;
+    int32_t code;
     job->memory->drivers = job->config->drivers;
     job->memory->driver_count = job->config->driver_count;
     job->memory->hooks.planned = hooks_requested(job->config);
     drivers = root_active_drivers(job->memory, &count);
     root_keys_seat(&crew, drivers, count);
     drivers = root_active_drivers(job->memory, &count);
+    code = root_store_seat(&crew, drivers, count);
+    drivers = root_active_drivers(job->memory, &count);
     root_pages_seat(&crew, drivers, count);
+    return code;
 }
 
 int32_t root_wire(root_job *job) {
@@ -131,7 +137,8 @@ int32_t root_wire(root_job *job) {
     uint16_t kind = 0;
     int32_t code;
     if (!root_drivers_sound(job->config->drivers, job->config->driver_count)) return config_invalid(&crew);
-    take_drivers(job);
+    code = take_drivers(job);
+    if (code != ROOT_GOING) return code;
     if (!root_wire_front(&job->memory->wiring, front, job->config->front)) {
         return root_fail_on(&crew, "the front system lacks an http input: ", core_str_from_cstr(front->name));
     }
@@ -196,5 +203,6 @@ int32_t root_start(root_job *job) {
     int code = root_wire(job);
     if (code == ROOT_GOING) code = root_places_open(&crew);
     if (code != ROOT_GOING) return code;
+    root_times_start(&crew, job->config->request_times);
     return start_drivers(job);
 }

@@ -127,23 +127,23 @@ extern const unsigned char chain_named_hash[EV_BLOB_HASH_BYTES];
 extern const unsigned char chain_other_hash[EV_BLOB_HASH_BYTES];
 extern chain_book_state chain_books[CHAIN_COPIES];
 
-const ev_subsystem *chain_subsystem(uint32_t parts, uint32_t copy);
-evtest_config chain_config(const char *module, uint32_t parts);
-evtest_kit_config chain_extra(void);
-bool chain_open(evtest_kit *kit, const char *module, uint32_t parts);
-uint32_t chain_sum(const unsigned char *window, uint32_t bytes);
-const unsigned char *chain_blob(void *context, const unsigned char *hash, uint32_t *bytes);
-evtest_event chain_event(uint16_t kind, const void *payload, uint32_t len);
-evtest_rc chain_step_go(evtest_kit *kit, uint16_t act, uint16_t arg);
-evtest_rc chain_deliver_go(evtest_kit *kit, uint16_t act, uint16_t arg);
-evtest_rc chain_fold_hop(evtest_kit *kit, uint16_t kind, uint32_t from, uint32_t depth);
-const chain_log *chain_log_of(const evtest *bench);
-const chain_tally *chain_tally_of(const evtest *bench);
+__attribute__((warn_unused_result)) const ev_subsystem *chain_subsystem(uint32_t parts, uint32_t copy);
+__attribute__((warn_unused_result)) evtest_config chain_config(const char *module, uint32_t parts);
+__attribute__((warn_unused_result)) evtest_kit_config chain_extra(void);
+__attribute__((warn_unused_result)) bool chain_open(evtest_kit *kit, const char *module, uint32_t parts);
+__attribute__((warn_unused_result)) uint32_t chain_sum(const unsigned char *window, uint32_t bytes);
+__attribute__((warn_unused_result)) const unsigned char *chain_blob(void *context, const unsigned char *hash, uint32_t *bytes);
+__attribute__((warn_unused_result)) evtest_event chain_event(uint16_t kind, const void *payload, uint32_t len);
+__attribute__((warn_unused_result)) evtest_rc chain_step_go(evtest_kit *kit, uint16_t act, uint16_t arg);
+__attribute__((warn_unused_result)) evtest_rc chain_deliver_go(evtest_kit *kit, uint16_t act, uint16_t arg);
+__attribute__((warn_unused_result)) evtest_rc chain_fold_hop(evtest_kit *kit, uint16_t kind, uint32_t from, uint32_t depth);
+__attribute__((warn_unused_result)) const chain_log *chain_log_of(const evtest *bench);
+__attribute__((warn_unused_result)) const chain_tally *chain_tally_of(const evtest *bench);
 
-bool chain_twin_open(uint32_t parts);
-const evplan *chain_twin_plan(void);
-bool chain_twin_fold_journal(const unsigned char *journal, uint32_t used);
-bool chain_twin_same(const evtest *bench);
-evstep_rc chain_twin_step(const evtest_event *event, uint64_t seq, evstep_result *result);
+__attribute__((warn_unused_result)) bool chain_twin_open(uint32_t parts);
+__attribute__((warn_unused_result)) const evplan *chain_twin_plan(void);
+__attribute__((warn_unused_result)) bool chain_twin_fold_journal(const unsigned char *journal, uint32_t used);
+__attribute__((warn_unused_result)) bool chain_twin_same(const evtest *bench);
+__attribute__((warn_unused_result)) evstep_rc chain_twin_step(const evtest_event *event, uint64_t seq, evstep_result *result);
 
 #endif

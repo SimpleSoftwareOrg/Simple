@@ -22,11 +22,11 @@ typedef struct netkit {
     uint32_t broken;
 } netkit;
 
-bool netkit_open(netkit *kit, uint64_t seed);
-bool netkit_link(netkit *kit, netsim_path path, const netsim_link *link, uint64_t now_ms);
-bool netkit_send(netkit *kit, netsim_path path, uint32_t number, uint64_t now_ms);
+__attribute__((warn_unused_result)) bool netkit_open(netkit *kit, uint64_t seed);
+__attribute__((warn_unused_result)) bool netkit_link(netkit *kit, netsim_path path, const netsim_link *link, uint64_t now_ms);
+__attribute__((warn_unused_result)) bool netkit_send(netkit *kit, netsim_path path, uint32_t number, uint64_t now_ms);
 void netkit_run_to(netkit *kit, uint64_t end_ms);
-uint32_t netkit_seen_on(const netkit *kit, netsim_path path);
-bool netkit_balanced(const netkit *kit);
+__attribute__((warn_unused_result)) uint32_t netkit_seen_on(const netkit *kit, netsim_path path);
+__attribute__((warn_unused_result)) bool netkit_balanced(const netkit *kit);
 
 #endif

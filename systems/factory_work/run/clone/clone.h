@@ -32,12 +32,12 @@ typedef enum clone_step {
 extern const char *const clone_programs[CLONE_STEPS];
 extern const char clone_head[];
 
-bool clone_hex_ok(const char *hex, size_t len);
-bool clone_size_of(const unsigned char *bytes, size_t len, uint64_t *size);
-bool clone_run_id_ok(uint64_t run_id);
-uint64_t clone_step_id(uint64_t run_id, uint8_t step);
-bool clone_is_step(uint64_t run_id);
-uint8_t clone_step_of(uint64_t run_id);
-uint64_t clone_target_of(uint64_t run_id);
+__attribute__((warn_unused_result)) bool clone_hex_ok(const char *hex, size_t len);
+__attribute__((warn_unused_result)) bool clone_size_of(const unsigned char *bytes, size_t len, uint64_t *size);
+__attribute__((warn_unused_result)) bool clone_run_id_ok(uint64_t run_id);
+__attribute__((warn_unused_result)) uint64_t clone_step_id(uint64_t run_id, uint8_t step);
+__attribute__((warn_unused_result)) bool clone_is_step(uint64_t run_id);
+__attribute__((warn_unused_result)) uint8_t clone_step_of(uint64_t run_id);
+__attribute__((warn_unused_result)) uint64_t clone_target_of(uint64_t run_id);
 
 #endif

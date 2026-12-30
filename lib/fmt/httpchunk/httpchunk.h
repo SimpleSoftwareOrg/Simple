@@ -11,6 +11,6 @@
 #include "lib/fmt/httpdef/httpdef.h"
 
 /* Handles a completed chunk-size line of `n` bytes in p->line; sets remaining and the next state. */
-http_status_t http_chunk_size_line(http_parser_t *p, size_t n);
+__attribute__((warn_unused_result)) http_status_t http_chunk_size_line(http_parser_t *p, size_t n);
 
 #endif

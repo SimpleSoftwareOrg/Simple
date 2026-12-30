@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/demo_tally/counts/counts_ask/src/counts_ask_glue.h"
 
 typedef void (*counts_ask_tool_fn)(const call_request *call, args_reader *reader, ev_out *out);
@@ -15,8 +16,10 @@ void counts_ask_broken(const call_request *call, ev_out *out) {
 
 void counts_ask_refuse(const call_request *call, const args_reader *reader, ev_out *out) {
     core_str_t text = core_buf_str(reader->text);
-    counts_answered answered = {.call = *call, .outcome = COUNTS_OUTCOME_BAD_ARGUMENTS, .text_bytes = (uint16_t)text.len};
-    unsigned char *tail = counts_ask_emit_counts_answered(out, &answered, (uint32_t)text.len);
+    counts_answered answered = {.call = *call, .outcome = COUNTS_OUTCOME_BAD_ARGUMENTS};
+    unsigned char *tail = NULL;
+    if (!core_narrow_u16(text.len, &answered.text_bytes)) return;
+    tail = counts_ask_emit_counts_answered(out, &answered, answered.text_bytes);
     if (tail == NULL) return;
     if (text.len > 0u) memcpy(tail, text.ptr, text.len);
     ev_commit(out);
@@ -43,8 +46,8 @@ static bool counts_ask_open(counts_ask_work *work, const call_request *call, con
     uint32_t tail_bytes = 0;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     if (call->ticket.tool >= COUNTS_TOOL_COUNT || tail_bytes != call->args_bytes) return false;
-    (void)core_arena_init(&work->arena, scratch->arena, sizeof scratch->arena);
-    (void)core_buf_init(&work->text, scratch->text, sizeof scratch->text);
+    CORE_ARENA_START(&work->arena, scratch->arena);
+    CORE_BUF_START(&work->text, scratch->text);
     return args_open(&work->reader, &work->arena, (core_str_t){.ptr = (const char *)tail, .len = tail_bytes}, &work->text);
 }
 

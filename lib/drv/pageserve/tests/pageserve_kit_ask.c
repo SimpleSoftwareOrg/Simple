@@ -14,7 +14,7 @@ static core_buf_t lines;
 
 void pageserve_kit_lines_reset(void) {
     memset(said, 0, sizeof said);
-    (void)core_buf_init(&lines, said, sizeof said);
+    CORE_BUF_START(&lines, said);
 }
 
 void pageserve_kit_say(void *context, bool error, core_str_t line) {

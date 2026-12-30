@@ -4,6 +4,8 @@
 
 #include "systems/factory_work/run/run_agent/run_agent.h"
 
+enum { RUN_AGENT_EXIT_NO_ANSWER = 76 };
+
 static uint32_t run_agent_find(const run_agent_table *table, uint64_t run_id, bool reading) {
     if (table == NULL) return RUN_AGENT_SLOTS;
     for (uint32_t index = 0; index < RUN_AGENT_SLOTS; index++) {
@@ -101,6 +103,11 @@ static uint8_t run_agent_end_cause(const run_agent_end *end) {
     return RUN_AGENT_CAUSE_NONE;
 }
 
+static bool run_agent_unanswered(const run_agent_end *end, uint8_t error) {
+    if (end->term_kind != PROC_TERM_EXITED || end->exit_code != RUN_AGENT_EXIT_NO_ANSWER) return false;
+    return error == AGENT_ERROR_NONE || error == AGENT_ERROR_AUTH;
+}
+
 static uint8_t run_agent_error_cause(uint8_t error) {
     if (error == AGENT_ERROR_AUTH) return RUN_AGENT_CAUSE_AUTH;
     if (error == AGENT_ERROR_QUOTA) return RUN_AGENT_CAUSE_QUOTA;
@@ -111,6 +118,7 @@ static uint8_t run_agent_error_cause(uint8_t error) {
 uint8_t run_agent_cause(const run_agent_end *end, const run_agent_tally *tally) {
     uint8_t cause = run_agent_end_cause(end);
     if (cause != RUN_AGENT_CAUSE_NONE) return cause;
+    if (run_agent_unanswered(end, tally->first_error)) return RUN_AGENT_CAUSE_NO_ANSWER;
     if (tally->first_error != AGENT_ERROR_NONE) return run_agent_error_cause(tally->first_error);
     if (end->term_kind != PROC_TERM_EXITED) return RUN_AGENT_CAUSE_SIGNAL;
     if (end->exit_code != 0) return RUN_AGENT_CAUSE_EXIT;

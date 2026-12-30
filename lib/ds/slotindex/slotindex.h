@@ -16,10 +16,10 @@ typedef struct slotindex {
 
 _Static_assert(sizeof(slotindex) == SLOTINDEX_BYTES, "an index is 524,288 bytes");
 
-uint32_t slotindex_of_number(uint32_t number);
-uint32_t slotindex_of_bytes(const unsigned char *bytes, uint32_t count);
-uint32_t slotindex_first(const slotindex *index, uint32_t bucket);
-uint32_t slotindex_next(const slotindex *index, uint32_t slot);
+__attribute__((warn_unused_result)) uint32_t slotindex_of_number(uint32_t number);
+__attribute__((warn_unused_result)) uint32_t slotindex_of_bytes(const unsigned char *bytes, uint32_t count);
+__attribute__((warn_unused_result)) uint32_t slotindex_first(const slotindex *index, uint32_t bucket);
+__attribute__((warn_unused_result)) uint32_t slotindex_next(const slotindex *index, uint32_t slot);
 void slotindex_add(slotindex *index, uint32_t bucket, uint32_t slot);
 void slotindex_drop(slotindex *index, uint32_t bucket, uint32_t slot);
 

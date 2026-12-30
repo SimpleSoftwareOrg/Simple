@@ -7,7 +7,7 @@ static void payee_take(wallet_payee *payee, const bank_wallet_beneficiary *benef
     memcpy(payee->iban, beneficiary->iban, sizeof payee->iban);
     payee->iban_len = beneficiary->iban_len;
     payee->currency = beneficiary->currency;
-    payee->flags = (uint8_t)((payee->flags & WALLET_CUT_FLAGS) | (beneficiary->flags & WALLET_FACT_FLAGS));
+    payee->flags = (payee->flags & WALLET_CUT_FLAGS) | (beneficiary->flags & WALLET_FACT_FLAGS);
 }
 
 static bool payee_insert(wallet_book *book, uint32_t place) {
@@ -40,8 +40,8 @@ static void text_take(char *text, uint8_t *length, const bank_wallet_name *name)
 }
 
 static void cut_take(wallet_payee *payee, uint8_t cut_flag, const bank_wallet_name *name) {
-    if ((name->flags & BANK_NAME_CUT) != 0) payee->flags = (uint8_t)(payee->flags | cut_flag);
-    else payee->flags = (uint8_t)(payee->flags & (uint8_t)~cut_flag);
+    if ((name->flags & BANK_NAME_CUT) != 0) payee->flags = payee->flags | cut_flag;
+    else payee->flags = payee->flags & ~cut_flag & UINT8_MAX;
 }
 
 void wallet_book_on_beneficiary_named(wallet_book *book, const ev_head *head, const bank_wallet_name *event) {

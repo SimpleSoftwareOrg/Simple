@@ -9,7 +9,13 @@ typedef struct form_setup_kind {
 } form_setup_kind;
 
 static const form_setup_kind FORM_SETUP_KINDS[] = {
-    {"route_form", form_setup_apply_route}, {"image_form", form_setup_apply_image}, {"test_account", form_setup_apply_account}};
+    {"week_batch_add", form_setup_apply_week_add},
+    {"week_batch_remove", form_setup_apply_week_remove},
+    {"route_story", form_setup_apply_story},
+    {"route_form", form_setup_apply_route},
+    {"image_form", form_setup_apply_image},
+    {"test_account", form_setup_apply_account},
+};
 
 static void form_setup_fill_reply(rows *builder, const void *subject) {
     const core_str_t *text = subject;
@@ -39,7 +45,7 @@ static void form_setup_audit(const form_setup_run *run, const form_setup_spec *s
     audit.setting_kind = FORM_SETUP_SETTING_KIND;
     audit.outcome = spec->outcome;
     audit.reason = spec->reason;
-    (void)form_setup_emit_audited(run->out, &audit);
+    form_setup_emit_audited(run->out, &audit);
 }
 
 static void form_setup_finish(const form_setup_run *run, const form_setup_spec *spec) {
@@ -52,8 +58,14 @@ void form_setup_accept(const form_setup_run *run) {
     form_setup_finish(run, &spec);
 }
 
+void form_setup_accept_text(const form_setup_run *run, const char *text) {
+    form_setup_spec spec = {.text = core_str_from_cstr(text), .outcome = EDITORIAL_SETUP_OUTCOME_ALLOWED};
+    form_setup_finish(run, &spec);
+}
+
 void form_setup_refuse(const form_setup_run *run, uint8_t reason, const char *text) {
-    bool is_kept = reason == FORM_SETUP_REASON_NOT_OWNER || reason == FORM_SETUP_REASON_BUSY;
+    bool is_kept = reason == FORM_SETUP_REASON_NOT_OWNER || reason == FORM_SETUP_REASON_BUSY ||
+                   reason == FORM_SETUP_REASON_DUPLICATE || reason == FORM_SETUP_REASON_NO_ZONE;
     uint8_t outcome = is_kept ? EDITORIAL_SETUP_OUTCOME_REFUSED : EDITORIAL_SETUP_OUTCOME_INVALID;
     form_setup_spec spec = {.text = core_str_from_cstr(text), .outcome = outcome, .reason = reason, .is_error = 1u};
     form_setup_finish(run, &spec);
@@ -82,9 +94,9 @@ static bool form_setup_open_reader(form_setup_run *run, const ev_view *view) {
     uint32_t tail_bytes = 0u;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     if (tail == NULL || tail_bytes != run->call->args_bytes) return false;
-    core_arena_init(&run->arena, run->scratch->arena, sizeof run->scratch->arena);
-    (void)core_buf_init(&run->text, run->scratch->text, sizeof run->scratch->text);
-    (void)core_buf_init(&run->sentence, run->scratch->sentence, sizeof run->scratch->sentence);
+    CORE_ARENA_START(&run->arena, run->scratch->arena);
+    CORE_BUF_START(&run->text, run->scratch->text);
+    CORE_BUF_START(&run->sentence, run->scratch->sentence);
     return args_open(&run->args, &run->arena, (core_str_t){.ptr = (const char *)tail, .len = tail_bytes}, &run->text);
 }
 
@@ -94,8 +106,9 @@ static bool form_setup_load(form_setup_run *run, const ev_view *view) {
     run->owners = form_setup_read_owners(view);
     run->content = form_setup_read_content(view);
     run->drafting = form_setup_read_drafting(view);
+    run->rules = form_setup_read_rules(view);
     if (run->scratch == NULL || room < sizeof *run->scratch) return false;
-    if (run->owners == NULL || run->content == NULL || run->drafting == NULL) return false;
+    if (run->owners == NULL || run->content == NULL || run->drafting == NULL || run->rules == NULL) return false;
     return form_setup_open_reader(run, view);
 }
 

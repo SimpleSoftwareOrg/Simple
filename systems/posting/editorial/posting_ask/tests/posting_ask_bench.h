@@ -73,19 +73,20 @@ typedef struct posting_ask_bench_pub_spec {
     const char *remote_id;
 } posting_ask_bench_pub_spec;
 
-bool posting_ask_bench_open(posting_ask_bench *bench);
+__attribute__((warn_unused_result)) bool posting_ask_bench_open(posting_ask_bench *bench);
 void posting_ask_bench_reset_facts(posting_ask_bench *bench);
-posting_ask_access *posting_ask_bench_access(void);
-posts_state *posting_ask_bench_posts(void);
-publications_book *posting_ask_bench_pubs(void);
-drafting_state *posting_ask_bench_drafting(void);
-rules_state *posting_ask_bench_rules(void);
-posting_content_state *posting_ask_bench_content(void);
-schedule_state *posting_ask_bench_schedule(void);
-week_batch_state *posting_ask_bench_week_batch(void);
-pub_follow_state *posting_ask_bench_follow(void);
-pub_marks_state *posting_ask_bench_marks(void);
-posting_alerts_state *posting_ask_bench_alerts(void);
+__attribute__((warn_unused_result)) posting_ask_access *posting_ask_bench_access(void);
+__attribute__((warn_unused_result)) posts_state *posting_ask_bench_posts(void);
+__attribute__((warn_unused_result)) publications_book *posting_ask_bench_pubs(void);
+__attribute__((warn_unused_result)) drafting_state *posting_ask_bench_drafting(void);
+__attribute__((warn_unused_result)) rules_state *posting_ask_bench_rules(void);
+__attribute__((warn_unused_result)) posting_content_state *posting_ask_bench_content(void);
+__attribute__((warn_unused_result)) schedule_state *posting_ask_bench_schedule(void);
+__attribute__((warn_unused_result)) week_batch_state *posting_ask_bench_week_batch(void);
+__attribute__((warn_unused_result)) pub_follow_state *posting_ask_bench_follow(void);
+__attribute__((warn_unused_result)) pub_marks_state *posting_ask_bench_marks(void);
+__attribute__((warn_unused_result)) posting_alerts_state *posting_ask_bench_alerts(void);
+__attribute__((warn_unused_result)) bool posting_ask_bench_shown(const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t out_hash[EDITORIAL_HASH_BYTES]);
 
 void posting_ask_bench_id(uint8_t out[EDITORIAL_ID_BYTES], uint8_t tag, uint32_t num);
 void posting_ask_bench_hex(const uint8_t *bytes, size_t len, char *out);
@@ -93,27 +94,27 @@ void posting_ask_bench_put_blob(posting_ask_bench *bench, const unsigned char *d
                                 uint8_t out_hash[EDITORIAL_HASH_BYTES]);
 void posting_ask_bench_corrupt_blob(posting_ask_bench *bench, uint32_t slot, unsigned char byte);
 
-evtest_rc posting_ask_bench_step(posting_ask_bench *bench, uint16_t kind, const void *payload, uint32_t len);
-evtest_rc posting_ask_bench_set_editor(posting_ask_bench *bench, uint32_t person, uint8_t role);
-evtest_rc posting_ask_bench_set_approver(posting_ask_bench *bench, uint32_t person, uint8_t enabled);
-evtest_rc posting_ask_bench_ask(posting_ask_bench *bench, const posting_ask_bench_call *call);
-evtest_rc posting_ask_bench_ask_raw(posting_ask_bench *bench, const call_request *req, const unsigned char *tail,
-                                    uint32_t tail_len);
+__attribute__((warn_unused_result)) evtest_rc posting_ask_bench_step(posting_ask_bench *bench, uint16_t kind, const void *payload, uint32_t len);
+__attribute__((warn_unused_result)) evtest_rc posting_ask_bench_set_editor(posting_ask_bench *bench, uint32_t person, uint8_t role);
+__attribute__((warn_unused_result)) evtest_rc posting_ask_bench_set_approver(posting_ask_bench *bench, uint32_t person, uint8_t enabled);
+__attribute__((warn_unused_result)) evtest_rc posting_ask_bench_ask(posting_ask_bench *bench, const posting_ask_bench_call *call);
+__attribute__((warn_unused_result)) evtest_rc posting_ask_bench_ask_raw(posting_ask_bench *bench, const call_request *req, const unsigned char *tail,
+                                                                        uint32_t tail_len);
 
-uint32_t posting_ask_bench_count(const posting_ask_bench *bench, uint16_t kind);
-bool posting_ask_bench_answer(const posting_ask_bench *bench, editorial_posting_answered *out);
-bool posting_ask_bench_words(const posting_ask_bench *bench, char *out, size_t cap);
-bool posting_ask_bench_payload(const posting_ask_bench *bench, uint16_t kind, void *out, uint32_t len);
-bool posting_ask_bench_seed_pub(const posting_ask_bench_pub_spec *spec);
-bool posting_ask_bench_due(const posting_ask_bench *bench, int64_t *out_due_utc);
-bool posting_ask_bench_seed_place(uint8_t channel, uint8_t kind, const char *value);
-bool posting_ask_bench_copy(const posting_ask_bench *bench, uint16_t kind, void *dest, uint32_t room);
-bool posting_ask_bench_mark_approved(uint32_t slot);
-bool posting_ask_bench_audit(const posting_ask_bench *bench, editorial_posting_audited *out);
-bool posting_ask_bench_cleared(const posting_ask_bench *bench, editorial_desk_cleared *out);
-bool posting_ask_bench_seed_post(const posting_ask_bench_post_spec *spec, uint8_t out_hash[EDITORIAL_HASH_BYTES]);
-bool posting_ask_bench_approval_hash(uint32_t slot, uint8_t out_hash[EDITORIAL_HASH_BYTES]);
-bool posting_ask_bench_seed_event_cut(const uint8_t event_id[EDITORIAL_ID_BYTES], uint16_t cut_mask);
-bool posting_ask_bench_records_valid(const posting_ask_bench *bench);
+__attribute__((warn_unused_result)) uint32_t posting_ask_bench_count(const posting_ask_bench *bench, uint16_t kind);
+__attribute__((warn_unused_result)) bool posting_ask_bench_answer(const posting_ask_bench *bench, editorial_posting_answered *out);
+__attribute__((warn_unused_result)) bool posting_ask_bench_words(const posting_ask_bench *bench, char *out, size_t cap);
+__attribute__((warn_unused_result)) bool posting_ask_bench_payload(const posting_ask_bench *bench, uint16_t kind, void *out, uint32_t len);
+__attribute__((warn_unused_result)) bool posting_ask_bench_seed_pub(const posting_ask_bench_pub_spec *spec);
+__attribute__((warn_unused_result)) bool posting_ask_bench_due(const posting_ask_bench *bench, int64_t *out_due_utc);
+__attribute__((warn_unused_result)) bool posting_ask_bench_seed_place(uint8_t channel, uint8_t kind, const char *value);
+__attribute__((warn_unused_result)) bool posting_ask_bench_copy(const posting_ask_bench *bench, uint16_t kind, void *dest, uint32_t room);
+__attribute__((warn_unused_result)) bool posting_ask_bench_mark_approved(uint32_t slot);
+__attribute__((warn_unused_result)) bool posting_ask_bench_audit(const posting_ask_bench *bench, editorial_posting_audited *out);
+__attribute__((warn_unused_result)) bool posting_ask_bench_cleared(const posting_ask_bench *bench, editorial_desk_cleared *out);
+__attribute__((warn_unused_result)) bool posting_ask_bench_seed_post(const posting_ask_bench_post_spec *spec, uint8_t out_hash[EDITORIAL_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool posting_ask_bench_approval_hash(uint32_t slot, uint8_t out_hash[EDITORIAL_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool posting_ask_bench_seed_event_cut(const uint8_t event_id[EDITORIAL_ID_BYTES], uint16_t cut_mask);
+__attribute__((warn_unused_result)) bool posting_ask_bench_records_valid(const posting_ask_bench *bench);
 
 #endif

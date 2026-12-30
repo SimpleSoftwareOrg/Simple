@@ -304,12 +304,11 @@ bool viva_sync_emit_ended(ev_out *out, const viva_ended *event) {
     return true;
 }
 
-bool viva_sync_emit_want(ev_out *out, const outcall_want *event) {
+void viva_sync_emit_want(ev_out *out, const outcall_want *event) {
     unsigned char *payload = ev_reserve(out, VIVA_OUTCALL_WANT, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 bool viva_sync_emit_raise_refused(ev_out *out, const viva_raise_refused *event) {

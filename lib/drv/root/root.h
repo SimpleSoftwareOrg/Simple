@@ -10,6 +10,7 @@
 #include "lib/drv/rootsetup/rootclubpage.h"
 #include "lib/drv/rootsetup/rootdriver.h"
 #include "lib/drv/rootsetup/rootkeypage.h"
+#include "lib/drv/rootsetup/rootkeystore.h"
 #include "lib/drv/rootsetup/rootsetting.h"
 #include "lib/rt/evhost/evhost.h"
 
@@ -49,12 +50,14 @@ typedef struct root_config {
     mserve_fate media_fate;
     exports_source exports;
     const root_key_page *key_page;
+    const root_key_store *key_store;
     const root_club_page *club_page;
     const char *const *identifiers;
     uint16_t identifier_count;
     bool local_access;
+    bool request_times;
 } root_config;
 
-int32_t root_main(const root_config *config, int32_t count, char **words);
+__attribute__((warn_unused_result)) int32_t root_main(const root_config *config, int32_t count, char **words);
 
 #endif

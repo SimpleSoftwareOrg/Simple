@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/io/rs256/rs256.h"
 
 #include <string.h>
@@ -98,7 +99,9 @@ rs256_rc_t rs256_key_set(rs256_key_t *key, const uint8_t *n, size_t n_len, const
         return RS256_E_KEY;
     }
     memset(key, 0, sizeof *key);
-    key->n_len = (uint16_t)n_len;
+    if (!core_narrow_u16(n_len, &key->n_len)) {
+        return RS256_E_KEY;
+    }
     key->e = exponent;
     memcpy(key->n, n, n_len);
     return RS256_OK;
@@ -113,7 +116,7 @@ static size_t exponent_bytes(uint32_t exponent, uint8_t out[RS256_EXPONENT_MAX_B
     size_t len = 0;
     int shift;
     for (shift = 24; shift >= 0; shift -= 8) {
-        uint8_t byte = (uint8_t)(exponent >> shift);
+        uint8_t byte = (exponent >> shift) & UINT8_MAX;
         if (len > 0 || byte != 0) {
             out[len++] = byte;
         }

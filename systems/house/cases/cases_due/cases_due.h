@@ -41,8 +41,8 @@ _Static_assert(sizeof(cases_due_book) == CASES_DUE_BOOK_BYTES, "cases.due is 16 
 
 extern const ev_module cases_due_module;
 
-cases_due_counts cases_due_count(const cases_due_world *world, cases_due_dates from, cases_due_dates now);
-uint32_t cases_due_wake_s(uint32_t at_s);
-cases_due_dates cases_due_dates_at(uint32_t at_s);
+__attribute__((warn_unused_result)) cases_due_counts cases_due_count(const cases_due_world *world, cases_due_dates from, cases_due_dates now);
+__attribute__((warn_unused_result)) uint32_t cases_due_wake_s(uint32_t at_s);
+__attribute__((warn_unused_result)) cases_due_dates cases_due_dates_at(uint32_t at_s);
 
 #endif

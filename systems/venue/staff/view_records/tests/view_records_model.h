@@ -44,7 +44,7 @@ typedef struct rm_page {
 
 void rm_render(rm_model *model, const rm_input *input);
 
-const rm_input *rm_in(void);
+__attribute__((warn_unused_result)) const rm_input *rm_in(void);
 void rm_put(rm_buf *buf, const char *bytes, size_t length);
 void rm_text(rm_buf *buf, const char *text);
 void rm_number(rm_buf *buf, uint64_t value);
@@ -56,10 +56,10 @@ void rm_count(rm_buf *buf, uint64_t count, const char *one, const char *many);
 void rm_person(rm_buf *buf, uint32_t person);
 void rm_name(rm_buf *buf, uint32_t person);
 void rm_position(rm_buf *buf, uint8_t position);
-size_t rm_field(const char *field, size_t capacity);
+__attribute__((warn_unused_result)) size_t rm_field(const char *field, size_t capacity);
 void rm_contract_line(rm_buf *buf, const staff_contract *contract);
 void rm_positions_line(rm_buf *buf);
-const char *rm_rule_word(uint8_t rule);
+__attribute__((warn_unused_result)) const char *rm_rule_word(uint8_t rule);
 
 void rm_export(rm_buf *buf);
 void rm_row(rm_buf *buf, rm_page *page, const char *row);

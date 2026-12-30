@@ -17,27 +17,27 @@ static bool lines(void) {
 }
 
 static void entries(void) {
-    world_cash("2026-10-09", LEDGER_SHARED_OUT, 3250);
-    world_cash("2026-10-10", LEDGER_SHARED_IN, 20000);
-    world_cash("2026-10-11", LEDGER_SHARED_OUT, 500);
+    (void)world_cash("2026-10-09", LEDGER_SHARED_OUT, 3250);
+    (void)world_cash("2026-10-10", LEDGER_SHARED_IN, 20000);
+    (void)world_cash("2026-10-11", LEDGER_SHARED_OUT, 500);
     world_void_cash(CASH_VOIDED);
-    world_correction("2026-10-12", LEDGER_SHARED_OUT, 450);
+    (void)world_correction("2026-10-12", LEDGER_SHARED_OUT, 450);
 }
 
 static void documents(void) {
     uint32_t unread;
-    world_invoice(INVOICES_KIND_INVOICE, 24580, WORLD_EUR);
-    world_invoice(INVOICES_KIND_CREDIT_NOTE, 1500, WORLD_EUR);
-    world_invoice(INVOICES_KIND_DEBIT_NOTE, 800, WORLD_EUR);
-    world_invoice(INVOICES_KIND_PROFORMA, 1000, WORLD_EUR);
-    world_invoice(INVOICES_KIND_INVOICE, 0, WORLD_EUR);
+    (void)world_invoice(INVOICES_KIND_INVOICE, 24580, WORLD_EUR);
+    (void)world_invoice(INVOICES_KIND_CREDIT_NOTE, 1500, WORLD_EUR);
+    (void)world_invoice(INVOICES_KIND_DEBIT_NOTE, 800, WORLD_EUR);
+    (void)world_invoice(INVOICES_KIND_PROFORMA, 1000, WORLD_EUR);
+    (void)world_invoice(INVOICES_KIND_INVOICE, 0, WORLD_EUR);
     unread = world_invoice(INVOICES_KIND_INVOICE, 900, WORLD_EUR);
     recon_world_invoices()->records[unread - 1u].verdict = MONEY_INVOICES_VERDICT_NONE;
     recon_world_invoices()->records[unread - 1u].reader_state = INVOICES_NEW;
-    world_invoice(INVOICES_KIND_INVOICE, 12000, WORLD_EUR);
-    recon_world_request(5000, MONEY_BANK_REQUESTED);
-    recon_world_request(12000, MONEY_BANK_PAID);
-    recon_world_request(1000, MONEY_BANK_CANCELLED);
+    (void)world_invoice(INVOICES_KIND_INVOICE, 12000, WORLD_EUR);
+    (void)recon_world_request(5000, MONEY_BANK_REQUESTED);
+    (void)recon_world_request(12000, MONEY_BANK_PAID);
+    (void)recon_world_request(1000, MONEY_BANK_CANCELLED);
     world_link(LINKED, PAID);
 }
 

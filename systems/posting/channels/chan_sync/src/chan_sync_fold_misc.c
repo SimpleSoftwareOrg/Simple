@@ -4,6 +4,7 @@
 
 #include "systems/posting/channels/chan_sync/src/chan_sync_glue.h"
 #include "systems/posting/shared/posting_missed/posting_missed.h"
+#include "systems/posting/shared/posting_channel_mode/posting_channel_mode.h"
 
 static bool valid_channel(uint8_t channel) {
     return channel >= 1 && channel <= CHANNELS_CHANNELS_MAX;
@@ -31,6 +32,7 @@ void chan_sync_book_on_clock_tick(chan_sync_book *book, const ev_head *head, con
         chan_sync_channel *chan = &book->channels[index];
         tick_timer(&chan->wait_s, &chan->fresh, step_s);
         tick_room_hold(chan, step_s);
+        chan_sync_key_tick(chan, step_s);
         if (chan->wait_s == 0) chan->wait_is_quota = 0;
     }
     for (uint32_t index = 0; index < CHAN_SYNC_QUEUE_CAP; index++) {
@@ -38,6 +40,16 @@ void chan_sync_book_on_clock_tick(chan_sync_book *book, const ev_head *head, con
         if (item->phase == CHAN_PHASE_FREE) continue;
         tick_timer(&item->wait_s, &item->fresh, step_s);
     }
+}
+
+void chan_sync_book_on_store_seen(chan_sync_book *book, const ev_head *head, const channels_store_seen *event) {
+    (void)head;
+    if (channels_store_seen_valid(event)) chan_sync_key_on_store(book, event);
+}
+
+void chan_sync_book_on_account(chan_sync_book *book, const ev_head *head, const editorial_channel_account *event) {
+    (void)head;
+    if (valid_channel(event->channel)) book->channels[event->channel - 1].is_test = event->account == EDITORIAL_ACCOUNT_TEST ? 1 : 0;
 }
 
 void chan_sync_book_on_clock_wake(chan_sync_book *book, const ev_head *head, const clock_wake *event) {
@@ -94,18 +106,33 @@ static void restart_one_item(chan_sync_book *book, chan_sync_item *item, int64_t
     restart_follow_item(chan, item);
 }
 
+static bool is_flying(const chan_sync_item *item) {
+    return (item->phase == CHAN_PHASE_IN_FLIGHT || item->phase == CHAN_PHASE_CHECK_IN_FLIGHT) && valid_channel(item->channel);
+}
+
+void chan_sync_book_on_outcall_go(chan_sync_book *book, const ev_head *head, const outcall_go *event) {
+    (void)head;
+    for (uint32_t index = 0; index < CHAN_SYNC_QUEUE_CAP; index++) {
+        chan_sync_item *item = &book->items[index];
+        if (is_flying(item) && item->call == event->call && item->operation == event->operation) item->has_left = 1;
+    }
+}
+
+bool chan_sync_ends_at_start(const chan_sync_item *item) {
+    return is_flying(item) && item->has_left != 0;
+}
+
 void chan_sync_book_on_rt_started(chan_sync_book *book, const ev_head *head, const ev_started *event) {
     (void)event;
     book->wake_s = 0;
+    book->store_runs = 0;
     for (uint32_t index = 0; index < CHANNELS_CHANNELS_MAX; index++) {
         book->channels[index].token_use_s = 0;
         if (chan_sync_look_asks(&book->channels[index])) book->channels[index].refresh_pending = 0;
     }
     for (uint32_t index = 0; index < CHAN_SYNC_QUEUE_CAP; index++) {
         chan_sync_item *item = &book->items[index];
-        bool flying = item->phase == CHAN_PHASE_IN_FLIGHT || item->phase == CHAN_PHASE_CHECK_IN_FLIGHT;
-        if (!flying || !valid_channel(item->channel)) continue;
-        restart_one_item(book, item, posting_media_time_utc(head->time_us));
+        if (chan_sync_ends_at_start(item)) restart_one_item(book, item, posting_media_time_utc(head->time_us));
     }
 }
 
@@ -128,7 +155,7 @@ static void fill_due_item(chan_sync_book *book, chan_sync_item *item, const edit
     item->phase = CHAN_PHASE_DUE;
     item->stage = CHAN_STAGE_FIRST;
     item->operation = CHANNELS_OP_SEND;
-    item->step = (chan->flags & EDITORIAL_CHAN_TWO_STEP) != 0 ? CHANNELS_STEP_CONTAINER : CHANNELS_STEP_SINGLE;
+    item->step = chan_sync_send_step(chan->service);
 }
 
 void chan_sync_book_on_pub_due(chan_sync_book *book, const ev_head *head, const editorial_pub_due *event) {
@@ -147,18 +174,35 @@ void chan_sync_book_on_pub_due(chan_sync_book *book, const ev_head *head, const 
     fill_due_item(book, &book->items[index], event);
 }
 
+static void set_mode(chan_sync_book *book, uint8_t channel, uint8_t said) {
+    chan_sync_channel *chan = &book->channels[channel - 1];
+    chan->mode_said = said;
+    chan->mode = posting_channel_mode_of(said);
+    if (!posting_channel_mode_hands_over(chan->mode)) return;
+    for (uint32_t index = 0; index < CHAN_SYNC_QUEUE_CAP; index++) {
+        chan_sync_item *item = &book->items[index];
+        if (item->channel == channel && item->phase != CHAN_PHASE_FREE) item->is_for_a_hand = 1;
+    }
+}
+
+static uint16_t flags_of(uint8_t service, uint16_t said) {
+    const uint16_t others = said & (EDITORIAL_CHAN_FLAGS_ALL & ~EDITORIAL_CHAN_TWO_STEP);
+    return chan_sync_send_step(service) == CHANNELS_STEP_CONTAINER ? others | EDITORIAL_CHAN_TWO_STEP : others;
+}
+
 void chan_sync_book_on_channel_desc(chan_sync_book *book, const ev_head *head, const editorial_channel_desc *event) {
     (void)head;
     if (!valid_channel(event->channel) || event->mode < EDITORIAL_MODE_API || event->mode > EDITORIAL_MODE_DESK) return;
     if (event->service > CHANNELS_SERVICES_MAX || event->outcome_class > EDITORIAL_CLASS_DESK) return;
     chan_sync_channel *chan = &book->channels[event->channel - 1];
+    if (chan_sync_setting_shuts(chan, event->mode, event->enabled, event->service)) chan->switch_on = 0;
     chan->channel = event->channel;
     chan->has_desc = 1;
-    chan->mode = event->mode;
+    set_mode(book, event->channel, posting_channel_mode_by_descriptor(chan->mode_said, event->mode));
     chan->outcome_class = event->outcome_class;
-    chan->service = event->service;
+    chan->service = posting_channel_mode_service(chan->service, event->mode, event->service);
     chan->enabled = event->enabled <= 1 ? event->enabled : 0;
-    chan->flags = event->flags & EDITORIAL_CHAN_FLAGS_ALL;
+    chan->flags = flags_of(chan->service, event->flags);
     chan->min_gap_s = event->min_gap_s;
 }
 
@@ -171,7 +215,18 @@ void chan_sync_book_on_channel_set(chan_sync_book *book, const ev_head *head, co
     (void)head;
     if (!valid_channel(event->channel) || event->mode < EDITORIAL_MODE_API || event->mode > EDITORIAL_MODE_DESK) return;
     chan_sync_channel *chan = &book->channels[event->channel - 1];
+    if (chan_sync_setting_shuts(chan, event->mode, event->enabled, chan->service)) chan->switch_on = 0;
     chan->channel = event->channel;
     chan->enabled = event->enabled <= 1 ? event->enabled : 0;
-    if (chan->has_desc == 0) chan->mode = event->mode;
+    set_mode(book, event->channel, posting_channel_mode_by_setting(chan->mode_said, event->mode));
+}
+
+void chan_sync_book_on_picture_wanted(chan_sync_book *book, const ev_head *head, const channels_picture_wanted *event) {
+    if (event->channel < 1 || event->channel > CHANNELS_CHANNELS_MAX) return;
+    chan_sync_picture_on_wanted(&book->pictures[event->channel - 1], head, event);
+}
+
+void chan_sync_book_on_picture_said(chan_sync_book *book, const ev_head *head, const channels_picture_said *event) {
+    if (event->channel < 1 || event->channel > CHANNELS_CHANNELS_MAX) return;
+    chan_sync_picture_on_said(&book->pictures[event->channel - 1], head, event);
 }

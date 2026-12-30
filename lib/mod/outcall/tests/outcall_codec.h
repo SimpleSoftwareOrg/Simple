@@ -9,7 +9,7 @@
 
 enum { OUTCALL_REFUSE_GO = 1, OUTCALL_REFUSE_DONE = 2 };
 
-uint8_t outcall_codec_outcome(uint8_t driver_outcome, uint16_t status);
+__attribute__((warn_unused_result)) uint8_t outcall_codec_outcome(uint8_t driver_outcome, uint16_t status);
 void outcall_codec_refuse(uint32_t kinds);
 
 extern const ev_module outcall_codec_module;

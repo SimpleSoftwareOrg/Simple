@@ -66,6 +66,6 @@ int32_t monthcheck_month_index(int32_t month_day) {
 void monthcheck_subject_month(uint8_t subject[BOOKS_SUBJECT_BYTES], uint32_t offset, int32_t month_day) {
     uint32_t bits = (uint32_t)month_day;
     for (uint32_t index = 0; index < sizeof bits && offset + index < BOOKS_SUBJECT_BYTES; index++) {
-        subject[offset + index] = (uint8_t)(bits >> (BYTE_BITS * index));
+        subject[offset + index] = (bits >> (BYTE_BITS * index)) & UINT8_MAX;
     }
 }

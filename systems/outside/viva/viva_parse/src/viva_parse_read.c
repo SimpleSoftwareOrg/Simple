@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/outside/viva/viva_parse/src/viva_parse_part.h"
 
 enum { CURRENCY_MOST = 999 };
@@ -36,7 +37,7 @@ jpull_kind_t viva_parse_next_token(viva_parse_reader *reader) {
 
 uint32_t viva_parse_body_offset(const viva_parse_reader *reader) {
     int64_t offset = (int64_t)reader->tok.offset + reader->shift;
-    return offset < 0 || offset > VIVA_WALK_BYTES_MAX ? (uint32_t)VIVA_WALK_BYTES_MAX : (uint32_t)offset;
+    return offset < 0 ? VIVA_WALK_BYTES_MAX : core_at_most_u32((uint64_t)offset, VIVA_WALK_BYTES_MAX);
 }
 
 static bool opens(jpull_kind_t kind) {
@@ -99,6 +100,5 @@ bool viva_parse_value_string(const viva_parse_reader *reader, jpull_kind_t kind,
 bool viva_parse_value_currency(const viva_parse_reader *reader, jpull_kind_t kind, uint16_t *currency) {
     uint64_t value;
     if (!viva_parse_value_u64(reader, kind, CURRENCY_MOST, &value) || value == 0) return false;
-    *currency = (uint16_t)value;
-    return true;
+    return core_narrow_u16(value, currency);
 }

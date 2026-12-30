@@ -23,8 +23,16 @@ evhost_rc evhost_fail(evhost *host, evhost_rc result) {
     return result;
 }
 
+void evhost_stop(evhost *host) {
+    if (host == NULL || !host->open || host->delivering) return;
+    host->open = false;
+    host->stopping = true;
+}
+
 void evhost_close(evhost *host) {
     if (host == NULL || host->delivering) return;
+    if (host->stopping) host->open = true;
+    host->stopping = false;
     evhost_flush(host);
     evhost_shut(host);
 }
@@ -54,6 +62,15 @@ bool evhost_has_input(const evhost *host) {
         if (evinbox_count(&host->inboxes[system]) > 0 || evhost_wait_ready(host, system, false)) return true;
     }
     return false;
+}
+
+bool evhost_searching(const evhost *host) {
+    return evhost_is_open(host) && host->searching;
+}
+
+uint64_t evhost_search_runs(uint64_t file_bytes) {
+    uint32_t dearest_byte = EVHOST_FOLD_RECORD_COST / RAWFILE_COMMIT_BYTES + EVHOST_FOLD_BYTE_COST;
+    return file_bytes / (EVHOST_TURN_COST / (EV_MAX_SYSTEMS * dearest_byte)) + 1u;
 }
 
 uint64_t evhost_starts(const evhost *host) {

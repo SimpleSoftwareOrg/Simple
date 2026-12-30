@@ -1,0 +1,38 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "advicebook",
+    srcs = ["src/advicebook_glue.c", "src/advicebook_on.c"],
+    headers = ["advicebook.h", "src/advicebook_glue.h"],
+    deps = ["//lib/rt/evcontract:evcontract"],
+    exported_deps = [
+        "//lib/mod/advicebook/catalog:book",
+        "//lib/mod/advicebook/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/advicebook_bench.c"],
+    headers = ["tests/advicebook_bench.h"],
+    exported_deps = [
+        ":advicebook",
+        "//lib/mod/advicebook/catalog:book",
+        "//lib/rt/evcat:evcat",
+        "//lib/rt/evtest:evtest",
+    ],
+)
+
+c_test(name = "advicebook_ask_test", srcs = ["tests/advicebook_ask_test.c"], deps = [":bench"])
+
+c_test(name = "advicebook_answer_test", srcs = ["tests/advicebook_answer_test.c"], deps = [":bench"])
+
+c_test(name = "advicebook_figures_test", srcs = ["tests/advicebook_figures_test.c"], deps = [":bench"])
+
+c_test(name = "advicebook_room_test", srcs = ["tests/advicebook_room_test.c"], deps = [":bench"])
+
+c_test(name = "advicebook_replay_test", srcs = ["tests/advicebook_replay_test.c"], deps = [":bench"])
+
+c_fuzz(name = "advicebook_fuzz", srcs = ["tests/advicebook_fuzz.c"], deps = [":bench"])

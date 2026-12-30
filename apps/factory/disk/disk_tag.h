@@ -15,7 +15,7 @@ typedef struct disk_tag_frame_t {
     bool tagged;
 } disk_tag_frame_t;
 
-bool disk_tag_is_signature(const unsigned char *bytes, size_t len);
+__attribute__((warn_unused_result)) bool disk_tag_is_signature(const unsigned char *bytes, size_t len);
 void disk_tag_init(disk_tag_frame_t *frame, uint64_t own_bytes);
 void disk_tag_add(disk_tag_frame_t *frame, uint64_t entry_bytes);
 void disk_tag_mark(disk_tag_frame_t *frame);

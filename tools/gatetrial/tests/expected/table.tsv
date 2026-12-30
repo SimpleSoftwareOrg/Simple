@@ -1,0 +1,11 @@
+check	rule	before	after	new keys
+structure	all	3	3	1
+structure	function-length	3	2	0
+structure	lost-result	did not exist	1	1
+buckfiles	all	1	2	1
+buckfiles	empty-label	1	1	0
+buckfiles	missing-owner	did not exist	1	1
+suppressions	all	0	0	0
+tests-release	all	0	1	1
+tests-release	failed	0	1	1
+random	all	0	0	0

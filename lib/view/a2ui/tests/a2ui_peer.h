@@ -62,10 +62,10 @@ typedef struct peer_state_t {
     peer_node_t nodes[PEER_MAX_NODES];
 } peer_state_t;
 
-bool peer_apply_data_value(peer_state_t *peer, bool has_path, core_str_t path, core_str_t json_val);
-bool peer_apply_all(peer_state_t *peer, core_str_t bytes);
-bool peer_from_surface(peer_state_t *peer, const a2ui_view_surface_t *surface);
-bool peer_equals(const peer_state_t *left, const peer_state_t *right);
-bool peer_all_reachable_from_root(const peer_state_t *peer);
+__attribute__((warn_unused_result)) bool peer_apply_data_value(peer_state_t *peer, bool has_path, core_str_t path, core_str_t json_val);
+__attribute__((warn_unused_result)) bool peer_apply_all(peer_state_t *peer, core_str_t bytes);
+__attribute__((warn_unused_result)) bool peer_from_surface(peer_state_t *peer, const a2ui_view_surface_t *surface);
+__attribute__((warn_unused_result)) bool peer_equals(const peer_state_t *left, const peer_state_t *right);
+__attribute__((warn_unused_result)) bool peer_all_reachable_from_root(const peer_state_t *peer);
 
 #endif

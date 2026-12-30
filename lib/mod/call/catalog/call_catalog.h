@@ -16,7 +16,14 @@ enum {
     CALL_TOOL_MAX = 159
 };
 
-enum { CALL_CALLER_PERSON = 1, CALL_CALLER_READER = 2, CALL_CALLER_LOGGED = 3 };
+enum {
+    CALL_CALLER_PERSON = 1,
+    CALL_CALLER_READER = 2,
+    CALL_CALLER_LOGGED = 3,
+    CALL_CALLER_DESK = 4,
+    CALL_CALLER_INBOX = 5,
+    CALL_CALLER_MAX = 5
+};
 
 typedef struct call_address {
     uint16_t system;

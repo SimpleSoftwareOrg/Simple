@@ -52,7 +52,7 @@ static void t_the_end_and_the_brand_are_not_in_the_hash(ctest_t *test) {
     calendar_event_set event = {.start_utc = 1700000000, .end_utc = 1700050000, .brand = 2, .status = 1};
     CHECK(test, facts_of(1700000000, "Night", "Ada", base));
     nights_bench_id(1, event.event_id);
-    nights_bench_fold(PICTURES_FOREIGN_CALENDAR_EVENT_SET, &event, sizeof event);
+    (void)nights_bench_fold(PICTURES_FOREIGN_CALENDAR_EVENT_SET, &event, sizeof event);
     CHECK(test, nights_bench_hash(1, other) && memcmp(base, other, sizeof base) == 0);
 }
 

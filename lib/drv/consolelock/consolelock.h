@@ -72,11 +72,11 @@ typedef struct consolelock {
     bool ready;
 } consolelock;
 
-bool consolelock_init(consolelock *driver, const consolelock_config *config);
-drv consolelock_driver(consolelock *driver);
-bool consolelock_is_locked(const consolelock *driver);
-uint8_t consolelock_last_reason(const consolelock *driver);
-bool consolelock_classify(consolelock_stat_rc stat_rc, uint32_t file_uid, uint32_t expected_uid, uint8_t *out_reason);
-consolelock_stat_port consolelock_posix_stat_port(void);
+__attribute__((warn_unused_result)) bool consolelock_init(consolelock *driver, const consolelock_config *config);
+__attribute__((warn_unused_result)) drv consolelock_driver(consolelock *driver);
+__attribute__((warn_unused_result)) bool consolelock_is_locked(const consolelock *driver);
+__attribute__((warn_unused_result)) uint8_t consolelock_last_reason(const consolelock *driver);
+__attribute__((warn_unused_result)) bool consolelock_classify(consolelock_stat_rc stat_rc, uint32_t file_uid, uint32_t expected_uid, uint8_t *out_reason);
+__attribute__((warn_unused_result)) consolelock_stat_port consolelock_posix_stat_port(void);
 
 #endif

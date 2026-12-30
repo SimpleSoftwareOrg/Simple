@@ -9,6 +9,7 @@
 #include "lib/mod/caller/catalog/caller_catalog.h"
 #include "lib/mod/mcpserve/catalog/mcpserve_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
+#include "lib/mod/press/catalog/press_catalog.h"
 #include "lib/mod/signin/catalog/signin_catalog.h"
 
 static const ev_entry *const mcp_entries[] = {
@@ -29,12 +30,12 @@ static const ev_entry *const mcp_entries[] = {
     &outcall_want_entry, &outcall_go_entry, &outcall_result_entry,
     &outcall_done_entry, &outcall_request_entry, &outcall_answered_entry, &clock_wake_entry,
     &signin_hold_entry, &http_send_blob_entry, &mcpserve_answer_kept_entry,
-    &mcpserve_answer_mended_entry};
+    &mcpserve_answer_mended_entry, &press_asked_entry, &press_answered_entry};
 
 static const ev_catalog *const mcp_libraries[] = {
     &clock_library, &io_library, &http_library, &call_library,
     &declare_library, &endpoints_library, &caller_library, &mcpserve_library,
-    &signin_library, &outcall_library};
+    &signin_library, &outcall_library, &press_library};
 
 const ev_catalog mcp_catalog = {
     .name = "front.mcp",

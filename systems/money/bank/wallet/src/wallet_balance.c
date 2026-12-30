@@ -25,7 +25,7 @@ void wallet_on_put_balance(const ev_view *view, const ev_head *head, const bank_
         return;
     }
     if (known && balance_same(&book->wallets[place], event)) return;
-    (void)wallet_emit_balance_set(out, event);
+    wallet_emit_balance_set(out, event);
 }
 
 void wallet_book_on_balance_set(wallet_book *book, const ev_head *head, const bank_wallet_balance *event) {

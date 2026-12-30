@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/contracts/src/contracts_glue.h"
 
@@ -45,7 +46,7 @@ static void employed_findings(const shift_pass *pass, const staff_contract *cont
     if (minutes->worked > longest) report_rule(pass->walk, item, CONTRACTS_RULE_SHIFT_TOO_LONG, minutes->worked);
     if (pass->has_previous && rest_s < (int64_t)CONTRACTS_REST_MINUTES * CONTRACTS_MINUTE_S) {
         int64_t rest_minutes = rest_s / CONTRACTS_MINUTE_S;
-        int32_t shown = rest_minutes < INT32_MIN ? INT32_MIN : (int32_t)rest_minutes;
+        int32_t shown = core_clamp_i32(rest_minutes);
         report_rule(pass->walk, item, CONTRACTS_RULE_REST_SHORT, shown);
     }
     if (minutes->night > 0 && contract->medical_day == 0) {
@@ -70,7 +71,7 @@ static void undeclared_findings(const contracts_walk *walk, const staff_contract
 static void raw_minutes(const contracts_item *item, worktime_minutes *result) {
     int64_t length = contracts_gap_s(item->end_utc, item->start_utc) / CONTRACTS_MINUTE_S;
     memset(result, 0, sizeof *result);
-    result->worked = length > INT32_MAX ? INT32_MAX : (length < INT32_MIN ? INT32_MIN : (int32_t)length);
+    result->worked = core_clamp_i32(length);
     result->converted = result->worked;
 }
 
@@ -93,7 +94,7 @@ void contracts_walk_shifts(const contracts_walk *walk, uint32_t person) {
     contracts_pick pick = {.world = walk->world, .person = person,
                            .from_utc = eutime_night_start_utc(walk->range.from_day - CONTRACTS_LOOKBACK_DAYS,
                                                               CONTRACTS_UTC_OFFSET_S),
-                           .to_utc = eutime_night_start_utc(walk->range.to_day + 2, CONTRACTS_UTC_OFFSET_S)};
+                           .to_utc = eutime_night_start_utc(walk->range.to_day + CONTRACTS_LOOKAHEAD_DAYS, CONTRACTS_UTC_OFFSET_S)};
     shift_pass pass = {walk, false, 0};
     contracts_item items[2];
     int current = 0;

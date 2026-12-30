@@ -11,18 +11,18 @@ static void give_up(const d1_sync_sync *sync, ev_out *out) {
     if (d1_sync_emit_ended(out, &ended)) d1_sync_after_ended(out, &ended);
 }
 
-static void ask(const d1_started *started, ev_out *out) {
+static void ask(const d1_sync_sync *sync, const d1_started *started, ev_out *out) {
     outcall_want want;
     memset(&want, 0, sizeof want);
     want.call = started->call;
     want.service = D1_SYNC_SERVICE;
     want.operation = started->operation;
-    want.budget_ms = d1_sync_budget_of(started->operation);
+    want.budget_ms = d1_sync_budget_of(sync, started->operation);
     want.attempts_max = D1_SYNC_ATTEMPTS;
     memcpy(want.arg, started->arg, sizeof want.arg);
     if (!d1_sync_emit_started(out, started)) return;
     d1_sync_after_started(out, started);
-    (void)d1_sync_emit_want(out, &want);
+    d1_sync_emit_want(out, &want);
 }
 
 void d1_sync_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
@@ -33,7 +33,7 @@ void d1_sync_on_clock_tick(const ev_view *view, const ev_head *head, const clock
     if (sync == NULL) return;
     if (after != NULL) d1_sync_sync_on_clock_tick(&after->sync, head, event);
     if (!d1_sync_operation_known(sync->operation) && d1_sync_pick(sync, d1_sync_read_venue(view), &clock, &started)) {
-        ask(&started, out);
+        ask(sync, &started, out);
     } else if (d1_sync_operation_known(sync->operation) && d1_sync_count_over(sync, D1_SYNC_COUNT_CALL, clock.step_s)) {
         give_up(sync, out);
     }

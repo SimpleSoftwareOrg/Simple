@@ -2,10 +2,11 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/blobs/src/blobs_internal.h"
 
 static drv_push_rc push_pending(blobs *store, const blobs_pending *pending) {
-    evhost_input input = {.system = pending->system, .kind = pending->kind, .len = (uint32_t)sizeof pending->record,
+    evhost_input input = {.system = pending->system, .kind = pending->kind, .len = sizeof pending->record,
                           .payload = &pending->record};
     return drv_inlet_push(&store->inlet, &input);
 }
@@ -37,7 +38,7 @@ io_blob_stored blobs_stored_record(uint64_t stream, uint64_t bytes, uint16_t sys
     memset(&record, 0, sizeof record);
     record.stream = stream;
     record.bytes = bytes;
-    record.system = (uint16_t)(system + 1u);
+    record.system = ev_system_number(system);
     record.source = source;
     return record;
 }
@@ -55,12 +56,14 @@ static bool put_valid(const blobs_put_request *put) {
 bool blobs_put(blobs *store, const blobs_put_request *put, unsigned char *hash) {
     unsigned char digest[IO_HASH_BYTES];
     io_blob_stored record;
+    uint32_t bytes;
     uint8_t row;
     if (store == NULL || put == NULL || hash == NULL || !store->ready || store->low_space) return false;
     if (!put_valid(put)) return false;
+    bytes = core_at_most_u32(put->len, BLOBS_BYTES_MAX);
     row = blobs_row_storing(store, put->system, put->kind);
-    if (row == BLOBS_NO_ROW || !blobs_hash(put->bytes, (uint32_t)put->len, digest)) return false;
-    if (!blobs_keep(store, put->bytes, (uint32_t)put->len, digest)) return false;
+    if (row == BLOBS_NO_ROW || !blobs_hash(put->bytes, bytes, digest)) return false;
+    if (!blobs_keep(store, put->bytes, bytes, digest)) return false;
     record = blobs_stored_record(put->stream, put->len, put->system, put->source);
     memcpy(record.hash, digest, IO_HASH_BYTES);
     blobs_answer(store, row, &record);

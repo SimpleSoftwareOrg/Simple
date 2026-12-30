@@ -1,0 +1,12 @@
+{
+  "name": "group",
+  "title": "Menu and prices",
+  "family": "bar",
+  "address": "/bar/group/{till}",
+  "parent": "bar",
+  "thing": "group",
+  "need": ["basic"],
+  "blocks": [
+    {"block": "products"}
+  ]
+}

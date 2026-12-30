@@ -2,12 +2,20 @@
 # .github/ci/in-image.sh COMMAND [ARG]...: run COMMAND from Simple's root inside Simple's worker image ($SIMPLE_IMAGE, from image.sh),
 # as the runner's user, with $RUNNER_TEMP and the checkout mounted at their own paths, the pinned Buck2 client at /opt/buck2 ($BUCK2_BIN). The checkout is mounted at its own path, so paths
 # Buck2 prints hold outside too. xz unpacks with all processors (XZ_DEFAULTS): every job unpacks the LLVM release. No network restriction and no sandbox: hosted CI, not the farm.
+# The container has Docker's own seccomp profile. Only the fuzz step, the one that sets FUZZ_NAMES_ONLY (to 1 or to nothing), gets
+# fuzz-seccomp.json: the default profile of Docker 29.10.2 with one value more, personality 0x40000 (ADDR_NO_RANDOMIZE), which the gate's
+# fuzz runs need for setarch -R. The log then names the Docker of the machine, so that a newer default profile is seen.
 set -euo pipefail
 root="$PWD"
 home="$RUNNER_TEMP/home"
 mkdir -p "$home"
-exec docker run --rm --init --network host --user "$(id -u):$(id -g)" \
+seccomp=()
+if [ -n "${FUZZ_NAMES_ONLY+set}" ]; then
+  seccomp=(--security-opt "seccomp=$root/.github/ci/fuzz-seccomp.json")
+  echo "in-image: Docker $(docker version --format '{{.Client.Version}}, server {{.Server.Version}}' 2> /dev/null || echo unknown), .github/ci/fuzz-seccomp.json"
+fi
+exec docker run --rm --init "${seccomp[@]}" --network host --user "$(id -u):$(id -g)" \
   -e HOME="$home" -e TMPDIR="$home" -e BUCK2_BIN=/opt/buck2 -e GIT_DIR=/nonexistent-for-buck2-identity \
-  -e TEST_JOBS="${TEST_JOBS:-2}" -e FUZZ_RUNS="${FUZZ_RUNS:-20000}" -e FUZZ_SECONDS="${FUZZ_SECONDS:-60}" -e FUZZ_NAMES_ONLY="${FUZZ_NAMES_ONLY:-}" -e XZ_DEFAULTS=-T0 \
+  -e TEST_JOBS="${TEST_JOBS:-2}" -e TEST_REPORTS="${TEST_REPORTS:-}" -e FUZZ_RUNS="${FUZZ_RUNS:-20000}" -e FUZZ_SECONDS="${FUZZ_SECONDS:-60}" -e FUZZ_NAMES_ONLY="${FUZZ_NAMES_ONLY:-}" -e XZ_DEFAULTS=-T0 \
   -v "$BUCK2_BIN:/opt/buck2:ro" -v /etc/ssl/certs:/etc/ssl/certs:ro -v "$RUNNER_TEMP:$RUNNER_TEMP" -v "$root:$root" -w "$root" \
   "$SIMPLE_IMAGE" "$@"

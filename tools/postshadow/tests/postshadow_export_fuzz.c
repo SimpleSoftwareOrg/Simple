@@ -32,9 +32,15 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     }
     for (uint32_t index = 0; index < fuzz_export.count; index++) {
         const postshadow_export_record *rec = &fuzz_export.records[index];
+        bool any_nonzero = false;
         postshadow_fuzz_require(rec->channel >= 1u && rec->channel <= 16u);
         postshadow_fuzz_require(rec->text_bytes <= 8192u);
         postshadow_fuzz_require(rec->image_count <= 4u);
+        postshadow_fuzz_require(rec->is_weekly <= 1u);
+        for (size_t pos = 0; pos < EDITORIAL_ID_BYTES; pos++) {
+            if (rec->event_id[pos] != 0) any_nonzero = true;
+        }
+        postshadow_fuzz_require(rec->is_weekly != 0 ? !any_nonzero : any_nonzero);
     }
     return 0;
 }

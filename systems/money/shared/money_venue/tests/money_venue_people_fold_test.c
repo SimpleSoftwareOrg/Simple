@@ -8,9 +8,9 @@
 static money_venue_people before;
 
 static void start_with_two(void) {
-    money_venue_bench_open();
-    money_venue_bench_added(1, "Ana Example", "ana@example.com");
-    money_venue_bench_added(2, "Old Example", "");
+    (void)money_venue_bench_open();
+    (void)money_venue_bench_added(1, "Ana Example", "ana@example.com");
+    (void)money_venue_bench_added(2, "Old Example", "");
     before = *money_venue_bench_people();
 }
 

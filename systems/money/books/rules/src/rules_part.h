@@ -21,29 +21,29 @@ typedef struct rules_oldest {
     int32_t days[RULES_IBAN_INVOICES_MAX];
 } rules_oldest;
 
-bool rules_reads_whole(const rules_inputs *reads);
-const books_bankbook_line_set *rules_line(const rules_inputs *reads, uint32_t line);
-const money_ledger_shared_record *rules_entry(const rules_inputs *reads, uint32_t entry);
-uint32_t rules_lines_used(const rules_inputs *reads);
-uint32_t rules_entries_used(const rules_inputs *reads);
-bool rules_add_checked(int64_t left, int64_t right, int64_t *sum);
-bool rules_subtract_checked(int64_t left, int64_t right, int64_t *difference);
-int64_t rules_day_gap(int32_t first, int32_t second);
-int32_t rules_day_before(int32_t day);
+__attribute__((warn_unused_result)) bool rules_reads_whole(const rules_inputs *reads);
+__attribute__((warn_unused_result)) const books_bankbook_line_set *rules_line(const rules_inputs *reads, uint32_t line);
+__attribute__((warn_unused_result)) const money_ledger_shared_record *rules_entry(const rules_inputs *reads, uint32_t entry);
+__attribute__((warn_unused_result)) uint32_t rules_lines_used(const rules_inputs *reads);
+__attribute__((warn_unused_result)) uint32_t rules_entries_used(const rules_inputs *reads);
+__attribute__((warn_unused_result)) bool rules_add_checked(int64_t left, int64_t right, int64_t *sum);
+__attribute__((warn_unused_result)) bool rules_subtract_checked(int64_t left, int64_t right, int64_t *difference);
+__attribute__((warn_unused_result)) int64_t rules_day_gap(int32_t first, int32_t second);
+__attribute__((warn_unused_result)) int32_t rules_day_before(int32_t day);
 
-rules_candidate rules_candidate_of(uint8_t rule, uint8_t kind);
+__attribute__((warn_unused_result)) rules_candidate rules_candidate_of(uint8_t rule, uint8_t kind);
 void rules_keep(rules_item *item, const rules_candidate *found, uint32_t *seen);
 void rules_settle_certainty(rules_item *item, uint32_t seen);
 
-bool rules_invoice_open(const rules_inputs *reads, uint32_t invoice, int64_t *open);
-size_t rules_linked(const rules_inputs *reads, uint32_t entry, uint32_t *out, size_t cap);
+__attribute__((warn_unused_result)) bool rules_invoice_open(const rules_inputs *reads, uint32_t invoice, int64_t *open);
+__attribute__((warn_unused_result)) size_t rules_linked(const rules_inputs *reads, uint32_t entry, uint32_t *out, size_t cap);
 void rules_keep_oldest(const rules_inputs *reads, rules_oldest *oldest, uint32_t invoice);
-bool rules_combination(const rules_inputs *reads, const rules_oldest *oldest, int64_t target, rules_candidate *found);
-bool rules_names_a_fee(core_str_t reference);
-bool rules_number_in(core_str_t number, core_str_t reference);
+__attribute__((warn_unused_result)) bool rules_combination(const rules_inputs *reads, const rules_oldest *oldest, int64_t target, rules_candidate *found);
+__attribute__((warn_unused_result)) bool rules_names_a_fee(core_str_t reference);
+__attribute__((warn_unused_result)) bool rules_number_in(core_str_t number, core_str_t reference);
 
-bool rules_bank_rules(const rules_inputs *reads, rules_item *item);
-bool rules_invoice_rules(const rules_inputs *reads, rules_item *item);
-bool rules_cash_rules(const rules_inputs *reads, rules_item *item);
+__attribute__((warn_unused_result)) bool rules_bank_rules(const rules_inputs *reads, rules_item *item);
+__attribute__((warn_unused_result)) bool rules_invoice_rules(const rules_inputs *reads, rules_item *item);
+__attribute__((warn_unused_result)) bool rules_cash_rules(const rules_inputs *reads, rules_item *item);
 
 #endif

@@ -22,4 +22,6 @@ c_test(name = "landrule_build_test", srcs = ["tests/landrule_build_test.c"], dep
 
 c_test(name = "landrule_land_test", srcs = ["tests/landrule_land_test.c"], deps = [":landrule_kit"])
 
+c_test(name = "landrule_order_test", srcs = ["tests/landrule_order_test.c"], deps = [":landrule_kit"])
+
 c_fuzz(name = "landrule_fuzz", srcs = ["tests/landrule_fuzz.c"], deps = [":landrule_kit"])

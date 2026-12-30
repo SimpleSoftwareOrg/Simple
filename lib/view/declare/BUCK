@@ -4,6 +4,7 @@ c_library(
     name = "declare",
     srcs = [
         "src/declare_check.c",
+        "src/declare_digest.c",
         "src/declare_hash.c",
         "src/declare_kinds.c",
         "src/declare_read.c",

@@ -12,7 +12,7 @@ static const unsigned char TOKEN_SIGNS[] = "!#$%&'*+-.^_`|~";
 static const char VERSION[] = "HTTP/1.1";
 static const char *const FIELD_NAMES[WEBHEAD_FIELD_COUNT] = {
     "content-length", "content-type", "origin", "sec-fetch-site", "cf-access-jwt-assertion", "transfer-encoding", "expect",
-    "range", "if-range", "host"};
+    "range", "if-range", "host", "cookie"};
 
 static uint32_t folded(uint32_t code) {
     if (code >= 'A' && code <= 'Z') return code + FOLD_OFFSET;

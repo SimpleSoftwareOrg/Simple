@@ -44,20 +44,18 @@ const ev_module ask_match_module = {
     .scratch_bytes = sizeof(ask_match_scratch),
 };
 
-bool ask_match_emit_books_suggest(ev_out *out, const books_suggest *event) {
+void ask_match_emit_books_suggest(ev_out *out, const books_suggest *event) {
     unsigned char *payload = ev_reserve(out, BOOKS_SUGGEST, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool ask_match_emit_books_apply_suggestions(ev_out *out, const books_apply_suggestions *event) {
+void ask_match_emit_books_apply_suggestions(ev_out *out, const books_apply_suggestions *event) {
     unsigned char *payload = ev_reserve(out, BOOKS_APPLY_SUGGESTIONS, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *ask_match_emit_books_match(ev_out *out, const books_match *event, uint32_t tail_bytes) {
@@ -74,12 +72,11 @@ unsigned char *ask_match_emit_books_unmatch(ev_out *out, const books_unmatch *ev
     return payload + sizeof *event;
 }
 
-bool ask_match_emit_books_void(ev_out *out, const books_void *event) {
+void ask_match_emit_books_void(ev_out *out, const books_void *event) {
     unsigned char *payload = ev_reserve(out, BOOKS_VOID, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *ask_match_emit_books_answered_match(ev_out *out, const books_answered *event, uint32_t tail_bytes) {

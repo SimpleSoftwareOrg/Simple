@@ -140,6 +140,7 @@ typedef struct fixture_settings {
     uint16_t group_steps;
     uint16_t refusal_limit;
     bool check_states;
+    bool calm_waits;
 } fixture_settings;
 
 typedef struct turn_watch {
@@ -160,6 +161,7 @@ extern step_record step_log[STEP_LOG];
 extern uint32_t step_log_count;
 extern uint64_t step_total;
 extern void (*fake_turn_hook)(void);
+extern void (*fake_take_hook)(void);
 extern uint8_t take_log[TURN_LOG];
 extern uint8_t take_held_log[TURN_LOG];
 extern uint32_t first_unoffered;
@@ -178,32 +180,32 @@ extern evhost_rc fx_opened;
 
 void loop_fixture_reset_states(void);
 void fake_reset(void);
-drv fake_port(fake_driver *driver);
+__attribute__((warn_unused_result)) drv fake_port(fake_driver *driver);
 void fake_script(fake_driver *driver, uint16_t system, uint32_t act, uint64_t value);
-uint32_t fake_count(const fake_driver *driver, uint16_t system, uint16_t kind);
-bool fake_saw(const fake_driver *driver, uint16_t system, uint64_t seq, bool again);
+__attribute__((warn_unused_result)) uint32_t fake_count(const fake_driver *driver, uint16_t system, uint16_t kind);
+__attribute__((warn_unused_result)) bool fake_saw(const fake_driver *driver, uint16_t system, uint64_t seq, bool again);
 
 void loop_fx_reset(void);
 void fx_reset_unsynced(void);
-drvloop_config fx_loop_config(void);
-bool fx_open(void);
-bool fx_reopen(void);
+__attribute__((warn_unused_result)) drvloop_config fx_loop_config(void);
+__attribute__((warn_unused_result)) bool fx_open(void);
+__attribute__((warn_unused_result)) bool fx_reopen(void);
 void fx_process_died(void);
 void fx_advance(uint64_t milliseconds);
 void fx_rewind(uint64_t milliseconds);
-uint64_t fx_mono(void);
-evhost_rc fx_push(uint16_t system, uint32_t act, uint64_t value);
-evhost_input fx_input(uint16_t system, uint32_t act, uint64_t value, fixture_ask *ask);
-uint64_t fx_file(unsigned char *into, uint64_t cap);
-uint64_t fx_file_size(void);
+__attribute__((warn_unused_result)) uint64_t fx_mono(void);
+__attribute__((warn_unused_result)) evhost_rc fx_push(uint16_t system, uint32_t act, uint64_t value);
+__attribute__((warn_unused_result)) evhost_input fx_input(uint16_t system, uint32_t act, uint64_t value, fixture_ask *ask);
+__attribute__((warn_unused_result)) uint64_t fx_file(unsigned char *into, uint64_t cap);
+__attribute__((warn_unused_result)) uint64_t fx_file_size(void);
 void fx_space_left(uint64_t free_bytes);
 void fx_space_back(void);
-drvloop_rc loop_fx_turns(uint32_t count, uint64_t step_ms);
+__attribute__((warn_unused_result)) drvloop_rc loop_fx_turns(uint32_t count, uint64_t step_ms);
 void watch_start(void);
-drvloop_rc watch_turn(uint64_t step_ms);
-drvloop_rc watch_turns(uint32_t count, uint64_t step_ms);
-bool loop_settled(void);
-bool drain_quiet(uint32_t most_turns);
+__attribute__((warn_unused_result)) drvloop_rc watch_turn(uint64_t step_ms);
+__attribute__((warn_unused_result)) drvloop_rc watch_turns(uint32_t count, uint64_t step_ms);
+__attribute__((warn_unused_result)) bool loop_settled(void);
+__attribute__((warn_unused_result)) bool drain_quiet(uint32_t most_turns);
 void fake_flood_and_spin(uint8_t number, uint16_t system);
 void fx_ring_to(uint8_t number);
 

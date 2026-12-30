@@ -69,7 +69,7 @@ static clockwake_need need_after(ev_out *out) {
 
 static void post_step(const ev_view *view, ev_out *out) {
     const d1_parse_walk *walk = d1_parse_read_walk(view);
-    if (walk != NULL && after_of(out) != NULL) (void)clockwake_after_step(out, D1_CLOCK_WAKE, need_after(out), walk->wake_s);
+    if (walk != NULL && after_of(out) != NULL) clockwake_after_step(out, D1_CLOCK_WAKE, need_after(out), walk->wake_s);
 }
 
 void d1_parse_on_answered(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out) {
@@ -83,7 +83,7 @@ void d1_parse_on_parse_slice(const ev_view *view, const ev_head *head, const d1_
     d1_parse_room *room = begin(view, head, out);
     if (room != NULL) d1_parse_walk_on_parse_slice(&room->after, head, event);
     d1_parse_slice_decide(view, head, event, out);
-    if (room != NULL) (void)clockwake_after_tick(out, D1_CLOCK_WAKE, need_after(out), &(clock_tick){.at_s = room->after.tick_at_s});
+    if (room != NULL) clockwake_after_tick(out, D1_CLOCK_WAKE, need_after(out), &(clock_tick){.at_s = room->after.tick_at_s});
 }
 
 void d1_parse_on_step_refused(const ev_view *view, const ev_head *head, const ev_step_refused *event, ev_out *out) {
@@ -96,5 +96,5 @@ void d1_parse_on_tick(const ev_view *view, const ev_head *head, const clock_tick
     d1_parse_room *room = begin(view, head, out);
     if (room != NULL) d1_parse_walk_on_clock_tick(&room->after, head, event);
     d1_parse_tick_decide(view, head, event, out);
-    if (room != NULL && !room->sliced) (void)clockwake_after_tick(out, D1_CLOCK_WAKE, need_after(out), event);
+    if (room != NULL && !room->sliced) clockwake_after_tick(out, D1_CLOCK_WAKE, need_after(out), event);
 }

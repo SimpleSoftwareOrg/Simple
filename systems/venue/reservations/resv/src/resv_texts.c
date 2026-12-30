@@ -14,7 +14,7 @@ static const uint8_t field_bits_of_texts[RESV_TEXT_FIELDS] = {
 
 uint8_t resv_text_bit(uint8_t field) {
     if (field < RESERVATIONS_FIELD_NAME || field > RESERVATIONS_FIELD_REASON) return 0;
-    return (uint8_t)(1u << (field - 1u));
+    return (1u << (field - 1u)) & UINT8_MAX;
 }
 
 uint8_t resv_field_bit_of_text(uint8_t field) {

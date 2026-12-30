@@ -24,10 +24,10 @@ typedef struct nodeplace_scratch {
     nodeplace_answer answers[NODEPLACE_MOST];
 } nodeplace_scratch;
 
-const nodebook_state *nodeplace_read_book(const ev_view *view);
-const nodeplace_setup *nodeplace_read_setup(const ev_view *view);
-const nodeplace_arrivals *nodeplace_read_arrivals(const ev_view *view);
-bool nodeplace_emit_placed(ev_out *out, const nodework_placed *event);
+__attribute__((warn_unused_result)) const nodebook_state *nodeplace_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) const nodeplace_setup *nodeplace_read_setup(const ev_view *view);
+__attribute__((warn_unused_result)) const nodeplace_arrivals *nodeplace_read_arrivals(const ev_view *view);
+void nodeplace_emit_placed(ev_out *out, const nodework_placed *event);
 
 void nodeplace_on_look(const ev_view *view, const ev_head *head, const nodework_look *event, ev_out *out);
 void nodeplace_arrivals_on_job_wanted(nodeplace_arrivals *arrivals, const ev_head *head, const nodework_job_wanted *event);

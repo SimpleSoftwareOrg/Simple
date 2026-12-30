@@ -83,31 +83,31 @@ typedef struct hooks_send_parse_work {
 _Static_assert(sizeof(hooks_send_req_work) <= HOOKS_SEND_SCRATCH_BYTES, "req work fits scratch");
 _Static_assert(sizeof(hooks_send_parse_work) <= HOOKS_SEND_SCRATCH_BYTES, "parse work fits scratch");
 
-bool hooks_send_all_zero(const uint8_t *bytes, size_t count);
+__attribute__((warn_unused_result)) bool hooks_send_all_zero(const uint8_t *bytes, size_t count);
 void hooks_send_bump(uint32_t *counter);
-uint32_t hooks_send_next_call(uint32_t current_call);
-uint32_t hooks_send_clamp_retry(uint32_t first, uint32_t second);
-bool hooks_send_valid_wanted(const sources_send_wanted *event);
-bool hooks_send_valid_wanted_page(const sources_send_wanted_page *event);
-bool hooks_send_segment_ok(const char *bytes, uint32_t length);
-bool hooks_send_comment_channel(uint8_t channel);
-bool hooks_send_message_channel(uint8_t channel);
-uint16_t hooks_send_comment_operation(uint8_t channel);
-uint16_t hooks_send_message_operation(uint8_t channel);
-bool hooks_send_operation_is_message(uint16_t operation);
-uint16_t hooks_send_service_for(uint16_t operation);
-bool hooks_send_route_valid(uint16_t service, uint16_t operation);
-bool hooks_send_want_arg_matches(const hooks_send_item *item, const outcall_want *event);
-bool hooks_send_go_arg_matches(const hooks_send_item *item, const outcall_go *event);
-bool hooks_send_window_closed(const hooks_send_item *item, const ev_head *head);
-uint32_t hooks_send_find_slot_reply(const hooks_send_book *book, const uint8_t reply_id[16]);
-uint32_t hooks_send_find_slot_call(const hooks_send_book *book, uint32_t call);
-uint32_t hooks_send_find_slot_go(const hooks_send_book *book, uint64_t go_seq);
-uint32_t hooks_send_find_free_slot(const hooks_send_book *book);
-bool hooks_send_has_active(const hooks_send_book *book);
+__attribute__((warn_unused_result)) uint32_t hooks_send_next_call(uint32_t current_call);
+__attribute__((warn_unused_result)) uint32_t hooks_send_clamp_retry(uint32_t first, uint32_t second);
+__attribute__((warn_unused_result)) bool hooks_send_valid_wanted(const sources_send_wanted *event);
+__attribute__((warn_unused_result)) bool hooks_send_valid_wanted_page(const sources_send_wanted_page *event);
+__attribute__((warn_unused_result)) bool hooks_send_segment_ok(const char *bytes, uint32_t length);
+__attribute__((warn_unused_result)) bool hooks_send_comment_channel(uint8_t channel);
+__attribute__((warn_unused_result)) bool hooks_send_message_channel(uint8_t channel);
+__attribute__((warn_unused_result)) uint16_t hooks_send_comment_operation(uint8_t channel);
+__attribute__((warn_unused_result)) uint16_t hooks_send_message_operation(uint8_t channel);
+__attribute__((warn_unused_result)) bool hooks_send_operation_is_message(uint16_t operation);
+__attribute__((warn_unused_result)) uint16_t hooks_send_service_for(uint16_t operation);
+__attribute__((warn_unused_result)) bool hooks_send_route_valid(uint16_t service, uint16_t operation);
+__attribute__((warn_unused_result)) bool hooks_send_want_arg_matches(const hooks_send_item *item, const outcall_want *event);
+__attribute__((warn_unused_result)) bool hooks_send_go_arg_matches(const hooks_send_item *item, const outcall_go *event);
+__attribute__((warn_unused_result)) bool hooks_send_window_closed(const hooks_send_item *item, const ev_head *head);
+__attribute__((warn_unused_result)) uint32_t hooks_send_find_slot_reply(const hooks_send_book *book, const uint8_t reply_id[SOURCES_REPLY_ID_BYTES]);
+__attribute__((warn_unused_result)) uint32_t hooks_send_find_slot_call(const hooks_send_book *book, uint32_t call);
+__attribute__((warn_unused_result)) uint32_t hooks_send_find_slot_go(const hooks_send_book *book, uint64_t go_seq);
+__attribute__((warn_unused_result)) uint32_t hooks_send_find_free_slot(const hooks_send_book *book);
+__attribute__((warn_unused_result)) bool hooks_send_has_active(const hooks_send_book *book);
 void hooks_send_recount(hooks_send_book *book);
-int64_t hooks_send_time_seconds(int64_t time_us);
-bool hooks_send_parse_json(hooks_send_parse_work *work, core_str_t body);
+__attribute__((warn_unused_result)) int64_t hooks_send_time_seconds(int64_t time_us);
+__attribute__((warn_unused_result)) bool hooks_send_parse_json(hooks_send_parse_work *work, core_str_t body);
 
 void hooks_send_on_send_wanted(const ev_view *view, const ev_head *head,
                                const sources_send_wanted *event, ev_out *out);
@@ -137,12 +137,12 @@ void hooks_send_book_on_outcall_done(void *state, const ev_head *head, const out
 void hooks_send_book_on_clock_tick(void *state, const ev_head *head, const clock_tick *event);
 void hooks_send_book_on_clock_wake(void *state, const ev_head *head, const clock_wake *event);
 
-const hooks_send_book *hooks_send_read_book(const ev_view *view);
-bool hooks_send_emit_want(ev_out *out, const outcall_want *event);
-bool hooks_send_emit_result(ev_out *out, const outcall_result *event);
-unsigned char *hooks_send_emit_request_blobs(ev_out *out, const outcall_request_blobs *event,
-                                             uint32_t tail_bytes);
-bool hooks_send_emit_send_ended(ev_out *out, const sources_send_ended *event);
-bool hooks_send_emit_wake(ev_out *out, const clock_wake *event);
+__attribute__((warn_unused_result)) const hooks_send_book *hooks_send_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) bool hooks_send_emit_want(ev_out *out, const outcall_want *event);
+void hooks_send_emit_result(ev_out *out, const outcall_result *event);
+__attribute__((warn_unused_result)) unsigned char *hooks_send_emit_request_blobs(ev_out *out, const outcall_request_blobs *event,
+                                                                                 uint32_t tail_bytes);
+void hooks_send_emit_send_ended(ev_out *out, const sources_send_ended *event);
+__attribute__((warn_unused_result)) bool hooks_send_emit_wake(ev_out *out, const clock_wake *event);
 
 #endif

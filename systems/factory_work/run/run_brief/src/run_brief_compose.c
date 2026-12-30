@@ -35,16 +35,25 @@ static uint32_t steps_of(const ev_view *view, uint64_t run_id) {
     return row == NULL ? 0u : row->step_limit;
 }
 
+static bool take_rules(const ev_view *view, const run_brief_compose *event, brief_input *input) {
+    uint32_t bytes = 0;
+    const unsigned char *found = ev_view_blob(view, event->rules, &bytes);
+    brief_rules rules;
+    if (found == NULL || !brief_rules_read((const char *)found, bytes, &rules)) return false;
+    input->rules = rules.agents;
+    input->rules_len = rules.agents_len;
+    input->checks = rules.checks;
+    input->checks_len = rules.checks_len;
+    return true;
+}
+
 static uint8_t compose_text(const ev_view *view, const run_brief_compose *event, run_brief_room *room, run_brief_store *store) {
     brief_input input = {.card = &room->card, .base = event->base, .issue = event->issue,
                          .wall_limit_ms = store->wall_limit_ms, .step_limit = steps_of(view, event->run_id)};
     uint32_t bytes = 0;
     const unsigned char *found = ev_view_blob(view, event->card, &bytes);
     if (found == NULL || !brief_card_read(&room->reader, found, bytes, &room->card)) return BRIEF_BAD_ISSUE;
-    found = ev_view_blob(view, event->rules, &bytes);
-    if (found == NULL) return BRIEF_BAD_RULES;
-    input.rules = (const char *)found;
-    input.rules_len = bytes;
+    if (!take_rules(view, event, &input)) return BRIEF_BAD_RULES;
     if (store->note != NULL) {
         input.note = store->note->text;
         input.note_len = store->note->bytes;
@@ -73,7 +82,7 @@ static void send_store(ev_out *out, const run_brief_store *store, uint64_t start
     if (rest == NULL) return;
     memcpy(rest, store->text, store->len);
     ev_commit(out);
-    (void)run_brief_emit_close(out, &ending);
+    run_brief_emit_close(out, &ending);
 }
 
 static bool note_lost(const run_brief_slot *slot, const run_brief_note *note) {

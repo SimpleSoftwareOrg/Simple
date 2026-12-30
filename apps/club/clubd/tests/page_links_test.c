@@ -64,7 +64,18 @@ static void t_the_longest_link_of_the_settings_is_on_the_page(ctest_t *test) {
     links_page_of(test, address, false);
 }
 
-CTEST_SUITE("clubd_page_links", {"an_odd_link_is_left_out_and_the_page_stays", t_an_odd_link_is_left_out_and_the_page_stays},
+static void t_a_need_says_who_gets_a_link(ctest_t *test) {
+    CHECK(test, page_kit_start("PAGE_LINKS=keys:everyone=https://keys.example.org;staff:owner=https://staff.example.org;site=https://www.example.org\n"));
+    CHECK(test, page_kit_club());
+    CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page02"), 200);
+    CHECK(test, page_kit_says("https://keys.example.org") && !page_kit_says("staff.example.org") && page_kit_says("https://www.example.org"));
+    CHECK_EQ_U64(test, page_kit_get(page_kit_first, "page01"), 200);
+    CHECK(test, page_kit_says("https://keys.example.org") && page_kit_says("https://staff.example.org") && page_kit_says("https://www.example.org"));
+    CHECK(test, clubd_kit_stopped());
+}
+
+CTEST_SUITE("clubd_page_links", {"a_need_says_who_gets_a_link", t_a_need_says_who_gets_a_link},
+            {"an_odd_link_is_left_out_and_the_page_stays", t_an_odd_link_is_left_out_and_the_page_stays},
             {"a_link_with_somebody_before_its_host_is_left_out", t_a_link_with_somebody_before_its_host_is_left_out},
             {"every_link_the_settings_take_is_on_the_page", t_every_link_the_settings_take_is_on_the_page},
             {"the_longest_link_of_the_settings_is_on_the_page", t_the_longest_link_of_the_settings_is_on_the_page})

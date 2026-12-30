@@ -13,10 +13,13 @@ enum {
     TALLY_PHONE_BELOW = 600,
     TALLY_MICROS = 1000,
     TALLY_SLOW_STEP_MS = 20,
-    TALLY_SLOW_PAUSE_MS = 60000
+    TALLY_SLOW_PAUSE_MS = 60000,
+    TALLY_SLOW_ANSWER_MS = 100,
+    TALLY_SLOW_LINES = 20
 };
 
 static const char TALLY_OTHER[] = "other";
+static const char TALLY_VIEWER[] = "viewer";
 
 static bool pagetally_sign_sound(unsigned char code, bool dotted) {
     return (code >= 'a' && code <= 'z') || (code >= '0' && code <= '9') || code == '_' || (dotted && code == '.');
@@ -52,12 +55,13 @@ static core_str_t pagetally_name_text(const pageserve_name *name) {
 static pageserve_name pagetally_page_name(const pageserve *driver, uint32_t index) {
     const pageserve_asks *asks = &driver->config.asks;
     const pageserve_slot *slot = &driver->slots[index];
+    if (pageserve_viewing(slot)) return pagetally_name(core_str_from_cstr(TALLY_VIEWER), false);
     if (slot->phase != PAGESERVE_WORKING || slot->person.standing != PAGESERVE_KNOWN) return pagetally_name(core_str_from_cstr(TALLY_OTHER), false);
     return pagetally_name(asks->page_name(asks->context), false);
 }
 
 static void pagetally_open(pageserve *driver, core_buf_t *line) {
-    (void)core_buf_init(line, driver->line, sizeof driver->line);
+    CORE_BUF_START(line, driver->line);
 }
 
 static void pagetally_text(core_buf_t *line, const char *text) {
@@ -166,9 +170,28 @@ void pageserve_tally_roll(pageserve *driver, int64_t now_utc) {
         driver->hour.number = number;
     }
     if (night == driver->night.number) return;
-    if (driver->night.phone > 0 || driver->night.wide > 0) pagetally_night_write(driver);
+    if (driver->night.phone > 0 || driver->night.wide > 0 || driver->night.presses > 0) pagetally_night_write(driver);
     memset(&driver->night, 0, sizeof driver->night);
     driver->night.number = night;
+}
+
+void pageserve_tally_press(pageserve *driver) {
+    driver->night.presses++;
+}
+
+void pageserve_tally_press_strange(pageserve *driver) {
+    static const char strange[] = "pageserve: a press got the answer of another one, and it was not sent";
+    driver->config.sink.say(driver->config.sink.context, true, core_str_from_cstr(strange));
+}
+
+void pageserve_tally_viewer(pageserve *driver) {
+    core_buf_t line;
+    driver->hour.viewed++;
+    pagetally_open(driver, &line);
+    pagetally_hour_name(driver, &line, TALLY_VIEWER);
+    pagetally_text(&line, "look ");
+    core_buf_put_u64(&line, driver->hour.viewed);
+    pagetally_say(driver, &line);
 }
 
 void pageserve_tally_refused(pageserve *driver, uint16_t status) {
@@ -233,9 +256,55 @@ static void pagetally_slowest(pageserve *driver, const pageserve_name *name, uin
     hour->slow_read_us = read.micros;
 }
 
+void pageserve_tally_slow_minute(pageserve *driver) {
+    core_buf_t line;
+    if (driver->slow_lines == 0 || pageserve_now(driver) < pageserve_later(driver->slow_minute_ms, TALLY_SLOW_PAUSE_MS)) return;
+    if (driver->slow_left_out > 0) {
+        pagetally_open(driver, &line);
+        pagetally_text(&line, "slow answers: ");
+        core_buf_put_u64(&line, driver->slow_left_out);
+        pagetally_text(&line, " more in a minute, left out here");
+        pagetally_say(driver, &line);
+    }
+    driver->slow_lines = 0;
+    driver->slow_left_out = 0;
+}
+
+static bool pagetally_slow_room(pageserve *driver) {
+    pageserve_tally_slow_minute(driver);
+    if (driver->slow_lines == TALLY_SLOW_LINES) {
+        driver->slow_left_out++;
+        return false;
+    }
+    if (driver->slow_lines == 0) driver->slow_minute_ms = pageserve_now(driver);
+    driver->slow_lines++;
+    return true;
+}
+
+static void pagetally_answer_slow(pageserve *driver, uint32_t index, const pageserve_name *name) {
+    const pageserve_slot *slot = &driver->slots[index];
+    const uint64_t whole = pageserve_now(driver) - slot->began_ms;
+    core_buf_t line;
+    if (whole <= TALLY_SLOW_ANSWER_MS || !pagetally_slow_room(driver)) return;
+    pagetally_open(driver, &line);
+    pagetally_text(&line, "slow answer: page ");
+    core_buf_put_str(&line, pagetally_name_text(name));
+    core_buf_put_char(&line, ' ');
+    core_buf_put_u64(&line, whole);
+    pagetally_text(&line, " ms, outside calls ");
+    core_buf_put_u64(&line, slot->outside_ms);
+    pagetally_text(&line, " ms, own work ");
+    core_buf_put_u64(&line, slot->work_ms);
+    pagetally_text(&line, " ms");
+    pagetally_say(driver, &line);
+}
+
 void pageserve_tally_done(pageserve *driver, uint32_t index) {
     const pageserve_slot *slot = &driver->slots[index];
     pageserve_name name = pagetally_page_name(driver, index);
+    plis_named(driver->config.listener, index, pagetally_name_text(&name));
+    pagetally_answer_slow(driver, index, &name);
+    if (pageserve_viewing(slot) || slot->target.was_len > 0) return;
     pagetally_page(&driver->hour, &name);
     pagetally_slowest(driver, &name, slot->work_ms);
     pagetally_night(&driver->night, slot);
@@ -243,7 +312,9 @@ void pageserve_tally_done(pageserve *driver, uint32_t index) {
 
 void pageserve_tally_failed(pageserve *driver, uint32_t index) {
     pageserve_name name = pagetally_page_name(driver, index);
-    pagetally_page(&driver->hour, &name);
+    plis_named(driver->config.listener, index, pagetally_name_text(&name));
+    pagetally_answer_slow(driver, index, &name);
+    if (!pageserve_viewing(&driver->slots[index]) && driver->slots[index].target.was_len == 0) pagetally_page(&driver->hour, &name);
     driver->hour.failed++;
 }
 

@@ -5,6 +5,7 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["recipes_keep.h"] + glob(["src/*.h"]),
     deps = [
+        "//lib/base/core:core",
         "//lib/rt/evcontract:evcontract",
         "//systems/trade/shared/trade_text:trade_text",
     ],

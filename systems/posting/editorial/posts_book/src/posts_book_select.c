@@ -9,12 +9,22 @@ void posts_init(posts_state *state) {
     memset(state, 0, sizeof *state);
 }
 
+static uint64_t posts_book_prefix_of(const uint8_t ident[EDITORIAL_ID_BYTES]) {
+    uint64_t prefix = 0;
+    memcpy(&prefix, ident, sizeof prefix);
+    return prefix;
+}
+
 posts_slot posts_find_slot(const posts_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     posts_slot result = {0, false};
+    uint64_t wanted;
     if (state == NULL || post_id == NULL) return result;
+    wanted = posts_book_prefix_of(post_id);
     for (size_t index = 0; index < POSTS_CAP; index++) {
-        if (!posts_valid_state(state->entries[index].state)) continue;
-        if (memcmp(state->entries[index].post_id, post_id, EDITORIAL_ID_BYTES) == 0) {
+        const posts_entry *entry = &state->entries[index];
+        if (posts_book_prefix_of(entry->post_id) != wanted) continue;
+        if (!posts_valid_state(entry->state)) continue;
+        if (memcmp(entry->post_id, post_id, EDITORIAL_ID_BYTES) == 0) {
             result.index = index;
             result.found = true;
             return result;

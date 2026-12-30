@@ -108,12 +108,11 @@ bool inbox_setup_emit_retention_set(ev_out *out, const mail_retention_set *event
     return true;
 }
 
-bool inbox_setup_emit_thread_erased(ev_out *out, const mail_thread_erased *event) {
+void inbox_setup_emit_thread_erased(ev_out *out, const mail_thread_erased *event) {
     unsigned char *payload = ev_reserve(out, MAIL_THREAD_ERASED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 bool inbox_setup_emit_message_removed(ev_out *out, const mail_message_removed *event) {
@@ -124,12 +123,11 @@ bool inbox_setup_emit_message_removed(ev_out *out, const mail_message_removed *e
     return true;
 }
 
-bool inbox_setup_emit_viewed(ev_out *out, const mail_setup_viewed *event) {
+void inbox_setup_emit_viewed(ev_out *out, const mail_setup_viewed *event) {
     unsigned char *payload = ev_reserve(out, MAIL_SETUP_VIEWED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *inbox_setup_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes) {

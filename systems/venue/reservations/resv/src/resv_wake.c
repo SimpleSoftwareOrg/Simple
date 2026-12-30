@@ -24,7 +24,7 @@ void resv_on_started(const ev_view *view, const ev_head *head, const ev_started 
     (void)head;
     (void)event;
     if (book == NULL) return;
-    (void)clockwake_after_start(out, RESERVATIONS_CLOCK_WAKE, resv_need_of(resv_next_incomplete(book, 0) != NULL));
+    clockwake_after_start(out, RESERVATIONS_CLOCK_WAKE, resv_need_of(resv_next_incomplete(book, 0) != NULL));
 }
 
 void resv_on_requested(const ev_view *view, const ev_head *head, const reservations_requested *event, ev_out *out) {
@@ -32,7 +32,7 @@ void resv_on_requested(const ev_view *view, const ev_head *head, const reservati
     (void)head;
     (void)event;
     if (book == NULL) return;
-    (void)clockwake_after_step(out, RESERVATIONS_CLOCK_WAKE, resv_need_of(true), book->wake_s);
+    clockwake_after_step(out, RESERVATIONS_CLOCK_WAKE, resv_need_of(true), book->wake_s);
 }
 
 void resv_book_on_clock_tick(resv_book *state, const ev_head *head, const clock_tick *event) {

@@ -144,7 +144,7 @@ static void t_a_click_behind_a_picture_does_not_go_out_after_released(ctest_t *t
     CHECK(test, ends_deliver(WORK_PAGE_RELEASE_WANTED, &wanted, sizeof wanted));
     CHECK(test, desk_kit_run_turns(&ends_kit, 40u, 50u));
     CHECK_EQ_U64(test, ends_kit.app.opening.release_wanted, 0u);
-    CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&ends_kit, ends_move), 0u);
+    CHECK_EQ_U64(test, desk_kit_count_target_moves(&ends_kit), 0u);
     CHECK_EQ_U64(test, desk_kit_count_qmp_substr(&ends_kit, ends_down), 0u);
 }
 

@@ -1,0 +1,44 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "appwire",
+    srcs = glob(["src/*.c"]),
+    headers = ["appwire.h"] + glob(["src/*.h"]),
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(
+    name = "appwire_readme",
+    src = "README.md",
+    symbol = "appwire_readme",
+)
+
+c_library(
+    name = "appwire_kit",
+    srcs = ["tests/appwire_kit.c"],
+    headers = ["tests/appwire_kit.h"],
+    exported_deps = [":appwire"],
+)
+
+c_test(
+    name = "appwire_lines_test",
+    srcs = ["tests/appwire_lines_test.c"],
+    deps = [
+        ":appwire_kit",
+        "//lib/fmt/a2uiwire:a2uiwire",
+    ],
+)
+
+c_test(name = "appwire_refusal_test", srcs = ["tests/appwire_refusal_test.c"], deps = [":appwire_kit"])
+
+c_test(
+    name = "appwire_session_test",
+    srcs = ["tests/appwire_session_test.c"],
+    deps = [
+        ":appwire_kit",
+        ":appwire_readme",
+    ],
+)
+
+c_fuzz(name = "appwire_fuzz", srcs = ["tests/appwire_fuzz.c"], deps = [":appwire_kit"])

@@ -1,0 +1,8 @@
+#ifndef SYSTEMS_NOTICES_FORYOU_NOTICE_KINDS_SRC_NOTICE_KINDS_INTERNAL_H
+#define SYSTEMS_NOTICES_FORYOU_NOTICE_KINDS_SRC_NOTICE_KINDS_INTERNAL_H
+
+#include "systems/notices/foryou/notice_kinds/notice_kinds.h"
+
+extern const notice_kind_row notice_kinds_rows[NOTICE_KINDS_COUNT];
+
+#endif

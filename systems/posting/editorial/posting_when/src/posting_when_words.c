@@ -8,13 +8,14 @@ static const char *const MONTHS[12] = {"January", "February", "March", "April", 
                                        "September", "October", "November", "December"};
 
 static bool has_local(const posting_when_moment *moment) {
-    return moment->is_local != 0 && moment->weekday < 7u && moment->month >= 1u && moment->month <= 12u;
+    return moment->is_local != 0 && moment->weekday < sizeof WEEKDAYS / sizeof WEEKDAYS[0] &&
+           moment->month >= 1u && moment->month <= sizeof MONTHS / sizeof MONTHS[0];
 }
 
 static void put_clock(posting_view_buf *buf, const posting_when_moment *moment) {
-    posting_view_buf_digits(buf, moment->hour, 2u);
+    posting_view_buf_digits(buf, moment->hour, POSTING_VIEW_CLOCK_DIGITS);
     posting_view_buf_cstr(buf, ":");
-    posting_view_buf_digits(buf, moment->minute, 2u);
+    posting_view_buf_digits(buf, moment->minute, POSTING_VIEW_CLOCK_DIGITS);
 }
 
 static void put_utc(posting_view_buf *buf, const posting_when_moment *moment) {
@@ -22,7 +23,7 @@ static void put_utc(posting_view_buf *buf, const posting_when_moment *moment) {
     posting_view_buf_i64(buf, moment->utc);
 }
 
-static void put_day(posting_view_buf *buf, const posting_when_moment *moment) {
+void posting_when_put_day(posting_view_buf *buf, const posting_when_moment *moment) {
     if (!has_local(moment)) {
         put_utc(buf, moment);
         return;
@@ -37,7 +38,7 @@ static void put_day(posting_view_buf *buf, const posting_when_moment *moment) {
 }
 
 void posting_when_put_time(posting_view_buf *buf, const posting_when_moment *moment) {
-    put_day(buf, moment);
+    posting_when_put_day(buf, moment);
     if (!has_local(moment)) {
         return;
     }
@@ -94,21 +95,75 @@ static void put_now(posting_view_buf *buf, const posting_when_answer *answer) {
     }
 }
 
-static void say_planned(posting_view_buf *buf, const posting_when_place *place, const posting_when_answer *answer) {
-    put_post(buf, place);
+static bool posting_when_promise_is_plain(const posting_when_promise *promise) {
+    return promise == NULL || (promise->kind == POSTING_WHEN_PROMISE_GOES && promise->is_later == 0u);
+}
+
+static void posting_when_put_sentence_end(posting_view_buf *buf, core_str_t words) {
+    if (words.len == 0u || words.ptr[words.len - 1u] != '.') {
+        posting_view_buf_cstr(buf, ".");
+    }
+}
+
+static void posting_when_put_promise_lead(posting_view_buf *buf, const posting_when_place *place,
+                                          const posting_when_answer *answer) {
     if (place->mode == EDITORIAL_MODE_MANUAL) {
         posting_view_buf_cstr(buf, " is ready for a person to post by hand on ");
-    } else if (place->goes_nowhere != 0) {
+    } else if (!posting_when_promise_is_plain(answer->promise)) {
         posting_view_buf_cstr(buf, " is planned for ");
     } else {
         posting_view_buf_cstr(buf, answer->form == POSTING_WHEN_FORM_NOW ? " goes out now on " : " goes out on ");
     }
+}
+
+static void posting_when_put_not_reason(posting_view_buf *buf, const posting_when_promise *promise) {
+    if (promise == NULL || promise->words.len == 0u || promise->words.ptr == NULL) {
+        posting_view_buf_cstr(buf, ".");
+        return;
+    }
+    posting_view_buf_cstr(buf, ", but as things stand it will not go out: ");
+    posting_view_buf_plain(buf, promise->words.ptr, promise->words.len);
+    posting_when_put_sentence_end(buf, promise->words);
+}
+
+static void posting_when_put_promise_tail(posting_view_buf *buf, const posting_when_place *place,
+                                          const posting_when_promise *promise) {
+    if (place->mode == EDITORIAL_MODE_MANUAL || posting_when_promise_is_plain(promise)) {
+        posting_view_buf_cstr(buf, ".");
+    } else if (promise->kind == POSTING_WHEN_PROMISE_NOT) {
+        posting_when_put_not_reason(buf, promise);
+    } else if (promise->words.len > 0u && promise->words.ptr != NULL) {
+        posting_view_buf_cstr(buf, "; ");
+        posting_view_buf_plain(buf, promise->words.ptr, promise->words.len);
+        posting_when_put_sentence_end(buf, promise->words);
+    } else {
+        posting_view_buf_cstr(buf, ".");
+    }
+}
+
+static void say_planned(posting_view_buf *buf, const posting_when_place *place, const posting_when_answer *answer) {
+    put_post(buf, place);
+    posting_when_put_promise_lead(buf, place, answer);
     posting_when_put_channel(buf, place);
     posting_view_buf_cstr(buf, ": ");
     posting_when_put_time(buf, &answer->due);
     posting_view_buf_cstr(buf, " venue time (");
     put_utc(buf, &answer->due);
-    posting_view_buf_cstr(buf, ").");
+    posting_view_buf_cstr(buf, ")");
+    posting_when_put_promise_tail(buf, place, answer->promise);
+}
+
+static void posting_when_put_past(posting_view_buf *buf, const posting_when_place *place,
+                                  const posting_when_promise *promise) {
+    if (place->mode != EDITORIAL_MODE_MANUAL && posting_when_promise_is_plain(promise)) {
+        posting_view_buf_cstr(buf, " That time is already over: it goes out at once, or not at all when it is later"
+                                   " than the limit for late posts.");
+    } else if (promise != NULL && promise->kind == POSTING_WHEN_PROMISE_PLANNED && promise->is_later == 0u) {
+        posting_view_buf_cstr(buf, " That time is already over: it is planned to go out at once, or not at all when"
+                                   " it is later than the limit for late posts.");
+    } else {
+        posting_view_buf_cstr(buf, " That time is already over.");
+    }
 }
 
 static void say_ok(posting_view_buf *buf, const posting_when_place *place, const posting_when_answer *answer) {
@@ -118,8 +173,7 @@ static void say_ok(posting_view_buf *buf, const posting_when_place *place, const
         return;
     }
     if (answer->due.utc < answer->now_utc) {
-        posting_view_buf_cstr(buf, " That time is already over: it goes out at once, or not at all when it is later"
-                                   " than the limit for late posts.");
+        posting_when_put_past(buf, place, answer->promise);
         return;
     }
     if (answer->form == POSTING_WHEN_FORM_RHYTHM) {
@@ -180,7 +234,7 @@ static void put_choices(posting_view_buf *buf, const posting_when_answer *answer
 static void say_skipped(posting_view_buf *buf, const posting_when_place *place, const posting_when_answer *answer) {
     (void)place;
     posting_view_buf_cstr(buf, "Not planned: this hour does not exist on ");
-    put_day(buf, &answer->due);
+    posting_when_put_day(buf, &answer->due);
     posting_view_buf_cstr(buf, ", because the clocks go forward.");
     put_choices(buf, answer);
 }
@@ -188,7 +242,7 @@ static void say_skipped(posting_view_buf *buf, const posting_when_place *place, 
 static void say_double(posting_view_buf *buf, const posting_when_place *place, const posting_when_answer *answer) {
     (void)place;
     posting_view_buf_cstr(buf, "Not planned: this hour comes twice on ");
-    put_day(buf, &answer->due);
+    posting_when_put_day(buf, &answer->due);
     posting_view_buf_cstr(buf, ", because the clocks go back.");
     put_choices(buf, answer);
 }
@@ -214,7 +268,7 @@ static void say_after_start(posting_view_buf *buf, const posting_when_place *pla
 
 static void say_quiet(posting_view_buf *buf, const posting_when_place *place, const posting_when_answer *answer) {
     posting_view_buf_cstr(buf, "Not planned: ");
-    put_day(buf, &answer->due);
+    posting_when_put_day(buf, &answer->due);
     posting_view_buf_cstr(buf, " is a quiet day for ");
     posting_when_put_channel(buf, place);
     posting_view_buf_cstr(buf, ".");
@@ -227,7 +281,7 @@ static void say_full(posting_view_buf *buf, const posting_when_place *place, con
     posting_view_buf_cstr(buf, " already has ");
     posting_view_buf_u64(buf, answer->day_posts);
     posting_view_buf_cstr(buf, answer->day_posts == 1u ? " post on " : " posts on ");
-    put_day(buf, &answer->due);
+    posting_when_put_day(buf, &answer->due);
     posting_view_buf_cstr(buf, ", and its limit is ");
     posting_view_buf_u64(buf, answer->day_limit);
     posting_view_buf_cstr(buf, " a day.");
@@ -252,23 +306,30 @@ static void say_too_many(posting_view_buf *buf, const posting_when_place *place,
     posting_view_buf_cstr(buf, " has too many planned posts to check its days (more than 256). Only due_utc works.");
 }
 
+static void posting_when_say_utc_raw(posting_view_buf *buf, const posting_when_promise *promise) {
+    if (promise == NULL) return;
+    if (promise->kind == POSTING_WHEN_PROMISE_NOT || promise->is_later != 0u) {
+        posting_view_buf_plain(buf, promise->words.ptr, promise->words.len);
+    }
+}
+
 void posting_when_say(posting_view_buf *buf, const posting_when_place *place, const posting_when_answer *answer) {
     static const posting_when_words SENTENCES[] = {
-        [POSTING_WHEN_OK] = say_ok,
-        [POSTING_WHEN_BAD_TEXT] = say_bad_text,
-        [POSTING_WHEN_NO_CLOCK] = say_no_clock,
-        [POSTING_WHEN_NO_ZONE] = say_no_zone,
-        [POSTING_WHEN_NO_RHYTHM] = say_no_rhythm,
-        [POSTING_WHEN_SKIPPED_HOUR] = say_skipped,
-        [POSTING_WHEN_DOUBLE_HOUR] = say_double,
-        [POSTING_WHEN_PAST] = say_past,
-        [POSTING_WHEN_AFTER_START] = say_after_start,
-        [POSTING_WHEN_QUIET_DAY] = say_quiet,
-        [POSTING_WHEN_DAY_FULL] = say_full,
-        [POSTING_WHEN_NO_TIME_LEFT] = say_none_left,
-        [POSTING_WHEN_TOO_MANY] = say_too_many,
-    };
-    if (answer->outcome < sizeof SENTENCES / sizeof SENTENCES[0]) {
-        SENTENCES[answer->outcome](buf, place, answer);
+        [POSTING_WHEN_OK] = say_ok, [POSTING_WHEN_BAD_TEXT] = say_bad_text,
+        [POSTING_WHEN_NO_CLOCK] = say_no_clock, [POSTING_WHEN_NO_ZONE] = say_no_zone,
+        [POSTING_WHEN_NO_RHYTHM] = say_no_rhythm, [POSTING_WHEN_SKIPPED_HOUR] = say_skipped,
+        [POSTING_WHEN_DOUBLE_HOUR] = say_double, [POSTING_WHEN_PAST] = say_past,
+        [POSTING_WHEN_AFTER_START] = say_after_start, [POSTING_WHEN_QUIET_DAY] = say_quiet,
+        [POSTING_WHEN_DAY_FULL] = say_full, [POSTING_WHEN_NO_TIME_LEFT] = say_none_left,
+        [POSTING_WHEN_TOO_MANY] = say_too_many};
+    size_t mark;
+    if (buf == NULL || buf->overflow) return;
+    if (answer->outcome == POSTING_WHEN_OK && answer->form == POSTING_WHEN_FORM_UTC && answer->due.is_local == 0) {
+        posting_when_say_utc_raw(buf, answer->promise);
+        return;
     }
+    if (answer->outcome >= sizeof SENTENCES / sizeof SENTENCES[0]) return;
+    mark = buf->used;
+    SENTENCES[answer->outcome](buf, place, answer);
+    if (buf->overflow) buf->used = mark;
 }

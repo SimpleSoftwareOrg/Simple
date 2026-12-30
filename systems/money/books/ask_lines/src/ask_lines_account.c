@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/argcode/argcode.h"
 #include "lib/view/argpick/argpick.h"
 #include "systems/money/books/ask_lines/src/ask_lines_glue.h"
@@ -33,8 +34,8 @@ static void ask_lines_label(args_reader *reader, books_set_account *request) {
                         .wrong = "label: give 1 to 20 lower-case letters, digits or '-', starting with a letter."};
     core_str_t label = {NULL, 0};
     if (argcode_account_label(reader, &field, &label) != ARGS_GIVEN) return;
-    memcpy(request->label, label.ptr, label.len);
-    request->label_len = (uint8_t)label.len;
+    if (!core_narrow_u8(label.len, &request->label_len)) return;
+    memcpy(request->label, label.ptr, request->label_len);
     request->given |= BOOKS_ACCOUNT_GIVEN_LABEL;
 }
 
@@ -53,8 +54,8 @@ static void ask_lines_iban(args_reader *reader, books_set_account *request) {
                         .low = BANKBOOK_IBAN_MIN, .high = BOOKS_IBAN_MAX};
     core_str_t iban = {NULL, 0};
     if (argcode_compact_account(reader, &field, &iban) != ARGS_GIVEN) return;
-    memcpy(request->iban, iban.ptr, iban.len);
-    request->iban_len = (uint8_t)iban.len;
+    if (!core_narrow_u8(iban.len, &request->iban_len)) return;
+    memcpy(request->iban, iban.ptr, request->iban_len);
 }
 
 static void ask_lines_account_days(args_reader *reader, books_set_account *request) {
@@ -87,7 +88,7 @@ static void ask_lines_refuse(const ask_lines_run *run, const books_set_account *
                              core_str_t text) {
     answered->outcome = BOOKS_OUTCOME_REFUSED;
     answered->account = request->account;
-    answered->added = (uint8_t)(request->account == 0u ? 1u : 0u);
+    answered->added = request->account == 0u ? 1u : 0u;
     ask_lines_answer(run, answered, text);
 }
 
@@ -148,5 +149,5 @@ void ask_lines_set_account(const ask_lines_run *run) {
         request.iban_len = 0;
         memset(request.iban, 0, sizeof request.iban);
     }
-    (void)ask_lines_emit_books_set_account(run->out, &request);
+    ask_lines_emit_books_set_account(run->out, &request);
 }

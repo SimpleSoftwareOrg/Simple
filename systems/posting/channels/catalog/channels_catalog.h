@@ -10,6 +10,9 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/posting/channels/catalog/channels_keys.h"
 #include "systems/posting/channels/catalog/channels_notices.h"
+#include "systems/posting/channels/catalog/channels_picture.h"
+#include "systems/posting/channels/catalog/channels_store.h"
+#include "systems/posting/channels/catalog/channels_switch.h"
 
 enum {
     CHANNELS_SCOPE = 2,
@@ -51,7 +54,7 @@ enum {
 };
 
 enum {
-    CHANNELS_ENTRIES = 36,
+    CHANNELS_ENTRIES = 39,
     CHANNELS_OWN_COUNT = 6,
     CHANNELS_WATCH_COUNT = 6,
     CHANNELS_LIBRARY_COUNT = 5,
@@ -99,8 +102,6 @@ enum {
     CHANNELS_QUOTA_READ_BYTES = 24,
     CHANNELS_QUOTA_FAILED_BYTES = 16,
     CHANNELS_STORY_REFUSED_BYTES = 24,
-    CHANNELS_ADDRESS_CACHE_CAP = 32,
-    CHANNELS_ADDRESS_SLOT_BYTES = 536,
     CHANNELS_CALL_ARG_BYTES = OUTCALL_ARG_BYTES,
     CHANNELS_DONE_ARG_BYTES = OUTCALL_DONE_ARG_BYTES
 };
@@ -166,7 +167,8 @@ enum {
     CHANNELS_RESULT_UNKNOWN = 7,
     CHANNELS_RESULT_CONTAINER_READY = 8,
     CHANNELS_RESULT_REFRESHED = 9,
-    CHANNELS_RESULT_MAX = 9
+    CHANNELS_RESULT_MAX = 9,
+    CHANNELS_REFUSED_NOT_FREE = 1
 };
 
 enum {
@@ -218,6 +220,8 @@ enum {
     CHANNELS_REFUSE_STORY_MANY_IMAGES = 6,
     CHANNELS_REFUSE_MAX = 6
 };
+
+enum { CHANNELS_STORY_REFUSED_NO_IMAGE = 1, CHANNELS_STORY_REFUSED_MANY_IMAGES = 2 };
 
 typedef struct channels_switch_set {
     uint32_t person;
@@ -396,20 +400,6 @@ typedef struct channels_story_refused {
     uint8_t reserved[6];
 } channels_story_refused;
 
-typedef struct channels_address_slot {
-    uint8_t pub_id[CHANNELS_ID_BYTES];
-    uint16_t url_bytes;
-    uint8_t channel;
-    uint8_t used;
-    uint8_t reserved[4];
-    unsigned char url[CHANNELS_ADDRESS_MAX];
-} channels_address_slot;
-
-typedef struct channels_address_cache {
-    channels_address_slot slots[32];
-    uint32_t head;
-} channels_address_cache;
-
 typedef struct channels_address_slice {
     const unsigned char *url;
     uint16_t bytes;
@@ -461,7 +451,6 @@ _Static_assert(sizeof(channels_carousel_item_ready) == CHANNELS_CAROUSEL_ITEM_RE
 _Static_assert(sizeof(channels_quota_read) == CHANNELS_QUOTA_READ_BYTES, "a quota read event is 24 bytes");
 _Static_assert(sizeof(channels_quota_failed) == CHANNELS_QUOTA_FAILED_BYTES, "a quota failed event is 16 bytes");
 _Static_assert(sizeof(channels_story_refused) == CHANNELS_STORY_REFUSED_BYTES, "a story refused event is 24 bytes");
-_Static_assert(sizeof(channels_address_slot) == CHANNELS_ADDRESS_SLOT_BYTES, "an address slot is 536 bytes");
 _Static_assert(sizeof(channels_call_arg) == CHANNELS_CALL_ARG_BYTES, "channels_call_arg is 56 bytes");
 _Static_assert(sizeof(channels_done_arg) == CHANNELS_DONE_ARG_BYTES, "channels_done_arg is 48 bytes");
 
@@ -486,12 +475,8 @@ extern const ev_entry channels_quota_failed_entry;
 extern const ev_entry channels_story_refused_entry;
 extern const ev_catalog channels_catalog;
 
-uint8_t channels_service_of_slot(uint8_t channel_slot);
-uint8_t channels_sanitize_refusal(const char *src, size_t len, char out[CHANNELS_REFUSAL_TEXT_MAX]);
-bool channels_address_valid(const void *src, size_t len);
-void channels_address_cache_put(channels_address_cache *cache, const channels_address *event, const void *url,
-                                size_t len);
-channels_address_slice channels_address_cache_get(const channels_address_cache *cache,
-                                                  const uint8_t pub_id[CHANNELS_ID_BYTES], uint8_t channel);
+__attribute__((warn_unused_result)) uint8_t channels_service_of_slot(uint8_t channel_slot);
+__attribute__((warn_unused_result)) uint8_t channels_sanitize_refusal(const char *src, size_t len, char out[CHANNELS_REFUSAL_TEXT_MAX]);
+__attribute__((warn_unused_result)) bool channels_address_valid(const void *src, size_t len);
 
 #endif

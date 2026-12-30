@@ -17,7 +17,8 @@ static char long_value[LONG_VALUE + 1];
 
 static const char *refusal_with(const char *image, const char *key, const char *toolchains, const char *scan) {
     factory_agent_settings given = {.image = core_str_from_cstr(image), .key = core_str_from_cstr(key),
-                                    .toolchains = core_str_from_cstr(toolchains), .scan = core_str_from_cstr(scan)};
+                                    .toolchains = core_str_from_cstr(toolchains), .scan = core_str_from_cstr(scan),
+                                    .opencode_out = core_str_from_cstr(image[0] == 0 ? "" : "/data/go")};
     return factory_agent_refusal(&agent, &given, &places);
 }
 
@@ -30,7 +31,7 @@ static const char *agy_refusal(const char *login, const char *model) {
                                     .key = core_str_from_cstr("/data/secrets/model.key"),
                                     .scan = core_str_from_cstr("/srv/bin/factory-scan"),
                                     .engine = core_str_from_cstr("agy"), .login = core_str_from_cstr(login),
-                                    .out = core_str_from_cstr("/data/out"),
+                                    .out = core_str_from_cstr("/data/out"), .opencode_out = core_str_from_cstr("/data/go"),
                                     .model = core_str_from_cstr(model)};
     return factory_agent_refusal(&agent, &given, &places);
 }
@@ -40,7 +41,7 @@ static const char *engine_refusal(const char *engine, const char *model) {
                                     .key = core_str_from_cstr("/data/secrets/model.key"),
                                     .scan = core_str_from_cstr("/srv/bin/factory-scan"),
                                     .engine = core_str_from_cstr(engine), .login = core_str_from_cstr("/data/secrets/login"),
-                                    .out = core_str_from_cstr("/data/out"),
+                                    .out = core_str_from_cstr("/data/out"), .opencode_out = core_str_from_cstr("/data/go"),
                                     .model = core_str_from_cstr(model)};
     return factory_agent_refusal(&agent, &given, &places);
 }
@@ -55,15 +56,18 @@ static const char *const opencode_at_main[] = {
     "--security-opt=no-new-privileges",
     "--read-only",
     "--tmpfs=/tmp:rw,nosuid,nodev,size=1073741824",
-    "--network=bridge",
+    "--network=none",
     "--env=HOME=/tmp/home",
     "--volume=/srv/factory/work/runs/42:/work/repo",
     "--volume=/srv/factory/work/cache/42:/cache",
     "--volume=/srv/factory/work/briefs/42:/work/brief:ro",
     "--volume=/data/toolchains:/work/repo/gate/toolchains/prefetched:ro",
-    "--volume=/data/secrets/model.key:/run/factory/model.key:ro",
-    "--memory=8589934592",
-    "--memory-swap=8589934592",
+    "--volume=/data/go/1/box/model.key:/run/factory/model.key:ro",
+    "--volume=/data/go/1/box:/run/factory/out:ro",
+    "--volume=/data/go/1/box/hosts:/etc/hosts:ro",
+    "--tmpfs=/run/factory/tmp:rw,exec,nosuid,nodev,size=2147483648,mode=1777",
+    "--memory=10737418240",
+    "--memory-swap=10737418240",
     "--ulimit=core=0",
     "--cpus=6.000",
     "--pids-limit=2048",
@@ -91,8 +95,8 @@ static const char *const agy_at_main[] = {
     "--volume=/data/out/1/box:/run/factory/out:ro",
     "--volume=/data/out/1/box/hosts:/etc/hosts:ro",
     "--tmpfs=/run/factory/tmp:rw,exec,nosuid,nodev,size=2147483648,mode=1777",
-    "--memory=8589934592",
-    "--memory-swap=8589934592",
+    "--memory=10737418240",
+    "--memory-swap=10737418240",
     "--ulimit=core=0",
     "--cpus=6.000",
     "--pids-limit=2048",
@@ -117,6 +121,15 @@ static bool argument(const char *word) {
     return false;
 }
 
+static const char *joined(void) {
+    container_spec spec = factory_agent_spec(&agent);
+    size_t len;
+    if (!container_run_list(&spec, &list)) return "/data/secrets";
+    len = container_render(&list, (container_fill){.run_id = 42u}, text, sizeof text);
+    for (size_t index = 0; index + 1u < len; index++) text[index] = text[index] == 0 ? ' ' : text[index];
+    return len == 0u ? "/data/secrets" : text;
+}
+
 static void t_no_setting_runs_the_placeholder(ctest_t *test) {
     container_spec spec;
     CHECK(test, refusal_of("", "", "") == NULL);
@@ -127,26 +140,28 @@ static void t_no_setting_runs_the_placeholder(ctest_t *test) {
     CHECK(test, container_spec_ok(&spec));
 }
 
-static void t_the_agent_gets_its_five_mounts(ctest_t *test) {
+static void t_the_agent_gets_its_seven_mounts(ctest_t *test) {
     container_spec spec;
     CHECK(test, refusal_of(local_image, "/data/secrets/model.key", "/data/toolchains") == NULL);
     spec = factory_agent_spec(&agent);
     CHECK_EQ_STR(test, spec.image, local_image);
     CHECK_EQ_STR(test, spec.command[0], "factory-agent");
     CHECK_EQ_STR(test, spec.command[1], "opencode-go/deepseek-v4.1-flash");
-    CHECK_EQ_U64(test, spec.mount_count, 5u);
+    CHECK_EQ_U64(test, spec.mount_count, 7u);
     CHECK(test, argument("--volume=/srv/factory/work/runs/42:/work/repo"));
     CHECK(test, argument("--volume=/srv/factory/work/cache/42:/cache"));
     CHECK(test, argument("--volume=/srv/factory/work/briefs/42:/work/brief:ro"));
     CHECK(test, argument("--volume=/data/toolchains:/work/repo/gate/toolchains/prefetched:ro"));
-    CHECK(test, argument("--volume=/data/secrets/model.key:/run/factory/model.key:ro"));
+    CHECK(test, argument("--volume=/data/go/1/box/model.key:/run/factory/model.key:ro"));
+    CHECK(test, argument("--volume=/data/go/1/box:/run/factory/out:ro"));
+    CHECK(test, argument("--volume=/data/go/1/box/hosts:/etc/hosts:ro"));
 }
 
-static void t_the_agent_gets_eight_gibibytes_and_six_processors(ctest_t *test) {
+static void t_the_agent_gets_ten_gibibytes_and_six_processors(ctest_t *test) {
     CHECK(test, refusal_of(local_image, "/data/secrets/model.key", "") == NULL);
-    CHECK_EQ_U64(test, factory_agent_spec(&agent).mount_count, 4u);
-    CHECK(test, argument("--memory=8589934592"));
-    CHECK(test, argument("--memory-swap=8589934592"));
+    CHECK_EQ_U64(test, factory_agent_spec(&agent).mount_count, 6u);
+    CHECK(test, argument("--memory=10737418240"));
+    CHECK(test, argument("--memory-swap=10737418240"));
     CHECK(test, argument("--ulimit=core=0"));
     CHECK(test, argument("--cpus=6.000"));
     CHECK(test, argument("--pids-limit=2048"));
@@ -173,19 +188,48 @@ static void t_the_first_place_is_the_argument_list_of_main(ctest_t *test) {
     same_as(test, agy_at_main, sizeof agy_at_main / sizeof agy_at_main[0]);
 }
 
-static void t_the_second_place_has_its_own_way_out(ctest_t *test) {
+static void same_limits(ctest_t *test, const container_spec *first, const container_spec *beside) {
+    CHECK_EQ_U64(test, beside->memory_bytes, first->memory_bytes);
+    CHECK_EQ_U64(test, beside->cpu_millis, first->cpu_millis);
+    CHECK_EQ_U64(test, beside->pids, first->pids);
+    CHECK(test, first->offline && beside->offline);
+    CHECK_EQ_STR(test, beside->image, first->image);
+}
+
+static void same_mounts(ctest_t *test, const container_spec *first, const container_spec *beside) {
+    CHECK_EQ_U64(test, beside->mount_count, first->mount_count);
+    for (uint32_t index = 0; index < first->mount_count; index++) {
+        CHECK_EQ_STR(test, beside->mounts[index].target, first->mounts[index].target);
+        CHECK(test, beside->mounts[index].read_only == first->mounts[index].read_only);
+        if (index + 2u < first->mount_count) CHECK_EQ_STR(test, beside->mounts[index].source, first->mounts[index].source);
+    }
+    CHECK(test, first->mounts[first->mount_count - 2u].read_only && first->mounts[first->mount_count - 1u].read_only);
+}
+
+static void t_every_place_has_its_own_way_out(ctest_t *test) {
+    static const char *const outs[CONTAINER_BESIDE] = {"/data/out/2/box", "/data/out/3/box", "/data/out/4/box"};
+    static const char *const hosts[CONTAINER_BESIDE] = {"/data/out/2/box/hosts", "/data/out/3/box/hosts", "/data/out/4/box/hosts"};
+    container_spec first;
     container_spec spec;
     CHECK(test, agy_refusal("/data/secrets/login", "gemini-helium-high") == NULL);
-    spec = factory_agent_second(&agent);
-    CHECK_EQ_U64(test, spec.place, CONTAINER_SECOND_PLACE);
-    CHECK(test, container_run_list(&spec, &list));
-    CHECK(test, container_render(&list, (container_fill){.run_id = 42u}, text, sizeof text) > 0u);
-    CHECK_EQ_STR(test, spec.mounts[spec.mount_count - 2u].source, "/data/out/2/box");
-    CHECK_EQ_STR(test, spec.mounts[spec.mount_count - 1u].source, "/data/out/2/box/hosts");
-    CHECK_EQ_STR(test, factory_agent_spec(&agent).mounts[spec.mount_count - 2u].source, "/data/out/1/box");
+    first = factory_agent_spec(&agent);
+    for (uint32_t index = 0; index < CONTAINER_BESIDE; index++) {
+        spec = factory_agent_beside(&agent, index);
+        same_limits(test, &first, &spec);
+        same_mounts(test, &first, &spec);
+        CHECK_EQ_U64(test, spec.place, CONTAINER_SECOND_PLACE + index);
+        CHECK(test, container_run_list(&spec, &list));
+        CHECK(test, container_render(&list, (container_fill){.run_id = 42u}, text, sizeof text) > 0u);
+        CHECK_EQ_STR(test, spec.mounts[spec.mount_count - 2u].source, outs[index]);
+        CHECK_EQ_STR(test, spec.mounts[spec.mount_count - 1u].source, hosts[index]);
+    }
+    CHECK_EQ_STR(test, first.mounts[first.mount_count - 2u].source, "/data/out/1/box");
     CHECK(test, refusal_of(local_image, "/data/secrets/model.key", "") == NULL);
-    spec = factory_agent_second(&agent);
-    CHECK_EQ_STR(test, spec.mounts[spec.mount_count - 1u].source, "/data/secrets/model.key");
+    spec = factory_agent_beside(&agent, CONTAINER_BESIDE - 1u);
+    CHECK(test, container_run_list(&spec, &list));
+    CHECK_EQ_STR(test, spec.mounts[spec.mount_count - 3u].source, "/data/go/4/box/model.key");
+    CHECK_EQ_STR(test, spec.mounts[spec.mount_count - 2u].source, "/data/go/4/box");
+    CHECK_EQ_STR(test, spec.mounts[spec.mount_count - 1u].source, "/data/go/4/box/hosts");
 }
 
 static void t_bad_settings_are_refused_by_name(ctest_t *test) {
@@ -255,9 +299,10 @@ static void t_opencode_never_gets_the_login(ctest_t *test) {
     static const char *const engines[] = {"", "opencode"};
     for (size_t index = 0; index < sizeof engines / sizeof engines[0]; index++) {
         CHECK(test, engine_refusal(engines[index], "") == NULL);
-        CHECK(test, argument("--volume=/data/secrets/model.key:/run/factory/model.key:ro"));
+        CHECK(test, argument("--volume=/data/go/1/box/model.key:/run/factory/model.key:ro"));
         CHECK(test, !argument("--volume=/data/secrets/login:/run/factory/agy-login:ro"));
-        CHECK(test, argument("--network=bridge") && !argument("--volume=/data/out/1/box:/run/factory/out:ro"));
+        CHECK(test, argument("--network=none") && !argument("--volume=/data/out/1/box:/run/factory/out:ro"));
+        CHECK(test, strstr(joined(), "/data/secrets") == NULL);
         CHECK_EQ_U64(test, factory_agent_spec(&agent).command_count, 2u);
     }
 }
@@ -309,6 +354,32 @@ static void t_agy_needs_its_way_out(ctest_t *test) {
     memset(long_value, 'a', LONG_VALUE);
 }
 
+static const char *opencode_out_refusal(const char *image, const char *out) {
+    factory_agent_settings given = {.opencode_out = core_str_from_cstr(out), .image = core_str_from_cstr(image)};
+    if (image[0] != 0) given.key = core_str_from_cstr("/data/secrets/model.key");
+    if (image[0] != 0) given.scan = core_str_from_cstr("/srv/bin/factory-scan");
+    return factory_agent_refusal(&agent, &given, &places);
+}
+
+static void t_opencode_needs_its_way_out(ctest_t *test) {
+    size_t longest = CLONE_ROWS_PATH_MAX - strlen("/1/box/model.key");
+    CHECK(test, opencode_out_refusal(local_image, "/data/go") == NULL);
+    CHECK(test, refused_for(opencode_out_refusal("", "/data/go"), "need FACTORY_AGENT_IMAGE"));
+    CHECK(test, refused_for(opencode_out_refusal(local_image, ""), "needs FACTORY_OPENCODE_OUT_DIR"));
+    CHECK(test, refused_for(opencode_out_refusal(local_image, "go"), "needs FACTORY_OPENCODE_OUT_DIR"));
+    CHECK(test, refused_for(opencode_out_refusal(local_image, "/data/../go"), "needs FACTORY_OPENCODE_OUT_DIR"));
+    CHECK(test, refused_for(opencode_out_refusal(local_image, "/run/go"), "plain absolute paths"));
+    memset(long_value, 'a', LONG_VALUE);
+    long_value[0] = '/';
+    long_value[longest] = 0;
+    CHECK(test, opencode_out_refusal(local_image, long_value) == NULL);
+    CHECK_EQ_U64(test, strlen(agent.stand_in), CLONE_ROWS_PATH_MAX);
+    long_value[longest] = 'a';
+    long_value[longest + 1u] = 0;
+    CHECK(test, refused_for(opencode_out_refusal(local_image, long_value), "needs FACTORY_OPENCODE_OUT_DIR"));
+    memset(long_value, 'a', LONG_VALUE);
+}
+
 static void t_a_model_belongs_to_its_engine(ctest_t *test) {
     static char name[FACTORY_AGENT_MODEL_BYTES];
     size_t longest = strlen("gemini-") + FACTORY_AGENT_NAME_MAX;
@@ -331,7 +402,7 @@ static void t_a_model_belongs_to_its_engine(ctest_t *test) {
 }
 
 CTEST_SUITE("factory_agent",
-            {"the_second_place_has_its_own_way_out", t_the_second_place_has_its_own_way_out},
+            {"every_place_has_its_own_way_out", t_every_place_has_its_own_way_out},
             {"the_first_place_is_the_argument_list_of_main", t_the_first_place_is_the_argument_list_of_main},
             {"agy_gets_its_login_in_place_of_the_key", t_agy_gets_its_login_in_place_of_the_key},
             {"opencode_never_gets_the_login", t_opencode_never_gets_the_login},
@@ -339,10 +410,11 @@ CTEST_SUITE("factory_agent",
             {"a_login_path_ends_at_its_room", t_a_login_path_ends_at_its_room},
             {"a_model_belongs_to_its_engine", t_a_model_belongs_to_its_engine},
             {"agy_needs_its_way_out", t_agy_needs_its_way_out},
+            {"opencode_needs_its_way_out", t_opencode_needs_its_way_out},
             {"the_scan_gets_the_program_and_the_key_file", t_the_scan_gets_the_program_and_the_key_file},
             {"the_reader_of_the_last_words_is_beside_the_scan", t_the_reader_of_the_last_words_is_beside_the_scan},
             {"an_agent_without_a_scan_is_refused", t_an_agent_without_a_scan_is_refused},
             {"no_setting_runs_the_placeholder", t_no_setting_runs_the_placeholder},
-            {"the_agent_gets_its_five_mounts", t_the_agent_gets_its_five_mounts},
-            {"the_agent_gets_eight_gibibytes_and_six_processors", t_the_agent_gets_eight_gibibytes_and_six_processors},
+            {"the_agent_gets_its_seven_mounts", t_the_agent_gets_its_seven_mounts},
+            {"the_agent_gets_ten_gibibytes_and_six_processors", t_the_agent_gets_ten_gibibytes_and_six_processors},
             {"bad_settings_are_refused_by_name", t_bad_settings_are_refused_by_name})

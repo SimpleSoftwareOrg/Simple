@@ -1,0 +1,20 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "keycard",
+    srcs = ["src/keycard.c", "src/keycard_table.c"],
+    headers = ["keycard.h", "src/keycard_internal.h"],
+    deps = ["//lib/base/core:core"],
+    exported_deps = ["//lib/view/rows:rows"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "keycard_test",
+    srcs = ["tests/keycard_test.c"],
+    deps = [
+        ":keycard",
+        "//lib/base/core:core",
+        "//lib/fmt/jw:jw",
+    ],
+)

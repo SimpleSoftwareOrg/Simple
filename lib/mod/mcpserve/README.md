@@ -12,12 +12,12 @@ merged catalogs `lib/mod/mcpserve/catalog`, `http`, `call`, `caller`, `clock` an
 |---|---|
 | module name | `mcpserve.serve`; descriptor `mcpserve_module` |
 | handles | `http.received`, `caller.known`, `caller.refused`, `clock.tick` (all through slots), a routed `rt.step_refused` |
-| emits | `http.send` (at most 5 per request, 1 per known or tick, 4 per refusal), `mcpserve.pending` 1, `caller.ask` 1, `mcpserve.resumed` (1, or 4 per refusal), one envelope `call.request_<n>` through the open slot of system `n` (1 to 12), at most one `clock.wake`; for a kept answer (below) one `http.send_blob` instead of the parts, or after the parts (second sighting) up to 5 `io.blob_part` and one `io.blob_close`; then one `mcpserve.answer_kept` |
+| emits | `http.send` (at most 5 per request, 1 per known or tick, 4 per refusal), `mcpserve.pending` 1, `caller.ask` 1 (per request or known), `mcpserve.resumed` (1, or 4 per refusal), one envelope `call.request_<n>` through the open slot of system `n` (1 to 12), at most one `clock.wake`; for a kept answer (below) one `http.send_blob` instead of the parts, or after the parts (second sighting) up to 5 `io.blob_part` and one `io.blob_close`; then one `mcpserve.answer_kept` |
 | folds | `http.received` (damage count), `http.send` with `last`, `http.closed`, `clock.tick`, `caller.ask`, `mcpserve.pending`, `mcpserve.resumed`, its own `call.request_1` to `_13`, its own `clock.wake`, `rt.step_refused`, `rt.started` into `mcpserve.calls`; `mcpserve.answer_kept`, `io.blob_stored`, `http.closed` and `rt.started` into `mcpserve.kept` |
 | reads | `endpoints.table`, `caller.emails`, `mcpserve.calls`, `declare.table` (Front's own table, ruling BN2), `mcpserve.kept` |
 | slots | 0 received, 1 closed, 2 send, 3 tick, 4 ask, 5 known, 6 refused, 7 pending, 8 resumed, 9 to 21 `call.request_1` to `_13` (named, folded), 22 to 34 the envelope of system 1 to 13 (open; the subsystem binds each to its `call.request_<n>`; slot 34 is no longer emitted), 35 `clock.wake`, 36 `io.blob_part` and 37 `io.blob_close` (open; Front binds them), 38 `io.blob_stored` (named, folded), 39 `http.send_blob` (open; Front binds it), 40 `mcpserve.answer_kept` (named, folded) |
 | state | `mcpserve_state`, 263,128 bytes: one `mcpserve_calls` of 262,224 bytes (`mcpserve.h`): `wake_s` at 262,216 and `held_timeouts` at 262,220 follow the calls; then `mcpserve_kept` (904 bytes) at 262,224 |
-| scratch | `mcpserve_scratch`, 1,699,584 bytes: arena 1 MiB, text 32,768, body 262,144, arguments 65,536, answer 262,400 and the server view |
+| scratch | `mcpserve_scratch`, 1,716,480 bytes: arena 1 MiB, text 32,768, body 262,144, arguments 65,536, answer 262,400 and the server view |
 
 The module is pure: no writable data, no I/O, no allocation, no recursion. Handlers see the state before their own
 record is folded.
@@ -68,8 +68,10 @@ record is folded.
 
 ## Parked calls
 
-`caller.known` resumes the first parked call on that email (envelope, then `mcpserve.resumed {1, person}`); each
-`clock.tick` resumes the next one whose email the people list now holds and whose count this tick does not end.
+`caller.known` resumes the first parked call on that email (envelope, then `mcpserve.resumed {1, person}`) and, when
+another one is parked on it, sends `caller.ask` for that one: the directory answers with `caller.known` again, so calls
+that a new caller sends together go on one after the other without a wait for the clock. One a step, because the step
+bound counts the largest arguments of every bound system for each call. Should such an ask get lost, each `clock.tick` resumes the next one whose email the people list now holds and whose count this tick does not end.
 `caller.refused` answers every call parked on that email with the refusal text of its reason (a reason it does not
 know gets the "you are not on the people list" text, ruling T3) and `mcpserve.resumed {2}`. A known or refused that matches no
 waiting parked call is not answered (T4). A resumed call whose tool can no longer be sent gets the internal-failure
@@ -180,7 +182,7 @@ bytes it is about to send, and the blob driver serves only content that hashes t
 | `tests/mcpserve_newer_test.c` | actions past this build's count not listed and not run, the list byte for byte that of a log without them, all of them known changes nothing, a row without a name hidden, a waiting call answered |
 | `tests/mcpserve_declaring_test.c` | ruling BN2: before complete a call and a list are not routed, parked, asked or stored; the same call is routed once complete |
 | `tests/mcpserve_pair_test.c` | `http.route` and `mcpserve.serve` in one subsystem: for every state the pair fuzz draws (3 Front tables, 5 endpoint tables, 5 paths, 5 verbs, known and unknown time, stored or not, 3 bodies: 4,500 records) exactly one of them answers, or the catalog refuses the record before either sees it (a verb out of range not stored); each state twice, through the kits and with both handlers called directly on one view |
-| `tests/mcpserve_pair_fuzz.c` | the same property for states drawn from the input: every input directly, one in 16 also through the kits (a kit delivery digests every state it checks, the 554,424-byte table among them) |
+| `tests/mcpserve_pair_fuzz.c` | the same property for states drawn from the input: every input directly, one in 16 also through the kits (a kit delivery digests every state it checks, the 573,368-byte table among them) |
 | `tests/mcpserve_fuzz.c` | stored pending, resumed and known records first, then requests, ticks, answers and refusals; the table always refolds to itself |
 
 `tests/mcpserve_bench.c` is the bench kit: the subsystem with fixtures for `endpoints.table`, `declare.table` (empty

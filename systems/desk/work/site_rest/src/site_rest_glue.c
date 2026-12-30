@@ -208,34 +208,30 @@ const site_rest_state *site_rest_read_state(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(site_rest_state));
 }
 
-bool site_rest_emit_work_person_needed(ev_out *out, const work_person_needed *event) {
+void site_rest_emit_work_person_needed(ev_out *out, const work_person_needed *event) {
     unsigned char *payload = ev_reserve(out, WORK_PERSON_NEEDED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool site_rest_emit_work_site_clear_refused(ev_out *out, const work_site_clear_refused *event) {
+void site_rest_emit_work_site_clear_refused(ev_out *out, const work_site_clear_refused *event) {
     unsigned char *payload = ev_reserve(out, WORK_SITE_CLEAR_REFUSED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool site_rest_emit_work_site_start_refused(ev_out *out, const work_site_start_refused *event) {
+void site_rest_emit_work_site_start_refused(ev_out *out, const work_site_start_refused *event) {
     unsigned char *payload = ev_reserve(out, WORK_SITE_START_REFUSED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool site_rest_emit_start_allowed(ev_out *out, const work_site_start_allowed *event) {
+void site_rest_emit_start_allowed(ev_out *out, const work_site_start_allowed *event) {
     unsigned char *payload = ev_reserve(out, WORK_SITE_START_ALLOWED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

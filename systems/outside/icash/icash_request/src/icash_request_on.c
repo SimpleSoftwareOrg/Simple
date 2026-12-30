@@ -19,7 +19,7 @@ static outcall_result result_of(const ev_head *head, uint8_t outcome) {
 
 static void refuse(ev_out *out, const ev_head *head) {
     outcall_result result = result_of(head, OUTCALL_OUTCOME_REFUSED);
-    (void)icash_request_emit_result(out, &result);
+    icash_request_emit_result(out, &result);
 }
 
 static void report(const icash_request_session *part, ev_out *out, const ev_head *head) {
@@ -29,7 +29,7 @@ static void report(const icash_request_session *part, ev_out *out, const ev_head
     result = result_of(head, outcome);
     result.http_status = part->failure_status <= OUTCALL_STATUS_MAX ? part->failure_status : 0u;
     memcpy(result.done_arg, part->failure_done, sizeof result.done_arg);
-    (void)icash_request_emit_result(out, &result);
+    icash_request_emit_result(out, &result);
 }
 
 static outcall_want login_want(const icash_request_session *part, const outcall_go *event) {
@@ -56,7 +56,7 @@ static void ask(const icash_request_session *part, ev_out *out, const ev_head *h
     done.flags = ICASH_DONE_LOGIN_ASKED;
     memcpy(result.done_arg, &done, sizeof result.done_arg);
     if (!icash_request_emit_want(out, &want)) return;
-    (void)icash_request_emit_result(out, &result);
+    icash_request_emit_result(out, &result);
 }
 
 static void retry(const icash_request_session *part, ev_out *out, const ev_head *head, const outcall_go *event) {
@@ -80,12 +80,11 @@ static void send(const ev_view *view, const ev_head *head, const outcall_go *eve
     icash_request_work *work = work_of(out);
     outcall_request fixed;
     unsigned char *tail;
-    if (!built(work, part, icash_request_read_money(view), event)) {
+    if (!built(work, part, icash_request_read_money(view), event) || !icash_request_fixed_of(work, head, event, &fixed)) {
         refuse(out, head);
         return;
     }
-    icash_request_fixed_of(work, head, event, &fixed);
-    tail = icash_request_emit_request(out, &fixed, icash_request_tail_bytes(work));
+    tail = icash_request_emit_request(out, &fixed, icash_request_tail_bytes(&fixed));
     if (tail == NULL) return;
     icash_request_tail_of(work, tail);
     ev_commit(out);

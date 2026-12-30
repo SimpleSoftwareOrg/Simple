@@ -54,7 +54,7 @@ static void placeholder_params(json_writer_t *writer, const uint8_t resv[D1_ID_B
     char room[PLACEHOLDER_ROOM];
     char uuid[D1_REQUEST_UUID_ROOM];
     core_buf_t made;
-    (void)core_buf_init(&made, room, sizeof room);
+    CORE_BUF_START(&made, room);
     core_buf_put_str(&made, core_str_from_cstr(placeholder_head));
     core_buf_put(&made, uuid, d1_request_uuid_text(resv, uuid));
     core_buf_put_str(&made, core_str_from_cstr(placeholder_tail));

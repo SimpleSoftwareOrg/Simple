@@ -12,12 +12,12 @@
 #include "systems/front/system/front_system.h"
 #include "systems/front/system/front_table.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
+#include "systems/posting/editorial/posting_ask/tests/posting_ask_sheet_kit.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/foreign/posting_foreign.h"
-#include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 #include "systems/venue/feedback/catalog/feedback_catalog.h"
 #include "systems/venue/foreign/venue_foreign.h"
@@ -29,8 +29,8 @@ enum {
     CLUB_POSTING_TEST_OWNER_NUM = 1, CLUB_POSTING_TEST_TEXT_BYTES = 2048,
     CLUB_POSTING_TEST_BODY_BYTES = 8192, CLUB_POSTING_TEST_EVENT_BYTES = 4096,
     CLUB_POSTING_TEST_RECS = 4096, CLUB_POSTING_TEST_KEEP_BYTES = 2097152,
-    CLUB_POSTING_TEST_SIX_SYSTEMS = 6, CLUB_POSTING_TEST_SIX_ROUTES = CLUB_ROUTES - 31,
-    CLUB_POSTING_TEST_SIX_BINDINGS = CLUB_BINDINGS - 42,
+    CLUB_POSTING_TEST_SIX_SYSTEMS = 6, CLUB_POSTING_TEST_SIX_ROUTES = CLUB_ROUTES - 40,
+    CLUB_POSTING_TEST_SIX_BINDINGS = CLUB_BINDINGS - 45,
     CLUB_POSTING_TEST_POSTING_NUMBER = CLUB_POSTING + 1, CLUB_POSTING_TEST_DAY_MS = 86400000,
     CLUB_POSTING_TEST_ONE_HOUR_S = 3600, CLUB_POSTING_TEST_TEN_MIN_MS = 600000,
     CLUB_POSTING_TEST_SYNC_MS = 30000,
@@ -254,23 +254,33 @@ static bool club_posting_test_setup_posting_flags(uint8_t switch_on, uint16_t fl
     return switch_on == 0u || club_posting_test_push(CLUB_POSTING, CHANNELS_SWITCH_SET, &toggle, sizeof toggle);
 }
 
-static bool club_posting_test_approve_and_schedule(ctest_t *test, uint8_t post_id[EDITORIAL_ID_BYTES],
-                                                   char hex_post[33]) {
+static const void *club_posting_test_state(const char *selector) {
+    uint32_t bytes = 0;
+    return hostsim_state(&club_sim_host, CLUB_POSTING, selector, &bytes);
+}
+
+static bool club_posting_test_sheet(const uint8_t post_id[EDITORIAL_ID_BYTES], char hex_hash[65]) {
+    const posting_ask_sheet_kit kit = {.state = club_posting_test_state, .now_us = (int64_t)hostsim_wall_ms(&club_sim_host) * 1000};
+    return posting_ask_sheet_kit_hex(&kit, post_id, hex_hash);
+}
+
+static bool club_posting_test_approve(ctest_t *test, uint8_t post_id[EDITORIAL_ID_BYTES], const char *hex_post) {
     static char hex_hash[65];
     static char args[256];
     uint32_t bytes = 0;
     const posts_state *posts = hostsim_state(&club_sim_host, CLUB_POSTING, "editorial.posts", &bytes);
     const posts_entry *entry = posts == NULL ? NULL : posts_find(posts, post_id);
-    const posting_content_state *content;
-    int64_t due_utc;
     CHECK(test, entry != NULL && entry->state == EDITORIAL_POST_DRAFT);
     if (entry == NULL) return false;
-    due_utc = (int64_t)hostsim_wall_ms(&club_sim_host) / 1000 + CLUB_POSTING_TEST_ONE_HOUR_S;
-    content = hostsim_state(&club_sim_host, CLUB_POSTING, "posting.content", &bytes);
-    if (content == NULL || !posting_content_kit_hex(content, post_id, hex_hash)) return false;
+    if (!club_posting_test_sheet(post_id, hex_hash)) return false;
     (void)snprintf(args, sizeof args, "\"action\":\"approve\",\"post_id\":\"%s\",\"content_hash\":\"%s\"",
                    hex_post, hex_hash);
-    if (!club_posting_test_call_ok("caller01", "posting", args)) return false;
+    return club_posting_test_call_ok("caller01", "posting", args);
+}
+
+static bool club_posting_test_schedule(const char *hex_post) {
+    static char args[256];
+    const int64_t due_utc = (int64_t)hostsim_wall_ms(&club_sim_host) / 1000 + CLUB_POSTING_TEST_ONE_HOUR_S;
     (void)snprintf(args, sizeof args, "\"action\":\"schedule\",\"post_id\":\"%s\",\"due_utc\":%lld",
                    hex_post, (long long)due_utc);
     return club_posting_test_call_ok("caller01", "posting", args);
@@ -309,14 +319,16 @@ static bool club_posting_test_edit_cycle(ctest_t *test) {
     club_posting_test_event_id(2u, event_id);
     CHECK_EQ_U64(test, drafting_post_id(event_id, 1u, "en", post_id), 1u);
     club_posting_test_hex(post_id, EDITORIAL_ID_BYTES, hex_post);
-    CHECK_EQ_U64(test, club_posting_test_approve_and_schedule(test, post_id, hex_post), 1u);
+    CHECK(test, club_posting_test_approve(test, post_id, hex_post) && club_posting_test_schedule(hex_post));
     CHECK_EQ_I64(test, hostsim_run_for(&club_sim_host, CLUB_POSTING_TEST_ONE_HOUR_S * 1000u + CLUB_POSTING_TEST_TEN_MIN_MS), HOSTSIM_RUNNING);
     CHECK_EQ_U64(test, club_posting_test_net.posting_calls, 1u);
     CHECK_EQ_U64(test, club_posting_test_body_has("First band copy"), 1u);
     CHECK_EQ_U64(test, club_posting_test_sync_event(2u, "published", "Second band copy"), 1u);
     posts = hostsim_state(&club_sim_host, CLUB_POSTING, "editorial.posts", &size);
     CHECK_EQ_U64(test, club_posting_test_is_second_draft(posts, post_id), 1u);
-    CHECK_EQ_U64(test, club_posting_test_approve_and_schedule(test, post_id, hex_post), 1u);
+    CHECK(test, club_posting_test_approve(test, post_id, hex_post) && !club_posting_test_schedule(hex_post));
+    CHECK(test, strstr(club_posting_test_reply, "Not planned: this post is online with this text") != NULL);
+    CHECK_EQ_U64(test, club_posting_test_net.posting_calls, 2u);
     CHECK_EQ_I64(test, hostsim_run_for(&club_sim_host, CLUB_POSTING_TEST_ONE_HOUR_S * 1000u + CLUB_POSTING_TEST_TEN_MIN_MS), HOSTSIM_RUNNING);
     CHECK_EQ_U64(test, club_posting_test_net.posting_calls, 2u);
     CHECK_EQ_U64(test, club_posting_test_body_has("Second band copy"), 1u);

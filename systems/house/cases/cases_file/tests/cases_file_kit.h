@@ -38,7 +38,7 @@ void file_kit_due(cases_file_state *state, uint32_t case_id, uint32_t action, in
 void file_kit_done(cases_file_state *state, uint32_t case_id, uint32_t action, const char *result);
 void file_kit_outcome(cases_file_state *state, const file_kit_ban *ban);
 void file_kit_erase_profile(cases_file_state *state, uint32_t profile);
-bool file_kit_sound(const cases_file_state *state);
-bool file_kit_is(core_str_t text, const char *expected);
+__attribute__((warn_unused_result)) bool file_kit_sound(const cases_file_state *state);
+__attribute__((warn_unused_result)) bool file_kit_is(core_str_t text, const char *expected);
 
 #endif

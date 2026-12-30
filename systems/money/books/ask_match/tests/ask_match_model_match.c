@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/ask_match/tests/ask_match_model.h"
 
 #include <stdio.h>
@@ -246,13 +247,13 @@ static void amounts_named(model_run *run, model_plan *plan) {
 }
 
 static void why_fields(const model_run *run, books_match *request) {
-    request->reason = (uint8_t)run->call->picks[SLOT_REASON]->number;
-    request->undocumented = (uint8_t)run->call->picks[SLOT_CLASS]->number;
-    request->night = (int32_t)run->call->picks[SLOT_NIGHT]->number;
-    request->payee = (uint32_t)run->call->picks[SLOT_PAYEE]->number;
-    request->note_len = (uint8_t)run->call->picks[SLOT_NOTE]->number;
+    request->reason = testfit_signed_u8(run->call->picks[SLOT_REASON]->number);
+    request->undocumented = testfit_signed_u8(run->call->picks[SLOT_CLASS]->number);
+    request->night = testfit_signed_i32(run->call->picks[SLOT_NIGHT]->number);
+    request->payee = testfit_signed_u32(run->call->picks[SLOT_PAYEE]->number);
+    request->note_len = testfit_signed_u8(run->call->picks[SLOT_NOTE]->number);
     memcpy(request->note, "why", request->note_len);
-    request->each = (uint8_t)run->call->picks[SLOT_EACH]->number;
+    request->each = testfit_signed_u8(run->call->picks[SLOT_EACH]->number);
 }
 
 static model_plan plan_space;
@@ -270,7 +271,7 @@ void model_match(model_run *run) {
     if (!run->failed) each_rule(run, &plan->request);
     if (!run->failed) amounts_named(run, plan);
     if (run->failed) return;
-    plan->request.member_count = (uint8_t)plan->count;
+    plan->request.member_count = testfit_u8(plan->count);
     ask_match_model_put(run->want, BOOKS_MATCH, &plan->request, sizeof plan->request);
     ask_match_model_append(run->want, plan->members, plan->count * sizeof plan->members[0]);
 }

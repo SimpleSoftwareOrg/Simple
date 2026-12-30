@@ -7,13 +7,18 @@
 #include "apps/club/app/tests/club_life_twins.h"
 #include "ctest/ctest.h"
 
-enum { TWO_MINUTES = 60, TWO_ARGUMENTS = 128 };
+enum { TWO_HALF_MINUTES = 30, TWO_ARGUMENTS = 128, TWO_ADVICE_ROWS = 16 };
 
 typedef struct club_life_two_alerts_seen {
     uint32_t looking;
     uint32_t settled;
     uint32_t wrong;
 } club_life_two_alerts_seen;
+
+typedef struct club_life_two_alerts_list {
+    uint32_t count;
+    char rows[TWO_ADVICE_ROWS][CLUB_LIFE_ADVICE_BYTES];
+} club_life_two_alerts_list;
 
 static bool club_life_two_alerts_pub(char pub[CLUB_LIFE_POST_CHARS]) {
     static const char before[] = "\\u000apub ";
@@ -29,17 +34,45 @@ static bool club_life_two_alerts_resolve_looks(const char *pub) {
     return !club_life_call("posting", arguments) && strstr(club_life_reply(), "Simple is still looking") != NULL;
 }
 
-static bool club_life_two_alerts_find(const char *kind, char row[CLUB_LIFE_ADVICE_BYTES]) {
-    for (uint32_t index = 0; club_life_advice_row(index, row); index++) {
-        if (strstr(row, kind) != NULL) return true;
+static const char *club_life_two_alerts_take(club_life_two_alerts_list *list, const char *start, bool *good) {
+    const char *end = strstr(start, "\\u000a");
+    size_t length = end == NULL ? strlen(start) : (size_t)(end - start);
+    if (list->count >= TWO_ADVICE_ROWS || length >= CLUB_LIFE_ADVICE_BYTES) {
+        *good = false;
+        return NULL;
     }
-    return false;
+    memcpy(list->rows[list->count], start, length);
+    list->rows[list->count][length] = '\0';
+    list->count++;
+    return end;
 }
 
-static bool club_life_two_alerts_asks_for(const char *pub) {
-    static char row[CLUB_LIFE_ADVICE_BYTES];
-    if (!club_life_two_alerts_find(" kind=pub_wait ", row) && !club_life_two_alerts_find(" kind=unknown_gave_up ", row)) return false;
-    return strstr(row, " action=resolve ") != NULL && strstr(row, pub) != NULL;
+static bool club_life_two_alerts_load(club_life_two_alerts_list *list) {
+    static const char marker[] = "\\u000aalert kind=";
+    const char *place;
+    bool good = true;
+    list->count = 0u;
+    if (!club_life_call("posting", "\"action\":\"alerts\"")) return false;
+    place = strstr(club_life_reply(), marker);
+    while (place != NULL) {
+        const char *next = club_life_two_alerts_take(list, place + strlen("\\u000a"), &good);
+        if (!good) return false;
+        place = next == NULL ? NULL : strstr(next, marker);
+    }
+    return true;
+}
+
+static const char *club_life_two_alerts_find(const club_life_two_alerts_list *list, const char *kind) {
+    for (uint32_t index = 0; index < list->count; index++) {
+        if (strstr(list->rows[index], kind) != NULL) return list->rows[index];
+    }
+    return NULL;
+}
+
+static bool club_life_two_alerts_asks_for(const club_life_two_alerts_list *list, const char *pub) {
+    const char *row = club_life_two_alerts_find(list, " kind=pub_wait ");
+    if (row == NULL) row = club_life_two_alerts_find(list, " kind=unknown_gave_up ");
+    return row != NULL && strstr(row, " action=resolve ") != NULL && strstr(row, pub) != NULL;
 }
 
 static bool club_life_two_alerts_points(const char *row, const char *pub) {
@@ -58,18 +91,21 @@ static bool club_life_two_alerts_names_no_call(const char *row) {
 }
 
 static bool club_life_two_alerts_are_right(const char *pub, bool looks) {
-    static char row[CLUB_LIFE_ADVICE_BYTES];
+    static club_life_two_alerts_list list;
+    const char *row;
     bool says_so;
-    if (!club_life_two_alerts_find(" kind=approval_lost ", row) || !club_life_two_alerts_names_no_call(row)) return false;
+    if (!club_life_two_alerts_load(&list)) return false;
+    row = club_life_two_alerts_find(&list, " kind=approval_lost ");
+    if (row == NULL || !club_life_two_alerts_names_no_call(row)) return false;
     says_so = strstr(row, "Simple is still looking whether the post is online, until about ") != NULL;
-    if (looks) return says_so && club_life_advice_open() == 1u;
-    return !says_so && club_life_two_alerts_points(row, pub) && club_life_advice_open() == 2u && club_life_two_alerts_asks_for(pub);
+    if (looks) return says_so && list.count == 1u;
+    return !says_so && club_life_two_alerts_points(row, pub) && list.count == 2u && club_life_two_alerts_asks_for(&list, pub);
 }
 
 static club_life_two_alerts_seen club_life_two_alerts_watch(void) {
     club_life_two_alerts_seen seen = {0};
     char pub[CLUB_LIFE_POST_CHARS];
-    for (uint32_t minute = 0; minute < TWO_MINUTES; minute++) {
+    for (uint32_t minute = 0; minute < TWO_HALF_MINUTES; minute++) {
         bool looks = club_life_two_alerts_pub(pub) && club_life_two_alerts_resolve_looks(pub);
         if (looks) seen.looking++;
         if (!looks) seen.settled++;
@@ -79,49 +115,86 @@ static club_life_two_alerts_seen club_life_two_alerts_watch(void) {
     return seen;
 }
 
-static void club_life_two_alerts_run(ctest_t *test, uint8_t channel, bool (*change)(uint32_t number)) {
-    club_life_two_alerts_seen seen;
+static void club_life_two_alerts_begin(ctest_t *test, uint8_t channel, bool (*change)(uint32_t number), uint32_t start) {
     CHECK(test, club_life_twins_open(channel) && club_life_twins_last_week());
     club_life_google.late_looks = CLUB_LIFE_GOOGLE_ALL;
     club_life_facebook.late_looks = CLUB_LIFE_GOOGLE_ALL;
     club_life_change.next = CLUB_LIFE_CHANGE_LOST;
     CHECK(test, club_life_twins_plan_in(CLUB_LIFE_THIS_WEEK, CLUB_LIFE_TWINS_MINUTE_S));
     CHECK(test, club_life_pass(CLUB_LIFE_TWINS_SOON_S) && change(CLUB_LIFE_THIS_WEEK));
+    if (start > 0u) CHECK(test, club_life_pass((uint64_t)start * CLUB_LIFE_TWINS_MINUTE_S));
+}
+
+static void club_life_two_alerts_run(ctest_t *test, uint8_t channel, bool (*change)(uint32_t number), uint32_t start) {
+    club_life_two_alerts_seen seen;
+    club_life_two_alerts_begin(test, channel, change, start);
     seen = club_life_two_alerts_watch();
-    CHECK_EQ_U64(test, seen.looking + seen.settled, TWO_MINUTES);
+    CHECK_EQ_U64(test, seen.looking + seen.settled, TWO_HALF_MINUTES);
     CHECK(test, seen.settled > 0u);
-    CHECK(test, (seen.looking > 0u) == (channel != CLUB_LIFE_TWINS_TELEGRAM));
+    if (start == 0u || channel == CLUB_LIFE_TWINS_TELEGRAM) {
+        CHECK(test, (seen.looking > 0u) == (channel != CLUB_LIFE_TWINS_TELEGRAM));
+    }
     CHECK_EQ_U64(test, seen.wrong, 0);
 }
 
-static void club_life_two_alerts_telegram_renamed(ctest_t *test) {
-    club_life_two_alerts_run(test, CLUB_LIFE_TWINS_TELEGRAM, club_life_twins_rename);
+static void club_life_two_alerts_telegram_renamed_first(ctest_t *test) {
+    club_life_two_alerts_run(test, CLUB_LIFE_TWINS_TELEGRAM, club_life_twins_rename, 0u);
 }
 
-static void club_life_two_alerts_google_renamed(ctest_t *test) {
-    club_life_two_alerts_run(test, CLUB_LIFE_TWINS_GOOGLE, club_life_twins_rename);
+static void club_life_two_alerts_telegram_renamed_second(ctest_t *test) {
+    club_life_two_alerts_run(test, CLUB_LIFE_TWINS_TELEGRAM, club_life_twins_rename, TWO_HALF_MINUTES);
 }
 
-static void club_life_two_alerts_facebook_renamed(ctest_t *test) {
-    club_life_two_alerts_run(test, CLUB_LIFE_TWINS_FACEBOOK, club_life_twins_rename);
+static void club_life_two_alerts_google_renamed_first(ctest_t *test) {
+    club_life_two_alerts_run(test, CLUB_LIFE_TWINS_GOOGLE, club_life_twins_rename, 0u);
 }
 
-static void club_life_two_alerts_telegram_moved(ctest_t *test) {
-    club_life_two_alerts_run(test, CLUB_LIFE_TWINS_TELEGRAM, club_life_twins_move);
+static void club_life_two_alerts_google_renamed_second(ctest_t *test) {
+    club_life_two_alerts_run(test, CLUB_LIFE_TWINS_GOOGLE, club_life_twins_rename, TWO_HALF_MINUTES);
 }
 
-static void club_life_two_alerts_google_moved(ctest_t *test) {
-    club_life_two_alerts_run(test, CLUB_LIFE_TWINS_GOOGLE, club_life_twins_move);
+static void club_life_two_alerts_facebook_renamed_first(ctest_t *test) {
+    club_life_two_alerts_run(test, CLUB_LIFE_TWINS_FACEBOOK, club_life_twins_rename, 0u);
 }
 
-static void club_life_two_alerts_facebook_moved(ctest_t *test) {
-    club_life_two_alerts_run(test, CLUB_LIFE_TWINS_FACEBOOK, club_life_twins_move);
+static void club_life_two_alerts_facebook_renamed_second(ctest_t *test) {
+    club_life_two_alerts_run(test, CLUB_LIFE_TWINS_FACEBOOK, club_life_twins_rename, TWO_HALF_MINUTES);
+}
+
+static void club_life_two_alerts_telegram_moved_first(ctest_t *test) {
+    club_life_two_alerts_run(test, CLUB_LIFE_TWINS_TELEGRAM, club_life_twins_move, 0u);
+}
+
+static void club_life_two_alerts_telegram_moved_second(ctest_t *test) {
+    club_life_two_alerts_run(test, CLUB_LIFE_TWINS_TELEGRAM, club_life_twins_move, TWO_HALF_MINUTES);
+}
+
+static void club_life_two_alerts_google_moved_first(ctest_t *test) {
+    club_life_two_alerts_run(test, CLUB_LIFE_TWINS_GOOGLE, club_life_twins_move, 0u);
+}
+
+static void club_life_two_alerts_google_moved_second(ctest_t *test) {
+    club_life_two_alerts_run(test, CLUB_LIFE_TWINS_GOOGLE, club_life_twins_move, TWO_HALF_MINUTES);
+}
+
+static void club_life_two_alerts_facebook_moved_first(ctest_t *test) {
+    club_life_two_alerts_run(test, CLUB_LIFE_TWINS_FACEBOOK, club_life_twins_move, 0u);
+}
+
+static void club_life_two_alerts_facebook_moved_second(ctest_t *test) {
+    club_life_two_alerts_run(test, CLUB_LIFE_TWINS_FACEBOOK, club_life_twins_move, TWO_HALF_MINUTES);
 }
 
 CTEST_SUITE("club_life_two_alerts",
-            {"telegram_renamed", club_life_two_alerts_telegram_renamed},
-            {"google_renamed", club_life_two_alerts_google_renamed},
-            {"facebook_renamed", club_life_two_alerts_facebook_renamed},
-            {"telegram_moved", club_life_two_alerts_telegram_moved},
-            {"google_moved", club_life_two_alerts_google_moved},
-            {"facebook_moved", club_life_two_alerts_facebook_moved})
+            {"telegram_renamed_first", club_life_two_alerts_telegram_renamed_first},
+            {"telegram_renamed_second", club_life_two_alerts_telegram_renamed_second},
+            {"google_renamed_first", club_life_two_alerts_google_renamed_first},
+            {"google_renamed_second", club_life_two_alerts_google_renamed_second},
+            {"facebook_renamed_first", club_life_two_alerts_facebook_renamed_first},
+            {"facebook_renamed_second", club_life_two_alerts_facebook_renamed_second},
+            {"telegram_moved_first", club_life_two_alerts_telegram_moved_first},
+            {"telegram_moved_second", club_life_two_alerts_telegram_moved_second},
+            {"google_moved_first", club_life_two_alerts_google_moved_first},
+            {"google_moved_second", club_life_two_alerts_google_moved_second},
+            {"facebook_moved_first", club_life_two_alerts_facebook_moved_first},
+            {"facebook_moved_second", club_life_two_alerts_facebook_moved_second})

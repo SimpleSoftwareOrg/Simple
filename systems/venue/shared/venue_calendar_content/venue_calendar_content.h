@@ -10,7 +10,7 @@
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 
 enum {
-    VENUE_CALENDAR_CONTENT_CAP = 64,
+    VENUE_CALENDAR_CONTENT_ROWS = 512,
     VENUE_CALENDAR_CONTENT_ID_BYTES = CALENDAR_ID_BYTES,
     VENUE_CALENDAR_CONTENT_CUT_TEXTS = CALENDAR_CONTENT_CUT_MASK,
     VENUE_CALENDAR_CUT_TICKETS = CALENDAR_CUT_TICKETS,
@@ -47,7 +47,7 @@ typedef struct venue_calendar_content_entry {
 } venue_calendar_content_entry;
 
 typedef struct venue_calendar_content {
-    venue_calendar_content_entry entries[VENUE_CALENDAR_CONTENT_CAP];
+    venue_calendar_content_entry entries[VENUE_CALENDAR_CONTENT_ROWS];
     uint32_t n_entries;
     uint32_t n_unapplied;
 } venue_calendar_content;
@@ -57,21 +57,21 @@ typedef struct venue_calendar_content_state {
 } venue_calendar_content_state;
 
 _Static_assert(sizeof(venue_calendar_content_entry) == 23720, "one content entry is 23,720 bytes");
-_Static_assert(sizeof(venue_calendar_content) == 1518088, "content selector is 1,518,088 bytes");
+_Static_assert(sizeof(venue_calendar_content) == 12144648, "content selector is 12,144,648 bytes");
 _Static_assert(sizeof(venue_calendar_content_state) == sizeof(venue_calendar_content), "one selector, one state");
 
 extern const ev_module venue_calendar_content_module;
 
-const venue_calendar_content_entry *venue_calendar_content_of(const venue_calendar_content *state,
-                                                              const uint8_t event_id[16]);
-size_t venue_calendar_content_djs(const venue_calendar_content *state, const uint8_t event_id[16], core_str_t *out,
-                                  size_t cap);
-size_t venue_calendar_content_tickets(const venue_calendar_content *state, const uint8_t event_id[16],
-                                      calendar_ticket_row *out, size_t cap);
-size_t venue_calendar_content_images(const venue_calendar_content *state, const uint8_t event_id[16],
-                                     calendar_image_row *out, size_t cap);
-const calendar_image_row *venue_calendar_content_image_by_variant(const venue_calendar_content *state,
-                                                                  const uint8_t event_id[16], const char *variant);
-uint16_t venue_calendar_content_cut(const venue_calendar_content *state, const uint8_t event_id[16]);
+__attribute__((warn_unused_result)) const venue_calendar_content_entry *venue_calendar_content_of(const venue_calendar_content *state,
+                                                                                                  const uint8_t event_id[16]);
+__attribute__((warn_unused_result)) size_t venue_calendar_content_djs(const venue_calendar_content *state, const uint8_t event_id[16], core_str_t *out,
+                                                                      size_t cap);
+__attribute__((warn_unused_result)) size_t venue_calendar_content_tickets(const venue_calendar_content *state, const uint8_t event_id[16],
+                                                                          calendar_ticket_row *out, size_t cap);
+__attribute__((warn_unused_result)) size_t venue_calendar_content_images(const venue_calendar_content *state, const uint8_t event_id[16],
+                                                                         calendar_image_row *out, size_t cap);
+__attribute__((warn_unused_result)) const calendar_image_row *venue_calendar_content_image_by_variant(const venue_calendar_content *state,
+                                                                                                      const uint8_t event_id[16], const char *variant);
+__attribute__((warn_unused_result)) uint16_t venue_calendar_content_cut(const venue_calendar_content *state, const uint8_t event_id[16]);
 
 #endif

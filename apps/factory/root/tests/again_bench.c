@@ -72,7 +72,7 @@ static const simproc_program tools[TOOLS] = {
     {.path = "/usr/bin/docker", .word = "--name=factory-harvest-", .chunks = harvest_chunks, .chunk_count = 1, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/docker", .word = "run", .chunks = &agent_chunk, .chunk_count = 1, .end_ms = AGENT_END_MS},
     {.path = "/usr/bin/docker", .end_ms = TOOL_END_MS},
-    {.path = "/usr/bin/gh", .word = "repos/SimpleSoftwareOrg/jui/issues/", .chunks = &view_chunk, .chunk_count = 1, .end_ms = TOOL_END_MS},
+    {.path = "/usr/bin/gh", .word = "number=", .chunks = &view_chunk, .chunk_count = 1, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/gh", .word = "list", .chunks = &list_chunk, .chunk_count = 1, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/gh", .word = "GET", .chunks = &find_chunk, .chunk_count = 1, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/gh", .word = "POST", .chunks = &make_chunk, .chunk_count = 1, .end_ms = TOOL_END_MS},
@@ -159,7 +159,7 @@ bool again_bench_close(void) {
 
 static core_str_t call_of(const char *action, uint64_t run_id) {
     core_buf_t call;
-    (void)core_buf_init(&call, call_room, sizeof call_room);
+    CORE_BUF_START(&call, call_room);
     core_buf_put_str(&call, core_str_from_cstr(CALL_HEAD));
     core_buf_put_str(&call, core_str_from_cstr(action));
     core_buf_put_str(&call, core_str_from_cstr(strcmp(action, "start") == 0 ? "\",\"issue\":" : "\",\"run\":"));

@@ -1,0 +1,30 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "landdoor",
+    srcs = [
+        "src/landdoor_answers.c",
+        "src/landdoor_apply.c",
+        "src/landdoor_look.c",
+    ],
+    headers = [
+        "landdoor.h",
+        "src/landdoor_internal.h",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "landdoor_kit",
+    srcs = ["tests/landdoor_kit.c"],
+    headers = ["tests/landdoor_kit.h"],
+    exported_deps = [":landdoor"],
+)
+
+c_test(name = "landdoor_test", srcs = ["tests/landdoor_test.c"], deps = [":landdoor_kit"])
+
+c_test(name = "landdoor_answers_test", srcs = ["tests/landdoor_answers_test.c"], deps = [":landdoor_kit"])
+
+c_test(name = "landdoor_refusal_test", srcs = ["tests/landdoor_refusal_test.c"], deps = [":landdoor_kit"])
+
+c_fuzz(name = "landdoor_fuzz", srcs = ["tests/landdoor_fuzz.c"], deps = [":landdoor"])

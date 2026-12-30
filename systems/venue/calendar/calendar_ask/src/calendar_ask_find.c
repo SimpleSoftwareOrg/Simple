@@ -76,7 +76,7 @@ static bool calendar_ask_series_is_uuid(const args_reader *reader, uint8_t serie
     char spare[8];
     core_buf_t ignored;
     args_reader probe = *reader;
-    (void)core_buf_init(&ignored, spare, sizeof spare);
+    CORE_BUF_START(&ignored, spare);
     probe.text = &ignored;
     return argtext_uuid(&probe, &calendar_ask_series_probe, series) == ARGS_GIVEN;
 }
@@ -97,7 +97,7 @@ static void calendar_ask_series_of(const calendar_ask_run *run, calendar_answere
 
 void calendar_ask_find(const calendar_ask_run *run) {
     calendar_answered answered = {.outcome = CALENDAR_OUTCOME_FOUND};
-    (void)args_known(run->reader, &calendar_ask_find_keys);
+    args_known(run->reader, &calendar_ask_find_keys);
     calendar_ask_nights(run->reader, &answered);
     calendar_ask_brand(run, &answered.brand);
     calendar_ask_series_of(run, &answered);

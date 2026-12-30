@@ -1,0 +1,94 @@
+lock 1 relbook library
+0 relbook.ordered 498fece5fd15477d18783d3bef4c71fb9e2f8fadc95814be4275107cdb6dab84
+range field name_bytes 1 47
+range field plan_bytes 0 4096
+range field declaration_bytes 0 8192
+range field replay 1 2
+range field way 1 3
+range field project 1 4294967295
+range field approval_what 0 3
+range field spare_byte 0 0
+range field spare_code 0 0
+range field spare_number 0 0
+1 relbook.person_found 3285516b916e2a44f210dc75404872dbf51637f535d5d25687cd22f0b744edc8
+range field project 1 4294967295
+range field spare_number 0 0
+2 relbook.copy_ready ee7873d87ddd935bd2c0c8a0cb07e392310de1ac7713c27ad0153b30a4afe4ee
+range field project 1 4294967295
+range field spare_number 0 0
+3 relbook.moved 9d2002e57585e2133c18eb2ca821a679f4eecc40d8b24f27282c44a56e177bef
+range field share 0 10000
+range field step 1 16
+range field stage 1 6
+range field by_whom 1 2
+range field property 0 3
+range field spare_byte 0 0
+range field spare_code 0 0
+range field project 1 4294967295
+range field spare_number 0 0
+4 relbook.yes_wanted cbc1b47d2ec36454df911ee4b540ae527eabe158dbc295413b0b544feb4d22c7
+range field step 1 16
+range field reach 0 3
+range field now_at 0 6
+range field why 0 6
+range field spare_byte 0 0
+range field spare_code 0 0
+range field project 1 4294967295
+range field spare_number 0 0
+5 relbook.agreed d294c552a74278a1fddd4fdb828734c1ce730c832f925e96d33e55eafe9b4a73
+range field step 1 16
+range field what 1 3
+range field spare_byte 0 0
+range field project 1 4294967295
+range field spare_number 0 0
+6 relbook.stop_asked 3b38380e50268b7cd7ed60d9f4032aea59ea1b1eb24991280eb2a482e29eb535
+range field from_whom 1 2
+range field why 1 2
+range field question_what 0 3
+range field spare_byte 0 0
+range field project 1 4294967295
+range field spare_number 0 0
+7 relbook.differed 79005228d1326093442ae1321c268400aa18175790c855ce37459efc29585716
+range field spare_code 0 0
+range field project 1 4294967295
+range field spare_number 0 0
+8 relbook.stopped 81d91bc872312932cff3b467471678de4a5a8103aa811c360919ed22d0384b02
+range field reason 1 8
+range field stage 0 6
+range field spare_figure 0 0
+range field spare_system 0 0
+range field project 1 4294967295
+range field spare_number 0 0
+9 relbook.ended 5efecc53491e04359fff3c41cad8241c14fa410115d27024624470df89e45d2b
+range field result 1 8
+range field reasons_of 0 2
+range field spare_byte 0 0
+range field project 1 4294967295
+range field spare_number 0 0
+10 relbook.frozen 1edf41948726e33ad1aa046a8b173a6268b1b9eb79788bf4e4767c0a2a7ed04b
+range field is_on 0 1
+range field reason 1 3
+range field spare_code 0 0
+range field spare_number 0 0
+11 relbook.figures_wanted ccc8acaef1d0896cb68557046b3cdbf4d3835cccb757dbaadcd2c45bc9ceeb84
+range field step 0 16
+range field judge 0 1
+range field named 0 1
+range field project 1 4294967295
+range field spare_number 0 0
+12 relbook.figures ab06c5796774cbe555570ee70be8d1140c572943ee89ee71db02ca99613c5c27
+range field step 0 16
+range field ready 0 1
+range field judged 0 3
+range field named 0 1
+range field spare_byte 0 0
+range field spare_code 0 0
+range field project 1 4294967295
+range field spare_number 0 0
+13 relbook.found_live 2643357fa12a4d4b40a87ac6e8da9d7eb094649f16c24c0b0b89573ca166e976
+range field project 1 4294967295
+range field name_bytes 1 47
+range field by_whom 1 4
+range field spare_byte 0 0
+range field spare_number 0 0
+head 14 d826aa83d72284d005f2cd4897278d273b8168684d70b9258eb7476ec9253193

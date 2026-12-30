@@ -59,6 +59,10 @@ static const screenline_pinned_reason pinned_reasons[] = {
     {SCREENREASON_CLUB_PAGES, 41},
     {SCREENREASON_NEWER, 42},
     {SCREENREASON_COMPILED, 43},
+    {SCREENREASON_CLOSED, 44},
+    {SCREENREASON_ADDED, 45},
+    {SCREENREASON_SETS, 46},
+    {SCREENREASON_SIZES, 47},
 };
 
 static const screenline_pinned_word pinned_words[] = {
@@ -81,9 +85,9 @@ static const screenline_pinned_word pinned_words[] = {
     {"only a b", SCREENLINE_ONLY, 17},
 };
 
-static void t_all_43_reasons_keep_their_numbers(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof pinned_reasons / sizeof pinned_reasons[0], 44);
-    for (size_t index = 0; index < 44; index++) CHECK_EQ_U64(test, pinned_reasons[index].reason, pinned_reasons[index].number);
+static void t_all_47_reasons_keep_their_numbers(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof pinned_reasons / sizeof pinned_reasons[0], 48);
+    for (size_t index = 0; index < 48; index++) CHECK_EQ_U64(test, pinned_reasons[index].reason, pinned_reasons[index].number);
     CHECK_EQ_U64(test, SCREENREASON_NONE, 0);
 }
 
@@ -99,5 +103,5 @@ static void t_all_17_words_keep_their_numbers_and_names(ctest_t *test) {
 }
 
 CTEST_SUITE("screenline_pinned",
-    { "all_43_reasons_keep_their_numbers", t_all_43_reasons_keep_their_numbers },
+    { "all_47_reasons_keep_their_numbers", t_all_47_reasons_keep_their_numbers },
     { "all_17_words_keep_their_numbers_and_names", t_all_17_words_keep_their_numbers_and_names })

@@ -23,19 +23,19 @@ enum {
     ARGCODE_CURRENCY_BYTES = 3
 };
 
-args_rc argcode_iban_checked(args_reader *reader, const args_field *field, core_str_t *value);
-args_rc argcode_iban_shape(args_reader *reader, const args_field *field, core_str_t *value);
-args_rc argcode_compact_account(args_reader *reader, const args_field *field, core_str_t *value);
-args_rc argcode_md5(args_reader *reader, const args_field *field, core_str_t *value);
-args_rc argcode_eik_shape(args_reader *reader, const args_field *field, core_str_t *value);
-args_rc argcode_eik_checked(args_reader *reader, const args_field *field, core_str_t *value);
-args_rc argcode_vat(args_reader *reader, const args_field *field, core_str_t *value);
-args_rc argcode_bic(args_reader *reader, const args_field *field, core_str_t *value);
-args_rc argcode_device_code(args_reader *reader, const args_field *field, core_str_t *value);
-args_rc argcode_account_label(args_reader *reader, const args_field *field, core_str_t *value);
-args_rc argcode_device_label(args_reader *reader, const args_field *field, core_str_t *value);
-args_rc argcode_currency(args_reader *reader, const args_field *field, core_str_t *value);
-bool argcode_iban_valid(core_str_t text);
-bool argcode_eik_valid(core_str_t text);
+__attribute__((warn_unused_result)) args_rc argcode_iban_checked(args_reader *reader, const args_field *field, core_str_t *value);
+__attribute__((warn_unused_result)) args_rc argcode_iban_shape(args_reader *reader, const args_field *field, core_str_t *value);
+__attribute__((warn_unused_result)) args_rc argcode_compact_account(args_reader *reader, const args_field *field, core_str_t *value);
+__attribute__((warn_unused_result)) args_rc argcode_md5(args_reader *reader, const args_field *field, core_str_t *value);
+__attribute__((warn_unused_result)) args_rc argcode_eik_shape(args_reader *reader, const args_field *field, core_str_t *value);
+__attribute__((warn_unused_result)) args_rc argcode_eik_checked(args_reader *reader, const args_field *field, core_str_t *value);
+__attribute__((warn_unused_result)) args_rc argcode_vat(args_reader *reader, const args_field *field, core_str_t *value);
+__attribute__((warn_unused_result)) args_rc argcode_bic(args_reader *reader, const args_field *field, core_str_t *value);
+__attribute__((warn_unused_result)) args_rc argcode_device_code(args_reader *reader, const args_field *field, core_str_t *value);
+__attribute__((warn_unused_result)) args_rc argcode_account_label(args_reader *reader, const args_field *field, core_str_t *value);
+__attribute__((warn_unused_result)) args_rc argcode_device_label(args_reader *reader, const args_field *field, core_str_t *value);
+__attribute__((warn_unused_result)) args_rc argcode_currency(args_reader *reader, const args_field *field, core_str_t *value);
+__attribute__((warn_unused_result)) bool argcode_iban_valid(core_str_t text);
+__attribute__((warn_unused_result)) bool argcode_eik_valid(core_str_t text);
 
 #endif

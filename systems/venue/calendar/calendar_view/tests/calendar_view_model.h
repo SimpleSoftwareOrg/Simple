@@ -28,8 +28,8 @@ typedef struct vm_input {
 void calendar_view_vm_put(vm_result *out, const char *bytes, size_t length);
 void calendar_view_vm_text(vm_result *out, const char *text);
 void calendar_view_vm_number(vm_result *out, uint64_t value);
-size_t vm_length(const char *field, size_t capacity);
-bool vm_valid_utf8(const char *bytes, size_t length);
+__attribute__((warn_unused_result)) size_t vm_length(const char *field, size_t capacity);
+__attribute__((warn_unused_result)) bool vm_valid_utf8(const char *bytes, size_t length);
 void vm_iso(char out[20], int64_t seconds);
 void vm_upcoming(vm_result *out, const vm_input *input);
 void vm_find(vm_result *out, const vm_input *input);

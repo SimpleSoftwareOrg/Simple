@@ -11,7 +11,7 @@ static bool ports_valid(const drvloop_config *config) {
 }
 
 static bool drivers_valid(const drvloop_config *config) {
-    if (config->driver_count > DRVLOOP_DRIVERS) return false;
+    if (config->driver_count > DRVLOOP_DRIVERS || config->outside > config->driver_count) return false;
     if (config->driver_count > 0 && config->drivers == NULL) return false;
     for (uint8_t index = 0; index < config->driver_count; index++) {
         const drv *driver = &config->drivers[index];
@@ -88,6 +88,8 @@ bool drvloop_tell_slow(drvloop *loop, const drvloop_slow_port *slow) {
     return true;
 }
 
+void drvloop_time(drvloop *loop, reqtime *times) { loop->times = times; }
+
 int64_t drvloop_now(const drvloop *loop) {
     uint64_t reading = loop->config.mono.ops->now_ms(loop->config.mono.ctx);
     return reading > (uint64_t)INT64_MAX ? INT64_MAX : (int64_t)reading;
@@ -142,8 +144,7 @@ static bool take_bound(const drvloop *loop, const evhost_delivery *delivery) {
     return true;
 }
 
-bool drvloop_deliver(void *context, const evhost_delivery *delivery) {
-    drvloop *loop = context;
+bool drvloop_take(drvloop *loop, const evhost_delivery *delivery) {
     if (loop == NULL || delivery == NULL || loop->config.host == NULL) return false;
     if (delivery->system >= EV_MAX_SYSTEMS) return false;
     if (delivery->head.seq <= loop->last_seq[delivery->system]) return true;
@@ -151,4 +152,8 @@ bool drvloop_deliver(void *context, const evhost_delivery *delivery) {
     if (!take_bound(loop, delivery)) return false;
     loop->last_seq[delivery->system] = delivery->head.seq;
     return true;
+}
+
+bool drvloop_deliver(const evhost_outlet *outlet, const evhost_delivery *delivery) {
+    return outlet != NULL && drvloop_take(outlet->context, delivery);
 }

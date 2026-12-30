@@ -15,8 +15,8 @@ enum {
     ENDPOINTS_SLOT_VERDICT = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 1
 };
 
-const endpoints_state *endpoints_read_table(const ev_view *view);
-bool endpoints_emit_verdict(ev_out *out, const endpoints_verdict *event);
+__attribute__((warn_unused_result)) const endpoints_state *endpoints_read_table(const ev_view *view);
+void endpoints_emit_verdict(ev_out *out, const endpoints_verdict *event);
 
 void endpoints_on_row(const ev_view *view, const ev_head *head, const declare_row *event, ev_out *out);
 void endpoints_table_on_row(endpoints_state *state, const ev_head *head, const declare_row *event, ev_bytes tail);

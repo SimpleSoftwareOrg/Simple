@@ -27,7 +27,8 @@ static bool boxkeep_init(boxkeep *keep, const boxkeep_config *config, const atte
     }
     keep->config = *config;
     keep->key = *key;
-    return pproc_init(&keep->program, config->sys, config->sys_ctx) && boxkeep_names(keep);
+    return pproc_init(&keep->program, config->sys, config->sys_ctx)
+        && pproc_init(&keep->clear.command, config->sys, config->sys_ctx) && boxkeep_names(keep);
 }
 
 static boxkeep_rc boxkeep_lock(boxkeep *keep) {
@@ -74,7 +75,7 @@ static boxkeep_rc boxkeep_check_unused(const boxkeep *keep) {
     return BOXKEEP_RUNS;
 }
 
-static boxkeep_rc boxkeep_check_order(boxkeep *keep) {
+boxkeep_rc boxkeep_check_order(boxkeep *keep) {
     attemptfile_spec spec;
     uint8_t digest[SHA256_BYTES];
     core_str_t text;
@@ -98,15 +99,19 @@ static boxkeep_rc boxkeep_check(boxkeep *keep) {
     return result == BOXKEEP_RUNS ? boxkeep_check_order(keep) : result;
 }
 
-static boxkeep_rc boxkeep_mark(boxkeep *keep) {
+bool boxkeep_open_output(boxkeep *keep) {
     const boxkeep_config *config = &keep->config;
     const boxout_config output = {config->files,
                                   {core_str_from_cstr(keep->names[BOXORDER_OUTPUT]), core_str_from_cstr(keep->names[BOXORDER_ERRORS])},
                                   {config->limits[BOXOUT_OUTPUT], config->limits[BOXOUT_ERRORS]},
                                   config->output_wait_ms};
-    const attemptfile_started started = {keep->key, config->boot};
+    return boxout_init(&keep->out, &output);
+}
+
+static boxkeep_rc boxkeep_mark(boxkeep *keep) {
+    const attemptfile_started started = {keep->key, keep->config.boot};
     uint8_t bytes[ATTEMPTFILE_STARTED_BYTES];
-    if (!boxout_init(&keep->out, &output)) {
+    if (!boxkeep_open_output(keep)) {
         return BOXKEEP_UNREADABLE;
     }
     if (!attemptfile_started_write(bytes, &started) || !boxkeep_store(keep, keep->records[ATTEMPTFILE_STARTED], bytes, sizeof bytes)) {
@@ -116,12 +121,12 @@ static boxkeep_rc boxkeep_mark(boxkeep *keep) {
     return BOXKEEP_RUNS;
 }
 
+boxkeep_rc boxkeep_take(boxkeep *keep, const boxkeep_config *config, const attemptfile_key *key) {
+    return boxkeep_init(keep, config, key) ? boxkeep_lock(keep) : BOXKEEP_WRONG_CALL;
+}
+
 boxkeep_rc boxkeep_begin(boxkeep *keep, const boxkeep_config *config, const attemptfile_key *key) {
-    boxkeep_rc result;
-    if (!boxkeep_init(keep, config, key)) {
-        return BOXKEEP_WRONG_CALL;
-    }
-    result = boxkeep_lock(keep);
+    boxkeep_rc result = boxkeep_take(keep, config, key);
     if (result != BOXKEEP_RUNS) {
         return result;
     }

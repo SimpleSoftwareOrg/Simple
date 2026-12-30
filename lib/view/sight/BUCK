@@ -1,0 +1,24 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "sight",
+    srcs = [
+        "src/sight_see.c",
+        "src/sight_table.c",
+    ],
+    headers = ["sight.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "sight_kit",
+    srcs = ["tests/sight_kit.c"],
+    headers = ["tests/sight_kit.h"],
+    exported_deps = [":sight"],
+)
+
+c_test(name = "sight_cells_test", srcs = ["tests/sight_cells_test.c"], deps = [":sight_kit"])
+
+c_test(name = "sight_hidden_test", srcs = ["tests/sight_hidden_test.c"], deps = [":sight_kit"])
+
+c_fuzz(name = "sight_fuzz", srcs = ["tests/sight_fuzz.c"], deps = [":sight_kit"])

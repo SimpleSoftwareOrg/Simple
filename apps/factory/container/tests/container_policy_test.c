@@ -22,6 +22,7 @@ static const char *const good[WORDS] = {
 static const char login_mount[] = "--volume=/srv/factory/secrets/login:/run/factory/agy-login:ro";
 static const char out_mount[] = "--volume=/srv/factory/out/1/box:/run/factory/out:ro";
 static const char hosts_mount[] = "--volume=/srv/factory/out/1/box/hosts:/etc/hosts:ro";
+static const char stand_in_mount[] = "--volume=/srv/factory/out/1/box/model.key:/run/factory/model.key:ro";
 static const char key_mount[] = "--volume=/srv/factory/secrets/model.key:/run/factory/model.key:ro";
 static const char disk_flag[] = "--tmpfs=/run/factory/tmp:rw,exec,nosuid,nodev,size=2147483648,mode=1777";
 static const char *words[WORDS + MORE];
@@ -84,7 +85,6 @@ static void t_the_valid_list_passes(ctest_t *test) {
     CHECK_EQ_U64(test, without(CACHE_AT), CONTAINER_POLICY_OK);
     CHECK_EQ_U64(test, without(TOOLS_AT), CONTAINER_POLICY_OK);
     CHECK_EQ_U64(test, with_extra("--env-file=/srv/factory/agent.env"), CONTAINER_POLICY_OK);
-    CHECK_EQ_U64(test, with_extra("--volume=/srv/factory/secrets/model.key:/run/factory/model.key:ro"), CONTAINER_POLICY_OK);
     CHECK_EQ_U64(test, replaced(WORDS - 1u, "--privileged"), CONTAINER_POLICY_OK);
 }
 
@@ -188,6 +188,27 @@ static void t_a_login_is_mounted_read_only_and_only_offline(ctest_t *test) {
     CHECK_EQ_U64(test, with_extra(container_offline), CONTAINER_POLICY_FORBIDDEN);
 }
 
+static void t_a_model_key_is_the_stand_in_of_its_way_out(ctest_t *test) {
+    static const char *const whole[MORE] = {stand_in_mount, out_mount, hosts_mount, disk_flag, login_mount};
+    static const char *const real[LOGIN] = {key_mount, out_mount, hosts_mount, disk_flag};
+    static const char *const longer[LOGIN] = {"--volume=/srv/factory/out/1/box/a/model.key:/run/factory/model.key:ro", out_mount, hosts_mount, disk_flag};
+    static const char *const beside[LOGIN] = {"--volume=/srv/factory/out/2/box/model.key:/run/factory/model.key:ro", out_mount, hosts_mount, disk_flag};
+    static const char *const other[LOGIN] = {"--volume=/srv/factory/out/1/box/ca.crt:/run/factory/model.key:ro", out_mount, hosts_mount, disk_flag};
+    static const char *const neither[] = {out_mount, hosts_mount, disk_flag};
+    CHECK_EQ_U64(test, login_run(container_offline, whole, LOGIN), CONTAINER_POLICY_OK);
+    CHECK_EQ_U64(test, container_policy_check_harvest(bytes, pack(WORDS + LOGIN), RUN), CONTAINER_POLICY_MOUNT);
+    CHECK_EQ_U64(test, login_run("--network=bridge", whole, LOGIN), CONTAINER_POLICY_FORBIDDEN);
+    CHECK_EQ_U64(test, login_run(container_offline, whole, 1u), CONTAINER_POLICY_MISSING);
+    CHECK_EQ_U64(test, login_run(container_offline, whole, 2u), CONTAINER_POLICY_MISSING);
+    CHECK_EQ_U64(test, login_run(container_offline, whole, MORE), CONTAINER_POLICY_MOUNT);
+    CHECK_EQ_U64(test, login_run(container_offline, neither, LOGIN - 1u), CONTAINER_POLICY_MISSING);
+    CHECK_EQ_U64(test, login_run(container_offline, real, LOGIN), CONTAINER_POLICY_PLACE);
+    CHECK_EQ_U64(test, login_run(container_offline, longer, LOGIN), CONTAINER_POLICY_PLACE);
+    CHECK_EQ_U64(test, login_run(container_offline, beside, LOGIN), CONTAINER_POLICY_PLACE);
+    CHECK_EQ_U64(test, login_run(container_offline, other, LOGIN), CONTAINER_POLICY_PLACE);
+    CHECK(test, with_extra(key_mount) != CONTAINER_POLICY_OK && with_extra(stand_in_mount) != CONTAINER_POLICY_OK);
+}
+
 static void t_a_login_brings_its_own_disk(ctest_t *test) {
     static const char *const bare[] = {login_mount, out_mount, hosts_mount, disk_flag, disk_flag};
     static const char *const harvest[] = {"--rm", disk_flag};
@@ -255,6 +276,12 @@ static void t_the_private_places_are_named(ctest_t *test) {
     CHECK(test, !container_place_private("/work/brief") && !container_place_private(NULL));
 }
 
+static void t_a_secret_of_the_host_lies_in_a_plain_place(ctest_t *test) {
+    static const char *const bad[] = {"/home/agent/model.key", "/root/model.key", "/run/model.key", "/etc/model.key", "/srv/../home/key", "key", "", "/"};
+    CHECK(test, container_source_allowed("/srv/factory/secrets/model.key") && !container_source_allowed(NULL));
+    for (size_t index = 0; index < sizeof bad / sizeof bad[0]; index++) CHECK(test, !container_source_allowed(bad[index]));
+}
+
 static void t_the_list_shape_is_checked(ctest_t *test) {
     size_t len;
     CHECK_EQ_U64(test, replaced(1, "create"), CONTAINER_POLICY_NOT_RUN);
@@ -305,10 +332,12 @@ CTEST_SUITE("container_policy",
             {"clone_mounts_outside_the_table_are_refused", t_clone_mounts_outside_the_table_are_refused},
             {"other_mounts_outside_the_table_are_refused", t_other_mounts_outside_the_table_are_refused},
             {"a_login_is_mounted_read_only_and_only_offline", t_a_login_is_mounted_read_only_and_only_offline},
+            {"a_model_key_is_the_stand_in_of_its_way_out", t_a_model_key_is_the_stand_in_of_its_way_out},
             {"a_login_brings_its_own_disk", t_a_login_brings_its_own_disk},
             {"no_other_disk_is_let_in", t_no_other_disk_is_let_in},
             {"no_container_may_swap", t_no_container_may_swap},
             {"no_container_may_write_a_core_file", t_no_container_may_write_a_core_file},
             {"the_private_places_are_named", t_the_private_places_are_named},
+            {"a_secret_of_the_host_lies_in_a_plain_place", t_a_secret_of_the_host_lies_in_a_plain_place},
             {"the_list_shape_is_checked", t_the_list_shape_is_checked},
             {"the_table_holds_the_policy", t_the_table_holds_the_policy})

@@ -26,8 +26,9 @@ typedef struct landplain {
     uint16_t open[LANDWORLD_ROWS];
     landworld_stack batch;
     landworld_answer answer;
+    bool stuck;
 } landplain;
 
-bool landplain_run(landplain *now, landworld *world, const landplain_rule *rule, landscore *score);
+__attribute__((warn_unused_result)) bool landplain_run(landplain *now, landworld *world, const landplain_rule *rule, landscore *score);
 
 #endif

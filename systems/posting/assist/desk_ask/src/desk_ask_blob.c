@@ -16,10 +16,10 @@ typedef struct desk_ask_blob_req {
 } desk_ask_blob_req;
 
 static bool desk_ask_parse_blob(args_reader *reader, desk_ask_blob_req *req) {
-    args_keys keys = {.names = DESK_ASK_BLOB_KEYS, .count = 3u};
+    args_keys keys = {.names = DESK_ASK_BLOB_KEYS, .count = sizeof DESK_ASK_BLOB_KEYS / sizeof DESK_ASK_BLOB_KEYS[0]};
     core_str_t job_text = {0};
     core_str_t hash_text = {0};
-    (void)args_known(reader, &keys);
+    args_known(reader, &keys);
     if (args_string(reader, &DESK_ASK_FIELD_JOB_ID, &job_text) != ARGS_GIVEN) return false;
     if (args_u64(reader, &DESK_ASK_FIELD_LEASE_SEQ, &req->lease_seq) != ARGS_GIVEN) return false;
     if (args_string(reader, &DESK_ASK_FIELD_HASH, &hash_text) != ARGS_GIVEN) return false;

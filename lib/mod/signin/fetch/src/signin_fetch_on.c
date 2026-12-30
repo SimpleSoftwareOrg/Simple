@@ -19,7 +19,7 @@ static void start(const signin_pace *pace, uint8_t reason, ev_out *out) {
     want.operation = SIGNIN_FETCH_OPERATION;
     want.budget_ms = SIGNIN_FETCH_BUDGET_MS;
     want.attempts_max = SIGNIN_FETCH_ATTEMPTS;
-    (void)fetch_emit_want(out, &want);
+    fetch_emit_want(out, &want);
 }
 
 void fetch_tick_decide(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
@@ -28,7 +28,7 @@ void fetch_tick_decide(const ev_view *view, const ev_head *head, const clock_tic
     if (pace == NULL || pace->in_flight != 0u || !signin_pace_issuer_known(pace)) return;
     aged = signin_pace_ages_after(pace, event->missed, head->time_us);
     if (!signin_pace_due(pace, &aged)) return;
-    start(pace, pace->asked != 0u ? (uint8_t)SIGNIN_MANUAL : (uint8_t)SIGNIN_SCHEDULE, out);
+    start(pace, pace->asked != 0u ? SIGNIN_MANUAL : SIGNIN_SCHEDULE, out);
 }
 
 void fetch_issuer_decide(const ev_view *view, const ev_head *head, const signin_issuer *event, ev_out *out) {
@@ -68,7 +68,7 @@ void fetch_go_decide(const ev_view *view, const ev_head *head, const outcall_go 
     if (!signin_fetch_wire_of(pace, event, scratch, &wire)) return;
     wire.fixed.go_seq = head->seq;
     place = fetch_emit_request(out, &wire.fixed,
-                                      (uint32_t)(wire.wire.method.len + wire.wire.host.len + wire.wire.path.len));
+                                      (uint32_t)wire.fixed.method_bytes + wire.fixed.host_bytes + wire.fixed.path_bytes);
     if (place == NULL) return;
     put_part(&place, wire.wire.method);
     put_part(&place, wire.wire.host);

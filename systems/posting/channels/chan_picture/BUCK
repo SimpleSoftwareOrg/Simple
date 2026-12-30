@@ -1,0 +1,47 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "chan_picture",
+    srcs = glob(["src/*.c"]),
+    headers = ["chan_picture.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/cred:cred",
+        "//lib/fmt/httpdef:httpdef",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
+        "//systems/posting/shared/posting_pictures:posting_pictures",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/channels/chan_sync_base:chan_sync_base",
+        "//systems/posting/shared/posting_content:posting_content",
+        "//systems/posting/shared/posting_picture_ask:posting_picture_ask",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/chan_picture_bench.c"],
+    headers = ["tests/chan_picture_bench.h"],
+    deps = [
+        "//systems/posting/foreign:foreign",
+        "//systems/posting/shared/posting_pictures:kit",
+    ],
+    exported_deps = [
+        ":chan_picture",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "chan_picture_test",
+    srcs = ["tests/chan_picture_test.c"],
+    deps = [":bench", "//lib/fmt/cred:cred"],
+)

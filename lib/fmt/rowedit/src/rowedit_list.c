@@ -4,6 +4,8 @@
 
 #include "lib/fmt/rowedit/src/rowedit_plan.h"
 
+
+enum { ROWEDIT_LAST_COMMA, ROWEDIT_BEHIND_LAST, ROWEDIT_INDENT, ROWEDIT_ELEMENT, ROWEDIT_ELEMENT_END };
 typedef struct rowedit_item {
     size_t start;
     size_t end;
@@ -103,7 +105,7 @@ static size_t rowedit_find_lists(core_str_t text, core_str_t key, size_t *open) 
     core_str_t line;
     size_t count = 0;
     while (rest.len > 0u) {
-        (void)core_str_split_once(rest, core_str_from_cstr("\n"), &line, &rest);
+        core_str_halve(rest, core_str_from_cstr("\n"), &line, &rest);
         line = rowedit_behind_word(rowedit_behind_word(line, key), core_str_from_cstr("="));
         if (core_str_starts_with(line, core_str_from_cstr("["))) {
             *open = (size_t)(line.ptr - text.ptr) + 1u;
@@ -136,11 +138,11 @@ static void rowedit_plan_add(core_str_t text, const rowedit_view *view, core_str
     bool comma = view->last.start == view->last.end || text.ptr[view->last.behind] == ',';
     plan->from = view->last.end;
     plan->to = alone ? line : view->close;
-    plan->piece[0] = core_str_from_cstr(comma ? "" : ",");
-    plan->piece[1] = rowedit_part(text, view->last.end, line);
-    plan->piece[2] = core_str_from_cstr(alone ? "    " : "\n    ");
-    plan->piece[3] = element;
-    plan->piece[4] = core_str_from_cstr(",\n");
+    plan->piece[ROWEDIT_LAST_COMMA] = core_str_from_cstr(comma ? "" : ",");
+    plan->piece[ROWEDIT_BEHIND_LAST] = rowedit_part(text, view->last.end, line);
+    plan->piece[ROWEDIT_INDENT] = core_str_from_cstr(alone ? "    " : "\n    ");
+    plan->piece[ROWEDIT_ELEMENT] = element;
+    plan->piece[ROWEDIT_ELEMENT_END] = core_str_from_cstr(",\n");
 }
 
 static void rowedit_plan_take(core_str_t text, const rowedit_view *view, rowedit_plan *plan) {

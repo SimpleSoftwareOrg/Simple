@@ -95,17 +95,17 @@ extern const ev_application relay_application;
 extern const int64_t relay_time;
 extern const uint32_t relay_origin_crc;
 
-relay_kit *relay_open(void);
-relay_kit *relay_open_tight(void);
+__attribute__((warn_unused_result)) relay_kit *relay_open(void);
+__attribute__((warn_unused_result)) relay_kit *relay_open_tight(void);
 void relay_reset(relay_kit *kit, bool check_states);
 void relay_order_input(relay_kit *kit, const relay_order *order, const unsigned char *tail);
 void relay_empty_input(relay_kit *kit);
 void relay_driver_input(relay_kit *kit, const relay_order *order, const unsigned char *tail);
-evstep_rc relay_run(relay_kit *kit, bool by_reference);
-bool relay_guards_hold(const relay_kit *kit);
-bool relay_zero_from(const relay_kit *kit, uint32_t offset);
-uint32_t relay_running_bytes(const relay_kit *kit, bool by_reference);
+__attribute__((warn_unused_result)) evstep_rc relay_run(relay_kit *kit, bool by_reference);
+__attribute__((warn_unused_result)) bool relay_guards_hold(const relay_kit *kit);
+__attribute__((warn_unused_result)) bool relay_zero_from(const relay_kit *kit, uint32_t offset);
+__attribute__((warn_unused_result)) uint32_t relay_running_bytes(const relay_kit *kit, bool by_reference);
 void relay_reference(const relay_kit *kit, unsigned char *place);
-hold_tally relay_tally(void);
+__attribute__((warn_unused_result)) hold_tally relay_tally(void);
 
 #endif

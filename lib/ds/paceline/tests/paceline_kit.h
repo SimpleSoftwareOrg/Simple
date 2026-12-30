@@ -7,7 +7,7 @@
 
 enum { KIT_LENGTH_HOURS = 168, KIT_LENGTH_MINUTES = 10080 };
 
-int64_t paceline_kit_at(int64_t minutes);
-paceline_reading paceline_kit_reading(int64_t minutes, uint32_t used_ppm, uint64_t pace_ppm_per_hour);
+__attribute__((warn_unused_result)) int64_t paceline_kit_at(int64_t minutes);
+__attribute__((warn_unused_result)) paceline_reading paceline_kit_reading(int64_t minutes, uint32_t used_ppm, uint64_t pace_ppm_per_hour);
 
 #endif

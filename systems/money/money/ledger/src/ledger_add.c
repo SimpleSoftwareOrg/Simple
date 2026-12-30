@@ -4,7 +4,9 @@
 #include "systems/money/money/ledger/src/ledger_glue.h"
 
 static bool ledger_add_shape(const money_ledger_add *add, ev_bytes counterparty, int64_t seconds) {
-    if (add->reserved[0] != 0u || add->reserved[1] != 0u || add->reserved[2] != 0u) return false;
+    for (uint32_t slot = 0; slot < sizeof add->reserved; slot++) {
+        if (add->reserved[slot] != 0u) return false;
+    }
     if ((add->flags & ~LEDGER_SHARED_FLAG_BEFORE_COUNT) != 0) return false;
     if (!money_ledger_shared_combination_ok(add->direction, add->kind, add->category, add->till)) return false;
     return ledger_recorder_known(add->call.ticket.person, seconds) && ledger_printable(counterparty);
@@ -51,8 +53,8 @@ static money_ledger_entry_added ledger_added_of(const money_ledger_add *add, uin
     money_ledger_entry_added added = {.entry = entry, .night = add->night, .amount_cents = add->amount_cents,
                                       .recorded_by = add->call.ticket.person, .replaces = add->replaces,
                                       .direction = add->direction, .kind = add->kind, .category = add->category,
-                                      .till = add->till, .counterparty_bytes = (uint16_t)texts->first.len,
-                                      .note_bytes = (uint16_t)texts->second.len, .flags = add->flags};
+                                      .till = add->till, .counterparty_bytes = add->counterparty_bytes,
+                                      .note_bytes = add->note_bytes, .flags = add->flags};
     if (!ledger_utf8(texts->second)) {
         added.note_bytes = 0;
         added.text_missing = 1;
@@ -72,7 +74,7 @@ static void ledger_add_run(ev_out *out, const money_ledger_shared_ledger *book, 
     uint32_t entry = book->n_entries + 1u;
     money_ledger_entry_added added = ledger_added_of(add, entry, texts);
     if (!ledger_emit_entry(out, &added, texts)) return;
-    (void)ledger_answer(out, &request, entry);
+    ledger_answer(out, &request, entry);
 }
 
 void ledger_on_add(const ev_view *view, const ev_head *head, const money_ledger_add *event, ev_out *out) {
@@ -86,7 +88,7 @@ void ledger_on_add(const ev_view *view, const ev_head *head, const money_ledger_
         problem = ledger_add_problem(book, event, &texts, ledger_seconds(head));
     }
     if (problem != LEDGER_VALID) {
-        (void)ledger_refuse(out, &request, problem);
+        ledger_refuse(out, &request, problem);
         return;
     }
     ledger_add_run(out, book, event, &texts);

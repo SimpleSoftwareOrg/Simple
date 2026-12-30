@@ -85,11 +85,11 @@ static void t_a_night_running_past_midnight_is_over_only_at_its_end(ctest_t *tes
     nights_bench_remove(128);
     nights_bench_set(200, end_s - 21600, end_s);
     nights_bench_time((end_s - 1) * 1000000);
-    nights_bench_fold(SETS_CLOCK_TICK, &tick, sizeof tick);
+    (void)nights_bench_fold(SETS_CLOCK_TICK, &tick, sizeof tick);
     nights_bench_event(201, LOG_TODAY + 600);
     CHECK(test, nights_bench_night(200) != NULL && nights_bench_night(201) == NULL);
     nights_bench_time(end_s * 1000000);
-    nights_bench_fold(SETS_CLOCK_TICK, &tick, sizeof tick);
+    (void)nights_bench_fold(SETS_CLOCK_TICK, &tick, sizeof tick);
     nights_bench_event(201, LOG_TODAY + 600);
     CHECK(test, nights_bench_night(200) == NULL && nights_bench_night(201) != NULL);
 }

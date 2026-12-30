@@ -7,6 +7,9 @@
 #include "lib/mod/proc/catalog/proc_catalog.h"
 #include "lib/mod/ui/catalog/ui_catalog.h"
 #include "systems/factory_work/foreign/factory_foreign.h"
+#include "systems/factory_work/projects/catalog/projects_kinds.h"
+#include "systems/factory_work/projects/projects_hold/projects_hold.h"
+#include "systems/factory_work/projects/projects_keep/projects_keep.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
 #include "systems/factory_work/run/run_agent/run_agent.h"
 #include "systems/factory_work/run/run_brief/run_brief.h"
@@ -14,6 +17,7 @@
 #include "systems/factory_work/run/run_container/run_container.h"
 #include "systems/factory_work/run/run_discard/run_discard.h"
 #include "systems/factory_work/run/run_disk/run_disk.h"
+#include "systems/factory_work/run/run_guard/run_guard.h"
 #include "systems/factory_work/run/run_issues/run_issues.h"
 #include "systems/factory_work/run/run_keep/run_keep.h"
 #include "systems/factory_work/run/run_ledger/run_ledger.h"
@@ -28,6 +32,7 @@
 #include "systems/factory_work/screen/catalog/screen_catalog.h"
 #include "systems/factory_work/screen/screen_press/screen_press.h"
 #include "systems/factory_work/screen/screen_run/screen_run.h"
+#include "systems/factory_work/shared/factory_projects/factory_projects.h"
 #include "systems/factory_work/task/catalog/task_catalog.h"
 #include "systems/factory_work/task/task_ask/task_ask.h"
 #include "systems/factory_work/task/task_keep/task_keep.h"
@@ -52,9 +57,12 @@ static run_publish_state factory_run_publishes;
 static run_discard_state factory_run_discards;
 static run_pull_state factory_run_pulls;
 static run_disk_state factory_run_disk;
+static run_guard_state factory_run_guards;
 static call_state factory_run_calls;
 static declare_state factory_run_declares;
 static run_tools_state factory_run_tools;
+static projects_keep_state factory_projects_book;
+static factory_projects_state factory_shared_projects;
 
 static const declare_state factory_declare_initial = {
     .table = {.tools = task_ask_rows, .tool_count = TASK_ASK_TOOLS},
@@ -104,6 +112,16 @@ static const ev_instance factory_run_instances[FACTORY_RUN_INSTANCES] = {
      .initial = &factory_run_declare_initial,
      .state_bytes = sizeof factory_run_declares},
     {.module = &run_tools_module, .state = &factory_run_tools, .state_bytes = sizeof factory_run_tools},
+    {.module = &run_guard_module, .state = &factory_run_guards, .state_bytes = sizeof factory_run_guards},
+};
+
+static const ev_instance factory_projects_instances[FACTORY_PROJECTS_INSTANCES] = {
+    {.module = &projects_keep_module, .state = &factory_projects_book, .state_bytes = sizeof factory_projects_book},
+    {.module = &projects_hold_module},
+};
+
+static const ev_instance factory_shared[FACTORY_SHARED_INSTANCES] = {
+    {.module = &factory_projects_module, .state = &factory_shared_projects, .state_bytes = sizeof factory_shared_projects},
 };
 
 static const ev_subsystem factory_subsystems[] = {
@@ -119,6 +137,10 @@ static const ev_subsystem factory_subsystems[] = {
      .catalog = &factory_run_catalog,
      .instances = factory_run_instances,
      .instance_count = FACTORY_RUN_INSTANCES},
+    {.name = "projects",
+     .catalog = &factory_projects_catalog,
+     .instances = factory_projects_instances,
+     .instance_count = FACTORY_PROJECTS_INSTANCES},
 };
 
 static const ev_kind_ref factory_inputs[] = {
@@ -126,6 +148,7 @@ static const ev_kind_ref factory_inputs[] = {
     {SCREEN_UI_OPENED, &ui_opened_entry},
     {SCREEN_UI_ACTION, &ui_action_entry},
     {SCREEN_UI_CLOSED, &ui_closed_entry},
+    {SCREEN_UI_VIEWER, &ui_viewer_entry},
     {RUN_CLOCK_TICK, &clock_tick_entry},
     {RUN_PROC_STARTED, &proc_started_entry},
     {RUN_PROC_OUTPUT_STORED, &proc_output_stored_entry},
@@ -137,6 +160,8 @@ static const ev_kind_ref factory_inputs[] = {
     {RUN_IO_BLOB_STORED, &io_blob_stored_entry},
     {RUN_LIMIT, &run_limit_entry},
     {RUN_DISK_WATCH, &run_disk_watch_entry},
+    {PROJECTS_SET, &project_set_entry},
+    {PROJECTS_HELD, &project_held_entry},
 };
 static const ev_kind_ref factory_outlets[] = {
     {TASK_CLOCK_WAKE, &clock_wake_entry},
@@ -151,6 +176,8 @@ const ev_system factory_system = {
     .name = "factory",
     .subsystems = factory_subsystems,
     .subsystem_count = sizeof factory_subsystems / sizeof factory_subsystems[0],
+    .shared = factory_shared,
+    .shared_count = FACTORY_SHARED_INSTANCES,
     .foreign = &factory_foreign,
     .inputs = factory_inputs,
     .input_count = sizeof factory_inputs / sizeof factory_inputs[0],

@@ -29,9 +29,9 @@ typedef struct order_kit_step {
     uint32_t reserved;
 } order_kit_step;
 
-order_kit_step order_kit_at(uint32_t which, uint32_t place);
-order_kit_step order_kit_highest(uint32_t which, uint32_t place);
-bool order_kit_removes(const order_kit_step *step, order_kit_way way);
-calendar_event_set order_kit_event(const order_kit_step *step, order_kit_way way);
+__attribute__((warn_unused_result)) order_kit_step order_kit_at(uint32_t which, uint32_t place);
+__attribute__((warn_unused_result)) order_kit_step order_kit_highest(uint32_t which, uint32_t place);
+__attribute__((warn_unused_result)) bool order_kit_removes(const order_kit_step *step, order_kit_way way);
+__attribute__((warn_unused_result)) calendar_event_set order_kit_event(const order_kit_step *step, order_kit_way way);
 
 #endif

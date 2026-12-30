@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/d1/d1_request/tests/d1_request_bench.h"
 
 enum {
@@ -126,7 +127,7 @@ bool d1_request_bench_sent_of(bench_sent *sent) {
     if (head.len < sizeof sent->fixed) return false;
     memcpy(&sent->fixed, payload, sizeof sent->fixed);
     if (sent->fixed.go_seq != last_go_seq) return false;
-    if (!d1_request_bench_parts_of(payload + sizeof sent->fixed, head.len - (uint32_t)sizeof sent->fixed, &sent->fixed,
+    if (!d1_request_bench_parts_of(payload + sizeof sent->fixed, head.len - testfit_u32(sizeof sent->fixed), &sent->fixed,
                         &sent->parts)) {
         return false;
     }
@@ -140,7 +141,7 @@ bool d1_request_bench_built(uint16_t operation, const void *arg, bench_sent *sen
 const char *bench_body_of(const char *sql, const char *params) {
     static char room[BENCH_BODY_ROOM];
     core_buf_t body;
-    (void)core_buf_init(&body, room, sizeof room - 1);
+    core_buf_start(&body, room, sizeof room - 1);
     core_buf_put_str(&body, core_str_from_cstr("{\"sql\":\""));
     core_buf_put_str(&body, core_str_from_cstr(sql));
     core_buf_put_str(&body, core_str_from_cstr("\",\"params\":["));

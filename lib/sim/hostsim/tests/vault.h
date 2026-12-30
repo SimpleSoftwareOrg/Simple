@@ -35,16 +35,16 @@ extern vault_state vault_book;
 extern root_key_page vault_plan;
 extern const char vault_lines[];
 
-bool vault_ready(const char *lines);
-bool vault_put(const char *name, const char *text);
-bool vault_has(const char *name);
-bool vault_drop(const char *name);
-bool vault_silent(void);
-bool vault_started(void);
-bool vault_connector_answers(void);
-uint32_t vault_request(const char *start, const char *token_name, core_str_t body);
-uint16_t vault_status(uint32_t client);
-uint16_t vault_get(const char *path, const char *token_name);
-bool vault_run_read(char *run, size_t capacity);
+__attribute__((warn_unused_result)) bool vault_ready(const char *lines);
+__attribute__((warn_unused_result)) bool vault_put(const char *name, const char *text);
+__attribute__((warn_unused_result)) bool vault_has(const char *name);
+__attribute__((warn_unused_result)) bool vault_drop(const char *name);
+__attribute__((warn_unused_result)) bool vault_silent(void);
+__attribute__((warn_unused_result)) bool vault_started(void);
+__attribute__((warn_unused_result)) bool vault_connector_answers(void);
+__attribute__((warn_unused_result)) uint32_t vault_request(const char *start, const char *token_name, core_str_t body);
+__attribute__((warn_unused_result)) uint16_t vault_status(uint32_t client);
+__attribute__((warn_unused_result)) uint16_t vault_get(const char *path, const char *token_name);
+__attribute__((warn_unused_result)) bool vault_run_read(char *run, size_t capacity);
 
 #endif

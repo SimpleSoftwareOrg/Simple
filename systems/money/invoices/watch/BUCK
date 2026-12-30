@@ -5,6 +5,7 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["watch.h"] + glob(["src/*.h"]),
     deps = [
+        "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/fmt/jutf8:jutf8",
         "//lib/rt/evcontract:evcontract",
@@ -37,6 +38,7 @@ c_library(
     deps = [
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcat:evcat",
+        "//lib/sim/testfit:testfit",
         "//systems/money/bank/catalog:catalog",
         "//systems/money/books/catalog:catalog",
         "//systems/money/money/catalog:catalog",
@@ -93,6 +95,7 @@ c_library(
     deps = [
         "//lib/fmt/eutime:eutime",
         "//lib/fmt/jutf8:jutf8",
+        "//lib/sim/testfit:testfit",
     ],
     exported_deps = [":bench", "//systems/front/notify/catalog:full_list_model"],
 )

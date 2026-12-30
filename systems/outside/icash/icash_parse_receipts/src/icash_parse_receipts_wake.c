@@ -48,8 +48,8 @@ bool icash_parse_receipts_put_next(ev_out *out, const icash_parse_next *event) {
 
 static void post(ev_out *out, const icash_parse_receipts_receipts *after, int64_t time_us, const clock_tick *tick) {
     clockwake_need need = icash_parse_receipts_need(after, time_us);
-    if (tick != NULL) (void)clockwake_after_tick(out, ICASH_CLOCK_WAKE, need, tick);
-    else (void)clockwake_after_step(out, ICASH_CLOCK_WAKE, need, after->wake_s);
+    if (tick != NULL) clockwake_after_tick(out, ICASH_CLOCK_WAKE, need, tick);
+    else clockwake_after_step(out, ICASH_CLOCK_WAKE, need, after->wake_s);
 }
 
 void icash_parse_receipts_on_outcall_answered(const ev_view *view, const ev_head *head, const outcall_answered *event,

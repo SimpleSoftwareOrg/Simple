@@ -81,9 +81,17 @@ enum {
     DESK_APP_DEFAULT_HEIGHT = 800,
     DESK_APP_DEFAULT_VERIFIER_TIMEOUT_S = 5,
     DESK_APP_VERIFIER_TIMEOUT_MAX_S = 60,
-    DESK_APP_LOOP_DRIVERS = 5,
     DESK_APP_LOOP_BINDINGS = 7,
     DESK_APP_LOOP_BINDINGS_MOST = 11
+};
+
+enum {
+    DESK_APP_DRIVER_CLOCK = 0,
+    DESK_APP_DRIVER_BLOBS,
+    DESK_APP_DRIVER_HTTPS,
+    DESK_APP_DRIVER_FRAMECHECK,
+    DESK_APP_DRIVER_PAGES,
+    DESK_APP_LOOP_DRIVERS
 };
 
 typedef enum desk_app_rc {
@@ -206,6 +214,13 @@ typedef struct desk_content_query {
     uint8_t reserved[2];
 } desk_content_query;
 
+typedef struct desk_app_mon_msg {
+    uint16_t driver_kind;
+    uint16_t reserved;
+    uint32_t len;
+    const void *payload;
+} desk_app_mon_msg;
+
 typedef struct desk_app_memory {
     _Alignas(8) unsigned char host_bytes[DESK_APP_HOST_MEMORY_BYTES];
     _Alignas(16) unsigned char scratch[DESK_APP_SCRATCH_BYTES];
@@ -259,7 +274,8 @@ typedef struct desk_app {
     uint8_t clock_started;
     uint8_t open;
     uint8_t input_end_pending;
-    uint8_t reserved_state[2];
+    uint8_t mon_start_release;
+    uint8_t reserved_state[1];
     uint64_t mon_active_req_id;
     uint64_t mon_active_req_num;
     desk_app_keys mon_keys_down;
@@ -304,27 +320,29 @@ typedef struct desk_app {
 extern const ev_application desk_application;
 extern const desk_app_bridge_row desk_app_bridge_table[DESK_APP_BRIDGE_COUNT];
 
-int64_t desk_app_wall_us(const desk_app *app);
-uint32_t desk_app_blob_desk_key(desk_app *app, const desk_app_mon_req *req, uint16_t *out_key, uint8_t *out_pressed);
+__attribute__((warn_unused_result)) int64_t desk_app_wall_us(const desk_app *app);
+__attribute__((warn_unused_result)) uint32_t desk_app_blob_desk_key(desk_app *app, const desk_app_mon_req *req, uint16_t *out_key, uint8_t *out_pressed);
 void desk_app_fail_head(desk_app *app, uint32_t error_code);
-bool desk_app_word_holds(desk_app *app);
-uint32_t desk_app_word_waiting(const desk_app *app);
-bool desk_app_word_answer(desk_app *app, uint32_t number, bool shown);
-bool desk_app_is_external_input(uint16_t kind);
-bool desk_app_translate_bridge(uint16_t outlet_kind, const unsigned char *payload, uint32_t len,
-                               desk_app_queued *out_entry);
+void desk_app_dispatch_mon_payload(desk_app *app, const desk_app_mon_req *req, const desk_app_mon_msg *msg);
+__attribute__((warn_unused_result)) bool desk_app_dispatch_release(desk_app *app);
+__attribute__((warn_unused_result)) bool desk_app_word_holds(desk_app *app);
+__attribute__((warn_unused_result)) uint32_t desk_app_word_waiting(const desk_app *app);
+__attribute__((warn_unused_result)) bool desk_app_word_answer(desk_app *app, uint32_t number, bool shown);
+__attribute__((warn_unused_result)) bool desk_app_is_external_input(uint16_t kind);
+__attribute__((warn_unused_result)) bool desk_app_translate_bridge(uint16_t outlet_kind, const unsigned char *payload, uint32_t len,
+                                                                   desk_app_queued *out_entry);
 
-desk_app_rc desk_app_start(desk_app *app, desk_app_memory *memory, const desk_app_config *config);
+__attribute__((warn_unused_result)) desk_app_rc desk_app_start(desk_app *app, desk_app_memory *memory, const desk_app_config *config);
 void desk_app_stop(desk_app *app);
-desk_app_rc desk_app_turn(desk_app *app);
-desk_app_rc desk_app_push_input(desk_app *app, uint16_t kind, const void *payload, uint32_t len);
+__attribute__((warn_unused_result)) desk_app_rc desk_app_turn(desk_app *app);
+__attribute__((warn_unused_result)) desk_app_rc desk_app_push_input(desk_app *app, uint16_t kind, const void *payload, uint32_t len);
 void desk_app_set_observer(desk_app *app, desk_app_observe_fn observer, void *context);
-size_t desk_app_secret_names(const desk_app *app, core_str_t *out_names, size_t capacity);
-bool desk_app_pending_verify(const desk_app *app, desk_app_verifier_wait *out_wait);
-bool desk_app_pending_preview(const desk_app *app, desk_app_verifier_wait *out_wait);
-bool desk_app_pending_landmark(const desk_app *app, guest_console_landmark_wanted *out_wanted);
-const desk_app_counts *desk_app_get_counts(const desk_app *app);
-const void *desk_app_selector_state(const desk_app *app, uint16_t selector, uint32_t *out_bytes);
+__attribute__((warn_unused_result)) size_t desk_app_secret_names(const desk_app *app, core_str_t *out_names, size_t capacity);
+__attribute__((warn_unused_result)) bool desk_app_pending_verify(const desk_app *app, desk_app_verifier_wait *out_wait);
+__attribute__((warn_unused_result)) bool desk_app_pending_preview(const desk_app *app, desk_app_verifier_wait *out_wait);
+__attribute__((warn_unused_result)) bool desk_app_pending_landmark(const desk_app *app, guest_console_landmark_wanted *out_wanted);
+__attribute__((warn_unused_result)) const desk_app_counts *desk_app_get_counts(const desk_app *app);
+__attribute__((warn_unused_result)) const void *desk_app_selector_state(const desk_app *app, uint16_t selector, uint32_t *out_bytes);
 typedef struct desk_app_replay_mem {
     evreplay engine;
     rawfile_guard guard;
@@ -338,37 +356,37 @@ typedef struct desk_app_replay_mem {
     ev_application bound_app;
 } desk_app_replay_mem;
 
-evreplay_rc desk_app_replay(ports_kfs_t data_files, core_str_t file_name, desk_app_replay_mem *replay_mem,
-                            evreplay_report *report);
+__attribute__((warn_unused_result)) evreplay_rc desk_app_replay(ports_kfs_t data_files, core_str_t file_name, desk_app_replay_mem *replay_mem,
+                                                                evreplay_report *report);
 
-bool desk_app_deliver(void *context, const evhost_delivery *delivery);
+__attribute__((warn_unused_result)) bool desk_app_deliver(desk_app *app, const evhost_delivery *delivery);
 void desk_app_queue_cancel_monitor(desk_app *app);
-bool desk_app_host_locked(const desk_app *app);
-bool desk_app_holds_any(const desk_app *app);
-const struct input_state *desk_app_input_state(const desk_app *app);
-uint8_t desk_app_number_key(const desk_app *app, uint16_t mon_key);
-bool desk_app_half_typed(const desk_app *app);
-bool desk_app_enqueue_host(desk_app *app, uint16_t kind, const void *payload, uint32_t len);
+__attribute__((warn_unused_result)) bool desk_app_host_locked(const desk_app *app);
+__attribute__((warn_unused_result)) bool desk_app_holds_any(const desk_app *app);
+__attribute__((warn_unused_result)) const struct input_state *desk_app_input_state(const desk_app *app);
+__attribute__((warn_unused_result)) uint8_t desk_app_number_key(const desk_app *app, uint16_t mon_key);
+__attribute__((warn_unused_result)) bool desk_app_half_typed(const desk_app *app);
+__attribute__((warn_unused_result)) bool desk_app_enqueue_host(desk_app *app, uint16_t kind, const void *payload, uint32_t len);
 void desk_app_push_probe(desk_app *app);
-bool desk_app_enqueue_mon(desk_app *app, const desk_app_mon_req *req);
+__attribute__((warn_unused_result)) bool desk_app_enqueue_mon(desk_app *app, const desk_app_mon_req *req);
 void desk_app_flush_queues(desk_app *app);
 void desk_app_flush_host_queue(desk_app *app);
 void desk_app_step_drivers(desk_app *app, uint32_t away_ms, bool low_space);
 void desk_app_step_clock(desk_app *app);
-bool desk_app_handle_driver(desk_app *app, const evhost_delivery *delivery);
+__attribute__((warn_unused_result)) bool desk_app_handle_driver(desk_app *app, const evhost_delivery *delivery);
 void desk_app_note_verifier(desk_app *app, uint16_t kind, const unsigned char *payload, uint32_t len);
 void desk_app_clear_verifier(desk_app *app, uint16_t kind, const void *payload, uint32_t len);
-bool desk_app_init_drivers(desk_app *app);
-uint16_t desk_app_kind_of(const ev_entry *entry);
-https_kinds desk_app_https_row(void);
-uint16_t desk_app_fill_bindings(const desk_app *app, drv_binding *bindings);
-bool desk_media_clear(desk_app *app);
+__attribute__((warn_unused_result)) bool desk_app_init_drivers(desk_app *app);
+__attribute__((warn_unused_result)) uint16_t desk_app_kind_of(const ev_entry *entry);
+__attribute__((warn_unused_result)) https_kinds desk_app_https_row(void);
+__attribute__((warn_unused_result)) uint16_t desk_app_fill_bindings(const desk_app *app, drv_binding *bindings);
+__attribute__((warn_unused_result)) bool desk_media_clear(desk_app *app);
 void desk_media_note_stage_wanted(desk_app *app, const unsigned char *payload, uint32_t len);
 void desk_media_run_pending_stage(desk_app *app);
-bool desk_content_decode(desk_app *app, const desk_content_query *query,
-                         const unsigned char **out_ptr, uint32_t *out_bytes);
-bool desk_content_decode_image(desk_app *app, uint8_t slot_idx, const work_club_image_ref *ref);
-bool desk_app_resolve_blob_source(desk_app *app, const desk_app_mon_req *req,
-                                  const unsigned char **out_ptr, uint32_t *out_bytes);
+__attribute__((warn_unused_result)) bool desk_content_decode(desk_app *app, const desk_content_query *query,
+                                                             const unsigned char **out_ptr, uint32_t *out_bytes);
+__attribute__((warn_unused_result)) bool desk_content_decode_image(desk_app *app, uint8_t slot_idx, const work_club_image_ref *ref);
+__attribute__((warn_unused_result)) bool desk_app_resolve_blob_source(desk_app *app, const desk_app_mon_req *req,
+                                                                      const unsigned char **out_ptr, uint32_t *out_bytes);
 
 #endif

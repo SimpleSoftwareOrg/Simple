@@ -11,7 +11,7 @@ typedef struct listing_text {
     size_t length;
 } listing_text;
 
-const char *listing_kinds_moved(const ev_catalog *catalog, listing_text before);
-const char *listing_lock_stale(const ev_catalog *catalog, listing_text lock, uint16_t wake_kind);
+__attribute__((warn_unused_result)) const char *listing_kinds_moved(const ev_catalog *catalog, listing_text before);
+__attribute__((warn_unused_result)) const char *listing_lock_stale(const ev_catalog *catalog, listing_text lock, uint16_t wake_kind);
 
 #endif

@@ -40,7 +40,7 @@ typedef struct notice_words_room {
     char part[NOTICE_WORDS_PART_MAX];
 } notice_words_room;
 
-int64_t notice_words_start(const posting_view_facts *facts, const posting_alert_record *record);
+__attribute__((warn_unused_result)) int64_t notice_words_start(const posting_view_facts *facts, const posting_alert_record *record);
 void notice_words_put_title(posting_view_buf *buf, const posting_content_event *event);
 void notice_words_put_place(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);
 void notice_words_put_time(posting_view_buf *buf, const posting_view_facts *facts, int64_t utc);

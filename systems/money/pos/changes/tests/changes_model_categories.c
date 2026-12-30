@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/pos/changes/tests/changes_model.h"
 
 static bool add_bad(const pos_request_category_add *add) {
@@ -27,7 +28,7 @@ static void answer_categories(const model_scene *scene, pos_answered_categories 
     answered->other = other;
     if (problem != 0) {
         answered->outcome = problem == POS_REJECT_NO_CHANGE ? POS_OUTCOME_UNCHANGED : POS_OUTCOME_REFUSED;
-        answered->reason = (uint8_t)problem;
+        answered->reason = testfit_u8(problem);
     }
     changes_model_push(scene->out, POS_ANSWERED_CATEGORIES, answered, sizeof *answered);
 }
@@ -40,9 +41,9 @@ void model_category_add(const model_scene *scene, const pos_request_category_add
     unsigned problem = add_problem(menu, add, &other, &evict);
     pos_category_change_set set = {.change = menu->categories.next_change == 0 ? 1u : menu->categories.next_change, .rev = 1,
                                    .group = POS_GROUP_LOCAL + (menu->categories.next_key == 0 ? 1u : menu->categories.next_key),
-                                   .order = (uint16_t)add->order, .kind = POS_CHANGE_ADD, .mask = add->mask};
+                                   .order = testfit_u16(add->order), .kind = POS_CHANGE_ADD, .mask = add->mask};
     if (problem != 0) {
-        model_rejection(scene, &(pos_rejected){.reason = (uint8_t)problem, .other = other});
+        model_rejection(scene, &(pos_rejected){.reason = testfit_u8(problem), .other = other});
     } else {
         if (evict != MODEL_NONE) changes_model_push(scene->out, POS_GROUP_DROPPED, &(pos_group_id){.group = menu->groups[evict].group}, sizeof(pos_group_id));
         memcpy(set.name, add->name, sizeof set.name);
@@ -120,8 +121,8 @@ static void emit_category_change(const model_scene *scene, const model_category_
     bool open = entry->change != 0;
     pos_category_change_set set = {.change = open ? entry->change : (scene->menu->categories.next_change == 0 ? 1u : scene->menu->categories.next_change),
                                    .rev = open ? entry->rev + 1u : 1u, .group = scene->menu->groups[edit->slot].group,
-                                   .order = open ? entry->want_order : 0, .kind = open ? entry->kind : (uint8_t)POS_CHANGE_UPDATE,
-                                   .mask = (uint8_t)merged_mask(entry, &edit->request)};
+                                   .order = open ? entry->want_order : 0, .kind = open ? entry->kind : POS_CHANGE_UPDATE,
+                                   .mask = testfit_u8(merged_mask(entry, &edit->request))};
     if (open) memcpy(set.name, entry->want_name, sizeof set.name);
     if ((edit->request.mask & POS_CATEGORY_FIELD_NAME) != 0) memcpy(set.name, edit->request.name, sizeof set.name);
     if ((edit->request.mask & POS_CATEGORY_FIELD_ORDER) != 0) set.order = edit->request.order;
@@ -136,7 +137,7 @@ void model_category_change(const model_scene *scene, const pos_request_category_
     unsigned problem = change_gate(menu, &edit);
     if (problem == 0) problem = change_problem(menu, &edit, &other);
     if (problem != 0) {
-        pos_rejected rejected = {.reason = (uint8_t)problem, .other = other != 0 ? other : request->group,
+        pos_rejected rejected = {.reason = testfit_u8(problem), .other = other != 0 ? other : request->group,
                                  .change = edit.slot == MODEL_NONE ? 0 : menu->categories.entries[edit.slot].change};
         model_rejection(scene, &rejected);
         other = rejected.other;
@@ -173,7 +174,7 @@ void model_category_discard(const model_scene *scene, const pos_request_category
     uint32_t key = 0;
     unsigned problem = discard_problem(menu, discard, slot, &key);
     if (problem != 0) {
-        pos_rejected rejected = {.reason = (uint8_t)problem, .other = discard->group, .key = key,
+        pos_rejected rejected = {.reason = testfit_u8(problem), .other = discard->group, .key = key,
                                  .change = slot == MODEL_NONE ? 0 : menu->categories.entries[slot].change};
         model_rejection(scene, &rejected);
     } else {

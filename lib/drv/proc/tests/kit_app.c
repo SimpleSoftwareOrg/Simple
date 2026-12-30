@@ -54,7 +54,8 @@ static const ev_fold kit_folds[] = {
 };
 
 static const ev_selector kit_selectors[] = {
-    {"lab.log", 0, sizeof(kit_lab_state), kit_folds, sizeof kit_folds / sizeof kit_folds[0]},
+    {.name = "lab.log", .offset = 0, .bytes = sizeof(kit_lab_state), .folds = kit_folds,
+     .fold_count = sizeof kit_folds / sizeof kit_folds[0]},
 };
 
 static const ev_module kit_module = {

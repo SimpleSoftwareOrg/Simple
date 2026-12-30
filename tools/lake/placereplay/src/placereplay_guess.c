@@ -1,3 +1,4 @@
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -24,6 +25,16 @@ static void take_the_rest(demand *value, const demand *truth) {
     value->network_kib = known_or(truth->network_kib, value->network_kib);
 }
 
+static bool is_first_value(costbook_from from) {
+    return from == COSTBOOK_FROM_FIRST || from == COSTBOOK_FROM_NOTHING;
+}
+
+static void note(placereplay_answer *answer, const placesim_question *question, placereplay_guess guess) {
+    answer->allowed_memory_kib = question->allowed_memory_kib;
+    answer->allowed_space_kib = question->allowed_space_kib;
+    answer->guessed = guess != PLACEREPLAY_ALL_TRUE && is_first_value(answer->source.of[COSTBOOK_PROCESSOR]);
+}
+
 demand placereplay_expect(void *context, const placesim_question *question) {
     placereplay *work = context;
     const placereplay_laid *laid = &work->laid[question->job];
@@ -38,8 +49,7 @@ demand placereplay_expect(void *context, const placesim_question *question) {
                                .largest_space_kib = work->largest.space_kib,
                                .first = work->input->classes->rows[job_class].first};
     answer->source = costbook_expect(work->rows, work->guess == PLACEREPLAY_FIXED ? 0 : PLACEREPLAY_ROWS, &asked, &answer->value);
-    answer->allowed_memory_kib = question->allowed_memory_kib;
-    answer->allowed_space_kib = question->allowed_space_kib;
+    note(answer, question, work->guess);
     if (work->guess >= PLACEREPLAY_TRUE_SPACE) take_true_space(&answer->value, truth);
     if (work->guess == PLACEREPLAY_ALL_TRUE) take_the_rest(&answer->value, truth);
     return answer->value;

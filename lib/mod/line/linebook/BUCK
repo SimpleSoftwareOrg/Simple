@@ -1,0 +1,19 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "linebook",
+    srcs = ["src/linebook_glue.c"],
+    headers = ["linebook.h"],
+    exported_deps = [
+        "//lib/mod/line/catalog:book",
+        "//lib/mod/line/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "linebook_test",
+    srcs = ["tests/linebook_test.c"],
+    deps = [":linebook", "//lib/rt/evtest:evtest"],
+)

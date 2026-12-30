@@ -34,8 +34,8 @@ typedef struct viewlog_out {
     uint32_t len;
 } viewlog_out;
 
-viewlog_said viewlog_append(const viewlog_text *viewlog, viewlog_cursor *cursor, viewlog_out *sink);
+__attribute__((warn_unused_result)) viewlog_said viewlog_append(const viewlog_text *viewlog, viewlog_cursor *cursor, viewlog_out *sink);
 void viewlog_forget(viewlog_cursor *cursor);
-bool viewlog_inside(core_str_t text, size_t place);
+__attribute__((warn_unused_result)) bool viewlog_inside(core_str_t text, size_t place);
 
 #endif

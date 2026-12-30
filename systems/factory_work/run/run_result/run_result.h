@@ -91,17 +91,17 @@ typedef struct run_result_room {
 
 enum { RUN_RESULT_SCRATCH_BYTES = sizeof(run_result_room) };
 
-uint32_t run_result_index(const run_result_table *table, uint64_t run_id);
-uint32_t run_result_step_index(const run_result_table *table, uint64_t step_id, uint8_t state);
-uint32_t run_result_free_slot(const run_result_table *table);
-bool run_result_task_held(const run_result_table *table, uint64_t task_id);
-uint32_t run_result_unplaced_index(const run_result_table *table, uint64_t step_id);
-bool run_result_waits(const run_result_slot *slot);
+__attribute__((warn_unused_result)) uint32_t run_result_index(const run_result_table *table, uint64_t run_id);
+__attribute__((warn_unused_result)) uint32_t run_result_step_index(const run_result_table *table, uint64_t step_id, uint8_t state);
+__attribute__((warn_unused_result)) uint32_t run_result_free_slot(const run_result_table *table);
+__attribute__((warn_unused_result)) bool run_result_task_held(const run_result_table *table, uint64_t task_id);
+__attribute__((warn_unused_result)) uint32_t run_result_unplaced_index(const run_result_table *table, uint64_t step_id);
+__attribute__((warn_unused_result)) bool run_result_waits(const run_result_slot *slot);
 
 extern const ev_module run_result_module;
 extern const clockwake_probe run_result_clock_probe;
 
-uint8_t run_result_left_after(const run_result_slot *slot, const clock_tick *tick);
-clockwake_need run_result_need(const run_result_table *table);
+__attribute__((warn_unused_result)) uint8_t run_result_left_after(const run_result_slot *slot, const clock_tick *tick);
+__attribute__((warn_unused_result)) clockwake_need run_result_need(const run_result_table *table);
 
 #endif

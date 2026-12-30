@@ -8,7 +8,7 @@ static void reply_reject(ev_out *out, const uint8_t subject[MAIL_ID_BYTES], uint
     if (subject != NULL) memcpy(fact.subject, subject, MAIL_ID_BYTES);
     fact.detail_utc = detail_utc;
     fact.reason = reason;
-    (void)replies_emit_mail_reply_rejected(out, &fact);
+    replies_emit_mail_reply_rejected(out, &fact);
 }
 
 static bool has_reply_room(const mail_replies_book *book) {
@@ -60,7 +60,7 @@ void replies_on_draft(const ev_view *view, const ev_head *head, const mail_reply
     }
     fill_drafted_fact(&fact, event, thread, mail_reply_time_seconds(head->time_us));
     memcpy(fact.reply_id, reply_id, MAIL_ID_BYTES);
-    (void)replies_emit_mail_reply_drafted(out, &fact);
+    replies_emit_mail_reply_drafted(out, &fact);
 }
 
 static uint8_t check_editable_slot(const mail_replies_book *book, const uint8_t reply_id[MAIL_ID_BYTES],
@@ -105,7 +105,7 @@ void replies_on_edit(const ev_view *view, const ev_head *head, const mail_reply_
     fact.author_kind = event->author_kind;
     fact.disclosure = (slot->model_drafted != 0U || slot->disclosure != 0U ||
                        event->author_kind == MAIL_AUTHOR_MODEL) ? 1U : 0U;
-    (void)replies_emit_mail_reply_edited(out, &fact);
+    replies_emit_mail_reply_edited(out, &fact);
 }
 
 static uint8_t check_rewrite_input(const mail_replies_book *book, const mail_reply_rewrite *event,
@@ -133,7 +133,7 @@ void replies_on_rewrite(const ev_view *view, const ev_head *head, const mail_rep
     fact.person = event->person;
     fact.author_kind = MAIL_AUTHOR_PERSON;
     fact.disclosure = (slot->model_drafted != 0U || slot->disclosure != 0U) ? 1U : 0U;
-    (void)replies_emit_mail_reply_rewritten(out, &fact);
+    replies_emit_mail_reply_rewritten(out, &fact);
 }
 
 static uint8_t check_approve_slot(const mail_replies_book *book, const mail_reply_approve *event,
@@ -181,7 +181,7 @@ static void emit_approved_and_ready(const mail_reply_slot *slot, uint32_t person
     approved.disclosure = (slot->model_drafted != 0U || slot->disclosure != 0U) ? 1U : 0U;
     if (!replies_emit_mail_reply_approved(out, &approved)) return;
     fill_ready_fact(&ready, slot, person, now_utc);
-    (void)replies_emit_mail_reply_ready(out, &ready);
+    replies_emit_mail_reply_ready(out, &ready);
 }
 
 static uint8_t check_approve_window(const mail_replies_book *book, const mail_reply_slot *slot,
@@ -251,7 +251,7 @@ static void emit_mark_answered_for_reply(const mail_replies_book *book, const ma
         memset(&req, 0, sizeof req);
         memcpy(req.message_id, thread->recent[index].message_id, MAIL_ID_BYTES);
         req.person = person;
-        (void)replies_emit_mail_mark_answered(out, &req);
+        replies_emit_mail_mark_answered(out, &req);
     }
 }
 
@@ -299,7 +299,7 @@ void replies_on_set_window(const ev_view *view, const ev_head *head,
         reply_reject(out, subject, problem, 0);
         return;
     }
-    (void)replies_emit_mail_answer_window_set(out, event);
+    replies_emit_mail_answer_window_set(out, event);
 }
 
 static uint8_t check_reply_sent_input(const mail_replies_book *book, const mail_reply_sent *event,

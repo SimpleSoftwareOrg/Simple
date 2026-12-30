@@ -5,6 +5,7 @@
 
 #include "lib/drv/clock/tests/kit.h"
 #include "lib/sim/simrng/simrng.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     KIT_FILES = 4,
@@ -213,7 +214,7 @@ ports_clock_t kit_mono_port(void) {
 evhost_rc kit_push(uint16_t system, uint32_t act, uint32_t after_s) {
     kit_ask ask = {.after_s = after_s, .act = act, .from_s = 0, .reserved = 0};
     uint16_t kind = system == BAND ? BEAT_ASK : system == SOLO ? HORN_ASK : DESK_ASK;
-    evhost_input input = {.system = system, .kind = kind, .len = (uint32_t)sizeof ask, .payload = &ask};
+    evhost_input input = {.system = system, .kind = kind, .len = sizeof ask, .payload = &ask};
     return evhost_push(&clock_kit_host, &input);
 }
 
@@ -258,7 +259,7 @@ evhost_delivery clock_kit_refusal(uint16_t system, uint64_t cause, uint16_t orig
     refusal_space.reason = EV_REFUSED_INVALID_EMIT;
     delivery.system = system;
     delivery.head.kind = EV_KIND_STEP_REFUSED;
-    delivery.head.len = (uint32_t)sizeof refusal_space;
+    delivery.head.len = sizeof refusal_space;
     delivery.head.seq = cause + 1u;
     delivery.head.cause = cause;
     delivery.payload = (const unsigned char *)&refusal_space;
@@ -300,7 +301,7 @@ const clock_tick *kit_tick_at(uint8_t binding, uint32_t position) {
 
 uint32_t kit_now_s(void) {
     if (!clock_kit_clock.started || mono_now <= clock_kit_clock.origin_ms) return 0;
-    return (uint32_t)((mono_now - clock_kit_clock.origin_ms) / DRVCLOCK_SECOND_MS);
+    return testfit_u32((mono_now - clock_kit_clock.origin_ms) / DRVCLOCK_SECOND_MS);
 }
 
 static bool first_tick_of(uint8_t binding) {

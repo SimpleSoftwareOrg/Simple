@@ -25,7 +25,7 @@ typedef struct demo_bench {
 void demo_bench_describe(demo_bench *bench);
 void demo_bench_remove_route(demo_bench *bench, uint16_t index);
 void demo_bench_swap_systems(demo_bench *bench, bool renumber_routes);
-evwire_finding demo_bench_check(const demo_bench *bench, evwire_mode mode, evwire_report *report);
-evplan_rc demo_bench_build(demo_bench *bench, evwire_mode mode, evwire_report *report);
+__attribute__((warn_unused_result)) evwire_finding demo_bench_check(const demo_bench *bench, evwire_mode mode, evwire_report *report);
+__attribute__((warn_unused_result)) evplan_rc demo_bench_build(demo_bench *bench, evwire_mode mode, evwire_report *report);
 
 #endif

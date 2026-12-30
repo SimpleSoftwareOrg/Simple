@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/fmt/keyset/keyset.h"
+#include "lib/sim/testfit/testfit.h"
 #include "lib/mod/signin/tests/signin_bench.h"
 
 enum { BENCH_AREA_BYTES = 65536, BENCH_JOURNAL_BYTES = 4194304, BENCH_STEP_BYTES = 16384, BENCH_PATH_BYTES = 4 };
@@ -112,7 +113,7 @@ signin_bench_call signin_bench_checked(uint8_t verdict, uint8_t mode, const char
 }
 
 static uint32_t text_bytes(const char *text) {
-    return text == NULL ? 0u : (uint32_t)strlen(text);
+    return text == NULL ? 0u : testfit_u32(strlen(text));
 }
 
 static uint32_t put_text(signin_bench_record *record, uint32_t offset, const char *text) {
@@ -129,9 +130,9 @@ void signin_bench_received_record(signin_bench_record *record, const signin_benc
     fixed.conn = 7;
     fixed.check = call->check;
     fixed.path_bytes = BENCH_PATH_BYTES;
-    fixed.kid_bytes = (uint16_t)text_bytes(call->kid);
-    fixed.email_bytes = (uint16_t)text_bytes(call->email);
-    fixed.claim_bytes = (uint16_t)text_bytes(call->claim);
+    fixed.kid_bytes = testfit_u16(text_bytes(call->kid));
+    fixed.email_bytes = testfit_u16(text_bytes(call->email));
+    fixed.claim_bytes = testfit_u16(text_bytes(call->claim));
     fixed.verb = 1;
     memcpy(record->bytes, &fixed, sizeof fixed);
     offset = put_text(record, put_text(record, offset, "/mcp"), call->kid);
@@ -148,7 +149,7 @@ void signin_bench_refused_record(signin_bench_record *record, const signin_bench
     fixed.path_bytes = endpoint ? BENCH_PATH_BYTES : 0u;
     fixed.status = endpoint ? 0u : 403u;
     fixed.reason = call->reason;
-    fixed.kid_bytes = (uint8_t)text_bytes(call->kid);
+    fixed.kid_bytes = testfit_u8(text_bytes(call->kid));
     fixed.verb = 1;
     memcpy(record->bytes, &fixed, sizeof fixed);
     record->length = put_text(record, put_text(record, sizeof fixed, endpoint ? "/api" : NULL), call->kid);
@@ -158,10 +159,10 @@ void signin_bench_issuer_record(signin_bench_record *record, const void *host, u
     signin_issuer fixed;
     memset(record, 0, sizeof *record);
     memset(&fixed, 0, sizeof fixed);
-    fixed.host_bytes = (uint16_t)host_bytes;
+    fixed.host_bytes = testfit_u16(host_bytes);
     memcpy(record->bytes, &fixed, sizeof fixed);
     if (host_bytes > 0u) memcpy(record->bytes + sizeof fixed, host, host_bytes);
-    record->length = (uint32_t)sizeof fixed + host_bytes;
+    record->length = testfit_u32(sizeof fixed) + host_bytes;
 }
 
 void signin_bench_fetched_record(signin_bench_record *record, const char *issuer, const void *keys, uint32_t bytes) {
@@ -169,7 +170,7 @@ void signin_bench_fetched_record(signin_bench_record *record, const char *issuer
     uint32_t offset = sizeof fixed;
     memset(record, 0, sizeof *record);
     memset(&fixed, 0, sizeof fixed);
-    fixed.issuer_bytes = (uint16_t)text_bytes(issuer);
+    fixed.issuer_bytes = testfit_u16(text_bytes(issuer));
     fixed.keys_bytes = bytes;
     memcpy(record->bytes, &fixed, sizeof fixed);
     offset = put_text(record, offset, issuer);
@@ -183,8 +184,8 @@ void signin_bench_keys_of(unsigned char *keys, uint32_t count, uint32_t seed) {
         memset(&key, 0, sizeof key);
         key.kid_len = 6;
         memcpy(key.kid, "kid-", 4);
-        key.kid[4] = (char)('a' + seed % 26u);
-        key.kid[5] = (char)('0' + index % 10u);
+        key.kid[4] = 'a' + seed % 26u;
+        key.kid[5] = '0' + index % 10u;
         key.key.n_len = 256;
         key.key.e = 65537;
         memset(key.key.n, (int)(seed + index + 1u), key.key.n_len);
@@ -226,7 +227,7 @@ evtest_rc signin_bench_fetched(const char *issuer, uint32_t count, int64_t time_
     static signin_bench_record record;
     static _Alignas(8) unsigned char keys[SIGNIN_KEYS_MAX + KEYSET_KEY_RECORD_BYTES];
     uint32_t held = count <= SIGNIN_KEY_COUNT_MAX + 1u ? count : 0u;
-    signin_bench_keys_of(keys, held, (uint32_t)(time_us / SIGNIN_BENCH_SECOND % 7));
+    signin_bench_keys_of(keys, held, testfit_signed_u32((time_us / SIGNIN_BENCH_SECOND % 7 + 7) % 7));
     evtest_rc folded;
     signin_bench_fetched_record(&record, issuer, keys, held * KEYSET_KEY_RECORD_BYTES);
     folded = signin_bench_fold(SIGNIN_BENCH_FETCHED, &record, time_us, held > SIGNIN_KEY_COUNT_MAX);

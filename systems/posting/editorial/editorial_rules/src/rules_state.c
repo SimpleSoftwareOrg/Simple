@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/editorial_rules/src/rules_internal.h"
+#include "systems/posting/editorial/text_rules/text_rules.h"
 
 enum { LAST_HOUR = 23, LAST_MINUTE = 59 };
 
@@ -98,6 +99,8 @@ uint8_t rules_apply_quiet_date_remove(rules_state *state, const rules_quiet_date
     last = state->quiet_count - 1u;
     state->quiet_dates[found] = state->quiet_dates[last];
     state->quiet_dates[last] = 0;
+    state->date_quiet_at[found] = state->date_quiet_at[last];
+    state->date_quiet_at[last] = 0;
     state->quiet_count = last;
     return RULES_OK;
 }
@@ -115,17 +118,18 @@ static uint8_t term_check_input(const uint8_t *bytes, size_t length) {
             return RULES_REFUSE_BAD_TERM;
         }
     }
-    if (!rules_utf8_validate(bytes, length, &bad_offset)) {
+    if (!text_rules_utf8_validate((text_rules_span){bytes, length}, &bad_offset)) {
         return RULES_REFUSE_INVALID_UTF8;
     }
     return RULES_OK;
 }
 
 static bool find_term_slot(const rules_state *state, rules_span term, uint32_t *out_index) {
+    text_rules_span wanted = {term.bytes, term.length};
     for (uint32_t index = 0; index < RULES_TERMS_MAX; index++) {
         const rules_term_entry *entry = &state->terms[index];
-        rules_span stored = {.bytes = entry->bytes, .length = entry->length};
-        if (entry->used == 1u && entry->length <= RULES_TERM_BYTES_MAX && rules_terms_equal(stored, term)) {
+        text_rules_span stored = {entry->bytes, entry->length};
+        if (entry->used == 1u && entry->length <= RULES_TERM_BYTES_MAX && text_rules_terms_equal(stored, wanted)) {
             *out_index = index;
             return true;
         }

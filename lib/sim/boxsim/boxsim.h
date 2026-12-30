@@ -72,13 +72,13 @@ typedef struct boxsim {
     boxsim_box boxes[BOXSIM_BOXES];
 } boxsim;
 
-bool boxsim_init(boxsim *boxes, const machinesim_profile *profile, const boxsim_hooks *hooks, uint64_t now_ms);
-boxsim_rc boxsim_start(boxsim *boxes, uint64_t name, const boxsim_limits *limits, const boxsim_script *script);
-bool boxsim_stop(boxsim *boxes, uint64_t name);
+__attribute__((warn_unused_result)) bool boxsim_init(boxsim *boxes, const machinesim_profile *profile, const boxsim_hooks *hooks, uint64_t now_ms);
+__attribute__((warn_unused_result)) boxsim_rc boxsim_start(boxsim *boxes, uint64_t name, const boxsim_limits *limits, const boxsim_script *script);
+__attribute__((warn_unused_result)) bool boxsim_stop(boxsim *boxes, uint64_t name);
 void boxsim_crash(boxsim *boxes);
 void boxsim_advance(boxsim *boxes, uint64_t now_ms);
-uint64_t boxsim_next_ms(const boxsim *boxes);
-boxsim_state boxsim_state_of(const boxsim *boxes, uint64_t name);
-uint32_t boxsim_list(const boxsim *boxes, uint64_t *names, uint32_t capacity);
+__attribute__((warn_unused_result)) uint64_t boxsim_next_ms(const boxsim *boxes);
+__attribute__((warn_unused_result)) boxsim_state boxsim_state_of(const boxsim *boxes, uint64_t name);
+__attribute__((warn_unused_result)) uint32_t boxsim_list(const boxsim *boxes, uint64_t *names, uint32_t capacity);
 
 #endif

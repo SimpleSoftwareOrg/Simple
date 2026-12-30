@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/catalog/staff_catalog.h"
 
 static unsigned char storage[STAFF_KIT_CAP];
@@ -44,7 +45,7 @@ static uint64_t load_unsigned(const unsigned char *bytes, uint32_t offset, uint3
 static void store(unsigned char *bytes, const ev_field *field, int64_t value) {
     uint32_t size = scalar_bytes(field->scalar);
     for (uint32_t byte = 0; byte < size; byte++) {
-        bytes[field->offset + byte] = (unsigned char)(((uint64_t)value >> (8 * byte)) & 0xFF);
+        bytes[field->offset + byte] = ((uint64_t)value >> (8 * byte)) & 0xFF;
     }
 }
 
@@ -87,7 +88,7 @@ static void low_records(const ev_entry *entry, staff_kit_payload *payload) {
 
 void staff_kit_set(staff_kit_payload *payload, const ev_entry *entry, uint16_t index, int64_t value) {
     store(payload->bytes, &entry->fields[index], value);
-    payload->length = entry->fixed_bytes + (uint32_t)staff_kit_tail_total(entry, payload->bytes);
+    payload->length = entry->fixed_bytes + testfit_u32(staff_kit_tail_total(entry, payload->bytes));
     low_records(entry, payload);
 }
 

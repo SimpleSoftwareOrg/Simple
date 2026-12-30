@@ -86,14 +86,14 @@ typedef struct a2ui_view_scratch_t {
     char json_room[A2UI_MAX_OUTBOUND_LINE];
 } a2ui_view_scratch_t;
 
-a2ui_view_rc_t a2ui_view_init(
+__attribute__((warn_unused_result)) a2ui_view_rc_t a2ui_view_init(
     a2ui_view_surface_t *surface,
     const a2ui_view_caps_t *caps,
     const a2ui_view_mem_t *mem);
 
 void a2ui_view_reset(a2ui_view_surface_t *surface);
 
-a2ui_view_rc_t a2ui_view_set_meta(
+__attribute__((warn_unused_result)) a2ui_view_rc_t a2ui_view_set_meta(
     a2ui_view_surface_t *surface,
     core_str_t version,
     core_str_t surface_id,
@@ -101,47 +101,47 @@ a2ui_view_rc_t a2ui_view_set_meta(
 
 void a2ui_view_send_data_first(a2ui_view_surface_t *surface);
 
-a2ui_view_rc_t a2ui_view_begin_component(
+__attribute__((warn_unused_result)) a2ui_view_rc_t a2ui_view_begin_component(
     a2ui_view_surface_t *surface,
     core_str_t comp_id,
     core_str_t comp_type);
 
-a2ui_view_rc_t a2ui_view_prop_json(
+__attribute__((warn_unused_result)) a2ui_view_rc_t a2ui_view_prop_json(
     a2ui_view_surface_t *surface,
     a2ui_view_scratch_t *scratch,
     core_str_t key,
     core_str_t json_value);
 
-a2ui_view_rc_t a2ui_view_prop_str(
+__attribute__((warn_unused_result)) a2ui_view_rc_t a2ui_view_prop_str(
     a2ui_view_surface_t *surface,
     a2ui_view_scratch_t *scratch,
     core_str_t key,
     core_str_t text);
 
-a2ui_view_rc_t a2ui_view_prop_children(
+__attribute__((warn_unused_result)) a2ui_view_rc_t a2ui_view_prop_children(
     a2ui_view_surface_t *surface,
     a2ui_view_scratch_t *scratch,
     const core_str_t *child_ids,
     size_t child_count);
 
-a2ui_view_rc_t a2ui_view_set_data_json(
+__attribute__((warn_unused_result)) a2ui_view_rc_t a2ui_view_set_data_json(
     a2ui_view_surface_t *surface,
     a2ui_view_scratch_t *scratch,
     core_str_t path,
     core_str_t json_value);
 
-a2ui_view_rc_t a2ui_view_set_data_i64(
+__attribute__((warn_unused_result)) a2ui_view_rc_t a2ui_view_set_data_i64(
     a2ui_view_surface_t *surface,
     a2ui_view_scratch_t *scratch,
     core_str_t path,
     int64_t value);
 
-a2ui_view_rc_t a2ui_view_emit_full(
+__attribute__((warn_unused_result)) a2ui_view_rc_t a2ui_view_emit_full(
     const a2ui_view_surface_t *surface,
     a2ui_view_scratch_t *scratch,
     core_buf_t *out);
 
-a2ui_view_rc_t a2ui_view_emit_diff(
+__attribute__((warn_unused_result)) a2ui_view_rc_t a2ui_view_emit_diff(
     const a2ui_view_surface_t *prev_surface,
     const a2ui_view_surface_t *next_surface,
     a2ui_view_scratch_t *scratch,

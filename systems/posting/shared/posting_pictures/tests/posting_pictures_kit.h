@@ -29,6 +29,6 @@ void pictures_kit_start(pictures_kit_list *list, const uint8_t event_id[EDITORIA
 void pictures_kit_add(pictures_kit_list *list, const char *name, const char *address);
 void pictures_kit_one(pictures_kit_list *list, uint32_t number, const char *address);
 void pictures_kit_case_list(const pictures_kit_case *item, bool has_event, pictures_kit_list *list);
-posting_pictures_change pictures_kit_change(const pictures_kit_list *list);
+__attribute__((warn_unused_result)) posting_pictures_change pictures_kit_change(const pictures_kit_list *list);
 
 #endif

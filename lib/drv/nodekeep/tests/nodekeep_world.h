@@ -14,6 +14,7 @@ typedef struct world_life {
     uint32_t begun;
     uint32_t over;
     uint32_t forgotten;
+    bool leftover;
 } world_life;
 
 typedef struct world {
@@ -23,6 +24,7 @@ typedef struct world {
     machinesim machine;
     boxsim boxes;
     world_life lives[WORLD_KEYS];
+    attemptfile_key stranger;
     uint64_t late_seq;
     uint64_t held_stop;
     uint32_t start_ms;
@@ -38,23 +40,24 @@ typedef struct world {
     bool forgot_without_end;
 } world;
 
-bool world_open(world *place);
-nodekeep_boxes world_port(world *place);
-bool world_reboot(world *place);
-bool world_revive(world *place);
+__attribute__((warn_unused_result)) bool world_open(world *place);
+__attribute__((warn_unused_result)) nodekeep_boxes world_port(world *place);
+__attribute__((warn_unused_result)) bool world_reboot(world *place);
+__attribute__((warn_unused_result)) bool world_revive(world *place);
 void world_advance(world *place, uint64_t milliseconds);
 void world_let_stop(world *place);
-bool world_appear(world *place, uint64_t seq);
-attemptfile_key world_key(uint64_t seq);
+__attribute__((warn_unused_result)) bool world_appear(world *place, uint64_t seq);
+__attribute__((warn_unused_result)) attemptfile_key world_key(uint64_t seq);
 
-bool world_holds(world *place, uint64_t seq, attemptfile_kind kind);
-bool world_erase(world *place, uint64_t seq, attemptfile_kind kind);
-bool world_is_closed(world *place, uint64_t seq);
-bool world_write_spec(world *place, uint64_t seq);
-bool world_write_started(world *place, uint64_t seq, uint64_t boot);
-bool world_write_end(world *place, uint64_t seq, uint32_t cause, int32_t code);
-bool world_write_closed(world *place, uint64_t seq);
-bool world_write_under(world *place, uint64_t seq, attemptfile_kind kind, uint64_t name_seq);
-bool world_write_text(world *place, const char *name, const char *text);
+__attribute__((warn_unused_result)) bool world_holds(world *place, uint64_t seq, attemptfile_kind kind);
+__attribute__((warn_unused_result)) bool world_erase(world *place, uint64_t seq, attemptfile_kind kind);
+__attribute__((warn_unused_result)) bool world_is_closed(world *place, uint64_t seq);
+__attribute__((warn_unused_result)) bool world_write_spec(world *place, uint64_t seq);
+__attribute__((warn_unused_result)) bool world_write_started(world *place, uint64_t seq, uint64_t boot);
+__attribute__((warn_unused_result)) bool world_write_end(world *place, uint64_t seq, uint32_t cause, int32_t code);
+__attribute__((warn_unused_result)) bool world_write_closed(world *place, uint64_t seq);
+__attribute__((warn_unused_result)) bool world_write_under(world *place, uint64_t seq, attemptfile_kind kind, uint64_t name_seq);
+__attribute__((warn_unused_result)) bool world_write_text(world *place, const char *name, const char *text);
+__attribute__((warn_unused_result)) bool world_holds_text(world *place, const char *name, const char *text);
 
 #endif

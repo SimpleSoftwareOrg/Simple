@@ -29,7 +29,7 @@ enum {
 };
 
 enum {
-    EDITORIAL_ENTRIES = 74,
+    EDITORIAL_ENTRIES = 76,
     EDITORIAL_LIBRARIES = 4,
     EDITORIAL_LANGS_BYTES = 8,
     EDITORIAL_IMAGES_MAX = 4,
@@ -185,7 +185,8 @@ enum {
     EDITORIAL_CHAN_HAS_ALBUM = 32,
     EDITORIAL_CHAN_TEXT_UNLIMITED = 64,
     EDITORIAL_CHAN_IMAGE_UNLIMITED = 128,
-    EDITORIAL_CHAN_FLAGS_ALL = 255
+    EDITORIAL_CHAN_ASKS_PICTURE = 256,
+    EDITORIAL_CHAN_FLAGS_ALL = 511
 };
 
 enum {
@@ -458,6 +459,8 @@ extern const ev_entry editorial_channel_account_entry;
 extern const ev_catalog editorial_catalog;
 
 #include "systems/posting/editorial/catalog/editorial_posting.h"
+#include "systems/posting/editorial/catalog/editorial_names.h"
+#include "systems/posting/editorial/catalog/editorial_switch.h"
 #include "systems/posting/editorial/editorial_follow/editorial_follow.h"
 
 #endif

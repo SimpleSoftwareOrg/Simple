@@ -2,15 +2,22 @@
 
 enum { WALK_CARDS_MAX = 2, WALK_ROWS_MAX = 1, WALK_PLAIN_WEIGHT = 1 };
 
+static size_t walk_least(const screendoc *doc, screendoc_stop *stop, uint32_t index, core_str_t list) {
+    if (!core_str_eq(list, core_str_from_cstr("rows"))) return core_str_eq(list, core_str_from_cstr("may")) ? 1 : 0;
+    stop->list_source = index;
+    return doc->walk.feed->rows[index];
+}
+
 static size_t walk_rows(const screendoc *doc, screendoc_stop *stop, core_str_t path) {
     core_str_t name = {.ptr = path.ptr + 1, .len = path.len - 1};
     core_str_t list = {0};
-    core_str_split_once(name, core_str_from_cstr("/"), &name, &list);
+    core_str_halve(name, core_str_from_cstr("/"), &name, &list);
     uint32_t index = 0;
     while (index < doc->source_count && !core_str_eq(doc->sources[index].name, name)) index++;
     bool rows = core_str_eq(list, core_str_from_cstr("rows"));
     if (index == doc->source_count) return 0;
     if (doc->walk.feed == NULL) return core_str_eq(list, core_str_from_cstr("may")) ? 1 : 0;
+    if (doc->walk.feed->least) return walk_least(doc, stop, index, list);
     stop->list = json_obj_get(json_obj_get(doc->walk.feed->data, name), list);
     size_t count = json_len(stop->list);
     if (!rows) return count;
@@ -34,6 +41,8 @@ static void walk_open(const screendoc *doc, screendoc_stop *stop) {
     const json_value_t *child = screendoc_get(stop->part, "child");
     const json_value_t *children = screendoc_get(stop->part, "children");
     stop->list_source = SCREENDOC_NO_SOURCE;
+    if (doc->walk.feed != NULL && doc->walk.feed->least && screendoc_get(stop->part, "juiShown") != NULL) return;
+    if (doc->walk.feed != NULL && screendoc_hidden(doc, screendoc_get(stop->part, "juiShown"), stop->row)) return;
     if (child != NULL) {
         stop->child = screendoc_part_named(doc, screendoc_text(child));
         stop->end = 1;
@@ -52,10 +61,9 @@ static const json_value_t *walk_beside(screendoc *doc, const screendoc_stop *abo
 }
 
 static uint32_t walk_weight(const json_value_t *part) {
-    int64_t weight = WALK_PLAIN_WEIGHT;
+    int64_t weight = 0;
     if (screendoc_is(part, "Icon") && screendoc_get(part, "weight") == NULL) return 0;
-    json_get_i64(screendoc_get(part, "weight"), &weight);
-    return weight & UINT8_MAX;
+    return (json_get_i64(screendoc_get(part, "weight"), &weight) ? weight : WALK_PLAIN_WEIGHT) & UINT8_MAX;
 }
 
 static uint32_t walk_weights(screendoc *doc, const screendoc_stop *stop) {

@@ -30,28 +30,25 @@ const ev_module screen_run_module = {
     .scratch_bytes = sizeof(screen_run_scratch),
 };
 
-bool screen_run_emit_asked(ev_out *out, const run_asked *event) {
+void screen_run_emit_asked(ev_out *out, const run_asked *event) {
     unsigned char *payload = ev_reserve(out, RUN_ASKED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool screen_run_emit_start(ev_out *out, const run_start_asked *event) {
+void screen_run_emit_start(ev_out *out, const run_start_asked *event) {
     unsigned char *payload = ev_reserve(out, RUN_START_ASKED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool screen_run_emit_show(ev_out *out, const run_show_asked *event) {
+void screen_run_emit_show(ev_out *out, const run_show_asked *event) {
     unsigned char *payload = ev_reserve(out, RUN_SHOW_ASKED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *screen_run_emit_again(ev_out *out, const run_again_asked *event, uint32_t tail_bytes) {

@@ -11,8 +11,8 @@ typedef struct nodepipe {
     uint32_t have;
 } nodepipe;
 
-bool nodepipe_add(nodepipe *pipe, const unsigned char *bytes, uint32_t len, uint32_t *used);
-const unsigned char *nodepipe_frame(const nodepipe *pipe, uint32_t *len);
+__attribute__((warn_unused_result)) bool nodepipe_add(nodepipe *pipe, const unsigned char *bytes, uint32_t len, uint32_t *used);
+__attribute__((warn_unused_result)) const unsigned char *nodepipe_frame(const nodepipe *pipe, uint32_t *len);
 void nodepipe_next(nodepipe *pipe);
 
 #endif

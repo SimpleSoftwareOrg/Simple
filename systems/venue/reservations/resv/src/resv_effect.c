@@ -22,7 +22,7 @@ static void apply_update(const resv_request *request, resv_core *core) {
     if ((request->fields & RESERVATIONS_CHANGE_ARRIVAL) != 0) core->arrival_min = request->arrival_min;
     if ((request->fields & RESERVATIONS_CHANGE_NOTES) != 0) {
         uint8_t notes = RESERVATIONS_TEXT_BIT_NOTES;
-        core->texts = (uint8_t)((core->texts & ~notes) | (request->texts & notes));
+        core->texts = (core->texts & ~notes) | (request->texts & notes);
     }
 }
 
@@ -35,7 +35,7 @@ void resv_apply_request(const resv_request *request, resv_core *core, int64_t *c
         *cancelled_utc = request->at_utc;
     } else if (request->kind == RESERVATIONS_KIND_REINSTATE) {
         core->status = RESERVATIONS_STATUS_ACTIVE;
-        core->texts = (uint8_t)(core->texts & ~RESERVATIONS_TEXT_BIT_REASON);
+        core->texts = core->texts & ~RESERVATIONS_TEXT_BIT_REASON;
         *cancelled_utc = 0;
     } else if (request->kind == RESERVATIONS_KIND_BOOK) {
         resv_core_from_booking(request, RESERVATIONS_STATUS_ACTIVE, core);

@@ -95,12 +95,12 @@ enum {
 
 extern const ev_module payreq_module;
 extern const clockwake_probe payreq_clock_probe;
-clockwake_need payreq_need(const payreq_world *world, int64_t time_us);
-clockwake_need payreq_need_view(const ev_view *view, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need payreq_need(const payreq_world *world, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need payreq_need_view(const ev_view *view, int64_t time_us);
 
-bool payreq_raised(const payreq_raises *raises, uint16_t kind, uint32_t subject);
-bool payreq_waiting(const payreq_raises *raises, uint16_t kind, uint32_t subject);
-core_str_t payreq_reason_of(const payreq_reasons *reasons, const money_bank_bank *bank, uint32_t request);
-bool payreq_reason_missing(const payreq_reasons *reasons, const money_bank_bank *bank, uint32_t request);
+__attribute__((warn_unused_result)) bool payreq_raised(const payreq_raises *raises, uint16_t kind, uint32_t subject);
+__attribute__((warn_unused_result)) bool payreq_waiting(const payreq_raises *raises, uint16_t kind, uint32_t subject);
+__attribute__((warn_unused_result)) core_str_t payreq_reason_of(const payreq_reasons *reasons, const money_bank_bank *bank, uint32_t request);
+__attribute__((warn_unused_result)) bool payreq_reason_missing(const payreq_reasons *reasons, const money_bank_bank *bank, uint32_t request);
 
 #endif

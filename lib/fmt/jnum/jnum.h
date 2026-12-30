@@ -19,13 +19,13 @@
  * (reported at that digit); after `.` and after `e`/`E`[+-] a digit is required; the offset is n at the end of
  * the input. A byte that merely cannot follow a complete number (`1x`, `1.5.2`) ends the number: not an error here.
  * The unused out-parameter is untouched. */
-bool jnum_scan(const unsigned char *s, size_t n, size_t start, size_t *end, size_t *err);
+__attribute__((warn_unused_result)) bool jnum_scan(const unsigned char *s, size_t n, size_t start, size_t *end, size_t *err);
 
 /* Checked conversions of the text of a number that jnum_scan accepted (non-empty). Only INTEGER literals
  * convert: -?(0|[1-9][0-9]*) with no fraction and no exponent ("1.0", "1e2", "0.0" all fail). jnum_to_i64
  * accepts [INT64_MIN, INT64_MAX] (so "-0" is 0). jnum_to_u64 accepts [0, UINT64_MAX] and rejects every
  * literal starting with '-', including "-0". Out-of-range fails; `*out` is untouched on failure; `out` is non-NULL. */
-bool jnum_to_i64(core_str_t text, int64_t *out);
-bool jnum_to_u64(core_str_t text, uint64_t *out);
+__attribute__((warn_unused_result)) bool jnum_to_i64(core_str_t text, int64_t *out);
+__attribute__((warn_unused_result)) bool jnum_to_u64(core_str_t text, uint64_t *out);
 
 #endif

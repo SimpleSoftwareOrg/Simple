@@ -18,14 +18,16 @@ static exit_states folded;
 
 static void add_record(uint32_t index) {
     const exit_record *record = &exit_base_records[index];
-    exit_group *group = &exit_damage_base.groups[exit_damage_base.group_count - 1u];
-    bool fresh = exit_damage_base.group_count == 0 || group->start != record->group;
+    exit_group *group;
+    bool fresh = exit_damage_base.group_count == 0 ||
+                 exit_damage_base.groups[exit_damage_base.group_count - 1u].start != record->group;
     if (fresh) {
         group = &exit_damage_base.groups[exit_damage_base.group_count++];
         memset(group, 0, sizeof *group);
         group->start = record->group;
         group->first = index;
     }
+    group = &exit_damage_base.groups[exit_damage_base.group_count - 1u];
     group->records++;
     group->commit = record->offset + record->size;
     if (record->type == RAWFILE_EVENT || record->type == RAWFILE_RECEIVED) group->stepped = true;
@@ -80,12 +82,12 @@ uint8_t exit_byte_of_base(uint64_t offset) {
 
 static void seal_header(void) {
     uint32_t crc = rawfile_crc32c(damaged, HEADER_CRC_AT);
-    for (uint32_t index = 0; index < 4u; index++) damaged[HEADER_CRC_AT + index] = (uint8_t)(crc >> (8u * index));
+    for (uint32_t index = 0; index < 4u; index++) damaged[HEADER_CRC_AT + index] = (crc >> (8u * index)) & UINT8_MAX;
 }
 
 static void write_damaged(const exit_damage *damage) {
     memcpy(damaged, base_bytes, exit_damage_base.size);
-    damaged[damage->offset] = (uint8_t)(damaged[damage->offset] ^ damage->flip);
+    damaged[damage->offset] = damaged[damage->offset] ^ damage->flip;
     if (damage->seal == EXIT_SEAL_RECORD) (void)rawfile_seal(damaged + damage->record_at, damage->record_bytes);
     if (damage->seal == EXIT_SEAL_HEADER) seal_header();
     exit_reset();

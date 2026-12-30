@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/bank/cardpay/src/cardpay_glue.h"
 
 enum { NO_RECEIPT = CARDPAY_NIGHT_RECEIPTS_MAX };
@@ -8,7 +9,7 @@ enum { NO_RECEIPT = CARDPAY_NIGHT_RECEIPTS_MAX };
 static void list_viva(const money_bank_bank *bank, cardpay_match *match) {
     money_bank_sale_list list = {.out = match->viva, .cap = CARDPAY_NIGHT_SALES_MAX, .found = 0};
     size_t listed = money_bank_till_sales(bank, match->night, &list);
-    match->viva_sales = (uint32_t)listed;
+    match->viva_sales = core_at_most_u32(listed, CARDPAY_NIGHT_SALES_MAX);
     if (list.found > listed) match->truncated = 1;
 }
 
@@ -19,14 +20,14 @@ static bool pairs_by_card(const money_sales_shared_kept *receipt) {
 static void list_fiscal(const money_sales_shared_sales *sales, cardpay_match *match) {
     const money_sales_shared_night *record = money_sales_shared_night_of(sales, match->night);
     size_t listed;
-    size_t kept = 0;
+    uint32_t kept = 0;
     if (record == NULL) return;
     listed = money_sales_shared_night_receipts(sales, match->night, match->fiscal, CARDPAY_NIGHT_RECEIPTS_MAX);
     for (size_t position = 0; position < listed; position++) {
         if (pairs_by_card(match->fiscal[position])) match->fiscal[kept++] = match->fiscal[position];
     }
     for (size_t position = kept; position < listed; position++) match->fiscal[position] = NULL;
-    match->fiscal_receipts = (uint32_t)kept;
+    match->fiscal_receipts = kept;
     if ((uint64_t)record->receipts + record->refunds > listed) match->truncated = 1;
 }
 
@@ -58,8 +59,8 @@ static uint32_t pair_round(cardpay_match *match, uint64_t window_s) {
         if (match->viva_pair[sale_at] != 0) continue;
         receipt_at = nearest_receipt(match, match->viva[sale_at], window_s);
         if (receipt_at == NO_RECEIPT) continue;
-        match->viva_pair[sale_at] = (uint16_t)(receipt_at + 1u);
-        match->fiscal_pair[receipt_at] = (uint16_t)(sale_at + 1u);
+        match->viva_pair[sale_at] = core_at_most_u16(receipt_at + 1u, CARDPAY_NIGHT_RECEIPTS_MAX);
+        match->fiscal_pair[receipt_at] = core_at_most_u16(sale_at + 1u, CARDPAY_NIGHT_SALES_MAX);
         paired++;
     }
     return paired;

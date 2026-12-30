@@ -232,58 +232,51 @@ bool messages_emit_mail_thread_opened(ev_out *out, const mail_thread_opened *eve
     return true;
 }
 
-bool messages_emit_mail_message_received(ev_out *out, const mail_message_received *event) {
+void messages_emit_mail_message_received(ev_out *out, const mail_message_received *event) {
     unsigned char *payload = ev_reserve(out, MAIL_MESSAGE_RECEIVED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool messages_emit_mail_message_seen(ev_out *out, const mail_state_changed *event) {
+void messages_emit_mail_message_seen(ev_out *out, const mail_state_changed *event) {
     unsigned char *payload = ev_reserve(out, MAIL_MESSAGE_SEEN, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool messages_emit_mail_message_answered(ev_out *out, const mail_state_changed *event) {
+void messages_emit_mail_message_answered(ev_out *out, const mail_state_changed *event) {
     unsigned char *payload = ev_reserve(out, MAIL_MESSAGE_ANSWERED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool messages_emit_mail_message_dropped(ev_out *out, const mail_state_changed *event) {
+void messages_emit_mail_message_dropped(ev_out *out, const mail_state_changed *event) {
     unsigned char *payload = ev_reserve(out, MAIL_MESSAGE_DROPPED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool messages_emit_mail_message_removed(ev_out *out, const mail_message_removed *event) {
+void messages_emit_mail_message_removed(ev_out *out, const mail_message_removed *event) {
     unsigned char *payload = ev_reserve(out, MAIL_MESSAGE_REMOVED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool messages_emit_mail_retention_set(ev_out *out, const mail_retention_set *event) {
+void messages_emit_mail_retention_set(ev_out *out, const mail_retention_set *event) {
     unsigned char *payload = ev_reserve(out, MAIL_RETENTION_SET, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool messages_emit_mail_rejected(ev_out *out, const mail_rejected *event) {
+void messages_emit_mail_rejected(ev_out *out, const mail_rejected *event) {
     unsigned char *payload = ev_reserve(out, MAIL_REJECTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

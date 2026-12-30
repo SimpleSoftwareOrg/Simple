@@ -10,7 +10,7 @@ static const uint64_t RUN_LEDGER_MIX = 1099511628211u;
 
 enum { RUN_LEDGER_SIGNAL_EXIT = 128, RUN_LEDGER_SIGNALS = 64 };
 
-enum { RUN_LEDGER_EXIT_NO_WAY = 69, RUN_LEDGER_EXIT_HOUR_FULL = 75, RUN_LEDGER_EXIT_NO_CONTAINER = 125 };
+enum { RUN_LEDGER_EXIT_NO_WAY = 69, RUN_LEDGER_EXIT_HOUR_FULL = 75, RUN_LEDGER_EXIT_WENT_SILENT = 77, RUN_LEDGER_EXIT_NO_CONTAINER = 125 };
 
 uint32_t run_ledger_index(const run_ledger_book *book, uint64_t run_id) {
     uint32_t used;
@@ -45,7 +45,7 @@ static uint32_t rows_used(const run_ledger_book *book) {
 bool run_ledger_holds_place(const run_ledger_book *book, uint8_t place) {
     for (uint32_t index = 0; index < rows_used(book); index++) {
         const run_ledger_row *row = &book->rows[index];
-        uint8_t held = row->place == RUN_PLACE_SECOND ? RUN_PLACE_SECOND : RUN_PLACE_FIRST;
+        uint8_t held = row->place > RUN_PLACE_FIRST && row->place <= RUN_PLACE_LAST ? row->place : RUN_PLACE_FIRST;
         if (run_ledger_works(row) && held == place) return true;
     }
     return false;
@@ -73,9 +73,14 @@ const run_ledger_row *run_ledger_working_newest(const run_ledger_book *book) {
     return NULL;
 }
 
-const run_ledger_row *run_ledger_working_on(const run_ledger_book *book, uint32_t issue) {
+uint32_t run_ledger_project(const run_ledger_row *row) {
+    return row == NULL || row->project == 0u ? RUN_PROJECT_FIRST : row->project;
+}
+
+const run_ledger_row *run_ledger_working_on(const run_ledger_book *book, uint32_t project, uint32_t issue) {
     for (uint32_t index = 0; index < rows_used(book); index++) {
-        if (run_ledger_works(&book->rows[index]) && book->rows[index].issue == issue) return &book->rows[index];
+        const run_ledger_row *row = &book->rows[index];
+        if (run_ledger_works(row) && row->issue == issue && run_ledger_project(row) == project) return row;
     }
     return NULL;
 }
@@ -94,6 +99,16 @@ const run_ledger_row *run_ledger_beside(const run_ledger_book *book) {
         if (book->rows[place - 2u].beside != 0u) return &book->rows[place - 2u];
     }
     return NULL;
+}
+
+bool run_ledger_is_beside(const run_ledger_book *book, const run_ledger_row *row) {
+    return row != run_ledger_newest(book) && (row->beside != 0u || run_ledger_works(row));
+}
+
+uint32_t run_ledger_others_at_work(const run_ledger_book *book) {
+    const run_ledger_row *newest = run_ledger_newest(book);
+    uint32_t working = run_ledger_working(book);
+    return newest != NULL && run_ledger_works(newest) ? working - 1u : working;
 }
 
 void run_ledger_set_beside(run_ledger_book *book) {
@@ -117,8 +132,8 @@ uint32_t run_ledger_earlier_in_flight(const run_ledger_book *book) {
 }
 
 uint32_t run_ledger_limit(const run_ledger_book *book) {
-    if (book == NULL || book->limit != RUN_RUNS_MAX) return RUN_RUNS_DEFAULT;
-    return RUN_RUNS_MAX;
+    if (book == NULL || book->limit < RUN_RUNS_DEFAULT || book->limit > RUN_RUNS_MAX) return RUN_RUNS_DEFAULT;
+    return book->limit;
 }
 
 static bool stoppable(const run_ledger_row *row) {
@@ -146,6 +161,10 @@ static bool exit_of_signal(const run_ledger_row *row) {
 
 static bool no_container(const run_ledger_row *row) {
     return row->cause == RUN_AGENT_CAUSE_EXIT && row->exit_code == RUN_LEDGER_EXIT_NO_CONTAINER;
+}
+
+bool run_ledger_went_silent(const run_ledger_row *row) {
+    return row != NULL && row->cause == RUN_AGENT_CAUSE_EXIT && row->exit_code == RUN_LEDGER_EXIT_WENT_SILENT;
 }
 
 static bool did_nothing(const run_ledger_row *row) {
@@ -197,6 +216,7 @@ core_str_t run_ledger_title(const run_ledger_row *row, core_str_t list_text) {
     if (row->title_bytes > 0u && row->title_bytes <= sizeof row->title) {
         return (core_str_t){.ptr = row->title, .len = row->title_bytes};
     }
+    if (run_ledger_project(row) != RUN_PROJECT_FIRST) return (core_str_t){.ptr = "", .len = 0};
     return listing_title(list_text, row->issue);
 }
 
@@ -225,8 +245,12 @@ bool run_ledger_has_patch(const run_ledger_row *row) {
     return bits != 0u;
 }
 
+static bool pull_open(const run_ledger_row *row) {
+    return row->phase == RUN_PHASE_PUBLISHED && row->pull_state == RUN_PULL_OPEN && row->verdict == RUN_PATCH_GOOD && row->refused == 0u;
+}
+
 bool run_ledger_may_follow(const run_ledger_row *row) {
-    return run_ledger_worth_a_look(row) && run_ledger_has_patch(row);
+    return run_ledger_has_patch(row) && (patch_ready(row) || pull_open(row));
 }
 
 bool run_ledger_unchanged(const run_ledger_book *book, const run_ledger_row *row) {

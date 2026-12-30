@@ -16,6 +16,12 @@ static void chan_keys_book_thunk_key_page(void *state, const ev_head *head, cons
     chan_keys_book_on_key_page(state, head, &event, tail);
 }
 
+static void chan_keys_book_thunk_store_seen(void *state, const ev_head *head, const unsigned char *payload) {
+    channels_store_seen event;
+    memcpy(&event, payload, sizeof event);
+    chan_keys_book_on_store_seen(state, head, &event);
+}
+
 static void chan_keys_thunk_call_asked(const ev_view *view, const ev_head *head, const unsigned char *payload,
                                        ev_out *out) {
     call_request event;
@@ -39,6 +45,8 @@ static const ev_fold chan_keys_book_folds[] = {
      .fold = chan_keys_book_thunk_key_changed},
     {.kind = CHANNELS_KEY_PAGE, .least = sizeof(channels_key_page), .entry = &channels_key_page_entry,
      .fold = chan_keys_book_thunk_key_page},
+    {.kind = CHANNELS_STORE_SEEN, .least = sizeof(channels_store_seen), .entry = &channels_store_seen_entry,
+     .fold = chan_keys_book_thunk_store_seen},
 };
 
 static const ev_selector chan_keys_selectors[] = {

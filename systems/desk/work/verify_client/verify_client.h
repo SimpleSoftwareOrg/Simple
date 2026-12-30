@@ -118,6 +118,12 @@ typedef struct verify_client_item {
     uint8_t reserved[2];
 } verify_client_item;
 
+enum {
+    VERIFY_CLIENT_JUDGE_NOBODY = 0,
+    VERIFY_CLIENT_JUDGE_MODEL = 1,
+    VERIFY_CLIENT_JUDGE_PICTURE = 2
+};
+
 typedef struct verify_client_pending {
     uint64_t request_num;
     uint8_t frame_hash[WORK_HASH_BYTES];
@@ -230,14 +236,16 @@ _Static_assert(sizeof(verify_client_landmark) == 368, "verify_client_landmark is
 _Static_assert(sizeof(verify_client_state) == 28712, "verify_client_state is 28712 bytes");
 _Static_assert(sizeof(verify_client_state) <= EV_MAX_STATE_BYTES, "verify_client_state fits EV_MAX_STATE_BYTES");
 
-const verify_client_state *verify_client_read_state(const ev_view *view);
-uint32_t verify_client_local_asked(const verify_client_state *state);
-uint32_t verify_client_local_matched(const verify_client_state *state);
-uint32_t verify_client_local_model(const verify_client_state *state);
-uint32_t verify_client_local_no(const verify_client_state *state);
-uint32_t verify_client_local_run_id(const verify_client_state *state);
-bool verify_client_checks_loaded(const verify_client_state *state,
-                                 uint8_t out_playbook_hash[WORK_HASH_BYTES]);
+__attribute__((warn_unused_result)) const verify_client_state *verify_client_read_state(const ev_view *view);
+__attribute__((warn_unused_result)) uint32_t verify_client_local_asked(const verify_client_state *state);
+__attribute__((warn_unused_result)) uint32_t verify_client_local_matched(const verify_client_state *state);
+__attribute__((warn_unused_result)) uint32_t verify_client_local_model(const verify_client_state *state);
+__attribute__((warn_unused_result)) uint32_t verify_client_local_no(const verify_client_state *state);
+__attribute__((warn_unused_result)) uint32_t verify_client_local_run_id(const verify_client_state *state);
+__attribute__((warn_unused_result)) bool verify_client_checks_loaded(const verify_client_state *state,
+                                                                     uint8_t out_playbook_hash[WORK_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool verify_client_landmark_step(const work_playbook_loaded *event, ev_bytes steps, uint16_t *out_step);
+__attribute__((warn_unused_result)) uint8_t verify_client_landmark_judge(const verify_client_state *state, const uint8_t playbook_hash[WORK_HASH_BYTES]);
 extern const ev_module verify_client_module;
 
 #endif

@@ -42,21 +42,21 @@ typedef struct model_ask {
     int64_t time_us;
 } model_ask;
 
-bool model_now_s(int64_t time_us, int64_t *now_s);
-bool payreq_model_iban_valid(const char *iban, uint8_t length);
-uint8_t payreq_model_link(const model_world *world, uint32_t invoice, uint32_t request);
-model_answer payreq_model_request(const model_world *world, const model_ask *ask);
-model_answer payreq_model_mark(const model_world *world, const bank_payreq_mark_paid *paid, int64_t time_us);
-model_answer model_cancel(const model_world *world, const bank_payreq_cancel *cancel, int64_t time_us);
+__attribute__((warn_unused_result)) bool model_now_s(int64_t time_us, int64_t *now_s);
+__attribute__((warn_unused_result)) bool payreq_model_iban_valid(const char *iban, uint8_t length);
+__attribute__((warn_unused_result)) uint8_t payreq_model_link(const model_world *world, uint32_t invoice, uint32_t request);
+__attribute__((warn_unused_result)) model_answer payreq_model_request(const model_world *world, const model_ask *ask);
+__attribute__((warn_unused_result)) model_answer payreq_model_mark(const model_world *world, const bank_payreq_mark_paid *paid, int64_t time_us);
+__attribute__((warn_unused_result)) model_answer model_cancel(const model_world *world, const bank_payreq_cancel *cancel, int64_t time_us);
 
-const money_bank_request *model_request_of(const money_bank_bank *bank, uint32_t request);
-model_raise payreq_model_tick(const model_world *world, int64_t time_us);
-model_raise payreq_model_refusal(const model_world *world, const ev_step_refused *refusal);
+__attribute__((warn_unused_result)) const money_bank_request *model_request_of(const money_bank_bank *bank, uint32_t request);
+__attribute__((warn_unused_result)) model_raise payreq_model_tick(const model_world *world, int64_t time_us);
+__attribute__((warn_unused_result)) model_raise payreq_model_refusal(const model_world *world, const ev_step_refused *refusal);
 
 void payreq_model_fold_raise(payreq_raises *raises, uint16_t kind, const uint8_t *subject, uint64_t seq);
 void payreq_model_fold_opened(payreq_raises *raises, uint16_t kind, const uint8_t *subject);
 void payreq_model_fold_release(payreq_raises *raises, uint16_t kind, const uint8_t *subject);
-bool payreq_model_fold_rejected(payreq_raises *raises, uint16_t kind, const uint8_t *subject);
+__attribute__((warn_unused_result)) bool payreq_model_fold_rejected(payreq_raises *raises, uint16_t kind, const uint8_t *subject);
 void model_fold_reason(payreq_reasons *reasons, const bank_payreq_reason_set *reason, const char *text,
                        uint32_t tail_bytes);
 

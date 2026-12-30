@@ -11,7 +11,7 @@ F515 it also runs Trade's backfill of past nights (`mix.backfill_wanted`, see "T
 | Part | Content |
 |---|---|
 | module | `icash.sync`; descriptor `icash_sync_module`; C prefix `icash_sync` |
-| selector | `icash.sync` (`icash_sync_sync`, 21,408 bytes: 4,536 of the live sync, the absent receipts at 4,536 and the backfill's 16,432 at 4,928, the unanswered adds' 48 at 21,360), the one member of `icash_sync_state`; scratch 21,480 (a copy of the selector and the head, P748) |
+| selector | `icash.sync` (`icash_sync_sync`, 21,416 bytes: 4,536 of the live sync, the absent receipts at 4,536 and the backfill's 16,432 at 4,928, the unanswered adds' 48 at 21,360, the count of late reads at 21,408), the one member of `icash_sync_state`; scratch 21,480 (a copy of the selector and the head, P748) |
 | handlers | `clock.tick` → `icash.started` + `outcall.want`, or `icash.ended` (give-up); `outcall.done` → result (at most one) or `money.sales_put_receipt` (a receipt gone from iCash) + `icash.ended`; `icash.listed` → `icash.queued` (nothing for the backfill listing); `rt.step_refused` → `icash.unsure`; each of these and `rt.started`, `icash.pull_again`, the slot `sync.run_wanted` and seven foreign facts (with `mix.backfill_wanted`) → at most one `clock.wake` (P748) |
 | folds | `icash.started`, `icash.ended`, `icash.queued`, `icash.listed`, `icash.unsure`, `icash.refusal_text`, `icash.pull_again`, `clock.tick`, `clock.wake`, `rt.started`, the slot `sync.run_wanted`, and `pos.change_done`, `pos.change_refused`, `pos.category_done`, `pos.category_refused` (the book, D40), and `mix.backfill_wanted` for the backfill (16 rows; `icash.listed` also feeds the backfill) |
 | reads | `icash.sync`, `outside.money`, `outside.venue` |
@@ -20,7 +20,7 @@ F515 it also runs Trade's backfill of past nights (`mix.backfill_wanted`, see "T
 ## A call's life (shape F)
 
 A tick of known time (`time_us` at least one second) with no open call, no retry or config count left, picks one call
-and emits `icash.started` and `outcall.want` (service 1, one attempt, 15 s for a listing, 10 s otherwise). The fold of
+and emits `icash.started` and `outcall.want` (service 1, one attempt; a read 5 s, every third try after two late ones 15 s for a listing and 10 s for a single receipt, see `shared/outside_patience`; a write 10 s). The fold of
 `icash.started` opens the call and sets the give-up count to 60; a started for an open call, for the last call's number
 or of an unknown operation changes nothing. The call number goes up by one and wraps to 1.
 
@@ -293,8 +293,8 @@ published event of the next hour comes within `ICASH_RUNNING_LEAD_S` (a data tim
 | `src/icash_sync_wake.c`, `_lift.c` | the wakes after each step, the wake-only handlers (the need is in `../icash_sync_next`) |
 | `src/icash_sync_backfill.c`, `_backfill_end.c` | the backfill's request and current call; its `icash.ended` (the state and the pure rules are the helper `../icash_backfill`, which keeps this package under the 2,000-line limit) |
 | `tests/icash_sync_bench*.c`, `.h` | the kit bench, records, Money and venue fixtures, the scene host |
-| `tests/icash_sync_*_test.c` | 21 test files, 254 tests (`icash_sync_gone_test.c`: the receipts gone from iCash; `icash_sync_lift_test.c`: every linked input, stepped as a stored record, asks a wake in a second; `_backfill_test.c` the backfill folds, `_backfill_pick_test.c` its pick and need) |
-| `tests/icash_sync_fuzz*.c`, `.h` | `icash_sync_fuzz`: a raw state, up to 12 stored records with extreme fields (some tied to the state's call, operation, book or change) through every fold row, then one tick, done, listing or routed refusal to its handler, each fold and the outputs checked against independent models (`_fuzz_backfill.c` models the backfill rows and its pick) |
+| `tests/icash_sync_*_test.c` | 24 test files, 283 tests (`icash_sync_gone_test.c`: the receipts gone from iCash; `icash_sync_lift_test.c`: every linked input, stepped as a stored record, asks a wake in a second; `_backfill_test.c` the backfill folds, `_backfill_pick_test.c` its pick and need) |
+| `tests/icash_sync_fuzz*.c`, `.h` | `icash_sync_fuzz`: a raw state, up to 12 stored records with extreme fields (some tied to the state's call, operation, book or change) through every fold row, then one tick, done, listing or routed refusal to its handler, each fold and the outputs checked against independent models (`_fuzz_backfill.c` models the backfill rows and its pick, `_fuzz_doubt.c` the unanswered adds and what the tick says of them); `tests/seeds/` holds one input for each case of an unanswered add |
 
 The fuzz calls the handlers through a small host of its own (the view's three reads over an empty or a seeded world, an
 `ev_out` that holds the handler to its emit table and checks each output's layout and values), because a kit step sums

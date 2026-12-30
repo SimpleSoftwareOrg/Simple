@@ -58,7 +58,7 @@ int32_t monthcheck_fuzz_month(fuzz_cursor *cursor) {
 static void bank_account(fuzz_cursor *cursor) {
     books_bankbook_account_set fact;
     memset(&fact, 0, sizeof fact);
-    fact.account = (uint8_t)(monthcheck_fuzz_byte(cursor) % ACCOUNTS_TRIED);
+    fact.account = monthcheck_fuzz_byte(cursor) % ACCOUNTS_TRIED;
     fact.kind = BOOKS_ACCOUNT_BANK;
     fact.currency = monthcheck_fuzz_byte(cursor) < 200u ? WORLD_EUR : WORLD_BGN;
     fact.opened_day = fuzz_day(cursor);
@@ -69,8 +69,8 @@ static void bank_account(fuzz_cursor *cursor) {
 static void bank_statement(fuzz_cursor *cursor) {
     books_bankbook_statement_set fact;
     memset(&fact, 0, sizeof fact);
-    fact.statement = (uint16_t)(1u + monthcheck_fuzz_byte(cursor) % 8u);
-    fact.account = (uint8_t)(monthcheck_fuzz_byte(cursor) % 4u);
+    fact.statement = 1u + monthcheck_fuzz_byte(cursor) % 8u;
+    fact.account = monthcheck_fuzz_byte(cursor) % 4u;
     fact.from_day = fuzz_day(cursor);
     fact.to_day = fuzz_day(cursor);
     fact.file = monthcheck_fuzz_word(cursor);
@@ -84,8 +84,8 @@ static void bank_line(fuzz_cursor *cursor) {
     books_bankbook_line_set fact;
     memset(&fact, 0, sizeof fact);
     fact.line = monthcheck_fuzz_byte(cursor) < 200u ? world_now()->bankbook.book.n_lines + 1u : 1u + monthcheck_fuzz_byte(cursor) % LINES_TRIED;
-    fact.statement = (uint16_t)(monthcheck_fuzz_byte(cursor) % 9u);
-    fact.account = (uint8_t)(monthcheck_fuzz_byte(cursor) % 4u);
+    fact.statement = monthcheck_fuzz_byte(cursor) % 9u;
+    fact.account = monthcheck_fuzz_byte(cursor) % 4u;
     fact.booked_day = fuzz_day(cursor);
     fact.value_day = fact.booked_day;
     fact.amount_cents = monthcheck_fuzz_amount(cursor);
@@ -98,7 +98,7 @@ static void bank_lines(fuzz_cursor *cursor) {
     books_bankbook_line_set fact;
     books_bankbook_account_set account = {.account = 1, .kind = BOOKS_ACCOUNT_BANK, .currency = WORLD_EUR,
                                           .opened_day = NOVEMBER_2026 - 400};
-    uint8_t count = (uint8_t)(2u + monthcheck_fuzz_byte(cursor) % 3u);
+    uint8_t count = 2u + monthcheck_fuzz_byte(cursor) % 3u;
     int32_t day = fuzz_day(cursor);
     if (world_now()->bankbook.book.n_accounts == 0u) {
         (void)world_fold(WORLD_TO_BANK, BOOKS_BANKBOOK_ACCOUNT_SET, &account, sizeof account);
@@ -121,7 +121,7 @@ static void stored_report(fuzz_cursor *cursor) {
         if (world_device(BOOKS_REGISTER_BAR, BOOKS_MIRROR_POS, "2026-01-01") == 0u) break;
     }
     memset(&fact, 0, sizeof fact);
-    fact.device = (uint8_t)(monthcheck_fuzz_byte(cursor) % 4u);
+    fact.device = monthcheck_fuzz_byte(cursor) % 4u;
     fact.kind = monthcheck_fuzz_byte(cursor) < 128u ? BOOKS_REPORT_PAYMENTS : BOOKS_REPORT_VAT;
     fact.currency = FISCAL_EURO;
     fact.month_day = monthcheck_fuzz_month(cursor);
@@ -136,10 +136,10 @@ static void month_mark(fuzz_cursor *cursor) {
     books_monthend_marked fact;
     memset(&fact, 0, sizeof fact);
     fact.month_day = monthcheck_fuzz_month(cursor);
-    fact.item = (uint8_t)(monthcheck_fuzz_byte(cursor) % 10u);
-    fact.action = (uint8_t)(monthcheck_fuzz_byte(cursor) % 5u);
+    fact.item = monthcheck_fuzz_byte(cursor) % 10u;
+    fact.action = monthcheck_fuzz_byte(cursor) % 5u;
     fact.subject = monthcheck_fuzz_byte(cursor);
-    fact.report = (uint8_t)(monthcheck_fuzz_byte(cursor) % 4u);
+    fact.report = monthcheck_fuzz_byte(cursor) % 4u;
     fact.person = monthcheck_fuzz_byte(cursor) < 240u ? WORLD_PERSON : 0u;
     if (fact.action != BOOKS_MARK_WITHDRAW) memcpy(fact.note, "fuzz", 4);
     (void)world_fold(WORLD_TO_MONTHS, BOOKS_MONTHEND_MARKED, &fact, sizeof fact);
@@ -167,9 +167,9 @@ static void stored_member(fuzz_cursor *cursor) {
     books_recon_member_added fact;
     memset(&fact, 0, sizeof fact);
     fact.match = 1u + monthcheck_fuzz_byte(cursor) % 4u;
-    fact.kind = (uint8_t)(monthcheck_fuzz_byte(cursor) % 8u);
-    fact.reason = (uint8_t)(monthcheck_fuzz_byte(cursor) % 8u);
-    fact.undocumented = (uint8_t)(monthcheck_fuzz_byte(cursor) % 2u);
+    fact.kind = monthcheck_fuzz_byte(cursor) % 8u;
+    fact.reason = monthcheck_fuzz_byte(cursor) % 8u;
+    fact.undocumented = monthcheck_fuzz_byte(cursor) % 2u;
     fact.ref = 1u + monthcheck_fuzz_byte(cursor) % LINES_TRIED;
     fact.person = WORLD_PERSON;
     fact.night = fuzz_day(cursor);

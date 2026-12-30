@@ -1,10 +1,12 @@
 #include "apps/club/clubd/clubd_root.h"
 
+#include <stdint.h>
 #include <string.h>
 
 #include "apps/club/app/club_app.h"
 #include "apps/club/clubd/clubd_keys.h"
 #include "apps/club/clubd/clubd_page.h"
+#include "apps/club/clubd/clubd_page_blocks.h"
 #include "apps/club/clubd/media_page.h"
 #include "apps/club/clubd/media_script.h"
 #include "apps/club/venue/club_venue.h"
@@ -27,11 +29,15 @@ static bool club_kept_wanted(const void *state, uint32_t row, blobs_wanted *want
     return true;
 }
 
+static bool clubd_check(void *context, char *problem, uint32_t capacity) {
+    return club_check(context, problem, capacity) && clubd_blocks_check(SIZE_MAX, problem, capacity);
+}
+
 const root_config clubd_root_config = {
     .host = &club_host,
     .program = "clubd",
     .bindings = club_bindings,
-    .check = club_check,
+    .check = clubd_check,
     .check_context = NULL,
     .counts = club_counts,
     .binding_count = CLUB_BINDINGS,
@@ -46,9 +52,11 @@ const root_config clubd_root_config = {
              .rows = MCPSERVE_KEPT_ROWS},
     .media_page = {.bytes = clubd_media_page, .len = CLUBD_PAGE_BYTES},
     .media_script = {.bytes = clubd_media_script, .len = CLUBD_SCRIPT_BYTES},
-    .media_fate = {.context = NULL, .look = house_media_fate},
+    .media_fate = {.context = &house_system, .look = house_media_fate},
     .key_page = &clubd_key_page,
+    .key_store = &clubd_key_store,
     .club_page = &clubd_app_page,
     .identifiers = club_identifiers,
     .identifier_count = CLUB_IDENTIFIERS,
+    .request_times = true,
 };

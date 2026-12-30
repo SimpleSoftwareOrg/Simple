@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/pos/pos_ask/src/pos_ask_glue.h"
 
 typedef void (*pos_ask_fn)(const pos_ask_run *run);
@@ -27,10 +28,10 @@ static void pos_ask_products_text(const call_request *call, pos_answered_product
                                   ev_out *out) {
     unsigned char *tail = NULL;
     answered->call = *call;
-    answered->text_bytes = (uint16_t)text.len;
-    tail = pos_ask_emit_pos_answered_products(out, answered, (uint32_t)text.len);
+    if (!core_narrow_u16(text.len, &answered->text_bytes)) return;
+    tail = pos_ask_emit_pos_answered_products(out, answered, answered->text_bytes);
     if (tail == NULL) return;
-    if (text.len > 0u) memcpy(tail, text.ptr, text.len);
+    if (answered->text_bytes > 0u) memcpy(tail, text.ptr, answered->text_bytes);
     ev_commit(out);
 }
 
@@ -38,10 +39,10 @@ static void pos_ask_categories_text(const call_request *call, pos_answered_categ
                                     ev_out *out) {
     unsigned char *tail = NULL;
     answered->call = *call;
-    answered->text_bytes = (uint16_t)text.len;
-    tail = pos_ask_emit_pos_answered_categories(out, answered, (uint32_t)text.len);
+    if (!core_narrow_u16(text.len, &answered->text_bytes)) return;
+    tail = pos_ask_emit_pos_answered_categories(out, answered, answered->text_bytes);
     if (tail == NULL) return;
-    if (text.len > 0u) memcpy(tail, text.ptr, text.len);
+    if (answered->text_bytes > 0u) memcpy(tail, text.ptr, answered->text_bytes);
     ev_commit(out);
 }
 
@@ -86,8 +87,8 @@ static bool pos_ask_open(pos_ask_work *work, const call_request *call, const ev_
     uint32_t tail_bytes = 0;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     if (call->ticket.tool >= POS_TOOLS || tail_bytes != call->args_bytes) return false;
-    (void)core_arena_init(&work->arena, scratch->arena, sizeof scratch->arena);
-    (void)core_buf_init(&work->text, scratch->text, sizeof scratch->text);
+    CORE_ARENA_START(&work->arena, scratch->arena);
+    CORE_BUF_START(&work->text, scratch->text);
     return args_open(&work->reader, &work->arena, (core_str_t){.ptr = (const char *)tail, .len = tail_bytes},
                      &work->text);
 }

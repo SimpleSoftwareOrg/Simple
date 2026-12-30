@@ -68,20 +68,20 @@ _Static_assert(sizeof(wallet_range) == 16, "wallet_range has no implicit padding
 
 extern const ev_module wallet_module;
 
-size_t wallet_balances(const wallet_book *book, const bank_wallet_balance **out, size_t cap);
-const bank_wallet_balance *wallet_primary(const wallet_book *book, uint16_t currency);
-const wallet_payee *wallet_payee_find(const wallet_book *book, const uint8_t account[BANK_ID_BYTES]);
-const wallet_payee *wallet_payee_by_iban(const wallet_book *book, core_str_t iban);
-size_t wallet_payees(const wallet_book *book, bool with_archived, const wallet_payee **out, size_t cap);
-core_str_t wallet_payee_name(const wallet_payee *payee);
-core_str_t wallet_payee_friendly(const wallet_payee *payee);
-core_str_t wallet_payee_iban(const wallet_payee *payee);
+__attribute__((warn_unused_result)) size_t wallet_balances(const wallet_book *book, const bank_wallet_balance **out, size_t cap);
+__attribute__((warn_unused_result)) const bank_wallet_balance *wallet_primary(const wallet_book *book, uint16_t currency);
+__attribute__((warn_unused_result)) const wallet_payee *wallet_payee_find(const wallet_book *book, const uint8_t account[BANK_ID_BYTES]);
+__attribute__((warn_unused_result)) const wallet_payee *wallet_payee_by_iban(const wallet_book *book, core_str_t iban);
+__attribute__((warn_unused_result)) size_t wallet_payees(const wallet_book *book, bool with_archived, const wallet_payee **out, size_t cap);
+__attribute__((warn_unused_result)) core_str_t wallet_payee_name(const wallet_payee *payee);
+__attribute__((warn_unused_result)) core_str_t wallet_payee_friendly(const wallet_payee *payee);
+__attribute__((warn_unused_result)) core_str_t wallet_payee_iban(const wallet_payee *payee);
 
-uint32_t wallet_txn_count(const wallet_book *book);
-int64_t wallet_newest_txn_utc(const wallet_book *book);
-size_t wallet_txns_between(const wallet_book *book, const wallet_range *range, const bank_wallet_txn **out, size_t cap);
+__attribute__((warn_unused_result)) uint32_t wallet_txn_count(const wallet_book *book);
+__attribute__((warn_unused_result)) int64_t wallet_newest_txn_utc(const wallet_book *book);
+__attribute__((warn_unused_result)) size_t wallet_txns_between(const wallet_book *book, const wallet_range *range, const bank_wallet_txn **out, size_t cap);
 
-bool wallet_id_from_text(core_str_t text, uint8_t account[BANK_ID_BYTES]);
-size_t wallet_id_to_text(const uint8_t account[BANK_ID_BYTES], char *text, size_t cap);
+__attribute__((warn_unused_result)) bool wallet_id_from_text(core_str_t text, uint8_t account[BANK_ID_BYTES]);
+__attribute__((warn_unused_result)) size_t wallet_id_to_text(const uint8_t account[BANK_ID_BYTES], char *text, size_t cap);
 
 #endif

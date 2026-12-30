@@ -123,7 +123,8 @@ Exit codes: 0 done, 1 usage, 2 the configuration cannot be used, 3 another run w
 
 ## Tests
 
-CI does not run them. From the repository root, with the built program:
+The job `checks` of the CI runs the last three when something below `tools/lake` changed, and not the first two, which need the built
+program. From the repository root:
 
 ```
 COMMAND_PROGRAMS=PROGRAM_DIRECTORY python3 -I -B tools/lake/command/watch/tests/test_alarms.py -v

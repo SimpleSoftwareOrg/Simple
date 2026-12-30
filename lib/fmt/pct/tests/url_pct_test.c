@@ -14,7 +14,7 @@ static core_buf_t B;
 
 static void fresh(size_t cap) {
     memset(store, 0xA5, sizeof store);
-    core_buf_init(&B, store, cap);
+    (void)core_buf_init(&B, store, cap);
 }
 
 static int unreserved(unsigned c) {
@@ -373,7 +373,7 @@ static void t_roundtrip_random_bytes(ctest_t *t) {
             in[k] = (char)((r & 3) == 0 ? (unsigned)(unsigned char)"-._~ /?#&=+%"[(r >> 2) % 12] : (r >> 8) & 255);
             expect_len += unreserved((unsigned char)in[k]) ? 1 : 3;
         }
-        core_buf_init(&e, enc_, sizeof enc_);
+        (void)core_buf_init(&e, enc_, sizeof enc_);
         CHECK_EQ_I64(t, url_pct_encode(&e, (core_str_t){in, n}), URL_OK);
         elen = core_buf_len(&e);
         CHECK_EQ_U64(t, elen, expect_len);
@@ -388,7 +388,7 @@ static void t_roundtrip_random_bytes(ctest_t *t) {
             }
         }
         CHECK(t, ok_shape);
-        core_buf_init(&d, back, sizeof back);
+        (void)core_buf_init(&d, back, sizeof back);
         CHECK_EQ_I64(t, url_pct_decode(&d, (core_str_t){enc_, elen}), URL_OK);
         CHECK_EQ_U64(t, core_buf_len(&d), n);
         CHECK_EQ_MEM(t, back, core_buf_len(&d), in, n);

@@ -40,44 +40,39 @@ const ev_module pos_ask_module = {
     .scratch_bytes = sizeof(pos_ask_scratch),
 };
 
-bool pos_ask_emit_pos_request_add(ev_out *out, const pos_request_add *event) {
+void pos_ask_emit_pos_request_add(ev_out *out, const pos_request_add *event) {
     unsigned char *payload = ev_reserve(out, POS_REQUEST_ADD, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool pos_ask_emit_pos_request_change(ev_out *out, const pos_request_change *event) {
+void pos_ask_emit_pos_request_change(ev_out *out, const pos_request_change *event) {
     unsigned char *payload = ev_reserve(out, POS_REQUEST_CHANGE, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool pos_ask_emit_pos_request_category_add(ev_out *out, const pos_request_category_add *event) {
+void pos_ask_emit_pos_request_category_add(ev_out *out, const pos_request_category_add *event) {
     unsigned char *payload = ev_reserve(out, POS_REQUEST_CATEGORY_ADD, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool pos_ask_emit_pos_request_category_change(ev_out *out, const pos_request_category_change *event) {
+void pos_ask_emit_pos_request_category_change(ev_out *out, const pos_request_category_change *event) {
     unsigned char *payload = ev_reserve(out, POS_REQUEST_CATEGORY_CHANGE, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool pos_ask_emit_pos_request_category_discard(ev_out *out, const pos_request_category_discard *event) {
+void pos_ask_emit_pos_request_category_discard(ev_out *out, const pos_request_category_discard *event) {
     unsigned char *payload = ev_reserve(out, POS_REQUEST_CATEGORY_DISCARD, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *pos_ask_emit_pos_answered_products(ev_out *out, const pos_answered_products *event, uint32_t tail_bytes) {

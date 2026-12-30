@@ -175,6 +175,17 @@ static void t_a_press_opens_a_log_or_closes_the_page(ctest_t *test) {
     CHECK_EQ_U64(test, verb_of("patch", "run"), SCREEN_RUN_NONE);
 }
 
+static void t_a_press_on_an_entry_opens_its_run(ctest_t *test) {
+    run_show_asked want = {.run_id = 715, .what = RUN_SHOW_PATCH};
+    CHECK(test, shows("foryou.open", "run", "{\"row\":\"715\"}", &want) && shows("news.open", "run", "{\"row\":\"715\"}", &want));
+    want.what = RUN_SHOW_LOG;
+    CHECK(test, shows("agents.open", "run", "{\"row\":\"715\"}", &want));
+    CHECK(test, !shows("foryou.open", "runs", "{\"row\":\"715\"}", &want) && !shows("agents.open", "run", "{\"row\":\"71x\"}", &want));
+    want = (run_show_asked){.what = RUN_SHOW_LOG};
+    CHECK(test, !shows("agents.open", "run", "{}", &want) && !shows("agents.open", "run", "{\"run\":\"715\"}", &want));
+    CHECK(test, !shows("agents.opens", "run", "{\"row\":\"715\"}", &want) && !shows("agents", "run", "{\"row\":\"715\"}", &want));
+}
+
 static void t_a_press_opens_the_note(ctest_t *test) {
     run_show_asked want = {.run_id = 715, .what = RUN_SHOW_NOTE};
     CHECK(test, shows("patch", "run", "{\"run\":\"715\",\"what\":5}", &want));
@@ -200,6 +211,7 @@ static void t_the_module_emits_the_ask(ctest_t *test) {
 
 CTEST_SUITE("screen_run",
             {"a_press_opens_the_note", t_a_press_opens_the_note},
+            {"a_press_on_an_entry_opens_its_run", t_a_press_on_an_entry_opens_its_run},
             {"every_action_has_its_verb", t_every_action_has_its_verb},
             {"other_lines_are_ignored", t_other_lines_are_ignored},
             {"the_issue_is_text_or_a_number", t_the_issue_is_text_or_a_number},

@@ -11,7 +11,7 @@ pos_rejected items_refusal(const items_reply *reply, uint8_t reason) {
 }
 
 void items_refuse(const items_reply *reply, const pos_rejected *rejected) {
-    (void)items_emit_rejected(reply->out, rejected);
+    items_emit_rejected(reply->out, rejected);
 }
 
 static bool gone_candidate(const items_item *item, uint32_t above, uint32_t through) {
@@ -34,7 +34,7 @@ void items_emit_gone_run(const items_reply *reply, uint32_t above, uint32_t thro
         uint32_t slot = next_gone(reply->menu, above, through);
         if (slot == ITEMS_MISSING) return;
         pos_key gone = {.key = reply->menu->items[slot].key};
-        (void)items_emit_item_gone(reply->out, &gone);
+        items_emit_item_gone(reply->out, &gone);
         above = reply->menu->items[slot].pos_id;
     }
 }
@@ -46,9 +46,9 @@ void items_name_known(const items_reply *reply, const pos_put_name *put, const i
     pos_item_named named;
     memset(&named, 0, sizeof named);
     named.key = item->key;
-    named.flags = (uint8_t)(put->flags | (outside ? POS_FLAG_OUTSIDE : 0));
+    named.flags = put->flags | (outside ? POS_FLAG_OUTSIDE : 0);
     memcpy(named.name, put->name, sizeof named.name);
-    (void)items_emit_item_named(reply->out, &named);
+    items_emit_item_named(reply->out, &named);
 }
 
 void items_pull_complete(const items_reply *reply, const pos_pull_complete *done) {

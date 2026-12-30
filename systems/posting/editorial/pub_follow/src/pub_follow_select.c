@@ -21,8 +21,8 @@ static bool stays_online(const pub_follow_state *state, const publications_recor
 static const publications_record *only_message_left(const pub_follow_state *state, const publications_book *book,
                                                     const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t status) {
     const publications_record *left = NULL;
-    uint32_t count = publications_count(book);
-    for (uint32_t index = 0; index < count; index++) {
+    for (uint32_t index = publications_next_of(book, post_id, 0u); index < PUBLICATIONS_CAP;
+         index = publications_next_of(book, post_id, index + 1u)) {
         const publications_record *record = publications_at(book, index);
         const pub_follow_action *action;
         if (record == NULL || record->state != EDITORIAL_PUB_LIVE_STATE) continue;
@@ -53,24 +53,21 @@ pub_follow_hold pub_follow_deletion_hold(const publications_book *book, const po
 
 pub_follow_hold pub_follow_change_hold(const publications_book *book, const posting_content_state *content,
                                        const publications_record *record) {
+    const bool is_typed = pub_follow_number_is_typed(book, record);
+    if (record->mode != EDITORIAL_MODE_API) return PUB_FOLLOW_HOLD_POSTED;
+    if (posting_content_by_hand(content, record->channel)) {
+        return is_typed ? PUB_FOLLOW_HOLD_TYPED : PUB_FOLLOW_HOLD_HAND;
+    }
     if (!sent_place_channel_can(content, record->channel, EDITORIAL_CHAN_CAN_EDIT)) return PUB_FOLLOW_HOLD_CHANNEL;
-    if (pub_follow_number_is_typed(book, record)) return PUB_FOLLOW_HOLD_TYPED;
+    if (is_typed) return PUB_FOLLOW_HOLD_TYPED;
     return sent_place_holds(&(sent_place_source){.content = content}, record) ? PUB_FOLLOW_HOLD_NONE : PUB_FOLLOW_HOLD_PLACE;
 }
 
-static bool may_be_online(const publications_record *record) {
-    return record->state == EDITORIAL_PUB_LIVE_STATE || record->state == EDITORIAL_PUB_IN_FLIGHT_STATE || publications_unclear(record);
-}
-
-bool pub_follow_newer_is_out(const pub_follow_state *state, const publications_book *book, const publications_record *old) {
-    uint32_t count = publications_count(book);
-    for (uint32_t index = 0; index < count; index++) {
-        const publications_record *record = publications_at(book, index);
-        if (record == NULL || record->due_utc == 0 || record->revision <= old->revision || record->channel != old->channel) continue;
-        if (!may_be_online(record) || memcmp(record->post_id, old->post_id, EDITORIAL_ID_BYTES) != 0) continue;
-        if (pub_follow_mark_for(state, record->pub_id, record->channel) == NULL) return true;
-    }
-    return false;
+pub_follow_hold pub_follow_send_hold(const publications_book *book, const posting_content_state *content, const publications_record *record) {
+    const core_str_t remote = publications_remote_id(book, record);
+    if (record->mode != EDITORIAL_MODE_API) return PUB_FOLLOW_HOLD_POSTED;
+    if (remote.ptr == NULL || remote.len == 0 || remote.len > EDITORIAL_PUB_FOLLOW_REMOTE_MAX) return PUB_FOLLOW_HOLD_CHANNEL;
+    return pub_follow_change_hold(book, content, record);
 }
 
 static bool is_told_as_changed(const pub_follow_action *action) {

@@ -1,0 +1,4 @@
+check	target	test	before	after
+tests-release	*	*	build ended with 0	build ended with 3
+tests-release	simple//lib/ds/due:due_at_test_results	due/night	pass	fail
+tests-release	simple//lib/ds/due:gone_test_results	*	built	did not build

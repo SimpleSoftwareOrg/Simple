@@ -26,13 +26,14 @@ enum {
     STEPS_DISK = 42,
     STEPS_FOLLOW_FIRST = 43,
     STEPS_FOLLOW_LAST = 44,
+    STEPS_GUARD = 45,
     STEPS_DISCARD_FIRST = 48,
     STEPS_DISCARD_LAST = 51
 };
 
-uint64_t steps_id(uint64_t run_id, uint8_t field);
-bool steps_is(uint64_t step, uint8_t first, uint8_t last);
-uint8_t steps_field(uint64_t step);
-uint64_t steps_run(uint64_t step);
+__attribute__((warn_unused_result)) uint64_t steps_id(uint64_t run_id, uint8_t field);
+__attribute__((warn_unused_result)) bool steps_is(uint64_t step, uint8_t first, uint8_t last);
+__attribute__((warn_unused_result)) uint8_t steps_field(uint64_t step);
+__attribute__((warn_unused_result)) uint64_t steps_run(uint64_t step);
 
 #endif

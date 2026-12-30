@@ -24,7 +24,7 @@ c_library(
     name = "kit",
     srcs = ["tests/kit.c"],
     headers = ["tests/kit.h"],
-    deps = [],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [":argnum"],
 )
 

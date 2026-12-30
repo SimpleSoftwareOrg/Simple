@@ -183,7 +183,7 @@ static void send_read(const run_output_stream *stream, const run_output_wanted *
     uint32_t skip = 0;
     plan(stream, event, &window);
     name_chunks(stream, locate(stream, window.first, &skip), &read);
-    (void)run_output_emit_read(out, &read);
+    run_output_emit_read(out, &read);
 }
 
 void run_output_on_wanted(const ev_view *view, const ev_head *head, const run_output_wanted *event, ev_out *out) {

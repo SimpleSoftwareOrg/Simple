@@ -28,14 +28,14 @@ enum { LABOURWATCH_RAISE_BYTES = 32, LABOURWATCH_REFUSAL_BYTES = 24 };
 _Static_assert(sizeof(notify_raise) == LABOURWATCH_RAISE_BYTES, "notify.raise is 32 bytes");
 _Static_assert(sizeof(staff_raise_refusal) == LABOURWATCH_REFUSAL_BYTES, "staff.raise_refused is 24 bytes");
 
-const labourwatch_raises *labourwatch_read_raises(const ev_view *view);
-const contracts_book *labourwatch_read_contracts(const ev_view *view);
-const shifts_roster *labourwatch_read_roster(const ev_view *view);
-const venue_calendar_calendar *labourwatch_read_calendar(const ev_view *view);
-const venue_money_money *labourwatch_read_money(const ev_view *view);
+__attribute__((warn_unused_result)) const labourwatch_raises *labourwatch_read_raises(const ev_view *view);
+__attribute__((warn_unused_result)) const contracts_book *labourwatch_read_contracts(const ev_view *view);
+__attribute__((warn_unused_result)) const shifts_roster *labourwatch_read_roster(const ev_view *view);
+__attribute__((warn_unused_result)) const venue_calendar_calendar *labourwatch_read_calendar(const ev_view *view);
+__attribute__((warn_unused_result)) const venue_money_money *labourwatch_read_money(const ev_view *view);
 
-unsigned char *labourwatch_emit_notify_raise(ev_out *out, const notify_raise *event, uint32_t tail_bytes);
-bool labourwatch_emit_raise_refused(ev_out *out, const staff_raise_refusal *event);
+__attribute__((warn_unused_result)) unsigned char *labourwatch_emit_notify_raise(ev_out *out, const notify_raise *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool labourwatch_emit_raise_refused(ev_out *out, const staff_raise_refusal *event);
 
 void labourwatch_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 void labourwatch_on_step_refused(const ev_view *view, const ev_head *head, const ev_step_refused *event, ev_out *out);

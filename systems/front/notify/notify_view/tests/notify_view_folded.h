@@ -23,11 +23,11 @@ typedef struct folded_done {
     const char *note;
 } folded_done;
 
-bool folded_open(void);
-bool folded_person(uint32_t number, const char *name);
-bool folded_opened(const folded_raise *raise);
-bool folded_closed(const folded_done *done);
-const alerts_list *folded_list(void);
-const front_people_people *folded_people(void);
+__attribute__((warn_unused_result)) bool folded_open(void);
+__attribute__((warn_unused_result)) bool folded_person(uint32_t number, const char *name);
+__attribute__((warn_unused_result)) bool folded_opened(const folded_raise *raise);
+__attribute__((warn_unused_result)) bool folded_closed(const folded_done *done);
+__attribute__((warn_unused_result)) const alerts_list *folded_list(void);
+__attribute__((warn_unused_result)) const front_people_people *folded_people(void);
 
 #endif

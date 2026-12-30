@@ -58,7 +58,7 @@ static void guestmon_take_move(guestmon *driver, const evhost_delivery *delivery
         guestmon_push_failed(driver, req.request_num, 0u, GUESTMON_FAIL_BAD_REQUEST);
         return;
     }
-    (void)core_buf_init(&out, driver->tx_buf, sizeof driver->tx_buf);
+    CORE_BUF_START(&out, driver->tx_buf);
     if (!guestmon_finish_encode(driver, qmp_cmd_abs_move(&out, guestmon_next_id(driver), req.pos_x, req.pos_y),
                                 req.request_num, &out))
         return;
@@ -78,7 +78,7 @@ static void guestmon_take_button(guestmon *driver, const evhost_delivery *delive
         guestmon_push_failed(driver, req.request_num, 0u, GUESTMON_FAIL_BAD_REQUEST);
         return;
     }
-    (void)core_buf_init(&out, driver->tx_buf, sizeof driver->tx_buf);
+    CORE_BUF_START(&out, driver->tx_buf);
     if (!guestmon_finish_encode(driver, qmp_cmd_button(&out, guestmon_next_id(driver), mapped, req.pressed != 0u),
                                 req.request_num, &out))
         return;
@@ -97,7 +97,7 @@ static void guestmon_take_key(guestmon *driver, const evhost_delivery *delivery)
         guestmon_push_failed(driver, req.request_num, 0u, GUESTMON_FAIL_BAD_REQUEST);
         return;
     }
-    (void)core_buf_init(&out, driver->tx_buf, sizeof driver->tx_buf);
+    CORE_BUF_START(&out, driver->tx_buf);
     if (!guestmon_finish_encode(driver, qmp_cmd_key(&out, guestmon_next_id(driver), core_str_from_cstr(qcode),
                                                     req.pressed != 0u), req.request_num, &out))
         return;
@@ -119,20 +119,32 @@ static void guestmon_take_shot(guestmon *driver, const evhost_delivery *delivery
         guestmon_push_failed(driver, req.request_num, 0u, GUESTMON_FAIL_BAD_REQUEST);
         return;
     }
-    (void)core_buf_init(&out, driver->tx_buf, sizeof driver->tx_buf);
+    CORE_BUF_START(&out, driver->tx_buf);
     qmp_codec_rc enc = qmp_cmd_screendump(&out, guestmon_next_id(driver), (core_str_t){full_path, path_len});
     if (guestmon_finish_encode(driver, enc, req.request_num, &out))
         guestmon_launch_flight(driver, GUESTMON_REQ_SHOT, req.request_num, core_buf_len(&out));
 }
 
-bool guestmon_take(void *self, const evhost_delivery *delivery) {
-    guestmon *driver = self;
-    const guestmon_kinds *kinds;
-    if (driver == NULL || !driver->ready || delivery == NULL)
-        return false;
-    kinds = &driver->config.kinds;
-    if (delivery->again || delivery->system != kinds->system)
-        return true;
+static void guestmon_take_release(guestmon *driver, const evhost_delivery *delivery) {
+    guestmon_release req;
+    uint64_t req_num = guestmon_peek_req_num(delivery);
+    if (!guestmon_admit_common(driver, req_num, delivery->payload != NULL && delivery->head.len == sizeof req))
+        return;
+    memcpy(&req, delivery->payload, sizeof req);
+    if (!guestmon_zero_bytes(req.reserved, sizeof req.reserved) || req.keep_space > GUESTMON_PRESSED_MAX) {
+        guestmon_push_failed(driver, req.request_num, 0u, GUESTMON_FAIL_BAD_REQUEST);
+        return;
+    }
+    size_t length = guestmon_release_begin(driver, req.keep_space != 0u);
+    if (length == 0u) {
+        guestmon_push_failed(driver, req.request_num, 0u, GUESTMON_FAIL_BAD_REQUEST);
+        return;
+    }
+    guestmon_launch_flight(driver, GUESTMON_REQ_RELEASE, req.request_num, length);
+}
+
+static void guestmon_take_kind(guestmon *driver, const evhost_delivery *delivery) {
+    const guestmon_kinds *kinds = &driver->config.kinds;
     if (delivery->head.kind == kinds->move_kind)
         guestmon_take_move(driver, delivery);
     else if (delivery->head.kind == kinds->button_kind)
@@ -141,5 +153,15 @@ bool guestmon_take(void *self, const evhost_delivery *delivery) {
         guestmon_take_key(driver, delivery);
     else if (delivery->head.kind == kinds->shot_kind)
         guestmon_take_shot(driver, delivery);
+    else if (delivery->head.kind == kinds->release_kind)
+        guestmon_take_release(driver, delivery);
+}
+
+bool guestmon_take(void *self, const evhost_delivery *delivery) {
+    guestmon *driver = self;
+    if (driver == NULL || !driver->ready || delivery == NULL)
+        return false;
+    if (!delivery->again && delivery->system == driver->config.kinds.system)
+        guestmon_take_kind(driver, delivery);
     return true;
 }

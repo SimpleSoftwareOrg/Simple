@@ -9,34 +9,52 @@ mkdir -p "$work/gate/tools" "$work/buck-out/v2/art/toolchains/made/__llvm__/tree
 cat > "$work/gate/tools/buck2" << 'STUB'
 #!/usr/bin/env bash
 if [ "$1" = build ]; then
-  runs="$(grep -o 'rigor.fuzz_runs=[0-9]*' <<< "$*" | cut -d= -f2)"
-  echo "$runs" > asked
-  for script in $(find . -name run.sh); do sed "s/ -runs=[0-9]* / -runs=$runs /; s/Done [0-9]* runs/Done $runs runs/" "$script" > script.new && cat script.new > "$script"; done
+  printf '%s\n' "$@" > built
+  grep -o 'rigor.fuzz_runs=[0-9]*' <<< "$*" | cut -d= -f2 > asked
+  grep -o 'rigor.fuzz_tier=[a-z]*' <<< "$*" > tier.build
   cat listing
+elif [ "$1" = uquery ]; then
+  grep -o 'rigor.fuzz_tier=[a-z]*' <<< "$*" > tier.uquery
+  runs="$(grep -o 'rigor.fuzz_runs=[0-9]*' <<< "$*" | cut -d= -f2)"
+  sed "s/RUNS/$runs/g" attributes
 fi
 STUB
 chmod 755 "$work/gate/tools/buck2"
-target_() { # target_ NAME VERDICT
+echo '{}' > "$work/attributes"
+target_() { # target_ NAME VERDICT [DONE]: a target of 20000 runs whose action left VERDICT after DONE runs
   mkdir -p "$work/$1"
   [ -z "$2" ] || echo "$2" > "$work/$1/verdict"
+  echo "{\"budget\":20000,\"corpus_files\":0,\"runs_done\":${3:-20000},\"tier_budget\":200000}" > "$work/$1/stats.json"
   echo "simple//made/up:$1 $work/$1/report.txt" >> "$work/listing"
 }
-seeded_() { # seeded_ NAME BAD: a passing target whose made up program fails with seed BAD only
+given_() { # given_ NAME: its attributes, with a file in the corpus and one that the corpus leaves out
+  printf '"simple//made/up:%s": {"corpus": ["simple//made/up/seeds/a word"], "runs": RUNS, "seconds": 600, "tier_runs": 200000, "unnamed_seeds": ["seeds/left out"]}\n' "$1" >> "$work/given"
+  { echo '{'; paste -sd, "$work/given"; echo '}'; } > "$work/attributes"
+}
+seeded_() { # seeded_ NAME BAD [DONE]: a passing target whose made up program fails with seed BAD only, and says that it did DONE runs
   target_ "$1" pass
+  given_ "$1"
   echo "quiet report of a pass" > "$work/$1/report.txt"
   cat > "$work/$1/run.sh" << 'SCRIPT'
-bin="$1"; report="$2"; crash="$3"; verdict="$4"; sym="$5"
+bin="$1"; report="$2"; crash="$3"; verdict="$4"; stats="$5"; replayed="$6"; sym="$7"; runs="$8"; tier="$9"; seconds="${10}"; unnamed="${11}"; shift 11
 [ -f "$sym" ] || exit 1
+: > "$replayed"
 rc=0
-"$bin" -seed=1 -runs=20000 > "$report" || rc=$?
+"$bin" -seed=1 -runs="$runs" > "$report" || rc=$?
 v="fail rc=$rc"
-if [ "$rc" -eq 0 ] && grep -q "^Done 20000 runs in " "$report"; then v=pass; else echo input > "$crash"; fi
+if [ "$rc" -eq 0 ]; then v=pass; else echo input > "$crash"; fi
+if grep -q '^nothing new$' "$report"; then v="fail rc=0"; fi
 echo "$v" > "$verdict"
-echo "fuzz: -seed=1 -runs=20000 verdict: $v" >> "$report"
+ran="$(sed -n 's/^Done \([0-9]*\) runs in .*/\1/p' "$report")"
+echo "{\"budget\":$runs,\"runs_done\":${ran:-0},\"tier_budget\":$tier}" > "$stats"
+{
+  echo "fuzz: -seed=1 -runs=$runs verdict: $v"
+  echo "guard $seconds s, corpus $# files: $1; left out: $(cat "$unnamed")"
+} >> "$report"
 SCRIPT
-  printf '#!/bin/sh\necho "program called with $*"\n[ "$1" != "-seed=%s" ] || exit 77\necho "Done ${2#-runs=} runs in 1 second(s)"\n' "$2" > "$work/$1/bin"
+  printf '#!/bin/sh\necho "program called with $*"\n[ "$1" != "-seed=%s" ] || exit 77\necho "Done %s runs in 1 second(s)"\n' "$2" "${3:-\${2#-runs=\}}" > "$work/$1/bin"
   chmod 755 "$work/$1/bin"
-  echo "simple//made/up:$1__bin $work/$1/bin" >> "$work/listing"
+  { echo "simple//made/up:$1__bin $work/$1/bin"; echo "simple//made/up:$1[script] $work/$1/run.sh"; } >> "$work/listing"
 }
 want_() { # want_ NAME PATTERN
   if grep -q -a -- "$2" "$work/log"; then echo "fuzz-test: $1: ok"; else echo "fuzz-test: $1: no line '$2'"; fail=1; fi
@@ -58,7 +76,7 @@ want_ "last line of a long report" '^  | made up last line$'
 want_ "control characters are removed" '^  | nul escape\[31m return bell end$'
 want_ "a workflow command is not at the start of a line" '^  | ::error::made up$'
 want_ "an old style workflow command is broken" '^  | ## \[error\]made up$'
-want_ "a missing report is named" '^fuzz: simple//made/up:missing: seed 1, load addresses [a-z]*: no verdict$'
+want_ "a missing report is named" '^fuzz: simple//made/up:missing: seed 1: no verdict$'
 want_ "a missing report is said" '^  no report'
 want_ "the command to reproduce" '^reproduce, .*FUZZ_RUNS=20000 \.github/ci/fuzz\.sh .* simple//made/up:broken=1$'
 for unwanted in 'made up frame 60$' 'quiet report' 'reproduce,.*made/up:good'; do
@@ -75,41 +93,91 @@ seeded_ none 9
 target_ old pass
 echo "quiet report of a pass" > "$work/old/report.txt"
 echo '"$bin" -other=1' > "$work/old/run.sh"
-echo "simple//made/up:old__bin $work/old/run.sh" >> "$work/listing"
+{ echo "simple//made/up:old__bin $work/old/run.sh"; echo "simple//made/up:old[script] $work/old/run.sh"; } >> "$work/listing"
+given_ old
 code=0
 run_() { (cd "$work" && FUZZ_RUNS=20000 "$here/fuzz.sh" "$@") > "$work/log" 2>&1; }
 run_ "$work/seeds" simple//made/up:good simple//made/up:three=1,2,3,4,5 simple//made/up:none=1,2,3,4,5 || code=$?
 [ "$code" = 1 ] || { echo "fuzz-test: a seed that fails gave exit $code, want 1"; fail=1; }
 [ "$(cat "$work/asked")" = 20000 ] || { echo "fuzz-test: seed 1 made $(cat "$work/asked") tries, want 20000"; fail=1; }
-want_ "every seed runs" '^fuzz: 3 targets, 11 runs, 11 verdicts, 1 failed (-runs=20000, load addresses '
-want_ "a run names target, seed and addresses" '^simple//made/up:none seed 5 addresses [a-z]*: pass$'
-want_ "a target without a list has seed 1" '^simple//made/up:good seed 1 addresses [a-z]*: pass$'
-want_ "the failed seed is named" '^fuzz: simple//made/up:three: seed 3, load addresses [a-z]*: fail rc=77$'
+for call in build uquery; do
+  [ "$(cat "$work/tier.$call")" = rigor.fuzz_tier=nightly ] || { echo "fuzz-test: the $call does not ask for the long time guard"; fail=1; }
+done
+want_ "every seed runs" '^fuzz: 3 targets, 11 runs, 11 verdicts, 1 failed (-runs=20000)$'
+want_ "a run names target and seed" '^simple//made/up:none seed 5: pass$'
+want_ "a target without a list has seed 1" '^simple//made/up:good seed 1: pass$'
+want_ "the failed seed is named" '^fuzz: simple//made/up:three: seed 3: fail rc=77$'
 want_ "the program got the seed" '^  | program called with -seed=3 -runs=20000$'
 want_ "the report names the seed" '^  | fuzz: -seed=3 -runs=20000 verdict: fail rc=77$'
+want_ "the script got the other arguments of the action" '^  | guard 600 s, corpus 1 files: made/up/seeds/a word; left out: seeds/left out$'
 want_ "the command names the seed" '^reproduce, .* simple//made/up:three=3$'
 [ -s "$work/seeds.d/simple__made_up_three-seed-3/crash" ] || { echo "fuzz-test: the input that seed 3 found was not kept"; fail=1; }
 [ "$(grep -c '^reproduce' "$work/log")" = 1 ] || { echo "fuzz-test: more than one failure was printed"; fail=1; }
 code=0
 run_ "$work/old" simple//made/up:old=1,2 || code=$?
 [ "$code" = 1 ] || { echo "fuzz-test: a script without its seed gave exit $code, want 1"; fail=1; }
-want_ "a script whose seed is not found is no pass" '^fuzz: simple//made/up:old: seed 2, load addresses [a-z]*: fail no script$'
+want_ "a script whose seed is not found is no pass" '^fuzz: simple//made/up:old: seed 2: fail no script$'
 code=0
 run_ "$work/night" simple//made/up:three=20261224 simple//made/up:none=20261224 || code=$?
 [ "$code" = 0 ] || { echo "fuzz-test: the night's seed gave exit $code, want 0"; fail=1; }
-want_ "the night's seed runs alone" '^fuzz: 2 targets, 2 runs, 2 verdicts, 0 failed (-runs=20000, '
+want_ "the night's seed runs alone" '^fuzz: 2 targets, 2 runs, 2 verdicts, 0 failed (-runs=20000)$'
 [ "$(cat "$work/asked")" = 1 ] || { echo "fuzz-test: without a seed 1 the action made $(cat "$work/asked") tries, want 1"; fail=1; }
 code=0
 run_ "$work/night" simple//made/up:three=3 || code=$?
 [ "$code" = 1 ] || { echo "fuzz-test: a night's seed that fails gave exit $code, want 1"; fail=1; }
 want_ "the night's run has all its tries" '^  | program called with -seed=3 -runs=20000$'
+target_ stopped pass 19999
+echo "quiet report of a pass" > "$work/stopped/report.txt"
+seeded_ early 9 19998
+code=0
+run_ "$work/short" simple//made/up:stopped simple//made/up:early=1,2 || code=$?
+[ "$code" = 1 ] || { echo "fuzz-test: runs that stopped short gave exit $code, want 1"; fail=1; }
+want_ "an action that stopped short of its runs is no pass" '^fuzz: simple//made/up:stopped: seed 1: fail short of its runs: 19999 of 20000$'
+want_ "a seed that stopped short of its runs is no pass" '^fuzz: simple//made/up:early: seed 2: fail short of its runs: 19998 of 20000$'
+rm "$work/stopped/stats.json"
+code=0
+run_ "$work/short" simple//made/up:stopped || code=$?
+[ "$code" = 1 ] || { echo "fuzz-test: a run without its count gave exit $code, want 1"; fail=1; }
 code=0
 FUZZ_NAMES_ONLY=1 run_ "$work/names" simple//made/up:three=3 simple//made/up:none=3 simple//made/up:old=3 || code=$?
 [ "$code" = 1 ] || { echo "fuzz-test: a red target gave exit $code with names only, want 1"; fail=1; }
 want_ "names only: a red target is named" '^fuzz: simple//made/up:three failed$'
 want_ "names only: a target without a script is named" '^fuzz: simple//made/up:old failed$'
 if grep -q 'program called\|^reproduce\|rc=\|seed 3\|up:none.*failed' "$work/log"; then echo "fuzz-test: names only printed more than names"; fail=1; fi
-for bad in =x =1,,2 = '=1;2'; do
+
+# Fewer tries (TARGET=SEEDS@TRIES): by the script, not by the action, whose seconds the table would learn; held to the number that was asked for.
+code=0
+run_ "$work/few" simple//made/up:good simple//made/up:none=1,2@4000 simple//made/up:three=1@4000 || code=$?
+[ "$code" = 0 ] || { echo "fuzz-test: fewer tries gave exit $code, want 0"; fail=1; }
+want_ "the log counts the programs by their tries" '^fuzz: tries: 1 targets with 20000, 2 targets with 4000; 0 of the runs made all tries'
+want_ "both seeds of a target with fewer tries run" '^fuzz: 3 targets, 4 runs, 4 verdicts, 0 failed (-runs=20000)$'
+[ "$(grep -x 'simple//made/up:[a-z]*' "$work/built")" = simple//made/up:good ] || { echo "fuzz-test: the action of a target with fewer tries ran"; fail=1; }
+[ "$(cat "$work/asked")" = 20000 ] || { echo "fuzz-test: beside a target with fewer tries the others made $(cat "$work/asked"), want 20000"; fail=1; }
+code=0
+run_ "$work/few" simple//made/up:three=1,3@4000 || code=$?
+[ "$code" = 1 ] || { echo "fuzz-test: a failure within fewer tries gave exit $code, want 1"; fail=1; }
+want_ "the program got the fewer tries" '^  | program called with -seed=3 -runs=4000$'
+want_ "the command names the fewer tries" '^reproduce, .* simple//made/up:three=3@4000$'
+seeded_ lazy 9 3999
+code=0
+run_ "$work/few" simple//made/up:lazy=1@4000 || code=$?
+[ "$code" = 1 ] || { echo "fuzz-test: 3999 of 4000 tries gave exit $code, want 1"; fail=1; }
+want_ "short of the fewer tries is no pass" '^fuzz: simple//made/up:lazy: seed 1: fail short of its runs: 3999 of 4000$'
+narrow_() { # narrow_ RUNS: a program that finds nothing new in fewer than RUNS tries
+  printf '#!/bin/sh\necho "Done ${2#-runs=} runs in 1 second(s)"\n[ "${2#-runs=}" -ge %s ] || echo "nothing new"\n' "$1" > "$work/narrow/bin"
+}
+seeded_ narrow 9
+narrow_ 5000
+code=0
+run_ "$work/few" simple//made/up:narrow=1@4000 simple//made/up:none=1@4000 || code=$?
+[ "$code" = 0 ] || { echo "fuzz-test: fewer tries that found nothing new gave exit $code, want 0"; fail=1; }
+want_ "the log counts the runs that made all tries after all" '^fuzz: tries: 2 targets with 4000; 1 of the runs made all tries'
+narrow_ 20001
+code=0
+run_ "$work/few" simple//made/up:narrow=1@4000 || code=$?
+[ "$code" = 1 ] || { echo "fuzz-test: a program that never finds anything new gave exit $code, want 1"; fail=1; }
+want_ "nothing new in all tries is no pass" '^fuzz: simple//made/up:narrow: seed 1: fail rc=0$'
+for bad in =x =1,,2 = '=1;2' =1@ =1@0 =1@x =1@20001 =1@4000@5000; do
   code=0
   run_ "$work/bad" "simple//made/up:good$bad" || code=$?
   [ "$code" = 2 ] || { echo "fuzz-test: seeds '$bad' gave exit $code, want 2"; fail=1; }
@@ -119,14 +187,20 @@ chmod 755 "$work/docker"
 (cd "$work" && PATH="$work:$PATH" RUNNER_TEMP="$work" BUCK2_BIN=/made/up SIMPLE_IMAGE=made-up FUZZ_NAMES_ONLY=1 FUZZ_RUNS=77 "$here/in-image.sh" true) > "$work/log" || fail=1
 want_ "names only reaches the container" ' -e FUZZ_NAMES_ONLY=1 '
 want_ "the number of runs reaches the container" ' -e FUZZ_RUNS=77 '
-if setarch -R true 2> /dev/null; then
-  (cd "$work" && FUZZ_RUNS=20000 setarch -R "$here/fuzz.sh" "$work/fixed" simple//made/up:good) > "$work/log" || fail=1
-  want_ "fixed addresses are named" 'load addresses fixed)$'
-  if [ "$(cat /proc/sys/kernel/randomize_va_space)" != 0 ]; then
-    run_ "$work/random" simple//made/up:good || fail=1
-    want_ "random addresses are named" 'load addresses random)$'
-  fi
-fi
+want_ "the fuzz step gets the profile of the repository" " --security-opt seccomp=$work/.github/ci/fuzz-seccomp.json "
+(cd "$work" && PATH="$work:$PATH" RUNNER_TEMP="$work" BUCK2_BIN=/made/up SIMPLE_IMAGE=made-up FUZZ_NAMES_ONLY= "$here/in-image.sh" true) > "$work/log" || fail=1
+want_ "a fuzz step that sets the variable to nothing gets it too" " --security-opt seccomp=$work/.github/ci/fuzz-seccomp.json "
+(cd "$work" && unset FUZZ_NAMES_ONLY && PATH="$work:$PATH" RUNNER_TEMP="$work" BUCK2_BIN=/made/up SIMPLE_IMAGE=made-up "$here/in-image.sh" true) > "$work/log" || fail=1
+if grep -q -e seccomp -e 'security-opt' "$work/log"; then echo "fuzz-test: a container outside the fuzz step does not have Docker's own profile"; fail=1; fi
+python3 -I - "$here/fuzz-seccomp.json" << 'PROFILE' || { echo "fuzz-test: fuzz-seccomp.json is not Docker's default profile with personality 0x40000 alone"; fail=1; }
+import hashlib, json, sys
+profile = json.load(open(sys.argv[1]))
+added = {"names": ["personality"], "action": "SCMP_ACT_ALLOW", "args": [{"index": 0, "value": 0x40000, "op": "SCMP_CMP_EQ"}]}
+rules = [{name: value for name, value in rule.items() if name != "comment"} for rule in profile["syscalls"]]
+if rules.count(added) != 1: sys.exit(1)
+profile["syscalls"] = [rule for rule in rules if rule != added]
+sys.exit(hashlib.sha256(json.dumps(profile, sort_keys=True).encode()).hexdigest() != "53f76c4d7eb7bf5478f53826b01d4a54889f6863d0a1cdb45b58b662b93acc49")
+PROFILE
 
 printf 'a\t10\nb\t20\nc\t130\nd\t400\n' > "$work/times"
 for name in a b c d e f g h i j k l m n o p q r s t; do echo "$name"; done > "$work/all"
@@ -153,6 +227,81 @@ printf 'a\t5\nb\t5\nc\t1\n' > "$work/five"
 one="$("$here/fuzz-cut.sh" "$work/all" "$work/one" 20 "$work/times" | cut -f1 | tail -n 1)"
 five="$("$here/fuzz-cut.sh" "$work/all" "$work/five" 20 "$work/times" | cut -f1 | tail -n 1)"
 [ "$five" -gt "$one" ] || { echo "fuzz-test: more seeds took $five jobs, one seed $one"; fail=1; }
+
+# Shared tries in a run of everything in the queue (fuzz-split.sh): no try is lost, a quick program keeps its one seed, a broken table drops nothing.
+printf 'a\t120\nb\t120.1\nc\t300\nd\t1069\ne\tmany\ngone\t900\n' > "$work/split.times"
+printf 'a\nb\nc\nd\ne\nf\n' > "$work/split.all"
+have="$("$here/fuzz-split.sh" "$work/split.all" "$work/split.times" 20000 "$work/split.table" "$work/split.seeds" 2> "$work/log" | xargs)"
+[ "$have" = "b 10000 c 6667 d 5000" ] || { echo "fuzz-test: shared tries: '$have'"; fail=1; }
+[ "$(xargs < "$work/split.seeds")" = "a 1 b 2 c 3 d 4 e 1 f 1" ] || { echo "fuzz-test: shared tries: seeds $(xargs < "$work/split.seeds")"; fail=1; }
+[ "$(sort "$work/split.table" | xargs)" = "a 120 b 60.0 c 100.0 d 267.2 gone 900" ] || { echo "fuzz-test: shared tries: seconds $(sort "$work/split.table" | xargs)"; fail=1; }
+want_ "the log says how many share" '^fuzz-split: 3 of 6 smokes share their 20000 tries among 2 to 4 seeds$'
+have="$("$here/fuzz-split.sh" "$work/split.all" /dev/null 20000 "$work/split.table" "$work/split.seeds" 2> /dev/null)"
+[ -z "$have" ] && [ "$(cut -f1 "$work/split.seeds")" = "$(cat "$work/split.all")" ] || { echo "fuzz-test: shared tries: without a table '$have'"; fail=1; }
+
+# Fewer tries for what is far from the change (fuzz-tries.sh), with its numbers: no program under 8 seconds, none under 4000 of 20000 tries.
+awk 'BEGIN { for (i = 1; i <= 200; i++) { printf "quick%03d\t2\n", i; printf "mid%03d\t40\n", i }; print "giant\t300"; print "near\t60" }' | sort > "$work/heavy"
+cut -f1 "$work/heavy" > "$work/heavy.all"
+echo near > "$work/heavy.near"
+tries_() { # tries_ SELECTED NEAR [TABLE]: the programs with fewer tries, and the table and the word they leave
+  "$here/fuzz-tries.sh" "$work/heavy.all" "$1" "$2" 240/7 "${3:-$work/heavy}" 20000 "$work/tries.table" 2> "$work/log"
+}
+is_() { if [ "$2" = "$3" ]; then echo "fuzz-test: $1: ok"; else echo "fuzz-test: $1: '$3', want '$2'"; fail=1; fi; }
+grep '^mid0[0-2]\|^near\|^quick' "$work/heavy.all" > "$work/light"
+is_ "a selection that ends in time makes all its tries" "" "$(tries_ "$work/light" "$work/heavy.near")"
+is_ "and has the seconds as they were" "$(cut -f1 "$work/heavy")" "$(cut -f1 "$work/tries.table")"
+want_ "the log says that nothing changed" '^fuzz-tries: 1 of 230 programs near the change; none makes fewer tries, all others 20000; the jobs would take up to 240 s and now take up to 240 s (calculated)$'
+grep '^mid0\|^near\|^quick' "$work/heavy.all" > "$work/medium"
+tries_ "$work/medium" "$work/heavy.near" > "$work/few"
+is_ "a heavy selection: every far program above the limit, and no other" "$(grep '^mid0' "$work/heavy.all")" "$(cut -f1 "$work/few")"
+is_ "with the most tries that end in time" 8000 "$(cut -f2 "$work/few" | sort -u)"
+is_ "the table has the seconds of the fewer tries" "mid001	16.0" "$(grep '^mid001' "$work/tries.table")"
+is_ "and all of the near program" "near	60.0" "$(grep '^near' "$work/tries.table")"
+want_ "the log says how long the jobs now take" 'near the change; 99 make 8000 to 8000 tries, all others 20000; the jobs would take up to [3-9][0-9][0-9] s and now take up to 240 s (calculated)$'
+tries_ "$work/heavy.all" "$work/heavy.near" > "$work/few"
+is_ "a selection too heavy for any limit: no program under 4000 tries" 4000 "$(cut -f2 "$work/few" | sort -un | head -n 1)"
+is_ "nor a quick one shortened" "" "$(grep quick "$work/few" || true)"
+is_ "the slowest program, far from the change, is shortened" "giant	4000" "$(grep giant "$work/few")"
+printf 'giant\nnear\n' > "$work/two.near"
+tries_ "$work/heavy.all" "$work/two.near" > "$work/few"
+is_ "near the change it makes the tries of 140 seconds" "giant	10000" "$(grep 'giant\|near' "$work/few")"
+{ echo giant; grep '^mid00[1-9]\|^quick' "$work/heavy.all"; } | sort > "$work/slow"
+is_ "a slow near program alone is what makes a selection heavy" "giant	10000" "$(tries_ "$work/slow" "$work/two.near")"
+want_ "and its job then ends in time" '1 make 10000 to 10000 tries, all others 20000; the jobs would take up to 40[0-9] s and now take up to 25[0-9] s (calculated)$'
+is_ "with all of them near only the slow one is shortened" "giant	10000" "$(tries_ "$work/heavy.all" "$work/heavy.all")"
+sed 's/^giant.*/giant	900/' "$work/heavy" > "$work/slower"
+is_ "a near program makes 4000 tries, however slow" "giant	4000" "$(tries_ "$work/slow" "$work/two.near" "$work/slower")"
+printf 'mid001\tmany\nmid002\t-1\n\n\t\n' > "$work/torn"
+is_ "without measured seconds nothing is shortened" "" "$(tries_ "$work/heavy.all" "$work/heavy.near" "$work/torn")"
+
+# The table of seconds divides the work and decides nothing else: whatever stands in it, each target is in one job, with 1 to 5 seeds.
+planned_() { # planned_ NAME TABLE ALL SELECTED: the plan of fuzz-plan's two scripts holds SELECTED once, in the jobs 1 to at most 8
+  local have=wrong
+  if [ -s "$4" ] && "$here/fuzz-seeds.sh" "$3" "$4" 8 "$2" > "$work/plan.seeds" 2> /dev/null && "$here/fuzz-cut.sh" "$3" "$work/plan.seeds" 8 "$2" > "$work/plan.cut" 2> /dev/null &&
+    [ "$(cut -f2 "$work/plan.cut" | sort)" = "$(sort "$4")" ] && [ "$(cut -f1 "$work/plan.seeds")" = "$(cat "$4")" ] &&
+    awk -F'\t' '$2 !~ /^[1-5]$/ { exit 1 }' "$work/plan.seeds"; then
+    have="$(cut -f1 "$work/plan.cut" | uniq | awk '$1 != NR || NR > 8 { print "wrong"; exit }')"
+  fi
+  if [ -z "$have" ]; then echo "fuzz-test: planned with $1: ok"; else echo "fuzz-test: planned with $1: not every target in one job, or a wrong number of jobs or seeds"; fail=1; fi
+}
+head -n 3 "$work/all" > "$work/some"
+printf 'a\t-500\nb\t-1\nc\t-70\nd\t9\n' > "$work/table.negative"
+printf 'a\tmany\nb\nc\t\n\td\n\n\t\n' > "$work/table.torn"
+printf 'a\tnan\nb\tinf\nc\t-inf\nd\t+nan\ne\t1e999\nf\t9%0400d\n' 0 > "$work/table.huge"
+printf 'a\t5\r\nb\t6\r\na\t70\na\t800\n' > "$work/table.twice"
+printf 'gone\t10\nalso gone\t3000\n' > "$work/table.others"
+printf 'a\t0\nb\t0\n' > "$work/table.zeros"
+: > "$work/table.empty"
+for table in "$work"/table.*; do
+  planned_ "a table of ${table##*.}, all targets" "$table" "$work/all" "$work/all"
+  planned_ "a table of ${table##*.}, three targets" "$table" "$work/all" "$work/some"
+done
+seconds="$here/fuzz-seconds.tsv"
+if [ ! -s "$seconds" ] || ! awk -F'\t' '!(NF == 2 && $1 ~ /^simple\/\/[^ :]+:[^ :]+$/ && $2 ~ /^[0-9]+(\.[0-9]+)?$/ && $2 < 100000 && !seen[$1]++) { print "fuzz-test: fuzz-seconds.tsv, line " NR ": " $0; bad = 1 } END { exit bad }' "$seconds"; then
+  echo "fuzz-test: fuzz-seconds.tsv must have lines \"TARGET<TAB>SECONDS\", each target once"; fail=1
+fi
+{ cut -f1 "$seconds"; echo simple//made/up:new_fuzz; } | sort > "$work/real"
+planned_ "fuzz-seconds.tsv, its targets and a new one" "$seconds" "$work/real" "$work/real"
 
 if RUNNER_ENVIRONMENT=self-hosted "$here/addresses.sh" > "$work/log" 2>&1; then echo "fuzz-test: addresses.sh ran on a self-hosted runner"; fail=1; fi
 want_ "addresses.sh refuses a machine that is not thrown away" 'guard: not a standard free hosted runner'

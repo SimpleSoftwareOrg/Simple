@@ -1,0 +1,14 @@
+fail rc=1
+fuzz: -seed=1 -runs=20000 verdict: fail rc=1
+reproducer: crash-0123456789abcdef0123456789abcdef01234567 (the crash output; feed it to the fuzz binary to replay)
+==PID==ERROR: AddressSanitizer: ABRT on unknown address 0xADDR (pc 0xADDR bp 0xADDR sp 0xADDR T0)
+    runtime 0: pthread_kill
+    runtime 1: raise
+    runtime 2: abort
+    #3 0xADDR in pour lib/ds/kettle/tests/kettle_fuzz.c
+    #4 0xADDR in LLVMFuzzerTestOneInput lib/ds/kettle/tests/kettle_fuzz.c:95:9
+    runtime 5: fuzzer::Fuzzer::ExecuteCallback(unsigned char const*, unsigned long)
+    runtime 6: main
+SUMMARY: AddressSanitizer: ABRT (/lib/x86_64-linux-gnu/libc.so.6+0x1234) in pthread_kill
+0x81,0x3f,
+Base64: gT8=

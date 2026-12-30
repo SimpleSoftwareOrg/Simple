@@ -77,7 +77,7 @@ static void emit_change(const changes_reply *reply, const changes_category_edit 
     pos_category_change_set set = {.change = open ? entry->change : changes_first_category_change(reply->menu),
                                    .rev = open ? entry->rev + 1u : 1u, .group = reply->menu->groups[edit->slot].group,
                                    .order = open ? entry->want_order : 0,
-                                   .kind = open ? entry->kind : (uint8_t)POS_CHANGE_UPDATE, .mask = (uint8_t)merged_mask(edit)};
+                                   .kind = open ? entry->kind : POS_CHANGE_UPDATE, .mask = (uint8_t)merged_mask(edit)};
     if (open) memcpy(set.name, entry->want_name, sizeof set.name);
     if ((request->mask & POS_CATEGORY_FIELD_NAME) != 0) memcpy(set.name, request->name, sizeof set.name);
     if ((request->mask & POS_CATEGORY_FIELD_ORDER) != 0) set.order = request->order;

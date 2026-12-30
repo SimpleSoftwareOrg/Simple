@@ -1,0 +1,57 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "week_text",
+    srcs = [
+        "src/week_text_check.c",
+        "src/week_text_render.c",
+        "src/week_text_words.c",
+    ],
+    headers = [
+        "src/week_text_internal.h",
+        "week_text.h",
+    ],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jutf8:jutf8",
+        "//systems/posting/editorial/posting_length:posting_length",
+        "//systems/posting/editorial/text_signs:text_signs",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/post:post",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/posting_lines:posting_lines",
+        "//systems/posting/shared/posting_event_times:posting_event_times",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "week_text_test",
+    srcs = ["tests/week_text_test.c"],
+    deps = [
+        ":week_text",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/posting_length:posting_length",
+    ],
+)
+
+c_test(
+    name = "week_text_limits_test",
+    srcs = ["tests/week_text_limits_test.c"],
+    deps = [
+        ":week_text",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/posting_length:posting_length",
+    ],
+)
+
+c_fuzz(
+    name = "week_text_fuzz",
+    srcs = ["tests/week_text_fuzz.c"],
+    deps = [
+        ":week_text",
+        "//systems/posting/editorial/posting_length:posting_length",
+    ],
+)

@@ -78,7 +78,7 @@ typedef struct designfit_changes {
     uint32_t names[2 * DESIGNFIT_PARTS];
 } designfit_changes;
 
-bool designfit_check(const designfit_tree *tree, designfit_room *room, designfit_report *report);
-bool designfit_changed(const designfit_tree *old, const designfit_tree *new, designfit_changes *changes);
+__attribute__((warn_unused_result)) bool designfit_check(const designfit_tree *tree, designfit_room *room, designfit_report *report);
+__attribute__((warn_unused_result)) bool designfit_changed(const designfit_tree *old, const designfit_tree *new, designfit_changes *changes);
 
 #endif

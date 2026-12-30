@@ -43,19 +43,19 @@ typedef struct cred_run {
     uint64_t hexes;
 } cred_run;
 
-cred_rc cred_rules_read(core_str_t rules, cred_ruleset *set);
-cred_key_match cred_key_compare(core_str_t body, uint64_t offset, core_str_t name);
-core_str_t cred_sight_text(core_str_t body, const cred_sighting *sighting, uint8_t which);
+__attribute__((warn_unused_result)) cred_rc cred_rules_read(core_str_t rules, cred_ruleset *set);
+__attribute__((warn_unused_result)) cred_key_match cred_key_compare(core_str_t body, uint64_t offset, core_str_t name);
+__attribute__((warn_unused_result)) core_str_t cred_sight_text(core_str_t body, const cred_sighting *sighting, uint8_t which);
 
-cred_rc cred_scan_body(core_str_t body, cred_ruleset *set);
+__attribute__((warn_unused_result)) cred_rc cred_scan_body(core_str_t body, cred_ruleset *set);
 
-cred_rc cred_judge_secrets(core_str_t body, const cred_ruleset *set, cred_captured *captured);
+__attribute__((warn_unused_result)) cred_rc cred_judge_secrets(core_str_t body, const cred_ruleset *set, cred_captured *captured);
 void cred_judge_plains(core_str_t body, const cred_ruleset *set, cred_captured *captured);
-unsigned char cred_decoded_symbol(core_str_t text, uint64_t offset, uint64_t *used);
-uint64_t cred_echo_minimum(core_str_t secret);
-bool cred_piece_read(cred_piece *piece, core_str_t returned);
-bool cred_piece_shares(const cred_piece *piece, core_str_t secret);
-bool cred_piece_holds(const cred_piece *piece, core_str_t full, core_str_t secret);
-bool cred_holds_secret(core_str_t body, const cred_ruleset *set, core_str_t full, core_str_t returned);
+__attribute__((warn_unused_result)) unsigned char cred_decoded_symbol(core_str_t text, uint64_t offset, uint64_t *used);
+__attribute__((warn_unused_result)) uint64_t cred_echo_minimum(core_str_t secret);
+__attribute__((warn_unused_result)) bool cred_piece_read(cred_piece *piece, core_str_t returned);
+__attribute__((warn_unused_result)) bool cred_piece_shares(const cred_piece *piece, core_str_t secret);
+__attribute__((warn_unused_result)) bool cred_piece_holds(const cred_piece *piece, core_str_t full, core_str_t secret);
+__attribute__((warn_unused_result)) bool cred_holds_secret(core_str_t body, const cred_ruleset *set, core_str_t full, core_str_t returned);
 
 #endif

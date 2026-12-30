@@ -204,6 +204,17 @@ static void t_the_four_texts_together_are_at_most_sixty_thousand_bytes(ctest_t *
     CHECK_EQ_U64(test, bench_outputs(), 4);
 }
 
+static void t_a_worker_is_refused(ctest_t *test) {
+    call_request call = {.ticket = {.conn = BENCH_CONN, .person = BENCH_OWNER, .tool = KNOWHOW_TOOL_CREATE},
+                         .starts = BENCH_STARTS, .address = {.system = BENCH_SYSTEM, .slot = BENCH_SLOT}, .args_bytes = 2};
+    CHECK(test, bench_reset());
+    for (uint8_t caller = 4; caller <= 5; caller++) {
+        call.ticket.caller = caller;
+        CHECK_EQ_I64(test, bench_send(&call, "{}", 2), EVTEST_OK);
+        CHECK_EQ_U64(test, bench_outputs(), 0);
+    }
+}
+
 CTEST_SUITE("knowhow_ask_write",
             {"an_owner_creates_an_article_with_its_text_and_blob", t_an_owner_creates_an_article_with_its_text_and_blob},
             {"the_stored_answer_folds_the_hash_once", t_the_stored_answer_folds_the_hash_once},
@@ -212,4 +223,5 @@ CTEST_SUITE("knowhow_ask_write",
             {"staff_may_choose_staff_access_but_not_owners_only", t_staff_may_choose_staff_access_but_not_owners_only},
             {"strangers_and_readers_cannot_create", t_strangers_and_readers_cannot_create},
             {"titles_are_one_to_160_bytes_without_control_characters", t_titles_are_one_to_160_bytes_without_control_characters},
-            {"the_four_texts_together_are_at_most_sixty_thousand_bytes", t_the_four_texts_together_are_at_most_sixty_thousand_bytes})
+            {"the_four_texts_together_are_at_most_sixty_thousand_bytes", t_the_four_texts_together_are_at_most_sixty_thousand_bytes},
+            {"a_worker_is_refused", t_a_worker_is_refused})

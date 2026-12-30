@@ -84,6 +84,7 @@ const char *again_files_settings(const char *credentials, uint8_t engine) {
         setting(&text, "FACTORY_AGY_LOGIN_DIR", folder);
     } else {
         setting(&text, "FACTORY_MODEL_KEY_FILE", key_file);
+        setting(&text, "FACTORY_OPENCODE_OUT_DIR", "/srv/factory/out");
         setting(&text, "FACTORY_RUNS_AT_ONCE", "2");
     }
     return core_buf_overflow(&text) ? NULL : core_buf_cstr(&text);

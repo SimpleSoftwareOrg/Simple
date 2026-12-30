@@ -108,7 +108,7 @@ static void t_notices_wake_for_every_event_that_raises(ctest_t *test) {
         for (uint16_t index = 0; index < notices_module.handler_count; index++) {
             const ev_handler *handler = &notices_module.handlers[index];
             uint16_t kind = handler->kind;
-            if (kind == EDITORIAL_CLOCK_TICK || kind == EDITORIAL_NOTICES_SET) continue;
+            if (kind == EDITORIAL_CLOCK_TICK || kind == EDITORIAL_NOTICES_SET || handler->entry == &channels_store_seen_entry) continue;
             if (kind / EV_SCOPE_KINDS == EV_SCOPE_SLOT) kind = (uint16_t)(NOTICES_BENCH_FOREIGN + kind % EV_SCOPE_KINDS);
             send_open(0u, POSTING_ALERT_POST_FAILED);
             notices_bench_edit()->settings.enabled = enabled;

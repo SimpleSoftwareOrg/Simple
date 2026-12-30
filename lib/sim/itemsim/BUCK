@@ -1,0 +1,56 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "itemsim",
+    srcs = [
+        "src/itemsim_cases_a.c",
+        "src/itemsim_cases_b.c",
+        "src/itemsim_check.c",
+        "src/itemsim_facts.c",
+        "src/itemsim_fold.c",
+        "src/itemsim_fold_ask.c",
+        "src/itemsim_fold_release.c",
+        "src/itemsim_fold_step.c",
+        "src/itemsim_run.c",
+    ],
+    headers = [
+        "itemsim.h",
+        "src/itemsim_internal.h",
+        "src/itemsim_script.h",
+    ],
+    exported_deps = [
+        "//lib/ds/askbook:askbook",
+        "//lib/ds/folderhold:folderhold",
+        "//lib/ds/itembook:itembook",
+        "//lib/ds/itemorder:itemorder",
+        "//lib/ds/itemup:itemup",
+        "//lib/ds/readers:readers",
+        "//lib/ds/stagetable:stagetable",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "itemsim_kit",
+    srcs = ["tests/itemsim_kit.c"],
+    headers = ["tests/itemsim_kit.h"],
+    exported_deps = [":itemsim"],
+)
+
+c_test(name = "itemsim_facts_test", srcs = ["tests/itemsim_facts_test.c"], deps = [":itemsim_kit"])
+
+c_test(name = "itemsim_checks_test", srcs = ["tests/itemsim_checks_test.c"], deps = [":itemsim_kit"])
+
+c_test(name = "itemsim_rules_test", srcs = ["tests/itemsim_rules_test.c"], deps = [":itemsim_kit"])
+
+c_test(name = "itemsim_last_test", srcs = ["tests/itemsim_last_test.c"], deps = [":itemsim_kit"])
+
+c_test(name = "itemsim_release_test", srcs = ["tests/itemsim_release_test.c"], deps = [":itemsim_kit"])
+
+c_test(name = "itemsim_run_test", srcs = ["tests/itemsim_run_test.c"], deps = [":itemsim_kit"])
+
+c_test(name = "itemsim_start_test", srcs = ["tests/itemsim_start_test.c"], deps = [":itemsim_kit"])
+
+c_test(name = "itemsim_cases_test", srcs = ["tests/itemsim_cases_test.c"], deps = [":itemsim_kit"])
+
+c_fuzz(name = "itemsim_fuzz", srcs = ["tests/itemsim_fuzz.c"], deps = [":itemsim"])

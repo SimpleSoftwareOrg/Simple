@@ -15,8 +15,8 @@ static bool unchanged(void) {
 }
 
 static void start_with_one_night(void) {
-    venue_money_bench_open();
-    venue_money_bench_night(NIGHT, 1, 10);
+    (void)venue_money_bench_open();
+    (void)venue_money_bench_night(NIGHT, 1, 10);
     before = *venue_money_bench_money();
 }
 

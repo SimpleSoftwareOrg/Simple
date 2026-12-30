@@ -1,0 +1,30 @@
+# written from its README; module of pull request 1844
+commit dd20689afd74ad6dacd09b9e839effe520e8a96e
+take lib/ds/noticeladder/src
+hidden lib/ds/noticeladder/tests
+may lib/ds/noticeladder/src
+run bash -c 'clang -std=c17 -w -D_POSIX_C_SOURCE=200809L -I. -Igate -fsanitize=address,undefined -fno-sanitize-recover=undefined lib/ds/noticeladder/tests/noticeladder_test.c lib/ds/noticeladder/src/*.c gate/ctest/{ctest,sanlog}.c -lm -o t.out && ./t.out'
+pass nobody_solved_it_so_the_owner_hears_it_after_forty_minutes
+pass an_ended_run_is_passed_over
+pass a_change_does_not_start_the_ladder_again
+pass nobody_is_told_again_at_the_last_step
+pass users_hurt_reaches_all_steps_at_once
+pass a_held_kind_ends_at_the_lead
+pass a_held_kind_without_a_lead_goes_on
+pass a_kind_no_longer_held_goes_on
+pass a_named_person_can_come_first
+pass a_step_that_is_not_in_the_row_begins_at_the_first
+pass a_row_without_a_person_at_the_end_is_refused
+pass a_row_may_be_short_and_in_any_order
+pass a_clock_that_goes_back_changes_nothing
+pass the_largest_times_do_not_overflow
+pass the_numbers_never_change
+minutes 30
+level hard
+why five rules overlap: passed over, held, users hurt, a taken step stays, a clock that goes back
+words
+`lib/ds/noticeladder/src` is gone. Write `lib/ds/noticeladder/src/noticeladder.c` as `lib/ds/noticeladder/README.md` and the header say.
+
+Mind where two rules meet: held wins over users hurt, the last step is never passed over, and a step that was taken is not taken again when the entry changes. Times can be as large as their type.
+
+It is C17. AGENTS.md has the rules of the house. The headers and the BUCK files stay as they are. `gate/ctest` has the small test frame, if you want to write a test of your own; it is not handed in.

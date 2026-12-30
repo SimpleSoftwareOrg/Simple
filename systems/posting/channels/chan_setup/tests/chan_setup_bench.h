@@ -19,7 +19,7 @@ enum {
     CHAN_SETUP_BENCH_AREA = 524288,
     CHAN_SETUP_BENCH_JOURNAL = 262144,
     CHAN_SETUP_BENCH_STEP = 65536,
-    CHAN_SETUP_BENCH_TEXT_CAP = 8192,
+    CHAN_SETUP_BENCH_TEXT_CAP = 16384,
     CHAN_SETUP_BENCH_START_UTC = 1800000000
 };
 
@@ -38,16 +38,17 @@ typedef struct chan_setup_bench {
     uint32_t reply_len;
     uint8_t reply_error;
     uint8_t has_reply;
-    uint8_t reserved[2];
+    uint8_t nobody_agrees;
+    uint8_t reserved[1];
 } chan_setup_bench;
 
-bool chan_setup_bench_open(chan_setup_bench *bench);
+__attribute__((warn_unused_result)) bool chan_setup_bench_open(chan_setup_bench *bench);
 void chan_setup_bench_reset(chan_setup_bench *bench);
-chan_setup_state *chan_setup_bench_owners(void);
-chan_sync_book *chan_setup_bench_sync(void);
-chan_watch_book *chan_setup_bench_watch(void);
-posting_content_state *chan_setup_bench_content(void);
-posting_content_route_ids chan_setup_bench_place(uint8_t channel);
+__attribute__((warn_unused_result)) chan_setup_state *chan_setup_bench_owners(void);
+__attribute__((warn_unused_result)) chan_sync_book *chan_setup_bench_sync(void);
+__attribute__((warn_unused_result)) chan_watch_book *chan_setup_bench_watch(void);
+__attribute__((warn_unused_result)) posting_content_state *chan_setup_bench_content(void);
+__attribute__((warn_unused_result)) posting_content_route_ids chan_setup_bench_place(uint8_t channel);
 
 typedef struct chan_setup_bench_ev {
     uint16_t kind;
@@ -57,22 +58,23 @@ typedef struct chan_setup_bench_ev {
     int64_t time_us;
 } chan_setup_bench_ev;
 
-evtest_rc chan_setup_bench_step(chan_setup_bench *bench, const chan_setup_bench_ev *spec);
-evtest_rc chan_setup_bench_add_person(chan_setup_bench *bench, uint32_t person, const char *name,
-                                      const char *email);
-evtest_rc chan_setup_bench_remove_person(chan_setup_bench *bench, uint32_t person, int64_t time_us);
-evtest_rc chan_setup_bench_seed_owners(chan_setup_bench *bench, const char *const *emails, uint8_t count,
-                                       int64_t time_us);
+__attribute__((warn_unused_result)) evtest_rc chan_setup_bench_step(chan_setup_bench *bench, const chan_setup_bench_ev *spec);
+__attribute__((warn_unused_result)) evtest_rc chan_setup_bench_add_person(chan_setup_bench *bench, uint32_t person, const char *name,
+                                                                          const char *email);
+__attribute__((warn_unused_result)) evtest_rc chan_setup_bench_remove_person(chan_setup_bench *bench, uint32_t person, int64_t time_us);
+__attribute__((warn_unused_result)) evtest_rc chan_setup_bench_seed_owners(chan_setup_bench *bench, const char *const *emails, uint8_t count,
+                                                                           int64_t time_us);
 void chan_setup_bench_seed_ready_channel(uint8_t channel, uint8_t service, bool with_route, bool with_ids);
 
-evtest_rc chan_setup_bench_ask(chan_setup_bench *bench, const chan_setup_bench_call *call);
-evtest_rc chan_setup_bench_ask_raw(chan_setup_bench *bench, const call_request *req,
-                                   const unsigned char *tail, uint32_t tail_len);
+__attribute__((warn_unused_result)) evtest_rc chan_setup_bench_ask(chan_setup_bench *bench, const chan_setup_bench_call *call);
+__attribute__((warn_unused_result)) evtest_rc chan_setup_bench_agree(chan_setup_bench *bench, const channels_switch_asked *asked);
+__attribute__((warn_unused_result)) evtest_rc chan_setup_bench_ask_raw(chan_setup_bench *bench, const call_request *req,
+                                                                       const unsigned char *tail, uint32_t tail_len);
 
-uint32_t chan_setup_bench_count(const chan_setup_bench *bench, uint16_t kind);
-bool chan_setup_bench_first(const chan_setup_bench *bench, uint16_t kind, ev_head *head_out,
-                            const unsigned char **payload_out);
-bool chan_setup_bench_audit(const chan_setup_bench *bench, channels_setup_audited *out);
-bool chan_setup_bench_records_valid(const chan_setup_bench *bench);
+__attribute__((warn_unused_result)) uint32_t chan_setup_bench_count(const chan_setup_bench *bench, uint16_t kind);
+__attribute__((warn_unused_result)) bool chan_setup_bench_first(const chan_setup_bench *bench, uint16_t kind, ev_head *head_out,
+                                                                const unsigned char **payload_out);
+__attribute__((warn_unused_result)) bool chan_setup_bench_audit(const chan_setup_bench *bench, channels_setup_audited *out);
+__attribute__((warn_unused_result)) bool chan_setup_bench_records_valid(const chan_setup_bench *bench);
 
 #endif

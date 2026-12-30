@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ctest/ctest.h"
 #include "systems/posting/system/tests/posting_approval_kit.h"
 
 enum { PROMISE_SERVICES = 3, PROMISE_ROUNDS = 5, PROMISE_MORE = 96, PROMISE_HASH_LABEL = 14,

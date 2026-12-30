@@ -6,13 +6,14 @@ c_library(
         "src/pageserve_answer.c",
         "src/pageserve_files.c",
         "src/pageserve_port.c",
+        "src/pageserve_press.c",
         "src/pageserve_queue.c",
         "src/pageserve_rate.c",
         "src/pageserve_request.c",
         "src/pageserve_route.c",
         "src/pageserve_slots.c",
         "src/pageserve_tally.c",
-        "src/pageserve_target.c",
+        "src/pageserve_viewer.c",
     ],
     headers = [
         "pageserve.h",
@@ -26,9 +27,11 @@ c_library(
         "//lib/base/core:core",
         "//lib/base/ports:ports",
         "//lib/drv/loop:loop",
+        "//lib/drv/pageserve/target:target",
         "//lib/drv/webhead:webhead",
         "//lib/io/posix_listen:posix_listen",
         "//lib/mod/signin/catalog:catalog",
+        "//lib/fmt/pressbody:pressbody",
     ],
     visibility = ["PUBLIC"],
 )
@@ -70,9 +73,25 @@ c_test(name = "pageserve_header_test", srcs = ["tests/pageserve_header_test.c"],
 
 c_test(name = "pageserve_init_test", srcs = ["tests/pageserve_init_test.c"], deps = _DEPS)
 
+c_test(
+    name = "pageserve_press_test",
+    srcs = ["tests/pageserve_press_test.c"],
+    deps = _DEPS + ["//lib/sim/hostsim:hostsim"],
+)
+
+c_test(
+    name = "pageserve_press_edge_test",
+    srcs = ["tests/pageserve_press_edge_test.c"],
+    deps = _DEPS + ["//lib/sim/hostsim:hostsim"],
+)
+
+c_test(name = "pageserve_press_own_test", srcs = ["tests/pageserve_press_own_test.c"], deps = _DEPS)
+
 c_test(name = "pageserve_queue_test", srcs = ["tests/pageserve_queue_test.c"], deps = _DEPS)
 
 c_test(name = "pageserve_rate_test", srcs = ["tests/pageserve_rate_test.c"], deps = _DEPS)
+
+c_test(name = "pageserve_mark_test", srcs = ["tests/pageserve_mark_test.c"], deps = _DEPS)
 
 c_test(name = "pageserve_refusal_test", srcs = ["tests/pageserve_refusal_test.c"], deps = _DEPS)
 
@@ -89,6 +108,14 @@ c_test(name = "pageserve_target_test", srcs = ["tests/pageserve_target_test.c"],
 c_test(name = "pageserve_token_test", srcs = ["tests/pageserve_token_test.c"], deps = _DEPS)
 
 c_test(name = "pageserve_turn_test", srcs = ["tests/pageserve_turn_test.c"], deps = _DEPS)
+
+c_test(
+    name = "pageserve_viewer_test",
+    srcs = ["tests/pageserve_viewer_test.c"],
+    deps = _DEPS + ["//lib/sim/hostsim:hostsim"],
+)
+
+c_test(name = "pageserve_wait_test", srcs = ["tests/pageserve_wait_test.c"], deps = _DEPS)
 
 c_fuzz(name = "pageserve_stream_fuzz", srcs = ["tests/pageserve_stream_fuzz.c"], deps = _DEPS)
 

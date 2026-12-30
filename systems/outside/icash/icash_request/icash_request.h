@@ -57,8 +57,8 @@ _Static_assert(sizeof(icash_request_state) == sizeof(icash_request_session), "th
 
 extern const ev_module icash_request_module;
 
-size_t icash_request_local_text(int64_t utc, char out[ICASH_REQUEST_LOCAL_TEXT_BYTES]);
-bool icash_request_next_nonce(int64_t last_nonce, int64_t now_utc, int64_t *nonce);
-int64_t icash_request_bumped_nonce(int64_t last_nonce);
+__attribute__((warn_unused_result)) size_t icash_request_local_text(int64_t utc, char out[ICASH_REQUEST_LOCAL_TEXT_BYTES]);
+__attribute__((warn_unused_result)) bool icash_request_next_nonce(int64_t last_nonce, int64_t now_utc, int64_t *nonce);
+__attribute__((warn_unused_result)) int64_t icash_request_bumped_nonce(int64_t last_nonce);
 
 #endif

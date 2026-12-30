@@ -20,7 +20,7 @@ static const uint8_t TYPES[] = {[MEDIA_TYPE_UNKNOWN] = UPLOAD_TYPE_UNKNOWN, [MED
 static void answer_open(mserve *driver, uint32_t index, const mbook_upload *row) {
     char storage[REPLY_BYTES];
     core_buf_t reply;
-    (void)core_buf_init(&reply, storage, sizeof storage);
+    CORE_BUF_START(&reply, storage);
     core_buf_put_str(&reply, core_str_from_cstr("{\"upload\":"));
     core_buf_put_u64(&reply, row->upload);
     core_buf_put_str(&reply, core_str_from_cstr(",\"parts\":"));
@@ -34,7 +34,7 @@ static void answer_open(mserve *driver, uint32_t index, const mbook_upload *row)
 static void answer_item(mserve *driver, uint32_t index, uint32_t media) {
     char storage[REPLY_BYTES];
     core_buf_t reply;
-    (void)core_buf_init(&reply, storage, sizeof storage);
+    CORE_BUF_START(&reply, storage);
     core_buf_put_str(&reply, core_str_from_cstr("{\"media\":"));
     core_buf_put_u64(&reply, media);
     core_buf_put_char(&reply, '}');

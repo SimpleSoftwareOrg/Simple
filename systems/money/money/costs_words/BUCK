@@ -1,0 +1,14 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "costs_words",
+    srcs = glob(["src/*.c"]),
+    headers = ["costs_words.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/money/money/costs_rules:costs_rules",
+        "//systems/money/shared/money_venue:money_venue",
+    ],
+    visibility = ["PUBLIC"],
+)

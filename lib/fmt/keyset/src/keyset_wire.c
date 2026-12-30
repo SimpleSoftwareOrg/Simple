@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/keyset/keyset.h"
 
 static const char issuer_config_key[] = "ACCESS_ISSUER";
@@ -69,7 +70,7 @@ static int64_t started_utc_of(const keyset_wanted_t *wanted) {
 static void store_kept(keyset_session_t *session, const keyset_store_t *fresh, const keyset_doc_stats_t *stats,
                        keyset_done_t *done) {
     session->store = *fresh;
-    done->n_keys = (uint8_t)fresh->n_keys;
+    done->n_keys = core_at_most_u8(fresh->n_keys, KEYSET_KEYS_CAP);
     done->n_skipped = stats->skipped;
     done->n_dropped = stats->dropped;
 }
@@ -85,7 +86,7 @@ static keyset_outcome_t store_replaced(keyset_session_t *session, const keyset_a
     }
     result = keyset_parse_doc(answer->body, (keyset_scratch_t){scratch, KEYSET_SCRATCH_BYTES}, fresh, &stats);
     if (result != KEYSET_OK) {
-        done->doc_rc = (uint8_t)result;
+        done->doc_rc = core_at_most_u8(result, UINT8_MAX);
         return KEYSET_NET_BAD_ANSWER;
     }
     fresh->fetched_utc = started_utc_of(answer->wanted);

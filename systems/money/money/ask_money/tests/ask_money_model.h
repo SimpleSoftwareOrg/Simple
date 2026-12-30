@@ -12,7 +12,7 @@ enum { MODEL_JSON_CAP = 2048, MODEL_TEXT_CAP = 256, MODEL_SELECTORS = 12, MODEL_
 
 enum { MODEL_ABSENT = 0, MODEL_GOOD, MODEL_WRONG };
 
-enum { MODEL_GET = 0, MODEL_LIST = 1, MODEL_SET = 2 };
+enum { MODEL_GET = 0, MODEL_LIST = 1, MODEL_SET = 2, MODEL_INCOME = 11 };
 
 static const int32_t MODEL_NO_NIGHT = INT32_MIN;
 
@@ -42,6 +42,7 @@ typedef struct model_call {
     const model_pick *high;
     const model_pick *bar;
     const model_pick *door;
+    const model_pick *visitors;
 } model_call;
 
 typedef struct model_expect {
@@ -54,10 +55,10 @@ typedef struct model_expect {
 extern const int64_t model_times[MODEL_TIMES];
 
 void ask_money_model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]);
-uint32_t ask_money_model_json(const model_call *call, char *json, size_t capacity);
+__attribute__((warn_unused_result)) uint32_t ask_money_model_json(const model_call *call, char *json, size_t capacity);
 void ask_money_model_expect_of(const model_call *call, const call_request *prefix, const money_venue_venue *venue,
                      model_expect *want);
 void model_event_id(uint8_t identity[16], unsigned number);
-int32_t model_night_of(int64_t start_utc);
+__attribute__((warn_unused_result)) int32_t model_night_of(int64_t start_utc);
 
 #endif

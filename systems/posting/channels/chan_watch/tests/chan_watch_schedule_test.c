@@ -130,6 +130,22 @@ static void schedule_answer(ctest_t *test, uint32_t call, uint8_t service, uint8
     CHECK(test, chan_watch_bench_answer(&done));
 }
 
+static void schedule_foreign_answer(ctest_t *test, uint32_t call, uint8_t service, uint16_t operation) {
+    outcall_done done = chan_watch_bench_make_done(call, service, OUTCALL_OUTCOME_OK, CHANNELS_CHECK_UNSURE);
+    done.operation = operation;
+    CHECK(test, chan_watch_bench_answer(&done));
+}
+
+static void t_the_answer_frees_the_channel_when_the_service_changed(ctest_t *test) {
+    schedule_reactor_waits(test);
+    CHECK(test, chan_watch_bench_add_channel(3, 4, EDITORIAL_MODE_API, EDITORIAL_CLASS_LISTING));
+    schedule_foreign_answer(test, 7, 3, CHANNELS_OP_SEND);
+    CHECK_EQ_U64(test, chan_watch_of_channel(chan_watch_bench_book(), 3).reactor_flying, 0);
+    CHECK_EQ_U64(test, chan_watch_of_channel(chan_watch_bench_book(), 4).reactor_flying, 1);
+    CHECK(test, chan_watch_bench_tick(0));
+    CHECK_EQ_U64(test, chan_watch_bench_count_kind(CHANNELS_OUTCALL_WANT), 1);
+}
+
 static void t_the_answer_frees_the_channel_without_an_end(ctest_t *test) {
     static const uint8_t outcomes[4] = {OUTCALL_OUTCOME_OK, OUTCALL_OUTCOME_REFUSED, OUTCALL_OUTCOME_LOST,
                                         OUTCALL_OUTCOME_UNKNOWN};
@@ -146,9 +162,11 @@ static void t_the_answer_frees_the_channel_without_an_end(ctest_t *test) {
 static void t_the_answer_of_another_call_frees_nothing(ctest_t *test) {
     schedule_reactor_waits(test);
     schedule_answer(test, 6, 3, OUTCALL_OUTCOME_OK);
-    schedule_answer(test, 8, 3, OUTCALL_OUTCOME_OK);
-    schedule_answer(test, 7, 4, OUTCALL_OUTCOME_OK);
+    schedule_answer(test, 9, 4, OUTCALL_OUTCOME_OK);
     schedule_answer(test, 0, 3, OUTCALL_OUTCOME_OK);
+    schedule_foreign_answer(test, 7, 3, CHANNELS_OP_NOTICE);
+    schedule_foreign_answer(test, 8, 4, CHANNELS_OP_NONE);
+    schedule_foreign_answer(test, 8, 4, CHANNELS_OP_MAX + 1u);
     CHECK_EQ_U64(test, chan_watch_of_channel(chan_watch_bench_book(), 3).reactor_flying, 1);
     CHECK_EQ_U64(test, chan_watch_of_channel(chan_watch_bench_book(), 4).reactor_flying, 1);
     CHECK(test, chan_watch_bench_tick(0));
@@ -197,13 +215,32 @@ static void t_every_wait_starts_after_the_idle_time(ctest_t *test) {
     CHECK_EQ_U64(test, chan_watch_bench_idle(), EVTEST_IDLE_OK);
 }
 
+static void t_a_channel_worked_by_hand_is_not_looked_at(ctest_t *test) {
+    editorial_channel_set event = {.channel = 3, .enabled = 1, .lang_count = 1};
+    for (uint8_t mode = EDITORIAL_MODE_MANUAL; mode <= EDITORIAL_MODE_DESK; mode++) {
+        CHECK(test, chan_watch_bench_open());
+        CHECK(test, chan_watch_bench_add_channel(3, 3, EDITORIAL_MODE_API, EDITORIAL_CLASS_LISTING));
+        CHECK(test, chan_watch_bench_pub_live(1, 3, CHAN_WATCH_BENCH_BASE_TIME_S, "rmt1"));
+        event.mode = mode;
+        CHECK(test, chan_watch_bench_step(CHAN_WATCH_BENCH_CHANNEL_SET_KIND, &event, sizeof event));
+        CHECK(test, chan_watch_bench_tick(7200));
+        CHECK_EQ_U64(test, chan_watch_bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
+        event.mode = EDITORIAL_MODE_API;
+        CHECK(test, chan_watch_bench_step(CHAN_WATCH_BENCH_CHANNEL_SET_KIND, &event, sizeof event));
+        CHECK(test, chan_watch_bench_tick(7200));
+        CHECK_EQ_U64(test, chan_watch_bench_count_kind(CHANNELS_OUTCALL_WANT), 1);
+    }
+}
+
 CTEST_SUITE("chan_watch_schedule",
+            {"a_channel_worked_by_hand_is_not_looked_at", t_a_channel_worked_by_hand_is_not_looked_at},
             {"default_limits_are_pinned", t_default_limits_are_pinned},
             {"first_check_after_ten_minutes_then_six_hour_repeat",
              t_first_check_after_ten_minutes_then_six_hour_repeat},
             {"settings_entry_changes_schedule_and_span", t_settings_entry_changes_schedule_and_span},
             {"only_one_check_in_flight_per_channel", t_only_one_check_in_flight_per_channel},
             {"never_starts_while_reactor_has_call_in_flight", t_never_starts_while_reactor_has_call_in_flight},
+            {"the_answer_frees_the_channel_when_the_service_changed", t_the_answer_frees_the_channel_when_the_service_changed},
             {"the_answer_frees_the_channel_without_an_end", t_the_answer_frees_the_channel_without_an_end},
             {"the_answer_of_another_call_frees_nothing", t_the_answer_of_another_call_frees_nothing},
             {"at_most_eight_checks_started_per_tick", t_at_most_eight_checks_started_per_tick},

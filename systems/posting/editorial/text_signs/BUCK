@@ -1,0 +1,37 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "text_signs",
+    srcs = [
+        "src/text_signs.c",
+        "src/text_signs_words.c",
+    ],
+    headers = [
+        "src/text_signs_internal.h",
+        "text_signs.h",
+    ],
+    deps = ["//lib/fmt/jutf8:jutf8"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/posting/editorial/posting_lines:posting_lines",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "text_signs_test",
+    srcs = ["tests/text_signs_test.c"],
+    deps = [":text_signs"],
+)
+
+c_test(
+    name = "text_signs_words_test",
+    srcs = ["tests/text_signs_words_test.c"],
+    deps = [":text_signs"],
+)
+
+c_fuzz(
+    name = "text_signs_fuzz",
+    srcs = ["tests/text_signs_fuzz.c"],
+    deps = [":text_signs"],
+)

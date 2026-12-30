@@ -1,0 +1,49 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "boxcall",
+    srcs = [
+        "src/boxcall_facts.c",
+        "src/boxcall_forget.c",
+        "src/boxcall_look.c",
+    ],
+    headers = [
+        "boxcall.h",
+        "src/boxcall_parts.h",
+    ],
+    deps = ["//lib/fmt/boxorder:boxorder"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/fmt/attemptfile:attemptfile",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "boxcall_look_test",
+    srcs = ["tests/boxcall_look_test.c"],
+    deps = [
+        ":boxcall",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/fmt/attemptfile:attemptfile",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+)
+
+c_test(
+    name = "boxcall_restart_test",
+    srcs = ["tests/boxcall_restart_test.c"],
+    deps = [
+        ":boxcall",
+        "//lib/base/core:core",
+        "//lib/drv/boxrun:boxrun",
+        "//lib/fmt/attemptfile:attemptfile",
+        "//lib/fmt/boxorder:boxorder",
+        "//lib/fmt/sha256:sha256",
+        "//lib/io/posix_flock:posix_flock",
+        "//lib/io/posix_fs:posix_fs",
+        "//lib/io/posix_proc:posix_proc",
+    ],
+)

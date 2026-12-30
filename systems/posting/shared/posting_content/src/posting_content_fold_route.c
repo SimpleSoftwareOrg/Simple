@@ -11,6 +11,7 @@ static posting_route_row row_of(const editorial_route_set *event) {
 
 void posting_content_book_on_rset(void *raw, const ev_head *head, const editorial_route_set *event) {
     posting_content_state *state = raw;
+    uint8_t old_channel;
     posting_event_times_see(&state->times, head->time_us);
     if (event->route_id < 1 || event->route_id > EDITORIAL_ROUTES_MAX ||
         event->channel < 1 || event->channel > EDITORIAL_CHANNELS_MAX ||
@@ -18,8 +19,11 @@ void posting_content_book_on_rset(void *raw, const ev_head *head, const editoria
         pc_bump_unapplied(state);
         return;
     }
+    old_channel = state->places.routes[event->route_id - 1u].channel;
     state->places.routes[event->route_id - 1u] = row_of(event);
     pc_note_changes(state, head->time_us);
+    pc_keep_hashes_of_channel(state, event->channel);
+    if (old_channel != event->channel) pc_keep_hashes_of_channel(state, old_channel);
 }
 
 static bool read_route_ids(const editorial_route_ids_set *event, ev_bytes tail, posting_content_route_ids *dest) {
@@ -42,6 +46,8 @@ void posting_content_book_on_rids(void *raw, const ev_head *head, const editoria
         return;
     }
     pc_note_changes(state, head->time_us);
+    pc_keep_hashes_of_channel(state, parsed.channel);
+    if (parsed.route_id != 0) pc_keep_hashes_of_channel(state, state->places.routes[parsed.route_id - 1u].channel);
 }
 
 void posting_content_book_on_rstory(void *raw, const ev_head *head, const editorial_route_story_set *event) {

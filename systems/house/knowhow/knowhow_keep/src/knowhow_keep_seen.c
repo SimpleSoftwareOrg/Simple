@@ -20,6 +20,11 @@ bool knowhow_keep_required(const knowhow_keep_article *article) {
     return marks->roles != 0u || marks->positions != 0u || marks->everyone != 0u || marks->reader_count != 0u;
 }
 
+bool knowhow_keep_asked_of(const knowhow_keep_article *article, uint32_t person) {
+    const knowhow_keep_marks *marks = &article->marks;
+    return marks->everyone != 0u || marks->roles != 0u || marks->positions != 0u || knowhow_keep_named(article, person);
+}
+
 bool knowhow_keep_named(const knowhow_keep_article *article, uint32_t person) {
     uint32_t count = article->marks.reader_count < KNOWHOW_READERS_PEOPLE ? article->marks.reader_count : KNOWHOW_READERS_PEOPLE;
     if (person == 0u) return false;

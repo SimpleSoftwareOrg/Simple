@@ -1,0 +1,23 @@
+# a rule is added; module of pull request 1785
+commit dd20689afd74ad6dacd09b9e839effe520e8a96e
+take lib/ds/roomrule/src/roomrule_brake.c
+hidden lib/ds/roomrule/tests
+may lib/ds/roomrule/src/roomrule_brake.c
+run bash -c 'clang -std=c17 -w -D_POSIX_C_SOURCE=200809L -I. -Igate -fsanitize=address,undefined -fno-sanitize-recover=undefined lib/ds/roomrule/tests/roomrule_writers_test.c lib/ds/roomrule/tests/roomrule_kit.c lib/ds/{demand,roomrule}/src/*.c gate/ctest/{ctest,sanlog}.c -lm -o t.out && ./t.out'
+pass the_third_heavy_writer_waits
+pass the_number_of_writers_is_given
+pass an_unknown_amount_is_a_heavy_writer
+pass pressure_lets_no_new_writer_in_until_it_was_low_for_30_s
+pass the_30_s_start_anew_after_a_break
+pass an_unknown_figure_does_not_close_for_30_s
+pass a_clock_that_goes_back_starts_anew
+pass a_clock_that_stays_after_the_first_low_figure_counts_on
+minutes 20
+level middle
+why about 15 lines, but the brake has a memory: two borders, 30 seconds, unknown figures, a clock that goes back
+words
+`lib/ds/roomrule` says how much room a machine has for new jobs. Its brake for heavy writers is missing: the function `roomrule_brake_next` is declared in the header and called, but nobody wrote it.
+
+Add it as `lib/ds/roomrule/src/roomrule_brake.c`. The part "The brake" of `lib/ds/roomrule/README.md` has the rule. Exactly 200 does not close, exactly 100 is not low.
+
+It is C17. AGENTS.md has the rules of the house. The headers and the BUCK files stay as they are. `gate/ctest` has the small test frame, if you want to write a test of your own; it is not handed in.

@@ -74,12 +74,12 @@ clockwake_need shifts_need_view(const ev_view *view, int64_t time_us) {
 void shifts_post_step(const ev_view *view, const ev_head *head, ev_out *out) {
     const shifts_roster *roster = shifts_read_roster(view);
     if (roster == NULL) return;
-    (void)clockwake_after_step(out, STAFF_CLOCK_WAKE, shifts_need_view(view, head->time_us), roster->wake_s);
+    clockwake_after_step(out, STAFF_CLOCK_WAKE, shifts_need_view(view, head->time_us), roster->wake_s);
 }
 
 void shifts_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
     (void)event;
-    (void)clockwake_after_start(out, STAFF_CLOCK_WAKE, shifts_need_view(view, head->time_us));
+    clockwake_after_start(out, STAFF_CLOCK_WAKE, shifts_need_view(view, head->time_us));
 }
 
 void shifts_on_answered(const ev_view *view, const ev_head *head, const staff_answered_shifts *event, ev_out *out) {
@@ -91,7 +91,7 @@ static void post_lifted(const ev_view *view, ev_out *out) {
     const shifts_roster *roster = shifts_read_roster(view);
     clockwake_need lifted = {.seconds = 1, .data_time = false};
     if (roster == NULL) return;
-    (void)clockwake_after_step(out, STAFF_CLOCK_WAKE, lifted, roster->wake_s);
+    clockwake_after_step(out, STAFF_CLOCK_WAKE, lifted, roster->wake_s);
 }
 
 void shifts_on_event_set(const ev_view *view, const ev_head *head, const calendar_event_set *event, ev_out *out) {

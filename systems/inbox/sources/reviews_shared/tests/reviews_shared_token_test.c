@@ -77,7 +77,8 @@ static void t_only_the_new_key_leaves_the_answer(ctest_t *test) {
 static bool path_of(const char *account, const char *location, core_str_t *path) {
     static char room[CRED_PATH_MAX];
     core_buf_t buf;
-    cred_writer writer = {.out = &buf};
+    static cred_writer writer;
+    writer = (cred_writer){.out = &buf};
     reviews_shared_target target = {core_str_from_cstr(account), core_str_from_cstr(location)};
     if (!core_buf_init(&buf, room, sizeof room)) return false;
     if (!reviews_shared_put_target(&writer, target)) return false;

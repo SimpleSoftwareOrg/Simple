@@ -6,12 +6,15 @@ c_library(
         "src/answer_words.c",
         "src/answer_words_item.c",
         "src/answer_words_post.c",
+        "src/answer_words_refusal.c",
     ],
     headers = ["answer_words.h"],
     deps = [
+        "//systems/posting/editorial/goes_out:goes_out",
         "//systems/posting/editorial/posting_fields:posting_fields",
         "//systems/posting/editorial/posting_values:posting_values",
         "//systems/posting/editorial/posting_words:posting_words",
+        "//systems/posting/editorial/text_rules:text_rules",
     ],
     exported_deps = [
         "//lib/base/core:core",
@@ -27,5 +30,8 @@ c_library(
 c_test(
     name = "answer_words_test",
     srcs = ["tests/answer_words_test.c"],
-    deps = [":answer_words"],
+    deps = [
+        ":answer_words",
+        "//systems/posting/editorial/posting_words:posting_words",
+    ],
 )

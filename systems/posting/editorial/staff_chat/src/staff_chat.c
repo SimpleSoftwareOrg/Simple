@@ -1,3 +1,4 @@
+#include "lib/base/core/units.h"
 #include "systems/posting/editorial/staff_chat/staff_chat.h"
 
 #include "systems/posting/editorial/editorial_inputs/editorial_notices.h"
@@ -11,7 +12,7 @@ static bool read_number(core_str_t text, int64_t *number) {
     for (size_t place = start; place < text.len; place++) {
         unsigned char byte = (unsigned char)text.ptr[place];
         if (byte < (unsigned char)'0' || byte > (unsigned char)'9') return false;
-        value = value * 10 + (int64_t)(byte - (unsigned char)'0');
+        value = value * CORE_DECIMAL_BASE + (int64_t)(byte - (unsigned char)'0');
     }
     *number = start != 0u ? -value : value;
     return true;
@@ -19,7 +20,7 @@ static bool read_number(core_str_t text, int64_t *number) {
 
 bool staff_chat_read(core_str_t text, int64_t *chat_id) {
     int64_t number = 0;
-    if (text.ptr == NULL || text.len < 2u || text.ptr[0] != '-' || text.ptr[1] == '0') return false;
+    if (text.ptr == NULL || text.len < sizeof "-1" - 1u || text.ptr[0] != '-' || text.ptr[1] == '0') return false;
     if (!read_number(text, &number) || !editorial_notices_chat_valid(number)) return false;
     *chat_id = number;
     return true;

@@ -4,11 +4,13 @@ static bool admit_and_record(void *context, size_t toolset, size_t tool, core_bu
     mcpwrap_work *work = context;
     (void)text;
     if (work != NULL && work->out != NULL && work->phase == MCPWRAP_PHASE_ROUTE) {
-        work->out->toolset = toolset < MCPWRAP_TOOLSETS ? (uint16_t)toolset : UINT16_MAX;
-        work->out->tool = tool < MCPWRAP_TOOLS ? (uint16_t)tool : UINT16_MAX;
+        work->out->toolset = toolset < MCPWRAP_TOOLSETS ? toolset & UINT16_MAX : UINT16_MAX;
+        work->out->tool = tool < MCPWRAP_TOOLS ? tool & UINT16_MAX : UINT16_MAX;
     }
     return true;
 }
+
+static const mcp_admission admit_and_record_row = {admit_and_record};
 
 static bool capture_arguments(mcpwrap_work *work, const json_value_t *args) {
     work->captured = 1;
@@ -40,17 +42,19 @@ static bool wrapped_tool(void *context, const json_value_t *args, core_buf_t *te
     return work->phase == MCPWRAP_PHASE_ANSWER && give_reply(work, text, is_error);
 }
 
+static const mcp_tool_call wrapped_tool_row = {wrapped_tool};
+
 void mcpwrap_bind(mcpwrap_server *server) {
     if (server == NULL) {
         return;
     }
     for (size_t index = 0; index < MCPWRAP_TOOLS; index++) {
-        server->tools[index].call = wrapped_tool;
+        server->tools[index].call = &wrapped_tool_row;
     }
     for (size_t index = 0; index < MCPWRAP_TOOLSETS; index++) {
         server->toolsets[index].ctx = &server->work;
     }
-    server->server.admit = admit_and_record;
+    server->server.admit = &admit_and_record_row;
     server->server.admit_ctx = &server->work;
 }
 
@@ -96,13 +100,17 @@ void mcpwrap_start(mcpwrap_server *server, uint8_t phase, mcpwrap_out *out) {
     out->action = UINT16_MAX;
 }
 
-bool mcpwrap_refuse(mcpwrap_out *out) {
+void mcpwrap_mark_failed(mcpwrap_out *out) {
     if (out == NULL) {
-        return false;
+        return;
     }
     if (out->body != NULL) {
         core_buf_truncate(out->body, 0);
     }
     out->status = (mcp_out_t){MCPWRAP_STATUS_INTERNAL, false};
+}
+
+bool mcpwrap_refuse(mcpwrap_out *out) {
+    mcpwrap_mark_failed(out);
     return false;
 }

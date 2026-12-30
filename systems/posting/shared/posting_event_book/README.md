@@ -7,7 +7,8 @@ The rows of `posting_content` for one calendar event, and which row a new event 
   build time that every size here is the calendar catalog's.
 - `posting_event_book_find`, `posting_event_book_count`: the row of an id, else a number past the table; how many rows are used.
 - `posting_event_book_place`: the row of a known event, else a free row, else the one that `posting_event_seats_free` gives up. An event that
-  ended gets no free row from anything but its core fact. A refused event counts in `dropped`, unless it ended and its fact came late.
+  ended gets no free row from anything but its core fact. A refused event counts in `dropped`, unless it ended and its fact came late. Which
+  events a post still names is worked out once for each such choice, in one walk over the posts.
 - `posting_event_book_open`: the row now holds this event. A row of another event is cleared first.
 - `posting_event_book_texts_fit`, `posting_event_book_put_texts`, `posting_event_book_put_tickets`, `posting_event_book_put_images`: one fact into
   the row. The caller has checked the counts.

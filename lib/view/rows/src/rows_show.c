@@ -10,7 +10,7 @@ static uint32_t rows_put_digits(char *shown, uint32_t length, uint64_t value) {
     uint32_t count = 0;
     uint64_t rest = value;
     do {
-        reversed[count++] = (char)('0' + rest % ROWS_DECIMAL);
+        reversed[count++] = '0' + rest % ROWS_DECIMAL;
         rest /= ROWS_DECIMAL;
     } while (rest > 0);
     while (count > 0) shown[length++] = reversed[--count];
@@ -25,8 +25,8 @@ uint32_t rows_number_text(uint8_t tag, uint64_t raw, char shown[ROWS_NUMBER_TEXT
     if (tag != ROWS_TAG_CENTS) return rows_put_digits(shown, length, magnitude);
     length = rows_put_digits(shown, length, magnitude / ROWS_CENTS_PER_UNIT);
     shown[length++] = '.';
-    shown[length++] = (char)('0' + magnitude % ROWS_CENTS_PER_UNIT / ROWS_DECIMAL);
-    shown[length++] = (char)('0' + magnitude % ROWS_DECIMAL);
+    shown[length++] = '0' + magnitude % ROWS_CENTS_PER_UNIT / ROWS_DECIMAL;
+    shown[length++] = '0' + magnitude % ROWS_DECIMAL;
     return length;
 }
 

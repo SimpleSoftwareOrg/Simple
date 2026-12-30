@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/argcode/argcode.h"
 #include "lib/view/argday/argday.h"
 #include "lib/view/argnum/argnum.h"
@@ -41,10 +42,10 @@ static void ask_lines_fail_field(const ask_lines_line_work *work, const char *na
 }
 
 static void ask_lines_short(const ask_lines_line_work *work, ask_lines_naming *naming, int64_t low, uint16_t *value) {
-    uint64_t given = 0;
+    uint16_t given = 0;
     naming->field.low = low;
     naming->field.high = ASK_LINES_SHORT_MAX;
-    if (args_u64(work->reader, &naming->field, &given) == ARGS_GIVEN) *value = (uint16_t)given;
+    if (args_u16(work->reader, &naming->field, &given) == ARGS_GIVEN) *value = given;
 }
 
 static void ask_lines_seq(const ask_lines_line_work *work) {
@@ -123,7 +124,7 @@ static uint8_t ask_lines_cut_text(core_str_t value, char *room) {
         while (kept > 0u && ((unsigned char)value.ptr[kept] & ASK_LINES_UTF8_TOP) == ASK_LINES_UTF8_FOLLOW) kept--;
     }
     if (kept > 0u) memcpy(room, value.ptr, kept);
-    return (uint8_t)kept;
+    return core_at_most_u8(kept, BOOKS_NAME_MAX);
 }
 
 static bool ask_lines_text(const ask_lines_line_work *work, const char *name, char *room, uint8_t *length) {
@@ -143,8 +144,8 @@ static void ask_lines_party(const ask_lines_line_work *work) {
     naming->field.low = 1;
     naming->field.high = BOOKS_PARTY_ACCOUNT_MAX;
     if (argcode_compact_account(work->reader, &naming->field, &value) != ARGS_GIVEN) return;
-    memcpy(work->line->party_account, value.ptr, value.len);
-    work->line->party_account_len = (uint8_t)value.len;
+    if (!core_narrow_u8(value.len, &work->line->party_account_len)) return;
+    memcpy(work->line->party_account, value.ptr, work->line->party_account_len);
 }
 
 static void ask_lines_texts(const ask_lines_line_work *work) {
@@ -181,7 +182,7 @@ static void ask_lines_shape(const ask_lines_line_work *work) {
 
 static void ask_lines_prefix(char *room, uint32_t index) {
     core_buf_t text;
-    (void)core_buf_init(&text, room, ASK_LINES_PREFIX_BYTES);
+    core_buf_start(&text, room, ASK_LINES_PREFIX_BYTES);
     core_buf_put_str(&text, core_str_from_cstr("lines["));
     core_buf_put_u64(&text, index);
     core_buf_put_str(&text, core_str_from_cstr("]."));

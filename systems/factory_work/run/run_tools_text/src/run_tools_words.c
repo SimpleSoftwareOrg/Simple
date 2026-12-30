@@ -51,9 +51,9 @@ static const char *const reason_words[] = {
 
 static const char *const brief_words[] = {
     "unknown reason", "bad input", "already taken", "no free place", "refused", "a step failed", "a step was ended",
-    "unexpected output", "the issue cannot be used", "the issue has no Done-when list", "the rules cannot be read",
-    "the brief cannot be stored", "stopped by order",
-    "the issue was written by someone outside the repository",
+    "unexpected output", "the issue cannot be used: it cannot be read, is too long, or has more comments than a run reads",
+    "the issue has no Done-when list", "the rules cannot be read", "the brief cannot be stored", "stopped by order",
+    "the issue was written by someone outside the repository, or written or changed by someone not among its people",
     "the number belongs to a pull request, not to an issue",
     "a key or a login token is in the note or in the issue; it is recorded here now, so replace it",
     "the brief could not be checked for keys and login tokens, try again"};

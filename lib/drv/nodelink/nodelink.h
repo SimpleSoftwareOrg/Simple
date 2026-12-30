@@ -57,7 +57,7 @@ typedef struct nodelink {
     unsigned char out[NODEFRAME_MOST_BYTES];
 } nodelink;
 
-bool nodelink_init(nodelink *link, const nodelink_config *config);
-drv nodelink_driver(nodelink *link);
+__attribute__((warn_unused_result)) bool nodelink_init(nodelink *link, const nodelink_config *config);
+__attribute__((warn_unused_result)) drv nodelink_driver(nodelink *link);
 
 #endif

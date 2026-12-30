@@ -173,8 +173,8 @@ static ports_random_err_t random_fill(void *context, void *bytes, size_t count) 
 
 static const ports_random_ops_t random_ops = {.fill = random_fill};
 
-static bool take_outlet(void *context, const evhost_delivery *delivery) {
-    reader_outlet *seen = context;
+static bool take_outlet(const evhost_outlet *outlet, const evhost_delivery *delivery) {
+    reader_outlet *seen = outlet->context;
     reader_seen_record record;
     if (delivery->head.kind != READER_SEEN || delivery->head.len != sizeof record) return true;
     memcpy(&record, delivery->payload, sizeof record);

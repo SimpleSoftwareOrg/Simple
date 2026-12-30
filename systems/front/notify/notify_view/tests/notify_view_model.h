@@ -35,13 +35,13 @@ void notify_view_model_put_time(model_text *out, int64_t utc);
 void notify_view_model_put_cents(model_text *out, int64_t cents);
 void notify_view_model_put_person(const model_case *current, model_text *out, uint32_t person);
 
-const alerts_record *notify_view_model_record(const model_case *current, uint32_t notification);
+__attribute__((warn_unused_result)) const alerts_record *notify_view_model_record(const model_case *current, uint32_t notification);
 void model_put_subject(model_text *out, const alerts_record *record);
 void notify_view_model_put_line(const model_case *current, model_text *out, uint32_t notification);
 void model_put_open_left(const model_case *current, model_text *out);
 
 void notify_view_model_list(const model_case *current, model_text *out);
 void notify_view_model_reply(const model_case *current, model_text *out);
-bool notify_view_model_matches(const model_text *wanted, const unsigned char *bytes, size_t length, bool is_error);
+__attribute__((warn_unused_result)) bool notify_view_model_matches(const model_text *wanted, const unsigned char *bytes, size_t length, bool is_error);
 
 #endif

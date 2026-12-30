@@ -63,7 +63,7 @@ Every transition follows the Post state table in `docs/posting/records.md`:
 - `approved`: `scheduled` (system, person), `stale` (system), `withdrawn` (system, person).
 - `scheduled`: `scheduled` (person), `stale` (system), `withdrawn` (system, person).
 - `rejected`: `drafted` (system, person), `withdrawn` (system, person). Only a rejected correction is withdrawn: who asks
-  (`posting_ask`, `drafting`) first looks whether a message of the post is or may be online.
+  (`posting_ask`, `drafting`) first looks whether a message of the post is online, may be online or is being sent.
 - `withdrawn`: `drafted` (person).
 
 `worker` actors are refused for every transition.
@@ -80,7 +80,7 @@ Every transition follows the Post state table in `docs/posting/records.md`:
 - `images_acc = SHA-256(image_count_u8)`, then for each `i`: `images_acc = SHA-256(images_acc || image_digest_i)`
 - `content_hash = SHA-256("POSTHASH\x02" || text_digest || images_acc || image_count_u8 || text_bytes_le16 || lang[0..2))`
 
-`posts_post_content_hash` resolves image URLs from the folded `calendar.event_images_set` table (64-event window,
+`posts_post_content_hash` resolves image URLs from the folded `calendar.event_images_set` table (128-event window,
 see "Image table eviction") and calls `posts_content_hash`. A changed URL under the same variant name changes `content_hash` and blocks scheduling until re-approved;
 `drafting` marks the post `stale` on the same event.
 
@@ -105,7 +105,7 @@ says beforehand whether a list can be stored.
 |---|---|
 | draft, stale | a new hash; the state stays; the old hash approves nothing |
 | approved, scheduled | stale at once: a person edits and approves again, also when the old picture comes back |
-| a call is on its way | the call keeps the approved address; the post turns stale; the answer is still counted |
+| a call is on its way | the call keeps the approved address; the post turns stale; the answer is still counted; no approval and no plan is taken before it |
 | live | nothing; `is_live` is set by `editorial.pub_live` for the current revision and cleared by the next draft |
 | rejected, withdrawn | the state stays |
 
@@ -155,7 +155,7 @@ Unknown cut bits (bits `9..15`) fail closed and refuse with reason `5`. When no 
 
 ## Limits and failure cases
 
-- Capacity: `POSTS_CAP` is 2,048 posts (`EDITORIAL_REJECTED_FULL`); `POSTS_EVENTS_CAP` is 64 cached event image tables.
+- Capacity: `POSTS_CAP` is 2,048 posts (`EDITORIAL_REJECTED_FULL`); `POSTS_EVENTS_CAP` is 128 cached event image tables.
 - Text length: `EDITORIAL_TEXT_MAX` is 8,192 bytes (`EDITORIAL_REJECTED_TOO_LONG`).
 - Note length: `EDITORIAL_NOTE_MAX` is 512 bytes (`EDITORIAL_REJECTED_TOO_LONG`).
 - Images per post: `EDITORIAL_IMAGES_MAX` is 4, 32-byte zero-padded ASCII slots (`a-z`, `0-9`, `-`)
@@ -166,11 +166,13 @@ Unknown cut bits (bits `9..15`) fail closed and refuse with reason `5`. When no 
   reserved bytes are refused with no partial state change.
 - `posts_fold` validates every stored field, transition, revision, and content hash; invalid records are ignored and
   increment `state->unapplied` (saturating at `UINT32_MAX`).
+- `yes_person` and `yes_us` say who approved this text and when. They stay when that yes ends (stale, rejected, withdrawn), so a page can say
+  whose yes it was; a new text clears them. Only `approver` and `approved_hash` decide whether a post may go out.
 - `created_us` and `created_seq` stay at the first draft so edits do not reorder the waiting-for-approval queue.
 
 ## State size
 
-- `posts_entry`: 352 bytes (explicitly padded, no implicit padding).
-- `posts_event_images`: 4,768 bytes (64 slots in `posts_state`).
-- `posts_state`: 19,077,192 bytes (2,048 entries, 2,048 x 8,192 B texts, 2,048 x 512 B notes, 64 image tables, order,
+- `posts_entry`: 368 bytes (explicitly padded, no implicit padding).
+- `posts_event_images`: 4,768 bytes (128 slots in `posts_state`).
+- `posts_state`: 19,415,112 bytes (2,048 entries, 2,048 x 8,192 B texts, 2,048 x 512 B notes, 128 image tables, order,
   `count`, `unapplied`, `posting_event_times` of 69,680 B, and `posting_pictures_book` of 155,656 B).

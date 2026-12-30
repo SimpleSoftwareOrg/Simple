@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/ask_shifts/tests/ask_shifts_model.h"
 
 enum { NOON = 720, MINUTE = 60, DAY_MINUTES = 1440, NAME_TEXT = 96, NOTES_FULL = 512 };
@@ -37,7 +38,7 @@ static void extras(model_run *run, model_shift *shift) {
     shift->end_given = end != NULL;
     shift->end_minute = end == NULL ? 0 : end->number;
     shift->pay_given = pay != NULL;
-    shift->pay = pay == NULL ? 0 : (int32_t)pay->number;
+    shift->pay = pay == NULL ? 0 : testfit_signed_i32(pay->number);
     shift->note_given = note != NULL;
     shift->note = note == NULL ? "" : note->ident;
 }
@@ -112,7 +113,7 @@ static bool within(int64_t later, int64_t earlier, int16_t *minutes) {
 
 static int64_t on_night(const shifts_event *event, int64_t minute) {
     int32_t night = eutime_night(event->start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
-    return eutime_local_to_utc(minute >= NOON ? night : night + 1, (int32_t)(minute * MINUTE),
+    return eutime_local_to_utc(minute >= NOON ? night : night + 1, testfit_signed_i32(minute * MINUTE),
                                VENUE_CALENDAR_UTC_OFFSET_S);
 }
 
@@ -154,9 +155,9 @@ static void send(model_run *run, uint16_t kind, const model_shift *shift) {
     note_room(run, shift);
     if (run->failed) return;
     put.note_given = shift->note_given ? 1u : 0u;
-    put.note_bytes = (uint16_t)strlen(shift->note);
+    put.note_bytes = testfit_u16(strlen(shift->note));
     run->want->kind = kind;
-    run->want->bytes = (uint32_t)(sizeof put + put.note_bytes);
+    run->want->bytes = testfit_u32(sizeof put + put.note_bytes);
     memcpy(run->want->payload, &put, sizeof put);
     memcpy(run->want->payload + sizeof put, shift->note, put.note_bytes);
 }
@@ -176,7 +177,7 @@ static void send_key(model_run *run, uint16_t kind, const model_shift *shift) {
 static bool slot_of(model_run *run, uint8_t *slot) {
     const model_pick *pick = model_pick_of(run, MEMBER_SLOT);
     if (!model_format(run, MEMBER_SLOT)) return false;
-    *slot = pick == NULL ? 0u : (uint8_t)pick->number;
+    *slot = pick == NULL ? 0u : testfit_signed_u8(pick->number);
     return true;
 }
 

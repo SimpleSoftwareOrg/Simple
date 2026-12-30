@@ -1,0 +1,21 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "judgechange",
+    srcs = ["src/judgechange.c"],
+    headers = ["judgechange.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "judgechange_kit",
+    srcs = ["tests/judgechange_kit.c"],
+    headers = ["tests/judgechange_kit.h"],
+    exported_deps = [":judgechange"],
+)
+
+c_test(name = "judgechange_test", srcs = ["tests/judgechange_test.c"], deps = [":judgechange_kit"])
+
+c_test(name = "judgechange_verdict_test", srcs = ["tests/judgechange_verdict_test.c"], deps = [":judgechange_kit"])
+
+c_fuzz(name = "judgechange_fuzz", srcs = ["tests/judgechange_fuzz.c"], deps = [":judgechange_kit"])

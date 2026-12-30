@@ -318,6 +318,95 @@ static void t_facebook_module_answer_without_url_emits_no_address(ctest_t *test)
     CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_OK);
 }
 
+static void t_module_edit_carries_no_picture(ctest_t *test) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    outcall_go edit_go = make_go(4, CHANNELS_OP_EDIT, FX_POST_ID);
+    CHECK(test, bench_open());
+    load_send_view(FX_PAGE_ID, "Corrected show text", 1u);
+    fb_view.image_count = 1u;
+    add_view_image(&fb_view, 0u, "poster", FX_IMAGE_URL);
+    bench_set_content(&fb_view);
+    CHECK(test, bench_step_go(&edit_go, NULL));
+    CHECK_EQ_U64(test, bench_out_count(), 1);
+    CHECK(test, bench_out_at(0, &head, &payload));
+    CHECK_EQ_U64(test, head.kind, CHANNELS_OUTCALL_REQUEST);
+    CHECK(test, !bench_contains(payload, head.len, "img.example.test"));
+}
+
+static void t_module_second_request_has_nothing_of_the_first(ctest_t *test) {
+    static const char first_ref[] = "100000000001_111111111111";
+    ev_head head;
+    const unsigned char *payload = NULL;
+    outcall_request fixed;
+    bench_filled_request filled;
+    outcall_go first_photo = make_go(4, CHANNELS_OP_SEND, first_ref);
+    outcall_go second_plain = make_go(4, CHANNELS_OP_SEND, NULL);
+    CHECK(test, bench_open());
+    load_send_view(FX_PAGE_ID, "First photo text", 1u);
+    fb_view.image_count = 1u;
+    add_view_image(&fb_view, 0u, "poster", FX_IMAGE_URL);
+    bench_set_content(&fb_view);
+    CHECK(test, bench_step_go(&first_photo, NULL));
+    load_send_view(FX_PAGE_ID, "Second plain text", 1u);
+    CHECK(test, bench_step_go(&second_plain, NULL));
+    CHECK_EQ_U64(test, bench_out_count(), 1);
+    CHECK(test, bench_out_at(0, &head, &payload));
+    CHECK_EQ_U64(test, head.kind, CHANNELS_OUTCALL_REQUEST);
+    memcpy(&fixed, payload, sizeof fixed);
+    CHECK(test, bench_fill_event(&fixed, payload + sizeof fixed, head.len - (uint32_t)sizeof fixed, &filled));
+    CHECK(test, bench_str_is(filled.path, "/v26.0/100000000001/feed"));
+    CHECK(test, bench_str_is(filled.body, "message=Second%20plain%20text"));
+    CHECK(test, !bench_contains(payload, head.len, "poster.jpg"));
+    CHECK(test, !bench_contains(payload, head.len, "111111111111"));
+}
+
+static void t_module_second_delete_has_no_ref_from_first(ctest_t *test) {
+    static const char first_ref[] = "100000000001_111111111111";
+    static const char second_ref[] = "100000000001_999999999999";
+    ev_head head;
+    const unsigned char *payload = NULL;
+    outcall_go first_del = make_go(4, CHANNELS_OP_DELETE, first_ref);
+    outcall_go second_del = make_go(4, CHANNELS_OP_DELETE, second_ref);
+    CHECK(test, bench_open());
+    load_send_view(FX_PAGE_ID, "Approved text", 1u);
+    CHECK(test, bench_step_go(&first_del, NULL));
+    CHECK(test, bench_step_go(&second_del, NULL));
+    CHECK_EQ_U64(test, bench_out_count(), 1);
+    CHECK(test, bench_out_at(0, &head, &payload));
+    CHECK_EQ_U64(test, head.kind, CHANNELS_OUTCALL_REQUEST);
+    CHECK(test, bench_contains(payload, head.len, "999999999999"));
+    CHECK(test, !bench_contains(payload, head.len, "111111111111"));
+}
+
+static void t_module_refused_request_leaves_no_arg_for_later_request(ctest_t *test) {
+    static const char refused_ref[] = "100000000001_333333333333";
+    ev_head head;
+    const unsigned char *payload = NULL;
+    outcall_result result;
+    channels_done_arg done;
+    channels_call_arg arg;
+    outcall_go refused_del = make_go(4, CHANNELS_OP_DELETE, refused_ref);
+    outcall_go later_del = make_go(4, CHANNELS_OP_DELETE, NULL);
+    memcpy(&arg, refused_del.arg, sizeof arg);
+    arg.step = CHANNELS_STEP_CONTAINER;
+    memcpy(refused_del.arg, &arg, sizeof arg);
+    CHECK(test, bench_open());
+    load_send_view(FX_PAGE_ID, "Approved text", 1u);
+    CHECK(test, bench_step_go(&refused_del, NULL));
+    CHECK_EQ_U64(test, bench_out_count(), 1);
+    CHECK(test, bench_out_at(0, &head, &payload));
+    CHECK_EQ_U64(test, head.kind, CHANNELS_OUTCALL_RESULT);
+    CHECK(test, bench_step_go(&later_del, NULL));
+    CHECK_EQ_U64(test, bench_out_count(), 1);
+    CHECK(test, bench_out_at(0, &head, &payload));
+    CHECK_EQ_U64(test, head.kind, CHANNELS_OUTCALL_RESULT);
+    memcpy(&result, payload, sizeof result);
+    memcpy(&done, result.done_arg, sizeof done);
+    CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_REFUSED);
+    CHECK_EQ_U64(test, done.error_code, CHANNELS_REFUSE_BAD_ROUTE);
+}
+
 CTEST_SUITE("facebook_module",
             {"module_builds_check_without_leaking_credentials",
              t_module_builds_check_without_leaking_credentials},
@@ -326,6 +415,7 @@ CTEST_SUITE("facebook_module",
              t_module_builds_delete_without_leaking_credentials},
             {"module_send_uses_posting_content_and_route_page_id",
              t_module_send_uses_posting_content_and_route_page_id},
+            {"module_edit_carries_no_picture", t_module_edit_carries_no_picture},
             {"module_refuses_unsupported_ops_and_ignores_other_services",
              t_module_refuses_unsupported_ops_and_ignores_other_services},
             {"module_refusal_emits_refusal_text_before_result",
@@ -337,4 +427,10 @@ CTEST_SUITE("facebook_module",
             {"module_parses_delete_answer_and_ignores_after_restart",
              t_module_parses_delete_answer_and_ignores_after_restart},
             {"module_answer_without_url_emits_no_address",
-             t_facebook_module_answer_without_url_emits_no_address})
+             t_facebook_module_answer_without_url_emits_no_address},
+            {"module_second_request_has_nothing_of_the_first",
+             t_module_second_request_has_nothing_of_the_first},
+            {"module_second_delete_has_no_ref_from_first",
+             t_module_second_delete_has_no_ref_from_first},
+            {"module_refused_request_leaves_no_arg_for_later_request",
+             t_module_refused_request_leaves_no_arg_for_later_request})

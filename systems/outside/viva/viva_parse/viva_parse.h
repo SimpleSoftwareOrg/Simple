@@ -104,8 +104,8 @@ _Static_assert(sizeof(viva_parse_config) == 72, "the config is 72 bytes");
 _Static_assert(VIVA_PARSE_TERMINALS_MAX == VIVA_CONFIG_TERMINALS, "the config holds every terminal of viva.config_set");
 
 void viva_parse_config_from(const viva_config_set *event, viva_parse_config *config);
-clockwake_need viva_parse_need(const viva_parse_walk *walk, int64_t time_us);
-clockwake_need viva_parse_need_view(const ev_view *view, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need viva_parse_need(const viva_parse_walk *walk, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need viva_parse_need_view(const ev_view *view, int64_t time_us);
 
 extern const clockwake_probe viva_parse_clock_probe;
 

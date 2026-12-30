@@ -23,9 +23,9 @@ static void note_replaced(money_answered_money *answered, const forecast_record 
     answered->replaced_source = replaced->source;
 }
 
-bool forecast_emit_answered(ev_out *out, const call_request *call, const forecast_result *result) {
+void forecast_answer(ev_out *out, const call_request *call, const forecast_result *result) {
     money_answered_money answered = {.call = *call, .night = result->night, .outcome = result->outcome,
                                      .reason = result->reason};
     note_replaced(&answered, result->replaced);
-    return forecast_emit_money_answered_money(out, &answered);
+    if (forecast_emit_money_answered_money(out, &answered, 0) != NULL) ev_commit(out);
 }

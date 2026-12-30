@@ -13,6 +13,7 @@ void money_venue_venue_on_people_added(money_venue_venue *state, const ev_head *
 void money_venue_venue_on_people_named(money_venue_venue *state, const ev_head *head, const people_named *event, ev_bytes tail);
 void money_venue_venue_on_people_email_set(money_venue_venue *state, const ev_head *head, const people_email_set *event, ev_bytes tail);
 void money_venue_venue_on_people_removed(money_venue_venue *state, const ev_head *head, const people_removed *event);
+void money_venue_venue_on_owners_set(money_venue_venue *state, const ev_head *head, const money_owners_set *event, ev_bytes tail);
 void money_venue_venue_on_shifts_position_set(money_venue_venue *state, const ev_head *head, const staff_position *event);
 void money_venue_venue_on_shifts_defaults_set(money_venue_venue *state, const ev_head *head, const staff_defaults *event, ev_bytes tail);
 void money_venue_venue_on_shifts_row_set(money_venue_venue *state, const ev_head *head, const staff_shift_row *event);

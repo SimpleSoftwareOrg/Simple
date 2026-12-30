@@ -27,7 +27,7 @@ static uint32_t ask_labour_first_bytes(const uint8_t *identity) {
 static uint32_t ask_labour_byte_order(uint32_t first) {
     uint32_t key = 0;
     for (int index = 0; index < ASK_LABOUR_FIRST_BYTES; index++) {
-        key = (key << ASK_LABOUR_BITS_PER_BYTE) | ((first >> (ASK_LABOUR_BITS_PER_BYTE * index)) & 0xFFu);
+        key = (key << ASK_LABOUR_BITS_PER_BYTE) | ((first >> (ASK_LABOUR_BITS_PER_BYTE * index)) & UINT8_MAX);
     }
     return key;
 }

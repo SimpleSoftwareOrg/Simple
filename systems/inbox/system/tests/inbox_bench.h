@@ -159,65 +159,65 @@ typedef struct inbox_bench_verdict_spec {
     uint32_t reserved;
 } inbox_bench_verdict_spec;
 
-bool inbox_bench_open(inbox_bench *bench, evwire_mode mode, evwire_report *report);
+__attribute__((warn_unused_result)) bool inbox_bench_open(inbox_bench *bench, evwire_mode mode, evwire_report *report);
 void inbox_bench_wire_front(inbox_bench *bench);
-bool inbox_bench_start(inbox_bench *bench);
-evstep_rc inbox_bench_step(inbox_bench *bench, uint16_t kind, const void *payload, uint32_t len);
-evstep_rc inbox_bench_step_event(inbox_bench *bench, const inbox_bench_event *event);
-bool inbox_bench_tick(inbox_bench *bench, uint32_t advance_s);
-bool inbox_bench_enable_source(inbox_bench *bench, uint8_t channel);
-bool inbox_bench_enable_sources(inbox_bench *bench);
-bool inbox_bench_add_chat(inbox_bench *bench, int64_t chat_id);
-bool inbox_bench_set_tg_settings(inbox_bench *bench, uint32_t period_s, uint16_t timeout_s, uint8_t limit);
-bool inbox_bench_set_reviews_settings(inbox_bench *bench, uint32_t period_s, uint16_t cold_start_days);
-bool inbox_bench_set_hook_settings(inbox_bench *bench, const inbox_bench_hook_cfg *cfg);
-bool inbox_bench_set_submit_settings(inbox_bench *bench, uint32_t worker_person, const char *site);
-bool inbox_bench_submit_call(inbox_bench *bench, uint16_t tool, uint32_t person, const char *args_json);
-bool inbox_bench_submit_call_spec(inbox_bench *bench, const inbox_bench_call_spec *spec);
-bool inbox_bench_send_verdict(inbox_bench *bench, const inbox_bench_verdict_spec *spec);
-bool inbox_bench_last_submit_answered(const inbox_bench *bench, sources_submit_answered *out_ans,
-                                      char *out_text, size_t out_cap);
-bool inbox_bench_last_submit_seen(const inbox_bench *bench, sources_submit_seen *out_seen);
-bool inbox_bench_deliver_hook(inbox_bench *bench, const inbox_bench_hook_spec *spec);
-bool inbox_bench_hook_seen_at(const inbox_bench *bench, uint32_t occur, sources_hook_seen *out_seen);
-bool inbox_bench_last_hook_ended(const inbox_bench *bench, sources_hook_ended *out_ended);
-bool inbox_bench_set_retention(inbox_bench *bench, uint8_t channel, uint16_t open_days, uint16_t closed_days);
-bool inbox_bench_mark(inbox_bench *bench, uint16_t kind, const uint8_t message_id[MAIL_ID_BYTES], uint32_t person);
-bool inbox_bench_set_window(inbox_bench *bench, uint8_t channel, uint32_t window_s);
-bool inbox_bench_draft_reply(inbox_bench *bench, const mail_reply_draft *req);
-bool inbox_bench_edit_reply(inbox_bench *bench, const mail_reply_edit *req);
-bool inbox_bench_approve_reply(inbox_bench *bench, const mail_reply_approve *req);
-bool inbox_bench_reply_sent(inbox_bench *bench, const uint8_t reply_id[MAIL_ID_BYTES],
-                            const uint8_t far_id_hash[MAIL_HASH_BYTES]);
-bool inbox_bench_last_reply_ready(const inbox_bench *bench, mail_reply_ready *out_ready);
-bool inbox_bench_last_reply_reject(const inbox_bench *bench, mail_reply_rejected *out_rejected);
-bool inbox_bench_answer(inbox_bench *bench, const inbox_bench_answer_spec *spec);
-bool inbox_bench_restart(inbox_bench *bench);
+__attribute__((warn_unused_result)) bool inbox_bench_start(inbox_bench *bench);
+__attribute__((warn_unused_result)) evstep_rc inbox_bench_step(inbox_bench *bench, uint16_t kind, const void *payload, uint32_t len);
+__attribute__((warn_unused_result)) evstep_rc inbox_bench_step_event(inbox_bench *bench, const inbox_bench_event *event);
+__attribute__((warn_unused_result)) bool inbox_bench_tick(inbox_bench *bench, uint32_t advance_s);
+__attribute__((warn_unused_result)) bool inbox_bench_enable_source(inbox_bench *bench, uint8_t channel);
+__attribute__((warn_unused_result)) bool inbox_bench_enable_sources(inbox_bench *bench);
+__attribute__((warn_unused_result)) bool inbox_bench_add_chat(inbox_bench *bench, int64_t chat_id);
+__attribute__((warn_unused_result)) bool inbox_bench_set_tg_settings(inbox_bench *bench, uint32_t period_s, uint16_t timeout_s, uint8_t limit);
+__attribute__((warn_unused_result)) bool inbox_bench_set_reviews_settings(inbox_bench *bench, uint32_t period_s, uint16_t cold_start_days);
+__attribute__((warn_unused_result)) bool inbox_bench_set_hook_settings(inbox_bench *bench, const inbox_bench_hook_cfg *cfg);
+__attribute__((warn_unused_result)) bool inbox_bench_set_submit_settings(inbox_bench *bench, uint32_t worker_person, const char *site);
+__attribute__((warn_unused_result)) bool inbox_bench_submit_call(inbox_bench *bench, uint16_t tool, uint32_t person, const char *args_json);
+__attribute__((warn_unused_result)) bool inbox_bench_submit_call_spec(inbox_bench *bench, const inbox_bench_call_spec *spec);
+__attribute__((warn_unused_result)) bool inbox_bench_send_verdict(inbox_bench *bench, const inbox_bench_verdict_spec *spec);
+__attribute__((warn_unused_result)) bool inbox_bench_last_submit_answered(const inbox_bench *bench, sources_submit_answered *out_ans,
+                                                                          char *out_text, size_t out_cap);
+__attribute__((warn_unused_result)) bool inbox_bench_last_submit_seen(const inbox_bench *bench, sources_submit_seen *out_seen);
+__attribute__((warn_unused_result)) bool inbox_bench_deliver_hook(inbox_bench *bench, const inbox_bench_hook_spec *spec);
+__attribute__((warn_unused_result)) bool inbox_bench_hook_seen_at(const inbox_bench *bench, uint32_t occur, sources_hook_seen *out_seen);
+__attribute__((warn_unused_result)) bool inbox_bench_last_hook_ended(const inbox_bench *bench, sources_hook_ended *out_ended);
+__attribute__((warn_unused_result)) bool inbox_bench_set_retention(inbox_bench *bench, uint8_t channel, uint16_t open_days, uint16_t closed_days);
+__attribute__((warn_unused_result)) bool inbox_bench_mark(inbox_bench *bench, uint16_t kind, const uint8_t message_id[MAIL_ID_BYTES], uint32_t person);
+__attribute__((warn_unused_result)) bool inbox_bench_set_window(inbox_bench *bench, uint8_t channel, uint32_t window_s);
+__attribute__((warn_unused_result)) bool inbox_bench_draft_reply(inbox_bench *bench, const mail_reply_draft *req);
+__attribute__((warn_unused_result)) bool inbox_bench_edit_reply(inbox_bench *bench, const mail_reply_edit *req);
+__attribute__((warn_unused_result)) bool inbox_bench_approve_reply(inbox_bench *bench, const mail_reply_approve *req);
+__attribute__((warn_unused_result)) bool inbox_bench_reply_sent(inbox_bench *bench, const uint8_t reply_id[MAIL_ID_BYTES],
+                                                                const uint8_t far_id_hash[MAIL_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool inbox_bench_last_reply_ready(const inbox_bench *bench, mail_reply_ready *out_ready);
+__attribute__((warn_unused_result)) bool inbox_bench_last_reply_reject(const inbox_bench *bench, mail_reply_rejected *out_rejected);
+__attribute__((warn_unused_result)) bool inbox_bench_answer(inbox_bench *bench, const inbox_bench_answer_spec *spec);
+__attribute__((warn_unused_result)) bool inbox_bench_restart(inbox_bench *bench);
 
-const inbox_bench_req *inbox_bench_find_host(const inbox_bench *bench, const char *host, uint32_t occur);
-bool inbox_bench_req_host_is(const inbox_bench_req *req, const char *host);
-bool inbox_bench_req_has_text(const inbox_bench_req *req, const char *needle);
-uint32_t inbox_bench_count_log_kind(const inbox_bench *bench, uint16_t kind);
-bool inbox_bench_log_lacks(const inbox_bench *bench, const char *forbidden);
-bool inbox_bench_emitted_lacks(const inbox_bench *bench, const char *forbidden);
+__attribute__((warn_unused_result)) const inbox_bench_req *inbox_bench_find_host(const inbox_bench *bench, const char *host, uint32_t occur);
+__attribute__((warn_unused_result)) bool inbox_bench_req_host_is(const inbox_bench_req *req, const char *host);
+__attribute__((warn_unused_result)) bool inbox_bench_req_has_text(const inbox_bench_req *req, const char *needle);
+__attribute__((warn_unused_result)) uint32_t inbox_bench_count_log_kind(const inbox_bench *bench, uint16_t kind);
+__attribute__((warn_unused_result)) bool inbox_bench_log_lacks(const inbox_bench *bench, const char *forbidden);
+__attribute__((warn_unused_result)) bool inbox_bench_emitted_lacks(const inbox_bench *bench, const char *forbidden);
 
-const mail_messages_book *inbox_bench_mail(const inbox_bench *bench);
-const mail_replies_book *inbox_bench_replies(const inbox_bench *bench);
-const telegram_in_poll *inbox_bench_telegram(const inbox_bench *bench);
-const reviews_in_poll *inbox_bench_reviews(const inbox_bench *bench);
-const hooks_in_book *inbox_bench_hooks(const inbox_bench *bench);
-const submit_ask_book *inbox_bench_submit(const inbox_bench *bench);
-const inbox_view_audit_book *inbox_bench_audit(const inbox_bench *bench);
-const outcall_calls *inbox_bench_outcall(const inbox_bench *bench);
-const outcall_blobs *inbox_bench_outcall_blobs(const inbox_bench *bench);
+__attribute__((warn_unused_result)) const mail_messages_book *inbox_bench_mail(const inbox_bench *bench);
+__attribute__((warn_unused_result)) const mail_replies_book *inbox_bench_replies(const inbox_bench *bench);
+__attribute__((warn_unused_result)) const telegram_in_poll *inbox_bench_telegram(const inbox_bench *bench);
+__attribute__((warn_unused_result)) const reviews_in_poll *inbox_bench_reviews(const inbox_bench *bench);
+__attribute__((warn_unused_result)) const hooks_in_book *inbox_bench_hooks(const inbox_bench *bench);
+__attribute__((warn_unused_result)) const submit_ask_book *inbox_bench_submit(const inbox_bench *bench);
+__attribute__((warn_unused_result)) const inbox_view_audit_book *inbox_bench_audit(const inbox_bench *bench);
+__attribute__((warn_unused_result)) const outcall_calls *inbox_bench_outcall(const inbox_bench *bench);
+__attribute__((warn_unused_result)) const outcall_blobs *inbox_bench_outcall_blobs(const inbox_bench *bench);
 
-bool inbox_bench_seed_owner(inbox_bench *bench, const char *email);
-bool inbox_bench_seed_owners(inbox_bench *bench, const char *first, const char *second);
-bool inbox_bench_add_person(inbox_bench *bench, uint32_t person, const char *name, const char *email);
-bool inbox_bench_remove_person(inbox_bench *bench, uint32_t person);
-bool inbox_bench_grant(inbox_bench *bench, uint32_t person, const uint8_t thread_id[MAIL_ID_BYTES],
-                       uint8_t enabled);
-bool inbox_bench_erase_thread(inbox_bench *bench, uint32_t person, const uint8_t thread_id[MAIL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool inbox_bench_seed_owner(inbox_bench *bench, const char *email);
+__attribute__((warn_unused_result)) bool inbox_bench_seed_owners(inbox_bench *bench, const char *first, const char *second);
+__attribute__((warn_unused_result)) bool inbox_bench_add_person(inbox_bench *bench, uint32_t person, const char *name, const char *email);
+__attribute__((warn_unused_result)) bool inbox_bench_remove_person(inbox_bench *bench, uint32_t person);
+__attribute__((warn_unused_result)) bool inbox_bench_grant(inbox_bench *bench, uint32_t person, const uint8_t thread_id[MAIL_ID_BYTES],
+                                                           uint8_t enabled);
+__attribute__((warn_unused_result)) bool inbox_bench_erase_thread(inbox_bench *bench, uint32_t person, const uint8_t thread_id[MAIL_ID_BYTES]);
 typedef struct inbox_bench_mail_req {
     uint8_t caller;
     uint8_t reserved[3];
@@ -226,14 +226,14 @@ typedef struct inbox_bench_mail_req {
     uint16_t reserved_tail[3];
     const char *args_json;
 } inbox_bench_mail_req;
-bool inbox_bench_mail_call(inbox_bench *bench, const inbox_bench_mail_req *spec);
-bool inbox_bench_sources_call(inbox_bench *bench, const inbox_bench_mail_req *spec);
-bool inbox_bench_last_sources_reply(const inbox_bench *bench, call_reply *out_fixed, char *out_text,
-                                    size_t out_cap);
-bool inbox_bench_last_call_reply(const inbox_bench *bench, call_reply *out_fixed, char *out_text,
-                                 size_t out_cap);
-bool inbox_bench_last_inbox_viewed(const inbox_bench *bench, mail_inbox_viewed *out_viewed);
+__attribute__((warn_unused_result)) bool inbox_bench_mail_call(inbox_bench *bench, const inbox_bench_mail_req *spec);
+__attribute__((warn_unused_result)) bool inbox_bench_sources_call(inbox_bench *bench, const inbox_bench_mail_req *spec);
+__attribute__((warn_unused_result)) bool inbox_bench_last_sources_reply(const inbox_bench *bench, call_reply *out_fixed, char *out_text,
+                                                                        size_t out_cap);
+__attribute__((warn_unused_result)) bool inbox_bench_last_call_reply(const inbox_bench *bench, call_reply *out_fixed, char *out_text,
+                                                                     size_t out_cap);
+__attribute__((warn_unused_result)) bool inbox_bench_last_inbox_viewed(const inbox_bench *bench, mail_inbox_viewed *out_viewed);
 void inbox_bench_hex(const uint8_t *bytes, size_t count, char *out);
-bool inbox_bench_audit_lacks(const inbox_bench *bench, const char *forbidden);
+__attribute__((warn_unused_result)) bool inbox_bench_audit_lacks(const inbox_bench *bench, const char *forbidden);
 
 #endif

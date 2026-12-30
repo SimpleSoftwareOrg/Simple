@@ -158,6 +158,13 @@ typedef struct items_group_info {
     core_str_t name;
 } items_group_info;
 
+typedef struct items_said {
+    core_str_t till;
+    core_str_t own;
+    bool cut;
+    uint8_t reserved[7];
+} items_said;
+
 typedef struct items_query {
     uint32_t group;
     bool include_retired;
@@ -189,29 +196,41 @@ typedef struct items_category_info {
     core_str_t reason;
 } items_category_info;
 
+typedef struct items_category_wish {
+    int32_t order;
+    uint8_t reserved[4];
+    core_str_t name;
+} items_category_wish;
+
 extern const ev_module items_module;
 
-bool items_menu_read(const items_menu *menu);
-uint32_t items_key_of_pos_id(const items_menu *menu, uint32_t pos_id);
-bool items_item_view(const items_menu *menu, uint32_t key, items_view *out);
-size_t items_list(const items_menu *menu, const items_query *query, uint32_t *keys, size_t cap);
+__attribute__((warn_unused_result)) bool items_menu_read(const items_menu *menu);
+__attribute__((warn_unused_result)) uint32_t items_key_of_pos_id(const items_menu *menu, uint32_t pos_id);
+__attribute__((warn_unused_result)) bool items_item_view(const items_menu *menu, uint32_t key, items_view *out);
+__attribute__((warn_unused_result)) bool items_till_price(const items_menu *menu, uint32_t key, int32_t *cents);
+__attribute__((warn_unused_result)) bool items_till_item(const items_menu *menu, uint32_t key, items_view *out);
+__attribute__((warn_unused_result)) bool items_till_group_name(const items_menu *menu, uint32_t group, core_str_t *name);
+__attribute__((warn_unused_result)) bool items_till_sells(const items_menu *menu, uint32_t key);
+__attribute__((warn_unused_result)) size_t items_list(const items_menu *menu, const items_query *query, uint32_t *keys, size_t cap);
 
-core_str_t items_group_name(const items_menu *menu, uint32_t group);
-uint32_t items_group_by_name(const items_menu *menu, core_str_t name);
-bool items_group_describe(const items_menu *menu, uint32_t group, items_group_info *out);
-size_t items_group_list(const items_menu *menu, uint32_t *groups, size_t cap);
-bool items_group_is_local(uint32_t group);
+__attribute__((warn_unused_result)) core_str_t items_group_name(const items_menu *menu, uint32_t group);
+__attribute__((warn_unused_result)) uint32_t items_group_by_name(const items_menu *menu, core_str_t name);
+__attribute__((warn_unused_result)) bool items_group_describe(const items_menu *menu, uint32_t group, items_group_info *out);
+__attribute__((warn_unused_result)) size_t items_group_list(const items_menu *menu, uint32_t *groups, size_t cap);
+__attribute__((warn_unused_result)) bool items_group_is_local(uint32_t group);
 
-bool items_change_of(const items_menu *menu, uint32_t key, items_change_info *out);
-bool items_change_get(const items_menu *menu, uint32_t change, items_change_info *out);
-size_t items_changes(const items_menu *menu, uint32_t *changes, size_t cap);
+__attribute__((warn_unused_result)) bool items_change_of(const items_menu *menu, uint32_t key, items_change_info *out);
+__attribute__((warn_unused_result)) bool items_change_get(const items_menu *menu, uint32_t change, items_change_info *out);
+__attribute__((warn_unused_result)) size_t items_changes(const items_menu *menu, uint32_t *changes, size_t cap);
 void items_change_counts(const items_menu *menu, uint32_t *waiting, uint32_t *failed);
 
-bool items_category_describe(const items_menu *menu, uint32_t group, items_category_info *out);
-uint32_t items_category_of_key(const items_menu *menu, uint32_t key);
+__attribute__((warn_unused_result)) bool items_category_describe(const items_menu *menu, uint32_t group, items_category_info *out);
+__attribute__((warn_unused_result)) bool items_category_wished(const items_menu *menu, uint32_t group, items_category_wish *wish);
+__attribute__((warn_unused_result)) uint32_t items_category_of_key(const items_menu *menu, uint32_t key);
 void items_category_change_counts(const items_menu *menu, uint32_t *waiting, uint32_t *failed);
 
-bool items_text_ok(const char *text, size_t bytes);
-bool items_fold_equal(core_str_t left, core_str_t right);
+__attribute__((warn_unused_result)) bool items_text_ok(const char *text, size_t bytes);
+__attribute__((warn_unused_result)) bool items_fold_equal(core_str_t left, core_str_t right);
+__attribute__((warn_unused_result)) items_said items_said_of(uint8_t state, core_str_t reason);
 
 #endif

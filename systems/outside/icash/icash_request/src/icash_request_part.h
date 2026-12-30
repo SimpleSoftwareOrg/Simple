@@ -47,26 +47,26 @@ typedef struct icash_request_work {
 
 _Static_assert(sizeof(icash_request_work) <= sizeof(icash_request_scratch), "the work fits the declared scratch");
 
-icash_arg icash_request_arg_of(const outcall_go *event);
-bool icash_request_go_valid(const outcall_go *event);
-icash_request_plan icash_request_plan_of(const icash_request_session *part, const outcall_go *event);
-int64_t icash_request_asked_utc(const uint8_t *arg_bytes);
-bool icash_request_is_open(const icash_request_session *part);
-uint32_t icash_request_next_call(uint32_t call);
-bool icash_request_is_list(uint16_t operation);
+__attribute__((warn_unused_result)) icash_arg icash_request_arg_of(const outcall_go *event);
+__attribute__((warn_unused_result)) bool icash_request_go_valid(const outcall_go *event);
+__attribute__((warn_unused_result)) icash_request_plan icash_request_plan_of(const icash_request_session *part, const outcall_go *event);
+__attribute__((warn_unused_result)) int64_t icash_request_asked_utc(const uint8_t *arg_bytes);
+__attribute__((warn_unused_result)) bool icash_request_is_open(const icash_request_session *part);
+__attribute__((warn_unused_result)) uint32_t icash_request_next_call(uint32_t call);
+__attribute__((warn_unused_result)) bool icash_request_is_list(uint16_t operation);
 
-bool icash_request_fields_write(icash_request_work *work, const outside_money_money *money);
-bool icash_request_push_fields(icash_request_work *work, const outside_money_money *money);
-bool icash_request_group_fields(icash_request_work *work, const outside_money_money *money);
+__attribute__((warn_unused_result)) bool icash_request_fields_write(icash_request_work *work, const outside_money_money *money);
+__attribute__((warn_unused_result)) bool icash_request_push_fields(icash_request_work *work, const outside_money_money *money);
+__attribute__((warn_unused_result)) bool icash_request_group_fields(icash_request_work *work, const outside_money_money *money);
 void icash_request_form_text(core_buf_t *form, const char *name, core_str_t value);
 void icash_request_form_number(core_buf_t *form, const char *name, uint64_t value);
 void icash_request_form_signed(core_buf_t *form, const char *name, int64_t value);
 void icash_request_form_cents(core_buf_t *form, const char *name, int32_t cents);
 void icash_request_form_literal(core_buf_t *form, const char *name, const char *value);
 
-bool icash_request_templates(icash_request_work *work);
-uint32_t icash_request_tail_bytes(const icash_request_work *work);
-void icash_request_fixed_of(const icash_request_work *work, const ev_head *head, const outcall_go *event,
+__attribute__((warn_unused_result)) bool icash_request_templates(icash_request_work *work);
+__attribute__((warn_unused_result)) uint32_t icash_request_tail_bytes(const outcall_request *fixed);
+__attribute__((warn_unused_result)) bool icash_request_fixed_of(const icash_request_work *work, const ev_head *head, const outcall_go *event,
                             outcall_request *fixed);
 void icash_request_tail_of(const icash_request_work *work, unsigned char *tail);
 

@@ -10,20 +10,21 @@
 #include "systems/factory_work/run/disk_page/disk_page.h"
 #include "systems/factory_work/run/run_look/run_look.h"
 
-const run_screen_patch *run_screen_shown_patch(const run_screen_sight *sight);
-bool run_screen_patch_publish(const run_screen_sight *sight);
-bool run_screen_patch_named(const run_screen_sight *sight);
-bool run_screen_patch_kept(const run_screen_sight *sight);
-bool run_screen_patch_noted(const run_screen_sight *sight);
-bool run_screen_patch_offers(const run_screen_sight *sight);
-bool run_screen_patch_writes(const run_screen_sight *sight);
+__attribute__((warn_unused_result)) const run_screen_patch *run_screen_shown_patch(const run_screen_sight *sight);
+__attribute__((warn_unused_result)) bool run_screen_patch_publish(const run_screen_sight *sight);
+__attribute__((warn_unused_result)) bool run_screen_patch_named(const run_screen_sight *sight);
+__attribute__((warn_unused_result)) bool run_screen_patch_kept(const run_screen_sight *sight);
+__attribute__((warn_unused_result)) bool run_screen_patch_noted(const run_screen_sight *sight);
+__attribute__((warn_unused_result)) bool run_screen_patch_offers(const run_screen_sight *sight);
+__attribute__((warn_unused_result)) bool run_screen_patch_writes(const run_screen_sight *sight);
+void run_screen_say_guard(core_buf_t *into, const run_screen_sight *sight);
 void run_screen_say_held(core_buf_t *into, const run_screen_sight *sight);
 void run_screen_say_chain(core_buf_t *into, const run_screen_sight *sight);
-bool run_screen_shown_disk(const run_screen_sight *sight);
-disk_page_parts run_screen_disk_parts(const run_screen_sight *sight);
-uint8_t run_screen_say_free(core_buf_t *into, const run_screen_sight *sight);
+__attribute__((warn_unused_result)) bool run_screen_shown_disk(const run_screen_sight *sight);
+__attribute__((warn_unused_result)) disk_page_parts run_screen_disk_parts(const run_screen_sight *sight);
+__attribute__((warn_unused_result)) uint8_t run_screen_say_free(core_buf_t *into, const run_screen_sight *sight);
 void run_screen_put_disk(json_writer_t *writer, const run_screen_sight *sight, core_buf_t *words);
-bool run_screen_can(const run_screen_sight *sight, uint8_t verb);
+__attribute__((warn_unused_result)) bool run_screen_can(const run_screen_sight *sight, uint8_t verb);
 void run_screen_put_last(json_writer_t *writer, core_buf_t *words);
 void run_screen_put_member(json_writer_t *writer, const char *key, core_str_t value);
 void run_screen_put_patch(json_writer_t *writer, const run_screen_sight *sight, core_buf_t *words);

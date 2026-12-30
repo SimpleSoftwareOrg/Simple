@@ -1,0 +1,43 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "boxuse",
+    srcs = [
+        "src/boxuse.c",
+        "src/boxuse_count.c",
+        "src/boxuse_memory.c",
+        "src/boxuse_sys.c",
+    ],
+    headers = [
+        "boxuse.h",
+        "src/boxuse_parts.h",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/kernkeys:kernkeys",
+        "//lib/fmt/kerntables:kerntables",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "boxuse_kit",
+    srcs = ["tests/boxusekit.c"],
+    headers = ["tests/boxusekit.h"],
+    exported_deps = [":boxuse"],
+)
+
+_DEPS = [
+    ":boxuse",
+    ":boxuse_kit",
+]
+
+c_test(name = "boxuse_figures_test", srcs = ["tests/boxuse_figures_test.c"], deps = _DEPS)
+
+c_test(name = "boxuse_disk_test", srcs = ["tests/boxuse_disk_test.c"], deps = _DEPS)
+
+c_test(name = "boxuse_memory_test", srcs = ["tests/boxuse_memory_test.c"], deps = _DEPS)
+
+c_test(name = "boxuse_sys_test", srcs = ["tests/boxuse_sys_test.c"], deps = [":boxuse"])
+
+c_fuzz(name = "boxuse_fuzz", srcs = ["tests/boxuse_fuzz.c"], deps = [":boxuse"])

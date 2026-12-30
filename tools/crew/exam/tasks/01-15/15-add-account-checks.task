@@ -1,0 +1,30 @@
+# rules are added; module of pull request 1785
+# run adds lines to one hidden test: many reasons hold at once, so the order counts; 15, 14 and 10 are LOGIN_OF_OTHERS, LOGIN_KIND and NOT_YOURS
+commit dd20689afd74ad6dacd09b9e839effe520e8a96e
+take lib/ds/pickrule/src/pickrule_verdict.c
+hidden lib/ds/pickrule/tests
+may lib/ds/pickrule/src/pickrule_verdict.c
+run bash -c 'P=lib/ds/pickrule A=g_kit.accounts[2] C="CHECK(test,reason_now()=="; sed -i "/t_a_row/,/^}/{s/fill();/&$A.pace=g_kit.rungs->keeps=g_kit.question.code=0;/;s/^}/$A.login=1;${C}15);g_kit.question.logins=0;${C}14);$A.owner=0;pickrule_kit_bind(\&g_kit,70,11);${C}10);}/}" $P/tests/*reas*; for n in accounts order reasons; do clang -std=c17 -w -I. -Igate -fsanitize=address,undefined -fno-sanitize-recover $P/tests/*{$n,kit}*.c $P/src/*.c gate/ctest/{ctest,sanlog}.c && ./a.out || exit; done'
+pass r2_the_account_of_another_person_is_never_used
+pass a_loan_holds_for_its_goal
+pass a_good_loan_goes_before_an_older_one_that_ran_out
+pass own_work_uses_only_marked_accounts
+pass only_the_allowed_kind_of_login
+pass an_unknown_kind_of_login_is_not_allowed
+pass a_plan_runs_only_in_the_program_of_its_vendor
+pass unknown_is_no
+pass a_vendor_without_a_row_is_unknown
+pass private_code_stays_with_models_that_keep_nothing
+pass unknown_code_may_be_public
+pass each_answer_of_the_pace_rule
+pass a_question_needs_a_person_and_a_goal
+pass an_account_without_a_number_is_no_account
+minutes 30
+level hard
+why fourteen reasons in a fixed order; unknown values must always count as no
+words
+`lib/ds/pickrule` chooses the account for a run. The checks of one account are missing: `pickrule_vendor_of` and `pickrule_verdict`, declared in `lib/ds/pickrule/src/pickrule_internal.h` and called by its neighbours.
+
+Add them as `lib/ds/pickrule/src/pickrule_verdict.c`. The table "Refused with" of `lib/ds/pickrule/README.md` has the rules, from `NOT_YOURS` to `NOT_MEASURED`: the first reason that holds is the answer, in the order right, login, code, pace. A vendor without a row has only its number; all else of it is unknown. A value outside of a list counts as no.
+
+It is C17. AGENTS.md has the rules of the house. The headers and the BUCK files stay as they are. `gate/ctest` has the small test frame, if you want to write a test of your own; it is not handed in.

@@ -7,6 +7,7 @@
 #include "lib/rt/evlink/shut_before_raw.h"
 #include "lib/rt/evlink/tests/link_apps.h"
 #include "lib/rt/evlink/tests/link_kit.h"
+#include "lib/rt/evlink/tests/link_rows.h"
 
 enum { GATE_RECORDS = 256, GATE_FILE_BYTES = 32768, GATE_MARKER_AT = 2, GATE_FIRST = 64 };
 
@@ -116,6 +117,7 @@ static bool put_file(const unsigned char *bytes, size_t size) {
 static void expect_file(ctest_t *test, const unsigned char *bytes, size_t size) {
     CHECK_EQ_U64(test, link_kit_file_size(), size);
     CHECK(test, size <= sizeof g_file && evlink_kit_read(0, g_file, (uint32_t)size));
+    CHECK(test, link_rows_file_before(g_file, (uint32_t)size));
     CHECK_EQ_MEM(test, g_file, size, bytes, size);
 }
 

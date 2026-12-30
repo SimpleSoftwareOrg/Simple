@@ -1,5 +1,6 @@
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/calendar/calendar_view/src/calendar_view_glue.h"
 
@@ -54,7 +55,7 @@ static calendar_view_civil calendar_view_civil_of(int64_t days_since_1970) {
 
 static void calendar_view_digits(char *out, int64_t value, int width) {
     for (int index = width - 1; index >= 0; index--) {
-        out[index] = (char)('0' + value % 10);
+        out[index] = '0' + value % 10;
         value /= 10;
     }
 }
@@ -82,8 +83,8 @@ static calendar_view_clock calendar_view_clock_of(int64_t utc) {
     int64_t local = seconds + eutime_offset_s(seconds, VENUE_CALENDAR_UTC_OFFSET_S);
     calendar_view_clock clock;
     if (local > last_local_second) local = last_local_second;
-    clock.day = (int32_t)(local / SECONDS_DAY);
-    clock.minute = (int32_t)(local % SECONDS_DAY / SECONDS_MINUTE);
+    clock.day = core_clamp_i32(local / SECONDS_DAY);
+    clock.minute = core_clamp_i32(local % SECONDS_DAY / SECONDS_MINUTE);
     return clock;
 }
 

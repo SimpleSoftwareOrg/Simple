@@ -10,6 +10,6 @@ enum { PATCH_PAGE_WIDTH_MIN = PAGE_ROWS_WIDTH_MIN, PATCH_PAGE_LINES_MAX = PAGE_R
 typedef page_ask patch_page_ask;
 typedef page_got patch_page;
 
-patch_page patch_page_write(core_buf_t *into, core_str_t patch, const patch_page_ask *ask);
+__attribute__((warn_unused_result)) patch_page patch_page_write(core_buf_t *into, core_str_t patch, const patch_page_ask *ask);
 
 #endif

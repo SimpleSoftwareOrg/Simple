@@ -59,7 +59,7 @@ static void expected_line(char *line, unsigned adapter, const outside_status_ada
 }
 
 static void t_prints_each_systems_last_pull_as_the_server_folded_it(ctest_t *test) {
-    outside_status_status live;
+    static outside_status_status live;
     char line[SAID_BYTES];
     sink_open = true;
     CHECK(test, serve_and_stop(&live));

@@ -22,6 +22,8 @@ enum {
     TELEGRAM_SEND_TAIL_BYTES = 512,
     TELEGRAM_SEND_PREIMAGE_BYTES = 64,
     TELEGRAM_SEND_JSON_DEPTH = 64,
+    TELEGRAM_SEND_SAID_OK = 1,
+    TELEGRAM_SEND_SAID_NOT_OK = 2,
     TELEGRAM_SEND_HTTP_OK = 200,
     TELEGRAM_SEND_HTTP_BAD_REQUEST = 400,
     TELEGRAM_SEND_HTTP_UNAUTHORIZED = 401,
@@ -67,20 +69,20 @@ typedef struct telegram_send_parse_work {
 _Static_assert(sizeof(telegram_send_req_work) <= TELEGRAM_SEND_SCRATCH_BYTES, "req work fits scratch");
 _Static_assert(sizeof(telegram_send_parse_work) <= TELEGRAM_SEND_SCRATCH_BYTES, "parse work fits scratch");
 
-bool telegram_send_all_zero(const uint8_t *bytes, size_t count);
-bool telegram_send_valid_wanted(const sources_send_wanted *event);
-bool telegram_send_go_arg_matches(const telegram_send_item *item, const outcall_go *event);
+__attribute__((warn_unused_result)) bool telegram_send_all_zero(const uint8_t *bytes, size_t count);
+__attribute__((warn_unused_result)) bool telegram_send_valid_wanted(const sources_send_wanted *event);
+__attribute__((warn_unused_result)) bool telegram_send_go_arg_matches(const telegram_send_item *item, const outcall_go *event);
 void telegram_send_bump(uint32_t *counter);
-uint32_t telegram_send_next_call(uint32_t current_call);
-uint32_t telegram_send_clamp_retry(uint32_t first, uint32_t second);
-uint32_t telegram_send_find_slot_reply(const telegram_send_book *book, const uint8_t reply_id[16]);
-uint32_t telegram_send_find_slot_call(const telegram_send_book *book, uint32_t call);
-uint32_t telegram_send_find_slot_go(const telegram_send_book *book, uint64_t go_seq);
-uint32_t telegram_send_find_free_slot(const telegram_send_book *book);
-bool telegram_send_has_active(const telegram_send_book *book);
+__attribute__((warn_unused_result)) uint32_t telegram_send_next_call(uint32_t current_call);
+__attribute__((warn_unused_result)) uint32_t telegram_send_clamp_retry(uint32_t first, uint32_t second);
+__attribute__((warn_unused_result)) uint32_t telegram_send_find_slot_reply(const telegram_send_book *book, const uint8_t reply_id[SOURCES_REPLY_ID_BYTES]);
+__attribute__((warn_unused_result)) uint32_t telegram_send_find_slot_call(const telegram_send_book *book, uint32_t call);
+__attribute__((warn_unused_result)) uint32_t telegram_send_find_slot_go(const telegram_send_book *book, uint64_t go_seq);
+__attribute__((warn_unused_result)) uint32_t telegram_send_find_free_slot(const telegram_send_book *book);
+__attribute__((warn_unused_result)) bool telegram_send_has_active(const telegram_send_book *book);
 void telegram_send_recount(telegram_send_book *book);
-int64_t telegram_send_time_seconds(int64_t time_us);
-bool telegram_send_parse_json(telegram_send_parse_work *work, core_str_t body);
+__attribute__((warn_unused_result)) int64_t telegram_send_time_seconds(int64_t time_us);
+__attribute__((warn_unused_result)) bool telegram_send_parse_json(telegram_send_parse_work *work, core_str_t body);
 
 void telegram_send_on_send_wanted(const ev_view *view, const ev_head *head,
                                   const sources_send_wanted *event, ev_out *out);
@@ -106,12 +108,12 @@ void telegram_send_book_on_outcall_done(void *state, const ev_head *head, const 
 void telegram_send_book_on_clock_tick(void *state, const ev_head *head, const clock_tick *event);
 void telegram_send_book_on_clock_wake(void *state, const ev_head *head, const clock_wake *event);
 
-const telegram_send_book *telegram_send_read_book(const ev_view *view);
-bool telegram_send_emit_want(ev_out *out, const outcall_want *event);
-bool telegram_send_emit_result(ev_out *out, const outcall_result *event);
-unsigned char *telegram_send_emit_request_blobs(ev_out *out, const outcall_request_blobs *event,
+__attribute__((warn_unused_result)) const telegram_send_book *telegram_send_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) bool telegram_send_emit_want(ev_out *out, const outcall_want *event);
+void telegram_send_emit_result(ev_out *out, const outcall_result *event);
+__attribute__((warn_unused_result)) unsigned char *telegram_send_emit_request_blobs(ev_out *out, const outcall_request_blobs *event,
                                                  uint32_t tail_bytes);
-bool telegram_send_emit_send_ended(ev_out *out, const sources_send_ended *event);
-bool telegram_send_emit_wake(ev_out *out, const clock_wake *event);
+void telegram_send_emit_send_ended(ev_out *out, const sources_send_ended *event);
+__attribute__((warn_unused_result)) bool telegram_send_emit_wake(ev_out *out, const clock_wake *event);
 
 #endif

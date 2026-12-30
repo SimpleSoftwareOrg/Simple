@@ -1,6 +1,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/bankbook/tests/bankbook_fuzz.h"
 
 enum { STORED_ACCOUNT = 1, STORED_STATEMENT = 2, STORED_LINE = 4 };
@@ -101,7 +102,7 @@ void fuzz_account(model_book *model, const fuzz_op *step) {
     request.opened_day = bankbook_fuzz_day(byte_at(step, 5));
     request.closed_day = closed == FUZZ_DAYS ? 0 : bankbook_fuzz_day(closed);
     request.given = byte_at(step, 7) & BOOKS_ACCOUNT_GIVEN_ALL;
-    request.iban_len = (uint8_t)strlen(ibans[side.iban]);
+    request.iban_len = testfit_u8(strlen(ibans[side.iban]));
     memcpy(request.iban, ibans[side.iban], request.iban_len);
     bench_label(&request, labels[side.label]);
     bankbook_fuzz_require(bench_put_account(&request) == expected_code(bankbook_model_put_account(model, &request, &side)));
@@ -112,7 +113,7 @@ void fuzz_statement(model_book *model, const fuzz_op *step) {
     uint8_t pick = byte_at(step, 1);
     memset(&request, 0, sizeof request);
     request.call = bankbook_bench_call();
-    request.statement = pick % 4u == 0u ? 0u : (uint16_t)(pick % (model->n_statements + 2u));
+    request.statement = pick % 4u == 0u ? 0u : (pick % (model->n_statements + 2u));
     request.account = byte_at(step, 2) % 5u;
     request.source = sources[byte_at(step, 3) % sizeof sources];
     request.from_day = bankbook_fuzz_day(byte_at(step, 4));
@@ -138,7 +139,7 @@ void bankbook_fuzz_month(model_book *model, const fuzz_op *step) {
 
 void fuzz_void(model_book *model, const fuzz_op *step) {
     static const uint8_t reasons[] = {1, 2, 3, 0};
-    uint8_t what = (uint8_t)(byte_at(step, 1) % 3u + 1u);
+    uint8_t what = byte_at(step, 1) % 3u + 1u;
     uint32_t known = what == BOOKS_VOID_LINE ? model->n_lines : model->n_statements;
     uint32_t target = byte_at(step, 2) % (known + 2u);
     uint8_t reason = reasons[byte_at(step, 3) % 4u];

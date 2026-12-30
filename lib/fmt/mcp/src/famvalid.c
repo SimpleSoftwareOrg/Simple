@@ -46,7 +46,8 @@ static size_t actions_running(const mcp_server_t *srv, core_str_t tool) {
     for (size_t index = 0; index < srv->n_families; index++) {
         const mcp_family_t *family = &srv->families[index];
         for (size_t action = 0; action < family->n_actions; action++) {
-            count += core_str_eq(family->actions[action].tool, tool) ? 1u : 0u;
+            const core_str_t runs = family->actions[action].tool;
+            count += runs.len == tool.len && core_str_eq(runs, tool) ? 1u : 0u;
         }
     }
     return count;

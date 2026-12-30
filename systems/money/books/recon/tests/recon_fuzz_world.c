@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/recon/recon.h"
 #include "systems/money/books/recon/tests/recon_fuzz.h"
 
@@ -59,14 +60,14 @@ int32_t fuzz_month_first(int32_t day) {
     year_of_era = (day_of_era - day_of_era / 1460 + day_of_era / 36524 - day_of_era / 146096) / 365;
     day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
     month_index = (5 * day_of_year + 2) / 153;
-    date.month = (uint8_t)(month_index < 10 ? month_index + 3 : month_index - 9);
-    date.year = (uint16_t)(year_of_era + era * 400 + (date.month <= 2 ? 1 : 0));
+    date.month = testfit_signed_u8(month_index < 10 ? month_index + 3 : month_index - 9);
+    date.year = (year_of_era + era * 400 + (date.month <= 2 ? 1 : 0)) & UINT16_MAX;
     return fuzz_days(date);
 }
 
 static uint32_t pick_match(uint8_t byte, uint32_t used) {
     static const uint32_t fixed[] = {0, 1, 2, 3, 0, 0, 0, RECON_MATCHES_CAP, RECON_MATCHES_CAP + 1u, UINT32_MAX};
-    uint8_t choice = (uint8_t)(byte % 10u);
+    uint8_t choice = byte % 10u;
     if (choice >= 4 && choice <= 6) return used + (uint32_t)(choice - 4u);
     return fixed[choice];
 }
@@ -82,7 +83,7 @@ static uint32_t subject_cap(uint8_t kind) {
 }
 
 static uint32_t pick_ref(uint8_t kind, uint8_t byte) {
-    uint8_t choice = (uint8_t)(byte % 8u);
+    uint8_t choice = byte % 8u;
     if (choice <= 5) return choice;
     return choice == 6 ? subject_cap(kind) + (byte >> 7) : UINT32_MAX;
 }
@@ -100,7 +101,7 @@ static int64_t raw_from(const uint8_t *bytes) {
 static int64_t pick_amount(uint8_t byte, const uint8_t *bytes) {
     static const int64_t fixed[] = {0, 1, -1, AMOUNT_EDGE, -AMOUNT_EDGE, AMOUNT_EDGE + 1, -AMOUNT_EDGE - 1,
                                     INT64_MAX, INT64_MIN};
-    uint8_t choice = (uint8_t)(byte % 12u);
+    uint8_t choice = byte % 12u;
     if (choice < sizeof fixed / sizeof fixed[0]) return fixed[choice];
     if (choice == 9) return raw_from(bytes);
     return choice == 10 ? small_from(bytes) + 1 : -small_from(bytes) - 1;
@@ -132,7 +133,7 @@ static uint32_t fill_tail(char *tail, uint32_t declared, uint8_t variant) {
     if (variant % 3u == 2) length = declared + 3u;
     if (length > FUZZ_TEXT_BYTES) length = FUZZ_TEXT_BYTES;
     for (uint32_t position = 0; position < length; position++) {
-        tail[position] = (char)('a' + (position + variant) % ALPHABET);
+        tail[position] = 'a' + (position + variant) % ALPHABET;
     }
     return length;
 }
@@ -142,18 +143,18 @@ static void read_stored_member(const uint8_t *seed, uint32_t used, fuzz_stored *
     books_recon_member_added *member = &record->member;
     record->kind = BOOKS_RECON_MEMBER_ADDED;
     member->match = pick_match(seed[1], used);
-    member->kind = (uint8_t)(seed[2] % 7u);
+    member->kind = seed[2] % 7u;
     member->ref = pick_ref(member->kind, seed[3]);
     member->amount_cents = pick_amount(seed[4], seed + 8);
     member->night = pick_night(seed[5]);
-    member->reason = (uint8_t)(seed[6] % 14u);
-    member->undocumented = (uint8_t)((seed[6] >> 4) % 5u);
+    member->reason = seed[6] % 14u;
+    member->undocumented = (seed[6] >> 4) % 5u;
     member->payee = payees[seed[7] % 4u];
     member->person = (uint32_t)(seed[7] >> 2);
-    member->note_len = (uint8_t)pick_length(seed[12]);
-    member->text_missing = (uint8_t)(seed[13] & 1u);
+    member->note_len = pick_length(seed[12]) & UINT8_MAX;
+    member->text_missing = seed[13] & 1u;
     member->reserved[0] = seed[14];
-    record->tail_length = fill_tail(record->tail, member->note_len, (uint8_t)(seed[13] >> 1));
+    record->tail_length = fill_tail(record->tail, member->note_len, seed[13] >> 1);
 }
 
 static void read_stored_dissolved(const uint8_t *seed, uint32_t used, fuzz_stored *record) {
@@ -161,22 +162,22 @@ static void read_stored_dissolved(const uint8_t *seed, uint32_t used, fuzz_store
     record->kind = BOOKS_RECON_DISSOLVED;
     dissolved->match = pick_match(seed[1], used);
     dissolved->person = seed[2];
-    dissolved->reason_len = (uint8_t)pick_length(seed[3]);
-    dissolved->text_missing = (uint8_t)(seed[4] & 1u);
-    record->tail_length = fill_tail(record->tail, dissolved->reason_len, (uint8_t)(seed[4] >> 1));
+    dissolved->reason_len = pick_length(seed[3]) & UINT8_MAX;
+    dissolved->text_missing = seed[4] & 1u;
+    record->tail_length = fill_tail(record->tail, dissolved->reason_len, seed[4] >> 1);
 }
 
 static void read_stored_text(const uint8_t *seed, uint32_t used, fuzz_stored *record) {
     books_recon_text_set *text = &record->text_set;
     record->kind = BOOKS_RECON_TEXT_SET;
     text->match = pick_match(seed[1], used);
-    text->field = (uint8_t)(seed[2] % 4u);
+    text->field = seed[2] % 4u;
     text->text_bytes = pick_length(seed[3]);
     record->tail_length = fill_tail(record->tail, text->text_bytes, seed[4]);
 }
 
 void fuzz_read_stored(const uint8_t *seed, uint32_t matches_used, fuzz_stored *record) {
-    uint8_t choice = (uint8_t)(seed[0] % 8u);
+    uint8_t choice = seed[0] % 8u;
     memset(record, 0, sizeof *record);
     if (choice <= 4) read_stored_member(seed, matches_used, record);
     else if (choice == 5) read_stored_dissolved(seed, matches_used, record);
@@ -228,7 +229,7 @@ static int64_t input_amount(uint8_t byte, int64_t bound, const uint8_t *bytes) {
 static uint32_t fill_text(char *text, uint8_t length_byte, uint8_t variant) {
     static const uint32_t lengths[] = {0, 0, 5, RECON_NOTE_MAX, 9};
     uint32_t length = lengths[length_byte % 5u];
-    for (uint32_t position = 0; position < length; position++) text[position] = (char)('A' + position % ALPHABET);
+    for (uint32_t position = 0; position < length; position++) text[position] = 'A' + position % ALPHABET;
     if (length > 0 && variant % 4u == 1) text[length / 2u] = '\t';
     if (length > 0 && variant % 4u == 2) text[0] = (char)0x7F;
     if (variant % 4u == 3 && length < FUZZ_TEXT_BYTES) text[length++] = 'x';
@@ -241,8 +242,8 @@ static void subject_extras(const uint8_t *seed, books_recon_member_added *member
     int32_t nights[] = {0, fuzz_days(october), fuzz_days(november), BOOKS_DAY_MIN - 1, BOOKS_DAY_MAX, INT32_MIN};
     bool extras = member->kind == BOOKS_MEMBER_REASON || (seed[13] & 0x80u) != 0;
     if (!extras) return;
-    member->reason = (uint8_t)(seed[5] % 13u);
-    member->undocumented = (uint8_t)((seed[5] >> 4) % 4u);
+    member->reason = seed[5] % 13u;
+    member->undocumented = (seed[5] >> 4) % 4u;
     member->night = nights[seed[6] % 6u];
     member->payee = payees[seed[7] % 4u];
 }
@@ -260,14 +261,14 @@ static void read_input_member(const uint8_t *seed, uint32_t used, fuzz_input *re
     books_recon_member_added *member = &record->member;
     bool spoiled = seed[0] % 8u == 7;
     member->match = input_match(seed[1], used);
-    member->kind = spoiled ? (uint8_t)(seed[2] % 7u) : (uint8_t)(seed[2] % 5u + 1u);
+    member->kind = spoiled ? (seed[2] % 7u) : (seed[2] % 5u + 1u);
     member->ref = member->kind == BOOKS_MEMBER_REASON ? 0 : (uint32_t)(seed[3] % 8u);
     member->person = FUZZ_PERSON;
     member->amount_cents = input_amount(seed[4], fixture_bound(member->kind, member->ref), seed + 8);
     if (member->kind == BOOKS_MEMBER_REASON && seed[4] % 8u <= 3) member->amount_cents = small_from(seed + 8) - 1000;
     subject_extras(seed, member);
     record->text_length = fill_text(record->text, seed[12], seed[13]);
-    member->note_len = (uint8_t)(seed[13] % 4u == 3 ? record->text_length - 1u : record->text_length);
+    member->note_len = (seed[13] % 4u == 3 ? record->text_length - 1u : record->text_length) & UINT8_MAX;
     if (spoiled) spoil_member(seed[14], record);
 }
 
@@ -276,8 +277,8 @@ static void read_input_dissolve(const uint8_t *seed, uint32_t used, fuzz_input *
     record->dissolve = true;
     dissolved->match = input_match(seed[1], used);
     dissolved->person = FUZZ_PERSON;
-    record->text_length = fill_text(record->text, (uint8_t)(seed[12] | 2u), seed[13]);
-    dissolved->reason_len = (uint8_t)(seed[13] % 4u == 3 ? record->text_length - 1u : record->text_length);
+    record->text_length = fill_text(record->text, seed[12] | 2u, seed[13]);
+    dissolved->reason_len = (seed[13] % 4u == 3 ? record->text_length - 1u : record->text_length) & UINT8_MAX;
     switch (seed[14] % 6u) {
     case 1: dissolved->person = 0; break;
     case 2: record->seconds = -1; break;

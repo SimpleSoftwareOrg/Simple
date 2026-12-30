@@ -40,9 +40,11 @@ static const ev_handler refuser_handlers[] = {
      .handle = refuser_on_fact},
     {.kind = MONEY_SALES_REJECTED, .least = sizeof(money_sales_rejected), .entry = &money_sales_rejected_entry,
      .handle = refuser_on_fact},
+    {.kind = MONEY_SALES_NIGHT_VISITORS_SET, .least = sizeof(money_sales_night_visitors),
+     .entry = &money_sales_night_visitors_set_entry, .handle = refuser_on_fact},
 };
 
-static const ev_module refuser_module = {.name = "money.refuser", .handlers = refuser_handlers, .handler_count = 5};
+static const ev_module refuser_module = {.name = "money.refuser", .handlers = refuser_handlers, .handler_count = 6};
 
 static const ev_instance bench_instances[] = {{.module = &refuser_module}};
 
@@ -59,6 +61,7 @@ static const ev_kind_ref bench_inputs[] = {
     {MONEY_SALES_NIGHT_TOTALS_DROPPED, &money_sales_night_totals_dropped_entry},
     {MONEY_SALES_TAKEN_UP_TO, &money_sales_taken_up_to_entry},
     {MONEY_SALES_REJECTED, &money_sales_rejected_entry},
+    {MONEY_SALES_NIGHT_VISITORS_SET, &money_sales_night_visitors_set_entry},
 };
 
 bool sales_shared_bench_open(void) {
@@ -133,6 +136,11 @@ evtest_rc bench_totals(int32_t night, int64_t bar, int64_t door) {
 evtest_rc bench_dropped(int32_t night) {
     money_sales_night_totals totals = bench_totals_of(night, 0, 0);
     return sales_shared_bench_fold(MONEY_SALES_NIGHT_TOTALS_DROPPED, &totals, sizeof totals, true);
+}
+
+evtest_rc bench_visitors(int32_t night, uint32_t visitors) {
+    money_sales_night_visitors fact = {.night = night, .visitors = visitors};
+    return sales_shared_bench_fold(MONEY_SALES_NIGHT_VISITORS_SET, &fact, sizeof fact, true);
 }
 
 evtest_rc sales_shared_bench_mark(int64_t up_to_utc) {

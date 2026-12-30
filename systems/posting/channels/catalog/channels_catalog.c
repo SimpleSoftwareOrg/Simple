@@ -2,6 +2,8 @@
 
 #include "systems/posting/channels/catalog/channels_catalog.h"
 
+#include "lib/base/core/parse.h"
+#include "lib/fmt/jutf8/jutf8.h"
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/declare/catalog/declare_catalog.h"
@@ -55,7 +57,7 @@ static const ev_field channels_ended_fields[] = {
     {.name = "result", .scalar = EV_U8, .offset = offsetof(channels_ended, result), .count = 1,
      .bounded = true, .low = CHANNELS_RESULT_LIVE, .high = CHANNELS_RESULT_MAX},
     {.name = "outcall_outcome", .scalar = EV_U8, .offset = offsetof(channels_ended, outcall_outcome), .count = 1,
-     .bounded = true, .low = 0, .high = OUTCALL_OUTCOME_MAX},
+     .bounded = true, .low = 0, .high = OUTCALL_OUTCOME_STORED_MAX},
     {.name = "reason", .scalar = EV_U8, .offset = offsetof(channels_ended, reason), .count = 1,
      .bounded = true, .low = CHANNELS_UNKNOWN_NONE, .high = CHANNELS_UNKNOWN_MAX},
     {.name = "step", .scalar = EV_U8, .offset = offsetof(channels_ended, step), .count = 1,
@@ -298,7 +300,7 @@ static const ev_field channels_setup_audited_fields[] = {
     {.name = "action", .scalar = EV_U16, .offset = offsetof(channels_setup_audited, action), .count = 1,
      .bounded = true, .low = 0, .high = CALL_TOOL_MAX},
     {.name = "caller", .scalar = EV_U8, .offset = offsetof(channels_setup_audited, caller), .count = 1,
-     .bounded = true, .low = 0, .high = CALL_CALLER_LOGGED},
+     .bounded = true, .low = 0, .high = CALL_CALLER_MAX},
     {.name = "setting_kind", .scalar = EV_U8, .offset = offsetof(channels_setup_audited, setting_kind), .count = 1,
      .bounded = true, .low = 0, .high = CHANNELS_SETUP_SETTING_MAX},
     {.name = "outcome", .scalar = EV_U8, .offset = offsetof(channels_setup_audited, outcome), .count = 1,
@@ -394,6 +396,10 @@ static const ev_entry *const channels_entries[] = {
     &channels_key_changed_entry,
     &channels_key_page_entry,
     &channels_notice_ended_entry,
+    &channels_picture_wanted_entry,
+    &channels_picture_said_entry,
+    &channels_switch_asked_entry,
+    &channels_store_seen_entry,
 };
 
 static const ev_catalog *const channels_libraries[] = {
@@ -431,10 +437,10 @@ static size_t utf8_safe_len(const char *src, size_t limit) {
         unsigned char lead = 0;
         size_t need = 1;
         memcpy(&lead, src + pos, 1);
-        if (lead >= 0xF0u) need = 4;
-        else if (lead >= 0xE0u) need = 3;
-        else if (lead >= 0xC2u) need = 2;
-        else if (lead >= 0x80u) break;
+        if (lead >= UTF8_FOUR_BYTE_LEAD) need = UTF8_MAX_LENGTH;
+        else if (lead >= UTF8_THREE_BYTE_LEAD) need = UTF8_BMP_MAX_LENGTH;
+        else if (lead >= UTF8_TWO_BYTE_LEAD_FIRST) need = UTF8_MULTIBYTE_MIN_LENGTH;
+        else if (lead >= UTF8_ONE_BYTE_LIMIT) break;
         if (need > limit - pos) break;
         pos += need;
     }
@@ -451,7 +457,7 @@ uint8_t channels_sanitize_refusal(const char *src, size_t len, char out[CHANNELS
         unsigned char byte = 0;
         char chosen;
         memcpy(&byte, src + idx, 1);
-        if (byte < 0x20u || byte == 0x7Fu) {
+        if (core_ascii_control(byte)) {
             chosen = ' ';
         } else {
             memcpy(&chosen, &byte, 1);

@@ -12,7 +12,7 @@ another module, no allocation, no recursion; it uses the pure `lib/view/declare`
 | handles | `clock.tick` (slot 2), `rt.started` |
 | emits | `declare.row` (slot 0): at most 8 per `rt.started` step and at most 8 per `clock.tick` step |
 | folds | `declare.progress`: its own `declare.row` (slot 0), `endpoints.verdict` (slot 1, fold only), `clock.tick`, `rt.step_refused`, `rt.started` |
-| selectors | `declare.table` (constant, `declare_table`, 48 bytes), `declare.progress` (`declare_progress`, 23,360 bytes) |
+| selectors | `declare.table` (constant, `declare_table`, 48 bytes), `declare.progress` (`declare_progress`, 38,144 bytes) |
 | reads | both, in that order |
 | scratch | `declare_scratch`, 32,768 bytes: one row's wire |
 | instance | one per subsystem that declares rows; its `initial` object (`declare_state`) holds the table and `progress.own`, the subsystem's address (system, slot) |
@@ -20,8 +20,8 @@ another module, no allocation, no recursion; it uses the pure `lib/view/declare`
 ## What it does
 
 A row is the triple (kind, index) of the table: endpoints, the server row (index 0), tools, families and actions, in
-that order, each in index order. The table's counts are capped by the endpoint table's caps (192 tools, 24 families,
-192 actions, 1 server, 8 endpoints), so no row index is above 191 and every row has one place in `declare.progress`
+that order, each in index order. The table's counts are capped by the endpoint table's caps (320 tools, 32 families,
+320 actions, 1 server, 8 endpoints), so no row index is above 319 and every row has one place in `declare.progress`
 (417 places).
 
 | Step | Rows it emits |
@@ -88,9 +88,12 @@ that owes nothing posts no wake at all. The bench kit judges every step against 
 
 ## Cost
 
-An accepted row is written into the scratch and hashed at every tick to see that its hash is still the table's (the
-table is a constant of the build, so this is the only place a change after an upgrade shows). A table of 100 tools of
-about 4 KB is hashed in well under a millisecond. The wake need adds no second pass: when the tick or start sent nothing, the send scan has just
+A start writes every accepted row into the scratch and hashes it, to see that its hash is still the table's. A tick does
+the same for a row whose table names no `digest`. A tool row may name one (`declare_tool.digest`, the 32 bytes of the hash
+of its wire, a constant of the build): then a tick compares the accepted hash with it and writes and hashes the row only
+when the two differ. A test of the system that owns the table has to hold every digest against the text of its row
+(`posting_tool_rows_test` does, and names the new 64 digits when a text has changed); a digest that does not fit costs a hash at every tick, or hides a changed row until the
+next start. The need of the next wake writes a waiting row only when that row would lower it. The wake need adds no second pass: when the tick or start sent nothing, the send scan has just
 shown that every accepted row still has the table's hash, so the need skips them (`hashes_checked`); the bench's need
 hook leaves it off and hashes every row, so the kit checks the shortcut.
 
@@ -107,6 +110,7 @@ hook leaves it off and hashes every row, so the kit checks the shortcut.
 | `tests/declare_stored_test.c` | T1: stored records and a state at every extreme |
 | `tests/declare_answer_test.c` | a stand-in table answering inside the step (the cascade), refused rows sent after a start |
 | `tests/declare_wake_test.c` | unsent rows post 1, one wake for the least row wait, a wait cut short by missed seconds, a routed refusal posts 1 and a stray one nothing, a start posts its need, an invalid `own` never asks |
+| `tests/declare_digest_test.c` | a tick without a change writes no row when the rows name their digests; a row without one is compared as before; another accepted hash is sent at the tick; a start compares with the text |
 | `tests/declare_layout_test.c` | sizes, offsets, the descriptor |
 | `tests/declare_fuzz.c` | drives the module through its descriptor with a light host (`tests/declare_lite.c`: no state checks, so 200,000 runs take about 50 seconds); stored verdicts, routed rows and refusals with extreme values folded first, then ticks, starts, refused steps and settled verdicts, at most 24 operations per input; one delivery in two is checked against an independent model of what is sent; every fold is checked against its expected effect and the state flags after every operation; after every handled tick, start and routed refusal the held `wake_s` is checked against an independent need model of the folded state |
 

@@ -16,7 +16,7 @@ enum {
     REVIEWS_ANSWER_REVIEW_ID_MAX = 256,
     REVIEWS_ANSWER_NAME_MAX_BYTES = 360,
     REVIEWS_ANSWER_SEGMENT_MAX_BYTES = 128,
-    REVIEWS_ANSWER_SECONDS_PER_DAY = 86400
+    REVIEWS_ANSWER_KEY_ROOM = 32
 };
 
 enum {
@@ -102,7 +102,7 @@ typedef struct reviews_answer_work {
     reviews_answer_sink sink;
     void *sink_context;
     char token_enc[SOURCES_REVIEWS_TOKEN_BYTES_MAX + 1];
-    char key_room[32];
+    char key_room[REVIEWS_ANSWER_KEY_ROOM];
     jpull_tok_t key_tok;
     uint32_t seen_item_keys;
     char target_account[SOURCES_REVIEWS_TARGET_MAX_BYTES];
@@ -113,36 +113,36 @@ typedef struct reviews_answer_work {
     uint8_t phase;
 } reviews_answer_work;
 
-uint16_t reviews_answer_sat_add(uint16_t left, uint16_t right);
+__attribute__((warn_unused_result)) uint16_t reviews_answer_sat_add(uint16_t left, uint16_t right);
 
-bool reviews_answer_thread_hash(core_str_t review_id, uint8_t out_hash[SOURCES_HASH_BYTES]);
-bool reviews_answer_sender_hash(core_str_t review_name, uint8_t out_hash[SOURCES_HASH_BYTES]);
-bool reviews_answer_ext_hash(core_str_t review_id, const reviews_answer_stamp *updated,
-                             uint8_t out_hash[SOURCES_HASH_BYTES]);
-bool reviews_answer_text_hash(core_str_t text, uint8_t out_hash[SOURCES_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool reviews_answer_thread_hash(core_str_t review_id, uint8_t out_hash[SOURCES_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool reviews_answer_sender_hash(core_str_t review_name, uint8_t out_hash[SOURCES_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool reviews_answer_ext_hash(core_str_t review_id, const reviews_answer_stamp *updated,
+                                                                 uint8_t out_hash[SOURCES_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool reviews_answer_text_hash(core_str_t text, uint8_t out_hash[SOURCES_HASH_BYTES]);
 
-bool reviews_answer_parse_rfc3339(core_str_t text, reviews_answer_stamp *out_stamp);
-bool reviews_answer_parse_rating(core_str_t text, uint16_t *out_milli);
-int32_t reviews_answer_stamp_cmp(const reviews_answer_stamp *left, const reviews_answer_stamp *right);
+__attribute__((warn_unused_result)) bool reviews_answer_parse_rfc3339(core_str_t text, reviews_answer_stamp *out_stamp);
+__attribute__((warn_unused_result)) bool reviews_answer_parse_rating(core_str_t text, uint16_t *out_milli);
+__attribute__((warn_unused_result)) int32_t reviews_answer_stamp_cmp(const reviews_answer_stamp *left, const reviews_answer_stamp *right);
 
-bool reviews_answer_reader_open(reviews_answer_reader *reader, core_str_t body);
-jpull_kind_t reviews_answer_next_tok(reviews_answer_reader *reader);
-bool reviews_answer_skip_value(reviews_answer_reader *reader, jpull_kind_t first);
-bool reviews_answer_read_u64(const reviews_answer_reader *reader, jpull_kind_t kind, uint64_t most,
-                             uint64_t *out_value);
-bool reviews_answer_read_str(const reviews_answer_reader *reader, jpull_kind_t kind, core_str_t *out_text);
-bool reviews_answer_save_key(const reviews_answer_reader *reader, char room[32], jpull_tok_t *out_key);
-bool reviews_answer_key_is(const jpull_tok_t *tok, const char *name);
-uint32_t reviews_answer_raw_str_len(core_str_t body, uint64_t start_offset);
+__attribute__((warn_unused_result)) bool reviews_answer_reader_open(reviews_answer_reader *reader, core_str_t body);
+__attribute__((warn_unused_result)) jpull_kind_t reviews_answer_next_tok(reviews_answer_reader *reader);
+__attribute__((warn_unused_result)) bool reviews_answer_skip_value(reviews_answer_reader *reader, jpull_kind_t first);
+__attribute__((warn_unused_result)) bool reviews_answer_read_u64(const reviews_answer_reader *reader, jpull_kind_t kind, uint64_t most,
+                                                                 uint64_t *out_value);
+__attribute__((warn_unused_result)) bool reviews_answer_read_str(const reviews_answer_reader *reader, jpull_kind_t kind, core_str_t *out_text);
+__attribute__((warn_unused_result)) bool reviews_answer_save_key(const reviews_answer_reader *reader, char room[REVIEWS_ANSWER_KEY_ROOM], jpull_tok_t *out_key);
+__attribute__((warn_unused_result)) bool reviews_answer_key_is(const jpull_tok_t *tok, const char *name);
+__attribute__((warn_unused_result)) uint32_t reviews_answer_raw_str_len(core_str_t body, uint64_t start_offset);
 
-uint8_t reviews_answer_parse_item(reviews_answer_work *work, core_str_t body, reviews_answer_item *item);
-bool reviews_answer_parse_reviews_array(reviews_answer_work *work, core_str_t body);
-bool reviews_answer_parse_error_obj(reviews_answer_work *work);
-bool reviews_answer_parse_root_scalar(reviews_answer_work *work, const jpull_tok_t *key, jpull_kind_t kind);
-bool reviews_answer_parse_handle_root_key(reviews_answer_work *work, const jpull_tok_t *key, core_str_t body);
-bool reviews_answer_parse_envelope(reviews_answer_work *work, core_str_t body, reviews_answer_sink sink,
-                                   void *context);
-bool reviews_answer_parse_begin(reviews_answer_work *work, core_str_t body);
-uint8_t reviews_answer_parse_step(reviews_answer_work *work, core_str_t body);
+__attribute__((warn_unused_result)) uint8_t reviews_answer_parse_item(reviews_answer_work *work, core_str_t body, reviews_answer_item *item);
+__attribute__((warn_unused_result)) bool reviews_answer_parse_reviews_array(reviews_answer_work *work, core_str_t body);
+__attribute__((warn_unused_result)) bool reviews_answer_parse_error_obj(reviews_answer_work *work);
+__attribute__((warn_unused_result)) bool reviews_answer_parse_root_scalar(reviews_answer_work *work, const jpull_tok_t *key, jpull_kind_t kind);
+__attribute__((warn_unused_result)) bool reviews_answer_parse_handle_root_key(reviews_answer_work *work, const jpull_tok_t *key, core_str_t body);
+__attribute__((warn_unused_result)) bool reviews_answer_parse_envelope(reviews_answer_work *work, core_str_t body, reviews_answer_sink sink,
+                                                                       void *context);
+__attribute__((warn_unused_result)) bool reviews_answer_parse_begin(reviews_answer_work *work, core_str_t body);
+__attribute__((warn_unused_result)) uint8_t reviews_answer_parse_step(reviews_answer_work *work, core_str_t body);
 
 #endif

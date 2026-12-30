@@ -39,13 +39,25 @@ static view_money_plan view_money_write(const money_answered_money *event) {
     return (view_money_plan){.fill = view_money_fill_set, .is_error = event->outcome == MONEY_OUTCOME_REFUSED};
 }
 
+static bool view_money_tool_known(uint16_t tool) {
+    if (tool >= MONEY_TOOL_ADD_COST_LINE && tool <= MONEY_TOOL_SET_COST) return true;
+    return tool < MONEY_TOOLS_OF_MONEY || tool == MONEY_TOOL_SET_NIGHT_INCOME;
+}
+
+static view_money_plan view_money_costs(const money_answered_money *event) {
+    if (event->text_bytes == 0u || event->outcome < MONEY_OUTCOME_READ) return view_money_broken();
+    if (event->outcome > MONEY_OUTCOME_REFUSED) return view_money_broken();
+    return (view_money_plan){.fill = view_money_fill_bad_arguments, .is_error = event->outcome == MONEY_OUTCOME_REFUSED};
+}
+
 view_money_plan view_money_plan_for(const view_money_subject *subject, uint32_t tail_bytes) {
     const money_answered_money *event = subject->answered;
-    if (event->text_bytes != tail_bytes || event->call.ticket.tool >= MONEY_TOOLS_OF_MONEY) return view_money_broken();
+    if (event->text_bytes != tail_bytes || !view_money_tool_known(event->call.ticket.tool)) return view_money_broken();
     if (subject->sales == NULL || subject->venue == NULL || subject->forecasts == NULL) return view_money_broken();
     if (event->outcome == MONEY_OUTCOME_BAD_ARGUMENTS) {
         return (view_money_plan){.fill = view_money_fill_bad_arguments, .is_error = 1};
     }
+    if (event->call.ticket.tool >= MONEY_TOOL_ADD_COST_LINE) return view_money_costs(event);
     if (event->outcome == MONEY_OUTCOME_READ) return view_money_read(event);
     return view_money_write(event);
 }
@@ -60,15 +72,19 @@ static view_money_subject view_money_subject_of(const ev_view *view, const ev_he
                                 .now_utc = view_money_seconds_of(head->time_us)};
 }
 
+void view_money_send(ev_out *out, const rows_reply *reply, uint64_t conn) {
+    call_reply fixed = {0};
+    uint32_t bytes = rows_prepare(reply, conn, &fixed);
+    unsigned char *reply_tail = view_money_emit_call_reply(out, &fixed, bytes);
+    if (reply_tail == NULL) return;
+    if (bytes > 0u) rows_fill(reply, reply_tail, bytes);
+    ev_commit(out);
+}
+
 void view_money_on_answered_money(const ev_view *view, const ev_head *head, const money_answered_money *event,
                                   ev_out *out) {
     view_money_subject subject = view_money_subject_of(view, head, event);
     view_money_plan plan = view_money_plan_for(&subject, (uint32_t)subject.text.len);
     rows_reply reply = {.fill = plan.fill, .subject = &subject, .is_error = plan.is_error};
-    call_reply fixed = {0};
-    uint32_t bytes = rows_prepare(&reply, event->call.ticket.conn, &fixed);
-    unsigned char *reply_tail = view_money_emit_call_reply(out, &fixed, bytes);
-    if (reply_tail == NULL) return;
-    if (bytes > 0u) rows_fill(&reply, reply_tail, bytes);
-    ev_commit(out);
+    view_money_send(out, &reply, event->call.ticket.conn);
 }

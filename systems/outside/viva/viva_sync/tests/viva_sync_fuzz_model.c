@@ -61,7 +61,7 @@ static void expect_counts(const viva_sync_sync *before) {
         expected.left_s[VIVA_SYNC_COUNT_BENEFICIARIES] = before->left_s[VIVA_SYNC_COUNT_BENEFICIARIES];
         bits = bits != 0 ? CALL_BIT | PAYEES_BIT : PAYEES_BIT;
     }
-    expected.fresh = (uint16_t)(before->fresh & bits);
+    expected.fresh = before->fresh & bits;
 }
 
 static bool restart_holds(const viva_sync_sync *before, const viva_sync_sync *after) {

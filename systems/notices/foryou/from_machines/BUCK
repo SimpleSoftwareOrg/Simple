@@ -1,0 +1,81 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "from_machines",
+    srcs = [
+        "src/from_machines_events.c",
+        "src/from_machines_resilience.c",
+        "src/from_machines_subject.c",
+        "src/from_machines_text.c",
+    ],
+    headers = [
+        "from_machines.h",
+        "src/from_machines_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/fmt/sha256:sha256",
+        "//lib/mod/notice/catalog:book",
+        "//lib/mod/notice/catalog:checks",
+        "//lib/mod/resilience/catalog:checks",
+        "//systems/notices/foryou/notice_kinds:notice_kinds",
+    ],
+    exported_deps = [
+        "//lib/ds/fillrule:fillrule",
+        "//lib/mod/nodework/catalog:catalog",
+        "//lib/mod/notice/catalog:catalog",
+        "//lib/mod/proc/catalog:catalog",
+        "//lib/mod/resilience/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "from_machines_readme", src = "README.md", symbol = "from_machines_readme", max_bytes = 65536)
+
+c_library(
+    name = "from_machines_kit",
+    srcs = ["tests/from_machines_kit.c"],
+    headers = ["tests/from_machines_kit.h"],
+    deps = [
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/mod/notice/catalog:book",
+        "//lib/mod/notice/catalog:checks",
+        "//lib/rt/evcat:evcat",
+        "//systems/notices/foryou/notice_kinds:notice_kinds",
+    ],
+    exported_deps = [":from_machines"],
+)
+
+c_test(
+    name = "from_machines_test",
+    srcs = ["tests/from_machines_test.c"],
+    deps = [
+        ":from_machines_kit",
+        "//systems/notices/foryou/notice_kinds:notice_kinds",
+    ],
+)
+
+c_test(
+    name = "from_machines_carry_test",
+    srcs = ["tests/from_machines_carry_test.c"],
+    deps = [
+        ":from_machines_kit",
+        "//systems/notices/foryou/notice_kinds:notice_kinds",
+    ],
+)
+
+c_test(
+    name = "from_machines_readme_test",
+    srcs = ["tests/from_machines_readme_test.c"],
+    deps = [
+        ":from_machines_kit",
+        ":from_machines_readme",
+        "//lib/base/core:core",
+    ],
+)
+
+c_fuzz(
+    name = "from_machines_fuzz",
+    srcs = ["tests/from_machines_fuzz.c"],
+    deps = [":from_machines_kit"],
+)

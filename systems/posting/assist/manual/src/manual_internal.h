@@ -13,20 +13,20 @@ enum { MANUAL_SLOT_PUB_DUE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0 };
 
 static const uint32_t MANUAL_NO_SLOT = 0xFFFFFFFFu;
 
-bool manual_all_zero(const void *bytes, size_t count);
-bool manual_url_matches_base(const manual_state *state, const char *url, uint16_t url_bytes);
+__attribute__((warn_unused_result)) bool manual_all_zero(const void *bytes, size_t count);
+__attribute__((warn_unused_result)) bool manual_url_matches_base(const manual_state *state, const char *url, uint16_t url_bytes);
 void manual_clear_outcome(manual_outcome *outcome);
-bool manual_emit_reject(manual_outcome *outcome, const uint8_t subject[ASSIST_ID_BYTES], uint8_t reason);
-bool manual_emit_fixed(manual_outcome *outcome, uint16_t kind, const void *value, uint32_t bytes);
-bool manual_emit_tailed(manual_outcome *outcome, uint16_t kind, ev_bytes fixed, ev_bytes tail);
-uint8_t manual_u8_of_u32(uint32_t value);
-uint16_t manual_u16_of_size(size_t value);
-uint32_t manual_u32_of_size(size_t value);
+__attribute__((warn_unused_result)) bool manual_emit_reject(manual_outcome *outcome, const uint8_t subject[ASSIST_ID_BYTES], uint8_t reason);
+__attribute__((warn_unused_result)) bool manual_emit_fixed(manual_outcome *outcome, uint16_t kind, const void *value, uint32_t bytes);
+__attribute__((warn_unused_result)) bool manual_emit_tailed(manual_outcome *outcome, uint16_t kind, ev_bytes fixed, ev_bytes tail);
+__attribute__((warn_unused_result)) uint8_t manual_u8_of_u32(uint32_t value);
+__attribute__((warn_unused_result)) uint16_t manual_u16_of_size(size_t value);
+__attribute__((warn_unused_result)) uint32_t manual_u32_of_size(size_t value);
 
-uint32_t manual_safe_open_count(const manual_state *state);
-uint32_t manual_find_free_open_slot(const manual_state *state);
-uint32_t manual_find_open_by_pub(const manual_state *state, const uint8_t pub_id[ASSIST_ID_BYTES]);
-uint32_t manual_find_history_by_pub(const manual_state *state, const uint8_t pub_id[ASSIST_ID_BYTES]);
+__attribute__((warn_unused_result)) uint32_t manual_safe_open_count(const manual_state *state);
+__attribute__((warn_unused_result)) uint32_t manual_find_free_open_slot(const manual_state *state);
+__attribute__((warn_unused_result)) uint32_t manual_find_open_by_pub(const manual_state *state, const uint8_t pub_id[ASSIST_ID_BYTES]);
+__attribute__((warn_unused_result)) uint32_t manual_find_history_by_pub(const manual_state *state, const uint8_t pub_id[ASSIST_ID_BYTES]);
 
 void manual_manual_on_opened(void *state, const ev_head *head, const assist_manual_opened *event);
 void manual_manual_on_link_recorded(void *state, const ev_head *head, const assist_manual_link_recorded *event,
@@ -37,11 +37,11 @@ void manual_manual_on_pub_due(void *state, const ev_head *head, const editorial_
 void manual_manual_on_clock_tick(void *state, const ev_head *head, const clock_tick *event);
 void manual_manual_on_clock_wake(void *state, const ev_head *head, const clock_wake *event);
 
-const posting_content_state *manual_read_content(const ev_view *view);
-const manual_state *manual_read_state(const ev_view *view);
-bool manual_emit_opened(ev_out *out, const assist_manual_opened *event);
-bool manual_emit_alerted(ev_out *out, const assist_manual_alerted *event);
-bool manual_emit_rejected(ev_out *out, const assist_rejected *event);
+__attribute__((warn_unused_result)) const posting_content_state *manual_read_content(const ev_view *view);
+__attribute__((warn_unused_result)) const manual_state *manual_read_state(const ev_view *view);
+void manual_emit_opened(ev_out *out, const assist_manual_opened *event);
+void manual_emit_alerted(ev_out *out, const assist_manual_alerted *event);
+void manual_emit_rejected(ev_out *out, const assist_rejected *event);
 void manual_on_pub_due(const ev_view *view, const ev_head *head, const editorial_pub_due *event, ev_out *out);
 void manual_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 

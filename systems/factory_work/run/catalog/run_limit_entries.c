@@ -38,7 +38,7 @@ static const ev_field run_limits_reached_fields[] = {
 static const ev_field run_place_set_fields[] = {
     {.name = "run_id", .scalar = EV_U64, .offset = offsetof(run_place_set, run_id), .count = 1},
     {.name = "place", .scalar = EV_U8, .offset = offsetof(run_place_set, place), .count = 1, .bounded = true,
-     .low = RUN_PLACE_FIRST, .high = RUN_PLACE_SECOND},
+     .low = RUN_PLACE_FIRST, .high = RUN_PLACE_LAST},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(run_place_set, reserved),
      .count = RUN_PLACE_SET_RESERVED},
 };

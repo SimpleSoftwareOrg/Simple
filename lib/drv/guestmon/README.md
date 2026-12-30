@@ -11,6 +11,7 @@ It uses caller-provided static storage only, allocates nothing, and never repeat
 | `src/guestmon_init.c` | configuration checks, leftover screenshot sweep at start, driver vtable, accessors |
 | `src/guestmon_emit.c` | `drv_inlet` push with hold and bounded 16-entry pending ring |
 | `src/guestmon_take.c` | request validation, down/busy checks, command encoding, single in-flight slot |
+| `src/guestmon_release.c` | everything up: the pointer to the neutral place, then all keys and buttons in parts |
 | `src/guestmon_shot.c` | screenshot read with size bound, `blobs_put` hand-off, file removal |
 | `src/guestmon_session.c` | handshake, bounded read/write loops, timeouts, back-off, VM lifecycle events |
 
@@ -29,6 +30,17 @@ It uses caller-provided static storage only, allocates nothing, and never repeat
   and reconnects without half-parsing.
 - Deliveries with `again` set are ignored so replay and crash recovery never resend input.
 - Asynchronous events are counted by kind; `STOP`, `SHUTDOWN`, and `RESET` each emit one `guestmon.vm_event`.
+
+## Everything up
+
+`guestmon.release` is one request with one answer and several commands, one in flight at a time:
+
+1. The pointer goes to the neutral place, `32511, 32357` (`1270, 790` on the desk's 1280x800 screen, the lower right corner).
+   A button that is still down comes up there and not on what it was pressed on.
+2. Every key of the closed table and every button goes up, 16 to a command, `GUESTMON_RELEASE_GAP_MS` (20 ms) apart.
+   Nothing is ever pressed by it. With `keep_space` 1 the space bar is left out.
+
+A refused command fails the whole request; the next `guestmon.release` begins again with the pointer.
 
 ## Screenshot handling
 
@@ -82,6 +94,7 @@ Buttons are `1` (`left`), `2` (`middle`), and `3` (`right`); all other values ar
 | `guestmon.pointer_move` | `guest.input_pointer_move` | Application scales `pos_x`, `pos_y` into `0..32767` |
 | `guestmon.button` | `guest.input_button` | Same button values `1..3` and `pressed` `0..1` |
 | `guestmon.key` | `guest.input_key` | Application maps `GUEST_KEY_*` to `GUESTMON_KEY_*` (note `51..65` differ; function keys and `SUPER` refused) |
+| `guestmon.release` | none | The application sends it once at each start, before any other input |
 | `guestmon.screendump` | `guest.screen_wanted` | Request counter carried in `request_num`; no path crosses |
 | `guestmon.done` | `guest.input_sent` | `request_num` maps to `request_id` |
 | `guestmon.shot_done` | `guest.screen_captured` | Carries `hash` and `byte_len`; application supplies configured display `width` and `height` |
@@ -93,6 +106,7 @@ Buttons are `1` (`left`), `2` (`middle`), and `3` (`right`); all other values ar
 - `guestmon_session_test`: handshake, back-off schedule, down/busy requests, error return, timeout with ignored/counted late return, mid-request close
   without repeat, VM lifecycle events (`STOP`, `SHUTDOWN`, `RESET`, ignored unknown event), oversized line recovery.
 - `guestmon_requests_test`: exact wire bytes for pointer move, left/middle/right button down/up, key down/up, closed 65-key table pin, bad requests,
+  everything up (neutral place first, each key and button once, the space kept, a refusal on the way),
   init refusals.
 - `guestmon_shot_test`: screenshot via `simfs` and `blobs_put`, too-large file, missing file, empty file, a text, another size, a file that is not plain,
   no older picture after a refusal, leftover file cleanup at start. The real files are in `lib/io/posix_fs/tests/foreign_real_test.c`.

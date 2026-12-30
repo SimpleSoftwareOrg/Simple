@@ -1,0 +1,118 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "rules",
+    srcs = [
+        "src/starter_judge.c",
+        "src/starter_text.c",
+    ],
+    headers = ["starter_rules.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/ds/verbook:verbook",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "app",
+    srcs = [
+        "src/starter.c",
+        "src/starter_begin.c",
+        "src/starter_line.c",
+        "src/starter_load.c",
+        "src/starter_main.c",
+        "src/starter_order.c",
+        "src/starter_program.c",
+        "src/starter_shelf.c",
+    ],
+    headers = [
+        "src/starter_parts.h",
+        "src/starter_program.h",
+        "src/starter_shelf.h",
+        "starter.h",
+    ],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [
+        ":rules",
+        "//lib/drv/verstore:verstore",
+        "//lib/io/posix_clock:posix_clock",
+        "//lib/io/posix_flock:posix_flock",
+        "//lib/io/posix_fs:posix_fs",
+        "//lib/io/posix_proc:posix_proc",
+        "//lib/io/posix_unix:posix_unix",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "starter",
+    srcs = ["main.c"],
+    deps = [":app"],
+)
+
+c_test(
+    name = "starter_judge_test",
+    srcs = ["tests/starter_judge_test.c"],
+    deps = [":rules"],
+)
+
+c_library(
+    name = "starterkit",
+    srcs = ["tests/starterkit.c"],
+    headers = ["tests/starterkit.h"],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [":app"],
+)
+
+c_test(
+    name = "starter_trial_test",
+    srcs = ["tests/starter_trial_test.c"],
+    deps = [":starterkit"],
+)
+
+c_test(
+    name = "starter_system_test",
+    srcs = ["tests/starter_system_test.c"],
+    deps = [":starterkit"],
+)
+
+c_test(
+    name = "starter_death_test",
+    srcs = ["tests/starter_death_test.c"],
+    deps = [
+        ":starterkit",
+        "//lib/io/osal:osal",
+    ],
+    threads = True,
+)
+
+c_test(
+    name = "starter_begin_test",
+    srcs = ["tests/starter_begin_test.c"],
+    deps = [":starterkit"],
+)
+
+c_test(
+    name = "starter_end_test",
+    srcs = ["tests/starter_end_test.c"],
+    deps = [":starterkit"],
+)
+
+c_test(
+    name = "starter_order_test",
+    srcs = ["tests/starter_order_test.c"],
+    deps = [":starterkit"],
+)
+
+c_test(
+    name = "starter_store_test",
+    srcs = ["tests/starter_store_test.c"],
+    deps = [":starterkit"],
+)
+
+c_fuzz(
+    name = "starter_fuzz",
+    srcs = ["tests/starter_fuzz.c"],
+    deps = [":rules"],
+)

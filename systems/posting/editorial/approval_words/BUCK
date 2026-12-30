@@ -3,28 +3,42 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "approval_words",
     srcs = [
+        "src/approval_after.c",
+        "src/approval_named.c",
         "src/approval_nowhere.c",
         "src/approval_online.c",
         "src/approval_post.c",
+        "src/approval_quiet.c",
         "src/approval_setup.c",
+        "src/approval_sheet.c",
+        "src/approval_sheet_sum.c",
         "src/approval_where.c",
         "src/approval_words.c",
     ],
-    headers = ["approval_words.h"],
+    headers = ["approval_words.h", "src/approval_named.h", "src/approval_sheet_sum.h"],
     deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jutf8:jutf8",
         "//lib/fmt/sha256:sha256",
+        "//systems/posting/editorial/goes_out:goes_out",
         "//systems/posting/editorial/post_moves:post_moves",
-        "//systems/posting/editorial/posting_when:posting_when",
+        "//systems/posting/editorial/posting_out:posting_out",
+        "//systems/posting/editorial/posting_words:posting_words",
         "//systems/posting/editorial/resolve_words:resolve_words",
         "//systems/posting/editorial/sent_place:sent_place",
+        "//systems/posting/shared/post_nights:post_nights",
         "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_phase:posting_phase",
         "//systems/posting/shared/posting_picture_form:posting_picture_form",
+        "//systems/posting/shared/posting_pictures:posting_pictures",
+        "//systems/posting/shared/posting_route:posting_route",
         "//systems/posting/shared/posting_zone:posting_zone",
     ],
     exported_deps = [
         "//systems/posting/editorial/posting_lines:posting_lines",
+        "//systems/posting/editorial/posting_when:posting_when",
         "//systems/posting/editorial/pub_follow_book:pub_follow_book",
+        "//systems/posting/editorial/text_signs:text_signs",
         "//systems/posting/shared/posting_content:posting_content",
     ],
     visibility = ["PUBLIC"],
@@ -40,6 +54,23 @@ c_test(
 )
 
 c_test(
+    name = "approval_named_test",
+    srcs = ["tests/approval_named_test.c"],
+    deps = [
+        ":approval_words",
+        "//lib/fmt/sha256:sha256",
+        "//systems/posting/shared/post_nights:post_nights",
+        "//systems/posting/shared/posting_event_times:posting_event_times",
+    ],
+)
+
+c_test(
+    name = "approval_after_test",
+    srcs = ["tests/approval_after_test.c"],
+    deps = [":approval_words"],
+)
+
+c_test(
     name = "approval_setup_test",
     srcs = ["tests/approval_setup_test.c"],
     deps = [":approval_words", "//systems/posting/shared/posting_approval:posting_approval"],
@@ -52,6 +83,16 @@ c_test(
         ":approval_words",
         "//systems/posting/shared/posting_phase:posting_phase",
         "//systems/posting/shared/posting_picture_form:posting_picture_form",
+    ],
+)
+
+c_test(
+    name = "approval_words_advice_test",
+    srcs = ["tests/approval_words_advice_test.c"],
+    deps = [
+        ":approval_words",
+        "//systems/posting/shared/posting_event_times:posting_event_times",
+        "//systems/posting/shared/posting_phase:posting_phase",
     ],
 )
 

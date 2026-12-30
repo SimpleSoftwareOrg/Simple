@@ -41,24 +41,24 @@ typedef struct model_case {
     uint8_t email_given;
 } model_case;
 
-bool model_name_ok(const model_span *name);
-bool model_email_ok(const model_span *email);
-uint32_t model_holder(const venue_people_people *people, const model_span *email, uint32_t except);
-bool model_was_removed(const venue_people_people *people, const model_span *email);
-bool model_active(const venue_people_people *people, uint32_t person);
-bool model_exists(const venue_people_people *people, uint32_t person);
-model_span model_email_of(const venue_people_people *people, uint32_t person);
-model_span model_name_of(const venue_people_people *people, uint32_t person);
-bool model_same(const model_span *left, const model_span *right);
+__attribute__((warn_unused_result)) bool model_name_ok(const model_span *name);
+__attribute__((warn_unused_result)) bool model_email_ok(const model_span *email);
+__attribute__((warn_unused_result)) uint32_t model_holder(const venue_people_people *people, const model_span *email, uint32_t except);
+__attribute__((warn_unused_result)) bool model_was_removed(const venue_people_people *people, const model_span *email);
+__attribute__((warn_unused_result)) bool model_active(const venue_people_people *people, uint32_t person);
+__attribute__((warn_unused_result)) bool model_exists(const venue_people_people *people, uint32_t person);
+__attribute__((warn_unused_result)) model_span model_email_of(const venue_people_people *people, uint32_t person);
+__attribute__((warn_unused_result)) model_span model_name_of(const venue_people_people *people, uint32_t person);
+__attribute__((warn_unused_result)) bool model_same(const model_span *left, const model_span *right);
 
 void model_fold_owners(model_owners *owners, const people_owners_seeded *seeded, const unsigned char *tail,
                        uint32_t tail_bytes);
-bool model_owners_match(const model_owners *owners, const people_owners *state);
-bool model_owner_listed(const model_owners *owners, const model_span *email);
-bool model_owner_refuses(const model_case *input);
+__attribute__((warn_unused_result)) bool model_owners_match(const model_owners *owners, const people_owners *state);
+__attribute__((warn_unused_result)) bool model_owner_listed(const model_owners *owners, const model_span *email);
+__attribute__((warn_unused_result)) bool model_owner_refuses(const model_case *input);
 
 void model_clear(model_output *output);
-unsigned char *people_model_push(model_output *output, uint16_t kind, const void *fixed, uint32_t fixed_bytes);
+__attribute__((warn_unused_result)) unsigned char *people_model_push(model_output *output, uint16_t kind, const void *fixed, uint32_t fixed_bytes);
 void model_append(model_output *output, const model_span *text);
 
 void people_model_add(const model_case *input, model_output *output);

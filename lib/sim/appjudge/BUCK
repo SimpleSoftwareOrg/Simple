@@ -1,0 +1,68 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "appjudge",
+    srcs = [
+        "src/appjudge.c",
+        "src/appjudge_calls.c",
+        "src/appjudge_read.c",
+        "src/appjudge_replay.c",
+        "src/appjudge_screen.c",
+        "src/appjudge_states.c",
+        "src/appjudge_step.c",
+    ],
+    headers = [
+        "appjudge.h",
+        "src/appjudge_internal.h",
+    ],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/mod/ui/catalog:catalog",
+        "//lib/rt/evwire:evwire",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/sim/hostsim:hostsim",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "appjudge_kit",
+    srcs = [
+        "tests/appjudge_toy_app.c",
+        "tests/appjudge_toy_run.c",
+    ],
+    headers = ["tests/appjudge_toy.h"],
+    deps = [
+        "//lib/drv/rootserve:rootserve",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/mod/signin/catalog:catalog",
+        "//lib/mod/ui/catalog:catalog",
+    ],
+    exported_deps = [
+        ":appjudge",
+        "//lib/drv/uistream:uistream",
+        "//lib/sim/hostsim:hostsim_unix",
+    ],
+)
+
+c_test(name = "appjudge_rules_test", srcs = ["tests/appjudge_rules_test.c"], deps = [":appjudge_kit"])
+
+c_test(name = "appjudge_limits_test", srcs = ["tests/appjudge_limits_test.c"], deps = [":appjudge_kit"])
+
+c_test(name = "appjudge_end_test", srcs = ["tests/appjudge_end_test.c"], deps = [":appjudge_kit"])
+
+c_test(name = "appjudge_life_test", srcs = ["tests/appjudge_life_test.c"], deps = [":appjudge_kit"])
+
+c_test(name = "appjudge_visit_test", srcs = ["tests/appjudge_visit_test.c"], deps = [":appjudge_kit"])
+
+c_test(name = "appjudge_states_test", srcs = ["tests/appjudge_states_test.c"], deps = [":appjudge"])
+
+c_fuzz(name = "appjudge_fuzz", srcs = ["tests/appjudge_fuzz.c"], deps = [":appjudge_kit"])

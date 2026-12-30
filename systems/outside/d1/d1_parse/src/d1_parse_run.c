@@ -75,7 +75,7 @@ void d1_parse_run(const d1_parse_job *job, const d1_parse_brands *brands, d1_par
         return;
     }
     if (outcome != OUTCALL_OUTCOME_OK) memset(result.done_arg, 0, sizeof result.done_arg);
-    result.outcome = outcome == D1_PARSE_OUTCOME_PAUSED ? (uint8_t)OUTCALL_OUTCOME_BAD_ANSWER : outcome;
+    result.outcome = outcome == D1_PARSE_OUTCOME_PAUSED ? OUTCALL_OUTCOME_BAD_ANSWER : outcome;
     result.commands = walker->slice.issued;
     if (d1_parse_emit_result(out, &result)) d1_parse_after_result(out, &result);
 }

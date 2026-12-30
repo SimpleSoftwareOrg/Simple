@@ -14,7 +14,7 @@ bool simkit_init(simkit *kit, uint64_t seed) {
     return pproc_init(&kit->proc, simproc_table(), &kit->world);
 }
 
-pproc_rc_t simkit_start_with(simkit *kit, const char *path, pproc_limits_t limits) {
+static pproc_rc_t start_mode(simkit *kit, const char *path, pproc_limits_t limits, bool input) {
     static char *const words[] = {"program", "one", NULL};
     static char *const environment[] = {"SIMPLE_PROC_TAG=test", NULL};
     pproc_start_t spec = {path, words, environment, SIMKIT_CWD_FD, limits};
@@ -23,8 +23,16 @@ pproc_rc_t simkit_start_with(simkit *kit, const char *path, pproc_limits_t limit
     kit->ended = false;
     kit->out_done = false;
     kit->err_done = false;
-    pproc_rc_t result = pproc_start(&kit->proc, &spec);
+    pproc_rc_t result = input ? pproc_start_with_input(&kit->proc, &spec) : pproc_start(&kit->proc, &spec);
     return result == PPROC_OK ? pproc_start_poll(&kit->proc) : result;
+}
+
+pproc_rc_t simkit_start_with(simkit *kit, const char *path, pproc_limits_t limits) {
+    return start_mode(kit, path, limits, false);
+}
+
+pproc_rc_t simkit_start_input(simkit *kit, const char *path) {
+    return start_mode(kit, path, (pproc_limits_t){0u, 0u, 0u}, true);
 }
 
 pproc_rc_t simkit_start(simkit *kit, const char *path) {

@@ -36,6 +36,18 @@ static void t_each_place_takes_its_own_folder(ctest_t *test) {
     CHECK_EQ_U64(test, asked_as(CONTAINER_SECOND_PLACE), CONTAINER_POLICY_OK);
 }
 
+static void t_no_place_takes_the_folder_of_another(ctest_t *test) {
+    static const char *const outs[CONTAINER_LAST_PLACE] = {"/srv/out/1/box", "/srv/out/2/box", "/srv/out/3/box", "/srv/out/4/box"};
+    static const char *const hosts[CONTAINER_LAST_PLACE] = {"/srv/out/1/box/hosts", "/srv/out/2/box/hosts", "/srv/out/3/box/hosts",
+                                                            "/srv/out/4/box/hosts"};
+    for (uint8_t place = CONTAINER_FIRST_PLACE; place <= CONTAINER_LAST_PLACE; place++) {
+        for (uint8_t folder = 0; folder < CONTAINER_LAST_PLACE; folder++) {
+            CHECK_EQ_U64(test, built(outs[folder], hosts[folder], place) ? 1u : 0u, folder + 1u == place ? 1u : 0u);
+        }
+    }
+    CHECK(test, !built("/srv/out/3/box", "/srv/out/4/box/hosts", 3u) && !built("/srv/out/13/box", "/srv/out/13/box/hosts", 3u));
+}
+
 static void t_the_second_place_is_refused_over_the_first_row(ctest_t *test) {
     CHECK(test, built("/srv/out/1/box", "/srv/out/1/box/hosts", CONTAINER_FIRST_PLACE));
     CHECK_EQ_U64(test, asked_as(CONTAINER_SECOND_PLACE), CONTAINER_POLICY_PLACE);
@@ -55,11 +67,11 @@ static void t_the_hosts_file_is_beside_the_way_out(ctest_t *test) {
     CHECK(test, !built("/srv/out/2/box", "/srv/out/2/box/other", CONTAINER_SECOND_PLACE));
 }
 
-static void t_there_are_only_two_places(ctest_t *test) {
+static void t_there_are_only_four_places(ctest_t *test) {
     CHECK(test, built("/srv/out/1/box", "/srv/out/1/box/hosts", CONTAINER_FIRST_PLACE));
     CHECK_EQ_U64(test, asked_as(0u), CONTAINER_POLICY_PLACE);
-    CHECK_EQ_U64(test, asked_as(3u), CONTAINER_POLICY_PLACE);
-    CHECK(test, !built("/srv/out/1/box", "/srv/out/1/box/hosts", 3u));
+    CHECK_EQ_U64(test, asked_as(CONTAINER_LAST_PLACE + 1u), CONTAINER_POLICY_PLACE);
+    CHECK(test, !built("/srv/out/1/box", "/srv/out/1/box/hosts", CONTAINER_LAST_PLACE + 1u));
 }
 
 CTEST_SUITE("container_place",
@@ -67,4 +79,5 @@ CTEST_SUITE("container_place",
             {"the_second_place_is_refused_over_the_first_row", t_the_second_place_is_refused_over_the_first_row},
             {"the_first_place_is_refused_over_the_second_row", t_the_first_place_is_refused_over_the_second_row},
             {"the_hosts_file_is_beside_the_way_out", t_the_hosts_file_is_beside_the_way_out},
-            {"there_are_only_two_places", t_there_are_only_two_places})
+            {"no_place_takes_the_folder_of_another", t_no_place_takes_the_folder_of_another},
+            {"there_are_only_four_places", t_there_are_only_four_places})

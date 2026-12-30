@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/outcall/src/outcall_rules.h"
 
 _Static_assert(OUTCALL_QUEUE_HOLD_MAX_S == OUTCALL_RETRY_AFTER_MAX, "a hold is capped as the done's retry_after_s");
@@ -62,7 +63,7 @@ bool outcall_slot_for_go(const outcall_calls *calls, const outcall_go *sent, uin
 }
 
 static uint8_t attempts_shown(uint8_t attempts) {
-    return attempts > OUTCALL_ATTEMPTS_MAX ? (uint8_t)OUTCALL_ATTEMPTS_MAX : attempts;
+    return attempts > OUTCALL_ATTEMPTS_MAX ? OUTCALL_ATTEMPTS_MAX : attempts;
 }
 
 static bool done_closes(const outcall_slot *slot, const outcall_done *done) {
@@ -91,9 +92,8 @@ bool outcall_service_flying(const outcall_calls *calls, uint16_t service) {
 }
 
 uint32_t outcall_left_after(uint32_t left_s, uint8_t fresh, uint32_t missed) {
-    uint64_t passed = (uint64_t)missed + 1u;
     if (fresh != 0u) return left_s;
-    return passed >= left_s ? 0u : (uint32_t)(left_s - passed);
+    return core_left_u32(left_s, (uint64_t)missed + 1u);
 }
 
 bool outcall_slot_lost(const outcall_slot *slot, uint32_t missed) {
@@ -110,11 +110,11 @@ bool outcall_service_held(const outcall_service *hold, uint32_t missed) {
 
 static uint8_t attempts_allowed(uint8_t asked) {
     if (asked == 0u) return 1u;
-    return asked > OUTCALL_ATTEMPTS_MAX ? (uint8_t)OUTCALL_ATTEMPTS_MAX : asked;
+    return asked > OUTCALL_ATTEMPTS_MAX ? OUTCALL_ATTEMPTS_MAX : asked;
 }
 
 static uint8_t known_outcome(uint8_t outcome) {
-    return outcome > OUTCALL_OUTCOME_MAX ? (uint8_t)OUTCALL_OUTCOME_UNKNOWN : outcome;
+    return outcome > OUTCALL_OUTCOME_STORED_MAX ? OUTCALL_OUTCOME_UNKNOWN : outcome;
 }
 
 bool outcall_repeats(const outcall_slot *slot, const outcall_result *result) {
@@ -179,7 +179,7 @@ outcall_go outcall_go_of(const outcall_calls *calls, const outcall_slot *slot, i
     sent.service = slot->want.service;
     sent.operation = slot->want.operation;
     sent.budget_ms = budget_ms(slot->want.budget_ms);
-    sent.attempt = slot->attempts < OUTCALL_ATTEMPTS_MAX ? (uint8_t)(slot->attempts + 1u) : (uint8_t)OUTCALL_ATTEMPTS_MAX;
+    sent.attempt = core_at_most_u8(slot->attempts + 1u, OUTCALL_ATTEMPTS_MAX);
     sent.start_by_us = later(now_us, (int64_t)OUTCALL_QUEUE_START_BY_S * OUTCALL_QUEUE_US_PER_S);
     sent.deadline_us = later(sent.start_by_us, (int64_t)sent.budget_ms * OUTCALL_QUEUE_US_PER_MS);
     memcpy(sent.arg, slot->want.arg, sizeof sent.arg);

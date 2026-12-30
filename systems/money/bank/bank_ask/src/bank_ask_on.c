@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/bank/bank_ask/src/bank_ask_glue.h"
 
@@ -26,10 +27,10 @@ static bool bank_ask_answers_card(uint16_t tool) {
 static void bank_ask_card_text(const call_request *call, bank_answered_card *answered, core_str_t text, ev_out *out) {
     unsigned char *tail = NULL;
     answered->call = *call;
-    answered->text_bytes = (uint16_t)text.len;
-    tail = bank_ask_emit_bank_answered_card(out, answered, (uint32_t)text.len);
+    if (!core_narrow_u16(text.len, &answered->text_bytes)) return;
+    tail = bank_ask_emit_bank_answered_card(out, answered, answered->text_bytes);
     if (tail == NULL) return;
-    if (text.len > 0u) memcpy(tail, text.ptr, text.len);
+    if (answered->text_bytes > 0u) memcpy(tail, text.ptr, answered->text_bytes);
     ev_commit(out);
 }
 
@@ -37,10 +38,10 @@ static void bank_ask_requests_text(const call_request *call, bank_answered_reque
                                    ev_out *out) {
     unsigned char *tail = NULL;
     answered->call = *call;
-    answered->text_bytes = (uint16_t)text.len;
-    tail = bank_ask_emit_bank_answered_requests(out, answered, (uint32_t)text.len);
+    if (!core_narrow_u16(text.len, &answered->text_bytes)) return;
+    tail = bank_ask_emit_bank_answered_requests(out, answered, answered->text_bytes);
     if (tail == NULL) return;
-    if (text.len > 0u) memcpy(tail, text.ptr, text.len);
+    if (answered->text_bytes > 0u) memcpy(tail, text.ptr, answered->text_bytes);
     ev_commit(out);
 }
 
@@ -71,7 +72,7 @@ bool bank_ask_refused(const bank_ask_run *run) {
 void bank_ask_known(const bank_ask_run *run, const char *const *names, uint8_t count) {
     args_keys keys = {.names = names, .count = count, .echo = ARGS_ECHO_QUESTION, .before = "unknown argument: ",
                       .after = "."};
-    (void)args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
 }
 
 static bool bank_ask_ticket_holds(const call_request *call) {
@@ -95,8 +96,8 @@ static bool bank_ask_open(bank_ask_work *work, const call_request *call, const e
     uint32_t tail_bytes = 0;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     if (call->ticket.tool >= BANK_TOOLS || tail_bytes != call->args_bytes) return false;
-    (void)core_arena_init(&work->arena, scratch->arena, sizeof scratch->arena);
-    (void)core_buf_init(&work->text, scratch->text, sizeof scratch->text);
+    CORE_ARENA_START(&work->arena, scratch->arena);
+    CORE_BUF_START(&work->text, scratch->text);
     return args_open(&work->reader, &work->arena, (core_str_t){.ptr = (const char *)tail, .len = tail_bytes},
                      &work->text);
 }

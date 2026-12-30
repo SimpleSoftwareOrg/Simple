@@ -275,7 +275,8 @@ bool pages_no_more_input(size_t place) {
 bool pages_all_released(size_t *place) {
     static const char *const ups[] = {
         "\"data\":\"alt\"},\"down\":false", "\"data\":\"home\"},\"down\":false", "\"data\":\"shift\"},\"down\":false",
-        "\"data\":\"ctrl\"},\"down\":false", "\"data\":\"alt_r\"},\"down\":false", "\"button\":\"left\",\"down\":false",
+        "\"data\":\"ctrl\"},\"down\":false", "\"data\":\"alt_r\"},\"down\":false", "\"axis\":\"x\",\"value\":32511}",
+        "\"button\":\"left\",\"down\":false",
     };
     for (uint32_t idx = 0u; idx < sizeof ups / sizeof ups[0]; idx++) {
         if (!pages_next_input(place, ups[idx])) return false;

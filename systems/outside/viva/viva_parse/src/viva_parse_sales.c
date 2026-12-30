@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/outside/viva/viva_parse/src/viva_parse_glue.h"
 
@@ -19,8 +20,7 @@ static const char *const type_keys[TYPE_KEYS] = {"TransactionTypeId"};
 static int type_field(viva_parse_walker *walker, uint8_t key, jpull_kind_t kind) {
     uint64_t value;
     if (key == TYPE_ID && viva_parse_value_u64(&walker->reader, kind, TYPE_ID_MOST, &value)) {
-        walker->sale.sale.type = (uint8_t)value;
-        walker->sale.type_ok = true;
+        walker->sale.type_ok = core_narrow_u8(value, &walker->sale.sale.type);
     }
     return VIVA_PARSE_TAKE_SKIP;
 }
@@ -85,7 +85,7 @@ static bool optional_cents(const viva_parse_reader *reader, jpull_kind_t kind, i
 static void take_terminal(viva_parse_walker *walker, jpull_kind_t kind) {
     uint64_t value = 0;
     if (kind != JP_NULL && !viva_parse_value_u64(&walker->reader, kind, UINT32_MAX, &value)) walker->sale.bad = true;
-    walker->sale.sale.terminal = (uint32_t)value;
+    if (!core_narrow_u32(value, &walker->sale.sale.terminal)) walker->sale.bad = true;
 }
 
 static void take_numbers(viva_parse_walker *walker, uint8_t key, jpull_kind_t kind) {
@@ -124,6 +124,11 @@ static bool amounts_ok(const viva_parse_sale_row *row) {
     return row->commission >= 0 && row->commission <= BANK_SALE_MAX_CENTS;
 }
 
+static bool amounts_stored(viva_parse_sale_row *row) {
+    return core_narrow_i32(row->amount, &row->sale.amount_cents) && core_narrow_i32(row->tip, &row->sale.tip_cents) &&
+           core_narrow_i32(row->commission, &row->sale.commission_cents);
+}
+
 static bool row_ok(const viva_parse_sale_row *row, bool repeated) {
     if (repeated || row->bad || !row->id_ok || !row->time_ok || !row->status_ok) return false;
     return row->type_ok && row->amount_ok && row->currency_ok && amounts_ok(row);
@@ -131,7 +136,7 @@ static bool row_ok(const viva_parse_sale_row *row, bool repeated) {
 
 static bool till(const viva_parse_config *config, uint32_t terminal) {
     uint8_t count = config->terminal_count < VIVA_PARSE_TERMINALS_MAX ? config->terminal_count
-                                                                     : (uint8_t)VIVA_PARSE_TERMINALS_MAX;
+                                                                     : VIVA_PARSE_TERMINALS_MAX;
     if (count == 0) return true;
     for (uint8_t place = 0; place < count; place++) {
         if (config->terminals[place] == terminal) return true;
@@ -141,13 +146,10 @@ static bool till(const viva_parse_config *config, uint32_t terminal) {
 
 static void sale_end(viva_parse_walker *walker, bool repeated) {
     viva_parse_sale_row *row = &walker->sale;
-    if (!row_ok(row, repeated)) {
+    if (!row_ok(row, repeated) || !amounts_stored(row)) {
         viva_parse_count_skip(walker);
         return;
     }
-    row->sale.amount_cents = (int32_t)row->amount;
-    row->sale.tip_cents = (int32_t)row->tip;
-    row->sale.commission_cents = (int32_t)row->commission;
     if (till(walker->config, row->sale.terminal)) row->sale.flags |= BANK_SALE_TILL;
     if (!viva_parse_emitted(walker, !walker->failed && viva_parse_emit_bank_cardpay_put_sale(walker->out, &row->sale))) {
         return;

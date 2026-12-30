@@ -72,16 +72,16 @@ typedef struct evcat_lock_report {
     char expected[EVCAT_LOCK_LINE_BYTES];
 } evcat_lock_report;
 
-evcat_rc evcat_check(const ev_catalog *catalog, evcat_report *report);
-evcat_rc evcat_entry_check(const ev_entry *entry, evcat_report *report);
-const ev_entry *evcat_entry(const ev_catalog *catalog, uint16_t kind);
-uint32_t evcat_payload_max(const ev_entry *entry);
-size_t evcat_canonical(const ev_entry *entry, char *text, size_t cap);
-bool evcat_entry_hash(const ev_entry *entry, uint8_t hash[EVCAT_HASH_BYTES]);
-bool evcat_head(const ev_catalog *catalog, uint16_t length, uint8_t head[EVCAT_HASH_BYTES]);
-evcat_lock_rc evcat_lock_check(const ev_catalog *catalog, const uint8_t *text, size_t text_bytes,
-                               evcat_lock_report *report);
-evcat_validity evcat_layout(const ev_entry *entry, const unsigned char *payload, uint32_t len);
-evcat_validity evcat_values(const ev_entry *entry, const unsigned char *payload, uint32_t len);
+__attribute__((warn_unused_result)) evcat_rc evcat_check(const ev_catalog *catalog, evcat_report *report);
+__attribute__((warn_unused_result)) evcat_rc evcat_entry_check(const ev_entry *entry, evcat_report *report);
+__attribute__((warn_unused_result)) const ev_entry *evcat_entry(const ev_catalog *catalog, uint16_t kind);
+__attribute__((warn_unused_result)) uint32_t evcat_payload_max(const ev_entry *entry);
+__attribute__((warn_unused_result)) size_t evcat_canonical(const ev_entry *entry, char *text, size_t cap);
+__attribute__((warn_unused_result)) bool evcat_entry_hash(const ev_entry *entry, uint8_t hash[EVCAT_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool evcat_head(const ev_catalog *catalog, uint16_t length, uint8_t head[EVCAT_HASH_BYTES]);
+__attribute__((warn_unused_result)) evcat_lock_rc evcat_lock_check(const ev_catalog *catalog, const uint8_t *text, size_t text_bytes,
+                                                                   evcat_lock_report *report);
+__attribute__((warn_unused_result)) evcat_validity evcat_layout(const ev_entry *entry, const unsigned char *payload, uint32_t len);
+__attribute__((warn_unused_result)) evcat_validity evcat_values(const ev_entry *entry, const unsigned char *payload, uint32_t len);
 
 #endif

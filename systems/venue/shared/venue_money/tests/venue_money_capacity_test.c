@@ -15,15 +15,15 @@ static void play_a_mixed_script(void) {
                                      .from_day = 20000, .to_day = 0, .label = "Door"};
     venue_money_bench_given_device bar = {.device = 2, .register_kind = BOOKS_REGISTER_BAR, .mirror = BOOKS_MIRROR_POS,
                                     .from_day = 20010, .to_day = 20400, .label = "Bar"};
-    venue_money_bench_night(FIRST + 3, 0, 3);
-    venue_money_bench_device(&till);
-    venue_money_bench_night(FIRST + 1, 1, 1);
-    venue_money_bench_night(FIRST + 3, 1, 33);
-    venue_money_bench_device(&bar);
-    venue_money_bench_night(0, 1, 9);
-    venue_money_bench_night(FIRST + 2, 1, 2);
+    (void)venue_money_bench_night(FIRST + 3, 0, 3);
+    (void)venue_money_bench_device(&till);
+    (void)venue_money_bench_night(FIRST + 1, 1, 1);
+    (void)venue_money_bench_night(FIRST + 3, 1, 33);
+    (void)venue_money_bench_device(&bar);
+    (void)venue_money_bench_night(0, 1, 9);
+    (void)venue_money_bench_night(FIRST + 2, 1, 2);
     till.to_day = 20500;
-    venue_money_bench_device(&till);
+    (void)venue_money_bench_device(&till);
 }
 
 static void t_a_full_year_of_nights_fits(ctest_t *test) {

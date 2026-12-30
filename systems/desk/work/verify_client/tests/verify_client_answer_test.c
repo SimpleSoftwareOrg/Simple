@@ -53,19 +53,23 @@ static bool verify_client_answer_drive_step(uint64_t *out_go_seq) {
 }
 
 static const work_verify_replied *verify_client_answer_replied(ctest_t *test) {
+    static work_verify_replied answer_replied;
     ev_head head;
     const unsigned char *payload = NULL;
     CHECK(test, verify_client_bench_find_last(&answer_bench, WORK_VERIFY_REPLIED, &head, &payload));
     if (payload == NULL) return NULL;
-    return (const work_verify_replied *)payload;
+    memcpy(&answer_replied, payload, sizeof answer_replied);
+    return &answer_replied;
 }
 
 static const work_verify_usage *verify_client_answer_usage(ctest_t *test) {
+    static work_verify_usage answer_usage;
     ev_head head;
     const unsigned char *payload = NULL;
     CHECK(test, verify_client_bench_find_last(&answer_bench, WORK_VERIFY_USAGE, &head, &payload));
     if (payload == NULL) return NULL;
-    return (const work_verify_usage *)payload;
+    memcpy(&answer_usage, payload, sizeof answer_usage);
+    return &answer_usage;
 }
 
 static void t_verify_client_refused_answer_emits_refused_and_usage(ctest_t *test) {
@@ -196,7 +200,7 @@ static void t_verify_client_transport_failure_emits_no_answer(ctest_t *test) {
     uint64_t go_seq = 0u;
     ev_head head;
     const unsigned char *payload = NULL;
-    const outcall_result *result;
+    outcall_result result;
     CHECK(test, verify_client_answer_setup());
     CHECK(test, verify_client_answer_drive_step(&go_seq));
     verify_client_bench_answer_spec spec = {.go_seq = go_seq, .status = 0u, .outcome = 1u,
@@ -205,9 +209,10 @@ static void t_verify_client_transport_failure_emits_no_answer(ctest_t *test) {
     CHECK_EQ_U64(test, verify_client_bench_count_kind(&answer_bench, WORK_VERIFY_REPLIED), 0);
     CHECK_EQ_U64(test, verify_client_bench_count_kind(&answer_bench, WORK_VERIFY_USAGE), 0);
     CHECK(test, verify_client_bench_find_last(&answer_bench, WORK_OUTCALL_RESULT, &head, &payload));
-    result = (const outcall_result *)payload;
-    CHECK_EQ_U64(test, result->outcome, OUTCALL_OUTCOME_UNREACHABLE);
-    CHECK_EQ_U64(test, result->exchanged, 0);
+    if (payload == NULL) return;
+    memcpy(&result, payload, sizeof result);
+    CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_UNREACHABLE);
+    CHECK_EQ_U64(test, result.exchanged, 0);
 }
 
 static void t_verify_client_answer_in_blob_parses_reply(ctest_t *test) {

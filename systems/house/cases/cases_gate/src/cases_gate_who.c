@@ -20,8 +20,8 @@ void cases_gate_as(cases_gate_run *run, uint32_t person) {
 void cases_gate_finish(cases_gate_run *run, cases_gate_verdict verdict) {
     run->seen.why = verdict.why;
     run->answer.status = verdict.status;
-    (void)cases_gate_emit_media_seen(run->out, &run->seen);
-    (void)cases_gate_emit_upload_answer(run->out, &run->answer);
+    cases_gate_emit_media_seen(run->out, &run->seen);
+    cases_gate_emit_upload_answer(run->out, &run->answer);
 }
 
 uint8_t cases_gate_case_why(const cases_gate_run *run, uint32_t case_id, uint8_t action) {

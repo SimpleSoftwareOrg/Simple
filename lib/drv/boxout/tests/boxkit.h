@@ -12,14 +12,14 @@ typedef struct boxkit {
     uint64_t kept[BOXOUT_STREAMS];
 } boxkit;
 
-boxkit *boxkit_disk(void);
-boxkit *boxkit_disk_now(void);
-bool boxkit_begin(uint64_t output_limit, uint64_t errors_limit);
-core_str_t boxkit_name(boxout_stream stream);
-core_str_t boxkit_bytes(boxout_stream stream, uint64_t offset, size_t count);
-boxout_took boxkit_add(boxout_stream stream, size_t count, uint64_t now_ms);
-uint64_t boxkit_on_disk(boxout_stream stream);
-bool boxkit_holds(boxout_stream stream, uint64_t count);
-bool boxkit_fault(simfs_fault_kind_t kind, uint64_t amount);
+__attribute__((warn_unused_result)) boxkit *boxkit_disk(void);
+__attribute__((warn_unused_result)) boxkit *boxkit_disk_now(void);
+__attribute__((warn_unused_result)) bool boxkit_begin(uint64_t output_limit, uint64_t errors_limit);
+__attribute__((warn_unused_result)) core_str_t boxkit_name(boxout_stream stream);
+__attribute__((warn_unused_result)) core_str_t boxkit_bytes(boxout_stream stream, uint64_t offset, size_t count);
+__attribute__((warn_unused_result)) boxout_took boxkit_add(boxout_stream stream, size_t count, uint64_t now_ms);
+__attribute__((warn_unused_result)) uint64_t boxkit_on_disk(boxout_stream stream);
+__attribute__((warn_unused_result)) bool boxkit_holds(boxout_stream stream, uint64_t count);
+__attribute__((warn_unused_result)) bool boxkit_fault(simfs_fault_kind_t kind, uint64_t amount);
 
 #endif

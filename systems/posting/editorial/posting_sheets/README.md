@@ -1,0 +1,95 @@
+# editorial.posting_sheets
+
+The facts that the posts pages of the club show: the lists of what waits, is planned and was not sent, and one post. Values only: no state, no
+events, nothing sent. `posting_view_visit_waiting` and `posting_view_visit_show` gather the same rows that Claude gets; this package turns them into
+facts. The words of the page stand in the documents (`apps/club/face/blocks/posts_*.json`, `post.json`), not here.
+
+| Function | What it writes |
+| --- | --- |
+| `posting_sheets_fill_list` | the chosen rows of one list (`posting_sheets_kind`), and how many follow |
+| `posting_sheets_fill_whole` | one post with its facts, its prices, pictures, places, notes, finds, and what could not be read |
+| `posting_sheets_title_of` | nothing: gives the title of one post by its number, for the head of a page |
+
+## What is left out, and why
+
+- The address of a place: in a private chat it holds the whole number of the chat. Where a post goes and who wrote it: a number of a person or a part
+  of one. Notes may name the last four digits of a chat, as Claude does.
+- Whether a post may be approved, what happens then, the number of the text, and the kind of the next step: nobody decides on these pages. `step` names the next
+  step, or holds the words that Claude reads for one that this package does not know.
+- What a service answered. The viewer of the page tells whether a sending, or a sending of a post, was refused with words (`is_refused`). The reason of
+  that post, its state in detail, its place and the notes that repeat the reason then have no words, and `unsaid` is `refused`
+  (`posting_sheets_hide_row`, `posting_sheets_hide_post`). The record decides, never a comparison of words. Without a refusal our own reasons stand.
+- In a note, every sentence from the first one on that names a step the asker may not take. The next step says how to get the right.
+- Behind that stands a second net for every cell with words (`posting_sheets_told`): nine digits, also with blanks or signs between them, an "@" after
+  another sign, or a word of 24 signs. Our own numbers of 32 hexadecimal signs, our dates ("2027-01-16 08:00") and plain web addresses pass. The text of
+  a post itself is never touched. Words that the net holds back are missing, and `unsaid` is `private`.
+- One exception to that net: on the page of a post for which `show` names finds (before a yes), the rows `finds` name the links, contacts and long
+  dashes of the text as `show` does (`approval_look_line`). Only `posting_sheets_put_finds` writes them, from the text of the revision on the page and
+  nothing else, and not when the text is not shown whole. They have nothing to press. Every note stays behind the net.
+- The address of a picture; its name is there.
+- A state in one word of the program, as "draft" or "failed": the state stands above it in words (`posting_sheets_more_than_a_word`).
+- A note that says again what stands above it: that a post has no event, its date, and a refusal that the state already tells.
+- The note `content_hash`, which says that a post has no number of its text.
+- `unread` is no number here. Each bit is a row with a word in the list `unread`; a bit that this package does not know is `other`.
+
+## What is so, and what is not known
+
+A page is believed. So the state on it comes from the book of the publications (`posting_sheets_note_state`), not only from the columns that Claude reads.
+The rules stand in `../shown_state`. A post that is held back says why in `said`, in the words of `held_words`:
+
+- **In the air.** A post whose call is out is "Being sent", also when its channel was stopped or switched off meanwhile: the page says that the channel has not
+  answered yet and that it is not known whether the post is online. It says neither stopped nor by hand.
+- **A lost answer** is "Not sure", with a warning that names what is not known: the post, its new text, or its deletion. The step is to look and tell Claude.
+- **Taken back, but still online.** A withdrawn or rejected post whose message is still there and which nothing will delete by itself has a state of its own
+  and appears in the waiting list through the same paging and "Show more" cursor (`POSTING_PAGE_ROW_LEFT`, ordered after `not_sure`/`needs_help` and before
+  normal waiting rows; bounded by `POSTING_CONTENT_POSTS_CAP`). While the deletion runs, its page says that the message is still there. When a new text is
+  written or approved while an older withdrawn message must still be deleted by a person (`posting_sheets_unwanted_online`), the row and the post's page show
+  the look `left` until the old message is gone or reported gone.
+- **A pause that the channel asked for** is no stop: the post goes out after it, and the page says until when.
+- **A refused correction** leaves the old text online, and the page says so.
+- **Waits for the others of its week**: the page names the latest time, at which it goes out without them.
+
+`posting_claims_test` (`systems/posting/system`) and `page_posts_truth_test` (`apps/club/clubd`) play stories against the real modules and compare each fact with what then
+happens.
+
+## Words and states
+
+A cell with words holds what a person or Claude wrote. Where there are none although there is something to know, the state beside it says why
+(`unsaid`, `says_unsaid`, `step_unsaid`): `usual` for nothing more than the state itself, `ask` for nothing that anybody here knows, `refused` and
+`private` as above. A document has a sentence for each.
+
+| Fact | What it tells |
+| --- | --- |
+| `name`, `name_short`, `event` | The name of the event, or the first line of the text, cut at a word (90 bytes; 60 signs); whether there is an event, and whether it has a name |
+| `state` | One word of `posting_columns_state_word`; the document has its words, its colour and its sign |
+| `many_channels` | Whether the list shows more than one channel (bounded by `chosen_count` and at most five rows that were left online) |
+| `way_out`, `pause_ends_at` | What stands in the way of the post as things are (`goes_out`, `posting_sheets_held.c`) |
+| `looks` | What is not known about the channel, or stands there against our will |
+| `service`, `service_in_name` | The service of the channel, and whether its name begins with it. A service without a name here is left out |
+| `leaves`, `leaves_at`, `leaves_said` | What the time means, the time, and for a proposed one the words of Claude |
+| `step`, `lacks`, `step_said` | What to tell Claude next, and which right the reader lacks for it (`posting_sheets_rights.c`) |
+| `call_by`, `call_name`, `call_day`, `call_channel` | How to name this post to Claude |
+| `..._other_year` | Whether the day or the moment beside it is in another year than today, so that a document can write the year |
+| `unread`, `signs` | Only when the text holds a sign outside the letters of the page: this device may not draw it |
+
+- The step `approve` stands only at a post that needs a yes and can get it. The ones for a post that was not sent stand when `failed_words_way_of`
+  knows the way: the usual one, or an old message that is still online. Any other step is `said` or, without words, `ask`.
+- A post is called by the name of its event (`call_by` is `event`). A post without one is called by its first words, at most 40 signs, cut at a word,
+  without a full stop (`text`). `call_day` is there only when it tells two apart: another event of the same name, or another post without an event on the
+  same channel that begins the same, in any state. Two posts for one event on one channel are not told apart; Claude asks.
+- A quotation mark within a name or a channel to say becomes an apostrophe or goes away, so it cannot end the sentence. A name of such marks alone, or
+  none at all, gives way to the day (`day`).
+- The words of Claude begin with a capital letter here, up to 400 bytes. Nothing else in them changes.
+- The note `not_sent` stays away when it only says the reason again, with or without "not sent: " before it.
+- The notes `look_first` and `settle_first` are rows of `firsts`: the words of Claude for them name tools and a number.
+- Every day and every moment follows the clock of the page (`base_offset_s` of the viewer), also when the rules of posting name no time zone. The day by
+  which a post is called is the night it belongs to, as in the list: until 07:00 the one before. A day beside a time is the one of the calendar.
+- The calendar cuts a name at 56 bytes and does not say so. A name that fills them all counts as cut: it ends at its last whole word with "…". A
+  name that happens to be exactly that long loses its last word here.
+- The letters of the page are those of the fonts in the renderer (Latin, Greek, Cyrillic, common signs). A sign that is missing in `WHERE_LETTERS` only
+  brings the row `signs`; whoever changes the fonts looks at that table.
+- `ask` stands only where neither a reason nor a next step is known, and never for a post that is planned with its time, is being sent, is online or
+  was taken back.
+
+The tests compare every cell that Claude has too with the cell of `posting_columns` and name the ones left out, so a new column of Claude turns them red
+until somebody decides about it.

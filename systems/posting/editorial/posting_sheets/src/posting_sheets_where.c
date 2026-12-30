@@ -1,0 +1,62 @@
+#include <string.h>
+
+#include "lib/fmt/jutf8/jutf8.h"
+#include "systems/posting/editorial/posting_sheets/src/posting_sheets_internal.h"
+#include "systems/posting/shared/posting_picture_form/posting_picture_form.h"
+
+typedef struct where_range {
+    uint32_t first;
+    uint32_t last;
+} where_range;
+
+static const char *const WHERE_SERVICES[] = {[POSTING_PICTURE_FORM_TELEGRAM] = "Telegram", [POSTING_PICTURE_FORM_SERVICE] = "Viber",
+                                             [POSTING_PICTURE_FORM_GOOGLE] = "Google", [POSTING_PICTURE_FORM_FACEBOOK] = "Facebook",
+                                             [POSTING_PICTURE_FORM_INSTAGRAM] = "Instagram"};
+
+static const char *const WHERE_WORDS[] = {[POSTING_PICTURE_FORM_TELEGRAM] = "telegram", [POSTING_PICTURE_FORM_SERVICE] = "viber",
+                                          [POSTING_PICTURE_FORM_GOOGLE] = "google", [POSTING_PICTURE_FORM_FACEBOOK] = "facebook",
+                                          [POSTING_PICTURE_FORM_INSTAGRAM] = "instagram"};
+
+static const where_range WHERE_LETTERS[] = {{0x09, 0x0A}, {0x0D, 0x0D}, {0x20, 0x7E}, {0xA0, 0x17F}, {0x370, 0x4FF}, {0x2010, 0x2027},
+                                            {0x2030, 0x203A}, {0x20AC, 0x20AC}, {0x20B4, 0x20B4}, {0x20BD, 0x20BD},
+                                            {0x2116, 0x2116}, {0x2122, 0x2122}, {0x2212, 0x2212}};
+
+static uint32_t service_of(const posting_sheets_source *source) {
+    const posting_content_channel *channel;
+    if (source->content == NULL || source->channel < 1u || source->channel > POSTING_CONTENT_CHANNELS_CAP) return 0u;
+    channel = &source->content->channels[source->channel - 1u];
+    if (channel->has_desc == 0u || channel->desc.service >= sizeof WHERE_SERVICES / sizeof WHERE_SERVICES[0]) return 0u;
+    return channel->desc.service;
+}
+
+void posting_sheets_put_service(rows *builder, const posting_columns_item *item, const posting_sheets_source *source) {
+    const uint32_t service = service_of(source);
+    if (service == 0u || item->channel.len == 0u) return;
+    rows_text(builder, POSTING_ROW_KEY_SERVICE, core_str_from_cstr(WHERE_WORDS[service]));
+    rows_unsigned(builder, POSTING_ROW_KEY_SERVICE_IN_NAME, core_str_starts_with(item->channel, core_str_from_cstr(WHERE_SERVICES[service])) ? 1u : 0u);
+}
+
+static bool is_letter_of_the_page(uint32_t point) {
+    for (size_t index = 0u; index < sizeof WHERE_LETTERS / sizeof WHERE_LETTERS[0]; index++) {
+        if (point >= WHERE_LETTERS[index].first && point <= WHERE_LETTERS[index].last) return true;
+    }
+    return false;
+}
+
+static bool is_drawn_whole(core_str_t text) {
+    size_t pos = 0u;
+    while (pos < text.len) {
+        unsigned char sign[4] = {0};
+        const size_t left = text.len - pos < sizeof sign ? text.len - pos : sizeof sign;
+        size_t bytes;
+        memcpy(sign, text.ptr + pos, left);
+        bytes = json_utf8_seq_len(sign, left);
+        if (bytes == 0u || !is_letter_of_the_page(json_utf8_character(sign, bytes))) return false;
+        pos += bytes;
+    }
+    return true;
+}
+
+bool posting_sheets_has_strange_signs(core_str_t text) {
+    return text.ptr != NULL && !is_drawn_whole(text);
+}

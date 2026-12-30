@@ -1,0 +1,57 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "shtext",
+    srcs = [
+        "src/shtext.c",
+        "src/shtext_cut.c",
+        "src/shtext_edit.c",
+        "src/shtext_files.c",
+        "src/shtext_keys.c",
+        "src/shtext_lines.c",
+        "src/shtext_options.c",
+        "src/shtext_pattern.c",
+        "src/shtext_say.c",
+        "src/shtext_script.c",
+        "src/shtext_signs.c",
+        "src/shtext_sort.c",
+        "src/shtext_swap.c",
+    ],
+    headers = [
+        "shtext.h",
+        "src/shtext_internal.h",
+    ],
+    deps = ["//lib/fmt/jutf8:jutf8"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/ds/linematch:linematch",
+        "//lib/ds/treerows:treerows",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "shtext_kit",
+    srcs = [
+        "tests/shtext_golden.c",
+        "tests/shtext_golden_tree.c",
+        "tests/shtext_kit.c",
+    ],
+    headers = [
+        "tests/shtext_golden.h",
+        "tests/shtext_kit.h",
+    ],
+    exported_deps = [":shtext"],
+)
+
+c_test(name = "shtext_golden_test", srcs = ["tests/shtext_golden_test.c"], deps = [":shtext_kit"])
+
+c_test(name = "shtext_refusal_test", srcs = ["tests/shtext_refusal_test.c"], deps = [":shtext_kit"])
+
+c_test(name = "shtext_change_test", srcs = ["tests/shtext_change_test.c"], deps = [":shtext_kit"])
+
+c_test(name = "shtext_turn_test", srcs = ["tests/shtext_turn_test.c"], deps = [":shtext_kit"])
+
+c_test(name = "shtext_limit_test", srcs = ["tests/shtext_limit_test.c"], deps = [":shtext_kit"])
+
+c_fuzz(name = "shtext_fuzz", srcs = ["tests/shtext_fuzz.c"], deps = [":shtext_kit"])

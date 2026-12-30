@@ -90,8 +90,8 @@ static const signin_store *keys_of(void *context) {
     return mediakit_keys();
 }
 
-static bool outlet_deliver(void *context, const evhost_delivery *delivery) {
-    (void)context;
+static bool outlet_deliver(const evhost_outlet *outlet, const evhost_delivery *delivery) {
+    (void)outlet;
     return mserve_take(&porter_driver, delivery);
 }
 
@@ -178,8 +178,9 @@ static bool stores_start(void) {
 
 static bool process_start(void) {
     mserve_config config = porter_config();
-    evhost_config hosting = host_config();
+    static evhost_config hosting;
     uint16_t port = 0;
+    hosting = host_config();
     memset(memory, 0, sizeof memory);
     memset(&porter_host, 0, sizeof porter_host);
     memset(&porter_book, 0, sizeof porter_book);

@@ -1,0 +1,71 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "post_known",
+    srcs = glob(["src/*.c"]),
+    headers = ["post_known.h"],
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        "//systems/posting/editorial/alert_lines:alert_lines",
+        "//systems/posting/editorial/alert_words:alert_words",
+        "//systems/posting/editorial/approval_words:approval_words",
+        "//systems/posting/editorial/draft_event:draft_event",
+        "//systems/posting/editorial/failed_words:failed_words",
+        "//systems/posting/editorial/goes_out:goes_out",
+        "//systems/posting/editorial/missed_words:missed_words",
+        "//systems/posting/editorial/posting_answer_lines:posting_answer_lines",
+        "//systems/posting/editorial/posting_groups:posting_groups",
+        "//systems/posting/editorial/posting_out:posting_out",
+        "//systems/posting/editorial/posting_plans:posting_plans",
+        "//systems/posting/editorial/posting_words:posting_words",
+        "//systems/posting/editorial/resolve_case:resolve_case",
+        "//systems/posting/editorial/sent_place:sent_place",
+        "//systems/posting/editorial/week_words:week_words",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_missed:posting_missed",
+        "//systems/posting/shared/posting_phase:posting_phase",
+        "//systems/posting/shared/posting_utf8:posting_utf8",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/posting/editorial/alert_book:alert_book",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/change_held:change_held",
+        "//systems/posting/editorial/drafting_book:drafting_book",
+        "//systems/posting/editorial/live_words:live_words",
+        "//systems/posting/editorial/lost_words:lost_words",
+        "//systems/posting/editorial/need_words:need_words",
+        "//systems/posting/editorial/post_stand:post_stand",
+        "//systems/posting/editorial/posting_lines:posting_lines",
+        "//systems/posting/editorial/posts_book:posts_book",
+        "//systems/posting/editorial/pub_follow_book:pub_follow_book",
+        "//systems/posting/editorial/publications_book:publications_book",
+        "//systems/posting/editorial/stand_words:stand_words",
+        "//systems/posting/shared/posting_content:posting_content",
+        "//systems/posting/shared/posting_pub_derive:posting_pub_derive",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "post_known_test",
+    srcs = ["tests/post_known_test.c"],
+    deps = [
+        ":post_known",
+        "//systems/posting/editorial/posting_lines:posting_lines",
+        "//systems/posting/editorial/pub_follow_book:pub_follow_book",
+        "//systems/posting/editorial/stand_words:stand_words",
+    ],
+)
+
+c_test(
+    name = "post_known_groups_test",
+    srcs = ["tests/post_known_groups_test.c"],
+    deps = [
+        ":post_known",
+        "//systems/posting/editorial/posting_groups:posting_groups",
+        "//systems/posting/editorial/posting_lines:posting_lines",
+        "//systems/posting/editorial/pub_follow_book:pub_follow_book",
+        "//systems/posting/shared/posting_phase:posting_phase",
+    ],
+)

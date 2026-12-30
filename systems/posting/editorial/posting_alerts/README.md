@@ -44,7 +44,7 @@ exists.
 | `pub_attention` | 11 | person | publication id | `E.pub_attention_needed`, `E.pub_follow_alert`, `C.story_refused` |
   `E.pub_live` (only `C.story_refused`), `E.pub_failed`, `E.post_withdrawn`, `E.pub_follow_closed` |
 | `week_batch_incomplete` | 12 | person | week and channel | `E.week_batch_released` with `left_out > 0` | none (stays until reviewed) |
-| `post_missed` | 13 | person; info when the channel was switched off | post id | `E.post_missed` | `E.post_scheduled`, `E.pub_due`, `E.post_approved`, `E.post_stale`, `E.post_rejected`, `E.post_withdrawn` |
+| `post_missed` | 13 | person; info when the channel was switched off | post id | `E.post_missed` | `E.post_scheduled`, `E.pub_due`, `E.pub_live`, `E.post_approved`, `E.post_stale`, `E.post_rejected`, `E.post_withdrawn` |
 | `approval_lost` | 14 | person | post id | `E.post_stale` of a planned post | `E.post_scheduled`, `E.post_rejected`, `E.post_withdrawn`, `E.pub_live` (the post turned out to be online) |
 | `post_failed` | 15 | person | post id | `E.pub_failed` of a planned post, not when a person reported it | `E.post_scheduled`, `E.pub_due`, `E.pub_live`, `E.post_missed`, `E.post_stale` (then `approval_lost`), `E.post_rejected`, `E.post_withdrawn` |
 | `look_failed` | 16 | person | channel id | `C.alert` 7, not while `channel_halted` or `refresh_failed` of the channel is open | `C.confirmed` on the channel, `C.switch_set` on |
@@ -135,8 +135,9 @@ followed by `needs_person_more=N` when more are open. It always stays inline and
 
 - Alert records: 512 (`POSTING_ALERTS_CAP`); a full table drops the oldest finished record, else the oldest lowest-severity alert, which it counts.
 - Publication and job link ring: 1,024 entries (`POSTING_ALERTS_LINKS`); the oldest link is overwritten.
-- Record size: 88 bytes; link size: 56 bytes; state size: 235,464 bytes: the alerts and links, the 16-entry channel-to-site
-  map, 2,048 plans of 64 bytes, then the stops of 16 channels (1,920 bytes).
+- Record size: 88 bytes; link size: 56 bytes; state size: 551,000 bytes: the alerts and links, the 16-entry channel-to-site
+  map, 2,048 plans of 64 bytes, the stops of 16 channels (1,920 bytes), the week watch with its event source numbers,
+  and the key rows.
   A record keeps `site_id` at 58, `person` at 60, `week_day` at 64, `left_out` at 68, `total` at 70 and
   `due_utc` at 72.
 - Invalid stored fields (wrong length, zero subject, channel outside 1..16, reason or result outside range,

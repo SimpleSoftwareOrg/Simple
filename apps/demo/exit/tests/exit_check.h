@@ -43,13 +43,13 @@ typedef struct exit_stamp_check {
 } exit_stamp_check;
 
 void exit_check_answers(uint32_t count, exit_answer_check *check);
-uint32_t exit_answer_of(uint32_t ask_index);
-uint32_t exit_check_outcomes(uint32_t count, const exit_outcome *outcomes, uint32_t expected_asks);
+__attribute__((warn_unused_result)) uint32_t exit_answer_of(uint32_t ask_index);
+__attribute__((warn_unused_result)) uint32_t exit_check_outcomes(uint32_t count, const exit_outcome *outcomes, uint32_t expected_asks);
 void exit_check_deliveries(uint32_t count, exit_delivery_check *check);
-bool exit_is_outlet(const exit_record *record);
-bool exit_deliveries_sound(const exit_delivery_check *check);
+__attribute__((warn_unused_result)) bool exit_is_outlet(const exit_record *record);
+__attribute__((warn_unused_result)) bool exit_deliveries_sound(const exit_delivery_check *check);
 void exit_check_links(uint32_t count, const ev_application *application, exit_link_check *check);
 void exit_check_stamps(uint32_t count, exit_stamp_check *check);
-uint32_t exit_requests_missing(uint32_t count);
+__attribute__((warn_unused_result)) uint32_t exit_requests_missing(uint32_t count);
 
 #endif

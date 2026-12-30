@@ -1,0 +1,12 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "costs_rules",
+    srcs = glob(["src/*.c"]),
+    headers = ["costs_rules.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = ["//systems/money/money/catalog:catalog"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "costs_shares_test", srcs = ["tests/costs_shares_test.c"], deps = [":costs_rules"])

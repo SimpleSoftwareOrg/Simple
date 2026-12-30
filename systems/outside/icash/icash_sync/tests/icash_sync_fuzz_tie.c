@@ -20,13 +20,13 @@ static uint32_t near_call(const icash_sync_sync *sync, uint8_t tie) {
 }
 
 static uint16_t near_operation(const icash_sync_sync *sync, uint8_t tie) {
-    return (uint16_t)(sync->operation + ((tie >> 2) & 1u));
+    return (sync->operation + ((tie >> 2) & 1u)) & UINT16_MAX;
 }
 
 static void tie_done(const icash_sync_sync *sync, unsigned char *payload, uint8_t tie) {
     put32(payload, offsetof(outcall_done, call), near_call(sync, tie));
     put16(payload, offsetof(outcall_done, operation), near_operation(sync, tie));
-    put16(payload, offsetof(outcall_done, service), (tie & 8u) != 0 ? 0u : (uint16_t)ICASH_SYNC_SERVICE);
+    put16(payload, offsetof(outcall_done, service), (tie & 8u) != 0 ? 0u : ICASH_SYNC_SERVICE);
 }
 
 static void tie_refused(const icash_sync_sync *sync, unsigned char *payload, uint8_t tie) {
@@ -44,7 +44,7 @@ static void tie_book(const icash_sync_sync *sync, unsigned char *payload, uint8_
 static bool tie_call(const icash_sync_sync *sync, const ev_entry *entry, unsigned char *payload, uint8_t tie) {
     if (entry == &icash_started_entry) {
         put32(payload, offsetof(icash_started, call), near_call(sync, tie));
-        put16(payload, offsetof(icash_started, operation), (uint16_t)((tie >> 2) % TIE_OPERATIONS));
+        put16(payload, offsetof(icash_started, operation), (tie >> 2) % TIE_OPERATIONS);
         return true;
     }
     if (entry == &icash_ended_entry || entry == &icash_refusal_text_entry) {
@@ -90,5 +90,5 @@ void icash_sync_fuzz_tie(const icash_sync_sync *sync, const ev_entry *entry, uns
     if (entry == &outcall_done_entry) tie_done(sync, payload, tie);
     if (entry == &ev_rt_step_refused_entry) tie_refused(sync, payload, tie);
     if (entry == &icash_unsure_entry) tie_book(sync, payload, tie);
-    if (entry == &icash_pull_again_entry) put16(payload, 0, (uint16_t)((tie >> 1) % TIE_OPERATIONS));
+    if (entry == &icash_pull_again_entry) put16(payload, 0, (tie >> 1) % TIE_OPERATIONS);
 }

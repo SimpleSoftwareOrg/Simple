@@ -39,23 +39,23 @@ void mail_link_on_call_asked(const ev_view *view, const ev_head *head,
                              const call_request *event, ev_out *out);
 void mail_link_audit_on_viewed(void *state, const ev_head *head, const mail_link_viewed *event);
 
-const mail_messages_book *mail_link_read_messages(const ev_view *view);
-const inbox_view_roles_book *mail_link_read_roles(const ev_view *view);
-const inbox_view_access_book *mail_link_read_access(const ev_view *view);
-const mail_link_audit_book *mail_link_read_audit(const ev_view *view);
+__attribute__((warn_unused_result)) const mail_messages_book *mail_link_read_messages(const ev_view *view);
+__attribute__((warn_unused_result)) const inbox_view_roles_book *mail_link_read_roles(const ev_view *view);
+__attribute__((warn_unused_result)) const inbox_view_access_book *mail_link_read_access(const ev_view *view);
+__attribute__((warn_unused_result)) const mail_link_audit_book *mail_link_read_audit(const ev_view *view);
 
-bool mail_link_emit_thread_linked(ev_out *out, const mail_thread_linked *event);
-bool mail_link_emit_thread_unlinked(ev_out *out, const mail_thread_unlinked *event);
-bool mail_link_emit_viewed(ev_out *out, const mail_link_viewed *event);
-unsigned char *mail_link_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool mail_link_emit_thread_linked(ev_out *out, const mail_thread_linked *event);
+__attribute__((warn_unused_result)) bool mail_link_emit_thread_unlinked(ev_out *out, const mail_thread_unlinked *event);
+void mail_link_emit_viewed(ev_out *out, const mail_link_viewed *event);
+__attribute__((warn_unused_result)) unsigned char *mail_link_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
-bool mail_link_all_zero(const uint8_t *bytes, size_t count);
-bool mail_link_narrow_u32(uint64_t value, uint32_t *target);
-bool mail_link_parse_hex(core_str_t text, uint8_t *target, size_t byte_count);
-bool mail_link_read_hex_req(const mail_link_run *run, const char *name, uint8_t *target, size_t count);
-bool mail_link_read_u64_req(const mail_link_run *run, const char *name, uint64_t *target);
-bool mail_link_read_reason(const mail_link_run *run);
-bool mail_link_keys_ok(mail_link_run *run, const char *const *names, uint8_t count);
+__attribute__((warn_unused_result)) bool mail_link_all_zero(const uint8_t *bytes, size_t count);
+__attribute__((warn_unused_result)) bool mail_link_narrow_u32(uint64_t value, uint32_t *target);
+__attribute__((warn_unused_result)) bool mail_link_parse_hex(core_str_t text, uint8_t *target, size_t byte_count);
+__attribute__((warn_unused_result)) bool mail_link_read_hex_req(const mail_link_run *run, const char *name, uint8_t *target, size_t count);
+__attribute__((warn_unused_result)) bool mail_link_read_u64_req(const mail_link_run *run, const char *name, uint64_t *target);
+__attribute__((warn_unused_result)) bool mail_link_read_reason(const mail_link_run *run);
+__attribute__((warn_unused_result)) bool mail_link_keys_ok(mail_link_run *run, const char *const *names, uint8_t count);
 
 void mail_link_writer_init(mail_link_writer *writer, char *buf, uint32_t cap);
 void mail_link_put_cstr(mail_link_writer *writer, const char *text);

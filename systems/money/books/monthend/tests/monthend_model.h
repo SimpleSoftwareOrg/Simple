@@ -25,29 +25,29 @@ typedef struct model_input {
     int64_t time_us;
 } model_input;
 
-int64_t model_seconds(int64_t time_us);
-bool model_call_holds(const call_request *call);
-uint8_t model_mark_rules(const books_monthend_marked *mark, int64_t seconds);
-uint8_t model_close_rules(const books_monthend_closed *closing, int64_t seconds);
-uint8_t model_reopen_rules(const books_monthend_reopened *reopen, int64_t seconds);
-bool model_class_rules(const books_monthend_class_set *entry);
-bool model_in_time(int32_t month_day, int64_t seconds);
-size_t monthend_model_length(const char *text, size_t capacity);
-bool monthend_model_zero(const void *bytes, size_t count);
+__attribute__((warn_unused_result)) int64_t model_seconds(int64_t time_us);
+__attribute__((warn_unused_result)) bool model_call_holds(const call_request *call);
+__attribute__((warn_unused_result)) uint8_t model_mark_rules(const books_monthend_marked *mark, int64_t seconds);
+__attribute__((warn_unused_result)) uint8_t model_close_rules(const books_monthend_closed *closing, int64_t seconds);
+__attribute__((warn_unused_result)) uint8_t model_reopen_rules(const books_monthend_reopened *reopen, int64_t seconds);
+__attribute__((warn_unused_result)) bool model_class_rules(const books_monthend_class_set *entry);
+__attribute__((warn_unused_result)) bool model_in_time(int32_t month_day, int64_t seconds);
+__attribute__((warn_unused_result)) size_t monthend_model_length(const char *text, size_t capacity);
+__attribute__((warn_unused_result)) bool monthend_model_zero(const void *bytes, size_t count);
 
-uint32_t model_months_used(const monthend_months *state);
-uint32_t model_marks_used(const monthend_months *state);
-uint32_t model_classes_used(const monthend_months *state);
-uint32_t model_month_index(const monthend_months *state, int32_t month_day);
-uint32_t model_mark_index(const monthend_months *state, const books_monthend_marked *key);
-uint32_t model_class_index(const monthend_months *state, const char *eik);
-bool model_closed(const monthend_months *state, int32_t month_day);
+__attribute__((warn_unused_result)) uint32_t model_months_used(const monthend_months *state);
+__attribute__((warn_unused_result)) uint32_t model_marks_used(const monthend_months *state);
+__attribute__((warn_unused_result)) uint32_t model_classes_used(const monthend_months *state);
+__attribute__((warn_unused_result)) uint32_t model_month_index(const monthend_months *state, int32_t month_day);
+__attribute__((warn_unused_result)) uint32_t model_mark_index(const monthend_months *state, const books_monthend_marked *key);
+__attribute__((warn_unused_result)) uint32_t model_class_index(const monthend_months *state, const char *eik);
+__attribute__((warn_unused_result)) bool model_closed(const monthend_months *state, int32_t month_day);
 
 void monthend_model_fold(monthend_months *state, const model_input *input);
-uint8_t model_mark_decision(const monthend_months *state, const books_monthend_marked *mark, int64_t seconds);
-uint8_t model_close_decision(const monthend_months *state, const books_monthend_closed *closing, int64_t seconds);
-uint8_t model_reopen_decision(const monthend_months *state, const books_monthend_reopened *reopen, int64_t seconds);
-uint8_t model_class_decision(const monthend_months *state, const books_monthend_class_set *entry);
+__attribute__((warn_unused_result)) uint8_t model_mark_decision(const monthend_months *state, const books_monthend_marked *mark, int64_t seconds);
+__attribute__((warn_unused_result)) uint8_t model_close_decision(const monthend_months *state, const books_monthend_closed *closing, int64_t seconds);
+__attribute__((warn_unused_result)) uint8_t model_reopen_decision(const monthend_months *state, const books_monthend_reopened *reopen, int64_t seconds);
+__attribute__((warn_unused_result)) uint8_t model_class_decision(const monthend_months *state, const books_monthend_class_set *entry);
 void model_request(const monthend_months *state, const model_input *input, model_output *output);
 
 #endif

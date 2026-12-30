@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/books/ask_lines/src/ask_lines_glue.h"
 
@@ -24,10 +25,10 @@ static void ask_lines_emit_answer(const call_request *call, const books_answered
     books_answered fixed = *answered;
     unsigned char *tail = NULL;
     fixed.call = *call;
-    fixed.text_bytes = (uint16_t)text.len;
-    tail = ask_lines_emit_books_answered_lines(out, &fixed, (uint32_t)text.len);
+    if (!core_narrow_u16(text.len, &fixed.text_bytes)) return;
+    tail = ask_lines_emit_books_answered_lines(out, &fixed, fixed.text_bytes);
     if (tail == NULL) return;
-    if (text.len > 0u) memcpy(tail, text.ptr, text.len);
+    if (fixed.text_bytes > 0u) memcpy(tail, text.ptr, fixed.text_bytes);
     ev_commit(out);
 }
 
@@ -60,7 +61,7 @@ const args_keys *ask_lines_keys_of(const char *const *names, uint8_t count, args
 
 void ask_lines_known(const ask_lines_run *run, const char *const *names, uint8_t count) {
     args_keys keys;
-    (void)args_known(run->reader, ask_lines_keys_of(names, count, &keys));
+    args_known(run->reader, ask_lines_keys_of(names, count, &keys));
 }
 
 static bool ask_lines_ticket_holds(const call_request *call) {
@@ -83,8 +84,8 @@ static bool ask_lines_open(ask_lines_work *work, const call_request *call, const
     uint32_t tail_bytes = 0;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     if (call->ticket.tool >= ASK_LINES_TOOLS || tail_bytes != call->args_bytes) return false;
-    (void)core_arena_init(&work->arena, scratch->arena, sizeof scratch->arena);
-    (void)core_buf_init(&work->text, scratch->text, sizeof scratch->text);
+    CORE_ARENA_START(&work->arena, scratch->arena);
+    CORE_BUF_START(&work->text, scratch->text);
     return args_open(&work->reader, &work->arena, (core_str_t){.ptr = (const char *)tail, .len = tail_bytes},
                      &work->text);
 }

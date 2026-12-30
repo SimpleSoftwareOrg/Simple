@@ -23,7 +23,7 @@ static void fill_quota_ended(const outcall_done *event, uint8_t channel, channel
     ended->http_status = event->http_status <= CHANNELS_HTTP_STATUS_MAX ? event->http_status : 0;
     ended->channel = channel;
     ended->step = CHANNELS_STEP_SINGLE;
-    ended->outcall_outcome = event->outcome <= OUTCALL_OUTCOME_MAX ? event->outcome : OUTCALL_OUTCOME_UNKNOWN;
+    ended->outcall_outcome = event->outcome <= OUTCALL_OUTCOME_STORED_MAX ? event->outcome : OUTCALL_OUTCOME_UNKNOWN;
 }
 
 static void commit_quota_ended(chan_sync_after *after, channels_ended *ended, ev_out *out) {
@@ -87,7 +87,18 @@ static void emit_quota_alert(chan_sync_after *after, const outcall_done *event, 
     if (chan_sync_emit_alert(out, &alert)) chan_sync_book_on_alert(&after->book, &after->head, &alert);
 }
 
+static bool quota_lacked_its_key(chan_sync_after *after, const outcall_done *event, uint8_t channel, ev_out *out) {
+    channels_ended ended;
+    if (event->outcome != OUTCALL_OUTCOME_KEY_LOCKED && event->outcome != OUTCALL_OUTCOME_KEY_AWAY) return false;
+    fill_quota_ended(event, channel, &ended);
+    ended.result = CHANNELS_RESULT_QUEUE_BUSY;
+    ended.retryable = 1;
+    commit_quota_ended(after, &ended, out);
+    return true;
+}
+
 void chan_sync_quota_on_done(chan_sync_after *after, const outcall_done *event, uint8_t channel, ev_out *out) {
+    if (quota_lacked_its_key(after, event, channel, out)) return;
     if (emit_quota_reply(after, event, channel, out) != 0) emit_quota_alert(after, event, channel, out);
 }
 

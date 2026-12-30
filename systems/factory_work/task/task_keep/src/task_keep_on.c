@@ -4,10 +4,14 @@
 
 #include "systems/factory_work/task/task_keep/src/task_keep_glue.h"
 
+static bool task_keep_caller_known(const call_request *call) {
+    return call->ticket.caller >= CALL_CALLER_PERSON && call->ticket.caller <= CALL_CALLER_LOGGED;
+}
+
 void task_keep_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out) {
     const task_book *book = task_keep_read_book(view);
     (void)head;
-    if (event->ticket.tool != TASK_TOOL_STATUS || book == NULL) return;
+    if (event->ticket.tool != TASK_TOOL_STATUS || book == NULL || !task_keep_caller_known(event)) return;
     task_keep_list(book, event->ticket.conn, out);
 }
 

@@ -31,6 +31,6 @@ typedef struct queuesim_result {
     bool same_after_replay;
 } queuesim_result;
 
-bool queuesim_run(const queuesim_place *place, queuesim_result *result);
+__attribute__((warn_unused_result)) bool queuesim_run(const queuesim_place *place, queuesim_result *result);
 
 #endif

@@ -63,6 +63,6 @@ typedef struct keys_look_room {
     char screen[KEYS_LOOK_SCREEN_BYTES];
 } keys_look_room;
 
-bool keys_look_write(const keys_look_ask *ask, keys_look_room *room, core_buf_t *text);
+__attribute__((warn_unused_result)) bool keys_look_write(const keys_look_ask *ask, keys_look_room *room, core_buf_t *text);
 
 #endif

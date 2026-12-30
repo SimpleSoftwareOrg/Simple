@@ -35,9 +35,13 @@ static bool task_ask_open(task_ask_work *work, const call_request *call, const e
     uint32_t tail_bytes = 0;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     if (tail_bytes != call->args_bytes) return false;
-    (void)core_arena_init(&work->arena, scratch->arena, sizeof scratch->arena);
-    (void)core_buf_init(&work->text, scratch->text, sizeof scratch->text);
+    CORE_ARENA_START(&work->arena, scratch->arena);
+    CORE_BUF_START(&work->text, scratch->text);
     return args_open(&work->reader, &work->arena, (core_str_t){.ptr = (const char *)tail, .len = tail_bytes}, &work->text);
+}
+
+static bool task_ask_caller_known(const call_request *call) {
+    return call->ticket.caller >= CALL_CALLER_PERSON && call->ticket.caller <= CALL_CALLER_LOGGED;
 }
 
 void task_ask_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out) {
@@ -45,7 +49,7 @@ void task_ask_on_call_asked(const ev_view *view, const ev_head *head, const call
     task_ask_scratch *scratch = ev_scratch(out, &scratch_bytes);
     task_ask_work work;
     (void)head;
-    if (event->ticket.tool != TASK_TOOL_ADD) return;
+    if (event->ticket.tool != TASK_TOOL_ADD || !task_ask_caller_known(event)) return;
     if (scratch == NULL || scratch_bytes < sizeof *scratch || !task_ask_open(&work, event, view, scratch)) {
         task_ask_refuse(event, core_str_from_cstr("the arguments must be a JSON object"), out);
         return;

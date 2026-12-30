@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/view/words/words.h"
 
 #include "lib/fmt/eutime/eutime.h"
@@ -12,12 +13,12 @@ static int64_t words_held(int64_t value, int64_t first, int64_t last) {
 }
 
 static int32_t words_day_bounded(int64_t day) {
-    return (int32_t)words_held(day, WORDS_FIRST_DAY, WORDS_LAST_DAY);
+    return core_clamp_i32(words_held(day, WORDS_FIRST_DAY, WORDS_LAST_DAY));
 }
 
 static void words_two_digits(char *place, int64_t value) {
-    place[0] = (char)('0' + value / DECIMAL % DECIMAL);
-    place[1] = (char)('0' + value % DECIMAL);
+    place[0] = '0' + value / DECIMAL % DECIMAL;
+    place[1] = '0' + value % DECIMAL;
 }
 
 static void words_clock_of(char *place, int64_t local) {
@@ -37,14 +38,14 @@ size_t words_month_text(int64_t day, char *place, size_t capacity) {
     return eutime_month_to_text(eutime_month_first(words_day_bounded(day)), place, capacity);
 }
 
-static int64_t words_base(int32_t base_offset_s) {
-    return words_held(base_offset_s, -WORDS_BASE_LIMIT_S, WORDS_BASE_LIMIT_S);
+static int32_t words_base(int32_t base_offset_s) {
+    return core_clamp_i32(words_held(base_offset_s, -WORDS_BASE_LIMIT_S, WORDS_BASE_LIMIT_S));
 }
 
 size_t words_time_text(int64_t utc, int32_t base_offset_s, char *place, size_t capacity) {
-    int64_t base = words_base(base_offset_s);
+    int32_t base = words_base(base_offset_s);
     int64_t held = words_held(utc, base < 0 ? -base : 0, words_days_shown * SECONDS_DAY - 1 - base);
-    int64_t local = held + eutime_offset_s(held, (int32_t)base);
+    int64_t local = held + eutime_offset_s(held, base);
     if (place == NULL || capacity < WORDS_TIME_BYTES) return 0;
     if (eutime_day_to_text(words_day_bounded(local / SECONDS_DAY), place, capacity) == 0) return 0;
     place[WORDS_DATE_BYTES] = ' ';
@@ -55,7 +56,7 @@ size_t words_time_text(int64_t utc, int32_t base_offset_s, char *place, size_t c
 size_t words_clock_text(int64_t utc, int32_t base_offset_s, char *place, size_t capacity) {
     int64_t held = words_held(utc, 0, words_days_shown * SECONDS_DAY - 1);
     if (place == NULL || capacity < WORDS_CLOCK_BYTES) return 0;
-    words_clock_of(place, held + eutime_offset_s(held, (int32_t)words_base(base_offset_s)));
+    words_clock_of(place, held + eutime_offset_s(held, words_base(base_offset_s)));
     return WORDS_CLOCK_BYTES;
 }
 

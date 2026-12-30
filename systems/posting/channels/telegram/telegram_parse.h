@@ -24,7 +24,7 @@ typedef struct telegram_parse_input {
     uint8_t reserved[6];
 } telegram_parse_input;
 
-bool telegram_parse_answer(const telegram_parse_input *input, telegram_parsed *parsed);
+__attribute__((warn_unused_result)) bool telegram_parse_answer(const telegram_parse_input *input, telegram_parsed *parsed);
 
 void telegram_gos_on_go(void *state, const ev_head *head, const outcall_go *event);
 void telegram_gos_on_answered(void *state, const ev_head *head, const outcall_answered *event);

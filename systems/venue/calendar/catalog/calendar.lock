@@ -51,7 +51,7 @@ range field outcome 1 6
 20 clock.tick 10114b5fba110f46a3959a4e70096c54f80fd9780913ebeb8b4cac8856aa7c75
 21 call.asked 9850136c1a5c4ea36bef23c3c071fef7293e6e1adedd85c57cb163f0c0b31018
 range field ticket.tool 0 159
-range field ticket.caller 1 3
+range field ticket.caller 1 5
 range field address.system 1 16
 range field address.slot 1 5
 range field args_bytes 0 65472
@@ -63,7 +63,7 @@ range field bytes 0 65488
 range field address.system 1 16
 range field address.slot 1 5
 range field row_kind 1 5
-range field row 0 255
+range field row 0 319
 range field wire_bytes 0 32768
 24 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
 25 calendar.put_content 6d5d1df5220395d5f75635253338211d1db0b6c9420c6ef25013982e71876681

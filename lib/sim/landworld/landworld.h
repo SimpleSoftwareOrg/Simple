@@ -119,21 +119,22 @@ typedef struct landworld_answer {
 
 typedef enum { LANDWORLD_OK = 0, LANDWORLD_E_STACK, LANDWORLD_E_ORDER, LANDWORLD_E_FULL } landworld_rc;
 
-bool landworld_invent(landworld_plan *plan, const landworld_config *config);
-uint32_t landworld_overlap_permille(const landworld *world);
-uint32_t landworld_guilty_permille(const landworld *world);
+__attribute__((warn_unused_result)) bool landworld_invent(landworld_plan *plan, const landworld_config *config);
+__attribute__((warn_unused_result)) uint32_t landworld_overlap_permille(const landworld *world);
+__attribute__((warn_unused_result)) uint32_t landworld_guilty_permille(const landworld *world);
 
-bool landworld_start(landworld *world, const landworld_plan *plan);
-bool landworld_advance(landworld *world, uint32_t now_s);
-uint32_t landworld_open(const landworld *world, uint16_t *changes, uint32_t capacity);
-bool landworld_is_stack(const landworld *world, const landworld_stack *stack);
-landworld_rc landworld_move_main(landworld *world, const landworld_stack *stack, uint64_t digest);
-bool landworld_send_back(landworld *world, uint32_t change);
-bool landworld_red(const landworld *world, const landworld_stack *stack, uint32_t check);
+__attribute__((warn_unused_result)) bool landworld_start(landworld *world, const landworld_plan *plan);
+__attribute__((warn_unused_result)) bool landworld_advance(landworld *world, uint32_t now_s);
+__attribute__((warn_unused_result)) uint32_t landworld_open(const landworld *world, uint16_t *changes, uint32_t capacity);
+__attribute__((warn_unused_result)) bool landworld_is_stack(const landworld *world, const landworld_stack *stack);
+__attribute__((warn_unused_result)) landworld_rc landworld_move_main(landworld *world, const landworld_stack *stack, uint64_t digest);
+__attribute__((warn_unused_result)) bool landworld_is_open(const landworld *world, uint32_t change);
+__attribute__((warn_unused_result)) bool landworld_send_back(landworld *world, uint32_t change);
+__attribute__((warn_unused_result)) bool landworld_red(const landworld *world, const landworld_stack *stack, uint32_t check);
 
-uint64_t landworld_key(const landworld *world, const landworld_stack *stack, uint32_t check);
-landworld_rc landworld_build(landworld *world, const landworld_order *order, landworld_answer *answer);
-landworld_rc landworld_run(landworld *world, const landworld_order *order, uint32_t check, landworld_answer *answer);
+__attribute__((warn_unused_result)) uint64_t landworld_key(const landworld *world, const landworld_stack *stack, uint32_t check);
+__attribute__((warn_unused_result)) landworld_rc landworld_build(landworld *world, const landworld_order *order, landworld_answer *answer);
+__attribute__((warn_unused_result)) landworld_rc landworld_run(landworld *world, const landworld_order *order, uint32_t check, landworld_answer *answer);
 void landworld_keep(landworld *world, const landworld_answer *answer);
 
 #endif

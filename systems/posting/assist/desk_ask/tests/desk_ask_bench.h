@@ -50,11 +50,11 @@ typedef struct desk_ask_bench {
     uint8_t reserved[6];
 } desk_ask_bench;
 
-bool desk_ask_bench_open(desk_ask_bench *bench);
+__attribute__((warn_unused_result)) bool desk_ask_bench_open(desk_ask_bench *bench);
 void desk_ask_bench_reset_facts(desk_ask_bench *bench);
-desk_ask_state *desk_ask_bench_state(void);
-desk_jobs_state *desk_ask_bench_jobs(void);
-posting_content_state *desk_ask_bench_content(void);
+__attribute__((warn_unused_result)) desk_ask_state *desk_ask_bench_state(void);
+__attribute__((warn_unused_result)) desk_jobs_state *desk_ask_bench_jobs(void);
+__attribute__((warn_unused_result)) posting_content_state *desk_ask_bench_content(void);
 
 void desk_ask_bench_id(uint8_t out[ASSIST_ID_BYTES], uint8_t tag, uint32_t num);
 void desk_ask_bench_hex(const uint8_t *bytes, size_t len, char *out);
@@ -68,24 +68,24 @@ typedef struct desk_ask_bench_ev {
     int64_t now_utc;
 } desk_ask_bench_ev;
 
-evtest_rc desk_ask_bench_step(desk_ask_bench *bench, const desk_ask_bench_ev *ev_spec);
-evtest_rc desk_ask_bench_set_caller(desk_ask_bench *bench, uint32_t person, uint8_t enabled);
-evtest_rc desk_ask_bench_set_site(desk_ask_bench *bench, uint8_t channel, uint16_t site_id, uint8_t flags);
-evtest_rc desk_ask_bench_set_lease_minutes(desk_ask_bench *bench, uint32_t minutes);
-evtest_rc desk_ask_bench_tick(desk_ask_bench *bench, int64_t now_utc);
-evtest_rc desk_ask_bench_ask(desk_ask_bench *bench, const desk_ask_bench_call *call);
-evtest_rc desk_ask_bench_ask_raw(desk_ask_bench *bench, const call_request *req, core_str_t tail, int64_t now_utc);
+__attribute__((warn_unused_result)) evtest_rc desk_ask_bench_step(desk_ask_bench *bench, const desk_ask_bench_ev *ev_spec);
+__attribute__((warn_unused_result)) evtest_rc desk_ask_bench_set_caller(desk_ask_bench *bench, uint32_t person, uint8_t enabled);
+__attribute__((warn_unused_result)) evtest_rc desk_ask_bench_set_site(desk_ask_bench *bench, uint8_t channel, uint16_t site_id, uint8_t flags);
+__attribute__((warn_unused_result)) evtest_rc desk_ask_bench_set_lease_minutes(desk_ask_bench *bench, uint32_t minutes);
+__attribute__((warn_unused_result)) evtest_rc desk_ask_bench_tick(desk_ask_bench *bench, int64_t now_utc);
+__attribute__((warn_unused_result)) evtest_rc desk_ask_bench_ask(desk_ask_bench *bench, const desk_ask_bench_call *call);
+__attribute__((warn_unused_result)) evtest_rc desk_ask_bench_ask_raw(desk_ask_bench *bench, const call_request *req, core_str_t tail, int64_t now_utc);
 
-bool desk_ask_bench_seed_job(const desk_ask_bench_job_spec *spec, uint8_t out_job_id[ASSIST_ID_BYTES],
-                             uint8_t out_pub_id[ASSIST_ID_BYTES]);
-uint32_t desk_ask_bench_count(const desk_ask_bench *bench, uint16_t kind);
-bool desk_ask_bench_audit(const desk_ask_bench *bench, assist_desk_audited *out);
-bool desk_ask_bench_blob_audit(const desk_ask_bench *bench, assist_desk_blob_audited *out);
-bool desk_ask_bench_claimed(const desk_ask_bench *bench, assist_job_claimed *out);
-bool desk_ask_bench_reported(const desk_ask_bench *bench, assist_job_reported *out, unsigned char *tail,
-                             uint32_t *tail_len);
-bool desk_ask_bench_renewed(const desk_ask_bench *bench, assist_lease_renewed *out);
-bool desk_ask_bench_expired(const desk_ask_bench *bench, assist_lease_expired *out);
-bool desk_ask_bench_records_valid(const desk_ask_bench *bench);
+__attribute__((warn_unused_result)) bool desk_ask_bench_seed_job(const desk_ask_bench_job_spec *spec, uint8_t out_job_id[ASSIST_ID_BYTES],
+                                                                 uint8_t out_pub_id[ASSIST_ID_BYTES]);
+__attribute__((warn_unused_result)) uint32_t desk_ask_bench_count(const desk_ask_bench *bench, uint16_t kind);
+__attribute__((warn_unused_result)) bool desk_ask_bench_audit(const desk_ask_bench *bench, assist_desk_audited *out);
+__attribute__((warn_unused_result)) bool desk_ask_bench_blob_audit(const desk_ask_bench *bench, assist_desk_blob_audited *out);
+__attribute__((warn_unused_result)) bool desk_ask_bench_claimed(const desk_ask_bench *bench, assist_job_claimed *out);
+__attribute__((warn_unused_result)) bool desk_ask_bench_reported(const desk_ask_bench *bench, assist_job_reported *out, unsigned char *tail,
+                                                                 uint32_t *tail_len);
+__attribute__((warn_unused_result)) bool desk_ask_bench_renewed(const desk_ask_bench *bench, assist_lease_renewed *out);
+__attribute__((warn_unused_result)) bool desk_ask_bench_expired(const desk_ask_bench *bench, assist_lease_expired *out);
+__attribute__((warn_unused_result)) bool desk_ask_bench_records_valid(const desk_ask_bench *bench);
 
 #endif

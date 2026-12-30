@@ -1,0 +1,27 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "post_nights",
+    srcs = ["src/post_nights.c", "src/post_nights_fold.c"],
+    headers = ["post_nights.h", "post_nights_fold.h"],
+    exported_deps = ["//systems/posting/shared/posting_event_times:posting_event_times"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "post_nights_fold_test",
+    srcs = ["tests/post_nights_fold_test.c"],
+    deps = [":post_nights"],
+)
+
+c_test(
+    name = "post_nights_test",
+    srcs = ["tests/post_nights_test.c"],
+    deps = [":post_nights"],
+)
+
+c_fuzz(
+    name = "post_nights_fuzz",
+    srcs = ["tests/post_nights_fuzz.c"],
+    deps = [":post_nights"],
+)

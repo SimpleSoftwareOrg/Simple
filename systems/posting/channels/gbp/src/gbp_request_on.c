@@ -9,7 +9,7 @@ static void refuse_go(ev_out *evout, const ev_head *head, uint32_t code) {
     memset(&result, 0, sizeof result); memset(&done, 0, sizeof done);
     done.flags = CHANNELS_DONE_FLAG_NOT_SENT; done.error_code = code;
     result.go_seq = head->seq; result.outcome = OUTCALL_OUTCOME_REFUSED;
-    memcpy(result.done_arg, &done, sizeof done); (void)gbp_emit_result(evout, &result);
+    memcpy(result.done_arg, &done, sizeof done); gbp_emit_result(evout, &result);
 }
 
 static core_str_t post_ref_of(const outcall_go *event, const posting_content_view *item) {
@@ -156,7 +156,8 @@ void gbp_on_outcall_go(const ev_view *evview, const ev_head *head, const outcall
     gbp_req_reason reason; if (event->service != GBP_SERVICE) return;
     work = work_of(evout, &view_room);
     if (work == NULL) { refuse_go(evout, head, CHANNELS_REFUSE_OVER_LIMIT); return; }
-    memcpy(&arg, event->arg, sizeof arg); if (posting_content_lookup(gbp_read_content(evview), arg.pub_id, view_room)) item = view_room;
+    memcpy(&arg, event->arg, sizeof arg); const posting_content_call call = {.pub_id = arg.pub_id, .time_us = head->time_us, .operation = event->operation};
+    if (posting_content_lookup_to_call(gbp_read_content(evview), &call, view_room)) item = view_room;
     reason = build_templates(work, event, item, head->time_us);
     if (reason != GBP_REQ_OK) { refuse_go(evout, head, gbp_refuse_code(reason)); return; }
     emit_go_request(evout, work, event, head->seq);

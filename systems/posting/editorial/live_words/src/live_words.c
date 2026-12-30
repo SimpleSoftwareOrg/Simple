@@ -17,14 +17,35 @@ static bool is_open_refusal(const live_words_case *item) {
     return item->reason == POSTING_ALERT_REASON_CHANGE_REFUSED && item->can_edit != 0 && item->is_typed == 0;
 }
 
+static bool version_approves(const live_words_case *item) {
+    return item->is_typed == 0 && item->post_state == EDITORIAL_POST_DRAFT &&
+           item->approve_verdict == LIVE_WORDS_APPROVE_TAKES;
+}
+
 const char *live_words_action(const live_words_case *item) {
     if (is_open_refusal(item)) return "show";
     if (item->reason == POSTING_ALERT_REASON_CHANGE_REFUSED && item->is_begun != 0) return "show";
     return item->reason == POSTING_ALERT_REASON_EVENT ? "show" : "withdraw";
 }
 
-static const char *new_version_step(uint8_t post_state, bool is_kept) {
-    if (post_state == EDITORIAL_POST_DRAFT) return "a new version is ready: look at it with show, then approve it";
+const char *live_words_mark(const live_words_case *item) {
+    if (item->reason == POSTING_ALERT_REASON_EVENT && item->can_edit != 0 && version_approves(item)) {
+        return "approve";
+    }
+    if (is_open_refusal(item) && version_approves(item)) {
+        return "approve";
+    }
+    return live_words_action(item);
+}
+
+static const char *new_version_step(uint8_t post_state, bool is_kept, uint8_t approve_verdict) {
+    if (post_state == EDITORIAL_POST_DRAFT) {
+        if (approve_verdict == LIVE_WORDS_APPROVE_TAKES) return "a new version is ready: look at it with show, then approve it";
+        if (approve_verdict == LIVE_WORDS_APPROVE_REFUSES) {
+            return "look at it with show; `approve` refuses this post now, and show says why";
+        }
+        return "a new version is ready: look at it with show";
+    }
     if (is_approved(post_state)) {
         return "nothing, the new version is approved and replaces the old text by itself";
     }
@@ -38,7 +59,8 @@ void live_words_typed_step(posting_view_buf *buf, const live_words_case *item, c
 }
 
 static void put_retry_step(posting_view_buf *buf, const live_words_case *item) {
-    posting_view_buf_cstr(buf, new_version_step(is_approved(item->post_state) ? EDITORIAL_POST_STALE_STATE : item->post_state, item->is_kept != 0));
+    uint8_t state = is_approved(item->post_state) ? EDITORIAL_POST_STALE_STATE : item->post_state;
+    posting_view_buf_cstr(buf, new_version_step(state, item->is_kept != 0, item->approve_verdict));
 }
 
 static void put_version_step(posting_view_buf *buf, const live_words_case *item) {
@@ -47,11 +69,11 @@ static void put_version_step(posting_view_buf *buf, const live_words_case *item)
         return;
     }
     if (item->is_typed == 0) {
-        posting_view_buf_cstr(buf, new_version_step(item->post_state, item->is_kept != 0));
+        posting_view_buf_cstr(buf, new_version_step(item->post_state, item->is_kept != 0, item->approve_verdict));
         return;
     }
     if (is_approved(item->post_state)) posting_view_buf_cstr(buf, "nothing yet; when the other posts of the week are approved");
-    else posting_view_buf_cstr(buf, new_version_step(item->post_state, item->is_kept != 0));
+    else posting_view_buf_cstr(buf, new_version_step(item->post_state, item->is_kept != 0, item->approve_verdict));
     posting_view_buf_cstr(buf, ", ");
     live_words_typed_step(buf, item, "change the message there by hand: Simple does not change it");
 }
@@ -154,6 +176,13 @@ const char *live_words_left_action(const live_words_case *item) {
     return can_be_changed(item) || item->is_begun != 0 ? "show" : "withdraw";
 }
 
+const char *live_words_left_mark(const live_words_case *item) {
+    if (can_be_changed(item) && version_approves(item)) {
+        return "approve";
+    }
+    return live_words_left_action(item);
+}
+
 void live_words_left_do(posting_view_buf *buf, const live_words_case *item) {
     const bool can_change = can_be_changed(item);
     if (!can_change && item->is_begun != 0) {
@@ -167,4 +196,22 @@ void live_words_left_do(posting_view_buf *buf, const live_words_case *item) {
     put_version_step(buf, item);
     if (item->can_delete == 0 || item->is_withdrawn != 0 || is_approved(item->post_state)) return;
     posting_view_buf_cstr(buf, "; it replaces the old text there; or call withdraw to take the old post down");
+}
+
+static uint8_t version_sends(const live_words_case *item) {
+    if (item->is_typed != 0) return 0u;
+    return item->post_state != EDITORIAL_POST_DRAFT || item->approve_verdict == LIVE_WORDS_APPROVE_TAKES ? POSTING_SENDS : 0u;
+}
+
+uint8_t live_words_sends(const live_words_case *item) {
+    const bool is_event = item->reason == POSTING_ALERT_REASON_EVENT;
+    const bool is_refused = item->reason == POSTING_ALERT_REASON_CHANGE_REFUSED;
+    if ((is_event && item->can_edit != 0) || is_open_refusal(item)) return version_sends(item);
+    if (is_event || (is_refused && item->is_begun != 0)) return item->is_begun != 0 ? 0u : POSTING_SENDS;
+    return is_refused ? POSTING_SENDS : 0u;
+}
+
+uint8_t live_words_left_sends(const live_words_case *item) {
+    if (can_be_changed(item)) return version_sends(item);
+    return item->is_begun != 0 ? 0u : POSTING_SENDS;
 }

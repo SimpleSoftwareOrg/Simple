@@ -6,7 +6,7 @@
 
 #include "lib/ds/demand/demand.h"
 
-enum { PLACERULE_AGING_MS = 120000, PLACERULE_WAIT_MOST_MS = 1073741824, PLACERULE_SPEED_MILLI = 1000 };
+enum { PLACERULE_AGING_MS = 120000, PLACERULE_GUESS_MS = 120000, PLACERULE_WAIT_MOST_MS = 1073741824, PLACERULE_SPEED_MILLI = 1000 };
 
 static const uint32_t PLACERULE_NO_MACHINE = UINT32_MAX;
 
@@ -16,6 +16,7 @@ typedef struct placerule_job {
     uint32_t wait_ms;
     uint32_t burst_kib;
     demand_claim claim;
+    bool guessed;
 } placerule_job;
 
 typedef struct placerule_machine {
@@ -49,8 +50,8 @@ typedef struct placerule_answer {
     placerule_reason reason;
 } placerule_answer;
 
-bool placerule_before(const placerule_job *left, const placerule_job *right);
-placerule_reason placerule_fits(const placerule_machine *machine, const placerule_job *job);
-placerule_answer placerule_least_loaded(const placerule_question *question);
+__attribute__((warn_unused_result)) bool placerule_before(const placerule_job *left, const placerule_job *right);
+__attribute__((warn_unused_result)) placerule_reason placerule_fits(const placerule_machine *machine, const placerule_job *job);
+__attribute__((warn_unused_result)) placerule_answer placerule_least_loaded(const placerule_question *question);
 
 #endif

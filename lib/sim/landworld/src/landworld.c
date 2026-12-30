@@ -259,7 +259,7 @@ static bool is_there(const landworld *world, uint32_t change) {
     return !world->plan->changes[change].outside && world->plan->changes[change].arrives_s <= world->now_s;
 }
 
-static bool is_open(const landworld *world, uint32_t change) {
+bool landworld_is_open(const landworld *world, uint32_t change) {
     if (!is_there(world, change) || world->sent_back[change]) return false;
     return world->plan->changes[change].leaves_s == 0 || world->plan->changes[change].leaves_s > world->now_s;
 }
@@ -267,7 +267,7 @@ static bool is_open(const landworld *world, uint32_t change) {
 uint32_t landworld_open(const landworld *world, uint16_t *changes, uint32_t capacity) {
     uint32_t count = 0;
     for (uint16_t change = 0; change < rows_of(world->plan); change++) {
-        if (!is_open(world, change)) continue;
+        if (!landworld_is_open(world, change)) continue;
         if (count < capacity) changes[count] = change;
         count++;
     }
@@ -275,7 +275,7 @@ uint32_t landworld_open(const landworld *world, uint16_t *changes, uint32_t capa
 }
 
 bool landworld_send_back(landworld *world, uint32_t change) {
-    if (!is_open(world, change)) return false;
+    if (!landworld_is_open(world, change)) return false;
     world->sent_back[change] = true;
     return true;
 }

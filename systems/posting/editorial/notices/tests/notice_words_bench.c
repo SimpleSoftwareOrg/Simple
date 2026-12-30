@@ -58,8 +58,10 @@ posting_alert_record *notice_bench_add(notice_words_bench *bench, uint32_t num, 
 }
 
 const char *notice_bench_step(notice_words_bench *bench, const posting_alert_record *record) {
-    const posting_view_facts facts = notice_bench_facts();
+    posting_view_facts facts = notice_bench_facts();
     posting_view_buf buf = {.data = bench->text, .cap = sizeof bench->text - 1u};
+    posting_approve_reset(&bench->approve_ask);
+    facts.approve_ask = &bench->approve_ask;
     memset(bench->text, 0, sizeof bench->text);
     notice_words_put_step(&buf, &facts, record);
     bench->text[buf.used] = '\0';
@@ -67,8 +69,10 @@ const char *notice_bench_step(notice_words_bench *bench, const posting_alert_rec
 }
 
 const char *notice_bench_write(notice_words_bench *bench) {
-    const posting_view_facts facts = notice_bench_facts();
+    posting_view_facts facts = notice_bench_facts();
     posting_view_buf buf = {.data = bench->text, .cap = NOTICE_WORDS_TEXT_MAX};
+    posting_approve_reset(&bench->approve_ask);
+    facts.approve_ask = &bench->approve_ask;
     memset(bench->text, 0, sizeof bench->text);
     notice_words_write(&buf, &facts, &bench->list, &bench->room);
     bench->text[buf.used] = '\0';

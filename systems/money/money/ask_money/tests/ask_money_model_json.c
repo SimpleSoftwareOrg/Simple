@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/money/ask_money/tests/ask_money_model.h"
 
 static const char long_key_shown[] = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
@@ -57,6 +58,12 @@ static const model_pick euros[] = {
     {"true", 0, MODEL_WRONG, {0}},            {"12345678", 0, MODEL_WRONG, {0}},
 };
 
+static const model_pick visitor_counts[] = {
+    {"1", 1, MODEL_GOOD, {0}},      {"120", 120, MODEL_GOOD, {0}},    {"100000", 100000, MODEL_GOOD, {0}},
+    {"100001", 0, MODEL_WRONG, {0}}, {"0", 0, MODEL_WRONG, {0}},      {"-1", 0, MODEL_WRONG, {0}},
+    {"120.0", 0, MODEL_WRONG, {0}},  {"\"120\"", 0, MODEL_WRONG, {0}}, {"null", 0, MODEL_WRONG, {0}},
+};
+
 static const model_pick absent = {NULL, 0, MODEL_ABSENT, {0}};
 
 static const int32_t range_steps[] = {-1, 0, 60, 61, 62, 63};
@@ -106,6 +113,7 @@ static void clear(model_call *call) {
     call->high = &absent;
     call->bar = &absent;
     call->door = &absent;
+    call->visitors = &absent;
 }
 
 static void choose_list(model_call *call, const uint8_t selectors[MODEL_SELECTORS]) {
@@ -127,9 +135,15 @@ static void choose_expected(model_call *call, const uint8_t selectors[MODEL_SELE
     call->door = euro(selectors[10]);
 }
 
+static void choose_income(model_call *call, const uint8_t selectors[MODEL_SELECTORS]) {
+    call->bar = euro(selectors[9]);
+    call->door = euro(selectors[10]);
+    call->visitors = pick(visitor_counts, sizeof visitor_counts / sizeof visitor_counts[0], selectors[6]);
+}
+
 void ask_money_model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]) {
     clear(call);
-    call->tool = (uint16_t)(tool % 3u);
+    call->tool = tool % 4u == 3u ? MODEL_INCOME : tool % 4u;
     call->unknown_first = (selectors[0] & 0x80u) != 0u;
     if (selectors[0] % 16u < 4u) call->unknown = &unknown_keys[selectors[0] % 16u];
     call->date = pick(nights, sizeof nights / sizeof nights[0], selectors[1]);
@@ -138,11 +152,9 @@ void ask_money_model_choose(model_call *call, uint16_t tool, const uint8_t selec
         if ((selectors[11] & 1u) != 0u) call->date = &absent;
         return;
     }
-    if (call->tool == MODEL_LIST) {
-        choose_list(call, selectors);
-        return;
-    }
-    choose_expected(call, selectors);
+    if (call->tool == MODEL_LIST) choose_list(call, selectors);
+    if (call->tool == MODEL_INCOME) choose_income(call, selectors);
+    if (call->tool == MODEL_SET) choose_expected(call, selectors);
 }
 
 typedef struct model_writer {
@@ -190,7 +202,8 @@ uint32_t ask_money_model_json(const model_call *call, char *json, size_t capacit
     member(&writer, "\"expected\"", call->expected);
     member(&writer, "\"high\"", call->high);
     member(&writer, "\"bar\"", call->bar);
+    member(&writer, "\"visitors\"", call->visitors);
     unknown_member(&writer, call, false);
     put(&writer, "}");
-    return (uint32_t)writer.used;
+    return testfit_u32(writer.used);
 }

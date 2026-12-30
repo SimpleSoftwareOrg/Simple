@@ -8,13 +8,13 @@
 #include "systems/trade/foreign/trade_foreign.h"
 #include "systems/trade/mix/mix_sales/mix_sales.h"
 
-uint32_t mix_sales_find(const mix_sales_book *book, uint32_t receipt);
+__attribute__((warn_unused_result)) uint32_t mix_sales_find(const mix_sales_book *book, uint32_t receipt);
 void mix_sales_index_put(mix_sales_book *book, uint32_t receipt, uint32_t row);
 void mix_sales_index_drop(mix_sales_book *book, uint32_t receipt);
-mix_sales_row *mix_sales_take_row(mix_sales_book *book, uint32_t receipt);
-uint32_t mix_sales_item_of(mix_sales_book *book, const char *inventory);
-uint8_t mix_sales_hour(int64_t utc);
-uint8_t mix_sales_category_slot(const mix_sales_book *book, uint32_t item);
+__attribute__((warn_unused_result)) mix_sales_row *mix_sales_take_row(mix_sales_book *book, uint32_t receipt);
+__attribute__((warn_unused_result)) uint32_t mix_sales_item_of(mix_sales_book *book, const char *inventory);
+__attribute__((warn_unused_result)) uint8_t mix_sales_hour(int64_t utc);
+__attribute__((warn_unused_result)) uint8_t mix_sales_category_slot(const mix_sales_book *book, uint32_t item);
 void mix_sales_night_add(mix_sales_book *book, const mix_sales_row *row, const mix_sales_line *line, int64_t sign);
 void mix_sales_night_count(mix_sales_book *book, int32_t night, int64_t sign);
 

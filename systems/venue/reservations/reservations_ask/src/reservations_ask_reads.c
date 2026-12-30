@@ -28,7 +28,7 @@ static void reservations_ask_offset_fits(const reservations_ask_run *run, const 
     char storage[RESERVATIONS_ASK_OFFSET_LINE];
     core_buf_t line;
     if ((uint64_t)offset <= highest) return;
-    (void)core_buf_init(&line, storage, sizeof storage);
+    CORE_BUF_START(&line, storage);
     core_buf_put_str(&line, core_str_from_cstr("offset: expected an integer from 0 to "));
     core_buf_put_u64(&line, highest);
     args_fail(run->reader, core_buf_cstr(&line));
@@ -48,7 +48,7 @@ void reservations_ask_list(const reservations_ask_run *run) {
     reservations_ask_target target = {.target = RESERVATIONS_TARGET_NONE};
     bool with_cancelled = false;
     int64_t offset = 0;
-    (void)args_known(run->reader, &reservations_ask_list_keys);
+    args_known(run->reader, &reservations_ask_list_keys);
     reservations_ask_target_of(run, &target);
     (void)args_bool(run->reader, &reservations_ask_cancelled_field, &with_cancelled);
     (void)args_i64(run->reader, &reservations_ask_offset_field, &offset);
@@ -62,7 +62,7 @@ void reservations_ask_list(const reservations_ask_run *run) {
 
 void reservations_ask_get(const reservations_ask_run *run) {
     reservations_answered answered = {.outcome = RESERVATIONS_OUTCOME_READ};
-    (void)args_known(run->reader, &reservations_ask_get_keys);
+    args_known(run->reader, &reservations_ask_get_keys);
     reservations_ask_reservation(run, answered.reservation);
     if (args_failing(run->reader)) {
         reservations_ask_refuse(run);

@@ -9,12 +9,12 @@
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
 #include "systems/house/knowhow/knowhow_store/knowhow_store.h"
 
-unsigned char *knowhow_store_emit_io_blob_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes);
-bool knowhow_store_emit_io_blob_close(ev_out *out, const io_blob_close *event);
-bool knowhow_store_emit_body_stored(ev_out *out, const knowhow_body_stored *event);
-const knowhow_book *knowhow_store_read_book(const ev_view *view);
-const knowhow_text *knowhow_store_read_text(const ev_view *view);
-const knowhow_store_texts *knowhow_store_read_texts(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *knowhow_store_emit_io_blob_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes);
+void knowhow_store_emit_io_blob_close(ev_out *out, const io_blob_close *event);
+void knowhow_store_emit_body_stored(ev_out *out, const knowhow_body_stored *event);
+__attribute__((warn_unused_result)) const knowhow_book *knowhow_store_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) const knowhow_text *knowhow_store_read_text(const ev_view *view);
+__attribute__((warn_unused_result)) const knowhow_store_texts *knowhow_store_read_texts(const ev_view *view);
 
 void knowhow_store_texts_on_article_set(knowhow_store_texts *state, const ev_head *head, const knowhow_article_set *event,
                                         ev_bytes tail);

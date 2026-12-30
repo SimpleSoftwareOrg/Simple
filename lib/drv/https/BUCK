@@ -13,6 +13,7 @@ c_library(
         "src/https_queue.c",
         "src/https_request.c",
         "src/https_serve.c",
+        "src/https_store.c",
     ],
     headers = [
         "https.h",
@@ -20,12 +21,14 @@ c_library(
     ],
     deps = [
         "//lib/fmt/jutf8:jutf8",
+        "//lib/fmt/sha256:sha256",
         "//lib/mod/outcall/catalog:catalog",
     ],
     exported_deps = [
         "//lib/base/core:core",
         "//lib/base/ports:ports",
         "//lib/drv/blobs:blobs",
+        "//lib/drv/keystore:keystore",
         "//lib/drv/loop:loop",
         "//lib/drv/secrets:secrets",
         "//lib/fmt/cred:cred",
@@ -42,7 +45,7 @@ c_library(
         "tests/fixture_tools.c",
     ],
     headers = ["tests/fixture.h"],
-    deps = ["//lib/sim/simrng:simrng"],
+    deps = ["//lib/sim/simrng:simrng", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":https",
         "//lib/mod/io/catalog:catalog",
@@ -55,11 +58,22 @@ c_library(
 )
 
 c_library(
+    name = "https_store_kit",
+    srcs = ["tests/store_kit.c"],
+    headers = ["tests/store_kit.h"],
+    exported_deps = [
+        ":https_kit",
+        "//lib/drv/keystore:keystore_made",
+    ],
+)
+
+c_library(
     name = "https_fuzz_kit",
     srcs = [
         "tests/fuzz_model.c",
         "tests/fuzz_net.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/fuzz.h"],
     exported_deps = [":https_kit"],
 )
@@ -95,7 +109,17 @@ c_test(name = "https_init_test", srcs = ["tests/https_init_test.c"], deps = _DEP
 
 c_test(name = "https_sink_test", srcs = ["tests/https_sink_test.c"], deps = _DEPS)
 
-c_test(name = "https_wipe_test", srcs = ["tests/https_wipe_test.c"], deps = _DEPS)
+c_test(name = "https_wipe_test", srcs = ["tests/https_wipe_test.c"], deps = _DEPS + [":https_store_kit"], real_stack = True)
+
+c_test(
+    name = "https_store_test",
+    srcs = ["tests/https_store_test.c"],
+    deps = _DEPS + [":https_store_kit"],
+)
+
+c_test(name = "https_apart_test", srcs = ["tests/https_apart_test.c"], deps = _DEPS + [":https_store_kit"])
+
+c_test(name = "https_own_key_test", srcs = ["tests/https_own_key_test.c"], deps = _DEPS + [":https_store_kit"])
 
 c_test(
     name = "https_req_blobs_test",
@@ -103,7 +127,7 @@ c_test(
     deps = _DEPS + ["//lib/fmt/jw:jw", "//lib/fmt/pct:pct"],
 )
 
-c_test(name = "https_headers_test", srcs = ["tests/https_headers_test.c"], deps = _DEPS)
+c_test(name = "https_headers_test", srcs = ["tests/https_headers_test.c"], deps = _DEPS + [":https_store_kit"])
 
 c_test(name = "https_path_blob_test", srcs = ["tests/https_path_blob_test.c"], deps = _DEPS)
 

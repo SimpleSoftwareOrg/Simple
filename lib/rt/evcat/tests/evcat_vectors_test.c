@@ -37,6 +37,7 @@ typedef struct entry_vector {
 static const entry_vector ENTRY_VECTORS[] = {
     {&ev_rt_step_refused_entry, "3b65ec69931ebb5f72ff3d928d4285f469b06ef02f06d8d762763ce83f290772"},
     {&ev_rt_started_entry, "2e489677a752d444c545ab05c14dea6a9fba765ec051720ee623cb688a0adc5e"},
+    {&ev_rt_version_entry, "635c50a260205916ff482da58a5914a1b3f608e4e9c266c44947c942b23fd69e"},
     {&evcat_counts_add_entry, "2cca27c1b8aa38ee28f27620054b4b0fbb27c54a9b70ae602ff518bf1bbe0e63"},
     {&evcat_counts_added_entry, "4f24554a1848cdacdcfcf3ed3da2e693c142ae5d0ffad3a0a5a30ce851e256f2"},
     {&evcat_counts_refused_entry, "4a8d03e211073fe79c8654829e5d1e141906da60edbd21375c797a50058659a3"},
@@ -55,6 +56,7 @@ typedef struct head_vector {
 
 static const head_vector HEAD_VECTORS[] = {
     {&ev_rt_catalog, 2, "9ddab19f7daf5b225aecf11596feb1e3554f5110987be66c3ddcefc38aabaecf"},
+    {&ev_rt_catalog, 3, "0552f48f0dc21f7f49acb636d115f475cfbe5e6bb8065b48f0c73bd4a3b94907"},
     {&evcat_counts_catalog, 0, "40519ee37f65621cbe750abc45ec7a97a0109606d080bd8378e9b469967f128b"},
     {&evcat_counts_catalog, 4, "ac585859fe1f175e5a3577948c386853d94f043dab16d9568d58e4a72db23156"},
     {&evcat_desk_catalog, 4, "097f85c15312ac62bf1266a0f66db726d2f3700c96ed8449c0605c907c65fd46"},

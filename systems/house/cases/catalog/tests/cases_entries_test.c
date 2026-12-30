@@ -171,7 +171,9 @@ static void t_a_view_record_names_an_action_an_outcome_and_a_caller(ctest_t *tes
     seen.outcome = 0;
     CHECK(test, !fixed_valid(&cases_viewed_entry, &seen, sizeof seen));
     seen.outcome = 1;
-    seen.caller = 4;
+    seen.caller = 5;
+    CHECK(test, fixed_valid(&cases_viewed_entry, &seen, sizeof seen));
+    seen.caller = 6;
     CHECK(test, !fixed_valid(&cases_viewed_entry, &seen, sizeof seen));
 }
 

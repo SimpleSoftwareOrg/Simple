@@ -26,7 +26,7 @@ typedef struct verify_answer_steps {
     uint16_t count;
 } verify_answer_steps;
 
-bool verify_answer_parse(uint8_t question_id, const verify_answer_steps *steps,
-                         core_str_t reply, verify_answer_result *out);
+__attribute__((warn_unused_result)) bool verify_answer_parse(uint8_t question_id, const verify_answer_steps *steps,
+                                                             core_str_t reply, verify_answer_result *out);
 
 #endif

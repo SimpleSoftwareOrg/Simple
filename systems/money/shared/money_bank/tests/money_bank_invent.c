@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/shared/money_bank/tests/money_bank_invent.h"
 
 enum { SHORTEST_NIGHT_S = 82800, TIME_MARGIN_S = 10, LARGEST_AMOUNT = 20000, LARGEST_REFUND = 5000 };
@@ -13,12 +14,12 @@ uint32_t money_bank_invent_below(uint64_t *state, uint32_t bound) {
     mixed = (mixed ^ (mixed >> 30)) * 0xBF58476D1CE4E5B9u;
     mixed = (mixed ^ (mixed >> 27)) * 0x94D049BB133111EBu;
     mixed ^= mixed >> 31;
-    return (uint32_t)(mixed % bound);
+    return mixed % bound;
 }
 
 static uint8_t invent_status(uint64_t *state) {
     if (money_bank_invent_below(state, 10) < 6) return BANK_SALE_FINISHED;
-    return (uint8_t)(BANK_SALE_ERROR + money_bank_invent_below(state, 6));
+    return testfit_u8(BANK_SALE_ERROR + money_bank_invent_below(state, 6));
 }
 
 static int32_t invent_amount(uint64_t *state) {
@@ -28,7 +29,7 @@ static int32_t invent_amount(uint64_t *state) {
 
 static uint8_t invent_type(uint64_t *state) {
     if (money_bank_invent_below(state, 5) != 0) return MONEY_BANK_TYPE_CHARGE;
-    return (uint8_t)money_bank_invent_below(state, 256);
+    return testfit_u8(money_bank_invent_below(state, 256));
 }
 
 bank_cardpay_sale money_bank_invent_sale(uint64_t *state, uint32_t number, int32_t night) {
@@ -41,7 +42,7 @@ bank_cardpay_sale money_bank_invent_sale(uint64_t *state, uint32_t number, int32
     sale.terminal = 16000u + money_bank_invent_below(state, 3);
     sale.status = invent_status(state);
     sale.type = invent_type(state);
-    sale.flags = (uint8_t)money_bank_invent_below(state, 4);
+    sale.flags = testfit_u8(money_bank_invent_below(state, 4));
     return sale;
 }
 

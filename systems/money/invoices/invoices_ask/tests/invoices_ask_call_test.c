@@ -100,8 +100,10 @@ static void t_a_ticket_outside_its_ranges_is_dropped(ctest_t *test) {
     call = invoices_ask_bench_call(INVOICES_ASK_LIST, 2);
     call.ticket.caller = 0;
     CHECK(test, dropped_directly(&call));
-    call.ticket.caller = CALL_CALLER_LOGGED + 1u;
-    CHECK(test, dropped_directly(&call));
+    for (uint8_t caller = 4; caller <= 6; caller++) {
+        call.ticket.caller = caller;
+        CHECK(test, dropped_directly(&call));
+    }
     call.ticket.caller = CALL_CALLER_LOGGED;
     CHECK(test, !dropped_directly(&call));
     call.ticket.reserved = 1;

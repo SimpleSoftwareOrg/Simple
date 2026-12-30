@@ -71,16 +71,16 @@ extern root_binding fix_bindings[FIX_BINDINGS];
 extern const ev_application fix_application;
 extern const ev_application *fix_served;
 
-bool fix_init(void);
-bool fix_init_with(const hostsim_config *given);
-int fix_start(void);
-const fix_book *fix_book_of(void);
-const signin_store *fix_keys(void);
-const signin_pace *fix_pace(void);
-const outcall_blobs *fix_blobs(void);
-uint32_t fix_call(uint64_t at_ms, const char *token_name);
-bool fix_answer_has(uint32_t client, const char *text);
-uint32_t fix_kinds_in_file(uint16_t kind);
-bool fix_replays_same(void);
+__attribute__((warn_unused_result)) bool fix_init(void);
+__attribute__((warn_unused_result)) bool fix_init_with(const hostsim_config *given);
+__attribute__((warn_unused_result)) int fix_start(void);
+__attribute__((warn_unused_result)) const fix_book *fix_book_of(void);
+__attribute__((warn_unused_result)) const signin_store *fix_keys(void);
+__attribute__((warn_unused_result)) const signin_pace *fix_pace(void);
+__attribute__((warn_unused_result)) const outcall_blobs *fix_blobs(void);
+__attribute__((warn_unused_result)) uint32_t fix_call(uint64_t at_ms, const char *token_name);
+__attribute__((warn_unused_result)) bool fix_answer_has(uint32_t client, const char *text);
+__attribute__((warn_unused_result)) uint32_t fix_kinds_in_file(uint16_t kind);
+__attribute__((warn_unused_result)) bool fix_replays_same(void);
 
 #endif

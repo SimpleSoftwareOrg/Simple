@@ -161,10 +161,60 @@ static void hwstore_test_last_lines(ctest_t *test) {
     CHECK(test, strstr(world.complaint, "could not be written") != NULL);
 }
 
+static int hwstore_test_call(int count, const char *first, const char *second, const char *third) {
+    static char extra[3][32];
+    const char *const base[TEST_WORDS] = {"hwmeter", "keep", "box", "out", "/work/box"};
+    char *arguments[TEST_WORDS + 3];
+    for (size_t index = 0; index < TEST_WORDS; index++) {
+        (void)snprintf(test_words[index], sizeof test_words[index], "%s", base[index]);
+        arguments[index] = test_words[index];
+    }
+    (void)snprintf(extra[0], sizeof extra[0], "%s", first != NULL ? first : "");
+    (void)snprintf(extra[1], sizeof extra[1], "%s", second != NULL ? second : "");
+    (void)snprintf(extra[2], sizeof extra[2], "%s", third != NULL ? third : "");
+    arguments[TEST_WORDS] = extra[0];
+    arguments[TEST_WORDS + 1] = extra[1];
+    arguments[TEST_WORDS + 2] = extra[2];
+    return hwstore_main(count, arguments, &test_loop, &test_store);
+}
+
+static void hwstore_test_bad_days(ctest_t *test, int count, const char *first, const char *second) {
+    hwstore_test_begin(20000);
+    CHECK_EQ_I64(test, hwstore_test_call(count, first, second, NULL), HWPRINT_REFUSED);
+    CHECK(test, strstr(world.complaint, "DAYS") != NULL);
+}
+
+static void hwstore_test_the_days_are_words(ctest_t *test) {
+    hwstore_test_begin(20000);
+    CHECK_EQ_I64(test, hwstore_test_call(7, "minutes=30", "seconds=3", NULL), HWPRINT_DONE);
+    CHECK_EQ_I64(test, test_store.keep.days.day[HWNAME_SECONDS], 3);
+    CHECK_EQ_I64(test, test_store.keep.days.day[HWNAME_MINUTES], 30);
+    hwstore_test_begin(20000);
+    CHECK_EQ_I64(test, hwstore_test_call(5, NULL, NULL, NULL), HWPRINT_DONE);
+    CHECK_EQ_I64(test, test_store.keep.days.day[HWNAME_SECONDS], 14);
+    CHECK_EQ_I64(test, test_store.keep.days.day[HWNAME_MINUTES], 731);
+    hwstore_test_begin(20000);
+    CHECK_EQ_I64(test, hwstore_test_call(6, "seconds=3650", NULL, NULL), HWPRINT_DONE);
+    CHECK_EQ_I64(test, test_store.keep.days.day[HWNAME_SECONDS], 3650);
+    hwstore_test_bad_days(test, 6, "seconds=0", NULL);
+    hwstore_test_bad_days(test, 6, "seconds=3651", NULL);
+    hwstore_test_bad_days(test, 6, "seconds=", NULL);
+    hwstore_test_bad_days(test, 6, "seconds=x", NULL);
+    hwstore_test_bad_days(test, 7, "seconds=3", "seconds=3");
+    hwstore_test_begin(20000);
+    hwtree_space("/first", (hwspace){1000, 400, {8, 0}});
+    CHECK_EQ_I64(test, hwstore_test_call(7, "/first", "seconds=5", NULL), HWPRINT_DONE);
+    CHECK_EQ_I64(test, test_store.keep.days.day[HWNAME_SECONDS], 5);
+    hwstore_test_begin(20000);
+    CHECK_EQ_I64(test, hwstore_test_call(7, "seconds=3", "/first", NULL), HWPRINT_REFUSED);
+    CHECK(test, strstr(world.complaint, "FOLDER") != NULL);
+}
+
 CTEST_SUITE(
     "hwstore",
     {"stop", hwstore_test_stop},
     {"slow_storage", hwstore_test_slow_storage},
     {"clock_fails", hwstore_test_clock_fails},
     {"refused", hwstore_test_refused},
-    {"last_lines", hwstore_test_last_lines})
+    {"last_lines", hwstore_test_last_lines},
+    {"the_days_are_words", hwstore_test_the_days_are_words})

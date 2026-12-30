@@ -13,17 +13,17 @@ typedef struct page_kit {
     screenframe_room room;
 } page_kit;
 
-page_kit *page_kit_begin(const char *document);
-const json_value_t *page_kit_rows(const char *unit, uint32_t first, uint32_t count);
-const char *page_kit_today(void);
-bool page_kit_read(page_kit *kit, core_str_t lines);
-bool page_kit_write(page_kit *kit);
-const char *page_kit_lines(void);
-const json_value_t *page_kit_field(const char *message, const char *field);
-const char *page_kit_word(const page_kit *kit, const char *name);
-const json_value_t *page_kit_part(const page_kit *kit, const char *name);
-size_t page_kit_shown(const page_kit *kit, const char *source);
-core_str_t page_kit_id(const page_kit *kit, const char *source, size_t row);
+__attribute__((warn_unused_result)) page_kit *page_kit_begin(const char *document);
+__attribute__((warn_unused_result)) const json_value_t *page_kit_rows(const char *unit, uint32_t first, uint32_t count);
+__attribute__((warn_unused_result)) const char *page_kit_today(void);
+__attribute__((warn_unused_result)) bool page_kit_read(page_kit *kit, core_str_t lines);
+__attribute__((warn_unused_result)) bool page_kit_write(page_kit *kit);
+__attribute__((warn_unused_result)) const char *page_kit_lines(void);
+__attribute__((warn_unused_result)) const json_value_t *page_kit_field(const char *message, const char *field);
+__attribute__((warn_unused_result)) const char *page_kit_word(const page_kit *kit, const char *name);
+__attribute__((warn_unused_result)) const json_value_t *page_kit_part(const page_kit *kit, const char *name);
+__attribute__((warn_unused_result)) size_t page_kit_shown(const page_kit *kit, const char *source);
+__attribute__((warn_unused_result)) core_str_t page_kit_id(const page_kit *kit, const char *source, size_t row);
 
 extern const screenframe_note page_kit_unseen;
 extern const char page_kit_post[];

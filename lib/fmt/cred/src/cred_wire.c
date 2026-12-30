@@ -11,7 +11,7 @@ bool cred_read_segment(core_str_t bytes, uint64_t offset, cred_segment *segment)
     }
     segment->kind = raw[offset];
     segment->operands = raw[offset + 1];
-    segment->bytes = (uint16_t)(raw[offset + HEADER_SIZE_AT] | (unsigned)raw[offset + HEADER_SIZE_AT + 1] << CRED_BYTE_BITS);
+    segment->bytes = (raw[offset + HEADER_SIZE_AT] | (unsigned)raw[offset + HEADER_SIZE_AT + 1] << CRED_BYTE_BITS) & UINT16_MAX;
     return true;
 }
 
@@ -138,11 +138,11 @@ cred_rc cred_segment_rc(core_str_t bytes, uint64_t offset, cred_segment segment,
 }
 
 static uint8_t dot_of(core_str_t name) {
-    uint64_t dot = 0;
-    while (dot < name.len && name.ptr[dot] != '.') {
+    uint8_t dot = 0;
+    while (dot < CRED_RULE_NAME_MAX && dot < name.len && name.ptr[dot] != '.') {
         dot++;
     }
-    return dot < name.len ? (uint8_t)dot : 0;
+    return dot < CRED_RULE_NAME_MAX && dot < name.len ? dot : 0;
 }
 
 bool cred_read_rule(core_str_t bytes, uint64_t offset, cred_rule *rule) {

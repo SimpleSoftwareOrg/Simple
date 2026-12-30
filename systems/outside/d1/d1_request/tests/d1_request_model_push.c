@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/hmac/hmac.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/d1/d1_request/tests/d1_request_model.h"
 
 enum {
@@ -34,7 +35,7 @@ static void param_number(model_request *out, uint64_t value) {
     size_t place = sizeof room - 1;
     room[place] = '\0';
     do {
-        room[--place] = (char)('0' + value % DECIMAL);
+        room[--place] = '0' + value % DECIMAL;
         value /= DECIMAL;
     } while (value > 0);
     model_param_raw(out, room + place);
@@ -43,11 +44,11 @@ static void param_number(model_request *out, uint64_t value) {
 static bool param_clock(model_request *out, uint16_t minutes) {
     char clock[6] = {0};
     if (minutes > CLOCK_MOST) return false;
-    clock[0] = (char)('0' + minutes / 60 / DECIMAL);
-    clock[1] = (char)('0' + minutes / 60 % DECIMAL);
+    clock[0] = testfit_ascii('0' + minutes / 60 / DECIMAL);
+    clock[1] = '0' + minutes / 60 % DECIMAL;
     clock[2] = ':';
-    clock[3] = (char)('0' + minutes % 60 / DECIMAL);
-    clock[4] = (char)('0' + minutes % 60 % DECIMAL);
+    clock[3] = '0' + minutes % 60 / DECIMAL;
+    clock[4] = '0' + minutes % 60 % DECIMAL;
     model_param_string(out, (core_str_t){clock, 5});
     return true;
 }
@@ -83,7 +84,7 @@ static bool cancel_params(model_request *out, const outside_venue_outbound *outb
     return true;
 }
 
-static char lower(char letter) { return letter >= 'A' && letter <= 'Z' ? (char)(letter - 'A' + 'a') : letter; }
+static char lower(char letter) { return letter >= 'A' && letter <= 'Z' ? testfit_ascii(letter - 'A' + 'a') : letter; }
 
 static bool is_space(char letter) { return letter == ' ' || (letter >= '\t' && letter <= '\r'); }
 

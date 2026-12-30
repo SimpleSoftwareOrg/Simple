@@ -6,6 +6,7 @@ c_library(
     headers = ["venue_calendar.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jutf8:jutf8",
         "//lib/rt/evcontract:evcontract",
     ],
     exported_deps = [
@@ -21,12 +22,13 @@ c_library(
     srcs = ["tests/venue_calendar_model.c"],
     headers = ["tests/venue_calendar_model.h"],
     exported_deps = [":venue_calendar"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
 )
 
 c_library(
     name = "bench",
     srcs = ["tests/venue_calendar_bench.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/venue_calendar_bench.h"],
     exported_deps = [
         ":venue_calendar",

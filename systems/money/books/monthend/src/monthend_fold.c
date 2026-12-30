@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/books/monthend/src/monthend_glue.h"
 
 void monthend_count_rejected(monthend_months *months) {
@@ -9,7 +10,7 @@ void monthend_count_rejected(monthend_months *months) {
 }
 
 static uint8_t one_more(uint8_t count) {
-    return count < UINT8_MAX ? (uint8_t)(count + 1u) : count;
+    return core_at_most_u8(count + 1u, UINT8_MAX);
 }
 
 static monthend_month_row *found_month(monthend_months *months, int32_t month_day) {

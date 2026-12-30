@@ -104,32 +104,32 @@ typedef struct run_plan_typed_scan {
     uint8_t reserved[2];
 } run_plan_typed_scan;
 
-bool run_plan_bound_ready(const run_state *state, const uint8_t job_id[WORK_JOB_ID_BYTES],
-                          uint16_t step_index);
-bool run_plan_step_runnable(const run_state *state, uint16_t step_index);
-bool run_plan_frame_ready(const run_state *state);
-bool run_plan_locate_step(const run_state *state);
-bool run_plan_locate_frame_ready(const run_state *state);
-bool run_plan_locate_point_ok(uint16_t point_x, uint16_t point_y);
-bool run_plan_submit_step(const run_state *state);
-bool run_plan_stop_matches(const run_state *state, const work_run_stop_wanted *event);
-bool run_plan_bound_type(const run_state *state, uint16_t site_id, uint16_t step_index,
-                         work_guest_blob_type_wanted *event);
-bool run_plan_typed_begin(const run_state *state, run_plan_typed_scan *scan,
-                          work_typed_content *content, work_typed_fields *header);
-bool run_plan_typed_write(const run_state *state, const run_plan_typed_scan *scan,
-                          unsigned char *tail, uint32_t tail_bytes);
-bool run_plan_is_page_plan(const run_state *state, const uint8_t plan_hash[WORK_HASH_BYTES]);
-uint16_t run_plan_wanted_problem(const run_state *state, const work_run_wanted *event);
+__attribute__((warn_unused_result)) bool run_plan_bound_ready(const run_state *state, const uint8_t job_id[WORK_JOB_ID_BYTES],
+                                                              uint16_t step_index);
+__attribute__((warn_unused_result)) bool run_plan_step_runnable(const run_state *state, uint16_t step_index);
+__attribute__((warn_unused_result)) bool run_plan_frame_ready(const run_state *state);
+__attribute__((warn_unused_result)) bool run_plan_locate_step(const run_state *state);
+__attribute__((warn_unused_result)) bool run_plan_locate_frame_ready(const run_state *state);
+__attribute__((warn_unused_result)) bool run_plan_locate_point_ok(uint16_t point_x, uint16_t point_y);
+__attribute__((warn_unused_result)) bool run_plan_submit_step(const run_state *state);
+__attribute__((warn_unused_result)) bool run_plan_stop_matches(const run_state *state, const work_run_stop_wanted *event);
+__attribute__((warn_unused_result)) bool run_plan_bound_type(const run_state *state, uint16_t site_id, uint16_t step_index,
+                                                             work_guest_blob_type_wanted *event);
+__attribute__((warn_unused_result)) bool run_plan_typed_begin(const run_state *state, run_plan_typed_scan *scan,
+                                                              work_typed_content *content, work_typed_fields *header);
+__attribute__((warn_unused_result)) bool run_plan_typed_write(const run_state *state, const run_plan_typed_scan *scan,
+                                                              unsigned char *tail, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool run_plan_is_page_plan(const run_state *state, const uint8_t plan_hash[WORK_HASH_BYTES]);
+__attribute__((warn_unused_result)) uint16_t run_plan_wanted_problem(const run_state *state, const work_run_wanted *event);
 void run_plan_build_started(const run_state *state, const work_run_wanted *event,
                             work_run_started *started);
-uint32_t run_plan_readback_wait_limit(const run_state *state);
-uint32_t run_plan_verify_timeout_limit(const run_state *state);
-uint8_t run_plan_work_tick_action(const run_state *state, uint32_t delta, run_plan_stop *stop);
-uint8_t run_plan_clock_tick_action(const run_state *state, uint32_t step_delta,
-                                   uint32_t verify_delta, run_plan_stop *stop);
-run_plan_stop run_plan_stop_gate(uint8_t flags);
-run_plan_stop run_plan_stop_refusal(const run_state *state);
+__attribute__((warn_unused_result)) uint32_t run_plan_readback_wait_limit(const run_state *state);
+__attribute__((warn_unused_result)) uint32_t run_plan_verify_timeout_limit(const run_state *state);
+__attribute__((warn_unused_result)) uint8_t run_plan_work_tick_action(const run_state *state, uint32_t delta, run_plan_stop *stop);
+__attribute__((warn_unused_result)) uint8_t run_plan_clock_tick_action(const run_state *state, uint32_t step_delta,
+                                                                       uint32_t verify_delta, run_plan_stop *stop);
+__attribute__((warn_unused_result)) run_plan_stop run_plan_stop_gate(uint8_t flags);
+__attribute__((warn_unused_result)) run_plan_stop run_plan_stop_refusal(const run_state *state);
 void run_plan_preview_stop(const run_state *state, const work_preview_ended *event,
                            work_run_stop_detail *detail, run_plan_stop *stop);
 void run_plan_reject_event(uint32_t run_id, uint16_t reason, uint16_t detail, work_rejected *event);

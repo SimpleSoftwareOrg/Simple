@@ -51,7 +51,7 @@ static void t_check_refuses_action_without_tool(ctest_t *test) {
 }
 
 static void t_check_refuses_empty_table_list(ctest_t *test) {
-    factory_table_list list = {.tables = factory_tables, .count = 0};
+    factory_table_list list = {.tables = factory_tables.tables, .count = 0};
     char problem[64] = {0};
     CHECK(test, !factory_check(&list, problem, sizeof problem));
     CHECK_EQ_STR(test, problem, "the tool tables are too many or too large");

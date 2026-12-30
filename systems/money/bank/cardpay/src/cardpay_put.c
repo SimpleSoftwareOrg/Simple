@@ -39,7 +39,7 @@ void cardpay_on_put_sale(const ev_view *view, const ev_head *head, const bank_ca
         return;
     }
     if (kept != NULL && memcmp(kept, event, sizeof *event) == 0) return;
-    (void)cardpay_emit_sale_set(out, event);
+    cardpay_emit_sale_set(out, event);
 }
 
 static bool mark_adds_nothing(int64_t stored, int64_t up_to_utc) {
@@ -57,5 +57,5 @@ void cardpay_on_put_taken_up_to(const ev_view *view, const ev_head *head, const 
         return;
     }
     if (mark_adds_nothing(money_bank_taken_up_to(bank), event->up_to_utc)) return;
-    (void)cardpay_emit_taken_up_to(out, event);
+    cardpay_emit_taken_up_to(out, event);
 }

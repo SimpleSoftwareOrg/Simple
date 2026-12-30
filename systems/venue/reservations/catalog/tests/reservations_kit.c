@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/reservations/catalog/reservations_catalog.h"
 
 static unsigned char storage[RESERVATIONS_KIT_CAP];
@@ -62,9 +63,9 @@ void reservations_kit_set(reservations_kit_payload *payload, const ev_entry *ent
     const ev_field *field = &entry->fields[index];
     uint32_t size = scalar_bytes(field->scalar);
     for (uint32_t byte = 0; byte < size; byte++) {
-        payload->bytes[field->offset + byte] = (unsigned char)(((uint64_t)value >> (8 * byte)) & 0xFF);
+        payload->bytes[field->offset + byte] = ((uint64_t)value >> (8 * byte)) & 0xFF;
     }
-    payload->length = entry->fixed_bytes + (uint32_t)reservations_kit_tail_sum(entry, payload->bytes);
+    payload->length = entry->fixed_bytes + testfit_u32(reservations_kit_tail_sum(entry, payload->bytes));
 }
 
 void reservations_kit_baseline(const ev_entry *entry, reservations_kit_payload *payload) {

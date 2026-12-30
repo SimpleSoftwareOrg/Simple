@@ -61,6 +61,7 @@ Entry names carry the `guest.` prefix required by `tools/evlock.py lint`.
 | 53 | 4149 | `consolelock.locked` (library) | 16 B | none | external |
 | 54 | 4150 | `consolelock.unlocked` (library) | 8 B | none | external |
 | 55 | 4151 | `guest.input_end_wanted` | 8 B | none | external |
+| 56 | 4152 | `guestmon.release` (library) | 16 B | none | external |
 
 ## Ranges and padding
 

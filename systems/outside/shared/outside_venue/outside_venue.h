@@ -156,20 +156,20 @@ _Static_assert(sizeof(outside_venue_tally) == 16, "outside_venue_tally has no im
 
 extern const ev_module outside_venue_module;
 
-const outside_venue_event *outside_venue_event_of(const outside_venue_venue *state, const uint8_t identity[16]);
-const outside_venue_event *outside_venue_event_at(const outside_venue_venue *state, size_t index);
-size_t outside_venue_events_between(const outside_venue_venue *state, const outside_venue_span *span,
-                                    const outside_venue_event **out, size_t cap);
-const outside_venue_series *outside_venue_series_of(const outside_venue_venue *state, const uint8_t series[16]);
-const outside_venue_series *outside_venue_series_at(const outside_venue_venue *state, size_t index);
-size_t outside_venue_series_list(const outside_venue_venue *state, const outside_venue_series **out, size_t cap);
+__attribute__((warn_unused_result)) const outside_venue_event *outside_venue_event_of(const outside_venue_venue *state, const uint8_t identity[16]);
+__attribute__((warn_unused_result)) const outside_venue_event *outside_venue_event_at(const outside_venue_venue *state, size_t index);
+__attribute__((warn_unused_result)) size_t outside_venue_events_between(const outside_venue_venue *state, const outside_venue_span *span,
+                                                                        const outside_venue_event **out, size_t cap);
+__attribute__((warn_unused_result)) const outside_venue_series *outside_venue_series_of(const outside_venue_venue *state, const uint8_t series[16]);
+__attribute__((warn_unused_result)) const outside_venue_series *outside_venue_series_at(const outside_venue_venue *state, size_t index);
+__attribute__((warn_unused_result)) size_t outside_venue_series_list(const outside_venue_venue *state, const outside_venue_series **out, size_t cap);
 
-const outside_venue_record *outside_venue_record_of(const outside_venue_venue *state, const uint8_t identity[16]);
-const outside_venue_record *outside_venue_record_at(const outside_venue_venue *state, size_t index);
-const outside_venue_entry *outside_venue_entry_of(const outside_venue_venue *state, uint32_t change);
-bool outside_venue_next_outbound(const outside_venue_venue *state, outside_venue_outbound *out);
-bool outside_venue_outbound_of(const outside_venue_venue *state, uint32_t change, outside_venue_outbound *out);
+__attribute__((warn_unused_result)) const outside_venue_record *outside_venue_record_of(const outside_venue_venue *state, const uint8_t identity[16]);
+__attribute__((warn_unused_result)) const outside_venue_record *outside_venue_record_at(const outside_venue_venue *state, size_t index);
+__attribute__((warn_unused_result)) const outside_venue_entry *outside_venue_entry_of(const outside_venue_venue *state, uint32_t change);
+__attribute__((warn_unused_result)) bool outside_venue_next_outbound(const outside_venue_venue *state, outside_venue_outbound *out);
+__attribute__((warn_unused_result)) bool outside_venue_outbound_of(const outside_venue_venue *state, uint32_t change, outside_venue_outbound *out);
 void outside_venue_counts(const outside_venue_venue *state, outside_venue_tally *out);
-size_t outside_venue_record_ids(const outside_venue_venue *state, const uint8_t after[16], uint8_t out[][16], size_t cap);
+__attribute__((warn_unused_result)) size_t outside_venue_record_ids(const outside_venue_venue *state, const uint8_t after[16], uint8_t out[][16], size_t cap);
 
 #endif

@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/money/ask_cash/tests/ask_cash_bench.h"
 
 enum {
@@ -22,7 +23,7 @@ static void deliver(const ev_module *module, void *state, uint16_t kind, uint32_
 }
 
 static uint32_t text_length(const char *text) {
-    return text == NULL ? 0 : (uint32_t)strlen(text);
+    return text == NULL ? 0 : testfit_u32(strlen(text));
 }
 
 static uint32_t put_texts(uint32_t used, const char *first, const char *second) {
@@ -39,8 +40,8 @@ uint32_t cash_bench_add(const cash_bench_entry *given) {
     money_ledger_entry_added fixed = {
         .entry = before + 1u, .night = cash_bench_day(given->date), .amount_cents = given->amount_cents,
         .recorded_by = SEED_PERSON, .direction = given->direction, .kind = given->kind, .category = given->category,
-        .till = given->till, .counterparty_bytes = (uint16_t)text_length(given->counterparty),
-        .note_bytes = (uint16_t)text_length(given->note), .text_missing = given->text_missing};
+        .till = given->till, .counterparty_bytes = testfit_u16(text_length(given->counterparty)),
+        .note_bytes = testfit_u16(text_length(given->note)), .text_missing = given->text_missing};
     memset(fact, 0, sizeof fact);
     memcpy(fact, &fixed, sizeof fixed);
     deliver(&money_ledger_shared_module, ledger, MONEY_LEDGER_ENTRY_ADDED,
@@ -51,8 +52,8 @@ uint32_t cash_bench_add(const cash_bench_entry *given) {
 bool cash_bench_void(uint32_t entry, const char *reason) {
     money_ledger_shared_ledger *ledger = cash_bench_ledger();
     uint32_t before = ledger->n_voids;
-    money_ledger_entry_voided fixed = {.entry = entry, .voided_by = SEED_PERSON, .number = (uint16_t)(before + 1u),
-                                       .reason_bytes = (uint8_t)text_length(reason)};
+    money_ledger_entry_voided fixed = {.entry = entry, .voided_by = SEED_PERSON, .number = testfit_u16(before + 1u),
+                                       .reason_bytes = testfit_u8(text_length(reason))};
     memset(fact, 0, sizeof fact);
     memcpy(fact, &fixed, sizeof fixed);
     deliver(&money_ledger_shared_module, ledger, MONEY_LEDGER_ENTRY_VOIDED, put_texts(sizeof fixed, reason, NULL));

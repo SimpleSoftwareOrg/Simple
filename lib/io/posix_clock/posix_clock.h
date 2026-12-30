@@ -67,27 +67,35 @@ typedef struct posix_clock_t {
     uint64_t last_ms;
     uint64_t faults;
     int64_t wall_offset_ms;
+    uint64_t last_us;
 } posix_clock_t;
 
 /* Initialise over `sys`/`sys_ctx`: remembered monotonic value 1, faults 0, wall offset 0. Returns false and leaves
  * *c untouched when `c` or `sys` is NULL or sys->gettime is NULL. Makes no seam call. */
-bool posix_clock_init(posix_clock_t *c, const posix_clock_sys_t *sys, void *sys_ctx);
+__attribute__((warn_unused_result)) bool posix_clock_init(posix_clock_t *c, const posix_clock_sys_t *sys, void *sys_ctx);
 
 /* Same as posix_clock_init(c, &posix_clock_sys_libc, NULL): false only when `c` is NULL. */
-bool posix_clock_init_real(posix_clock_t *c);
+__attribute__((warn_unused_result)) bool posix_clock_init_real(posix_clock_t *c);
 
 /* Set the wall offset (signed ms added to every later now_utc reading; the default is 0). Affects the wall port
  * only. A NULL `c` is a no-op. Makes no seam call. */
 void posix_clock_set_wall_offset(posix_clock_t *c, int64_t offset_ms);
 
 /* The monotonic port view of `c` (valid while `c` lives; one shared const ops table). */
-ports_clock_t posix_clock_port(posix_clock_t *c);
+__attribute__((warn_unused_result)) ports_clock_t posix_clock_port(posix_clock_t *c);
 
 /* The wall port view of `c` (valid while `c` lives; one shared const ops table). */
-ports_wall_t posix_wall_port(posix_clock_t *c);
+__attribute__((warn_unused_result)) ports_wall_t posix_wall_port(posix_clock_t *c);
+
+/* The same clock in whole microseconds, for measuring: never decreases, at least 1. A fault or NULL gives the last
+ * reading, or 1. `clock` is a posix_clock_t; the argument is void so that the function fits a port. */
+__attribute__((warn_unused_result)) uint64_t posix_clock_now_us(posix_clock_t *c);
+
+/* The wall time of `c` in microseconds since 1970, in steps of a millisecond; 0 when it is not known. */
+__attribute__((warn_unused_result)) int64_t posix_clock_utc_us(posix_clock_t *c);
 
 /* How many now_ms / now_utc calls so far hit a fault (seam error, invalid reading, wall sec overflow). NULL
  * gives 0. */
-uint64_t posix_clock_faults(const posix_clock_t *c);
+__attribute__((warn_unused_result)) uint64_t posix_clock_faults(const posix_clock_t *c);
 
 #endif

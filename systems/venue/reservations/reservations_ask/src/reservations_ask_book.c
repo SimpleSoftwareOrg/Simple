@@ -2,11 +2,12 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/argday/argday.h"
 #include "lib/view/argtext/argtext.h"
 #include "systems/venue/reservations/reservations_ask/src/reservations_ask_glue.h"
 
-enum { RESERVATIONS_ASK_BOOK_TEXTS = 4 };
+enum { GUEST_NAME_AT = 0, PHONE_AT = 1, EMAIL_AT = 2, NOTES_AT = 3, RESERVATIONS_ASK_BOOK_TEXTS = 4 };
 
 static const char *const reservations_ask_book_names[] = {"event_id",   "date",  "table", "party_size", "arrival",
                                                           "guest_name", "phone", "email", "notes",      "language"};
@@ -53,10 +54,12 @@ typedef struct reservations_ask_booking {
 
 static void reservations_ask_book_args(const reservations_ask_run *run, reservations_ask_booking *booking) {
     reservations_ask_values *values = &booking->values;
-    (void)args_known(run->reader, &reservations_ask_book_keys);
+    args_known(run->reader, &reservations_ask_book_keys);
     reservations_ask_target_of(run, &booking->target);
     if (!args_failing(run->reader)) reservations_ask_event_of(run, &booking->target);
-    (void)argtext_bytes(run->reader, &reservations_ask_table_required, &booking->table);
+    if (argtext_bytes(run->reader, &reservations_ask_table_required, &booking->table) == ARGS_GIVEN) {
+        reservations_ask_real_table(run, booking->table);
+    }
     values->party_given = args_i64(run->reader, &reservations_ask_party_required, &values->party);
     values->arrival_given = argday_arrival(run->reader, &reservations_ask_arrival_required, &values->arrival);
     for (size_t index = 0; index < RESERVATIONS_ASK_BOOK_TEXTS; index++) {
@@ -65,23 +68,24 @@ static void reservations_ask_book_args(const reservations_ask_run *run, reservat
     (void)argtext_language(run->reader, &reservations_ask_language_field, &booking->language);
 }
 
-static uint32_t reservations_ask_fill_book(reservations_book *request, const reservations_ask_booking *booking) {
+static bool reservations_ask_fill_book(reservations_book *request, const reservations_ask_booking *booking) {
     memcpy(request->event, booking->target.event, RESERVATIONS_ID_BYTES);
     reservations_ask_table_into(request->table, booking->table);
     request->party = (uint8_t)booking->values.party;
     request->arrival_min = booking->values.arrival;
     memcpy(request->lang, booking->language.ptr, RESERVATIONS_LANG_BYTES);
-    request->name_bytes = (uint16_t)booking->texts[0].len;
-    request->phone_bytes = (uint16_t)booking->texts[1].len;
-    request->email_bytes = (uint16_t)booking->texts[2].len;
-    request->notes_bytes = (uint16_t)booking->texts[3].len;
-    return (uint32_t)request->name_bytes + request->phone_bytes + request->email_bytes + request->notes_bytes;
+    return core_narrow_u16(booking->texts[GUEST_NAME_AT].len, &request->name_bytes) &&
+           core_narrow_u16(booking->texts[PHONE_AT].len, &request->phone_bytes) &&
+           core_narrow_u16(booking->texts[EMAIL_AT].len, &request->email_bytes) &&
+           core_narrow_u16(booking->texts[NOTES_AT].len, &request->notes_bytes);
 }
 
 static void reservations_ask_send_book(const reservations_ask_run *run, const reservations_ask_booking *booking) {
     reservations_book request = {.call = *run->call};
-    uint32_t tail_bytes = reservations_ask_fill_book(&request, booking);
-    unsigned char *tail = reservations_ask_emit_reservations_book(run->out, &request, tail_bytes);
+    unsigned char *tail;
+    if (!reservations_ask_fill_book(&request, booking)) return;
+    tail = reservations_ask_emit_reservations_book(run->out, &request, (uint32_t)request.name_bytes + request.phone_bytes +
+                                                                           request.email_bytes + request.notes_bytes);
     if (tail == NULL) return;
     for (size_t index = 0; index < RESERVATIONS_ASK_BOOK_TEXTS; index++) {
         if (booking->texts[index].len == 0u) continue;
@@ -92,7 +96,7 @@ static void reservations_ask_send_book(const reservations_ask_run *run, const re
 }
 
 void reservations_ask_book(const reservations_ask_run *run) {
-    reservations_ask_booking booking = {.target = {.target = RESERVATIONS_TARGET_NONE}, .language = {"en", 2}};
+    reservations_ask_booking booking = {.target = {.target = RESERVATIONS_TARGET_NONE}, .language = {"en", RESERVATIONS_LANG_BYTES}};
     reservations_answered answered = {.outcome = RESERVATIONS_OUTCOME_REFUSED};
     uint8_t reason = 0;
     reservations_ask_book_args(run, &booking);

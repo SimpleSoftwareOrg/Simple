@@ -155,13 +155,19 @@ static void desk_control_e2e_check_same_bytes(ctest_t *test, uint32_t case_id) {
                               core_str_from_cstr("  data/events.raw\n")) != CORE_NPOS);
 }
 
-static void desk_control_e2e_t_same_bytes_13_to_14(ctest_t *test) {
+static void desk_control_e2e_t_same_bytes_13(ctest_t *test) {
     desk_control_e2e_check_same_bytes(test, 13u);
+}
+
+static void desk_control_e2e_t_same_bytes_14(ctest_t *test) {
     desk_control_e2e_check_same_bytes(test, 14u);
 }
 
-static void desk_control_e2e_t_same_bytes_15_to_16(ctest_t *test) {
+static void desk_control_e2e_t_same_bytes_15(ctest_t *test) {
     desk_control_e2e_check_same_bytes(test, 15u);
+}
+
+static void desk_control_e2e_t_same_bytes_16(ctest_t *test) {
     desk_control_e2e_check_same_bytes(test, 16u);
 }
 
@@ -174,7 +180,11 @@ CTEST_SUITE("desk_control_e2e",
              desk_control_e2e_t_crop_none},
             {"desk_e2e_local_control_model_no_control_missing",
              desk_control_e2e_t_model_no},
-            {"desk_e2e_local_control_same_bytes_cases_13_to_14",
-             desk_control_e2e_t_same_bytes_13_to_14},
-            {"desk_e2e_local_control_same_bytes_cases_15_to_16",
-             desk_control_e2e_t_same_bytes_15_to_16})
+            {"desk_e2e_local_control_same_bytes_case_13",
+             desk_control_e2e_t_same_bytes_13},
+            {"desk_e2e_local_control_same_bytes_case_14",
+             desk_control_e2e_t_same_bytes_14},
+            {"desk_e2e_local_control_same_bytes_case_15",
+             desk_control_e2e_t_same_bytes_15},
+            {"desk_e2e_local_control_same_bytes_case_16",
+             desk_control_e2e_t_same_bytes_16})

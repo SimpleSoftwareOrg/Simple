@@ -63,6 +63,11 @@ typedef struct a2ui_span_t {
     size_t len;
 } a2ui_span_t;
 
+typedef struct a2ui_press_t {
+    uint64_t session;
+    uint32_t input;
+} a2ui_press_t;
+
 typedef struct a2ui_action_t {
     char version[A2UI_VERSION_CAP];
     char name[A2UI_NAME_CAP];
@@ -80,6 +85,8 @@ typedef struct a2ui_action_t {
     a2ui_span_t user_message;
     bool has_metadata;
     a2ui_span_t metadata;
+    bool has_press;
+    a2ui_press_t press;
 } a2ui_action_t;
 
 typedef struct a2ui_error_t {
@@ -133,25 +140,30 @@ typedef struct a2ui_out_scratch_t {
     unsigned char room[A2UI_MAX_OUTBOUND_LINE];
 } a2ui_out_scratch_t;
 
-bool a2ui_decode_line(a2ui_scratch_t *scratch, core_str_t line, a2ui_in_event_t *out);
+__attribute__((warn_unused_result)) bool a2ui_decode_line(a2ui_scratch_t *scratch, core_str_t line, a2ui_in_event_t *out);
 
-a2ui_out_rc_t a2ui_encode_create_surface(
+__attribute__((warn_unused_result)) bool a2ui_press_of(const a2ui_in_event_t *event, a2ui_press_t *press);
+__attribute__((warn_unused_result)) bool a2ui_answered_of(core_str_t line, a2ui_press_t *press);
+
+__attribute__((warn_unused_result)) a2ui_out_rc_t a2ui_encode_answered(core_buf_t *out, const a2ui_press_t *press);
+
+__attribute__((warn_unused_result)) a2ui_out_rc_t a2ui_encode_create_surface(
     core_buf_t *out,
     core_str_t version,
     core_str_t surface_id,
     core_str_t catalog_id);
 
-a2ui_out_rc_t a2ui_encode_update_components(
+__attribute__((warn_unused_result)) a2ui_out_rc_t a2ui_encode_update_components(
     core_buf_t *out,
     a2ui_out_scratch_t *scratch,
     const a2ui_update_components_t *msg);
 
-a2ui_out_rc_t a2ui_encode_update_data_model(
+__attribute__((warn_unused_result)) a2ui_out_rc_t a2ui_encode_update_data_model(
     core_buf_t *out,
     a2ui_out_scratch_t *scratch,
     const a2ui_update_data_t *msg);
 
-a2ui_out_rc_t a2ui_encode_delete_surface(
+__attribute__((warn_unused_result)) a2ui_out_rc_t a2ui_encode_delete_surface(
     core_buf_t *out,
     core_str_t version,
     core_str_t surface_id);

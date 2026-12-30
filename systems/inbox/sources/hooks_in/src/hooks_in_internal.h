@@ -128,15 +128,15 @@ typedef struct hooks_in_parse_work {
 
 _Static_assert(sizeof(hooks_in_parse_work) <= HOOKS_IN_SCRATCH_BYTES, "parse work fits scratch");
 
-bool hooks_in_valid_product(uint8_t product);
-bool hooks_in_all_zero(const uint8_t *bytes, size_t count);
-uint16_t hooks_in_sat_inc16(uint16_t value);
-uint32_t hooks_in_sat_add32(uint32_t left, uint32_t right);
-int64_t hooks_in_add_window(int64_t base_utc, uint32_t window_s);
-int64_t hooks_in_normalize_utc(int64_t raw_time);
-uint8_t hooks_in_channel_for(uint8_t product, bool is_comment);
-bool hooks_in_size_to_u32(size_t value, uint32_t limit, uint32_t *out_value);
-bool hooks_in_size_to_u16(size_t value, uint16_t limit, uint16_t *out_value);
+__attribute__((warn_unused_result)) bool hooks_in_valid_product(uint8_t product);
+__attribute__((warn_unused_result)) bool hooks_in_all_zero(const uint8_t *bytes, size_t count);
+__attribute__((warn_unused_result)) uint16_t hooks_in_sat_inc16(uint16_t value);
+__attribute__((warn_unused_result)) uint32_t hooks_in_sat_add32(uint32_t left, uint32_t right);
+__attribute__((warn_unused_result)) int64_t hooks_in_add_window(int64_t base_utc, uint32_t window_s);
+__attribute__((warn_unused_result)) int64_t hooks_in_normalize_utc(int64_t raw_time);
+__attribute__((warn_unused_result)) uint8_t hooks_in_channel_for(uint8_t product, bool is_comment);
+__attribute__((warn_unused_result)) bool hooks_in_size_to_u32(size_t value, uint32_t limit, uint32_t *out_value);
+__attribute__((warn_unused_result)) bool hooks_in_size_to_u16(size_t value, uint16_t limit, uint16_t *out_value);
 
 typedef struct hooks_in_edit_ref {
     core_str_t comment_id;
@@ -145,36 +145,36 @@ typedef struct hooks_in_edit_ref {
     uint8_t reserved[7];
 } hooks_in_edit_ref;
 
-bool hooks_in_text_hash(const unsigned char *bytes, size_t length, uint8_t out_hash[SOURCES_HASH_BYTES]);
-bool hooks_in_segment_ok(const char *bytes, uint32_t length);
-bool hooks_in_dm_ext_hash(uint8_t product, core_str_t mid, uint8_t out_hash[SOURCES_HASH_BYTES]);
-bool hooks_in_thread_hash(uint8_t product, core_str_t thread_ref, uint8_t out_hash[SOURCES_HASH_BYTES]);
-bool hooks_in_comment_add_hash(uint8_t product, core_str_t comment_id, uint8_t out_hash[SOURCES_HASH_BYTES]);
-bool hooks_in_comment_edit_hash(const hooks_in_edit_ref *ref, const uint8_t text_hash[SOURCES_HASH_BYTES],
-                                uint8_t out_hash[SOURCES_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool hooks_in_text_hash(const unsigned char *bytes, size_t length, uint8_t out_hash[SOURCES_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool hooks_in_segment_ok(const char *bytes, uint32_t length);
+__attribute__((warn_unused_result)) bool hooks_in_dm_ext_hash(uint8_t product, core_str_t mid, uint8_t out_hash[SOURCES_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool hooks_in_thread_hash(uint8_t product, core_str_t thread_ref, uint8_t out_hash[SOURCES_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool hooks_in_comment_add_hash(uint8_t product, core_str_t comment_id, uint8_t out_hash[SOURCES_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool hooks_in_comment_edit_hash(const hooks_in_edit_ref *ref, const uint8_t text_hash[SOURCES_HASH_BYTES],
+                                                                    uint8_t out_hash[SOURCES_HASH_BYTES]);
 
-bool hooks_in_reader_open(hooks_in_reader *reader, core_str_t body);
-jpull_kind_t hooks_in_next_tok(hooks_in_reader *reader);
-bool hooks_in_skip_value(hooks_in_reader *reader, jpull_kind_t first);
-bool hooks_in_key_is(const jpull_tok_t *tok, const char *name);
-bool hooks_in_save_key(const hooks_in_reader *reader, char room[HOOKS_IN_KEY_MAX_BYTES], jpull_tok_t *out_key);
-bool hooks_in_read_str(const hooks_in_reader *reader, jpull_kind_t kind, core_str_t *out_text);
-bool hooks_in_read_id(const hooks_in_reader *reader, jpull_kind_t kind, char room[HOOKS_IN_ID_MAX_BYTES],
-                      uint32_t *out_len);
-bool hooks_in_read_u63(const hooks_in_reader *reader, jpull_kind_t kind, int64_t *out_value);
-bool hooks_in_raw_content_span(core_str_t body, uint64_t quote_offset, uint32_t *out_offset, uint32_t *out_len);
+__attribute__((warn_unused_result)) bool hooks_in_reader_open(hooks_in_reader *reader, core_str_t body);
+__attribute__((warn_unused_result)) jpull_kind_t hooks_in_next_tok(hooks_in_reader *reader);
+__attribute__((warn_unused_result)) bool hooks_in_skip_value(hooks_in_reader *reader, jpull_kind_t first);
+__attribute__((warn_unused_result)) bool hooks_in_key_is(const jpull_tok_t *tok, const char *name);
+__attribute__((warn_unused_result)) bool hooks_in_save_key(const hooks_in_reader *reader, char room[HOOKS_IN_KEY_MAX_BYTES], jpull_tok_t *out_key);
+__attribute__((warn_unused_result)) bool hooks_in_read_str(const hooks_in_reader *reader, jpull_kind_t kind, core_str_t *out_text);
+__attribute__((warn_unused_result)) bool hooks_in_read_id(const hooks_in_reader *reader, jpull_kind_t kind, char room[HOOKS_IN_ID_MAX_BYTES],
+                                                          uint32_t *out_len);
+__attribute__((warn_unused_result)) bool hooks_in_read_u63(const hooks_in_reader *reader, jpull_kind_t kind, int64_t *out_value);
+__attribute__((warn_unused_result)) bool hooks_in_raw_content_span(core_str_t body, uint64_t quote_offset, uint32_t *out_offset, uint32_t *out_len);
 
-bool hooks_in_parse_dm_obj(const hooks_in_book *book, hooks_in_parse_work *work, core_str_t body);
-bool hooks_in_parse_change_obj(const hooks_in_book *book, hooks_in_parse_work *work, core_str_t body);
-bool hooks_in_stage_item(const hooks_in_book *book, hooks_in_parse_work *work, const hooks_in_entry_info *info,
-                         uint8_t status);
-bool hooks_in_finalize_entry(const hooks_in_book *book, hooks_in_parse_work *work);
-bool hooks_in_handle_entry_key(const hooks_in_book *book, hooks_in_parse_work *work,
-                               const jpull_tok_t *key, core_str_t body);
-bool hooks_in_parse_entry_obj(const hooks_in_book *book, hooks_in_parse_work *work, core_str_t body);
-bool hooks_in_parse_entry_array(const hooks_in_book *book, hooks_in_parse_work *work, core_str_t body);
-bool hooks_in_parse_body(const hooks_in_book *book, hooks_in_parse_work *work, core_str_t body);
-bool hooks_in_seen_in_work(const hooks_in_parse_work *work, const uint8_t ext_id_hash[SOURCES_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool hooks_in_parse_dm_obj(const hooks_in_book *book, hooks_in_parse_work *work, core_str_t body);
+__attribute__((warn_unused_result)) bool hooks_in_parse_change_obj(const hooks_in_book *book, hooks_in_parse_work *work, core_str_t body);
+__attribute__((warn_unused_result)) bool hooks_in_stage_item(const hooks_in_book *book, hooks_in_parse_work *work, const hooks_in_entry_info *info,
+                                                             uint8_t status);
+__attribute__((warn_unused_result)) bool hooks_in_finalize_entry(const hooks_in_book *book, hooks_in_parse_work *work);
+__attribute__((warn_unused_result)) bool hooks_in_handle_entry_key(const hooks_in_book *book, hooks_in_parse_work *work,
+                                                                   const jpull_tok_t *key, core_str_t body);
+__attribute__((warn_unused_result)) bool hooks_in_parse_entry_obj(const hooks_in_book *book, hooks_in_parse_work *work, core_str_t body);
+__attribute__((warn_unused_result)) bool hooks_in_parse_entry_array(const hooks_in_book *book, hooks_in_parse_work *work, core_str_t body);
+__attribute__((warn_unused_result)) bool hooks_in_parse_body(const hooks_in_book *book, hooks_in_parse_work *work, core_str_t body);
+__attribute__((warn_unused_result)) bool hooks_in_seen_in_work(const hooks_in_parse_work *work, const uint8_t ext_id_hash[SOURCES_HASH_BYTES]);
 
 void hooks_in_on_received(const ev_view *view, const ev_head *head,
                           const hooks_received *event, ev_out *out);
@@ -185,12 +185,12 @@ void hooks_in_book_on_enabled_set(void *state, const ev_head *head, const source
 void hooks_in_book_on_seen(void *state, const ev_head *head, const sources_hook_seen *event);
 void hooks_in_book_on_ended(void *state, const ev_head *head, const sources_hook_ended *event);
 
-const hooks_in_book *hooks_in_read_book(const ev_view *view);
-bool hooks_in_emit_message_ready(ev_out *out, const sources_message_ready *event);
-bool hooks_in_emit_message_window(ev_out *out, const sources_message_window *event);
-bool hooks_in_emit_text_span(ev_out *out, const sources_text_span *event);
-bool hooks_in_emit_seen(ev_out *out, const sources_hook_seen *event);
-bool hooks_in_emit_recipient_blob_long(ev_out *out, const sources_recipient_blob *event);
-bool hooks_in_emit_ended(ev_out *out, const sources_hook_ended *event);
+__attribute__((warn_unused_result)) const hooks_in_book *hooks_in_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) bool hooks_in_emit_message_ready(ev_out *out, const sources_message_ready *event);
+__attribute__((warn_unused_result)) bool hooks_in_emit_message_window(ev_out *out, const sources_message_window *event);
+__attribute__((warn_unused_result)) bool hooks_in_emit_text_span(ev_out *out, const sources_text_span *event);
+__attribute__((warn_unused_result)) bool hooks_in_emit_seen(ev_out *out, const sources_hook_seen *event);
+__attribute__((warn_unused_result)) bool hooks_in_emit_recipient_blob_long(ev_out *out, const sources_recipient_blob *event);
+void hooks_in_emit_ended(ev_out *out, const sources_hook_ended *event);
 
 #endif

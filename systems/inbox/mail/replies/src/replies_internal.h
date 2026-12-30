@@ -11,38 +11,38 @@
 
 static const uint32_t MAIL_REPLY_NO_SLOT = 0xFFFFFFFFU;
 
-const mail_replies_book *replies_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) const mail_replies_book *replies_read_book(const ev_view *view);
 
-bool replies_emit_mail_reply_drafted(ev_out *out, const mail_reply_drafted *event);
-bool replies_emit_mail_reply_edited(ev_out *out, const mail_reply_revised *event);
-bool replies_emit_mail_reply_rewritten(ev_out *out, const mail_reply_revised *event);
-bool replies_emit_mail_reply_approved(ev_out *out, const mail_reply_approved *event);
-bool replies_emit_mail_reply_ready(ev_out *out, const mail_reply_ready *event);
-bool replies_emit_mail_reply_resolved(ev_out *out, const mail_reply_resolved *event);
-bool replies_emit_mail_reply_withdrawn(ev_out *out, const mail_reply_withdrawn *event);
-bool replies_emit_mail_answer_window_set(ev_out *out, const mail_answer_window_set *event);
-bool replies_emit_mail_reply_rejected(ev_out *out, const mail_reply_rejected *event);
-bool replies_emit_mail_mark_answered(ev_out *out, const mail_mark_state *event);
-bool replies_emit_mail_message_removed(ev_out *out, const mail_message_removed *event);
+void replies_emit_mail_reply_drafted(ev_out *out, const mail_reply_drafted *event);
+void replies_emit_mail_reply_edited(ev_out *out, const mail_reply_revised *event);
+void replies_emit_mail_reply_rewritten(ev_out *out, const mail_reply_revised *event);
+__attribute__((warn_unused_result)) bool replies_emit_mail_reply_approved(ev_out *out, const mail_reply_approved *event);
+void replies_emit_mail_reply_ready(ev_out *out, const mail_reply_ready *event);
+__attribute__((warn_unused_result)) bool replies_emit_mail_reply_resolved(ev_out *out, const mail_reply_resolved *event);
+__attribute__((warn_unused_result)) bool replies_emit_mail_reply_withdrawn(ev_out *out, const mail_reply_withdrawn *event);
+void replies_emit_mail_answer_window_set(ev_out *out, const mail_answer_window_set *event);
+void replies_emit_mail_reply_rejected(ev_out *out, const mail_reply_rejected *event);
+void replies_emit_mail_mark_answered(ev_out *out, const mail_mark_state *event);
+void replies_emit_mail_message_removed(ev_out *out, const mail_message_removed *event);
 
-bool mail_reply_older(const mail_reply_slot *left, const mail_reply_slot *right);
-bool mail_reply_closed_older(const mail_reply_slot *left, const mail_reply_slot *right);
-bool mail_reply_removal_older(const mail_reply_removal_item *left, const mail_reply_removal_item *right);
-bool mail_reply_thread_older(const mail_reply_thread_slot *left, const mail_reply_thread_slot *right);
-uint8_t mail_reply_window_check(const mail_replies_book *book, const mail_reply_thread_slot *thread,
-                                int64_t now_utc, int64_t *out_closes_utc);
-uint16_t mail_reply_draft_days(const mail_replies_book *book, uint8_t channel);
-uint16_t mail_reply_approved_days(const mail_replies_book *book, uint8_t channel);
-bool mail_reply_next_removal_after(const mail_replies_book *book, int64_t now_utc,
-                                   const mail_reply_removal_item *after,
-                                   mail_reply_removal_item *out_item);
+__attribute__((warn_unused_result)) bool mail_reply_older(const mail_reply_slot *left, const mail_reply_slot *right);
+__attribute__((warn_unused_result)) bool mail_reply_closed_older(const mail_reply_slot *left, const mail_reply_slot *right);
+__attribute__((warn_unused_result)) bool mail_reply_removal_older(const mail_reply_removal_item *left, const mail_reply_removal_item *right);
+__attribute__((warn_unused_result)) bool mail_reply_thread_older(const mail_reply_thread_slot *left, const mail_reply_thread_slot *right);
+__attribute__((warn_unused_result)) uint8_t mail_reply_window_check(const mail_replies_book *book, const mail_reply_thread_slot *thread,
+                                                                    int64_t now_utc, int64_t *out_closes_utc);
+__attribute__((warn_unused_result)) uint16_t mail_reply_draft_days(const mail_replies_book *book, uint8_t channel);
+__attribute__((warn_unused_result)) uint16_t mail_reply_approved_days(const mail_replies_book *book, uint8_t channel);
+__attribute__((warn_unused_result)) bool mail_reply_next_removal_after(const mail_replies_book *book, int64_t now_utc,
+                                                                       const mail_reply_removal_item *after,
+                                                                       mail_reply_removal_item *out_item);
 
-uint32_t mail_reply_find_slot(const mail_replies_book *book, const uint8_t reply_id[MAIL_ID_BYTES]);
-uint32_t mail_reply_find_free_slot(const mail_replies_book *book);
-uint32_t mail_reply_find_evict_slot(const mail_replies_book *book);
-uint32_t mail_reply_find_thread_slot(const mail_replies_book *book, const uint8_t thread_id[MAIL_ID_BYTES]);
-uint32_t mail_reply_find_free_thread(const mail_replies_book *book);
-uint32_t mail_reply_find_evict_thread(const mail_replies_book *book);
+__attribute__((warn_unused_result)) uint32_t mail_reply_find_slot(const mail_replies_book *book, const uint8_t reply_id[MAIL_ID_BYTES]);
+__attribute__((warn_unused_result)) uint32_t mail_reply_find_free_slot(const mail_replies_book *book);
+__attribute__((warn_unused_result)) uint32_t mail_reply_find_evict_slot(const mail_replies_book *book);
+__attribute__((warn_unused_result)) uint32_t mail_reply_find_thread_slot(const mail_replies_book *book, const uint8_t thread_id[MAIL_ID_BYTES]);
+__attribute__((warn_unused_result)) uint32_t mail_reply_find_free_thread(const mail_replies_book *book);
+__attribute__((warn_unused_result)) uint32_t mail_reply_find_evict_thread(const mail_replies_book *book);
 void mail_reply_recount(mail_replies_book *book);
 void mail_reply_record_recent(mail_reply_thread_slot *thread, const uint8_t message_id[MAIL_ID_BYTES],
                               const uint8_t ext_id_hash[MAIL_HASH_BYTES], int64_t received_utc);

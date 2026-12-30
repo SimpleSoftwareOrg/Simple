@@ -19,14 +19,7 @@ typedef struct restored_line {
 
 static void fill_restored(rows *builder, const void *subject) {
     const restored_line *line = subject;
-    rows_begin(builder, KNOWHOW_ASK_SHAPE_LINE);
-    rows_literal(builder, "Restored article ");
-    rows_unsigned(builder, KNOWHOW_ASK_KEY_NUMBER, line->article);
-    rows_literal(builder, ": version ");
-    rows_unsigned(builder, KNOWHOW_ASK_KEY_NUMBER, line->from);
-    rows_literal(builder, " is now version ");
-    rows_unsigned(builder, KNOWHOW_ASK_KEY_NUMBER, line->into);
-    rows_literal(builder, ": ");
+    knowhow_columns_put_restored_line(builder, line->article, line->from, line->into);
     knowhow_ask_put_plain(builder, line->title);
     rows_literal(builder, "\n");
 }
@@ -63,7 +56,7 @@ void knowhow_ask_restore(const knowhow_ask_run *run) {
     wanted = (knowhow_version_wanted){.ticket = run->call->ticket, .article = number, .version = version->number,
                                       .bytes = knowhow_keep_total(version->sizes)};
     memcpy(wanted.hash, version->hash, sizeof wanted.hash);
-    (void)knowhow_ask_emit_version_wanted(run->out, &wanted);
+    knowhow_ask_emit_version_wanted(run->out, &wanted);
 }
 
 static void copy_parts(unsigned char *tail, const knowhow_keep_parts *parts) {
@@ -90,7 +83,7 @@ static void restore_now(const knowhow_ask_run *run, const knowhow_version_wanted
     copy_parts(tail, &shown->parts);
     ev_commit(run->out);
     memcpy(stored.hash, old->hash, sizeof stored.hash);
-    if (!knowhow_ask_emit_body_stored(run->out, &stored)) return;
+    knowhow_ask_emit_body_stored(run->out, &stored);
     knowhow_ask_reply(run->out, event->ticket.conn, &reply);
 }
 
@@ -109,7 +102,7 @@ static bool found_wanted(const ev_view *view, const knowhow_ask_run *run, const 
 
 void knowhow_ask_on_version_wanted(const ev_view *view, const ev_head *head, const knowhow_version_wanted *event, ev_out *out) {
     knowhow_ask_run run = {.call = NULL};
-    knowhow_ask_shown shown = {.facts = &run.facts, .offset = event->offset, .today = knowhow_ask_today(head->time_us)};
+    knowhow_ask_shown shown = {.facts = &run.facts, .offset = event->offset, .today = knowhow_columns_today(head->time_us)};
     rows_reply reply = {.fill = knowhow_ask_fill_article, .subject = &shown};
     if (event->ticket.tool != KNOWHOW_TOOL_GET && event->ticket.tool != KNOWHOW_TOOL_RESTORE) return;
     if (!knowhow_ask_open(view, head, out, &run) || !found_wanted(view, &run, event, &shown)) {

@@ -7,14 +7,16 @@ static void emit_edit_request(const posting_ask_run *run, const posting_request_
         posting_ask_finish_edit(run, &input->event, input->text.len > 0 ? input->text.ptr : "");
         return;
     }
-    (void)posting_ask_emit_edit_blob(run->out, &input->event);
+    posting_ask_emit_edit_blob(run->out, &input->event);
 }
 
 static bool edit_is_refused(const posting_ask_run *run, const posts_entry *entry) {
     posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
-    const correct_words_case item = posting_ask_correction(run, entry);
+    const correct_words_case item = posting_ask_correction_of(&run->facts, entry);
     if (correct_words_edit_is_open(&item)) return false;
-    correct_words_why_not(&words, &item);
+    if (!(schedule_choice_all_days_quiet(run->facts.rules, run->facts.content, entry, run->now_us / CORE_MICROS_PER_SECOND) &&
+          item.message == CORRECT_WORDS_NO_MESSAGE && item.typed.len == 0u &&
+          approval_words_closed_for_edit_quiet(&words, &item.post, true))) correct_words_why_not(&words, &item);
     if (words.used == 0u) posting_ask_refuse(run, entry->post_id, POSTING_OUTCOME_REFUSED, POSTING_REASON_BAD_TRANSITION);
     else posting_ask_refuse_saying(run, entry->post_id, POSTING_REASON_BAD_TRANSITION, &words);
     return true;
@@ -27,14 +29,15 @@ static bool edit_has_to_wait(const posting_ask_run *run, const posts_entry *entr
     return (!is_draftable && posting_ask_refuse_lost_change(run, entry->post_id)) || edit_is_refused(run, entry);
 }
 
-static void submit_edit_target(const posting_ask_run *run, posting_request_edit *input) {
+__attribute__((noinline)) static void submit_edit_target(const posting_ask_run *run, posting_request_edit *input) {
     editorial_posting_edit_blob *event = &input->event;
     const posts_entry *entry = posts_find(run->facts.posts, event->post_id);
     if (entry == NULL) {
         posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_NOT_FOUND, POSTING_REASON_POST_NOT_FOUND);
         return;
     }
-    if (edit_has_to_wait(run, entry)) return;
+    if (posting_ask_refuse_out_of_reach(run, entry, "Not changed: ") || edit_has_to_wait(run, entry)) return;
+    if (posting_ask_names_refused(run, entry, input)) return;
     if (entry->revision == UINT32_MAX) {
         posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_REFUSED, POSTING_REASON_BAD_RULE);
         return;

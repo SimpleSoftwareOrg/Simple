@@ -62,12 +62,12 @@ void run_publish_on_stored(const ev_view *view, const ev_head *head, const proc_
     found.run_id = table->slots[index].run_id;
     found.step = table->slots[index].step;
     if (run_publish_compares(found.step)) {
-        if (memcmp(event->hash, table->slots[index].patch, sizeof event->hash) == 0) (void)run_publish_emit_found(out, &found);
+        if (memcmp(event->hash, table->slots[index].patch, sizeof event->hash) == 0) run_publish_emit_found(out, &found);
         return;
     }
     bytes = ev_view_blob(view, event->hash, &len);
     if (bytes == NULL || !read_step(&table->slots[index], bytes, len, &found)) return;
-    (void)run_publish_emit_found(out, &found);
+    run_publish_emit_found(out, &found);
 }
 
 void run_publish_on_killed(const ev_view *view, const ev_head *head, const proc_killed *event, ev_out *out) {

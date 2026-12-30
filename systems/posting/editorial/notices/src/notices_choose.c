@@ -1,10 +1,13 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/posting/editorial/notices/notices.h"
 
 enum { NOTICES_MINUTE_S = 60, NOTICES_DAY_S = 86400 };
 
 static const int64_t MICROS = 1000000;
+static const int64_t NOTICES_WEEK_NEWS_S = 3600;
+static const uint8_t NOTICES_WEEK_OTHER_BRANDS = 2;
 
 static const notices_class CLASSES[POSTING_ALERT_MAX + 1] = {
     [POSTING_ALERT_DRAFT_WAIT] = NOTICES_CLASS_DAILY, [POSTING_ALERT_PUB_WAIT] = NOTICES_CLASS_DAILY,
@@ -16,6 +19,7 @@ static const notices_class CLASSES[POSTING_ALERT_MAX + 1] = {
     [POSTING_ALERT_POST_MISSED] = NOTICES_CLASS_AT_ONCE, [POSTING_ALERT_APPROVAL_LOST] = NOTICES_CLASS_DAILY,
     [POSTING_ALERT_POST_FAILED] = NOTICES_CLASS_AT_ONCE, [POSTING_ALERT_LOOK_FAILED] = NOTICES_CLASS_DAILY,
     [POSTING_ALERT_NOT_SEEN] = NOTICES_CLASS_AT_ONCE, [POSTING_ALERT_STAFF_BOT] = NOTICES_CLASS_NEVER,
+    [POSTING_ALERT_WEEK_CHANGED] = NOTICES_CLASS_AT_ONCE,
 };
 
 bool notices_ready(const notices_facts *facts) {
@@ -25,7 +29,7 @@ bool notices_ready(const notices_facts *facts) {
 }
 
 static uint32_t minute_of(const rules_local_time *local) {
-    return local->hour * 60u + local->minute;
+    return (uint32_t)local->hour * CORE_MINUTES_PER_HOUR + local->minute;
 }
 
 notices_moment notices_now(const notices_facts *facts) {
@@ -93,9 +97,16 @@ static notices_class class_of_wait(const notices_facts *facts, const posting_ale
     return by_time(facts, record);
 }
 
+static notices_class class_of_week(const notices_facts *facts, const posting_alert_record *record) {
+    if (record->reason == NOTICES_WEEK_OTHER_BRANDS) return NOTICES_CLASS_NEVER;
+    if (record->reason == POSTING_ALERT_REASON_WEEK_LEFT_OUT) return NOTICES_CLASS_DAILY;
+    return facts->now_us - record->first_us < NOTICES_WEEK_NEWS_S * MICROS ? NOTICES_CLASS_AT_ONCE : NOTICES_CLASS_DAILY;
+}
+
 static notices_class class_of_kind(const notices_facts *facts, const posting_alert_record *record) {
     if (record->kind > POSTING_ALERT_MAX || record->kind == POSTING_ALERT_WEEK_BATCH_INCOMPLETE) return NOTICES_CLASS_DAILY;
     if (posting_alerts_not_sent(record) || posting_rows_no_step(&facts->words, record) != NULL) return NOTICES_CLASS_DAILY;
+    if (record->kind == POSTING_ALERT_WEEK_CHANGED) return class_of_week(facts, record);
     if (record->kind == POSTING_ALERT_PUB_WAIT) return class_of_wait(facts, record);
     if (CLASSES[record->kind] == NOTICES_CLASS_DAILY) return by_time(facts, record);
     return CLASSES[record->kind];
@@ -103,6 +114,7 @@ static notices_class class_of_kind(const notices_facts *facts, const posting_ale
 
 notices_class notices_class_of(const notices_facts *facts, const posting_alert_record *record) {
     notices_class found = class_of_kind(facts, record);
+    if (record->kind == POSTING_ALERT_WEEK_CHANGED) return found;
     return found == NOTICES_CLASS_AT_ONCE && came_back(facts, record) ? NOTICES_CLASS_DAILY : found;
 }
 

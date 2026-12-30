@@ -13,15 +13,15 @@
 
 enum { VIVA_SYNC_SLOT_RUN_WANTED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0 };
 
-const viva_sync_sync *viva_sync_read_sync(const ev_view *view);
-const outside_money_money *viva_sync_read_money(const ev_view *view);
-const outside_venue_venue *viva_sync_read_venue(const ev_view *view);
+__attribute__((warn_unused_result)) const viva_sync_sync *viva_sync_read_sync(const ev_view *view);
+__attribute__((warn_unused_result)) const outside_money_money *viva_sync_read_money(const ev_view *view);
+__attribute__((warn_unused_result)) const outside_venue_venue *viva_sync_read_venue(const ev_view *view);
 
-bool viva_sync_emit_started(ev_out *out, const viva_started *event);
-bool viva_sync_emit_ended(ev_out *out, const viva_ended *event);
-bool viva_sync_emit_want(ev_out *out, const outcall_want *event);
-bool viva_sync_emit_raise_refused(ev_out *out, const viva_raise_refused *event);
-unsigned char *viva_sync_emit_raise(ev_out *out, const notify_raise *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool viva_sync_emit_started(ev_out *out, const viva_started *event);
+__attribute__((warn_unused_result)) bool viva_sync_emit_ended(ev_out *out, const viva_ended *event);
+void viva_sync_emit_want(ev_out *out, const outcall_want *event);
+__attribute__((warn_unused_result)) bool viva_sync_emit_raise_refused(ev_out *out, const viva_raise_refused *event);
+__attribute__((warn_unused_result)) unsigned char *viva_sync_emit_raise(ev_out *out, const notify_raise *event, uint32_t tail_bytes);
 
 void viva_sync_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 void viva_sync_on_outcall_done(const ev_view *view, const ev_head *head, const outcall_done *event, ev_out *out);
@@ -51,8 +51,8 @@ typedef struct viva_sync_after {
 
 _Static_assert(sizeof(viva_sync_after) <= VIVA_SYNC_SCRATCH_BYTES, "the scratch holds a copy of the state");
 
-viva_sync_after *viva_sync_begin(const ev_view *view, const ev_head *head, ev_out *out);
-viva_sync_after *viva_sync_after_of(ev_out *out);
+__attribute__((warn_unused_result)) viva_sync_after *viva_sync_begin(const ev_view *view, const ev_head *head, ev_out *out);
+__attribute__((warn_unused_result)) viva_sync_after *viva_sync_after_of(ev_out *out);
 void viva_sync_after_raise(ev_out *out, const notify_raise *event, ev_bytes tail);
 void viva_sync_after_started(ev_out *out, const viva_started *event);
 void viva_sync_after_ended(ev_out *out, const viva_ended *event);

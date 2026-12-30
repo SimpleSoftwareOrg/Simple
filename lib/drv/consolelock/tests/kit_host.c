@@ -105,8 +105,13 @@ static evhost_config cl_host_cfg(void) {
     };
 }
 
+static bool cl_open_host(void) {
+    static evhost_config hcfg;
+    hcfg = cl_host_cfg();
+    return evhost_open(&consolelock_kit.host, &hcfg, NULL) == EVHOST_OK;
+}
+
 bool consolelock_kit_start(const char *lock_name) {
-    evhost_config hcfg = cl_host_cfg();
     consolelock_config cfg = {
         .host = &consolelock_kit.host,
         .stat_port = {&cl_simfs_stat_ops, &consolelock_kit},
@@ -123,7 +128,7 @@ bool consolelock_kit_start(const char *lock_name) {
     if (!consolelock_init(&consolelock_kit.probe, &cfg) || !drvloop_init(&consolelock_kit.loop, &lcfg)) {
         return false;
     }
-    return evhost_open(&consolelock_kit.host, &hcfg, NULL) == EVHOST_OK;
+    return cl_open_host();
 }
 
 void consolelock_kit_turn(void) {

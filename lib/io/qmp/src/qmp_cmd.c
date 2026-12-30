@@ -33,6 +33,10 @@ qmp_codec_rc qmp_cmd_key(core_buf_t *out, uint64_t cmd_id, core_str_t qcode, boo
     return qmp_cmd_append_id(out, qmp_encode_key(out, qcode, down), cmd_id);
 }
 
+qmp_codec_rc qmp_cmd_ups(core_buf_t *out, uint64_t cmd_id, const qmp_ups *ups) {
+    return qmp_cmd_append_id(out, qmp_encode_ups(out, ups), cmd_id);
+}
+
 qmp_codec_rc qmp_cmd_screendump(core_buf_t *out, uint64_t cmd_id, core_str_t filename) {
     return qmp_cmd_append_id(out, qmp_encode_screendump(out, filename), cmd_id);
 }

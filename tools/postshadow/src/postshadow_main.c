@@ -3,6 +3,7 @@
 
 #include "lib/io/posix_fs/posix_fs.h"
 #include "tools/postshadow/postshadow.h"
+#include "tools/postshadow/postshadow_house.h"
 
 enum { MAIN_DIR_MODE = 0700, MAIN_PATH_BUF = 4096 };
 
@@ -70,12 +71,6 @@ static bool read_export_file(const char *path, unsigned char *buf, size_t cap, s
     return true;
 }
 
-static int status_to_exit(postshadow_status status) {
-    if (status == POSTSHADOW_OK) return POSTSHADOW_EXIT_MATCH;
-    if (status == POSTSHADOW_DIFF) return POSTSHADOW_EXIT_DIFF;
-    return POSTSHADOW_EXIT_BAD_INPUT;
-}
-
 static bool open_inputs(const postshadow_cli_args *parsed, size_t *export_size, core_str_t *file_name,
                         postshadow_sink err_sink) {
     if (!read_export_file(parsed->export_path, main_export_buf, sizeof main_export_buf, export_size)) {
@@ -98,10 +93,11 @@ static int run_with_files(const postshadow_cli_args *parsed, postshadow_sink out
     core_str_t file_name = {NULL, 0};
     size_t export_size = 0;
     postshadow_run_args run_args;
+    const evreplay_config house = postshadow_house();
     postshadow_status status;
     if (!open_inputs(parsed, &export_size, &file_name, err_sink)) return POSTSHADOW_EXIT_BAD_INPUT;
     run_args = (postshadow_run_args){
-        .log_source = {posix_fs_port(&main_dir), file_name},
+        .log_source = {.files = posix_fs_port(&main_dir), .file_name = file_name, .house = &house},
         .export_data = main_export_buf,
         .export_size = export_size,
         .options = &parsed->options,
@@ -110,7 +106,7 @@ static int run_with_files(const postshadow_cli_args *parsed, postshadow_sink out
     };
     status = postshadow_run_memory(&run_args, &main_work);
     posix_fs_close(&main_dir);
-    return status_to_exit(status);
+    return postshadow_exit_of(status);
 }
 
 int main(int count, char **arguments) {

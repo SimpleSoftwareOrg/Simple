@@ -1,0 +1,46 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "costs",
+    srcs = glob(["src/*.c"]),
+    headers = ["costs.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/money/catalog:catalog",
+        "//systems/money/money/costs_rules:costs_rules",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/costs_kit.c"],
+    headers = ["tests/costs_kit.h"],
+    exported_deps = [":costs"],
+)
+
+c_test(name = "costs_fold_test", srcs = ["tests/costs_fold_test.c"], deps = [":kit"])
+
+c_test(name = "costs_added_day_test", srcs = ["tests/costs_added_day_test.c"], deps = [":kit"])
+
+c_test(name = "costs_entry_test", srcs = ["tests/costs_entry_test.c"], deps = [":kit"])
+
+c_test(name = "costs_source_test", srcs = ["tests/costs_source_test.c"], deps = [":kit"])
+
+c_test(name = "costs_rate_test", srcs = ["tests/costs_rate_test.c"], deps = [":kit"])
+
+c_test(name = "costs_month_test", srcs = ["tests/costs_month_test.c"], deps = [":kit"])
+
+c_test(name = "costs_reading_test", srcs = ["tests/costs_reading_test.c"], deps = [":kit"])
+
+c_test(name = "costs_answers_test", srcs = ["tests/costs_answers_test.c"], deps = [":kit"])
+
+c_test(name = "costs_person_test", srcs = ["tests/costs_person_test.c"], deps = [":kit"])
+
+c_test(name = "costs_random_test", srcs = ["tests/costs_random_test.c"], deps = [":kit"])
+
+c_fuzz(name = "costs_fuzz", srcs = ["tests/costs_fuzz.c"], deps = [":kit"])

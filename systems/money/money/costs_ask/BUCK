@@ -1,0 +1,21 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "costs_ask",
+    srcs = glob(["src/*.c"]),
+    headers = ["costs_ask.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/jdom:jdom",
+        "//systems/money/money/costs_words:costs_words",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/view/args:args",
+        "//systems/money/money/catalog:catalog",
+        "//systems/money/money/costs_ask_shared:costs_ask_shared",
+        "//systems/money/money/costs_rules:costs_rules",
+        "//systems/money/shared/money_sales_shared:money_sales_shared",
+        "//systems/money/shared/money_venue:money_venue",
+    ],
+    visibility = ["PUBLIC"],
+)

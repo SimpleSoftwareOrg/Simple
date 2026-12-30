@@ -18,10 +18,10 @@ typedef struct reviews_shared_target {
     core_str_t location;
 } reviews_shared_target;
 
-bool reviews_shared_number_ok(core_str_t number);
-bool reviews_shared_segment_ok(const char *bytes, size_t len);
-bool reviews_shared_name_id(reviews_shared_target target, core_str_t name,
-                            char out_id[REVIEWS_SHARED_SEGMENT_MAX], uint16_t *out_len);
-bool reviews_shared_star_rating(core_str_t text, uint8_t *out_stars);
+__attribute__((warn_unused_result)) bool reviews_shared_number_ok(core_str_t number);
+__attribute__((warn_unused_result)) bool reviews_shared_segment_ok(const char *bytes, size_t len);
+__attribute__((warn_unused_result)) bool reviews_shared_name_id(reviews_shared_target target, core_str_t name,
+                                                                char out_id[REVIEWS_SHARED_SEGMENT_MAX], uint16_t *out_len);
+__attribute__((warn_unused_result)) bool reviews_shared_star_rating(core_str_t text, uint8_t *out_stars);
 
 #endif

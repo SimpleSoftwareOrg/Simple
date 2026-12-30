@@ -37,8 +37,8 @@ bool items_group_describe(const items_menu *menu, uint32_t group, items_group_in
     if (slot == ITEMS_MISSING) return false;
     memset(result, 0, sizeof *result);
     result->group = group;
-    result->flags = (uint8_t)(menu->groups[slot].flags & ~POS_FLAG_NAME_CUT);
-    result->flags = (uint8_t)(result->flags | items_category_name_flags_at(menu, slot));
+    result->flags = menu->groups[slot].flags & ~POS_FLAG_NAME_CUT;
+    result->flags = result->flags | items_category_name_flags_at(menu, slot);
     result->name = items_category_name_at(menu, slot);
     count_sales(menu, group, result);
     uint32_t source = items_default_source(menu, group);

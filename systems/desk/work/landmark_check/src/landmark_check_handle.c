@@ -7,7 +7,7 @@ static void landmark_check_emit_failed(ev_out *out, const landmark_check_state *
     checked.check_id = state->check_id;
     checked.site_id = state->site_id;
     checked.passed = 0u;
-    (void)landmark_check_emit_checked(out, &checked);
+    landmark_check_emit_checked(out, &checked);
 }
 
 void landmark_check_on_request(const ev_view *view, const ev_head *head,
@@ -26,7 +26,7 @@ void landmark_check_on_request(const ev_view *view, const ev_head *head,
         checked.check_id = event->check_id;
         checked.site_id = event->site_id;
         checked.passed = 0u;
-        (void)landmark_check_emit_checked(out, &checked);
+        landmark_check_emit_checked(out, &checked);
     }
 }
 
@@ -75,7 +75,7 @@ void landmark_check_on_verify_replied(const ev_view *view, const ev_head *head,
     checked.check_id = state->check_id;
     checked.site_id = state->site_id;
     checked.passed = event->answer_code == WORK_VERIFY_YES ? 1u : 0u;
-    (void)landmark_check_emit_checked(out, &checked);
+    landmark_check_emit_checked(out, &checked);
 }
 
 void landmark_check_on_clock_tick(const ev_view *view, const ev_head *head,

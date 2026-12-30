@@ -35,16 +35,16 @@ typedef struct reservations_ask_values {
     uint8_t reserved[6];
 } reservations_ask_values;
 
-unsigned char *reservations_ask_emit_reservations_book(ev_out *out, const reservations_book *event, uint32_t tail_bytes);
-unsigned char *reservations_ask_emit_reservations_update(ev_out *out, const reservations_update *event,
-                                                         uint32_t tail_bytes);
-unsigned char *reservations_ask_emit_reservations_cancel(ev_out *out, const reservations_cancel *event,
-                                                         uint32_t tail_bytes);
-bool reservations_ask_emit_reservations_reinstate(ev_out *out, const reservations_reinstate *event);
-unsigned char *reservations_ask_emit_reservations_answered(ev_out *out, const reservations_answered *event,
-                                                           uint32_t tail_bytes);
-const resv_book *reservations_ask_read_book(const ev_view *view);
-const venue_calendar_calendar *reservations_ask_read_calendar(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *reservations_ask_emit_reservations_book(ev_out *out, const reservations_book *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *reservations_ask_emit_reservations_update(ev_out *out, const reservations_update *event,
+                                                                                             uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *reservations_ask_emit_reservations_cancel(ev_out *out, const reservations_cancel *event,
+                                                                                             uint32_t tail_bytes);
+void reservations_ask_emit_reservations_reinstate(ev_out *out, const reservations_reinstate *event);
+__attribute__((warn_unused_result)) unsigned char *reservations_ask_emit_reservations_answered(ev_out *out, const reservations_answered *event,
+                                                                                               uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const resv_book *reservations_ask_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) const venue_calendar_calendar *reservations_ask_read_calendar(const ev_view *view);
 
 void reservations_ask_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
 
@@ -69,10 +69,11 @@ extern const args_field reservations_ask_table_optional;
 void reservations_ask_reservation(const reservations_ask_run *run, uint8_t identity[RESERVATIONS_ID_BYTES]);
 void reservations_ask_target_of(const reservations_ask_run *run, reservations_ask_target *target);
 void reservations_ask_event_of(const reservations_ask_run *run, reservations_ask_target *target);
-uint8_t reservations_ask_late_reason(const reservations_ask_values *values);
+__attribute__((warn_unused_result)) uint8_t reservations_ask_late_reason(const reservations_ask_values *values);
 void reservations_ask_late_refusal(const reservations_ask_run *run, reservations_answered *answered, uint8_t reason);
+void reservations_ask_real_table(const reservations_ask_run *run, core_str_t table);
 void reservations_ask_table_into(char table[RESERVATIONS_TABLE_BYTES], core_str_t text);
-uint64_t reservations_ask_matching(const reservations_ask_run *run, const reservations_ask_target *target,
-                                   bool with_cancelled);
+__attribute__((warn_unused_result)) uint64_t reservations_ask_matching(const reservations_ask_run *run, const reservations_ask_target *target,
+                                                                       bool with_cancelled);
 
 #endif

@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/rt/evtest/tests/fixture.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     WIDE_ENTRIES = 4096,
@@ -53,7 +54,7 @@ static void spell(char *name, const char *stem, uint32_t number) {
     size_t length = strlen(stem);
     memcpy(name, stem, length);
     for (uint32_t digit = DIGITS; digit > 0; digit--) {
-        name[length + digit - 1] = (char)('0' + number % 10u);
+        name[length + digit - 1] = '0' + number % 10u;
         number /= 10u;
     }
     name[length + DIGITS] = '\0';
@@ -72,7 +73,7 @@ static void fill_entries(uint16_t count) {
 static void fill_rows(void) {
     for (uint16_t index = 0; index < WIDE_ROWS; index++) {
         const ev_entry *entry = &wide_entries[index];
-        uint16_t kind = (uint16_t)(EV_SCOPE_KINDS + index);
+        uint16_t kind = testfit_signed_u16(EV_SCOPE_KINDS + index);
         wide_handlers[index] = (ev_handler){.kind = kind, .least = sizeof(wide_value), .entry = entry,
                                             .handle = wide_handle};
         wide_folds[index] = (ev_fold){.kind = kind, .least = sizeof(wide_value), .entry = entry, .fold = wide_fold};
@@ -84,7 +85,7 @@ static void fill_module(uint32_t number, const char *stem, uint16_t selectors, u
         char *name = wide_selector_names[number][index];
         size_t length = strlen(stem);
         memcpy(name, stem, length);
-        name[length] = (char)('0' + index);
+        name[length] = testfit_ascii('0' + index);
         name[length + 1] = '\0';
         wide_selectors[number][index] = (ev_selector){.name = name, .offset = index * 8u, .bytes = 8,
                                                       .folds = wide_folds, .fold_count = WIDE_ROWS};

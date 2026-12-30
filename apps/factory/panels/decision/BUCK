@@ -1,0 +1,38 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "decision",
+    srcs = [
+        "src/decision_answers.c",
+        "src/decision_draw.c",
+        "src/decision_question.c",
+        "src/decision_take.c",
+        "src/decision_words.c",
+    ],
+    headers = [
+        "decision.h",
+        "src/decision_internal.h",
+    ],
+    exported_deps = [
+        "//apps/factory/panels/parts:parts",
+        "//lib/view/answerbar:answerbar",
+    ],
+    deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "decision_kit",
+    srcs = ["tests/decision_kit.c"],
+    headers = ["tests/decision_kit.h"],
+    exported_deps = [
+        ":decision",
+        "//apps/factory/panels/panel:panel_kit",
+    ],
+)
+
+c_test(name = "decision_draw_test", srcs = ["tests/decision_draw_test.c"], deps = [":decision_kit"])
+
+c_test(name = "decision_answers_test", srcs = ["tests/decision_answers_test.c"], deps = [":decision_kit"])
+
+c_test(name = "decision_take_test", srcs = ["tests/decision_take_test.c"], deps = [":decision_kit"])

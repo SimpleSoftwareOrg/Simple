@@ -1,0 +1,194 @@
+#!/usr/bin/env bash
+set -euo pipefail
+usage="usage: keep [--haproxy TREE] LAUNCH-WORDS... (with --dir DIR and --settings FILE among them)"
+here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+dir="" settings="" haproxy="" stop=0 launch_pid="" nap="" port_before=""
+words=()
+outs=()
+pauses=()
+again_at=()
+conf_before=()
+
+say() { echo "keep: $*" >&2 || true; }
+die() {
+  say "$*"
+  exit 2
+}
+tell() { { echo "$1" >&3; } 2> /dev/null || true; }
+alive() { [ -n "$1" ] && kill -0 "$1" 2> /dev/null; }
+setting() { LC_ALL=C sed -n "s/^$1=//p" "$settings" | tail -n 1; }
+
+take_words() {
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --haproxy)
+        [ "$#" -ge 2 ] || die "$usage"
+        haproxy="$2"
+        shift 2
+        continue
+        ;;
+      --dir) dir="${2:-}" ;;
+      --settings) settings="${2:-}" ;;
+    esac
+    words+=("$1")
+    shift
+  done
+  [ -n "$dir" ] && [ -r "$settings" ] || die "$usage"
+}
+
+rest() {
+  sleep "$1" 3>&- &
+  nap=$!
+  wait "$nap" || true
+  nap=""
+}
+
+quietly() {
+  local code=0
+  timeout --foreground 10 "$@" > /dev/null 2>&1 3>&- &
+  nap=$!
+  wait "$nap" || code=$?
+  nap=""
+  return "$code"
+}
+
+stamp() { stat -c '%i %y' -- "$1" 2> /dev/null || true; }
+
+halted() {
+  [ -e "$dir/HALT" ] || [ -L "$dir/HALT" ]
+}
+
+rest_if_halted() {
+  halted || return 0
+  tell ending
+  say "$dir/HALT is there: nothing is started"
+  exit 0
+}
+
+wait_for_docker() {
+  local end=$((SECONDS + 300))
+  until quietly docker info; do
+    [ "$stop" = 0 ] || return 0
+    [ "$SECONDS" -lt "$end" ] || die "docker does not answer"
+    rest_if_halted
+    rest 1
+  done
+}
+
+opencode() { [ "$(setting FACTORY_ENGINE)" != agy ]; }
+out_setting() { if opencode; then echo FACTORY_OPENCODE_OUT_DIR; else echo FACTORY_AGY_OUT_DIR; fi; }
+out_place() { echo "$(setting "$(out_setting)")/$1"; }
+
+start_out() {
+  local more=()
+  ! opencode || more=(--program opencode --login "$(setting FACTORY_MODEL_KEY_FILE)")
+  conf_before["$1"]="$(stamp "$(out_place "$1")/private/out.cfg")"
+  "$here/out/factory-out" --dir "$(out_place "$1")" --haproxy "$haproxy" "${more[@]}" 3>&- &
+  outs["$1"]=$!
+  again_at["$1"]=$((SECONDS + 60))
+}
+
+out_answers() {
+  local box code conf name=oauth2.googleapis.com
+  ! opencode || name=opencode.ai
+  conf="$(stamp "$(out_place "$1")/private/out.cfg")"
+  [ -n "$conf" ] && [ "$conf" != "${conf_before[$1]}" ] || return 1
+  box="$(out_place "$1")/box"
+  code="$(curl -q -s -m 5 -o /dev/null -w '%{http_code}' --unix-socket "$box/out.sock" --cacert "$box/ca.crt" \
+    "https://$name/own-check" 3>&- 2> /dev/null)" || true
+  [ "$code" = 403 ] || [ "$code" = 429 ]
+}
+
+start_outs() {
+  local place runs end=$((SECONDS + 60))
+  [ -n "$haproxy" ] || return 0
+  [ -n "$(setting "$(out_setting)")" ] || die "$(out_setting) is missing in $settings"
+  runs="$(setting FACTORY_RUNS_AT_ONCE)"
+  [[ "$runs" = [2-4] ]] || runs=1
+  for ((place = 1; place <= runs; place++)); do start_out "$place"; done
+  for place in "${!outs[@]}"; do
+    until out_answers "$place"; do
+      [ "$stop" = 0 ] || return 0
+      alive "${outs[$place]}" || die "the way out of place $place ended"
+      [ "$SECONDS" -lt "$end" ] || die "the way out of place $place does not answer"
+      rest 0.5
+    done
+    alive "${outs[$place]}" || die "the way out of place $place ended, but another one answers there"
+  done
+}
+
+keep_outs() {
+  local place
+  for place in "${!outs[@]}"; do
+    if alive "${outs[$place]}"; then
+      [ "$SECONDS" -lt "${again_at[$place]}" ] || pauses["$place"]=0
+      continue
+    fi
+    if [ -n "${outs[$place]}" ]; then
+      outs["$place"]=""
+      again_at["$place"]=$((SECONDS + ${pauses[$place]:-0}))
+      say "the way out of place $place ended and is started again in ${pauses[$place]:-0} s"
+    fi
+    [ "$SECONDS" -ge "${again_at[$place]}" ] || continue
+    pauses["$place"]=$((${pauses[$place]:-0} * 2 + 1))
+    [ "${pauses[$place]}" -le 60 ] || pauses["$place"]=60
+    start_out "$place"
+  done
+}
+
+works() {
+  [ -n "$(stamp "$dir/port")" ] && [ "$(stamp "$dir/port")" != "$port_before" ] || return 1
+  quietly "$here/factory-call" --dir "$dir" status
+}
+
+ask_to_end() {
+  stop=1
+  [ -z "$nap" ] || kill "$nap" 2> /dev/null || true
+  ! alive "$launch_pid" || kill -TERM "$launch_pid" 2> /dev/null || true
+}
+
+clean_up() {
+  local place
+  ! alive "$launch_pid" || kill -TERM "$launch_pid" 2> /dev/null || true
+  for place in "${!outs[@]}"; do ! alive "${outs[$place]}" || kill -TERM "${outs[$place]}" 2> /dev/null || true; done
+}
+
+watch_launch() {
+  local ready=0 answers=0
+  while alive "$launch_pid"; do
+    if [ "$ready" = 0 ] && [ "$stop" = 0 ] && works && alive "$launch_pid"; then
+      answers=$((answers + 1))
+      if [ "$answers" = 2 ]; then
+        ready=1
+        tell ready
+        say "the factory answers"
+      fi
+    fi
+    [ "$stop" = 1 ] || keep_outs
+    rest 0.5
+  done
+}
+
+main() {
+  local code=0
+  take_words "$@"
+  rest_if_halted
+  trap clean_up EXIT
+  trap ask_to_end TERM INT
+  wait_for_docker
+  [ "$stop" = 0 ] || exit 0
+  rest_if_halted
+  start_outs
+  [ "$stop" = 0 ] || exit 0
+  rest_if_halted
+  port_before="$(stamp "$dir/port")"
+  "$here/launch" "${words[@]}" 3>&- &
+  launch_pid=$!
+  [ "$stop" = 0 ] || kill -TERM "$launch_pid" 2> /dev/null || true
+  watch_launch
+  wait "$launch_pid" || code=$?
+  [ "$stop" = 1 ] || [ "$code" != 0 ] || code=1
+  exit "$code"
+}
+
+main "$@"

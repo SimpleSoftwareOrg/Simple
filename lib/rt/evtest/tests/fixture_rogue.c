@@ -5,6 +5,11 @@
 
 #include "lib/rt/evtest/tests/fixture.h"
 
+static void leave_open(ev_out *out, uint16_t kind, uint32_t bytes) {
+    unsigned char *left_open = ev_reserve(out, kind, bytes);
+    if (left_open != NULL) *left_open = 0;
+}
+
 static void emit_added(ev_out *out, uint32_t counter, int64_t total) {
     counts_added added = {.ticket = 1, .counter = counter, .total = total};
     fixture_emit(out, COUNTS_ADDED, &added, sizeof added);
@@ -21,7 +26,7 @@ static void act_three(ev_out *out, uint16_t arg) {
 
 static void act_undeclared(ev_out *out, uint16_t arg) {
     (void)arg;
-    ev_reserve(out, COUNTS_REFUSED, sizeof(counts_refused));
+    leave_open(out, COUNTS_REFUSED, sizeof(counts_refused));
 }
 
 static void act_bad_value(ev_out *out, uint16_t arg) {
@@ -35,7 +40,7 @@ static void act_touch_state(ev_out *out, uint16_t arg) {
 
 static void act_open(ev_out *out, uint16_t arg) {
     (void)arg;
-    ev_reserve(out, COUNTS_ADDED, sizeof(counts_added));
+    leave_open(out, COUNTS_ADDED, sizeof(counts_added));
 }
 
 static void act_stray(ev_out *out, uint16_t arg) {

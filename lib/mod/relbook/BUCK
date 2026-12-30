@@ -1,0 +1,57 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "relbook",
+    srcs = glob(["src/*.c"]),
+    headers = ["relbook.h"] + glob(["src/*.h"]),
+    deps = ["//lib/rt/evcontract:evcontract"],
+    exported_deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
+        "//lib/mod/relbook/catalog:book",
+        "//lib/mod/relbook/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/relbook_bench.c", "tests/relbook_story.c"],
+    headers = ["tests/relbook_bench.h", "tests/relbook_story.h"],
+    exported_deps = [
+        ":relbook",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evtest:evtest",
+    ],
+)
+
+c_test(name = "relbook_plan_test", srcs = ["tests/relbook_plan_test.c"], deps = [":bench"])
+
+c_test(name = "relbook_yes_test", srcs = ["tests/relbook_yes_test.c"], deps = [":bench"])
+
+c_test(name = "relbook_good_test", srcs = ["tests/relbook_good_test.c"], deps = [":bench"])
+
+c_test(name = "relbook_end_test", srcs = ["tests/relbook_end_test.c"], deps = [":bench"])
+
+c_test(
+    name = "relbook_order_test",
+    srcs = ["tests/relbook_order_test.c"],
+    deps = [":bench", "//lib/ds/relguard:relguard"],
+)
+
+c_test(
+    name = "relbook_project_test",
+    srcs = ["tests/relbook_project_test.c"],
+    deps = [":bench", "//lib/mod/project/catalog:book"],
+)
+
+c_test(name = "relbook_bar_test", srcs = ["tests/relbook_bar_test.c"], deps = [":bench"])
+
+c_test(name = "relbook_found_test", srcs = ["tests/relbook_found_test.c"], deps = [":bench"])
+
+c_test(name = "relbook_restart_test", srcs = ["tests/relbook_restart_test.c"], deps = [":bench"])
+
+c_test(name = "relbook_read_test", srcs = ["tests/relbook_read_test.c"], deps = [":bench"])
+
+c_fuzz(name = "relbook_fuzz", srcs = ["tests/relbook_fuzz.c"], deps = [":bench"])

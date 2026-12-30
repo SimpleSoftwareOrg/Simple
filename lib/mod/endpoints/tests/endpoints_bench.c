@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "lib/view/declare/declare.h"
 
 enum { BENCH_DIGEST_BYTES = 16, BENCH_AREA_BYTES = 65536, BENCH_JOURNAL_BYTES = 6291456, BENCH_MARKS = ENDPOINTS_TEXT_MAX / 8 };
@@ -61,7 +62,7 @@ evtest_rc endpoints_bench_take(bench_how how, const bench_record *record, uint32
     if (tail_bytes > DECLARE_WIRE_MAX) return EVTEST_ARG;
     memcpy(bench_payload, &record->row, sizeof record->row);
     memcpy(bench_payload + sizeof record->row, record->wire, tail_bytes);
-    event.len = (uint32_t)sizeof record->row + tail_bytes;
+    event.len = testfit_u32(sizeof record->row) + tail_bytes;
     if (how == BENCH_DELIVER) return evtest_kit_deliver(&kit, &event);
     if (how == BENCH_FOLD) return evtest_kit_fold(&kit, &event);
     return evtest_kit_step(&kit, &event);
@@ -105,7 +106,7 @@ bool endpoints_bench_decides(const bench_record *record, uint8_t verdict, uint32
 const char *endpoints_bench_digest(const endpoints_state *state) {
     static const char digits[] = "0123456789abcdef";
     unsigned char hash[DECLARE_HASH_BYTES];
-    declare_wire_hash((const unsigned char *)state, (uint32_t)sizeof *state, hash);
+    declare_wire_hash((const unsigned char *)state, sizeof *state, hash);
     for (uint32_t index = 0; index < BENCH_DIGEST_BYTES; index++) {
         bench_hex[2 * index] = digits[hash[index] >> 4];
         bench_hex[2 * index + 1] = digits[hash[index] & 15u];
@@ -119,7 +120,7 @@ static bool mark_span(endpoints_text span, uint32_t used) {
     if (span.start > used || span.bytes > used - span.start) return false;
     for (uint32_t place = span.start; place < span.start + span.bytes; place++) {
         if ((bench_marks[place / 8] >> (place % 8)) & 1u) return false;
-        bench_marks[place / 8] = (uint8_t)(bench_marks[place / 8] | (1u << (place % 8)));
+        bench_marks[place / 8] = (bench_marks[place / 8] | (1u << (place % 8))) & UINT8_MAX;
     }
     return true;
 }

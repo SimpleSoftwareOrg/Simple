@@ -1,7 +1,7 @@
 # posting.editorial catalog
 
 The catalog of the `editorial` subsystem of `systems/posting` (system 7, scope 1, kinds from 4096).
-It has 74 entries and lists the `clock`, `call`, `declare`, and `io` libraries.
+It has 76 entries and lists the `clock`, `call`, `declare`, and `io` libraries.
 Entries 0..15 are the original fact entries, unchanged in index, name, and bytes.
 Entries 16..38 are external request, report, rule-setting, and missed-window entries.
 Entries 39..40 are internal handoff entries inside `editorial` so `posts` checks post state before `schedule` and
@@ -24,6 +24,8 @@ Entries 70..72 append `editorial.notices_set`, `editorial.notice_wanted` (both e
 (internal) for `notices`, the messages that tell people about open alerts.
 Entry 73 appends `editorial.channel_account` (external): whether a channel works with its test account (1) or its live account (2).
 A channel without the entry works with its live account.
+Entry 74 appends `editorial.switch_agreed` (external): a channel may be switched on, for the call and the person of
+`channels.switch_asked`. `count` and `code` name the list that was agreed to; `count` 0 means that nothing would go out by itself.
 
 Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) and
 [docs/posting/channels.md](../../../../docs/posting/channels.md).
@@ -106,6 +108,8 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
 | 71 | 4167 | `editorial.notice_wanted` | external | 16 | text 1,200 | 1,248 |
 | 72 | 4168 | `editorial.notices_told` | internal | 8 | up to 512 rows of 40: 20,480 | 20,520 |
 | 73 | 4169 | `editorial.channel_account` | external | 8 | none | 40 |
+| 74 | 4170 | `editorial.switch_agreed` | external | 40 | none | 72 |
+| 75 | 4171 | `editorial.post_names_set` | external | 152 | none | 184 |
 
 ## Decisions
 
@@ -142,6 +146,9 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
   the existing `0..63` range. `POSTING_REASON_TIME_REFUSED = 52` (`schedule` cannot use this time) and
   `POSTING_REASON_TOO_FEW_PICTURES = 53` follow them, then `POSTING_REASON_APPROVAL_REFUSED = 54` and `POSTING_REASON_DRAFT_BEHIND = 55`
   (the next tick writes this draft anew).
+- A record may hold a reason `0..63` (`POSTING_REASON_MAX`): the runtime refuses to write a higher one. A reader takes a stored
+  reason up to 127 (`POSTING_REASON_READ_MAX`), so that a program can read a file in which a later one wrote higher reasons.
+  Before the range grows, the program one would go back to must read them, and every other program that folds this file.
 - `editorial.desk_cleared` is 8 B (`person` u32 1..`UINT32_MAX`, `site_id` u16 1..65535, `reason` u8 1..11,
   `reserved` u8): a person with the approver right clears the open desk stop for that site and stop reason.
 - `editorial.posting_audited` and `editorial.posting_answered` widen `action` from `0..21` to `0..22`: 21 is `clear`

@@ -28,7 +28,7 @@ LIBRARY_TIERS = {"drv": "driver", "edge": "edge", "view": "view", "rt": "runtime
 MODULE_LINES = 2000
 MODULE_KINDS = {"module", "shared", "generic"}
 CATALOG_KINDS = {"catalog", "foreign", "library-catalog"}
-RULES = {"c_library", "c_test", "c_fuzz", "c_embed", "c_binary", "c_perf", "c_mutants"}
+RULES = {"c_library", "c_test", "c_fuzz", "c_embed", "c_binary", "c_shared", "c_perf", "c_mutants"}
 TEST_RULES = {"c_test", "c_fuzz", "c_perf", "c_mutants"}
 LABEL_LISTS = ("deps", "exported_deps", "tests", "perf")
 RUNTIME_KINDS = {"EV_KIND_STARTED", "EV_KIND_STEP_REFUSED"}
@@ -36,10 +36,21 @@ WORD = r"[a-z][a-z0-9_]*"
 LIST_ENTRY = re.compile(r"lib(?:/(?:[a-z0-9_]+|\*))*")
 APART_TEST = "tools/measure/apart/tests/measure_apart_test.c"
 WIRING_TEST = re.compile(r"tests/[a-z0-9_]+_wiring_test\.c")
+ACTS_MODULE = "lib/mod/acts"
 RAW_CALL = re.compile(r"\bev_reserve\s*\(|\bev_view_state\s*\(|\bout\s*->|\bview\s*->")
 SLOT_CONSTANT = re.compile(r"\b(\w+)\s*=\s*EV_SCOPE_SLOT\s*\*\s*EV_SCOPE_KINDS\s*\+\s*\d+")
 COMMENT_OR_LITERAL = re.compile(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|/\*.*?\*/|//[^\n]*', re.S)
 INCLUDE_LINE = re.compile(r'\s*#\s*include\s+(?:<[\w./]+>|"[\w./]+")\s*')
+NOT_PLAIN = re.compile(r"[^\n\t -~]|%:|\?\?|\\[ \t]*$", re.M)
+STRING = re.compile(r'"(?:\\.|[^"\\\n])*"')
+CONTRACT = "lib/rt/evcontract/evcontract.h"
+NOT_OURS = {".git", "buck-out", "cache", "gate", "third_party", "tools/tests/fixtures"}
+# A directive once spliced lines are joined, with white space and comments between its words, and what may stand before it on its line.
+GAP = rb"(?:[^!-~]|/\*.*?\*/)*+"
+DIRECTIVE = re.compile(rb"#(?=" + GAP + rb"(define|include|import|pragma)" + GAP + rb"([!-~]*))", re.S)
+LINE_START = re.compile(rb"(?:.*(?:\r|\*/))?[^!-~]*", re.S)
+HEADER = re.compile(rb'include (?:\\|["<](?!(?:' + "|".join(sorted(NOT_OURS)).encode() + rb')/)(?:[\w+-][\w.+-]*/)*[\w+-][\w.+-]*\.h[">])')
+LOOSE_SPLICE = re.compile(rb"\\[^!-~\n]*(?:[^!-~\n]\n|\r)")
 
 Scopes = collections.namedtuple("Scopes", "applications systems lists legacy names")
 Application = collections.namedtuple("Application", "name root systems")
@@ -119,6 +130,8 @@ def system_place(parts):
         return Place("helper", system, parts[2])
     if len(parts) == 3 and parts[2] in ("foreign", "system"):
         return Place(parts[2], system, None)
+    if len(parts) == 4 and parts[2] == "system":
+        return Place("system-tests", system, None)
     if len(parts) == 4 and parts[2] == "shared" and "/".join(parts) in SHARED_HELPERS:
         return Place("shared-helper", system, "shared")
     if len(parts) == 4 and parts[2] == "shared":
@@ -458,7 +471,7 @@ def system_rule(target, place, dep, scopes):
                                             f"catalog of its own subsystem")
     if place.kind in ("module", "shared", "helper", "shared-helper") and is_test(target):
         return test_rule(place, other, shown)
-    if place.kind in ("module", "shared", "catalog", "foreign", "system", "helper", "shared-helper") and \
+    if place.kind in ("module", "shared", "catalog", "foreign", "system", "system-tests", "helper", "shared-helper") and \
             other.system != place.system:
         if other.kind not in ("catalog", "foreign"):
             return "crosses-system", f"'{dep}' is a {other.kind} of system '{shown}'"
@@ -527,18 +540,53 @@ def lock_findings(root, directory, targets):
     return [Finding("catalog-without-lock", directory, ", ".join(missing))] if missing else []
 
 
+def wiring_sources(root, application, targets):
+    package = f"{application.root}/app"
+    sources = [f"{package}/{source}" for target in targets.get(package, []) if target.rule == "c_test"
+               for source in target.srcs or [] if WIRING_TEST.fullmatch(source)]
+    return [source for source in sources if os.path.isfile(os.path.join(root, source))]
+
+
+def linked_packages(application, targets):
+    """The packages the product targets of an application's app package depend on, over any number of steps."""
+    known = {(target.package, target.name): target for items in targets.values() for target in items}
+    waiting = [target for target in targets.get(f"{application.root}/app", []) if not is_test(target)]
+    seen, linked = set(), set()
+    while waiting:
+        target = waiting.pop()
+        if (target.package, target.name) in seen:
+            continue
+        seen.add((target.package, target.name))
+        for label, package in target.deps:
+            linked.add(package)
+            waiting += [known[key] for key in [label_target(label, target.package)] if key in known]
+    return linked
+
+
+def calls_acts_wiring(root, application, source):
+    text = evlock.ascii_text(evlock.read_bytes(os.path.join(root, source)), source)
+    code = COMMENT_OR_LITERAL.sub(" ", text)
+    return re.search(rf"\bacts_wiring_good\s*\(\s*&\s*{re.escape(application.name)}_application\s*\)", code) is not None
+
+
 def wiring_findings(root, application, targets):
     package = f"{application.root}/app"
-    for target in targets.get(package, []):
-        sources = [source for source in target.srcs or [] if WIRING_TEST.fullmatch(source)]
-        if target.rule == "c_test" and any(os.path.isfile(os.path.join(root, package, source)) for source in sources):
-            return []
-    return [Finding("application-without-wiring-test", application.root,
-                    f"no c_test in {package}/BUCK lists an existing tests/*_wiring_test.c")]
+    sources = wiring_sources(root, application, targets)
+    if not sources:
+        return [Finding("application-without-wiring-test", application.root,
+                        f"no c_test in {package}/BUCK lists an existing tests/*_wiring_test.c")]
+    if ACTS_MODULE not in linked_packages(application, targets) or \
+            any(calls_acts_wiring(root, application, source) for source in sources):
+        return []
+    return [Finding("application-without-acts-wiring", application.root,
+                    f"it links {ACTS_MODULE}, and no wiring test of {package} calls "
+                    f"acts_wiring_good(&{application.name}_application)")]
 
 
 def apart_findings(root, scopes, notes):
-    """Rule R1 of docs/measurements.md is tested for the applications in the list `declared` of APART_TEST."""
+    """Rule R1 of docs/measurements.md is tested for the applications in the list `declared` of APART_TEST.
+
+    One whose folder does not exist yet has no descriptor to list; application_findings names it as not checked."""
     try:
         with open(os.path.join(root, APART_TEST), encoding="utf-8") as handle:
             rows = re.search(r"\bdeclared\[\] = \{(.*?)\};", handle.read(), re.DOTALL)
@@ -547,7 +595,8 @@ def apart_findings(root, scopes, notes):
         return []
     listed = set(re.findall(r"&(\w+)_application\b", rows.group(1))) if rows else set()
     return [Finding("application-not-apart", application.root, f"{APART_TEST} does not list &{application.name}_application")
-            for application in scopes.applications if application.name not in listed]
+            for application in scopes.applications
+            if application.name not in listed and os.path.isdir(os.path.join(root, application.root))]
 
 
 def module_sources(root, package):
@@ -617,6 +666,21 @@ def without_braces(tokens):
     return kept
 
 
+def without_attributes(tokens):
+    """The tokens without every `__attribute__((...))`: it names neither the function nor the object it stands before."""
+    kept, depth, inside = [], 0, False
+    for token in tokens:
+        if token.text == "__attribute__" and not inside:
+            inside = True
+            continue
+        if not inside:
+            kept.append(token)
+            continue
+        depth += (token.text == "(") - (token.text == ")")
+        inside = depth != 0
+    return kept
+
+
 def declarator_name(tokens):
     """The function or object one declarator names, or None: `struct s`, `enum { A }` and the like name neither."""
     texts = evlock.words(tokens)
@@ -637,8 +701,9 @@ def is_scalar_constant(texts):
 def declared_names(statement, header):
     """The functions and tables a top-level statement of a catalog file makes known outside it; a static one is
     known outside its file only from a header."""
+    statement = without_attributes(statement)
     texts = evlock.words(statement)
-    if texts[0] in ("typedef", "_Static_assert") or ("static" in texts[:3] and not header) or is_scalar_constant(texts):
+    if not texts or texts[0] in ("typedef", "_Static_assert") or ("static" in texts[:3] and not header) or is_scalar_constant(texts):
         return set()
     return {declarator_name(part) for part in evlock.split_top(without_braces(statement), ",")} - {None}
 
@@ -691,9 +756,13 @@ TEMPLATES = (
     ("slot-enum", "enum {<rows>}"),
     ("descriptor", "const ev_module <m>_module = {<rows>}"),
     ("accessor", "const <type> *<m>_read_<sel>(const ev_view *view) { return ev_view_state(view, <k>, sizeof(<type>)); }"),
+    ("accessor", "const <type> *<m>_read_<sel>(const ev_view *view) { enum { row = <k> }; "
+                 "return ev_view_state(view, row, sizeof(<type>)); }"),
     ("emit", "bool <m>_emit_<entry>(ev_out *out, const <type> *event) { unsigned char *payload = ev_reserve(out, <kind>, "
              "sizeof *event); if (payload == NULL) return false; memcpy(payload, event, sizeof *event); ev_commit(out); "
              "return true; }"),
+    ("emit", "void <m>_emit_<entry>(ev_out *out, const <type> *event) { unsigned char *payload = ev_reserve(out, <kind>, "
+             "sizeof *event); if (payload == NULL) return; memcpy(payload, event, sizeof *event); ev_commit(out); }"),
     ("emit", "unsigned char *<m>_emit_<entry>(ev_out *out, const <type> *event, uint32_t tail_bytes) { "
              "unsigned char *payload = ev_reserve(out, <kind>, <bytes> + tail_bytes); if (payload == NULL) return NULL; "
              "memcpy(payload, event, sizeof *event); return payload + sizeof *event; }"),
@@ -759,8 +828,18 @@ class Glue:
         return [(match, tokens) for kind, match, tokens in self.items if kind == wanted]
 
 
+def plain_text(glue, text):
+    """The text without comments. What a compiler could cut into other lines, comments or directives than this tool is
+    refused: a control character, a digraph or trigraph of '#' or '\\', a line that goes on in the next, a character literal."""
+    blanked = evlock.blank_comments(text)
+    for number, (line, code) in enumerate(zip(text.split("\n"), blanked.split("\n")), 1):
+        if NOT_PLAIN.search(line) or "'" in STRING.sub("", code):
+            glue.problem(number, "a control character, '%:', '??', a '\\' at the end of the line or a character literal")
+    return blanked
+
+
 def glue_statements(glue, text):
-    text = evlock.blank_comments(text)
+    text = plain_text(glue, text)
     for number, line in enumerate(text.split("\n"), 1):
         if line.lstrip().startswith("#") and not INCLUDE_LINE.fullmatch(line):
             glue.problem(number, "a preprocessor line other than #include")
@@ -859,13 +938,14 @@ def emit_findings(glue, first):
 
 
 def read_findings(glue, first):
-    """Every accessor of the first glue reads a row of this file's read table that says its size."""
+    """Every accessor of the first glue reads a row of this file's read table that says its size; `row` is the name of a
+    number in an accessor and cannot also be its type."""
     sizes = [row.get("bytes") for row in rows_of_kind(glue, "reads")]
     findings = []
     for match, tokens in first.kinds("accessor"):
-        index = int(match.group("k")) if match.group("k").isdigit() else len(sizes)
+        index = int(match.group("k")) if re.fullmatch(r"0|[1-9][0-9]*", match.group("k")) else len(sizes)
         wanted = f"sizeof ( {match.group('type')} )"
-        if index >= len(sizes) or sizes[index] != wanted:
+        if index >= len(sizes) or sizes[index] != wanted or match.group("type") == "row":
             findings.append(Finding("glue-read-mismatch", f"{glue.path}:{tokens[0].line if glue is first else 1}",
                                     f"read row {match.group('k')} does not say {wanted.replace(' ', '')}"))
     return findings
@@ -975,6 +1055,41 @@ def glue_findings(root, package, place, context):
     return findings + [problem for glue in glues for problem in glue.problems]
 
 
+def own_sources(root):
+    """Every .c and .h file of the repository but those of the gate, of third parties and of the tool tests' fixtures."""
+    for directory, subdirectories, files in os.walk(root, onerror=evlock.walk_error):
+        place = os.path.relpath(directory, root)
+        subdirectories[:] = sorted(name for name in subdirectories if os.path.normpath(os.path.join(place, name)) not in NOT_OURS)
+        yield from (os.path.normpath(os.path.join(place, name)) for name in sorted(files) if name.endswith((".c", ".h")))
+
+
+def hidden_macros(path, text):
+    """The directives of a file, spliced lines joined, as (path, what stands there, the name of the macro). The name is None for
+    what could hide a macro from this check: a header it does not read, a pragma, a trigraph, white space behind a '\\'."""
+    joined = text.replace(b"\\\n", b"").replace(b"%:", b"#")
+    found = [(word, None) for word in (b"??=", b"??/", b"_Pragma") if word in joined]
+    found += [(splice, None) for splice in LOOSE_SPLICE.findall(text)]
+    for match in DIRECTIVE.finditer(joined):
+        shown = b" ".join(match.groups())
+        if not HEADER.match(shown) and LINE_START.fullmatch(joined[joined.rfind(b"\n", 0, match.start()) + 1:match.start()]):
+            found.append((shown, re.match(rb"\w*", match.group(2)).group(0) if match.group(1) == b"define" else None))
+    return [(path, *item) for item in found]
+
+
+def macro_findings(root):
+    """glue-word-macro: no macro of ours has the name of a word of the glue items, of any glue file or of the contract header,
+    so a glue file and the calls in it say to the compiler what they say here."""
+    words = {word.encode() for _, template in TEMPLATES for word in re.findall(r"[\w<>]+", template) if "<" not in word}
+    found = []
+    for path in own_sources(root):
+        text = evlock.read_bytes(os.path.join(root, path))
+        if GLUE_NAME.fullmatch(os.path.basename(path)) or path == CONTRACT:
+            words.update(re.findall(rb"\b[a-z]\w*" if path == CONTRACT else rb"[A-Za-z_]\w*", text))
+        found += hidden_macros(path, text)
+    return [Finding("glue-word-macro", path, f"'{shown.decode('ascii', 'backslashreplace')}' can change what a glue file says")
+            for path, shown, name in found if name is None or name in words]
+
+
 def declaration_findings(root, package, sources):
     """declaration-outside-glue (rule 4 of 7.4): a module object or a slot table defined outside the glue files."""
     module = os.path.basename(package)
@@ -1030,7 +1145,16 @@ def package_findings(context, package, targets):
         findings += declaration_findings(context.root, package, sources)
     if place.kind == "helper":
         findings += catalog_use_findings(context, package)
+    if place.kind == "system-tests":
+        findings += product_in_tests_findings(package, targets)
     return findings
+
+
+def product_in_tests_findings(package, targets):
+    """systems/<S>/system/<P> holds the tests of the composed system that are too many for one package, and nothing else."""
+    return [Finding("system-tests-only", f"{package}/BUCK:{target.line}",
+                    f"{target.name} is no test and no test kit; a package below system/ holds only those")
+            for target in targets if not is_test(target)]
 
 
 def application_modules(application, found):
@@ -1080,6 +1204,7 @@ def run(root):
     for directory in catalogs:
         findings += lock_findings(root, directory, targets.get(directory, []))
     findings += application_findings(root, scopes, targets, notes) + apart_findings(root, scopes, notes) + kit_findings(targets)
+    findings += macro_findings(root)
     count = sum(len(items) for items in targets.values())
     kits = sum(target.kit for items in targets.values() for target in items)
     largest = max(context.sizes, default=(0, "none"))

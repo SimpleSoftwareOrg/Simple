@@ -29,7 +29,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/manual_ask_bench.c", "tests/manual_ask_audit_bench.c"],
-    headers = ["tests/manual_ask_bench.h"],
+    headers = ["tests/manual_ask_bench.h", "tests/manual_ask_audit_fuzz_cases.h", "tests/manual_ask_audit_helpers.h"],
     deps = [
         "//lib/fmt/sha256:sha256",
         "//lib/mod/clock/catalog:catalog",

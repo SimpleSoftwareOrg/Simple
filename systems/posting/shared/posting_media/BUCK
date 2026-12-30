@@ -13,6 +13,8 @@ c_library(
     ],
     headers = ["posting_media.h"],
     deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/httpdef:httpdef",
         "//lib/fmt/jpull:jpull",
     ],
     exported_deps = [

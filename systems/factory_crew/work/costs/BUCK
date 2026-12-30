@@ -1,0 +1,55 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "costs",
+    srcs = [
+        "src/costs_book.c",
+        "src/costs_fold.c",
+        "src/costs_glue.c",
+        "src/costs_on.c",
+        "src/costs_split.c",
+        "src/costs_totals.c",
+    ],
+    headers = [
+        "costs.h",
+        "src/costs_glue.h",
+    ],
+    deps = [
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/ds/sharesplit:sharesplit",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/factory_crew/work/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/costs_bench.c"],
+    headers = ["tests/costs_bench.h"],
+    exported_deps = [
+        ":costs",
+        "//lib/rt/evtest:evtest",
+        "//systems/factory_crew/work/catalog:catalog",
+    ],
+)
+
+c_embed(name = "costs_header", src = "costs.h", symbol = "costs_header", max_bytes = 65536)
+
+c_test(name = "costs_share_test", srcs = ["tests/costs_share_test.c"], deps = [":bench"])
+
+c_test(name = "costs_r9_test", srcs = ["tests/costs_r9_test.c"], deps = [":costs", ":costs_header"])
+
+c_test(name = "costs_goal_test", srcs = ["tests/costs_goal_test.c"], deps = [":bench"])
+
+c_test(name = "costs_money_test", srcs = ["tests/costs_money_test.c"], deps = [":bench"])
+
+c_test(name = "costs_limits_test", srcs = ["tests/costs_limits_test.c"], deps = [":bench"])
+
+c_test(name = "costs_meter_test", srcs = ["tests/costs_meter_test.c"], deps = [":bench"])
+
+c_test(name = "costs_room_test", srcs = ["tests/costs_room_test.c"], deps = [":bench"])
+
+c_fuzz(name = "costs_fuzz", srcs = ["tests/costs_fuzz.c"], deps = [":bench"])

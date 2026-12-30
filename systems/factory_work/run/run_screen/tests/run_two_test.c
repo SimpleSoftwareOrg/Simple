@@ -89,7 +89,7 @@ static run_ledger_row *add(uint64_t run_id, uint32_t issue, uint8_t phase) {
 
 static void open_two(uint8_t older, uint8_t newest) {
     (void)look_kit_open(RUN_PHASE_FREE);
-    look_kit_ledger.limit = RUN_RUNS_MAX;
+    look_kit_ledger.limit = 2u;
     look_kit_view.now_us = LOOK_KIT_SECOND;
     (void)add(OLDER, LOOK_KIT_ISSUE, older);
     (void)add(MIDDLE, OTHER_ISSUE, newest);
@@ -114,9 +114,40 @@ static void t_the_other_run_has_its_own_row_and_stop(ctest_t *test) {
     CHECK(test, holds(value_of("/listing"), "Two runs are at work. The form and the open issues come back here when one has ended."));
 }
 
+static void open_four(void) {
+    (void)look_kit_open(RUN_PHASE_RUNNING);
+    look_kit_ledger.limit = 4u;
+    for (uint32_t index = 1; index < 4u; index++) {
+        run_ledger_row *row = &look_kit_ledger.rows[index];
+        run_ledger_set_beside(&look_kit_ledger);
+        *row = look_kit_ledger.rows[0];
+        row->beside = 0;
+        row->run_id += index;
+        look_kit_ledger.used++;
+    }
+    look_kit_view.run_id = look_kit_ledger.rows[3].run_id;
+}
+
+static void t_the_other_runs_each_have_a_row_newest_first(ctest_t *test) {
+    open_four();
+    CHECK(test, draw());
+    CHECK(test, holds(value_of("/other"), "[{\"id\":\"1002\""));
+    CHECK(test, holds(value_of("/other"), "Run 1001,") && holds(value_of("/other"), "Run 1000,") && !holds(value_of("/other"), "Run 1003,"));
+    CHECK_EQ_STR(test, value_of("/earlier"), "[]");
+    CHECK(test, holds(value_of("/listing"), "Four runs are at work. The form"));
+}
+
+static void t_a_run_of_four_that_ended_is_an_earlier_one(ctest_t *test) {
+    open_four();
+    look_kit_ledger.rows[1].phase = RUN_PHASE_FAILED;
+    CHECK(test, draw() && holds(value_of("/other"), "Run 1001, issue #576: Failed"));
+    CHECK(test, holds(value_of("/earlier"), "1001") && !holds(value_of("/earlier"), "1000"));
+    CHECK_EQ_STR(test, value_of("/active"), "false");
+}
+
 static void t_one_free_place_keeps_start_on(ctest_t *test) {
     (void)look_kit_open(RUN_PHASE_RUNNING);
-    look_kit_ledger.limit = RUN_RUNS_MAX;
+    look_kit_ledger.limit = 2u;
     CHECK(test, draw());
     CHECK_EQ_STR(test, value_of("/active"), "false");
     CHECK_EQ_STR(test, value_of("/other"), "[]");
@@ -202,7 +233,7 @@ static void t_one_place_keeps_the_card_on_top(ctest_t *test) {
 static void t_two_places_keep_the_row_until_the_next_start(ctest_t *test) {
     static const char both[] = "[\"run_other\",\"run_card\",\"run_head\",";
     (void)look_kit_open(RUN_PHASE_FREE);
-    look_kit_ledger.limit = RUN_RUNS_MAX;
+    look_kit_ledger.limit = 2u;
     (void)add(OLDER, LOOK_KIT_ISSUE, RUN_PHASE_RUNNING);
     CHECK(test, starts("[\"run_card\",\"run_head\",\"run_form\","));
     (void)add(MIDDLE, OTHER_ISSUE, RUN_PHASE_RUNNING);
@@ -255,7 +286,7 @@ static void t_a_stop_of_an_ended_run_says_so(ctest_t *test) {
 
 static void neighbour_ends(uint8_t phase) {
     (void)look_kit_open(RUN_PHASE_FREE);
-    look_kit_ledger.limit = RUN_RUNS_MAX;
+    look_kit_ledger.limit = 2u;
     (void)add(ENDED, LAST_ISSUE, RUN_PHASE_READY);
     (void)add(OLDER, LOOK_KIT_ISSUE, RUN_PHASE_RUNNING);
     (void)add(MIDDLE, OTHER_ISSUE, RUN_PHASE_RUNNING);
@@ -277,7 +308,7 @@ static void t_a_failed_neighbour_is_listed_with_retry_and_discard(ctest_t *test)
 
 static void t_a_ready_neighbour_is_counted_with_the_rest(ctest_t *test) {
     (void)look_kit_open(RUN_PHASE_FREE);
-    look_kit_ledger.limit = RUN_RUNS_MAX;
+    look_kit_ledger.limit = 2u;
     for (uint32_t index = 0; index < RUN_SCREEN_EARLIER_MAX; index++) (void)add(ENDED - index, LAST_ISSUE, RUN_PHASE_READY);
     (void)add(OLDER, LOOK_KIT_ISSUE, RUN_PHASE_RUNNING);
     (void)add(MIDDLE, OTHER_ISSUE, RUN_PHASE_RUNNING);
@@ -304,7 +335,7 @@ static void t_a_run_that_was_not_at_work_has_one_place(ctest_t *test) {
 
 static void stays_in_a_full_list(ctest_t *test, uint8_t phase) {
     (void)look_kit_open(RUN_PHASE_FREE);
-    look_kit_ledger.limit = RUN_RUNS_MAX;
+    look_kit_ledger.limit = 2u;
     (void)add(OLDER, LOOK_KIT_ISSUE, phase);
     for (uint32_t index = 0; index < RUN_SCREEN_EARLIER_MAX; index++) (void)add(ENDED - index, LAST_ISSUE, RUN_PHASE_READY);
     (void)add(MIDDLE, OTHER_ISSUE, RUN_PHASE_RUNNING);
@@ -392,6 +423,8 @@ static void t_the_buttons_of_the_card_belong_to_its_run(ctest_t *test) {
 }
 
 CTEST_SUITE("run_two",
+            {"the_other_runs_each_have_a_row_newest_first", t_the_other_runs_each_have_a_row_newest_first},
+            {"a_run_of_four_that_ended_is_an_earlier_one", t_a_run_of_four_that_ended_is_an_earlier_one},
             {"the_other_run_has_its_own_row_and_stop", t_the_other_run_has_its_own_row_and_stop},
             {"one_free_place_keeps_start_on", t_one_free_place_keeps_start_on},
             {"the_working_run_is_found_behind_ended_ones", t_the_working_run_is_found_behind_ended_ones},

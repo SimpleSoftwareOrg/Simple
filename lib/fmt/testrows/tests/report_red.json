@@ -1,0 +1,174 @@
+{
+  "trace_id": "00000000-0000-4000-8000-000000000001",
+  "success": false,
+  "results": {
+    "shop//lib/ds/kettle:kettle": {
+      "success": "SUCCESS",
+      "outputs": {
+        "DEFAULT": [
+          "buck-out/v2/art/shop/kettle"
+        ]
+      },
+      "other_outputs": {},
+      "configured_graph_size": null,
+      "configured": {
+        "toolchains//:linux_release#00112233445566aa": {
+          "errors": [],
+          "success": "SUCCESS",
+          "outputs": {},
+          "other_outputs": {},
+          "configured_graph_size": null
+        }
+      },
+      "errors": []
+    },
+    "shop//lib/ds/kettle:kettle_test": {
+      "success": "FAIL",
+      "outputs": {},
+      "other_outputs": {},
+      "configured_graph_size": null,
+      "configured": {
+        "toolchains//:linux_release#00112233445566aa": {
+          "errors": [
+            {
+              "message_content": "14249132490448077223",
+              "action_error": {
+                "name": {
+                  "category": "c_compile",
+                  "identifier": "tests/kettle_test.c"
+                },
+                "key": {
+                  "owner": "shop//lib/ds/kettle:kettle_test (toolchains//:linux_release#00112233445566aa)"
+                },
+                "digest": "00ff:142",
+                "error_content": "70",
+                "stderr_content": "17721165456738731473",
+                "stdout_content": "71",
+                "error_diagnostics": null
+              },
+              "error_tags": [
+                "ACTION_COMMAND_FAILURE"
+              ],
+              "cause_index": 0,
+              "error_category": "USER"
+            }
+          ],
+          "success": "FAIL",
+          "outputs": {},
+          "other_outputs": {},
+          "configured_graph_size": null
+        }
+      },
+      "errors": []
+    },
+    "shop//lib/ds/kettle:kettle_test_structure": {
+      "success": "FAIL",
+      "outputs": {},
+      "other_outputs": {},
+      "configured_graph_size": null,
+      "configured": {
+        "toolchains//:linux_release#00112233445566aa": {
+          "errors": [
+            {
+              "message_content": "14249132490448077223",
+              "action_error": {
+                "name": {
+                  "category": "c_compile",
+                  "identifier": "tests/kettle_test.c"
+                },
+                "key": {
+                  "owner": "shop//lib/ds/kettle:kettle_test (toolchains//:linux_release#00112233445566aa)"
+                },
+                "digest": "00ff:142",
+                "error_content": "70",
+                "stderr_content": "17721165456738731473",
+                "stdout_content": "71",
+                "error_diagnostics": null
+              },
+              "error_tags": [
+                "ACTION_COMMAND_FAILURE"
+              ],
+              "cause_index": 0,
+              "error_category": "USER"
+            }
+          ],
+          "success": "FAIL",
+          "outputs": {},
+          "other_outputs": {},
+          "configured_graph_size": null
+        }
+      },
+      "errors": []
+    },
+    "shop//lib/ds/kettle:kettle_fuzz": {
+      "success": "FAIL",
+      "outputs": {},
+      "other_outputs": {},
+      "configured_graph_size": null,
+      "configured": {
+        "toolchains//:linux_release#00112233445566aa": {
+          "errors": [
+            {
+              "message_content": "501",
+              "action_error": {
+                "name": {
+                  "category": "fuzz_run",
+                  "identifier": ""
+                },
+                "key": {
+                  "owner": "shop//lib/ds/kettle:kettle_fuzz (toolchains//:linux_release#00112233445566aa)"
+                },
+                "digest": "00ff:142",
+                "error_content": "70",
+                "stderr_content": "502",
+                "stdout_content": "71",
+                "error_diagnostics": null
+              },
+              "error_tags": [
+                "ACTION_COMMAND_FAILURE"
+              ],
+              "cause_index": 0,
+              "error_category": "USER"
+            }
+          ],
+          "success": "FAIL",
+          "outputs": {},
+          "other_outputs": {},
+          "configured_graph_size": null
+        }
+      },
+      "errors": []
+    },
+    "shop//lib/ds/mug:mug_test": {
+      "success": "FAIL",
+      "outputs": {},
+      "other_outputs": {},
+      "configured_graph_size": null,
+      "configured": {},
+      "errors": [
+        {
+          "message_content": "601",
+          "action_error": null,
+          "error_tags": [
+            "INPUT"
+          ],
+          "cause_index": 0,
+          "error_category": "USER"
+        }
+      ]
+    }
+  },
+  "failures": {},
+  "project_root": "/work/slot-3/tree",
+  "truncated": false,
+  "strings": {
+    "14249132490448077223": "Action failed: shop//lib/ds/kettle:kettle_test (c_compile tests/kettle_test.c)",
+    "17721165456738731473": "lib/ds/kettle/tests/kettle_test.c:193:58: error: use of undeclared identifier 'kettle_lid'\n  193 |     CHECK_EQ_U64(kettle_heat(&kettle), kettle_lid);\n      |                                        ^\nlib/ds/kettle/tests/kettle_test.c:201:5: error: call to undeclared function 'kettle_open'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]\n  201 |     kettle_open(&kettle);\n      |     ^\n2 errors generated.\n",
+    "501": "Action failed: shop//lib/ds/kettle:kettle_fuzz (fuzz_run)",
+    "502": "\nfuzz: -seed=1 -runs=20000 verdict: fail rc=1\n",
+    "601": "Unknown target `mug_test` from package `shop//lib/ds/mug`.",
+    "70": "",
+    "71": ""
+  },
+  "error_category": "USER"
+}

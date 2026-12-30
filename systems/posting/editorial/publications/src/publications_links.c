@@ -1,10 +1,13 @@
 #include <limits.h>
 #include <stdint.h>
 #include <string.h>
+#include "lib/base/core/units.h"
 #include "systems/posting/editorial/publications/src/publications_glue.h"
 
+_Static_assert(POSTING_PUB_DERIVE_NO_CALL == OUTCALL_OUTCOME_OK, "a failure without a failed call never left");
+
 static const ev_bytes no_bytes = {.bytes = NULL, .len = 0, .reserved = 0};
-static int64_t utc_of_head(const ev_head *head) { return (head == NULL || head->time_us == INT64_MIN) ? 0 : head->time_us / 1000000; }
+static int64_t utc_of_head(const ev_head *head) { return (head == NULL || head->time_us == INT64_MIN) ? 0 : head->time_us / CORE_MICROS_PER_SECOND; }
 static const publications_record *lookup_pub(const publications_book *book, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel) {
     uint32_t slot = book != NULL ? publications_find_slot(book, pub_id) : PUBLICATIONS_NO_SLOT;
     return (slot != PUBLICATIONS_NO_SLOT && book->records[slot].channel == channel) ? &book->records[slot] : NULL;
@@ -127,7 +130,7 @@ static publications_pending *queue_chan_refused(publications_book *book, const c
 }
 static ev_bytes live_address_of(const publications_book *book, const uint8_t pub_id[EDITORIAL_ID_BYTES],
                                 uint8_t channel) {
-    channels_address_slice slice = channels_address_cache_get(&book->address_cache, pub_id, channel);
+    channels_address_slice slice = publications_address_get(&book->address_cache, pub_id, channel);
     if (slice.found == 0) return no_bytes;
     return (ev_bytes){.bytes = slice.url, .len = slice.bytes, .reserved = 0};
 }
@@ -160,13 +163,16 @@ static publications_pending *queue_chan_ended(publications_book *book, const cha
     }
     return slot;
 }
+static bool ends_a_lost_send(const channels_ended *event) {
+    if (event->result == CHANNELS_RESULT_LIVE) return true;
+    return event->result == CHANNELS_RESULT_CONTENT_REFUSED && event->operation != CHANNELS_OP_SEND && event->operation != CHANNELS_OP_PUBLISH_STEP;
+}
 static bool chan_ended_applies(const publications_book *book, const publications_record *rec,
                                const channels_ended *event) {
-    bool settles = event->result == CHANNELS_RESULT_LIVE || event->result == CHANNELS_RESULT_CONTENT_REFUSED;
     if (rec->state == EDITORIAL_PUB_IN_FLIGHT_STATE) return true;
     if (rec->state == EDITORIAL_PUB_DUE_STATE && event->result == CHANNELS_RESULT_CONTENT_REFUSED && event->call == 0u) return true;
     if (has_pending_op(book, event->pub_id, PUBLICATIONS_OP_FLIGHT)) return true;
-    return rec->state == EDITORIAL_PUB_UNKNOWN_STATE && settles;
+    return rec->state == EDITORIAL_PUB_UNKNOWN_STATE && ends_a_lost_send(event);
 }
 static void note_answered_number(publications_book *book, const publications_record *rec, const channels_ended *event) {
     if (event->operation != CHANNELS_OP_SEND || event->result != CHANNELS_RESULT_LIVE || event->remote_id_bytes == 0 || rec->due_utc == 0) return;
@@ -300,7 +306,7 @@ void publications_book_on_clock_wake(void *state, const ev_head *head, const clo
 }
 static void wake_for_pending(const ev_view *view, ev_out *out) {
     const publications_book *book = publications_read_book(view);
-    if (book != NULL) (void)clockwake_after_step(out, EDITORIAL_CLOCK_WAKE, (clockwake_need){.seconds = 1u, .data_time = false}, book->wake_s);
+    if (book != NULL) clockwake_after_step(out, EDITORIAL_CLOCK_WAKE, (clockwake_need){.seconds = 1u, .data_time = false}, book->wake_s);
 }
 void publications_on_pub_due(const ev_view *view, const ev_head *head, const editorial_pub_due *event, ev_out *out) {
     (void)head; if (event != NULL && event->mode == EDITORIAL_MODE_DESK) wake_for_pending(view, out);
@@ -367,13 +373,13 @@ static void emit_pending_item(ev_out *out, const publications_book *book, const 
                                           .call = item->call, .attempt = item->attempt,
                                           .channel = item->channel, .actor = item->actor};
         memcpy(flight.pub_id, item->pub_id, EDITORIAL_ID_BYTES);
-        (void)publications_emit_pub_in_flight(out, &flight);
+        publications_emit_pub_in_flight(out, &flight);
     } else if (item->op_kind == PUBLICATIONS_OP_UNKNOWN) {
         editorial_pub_unknown unknown = {.call_seq = item->call_seq, .next_check_utc = item->time_utc,
                                          .http_status = item->http_status, .channel = item->channel,
                                          .reason = item->reason};
         memcpy(unknown.pub_id, item->pub_id, EDITORIAL_ID_BYTES);
-        (void)publications_emit_pub_unknown(out, &unknown);
+        publications_emit_pub_unknown(out, &unknown);
     } else if (item->op_kind == PUBLICATIONS_OP_LIVE || item->op_kind == PUBLICATIONS_OP_FAILED ||
                item->op_kind == PUBLICATIONS_OP_WAIT) {
         emit_pending_tail(out, book, item);
@@ -419,5 +425,5 @@ void publications_on_clock_tick(const ev_view *view, const ev_head *head, const 
         else emit_pending_item(out, book, &book->pending[0]);
         if (book->pending_count > 1u) need.seconds = 1u;
     }
-    (void)clockwake_after_tick(out, EDITORIAL_CLOCK_WAKE, need, event);
+    clockwake_after_tick(out, EDITORIAL_CLOCK_WAKE, need, event);
 }

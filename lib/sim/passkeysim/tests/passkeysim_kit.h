@@ -21,10 +21,10 @@ enum {
     PASSKEYSIM_KIT_UNREAD = 1 << 10
 };
 
-passkeysim_request passkeysim_kit_request(uint8_t first_byte, passkeysim_fault fault);
+__attribute__((warn_unused_result)) passkeysim_request passkeysim_kit_request(uint8_t first_byte, passkeysim_fault fault);
 
-uint32_t passkeysim_kit_differences(const passkeysim_answer *left, const passkeysim_answer *right);
+__attribute__((warn_unused_result)) uint32_t passkeysim_kit_differences(const passkeysim_answer *left, const passkeysim_answer *right);
 
-bool passkeysim_kit_signature_good(const passkeysim_answer *made, const passkeysim_answer *touched);
+__attribute__((warn_unused_result)) bool passkeysim_kit_signature_good(const passkeysim_answer *made, const passkeysim_answer *touched);
 
 #endif

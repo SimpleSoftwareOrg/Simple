@@ -71,5 +71,11 @@ const pub_follow_mark *pub_follow_mark_for(const pub_follow_state *state,
     uint32_t index;
     if (state == NULL || pub_id == NULL) return NULL;
     index = pub_follow_find_mark(state, pub_id, channel);
-    return index == PUB_FOLLOW_MARK_CAP ? NULL : &state->marks[index];
+    if (index == PUB_FOLLOW_MARK_CAP || state->marks[index].state == PUB_FOLLOW_MARK_SEEN) return NULL;
+    return &state->marks[index];
+}
+
+bool pub_follow_seen_by_person(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel) {
+    const uint32_t index = pub_follow_find_mark(state, pub_id, channel);
+    return index < PUB_FOLLOW_MARK_CAP && state->marks[index].state == PUB_FOLLOW_MARK_SEEN;
 }

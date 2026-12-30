@@ -264,6 +264,6 @@ extern const ev_entry viva_config_set_entry;
 extern const ev_entry viva_account_set_entry;
 extern const ev_catalog viva_catalog;
 
-bool viva_done_token_valid(const viva_done_token *done);
+__attribute__((warn_unused_result)) bool viva_done_token_valid(const viva_done_token *done);
 
 #endif

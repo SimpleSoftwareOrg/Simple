@@ -25,7 +25,7 @@ static size_t words_digits(uint64_t value, char *place) {
     char reversed[DIGITS_MOST];
     size_t count = 0;
     do {
-        reversed[count++] = (char)('0' + value % DECIMAL);
+        reversed[count++] = '0' + value % DECIMAL;
         value /= DECIMAL;
     } while (value != 0);
     for (size_t index = 0; index < count; index++) place[index] = reversed[count - 1 - index];
@@ -40,8 +40,8 @@ size_t words_cents_text(int64_t cents, char *place, size_t capacity) {
     if (cents < 0) place[length++] = '-';
     length += words_digits(size / CENTS_PER_UNIT, place + length);
     place[length++] = '.';
-    place[length++] = (char)('0' + fraction / DECIMAL);
-    place[length++] = (char)('0' + fraction % DECIMAL);
+    place[length++] = ('0' + fraction / DECIMAL) & INT8_MAX;
+    place[length++] = '0' + fraction % DECIMAL;
     return length;
 }
 

@@ -38,12 +38,12 @@ typedef struct page_rows {
     char mark;
 } page_rows;
 
-bool page_rows_telling(core_str_t text);
-bool page_rows_ask_ok(const page_ask *ask);
-uint32_t page_rows_digits(uint32_t number);
+__attribute__((warn_unused_result)) bool page_rows_telling(core_str_t text);
+__attribute__((warn_unused_result)) bool page_rows_ask_ok(const page_ask *ask);
+__attribute__((warn_unused_result)) uint32_t page_rows_digits(uint32_t number);
 void page_rows_put(page_rows *pen, char mark, core_str_t text);
 void page_rows_quote(page_rows *pen, char mark, core_str_t text);
 void page_rows_mark(page_rows *pen, uint32_t line);
-page_got page_rows_end(const page_rows *pen);
+__attribute__((warn_unused_result)) page_got page_rows_end(const page_rows *pen);
 
 #endif

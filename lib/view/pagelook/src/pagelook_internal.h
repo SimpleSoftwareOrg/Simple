@@ -3,10 +3,10 @@
 
 #include "lib/view/pagelook/pagelook.h"
 
-bool pagelook_plan(pagelook *look);
-bool pagelook_columns(pagelook *look, uint32_t index, const pagelook_words *words);
-uint32_t pagelook_wanted(const screendoc_source *source);
+__attribute__((warn_unused_result)) bool pagelook_plan(pagelook *look);
+__attribute__((warn_unused_result)) bool pagelook_columns(pagelook *look, uint32_t index, const pagelook_words *words);
+__attribute__((warn_unused_result)) uint32_t pagelook_wanted(const screendoc_source *source);
 void pagelook_read_next(pagelook *look);
-core_str_t pagelook_plain(void *context, uint8_t kind, core_str_t text);
+__attribute__((warn_unused_result)) core_str_t pagelook_plain(void *context, uint8_t kind, core_str_t text);
 
 #endif

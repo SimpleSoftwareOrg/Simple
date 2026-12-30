@@ -31,7 +31,7 @@ const declare_tool front_tools[FRONT_TOOLS] = {
                " done or all\"},\"from_date\":{\"type\":\"string\",\"description\":\"YYYY-MM-DD, first local date raised\"},\"to_date\":{\"type\":\"string\","
                "\"description\":\"YYYY-MM-DD, last local date raised\"},\"offset\":{\"type\":\"integer\","
                "\"minimum\":0,\"maximum\":2048,\"description\":\"notifications to skip,"
-               " from a previous answer\"}},\"additionalProperties\":false}",
+               " from a previous answer\"}}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "mark_notification_done",
      .title = "Mark a notification done",
@@ -43,7 +43,7 @@ const declare_tool front_tools[FRONT_TOOLS] = {
      .schema = "{\"type\":\"object\",\"properties\":{\"notification_id\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":2048,"
                "\"description\":\"id from list_notifications\"},"
                "\"note\":{\"type\":\"string\",\"description\":\"what was done, at most 160 bytes\"}},"
-               "\"required\":[\"notification_id\"],\"additionalProperties\":false}",
+               "\"required\":[\"notification_id\"]}",
      .annotations = DECLARE_DESTRUCTIVE | DECLARE_IDEMPOTENT},
 };
 
@@ -102,6 +102,7 @@ const declare_family front_families[FRONT_FAMILIES] = {
     {.name = "posting", .title = "Posting",
      .summary = "Review, edit, approve, schedule, reject, withdraw and track venue event posts.", .order = 20},
 #include "systems/front/system/front_families_inbox.h"
+#include "systems/front/shared/front_screens/front_families_screens.h"
 };
 
 const declare_action front_actions[FRONT_ACTIONS] = {
@@ -440,6 +441,10 @@ const declare_action front_actions[FRONT_ACTIONS] = {
      .summary = "Show which outside-service keys are set and the page to enter them; never write a key in the chat."},
     {.family = "posting", .name = "resolve", .tool = "posting_resolve",
      .summary = "Settle a post whose channel answer was lost, after a look at the channel: online, send_again or not_online."},
+    {.family = "money", .name = "set_income", .tool = "set_night_income",
+     .summary = "Set bar, door and visitors of one past night that has no point-of-sale receipts."},
+#include "systems/front/system/front_actions_costs.h"
+#include "systems/front/shared/front_screens/front_actions_screens.h"
 };
 
 const declare_endpoint front_endpoints[FRONT_ENDPOINTS] = {

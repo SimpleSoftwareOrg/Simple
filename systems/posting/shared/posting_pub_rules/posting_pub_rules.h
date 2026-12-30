@@ -60,10 +60,11 @@ typedef struct publications_transition {
     uint8_t confirmed;
     uint8_t reason;
     uint8_t is_change;
+    uint8_t is_unsent;
 } publications_transition;
 
-const char *publications_reason_text(publications_reason reason);
-uint8_t publications_catalog_reason(publications_reason reason);
-publications_reason publications_check_transition(const publications_transition *move);
+__attribute__((warn_unused_result)) const char *publications_reason_text(publications_reason reason);
+__attribute__((warn_unused_result)) uint8_t publications_catalog_reason(publications_reason reason);
+__attribute__((warn_unused_result)) publications_reason publications_check_transition(const publications_transition *move);
 
 #endif

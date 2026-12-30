@@ -46,7 +46,7 @@ typedef struct relroute_event {
 
 typedef enum { RELROUTE_READ = 0, RELROUTE_NO_ROW, RELROUTE_REFUSED } relroute_reading;
 
-relroute_reading relroute_key(const relroute_table *table, const relroute_event *event, relroute_known *known);
-relroute_version relroute_version_of(const relroute_share *share, const relroute_known *known);
+__attribute__((warn_unused_result)) relroute_reading relroute_key(const relroute_table *table, const relroute_event *event, relroute_known *known);
+__attribute__((warn_unused_result)) relroute_version relroute_version_of(const relroute_share *share, const relroute_known *known);
 
 #endif

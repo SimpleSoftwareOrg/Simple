@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/fiscal/tests/fiscal_fuzz.h"
 
 enum { MONTH_TEXTS = 6, DAY_TEXTS = 5, CLEAN_TEXTS = 4, MIX_SHIFT = 31, DEVICE_SPOILS = 14, REPORT_SPOILS = 12 };
@@ -36,7 +37,7 @@ uint32_t fiscal_fuzz_pick(fuzz_draw *draw, uint32_t count) {
     value = (value ^ (value >> 30)) * mix_first;
     value = (value ^ (value >> 27)) * mix_second;
     value ^= value >> MIX_SHIFT;
-    return count == 0 ? 0 : (uint32_t)(value % count);
+    return count == 0 ? 0 : (value % count);
 }
 
 int32_t fiscal_fuzz_month(fuzz_draw *draw) {
@@ -64,9 +65,9 @@ int64_t fuzz_amount(fuzz_draw *draw) {
 
 static void clean_device(fuzz_draw *draw, books_fiscal_device_set *device) {
     int32_t until = fiscal_fuzz_day(draw);
-    device->mirror = (uint8_t)(1u + fiscal_fuzz_pick(draw, 2));
-    device->register_kind = (uint8_t)(1u + fiscal_fuzz_pick(draw, device->mirror == BOOKS_MIRROR_POS ? 2u : 3u));
-    device->vendor = (uint8_t)(1u + fiscal_fuzz_pick(draw, 3));
+    device->mirror = testfit_u8(1u + fiscal_fuzz_pick(draw, 2));
+    device->register_kind = testfit_u8(1u + fiscal_fuzz_pick(draw, device->mirror == BOOKS_MIRROR_POS ? 2u : 3u));
+    device->vendor = testfit_u8(1u + fiscal_fuzz_pick(draw, 3));
     device->pos_register = device->mirror == BOOKS_MIRROR_POS ? BENCH_POS_REGISTER : 0;
     device->from_day = fiscal_fuzz_pick(draw, 8) == 0 ? BOOKS_DAY_MIN : fiscal_fuzz_day(draw);
     device->to_day = fiscal_fuzz_pick(draw, 2) == 0 || until < device->from_day ? 0 : until;
@@ -82,7 +83,7 @@ static void spoil_texts(fuzz_draw *draw, books_fiscal_device_set *device, uint32
     case 7: device->serial[device->serial_len + 1u] = 'Q'; break;
     case 8: fiscal_bench_text(device->label, BOOKS_DEVICE_LABEL_MAX, &device->label_len, odd_labels[fiscal_fuzz_pick(draw, 2)]); break;
     case 9: fiscal_bench_text(device->memory, BOOKS_MEMORY_MAX, &device->memory_len, "5000-0"); break;
-    case 10: device->label_len = (uint8_t)(fiscal_fuzz_pick(draw, 2) == 0 ? UINT8_MAX : BOOKS_DEVICE_LABEL_MAX + 1); break;
+    case 10: device->label_len = fiscal_fuzz_pick(draw, 2) == 0 ? UINT8_MAX : BOOKS_DEVICE_LABEL_MAX + 1; break;
     default: device->reserved[fiscal_fuzz_pick(draw, sizeof device->reserved)] = 1; break;
     }
 }
@@ -118,27 +119,27 @@ static void clean_figures(fuzz_draw *draw, books_fiscal_report_set *report) {
     }
     report->first_z = firsts[span];
     report->last_z = lasts[span];
-    report->z_count = span == 0 ? 0 : (uint8_t)(span == 1 ? 30 : 30 - fiscal_fuzz_pick(draw, 2));
+    report->z_count = span == 0 ? 0 : testfit_u8(span == 1 ? 30 : 30 - fiscal_fuzz_pick(draw, 2));
 }
 
 static void clean_report(fuzz_draw *draw, books_fiscal_report_set *report) {
-    report->device = (uint8_t)(fiscal_fuzz_pick(draw, 10) == 0 ? 4 : 1 + fiscal_fuzz_pick(draw, 3));
-    report->kind = (uint8_t)(1u + fiscal_fuzz_pick(draw, 2));
+    report->device = testfit_u8(fiscal_fuzz_pick(draw, 10) == 0 ? 4 : 1 + fiscal_fuzz_pick(draw, 3));
+    report->kind = testfit_u8(1u + fiscal_fuzz_pick(draw, 2));
     report->currency = fiscal_fuzz_pick(draw, 5) == 0 ? BENCH_LEVA : FISCAL_EURO;
     report->month_day = fiscal_fuzz_month(draw);
-    report->source = (uint8_t)(1u + fiscal_fuzz_pick(draw, 2));
+    report->source = testfit_u8(1u + fiscal_fuzz_pick(draw, 2));
     report->file = report->source == BOOKS_REPORT_PRINTED && fiscal_fuzz_pick(draw, 2) == 0 ? BENCH_FILE_BASE : 0;
     report->flags = fiscal_fuzz_pick(draw, 4) == 0 ? BOOKS_REPORT_CHECKED : 0;
     if (report->kind == BOOKS_REPORT_VAT && fiscal_fuzz_pick(draw, 8) == 0) report->flags |= BOOKS_REPORT_OTHER_GROUPS;
-    report->review = (uint8_t)(fiscal_fuzz_pick(draw, 4) == 0 ? fiscal_fuzz_pick(draw, BOOKS_REVIEW_ALL + 1) : 0);
+    report->review = testfit_u8(fiscal_fuzz_pick(draw, 4) == 0 ? fiscal_fuzz_pick(draw, BOOKS_REVIEW_ALL + 1) : 0);
     clean_figures(draw, report);
 }
 
 static void spoil_figures(fuzz_draw *draw, books_fiscal_report_set *report, uint32_t spoil) {
     switch (spoil) {
-    case 8: report->rates[fiscal_fuzz_pick(draw, BOOKS_RATES)] = (uint16_t)(fiscal_fuzz_pick(draw, 2) == 0 ? 900 : 2501); break;
+    case 8: report->rates[fiscal_fuzz_pick(draw, BOOKS_RATES)] = fiscal_fuzz_pick(draw, 2) == 0 ? 900 : 2501; break;
     case 9: report->first_z = report->last_z + 1u; break;
-    case 10: report->z_count = (uint8_t)(fiscal_fuzz_pick(draw, 2) == 0 ? UINT8_MAX : 0); break;
+    case 10: report->z_count = fiscal_fuzz_pick(draw, 2) == 0 ? UINT8_MAX : 0; break;
     default: report->amounts[fiscal_fuzz_pick(draw, BOOKS_AMOUNTS)] = past_limit[fiscal_fuzz_pick(draw, 4)]; break;
     }
 }

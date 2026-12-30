@@ -1,0 +1,28 @@
+# written from its README; module of pull request 1844
+commit dd20689afd74ad6dacd09b9e839effe520e8a96e
+take lib/ds/waitrule/src
+hidden lib/ds/waitrule/tests
+may lib/ds/waitrule/src
+run bash -c 'clang -std=c17 -w -D_POSIX_C_SOURCE=200809L -I. -Igate -fsanitize=address,undefined -fno-sanitize-recover=undefined lib/ds/waitrule/tests/waitrule_test.c lib/ds/waitrule/src/*.c gate/ctest/{ctest,sanlog}.c -lm -o t.out && ./t.out'
+pass a_call_returns_before_the_context_goes_cold
+pass a_warm_time_under_a_minute_counts_as_unknown
+pass the_hold_counts_from_the_start_of_the_call
+pass a_long_wait_rests
+pass a_wait_over_its_time_counts_as_unknown
+pass a_wait_that_cannot_go_on_never_rests
+pass an_unknown_length_rests_after_the_fourth_call
+pass only_a_warm_time_of_five_minutes_or_less_rests_by_counting
+pass an_hour_of_warmth_does_not_rest_by_counting
+pass the_fourth_call_is_held_before_it_rests
+pass the_numbers_are_configuration
+pass odd_numbers_still_hold_for_a_second
+pass the_usual_numbers
+minutes 10
+level easy
+why one table with four rows and about 30 lines; every number stands in the README
+words
+`lib/ds/waitrule/src` is gone. Write `lib/ds/waitrule/src/waitrule.c` as `lib/ds/waitrule/README.md` and the header say.
+
+`waitrule_usual` gives the numbers of the README. The first row of the table that fits counts. Mind the edges: exactly 30 minutes left, exactly at the end of the hold, numbers that somebody set to 0.
+
+It is C17. AGENTS.md has the rules of the house. The headers and the BUCK files stay as they are. `gate/ctest` has the small test frame, if you want to write a test of your own; it is not handed in.

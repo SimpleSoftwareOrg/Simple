@@ -21,7 +21,7 @@ typedef struct supply_report_sums {
 
 static int64_t net_of(int64_t gross_cents) {
     int64_t net = 0;
-    return supply_report_mul_div(gross_cents, SUPPLY_REPORT_NET_SHARE, SUPPLY_REPORT_GROSS_SHARE, &net) ? net : 0;
+    return supply_goods_mul_div(gross_cents, SUPPLY_REPORT_NET_SHARE, SUPPLY_REPORT_GROSS_SHARE, &net) ? net : 0;
 }
 
 static bool fill_night(const supply_report_run *run, int32_t day, supply_report_night *night) {
@@ -42,7 +42,7 @@ static void put_per_visitor(rows *builder, int64_t remains_cents, int64_t visito
     rows_literal(builder, "; ");
     supply_report_milli(builder, visitors_milli);
     rows_literal(builder, visitors_milli == MILLI ? " visitor" : " visitors");
-    if (visitors_milli <= 0 || !supply_report_mul_div(remains_cents, MILLI, visitors_milli, &each)) return;
+    if (visitors_milli <= 0 || !supply_goods_mul_div(remains_cents, MILLI, visitors_milli, &each)) return;
     rows_literal(builder, ", ");
     supply_report_money(builder, each);
     rows_literal(builder, " a visitor");

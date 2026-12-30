@@ -120,45 +120,45 @@ extern exit_record exit_records[EXIT_RECORDS];
 extern demo_load_ask exit_scenario[EXIT_ASKS];
 
 void exit_reset(void);
-evhost_config exit_config(const ev_application *application);
-evhost_config exit_second_config(const ev_application *application);
-evhost_rc exit_open(const evhost_config *config, evhost_report *report);
-evhost_rc exit_open_app(const ev_application *application, evhost_report *report);
+__attribute__((warn_unused_result)) evhost_config exit_config(const ev_application *application);
+__attribute__((warn_unused_result)) evhost_config exit_second_config(const ev_application *application);
+__attribute__((warn_unused_result)) evhost_rc exit_open(const evhost_config *config, evhost_report *report);
+__attribute__((warn_unused_result)) evhost_rc exit_open_app(const ev_application *application, evhost_report *report);
 void exit_process_died(void);
 void exit_snapshot_take(void);
 void exit_snapshot_restore(void);
-evhost_rc exit_push(const demo_load_ask *ask);
-uint32_t exit_push_all(const demo_load_ask *asks, uint32_t count);
-evhost_rc exit_run_idle(uint32_t *groups);
+__attribute__((warn_unused_result)) evhost_rc exit_push(const demo_load_ask *ask);
+__attribute__((warn_unused_result)) uint32_t exit_push_all(const demo_load_ask *asks, uint32_t count);
+__attribute__((warn_unused_result)) evhost_rc exit_run_idle(uint32_t *groups);
 void exit_tear_arm(uint32_t append_number, simfs_fault_t first, simfs_fault_t second);
-ports_kfs_t exit_files(void);
-core_str_t exit_file_name(void);
-uint64_t exit_file_size(void);
-bool exit_file_read(unsigned char *into, uint64_t cap, uint64_t *size);
-bool exit_file_write(const unsigned char *bytes, uint64_t size);
-bool exit_lock_free(void);
+__attribute__((warn_unused_result)) ports_kfs_t exit_files(void);
+__attribute__((warn_unused_result)) core_str_t exit_file_name(void);
+__attribute__((warn_unused_result)) uint64_t exit_file_size(void);
+__attribute__((warn_unused_result)) bool exit_file_read(unsigned char *into, uint64_t cap, uint64_t *size);
+__attribute__((warn_unused_result)) bool exit_file_write(const unsigned char *bytes, uint64_t size);
+__attribute__((warn_unused_result)) bool exit_lock_free(void);
 
 void exit_scenario_build(void);
-demo_load_ask exit_ask_of(uint32_t request, uint32_t counter, int32_t amount);
+__attribute__((warn_unused_result)) demo_load_ask exit_ask_of(uint32_t request, uint32_t counter, int32_t amount);
 
 void exit_driver_clear(void);
-evhost_outlet exit_driver_outlet(void);
-uint32_t exit_deliveries_of(uint16_t system, uint64_t seq, bool *again_seen);
+__attribute__((warn_unused_result)) evhost_outlet exit_driver_outlet(void);
+__attribute__((warn_unused_result)) uint32_t exit_deliveries_of(uint16_t system, uint64_t seq, bool *again_seen);
 
-uint32_t exit_walk(void);
-uint32_t exit_find(uint32_t count, uint16_t system, uint64_t seq);
-uint32_t exit_root_ask(uint32_t count, uint16_t system, uint64_t seq);
-uint32_t exit_count_kind(uint32_t count, uint16_t system, uint16_t kind);
-desk_ask exit_ask_payload(const exit_record *record);
-desk_answer exit_answer_payload(const exit_record *record);
+__attribute__((warn_unused_result)) uint32_t exit_walk(void);
+__attribute__((warn_unused_result)) uint32_t exit_find(uint32_t count, uint16_t system, uint64_t seq);
+__attribute__((warn_unused_result)) uint32_t exit_root_ask(uint32_t count, uint16_t system, uint64_t seq);
+__attribute__((warn_unused_result)) uint32_t exit_count_kind(uint32_t count, uint16_t system, uint16_t kind);
+__attribute__((warn_unused_result)) desk_ask exit_ask_payload(const exit_record *record);
+__attribute__((warn_unused_result)) desk_answer exit_answer_payload(const exit_record *record);
 
 void exit_model_outcomes(const demo_load_ask *asks, uint32_t count, exit_outcome *outcomes, counter_totals *totals);
 void exit_fold(uint32_t count, exit_states *states);
-bool exit_host_states(const evhost *host, exit_states *states);
-bool exit_replay_states(const evreplay *replay, exit_states *states);
-uint32_t exit_states_differ(const exit_states *left, const exit_states *right);
+__attribute__((warn_unused_result)) bool exit_host_states(const evhost *host, exit_states *states);
+__attribute__((warn_unused_result)) bool exit_replay_states(const evreplay *replay, exit_states *states);
+__attribute__((warn_unused_result)) uint32_t exit_states_differ(const exit_states *left, const exit_states *right);
 
-evreplay_rc exit_replay(const ev_application *application, bool fold_only, evreplay_report *report);
-evreplay *exit_replayed(void);
+__attribute__((warn_unused_result)) evreplay_rc exit_replay(const ev_application *application, bool fold_only, evreplay_report *report);
+__attribute__((warn_unused_result)) evreplay *exit_replayed(void);
 
 #endif

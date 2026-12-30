@@ -46,6 +46,13 @@ enum { VM_IMPORTED, VM_FINAL, VM_FINAL_EMPTY, VM_NOT_STARTED, VM_NOTHING_TAKEN, 
 
 void view_money_vm_compute(vm_result *result, const vm_input *input);
 
+typedef struct vm_income_input {
+    const money_answered_income *answered;
+    const money_sales_shared_sales *sales;
+} vm_income_input;
+
+void vm_income_answer(vm_result *result, const vm_income_input *input);
+
 void view_money_vm_put(vm_result *result, const char *literal);
 void vm_put_bytes(vm_result *result, const char *bytes, size_t length);
 void vm_put_u64(vm_result *result, uint64_t value);
@@ -60,12 +67,12 @@ void vm_put_event_name(vm_result *result, const money_venue_event *event);
 void vm_put_count(vm_result *result, uint64_t count, const char *one, const char *many);
 void vm_put_versus(vm_result *result, int64_t actual, int64_t expected);
 
-int64_t vm_add(int64_t left, int64_t right);
-int64_t vm_sub(int64_t left, int64_t right);
-int64_t vm_income(const money_sales_shared_night *record);
+__attribute__((warn_unused_result)) int64_t vm_add(int64_t left, int64_t right);
+__attribute__((warn_unused_result)) int64_t vm_sub(int64_t left, int64_t right);
+__attribute__((warn_unused_result)) int64_t vm_income(const money_sales_shared_night *record);
 void vm_night_of(const vm_input *input, int32_t night, vm_night *view);
-bool vm_listed(const vm_night *view);
-size_t vm_shown_bytes(const vm_result *result);
+__attribute__((warn_unused_result)) bool vm_listed(const vm_night *view);
+__attribute__((warn_unused_result)) size_t vm_shown_bytes(const vm_result *result);
 
 void vm_get(vm_result *result, const vm_input *input);
 void view_money_vm_list(vm_result *result, const vm_input *input);

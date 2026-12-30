@@ -4,9 +4,11 @@
 
 #include "apps/factory/app/factory_app.h"
 #include "apps/factory/app/factory_programs.h"
+#include "apps/factory/keyfiles/factory_login.h"
 #include "apps/factory/root/factory_agent.h"
 #include "apps/factory/root/factory_dirs.h"
-#include "apps/factory/root/factory_login.h"
+#include "apps/factory/root/factory_others.h"
+#include "apps/factory/root/factory_projects.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
 
 enum { FACTORY_KEY_ALPHABET = 62, FACTORY_LOGIN_WORDS = 128 };
@@ -36,6 +38,8 @@ typedef struct factory_procs_room {
     char disk_roots[DISK_ROWS_ROOTS_MAX + 1];
     disk_rows disk_check;
     uint8_t disk_watch;
+    factory_projects projects;
+    factory_others others;
     char work_root[ROOT_PATH_BYTES];
     char login[ROOT_PATH_BYTES];
     char login_said[ROOT_PATH_BYTES + FACTORY_LOGIN_WORDS];
@@ -102,7 +106,8 @@ void factory_procs_use(const factory_procs_ports *ports) {
 static void factory_procs_ports_of(void) {
     factory_procs.dirs = (factory_dirs){.sys = &posix_fs_sys_libc, .root = factory_procs.work_root,
                                         .key = factory_procs.agent.key, .toolchains = factory_procs.agent.toolchains,
-                                        .login = factory_procs.agent.agy, .scan = factory_procs.agent.scan,
+                                        .login = factory_procs.agent.agy,
+                                        .other_tools = factory_projects_tools(&factory_procs.projects), .scan = factory_procs.agent.scan,
                                         .model = {.sys = &factory_model_sys_libc}};
     if (factory_procs.ported) return;
     factory_procs.ports = (factory_procs_ports){
@@ -124,7 +129,7 @@ static procd_config factory_procs_config(const root_crew *crew) {
     procd_config config = {
         .host = &crew->memory->host, .mono = crew->world->mono, .sys = factory_procs.ports.sys,
         .sys_ctx = factory_procs.ports.sys_ctx, .dirs = factory_procs.ports.dirs, .programs = factory_procs.programs.rows,
-        .work_root = factory_procs.work_root, .kinds = factory_procs_kinds(), .program_count = FACTORY_PROGRAMS,
+        .work_root = factory_procs.work_root, .kinds = factory_procs_kinds(), .program_count = factory_procs.programs.row_count,
         .kill_grace_ms = PROCD_KILL_GRACE_MS, .drain_grace_ms = PROCD_DRAIN_GRACE_MS, .poll_ms = PROCD_POLL_MS,
         .watches = false, .store = &crew->memory->stores, .run_limit = FACTORY_RUN_LIMIT, .flush_ms = PROCD_FLUSH_MS,
         .instance = factory_procs.key, .scan = factory_procs.ports.scan};
@@ -158,9 +163,13 @@ static bool factory_procs_gh(const root_crew *crew) {
     return clone_rows_path_ok(factory_procs.gh_setting) || factory_procs_refuse(crew, FACTORY_GH_REFUSED);
 }
 
+static const char *factory_procs_first_label(void) {
+    return factory_procs.projects.filed ? factory_projects_first(&factory_procs.projects)->label : list_rows_label;
+}
+
 static bool factory_procs_label(const root_crew *crew) {
     core_str_t value = factory_procs_setting(crew, FACTORY_LABEL_SETTING);
-    if (value.len == 0u) value = core_str_from_cstr(list_rows_label);
+    if (value.len == 0u) value = core_str_from_cstr(factory_procs_first_label());
     if (value.len > LIST_ROWS_LABEL_MAX) return factory_procs_refuse(crew, FACTORY_LABEL_REFUSED);
     memcpy(factory_procs.label, value.ptr, value.len);
     factory_procs.label[value.len] = 0;
@@ -198,14 +207,30 @@ static bool factory_procs_disk(const root_crew *crew) {
     return factory_procs_refuse(crew, disk_rows_refusal_text(factory_procs.disk_check.err));
 }
 
+static bool factory_procs_projects(const root_crew *crew) {
+    const factory_projects_given given = {.image = factory_procs_setting(crew, factory_agent_image_setting),
+                                          .toolchains = factory_procs_setting(crew, factory_agent_toolchains_setting),
+                                          .label = factory_procs_setting(crew, FACTORY_LABEL_SETTING)};
+    const char *refusal = factory_projects_refusal(&factory_procs.projects, crew->memory->data, &given);
+    return refusal == NULL || factory_procs_refuse(crew, refusal);
+}
+
+static core_str_t factory_procs_tools(const root_crew *crew) {
+    if (!factory_procs.projects.filed || factory_procs_setting(crew, factory_agent_image_setting).len == 0u) {
+        return factory_procs_setting(crew, factory_agent_toolchains_setting);
+    }
+    return core_str_from_cstr(factory_projects_first(&factory_procs.projects)->tools);
+}
+
 static bool factory_procs_agent(const root_crew *crew) {
     factory_agent_settings given = {.image = factory_procs_setting(crew, factory_agent_image_setting),
                                     .key = factory_procs_setting(crew, factory_agent_key_setting),
-                                    .toolchains = factory_procs_setting(crew, factory_agent_toolchains_setting),
+                                    .toolchains = factory_procs_tools(crew),
                                     .scan = factory_procs_setting(crew, factory_agent_scan_setting),
                                     .engine = factory_procs_setting(crew, factory_agent_engine_setting),
                                     .login = factory_procs_setting(crew, factory_agent_login_setting),
                                     .out = factory_procs_setting(crew, factory_agent_out_setting),
+                                    .opencode_out = factory_procs_setting(crew, factory_agent_opencode_out_setting),
                                     .model = factory_procs_setting(crew, factory_agent_model_setting)};
     factory_agent_places places = {.runs = factory_procs.places[FACTORY_PLACE_RUNS],
                                    .caches = factory_procs.places[FACTORY_PLACE_CACHES],
@@ -224,7 +249,7 @@ static const char *factory_procs_hub_config(void) {
 static bool factory_procs_login(const root_crew *crew) {
     core_buf_t said;
     if (!root_path_with(factory_procs.login, factory_procs_hub_config(), FACTORY_GH_LOGIN)) return false;
-    (void)core_buf_init(&said, factory_procs.login_said, sizeof factory_procs.login_said);
+    CORE_BUF_START(&said, factory_procs.login_said);
     if (!factory_login_refused(&factory_procs.dirs.model, factory_procs.login, &said)) return true;
     return factory_procs_refuse(crew, core_buf_cstr(&said));
 }
@@ -232,7 +257,7 @@ static bool factory_procs_login(const root_crew *crew) {
 static void factory_procs_code_rows(factory_programs_spec *spec) {
     char(*places)[ROOT_PATH_BYTES] = factory_procs.places;
     spec->container = factory_agent_spec(&factory_procs.agent);
-    spec->second = factory_agent_second(&factory_procs.agent);
+    for (uint32_t index = 0; index < CONTAINER_BESIDE; index++) spec->beside[index] = factory_agent_beside(&factory_procs.agent, index);
     spec->clone = (clone_rows_spec){.git = FACTORY_GIT, .usage = FACTORY_USAGE, .mirror = places[FACTORY_PLACE_MIRROR],
                                     .hooks = places[FACTORY_PLACE_HOOKS], .gate = places[FACTORY_PLACE_GATE],
                                     .blobs = places[FACTORY_PLACE_BLOBS]};
@@ -247,19 +272,36 @@ static void factory_procs_hub_rows(factory_programs_spec *spec) {
     const char *home = places[FACTORY_PLACE_GH];
     const char *blobs = places[FACTORY_PLACE_BLOBS];
     const char *config = factory_procs_hub_config();
+    const char *repository = factory_projects_first(&factory_procs.projects)->repository;
+    const char *people = factory_projects_first(&factory_procs.projects)->people;
     spec->brief = (brief_rows_spec){.github = FACTORY_GH, .git = FACTORY_GIT, .install = FACTORY_INSTALL, .home = home,
-                                    .config = config, .blobs = blobs};
-    spec->issues = (list_rows_spec){.github = FACTORY_GH, .home = home, .config = config, .label = factory_procs.label};
-    spec->pull = (pull_rows_spec){.program = FACTORY_GH, .home = home, .config = config};
-    spec->publish = (publish_rows_spec){.git = FACTORY_GIT, .hub = FACTORY_GH, .blobs = blobs, .home = home, .config = config};
+                                    .config = config, .blobs = blobs, .repository = repository, .people = people};
+    spec->issues = (list_rows_spec){.github = FACTORY_GH, .home = home, .config = config, .label = factory_procs.label,
+                                    .repository = repository};
+    spec->pull = (pull_rows_spec){.program = FACTORY_GH, .home = home, .config = config, .repository = repository};
+    spec->publish = (publish_rows_spec){.git = FACTORY_GIT, .hub = FACTORY_GH, .blobs = blobs, .home = home, .config = config,
+                                          .repository = repository};
 }
 
-static bool factory_procs_rows(void) {
+static bool factory_procs_others(const root_crew *crew, factory_programs_spec *spec) {
+    const projects_row *first = factory_projects_first(&factory_procs.projects);
+    factory_others *others = &factory_procs.others;
+    const char *refusal;
+    if (!factory_others_specs(others, &factory_procs.projects.list, &factory_procs.agent, spec)) return false;
+    refusal = factory_others_refusal(others, &factory_procs.dirs);
+    if (refusal != NULL) return factory_procs_refuse(crew, refusal);
+    spec->more = others->specs;
+    spec->more_count = others->count;
+    if (factory_procs.projects.filed && first->gate_repository[0] == 0) spec->clone.gate = NULL;
+    return true;
+}
+
+static bool factory_procs_rows(const root_crew *crew) {
     static factory_programs_spec spec;
     memset(&spec, 0, sizeof spec);
     factory_procs_code_rows(&spec);
     factory_procs_hub_rows(&spec);
-    return factory_programs_build(&factory_procs.programs, &spec);
+    return factory_procs_others(crew, &spec) && factory_programs_build(&factory_procs.programs, &spec);
 }
 
 static bool factory_procs_hooks(void) {
@@ -270,13 +312,17 @@ static bool factory_procs_hooks(void) {
     return true;
 }
 
+static bool factory_procs_settings(const root_crew *crew) {
+    if (!factory_procs_gh(crew) || !factory_procs_projects(crew) || !factory_procs_agent(crew)) return false;
+    return factory_procs_login(crew) && factory_procs_label(crew) && factory_procs_disk(crew);
+}
+
 static bool factory_procs_start(const root_crew *crew) {
     procd_config config;
     if (!factory_procs_places(crew->memory->args.dir)) return false;
     if (!factory_procs_key(factory_procs.key, crew->memory->data, crew->world->random)) return false;
-    if (!factory_procs_gh(crew) || !factory_procs_agent(crew) || !factory_procs_login(crew)) return false;
-    if (!factory_procs_label(crew) || !factory_procs_disk(crew)) return false;
-    if (!factory_procs_rows() || !factory_procs_hooks()) return false;
+    if (!factory_procs_settings(crew)) return false;
+    if (!factory_procs_rows(crew) || !factory_procs_hooks()) return false;
     config = factory_procs_config(crew);
     return procd_init(&factory_procs.driver, &config);
 }
@@ -316,4 +362,9 @@ root_driver_spec factory_procs_row(void) {
     return (root_driver_spec){.driver_id = FACTORY_PROCS_DRIVER, .slot = FACTORY_PROCS_SLOT,
                               .failure = FACTORY_PROCS_FAILURE, .start = factory_procs_start, .port = factory_procs_port,
                               .wire = factory_procs_wire, .inlet = factory_procs_inlet};
+}
+
+factory_procs_made factory_procs_view(void) {
+    return (factory_procs_made){.programs = &factory_procs.programs, .projects = &factory_procs.projects.list,
+                                .dirs = &factory_procs.dirs};
 }

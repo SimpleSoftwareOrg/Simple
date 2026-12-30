@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/calendar/calendar_ask/tests/calendar_ask_model.h"
 
 static const char fifty_six_upper[] = "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS";
@@ -85,7 +86,7 @@ static void clear(model_call *call) {
 
 void calendar_ask_model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]) {
     clear(call);
-    call->tool = (uint16_t)(tool % 3u);
+    call->tool = tool % 3u;
     call->unknown = selectors[0] % 5u == 0u;
     call->unknown_first = (selectors[0] & 8u) != 0u;
     if (call->tool == MODEL_UPCOMING) {
@@ -142,5 +143,5 @@ uint32_t calendar_ask_model_json(const model_call *call, char *json, size_t capa
     member(&writer, "date", call->date);
     if (call->unknown && !call->unknown_first) member(&writer, "x", &unknown_value);
     put(&writer, "}");
-    return (uint32_t)writer.used;
+    return testfit_u32(writer.used);
 }

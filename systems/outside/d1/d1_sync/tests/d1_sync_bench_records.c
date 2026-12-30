@@ -14,7 +14,7 @@ void d1_sync_bench_id(uint8_t tag, uint8_t identity[D1_ID_BYTES]) {
     identity[1] = tag;
     identity[6] = 0x40;
     identity[8] = 0x80;
-    identity[15] = (uint8_t)(tag ^ 0x3Cu);
+    identity[15] = tag ^ 0x3Cu;
 }
 
 d1_arg_page bench_page_arg(uint16_t page, uint8_t flags) {
@@ -113,7 +113,7 @@ outcall_done d1_sync_bench_outcall_done(uint8_t outcome, const void *done) {
     answer.operation = d1_sync_bench_sync()->operation;
     answer.outcome = outcome;
     answer.attempts = 1;
-    answer.http_status = outcome == OUTCALL_OUTCOME_OK ? (uint16_t)HTTP_OK : 0u;
+    answer.http_status = outcome == OUTCALL_OUTCOME_OK ? HTTP_OK : 0u;
     if (done != NULL) memcpy(answer.done_arg, done, sizeof answer.done_arg);
     return answer;
 }

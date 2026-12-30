@@ -40,6 +40,7 @@
 #include "systems/money/money/ask_cash/ask_cash.h"
 #include "systems/money/money/ask_money/ask_money.h"
 #include "systems/money/money/catalog/money_catalog.h"
+#include "systems/money/money/costs/costs.h"
 #include "systems/money/money/forecast/forecast.h"
 #include "systems/money/money/ledger/ledger.h"
 #include "systems/money/money/sales/sales.h"
@@ -70,7 +71,8 @@ static uint64_t binds_of(const ev_module *module) {
 
 static const ev_module *const money_order[] = {&sales_module, &forecast_module, &ledger_module, &ask_money_module,
                                                &ask_cash_module, &view_money_module, &view_cash_books_module,
-                                               &view_cash_write_module, &declare_module, &call_2_module};
+                                               &view_cash_write_module, &costs_module, &declare_module,
+                                               &call_2_module};
 
 static const ev_module *const pos_order[] = {&items_module, &changes_module, &pos_ask_module, &view_products_module,
                                              &view_categories_module, &declare_module, &call_2_module};

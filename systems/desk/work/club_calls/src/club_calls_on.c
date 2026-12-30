@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "systems/desk/work/club_calls/src/club_calls_internal.h"
 
 typedef struct club_calls_wake_snap {
@@ -65,7 +66,7 @@ static bool club_calls_emit_report_event(const club_calls_state *state, const cl
 static void club_calls_post_report_wake(const club_calls_state *state, int64_t time_us, ev_out *out) {
     club_calls_wake_snap snap = club_calls_snap_of(state, time_us);
     snap.phase = CLUB_PHASE_REPORTING; snap.has_report = 1u; snap.retry_wait_s = 0u; snap.retry_fresh = 1u;
-    (void)clockwake_after_step(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap), state->wake_s);
+    clockwake_after_step(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap), state->wake_s);
 }
 static bool club_calls_wait_due(uint32_t wait_s, uint8_t fresh, uint64_t advance) {
     return fresh == 0u && club_calls_sat_sub_u32(wait_s, advance) == 0u;
@@ -93,14 +94,14 @@ void club_calls_on_tick(const ev_view *view, const ev_head *head, const clock_ti
     if (operation != 0u) {
         outcall_want want = {.call = club_calls_next_call_id(state), .service = CLUB_SERVICE, .operation = operation,
                              .budget_ms = club_calls_effective_budget_ms(&state->config), .attempts_max = 1u};
-        (void)club_calls_emit_want(out, &want);
+        club_calls_emit_want(out, &want);
     }
     snap = club_calls_snap_of(state, head->time_us);
     if (operation != 0u) snap.call_in_flight = 1u;
     else club_calls_tick_timer(&snap.retry_wait_s, &snap.retry_fresh, advance);
     club_calls_tick_timer(&snap.claim_wait_s, &snap.claim_fresh, advance);
     club_calls_tick_timer(&snap.renew_wait_s, &snap.renew_fresh, advance);
-    (void)clockwake_after_tick(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap), event);
+    clockwake_after_tick(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap), event);
 }
 
 void club_calls_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
@@ -117,7 +118,7 @@ void club_calls_on_started(const ev_view *view, const ev_head *head, const ev_st
     } else if (snap.phase == CLUB_PHASE_CLAIMING || snap.phase == CLUB_PHASE_STARTING) {
         snap.phase = CLUB_PHASE_IDLE; snap.claim_wait_s = 0u; snap.claim_fresh = 1u;
     }
-    (void)clockwake_after_start(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap));
+    clockwake_after_start(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap));
 }
 
 void club_calls_on_config_set(const ev_view *view, const ev_head *head, const work_club_config_set *event, ev_out *out) {
@@ -132,14 +133,14 @@ void club_calls_on_config_set(const ev_view *view, const ev_head *head, const wo
         snap.configured = 1u;
         snap.lease_renew_s = event->lease_renew_s;
     }
-    (void)clockwake_after_step(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap), state->wake_s);
+    clockwake_after_step(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap), state->wake_s);
 }
 
 static void club_calls_emit_go_result(ev_out *out, uint64_t go_seq, uint32_t outcome, const club_calls_req_out *built) {
     unsigned char *tail;
     if (outcome != OUTCALL_OUTCOME_OK) {
         outcall_result refused = {.go_seq = go_seq, .outcome = club_calls_u8_of(outcome), .exchanged = 0u};
-        (void)club_calls_emit_result(out, &refused); return;
+        club_calls_emit_result(out, &refused); return;
     }
     tail = club_calls_emit_request(out, &built->fixed, built->tail_bytes);
     if (tail == NULL) return;
@@ -216,7 +217,7 @@ static void club_calls_dispatch_answered(const club_calls_parse_in *input, club_
         club_calls_emit_staged_job(&parsed->job, out);
         if (parsed->job.has_text_blob != 0u || parsed->job.image_count > 0u) club_calls_emit_content_ev(&parsed->job, 0u, out);
     }
-    (void)club_calls_emit_result(out, &parsed->result);
+    club_calls_emit_result(out, &parsed->result);
 }
 
 void club_calls_on_answered(const ev_view *view, const ev_head *head, const outcall_answered_headers *event, ev_out *out) {
@@ -236,7 +237,7 @@ void club_calls_on_answered(const ev_view *view, const ev_head *head, const outc
 
 static void club_calls_emit_claim_done_ev(ev_out *out, uint64_t lease_seq, uint32_t status, uint8_t outcome) {
     work_club_claim_done claim_ev = {.lease_seq = lease_seq, .http_status = status, .outcome = outcome};
-    (void)club_calls_emit_claim_done(out, &claim_ev);
+    club_calls_emit_claim_done(out, &claim_ev);
 }
 
 static uint8_t club_calls_rep_refusal_code(uint8_t verdict) {
@@ -250,7 +251,7 @@ static void club_calls_claim_emit_wanted(const club_calls_job *job, ev_out *out)
     memcpy(wanted.job_id, job->job_id, WORK_CLUB_ID_BYTES); memcpy(wanted.pub_id, job->pub_id, WORK_CLUB_ID_BYTES);
     memcpy(wanted.playbook_hash, job->playbook_hash, WORK_CLUB_HASH_BYTES);
     memcpy(wanted.content_hash, job->content_hash, WORK_CLUB_HASH_BYTES);
-    (void)club_calls_emit_run_wanted(out, &wanted);
+    club_calls_emit_run_wanted(out, &wanted);
 }
 
 static void club_calls_claim_emit_bad(const club_calls_state *state, const outcall_done *event,
@@ -299,21 +300,21 @@ static void club_calls_handle_report_done(const club_calls_state *state, const o
     else return;
     memcpy(done.job_id, state->report.head.job_id, WORK_CLUB_ID_BYTES);
     memcpy(done.pub_id, state->report.head.pub_id, WORK_CLUB_ID_BYTES);
-    (void)club_calls_emit_report_done(out, &done);
+    club_calls_emit_report_done(out, &done);
 }
 
 static void club_calls_emit_stop(const club_calls_state *state, uint8_t reason, ev_out *out) {
     work_run_stop_wanted stop = {.lease_seq = state->active_job.lease_seq, .run_id = state->active_run_id, .reason = reason};
     memcpy(stop.job_id, state->active_job.job_id, WORK_CLUB_ID_BYTES);
     memcpy(stop.pub_id, state->active_job.pub_id, WORK_CLUB_ID_BYTES);
-    (void)club_calls_emit_stop_wanted(out, &stop);
+    club_calls_emit_stop_wanted(out, &stop);
 }
 
 static void club_calls_renew_not_sendable(const club_calls_state *state, const outcall_done *event,
                                           const club_calls_done_arg *arg, ev_out *out) {
     work_club_claim_done claim_ev = {.lease_seq = state->active_job.lease_seq, .http_status = event->http_status,
                                      .outcome = WORK_CLUB_CLAIM_STOPPED, .detail = arg->bad_detail};
-    (void)club_calls_emit_claim_done(out, &claim_ev);
+    club_calls_emit_claim_done(out, &claim_ev);
     club_calls_emit_stop(state, WORK_STOP_REQ_NOT_SENDABLE, out);
 }
 
@@ -388,7 +389,7 @@ void club_calls_on_done(const ev_view *view, const ev_head *head, const outcall_
     } else if (event->operation == CLUB_OP_RENEW) {
         club_calls_handle_renew_done(state, event, &arg, out); club_calls_snap_done_renew(state, event, arg.verdict, &snap);
     }
-    (void)clockwake_after_step(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap), state->wake_s);
+    clockwake_after_step(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap), state->wake_s);
 }
 
 static void club_calls_emit_job_report(const club_calls_state *state, int64_t time_us, club_calls_report_spec *spec, ev_out *out) {
@@ -402,7 +403,7 @@ static void club_calls_end_lease_lost(const club_calls_state *state, int64_t tim
     club_calls_wake_snap snap = club_calls_snap_of(state, time_us);
     if (run_id == state->active_run_id) snap.run_active = 0u;
     snap.lease_lost = 0u; snap.phase = CLUB_PHASE_IDLE; snap.claim_wait_s = 0u; snap.claim_fresh = 1u;
-    (void)clockwake_after_step(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap), state->wake_s);
+    clockwake_after_step(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap), state->wake_s);
 }
 
 static uint8_t club_calls_stopped_reason(const work_run_ended *event) {
@@ -446,7 +447,7 @@ void club_calls_on_content_failed(const ev_view *view, const ev_head *head, cons
 
 void club_calls_on_site_refused(const ev_view *view, const ev_head *head, const work_site_start_refused *event, ev_out *out) {
     const club_calls_state *state = club_calls_read_state(view);
-    uint16_t site_id = club_calls_u16_of((uint32_t)event->site_key[0] | ((uint32_t)event->site_key[1] << 8u));
+    uint16_t site_id = core_load_le16(event->site_key);
     club_calls_report_spec spec = {.result = WORK_CLUB_RES_STOPPED, .stop_reason = WORK_CLUB_STOP_PRECOND,
                                    .reason_detail = club_calls_map_site_refuse(event->reason)};
     if (state != NULL && state->phase == CLUB_PHASE_STARTING && state->has_active_job != 0u && site_id == state->active_job.site_id) {
@@ -470,7 +471,7 @@ void club_calls_on_unlocked(const ev_view *view, const ev_head *head, const gues
     if (state == NULL) return;
     snap = club_calls_snap_of(state, head->time_us);
     snap.console_locked = 0u;
-    (void)clockwake_after_step(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap), state->wake_s);
+    clockwake_after_step(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap), state->wake_s);
 }
 
 void club_calls_on_monitor_up(const ev_view *view, const ev_head *head, const guest_monitor_up *event, ev_out *out) {
@@ -480,5 +481,5 @@ void club_calls_on_monitor_up(const ev_view *view, const ev_head *head, const gu
     if (state == NULL) return;
     snap = club_calls_snap_of(state, head->time_us);
     snap.monitor_down = 0u;
-    (void)clockwake_after_step(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap), state->wake_s);
+    clockwake_after_step(out, CLUB_SLOT_CLOCK_WAKE, club_calls_need_snap(&snap), state->wake_s);
 }

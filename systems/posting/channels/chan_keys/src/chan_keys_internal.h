@@ -15,12 +15,13 @@ enum {
 
 void chan_keys_book_on_key_changed(void *raw_state, const ev_head *head, const channels_key_changed *event);
 void chan_keys_book_on_key_page(void *raw_state, const ev_head *head, const channels_key_page *event, ev_bytes tail);
+void chan_keys_book_on_store_seen(void *raw_state, const ev_head *head, const channels_store_seen *event);
 void chan_keys_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
 
-const chan_keys_state *chan_keys_read_own(const ev_view *view);
-const chan_setup_state *chan_keys_read_owners(const ev_view *view);
-bool chan_keys_emit_setup_audited(ev_out *out, const channels_setup_audited *event);
-unsigned char *chan_keys_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const chan_keys_state *chan_keys_read_own(const ev_view *view);
+__attribute__((warn_unused_result)) const chan_setup_state *chan_keys_read_owners(const ev_view *view);
+__attribute__((warn_unused_result)) bool chan_keys_emit_setup_audited(ev_out *out, const channels_setup_audited *event);
+__attribute__((warn_unused_result)) unsigned char *chan_keys_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
 void chan_keys_write_list(core_buf_t *text, const chan_keys_state *state);
 

@@ -10,10 +10,12 @@
 #include "lib/view/args/args.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
+#include "systems/posting/editorial/posts_book/posts_book.h"
 
 typedef struct posting_request_edit {
     editorial_posting_edit_blob event;
     core_str_t text;
+    const json_value_t *events;
     bool given_inline;
 } posting_request_edit;
 
@@ -71,20 +73,23 @@ typedef struct posting_request_resolve {
     uint8_t reserved[4];
 } posting_request_resolve;
 
-bool posting_request_read_edit(args_reader *reader, posting_request_edit *input, uint8_t *out_reason);
-bool posting_request_text_not_utf8(core_str_t args, core_arena_t *arena);
-bool posting_request_read_pair(args_reader *reader, posting_request_pair *pair);
-bool posting_request_read_period(args_reader *reader, posting_request_pair pairs[POSTING_APPROVE_PERIOD_MAX],
-                                 posting_request_period *period, uint8_t *out_reason);
-bool posting_request_has_post(const posting_request_pair *pairs, size_t count, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-bool posting_request_read_note(args_reader *reader, editorial_note_wanted *event, core_str_t *note, uint8_t *out_reason);
-bool posting_request_read_nothing(args_reader *reader);
-bool posting_request_read_page(args_reader *reader, posting_request_page *page);
-bool posting_request_read_post(args_reader *reader, uint8_t post_id[EDITORIAL_ID_BYTES]);
-bool posting_request_read_event(args_reader *reader, uint8_t event_id[EDITORIAL_ID_BYTES]);
-bool posting_request_read_clear(args_reader *reader, posting_request_clear *clear);
-posting_request_time_read posting_request_read_time(args_reader *reader, posting_request_time *wish);
-bool posting_request_read_resolve(args_reader *reader, posting_request_resolve *resolve);
+__attribute__((warn_unused_result)) bool posting_request_read_edit(args_reader *reader, posting_request_edit *input, uint8_t *out_reason);
+__attribute__((warn_unused_result)) bool posting_request_text_not_utf8(core_str_t args, core_arena_t *arena);
+__attribute__((warn_unused_result)) bool posting_request_read_pair(args_reader *reader, posting_request_pair *pair);
+__attribute__((warn_unused_result)) bool posting_request_read_period(args_reader *reader, posting_request_pair pairs[POSTING_APPROVE_PERIOD_MAX],
+                                                                     posting_request_period *period, uint8_t *out_reason);
+__attribute__((warn_unused_result)) bool posting_request_has_post(const posting_request_pair *pairs, size_t count, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool posting_request_in_period(const posting_request_period *period, int64_t utc);
+__attribute__((warn_unused_result)) uint32_t posting_request_unlisted(const posts_state *posts, const posting_request_pair *pairs,
+                                                                      const posting_request_period *period, size_t count);
+__attribute__((warn_unused_result)) bool posting_request_read_note(args_reader *reader, editorial_note_wanted *event, core_str_t *note, uint8_t *out_reason);
+__attribute__((warn_unused_result)) bool posting_request_read_nothing(args_reader *reader);
+__attribute__((warn_unused_result)) bool posting_request_read_page(args_reader *reader, posting_request_page *page);
+__attribute__((warn_unused_result)) bool posting_request_read_post(args_reader *reader, uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool posting_request_read_event(args_reader *reader, uint8_t event_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool posting_request_read_clear(args_reader *reader, posting_request_clear *clear);
+__attribute__((warn_unused_result)) posting_request_time_read posting_request_read_time(args_reader *reader, posting_request_time *wish);
+__attribute__((warn_unused_result)) bool posting_request_read_resolve(args_reader *reader, posting_request_resolve *resolve);
 
 _Static_assert(sizeof(posting_request_pair) == 48, "posting_request_pair is 48 bytes");
 

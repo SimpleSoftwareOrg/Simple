@@ -19,13 +19,13 @@ typedef struct lines_bench_out {
     uint32_t length;
 } lines_bench_out;
 
-bool lines_bench_reset(void);
+__attribute__((warn_unused_result)) bool lines_bench_reset(void);
 void lines_bench_tills(const icash_parse_receipts_tills *tills);
-const icash_parse_lines_gos *lines_bench_gos(void);
-uint64_t lines_bench_go(uint16_t service, uint16_t operation, uint32_t receipt);
-outcall_answered lines_bench_answered(uint64_t go_seq);
-evtest_rc lines_bench_answer(const outcall_answered *answered, bool in_blob);
-uint32_t lines_bench_outputs(void);
-bool lines_bench_output(uint32_t index, lines_bench_out *into);
+__attribute__((warn_unused_result)) const icash_parse_lines_gos *lines_bench_gos(void);
+__attribute__((warn_unused_result)) uint64_t lines_bench_go(uint16_t service, uint16_t operation, uint32_t receipt);
+__attribute__((warn_unused_result)) outcall_answered lines_bench_answered(uint64_t go_seq);
+__attribute__((warn_unused_result)) evtest_rc lines_bench_answer(const outcall_answered *answered, bool in_blob);
+__attribute__((warn_unused_result)) uint32_t lines_bench_outputs(void);
+__attribute__((warn_unused_result)) bool lines_bench_output(uint32_t index, lines_bench_out *into);
 
 #endif

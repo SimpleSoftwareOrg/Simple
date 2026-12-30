@@ -50,6 +50,10 @@ def write_parts(connection, out_dir):
 
 sql_path, rows_path, out_dir = sys.argv[1:4]
 connection = duckdb.connect()
+memory = os.environ.get("LAKE_MEMORY", "")
+if memory:
+    connection.execute("SET memory_limit = " + literal(memory))
+    connection.execute("SET temp_directory = " + literal(os.path.join(os.path.dirname(out_dir), "spill")))
 connection.execute("SET VARIABLE rows_path = " + literal(rows_path))
 with open(sql_path, encoding="utf-8") as sql_file:
     connection.execute(sql_file.read())
@@ -103,9 +107,17 @@ print_batch() {
     grep -v '^[0-9]' "$batch/printed" > "$batch/marks" || [ "$?" -eq 1 ]
 }
 
+write_parquet() {
+    if [ -n "${LAKE_PYTHON:-}" ]; then
+        "$LAKE_PYTHON" -I -c "$driver" "$sql" "$batch/rows.tsv" "$batch/out"
+    else
+        "$uv_bin" run --offline --no-project --with "$duckdb_pin" python -I -c "$driver" "$sql" "$batch/rows.tsv" "$batch/out"
+    fi
+}
+
 write_batch() {
     if [ -s "$batch/rows.tsv" ]; then
-        "$uv_bin" run --offline --no-project --with "$duckdb_pin" python -I -c "$driver" "$sql" "$batch/rows.tsv" "$batch/out"
+        write_parquet
     fi
     sync
     : > "$batch/ready"

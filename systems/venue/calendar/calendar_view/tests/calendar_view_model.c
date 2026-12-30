@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 
 static const char unavailable[] = "the calendar is not available";
 
@@ -24,7 +25,7 @@ void calendar_view_vm_number(vm_result *out, uint64_t value) {
     char digits[24];
     size_t length = 0;
     do {
-        digits[length++] = (char)('0' + value % 10u);
+        digits[length++] = '0' + value % 10u;
         value /= 10u;
     } while (value > 0u);
     while (length > 0u) calendar_view_vm_put(out, &digits[--length], 1);
@@ -114,8 +115,8 @@ void vm_iso(char out[20], int64_t seconds) {
         month++;
     }
     char text[32];
-    (void)snprintf(text, sizeof text, "%04d-%02d-%02dT%02d:%02d:%02dZ", (int)year, month + 1, (int)days + 1,
-                   (int)(clamped % 86400 / 3600), (int)(clamped % 3600 / 60), (int)(clamped % 60));
+    (void)snprintf(text, sizeof text, "%04d-%02d-%02dT%02d:%02d:%02dZ", testfit_signed_i32(year), month + 1, testfit_signed_i32(days) + 1,
+                   testfit_signed_i32(clamped % 86400 / 3600), testfit_signed_i32(clamped % 3600 / 60), testfit_signed_i32(clamped % 60));
     memcpy(out, text, 20);
 }
 

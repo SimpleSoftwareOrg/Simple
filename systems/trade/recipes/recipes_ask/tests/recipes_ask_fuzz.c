@@ -7,6 +7,7 @@
 
 #include "lib/rt/evcat/evcat.h"
 #include "systems/trade/recipes/recipes_ask/tests/recipes_ask_bench.h"
+#include "systems/trade/recipes/recipes_ask/tests/recipes_ask_data_kit.h"
 #include "systems/trade/recipes/recipes_keep/tests/recipes_keep_kit.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
@@ -32,6 +33,7 @@ static const char *const values[] = {"1", "3", "7", "12", "\"7\"", "\"new-2\"", 
                                      "\"2026-12-01\"", "\"2026-12-07\"", "\"2025-11-01\"", "\"2026-02-30\""};
 
 static fuzz_json json;
+static unsigned char page_place[ROWS_TAIL_MAX];
 
 static uint8_t next_byte(fuzz_reader *reader) {
     if (reader->place >= reader->size) return 0;
@@ -179,8 +181,100 @@ static void fuzz_call(fuzz_reader *reader) {
     }
     call = bench_call(tool, json.used);
     call.ticket.person = person;
+    recipes_ask_kit_check_page(&call, json.text, json.used);
     require(bench_send(&call, json.text, json.used) == EVTEST_OK);
     check_call(person);
+}
+
+static uint32_t page_item_size(const unsigned char *tail, uint32_t limit, uint32_t offset) {
+    uint8_t tag = tail[offset];
+    if (tag == ROWS_TAG_ROW) return 3u;
+    if (tag == ROWS_TAG_LITERAL && offset + 3u <= limit) {
+        return 3u + ((uint32_t)tail[offset + 1u] | ((uint32_t)tail[offset + 2u] << 8u));
+    }
+    if ((tag == ROWS_TAG_TEXT || tag == ROWS_TAG_SPACED || tag == ROWS_TAG_DATA_TEXT) && offset + 4u <= limit) {
+        return 4u + ((uint32_t)tail[offset + 2u] | ((uint32_t)tail[offset + 3u] << 8u));
+    }
+    if (tag == ROWS_TAG_MASKED && offset + 5u <= limit) {
+        return 5u + ((uint32_t)tail[offset + 3u] | ((uint32_t)tail[offset + 4u] << 8u));
+    }
+    return 10u;
+}
+
+static uint32_t page_child_end(const rows_data *data, uint32_t start, uint32_t limit) {
+    uint32_t offset = start + 3u;
+    while (offset < limit && data->tail[offset] != ROWS_TAG_ROW) {
+        offset += page_item_size(data->tail, limit, offset);
+    }
+    return offset < limit ? offset : limit;
+}
+
+static bool page_parse_u32(core_str_t text, size_t *pos, uint32_t *out) {
+    uint64_t value = 0;
+    size_t start = *pos;
+    while (*pos < text.len && (unsigned char)text.ptr[*pos] >= '0' && (unsigned char)text.ptr[*pos] <= '9') {
+        value = value * 10u + (uint64_t)((unsigned char)text.ptr[*pos] - '0');
+        require(value <= UINT32_MAX);
+        (*pos)++;
+    }
+    if (*pos == start) return false;
+    *out = (uint32_t)value;
+    return true;
+}
+
+static uint32_t page_count_of(const rows_data *data, rows_place row, const char *name) {
+    char digits[ROWS_DIGITS_BYTES];
+    size_t pos = 0;
+    uint32_t count = 0;
+    core_str_t said = rows_data_text(data, row, core_str_from_cstr(name), digits);
+    require(page_parse_u32(said, &pos, &count) && pos == said.len);
+    return count;
+}
+
+static bool page_child_drinks(const rows_data *data, rows_place child, uint32_t shape) {
+    char digits[ROWS_DIGITS_BYTES];
+    if (shape != RECIPES_ASK_SHAPE_PAGE_PART && shape != RECIPES_ASK_SHAPE_PAGE_PLAIN) return false;
+    core_str_t open = rows_data_text(data, child, core_str_from_cstr("to_product"), digits);
+    require((open.len > 0u) == (shape == RECIPES_ASK_SHAPE_PAGE_PART));
+    require(core_str_eq(rows_data_text(data, child, core_str_from_cstr("role"), digits), core_str_from_cstr("user")));
+    return true;
+}
+
+static void check_page_stock_rows(const rows_data *data, rows_place row, uint32_t expected) {
+    uint32_t drinks = 0;
+    uint32_t more = page_count_of(data, row, "more_users_count");
+    uint32_t offset = row.start + 3u;
+    while (offset < row.end) {
+        if (data->tail[offset] != ROWS_TAG_ROW) {
+            offset += page_item_size(data->tail, row.end, offset);
+            continue;
+        }
+        uint32_t shape = (uint32_t)data->tail[offset + 1u] | ((uint32_t)data->tail[offset + 2u] << 8u);
+        rows_place child = {.start = offset, .end = page_child_end(data, offset, row.end)};
+        offset = child.end;
+        drinks += page_child_drinks(data, child, shape) ? 1u : 0u;
+    }
+    require(page_count_of(data, row, "used_by_count") == expected && drinks + more == expected);
+    require(drinks <= 20u && (more == 0u || drinks == 20u));
+}
+
+static void check_page(uint32_t product) {
+    recipes_ask_place place = {.place = page_place, .capacity = sizeof page_place};
+    const recipes_book *book = bench_kept();
+    const recipes_item *item = recipes_book_item(book, product);
+    const trade_drain_recipe *recipe = recipes_book_recipe(book, product);
+    rows_data data;
+    rows_place row = {0};
+    require(recipes_ask_product_collect(book, product, &place));
+    if (place.bytes == 0u) {
+        require(item == NULL && recipe == NULL);
+        return;
+    }
+    require(rows_data_open(&data, page_place, place.bytes, &recipes_ask_page_table));
+    require(rows_data_next(&data, &row) && !rows_data_next(&data, &row));
+    if (item != NULL && recipes_book_is_stock(book, item) && (recipe == NULL || recipe->count == 0u)) {
+        check_page_stock_rows(&data, row, recipes_book_users(book, product));
+    }
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
@@ -189,5 +283,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     stage_book(&reader);
     require(bench_preset());
     for (uint32_t calls = 0; calls < CALLS_MAX && reader.place < reader.size; calls++) fuzz_call(&reader);
+    for (uint32_t product = 1; product <= KEY_POOL + 1u; product++) check_page(product);
     return 0;
 }

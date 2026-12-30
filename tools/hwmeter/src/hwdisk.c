@@ -126,15 +126,28 @@ static void hwdisk_given(hwread *reader, core_str_t group, hwdisk_shot *shot) {
     ours->known = ours->known && !rows.broken;
 }
 
+static void hwdisk_count_all(hwread *reader, const hwlevel_set *set, hwdisk_shot *shot) {
+    shot->known = hwdisk_rows(reader, shot);
+    for (uint32_t index = 0; index < set->givens; index++) {
+        hwdisk_given(reader, set->given[index], shot);
+    }
+}
+
 void hwdisk_read(hwread *reader, const hwlevel_set *set, const hwdisk_folders *folders, hwdisk_shot *shot) {
     memset(shot, 0, sizeof *shot);
     for (uint32_t index = 0; index < folders->count; index++) {
         hwdisk_watch(reader, folders->path[index], &shot->folder[index]);
     }
-    shot->known = hwdisk_rows(reader, shot);
-    for (uint32_t index = 0; index < set->givens; index++) {
-        hwdisk_given(reader, set->given[index], shot);
+    hwdisk_count_all(reader, set, shot);
+}
+
+void hwdisk_read_counters(hwread *reader, const hwlevel_set *set, const hwdisk_shot *before, hwdisk_shot *shot) {
+    memset(shot, 0, sizeof *shot);
+    for (uint32_t index = 0; index < HWDISK_FOLDERS; index++) {
+        shot->folder[index].space = before->folder[index].space;
+        shot->folder[index].has_space = before->folder[index].has_space;
     }
+    hwdisk_count_all(reader, set, shot);
 }
 
 static bool hwdisk_same(const hwdisk_one *before, const hwdisk_one *after) {

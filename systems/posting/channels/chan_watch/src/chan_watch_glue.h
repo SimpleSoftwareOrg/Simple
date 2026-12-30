@@ -55,15 +55,15 @@ typedef struct chan_watch_parsed_done {
 
 _Static_assert(sizeof(chan_watch_after) <= CHAN_WATCH_SCRATCH_BYTES, "after scratch fits declared bytes");
 
-const chan_watch_book *chan_watch_read_book(const ev_view *view);
-const posting_content_state *chan_watch_read_content(const ev_view *view);
+__attribute__((warn_unused_result)) const chan_watch_book *chan_watch_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) const posting_content_state *chan_watch_read_content(const ev_view *view);
 
-bool chan_watch_emit_started(ev_out *out, const channels_watch_started *event);
-bool chan_watch_emit_want(ev_out *out, const outcall_want *event);
-unsigned char *chan_watch_emit_confirmed(ev_out *out, const channels_confirmed *event, uint32_t tail_bytes);
-bool chan_watch_emit_gone(ev_out *out, const channels_gone *event);
-unsigned char *chan_watch_emit_rejected_after(ev_out *out, const channels_rejected_after *event, uint32_t tail_bytes);
-bool chan_watch_emit_alert(ev_out *out, const channels_alert *event);
+__attribute__((warn_unused_result)) bool chan_watch_emit_started(ev_out *out, const channels_watch_started *event);
+__attribute__((warn_unused_result)) bool chan_watch_emit_want(ev_out *out, const outcall_want *event);
+__attribute__((warn_unused_result)) unsigned char *chan_watch_emit_confirmed(ev_out *out, const channels_confirmed *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool chan_watch_emit_gone(ev_out *out, const channels_gone *event);
+__attribute__((warn_unused_result)) unsigned char *chan_watch_emit_rejected_after(ev_out *out, const channels_rejected_after *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool chan_watch_emit_alert(ev_out *out, const channels_alert *event);
 
 void chan_watch_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 void chan_watch_on_outcall_done(const ev_view *view, const ev_head *head, const outcall_done *event, ev_out *out);
@@ -91,7 +91,7 @@ void chan_watch_book_on_rejected_after(chan_watch_book *book, const ev_head *hea
 void chan_watch_book_on_alert(chan_watch_book *book, const ev_head *head, const channels_alert *event);
 void chan_watch_book_on_channels_started(chan_watch_book *book, const ev_head *head, const channels_started *event);
 void chan_watch_book_on_channels_ended(chan_watch_book *book, const ev_head *head, const channels_ended *event);
-bool chan_watch_free_reactor(chan_watch_book *book, const outcall_done *event);
+__attribute__((warn_unused_result)) bool chan_watch_free_reactor(chan_watch_book *book, const outcall_done *event);
 void chan_watch_book_on_outcall_done(chan_watch_book *book, const ev_head *head, const outcall_done *event);
 void chan_watch_book_on_clock_tick(chan_watch_book *book, const ev_head *head, const clock_tick *event);
 void chan_watch_book_on_clock_wake(chan_watch_book *book, const ev_head *head, const clock_wake *event);
@@ -103,35 +103,35 @@ void chan_watch_book_on_pub_due(chan_watch_book *book, const ev_head *head, cons
 void chan_watch_book_on_channel_desc(chan_watch_book *book, const ev_head *head, const editorial_channel_desc *event);
 void chan_watch_book_on_channel_set(chan_watch_book *book, const ev_head *head, const editorial_channel_set *event);
 
-chan_watch_after *chan_watch_begin(const ev_view *view, const ev_head *head, ev_out *out);
-chan_watch_after *chan_watch_after_of(ev_out *out);
+__attribute__((warn_unused_result)) chan_watch_after *chan_watch_begin(const ev_view *view, const ev_head *head, ev_out *out);
+__attribute__((warn_unused_result)) chan_watch_after *chan_watch_after_of(ev_out *out);
 void chan_watch_wake_after_step(ev_out *out);
 void chan_watch_wake_after_tick(ev_out *out, const clock_tick *tick);
 void chan_watch_wake_after_start(ev_out *out);
 
-bool chan_watch_valid_channel(uint8_t channel);
-bool chan_watch_chan_watchable(const chan_watch_channel *chan);
-bool chan_watch_chan_flying(const chan_watch_book *book, uint8_t channel);
-int64_t chan_watch_time_utc(const ev_head *head);
-int64_t chan_watch_span_end(int64_t live_utc, uint16_t watch_days);
-uint32_t chan_watch_clamp_wait(uint32_t wait_s);
-uint32_t chan_watch_backoff_s(uint32_t base_s, uint32_t cap_s, uint8_t count);
-uint32_t chan_watch_left_after(uint32_t left_s, uint8_t fresh, uint64_t step_s);
-uint32_t chan_watch_next_call_of(const chan_watch_book *book);
-uint32_t chan_watch_find_item(const chan_watch_book *book, const uint8_t pub_id[CHANNELS_ID_BYTES]);
-uint32_t chan_watch_find_unwatched(const chan_watch_book *book, const uint8_t pub_id[CHANNELS_ID_BYTES]);
-uint32_t chan_watch_find_link(const chan_watch_book *book, const uint8_t pub_id[CHANNELS_ID_BYTES]);
-uint32_t chan_watch_find_flying_for_done(const chan_watch_book *book, const outcall_done *event);
-uint32_t chan_watch_alloc_item_slot(chan_watch_book *book);
-uint32_t chan_watch_alloc_unwatched_slot(chan_watch_book *book);
-uint32_t chan_watch_alloc_link_slot(chan_watch_book *book);
-uint32_t chan_watch_pick_ready(const chan_watch_book *book, uint8_t channel);
-const chan_sync_book *chan_watch_read_sync(const ev_view *view);
+__attribute__((warn_unused_result)) bool chan_watch_valid_channel(uint8_t channel);
+__attribute__((warn_unused_result)) bool chan_watch_chan_watchable(const chan_watch_channel *chan);
+__attribute__((warn_unused_result)) bool chan_watch_chan_flying(const chan_watch_book *book, uint8_t channel);
+__attribute__((warn_unused_result)) int64_t chan_watch_time_utc(const ev_head *head);
+__attribute__((warn_unused_result)) int64_t chan_watch_span_end(int64_t live_utc, uint16_t watch_days);
+__attribute__((warn_unused_result)) uint32_t chan_watch_clamp_wait(uint32_t wait_s);
+__attribute__((warn_unused_result)) uint32_t chan_watch_left_after(uint32_t left_s, uint8_t fresh, uint64_t step_s);
+__attribute__((warn_unused_result)) uint32_t chan_watch_next_call_of(const chan_watch_book *book);
+__attribute__((warn_unused_result)) uint32_t chan_watch_find_item(const chan_watch_book *book, const uint8_t pub_id[CHANNELS_ID_BYTES]);
+__attribute__((warn_unused_result)) uint32_t chan_watch_find_unwatched(const chan_watch_book *book, const uint8_t pub_id[CHANNELS_ID_BYTES]);
+__attribute__((warn_unused_result)) uint32_t chan_watch_find_link(const chan_watch_book *book, const uint8_t pub_id[CHANNELS_ID_BYTES]);
+__attribute__((warn_unused_result)) bool chan_watch_is_channel_answer(const outcall_done *event);
+__attribute__((warn_unused_result)) uint32_t chan_watch_find_flying_for_done(const chan_watch_book *book, const outcall_done *event);
+__attribute__((warn_unused_result)) uint32_t chan_watch_alloc_item_slot(chan_watch_book *book);
+__attribute__((warn_unused_result)) uint32_t chan_watch_alloc_unwatched_slot(chan_watch_book *book);
+__attribute__((warn_unused_result)) uint32_t chan_watch_alloc_link_slot(chan_watch_book *book);
+__attribute__((warn_unused_result)) uint32_t chan_watch_pick_ready(const chan_watch_book *book, uint8_t channel);
+__attribute__((warn_unused_result)) const chan_sync_book *chan_watch_read_sync(const ev_view *view);
 void chan_watch_tell_gone_unread(chan_watch_after *after, uint32_t index, ev_out *out);
 void chan_watch_classify_done(const chan_watch_policy *policy, const chan_watch_item *item, const outcall_done *event,
                          chan_watch_parsed_done *out);
-bool chan_watch_item_active(const chan_watch_item *item);
-bool chan_watch_item_expired(const chan_watch_item *item, int64_t now_utc, bool time_known);
+__attribute__((warn_unused_result)) bool chan_watch_item_active(const chan_watch_item *item);
+__attribute__((warn_unused_result)) bool chan_watch_item_expired(const chan_watch_item *item, int64_t now_utc, bool time_known);
 void chan_watch_copy_remote_id(chan_watch_item *item, const void *bytes, uint32_t len);
 void chan_watch_apply_done_to_book(chan_watch_book *book, const ev_head *head, const outcall_done *event,
                               const chan_watch_parsed_done *parsed);

@@ -50,6 +50,7 @@ _Static_assert(HTTPS_BUDGET_MAX_MS == OUTCALL_BUDGET_MAX_MS, "the budget caps ag
 _Static_assert(HTTPS_AGAIN == OUTCALL_DRIVER_OUTCOME_MAX, "the driver's outcomes are those of the record");
 _Static_assert(HTTPS_BAD_BLOB == OUTCALL_BLOBS_OUTCOME_MAX, "blob refusal outcome matches the catalog");
 _Static_assert(HTTPS_BAD_HEADER == OUTCALL_HEADERS_OUTCOME_MAX, "header refusal outcome matches the catalog");
+_Static_assert(HTTPS_KEY_AWAY == OUTCALL_ANSWERED_OUTCOME_MAX, "the outcomes of a key store close the range of the record");
 _Static_assert(HTTPS_SYSTEMS < HTTPS_NO_ROW, "a row index fits a byte");
 
 typedef enum { HTTPS_OUT_PATH = 0, HTTPS_OUT_AUTH, HTTPS_OUT_BODY, HTTPS_OUTPUTS } https_output_kind;
@@ -105,6 +106,7 @@ typedef struct https_filled {
     size_t body_len;
     https_blob_rc blob_rc;
     https_header_rc header_rc;
+    keystore_rc store_rc;
     uint8_t failed;
     uint8_t name_len;
     char name[SECRETS_NAME_MAX];
@@ -133,51 +135,62 @@ typedef struct https_call {
     uint32_t retry_after_s;
 } https_call;
 
-bool https_request_read(const unsigned char *bytes, uint32_t len, https_request *request);
-bool https_blob_request_read(const unsigned char *bytes, uint32_t len, https_request *request);
-bool https_request_headers_read(const unsigned char *bytes, uint32_t len, https_request *request);
-core_str_t https_request_header_name(const https_request *request, uint8_t index);
-core_str_t https_request_header_value(const https_request *request, uint8_t index);
-uint8_t https_row_of(const https *driver, uint16_t system, uint16_t kind);
-uint8_t https_match_row(const https *driver, uint16_t system, uint16_t kind, uint8_t *mode);
-uint32_t https_budget_ms(uint32_t budget_ms);
-size_t https_capacity(const outcall_request *fixed);
+__attribute__((warn_unused_result)) bool https_request_read(const unsigned char *bytes, uint32_t len, https_request *request);
+__attribute__((warn_unused_result)) bool https_blob_request_read(const unsigned char *bytes, uint32_t len, https_request *request);
+__attribute__((warn_unused_result)) bool https_request_headers_read(const unsigned char *bytes, uint32_t len, https_request *request);
+__attribute__((warn_unused_result)) core_str_t https_request_header_name(const https_request *request, uint8_t index);
+__attribute__((warn_unused_result)) core_str_t https_request_header_value(const https_request *request, uint8_t index);
+__attribute__((warn_unused_result)) uint8_t https_row_of(const https *driver, uint16_t system, uint16_t kind);
+__attribute__((warn_unused_result)) uint8_t https_match_row(const https *driver, uint16_t system, uint16_t kind, uint8_t *mode);
+__attribute__((warn_unused_result)) uint32_t https_budget_ms(uint32_t budget_ms);
+__attribute__((warn_unused_result)) size_t https_capacity(const outcall_request *fixed);
 
 void https_answered(const https_call *call, uint8_t outcome, outcall_answered *fixed);
-drv_push_rc https_push(https *driver, uint8_t row, const void *payload, uint32_t len);
+__attribute__((warn_unused_result)) drv_push_rc https_push(https *driver, uint8_t row, const void *payload, uint32_t len);
 typedef struct https_push_address {
     https *driver;
     uint8_t row;
     uint8_t mode;
 } https_push_address;
 
-drv_push_rc https_push_mode(const https_push_address *address, const void *payload, uint32_t len);
-drv_push_rc https_push_call(const https_call *call, const void *payload, uint32_t len);
-drv_push_rc https_push_fixed(https_call *call, uint8_t outcome);
+__attribute__((warn_unused_result)) drv_push_rc https_push_mode(const https_push_address *address, const void *payload, uint32_t len);
+__attribute__((warn_unused_result)) drv_push_rc https_push_call(const https_call *call, const void *payload, uint32_t len);
+__attribute__((warn_unused_result)) drv_push_rc https_push_fixed(https_call *call, uint8_t outcome);
 void https_answer(https_call *call, size_t body_len);
 void https_answer_captured(https_call *call, size_t body_len);
 void https_refuse(https_call *call, size_t body_len);
 
-cred_rc https_fill(https *driver, const https_request *request, https_filled *filled);
-cred_rc https_fill_chunk(https_fill_job *job, core_str_t template_bytes);
-cred_rc https_fill_one(https_fill_job *job, core_str_t template_bytes, size_t output);
-cred_rc https_headers_fill(https_fill_job *job, const https_request *request, https_filled *filled);
-https_header_rc https_headers_validate(const https_request *request);
-bool https_header_value_ok(core_str_t value);
-cred_rc https_fill_path_blobs(https_fill_job *job, const https_request *request, core_str_t template_bytes);
-cred_rc https_fill_body_blobs(https_fill_job *job, const https_request *request);
-bool https_blobs_valid(const outcall_request_blobs *fixed);
-https_blob_rc https_encode_blob(uint8_t encoding, core_str_t source, https_blob_sink *sink);
-bool https_index_finds(const https *driver, core_str_t text);
-bool https_plain_finds(const https *driver, const cred_captured *captured);
+__attribute__((warn_unused_result)) cred_rc https_fill(https *driver, const https_request *request, https_filled *filled);
+__attribute__((warn_unused_result)) bool https_store_serves(const https *driver, core_str_t name);
+__attribute__((warn_unused_result)) core_str_t https_store_value(https *driver, const keystore_ask *ask, https_filled *filled);
+__attribute__((warn_unused_result)) bool https_store_apart(https *driver, const secrets_held *key, https_filled *filled);
+void https_name_asked(https_filled *filled, core_str_t name);
+void https_used_add(https *driver, core_str_t value);
+void https_used_wipe(https *driver);
+__attribute__((warn_unused_result)) secrets_held https_store_held_at(const https *driver, uint8_t position);
+void https_store_wipe(https *driver);
+__attribute__((warn_unused_result)) uint8_t https_store_outcome(keystore_rc store_rc);
+__attribute__((warn_unused_result)) cred_rc https_fill_chunk(https_fill_job *job, core_str_t template_bytes);
+__attribute__((warn_unused_result)) cred_rc https_fill_one(https_fill_job *job, core_str_t template_bytes, size_t output);
+__attribute__((warn_unused_result)) cred_rc https_headers_fill(https_fill_job *job, const https_request *request, https_filled *filled);
+__attribute__((warn_unused_result)) https_header_rc https_headers_validate(const https_request *request);
+__attribute__((warn_unused_result)) bool https_header_value_ok(core_str_t value);
+__attribute__((warn_unused_result)) cred_rc https_fill_path_blobs(https_fill_job *job, const https_request *request, core_str_t template_bytes);
+__attribute__((warn_unused_result)) cred_rc https_fill_body_blobs(https_fill_job *job, const https_request *request);
+__attribute__((warn_unused_result)) bool https_blobs_valid(const outcall_request_blobs *fixed);
+__attribute__((warn_unused_result)) https_blob_rc https_encode_blob(uint8_t encoding, core_str_t source, https_blob_sink *sink);
+__attribute__((warn_unused_result)) bool https_index_finds(const https *driver, core_str_t text);
+__attribute__((warn_unused_result)) bool https_plain_finds(const https *driver, const cred_captured *captured);
 
 void https_wipe(void *bytes, size_t len);
 void https_line_refused(const https *driver, core_str_t host, size_t bytes);
 void https_line_fill(const https *driver, core_str_t host, const https_filled *filled, cred_rc code);
+void https_line_store(const https *driver, core_str_t host, const https_filled *filled);
 void https_line_blob(const https *driver, core_str_t host, https_blob_rc code);
 void https_line_headers(const https *driver, core_str_t host, https_header_rc code);
 void https_line_capture(const https *driver, core_str_t host, cred_rc code);
 void https_line_take(const https *driver, core_str_t host, secrets_rc code);
+void https_line_own_key(const https *driver, core_str_t host);
 void https_line_dropped(const https *driver, uint16_t system, uint16_t kind, const char *why);
 void https_line_malformed(const https *driver, uint16_t system);
 

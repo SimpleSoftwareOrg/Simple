@@ -17,7 +17,7 @@ static const procd_template pull_rows_templates[PULL_ROWS_TEMPLATES] = {
     {.prefix = "view"},
     {.slot = PROCD_SLOT_UINT, .source = PROCD_FROM_REQUEST},
     {.prefix = "--repo"},
-    {.prefix = "SimpleSoftwareOrg/jui"},
+    {.prefix = NULL},
     {.prefix = "--json"},
     {.prefix = "state,statusCheckRollup,mergeable"},
     {.prefix = "--jq"},
@@ -46,7 +46,9 @@ static void fill_environment(pull_rows *rows) {
 
 static void fill_rows(const pull_rows_spec *spec, pull_rows *rows) {
     fill_environment(rows);
-    rows->row = (procd_program){.name = "gh-pull", .path = spec->program, .templates = pull_rows_templates,
+    memcpy(rows->templates, pull_rows_templates, sizeof rows->templates);
+    rows->templates[PULL_ROWS_REPOSITORY].prefix = spec->repository;
+    rows->row = (procd_program){.name = "gh-pull", .path = spec->program, .templates = rows->templates,
                                .environment = rows->environment, .template_count = PULL_ROWS_TEMPLATES,
                                .env_count = PULL_ROWS_ENV};
 }
@@ -56,7 +58,7 @@ bool pull_rows_build(const pull_rows_spec *spec, pull_rows *rows) {
     memset(rows, 0, sizeof *rows);
     if (spec == NULL) return false;
     if (!clone_rows_path_ok(spec->program) || !clone_rows_path_ok(spec->home)) return false;
-    if (!clone_rows_path_ok(spec->config)) return false;
+    if (!clone_rows_path_ok(spec->config) || !clone_rows_repository_ok(spec->repository)) return false;
     if (!text_join(rows->home, "HOME=", spec->home)) {
         memset(rows, 0, sizeof *rows);
         return false;

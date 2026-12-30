@@ -1,43 +1,72 @@
 #!/usr/bin/env bash
 set -euo pipefail
 export LC_ALL=C
-usage="usage: tools-folder TREE TOOLCHAINS PACKAGE OUT
-  TREE        JUI's main, checked out by you, never an agent's tree: the version and sum it pins decide what is taken
+usage="usage: tools-folder TREE TOOLCHAINS ARCHIVES OUT [A2UI]
+  TREE        the project's main, checked out by you, never an agent's tree: its list of programs decides what is taken
   TOOLCHAINS  the folder of prefetched toolchain trees
-  PACKAGE     npm's @esbuild/linux-x64 package of that version, a .tgz that you downloaded
-  OUT         the folder to make, for FACTORY_TOOLCHAINS"
+  ARCHIVES    a folder with the archives of that list, downloaded by you, each under the last part of its address
+  OUT         the folder to make, for FACTORY_TOOLCHAINS
+  A2UI        a git checkout of a2ui; its suites and catalogs at the commit of TREE/conformance/a2ui.version are taken along"
 fail() {
   echo "tools-folder: $1" >&2
   exit "${2:-1}"
 }
-[ "$#" = 4 ] || fail "$usage" 64
-tree="$1" toolchains="$2" package="$3" out="${4%/}"
-pins="$tree/tools/web/minify.sh"
-[ -f "$pins" ] || fail "no $pins"
-line="$(grep '^version=' "$pins")" || fail "$pins names no version"
-[[ "$line" =~ ^version=\"([0-9]{1,5}(\.[0-9]{1,5}){2})\"$ ]] || fail "the version line of $pins is not digits and dots"
-version="${BASH_REMATCH[1]}"
-line="$(grep '^integrity=' "$pins")" || fail "$pins names no sum"
-[[ "$line" =~ ^integrity=\"(sha512-)?([A-Za-z0-9+/]{86}==)\"$ ]] || fail "the integrity line of $pins is no SHA-512 in base64"
-sum="${BASH_REMATCH[2]}"
+[ "$#" = 4 ] || [ "$#" = 5 ] || fail "$usage" 64
+tree="$1" toolchains="${2%/}" archives="$3" out="${4%/}" a2ui="${5:-}" suites=""
+list="$tree/tools/outside/programs.tsv"
+most=$((256 << 20))
+name='[A-Za-z0-9_][A-Za-z0-9._-]{0,99}' tab=$'\t' archive_sum='(sha256:[0-9a-f]{64}|sha512:[A-Za-z0-9+/]{86}==)'
+row="^$name(/$name){1,5}$tab[0-9a-f]{64}${tab}https://[A-Za-z0-9.-]+(/[A-Za-z0-9@._-]+)*/($name)$tab$archive_sum$tab$name(/$name){0,5}\$"
+holds() {
+  case "$2" in
+    sha256:*) [ "$(sha256sum < "$1" | cut -d ' ' -f 1)" = "${2#sha256:}" ] ;;
+    *) [ "$(sha512sum < "$1" | cut -d ' ' -f 1)" = "$(base64 -d <<< "${2#sha512:}" | od -An -v -tx1 | tr -d ' \n')" ] ;;
+  esac
+}
+[ -f "$list" ] || fail "no $list"
+[ "$(wc -c < "$list")" -le 65536 ] || fail "$list is longer than 64 KiB"
+rows=() missing=""
+while IFS= read -r line || [ -n "$line" ]; do
+  case "$line" in '#'*) continue ;; esac
+  [[ "$line" =~ $row ]] || fail "a row of $list is not PLACE, SHA-256, address, sum of the archive and MEMBER"
+  rows+=("$line")
+  [ -f "$archives/${BASH_REMATCH[3]}" ] || missing+=" ${line%%"$tab"*}"
+done < "$list"
+[ "${#rows[@]}" -gt 0 ] || fail "$list names no program"
+[ "${#rows[@]}" -le 32 ] || fail "$list names more than 32 programs"
+[ -z "$(printf '%s\n' "${rows[@]}" | cut -f 1 | sort | uniq -d)" ] || fail "a place stands twice in $list"
+[ -z "$missing" ] || fail "$archives has no archive for:$missing"
 [ -d "$toolchains" ] || fail "no toolchain folder at $toolchains"
-[ -z "$(find -H "$toolchains" -mindepth 1 -path "$toolchains/jui-tools" -prune -o -type l -print -quit)" ] \
-  || fail "$toolchains holds a link; the folder is made of files alone"
-[ -f "$package" ] || fail "no package at $package"
 [ ! -e "$out" ] && [ ! -L "$out" ] || fail "$out exists already"
+if [ -n "$a2ui" ]; then
+  suites="$(cat "$tree/conformance/a2ui.version" 2> /dev/null)" || true
+  [[ "$suites" =~ ^[0-9a-f]{40}$ ]] || fail "$tree/conformance/a2ui.version names no commit"
+  [ "$(git -C "$a2ui" cat-file -t "$suites" 2> /dev/null)" = commit ] || fail "$a2ui has no commit $suites"
+fi
 part="$(mktemp -d "$out.part.XXXXXX")"
-trap 'rm -rf -- "$part"' EXIT
-cp -- "$package" "$part/package.tgz"
-[ "$(openssl dgst -sha512 -binary "$part/package.tgz" | base64 -w0)" = "$sum" ] \
-  || fail "$package is not the package that $pins pins"
-find -H "$toolchains" -mindepth 1 -maxdepth 1 ! -name jui-tools -exec cp -R --reflink=auto -t "$part" -- {} +
-tools="$part/jui-tools/esbuild-$version"
-mkdir -p "$tools"
-tar -xzf "$part/package.tgz" -C "$tools" --no-same-owner package/bin/esbuild
-[ -f "$tools/package/bin/esbuild" ] && [ ! -L "$tools/package/bin/esbuild" ] || fail "the package holds no esbuild program"
-rm -- "$part/package.tgz"
+trap 'rm -rf -- "$part" "$part.archive"' EXIT
+find -H "$toolchains" -mindepth 1 -maxdepth 1 ! -name jui-tools -exec cp -R -P --reflink=auto -t "$part" -- {} +
+if [ -n "$suites" ]; then
+  mkdir -p "$part/jui-tools/a2ui-$suites"
+  git -C "$a2ui" archive "$suites" conformance catalogs | tar -x -C "$part/jui-tools/a2ui-$suites" || fail "$a2ui has no suites and catalogs at $suites"
+fi
+whole="$(realpath -e -- "$part")"
+while IFS= read -r -d '' link; do
+  [[ "$(readlink -- "$link")" != /* ]] && [[ "$(realpath -e -- "$link" 2> /dev/null)" == "$whole"/* ]] \
+    || fail "${link#"$part"/} is a link that leads out of the folder or nowhere"
+done < <(find "$part" -type l -print0)
+for line in "${rows[@]}"; do
+  IFS="$tab" read -r place sum address packed member <<< "$line"
+  program="$part/jui-tools/$place" archive="$part.archive"
+  cp -- "$archives/${address##*/}" "$archive"
+  holds "$archive" "$packed" || fail "$archives/${address##*/} is not the archive that $list pins"
+  mkdir -p "${program%/*}"
+  tar -xOf "$archive" -- "$member" | head -c "$((most + 1))" > "$program" || fail "$archives/${address##*/} holds no $member of at most 256 MiB"
+  rm -- "$archive"
+  [ "$(sha256sum < "$program" | cut -d ' ' -f 1)" = "$sum" ] || fail "$member of $archives/${address##*/} is not the program that $list pins"
+done
 chmod -R a+rX "$part"
-chmod 755 "$tools/package/bin/esbuild"
+for line in "${rows[@]}"; do chmod 755 "$part/jui-tools/${line%%"$tab"*}"; done
 mv -T -- "$part" "$out"
 trap - EXIT
-echo "tools-folder: $out holds the toolchains and esbuild $version"
+echo "tools-folder: $out holds the toolchains and ${#rows[@]} programs of $list${suites:+, and the suites of a2ui $suites}"

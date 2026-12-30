@@ -2,6 +2,8 @@
 
 #include "systems/desk/guest/screen/src/screen_glue.h"
 
+enum { MISMATCH_WIDTH = 1u << 0, MISMATCH_HEIGHT = 1u << 1, MISMATCH_LIMITS = 1u << 2 };
+
 static screen_problem screen_make_problem(uint16_t reason, uint16_t detail) {
     screen_problem problem = {reason, detail};
     return problem;
@@ -35,8 +37,8 @@ static uint64_t screen_effective_next_seq(const screen_state *state) {
 
 static uint16_t screen_mismatch_detail(const screen_state *state, const guest_screen_captured *event) {
     uint16_t detail = 0;
-    if (event->width != state->display_width) detail |= 1u;
-    if (event->height != state->display_height) detail |= 2u;
+    if (event->width != state->display_width) detail |= MISMATCH_WIDTH;
+    if (event->height != state->display_height) detail |= MISMATCH_HEIGHT;
     return detail;
 }
 
@@ -70,7 +72,7 @@ static screen_problem screen_captured_problem(const screen_state *state, const g
         return screen_make_problem(GUEST_SCREEN_REFUSE_SIZE_MISMATCH, screen_mismatch_detail(state, event));
     }
     if (!screen_size_valid(event->width, event->height)) {
-        return screen_make_problem(GUEST_SCREEN_REFUSE_SIZE_MISMATCH, 4u);
+        return screen_make_problem(GUEST_SCREEN_REFUSE_SIZE_MISMATCH, MISMATCH_LIMITS);
     }
     if (event->byte_len == 0u) return screen_make_problem(GUEST_SCREEN_REFUSE_EMPTY, 0);
     if (event->byte_len > GUEST_SCREEN_MAX_BYTES) return screen_make_problem(GUEST_SCREEN_REFUSE_TOO_LARGE, 0);
@@ -91,7 +93,7 @@ void screen_on_wanted(const ev_view *view, const ev_head *head, const guest_scre
         (void)screen_emit_refused(out, problem.reason, problem.detail);
         return;
     }
-    (void)screen_emit_driver_wanted(out, &accepted);
+    screen_emit_driver_wanted(out, &accepted);
 }
 
 void screen_on_captured(const ev_view *view, const ev_head *head, const guest_screen_captured *event, ev_out *out) {
@@ -112,7 +114,7 @@ void screen_on_captured(const ev_view *view, const ev_head *head, const guest_sc
     frame.height = event->height;
     memcpy(frame.hash, event->hash, sizeof frame.hash);
     frame.short_lived = state->pending_short_lived;
-    (void)screen_emit_frame(out, &frame);
+    screen_emit_frame(out, &frame);
 }
 
 void screen_on_failed(const ev_view *view, const ev_head *head, const guest_screen_failed *event, ev_out *out) {

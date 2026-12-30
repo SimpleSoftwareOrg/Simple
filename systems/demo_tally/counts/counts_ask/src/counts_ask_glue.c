@@ -30,20 +30,18 @@ const ev_module counts_ask_module = {
     .scratch_bytes = sizeof(counts_ask_scratch),
 };
 
-bool counts_ask_emit_counts_ask_add(ev_out *out, const counts_ask_add *event) {
+void counts_ask_emit_counts_ask_add(ev_out *out, const counts_ask_add *event) {
     unsigned char *payload = ev_reserve(out, COUNTS_ASK_ADD, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool counts_ask_emit_counts_ask_show(ev_out *out, const counts_ask_show *event) {
+void counts_ask_emit_counts_ask_show(ev_out *out, const counts_ask_show *event) {
     unsigned char *payload = ev_reserve(out, COUNTS_ASK_SHOW, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *counts_ask_emit_counts_answered(ev_out *out, const counts_answered *event, uint32_t tail_bytes) {

@@ -52,7 +52,8 @@ typedef enum {
     SIMPROC_CALL_WAIT4,
     SIMPROC_CALL_WAITID,
     SIMPROC_CALL_PIDFD_OPEN,
-    SIMPROC_CALL_SCAN
+    SIMPROC_CALL_SCAN,
+    SIMPROC_CALL_WRITE
 } simproc_call;
 
 typedef enum { SIMPROC_FD_FREE = 0, SIMPROC_FD_READ, SIMPROC_FD_WRITE, SIMPROC_FD_PIDFD } simproc_fd_kind;
@@ -80,6 +81,7 @@ typedef struct simproc_program {
     bool ignores_term;
     bool leaves_orphan;
     bool orphan_stuck;
+    bool reads_input;
 } simproc_program;
 
 typedef struct simproc_fault {
@@ -109,6 +111,11 @@ typedef struct simproc_child {
     bool deathsig;
     char args[SIMPROC_TEXT_BYTES];
     char env[SIMPROC_TEXT_BYTES];
+    uint64_t input_len;
+    uint64_t input_waiting;
+    bool input;
+    bool input_ended;
+    char input_text[SIMPROC_TEXT_BYTES];
 } simproc_child;
 
 typedef struct simproc_pipe {
@@ -119,6 +126,7 @@ typedef struct simproc_pipe {
     bool used;
     bool read_open;
     bool write_open;
+    bool input;
 } simproc_pipe;
 
 typedef struct simproc_fd {
@@ -157,18 +165,18 @@ typedef struct simproc {
     simproc_entry log[SIMPROC_LOG];
 } simproc;
 
-bool simproc_init(simproc *world, ports_clock_t clock, uint64_t seed);
-bool simproc_program_add(simproc *world, const simproc_program *program);
+__attribute__((warn_unused_result)) bool simproc_init(simproc *world, ports_clock_t clock, uint64_t seed);
+__attribute__((warn_unused_result)) bool simproc_program_add(simproc *world, const simproc_program *program);
 void simproc_fault_arm(simproc *world, const simproc_fault *fault);
-const pproc_sys_t *simproc_table(void);
-int64_t simproc_sys_execve(void *ctx, const char *path, char *const argv[], char *const envp[]);
+__attribute__((warn_unused_result)) const pproc_sys_t *simproc_table(void);
+__attribute__((warn_unused_result)) int64_t simproc_sys_execve(void *ctx, const char *path, char *const argv[], char *const envp[]);
 void simproc_settle(simproc *world);
-uint32_t simproc_starts(const simproc *world, const char *path);
-uint32_t simproc_starts_with(const simproc *world, const char *path, const char *word);
-const simproc_child *simproc_child_of(const simproc *world, int64_t pid);
-uint32_t simproc_open_fds(const simproc *world);
+__attribute__((warn_unused_result)) uint32_t simproc_starts(const simproc *world, const char *path);
+__attribute__((warn_unused_result)) uint32_t simproc_starts_with(const simproc *world, const char *path, const char *word);
+__attribute__((warn_unused_result)) const simproc_child *simproc_child_of(const simproc *world, int64_t pid);
+__attribute__((warn_unused_result)) uint32_t simproc_open_fds(const simproc *world);
 void simproc_parent_died(simproc *world);
-int64_t simproc_scan(void *ctx, const char *tag, pproc_found_t *found, uint32_t capacity);
-uint32_t simproc_orphans_alive(const simproc *world);
+__attribute__((warn_unused_result)) int64_t simproc_scan(void *ctx, const char *tag, pproc_found_t *found, uint32_t capacity);
+__attribute__((warn_unused_result)) uint32_t simproc_orphans_alive(const simproc *world);
 
 #endif

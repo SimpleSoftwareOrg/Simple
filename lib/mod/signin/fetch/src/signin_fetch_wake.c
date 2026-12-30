@@ -61,7 +61,7 @@ static void post_step(const ev_view *view, ev_out *out) {
     if (before == NULL || after == NULL) return;
     need = fetch_need_at(&after->pace, after->head.time_us);
     if (after->gave_keys != 0u) need = clockwake_least(need, keys);
-    (void)clockwake_after_step(out, FETCH_SLOT_WAKE, need, before->wake_s);
+    clockwake_after_step(out, FETCH_SLOT_WAKE, need, before->wake_s);
 }
 
 void fetch_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
@@ -69,7 +69,7 @@ void fetch_on_tick(const ev_view *view, const ev_head *head, const clock_tick *e
     if (after != NULL) fetch_pace_on_tick(&after->pace, head, event);
     fetch_tick_decide(view, head, event, out);
     after = fetch_after_of(out);
-    if (after != NULL) (void)clockwake_after_tick(out, FETCH_SLOT_WAKE, fetch_need(&after->pace), event);
+    if (after != NULL) clockwake_after_tick(out, FETCH_SLOT_WAKE, fetch_need(&after->pace), event);
 }
 
 void fetch_on_issuer(const ev_view *view, const ev_head *head, const signin_issuer *event, ev_out *out) {
@@ -118,5 +118,5 @@ void fetch_on_started(const ev_view *view, const ev_head *head, const ev_started
     signin_fetch_after *after = begin(view, head, out);
     if (after == NULL) return;
     fetch_pace_on_started(&after->pace, head, event);
-    (void)clockwake_after_start(out, FETCH_SLOT_WAKE, fetch_need_at(&after->pace, head->time_us));
+    clockwake_after_start(out, FETCH_SLOT_WAKE, fetch_need_at(&after->pace, head->time_us));
 }

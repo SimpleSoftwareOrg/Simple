@@ -5,12 +5,10 @@ c_library(
     srcs = [
         "factory_agent.c",
         "factory_dirs.c",
-        "factory_leaks.c",
-        "factory_login.c",
-        "factory_model.c",
-        "factory_model_libc.c",
+        "factory_others.c",
         "factory_procs.c",
         "factory_program_libc.c",
+        "factory_projects.c",
         "factory_root.c",
         "factory_screens.c",
         "factory_settings.c",
@@ -19,23 +17,22 @@ c_library(
     headers = [
         "factory_agent.h",
         "factory_dirs.h",
-        "factory_leaks.h",
-        "factory_login.h",
-        "factory_model.h",
+        "factory_others.h",
         "factory_procs.h",
         "factory_program.h",
+        "factory_projects.h",
         "factory_root.h",
         "factory_settings.h",
         "factory_stream.h",
     ],
     deps = [
         "//apps/factory/app:app",
-        "//apps/factory/app:programs",
-        "//apps/factory/leaks:leaks_rules",
-        "//apps/factory/leaks:leaks_said",
-        "//apps/factory/leaks:leaks_scan",
+        "//apps/factory/first:first",
+        "//apps/factory/list_rows:list_rows",
+        "//apps/factory/projects:setting",
         "//lib/drv/secrets:secrets",
-        "//lib/fmt/cred:cred",
+        "//lib/mod/project/catalog:book",
+        "//systems/factory_work/projects/catalog:catalog",
         "//systems/factory_work/run/catalog:catalog",
         "//systems/factory_work/run/run_disk:run_disk",
         "//systems/factory_work/run/run_ledger:run_ledger",
@@ -48,9 +45,12 @@ c_library(
         "//systems/factory_work/screen/screen_press:screen_press",
     ],
     exported_deps = [
+        "//apps/factory/app:programs",
         "//apps/factory/clone_rows:clone_rows",
         "//apps/factory/container:container",
         "//apps/factory/disk_rows:disk_rows",
+        "//apps/factory/keyfiles:keyfiles",
+        "//apps/factory/projects:projects",
         "//apps/factory/said_rows:said_rows",
         "//apps/factory/scan_rows:scan_rows",
         "//lib/drv/proc:proc",
@@ -104,35 +104,6 @@ c_test(
 )
 
 c_test(
-    name = "factory_leaks_test",
-    srcs = ["tests/factory_leaks_test.c"],
-    deps = [
-        ":root",
-        "//apps/factory/leaks:leaks_rules",
-        "//apps/factory/leaks:leaks_said",
-        "//apps/factory/leaks:leaks_scan",
-    ],
-)
-
-c_test(
-    name = "factory_login_test",
-    srcs = ["tests/factory_login_test.c"],
-    deps = [
-        ":root",
-        "//lib/base/core:core",
-    ],
-)
-
-c_test(
-    name = "factory_model_test",
-    srcs = ["tests/factory_model_test.c"],
-    deps = [
-        ":root",
-        "//lib/base/core:core",
-    ],
-)
-
-c_test(
     name = "factory_screen_test",
     srcs = ["tests/factory_screen_test.c"],
     deps = [
@@ -140,6 +111,7 @@ c_test(
         ":root",
         ":ui_tap",
         "//apps/factory/app:app",
+        "//apps/factory/first:golden",
         "//lib/base/core:core",
         "//lib/sim/hostsim:hostsim",
         "//lib/sim/hostsim:hostsim_unix",
@@ -200,6 +172,7 @@ c_library(
         "//lib/sim/hostsim:hostsim",
         "//lib/sim/hostsim:hostsim_unix",
     ],
+    visibility = ["//apps/factory/two_projects/..."],
 )
 
 c_test(
@@ -240,6 +213,7 @@ c_test(
         "//lib/sim/hostsim:hostsim",
         "//lib/sim/hostsim:hostsim_unix",
         "//systems/factory_work/run/run_keep:run_keep",
+        "//systems/factory_work/run/run_ledger:run_ledger",
     ],
 )
 
@@ -436,7 +410,9 @@ c_test(
         "//apps/factory/app:app",
         "//lib/base/core:core",
         "//lib/drv/secrets:secrets",
+        "//lib/mod/project/catalog:book",
         "//lib/sim/simfs:simfs",
+        "//systems/factory_work/projects/catalog:catalog",
         "//systems/factory_work/run/catalog:catalog",
         "//systems/factory_work/run/run_disk:run_disk",
         "//systems/factory_work/run/run_ledger:run_ledger",
@@ -456,5 +432,59 @@ c_test(
         "//systems/factory_work/run/run_disk:run_disk",
         "//systems/factory_work/run/run_keep:run_keep",
         "//systems/factory_work/run/run_ledger:run_ledger",
+    ],
+)
+
+c_test(
+    name = "factory_projects_test",
+    srcs = ["tests/factory_projects_test.c"],
+    deps = [
+        ":procs_twin",
+        ":root",
+        "//apps/factory/projects:projects",
+        "//lib/base/core:core",
+        "//lib/sim/hostsim:hostsim",
+        "//lib/sim/hostsim:hostsim_unix",
+    ],
+)
+
+c_test(
+    name = "factory_book_test",
+    srcs = ["tests/factory_book_test.c"],
+    deps = [
+        ":procs_twin",
+        ":root",
+        "//apps/factory/app:app",
+        "//apps/factory/projects:projects",
+        "//lib/base/core:core",
+        "//lib/mod/project/catalog:book",
+        "//lib/sim/hostsim:hostsim",
+        "//lib/sim/hostsim:hostsim_unix",
+        "//systems/factory_work/projects/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "factory_wired_test",
+    srcs = ["tests/factory_wired_test.c"],
+    deps = [
+        ":again_bench",
+        ":procs_twin",
+        ":root",
+        "//apps/factory/projects:projects",
+        "//lib/base/core:core",
+        "//lib/sim/hostsim:hostsim",
+        "//lib/sim/hostsim:hostsim_unix",
+    ],
+)
+
+c_test(
+    name = "factory_others_test",
+    srcs = ["tests/factory_others_test.c"],
+    deps = [
+        ":root",
+        "//apps/factory/app:programs",
+        "//apps/factory/projects:projects",
+        "//lib/base/core:core",
     ],
 )

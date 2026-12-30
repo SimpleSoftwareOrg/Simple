@@ -1,0 +1,47 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "notice_kinds",
+    srcs = [
+        "src/notice_kinds.c",
+        "src/notice_kinds_table.c",
+    ],
+    headers = [
+        "notice_kinds.h",
+        "src/notice_kinds_internal.h",
+    ],
+    exported_deps = [
+        "//lib/ds/noticeladder:noticeladder",
+        "//lib/ds/noticerule:noticerule",
+        "//lib/mod/notice/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "notice_kinds_readme", src = "README.md", symbol = "notice_kinds_readme", max_bytes = 65536)
+
+c_test(
+    name = "notice_kinds_test",
+    srcs = ["tests/notice_kinds_test.c"],
+    deps = [
+        ":notice_kinds",
+        "//lib/base/core:core",
+        "//lib/ds/askbook:askbook",
+    ],
+)
+
+c_test(
+    name = "notice_kinds_readme_test",
+    srcs = ["tests/notice_kinds_readme_test.c"],
+    deps = [
+        ":notice_kinds",
+        ":notice_kinds_readme",
+        "//lib/base/core:core",
+    ],
+)
+
+c_fuzz(
+    name = "notice_kinds_fuzz",
+    srcs = ["tests/notice_kinds_fuzz.c"],
+    deps = [":notice_kinds"],
+)

@@ -1,0 +1,684 @@
+# One book, told in stories. Fields that are 0 are left out. The project is `shop`.
+# d:x is a digest, g:x an id of git with 20 bytes, n:x the number of a name; the number of a check is that of project:name.
+# Behind | stands the text or the rows, ", " between two. `repeat N S` writes its line N times, the number S higher each time, and a+b goes up by b.
+# A line with > is a record of another catalog, shortened; each one begins a step, and so does `handed`. In a red, check/status.
+# A line with = says how things stand then: the state of a check, /corner, and so on. No test reads the lines with > and =.
+
+## The first day
+> 100 started
+> 110 tick day=20811
+# the stage comes as a list of its own
+111 handed list=d:G1 commit=g:M1 bytes=60 made_us=90000 lines=1 project=1 what=5 commit_form=1
+112 part_taken list=d:G1 handed=111 first=1 lines=1 part=1 parts=1 what=5
+113 stage_set yes=n:c1 project=1 day=20811 stage=1 yes_form=1
+> 114 tick day=20811
+115 list_answered list=d:G1 handed=111 lines=1 taken=1 what=5 result=1
+120 handed list=d:K1 commit=g:M1 bytes=610 made_us=100000 lines=6 project=1 what=1 commit_form=1
+130 part_taken list=d:K1 handed=120 first=1 lines=6 part=1 parts=1 what=1
+140 corner project=1 corner=1 path_bytes=1 | .
+150 corner project=1 corner=2 path_bytes=6 | lib/ds
+160 corner project=1 corner=3 path_bytes=7 | lib/fmt
+170 known check=n:shop:lib/fmt/line:line_fuzz version=n:fuzz1 yes=n:c1 project=1 name_bytes=22 group=3 kind=2 state=2 yes_form=1 | lib/fmt/line:line_fuzz
+180 known check=n:shop:lib/ds/box:box_test version=n:box1 yes=n:c1 project=1 name_bytes=19 group=1 kind=1 state=2 yes_form=1 | lib/ds/box:box_test
+190 known check=n:shop:check:structure version=n:s1 yes=n:c1 project=1 name_bytes=15 group=1 kind=8 state=1 yes_form=1 | check:structure
+> 200 tick day=20811
+210 list_answered list=d:K1 handed=120 lines=6 taken=6 what=1 result=1
+= state n:shop:lib/ds/box:box_test always
+= state n:shop:check:structure trial
+# in the night the figures. structure ran 40 times on edits in lib/ds, and only 10 of them have a processor time; 8 times it
+# looked at the whole tree. box is a test: who started it knows the waiting time, nobody the processor time
+220 handed list=d:F1 bytes=300 made_us=200000 lines=3 project=1 series=1 first_day=20811 last_day=20811 what=2
+230 part_taken list=d:F1 handed=220 first=1 lines=3 part=1 parts=1 what=2
+240 counted handed=220 project=1 series=1 first_day=20811 last_day=20811 rows=3 part=1 parts=1 | check=n:shop:lib/ds/box:box_test version=n:box1 wait_ms=8000 runs=40 reds=2 catches=1 wait_timed=40 began=20811 last=20811 corner=2, check=n:shop:check:structure version=n:s1 cpu_ms=7000 wait_ms=8000 runs=8 wait_timed=8 cpu_timed=8 began=20811 last=20811 corner=1, check=n:shop:check:structure version=n:s1 cpu_ms=3900 wait_ms=16480 runs=40 wait_timed=40 cpu_timed=10 began=20811 last=20811 corner=2
+> 250 tick day=20811
+260 list_answered list=d:F1 handed=220 lines=3 taken=3 what=2 result=1
+> 270 tick day=20811
+280 looked list=220 day=20811 looked=3 rule=1
+= runs n:shop:check:structure/1 8
+# the next day the list is the same: one record in, one out
+> 290 tick day=20812
+300 handed list=d:K1 commit=g:M1 bytes=610 made_us=300000 lines=6 project=1 what=1 commit_form=1
+310 list_answered list=d:K1 handed=300 lines=6 what=1 result=2
+
+## A dear and quiet check becomes rare, and one slip brings it back
+> 1000 tick day=20900
+1001 handed list=d:G2 commit=g:M2 bytes=60 made_us=900000 lines=1 project=1 what=5 commit_form=1
+1002 part_taken list=d:G2 handed=1001 first=1 lines=1 part=1 parts=1 what=5
+1003 stage_set yes=n:c2 project=1 day=20900 stage=4 yes_form=1
+> 1004 tick day=20900
+1005 list_answered list=d:G2 handed=1001 lines=1 taken=1 what=5 result=1
+1010 handed list=d:K2 commit=g:M2 bytes=400 made_us=1000000 lines=2 project=1 what=1 commit_form=1
+1020 part_taken list=d:K2 handed=1010 first=1 lines=2 part=1 parts=1 what=1
+1040 known check=n:shop:lib/ds/slow:slow_test version=n:slow1 yes=n:c1 project=1 name_bytes=21 group=1 kind=1 state=2 yes_form=1 | lib/ds/slow:slow_test
+1050 known check=n:shop:lib/fmt/line:line_fuzz version=n:fuzz1 yes=n:c1 project=1 name_bytes=22 group=3 kind=2 state=2 yes_form=1 | lib/fmt/line:line_fuzz
+> 1060 tick day=20900
+1070 list_answered list=d:K2 handed=1010 lines=2 taken=2 what=1 result=1
+1080 handed list=d:F2 bytes=200 made_us=1100000 lines=2 project=1 series=1 first_day=20860 last_day=20900 what=2
+1090 part_taken list=d:F2 handed=1080 first=1 lines=2 part=1 parts=1 what=2
+1100 counted handed=1080 project=1 series=1 first_day=20860 last_day=20900 rows=2 part=1 parts=1 | check=n:shop:lib/ds/slow:slow_test version=n:slow1 wait_ms=1280000 runs=640 wait_timed=640 began=20860 last=20900 corner=2, check=n:shop:lib/fmt/line:line_fuzz version=n:fuzz1 cpu_ms=4000000 wait_ms=2560000 runs=640 wait_timed=640 cpu_timed=640 began=20860 last=20900 corner=3
+> 1110 tick day=20900
+1120 list_answered list=d:F2 handed=1080 lines=2 taken=2 what=2 result=1
+# slow is a test and has no processor time; the rule looks at the waiting time. fuzz is as dear and as quiet, but protected
+> 1130 tick day=20900
+1140 moved check=n:shop:lib/ds/slow:slow_test version=n:slow1 wait_ms=1280000 wait_timed=640 runs=640 began=20860 most=4688 project=1 corner=2 share=100 rule=1 from=2 to_state=4 why=1 by_whom=1
+1150 looked list=1080 day=20900 looked=2 moved=1 rule=1
+= state n:shop:lib/ds/slow:slow_test/2 drawn
+= state n:shop:lib/fmt/line:line_fuzz always
+# an edit is red with it: nothing. Then the whole run before good names it: back in the same step
+> 1160 answered engine_class=1 made=1 | n:box/1
+> 1170 answered engine_class=2 made=1 | n:shop:lib/ds/slow:slow_test/1, n:shop:lib/fmt/line:line_fuzz/1
+1180 moved check=n:shop:lib/ds/slow:slow_test version=n:slow1 wait_ms=1280000 wait_timed=640 runs=640 began=20860 most=4688 project=1 share=1000 rule=1 from=4 to_state=2 why=3 by_whom=1
+= state n:shop:lib/ds/slow:slow_test always
+= misses n:shop:lib/ds/slow:slow_test 0
+# the slip itself comes from the lines, a minute later: counted, and nothing is left to move
+1190 handed list=d:S1 bytes=120 made_us=1200000 lines=1 project=1 what=3
+1200 part_taken list=d:S1 handed=1190 first=1 lines=1 part=1 parts=1 what=3
+1210 missed check=n:shop:lib/ds/slow:slow_test version=n:slow1 tree=d:T9 project=1 day=20900 corner=2 how=1 tree_form=3
+> 1220 tick day=20900
+1230 list_answered list=d:S1 handed=1190 lines=1 taken=1 what=3 result=1
+# and once more in the night, from the other program, with the same tree
+1240 handed list=d:S2 bytes=130 made_us=1300000 lines=1 project=1 what=3
+1250 part_taken list=d:S2 handed=1240 first=1 lines=1 part=1 parts=1 what=3
+> 1260 tick day=20900
+1270 list_answered list=d:S2 handed=1240 lines=1 left_out=1 what=3 result=1
+= misses n:shop:lib/ds/slow:slow_test 1
+# 60 runs later it is quiet and dear again, but it needs 300 new ones
+1280 handed list=d:F3 bytes=100 made_us=1400000 lines=1 project=1 series=1 first_day=20901 last_day=20903 what=2
+1290 part_taken list=d:F3 handed=1280 first=1 lines=1 part=1 parts=1 what=2
+1300 counted handed=1280 project=1 series=1 first_day=20901 last_day=20903 rows=1 part=1 parts=1 | check=n:shop:lib/ds/slow:slow_test version=n:slow1 wait_ms=1400000 runs=700 reds=1 catches=1 wait_timed=700 began=20860 last=20903 corner=2
+> 1310 tick day=20904
+1320 list_answered list=d:F3 handed=1280 lines=1 taken=1 what=2 result=1
+> 1330 tick day=20904
+1340 looked list=1280 day=20904 looked=2 rule=1
+= state n:shop:lib/ds/slow:slow_test always
+
+## A good trial, and a check that cries wolf
+> 2000 tick day=20850
+2001 handed list=d:G3 commit=g:M3 bytes=60 made_us=1900000 lines=1 project=1 what=5 commit_form=1
+2002 part_taken list=d:G3 handed=2001 first=1 lines=1 part=1 parts=1 what=5
+2003 stage_set yes=n:c3 project=1 day=20845 stage=2 yes_form=1
+> 2004 tick day=20850
+2005 list_answered list=d:G3 handed=2001 lines=1 taken=1 what=5 result=1
+2010 handed list=d:K3 commit=g:M3 bytes=300 made_us=2000000 lines=2 project=1 what=1 commit_form=1
+2020 part_taken list=d:K3 handed=2010 first=1 lines=2 part=1 parts=1 what=1
+2040 known check=n:shop:lib/ds/wait:clock_test version=n:clock1 yes=n:c1 project=1 name_bytes=22 group=1 kind=1 state=2 yes_form=1 | lib/ds/wait:clock_test
+2050 known check=n:shop:check:names version=n:names1 yes=n:c1 project=1 name_bytes=11 group=1 kind=7 state=1 yes_form=1 | check:names
+> 2060 tick day=20850
+2070 list_answered list=d:K3 handed=2010 lines=2 taken=2 what=1 result=1
+2080 handed list=d:F4 bytes=200 made_us=2100000 lines=2 project=1 series=1 first_day=20811 last_day=20850 what=2
+2090 part_taken list=d:F4 handed=2080 first=1 lines=2 part=1 parts=1 what=2
+2100 counted handed=2080 project=1 series=1 first_day=20811 last_day=20850 rows=2 part=1 parts=1 | check=n:shop:lib/ds/wait:clock_test version=n:clock1 cpu_ms=9000 wait_ms=90000 runs=400 reds=50 catches=30 false_alarms=4 unsteady=12 given_up=4 not_run=3 wait_timed=400 cpu_timed=400 began=20811 last=20850 corner=2, check=n:shop:check:names version=n:names1 cpu_ms=5000 wait_ms=5000 runs=500 reds=40 catches=36 false_alarms=2 unsteady=1 given_up=1 wait_timed=500 cpu_timed=500 began=20811 last=20850 corner=1
+> 2110 tick day=20850
+2120 list_answered list=d:F4 handed=2080 lines=2 taken=2 what=2 result=1
+> 2130 tick day=20850
+2140 moved check=n:shop:check:names version=n:names1 cpu_ms=5000 wait_ms=5000 wait_timed=500 cpu_timed=500 runs=500 reds=40 catches=36 false_alarms=2 unsteady=1 began=20811 most=102000 project=1 share=1000 rule=1 from=1 to_state=2 why=5 by_whom=1
+2150 noisy check=n:shop:lib/ds/wait:clock_test version=n:clock1 project=1 runs=400 reds=50 ended=46 false_alarms=4 unsteady=12 corner=2 why=2
+2160 looked list=2080 day=20850 looked=2 moved=1 noisy=1 rule=1
+= state n:shop:check:names always
+# the test is repaired: another version. The list still says "trial" for names, and that changes nothing
+2170 handed list=d:K4 commit=g:M4 bytes=300 made_us=2200000 lines=2 project=1 what=1 commit_form=1
+2180 part_taken list=d:K4 handed=2170 first=1 lines=2 part=1 parts=1 what=1
+2190 known check=n:shop:lib/ds/wait:clock_test version=n:clock2 yes=n:c1 project=1 name_bytes=22 group=1 kind=1 state=2 yes_form=1 | lib/ds/wait:clock_test
+> 2200 tick day=20851
+2210 list_answered list=d:K4 handed=2170 lines=2 taken=1 what=1 result=1
+= state n:shop:check:names always
+= runs n:shop:lib/ds/wait:clock_test/2 none
+
+## Lists that are refused, and a count that begins again
+> 2900 tick day=20860
+2910 handed list=d:K5 commit=g:M5 bytes=9800 made_us=3000000 lines=70 project=1 what=1 commit_form=1
+2920 part_taken list=d:K5 handed=2910 first=1 lines=64 part=1 parts=2 what=1
+2921 part_taken list=d:K5 handed=2910 first=65 lines=6 part=2 parts=2 what=1
+2930 known check=n:shop:lib/ds/box:box_test version=n:box1 yes=n:c1 project=1 name_bytes=19 group=1 kind=1 state=2 yes_form=1 | lib/ds/box:box_test
+2931 known check=n:shop:lib/ds/pair:pair_test version=n:pair1 yes=n:c1 project=1 name_bytes=21 group=1 kind=1 state=2 yes_form=1 | lib/ds/pair:pair_test
+repeat 68 1 2932 known check=n:shop:check:h100+1 version=n:v1 yes=n:c1 project=1 name_bytes=10 group=1 kind=7 state=2 yes_form=1 | check:h100+1
+> 3050 tick day=20860
+3060 list_answered list=d:K5 handed=2910 lines=70 taken=70 what=1 result=1
+3070 handed list=d:F5 bytes=90 made_us=3100000 lines=1 project=1 series=1 first_day=20860 last_day=20860 what=2
+3080 part_taken list=d:F5 handed=3070 first=1 lines=1 part=1 parts=1 what=2
+3090 counted handed=3070 project=1 series=1 first_day=20860 last_day=20860 rows=1 part=1 parts=1 | check=n:shop:lib/ds/box:box_test version=n:box1 cpu_ms=9000 wait_ms=8000 runs=400 reds=9 catches=8 false_alarms=1 wait_timed=400 cpu_timed=400 began=20811 last=20860 corner=2
+> 3100 tick day=20860
+3110 list_answered list=d:F5 handed=3070 lines=1 taken=1 what=2 result=1
+> 3120 tick day=20860
+3130 looked list=3070 day=20860 looked=1 rule=1
+# line 2 of the list has a state nobody knows: nothing is taken, not even line 1
+3140 handed list=d:K6 commit=g:M6 bytes=9800 made_us=3200000 lines=70 project=1 what=1 commit_form=1
+3150 list_answered list=d:K6 handed=3140 lines=70 bad_line=2 what=1 result=3 reason=1
+# somebody writes "removed" without the proof
+3160 handed list=d:K7 commit=g:M7 bytes=9800 made_us=3300000 lines=70 project=1 what=1 commit_form=1
+3170 list_answered list=d:K7 handed=3160 lines=70 bad_line=1 what=1 result=3 reason=2
+# known.py prints nothing at all: too many would be gone
+3180 handed list=d:K8 commit=g:M8 made_us=3400000 project=1 what=1 commit_form=1
+3190 list_answered list=d:K8 handed=3180 what=1 result=3 reason=5
+# a program that began to read before 2910 comes in late
+3200 handed list=d:K9 commit=g:M4 bytes=9800 made_us=2900000 lines=70 project=1 what=1 commit_form=1
+3210 list_answered list=d:K9 handed=3200 lines=70 what=1 result=3 reason=6
+# the file of a day comes late: that red was green after a change of the product. The end moves, and that is no fault
+3212 handed list=d:F7 bytes=90 made_us=3450000 lines=1 project=1 series=1 first_day=20859 last_day=20860 what=2
+3213 part_taken list=d:F7 handed=3212 first=1 lines=1 part=1 parts=1 what=2
+3214 counted handed=3212 project=1 series=1 first_day=20859 last_day=20860 rows=1 part=1 parts=1 | check=n:shop:lib/ds/box:box_test version=n:box1 cpu_ms=9080 wait_ms=8080 runs=404 reds=9 catches=9 wait_timed=404 cpu_timed=404 began=20811 last=20860 corner=2
+> 3215 tick day=20860
+3216 list_answered list=d:F7 handed=3212 lines=1 taken=1 what=2 result=1
+> 3217 tick day=20860
+3218 looked list=3212 day=20860 looked=1 rule=1
+# runs that never started were counted as runs; the repaired program finds fewer. First refused, then with a new series
+3220 handed list=d:F6 bytes=90 made_us=3500000 lines=1 project=1 series=1 first_day=20811 last_day=20861 what=2
+3230 list_answered list=d:F6 handed=3220 lines=1 bad_line=1 what=2 result=3 reason=3
+3240 handed list=d:F6 bytes=90 made_us=3600000 lines=1 project=1 series=2 first_day=20811 last_day=20861 what=2
+3250 part_taken list=d:F6 handed=3240 first=1 lines=1 part=1 parts=1 what=2
+3260 counted handed=3240 project=1 series=2 first_day=20811 last_day=20861 rows=1 part=1 parts=1 | check=n:shop:lib/ds/box:box_test version=n:box1 cpu_ms=8600 wait_ms=7600 runs=380 reds=9 catches=9 wait_timed=380 cpu_timed=380 began=20811 last=20861 corner=2
+> 3270 tick day=20861
+3280 list_answered list=d:F6 handed=3240 lines=1 taken=1 what=2 result=1
+> 3290 tick day=20861
+3300 looked list=3240 day=20861 looked=1 rule=1
+= runs n:shop:lib/ds/box:box_test/2 380
+# the test pair_test changes, and the text of the list is cleaned away between its two parts: half of it is in the book. Main goes
+# back, so K5 comes once more. It is not "the same as the last one": it is read again and repairs the half
+3310 handed list=d:K12 commit=g:M12 bytes=9800 made_us=3700000 lines=70 project=1 what=1 commit_form=1
+3320 part_taken list=d:K12 handed=3310 first=1 lines=64 part=1 parts=2 what=1
+3330 part_taken list=d:K12 handed=3310 first=65 lines=6 part=2 parts=2 what=1
+3340 known check=n:shop:lib/ds/pair:pair_test version=n:pair2 yes=n:c1 project=1 name_bytes=21 group=1 kind=1 state=2 yes_form=1 | lib/ds/pair:pair_test
+3350 list_answered list=d:K12 handed=3310 lines=70 what=1 result=3 reason=8
+3360 handed list=d:K5 commit=g:M13 bytes=9800 made_us=3800000 lines=70 project=1 what=1 commit_form=1
+3370 part_taken list=d:K5 handed=3360 first=1 lines=64 part=1 parts=2 what=1
+3371 part_taken list=d:K5 handed=3360 first=65 lines=6 part=2 parts=2 what=1
+3380 known check=n:shop:lib/ds/pair:pair_test version=n:pair1 yes=n:c1 project=1 name_bytes=21 group=1 kind=1 state=2 yes_form=1 | lib/ds/pair:pair_test
+> 3390 tick day=20861
+3395 list_answered list=d:K5 handed=3360 lines=70 taken=1 what=1 result=1
+= state n:shop:check:h167 always
+
+## An agent edits a test, and the test of a rare check changes
+> 4000 tick day=20900
+4001 handed list=d:G10 commit=g:M10 bytes=60 made_us=3900000 lines=1 project=1 what=5 commit_form=1
+4002 part_taken list=d:G10 handed=4001 first=1 lines=1 part=1 parts=1 what=5
+4003 stage_set yes=n:c2 project=1 day=20890 stage=4 yes_form=1
+> 4004 tick day=20900
+4005 list_answered list=d:G10 handed=4001 lines=1 taken=1 what=5 result=1
+4010 handed list=d:K10 commit=g:M10 bytes=300 made_us=4000000 lines=2 project=1 what=1 commit_form=1
+4020 part_taken list=d:K10 handed=4010 first=1 lines=2 part=1 parts=1 what=1
+4040 known check=n:shop:lib/ds/slow:slow_test version=n:slow1 yes=n:c1 project=1 name_bytes=21 group=1 kind=1 state=2 yes_form=1 | lib/ds/slow:slow_test
+4050 known check=n:shop:lib/ds/box:box_test version=n:box1 yes=n:c1 project=1 name_bytes=19 group=1 kind=1 state=2 yes_form=1 | lib/ds/box:box_test
+> 4060 tick day=20900
+4070 list_answered list=d:K10 handed=4010 lines=2 taken=2 what=1 result=1
+# an agent rewrote box_test in its workspace and ran it 12 times. `counts` should not have printed that row; the book leaves it out
+# too, and the 400 runs stay
+4080 handed list=d:F10 bytes=300 made_us=4100000 lines=3 project=1 series=1 first_day=20860 last_day=20900 what=2
+4090 part_taken list=d:F10 handed=4080 first=1 lines=3 part=1 parts=1 what=2
+4100 counted handed=4080 project=1 series=1 first_day=20860 last_day=20900 rows=3 part=1 parts=1 | check=n:shop:lib/ds/slow:slow_test version=n:slow1 cpu_ms=2000000 wait_ms=700000 runs=350 wait_timed=350 cpu_timed=350 began=20860 last=20900 corner=2, check=n:shop:lib/ds/box:box_test version=n:box2 cpu_ms=300 wait_ms=200 runs=12 reds=3 wait_timed=12 cpu_timed=12 began=20900 last=20900 corner=2, check=n:shop:lib/ds/box:box_test version=n:box1 cpu_ms=9000 wait_ms=8000 runs=400 reds=9 catches=9 wait_timed=400 cpu_timed=400 began=20811 last=20900 corner=2
+> 4110 tick day=20900
+4120 list_answered list=d:F10 handed=4080 lines=3 taken=2 left_out=1 what=2 result=1
+> 4130 tick day=20900
+4140 moved check=n:shop:lib/ds/slow:slow_test version=n:slow1 cpu_ms=2000000 wait_ms=700000 wait_timed=350 cpu_timed=350 runs=350 began=20860 most=8572 project=1 corner=2 share=100 rule=1 from=2 to_state=4 why=1 by_whom=1
+4150 looked list=4080 day=20900 looked=2 moved=1 rule=1
+= runs n:shop:lib/ds/box:box_test/2 400
+= state n:shop:lib/ds/slow:slow_test/2 drawn
+# both changes land. slow has no figures under its new version, so it runs always again
+4160 handed list=d:K11 commit=g:M11 bytes=300 made_us=4200000 lines=2 project=1 what=1 commit_form=1
+4170 part_taken list=d:K11 handed=4160 first=1 lines=2 part=1 parts=1 what=1
+4180 known check=n:shop:lib/ds/slow:slow_test version=n:slow2 yes=n:c1 project=1 name_bytes=21 group=1 kind=1 state=2 yes_form=1 | lib/ds/slow:slow_test
+4190 known check=n:shop:lib/ds/box:box_test version=n:box2 yes=n:c1 project=1 name_bytes=19 group=1 kind=1 state=2 yes_form=1 | lib/ds/box:box_test
+4200 moved check=n:shop:lib/ds/slow:slow_test version=n:slow2 project=1 share=1000 rule=1 from=4 to_state=2 why=8 by_whom=1
+> 4210 tick day=20901
+4220 list_answered list=d:K11 handed=4160 lines=2 taken=2 what=1 result=1
+# the totals of box2 hold the 12 runs from before the landing
+4230 handed list=d:F11 bytes=100 made_us=4300000 lines=1 project=1 series=1 first_day=20901 last_day=20901 what=2
+4240 part_taken list=d:F11 handed=4230 first=1 lines=1 part=1 parts=1 what=2
+4250 counted handed=4230 project=1 series=1 first_day=20901 last_day=20901 rows=1 part=1 parts=1 | check=n:shop:lib/ds/box:box_test version=n:box2 cpu_ms=900 wait_ms=800 runs=52 reds=4 wait_timed=52 cpu_timed=52 began=20900 last=20901 corner=2
+> 4260 tick day=20901
+4270 list_answered list=d:F11 handed=4230 lines=1 taken=1 what=2 result=1
+> 4280 tick day=20901
+4290 looked list=4230 day=20901 looked=1 rule=1
+= state n:shop:lib/ds/slow:slow_test always
+= runs n:shop:lib/ds/box:box_test/2 52
+
+## Removed with a yes, renamed, and back again
+> 5000 tick day=20950
+5010 handed list=d:K20 commit=g:M20 bytes=300 made_us=5000000 lines=2 project=1 what=1 commit_form=1
+5020 part_taken list=d:K20 handed=5010 first=1 lines=2 part=1 parts=1 what=1
+5030 known check=n:shop:lib/ds/part:part_test version=n:part1 yes=n:c1 project=1 name_bytes=21 group=1 kind=1 state=2 yes_form=1 | lib/ds/part:part_test
+5040 known check=n:shop:check:old version=n:old1 yes=n:c1 project=1 name_bytes=9 group=1 kind=7 state=2 yes_form=1 | check:old
+> 5050 tick day=20950
+5060 list_answered list=d:K20 handed=5010 lines=2 taken=2 what=1 result=1
+# the owner agreed, the line lands with the proof
+5070 handed list=d:K21 commit=g:M21 bytes=360 made_us=5100000 lines=2 project=1 what=1 commit_form=1
+5080 part_taken list=d:K21 handed=5070 first=1 lines=2 part=1 parts=1 what=1
+5090 known check=n:shop:check:old version=n:old1 yes=n:c9 proof=d:P1 project=1 name_bytes=9 group=1 kind=7 state=3 yes_form=1 | check:old
+5100 moved check=n:shop:check:old version=n:old1 proof=d:P1 yes=n:c9 project=1 from=2 to_state=3 why=6 by_whom=2 yes_form=1
+> 5110 tick day=20950
+5120 list_answered list=d:K21 handed=5070 lines=2 taken=1 what=1 result=1
+# the stage is still "record": nothing is removed yet. From "repair" on the line holds
+= state n:shop:check:old always
+5121 handed list=d:G20 commit=g:M21 bytes=60 made_us=5110000 lines=1 project=1 what=5 commit_form=1
+5122 part_taken list=d:G20 handed=5121 first=1 lines=1 part=1 parts=1 what=5
+5123 stage_set yes=n:c3 project=1 day=20950 stage=2 yes_form=1
+> 5124 tick day=20950
+5125 list_answered list=d:G20 handed=5121 lines=1 taken=1 what=5 result=1
+= state n:shop:check:old removed
+# the table P1 turns out to be wrong; the owner agrees to P2. `known` says what holds today, the `moved` above what held then
+5126 handed list=d:K24 commit=g:M24 bytes=360 made_us=5150000 lines=2 project=1 what=1 commit_form=1
+5127 part_taken list=d:K24 handed=5126 first=1 lines=2 part=1 parts=1 what=1
+5128 known check=n:shop:check:old version=n:old1 yes=n:c11 proof=d:P2 project=1 name_bytes=9 group=1 kind=7 state=3 yes_form=1 | check:old
+> 5129 tick day=20950
+5130 list_answered list=d:K24 handed=5126 lines=2 taken=1 what=1 result=1
+= state n:shop:check:old removed
+= proof n:shop:check:old d:P2
+# part_test is renamed: one is gone, one is new. Half of this small book, and below 20 it needs nobody
+5131 handed list=d:K22 commit=g:M22 bytes=360 made_us=5200000 lines=2 project=1 what=1 commit_form=1
+5140 part_taken list=d:K22 handed=5131 first=1 lines=2 part=1 parts=1 what=1
+5150 known check=n:shop:lib/ds/part:piece_test version=n:piece1 yes=n:c1 project=1 name_bytes=22 group=1 kind=1 state=2 yes_form=1 | lib/ds/part:piece_test
+5160 gone handed=5131 project=1 rows=1 | check=n:shop:lib/ds/part:part_test
+> 5170 tick day=20951
+5180 list_answered list=d:K22 handed=5131 lines=2 taken=1 gone=1 what=1 result=1
+= state n:shop:lib/ds/part:part_test none
+# the other check that caught the same is not good enough: the line says "always" again
+5190 handed list=d:K23 commit=g:M23 bytes=300 made_us=5300000 lines=2 project=1 what=1 commit_form=1
+5200 part_taken list=d:K23 handed=5190 first=1 lines=2 part=1 parts=1 what=1
+5210 known check=n:shop:check:old version=n:old1 yes=n:c10 project=1 name_bytes=9 group=1 kind=7 state=2 yes_form=1 | check:old
+5220 moved check=n:shop:check:old version=n:old1 yes=n:c10 project=1 share=1000 from=3 to_state=2 why=6 by_whom=2 yes_form=1
+> 5230 tick day=20952
+5240 list_answered list=d:K23 handed=5190 lines=2 taken=1 what=1 result=1
+= state n:shop:check:old always
+
+## Set back by hand, two slips at once, and the stage goes back
+> 6000 tick day=20900
+6001 handed list=d:G30 commit=g:M30 bytes=60 made_us=5900000 lines=1 project=1 what=5 commit_form=1
+6002 part_taken list=d:G30 handed=6001 first=1 lines=1 part=1 parts=1 what=5
+6003 stage_set yes=n:c2 project=1 day=20890 stage=4 yes_form=1
+> 6004 tick day=20900
+6005 list_answered list=d:G30 handed=6001 lines=1 taken=1 what=5 result=1
+6010 handed list=d:K30 commit=g:M30 bytes=300 made_us=6000000 lines=2 project=1 what=1 commit_form=1
+6020 part_taken list=d:K30 handed=6010 first=1 lines=2 part=1 parts=1 what=1
+6040 known check=n:shop:lib/ds/b:b_test version=n:b1 yes=n:c1 project=1 name_bytes=15 group=1 kind=1 state=2 yes_form=1 | lib/ds/b:b_test
+6050 known check=n:shop:lib/ds/a:a_test version=n:a1 yes=n:c1 project=1 name_bytes=15 group=1 kind=1 state=2 yes_form=1 | lib/ds/a:a_test
+> 6060 tick day=20900
+6070 list_answered list=d:K30 handed=6010 lines=2 taken=2 what=1 result=1
+6080 handed list=d:F30 bytes=200 made_us=6100000 lines=2 project=1 series=1 first_day=20860 last_day=20900 what=2
+6090 part_taken list=d:F30 handed=6080 first=1 lines=2 part=1 parts=1 what=2
+6100 counted handed=6080 project=1 series=1 first_day=20860 last_day=20900 rows=2 part=1 parts=1 | check=n:shop:lib/ds/b:b_test version=n:b1 cpu_ms=800000 wait_ms=640000 runs=320 wait_timed=320 cpu_timed=320 began=20860 last=20900 corner=2, check=n:shop:lib/ds/a:a_test version=n:a1 cpu_ms=800000 wait_ms=640000 runs=320 wait_timed=320 cpu_timed=320 began=20860 last=20900 corner=2
+> 6110 tick day=20900
+6120 list_answered list=d:F30 handed=6080 lines=2 taken=2 what=2 result=1
+> 6130 tick day=20900
+6140 moved check=n:shop:lib/ds/b:b_test version=n:b1 cpu_ms=800000 wait_ms=640000 wait_timed=320 cpu_timed=320 runs=320 began=20860 most=9375 project=1 corner=2 share=100 rule=1 from=2 to_state=4 why=1 by_whom=1
+6150 moved check=n:shop:lib/ds/a:a_test version=n:a1 cpu_ms=800000 wait_ms=640000 wait_timed=320 cpu_timed=320 runs=320 began=20860 most=9375 project=1 corner=2 share=100 rule=1 from=2 to_state=4 why=1 by_whom=1
+6160 looked list=6080 day=20900 looked=2 moved=2 rule=1
+# the agent of run 77, which works for person 3, wants a back; it also names one that nobody knows
+6170 handed list=d:W1 bytes=40 made_us=6200000 run=77 lines=2 project=1 person=3 what=4
+6180 part_taken list=d:W1 handed=6170 first=1 lines=2 part=1 parts=1 what=4
+6190 moved check=n:shop:lib/ds/a:a_test version=n:a1 run=77 cpu_ms=800000 wait_ms=640000 wait_timed=320 cpu_timed=320 runs=320 began=20860 most=9375 project=1 person=3 share=1000 from=4 to_state=2 why=7 by_whom=3
+> 6200 tick day=20900
+6210 list_answered list=d:W1 handed=6170 lines=2 taken=1 left_out=1 what=4 result=1
+= state n:shop:lib/ds/a:a_test always
+# two slips of b on two trees in one list: two moves in the same step, the second changes nothing
+6220 handed list=d:S30 bytes=200 made_us=6300000 lines=2 project=1 what=3
+6230 part_taken list=d:S30 handed=6220 first=1 lines=2 part=1 parts=1 what=3
+6240 missed check=n:shop:lib/ds/b:b_test version=n:b1 tree=d:T1 project=1 day=20900 corner=2 how=1 tree_form=3
+6250 missed check=n:shop:lib/ds/b:b_test version=n:b1 fault=12 tree=g:T2 project=1 how=2 tree_form=1
+6260 moved check=n:shop:lib/ds/b:b_test version=n:b1 cpu_ms=800000 wait_ms=640000 wait_timed=320 cpu_timed=320 runs=320 misses=1 began=20860 most=9375 project=1 share=1000 rule=1 from=4 to_state=2 why=2 by_whom=1
+6270 moved check=n:shop:lib/ds/b:b_test version=n:b1 cpu_ms=800000 wait_ms=640000 wait_timed=320 cpu_timed=320 runs=320 misses=2 began=20860 most=9375 project=1 share=1000 rule=1 from=4 to_state=2 why=2 by_whom=1
+> 6280 tick day=20900
+6290 list_answered list=d:S30 handed=6220 lines=2 taken=2 what=3 result=1
+= state n:shop:lib/ds/b:b_test always
+= misses n:shop:lib/ds/b:b_test 2
+
+## The stage is the main switch
+> 6500 tick day=20900
+6501 handed list=d:G40 commit=g:M40 bytes=60 made_us=5900000 lines=1 project=1 what=5 commit_form=1
+6502 part_taken list=d:G40 handed=6501 first=1 lines=1 part=1 parts=1 what=5
+6503 stage_set yes=n:c2 project=1 day=20890 stage=4 yes_form=1
+> 6504 tick day=20900
+6505 list_answered list=d:G40 handed=6501 lines=1 taken=1 what=5 result=1
+6510 handed list=d:K40 commit=g:M40 bytes=300 made_us=6000000 lines=1 project=1 what=1 commit_form=1
+6520 part_taken list=d:K40 handed=6510 first=1 lines=1 part=1 parts=1 what=1
+6540 known check=n:shop:lib/ds/a:a_test version=n:a1 yes=n:c1 project=1 name_bytes=15 group=1 kind=1 state=2 yes_form=1 | lib/ds/a:a_test
+> 6550 tick day=20900
+6560 list_answered list=d:K40 handed=6510 lines=1 taken=1 what=1 result=1
+6570 handed list=d:F40 bytes=100 made_us=6100000 lines=1 project=1 series=1 first_day=20860 last_day=20900 what=2
+6580 part_taken list=d:F40 handed=6570 first=1 lines=1 part=1 parts=1 what=2
+6590 counted handed=6570 project=1 series=1 first_day=20860 last_day=20900 rows=1 part=1 parts=1 | check=n:shop:lib/ds/a:a_test version=n:a1 cpu_ms=800000 wait_ms=640000 runs=320 wait_timed=320 cpu_timed=320 began=20860 last=20900 corner=2
+> 6600 tick day=20900
+6610 list_answered list=d:F40 handed=6570 lines=1 taken=1 what=2 result=1
+> 6620 tick day=20900
+6630 moved check=n:shop:lib/ds/a:a_test version=n:a1 cpu_ms=800000 wait_ms=640000 wait_timed=320 cpu_timed=320 runs=320 began=20860 most=9375 project=1 corner=2 share=100 rule=1 from=2 to_state=4 why=1 by_whom=1
+6640 looked list=6570 day=20900 looked=1 moved=1 rule=1
+= state n:shop:lib/ds/a:a_test drawn
+> 6645 tick day=20901
+# something is odd, and stage.tsv goes back to "record": everything runs, with one record
+6650 handed list=d:G41 commit=g:M41 bytes=300 made_us=6200000 lines=1 project=1 what=5 commit_form=1
+6660 part_taken list=d:G41 handed=6650 first=1 lines=1 part=1 parts=1 what=5
+6670 stage_set yes=n:c5 project=1 day=20901 stage=1 yes_form=1
+> 6680 tick day=20901
+6690 list_answered list=d:G41 handed=6650 lines=1 taken=1 what=5 result=1
+= state n:shop:lib/ds/a:a_test always
+# now the list also gives a a group: this one is for good
+6700 handed list=d:K42 commit=g:M42 bytes=300 made_us=6300000 lines=1 project=1 what=1 commit_form=1
+6710 part_taken list=d:K42 handed=6700 first=1 lines=1 part=1 parts=1 what=1
+6720 known check=n:shop:lib/ds/a:a_test version=n:a1 yes=n:c6 project=1 name_bytes=15 group=4 kind=1 state=2 yes_form=1 | lib/ds/a:a_test
+6730 moved check=n:shop:lib/ds/a:a_test version=n:a1 cpu_ms=800000 wait_ms=640000 wait_timed=320 cpu_timed=320 runs=320 began=20860 most=9375 project=1 share=1000 rule=1 from=4 to_state=2 why=9 by_whom=1
+> 6740 tick day=20902
+6750 list_answered list=d:K42 handed=6700 lines=1 taken=1 what=1 result=1
+= state n:shop:lib/ds/a:a_test always
+# up again: one step, and not before 30 days of records
+> 6760 tick day=20931
+6761 handed list=d:G42 commit=g:M43 bytes=60 made_us=6400000 lines=1 project=1 what=5 commit_form=1
+6762 part_taken list=d:G42 handed=6761 first=1 lines=1 part=1 parts=1 what=5
+6763 stage_set yes=n:c7 project=1 day=20931 stage=2 yes_form=1
+> 6764 tick day=20931
+6765 list_answered list=d:G42 handed=6761 lines=1 taken=1 what=5 result=1
+
+## The 65th red, and a red that is none
+> 7000 tick day=20900
+7001 handed list=d:G50 commit=g:M50 bytes=60 made_us=6900000 lines=1 project=1 what=5 commit_form=1
+7002 part_taken list=d:G50 handed=7001 first=1 lines=1 part=1 parts=1 what=5
+7003 stage_set yes=n:c2 project=1 day=20890 stage=4 yes_form=1
+> 7004 tick day=20900
+7005 list_answered list=d:G50 handed=7001 lines=1 taken=1 what=5 result=1
+7010 handed list=d:K50 commit=g:M50 bytes=400 made_us=7000000 lines=3 project=1 what=1 commit_form=1
+7020 part_taken list=d:K50 handed=7010 first=1 lines=3 part=1 parts=1 what=1
+7040 known check=n:shop:lib/ds/z:z_test version=n:z1 yes=n:c1 project=1 name_bytes=15 group=1 kind=1 state=2 yes_form=1 | lib/ds/z:z_test
+7050 known check=n:shop:lib/ds/b:b_test version=n:b1 yes=n:c1 project=1 name_bytes=15 group=1 kind=1 state=2 yes_form=1 | lib/ds/b:b_test
+7060 known check=n:shop:lib/ds/a:a_test version=n:a1 yes=n:c1 project=1 name_bytes=15 group=1 kind=1 state=2 yes_form=1 | lib/ds/a:a_test
+> 7070 tick day=20900
+7080 list_answered list=d:K50 handed=7010 lines=3 taken=3 what=1 result=1
+7090 handed list=d:F50 bytes=300 made_us=7100000 lines=2 project=1 series=1 first_day=20860 last_day=20900 what=2
+7100 part_taken list=d:F50 handed=7090 first=1 lines=2 part=1 parts=1 what=2
+7110 counted handed=7090 project=1 series=1 first_day=20860 last_day=20900 rows=2 part=1 parts=1 | check=n:shop:lib/ds/z:z_test version=n:z1 cpu_ms=800000 wait_ms=640000 runs=320 wait_timed=320 cpu_timed=320 began=20860 last=20900 corner=2, check=n:shop:lib/ds/a:a_test version=n:a1 cpu_ms=800000 wait_ms=640000 runs=320 wait_timed=320 cpu_timed=320 began=20860 last=20900 corner=2
+> 7120 tick day=20900
+7130 list_answered list=d:F50 handed=7090 lines=2 taken=2 what=2 result=1
+> 7140 tick day=20900
+7150 moved check=n:shop:lib/ds/z:z_test version=n:z1 cpu_ms=800000 wait_ms=640000 wait_timed=320 cpu_timed=320 runs=320 began=20860 most=9375 project=1 corner=2 share=100 rule=1 from=2 to_state=4 why=1 by_whom=1
+7160 moved check=n:shop:lib/ds/a:a_test version=n:a1 cpu_ms=800000 wait_ms=640000 wait_timed=320 cpu_timed=320 runs=320 began=20860 most=9375 project=1 corner=2 share=100 rule=1 from=2 to_state=4 why=1 by_whom=1
+7170 looked list=7090 day=20900 looked=2 moved=2 rule=1
+# a header is broken: a does not build (status 4). That says nothing about a
+> 7180 answered engine_class=2 made=1 | n:shop:lib/ds/a:a_test/4
+= state n:shop:lib/ds/a:a_test drawn
+# 66 reds. The answer names 64, z is the 65th, b the 66th. b was never left out
+> 7190 answered engine_class=2 made=1 | n:c/1
+7200 handed list=d:S50 bytes=200 made_us=7200000 lines=2 project=1 what=3
+7210 part_taken list=d:S50 handed=7200 first=1 lines=2 part=1 parts=1 what=3
+7220 missed check=n:shop:lib/ds/z:z_test version=n:z1 tree=d:T5 project=1 day=20900 corner=2 how=4 tree_form=3
+7230 missed check=n:shop:lib/ds/b:b_test version=n:b1 tree=d:T5 project=1 day=20900 corner=2 how=4 tree_form=3
+7240 moved check=n:shop:lib/ds/z:z_test version=n:z1 cpu_ms=800000 wait_ms=640000 wait_timed=320 cpu_timed=320 runs=320 began=20860 most=9375 project=1 share=1000 rule=1 from=4 to_state=2 why=3 by_whom=1
+> 7250 tick day=20900
+7260 list_answered list=d:S50 handed=7200 lines=2 taken=2 what=3 result=1
+= state n:shop:lib/ds/z:z_test always
+= misses n:shop:lib/ds/z:z_test 0
+= misses n:shop:lib/ds/b:b_test 0
+# in the night the lake finds that z had been left out on the edit: the same check and tree, and now it is a slip
+7262 handed list=d:S51 bytes=130 made_us=7300000 lines=1 project=1 what=3
+7263 part_taken list=d:S51 handed=7262 first=1 lines=1 part=1 parts=1 what=3
+7264 missed check=n:shop:lib/ds/z:z_test version=n:z1 tree=d:T5 project=1 day=20900 corner=2 how=1 tree_form=3
+> 7265 tick day=20900
+7266 list_answered list=d:S51 handed=7262 lines=1 taken=1 what=3 result=1
+= misses n:shop:lib/ds/z:z_test 1
+# the first program once more with `how` 4: that says less than the book knows already
+7267 handed list=d:S52 bytes=130 made_us=7400000 lines=1 project=1 what=3
+7268 part_taken list=d:S52 handed=7267 first=1 lines=1 part=1 parts=1 what=3
+> 7269 tick day=20900
+7270 list_answered list=d:S52 handed=7267 lines=1 left_out=1 what=3 result=1
+= misses n:shop:lib/ds/z:z_test 1
+# the same red once more in a second answer that only repeats the first: nothing
+> 7280 answered engine_class=2 made=2 | n:shop:lib/ds/a:a_test/1
+= state n:shop:lib/ds/a:a_test drawn
+
+## A long list, a stop in the middle, and a second program
+> 80000 tick day=20870
+80010 handed list=d:K60 commit=g:M60 bytes=154000 made_us=8000000 lines=1100 project=1 what=1 commit_form=1
+repeat 8 1 80020 part_taken list=d:K60 handed=80010 first=1+64 lines=64 part=1+1 parts=18 what=1
+repeat 512 1 80100 known check=n:shop:check:c1000+1 version=n:v1 yes=n:c1 project=1 name_bytes=11 group=1 kind=7 state=2 yes_form=1 | check:c1000+1
+# another program wants to hand in the same sort now
+80700 handed list=d:K61 commit=g:M61 bytes=154000 made_us=8100000 lines=1100 project=1 what=1 commit_form=1
+80710 list_answered list=d:K61 handed=80700 lines=1100 what=1 result=3 reason=7
+# kill -9. The state is folded from the log: 512 lines are done
+> 80720 started
+> 80730 tick day=20870
+repeat 8 1 80740 part_taken list=d:K60 handed=80010 first=513+64 lines=64 part=9+1 parts=18 what=1
+repeat 512 1 80800 known check=n:shop:check:c1512+1 version=n:v1 yes=n:c1 project=1 name_bytes=11 group=1 kind=7 state=2 yes_form=1 | check:c1512+1
+= open 80010 1
+> 81400 tick day=20870
+81410 part_taken list=d:K60 handed=80010 first=1025 lines=64 part=17 parts=18 what=1
+81411 part_taken list=d:K60 handed=80010 first=1089 lines=12 part=18 parts=18 what=1
+repeat 76 1 81420 known check=n:shop:check:c2024+1 version=n:v1 yes=n:c1 project=1 name_bytes=11 group=1 kind=7 state=2 yes_form=1 | check:c2024+1
+> 81500 tick day=20870
+81510 list_answered list=d:K60 handed=80010 lines=1100 taken=1100 what=1 result=1
+= open 80010 0
+= state n:shop:check:c2099 always
+# the budget of an edit had no room for 600 checks, and later the same tree is red with all of them. The text of this list is
+# cleaned away before its end was read
+81520 handed list=d:S60 bytes=50000 made_us=8200000 lines=600 project=1 what=3
+repeat 8 1 81530 part_taken list=d:S60 handed=81520 first=1+64 lines=64 part=1+1 parts=10 what=3
+repeat 512 1 81600 missed check=n:shop:check:c1000+1 version=n:v1 tree=d:T1 project=1 how=1 tree_form=3
+> 82200 tick day=20870
+82210 part_taken list=d:S60 handed=81520 first=513 lines=64 part=9 parts=10 what=3
+82211 part_taken list=d:S60 handed=81520 first=577 lines=24 part=10 parts=10 what=3
+82220 list_answered list=d:S60 handed=81520 lines=600 taken=512 what=3 result=3 reason=8
+82221 list_answered list=d:S60 handed=81520 lines=600 taken=512 what=3 result=3 reason=8
+= misses n:shop:check:c1511 1
+= misses n:shop:check:c1512 0
+
+## A check that never ran, and a trial that never had room
+> 9000 tick day=20811
+9001 handed list=d:G70 commit=g:M70 bytes=60 made_us=8900000 lines=1 project=1 what=5 commit_form=1
+9002 part_taken list=d:G70 handed=9001 first=1 lines=1 part=1 parts=1 what=5
+9003 stage_set yes=n:c3 project=1 day=20811 stage=2 yes_form=1
+> 9004 tick day=20811
+9005 list_answered list=d:G70 handed=9001 lines=1 taken=1 what=5 result=1
+9010 handed list=d:K70 commit=g:M70 bytes=300 made_us=9000000 lines=3 project=1 what=1 commit_form=1
+9020 part_taken list=d:K70 handed=9010 first=1 lines=3 part=1 parts=1 what=1
+9030 known check=n:shop:check:extra version=n:extra1 yes=n:c1 project=1 name_bytes=11 group=1 kind=8 state=1 yes_form=1 | check:extra
+9040 known check=n:shop:check:late version=n:late1 yes=n:c1 project=1 name_bytes=10 group=1 kind=7 state=1 yes_form=1 | check:late
+9045 known check=n:shop:lib/ds/hard:hard_test version=n:hard1 yes=n:c1 project=1 name_bytes=21 group=1 kind=1 state=2 yes_form=1 | lib/ds/hard:hard_test
+> 9050 tick day=20811
+9060 list_answered list=d:K70 handed=9010 lines=3 taken=3 what=1 result=1
+# hard never built, extra was never picked: no run, so no first and no last day. Of late there is no line at all, so it has no row
+9070 handed list=d:F70 bytes=200 made_us=9100000 lines=2 project=1 series=1 first_day=20811 last_day=20811 what=2
+9080 part_taken list=d:F70 handed=9070 first=1 lines=2 part=1 parts=1 what=2
+9090 counted handed=9070 project=1 series=1 first_day=20811 last_day=20811 rows=2 part=1 parts=1 | check=n:shop:check:extra version=n:extra1 left_out=50 corner=2, check=n:shop:lib/ds/hard:hard_test version=n:hard1 not_run=12 corner=2
+> 9100 tick day=20811
+9110 list_answered list=d:F70 handed=9070 lines=2 taken=2 what=2 result=1
+> 9120 tick day=20811
+9130 looked list=9070 day=20811 looked=3 rule=1
+= runs n:shop:lib/ds/hard:hard_test/2 0
+# 60 days after their `known` both trials have still not run once. They are not "good" because 30 days are over: somebody is told
+> 9140 tick day=20871
+9150 handed list=d:F71 bytes=100 made_us=9200000 lines=1 project=1 series=1 first_day=20812 last_day=20871 what=2
+9160 part_taken list=d:F71 handed=9150 first=1 lines=1 part=1 parts=1 what=2
+9170 counted handed=9150 project=1 series=1 first_day=20812 last_day=20871 rows=1 part=1 parts=1 | check=n:shop:check:extra version=n:extra1 left_out=900 corner=2
+> 9180 tick day=20871
+9190 list_answered list=d:F71 handed=9150 lines=1 taken=1 what=2 result=1
+> 9200 tick day=20871
+9210 noisy check=n:shop:check:extra version=n:extra1 project=1 why=3
+9215 noisy check=n:shop:check:late version=n:late1 project=1 why=3
+9220 looked list=9150 day=20871 looked=3 noisy=2 rule=1
+= state n:shop:check:extra trial
+
+## A folder is moved: too many would be gone, and the stage goes back all the same
+> 10000 tick day=20900
+10001 handed list=d:G80 commit=g:M80 bytes=60 made_us=9900000 lines=1 project=1 what=5 commit_form=1
+10002 part_taken list=d:G80 handed=10001 first=1 lines=1 part=1 parts=1 what=5
+10003 stage_set yes=n:c2 project=1 day=20890 stage=4 yes_form=1
+> 10004 tick day=20900
+10005 list_answered list=d:G80 handed=10001 lines=1 taken=1 what=5 result=1
+10010 handed list=d:K80 commit=g:M80 bytes=4000 made_us=10000000 lines=40 project=1 what=1 commit_form=1
+10020 part_taken list=d:K80 handed=10010 first=1 lines=40 part=1 parts=1 what=1
+repeat 40 1 10100 known check=n:shop:check:m100+1 version=n:v1 yes=n:c1 project=1 name_bytes=10 group=1 kind=7 state=2 yes_form=1 | check:m100+1
+> 10140 tick day=20900
+10150 list_answered list=d:K80 handed=10010 lines=40 taken=40 what=1 result=1
+# 21 of the 40 have another name now. That is over 20 and over one in ten, and no line of the list allows it
+10160 handed list=d:K81 commit=g:M81 bytes=4000 made_us=10100000 lines=40 project=1 what=1 commit_form=1
+10170 list_answered list=d:K81 handed=10160 lines=40 what=1 result=3 reason=5
+# the main switch does not wait for that
+10181 handed list=d:G81 commit=g:M81 bytes=60 made_us=10200000 lines=1 project=1 what=5 commit_form=1
+10182 part_taken list=d:G81 handed=10181 first=1 lines=1 part=1 parts=1 what=5
+10183 stage_set yes=n:c5 project=1 day=20900 stage=1 yes_form=1
+> 10184 tick day=20900
+10185 list_answered list=d:G81 handed=10181 lines=1 taken=1 what=5 result=1
+# a person puts "21 may go" into the protected file. The list has one line more, and the `gone` carries that yes
+10190 handed list=d:K82 commit=g:M82 bytes=4060 made_us=10300000 lines=41 project=1 what=1 commit_form=1
+10200 part_taken list=d:K82 handed=10190 first=1 lines=41 part=1 parts=1 what=1
+repeat 21 1 10210 known check=n:shop:check:w100+1 version=n:v1 yes=n:c1 project=1 name_bytes=10 group=1 kind=7 state=2 yes_form=1 | check:w100+1
+10240 gone handed=10190 yes=n:c7 project=1 rows=21 yes_form=1 | check=n:shop:check:m100, check=n:shop:check:m101, check=n:shop:check:m102, check=n:shop:check:m103, check=n:shop:check:m104, check=n:shop:check:m105, check=n:shop:check:m106, check=n:shop:check:m107, check=n:shop:check:m108, check=n:shop:check:m109, check=n:shop:check:m110, check=n:shop:check:m111, check=n:shop:check:m112, check=n:shop:check:m113, check=n:shop:check:m114, check=n:shop:check:m115, check=n:shop:check:m116, check=n:shop:check:m117, check=n:shop:check:m118, check=n:shop:check:m119, check=n:shop:check:m120
+> 10250 tick day=20900
+10260 list_answered list=d:K82 handed=10190 lines=41 taken=21 gone=21 what=1 result=1
+= state n:shop:check:m120 none
+= state n:shop:check:m121 always
+
+## A clock that was far ahead, and a slow program
+> 11000 tick day=21265 us=900000
+11010 handed list=d:K90 commit=g:M90 bytes=100 made_us=890000 lines=1 project=1 what=1 commit_form=1
+11020 part_taken list=d:K90 handed=11010 first=1 lines=1 part=1 parts=1 what=1
+11030 known check=n:shop:lib/ds/a:a_test version=n:a1 yes=n:c1 project=1 name_bytes=15 group=1 kind=1 state=2 yes_form=1 | lib/ds/a:a_test
+> 11040 tick day=21265 us=900100
+11050 list_answered list=d:K90 handed=11010 lines=1 taken=1 what=1 result=1
+# the clock is right again. The time of K90 is still to come, so it holds nothing back
+> 11060 tick day=20900 us=500000
+11070 handed list=d:K91 commit=g:M91 bytes=100 made_us=100000 lines=1 project=1 what=1 commit_form=1
+11080 part_taken list=d:K91 handed=11070 first=1 lines=1 part=1 parts=1 what=1
+11090 known check=n:shop:lib/ds/a:a_test version=n:a2 yes=n:c1 project=1 name_bytes=15 group=1 kind=1 state=2 yes_form=1 | lib/ds/a:a_test
+> 11100 tick day=20900 us=500100
+11110 list_answered list=d:K91 handed=11070 lines=1 taken=1 what=1 result=1
+# a list with a time that is still to come
+11120 handed list=d:K92 commit=g:M92 bytes=100 made_us=700000 lines=1 project=1 what=1 commit_form=1
+11130 list_answered list=d:K92 handed=11120 lines=1 what=1 result=3 reason=13
+# the same list once more: nothing is new, but the book now holds what was read at 300000
+11140 handed list=d:K91 commit=g:M91 bytes=100 made_us=300000 lines=1 project=1 what=1 commit_form=1
+11150 list_answered list=d:K91 handed=11140 lines=1 what=1 result=2
+# a slow program brings what it read at 200000
+11160 handed list=d:K93 commit=g:M89 bytes=100 made_us=200000 lines=1 project=1 what=1 commit_form=1
+11170 list_answered list=d:K93 handed=11160 lines=1 what=1 result=3 reason=6
+= state n:shop:lib/ds/a:a_test always
+
+## Three that could become rare in one week
+> 12000 tick day=20900
+12001 handed list=d:G100 commit=g:M100 bytes=60 made_us=11900000 lines=1 project=1 what=5 commit_form=1
+12002 part_taken list=d:G100 handed=12001 first=1 lines=1 part=1 parts=1 what=5
+12003 stage_set yes=n:c2 project=1 day=20890 stage=4 yes_form=1
+> 12004 tick day=20900
+12005 list_answered list=d:G100 handed=12001 lines=1 taken=1 what=5 result=1
+12010 handed list=d:K100 commit=g:M100 bytes=600 made_us=12000000 lines=4 project=1 what=1 commit_form=1
+12020 part_taken list=d:K100 handed=12010 first=1 lines=4 part=1 parts=1 what=1
+12030 known check=n:shop:lib/ds/d:d_test version=n:d1 yes=n:c1 project=1 name_bytes=15 group=1 kind=1 state=2 yes_form=1 | lib/ds/d:d_test
+12031 known check=n:shop:lib/ds/b:b_test version=n:b1 yes=n:c1 project=1 name_bytes=15 group=1 kind=1 state=2 yes_form=1 | lib/ds/b:b_test
+12032 known check=n:shop:lib/ds/c:c_test version=n:c1 yes=n:c1 project=1 name_bytes=15 group=1 kind=1 state=2 yes_form=1 | lib/ds/c:c_test
+12033 known check=n:shop:lib/ds/a:a_test version=n:a1 yes=n:c1 project=1 name_bytes=15 group=1 kind=1 state=2 yes_form=1 | lib/ds/a:a_test
+> 12040 tick day=20900
+12050 list_answered list=d:K100 handed=12010 lines=4 taken=4 what=1 result=1
+# all four have 310 runs. a, b and c wait 2 s; d waits 0.97 s
+12060 handed list=d:F100 bytes=400 made_us=12100000 lines=4 project=1 series=1 first_day=20860 last_day=20900 what=2
+12070 part_taken list=d:F100 handed=12060 first=1 lines=4 part=1 parts=1 what=2
+12080 counted handed=12060 project=1 series=1 first_day=20860 last_day=20900 rows=4 part=1 parts=1 | check=n:shop:lib/ds/d:d_test version=n:d1 wait_ms=300700 runs=310 wait_timed=310 began=20860 last=20900 corner=2, check=n:shop:lib/ds/b:b_test version=n:b1 wait_ms=620000 runs=310 wait_timed=310 began=20860 last=20900 corner=2, check=n:shop:lib/ds/c:c_test version=n:c1 wait_ms=620000 runs=310 wait_timed=310 began=20860 last=20900 corner=2, check=n:shop:lib/ds/a:a_test version=n:a1 wait_ms=620000 runs=310 wait_timed=310 began=20860 last=20900 corner=2
+> 12090 tick day=20900
+12100 list_answered list=d:F100 handed=12060 lines=4 taken=4 what=2 result=1
+# in the order of the rows: d says "stay", b and c become rare, and then the week is full: a is held
+> 12110 tick day=20900
+12120 moved check=n:shop:lib/ds/b:b_test version=n:b1 wait_ms=620000 wait_timed=310 runs=310 began=20860 most=9678 project=1 corner=2 share=100 rule=1 from=2 to_state=4 why=1 by_whom=1
+12121 moved check=n:shop:lib/ds/c:c_test version=n:c1 wait_ms=620000 wait_timed=310 runs=310 began=20860 most=9678 project=1 corner=2 share=100 rule=1 from=2 to_state=4 why=1 by_whom=1
+12130 looked list=12060 day=20900 looked=4 moved=2 held=1 rule=1 | check=n:shop:lib/ds/a:a_test corner=2
+= state n:shop:lib/ds/a:a_test always
+= state n:shop:lib/ds/b:b_test/2 drawn
+# a week later a and d have 350 runs, and d waits over 1 s now. The look of a is still open; that of d is over until 600
+> 12140 tick day=20907
+12150 handed list=d:F101 bytes=200 made_us=12200000 lines=2 project=1 series=1 first_day=20901 last_day=20907 what=2
+12160 part_taken list=d:F101 handed=12150 first=1 lines=2 part=1 parts=1 what=2
+12170 counted handed=12150 project=1 series=1 first_day=20901 last_day=20907 rows=2 part=1 parts=1 | check=n:shop:lib/ds/d:d_test version=n:d1 wait_ms=385000 runs=350 wait_timed=350 began=20860 last=20907 corner=2, check=n:shop:lib/ds/a:a_test version=n:a1 wait_ms=700000 runs=350 wait_timed=350 began=20860 last=20907 corner=2
+> 12180 tick day=20907
+12190 list_answered list=d:F101 handed=12150 lines=2 taken=2 what=2 result=1
+> 12200 tick day=20907
+12210 moved check=n:shop:lib/ds/a:a_test version=n:a1 wait_ms=700000 wait_timed=350 runs=350 began=20860 most=8572 project=1 corner=2 share=100 rule=1 from=2 to_state=4 why=1 by_whom=1
+12220 looked list=12150 day=20907 looked=4 moved=1 rule=1
+= state n:shop:lib/ds/a:a_test/2 drawn
+= state n:shop:lib/ds/d:d_test always
+
+## The list catches up with a drawn check, a red on an edit, and a version that comes back
+> 13000 tick day=20900
+13001 handed list=d:G110 commit=g:M110 bytes=60 made_us=12900000 lines=1 project=1 what=5 commit_form=1
+13002 part_taken list=d:G110 handed=13001 first=1 lines=1 part=1 parts=1 what=5
+13003 stage_set yes=n:c2 project=1 day=20890 stage=4 yes_form=1
+> 13004 tick day=20900
+13005 list_answered list=d:G110 handed=13001 lines=1 taken=1 what=5 result=1
+13010 handed list=d:K110 commit=g:M110 bytes=140 made_us=13000000 lines=1 project=1 what=1 commit_form=1
+13020 part_taken list=d:K110 handed=13010 first=1 lines=1 part=1 parts=1 what=1
+13030 known check=n:shop:check:late version=n:late1 yes=n:c1 project=1 name_bytes=10 group=1 kind=7 state=1 yes_form=1 | check:late
+> 13040 tick day=20900
+13050 list_answered list=d:K110 handed=13010 lines=1 taken=1 what=1 result=1
+13060 handed list=d:F110 bytes=100 made_us=13100000 lines=1 project=1 series=1 first_day=20860 last_day=20900 what=2
+13070 part_taken list=d:F110 handed=13060 first=1 lines=1 part=1 parts=1 what=2
+13080 counted handed=13060 project=1 series=1 first_day=20860 last_day=20900 rows=1 part=1 parts=1 | check=n:shop:check:late version=n:late1 wait_ms=1280000 runs=640 wait_timed=640 began=20860 last=20900 corner=1
+> 13090 tick day=20900
+13100 list_answered list=d:F110 handed=13060 lines=1 taken=1 what=2 result=1
+> 13110 tick day=20900
+13120 moved check=n:shop:check:late version=n:late1 wait_ms=1280000 wait_timed=640 runs=640 began=20860 most=4688 project=1 share=1000 rule=1 from=1 to_state=2 why=5 by_whom=1
+13130 looked list=13060 day=20900 looked=1 moved=1 rule=1
+# at 1,200 runs it becomes rare
+> 13140 tick day=20930
+13150 handed list=d:F111 bytes=100 made_us=13200000 lines=1 project=1 series=1 first_day=20901 last_day=20930 what=2
+13160 part_taken list=d:F111 handed=13150 first=1 lines=1 part=1 parts=1 what=2
+13170 counted handed=13150 project=1 series=1 first_day=20901 last_day=20930 rows=1 part=1 parts=1 | check=n:shop:check:late version=n:late1 wait_ms=2420000 runs=1210 wait_timed=1210 began=20860 last=20930 corner=1
+> 13180 tick day=20930
+13190 list_answered list=d:F111 handed=13150 lines=1 taken=1 what=2 result=1
+> 13200 tick day=20930
+13210 moved check=n:shop:check:late version=n:late1 wait_ms=2420000 wait_timed=1210 runs=1210 began=20860 most=2480 project=1 corner=1 share=100 rule=1 from=2 to_state=4 why=1 by_whom=1
+13220 looked list=13150 day=20930 looked=1 moved=1 rule=1
+# somebody corrects the old word "trial" in the list to "always". A `known` and no `moved`: it stays drawn
+13230 handed list=d:K111 commit=g:M111 bytes=140 made_us=13300000 lines=1 project=1 what=1 commit_form=1
+13240 part_taken list=d:K111 handed=13230 first=1 lines=1 part=1 parts=1 what=1
+13250 known check=n:shop:check:late version=n:late1 yes=n:c8 project=1 name_bytes=10 group=1 kind=7 state=2 yes_form=1 | check:late
+> 13260 tick day=20930
+13270 list_answered list=d:K111 handed=13230 lines=1 taken=1 what=1 result=1
+= state n:shop:check:late drawn
+# red on purpose, for a proof: nothing. Then a real edit is red with it, and it comes back in the same step
+> 13280 answered engine_class=1 made=1 why=6 | n:shop:check:late/5
+= state n:shop:check:late drawn
+> 13290 answered engine_class=1 made=1 why=1 | n:shop:check:late/5
+13300 moved check=n:shop:check:late version=n:late1 wait_ms=2420000 wait_timed=1210 runs=1210 began=20860 most=2480 project=1 share=1000 rule=1 from=4 to_state=2 why=4 by_whom=1
+= state n:shop:check:late always
+# the check is changed, and the change is taken back. The old totals are there at once, but 300 new runs count from here
+13310 handed list=d:K112 commit=g:M112 bytes=140 made_us=13400000 lines=1 project=1 what=1 commit_form=1
+13320 part_taken list=d:K112 handed=13310 first=1 lines=1 part=1 parts=1 what=1
+13330 known check=n:shop:check:late version=n:late2 yes=n:c8 project=1 name_bytes=10 group=1 kind=7 state=2 yes_form=1 | check:late
+> 13340 tick day=20931
+13350 list_answered list=d:K112 handed=13310 lines=1 taken=1 what=1 result=1
+13360 handed list=d:K111 commit=g:M113 bytes=140 made_us=13500000 lines=1 project=1 what=1 commit_form=1
+13370 part_taken list=d:K111 handed=13360 first=1 lines=1 part=1 parts=1 what=1
+13380 known check=n:shop:check:late version=n:late1 yes=n:c8 project=1 name_bytes=10 group=1 kind=7 state=2 yes_form=1 | check:late
+> 13390 tick day=20932
+13400 list_answered list=d:K111 handed=13360 lines=1 taken=1 what=1 result=1
+13410 handed list=d:F112 bytes=100 made_us=13600000 lines=1 project=1 series=1 first_day=20931 last_day=20932 what=2
+13420 part_taken list=d:F112 handed=13410 first=1 lines=1 part=1 parts=1 what=2
+13430 counted handed=13410 project=1 series=1 first_day=20931 last_day=20932 rows=1 part=1 parts=1 | check=n:shop:check:late version=n:late1 wait_ms=3120000 runs=1560 reds=1 catches=1 wait_timed=1560 began=20860 last=20932 corner=1
+> 13440 tick day=20932
+13450 list_answered list=d:F112 handed=13410 lines=1 taken=1 what=2 result=1
+> 13460 tick day=20932
+13470 looked list=13410 day=20932 looked=1 rule=1
+= state n:shop:check:late always
+
+## New figures while the look at the old ones is still open, and a quiet day
+> 14000 tick day=20940
+14010 handed list=d:K120 commit=g:M120 bytes=140 made_us=14000000 lines=1 project=1 what=1 commit_form=1
+14020 part_taken list=d:K120 handed=14010 first=1 lines=1 part=1 parts=1 what=1
+14030 known check=n:shop:check:calm version=n:calm1 yes=n:c1 project=1 name_bytes=10 group=1 kind=7 state=2 yes_form=1 | check:calm
+> 14040 tick day=20940
+14050 list_answered list=d:K120 handed=14010 lines=1 taken=1 what=1 result=1
+14060 handed list=d:F120 bytes=100 made_us=14100000 lines=1 project=1 series=1 first_day=20939 last_day=20939 what=2
+14070 part_taken list=d:F120 handed=14060 first=1 lines=1 part=1 parts=1 what=2
+14080 counted handed=14060 project=1 series=1 first_day=20939 last_day=20939 rows=1 part=1 parts=1 | check=n:shop:check:calm version=n:calm1 wait_ms=2000 runs=10 wait_timed=10 began=20939 last=20939 corner=1
+> 14090 tick day=20940
+14100 list_answered list=d:F120 handed=14060 lines=1 taken=1 what=2 result=1
+# the lines of today come in before the next tick. That tick closes them and looks at the list of yesterday
+14110 handed list=d:F121 bytes=100 made_us=14200000 lines=1 project=1 series=1 first_day=20940 last_day=20940 what=2
+14120 part_taken list=d:F121 handed=14110 first=1 lines=1 part=1 parts=1 what=2
+14130 counted handed=14110 project=1 series=1 first_day=20940 last_day=20940 rows=1 part=1 parts=1 | check=n:shop:check:calm version=n:calm1 wait_ms=2400 runs=12 wait_timed=12 began=20939 last=20940 corner=1
+> 14140 tick day=20940
+14150 list_answered list=d:F121 handed=14110 lines=1 taken=1 what=2 result=1
+14160 looked list=14060 day=20940 looked=1 rule=1
+# F121 is not forgotten: its own look comes with the next tick
+> 14170 tick day=20940
+14180 looked list=14110 day=20940 looked=1 rule=1
+# a day without a run: an empty list, one answer, no look. The day after it is the same as the last one
+> 14190 tick day=20941
+14200 handed list=d: made_us=14300000 project=1 series=1 first_day=20941 last_day=20941 what=2
+14210 list_answered list=d: handed=14200 what=2 result=1
+> 14220 tick day=20942
+14230 handed list=d: made_us=14400000 project=1 series=1 first_day=20942 last_day=20942 what=2
+14240 list_answered list=d: handed=14230 what=2 result=2
+> 14250 tick day=20942
+= runs n:shop:check:calm/1 12

@@ -11,14 +11,14 @@ enum { ROOM_KIT_FRAME_BYTES = 8192, ROOM_KIT_TYPED_MOST = 1024, ROOM_KIT_LOG_MOS
 
 enum { ROOM_KIT_ALL = 0, ROOM_KIT_NOTE = 1 };
 
-bool room_kit_draw(void);
-bool room_kit_said(core_str_t key);
-size_t room_kit_words(uint8_t page);
-const a2ui_view_surface_t *room_kit_surface(void);
-run_ledger_said room_kit_said_at_most(uint32_t state);
+__attribute__((warn_unused_result)) bool room_kit_draw(void);
+__attribute__((warn_unused_result)) bool room_kit_said(core_str_t key);
+__attribute__((warn_unused_result)) size_t room_kit_words(uint8_t page);
+__attribute__((warn_unused_result)) const a2ui_view_surface_t *room_kit_surface(void);
+__attribute__((warn_unused_result)) run_ledger_said room_kit_said_at_most(uint32_t state);
 void room_kit_title(run_ledger_row *row, const char *letter);
 void room_kit_pull(run_ledger_row *row);
-run_ledger_row *room_kit_fullest(uint8_t phase, uint8_t stage, uint8_t reason);
-run_ledger_row *room_kit_fullest_patch(void);
+__attribute__((warn_unused_result)) run_ledger_row *room_kit_fullest(uint8_t phase, uint8_t stage, uint8_t reason);
+__attribute__((warn_unused_result)) run_ledger_row *room_kit_fullest_patch(void);
 
 #endif

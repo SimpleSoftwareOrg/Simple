@@ -5,6 +5,7 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["posting_compose.h"] + glob(["src/*.h"]),
     deps = [
+        "//lib/fmt/eutime:eutime",
         "//lib/fmt/sha256:sha256",
         "//lib/mod/call/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
@@ -12,12 +13,22 @@ c_library(
         "//lib/view/rows:rows",
         "//systems/posting/editorial/drafting:drafting",
         "//systems/posting/editorial/editorial_rules:rules",
+        "//systems/posting/shared/posting_phase:posting_phase",
+        "//systems/posting/shared/posting_zone:posting_zone",
+        "//systems/posting/editorial/alert_book:alert_book",
+        "//systems/posting/editorial/answer_words:answer_words",
+        "//systems/posting/editorial/week_text:week_text",
+        "//systems/posting/editorial/week_watch:week_watch",
+        "//systems/posting/editorial/named_nights:named_nights",
         "//systems/posting/editorial/posting_ask:posting_ask",
+        "//systems/posting/editorial/posting_facts:posting_facts",
         "//systems/posting/editorial/posting_fields:posting_fields",
         "//systems/posting/editorial/posting_length:posting_length",
         "//systems/posting/editorial/posting_values:posting_values",
+        "//systems/posting/editorial/posting_when:posting_when",
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/editorial/publications:publications",
+        "//systems/posting/editorial/text_signs:text_signs",
         "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_content:posting_content",
         "//systems/posting/shared/posting_pictures:posting_pictures",
@@ -38,6 +49,7 @@ c_library(
     deps = [
         "//lib/view/rows:rows",
         "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/alert_book:alert_book",
         "//systems/posting/editorial/posting_values:posting_values",
     ],
     exported_deps = [
@@ -48,6 +60,7 @@ c_library(
         "//systems/posting/editorial/drafting:drafting",
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/editorial/posting_ask:posting_ask",
+        "//systems/posting/editorial/posting_facts:posting_facts",
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/editorial/publications:publications",
         "//systems/posting/shared/posting_content:posting_content",
@@ -64,6 +77,12 @@ c_test(
     name = "posting_compose_picture_test",
     srcs = ["tests/posting_compose_picture_test.c"],
     deps = [":bench"],
+)
+
+c_test(
+    name = "posting_compose_signs_test",
+    srcs = ["tests/posting_compose_signs_test.c"],
+    deps = [":bench", "//lib/fmt/sha256:sha256"],
 )
 
 c_test(

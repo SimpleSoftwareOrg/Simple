@@ -32,42 +32,43 @@ typedef struct items_sorted {
     size_t cap;
 } items_sorted;
 
-uint32_t items_up(uint32_t count);
-uint32_t items_down(uint32_t count);
-uint32_t items_past(uint32_t next, uint32_t used);
+__attribute__((warn_unused_result)) uint32_t items_up(uint32_t count);
+__attribute__((warn_unused_result)) uint32_t items_down(uint32_t count);
+__attribute__((warn_unused_result)) uint32_t items_past(uint32_t next, uint32_t used);
 
-uint32_t items_item_at(const items_menu *menu, uint32_t key);
-uint32_t items_item_at_pos_id(const items_menu *menu, uint32_t pos_id);
-uint32_t items_change_at(const items_menu *menu, uint32_t change);
-uint32_t items_change_at_key(const items_menu *menu, uint32_t key);
-uint32_t items_group_at(const items_menu *menu, uint32_t group);
-uint32_t items_first_key(const items_menu *menu);
-bool items_item_room(const items_menu *menu, uint32_t *evict);
-uint32_t items_evictable_group(const items_menu *menu);
-uint32_t items_default_source(const items_menu *menu, uint32_t group);
-bool items_item_has_group(const items_item *item, uint32_t group);
-bool items_waiting_covers(const items_menu *menu, uint32_t key, unsigned field);
+__attribute__((warn_unused_result)) uint32_t items_item_at(const items_menu *menu, uint32_t key);
+__attribute__((warn_unused_result)) uint32_t items_item_at_pos_id(const items_menu *menu, uint32_t pos_id);
+__attribute__((warn_unused_result)) uint32_t items_change_at(const items_menu *menu, uint32_t change);
+__attribute__((warn_unused_result)) uint32_t items_change_at_key(const items_menu *menu, uint32_t key);
+__attribute__((warn_unused_result)) uint32_t items_group_at(const items_menu *menu, uint32_t group);
+__attribute__((warn_unused_result)) uint32_t items_first_key(const items_menu *menu);
+__attribute__((warn_unused_result)) bool items_item_room(const items_menu *menu, uint32_t *evict);
+__attribute__((warn_unused_result)) uint32_t items_evictable_group(const items_menu *menu);
+__attribute__((warn_unused_result)) uint32_t items_default_source(const items_menu *menu, uint32_t group);
+__attribute__((warn_unused_result)) bool items_item_has_group(const items_item *item, uint32_t group);
+__attribute__((warn_unused_result)) bool items_waiting_covers(const items_menu *menu, uint32_t key, unsigned field);
 
-bool items_all_zero(const void *bytes, size_t count);
-core_str_t items_text(const char *text, size_t bytes);
-core_str_t items_empty_text(void);
-bool items_fold_contains(core_str_t hay, core_str_t needle);
-bool items_inv_equal(const char *left, const char *right);
+__attribute__((warn_unused_result)) bool items_all_zero(const void *bytes, size_t count);
+__attribute__((warn_unused_result)) core_str_t items_text(const char *text, size_t bytes);
+__attribute__((warn_unused_result)) core_str_t items_empty_text(void);
+__attribute__((warn_unused_result)) bool items_fold_contains(core_str_t hay, core_str_t needle);
+__attribute__((warn_unused_result)) bool items_inv_equal(const char *left, const char *right);
 void items_club_inv(uint32_t key, char *inv);
-int items_text_order(core_str_t left, core_str_t right);
+__attribute__((warn_unused_result)) int items_text_order(core_str_t left, core_str_t right);
 
 void items_view_at(const items_menu *menu, uint32_t slot, items_view *result);
-bool items_view_has_group(const items_view *shown, uint32_t group);
+void items_till_view_at(const items_menu *menu, uint32_t slot, items_view *result);
+__attribute__((warn_unused_result)) bool items_view_has_group(const items_view *shown, uint32_t group);
 void items_insert_sorted(items_sorted *sorted, uint32_t slot);
 
-bool items_entry_is(const items_category_entry *entry, unsigned flag);
-core_str_t items_category_name_at(const items_menu *menu, uint32_t slot);
-uint8_t items_category_name_flags_at(const items_menu *menu, uint32_t slot);
-int32_t items_category_order_at(const items_menu *menu, uint32_t slot, bool *known);
-uint32_t items_category_at_change(const items_menu *menu, uint32_t change);
+__attribute__((warn_unused_result)) bool items_entry_is(const items_category_entry *entry, unsigned flag);
+__attribute__((warn_unused_result)) core_str_t items_category_name_at(const items_menu *menu, uint32_t slot);
+__attribute__((warn_unused_result)) uint8_t items_category_name_flags_at(const items_menu *menu, uint32_t slot);
+__attribute__((warn_unused_result)) int32_t items_category_order_at(const items_menu *menu, uint32_t slot, bool *known);
+__attribute__((warn_unused_result)) uint32_t items_category_at_change(const items_menu *menu, uint32_t change);
 void items_category_freed(items_menu *menu, uint32_t slot);
 
-pos_rejected items_refusal(const items_reply *reply, uint8_t reason);
+__attribute__((warn_unused_result)) pos_rejected items_refusal(const items_reply *reply, uint8_t reason);
 void items_refuse(const items_reply *reply, const pos_rejected *rejected);
 void items_emit_gone_run(const items_reply *reply, uint32_t above, uint32_t through, unsigned most);
 

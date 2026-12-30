@@ -10,6 +10,8 @@
 #include "tools/hwmeter/hwnet.h"
 #include "tools/hwmeter/hwread.h"
 
+enum { HWLOOP_PACE_MS = 1000 };
+
 typedef struct hwloop_now {
     int64_t steady_ms;
     int64_t utc_ms;
@@ -45,6 +47,9 @@ typedef struct hwloop {
     hwheat heat;
     hwloop_look looks[2];
     hwline line;
+    int64_t looked_ms;
+    int64_t folders_second;
+    int64_t pace_ms;
     char text[HWLINE_LONGEST];
 } hwloop;
 

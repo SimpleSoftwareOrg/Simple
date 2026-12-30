@@ -49,7 +49,7 @@ static void keep(const viva_sync_sync *state, viva_sync_kept *kept) {
     kept->n_raised = state->n_raised;
     kept->n_ignored = state->n_ignored;
     kept->operation = state->operation;
-    kept->fresh = (uint16_t)(state->fresh & bits_kept(state));
+    kept->fresh = state->fresh & bits_kept(state);
     kept->account_keys = state->account_keys;
     if (state->beneficiaries_wanted == 0) kept->payees_left = state->left_s[VIVA_SYNC_COUNT_BENEFICIARIES];
 }
@@ -61,6 +61,7 @@ void viva_sync_sync_on_rt_started(viva_sync_sync *state, const ev_head *head, co
     keep(state, &kept);
     memset(state, 0, offsetof(viva_sync_sync, asked));
     state->wake_s = 0;
+    state->late = 0;
     state->call = kept.call;
     state->n_raised = kept.n_raised;
     state->n_ignored = kept.n_ignored;

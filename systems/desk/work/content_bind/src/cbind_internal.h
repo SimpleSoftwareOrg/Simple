@@ -27,12 +27,11 @@ typedef struct cbind_req_out {
     uint32_t tail_bytes;
 } cbind_req_out;
 
-uint8_t cbind_u8_of(uint32_t value);
-uint16_t cbind_u16_of(uint32_t value);
-uint32_t cbind_u32_of(size_t value);
-bool cbind_all_zero(const uint8_t *bytes, size_t count);
-void cbind_hex_encode(const uint8_t *src, size_t count, char *dst);
-bool cbind_config_valid(const work_club_config_set *header, ev_bytes tail);
+__attribute__((warn_unused_result)) uint8_t cbind_u8_of(uint32_t value);
+__attribute__((warn_unused_result)) uint16_t cbind_u16_of(uint32_t value);
+__attribute__((warn_unused_result)) uint32_t cbind_u32_of(size_t value);
+__attribute__((warn_unused_result)) bool cbind_all_zero(const uint8_t *bytes, size_t count);
+__attribute__((warn_unused_result)) bool cbind_config_valid(const work_club_config_set *header, ev_bytes tail);
 typedef struct cbind_req_ctx {
     const content_bind_state *state;
     const ev_head *head;
@@ -40,21 +39,21 @@ typedef struct cbind_req_ctx {
     unsigned char *scratch;
 } cbind_req_ctx;
 
-uint32_t cbind_build_blob_req(const cbind_req_ctx *ctx, cbind_req_out *built);
-bool cbind_job_content_ok(const work_club_job_content *event, ev_bytes tail);
-uint8_t cbind_job_precheck(const work_club_job_content *event, const work_club_image_ref *images, uint8_t *out_slot);
-bool cbind_expected_blob(const content_bind_state *state, uint8_t slot, uint8_t out_hash[32], uint32_t *out_bytes);
+__attribute__((warn_unused_result)) uint32_t cbind_build_blob_req(const cbind_req_ctx *ctx, cbind_req_out *built);
+__attribute__((warn_unused_result)) bool cbind_job_content_ok(const work_club_job_content *event, ev_bytes tail);
+__attribute__((warn_unused_result)) uint8_t cbind_job_precheck(const work_club_job_content *event, const work_club_image_ref *images, uint8_t *out_slot);
+__attribute__((warn_unused_result)) bool cbind_expected_blob(const content_bind_state *state, uint8_t slot, uint8_t out_hash[32], uint32_t *out_bytes);
 void cbind_fill_image_hashes(const cbind_job *job, uint8_t out_hashes[WORK_CONTENT_IMAGE_HASHES_BYTES]);
 
-const content_bind_state *content_bind_read_state(const ev_view *view);
-bool content_bind_emit_want(ev_out *out, const outcall_want *event);
-unsigned char *content_bind_emit_request(ev_out *out, const outcall_request_headers *event, uint32_t tail_bytes);
-bool content_bind_emit_result(ev_out *out, const outcall_result *event);
-bool content_bind_emit_fail_detail(ev_out *out, const work_club_fail_detail *event);
-bool content_bind_emit_content_failed(ev_out *out, const work_content_failed *event);
-unsigned char *content_bind_emit_content_bound(ev_out *out, const work_content_bound *event, uint32_t tail_bytes);
-unsigned char *content_bind_emit_media_stage(ev_out *out, const work_media_stage_wanted *event, uint32_t tail_bytes);
-bool content_bind_emit_run_wanted(ev_out *out, const work_run_wanted *event);
+__attribute__((warn_unused_result)) const content_bind_state *content_bind_read_state(const ev_view *view);
+void content_bind_emit_want(ev_out *out, const outcall_want *event);
+__attribute__((warn_unused_result)) unsigned char *content_bind_emit_request(ev_out *out, const outcall_request_headers *event, uint32_t tail_bytes);
+void content_bind_emit_result(ev_out *out, const outcall_result *event);
+void content_bind_emit_fail_detail(ev_out *out, const work_club_fail_detail *event);
+void content_bind_emit_content_failed(ev_out *out, const work_content_failed *event);
+__attribute__((warn_unused_result)) unsigned char *content_bind_emit_content_bound(ev_out *out, const work_content_bound *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *content_bind_emit_media_stage(ev_out *out, const work_media_stage_wanted *event, uint32_t tail_bytes);
+void content_bind_emit_run_wanted(ev_out *out, const work_run_wanted *event);
 
 void content_bind_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 void content_bind_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out);

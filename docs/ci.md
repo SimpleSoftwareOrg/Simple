@@ -9,64 +9,213 @@ It uses no secret and no farm: plain Buck2, the pinned client of `gate/tools/buc
 sha256), runs every action on the runner itself, inside Simple's pinned worker image (`.github/ci/worker-image`, checked layer by layer
 against `image.id` before docker loads it).
 
-**A failed merge group ends sooner.** In a merge group the first failed leg of `test` cancels the other `test` legs, and the first
-failed leg of `fuzz` the other `fuzz` legs (`fail-fast`); neither matrix cancels the other. A cancelled leg is no pass, so the verdict
-stays red, but the log of such a group shows fewer failures. Pull requests, `main`, the nightly and manual runs let every leg finish.
+**A failed merge group ends at once.** In a merge group the first failed leg of `test` or `fuzz` cancels the other legs of its matrix (`fail-fast`), and when a job
+that `ci green` needs has ended red, its job `stop-<name>` cancels the rest of the run. Jobs that run end within 20 seconds, jobs that wait for a place or a
+machine at once; then `ci green` runs all the same, names the red job apart from those that were cancelled, and is red, so the entry leaves the queue and those
+behind it start over. Without it 52547672525 stood in the queue 18 minutes after `checks-debt` was red, and 52551529664 12 minutes after a test. The stop
+jobs are jobs of their own (one for each needed job, since a job waits for all that it needs): the failed job has ended by then, so its log and reports are there and it
+reads `failure`, and the token that may cancel (`actions: write`) is in no job that runs the code under test. They take `ci green`'s place, and are skipped in
+every other run. If GitHub refuses the cancel, the jobs run to their end as before. The price: such a group shows fewer failures, and the run itself
+ends as `cancelled`, not `failure`; the red job and `ci green` read `failure`. Such a run joins no times and counts nowhere as tested, as `ci green` is red. Pull
+requests, `main`, the nightly and manual runs let every job finish.
+
+**Full runs of main.** Every 3 hours, when `main` has moved, a run of everything on `main`'s head: the net under a selection that misses something. It is
+`ci.yml` with the input `full`: what the nightly runs, with seed 1 for the fuzz smokes. `.github/workflows/main-full.yml` asks whether one is due
+(`.github/ci/full-run.sh`), at each push to `main` and once an hour, since GitHub starts schedules hours late or not at all. One is due when `main` differs from the
+commit of the last full run that ended green or red, 3 hours after the last one was started, and never while one is going; the nightly counts as one.
+A run that is not due costs one job of seconds. **All this waits for the repository variable `CI_FULL_ON_MAIN=on`**; the nightly does not. By hand, without the
+variable: `gh workflow run main-full.yml` asks the same question, `gh workflow run ci.yml -f full=true` runs at once. A full run takes 16 of the 22 places of pull
+requests and none of the queue's, deploys nothing, attests nothing, and one goes at a time. It also refreshes the times: `timings`, and the artifact
+`fuzz-seconds`, which goes over the lines of `fuzz-seconds.tsv` (`.github/ci/fuzz-seconds.sh`).
 
 **No build cache.** Every job passes `--config-file .github/ci/local.buckconfig` (the prelude's local platform) and builds what it needs
-from nothing, including the toolchain archives (checked against the sha256 in `gate/toolchains/BUCK`). No job reads or writes the Actions
+from nothing, including the toolchain archives (checked against the sha256 in `gate/toolchains/BUCK`). A download that fails is
+tried again, a build that fails is not: `.github/ci/downloads.sh` starts Buck2 anew, and a git download that is silent for 30 s ends (ci.yml, `env`). No job reads or writes the Actions
 cache (owner decision 2026-12-15).
 
-**What a run tests.** The merge queue, `main`, the nightly and manual runs build and test the whole tree, so nothing lands on a selection.
+**No reports in a run that selects.** Every module of the gate's macros has targets that only write down what the compiler saw (`<name>_facts`, `<name>_facts_san`,
+`<name>_structure`: a preprocessed and a parsed copy of each source). No test reads them, and they were more than half of what a wide test job built. With the
+switch on, the test jobs of merge groups and pull requests leave them out (`TEST_REPORTS=off`, `.github/ci/test.sh`). A changed package is scanned
+by the ratchet in `checks-debt` all the same, and the full runs of `main` build every report.
+
+**What a run tests.** `main`, the nightly and manual runs build and test the whole tree. So does the merge queue, unless "The switch" (below) is on.
 A pull request builds and tests only the packages its changes reach (`.github/ci/select.sh`): Buck2 hashes every target with its
 attributes, its source files' contents and everything it depends on, for the release, san and fuzz platforms, on the base and on the
 merge of the pull request; a target whose hash differs, or that is new, selects its package (a fuzz smoke, itself). A changed header of a
 library therefore selects all its dependents. Everything runs when the change touches the gate pin, the root configuration, a macro
-or a CI file, when a changed file belongs to no changed target, or when Buck2 cannot read either graph.
-Documentation that no target reads, and the files listed one by one in `.github/ci/checks-only.txt`, select nothing: only `checks` runs, and its
-`.github/ci/checks-only-test.sh` fails when a target, a source file or another job reads one of those files. `plan` prints the scope, the reason and the packages, also in the
+or a CI file (but those below), when a changed file belongs to no changed target, or when Buck2 cannot read either graph.
+Documentation that no target reads, the files of `.github/ci/checks-only.txt` (a line is a file or a pattern) and the two tables of measured
+seconds (`fuzz-seconds.tsv`, `timings.tsv`) select nothing: only the `checks` jobs run. Three things hold that such a file cannot change a result.
+`.github/ci/checks-only-test.sh` in `checks` asks for every file behind every line, on every run, that no target owns it and no source file
+and no other job names it. `select.sh` itself runs everything when a BUCK or source file names a changed one. And every `test` and `fuzz` job
+takes these files out of its checkout before it builds (`.github/ci/checks-only-away.sh`), so a test that reads one, undeclared and
+unnoticed, fails. The tables only divide the work over the jobs: `fuzz-test.sh`, `timings-test.sh` and `width-test.sh` hold that each target or package stays
+in exactly one job, whatever stands in them (and by the seconds a fuzz smoke may make fewer tries, never under 4000: "Fewer tries", below). A file that a target reads does not go onto the list: declare it as an input of that target.
+A changed block or page of the club (`apps/club/face/blocks`, `standard`) without its line in the lock is red in `checks` (`tools/screenblocks.py check`).
+`plan` prints the scope, the reason and the packages, also in the
 job summary. `.github/ci/select-test.sh` holds the selection of a changed header to Buck2's reverse dependencies.
 
-**Runners.** At most 60 Linux jobs at once (`.github/runner-budget.json`): each job takes one value of a concurrency group, and a job
-waiting for its group holds no runner. The test and fuzz jobs of every run share 43 places (`rb-legs-0` to `-42`): a run's first place is
-its run number times 18, mod 43, and its jobs take the places from there on. A full run of the merge queue has 17 such jobs, so two runs
-after each other never wait for each other, and pull requests and the queue use the places the other leaves empty. The other jobs have
-places of their own, 8 for the merge queue and `main` (one of them `checks`) and 8 for pull requests (three of them `checks`). A push to
-`main` that the queue tested starts no test or fuzz job: production waits only for `promote` (`rb-prod-promote`) and `deploy`
-(`production`), which only pushes to `main` can hold (`production` also a redeploy by hand). In
-each pool `fuzz-plan` takes `plan`'s group and `reproducible` takes `release-twin`'s: both are seconds long.
+**The switch.** The repository variable `CI_QUEUE_SELECTS` decides what the merge queue and a ready pull request test. Only the value `on` turns the new way on;
+any other value, or no variable, is the way described above. It is on since 29 December 2026. `.github/ci/way.sh` reads it in `plan` of every run. With `on`:
+
+- A merge group tests what differs from the entry before it, its first parent, chosen by the same `select.sh`. It still builds clubd twice and attests it.
+  This is enough because the queue groups with `ALLGREEN`: an entry merges only when its own group and the groups of all entries before it are green, and when
+  an entry leaves or jumps the queue, GitHub builds every group behind it anew on its new first parent. So `main` moves by steps that were each tested.
+  `way.sh` reads the queue's rule in every run and compares the first parent with the event's base and the branch's name; anything unexpected tests everything.
+- A ready pull request checks nothing itself: `plan` and `ci green` alone, in well under a minute, and it may enter the queue, which runs the `checks` jobs and the tests
+  on the merged tree and is the one gate. So a green `ci green` on a ready pull request says only that the queue may take it. A draft runs the `checks` jobs and the tests that its
+  changes reach. For a ready one, set the label `tests:run` and re-run the whole run (`gh run rerun <id>`) or push; a re-run without the label runs the `checks` jobs only.
+  A draft that is made ready needs no new run. The line "This run ..." in the log and the summary of `ci green` says which of these it was.
+- The four `checks` jobs are left out by one condition on the event (their `if` in ci.yml), and `way.sh` gets its value: no draft, no label `tests:run`, not a re-run, a branch of
+  this repository, to `main`. `needs.sh` forgives their skip on such a pull request (`way=queue`) and nowhere else, never in a merge group. A pull request from a fork
+  keeps its `checks` jobs, so that whoever queues it has seen them. When a file of `.github` changed, `plan` still looks first at the runners it asks for (`labels.sh`, the runner budget),
+  because the queue starts jobs that a pull request never starts. The labels `oneway:ok` and `access:ok` are read in the merge group (`approved.sh` finds the
+  pull request by the queue's branch): set them before queueing; without them the group is red and the entry leaves the queue.
+- What a selection misses, a full run of main finds, at the latest about 3 hours later. So keep `CI_FULL_ON_MAIN=on` while the switch is on.
+- A push asks more before it believes the queue: `tested.sh` and `promote.sh` want every entry that came with it green, down to where `main` stood before
+  (`.github/ci/chain.sh`). If that cannot be shown, the push tests everything and deploys only after that.
+
+Switch back: `gh variable set CI_QUEUE_SELECTS --body off`, or delete the variable. It holds for every run that starts then; runs already going end the way they
+began. Change the grouping of the queue only with the switch off and the queue empty: a group reads the rule once, when it starts.
+To give only ready pull requests their `checks` jobs back: `gh variable set CI_READY --body quick`; `--body selected` also tests there what they reach. Without the
+variable they leave all of it to the queue. No commit is needed for either, and `CI_READY` says nothing while the switch is off.
+
+**The Python tests of the tools.** `.github/ci/tool-tests.sh` in `checks-tools` also runs every `tests/test_*.py` below `tools/crew`, `tools/graphask` and
+`tools/lake`, when something below these three folders changed or a file that a test names in its line `# reads:`. A test that cannot run there
+stands with the reason in `.github/ci/tool-tests-not-run.txt` and is printed as "not run"; a file in which no test ran is red.
+
+**The tables of the checks.** `tools/checks/known.py check --before` in `checks` compares `tools/checks` with the tree and `corners.tsv` with the
+base's: a new folder two levels deep needs a line with the next number in the same change, and no number changes its path or loses its line.
+
+**Tests with the real git.** The image has no git, so `tools/realgit/run.sh` in `checks-git` builds the programs that such tests name,
+in the image, and runs the `tests/real_git.sh` of the repository outside of it, four side by side. `tools/realgit/README.md` says how one is written.
+
+**The checks are four jobs** side by side, so that none takes over four minutes: `checks` (what needs no build and no compiler: the security
+checks, the tests of the CI's own scripts, the locks and limits), `checks-debt` (the gate-debt ratchet with its compiler), `checks-git` (the real git)
+and `checks-tools` (the tests of the checkers). The test of the selection, which rarely runs, is halved between the first two. One job took 12 to 14 minutes. Each more costs about 12 seconds to begin, and
+one of its own for `checks-tools`, which mostly has nothing to do, keeps the others under four minutes in the one change of seven that touches a
+checker. `.github/ci/checks-steps.tsv` says where each check stands and when it runs, and `checks-steps-test.sh` holds ci.yml to it. None waits for `plan`: each asks
+`tested.sh` itself whether the queue ran it already. Every job runs in every run but that of a ready pull request that leaves them to the queue ("The switch"),
+and `ci green` needs each, so in any other run a job that is left out or cancelled is red. What else is left out is a check inside a job, and the log says so.
+
+**A slow check runs when something it reads differs.** `.github/ci/when.sh NAME PATH... -- COMMAND` (the launcher's test, the selection's test,
+the ratchet) and `tools/realgit/run.sh BASE` (each test by itself, its programs by Buck2's hashes) leave a check out only in a pull
+request or a merge group, and only when git, and for programs Buck2, says that nothing it reads differs from the base. When they cannot tell, it runs. A push
+that was not tested, the nightly and a run by hand leave nothing out. What a check reads is not believed: it runs in a small repository that holds
+only the files it names (`tools/realgit/only.sh`), so a file that is missing from its list makes it red when it runs. The two started with `--here`
+need the whole checkout. `.github/ci/when-test.sh` tests each condition of ci.yml. The machine is no input: what a new version of GitHub's image (its git,
+its Python) breaks shows in the nightly. Checks under five seconds, all that guard (labels, budget, shape, reads), and those that
+read the whole tree (`tools/wave5-check.sh`, `width-test.sh`) have no condition.
+
+**Runners.** At most 90 Linux jobs at once (`.github/runner-budget.json`): each job takes one value of a concurrency group, and a job
+waiting for its group holds no runner. The test and fuzz jobs share 63 places (`rb-legs-0` to `-62`). With the switch on, the merge queue and pushes to `main`
+have 41 of them for themselves (0 to 40), so what is about to merge never waits for a pull request; a selecting group takes at most 23 and one of everything 18, so two
+large groups fit nearly side by side. Every other run uses the 22 others and has at most 17 jobs, a full one 16. With the switch off it is 27 and 36. A run asks GitHub
+which places are held (`.github/ci/places.sh`, in `plan` for the tests and in `fuzz-plan` for the smokes) and takes free ones first, then those with the fewest jobs. It looks from its run number
+times a step of about 0.62 of the places on (25 of 41, 13 of 22); without an answer it takes the places that follow, which spreads the starts of neighbouring runs. Until 30 December 2026 that was
+the only rule: of 62 merge groups 20 waited 2 to 22 minutes while 24 of the 41 places were busy; replayed with free places first, the median goes from 14.8 to 11.3 minutes. All
+these numbers stand in one line for each event in `.github/ci/width.sh`; `needs-check.sh` holds that no run has more jobs than places. Until 29 December 2026 there were 60 jobs and
+43 places; that day two large groups wanted 42 of the 25 places that the queue then had, while the organization had about 60 machines free. Why the queue has places of its own was calculated on 26 December 2026 from 19 full runs of one evening (13.2 minutes for a job)
+with invented arrivals of the same number, 400 times: a run of the queue took 41 minutes with all 43 places shared, 28 with 18 of its own
+and 49 with 14 (then its own jobs wait for each other); a pull request took 42, 47 and 40. The other jobs have
+places of their own, 18 for the merge queue and `main` (three for each of the four `checks` jobs but `checks-tools`, and for `release` and `release-twin`, by the last digit of the run id, so that
+three small groups need not check one after the other: with one place each, one of ten waited over 10 minutes for `checks`) and 7 for pull requests (five that their
+`checks` jobs share: by the last digit of the run id the four jobs of a run take four neighbouring ones; the nightly's `release` and
+`release-twin` use two of them). Calculated with the 556 runs of 25 to 28 December, all checks of a pull request have ended 3.4 minutes after they could start (nine of ten:
+4.0), before 12.7 (24.2); in the queue 3.4 (3.9), before 12.7 (28.8). A push to
+`main` that the queue tested starts no test or fuzz job: production waits only for `promote` and `deploy`, which has two places
+(`production-0` and `production-1`, by turns; only pushes to `main` can hold them, `production-0` also a redeploy by hand). In
+each pool `fuzz-plan` takes `plan`'s group, `reproducible` takes `release-twin`'s, and `supersede`, the stop jobs, `timings` and `promote` take `ci green`'s: all are seconds long.
+
+**Shards by time.** A selection is cut by the time a job shall take, `SECONDS/MOST` in `width.sh`: 240 seconds, and at most 14 test and 7 fuzz
+jobs on a pull request. `plan.sh` takes the fewest shards with which each job is estimated to end in that time; when `MOST` do not do, it adds
+the least time with which they do. The estimate of a test job is 100 s + build / 4.6 + test runs / 2.4, in the seconds of action time that
+`timings` has for the job's packages. Fitted to 179 hosted jobs of 55 selections (25 to 28 December 2026): half of them ended within 16 to 19 %,
+nine of ten within 31 to 39 % of it (R² 0.68 for san, 0.76 for release). Most of the rest is the machine, which differs by 30 % either way for the same shard.
+A package that alone takes longer than a job shall is cut by its tests: a test goes with all targets named after it, everything else with the
+first part. Without that `apps/club/app` alone, in 34 of 40 selections over 100 tests, takes a san job 12 to 21 minutes. Each part builds the package's library
+again, so no part is cut below twice its build time. Putting packages with shared builds together brought 4 % in a calculation that knew the
+whole graph, so `plan.sh` does not try. A fuzz job is estimated by `fuzz-cut.sh`: 100 s + a quarter of its runs + three quarters of the slowest.
+One fuzz smoke cannot be cut: `posting_view_fuzz` (358 s) lets its job take 7 to 8 minutes where it makes all its tries. A run of everything keeps fixed shards, but for its fuzz jobs in the queue ("Shared tries").
+
+**Fewer tries.** A changed header deep in the tree reaches nearly every fuzz smoke: on 29 December 2026 two such merge groups had fuzz jobs of 9 to 28 minutes
+long after their tests were done. So with the switch on, a selection whose fuzz jobs would take longer than they shall (240 seconds) gives its slow smokes,
+first of all those far from the change, fewer tries, by `.github/ci/fuzz-tries.sh`. Near is a smoke in a package that owns a changed file, or whose own program names a target of such a package
+in its `deps` (`select.sh`). A near one makes as many tries as fit into 140 seconds, with which it ends in time when it is alone in its job: this shortens 49 of the 809 smokes, which hold 60 % of the seconds of all (`outstore_fuzz` alone takes 14 minutes). What a smoke reaches only through its library is far: counted by the
+packages' direct dependencies, 545 of 686 smokes would stand near a change of `lib/base/core`, by the programs' own it is 45. The far ones get as many tries as
+fit into a number of seconds that is the same for all, the most with which the jobs end in time, but at least 8 seconds, so that two thirds of the smokes
+make all their tries whatever changed, and at least 4000 tries. Where these two limits hold, the jobs take longer than 240 seconds. Both come from the 36
+failures of merge groups and pull requests from 15 to 29 December: of the four faults of far smokes that still can be repeated, the first showed at try
+3,784 and the others at 5,701 to 12,410, all in programs of under 8 seconds. The faults of near smokes all showed in programs of at most 51 seconds, which are not shortened. What the fewer tries miss, the next full run of `main` finds, with 20,000 tries (at most 3 hours later, issue `main:red`). Runs of everything, the nightly, and
+every run with the switch off never make fewer in all. `fuzz.sh` calls the script of its action with that number (`TARGET=1@4000`), as it does for the seeds after the first; the
+action does not run, so the table of seconds learns nothing from it. The gate passes no run that adds nothing to the corpus; where the fewer tries add nothing (2 of
+the 258 smokes of over 8 seconds with 4000 tries), `fuzz.sh` runs the smoke again with all of them. The log of `fuzz-plan` says how many smokes make how many tries, and that of each fuzz job too.
+
+**Shared tries.** When the queue tests everything (a file of `.github` or the pin of the gate changed), all behind it wait. Until 30 December 2026 its fuzz jobs were 8 pieces of the
+list in the order of the names, which took 9 to 24 minutes, and `outstore_fuzz` alone made its 20,000 tries on one processor for 18; in 9 of 11 such groups fuzz ended last. Now `fuzz-cut.sh` cuts them by time, at most
+12 jobs, and a smoke of over 120 seconds (50 of 809) makes its tries with 2 to 4 seeds side by side (`TARGET=1,2,3,4@5000`, `.github/ci/fuzz-split.sh`): as many tries as before, never fewer than 5,000 with
+one seed. What only a longer row of tries with one seed finds, the next full run of `main` finds, which makes all 20,000 with seed 1, at most 3 hours later, as does the nightly with its own.
 
 | Job | What it does |
 |---|---|
 | `supersede` | merge groups only, not part of `ci green`: when the queue rebuilds a group (an entry ahead left the queue, or one jumped), GitHub starts a run on the new base and leaves the old one going, whose pending jobs then wait in the same `queue: max` concurrency groups ahead of the live group's; this cancels every older, unfinished run of the same pull request's queue entry (head branch `gh-readonly-queue/main/pr-<N>-...`, smaller run id only) (`.github/ci/supersede.sh`, `actions: write` for this job only) |
-| `plan` | on a push to `main` first asks whether the merge queue already tested exactly this commit (`.github/ci/tested.sh`: a `merge_group` run of `ci.yml` in this repository for the same head SHA, on `gh-readonly-queue/main/...`, concluded success with `ci green` success); if so (`tested=true`) the push runs no `test`, `fuzz-plan` or `fuzz` jobs and `checks` only checks the deploy result lines, since the merge group ran the rest on the same tree; `promote` and the deploy jobs follow. Anything else (no such run, an API error, a manual or scheduled run) runs everything. It then chooses the width: 3 release and 7 san shards for a merge group or a push (10 legs), 3 and 5 for a pull request and every other run (8 legs); the whole tree takes san about 1.6 times as long as release, so san gets more of them. `plan.sh` takes `R,S`; repository variable `CI_SHARDS` (`N` or `R,S`) overrides. A selection takes only as many of these shards as its weight needs, at the weight a shard of the whole tree has. Then puts every package (a directory with a `BUCK` file), or the selected ones, into those shards per mode (`.github/ci/plan.sh`), by the newest good artifact `timings` of `main` or its merge queue (`.github/ci/timings-fetch.sh`), else `.github/ci/timings.tsv` (seeded from a hosted run), else by C files; a package without a time weighs its C files at the others' rate. Every leg gets its place (`matrix.place`: `rb-legs-<place>`, above), and the fuzz jobs go on where the legs end (`plan`'s output `next`); odd pull requests (by the pull request's number, or the merge queue entry's pr-<N>; else the run number) list san first. `plan` and `fuzz-plan` share the group `rb-<pool>-plan` |
-| `test <mode> <shard>` | builds the shard's packages in `release` or `san`; building a test runs it (`.github/ci/test.sh`, test runs two at a time); `.github/ci/results.sh` fails the shard on any failed test not in the quarantine; on failure the listing, Buck2's console and the failed results are an artifact `failed-<mode>-<shard>`. An upload of a report that fails or hangs (5 minutes) does not fail a `test` or `fuzz` job: the build and test step has given the verdict by then (`.github/ci/needs-check.sh` holds that no other step may fail unseen) |
-| `checks` | the merge queue and `main` have one place (`rb-prod-checks`), pull requests three (`rb-pr-checks-0` to `-2`, by the last digit of the run id: 0 to 3, 4 to 6, 7 to 9). `.github/ci/labels.sh` (every `runs-on` is `ubuntu-24.04`: a standard runner, free for a public repository, pinned; no larger, grouped or self-hosted runner), then `.github/ci/shape.sh` (the club's shape lock against the base's, `docs/architecture.md` 6.4; the label `oneway:ok` lets an intended change through), then `.github/ci/reads.sh` (who sees what in cases and knowhow, against the base's answers, `apps/club/reads`; the label `access:ok` lets an intended change through, but never an answer that became an error or anything of the erased profile; both labels are read by `.github/ci/approved.sh`), then `.github/ci/tool-tests.sh` (the tests of the checkers themselves, `tools/tests`, only when something they read changed: a file directly in `tools` or in `tools/tests`, `lib/mod/http/catalog`, the gate pin or the script), then `tools/wave5-check.sh` against the pull request's base (the merge commit's first parent) or the commit a push replaced, with the gate-debt tools set up when `lib`, `apps` or `systems` changed (`.github/ci/debt-tools.sh`) |
-| `fuzz-plan`, `fuzz <n>` | every `c_fuzz` target, or the selected ones, in up to 7 shards for a merge group or a push and up to `FUZZ_SHARDS` (5) for every other run, of about equal work (`.github/ci/fuzz-cut.sh`, by the seconds of each target in `.github/ci/fuzz-seconds.tsv`; a target without a line weighs their mean, and every fuzz job prints its targets' seconds in that form, so a full run's logs refresh the file) (`.github/ci/fuzz.sh`): its `fuzz_run`, the gate's Buck2 action that runs the libFuzzer binary with `-seed=1 -runs=$FUZZ_RUNS` (`[rigor] fuzz_runs`) and no time limit, and it runs with fixed load addresses (below), so its verdict depends only on the binary; a selected target gets up to five seeds, below; the log names target, seed, load addresses and verdict of every run; for each run that did not pass, the job log gets the first 60 and last 20 lines of its report (control characters removed, lines cut at 300 bytes) and the command that reproduces it, with the seed; `.github/ci/fuzz-test.sh` in `checks` holds that; each job has a place of its own (`rb-legs-<place>`), after those of the run's test jobs |
-| `ci green` | the one check to require: it runs whatever happened to the other jobs, except in a pull request's run that was cancelled (a new push cancels the older run and waits for its end), where it reads `cancelled`, which does not let anything merge; fails unless every job above succeeded (`.github/ci/needs.sh` forgives only clubd's jobs skipped outside merge groups, and `test` and fuzz jobs skipped on a push with `tested=true` or on a pull request whose changes reach none of them; `.github/ci/needs-check.sh` in `checks` holds both to fixed cases and to the workflow file); lists quarantined failures and quarantined tests that passed (`.github/ci/green.sh`) |
+| `stop-<name>` | merge groups only, not part of `ci green`: one for each job that `ci green` needs; cancels the run when that job is red ("A failed merge group ends at once", above) |
+| `plan` | on a push to `main` first asks whether the merge queue already tested exactly this commit (`.github/ci/tested.sh`: a `merge_group` run of `ci.yml` in this repository for the same head SHA, on `gh-readonly-queue/main/...`, concluded success with `ci green` success); if so (`tested=true`) the push runs no `test`, `fuzz-plan` or `fuzz` jobs and `checks` only checks the deploy result lines (with the switch on, only if every entry of the push is green, `chain.sh`), since the merge group ran the rest on the same tree; `promote` and the deploy jobs follow. Anything else (no such run, an API error, a manual or scheduled run) runs everything. It then chooses the width (`.github/ci/width.sh`): 3 release and 7 san shards for a merge group or a push (10 legs), 3 and 5 for a pull request and every other run (8 legs); the whole tree takes san about 1.6 times as long as release, so san gets more of them. `plan.sh` takes `R,S`; repository variable `CI_SHARDS` (`N` or `R,S`) overrides. A selection is cut by time instead ("Shards by time", above). Then puts every package (a directory with a `BUCK` file), or the selected ones, into those shards per mode (`.github/ci/plan.sh`), by the newest good artifact `timings` of `main` or its merge queue (`.github/ci/timings-fetch.sh`), else `.github/ci/timings.tsv` (seeded from a hosted run), else by C files; a package without a time weighs its C files at the others' rate. Every leg gets its place (`matrix.place`: `rb-legs-<place>`, above), and the fuzz jobs go on where the legs end (`plan`'s output `next`); odd pull requests (by the pull request's number, or the merge queue entry's pr-<N>; else the run number) list san first. `plan` and `fuzz-plan` share the group `rb-<pool>-plan` |
+| `test <mode> <shard>` | builds the shard's packages in `release` or `san`; building a test runs it (`.github/ci/test.sh`, test runs two at a time); `.github/ci/results.sh` fails the shard on any failed test not in the quarantine, and on a results file that is missing, empty or cut short (`.github/ci/results-test.sh`); on failure the listing, Buck2's console and the failed results are an artifact `failed-<mode>-<shard>`. An upload of a report that fails or hangs (5 minutes) does not fail a `test` or `fuzz` job: the build and test step has given the verdict by then (`.github/ci/needs-check.sh` holds that no other step may fail unseen) |
+| `checks` | `.github/ci/labels.sh` (every `runs-on` is `ubuntu-24.04`: a standard runner, free for a public repository, pinned; no larger, grouped or self-hosted runner), then the test of `tools/librarysheet` (a fixture tree of its own; no build), then `.github/ci/shape.sh` (the club's shape lock against the base's, `docs/architecture.md` 6.4; the label `oneway:ok` lets an intended change through), then `.github/ci/reads.sh` (who sees what in cases and knowhow, against the base's answers, `apps/club/reads`; the label `access:ok` lets an intended change through, but never an answer that became an error or anything of the erased profile; both labels are read by `.github/ci/approved.sh`), then `tools/wave5-check.sh BASE rest`, all of it but the ratchet, against the pull request's base (the merge commit's first parent) or the commit a push replaced |
+| `checks-debt` | when `lib`, `apps`, `systems`, the pin of the gate or the ratchet's own files changed: the gate-debt tools (`.github/ci/debt-tools.sh`, the gate at its pin) and `tools/wave5-check.sh BASE debt`; then the second half of `.github/ci/select-test.sh` when the selection or the gate changed (the first is in `checks`) |
+| `checks-git` | `tools/realgit/run.sh`, above |
+| `checks-tools` | `.github/ci/tool-tests.sh` (the tests of the checkers themselves, `tools/tests`, only when something they read changed: a file directly in `tools` or in `tools/tests`, `lib/mod/http/catalog`, the gate pin or the script) |
+| `fuzz-plan`, `fuzz <n>` | every `c_fuzz` target, or the selected ones, in 8 shards of about equal work, a selection by time ("Shards by time", above) (`.github/ci/fuzz-cut.sh`, by the seconds of each target in `.github/ci/fuzz-seconds.tsv`; a target without a line weighs their mean, and every fuzz job prints its targets' seconds in that form, so a full run's logs refresh the file) (`.github/ci/fuzz.sh`): its `fuzz_run`, the gate's Buck2 action that runs the libFuzzer binary with `-seed=1 -runs=$FUZZ_RUNS` (`[rigor] fuzz_runs`) and no time limit, and it runs with fixed load addresses (below), so its verdict depends only on the binary; a selected target gets up to five seeds, below, or fewer tries, above; the log names target, seed, load addresses and verdict of every run; for each run that did not pass, the job log gets the first 60 and last 20 lines of its report (control characters removed, lines cut at 300 bytes) and the command that reproduces it, with the seed; `.github/ci/fuzz-test.sh` in `checks` holds that; each job has a place of its own (`rb-legs-<place>`), after those of the run's test jobs |
+| `ci green` | the one check to require: it runs whatever happened to the other jobs, except in a pull request's run that was cancelled (a new push cancels the older run and waits for its end), where it reads `cancelled`, which does not let anything merge; fails unless every job above succeeded (`.github/ci/needs.sh` forgives only clubd's jobs skipped outside merge groups, and `test` and fuzz jobs skipped on a push with `tested=true`, on a pull request or in a selecting merge group whose changes reach none of them, and in a quick check, and the `checks` jobs on a ready pull request that leaves them to the queue; `.github/ci/needs-check.sh` in `checks` holds both to fixed cases and to the workflow file); lists quarantined failures and quarantined tests that passed (`.github/ci/green.sh`) |
 | `release`, `release-twin`, `reproducible` | merge groups (and by hand; on a push to `main` only when `promote` found nothing): clubd in release (`.github/ci/release.sh`), a build provenance attestation, artifact `clubd` with `clubd.sha256` and the attestation's Sigstore bundle `clubd.sigstore.json`; `release-twin` builds it again on another runner, and `reproducible` requires the same sha256, so a binary that depends on its runner cannot merge. `ci green` needs the three in merge groups and accepts them skipped elsewhere. `reproducible` shares `release-twin`'s group `rb-<pool>-release-twin` |
 | `promote` | push to `main` only, first job of the run (`.github/ci/promote.sh`): the merge group run of the pushed commit (the queue moves `main` to exactly the commit it tested) must have a green `ci green` and `reproducible`; its `clubd` must match its sha256 and its bundle verify (this repo, `ci.yml`, `refs/heads/gh-readonly-queue/main/...`, the commit, a hosted runner). It then attests the same bytes again in this run, which is on `refs/heads/main` (the only ref the VM accepts), and uploads artifact `clubd-main`. Nothing is built again. Repository variable `CI_PROMOTE=off` makes it find nothing, so the push builds and deploys clubd itself (`deploy-fallback`) |
-| `deploy` | push to `main` only, right after `promote`, environment `production`, concurrency group `production` (queued, never cancelled): `.github/ci/deploy.sh` checks the sha256 and the bundle (this repo, `ci.yml`, `refs/heads/main`, the commit, a hosted runner), then sends `deploy <sha256> <commit> <bundle bytes>` with the bundle and the binary to the forced command of the deploy key on the VM, which checks them again, rehearses, switches and rolls back on failure. The result line is read by `.github/ci/deploy-result.sh` (tested in `checks` by `deploy-result-test.sh`); a line it does not understand is a failure, never a success. When no connection reaches the VM (4 tries in about 3 min), nothing was sent, and `main`'s head is read as this commit, the job hands over: it ends green with a warning and "not deployed, handed over" as the first line of its summary (red, with the issue, if the handover cannot be written), and `deploy-again`, the same job on a fresh runner, tries once more (6 tries in about 12 min) and opens the issue `deploy:failed` if it cannot connect either; if the head cannot be read, `deploy` goes on trying itself, 12 min in all, and opens the issue; a later commit on `main` is left to its own run (`.github/ci/deploy-test.sh` in `checks`). So a green job `deploy` does not prove a deploy: only a line `result=deployed` in the log of `deploy`, `deploy-again` or `deploy-fallback` does. Busy (exit 8) is retried for 15 min; no result (9) is followed by `status`; blocked (4) opens or updates an issue `deploy:blocked`, a refusal or rollback `deploy:failed`, a rollback to an unhealthy old binary `deploy:urgent`. A commit older than `main`'s head or than the one production runs is not deployed. The job summary shows sha256, commit, result and push -> result time. `deploy-fallback` does the same with the run's own `clubd` when `promote` found nothing, after this run's `ci green` and `reproducible`. `.github/workflows/deploy.yml` (by hand, on `main`) redeploys the release of the newest push run that has one (`.github/ci/deploy-fetch.sh`) the same way |
-| `timings` | an untested push to `main`, the nightly (02:37 UTC, off the hour because GitHub drops top-of-hour schedules under load; or a manual run with `nightly`): joins this run's action time per package with the last ones (`.github/ci/timings-join.sh`: half old, half new, since hosted runners differ up to twofold in speed), artifact `timings`. A green merge group does the same in `ci green`, after its verdict, in steps that cannot fail the job, so the shards follow the tree without the nightly. `.github/ci/timings-test.sh` in `checks` holds what stands in for a missing or broken table. The nightly otherwise runs what a manual run does, the whole tree and clubd's two builds |
+| `deploy` | push to `main` only, right after `promote`, environment `production`, concurrency group `production-0` or `production-1`, whether the merges on `main` are even or odd in number (`turn`, from `promote.sh`), so two deploys after each other run at the same time: the VM lets the later one get ready while the earlier one is watched, and hands over to it after a good last look (three times in a row at most; the way back stays the last version that passed its whole watch). A running deploy is never cancelled; of those that wait for a group the newest stays: `.github/ci/deploy.sh` checks the sha256 and the bundle (this repo, `ci.yml`, `refs/heads/main`, the commit, a hosted runner), then sends `deploy <sha256> <commit> <bundle bytes>` with the bundle and the binary to the forced command of the deploy key on the VM, which checks them again, rehearses, switches and rolls back on failure. The result line is read by `.github/ci/deploy-result.sh` (tested in `checks` by `deploy-result-test.sh`); a line it does not understand is a failure, never a success; deployed with `page=off` or `page=open` is red too, closes no issue and opens or updates `deploy:failed`, `page=unchecked` is a warning and closes no issue either; since log, summary and issues are public, they say only "the page check failed" (`page=failed`), and the server's own log has the word. Of what the VM says only the known forms of its lines are printed (`public` in `deploy-result.sh`); any other line, an error of ssh too, is one fixed sentence and never a reason for red. When no connection reaches the VM (4 tries in about 3 min), nothing was sent, and `main`'s head is read as this commit, the job hands over: it ends green with a warning and "not deployed, handed over" as the first line of its summary (red, with the issue, if the handover cannot be written), and `deploy-again`, the same job on a fresh runner, tries once more (6 tries in about 12 min) and opens the issue `deploy:failed` if it cannot connect either; if the head cannot be read, `deploy` goes on trying itself, 12 min in all, and opens the issue; a later commit on `main` is left to its own run (`.github/ci/deploy-test.sh` in `checks`). So a green job `deploy` does not prove a deploy: only a line `result=deployed` in the log of `deploy`, `deploy-again` or `deploy-fallback` does. Busy (exit 8) is retried for 15 min, unless `main` has a later commit by then; no result (9) is followed by `status`; blocked (4) opens or updates an issue `deploy:blocked`, a refusal or rollback `deploy:failed`, a rollback to an unhealthy old binary `deploy:urgent`. A commit older than `main`'s head or than the one production runs is not deployed. The job summary shows sha256, commit, result and push -> result time. `deploy-fallback` does the same with the run's own `clubd` when `promote` found nothing, after this run's `ci green` and `reproducible`. `.github/workflows/deploy.yml` (by hand, on `main`) redeploys the release of the newest push run that has one (`.github/ci/deploy-fetch.sh`) the same way |
+| `timings` | an untested push to `main`, the nightly (02:37 UTC, off the hour because GitHub drops top-of-hour schedules under load; or a manual run with `nightly`): joins this run's action time per package with the last ones (`.github/ci/timings-join.sh`: half old, half new, since hosted runners differ up to twofold in speed), artifact `timings`, and the same for the run of each test, by which a heavy package is cut. A green merge group does the same in `ci green`, after its verdict, in steps that cannot fail the job, so the shards follow the tree without the nightly. A job counts only the packages it was asked to test, so a selection leaves the times of all others as they were. `.github/ci/timings-test.sh` in `checks` holds what stands in for a missing or broken table. A full run does the same, and joins the seconds of the fuzz targets too. The nightly otherwise runs what a manual run does, the whole tree and clubd's two builds |
+| `main red` | after the nightly and a full run, not part of `ci green`: the issue `main:red`, "When main is red" below. The only job beside the deploy jobs with `issues: write`. `.github/ci/main-red-test.sh` in `checks-debt` holds it, and when a full run starts |
+
+The record of a run: `.github/ci/gate-record` keeps, after each `test` and `fuzz` leg, which actions ran and how each ended, the failed tests
+with their reasons, and the lines around each place that a message names, in the folder `gate-spool` of the artifact `report-<leg>` (of a failed
+fuzz leg `fuzz-failed-<n>`). It judges and prints nothing, cannot change the outcome of a step and stops after two minutes. Of the nightly fuzz, whose reports are hidden,
+it keeps the exit alone. The repository variable `GATE_RECORD=0` switches it off.
 
 Every job of the CI starts with `.github/ci/guard.sh`, after the checkout: it fails unless the runner is a standard GitHub-hosted one
 (environment `github-hosted`, name `GitHub Actions <n>`, 4 processors) and the repository is public, so a billed runner stops at once.
+
+## When main is red
+
+A full run or a nightly that is red opens the issue `main:red` (`.github/ci/main-red.sh`; one open issue at most, later runs rewrite it, the next green one closes it). When it is open:
+
+1. Read "What failed". "Ended without a verdict" means that no test failed: a machine, a download or a cancelled job. The next full run tests the same
+   commit again; if that ends the same way, look at the job.
+2. Look at the merges under "look here first": Buck2's hashes say that they change something the red targets are built from. If there are none, think
+   of a test that is not always green (a time limit of 10 s on a slow machine) or of the machine image.
+3. Repair it, or revert the merge, by a pull request like any other. Merging and deploying go on meanwhile: nothing stops by itself, so decide whether production is
+   affected. A red fuzz target of the nightly is only named; look for it as described in the next section.
+4. Then ask why the selection missed it: a file that a target reads and does not declare is a fault of its own.
+5. Do not close the issue by hand: a green full run does, at the latest 3 hours after the repair, or at once with `gh workflow run ci.yml -f full=true`.
 
 ## Fuzz smokes: seeds and load addresses
 
 libFuzzer mixes values that a program compares into its next inputs, and some of these values are addresses. Linux loads a program at another
 address at every start, so the same binary with the same seed tried other inputs each time and could pass in one job and fail in the next. So
-every `fuzz` job turns random load addresses off before it runs a program (`.github/ci/addresses.sh`: `kernel.randomize_va_space=0`). That
-changes the whole machine, so it happens only on a GitHub-hosted runner, which is thrown away after the job: the step has the condition, and
-the script first asks `guard.sh`, which no other machine passes. Anywhere else, `setarch -R` in front of the program does the same for this
-one program; Docker forbids it unless the container has `--security-opt seccomp=unconfined`. The job log says `load addresses fixed` or `random`.
+the gate runs every fuzz program under `setarch -R`, which turns random load addresses off for that program alone; where the call is refused
+the run has no verdict. Docker's own seccomp profile refuses it, so the container of the fuzz step, and no other, has
+`.github/ci/fuzz-seccomp.json`: the default profile of Docker 29.10.2 with one value more (`personality` 0x40000). `.github/ci/in-image.sh`
+gives it when `FUZZ_NAMES_ONLY` is set, also to nothing, which only the fuzz step does, and the job log names the Docker of the machine.
+`.github/ci/fuzz-test.sh` holds the file to that profile by its sum. The step `.github/ci/addresses.sh` (`kernel.randomize_va_space=0` on a
+GitHub-hosted runner, which is thrown away after the job) does the same for the whole machine and is no longer needed for the runs.
+
+The gate's action always runs seed 1. For any other seed `.github/ci/fuzz.sh` takes the action's own script (`TARGET[script]`), puts the seed in
+place of 1 and calls it with the action's own arguments: runs, time guard and corpus. A run that says pass and made fewer runs than asked,
+because the time guard of the gate ended it, is a failure. `fuzz.sh` asks for the tier `nightly` only for its longer guard, 3300 s instead of 600 s.
 
 One seed that always gives the same verdict can also always give the same wrong "pass". So a pull request runs the targets it selects with
-the seeds 1 to 5 (`.github/ci/fuzz-seeds.sh`). A target whose one run takes over 120 s has seed 1 only, and all of them get fewer seeds when a
-job would take over 120 s longer by the clock than with one seed, by the measured seconds. A run of all targets, so every merge group, has
-seed 1. More seeds find more than more runs: one fault was found by 22 of 40 seeds, and with five times the runs by the same number.
+the seeds 1 to 5 (`.github/ci/fuzz-seeds.sh`). A target whose one run takes over 120 s has seed 1 only, and the others
+get fewer seeds where their job would take over 300 s (the wanted time and 60), or longer than the longest job with one seed, by the measured seconds. So does a merge group that
+selects ("The switch"). A run of all targets has seed 1. More seeds find more than more runs: one fault was found by 22 of 40 seeds, and with five times the runs by the same number.
 
-The nightly runs every target with the date as its seed (`20261224`) instead of seed 1, which its merge group had on the same tree. So each
+The nightly runs every target with the date as its seed (`20261224`) instead of seed 1, which the full runs and the merge groups have. So each
 night tries inputs that nobody has tried. Its log names a red target and nothing more, and it uploads no report. It blocks no merge.
 
 In a test, take the number of rows from the table (`POSTING_KEYS_ROWS`) and do not write it by hand: a new row then also moves the test.

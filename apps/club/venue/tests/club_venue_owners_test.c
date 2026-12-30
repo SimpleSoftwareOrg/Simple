@@ -2,10 +2,13 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "apps/club/app/club_app.h"
 #include "apps/club/venue/club_venue.h"
 #include "ctest/ctest.h"
 #include "lib/drv/secrets/secrets.h"
 #include "lib/sim/simfs/simfs.h"
+#include "systems/money/money/catalog/money_catalog.h"
+#include "systems/money/shared/money_venue/money_venue.h"
 
 enum { DISK_FILES = 4, DISK_DATA = 4 * CREDFILE_BYTES, WHY_BYTES = 1024 };
 
@@ -18,7 +21,7 @@ static char problem[256];
 static people_owners parsed;
 static uint32_t posted_bytes;
 
-enum { OWNERS_ROW = 5 };
+enum { OWNERS_ROW = 5, MONEY_ROW = 7 };
 
 static const char sixty_four[] = "owner.with.a.long.local.part.of.many.letters@example.example.com";
 static const char sixty_five[] = "owner.with.a.long.local.part.of.many.letters@example.example.comx";
@@ -35,15 +38,19 @@ static secrets_rc owners_load(const char *text) {
     return secrets_load(&store, files, core_str_from_cstr("credentials"), &why);
 }
 
-static uint8_t owners_run(const char *file, const void *state) {
+static uint8_t row_run(uint32_t row, const char *file, const void *state) {
     root_setting_job job = {.store = &store, .state = state, .payload = payload, .problem = problem,
                             .capacity = sizeof payload, .problem_bytes = sizeof problem};
     memset(payload, 0, sizeof payload);
     memset(problem, 0, sizeof problem);
     if (owners_load(file) != SECRETS_OK) return UINT8_MAX;
-    uint8_t verdict = club_settings[OWNERS_ROW].make(&job);
+    uint8_t verdict = club_settings[row].make(&job);
     posted_bytes = job.length;
     return verdict;
+}
+
+static uint8_t owners_run(const char *file, const void *state) {
+    return row_run(OWNERS_ROW, file, state);
 }
 
 static club_venue_rule rule_of(const char *value) {
@@ -187,7 +194,53 @@ static void t_an_owners_list_bound_to_a_host_is_not_a_local_value(ctest_t *test)
                  ROOT_SETTING_SAME);
 }
 
+static money_venue_venue money;
+
+static void money_lists(const char *email, uint8_t held) {
+    memset(&money, 0, sizeof money);
+    money.owners.held = held;
+    if (email == NULL) return;
+    money.owners.count = 1;
+    money.owners.length[0] = (uint8_t)strlen(email);
+    memcpy(money.owners.email[0], email, strlen(email));
+}
+
+static void t_the_money_row_posts_money_owners_set_to_money(ctest_t *test) {
+    money_owners_set fixed;
+    CHECK_EQ_STR(test, club_settings[MONEY_ROW].selector, "money.venue");
+    CHECK_EQ_U64(test, club_settings[MONEY_ROW].system, CLUB_MONEY);
+    CHECK_EQ_U64(test, club_settings[MONEY_ROW].kind, MONEY_OWNERS_SET);
+    CHECK_EQ_U64(test, club_settings[MONEY_ROW].state_bytes, sizeof(money_venue_venue));
+    money_lists(NULL, 0);
+    CHECK_EQ_U64(test, row_run(MONEY_ROW, "CLUB_OWNERS=boss@example.com\n", &money), ROOT_SETTING_POST);
+    CHECK_EQ_U64(test, posted_bytes, 8 + 16);
+    memcpy(&fixed, payload, sizeof fixed);
+    CHECK_EQ_U64(test, fixed.count, 1);
+    CHECK_EQ_U64(test, fixed.email_1_bytes, 16);
+    CHECK_EQ_MEM(test, payload + 8, 16, "boss@example.com", 16);
+}
+
+static void t_the_money_row_compares_the_list_alone(ctest_t *test) {
+    money_lists("boss@example.com", 1);
+    CHECK_EQ_U64(test, row_run(MONEY_ROW, "CLUB_OWNERS=boss@example.com\n", &money), ROOT_SETTING_SAME);
+    CHECK_EQ_U64(test, row_run(MONEY_ROW, "CLUB_OWNERS=Boss@example.com\n", &money), ROOT_SETTING_POST);
+    CHECK_EQ_U64(test, row_run(MONEY_ROW, "VIVA_SALES_FROM=2025-01-01\n", &money), ROOT_SETTING_POST);
+    CHECK_EQ_U64(test, posted_bytes, 8);
+    money_lists(NULL, 0);
+    CHECK_EQ_U64(test, row_run(MONEY_ROW, "VIVA_SALES_FROM=2025-01-01\n", &money), ROOT_SETTING_SAME);
+    money_lists(NULL, 1);
+    CHECK_EQ_U64(test, row_run(MONEY_ROW, "VIVA_SALES_FROM=2025-01-01\n", &money), ROOT_SETTING_SAME);
+}
+
+static void t_the_money_row_refuses_what_the_venue_row_refuses(ctest_t *test) {
+    CHECK_EQ_U64(test, row_run(MONEY_ROW, "CLUB_OWNERS=a@example.com,a@example.com\n", NULL), ROOT_SETTING_REFUSED);
+    CHECK_EQ_STR(test, problem, "CLUB_OWNERS repeats an email (ASCII case ignored)");
+}
+
 CTEST_SUITE("club_venue_owners",
+            {"the_money_row_posts_money_owners_set_to_money", t_the_money_row_posts_money_owners_set_to_money},
+            {"the_money_row_compares_the_list_alone", t_the_money_row_compares_the_list_alone},
+            {"the_money_row_refuses_what_the_venue_row_refuses", t_the_money_row_refuses_what_the_venue_row_refuses},
             {"the_owners_row_posts_people_owners_seeded_to_venue", t_the_owners_row_posts_people_owners_seeded_to_venue},
             {"owners_are_parsed_by_value", t_owners_are_parsed_by_value},
             {"a_missing_or_empty_value_means_no_owners", t_a_missing_or_empty_value_means_no_owners},

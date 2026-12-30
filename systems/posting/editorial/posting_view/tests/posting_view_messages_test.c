@@ -4,7 +4,8 @@
 #include "ctest/ctest.h"
 #include "systems/posting/editorial/posting_view/tests/posting_view_bench.h"
 
-enum { VIEW_MSG_BASE_SEC = 1800000000 };
+enum { VIEW_MSG_BASE_SEC = 1800000000, VIEW_MSG_UNEXPECTED_SCREEN = 7, VIEW_MSG_FIRST_SITE = 60000, VIEW_MSG_STOPS = 20, VIEW_MSG_POST_TAG = 0x10,
+       VIEW_MSG_RUN_TAG = 0x50 };
 
 static posting_view_bench view_msg_bench;
 static char view_msg_first[POSTING_VIEW_BENCH_TEXT_MAX];
@@ -114,6 +115,38 @@ static void t_size_bound_with_full_tables_and_max_summary(ctest_t *test) {
     view_msg_check_size_bound(test);
 }
 
+static void view_msg_seed_stops(uint32_t count) {
+    posting_alerts_state *alerts = posting_view_bench_alerts();
+    for (uint32_t num = 1u; num <= count; num++) {
+        posting_view_bench_post_spec post = {.num = num, .channel = 1, .state = 1, .text = "Post", .stamp_us = POSTING_VIEW_BENCH_BASE_US};
+        posting_alert_record *record = &alerts->records[num - 1u];
+        posting_view_bench_seed_post(&post);
+        *record = (posting_alert_record){.kind = POSTING_ALERT_DESK_STOPPED, .reason = VIEW_MSG_UNEXPECTED_SCREEN, .active = 1u, .count = 1u,
+                                         .site_id = (uint16_t)(VIEW_MSG_FIRST_SITE + num), .first_us = POSTING_VIEW_BENCH_BASE_US};
+        posting_view_bench_id(record->post_id, VIEW_MSG_POST_TAG, num);
+        posting_view_bench_id(record->subject, VIEW_MSG_RUN_TAG, num);
+    }
+}
+
+static uint32_t view_msg_count(const char *words) {
+    uint32_t found = 0u;
+    for (const char *place = strstr(view_msg_bench.rendered, words); place != NULL; place = strstr(place + 1, words)) found += 1u;
+    return found;
+}
+
+static void t_twenty_stopped_desk_runs_are_answered(ctest_t *test) {
+    editorial_posting_answered answer = view_msg_answer();
+    CHECK(test, posting_view_bench_open(&view_msg_bench));
+    CHECK(test, posting_view_bench_seed_owner(1u, "owner@example.test"));
+    view_msg_seed_stops(VIEW_MSG_STOPS);
+    CHECK_EQ_I64(test, posting_view_bench_render(&view_msg_bench, &answer, NULL, 0), EVTEST_OK);
+    CHECK(test, strncmp(view_msg_bench.rendered, "waiting_all:\n", sizeof "waiting_all:\n" - 1u) == 0);
+    CHECK(test, strstr(view_msg_bench.rendered, "drafts count=20 ") != NULL);
+    CHECK_EQ_U64(test, view_msg_count("needs_person site="), POSTING_VIEW_INLINE_MAX);
+    CHECK_EQ_U64(test, view_msg_count(" do=Inspect the unexpected screen or popup at the console and clear the stop.\n"), POSTING_VIEW_INLINE_MAX);
+    CHECK(test, strstr(view_msg_bench.rendered, "needs_person_more=4\n") != NULL);
+}
+
 CTEST_SUITE("posting_view_messages",
             {"owner_sees_messages_group_with_last_summary_counts",
              t_owner_sees_messages_group_with_last_summary_counts},
@@ -121,4 +154,5 @@ CTEST_SUITE("posting_view_messages",
             {"non_owner_answer_is_byte_identical_without_summary",
              t_non_owner_answer_is_byte_identical_without_summary},
             {"invalid_summary_is_ignored", t_invalid_summary_is_ignored},
-            {"size_bound_with_full_tables_and_max_summary", t_size_bound_with_full_tables_and_max_summary})
+            {"size_bound_with_full_tables_and_max_summary", t_size_bound_with_full_tables_and_max_summary},
+            {"twenty_stopped_desk_runs_are_answered", t_twenty_stopped_desk_runs_are_answered})

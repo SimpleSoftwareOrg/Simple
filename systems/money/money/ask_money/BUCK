@@ -3,18 +3,24 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "ask_money",
     srcs = glob(["src/*.c"]),
-    headers = ["ask_money.h"] + glob(["src/*.h"]),
+    headers = ["ask_money.h", "ask_money_sheet.h"] + glob(["src/*.h"]),
     deps = [
-        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/argday:argday",
         "//lib/view/argnum:argnum",
         "//lib/view/args:args",
         "//lib/view/argtext:argtext",
+        "//systems/money/money/costs_ask:costs_ask",
+        "//systems/money/money/costs_enter:costs_enter",
+        "//systems/money/money/costs_words:costs_words",
     ],
     exported_deps = [
+        "//lib/base/core:core",
         "//lib/rt/evdecl:evdecl",
         "//systems/money/money/catalog:catalog",
+        "//systems/money/money/costs_rules:costs_rules",
+        "//systems/money/shared/money_sales_shared:money_sales_shared",
         "//systems/money/shared/money_venue:money_venue",
     ],
     visibility = ["PUBLIC"],
@@ -24,13 +30,15 @@ c_library(
     name = "bench",
     srcs = ["tests/ask_money_bench.c", "tests/ask_money_seed.c"],
     headers = ["tests/ask_money_bench.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":ask_money",
         "//lib/rt/evtest:evtest",
         "//systems/money/foreign:foreign",
         "//systems/money/money/catalog:catalog",
+        "//systems/money/money/costs:costs",
         "//systems/money/money/forecast:forecast",
+        "//systems/money/shared/money_sales_shared:money_sales_shared",
         "//systems/money/shared/money_venue:money_venue",
     ],
 )
@@ -44,6 +52,24 @@ c_test(
 c_test(
     name = "ask_money_set_test",
     srcs = ["tests/ask_money_set_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "ask_money_income_test",
+    srcs = ["tests/ask_money_income_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "ask_money_costs_back_test",
+    srcs = ["tests/ask_money_costs_back_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "ask_money_owners_test",
+    srcs = ["tests/ask_money_owners_test.c"],
     deps = [":bench"],
 )
 
@@ -71,9 +97,34 @@ c_test(
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
+c_test(
+    name = "ask_money_costs_test",
+    srcs = ["tests/ask_money_costs_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "ask_money_entry_test",
+    srcs = ["tests/ask_money_entry_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "ask_money_salaried_test",
+    srcs = ["tests/ask_money_salaried_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_fuzz(
+    name = "ask_money_costs_fuzz",
+    srcs = ["tests/ask_money_costs_fuzz.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
 c_library(
     name = "model",
     srcs = ["tests/ask_money_model.c", "tests/ask_money_model_json.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/ask_money_model.h"],
     exported_deps = [
         "//systems/money/money/catalog:catalog",

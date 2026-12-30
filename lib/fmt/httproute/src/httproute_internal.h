@@ -6,8 +6,8 @@
 
 #include "lib/base/core/str.h"
 
-bool httproute_same_bytes(core_str_t left, core_str_t right);
-core_str_t httproute_verb_name(uint8_t verb);
-uint8_t httproute_verb_bit(uint8_t verb);
+__attribute__((warn_unused_result)) bool httproute_same_bytes(core_str_t left, core_str_t right);
+__attribute__((warn_unused_result)) core_str_t httproute_verb_name(uint8_t verb);
+__attribute__((warn_unused_result)) uint8_t httproute_verb_bit(uint8_t verb);
 
 #endif

@@ -69,9 +69,11 @@ static void say_short_pull(core_buf_t *text, const run_ledger_row *row) {
     core_buf_put_u64(text, row->total);
 }
 
-static void say_short(core_buf_t *text, const run_ledger_row *row, int64_t now_us) {
+static void say_short(core_buf_t *text, const run_tools_row_view *asked, const run_ledger_row *row) {
     run_tools_put_number(text, "run ", row->run_id, "");
-    run_tools_put_number(text, ": issue ", row->issue, ", ");
+    run_tools_put_number(text, ": issue ", row->issue, "");
+    run_tools_put_project(text, " of project ", asked->projects, run_ledger_project(row));
+    run_tools_put(text, ", ");
     say_state(text, row);
     if (row->outcome != 0u && run_ledger_ending(row) == RUN_ENDING_NONE) {
         bool unfinished = run_ledger_unfinished(row) != RUN_ENDING_NONE;
@@ -83,17 +85,18 @@ static void say_short(core_buf_t *text, const run_ledger_row *row, int64_t now_u
         say_counts(text, row);
         say_verdict(text, row);
     }
-    run_tools_put_number(text, ", ", run_ledger_seconds(row, now_us), " s");
+    run_tools_put_number(text, ", ", run_ledger_seconds(row, asked->now_us), " s");
     if (row->pull != 0u) say_short_pull(text, row);
 }
 
-void run_tools_say_runs(core_buf_t *text, const run_ledger_book *book, int64_t now_us) {
+void run_tools_say_runs(core_buf_t *text, const run_tools_row_view *asked) {
+    const run_ledger_book *book = asked->book;
     uint32_t used = book == NULL ? 0 : book->used;
     if (used > RUN_LEDGER_ROWS) used = RUN_LEDGER_ROWS;
     if (used == 0u) run_tools_put(text, "no runs");
     for (uint32_t shown = 0; shown < used && shown < RUN_TOOLS_RUNS_SHOWN; shown++) {
         if (shown > 0u) run_tools_put(text, "\n");
-        say_short(text, &book->rows[used - shown - 1u], now_us);
+        say_short(text, asked, &book->rows[used - shown - 1u]);
     }
     if (used > RUN_TOOLS_RUNS_SHOWN) {
         run_tools_put_number(text, "\n(", (uint64_t)used - RUN_TOOLS_RUNS_SHOWN, " older runs not shown)");
@@ -109,7 +112,7 @@ static void say_life(core_buf_t *text, const run_ledger_row *row, int64_t now_us
     run_tools_put(text, run_tools_outcome_word(row));
     run_tools_put(text, "\ncause: ");
     if (run_ledger_ran_out(row)) run_tools_put_number(text, "the limit of ", row->step_limit, " steps was reached");
-    else run_tools_put(text, run_tools_cause_word(row->cause));
+    else run_tools_put(text, run_ledger_went_silent(row) ? "the agent went silent" : run_tools_cause_word(row->cause));
     run_tools_put(text, "\nexit code: ");
     run_tools_put_signed(text, row->exit_code);
 }
@@ -296,15 +299,40 @@ static void say_files(core_buf_t *text, const run_tools_row_view *asked) {
     if (files > shown) run_tools_put_number(text, "\n(", (uint64_t)files - shown, " more files not shown)");
 }
 
+static void say_marked(core_buf_t *text, const run_screen_guard *guard) {
+    uint32_t shown;
+    if (guard->files == 0u) {
+        run_tools_put(text, guard->unread_files == 0u ? "\nprotected files: none" : "\nprotected files: none among the names that were compared");
+    } else {
+        run_tools_put(text, "\nprotected files (owner: the owner must agree; readers: two readers, and the owner when one gets looser):");
+        shown = say_file_rows(text, (core_str_t){.ptr = guard->text, .len = guard->bytes});
+        if (guard->files > shown) run_tools_put_number(text, "\n(", (uint64_t)guard->files - shown, " more protected files not shown)");
+    }
+    if (guard->unread_files > 0u) run_tools_put_number(text, "\nnot compared, look yourself: ", guard->unread_files, " files with long names");
+}
+
+static void say_protected(core_buf_t *text, const run_tools_row_view *asked) {
+    const run_screen_guard *guard = asked->screen == NULL ? NULL : run_screen_guard_of(asked->screen, asked->row->run_id);
+    if (!run_ledger_has_patch(asked->row)) return;
+    if (guard != NULL) say_marked(text, guard);
+    else run_tools_put(text, "\nprotected files: not known here, look at the names of the changed files");
+}
+
+static void say_head(core_buf_t *text, const run_tools_row_view *asked, const run_ledger_row *row) {
+    run_tools_put_number(text, "run: ", row->run_id, "\n");
+    run_tools_put_number(text, "issue: ", row->issue, "");
+    run_tools_put_project(text, "\nproject: ", asked->projects, run_ledger_project(row));
+    run_tools_put(text, "\nstate: ");
+    say_state(text, row);
+}
+
 void run_tools_say_run(core_buf_t *text, const run_tools_row_view *asked) {
     const run_ledger_row *row = asked->row;
     if (row == NULL) {
         run_tools_put(text, "no such run");
         return;
     }
-    run_tools_put_number(text, "run: ", row->run_id, "\n");
-    run_tools_put_number(text, "issue: ", row->issue, "\nstate: ");
-    say_state(text, row);
+    say_head(text, asked, row);
     say_unfinished(text, row);
     say_chain(text, asked);
     say_life(text, row, asked->now_us);
@@ -315,4 +343,5 @@ void run_tools_say_run(core_buf_t *text, const run_tools_row_view *asked) {
     say_pull(text, row);
     say_possible(text, asked);
     say_files(text, asked);
+    say_protected(text, asked);
 }

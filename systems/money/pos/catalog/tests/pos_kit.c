@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/pos/catalog/pos_catalog.h"
 
 static unsigned char storage[POS_KIT_CAP];
@@ -53,7 +54,7 @@ static void store_value(unsigned char *bytes, const ev_field *field, int64_t val
     uint32_t size = scalar_bytes(field->scalar);
     for (uint32_t element = 0; element < field->count; element++) {
         for (uint32_t byte = 0; byte < size; byte++) {
-            bytes[field->offset + element * size + byte] = (unsigned char)(((uint64_t)value >> (8 * byte)) & 0xFF);
+            bytes[field->offset + element * size + byte] = ((uint64_t)value >> (8 * byte)) & 0xFF;
         }
     }
 }
@@ -69,7 +70,7 @@ uint64_t pos_kit_tail_bytes(const ev_entry *entry, const unsigned char *bytes) {
 
 void pos_kit_set(pos_kit_payload *payload, const ev_entry *entry, uint16_t index, int64_t value) {
     store_value(payload->bytes, &entry->fields[index], value);
-    payload->length = entry->fixed_bytes + (uint32_t)pos_kit_tail_bytes(entry, payload->bytes);
+    payload->length = entry->fixed_bytes + testfit_u32(pos_kit_tail_bytes(entry, payload->bytes));
 }
 
 void pos_kit_baseline(const ev_entry *entry, pos_kit_payload *payload) {
@@ -78,7 +79,7 @@ void pos_kit_baseline(const ev_entry *entry, pos_kit_payload *payload) {
     for (uint16_t index = 0; index < entry->field_count; index++) {
         if (entry->fields[index].bounded) store_value(storage, &entry->fields[index], entry->fields[index].low);
     }
-    payload->length = entry->fixed_bytes + (uint32_t)pos_kit_tail_bytes(entry, storage);
+    payload->length = entry->fixed_bytes + testfit_u32(pos_kit_tail_bytes(entry, storage));
 }
 
 evcat_validity pos_kit_judge(const ev_entry *entry, const pos_kit_payload *payload) {

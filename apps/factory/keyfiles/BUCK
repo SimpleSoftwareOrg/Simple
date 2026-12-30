@@ -1,0 +1,31 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "keyfiles",
+    srcs = ["src/factory_leaks.c", "src/factory_login.c", "src/factory_model.c", "src/factory_model_libc.c"],
+    headers = ["factory_leaks.h", "factory_login.h", "factory_model.h"],
+    deps = [
+        "//apps/factory/clone_rows:clone_rows",
+        "//apps/factory/leaks:leaks_rules",
+        "//apps/factory/leaks:leaks_said",
+        "//apps/factory/leaks:leaks_scan",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+    exported_deps = ["//lib/base/core:core", "//lib/fmt/cred:cred"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "factory_leaks_test",
+    srcs = ["tests/factory_leaks_test.c"],
+    deps = [
+        ":keyfiles",
+        "//apps/factory/leaks:leaks_rules",
+        "//apps/factory/leaks:leaks_said",
+        "//apps/factory/leaks:leaks_scan",
+    ],
+)
+
+c_test(name = "factory_login_test", srcs = ["tests/factory_login_test.c"], deps = [":keyfiles", "//lib/base/core:core"])
+
+c_test(name = "factory_model_test", srcs = ["tests/factory_model_test.c"], deps = [":keyfiles", "//lib/base/core:core"])

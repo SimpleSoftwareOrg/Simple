@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/clock/catalog/clockwake.h"
 #include "systems/posting/editorial/notices/src/notices_internal.h"
 
@@ -13,19 +14,15 @@ typedef struct sending {
 
 static const char FIRST_TEXT[] = "Simple will write here from now on. If this is not your staff group, switch it off.";
 
+_Static_assert(sizeof FIRST_TEXT <= NOTICES_FIRST_BYTES, "the first message fits the room that the header promises");
+
 const char *notices_first_text(void) {
     return FIRST_TEXT;
 }
 
-static uint16_t small_count(size_t value) {
-    uint16_t small = UINT16_MAX;
-    if (value < UINT16_MAX) memcpy(&small, &value, sizeof small);
-    return small;
-}
-
 static bool send_told(const sending *item, uint32_t number) {
     uint32_t count = notices_rows(item->facts, &item->room->list, item->room->rows);
-    const editorial_notices_told told = {.number = number, .count = small_count(count)};
+    const editorial_notices_told told = {.number = number, .count = core_at_most_u16(count, UINT16_MAX)};
     uint32_t bytes = told.count * EDITORIAL_NOTICES_ROW_BYTES;
     unsigned char *tail = notices_emit_notices_told(item->out, &told, bytes);
     if (tail == NULL) return false;
@@ -36,12 +33,15 @@ static bool send_told(const sending *item, uint32_t number) {
 
 static bool send_text(const sending *item, uint32_t number) {
     posting_view_buf text = {.data = item->room->text, .cap = sizeof item->room->text};
+    posting_view_facts words = item->facts->words;
     notices_moment now = notices_now(item->facts);
     editorial_notice_wanted wanted = {.number = number, .local_day = now.local_day, .is_daily = item->is_daily};
     unsigned char *tail;
-    notice_words_write(&text, &item->facts->words, &item->room->list, &item->room->room);
-    wanted.alerts = small_count(item->room->list.count);
-    wanted.text_bytes = small_count(text.used <= sizeof item->room->text ? text.used : 0u);
+    posting_approve_reset(&item->room->approve_ask);
+    words.approve_ask = &item->room->approve_ask;
+    notice_words_write(&text, &words, &item->room->list, &item->room->room);
+    wanted.alerts = core_at_most_u16(item->room->list.count, UINT16_MAX);
+    wanted.text_bytes = core_at_most_u16(text.used <= sizeof item->room->text ? text.used : 0u, UINT16_MAX);
     tail = notices_emit_notice_wanted(item->out, &wanted, wanted.text_bytes);
     if (tail == NULL) return false;
     memcpy(tail, item->room->text, wanted.text_bytes);
@@ -85,13 +85,24 @@ static bool load(const ev_view *view, const ev_head *head, notices_facts *facts)
     return notices_ready(facts);
 }
 
+static bool comes_on(const ev_view *view, ev_out *out) {
+    const notices_state *state = notices_read_notices(view);
+    editorial_notices_set again;
+    if (state == NULL || state->comes_back != NOTICES_COMES_NOW || state->settings.enabled != 0u) return false;
+    again = state->settings;
+    again.enabled = 1u;
+    again.person = 0u;
+    return notices_emit_notices_set(out, &again);
+}
+
 void notices_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
     notices_facts facts;
     notices_plan plan;
     uint32_t wait_s;
+    if (comes_on(view, out)) return;
     if (!load(view, head, &facts) || facts.state->settings.enabled == 0) return;
     plan = notices_plan_of(&facts);
     wait_s = plan.wait_s != 0u ? plan.wait_s : CLOCKWAKE_DATA_MAX_S;
     if (plan.is_due != 0 && send_planned(&facts, &plan, out)) wait_s = NOTICES_GAP_S;
-    (void)clockwake_after_tick(out, EDITORIAL_CLOCK_WAKE, clockwake_data(wait_s, ev_time_known(head)), event);
+    clockwake_after_tick(out, EDITORIAL_CLOCK_WAKE, clockwake_data(wait_s, ev_time_known(head)), event);
 }

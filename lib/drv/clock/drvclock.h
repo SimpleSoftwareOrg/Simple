@@ -48,10 +48,10 @@ typedef struct drvclock {
     bool stopped;
 } drvclock;
 
-bool drvclock_init(drvclock *clock_driver, const drvclock_config *config);
-drv drvclock_driver(drvclock *clock_driver);
-uint32_t drvclock_due(const drvclock *clock_driver, uint16_t binding);
-uint32_t drvclock_last(const drvclock *clock_driver, uint16_t binding);
-bool drvclock_holding(const drvclock *clock_driver, uint16_t binding);
+__attribute__((warn_unused_result)) bool drvclock_init(drvclock *clock_driver, const drvclock_config *config);
+__attribute__((warn_unused_result)) drv drvclock_driver(drvclock *clock_driver);
+__attribute__((warn_unused_result)) uint32_t drvclock_due(const drvclock *clock_driver, uint16_t binding);
+__attribute__((warn_unused_result)) uint32_t drvclock_last(const drvclock *clock_driver, uint16_t binding);
+__attribute__((warn_unused_result)) bool drvclock_holding(const drvclock *clock_driver, uint16_t binding);
 
 #endif

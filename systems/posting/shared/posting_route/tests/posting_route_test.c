@@ -146,7 +146,36 @@ static void t_ids_and_story_go_to_their_slot_or_nowhere(ctest_t *test) {
     CHECK(test, !posting_route_take_story(&table, 1, 1, 2));
 }
 
+static posting_route_ids route_chat(uint16_t route_id, uint8_t number) {
+    posting_route_ids ids = {.present = 1, .count = 1, .channel = 2, .route_id = route_id};
+    ids.items[0] = (posting_route_id){.kind = 1, .len = number};
+    memset(ids.items[0].value, '7', number);
+    return ids;
+}
+
+static void t_the_place_before_the_last_change_is_kept(ctest_t *test) {
+    static posting_route_table table;
+    const posting_route_subject subject = {.channel = 2, .brand = 1, .lang = {'e', 'n'}, .needs_route = 1};
+    table.routes[8] = (posting_route_row){.route_id = 9, .channel = 2, .enabled = 1, .kind_mask = 15, .lang = {'e', 'n'}, .used = 1};
+    for (uint16_t route_id = 0; route_id < 10; route_id += 9) {
+        posting_route_ids ids = route_chat(route_id, 3);
+        CHECK(test, posting_route_take_ids(&table, &ids));
+        CHECK_EQ_U64(test, posting_route_id_of(posting_route_ids_before(&table, &subject), 1).len, 0);
+        ids = route_chat(route_id, 4);
+        CHECK(test, posting_route_take_ids(&table, &ids));
+        CHECK_EQ_U64(test, posting_route_id_of(posting_route_ids_before(&table, &subject), 1).len, 3);
+        CHECK(test, posting_route_take_ids(&table, &ids));
+        CHECK_EQ_U64(test, posting_route_id_of(posting_route_ids_before(&table, &subject), 1).len, 3);
+        ids = route_chat(route_id, 5);
+        CHECK(test, posting_route_take_ids(&table, &ids));
+        CHECK_EQ_U64(test, posting_route_id_of(posting_route_ids_before(&table, &subject), 1).len, 4);
+        CHECK_EQ_U64(test, posting_route_id_of(posting_route_ids_for(&table, &subject), 1).len, 5);
+    }
+    CHECK(test, posting_route_ids_before(&table, &(posting_route_subject){.channel = 17}) == NULL);
+}
+
 CTEST_SUITE("posting_route",
+            {"the_place_before_the_last_change_is_kept", t_the_place_before_the_last_change_is_kept},
             {"a_rule_matches_only_what_it_names", t_a_rule_matches_only_what_it_names},
             {"the_first_route_with_ids_names_the_place", t_the_first_route_with_ids_names_the_place},
             {"a_route_says_story_or_post_before_its_channel", t_a_route_says_story_or_post_before_its_channel},

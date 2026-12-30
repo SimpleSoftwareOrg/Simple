@@ -92,12 +92,11 @@ bool mail_link_emit_thread_unlinked(ev_out *out, const mail_thread_unlinked *eve
     return true;
 }
 
-bool mail_link_emit_viewed(ev_out *out, const mail_link_viewed *event) {
+void mail_link_emit_viewed(ev_out *out, const mail_link_viewed *event) {
     unsigned char *payload = ev_reserve(out, MAIL_LINK_VIEWED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *mail_link_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes) {

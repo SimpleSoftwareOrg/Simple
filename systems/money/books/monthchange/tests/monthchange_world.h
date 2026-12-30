@@ -5,7 +5,7 @@
 
 #include "systems/money/books/monthchange/tests/monthchange_bench.h"
 
-bool monthchange_changed_october(void);
-bool monthchange_bench_with_world(void);
+__attribute__((warn_unused_result)) bool monthchange_changed_october(void);
+__attribute__((warn_unused_result)) bool monthchange_bench_with_world(void);
 
 #endif

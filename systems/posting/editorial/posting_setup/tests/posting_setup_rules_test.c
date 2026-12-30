@@ -110,7 +110,55 @@ static void t_posting_setup_slot_requires_zone_and_exists(ctest_t *test) {
     CHECK(test, posting_setup_bench_records_valid(&setup_rul_bench));
 }
 
+static void posting_setup_rul_seed_post(uint32_t slot, uint8_t state, uint8_t channel, const char *text) {
+    posts_state *posts = posting_setup_bench_posts();
+    posting_content_state *content = posting_setup_bench_content();
+    posts_entry *entry = &posts->entries[slot];
+    size_t len = strlen(text);
+    memset(entry->post_id, 0, EDITORIAL_ID_BYTES);
+    entry->post_id[0] = 0x10u;
+    entry->post_id[15] = (uint8_t)(slot + 1u);
+    entry->revision = 1u;
+    entry->channel = channel;
+    entry->state = state;
+    entry->due_utc = 1800003600;
+    entry->text_bytes = (uint16_t)len;
+    memcpy(posts->texts[slot], text, len);
+    if (posts->count <= slot) posts->count = slot + 1u;
+    if (state == EDITORIAL_POST_SCHEDULED_STATE && slot == 1u) {
+        content->pubs[0].used = 1u;
+        memcpy(content->pubs[0].post_id, entry->post_id, EDITORIAL_ID_BYTES);
+        content->pubs[0].revision = 1u;
+        content->pubs[0].state = EDITORIAL_PUB_LIVE_STATE;
+    }
+}
+
+static void t_posting_setup_term_and_price_impact_lines(ctest_t *test) {
+    posting_setup_rul_open(test);
+    posting_setup_rul_seed_post(0u, EDITORIAL_POST_SCHEDULED_STATE, 1u, "Free drinks and 20 EUR");
+    posting_setup_rul_seed_post(1u, EDITORIAL_POST_SCHEDULED_STATE, 1u, "Online free drinks and 20 EUR");
+    posting_setup_rul_seed_post(2u, EDITORIAL_POST_SCHEDULED_STATE, 2u, "Other channel 20 EUR");
+    CHECK_EQ_I64(test, posting_setup_rul_ask("{\"kind\":\"term_add\",\"term\":\"free drinks\"}"), EVTEST_OK);
+    CHECK(test, strncmp(setup_rul_bench.reply_text, "Added restricted term.\n", 23u) == 0);
+    CHECK(test, strstr(setup_rul_bench.reply_text, "Held by it: 1 planned post, the first ") != NULL);
+    CHECK(test, strstr(setup_rul_bench.reply_text, "; each waits for a person.\n") != NULL);
+    CHECK(test, strstr(setup_rul_bench.reply_text, "Online with it: 1 post, the first ") != NULL);
+    CHECK(test, strstr(setup_rul_bench.reply_text, "; they stay online, look at them.\n") != NULL);
+    CHECK_EQ_U64(test, rules_apply_term_add(posting_setup_bench_rules(), (const uint8_t *)"free drinks", 11u), RULES_OK);
+    CHECK_EQ_I64(test, posting_setup_rul_ask("{\"kind\":\"cadence\",\"channel\":1,\"lead_s\":3600,\"min_gap_s\":600,"
+                                             "\"max_per_day\":3,\"pref_hour\":12,\"pref_minute\":30,"
+                                             "\"quiet_weekdays\":0,\"forbid_prices\":true,\"order_rank\":1}"),
+                 EVTEST_OK);
+    CHECK(test, strstr(setup_rul_bench.reply_text, "Held by it:") == NULL);
+    CHECK_EQ_I64(test, posting_setup_rul_ask("{\"kind\":\"cadence\",\"channel\":2,\"lead_s\":3600,\"min_gap_s\":600,"
+                                             "\"max_per_day\":3,\"pref_hour\":12,\"pref_minute\":30,"
+                                             "\"quiet_weekdays\":0,\"forbid_prices\":true,\"order_rank\":2}"),
+                 EVTEST_OK);
+    CHECK(test, strstr(setup_rul_bench.reply_text, "Held by it: 1 planned post, the first ") != NULL);
+}
+
 CTEST_SUITE("posting_setup_rules",
+            {"term_and_price_impact_lines", t_posting_setup_term_and_price_impact_lines},
             {"zone_and_cadence_rules", t_posting_setup_zone_and_cadence_rules},
             {"quiet_date_dup_missing_cap", t_posting_setup_quiet_date_dup_missing_cap},
             {"term_utf8_hash_and_remove", t_posting_setup_term_utf8_hash_and_remove},

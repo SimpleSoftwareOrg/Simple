@@ -17,13 +17,13 @@ void gbp_calls_on_outcall_result(void *state, const ev_head *head, const outcall
 void gbp_calls_on_outcall_done(void *state, const ev_head *head, const outcall_done *event);
 void gbp_calls_on_rt_started(void *state, const ev_head *head, const ev_started *event);
 
-const gbp_parse_book *gbp_find_call(const gbp_parse_state *state, uint64_t go_seq);
-const posting_content_state *gbp_read_content(const ev_view *view);
-const gbp_parse_state *gbp_read_calls(const ev_view *view);
-const chan_sends_state *gbp_read_sends(const ev_view *view);
-unsigned char *gbp_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes);
-bool gbp_emit_result(ev_out *out, const outcall_result *event);
-unsigned char *gbp_emit_refusal(ev_out *out, const channels_refusal_text *event, uint32_t tail_bytes);
-unsigned char *gbp_emit_address(ev_out *out, const channels_address *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const gbp_parse_book *gbp_find_call(const gbp_parse_state *state, uint64_t go_seq);
+__attribute__((warn_unused_result)) const posting_content_state *gbp_read_content(const ev_view *view);
+__attribute__((warn_unused_result)) const gbp_parse_state *gbp_read_calls(const ev_view *view);
+__attribute__((warn_unused_result)) const chan_sends_state *gbp_read_sends(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *gbp_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes);
+void gbp_emit_result(ev_out *out, const outcall_result *event);
+__attribute__((warn_unused_result)) unsigned char *gbp_emit_refusal(ev_out *out, const channels_refusal_text *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *gbp_emit_address(ev_out *out, const channels_address *event, uint32_t tail_bytes);
 
 #endif

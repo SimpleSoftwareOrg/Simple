@@ -85,14 +85,14 @@ static void peek_past(ev_out *out, const ev_head *head, const unsigned char *pay
     ev_commit(out);
 }
 
-static void write_input(const ev_head *head, const unsigned char *payload, uint64_t value, bool reseal) {
+static bool write_input(const ev_head *head, const unsigned char *payload, uint64_t value, bool reseal) {
     unsigned char *bytes = relay_last.area + (payload - relay_last.area);
     unsigned char *record = bytes - PREFIX_BYTES;
     uint32_t size;
     bytes[value % head->len] ^= FLIP_BIT;
-    if (!reseal) return;
+    if (!reseal) return true;
     memcpy(&size, record + EVSTEP_SIZE_AT, sizeof size);
-    rawfile_seal(record, size);
+    return rawfile_seal(record, size);
 }
 
 static void hold_on_order(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
@@ -105,7 +105,7 @@ static void hold_on_order(const ev_view *view, const ev_head *head, const unsign
         peek_past(out, head, payload, &order);
         return;
     }
-    if (order.act == RELAY_WRITE || order.act == RELAY_RESEAL) write_input(head, payload, order.value, order.act == RELAY_RESEAL);
+    if ((order.act == RELAY_WRITE || order.act == RELAY_RESEAL) && !write_input(head, payload, order.value, order.act == RELAY_RESEAL)) return;
     emit_outs(out, &order);
 }
 

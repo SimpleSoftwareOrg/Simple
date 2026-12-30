@@ -3,7 +3,7 @@
 
 #include "systems/posting/channels/facebook/facebook_request.h"
 
-facebook_build_reason facebook_request_validate_input(const facebook_request_input *input,
+__attribute__((warn_unused_result)) facebook_build_reason facebook_request_validate_input(const facebook_request_input *input,
                                                     const editorial_channel_desc *desc);
 
 #endif

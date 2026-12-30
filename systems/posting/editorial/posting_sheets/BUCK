@@ -1,0 +1,93 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "posting_sheets",
+    srcs = glob(["src/*.c"]),
+    headers = ["posting_sheets.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/view/words:words",
+        "//systems/posting/editorial/failed_words:failed_words",
+        "//systems/posting/editorial/post_names:post_names",
+        "//systems/posting/editorial/posting_columns:posting_columns",
+        "//systems/posting/editorial/posting_lines:posting_lines",
+        "//systems/posting/editorial/posting_values:posting_values",
+        "//systems/posting/editorial/short_title:short_title",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_content:posting_content",
+        "//systems/posting/shared/posting_picture_form:posting_picture_form",
+    ],
+    exported_deps = [
+        "//lib/view/rows:rows",
+        "//systems/posting/editorial/approval_look:approval_look",
+        "//systems/posting/editorial/drafting_book:drafting_book",
+        "//systems/posting/editorial/goes_out:goes_out",
+        "//systems/posting/editorial/posting_page:posting_page",
+        "//systems/posting/editorial/posting_rights:posting_rights",
+        "//systems/posting/editorial/posting_shapes:posting_shapes",
+        "//systems/posting/editorial/posts_book:posts_book",
+        "//systems/posting/editorial/shown_state:shown_state",
+        "//systems/posting/editorial/text_look:text_look",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = [],
+    headers = ["tests/posting_sheets_kit.h"],
+    exported_deps = [
+        ":posting_sheets",
+        "//systems/posting/editorial/posting_columns:posting_columns",
+        "//systems/posting/editorial/posting_view:bench",
+        "//systems/posting/editorial/posting_view:posting_view",
+    ],
+)
+
+c_test(
+    name = "posting_sheets_post_test",
+    srcs = ["tests/posting_sheets_kit.c", "tests/posting_sheets_post_test.c"],
+    deps = [":kit", "//systems/posting/editorial/posting_view:show_kit", "//systems/posting/shared/posting_approval:posting_approval"],
+)
+
+c_test(
+    name = "posting_sheets_list_test",
+    srcs = ["tests/posting_sheets_kit.c", "tests/posting_sheets_list_test.c"],
+    deps = [":kit", "//systems/posting/editorial/posting_view:waiting_kit"],
+)
+
+c_test(
+    name = "posting_sheets_cells_test",
+    srcs = ["tests/posting_sheets_cells_test.c", "tests/posting_sheets_kit.c"],
+    deps = [":kit"],
+)
+
+c_test(
+    name = "posting_sheets_row_test",
+    srcs = ["tests/posting_sheets_kit.c", "tests/posting_sheets_row_test.c"],
+    deps = [
+        ":kit",
+        "//systems/posting/editorial/failed_words:failed_words",
+        "//systems/posting/shared/posting_approval:posting_approval",
+    ],
+)
+
+c_test(
+    name = "posting_sheets_viewer_test",
+    srcs = ["tests/posting_sheets_kit.c", "tests/posting_sheets_viewer_test.c"],
+    deps = [
+        ":kit",
+        "//systems/posting/editorial/alert_book:alert_book",
+        "//systems/posting/editorial/failed_words:failed_words",
+        "//systems/posting/shared/posting_content:kit",
+        "//systems/posting/shared/posting_keys:posting_keys",
+    ],
+)
+
+c_fuzz(
+    name = "posting_sheets_fuzz",
+    srcs = ["tests/posting_sheets_fuzz.c"],
+    deps = [":posting_sheets"],
+)

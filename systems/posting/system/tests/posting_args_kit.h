@@ -5,8 +5,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-const char *posting_args_kit_schema(uint16_t slot, uint16_t tool);
+__attribute__((warn_unused_result)) const char *posting_args_kit_schema(uint16_t slot, uint16_t tool);
 void posting_args_kit_hex(const uint8_t *bytes, size_t len, char *out);
-bool posting_args_kit_served(uint16_t slot, uint16_t tool, const char *args);
+__attribute__((warn_unused_result)) bool posting_args_kit_served(uint16_t slot, uint16_t tool, const char *args);
 
 #endif

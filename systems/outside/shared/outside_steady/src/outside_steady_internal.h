@@ -18,9 +18,9 @@ typedef struct steady_reader {
 
 void steady_text(steady_reader *reader, const char *text);
 void steady_word(steady_reader *reader);
-steady_span steady_digits(steady_reader *reader);
-steady_span steady_number(steady_reader *reader);
-bool steady_ended(const steady_reader *reader);
-size_t steady_zero(unsigned char *bytes, size_t len, steady_span value);
+__attribute__((warn_unused_result)) steady_span steady_digits(steady_reader *reader);
+__attribute__((warn_unused_result)) steady_span steady_number(steady_reader *reader);
+__attribute__((warn_unused_result)) bool steady_ended(const steady_reader *reader);
+__attribute__((warn_unused_result)) size_t steady_zero(unsigned char *bytes, size_t len, steady_span value);
 
 #endif

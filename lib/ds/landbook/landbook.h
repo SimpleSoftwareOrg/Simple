@@ -40,9 +40,9 @@ typedef struct landbook_seen {
     bool green;
 } landbook_seen;
 
-landbook_rc landbook_add(landbook_row *rows, uint32_t capacity, const landbook_run *run);
-landbook_seen landbook_look(const landbook_row *rows, uint32_t capacity, const landbook_key *key);
-bool landbook_unsteady(const landbook_row *rows, uint32_t capacity, uint32_t check);
-uint32_t landbook_doubts(const landbook_row *rows, uint32_t capacity, uint32_t machine);
+__attribute__((warn_unused_result)) landbook_rc landbook_add(landbook_row *rows, uint32_t capacity, const landbook_run *run);
+__attribute__((warn_unused_result)) landbook_seen landbook_look(const landbook_row *rows, uint32_t capacity, const landbook_key *key);
+__attribute__((warn_unused_result)) bool landbook_unsteady(const landbook_row *rows, uint32_t capacity, uint32_t check);
+__attribute__((warn_unused_result)) uint32_t landbook_doubts(const landbook_row *rows, uint32_t capacity, uint32_t machine);
 
 #endif

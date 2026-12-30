@@ -1,0 +1,29 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "stands_now",
+    srcs = glob(["src/*.c"]),
+    headers = ["stands_now.h"],
+    deps = [
+        "//systems/posting/editorial/approval_words:approval_words",
+        "//systems/posting/editorial/posting_out:posting_out",
+        "//systems/posting/shared/posting_zone:posting_zone",
+    ],
+    exported_deps = [
+        "//systems/posting/editorial/goes_out:goes_out",
+        "//systems/posting/editorial/posting_lines:posting_lines",
+        "//systems/posting/editorial/posting_when:posting_when",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "stands_now_test",
+    srcs = ["tests/stands_now_test.c"],
+    deps = [
+        ":stands_now",
+        "//systems/posting/editorial/alert_book:alert_book",
+        "//systems/posting/editorial/editorial_rules:rules",
+        "//systems/posting/shared/posting_content:kit",
+    ],
+)

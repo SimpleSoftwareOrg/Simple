@@ -289,12 +289,11 @@ unsigned char *posts_emit_post_drafted(ev_out *out, const editorial_post_drafted
     return payload + sizeof *event;
 }
 
-bool posts_emit_post_approved(ev_out *out, const editorial_post_approved *event) {
+void posts_emit_post_approved(ev_out *out, const editorial_post_approved *event) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_POST_APPROVED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *posts_emit_post_rejected(ev_out *out, const editorial_post_rejected *event, uint32_t tail_bytes) {
@@ -319,26 +318,23 @@ bool posts_emit_post_stale(ev_out *out, const editorial_post_stale *event) {
     return true;
 }
 
-bool posts_emit_schedule_checked(ev_out *out, const editorial_schedule_wanted *event) {
+void posts_emit_schedule_checked(ev_out *out, const editorial_schedule_wanted *event) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_SCHEDULE_CHECKED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool posts_emit_pub_due_checked(ev_out *out, const editorial_pub_due_wanted *event) {
+void posts_emit_pub_due_checked(ev_out *out, const editorial_pub_due_wanted *event) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_PUB_DUE_CHECKED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool posts_emit_rejected(ev_out *out, const editorial_rejected *event) {
+void posts_emit_rejected(ev_out *out, const editorial_rejected *event) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_REJECTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

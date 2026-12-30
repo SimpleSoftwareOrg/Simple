@@ -97,6 +97,36 @@ static void d1_seen_rows_thunk_resv_removed(void *state, const ev_head *head, co
     d1_seen_rows_on_resv_removed(state, head, &event);
 }
 
+static void d1_seen_rows_thunk_put_content(void *state, const ev_head *head, const unsigned char *payload) {
+    calendar_put_content event;
+    memcpy(&event, payload, sizeof event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    d1_seen_rows_on_put_content(state, head, &event, tail);
+}
+
+static void d1_seen_rows_thunk_put_tickets(void *state, const ev_head *head, const unsigned char *payload) {
+    calendar_put_tickets event;
+    memcpy(&event, payload, sizeof event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    d1_seen_rows_on_put_tickets(state, head, &event, tail);
+}
+
+static void d1_seen_rows_thunk_put_images(void *state, const ev_head *head, const unsigned char *payload) {
+    calendar_put_images event;
+    memcpy(&event, payload, sizeof event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    d1_seen_rows_on_put_images(state, head, &event, tail);
+}
+
+static void d1_seen_rows_thunk_event_removed(void *state, const ev_head *head, const unsigned char *payload) {
+    calendar_drop_event event;
+    memcpy(&event, payload, sizeof event);
+    d1_seen_rows_on_event_removed(state, head, &event);
+}
+
 static void d1_seen_rows_thunk_pull_again(void *state, const ev_head *head, const unsigned char *payload) {
     d1_pull_again event;
     memcpy(&event, payload, sizeof event);
@@ -146,6 +176,14 @@ static const ev_fold d1_seen_rows_folds[] = {
      .fold = d1_seen_rows_thunk_resv_set},
     {.kind = OUTSIDE_FOREIGN_RESERVATIONS_REMOVED, .least = sizeof(reservations_removal), .entry = &reservations_removed_entry,
      .fold = d1_seen_rows_thunk_resv_removed},
+    {.kind = OUTSIDE_FOREIGN_CALENDAR_PUT_CONTENT, .least = sizeof(calendar_put_content), .entry = &calendar_put_content_entry,
+     .fold = d1_seen_rows_thunk_put_content},
+    {.kind = OUTSIDE_FOREIGN_CALENDAR_PUT_TICKETS, .least = sizeof(calendar_put_tickets), .entry = &calendar_put_tickets_entry,
+     .fold = d1_seen_rows_thunk_put_tickets},
+    {.kind = OUTSIDE_FOREIGN_CALENDAR_PUT_IMAGES, .least = sizeof(calendar_put_images), .entry = &calendar_put_images_entry,
+     .fold = d1_seen_rows_thunk_put_images},
+    {.kind = OUTSIDE_FOREIGN_CALENDAR_EVENT_REMOVED, .least = sizeof(calendar_drop_event), .entry = &calendar_event_removed_entry,
+     .fold = d1_seen_rows_thunk_event_removed},
     {.kind = D1_PULL_AGAIN, .least = sizeof(d1_pull_again), .entry = &d1_pull_again_entry,
      .fold = d1_seen_rows_thunk_pull_again},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,

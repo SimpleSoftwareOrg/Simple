@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/fmt/pngrows/src/pngrows_internal.h"
 
 void pngrows_parse_init(pngrows_parse_t *parse) {
@@ -19,7 +20,7 @@ static bool pngrows_type_is(const pngrows_chunk_t *chunk, const char *name) {
 
 static pngrows_rc_t pngrows_check_chunk_crc(const pngrows_chunk_t *chunk) {
     uint32_t crc = pngrows_crc32(chunk->type, PNGROWS_CHUNK_TYPE_BYTES + chunk->length);
-    if (crc != pngrows_load_be32(chunk->data + chunk->length)) {
+    if (crc != core_load_be32(chunk->data + chunk->length)) {
         return PNGROWS_BAD_CRC;
     }
     return PNGROWS_OK;
@@ -30,7 +31,7 @@ static pngrows_rc_t pngrows_reader_next(pngrows_reader_t *reader, pngrows_chunk_
     if (position > reader->length || reader->length - position < PNGROWS_CHUNK_MIN_BYTES) {
         return PNGROWS_TRUNCATED;
     }
-    uint32_t data_length = pngrows_load_be32(reader->bytes + position);
+    uint32_t data_length = core_load_be32(reader->bytes + position);
     if (data_length > PNGROWS_LENGTH_MAX) {
         return PNGROWS_BAD_CHUNK_LENGTH;
     }
@@ -127,7 +128,7 @@ static pngrows_rc_t pngrows_handle_chunk(const pngrows_chunk_t *chunk, uint8_t *
     if (pngrows_type_is(chunk, "IDAT")) {
         return pngrows_handle_idat(chunk, idat, parse);
     }
-    if ((chunk->type[0] & 0x20u) != 0) {
+    if ((chunk->type[0] & PNGROWS_TYPE_ANCILLARY) != 0) {
         return pngrows_skip_ancillary(parse);
     }
     return PNGROWS_UNKNOWN_CRITICAL;

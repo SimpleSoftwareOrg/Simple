@@ -1,7 +1,7 @@
 lock 1 house.foreign 15
 0 call.request_6 e372cffbf9c8f07c9ea2676e89b566e8b32f803128ebb9ad8133f656a1e1b7b8
 range field ticket.tool 0 159
-range field ticket.caller 1 3
+range field ticket.caller 1 5
 range field address.system 1 16
 range field address.slot 1 5
 range field args_bytes 0 65472
@@ -10,7 +10,7 @@ range field address.system 1 16
 range field address.slot 1 5
 range field row_kind 1 5
 range field verdict 1 6
-range field row 0 255
+range field row 0 319
 2 notify.opened 3ce54c0669c28e628dd17d288cc89130ca098e2f9bd50bf54df76c6d3359a3f6
 range field kind 1537 4355
 range field title_bytes 1 32

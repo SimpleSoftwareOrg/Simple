@@ -16,7 +16,7 @@ bool evhost_waits_hold(const evhost *host) {
     for (uint16_t index = 0; index < host->config.wait_kind_count; index++) {
         const evhost_wait_kind *wait = &host->config.wait_kinds[index];
         const evplan_kind *kind = evplan_kind_of(&host->plan, wait->system, wait->kind);
-        if (kind == NULL || (kind->flags & EVPLAN_INPUT) == 0 || wait->kind == EV_KIND_STARTED) return false;
+        if (kind == NULL || (kind->flags & EVPLAN_INPUT) == 0 || (kind->flags & EVPLAN_HOST_ONLY) != 0) return false;
     }
     return true;
 }

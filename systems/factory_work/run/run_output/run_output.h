@@ -69,13 +69,13 @@ typedef struct run_output_state {
 
 extern const ev_module run_output_module;
 
-uint32_t run_output_slot(const run_output_index *outputs, uint64_t run_id);
-uint32_t run_output_room(const run_output_index *outputs);
-const run_output_log *run_output_find(const run_output_index *outputs, uint64_t run_id);
-uint64_t run_output_total(const run_output_stream *stream);
-uint64_t run_output_next(const run_output_stream *stream, uint64_t first);
-uint64_t run_output_indexed_lines(const run_output_log *log);
-uint32_t run_output_indexed_chunks(const run_output_log *log);
+__attribute__((warn_unused_result)) uint32_t run_output_slot(const run_output_index *outputs, uint64_t run_id);
+__attribute__((warn_unused_result)) uint32_t run_output_room(const run_output_index *outputs);
+__attribute__((warn_unused_result)) const run_output_log *run_output_find(const run_output_index *outputs, uint64_t run_id);
+__attribute__((warn_unused_result)) uint64_t run_output_total(const run_output_stream *stream);
+__attribute__((warn_unused_result)) uint64_t run_output_next(const run_output_stream *stream, uint64_t first);
+__attribute__((warn_unused_result)) uint64_t run_output_indexed_lines(const run_output_log *log);
+__attribute__((warn_unused_result)) uint32_t run_output_indexed_chunks(const run_output_log *log);
 
 void run_output_text_start(run_output_text *text, unsigned char *bytes, uint32_t cap);
 void run_output_text_byte(run_output_text *text, uint8_t byte);

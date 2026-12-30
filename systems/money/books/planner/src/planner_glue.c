@@ -140,20 +140,18 @@ bool planner_emit_bankbook_rejected(ev_out *out, const books_bankbook_rejected *
     return true;
 }
 
-bool planner_emit_payment_marked(ev_out *out, const bank_payreq_payment_marked *event) {
+void planner_emit_payment_marked(ev_out *out, const bank_payreq_payment_marked *event) {
     unsigned char *payload = ev_reserve(out, BANK_PAYREQ_PAYMENT_MARKED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool planner_emit_payreq_rejected(ev_out *out, const bank_payreq_rejected *event) {
+void planner_emit_payreq_rejected(ev_out *out, const bank_payreq_rejected *event) {
     unsigned char *payload = ev_reserve(out, BANK_PAYREQ_REJECTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *planner_emit_member_added(ev_out *out, const books_recon_member_added *event, uint32_t tail_bytes) {

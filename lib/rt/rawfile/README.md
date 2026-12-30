@@ -14,7 +14,9 @@ The header `rawfile.h` is section 3.4 of `plan/wave5/runtime.md` with the additi
 `RAWFILE_CUT_LIMIT_GROUPS`, `RAWFILE_FIRST_GROUP_MAX`) and the additive part of the diff of `plan/wave5/format2.md`
 section 4.1 (P710a, rulings BY1 and BY5: `rawfile_origin.crc`, `rawfile_record.crc`, `RAWFILE_REFERENCE_BYTES`,
 `RAWFILE_ORIGIN_WINDOW_BYTES`, `rawfile_resolve`); other modules are written against it. Changed once, by ruling BX1
-(format 2, P710); do not change it again without a ruling.
+(format 2, P710); do not change it again without a ruling. Issue #1336 only added to it: `RAWFILE_PLACE` at the end of
+the results, `rawfile_place`, `begin` at the end of `rawfile_open_args`, `rawfile_aside`, `rawfile_begin_copy`,
+`rawfile_take` and `rawfile_set_aside`.
 
 ## File format
 
@@ -52,17 +54,20 @@ unforgeable from inside a payload.
 
 | Type | Bytes after the frame | Size |
 |---|---|---|
-| EVENT | head at 16 (`len u32`, `kind u16`, `reserved u16` = 0, `seq u64`, `cause u64`, `time_us i64`), payload at 48, zero padding | `48 + round8(len)` |
+| EVENT | head at 16 (`len u32`, `kind u16`, `reserved u16`: the version, `seq u64`, `cause u64`, `time_us i64`), payload at 48, zero padding | `48 + round8(len)` |
 | RECEIVED | `origin_seq u64` at 16, `origin_offset u64` at 24, head at 32, payload at 64, zero padding | `64 + round8(len)` |
 | OPEN | body at 16, zero padding | `16 + round8(body bytes)`, body at most 32,768 |
 | COMMIT | `group_bytes u32` at 16, `records u32` at 20, `group_number u64` at 24, `file_value u64` at 32 | 40 |
 | IMPORT | body at 16, zero padding | `16 + round8(body bytes)`, body at most 32,768 |
 
 A record parses (`rawfile_parse`) when its size fits the bytes present and the limits above, its CRC matches, its
-type is known, every zero field is zero, for EVENT and RECEIVED `reserved` is 0, `len` is at most
-`EV_MAX_PAYLOAD_BYTES`, the size equals the formula and the padding is zero, for RECEIVED the origin system is
+type is known, every zero field is zero, for EVENT and RECEIVED `len` is at most `EV_MAX_PAYLOAD_BYTES`, the size equals the formula and the padding is zero, for RECEIVED the origin system is
 1 to 65,535 and not its own system, and for COMMIT the size is 40 and system and detail are 0. Parsing cannot
 check a COMMIT's file value: the walk of `rawfile_open` and `rawfile_next` compare it with the header's.
+
+The 2 bytes `reserved` of the head are the number of the version that wrote the event (`ev_head_version`,
+`lib/rt/evcontract/README.md`). Every number parses; 0 means not known. `rawfile_put_event` still refuses a head with
+a number other than 0, so every file written through it holds 0.
 
 ### Bodies the module writes
 
@@ -134,10 +139,96 @@ damage (a header replaced with another file value makes every COMMIT look foreig
 bytes the two look the same, so that tail is cut, and saved. A writer other than a host keeps its first group within
 the same bound, or a torn first group of it is refused rather than cut.
 
+## Beginning in the middle (`rawfile_open_args.begin`)
+
+A `rawfile_place` names one COMMIT: `offset`, where the COMMIT record begins, `group`, its group number, and `crc`, its
+frame CRC. All zero means: from the start, as before. With a place, open checks the file header and this one COMMIT
+(it parses, and CRC, number and file value are right) and the walk starts behind it. Everything after that is as above:
+the tail's verdict, the cut, the next number. `opened.records` and `opened.groups` count only what this walk met.
+
+A place that does not fit, or a place in a missing file that a writable open would create, is `RAWFILE_PLACE`: nothing
+is visited, created or changed, and the caller opens in full. A header that is no header stays `RAWFILE_CORRUPT`.
+
+- **A walk from the middle does not look at the older part.** Damage in front of the place is not found. So a full
+  replay must do that now and then.
+- The CRC of a COMMIT covers its size, its count, its number and the file value, not the records of its group. When a
+  group was put aside and another of the same size and count was written in its place, the old place still fits. Whoever
+  puts groups aside also drops the places behind the offset.
+
+## Group by group (`rawfile_reader`)
+
+`rawfile_reader_open(reader, file, args)` checks the header and, with `args.begin`, the place, like a read-only `rawfile_open`, and visits
+nothing. Each `rawfile_reader_next(reader, end, &found)` finds, checks and visits one group that ends at or before `end`. `found` false
+with `RAWFILE_OK` means there is no whole group before `end` yet; call again with a later `end`. `reader.place` names the COMMIT of the
+last group and can be used as `begin`. The window stays between the calls, so a large file is not read twice.
+
+- `end` is the synced end of the writer. Bytes before it must be final: a tail that is cut and written anew must not lie before an `end`
+  that was given. An `end` before what the window already holds is `RAWFILE_PLACE`.
+- What a read-only walk calls corrupt is corrupt here too, with `end` in the place of the file's size. After `RAWFILE_CORRUPT` and
+  `RAWFILE_REFUSED` (the visit said no in the middle of a group) the reader is closed.
+- After `RAWFILE_IO`, for example a file shorter than `end`, the reader stands where it stood and can go on.
+- The poison mark is not asked. The reader never writes, and `args.read_only` must be true.
+
+## A copy on another machine (`rawfile_begin_copy`, `rawfile_take`)
+
+`rawfile_begin_copy(files, name, header, 64)` makes a new file from the first 64 bytes of the other copy, with one
+`replace`. They hold the file value that stands in every COMMIT; a copy that began with a value of its own could never
+be equal byte for byte. Then `rawfile_open` opens it like any file.
+
+`rawfile_take(file, bytes, count)` appends whole groups with their COMMITs, `bytes` 8-aligned. First all of `bytes` is
+checked, then each group is written as `rawfile_commit` writes it: the records, sync, the COMMIT, sync. A death or a
+failed write in the middle keeps the groups before it.
+
+| Case | Result |
+|---|---|
+| NULL file, NULL or unaligned bytes | `RAWFILE_ARG` |
+| closed or read-only file | `RAWFILE_CLOSED` |
+| a record that does not parse, a piece that ends inside a group, a COMMIT whose size or count is not that of its group, a group above `group_max` | `RAWFILE_DAMAGED` |
+| a whole group with another file value, or with another number than the next one | `RAWFILE_REFUSED` |
+| a failed write | as after a failed commit: back to the last whole group, the file closed, `RAWFILE_NO_SPACE` or `RAWFILE_IO` |
+
+`RAWFILE_DAMAGED` and `RAWFILE_REFUSED` of a take write nothing and leave the file open: the bytes were bad, not the
+file. (`rawfile_commit` closes the file on `RAWFILE_DAMAGED`, because there the host's own memory was bad.) The bound
+`RAWFILE_FIRST_GROUP_MAX` for a first group holds for a copy as for every file.
+
+`rawfile_begin_copy` gives `RAWFILE_ARG` for a bad name, a `count` other than 64 or a file that exists, and
+`RAWFILE_DAMAGED` for bytes that are no header.
+
+## Putting a tail aside (`rawfile_set_aside`)
+
+`rawfile_set_aside(file, offset, aside)` cuts the file back to `offset`, the end of a group (64 puts all groups aside).
+`aside` brings the memory, 8-aligned and at least `group_max + 40` bytes, and takes `records`: how many whole side
+records this call wrote.
+
+1. Read and check every group from `offset` to the synced end, with their numbers.
+2. Ask whether `<name>.cut` has room for all of them, under the limit below.
+3. Write one side record for each group with its COMMIT, first to last, in the form below. `file_size` is, as always,
+   `offset + length`: the end of this group.
+4. One `truncate` to `offset`. The next group gets the number of the first one that was put aside.
+
+| Case | Result |
+|---|---|
+| NULL file or `aside`, a buffer that is NULL, unaligned or too small | `RAWFILE_ARG` |
+| closed or read-only file | `RAWFILE_CLOSED` |
+| `offset` is not the end of a group, or the group right behind it is damaged (the two look the same) | `RAWFILE_PLACE` |
+| damage in a later group, other numbers than the open file knows, a bad header | `RAWFILE_CORRUPT` |
+| the side file is full or cannot be written | `RAWFILE_UNSAVED` |
+| a failed read | `RAWFILE_IO` |
+| the `truncate` fails | the file closed, the guard poisoned, the poison mark written, as after a failed cut at open |
+
+In every case but the last nothing is cut and an open file stays open. After a death the event file is whole or cut at
+`offset`, and it is cut only when all side records are whole; doing it again gives further records of the same groups.
+A side file that was filled this way also stops a later open that needs a cut, until the operator moves it away.
+
+**After a call that cut, begin every cursor of this file anew** with `rawfile_cursor_init`, at a record at or before
+`offset`. A cursor that was in use before may still hold the old bytes in its window, or stand behind the new end: it
+can return records that are no longer in the file, pass over new ones, or return `RAWFILE_CORRUPT`. Nothing tells
+the cursor; the caller must know.
+
 ## The cut never destroys bytes: `<name>.cut`
 
-Cutting a torn tail is the only act of the module that destroys bytes of an event file it did not write in the
-current open, and its judgement can be wrong (a damaged last COMMIT, a replaced header). So a writable open saves
+Cutting a torn tail at open is the only act the module does by itself that destroys bytes of an event file it did not
+write in the current open (`rawfile_set_aside` does it when asked, with the same side file), and its judgement can be wrong (a damaged last COMMIT, a replaced header). So a writable open saves
 every byte it is about to cut, whole and synced, in the side file `<name>.cut` next to the event file before it
 truncates (section 8.4b, rulings AA1 and AA2). The truncate back to the synced end after a failed commit removes only
 bytes this open wrote and never acknowledged, and is unchanged.
@@ -151,8 +242,8 @@ The side file is created with mode 0600 and written only with `append_sync`. It 
 | 8 | 4 | `crc`: CRC-32C of the 8 bytes `{u32 CRC-32C of head bytes 12 to 47, u32 CRC-32C of the cut bytes}` |
 | 12 | 4 | 0 |
 | 16 | 8 | `offset`: where the cut begins in the event file (`C`) |
-| 24 | 8 | `length`: the bytes cut (`end - C`), at most `group_max + 40` |
-| 32 | 8 | `file_size`: the event file's size before the cut (`offset + length`) |
+| 24 | 8 | `length`: the bytes of this record. A cut at open: the whole tail, `end - C`. `rawfile_set_aside`: one group with its COMMIT. At most `group_max + 40` |
+| 32 | 8 | `file_size`: always `offset + length`. After a cut at open that is the size of the event file before the cut; after `rawfile_set_aside` it is the end of this one group, and only the record of the last group shows the old size |
 | 40 | 4 | `header_crc`: CRC-32C of the event file's 64-byte header as it stood, which names the file without copying its value |
 | 44 | 4 | `group_max` of the event file |
 | 48 | `length` | the cut bytes, exactly as they were |
@@ -198,8 +289,21 @@ head can be shorter than 8 bytes, so the next record can start anywhere after it
 whole records with the same `offset`, `length`, `header_crc` and bytes are one cut saved twice. `header_crc` tells
 which event file a record came from (compare it with the CRC-32C of that file's first 64 bytes). To put a cut group
 back (a damaged last COMMIT that was a real group), stop the host, check the bytes, and rebuild the file from the
-event file's first `offset` bytes plus the saved bytes, with the COMMIT repaired; then move `<name>.cut` away. The
-limit: after 64 cuts' worth (`64 × (group_max + 88)` bytes) every writable open that needs a cut is `RAWFILE_UNSAVED`
+event file's first `offset` bytes plus the saved bytes, with the COMMIT repaired; then move `<name>.cut` away.
+
+A record whose bytes end in a COMMIT that verifies and carries the value of this event file was put aside by
+`rawfile_set_aside`; a torn tail never ends in one. **Put back the records of one call only**: onto the event file's
+first `offset` bytes, where `offset` is the one of that call, in the order of their group numbers, with their COMMITs as
+they are, and only if no later call cut below that `offset`.
+
+The side file does not mark where one call ends, and the records do not show it either. Records of two calls can have
+following numbers and fitting offsets although their groups never stood in one file: groups 2 and 3 are put aside, new
+groups 2, 3 and 4 are written, group 4 is put aside. The side file then holds 2, 3 and 4, and a file built from all
+three **opens clean and is wrong**. An `offset` at the end of the file proves nothing either. So the caller writes down
+`offset` and the size of `<name>.cut` before each call, and `aside.records` after it. Without that note, compare the
+events themselves (their numbers and times) before anything is put back.
+
+The limit: after 64 cuts' worth (`64 × (group_max + 88)` bytes) every writable open that needs a cut is `RAWFILE_UNSAVED`
 until the operator moves the side file away. A side file takes disk space like any other file.
 
 ## Failure cases
@@ -220,7 +324,9 @@ until the operator moves the side file away. A side file takes disk space like a
 | a visit returns false | `RAWFILE_REFUSED`, the file unchanged |
 | any other port failure | `RAWFILE_IO` |
 
-Every result but `RAWFILE_OK` leaves the file closed.
+| a place that does not fit, or a place in a missing file (not `read_only`) | `RAWFILE_PLACE`, nothing changed |
+
+Every result of `rawfile_open` but `RAWFILE_OK` leaves the file closed.
 
 ## Crash points
 
@@ -276,17 +382,20 @@ starting offset), `window_bytes` the bytes of the file held from there, `offset`
 does not fit the window from the group start (a group larger than the window) is read alone into the window
 start, and `window_bytes` is then 0. `record.group` is `window_at`. Move a cursor only with `rawfile_cursor_init`.
 
+The window is not read again, so all this holds only while the file grows. After `rawfile_set_aside` has cut the file,
+every cursor of it must be begun anew with `rawfile_cursor_init`, at or before the offset of the cut.
+
 ## Tests
 
 | File | Proves |
 |---|---|
-| `src/rawfile_crc.c`, `src/rawfile_crc_table.c` | `rawfile_crc32c` is slicing-by-8: eight bytes a step through `rawfile_load32` and eight 256-entry const tables (Castagnoli, reflected polynomial `0x82F63B78`), the tail byte by byte; the output is that of the byte-wise loop for every input |
+| `src/rawfile_crc.c`, `src/rawfile_crc_table.c` | `rawfile_crc32c` is slicing-by-8: eight bytes a step, loaded as one little-endian word, and eight 256-entry const tables (Castagnoli, reflected polynomial `0x82F63B78`), the tail byte by byte; the output is that of the byte-wise loop for every input |
 | `tests/rawfile_crc_test.c` | the CRC-32C vector `"123456789"` = `0xE3069283` and the four RFC 3720 vectors (32 zero bytes, 32 `0xFF` bytes, ascending, descending) |
 | `tests/rawfile_crc_slicing_test.c` | all eight tables regenerated from the polynomial and compared entry by entry; every length 0 to 64 at every start offset 0 to 7, constant-byte buffers, lengths up to 65,536 and every byte value at every position of two words, each against a bitwise reference kept in the test |
 | `tests/rawfile_crc_fuzz.c` | `rawfile_crc32c` of the input (from a start offset taken from its first byte) equals a bitwise reference; the function does not chain, so there is no split |
 | `tests/rawfile_layout_test.c` | header, EVENT, RECEIVED, OPEN, IMPORT, COMMIT and the begun group byte by byte; `rawfile_event_bytes`; constants |
-| `tests/rawfile_put_test.c` | put, body and seal with their caps and refusals |
-| `tests/rawfile_parse_test.c` | every structural check of a record, the COMMIT's bytes 16 to 40 |
+| `tests/rawfile_put_test.c` | put, body and seal with their caps and refusals; no version is written |
+| `tests/rawfile_parse_test.c` | every structural check of a record, the version of an EVENT and of a RECEIVED, the COMMIT's bytes 16 to 40 |
 | `tests/rawfile_open_test.c` | every argument rule of open, create, create with `import`, missing files |
 | `tests/rawfile_walk_test.c` | visits, refusal, a cursor inside a visit, bad headers, accessors |
 | `tests/rawfile_commit_test.c` | commit results, two syncs, `RAWFILE_DAMAGED`, group limits, the file value |
@@ -312,6 +421,13 @@ apps' group-size tests use it (P753).
 | `tests/rawfile_reference_test.c` | a resolve inside a visit reads only earlier groups; every parsed record carries its CRC; `DIE` at every step of committing an origin group and a referencing group never leaves a reference without its origin |
 | `tests/rawfile_refkit.c` | the tests' file of three groups (two EVENTs and an OPEN; a format 1 copy of the first EVENT; one more EVENT) and a counting, failing port |
 | `tests/rawfile_resolve_model.c` | the fuzz target's own model of `rawfile_resolve` (its own parse of an EVENT, the side file's CRC-32C) |
+| `tests/rawfile_reader_test.c` | the same records and places as a walk, from every place, with an `end` at every byte, a file that grows by every step, a shorter file, wrong calls; `rawfile_walk_fuzz` compares it with the model |
+| `tests/rawfile_begin_test.c` | a walk from every group against a full walk, the next number, every part of a place wrong on its own, every byte of the COMMIT damaged, every offset inside a group, a missing file, a torn tail behind a place, damage in front of it |
+| `tests/rawfile_take_test.c` | copies in pieces of every size, two syncs a group, groups of another file and out of order, a piece cut and changed at every byte, wrong COMMITs, `group_max`, failed writes, `rawfile_begin_copy` |
+| `tests/rawfile_aside_test.c` | one side record a group from every offset, going on afterwards, every offset that ends no group, the side file at its limit, failed saves and a failed cut, damage behind the offset, a cursor begun anew after a cut |
+| `tests/rawfile_copy_crash_test.c` | `DIE` at every step of beginning a copy, taking and putting aside, and appends torn at every byte: each byte is in the file or in a whole side record, and the work can be done again |
+| `tests/rawfile_copybook.c` | a source file of mixed or small groups with the place of every group, and short calls for the tests above |
+| `tests/rawfile_copy_fuzz.c` | made-up files; pieces (right, from the wrong group, cut, changed), offsets and places in any order: each answer is the expected one and the copy is always the beginning of its source, byte for byte |
 | `tests/rawfile_open_fuzz.c` | the fuzzer's bytes, or a generated file with a fuzzed tail or damage, open the same read-only and writable, again with nothing cut, and a cursor reads what open visited; every byte of the file before the writable open is afterwards in the file or in a whole side record, and a side file exists exactly when bytes were cut. Generated groups hold EVENTs, OPENs and format 1 copies of earlier or same-group EVENTs, some with a changed `seq`, system, `len`, `time_us`, payload byte or origin offset; every visited record is resolved as it is, with its group moved to the origin's end and to the end of the file, as a reference with the right and a wrong CRC, as the origin of a reference to itself, and with one written EVENT as origin, and the result is the model's exactly; a resolve writes no byte of the window past the origin |
 | `tests/rawfile_walk_model.c` | a walk of its own over the whole image: the records, groups, end, torn bytes and verdict an open must give |
 | `tests/rawfile_walk_fuzz.c` | generated files up to eleven windows long, with changed bytes and a cut end, give the model's answer read-only and writable |

@@ -81,7 +81,7 @@ static bool caught_up(evlink *links, uint16_t target) {
     slot = &links->targets[target];
     gate = evlink_history_gate(links, target);
     if (slot->next >= gate) return true;
-    result = evlink_find(links, target);
+    result = evlink_find(links, target, NULL);
     slot->ready = false;
     if (result == EVLINK_END) return true;
     return result == EVLINK_OK && slot->next >= gate;
@@ -127,6 +127,7 @@ static evlink_rc start_target(evlink *links, uint16_t target) {
     if (!started) return EVLINK_OK;
     slot->next = EVLINK_FIRST_RECORD;
     slot->ready = false;
+    evlink_note_unread(slot, links->noted_end);
     return EVLINK_OK;
 }
 

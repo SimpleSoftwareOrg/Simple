@@ -4,7 +4,7 @@ c_library(
     name = "outcall",
     srcs = glob(["src/*.c"]),
     headers = ["outcall.h"] + glob(["src/*.h"]),
-    deps = ["//lib/rt/evcontract:evcontract"],
+    deps = ["//lib/base/core:core", "//lib/rt/evcontract:evcontract"],
     exported_deps = [
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/clock/catalog:wake",
@@ -19,6 +19,7 @@ c_library(
     name = "bench",
     srcs = ["tests/outcall_bench.c", "tests/outcall_codec.c", "tests/outcall_model.c",
             "tests/outcall_model_need.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/outcall_bench.h", "tests/outcall_codec.h", "tests/outcall_model.h"],
     exported_deps = [
         ":outcall",

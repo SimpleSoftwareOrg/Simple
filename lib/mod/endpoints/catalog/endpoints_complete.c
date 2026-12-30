@@ -3,6 +3,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 static bool blank(const char *text) {
     return text == NULL || text[0] == '\0';
@@ -93,9 +94,10 @@ static bool tool_served(const endpoints_tool *held) {
 }
 
 static bool tool_named(const endpoints_state *state, const char *name) {
+    const size_t bytes = name == NULL ? 0u : strlen(name);
     for (uint16_t slot = 0; slot < ENDPOINTS_TOOLS_MAX; slot++) {
         const endpoints_tool *held = &state->menu.tools[slot];
-        if (tool_served(held) && text_is(state, held->name, name)) return true;
+        if (held->name.bytes == bytes && tool_served(held) && text_is(state, held->name, name)) return true;
     }
     return false;
 }

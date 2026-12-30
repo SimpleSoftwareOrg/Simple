@@ -2,11 +2,11 @@
 
 #include "systems/inbox/sources/hooks_send/src/hooks_send_internal.h"
 
-static void hooks_send_emit_ended(ev_out *out, const uint8_t reply_id[16],
+static void hooks_send_emit_ended(ev_out *out, const uint8_t reply_id[SOURCES_REPLY_ID_BYTES],
                                   uint8_t outcome, uint8_t reason) {
     sources_send_ended ended = {.outcome = outcome, .reason = reason};
-    memcpy(ended.reply_id, reply_id, 16U);
-    (void)hooks_send_emit_send_ended(out, &ended);
+    memcpy(ended.reply_id, reply_id, SOURCES_REPLY_ID_BYTES);
+    hooks_send_emit_send_ended(out, &ended);
 }
 
 static bool hooks_send_emit_item_want(ev_out *out, uint32_t last_call,
@@ -16,7 +16,7 @@ static bool hooks_send_emit_item_want(ev_out *out, uint32_t last_call,
     clock_wake wake = {.after_s = 1U, .from_s = from_s};
     memset(&arg, 0, sizeof arg);
     arg.send_seq = item->send_seq;
-    memcpy(arg.reply_id, item->reply_id, 16U);
+    memcpy(arg.reply_id, item->reply_id, SOURCES_REPLY_ID_BYTES);
     memset(&want, 0, sizeof want);
     want.call = hooks_send_next_call(last_call);
     want.service = hooks_send_service_for(item->operation);
@@ -28,7 +28,7 @@ static bool hooks_send_emit_item_want(ev_out *out, uint32_t last_call,
     return hooks_send_emit_wake(out, &wake);
 }
 
-static bool hooks_send_emit_refusal(ev_out *out, const uint8_t reply_id[16], uint8_t refusal) {
+static bool hooks_send_emit_refusal(ev_out *out, const uint8_t reply_id[SOURCES_REPLY_ID_BYTES], uint8_t refusal) {
     if (refusal == 0U) return false;
     hooks_send_emit_ended(out, reply_id, SOURCES_SEND_OUTCOME_FAILED, refusal);
     return true;
@@ -55,7 +55,7 @@ void hooks_send_on_send_wanted(const ev_view *view, const ev_head *head,
     if (hooks_send_emit_refusal(out, event->reply_id, refusal)) return;
     if (hooks_send_has_active(book)) return;
     staged.send_seq = event->send_seq;
-    memcpy(staged.reply_id, event->reply_id, 16U);
+    memcpy(staged.reply_id, event->reply_id, SOURCES_REPLY_ID_BYTES);
     staged.operation = hooks_send_comment_operation(event->channel);
     (void)hooks_send_emit_item_want(out, book->last_call, &staged, 0U);
 }
@@ -81,7 +81,7 @@ void hooks_send_on_send_wanted_page(const ev_view *view, const ev_head *head,
     if (hooks_send_emit_refusal(out, event->reply_id, refusal)) return;
     if (hooks_send_has_active(book)) return;
     staged.send_seq = event->send_seq;
-    memcpy(staged.reply_id, event->reply_id, 16U);
+    memcpy(staged.reply_id, event->reply_id, SOURCES_REPLY_ID_BYTES);
     staged.operation = hooks_send_message_operation(event->channel);
     (void)hooks_send_emit_item_want(out, book->last_call, &staged, 0U);
 }
@@ -180,10 +180,10 @@ static void hooks_send_finish_done(ev_out *out, const hooks_send_item *item,
     hooks_send_done_arg done_arg;
     sources_send_ended ended = {.ended_utc = now_utc};
     memcpy(&done_arg, event->done_arg, sizeof done_arg);
-    memcpy(ended.reply_id, item->reply_id, 16U);
+    memcpy(ended.reply_id, item->reply_id, SOURCES_REPLY_ID_BYTES);
     ended.http_status = event->http_status <= OUTCALL_STATUS_MAX ? event->http_status : 0U;
     hooks_send_classify_end(&ended, event, &done_arg);
-    (void)hooks_send_emit_send_ended(out, &ended);
+    hooks_send_emit_send_ended(out, &ended);
 }
 
 static bool hooks_send_other_waiting(const hooks_send_book *book, uint32_t skip_slot) {

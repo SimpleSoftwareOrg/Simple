@@ -41,6 +41,7 @@ const char *lakesim_output(void);
 size_t lakesim_output_length(void);
 void lakesim_expect_reset(void);
 bool lakesim_expect_row(const lakekit_spec *row, const lakekit_spec *origin);
+bool lakesim_expect_version(const lakekit_spec *row, const lakekit_spec *origin, uint16_t version);
 bool lakesim_expect_marks(uint64_t group_end, uint64_t group_number);
 bool lakesim_expect_system(uint16_t system, uint64_t seq);
 bool lakesim_output_is_expected(void);

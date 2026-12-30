@@ -3,6 +3,7 @@
 
 #include "ctest/ctest.h"
 #include "systems/posting/channels/chan_watch/tests/chan_watch_bench.h"
+#include "systems/posting/shared/posting_channel_mode/posting_channel_mode.h"
 
 static editorial_channel_desc chan_watch_audit_make_desc(uint8_t channel, uint8_t mode, uint8_t outcome_class,
                                                          uint8_t service) {
@@ -181,7 +182,7 @@ static void chan_watch_audit_t_channel_set_enabled_two_becomes_zero(ctest_t *tes
     CHECK(test, chan_watch_bench_open());
     CHECK(test, chan_watch_audit_step_channel_set(3, EDITORIAL_MODE_API, 2));
     CHECK_EQ_U64(test, chan_watch_bench_book()->channels[2].enabled, 0);
-    CHECK_EQ_U64(test, chan_watch_bench_book()->channels[2].mode, EDITORIAL_MODE_API);
+    CHECK_EQ_U64(test, posting_channel_mode_of(chan_watch_bench_book()->channels[2].mode_said), EDITORIAL_MODE_API);
 }
 
 CTEST_SUITE("chan_watch_audit_channel",

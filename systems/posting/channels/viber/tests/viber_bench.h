@@ -57,7 +57,7 @@ void viber_bench_set_pic(posting_content_view *item, const char *url);
 void viber_bench_init_go(outcall_go *req, uint32_t seed, uint16_t service, uint16_t operation);
 void viber_bench_split_request(const unsigned char *payload, uint32_t len, outcall_request_headers *fixed,
                                viber_parts *parts);
-bool viber_bench_fill_tpl(core_str_t tpl, core_str_t secret, core_buf_t *out_buf);
+__attribute__((warn_unused_result)) bool viber_bench_fill_tpl(core_str_t tpl, core_str_t secret, core_buf_t *out_buf);
 void viber_bench_run_request(const posting_content_view *item, const outcall_go *req,
                              viber_capture_out *captured);
 void viber_bench_run_parse(const outcall_answered_headers *ans, const viber_parse_input *input,
@@ -66,7 +66,7 @@ void viber_bench_run_parse_raw(const outcall_answered_headers *ans, core_str_t b
                                viber_capture_out *captured);
 void viber_bench_run_parse_table(const viber_go_table *table, const outcall_answered_headers *ans,
                                  core_str_t body, viber_capture_out *captured);
-bool viber_bench_contains_bytes(const unsigned char *hay, size_t hay_len, const char *needle, size_t needle_len);
+__attribute__((warn_unused_result)) bool viber_bench_contains_bytes(const unsigned char *hay, size_t hay_len, const char *needle, size_t needle_len);
 void viber_bench_repeat_cyrillic(char *out_buf, size_t count);
 
 #endif

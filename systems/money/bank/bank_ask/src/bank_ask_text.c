@@ -17,9 +17,9 @@ void bank_ask_fail_number(args_reader *reader, const char *before, uint64_t numb
 }
 
 uint32_t bank_ask_request_id(const bank_ask_run *run, const args_field *field) {
-    uint64_t request = 0;
-    if (args_u64(run->reader, field, &request) != ARGS_GIVEN) return 0;
-    if (money_bank_request_of(run->books->bank, (uint32_t)request) != NULL) return (uint32_t)request;
+    uint32_t request = 0;
+    if (args_u32(run->reader, field, &request) != ARGS_GIVEN) return 0;
+    if (money_bank_request_of(run->books->bank, request) != NULL) return request;
     bank_ask_fail_number(run->reader, "request_id: no request ", request, ".");
     return 0;
 }

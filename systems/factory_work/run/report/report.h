@@ -57,7 +57,7 @@ typedef struct report_reader {
     char scratch[REPORT_BYTES_MAX];
 } report_reader;
 
-bool report_read(report_reader *reader, const unsigned char *bytes, size_t len, report *into);
-size_t report_line(const report *from, char *text, size_t cap);
+__attribute__((warn_unused_result)) bool report_read(report_reader *reader, const unsigned char *bytes, size_t len, report *into);
+__attribute__((warn_unused_result)) size_t report_line(const report *from, char *text, size_t cap);
 
 #endif

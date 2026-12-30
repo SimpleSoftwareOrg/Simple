@@ -95,7 +95,7 @@ bool https_init(https *https_driver, const https_config *config) {
     if (!config_valid(config)) return false;
     https_driver->config = *config;
     https_driver->inlet = (drv_inlet){.host = config->host, .bytes = https_driver->held,
-                                      .capacity = (uint32_t)sizeof https_driver->held};
+                                      .capacity = sizeof https_driver->held};
     return true;
 }
 
@@ -150,7 +150,7 @@ static void answer_now(const https_push_address *address, const evhost_delivery 
         https_line_dropped(driver, delivery->system, delivery->head.kind, "its answer found another answer held");
         return;
     }
-    (void)https_push_mode(address, &fixed, (uint32_t)sizeof fixed);
+    (void)https_push_mode(address, &fixed, sizeof fixed);
 }
 
 static uint8_t slot_flags(uint8_t mode) {
@@ -164,7 +164,7 @@ static void enqueue(https *driver, uint8_t row, uint8_t mode, const evhost_deliv
     slot->reserved[HTTPS_ROW_FIELD] = row;
     slot->reserved[HTTPS_BLOB_FLAG_FIELD] = slot_flags(mode);
     slot->len = delivery->head.len;
-    slot->used = (uint32_t)driver->config.mono.ops->now_ms(driver->config.mono.ctx);
+    slot->used = driver->config.mono.ops->now_ms(driver->config.mono.ctx) & UINT32_MAX;
     memcpy(slot->bytes, delivery->payload, delivery->head.len);
     driver->count++;
 }
@@ -224,7 +224,7 @@ static void https_turn(void *self, const drv_turn *turn) {
     slot = &driver->queue[driver->first];
     https_serve(driver, slot);
     https_wipe(slot, sizeof *slot);
-    driver->first = (uint16_t)((driver->first + 1u) % HTTPS_QUEUE);
+    driver->first = (driver->first + 1u) % HTTPS_QUEUE;
     driver->count--;
 }
 

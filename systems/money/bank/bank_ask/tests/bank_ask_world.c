@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/bank/bank_ask/tests/bank_ask_bench.h"
 
 enum { DAY_SECONDS = 86400, HOUR_SECONDS = 3600, MINUTE_SECONDS = 60, MICROSECONDS = 1000000 };
@@ -64,7 +65,7 @@ bool bank_ask_bench_payee(const char *account_id, const char *iban, uint8_t flag
     memset(payee, 0, sizeof *payee);
     if (!bank_ask_bench_account(account_id, payee->account)) return false;
     memcpy(payee->iban, iban, length);
-    payee->iban_len = (uint8_t)length;
+    payee->iban_len = testfit_u8(length);
     payee->flags = flags;
     world_wallet.n_payees++;
     return true;
@@ -76,9 +77,9 @@ static uint16_t bench_iban_entry(const char *iban) {
     if (length == 0 || length > INVOICES_IBAN_MAX || world_invoices.n_ibans >= MONEY_INVOICES_IBANS_CAP) return 0;
     memset(entry, 0, sizeof *entry);
     memcpy(entry->iban, iban, length);
-    entry->length = (uint8_t)length;
+    entry->length = testfit_u8(length);
     world_invoices.n_ibans++;
-    return (uint16_t)world_invoices.n_ibans;
+    return testfit_u16(world_invoices.n_ibans);
 }
 
 void bench_invoice_of(uint32_t invoice, const char *iban, uint8_t kind, uint8_t flags) {

@@ -135,7 +135,26 @@ static void chan_watch_audit_t_answer_call_mismatch_refused(ctest_t *test) {
     CHECK(test, chan_watch_audit_no_outputs());
 }
 
-static void chan_watch_audit_t_answer_service_mismatch_refused(ctest_t *test) {
+static void chan_watch_audit_answer_absent(ctest_t *test, uint32_t call, uint8_t service) {
+    const outcall_done done_event = chan_watch_bench_make_done(call, service, OUTCALL_OUTCOME_OK, CHANNELS_CHECK_ABSENT);
+    CHECK(test, chan_watch_bench_answer(&done_event));
+}
+
+static void chan_watch_audit_t_a_post_that_is_gone_is_told_after_the_service_changed(ctest_t *test) {
+    channels_alert alert;
+    uint32_t call;
+    CHECK(test, chan_watch_audit_answer_setup_live(99));
+    call = chan_watch_audit_answer_start_after(test, 600);
+    CHECK(test, chan_watch_bench_add_channel(3, 4, EDITORIAL_MODE_API, EDITORIAL_CLASS_LISTING));
+    chan_watch_audit_answer_absent(test, call, 3);
+    CHECK_EQ_U64(test, chan_watch_of_channel(chan_watch_bench_book(), 3).watch_flying, 0);
+    chan_watch_audit_answer_absent(test, chan_watch_audit_answer_start_after(test, 600), 4);
+    CHECK_EQ_U64(test, chan_watch_bench_count_kind(CHANNELS_GONE), 1);
+    CHECK(test, chan_watch_bench_find_output(CHANNELS_ALERT, 0, &alert, sizeof alert));
+    CHECK_EQ_U64(test, alert.reason, CHANNELS_ALERT_POST_GONE);
+}
+
+static void chan_watch_audit_t_answer_operation_mismatch_refused(ctest_t *test) {
     static chan_watch_book before;
     outcall_done done_event;
     uint32_t call;
@@ -143,7 +162,7 @@ static void chan_watch_audit_t_answer_service_mismatch_refused(ctest_t *test) {
     call = chan_watch_audit_answer_start_after(test, 600);
     chan_watch_audit_snapshot(&before);
     done_event = chan_watch_bench_make_done(call, 3, OUTCALL_OUTCOME_OK, CHANNELS_CHECK_PRESENT);
-    done_event.service = 4;
+    done_event.operation = CHANNELS_OP_SEND;
     CHECK(test, chan_watch_bench_answer(&done_event));
     CHECK(test, chan_watch_audit_unchanged(&before));
     CHECK(test, chan_watch_audit_no_outputs());
@@ -211,7 +230,8 @@ CTEST_SUITE("chan_watch_audit_answer",
             {"answer_operation_not_check_refused",
              chan_watch_audit_t_answer_operation_not_check_refused},
             {"answer_call_mismatch_refused", chan_watch_audit_t_answer_call_mismatch_refused},
-            {"answer_service_mismatch_refused", chan_watch_audit_t_answer_service_mismatch_refused},
+            {"a_post_that_is_gone_is_told_after_the_service_changed", chan_watch_audit_t_a_post_that_is_gone_is_told_after_the_service_changed},
+            {"answer_operation_mismatch_refused", chan_watch_audit_t_answer_operation_mismatch_refused},
             {"done_remote_id_over_max_clamped_36",
              chan_watch_audit_t_done_remote_id_over_max_clamped_36},
             {"alert_http_status_600_clamped_zero",

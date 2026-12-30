@@ -16,8 +16,8 @@ typedef struct message_link {
     uint8_t reserved[4];
 } message_link;
 
-bool message_number_digits(core_str_t text);
-core_str_t message_number_after(core_str_t text, char sign);
-message_link message_link_read(core_str_t url, core_str_t home);
+__attribute__((warn_unused_result)) bool message_number_digits(core_str_t text);
+__attribute__((warn_unused_result)) core_str_t message_number_after(core_str_t text, char sign);
+__attribute__((warn_unused_result)) message_link message_link_read(core_str_t url, core_str_t home);
 
 #endif

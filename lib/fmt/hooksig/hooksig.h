@@ -34,8 +34,8 @@ typedef enum {
     HOOKSIG_BAD_BYTES = 9
 } hooksig_rc_t;
 
-hooksig_rc_t hooksig_check(hooksig_bytes_t header_value, hooksig_bytes_t key, hooksig_bytes_t body);
+__attribute__((warn_unused_result)) hooksig_rc_t hooksig_check(hooksig_bytes_t header_value, hooksig_bytes_t key, hooksig_bytes_t body);
 
-hooksig_rc_t hooksig_challenge(hooksig_bytes_t query, hooksig_bytes_t expected_token, hooksig_out_t *out);
+__attribute__((warn_unused_result)) hooksig_rc_t hooksig_challenge(hooksig_bytes_t query, hooksig_bytes_t expected_token, hooksig_out_t *out);
 
 #endif

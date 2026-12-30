@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/hex.h"
 #include "lib/fmt/cred/cred.h"
 #include "lib/fmt/jpull/jpull.h"
 #include "lib/fmt/jw/jw.h"
@@ -8,32 +9,28 @@
 #include "lib/fmt/url/url.h"
 #include "systems/desk/work/content_bind/src/cbind_internal.h"
 
-enum { CBIND_HEADER_COUNT = 3, CBIND_HEADER_EXTRA_BYTES = 65 };
+enum { HEADER_VERSION = 0, HEADER_METHOD = 1, HEADER_TOOL = 2, CBIND_HEADER_COUNT = 3, CBIND_HEADER_EXTRA_BYTES = 65 };
+enum { JSON_SHORT_ESCAPE_BYTES = sizeof "\\\"" - 1, TEXT_BLOB_DEPTH_MAX = 2 };
+enum { REQUEST_METHOD_BYTES = sizeof "POST" - 1, REQUEST_TYPE_BYTES = sizeof "application/json" - 1 };
 
 static const core_str_t cbind_header_names[CBIND_HEADER_COUNT] = {
-    {.ptr = "MCP-Protocol-Version", .len = 20u},
-    {.ptr = "Mcp-Method", .len = 10u},
-    {.ptr = "Mcp-Name", .len = 8u}
+    {.ptr = "MCP-Protocol-Version", .len = sizeof "MCP-Protocol-Version" - 1u},
+    {.ptr = "Mcp-Method", .len = sizeof "Mcp-Method" - 1u},
+    {.ptr = "Mcp-Name", .len = sizeof "Mcp-Name" - 1u}
 };
 
 static const core_str_t cbind_header_values[CBIND_HEADER_COUNT] = {
-    {.ptr = "2026-07-28", .len = 10u},
-    {.ptr = "tools/call", .len = 10u},
-    {.ptr = "posting", .len = 7u}
+    {.ptr = "2026-07-28", .len = sizeof "2026-07-28" - 1u},
+    {.ptr = "tools/call", .len = sizeof "tools/call" - 1u},
+    {.ptr = "posting", .len = sizeof "posting" - 1u}
 };
 
 uint8_t cbind_u8_of(uint32_t value) {
-    uint8_t out = 0u;
-    uint32_t masked = value & 0xFFu;
-    memcpy(&out, &masked, sizeof out);
-    return out;
+    return value & UINT8_MAX;
 }
 
 uint16_t cbind_u16_of(uint32_t value) {
-    uint16_t out = 0u;
-    uint32_t masked = value & 0xFFFFu;
-    memcpy(&out, &masked, sizeof out);
-    return out;
+    return value & UINT16_MAX;
 }
 
 uint32_t cbind_u32_of(size_t value) {
@@ -48,14 +45,6 @@ bool cbind_all_zero(const uint8_t *bytes, size_t count) {
         if (bytes[idx] != 0u) return false;
     }
     return true;
-}
-
-void cbind_hex_encode(const uint8_t *src, size_t count, char *dst) {
-    static const char digits[] = "0123456789abcdef";
-    for (size_t idx = 0u; idx < count; idx++) {
-        dst[idx * 2u] = digits[(src[idx] >> 4u) & 0x0Fu];
-        dst[idx * 2u + 1u] = digits[src[idx] & 0x0Fu];
-    }
 }
 
 static bool cbind_secret_char_ok(unsigned char byte_val) {
@@ -100,7 +89,7 @@ static uint32_t cbind_raw_json_str_len(core_str_t doc, size_t open_quote) {
     while (pos < doc.len) {
         if (doc.ptr[pos] == '\\') {
             if (pos + 1u >= doc.len) return 0u;
-            pos += 2u;
+            pos += JSON_SHORT_ESCAPE_BYTES;
             continue;
         }
         if (doc.ptr[pos] == '"') return cbind_u32_of(pos - open_quote + 1u);
@@ -123,7 +112,7 @@ static bool cbind_store_field_val(cbind_parse_scan *scan, const jpull_tok_t *tok
     uint32_t events = 0u;
     uint32_t bad = 0u;
     work_content_field *slot;
-    if (tok->kind != JP_STRING || tok->overlong || raw_len < 2u) return false;
+    if (tok->kind != JP_STRING || tok->overlong || raw_len < WORK_CONTENT_QUOTES_BYTES) return false;
     if (scan->parsed->field_count >= WORK_CONTENT_TEXT_FIELDS_MAX) return false;
     if (!cbind_check_text(tok->text, &events, &bad)) scan->parsed->untypeable_count += bad == 0u ? 1u : bad;
     slot = &scan->parsed->fields[scan->parsed->field_count];
@@ -179,7 +168,7 @@ static bool cbind_run_parse_loop(jpull_t *parser, cbind_parse_scan *scan) {
 
 bool cbind_parse_text_blob(core_str_t text, unsigned char *scratch, size_t scratch_cap, cbind_text_parsed *out_parsed) {
     jpull_t parser;
-    jpull_limits_t limits = {2u, WORK_CONTENT_TEXT_MAX, false};
+    jpull_limits_t limits = {TEXT_BLOB_DEPTH_MAX, WORK_CONTENT_TEXT_MAX, false};
     cbind_parse_scan scan = {.doc = text, .parsed = out_parsed};
     if (out_parsed == NULL || scratch == NULL || scratch_cap < WORK_CONTENT_TEXT_MAX) return false;
     memset(out_parsed, 0, sizeof *out_parsed);
@@ -194,10 +183,10 @@ static void cbind_put_kv(json_writer_t *writer, const char *key, core_str_t val)
 }
 
 static void cbind_put_hex(json_writer_t *writer, const char *key, const uint8_t *bytes, size_t count) {
-    char hex[64];
-    if (count > 32u) return;
-    cbind_hex_encode(bytes, count, hex);
-    cbind_put_kv(writer, key, (core_str_t){hex, count * 2u});
+    char hex[WORK_CONTENT_HASH_BYTES * CORE_HEX_SIGNS_OF_BYTE];
+    if (count > WORK_CONTENT_HASH_BYTES) return;
+    core_hex_write(hex, bytes, count);
+    cbind_put_kv(writer, key, (core_str_t){hex, count * CORE_HEX_SIGNS_OF_BYTE});
 }
 
 static void cbind_write_blob_args(json_writer_t *writer, const cbind_job *job, const uint8_t blob_hash[32]) {
@@ -295,19 +284,19 @@ typedef struct cbind_req_rooms {
 
 static void cbind_init_headers(outcall_request_headers *fixed) {
     fixed->header_count = CBIND_HEADER_COUNT;
-    fixed->header_name_bytes_1 = 20u;
-    fixed->header_name_bytes_2 = 10u;
-    fixed->header_name_bytes_3 = 8u;
-    fixed->header_value_bytes_1 = 10u;
-    fixed->header_value_bytes_2 = 10u;
-    fixed->header_value_bytes_3 = 7u;
+    fixed->header_name_bytes_1 = cbind_u8_of(cbind_header_names[HEADER_VERSION].len);
+    fixed->header_name_bytes_2 = cbind_u8_of(cbind_header_names[HEADER_METHOD].len);
+    fixed->header_name_bytes_3 = cbind_u8_of(cbind_header_names[HEADER_TOOL].len);
+    fixed->header_value_bytes_1 = cbind_u8_of(cbind_header_values[HEADER_VERSION].len);
+    fixed->header_value_bytes_2 = cbind_u8_of(cbind_header_values[HEADER_METHOD].len);
+    fixed->header_value_bytes_3 = cbind_u8_of(cbind_header_values[HEADER_TOOL].len);
 }
 
 static void cbind_copy_base_tail(const cbind_config *cfg, const cbind_req_rooms *rooms, unsigned char *tail) {
-    unsigned char *cursor = cbind_append(tail, "POST", 4u);
+    unsigned char *cursor = cbind_append(tail, "POST", REQUEST_METHOD_BYTES);
     cursor = cbind_append(cursor, cfg->host, cfg->host_bytes);
     cursor = cbind_append(cursor, rooms->path_room, rooms->path_len);
-    cursor = cbind_append(cursor, "application/json", 16u);
+    cursor = cbind_append(cursor, "application/json", REQUEST_TYPE_BYTES);
     cursor = cbind_append(cursor, rooms->auth_room, rooms->auth_len);
     cursor = cbind_append(cursor, rooms->body_room, rooms->body_len);
     for (size_t index = 0u; index < CBIND_HEADER_COUNT; index++)
@@ -318,14 +307,14 @@ static void cbind_copy_base_tail(const cbind_config *cfg, const cbind_req_rooms 
 
 static bool cbind_pack_blob_req(const cbind_req_ctx *ctx, const cbind_req_rooms *rooms, cbind_req_out *built) {
     const cbind_config *cfg = &ctx->state->config;
-    size_t total = 20u + (size_t)cfg->host_bytes + rooms->path_len + rooms->auth_len + rooms->body_len +
+    size_t total = REQUEST_METHOD_BYTES + REQUEST_TYPE_BYTES + (size_t)cfg->host_bytes + rooms->path_len + rooms->auth_len + rooms->body_len +
                    CBIND_HEADER_EXTRA_BYTES;
     if (built->tail == NULL || total > built->tail_cap || total > CBIND_REQ_TAIL_MAX) return false;
     built->fixed = (outcall_request_headers){
         .starts = ctx->event->starts, .go_seq = ctx->head->seq, .start_by_us = ctx->event->start_by_us,
-        .deadline_us = ctx->event->deadline_us, .answer_max = OUTCALL_ANSWER_MAX, .method_bytes = 4u,
+        .deadline_us = ctx->event->deadline_us, .answer_max = OUTCALL_ANSWER_MAX, .method_bytes = REQUEST_METHOD_BYTES,
         .budget_ms = ctx->event->budget_ms <= OUTCALL_BUDGET_MAX_MS ? ctx->event->budget_ms : OUTCALL_BUDGET_MAX_MS,
-        .host_bytes = cfg->host_bytes, .path_bytes = cbind_u16_of(rooms->path_len), .type_bytes = 16u,
+        .host_bytes = cfg->host_bytes, .path_bytes = cbind_u16_of(rooms->path_len), .type_bytes = REQUEST_TYPE_BYTES,
         .auth_bytes = cbind_u16_of(rooms->auth_len), .body_bytes = rooms->body_len, .to_blob = 1u};
     cbind_init_headers(&built->fixed);
     built->tail_bytes = cbind_u32_of(total);

@@ -30,6 +30,8 @@ enum {
     TG_CTX_SKIP = 5
 };
 
+enum { TG_OK_UNSAID = 0, TG_OK_TRUE = 1, TG_OK_FALSE = 2 };
+
 enum {
     TG_RES_ABSENT = 0,
     TG_RES_OBJ = 1,
@@ -66,9 +68,9 @@ typedef struct telegram_json_doc {
     char description[TELEGRAM_DESC_MAX];
 } telegram_json_doc;
 
-bool telegram_parse_i64(core_str_t text, int64_t *value);
-bool telegram_parse_names_the_message(const telegram_parse_input *input, const telegram_json_doc *doc);
-bool telegram_parse_json(const telegram_parse_input *input, telegram_json_doc *doc);
+__attribute__((warn_unused_result)) bool telegram_parse_i64(core_str_t text, int64_t *value);
+__attribute__((warn_unused_result)) bool telegram_parse_names_the_message(const telegram_parse_input *input, const telegram_json_doc *doc);
+__attribute__((warn_unused_result)) bool telegram_parse_json(const telegram_parse_input *input, telegram_json_doc *doc);
 void telegram_parse_format_remote(const telegram_json_doc *doc, char out[CHANNELS_DONE_REMOTE_ID_MAX],
                                   uint8_t *out_len);
 

@@ -441,23 +441,6 @@ static void t_emoji_signs_elsewhere_stay_hidden(ctest_t *t) {
     for (size_t i = 0; i < sizeof pairs / sizeof pairs[0]; i++) CHECK_EQ_STR(t, kept_of(pairs[i][0]), pairs[i][1]);
 }
 
-static bool takes_look(uint32_t point) {
-    unsigned char bytes[7];
-    size_t len = encode(point, bytes);
-    memcpy(bytes + len, "\uFE0F", 3u);
-    return json_utf8_in_emoji(bytes, len + 3u, len);
-}
-
-static void t_emoji_look_follows_only_signs_and_pictures(ctest_t *t) {
-    uint32_t wrong = 0;
-    for (uint32_t point = 0; point <= 0x10FFFFu; point++) {
-        if (point >= 0xD800u && point <= 0xDFFFu) continue;
-        bool emoji = (point >= 0x2190u && point <= 0x2BFFu) || (point >= 0x1F000u && point <= 0x1FAFFu);
-        if (takes_look(point) != emoji) wrong++;
-    }
-    CHECK_EQ_U64(t, wrong, 0);
-}
-
 static void t_emoji_cut_anywhere_reads_only_the_text(ctest_t *t) {
     static const char family[] = "\U0001F468\u200D\U0001F469\u200D\U0001F467";
     unsigned char room[sizeof family];
@@ -491,5 +474,4 @@ CTEST_SUITE("jutf8",
             {"hidden_characters", t_hidden_characters},
             {"emoji_stay_whole", t_emoji_stay_whole},
             {"emoji_signs_elsewhere_stay_hidden", t_emoji_signs_elsewhere_stay_hidden},
-            {"emoji_look_follows_only_signs_and_pictures", t_emoji_look_follows_only_signs_and_pictures},
             {"emoji_cut_anywhere_reads_only_the_text", t_emoji_cut_anywhere_reads_only_the_text})

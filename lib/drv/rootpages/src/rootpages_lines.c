@@ -11,11 +11,16 @@ enum {
     ROOT_PAGES_PORT_LEAST = 1024,
     ROOT_PAGES_PORT_DIGITS = 5,
     ROOT_PAGES_AUDIENCE_SIGNS = 64,
+    ROOT_PAGES_CLIENT_SIGNS = 32,
     ROOT_PAGES_FIRST_SIGN = 0x20,
     ROOT_PAGES_LAST_SIGN = 0x7E
 };
 
-const char *const root_pages_link_names[ROOT_PAGE_LINKS] = {"keys", "staff", "shift_sheet", "site"};
+const char *const root_pages_link_names[ROOT_PAGE_LINKS] = {"keys", "staff", "shift_sheet", "site", "store"};
+
+const char root_pages_need[] = "PAGE_LINKS asks for a need that is not known";
+
+static const char CLIENT_END[] = ".access";
 
 static const char TOGETHER[] = "PAGE_PORT, PAGE_ORIGIN and PAGE_AUDIENCE belong together";
 static const char BAD_PORT[] = "PAGE_PORT is used by another part of this server or is no port";
@@ -48,12 +53,16 @@ static bool root_pages_origin_good(core_str_t origin, const root_pages_around *a
     return true;
 }
 
-static bool root_pages_audience_good(core_str_t audience, const root_pages_around *around) {
-    if (audience.len != ROOT_PAGES_AUDIENCE_SIGNS) return false;
-    for (size_t index = 0; index < audience.len; index++) {
-        const unsigned char sign = (unsigned char)audience.ptr[index];
+static bool root_pages_small_hex(core_str_t text) {
+    for (size_t index = 0; index < text.len; index++) {
+        const unsigned char sign = (unsigned char)text.ptr[index];
         if ((sign < '0' || sign > '9') && (sign < 'a' || sign > 'f')) return false;
     }
+    return true;
+}
+
+static bool root_pages_audience_good(core_str_t audience, const root_pages_around *around) {
+    if (audience.len != ROOT_PAGES_AUDIENCE_SIGNS || !root_pages_small_hex(audience)) return false;
     for (uint32_t index = 0; index < ROOT_PAGES_OTHER_AUDIENCES; index++) {
         if (core_str_eq(around->audiences[index], audience)) return false;
     }
@@ -95,10 +104,31 @@ static bool root_pages_address_good(core_str_t address) {
     return address.len <= ROOT_PAGE_LINK_BYTES && http_url_opens(address) && root_pages_unquoted(address);
 }
 
+static bool root_pages_only_origin(core_str_t address) {
+    core_str_t scheme;
+    core_str_t host;
+    if (!core_str_split_once(address, core_str_from_cstr("://"), &scheme, &host)) return false;
+    for (size_t index = 0; index < host.len; index++) {
+        if (host.ptr[index] == '/' || host.ptr[index] == '?' || host.ptr[index] == '#') return false;
+    }
+    return host.len > 0;
+}
+
+static void root_pages_address_judge(core_str_t name, root_pages_part *part) {
+    part->needs_origin = core_str_eq(name, core_str_from_cstr("store")) && !root_pages_only_origin(part->address);
+    part->good = !part->needs_origin && root_pages_address_good(part->address);
+}
+
 static uint32_t root_pages_name_of(core_str_t name) {
     uint32_t found = 0;
     while (found < ROOT_PAGE_LINKS && !core_str_eq(name, core_str_from_cstr(root_pages_link_names[found]))) found++;
     return found;
+}
+
+static void root_pages_need_split(core_str_t *name, root_pages_part *part) {
+    core_str_t whole = *name;
+    part->has_need = core_str_split_once(whole, core_str_from_cstr(":"), name, &part->need);
+    if (!part->has_need) *name = whole;
 }
 
 bool root_pages_link_next(core_str_t *rest, uint32_t *seen, root_pages_part *part) {
@@ -111,16 +141,39 @@ bool root_pages_link_next(core_str_t *rest, uint32_t *seen, root_pages_part *par
         tail = (core_str_t){NULL, 0};
     }
     *rest = tail;
-    *part = (root_pages_part){.address = {NULL, 0}, .place = part->place + 1u, .name = ROOT_PAGE_LINKS, .good = false};
+    *part = (root_pages_part){.place = part->place + 1u, .name = ROOT_PAGE_LINKS};
     if (!core_str_split_once(text, core_str_from_cstr("="), &name, &part->address)) return true;
+    root_pages_need_split(&name, part);
     part->name = root_pages_name_of(name);
     if (part->name == ROOT_PAGE_LINKS || (*seen & (1u << part->name)) != 0) return true;
-    part->good = root_pages_address_good(part->address);
+    root_pages_address_judge(name, part);
     if (part->good) *seen |= 1u << part->name;
     return true;
+}
+
+bool root_pages_needs_known(core_str_t links, uint8_t (*need_of)(core_str_t name)) {
+    root_pages_part part = {.place = 0};
+    uint32_t seen = 0;
+    while (root_pages_link_next(&links, &seen, &part)) {
+        if (part.has_need && (need_of == NULL || need_of(part.need) == ROOT_PAGE_NEED_NONE)) return false;
+    }
+    return true;
+}
+
+root_pages_choice root_pages_chosen(core_str_t blocks) {
+    if (blocks.ptr == NULL || core_str_eq(blocks, core_str_from_cstr("off"))) return ROOT_PAGES_FIRST;
+    return core_str_eq(blocks, core_str_from_cstr("on")) ? ROOT_PAGES_SWITCHED : ROOT_PAGES_UNCLEAR;
 }
 
 bool root_pages_note_sound(core_str_t note) {
     if (note.ptr == NULL || note.len == 0 || note.len > ROOT_PAGE_NOTE_BYTES) return false;
     return root_pages_printable(note, ROOT_PAGES_FIRST_SIGN);
+}
+
+bool root_pages_viewer_sound(core_str_t viewer, core_str_t reader) {
+    core_str_t name = {.ptr = viewer.ptr, .len = ROOT_PAGES_CLIENT_SIGNS};
+    core_str_t end;
+    if (viewer.ptr == NULL || viewer.len != ROOT_PAGES_VIEWER_BYTES || core_str_eq(viewer, reader)) return false;
+    end = (core_str_t){.ptr = viewer.ptr + name.len, .len = viewer.len - name.len};
+    return root_pages_small_hex(name) && core_str_eq(end, core_str_from_cstr(CLIENT_END));
 }

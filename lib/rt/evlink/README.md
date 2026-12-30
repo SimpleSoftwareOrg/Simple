@@ -6,15 +6,16 @@ recovery (`replay` false), then calls `evlink_begin`, writes the OPEN body of `e
 routed records as link inputs. A verification replay (`evreplay`) feeds it the same records with `replay` true; it
 then builds its routes from the OPEN records alone and checks every RECEIVED record against a model cursor. It does
 no I/O of its own beyond `rawfile_next` on the file it is given, allocates nothing and has no writable data outside
-the `evlink` value. `evlink.h` is section 3.9 of `plan/wave5/runtime.md` with the two additions of the T518b row of section 13 (`EVLINK_DROPPED` and `evlink_dropped_at`) and those of F500 (`EVLINK_UNSAFE`, the future and ahead fields, `evlink_is_future`, `evlink_ahead_covers` and the two counts).
+the `evlink` value. `evlink.h` is section 3.9 of `plan/wave5/runtime.md` with the two additions of the T518b row of section 13 (`EVLINK_DROPPED` and `evlink_dropped_at`), those of F500 (`EVLINK_UNSAFE`, the future and ahead fields, `evlink_is_future`, `evlink_ahead_covers` and the two counts), and those of saved links (`EVLINK_SAVED_VERSION = 2`, `EVLINK_SAVED_MOST = 33352`, `bool begun` replacing one byte of `dropped_reserved`, `evlink_save` and `evlink_load`), and those of the noted search (`EVLINK_LATER`, `evlink_allowance`, `evlink_peek_within`, `noted_end`, `takers`, `takers_after` and three offsets of each target).
 
 Source files, by concern: `src/evlink_bytes.c` (little-endian loads, bounds-checked body reader and writer),
 `src/evlink_decl.c` (systems, routes, catalogs and outlets of the build), `src/evlink_body.c` (`evlink_body`),
 `src/evlink_open.c` (OPEN body walk and checks), `src/evlink_identity.c` (names and catalog heads, section 8.5),
 `src/evlink_heads.c` (the caller's table of catalog heads),
 `src/evlink_adopt.c` (taking a checked OPEN), `src/evlink_routes.c` (route tables, `evlink_begin` placement,
-`evlink_routed`), `src/evlink_dropped.c` (the removed-route search of `evlink_begin`, `evlink_dropped_at`), `src/evlink_history.c` (route history: markers, rewind, done mark), `src/evlink_ahead.c` (future systems and ahead catalogs of a newer file), `src/evlink_cursor.c` (`evlink_peek`, `evlink_take`, `evlink_pending`), `src/evlink_model.c`
-(RECEIVED in both modes), `src/evlink_import.c` (IMPORT marks), `src/evlink_links.c` (`evlink_init`,
+`evlink_routed`), `src/evlink_dropped.c` (the removed-route search of `evlink_begin`, `evlink_dropped_at`), `src/evlink_history.c` (route history: markers, rewind, done mark), `src/evlink_ahead.c` (future systems and ahead catalogs of a newer file), `src/evlink_cursor.c` (`evlink_peek`, `evlink_peek_within`, `evlink_take`, `evlink_pending`), `src/evlink_note.c` (what the fold notes for the search), `src/evlink_model.c`
+(RECEIVED in both modes), `src/evlink_import.c` (IMPORT marks), `src/evlink_save.c` (`evlink_save`), `src/evlink_load.c` (`evlink_load`),
+`src/evlink_load_parts.c` (saved-state section checks and loaders), `src/evlink_links.c` (`evlink_init`,
 `evlink_apply`, `evlink_begin`, accessors, `evlink_prior_outlet`).
 
 Routes are kept as indices: `from` and `into` of `evlink_route` are system indices (0-based, as in `evplan`); the
@@ -189,6 +190,90 @@ that the stored position did not jump over a routed record is not made for that 
 Cost. One extra pass over the file for B from 64, delivering only the history records; every record before the
 gate that no route takes is read and skipped once. A routed record costs one scan of the route table for the gate.
 Capacity: one marker row per flagged route, for good; a table already at 512 rows is `EVLINK_BACKFILL`.
+
+## The saved state
+
+`evlink_save(links, bytes, cap)` writes the folded state of the links into `bytes` (at most `EVLINK_SAVED_MOST`,
+`33,352` bytes) in a fixed little-endian form with version `EVLINK_SAVED_VERSION` (`2`) and no pointers. It returns
+`0` and writes nothing for a `NULL` pointer, an uninitialized value, replay mode, a `cap` too small, or a value on
+which `evlink_begin` has begun placing (`begun`). `evlink_load(links, bytes, count)` takes a value made by
+`evlink_init`, discards any earlier state, and checks the saved bytes: `EVLINK_OK` matches a fold up to the save
+point (continue with `evlink_apply`, then `evlink_begin`); `EVLINK_SYSTEMS` (other count, names, own routes or
+`build_routes`), `EVLINK_CATALOG` (other catalog count, scopes, lengths or heads), `EVLINK_CORRUPT` (other version
+or broken bytes), `EVLINK_ARG` (`NULL`, replay mode or uninitialized value). After `EVLINK_SYSTEMS`, `EVLINK_CATALOG` or
+`EVLINK_CORRUPT` the value is fresh; fold in full.
+
+Loading is stricter than an OPEN: an OPEN may list a shorter catalog than the build has, while a saved state
+requires equal system count, names, scopes, lengths, heads and own routes because ahead rows and carried routes
+were judged against the saving build's catalogs. `evlink` does not store or compare `retired` directly (the key of the
+program in `evsaved` does), though adding a carried route to `retired` causes `evlink_route_keep` to drop it, so
+`evlink_load` returns `EVLINK_CORRUPT`.
+
+`evlink_load` does not find every changed byte: it refuses only what no state can hold. Changes that describe another
+possible state pass, for example nonzero `unsafe`, `import_state` `1` with zero `import_end`, a valid
+`last_step_group` with `stepped_since_open` `0`, `UINT64_MAX` in an own route's `since`, another number of starts, a
+target's place inside a record or behind the end of the file, or another outlet kind. So the caller must check the
+CRC of the saved bytes (`evsaved` does), and that the event file holds the group of the save point, before it calls
+`evlink_load`.
+
+A value that has begun cannot be saved. A running host keeps a second value: a copy (struct assignment) taken
+directly before `evlink_begin`. It gives this copy every record it has stored, its own OPEN first, with
+`evlink_apply`. That reads no file and uses no window. The copy is always the fold of the file, and it can be saved
+between any two groups.
+
+| Piece | Bytes | Content |
+|---|---|---|
+| Head | 64 | 0 version u16 = 2; 2 zero u16; 4 program systems `n`; 6 `build_routes`; 8 `route_count`; 10 `ahead_count`; 12 `listed`; 14 `unsafe`; 16 `import_state`; 18 `stepped_since_open` 0 or 1 (all u16); 20 zeros (12); 32 `starts`; 40 `import_end`; 48 `opened_at`; 56 `last_step_group` (u64) |
+| Program system | 56 + 40c | name 48 (zero-padded), catalog count `c` u16, zeros (6), each catalog as `evlink_put_catalog` writes it |
+| Future system | 64 + 40c + round8(2o) | `future.records`, `future.bytes` raw bytes (`listed - n` entries, none when `listed <= n`) |
+| Listed target | 16 | `targets[i].next`, `targets[i].listed_at` |
+| Outlets | round8(2 + 2o) each | for each program system, `latest` then `prior`: count u16, kinds u16, zeros |
+| Ahead row | 40 | `system` u16, `scope` u16, `count` u32, `head` 32 (strictly rising by `system * 16 + scope`) |
+| Route | 16 | as in an OPEN (`evlink_put_route`); `since` is `UINT64_MAX` for an unlisted own route |
+| Noted end | 8 | `noted_end`: the end of the last record of the fold, 0 or a place not before `opened_at` |
+| Note | 16 | for each listed target `first`, `last`: both 0, or `64 <= first <= last < noted_end` in steps of 8; both 0 for a future system |
+
+| Field of `evlink` | Status |
+|---|---|
+| `args` | not saved; caller's addresses |
+| `starts`, `import_end`, `opened_at`, `last_step_group`, `import_state`, `stepped_since_open`, `listed`, `unsafe` | saved in the head |
+| `opened` | made again from `starts > 0` |
+| `route_count`, `routes` | saved; `known` from `since != UINT64_MAX` (or `index >= build_routes`), `carried` for `index >= build_routes` |
+| `targets`: `next`, `listed_at` | saved; `known` from `index < listed` |
+| `noted_end`, `targets`: `first`, `last` | saved behind the routes |
+| `targets`: `seek` | made by `evlink_begin` |
+| `takers`, `takers_after` | made by `evlink_init` from the routes of the build |
+| `targets`: `cursor`, `record`, `kind`, `ready` | not saved; first `evlink_peek` makes them from `next` |
+| `latest`, `prior` | saved |
+| `future`, `ahead`, `ahead_count` | saved; `future.count` from `listed`, `future.bytes` by reading |
+| `build_routes` | from the program; compared |
+| `dropped_offset`, `dropped_route`, `dropped`, `begun`, `dropped_reserved` | results of `evlink_begin`; not saved, zero |
+
+## What the fold notes for the search
+
+An OPEN copies the position of a system that receives nothing. So the position of a quiet system stays far behind the end of the file, and
+a search from there reads the whole rest again at every start. The fold has seen every one of these records already. In live mode it
+keeps for each target `first` and `last`: every record up to `noted_end` that concerns the target at or after its position lies between them.
+`evlink_begin` makes `seek` of it, and the search begins at the later one of `next` and `seek`. Once `next` is behind `last`, it goes on at `noted_end`:
+
+| Note | `seek` |
+|---|---|
+| `last` below `next` | `noted_end`: nothing waits in what was folded |
+| otherwise | `first` |
+
+- The note only says where to look. `evlink_routed` decides about each record as before, so a note that is too wide costs reading and nothing else.
+- The note is widened to everything folded so far (`evlink_note_unread`) where the fold could not judge a record with the routes that count at
+  the end: a target the file did not list before; an OPEN with a position below the known one; a route whose `since` moved back; an open
+  history marker; a new target; a route history that starts.
+- Two things in the file are not touched: the bytes of an OPEN, and the position it stores.
+- The routes of the build that take one kind of one system hang together in `takers` (256 rows by system and kind) and `takers_after`, so an event costs
+  a look at the few routes of its row, not at all of them.
+- Replay mode keeps no note. The search for removed routes in `evlink_begin` reads from the stored positions as before.
+
+`evlink_peek_within(links, target, allowance, delivery)` is `evlink_peek` with an end: each record that was read and does not concern the target takes
+`record_cost + size * byte_cost` from `allowance->left`. At 0 the answer is `EVLINK_LATER`; `next` stands behind the last record read and the next call
+goes on there. Every call reads at least one record. Nothing may be written for any target before every search has ended with
+`EVLINK_OK` or `EVLINK_END`, or the order of the steps could change; the host keeps to that.
 
 ## Raising the route limit
 
@@ -397,3 +482,12 @@ and newer OPEN bodies, mutated, applied by the older build, whose own OPEN must 
 unmutated, keep every byte but the start number and open in the newer build; the run fails when the first 1,000 bodies
 reach no round trip). `evlink_forward_body_test`
 runs the same body checks (`tests/forward_body.*`) on fixed inputs: unmutated, another start number, in the file.
+`evlink_saved_test` (quad file across all 16 borders comparing folded and loaded values, running host copy, future
+systems and ahead catalogs, unsafe route, import marks), `evlink_saved_form_test` (sizes, pinned first and last
+bytes, refusal of other programs and broken forms, allowed states, refused saves and loads) and `evlink_load_fuzz`
+(arbitrary and mutated saved bytes, round trip of accepted states, fixed case with a target placed inside the first
+OPEN). `evlink_note_test` (a start reads the same few records of a short and of a long file, a record far back is
+found at once, a taken one is not looked for, a saved state keeps the note, a search goes on where it stopped) and
+`evlink_note_play_test` (120 random files with several builds, refusals, partial deliveries and a crash at a random step). Besides,
+`tests/link_kit.c` compares after every start of every test here, the fuzz targets included, all that waits for each target:
+found with the note and in pieces, and found by a full search from the stored position.

@@ -64,6 +64,19 @@ static void t_qmp_cmd_key_exact_bytes(ctest_t *test) {
     CHECK_EQ_I64(test, qmp_cmd_key(&buf, 12u, core_str_from_cstr("BAD!"), false), QMP_CODEC_ARG);
 }
 
+static void t_qmp_cmd_ups_exact_bytes(ctest_t *test) {
+    core_buf_t buf;
+    core_str_t key = core_str_from_cstr("ret");
+    qmp_button button = QMP_BTN_LEFT;
+    qmp_ups ups = {.keys = &key, .buttons = &button, .key_count = 1u, .button_count = 1u};
+    CHECK(test, core_buf_init(&buf, cmd_room, sizeof cmd_room));
+    CHECK_EQ_I64(test, qmp_cmd_ups(&buf, 14u, &ups), QMP_CODEC_OK);
+    qmp_cmd_expect(test, &buf,
+                   "{\"execute\":\"input-send-event\",\"arguments\":{\"events\":["
+                   "{\"type\":\"key\",\"data\":{\"key\":{\"type\":\"qcode\",\"data\":\"ret\"},\"down\":false}},"
+                   "{\"type\":\"btn\",\"data\":{\"button\":\"left\",\"down\":false}}]},\"id\":14}\n");
+}
+
 static void t_qmp_cmd_screendump_exact_bytes(ctest_t *test) {
     core_buf_t buf;
     CHECK(test, core_buf_init(&buf, cmd_room, sizeof cmd_room));
@@ -159,6 +172,7 @@ CTEST_SUITE("qmp_cmd",
             {"qmp_cmd_abs_move_exact_bytes", t_qmp_cmd_abs_move_exact_bytes},
             {"qmp_cmd_button_exact_bytes", t_qmp_cmd_button_exact_bytes},
             {"qmp_cmd_key_exact_bytes", t_qmp_cmd_key_exact_bytes},
+            {"qmp_cmd_ups_exact_bytes", t_qmp_cmd_ups_exact_bytes},
             {"qmp_cmd_screendump_exact_bytes", t_qmp_cmd_screendump_exact_bytes},
             {"qmp_cmd_overflow_and_null", t_qmp_cmd_overflow_and_null},
             {"qmp_parse_line_id_valid_and_nested", t_qmp_parse_line_id_valid_and_nested},

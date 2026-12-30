@@ -39,22 +39,22 @@ typedef struct bench_scene {
     bool refusing;
 } bench_scene;
 
-bool notify_ask_bench_open(void);
-const evplan *ask_bench_plan(void);
-const evplan_instance *ask_bench_instance(const char *name);
-alerts_list *ask_bench_list(void);
-bool notify_ask_bench_fold(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us);
-bool ask_bench_raise_many(uint32_t count);
-bool ask_bench_mark_done(uint32_t notification);
+__attribute__((warn_unused_result)) bool notify_ask_bench_open(void);
+__attribute__((warn_unused_result)) const evplan *ask_bench_plan(void);
+__attribute__((warn_unused_result)) const evplan_instance *ask_bench_instance(const char *name);
+__attribute__((warn_unused_result)) alerts_list *ask_bench_list(void);
+__attribute__((warn_unused_result)) bool notify_ask_bench_fold(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us);
+__attribute__((warn_unused_result)) bool ask_bench_raise_many(uint32_t count);
+__attribute__((warn_unused_result)) bool ask_bench_mark_done(uint32_t notification);
 
-call_request notify_ask_bench_call(uint16_t tool, uint32_t args_bytes);
-bench_scene ask_bench_scene(const char *arguments);
+__attribute__((warn_unused_result)) call_request notify_ask_bench_call(uint16_t tool, uint32_t args_bytes);
+__attribute__((warn_unused_result)) bench_scene ask_bench_scene(const char *arguments);
 void ask_bench_run(const bench_scene *scene, const call_request *call, bench_sink *sink);
-const bench_sink *notify_ask_bench_ask(uint16_t tool, const char *arguments);
-bool notify_ask_bench_answered_is(const bench_sink *sink, const notify_answered *answered, const char *text);
-bool notify_ask_bench_refused(uint16_t tool, const char *arguments, const char *text);
-bool notify_ask_bench_broken(uint16_t tool, const char *arguments);
-bool notify_ask_bench_read_is(const char *arguments, const notify_answered *answered);
-bool ask_bench_marked(const char *arguments, uint32_t notification, const char *note);
+__attribute__((warn_unused_result)) const bench_sink *notify_ask_bench_ask(uint16_t tool, const char *arguments);
+__attribute__((warn_unused_result)) bool notify_ask_bench_answered_is(const bench_sink *sink, const notify_answered *answered, const char *text);
+__attribute__((warn_unused_result)) bool notify_ask_bench_refused(uint16_t tool, const char *arguments, const char *text);
+__attribute__((warn_unused_result)) bool notify_ask_bench_broken(uint16_t tool, const char *arguments);
+__attribute__((warn_unused_result)) bool notify_ask_bench_read_is(const char *arguments, const notify_answered *answered);
+__attribute__((warn_unused_result)) bool ask_bench_marked(const char *arguments, uint32_t notification, const char *note);
 
 #endif

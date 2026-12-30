@@ -48,14 +48,14 @@ void watch_post_step(const ev_view *view, const ev_head *head, const watch_raise
     if (world.raises == NULL) return;
     wake_s = world.raises->wake_s;
     if (after != NULL) world.raises = after;
-    (void)clockwake_after_step(out, INVOICES_CLOCK_WAKE, watch_need(&world, head->time_us), wake_s);
+    clockwake_after_step(out, INVOICES_CLOCK_WAKE, watch_need(&world, head->time_us), wake_s);
 }
 
 void watch_post_lifted(const ev_view *view, ev_out *out) {
     const watch_raises *raises = watch_read_raises(view);
     clockwake_need lifted = {.seconds = 1, .data_time = false};
     if (raises == NULL) return;
-    (void)clockwake_after_step(out, INVOICES_CLOCK_WAKE, lifted, raises->wake_s);
+    clockwake_after_step(out, INVOICES_CLOCK_WAKE, lifted, raises->wake_s);
 }
 
 void watch_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
@@ -70,14 +70,14 @@ void watch_on_tick(const ev_view *view, const ev_head *head, const clock_tick *e
     }
     if (world.raises == NULL) return;
     if (after != NULL) world.raises = after;
-    (void)clockwake_after_tick(out, INVOICES_CLOCK_WAKE, watch_need(&world, head->time_us), event);
+    clockwake_after_tick(out, INVOICES_CLOCK_WAKE, watch_need(&world, head->time_us), event);
 }
 
 void watch_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
     watch_world world = watch_world_of(view);
     (void)event;
     if (world.raises == NULL) return;
-    (void)clockwake_after_start(out, INVOICES_CLOCK_WAKE, watch_need(&world, head->time_us));
+    clockwake_after_start(out, INVOICES_CLOCK_WAKE, watch_need(&world, head->time_us));
 }
 
 void watch_on_opened(const ev_view *view, const ev_head *head, const notify_opened *event, ev_out *out) {

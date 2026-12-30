@@ -1,0 +1,29 @@
+{
+  "name": "categories",
+  "title": "The menu",
+  "says": "The groups of the menu, and how much of each is on sale.",
+  "family": "bar",
+  "need": ["basic"],
+  "pages": ["bar"],
+  "needs_place": "",
+  "self_titled": false,
+  "quiet": false,
+  "card": true,
+  "aside": true,
+  "icon": "info",
+  "settings": [],
+  "sources": [{"name": "groups", "read": "pos.list_categories", "also": ["id"],
+    "words": {"name": "The menu", "area": "the menu", "calm": "The menu has no groups yet.", "one": "group", "many": "groups"}}],
+  "weight": [10, 1408, 20],
+  "document": [
+    {"id": "root", "component": "Column", "children": ["calm", "groups"]},
+    {"id": "calm", "component": "Column", "children": {"path": "/groups/none", "componentId": "calm_words"}},
+    {"id": "calm_words", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}},
+    {"id": "groups", "component": "Column", "juiRows": true, "children": {"path": "/groups/rows", "componentId": "group"}},
+    {"id": "group", "component": "Button", "variant": "borderless", "child": "group_line", "action": {"event": {"name": "_go", "context": {"to": {"@path": "to_group"}}}}},
+    {"id": "group_line", "component": "Row", "align": "center", "children": ["group_name", "group_end", "group_go"]},
+    {"id": "group_name", "component": "Text", "juiVerbatim": true, "weight": 1, "text": {"@call": "juiKnown", "args": {"value": {"@path": "name"}, "otherwise": "(no name)"}}},
+    {"id": "group_end", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@call": "juiPick", "args": {"value": {"@path": "waits"}, "from": {"new": "Not in the till yet", "change": "Change not in the till yet"}, "otherwise": {"@call": "formatString", "args": {"value": "${formatNumber(value: on_sale_count, grouping: false)} on sale"}}}}},
+    {"id": "group_go", "component": "Icon", "name": "arrowForward", "juiTone": "quiet"}
+  ]
+}

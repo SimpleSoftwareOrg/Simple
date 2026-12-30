@@ -41,20 +41,18 @@ const ev_module ask_labour_module = {
     .scratch_bytes = sizeof(ask_labour_scratch),
 };
 
-bool ask_labour_emit_staff_contracts_put(ev_out *out, const staff_put_contract *event) {
+void ask_labour_emit_staff_contracts_put(ev_out *out, const staff_put_contract *event) {
     unsigned char *payload = ev_reserve(out, STAFF_CONTRACTS_PUT, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool ask_labour_emit_staff_contracts_put_role(ev_out *out, const staff_put_role *event) {
+void ask_labour_emit_staff_contracts_put_role(ev_out *out, const staff_put_role *event) {
     unsigned char *payload = ev_reserve(out, STAFF_CONTRACTS_PUT_ROLE, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *ask_labour_emit_staff_contracts_approve(ev_out *out, const staff_approve *event, uint32_t tail_bytes) {

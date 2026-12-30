@@ -23,7 +23,7 @@
 
 /* Prepares `p` for one response. Returns false (touching nothing) for NULL, true otherwise. May be called
  * again to reuse the struct. */
-bool http_parser_init(http_parser_t *p);
+__attribute__((warn_unused_result)) bool http_parser_init(http_parser_t *p);
 
 /* Consumes bytes from the front of `*input` (advancing input->ptr and input->len) until ONE event is
  * ready, and returns it in *ev. *ev is always overwritten first (all fields zero, so kind is NONE).
@@ -71,7 +71,7 @@ bool http_parser_init(http_parser_t *p);
  *                A trailer named content-length or transfer-encoding -> HTTP_E_FRAMING.
  *   body end     Content-Length: after exactly that many bytes. Chunked: after the blank line ending the
  *                trailers. Read-until-close: only via http_parser_eof. */
-http_status_t http_parser_next(http_parser_t *p, core_str_t *input, http_event_t *ev);
+__attribute__((warn_unused_result)) http_status_t http_parser_next(http_parser_t *p, core_str_t *input, http_event_t *ev);
 
 /* The stream ended. Overwrites *ev (zero) first. Returns:
  *   HTTP_OK with kind END: the message is complete (including a read-until-close body, and a message
@@ -81,6 +81,6 @@ http_status_t http_parser_next(http_parser_t *p, core_str_t *input, http_event_t
  *       chunked body).
  *   the sticky error, if the parser already failed.
  *   HTTP_E_ARG for NULL p or ev. */
-http_status_t http_parser_eof(http_parser_t *p, http_event_t *ev);
+__attribute__((warn_unused_result)) http_status_t http_parser_eof(http_parser_t *p, http_event_t *ev);
 
 #endif

@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ctest/ctest.h"
 #include "systems/posting/system/tests/posting_composed_kit.h"
 #include "systems/posting/system/tests/posting_place_kit.h"
 
@@ -19,6 +20,7 @@ typedef struct marks_live_row {
 } marks_live_row;
 
 static const char MARKS_AGAIN[] = " To post it after all, approve it again, then call schedule.";
+static const char MARKS_ANEW[] = " To post it after all, call withdraw, then edit, then approve, then schedule.";
 static const char MARKS_AT_LATER[] = ",\"due_utc\":1800006000";
 static const char MARKS_NEW_TEXT[] = ",\"text\":\"Come and dance with us\"";
 static const char MARKS_NEW_PICTURE[] = ",\"text\":\"Come and dance with us\",\"images\":[\"wide\"]";
@@ -88,7 +90,8 @@ static void marks_one_step(ctest_t *test, const marks_step *step, bool composed)
     CHECK(test, !marks_show(test, "not sent: "));
     step->set(test, 1);
     CHECK_EQ_STR(test, marks_show(test, step->words) ? step->words : approval_kit_reply(), step->words);
-    CHECK(test, approval_kit_says(MARKS_AGAIN));
+    CHECK(test, approval_kit_says(MARKS_ANEW));
+    CHECK(test, !approval_kit_says("approve it again"));
     CHECK(test, !approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, MARKS_AT_LATER));
     step->set(test, 0);
     approval_kit_run_to_call(test);
@@ -187,7 +190,7 @@ static void t_a_brand_without_a_place_is_refused_until_it_has_one(ctest_t *test)
     place_kit_route(test, &own);
     place_kit_ids(test, 2, PLACE_KIT_MAIN);
     marks_plan(test);
-    CHECK(test, marks_show(test, "place: goes to the place set for brand 1, as a feed post\n"));
+    CHECK(test, marks_show(test, "place: goes to the place set for brand 1 (chat ending in 7776), as a feed post\n"));
     marks_run_late(test);
     CHECK_EQ_U64(test, approval_kit_calls(), 1);
     CHECK(test, place_kit_went_to(PLACE_KIT_MAIN));
@@ -220,8 +223,8 @@ static void t_a_live_post_is_corrected_without_its_picture(ctest_t *test) {
         approval_kit_event(test, APPROVAL_KIT_START + 3600, 1);
         marks_poster(test);
         approval_kit_run_to_call(test);
-        CHECK(test, marks_show(test, "online: this post is live and stays online as it is. Nothing has to be done unless the text online"
-                                     " is wrong. To correct it, approve this new text.\n"));
+        CHECK(test, marks_show(test, "online: this post is live. After the approval the message online changes to the text below; until the"
+                                     " change has gone out, it stays as it is. If the text online is right, do not approve this one.\n"));
         CHECK(test, !approval_kit_post_tool(test, POSTING_TOOL_EDIT, MARKS_NEW_PICTURE));
         CHECK(test, approval_kit_says("Refused: this post is live, and this channel cannot change the picture of a live post."));
         CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, MARKS_NEW_TEXT));

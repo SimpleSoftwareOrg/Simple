@@ -1,0 +1,21 @@
+# a rule is added behind a screen; module of pull request 861
+commit dd20689afd74ad6dacd09b9e839effe520e8a96e
+break lib/view/screenasks/src/screenasks_press.c
+old     entry->since = now;
+new
+hidden lib/view/screenasks/tests
+may lib/view/screenasks/src
+run bash -c 'for n in yes parts; do clang -std=c17 -w -D_POSIX_C_SOURCE=200809L -I. -Igate -fsanitize=address,undefined -fno-sanitize-recover=undefined lib/view/screenasks/tests/screenasks_{$n"_test",kit}.c lib/view/screenasks/src/*.c gate/ctest/{ctest,sanlog}.c -lm -o t.out && ./t.out || exit 1; done'
+pass an_early_yes_starts_the_wait_again
+pass tapping_once_a_second_never_says_yes
+pass yes_ends_five_minutes_after_the_question
+pass next_waits_like_yes_and_every_part_waits_anew
+minutes 10
+level easy
+why one line in one function; the first row of the table of rules says what is missing
+words
+`lib/view/screenasks` holds the question behind the button *Yes*. A press that comes too early is refused, but one rule is missing: an early press must start the wait of 1.5 seconds again. Today somebody who taps once a second says yes with the second tap.
+
+Add the rule, for *Yes* and for *Next*. An early press must not make the life of the question longer.
+
+It is C17. AGENTS.md has the rules of the house. The headers and the BUCK files stay as they are. `gate/ctest` has the small test frame, if you want to write a test of your own; it is not handed in.

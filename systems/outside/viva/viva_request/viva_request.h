@@ -30,8 +30,8 @@ typedef struct viva_request_scratch {
 
 extern const ev_module viva_request_module;
 
-size_t viva_request_local_text(int64_t utc, char out[VIVA_REQUEST_LOCAL_TEXT_BYTES]);
-size_t viva_request_offset_text(int64_t utc, char out[VIVA_REQUEST_OFFSET_TEXT_BYTES]);
-bool viva_request_start_utc(const viva_parse_config *config, int64_t now_utc, int64_t *start_utc);
+__attribute__((warn_unused_result)) size_t viva_request_local_text(int64_t utc, char out[VIVA_REQUEST_LOCAL_TEXT_BYTES]);
+__attribute__((warn_unused_result)) size_t viva_request_offset_text(int64_t utc, char out[VIVA_REQUEST_OFFSET_TEXT_BYTES]);
+__attribute__((warn_unused_result)) bool viva_request_start_utc(const viva_parse_config *config, int64_t now_utc, int64_t *start_utc);
 
 #endif

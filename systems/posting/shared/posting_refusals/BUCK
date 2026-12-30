@@ -1,0 +1,27 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "posting_refusals",
+    srcs = ["src/posting_refusals.c"],
+    headers = ["posting_refusals.h"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "guard",
+    srcs = ["tests/posting_refusals_guard.c"],
+    headers = ["tests/posting_refusals_guard.h"],
+    deps = [
+        ":posting_refusals",
+        "//systems/posting/editorial/catalog:catalog",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["//systems/posting/..."],
+)
+
+c_test(
+    name = "posting_refusals_test",
+    srcs = ["tests/posting_refusals_test.c"],
+    deps = [":posting_refusals"],
+)

@@ -40,7 +40,9 @@ own: with a copy of the descriptor and its own handler.
 
 - Sizes and free room are rounded down to KiB, demands up. A figure over 4 TiB counts as 4 TiB; a job that asks 4 TiB or more of
   memory or disk space fits nowhere.
-- A job without an expected processor time counts as the largest. Waiting still moves it forward.
+- A job without an expected processor time (all ones) is marked `guessed` and counts as 120 s of work. So such jobs keep their order
+  of arrival among themselves, and a known job under 120 s goes before a fresh one of them. Every other time counts as known: the
+  book does not say when a time is only a first value for a whole class.
 - `speed_milli` of a node is 0, unknown, and counts as 1000: no record carries the speed of a machine yet.
 - Bursts of sessions and disk space held by ended jobs count as 0: no record carries them yet either.
 

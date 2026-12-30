@@ -10,22 +10,30 @@ static const char *const kit_starts[DESIGNFORM_KINDS] = {
     [DESIGNFORM_SET] = "form 1\nkind set\nname a\ngoal b\n",
 };
 
-core_str_t kit_example(designform_kind kind) {
+static core_str_t example_at(uint32_t number) {
     core_str_t rest = {(const char *)designform_readme, designform_readme_len};
     core_str_t text = {0};
-    for (uint32_t place = 0; place < (uint32_t)kind; place++) {
-        (void)core_str_split_once(rest, core_str_from_cstr("```\nform 1\n"), NULL, &rest);
+    for (uint32_t place = 0; place < number; place++) {
+        core_str_halve(rest, core_str_from_cstr("```\nform 1\n"), NULL, &rest);
         rest.ptr -= sizeof "form 1\n" - 1u;
         rest.len += sizeof "form 1\n" - 1u;
-        (void)core_str_split_once(rest, core_str_from_cstr("```"), &text, &rest);
+        core_str_halve(rest, core_str_from_cstr("```"), &text, &rest);
     }
     return text;
+}
+
+core_str_t kit_example(designform_kind kind) {
+    return example_at(kind);
+}
+
+core_str_t designform_folders_example(void) {
+    return example_at(DESIGNFORM_KINDS);
 }
 
 core_str_t kit_changed(kit_text *into, designform_kind kind, const char *old, const char *new) {
     core_str_t head;
     core_str_t tail;
-    (void)core_buf_init(&into->buf, into->room, sizeof into->room);
+    CORE_BUF_START(&into->buf, into->room);
     if (core_str_split_once(kit_example(kind), core_str_from_cstr(old), &head, &tail)) {
         core_buf_put_str(&into->buf, head);
         core_buf_put_str(&into->buf, core_str_from_cstr(new));
@@ -34,8 +42,8 @@ core_str_t kit_changed(kit_text *into, designform_kind kind, const char *old, co
     return core_buf_str(&into->buf);
 }
 
-void kit_start(kit_text *into, designform_kind kind) {
-    (void)core_buf_init(&into->buf, into->room, sizeof into->room);
+void designform_start(kit_text *into, designform_kind kind) {
+    CORE_BUF_START(&into->buf, into->room);
     core_buf_put_str(&into->buf, core_str_from_cstr(kit_starts[kind]));
 }
 

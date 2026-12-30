@@ -18,6 +18,9 @@
 enum {
     REVIEWS_IN_PATH_BYTES = 2048,
     REVIEWS_IN_AUTH_BYTES = 256,
+    REVIEWS_IN_TICK_SEEN = 1u << 0,
+    REVIEWS_IN_SWITCHED_OFF = 1u << 1,
+    REVIEWS_IN_SWITCHED_ON_MASK = UINT8_MAX - REVIEWS_IN_SWITCHED_OFF,
     REVIEWS_IN_DEFAULT_PERIOD_S = SOURCES_REVIEWS_PERIOD_DEFAULT_S,
     REVIEWS_IN_DEFAULT_COLD_DAYS = SOURCES_REVIEWS_COLD_DEFAULT_DAYS
 };
@@ -56,14 +59,14 @@ typedef struct reviews_in_parse_work {
 _Static_assert(sizeof(reviews_in_request_work) <= REVIEWS_IN_SCRATCH_BYTES, "request work fits scratch");
 _Static_assert(sizeof(reviews_in_parse_work) <= REVIEWS_IN_SCRATCH_BYTES, "parse work fits scratch");
 
-bool reviews_in_all_zero(const uint8_t *bytes, size_t count);
-uint32_t reviews_in_effective_period(const reviews_in_poll *poll);
-uint16_t reviews_in_effective_cold_days(const reviews_in_poll *poll);
-uint32_t reviews_in_next_call(uint32_t current_call);
-uint32_t reviews_in_clamp_retry(uint32_t retry_s, uint32_t fallback_s);
+__attribute__((warn_unused_result)) bool reviews_in_all_zero(const uint8_t *bytes, size_t count);
+__attribute__((warn_unused_result)) uint32_t reviews_in_effective_period(const reviews_in_poll *poll);
+__attribute__((warn_unused_result)) uint16_t reviews_in_effective_cold_days(const reviews_in_poll *poll);
+__attribute__((warn_unused_result)) uint32_t reviews_in_next_call(uint32_t current_call);
+__attribute__((warn_unused_result)) uint32_t reviews_in_clamp_retry(uint32_t retry_s, uint32_t fallback_s);
 
 void reviews_in_poll_on_target(void *state, const ev_head *head, const sources_reviews_target *event);
-uint16_t reviews_in_effective_status(const reviews_in_parse_work *work);
+__attribute__((warn_unused_result)) uint16_t reviews_in_effective_status(const reviews_in_parse_work *work);
 void reviews_in_finish_refresh(const reviews_in_poll *poll, const reviews_in_parse_work *work, ev_out *out);
 void reviews_in_finish_driver_error(const reviews_in_poll *poll, const reviews_in_parse_work *work, ev_out *out);
 void reviews_in_finish_list(const reviews_in_poll *poll, const reviews_in_parse_work *work, ev_out *out);
@@ -87,20 +90,20 @@ void reviews_in_poll_on_outcall_go(void *state, const ev_head *head, const outca
 void reviews_in_poll_on_outcall_result(void *state, const ev_head *head, const outcall_result *event);
 void reviews_in_poll_on_outcall_done(void *state, const ev_head *head, const outcall_done *event);
 
-const reviews_in_poll *reviews_in_read_poll(const ev_view *view);
-bool reviews_in_emit_poll_started(ev_out *out, const sources_poll_started *event);
-bool reviews_in_emit_poll_ended(ev_out *out, const sources_poll_ended *event);
-bool reviews_in_emit_stopped(ev_out *out, const sources_reviews_stopped *event);
-bool reviews_in_emit_summary(ev_out *out, const sources_reviews_summary *event);
-unsigned char *reviews_in_emit_page(ev_out *out, const sources_reviews_page *event, uint32_t tail_bytes);
-bool reviews_in_emit_mark(ev_out *out, const sources_reviews_mark *event);
-bool reviews_in_emit_review_seen(ev_out *out, const sources_review_seen *event);
-bool reviews_in_emit_recipient_blob_long(ev_out *out, const sources_recipient_blob *event);
-bool reviews_in_emit_text_span(ev_out *out, const sources_text_span *event);
-bool reviews_in_emit_message_ready(ev_out *out, const sources_message_ready *event);
-bool reviews_in_emit_want(ev_out *out, const outcall_want *event);
-bool reviews_in_emit_result(ev_out *out, const outcall_result *event);
-unsigned char *reviews_in_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes);
-bool reviews_in_emit_wake(ev_out *out, const clock_wake *event);
+__attribute__((warn_unused_result)) const reviews_in_poll *reviews_in_read_poll(const ev_view *view);
+__attribute__((warn_unused_result)) bool reviews_in_emit_poll_started(ev_out *out, const sources_poll_started *event);
+void reviews_in_emit_poll_ended(ev_out *out, const sources_poll_ended *event);
+void reviews_in_emit_stopped(ev_out *out, const sources_reviews_stopped *event);
+void reviews_in_emit_summary(ev_out *out, const sources_reviews_summary *event);
+__attribute__((warn_unused_result)) unsigned char *reviews_in_emit_page(ev_out *out, const sources_reviews_page *event, uint32_t tail_bytes);
+void reviews_in_emit_mark(ev_out *out, const sources_reviews_mark *event);
+__attribute__((warn_unused_result)) bool reviews_in_emit_review_seen(ev_out *out, const sources_review_seen *event);
+__attribute__((warn_unused_result)) bool reviews_in_emit_recipient_blob_long(ev_out *out, const sources_recipient_blob *event);
+__attribute__((warn_unused_result)) bool reviews_in_emit_text_span(ev_out *out, const sources_text_span *event);
+__attribute__((warn_unused_result)) bool reviews_in_emit_message_ready(ev_out *out, const sources_message_ready *event);
+__attribute__((warn_unused_result)) bool reviews_in_emit_want(ev_out *out, const outcall_want *event);
+void reviews_in_emit_result(ev_out *out, const outcall_result *event);
+__attribute__((warn_unused_result)) unsigned char *reviews_in_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool reviews_in_emit_wake(ev_out *out, const clock_wake *event);
 
 #endif

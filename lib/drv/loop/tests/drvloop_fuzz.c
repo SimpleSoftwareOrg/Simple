@@ -118,7 +118,7 @@ static void deliver_extreme(fuzz_bytes *bytes) {
     delivery.head.len = sizeof note;
     delivery.again = (next_byte(bytes) & 1u) != 0;
     delivery.payload = (const unsigned char *)&note;
-    result = drvloop_deliver(&fx_loop, &delivery);
+    result = drvloop_take(&fx_loop, &delivery);
     if (delivery.system >= EV_MAX_SYSTEMS) require(!result && before == fake_drivers[0].seen_count + fake_drivers[1].seen_count);
 }
 

@@ -10,7 +10,18 @@ static void view_money_thunk_answered_money(const ev_view *view, const ev_head *
     view_money_on_answered_money(view, head, &event, out);
 }
 
+static void view_money_thunk_answered_income(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                             ev_out *out) {
+    money_answered_income event;
+    memcpy(&event, payload, sizeof event);
+    view_money_on_answered_income(view, head, &event, out);
+}
+
 static const ev_emit view_money_answered_money_emits[] = {
+    {.kind = MONEY_CALL_REPLY, .most = 1, .entry = &call_reply_entry},
+};
+
+static const ev_emit view_money_answered_income_emits[] = {
     {.kind = MONEY_CALL_REPLY, .most = 1, .entry = &call_reply_entry},
 };
 
@@ -18,6 +29,9 @@ static const ev_handler view_money_handlers[] = {
     {.kind = MONEY_ANSWERED_MONEY, .least = sizeof(money_answered_money), .entry = &money_answered_money_entry,
      .handle = view_money_thunk_answered_money, .emits = view_money_answered_money_emits,
      .emit_count = sizeof view_money_answered_money_emits / sizeof view_money_answered_money_emits[0]},
+    {.kind = MONEY_ANSWERED_INCOME, .least = sizeof(money_answered_income), .entry = &money_answered_income_entry,
+     .handle = view_money_thunk_answered_income, .emits = view_money_answered_income_emits,
+     .emit_count = sizeof view_money_answered_income_emits / sizeof view_money_answered_income_emits[0]},
 };
 
 static const ev_read view_money_reads[] = {

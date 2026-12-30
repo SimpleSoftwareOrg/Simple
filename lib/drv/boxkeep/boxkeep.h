@@ -28,7 +28,8 @@ typedef enum boxkeep_rc {
     BOXKEEP_NO_SPEC,
     BOXKEEP_OTHER_ORDER,
     BOXKEEP_BAD_ORDER,
-    BOXKEEP_NOT_WRITTEN
+    BOXKEEP_NOT_WRITTEN,
+    BOXKEEP_NOT_STARTED
 } boxkeep_rc;
 
 typedef struct boxkeep_config {
@@ -48,9 +49,22 @@ typedef struct boxkeep_config {
     uint32_t retry_ms;
     uint32_t stop_look_ms;
     uint32_t term_wait_ms;
+    uint32_t clear_limit_ms;
+    uint32_t clear_again_ms;
+    uint32_t clear_retry_ms;
+    uint32_t clear_gap_ms;
 } boxkeep_config;
 
-typedef enum boxkeep_phase { BOXKEEP_IDLE = 0, BOXKEEP_STARTING, BOXKEEP_RUNNING, BOXKEEP_ENDING } boxkeep_phase;
+typedef enum boxkeep_phase { BOXKEEP_IDLE = 0, BOXKEEP_STARTING, BOXKEEP_RUNNING, BOXKEEP_CLEARING, BOXKEEP_ENDING } boxkeep_phase;
+
+typedef struct boxkeep_clear {
+    pproc_t command;
+    uint64_t next_ms;
+    uint64_t limit_at_ms;
+    uint32_t wanted;
+    uint32_t failed;
+    bool runs;
+} boxkeep_clear;
 
 typedef struct boxkeep {
     boxkeep_config config;
@@ -59,6 +73,7 @@ typedef struct boxkeep {
     int32_t code;
     bool exited;
     bool failing;
+    bool gone;
     bool closed[BOXOUT_STREAMS];
     uint64_t drain_from_ms;
     uint64_t retry_at_ms;
@@ -69,6 +84,7 @@ typedef struct boxkeep {
     attemptfile_cause reason;
     attemptfile_cause cause;
     pproc_t program;
+    boxkeep_clear clear;
     pproc_exit_t exit;
     boxorder order;
     attemptfile_closed closed_keys;
@@ -79,7 +95,8 @@ typedef struct boxkeep {
     boxout out;
 } boxkeep;
 
-boxkeep_rc boxkeep_begin(boxkeep *keep, const boxkeep_config *config, const attemptfile_key *key);
-boxkeep_rc boxkeep_turn(boxkeep *keep, uint32_t *wait_ms);
+__attribute__((warn_unused_result)) boxkeep_rc boxkeep_begin(boxkeep *keep, const boxkeep_config *config, const attemptfile_key *key);
+__attribute__((warn_unused_result)) boxkeep_rc boxkeep_settle(boxkeep *keep, const boxkeep_config *config, const attemptfile_key *key);
+__attribute__((warn_unused_result)) boxkeep_rc boxkeep_turn(boxkeep *keep, uint32_t *wait_ms);
 
 #endif

@@ -1,0 +1,56 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "evhandback",
+    srcs = [
+        "src/evhandback_check.c",
+        "src/evhandback_file.c",
+        "src/evhandback_scan.c",
+    ],
+    headers = [
+        "evhandback.h",
+        "src/evhandback_internal.h",
+    ],
+    deps = [],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evhost:evhost",
+        "//lib/rt/rawfile:rawfile",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "evhandback_kit",
+    srcs = [
+        "tests/evhandback_app.c",
+        "tests/evhandback_kit.c",
+    ],
+    headers = [
+        "tests/evhandback_app.h",
+        "tests/evhandback_kit.h",
+    ],
+    deps = [],
+    exported_deps = [
+        ":evhandback",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evhost:evhost",
+        "//lib/rt/rawfile:rawfile",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+_TEST_DEPS = [":evhandback", ":evhandback_kit"]
+
+c_test(name = "evhandback_verdict_test", srcs = ["tests/evhandback_verdict_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evhandback_refusal_test", srcs = ["tests/evhandback_refusal_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evhandback_args_test", srcs = ["tests/evhandback_args_test.c"], deps = _TEST_DEPS)

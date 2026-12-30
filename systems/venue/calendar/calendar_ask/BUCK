@@ -22,6 +22,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/calendar_ask_bench.c", "tests/calendar_ask_seed.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/calendar_ask_bench.h"],
     exported_deps = [
         ":calendar_ask",
@@ -64,6 +65,7 @@ c_test(
 c_library(
     name = "model",
     srcs = ["tests/calendar_ask_model.c", "tests/calendar_ask_model_json.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/calendar_ask_model.h"],
     exported_deps = [
         "//systems/venue/calendar/catalog:catalog",

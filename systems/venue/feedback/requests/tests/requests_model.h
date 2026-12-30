@@ -91,6 +91,6 @@ typedef struct model_input {
 void requests_model_reset(model_state *model, const uint32_t counts[3], const uint64_t pools[2]);
 void requests_model_fold(model_state *model, const model_input *input);
 void requests_model_run(const model_state *model, const model_input *input, model_output *output);
-bool requests_model_matches(const model_state *model, const requests_book *book);
+__attribute__((warn_unused_result)) bool requests_model_matches(const model_state *model, const requests_book *book);
 
 #endif

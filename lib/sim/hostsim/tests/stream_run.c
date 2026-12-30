@@ -27,7 +27,9 @@ static bool row_start(const root_crew *crew) {
     uistream_config config = {
         .host = &crew->memory->host, .mono = crew->world->mono, .sys = hostsim_unix_table(), .sys_ctx = &uikit_unix,
         .path = STREAM_PATH, .mode = STREAM_MODE, .selector = "desk.view", .screens = setup_now.screens,
-        .kinds = {.system = 0, .opened = STREAM_UI_OPENED, .action = STREAM_UI_ACTION, .closed = STREAM_UI_CLOSED}};
+        .viewer = setup_now.viewer,
+        .kinds = {.system = 0, .opened = STREAM_UI_OPENED, .action = STREAM_UI_ACTION, .closed = STREAM_UI_CLOSED,
+                  .viewer = STREAM_UI_VIEWER}};
     return uistream_init(&uikit_driver, &config);
 }
 

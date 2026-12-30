@@ -66,27 +66,27 @@ typedef struct view_match_noted {
     uint32_t match;
 } view_match_noted;
 
-const bankbook_book *view_match_read_book(const ev_view *view);
-const recon_matches *view_match_read_matches(const ev_view *view);
-const money_ledger_shared_ledger *view_match_read_ledger(const ev_view *view);
-const money_invoices_slice *view_match_read_invoices(const ev_view *view);
-const money_bank_bank *view_match_read_bank(const ev_view *view);
-const money_venue_venue *view_match_read_venue(const ev_view *view);
-unsigned char *view_match_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const bankbook_book *view_match_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) const recon_matches *view_match_read_matches(const ev_view *view);
+__attribute__((warn_unused_result)) const money_ledger_shared_ledger *view_match_read_ledger(const ev_view *view);
+__attribute__((warn_unused_result)) const money_invoices_slice *view_match_read_invoices(const ev_view *view);
+__attribute__((warn_unused_result)) const money_bank_bank *view_match_read_bank(const ev_view *view);
+__attribute__((warn_unused_result)) const money_venue_venue *view_match_read_venue(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *view_match_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
 void view_match_on_answered(const ev_view *view, const ev_head *head, const books_answered *event, ev_out *out);
-view_match_plan view_match_plan_for(const view_match_subject *subject, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) view_match_plan view_match_plan_for(const view_match_subject *subject, uint32_t tail_bytes);
 void view_match_fill_text(rows *builder, const void *subject);
 void view_match_fill_broken(rows *builder, const void *subject);
 
-int64_t view_match_sum(int64_t first, int64_t second);
-int64_t view_match_sub(int64_t first, int64_t second);
-int64_t view_match_magnitude(int64_t value);
+__attribute__((warn_unused_result)) int64_t view_match_sum(int64_t first, int64_t second);
+__attribute__((warn_unused_result)) int64_t view_match_sub(int64_t first, int64_t second);
+__attribute__((warn_unused_result)) int64_t view_match_magnitude(int64_t value);
 extern const books_labels_keys view_match_label_keys;
 
 void view_match_put_label(rows *builder, const bankbook_book *book, uint32_t account);
 void view_match_put_of_label(rows *builder, const bankbook_book *book, uint8_t account);
-uint16_t view_match_currency_of(const bankbook_book *book, uint32_t account);
+__attribute__((warn_unused_result)) uint16_t view_match_currency_of(const bankbook_book *book, uint32_t account);
 
 void view_match_put_money_line(rows *builder, const view_match_subject *subject, uint8_t kind, uint32_t ref);
 void view_match_put_bank_line(rows *builder, const view_match_subject *subject, uint32_t line);
@@ -105,7 +105,7 @@ void view_match_put_warning(rows *builder, const rules_plan *plan, uint32_t memb
 void view_match_put_removed(rows *builder, const rules_plan *plan, uint32_t member, const view_match_noted *noted);
 void view_match_put_removal_warning(rows *builder, const rules_plan *plan, uint32_t member,
                                     const view_match_noted *noted);
-uint32_t view_match_members_in(const rules_plan *plan);
+__attribute__((warn_unused_result)) uint32_t view_match_members_in(const rules_plan *plan);
 void view_match_plan_of_members(rules_plan *plan, const recon_member *const *members, size_t count);
 
 void view_match_put_failure(rows *builder, const view_match_failure *failure);
@@ -129,7 +129,7 @@ void view_match_fill_unmatch_refused(rows *builder, const void *subject);
 void view_match_fill_voided(rows *builder, const void *subject);
 void view_match_fill_void_refused(rows *builder, const void *subject);
 
-bool view_match_apply_pick(const view_match_subject *subject, uint32_t index, view_match_pick *pick);
+__attribute__((warn_unused_result)) bool view_match_apply_pick(const view_match_subject *subject, uint32_t index, view_match_pick *pick);
 void view_match_put_apply_failure(rows *builder, const view_match_subject *subject, const view_match_pick *pick);
 void view_match_put_plan_items(rows *builder, const view_match_subject *subject, const view_match_pick *pick);
 void view_match_put_match_items(rows *builder, const view_match_subject *subject, uint32_t match);
@@ -137,7 +137,7 @@ void view_match_put_rule(rows *builder, const view_match_subject *subject, const
                          const rules_candidate *candidate);
 void view_match_put_candidate(rows *builder, const view_match_subject *subject, const rules_item *item,
                                const rules_candidate *candidate);
-size_t view_match_members_of(const view_match_subject *subject, uint32_t match, const recon_member **members);
-bool view_match_valid_reads(const view_match_subject *subject);
+__attribute__((warn_unused_result)) size_t view_match_members_of(const view_match_subject *subject, uint32_t match, const recon_member **members);
+__attribute__((warn_unused_result)) bool view_match_valid_reads(const view_match_subject *subject);
 
 #endif

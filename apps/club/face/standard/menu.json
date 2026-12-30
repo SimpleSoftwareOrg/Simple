@@ -1,0 +1,11 @@
+{
+  "name": "menu",
+  "title": "All pages",
+  "short_title": "More",
+  "family": "screens",
+  "address": "/menu",
+  "need": ["basic"],
+  "blocks": [
+    {"block": "links"}
+  ]
+}

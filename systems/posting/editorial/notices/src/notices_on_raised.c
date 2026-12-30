@@ -4,7 +4,7 @@
 static void look_soon(const ev_view *view, bool enabled, ev_out *out) {
     const notices_state *state = notices_read_notices(view);
     if (state == NULL || !enabled) return;
-    (void)clockwake_after_step(out, EDITORIAL_CLOCK_WAKE, clockwake_data(NOTICES_GATHER_S, true), state->wake_s);
+    clockwake_after_step(out, EDITORIAL_CLOCK_WAKE, clockwake_data(NOTICES_GATHER_S, true), state->wake_s);
 }
 
 static void look_if_on(const ev_view *view, ev_out *out) {
@@ -99,4 +99,10 @@ void notices_on_notice_ended(const ev_view *view, const ev_head *head, const cha
     (void)head;
     (void)event;
     look_if_on(view, out);
+}
+
+void notices_on_store_seen(const ev_view *view, const ev_head *head, const channels_store_seen *event, ev_out *out) {
+    const notices_state *state = notices_read_notices(view);
+    (void)head;
+    look_soon(view, state != NULL && notices_key_comes(state, event), out);
 }

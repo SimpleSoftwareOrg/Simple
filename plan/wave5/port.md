@@ -1211,7 +1211,7 @@ function; the frame's second pass is part of T606a (`a_fold_only_pass_reads_the_
   `read_only`; its visit returns committed groups only, so a torn group is never read and no `seq` it held is ever
   printed (C18, `runtime.md` 12.2 R6), and a read-only open writes no side file and cuts nothing (ruling AA1). For
   each EVENT and RECEIVED record whose (system, `seq`) is above the mark of its system it prints one tab-separated
-  line: system, kind, `seq`, `cause`, `time_us`, received flag, origin system, origin `seq`, payload as hex. It never
+  line: system, kind, `seq`, `cause`, `time_us`, received flag, origin system, origin `seq`, payload as hex, number of the version (0: not known). It never
   prints the last group of the file: it prints only groups followed by at least one later byte of the file. The host
   writes a group's records only after the COMMIT of the group before returned from its `append_sync` (`runtime.md`
   8.6 steps 4 and 5), so a group with bytes after it was synced and is never cut later; the last group, which a
@@ -1638,7 +1638,7 @@ Listed so that nobody fixes them inside the port.
 | 19 | sign-in keys (host's copy in `lib/fmt/keyset`) | today's key code reports success with a bad answer when its work memory is too small, and accepts an issuer address with an empty label (`decisions.md`, known limits) |
 | 20 | books `apply_certain_matches` (`planner`) | today's tool tries a month's certain suggestions in list order, at most 200 attempts a call, and a failed one stays in the list: 200 persistently failing items at a month's head hide the items behind them on every call (ruling BP3; pinned by `apply_makes_at_most_two_hundred_matches`) |
 | 21 | books `get_month_pnl` against the figures stored at close (`monthcheck`) | an invoice with no tax day and no issued day falls in the month it was found for the stored figures and in no month for the P&L reply and the supplier class lists, so the two can disagree on it (ruling BT2; pinned by `the_two_month_rules_differ_only_without_tax_and_issued_day`) |
-| 22 | Front `mcpserve`, the first calls of a new caller | calls of a caller not yet in Front's directory park until its `caller.known`; when several arrive together the first resumes in the known's step and each further one at Front's next tick (D12's one-per-step bound, ruling CA1). Transcripts are equal; only the latency differs. The old app also served them one after another |
+| 22 | Front `mcpserve`, the first calls of a new caller | calls of a caller not yet in Front's directory park until its `caller.known`; when several arrive together each `caller.known` resumes one and asks for the next one again (D12's one-per-step bound, ruling CA1), so none waits for a tick. Transcripts are equal; only the latency differs. The old app also served them one after another |
 
 ## Changes in this revision
 

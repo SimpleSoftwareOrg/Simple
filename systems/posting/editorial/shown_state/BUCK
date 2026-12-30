@@ -1,0 +1,17 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "shown_state",
+    srcs = glob(["src/*.c"]),
+    headers = ["shown_state.h"],
+    deps = [
+        "//systems/posting/editorial/change_held:change_held",
+        "//systems/posting/editorial/held_words:held_words",
+    ],
+    exported_deps = [
+        "//systems/posting/editorial/goes_out:goes_out",
+        "//systems/posting/editorial/posting_columns:posting_columns",
+        "//systems/posting/shared/posting_content:posting_content",
+    ],
+    visibility = ["PUBLIC"],
+)

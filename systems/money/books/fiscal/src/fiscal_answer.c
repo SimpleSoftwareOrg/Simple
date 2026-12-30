@@ -61,11 +61,11 @@ static void mark_month(fiscal_book *book, int32_t month_day, bool closed) {
     int32_t index = fiscal_month_index(month_day);
     uint64_t bit;
     if (index < 0) return;
-    bit = (uint64_t)1u << ((uint32_t)index % 64u);
+    bit = (uint64_t)1u << ((uint32_t)index % FISCAL_MONTHS_A_WORD);
     if (closed) {
-        book->closed[(uint32_t)index / 64u] |= bit;
+        book->closed[(uint32_t)index / FISCAL_MONTHS_A_WORD] |= bit;
     } else {
-        book->closed[(uint32_t)index / 64u] &= ~bit;
+        book->closed[(uint32_t)index / FISCAL_MONTHS_A_WORD] &= ~bit;
     }
 }
 

@@ -5,6 +5,7 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["cardpay.h"] + glob(["src/*.h"]),
     deps = [
+        "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcontract:evcontract",
     ],
@@ -38,7 +39,7 @@ c_library(
         "tests/cardpay_model_match.c",
     ],
     headers = ["tests/cardpay_fuzz.h", "tests/cardpay_model.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
     exported_deps = [":bench"],
 )
 

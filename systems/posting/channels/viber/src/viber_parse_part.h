@@ -39,7 +39,7 @@ typedef struct viber_status_row {
     const char *sentence;
 } viber_status_row;
 
-const viber_status_row *viber_status_row_of(uint32_t code);
+__attribute__((warn_unused_result)) const viber_status_row *viber_status_row_of(uint32_t code);
 
 _Static_assert(sizeof(viber_parse_work) <= VIBER_PARSE_SCRATCH_BYTES, "viber_parse_work fits scratch");
 

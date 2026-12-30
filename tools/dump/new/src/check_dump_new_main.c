@@ -72,7 +72,7 @@ static dump_new_config settings(const char *name) {
     config.window_bytes = club_host.window_bytes;
     config.sink = (dump_new_sink){NULL, print_line};
     config.work = &work;
-    config.families = DUMP_NEW_VENUE | DUMP_NEW_NOTIFY | DUMP_NEW_MONEY | DUMP_NEW_OUTSIDE;
+    config.families = DUMP_NEW_VENUE | DUMP_NEW_NOTIFY | DUMP_NEW_MONEY | DUMP_NEW_OUTSIDE | DUMP_NEW_PRESS;
     config.money = dump_money_print;
     return config;
 }

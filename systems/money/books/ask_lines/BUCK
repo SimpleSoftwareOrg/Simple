@@ -7,6 +7,7 @@ c_library(
     deps = [
         "//lib/fmt/eutime:eutime",
         "//lib/fmt/jdom:jdom",
+        "//lib/fmt/sha256:sha256",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/argcode:argcode",
         "//lib/view/argday:argday",
@@ -29,7 +30,7 @@ c_library(
     name = "bench",
     srcs = ["tests/ask_lines_bench.c", "tests/ask_lines_expect.c"],
     headers = ["tests/ask_lines_bench.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":ask_lines",
         "//lib/base/core:core",
@@ -68,7 +69,7 @@ c_library(
     name = "model",
     srcs = ["tests/ask_lines_model.c", "tests/ask_lines_model_lines.c", "tests/ask_lines_model_tools.c"],
     headers = ["tests/ask_lines_model.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
     exported_deps = [
         "//lib/base/core:core",
         "//systems/money/books/catalog:catalog",

@@ -20,7 +20,8 @@ enum { SLOT_RUN_WANTED = EV_SCOPE_SLOT * EV_SCOPE_KINDS };
 static icash_sync_sync image;
 
 static void t_selector_sizes_and_offsets_are_pinned(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof(icash_sync_sync), 21408);
+    CHECK_EQ_U64(test, sizeof(icash_sync_sync), 21416);
+    CHECK_EQ_U64(test, offsetof(icash_sync_sync, late), 21408);
     CHECK_EQ_U64(test, sizeof(icash_absent_row), 24);
     CHECK_EQ_U64(test, sizeof(icash_backfill), 16432);
     CHECK_EQ_U64(test, sizeof(icash_sync_fetched), 8);

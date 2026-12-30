@@ -75,7 +75,7 @@ static const simproc_program tools[TOOLS] = {
      .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/docker", .word = "rm", .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/docker", .word = login_word, .end = SIMPROC_EXITS, .end_ms = AGENT_END_MS},
-    {.path = "/usr/bin/gh", .word = "repos/SimpleSoftwareOrg/jui/issues/", .chunks = &view_chunk, .chunk_count = 1,
+    {.path = "/usr/bin/gh", .word = "number=", .chunks = &view_chunk, .chunk_count = 1,
      .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/gh", .word = "list", .chunks = &list_chunk, .chunk_count = 1, .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/gh", .word = "GET", .chunks = &find_chunk, .chunk_count = 1, .end = SIMPROC_EXITS, .end_ms = TOOL_END_MS},
@@ -168,6 +168,8 @@ static bool starts_with(const char *engine) {
     return hostsim_serve_keys(&sim_host) == 1 && hostsim_start(&sim_host) == HOSTSIM_RUNNING;
 }
 
+static uint32_t last_client;
+
 static bool taken(const char *action, uint64_t run) {
     core_buf_t call;
     hostsim_request request = {.token = hostsim_token("caller01")};
@@ -179,6 +181,7 @@ static bool taken(const char *action, uint64_t run) {
     core_buf_put_str(&call, core_str_from_cstr("}}}"));
     request.body = core_buf_str(&call);
     client = hostsim_post(&sim_host, hostsim_now(&sim_host), &request);
+    last_client = client;
     return client != 0 && hostsim_run_for(&sim_host, RUN_MS) == HOSTSIM_RUNNING;
 }
 
@@ -257,6 +260,102 @@ static void t_two_runs_with_agy_each_see_their_own_way_out(ctest_t *test) {
     login_removed();
 }
 
+enum { FOUR = 4, FIRST_OF_FOUR = 700, SHORT_AGENT_MS = 3000, THIRD_AGENT_MS = 40000, KEPT_AGENT_MS = 300000, KILLED = 9 };
+
+static const char *const four_ways[FOUR] = {
+    "--volume=/srv/factory/out/1/box:/run/factory/out:ro", "--volume=/srv/factory/out/2/box:/run/factory/out:ro",
+    "--volume=/srv/factory/out/3/box:/run/factory/out:ro", "--volume=/srv/factory/out/4/box:/run/factory/out:ro"};
+
+static bool four_watched(void) {
+    simproc_program box = tools[TOOL_AGENT];
+    box.end_ms = KEPT_AGENT_MS;
+    procs_world.programs[TOOL_AGENT].word = four_ways[0];
+    procs_world.programs[TOOL_AGENT].end_ms = KEPT_AGENT_MS;
+    for (uint32_t index = 1; index < FOUR; index++) {
+        box.word = four_ways[index];
+        if (!simproc_program_add(&procs_world, &box)) return false;
+    }
+    return true;
+}
+
+static uint64_t four_runs[FOUR];
+
+static uint8_t phase_of(uint64_t run_id) {
+    return row_of(run_id).phase;
+}
+
+static uint8_t place_of(uint64_t run_id) {
+    return row_of(run_id).place;
+}
+
+static uint64_t newest(void) {
+    return newest_row().run_id;
+}
+
+static bool all_run_but(uint32_t but) {
+    for (uint32_t index = 0; index < FOUR; index++) {
+        if (index != but && phase_of(four_runs[index]) != RUN_PHASE_RUNNING) return false;
+    }
+    return true;
+}
+
+static bool asked_for(uint32_t number) {
+    return taken("\"start\",\"issue\":", FIRST_OF_FOUR + number);
+}
+
+static void four_started(ctest_t *test) {
+    for (uint32_t index = 0; index < FOUR; index++) {
+        CHECK(test, asked_for(index));
+        four_runs[index] = newest();
+        CHECK_EQ_U64(test, place_of(four_runs[index]), index == 0u ? 0u : index + 1u);
+        CHECK_EQ_U64(test, docker_with(four_ways[index]), 1u);
+    }
+    CHECK(test, all_run_but(FOUR));
+}
+
+static void third_box(uint32_t end, int32_t code, uint32_t end_ms) {
+    simproc_program *box = &procs_world.programs[TOOLS + 1];
+    box->end = end;
+    box->code = code;
+    box->end_ms = end_ms;
+}
+
+static void fifth_waits(ctest_t *test) {
+    CHECK(test, asked_for(FOUR) && newest() == four_runs[FOUR - 1]);
+    CHECK(test, core_str_find(hostsim_body_of(&sim_host, last_client), core_str_from_cstr("and no more runs start at once")) != CORE_NPOS);
+    CHECK(test, hostsim_run_for(&sim_host, LONG_AGENT_MS) == HOSTSIM_RUNNING);
+    CHECK_EQ_U64(test, row_of(four_runs[2]).outcome, RUN_AGENT_CRASHED);
+    CHECK(test, phase_of(four_runs[2]) >= RUN_PHASE_READY && all_run_but(2u));
+}
+
+static void fifth_starts(ctest_t *test) {
+    CHECK(test, asked_for(FOUR) && newest() != four_runs[FOUR - 1]);
+    CHECK_EQ_U64(test, place_of(newest()), 3u);
+    CHECK_EQ_U64(test, docker_with(four_ways[2]), 2u);
+    CHECK_EQ_U64(test, docker_with(four_ways[0]) + docker_with(four_ways[1]) + docker_with(four_ways[3]), 3u);
+    CHECK(test, all_run_but(2u));
+}
+
+static bool replays(void) {
+    static evreplay_report report;
+    memset(&report, 0, sizeof report);
+    return hostsim_stop(&sim_host) == ROOT_EXIT_OK && hostsim_replay(&sim_host, &report) == EVREPLAY_SAME;
+}
+
+static void t_four_runs_work_and_a_fifth_waits_for_a_place(ctest_t *test) {
+    CHECK(test, login_made(0600));
+    runs_line = "4";
+    CHECK(test, starts_with("agy") && hostsim_run_for(&sim_host, RUN_MS) == HOSTSIM_RUNNING && four_watched());
+    third_box(SIMPROC_DIES, KILLED, THIRD_AGENT_MS);
+    four_started(test);
+    fifth_waits(test);
+    third_box(SIMPROC_EXITS, 0, SHORT_AGENT_MS);
+    fifth_starts(test);
+    CHECK(test, replays());
+    runs_line = NULL;
+    login_removed();
+}
+
 static void t_a_login_that_opens_up_ends_the_next_start(ctest_t *test) {
     CHECK(test, login_made(0600));
     CHECK(test, starts_with("agy"));
@@ -286,6 +385,7 @@ static void t_a_wrong_engine_stops_the_start_by_name(ctest_t *test) {
 }
 
 CTEST_SUITE("factory_agy",
+            {"four_runs_work_and_a_fifth_waits_for_a_place", t_four_runs_work_and_a_fifth_waits_for_a_place},
             {"two_runs_with_agy_each_see_their_own_way_out", t_two_runs_with_agy_each_see_their_own_way_out},
             {"a_run_with_agy_reaches_its_pull_request", t_a_run_with_agy_reaches_its_pull_request},
             {"a_login_that_opens_up_ends_the_next_start", t_a_login_that_opens_up_ends_the_next_start},

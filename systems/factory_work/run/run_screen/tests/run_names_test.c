@@ -170,7 +170,7 @@ static void t_two_working_runs_have_two_stop_names(ctest_t *test) {
     look_kit_ledger.rows[1] = *row;
     look_kit_ledger.rows[0].run_id = OLDER_RUN;
     look_kit_ledger.used = 2;
-    look_kit_ledger.limit = RUN_RUNS_MAX;
+    look_kit_ledger.limit = 2u;
     CHECK(test, emit_page());
     read_names();
     CHECK_EQ_U64(test, times("Stop run 995"), 1u);
@@ -257,7 +257,7 @@ static void t_every_item_of_every_list_has_an_id_of_its_own(ctest_t *test) {
     CHECK(test, has_ids(value_of(core_str_from_cstr("/files")), &files) && files == FILES_LISTED);
     CHECK_EQ_U64(test, check_lists(test), LISTS - 1u);
     look_kit_ledger.rows[0].phase = RUN_PHASE_RUNNING;
-    look_kit_ledger.limit = RUN_RUNS_MAX;
+    look_kit_ledger.limit = 2u;
     CHECK(test, emit_page());
     CHECK_EQ_U64(test, check_lists(test), LISTS);
 }

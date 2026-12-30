@@ -11,6 +11,12 @@ typedef enum posting_stops_cause {
     POSTING_STOPS_NONE = 2
 } posting_stops_cause;
 
+typedef enum posting_stops_key {
+    POSTING_STOPS_KEY_FREE = 0,
+    POSTING_STOPS_KEY_LOCKED = 1,
+    POSTING_STOPS_KEY_AWAY = 2
+} posting_stops_key;
+
 typedef struct posting_stop {
     int64_t from_us;
     int64_t until_us;
@@ -24,7 +30,9 @@ typedef struct posting_stops_channel {
     int64_t paused_until_us;
     uint32_t next;
     uint8_t cause;
-    uint8_t reserved[3];
+    uint8_t key;
+    uint8_t key_misses;
+    uint8_t reserved;
 } posting_stops_channel;
 
 typedef struct posting_stops {
@@ -38,7 +46,12 @@ void posting_stops_switch(posting_stops *stops, uint8_t channel, uint8_t enabled
 void posting_stops_halt(posting_stops *stops, uint8_t channel, int64_t time_us);
 void posting_stops_resume(posting_stops *stops, uint8_t channel, int64_t time_us);
 void posting_stops_pause(posting_stops *stops, uint8_t channel, int64_t time_us, uint32_t wait_s);
-uint64_t posting_stops_pause_left_s(const posting_stops *stops, uint8_t channel, int64_t utc);
-uint8_t posting_stops_at(const posting_stops *stops, uint8_t channel, int64_t utc);
+__attribute__((warn_unused_result)) uint64_t posting_stops_pause_left_s(const posting_stops *stops, uint8_t channel, int64_t utc);
+void posting_stops_key_all(posting_stops *stops, posting_stops_key why);
+void posting_stops_key_missed(posting_stops *stops, uint8_t channel);
+void posting_stops_key_came(posting_stops *stops, uint8_t channel);
+void posting_stops_key_store_open(posting_stops *stops);
+__attribute__((warn_unused_result)) posting_stops_key posting_stops_key_of(const posting_stops *stops, uint8_t channel);
+__attribute__((warn_unused_result)) uint8_t posting_stops_at(const posting_stops *stops, uint8_t channel, int64_t utc);
 
 #endif

@@ -1,5 +1,5 @@
 {
-  "note": "owner 2026-12-15 evening: back to 60; ai_rules_dart uses the rest",
-  "caps": {"linux": 60, "macos": 20},
-  "pools": {"prod": {"linux": 8}, "pr": {"linux": 8}, "legs": {"linux": 43}}
+  "note": "owner 2026-12-29: 90 for Simple; the organization runs about 180 at once",
+  "caps": {"linux": 90, "macos": 20},
+  "pools": {"prod": {"linux": 18}, "pr": {"linux": 7}, "legs": {"linux": 63}}
 }

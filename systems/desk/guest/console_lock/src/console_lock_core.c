@@ -9,7 +9,7 @@ static void console_lock_emit_site_check(const console_lock_state *state, const 
     memcpy(wanted.playbook_hash, site->playbook_hash, sizeof wanted.playbook_hash);
     wanted.landmark_code = site->landmark_code;
     wanted.site_id = site->site_id;
-    (void)console_lock_emit_landmark_wanted(out, &wanted);
+    console_lock_emit_landmark_wanted(out, &wanted);
 }
 
 static void console_lock_clear_active_flow(console_lock_state *state) {
@@ -23,17 +23,17 @@ static void console_lock_clear_active_flow(console_lock_state *state) {
 
 static void console_lock_send_locked(ev_out *out) {
     guest_console_locked locked = {{0}};
-    (void)console_lock_emit_locked(out, &locked);
+    console_lock_emit_locked(out, &locked);
 }
 
 static void console_lock_send_unlocked(ev_out *out) {
     guest_console_unlocked unlocked = {{0}};
-    (void)console_lock_emit_unlocked(out, &unlocked);
+    console_lock_emit_unlocked(out, &unlocked);
 }
 
 static void console_lock_send_stop(ev_out *out, uint16_t site_id) {
     guest_console_stop_requested stop = {.reason = GUEST_STOP_SIGNIN, .site_id = site_id, .reserved = {0}};
-    (void)console_lock_emit_stop_requested(out, &stop);
+    console_lock_emit_stop_requested(out, &stop);
 }
 
 void console_lock_on_probed(const ev_view *view, const ev_head *head, const guest_console_probed *event, ev_out *out) {
@@ -49,7 +49,7 @@ void console_lock_on_probed(const ev_view *view, const ev_head *head, const gues
         console_lock_rest_ticks(state) == 0u && console_lock_site_count(state) > 0u) {
         console_lock_emit_site_check(state, &state->sites[0], out);
     }
-    (void)clockwake_after_step(out, GUEST_CLOCK_WAKE, (clockwake_need){1u, false}, state->wake_s);
+    clockwake_after_step(out, GUEST_CLOCK_WAKE, (clockwake_need){1u, false}, state->wake_s);
 }
 
 static bool console_lock_step_tick(const console_lock_state *state, uint32_t missed, ev_out *out) {
@@ -80,7 +80,7 @@ void console_lock_on_clock_tick(const ev_view *view, const ev_head *head, const 
     (void)head;
     if (state == NULL) return;
     if (console_lock_step_tick(state, event->missed, out)) {
-        (void)clockwake_after_tick(out, GUEST_CLOCK_WAKE, (clockwake_need){1u, false}, event);
+        clockwake_after_tick(out, GUEST_CLOCK_WAKE, (clockwake_need){1u, false}, event);
     }
 }
 
@@ -92,12 +92,22 @@ void console_lock_on_settings_set(const ev_view *view, const ev_head *head, cons
     (void)out;
 }
 
+static void console_lock_emit_taken_back(const console_lock_state *state, uint16_t site_id, ev_out *out) {
+    if (state->locked_emitted != 0u || console_lock_find_site(state, site_id) >= CONSOLE_SITES_MAX) return;
+    console_lock_send_locked(out);
+}
+
 void console_lock_on_landmark_set(const ev_view *view, const ev_head *head, const guest_console_landmark_set *event,
                                   ev_out *out) {
     const console_lock_state *state = console_lock_read_state(view);
     console_site_entry entry = {0};
     (void)head;
-    if (state == NULL || console_lock_site_count(state) != 0u) return;
+    if (state == NULL) return;
+    if (console_lock_takes_back(event)) {
+        console_lock_emit_taken_back(state, event->site_id, out);
+        return;
+    }
+    if (console_lock_site_count(state) != 0u) return;
     if (!console_lock_probe_free_fresh(state) || state->rest_remaining != 0u) return;
     if (state->work_allowed != 0u || state->awaiting_check != 0u || state->stop_emitted != 0u) return;
     memcpy(entry.playbook_hash, event->playbook_hash, sizeof entry.playbook_hash);
@@ -212,6 +222,10 @@ void console_lock_state_on_lm_set(console_lock_state *state, const ev_head *head
     uint32_t count = console_lock_site_count(state);
     uint32_t index = console_lock_find_site(state, event->site_id);
     (void)head;
+    if (console_lock_takes_back(event)) {
+        console_lock_forget_site(state, event->site_id);
+        return;
+    }
     if (index >= CONSOLE_SITES_MAX) {
         if (count >= CONSOLE_SITES_MAX) return;
         index = count;

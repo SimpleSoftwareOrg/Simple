@@ -1,0 +1,12 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "lampbook",
+    srcs = ["src/lampbook_fold.c", "src/lampbook_glue.c"],
+    headers = ["lampbook.h", "src/lampbook_glue.h"],
+    deps = ["//lib/rt/evcontract:evcontract"],
+    exported_deps = ["//lib/rt/evdecl:evdecl", "//tools/crew/examples/02:catalog"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "lampbook_test", srcs = ["tests/lampbook_test.c"], deps = [":lampbook", "//lib/rt/evtest:evtest"])

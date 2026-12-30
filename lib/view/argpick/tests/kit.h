@@ -32,12 +32,12 @@ typedef struct kit_table {
     size_t count;
 } kit_table;
 
-args_reader *argpick_kit_open(const char *json);
-args_reader *kit_open_full(const char *json);
-const char *argpick_kit_text(void);
-const char *argpick_kit_shown(kit_kind kind, args_rc result, const void *value);
-const char *argpick_kit_run(const kit_table *table, const kit_row *row);
-const char *kit_rows(const kit_table *table);
-const char *kit_long_json(const char *head, const char *item, size_t count, const char *tail);
+__attribute__((warn_unused_result)) args_reader *argpick_kit_open(const char *json);
+__attribute__((warn_unused_result)) args_reader *kit_open_full(const char *json);
+__attribute__((warn_unused_result)) const char *argpick_kit_text(void);
+__attribute__((warn_unused_result)) const char *argpick_kit_shown(kit_kind kind, args_rc result, const void *value);
+__attribute__((warn_unused_result)) const char *argpick_kit_run(const kit_table *table, const kit_row *row);
+__attribute__((warn_unused_result)) const char *kit_rows(const kit_table *table);
+__attribute__((warn_unused_result)) const char *kit_long_json(const char *head, const char *item, size_t count, const char *tail);
 
 #endif

@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "src/a2uiwire_in.c",
         "src/a2uiwire_out.c",
+        "src/a2uiwire_press.c",
         "src/a2uiwire_util.c",
     ],
     headers = [
@@ -34,6 +35,18 @@ c_embed(
     symbol = "session_client_fixture",
 )
 
+c_embed(
+    name = "press_client_fixture",
+    src = "tests/press.client.jsonl",
+    symbol = "press_client_fixture",
+)
+
+c_embed(
+    name = "press_server_fixture",
+    src = "tests/press.server.jsonl",
+    symbol = "press_server_fixture",
+)
+
 c_test(
     name = "a2uiwire_in_test",
     srcs = ["tests/a2uiwire_in_test.c"],
@@ -50,6 +63,17 @@ c_test(
     deps = [
         ":a2uiwire",
         ":session_server_fixture",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "a2uiwire_press_test",
+    srcs = ["tests/a2uiwire_press_test.c"],
+    deps = [
+        ":a2uiwire",
+        ":press_client_fixture",
+        ":press_server_fixture",
         "//lib/base/core:core",
     ],
 )

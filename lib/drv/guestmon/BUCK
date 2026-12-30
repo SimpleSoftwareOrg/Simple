@@ -6,6 +6,7 @@ c_library(
         "src/guestmon_emit.c",
         "src/guestmon_init.c",
         "src/guestmon_session.c",
+        "src/guestmon_release.c",
         "src/guestmon_shot.c",
         "src/guestmon_tables.c",
         "src/guestmon_take.c",

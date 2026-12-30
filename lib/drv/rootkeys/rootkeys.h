@@ -34,14 +34,14 @@ typedef struct root_keys_verdict {
     uint8_t reserved[5];
 } root_keys_verdict;
 
-bool root_keys_dir_apart(core_str_t dir, core_str_t data_dir);
-root_keys_verdict root_keys_judge(const root_keys_lines *lines, const root_keys_around *around);
+__attribute__((warn_unused_result)) bool root_keys_dir_apart(core_str_t dir, core_str_t data_dir);
+__attribute__((warn_unused_result)) root_keys_verdict root_keys_judge(const root_keys_lines *lines, const root_keys_around *around);
 
 void root_keys_take(const root_crew *crew, const root_key_page *page, const ev_application *application);
 void root_keys_seat(const root_crew *crew, const root_driver_spec *drivers, uint8_t count);
 void root_keys_start(const root_crew *crew, const signin_store *(*signin_keys)(void *context));
 void root_keys_clear(const root_crew *crew);
-bool root_keys_retry(root_memory *memory);
+__attribute__((warn_unused_result)) bool root_keys_retry(root_memory *memory);
 void root_keys_end(const root_crew *crew);
 
 #endif

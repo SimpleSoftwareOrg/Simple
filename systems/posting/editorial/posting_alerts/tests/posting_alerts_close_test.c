@@ -251,7 +251,7 @@ static void close_check_stop(ctest_t *test, uint8_t reason, uint16_t status, con
     posting_alerts_init(&close_state);
     posting_alerts_close_fold(CHANNELS_ALERT, &alert, sizeof alert, 1000000000);
     posting_alerts_put_reason(&buf, &close_state.records[0]);
-    posting_alerts_put_action(&buf, &close_state.records[0]);
+    posting_alerts_put_action(&buf, &close_state, &close_state.records[0]);
     words[buf.used] = '\0';
     CHECK_EQ_STR(test, words, line);
 }
@@ -281,7 +281,7 @@ static void close_check_renew(ctest_t *test, uint8_t outcome, uint16_t status, c
     CHECK_EQ_U64(test, posting_alerts_active(&close_state), 1);
     CHECK_EQ_U64(test, posting_alerts_close_count(POSTING_ALERT_REFRESH_FAILED), 1);
     posting_alerts_put_reason(&buf, &close_state.records[0]);
-    posting_alerts_put_action(&buf, &close_state.records[0]);
+    posting_alerts_put_action(&buf, &close_state, &close_state.records[0]);
     words[buf.used] = '\0';
     CHECK(test, strstr(words, line) != NULL);
 }

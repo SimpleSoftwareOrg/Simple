@@ -9,10 +9,14 @@ bool core_arena_init(core_arena_t *a, void *buf, size_t cap) {
     if (buf == NULL && cap > 0) {
         return false;
     }
-    a->base = (unsigned char *)buf;
-    a->cap = cap;
-    a->used = 0;
+    *a = (core_arena_t){.base = (unsigned char *)buf, .cap = cap};
     return true;
+}
+
+void core_arena_start_sized(core_arena_t *arena, unsigned char *room, size_t cap) {
+    if (arena != NULL && room != NULL) {
+        *arena = (core_arena_t){.base = room, .cap = cap};
+    }
 }
 
 static bool align_valid(size_t align) {

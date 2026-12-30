@@ -3,4 +3,6 @@ off=no page server:
 link_names=keys staff shift_sheet site
 links_parted_by=;
 link_bytes=200
+link_needs=everyone owner
+blocks=on off
 policy=default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' blob:; img-src 'self'; style-src 'self' 'sha256-wWTPfh8lqGPmQYpjl/NBs/vuOlWkMcWNUo/aownqFNQ='; form-action 'none'; frame-ancestors 'none'; base-uri 'none'

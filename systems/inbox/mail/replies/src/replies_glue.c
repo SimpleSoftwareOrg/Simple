@@ -341,28 +341,25 @@ const mail_replies_book *replies_read_book(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(mail_replies_book));
 }
 
-bool replies_emit_mail_reply_drafted(ev_out *out, const mail_reply_drafted *event) {
+void replies_emit_mail_reply_drafted(ev_out *out, const mail_reply_drafted *event) {
     unsigned char *payload = ev_reserve(out, MAIL_REPLY_DRAFTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool replies_emit_mail_reply_edited(ev_out *out, const mail_reply_revised *event) {
+void replies_emit_mail_reply_edited(ev_out *out, const mail_reply_revised *event) {
     unsigned char *payload = ev_reserve(out, MAIL_REPLY_EDITED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool replies_emit_mail_reply_rewritten(ev_out *out, const mail_reply_revised *event) {
+void replies_emit_mail_reply_rewritten(ev_out *out, const mail_reply_revised *event) {
     unsigned char *payload = ev_reserve(out, MAIL_REPLY_REWRITTEN, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 bool replies_emit_mail_reply_approved(ev_out *out, const mail_reply_approved *event) {
@@ -373,12 +370,11 @@ bool replies_emit_mail_reply_approved(ev_out *out, const mail_reply_approved *ev
     return true;
 }
 
-bool replies_emit_mail_reply_ready(ev_out *out, const mail_reply_ready *event) {
+void replies_emit_mail_reply_ready(ev_out *out, const mail_reply_ready *event) {
     unsigned char *payload = ev_reserve(out, MAIL_REPLY_READY, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 bool replies_emit_mail_reply_resolved(ev_out *out, const mail_reply_resolved *event) {
@@ -397,34 +393,30 @@ bool replies_emit_mail_reply_withdrawn(ev_out *out, const mail_reply_withdrawn *
     return true;
 }
 
-bool replies_emit_mail_answer_window_set(ev_out *out, const mail_answer_window_set *event) {
+void replies_emit_mail_answer_window_set(ev_out *out, const mail_answer_window_set *event) {
     unsigned char *payload = ev_reserve(out, MAIL_ANSWER_WINDOW_SET, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool replies_emit_mail_reply_rejected(ev_out *out, const mail_reply_rejected *event) {
+void replies_emit_mail_reply_rejected(ev_out *out, const mail_reply_rejected *event) {
     unsigned char *payload = ev_reserve(out, MAIL_REPLY_REJECTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool replies_emit_mail_mark_answered(ev_out *out, const mail_mark_state *event) {
+void replies_emit_mail_mark_answered(ev_out *out, const mail_mark_state *event) {
     unsigned char *payload = ev_reserve(out, MAIL_MARK_ANSWERED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool replies_emit_mail_message_removed(ev_out *out, const mail_message_removed *event) {
+void replies_emit_mail_message_removed(ev_out *out, const mail_message_removed *event) {
     unsigned char *payload = ev_reserve(out, MAIL_MESSAGE_REMOVED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

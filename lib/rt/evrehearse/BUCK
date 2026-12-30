@@ -1,0 +1,54 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "evrehearse",
+    srcs = [
+        "src/evrehearse_compare.c",
+        "src/evrehearse_fresh.c",
+        "src/evrehearse_rows.c",
+        "src/evrehearse_run.c",
+        "src/evrehearse_step.c",
+        "src/evrehearse_version.c",
+    ],
+    headers = [
+        "evrehearse.h",
+        "src/evrehearse_internal.h",
+    ],
+    deps = [
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/evstep:evstep",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evdry:evdry",
+        "//lib/rt/rawfile:rawfile",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "rehearse_kit",
+    srcs = [
+        "tests/rehearse_kit.c",
+        "tests/rehearse_sign.c",
+    ],
+    headers = [
+        "tests/rehearse_kit.h",
+        "tests/rehearse_sign.h",
+    ],
+    exported_deps = [
+        ":evrehearse",
+        "//lib/rt/evreplay:replay_kit",
+    ],
+)
+
+_TEST_DEPS = [":evrehearse", ":rehearse_kit"]
+
+c_test(name = "evrehearse_fresh_test", srcs = ["tests/evrehearse_fresh_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evrehearse_judge_test", srcs = ["tests/evrehearse_judge_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evrehearse_walk_test", srcs = ["tests/evrehearse_walk_test.c"], deps = _TEST_DEPS)

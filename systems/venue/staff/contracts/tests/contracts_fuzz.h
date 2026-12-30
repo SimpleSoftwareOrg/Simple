@@ -100,28 +100,28 @@ void contracts_fuzz_require(bool holds);
 void fuzz_model_reset(void);
 void fuzz_forget_checked(void);
 void fuzz_model_fold(uint16_t kind, const unsigned char *bytes, uint32_t len, int64_t time_us);
-bool fuzz_model_matches(void);
-bool fuzz_month_ok(int32_t day);
-bool fuzz_row_ok(const fuzz_row *row);
-fuzz_row fuzz_row_of(const staff_schedule_row *row);
-uint64_t fuzz_hash(const staff_schedule_row *rows, uint32_t count);
+__attribute__((warn_unused_result)) bool fuzz_model_matches(void);
+__attribute__((warn_unused_result)) bool fuzz_month_ok(int32_t day);
+__attribute__((warn_unused_result)) bool fuzz_row_ok(const fuzz_row *row);
+__attribute__((warn_unused_result)) fuzz_row fuzz_row_of(const staff_schedule_row *row);
+__attribute__((warn_unused_result)) uint64_t fuzz_hash(const staff_schedule_row *rows, uint32_t count);
 
 void fuzz_decide_put(const staff_put_contract *request);
 void fuzz_decide_role(const staff_put_role *request);
-bool fuzz_call_ok(const call_request *call);
+__attribute__((warn_unused_result)) bool fuzz_call_ok(const call_request *call);
 void fuzz_decide_approve(const staff_approve *request, const fuzz_tail *tail, int64_t time_us);
 
-int32_t fuzz_pick_day(uint8_t selector);
-uint32_t contracts_fuzz_pick_person(uint8_t selector);
-uint8_t fuzz_pick_position(uint8_t selector);
-int64_t fuzz_pick_time(uint8_t selector);
-int64_t fuzz_stored_time(uint8_t selector);
-staff_put_contract fuzz_put_request(const uint8_t *seed);
-staff_put_role fuzz_role_request(const uint8_t *seed);
-staff_approve fuzz_approve_request(const uint8_t *seed, const fuzz_tail *tail);
-uint32_t fuzz_approve_rows(const uint8_t *seed, staff_schedule_row *rows);
-int64_t fuzz_approve_time(const uint8_t *seed, int32_t month_day);
-uint32_t fuzz_stored_planned(const uint8_t *seed, unsigned char *bytes);
-uint32_t fuzz_stored_fact(const uint8_t *seed, uint16_t *kind, unsigned char *bytes);
+__attribute__((warn_unused_result)) int32_t fuzz_pick_day(uint8_t selector);
+__attribute__((warn_unused_result)) uint32_t contracts_fuzz_pick_person(uint8_t selector);
+__attribute__((warn_unused_result)) uint8_t fuzz_pick_position(uint8_t selector);
+__attribute__((warn_unused_result)) int64_t fuzz_pick_time(uint8_t selector);
+__attribute__((warn_unused_result)) int64_t fuzz_stored_time(uint8_t selector);
+__attribute__((warn_unused_result)) staff_put_contract fuzz_put_request(const uint8_t *seed);
+__attribute__((warn_unused_result)) staff_put_role fuzz_role_request(const uint8_t *seed);
+__attribute__((warn_unused_result)) staff_approve fuzz_approve_request(const uint8_t *seed, const fuzz_tail *tail);
+__attribute__((warn_unused_result)) uint32_t fuzz_approve_rows(const uint8_t *seed, staff_schedule_row *rows);
+__attribute__((warn_unused_result)) int64_t fuzz_approve_time(const uint8_t *seed, int32_t month_day);
+__attribute__((warn_unused_result)) uint32_t fuzz_stored_planned(const uint8_t *seed, unsigned char *bytes);
+__attribute__((warn_unused_result)) uint32_t fuzz_stored_fact(const uint8_t *seed, uint16_t *kind, unsigned char *bytes);
 
 #endif

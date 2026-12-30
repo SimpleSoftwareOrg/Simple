@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/euro/euro.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/view/argcode/argcode.h"
@@ -105,5 +106,5 @@ int32_t money_invoices_due_day(const money_invoices_slice *slice, uint32_t invoi
     if (record->due_day != 0) return record->due_day;
     if (record->issued_day == 0) return 0;
     due = (int64_t)record->issued_day + MONEY_INVOICES_UNPAID_AFTER_DAYS;
-    return due > INT32_MAX ? INT32_MAX : (int32_t)due;
+    return core_clamp_i32(due);
 }

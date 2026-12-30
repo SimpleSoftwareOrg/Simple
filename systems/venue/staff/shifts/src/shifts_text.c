@@ -1,53 +1,14 @@
 #include <stdbool.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
+#include "lib/fmt/jutf8/jutf8.h"
 #include "systems/venue/staff/shifts/src/shifts_glue.h"
-
-enum { TEXT_FIRST = 0x20, TEXT_DEL = 0x7F };
-
-typedef struct utf8_shape {
-    size_t length;
-    uint8_t low;
-    uint8_t high;
-} utf8_shape;
-
-static size_t lead_length(uint8_t lead) {
-    if (lead < 0x80) return 1;
-    if (lead < 0xC2) return 0;
-    if (lead < 0xE0) return 2;
-    if (lead < 0xF0) return 3;
-    return lead < 0xF5 ? 4 : 0;
-}
-
-static uint8_t second_low(uint8_t lead) {
-    if (lead == 0xE0) return 0xA0;
-    return lead == 0xF0 ? 0x90 : 0x80;
-}
-
-static uint8_t second_high(uint8_t lead) {
-    if (lead == 0xED) return 0x9F;
-    return lead == 0xF4 ? 0x8F : 0xBF;
-}
-
-static utf8_shape utf8_shape_of(uint8_t lead) {
-    utf8_shape shape = {.length = lead_length(lead), .low = second_low(lead), .high = second_high(lead)};
-    return shape;
-}
-
-static size_t utf8_sequence_length(const uint8_t *bytes, size_t count) {
-    utf8_shape shape = utf8_shape_of(bytes[0]);
-    if (shape.length <= 1) return shape.length;
-    if (shape.length > count || bytes[1] < shape.low || bytes[1] > shape.high) return 0;
-    for (size_t index = 2; index < shape.length; index++) {
-        if (bytes[index] < 0x80 || bytes[index] > 0xBF) return 0;
-    }
-    return shape.length;
-}
 
 static bool utf8_is_valid(const uint8_t *bytes, size_t count) {
     size_t cursor = 0;
     while (cursor < count) {
-        size_t length = utf8_sequence_length(bytes + cursor, count - cursor);
+        size_t length = json_utf8_seq_len(bytes + cursor, count - cursor);
         if (length == 0) return false;
         cursor += length;
     }
@@ -56,7 +17,7 @@ static bool utf8_is_valid(const uint8_t *bytes, size_t count) {
 
 static bool has_control(const uint8_t *bytes, size_t count) {
     for (size_t index = 0; index < count; index++) {
-        if (bytes[index] < TEXT_FIRST || bytes[index] == TEXT_DEL) return true;
+        if (core_ascii_control(bytes[index])) return true;
     }
     return false;
 }
@@ -88,7 +49,7 @@ bool shifts_name_ok(const char *name, size_t cap) {
 }
 
 static char lower_ascii(char letter) {
-    return letter >= 'A' && letter <= 'Z' ? (char)(letter - 'A' + 'a') : letter;
+    return letter >= 'A' && letter <= 'Z' ? (letter - 'A' + 'a') & INT8_MAX : letter;
 }
 
 bool shifts_same_name(core_str_t left, core_str_t right) {

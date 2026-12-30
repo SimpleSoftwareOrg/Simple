@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/money/ledger/src/ledger_glue.h"
 
 static const uint8_t ledger_count_flags = LEDGER_SHARED_COUNT_HAS_PIECES | LEDGER_SHARED_COUNT_SETTLE;
@@ -56,7 +57,7 @@ static money_ledger_count_recorded ledger_recorded_of(const money_ledger_shared_
                                             .recorded_by = count->call.ticket.person,
                                             .book_cents = money_ledger_shared_balance(book),
                                             .correction_entry = settles ? book->n_entries + 1u : 0u,
-                                            .coins_cents = count->coins_cents, .note_bytes = (uint16_t)note.len,
+                                            .coins_cents = count->coins_cents, .note_bytes = count->note_bytes,
                                             .flags = count->flags};
     memcpy(recorded.pieces, count->pieces, sizeof recorded.pieces);
     if (!ledger_utf8(note)) {
@@ -81,7 +82,7 @@ static bool ledger_emit_correction(ev_out *out, const money_ledger_count_recorde
                                            .kind = LEDGER_SHARED_KIND_CORRECTION,
                                            .category = LEDGER_SHARED_CATEGORY_COUNT_RECONCILIATION,
                                            .flags = LEDGER_SHARED_FLAG_FROM_COUNT};
-    correction.amount_cents = (int32_t)(difference > 0 ? difference : -difference);
+    if (!core_narrow_i32(difference > 0 ? difference : -difference, &correction.amount_cents)) return false;
     return ledger_emit_entry(out, &correction, NULL);
 }
 
@@ -98,13 +99,13 @@ static void ledger_count_run(ev_out *out, const money_ledger_shared_ledger *book
     uint8_t problem = ledger_count_place(book, count, note.len, &settlement);
     money_ledger_count_recorded recorded;
     if (problem != LEDGER_VALID) {
-        (void)ledger_refuse(out, &request, problem);
+        ledger_refuse(out, &request, problem);
         return;
     }
     recorded = ledger_recorded_of(book, count, note, settlement.settles);
     if (!ledger_emit_count(out, &recorded, note)) return;
     if (settlement.settles && !ledger_emit_correction(out, &recorded, settlement.difference)) return;
-    (void)ledger_answer(out, &request, recorded.count);
+    ledger_answer(out, &request, recorded.count);
 }
 
 void ledger_on_count(const ev_view *view, const ev_head *head, const money_ledger_count *event, ev_out *out) {
@@ -117,7 +118,7 @@ void ledger_on_count(const ev_view *view, const ev_head *head, const money_ledge
         problem = ledger_count_fields(event, ledger_seconds(head));
     }
     if (problem != LEDGER_VALID) {
-        (void)ledger_refuse(out, &request, problem);
+        ledger_refuse(out, &request, problem);
         return;
     }
     ledger_count_run(out, book, event, texts.second);

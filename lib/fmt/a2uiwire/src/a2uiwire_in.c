@@ -121,13 +121,18 @@ static top_field_t match_top_field(const jpull_tok_t *tok) {
     return TOP_UNKNOWN;
 }
 
+static jpull_tok_t next_token(in_ctx_t *ctx) {
+    jpull_tok_t tok = {0};
+    tok.kind = jpull_next(ctx->pull, &tok);
+    return tok;
+}
+
 static bool read_dup_checked_slot(
     in_ctx_t *ctx,
     const str_slot_t *slot,
     unsigned int *seen_mask,
     unsigned int bit) {
-    jpull_tok_t tok;
-    jpull_next(ctx->pull, &tok);
+    jpull_tok_t tok = next_token(ctx);
     if ((*seen_mask & bit) != 0u) {
         return a2ui_fail_event(ctx->out, A2UI_REASON_BAD_JSON, tok.offset);
     }
@@ -164,8 +169,7 @@ static bool dispatch_action_span(in_ctx_t *ctx, action_field_t field, unsigned i
         span_slot_t slot = {1u << ACT_METADATA, false, &act->has_metadata, &act->metadata};
         return read_span_field(ctx, seen_mask, &slot);
     }
-    jpull_tok_t tok;
-    jpull_next(ctx->pull, &tok);
+    jpull_tok_t tok = next_token(ctx);
     return a2ui_skip_value(ctx, &tok, NULL);
 }
 
@@ -236,8 +240,7 @@ static bool error_field_slot(a2ui_error_t *err_info, error_field_t field, str_sl
 static bool dispatch_error_field(in_ctx_t *ctx, error_field_t field, unsigned int *seen_mask) {
     str_slot_t slot;
     if (!error_field_slot(&ctx->out->error, field, &slot)) {
-        jpull_tok_t tok;
-        jpull_next(ctx->pull, &tok);
+        jpull_tok_t tok = next_token(ctx);
         return a2ui_skip_value(ctx, &tok, NULL);
     }
     return read_dup_checked_slot(ctx, &slot, seen_mask, 1u << field);
@@ -266,8 +269,7 @@ static bool parse_top_version(in_ctx_t *ctx, top_state_t *state, uint64_t key_of
     if (state->has_version) {
         return a2ui_fail_event(ctx->out, A2UI_REASON_BAD_JSON, key_offset);
     }
-    jpull_tok_t val_tok;
-    jpull_next(ctx->pull, &val_tok);
+    jpull_tok_t val_tok = next_token(ctx);
     str_slot_t slot = {state->version, A2UI_VERSION_CAP, &state->version_len, NULL, false};
     if (!a2ui_copy_slot(ctx, &slot, &val_tok)) {
         return false;
@@ -289,8 +291,7 @@ static bool parse_wrapper_metadata(in_ctx_t *ctx, bool *has_data_model) {
         if (!tok.overlong && a2ui_str_eq_cstr(tok.text, "a2uiRendererDataModel")) {
             *has_data_model = true;
         }
-        jpull_tok_t val_tok;
-        jpull_next(ctx->pull, &val_tok);
+        jpull_tok_t val_tok = next_token(ctx);
         if (!a2ui_skip_value(ctx, &val_tok, NULL)) {
             return false;
         }
@@ -308,8 +309,7 @@ static bool parse_wrapper_member(in_ctx_t *ctx, top_field_t field, uint64_t key_
             return a2ui_fail_event(ctx->out, A2UI_REASON_BAD_JSON, key_offset);
         }
         state->has_message = true;
-        jpull_tok_t val_tok;
-        jpull_next(ctx->pull, &val_tok);
+        jpull_tok_t val_tok = next_token(ctx);
         return a2ui_skip_value(ctx, &val_tok, NULL);
     }
     if (state->has_metadata) {
@@ -332,8 +332,7 @@ static bool parse_top_kind_body(in_ctx_t *ctx, top_field_t field, uint64_t key_o
         return parse_error_obj(ctx);
     }
     state->kind = field == TOP_RENDERER_FN_RESP ? A2UI_IN_RENDERER_FUNCTION_RESPONSE : A2UI_IN_CALL_AGENT_FUNCTION;
-    jpull_tok_t val_tok;
-    jpull_next(ctx->pull, &val_tok);
+    jpull_tok_t val_tok = next_token(ctx);
     return a2ui_skip_value(ctx, &val_tok, NULL);
 }
 
@@ -433,13 +432,13 @@ bool a2ui_decode_line(a2ui_scratch_t *scratch, core_str_t line, a2ui_in_event_t 
     if (scratch == NULL || !prepare_line(&line, out)) {
         return scratch == NULL ? a2ui_fail_event(out, A2UI_REASON_BAD_ARG, 0) : false;
     }
-    jpull_limits_t limits = jpull_limits_default();
-    limits.max_depth = A2UI_MAX_DEPTH;
-    limits.skip_overlong = true;
-    if (!jpull_init(&scratch->pull, scratch->room, sizeof scratch->room, &limits) ||
-        !jpull_feed(&scratch->pull, line, true)) {
+    if (!a2ui_pull_start(scratch, line)) {
         return a2ui_fail_event(out, A2UI_REASON_BAD_ARG, 0);
     }
     in_ctx_t ctx = {&scratch->pull, out, line};
-    return decode_root(&ctx);
+    if (!decode_root(&ctx)) {
+        return false;
+    }
+    a2ui_press_find(scratch, line, &out->action);
+    return true;
 }

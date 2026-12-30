@@ -6,14 +6,20 @@
 #include <stdint.h>
 
 #include "systems/posting/channels/catalog/channels_catalog.h"
+#include "systems/posting/shared/posting_keys/posting_keys_store.h"
 #include "systems/posting/shared/posting_media/posting_media.h"
 
 enum {
     CHAN_SYNC_QUEUE_CAP = 64,
+    CHAN_SYNC_ASKS_PICTURE = 256,
     CHAN_SYNC_FOLLOW_PLACES = 16,
     CHAN_SYNC_FOLLOW_MOST = 15,
     CHAN_SYNC_MODE_API = 1,
+    CHAN_SYNC_MODE_MANUAL = 2,
+    CHAN_SYNC_MODE_DESK = 3,
     CHAN_SYNC_ROOM_HOLD_S = 60,
+    CHAN_SYNC_PICTURE_WAIT_S = 60,
+    CHAN_SYNC_PICTURE_TRIES = 5,
     CHAN_SYNC_CHECKS_MAX = 5,
     CHAN_SYNC_PERSON_ROOM_S = 900,
     CHAN_SYNC_CHECK_BASE_S = 60,
@@ -23,6 +29,8 @@ enum {
     CHAN_SYNC_RATE_MIN_S = 360,
     CHAN_SYNC_RATE_MAX_S = 3600,
     CHAN_SYNC_BUSY_WAIT_S = 5,
+    CHAN_SYNC_KEY_NET_S = 900,
+    CHAN_SYNC_KEY_BASE_S = 10,
     CHAN_SYNC_ALERT_STREAK = 5,
     CHAN_SYNC_BUDGET_MS = 10000,
     CHAN_SYNC_ATTEMPTS = 1,
@@ -61,8 +69,16 @@ typedef enum chan_sync_wait_reason {
     CHAN_WAIT_RATE_LIMITED = 6,
     CHAN_WAIT_CHECKING = 7,
     CHAN_WAIT_READY = 8,
-    CHAN_WAIT_QUOTA = 9
+    CHAN_WAIT_QUOTA = 9,
+    CHAN_WAIT_KEY_LOCKED = 10,
+    CHAN_WAIT_KEY_AWAY = 11
 } chan_sync_wait_reason;
+
+typedef enum chan_sync_key_hold {
+    CHAN_KEY_FREE = 0,
+    CHAN_KEY_LOCKED = 1,
+    CHAN_KEY_AWAY = 2
+} chan_sync_key_hold;
 
 typedef enum chan_sync_stage {
     CHAN_STAGE_FIRST = 0,
@@ -106,6 +122,12 @@ typedef struct chan_sync_channel {
     uint8_t last_post_set;
     uint8_t wait_is_quota;
     uint16_t token_use_s;
+    uint8_t mode_said;
+    uint8_t key_hold;
+    uint16_t key_left_s;
+    uint8_t key_misses;
+    uint8_t is_test;
+    uint8_t reserved[2];
 } chan_sync_channel;
 
 typedef struct chan_sync_item {
@@ -129,19 +151,42 @@ typedef struct chan_sync_item {
     char container_id[CHAN_SYNC_CONTAINER_CAP];
     uint8_t stage;
     posting_media_carousel_state carousel;
-    uint8_t reserved[7];
+    uint8_t is_for_a_hand;
+    uint8_t has_left;
+    uint8_t reserved[5];
 } chan_sync_item;
+
+typedef struct chan_sync_picture {
+    uint8_t pub_id[CHANNELS_ID_BYTES];
+    int64_t asked_us;
+    int64_t said_us;
+    uint8_t tries;
+    uint8_t said;
+    uint8_t reserved[6];
+} chan_sync_picture;
+
+typedef enum chan_sync_picture_step {
+    CHAN_PICTURE_ASK = 1,
+    CHAN_PICTURE_HOLD = 2,
+    CHAN_PICTURE_GO = 3,
+    CHAN_PICTURE_REPLACED = 4,
+    CHAN_PICTURE_GONE = 5,
+    CHAN_PICTURE_UNCHECKED = 6
+} chan_sync_picture_step;
 
 typedef struct chan_sync_book {
     chan_sync_channel channels[CHANNELS_CHANNELS_MAX];
     chan_sync_item items[CHAN_SYNC_QUEUE_CAP];
+    chan_sync_picture pictures[CHANNELS_CHANNELS_MAX];
     uint64_t next_order;
     uint32_t next_call;
     uint32_t wake_s;
     uint32_t ignored;
     uint32_t dropped;
     uint32_t missed_limit_s;
-    uint8_t reserved[4];
+    posting_keys_told keys;
+    uint8_t store_runs;
+    uint8_t reserved[3];
 } chan_sync_book;
 
 typedef struct chan_sync_state {
@@ -166,38 +211,62 @@ typedef struct chan_sync_waiting_info {
     uint32_t checking;
     uint32_t ready;
     uint32_t quota;
+    uint32_t key;
     chan_sync_wait_reason reason;
 } chan_sync_waiting_info;
 
-uint32_t chan_sync_backoff_s(uint32_t base_s, uint32_t cap_s, uint8_t count);
-uint32_t chan_sync_next_call_of(const chan_sync_book *book);
-bool chan_sync_refresh_floor_ok(const chan_sync_channel *chan, int64_t now_utc);
-bool chan_sync_takes_token(uint8_t service);
-uint16_t chan_sync_token_use(uint32_t life_s);
-bool chan_sync_token_held(const chan_sync_channel *chan, int64_t now_utc);
-uint32_t chan_sync_token_wait(const chan_sync_channel *chan, int64_t now_utc);
-bool chan_sync_refresh_flying(const chan_sync_book *book);
-bool chan_sync_look_asks(const chan_sync_channel *chan);
-bool chan_sync_chan_flying(const chan_sync_book *book, uint8_t channel);
-uint32_t chan_sync_find_by_pub(const chan_sync_book *book, const uint8_t pub_id[CHANNELS_ID_BYTES]);
-uint32_t chan_sync_find_place(const chan_sync_book *book, uint8_t channel, uint8_t kind);
-uint8_t chan_sync_room_for(const chan_sync_book *book, uint8_t channel);
-bool chan_sync_is_send(const chan_sync_item *item);
-int64_t chan_sync_helps_until(const chan_sync_book *book, const chan_sync_item *item, int64_t event_start_utc);
-bool chan_sync_look_fits(int64_t until_utc, int64_t now_utc, uint32_t wait_s);
-bool chan_sync_too_late(const chan_sync_book *book, const chan_sync_item *item, int64_t now_utc);
-uint32_t chan_sync_gap_left(const chan_sync_channel *chan, int64_t now_utc);
-uint32_t chan_sync_pick_check(const chan_sync_book *book, uint8_t channel);
-uint32_t chan_sync_pick_due(const chan_sync_book *book, uint8_t channel, int64_t now_utc);
+__attribute__((warn_unused_result)) uint32_t chan_sync_backoff_s(uint32_t base_s, uint32_t cap_s, uint8_t count);
+__attribute__((warn_unused_result)) uint32_t chan_sync_next_call_of(const chan_sync_book *book);
+__attribute__((warn_unused_result)) bool chan_sync_refresh_floor_ok(const chan_sync_channel *chan, int64_t now_utc);
+__attribute__((warn_unused_result)) bool chan_sync_takes_token(uint8_t service);
+__attribute__((warn_unused_result)) uint8_t chan_sync_send_step(uint8_t service);
+__attribute__((warn_unused_result)) uint16_t chan_sync_token_use(uint32_t life_s);
+__attribute__((warn_unused_result)) bool chan_sync_token_held(const chan_sync_channel *chan, int64_t now_utc);
+__attribute__((warn_unused_result)) uint32_t chan_sync_token_wait(const chan_sync_channel *chan, int64_t now_utc);
+__attribute__((warn_unused_result)) bool chan_sync_refresh_flying(const chan_sync_book *book);
+__attribute__((warn_unused_result)) bool chan_sync_look_asks(const chan_sync_channel *chan);
+__attribute__((warn_unused_result)) bool chan_sync_chan_flying(const chan_sync_book *book, uint8_t channel);
+__attribute__((warn_unused_result)) uint32_t chan_sync_find_by_pub(const chan_sync_book *book, const uint8_t pub_id[CHANNELS_ID_BYTES]);
+__attribute__((warn_unused_result)) uint32_t chan_sync_find_place(const chan_sync_book *book, uint8_t channel, uint8_t kind);
+__attribute__((warn_unused_result)) uint8_t chan_sync_room_for(const chan_sync_book *book, uint8_t channel);
+__attribute__((warn_unused_result)) bool chan_sync_is_send(const chan_sync_item *item);
+__attribute__((warn_unused_result)) int64_t chan_sync_helps_until(const chan_sync_book *book, const chan_sync_item *item, int64_t event_start_utc);
+__attribute__((warn_unused_result)) bool chan_sync_look_fits(int64_t until_utc, int64_t now_utc, uint32_t wait_s);
+__attribute__((warn_unused_result)) bool chan_sync_too_late(const chan_sync_book *book, const chan_sync_item *item, int64_t now_utc);
+__attribute__((warn_unused_result)) uint32_t chan_sync_gap_left(const chan_sync_channel *chan, int64_t now_utc);
+__attribute__((warn_unused_result)) uint32_t chan_sync_pick_late(const chan_sync_book *book, uint8_t channel, int64_t now_utc);
+__attribute__((warn_unused_result)) uint32_t chan_sync_pick_waiting(const chan_sync_book *book, uint8_t channel);
+__attribute__((warn_unused_result)) uint32_t chan_sync_pick_check(const chan_sync_book *book, uint8_t channel);
+__attribute__((warn_unused_result)) uint32_t chan_sync_pick_due(const chan_sync_book *book, uint8_t channel, int64_t now_utc);
 
-const chan_sync_channel *chan_sync_channel_of(const chan_sync_book *book, uint8_t channel);
-bool chan_sync_chan_usable(const chan_sync_channel *chan);
-bool chan_sync_refresh_due(const chan_sync_channel *chan);
-bool chan_sync_switch_is_on(const chan_sync_book *book, uint8_t channel);
-const chan_sync_item *chan_sync_in_flight(const chan_sync_book *book, uint8_t channel);
-bool chan_sync_last_success(const chan_sync_book *book, uint8_t channel, int64_t *time_utc);
-uint16_t chan_sync_last_success_remote(const chan_sync_book *book, uint8_t channel, const char **out_remote);
-bool chan_sync_last_failure(const chan_sync_book *book, uint8_t channel, chan_sync_failure *out);
-chan_sync_waiting_info chan_sync_waiting(const chan_sync_book *book, uint8_t channel);
+__attribute__((warn_unused_result)) chan_sync_picture_step chan_sync_picture_gate(const chan_sync_picture *row, const uint8_t pub_id[CHANNELS_ID_BYTES],
+                                                                                  int64_t now_us);
+void chan_sync_picture_on_wanted(chan_sync_picture *row, const ev_head *head, const channels_picture_wanted *event);
+void chan_sync_picture_on_said(chan_sync_picture *row, const ev_head *head, const channels_picture_said *event);
+void chan_sync_picture_on_ended(chan_sync_picture *row, const channels_ended *event);
+__attribute__((warn_unused_result)) uint32_t chan_sync_picture_hold_s(const chan_sync_book *book, uint8_t channel, int64_t now_us);
+__attribute__((warn_unused_result)) uint32_t chan_sync_channel_need(const chan_sync_book *book, uint8_t channel, int64_t now_utc, bool *ready);
+__attribute__((warn_unused_result)) bool chan_sync_key_holds(const chan_sync_channel *chan);
+__attribute__((warn_unused_result)) bool chan_sync_key_waits(const chan_sync_channel *chan);
+__attribute__((warn_unused_result)) bool chan_sync_ended_for_a_key(const channels_ended *event);
+void chan_sync_key_on_ended(chan_sync_book *book, const channels_ended *event);
+void chan_sync_key_on_store(chan_sync_book *book, const channels_store_seen *event);
+__attribute__((warn_unused_result)) bool chan_sync_stop_ends_with_its_key(const chan_sync_book *book, uint8_t channel);
+void chan_sync_key_tick(chan_sync_channel *chan, uint64_t step_s);
+__attribute__((warn_unused_result)) uint32_t chan_sync_pick_follow(const chan_sync_book *book, uint8_t channel);
+
+__attribute__((warn_unused_result)) const chan_sync_channel *chan_sync_channel_of(const chan_sync_book *book, uint8_t channel);
+__attribute__((warn_unused_result)) bool chan_sync_chan_usable(const chan_sync_channel *chan);
+__attribute__((warn_unused_result)) bool chan_sync_is_shut(const chan_sync_channel *chan);
+__attribute__((warn_unused_result)) bool chan_sync_setting_shuts(const chan_sync_channel *before, uint8_t mode, uint8_t enabled, uint8_t service);
+__attribute__((warn_unused_result)) bool chan_sync_is_by_hand(const chan_sync_channel *chan);
+__attribute__((warn_unused_result)) bool chan_sync_is_for_a_hand(const chan_sync_book *book, const chan_sync_item *item);
+__attribute__((warn_unused_result)) bool chan_sync_refresh_due(const chan_sync_channel *chan);
+__attribute__((warn_unused_result)) bool chan_sync_switch_is_on(const chan_sync_book *book, uint8_t channel);
+__attribute__((warn_unused_result)) const chan_sync_item *chan_sync_in_flight(const chan_sync_book *book, uint8_t channel);
+__attribute__((warn_unused_result)) bool chan_sync_last_success(const chan_sync_book *book, uint8_t channel, int64_t *time_utc);
+__attribute__((warn_unused_result)) uint16_t chan_sync_last_success_remote(const chan_sync_book *book, uint8_t channel, const char **out_remote);
+__attribute__((warn_unused_result)) bool chan_sync_last_failure(const chan_sync_book *book, uint8_t channel, chan_sync_failure *out);
+__attribute__((warn_unused_result)) chan_sync_waiting_info chan_sync_waiting(const chan_sync_book *book, uint8_t channel);
 
 #endif

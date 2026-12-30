@@ -27,6 +27,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/invoices_ask_bench.c", "tests/invoices_ask_expect.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/invoices_ask_bench.h"],
     exported_deps = [
         ":invoices_ask",
@@ -77,6 +78,7 @@ c_test(
 c_library(
     name = "model",
     srcs = ["tests/invoices_ask_model.c", "tests/invoices_ask_model_answer.c", "tests/invoices_ask_model_rules.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/invoices_ask_model.h"],
     exported_deps = [
         "//systems/money/invoices/catalog:catalog",

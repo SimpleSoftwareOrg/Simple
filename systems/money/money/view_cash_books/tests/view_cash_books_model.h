@@ -24,22 +24,22 @@ typedef struct model_state {
 
 extern model_picked model_chosen;
 void model_pick(const model_state *state, const money_answered_cash_books *answered, bool lists_entries);
-bool model_valid_read(const money_answered_cash_books *answered);
+__attribute__((warn_unused_result)) bool model_valid_read(const money_answered_cash_books *answered);
 void model_check_read(const model_state *state, const money_answered_cash_books *answered, core_str_t text);
 void model_check_list(const model_state *state, const money_answered_cash_books *answered, core_str_t text);
 void model_check_counts(const model_state *state, const money_answered_cash_books *answered, core_str_t text);
 void model_check_balance(const model_state *state, const money_answered_cash_books *answered, core_str_t text);
 void model_check_summary(const model_state *state, const money_answered_cash_books *answered, core_str_t text);
 
-uint32_t model_entries(const money_ledger_shared_ledger *ledger);
-uint32_t model_lines(const money_ledger_shared_ledger *ledger);
-int32_t model_line_night(const money_ledger_shared_ledger *ledger, uint16_t line);
-int64_t view_cash_books_model_signed(const money_ledger_shared_record *record);
-int64_t model_balance_after(const money_ledger_shared_ledger *ledger, int64_t night);
-int64_t model_balance_before(const money_ledger_shared_ledger *ledger, uint32_t slot);
+__attribute__((warn_unused_result)) uint32_t model_entries(const money_ledger_shared_ledger *ledger);
+__attribute__((warn_unused_result)) uint32_t model_lines(const money_ledger_shared_ledger *ledger);
+__attribute__((warn_unused_result)) int32_t model_line_night(const money_ledger_shared_ledger *ledger, uint16_t line);
+__attribute__((warn_unused_result)) int64_t view_cash_books_model_signed(const money_ledger_shared_record *record);
+__attribute__((warn_unused_result)) int64_t model_balance_after(const money_ledger_shared_ledger *ledger, int64_t night);
+__attribute__((warn_unused_result)) int64_t model_balance_before(const money_ledger_shared_ledger *ledger, uint32_t slot);
 void view_cash_books_model_require(bool holds);
-size_t model_put(char *out, size_t used, const char *format, ...);
-size_t view_cash_books_model_date(char *out, size_t used, int64_t night);
-size_t model_cents(char *out, size_t used, int64_t cents);
+__attribute__((warn_unused_result)) size_t model_put(char *out, size_t used, const char *format, ...);
+__attribute__((warn_unused_result)) size_t view_cash_books_model_date(char *out, size_t used, int64_t night);
+__attribute__((warn_unused_result)) size_t model_cents(char *out, size_t used, int64_t cents);
 
 #endif

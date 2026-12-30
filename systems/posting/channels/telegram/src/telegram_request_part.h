@@ -29,8 +29,8 @@ typedef struct telegram_req_plan {
     uint8_t reserved[3];
 } telegram_req_plan;
 
-bool telegram_req_write_body(const telegram_req_plan *plan, telegram_req_work *work, uint32_t *refuse_reason);
-bool telegram_req_write_wire(const telegram_req_plan *plan, telegram_req_work *work);
-bool telegram_req_pack_out(const telegram_req_work *work, const telegram_req_call *call, telegram_req_out *built);
+__attribute__((warn_unused_result)) bool telegram_req_write_body(const telegram_req_plan *plan, telegram_req_work *work, uint32_t *refuse_reason);
+__attribute__((warn_unused_result)) bool telegram_req_write_wire(const telegram_req_plan *plan, telegram_req_work *work);
+__attribute__((warn_unused_result)) bool telegram_req_pack_out(const telegram_req_work *work, const telegram_req_call *call, telegram_req_out *built);
 
 #endif

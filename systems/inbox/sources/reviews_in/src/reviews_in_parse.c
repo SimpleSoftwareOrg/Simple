@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/inbox/sources/reviews_in/src/reviews_in_internal.h"
 
 static void fill_ready(const reviews_answer_item *item, sources_message_ready *ready) {
@@ -89,7 +90,7 @@ static void copy_target(const reviews_in_poll *poll, reviews_in_parse_work *work
 
 static void init_work(const reviews_in_poll *poll, const ev_head *head,
                       const outcall_answered *event, reviews_in_parse_work *work) {
-    int64_t now_utc = head->time_us > 0 ? head->time_us / 1000000 : 0;
+    int64_t now_utc = head->time_us > 0 ? head->time_us / CORE_MICROS_PER_SECOND : 0;
     memset(work, 0, sizeof *work);
     work->call = poll->call;
     work->page_index = poll->page_index >= 1 ? poll->page_index : 1U;

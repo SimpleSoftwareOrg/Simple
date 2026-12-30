@@ -16,7 +16,7 @@ static core_buf_t B;
 
 static void fresh(void) {
     memset(store, 0xA5, sizeof store);
-    core_buf_init(&B, store, sizeof store);
+    (void)core_buf_init(&B, store, sizeof store);
 }
 
 /* A readable copy of `s` (len bytes) that ends exactly at a page boundary; the next page is inaccessible, so

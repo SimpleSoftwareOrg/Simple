@@ -46,7 +46,7 @@ static uint32_t build_texts(uint16_t kind, const uint8_t *record, unsigned char 
     text(failure.reason, sizeof failure.reason, record[3]);
     if (kind == OUTSIDE_FOREIGN_POS_CHANGE_NAMED) memcpy(payload, &named, sizeof named);
     else memcpy(payload, &failure, sizeof failure);
-    return kind == OUTSIDE_FOREIGN_POS_CHANGE_NAMED ? (uint32_t)sizeof named : (uint32_t)sizeof failure;
+    return kind == OUTSIDE_FOREIGN_POS_CHANGE_NAMED ? sizeof named : sizeof failure;
 }
 
 static uint32_t build_applied(uint16_t kind, const uint8_t *record, unsigned char *payload) {
@@ -56,23 +56,23 @@ static uint32_t build_applied(uint16_t kind, const uint8_t *record, unsigned cha
                                      .pos_group = groups[record[4] % 8u], .outcome = record[5] % 4u};
     if (kind == OUTSIDE_FOREIGN_POS_CHANGE_APPLIED) memcpy(payload, &product, sizeof product);
     else memcpy(payload, &category, sizeof category);
-    return kind == OUTSIDE_FOREIGN_POS_CHANGE_APPLIED ? (uint32_t)sizeof product : (uint32_t)sizeof category;
+    return kind == OUTSIDE_FOREIGN_POS_CHANGE_APPLIED ? sizeof product : sizeof category;
 }
 
 static uint32_t build_category(uint16_t kind, const uint8_t *record, unsigned char *payload) {
     pos_category_set set = {.group = groups[record[1] % 8u], .order = (int32_t)record[2] * 40 - 5000, .stand = record[3],
                             .flags = record[4] % 32u};
     pos_category_change_set change = {.change = numbers[record[1] % 8u], .rev = record[2], .group = groups[record[3] % 8u],
-                                      .order = (uint16_t)(record[4] * 40u), .kind = record[5] % 3u, .mask = record[6] % 4u};
+                                      .order = record[4] * 40u, .kind = record[5] % 3u, .mask = record[6] % 4u};
     text(set.stand_name, sizeof set.stand_name, record[5]);
     text(change.name, sizeof change.name, record[7]);
     if (kind == OUTSIDE_FOREIGN_POS_CATEGORY_SET) memcpy(payload, &set, sizeof set);
     else memcpy(payload, &change, sizeof change);
-    return kind == OUTSIDE_FOREIGN_POS_CATEGORY_SET ? (uint32_t)sizeof set : (uint32_t)sizeof change;
+    return kind == OUTSIDE_FOREIGN_POS_CATEGORY_SET ? sizeof set : sizeof change;
 }
 
 static uint8_t mostly_below(uint8_t value, uint8_t bound) {
-    return value == 255u ? value : (uint8_t)(value % bound);
+    return value == 255u ? value : (value % bound);
 }
 
 static uint32_t build_item(uint16_t kind, const uint8_t *record, unsigned char *payload) {
@@ -83,7 +83,7 @@ static uint32_t build_item(uint16_t kind, const uint8_t *record, unsigned char *
     text(set.inv, sizeof set.inv, record[7]);
     if (kind == OUTSIDE_FOREIGN_POS_ITEM_SET) memcpy(payload, &set, sizeof set);
     else memcpy(payload, &key, sizeof key);
-    return kind == OUTSIDE_FOREIGN_POS_ITEM_SET ? (uint32_t)sizeof set : (uint32_t)sizeof key;
+    return kind == OUTSIDE_FOREIGN_POS_ITEM_SET ? sizeof set : sizeof key;
 }
 
 static bool is_grouping(uint16_t kind) {

@@ -29,7 +29,10 @@ typedef struct e2e_chan_spec {
     uint8_t service;
     uint16_t flags;
     uint8_t image_max;
-    uint8_t reserved;
+    uint8_t image_min;
+    const char *name;
+    uint8_t is_off;
+    uint8_t reserved[7];
 } e2e_chan_spec;
 
 typedef struct e2e_image_spec {
@@ -45,30 +48,32 @@ typedef struct e2e_answer_spec {
     const char *body;
 } e2e_answer_spec;
 
-bool e2e_open(posting_bench *bench);
-evstep_rc e2e_set_channel(posting_bench *bench, const e2e_chan_spec *spec);
-evstep_rc e2e_plain_rule(posting_bench *bench, uint8_t channel, uint8_t enabled);
-evstep_rc e2e_set_route_id(posting_bench *bench, uint8_t channel, uint8_t kind, const char *value);
-evstep_rc e2e_set_image_base(posting_bench *bench, const char *base_url);
-evstep_rc e2e_set_image_prefix(posting_bench *bench, uint8_t channel, const char *prefix);
-evstep_rc e2e_set_route(posting_bench *bench, uint16_t route_id, uint8_t channel, const char *lang);
-evstep_rc e2e_set_route_story(posting_bench *bench, uint16_t route_id, uint8_t channel, uint8_t story);
-evstep_rc e2e_set_switch(posting_bench *bench, uint8_t channel, uint8_t enabled);
-evstep_rc e2e_seed_event_image(posting_bench *bench, uint32_t num, const char *variant, const char *url);
-evstep_rc e2e_seed_event_images(posting_bench *bench, uint32_t num, const e2e_image_spec *rows, uint8_t count);
-evstep_rc e2e_send_draft(posting_bench *bench, const e2e_post_spec *spec);
-evstep_rc e2e_schedule_to_due(posting_bench *bench, const e2e_post_spec *spec);
-evstep_rc e2e_tick_kind(posting_bench *bench, uint16_t kind, uint32_t advance_s);
-evstep_rc e2e_tick_channels(posting_bench *bench, uint32_t advance_s);
-evstep_rc e2e_tick_channels_only(posting_bench *bench, uint32_t advance_s);
-evstep_rc e2e_give_token(posting_bench *bench);
-uint32_t e2e_count_token_calls(const posting_bench *bench);
+__attribute__((warn_unused_result)) bool e2e_open(posting_bench *bench);
+__attribute__((warn_unused_result)) evstep_rc e2e_set_channel(posting_bench *bench, const e2e_chan_spec *spec);
+__attribute__((warn_unused_result)) evstep_rc e2e_plain_rule(posting_bench *bench, uint8_t channel, uint8_t enabled);
+__attribute__((warn_unused_result)) evstep_rc e2e_set_route_id(posting_bench *bench, uint8_t channel, uint8_t kind, const char *value);
+__attribute__((warn_unused_result)) evstep_rc e2e_set_image_base(posting_bench *bench, const char *base_url);
+__attribute__((warn_unused_result)) evstep_rc e2e_set_image_prefix(posting_bench *bench, uint8_t channel, const char *prefix);
+__attribute__((warn_unused_result)) evstep_rc e2e_set_route(posting_bench *bench, uint16_t route_id, uint8_t channel, const char *lang);
+__attribute__((warn_unused_result)) evstep_rc e2e_set_route_story(posting_bench *bench, uint16_t route_id, uint8_t channel, uint8_t story);
+__attribute__((warn_unused_result)) evstep_rc e2e_set_switch(posting_bench *bench, uint8_t channel, uint8_t enabled);
+__attribute__((warn_unused_result)) evstep_rc e2e_seed_event_image(posting_bench *bench, uint32_t num, const char *variant, const char *url);
+__attribute__((warn_unused_result)) evstep_rc e2e_seed_event_images(posting_bench *bench, uint32_t num, const e2e_image_spec *rows, uint8_t count);
+__attribute__((warn_unused_result)) evstep_rc e2e_send_draft(posting_bench *bench, const e2e_post_spec *spec);
+__attribute__((warn_unused_result)) evstep_rc e2e_schedule_to_due(posting_bench *bench, const e2e_post_spec *spec);
+__attribute__((warn_unused_result)) evstep_rc e2e_tick_kind(posting_bench *bench, uint16_t kind, uint32_t advance_s);
+__attribute__((warn_unused_result)) evstep_rc e2e_tick_channels(posting_bench *bench, uint32_t advance_s);
+__attribute__((warn_unused_result)) evstep_rc e2e_tick_channels_only(posting_bench *bench, uint32_t advance_s);
+__attribute__((warn_unused_result)) evstep_rc e2e_give_token(posting_bench *bench);
+__attribute__((warn_unused_result)) uint32_t e2e_count_token_calls(const posting_bench *bench);
 void e2e_drain_editorial(posting_bench *bench, uint32_t ticks);
-evstep_rc e2e_answer_latest_go(posting_bench *bench, const e2e_answer_spec *spec);
-uint32_t e2e_area_count_kind(const posting_bench *bench, uint16_t kind);
-bool e2e_area_has_request_text(const posting_bench *bench, const char *needle);
-bool e2e_area_has_alert(const posting_bench *bench, uint8_t channel, uint8_t reason);
-uint64_t e2e_latest_go_seq(const posting_bench *bench, uint16_t service);
+__attribute__((warn_unused_result)) evstep_rc e2e_answer_latest_go(posting_bench *bench, const e2e_answer_spec *spec);
+__attribute__((warn_unused_result)) uint32_t e2e_area_count_request_text(const posting_bench *bench, const char *needle);
+__attribute__((warn_unused_result)) uint32_t e2e_area_count_kind(const posting_bench *bench, uint16_t kind);
+__attribute__((warn_unused_result)) uint32_t e2e_area_count_either(const posting_bench *bench, uint16_t kind, uint16_t other);
+__attribute__((warn_unused_result)) bool e2e_area_has_request_text(const posting_bench *bench, const char *needle);
+__attribute__((warn_unused_result)) bool e2e_area_has_alert(const posting_bench *bench, uint8_t channel, uint8_t reason);
+__attribute__((warn_unused_result)) uint64_t e2e_latest_go_seq(const posting_bench *bench, uint16_t service);
 void e2e_pub_id_of(uint32_t num, uint32_t rev, uint8_t channel, uint8_t out_id[EDITORIAL_ID_BYTES]);
 
 #endif

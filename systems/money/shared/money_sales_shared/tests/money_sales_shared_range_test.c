@@ -19,8 +19,8 @@ static bool unchanged_but_rejected(uint32_t rejected) {
 
 static void start_with_a_sale(void) {
     money_sales_receipt sale = sales_shared_bench_sale(11, NIGHT);
-    sales_shared_bench_open();
-    bench_put(&sale);
+    (void)sales_shared_bench_open();
+    (void)bench_put(&sale);
     memcpy(&before, bench_sales(), sizeof before);
 }
 
@@ -155,7 +155,7 @@ static void fill_a_full_state(void) {
 
 static void t_stored_fold_outside_the_array_changes_nothing_in_a_full_state(ctest_t *test) {
     money_sales_receipt outside = sales_shared_bench_sale(7, BENCH_FIRST_NIGHT + MONEY_SALES_SHARED_NIGHTS_CAP);
-    sales_shared_bench_open();
+    (void)sales_shared_bench_open();
     fill_a_full_state();
     CHECK(test, sales_shared_bench_preset(&preset));
     CHECK_EQ_I64(test, bench_put(&outside), EVTEST_OK);
@@ -168,7 +168,7 @@ static void t_stored_fold_outside_the_array_changes_nothing_in_a_full_state(ctes
 static void t_a_stored_night_count_past_the_array_never_indexes_past_it(ctest_t *test) {
     money_sales_receipt known = sales_shared_bench_sale(7, BENCH_FIRST_NIGHT + 5);
     money_sales_receipt other = sales_shared_bench_sale(8, BENCH_FIRST_NIGHT + MONEY_SALES_SHARED_NIGHTS_CAP + 5);
-    sales_shared_bench_open();
+    (void)sales_shared_bench_open();
     fill_a_full_state();
     preset.n_nights = UINT32_MAX;
     CHECK(test, sales_shared_bench_preset(&preset));
@@ -182,7 +182,7 @@ static void t_a_stored_night_count_past_the_array_never_indexes_past_it(ctest_t 
 
 static void t_a_stored_ring_position_past_the_ring_wraps_into_it(ctest_t *test) {
     money_sales_receipt sale = sales_shared_bench_sale(7, NIGHT);
-    sales_shared_bench_open();
+    (void)sales_shared_bench_open();
     memset(&preset, 0, sizeof preset);
     preset.kept_next = UINT32_MAX;
     preset.n_kept = UINT32_MAX;

@@ -62,10 +62,11 @@ ENTRY_VECTORS = {
     "desk.answer": "6979e5a72dee58bdcf11c3acba34a139e54abf45cc3efd7b75054677902d5f02",
     "rt.step_refused": "3b65ec69931ebb5f72ff3d928d4285f469b06ef02f06d8d762763ce83f290772",
     "rt.started": "2e489677a752d444c545ab05c14dea6a9fba765ec051720ee623cb688a0adc5e",
+    "rt.version": "635c50a260205916ff482da58a5914a1b3f608e4e9c266c44947c942b23fd69e",
     "probe.nested": "78943704ef089d2a9926e231a2e5dd607d8f83e4e39706d6e96a394045bd7c8a",
 }
 HEAD_VECTORS = {
-    "rt": "9ddab19f7daf5b225aecf11596feb1e3554f5110987be66c3ddcefc38aabaecf",
+    "rt": "0552f48f0dc21f7f49acb636d115f475cfbe5e6bb8065b48f0c73bd4a3b94907",
     "tally.counts": "ac585859fe1f175e5a3577948c386853d94f043dab16d9568d58e4a72db23156",
     "kiosk.desk": "097f85c15312ac62bf1266a0f66db726d2f3700c96ed8449c0605c907c65fd46",
     "kiosk.foreign": "d310f87e184606706fb9e48654806fecfea0ccf81fff91ad1dd1865ffb89e634",
@@ -178,7 +179,7 @@ GROWS_PASSING = [
     [edit(DESK_LOCK, "range field request 0 255\n2 desk", "range field request 0 300\n2 desk")],
     [edit(COUNTS_LOCK, "range field amount -1000 1000", "range field amount -2000 1000")],
     [edit(DESK_LOCK, "range field outcome 1 5\n", "")],
-    [edit(RT_LOCK, "head 2", "2 rt.extra " + "0" * 64 + "\nrange field value 0 1\nhead 3")],
+    [edit(RT_LOCK, "head 3", "3 rt.extra " + "0" * 64 + "\nrange field value 0 1\nhead 4")],
 ]
 LOCK_SYNTAX_EDITS = [
     edit(DESK_LOCK, "head 4", "heed 4"),

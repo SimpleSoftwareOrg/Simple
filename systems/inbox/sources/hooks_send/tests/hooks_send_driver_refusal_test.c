@@ -86,7 +86,7 @@ static void hooks_send_driver_refusal_expect_driver(ctest_t *test,
 static void hooks_send_driver_refusal_raw_case(ctest_t *test, const outcall_answered_blobs *answer,
                                                const unsigned char *tail, uint32_t tail_len) {
     const hooks_send_item *item;
-    outcall_answered_blobs event;
+    static outcall_answered_blobs event;
     outcall_result result;
     sources_send_ended ended;
     CHECK(test, hooks_send_bench_open());

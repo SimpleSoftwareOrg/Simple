@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
+#include <strings.h>
 
 #include "ctest/ctest.h"
 #include "systems/factory_work/run/brief/brief.h"
@@ -12,7 +13,8 @@ enum { BIG_BODY = 60000, ITEMS = 400, LONG_RULES = 16385, SLACK = 64, LARGE_ISSU
 static const char base[] = "0123456789abcdef0123456789abcdef01234567";
 static const char list_head[] = "## Done when\n\n- [ ] One.\n\n# Notes\n\n";
 static const char item_line[] = "- [ ] aaaaaaaaaa\n";
-static const char result_tail[] = "- Keep the file to at most 16384 bytes. A larger one is not read at all.\n";
+static const char result_tail[] =
+    "- Last, run `jq -e type /work/repo/.git/factory/result.json`: one JSON object with nothing behind it prints \"object\" once and no error.\n";
 static brief_card card;
 static char text[BRIEF_TEXT_MAX];
 static char rules[LONG_RULES];
@@ -88,11 +90,28 @@ static void t_lines_are_trimmed_and_controls_blanked(ctest_t *test) {
     size_t len = 0;
     card_of("A\tB\001C  ", "", "Intro \x7f\n## Done when \n- [ ] One\n- [ ]   \n- [x] Two\n# Next\n- [ ] Three\n");
     CHECK_EQ_U64(test, render(0u, &len), BRIEF_OK);
-    CHECK(test, holds(len, "# JUI issue #7: your task\n"));
+    CHECK(test, holds(len, "# Issue #7: your task\n"));
     CHECK(test, holds(len, "\n> Title: A\tB C\n> Labels: (none)\n>\n> Intro\n> ## Done when\n> - [ ] One\n> - [ ]\n"));
     CHECK(test, holds(len, "holds:\n\n- [ ] One\n\n## The repository's rules\n\n"));
     CHECK(test, holds(len, "> - [ ] Three\n"));
     CHECK(test, !holds(len, "\n- [ ] Three\n"));
+}
+
+static bool holds_any_case(size_t len, const char *word) {
+    size_t length = strlen(word);
+    for (size_t place = 0; place + length <= len; place++) {
+        if (strncasecmp(text + place, word, length) == 0) return true;
+    }
+    return false;
+}
+
+static void t_the_brief_names_no_project_and_no_check_of_its_own(ctest_t *test) {
+    static const char *const words[] = {"jui", "SimpleSoftwareOrg", "gate_job", "build.sh", "buck"};
+    size_t len = 0;
+    card_of("t", "", "## Done when\n- [ ] One.\n");
+    CHECK_EQ_U64(test, render(0u, &len), BRIEF_OK);
+    for (size_t index = 0; index < sizeof words / sizeof words[0]; index++) CHECK(test, !holds_any_case(len, words[index]));
+    CHECK(test, holds(len, "the checks that .github/factory/brief.md, quoted above, names"));
 }
 
 static void t_hidden_characters_reach_no_brief(ctest_t *test) {
@@ -172,6 +191,20 @@ static void t_long_lists_and_rules_are_refused(ctest_t *test) {
     CHECK(test, holds(len, "rrrr\n\n## How to work\n"));
 }
 
+static void t_the_second_file_starts_on_its_own_line(ctest_t *test) {
+    brief_input input = {.card = &card, .rules = "- first", .rules_len = 7u, .checks = "# Checks\n", .checks_len = 9u, .base = base, .issue = 7u};
+    size_t len = 0;
+    card_of("t", "", "## Done when\n- [ ] One.\n");
+    CHECK_EQ_U64(test, brief_render(&input, text, sizeof text, &len), BRIEF_OK);
+    CHECK(test, holds(len, "> - first\n> # Checks\n\n## How to work\n"));
+    memset(rules, 'r', sizeof rules);
+    input.rules = rules;
+    input.rules_len = LONG_RULES - 1u - input.checks_len;
+    CHECK_EQ_U64(test, brief_render(&input, text, sizeof text, &len), BRIEF_OK);
+    input.rules_len++;
+    CHECK_EQ_U64(test, brief_render(&input, text, sizeof text, &len), BRIEF_BAD_RULES);
+}
+
 static void t_a_long_body_is_cut_with_a_mark(ctest_t *test) {
     size_t len = 0;
     size_t tail = sizeof result_tail - 1u;
@@ -229,12 +262,14 @@ CTEST_SUITE("brief_text",
             {"the_wall_limit_is_told_in_minutes", t_the_wall_limit_is_told_in_minutes},
             {"the_result_is_written_early_and_no_stress_runs", t_the_result_is_written_early_and_no_stress_runs},
             {"lines_are_trimmed_and_controls_blanked", t_lines_are_trimmed_and_controls_blanked},
+            {"the_brief_names_no_project_and_no_check_of_its_own", t_the_brief_names_no_project_and_no_check_of_its_own},
             {"hidden_characters_reach_no_brief", t_hidden_characters_reach_no_brief},
             {"a_missing_list_is_no_done", t_a_missing_list_is_no_done},
             {"a_plain_done_line_starts_a_list", t_a_plain_done_line_starts_a_list},
             {"a_bold_done_line_starts_a_list", t_a_bold_done_line_starts_a_list},
             {"a_line_that_only_holds_the_words_is_no_list", t_a_line_that_only_holds_the_words_is_no_list},
             {"long_lists_and_rules_are_refused", t_long_lists_and_rules_are_refused},
+            {"the_second_file_starts_on_its_own_line", t_the_second_file_starts_on_its_own_line},
             {"a_long_body_is_cut_with_a_mark", t_a_long_body_is_cut_with_a_mark},
             {"a_large_issue_with_the_longest_rules_is_whole", t_a_large_issue_with_the_longest_rules_is_whole},
             {"one_byte_over_the_limit_is_cut", t_one_byte_over_the_limit_is_cut})

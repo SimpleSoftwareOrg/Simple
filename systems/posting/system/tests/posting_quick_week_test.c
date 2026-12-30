@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ctest/ctest.h"
 #include "lib/rt/rawfile/rawfile.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"

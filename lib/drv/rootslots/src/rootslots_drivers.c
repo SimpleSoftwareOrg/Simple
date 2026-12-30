@@ -46,9 +46,14 @@ drv root_drop_driver(uint64_t *dropped) {
 static https_outcome counted(void *context, const https_exchange *exchange, https_reply *reply) {
     root_counter *counter = context;
     const root_exchanger *inner = &counter->inner;
-    root_asked asked = {.exchange = exchange, .reply = reply};
+    root_asked asked = {.exchange = exchange, .reply = reply, .spent = &counter->spent};
+    https_outcome outcome;
+    reqtime_class was = REQTIME_OWN;
     if (counter->exchanges < UINT32_MAX) counter->exchanges++;
-    return inner->exchange(inner->context, &asked);
+    if (counter->book != NULL) was = reqtime_enter(counter->book, REQTIME_OUTSIDE);
+    outcome = inner->exchange(inner->context, &asked);
+    if (counter->book != NULL) reqtime_leave(counter->book, was);
+    return outcome;
 }
 
 https_transport root_counter_transport(root_counter *counter, root_exchanger inner) {

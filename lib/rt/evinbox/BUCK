@@ -30,6 +30,8 @@ c_test(name = "evinbox_init_test", srcs = ["tests/evinbox_init_test.c"] + _KIT, 
 
 c_test(name = "evinbox_push_test", srcs = ["tests/evinbox_push_test.c"] + _KIT, deps = _DEPS)
 
+c_test(name = "evinbox_host_only_test", srcs = ["tests/evinbox_host_only_test.c"] + _KIT, deps = _DEPS)
+
 c_test(name = "evinbox_full_test", srcs = ["tests/evinbox_full_test.c"] + _KIT, deps = _DEPS)
 
 c_test(name = "evinbox_wrap_test", srcs = ["tests/evinbox_wrap_test.c"] + _KIT, deps = _DEPS)

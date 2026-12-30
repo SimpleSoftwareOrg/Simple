@@ -43,6 +43,7 @@ c_library(
         "//lib/fmt/eutime:eutime",
         "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
+        "//lib/sim/testfit:testfit",
         "//systems/front/notify/catalog:catalog",
         "//systems/money/foreign:foreign",
     ],
@@ -104,6 +105,48 @@ c_test(
     deps = [":world"],
 )
 
+c_test(
+    name = "monthcheck_calendar_test",
+    srcs = ["tests/monthcheck_calendar_test.c"],
+    deps = [":world", "//lib/fmt/eutime:eutime"],
+)
+
+c_test(
+    name = "monthcheck_call_test",
+    srcs = ["tests/monthcheck_call_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "monthcheck_changed_test",
+    srcs = ["tests/monthcheck_changed_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "monthcheck_gaps_test",
+    srcs = ["tests/monthcheck_gaps_test.c"],
+    deps = [":world"],
+)
+
+c_test(
+    name = "monthcheck_nights_test",
+    srcs = ["tests/monthcheck_nights_test.c"],
+    deps = [":world", "//lib/fmt/eutime:eutime", "//systems/money/foreign:foreign"],
+)
+
+c_test(
+    name = "monthcheck_pairs_test",
+    srcs = ["tests/monthcheck_pairs_test.c"],
+    deps = [":world", "//systems/front/notify/catalog:catalog"],
+)
+
+c_test(
+    name = "monthcheck_waiver_test",
+    srcs = ["tests/monthcheck_waiver_test.c"],
+    deps = [":world"],
+)
+
 c_library(
     name = "bench",
     srcs = ["tests/monthcheck_bench.c", "tests/monthcheck_bench_out.c", "tests/monthcheck_foreign.c"],
@@ -158,6 +201,12 @@ c_test(
     name = "monthcheck_close_test",
     srcs = ["tests/monthcheck_close_test.c"],
     deps = [":world", "//lib/fmt/eutime:eutime"],
+)
+
+c_test(
+    name = "monthcheck_owed_test",
+    srcs = ["tests/monthcheck_owed_test.c"],
+    deps = [":bench"],
 )
 
 c_library(

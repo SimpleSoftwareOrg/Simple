@@ -3,6 +3,7 @@
 
 #include "ctest/ctest.h"
 #include "systems/posting/channels/chan_setup/tests/chan_setup_audit_kit.h"
+#include "systems/posting/shared/posting_halt/posting_halt.h"
 
 static chan_setup_bench chan_setup_audit_status_bench;
 
@@ -116,6 +117,28 @@ static void t_chan_setup_audit_status_with_a_channel_has_no_such_line(ctest_t *t
     CHECK(test, strstr(chan_setup_audit_status_bench.reply_text, "set up yet") == NULL);
 }
 
+static void chan_setup_audit_status_stop_all(uint8_t reason) {
+    chan_sync_book *book = chan_setup_bench_sync();
+    for (uint8_t channel = 1u; channel <= 16u; channel++) {
+        book->channels[channel - 1u].halt_reason = reason;
+        book->items[channel - 1u] = (chan_sync_item){.channel = channel, .phase = CHAN_PHASE_DUE, .operation = CHANNELS_OP_SEND};
+        memset(book->items[channel - 1u].pub_id, channel, sizeof book->items[channel - 1u].pub_id);
+    }
+}
+
+static void t_chan_setup_audit_status_of_16_channels_that_lost_the_key_store_is_whole(ctest_t *test) {
+    static const char stopped[] = " held=1 (waiting, the channel is stopped: the key store does not let Simple read a key it needs)"
+                                  " do=give Simple the right to read its keys in the key store; then the channel goes on by itself"
+                                  " no default destination: set it with route_ids_set, route_id 0\n";
+    uint32_t found = 0u;
+    chan_setup_audit_open(test, &chan_setup_audit_status_bench);
+    chan_setup_audit_status_fill_all();
+    chan_setup_audit_status_stop_all(POSTING_HALT_NO_RIGHT_TO_KEY);
+    CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&chan_setup_audit_status_bench, 3u, "{}"), EVTEST_OK);
+    for (const char *place = strstr(chan_setup_audit_status_bench.reply_text, stopped); place != NULL; place = strstr(place + 1, stopped)) found += 1u;
+    CHECK_EQ_U64(test, found, 16u);
+}
+
 CTEST_SUITE("chan_setup_audit_status_reply",
             {"status_without_a_channel_says_what_to_do", t_chan_setup_audit_status_without_a_channel_says_what_to_do},
             {"status_with_a_channel_has_no_such_line", t_chan_setup_audit_status_with_a_channel_has_no_such_line},
@@ -123,4 +146,6 @@ CTEST_SUITE("chan_setup_audit_status_reply",
             {"status_reply_fits_8192_with_16_channels_and_128_byte_ids",
              t_chan_setup_audit_status_reply_fits_8192_with_16_channels_and_128_byte_ids},
             {"status_out_of_range_words_use_safe_defaults",
-             t_chan_setup_audit_status_out_of_range_words_use_safe_defaults})
+             t_chan_setup_audit_status_out_of_range_words_use_safe_defaults},
+            {"status_of_16_channels_that_lost_the_key_store_is_whole",
+             t_chan_setup_audit_status_of_16_channels_that_lost_the_key_store_is_whole})

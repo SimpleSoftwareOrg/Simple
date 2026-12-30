@@ -114,33 +114,33 @@ typedef struct mbook_rates {
     mbook_person rows[MBOOK_PEOPLE];
 } mbook_rates;
 
-bool mbook_email_set(mbook_email *email, core_str_t text);
-bool mbook_email_same(const mbook_email *left, const mbook_email *right);
+__attribute__((warn_unused_result)) bool mbook_email_set(mbook_email *email, core_str_t text);
+__attribute__((warn_unused_result)) bool mbook_email_same(const mbook_email *left, const mbook_email *right);
 
-uint32_t mbook_permit_open(mbook_permits *permits, const mbook_grant *grant, uint64_t now_ms);
-uint32_t mbook_permit_find(const mbook_permits *permits, const mbook_file *file, uint64_t now_ms);
-bool mbook_permit_live(const mbook_permits *permits, uint32_t index, uint64_t conn);
+__attribute__((warn_unused_result)) uint32_t mbook_permit_open(mbook_permits *permits, const mbook_grant *grant, uint64_t now_ms);
+__attribute__((warn_unused_result)) uint32_t mbook_permit_find(const mbook_permits *permits, const mbook_file *file, uint64_t now_ms);
+__attribute__((warn_unused_result)) bool mbook_permit_live(const mbook_permits *permits, uint32_t index, uint64_t conn);
 void mbook_permit_begin(mbook_permits *permits, uint32_t index);
 void mbook_permit_add(mbook_permits *permits, uint32_t index, uint64_t bytes);
 void mbook_permit_finish(mbook_permits *permits, uint32_t index, mbook_end end);
 void mbook_permit_revoke(mbook_permits *permits, uint64_t conn);
 void mbook_permits_age(mbook_permits *permits, uint64_t now_ms);
-uint32_t mbook_permit_ended(const mbook_permits *permits, upload_sent *record);
+__attribute__((warn_unused_result)) uint32_t mbook_permit_ended(const mbook_permits *permits, upload_sent *record);
 void mbook_permit_free(mbook_permits *permits, uint32_t index);
-uint32_t mbook_permits_taken(const mbook_permits *permits);
+__attribute__((warn_unused_result)) uint32_t mbook_permits_taken(const mbook_permits *permits);
 
-uint32_t mbook_upload_open(mbook_uploads *uploads, const mbook_upload *upload);
-bool mbook_upload_named(mbook_uploads *uploads, uint32_t index, uint32_t number);
-uint32_t mbook_upload_of(const mbook_uploads *uploads, uint64_t conn);
-uint32_t mbook_upload_at(const mbook_uploads *uploads, mbook_stage stage);
-uint32_t mbook_upload_part_bytes(const mbook_uploads *uploads, uint32_t index, uint32_t part);
-uint32_t mbook_upload_find(const mbook_uploads *uploads, uint32_t upload, const mbook_email *email);
-bool mbook_upload_mark(mbook_uploads *uploads, uint32_t index, uint32_t part);
-bool mbook_upload_complete(const mbook_uploads *uploads, uint32_t index);
-uint32_t mbook_upload_stale(const mbook_uploads *uploads, uint64_t now_ms);
+__attribute__((warn_unused_result)) uint32_t mbook_upload_open(mbook_uploads *uploads, const mbook_upload *upload);
+__attribute__((warn_unused_result)) bool mbook_upload_named(mbook_uploads *uploads, uint32_t index, uint32_t number);
+__attribute__((warn_unused_result)) uint32_t mbook_upload_of(const mbook_uploads *uploads, uint64_t conn);
+__attribute__((warn_unused_result)) uint32_t mbook_upload_at(const mbook_uploads *uploads, mbook_stage stage);
+__attribute__((warn_unused_result)) uint32_t mbook_upload_part_bytes(const mbook_uploads *uploads, uint32_t index, uint32_t part);
+__attribute__((warn_unused_result)) uint32_t mbook_upload_find(const mbook_uploads *uploads, uint32_t upload, const mbook_email *email);
+__attribute__((warn_unused_result)) bool mbook_upload_mark(mbook_uploads *uploads, uint32_t index, uint32_t part);
+__attribute__((warn_unused_result)) bool mbook_upload_complete(const mbook_uploads *uploads, uint32_t index);
+__attribute__((warn_unused_result)) uint32_t mbook_upload_stale(const mbook_uploads *uploads, uint64_t now_ms);
 void mbook_upload_free(mbook_uploads *uploads, uint32_t index);
 
-bool mbook_allowed(const mbook_rates *rates, const mbook_email *email, mbook_act act, uint64_t now_ms);
+__attribute__((warn_unused_result)) bool mbook_allowed(const mbook_rates *rates, const mbook_email *email, mbook_act act, uint64_t now_ms);
 void mbook_note(mbook_rates *rates, const mbook_email *email, mbook_act act, uint64_t now_ms);
 
 #endif

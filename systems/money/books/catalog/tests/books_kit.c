@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/catalog/books_catalog.h"
 
 static unsigned char storage[BOOKS_KIT_CAP];
@@ -53,7 +54,7 @@ static void store_value(unsigned char *bytes, const ev_field *field, int64_t val
     uint32_t size = scalar_bytes(field->scalar);
     for (uint32_t element = 0; element < field->count; element++) {
         for (uint32_t byte = 0; byte < size; byte++) {
-            bytes[field->offset + element * size + byte] = (unsigned char)(((uint64_t)value >> (8 * byte)) & 0xFF);
+            bytes[field->offset + element * size + byte] = ((uint64_t)value >> (8 * byte)) & 0xFF;
         }
     }
 }
@@ -78,7 +79,7 @@ static void baseline_record(const ev_entry *entry, unsigned char *record) {
 
 static void fill_records(const ev_entry *entry, books_kit_payload *payload) {
     uint64_t tail = books_kit_tail_bytes(entry, payload->bytes);
-    payload->length = entry->fixed_bytes + (uint32_t)tail;
+    payload->length = entry->fixed_bytes + testfit_u32(tail);
     if (entry->tail != EV_TAIL_RECORDS || entry->fixed_bytes + tail > BOOKS_KIT_CAP) return;
     for (uint64_t offset = 0; offset < tail; offset += entry->tail_record_bytes) {
         baseline_record(entry, payload->bytes + entry->fixed_bytes + offset);

@@ -17,6 +17,8 @@ typedef struct fuzz_reader {
     size_t offset;
 } fuzz_reader;
 
+static const uint32_t late_mix = 0x9E3779B1u;
+
 static icash_sync_sync sync_state;
 static icash_sync_sync before;
 static _Alignas(8) unsigned char payload[FUZZ_PAYLOAD_BYTES];
@@ -46,6 +48,7 @@ static void seed_call(fuzz_reader *reader) {
     take(reader, &sync_state.operation, sizeof sync_state.operation);
     if ((sync_state.operation & OPERATION_RAW) == 0) sync_state.operation = (uint16_t)(sync_state.operation % OPERATION_NEAR);
     take(reader, &sync_state.call, sizeof sync_state.call);
+    sync_state.late = sync_state.call * late_mix;
     for (uint32_t index = 0; index < BOOK_SEEDED; index++) {
         icash_sync_sent *sent = &sync_state.book[index];
         take(reader, sent, sizeof *sent);
@@ -64,6 +67,15 @@ static void seed_rest(fuzz_reader *reader) {
     take(reader, &sync_state.arg.item_id, sizeof sync_state.arg.item_id);
     take(reader, &sync_state.not_configured, sizeof sync_state.not_configured);
     take(reader, &sync_state.pull_phase, sizeof sync_state.pull_phase);
+}
+
+static void seed_doubt(fuzz_reader *reader, icash_sync_doubt *doubt, uint32_t change) {
+    uint8_t mode = take_byte(reader);
+    if ((mode & 1u) == 0) return;
+    take(reader, doubt, sizeof *doubt);
+    doubt->reserved = 0;
+    if ((mode & 2u) != 0) doubt->change = change;
+    if ((mode & 4u) != 0) doubt->told_rev = 0;
 }
 
 static void seed_window(icash_backfill *backfill, uint8_t mode) {
@@ -214,6 +226,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     seed_call(&reader);
     read_final(&reader, choice, &record);
     seed_rest(&reader);
+    seed_doubt(&reader, &sync_state.doubts.adds[ICASH_SYNC_ADD_ITEM], BENCH_CHANGE);
+    seed_doubt(&reader, &sync_state.doubts.adds[ICASH_SYNC_ADD_GROUP], BENCH_CATEGORY_CHANGE);
     seed_backfill(&reader);
     for (uint32_t index = 0; index < stored; index++) fold_stored(&reader);
     deliver_final(choice, tie, &record);

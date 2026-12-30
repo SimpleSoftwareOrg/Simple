@@ -46,20 +46,18 @@ const money_invoices_slice *ask_lines_read_invoices(const ev_view *view) {
     return ev_view_state(view, 1, sizeof(money_invoices_slice));
 }
 
-bool ask_lines_emit_books_set_account(ev_out *out, const books_set_account *event) {
+void ask_lines_emit_books_set_account(ev_out *out, const books_set_account *event) {
     unsigned char *payload = ev_reserve(out, BOOKS_SET_ACCOUNT, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool ask_lines_emit_books_submit_statement(ev_out *out, const books_submit_statement *event) {
+void ask_lines_emit_books_submit_statement(ev_out *out, const books_submit_statement *event) {
     unsigned char *payload = ev_reserve(out, BOOKS_SUBMIT_STATEMENT, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *ask_lines_emit_books_submit_lines(ev_out *out, const books_submit_lines *event, uint32_t tail_bytes) {

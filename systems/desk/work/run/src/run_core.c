@@ -11,8 +11,8 @@ void run_emit_stop_ctx(const run_stop_ctx *ctx, ev_out *out, uint16_t step_index
     work_run_ended run_end;
     run_plan_step_ended_for_stop(ctx, step_index, spec, &step_end);
     run_plan_run_ended_for_stop(ctx, step_index, spec, &run_end);
-    (void)run_emit_work_step_ended(out, &step_end);
-    (void)run_emit_work_run_ended(out, &run_end);
+    run_emit_work_step_ended(out, &step_end);
+    run_emit_work_run_ended(out, &run_end);
 }
 
 static void run_emit_readback_abort(const run_state *state, ev_out *out, uint16_t step_index, run_stop_spec spec) {
@@ -24,7 +24,7 @@ static void run_emit_readback_abort(const run_state *state, ev_out *out, uint16_
     run_end.result = WORK_RESULT_UNKNOWN;
     run_end.stop_reason = spec.stop_reason;
     run_end.next_action = spec.next_action;
-    (void)run_emit_work_run_ended(out, &run_end);
+    run_emit_work_run_ended(out, &run_end);
 }
 
 void run_emit_stop(const run_state *state, ev_out *out, uint16_t step_index, run_stop_spec spec) {
@@ -42,7 +42,7 @@ void run_emit_stop(const run_state *state, ev_out *out, uint16_t step_index, run
 void run_emit_reject(ev_out *out, uint32_t run_id, uint16_t reason, uint16_t detail) {
     work_rejected event;
     run_plan_reject_event(run_id, reason, detail, &event);
-    (void)run_emit_work_rejected(out, &event);
+    run_emit_work_rejected(out, &event);
 }
 
 void run_on_playbook(const ev_view *view, const ev_head *head,
@@ -128,7 +128,7 @@ static void run_emit_check_phase(const run_state *state, const uint8_t frame_has
     asked.run_id = state->run_id;
     asked.step_index = state->step_index;
     asked.question_code = run_step_question(&state->steps[state->step_index]);
-    (void)run_emit_work_verify_asked(out, &asked);
+    run_emit_work_verify_asked(out, &asked);
 }
 
 static void run_emit_locate_ask(const run_state *state, const uint8_t frame_hash[WORK_HASH_BYTES], ev_out *out) {
@@ -137,7 +137,7 @@ static void run_emit_locate_ask(const run_state *state, const uint8_t frame_hash
     asked.run_id = state->run_id;
     asked.step_index = state->step_index;
     asked.question_code = WORK_QID_LOCATE_CONTROL;
-    (void)run_emit_work_verify_asked(out, &asked);
+    run_emit_work_verify_asked(out, &asked);
     run_wake_after_step(state, out);
 }
 
@@ -212,12 +212,12 @@ static void run_handle_verify_positive(const run_state *state, ev_out *out) {
                               .result = WORK_RESULT_DONE, .stop_reason = WORK_STOP_NONE,
                               .next_action = WORK_NEXT_NONE};
     uint16_t next_step = state->step_index;
-    (void)run_emit_work_step_ended(out, &step_end);
+    run_emit_work_step_ended(out, &step_end);
     if ((uint32_t)state->step_index + 1u >= state->step_count) {
         if ((state->steps[state->step_index].flags & WORK_STEP_FLAG_SUBMIT) != 0u) return;
         memcpy(run_end.job_id, state->active_job_id, sizeof run_end.job_id);
         memcpy(run_end.pub_id, state->active_pub_id, sizeof run_end.pub_id);
-        (void)run_emit_work_run_ended(out, &run_end);
+        run_emit_work_run_ended(out, &run_end);
         return;
     }
     next_step += 1u;
@@ -243,7 +243,7 @@ static void run_emit_preview_stop(const run_state *state, const work_preview_end
     work_run_stop_detail detail;
     run_stop_spec spec;
     run_plan_preview_stop(state, event, &detail, &spec);
-    (void)run_emit_work_run_stop_detail(out, &detail);
+    run_emit_work_run_stop_detail(out, &detail);
     run_emit_stop(state, out, state->step_index, spec);
 }
 
@@ -268,7 +268,7 @@ void run_on_readback_ended(const ev_view *view, const ev_head *head,
     if (state == NULL || state->active == 0u || state->waiting_readback == 0u) return;
     if (event->run_id != state->run_id) return;
     run_plan_readback_ended(state, event, &run_end);
-    (void)run_emit_work_run_ended(out, &run_end);
+    run_emit_work_run_ended(out, &run_end);
 }
 
 static run_stop_spec run_refusal_stop(const run_state *state) {

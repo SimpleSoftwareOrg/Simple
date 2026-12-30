@@ -5,8 +5,6 @@
 #include "lib/view/rows/rows.h"
 #include "lib/view/rows/src/rows_internal.h"
 
-static const uint64_t rows_exact_max = 9007199254740991u;
-
 typedef struct rows_level {
     rows_place place;
     uint32_t cursor;
@@ -18,13 +16,14 @@ typedef struct rows_level {
 typedef struct rows_pen {
     const rows_data *data;
     const rows_words *words;
+    const rows_bound *bound;
     json_writer_t *writer;
     rows_level levels[ROWS_LEVELS_MAX];
     uint32_t depth;
     bool failed;
 } rows_pen;
 
-static bool rows_letters_good(core_str_t text) {
+bool rows_letters_good(core_str_t text) {
     size_t place = 0;
     if (text.ptr == NULL) return text.len == 0;
     while (place < text.len) {
@@ -53,40 +52,53 @@ static core_str_t rows_masked_text(rows_pen *pen, const rows_item *item) {
     return (core_str_t){pen->words->place, item->length};
 }
 
-static void rows_write_clean(rows_pen *pen, uint8_t kind, core_str_t text, core_str_t raw) {
+static void rows_write_led(rows_pen *pen, const rows_field *column, core_str_t link) {
+    core_str_t place = rows_link_sound(link) ? pen->words->led(pen->words->context, link) : (core_str_t){0};
+    if (column->fact != NULL && place.len == 0) json_w_null(pen->writer);
+    else json_w_string(pen->writer, place.len > 0 && rows_letters_good(place) ? place : pen->words->broken);
+}
+
+static rows_words_fn rows_cleaner_for(const rows_words *words, const rows_field *column) {
+    if (column->whole != 0 && words->shown_whole != NULL) return words->shown_whole;
+    return words->shown;
+}
+
+static void rows_write_clean(rows_pen *pen, const rows_field *column, core_str_t text, core_str_t raw) {
     core_str_t clean = pen->words->broken;
-    if (rows_letters_good(text)) clean = pen->words->shown(pen->words->context, kind, text);
-    bool kept = rows_letters_good(clean) && (kind == ROWS_COLUMN_WORDS || core_str_eq(clean, raw));
+    rows_words_fn cleaner = rows_cleaner_for(pen->words, column);
+    if (rows_letters_good(text)) clean = cleaner(pen->words->context, column->kind, text);
+    else if (cleaner == pen->words->shown_whole) (void)cleaner(pen->words->context, column->kind, text);
+    bool kept = rows_letters_good(clean) && (column->kind == ROWS_COLUMN_WORDS || core_str_eq(clean, raw));
+    if (column->kind == ROWS_COLUMN_LINK) kept = kept && rows_link_sound(raw);
     json_w_string(pen->writer, kept ? clean : pen->words->broken);
 }
 
-static bool rows_item_exact(const rows_item *item) {
-    bool negative = item->tag == ROWS_TAG_SIGNED && (item->value >> 63u) != 0;
-    uint64_t magnitude = negative ? 0u - item->value : item->value;
-    return item->tag != ROWS_TAG_CENTS && magnitude <= rows_exact_max;
-}
-
-static void rows_write_number(rows_pen *pen, uint8_t kind, const rows_item *item) {
+static void rows_write_number(rows_pen *pen, const rows_field *column, const rows_item *item) {
     char digits[ROWS_NUMBER_TEXT_BYTES];
     core_str_t text = {digits, rows_number_text(rows_item_number_tag(item), item->value, digits)};
-    if (kind == ROWS_COLUMN_SWITCH) {
+    if (column->kind == ROWS_COLUMN_SWITCH) {
         json_w_bool(pen->writer, item->value != 0);
-    } else if (kind != ROWS_COLUMN_WORDS && rows_item_exact(item)) {
+    } else if (column->kind >= ROWS_COLUMN_NUMBER) {
+        rows_kind_write(pen->words, column->kind, item, pen->writer);
+    } else if (column->kind != ROWS_COLUMN_WORDS && rows_item_number_tag(item) != ROWS_TAG_CENTS && rows_item_exact(item)) {
         json_w_number_text(pen->writer, text);
     } else {
-        rows_write_clean(pen, kind, text, text);
+        rows_write_clean(pen, column, text, text);
     }
 }
 
 static void rows_write_cell(rows_pen *pen, const rows_field *column, const rows_item *item) {
     json_w_key(pen->writer, core_str_from_cstr(column->name));
-    if (item->payload == NULL) {
-        rows_write_number(pen, column->kind, item);
-    } else if (column->kind == ROWS_COLUMN_SWITCH) {
+    if (!rows_kind_takes(column->kind, item)) {
         pen->failed = true;
+    } else if (column->fact != NULL && column->kind >= ROWS_COLUMN_NUMBER && column->kind <= ROWS_COLUMN_STATE) {
+        pen->failed = !rows_fact_write(pen->words, column, item, pen->writer) || pen->failed;
+    } else if (item->payload == NULL) {
+        rows_write_number(pen, column, item);
     } else {
         core_str_t raw = {(const char *)item->payload, item->length};
-        rows_write_clean(pen, column->kind, rows_masked_text(pen, item), raw);
+        if (column->kind == ROWS_COLUMN_LINK && pen->words->led != NULL) rows_write_led(pen, column, raw);
+        else rows_write_clean(pen, column, rows_masked_text(pen, item), raw);
     }
 }
 
@@ -97,6 +109,17 @@ bool rows_key_first(uint64_t seen[ROWS_KEYS_WORDS], uint8_t key) {
     return first;
 }
 
+static void rows_write_unknown(rows_pen *pen, uint32_t shape, uint64_t seen[ROWS_KEYS_WORDS]) {
+    const rows_table *table = pen->data->table;
+    for (uint32_t index = 0; index < table->column_count; index++) {
+        const rows_field *column = &table->columns[index];
+        if (column->fact == NULL || column->shape != shape || !rows_bound_column(table, pen->bound, column)) continue;
+        if (!rows_key_first(seen, column->key)) continue;
+        json_w_key(pen->writer, core_str_from_cstr(column->name));
+        json_w_null(pen->writer);
+    }
+}
+
 static void rows_write_cells(rows_pen *pen, rows_place place, uint32_t shape) {
     const rows_data *data = pen->data;
     uint64_t seen[ROWS_KEYS_WORDS] = {0};
@@ -105,9 +128,11 @@ static void rows_write_cells(rows_pen *pen, rows_place place, uint32_t shape) {
     while (offset < place.end && rows_item_read(data->tail, place.end, offset, &item) && item.tag != ROWS_TAG_ROW) {
         uint8_t key = rows_item_key(data->tail + offset);
         const rows_field *column = item.tag == ROWS_TAG_LITERAL ? NULL : rows_column_of(data->table, shape, key);
-        if (column != NULL && rows_key_first(seen, key)) rows_write_cell(pen, column, &item);
+        bool written = column != NULL && rows_key_first(seen, key) && rows_bound_column(data->table, pen->bound, column);
+        if (written) rows_write_cell(pen, column, &item);
         offset += item.size;
     }
+    rows_write_unknown(pen, shape, seen);
 }
 
 static void rows_enter(rows_pen *pen, rows_place place) {
@@ -135,6 +160,11 @@ static void rows_step_inside(rows_pen *pen, rows_level *level) {
     level->list++;
 }
 
+static bool rows_list_written(const rows_pen *pen, const rows_level *level) {
+    const rows_list *list = &pen->data->table->lists[level->list];
+    return list->parent == level->shape && rows_bound_list(pen->data->table, pen->bound, list);
+}
+
 static void rows_step(rows_pen *pen) {
     rows_level *level = &pen->levels[pen->depth - 1];
     const rows_table *table = pen->data->table;
@@ -142,7 +172,7 @@ static void rows_step(rows_pen *pen) {
         rows_step_inside(pen, level);
         return;
     }
-    while (level->list < table->list_count && table->lists[level->list].parent != level->shape) level->list++;
+    while (level->list < table->list_count && !rows_list_written(pen, level)) level->list++;
     if (level->list == table->list_count) {
         json_w_end_object(pen->writer);
         pen->depth--;
@@ -155,8 +185,13 @@ static void rows_step(rows_pen *pen) {
 }
 
 bool rows_data_write(const rows_data *data, rows_place place, const rows_words *words, json_writer_t *writer) {
-    rows_pen pen = {.data = data, .words = words, .writer = writer};
-    if (data == NULL || writer == NULL || !rows_words_good(words) || !rows_place_good(data, place)) return false;
+    rows_order order = {.data = data, .words = words};
+    return rows_write_place(&order, place, writer);
+}
+
+bool rows_write_place(const rows_order *order, rows_place place, json_writer_t *writer) {
+    rows_pen pen = {.data = order->data, .words = order->words, .bound = order->bound, .writer = writer};
+    if (order->data == NULL || writer == NULL || !rows_words_good(order->words) || !rows_place_good(order->data, place)) return false;
     rows_enter(&pen, place);
     while (pen.depth > 0 && !pen.failed) rows_step(&pen);
     return !pen.failed && json_w_ok(writer);

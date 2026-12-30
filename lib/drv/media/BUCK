@@ -8,6 +8,7 @@ c_library(
         "src/media_done.c",
         "src/media_names.c",
         "src/media_path.c",
+        "src/media_person.c",
         "src/media_range.c",
         "src/media_reap.c",
         "src/media_sniff.c",

@@ -24,7 +24,7 @@ Everything that touches the operating system is behind `root_world` (`src/root_i
 places (data directory, blob directory, credentials directory), saying a line, asking whether a signal came, the
 monotonic and wall clocks, randomness, the lock, the listener and the HTTPS transport. The world's `say` takes a
 `root_said` (the line and the error flag) and its transport is a `root_exchanger` whose `exchange` takes a
-`root_asked` (the exchange and the reply): port types of the root's own, so that no root function that the HTTPS
+`root_asked` (the exchange, the reply, and a `root_spent` for the time each part took): port types of the root's own, so that no root function that the HTTPS
 driver or the loop may call through a pointer calls through one of the same type (the gate's
 `indirect-cycle-possible`). The
 HTTPS driver's operator lines go through the world's `say` (ruling AW1): `init_calls` hands the driver a sink whose
@@ -57,12 +57,12 @@ LOCK_NB)`; the root calls no `open` of its own.
 
 1. Words (exit 2 on any odd word). 2. `secrets_load` of `--credentials` (directory and name split at the last
 `/`; the production opener never creates the credentials directory), the `ACCESS_*` checks with today's texts, then
-`root_config.check` when it is not NULL: false prints `<program>: the tool table is invalid: <problem>` and exits 1
+`root_config.check` when it is not NULL: false prints `<program>: the start check found: <problem>` and exits 1
 before any data directory, lock or file is touched. The checks are today's for every app: an app that does not set
 `root_config.local_access` ignores `ACCESS_LOCAL_TOKEN` and `ACCESS_LOCAL_EMAIL` and still requires `ACCESS_ISSUER`
 and `ACCESS_AUDIENCE`; an app that sets it may use `ACCESS_MODE=local` with `ACCESS_LOCAL_TOKEN` (32 to 128 printable
 ASCII bytes) and optionally `ACCESS_LOCAL_EMAIL` (see `lib/edge/access/README.md`). Then each row of `root_config.settings` (at most `ROOT_SETTINGS`
-7, `lib/drv/rootsetup/rootsetting.h`) runs its `make` on the loaded store without a state: `ROOT_SETTING_REFUSED`
+8, `lib/drv/rootsetup/rootsetting.h`) runs its `make` on the loaded store without a state: `ROOT_SETTING_REFUSED`
 prints `<program>: the configuration value is invalid: <problem>` and exits 1, also before the open. 3. Wiring: each binding must fit its driver (a misfit is
 `the binding <system> <kind> does not fit the application`; `settle`, handed on to the HTTPS driver's row, fits no other driver); the front system's `http.received`, `http.refused` and
 `http.closed` inputs give the socket rows. The clock (slot 0, `lib/drv/clock`, the asked clock of P751) takes three
@@ -83,7 +83,7 @@ exit 1): `ROOT_SETTING_SAME` posts nothing, `ROOT_SETTING_POST` pushes `{system,
 `ROOT_SETTING_BYTES` 1,024) through the setting's own inlet, a refusal or a longer payload exits 1 as at step 2. The
 loop runs until it would wait, with no issuer or setting held, or four exchanges ran. 8. The endpoint table must hold an accepted
 row; its path goes into `serving http://127.0.0.1:<port><path>, events replayed <n>, torn bytes cut <n>`. Before it comes
-the text of `root_config.counts` when that is not NULL; the club says how full its tool tables are: `tools 160 of 192, actions 160 of 192, families 20 of 24, list bytes 89738 of 131072`.
+the text of `root_config.counts` when that is not NULL; the club says how full its tool tables are: `tools 246 of 320, actions 246 of 320, families 23 of 32, list bytes 129288 of 196608`.
 
 **Ready.** After the serving line the root prints `ready`, once per start, when the front's endpoint state holds every row
 of its `declare.table` (the test the front's 503 uses); at once when it does already. A new state needs some seconds: the
@@ -100,7 +100,8 @@ Each turn first asks the world whether a signal came (exit 0), retries a held is
 host failure exits 3 (`appending to the event log failed; ...` for `EVHOST_IO` and `EVHOST_NO_SPACE`). Low space
 (`DRVLOOP_LOW_SPACE`) prints `low disk space: <free> bytes free, <P> needed to take new requests; waiting` from
 `evhost_space_read`, at most once a minute while it lasts, and `disk space recovered` once when it ends. A driver's turn of
-more than 50 ms prints `slow turn: <driver> <n> ms`, at most once a minute for each driver. Every exit
+more than 50 ms prints `slow turn: <driver> <n> ms`, at most once a minute for each driver; the HTTPS driver's line also says how
+long the look-up of the name, the connect, the handshake and the answer took (`httpsx_spent`, `lib/io/httpsx`). Every exit
 after the configuration check runs one path: `secrets_forget`, a wipe of the access values and the why buffer,
 `evhost_close`, `plis_close`, the lock released. The path first says `<program>: dropped <n>` when the drop binding
 counted any delivery (ruling AX7). A host stop reports its own cause: when the loop only saw a closed host, the root
@@ -143,6 +144,8 @@ The transport forwards the extra headers of `https_wire` (`header_count` up to 4
   connection, stores the body blob and pushes one `hooks.received` entry to the bound system, and closes its
   listener at exit. It routes nothing further; a later application route consumes the entry. Its limits and answers
   are those of `lib/drv/hookserve/README.md`.
+- `root_config.key_store` and a `KEYSTORE_` line in the credentials file put the key store (`lib/drv/rootstore`) in the table, before the socket
+  driver, and give it to the HTTPS driver. A store that is named and cannot begin stops the start with exit 1.
 - `ROOT_DRIVER_KEYS` (10) is the owners' key page (`lib/drv/rootkeys`, `lib/drv/keyserve`). No binding names it and it is in no
   application's table: when the four `KEYS_*` lines are good and `root_config.key_page` is given, it gets a row before the
   socket's. `src/root_keydir.c` opens its directory (never makes it; refuses a link, another owner and any right for group or others, a `keys.book` that is a link or that

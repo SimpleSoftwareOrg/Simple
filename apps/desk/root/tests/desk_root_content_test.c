@@ -97,7 +97,7 @@ static void rcnt_check_no_leaked_content(ctest_t *test) {
     static const uint16_t raw_band_ev[4] = {GUEST_KEY_SHIFT, GUEST_KEY_B, GUEST_KEY_B, GUEST_KEY_SHIFT};
     static const uint16_t raw_body_seq[4] = {GUEST_KEY_H, GUEST_KEY_I, GUEST_KEY_SPACE, GUEST_KEY_G};
     CHECK(test, !desk_kit_scan_events_for(&rcnt_kit, "Band!"));
-    CHECK(test, !desk_kit_scan_events_for(&rcnt_kit, "Hi"));
+    CHECK(test, !desk_kit_scan_events_for(&rcnt_kit, "Hi "));
     CHECK(test, !desk_kit_scan_events_raw(&rcnt_kit, raw_band_seq, sizeof raw_band_seq));
     CHECK(test, !desk_kit_scan_events_raw(&rcnt_kit, raw_band_ev, sizeof raw_band_ev));
     CHECK(test, !desk_kit_scan_events_raw(&rcnt_kit, raw_body_seq, sizeof raw_body_seq));

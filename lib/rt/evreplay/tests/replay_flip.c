@@ -4,8 +4,10 @@
 #include <string.h>
 
 #include "lib/rt/evreplay/tests/replay_flip.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { MAX_RECORDS = 512, TIME_AT = 40, PAYLOAD_AT = 48, BODY_AT = 16, OPEN_HEAD_BYTES = 16 };
+enum { EVENT_VERSION_AT = 22, RECEIVED_VERSION_AT = 38 };
 enum { SYSTEM_HEAD_BYTES = 64, POSITION_AT = 48, CATALOG_BYTES = 40, ROUTE_BYTES = 16, SINCE_AT = 8 };
 
 typedef struct flip_record {
@@ -82,7 +84,7 @@ static uint32_t loop_range(uint32_t part, uint64_t *first, uint64_t *end) {
     uint64_t span = (original_size + FLIP_PARTS - 1u) / FLIP_PARTS;
     *first = (uint64_t)part * span;
     *end = *first + span > original_size ? original_size : *first + span;
-    return (uint32_t)(*end - *first);
+    return testfit_u32(*end - *first);
 }
 
 
@@ -108,18 +110,23 @@ static bool input_field_harmless(const flip_record *record, uint32_t place) {
 }
 
 static bool any_result_allowed(const flip_record *record, uint64_t offset) {
-    uint32_t place = (uint32_t)(offset - record->offset);
+    uint32_t place = testfit_u32(offset - record->offset);
     if (input_field_harmless(record, place)) return true;
     if (record->type != RAWFILE_OPEN || place < BODY_AT) return false;
     return open_field_harmless(original + record->offset + BODY_AT, place - BODY_AT);
+}
+
+static bool version_byte(const flip_record *record, uint32_t place) {
+    if (record->type == RAWFILE_EVENT) return place / 2u == EVENT_VERSION_AT / 2u;
+    return record->type == RAWFILE_RECEIVED && place / 2u == RECEIVED_VERSION_AT / 2u;
 }
 
 static bool sealed_verdict_holds(uint64_t offset, evreplay_rc result) {
     const flip_record *record = record_of(offset);
     uint32_t place;
     if (record == NULL) return raw_verdict_holds(offset, result);
-    place = (uint32_t)(offset - record->offset);
-    if (place < 4) return result == EVREPLAY_SAME && report.torn_bytes == 0;
+    place = testfit_u32(offset - record->offset);
+    if (place < 4 || version_byte(record, place)) return result == EVREPLAY_SAME && report.torn_bytes == 0;
     if (record->type == RAWFILE_COMMIT) return result == EVREPLAY_CORRUPT || raw_verdict_holds(offset, result);
     if (any_result_allowed(record, offset)) return true;
     return result != EVREPLAY_SAME;

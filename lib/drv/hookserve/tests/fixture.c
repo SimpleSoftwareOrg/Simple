@@ -99,8 +99,8 @@ static bool fixture_lock_held(void *context) {
 static const ports_lock_ops_t fixture_lock_ops = {
     .acquire = fixture_lock_acquire, .release = fixture_lock_release, .held = fixture_lock_held};
 
-static bool fixture_outlet_deliver(void *context, const evhost_delivery *delivery) {
-    (void)context;
+static bool fixture_outlet_deliver(const evhost_outlet *outlet, const evhost_delivery *delivery) {
+    (void)outlet;
     (void)delivery;
     return true;
 }

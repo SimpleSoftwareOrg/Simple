@@ -29,7 +29,8 @@ static const args_keys shifts_positions_keys = {.names = NULL, .count = 0, .echo
 static const char *line_answer(const char *json, const char *prefix) {
     args_reader *reader = args_kit_open(json);
     const json_value_t *lines = NULL;
-    if (reader == NULL || !args_known(reader, &books_lines_keys)) return "kit: the top level failed";
+    args_known(reader, &books_lines_keys);
+    if (args_failing(reader)) return "kit: the top level failed";
     lines = args_value(reader, "lines");
     for (size_t index = 0; index < json_len(lines); index++) {
         if (!args_known_in(reader, json_at(lines, index), &books_line_keys, core_str_from_cstr(prefix))) break;

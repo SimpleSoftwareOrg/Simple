@@ -55,8 +55,8 @@ _Static_assert(sizeof(supply_book) == 368928, "the supply book is 368,928 bytes"
 
 extern const ev_module supply_keep_module;
 
-const supply_supplier *supply_book_supplier(const supply_book *book, const char eik[SUPPLY_EIK_BYTES]);
-const supply_article *supply_book_article(const supply_supplier *supplier, const char code[SUPPLY_CODE_BYTES]);
-const supply_price *supply_book_price_on(const supply_article *article, int32_t day);
+__attribute__((warn_unused_result)) const supply_supplier *supply_book_supplier(const supply_book *book, const char eik[SUPPLY_EIK_BYTES]);
+__attribute__((warn_unused_result)) const supply_article *supply_book_article(const supply_supplier *supplier, const char code[SUPPLY_CODE_BYTES]);
+__attribute__((warn_unused_result)) const supply_price *supply_book_price_on(const supply_article *article, int32_t day);
 
 #endif

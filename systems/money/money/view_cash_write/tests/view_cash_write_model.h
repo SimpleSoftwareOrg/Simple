@@ -38,7 +38,7 @@ void cwm_unsigned(cwm_expect *expect, uint64_t value);
 void cwm_cents(cwm_expect *expect, int64_t cents);
 void cwm_date(cwm_expect *expect, int64_t night);
 void cwm_local(cwm_expect *expect, int64_t utc);
-int64_t cwm_balance(const money_ledger_shared_ledger *ledger);
+__attribute__((warn_unused_result)) int64_t cwm_balance(const money_ledger_shared_ledger *ledger);
 void cwm_refusal(const cwm_input *input, cwm_expect *expect);
 
 #endif

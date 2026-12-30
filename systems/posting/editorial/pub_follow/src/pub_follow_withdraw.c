@@ -63,12 +63,14 @@ static void pub_follow_emit_withdraw_alert(const ev_view *view, ev_out *out,
     alert.revision = record->revision;
     alert.channel = record->channel;
     alert.reason = reason;
-    (void)pub_follow_emit_pub_follow_alert(out, &alert);
+    pub_follow_emit_pub_follow_alert(out, &alert);
 }
 
 static bool pub_follow_down_already(const pub_follow_state *follow, const publications_record *record) {
     const pub_follow_mark *mark = pub_follow_mark_for(follow, record->pub_id, record->channel);
     const pub_follow_action *action = pub_follow_action_for(follow, record->pub_id, record->channel);
+    const bool is_landing = record->state != EDITORIAL_PUB_LIVE_STATE;
+    if (is_landing && action != NULL && pub_follow_stays_after_all(follow, action)) return false;
     if (mark != NULL && mark->state != PUB_FOLLOW_MARK_NONE) return true;
     if (action == NULL || action->operation == CHANNELS_OP_EDIT) return false;
     return action->operation == CHANNELS_OP_DELETE || pub_follow_left_to_person(action);
@@ -105,7 +107,9 @@ static bool pub_follow_take_down(const ev_view *view, ev_out *out, const editori
 }
 
 static uint8_t refused_reason(const ev_view *view, const pub_follow_action *action) {
-    bool is_known = publications_by_id(pub_follow_read_publications(view), action->old_pub_id) != NULL;
+    const bool is_known = publications_by_id(pub_follow_read_publications(view), action->old_pub_id) != NULL;
+    const bool is_by_hand = posting_content_by_hand(pub_follow_read_content(view), action->channel);
+    if (is_by_hand && action->operation == CHANNELS_OP_EDIT) return EDITORIAL_FOLLOW_ALERT_CHANGE_REFUSED;
     if (is_known && !pub_follow_place_holds(view, action)) return pub_follow_reason_of(action->operation, PUB_FOLLOW_HOLD_PLACE);
     if (is_known && !pub_follow_channel_can(view, action)) return pub_follow_reason_of(action->operation, PUB_FOLLOW_HOLD_CHANNEL);
     return action->operation == CHANNELS_OP_DELETE ? EDITORIAL_FOLLOW_ALERT_FAILED : EDITORIAL_FOLLOW_ALERT_CHANGE_REFUSED;
@@ -147,11 +151,10 @@ static void pub_follow_withdraw_record(const ev_view *view, ev_out *out, const e
 void pub_follow_on_post_withdrawn(const ev_view *view, const ev_head *head, const editorial_post_withdrawn *event,
                                   ev_out *out) {
     const publications_book *book = pub_follow_read_publications(view);
-    uint32_t count;
     (void)head;
     if (book == NULL || event == NULL) return;
-    count = publications_count(book);
-    for (uint32_t index = 0; index < count; index++) {
+    for (uint32_t index = publications_next_of(book, event->post_id, 0u); index < PUBLICATIONS_CAP;
+         index = publications_next_of(book, event->post_id, index + 1u)) {
         const publications_record *record = publications_at(book, index);
         if (record != NULL) pub_follow_withdraw_record(view, out, event, record);
     }
@@ -191,10 +194,16 @@ bool pub_follow_withdraw_late(const ev_view *view, const editorial_pub_live *eve
     return !pub_follow_deletion_holds(before) && pub_follow_take_down(view, out, withdrawn, &message);
 }
 
+static uint8_t standing_reason(const pub_follow_action *before) {
+    if (pub_follow_is_withdrawn(before)) return before->withdrawn_for;
+    if (before == NULL || before->status != PUB_FOLLOW_STATUS_FAILED || !pub_follow_is_settled(before)) return 0;
+    return before->reason;
+}
+
 bool pub_follow_stays_withdrawn(const ev_view *view, const editorial_pub_live *event, const publications_record *record, ev_out *out) {
-    const pub_follow_action *before = pub_follow_action_before(pub_follow_read_follow(view), event);
-    if (!pub_follow_is_withdrawn(before)) return false;
-    pub_follow_emit_withdraw_alert(view, out, record, before->withdrawn_for);
+    const uint8_t reason = standing_reason(pub_follow_action_before(pub_follow_read_follow(view), event));
+    if (reason == 0) return false;
+    pub_follow_emit_withdraw_alert(view, out, record, reason);
     return true;
 }
 
@@ -212,7 +221,7 @@ static bool pub_follow_close_replaced(const ev_view *view, const editorial_pub_l
     memcpy(closed.post_id, action->post_id, EDITORIAL_ID_BYTES);
     closed.channel = action->channel;
     closed.reason = EDITORIAL_FOLLOW_CLOSED_SUPERSEDED;
-    (void)pub_follow_emit_pub_follow_closed(out, &closed);
+    pub_follow_emit_pub_follow_closed(out, &closed);
     return is_overtaken;
 }
 
@@ -235,7 +244,8 @@ static void pub_follow_emit_failed_alert(const ev_view *view, ev_out *out, const
     alert.revision = action->revision;
     alert.channel = event->channel;
     alert.reason = refused_reason(view, action);
-    (void)pub_follow_emit_pub_follow_alert(out, &alert);
+    if (alert.reason == EDITORIAL_FOLLOW_ALERT_FAILED && event->call == 0) alert.reason = EDITORIAL_FOLLOW_ALERT_CANNOT_DELETE;
+    pub_follow_emit_pub_follow_alert(out, &alert);
 }
 
 static void pub_follow_emit_ended_closed(ev_out *out, const pub_follow_action *action, const channels_ended *event) {
@@ -245,7 +255,7 @@ static void pub_follow_emit_ended_closed(ev_out *out, const pub_follow_action *a
     memcpy(closed.post_id, action->post_id, EDITORIAL_ID_BYTES);
     closed.channel = event->channel;
     closed.reason = EDITORIAL_FOLLOW_CLOSED_WITHDRAWN;
-    (void)pub_follow_emit_pub_follow_closed(out, &closed);
+    pub_follow_emit_pub_follow_closed(out, &closed);
 }
 
 static bool pub_follow_edit_went_with_it(const pub_follow_action *edit) {
@@ -254,7 +264,10 @@ static bool pub_follow_edit_went_with_it(const pub_follow_action *edit) {
 
 static void pub_follow_handle_ended(const ev_view *view, ev_out *out, const pub_follow_action *action,
                                     const channels_ended *event) {
-    if (event->result == CHANNELS_RESULT_LIVE && event->operation == CHANNELS_OP_DELETE) {
+    if (pub_follow_missed_but_seen(pub_follow_read_follow(view), event)) {
+        const publications_record *record = publications_by_id(pub_follow_read_publications(view), action->pub_id);
+        if (record != NULL) pub_follow_emit_withdraw_alert(view, out, record, EDITORIAL_FOLLOW_ALERT_PERSON);
+    } else if (event->result == CHANNELS_RESULT_LIVE && event->operation == CHANNELS_OP_DELETE) {
         const pub_follow_action *edit = pub_follow_action_for_old(pub_follow_read_follow(view), action->pub_id, action->channel);
         pub_follow_emit_ended_closed(out, action, event);
         if (pub_follow_edit_went_with_it(edit)) pub_follow_emit_ended_closed(out, edit, event);

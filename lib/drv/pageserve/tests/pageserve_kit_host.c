@@ -56,6 +56,7 @@ static plis_t listener;
 static simclock_t ticks;
 static simrng_t rng;
 static rawfile_guard guard;
+bool pageserve_kit_low_space;
 static bool lock_taken;
 static pageserve_kit_note noted;
 
@@ -116,8 +117,8 @@ static ports_wall_err_t pageserve_kit_wall(void *context, ports_wall_time_t *out
 
 static const ports_wall_ops_t wall_ops = {.now_utc = pageserve_kit_wall};
 
-static bool pageserve_kit_deliver(void *context, const evhost_delivery *delivery) {
-    (void)context;
+static bool pageserve_kit_deliver(const evhost_outlet *outlet, const evhost_delivery *delivery) {
+    (void)outlet;
     (void)delivery;
     return true;
 }
@@ -191,6 +192,7 @@ static bool pageserve_kit_open(void) {
 }
 
 bool pageserve_kit_start(void) {
+    pageserve_kit_low_space = false;
     if (!simfs_init(&disk, disk_storage, sizeof disk_storage, KIT_FILES, KIT_DATA)) return false;
     simclock_init(&ticks, KIT_CLOCK_START_MS);
     simclock_wall_set(&ticks, PAGESERVE_KIT_NOW, 0);
@@ -214,7 +216,13 @@ bool pageserve_kit_restart(void) {
 
 void pageserve_kit_turn_away(uint32_t away_ms) {
     drv port = pageserve_driver(&pageserve_kit_driver);
-    drv_turn turn = {.starts = evhost_starts(&pageserve_kit_host), .accept = false, .low_space = true, .away_ms = away_ms};
+    drv_turn turn = {.starts = evhost_starts(&pageserve_kit_host), .accept = false, .low_space = pageserve_kit_low_space, .away_ms = away_ms};
+    port.turn(port.self, &turn);
+}
+
+void pageserve_kit_turn_outside(uint32_t outside_ms) {
+    drv port = pageserve_driver(&pageserve_kit_driver);
+    drv_turn turn = {.starts = evhost_starts(&pageserve_kit_host), .low_space = pageserve_kit_low_space, .away_ms = outside_ms, .outside_ms = outside_ms};
     port.turn(port.self, &turn);
 }
 

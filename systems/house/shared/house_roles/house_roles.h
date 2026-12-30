@@ -51,9 +51,9 @@ _Static_assert(offsetof(house_roles_book, owners_seq) == 20752, "house_roles_boo
 
 extern const ev_module house_roles_module;
 
-house_caller house_roles_caller(const house_roles_book *book, const call_ticket *ticket);
-uint32_t house_roles_by_email(const house_roles_book *book, core_str_t email, uint32_t *person);
-core_str_t house_roles_name(const house_roles_book *book, uint32_t person);
-bool house_roles_active(const house_roles_book *book, uint32_t person);
+__attribute__((warn_unused_result)) house_caller house_roles_caller(const house_roles_book *book, const call_ticket *ticket);
+__attribute__((warn_unused_result)) uint32_t house_roles_by_email(const house_roles_book *book, core_str_t email, uint32_t *person);
+__attribute__((warn_unused_result)) core_str_t house_roles_name(const house_roles_book *book, uint32_t person);
+__attribute__((warn_unused_result)) bool house_roles_active(const house_roles_book *book, uint32_t person);
 
 #endif

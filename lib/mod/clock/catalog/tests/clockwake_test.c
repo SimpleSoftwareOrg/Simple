@@ -17,11 +17,13 @@ typedef struct sink {
     uint16_t kinds[SINK_ROOM];
     uint32_t count;
     uint32_t reserved;
+    uint32_t asked;
     bool full;
 } sink;
 
 static unsigned char *sink_reserve(ev_out *out, uint16_t kind, uint32_t len) {
     sink *into = out->host;
+    into->asked++;
     if (into->full || into->count == SINK_ROOM || len != sizeof(clock_wake)) return NULL;
     into->kinds[into->count] = kind;
     into->reserved++;
@@ -118,22 +120,22 @@ static void t_a_tick_step_posts_its_need_from_the_tick(ctest_t *test) {
     sink into;
     clock_tick tick = {.missed = 0, .at_s = 42, .asked_s = 41, .reserved = 0};
     sink_open(&into);
-    CHECK(test, clockwake_after_tick(&into.out, WAKE_KIND, need_of(15, false), &tick));
+    clockwake_after_tick(&into.out, WAKE_KIND, need_of(15, false), &tick);
     CHECK_EQ_U64(test, into.count, 1);
     CHECK_EQ_U64(test, into.kinds[0], WAKE_KIND);
     CHECK_EQ_U64(test, into.wakes[0].after_s, 15);
     CHECK_EQ_U64(test, into.wakes[0].from_s, 42);
-    CHECK(test, clockwake_after_tick(&into.out, WAKE_KIND, need_of(0, false), &tick));
+    clockwake_after_tick(&into.out, WAKE_KIND, need_of(0, false), &tick);
     CHECK_EQ_U64(test, into.count, 1);
 }
 
 static void t_another_step_posts_1_only_below_the_pending_ask(ctest_t *test) {
     sink into;
     sink_open(&into);
-    CHECK(test, clockwake_after_step(&into.out, WAKE_KIND, need_of(5, false), 0));
-    CHECK(test, clockwake_after_step(&into.out, WAKE_KIND, need_of(5, false), 5));
-    CHECK(test, clockwake_after_step(&into.out, WAKE_KIND, need_of(5, false), 9));
-    CHECK(test, clockwake_after_step(&into.out, WAKE_KIND, need_of(0, false), 0));
+    clockwake_after_step(&into.out, WAKE_KIND, need_of(5, false), 0);
+    clockwake_after_step(&into.out, WAKE_KIND, need_of(5, false), 5);
+    clockwake_after_step(&into.out, WAKE_KIND, need_of(5, false), 9);
+    clockwake_after_step(&into.out, WAKE_KIND, need_of(0, false), 0);
     CHECK_EQ_U64(test, into.count, 2);
     CHECK_EQ_U64(test, into.wakes[0].after_s, 1);
     CHECK_EQ_U64(test, into.wakes[0].from_s, 0);
@@ -143,8 +145,8 @@ static void t_another_step_posts_1_only_below_the_pending_ask(ctest_t *test) {
 static void t_a_data_time_step_posts_the_data_time(ctest_t *test) {
     sink into;
     sink_open(&into);
-    CHECK(test, clockwake_after_step(&into.out, WAKE_KIND, need_of(600, true), 0));
-    CHECK(test, clockwake_after_step(&into.out, WAKE_KIND, need_of(600, true), 300));
+    clockwake_after_step(&into.out, WAKE_KIND, need_of(600, true), 0);
+    clockwake_after_step(&into.out, WAKE_KIND, need_of(600, true), 300);
     CHECK_EQ_U64(test, into.count, 1);
     CHECK_EQ_U64(test, into.wakes[0].after_s, 600);
     CHECK_EQ_U64(test, into.wakes[0].from_s, 0);
@@ -153,21 +155,22 @@ static void t_a_data_time_step_posts_the_data_time(ctest_t *test) {
 static void t_the_start_step_posts_its_need_from_0(ctest_t *test) {
     sink into;
     sink_open(&into);
-    CHECK(test, clockwake_after_start(&into.out, WAKE_KIND, need_of(25, false)));
-    CHECK(test, clockwake_after_start(&into.out, WAKE_KIND, need_of(0, false)));
+    clockwake_after_start(&into.out, WAKE_KIND, need_of(25, false));
+    clockwake_after_start(&into.out, WAKE_KIND, need_of(0, false));
     CHECK_EQ_U64(test, into.count, 1);
     CHECK_EQ_U64(test, into.wakes[0].after_s, 25);
     CHECK_EQ_U64(test, into.wakes[0].from_s, 0);
 }
 
-static void t_a_refused_reserve_returns_false_and_posts_nothing(ctest_t *test) {
+static void t_a_refused_reserve_posts_nothing(ctest_t *test) {
     sink into;
     clock_tick tick = {.missed = 0, .at_s = 3, .asked_s = 3, .reserved = 0};
     sink_open(&into);
     into.full = true;
-    CHECK(test, !clockwake_after_tick(&into.out, WAKE_KIND, need_of(1, false), &tick));
-    CHECK(test, !clockwake_after_step(&into.out, WAKE_KIND, need_of(1, false), 0));
-    CHECK(test, !clockwake_after_start(&into.out, WAKE_KIND, need_of(1, false)));
+    clockwake_after_tick(&into.out, WAKE_KIND, need_of(1, false), &tick);
+    clockwake_after_step(&into.out, WAKE_KIND, need_of(1, false), 0);
+    clockwake_after_start(&into.out, WAKE_KIND, need_of(1, false));
+    CHECK_EQ_U64(test, into.asked, 3);
     CHECK_EQ_U64(test, into.count, 0);
     CHECK_EQ_U64(test, into.reserved, 0);
 }
@@ -184,4 +187,4 @@ CTEST_SUITE("clockwake",
             {"another_step_posts_1_only_below_the_pending_ask", t_another_step_posts_1_only_below_the_pending_ask},
             {"a_data_time_step_posts_the_data_time", t_a_data_time_step_posts_the_data_time},
             {"the_start_step_posts_its_need_from_0", t_the_start_step_posts_its_need_from_0},
-            {"a_refused_reserve_returns_false_and_posts_nothing", t_a_refused_reserve_returns_false_and_posts_nothing})
+            {"a_refused_reserve_posts_nothing", t_a_refused_reserve_posts_nothing})

@@ -53,44 +53,46 @@ typedef struct evplan_call {
     const ev_handler *handler;
 } evplan_call;
 
-uint16_t evplan_listed(const void *list, uint16_t count, uint16_t cap);
-const ev_system *evplan_system_decl(const ev_application *application, uint16_t system);
-const ev_catalog *evplan_scope_catalog(const ev_system *system, uint16_t scope);
-uint16_t evplan_seat_count(const ev_system *system);
-bool evplan_seat_at(const ev_application *application, uint16_t system, uint16_t number, evplan_seat *seat);
-bool evplan_same_name(const char *left, const char *right);
+__attribute__((warn_unused_result)) uint16_t evplan_listed(const void *list, uint16_t count, uint16_t cap);
+__attribute__((warn_unused_result)) const ev_system *evplan_system_decl(const ev_application *application, uint16_t system);
+__attribute__((warn_unused_result)) const ev_catalog *evplan_scope_catalog(const ev_system *system, uint16_t scope);
+__attribute__((warn_unused_result)) uint16_t evplan_seat_count(const ev_system *system);
+__attribute__((warn_unused_result)) bool evplan_seat_at(const ev_application *application, uint16_t system, uint16_t number, evplan_seat *seat);
+__attribute__((warn_unused_result)) bool evplan_same_name(const char *left, const char *right);
 
 void evplan_primaries(const ev_application *application, const evplan_seat *seat, uint16_t *primary);
-uint16_t evplan_row_kind(const ev_instance *decl, const uint16_t *primary, uint16_t kind, uint16_t nth);
-uint16_t evplan_emit_kind(const uint16_t *primary, uint16_t kind);
-uint32_t evplan_row_kinds(const ev_instance *decl, const uint16_t *primary, uint16_t kind);
+__attribute__((warn_unused_result)) uint16_t evplan_row_kind(const ev_instance *decl, const uint16_t *primary, uint16_t kind, uint16_t nth);
+__attribute__((warn_unused_result)) uint16_t evplan_emit_kind(const uint16_t *primary, uint16_t kind);
+__attribute__((warn_unused_result)) uint32_t evplan_row_kinds(const ev_instance *decl, const uint16_t *primary, uint16_t kind);
 
-const evplan_system *evplan_system_row(const evplan *plan, uint16_t system);
-evplan_kind *evplan_kind_row(const evplan *plan, uint16_t system, uint16_t kind);
-evplan_instance *evplan_instance_row(const evplan *plan, uint16_t system, uint16_t number);
-uint32_t evplan_system_rows(const evplan_system *system);
-uint16_t evplan_kind_at_row(const evplan_system *system, uint32_t row);
-uint32_t evplan_refs_used(const evplan *plan);
-evplan_call evplan_call_at(const evplan *plan, uint16_t system, uint32_t ref);
-const void *evplan_part(const evplan *plan, uint16_t system, uint16_t selector, uint32_t *bytes);
-uint16_t evplan_selector_find(const evplan *plan, uint16_t system, const evplan_query *query, uint16_t *matches);
+__attribute__((warn_unused_result)) const evplan_system *evplan_system_row(const evplan *plan, uint16_t system);
+__attribute__((warn_unused_result)) evplan_kind *evplan_kind_row(const evplan *plan, uint16_t system, uint16_t kind);
+__attribute__((warn_unused_result)) evplan_instance *evplan_instance_row(const evplan *plan, uint16_t system, uint16_t number);
+__attribute__((warn_unused_result)) uint32_t evplan_system_rows(const evplan_system *system);
+__attribute__((warn_unused_result)) uint16_t evplan_kind_at_row(const evplan_system *system, uint32_t row);
+__attribute__((warn_unused_result)) uint32_t evplan_refs_used(const evplan *plan);
+__attribute__((warn_unused_result)) evplan_call evplan_call_at(const evplan *plan, uint16_t system, uint32_t ref);
+__attribute__((warn_unused_result)) const void *evplan_part(const evplan *plan, uint16_t system, uint16_t selector, uint32_t *bytes);
+__attribute__((warn_unused_result)) uint16_t evplan_selector_find(const evplan *plan, uint16_t system, const evplan_query *query, uint16_t *matches);
 void evplan_clear_all(const evplan *plan);
 
-uint64_t evplan_add(uint64_t left, uint64_t right);
-uint64_t evplan_times(uint64_t count, uint64_t bytes);
-uint64_t evplan_record_bytes(const ev_entry *entry);
+__attribute__((warn_unused_result)) uint64_t evplan_add(uint64_t left, uint64_t right);
+__attribute__((warn_unused_result)) uint64_t evplan_times(uint64_t count, uint64_t bytes);
+__attribute__((warn_unused_result)) uint64_t evplan_record_bytes(const ev_entry *entry);
 
 void evplan_fault_clear(evplan_fault *fault);
 void evplan_report(evwire_report *report, evwire_finding finding, const evplan_fault *fault);
 
-evplan_rc evplan_state_shared(const ev_application *application, evwire_report *report);
+__attribute__((warn_unused_result)) bool evplan_states_meet(const evplan_instance *left, const evplan_instance *right);
+__attribute__((warn_unused_result)) evplan_rc evplan_state_shared(const ev_application *application, evwire_report *report);
 void evplan_fill_kinds(evplan_work *work);
 void evplan_fill_instances(evplan_work *work);
 void evplan_fill_flags(evplan_work *work);
+void evplan_mark_host_only(evplan_work *work, uint16_t system, const uint16_t *kinds, uint16_t count);
 void evplan_fill_refs(evplan_work *work);
-evplan_rc evplan_link_rules(const evplan *plan, evwire_report *report);
-bool evplan_resolve_bounds(const evplan *plan, evwire_report *report);
-bool evplan_check_budgets(const evplan *plan, evwire_report *report);
-bool evplan_check_inboxes(const evplan *plan, evwire_report *report);
+__attribute__((warn_unused_result)) evplan_rc evplan_link_rules(const evplan *plan, evwire_report *report);
+__attribute__((warn_unused_result)) bool evplan_resolve_bounds(const evplan *plan, evwire_report *report);
+__attribute__((warn_unused_result)) bool evplan_check_budgets(const evplan *plan, evwire_report *report);
+__attribute__((warn_unused_result)) bool evplan_check_inboxes(const evplan *plan, evwire_report *report);
 
 #endif

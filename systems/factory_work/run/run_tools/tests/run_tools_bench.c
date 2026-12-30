@@ -26,6 +26,27 @@ static _Alignas(8) unsigned char bench_sent[CALL_REQUEST_BYTES + RUN_TOOLS_BENCH
 static _Alignas(8) unsigned char bench_ready[RUN_PATCH_READY_BYTES + RUN_PATCH_ROWS_MAX];
 static char bench_text[BENCH_SAID];
 
+static project_book bench_known;
+static project_book bench_projects_now;
+
+static void bench_keeps_the_book(void *state, const ev_head *head, const unsigned char *payload) {
+    (void)state;
+    (void)head;
+    (void)payload;
+}
+
+static const ev_fold bench_projects_folds[] = {
+    {.kind = RUN_LOST, .least = sizeof(run_lost), .entry = &run_lost_entry, .fold = bench_keeps_the_book}};
+
+static const ev_selector bench_projects[] = {
+    {.name = "factory.projects", .bytes = sizeof(project_book), .folds = bench_projects_folds, .fold_count = 1}};
+
+static const ev_module bench_projects_module = {
+    .name = "factory.projects", .selectors = bench_projects, .selector_count = 1, .state_bytes = sizeof(project_book)};
+
+static const ev_instance bench_shared[] = {
+    {.module = &bench_projects_module, .state = &bench_known, .state_bytes = sizeof bench_known}};
+
 static const ev_instance bench_instances[BENCH_MODULES] = {
     {.module = &run_ledger_module, .state = &bench_ledger, .state_bytes = sizeof bench_ledger},
     {.module = &run_issues_module, .state = &bench_list, .state_bytes = sizeof bench_list},
@@ -95,6 +116,7 @@ static void clear_states(void) {
     memset(&bench_view, 0, sizeof bench_view);
     memset(&bench_tools, 0, sizeof bench_tools);
     memset(&bench_disk, 0, sizeof bench_disk);
+    memset(&bench_known, 0, sizeof bench_known);
     bench_now = bench_t0;
     bench_starts = 1;
 }
@@ -102,7 +124,8 @@ static void clear_states(void) {
 static bool open_with_system(const ev_subsystem *subsystem) {
     evtest_config config = {.system_name = "factory", .subsystem = subsystem,
                             .module = "run.tools", .area = bench_area, .area_bytes = sizeof bench_area,
-                            .scratch = bench_scratch, .scratch_bytes = sizeof bench_scratch, .system_number = 1};
+                            .scratch = bench_scratch, .scratch_bytes = sizeof bench_scratch, .system_number = 1,
+                            .shared = bench_shared, .shared_count = 1};
     evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal,
                                .step_bytes = BENCH_AREA, .inputs = bench_inputs,
                                .input_count = sizeof bench_inputs / sizeof bench_inputs[0], .blobs = bench_blob_of};
@@ -142,13 +165,17 @@ evtest_rc run_tools_bench_end(uint16_t kind, uint64_t run_id) {
     return kind == RUN_LOST ? bench_step(kind, &lost, sizeof lost) : EVTEST_ARG;
 }
 
-evtest_rc run_tools_bench_call_bytes(uint16_t tool, uint32_t which, core_str_t args) {
-    call_request call = {.ticket = {.conn = run_tools_bench_conn(which), .person = 1, .tool = tool, .caller = CALL_CALLER_PERSON},
+evtest_rc run_tools_bench_call_as(uint8_t caller, uint16_t tool, uint32_t which, core_str_t args) {
+    call_request call = {.ticket = {.conn = run_tools_bench_conn(which), .person = 1, .tool = tool, .caller = caller},
                          .starts = 1, .address = {.system = 1, .slot = RUN_SCOPE}, .args_bytes = args.len & UINT32_MAX};
     if (args.len > RUN_TOOLS_BENCH_ARGS_MAX) return EVTEST_ARG;
     memcpy(bench_sent, &call, sizeof call);
     if (args.len > 0u) memcpy(bench_sent + sizeof call, args.ptr, args.len);
     return bench_step(RUN_CALL_ASKED, bench_sent, CALL_REQUEST_BYTES + call.args_bytes);
+}
+
+evtest_rc run_tools_bench_call_bytes(uint16_t tool, uint32_t which, core_str_t args) {
+    return run_tools_bench_call_as(CALL_CALLER_PERSON, tool, which, args);
 }
 
 evtest_rc run_tools_bench_call(uint16_t tool, uint32_t which, const char *args) {
@@ -200,8 +227,23 @@ bool run_tools_bench_rows(const run_ledger_book *book) {
     return evtest_kit_preset(&bench_kit, "run.ledger", book, sizeof *book) == EVTEST_OK;
 }
 
+bool run_tools_bench_project(uint32_t project, const char *name, const char *repository) {
+    project_row *row = &bench_projects_now.rows[0];
+    memset(&bench_projects_now, 0, sizeof bench_projects_now);
+    bench_projects_now.count = 1;
+    row->facts = (project_set){.project = project, .state = PROJECT_OPEN, .name_bytes = strlen(name) & UINT16_MAX,
+                               .repository_bytes = strlen(repository) & UINT16_MAX};
+    memcpy(row->name, name, row->facts.name_bytes);
+    memcpy(row->repository, repository, row->facts.repository_bytes);
+    return evtest_kit_preset(&bench_kit, "factory.projects", &bench_projects_now, sizeof bench_projects_now) == EVTEST_OK;
+}
+
 bool run_tools_bench_issues(const run_issues_book *book) {
     return evtest_kit_preset(&bench_kit, "run.issues", book, sizeof *book) == EVTEST_OK;
+}
+
+bool run_tools_bench_lists(const run_lists_table *table) {
+    return evtest_kit_preset(&bench_kit, "run.lists", table, sizeof *table) == EVTEST_OK;
 }
 
 bool run_tools_bench_screen(const run_view *screen) {
@@ -246,6 +288,14 @@ bool run_tools_bench_started(run_start_asked *start) {
     const unsigned char *payload = NULL;
     if (!find_output(RUN_START_ASKED, &head, &payload) || head.len != sizeof *start) return false;
     memcpy(start, payload, sizeof *start);
+    return true;
+}
+
+bool run_tools_bench_named(run_project_asked *asked) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    if (!find_output(RUN_PROJECT_ASKED, &head, &payload) || head.len != sizeof *asked) return false;
+    memcpy(asked, payload, sizeof *asked);
     return true;
 }
 

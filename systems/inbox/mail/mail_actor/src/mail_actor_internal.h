@@ -15,16 +15,16 @@ static const uint32_t MAIL_ACTOR_NO_SLOT = 0xFFFFFFFFU;
 
 enum { MAIL_ACTOR_TIME_US_PER_S = 1000000 };
 
-bool mail_actor_all_zero(const uint8_t *bytes, size_t count);
-bool mail_actor_valid_channel(uint8_t channel);
-int64_t mail_actor_time_seconds(int64_t time_us);
+__attribute__((warn_unused_result)) bool mail_actor_all_zero(const uint8_t *bytes, size_t count);
+__attribute__((warn_unused_result)) bool mail_actor_valid_channel(uint8_t channel);
+__attribute__((warn_unused_result)) int64_t mail_actor_time_seconds(int64_t time_us);
 void mail_actor_bump(uint32_t *counter);
 void mail_actor_recount(mail_actor_book *book);
-uint32_t mail_actor_recipient_slot(const mail_actor_book *book, const uint8_t thread_id[MAIL_ID_BYTES]);
-uint32_t mail_actor_flight_slot(const mail_actor_book *book, const uint8_t reply_id[MAIL_ID_BYTES]);
-uint32_t mail_actor_free_recipient(const mail_actor_book *book);
-uint32_t mail_actor_free_flight(const mail_actor_book *book);
-bool mail_actor_thread_live(const mail_messages_book *messages, const uint8_t thread_id[MAIL_ID_BYTES]);
+__attribute__((warn_unused_result)) uint32_t mail_actor_recipient_slot(const mail_actor_book *book, const uint8_t thread_id[MAIL_ID_BYTES]);
+__attribute__((warn_unused_result)) uint32_t mail_actor_flight_slot(const mail_actor_book *book, const uint8_t reply_id[MAIL_ID_BYTES]);
+__attribute__((warn_unused_result)) uint32_t mail_actor_free_recipient(const mail_actor_book *book);
+__attribute__((warn_unused_result)) uint32_t mail_actor_free_flight(const mail_actor_book *book);
+__attribute__((warn_unused_result)) bool mail_actor_thread_live(const mail_messages_book *messages, const uint8_t thread_id[MAIL_ID_BYTES]);
 
 void mail_actor_on_reply_ready(const ev_view *view, const ev_head *head,
                                const mail_reply_ready *event, ev_out *out);
@@ -57,21 +57,21 @@ void mail_actor_book_on_reply_unsupported(void *state, const ev_head *head,
                                           const mail_reply_unsupported *event);
 void mail_actor_book_on_thread_erased(void *state, const ev_head *head, const mail_thread_erased *event);
 
-const mail_actor_book *mail_actor_read_book(const ev_view *view);
-const mail_messages_book *mail_actor_read_messages(const ev_view *view);
-const mail_replies_book *mail_actor_read_replies(const ev_view *view);
-const inbox_view_access_book *mail_actor_read_access(const ev_view *view);
+__attribute__((warn_unused_result)) const mail_actor_book *mail_actor_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) const mail_messages_book *mail_actor_read_messages(const ev_view *view);
+__attribute__((warn_unused_result)) const mail_replies_book *mail_actor_read_replies(const ev_view *view);
+__attribute__((warn_unused_result)) const inbox_view_access_book *mail_actor_read_access(const ev_view *view);
 
-bool mail_actor_emit_send_wanted(ev_out *out, const mail_send_wanted *event);
-bool mail_actor_emit_send_wanted_long(ev_out *out, const mail_send_wanted *event);
-bool mail_actor_emit_send_wanted_page(ev_out *out, const mail_send_wanted_page *event);
-bool mail_actor_emit_send_refused(ev_out *out, const mail_send_refused *event);
-bool mail_actor_emit_send_cancel(ev_out *out, const mail_send_cancel *event);
-bool mail_actor_emit_reply_unsupported(ev_out *out, const mail_reply_unsupported *event);
-bool mail_actor_emit_reply_sent(ev_out *out, const mail_reply_sent *event);
-bool mail_actor_emit_reply_failed(ev_out *out, const mail_reply_failed *event);
-bool mail_actor_emit_reply_failed_too_long(ev_out *out, const mail_reply_failed *event);
-bool mail_actor_emit_reply_failed_window_closed(ev_out *out, const mail_reply_failed *event);
-bool mail_actor_emit_reply_unknown(ev_out *out, const mail_reply_unknown *event);
+void mail_actor_emit_send_wanted(ev_out *out, const mail_send_wanted *event);
+void mail_actor_emit_send_wanted_long(ev_out *out, const mail_send_wanted *event);
+void mail_actor_emit_send_wanted_page(ev_out *out, const mail_send_wanted_page *event);
+void mail_actor_emit_send_refused(ev_out *out, const mail_send_refused *event);
+void mail_actor_emit_send_cancel(ev_out *out, const mail_send_cancel *event);
+void mail_actor_emit_reply_unsupported(ev_out *out, const mail_reply_unsupported *event);
+void mail_actor_emit_reply_sent(ev_out *out, const mail_reply_sent *event);
+void mail_actor_emit_reply_failed(ev_out *out, const mail_reply_failed *event);
+void mail_actor_emit_reply_failed_too_long(ev_out *out, const mail_reply_failed *event);
+void mail_actor_emit_reply_failed_window_closed(ev_out *out, const mail_reply_failed *event);
+void mail_actor_emit_reply_unknown(ev_out *out, const mail_reply_unknown *event);
 
 #endif

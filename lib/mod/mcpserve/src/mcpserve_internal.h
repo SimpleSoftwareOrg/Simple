@@ -68,35 +68,35 @@ typedef struct mcpserve_dispatch {
     core_str_t args;
 } mcpserve_dispatch;
 
-bool mcpserve_work_open(mcpserve_work *work, const ev_view *view, const ev_head *head, ev_out *out);
-bool mcpserve_work_fresh(mcpserve_work *work);
-served_list mcpserve_list_of(const mcpserve_work *work);
+__attribute__((warn_unused_result)) bool mcpserve_work_open(mcpserve_work *work, const ev_view *view, const ev_head *head, ev_out *out);
+__attribute__((warn_unused_result)) bool mcpserve_work_fresh(mcpserve_work *work);
+__attribute__((warn_unused_result)) served_list mcpserve_list_of(const mcpserve_work *work);
 
-bool mcpserve_parts_of(const http_received *event, const unsigned char *tail, uint32_t tail_bytes, mcpserve_parts *parts);
-bool mcpserve_headers_damaged(uint8_t headers, uint32_t version_bytes, uint32_t method_bytes, uint32_t name_bytes);
-mcp_in_t mcpserve_request_of(uint8_t headers, const mcpserve_parts *parts);
-bool mcpserve_serves(const endpoints_state *table, core_str_t path, uint8_t verb);
+__attribute__((warn_unused_result)) bool mcpserve_parts_of(const http_received *event, const unsigned char *tail, uint32_t tail_bytes, mcpserve_parts *parts);
+__attribute__((warn_unused_result)) bool mcpserve_headers_damaged(uint8_t headers, uint32_t version_bytes, uint32_t method_bytes, uint32_t name_bytes);
+__attribute__((warn_unused_result)) mcp_in_t mcpserve_request_of(uint8_t headers, const mcpserve_parts *parts);
+__attribute__((warn_unused_result)) bool mcpserve_serves(const endpoints_state *table, core_str_t path, uint8_t verb);
 
-bool mcpserve_send_answer(mcpserve_work *work, core_str_t answer);
-bool mcpserve_send_bare(mcpserve_work *work, uint16_t status);
-bool mcpserve_send_routed(mcpserve_work *work);
-bool mcpserve_send_reply(mcpserve_work *work, const mcpwrap_reply *reply);
+__attribute__((warn_unused_result)) bool mcpserve_send_answer(mcpserve_work *work, core_str_t answer);
+__attribute__((warn_unused_result)) bool mcpserve_send_bare(mcpserve_work *work, uint16_t status);
+__attribute__((warn_unused_result)) bool mcpserve_send_routed(mcpserve_work *work);
+__attribute__((warn_unused_result)) bool mcpserve_send_reply(mcpserve_work *work, const mcpwrap_reply *reply);
 
-uint64_t mcpserve_stream_of(const uint8_t *hash);
-uint32_t mcpserve_answer_bytes(uint64_t bytes);
-uint32_t mcpserve_kept_slot(const mcpserve_kept *kept, uint64_t stream);
-bool mcpserve_send_kept(mcpserve_work *work, core_str_t answer);
+__attribute__((warn_unused_result)) uint64_t mcpserve_stream_of(const uint8_t *hash);
+__attribute__((warn_unused_result)) uint32_t mcpserve_answer_bytes(uint64_t bytes);
+__attribute__((warn_unused_result)) uint32_t mcpserve_kept_slot(const mcpserve_kept *kept, uint64_t stream);
+__attribute__((warn_unused_result)) bool mcpserve_send_kept(mcpserve_work *work, core_str_t answer);
 void mcpserve_keep(mcpserve_work *work, core_str_t answer);
 
-uint32_t mcpserve_call_of(const mcpserve_calls *calls, uint64_t conn);
-uint32_t mcpserve_call_free(const mcpserve_calls *calls);
-bool mcpserve_call_waits(const mcpserve_call *call);
-bool mcpserve_call_ends_at(const mcpserve_call *call, const clock_tick *tick);
-uint32_t mcpserve_left_after(uint32_t left_s, uint32_t missed);
-bool mcpserve_call_parts(const mcpserve_call *call, mcpserve_stored *stored);
-bool mcpserve_pending_sound(const mcpserve_pending *event, uint32_t tail_bytes);
-uint32_t mcpserve_parked_next(const mcpserve_calls *calls, uint64_t after_seq);
-bool mcpserve_parked_email(const mcpserve_call *call, core_str_t *email);
+__attribute__((warn_unused_result)) uint32_t mcpserve_call_of(const mcpserve_calls *calls, uint64_t conn);
+__attribute__((warn_unused_result)) uint32_t mcpserve_call_free(const mcpserve_calls *calls);
+__attribute__((warn_unused_result)) bool mcpserve_call_waits(const mcpserve_call *call);
+__attribute__((warn_unused_result)) bool mcpserve_call_ends_at(const mcpserve_call *call, const clock_tick *tick);
+__attribute__((warn_unused_result)) uint32_t mcpserve_left_after(uint32_t left_s, uint32_t missed);
+__attribute__((warn_unused_result)) bool mcpserve_call_parts(const mcpserve_call *call, mcpserve_stored *stored);
+__attribute__((warn_unused_result)) bool mcpserve_pending_sound(const mcpserve_pending *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) uint32_t mcpserve_parked_next(const mcpserve_calls *calls, uint64_t after_seq);
+__attribute__((warn_unused_result)) bool mcpserve_parked_email(const mcpserve_call *call, core_str_t *email);
 
 typedef struct mcpserve_taking {
     const http_received *event;
@@ -113,20 +113,21 @@ typedef struct mcpserve_taking {
 void mcpserve_answer_taking(mcpserve_work *work, const mcpserve_taking *call, uint8_t failed, core_str_t text);
 void mcpserve_send_now(mcpserve_work *work, const mcpserve_taking *call, uint32_t person);
 void mcpserve_park(mcpserve_work *work, const mcpserve_taking *call);
+void mcpserve_ask(mcpserve_work *work, core_str_t email, uint8_t reader);
 
-bool mcpserve_dispatch_possible(const mcpserve_work *work, const mcpserve_dispatch *dispatch);
-bool mcpserve_emit_envelope(mcpserve_work *work, const mcpserve_dispatch *dispatch);
-bool mcpserve_emit_call(mcpserve_work *work, const mcpserve_pending *pending, const core_str_t *parts);
+__attribute__((warn_unused_result)) bool mcpserve_dispatch_possible(const mcpserve_work *work, const mcpserve_dispatch *dispatch);
+__attribute__((warn_unused_result)) bool mcpserve_emit_envelope(mcpserve_work *work, const mcpserve_dispatch *dispatch);
+__attribute__((warn_unused_result)) bool mcpserve_emit_call(mcpserve_work *work, const mcpserve_pending *pending, const core_str_t *parts);
 
 void mcpserve_take_call(mcpserve_work *work, const http_received *event, const mcpserve_parts *parts,
                         const mcp_in_t *request);
-caller_admission mcpserve_admit(const mcpserve_work *work, const http_received *event, const mcpserve_parts *parts);
-bool mcpserve_may_hear(mcpserve_work *work, const http_received *event, const mcpserve_parts *parts);
-bool mcpserve_answer_stored(mcpserve_work *work, const mcpserve_call *call, uint8_t failed, core_str_t text);
+__attribute__((warn_unused_result)) caller_admission mcpserve_admit(const mcpserve_work *work, const http_received *event, const mcpserve_parts *parts);
+__attribute__((warn_unused_result)) bool mcpserve_may_hear(mcpserve_work *work, const http_received *event, const mcpserve_parts *parts);
+__attribute__((warn_unused_result)) bool mcpserve_answer_stored(mcpserve_work *work, const mcpserve_call *call, uint8_t failed, core_str_t text);
 void mcpserve_resume(mcpserve_work *work, uint32_t index, uint32_t person);
 void mcpserve_post_opened(const mcpserve_work *work);
 void mcpserve_post_known(const mcpserve_work *work, core_str_t email);
 void mcpserve_post_tick(const mcpserve_work *work, const clock_tick *tick);
-uint32_t mcpserve_person_of(const mcpserve_directory *directory, core_str_t email);
+__attribute__((warn_unused_result)) uint32_t mcpserve_person_of(const mcpserve_directory *directory, core_str_t email);
 
 #endif

@@ -23,7 +23,7 @@ static const char *update_answer(const char *json) {
     core_str_t email = {NULL, 0};
     args_rc name_rc;
     args_rc email_rc;
-    (void)args_known(reader, &update_keys);
+    args_known(reader, &update_keys);
     (void)args_u64(reader, &person_field, &person);
     name_rc = args_string(reader, &name_field, &name);
     email_rc = args_string(reader, &email_field, &email);
@@ -118,8 +118,9 @@ static void t_fail_named_writes_the_name_then_the_rest(ctest_t *test) {
 static void t_known_after_a_failure_does_nothing(ctest_t *test) {
     args_reader *reader = args_kit_open("{\"x\":1}");
     args_fail(reader, "first");
-    CHECK(test, !args_known(reader, &update_keys));
-    CHECK(test, !args_known(NULL, &update_keys));
+    args_known(reader, &update_keys);
+    args_known(NULL, &update_keys);
+    CHECK(test, args_failing(reader));
     CHECK_EQ_STR(test, args_kit_text(), "first");
 }
 
@@ -136,7 +137,8 @@ static void t_a_key_table_with_null_names_knows_nothing(ctest_t *test) {
     static const args_keys keys = {.names = holes, .count = 2, .echo = ARGS_ECHO_RAW, .before = "u:", .after = NULL};
     static const args_keys nameless = {.names = NULL, .count = 2, .echo = ARGS_ECHO_RAW, .before = NULL, .after = "!"};
     args_reader *reader = args_kit_open("{\"person\":1}");
-    CHECK(test, args_known(reader, &keys));
+    args_known(reader, &keys);
+    CHECK(test, !args_failing(reader));
     CHECK_EQ_STR(test, kit_unknown("{\"x\":1}", &keys), "u:x");
     CHECK_EQ_STR(test, kit_unknown("{\"person\":1}", &nameless), "person!");
 }

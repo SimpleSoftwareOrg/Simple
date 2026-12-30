@@ -5,7 +5,7 @@
 
 #include "lib/ds/landline/landline.h"
 
-enum { LANDRULE_BATCH = 4, LANDRULE_BUILDS = 3, LANDRULE_REPAIRS = 16, LANDRULE_VOID_S = 3600 };
+enum { LANDRULE_BATCH = 4, LANDRULE_BUILDS = 3, LANDRULE_REPAIRS = LANDLINE_REPAIR_STACK, LANDRULE_VOID_S = 3600 };
 
 typedef enum { LANDRULE_NOTHING = 0, LANDRULE_START, LANDRULE_VOID } landrule_step;
 
@@ -34,7 +34,7 @@ typedef struct landrule_landing {
     landrule_reason reason;
 } landrule_landing;
 
-landrule_build landrule_next_build(const landline *line, uint32_t now_s);
-landrule_landing landrule_may_land(const landline *line);
+__attribute__((warn_unused_result)) landrule_build landrule_next_build(const landline *line, uint32_t now_s);
+__attribute__((warn_unused_result)) landrule_landing landrule_may_land(const landline *line);
 
 #endif

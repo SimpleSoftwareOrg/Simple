@@ -11,7 +11,7 @@ static void begin_failing(viva_sync_sync *sync, const ev_head *head) {
         sync->failing = 1;
         sync->failing_age_s = 0;
         sync->night_known = 0;
-        sync->fresh = (uint16_t)(sync->fresh | VIVA_SYNC_FRESH_AGE);
+        sync->fresh = sync->fresh | VIVA_SYNC_FRESH_AGE;
     }
     if (sync->night_known != 0 || moment <= 0) return;
     sync->failing_night = eutime_night(moment, VIVA_SYNC_UTC_OFFSET_S);
@@ -35,13 +35,13 @@ static void fail(viva_sync_sync *sync, const ev_head *head, const viva_ended *en
 }
 
 static void sales_done(viva_sync_sync *sync, const viva_done *done) {
-    int64_t window = viva_sync_window_s(sync);
+    uint32_t window = viva_sync_window_s(sync);
     sync->pass_cursor_utc = done->to_utc != 0 ? done->to_utc : sync->arg.to_utc;
     if ((sync->arg.flags & VIVA_ARG_LAST_WINDOW) != 0 || sync->pass_cursor_utc >= sync->pass_to_utc) {
         sync->pass_active = 0;
     }
     if (done->rows >= VIVA_SYNC_WINDOW_GROW_ROWS || window >= VIVA_SYNC_WINDOW_MAX_S) return;
-    sync->window_s = (uint32_t)(window * 2 < VIVA_SYNC_WINDOW_MAX_S ? window * 2 : VIVA_SYNC_WINDOW_MAX_S);
+    sync->window_s = window * 2 < VIVA_SYNC_WINDOW_MAX_S ? window * 2 : VIVA_SYNC_WINDOW_MAX_S;
 }
 
 static void account_done(viva_sync_sync *sync, const viva_done *done) {
@@ -84,8 +84,8 @@ static void turn_account_off(viva_sync_sync *sync) {
 }
 
 static void halve_window(viva_sync_sync *sync) {
-    int64_t half = viva_sync_window_s(sync) / 2;
-    sync->window_s = (uint32_t)(half > VIVA_SYNC_WINDOW_MIN_S ? half : VIVA_SYNC_WINDOW_MIN_S);
+    uint32_t half = viva_sync_window_s(sync) / 2;
+    sync->window_s = half > VIVA_SYNC_WINDOW_MIN_S ? half : VIVA_SYNC_WINDOW_MIN_S;
 }
 
 static void token_end(viva_sync_sync *sync, const ev_head *head, const viva_ended *ended) {

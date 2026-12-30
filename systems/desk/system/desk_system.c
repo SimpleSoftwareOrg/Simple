@@ -155,33 +155,46 @@ static const ev_instance desk_guest_instances[DESK_GUEST_INSTANCES] = {
      .state_bytes = sizeof desk_guest_gate_state},
 };
 
+enum {
+    DESK_WORK_RUN = 0,
+    DESK_WORK_VERIFY,
+    DESK_WORK_EVIDENCE,
+    DESK_WORK_SITE_REST,
+    DESK_WORK_CLUB_CALLS,
+    DESK_WORK_OUTCALL,
+    DESK_WORK_CONTENT_BIND,
+    DESK_WORK_LANDMARK_CHECK,
+    DESK_WORK_VERIFY_CLIENT,
+    DESK_WORK_PAGE_RUN
+};
+
 static const ev_instance desk_work_instances[DESK_WORK_INSTANCES] = {
-    {.module = &run_module, .state = &desk_run_state, .initial = &desk_run_initial,
+    [DESK_WORK_RUN] = {.module = &run_module, .state = &desk_run_state, .initial = &desk_run_initial,
      .state_bytes = sizeof desk_run_state,
      .binds = desk_run_binds, .bind_count = sizeof desk_run_binds / sizeof desk_run_binds[0]},
-    {.module = &verify_module, .state = &desk_verify_state, .initial = &desk_verify_initial,
+    [DESK_WORK_VERIFY] = {.module = &verify_module, .state = &desk_verify_state, .initial = &desk_verify_initial,
      .state_bytes = sizeof desk_verify_state,
      .binds = desk_verify_binds, .bind_count = sizeof desk_verify_binds / sizeof desk_verify_binds[0]},
-    {.module = &evidence_module, .state = &desk_evidence_state, .state_bytes = sizeof desk_evidence_state,
+    [DESK_WORK_EVIDENCE] = {.module = &evidence_module, .state = &desk_evidence_state, .state_bytes = sizeof desk_evidence_state,
      .binds = desk_evidence_binds, .bind_count = sizeof desk_evidence_binds / sizeof desk_evidence_binds[0]},
-    {.module = &site_rest_module, .state = &desk_site_rest_state, .state_bytes = sizeof desk_site_rest_state,
+    [DESK_WORK_SITE_REST] = {.module = &site_rest_module, .state = &desk_site_rest_state, .state_bytes = sizeof desk_site_rest_state,
      .binds = desk_site_rest_binds, .bind_count = sizeof desk_site_rest_binds / sizeof desk_site_rest_binds[0]},
-    {.module = &club_calls_module, .state = &desk_club_calls_state, .initial = &desk_club_calls_initial,
+    [DESK_WORK_CLUB_CALLS] = {.module = &club_calls_module, .state = &desk_club_calls_state, .initial = &desk_club_calls_initial,
      .state_bytes = sizeof desk_club_calls_state,
      .binds = desk_club_calls_binds, .bind_count = sizeof desk_club_calls_binds / sizeof desk_club_calls_binds[0]},
-    {.module = &outcall_module, .state = &desk_outcall_state, .initial = &desk_outcall_initial,
+    [DESK_WORK_OUTCALL] = {.module = &outcall_module, .state = &desk_outcall_state, .initial = &desk_outcall_initial,
      .state_bytes = sizeof desk_outcall_state,
      .binds = desk_outcall_binds, .bind_count = sizeof desk_outcall_binds / sizeof desk_outcall_binds[0]},
-    {.module = &content_bind_module, .state = &desk_content_bind_state, .initial = &desk_content_bind_initial,
+    [DESK_WORK_CONTENT_BIND] = {.module = &content_bind_module, .state = &desk_content_bind_state, .initial = &desk_content_bind_initial,
      .state_bytes = sizeof desk_content_bind_state,
      .binds = desk_club_calls_binds, .bind_count = sizeof desk_club_calls_binds / sizeof desk_club_calls_binds[0]},
-    {.module = &landmark_check_module, .state = &desk_landmark_check_state,
+    [DESK_WORK_LANDMARK_CHECK] = {.module = &landmark_check_module, .state = &desk_landmark_check_state,
      .state_bytes = sizeof desk_landmark_check_state,
      .binds = desk_landmark_check_binds, .bind_count = sizeof desk_landmark_check_binds / sizeof desk_landmark_check_binds[0]},
-    {.module = &verify_client_module, .state = &desk_verify_client_state, .initial = &desk_verify_client_initial,
+    [DESK_WORK_VERIFY_CLIENT] = {.module = &verify_client_module, .state = &desk_verify_client_state, .initial = &desk_verify_client_initial,
      .state_bytes = sizeof desk_verify_client_state,
      .binds = desk_verify_client_binds, .bind_count = sizeof desk_verify_client_binds / sizeof desk_verify_client_binds[0]},
-    {.module = &page_run_module, .state = &desk_page_run_state, .state_bytes = sizeof desk_page_run_state,
+    [DESK_WORK_PAGE_RUN] = {.module = &page_run_module, .state = &desk_page_run_state, .state_bytes = sizeof desk_page_run_state,
      .binds = desk_page_run_binds, .bind_count = sizeof desk_page_run_binds / sizeof desk_page_run_binds[0]},
 };
 
@@ -327,6 +340,7 @@ static const ev_kind_ref desk_outlets[DESK_OUTLET_COUNT] = {
     {GUEST_GUESTMON_POINTER_MOVE, &guestmon_pointer_move_entry},
     {GUEST_GUESTMON_BUTTON, &guestmon_button_entry},
     {GUEST_GUESTMON_KEY, &guestmon_key_entry},
+    {GUEST_GUESTMON_RELEASE, &guestmon_release_entry},
     {GUEST_GUESTMON_SCREENDUMP, &guestmon_screendump_entry},
     {GUEST_GUESTMON_DONE, &guestmon_done_entry},
     {GUEST_GUESTMON_SHOT_DONE, &guestmon_shot_done_entry},
@@ -367,7 +381,7 @@ bool desk_system_bind(desk_system_binding *binding, uint16_t system_number) {
     for (uint32_t index = 0u; index < DESK_WORK_INSTANCES; index++) {
         binding->work_instances[index] = desk_work_instances[index];
     }
-    binding->work_instances[5].initial = &binding->outcall_initial;
+    binding->work_instances[DESK_WORK_OUTCALL].initial = &binding->outcall_initial;
     binding->subsystems[0] = desk_subsystems[0];
     binding->subsystems[1] = desk_subsystems[1];
     binding->subsystems[1].instances = binding->work_instances;

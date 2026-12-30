@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+set -euo pipefail
+self="$(readlink -f "${BASH_SOURCE[0]}")"
+version="${self##*/}"
+folder="$(dirname "$(dirname "$self")")"
+problems=()
+settings=""
+words=()
+
+say() { echo "start: $*" >&2; }
+die() {
+  say "$*"
+  exit 2
+}
+value() { sed -n "s/^#: $1 //p" "$self"; }
+digest_of() { sha256sum < "$1" 2> /dev/null | cut -d ' ' -f 1; }
+
+check_self() {
+  [ "$(digest_of "$self")" = "$version" ] || die "this start file is damaged: its name is not its digest"
+}
+
+check_parts() {
+  local digest name
+  while read -r digest name; do
+    if [ ! -f "$folder/parts/$digest" ]; then
+      problems+=("part $name is missing ($digest)")
+    elif [ "$(digest_of "$folder/parts/$digest")" != "$digest" ]; then
+      problems+=("part $name is damaged ($digest)")
+    fi
+  done < <(value part)
+}
+
+lowest() {
+  local kept=0
+  [ ! -e "$folder/lowest" ] || kept="$(cat "$folder/lowest")"
+  [[ "$kept" =~ ^[0-9]{1,9}$ ]] || die "the file $folder/lowest holds no number"
+  echo "$kept"
+}
+
+check_lowest() {
+  local kept
+  kept="$(lowest)" || exit 2
+  [ "$(value number)" -ge "$kept" ] || problems+=("version number $(value number) is below $kept, the lowest that may run here")
+}
+
+check_image() {
+  docker image inspect "$(value image)" > /dev/null 2>&1 || problems+=("the image $(value image) is not here")
+}
+
+end_if_wrong() {
+  local line
+  [ "${#problems[@]}" != 0 ] || return 0
+  for line in "${problems[@]}"; do say "$line"; done
+  exit 2
+}
+
+settle() {
+  local kept next="$folder/lowest.next"
+  kept="$(lowest)" || exit 2
+  [ "$(value lowest)" -gt "$kept" ] || return 0
+  value lowest > "$next"
+  sync "$next"
+  mv "$next" "$folder/lowest"
+}
+
+lay_out() {
+  local place="$folder/open/$version" digest name
+  rm -rf -- "$place.next"
+  mkdir -p "$place.next"
+  while read -r digest name; do
+    mkdir -p "$(dirname "$place.next/$name")"
+    ln "$folder/parts/$digest" "$place.next/$name"
+  done < <(value part)
+  rm -rf -- "$place"
+  mv "$place.next" "$place"
+}
+
+take_words() {
+  while [ "$#" -gt 0 ]; do
+    if [ "$1" = --settings ] && [ "$#" -ge 2 ]; then
+      settings="$2"
+      shift 2
+    else
+      words+=("$1")
+      shift
+    fi
+  done
+  [ -r "$settings" ] || die "give --settings FILE, a file that can be read; the other words go to keep"
+}
+
+join_settings() {
+  local code=0
+  {
+    LC_ALL=C grep -avE '^(FACTORY_AGENT_IMAGE|FACTORY_SCAN_FILE)=' "$settings" || code=$?
+    [ "$code" -le 1 ] || exit 2
+    echo
+    echo "FACTORY_AGENT_IMAGE=$(value image)"
+    echo "FACTORY_SCAN_FILE=$folder/open/$version/leaks/factory-scan"
+  } > "$1.next" || die "cannot write $1"
+  mv "$1.next" "$1"
+}
+
+run() {
+  local place="$folder/open/$version"
+  take_words "$@"
+  check_parts
+  check_lowest
+  end_if_wrong
+  lay_out
+  join_settings "$place.settings"
+  exec "$place/keep" "${words[@]}" --factory "$place/factory" --settings "$place.settings"
+}
+
+look() {
+  check_parts
+  check_lowest
+  check_image
+  end_if_wrong
+  sed -n 's/^#: //p' "$self"
+}
+
+umask 077
+check_self
+case "${1:-}" in
+  look) look ;;
+  settle) settle ;;
+  *) run "$@" ;;
+esac
+exit

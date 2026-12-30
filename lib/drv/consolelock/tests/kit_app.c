@@ -61,7 +61,7 @@ static const ev_fold cl_kit_folds[] = {
 };
 
 static const ev_selector cl_kit_selectors[] = {
-    {"lockwatch.log", 0, sizeof(cl_kit_state), cl_kit_folds, 2},
+    {.name = "lockwatch.log", .offset = 0, .bytes = sizeof(cl_kit_state), .folds = cl_kit_folds, .fold_count = 2},
 };
 
 static const ev_module cl_kit_module = {

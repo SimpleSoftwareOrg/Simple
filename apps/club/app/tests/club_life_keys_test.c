@@ -65,11 +65,17 @@ static bool keys_new_place(uint8_t channel) {
     return club_life_call("posting", arguments);
 }
 
+static void keys_only_the_notice_stays(ctest_t *test) {
+    CHECK(test, club_life_twins_online(CLUB_LIFE_THIS_WEEK) == 1u && !club_life_twins_has_old_title(CLUB_LIFE_THIS_WEEK));
+    CHECK(test, club_life_begun_edits() == 0u && club_life_spoken_only_a_notice());
+    CHECK(test, club_life_begun_go_to(CLUB_LIFE_BEGUN_OVER_S) && club_life_begun_settled(1));
+}
+
 static void keys_place_then_change(ctest_t *test, uint8_t channel) {
     CHECK(test, keys_live(channel) && keys_new_place(channel));
     CHECK(test, keys_correct() && club_life_begun_edits() == 0u);
     CHECK(test, club_life_advice_names(CLUB_LIFE_THIS_WEEK) && club_life_spoken_all(CLUB_LIFE_THIS_WEEK, KEYS_TURNS, false));
-    CHECK(test, club_life_begun_settled(1) && !club_life_twins_has_old_title(CLUB_LIFE_THIS_WEEK));
+    keys_only_the_notice_stays(test);
 }
 
 static void keys_place_then_deletion(ctest_t *test, uint8_t channel) {

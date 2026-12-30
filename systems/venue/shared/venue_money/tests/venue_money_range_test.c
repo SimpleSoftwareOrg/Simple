@@ -12,9 +12,9 @@ static venue_money_money before;
 static void start_with_a_night_and_a_device(void) {
     venue_money_bench_given_device till = {.device = 1, .register_kind = BOOKS_REGISTER_DOOR, .mirror = BOOKS_MIRROR_POS,
                                      .from_day = 20000, .to_day = 0, .label = "Door"};
-    venue_money_bench_open();
-    venue_money_bench_night(NIGHT, 1, 10);
-    venue_money_bench_device(&till);
+    (void)venue_money_bench_open();
+    (void)venue_money_bench_night(NIGHT, 1, 10);
+    (void)venue_money_bench_device(&till);
     before = *venue_money_bench_money();
 }
 

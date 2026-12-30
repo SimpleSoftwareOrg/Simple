@@ -8,12 +8,12 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/outside/icash/icash_request/src/icash_request_part.h"
 
-const icash_request_session *icash_request_read_session(const ev_view *view);
-const outside_money_money *icash_request_read_money(const ev_view *view);
+__attribute__((warn_unused_result)) const icash_request_session *icash_request_read_session(const ev_view *view);
+__attribute__((warn_unused_result)) const outside_money_money *icash_request_read_money(const ev_view *view);
 
-unsigned char *icash_request_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes);
-bool icash_request_emit_result(ev_out *out, const outcall_result *event);
-bool icash_request_emit_want(ev_out *out, const outcall_want *event);
+__attribute__((warn_unused_result)) unsigned char *icash_request_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes);
+void icash_request_emit_result(ev_out *out, const outcall_result *event);
+__attribute__((warn_unused_result)) bool icash_request_emit_want(ev_out *out, const outcall_want *event);
 
 void icash_request_on_go(const ev_view *view, const ev_head *head, const outcall_go *event, ev_out *out);
 

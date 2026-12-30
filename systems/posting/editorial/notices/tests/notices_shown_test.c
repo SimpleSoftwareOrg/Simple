@@ -6,6 +6,8 @@
 
 enum { SHOWN_PHASES = 3, SHOWN_REASONS = 5, SHOWN_HOUR = 3600 };
 
+_Static_assert(SHOWN_REASONS == 5, "every reason has its case below");
+
 static notices_bench shown_bench;
 static notice_words_list shown_list;
 
@@ -27,6 +29,11 @@ static void shown_pick(int64_t utc) {
     notices_pick(&facts, NOTICES_CLASS_NEVER, &shown_list);
 }
 
+static bool shown_is_silent(uint8_t kind, uint8_t reason) {
+    if (kind == POSTING_ALERT_WEEK_CHANGED) return reason == 2u;
+    return kind == POSTING_ALERT_DESK_JOB || kind == POSTING_ALERT_STAFF_BOT;
+}
+
 static void shown_check(ctest_t *test, uint8_t kind, uint8_t reason) {
     static const int64_t starts[SHOWN_PHASES] = {2 * SHOWN_HOUR, -SHOWN_HOUR / 2, -2 * SHOWN_HOUR};
     for (uint32_t phase = 0u; phase < SHOWN_PHASES; phase++) {
@@ -40,16 +47,21 @@ static void shown_check(ctest_t *test, uint8_t kind, uint8_t reason) {
         rows = shown_rows(notice_bench_tool(&shown_bench.words));
         shown_pick(shown_now());
         CHECK_EQ_U64(test, shown_list.open_total, rows);
-        CHECK_EQ_U64(test, shown_list.count, kind == POSTING_ALERT_DESK_JOB || kind == POSTING_ALERT_STAFF_BOT ? 0u : rows);
+        CHECK_EQ_U64(test, shown_list.count, shown_is_silent(kind, reason) ? 0u : rows);
     }
 }
 
-static void t_notices_take_what_the_tool_shows(ctest_t *test) {
+static void shown_check_kinds(ctest_t *test, uint8_t reason) {
+    CHECK(test, reason < SHOWN_REASONS);
     notices_bench_open(&shown_bench);
-    for (uint8_t kind = 1u; kind <= POSTING_ALERT_MAX; kind++) {
-        for (uint8_t reason = 0u; reason < SHOWN_REASONS; reason++) shown_check(test, kind, reason);
-    }
+    for (uint8_t kind = 1u; kind <= POSTING_ALERT_MAX; kind++) shown_check(test, kind, reason);
 }
+
+static void t_notices_take_what_the_tool_shows_0(ctest_t *test) { shown_check_kinds(test, 0u); }
+static void t_notices_take_what_the_tool_shows_1(ctest_t *test) { shown_check_kinds(test, 1u); }
+static void t_notices_take_what_the_tool_shows_2(ctest_t *test) { shown_check_kinds(test, 2u); }
+static void t_notices_take_what_the_tool_shows_3(ctest_t *test) { shown_check_kinds(test, 3u); }
+static void t_notices_take_what_the_tool_shows_4(ctest_t *test) { shown_check_kinds(test, 4u); }
 
 static void t_notices_a_moved_event_brings_its_alert_back(ctest_t *test) {
     posting_content_event *event;
@@ -162,7 +174,11 @@ static void t_notices_a_lost_deletion_has_the_step_of_alerts(ctest_t *test) {
 
 CTEST_SUITE("notices_shown",
             {"a_lost_deletion_has_the_step_of_alerts", t_notices_a_lost_deletion_has_the_step_of_alerts},
-            {"take_what_the_tool_shows", t_notices_take_what_the_tool_shows},
+            {"take_what_the_tool_shows_0", t_notices_take_what_the_tool_shows_0},
+            {"take_what_the_tool_shows_1", t_notices_take_what_the_tool_shows_1},
+            {"take_what_the_tool_shows_2", t_notices_take_what_the_tool_shows_2},
+            {"take_what_the_tool_shows_3", t_notices_take_what_the_tool_shows_3},
+            {"take_what_the_tool_shows_4", t_notices_take_what_the_tool_shows_4},
             {"a_moved_event_brings_its_alert_back", t_notices_a_moved_event_brings_its_alert_back},
             {"of_a_past_event_send_nothing", t_notices_of_a_past_event_send_nothing},
             {"with_nothing_to_do_wait_for_the_daily_one", t_notices_with_nothing_to_do_wait_for_the_daily_one},

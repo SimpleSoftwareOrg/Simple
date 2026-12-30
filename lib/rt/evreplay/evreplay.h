@@ -102,12 +102,12 @@ typedef struct evreplay {
     bool stepped;
 } evreplay;
 
-size_t evreplay_memory_bytes(const evreplay_config *config);
-evreplay_rc evreplay_plan(evreplay *replay, const ev_application *application, evplan_tables tables,
-                          evwire_report *wiring);
-evreplay_rc evreplay_run(evreplay *replay, const evreplay_config *config, evreplay_report *report);
-uint64_t evreplay_next_seq(const evreplay *replay, uint16_t system);
-uint16_t evreplay_selector(const evreplay *replay, uint16_t system, const char *name);
-const void *evreplay_state(const evreplay *replay, uint16_t system, uint16_t selector, uint32_t *bytes);
+__attribute__((warn_unused_result)) size_t evreplay_memory_bytes(const evreplay_config *config);
+__attribute__((warn_unused_result)) evreplay_rc evreplay_plan(evreplay *replay, const ev_application *application, evplan_tables tables,
+                                                              evwire_report *wiring);
+__attribute__((warn_unused_result)) evreplay_rc evreplay_run(evreplay *replay, const evreplay_config *config, evreplay_report *report);
+__attribute__((warn_unused_result)) uint64_t evreplay_next_seq(const evreplay *replay, uint16_t system);
+__attribute__((warn_unused_result)) uint16_t evreplay_selector(const evreplay *replay, uint16_t system, const char *name);
+__attribute__((warn_unused_result)) const void *evreplay_state(const evreplay *replay, uint16_t system, uint16_t selector, uint32_t *bytes);
 
 #endif

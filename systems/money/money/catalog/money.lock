@@ -144,7 +144,7 @@ range field outcome 1 5
 23 clock.tick 10114b5fba110f46a3959a4e70096c54f80fd9780913ebeb8b4cac8856aa7c75
 24 call.asked 9850136c1a5c4ea36bef23c3c071fef7293e6e1adedd85c57cb163f0c0b31018
 range field ticket.tool 0 159
-range field ticket.caller 1 3
+range field ticket.caller 1 5
 range field address.system 1 16
 range field address.slot 1 5
 range field args_bytes 0 65472
@@ -156,7 +156,94 @@ range field bytes 0 65488
 range field address.system 1 16
 range field address.slot 1 5
 range field row_kind 1 5
-range field row 0 255
+range field row 0 319
 range field wire_bytes 0 32768
 27 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
-head 28 827ba4a8af6f268aa1eaa8f7d75b17f729caf9ff1654d05d90e83983be5b72e4
+28 money.sales_put_night_income 4a9d36527ee26854aecb51981297ba00067fa6fc525d6352b5d1491233a42255
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+29 money.sales_night_visitors_set 3c6e772290800b1202d1850fd7769c340ef99d82ea5e30a092ebd7fd8eacac81
+range field night 10957 47481
+range field visitors 1 100000
+30 money.answered_income df26d0ed4d87185196c85d2b7e582c43d7c4c9c1d143ccf1990c0a7d5de3f443
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field outcome 2 4
+range field before_source 0 2
+31 money.owners_set 8c97698f8726a8c92cc8ab5cbb7faae4630c0de43dc8632254db0c7210f71834
+range field count 0 4
+range field email_1_bytes 0 64
+range field email_2_bytes 0 64
+range field email_3_bytes 0 64
+range field email_4_bytes 0 64
+32 money.costs_line_added 5c5695784e41004df130e56f82765aad45d8cb223d8f55d225c546655e2884c0
+range field fact 1 2147483647
+range field line 1 65535
+range field how 1 6
+range field result 1 4
+range field name_bytes 1 48
+33 money.costs_line_renamed 4fd6d3e5837cb0c423fe1259ddbd98af729bd8ae6f808f2350ab6b73d048bf96
+range field fact 1 2147483647
+range field line 1 65535
+range field name_bytes 1 48
+34 money.costs_position_set 0366f73ac143b7dad813274ab6aa34d566e7bd582c9bf3a22b6ca3499b53dea4
+range field fact 1 2147483647
+range field line 1 65535
+range field since_day 10957 47481
+range field state 1 2
+35 money.costs_rate_set 58cc6c2d9938369d8558b91fa368e7273e8e32faebb13cfcbc64c4e011424358
+range field fact 1 2147483647
+range field line 1 65535
+range field since_day 10957 47481
+range field replaces 0 2147483647
+range field vat 0 10000
+range field reason_bytes 0 200
+range field amount_days 0 127
+range field none_days 0 127
+range field state 1 3
+range field paid 0 2
+range field estimated 0 1
+range field amounts -1000000000 1000000000
+36 money.costs_usual_set 0cc074aba984dfdbca7b62249de2bf34e852fc29dc8161c09bb34a5227be7301
+range field fact 1 2147483647
+range field line 1 65535
+range field since_day 10957 47481
+range field number 0 1000000
+range field replaces 0 2147483647
+range field state 1 2
+range field days 1 127
+37 money.costs_income_vat_set 903e9034d321e3ec64aed24d14f3035dcfb45c2e967b028f7cbe0ff5c0b9ae46
+range field fact 1 2147483647
+range field since_day 10957 47481
+range field replaces 0 2147483647
+range field bar_vat 0 10000
+range field door_vat 0 10000
+range field other_vat 0 10000
+range field state 1 2
+range field said 1 7
+38 money.costs_person_set e17fd41fbde2d29101f1aeddf9e8c4838cfcb7c75f17e9dbe5a161ba3fb45a68
+range field fact 1 2147483647
+range field line 0 65535
+range field since_day 10957 47481
+range field whom 1 4294967295
+range field replaces 0 2147483647
+range field state 1 2
+39 money.costs_entry_set c8eaba31a62fe76a8093179ad54b35c82bcddeda7446091d299a755f91289225
+range field fact 1 2147483647
+range field line 1 65535
+range field day 10957 47481
+range field replaces 0 2147483647
+range field number 0 1000000
+range field amount_cents -1000000000 1000000000
+range field vat 0 10000
+range field reason_bytes 0 200
+range field state 1 3
+range field has_number 0 1
+range field paid 0 2
+head 40 abead9d6323c009897f5d3d21e6d2d388568e3abdbc9c7787c5d834bb4545f21

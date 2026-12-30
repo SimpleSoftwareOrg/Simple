@@ -124,7 +124,67 @@ when the end is above the start.
 
 ## Named columns for a screen
 
-`calendar_view_upcoming_collect` writes the rows of `calendar.upcoming` for a screen (`lib/view/rows`, "Rows as data"); the
-columns are `calendar_view_upcoming_table`: `event`, `title` and `day_words` ("Tonight, 22:00", "Tomorrow, 22:00", "Sun 6 Dec, 23:00", venue
-time, the day of the night). It writes at most `rows` (1 to 50) of them, in the order of `list_upcoming_events`, and counts
-the rest. It is a fill of its own: the text of the tool is not touched.
+`calendar_view_upcoming_collect` writes the rows of `calendar.upcoming` for a screen (`lib/view/rows`, "Rows as data"): at most `rows` (1 to 50) of
+them, in the order of `list_upcoming_events`, and counts the rest. The columns are `calendar_view_upcoming_table`. They are facts; the words a person
+reads stand in the document of the block (`apps/club/face/blocks`). Written by `src/calendar_view_facts.c`:
+
+| Fact | What it is |
+|---|---|
+| `id` | the event |
+| `title`, `title_short` | the name; the same cut after a word at 40 letters with "…" (no function of a document can cut a text). Both not known when nobody entered a name |
+| `night_day` | the day of its start, a day lasting from 07:00 to 07:00 |
+| `other_year` | that day is in another year than today, so its year has to be written |
+| `start_at`, `end_at` | the two moments |
+| `near` | `tonight`, `today` (it begins before 18:00), `tomorrow`, `other`; while it runs it is of today |
+| `running`, `from_before` | it has begun and is not over; and it began on an earlier day |
+| `week`, `week_first` | `this`, `next`, `later`, `before`, seen from today; whether it is the first of its week in this answer, so that a page in the middle names its week again |
+| `kind`, `series` | `party`, `social`, `class`; the name of the series. Not known when there is none |
+| `state` | `draft`, `open`, `completed`, `cancelled`, `hidden`, `sold_out` |
+| `to_night` | the link `night:<day>` |
+
+`near`, `week`, `running` and `from_before` are here because they depend on the clock and on the 07:00 rule. A day or moment outside the calendar is left out.
+
+`calendar.line_up_due` (`calendar_view_line_up_due_table`) has the facts `id` and `night_day` of the nights within 7 days that have no line-up.
+
+`calendar_view_name` returns a display title of at most 59 bytes (`calendar_view_title`), used by `calendar.upcoming` (only when there is a name) and `calendar.night`:
+empty names become `(no name)`, invalid UTF-8 becomes `(cannot be shown)`, and a name filling all `VENUE_CALENDAR_TEXT` (56) bytes is cut back
+to the last blank (trimming trailing blanks, commas, and any split trailing UTF-8 sequence) with `…` (U+2026) appended, or `…` alone when there
+is no blank. A name of exactly 56 bytes that happens to end there also gets `…`, because it cannot be told apart from a cut name. Each loop
+scanning the name advances strictly toward an end bounded by `VENUE_CALENDAR_TEXT` (56). The JSON tool outputs (`calendar_view_json.c`,
+`calendar_view_find.c`) are unchanged.
+
+Only published events are coming ones. Every column is of the open class.
+
+`before` leaves out so many rows from the start, for a list that goes on. `calendar_view_upcoming_before` finds that number for the id of the row
+that was shown last, among the same days and at the same time. It says false, and 0, when that row is no longer among them or nothing stands
+behind it: then the list starts at the first one again.
+
+`days` asks for every day, for this day only, for the later ones, or for this day and the later ones without a night that began before. This day and the words come from one rule, `words_span_day`: a day lasts from
+07:00 to 07:00, an event belongs to the day of its start, and while it runs it belongs to this day. So a night until 09:00 stays under "Tonight"
+until 09:00, and an event at 11:00 is never one of the evening before. What has ended is in none of the three; "every day" is the list of
+`list_upcoming_events`, which still holds an event in the second of its end. It is a fill of its own: the text of the tool is not touched.
+
+`calendar_view_evening_over` says whether an event of this day has ended already, so that an empty list of this day can say "nothing more" instead of
+"nothing". It looks at the same published events of the same brand; `days`, `rows` and `before` do not count.
+
+`calendar_view_night_collect` writes the facts of `calendar.night` (`calendar_view_night_table`; what each column says stands in its `fact`): always
+exactly one row of the night (`id` YYYY-MM-DD) and in it a list `events` with at most 8 of them, each with its `tickets`. No sentence, label or price
+text is written here: the documents of the blocks do that. Published, over and cancelled events stand first, then drafts and hidden ones, each kind
+by start. `events_count` counts all of them, `left_out_count` those above 8.
+
+- An event has one fixed night: the day of its start, a day beginning at 07:00, also while it runs. `night_day`, the links of a coming event,
+  `earlier_day`, `later_day` and `shifts.mine` all use it, so a link opens a night that has the event. A block of tonight that shows an event
+  still running from the night before takes it from `calendar.upcoming`, which asks for no night; the shift of such an event comes from
+  `shifts.mine` without nights in the same way.
+- All events of the night are there, also drafts, hidden and cancelled ones, each with its state, as `find_events` tells them. `over` is set
+  once the event has ended.
+- `next_*` is the first published event of a later night, however far. `earlier_day` and `later_day` are the nearest nights within 62 with an event
+  that is published, over or cancelled; not known when there is none.
+- `line_up` is at most 240 bytes of whole names, `line_up_more_count` the number of the others; `about` 280 and `dress` 160 bytes, cut at a space
+  with "...". English stands before Bulgarian. What is not known is not written: no line-up yet, no text, no name of a ticket.
+- `content` may be NULL; every event then has `texts` = `missing`. False for a missing pointer or a night outside 0 to 84005. Every column is of
+  the open class; the long text and the pictures are in none.
+
+`calendar_view_night_around_page` performs one walk over the sorted calendar events (`CALENDAR_VIEW_EVENTS_CAP`) using the same day, public-status,
+neighbour and title functions as `calendar_view_night_collect`, returning the title of the first event written by `calendar.night` (public before
+other), the event count of the night, and the nearest earlier/later nights (within 62) with a public event.

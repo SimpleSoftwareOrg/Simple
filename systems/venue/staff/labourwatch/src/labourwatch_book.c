@@ -8,7 +8,7 @@ enum { LABOURWATCH_BYTE_BITS = 8 };
 
 static void put_word(uint8_t subject[NOTIFY_SUBJECT_BYTES], uint32_t offset, uint32_t value) {
     for (uint32_t index = 0; index < LABOURWATCH_DAY_BYTES; index++) {
-        subject[offset + index] = (uint8_t)(value >> (LABOURWATCH_BYTE_BITS * index));
+        subject[offset + index] = (value >> (LABOURWATCH_BYTE_BITS * index)) & UINT8_MAX;
     }
 }
 

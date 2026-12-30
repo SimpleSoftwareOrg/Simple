@@ -81,7 +81,7 @@ void view_export_model_put_count(model_text *out, uint64_t count, const char *on
 
 void model_put_account(model_text *out, const model_state *state, uint32_t account) {
     core_str_t label = {NULL, 0};
-    bankbook_account_label(state->book, account, &label);
+    label = bankbook_account_label(state->book, account);
     if (label.ptr != NULL && label.len > 0u) {
         model_put_str(out, label);
         return;

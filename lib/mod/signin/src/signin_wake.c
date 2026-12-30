@@ -45,7 +45,7 @@ void signin_on_tick(const ev_view *view, const ev_head *head, const clock_tick *
     signin_limiter_on_tick(&limiter, head, event);
     known = keys->age_known == 1u;
     age_s = known ? signin_age_next(keys, head, event->missed) : keys->age_s;
-    (void)clockwake_after_tick(out, SIGNIN_SLOT_WAKE, signin_need(&limiter, age_s, known), event);
+    clockwake_after_tick(out, SIGNIN_SLOT_WAKE, signin_need(&limiter, age_s, known), event);
 }
 
 void signin_post_request(const ev_view *view, const caller_check *check, ev_out *out) {
@@ -56,6 +56,6 @@ void signin_post_request(const ev_view *view, const caller_check *check, ev_out 
     if (held == NULL || keys == NULL) return;
     limiter = *held;
     if (signin_logged(check)) (void)signin_limiter_take(&limiter, &shown);
-    (void)clockwake_after_step(out, SIGNIN_SLOT_WAKE, signin_need(&limiter, keys->age_s, keys->age_known == 1u),
+    clockwake_after_step(out, SIGNIN_SLOT_WAKE, signin_need(&limiter, keys->age_s, keys->age_known == 1u),
                                held->wake_s);
 }

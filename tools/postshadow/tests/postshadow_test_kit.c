@@ -14,7 +14,8 @@
 #include "tools/postshadow/tests/postshadow_test_kit.h"
 #include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 
-enum { KIT_FILES = 4, KIT_POST_ROUTES = 40, KIT_AREA_BYTES = POSTSHADOW_GROUP_BYTES + RAWFILE_COMMIT_BYTES };
+enum { KIT_FILES = 4, KIT_POST_ROUTES = 40, KIT_AREA_BYTES = POSTSHADOW_GROUP_BYTES + RAWFILE_COMMIT_BYTES,
+       KIT_WINDOWS = 9 };
 
 static const ev_system *const kit_only_systems[1] = {&posting_system};
 static const ev_application kit_only_app = {.name = "posting", .systems = kit_only_systems, .system_count = 1};
@@ -23,7 +24,7 @@ static const char kit_log_name[] = "events";
 static simfs_t kit_fs;
 static _Alignas(16) unsigned char kit_fs_storage[POSTSHADOW_KIT_FS_BYTES];
 static _Alignas(16) unsigned char kit_area_bytes[KIT_AREA_BYTES];
-static _Alignas(16) unsigned char kit_window_bytes[POSTSHADOW_SYSTEM_COUNT * POSTSHADOW_WINDOW_BYTES];
+static _Alignas(16) unsigned char kit_window_bytes[KIT_WINDOWS * POSTSHADOW_WINDOW_BYTES];
 static _Alignas(16) unsigned char kit_scratch[POSTSHADOW_SCRATCH_BYTES];
 static _Alignas(16) unsigned char kit_payload[EDITORIAL_DRAFT_WANTED_BYTES + EDITORIAL_TEXT_MAX];
 static _Alignas(16) unsigned char kit_read_buf[POSTSHADOW_KIT_LOG_BUF_BYTES];
@@ -39,6 +40,9 @@ static postshadow_work kit_work;
 static uint64_t kit_next_seq;
 static uint64_t kit_venue_seq;
 static bool kit_file_open;
+static uint16_t kit_posting_at;
+static uint16_t kit_venue_at;
+static const evreplay_config *kit_house;
 
 void postshadow_kit_event_id(uint8_t tag, uint8_t out_id[EDITORIAL_ID_BYTES]) {
     memset(out_id, 0, EDITORIAL_ID_BYTES);
@@ -63,7 +67,7 @@ static void kit_post_id(const postshadow_kit_draft *spec, uint8_t out_id[EDITORI
     out_id[12] = spec->channel;
     out_id[13] = (uint8_t)spec->lang[0];
     out_id[14] = (uint8_t)spec->lang[1];
-    out_id[15] = spec->event_tag;
+    out_id[15] = spec->post_id_tag != 0u ? spec->post_id_tag : spec->event_tag;
 }
 
 static int64_t kit_now_us(void) {
@@ -84,17 +88,24 @@ static bool kit_write_open_group(void) {
     return true;
 }
 
+static const evstep_engine *kit_engine(void) {
+    static evstep_engine engine;
+    engine = (evstep_engine){.plan = &kit_plan, .scratch = kit_scratch, .scratch_bytes = sizeof kit_scratch, .check_states = false};
+    if (kit_house == NULL) return &engine;
+    engine.scratch = kit_house->scratch;
+    engine.scratch_bytes = kit_house->scratch_bytes;
+    return &engine;
+}
+
 static bool kit_step(uint16_t kind, const void *payload, uint32_t len) {
     evstep_area area = {.bytes = kit_area_bytes, .used = 0, .cap = POSTSHADOW_GROUP_BYTES};
-    evstep_engine engine = {.plan = &kit_plan, .scratch = kit_scratch,
-                            .scratch_bytes = sizeof kit_scratch, .check_states = false};
-    evstep_input input = {.system = 0, .stored = false, .origin = NULL,
+    evstep_input input = {.system = kit_posting_at, .stored = false, .origin = NULL,
                           .head = {.len = len, .kind = kind, .seq = kit_next_seq, .time_us = kit_now_us()},
                           .payload = payload};
     evstep_result result;
     evstep_rc status;
     memset(kit_area_bytes, 0, KIT_AREA_BYTES);
-    status = evstep_run(&engine, &input, &area, &result);
+    status = evstep_run(kit_engine(), &input, &area, &result);
     if (status != EVSTEP_DONE && status != EVSTEP_REFUSED) return false;
     kit_next_seq = result.next_seq;
     return rawfile_commit(&kit_file, kit_area_bytes, result.bytes, KIT_AREA_BYTES) == RAWFILE_OK;
@@ -147,13 +158,25 @@ static bool kit_prepare_open(void) {
     return true;
 }
 
+static uint16_t kit_system_named(const ev_application *app, const char *name, uint16_t otherwise) {
+    for (uint16_t index = 0; index < app->system_count; index++) {
+        if (strcmp(app->systems[index]->name, name) == 0) return index;
+    }
+    return otherwise;
+}
+
+static evplan_tables kit_tables(void) {
+    if (kit_house != NULL) return kit_house->tables;
+    return (evplan_tables){kit_kinds, POSTSHADOW_KINDS_CAP, kit_refs, POSTSHADOW_REFS_CAP, kit_instances, POSTSHADOW_INSTANCES_CAP};
+}
+
 static bool kit_open_with_app(const ev_application *app, evwire_mode mode) {
     evwire_report wire;
-    evplan_args plan_args = {.application = app, .mode = mode,
-                             .tables = {kit_kinds, POSTSHADOW_KINDS_CAP, kit_refs, POSTSHADOW_REFS_CAP,
-                                        kit_instances, POSTSHADOW_INSTANCES_CAP}};
+    evplan_args plan_args = {.application = app, .mode = mode, .tables = kit_tables()};
     evlink_args link_args;
-    if (!kit_prepare_open()) return false;
+    if (app->system_count > KIT_WINDOWS || !kit_prepare_open()) return false;
+    kit_posting_at = kit_system_named(app, posting_system.name, 0u);
+    kit_venue_at = kit_system_named(app, "venue", 1u);
     if (evplan_build(&kit_plan, &plan_args, &wire) != EVPLAN_OK) return false;
     if (!kit_open_rawfile()) return false;
     kit_file_open = true;
@@ -162,11 +185,18 @@ static bool kit_open_with_app(const ev_application *app, evwire_mode mode) {
     return kit_write_open_group();
 }
 
+bool postshadow_kit_open_house(const evreplay_config *house) {
+    kit_house = house;
+    return kit_open_with_app(house->application, EVWIRE_STRICT);
+}
+
 bool postshadow_kit_open(void) {
+    kit_house = NULL;
     return kit_open_with_app(postshadow_application(), EVWIRE_STRICT);
 }
 
 bool postshadow_kit_open_posting_only(void) {
+    kit_house = NULL;
     return kit_open_with_app(&kit_only_app, EVWIRE_BENCH);
 }
 
@@ -261,16 +291,14 @@ static bool send_closing(const postshadow_kit_draft *spec, uint32_t rev) {
 static bool kit_commit_venue_event(uint16_t venue_kind, const void *payload, uint32_t len,
                                    rawfile_origin *origin) {
     evstep_area area = {.bytes = kit_area_bytes, .used = 0, .cap = POSTSHADOW_GROUP_BYTES};
-    evstep_engine engine = {.plan = &kit_plan, .scratch = kit_scratch,
-                            .scratch_bytes = sizeof kit_scratch, .check_states = false};
-    evstep_input venue_in = {.system = 1, .stored = false, .origin = NULL,
+    evstep_input venue_in = {.system = kit_venue_at, .stored = false, .origin = NULL,
                              .head = {.len = len, .kind = venue_kind, .seq = kit_venue_seq, .time_us = kit_now_us()},
                              .payload = payload};
     evstep_result res;
     rawfile_record rec;
-    *origin = (rawfile_origin){.system = 2u, .seq = kit_venue_seq, .offset = rawfile_synced_end(&kit_file), .crc = 0};
+    *origin = (rawfile_origin){.system = (uint16_t)(kit_venue_at + 1u), .seq = kit_venue_seq, .offset = rawfile_synced_end(&kit_file), .crc = 0};
     memset(kit_area_bytes, 0, KIT_AREA_BYTES);
-    if (evstep_run(&engine, &venue_in, &area, &res) != EVSTEP_DONE) return false;
+    if (evstep_run(kit_engine(), &venue_in, &area, &res) != EVSTEP_DONE) return false;
     if (!rawfile_parse(kit_area_bytes + res.start, res.bytes, origin->offset, &rec)) return false;
     origin->crc = rec.crc;
     if (rawfile_commit(&kit_file, kit_area_bytes, res.bytes, KIT_AREA_BYTES) != RAWFILE_OK) return false;
@@ -280,24 +308,22 @@ static bool kit_commit_venue_event(uint16_t venue_kind, const void *payload, uin
 
 static bool kit_route_step(uint16_t venue_kind, uint16_t foreign_kind, const void *payload, uint32_t len) {
     evstep_area area = {.bytes = kit_area_bytes, .used = 0, .cap = POSTSHADOW_GROUP_BYTES};
-    evstep_engine engine = {.plan = &kit_plan, .scratch = kit_scratch,
-                            .scratch_bytes = sizeof kit_scratch, .check_states = false};
     rawfile_origin origin;
     evstep_input post_in;
     evstep_result res;
     if (!kit_commit_venue_event(venue_kind, payload, len, &origin)) return false;
-    post_in = (evstep_input){.system = 0, .stored = false, .origin = &origin,
+    post_in = (evstep_input){.system = kit_posting_at, .stored = false, .origin = &origin,
                              .head = {.len = len, .kind = foreign_kind, .seq = kit_next_seq, .time_us = kit_now_us()},
                              .payload = payload};
     memset(kit_area_bytes, 0, KIT_AREA_BYTES);
-    if (evstep_run(&engine, &post_in, &area, &res) != EVSTEP_DONE) return false;
+    if (evstep_run(kit_engine(), &post_in, &area, &res) != EVSTEP_DONE) return false;
     kit_next_seq = res.next_seq;
     return rawfile_commit(&kit_file, kit_area_bytes, res.bytes, KIT_AREA_BYTES) == RAWFILE_OK;
 }
 
 static const posting_content_state *kit_content(void) {
     uint32_t bytes = 0;
-    return evplan_state(&kit_plan, 0, evplan_selector_named(&kit_plan, 0, "posting.content"), &bytes);
+    return evplan_state(&kit_plan, kit_posting_at, evplan_selector_named(&kit_plan, kit_posting_at, "posting.content"), &bytes);
 }
 
 static bool kit_send_route_set(uint16_t route_id, uint8_t channel, const char lang[EDITORIAL_LANG_BYTES]) {
@@ -340,6 +366,17 @@ bool postshadow_kit_add_draft(const postshadow_kit_draft *spec) {
     if ((spec->approve || spec->schedule) && !send_approve(spec, rev)) return false;
     if (spec->schedule && !send_schedule(spec, rev)) return false;
     return send_closing(spec, rev);
+}
+
+bool postshadow_kit_step_event(uint16_t kind, const void *payload, uint32_t length) {
+    return kit_step(kind, payload, length);
+}
+
+bool postshadow_kit_route_and_hash(uint8_t channel, const char lang[EDITORIAL_LANG_BYTES],
+                                   const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                   uint8_t out_hash[EDITORIAL_HASH_BYTES]) {
+    if (!kit_send_route_set((uint16_t)(KIT_POST_ROUTES + channel), channel, lang)) return false;
+    return posting_content_kit_hash(kit_content(), post_id, out_hash);
 }
 
 static bool kit_enable_channel_and_route(uint8_t channel, const char lang[EDITORIAL_LANG_BYTES]) {
@@ -388,7 +425,7 @@ bool postshadow_kit_add_routed_calendar_draft(uint8_t event_tag, uint8_t channel
 }
 
 postshadow_log_source postshadow_kit_log_source(void) {
-    return (postshadow_log_source){simfs_port(&kit_fs), core_str_from_cstr(kit_log_name)};
+    return (postshadow_log_source){.files = simfs_port(&kit_fs), .file_name = core_str_from_cstr(kit_log_name), .house = kit_house};
 }
 
 postshadow_work *postshadow_kit_work(void) {

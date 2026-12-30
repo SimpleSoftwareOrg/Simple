@@ -34,6 +34,13 @@ void run_tools_waits_on_start_asked(run_tools_waits *ring, const ev_head *head, 
     if (event->source == RUN_SOURCE_TOOL) keep_last(ring, event->call_seq);
 }
 
+void run_tools_waits_on_project_asked(run_tools_waits *ring, const ev_head *head, const run_project_asked *event) {
+    (void)head;
+    if (event->source != RUN_SOURCE_TOOL) return;
+    if (event->call_seq == ring->last.call_seq) ring->last.project = event->project;
+    keep_last(ring, event->call_seq);
+}
+
 void run_tools_waits_on_again_asked(run_tools_waits *ring, const ev_head *head, const run_again_asked *event) {
     (void)head;
     if (event->source == RUN_SOURCE_TOOL) keep_last(ring, event->call_seq);

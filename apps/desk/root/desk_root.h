@@ -28,6 +28,14 @@ enum {
     DESK_ROOT_PATH_MAX = 255
 };
 
+enum {
+    DESK_ROOT_WORD_MODE = 1,
+    DESK_ROOT_WORD_AFTER_MODE = 2,
+    DESK_ROOT_WORD_SITE = DESK_ROOT_WORD_AFTER_MODE,
+    DESK_ROOT_WORD_MINUTES = DESK_ROOT_WORD_SITE + 1,
+    DESK_ROOT_WORDS_OF_OPTION = 2
+};
+
 typedef struct desk_root_settings {
     core_str_t data_dir;
     core_str_t blobs_dir;
@@ -106,26 +114,26 @@ typedef struct desk_root_world {
 } desk_root_world;
 
 void desk_root_defaults(desk_root_settings *settings);
-bool desk_root_parse_args(int32_t count, char **words, desk_root_settings *out, core_buf_t *why);
-bool desk_root_parse_guest_args(int32_t count, char **words, desk_root_settings *out, core_buf_t *why);
-bool desk_root_validate_guest_args(const desk_root_settings *settings, core_buf_t *why);
-bool desk_root_validate_settings(const desk_root_settings *settings, core_buf_t *why);
-int32_t desk_root_check_modes(desk_root_world *world, const desk_root_settings *settings);
-desk_ctl_stat_port desk_root_stat_port(void);
-desk_opening_port desk_root_link_port(desk_root_world *world, core_str_t guest_folder);
-desk_app_rc desk_root_open_app(desk_root_world *world, desk_app *app, desk_app_memory *memory,
-                               const desk_root_settings *settings);
-desk_app_rc desk_root_open_ctl(desk_root_world *world, desk_app *app, desk_ctl_state *ctl,
-                               const desk_root_settings *settings);
-desk_app_rc desk_root_turn_ctl(desk_app *app, desk_ctl_state *ctl);
-int32_t desk_root_cmd_status(desk_root_world *world, const desk_root_settings *settings,
-                             desk_ctl_status_io *io_buf);
-int32_t desk_root_cmd_clear(desk_root_world *world, const desk_root_settings *settings);
-int32_t desk_root_cmd_request(desk_root_world *world, const desk_root_settings *settings);
-int32_t desk_root_cmd_guest_args(desk_root_world *world, const desk_root_settings *settings,
-                                 desk_root_guest_args_io *io_buf);
-int32_t desk_root_run(desk_root_world *world, desk_app *app, desk_app_memory *memory,
-                      const desk_root_settings *settings);
-int32_t desk_root_main(int32_t count, char **words);
+__attribute__((warn_unused_result)) bool desk_root_parse_args(int32_t count, char **words, desk_root_settings *out, core_buf_t *why);
+__attribute__((warn_unused_result)) bool desk_root_parse_guest_args(int32_t count, char **words, desk_root_settings *out, core_buf_t *why);
+__attribute__((warn_unused_result)) bool desk_root_validate_guest_args(const desk_root_settings *settings, core_buf_t *why);
+__attribute__((warn_unused_result)) bool desk_root_validate_settings(const desk_root_settings *settings, core_buf_t *why);
+__attribute__((warn_unused_result)) int32_t desk_root_check_modes(desk_root_world *world, const desk_root_settings *settings);
+__attribute__((warn_unused_result)) desk_ctl_stat_port desk_root_stat_port(void);
+__attribute__((warn_unused_result)) desk_opening_port desk_root_link_port(desk_root_world *world, core_str_t guest_folder);
+__attribute__((warn_unused_result)) desk_app_rc desk_root_open_app(desk_root_world *world, desk_app *app, desk_app_memory *memory,
+                                                                   const desk_root_settings *settings);
+__attribute__((warn_unused_result)) desk_app_rc desk_root_open_ctl(desk_root_world *world, desk_app *app, desk_ctl_state *ctl,
+                                                                   const desk_root_settings *settings);
+__attribute__((warn_unused_result)) desk_app_rc desk_root_turn_ctl(desk_app *app, desk_ctl_state *ctl);
+__attribute__((warn_unused_result)) int32_t desk_root_cmd_status(desk_root_world *world, const desk_root_settings *settings,
+                                                                 desk_ctl_status_io *io_buf);
+__attribute__((warn_unused_result)) int32_t desk_root_cmd_clear(desk_root_world *world, const desk_root_settings *settings);
+__attribute__((warn_unused_result)) int32_t desk_root_cmd_request(desk_root_world *world, const desk_root_settings *settings);
+__attribute__((warn_unused_result)) int32_t desk_root_cmd_guest_args(desk_root_world *world, const desk_root_settings *settings,
+                                                                     desk_root_guest_args_io *io_buf);
+__attribute__((warn_unused_result)) int32_t desk_root_run(desk_root_world *world, desk_app *app, desk_app_memory *memory,
+                                                          const desk_root_settings *settings);
+__attribute__((warn_unused_result)) int32_t desk_root_main(int32_t count, char **words);
 
 #endif

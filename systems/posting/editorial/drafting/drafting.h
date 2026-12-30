@@ -10,6 +10,7 @@
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/draft_form/draft_form.h"
 #include "systems/posting/editorial/drafting_book/drafting_book.h"
+#include "systems/posting/editorial/posting_lines/posting_lines.h"
 #include "systems/posting/shared/posting_route/posting_route.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 
@@ -45,13 +46,17 @@ typedef struct drafting_scratch {
     draft_form_draft made;
 } drafting_scratch;
 
-_Static_assert(sizeof(drafting_scratch) == 34800, "drafting_scratch is 34,800 bytes");
+_Static_assert(sizeof(drafting_scratch) == 36848, "drafting_scratch is 36,848 bytes");
 
 extern const ev_module drafting_module;
 
-bool drafting_fold(drafting_state *state, const ev_head *head, const void *payload);
-drafting_ahead drafting_look_ahead(const drafting_outlook *look);
-bool drafting_is_behind(const drafting_state *state, const posting_content_state *content,
-                        const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool drafting_fold(drafting_state *state, const ev_head *head, const void *payload);
+__attribute__((warn_unused_result)) drafting_ahead drafting_look_ahead(const drafting_outlook *look);
+__attribute__((warn_unused_result)) bool drafting_is_behind(const drafting_state *state, const posting_content_state *content,
+                                                            const uint8_t post_id[EDITORIAL_ID_BYTES]);
+void drafting_put_undrafted(posting_view_buf *buf, const drafting_state *state,
+                            const posting_content_state *content,
+                            const uint8_t event_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) uint32_t drafting_count_soon(const drafting_state *state, const posting_content_state *content, int64_t now_utc);
 
 #endif

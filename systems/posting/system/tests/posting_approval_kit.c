@@ -1,3 +1,4 @@
+#include "systems/posting/shared/posting_refusals/tests/posting_refusals_guard.h"
 #include "systems/posting/system/tests/posting_approval_kit.h"
 
 #include <stdio.h>
@@ -7,9 +8,10 @@
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "lib/rt/rawfile/rawfile.h"
 #include "lib/view/rows/rows.h"
+#include "systems/posting/system/tests/posting_kit_checks.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 
-enum { APPROVAL_KIT_ROOM = 2048, APPROVAL_KIT_CHANNELS = 5, APPROVAL_KIT_REPLY = 8192 };
+enum { APPROVAL_KIT_ROOM = 16384, APPROVAL_KIT_CHANNELS = 5, APPROVAL_KIT_REPLY = 8192, APPROVAL_KIT_ROUNDS = 2 };
 
 typedef struct approval_kit_place {
     const char *value;
@@ -21,6 +23,7 @@ typedef struct approval_kit_place {
 
 const char APPROVAL_KIT_BASE[] = "https://www.example.test/events/";
 const char APPROVAL_KIT_OTHER_BASE[] = "https://www.example.test/shows/";
+static const char APPROVAL_KIT_QUOTA[] = "{\"data\":[{\"quota_usage\":0,\"config\":{\"quota_total\":100}}]}";
 
 static const approval_kit_place approval_kit_places[APPROVAL_KIT_CHANNELS] = {
     {.value = "-1009998887776", .other = "-1005556667778", .kind = EDITORIAL_ROUTE_ID_CHAT, .outcome_class = 2},
@@ -47,6 +50,15 @@ posting_bench *approval_kit_bench(void) {
     return &approval_kit_system;
 }
 
+size_t approval_kit_parts(posting_bench_part *parts, size_t cap) {
+    const size_t count = posting_bench_parts(&approval_kit_system, parts, cap);
+    if (count == 0u || cap - count < 3u) return 0u;
+    parts[count] = (posting_bench_part){.bytes = approval_kit_reply_text, .size = sizeof approval_kit_reply_text};
+    parts[count + 1u] = (posting_bench_part){.bytes = &approval_kit_starts, .size = sizeof approval_kit_starts};
+    parts[count + 2u] = (posting_bench_part){.bytes = &approval_kit_channel, .size = sizeof approval_kit_channel};
+    return count + 3u;
+}
+
 static uint8_t approval_kit_u8(size_t value) {
     uint8_t out = 0;
     if (value <= UINT8_MAX) memcpy(&out, &value, sizeof out);
@@ -68,8 +80,8 @@ static void approval_kit_ids(ctest_t *test, const char *value, const char *base)
     used += 6;
     memcpy(approval_kit_room + used, base, ids.len_2);
     used += ids.len_2;
-    CHECK_EQ_I64(test, posting_bench_step(&approval_kit_system, EDITORIAL_ROUTE_IDS_SET, approval_kit_room, (uint32_t)used),
-                 EVSTEP_DONE);
+    posting_kit_i64(test, posting_bench_step(&approval_kit_system, EDITORIAL_ROUTE_IDS_SET, approval_kit_room, posting_kit_u32(used)),
+                 EVSTEP_DONE, __LINE__);
 }
 
 void approval_kit_address(ctest_t *test, const char *base) {
@@ -87,13 +99,13 @@ void approval_kit_move_place(ctest_t *test) {
 static void approval_kit_event_text(ctest_t *test, uint32_t event_num, uint16_t kind, const char *text) {
     calendar_put_name event = {0};
     size_t len = strlen(text);
-    CHECK(test, len <= CALENDAR_TEXT_MAX);
+    posting_kit_true(test, len <= CALENDAR_TEXT_MAX, __LINE__);
     posting_bench_id(event.event_id, 0x20u, event_num);
     memcpy(&event.text_bytes, &len, sizeof event.text_bytes);
     memcpy(approval_kit_room, &event, sizeof event);
     memcpy(approval_kit_room + sizeof event, text, len);
-    CHECK_EQ_I64(test, posting_bench_routed(&approval_kit_system, kind, approval_kit_room, (uint32_t)(sizeof event + len)),
-                 EVSTEP_DONE);
+    posting_kit_i64(test, posting_bench_routed(&approval_kit_system, kind, approval_kit_room, posting_kit_u32(sizeof event + len)),
+                 EVSTEP_DONE, __LINE__);
 }
 
 void approval_kit_slug(ctest_t *test, const char *slug) {
@@ -105,11 +117,15 @@ void approval_kit_slug_of(ctest_t *test, uint32_t event_num, const char *slug) {
 }
 
 void approval_kit_name(ctest_t *test, const char *name) {
-    approval_kit_event_text(test, APPROVAL_KIT_EVENT, POSTING_FOREIGN_CALENDAR_EVENT_NAMED, name);
+    approval_kit_name_of(test, APPROVAL_KIT_EVENT, name);
+}
+
+void approval_kit_name_of(ctest_t *test, uint32_t event_num, const char *name) {
+    approval_kit_event_text(test, event_num, POSTING_FOREIGN_CALENDAR_EVENT_NAMED, name);
 }
 
 void approval_kit_restart(ctest_t *test) {
-    CHECK(test, posting_bench_restart(&approval_kit_system));
+    posting_kit_true(test, posting_bench_restart(&approval_kit_system), __LINE__);
     approval_kit_starts = approval_kit_count(EV_KIND_STARTED) + 1u;
 }
 
@@ -123,52 +139,88 @@ void approval_kit_approve_in_the_old_form(void) {
 }
 
 void approval_kit_event(ctest_t *test, int64_t start_utc, uint8_t status) {
-    calendar_event_set event = {.start_utc = start_utc, .end_utc = start_utc + 7200, .brand = 1, .status = status};
+    approval_kit_event_until(test, start_utc, start_utc + 7200, status);
+}
+
+void approval_kit_event_until(ctest_t *test, int64_t start_utc, int64_t end_utc, uint8_t status) {
+    calendar_event_set event = {.start_utc = start_utc, .end_utc = end_utc, .brand = 1, .status = status};
     posting_bench_id(event.event_id, 0x20u, APPROVAL_KIT_EVENT);
-    CHECK_EQ_I64(test, posting_bench_routed(&approval_kit_system, POSTING_FOREIGN_CALENDAR_EVENT_SET, &event, sizeof event),
-                 EVSTEP_DONE);
+    posting_kit_i64(test, posting_bench_routed(&approval_kit_system, POSTING_FOREIGN_CALENDAR_EVENT_SET, &event, sizeof event),
+                 EVSTEP_DONE, __LINE__);
+}
+
+void approval_kit_event_until_of(ctest_t *test, uint32_t event_num, int64_t start_utc, uint8_t status) {
+    calendar_event_set event = {.start_utc = start_utc, .end_utc = start_utc + 7200, .brand = 1, .status = status};
+    posting_bench_id(event.event_id, 0x20u, event_num);
+    posting_kit_i64(test, posting_bench_routed(&approval_kit_system, POSTING_FOREIGN_CALENDAR_EVENT_SET, &event, sizeof event),
+                 EVSTEP_DONE, __LINE__);
+}
+
+void approval_kit_other_brand_event(ctest_t *test, int64_t start_utc, uint8_t status) {
+    calendar_event_set event = {.start_utc = start_utc, .end_utc = start_utc + 3600, .brand = 2, .status = status};
+    posting_bench_id(event.event_id, 0x20u, APPROVAL_KIT_EVENT + 1);
+    posting_kit_i64(test, posting_bench_routed(&approval_kit_system, POSTING_FOREIGN_CALENDAR_EVENT_SET, &event, sizeof event),
+                 EVSTEP_DONE, __LINE__);
 }
 
 void approval_kit_remove_event(ctest_t *test) {
+    approval_kit_remove_event_of(test, APPROVAL_KIT_EVENT);
+}
+
+void approval_kit_remove_event_of(ctest_t *test, uint32_t event_num) {
     calendar_drop_event event = {0};
-    posting_bench_id(event.event_id, 0x20u, APPROVAL_KIT_EVENT);
-    CHECK_EQ_I64(test, posting_bench_routed(&approval_kit_system, POSTING_FOREIGN_CALENDAR_EVENT_REMOVED, &event,
-                                            sizeof event), EVSTEP_DONE);
+    posting_bench_id(event.event_id, 0x20u, event_num);
+    posting_kit_i64(test, posting_bench_routed(&approval_kit_system, POSTING_FOREIGN_CALENDAR_EVENT_REMOVED, &event,
+                                            sizeof event), EVSTEP_DONE, __LINE__);
 }
 
 static void approval_kit_rights(ctest_t *test) {
     editorial_posting_editor_set editor = {.person = APPROVAL_KIT_PERSON, .role = 2};
     editorial_posting_approver_set approver = {.person = APPROVAL_KIT_PERSON, .enabled = 1};
     ev_started started = {.starts = approval_kit_starts};
-    CHECK_EQ_I64(test, posting_bench_step(&approval_kit_system, EV_KIND_STARTED, &started, sizeof started), EVSTEP_DONE);
-    CHECK_EQ_I64(test, posting_bench_step(&approval_kit_system, EDITORIAL_POSTING_EDITOR_SET, &editor, sizeof editor),
-                 EVSTEP_DONE);
-    CHECK_EQ_I64(test, posting_bench_step(&approval_kit_system, EDITORIAL_POSTING_APPROVER_SET, &approver, sizeof approver),
-                 EVSTEP_DONE);
+    posting_kit_i64(test, posting_bench_step(&approval_kit_system, EV_KIND_STARTED, &started, sizeof started), EVSTEP_DONE, __LINE__);
+    posting_kit_i64(test, posting_bench_step(&approval_kit_system, EDITORIAL_POSTING_EDITOR_SET, &editor, sizeof editor),
+                 EVSTEP_DONE, __LINE__);
+    posting_kit_i64(test, posting_bench_step(&approval_kit_system, EDITORIAL_POSTING_APPROVER_SET, &approver, sizeof approver),
+                 EVSTEP_DONE, __LINE__);
 }
 
 static void approval_kit_seed(ctest_t *test, uint8_t pictures) {
-    CHECK_EQ_I64(test, e2e_seed_event_images(&approval_kit_system, APPROVAL_KIT_EVENT, approval_kit_rows, pictures),
-                 EVSTEP_DONE);
+    posting_kit_i64(test, e2e_seed_event_images(&approval_kit_system, APPROVAL_KIT_EVENT, approval_kit_rows, pictures),
+                 EVSTEP_DONE, __LINE__);
+}
+
+static uint16_t approval_kit_flags(uint8_t service, uint16_t flags) {
+    return service == CHANNELS_SERVICE_PHOTO_NET ? posting_kit_u16((uint32_t)flags | EDITORIAL_CHAN_TWO_STEP) : flags;
 }
 
 void approval_kit_open(ctest_t *test, uint8_t channel, uint16_t flags) {
-    e2e_chan_spec chan = {.channel = channel, .mode = 1, .service = channel, .flags = flags, .image_max = 4};
+    e2e_chan_spec chan = {.channel = channel, .mode = 1, .service = channel, .flags = approval_kit_flags(channel, flags), .image_max = 4};
     editorial_rule_zone_set zone = {.std_offset_s = 7200, .dst_offset_s = 7200};
     chan.outcome_class = approval_kit_places[channel - 1u].outcome_class;
     approval_kit_channel = channel;
     approval_kit_starts = 1;
-    CHECK(test, e2e_open(&approval_kit_system));
+    posting_kit_true(test, e2e_open(&approval_kit_system), __LINE__);
     approval_kit_rights(test);
-    CHECK_EQ_I64(test, e2e_set_channel(&approval_kit_system, &chan), EVSTEP_DONE);
+    posting_kit_i64(test, e2e_set_channel(&approval_kit_system, &chan), EVSTEP_DONE, __LINE__);
     approval_kit_address(test, APPROVAL_KIT_BASE);
-    CHECK_EQ_I64(test, e2e_set_image_base(&approval_kit_system, "https://media.example.test/"), EVSTEP_DONE);
-    CHECK_EQ_I64(test, e2e_set_switch(&approval_kit_system, channel, 1), EVSTEP_DONE);
-    CHECK_EQ_I64(test, posting_bench_step(&approval_kit_system, EDITORIAL_RULE_ZONE_SET, &zone, sizeof zone), EVSTEP_DONE);
+    posting_kit_i64(test, e2e_set_image_base(&approval_kit_system, "https://media.example.test/"), EVSTEP_DONE, __LINE__);
+    posting_kit_i64(test, e2e_set_switch(&approval_kit_system, channel, 1), EVSTEP_DONE, __LINE__);
+    posting_kit_i64(test, posting_bench_step(&approval_kit_system, EDITORIAL_RULE_ZONE_SET, &zone, sizeof zone), EVSTEP_DONE, __LINE__);
     approval_kit_event(test, APPROVAL_KIT_START, 1);
     approval_kit_name(test, "Winter Show");
     approval_kit_slug(test, "winter-show-01-15");
     approval_kit_seed(test, 1);
+}
+
+void approval_kit_mode(ctest_t *test, uint8_t mode) {
+    static const char name[] = "chan";
+    unsigned char room[sizeof(editorial_channel_set) + sizeof name - 1u] = {0};
+    const editorial_channel_set item = {.channel = approval_kit_channel, .mode = mode, .enabled = 1, .lang_count = 1, .name_bytes = sizeof name - 1u};
+    memcpy(room, &item, sizeof item);
+    memcpy(room + sizeof item, name, sizeof name - 1u);
+    posting_kit_i64(test, posting_bench_step(&approval_kit_system, EDITORIAL_CHANNEL_SET, room, sizeof room), EVSTEP_DONE, __LINE__);
+    if (mode == EDITORIAL_MODE_API) posting_kit_i64(test, e2e_set_switch(&approval_kit_system, approval_kit_channel, 1u), EVSTEP_DONE, __LINE__);
 }
 
 static e2e_post_spec approval_kit_spec(uint8_t channel, uint8_t pictures) {
@@ -184,7 +236,7 @@ void approval_kit_schedule_pictures(ctest_t *test, uint8_t channel, uint8_t coun
     e2e_post_spec spec = approval_kit_spec(channel, count);
     if (count > 1) approval_kit_seed(test, count);
     spec.due_utc = due_utc;
-    CHECK_EQ_I64(test, e2e_schedule_to_due(&approval_kit_system, &spec), EVSTEP_DONE);
+    posting_kit_i64(test, e2e_schedule_to_due(&approval_kit_system, &spec), EVSTEP_DONE, __LINE__);
 }
 
 void approval_kit_draft(ctest_t *test, uint8_t channel) {
@@ -194,17 +246,17 @@ void approval_kit_draft(ctest_t *test, uint8_t channel) {
 void approval_kit_draft_pictures(ctest_t *test, uint8_t channel, uint8_t count) {
     e2e_post_spec spec = approval_kit_spec(channel, count);
     if (count > 1) approval_kit_seed(test, count);
-    CHECK_EQ_I64(test, e2e_send_draft(&approval_kit_system, &spec), EVSTEP_DONE);
+    posting_kit_i64(test, e2e_send_draft(&approval_kit_system, &spec), EVSTEP_DONE, __LINE__);
 }
 
 void approval_kit_run_to_call(ctest_t *test) {
-    CHECK_EQ_I64(test, e2e_tick_kind(&approval_kit_system, EDITORIAL_CLOCK_TICK, 1000), EVSTEP_DONE);
-    CHECK_EQ_I64(test, e2e_tick_channels(&approval_kit_system, 1), EVSTEP_DONE);
+    posting_kit_i64(test, e2e_tick_kind(&approval_kit_system, EDITORIAL_CLOCK_TICK, 1000), EVSTEP_DONE, __LINE__);
+    posting_kit_i64(test, e2e_tick_channels(&approval_kit_system, 1), EVSTEP_DONE, __LINE__);
 }
 
 void approval_kit_answer(ctest_t *test, const char *body) {
     e2e_answer_spec answer = {.status = 200, .exchanged = 1, .body = body};
-    CHECK_EQ_I64(test, e2e_answer_latest_go(&approval_kit_system, &answer), EVSTEP_DONE);
+    posting_kit_i64(test, e2e_answer_latest_go(&approval_kit_system, &answer), EVSTEP_DONE, __LINE__);
     e2e_drain_editorial(&approval_kit_system, 3);
 }
 
@@ -213,8 +265,34 @@ uint32_t approval_kit_count(uint16_t kind) {
 }
 
 uint32_t approval_kit_calls(void) {
-    uint32_t calls = approval_kit_count(CHANNELS_OUTCALL_REQUEST) + approval_kit_count(CHANNELS_OUTCALL_REQUEST_HEADERS);
+    uint32_t calls = e2e_area_count_either(&approval_kit_system, CHANNELS_OUTCALL_REQUEST, CHANNELS_OUTCALL_REQUEST_HEADERS);
     return calls - e2e_count_token_calls(&approval_kit_system);
+}
+
+static uint32_t approval_kit_quota_reads(void) {
+    return e2e_area_count_request_text(&approval_kit_system, "content_publishing_limit");
+}
+
+static void approval_kit_quota_is_free(ctest_t *test) {
+    const uint32_t wanted = approval_kit_channel == CHANNELS_SERVICE_PHOTO_NET ? 1u : 0u;
+    posting_kit_u64(test, approval_kit_quota_reads(), wanted, __LINE__);
+    if (approval_kit_quota_reads() == 0u) return;
+    approval_kit_answer(test, APPROVAL_KIT_QUOTA);
+    for (uint32_t round = 0; round < APPROVAL_KIT_ROUNDS; round++) approval_kit_run_to_call(test);
+}
+
+static void approval_kit_sends_are(ctest_t *test, uint32_t wanted) {
+    approval_kit_quota_is_free(test);
+    posting_kit_u64(test, approval_kit_calls() - approval_kit_quota_reads(), wanted, __LINE__);
+}
+
+void approval_kit_no_send_leaves(ctest_t *test) {
+    posting_kit_u64(test, approval_kit_calls() - approval_kit_quota_reads(), 0u, __LINE__);
+    approval_kit_sends_are(test, 0u);
+}
+
+void approval_kit_one_send_leaves(ctest_t *test) {
+    approval_kit_sends_are(test, 1u);
 }
 
 static bool approval_kit_latest_go(outcall_go *out) {
@@ -276,12 +354,16 @@ bool approval_kit_tool(ctest_t *test, uint16_t tool, const char *args) {
     size_t args_len = strlen(args);
     call_request request = {.ticket = {.conn = 9000, .person = APPROVAL_KIT_PERSON, .tool = tool, .caller = 1},
                             .starts = approval_kit_starts, .address = {.system = 1, .slot = EDITORIAL_SCOPE}};
-    request.args_bytes = (uint32_t)args_len;
+    request.args_bytes = posting_kit_u32(args_len);
+    if (args_len > sizeof approval_kit_room - sizeof request) {
+        posting_kit_true(test, args_len <= sizeof approval_kit_room - sizeof request, __LINE__);
+        return false;
+    }
     memcpy(approval_kit_room, &request, sizeof request);
     memcpy(approval_kit_room + sizeof request, args, args_len);
-    CHECK_EQ_I64(test, posting_bench_routed(&approval_kit_system, POSTING_FOREIGN_CALL_REQUEST_7, approval_kit_room,
-                                            (uint32_t)(sizeof request + args_len)), EVSTEP_DONE);
-    return approval_kit_read_reply();
+    posting_kit_i64(test, posting_bench_routed(&approval_kit_system, POSTING_FOREIGN_CALL_REQUEST_7, approval_kit_room,
+                                            posting_kit_u32(sizeof request + args_len)), EVSTEP_DONE, __LINE__);
+    return posting_refusals_guard_reply(tool, approval_kit_reply_text, approval_kit_read_reply());
 }
 
 const posts_entry *approval_kit_post(void) {
@@ -294,7 +376,7 @@ bool approval_kit_post_tool(ctest_t *test, uint16_t tool, const char *more) {
     static char args[512];
     int written = snprintf(args, sizeof args, "{\"post_id\":\"100000000000000000000000000000%02x\"%s}", APPROVAL_KIT_EVENT,
                            more);
-    CHECK(test, written > 0 && (size_t)written < sizeof args);
+    posting_kit_true(test, written > 0 && (size_t)written < sizeof args, __LINE__);
     return approval_kit_tool(test, tool, args);
 }
 
@@ -302,7 +384,7 @@ bool approval_kit_deleted_by_hand(ctest_t *test) {
     static const char step[] = " action=resolve pub_id=";
     char args[96];
     const char *found;
-    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+    posting_kit_true(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"), __LINE__);
     found = strstr(approval_kit_reply_text, step);
     if (found == NULL || strstr(found, "by hand") == NULL || strstr(found, "then call resolve with outcome not_online") == NULL) return false;
     (void)snprintf(args, sizeof args, "{\"pub_id\":\"%.32s\",\"outcome\":\"not_online\"}", found + strlen(step));
@@ -315,7 +397,7 @@ bool approval_kit_approve(ctest_t *test) {
     const char *found;
     (void)approval_kit_post_tool(test, POSTING_TOOL_SHOW, "");
     found = strstr(approval_kit_reply_text, label);
-    CHECK(test, found != NULL);
+    posting_kit_true(test, found != NULL, __LINE__);
     if (found == NULL) return false;
     (void)snprintf(more, sizeof more, ",\"content_hash\":\"%.64s\"", found + strlen(label));
     return approval_kit_post_tool(test, POSTING_TOOL_APPROVE, more);

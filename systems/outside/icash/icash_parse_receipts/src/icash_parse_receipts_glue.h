@@ -11,16 +11,16 @@
 #include "systems/outside/foreign/outside_foreign.h"
 #include "systems/outside/icash/icash_parse_receipts/icash_parse_receipts.h"
 
-const icash_parse_receipts_receipts *icash_parse_receipts_read_receipts(const ev_view *view);
-const icash_parse_receipts_tills *icash_parse_receipts_read_tills(const ev_view *view);
+__attribute__((warn_unused_result)) const icash_parse_receipts_receipts *icash_parse_receipts_read_receipts(const ev_view *view);
+__attribute__((warn_unused_result)) const icash_parse_receipts_tills *icash_parse_receipts_read_tills(const ev_view *view);
 
-bool icash_parse_receipts_emit_put_receipt(ev_out *out, const money_sales_receipt *event);
-bool icash_parse_receipts_emit_put_taken_up_to(ev_out *out, const money_sales_mark *event);
-bool icash_parse_receipts_emit_listed(ev_out *out, const icash_listed *event);
-bool icash_parse_receipts_emit_parse_next(ev_out *out, const icash_parse_next *event);
-bool icash_parse_receipts_emit_parse_slice(ev_out *out, const icash_parse_slice *event);
-bool icash_parse_receipts_emit_result(ev_out *out, const outcall_result *event);
-bool icash_parse_receipts_emit_pull_again(ev_out *out, const icash_pull_again *event);
+__attribute__((warn_unused_result)) bool icash_parse_receipts_emit_put_receipt(ev_out *out, const money_sales_receipt *event);
+__attribute__((warn_unused_result)) bool icash_parse_receipts_emit_put_taken_up_to(ev_out *out, const money_sales_mark *event);
+__attribute__((warn_unused_result)) bool icash_parse_receipts_emit_listed(ev_out *out, const icash_listed *event);
+__attribute__((warn_unused_result)) bool icash_parse_receipts_emit_parse_next(ev_out *out, const icash_parse_next *event);
+__attribute__((warn_unused_result)) bool icash_parse_receipts_emit_parse_slice(ev_out *out, const icash_parse_slice *event);
+__attribute__((warn_unused_result)) bool icash_parse_receipts_emit_result(ev_out *out, const outcall_result *event);
+void icash_parse_receipts_emit_pull_again(ev_out *out, const icash_pull_again *event);
 
 void icash_parse_receipts_on_outcall_answered(const ev_view *view, const ev_head *head, const outcall_answered *event,
                                               ev_out *out);

@@ -18,6 +18,7 @@ enum {
     WORK_CONTROL_CHECKS_TAIL_MAX = 7168,
     WORK_CONTROL_FRAME_WIDTH = 1280,
     WORK_CONTROL_FRAME_HEIGHT = 800,
+    WORK_CONTROL_TOL_PCT_MAX = 100,
     WORK_CONTROL_LABEL_BYTES = 64,
     WORK_CONTROL_FALLBACK_NONE = 0
 };
@@ -46,6 +47,6 @@ typedef struct work_control_checks_loaded {
 
 extern const ev_entry work_control_checks_loaded_entry;
 
-bool work_control_checks_valid(const unsigned char *payload, uint32_t length);
+__attribute__((warn_unused_result)) bool work_control_checks_valid(const unsigned char *payload, uint32_t length);
 
 #endif

@@ -49,7 +49,7 @@ void recipes_ask_remove(const recipes_ask_run *run) {
         recipes_ask_fail_id(run->reader, "product: product ", event.product, " has no recipe");
     }
     if (recipes_ask_refused(run) || recipes_ask_nobody(run)) return;
-    (void)recipes_ask_emit_recipe_dropped(run->out, &event);
+    recipes_ask_emit_recipe_dropped(run->out, &event);
     done.product = event.product;
     recipes_ask_reply(run, fill_done, &done, 0);
 }
@@ -80,7 +80,7 @@ void recipes_ask_set_size(const recipes_ask_run *run) {
     (void)recipes_ask_unit(run->reader, &unit_field, &event.unit);
     size_holds(run, &event);
     if (recipes_ask_refused(run) || recipes_ask_nobody(run)) return;
-    (void)recipes_ask_emit_size_set(run->out, &event);
+    recipes_ask_emit_size_set(run->out, &event);
     size = (trade_drain_size){.stock = event.stock, .unit = event.unit, .size_milli = event.size_milli};
     done.product = event.stock;
     recipes_ask_reply(run, fill_done, &done, 0);

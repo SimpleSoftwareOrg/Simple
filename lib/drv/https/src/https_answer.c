@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/https/src/https_internal.h"
 
 enum { HTTPS_STATUS_OK = 200 };
@@ -40,7 +41,7 @@ drv_push_rc https_push_call(const https_call *call, const void *payload, uint32_
 drv_push_rc https_push_fixed(https_call *call, uint8_t outcome) {
     outcall_answered fixed;
     https_answered(call, outcome, &fixed);
-    return https_push_call(call, &fixed, (uint32_t)sizeof fixed);
+    return https_push_call(call, &fixed, sizeof fixed);
 }
 
 void https_refuse(https_call *call, size_t body_len) {
@@ -53,10 +54,13 @@ static void answer_inline(https_call *call, size_t body_len) {
     https *driver = call->driver;
     outcall_answered fixed;
     https_answered(call, HTTPS_ANSWERED, &fixed);
-    fixed.body_bytes = (uint32_t)body_len;
+    if (!core_narrow_u32(body_len, &fixed.body_bytes)) {
+        https_refuse(call, body_len);
+        return;
+    }
     memmove(driver->answer + sizeof fixed, driver->answer, body_len);
     memcpy(driver->answer, &fixed, sizeof fixed);
-    (void)https_push_call(call, driver->answer, (uint32_t)(sizeof fixed + body_len));
+    (void)https_push_call(call, driver->answer, OUTCALL_ANSWERED_BYTES + fixed.body_bytes);
     https_wipe(driver->answer, sizeof fixed + body_len);
 }
 
@@ -82,7 +86,7 @@ static void answer_blob(https_call *call, size_t given_len) {
     }
     fixed.body_bytes = 0;
     fixed.in_blob = 1;
-    (void)https_push_call(call, &fixed, (uint32_t)sizeof fixed);
+    (void)https_push_call(call, &fixed, sizeof fixed);
 }
 
 void https_answer(https_call *call, size_t body_len) {

@@ -142,6 +142,7 @@ static const ev_emit console_lock_clock_tick_emits[] = {
 };
 
 static const ev_emit console_lock_landmark_set_emits[] = {
+    {.kind = GUEST_CONSOLE_LOCKED, .most = 1, .entry = &guest_console_locked_entry},
     {.kind = GUEST_CONSOLE_LANDMARK_WANTED, .most = 1, .entry = &guest_console_landmark_wanted_entry},
 };
 
@@ -237,34 +238,30 @@ const console_lock_state *console_lock_read_state(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(console_lock_state));
 }
 
-bool console_lock_emit_locked(ev_out *out, const guest_console_locked *event) {
+void console_lock_emit_locked(ev_out *out, const guest_console_locked *event) {
     unsigned char *payload = ev_reserve(out, GUEST_CONSOLE_LOCKED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool console_lock_emit_unlocked(ev_out *out, const guest_console_unlocked *event) {
+void console_lock_emit_unlocked(ev_out *out, const guest_console_unlocked *event) {
     unsigned char *payload = ev_reserve(out, GUEST_CONSOLE_UNLOCKED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool console_lock_emit_landmark_wanted(ev_out *out, const guest_console_landmark_wanted *event) {
+void console_lock_emit_landmark_wanted(ev_out *out, const guest_console_landmark_wanted *event) {
     unsigned char *payload = ev_reserve(out, GUEST_CONSOLE_LANDMARK_WANTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool console_lock_emit_stop_requested(ev_out *out, const guest_console_stop_requested *event) {
+void console_lock_emit_stop_requested(ev_out *out, const guest_console_stop_requested *event) {
     unsigned char *payload = ev_reserve(out, GUEST_CONSOLE_STOP_REQUESTED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

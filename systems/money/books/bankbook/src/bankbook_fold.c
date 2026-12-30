@@ -43,7 +43,7 @@ static uint8_t *bankbook_held_length(books_bankbook_line_set *line, uint32_t pla
 static void bankbook_drop_texts(bankbook_book *state, books_bankbook_line_set *line) {
     for (uint32_t place = 0; place < BANKBOOK_TEXTS; place++) {
         uint8_t *length = bankbook_held_length(line, place);
-        if (*length != 0u) line->text_missing |= (uint8_t)(1u << place);
+        if (*length != 0u) line->text_missing |= (1u << place) & UINT8_MAX;
         *length = 0;
     }
     state->n_refused = bankbook_count_up(state->n_refused);

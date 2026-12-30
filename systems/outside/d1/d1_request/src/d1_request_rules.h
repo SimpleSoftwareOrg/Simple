@@ -47,31 +47,31 @@ typedef struct d1_request_work {
 
 _Static_assert(sizeof(d1_request_work) <= sizeof(d1_request_scratch), "the work fits the declared scratch");
 
-bool d1_request_go_valid(const outcall_go *event);
-bool d1_request_is_change(uint16_t operation);
-bool d1_request_change_of(const outside_venue_venue *venue, const uint8_t *arg, outside_venue_outbound *change);
+__attribute__((warn_unused_result)) bool d1_request_go_valid(const outcall_go *event);
+__attribute__((warn_unused_result)) bool d1_request_is_change(uint16_t operation);
+__attribute__((warn_unused_result)) bool d1_request_change_of(const outside_venue_venue *venue, const uint8_t *arg, outside_venue_outbound *change);
 
-core_str_t d1_request_statement(uint16_t operation, uint8_t kind);
-core_str_t d1_request_content_statement(core_buf_t *room);
+__attribute__((warn_unused_result)) core_str_t d1_request_statement(uint16_t operation, uint8_t kind);
+__attribute__((warn_unused_result)) core_str_t d1_request_content_statement(core_buf_t *room);
 
-bool d1_request_body_write(d1_request_work *work, const outside_venue_venue *venue, const outcall_go *event);
+__attribute__((warn_unused_result)) bool d1_request_body_write(d1_request_work *work, const outside_venue_venue *venue, const outcall_go *event);
 void d1_request_body_open(d1_request_work *work, core_str_t sql);
-bool d1_request_body_close(d1_request_work *work);
-bool d1_request_push_params(d1_request_work *work);
+__attribute__((warn_unused_result)) bool d1_request_body_close(d1_request_work *work);
+__attribute__((warn_unused_result)) bool d1_request_push_params(d1_request_work *work);
 void d1_request_param_id(json_writer_t *writer, const uint8_t identity[D1_ID_BYTES]);
 void d1_request_param_text(json_writer_t *writer, core_str_t text);
-bool d1_request_missing_list(d1_request_work *work, const outside_venue_venue *venue, const d1_arg_missing *arg);
+__attribute__((warn_unused_result)) bool d1_request_missing_list(d1_request_work *work, const outside_venue_venue *venue, const d1_arg_missing *arg);
 
-bool d1_request_templates(d1_request_work *work);
-uint32_t d1_request_tail_bytes(const d1_request_work *work);
-void d1_request_fixed_of(const d1_request_work *work, const ev_head *head, const outcall_go *event,
+__attribute__((warn_unused_result)) bool d1_request_templates(d1_request_work *work);
+__attribute__((warn_unused_result)) uint32_t d1_request_tail_bytes(const outcall_request *fixed);
+__attribute__((warn_unused_result)) bool d1_request_fixed_of(const d1_request_work *work, const ev_head *head, const outcall_go *event,
                          outcall_request *fixed);
 void d1_request_tail_of(const d1_request_work *work, unsigned char *tail);
 
-size_t d1_request_uuid_text(const uint8_t identity[D1_ID_BYTES], char out[D1_REQUEST_UUID_ROOM]);
-size_t d1_request_utc_text(int64_t utc, char out[D1_REQUEST_UTC_TEXT_BYTES]);
-bool d1_request_clock_text(uint16_t minutes, char out[D1_REQUEST_CLOCK_TEXT_BYTES]);
-core_str_t d1_request_table_text(const char table[RESERVATIONS_TABLE_BYTES]);
-core_str_t d1_request_text_of(const outside_venue_outbound *change, uint8_t field);
+__attribute__((warn_unused_result)) size_t d1_request_uuid_text(const uint8_t identity[D1_ID_BYTES], char out[D1_REQUEST_UUID_ROOM]);
+__attribute__((warn_unused_result)) size_t d1_request_utc_text(int64_t utc, char out[D1_REQUEST_UTC_TEXT_BYTES]);
+__attribute__((warn_unused_result)) bool d1_request_clock_text(uint16_t minutes, char out[D1_REQUEST_CLOCK_TEXT_BYTES]);
+__attribute__((warn_unused_result)) core_str_t d1_request_table_text(const char table[RESERVATIONS_TABLE_BYTES]);
+__attribute__((warn_unused_result)) core_str_t d1_request_text_of(const outside_venue_outbound *change, uint8_t field);
 
 #endif

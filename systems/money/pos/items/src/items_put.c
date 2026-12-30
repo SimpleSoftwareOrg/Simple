@@ -30,9 +30,9 @@ static void emit_item_set(const items_reply *reply, const pos_put_item *put, uin
     set.n_groups = put->n_groups;
     set.status = put->status;
     set.forbid = put->forbid;
-    set.flags = (uint8_t)(put->flags | (outside ? POS_FLAG_OUTSIDE : 0));
+    set.flags = put->flags | (outside ? POS_FLAG_OUTSIDE : 0);
     memcpy(set.inv, put->inv, sizeof set.inv);
-    (void)items_emit_item_set(reply->out, &set);
+    items_emit_item_set(reply->out, &set);
 }
 
 static bool same_groups(const items_item *item, const pos_put_item *put) {
@@ -94,7 +94,7 @@ static void put_bind(const items_reply *reply, const pos_put_item *put, uint32_t
     applied.key = key;
     applied.pos_id = put->pos_id;
     applied.outcome = POS_APPLIED_STILL_WAITING;
-    (void)items_emit_change_applied(reply->out, &applied);
+    items_emit_change_applied(reply->out, &applied);
 }
 
 static void refuse_put(const items_reply *reply, uint32_t pos_id, uint32_t slot, uint8_t reason) {
@@ -112,7 +112,7 @@ static void put_new(const items_reply *reply, const pos_put_item *put) {
     }
     if (evict != ITEMS_MISSING) {
         pos_key dropped = {.key = reply->menu->items[evict].key};
-        (void)items_emit_item_dropped(reply->out, &dropped);
+        items_emit_item_dropped(reply->out, &dropped);
     }
     emit_item_set(reply, put, key, false);
 }
@@ -139,7 +139,7 @@ void items_put_item(const items_reply *reply, const pos_put_item *put) {
 void items_put_name(const items_reply *reply, const pos_put_name *put) {
     uint32_t slot = items_item_at_pos_id(reply->menu, put->pos_id);
     uint8_t problem = ITEMS_ACCEPTED;
-    if (put->pos_id == 0 || (put->flags & ~POS_FLAG_NAME_CUT) != 0 || !items_all_zero(put->reserved, 3)) {
+    if (put->pos_id == 0 || (put->flags & ~POS_FLAG_NAME_CUT) != 0 || !items_all_zero(put->reserved, sizeof put->reserved)) {
         problem = POS_REJECT_BAD_COMMAND;
     } else if (!items_text_ok(put->name, POS_NAME_BYTES)) {
         problem = POS_REJECT_BAD_NAME;

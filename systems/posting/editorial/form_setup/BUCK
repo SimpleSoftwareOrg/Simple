@@ -21,9 +21,11 @@ c_library(
         "src/form_setup_on.c",
         "src/form_setup_parse.c",
         "src/form_setup_route.c",
+        "src/form_setup_week.c",
     ],
     headers = ["form_setup.h", "src/form_setup_internal.h"],
     deps = [
+        "//systems/posting/editorial/posting_out:posting_out",
         ":words",
         "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",
@@ -36,6 +38,7 @@ c_library(
         "//systems/posting/editorial/draft_form:draft_form",
         "//systems/posting/editorial/drafting:drafting",
         "//systems/posting/editorial/editorial_inputs:editorial_inputs",
+        "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/editorial/posting_setup:posting_setup",
         "//systems/posting/editorial/posting_values:posting_values",
         "//systems/posting/shared/posting_content:posting_content",
@@ -61,6 +64,7 @@ c_library(
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/drafting:drafting",
         "//systems/posting/editorial/editorial_inputs:editorial_inputs",
+        "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/editorial/posting_setup:posting_setup",
         "//systems/posting/shared/posting_content:posting_content",
     ],
@@ -90,8 +94,26 @@ c_test(
     deps = [":words"],
 )
 
+c_test(
+    name = "form_setup_week_test",
+    srcs = ["tests/form_setup_week_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "form_setup_dispatch_test",
+    srcs = ["tests/form_setup_dispatch_test.c"],
+    deps = [":bench"],
+)
+
 c_fuzz(
     name = "form_setup_fuzz",
     srcs = ["tests/form_setup_fuzz.c"],
+    deps = [":bench"],
+)
+
+c_fuzz(
+    name = "form_setup_week_fuzz",
+    srcs = ["tests/form_setup_week_fuzz.c"],
     deps = [":bench"],
 )

@@ -17,6 +17,7 @@ c_library(
     deps = [
         "//lib/base/core:core",
         "//lib/mod/call/catalog:catalog",
+        "//lib/mod/project/catalog:book",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/args:args",
         "//lib/view/rows:rows",
@@ -26,10 +27,11 @@ c_library(
         "//systems/factory_work/run/run_disk:run_disk",
     ],
     exported_deps = [
-        "//systems/factory_work/run/run_tools_text:run_tools_text",
-        "//systems/factory_work/run/said_page:said_page",
         "//lib/rt/evdecl:evdecl",
         "//lib/view/declare:declare",
+        "//lib/view/projectarg:projectarg",
+        "//systems/factory_work/run/run_tools_text:run_tools_text",
+        "//systems/factory_work/run/said_page:said_page",
     ],
     visibility = ["PUBLIC"],
 )

@@ -44,6 +44,7 @@ typedef struct recipes_link {
     char code[SUPPLY_CODE_BYTES];
     uint8_t unit;
     uint8_t reserved[2];
+    char name[SUPPLY_NAME_BYTES];
 } recipes_link;
 
 typedef struct recipes_book {
@@ -80,23 +81,24 @@ _Static_assert(sizeof(trade_drain_recipe) == 72, "a recipe is 72 bytes");
 _Static_assert(sizeof(trade_drain_size) == 12, "a size is 12 bytes");
 _Static_assert(sizeof(recipes_item) == 80, "a menu item is 80 bytes");
 _Static_assert(sizeof(recipes_category) == 60, "a category is 60 bytes");
-_Static_assert(sizeof(recipes_link) == 48, "a link is 48 bytes");
-_Static_assert(sizeof(recipes_book) == 109352, "the book is 109,352 bytes");
+_Static_assert(sizeof(recipes_link) == 96, "a link is 96 bytes");
+_Static_assert(sizeof(recipes_book) == 133928, "the book is 133,928 bytes");
 _Static_assert(sizeof(recipes_tables) == 21516, "the tables of a night are 21,516 bytes");
 _Static_assert(RECIPES_KEEP_RECIPES == TRADE_DRAIN_RECIPES_MAX && RECIPES_KEEP_SIZES == TRADE_DRAIN_SIZES_MAX, "drain limits");
 _Static_assert(RECIPES_PARTS_MAX == TRADE_DRAIN_PARTS_MAX, "a recipe holds as many parts as trade_drain takes");
 
 extern const ev_module recipes_keep_module;
 
-const trade_drain_recipe *recipes_book_recipe(const recipes_book *book, uint32_t product);
-const trade_drain_size *recipes_book_size(const recipes_book *book, uint32_t stock);
-const recipes_item *recipes_book_item(const recipes_book *book, uint32_t pos_id);
-const recipes_category *recipes_book_category(const recipes_book *book, uint32_t group);
-bool recipes_book_is_stock(const recipes_book *book, const recipes_item *item);
-uint32_t recipes_book_users(const recipes_book *book, uint32_t stock);
-const recipes_link *recipes_book_link(const recipes_book *book, uint32_t product);
-bool recipes_keep_links(const supply_article_set *event);
-trade_drain_size recipes_book_pack(const recipes_book *book, uint32_t stock);
-trade_drain_input recipes_book_tables(const recipes_book *book, const trade_drain_sold *sold, uint32_t sold_count, recipes_tables *tables);
+__attribute__((warn_unused_result)) const trade_drain_recipe *recipes_book_recipe(const recipes_book *book, uint32_t product);
+__attribute__((warn_unused_result)) const trade_drain_size *recipes_book_size(const recipes_book *book, uint32_t stock);
+__attribute__((warn_unused_result)) const recipes_item *recipes_book_item(const recipes_book *book, uint32_t pos_id);
+__attribute__((warn_unused_result)) const recipes_category *recipes_book_category(const recipes_book *book, uint32_t group);
+__attribute__((warn_unused_result)) bool recipes_book_is_stock(const recipes_book *book, const recipes_item *item);
+__attribute__((warn_unused_result)) uint32_t recipes_book_users(const recipes_book *book, uint32_t stock);
+__attribute__((warn_unused_result)) const recipes_link *recipes_book_link(const recipes_book *book, uint32_t product);
+__attribute__((warn_unused_result)) bool recipes_keep_links(const supply_article_set *event);
+__attribute__((warn_unused_result)) trade_drain_size recipes_book_pack(const recipes_book *book, uint32_t stock);
+__attribute__((warn_unused_result)) trade_drain_input recipes_book_tables(const recipes_book *book, const trade_drain_sold *sold, uint32_t sold_count,
+                                                                          recipes_tables *tables);
 
 #endif

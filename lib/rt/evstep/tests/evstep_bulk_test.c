@@ -128,7 +128,21 @@ static void t_a_stray_write_deep_in_a_large_state_is_refused(ctest_t *test) {
     CHECK_EQ_U64(test, bulk_large.states[BULK_KEEP_STATE].bytes[BULK_OWNED_AT], bulk_initial_byte(BULK_OWNED_AT) + 1u);
 }
 
+static void t_a_stray_write_into_every_page_of_two_runs_is_refused(ctest_t *test) {
+    enum { STRAY_PAGES = 33, STRAY_FROM = 1024 * 1024, STRAY_STEP = 8 * BULK_PAGE / STRAY_PAGES };
+    lab_kit *kit = bulk_open(&bulk_large);
+    uint32_t missed = 0;
+    CHECK_EQ_U64(test, kit->built, EVPLAN_OK);
+    for (uint32_t page = 0; page < STRAY_PAGES; page++) {
+        uint32_t offset = STRAY_FROM + page * BULK_PAGE + page * STRAY_STEP % BULK_PAGE;
+        if (!refused_for(kit, &by_handler, BULK_FAR_STATE, offset)) missed++;
+        if (!refused_for(kit, &by_fold, BULK_LATE_STATE, offset)) missed++;
+    }
+    CHECK_EQ_U64(test, missed, 0);
+}
+
 CTEST_SUITE("evstep_bulk",
+            {"a_stray_write_into_every_page_of_two_runs_is_refused", t_a_stray_write_into_every_page_of_two_runs_is_refused},
             {"a_stray_write_into_another_systems_state_is_refused",
              t_a_stray_write_into_another_systems_state_is_refused},
             {"a_stray_write_into_another_instance_of_its_system_is_refused",

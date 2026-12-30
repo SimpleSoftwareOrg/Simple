@@ -33,9 +33,9 @@ static void start_with_a_sale_and_a_refund(void) {
                                  .kind = MONEY_RECEIPT_REFUND, .reg = MONEY_REG_BAR};
     money_sales_receipt sale = sales_shared_bench_sale(11, NIGHT);
     money_sales_receipt refund = bench_receipt(&given);
-    sales_shared_bench_open();
-    bench_put(&sale);
-    bench_put(&refund);
+    (void)sales_shared_bench_open();
+    (void)bench_put(&sale);
+    (void)bench_put(&refund);
 }
 
 static void t_a_sale_on_a_stored_column_past_the_limit_is_saturated(ctest_t *test) {
@@ -94,7 +94,7 @@ static void t_counters_at_their_limits_saturate_and_floor(ctest_t *test) {
     bench_sales_to_change()->nights[0].hours[BAR][10].receipts = 0;
     CHECK_EQ_I64(test, bench_put(&changed), EVTEST_OK);
     CHECK_EQ_U64(test, bench_sales()->nights[0].hours[BAR][10].receipts, 1);
-    bench_put(&((money_sales_receipt){.receipt = 13, .night = NIGHT, .reg = MONEY_REG_BAR, .status = MONEY_RECEIPT_VOID,
+    (void)bench_put(&((money_sales_receipt){.receipt = 13, .night = NIGHT, .reg = MONEY_REG_BAR, .status = MONEY_RECEIPT_VOID,
                                        .kind = MONEY_RECEIPT_REFUND}));
     CHECK_EQ_U64(test, bench_sales()->nights[0].refunds, 0);
     CHECK_EQ_U64(test, bench_sales()->nights[0].voided, 1);
@@ -103,7 +103,7 @@ static void t_counters_at_their_limits_saturate_and_floor(ctest_t *test) {
 static void t_a_month_over_stored_splits_past_the_limit_is_saturated(ctest_t *test) {
     money_sales_shared_month month;
     start_with_a_sale_and_a_refund();
-    bench_totals(NIGHT + 1, 1, 1);
+    (void)bench_totals(NIGHT + 1, 1, 1);
     set_every_column(&bench_sales_to_change()->nights[0], INT64_MAX);
     set_every_column(&bench_sales_to_change()->nights[1], INT64_MAX);
     CHECK(test, money_sales_shared_month_register(bench_sales(), MONEY_REG_BAR, 20788, &month));
@@ -119,11 +119,11 @@ static void t_a_month_over_stored_splits_past_the_limit_is_saturated(ctest_t *te
 static void preset_a_kept_receipt(const money_sales_shared_kept *kept) {
     static money_sales_shared_sales preset;
     money_sales_receipt sale = sales_shared_bench_sale(11, NIGHT);
-    sales_shared_bench_open();
-    bench_put(&sale);
+    (void)sales_shared_bench_open();
+    (void)bench_put(&sale);
     memcpy(&preset, bench_sales(), sizeof preset);
     preset.kept[0] = *kept;
-    sales_shared_bench_preset(&preset);
+    (void)sales_shared_bench_preset(&preset);
 }
 
 static void t_a_stored_kept_record_with_an_extreme_time_is_withdrawn_safely(ctest_t *test) {

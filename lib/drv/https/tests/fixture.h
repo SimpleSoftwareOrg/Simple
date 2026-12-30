@@ -112,6 +112,7 @@ typedef struct fx_template {
 extern https fx_driver;
 extern blobs https_fx_store;
 extern secrets fx_secrets;
+extern keystore *https_fx_keystore;
 extern evhost https_fx_host;
 extern simclock_t https_fx_clock;
 extern simfs_t https_fx_event_fs;
@@ -128,49 +129,49 @@ extern uint16_t https_fx_kind_count;
 extern const ev_application https_fx_application;
 
 void fx_books_reset(void);
-bool https_fx_start(void);
-bool fx_start_with(const char *credentials);
-https_config https_fx_config(void);
-https_transport https_fx_transport(void);
+__attribute__((warn_unused_result)) bool https_fx_start(void);
+__attribute__((warn_unused_result)) bool fx_start_with(const char *credentials);
+__attribute__((warn_unused_result)) https_config https_fx_config(void);
+__attribute__((warn_unused_result)) https_transport https_fx_transport(void);
 void fx_transport_set(https_transport transport);
-drv https_fx_port(void);
-bool fx_load(const char *credentials);
-bool https_fx_run(void);
+__attribute__((warn_unused_result)) drv https_fx_port(void);
+__attribute__((warn_unused_result)) bool fx_load(const char *credentials);
+__attribute__((warn_unused_result)) bool https_fx_run(void);
 void https_fx_turn(void);
-uint32_t https_fx_queued(void);
-uint64_t https_fx_starts(void);
+__attribute__((warn_unused_result)) uint32_t https_fx_queued(void);
+__attribute__((warn_unused_result)) uint64_t https_fx_starts(void);
 
-bool fx_take(uint16_t kind, const fx_call *call, bool again);
-bool fx_take_bytes(uint16_t kind, const unsigned char *bytes, uint32_t len, bool again);
-uint32_t https_fx_request(const fx_call *call, unsigned char *into);
-fx_call fx_get(const char *host, uint64_t go_seq);
-bool https_fx_serve(const fx_call *call, const fx_script *script);
-bool fx_answer_is(uint8_t subsystem, uint8_t outcome, uint8_t exchanged);
-const outcall_answered *https_fx_answer(uint8_t subsystem);
-core_str_t fx_answer_tail(uint8_t subsystem);
+__attribute__((warn_unused_result)) bool fx_take(uint16_t kind, const fx_call *call, bool again);
+__attribute__((warn_unused_result)) bool fx_take_bytes(uint16_t kind, const unsigned char *bytes, uint32_t len, bool again);
+__attribute__((warn_unused_result)) uint32_t https_fx_request(const fx_call *call, unsigned char *into);
+__attribute__((warn_unused_result)) fx_call fx_get(const char *host, uint64_t go_seq);
+__attribute__((warn_unused_result)) bool https_fx_serve(const fx_call *call, const fx_script *script);
+__attribute__((warn_unused_result)) bool fx_answer_is(uint8_t subsystem, uint8_t outcome, uint8_t exchanged);
+__attribute__((warn_unused_result)) const outcall_answered *https_fx_answer(uint8_t subsystem);
+__attribute__((warn_unused_result)) core_str_t fx_answer_tail(uint8_t subsystem);
 
-core_str_t https_fx_text(const char *text);
-fx_script fx_ok(uint16_t status, const char *body);
-fx_script fx_bytes(uint16_t status, const unsigned char *body, size_t len);
+__attribute__((warn_unused_result)) core_str_t https_fx_text(const char *text);
+__attribute__((warn_unused_result)) fx_script fx_ok(uint16_t status, const char *body);
+__attribute__((warn_unused_result)) fx_script fx_bytes(uint16_t status, const unsigned char *body, size_t len);
 
 void fx_template_begin(fx_template *built);
-core_str_t fx_template_end(fx_template *built);
-core_str_t fx_literal(fx_template *built, const char *text);
-core_str_t fx_secret(fx_template *built, const char *name);
-core_str_t fx_taken(fx_template *built, const char *name);
+__attribute__((warn_unused_result)) core_str_t fx_template_end(fx_template *built);
+__attribute__((warn_unused_result)) core_str_t fx_literal(fx_template *built, const char *text);
+__attribute__((warn_unused_result)) core_str_t fx_secret(fx_template *built, const char *name);
+__attribute__((warn_unused_result)) core_str_t fx_taken(fx_template *built, const char *name);
 
 void fx_lines_begin(void);
-const char *fx_lines_end(void);
+__attribute__((warn_unused_result)) const char *fx_lines_end(void);
 void https_fx_say(void *context, bool error, core_str_t line);
 
-bool fx_holds_run(const unsigned char *area, size_t len, core_str_t secret);
-bool fx_logged(core_str_t secret);
-bool fx_driver_holds(core_str_t secret);
-bool fx_index_zero(void);
-bool fx_work_zero(void);
-uint32_t fx_blob_files(void);
+__attribute__((warn_unused_result)) bool fx_holds_run(const unsigned char *area, size_t len, core_str_t secret);
+__attribute__((warn_unused_result)) bool fx_logged(core_str_t secret);
+__attribute__((warn_unused_result)) bool fx_driver_holds(core_str_t secret);
+__attribute__((warn_unused_result)) bool fx_index_zero(void);
+__attribute__((warn_unused_result)) bool fx_work_zero(void);
+__attribute__((warn_unused_result)) uint32_t fx_blob_files(void);
 void https_fx_save(void);
 void https_fx_restore(void);
-bool fx_stored_holds(core_str_t secret);
+__attribute__((warn_unused_result)) bool fx_stored_holds(core_str_t secret);
 
 #endif

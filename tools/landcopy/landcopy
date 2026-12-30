@@ -1,0 +1,1036 @@
+#!/usr/bin/env -S python3 -I -B
+"""landcopy: pushes named branches and release tags without force, scans public copies, retries with backoff."""
+
+import argparse
+import collections
+import contextlib
+import fcntl
+import hashlib
+import json
+import os
+import pathlib
+import re
+import shlex
+import subprocess
+import sys
+import tempfile
+import time
+import tomllib
+
+DONE = 0
+FAILED = 1
+USAGE = 2
+LOCKED = 3
+
+MAX_ORDER_BYTES = 262144
+MAX_CONFIG_BYTES = 65536
+MAX_PLACES = 32
+MAX_NAMES_PER_PLACE = 64
+MAX_NAME_BYTES = 255
+MAX_PLACE_BYTES = 1024
+MAX_KEY_BYTES = 1024
+MAX_WHY_BYTES = 400
+MAX_EPOCH = 4102444800
+MAX_ATTEMPT = 1000000
+
+BACKOFF_START_SECONDS = 10
+BACKOFF_MAX_SECONDS = 600
+GIT_TIMEOUT_SECONDS = 50
+SCAN_TIMEOUT_SECONDS = 65
+STATE_LOCK_SECONDS = 5
+
+ZERO_OID = "0" * 40
+HEX_OID_RE = re.compile(r"^[0-9a-f]{40}$")
+LABEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
+NUMBER_RE = re.compile(r"[0-9]{1,12}")
+REFUSED_LOGIN_RE = re.compile(
+    r"(\S+@\S+: )?Permission denied \([a-z0-9,-]+\)\.?"
+    r"|Host key verification failed\."
+    r"|fatal: Authentication failed for '.*'"
+    r"|fatal: could not read (Username|Password) for '.*': terminal prompts disabled"
+    r"|fatal: unable to access '.*': The requested URL returned error: 40[13]"
+    r"|ERROR: Permission to \S+ denied to .*"
+    r"|ERROR: .* marked as read only\."
+)
+
+SECOND_MACHINE = "second-machine"
+PUBLIC_COPY = "public-copy"
+VALID_KINDS = (SECOND_MACHINE, PUBLIC_COPY)
+
+LATEST_REF = "refs/heads/latest"
+GOOD_REF = "refs/heads/good"
+FORBIDDEN_PREFIXES = ("refs/for/", "refs/change/", "refs/stack/", "refs/stacks/")
+BAD_REF_SUBSTRINGS = ("..", "@{", "//", "\\", "~", "^", ":", "?", "[")
+
+ORDER_HEADER = b"landorder copy 1\n"
+ORDER_FIELDS = (
+    ("repository", 1, MAX_PLACE_BYTES),
+    ("place", 1, MAX_PLACE_BYTES),
+    ("name", 1, MAX_NAME_BYTES),
+    ("old", 40, 40),
+    ("new", 40, 40),
+    ("key", 0, MAX_KEY_BYTES),
+)
+DEFAULT_SCAN = pathlib.Path(__file__).resolve().parent.parent / "landscan" / "landscan"
+STATE_VERSION = "landcopy-state-1"
+
+Place = collections.namedtuple("Place", "label kind address names key")
+Order = collections.namedtuple("Order", "repository place name old new key order_sha")
+CopyReply = collections.namedtuple("CopyReply", "order_sha result commit why")
+Job = collections.namedtuple("Job", "order place place_state state_dir now scan_program key_path strict_old")
+
+
+class LandcopyError(Exception):
+    code = FAILED
+
+
+class LockedError(LandcopyError):
+    code = LOCKED
+
+
+class PlaceBusyError(LockedError):
+    pass
+
+
+def backoff_seconds(attempt):
+    """Pure retry delay without a clock: 10 s doubled each attempt, capped at 600 s."""
+    if not isinstance(attempt, int) or isinstance(attempt, bool) or attempt < 1 or attempt > MAX_ATTEMPT:
+        raise LandcopyError("attempt must be an integer between 1 and %d" % MAX_ATTEMPT)
+    shift = min(attempt - 1, 16)
+    return min(BACKOFF_START_SECONDS * (1 << shift), BACKOFF_MAX_SECONDS)
+
+
+def parse_epoch(raw):
+    if raw is None:
+        now = int(time.time())
+        if now < 0 or now > MAX_EPOCH:
+            raise LandcopyError("system clock is out of range")
+        return now
+    if not NUMBER_RE.fullmatch(raw):
+        raise LandcopyError("timestamp must be a non-negative integer of at most 12 digits")
+    value = int(raw)
+    if value > MAX_EPOCH:
+        raise LandcopyError("timestamp exceeds maximum %d" % MAX_EPOCH)
+    return value
+
+
+def parse_attempt(raw):
+    if not NUMBER_RE.fullmatch(raw):
+        raise LandcopyError("attempt must be a positive integer of at most 12 digits")
+    value = int(raw)
+    if value < 1 or value > MAX_ATTEMPT:
+        raise LandcopyError("attempt must be between 1 and %d" % MAX_ATTEMPT)
+    return value
+
+
+def has_bad_control_bytes(data):
+    return any(byte < 0x20 or byte == 0x7F for byte in data)
+
+
+def sanitize_why(text):
+    raw = text.encode("utf-8", "replace")
+    safe = bytes(0x20 if (byte < 0x20 or byte == 0x7F) else byte for byte in raw)
+    trimmed = safe.strip()
+    if len(trimmed) > MAX_WHY_BYTES:
+        trimmed = trimmed[:MAX_WHY_BYTES]
+        while trimmed:
+            try:
+                return trimmed.decode("utf-8")
+            except UnicodeDecodeError:
+                trimmed = trimmed[:-1]
+    return trimmed.decode("utf-8", "ignore")
+
+
+def format_copied(reply):
+    why = sanitize_why(reply.why)
+    commit = reply.commit if HEX_OID_RE.fullmatch(reply.commit) else ZERO_OID
+    return (
+        "landorder copied 1\n"
+        f"order {reply.order_sha}\n"
+        f"result {reply.result}\n"
+        f"commit {commit}\n"
+        f"why {why}\n"
+        "end\n"
+    )
+
+
+def validate_ref_syntax(ref_name, allow_trailing_star=False):
+    if not isinstance(ref_name, str) or not ref_name:
+        return False
+    encoded = ref_name.encode("utf-8", "surrogateescape")
+    if len(encoded) > MAX_NAME_BYTES or has_bad_control_bytes(encoded):
+        return False
+    if any(ch.isspace() for ch in ref_name):
+        return False
+    if ref_name.startswith("/") or ref_name.endswith("/") or ref_name.endswith("."):
+        return False
+    if any(bad in ref_name for bad in BAD_REF_SUBSTRINGS):
+        return False
+    parts = ref_name.split("/")
+    if any(not part or part.startswith(".") or part.endswith(".lock") for part in parts):
+        return False
+    if "*" in ref_name:
+        if not allow_trailing_star:
+            return False
+        if not ref_name.startswith("refs/tags/") or not ref_name.endswith("*") or ref_name.count("*") != 1:
+            return False
+    return True
+
+
+def is_forbidden_ref(ref_name):
+    return ref_name in ("refs/for", "refs/change", "refs/stack", "refs/stacks") or ref_name.startswith(FORBIDDEN_PREFIXES)
+
+
+def validate_name_rule(kind, rule):
+    if not isinstance(rule, str) or not rule:
+        raise LandcopyError("empty ref name in settings")
+    if is_forbidden_ref(rule):
+        raise LandcopyError("R33: offers, reviews, and stacks are never allowed: %s" % rule)
+    if not validate_ref_syntax(rule, allow_trailing_star=True):
+        raise LandcopyError("invalid ref name rule in settings: %s" % rule)
+    if rule == LATEST_REF:
+        if kind == PUBLIC_COPY:
+            raise LandcopyError("R33: refs/heads/latest is not allowed for public-copy")
+        return
+    if rule == GOOD_REF:
+        return
+    if rule.startswith("refs/tags/"):
+        rest = rule[len("refs/tags/"):]
+        if rest:
+            return
+    raise LandcopyError("R33: ref name is not allowed for %s: %s" % (kind, rule))
+
+
+def matches_name_rule(rule, ref_name):
+    if rule.endswith("*"):
+        return ref_name.startswith(rule[:-1]) and len(ref_name) > len(rule) - 1
+    return ref_name == rule
+
+
+def is_allowed_ref(place, ref_name):
+    if not validate_ref_syntax(ref_name, allow_trailing_star=False):
+        return False
+    if is_forbidden_ref(ref_name):
+        return False
+    if place.kind == PUBLIC_COPY and ref_name == LATEST_REF:
+        return False
+    if not any(matches_name_rule(rule, ref_name) for rule in place.names):
+        return False
+    return True
+
+
+def key_path_fault(key_path):
+    raw = key_path.encode("utf-8", "surrogateescape")
+    if len(raw) > MAX_KEY_BYTES or has_bad_control_bytes(raw):
+        return "key path is invalid"
+    if '"' in key_path or "\\" in key_path:
+        return "key path contains unsupported characters"
+    if not os.path.isabs(key_path):
+        return "key path must be absolute"
+    return ""
+
+
+def key_fault(key_path):
+    """Looks at the path and the kind of the file only: ssh alone reads what is in it."""
+    if not key_path:
+        return ""
+    fault = key_path_fault(key_path)
+    if not fault and not (os.path.isfile(key_path) and os.access(key_path, os.R_OK)):
+        fault = "key file is not available"
+    return fault
+
+
+def read_bounded_file(path, limit, label):
+    try:
+        with open(path, "rb") as stream:
+            data = stream.read(limit + 1)
+    except OSError:
+        raise LandcopyError("cannot read %s" % label) from None
+    if len(data) > limit:
+        raise LandcopyError("%s exceeds %d bytes" % (label, limit))
+    return data
+
+
+def parse_order(raw):
+    order_sha = hashlib.sha256(raw).hexdigest()
+    if len(raw) > MAX_ORDER_BYTES:
+        return None, order_sha, "order exceeds %d bytes" % MAX_ORDER_BYTES
+    if not raw.startswith(ORDER_HEADER):
+        return None, order_sha, "unknown order form"
+    lines = raw.split(b"\n")
+    if lines[-1] != b"":
+        return None, order_sha, "order is cut off"
+    lines.pop()
+    expected_count = 1 + len(ORDER_FIELDS) + 1
+    if len(lines) < expected_count:
+        return None, order_sha, "order is cut off or missing lines"
+    if len(lines) > expected_count:
+        if lines[expected_count - 1] == b"end":
+            return None, order_sha, "text after end"
+        return None, order_sha, "unexpected line in order"
+    if lines[-1] != b"end":
+        return None, order_sha, "missing end line"
+    values = {}
+    for index, (field_name, min_len, max_len) in enumerate(ORDER_FIELDS, 1):
+        line = lines[index]
+        sep = line.find(b" ")
+        if sep <= 0:
+            return None, order_sha, "bad value at line %d" % (index + 1)
+        mark = line[:sep].decode("ascii", "replace")
+        val_bytes = line[sep + 1:]
+        if mark != field_name:
+            return None, order_sha, "wrong field at line %d" % (index + 1)
+        if has_bad_control_bytes(val_bytes):
+            return None, order_sha, "bad value at line %d" % (index + 1)
+        if len(val_bytes) < min_len or len(val_bytes) > max_len:
+            return None, order_sha, "bad length at line %d" % (index + 1)
+        try:
+            text = val_bytes.decode("utf-8")
+        except UnicodeDecodeError:
+            return None, order_sha, "bad utf-8 at line %d" % (index + 1)
+        if field_name in ("old", "new") and not HEX_OID_RE.fullmatch(text):
+            return None, order_sha, "bad commit id at line %d" % (index + 1)
+        values[field_name] = text
+    order = Order(
+        repository=values["repository"],
+        place=values["place"],
+        name=values["name"],
+        old=values["old"],
+        new=values["new"],
+        key=values["key"],
+        order_sha=order_sha,
+    )
+    return order, order_sha, ""
+
+
+def load_config(config_path):
+    raw = read_bounded_file(config_path, MAX_CONFIG_BYTES, "settings file")
+    try:
+        parsed = tomllib.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, tomllib.TOMLDecodeError):
+        raise LandcopyError("settings file is not valid TOML") from None
+    extra_top = set(parsed.keys()) - {"places"}
+    if extra_top:
+        raise LandcopyError("unknown top-level settings key: %s" % sorted(extra_top)[0])
+    places_table = parsed.get("places")
+    if not isinstance(places_table, dict) or not places_table:
+        raise LandcopyError("settings must define at least one place")
+    if len(places_table) > MAX_PLACES:
+        raise LandcopyError("settings exceed %d places" % MAX_PLACES)
+    by_address = {}
+    ordered = []
+    for label, entry in places_table.items():
+        if not LABEL_RE.fullmatch(label):
+            raise LandcopyError("invalid place label: %s" % label)
+        if not isinstance(entry, dict):
+            raise LandcopyError("place %s must be a table" % label)
+        extra_keys = set(entry.keys()) - {"kind", "address", "names", "key"}
+        if extra_keys:
+            raise LandcopyError("unknown key in place %s: %s" % (label, sorted(extra_keys)[0]))
+        kind = entry.get("kind")
+        if kind not in VALID_KINDS:
+            raise LandcopyError("place %s has unknown kind" % label)
+        address = entry.get("address")
+        if not isinstance(address, str) or not address or address.startswith("-"):
+            raise LandcopyError("place %s has invalid address" % label)
+        addr_bytes = address.encode("utf-8", "surrogateescape")
+        if len(addr_bytes) > MAX_PLACE_BYTES or has_bad_control_bytes(addr_bytes):
+            raise LandcopyError("place %s address is invalid" % label)
+        if address in by_address:
+            raise LandcopyError("duplicate place address in settings")
+        names = entry.get("names")
+        if not isinstance(names, list) or not names:
+            raise LandcopyError("place %s must list at least one ref name" % label)
+        if len(names) > MAX_NAMES_PER_PLACE:
+            raise LandcopyError("place %s exceeds %d names" % (label, MAX_NAMES_PER_PLACE))
+        for rule in names:
+            validate_name_rule(kind, rule)
+        if len(set(names)) != len(names):
+            raise LandcopyError("place %s has duplicate ref names" % label)
+        key = entry.get("key", "")
+        if not isinstance(key, str):
+            raise LandcopyError("place %s key must be a string" % label)
+        if key and key_path_fault(key):
+            raise LandcopyError("place %s: %s" % (label, key_path_fault(key)))
+        place = Place(label=label, kind=kind, address=address, names=tuple(names), key=key)
+        by_address[address] = place
+        ordered.append(place)
+    return ordered, by_address
+
+
+def empty_place_state(address):
+    return {"address": address, "stopped": False, "stop_reason": "", "attempts": 0, "next_retry_at": 0, "last_done": {}, "pending": {}}
+
+
+def load_state(state_dir):
+    path = pathlib.Path(state_dir) / "state.json"
+    if not path.exists():
+        return {"version": STATE_VERSION, "places": {}}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        raise LandcopyError("state file cannot be read") from None
+    if not isinstance(data, dict) or data.get("version") != STATE_VERSION or not isinstance(data.get("places"), dict):
+        raise LandcopyError("state file has unknown format")
+    return data
+
+
+def get_place_state(state, place):
+    """The state of a label holds for one address; under a new address only the waiting orders stay."""
+    entry = state["places"].get(place.label)
+    fresh = empty_place_state(place.address)
+    if isinstance(entry, dict) and entry.get("address") == place.address:
+        fresh.update(entry)
+    elif isinstance(entry, dict):
+        fresh["pending"] = entry.get("pending", {})
+    state["places"][place.label] = fresh
+    return fresh
+
+
+def has_another_address(state, place):
+    """True when the label got another address while a landcopy still works with the one of `place`."""
+    entry = state["places"].get(place.label)
+    return isinstance(entry, dict) and entry.get("address") != place.address
+
+
+def save_state(state_dir, state):
+    folder = pathlib.Path(state_dir)
+    folder.mkdir(parents=True, exist_ok=True)
+    payload = (json.dumps(state, sort_keys=True, indent=2) + "\n").encode("utf-8")
+    fd, tmp_name = tempfile.mkstemp(prefix=".state-", dir=str(folder))
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(payload)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.chmod(tmp_name, 0o600)
+        os.replace(tmp_name, folder / "state.json")
+    except Exception:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
+
+
+@contextlib.contextmanager
+def held_lock(state_dir, file_name, wait_seconds, refusal):
+    folder = pathlib.Path(state_dir)
+    folder.mkdir(parents=True, exist_ok=True)
+    lock_fd = os.open(str(folder / file_name), os.O_CREAT | os.O_RDWR, 0o600)
+    last_try = time.monotonic() + wait_seconds
+    try:
+        while True:
+            try:
+                fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() >= last_try:
+                    raise refusal from None
+                time.sleep(0.02)
+            except OSError:
+                raise LandcopyError("cannot lock state directory") from None
+        yield
+    finally:
+        os.close(lock_fd)
+
+
+@contextlib.contextmanager
+def held_state(state_dir):
+    """The state for a short change, saved at the end. Nothing that asks a place or scans may run inside."""
+    with held_lock(state_dir, "landcopy.lock", STATE_LOCK_SECONDS, LockedError("state directory is locked")):
+        state = load_state(state_dir)
+        yield state
+        save_state(state_dir, state)
+
+
+def held_place(state_dir, place):
+    """One landcopy at a time talks to a place; the state stays free for all others meanwhile."""
+    return held_lock(state_dir, f"place-{place.label}.lock", 0, PlaceBusyError("another landcopy is at this place"))
+
+
+def sanitize_field(value, limit=200):
+    raw = str(value).encode("utf-8", "replace")
+    safe = bytes(0x20 if (byte < 0x20 or byte == 0x7F or byte == 0x09) else byte for byte in raw)
+    return safe[:limit].decode("utf-8", "ignore")
+
+
+def append_notice(state_dir, epoch, label, reason, ref_name, new_oid, detail):
+    if not state_dir:
+        return
+    folder = pathlib.Path(state_dir)
+    folder.mkdir(parents=True, exist_ok=True)
+    line = "\t".join((
+        "lc1",
+        str(epoch),
+        sanitize_field(label, 64),
+        sanitize_field(reason, 48),
+        sanitize_field(ref_name, MAX_NAME_BYTES),
+        new_oid if HEX_OID_RE.fullmatch(new_oid) else ZERO_OID,
+        sanitize_field(detail, MAX_WHY_BYTES),
+    )) + "\n"
+    data = line.encode("utf-8")
+    fd = os.open(str(folder / "notices.log"), os.O_CREAT | os.O_APPEND | os.O_WRONLY, 0o600)
+    try:
+        os.write(fd, data)
+    finally:
+        os.close(fd)
+
+
+class SecureSshContext:
+    """Hands a key file path to ssh through a private config file so it never appears in child argv or env."""
+
+    def __init__(self, key_path):
+        self.key_path = key_path
+        self.temp_dir = None
+        self.gitconfig_path = None
+
+    def __enter__(self):
+        if not self.key_path:
+            return self
+        self.temp_dir = tempfile.TemporaryDirectory(prefix="landcopy-")
+        base = pathlib.Path(self.temp_dir.name)
+        os.chmod(base, 0o700)
+        escaped_key = self.key_path.replace("%", "%%")
+        ssh_cfg = base / "ssh_config"
+        ssh_cfg.write_text(
+            f'IdentityFile "{escaped_key}"\n'
+            "IdentitiesOnly yes\n"
+            "BatchMode yes\n",
+            encoding="utf-8",
+        )
+        os.chmod(ssh_cfg, 0o600)
+        wrapper = base / "ssh_wrap.sh"
+        wrapper.write_text(
+            "#!/bin/sh\n"
+            f"exec ssh -F {shlex.quote(str(ssh_cfg))} \"$@\"\n",
+            encoding="utf-8",
+        )
+        os.chmod(wrapper, 0o700)
+        gitconfig = base / "gitconfig"
+        cmd_value = "/bin/sh " + shlex.quote(str(wrapper))
+        quoted_cmd = cmd_value.replace("\\", "\\\\").replace('"', '\\"')
+        gitconfig.write_text(f'[core]\n\tsshCommand = "{quoted_cmd}"\n', encoding="utf-8")
+        os.chmod(gitconfig, 0o600)
+        self.gitconfig_path = str(gitconfig)
+        return self
+
+    def __exit__(self, _exc_type, _exc, _tb):
+        if self.temp_dir is not None:
+            self.temp_dir.cleanup()
+        return False
+
+
+def git_env(ssh_ctx=None):
+    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    env["LC_ALL"] = "C"
+    env["GIT_CONFIG_NOSYSTEM"] = "1"
+    env["GIT_CONFIG_GLOBAL"] = ssh_ctx.gitconfig_path if (ssh_ctx and ssh_ctx.gitconfig_path) else "/dev/null"
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    env["GIT_OPTIONAL_LOCKS"] = "0"
+    return env
+
+
+def run_git(args, repo=None, ssh_ctx=None, timeout=GIT_TIMEOUT_SECONDS):
+    cmd = ["git"]
+    if repo is not None:
+        cmd.extend(["-C", str(repo)])
+    cmd.extend(args)
+    try:
+        return subprocess.run(
+            cmd,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            env=git_env(ssh_ctx),
+            timeout=timeout,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return None
+    except OSError:
+        raise LandcopyError("git is not found or cannot run") from None
+
+
+def local_has_commit(repo, oid):
+    if not HEX_OID_RE.fullmatch(oid) or oid == ZERO_OID:
+        return False
+    res = run_git(["cat-file", "-t", oid], repo=repo)
+    return res is not None and res.returncode == 0 and res.stdout.strip() == b"commit"
+
+
+def local_is_ancestor(repo, ancestor, descendant):
+    res = run_git(["merge-base", "--is-ancestor", ancestor, descendant], repo=repo)
+    return res is not None and res.returncode == 0
+
+
+def local_first_parent(repo, oid):
+    res = run_git(["rev-parse", "--verify", "--quiet", oid + "^"], repo=repo)
+    if res is None or res.returncode != 0:
+        return None
+    parent = res.stdout.decode("ascii", "ignore").strip()
+    return parent if HEX_OID_RE.fullmatch(parent) else None
+
+
+def contains(repo, ref_name, oid, there):
+    """True when a name that stands at `there` holds `oid`: a branch brings its older commits along, a mark does not."""
+    return oid == there or (ref_name.startswith("refs/heads/") and local_is_ancestor(repo, oid, there))
+
+
+def is_refused_login(error_text):
+    """Whole lines only, so that no word of an address or of a hook decides."""
+    return any(REFUSED_LOGIN_RE.fullmatch(line.strip()) for line in error_text.splitlines())
+
+
+def push_verdict(push_res):
+    """What a failed push says of itself: (result, why) before the refs are read again."""
+    for line in push_res.stdout.decode("utf-8", "replace").splitlines():
+        if line.startswith("!\t") and "\t[remote rejected]" in line:
+            return "refused-there", "refused by the place"
+        if line.startswith("!\t") and "\t[rejected]" in line:
+            return "refused-there", "git does not push this without force"
+    if is_refused_login(push_res.stderr.decode("utf-8", "replace")):
+        return "refused-there", "authentication refused by place"
+    return "not-reached", "the push broke off"
+
+
+def read_remote_refs(repo, address, ssh_ctx):
+    res = run_git(["ls-remote", "--", address], repo=repo, ssh_ctx=ssh_ctx)
+    if res is None:
+        return None, ("not-reached", "timed out reaching place")
+    if res.returncode != 0:
+        if is_refused_login(res.stderr.decode("utf-8", "replace")):
+            return None, ("refused-there", "authentication refused by place")
+        return None, ("not-reached", "place could not be reached")
+    refs = {}
+    for line in res.stdout.decode("utf-8", "replace").splitlines():
+        if "\t" not in line:
+            continue
+        oid, ref_name = line.split("\t", 1)
+        if ref_name.endswith("^{}"):
+            continue
+        if HEX_OID_RE.fullmatch(oid):
+            refs[ref_name] = oid
+    return refs, None
+
+
+def choose_scan_base(repo, remote_refs, remote_oid, order_old, new_oid):
+    if remote_oid is not None:
+        if remote_oid == ZERO_OID or remote_oid == new_oid:
+            return None
+        if local_has_commit(repo, remote_oid) and local_is_ancestor(repo, remote_oid, new_oid):
+            return remote_oid
+        return None
+    remote_oids = set(remote_refs.values())
+    preferred = []
+    if order_old != ZERO_OID and order_old in remote_oids:
+        preferred.append(order_old)
+    if GOOD_REF in remote_refs:
+        preferred.append(remote_refs[GOOD_REF])
+    for ref_name, oid in sorted(remote_refs.items()):
+        if ref_name != GOOD_REF:
+            preferred.append(oid)
+    for oid in preferred:
+        if oid != ZERO_OID and oid != new_oid and local_has_commit(repo, oid) and local_is_ancestor(repo, oid, new_oid):
+            return oid
+    if new_oid in remote_oids:
+        parent = local_first_parent(repo, new_oid)
+        if parent is not None and parent != new_oid:
+            return parent
+    return None
+
+
+def run_secret_scan(scan_program, repo, base_oid, new_oid):
+    env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "LC_ALL": "C"}
+    for name in ("HOME", "LANDSCAN_GITLEAKS", "TMPDIR"):
+        if name in os.environ:
+            env[name] = os.environ[name]
+    try:
+        res = subprocess.run(
+            [str(scan_program), str(repo), base_oid, new_oid],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            env=env,
+            timeout=SCAN_TIMEOUT_SECONDS,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return False, "secret scan timed out"
+    except OSError:
+        return False, "secret scan could not start"
+    if res.returncode != 0:
+        return False, "secret scan refused (exit %d)" % res.returncode
+    return True, ""
+
+
+def follow_reading(place_state, refs):
+    """What was recorded for a name follows every reading of the place, so that nothing counts that is gone there."""
+    place_state["last_done"] = {
+        name: {**info, "commit": refs[name]} for name, info in place_state["last_done"].items() if name in refs
+    }
+
+
+def mark_done(place_state, order, there):
+    place_state["attempts"] = 0
+    place_state["next_retry_at"] = 0
+    place_state["last_done"][order.name] = {"commit": there, "order": order.order_sha, "repository": order.repository}
+
+
+def reply_to(job, result, commit, why=""):
+    if result == "not-reached":
+        attempts = min(job.place_state["attempts"] + 1, MAX_ATTEMPT)
+        job.place_state["attempts"] = attempts
+        job.place_state["next_retry_at"] = min(job.now + backoff_seconds(attempts), MAX_EPOCH)
+    return CopyReply(job.order.order_sha, result, commit, why)
+
+
+def tell_person(job, reason, detail):
+    append_notice(job.state_dir, job.now, job.place.label, reason, job.order.name, job.order.new, detail)
+
+
+def refuse_before_contact(job):
+    order = job.order
+    if not is_allowed_ref(job.place, order.name):
+        return reply_to(job, "refused", ZERO_OID, "name is not allowed for this place")
+    if order.new == ZERO_OID:
+        return reply_to(job, "refused", ZERO_OID, "new commit cannot be zero")
+    if job.place_state["stopped"]:
+        return reply_to(job, "moved-there", ZERO_OID, "place is stopped: foreign commit")
+    fault = key_fault(job.key_path)
+    if fault:
+        return reply_to(job, "refused", ZERO_OID, fault)
+    if not os.path.isdir(order.repository):
+        return reply_to(job, "refused", ZERO_OID, "repository directory is missing")
+    if not local_has_commit(order.repository, order.new):
+        return reply_to(job, "refused", ZERO_OID, "new commit is not in repository")
+    return None
+
+
+def settle(job, there):
+    """The answer that follows from what stands at the place alone, or None when `new` may go on top of it."""
+    order = job.order
+    if there is None:
+        return None
+    if contains(order.repository, order.name, order.new, there):
+        mark_done(job.place_state, order, there)
+        return reply_to(job, "was-done", there, "" if there == order.new else "the place is further on")
+    if local_is_ancestor(order.repository, there, order.new):
+        return None
+    if job.place.kind == PUBLIC_COPY and not local_is_ancestor(order.repository, order.new, there):
+        job.place_state["stopped"] = True
+        job.place_state["stop_reason"] = "foreign-commit"
+        tell_person(job, "foreign-commit", "public copy has a commit that is not in the history of ours")
+        return reply_to(job, "moved-there", there, "foreign commit stopped the copy")
+    return reply_to(job, "moved-there", there, "remote moved")
+
+
+def look_for_secrets(job, remote_refs):
+    order = job.order
+    there = remote_refs.get(order.name)
+    base = choose_scan_base(order.repository, remote_refs, there, order.old, order.new)
+    if base is None:
+        tell_person(job, "scan-no-base", "no base commit to scan")
+        return reply_to(job, "refused", there or ZERO_OID, "cannot scan without base commit")
+    clean, why = run_secret_scan(job.scan_program, order.repository, base, order.new)
+    if not clean:
+        tell_person(job, "secret-scan", why)
+        return reply_to(job, "refused", there or ZERO_OID, why)
+    return None
+
+
+def judge_push(job, before, push_res, ssh_ctx):
+    """Decides from what stands at the place after the push, never from the words of git alone."""
+    order = job.order
+    if push_res is None:
+        return reply_to(job, "not-reached", ZERO_OID, "timed out pushing to place")
+    refs, read_err = read_remote_refs(order.repository, job.place.address, ssh_ctx)
+    if read_err is not None:
+        return reply_to(job, "not-reached", ZERO_OID, "could not read back after push")
+    follow_reading(job.place_state, refs)
+    there = refs.get(order.name)
+    if push_res.returncode == 0 and there == order.new:
+        mark_done(job.place_state, order, there)
+        return reply_to(job, "done", there)
+    settled = settle(job, there)
+    if settled is not None:
+        return settled
+    if push_res.returncode == 0 or there != before:
+        return reply_to(job, "moved-there", there or ZERO_OID, "read back did not match new commit")
+    result, why = push_verdict(push_res)
+    return reply_to(job, result, ZERO_OID if result == "not-reached" else there or ZERO_OID, why)
+
+
+def execute_copy(job):
+    order = job.order
+    refused = refuse_before_contact(job)
+    if refused is not None:
+        return refused
+    with SecureSshContext(job.key_path) as ssh_ctx:
+        remote_refs, read_err = read_remote_refs(order.repository, job.place.address, ssh_ctx)
+        if read_err is not None:
+            return reply_to(job, read_err[0], ZERO_OID, read_err[1])
+        follow_reading(job.place_state, remote_refs)
+        there = remote_refs.get(order.name)
+        settled = settle(job, there)
+        if settled is not None:
+            return settled
+        if job.strict_old and (there or ZERO_OID) != order.old:
+            return reply_to(job, "moved-there", there or ZERO_OID, "remote moved" if there else "remote ref is missing")
+        if job.place.kind == PUBLIC_COPY:
+            refused = look_for_secrets(job, remote_refs)
+            if refused is not None:
+                return refused
+        push_res = run_git(
+            ["push", "--no-follow-tags", "--porcelain", "--", job.place.address, f"{order.new}:{order.name}"],
+            repo=order.repository,
+            ssh_ctx=ssh_ctx,
+        )
+        return judge_push(job, there, push_res, ssh_ctx)
+
+
+def record_copy(job, reply):
+    """Joins the outcome with the state of now: the orders that wait there may be newer than those the copy began with."""
+    with held_state(job.state_dir) as state:
+        if has_another_address(state, job.place):
+            return
+        entry = get_place_state(state, job.place)
+        pending = entry["pending"]
+        entry.update(job.place_state)
+        entry["pending"] = pending
+        waiting = pending.get(job.order.name)
+        if waiting is not None and contains(waiting["repository"], job.order.name, waiting["new"], reply.commit):
+            del pending[job.order.name]
+
+
+def cmd_push(args):
+    _places, by_address = load_config(args.config)
+    raw = read_bounded_file(args.order_file, MAX_ORDER_BYTES, "order file")
+    order, order_sha, parse_err = parse_order(raw)
+    if order is None:
+        sys.stdout.write(format_copied(CopyReply(order_sha, "refused", ZERO_OID, parse_err)))
+        return DONE
+    place = by_address.get(order.place)
+    if place is None:
+        sys.stdout.write(format_copied(CopyReply(order_sha, "refused", ZERO_OID, "unknown place")))
+        return DONE
+    now = parse_epoch(args.now)
+    scan_program = args.scan if args.scan else str(DEFAULT_SCAN)
+
+    key_path = order.key or place.key
+    if not args.state:
+        reply = execute_copy(Job(order, place, empty_place_state(place.address), None, now, scan_program, key_path, True))
+    else:
+        with held_place(args.state, place):
+            with held_state(args.state) as state:
+                place_state = get_place_state(state, place)
+            job = Job(order, place, place_state, args.state, now, scan_program, key_path, True)
+            reply = execute_copy(job)
+            record_copy(job, reply)
+    sys.stdout.write(format_copied(reply))
+    return DONE
+
+
+def cmd_queue(args):
+    _places, by_address = load_config(args.config)
+    raw = read_bounded_file(args.order_file, MAX_ORDER_BYTES, "order file")
+    order, order_sha, parse_err = parse_order(raw)
+    if order is None:
+        raise LandcopyError(parse_err)
+    place = by_address.get(order.place)
+    if place is None:
+        raise LandcopyError("unknown place")
+    if not is_allowed_ref(place, order.name):
+        raise LandcopyError("name is not allowed for this place")
+    if order.new == ZERO_OID:
+        raise LandcopyError("new commit cannot be zero")
+    now = parse_epoch(args.now)
+
+    with held_state(args.state) as state:
+        pending = get_place_state(state, place)["pending"]
+        waiting = pending.get(order.name)
+        if waiting is not None and waiting["new"] != order.new and contains(
+            waiting["repository"], order.name, order.new, waiting["new"]
+        ):
+            print(f"landcopy: kept\t{place.label}\t{order.name}\t{waiting['new']}")
+            return DONE
+        pending[order.name] = {
+            "repository": order.repository,
+            "place": order.place,
+            "name": order.name,
+            "old": order.old,
+            "new": order.new,
+            "order_sha": order_sha,
+            "queued_at": now,
+        }
+    print(f"landcopy: queued\t{place.label}\t{order.name}\t{order.new}")
+    return DONE
+
+
+def say(words):
+    """At once: a caller learns of a second machine while a public copy still hangs."""
+    print(f"landcopy: {words}", flush=True)
+
+
+def drain_place(args, place, now):
+    """True when nothing is left behind at this place."""
+    scan_program = args.scan if args.scan else str(DEFAULT_SCAN)
+    place_state = get_place_state(load_state(args.state), place)
+    if place_state["pending"] and place_state["stopped"]:
+        say(f"stopped\t{place.label}\t{place_state['stop_reason']}")
+        return False
+    if place_state["pending"] and now < int(place_state["next_retry_at"]):
+        say(f"waiting\t{place.label}\t{place_state['next_retry_at']}")
+        return False
+    all_there = True
+    for ref_name in sorted(place_state["pending"]):
+        state = load_state(args.state)
+        moved = has_another_address(state, place)
+        place_state = get_place_state(state, place)
+        entry = place_state["pending"].get(ref_name)
+        if entry is None:
+            continue
+        if moved:
+            say(f"new-address\t{place.label}")
+            return False
+        order = Order(
+            repository=entry["repository"],
+            place=place.address,
+            name=ref_name,
+            old=entry["old"],
+            new=entry["new"],
+            key="",
+            order_sha=entry["order_sha"],
+        )
+        job = Job(order, place, place_state, args.state, now, scan_program, place.key, False)
+        reply = execute_copy(job)
+        record_copy(job, reply)
+        say(f"{reply.result}\t{place.label}\t{ref_name}\t{reply.commit}\t{sanitize_why(reply.why)}")
+        if reply.result not in ("done", "was-done"):
+            all_there = False
+            if place_state["stopped"] or reply.result == "not-reached":
+                break
+    return all_there
+
+
+def cmd_drain(args):
+    places, _by_address = load_config(args.config)
+    now = parse_epoch(args.now)
+    with held_state(args.state) as state:
+        waiting = [place for place in places if get_place_state(state, place)["pending"]]
+    code = DONE
+    for place in sorted(waiting, key=lambda place: place.kind == PUBLIC_COPY):
+        try:
+            with held_place(args.state, place):
+                all_there = drain_place(args, place, now)
+        except PlaceBusyError:
+            say(f"busy\t{place.label}")
+            all_there = False
+        if not all_there:
+            code = FAILED
+    return code
+
+
+def cmd_status(args):
+    places, _by_address = load_config(args.config)
+    state = load_state(args.state)
+    for place in places:
+        entry = get_place_state(state, place)
+        stopped = "stopped" if entry["stopped"] else "open"
+        last_parts = ",".join(f"{name}={info['commit']}" for name, info in sorted(entry["last_done"].items())) or "-"
+        print(
+            f"{place.label}\t{place.kind}\t{stopped}\tattempts={entry['attempts']}"
+            f"\tnext={entry['next_retry_at']}\tpending={len(entry['pending'])}\tlast={last_parts}"
+        )
+    return DONE
+
+
+def cmd_counts(args):
+    places, _by_address = load_config(args.config)
+    if not validate_ref_syntax(args.name, allow_trailing_star=False):
+        raise LandcopyError("invalid ref name")
+    if not HEX_OID_RE.fullmatch(args.commit) or args.commit == ZERO_OID:
+        raise LandcopyError("invalid commit id")
+    state = load_state(args.state)
+    matching = [place for place in places if place.kind == SECOND_MACHINE and is_allowed_ref(place, args.name)]
+    if not matching:
+        print("not-counted\tno second-machine configured for ref")
+        return FAILED
+    missing = []
+    for place in matching:
+        info = get_place_state(state, place)["last_done"].get(args.name)
+        if info is None or not contains(info["repository"], args.name, args.commit, info["commit"]):
+            missing.append(place.label)
+    if missing:
+        print("not-counted\tmissing=" + ",".join(missing))
+        return FAILED
+    print("counted\tplaces=" + ",".join(place.label for place in matching))
+    return DONE
+
+
+def cmd_backoff(args):
+    print(backoff_seconds(parse_attempt(args.attempt)))
+    return DONE
+
+
+def parse_args(argv):
+    parser = argparse.ArgumentParser(prog="landcopy", description="Copy named refs to remote places without force.")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    push_cmd = sub.add_parser("push")
+    push_cmd.add_argument("--config", required=True)
+    push_cmd.add_argument("--state")
+    push_cmd.add_argument("--scan")
+    push_cmd.add_argument("--now")
+    push_cmd.add_argument("order_file")
+
+    queue_cmd = sub.add_parser("queue")
+    queue_cmd.add_argument("--config", required=True)
+    queue_cmd.add_argument("--state", required=True)
+    queue_cmd.add_argument("--now")
+    queue_cmd.add_argument("order_file")
+
+    drain_cmd = sub.add_parser("drain")
+    drain_cmd.add_argument("--config", required=True)
+    drain_cmd.add_argument("--state", required=True)
+    drain_cmd.add_argument("--now")
+    drain_cmd.add_argument("--scan")
+
+    status_cmd = sub.add_parser("status")
+    status_cmd.add_argument("--config", required=True)
+    status_cmd.add_argument("--state", required=True)
+
+    counts_cmd = sub.add_parser("counts")
+    counts_cmd.add_argument("--config", required=True)
+    counts_cmd.add_argument("--state", required=True)
+    counts_cmd.add_argument("--name", required=True)
+    counts_cmd.add_argument("--commit", required=True)
+
+    backoff_cmd = sub.add_parser("backoff")
+    backoff_cmd.add_argument("attempt")
+
+    return parser.parse_args(argv)
+
+
+def main(argv):
+    try:
+        args = parse_args(argv)
+    except SystemExit as exc:
+        return exc.code if isinstance(exc.code, int) else USAGE
+    handlers = {
+        "push": cmd_push,
+        "queue": cmd_queue,
+        "drain": cmd_drain,
+        "status": cmd_status,
+        "counts": cmd_counts,
+        "backoff": cmd_backoff,
+    }
+    try:
+        return handlers[args.command](args)
+    except LandcopyError as error:
+        print(f"landcopy: {error}", file=sys.stderr)
+        return error.code
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

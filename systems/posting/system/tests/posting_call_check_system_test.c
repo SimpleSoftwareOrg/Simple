@@ -1,3 +1,4 @@
+#include "ctest/ctest.h"
 #include "systems/posting/system/tests/posting_composed_kit.h"
 
 enum {
@@ -96,8 +97,7 @@ static uint32_t check_stop_after(ctest_t *test, const check_place *place, uint8_
 }
 
 static bool check_stops(const check_place *place, check_change change) {
-    if (place->is_composed != 0) return change >= CHECK_WITHDRAWN && change != CHECK_PREFIX_CHANGED;
-    return change != CHECK_NOTHING;
+    return change != CHECK_NOTHING && (place->is_composed == 0 || change != CHECK_PREFIX_CHANGED);
 }
 
 static void check_replace_picture(ctest_t *test, const check_place *place) {

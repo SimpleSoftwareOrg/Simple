@@ -19,7 +19,7 @@ uint8_t viva_request_fuzz_byte(fuzz_input *input) { return input->place < input-
 
 uint16_t viva_request_fuzz_u16(fuzz_input *input) {
     uint16_t low = viva_request_fuzz_byte(input);
-    return (uint16_t)(low | (uint16_t)viva_request_fuzz_byte(input) << 8);
+    return (low | (uint16_t)viva_request_fuzz_byte(input) << 8) & UINT16_MAX;
 }
 
 uint64_t viva_request_fuzz_u64(fuzz_input *input) {
@@ -39,7 +39,7 @@ viva_parse_config fuzz_config(fuzz_input *input) {
     viva_parse_config config;
     uint8_t pick = viva_request_fuzz_byte(input);
     memset(&config, 0, sizeof config);
-    config.start_set = (pick & 1) != 0 ? (uint8_t)(pick | 1) : 0;
+    config.start_set = (pick & 1) != 0 ? (pick | 1) : 0;
     config.start_day = days[(pick >> 1) % DAYS];
     if ((pick & 0xF0) == 0xF0) config.start_day = (int32_t)(uint32_t)viva_request_fuzz_u64(input);
     config.terminal_count = viva_request_fuzz_byte(input);
@@ -63,7 +63,7 @@ viva_arg fuzz_arg(fuzz_input *input) {
 
 outcall_go fuzz_go(fuzz_input *input) {
     uint8_t pick = viva_request_fuzz_byte(input);
-    uint16_t operation = pick == RAW ? viva_request_fuzz_u16(input) : (uint16_t)(pick % OPERATIONS);
+    uint16_t operation = pick == RAW ? viva_request_fuzz_u16(input) : (pick % OPERATIONS);
     viva_arg arg = fuzz_arg(input);
     outcall_go outgoing = viva_request_bench_go_of(operation, &arg);
     uint8_t service = viva_request_fuzz_byte(input);
@@ -80,7 +80,7 @@ outcall_go fuzz_go(fuzz_input *input) {
 outcall_go fuzz_stored_go(fuzz_input *input) {
     outcall_go outgoing = fuzz_go(input);
     if ((viva_request_fuzz_byte(input) & 1) != 0) memset(outgoing.arg, 0xFF, sizeof outgoing.arg);
-    outgoing.call = (uint32_t)viva_request_fuzz_u64(input);
+    outgoing.call = viva_request_fuzz_u64(input) & UINT32_MAX;
     if (outgoing.budget_ms > OUTCALL_BUDGET_MAX_MS) outgoing.budget_ms = OUTCALL_BUDGET_MAX_MS;
     return outgoing;
 }

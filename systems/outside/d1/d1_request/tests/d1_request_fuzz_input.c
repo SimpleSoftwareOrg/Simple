@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/d1/d1_request/tests/d1_request_fuzz_input.h"
 
 enum { ID_POOL = 8, TEXT_POOL = 13, TABLE_POOL = 6, LANG_POOL = 5, TIME_POOL = 8, ARRIVAL_POOL = 5, BIG_TEXT = 1025,
@@ -36,7 +37,7 @@ uint8_t d1_request_fuzz_byte(fuzz_input *input) { return input->place < input->s
 
 uint16_t fuzz_u16(fuzz_input *input) {
     uint16_t low = d1_request_fuzz_byte(input);
-    return (uint16_t)(low | (uint16_t)d1_request_fuzz_byte(input) << 8);
+    return (low | (uint16_t)d1_request_fuzz_byte(input) << 8) & UINT16_MAX;
 }
 
 const uint8_t *d1_request_fuzz_id(uint8_t pick) { return ids[pick % ID_POOL]; }
@@ -61,7 +62,7 @@ static void requested_fields(fuzz_input *input, reservations_requested *request)
     uint8_t arrival = d1_request_fuzz_byte(input);
     const char *table = tables[d1_request_fuzz_byte(input) % TABLE_POOL];
     request->change = 1u + d1_request_fuzz_byte(input) % CHANGES;
-    request->kind = (kind & 0x80) != 0 ? kind : (uint8_t)(1u + kind % KINDS);
+    request->kind = (kind & 0x80) != 0 ? kind : (1u + kind % KINDS);
     request->fields = d1_request_fuzz_byte(input);
     request->texts = d1_request_fuzz_byte(input);
     request->party = d1_request_fuzz_byte(input);
@@ -76,7 +77,7 @@ static void read_requested(fuzz_input *input, fuzz_fold *fold) {
     memset(&fold->request, 0, sizeof fold->request);
     requested_fields(input, &fold->request);
     fold->raw_texts = (fold->request.texts & 0x80) != 0;
-    fold->request.texts = fold->raw_texts ? (uint8_t)(fold->request.texts & 0x7F) : 0;
+    fold->request.texts = fold->raw_texts ? (fold->request.texts & 0x7F) : 0;
     for (size_t field = 0; field < BENCH_TEXT_FIELDS; field++) fold->texts[field] = text_of(d1_request_fuzz_byte(input));
     fold->time_us = d1_request_fuzz_time(d1_request_fuzz_byte(input));
 }
@@ -121,11 +122,11 @@ static uint32_t requested_payload(const fuzz_fold *fold, unsigned char *room, ui
     uint32_t length = sizeof request;
     for (size_t field = 0; field < BENCH_TEXT_FIELDS; field++) {
         size_t len = fold->texts[field].len;
-        *lengths[field] = (uint16_t)len;
+        *lengths[field] = testfit_u16(len);
         if (len == 0) continue;
         if (length + len <= cap) memcpy(room + length, fold->texts[field].ptr, len);
-        if (!fold->raw_texts) request.texts |= (uint8_t)(1u << field);
-        length += (uint32_t)len;
+        if (!fold->raw_texts) request.texts |= testfit_u8(1u << field);
+        length += testfit_u32(len);
     }
     memcpy(room, &request, sizeof request);
     return length <= cap ? length : 0;

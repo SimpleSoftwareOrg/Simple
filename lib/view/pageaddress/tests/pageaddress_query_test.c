@@ -64,6 +64,17 @@ static void t_a_row_id_has_at_most_64_bytes(ctest_t *test) {
     CHECK(test, !address_kit_reads(row_id_of(65), &address));
 }
 
+static void t_after_is_a_key_and_a_row_joined_by_a_dot(ctest_t *test) {
+    static const char *const good[] = {"/loans?after=b.1", "/loans?after=b_2.A-1", "/loans?after=b.1.2",
+                                       "/loans?after=abcdefghijklmnopqrstuvwx.1"};
+    static const char *const bad[] = {"/loans?after=", "/loans?after=b", "/loans?after=.", "/loans?after=.1", "/loans?after=b.",
+                                      "/loans?after=2b.1", "/loans?after=_b.1", "/loans?after=b-c.1", "/loans?after=b__c.1",
+                                      "/loans?after=bC.1", "/loans?after=b.1/2", "/loans?after=abcdefghijklmnopqrstuvwxy.1"};
+    pageaddress address;
+    for (size_t index = 0; index < sizeof good / sizeof good[0]; index++) CHECK(test, address_kit_round_trip(good[index]));
+    for (size_t index = 0; index < sizeof bad / sizeof bad[0]; index++) CHECK(test, !address_kit_reads(bad[index], &address));
+}
+
 static pageaddress_row long_rows[2];
 static char long_pattern[160];
 static char long_text[200];
@@ -72,8 +83,8 @@ static void long_table(size_t from_bytes) {
     memset(long_pattern, 'a', sizeof long_pattern);
     long_pattern[0] = '/';
     long_pattern[from_bytes] = '\0';
-    long_rows[0] = (pageaddress_row){"long", long_pattern, NULL, "t", "h", 0, 0};
-    long_rows[1] = (pageaddress_row){"page", "/p", NULL, "t", "h", 0, 1 << PAGEADDRESS_FROM};
+    long_rows[0] = (pageaddress_row){"long", long_pattern, NULL, "t", "h", 0, 0, {0}, NULL};
+    long_rows[1] = (pageaddress_row){"page", "/p", NULL, "t", "h", 0, 1 << PAGEADDRESS_FROM, {0}, NULL};
 }
 
 static bool long_read(size_t from_bytes, pageaddress *address) {
@@ -106,12 +117,27 @@ static void t_the_whole_address_is_written_up_to_128_bytes(ctest_t *test) {
     CHECK_EQ_U64(test, core_buf_len(&written), 0);
 }
 
+static void t_a_row_id_has_only_these_signs(ctest_t *test) {
+    static const char signs[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-";
+    char longest[PAGEADDRESS_ROW_ID_BYTES + 2] = {0};
+    for (int sign = 1; sign < 256; sign++) {
+        char letter = (char)sign;
+        CHECK_EQ_U64(test, pageaddress_row_id_fits((core_str_t){&letter, 1}), strchr(signs, sign) != NULL);
+    }
+    memset(longest, 'a', PAGEADDRESS_ROW_ID_BYTES);
+    CHECK(test, pageaddress_row_id_fits(core_str_from_cstr(longest)) && !pageaddress_row_id_fits(core_str_from_cstr("")));
+    longest[PAGEADDRESS_ROW_ID_BYTES] = 'a';
+    CHECK(test, !pageaddress_row_id_fits(core_str_from_cstr(longest)));
+}
+
 CTEST_SUITE("pageaddress_query",
+    { "a_row_id_has_only_these_signs", t_a_row_id_has_only_these_signs },
     { "two_names_keep_their_order_and_their_bytes", t_two_names_keep_their_order_and_their_bytes },
     { "every_name_is_read_and_written", t_every_name_is_read_and_written },
     { "a_value_outside_its_rule_is_refused", t_a_value_outside_its_rule_is_refused },
     { "a_name_the_page_does_not_take_is_refused", t_a_name_the_page_does_not_take_is_refused },
     { "at_most_two_names_each_once", t_at_most_two_names_each_once },
+    { "after_is_a_key_and_a_row_joined_by_a_dot", t_after_is_a_key_and_a_row_joined_by_a_dot },
     { "a_row_id_has_at_most_64_bytes", t_a_row_id_has_at_most_64_bytes },
     { "the_whole_address_is_read_up_to_128_bytes", t_the_whole_address_is_read_up_to_128_bytes },
     { "the_whole_address_is_written_up_to_128_bytes", t_the_whole_address_is_written_up_to_128_bytes })

@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/venue/staff/ask_shifts/src/ask_shifts_glue.h"
 
 typedef void (*ask_shifts_fn)(const ask_shifts_run *run);
@@ -22,10 +23,10 @@ typedef struct ask_shifts_work {
 void ask_shifts_answer(const staff_answered_shifts *answered, core_str_t text, ev_out *out) {
     staff_answered_shifts fixed = *answered;
     unsigned char *tail = NULL;
-    fixed.text_bytes = (uint16_t)text.len;
-    tail = ask_shifts_emit_staff_answered_shifts(out, &fixed, (uint32_t)text.len);
+    if (!core_narrow_u16(text.len, &fixed.text_bytes)) return;
+    tail = ask_shifts_emit_staff_answered_shifts(out, &fixed, fixed.text_bytes);
     if (tail == NULL) return;
-    if (text.len > 0u) memcpy(tail, text.ptr, text.len);
+    if (fixed.text_bytes > 0u) memcpy(tail, text.ptr, fixed.text_bytes);
     ev_commit(out);
 }
 
@@ -46,7 +47,8 @@ void ask_shifts_read(const ask_shifts_run *run, staff_answered_shifts *answered)
 }
 
 bool ask_shifts_begin(const ask_shifts_run *run, const args_keys *keys) {
-    if (args_known(run->reader, keys)) return true;
+    args_known(run->reader, keys);
+    if (!args_failing(run->reader)) return true;
     ask_shifts_refuse(run);
     return false;
 }
@@ -77,8 +79,8 @@ static bool ask_shifts_open(ask_shifts_work *work, const call_request *call, con
     uint32_t tail_bytes = 0;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     if (call->ticket.tool >= ASK_SHIFTS_TOOLS || tail_bytes != call->args_bytes) return false;
-    (void)core_arena_init(&work->arena, scratch->arena, sizeof scratch->arena);
-    (void)core_buf_init(&work->text, scratch->text, sizeof scratch->text);
+    CORE_ARENA_START(&work->arena, scratch->arena);
+    CORE_BUF_START(&work->text, scratch->text);
     return args_open(&work->reader, &work->arena, (core_str_t){.ptr = (const char *)tail, .len = tail_bytes},
                      &work->text);
 }

@@ -7,7 +7,7 @@
 #include "apps/club/clubd/tests/keys_kit.h"
 #include "lib/fmt/sha256/sha256.h"
 
-enum { PAGE_KIT_REPLY_BYTES = 73728, PAGE_KIT_SETTLE_MS = 200, PAGE_KIT_SYSTEMS = 8 };
+enum { PAGE_KIT_REPLY_BYTES = 73728, PAGE_KIT_SETTLE_MS = 200, PAGE_KIT_SYSTEMS = 9 };
 
 typedef struct page_kit_record {
     uint64_t next_seq[PAGE_KIT_SYSTEMS];
@@ -22,19 +22,19 @@ extern const char page_kit_lines[];
 extern const char page_kit_first[];
 extern char page_kit_reply[PAGE_KIT_REPLY_BYTES];
 
-bool page_kit_start(const char *more);
-bool page_kit_start_root(const root_config *root, const char *more);
-bool page_kit_start_without_owner(void);
-bool page_kit_club(void);
-uint32_t page_kit_ask(const char *target, const char *token_name);
-uint32_t page_kit_ask_host(const char *target, const char *token_name, const char *host);
-bool page_kit_wait(void);
-uint16_t page_kit_status(uint32_t client);
-uint16_t page_kit_get(const char *target, const char *token_name);
-bool page_kit_says(const char *text);
-bool page_kit_sent(uint32_t client, const char *text);
-uint32_t page_kit_open(void);
-uint32_t page_kit_people_known(void);
-bool page_kit_stop(page_kit_record *record);
+__attribute__((warn_unused_result)) bool page_kit_start(const char *more);
+__attribute__((warn_unused_result)) bool page_kit_start_root(const root_config *root, const char *more);
+__attribute__((warn_unused_result)) bool page_kit_start_without_owner(void);
+__attribute__((warn_unused_result)) bool page_kit_club(void);
+__attribute__((warn_unused_result)) uint32_t page_kit_ask(const char *target, const char *token_name);
+__attribute__((warn_unused_result)) uint32_t page_kit_ask_host(const char *target, const char *token_name, const char *host);
+__attribute__((warn_unused_result)) bool page_kit_wait(void);
+__attribute__((warn_unused_result)) uint16_t page_kit_status(uint32_t client);
+__attribute__((warn_unused_result)) uint16_t page_kit_get(const char *target, const char *token_name);
+__attribute__((warn_unused_result)) bool page_kit_says(const char *text);
+__attribute__((warn_unused_result)) bool page_kit_sent(uint32_t client, const char *text);
+__attribute__((warn_unused_result)) uint32_t page_kit_open(void);
+__attribute__((warn_unused_result)) uint32_t page_kit_people_known(void);
+__attribute__((warn_unused_result)) bool page_kit_stop(page_kit_record *record);
 
 #endif

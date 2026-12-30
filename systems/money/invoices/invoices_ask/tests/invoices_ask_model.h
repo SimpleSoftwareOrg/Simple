@@ -103,14 +103,14 @@ typedef struct model_expect {
 
 extern const model_tool model_tools[MODEL_TOOLS];
 
-uint8_t model_slot_count(uint16_t tool);
-const model_slot *model_slot_at(uint16_t tool, uint8_t index);
+__attribute__((warn_unused_result)) uint8_t model_slot_count(uint16_t tool);
+__attribute__((warn_unused_result)) const model_slot *model_slot_at(uint16_t tool, uint8_t index);
 void invoices_ask_model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]);
-uint32_t invoices_ask_model_json(const model_call *call, char *json, size_t capacity);
+__attribute__((warn_unused_result)) uint32_t invoices_ask_model_json(const model_call *call, char *json, size_t capacity);
 void invoices_ask_model_expect_of(const model_call *call, const call_request *prefix, const model_state *state, model_expect *want);
 void invoices_ask_model_put(model_expect *want, uint16_t kind, const void *fixed, uint32_t fixed_bytes);
 void invoices_ask_model_append(model_expect *want, const char *text, size_t length);
-uint32_t invoices_ask_model_used(uint32_t count, uint32_t cap);
+__attribute__((warn_unused_result)) uint32_t invoices_ask_model_used(uint32_t count, uint32_t cap);
 void invoices_ask_model_answer(const model_run *run, model_expect *want);
 
 #endif

@@ -12,6 +12,7 @@
 #include "lib/drv/loop/drvloop.h"
 #include "lib/drv/mediaserve/mediaserve.h"
 #include "lib/drv/socket/socket.h"
+#include "lib/io/reqtime/reqtime.h"
 #include "lib/rt/evhost/evhost.h"
 
 enum {
@@ -50,9 +51,16 @@ typedef struct root_wiring {
     uint16_t store_count;
 } root_wiring;
 
+enum { ROOT_SPENT_LOOKUP = 0, ROOT_SPENT_CONNECT, ROOT_SPENT_HANDSHAKE, ROOT_SPENT_ANSWER, ROOT_SPENT_PARTS };
+
+typedef struct root_spent {
+    uint32_t millis[ROOT_SPENT_PARTS];
+} root_spent;
+
 typedef struct root_asked {
     const https_exchange *exchange;
     https_reply *reply;
+    root_spent *spent;
 } root_asked;
 
 typedef struct root_exchanger {
@@ -62,8 +70,10 @@ typedef struct root_exchanger {
 
 typedef struct root_counter {
     root_exchanger inner;
+    reqtime_book *book;
     uint32_t exchanges;
     uint32_t reserved;
+    root_spent spent;
 } root_counter;
 
 typedef struct root_hold {
@@ -72,25 +82,25 @@ typedef struct root_hold {
 
 typedef bool (*root_wire_fn)(root_wiring *wiring, const ev_system *system, const root_wish *wish);
 
-const ev_entry *root_entry_of(const ev_system *system, uint16_t kind);
-bool root_wire_front(root_wiring *wiring, const ev_system *front, uint16_t index);
-bool root_wire_socket(root_wiring *wiring, const ev_system *system, const root_wish *wish);
-bool root_wire_call(root_wiring *wiring, const ev_system *system, const root_wish *wish);
-bool root_wire_store(root_wiring *wiring, const ev_system *system, const root_wish *wish);
-bool root_wire_console(root_wiring *wiring, const ev_system *system, const root_wish *wish);
-bool root_wire_clock(root_wiring *wiring, const ev_system *system, const root_wish *wish);
-bool root_wire_drop(root_wiring *wiring, const ev_system *system, const root_wish *wish);
-bool root_wire_media(root_wiring *wiring, const ev_system *system, const root_wish *wish);
-bool root_wire_exports(root_wiring *wiring, const ev_system *system, const root_wish *wish);
-bool root_clock_misfit(const root_wiring *wiring, uint16_t *system, uint16_t *kind);
-bool root_media_bound(const root_wiring *wiring);
-bool root_exports_bound(const root_wiring *wiring);
-bool root_unbound_outlet(const root_wiring *wiring, const ev_application *application, uint16_t *system,
-                         uint16_t *kind);
+__attribute__((warn_unused_result)) const ev_entry *root_entry_of(const ev_system *system, uint16_t kind);
+__attribute__((warn_unused_result)) bool root_wire_front(root_wiring *wiring, const ev_system *front, uint16_t index);
+__attribute__((warn_unused_result)) bool root_wire_socket(root_wiring *wiring, const ev_system *system, const root_wish *wish);
+__attribute__((warn_unused_result)) bool root_wire_call(root_wiring *wiring, const ev_system *system, const root_wish *wish);
+__attribute__((warn_unused_result)) bool root_wire_store(root_wiring *wiring, const ev_system *system, const root_wish *wish);
+__attribute__((warn_unused_result)) bool root_wire_console(root_wiring *wiring, const ev_system *system, const root_wish *wish);
+__attribute__((warn_unused_result)) bool root_wire_clock(root_wiring *wiring, const ev_system *system, const root_wish *wish);
+__attribute__((warn_unused_result)) bool root_wire_drop(root_wiring *wiring, const ev_system *system, const root_wish *wish);
+__attribute__((warn_unused_result)) bool root_wire_media(root_wiring *wiring, const ev_system *system, const root_wish *wish);
+__attribute__((warn_unused_result)) bool root_wire_exports(root_wiring *wiring, const ev_system *system, const root_wish *wish);
+__attribute__((warn_unused_result)) bool root_clock_misfit(const root_wiring *wiring, uint16_t *system, uint16_t *kind);
+__attribute__((warn_unused_result)) bool root_media_bound(const root_wiring *wiring);
+__attribute__((warn_unused_result)) bool root_exports_bound(const root_wiring *wiring);
+__attribute__((warn_unused_result)) bool root_unbound_outlet(const root_wiring *wiring, const ev_application *application, uint16_t *system,
+                                                             uint16_t *kind);
 
-drv root_idle_driver(void);
-drv root_drop_driver(uint64_t *dropped);
-https_transport root_counter_transport(root_counter *counter, root_exchanger inner);
-ports_lock_t root_hold_port(root_hold *hold, const bool *locked);
+__attribute__((warn_unused_result)) drv root_idle_driver(void);
+__attribute__((warn_unused_result)) drv root_drop_driver(uint64_t *dropped);
+__attribute__((warn_unused_result)) https_transport root_counter_transport(root_counter *counter, root_exchanger inner);
+__attribute__((warn_unused_result)) ports_lock_t root_hold_port(root_hold *hold, const bool *locked);
 
 #endif

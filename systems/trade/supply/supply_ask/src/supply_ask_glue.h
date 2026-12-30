@@ -44,11 +44,11 @@ typedef struct supply_ask_page {
     uint8_t reserved[3];
 } supply_ask_page;
 
-unsigned char *supply_ask_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
-bool supply_ask_emit_supplier_set(ev_out *out, const supply_supplier_set *event);
-bool supply_ask_emit_article_set(ev_out *out, const supply_article_set *event);
-unsigned char *supply_ask_emit_prices_set(ev_out *out, const supply_prices_set *event, uint32_t tail_bytes);
-const supply_book *supply_ask_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *supply_ask_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+void supply_ask_emit_supplier_set(ev_out *out, const supply_supplier_set *event);
+void supply_ask_emit_article_set(ev_out *out, const supply_article_set *event);
+__attribute__((warn_unused_result)) unsigned char *supply_ask_emit_prices_set(ev_out *out, const supply_prices_set *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const supply_book *supply_ask_read_book(const ev_view *view);
 
 void supply_ask_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
 
@@ -61,19 +61,19 @@ void supply_ask_prices(const supply_ask_run *run);
 
 void supply_ask_reply(const supply_ask_run *run, rows_fill_fn fill, const void *subject, uint8_t is_error);
 void supply_ask_fail_text(const supply_ask_run *run, const char *text);
-bool supply_ask_refused(const supply_ask_run *run);
-bool supply_ask_nobody(const supply_ask_run *run);
+__attribute__((warn_unused_result)) bool supply_ask_refused(const supply_ask_run *run);
+__attribute__((warn_unused_result)) bool supply_ask_nobody(const supply_ask_run *run);
 void supply_ask_known(const supply_ask_run *run, const char *const *names, uint8_t count);
 void supply_ask_fail_id(args_reader *reader, const char *head, uint32_t number, const char *rest);
 
 void supply_ask_eik(args_reader *reader, const args_field *field, char eik[SUPPLY_EIK_BYTES]);
-const supply_supplier *supply_ask_supplier(const supply_ask_run *run, char eik[SUPPLY_EIK_BYTES]);
+__attribute__((warn_unused_result)) const supply_supplier *supply_ask_supplier(const supply_ask_run *run, char eik[SUPPLY_EIK_BYTES]);
 void supply_ask_text(args_reader *reader, const args_field *field, char *into, size_t room);
 void supply_ask_scaled(args_reader *reader, const supply_ask_rule *rule, int64_t *value);
-uint32_t supply_ask_offset(const supply_ask_run *run);
-uint32_t supply_ask_read_rows(const supply_ask_run *run);
+__attribute__((warn_unused_result)) uint32_t supply_ask_offset(const supply_ask_run *run);
+__attribute__((warn_unused_result)) uint32_t supply_ask_read_rows(const supply_ask_run *run);
 
-size_t supply_ask_bytes(const char *text, size_t room);
+__attribute__((warn_unused_result)) size_t supply_ask_bytes(const char *text, size_t room);
 void supply_ask_line(rows *builder, const char *literal);
 void supply_ask_chars(rows *builder, const char *text, size_t room);
 void supply_ask_milli(rows *builder, int64_t milli);

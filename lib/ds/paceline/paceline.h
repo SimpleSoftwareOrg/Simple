@@ -84,10 +84,11 @@ typedef struct paceline_answer {
     bool more_wanted;
 } paceline_answer;
 
-paceline_rule paceline_usual(void);
-paceline_forecast paceline_forecast_of(const paceline_rule *rule, const paceline_reading *reading, int64_t now_us);
-paceline_pace paceline_follow(const paceline_rule *rule, paceline_state *state, const paceline_reading *reading, int64_t now_us);
-paceline_answer paceline_may_start(const paceline_rule *rule, const paceline_reading *reading, const paceline_question *question,
-                                   int64_t now_us);
+__attribute__((warn_unused_result)) paceline_rule paceline_usual(void);
+__attribute__((warn_unused_result)) paceline_forecast paceline_forecast_of(const paceline_rule *rule, const paceline_reading *reading, int64_t now_us);
+__attribute__((warn_unused_result)) paceline_pace paceline_follow(const paceline_rule *rule, paceline_state *state, const paceline_reading *reading,
+                                                                  int64_t now_us);
+__attribute__((warn_unused_result)) paceline_answer paceline_may_start(const paceline_rule *rule, const paceline_reading *reading,
+                                                                       const paceline_question *question, int64_t now_us);
 
 #endif

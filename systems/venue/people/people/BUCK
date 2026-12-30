@@ -6,6 +6,7 @@ c_library(
     headers = ["people.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/base/core:core",
+        "//lib/fmt/jutf8:jutf8",
         "//lib/mod/caller/catalog:catalog",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/clock/catalog:wake",
@@ -22,6 +23,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/people_bench.c", "tests/people_direct.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/people_bench.h", "tests/people_direct.h"],
     exported_deps = [
         ":people",
@@ -104,6 +106,7 @@ c_test(
 c_library(
     name = "model",
     srcs = ["tests/people_model.c", "tests/people_expect.c", "tests/people_expect_caller.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/people_model.h"],
     exported_deps = [":bench"],
 )

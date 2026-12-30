@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/endpoints/src/endpoints_internal.h"
 
 uint8_t endpoints_span_count(uint8_t row_kind) {
@@ -110,7 +111,7 @@ void endpoints_run_put(endpoints_menu *menu, uint8_t row_kind, uint16_t slot, co
 uint32_t endpoints_run_bytes(const endpoints_run *run) {
     uint64_t total = 0;
     for (uint8_t index = 0; index < run->count && index < ENDPOINTS_SPANS; index++) total += run->spans[index].bytes;
-    return total > UINT32_MAX ? UINT32_MAX : (uint32_t)total;
+    return core_at_most_u32(total, UINT32_MAX);
 }
 
 uint32_t endpoints_run_start(const endpoints_run *run) {

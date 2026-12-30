@@ -7,6 +7,7 @@
 #include "apps/club/app/club_house.h"
 #include "apps/club/app/club_inbox.h"
 #include "apps/club/app/club_posting.h"
+#include "apps/club/app/club_screens.h"
 #include "apps/club/app/club_trade.h"
 #include "apps/club/app/tests/club_kit.h"
 #include "ctest/ctest.h"
@@ -30,6 +31,8 @@
 #include "systems/venue/staff/catalog/staff_tools.h"
 #include "systems/venue/system/venue_system.h"
 
+enum { LIST_BYTES_OF_ANY_PROGRAM = 131072, LIST_ROOM_LEAST = 2000 };
+
 static void same_table(ctest_t *test, const declare_table *list, const declare_table *initial) {
     CHECK(test, list->tools == initial->tools);
     CHECK(test, list->families == initial->families);
@@ -48,7 +51,7 @@ static void t_every_tool_is_declared_once_and_run_by_one_action(ctest_t *test) {
     CHECK_EQ_U64(test, calendar_table.tool_count + people_table.tool_count + reservations_tool_table.tool_count +
                            staff_tool_table.tool_count + feedback_table.tool_count, 39);
     CHECK_EQ_U64(test, money_table.tool_count + pos_table.tool_count + bank_table.tool_count + invoices_table.tool_count +
-                           books_table.tool_count, 59);
+                           books_table.tool_count, 69);
     CHECK_EQ_U64(test, sync_table.tool_count, 2);
     CHECK_EQ_U64(test, mix_table.tool_count, 11);
     CHECK_EQ_U64(test, recipes_table.tool_count, 7);
@@ -91,7 +94,7 @@ static const declare_table *const listed_tables[CLUB_TABLES] = {
     &pos_table,      &bank_table,   &invoices_table,          &books_table,      &sync_table,     &front_table,
     &mix_table,      &recipes_table, &supply_table, &knowhow_table, &cases_table,
     &posting_editorial_tools_table, &posting_channels_tools_table, &posting_assist_tools_table,
-    &mail_inbox_table, &sources_submit_table};
+    &mail_inbox_table, &sources_submit_table, &screens_table};
 
 static void t_the_list_names_each_systems_tables_in_system_order(ctest_t *test) {
     for (uint16_t index = 0; index < CLUB_TABLES; index++) CHECK(test, club_tables[index] == listed_tables[index]);
@@ -101,11 +104,11 @@ static const uint16_t rows_system[CLUB_TABLES] = {CLUB_VENUE, CLUB_VENUE, CLUB_V
                                                   CLUB_MONEY, CLUB_MONEY, CLUB_MONEY, CLUB_MONEY, CLUB_OUTSIDE, CLUB_FRONT,
                                                   CLUB_TRADE, CLUB_TRADE, CLUB_TRADE, CLUB_HOUSE, CLUB_HOUSE,
                                                   CLUB_POSTING, CLUB_POSTING, CLUB_POSTING,
-                                                  CLUB_INBOX, CLUB_INBOX};
+                                                  CLUB_INBOX, CLUB_INBOX, CLUB_SCREENS};
 static const uint16_t rows_slot[CLUB_TABLES] = {1, 2, 3, 4, 5, 1, 2, 3, 4, 5, OUTSIDE_SYNC_SLOT, 1, TRADE_MIX_SLOT,
                                                 TRADE_RECIPES_SLOT, TRADE_SUPPLY_SLOT, HOUSE_KNOWHOW_SLOT, HOUSE_CASES_SLOT,
                                                 POSTING_EDITORIAL_SLOT, POSTING_CHANNELS_SLOT, POSTING_ASSIST_SLOT,
-                                                INBOX_MAIL_SLOT, INBOX_SOURCES_SLOT};
+                                                INBOX_MAIL_SLOT, INBOX_SOURCES_SLOT, SCREENS_BOOK_SLOT};
 
 enum { FRONT_ROWS_INDEX = 11 };
 
@@ -232,43 +235,45 @@ static const club_list *padded(uint16_t tools) {
     return &list;
 }
 
-static void t_the_club_takes_256_tools_and_names_the_limit_at_257(ctest_t *test) {
+static void t_the_club_takes_320_tools_and_names_the_limit_at_321(ctest_t *test) {
     static club_list list;
     char problem[128] = "untouched";
-    list = *padded(256);
+    list = *padded(320);
     CHECK(test, club_check(&list, problem, sizeof problem));
     CHECK_EQ_STR(test, problem, "untouched");
-    list = *padded(257);
+    list = *padded(321);
     CHECK(test, !club_check(&list, problem, sizeof problem));
-    CHECK_EQ_STR(test, problem, "the tool tables do not fit: tools 257 of 256, actions 257 of 256, families 22 of 24, tables 23 of 80");
+    CHECK_EQ_STR(test, problem, "the tool tables do not fit: tools 321 of 320, actions 321 of 320, families 23 of 32, tables 24 of 80");
 }
 
 static void t_the_start_line_counts_the_declared_rows(ctest_t *test) {
-    static const char start[] = "tools 228 of 256, actions 228 of 256, families 22 of 24, list bytes ";
+    static const char start[] = "tools 246 of 320, actions 246 of 320, families 23 of 32, list bytes ";
     char text[128] = "";
     club_counts(NULL, text, sizeof text);
     CHECK_EQ_MEM(test, text, sizeof start - 1u, start, sizeof start - 1u);
-    CHECK(test, strstr(text, " of 131072") != NULL);
-    CHECK_EQ_U64(test, club_tools(), 228);
+    CHECK(test, strstr(text, " of 196608") != NULL);
+    CHECK_EQ_U64(test, club_tools(), 246);
 }
 
-static void t_the_25th_family_stops_the_check(ctest_t *test) {
-    static declare_family extra[4];
-    static char names[4][8];
-    static declare_table more = {.families = extra, .family_count = 2};
+enum { EXTRA_FAMILIES = 10 };
+
+static void t_the_33rd_family_stops_the_check(ctest_t *test) {
+    static declare_family extra[EXTRA_FAMILIES];
+    static char names[EXTRA_FAMILIES][8];
+    static declare_table more = {.families = extra, .family_count = EXTRA_FAMILIES - 1};
     static const declare_table *tables[CLUB_TABLES + 1];
     club_list list = {.tables = tables, .count = CLUB_TABLES + 1};
     char problem[128] = "untouched";
-    for (uint16_t index = 0; index < 4; index++) {
+    for (uint16_t index = 0; index < EXTRA_FAMILIES; index++) {
         (void)snprintf(names[index], sizeof names[index], "more_%u", (unsigned)index);
         extra[index] = (declare_family){.name = names[index], .title = "More", .summary = "More."};
     }
     for (uint16_t index = 0; index < CLUB_TABLES; index++) tables[index] = club_tables[index];
     tables[CLUB_TABLES] = &more;
     CHECK(test, club_check(&list, problem, sizeof problem));
-    more.family_count = 3;
+    more.family_count = EXTRA_FAMILIES;
     CHECK(test, !club_check(&list, problem, sizeof problem));
-    CHECK_EQ_STR(test, problem, "the tool tables do not fit: tools 228 of 256, actions 228 of 256, families 25 of 24, tables 23 of 80");
+    CHECK_EQ_STR(test, problem, "the tool tables do not fit: tools 246 of 320, actions 246 of 320, families 33 of 32, tables 24 of 80");
 }
 
 static void t_a_table_of_161_tools_stops_the_check(ctest_t *test) {
@@ -285,7 +290,7 @@ static void t_no_tables_stop_the_check_as_a_count(ctest_t *test) {
     club_list list = {.tables = club_tables, .count = 0};
     char problem[128];
     CHECK(test, !club_check(&list, problem, sizeof problem));
-    CHECK_EQ_STR(test, problem, "the tool tables do not fit: tools 0 of 256, actions 0 of 256, families 0 of 24, tables 0 of 80");
+    CHECK_EQ_STR(test, problem, "the tool tables do not fit: tools 0 of 320, actions 0 of 320, families 0 of 32, tables 0 of 80");
 }
 
 static bool takes_away(const char *action) {
@@ -319,6 +324,31 @@ static void t_an_action_that_takes_away_is_marked_destructive(ctest_t *test) {
     CHECK(test, asked > 0);
 }
 
+static void t_the_tool_list_keeps_room_for_the_next_tools(ctest_t *test) {
+    char problem[192] = "";
+    uint32_t used = declare_tables_list_bytes(club_tables, CLUB_TABLES);
+    uint32_t left = used < LIST_BYTES_OF_ANY_PROGRAM ? LIST_BYTES_OF_ANY_PROGRAM - used : 0;
+    if (left < LIST_ROOM_LEAST) {
+        (void)snprintf(problem, sizeof problem, "tool list nearly full: %u bytes left, keep %u; shorten schemas and summaries, "
+                       "an older program takes no more than %u in all", (unsigned)left, (unsigned)LIST_ROOM_LEAST,
+                       (unsigned)LIST_BYTES_OF_ANY_PROGRAM);
+        (void)fprintf(stderr, "club_tables: %s\n", problem);
+    }
+    CHECK_EQ_STR(test, problem, "");
+}
+
+static void t_no_schema_repeats_the_end_that_front_writes_for_the_family(ctest_t *test) {
+    static const char end[] = "\"additionalProperties\":false}";
+    for (uint16_t table = 0; table < CLUB_TABLES; table++) {
+        for (uint16_t row = 0; row < club_tables[table]->tool_count; row++) {
+            const declare_tool *tool = &club_tables[table]->tools[row];
+            size_t length = strlen(tool->schema);
+            bool repeats = length >= sizeof end - 1 && strcmp(tool->schema + length - (sizeof end - 1), end) == 0;
+            CHECK_EQ_STR(test, repeats ? tool->name : "", "");
+        }
+    }
+}
+
 CTEST_SUITE("club_tables",
             {"every_tool_is_declared_once_and_run_by_one_action", t_every_tool_is_declared_once_and_run_by_one_action},
             {"the_table_list_is_every_declare_rows_table", t_the_table_list_is_every_declare_rows_table},
@@ -334,8 +364,10 @@ CTEST_SUITE("club_tables",
             {"a_list_without_a_money_table_stops_the_check", t_a_list_without_a_money_table_stops_the_check},
             {"a_list_without_the_sync_table_stops_the_check", t_a_list_without_the_sync_table_stops_the_check},
             {"the_start_line_counts_the_declared_rows", t_the_start_line_counts_the_declared_rows},
-            {"the_25th_family_stops_the_check", t_the_25th_family_stops_the_check},
+            {"the_33rd_family_stops_the_check", t_the_33rd_family_stops_the_check},
             {"a_table_of_161_tools_stops_the_check", t_a_table_of_161_tools_stops_the_check},
-            {"the_club_takes_256_tools_and_names_the_limit_at_257", t_the_club_takes_256_tools_and_names_the_limit_at_257},
+            {"the_club_takes_320_tools_and_names_the_limit_at_321", t_the_club_takes_320_tools_and_names_the_limit_at_321},
             {"an_action_that_takes_away_is_marked_destructive", t_an_action_that_takes_away_is_marked_destructive},
+            {"the_tool_list_keeps_room_for_the_next_tools", t_the_tool_list_keeps_room_for_the_next_tools},
+            {"no_schema_repeats_the_end_that_front_writes_for_the_family", t_no_schema_repeats_the_end_that_front_writes_for_the_family},
             {"no_tables_stop_the_check_as_a_count", t_no_tables_stop_the_check_as_a_count})

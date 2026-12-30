@@ -40,6 +40,8 @@ static const ev_entry *const beta_foreign_entries[] = {&src_note_entry, &src_mar
 static const ev_entry *const beta_grown_entries[] = {&src_note_entry, &src_mark_entry, &src_extra_entry};
 static const ev_entry *const gamma_rim_entries[] = {&rim_ping_entry};
 static const ev_entry *const gamma_foreign_entries[] = {&src_note_entry};
+static const ev_entry *const delta_rim_entries[] = {&rim_ping_entry};
+static const ev_entry *const delta_foreign_entries[] = {&src_note_entry, &src_mark_entry};
 
 static const ev_catalog alpha_src_catalog = {.name = "alpha.src", .scope = 1, .entries = alpha_src_entries,
                                              .entry_count = 2};
@@ -57,12 +59,17 @@ static const ev_catalog gamma_rim_catalog = {.name = "gamma.rim", .scope = 1, .e
                                              .entry_count = 1};
 static const ev_catalog gamma_foreign_catalog = {.name = "gamma.foreign", .scope = EV_SCOPE_FOREIGN,
                                                  .entries = gamma_foreign_entries, .entry_count = 1};
+static const ev_catalog delta_rim_catalog = {.name = "delta.rim", .scope = 1, .entries = delta_rim_entries,
+                                             .entry_count = 1};
+static const ev_catalog delta_foreign_catalog = {.name = "delta.foreign", .scope = EV_SCOPE_FOREIGN,
+                                                 .entries = delta_foreign_entries, .entry_count = 2};
 
 static const ev_subsystem alpha_subsystems[] = {{.name = "src", .catalog = &alpha_src_catalog}};
 static const ev_subsystem alpha_grown_subsystems[] = {{.name = "src", .catalog = &alpha_grown_catalog}};
 static const ev_subsystem alpha_forked_subsystems[] = {{.name = "src", .catalog = &alpha_forked_catalog}};
 static const ev_subsystem beta_subsystems[] = {{.name = "sink", .catalog = &beta_sink_catalog}};
 static const ev_subsystem gamma_subsystems[] = {{.name = "rim", .catalog = &gamma_rim_catalog}};
+static const ev_subsystem delta_subsystems[] = {{.name = "rim", .catalog = &delta_rim_catalog}};
 
 static const ev_kind_ref alpha_outlets[] = {{.kind = ALPHA_MARK, .entry = &src_mark_entry}};
 static const ev_kind_ref alpha_noted_outlets[] = {{.kind = ALPHA_NOTE, .entry = &src_note_entry}};
@@ -89,6 +96,8 @@ static const ev_system bravo_system = {.name = "bravo", .subsystems = beta_subsy
                                        .foreign = &beta_foreign_catalog, .step_bytes = 1024};
 static const ev_system gamma_system = {.name = "gamma", .subsystems = gamma_subsystems, .subsystem_count = 1,
                                        .foreign = &gamma_foreign_catalog, .step_bytes = 1024};
+static const ev_system delta_system = {.name = "delta", .subsystems = delta_subsystems, .subsystem_count = 1,
+                                       .foreign = &delta_foreign_catalog, .step_bytes = 1024};
 
 static const ev_system *const pair_systems[] = {&alpha_system, &beta_system};
 static const ev_system *const noted_systems[] = {&alpha_noted_system, &beta_system};
@@ -99,6 +108,8 @@ static const ev_system *const bare_systems[] = {&alpha_system, &beta_bare_system
 static const ev_system *const solo_systems[] = {&alpha_system};
 static const ev_system *const trio_systems[] = {&alpha_system, &beta_system, &gamma_system};
 static const ev_system *const after_systems[] = {&alpha_grown_system, &beta_grown_system, &gamma_system};
+static const ev_system *const quad_first_systems[] = {&alpha_noted_system, &beta_system, &gamma_system, &delta_system};
+static const ev_system *const quad_second_systems[] = {&alpha_system, &beta_system, &gamma_system, &delta_system};
 
 static const ev_route pair_routes[] = {{ALPHA, ALPHA_NOTE, BETA, BETA_NOTE, &src_note_entry, false}};
 static const ev_route marked_routes[] = {
@@ -153,6 +164,19 @@ static const ev_route alone_retired_routes[] = {
     {ALPHA, ALPHA_NOTE, GAMMA, GAMMA_NOTE, &src_note_entry, false},
     {GAMMA, GAMMA_NOTE, BETA, BETA_NOTE, &src_note_entry, false},
 };
+static const ev_route quad_first_routes[] = {
+    {ALPHA, ALPHA_NOTE, BETA, BETA_NOTE, &src_note_entry, false},
+    {ALPHA, ALPHA_NOTE, GAMMA, GAMMA_NOTE, &src_note_entry, false},
+    {ALPHA, ALPHA_MARK, BETA, BETA_MARK, &src_mark_entry, false},
+    {ALPHA, ALPHA_NOTE, DELTA, DELTA_NOTE, &src_note_entry, false},
+};
+static const ev_route quad_second_routes[] = {
+    {ALPHA, ALPHA_NOTE, BETA, BETA_NOTE, &src_note_entry, false},
+    {ALPHA, ALPHA_NOTE, GAMMA, GAMMA_NOTE, &src_note_entry, false},
+    {ALPHA, ALPHA_NOTE, DELTA, DELTA_NOTE, &src_note_entry, false},
+    {ALPHA, ALPHA_MARK, DELTA, DELTA_MARK, &src_mark_entry, true},
+};
+static const ev_route quad_retired_routes[] = {{ALPHA, ALPHA_MARK, BETA, BETA_MARK, &src_mark_entry, false}};
 
 const ev_application evlink_pair_application = {.name = "pair", .systems = pair_systems, .system_count = 2,
                                          .routes = pair_routes, .route_count = 1};
@@ -193,6 +217,12 @@ const ev_application trio_moved_application = {.name = "trio", .systems = trio_s
                                                .retired = beta_retired_routes, .retired_count = 1};
 const ev_application evlink_after_application = {.name = "trio", .systems = after_systems, .system_count = 3,
                                                  .routes = after_routes, .route_count = 4};
+const ev_application evlink_quad_first_application = {.name = "quad", .systems = quad_first_systems, .system_count = 4,
+                                                      .routes = quad_first_routes, .route_count = 4};
+const ev_application evlink_quad_second_application = {.name = "quad", .systems = quad_second_systems,
+                                                       .system_count = 4, .routes = quad_second_routes,
+                                                       .route_count = 4, .retired = quad_retired_routes,
+                                                       .retired_count = 1};
 const ev_application after_unsafe_application = {.name = "trio", .systems = after_systems, .system_count = 3,
                                                  .routes = after_unsafe_routes, .route_count = 3};
 const ev_application empty_application = {.name = "empty"};

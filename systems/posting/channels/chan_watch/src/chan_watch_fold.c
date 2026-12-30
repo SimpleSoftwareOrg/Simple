@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "systems/posting/channels/chan_watch/src/chan_watch_glue.h"
+#include "systems/posting/shared/posting_channel_mode/posting_channel_mode.h"
 
 static bool nonzero_id(const uint8_t identifier[CHANNELS_ID_BYTES]) {
     for (uint32_t index = 0; index < CHANNELS_ID_BYTES; index++) {
@@ -134,25 +135,50 @@ static void take_live_number(chan_watch_book *book, chan_watch_item *item, const
     if (event->actor == EDITORIAL_PUB_ACTOR_PERSON) forget_mistyped(book, item);
 }
 
-void chan_watch_book_on_pub_live(chan_watch_book *book, const ev_head *head, const editorial_pub_live *event, ev_bytes tail) {
-    const chan_watch_channel *chan;
-    int64_t live_utc;
-    uint32_t index;
-    if (!chan_watch_valid_channel(event->channel) || is_withdrawn(book, event->pub_id)) return;
-    chan = &book->channels[event->channel - 1];
-    live_utc = event->live_utc != 0 ? event->live_utc : chan_watch_time_utc(head);
-    if (!chan_watch_chan_watchable(chan)) {
-        uint8_t reason = chan->has_desc != 0 ? chan->outcome_class : CHAN_WATCH_REASON_NO_DESC;
-        add_unwatched(book, event, live_utc, reason);
-        return;
-    }
-    index = chan_watch_find_item(book, event->pub_id);
+static void chan_watch_restart_gone_item(chan_watch_book *book, chan_watch_item *item, const ev_head *head,
+                                         const editorial_pub_live *event) {
+    chan_watch_policy policy = chan_watch_policy_of(book);
+    bool time_known = head != NULL && head->time_us != INT64_MIN;
+    if (event->actor != EDITORIAL_PUB_ACTOR_PERSON || item->state != CHAN_WATCH_STATE_GONE) return;
+    if (chan_watch_item_expired(item, chan_watch_time_utc(head), time_known)) return;
+    item->state = CHAN_WATCH_STATE_WAITING;
+    item->gone_utc = 0;
+    item->absent_count = 0;
+    item->error_count = 0;
+    item->error_code = 0;
+    item->flying = 0;
+    item->call = 0;
+    item->owes_list = 0;
+    item->alert_sent = 0;
+    item->wait_s = policy.repeat_s;
+    item->fresh = 1;
+}
+
+static void chan_watch_put_or_restart(chan_watch_book *book, const ev_head *head, const editorial_pub_live *event,
+                                      ev_bytes tail) {
+    int64_t live_utc = event->live_utc != 0 ? event->live_utc : chan_watch_time_utc(head);
+    uint32_t index = chan_watch_find_item(book, event->pub_id);
     if (index == CHAN_WATCH_CAP) {
         index = chan_watch_alloc_item_slot(book);
         if (index == CHAN_WATCH_CAP) return;
         fill_watched_item(book, &book->items[index], event, live_utc);
+    } else {
+        chan_watch_restart_gone_item(book, &book->items[index], head, event);
     }
     take_live_number(book, &book->items[index], event, tail);
+}
+
+void chan_watch_book_on_pub_live(chan_watch_book *book, const ev_head *head, const editorial_pub_live *event, ev_bytes tail) {
+    const chan_watch_channel *chan;
+    if (!chan_watch_valid_channel(event->channel) || is_withdrawn(book, event->pub_id)) return;
+    chan = &book->channels[event->channel - 1];
+    if (!chan_watch_chan_watchable(chan)) {
+        int64_t live_utc = event->live_utc != 0 ? event->live_utc : chan_watch_time_utc(head);
+        uint8_t reason = chan->has_desc != 0 ? chan->outcome_class : CHAN_WATCH_REASON_NO_DESC;
+        add_unwatched(book, event, live_utc, reason);
+        return;
+    }
+    chan_watch_put_or_restart(book, head, event, tail);
 }
 
 void chan_watch_book_on_pub_failed(chan_watch_book *book, const ev_head *head, const editorial_pub_failed *event) {
@@ -255,9 +281,9 @@ void chan_watch_book_on_channel_desc(chan_watch_book *book, const ev_head *head,
     chan = &book->channels[event->channel - 1];
     chan->channel = event->channel;
     chan->has_desc = 1;
-    chan->mode = event->mode;
+    chan->mode_said = posting_channel_mode_by_descriptor(chan->mode_said, event->mode);
     chan->outcome_class = event->outcome_class;
-    chan->service = event->service;
+    chan->service = posting_channel_mode_service(chan->service, event->mode, event->service);
     chan->enabled = event->enabled <= 1 ? event->enabled : 0;
     if (chan_watch_chan_watchable(chan)) promote_unwatched_for_channel(book, event->channel);
     else relabel_unwatched_for_channel(book, event->channel, chan->outcome_class);
@@ -272,5 +298,5 @@ void chan_watch_book_on_channel_set(chan_watch_book *book, const ev_head *head, 
     chan = &book->channels[event->channel - 1];
     chan->channel = event->channel;
     chan->enabled = event->enabled <= 1 ? event->enabled : 0;
-    if (chan->has_desc == 0) chan->mode = event->mode;
+    chan->mode_said = posting_channel_mode_by_setting(chan->mode_said, event->mode);
 }

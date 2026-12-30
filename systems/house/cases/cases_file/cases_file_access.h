@@ -22,9 +22,9 @@ typedef struct cases_file_viewer {
     int32_t today;
 } cases_file_viewer;
 
-house_verdict cases_file_profile_verdict(const cases_file_viewer *viewer, const cases_file_profile *found, uint8_t action);
-bool cases_file_may_see_profile(const cases_file_viewer *viewer, const cases_file_profile *found);
-bool cases_file_may_see_case(const cases_file_viewer *viewer, uint32_t case_id);
-uint32_t cases_file_profile_cases(const cases_file_viewer *viewer, uint32_t profile);
+__attribute__((warn_unused_result)) house_verdict cases_file_profile_verdict(const cases_file_viewer *viewer, const cases_file_profile *found, uint8_t action);
+__attribute__((warn_unused_result)) bool cases_file_may_see_profile(const cases_file_viewer *viewer, const cases_file_profile *found);
+__attribute__((warn_unused_result)) bool cases_file_may_see_case(const cases_file_viewer *viewer, uint32_t case_id);
+__attribute__((warn_unused_result)) uint32_t cases_file_profile_cases(const cases_file_viewer *viewer, uint32_t profile);
 
 #endif

@@ -1,0 +1,4 @@
+[module."//lib/drv/listframe:listframe"]
+callbacks = [
+    "listframe_row.sound",
+]

@@ -4,7 +4,8 @@
 which person. It is fold only: one selector, `caller.emails`, folded from `caller.known`, `caller.gone` and
 `rt.started`. It has no handler, no read, no scratch and emits nothing. The contract is `plan/wave5/host.md` (D12, D31,
 section 2's row of `lib/mod/caller`, 3.5, 3.10, 4.8, 6.5, 11, the T555 row) and `plan/wave5/runtime.md` (4.7, 4.8, 5, 6);
-the records are those of the merged catalog `lib/mod/caller/catalog`.
+the records are those of the merged catalog `lib/mod/caller/catalog`. The directory does not fold the sealed entries of
+that catalog (`caller.known_sealed` and its two neighbours) yet.
 
 This is security state. An email that maps to the wrong person runs a tool call as someone else; an entry kept for a
 person who is gone lets a removed staff member call tools. So the directory only ever holds what the last fact said

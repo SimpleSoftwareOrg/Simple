@@ -165,6 +165,47 @@ static void t_sales_rejected_keeps_the_old_reasons_and_commands(ctest_t *test) {
     CHECK_EQ_I64(test, judge(&money_sales_rejected_entry, &record, sizeof record, sizeof record), EVCAT_NOT_ZERO);
 }
 
+static money_sales_night_income income_request(void) {
+    return (money_sales_night_income){
+        .call = {.ticket = {.tool = MONEY_TOOL_SET_NIGHT_INCOME, .caller = CALL_CALLER_PERSON},
+                 .address = {.system = 1, .slot = 1}},
+        .night = MONEY_NIGHT_MIN};
+}
+
+static void t_a_night_income_request_bounds_its_call_only(ctest_t *test) {
+    static const char *const names[] = {"night", "visitors", "bar_cents", "door_cents"};
+    static const uint32_t offsets[] = {32, 36, 40, 48};
+    const ev_entry *entry = &money_sales_put_night_income_entry;
+    money_sales_night_income request = income_request();
+    CHECK_EQ_U64(test, entry->field_count, 13);
+    for (uint16_t index = 0; index < 4 && index + 9 < entry->field_count; index++) {
+        CHECK_EQ_STR(test, entry->fields[index + 9].name, names[index]);
+        CHECK_EQ_U64(test, entry->fields[index + 9].offset, offsets[index]);
+        CHECK(test, !entry->fields[index + 9].bounded);
+    }
+    request.night = INT32_MIN;
+    request.visitors = UINT32_MAX;
+    request.bar_cents = INT64_MIN;
+    request.door_cents = INT64_MAX;
+    CHECK_EQ_I64(test, judge(entry, &request, sizeof request, sizeof request), EVCAT_VALID);
+    request.call.ticket.tool = CALL_TOOL_MAX + 1;
+    CHECK_EQ_I64(test, judge(entry, &request, sizeof request, sizeof request), EVCAT_OUT_OF_RANGE);
+}
+
+static void t_night_visitors_bound_the_night_and_the_count(ctest_t *test) {
+    const ev_entry *entry = &money_sales_night_visitors_set_entry;
+    money_sales_night_visitors fact = {.night = MONEY_NIGHT_MIN, .visitors = 1};
+    CHECK_EQ_I64(test, judge(entry, &fact, sizeof fact, sizeof fact), EVCAT_VALID);
+    fact = (money_sales_night_visitors){.night = MONEY_NIGHT_MAX, .visitors = MONEY_NIGHT_MAX_VISITORS};
+    CHECK_EQ_I64(test, judge(entry, &fact, sizeof fact, sizeof fact), EVCAT_VALID);
+    fact.visitors = MONEY_NIGHT_MAX_VISITORS + 1;
+    CHECK_EQ_I64(test, judge(entry, &fact, sizeof fact, sizeof fact), EVCAT_OUT_OF_RANGE);
+    fact.visitors = 0;
+    CHECK_EQ_I64(test, judge(entry, &fact, sizeof fact, sizeof fact), EVCAT_OUT_OF_RANGE);
+    fact = (money_sales_night_visitors){.night = MONEY_NIGHT_MAX + 1, .visitors = 1};
+    CHECK_EQ_I64(test, judge(entry, &fact, sizeof fact, sizeof fact), EVCAT_OUT_OF_RANGE);
+}
+
 CTEST_SUITE("money_sales",
             {"receipt_rows_are_the_old_receipt_in_its_order", t_receipt_rows_are_the_old_receipt_in_its_order},
             {"receipt_set_edges_are_valid", t_receipt_set_edges_are_valid},
@@ -176,4 +217,6 @@ CTEST_SUITE("money_sales",
             {"night_totals_bound_night_and_amounts_for_both_facts",
              t_night_totals_bound_night_and_amounts_for_both_facts},
             {"taken_up_to_ends_before_the_night_after_the_last", t_taken_up_to_ends_before_the_night_after_the_last},
-            {"sales_rejected_keeps_the_old_reasons_and_commands", t_sales_rejected_keeps_the_old_reasons_and_commands})
+            {"sales_rejected_keeps_the_old_reasons_and_commands", t_sales_rejected_keeps_the_old_reasons_and_commands},
+            {"a_night_income_request_bounds_its_call_only", t_a_night_income_request_bounds_its_call_only},
+            {"night_visitors_bound_the_night_and_the_count", t_night_visitors_bound_the_night_and_the_count})

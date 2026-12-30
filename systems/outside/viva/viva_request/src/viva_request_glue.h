@@ -8,10 +8,10 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/outside/viva/viva_request/src/viva_request_part.h"
 
-const viva_parse_config *viva_request_read_config(const ev_view *view);
+__attribute__((warn_unused_result)) const viva_parse_config *viva_request_read_config(const ev_view *view);
 
-unsigned char *viva_request_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes);
-bool viva_request_emit_result(ev_out *out, const outcall_result *event);
+__attribute__((warn_unused_result)) unsigned char *viva_request_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes);
+void viva_request_emit_result(ev_out *out, const outcall_result *event);
 
 void viva_request_on_go(const ev_view *view, const ev_head *head, const outcall_go *event, ev_out *out);
 

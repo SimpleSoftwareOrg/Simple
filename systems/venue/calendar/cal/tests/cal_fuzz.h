@@ -16,8 +16,8 @@ typedef struct fuzz_record {
 
 extern _Alignas(8) unsigned char cal_fuzz_payload[FUZZ_PAYLOAD_CAP];
 
-uint16_t fuzz_kind_of(uint8_t selector, bool input);
-fuzz_record fuzz_build(uint16_t kind, const uint8_t *seed);
-int64_t cal_fuzz_time(uint8_t selector);
+__attribute__((warn_unused_result)) uint16_t fuzz_kind_of(uint8_t selector, bool input);
+__attribute__((warn_unused_result)) fuzz_record fuzz_build(uint16_t kind, const uint8_t *seed);
+__attribute__((warn_unused_result)) int64_t cal_fuzz_time(uint8_t selector);
 
 #endif

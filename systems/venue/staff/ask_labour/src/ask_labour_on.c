@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/venue/staff/ask_labour/src/ask_labour_glue.h"
 
 typedef void (*ask_labour_fn)(const ask_labour_run *run);
@@ -27,20 +28,20 @@ static bool ask_labour_reports(uint16_t tool) {
 static void ask_labour_send_report(const staff_answered_report *answered, core_str_t text, ev_out *out) {
     staff_answered_report fixed = *answered;
     unsigned char *tail = NULL;
-    fixed.text_bytes = (uint16_t)text.len;
-    tail = ask_labour_emit_staff_answered_report(out, &fixed, (uint32_t)text.len);
+    if (!core_narrow_u16(text.len, &fixed.text_bytes)) return;
+    tail = ask_labour_emit_staff_answered_report(out, &fixed, fixed.text_bytes);
     if (tail == NULL) return;
-    if (text.len > 0u) memcpy(tail, text.ptr, text.len);
+    if (fixed.text_bytes > 0u) memcpy(tail, text.ptr, fixed.text_bytes);
     ev_commit(out);
 }
 
 static void ask_labour_send_records(const staff_answered_records *answered, core_str_t text, ev_out *out) {
     staff_answered_records fixed = *answered;
     unsigned char *tail = NULL;
-    fixed.text_bytes = (uint16_t)text.len;
-    tail = ask_labour_emit_staff_answered_records(out, &fixed, (uint32_t)text.len);
+    if (!core_narrow_u16(text.len, &fixed.text_bytes)) return;
+    tail = ask_labour_emit_staff_answered_records(out, &fixed, fixed.text_bytes);
     if (tail == NULL) return;
-    if (text.len > 0u) memcpy(tail, text.ptr, text.len);
+    if (fixed.text_bytes > 0u) memcpy(tail, text.ptr, fixed.text_bytes);
     ev_commit(out);
 }
 
@@ -78,7 +79,8 @@ bool ask_labour_refused(const ask_labour_run *run) {
 }
 
 bool ask_labour_begin(const ask_labour_run *run, const args_keys *keys) {
-    if (args_known(run->reader, keys)) return true;
+    args_known(run->reader, keys);
+    if (!args_failing(run->reader)) return true;
     return !ask_labour_refused(run);
 }
 
@@ -102,8 +104,8 @@ static bool ask_labour_open(ask_labour_work *work, const call_request *call, con
     uint32_t tail_bytes = 0;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     if (tail_bytes != call->args_bytes) return false;
-    (void)core_arena_init(&work->arena, scratch->arena, sizeof scratch->arena);
-    (void)core_buf_init(&work->text, scratch->text, sizeof scratch->text);
+    CORE_ARENA_START(&work->arena, scratch->arena);
+    CORE_BUF_START(&work->text, scratch->text);
     return args_open(&work->reader, &work->arena, (core_str_t){.ptr = (const char *)tail, .len = tail_bytes},
                      &work->text);
 }

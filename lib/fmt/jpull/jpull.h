@@ -186,7 +186,7 @@ typedef struct jpull_limits_t {
 } jpull_limits_t;
 
 /* {JPULL_MAX_DEPTH, SIZE_MAX, false}. */
-jpull_limits_t jpull_limits_default(void);
+__attribute__((warn_unused_result)) jpull_limits_t jpull_limits_default(void);
 
 /* Inline state: caller declares it, never touches the fields, never copies it while a parse is in progress. 240 bytes
  * (at most 256). */
@@ -199,15 +199,15 @@ typedef struct jpull_schema_t {
     size_t nkeys;           /* 0..JPULL_SCHEMA_MAX_KEYS */
 } jpull_schema_t;
 
-bool jpull_init(jpull_t *p, void *scratch, size_t scratch_cap, const jpull_limits_t *lim);
-bool jpull_feed(jpull_t *p, core_str_t chunk, bool last);
-jpull_kind_t jpull_next(jpull_t *p, jpull_tok_t *t);
+__attribute__((warn_unused_result)) bool jpull_init(jpull_t *p, void *scratch, size_t scratch_cap, const jpull_limits_t *lim);
+__attribute__((warn_unused_result)) bool jpull_feed(jpull_t *p, core_str_t chunk, bool last);
+__attribute__((warn_unused_result)) jpull_kind_t jpull_next(jpull_t *p, jpull_tok_t *t);
 
 /* Declare the key set of the object whose JP_BEGIN_OBJ the immediately preceding jpull_next returned (no other
  * jpull_ call in between except jpull_schema's own failed attempts). Returns false, changing nothing, for NULL p
  * or s, keys NULL with nkeys > 0, nkeys > JPULL_SCHEMA_MAX_KEYS, a previous token that was not JP_BEGIN_OBJ, a
  * second declaration for the same object, JPULL_SCHEMA_NEST schema'd objects already open, or (limits.skip_overlong)
  * a declared key longer than scratch_cap. */
-bool jpull_schema(jpull_t *p, const jpull_schema_t *s);
+__attribute__((warn_unused_result)) bool jpull_schema(jpull_t *p, const jpull_schema_t *s);
 
 #endif

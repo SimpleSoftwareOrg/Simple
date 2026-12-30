@@ -60,7 +60,7 @@ void ask_close_report(const ask_close_run *run) {
                                         "first_z", "last_z", "z_count", "file_id", "review",  "checked"};
     books_monthend_submit_fiscal_report request;
     memset(&request, 0, sizeof request);
-    (void)ask_close_keys(run, names, 13);
+    (void)ask_close_keys(run, names, sizeof names / sizeof names[0]);
     ask_close_report_head(run, &request);
     ask_close_read_figures(run, &request);
     ask_close_other_groups(run, &request);
@@ -68,5 +68,5 @@ void ask_close_report(const ask_close_run *run) {
     ask_close_checked(run, &request);
     if (ask_close_settled(run) || ask_close_printed_only(run, &request)) return;
     request.call = *run->call;
-    (void)ask_close_emit_books_monthend_submit_fiscal_report(run->out, &request);
+    ask_close_emit_books_monthend_submit_fiscal_report(run->out, &request);
 }

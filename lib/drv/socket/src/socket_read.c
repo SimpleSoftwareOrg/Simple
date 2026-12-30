@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/socket/src/socket_internal.h"
 #include "lib/mod/http/catalog/http_catalog.h"
 
@@ -14,10 +15,10 @@ static void read_wall(const sock *driver, edge_frame *frame) {
 
 static uint8_t flags_of(const sock *driver, uint32_t index, edge_rc result, uint32_t len) {
     http_refused refused;
-    uint8_t flags = (uint8_t)(driver->connections[index].phase & SOCK_PEER_DONE);
+    uint8_t flags = driver->connections[index].phase & SOCK_PEER_DONE;
     if (result != EDGE_REFUSED || len < sizeof refused) return flags;
     memcpy(&refused, driver->event, sizeof refused);
-    return refused.reason == HTTP_REFUSED_FRAME ? (uint8_t)(flags | SOCK_DRAIN_AFTER) : flags;
+    return refused.reason == HTTP_REFUSED_FRAME ? (flags | SOCK_DRAIN_AFTER) : flags;
 }
 
 static void pushed(sock *driver, uint32_t index, sock_push result, uint8_t flags) {
@@ -30,7 +31,7 @@ static void pushed(sock *driver, uint32_t index, sock_push result, uint8_t flags
         sock_drop(driver, index);
         return;
     }
-    slot->phase = (uint8_t)(flags | (result == SOCK_PUSHED ? SOCK_PHASE_WAITING : SOCK_PHASE_HELD));
+    slot->phase = flags | (result == SOCK_PUSHED ? SOCK_PHASE_WAITING : SOCK_PHASE_HELD);
     slot->socket_ms = hold_until;
     slot->deadline_ms = hold_until;
 }
@@ -81,7 +82,7 @@ void sock_read(sock *driver, uint32_t index) {
             sock_drop(driver, index);
             return;
         }
-        slot->read_len += (uint32_t)got;
+        slot->read_len += core_at_most_u32(got, room);
         if (sock_frame(driver, index, got == 0, true)) return;
     }
 }

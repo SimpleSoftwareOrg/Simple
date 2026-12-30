@@ -28,6 +28,7 @@ bool lakekit_event(const lakekit_spec *spec);
 bool lakekit_received(const lakekit_spec *spec, uint64_t origin_offset);
 bool lakekit_open_record(void);
 bool lakekit_alter_last(uint32_t byte_at);
+bool lakekit_version_last(uint32_t head_at, uint16_t version);
 uint64_t lakekit_next_offset(void);
 uint64_t lakekit_synced_end(void);
 uint64_t lakekit_last_group(void);

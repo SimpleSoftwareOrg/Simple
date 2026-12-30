@@ -86,10 +86,10 @@ static void add_member(recon_matches *book, const books_recon_member_added *memb
     match->sum_cents = recon_add_saturated(match->sum_cents, member->amount_cents);
     allocate(book, member->kind, member->ref, member->amount_cents);
     if (match->sum_cents == 0) {
-        match->flags = (uint16_t)(match->flags | RECON_MATCH_BALANCED);
+        match->flags = match->flags | RECON_MATCH_BALANCED;
         return;
     }
-    match->flags = (uint16_t)(match->flags & ~RECON_MATCH_BALANCED);
+    match->flags = match->flags & ~RECON_MATCH_BALANCED;
     recon_mark(book, member->match, true);
 }
 
@@ -135,7 +135,7 @@ void recon_matches_on_dissolved(recon_matches *book, const ev_head *head, const 
     match = &book->matches[event->match - 1u];
     if ((match->flags & RECON_MATCH_DISSOLVED) != 0) return;
     if ((match->flags & RECON_MATCH_BALANCED) == 0) recon_mark(book, event->match, false);
-    match->flags = (uint16_t)(match->flags | RECON_MATCH_DISSOLVED);
+    match->flags = match->flags | RECON_MATCH_DISSOLVED;
     match->dissolved_by = event->person;
     release(book, match);
     recon_keep_told(book, &told, tail);

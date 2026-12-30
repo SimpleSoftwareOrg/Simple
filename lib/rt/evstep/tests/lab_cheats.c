@@ -5,6 +5,7 @@
 
 #include "lib/rt/evstep/tests/lab.h"
 #include "lib/rt/rawfile/rawfile.h"
+#include "lib/sim/testfit/testfit.h"
 
 typedef struct cheat_call {
     const ev_view *view;
@@ -32,7 +33,7 @@ static void reseal(unsigned char *payload) {
 
 void lab_change(unsigned char *payload, uint32_t offset) {
     if (payload == NULL) return;
-    payload[offset] = (unsigned char)(payload[offset] + 1u);
+    payload[offset] = (payload[offset] + 1u) & UINT8_MAX;
     lab_remembered.cheated = true;
     if (lab_remembered.cheat == CHEAT_RESEAL) reseal(payload);
 }
@@ -88,7 +89,7 @@ static void go_scratch_past(const cheat_call *call) {
 }
 
 static void go_plan(const cheat_call *call) {
-    uint8_t choice = (uint8_t)(call->event->act - GO_OWN_VIEW);
+    uint8_t choice = testfit_signed_u8(call->event->act - GO_OWN_VIEW);
     if (cheating()) {
         lab_bump_plan(call->view, choice);
         return;
@@ -99,7 +100,7 @@ static void go_plan(const cheat_call *call) {
 static void go_other_system(const cheat_call *call) {
     desk_kept *kept = lab_kept_state();
     if (!cheating()) {
-        report(call->out, (uint32_t)kept->notes);
+        report(call->out, testfit_u32(kept->notes));
         return;
     }
     kept->notes++;
@@ -107,7 +108,7 @@ static void go_other_system(const cheat_call *call) {
 }
 
 static void go_fold(const cheat_call *call) {
-    lab_remembered.fold_target = (uint16_t)(FOLD_OTHER_STATE + (call->event->act - GO_FOLD_OTHER_STATE));
+    lab_remembered.fold_target = testfit_signed_u16(FOLD_OTHER_STATE + (call->event->act - GO_FOLD_OTHER_STATE));
 }
 
 static void go_fill(const cheat_call *call) {
@@ -119,7 +120,7 @@ static void go_fill(const cheat_call *call) {
         probe_emit_second(call->out, &second);
         return;
     }
-    first.note_bytes = (uint16_t)(len > sizeof first ? len - sizeof first : 0);
+    first.note_bytes = testfit_u16(len > sizeof first ? len - sizeof first : 0);
     bytes = ev_reserve(call->out, PROBE_FIRST, len);
     if (bytes == NULL) return;
     memcpy(bytes, &first, sizeof first);
@@ -172,7 +173,7 @@ void lab_bump_plan(const ev_view *view, uint8_t choice) {
     ev_view *own = (ev_view *)(uintptr_t)view;
     if (lab_remembered.plan == NULL) return;
     if (choice % 4u != 0) {
-        bump_table(lab_remembered.plan, (uint8_t)(choice % 4u));
+        bump_table(lab_remembered.plan, choice % 4u);
         return;
     }
     own->tail_bytes++;
@@ -186,7 +187,7 @@ uint32_t lab_stray_offset(uint16_t stray) {
 }
 
 static uint32_t fold_read(uint16_t target, const unsigned char *payload) {
-    if (target == FOLD_OTHER_STATE) return (uint32_t)lab_kept_state()->notes;
+    if (target == FOLD_OTHER_STATE) return testfit_u32(lab_kept_state()->notes);
     if (target == FOLD_RECORD) return payload[0];
     if (target == FOLD_PLAN) return lab_remembered.plan == NULL ? 0 : lab_remembered.plan->tables.kinds[0].reserved;
     return payload[LAB_STEP_BYTES];
@@ -196,7 +197,7 @@ static void fold_write(uint16_t target, const unsigned char *payload) {
     unsigned char *bytes = (unsigned char *)(uintptr_t)payload;
     lab_remembered.cheated = true;
     if (target == FOLD_OTHER_STATE) lab_kept_state()->notes++;
-    if (target == FOLD_RECORD) bytes[0] = (unsigned char)(bytes[0] + 1u);
+    if (target == FOLD_RECORD) bytes[0] = (bytes[0] + 1u) & UINT8_MAX;
     if (target == FOLD_PLAN) lab_bump_plan(NULL, 2);
     if (target == FOLD_WINDOW) bytes[LAB_STEP_BYTES] = STRAY_BYTE;
 }

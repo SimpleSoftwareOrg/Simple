@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/feedback/requests/tests/requests_model_internal.h"
 
 static const model_request zero_request;
@@ -98,7 +99,7 @@ static void fold_body(model_state *model, model_request *entry, const feedback_e
         entry->missing |= 2u;
     }
     model->body_used = model->body_used - entry->body_len + added;
-    entry->body_len = (uint32_t)added;
+    entry->body_len = testfit_u32(added);
     memcpy(entry->body, text, added);
 }
 
@@ -116,7 +117,7 @@ static void fold_edited(model_state *model, const model_input *input) {
     if ((event.edits & 1u) != 0) {
         entry->title_len = event.title_bytes;
         memcpy(entry->title, input->tail, event.title_bytes);
-        entry->missing = (uint8_t)((entry->missing & 2u) | (event.missing & 1u));
+        entry->missing = (entry->missing & 2u) | (event.missing & 1u);
     }
     if ((event.edits & 2u) != 0) fold_body(model, entry, &event, input->tail + event.title_bytes);
     if ((event.edits & 2u) != 0) entry->missing |= event.missing & 2u;
@@ -145,7 +146,7 @@ static void fold_status_set(model_state *model, const model_input *input) {
     change = &model->change[model->n_changes++ - model->base_changes];
     *change = (model_change){.time = entry->changed, .request = event.request, .person = event.changer,
                              .duplicate_of = event.duplicate_of, .status = event.status, .from = event.from_status,
-                             .note_len = (uint8_t)event.note_bytes};
+                             .note_len = testfit_u8(event.note_bytes)};
     memcpy(change->note, input->tail, event.note_bytes);
 }
 

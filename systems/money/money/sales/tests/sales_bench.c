@@ -50,6 +50,7 @@ static const ev_subsystem bench_subsystem = {.name = "money", .catalog = &money_
 static const ev_kind_ref bench_inputs[] = {
     {MONEY_SALES_PUT_RECEIPT, &money_sales_put_receipt_entry},
     {MONEY_SALES_PUT_TAKEN_UP_TO, &money_sales_put_taken_up_to_entry},
+    {MONEY_SALES_PUT_NIGHT_INCOME, &money_sales_put_night_income_entry},
 };
 
 bool sales_bench_open(void) {
@@ -97,6 +98,27 @@ evtest_rc sales_bench_put(const money_sales_receipt *receipt) {
     return sales_bench_put_at(receipt, (int64_t)BENCH_TIME_S * BENCH_MICROS);
 }
 
+money_sales_night_income bench_income(int32_t night, int64_t bar, int64_t door, uint32_t visitors) {
+    money_sales_night_income income;
+    memset(&income, 0, sizeof income);
+    income.call = (call_request){.ticket = {.conn = 77, .person = 1, .tool = MONEY_TOOL_SET_NIGHT_INCOME,
+                                            .caller = CALL_CALLER_PERSON},
+                                 .address = {.system = 1, .slot = 1}};
+    income.night = night;
+    income.visitors = visitors;
+    income.bar_cents = bar;
+    income.door_cents = door;
+    return income;
+}
+
+evtest_rc bench_put_income_at(const money_sales_night_income *income, int64_t time_us) {
+    return step(MONEY_SALES_PUT_NIGHT_INCOME, income, sizeof *income, time_us);
+}
+
+evtest_rc bench_put_income(const money_sales_night_income *income) {
+    return bench_put_income_at(income, bench_start(income->night + 1) * BENCH_MICROS);
+}
+
 evtest_rc sales_bench_mark(int64_t up_to_utc) {
     money_sales_mark mark = {.up_to_utc = up_to_utc};
     return step(MONEY_SALES_PUT_TAKEN_UP_TO, &mark, sizeof mark, (int64_t)BENCH_TIME_S * BENCH_MICROS);
@@ -115,6 +137,11 @@ evtest_rc bench_store_receipt(const money_sales_receipt *receipt) {
 evtest_rc bench_store_totals(int32_t night, int64_t bar, int64_t door) {
     money_sales_night_totals totals = sales_bench_totals_of(night, bar, door);
     return store(MONEY_SALES_NIGHT_TOTALS_SET, &totals, sizeof totals);
+}
+
+evtest_rc bench_store_visitors(int32_t night, uint32_t visitors) {
+    money_sales_night_visitors fact = {.night = night, .visitors = visitors};
+    return store(MONEY_SALES_NIGHT_VISITORS_SET, &fact, sizeof fact);
 }
 
 evtest_rc bench_store_mark(int64_t up_to_utc) {
@@ -160,6 +187,15 @@ money_sales_rejected bench_rejected_at(uint32_t index) {
 
 bool bench_refused_with(uint8_t reason) {
     return sales_bench_count() == 1 && bench_rejected_at(0).reason == reason;
+}
+
+money_answered_income bench_income_answer_at(uint32_t index) {
+    money_answered_income answered;
+    memset(&answered, 0xFF, sizeof answered);
+    if (sales_bench_kind(index) != MONEY_ANSWERED_INCOME || !sales_bench_output(index, &answered, sizeof answered)) {
+        answered.outcome = 0xFF;
+    }
+    return answered;
 }
 
 bool bench_figures_at(uint32_t index, sales_figures *figures) {

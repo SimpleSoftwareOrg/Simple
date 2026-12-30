@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/inbox/sources/submit_ask/src/submit_ask_internal.h"
 
 typedef struct submit_ask_work {
@@ -34,8 +35,8 @@ static bool submit_ask_open_args(submit_ask_work *work, const call_request *even
     uint32_t tail_bytes = 0;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     if (tail == NULL || tail_bytes != event->args_bytes) return false;
-    (void)core_arena_init(&work->arena, scratch->arena, sizeof scratch->arena);
-    (void)core_buf_init(&work->text, scratch->text, sizeof scratch->text);
+    CORE_ARENA_START(&work->arena, scratch->arena);
+    CORE_BUF_START(&work->text, scratch->text);
     return args_open(&work->reader, &work->arena, (core_str_t){.ptr = (const char *)tail, .len = tail_bytes},
                      &work->text);
 }
@@ -67,7 +68,7 @@ void submit_ask_on_call_asked(const ev_view *view, const ev_head *head, const ca
     submit_ask_scratch *scratch = ev_scratch(out, &scratch_bytes);
     submit_ask_work work;
     submit_ask_run run = {.call = event, .book = submit_ask_read_book(view), .reader = &work.reader,
-                          .out = out, .now_utc = head->time_us >= 0 ? head->time_us / 1000000 : -1};
+                          .out = out, .now_utc = head->time_us >= 0 ? head->time_us / CORE_MICROS_PER_SECOND : -1};
     if (!submit_ask_ticket_valid(event) || !submit_ask_address_own(view, event)) return;
     if (submit_ask_setup_tool(event->ticket.tool)) return;
     if (scratch == NULL || scratch_bytes < sizeof *scratch || run.book == NULL) {

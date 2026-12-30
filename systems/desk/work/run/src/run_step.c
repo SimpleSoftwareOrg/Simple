@@ -54,15 +54,16 @@ static bool run_emit_bound_type(const run_state *state, const run_stop_ctx *ctx,
 }
 
 static bool run_emit_bound_upload(const run_state *state, const run_stop_ctx *ctx, uint16_t step_index, ev_out *out) {
+    static const char default_dir[] = "/media";
     uint8_t slot_idx = run_media_slot_idx(state->steps[step_index].text_ref);
-    const char *dir = state->media_dir_len > 0u ? state->media_dir : "/media";
-    uint32_t dir_len = state->media_dir_len > 0u ? state->media_dir_len : 6u;
+    const char *dir = state->media_dir_len > 0u ? state->media_dir : default_dir;
+    uint32_t dir_len = state->media_dir_len > 0u ? state->media_dir_len : sizeof default_dir - 1u;
     uint32_t sep = (dir_len == 1u && dir[0] == '/') ? 0u : 1u;
-    uint16_t total = run_u16_of(dir_len + sep + 7u);
+    uint16_t total = run_u16_of(dir_len + sep + WORK_MEDIA_NAME_BYTES);
     work_guest_type_wanted event = {.text_bytes = total};
     unsigned char *tail;
     (void)ctx;
-    if (slot_idx >= state->bound_image_count || slot_idx >= WORK_CONTENT_IMAGES_MAX || total > WORK_MEDIA_DIR_MAX + 8u) return false;
+    if (slot_idx >= state->bound_image_count || slot_idx >= WORK_CONTENT_IMAGES_MAX || total > WORK_MEDIA_DIR_MAX + 1u + WORK_MEDIA_NAME_BYTES) return false;
     tail = run_emit_guest_input_type_wanted(out, &event, total);
     if (tail == NULL) return false;
     run_write_media_path(tail, dir, dir_len, slot_idx);
@@ -123,7 +124,7 @@ static void run_emit_unstarted_stop_ctx(const run_stop_ctx *ctx, ev_out *out, ui
                                         run_stop_spec spec) {
     work_run_ended run_end;
     run_plan_run_ended_for_stop(ctx, step_index, spec, &run_end);
-    (void)run_emit_work_run_ended(out, &run_end);
+    run_emit_work_run_ended(out, &run_end);
 }
 
 static void run_emit_unstarted_stop(const run_state *state, ev_out *out, uint16_t step_index,
@@ -210,7 +211,7 @@ bool run_emit_typed_for_preview(const run_state *state, ev_out *out) {
     work_typed_fields header;
     unsigned char *tail;
     if (!run_plan_typed_begin(state, &scan, &content, &header)) return false;
-    (void)run_emit_work_typed_content(out, &content);
+    run_emit_work_typed_content(out, &content);
     tail = run_emit_work_typed_fields(out, &header, (uint32_t)scan.count * WORK_TYPED_FIELD_BYTES);
     if (tail == NULL) return true;
     if (!run_plan_typed_write(state, &scan, tail, (uint32_t)scan.count * WORK_TYPED_FIELD_BYTES)) return true;

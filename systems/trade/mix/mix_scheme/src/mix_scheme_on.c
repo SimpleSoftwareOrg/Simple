@@ -50,8 +50,8 @@ static bool open_args(mix_scheme_work *work, const ev_view *view, mix_scheme_scr
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     if (tail_bytes > 0u) memcpy(scratch->args, tail, tail_bytes);
     memset(&scratch->wanted, 0, sizeof scratch->wanted);
-    (void)core_arena_init(&work->arena, scratch->arena, sizeof scratch->arena);
-    (void)core_buf_init(&work->text, scratch->text, sizeof scratch->text);
+    CORE_ARENA_START(&work->arena, scratch->arena);
+    CORE_BUF_START(&work->text, scratch->text);
     return args_open(&work->reader, &work->arena, (core_str_t){.ptr = scratch->args, .len = tail_bytes}, &work->text);
 }
 

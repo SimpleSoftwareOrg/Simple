@@ -79,7 +79,7 @@ static void t_notice_many_drafts_are_one_line(ctest_t *test) {
     for (uint32_t num = 1u; num <= 23u; num++) (void)notice_bench_add(&line_bench, num, POSTING_ALERT_DRAFT_WAIT, 0u);
     CHECK_EQ_STR(test, notice_bench_write(&line_bench),
                  "23 posts, the first event on Tuesday, 26 January 2027 at 21:46: waiting for approval. "
-                 "Next: look at it with show, then approve it.\nOpen in all: 23.");
+                 "Next: look at it with show; approve refuses it now, and show says why.\nOpen in all: 23.");
 }
 
 static void t_notice_posts_of_a_stopped_channel_stand_in_its_line(ctest_t *test) {
@@ -130,6 +130,16 @@ static void t_notice_holds_no_words_of_a_post_no_id_and_no_address(ctest_t *test
     line_kinds(test, 1u, POSTING_ALERT_MAX / 2u);
 }
 
+static void t_notice_asked_once_for_200_drafts(ctest_t *test) {
+    notice_bench_open(&line_bench);
+    for (uint32_t num = 1u; num <= 200u; num++) {
+        (void)notice_bench_add(&line_bench, num, POSTING_ALERT_DRAFT_WAIT, 0u);
+    }
+    CHECK(test, strstr(notice_bench_write(&line_bench), "200 posts") != NULL);
+    CHECK(test, line_bench.approve_ask.asked_count <= 200u);
+    CHECK_EQ_U64(test, line_bench.approve_ask.asked_count, 200u);
+}
+
 static void t_notice_of_a_later_kind_holds_no_words_of_a_post(ctest_t *test) {
     line_kinds(test, POSTING_ALERT_MAX / 2u + 1u, POSTING_ALERT_MAX + 1u);
 }
@@ -143,4 +153,5 @@ CTEST_SUITE("notice_words_line",
             {"posts_of_a_stopped_channel_stand_in_its_line", t_notice_posts_of_a_stopped_channel_stand_in_its_line},
             {"shows_five_lines_and_counts_the_rest", t_notice_shows_five_lines_and_counts_the_rest},
             {"holds_no_words_of_a_post_no_id_and_no_address", t_notice_holds_no_words_of_a_post_no_id_and_no_address},
-            {"of_a_later_kind_holds_no_words_of_a_post", t_notice_of_a_later_kind_holds_no_words_of_a_post})
+            {"of_a_later_kind_holds_no_words_of_a_post", t_notice_of_a_later_kind_holds_no_words_of_a_post},
+            {"asked_once_for_200_drafts", t_notice_asked_once_for_200_drafts})

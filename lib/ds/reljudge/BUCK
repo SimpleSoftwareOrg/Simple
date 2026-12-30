@@ -1,0 +1,35 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "reljudge",
+    srcs = [
+        "src/reljudge.c",
+        "src/reljudge_pair.c",
+        "src/reljudge_rows.c",
+        "src/reljudge_table.c",
+    ],
+    headers = [
+        "reljudge.h",
+        "src/reljudge_internal.h",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "reljudge_kit",
+    srcs = [],
+    headers = ["tests/reljudge_kit.h"],
+    exported_deps = [":reljudge"],
+)
+
+c_test(name = "reljudge_kinds_test", srcs = ["tests/reljudge_kinds_test.c", "tests/reljudge_kit.c"], deps = [":reljudge_kit"])
+
+c_test(name = "reljudge_range_test", srcs = ["tests/reljudge_kit.c", "tests/reljudge_range_test.c"], deps = [":reljudge_kit"])
+
+c_test(name = "reljudge_table_test", srcs = ["tests/reljudge_kit.c", "tests/reljudge_table_test.c"], deps = [":reljudge_kit"])
+
+c_test(name = "reljudge_tail_test", srcs = ["tests/reljudge_kit.c", "tests/reljudge_tail_test.c"], deps = [":reljudge_kit"])
+
+c_test(name = "reljudge_trial_test", srcs = ["tests/reljudge_kit.c", "tests/reljudge_trial_test.c"], deps = [":reljudge_kit"])
+
+c_fuzz(name = "reljudge_fuzz", srcs = ["tests/reljudge_fuzz.c"], deps = [":reljudge"])

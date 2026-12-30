@@ -145,10 +145,10 @@ enum {
     CREWROLE_LACKS_REPAIR = 128
 };
 
-const crewrole_row *crewrole_at(crewrole_job job);
-crewrole_work crewrole_class(crewrole_job job, crewrole_risk risk);
-crewrole_start crewrole_rung(crewrole_job job, crewrole_work work, uint32_t faults);
-bool crewrole_may_read(const crewrole_run *reader, const crewrole_run *author);
-uint32_t crewrole_lacks(crewrole_job job, const crewrole_facts *facts);
+__attribute__((warn_unused_result)) const crewrole_row *crewrole_at(crewrole_job job);
+__attribute__((warn_unused_result)) crewrole_work crewrole_class(crewrole_job job, crewrole_risk risk);
+__attribute__((warn_unused_result)) crewrole_start crewrole_rung(crewrole_job job, crewrole_work work, uint32_t faults);
+__attribute__((warn_unused_result)) bool crewrole_may_read(const crewrole_run *reader, const crewrole_run *author);
+__attribute__((warn_unused_result)) uint32_t crewrole_lacks(crewrole_job job, const crewrole_facts *facts);
 
 #endif

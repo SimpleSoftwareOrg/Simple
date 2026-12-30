@@ -5,15 +5,20 @@
 
 #include "systems/factory_work/run/brief/brief.h"
 
-enum { CARD_OTHER = 0, CARD_TITLE = 1, CARD_BODY = 2, CARD_LABELS = 3, CARD_AUTHOR = 4, CARD_PULL = 5 };
+enum { CARD_OTHER = 0, CARD_TITLE = 1, CARD_BODY = 2, CARD_LABELS = 3, CARD_AUTHOR = 4, CARD_PULL = 5, CARD_DECISIONS = 6,
+       CARD_MORE = 7, CARD_CHANGED = 8, CARD_MISSING = 9 };
 
-enum { CARD_ROOT = 1, CARD_LABEL = 3, CARD_SEEN = 1 };
+enum { CARD_ROOT = 1, CARD_LABEL = 3, CARD_SEEN = 1, CARD_UTF8_MASK = 0xC0, CARD_UTF8_TAIL = 0x80 };
 
 static const char card_title[] = "title";
 static const char card_body[] = "body";
 static const char card_labels[] = "labels";
 static const char card_author[] = "author_association";
 static const char card_pull[] = "pull_request";
+static const char card_decisions[] = "decisions";
+static const char card_more[] = "decisions_more";
+static const char card_changed[] = "decisions_changed";
+static const char card_missing[] = "comments_missing";
 static const char card_owner[] = "OWNER";
 static const char card_member[] = "MEMBER";
 static const char card_collaborator[] = "COLLABORATOR";
@@ -29,6 +34,10 @@ static uint32_t field_of(core_str_t text) {
     if (same_key(text, card_body)) return CARD_BODY;
     if (same_key(text, card_labels)) return CARD_LABELS;
     if (same_key(text, card_author)) return CARD_AUTHOR;
+    if (same_key(text, card_decisions)) return CARD_DECISIONS;
+    if (same_key(text, card_more)) return CARD_MORE;
+    if (same_key(text, card_changed)) return CARD_CHANGED;
+    if (same_key(text, card_missing)) return CARD_MISSING;
     return same_key(text, card_pull) ? CARD_PULL : CARD_OTHER;
 }
 
@@ -67,8 +76,18 @@ static bool take_author(brief_card *card, const jpull_tok_t *token) {
     return true;
 }
 
+static bool take_decisions(brief_card *card, const jpull_tok_t *token) {
+    size_t kept = token->text.len > BRIEF_DECISIONS_MAX ? BRIEF_DECISIONS_MAX : token->text.len;
+    if (token->overlong) return false;
+    while (kept > 0u && kept < token->text.len && ((unsigned char)token->text.ptr[kept] & CARD_UTF8_MASK) == CARD_UTF8_TAIL) kept--;
+    if (kept < token->text.len) card->decisions_more = 1u;
+    card->decisions_len = 0;
+    return copy_text(card->decisions, &card->decisions_len, BRIEF_DECISIONS_MAX, (core_str_t){token->text.ptr, kept});
+}
+
 static bool take_root(brief_reader *reader, const jpull_tok_t *token, brief_card *card) {
     if (reader->field == CARD_AUTHOR) return take_author(card, token);
+    if (reader->field == CARD_DECISIONS) return take_decisions(card, token);
     if (reader->field != CARD_TITLE && reader->field != CARD_BODY) return true;
     if (token->overlong) return false;
     if (reader->field == CARD_BODY) return copy_text(card->body, &card->body_len, BRIEF_BODY_MAX, token->text);
@@ -92,6 +111,12 @@ static void take_sort(brief_reader *reader, const jpull_tok_t *token, brief_card
     reader->field = CARD_OTHER;
 }
 
+static void take_marks(uint32_t field, brief_card *card) {
+    if (field == CARD_MORE) card->decisions_more = 1u;
+    if (field == CARD_CHANGED) card->decisions_changed = 1u;
+    if (field == CARD_MISSING) card->comments_missing = 1u;
+}
+
 static bool card_token_ok(const jpull_tok_t *token) {
     return token->kind != JP_ERROR && token->kind != JP_NEED_MORE;
 }
@@ -110,6 +135,7 @@ static bool take_token(brief_reader *reader, const jpull_tok_t *token, brief_car
         take_sort(reader, token, card);
         return card_token_ok(token);
     }
+    if (before == CARD_ROOT && token->kind == JP_TRUE) take_marks(reader->field, card);
     if (token->kind == JP_STRING) return take_string(reader, token, card);
     return card_token_ok(token);
 }

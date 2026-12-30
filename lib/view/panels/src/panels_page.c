@@ -49,16 +49,18 @@ static const own_prop own_props[] = {
 };
 
 static a2ui_view_rc_t draw_own(panels_work *work) {
+    const panels_frame *frame = work->page->frame;
     const char *label = "";
     a2ui_view_rc_t fault = A2UI_VIEW_OK;
     for (size_t index = 0; index < sizeof own_props / sizeof own_props[0] && fault == A2UI_VIEW_OK; index++) {
         const own_prop *own = &own_props[index];
+        const char *json = index == 0 && frame != NULL ? frame->children : own->json;
         if (!core_str_eq(core_str_from_cstr(own->label), core_str_from_cstr(label))) {
             fault = a2ui_view_begin_component(work->out, core_str_from_cstr(own->label), core_str_from_cstr(own->type));
         }
         label = own->label;
         if (fault != A2UI_VIEW_OK) return fault;
-        fault = a2ui_view_prop_json(work->out, work->scratch, core_str_from_cstr(own->key), core_str_from_cstr(own->json));
+        fault = a2ui_view_prop_json(work->out, work->scratch, core_str_from_cstr(own->key), core_str_from_cstr(json));
     }
     return fault;
 }
@@ -164,15 +166,17 @@ static a2ui_view_rc_t set_data(panels_work *work) {
 }
 
 a2ui_view_rc_t panels_draw_page(panels_work *work) {
+    const panels_frame *frame = work->page->frame;
     a2ui_view_rc_t fault;
     a2ui_view_reset(work->out);
-    work->components = 0;
-    work->drawn = 0;
+    work->components = frame == NULL ? 0 : frame->parts;
+    work->drawn = work->components;
     work->crowded = false;
     fault = a2ui_view_set_meta(work->out, core_str_from_cstr("1.0"), work->page->surface_id, work->page->catalog_id);
     if (fault == A2UI_VIEW_OK) fault = draw_own(work);
     if (fault == A2UI_VIEW_OK) fault = put_prop(work, "tabs", write_tabs);
     if (fault == A2UI_VIEW_OK) fault = put_prop(work, "children", write_children);
     if (fault == A2UI_VIEW_OK) fault = set_data(work);
+    if (fault == A2UI_VIEW_OK && frame != NULL) fault = frame->draw(frame->context, work->out, work->scratch);
     return fault == A2UI_VIEW_OK ? panels_draw_known(work) : fault;
 }

@@ -35,13 +35,16 @@ run_after *run_keep_after_of(ev_out *out) {
     return after != NULL && after->begun ? after : NULL;
 }
 
-bool run_keep_send_start(ev_out *out, const proc_start_wanted *start, const unsigned char *tail, uint32_t tail_bytes) {
+bool run_keep_send_start(ev_out *out, const proc_start_wanted *start, const run_keep_tail *tail) {
     run_after *after = run_keep_after_of(out);
+    uint32_t folder = tail->marked ? tail->folder_bytes : 0u;
     unsigned char *rest;
     if (after == NULL) return false;
-    rest = run_keep_emit_start(out, start, tail_bytes);
+    rest = run_keep_emit_start(out, start, tail->name_bytes + folder + tail->rest_bytes);
     if (rest == NULL) return false;
-    if (tail_bytes > 0u) memcpy(rest, tail, tail_bytes);
+    memcpy(rest, tail->name, tail->name_bytes);
+    memcpy(rest + tail->name_bytes, tail->folder, folder);
+    if (tail->rest_bytes > 0u) memcpy(rest + tail->name_bytes + folder, tail->rest, tail->rest_bytes);
     ev_commit(out);
     run_keep_table_on_start(&after->table, &after->head, start);
     return true;

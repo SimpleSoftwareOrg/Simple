@@ -58,7 +58,9 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 | `systems/posting/editorial/posting_view` | renders `editorial.posting_answered` into `call.reply` or blob references |
 | `systems/posting/editorial/posting_setup` | owner-only editorial setup actions (`posting_setup`), validation, audit, and show |
 | `systems/posting/editorial/week_batch` | weekly batch hold/release per channel, liveness release, and incomplete alerts |
-| `systems/posting/editorial/week_rule_setup` | `posting_rule_set` dispatch for `week_batch_add`, `week_batch_remove`, and `route_story` |
+| `systems/posting/editorial/form_setup` | `posting_rule_set` dispatch for `week_batch_add`, `week_batch_remove`, `route_story`, `route_form`, `image_form`, and `test_account` |
+| `systems/posting/editorial/posting_watch` | `alerts` and `where` answers split from `posting_view` |
+| `systems/posting/editorial/posting_reply_pages` | shared routing, reply, blob, and paging helpers for `posting_view` and `posting_watch` |
 | `systems/posting/editorial/notices` | which open alerts a message tells, when it goes (at once, daily, quiet hours), its text, and what was told |
 | `systems/posting/editorial/notice_setup` | `posting_rule_set` dispatch for `notices`: shows the next message, sets its times, the staff chat and the switch |
 | `systems/posting/editorial/staff_chat` | the number of the staff chat, and whether posts go out in it |
@@ -66,7 +68,8 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 | `systems/posting/editorial/editorial_follow` | header-only live-post follow event vocabulary, layouts, and limits |
 | `systems/posting/editorial/editorial_inputs` | header-only editorial entry structs, sizes, and shared scope/identity constants |
 | `systems/posting/editorial/posting_content_shape` | formatter adapter picking images, title, and text from `posting.content` views with `lib/fmt/post` |
-| `systems/posting/channels/catalog` | 36-entry `posting.channels` catalog (kinds 8192..8227), lock file, codec contract, and tests |
+| `systems/posting/channels/catalog` | 39-entry `posting.channels` catalog (kinds 8192..8230), lock file, codec contract, and tests |
+| `systems/posting/channels/chan_picture` | `channels.picture`: asks the picture store whether a file was replaced since the yes |
 | `systems/posting/channels/chan_sends` | `channels.sends`: when the last send of a publication began |
 | `systems/posting/channels/chan_sync` | `channels.sync` reactor, cutover switch, retries, refresh, carousels, quota, and follow ops |
 | `systems/posting/channels/chan_sync_base` | stateless `channels.sync` queue, backoff, and lookup helpers |
@@ -87,17 +90,21 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 | `systems/posting/assist/desk_setup` | owner-only desk setup actions (`desk_setup`), playbook/caller/site/lease settings, and audit |
 | `systems/posting/foreign` | 13-entry `posting.foreign` catalog (7 calendar, `call.request_7`, `endpoints.verdict`, 4 people), lock |
 | `systems/posting/shared/posting_content` | shared `posting.content` selector folding editorial facts and mirrored calendar content |
+| `systems/posting/shared/posting_channel_mode` | which mode of a channel counts when its setting and its descriptor differ |
 | `systems/posting/shared/posting_desk_json` | compact desk JSON field builder and typeability checker (`posting_desk_json`) |
 | `systems/posting/shared/posting_halt` | the words for a stopped channel and the step that puts it right |
 | `systems/posting/shared/posting_keys` | constant table of the outside-service keys: number, name, form, allowed hosts, test or live |
 | `systems/posting/shared/posting_media` | carousel state, quota helpers, outcall outcome classification, and parsing helpers |
+| `systems/posting/shared/posting_picture_ask` | the address, the date and the judge of the question about a replaced picture |
 | `systems/posting/shared/posting_picture_form` | which picture a service takes, judged by the address: the ending (Viber) and the formats each service documents |
+| `systems/posting/shared/posting_last_look` | whether a post that was handed over may still leave: the switch, the late limit, a day made quiet |
 | `systems/posting/shared/posting_missed` | how late a new post may still be sent: one limit, one default, one comparison |
 | `systems/posting/shared/posting_phase` | whether an event is ahead, has begun or is over |
 | `systems/posting/shared/posting_pub_derive` | shared publication key, hash index, view builders, and helpers |
 | `systems/posting/shared/posting_pub_rules` | publication reason texts, catalog reason map, and transition rules |
 | `systems/posting/shared/posting_roles` | the table of who may read and who may edit posts |
 | `systems/posting/shared/posting_route` | the routes, the places they name, and which of them holds for a post |
+| `systems/posting/shared/posting_send_check` | whether a post may go out now, as a new message or as a change, and what is in the way |
 | `systems/posting/shared/posting_stops` | from when to when each channel was switched off or stopped |
 | `systems/posting/shared/posting_utf8` | bounded UTF-8 prefix length helper |
 | `systems/posting/channels/chan_whose` | whose the id of a listed post is: ours, another publication's, or not known |
@@ -159,5 +166,5 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 | `tools/deskimage` | C tool: `nftables`, `dnsmasq`, and refused-counter generator from canonical playbooks |
 | `tools/deskimage/base` | stateless text, hostname, address, and error-message helpers for `deskimage` |
 | `systems/venue/calendar/catalog` | 32-entry `venue.calendar` catalog (kinds 4096..4127, content 4121..4127), lock, 4 tool rows |
-| `systems/venue/shared/venue_calendar_content` | 64-slot `venue.calendar_content` selector (1,518,088 bytes), 16 tickets/images per event |
+| `systems/venue/shared/venue_calendar_content` | 512-slot `venue.calendar_content` selector (12,144,648 bytes), 16 tickets/images per event |
 | `systems/venue/calendar/calendar_view` | calendar and `get_event_content` view handlers for `calendar.answered` / `content_answered` |

@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/view/args/args.h"
 #include "lib/view/argtext/argtext.h"
@@ -49,7 +50,7 @@ void ask_close_pnl(const ask_close_run *run) {
     books_answered answered;
     ask_close_month month;
     memset(&answered, 0, sizeof answered);
-    (void)ask_close_keys(run, names, 2);
+    (void)ask_close_keys(run, names, sizeof names / sizeof names[0]);
     ask_close_month_of(run, false, &month);
     answered.view = ask_close_chosen(run, &view, &ask_close_views, BOOKS_VIEW_ACCOUNTING);
     if (ask_close_settled(run)) return;
@@ -61,8 +62,8 @@ void ask_close_pnl(const ask_close_run *run) {
 static void ask_close_offset(const ask_close_run *run, uint32_t *offset) {
     args_field field = {.name = "offset", .wrong = "offset: give a whole number from 0 to 65535.", .low = 0,
                         .high = ASK_CLOSE_OFFSET_MAX};
-    uint64_t given = 0;
-    if (args_u64(run->reader, &field, &given) == ARGS_GIVEN) *offset = (uint32_t)given;
+    uint32_t given = 0;
+    if (args_u32(run->reader, &field, &given) == ARGS_GIVEN) *offset = given;
 }
 
 static void ask_close_export_answer(const ask_close_run *run, books_answered *answered) {
@@ -82,7 +83,7 @@ void ask_close_export(const ask_close_run *run) {
     books_answered answered;
     ask_close_month month;
     memset(&answered, 0, sizeof answered);
-    (void)ask_close_keys(run, names, 3);
+    (void)ask_close_keys(run, names, sizeof names / sizeof names[0]);
     ask_close_month_of(run, true, &month);
     answered.part = ask_close_chosen(run, &part, &ask_close_parts, 0);
     ask_close_offset(run, &answered.offset);
@@ -101,7 +102,7 @@ void ask_close_close(const ask_close_run *run) {
     if (ask_close_settled(run)) return;
     request.call = *run->call;
     request.month_day = month.month_day;
-    (void)ask_close_emit_books_monthend_close(run->out, &request);
+    ask_close_emit_books_monthend_close(run->out, &request);
 }
 
 static void ask_close_not_closed(const ask_close_run *run, int32_t month_day, core_str_t reason) {
@@ -130,7 +131,7 @@ void ask_close_reopen(const ask_close_run *run) {
     ask_close_month month;
     core_str_t reason = {NULL, 0};
     memset(&request, 0, sizeof request);
-    (void)ask_close_keys(run, names, 2);
+    (void)ask_close_keys(run, names, sizeof names / sizeof names[0]);
     ask_close_month_of(run, true, &month);
     reason = ask_close_reason(run);
     if (ask_close_settled(run)) return;
@@ -140,7 +141,7 @@ void ask_close_reopen(const ask_close_run *run) {
     }
     request.call = *run->call;
     request.month_day = month.month_day;
-    request.reason_len = (uint8_t)reason.len;
-    memcpy(request.reason, reason.ptr, reason.len);
-    (void)ask_close_emit_books_monthend_reopen(run->out, &request);
+    if (!core_narrow_u8(reason.len, &request.reason_len)) return;
+    memcpy(request.reason, reason.ptr, request.reason_len);
+    ask_close_emit_books_monthend_reopen(run->out, &request);
 }

@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/ask_labour/tests/ask_labour_bench.h"
 
 enum { MINUTE_S = 60, EVENT_MARK = 0xE7, BRAND = 1 };
@@ -76,7 +77,7 @@ staff_contract bench_employed(uint32_t person, const char *start, const char *pe
 
 bool ask_labour_bench_contract(const staff_contract *contract) {
     staff_contract fact = *contract;
-    if (fact.contract == 0u) fact.contract = (uint16_t)(bench_book_state()->n_contracts + 1u);
+    if (fact.contract == 0u) fact.contract = testfit_u16(bench_book_state()->n_contracts + 1u);
     return labour_bench_fold(STAFF_CONTRACTS_CONTRACT_SET, &fact, sizeof fact) &&
            bench_book_state()->n_contracts >= fact.contract;
 }
@@ -84,9 +85,9 @@ bool ask_labour_bench_contract(const staff_contract *contract) {
 static void event_id(uint8_t identity[STAFF_ID_BYTES], unsigned number) {
     memset(identity, 0, STAFF_ID_BYTES);
     identity[0] = EVENT_MARK;
-    identity[1] = (uint8_t)number;
-    identity[2] = (uint8_t)(number >> 8);
-    identity[15] = (uint8_t)number;
+    identity[1] = number & UINT8_MAX;
+    identity[2] = (number >> 8) & UINT8_MAX;
+    identity[15] = number & UINT8_MAX;
 }
 
 static venue_calendar_entry *calendar_slot(unsigned number) {
@@ -127,7 +128,7 @@ static uint8_t next_slot(const uint8_t identity[STAFF_ID_BYTES], uint8_t positio
             if (entry->row[row].position == position) taken++;
         }
     }
-    return (uint8_t)(taken + 1u);
+    return testfit_u8(taken + 1u);
 }
 
 static bool fold_row(const bench_shift_spec *spec) {

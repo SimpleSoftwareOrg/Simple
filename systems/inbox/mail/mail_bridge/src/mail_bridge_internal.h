@@ -9,17 +9,17 @@
 #include "systems/inbox/mail/mail_bridge/mail_bridge.h"
 #include "systems/inbox/sources/catalog/sources_catalog.h"
 
-const mail_bridge_state *mail_bridge_read_windows(const ev_view *view);
+__attribute__((warn_unused_result)) const mail_bridge_state *mail_bridge_read_windows(const ev_view *view);
 
-bool mail_bridge_emit_receive_message(ev_out *out, const mail_receive_message *event);
-bool mail_bridge_emit_recipient_blob(ev_out *out, const mail_recipient_blob *event);
-bool mail_bridge_emit_long_recipient_blob(ev_out *out, const mail_recipient_blob *event);
-bool mail_bridge_emit_send_wanted(ev_out *out, const sources_send_wanted *event);
-bool mail_bridge_emit_long_send_wanted(ev_out *out, const sources_send_wanted *event);
-bool mail_bridge_emit_send_wanted_page(ev_out *out, const sources_send_wanted_page *event);
-bool mail_bridge_emit_send_cancel(ev_out *out, const sources_send_cancel *event);
-bool mail_bridge_emit_send_ended(ev_out *out, const mail_send_ended *event);
-bool mail_bridge_emit_receive_window(ev_out *out, const mail_receive_window *event);
+void mail_bridge_emit_receive_message(ev_out *out, const mail_receive_message *event);
+void mail_bridge_emit_recipient_blob(ev_out *out, const mail_recipient_blob *event);
+void mail_bridge_emit_long_recipient_blob(ev_out *out, const mail_recipient_blob *event);
+void mail_bridge_emit_send_wanted(ev_out *out, const sources_send_wanted *event);
+void mail_bridge_emit_long_send_wanted(ev_out *out, const sources_send_wanted *event);
+void mail_bridge_emit_send_wanted_page(ev_out *out, const sources_send_wanted_page *event);
+void mail_bridge_emit_send_cancel(ev_out *out, const sources_send_cancel *event);
+void mail_bridge_emit_send_ended(ev_out *out, const mail_send_ended *event);
+void mail_bridge_emit_receive_window(ev_out *out, const mail_receive_window *event);
 
 void mail_bridge_on_message_ready(const ev_view *view, const ev_head *head,
                                   const sources_message_ready *event, ev_out *out);

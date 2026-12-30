@@ -1,6 +1,6 @@
 # apps/factory/scan
 
-`factory-scan KEY_FILE PATCH REPORT [PATCH]` says whether one of the files holds the model key. The agent can read its own key, issues are
+`factory-scan KEY_FILE PATCH REPORT [PATCH]` says whether one of the files holds the model key. The agent's box holds only a stand-in for it; still, issues are
 public text and a run's patch becomes a public pull request, so `run.result` runs it on the harvested patch and report before the run can
 be publishable. It is a trusted program of the factory's host: it reads files, runs no part of them and prints nothing. The factory's
 own process does not read the key for it, and only paths are in its arguments.

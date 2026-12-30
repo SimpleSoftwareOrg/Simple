@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/posting/channels/instagram/src/instagram_glue.h"
 
 static instagram_request_work *req_work_of(ev_out *out) {
@@ -33,7 +34,7 @@ static void emit_refused(ev_out *evout, const ev_head *head, instagram_refuse_re
     result.go_seq = head->seq;
     result.outcome = reason == INSTAGRAM_REFUSE_BODY_TOO_LONG ? OUTCALL_OUTCOME_TOO_LARGE : OUTCALL_OUTCOME_REFUSED;
     memcpy(result.done_arg, &done, sizeof done);
-    (void)instagram_emit_result(evout, &result);
+    instagram_emit_result(evout, &result);
 }
 
 static void emit_ig_request(ev_out *evout, const ev_head *head, const outcall_go *event,
@@ -59,9 +60,8 @@ void instagram_on_go(const ev_view *evview, const ev_head *head, const outcall_g
     work = req_work_of(evout);
     if (work == NULL) { emit_refused(evout, head, INSTAGRAM_REFUSE_BODY_TOO_LONG); return; }
     memcpy(&arg, event->arg, sizeof arg);
-    if (posting_content_lookup(instagram_read_content(evview), arg.pub_id, &work->view_room)) {
-        content = &work->view_room;
-    }
+    const posting_content_call call = {.pub_id = arg.pub_id, .time_us = head->time_us, .operation = event->operation};
+    if (posting_content_lookup_to_call(instagram_read_content(evview), &call, &work->view_room)) content = &work->view_room;
     work->carousel = calls != NULL ? &calls->carousel : NULL;
     if (!instagram_req_build_into(work, content, event, &reason)) {
         emit_refused(evout, head, reason);
@@ -176,7 +176,7 @@ static void instagram_on_answered_answer(ev_out *evout, const instagram_call_rec
     instagram_parse_answer(input, &work->outcome);
     emit_ig_refusal(evout, row, &work->outcome);
     emit_ig_address(evout, row, &work->outcome);
-    (void)instagram_emit_result(evout, &work->outcome.result);
+    instagram_emit_result(evout, &work->outcome.result);
 }
 
 void instagram_on_answered(const ev_view *evview, const ev_head *head, const outcall_answered *event, ev_out *evout) {
@@ -203,7 +203,7 @@ static void save_call_slot(instagram_call_record *slot, const ev_head *head, con
                            const channels_call_arg *arg) {
     memset(slot, 0, sizeof *slot);
     slot->go_seq = head->seq;
-    slot->start_utc = ev_time_known(head) ? head->time_us / 1000000 : 0;
+    slot->start_utc = ev_time_known(head) ? head->time_us / CORE_MICROS_PER_SECOND : 0;
     memcpy(slot->pub_id, arg->pub_id, CHANNELS_ID_BYTES);
     slot->call = event->call;
     slot->operation = event->operation;

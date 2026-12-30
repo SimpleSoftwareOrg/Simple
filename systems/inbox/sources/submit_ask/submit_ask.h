@@ -74,22 +74,22 @@ _Static_assert(sizeof(submit_ask_scratch) == 266240, "submit_ask_scratch is 2662
 
 extern const ev_module submit_ask_module;
 
-bool submit_ask_worker_hash(uint32_t person, uint8_t out_hash[SOURCES_HASH_BYTES]);
-bool submit_ask_dedup_hash(core_str_t site, const uint8_t ext_id_hash[SOURCES_HASH_BYTES],
-                           uint8_t out_hash[SOURCES_HASH_BYTES]);
-const char *submit_ask_reason_text(uint8_t reason);
-uint32_t submit_ask_rate_limit(const submit_ask_book *book);
-uint32_t submit_ask_max_text_bytes(const submit_ask_book *book);
-uint32_t submit_ask_site_count(const submit_ask_book *book);
-bool submit_ask_site_allowed(const submit_ask_book *book, core_str_t site);
-uint32_t submit_ask_worker_count(const submit_ask_book *book);
-bool submit_ask_worker_allowed(const submit_ask_book *book, const uint8_t worker_hash[SOURCES_HASH_BYTES]);
-uint32_t submit_ask_dedup_count(const submit_ask_book *book);
-bool submit_ask_dedup_seen(const submit_ask_book *book, const uint8_t dedup_hash[SOURCES_HASH_BYTES]);
-uint32_t submit_ask_accepted_count(const submit_ask_book *book);
-uint32_t submit_ask_refused_count(const submit_ask_book *book);
-uint32_t submit_ask_refused_reason_count(const submit_ask_book *book, uint8_t reason);
-uint32_t submit_ask_rate_used(const submit_ask_book *book, const uint8_t worker_hash[SOURCES_HASH_BYTES],
-                              int64_t now_utc);
+__attribute__((warn_unused_result)) bool submit_ask_worker_hash(uint32_t person, uint8_t out_hash[SOURCES_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool submit_ask_dedup_hash(core_str_t site, const uint8_t ext_id_hash[SOURCES_HASH_BYTES],
+                                                               uint8_t out_hash[SOURCES_HASH_BYTES]);
+__attribute__((warn_unused_result)) const char *submit_ask_reason_text(uint8_t reason);
+__attribute__((warn_unused_result)) uint32_t submit_ask_rate_limit(const submit_ask_book *book);
+__attribute__((warn_unused_result)) uint32_t submit_ask_max_text_bytes(const submit_ask_book *book);
+__attribute__((warn_unused_result)) uint32_t submit_ask_site_count(const submit_ask_book *book);
+__attribute__((warn_unused_result)) bool submit_ask_site_allowed(const submit_ask_book *book, core_str_t site);
+__attribute__((warn_unused_result)) uint32_t submit_ask_worker_count(const submit_ask_book *book);
+__attribute__((warn_unused_result)) bool submit_ask_worker_allowed(const submit_ask_book *book, const uint8_t worker_hash[SOURCES_HASH_BYTES]);
+__attribute__((warn_unused_result)) uint32_t submit_ask_dedup_count(const submit_ask_book *book);
+__attribute__((warn_unused_result)) bool submit_ask_dedup_seen(const submit_ask_book *book, const uint8_t dedup_hash[SOURCES_HASH_BYTES]);
+__attribute__((warn_unused_result)) uint32_t submit_ask_accepted_count(const submit_ask_book *book);
+__attribute__((warn_unused_result)) uint32_t submit_ask_refused_count(const submit_ask_book *book);
+__attribute__((warn_unused_result)) uint32_t submit_ask_refused_reason_count(const submit_ask_book *book, uint8_t reason);
+__attribute__((warn_unused_result)) uint32_t submit_ask_rate_used(const submit_ask_book *book, const uint8_t worker_hash[SOURCES_HASH_BYTES],
+                                                                  int64_t now_utc);
 
 #endif

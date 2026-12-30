@@ -35,9 +35,9 @@ typedef struct model_call {
     uint32_t reserved;
 } model_call;
 
-model_reply view_lines_model_answered(const model_state *state, const model_call *call);
-model_reply model_batch(const model_state *state, const books_answered_batch *answered, const unsigned char *tail,
-                        uint32_t tail_bytes);
+__attribute__((warn_unused_result)) model_reply view_lines_model_answered(const model_state *state, const model_call *call);
+__attribute__((warn_unused_result)) model_reply model_batch(const model_state *state, const books_answered_batch *answered, const unsigned char *tail,
+                                                            uint32_t tail_bytes);
 
 void view_lines_model_reset(void);
 void view_lines_model_put(const char *literal);
@@ -51,15 +51,15 @@ void model_sum(int64_t cents, uint16_t currency);
 void view_lines_model_eur(int64_t cents);
 void model_code(uint16_t currency);
 void view_lines_model_count(uint64_t count, const char *one, const char *many);
-size_t view_lines_model_length(void);
+__attribute__((warn_unused_result)) size_t view_lines_model_length(void);
 void view_lines_model_truncate(size_t length);
-const char *model_chars(void);
-bool model_has_char(const char *text, size_t length, char wanted);
-int64_t view_lines_model_add(int64_t first, int64_t second);
-int64_t model_subtract(int64_t first, int64_t second);
-int64_t view_lines_model_magnitude(int64_t value);
-core_str_t view_lines_model_label(const bankbook_book *book, uint32_t account);
-uint16_t model_currency(const bankbook_book *book, uint32_t account);
+__attribute__((warn_unused_result)) const char *model_chars(void);
+__attribute__((warn_unused_result)) bool model_has_char(const char *text, size_t length, char wanted);
+__attribute__((warn_unused_result)) int64_t view_lines_model_add(int64_t first, int64_t second);
+__attribute__((warn_unused_result)) int64_t model_subtract(int64_t first, int64_t second);
+__attribute__((warn_unused_result)) int64_t view_lines_model_magnitude(int64_t value);
+__attribute__((warn_unused_result)) core_str_t view_lines_model_label(const bankbook_book *book, uint32_t account);
+__attribute__((warn_unused_result)) uint16_t model_currency(const bankbook_book *book, uint32_t account);
 void model_account_label(const bankbook_book *book, uint32_t account);
 
 typedef struct model_words {
@@ -72,16 +72,16 @@ typedef struct model_words {
 } model_words;
 
 void model_words_put(const bankbook_book *book, const model_words *words);
-bool model_words_hold_semicolon(const bankbook_book *book, const model_words *words);
+__attribute__((warn_unused_result)) bool model_words_hold_semicolon(const bankbook_book *book, const model_words *words);
 void model_account_line(const bankbook_book *book, uint32_t account);
 void model_accounts(const model_state *state, const books_answered *answered);
 void model_set_account(const model_state *state, const books_answered *answered, const unsigned char *tail,
                        uint32_t tail_bytes);
 void model_statement(const model_state *state, const books_answered *answered);
 void view_lines_model_lines(const model_state *state, const books_answered *answered);
-bool model_in_transit(const recon_matches *book, uint32_t match);
-bool model_batch_failed(const books_answered_batch *answered, const unsigned char *tail);
+__attribute__((warn_unused_result)) bool model_in_transit(const recon_matches *book, uint32_t match);
+__attribute__((warn_unused_result)) bool model_batch_failed(const books_answered_batch *answered, const unsigned char *tail);
 void model_batch_text(const model_state *state, const books_answered_batch *answered, const unsigned char *tail);
-bool model_write_failed(const model_state *state, const books_answered *answered);
+__attribute__((warn_unused_result)) bool model_write_failed(const model_state *state, const books_answered *answered);
 
 #endif

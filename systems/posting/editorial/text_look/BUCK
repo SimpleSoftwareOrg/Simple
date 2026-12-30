@@ -1,0 +1,65 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "text_look",
+    srcs = [
+        "src/text_look_contact.c",
+        "src/text_look_dash.c",
+        "src/text_look_link.c",
+        "src/text_look_phone.c",
+        "src/text_look_say.c",
+        "src/text_look_scan.c",
+    ],
+    headers = [
+        "src/text_look_internal.h",
+        "text_look.h",
+    ],
+    deps = [
+        "//lib/fmt/jutf8:jutf8",
+        "//systems/posting/editorial/text_rules:text_rules",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/posting/editorial/posting_lines:posting_lines",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "text_look_kinds_test",
+    srcs = ["tests/text_look_kinds_test.c"],
+    deps = [":text_look"],
+)
+
+c_test(
+    name = "text_look_say_test",
+    srcs = ["tests/text_look_say_test.c"],
+    deps = [":text_look"],
+)
+
+c_test(
+    name = "text_look_hostile_test",
+    srcs = ["tests/text_look_hostile_test.c"],
+    deps = [":text_look"],
+)
+
+c_test(
+    name = "text_look_gen_test",
+    srcs = ["tests/text_look_gen_test.c"],
+    deps = [":text_look"],
+)
+
+c_fuzz(
+    name = "text_look_fuzz",
+    srcs = ["tests/text_look_fuzz.c"],
+    deps = [
+        ":text_look",
+        "//lib/fmt/jutf8:jutf8",
+    ],
+)
+
+c_test(
+    name = "text_look_reader_test",
+    srcs = ["tests/text_look_reader_test.c"],
+    deps = [":text_look"],
+)

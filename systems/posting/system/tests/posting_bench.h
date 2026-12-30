@@ -2,8 +2,10 @@
 #define SYSTEMS_POSTING_SYSTEM_TESTS_POSTING_BENCH_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
+#include "lib/mod/declare/catalog/declare_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "lib/rt/evplan/evplan.h"
 #include "lib/rt/evstep/evstep.h"
@@ -34,6 +36,7 @@ enum {
     POSTING_BENCH_AREA_BYTES = 8388608,
     POSTING_BENCH_SCRATCH_BYTES = 524288,
     POSTING_BENCH_RECORDS_MAX = 256,
+    POSTING_BENCH_DECLARED_MAX = 64,
     POSTING_BENCH_START_UTC = 1800000000
 };
 
@@ -55,29 +58,39 @@ typedef struct posting_bench {
     uint64_t next_origin_seq;
     uint32_t tick_at_s;
     uint32_t record_count;
+    uint32_t declared_count;
+    bool leaves_rows_open;
+    unsigned char reserved[3];
     posting_bench_record records[POSTING_BENCH_RECORDS_MAX];
+    declare_row declared[POSTING_BENCH_DECLARED_MAX];
 } posting_bench;
 
-bool posting_bench_open(posting_bench *bench, evwire_mode mode, evwire_report *report);
-evstep_rc posting_bench_step(posting_bench *bench, uint16_t kind, const void *payload, uint32_t len);
-evstep_rc posting_bench_routed(posting_bench *bench, uint16_t kind, const void *payload, uint32_t len);
-bool posting_bench_restart(posting_bench *bench);
-uint32_t posting_bench_count_kind(const posting_bench *bench, uint16_t kind);
-const posting_bench_record *posting_bench_first_kind(const posting_bench *bench, uint16_t kind);
+typedef struct posting_bench_part {
+    void *bytes;
+    size_t size;
+} posting_bench_part;
 
-const posts_state *posting_bench_posts(const posting_bench *bench);
-const publications_book *posting_bench_pubs(const posting_bench *bench);
-const pub_marks_state *posting_bench_marks(const posting_bench *bench);
-const schedule_state *posting_bench_schedule(const posting_bench *bench);
-const rules_state *posting_bench_rules(const posting_bench *bench);
-const drafting_state *posting_bench_drafting(const posting_bench *bench);
-const posting_content_state *posting_bench_content(const posting_bench *bench);
-const chan_sync_book *posting_bench_sync(const posting_bench *bench);
-const chan_watch_book *posting_bench_watch(const posting_bench *bench);
-const desk_jobs_state *posting_bench_desk(const posting_bench *bench);
-const manual_state *posting_bench_manual(const posting_bench *bench);
-const posting_alerts_state *posting_bench_alerts(const posting_bench *bench);
-const posting_facts_state *posting_bench_view_messages(const posting_bench *bench);
+__attribute__((warn_unused_result)) size_t posting_bench_parts(posting_bench *bench, posting_bench_part *parts, size_t cap);
+__attribute__((warn_unused_result)) bool posting_bench_open(posting_bench *bench, evwire_mode mode, evwire_report *report);
+__attribute__((warn_unused_result)) evstep_rc posting_bench_step(posting_bench *bench, uint16_t kind, const void *payload, uint32_t len);
+__attribute__((warn_unused_result)) evstep_rc posting_bench_routed(posting_bench *bench, uint16_t kind, const void *payload, uint32_t len);
+__attribute__((warn_unused_result)) bool posting_bench_restart(posting_bench *bench);
+__attribute__((warn_unused_result)) uint32_t posting_bench_count_kind(const posting_bench *bench, uint16_t kind);
+__attribute__((warn_unused_result)) const posting_bench_record *posting_bench_first_kind(const posting_bench *bench, uint16_t kind);
+
+__attribute__((warn_unused_result)) const posts_state *posting_bench_posts(const posting_bench *bench);
+__attribute__((warn_unused_result)) const publications_book *posting_bench_pubs(const posting_bench *bench);
+__attribute__((warn_unused_result)) const pub_marks_state *posting_bench_marks(const posting_bench *bench);
+__attribute__((warn_unused_result)) const schedule_state *posting_bench_schedule(const posting_bench *bench);
+__attribute__((warn_unused_result)) const rules_state *posting_bench_rules(const posting_bench *bench);
+__attribute__((warn_unused_result)) const drafting_state *posting_bench_drafting(const posting_bench *bench);
+__attribute__((warn_unused_result)) const posting_content_state *posting_bench_content(const posting_bench *bench);
+__attribute__((warn_unused_result)) const chan_sync_book *posting_bench_sync(const posting_bench *bench);
+__attribute__((warn_unused_result)) const chan_watch_book *posting_bench_watch(const posting_bench *bench);
+__attribute__((warn_unused_result)) const desk_jobs_state *posting_bench_desk(const posting_bench *bench);
+__attribute__((warn_unused_result)) const manual_state *posting_bench_manual(const posting_bench *bench);
+__attribute__((warn_unused_result)) const posting_alerts_state *posting_bench_alerts(const posting_bench *bench);
+__attribute__((warn_unused_result)) const posting_facts_state *posting_bench_view_messages(const posting_bench *bench);
 
 typedef struct posting_bench_call {
     int64_t due_utc;
@@ -92,15 +105,15 @@ typedef struct posting_bench_call {
 } posting_bench_call;
 
 void posting_bench_id(uint8_t out[EDITORIAL_ID_BYTES], uint8_t tag, uint32_t num);
-evstep_rc posting_bench_draft(posting_bench *bench, const posting_bench_call *call);
-evstep_rc posting_bench_edit(posting_bench *bench, const posting_bench_call *call);
-evstep_rc posting_bench_approve(posting_bench *bench, const posting_bench_call *call);
-evstep_rc posting_bench_approve_ex(posting_bench *bench, const editorial_approve_wanted *req);
-evstep_rc posting_bench_reject(posting_bench *bench, const posting_bench_call *call);
-evstep_rc posting_bench_withdraw(posting_bench *bench, const posting_bench_call *call);
-evstep_rc posting_bench_stale(posting_bench *bench, const posting_bench_call *call);
-evstep_rc posting_bench_schedule_post(posting_bench *bench, const posting_bench_call *call);
-evstep_rc posting_bench_tick(posting_bench *bench, uint32_t advance_s);
-evstep_rc posting_bench_pub_due(posting_bench *bench, const posting_bench_call *call);
+__attribute__((warn_unused_result)) evstep_rc posting_bench_draft(posting_bench *bench, const posting_bench_call *call);
+__attribute__((warn_unused_result)) evstep_rc posting_bench_edit(posting_bench *bench, const posting_bench_call *call);
+__attribute__((warn_unused_result)) evstep_rc posting_bench_approve(posting_bench *bench, const posting_bench_call *call);
+__attribute__((warn_unused_result)) evstep_rc posting_bench_approve_ex(posting_bench *bench, const editorial_approve_wanted *req);
+__attribute__((warn_unused_result)) evstep_rc posting_bench_reject(posting_bench *bench, const posting_bench_call *call);
+__attribute__((warn_unused_result)) evstep_rc posting_bench_withdraw(posting_bench *bench, const posting_bench_call *call);
+__attribute__((warn_unused_result)) evstep_rc posting_bench_stale(posting_bench *bench, const posting_bench_call *call);
+__attribute__((warn_unused_result)) evstep_rc posting_bench_schedule_post(posting_bench *bench, const posting_bench_call *call);
+__attribute__((warn_unused_result)) evstep_rc posting_bench_tick(posting_bench *bench, uint32_t advance_s);
+__attribute__((warn_unused_result)) evstep_rc posting_bench_pub_due(posting_bench *bench, const posting_bench_call *call);
 
 #endif

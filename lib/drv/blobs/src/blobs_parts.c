@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/blobs/src/blobs_internal.h"
 
 static blobs_stream *stream_of(blobs *store, uint16_t system, uint64_t stream) {
@@ -20,7 +21,7 @@ static blobs_stream *free_slot(blobs *store) {
 }
 
 static core_str_t staging_name(blobs_name *name, const blobs_stream *slot) {
-    return blobs_part_name(name, (uint16_t)(slot->system + 1u), slot->stream);
+    return blobs_part_name(name, ev_system_number(slot->system), slot->stream);
 }
 
 static ports_kfs_err_t drop_staging(blobs *store, const blobs_stream *slot) {
@@ -126,10 +127,11 @@ static void finish_stream(blobs *store, blobs_stream *slot) {
     blobs_name name;
     io_blob_stored record;
     size_t got = 0;
+    uint32_t bytes = 0;
     ports_kfs_t files = store->config.files;
     bool kept = files.ops->read_all(files.ctx, staging_name(&name, slot), store->work, BLOBS_BYTES_MAX, &got) == PORTS_KFS_OK;
-    kept = kept && got == slot->received && blobs_hash(store->work, (uint32_t)got, digest);
-    if (!kept || !blobs_keep(store, store->work, (uint32_t)got, digest)) {
+    kept = kept && got == slot->received && core_narrow_u32(got, &bytes) && blobs_hash(store->work, bytes, digest);
+    if (!kept || !blobs_keep(store, store->work, bytes, digest)) {
         blobs_end_stream(store, slot, IO_STORED_DISK);
         return;
     }

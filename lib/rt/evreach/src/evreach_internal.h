@@ -37,9 +37,15 @@ struct evreach_walk {
     const ev_instance *instance_decl;
     const ev_module *module;
     evwire_place place;
+    const ev_entry *entry;
     uint16_t sought;
-    bool found;
 };
+
+typedef struct evreach_probe {
+    evreach_walk *walk;
+    evreach_row row;
+    bool bound;
+} evreach_probe;
 
 typedef struct evreach_detail {
     uint16_t kind;
@@ -50,46 +56,46 @@ typedef struct evreach_detail {
 
 void evreach_report_clear(evwire_report *report);
 void evreach_walk_start(evreach_walk *walk, const ev_application *application);
-bool evreach_fail(evreach_walk *walk, evwire_finding finding, uint16_t kind, uint16_t other);
-bool evreach_fail_detail(evreach_walk *walk, evwire_finding finding, const evreach_detail *detail);
-bool evreach_route_fail(evreach_walk *walk, uint16_t system, uint16_t kind, uint16_t route);
+__attribute__((warn_unused_result)) bool evreach_fail(evreach_walk *walk, evwire_finding finding, uint16_t kind, uint16_t other);
+__attribute__((warn_unused_result)) bool evreach_fail_detail(evreach_walk *walk, evwire_finding finding, const evreach_detail *detail);
+__attribute__((warn_unused_result)) bool evreach_route_fail(evreach_walk *walk, uint16_t system, uint16_t kind, uint16_t route);
 
-bool evreach_each_instance(evreach_walk *walk, evreach_visitor visitor);
-bool evreach_system_instances(evreach_walk *walk, uint16_t system, evreach_visitor visitor);
-bool evreach_instance_rows(const evreach_visit *visit);
-bool evreach_each_row(evreach_walk *walk, evreach_row_rule rule);
-bool evreach_each_read(evreach_walk *walk, evreach_read_rule rule);
-bool evreach_each_input(evreach_walk *walk, evreach_ref_rule rule);
-bool evreach_each_route(evreach_walk *walk, evreach_route_rule rule);
+__attribute__((warn_unused_result)) bool evreach_each_instance(evreach_walk *walk, evreach_visitor visitor);
+__attribute__((warn_unused_result)) bool evreach_system_instances(evreach_walk *walk, uint16_t system, evreach_visitor visitor);
+__attribute__((warn_unused_result)) bool evreach_instance_rows(const evreach_visit *visit);
+__attribute__((warn_unused_result)) bool evreach_each_row(evreach_walk *walk, evreach_row_rule rule);
+__attribute__((warn_unused_result)) bool evreach_each_read(evreach_walk *walk, evreach_read_rule rule);
+__attribute__((warn_unused_result)) bool evreach_each_input(evreach_walk *walk, evreach_ref_rule rule);
+__attribute__((warn_unused_result)) bool evreach_each_route(evreach_walk *walk, evreach_route_rule rule);
 
-const ev_system *evreach_system(const ev_application *application, uint16_t system);
-uint16_t evreach_system_count(const ev_application *application);
-uint16_t evreach_subsystem_count(const ev_system *system);
-uint16_t evreach_route_count(const ev_application *application);
-uint16_t evreach_input_count(const ev_system *system);
-uint16_t evreach_outlet_count(const ev_system *system);
-uint16_t evreach_handler_count(const ev_module *module);
-uint16_t evreach_emit_count(const ev_handler *handler);
-uint16_t evreach_selector_count(const ev_module *module);
-uint16_t evreach_fold_count(const ev_selector *selector);
-uint16_t evreach_read_count(const ev_module *module);
-uint16_t evreach_bind_count(const ev_instance *instance);
-bool evreach_same_name(const char *left, const char *right);
+__attribute__((warn_unused_result)) const ev_system *evreach_system(const ev_application *application, uint16_t system);
+__attribute__((warn_unused_result)) uint16_t evreach_system_count(const ev_application *application);
+__attribute__((warn_unused_result)) uint16_t evreach_subsystem_count(const ev_system *system);
+__attribute__((warn_unused_result)) uint16_t evreach_route_count(const ev_application *application);
+__attribute__((warn_unused_result)) uint16_t evreach_input_count(const ev_system *system);
+__attribute__((warn_unused_result)) uint16_t evreach_outlet_count(const ev_system *system);
+__attribute__((warn_unused_result)) uint16_t evreach_handler_count(const ev_module *module);
+__attribute__((warn_unused_result)) uint16_t evreach_emit_count(const ev_handler *handler);
+__attribute__((warn_unused_result)) uint16_t evreach_selector_count(const ev_module *module);
+__attribute__((warn_unused_result)) uint16_t evreach_fold_count(const ev_selector *selector);
+__attribute__((warn_unused_result)) uint16_t evreach_read_count(const ev_module *module);
+__attribute__((warn_unused_result)) uint16_t evreach_bind_count(const ev_instance *instance);
+__attribute__((warn_unused_result)) bool evreach_same_name(const char *left, const char *right);
 
-uint16_t evreach_scope_of(uint16_t kind);
-uint16_t evreach_row_kind(const evreach_walk *walk, const evreach_row *row, uint16_t nth);
-uint16_t evreach_row_first(const evreach_walk *walk, const evreach_row *row, evreach_kind_test test);
+__attribute__((warn_unused_result)) uint16_t evreach_scope_of(uint16_t kind);
+__attribute__((warn_unused_result)) uint16_t evreach_row_kind(const evreach_walk *walk, const evreach_row *row, uint16_t nth);
+__attribute__((warn_unused_result)) uint16_t evreach_row_first(const evreach_walk *walk, const evreach_row *row, evreach_kind_test test);
 
-bool evreach_routed_from(const ev_application *application, uint16_t system, uint16_t kind);
-bool evreach_routed_into(const ev_application *application, uint16_t system, uint16_t kind);
-bool evreach_outlet_of(const ev_application *application, uint16_t system, uint16_t kind);
-bool evreach_consumed_in(const ev_application *application, uint16_t system, uint16_t kind);
+__attribute__((warn_unused_result)) bool evreach_routed_from(const ev_application *application, uint16_t system, uint16_t kind);
+__attribute__((warn_unused_result)) bool evreach_routed_into(const ev_application *application, uint16_t system, uint16_t kind);
+__attribute__((warn_unused_result)) bool evreach_outlet_of(const ev_application *application, uint16_t system, uint16_t kind);
+__attribute__((warn_unused_result)) bool evreach_consumed_in(const ev_application *application, uint16_t system, uint16_t kind);
 
-bool evreach_find_unknown_selector(evreach_walk *walk);
-bool evreach_find_read_outside(evreach_walk *walk);
-bool evreach_find_read_size(evreach_walk *walk);
-bool evreach_find_route(evreach_walk *walk);
-bool evreach_find_cross_without_link(evreach_walk *walk);
-bool evreach_find_no_subscriber(evreach_walk *walk);
+__attribute__((warn_unused_result)) bool evreach_find_unknown_selector(evreach_walk *walk);
+__attribute__((warn_unused_result)) bool evreach_find_read_outside(evreach_walk *walk);
+__attribute__((warn_unused_result)) bool evreach_find_read_size(evreach_walk *walk);
+__attribute__((warn_unused_result)) bool evreach_find_route(evreach_walk *walk);
+__attribute__((warn_unused_result)) bool evreach_find_cross_without_link(evreach_walk *walk);
+__attribute__((warn_unused_result)) bool evreach_find_no_subscriber(evreach_walk *walk);
 
 #endif

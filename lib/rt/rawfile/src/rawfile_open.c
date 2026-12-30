@@ -3,14 +3,14 @@
 
 #include "lib/rt/rawfile/src/rawfile_internal.h"
 
-static bool name_fits(core_str_t name) {
+bool rawfile_name_fits(core_str_t name) {
     return name.ptr != NULL && name.len > 0 && name.len <= RAWFILE_MAX_NAME_BYTES;
 }
 
-static rawfile_rc open_checks(const rawfile_open_args *args) {
+rawfile_rc rawfile_open_checks(const rawfile_open_args *args) {
     if (args->guard->poisoned) return RAWFILE_POISONED;
     if (args->files.ops == NULL || args->visit == NULL || !rawfile_aligned(args->buffer)) return RAWFILE_ARG;
-    if (!name_fits(args->name)) return RAWFILE_ARG;
+    if (!rawfile_name_fits(args->name)) return RAWFILE_ARG;
     if (args->buffer_bytes < (uint64_t)RAWFILE_MIN_GROUP_BYTES + RAWFILE_COMMIT_BYTES) return RAWFILE_ARG;
     if (args->import && args->read_only) return RAWFILE_ARG;
     return RAWFILE_OK;
@@ -32,12 +32,13 @@ static rawfile_rc find_or_create(const rawfile_open_args *args, rawfile_opened *
     if (result != RAWFILE_OK) return result;
     if (found) return args->import ? RAWFILE_ARG : RAWFILE_OK;
     if (args->read_only) return RAWFILE_MISSING;
+    if (rawfile_place_given(&args->begin)) return RAWFILE_PLACE;
     result = rawfile_create(args, size);
     opened->created = result == RAWFILE_OK;
     return result;
 }
 
-static rawfile_rc read_header(rawfile_walk_state *walk, uint32_t *group_max, uint64_t *value) {
+rawfile_rc rawfile_read_header(rawfile_walk_state *walk, uint32_t *group_max, uint64_t *value) {
     const rawfile_open_args *args = walk->args;
     size_t got = 0;
     ports_kfs_err_t err;
@@ -68,14 +69,20 @@ static void start_walk(rawfile_walk_state *walk, uint32_t group_max, uint64_t va
     walk->window_bytes = 0;
 }
 
-static rawfile_rc open_file(rawfile *file, const rawfile_open_args *args, rawfile_opened *opened) {
-    rawfile_walk_state walk = {file, args, opened, 0, 0, 0, 0, 0, 0};
+rawfile_rc rawfile_start(rawfile_walk_state *walk) {
     uint32_t group_max = 0;
     uint64_t value = 0;
-    rawfile_rc result = find_or_create(args, opened, &walk.size);
-    if (result == RAWFILE_OK) result = read_header(&walk, &group_max, &value);
+    rawfile_rc result = find_or_create(walk->args, walk->opened, &walk->size);
+    if (result == RAWFILE_OK) result = rawfile_read_header(walk, &group_max, &value);
     if (result != RAWFILE_OK) return result;
-    start_walk(&walk, group_max, value);
+    start_walk(walk, group_max, value);
+    return rawfile_begin(walk);
+}
+
+static rawfile_rc open_file(rawfile *file, const rawfile_open_args *args, rawfile_opened *opened) {
+    rawfile_walk_state walk = {file, args, opened, 0, 0, 0, 0, 0, 0};
+    rawfile_rc result = rawfile_start(&walk);
+    if (result != RAWFILE_OK) return result;
     result = rawfile_walk(&walk);
     file->synced_end = walk.start;
     file->next_group = walk.number + 1;
@@ -89,7 +96,7 @@ rawfile_rc rawfile_open(rawfile *file, const rawfile_open_args *args, rawfile_op
     memset(file, 0, sizeof *file);
     if (args == NULL || opened == NULL || args->guard == NULL) return RAWFILE_ARG;
     memset(opened, 0, sizeof *opened);
-    result = open_checks(args);
+    result = rawfile_open_checks(args);
     if (result == RAWFILE_OK) result = rawfile_mark_probe(args, opened);
     if (result == RAWFILE_OK) result = open_file(file, args, opened);
     file->open = result == RAWFILE_OK;

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/posting/channels/chan_setup/src/chan_setup_internal.h"
 
 typedef struct chan_setup_work {
@@ -55,8 +56,8 @@ static bool chan_setup_open_reader(chan_setup_work *work, const ev_view *view, c
     uint32_t tail_bytes = 0u;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     if (tail == NULL || tail_bytes != run->call->args_bytes) return false;
-    (void)core_arena_init(&work->arena, run->scratch->arena, sizeof run->scratch->arena);
-    (void)core_buf_init(&work->text, run->scratch->text, sizeof run->scratch->text - 1u);
+    CORE_ARENA_START(&work->arena, run->scratch->arena);
+    core_buf_start(&work->text, run->scratch->text, sizeof run->scratch->text - 1u);
     run->reader = &work->reader;
     return args_open(&work->reader, &work->arena, (core_str_t){.ptr = (const char *)tail, .len = tail_bytes},
                      &work->text);
@@ -130,11 +131,53 @@ void chan_setup_on_call_asked(const ev_view *view, const ev_head *head, const ca
     run.out = out;
     run.action = event->ticket.tool;
     if (!chan_setup_gate_call(view, &run)) return;
-    run.facts.now_utc = head == NULL ? 0 : head->time_us / 1000000;
+    run.facts.now_utc = head == NULL ? 0 : head->time_us / CORE_MICROS_PER_SECOND;
     if (!chan_setup_open_reader(&work, view, &run)) {
         chan_setup_finish_fail(&run, CHANNELS_SETUP_OUTCOME_INVALID, CHAN_SETUP_REASON_BAD_ARGS,
                                "Refused: arguments are not a valid JSON object.\n");
         return;
     }
     CHAN_SETUP_HANDLERS[run.action](&run);
+}
+
+void chan_setup_on_switch_agreed(const ev_view *view, const ev_head *head, const editorial_switch_agreed *event, ev_out *out) {
+    const call_request call = {.ticket = {.conn = event->conn, .person = event->person, .tool = CHAN_SETUP_TOOL_SWITCH,
+                                          .caller = CALL_CALLER_PERSON}};
+    chan_setup_run run = {.call = &call, .out = out, .action = CHAN_SETUP_TOOL_SWITCH};
+    if (!chan_setup_gate_call(view, &run)) return;
+    run.facts.now_utc = head->time_us / CORE_MICROS_PER_SECOND;
+    chan_setup_do_agreed(&run, event);
+}
+
+typedef struct chan_setup_setting {
+    uint8_t channel;
+    uint8_t mode;
+    uint8_t enabled;
+    uint8_t service;
+} chan_setup_setting;
+
+static bool chan_setup_still_said_on(const posting_content_state *content, uint8_t channel) {
+    return content != NULL && channel <= POSTING_LAST_LOOK_CHANNELS && content->last_look.channels[channel - 1u].is_switched_off == 0u;
+}
+
+static void chan_setup_follow_setting(const ev_view *view, ev_out *out, const chan_setup_setting *now) {
+    const channels_switch_set off = {.person = CHANNELS_SWITCH_BY_THE_SETTINGS, .channel = now->channel};
+    const chan_sync_channel *sync = chan_sync_channel_of(chan_setup_read_sync(view), now->channel);
+    bool goes_off;
+    if (sync == NULL || !chan_setup_still_said_on(chan_setup_read_content(view), now->channel)) return;
+    goes_off = chan_sync_is_shut(sync);
+    if (chan_sync_setting_shuts(sync, now->mode, now->enabled, now->service)) goes_off = sync->switch_on != 0u;
+    if (goes_off) (void)chan_setup_emit_switch_set(out, &off);
+}
+
+void chan_setup_on_channel_set(const ev_view *view, const ev_head *head, const editorial_channel_set *event, ev_out *out) {
+    const chan_setup_setting now = {.channel = event->channel, .mode = event->mode, .enabled = event->enabled};
+    (void)head;
+    chan_setup_follow_setting(view, out, &now);
+}
+
+void chan_setup_on_channel_desc(const ev_view *view, const ev_head *head, const editorial_channel_desc *event, ev_out *out) {
+    const chan_setup_setting now = {.channel = event->channel, .mode = event->mode, .enabled = event->enabled, .service = event->service};
+    (void)head;
+    chan_setup_follow_setting(view, out, &now);
 }

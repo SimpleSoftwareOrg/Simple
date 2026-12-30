@@ -66,10 +66,10 @@ typedef struct said_text {
 extern const uint32_t said_list_mark;
 extern const uint32_t said_facts_mark;
 
-bool said_list_open(core_str_t stored, said_list_head *head);
-bool said_open(core_str_t stored, said_text *said);
-bool said_next(said_text *said, said_command *command, core_str_t *text);
-bool said_failed(const said_command *command);
+__attribute__((warn_unused_result)) bool said_list_open(core_str_t stored, said_list_head *head);
+__attribute__((warn_unused_result)) bool said_open(core_str_t stored, said_text *said);
+__attribute__((warn_unused_result)) bool said_next(said_text *said, said_command *command, core_str_t *text);
+__attribute__((warn_unused_result)) bool said_failed(const said_command *command);
 void said_put_facts(core_buf_t *into, const said_facts *facts, const char *message);
 void said_put_command(core_buf_t *into, const said_command *command, const char *text);
 

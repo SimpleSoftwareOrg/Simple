@@ -1,0 +1,20 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "change",
+    srcs = [
+        "src/loopchange.c",
+        "src/loopcommand.c",
+    ],
+    headers = [
+        "loopchange.h",
+        "loopworld.h",
+    ],
+    deps = ["//apps/factory/loop/read:read"],
+    exported_deps = [
+        "//apps/factory/loop/issue:issue",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+    ],
+    visibility = ["PUBLIC"],
+)

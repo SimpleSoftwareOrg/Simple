@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/outside/d1/d1_sync/src/d1_sync_part.h"
 
 enum { MISSING_CHUNK = 8 };
@@ -21,7 +22,7 @@ static uint16_t ids_after(const outside_venue_venue *venue, const uint8_t *after
         if (got == 0 || got > MISSING_CHUNK) return count;
         memcpy(upto, chunk[got - 1u], D1_ID_BYTES);
         from = upto;
-        count = (uint16_t)(count + got);
+        count = core_at_most_u16(count + got, UINT16_MAX);
     }
     return count;
 }
@@ -83,7 +84,7 @@ static bool due_call(const d1_sync_sync *sync, const outside_venue_venue *venue,
     memset(&page, 0, sizeof page);
     page.flags = stream == D1_SYNC_STREAM_EVENT_CONTENT
                      ? 0u
-                     : (uint8_t)(D1_PAGE_GAPS_OK | (calendar_empty(venue, stream) ? D1_PAGE_EMPTY_OK : 0));
+                     : (D1_PAGE_GAPS_OK | (calendar_empty(venue, stream) ? D1_PAGE_EMPTY_OK : 0));
     chosen->operation = d1_sync_operation_of(stream);
     memcpy(chosen->arg, &page, sizeof page);
     return true;

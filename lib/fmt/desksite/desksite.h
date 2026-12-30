@@ -125,9 +125,9 @@ typedef struct desksite_t {
     desksite_path_t forms[DESKSITE_FORMS_MAX];
 } desksite_t;
 
-desksite_rc desksite_parse(core_str_t text, desksite_t *out, desksite_error_t *err);
-desksite_path_verdict desksite_judge_path(const desksite_t *site, core_str_t path);
-bool desksite_lists_host(const desksite_t *site, core_str_t host);
-desksite_rc desksite_check_plan(const desksite_t *site, const deskplan_t *plan, desksite_finding_t *finding);
+__attribute__((warn_unused_result)) desksite_rc desksite_parse(core_str_t text, desksite_t *out, desksite_error_t *err);
+__attribute__((warn_unused_result)) desksite_path_verdict desksite_judge_path(const desksite_t *site, core_str_t path);
+__attribute__((warn_unused_result)) bool desksite_lists_host(const desksite_t *site, core_str_t host);
+__attribute__((warn_unused_result)) desksite_rc desksite_check_plan(const desksite_t *site, const deskplan_t *plan, desksite_finding_t *finding);
 
 #endif

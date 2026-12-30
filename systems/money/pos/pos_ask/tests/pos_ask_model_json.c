@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/pos/pos_ask/tests/pos_ask_model.h"
 
 const char *const model_group_names[MODEL_NAMES] = {
@@ -135,7 +136,7 @@ static const uint32_t tool_fields[POS_TOOLS] = {0x384u, 0x000u, 0x07Eu, 0x01Fu, 
                                                 0x001u, 0x201u, 0x402u, 0x406u, 0x004u};
 
 void pos_ask_model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]) {
-    call->tool = (uint16_t)(tool % POS_TOOLS);
+    call->tool = tool % POS_TOOLS;
     call->unknown = selectors[0] % 7u == 0u;
     call->unknown_first = (selectors[0] & 8u) != 0u;
     choose_values(call, selectors);
@@ -186,5 +187,5 @@ uint32_t pos_ask_model_json(const model_call *call, char *json, size_t capacity)
     member(&writer, "product_id", call->product);
     if (call->unknown && !call->unknown_first) member(&writer, "price", &unknown_value);
     put(&writer, "}");
-    return (uint32_t)writer.used;
+    return testfit_u32(writer.used);
 }

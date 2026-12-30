@@ -82,20 +82,64 @@ capacity.
 The arguments (`postool_category_args_test`), the removal decision and the requests belong to `pos_ask`, the catalog golden rows and
 `changes`; the product tools to `view_products`.
 
+## Data for a page
+
+Only `list_categories` (`POS_TOOL_LIST_CATEGORIES` with `POS_OUTCOME_READ`) provides data for a page (`fill_data = view_categories_data_list`,
+`table = &view_categories_list_table`). Other non-error reads answer a page with `"not on a page yet"`; error replies return 0 bytes with
+`is_error` 1. `list_categories` has no offset and emits one row of shape `VIEW_CATEGORIES_SHAPE_CATEGORY` (4) per category returned by
+`view_categories_listed` that `items_category_describe` finds; the library stops at 40 rows and counts the rest (for 64 categories, 40 rows
+and rest 24). An unread menu yields 0 rows and no error.
+
+| Column | Key | Kind | Label | Rank | Class | Value | Left out when |
+|---|---|---|---|---|---|---|---|
+| `id` | 1 | identity | Number | 3 | open | `5`, or `new-2` for a local category | never |
+| `open` | 2 | link | Open | 1 | open | `group:` and the `id` | never |
+| `name` | 3 | words | Category | 1 | open | name (masked with `ROWS_MASK_SPACE`), or `(no name)` when empty | never |
+| `on_sale` | 4 | number | On sale | 1 | open | `on_sale`, including `0` | never |
+| `retired` | 5 | number | Not on sale | 2 | open | `retired`, including `0` | never |
+| `order` | 6 | number | Order | 3 | open | `order`, may be below zero | `order_known` is false |
+| `sync` | 7 | state | Till | 2 | open | state key below | `ITEMS_SYNC_NONE` |
+| `sync_words` | 9 | words | Till | 2 | open | state words below (`words_of` = 7) | `ITEMS_SYNC_NONE` |
+| `why` | 8 | words | What the till said | 3 | open | failure reason (masked), or `no reason given` when empty | `sync` is not `refused` |
+
+State key and words for `sync` / `sync_words` (page mode only, from `view_categories_sync_pairs`; the text answer keeps its existing
+wording): `in_the_till` / `In the till` (`ITEMS_SYNC_ON_POS`), `not_yet` / `Not in the till yet` (`ITEMS_SYNC_WAITING`),
+`refused` / `Refused by the till` (`ITEMS_SYNC_FAILED`).
+
+Left out on purpose (no column): stand name and number, tax group, unit, count of deleted products, flags (`POS_FLAG_NAME_CUT`,
+`POS_CATEGORY_FLAG_EXTRAS`, `POS_CATEGORY_FLAG_STAND_CUT`), and the reason of a waiting (held) change.
+
 ## Files
 
 | File | Content |
 |---|---|
-| `view_categories.h` | shapes, keys, limits, the scratch type, the descriptor |
-| `src/view_categories_on.c` | the handler, the plan (which fill, error or not), the arguments that must hold |
+| `view_categories.h` | shapes, keys, limits, the scratch type, the descriptor, `view_categories_list_table` |
+| `src/view_categories_on.c` | the handler, the plan (text fill, optional data fill and table, error or not), the arguments that must hold |
+| `src/view_categories_columns.c` | `view_categories_list_table` and its column definitions |
+| `src/view_categories_data.c` | `view_categories_data_list` and its data cell helpers |
 | `src/view_categories_line.c` | ids, products, prices, reasons, the product line |
 | `src/view_categories_category.c` | the category label and line |
 | `src/view_categories_refuse.c`, `src/view_categories_remove.c` | the refusal texts; the `NOT_REMOVABLE` texts and the products waiting for a category |
-| `src/view_categories_list.c`, `src/view_categories_write.c` | the budget loop and `list_categories`; the heads of the writing tools, the text and the broken reply |
+| `src/view_categories_list.c`, `src/view_categories_write.c` | the budget loop and `list_categories` (`view_categories_listed` shared with data mode); the heads of the writing tools, the text and the broken reply |
 | `src/view_categories_glue.h`, `.c` | the glue of `runtime.md` 5.2 |
 | `tests/view_categories_bench*.c`, `_seed.c`, `.h` | the bench (`items` and this module in the evtest kit; menus built with the old fixture through `put_*` inputs and stored facts), the direct harness |
+| `tests/view_categories_data_kit.h`, `.c` | shared page-mode helpers for `view_categories_data_test` and `view_categories_fuzz` |
+| `tests/view_categories_golden_test.c` | pinned text answers for `list_categories` before adding data mode |
+| `tests/view_categories_data_test.c` | page-mode table, cells, state words, limits, hostile text, hidden-field marks, and error checks |
 | `tests/view_categories_*_test.c` | the tests above |
-| `tests/view_categories_model*.c`, `.h`, `tests/view_categories_fuzz.c` | the model and the fuzz target |
+| `tests/view_categories_model*.c`, `.h`, `tests/view_categories_fuzz.c` | the model and the fuzz target (checks both text and page mode) |
+
+## Reads for the pages of the club
+
+`view_categories_list_collect` fills the categories of a page straight from the state, all of them or the one of `group`; groups with nothing on sale stand last, unlike in the tool;
+`view_categories_waiting_collect` fills only those with a change that waits or was refused, for an owner only: what was asked, how it stands, the till's reason. A
+refused new name stands there and nowhere else: the group itself keeps the name of the till. Its table is `view_categories_waiting_table`,
+one row for each group: `kind` (`new` or `change`), `state` (`waiting`, `refused`, `unclear`), the words of the till in `till_words`
+(`till_words_cut`: the till said more than the 64 bytes that are kept), what this server found out itself in `server_words`,
+the new name and place, and the old name when the till has the group (`in_till`).
+`_before` finds the place after the last row a reader has seen. `view_categories_page_table` holds number, link, name, how many
+products are on sale, and `waits`: `new` for a group the till does not have yet, `change` for one whose new name waits, else `none`.
+Both tables hold facts only; the sentences stand in the documents of the pages.
 
 ## Fuzz and mutation check
 
@@ -125,3 +169,5 @@ Ten guards were broken once each, built under the sanitizers (`toolchains//:linu
 | `view_categories_refuse.c` the named category wins | `group` only | six tests; the fuzz |
 | `view_categories_category.c` a listed or local category has a stand | local not counted | five tests; the fuzz |
 | `view_categories_list.c` gone categories are not listed | accepted | one test; the fuzz |
+
+With `sold_only` the list of the page leaves out the groups with nothing on sale; the page asks so for people who are not owners. One group asked for by its number is there all the same, and the tool's list is whole for everybody.

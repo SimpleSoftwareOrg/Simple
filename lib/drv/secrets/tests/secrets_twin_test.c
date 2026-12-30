@@ -143,6 +143,52 @@ static void t_secrets_a_removed_key_cannot_bring_the_twin_of_the_file_back(ctest
     CHECK(test, core_str_eq(twin_given("BOT_STAFF"), core_str_from_cstr(bot_one_again)));
 }
 
+static bool twin_yields(const char *name, const char *value, const char *beside, const char *other) {
+    const secrets_held key = {.name = core_str_from_cstr(name), .value = core_str_from_cstr(value)};
+    const secrets_held held = {.name = core_str_from_cstr(beside), .value = core_str_from_cstr(other)};
+    return secrets_bot_yields(kit_store(), &key, &held);
+}
+
+static void t_secrets_a_key_from_elsewhere_yields_to_the_first_account(ctest_t *test) {
+    CHECK(test, kit_load("BOT_TEST=1234567:fakefakefakefakefakefakefakefake03\nBOT_TEST_HOSTS=api.example.com\n") == SECRETS_OK);
+    CHECK(test, !twin_yields("BOT_TEST", bot_one, "BOT_LIVE", bot_one_again));
+    secrets_keys_apart(kit_store(), twin_rules, sizeof twin_rules / sizeof twin_rules[0]);
+    CHECK(test, twin_yields("BOT_TEST", bot_one, "BOT_LIVE", bot_one_again));
+    CHECK(test, twin_yields("BOT_STAFF", bot_one, "BOT_TEST", bot_one));
+    CHECK(test, twin_yields("BOT_STAFF", bot_two, NULL, NULL));
+}
+
+static void t_secrets_a_key_from_elsewhere_stands_before_the_others(ctest_t *test) {
+    CHECK(test, kit_load("NOTHING=fake\n") == SECRETS_OK);
+    secrets_keys_apart(kit_store(), twin_rules, sizeof twin_rules / sizeof twin_rules[0]);
+    CHECK(test, !twin_yields("BOT_LIVE", bot_one, "BOT_TEST", bot_one));
+    CHECK(test, !twin_yields("BOT_TEST", bot_one, "BOT_STAFF", bot_one));
+    CHECK(test, !twin_yields("BOT_TEST", bot_one, "BOT_LIVE", bot_three));
+    CHECK(test, !twin_yields("BOT_TEST", bot_one, "LONG_CODE", bot_one));
+    CHECK(test, !twin_yields("BOT_TEST", "", "BOT_LIVE", ""));
+    CHECK(test, !twin_yields("NO_SUCH_NAME", bot_one, "BOT_LIVE", bot_one));
+}
+
+static bool twin_beside(const char *name, uint16_t position, uint32_t number) {
+    const keybook_rule *rule = secrets_bot_beside(kit_store(), core_str_from_cstr(name), position);
+    return number == 0 ? rule == NULL : rule != NULL && rule->number == number;
+}
+
+static bool twin_two_beside(const char *name, uint32_t first, uint32_t second) {
+    return twin_beside(name, 0, first) && twin_beside(name, 1, second) && twin_beside(name, 2, 0);
+}
+
+static void t_secrets_the_bots_beside_a_bot_are_those_that_come_first(ctest_t *test) {
+    CHECK(test, kit_load("NOTHING=fake\n") == SECRETS_OK);
+    CHECK(test, twin_beside("BOT_TEST", 0, 0));
+    secrets_keys_apart(kit_store(), twin_rules, sizeof twin_rules / sizeof twin_rules[0]);
+    CHECK(test, twin_beside("BOT_LIVE", 0, 0));
+    CHECK(test, twin_beside("BOT_TEST", 0, TWIN_LIVE) && twin_beside("BOT_TEST", 1, 0));
+    CHECK(test, twin_two_beside("BOT_STAFF", TWIN_TEST, TWIN_LIVE));
+    CHECK(test, twin_beside("LONG_CODE", 0, 0) && twin_beside("NO_SUCH_NAME", 0, 0));
+    CHECK(test, secrets_bot_beside(NULL, core_str_from_cstr("BOT_TEST"), 0) == NULL);
+}
+
 CTEST_SUITE("secrets_twin",
             {"the_staff_bot_is_a_bot_of_its_own", t_secrets_the_staff_bot_is_a_bot_of_its_own},
             {"the_test_bot_is_not_the_live_bot", t_secrets_the_test_bot_is_not_the_live_bot},
@@ -153,4 +199,7 @@ CTEST_SUITE("secrets_twin",
             {"two_equal_bots_in_the_file_silence_the_staff_bot", t_secrets_two_equal_bots_in_the_file_silence_the_staff_bot},
             {"without_a_key_page_the_rules_still_count", t_secrets_without_a_key_page_the_rules_still_count},
             {"a_table_with_one_number_twice_is_no_table", t_secrets_a_table_with_one_number_twice_is_no_table},
-            {"a_removed_key_cannot_bring_the_twin_of_the_file_back", t_secrets_a_removed_key_cannot_bring_the_twin_of_the_file_back})
+            {"a_removed_key_cannot_bring_the_twin_of_the_file_back", t_secrets_a_removed_key_cannot_bring_the_twin_of_the_file_back},
+            {"a_key_from_elsewhere_yields_to_the_first_account", t_secrets_a_key_from_elsewhere_yields_to_the_first_account},
+            {"a_key_from_elsewhere_stands_before_the_others", t_secrets_a_key_from_elsewhere_stands_before_the_others},
+            {"the_bots_beside_a_bot_are_those_that_come_first", t_secrets_the_bots_beside_a_bot_are_those_that_come_first})

@@ -17,6 +17,6 @@ typedef struct tally_foreign_bench {
 } tally_foreign_bench;
 
 void tally_foreign_bench_describe(tally_foreign_bench *bench);
-evwire_finding tally_foreign_bench_check(const ev_application *application, evwire_mode mode, evwire_report *report);
+__attribute__((warn_unused_result)) evwire_finding tally_foreign_bench_check(const ev_application *application, evwire_mode mode, evwire_report *report);
 
 #endif

@@ -17,7 +17,7 @@ static const ev_field editorial_posting_audited_fields[] = {
     {.name = "call_conn", .scalar = EV_U64, .offset = offsetof(editorial_posting_audited, call_conn), .count = 1},
     {.name = "person", .scalar = EV_U32, .offset = offsetof(editorial_posting_audited, person), .count = 1},
     {.name = "action", .scalar = EV_U8, .offset = offsetof(editorial_posting_audited, action), .count = 1, .bounded = true, .low = 0, .high = 23},
-    {.name = "caller", .scalar = EV_U8, .offset = offsetof(editorial_posting_audited, caller), .count = 1, .bounded = true, .low = 0, .high = 3},
+    {.name = "caller", .scalar = EV_U8, .offset = offsetof(editorial_posting_audited, caller), .count = 1, .bounded = true, .low = 0, .high = CALL_CALLER_MAX},
     {.name = "outcome", .scalar = EV_U8, .offset = offsetof(editorial_posting_audited, outcome), .count = 1, .bounded = true, .low = 1, .high = 4},
     {.name = "reason", .scalar = EV_U8, .offset = offsetof(editorial_posting_audited, reason), .count = 1, .bounded = true, .low = 0, .high = 63},
 };
@@ -125,7 +125,7 @@ static const ev_field editorial_setup_audited_fields[] = {
     {.name = "call_conn", .scalar = EV_U64, .offset = offsetof(editorial_setup_audited, call_conn), .count = 1},
     {.name = "person", .scalar = EV_U32, .offset = offsetof(editorial_setup_audited, person), .count = 1},
     {.name = "action", .scalar = EV_U16, .offset = offsetof(editorial_setup_audited, action), .count = 1, .bounded = true, .low = 0, .high = CALL_TOOL_MAX},
-    {.name = "caller", .scalar = EV_U8, .offset = offsetof(editorial_setup_audited, caller), .count = 1, .bounded = true, .low = 0, .high = CALL_CALLER_LOGGED},
+    {.name = "caller", .scalar = EV_U8, .offset = offsetof(editorial_setup_audited, caller), .count = 1, .bounded = true, .low = 0, .high = CALL_CALLER_MAX},
     {.name = "setting_kind", .scalar = EV_U8, .offset = offsetof(editorial_setup_audited, setting_kind), .count = 1, .bounded = true, .low = 0, .high = 31},
     {.name = "outcome", .scalar = EV_U8, .offset = offsetof(editorial_setup_audited, outcome), .count = 1, .bounded = true, .low = 1, .high = 4},
     {.name = "reason", .scalar = EV_U8, .offset = offsetof(editorial_setup_audited, reason), .count = 1, .bounded = true, .low = 0, .high = 63},

@@ -56,29 +56,29 @@ typedef struct bench_record {
 
 extern const int64_t reply_bench_t0;
 
-bool reply_bench_open(void);
-bool reply_bench_reset(void);
-evtest_kit *reply_bench_kit(void);
-endpoints_state *reply_bench_table(void);
-const reply_calls *reply_bench_calls(void);
+__attribute__((warn_unused_result)) bool reply_bench_open(void);
+__attribute__((warn_unused_result)) bool reply_bench_reset(void);
+__attribute__((warn_unused_result)) evtest_kit *reply_bench_kit(void);
+__attribute__((warn_unused_result)) endpoints_state *reply_bench_table(void);
+__attribute__((warn_unused_result)) const reply_calls *reply_bench_calls(void);
 void reply_bench_refuse(uint32_t kinds);
 void reply_bench_store(bool stored);
-int64_t reply_bench_time(void);
+__attribute__((warn_unused_result)) int64_t reply_bench_time(void);
 
-bench_pending reply_bench_sent(uint64_t conn);
-bench_pending bench_parked(uint64_t conn);
-uint32_t bench_pack_pending(const bench_pending *spec, unsigned char *payload, uint32_t room);
-evtest_rc reply_bench_open_call(const bench_pending *spec);
-evtest_rc reply_bench_envelope(uint64_t conn, uint16_t kind);
-evtest_rc reply_bench_ask(uint64_t conn);
+__attribute__((warn_unused_result)) bench_pending reply_bench_sent(uint64_t conn);
+__attribute__((warn_unused_result)) bench_pending bench_parked(uint64_t conn);
+__attribute__((warn_unused_result)) uint32_t bench_pack_pending(const bench_pending *spec, unsigned char *payload, uint32_t room);
+__attribute__((warn_unused_result)) evtest_rc reply_bench_open_call(const bench_pending *spec);
+__attribute__((warn_unused_result)) evtest_rc reply_bench_envelope(uint64_t conn, uint16_t kind);
+__attribute__((warn_unused_result)) evtest_rc reply_bench_ask(uint64_t conn);
 
-evtest_rc reply_bench_step_at(uint16_t kind, const void *payload, uint32_t length, int64_t time_us);
-evtest_rc reply_bench_fold(uint16_t kind, const void *payload, uint32_t length);
-evtest_rc reply_bench_tick(uint32_t missed, int64_t time_us);
-evtest_rc bench_ticks(uint32_t count);
-evtest_rc bench_closed(uint64_t conn);
-evtest_rc reply_bench_send_last(uint64_t conn);
-evtest_rc reply_bench_refused(uint64_t origin_seq, uint8_t reason);
+__attribute__((warn_unused_result)) evtest_rc reply_bench_step_at(uint16_t kind, const void *payload, uint32_t length, int64_t time_us);
+__attribute__((warn_unused_result)) evtest_rc reply_bench_fold(uint16_t kind, const void *payload, uint32_t length);
+__attribute__((warn_unused_result)) evtest_rc reply_bench_tick(uint32_t missed, int64_t time_us);
+__attribute__((warn_unused_result)) evtest_rc bench_ticks(uint32_t count);
+__attribute__((warn_unused_result)) evtest_rc bench_closed(uint64_t conn);
+__attribute__((warn_unused_result)) evtest_rc reply_bench_send_last(uint64_t conn);
+__attribute__((warn_unused_result)) evtest_rc reply_bench_refused(uint64_t origin_seq, uint8_t reason);
 
 typedef struct bench_text {
     const char *text;
@@ -87,17 +87,17 @@ typedef struct bench_text {
     uint8_t reserved[7];
 } bench_text;
 
-uint32_t bench_reply_tail(const bench_text *spec, call_reply *fixed, unsigned char *tail);
-evtest_rc bench_reply(uint64_t conn, const char *text, uint8_t is_error);
-evtest_rc bench_reply_raw(const call_reply *fixed, const unsigned char *tail, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) uint32_t bench_reply_tail(const bench_text *spec, call_reply *fixed, unsigned char *tail);
+__attribute__((warn_unused_result)) evtest_rc bench_reply(uint64_t conn, const char *text, uint8_t is_error);
+__attribute__((warn_unused_result)) evtest_rc bench_reply_raw(const call_reply *fixed, const unsigned char *tail, uint32_t tail_bytes);
 
-uint32_t reply_bench_count(uint16_t kind);
-bool reply_bench_nth(uint16_t kind, uint32_t nth, bench_record *record);
-uint32_t reply_bench_outputs(void);
-uint32_t reply_bench_answer(uint64_t conn, char *answer, uint32_t room);
-const reply_call *reply_bench_call_of(uint64_t conn);
-uint32_t reply_bench_used(void);
-bool reply_bench_same_answer(uint64_t conn, const mcp_in_t *request, const menu_oracle_mode *mode);
-mcp_in_t reply_bench_request(const bench_pending *spec, core_str_t body);
+__attribute__((warn_unused_result)) uint32_t reply_bench_count(uint16_t kind);
+__attribute__((warn_unused_result)) bool reply_bench_nth(uint16_t kind, uint32_t nth, bench_record *record);
+__attribute__((warn_unused_result)) uint32_t reply_bench_outputs(void);
+__attribute__((warn_unused_result)) uint32_t reply_bench_answer(uint64_t conn, char *answer, uint32_t room);
+__attribute__((warn_unused_result)) const reply_call *reply_bench_call_of(uint64_t conn);
+__attribute__((warn_unused_result)) uint32_t reply_bench_used(void);
+__attribute__((warn_unused_result)) bool reply_bench_same_answer(uint64_t conn, const mcp_in_t *request, const menu_oracle_mode *mode);
+__attribute__((warn_unused_result)) mcp_in_t reply_bench_request(const bench_pending *spec, core_str_t body);
 
 #endif

@@ -21,6 +21,8 @@ const dump_new_row dump_new_rows[] = {
     {"outcall.blobs", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"mcpserve.calls", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"mcpserve.kept", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
+    {"press.settings", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
+    {"press.book", DUMP_NEW_DERIVED, "press.counts", NULL, NULL, NULL},
     {"feedback.book", DUMP_NEW_COMPARED, "feedback.counts", NULL, NULL, NULL},
     {"venue.money", DUMP_NEW_DERIVED, "money.venue_counts", NULL, NULL, NULL},
     {"staff.contracts", DUMP_NEW_COMPARED, "contracts.counts", NULL, NULL, NULL},
@@ -53,6 +55,7 @@ const dump_new_row dump_new_rows[] = {
     {"icash.seen", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"icash.lines", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"invoices.lines", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
+    {"money.costs", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"d1.sync", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"d1.walk", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"d1.seen", DUMP_NEW_DERIVED, "d1_seen.counts", NULL, NULL, NULL},
@@ -121,6 +124,7 @@ const dump_new_row dump_new_rows[] = {
     {"channels.keys", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting", "//systems/posting/channels/chan_keys:chan_keys_fold_test"},
     {"channels.notice_send", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting",
      "//systems/posting/channels/notice_send:notice_send_request_test"},
+    {"channels.picture", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting", "//systems/posting/channels/chan_picture:chan_picture_test"},
     {"channels.telegram_parse", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting",
      "//systems/posting/channels/telegram:telegram_request_build_test"},
     {"channels.viber_parse", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting", "//systems/posting/channels/viber:viber_request_build_test"},
@@ -168,6 +172,8 @@ const dump_new_row dump_new_rows[] = {
      "//systems/inbox/sources/sources_setup:sources_setup_actions_test"},
     {"sources.reviews_send", DUMP_NEW_NEW_ONLY, NULL, NULL, "inbox",
      "//systems/inbox/sources/reviews_send:reviews_send_test"},
+    {"screenbook.book", DUMP_NEW_NEW_ONLY, NULL, NULL, "screens", "//systems/screens/book/screens_ask:screens_ask_way_test"},
+    {"screens.people", DUMP_NEW_NEW_ONLY, NULL, NULL, "screens", "//systems/screens/book/screens_people:screens_people_test"},
 };
 
 
@@ -194,6 +200,7 @@ const char *const dump_new_no_old_keys[] = {
     "outside_money.category", "outside_money.change", "outside_money.receipt",
     "outside_money.sales_night", "outside_money.card_night", "outside_money.wallet",
     "outside_money.counts", "d1_seen.counts", "calendar_content.entry", "calendar_content.counts",
+    "press.row", "press.counts",
 };
 
 const size_t dump_new_no_old_key_count = sizeof dump_new_no_old_keys / sizeof dump_new_no_old_keys[0];

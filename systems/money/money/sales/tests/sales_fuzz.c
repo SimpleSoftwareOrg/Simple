@@ -205,11 +205,12 @@ static void fold_stored(reader *input, uint16_t kind, const void *bytes, uint32_
 
 static void stored_fact(reader *input) {
     static const int64_t totals[] = {0, 5, 100000000, 100000001, -1, INT64_MIN, INT64_MAX};
-    uint8_t kind = next_byte(input) % 5u;
+    uint8_t kind = next_byte(input) % 6u;
     money_sales_receipt receipt = pick_receipt(input);
     money_sales_night_totals night_totals = sales_bench_totals_of(receipt.night, totals[next_byte(input) % 7u], totals[next_byte(input) % 7u]);
     money_sales_mark mark = {.up_to_utc = pick_mark(input)};
     money_sales_rejected rejected = {.receipt = receipt.receipt, .night = receipt.night, .command = 1, .reason = next_byte(input)};
+    money_sales_night_visitors visitors = {.night = receipt.night, .visitors = 1u + rejected.reason};
     receipt.reserved[0] = 0;
     receipt.reserved[1] = 0;
     receipt.reserved[2] = 0;
@@ -220,6 +221,30 @@ static void stored_fact(reader *input) {
     if (kind == 2u) fold_stored(input, MONEY_SALES_NIGHT_TOTALS_DROPPED, &night_totals, sizeof night_totals);
     if (kind == 3u) fold_stored(input, MONEY_SALES_TAKEN_UP_TO, &mark, sizeof mark);
     if (kind == 4u) fold_stored(input, MONEY_SALES_REJECTED, &rejected, sizeof rejected);
+    if (kind == 5u) fold_stored(input, MONEY_SALES_NIGHT_VISITORS_SET, &visitors, sizeof visitors);
+}
+
+static money_sales_night_income pick_income(reader *input) {
+    static const int64_t cents[] = {0, 5, 70000, 100000000, 100000001, -1, INT64_MIN, INT64_MAX};
+    static const uint32_t visitors[] = {0, 1, 120, 100000, 100001, UINT32_MAX, 0, 90};
+    uint8_t amounts = next_byte(input);
+    uint8_t detail = next_byte(input);
+    money_sales_night_income income = bench_income(pick_night(input), cents[amounts % 8u], cents[amounts / 8u % 8u],
+                                                   visitors[detail % 8u]);
+    if (input->kit || detail < 224u) return income;
+    if (detail % 4u == 0u) income.call.ticket.caller = 0;
+    if (detail % 4u == 1u) income.call.ticket.tool = 160;
+    if (detail % 4u == 2u) income.call.address.slot = 6;
+    if (detail % 4u == 3u) income.call.address.system = 17;
+    return income;
+}
+
+static int64_t pick_clock(reader *input, int32_t night) {
+    static const int64_t after_start[] = {86399, 86400, 86401, 90000, 1000000, 0, 82799, 82800};
+    uint8_t variant = next_byte(input);
+    if (variant % 16u == 15u) return input->kit ? 0 : INT64_MIN;
+    if (night < MONEY_NIGHT_MIN || night > MONEY_NIGHT_MAX) return (int64_t)BENCH_TIME_S * 1000000;
+    return (bench_start(night) + after_start[variant % 8u]) * 1000000 - (variant >= 128u ? 1 : 0);
 }
 
 static void compare_kit_outputs(void) {
@@ -231,6 +256,24 @@ static void compare_kit_outputs(void) {
         require(head.kind == predicted.kinds[index] && head.len == predicted.lengths[index]);
         require(memcmp(payload, predicted.bytes[index], head.len) == 0);
     }
+}
+
+static void run_income(reader *input) {
+    money_sales_night_income income = pick_income(input);
+    int64_t time_us = pick_clock(input, income.night);
+    fmodel_income_step step = {.part = current(input), .income = &income, .time_us = time_us};
+    fmodel_income(&step, &predicted, &after);
+    if (input->kit) {
+        require(bench_put_income_at(&income, time_us) == EVTEST_OK);
+        compare_kit_outputs();
+        require(memcmp(bench_part(), &after, sizeof after) == 0);
+        return;
+    }
+    direct_income(&actual, &income, time_us, &sink);
+    require(fmodel_same_outputs(&predicted, &sink));
+    require(direct_outputs_valid(&sink));
+    direct_fold_outputs(&actual, &sink);
+    require(memcmp(&actual, &after, sizeof after) == 0);
 }
 
 static void run_kit(const money_sales_receipt *receipt, bool mark_step, int64_t up_to_utc) {
@@ -260,9 +303,14 @@ static void run_direct(const money_sales_receipt *receipt, bool mark_step, int64
 }
 
 static void run_one(reader *input) {
-    bool mark_step = next_byte(input) % 3u == 0u;
+    uint8_t choice = next_byte(input);
+    bool mark_step = choice % 3u == 0u;
     money_sales_receipt receipt = pick_receipt(input);
     int64_t up_to_utc = pick_mark(input);
+    if (choice >= 160u) {
+        run_income(input);
+        return;
+    }
     if (input->kit) {
         run_kit(&receipt, mark_step, up_to_utc);
     } else {

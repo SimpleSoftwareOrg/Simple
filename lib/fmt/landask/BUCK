@@ -1,0 +1,40 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "landask",
+    srcs = [
+        "src/landask_answer.c",
+        "src/landask_question.c",
+        "src/landask_text.c",
+    ],
+    headers = [
+        "landask.h",
+        "src/landask_internal.h",
+    ],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/buildask:buildask",
+        "//lib/fmt/landquestion:landquestion",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "landask_kit",
+    srcs = ["tests/landask_kit.c"],
+    headers = ["tests/landask_kit.h"],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [
+        ":landask",
+        "//lib/ds/landproof:landproof",
+    ],
+)
+
+c_test(name = "landask_question_test", srcs = ["tests/landask_question_test.c"], deps = [":landask_kit"])
+
+c_test(name = "landask_answer_test", srcs = ["tests/landask_answer_test.c"], deps = [":landask_kit"])
+
+c_test(name = "landask_list_test", srcs = ["tests/landask_list_test.c"], deps = [":landask_kit"])
+
+c_fuzz(name = "landask_fuzz", srcs = ["tests/landask_fuzz.c"], deps = [":landask_kit", "//lib/fmt/sha256:sha256"])

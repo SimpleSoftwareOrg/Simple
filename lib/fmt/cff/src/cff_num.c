@@ -1,3 +1,4 @@
+#include "lib/base/core/bytes.h"
 #include "lib/fmt/cff/src/cff_internal.h"
 
 #include <limits.h>
@@ -10,6 +11,8 @@ enum {
     CFF_BIAS_LIMIT_SMALL = 1240,
     CFF_BIAS_LIMIT_MEDIUM = 33900
 };
+
+enum { CFF_FIXED_PER_256TH = CFF_FIXED_ONE / 256, CFF_FIXED_HALF_256TH = CFF_FIXED_PER_256TH / 2 };
 
 int32_t cff_subr_bias(uint32_t count) {
     if (count < CFF_BIAS_LIMIT_SMALL) {
@@ -37,41 +40,23 @@ bool cff_narrow_u32(size_t value, uint32_t *out) {
     return true;
 }
 
-uint16_t cff_read_u16_be(const uint8_t *bytes) {
-    uint32_t high = (uint32_t)bytes[0] << 8;
-    uint32_t low = (uint32_t)bytes[1];
-    uint16_t result = 0u;
-    if (cff_narrow_u16((uint64_t)(high | low), &result)) {
-        return result;
-    }
-    return 0u;
-}
-
-uint32_t cff_read_u32_be(const uint8_t *bytes) {
-    uint32_t value = (uint32_t)bytes[0] << 24;
-    value |= (uint32_t)bytes[1] << 16;
-    value |= (uint32_t)bytes[2] << 8;
-    value |= (uint32_t)bytes[3];
-    return value;
-}
-
 uint32_t cff_read_offset_be(const uint8_t *bytes, uint8_t off_size) {
     uint32_t value = 0;
     for (uint8_t step = 0; step < off_size; step++) {
-        value = (value << 8) | (uint32_t)bytes[step];
+        value = (value << CORE_BITS_OF_BYTE) | (uint32_t)bytes[step];
     }
     return value;
 }
 
 int32_t cff_u32_to_i32(uint32_t bits) {
-    if (bits <= 0x7FFFFFFFu) {
+    if (bits <= INT32_MAX) {
         return (int32_t)bits;
     }
-    return (int32_t)(bits - 0x80000000u) - INT32_MAX - 1;
+    return (int32_t)(bits & INT32_MAX) + INT32_MIN;
 }
 
 int32_t cff_i16_to_fixed(int32_t whole) {
-    uint32_t shifted = (uint32_t)whole * 65536u;
+    uint32_t shifted = (uint32_t)whole * CFF_FIXED_ONE;
     return cff_u32_to_i32(shifted);
 }
 
@@ -87,12 +72,12 @@ bool cff_add_i32(int32_t left, int32_t right, int32_t *out) {
 }
 
 int32_t cff_round_to_256th(int32_t value) {
-    int32_t quotient = value / 256;
-    int32_t remainder = value % 256;
-    if (remainder >= 128) {
+    int32_t quotient = value / CFF_FIXED_PER_256TH;
+    int32_t remainder = value % CFF_FIXED_PER_256TH;
+    if (remainder >= CFF_FIXED_HALF_256TH) {
         return quotient + 1;
     }
-    if (remainder <= -128) {
+    if (remainder <= -CFF_FIXED_HALF_256TH) {
         return quotient - 1;
     }
     return quotient;
@@ -100,7 +85,7 @@ int32_t cff_round_to_256th(int32_t value) {
 
 bool cff_fixed_is_whole(int32_t value) {
     uint32_t bits = (uint32_t)value;
-    return (bits & 0xFFFFu) == 0u;
+    return (bits & UINT16_MAX) == 0u;
 }
 
 uint64_t cff_abs_diff_i32(int32_t end_val, int32_t start_val) {

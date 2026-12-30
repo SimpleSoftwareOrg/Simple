@@ -96,7 +96,7 @@ static void inbox_view_audit_put_allowed(inbox_view_audit_book *state, const inb
 static bool inbox_view_audit_event_ok(const mail_inbox_viewed *event) {
     if (event->outcome < MAIL_INBOX_AUDIT_ALLOWED || event->outcome > MAIL_INBOX_AUDIT_INVALID) return false;
     if (event->action > MAIL_INBOX_ACTION_AUDIT) return false;
-    if (event->caller < CALL_CALLER_PERSON || event->caller > CALL_CALLER_LOGGED) return false;
+    if (event->caller < CALL_CALLER_PERSON || event->caller > CALL_CALLER_MAX) return false;
     return inbox_view_all_zero(event->reserved, sizeof event->reserved);
 }
 

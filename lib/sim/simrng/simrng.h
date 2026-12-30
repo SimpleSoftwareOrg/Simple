@@ -68,9 +68,9 @@ typedef struct simrng_t {
 } simrng_t;
 
 void simrng_seed(simrng_t *r, uint64_t seed);
-uint64_t simrng_u64(simrng_t *r);
+__attribute__((warn_unused_result)) uint64_t simrng_u64(simrng_t *r);
 void simrng_split(const simrng_t *parent, uint64_t label, simrng_t *child);
-uint64_t simrng_below(simrng_t *r, uint64_t n);
-ports_random_t simrng_port(simrng_t *r);
+__attribute__((warn_unused_result)) uint64_t simrng_below(simrng_t *r, uint64_t n);
+__attribute__((warn_unused_result)) ports_random_t simrng_port(simrng_t *r);
 
 #endif

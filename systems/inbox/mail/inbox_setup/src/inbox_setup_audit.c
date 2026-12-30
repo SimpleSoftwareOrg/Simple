@@ -97,7 +97,7 @@ static void inbox_setup_put_allowed(inbox_setup_audit_book *audit, const inbox_s
 static bool inbox_setup_viewed_ok(const mail_setup_viewed *event) {
     if (event->outcome < MAIL_INBOX_AUDIT_ALLOWED || event->outcome > MAIL_INBOX_AUDIT_INVALID) return false;
     if (event->action > MAIL_SETUP_ACTION_ERASE_THREAD) return false;
-    if (event->caller < CALL_CALLER_PERSON || event->caller > CALL_CALLER_LOGGED) return false;
+    if (event->caller < CALL_CALLER_PERSON || event->caller > CALL_CALLER_MAX) return false;
     return inbox_setup_all_zero(event->reserved, sizeof event->reserved);
 }
 

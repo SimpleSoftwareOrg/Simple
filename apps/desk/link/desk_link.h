@@ -36,8 +36,9 @@ typedef struct desk_link_room {
     char page[DESK_LINK_PAGE_MOST];
 } desk_link_room;
 
-bool desk_link_host_ok(core_str_t hosts, core_str_t host, bool only_test);
-bool desk_link_page(core_buf_t *out, const deskplan_start_t *start);
-desk_link_answer desk_link_write(const desk_link_folders *folders, desk_link_room *room, const desk_pages_plan *loaded, const desk_link_pair *wanted);
+__attribute__((warn_unused_result)) bool desk_link_host_ok(core_str_t hosts, core_str_t host, bool only_test);
+__attribute__((warn_unused_result)) bool desk_link_page(core_buf_t *out, const deskplan_start_t *start);
+__attribute__((warn_unused_result)) desk_link_answer desk_link_write(const desk_link_folders *folders, desk_link_room *room, const desk_pages_plan *loaded,
+                                                                     const desk_link_pair *wanted);
 
 #endif

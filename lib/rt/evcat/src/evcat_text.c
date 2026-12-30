@@ -35,7 +35,7 @@ void evcat_line_unsigned(evcat_line *line, uint64_t value) {
     char digits[DECIMAL_DIGITS];
     size_t count = 0;
     do {
-        digits[DECIMAL_DIGITS - 1 - count] = (char)('0' + value % 10);
+        digits[DECIMAL_DIGITS - 1 - count] = '0' + value % 10;
         value /= 10;
         count++;
     } while (value > 0);

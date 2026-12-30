@@ -51,12 +51,12 @@ typedef struct ask_lines_range {
     uint8_t month_given;
 } ask_lines_range;
 
-bool ask_lines_emit_books_set_account(ev_out *out, const books_set_account *event);
-bool ask_lines_emit_books_submit_statement(ev_out *out, const books_submit_statement *event);
-unsigned char *ask_lines_emit_books_submit_lines(ev_out *out, const books_submit_lines *event, uint32_t tail_bytes);
-unsigned char *ask_lines_emit_books_answered_lines(ev_out *out, const books_answered *event, uint32_t tail_bytes);
-const bankbook_book *ask_lines_read_book(const ev_view *view);
-const money_invoices_slice *ask_lines_read_invoices(const ev_view *view);
+void ask_lines_emit_books_set_account(ev_out *out, const books_set_account *event);
+void ask_lines_emit_books_submit_statement(ev_out *out, const books_submit_statement *event);
+__attribute__((warn_unused_result)) unsigned char *ask_lines_emit_books_submit_lines(ev_out *out, const books_submit_lines *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *ask_lines_emit_books_answered_lines(ev_out *out, const books_answered *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const bankbook_book *ask_lines_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) const money_invoices_slice *ask_lines_read_invoices(const ev_view *view);
 
 void ask_lines_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
 
@@ -67,22 +67,22 @@ void ask_lines_submit_lines(const ask_lines_run *run);
 void ask_lines_lines(const ask_lines_run *run);
 
 void ask_lines_answer(const ask_lines_run *run, books_answered *answered, core_str_t text);
-bool ask_lines_refused(const ask_lines_run *run);
+__attribute__((warn_unused_result)) bool ask_lines_refused(const ask_lines_run *run);
 void ask_lines_known(const ask_lines_run *run, const char *const *names, uint8_t count);
-const args_keys *ask_lines_keys_of(const char *const *names, uint8_t count, args_keys *keys);
+__attribute__((warn_unused_result)) const args_keys *ask_lines_keys_of(const char *const *names, uint8_t count, args_keys *keys);
 
 void ask_lines_name(ask_lines_naming *naming, const char *prefix, const char *name, const char *rest);
 void ask_lines_need(ask_lines_naming *naming, const char *prefix, const char *name);
 void ask_lines_fail_number(args_reader *reader, const char *before, uint64_t number, const char *after);
 void ask_lines_put_label(core_buf_t *text, const bankbook_book *book, uint32_t account);
-args_rc ask_lines_account(const ask_lines_run *run, uint8_t *account);
-args_rc ask_lines_statement(const ask_lines_run *run, uint16_t *statement);
-args_rc ask_lines_file(const ask_lines_run *run, const char *name, uint32_t *file);
-args_rc ask_lines_day(args_reader *reader, const char *prefix, const char *name, int32_t *day);
-args_rc ask_lines_balance(args_reader *reader, const char *prefix, const char *name, int64_t *cents);
-args_rc ask_lines_month(args_reader *reader, int32_t *month);
-int32_t ask_lines_this_month(int32_t today);
-int32_t ask_lines_last_month(int32_t today);
+__attribute__((warn_unused_result)) args_rc ask_lines_account(const ask_lines_run *run, uint8_t *account);
+__attribute__((warn_unused_result)) args_rc ask_lines_statement(const ask_lines_run *run, uint16_t *statement);
+__attribute__((warn_unused_result)) args_rc ask_lines_file(const ask_lines_run *run, const char *name, uint32_t *file);
+__attribute__((warn_unused_result)) args_rc ask_lines_day(args_reader *reader, const char *prefix, const char *name, int32_t *day);
+__attribute__((warn_unused_result)) args_rc ask_lines_balance(args_reader *reader, const char *prefix, const char *name, int64_t *cents);
+__attribute__((warn_unused_result)) args_rc ask_lines_month(args_reader *reader, int32_t *month);
+__attribute__((warn_unused_result)) int32_t ask_lines_this_month(int32_t today);
+__attribute__((warn_unused_result)) int32_t ask_lines_last_month(int32_t today);
 
 void ask_lines_read_range(const ask_lines_run *run, ask_lines_range *range);
 void ask_lines_read_line(args_reader *reader, const json_value_t *record, uint32_t index, books_line_put *line);

@@ -24,6 +24,6 @@ typedef struct kit_result {
     uint32_t trees;
 } kit_result;
 
-kit_result kit_ask(const kit_world *world, simrng_t *random);
+__attribute__((warn_unused_result)) kit_result kit_ask(const kit_world *world, simrng_t *random);
 
 #endif

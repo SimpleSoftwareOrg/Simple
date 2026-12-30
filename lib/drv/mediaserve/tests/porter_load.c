@@ -36,7 +36,7 @@ uint32_t porter_number(const porter_client *client, const char *name) {
 porter_client *porter_open(uint64_t bytes) {
     char storage[BODY_BYTES];
     core_buf_t body;
-    (void)core_buf_init(&body, storage, sizeof storage);
+    CORE_BUF_START(&body, storage);
     core_buf_put_str(&body, core_str_from_cstr("{\"kind\":\"image\",\"scope\":\"case\",\"case\":7,\"bytes\":"));
     core_buf_put_u64(&body, bytes);
     core_buf_put_char(&body, '}');
@@ -50,7 +50,7 @@ porter_client *porter_settle_one(porter_client *client) {
 static const char *target(uint32_t upload, const char *rest, uint32_t part) {
     static char storage[TARGET_BYTES];
     core_buf_t text;
-    (void)core_buf_init(&text, storage, sizeof storage);
+    CORE_BUF_START(&text, storage);
     core_buf_put_str(&text, core_str_from_cstr("/media/"));
     core_buf_put_u64(&text, upload);
     core_buf_put_str(&text, core_str_from_cstr(rest));

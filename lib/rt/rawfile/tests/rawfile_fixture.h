@@ -50,32 +50,32 @@ typedef struct tear_state {
     ports_kfs_err_t refusal;
 } tear_state;
 
-bool fixture_start(void);
-simfs_t *fixture_fs(void);
-ports_kfs_t fixture_port(void);
-core_str_t fixture_name(void);
-unsigned char *fixture_buffer(void);
-unsigned char *fixture_group_area(void);
-bool fixture_fault(simfs_fault_kind_t kind, uint64_t arg);
+__attribute__((warn_unused_result)) bool fixture_start(void);
+__attribute__((warn_unused_result)) simfs_t *fixture_fs(void);
+__attribute__((warn_unused_result)) ports_kfs_t fixture_port(void);
+__attribute__((warn_unused_result)) core_str_t fixture_name(void);
+__attribute__((warn_unused_result)) unsigned char *fixture_buffer(void);
+__attribute__((warn_unused_result)) unsigned char *fixture_group_area(void);
+__attribute__((warn_unused_result)) bool fixture_fault(simfs_fault_kind_t kind, uint64_t arg);
 
-rawfile_open_args fixture_args(rawfile_guard *guard, fixture_visits *visits);
-rawfile_rc fixture_open(rawfile *file, rawfile_guard *guard, fixture_visits *visits, rawfile_opened *opened);
-rawfile_rc fixture_open_with(rawfile *file, const rawfile_open_args *args, fixture_visits *visits, rawfile_opened *opened);
-bool fixture_visit_record(void *context, const rawfile_record *record);
+__attribute__((warn_unused_result)) rawfile_open_args fixture_args(rawfile_guard *guard, fixture_visits *visits);
+__attribute__((warn_unused_result)) rawfile_rc fixture_open(rawfile *file, rawfile_guard *guard, fixture_visits *visits, rawfile_opened *opened);
+__attribute__((warn_unused_result)) rawfile_rc fixture_open_with(rawfile *file, const rawfile_open_args *args, fixture_visits *visits, rawfile_opened *opened);
+__attribute__((warn_unused_result)) bool fixture_visit_record(void *context, const rawfile_record *record);
 
-uint32_t fixture_put_events(unsigned char *where, uint32_t cap, uint64_t first_seq, uint32_t count);
-uint32_t fixture_put_sized(unsigned char *where, uint32_t cap, uint64_t seq, uint32_t len);
-rawfile_rc fixture_commit(rawfile *file, uint64_t first_seq, uint32_t count);
-bool fixture_make_file(rawfile *file, uint32_t groups, uint32_t per_group);
+__attribute__((warn_unused_result)) uint32_t fixture_put_events(unsigned char *where, uint32_t cap, uint64_t first_seq, uint32_t count);
+__attribute__((warn_unused_result)) uint32_t fixture_put_sized(unsigned char *where, uint32_t cap, uint64_t seq, uint32_t len);
+__attribute__((warn_unused_result)) rawfile_rc fixture_commit(rawfile *file, uint64_t first_seq, uint32_t count);
+__attribute__((warn_unused_result)) bool fixture_make_file(rawfile *file, uint32_t groups, uint32_t per_group);
 
-uint64_t fixture_size(void);
-bool fixture_read(uint64_t offset, unsigned char *into, uint32_t count);
-bool fixture_append_raw(const unsigned char *bytes, uint32_t count);
-bool fixture_replace_raw(const unsigned char *bytes, uint32_t count);
-bool fixture_exists(core_str_t name);
-bool fixture_flip(uint64_t offset);
-bool fixture_write_at(uint64_t offset, const unsigned char *bytes, uint32_t count);
+__attribute__((warn_unused_result)) uint64_t fixture_size(void);
+__attribute__((warn_unused_result)) bool fixture_read(uint64_t offset, unsigned char *into, uint32_t count);
+__attribute__((warn_unused_result)) bool fixture_append_raw(const unsigned char *bytes, uint32_t count);
+__attribute__((warn_unused_result)) bool fixture_replace_raw(const unsigned char *bytes, uint32_t count);
+__attribute__((warn_unused_result)) bool fixture_exists(core_str_t name);
+__attribute__((warn_unused_result)) bool fixture_flip(uint64_t offset);
+__attribute__((warn_unused_result)) bool fixture_write_at(uint64_t offset, const unsigned char *bytes, uint32_t count);
 
-ports_kfs_t tear_port(tear_state *tear, uint32_t arm_before, simfs_fault_t first, simfs_fault_t second);
+__attribute__((warn_unused_result)) ports_kfs_t tear_port(tear_state *tear, uint32_t arm_before, simfs_fault_t first, simfs_fault_t second);
 
 #endif

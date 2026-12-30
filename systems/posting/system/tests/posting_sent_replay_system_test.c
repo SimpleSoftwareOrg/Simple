@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "ctest/ctest.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/system/tests/posting_approval_kit.h"
 

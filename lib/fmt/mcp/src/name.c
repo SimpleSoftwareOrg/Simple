@@ -69,9 +69,9 @@ static bool b64_quantum(const char *q, bool last, unsigned char out[B64_BYTES], 
     if (pad > 0 && (bits & ((1u << (BYTE_BITS * pad)) - 1u)) != 0) {
         return false;
     }
-    out[0] = (unsigned char)(bits >> FIRST_BYTE_SHIFT);
-    out[1] = (unsigned char)(bits >> BYTE_BITS);
-    out[THIRD_BYTE_AT] = (unsigned char)bits;
+    out[0] = (bits >> FIRST_BYTE_SHIFT) & UINT8_MAX;
+    out[1] = (bits >> BYTE_BITS) & UINT8_MAX;
+    out[THIRD_BYTE_AT] = bits & UINT8_MAX;
     *n = B64_BYTES - pad;
     return true;
 }

@@ -87,14 +87,14 @@ typedef struct keytable_row {
     uint8_t reserved[3];
 } keytable_row;
 
-keytable_rc keytable_read(core_str_t text, keytable_key *key);
-bool keytable_write(keytable_key key, core_buf_t *text);
+__attribute__((warn_unused_result)) keytable_rc keytable_read(core_str_t text, keytable_key *key);
+__attribute__((warn_unused_result)) bool keytable_write(keytable_key key, core_buf_t *text);
 
-keytable_rc keytable_start(keytable *table, const keytable_action *actions, uint32_t count, uint32_t *which);
-keytable_rc keytable_change(keytable *table, core_str_t line, uint32_t *which);
+__attribute__((warn_unused_result)) keytable_rc keytable_start(keytable *table, const keytable_action *actions, uint32_t count, uint32_t *which);
+__attribute__((warn_unused_result)) keytable_rc keytable_change(keytable *table, core_str_t line, uint32_t *which);
 
-bool keytable_find(const keytable *table, core_str_t panel, keytable_key key, keytable_row *row);
-uint32_t keytable_list(const keytable *table, keytable_row rows[KEYTABLE_ACTIONS_MAX]);
-bool keytable_text(const keytable *table, core_str_t panel, uint32_t action, core_buf_t *text);
+__attribute__((warn_unused_result)) bool keytable_find(const keytable *table, core_str_t panel, keytable_key key, keytable_row *row);
+__attribute__((warn_unused_result)) uint32_t keytable_list(const keytable *table, keytable_row rows[KEYTABLE_ACTIONS_MAX]);
+__attribute__((warn_unused_result)) bool keytable_text(const keytable *table, core_str_t panel, uint32_t action, core_buf_t *text);
 
 #endif

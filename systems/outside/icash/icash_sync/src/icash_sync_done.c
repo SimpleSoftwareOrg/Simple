@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/outside/icash/icash_sync/src/icash_sync_part.h"
 
 static bool is_build_refusal(const outcall_done *done, uint8_t outcome) {
@@ -40,7 +41,7 @@ static void change_result(const icash_sync_sync *sync, const icash_done *result,
     applied.change = sync->arg.item_id;
     applied.rev = sync->arg.rev;
     applied.pos_id = sync->operation == ICASH_OP_ADD ? result->pos_id : 0u;
-    (void)icash_sync_emit_change_done(out, &applied);
+    icash_sync_emit_change_done(out, &applied);
 }
 
 static void category_result(const icash_sync_sync *sync, const icash_done *result, bool done, ev_out *out) {
@@ -56,7 +57,7 @@ static void category_result(const icash_sync_sync *sync, const icash_done *resul
     applied.change = sync->arg.item_id;
     applied.rev = sync->arg.rev;
     applied.group = sync->operation == ICASH_OP_GROUP_ADD ? result->pos_id : 0u;
-    (void)icash_sync_emit_category_done(out, &applied);
+    icash_sync_emit_category_done(out, &applied);
 }
 
 static void forward_result(const icash_sync_sync *sync, const outcall_done *done, uint8_t outcome, ev_out *out) {
@@ -78,8 +79,7 @@ static void end_call(const icash_sync_sync *sync, const outcall_done *done, uint
     ended.note = note;
     ended.outcome = icash_sync_outcome_of(done->outcome);
     ended.http_status = done->http_status <= OUTCALL_STATUS_MAX ? done->http_status : 0u;
-    ended.retry_after_s = (uint16_t)(done->retry_after_s < OUTCALL_RETRY_AFTER_MAX ? done->retry_after_s
-                                                                                  : OUTCALL_RETRY_AFTER_MAX);
+    ended.retry_after_s = core_at_most_u16(done->retry_after_s, OUTCALL_RETRY_AFTER_MAX);
     ended.commands = done->commands;
     memcpy(ended.done, done->done_arg, sizeof ended.done);
     if (icash_sync_emit_ended(out, &ended)) icash_sync_after_ended(out, &ended);
@@ -88,7 +88,7 @@ static void end_call(const icash_sync_sync *sync, const outcall_done *done, uint
 static void put_void(const icash_sync_sync *sync, const money_sales_receipt *kept, ev_out *out) {
     money_sales_receipt gone = {.receipt = sync->arg.item_id, .night = kept->night, .reg = kept->reg,
                                 .status = MONEY_RECEIPT_VOID, .kind = kept->kind};
-    (void)icash_sync_emit_put_receipt(out, &gone);
+    icash_sync_emit_put_receipt(out, &gone);
 }
 
 static void settle_gone(const icash_sync_sync *sync, const outside_money_money *money, outcall_done *done, ev_out *out) {

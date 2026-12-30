@@ -4,10 +4,15 @@ c_library(
     name = "resolve_words",
     srcs = [
         "src/resolve_words.c",
+        "src/resolve_words_again.c",
+        "src/resolve_words_hand.c",
         "src/resolve_words_held.c",
+        "src/resolve_words_missing.c",
+        "src/resolve_words_settle.c",
     ],
     headers = ["resolve_words.h", "src/resolve_words_internal.h"],
     deps = [
+        "//systems/posting/editorial/alert_words:alert_words",
         "//systems/posting/editorial/sent_place:sent_place",
         "//systems/posting/shared/posting_utf8:posting_utf8",
     ],
@@ -23,4 +28,10 @@ c_test(
     name = "resolve_words_test",
     srcs = ["tests/resolve_words_test.c"],
     deps = [":resolve_words", "//systems/posting/editorial/sent_place:sent_place"],
+)
+
+c_test(
+    name = "resolve_words_missing_test",
+    srcs = ["tests/resolve_words_missing_test.c"],
+    deps = [":resolve_words"],
 )

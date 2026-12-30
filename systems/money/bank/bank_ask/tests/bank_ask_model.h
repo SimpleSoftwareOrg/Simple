@@ -97,7 +97,7 @@ typedef struct model_text {
 extern const model_time bank_ask_model_times[MODEL_TIMES];
 
 void bank_ask_model_choose(model_call *call, const model_world *world, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]);
-uint32_t bank_ask_model_json(const model_call *call, char *json, size_t capacity);
+__attribute__((warn_unused_result)) uint32_t bank_ask_model_json(const model_call *call, char *json, size_t capacity);
 void bank_ask_model_expect_of(const model_call *call, const call_request *prefix, const model_world *world, model_expect *want);
 void bank_ask_model_day_text(int64_t day, char *text, size_t capacity);
 void bank_ask_model_fail(model_text *text, const char *message);

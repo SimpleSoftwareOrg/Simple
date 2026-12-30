@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>New passkey</title><link rel="stylesheet" href="/door/door.css"><script type="module" src="/door/door.js"></script></head>
+<body data-page="add"><main><h1>New passkey</h1>
+<form id="form" novalidate>
+<div id="by-code" hidden>
+<label for="address">Email address</label>
+<input id="address" type="email" autocomplete="email">
+<label for="code">Code</label>
+<input id="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false">
+</div>
+<div id="device">
+<label for="name">Name of this device</label>
+<input id="name" type="text" autocomplete="off">
+</div>
+<button type="submit" id="go" disabled>Make the passkey</button>
+</form>
+<p id="say" role="status"></p><p><a id="next" href="/door" hidden>Go on</a></p>
+<noscript><p>This page needs JavaScript.</p></noscript></main></body></html>

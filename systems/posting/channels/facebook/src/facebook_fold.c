@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "lib/base/core/units.h"
+
 static bool is_facebook_op(uint16_t operation) {
     return operation == CHANNELS_OP_SEND || operation == CHANNELS_OP_EDIT || operation == CHANNELS_OP_DELETE ||
            operation == CHANNELS_OP_CHECK;
@@ -75,7 +77,7 @@ static void refuse_go(ev_out *evout, uint64_t go_seq, uint32_t code) {
     result.go_seq = go_seq;
     result.outcome = OUTCALL_OUTCOME_REFUSED;
     memcpy(result.done_arg, &done_arg, sizeof done_arg);
-    (void)facebook_emit_result(evout, &result);
+    facebook_emit_result(evout, &result);
 }
 
 static bool content_matches(const posting_content_view *item, const channels_call_arg *arg) {
@@ -164,16 +166,13 @@ static void populate_request_input(const outcall_go *event, const channels_call_
 static void run_go_build(const ev_head *head, const outcall_go *event, facebook_scratch *scratch, ev_out *evout) {
     const posting_content_view *item = scratch->req_input.starts != 0 ? &scratch->view_room : NULL;
     const editorial_channel_desc *desc = (item != NULL && item->has_desc != 0) ? &item->desc : NULL;
-    channels_call_arg arg;
-    uint32_t err;
+    uint32_t err = fill_go_input(event, &scratch->call_arg, item);
     unsigned char *tail;
-    memcpy(&arg, event->arg, sizeof arg);
-    err = fill_go_input(event, &arg, item);
     if (err != CHANNELS_REFUSE_NONE) { refuse_go(evout, head->seq, err); return; }
-    populate_request_input(event, &arg, item, &scratch->req_input);
+    populate_request_input(event, &scratch->call_arg, item, &scratch->req_input);
     scratch->req_input.go_seq = head->seq;
     if (!facebook_request_build(&scratch->req_input, desc, &scratch->request, &scratch->req_built)) {
-        (void)facebook_emit_result(evout, &scratch->req_built.refusal);
+        facebook_emit_result(evout, &scratch->req_built.refusal);
         return;
     }
     tail = facebook_emit_request(evout, &scratch->req_built.fixed, facebook_request_tail_bytes(&scratch->req_built));
@@ -184,12 +183,13 @@ static void run_go_build(const ev_head *head, const outcall_go *event, facebook_
 
 void facebook_on_outcall_go(const ev_view *evview, const ev_head *head, const outcall_go *event, ev_out *evout) {
     facebook_scratch *scratch = scratch_of(evout);
-    channels_call_arg arg;
     if (event->service != FACEBOOK_SERVICE) return;
     if (scratch == NULL) { refuse_go(evout, head->seq, CHANNELS_REFUSE_OVER_LIMIT); return; }
-    memcpy(&arg, event->arg, sizeof arg);
+    memcpy(&scratch->call_arg, event->arg, sizeof scratch->call_arg);
     scratch->req_input.starts = 0u;
-    if (posting_content_lookup(facebook_read_content(evview), arg.pub_id, &scratch->view_room)) {
+    const posting_content_call call = {.pub_id = scratch->call_arg.pub_id, .time_us = head->time_us,
+                                       .operation = event->operation};
+    if (posting_content_lookup_to_call(facebook_read_content(evview), &call, &scratch->view_room)) {
         scratch->req_input.starts = 1u;
     }
     run_go_build(head, event, scratch, evout);
@@ -218,7 +218,6 @@ static void fill_parse_input(const ev_view *view, const facebook_book_entry *ent
     input->http_status = event->status;
     input->driver_outcome = event->outcome;
     input->exchanged = event->exchanged;
-    input->is_photo = entry->is_photo != 0;
     input->prefix_bytes = entry->prefix_bytes;
     memcpy(input->prefix, entry->prefix, sizeof input->prefix);
     input->body = answer_body_of(view, event);
@@ -243,20 +242,13 @@ static void emit_fb_refusal(ev_out *evout, const facebook_book_entry *entry, fac
     ev_commit(evout);
 }
 
-static void fill_send_photo_fallback(const ev_view *evview, const facebook_book_entry *entry,
-                                     facebook_scratch *scratch, facebook_parse_input *input) {
-    if (entry->operation != CHANNELS_OP_SEND || input->is_photo) return;
-    if (!posting_content_lookup(facebook_read_content(evview), entry->pub_id, &scratch->view_room)) return;
-    input->is_photo = scratch->view_room.image_count == 1u;
-}
-
 static void fill_check_expect(const ev_view *evview, const facebook_book_entry *entry, facebook_scratch *scratch,
                               facebook_parse_input *input) {
     int64_t from_utc = chan_sends_from(facebook_read_sends(evview), entry->pub_id);
     size_t copy_len;
     if (entry->operation != CHANNELS_OP_CHECK || input->prefix_bytes != 0) return;
     if (!posting_content_lookup(facebook_read_content(evview), entry->pub_id, &scratch->view_room)) return;
-    if (from_utc > 0) input->call_start_us = from_utc * 1000000;
+    if (from_utc > 0) input->call_start_us = from_utc * CORE_MICROS_PER_SECOND;
     input->look = (chan_whose_look){.content = facebook_read_content(evview), .pub_id = entry->pub_id};
     input->by_name = scratch->view_room.has_remote_id != 0;
     copy_len = scratch->view_room.text.len;
@@ -285,10 +277,9 @@ void facebook_on_outcall_answered(const ev_view *evview, const ev_head *head, co
     entry = find_const_entry(book, event->go_seq);
     if (entry == NULL || entry->answered != 0) return;
     fill_parse_input(evview, entry, event, &input);
-    fill_send_photo_fallback(evview, entry, scratch, &input);
     fill_check_expect(evview, entry, scratch, &input);
     fill_asked_page(evview, entry, scratch, &input);
     facebook_parse_answer(&input, &scratch->parse, &scratch->parsed);
     emit_fb_refusal(evout, entry, scratch);
-    (void)facebook_emit_result(evout, &scratch->parsed.result);
+    facebook_emit_result(evout, &scratch->parsed.result);
 }

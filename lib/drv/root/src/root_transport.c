@@ -7,6 +7,11 @@
 
 static const char USER_AGENT[] = "simple-club/0.2";
 
+_Static_assert((int)ROOT_SPENT_LOOKUP == (int)HTTPSX_PHASE_LOOKUP && (int)ROOT_SPENT_CONNECT == (int)HTTPSX_PHASE_CONNECT &&
+                   (int)ROOT_SPENT_HANDSHAKE == (int)HTTPSX_PHASE_HANDSHAKE &&
+                   (int)ROOT_SPENT_ANSWER == (int)HTTPSX_PHASE_ANSWER && (int)ROOT_SPENT_PARTS == (int)HTTPSX_PHASES,
+               "the parts of an exchange are the phases of httpsx");
+
 static https_outcome outcome_of(httpsx_rc_t result) {
     switch (result) {
     case HTTPSX_OK: return HTTPS_ANSWERED;
@@ -45,6 +50,12 @@ static httpsx_rc_t send_request(root_httpsx *transport, const https_exchange *ca
     return httpsx_exchange_headers(&transport->client, &whole);
 }
 
+static void tell_spent(root_httpsx *transport, root_spent *spent) {
+    httpsx_spent_t took = httpsx_spent(&transport->client);
+    if (spent == NULL) return;
+    for (uint8_t part = 0; part < ROOT_SPENT_PARTS; part++) spent->millis[part] = took.millis[part];
+}
+
 static https_outcome exchange(void *context, const root_asked *asked) {
     root_httpsx *transport = context;
     const https_exchange *call = asked->exchange;
@@ -56,6 +67,7 @@ static https_outcome exchange(void *context, const root_asked *asked) {
     reply->status = response.status;
     reply->retry_after_s = response.retry_after_s;
     reply->body_len = response.body_len;
+    tell_spent(transport, asked->spent);
     return outcome_of(result);
 }
 

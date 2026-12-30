@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/rt/evtest/tests/chain.h"
+#include "lib/sim/testfit/testfit.h"
 
 chain_book_state chain_books[CHAIN_COPIES];
 
@@ -24,9 +25,14 @@ static void act_quiet(ev_out *out, uint16_t arg) {
     (void)arg;
 }
 
+static void leave_open(ev_out *out, uint16_t kind, uint32_t bytes) {
+    unsigned char *left_open = ev_reserve(out, kind, bytes);
+    if (left_open != NULL) *left_open = 0;
+}
+
 static void act_undeclared(ev_out *out, uint16_t arg) {
     (void)arg;
-    ev_reserve(out, CHAIN_HOP2, sizeof(chain_hop));
+    leave_open(out, CHAIN_HOP2, sizeof(chain_hop));
 }
 
 static void act_too_many(ev_out *out, uint16_t arg) {
@@ -100,7 +106,7 @@ static void relay_on_hop2(const ev_view *view, const ev_head *head, const unsign
     memcpy(&hop, payload, sizeof hop);
     (void)view;
     (void)head;
-    if (hop.from == CHAIN_TRAP_FROM) ev_reserve(out, CHAIN_GO, sizeof(chain_go));
+    if (hop.from == CHAIN_TRAP_FROM) leave_open(out, CHAIN_GO, sizeof(chain_go));
     else emit_hop(out, CHAIN_HOP3, hop.from, 3);
 }
 
@@ -168,7 +174,7 @@ static void pass_on(ev_out *out, const chain_look *look, const unsigned char *pa
     const unsigned char *tail = payload + sizeof *look + EV_BLOB_HASH_BYTES;
     unsigned char *place;
     memcpy(next.hash, tail, EV_BLOB_HASH_BYTES);
-    place = ev_reserve(out, CHAIN_MORE, (uint32_t)sizeof next + next.tail_bytes);
+    place = ev_reserve(out, CHAIN_MORE, testfit_u32(sizeof next) + next.tail_bytes);
     if (place == NULL) return;
     memcpy(place, &next, sizeof next);
     memcpy(place + sizeof next, tail + EV_BLOB_HASH_BYTES, next.tail_bytes);
@@ -221,10 +227,10 @@ static void wake_on_started(const ev_view *view, const ev_head *head, const unsi
     (void)view;
     (void)head;
     if (started.starts % CHAIN_WAKE_TRAP == 0) {
-        ev_reserve(out, CHAIN_HOP2, sizeof(chain_hop));
+        leave_open(out, CHAIN_HOP2, sizeof(chain_hop));
         return;
     }
-    emit_hop(out, CHAIN_HOP1, (uint32_t)(started.starts % CHAIN_HIGH_FROM) + 1u, 1);
+    emit_hop(out, CHAIN_HOP1, testfit_u32(started.starts % CHAIN_HIGH_FROM) + 1u, 1);
 }
 
 static const ev_handler wake_handlers[] = {

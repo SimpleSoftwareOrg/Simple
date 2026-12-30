@@ -5,12 +5,14 @@
 #include <string.h>
 
 #include "lib/ds/landline/landline.h"
+#include "lib/ds/landline/tests/landline_model.h"
 
-enum { START = 2, RECORD = 2, FACTS = 1024, KINDS = 12, NEAR = 3, SPREAD = 80, CHECKS = 20, HALF = 128, PARTS = 16 };
+enum { START = 2, RECORD = 2, FACTS = 1024, KINDS = LANDLINE_PUT_FIRST + 1, NEAR = 3, SPREAD = 80, CHECKS = 20, HALF = 128, PARTS = 16, CLASSES = 4 };
 
 static landline g_line;
 static landline g_before;
 static landline g_again;
+static landline_model g_model;
 static landline_fact g_facts[FACTS];
 static uint32_t g_accepted;
 static uint64_t g_digests[LANDLINE_CHANGES + 1];
@@ -30,7 +32,8 @@ static uint32_t new_seat(uint8_t detail) {
 }
 
 static uint32_t depth_of(landline_kind kind, uint8_t detail) {
-    return kind == LANDLINE_LANDED && detail < HALF ? g_line.landing : detail % (landline_waiting(&g_line) + 1u);
+    bool closes = kind == LANDLINE_LANDED || kind == LANDLINE_LANDING_REFUSED;
+    return closes && detail < HALF ? g_line.landing : detail % (landline_waiting(&g_line) + 1u);
 }
 
 static const landline_build *row_of(uint8_t detail) {
@@ -61,7 +64,8 @@ static landline_fact fact_of(uint8_t kind, uint8_t detail) {
     landline_fact fact = {.kind = (landline_kind)(kind % KINDS)};
     fact.seat = fact.kind == LANDLINE_JOINED ? new_seat(detail) : seat_of(detail);
     fact.change = detail % SPREAD;
-    fact.repair = kind >= HALF;
+    fact.repair = kind / KINDS % CLASSES;
+    fact.alone = kind / KINDS / CLASSES % 2u != 0;
     fact.digest = landline_digest(&g_line, depth_of(fact.kind, detail));
     fact.main_number = g_line.main_number + detail % NEAR;
     fact.check = check_of(kind, detail);
@@ -96,6 +100,13 @@ static void check_change(uint32_t index) {
 static void check_order(void) {
     require(g_line.count <= LANDLINE_CHANGES && g_line.held <= g_line.count && g_line.landing <= landline_waiting(&g_line));
     for (uint32_t index = 0; index < g_line.count; index++) check_change(index);
+}
+
+static void check_joined(const landline_fact *fact) {
+    uint32_t index = 0;
+    while (index < g_line.count && g_line.changes[index].seat != fact->seat) index++;
+    require(index < landline_waiting(&g_line) && fact->repair <= LANDLINE_REPAIR_FOR_PRODUCTION);
+    require(g_line.changes[index].repair == fact->repair && g_line.changes[index].alone == (fact->alone ? 1u : 0u));
 }
 
 static void check_marks(void) {
@@ -148,10 +159,23 @@ static void check_refold(void) {
     require(memcmp(&g_again, &g_line, sizeof g_line) == 0);
 }
 
+static void check_model(const landline_fact *fact, landline_rc answer) {
+    if (fact->kind != LANDLINE_RED_CLEARED) require(landline_model_apply(&g_model, fact) == answer);
+    require(landline_model_agrees(&g_model, &g_line));
+}
+
+static void check_refused_landing(void) {
+    g_before.landing = 0;
+    require(memcmp(&g_line, &g_before, sizeof g_line) == 0);
+}
+
 static void step(const landline_fact *fact) {
+    landline_rc answer;
     memcpy(&g_before, &g_line, sizeof g_before);
     for (uint32_t depth = 0; depth <= landline_waiting(&g_line); depth++) g_digests[depth] = landline_digest(&g_line, depth);
-    if (landline_apply(&g_line, fact) != LANDLINE_APPLIED) {
+    answer = landline_apply(&g_line, fact);
+    check_model(fact, answer);
+    if (answer != LANDLINE_APPLIED) {
         require(memcmp(&g_line, &g_before, sizeof g_line) == 0);
         return;
     }
@@ -162,15 +186,25 @@ static void step(const landline_fact *fact) {
     check_marks();
     check_builds();
     check_open_landing();
+    if (fact->kind == LANDLINE_JOINED) check_joined(fact);
     if (fact->kind == LANDLINE_BUILD_STARTED) check_started();
     if (fact->kind == LANDLINE_LANDED) check_landed();
+    if (fact->kind == LANDLINE_LANDING_REFUSED) check_refused_landing();
+}
+
+static void begin_change(uint32_t seat) {
+    landline_fact fact = {.kind = LANDLINE_JOINED, .seat = seat, .change = SPREAD + seat, .alone = seat % CLASSES == 0};
+    if (seat % NEAR == 0) fact.repair = LANDLINE_REPAIR_OF_LATEST;
+    if (seat % KINDS == 1) fact.repair = LANDLINE_REPAIR_FOR_PRODUCTION;
+    step(&fact);
 }
 
 static void begin(uint32_t main_number, uint32_t count) {
     memset(&g_line, 0, sizeof g_line);
+    memset(&g_model, 0, sizeof g_model);
     g_accepted = 0;
     step(&(landline_fact){.kind = LANDLINE_MAIN_MOVED, .main_number = main_number});
-    for (uint32_t seat = 1; seat <= count; seat++) step(&(landline_fact){.kind = LANDLINE_JOINED, .seat = seat, .change = SPREAD + seat});
+    for (uint32_t seat = 1; seat <= count; seat++) begin_change(seat);
 }
 
 static void begin_builds(uint8_t start) {

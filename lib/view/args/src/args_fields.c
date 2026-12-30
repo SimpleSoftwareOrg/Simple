@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/view/args/src/args_internal.h"
 
 static const char *bad_text(const args_field *field) {
@@ -53,6 +54,27 @@ args_rc args_u64(args_reader *reader, const args_field *field, uint64_t *value) 
     if (!json_get_u64(member, &read) || !u64_within(read, field)) return args_refuse(reader, bad_text(field));
     *value = read;
     return ARGS_GIVEN;
+}
+
+args_rc args_u32(args_reader *reader, const args_field *field, uint32_t *value) {
+    uint64_t read = 0;
+    args_rc result = value == NULL ? args_refuse(reader, NULL) : args_u64(reader, field, &read);
+    if (result != ARGS_GIVEN) return result;
+    return core_narrow_u32(read, value) ? ARGS_GIVEN : args_refuse(reader, bad_text(field));
+}
+
+args_rc args_u16(args_reader *reader, const args_field *field, uint16_t *value) {
+    uint64_t read = 0;
+    args_rc result = value == NULL ? args_refuse(reader, NULL) : args_u64(reader, field, &read);
+    if (result != ARGS_GIVEN) return result;
+    return core_narrow_u16(read, value) ? ARGS_GIVEN : args_refuse(reader, bad_text(field));
+}
+
+args_rc args_u8(args_reader *reader, const args_field *field, uint8_t *value) {
+    uint64_t read = 0;
+    args_rc result = value == NULL ? args_refuse(reader, NULL) : args_u64(reader, field, &read);
+    if (result != ARGS_GIVEN) return result;
+    return core_narrow_u8(read, value) ? ARGS_GIVEN : args_refuse(reader, bad_text(field));
 }
 
 args_rc args_i64(args_reader *reader, const args_field *field, int64_t *value) {

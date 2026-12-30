@@ -96,8 +96,8 @@ static bool chan_keys_has_no_arguments(chan_keys_run *run, const ev_view *view) 
     uint32_t tail_bytes = 0u;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     if (tail == NULL || tail_bytes != run->call->args_bytes) return false;
-    (void)core_arena_init(&arena, run->scratch->arena, sizeof run->scratch->arena);
-    (void)core_buf_init(&note, run->scratch->note, sizeof run->scratch->note);
+    CORE_ARENA_START(&arena, run->scratch->arena);
+    CORE_BUF_START(&note, run->scratch->note);
     if (!args_open(&reader, &arena, (core_str_t){.ptr = (const char *)tail, .len = tail_bytes}, &note)) return false;
     return json_len(reader.root) == 0u;
 }
@@ -105,7 +105,7 @@ static bool chan_keys_has_no_arguments(chan_keys_run *run, const ev_view *view) 
 static void chan_keys_answer(chan_keys_run *run) {
     chan_keys_ending ending = {.outcome = CHANNELS_SETUP_OUTCOME_ALLOWED, .reason = CHAN_KEYS_REASON_OK};
     core_buf_t text;
-    (void)core_buf_init(&text, run->scratch->reply, sizeof run->scratch->reply);
+    CORE_BUF_START(&text, run->scratch->reply);
     chan_keys_write_list(&text, run->keys);
     if (core_buf_overflow(&text)) {
         chan_keys_refuse(run, CHAN_KEYS_REASON_UNAVAILABLE, "Refused: the key list does not fit one answer.\n");

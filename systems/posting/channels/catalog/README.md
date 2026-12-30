@@ -48,6 +48,10 @@ Design sources: [docs/posting/publish.md](../../../../docs/posting/publish.md),
 | 33 | 8225 | `channels.key_changed` | 32 | none | 64 |
 | 34 | 8226 | `channels.key_page` | 8 | text 256 | 296 |
 | 35 | 8227 | `channels.notice_ended` | 24 | none | 40 |
+| 36 | 8228 | `channels.picture_wanted` | 32 | none | 48 |
+| 37 | 8229 | `channels.picture_said` | 24 | none | 40 |
+| 38 | 8230 | `channels.switch_asked` | 40 | none | 56 |
+| 39 | 8231 | `channels.store_seen` | 176 | none | 192 |
 
 All entries are `EV_EXTERNAL` and `EV_CONSUMED`.
 Entry 33 (`channels.key_changed`) says what happened to one key of an outside service, never its value: fixed 32 B (`at_utc` i64,
@@ -58,6 +62,20 @@ person's action without a person, a change number of 0 (or, for action 6, any ot
 Entry 35 (`channels.notice_ended`) says how one message to the staff chat ended: its number, the HTTP status, a result (1 arrived,
 2 not sent, 3 unsure) and why (0..15, `channels_notices.h`). `stopped` 1 says that the messages switched themselves off with it. It carries no text; `new_chat_id`
 is the number that the service names when the group has moved (else 0), for the owner to look at and set. Service 6 and operation 16 belong to it.
+
+Entry 36 (`channels.picture_wanted`) asks whether the pictures of one publication were replaced since `since_utc`; entry 37
+(`channels.picture_said`) is the answer for the whole set: 1 same, 2 replaced, 3 missing, 4 silent. Neither carries an address.
+Service 7 and operation 17 belong to them.
+
+Entry 38 (`channels.switch_asked`) is the wish of an owner to switch a channel on: the call to answer, the person, the first line of the
+list to show and the code that the call gave (`has_code` 0: none; a code of another length is stored as zeros). It switches nothing on.
+`editorial` answers the call or writes `editorial.switch_agreed`. A `channels.switch_set` with person 4294967295
+(`CHANNELS_SWITCH_BY_THE_SETTINGS`) switched a channel off because it was disabled or given to people or the desk.
+
+Entry 39 (`channels.store_seen`) is the whole picture of the key store as its driver last saw it, and replaces the one before: `at_utc`
+i64, `state` u8 (1 open, 2 locked, 3 gives no answer, 4 refuses our sign-in), `reserved[7]`, `held` u8[32] (place = key number - 1:
+0 not known, 1 there, 2 missing, 3 there but not usable, 4 the store refuses us this one) and `version` u32[32] (goes up when a person
+replaces the key). It never carries a value. Unless the store is open every `held` is 0 (`channels_store_seen_valid`). Without a store it never comes.
 
 Entry 34 (`channels.key_page`) carries the address of the page where keys are entered, 0..256 bytes of 0x21..0x7E
 (`channels_key_page_valid`); an empty address means that the page is off.
@@ -82,7 +100,7 @@ Entry 26 (`channels.address`) carries a post address from a codec parse to `edit
 A codec emits it before `outcall.result` only when the answer holds an address that starts with `https://`, has no
 credential in the authority, has no query parameter whose name looks like a token or secret, has printable ASCII bytes
 and fits 512 B. An invalid or oversized address is dropped, so the publication stays live with an empty address.
-`channels_address_valid` implements that rule. `channels_address_cache` keeps the last 32 pending addresses by
+`channels_address_valid` implements that rule. `editorial.publications` keeps the last 32 pending addresses by
 `(pub_id, channel)`, replacing an older entry for the same publication and evicting the oldest slot past capacity.
 Entry 27 (`channels.carousel_item_ready`) records one finished carousel item container: fixed 24 B
 (`pub_id[16]`, `channel` u8 1..16, `slot` u8 1..4, `container_id_bytes` u16 at 18 range 1..31, `total` u8 2..4,

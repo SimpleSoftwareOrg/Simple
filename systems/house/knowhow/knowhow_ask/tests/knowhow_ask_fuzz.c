@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "systems/house/knowhow/knowhow_ask/tests/knowhow_ask_bench.h"
+#include "lib/view/rows/rows.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
@@ -95,6 +96,41 @@ static void follow_up(fuzz_reader *reader) {
     if (choice == 2u) bench_at(bench_time_us + (int64_t)KNOWHOW_ASK_STALE_DAYS * 86400000000);
 }
 
+static void knowhow_ask_fuzz_check_page(uint16_t tool, uint32_t person) {
+    const rows_table *table = &knowhow_columns_found_table;
+    call_request call = {.ticket = {.conn = 13835058055282163719u, .person = person, .tool = tool, .caller = CALL_CALLER_PERSON},
+                         .starts = BENCH_STARTS, .address = {.system = BENCH_SYSTEM, .slot = BENCH_SLOT},
+                         .args_bytes = bench_length(arguments)};
+    const unsigned char *payload = NULL;
+    uint32_t bytes = 0;
+    call_reply fixed;
+    rows_data data;
+    rows_place found = {0};
+    if (tool == KNOWHOW_TOOL_LIST) table = &knowhow_columns_list_table;
+    if (tool == KNOWHOW_TOOL_GET) table = &knowhow_columns_get_table;
+    require(bench_send(&call, arguments, call.args_bytes) == EVTEST_OK);
+    require(bench_outputs() == 1u && bench_output_kind(0) == KNOWHOW_CALL_REPLY);
+    require(bench_output_payload(0, &payload, &bytes) && bytes >= CALL_REPLY_BYTES);
+    memcpy(&fixed, payload, sizeof fixed);
+    require(fixed.overflow == 0u && fixed.bytes <= bytes - CALL_REPLY_BYTES);
+    if (fixed.is_error != 0u) {
+        require(fixed.bytes == 0u);
+        return;
+    }
+    require(rows_data_open(&data, payload + CALL_REPLY_BYTES, fixed.bytes, table));
+    require(!rows_data_unnamed(&data, &found) && !rows_data_idless(&data, &found));
+}
+
+static void knowhow_ask_fuzz_check_get_piece(fuzz_reader *reader, uint32_t person) {
+    uint32_t article = article_count == 0u ? 1u : articles[next_byte(reader) % article_count];
+    uint32_t piece = (uint32_t)next_byte(reader) * 17u;
+    (void)snprintf(arguments, sizeof arguments, "{\"article\":%u,\"piece\":%u}", article, piece);
+    require(bench_ask_as(KNOWHOW_TOOL_GET, person, arguments) == EVTEST_OK);
+    require(bench_outputs() >= 1u);
+    if (bench_outputs() == 1u && bench_output_kind(0) == KNOWHOW_VERSION_WANTED) require(bench_wanted() == EVTEST_OK);
+    knowhow_ask_fuzz_check_page(KNOWHOW_TOOL_GET, person);
+}
+
 static void one_call(fuzz_reader *reader) {
     uint16_t tool = (uint16_t)(1u + next_byte(reader) % (KNOWHOW_TOOLS - 1u));
     uint32_t person = people[next_byte(reader) % 4u];
@@ -105,7 +141,11 @@ static void one_call(fuzz_reader *reader) {
     }
     require(bench_ask_as(tool, person, arguments) == EVTEST_OK);
     require(bench_outputs() >= 1u);
+    if (tool == KNOWHOW_TOOL_LIST || tool == KNOWHOW_TOOL_SEARCH || tool == KNOWHOW_TOOL_GET) {
+        knowhow_ask_fuzz_check_page(tool, person);
+    }
     follow_up(reader);
+    if (tool == KNOWHOW_TOOL_GET) knowhow_ask_fuzz_check_get_piece(reader, person);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {

@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/argcode/argcode.h"
 #include "lib/view/argday/argday.h"
 #include "lib/view/argnum/argnum.h"
@@ -42,10 +43,9 @@ static const args_field bank_ask_invoices_field = {.name = "invoice_ids", .missi
                                                    .bad = NULL, .low = 1, .high = BANK_ASK_INVOICE_ID_MAX};
 
 static void bank_ask_keep_iban(bank_payreq_request *request, core_str_t iban) {
-    size_t length = iban.len < BANK_IBAN_MAX ? iban.len : BANK_IBAN_MAX;
+    request->iban_len = core_at_most_u8(iban.len, BANK_IBAN_MAX);
     memset(request->iban, 0, sizeof request->iban);
-    if (length > 0u) memcpy(request->iban, iban.ptr, length);
-    request->iban_len = (uint8_t)length;
+    if (request->iban_len > 0u) memcpy(request->iban, iban.ptr, request->iban_len);
 }
 
 static void bank_ask_payee(const bank_ask_run *run, bank_ask_asking *asking) {
@@ -96,8 +96,8 @@ static void bank_ask_invoices(const bank_ask_run *run, bank_payreq_request *requ
             bank_ask_fail_number(run->reader, "invoice_ids: no invoice ", ids.ids[index], ".");
             return;
         }
-        request->invoices[index] = ids.ids[index];
-        request->invoice_count = (uint8_t)(index + 1u);
+        request->invoices[request->invoice_count] = ids.ids[index];
+        request->invoice_count++;
     }
 }
 
@@ -106,14 +106,14 @@ void bank_ask_request_payment(const bank_ask_run *run) {
     int64_t cents = 0;
     memset(&asking.request, 0, sizeof asking.request);
     asking.request.call = *run->call;
-    bank_ask_known(run, bank_ask_request_names, 6);
+    bank_ask_known(run, bank_ask_request_names, sizeof bank_ask_request_names / sizeof bank_ask_request_names[0]);
     bank_ask_beneficiary(run, &asking);
     (void)argnum_euro_9(run->reader, &bank_ask_amount_field, &cents);
     (void)argtext_printable(run->reader, &bank_ask_reason_field, &asking.reason);
     bank_ask_due(run, &asking.request);
     bank_ask_invoices(run, &asking.request);
     if (bank_ask_refused(run)) return;
-    asking.request.amount_cents = (int32_t)cents;
-    asking.request.reason_len = (uint16_t)asking.reason.len;
+    if (!core_narrow_i32(cents, &asking.request.amount_cents)) return;
+    if (!core_narrow_u16(asking.reason.len, &asking.request.reason_len)) return;
     bank_ask_send_request(run, &asking);
 }

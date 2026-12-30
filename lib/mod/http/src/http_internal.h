@@ -23,11 +23,11 @@ typedef struct http_route_answer {
     uint8_t retry;
 } http_route_answer;
 
-http_route_answer http_route_status(uint16_t status);
-http_route_answer http_route_declaring(void);
-bool http_route_complete(const ev_view *view);
-core_str_t http_route_path(const ev_view *view, uint32_t path_bytes);
-http_route_answer http_route_endpoint(const ev_view *view, core_str_t path, uint8_t verb);
+__attribute__((warn_unused_result)) http_route_answer http_route_status(uint16_t status);
+__attribute__((warn_unused_result)) http_route_answer http_route_declaring(void);
+__attribute__((warn_unused_result)) bool http_route_complete(const ev_view *view);
+__attribute__((warn_unused_result)) core_str_t http_route_path(const ev_view *view, uint32_t path_bytes);
+__attribute__((warn_unused_result)) http_route_answer http_route_endpoint(const ev_view *view, core_str_t path, uint8_t verb);
 void http_route_send(ev_out *out, uint64_t conn, http_route_answer answer);
 
 #endif

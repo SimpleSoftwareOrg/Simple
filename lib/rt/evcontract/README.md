@@ -5,7 +5,8 @@ module makes, and the handler and fold function types. Header only, no dependenc
 
 **This header is frozen.** It is a byte-for-byte copy of section 3.1 of `plan/wave5/runtime.md`, and every
 module of every system is written against it. Nothing may change it once it is merged; a new need gets a new
-header, never an edit of this one.
+header, never an edit of this one. One exception so far (#1564): `ev_head_version` was added and the 2 bytes `reserved`
+of the head got a meaning. Size, places and names of all fields stayed, so a module needs no change.
 
 ## The event head
 
@@ -16,13 +17,29 @@ byte 32 and is 8-aligned. An event is at most `EV_MAX_EVENT_BYTES` (65,536) byte
 |---|---|---|---|---|
 | 0 | 4 | `len` | `uint32_t` | payload bytes after the head: the entry's fixed part plus the tail in use |
 | 4 | 2 | `kind` | `uint16_t` | `scope × 4096 + index` in the owning system's numbering; never `EV_NO_KIND` |
-| 6 | 2 | `reserved` | `uint16_t` | always 0; the layout check refuses anything else |
+| 6 | 2 | `reserved` | `uint16_t` | the number of the version of the system that wrote the event, read with `ev_head_version`; 0: not known. In a received record: of the receiving system. See below |
 | 8 | 8 | `seq` | `uint64_t` | position in the owning system's stream, from 1 |
 | 16 | 8 | `cause` | `uint64_t` | `seq` of the event whose handler emitted this one; 0 for an input (a driver input, a routed input or `rt.started`), and stored as 0; inside an imported range any value. In memory, for a routed record: its number in the source's stream, read only with `ev_source_seq` (below) |
 | 24 | 8 | `time_us` | `int64_t` | the step's stamp, microseconds since 1970 UTC; `INT64_MIN` when unknown; not monotonic within a stream, across steps or systems |
 
 The field widths and offsets are fixed by `_Static_assert` in the header and proved by
 `tests/evcontract_head_test.c`. Byte order is the machine's.
+
+## The version that wrote an event
+
+`reserved` holds the number of the version of the system that wrote the event; 0 means not known, as in every event
+of a program that gives its host no digests. The field keeps its name, because many places use it. The rules:
+
+- **What a number stands for:** the last `rt.version` of that system with that number before the record, in the same
+  event file. After 65,535 the numbers begin again at 1, so a reader never keeps one table for a whole file, and never
+  one for several files: number 5 of a system in two files can be two programs.
+- **In a received record** it is the number of the receiving system. The number of the source stands in the record of
+  the source.
+- Readers of files (`lib/rt/rawfile`, `lib/rt/evreplay`) take every number. Only the host writes one other than 0
+  (`lib/rt/evhost`, "The version that wrote a record"): `rawfile_put_event` refuses it.
+- A module never sees the number. Its answer must not depend on who wrote an event, so the runtime gives a handler
+  and a fold a head with 0 (`evstep_head_of` in `lib/rt/evstep`). A driver or an outlet is no module: it gets the
+  stored head, with its number.
 
 ## Constants
 
@@ -57,6 +74,7 @@ The field widths and offsets are fixed by `_Static_assert` in the header and pro
 | `ev_view_kind` | the real kind of slot `index` for this instance, `EV_NO_KIND` past the slots |
 | `ev_view_base`, `ev_view_system` | the instance's scope base and system number, for values a module writes into payloads |
 | `ev_time_known` | false when `time_us` is `INT64_MIN` |
+| `ev_head_version` | the number of the version of the system that wrote the event (`reserved`); 0 when it is not known, and always 0 in a head the runtime gives to a handler or a fold |
 
 ## The source number of a routed event (`evsource.h`)
 
@@ -89,7 +107,8 @@ It is a header of its own because `evcontract.h` is frozen.
 - Every pointer from the view, from `ev_reserve`, from `ev_scratch`, and the `head` and `payload` arguments,
   is valid only during the call. A handler keeps none of them.
 - After a `NULL` from `ev_reserve` (an emit function's false or `NULL`) the step is already refused: return at
-  once.
+  once. Nothing is lost when nobody looks: the runtime remembers the refusal, takes no further event of the step and
+  stores none of it. So an emit function without a tail may be `void`; one with a tail returns where the tail goes.
 - A handler sees every state as of the event before the one it handles; the cascade is breadth first.
 - Time may be unknown (`ev_time_known`) and is not monotonic.
 - Ranges protect new input, not memory: a value used as an index, a size or a count is bounds-checked in code,
@@ -102,7 +121,7 @@ It is a header of its own because `evcontract.h` is frozen.
 
 | File | Proves |
 |---|---|
-| `tests/evcontract_head_test.c` | head size, field widths and offsets, byte image of a head, constants, the kind scheme, `ev_time_known` |
+| `tests/evcontract_head_test.c` | head size, field widths and offsets, byte image of a head, constants, the kind scheme, `ev_time_known`, `ev_head_version` |
 | `tests/evcontract_out_test.c` | `ev_reserve`, `ev_commit` and `ev_scratch` reach their function pointers with the right arguments and return their results |
 | `tests/evcontract_view_test.c` | `ev_view_state` (index past the reads, wrong size, no reads), `ev_view_tail`, `ev_view_kind` (past the slots, no slots), `ev_view_base`, `ev_view_system` |
 | `tests/evcontract_blob_test.c` | `ev_view_blob` with and without a blob function |

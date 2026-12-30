@@ -190,11 +190,11 @@ static void facebook_module_refusal_t_unknown_or_duplicate_answer_is_ignored(cte
     uint64_t go_seq = 0;
     ev_head head;
     const unsigned char *payload = NULL;
-    outcall_result result;
+    static outcall_result result;
     outcall_go send_go = facebook_module_audit_make_go(4, 1, CHANNELS_STEP_SINGLE);
     outcall_answered unknown = facebook_module_audit_answer(999, "{\"success\":true}");
     outcall_answered first;
-    outcall_answered duplicate;
+    static outcall_answered duplicate;
     CHECK(test, bench_open());
     CHECK(test, bench_step_answered(&unknown, core_str_from_cstr("{\"success\":true}")));
     CHECK_EQ_U64(test, bench_out_count(), 0);

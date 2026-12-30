@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_bench.h"
 
 enum {
@@ -208,7 +209,7 @@ uint32_t receipts_bench_blob_reads_most(void) {
 }
 
 void receipts_bench_set_blob(const unsigned char *hash, const unsigned char *bytes, uint32_t length) {
-    blob_length = length < sizeof bench_blob_bytes ? length : (uint32_t)sizeof bench_blob_bytes;
+    blob_length = length < sizeof bench_blob_bytes ? length : sizeof bench_blob_bytes;
     memcpy(blob_hash, hash, sizeof blob_hash);
     if (blob_length > 0) memcpy(bench_blob_bytes, bytes, blob_length);
 }
@@ -263,7 +264,7 @@ outcall_answered receipts_bench_answered(uint64_t go_seq) {
 }
 
 static uint32_t json_into(unsigned char *target, uint32_t room, const char *json) {
-    uint32_t length = (uint32_t)strlen(json);
+    uint32_t length = testfit_u32(strlen(json));
     if (length > room) length = room;
     for (uint32_t index = 0; index < length; index++) target[index] = json[index] == '\'' ? '"' : (unsigned char)json[index];
     return length;
@@ -287,7 +288,7 @@ evtest_rc receipts_bench_answer_inline(const outcall_answered *answered, const c
     fixed.in_blob = 0;
     fixed.body_bytes = length;
     memcpy(bench_answer, &fixed, sizeof fixed);
-    return step(ICASH_OUTCALL_ANSWERED, bench_answer, (uint32_t)sizeof fixed + length);
+    return step(ICASH_OUTCALL_ANSWERED, bench_answer, testfit_u32(sizeof fixed) + length);
 }
 
 evtest_rc receipts_bench_tick(void) {

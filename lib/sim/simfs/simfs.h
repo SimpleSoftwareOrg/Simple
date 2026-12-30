@@ -139,17 +139,17 @@ typedef struct simfs_fault_t {
 /* Bytes of storage needed for up to `nfiles` files and `data_cap` bytes of content: at least
  * nfiles * 64 + data_cap (the module may add a per-file or fixed overhead). 0 when nfiles is 0 or above 65535,
  * or data_cap is above SIMFS_MAX_IO. Pure. */
-size_t simfs_storage_bytes(uint32_t nfiles, size_t data_cap);
+__attribute__((warn_unused_result)) size_t simfs_storage_bytes(uint32_t nfiles, size_t data_cap);
 
 /* Makes `fs` an empty, fault-free directory over storage[0..bytes). Fresh counters (0). Returns false, and
  * leaves `fs` as it was, when fs or storage is NULL, storage is not 16-aligned, bytes is below
  * simfs_storage_bytes(nfiles, data_cap), or that is 0. Calling it again on a live simfs_t starts over (all
  * files and faults are dropped). The previous contents of storage are irrelevant. */
-bool simfs_init(simfs_t *fs, void *storage, size_t bytes, uint32_t nfiles, size_t data_cap);
+__attribute__((warn_unused_result)) bool simfs_init(simfs_t *fs, void *storage, size_t bytes, uint32_t nfiles, size_t data_cap);
 
 /* The kfs table over `fs`: ops is a static const table with every entry non-NULL, ctx is `fs`. The result
  * stays valid as long as `fs` is. fs == NULL gives a table with ctx NULL (every call E_ARG). */
-ports_kfs_t simfs_port(simfs_t *fs);
+__attribute__((warn_unused_result)) ports_kfs_t simfs_port(simfs_t *fs);
 
 typedef struct simfs_read {
     void *buffer;
@@ -157,25 +157,25 @@ typedef struct simfs_read {
     size_t *bytes;
 } simfs_read;
 
-ports_kfs_err_t simfs_read_all(simfs_t *fs, core_str_t name, const simfs_read *read);
-ports_kfs_err_t simfs_append_sync(simfs_t *fs, core_str_t name, const void *bytes, size_t count);
-ports_kfs_err_t simfs_truncate(simfs_t *fs, core_str_t name, uint64_t size);
-ports_kfs_err_t simfs_remove(simfs_t *fs, core_str_t name);
-ports_kfs_err_t simfs_free_bytes(simfs_t *fs, uint64_t *free_bytes);
+__attribute__((warn_unused_result)) ports_kfs_err_t simfs_read_all(simfs_t *fs, core_str_t name, const simfs_read *read);
+__attribute__((warn_unused_result)) ports_kfs_err_t simfs_append_sync(simfs_t *fs, core_str_t name, const void *bytes, size_t count);
+__attribute__((warn_unused_result)) ports_kfs_err_t simfs_truncate(simfs_t *fs, core_str_t name, uint64_t size);
+__attribute__((warn_unused_result)) ports_kfs_err_t simfs_remove(simfs_t *fs, core_str_t name);
+__attribute__((warn_unused_result)) ports_kfs_err_t simfs_free_bytes(simfs_t *fs, uint64_t *free_bytes);
 
 /* Arms one fault (see "Faults"). Returns false and arms nothing for NULL fs or f, an uninitialised fs, an
  * unknown kind, or arg == 0 for FSYNC_IO, RENAME_IO, CRASH. */
-bool simfs_fault(simfs_t *fs, const simfs_fault_t *f);
+__attribute__((warn_unused_result)) bool simfs_fault(simfs_t *fs, const simfs_fault_t *f);
 
-bool simfs_revive(simfs_t *fs);
+__attribute__((warn_unused_result)) bool simfs_revive(simfs_t *fs);
 
 /* Total steps / fsync steps attempted since simfs_init (see "Steps"). 0 for NULL or uninitialised fs.
  * A crash point does not reset them. */
-uint64_t simfs_steps(const simfs_t *fs);
-uint64_t simfs_fsyncs(const simfs_t *fs);
+__attribute__((warn_unused_result)) uint64_t simfs_steps(const simfs_t *fs);
+__attribute__((warn_unused_result)) uint64_t simfs_fsyncs(const simfs_t *fs);
 
 /* The visible permission bits (0..0777) of file `name`. false, *mode untouched, when fs or mode is NULL, the
  * name is invalid or there is no such file. */
-bool simfs_mode(const simfs_t *fs, core_str_t name, uint16_t *mode);
+__attribute__((warn_unused_result)) bool simfs_mode(const simfs_t *fs, core_str_t name, uint16_t *mode);
 
 #endif

@@ -3,7 +3,9 @@
 Honest numbers of a machine: what it has, split into ours, others and free. The line it writes is `lib/fmt/hwline`.
 
     hwmeter print MACHINE SECONDS GROUPS [FOLDER [FOLDER]]
-    hwmeter keep MACHINE OUT GROUPS [FOLDER [FOLDER]]
+    hwmeter keep MACHINE OUT GROUPS [FOLDER [FOLDER]] [seconds=DAYS] [minutes=DAYS]
+    hwmeter send MACHINE-NUMBER SOCKET GROUPS [FOLDER [FOLDER]]
+    hwmeter others SECONDS GROUPS
 
 `print` writes the header and then one line a second to stdout; `keep` writes files into the folder `OUT`, see below. `MACHINE` is a label for the lines, `SECONDS` 0 means without end, `GROUPS` is one to
 four cgroup paths with commas between them, such as `/work/box,/work/other`; in a container it is `/`. A `FOLDER` is watched: the space of its file system and the disk below it. Root is not needed; cgroup v2 is. Exit
@@ -19,8 +21,11 @@ code 0: done, or stopped by SIGTERM or SIGINT; 1: a clock or the output failed; 
 | `hwdisk.h` | disks and watched folders: the snapshot, and two of them into the line |
 | `hwnet.h` | network cards: the same |
 | `hwheat.h` | temperatures, once a minute |
-| `hwloop.h` | waits for the next whole second of the steady clock and writes the line |
+| `hwevent.h` | turns one line into a `measure.machine` record and back |
+| `hwloop.h` | waits for the next multiple of the pace and writes the line |
 | `hwprint.h` | the command `print` |
+| `hwsend.h` | the command `send` |
+| `hwothers.h` | the command `others`: the top foreign control groups once a minute |
 | `hwname.h` | the names of the files, and the time in them |
 | `hwkeep.h` | lines to files, new files and removal of old ones |
 | `hwstore.h` | the command `keep` |
@@ -81,7 +86,9 @@ code 0: done, or stopped by SIGTERM or SIGINT; 1: a clock or the output failed; 
 | Name | `hw1s-<yyyymmdd>T<hhmmssmmm>.csv` | `hw1m-<yyyymmdd>T<hhmmssmmm>.csv` |
 | Contents | one line a second | `mean`, `min` and `max` of each minute |
 | New file | at the start and at each UTC hour | at the start and at each UTC day |
-| Kept | 7 days after its hour | 366 days after its day |
+| Kept | 14 days after its hour | 731 days after its day |
+
+`seconds=DAYS` and `minutes=DAYS` at the end of the call say other days, 1 to 3,650.
 
 - The time in the name is `at_ms` of the first line. A line belongs to the minute, hour and day in which it ends.
 - Lines go out once a minute, seconds and minute together, when the first line of the next minute is there. A crash loses the lines of the
@@ -122,6 +129,34 @@ select * from read_csv('hw1s-*.csv', header = true, delim = ',', auto_detect = f
 
     HWMETER=<hwmeter> HWMETER_UV=<uv> UV_CACHE_DIR=<cache> HWMETER_TEST_TMP=<folder> \
       python3 -I -B -m unittest discover -s tools/hwmeter/tests
+
+**send.** Each line goes as one `measure.machine` to the collector that listens at SOCKET; the event has a figure only for a known column. Nobody there, or nobody who reads: the looks go on at the same times, the newest lines are dropped after about 64 KiB and counted in `measure.lost`. `starts` in `measure.source` is the UTC time in ms of the start, because this program keeps no count.
+
+The collector may write `pace 100 SECONDS` and a line feed on the same connection: then the machine is looked at ten times a second, for at most 1,800 s. The last such line counts. The space of folders is still asked once a second, temperatures once a minute; ticks of the processor are 10 ms, so a single line at this pace is coarse.
+
+Cost: at most 1% of a core at one line a second (`self_cpu_us` 10,000), 5% at ten (50,000).
+
+Tests: `hwevent_test`, `hwsend_test`, `hwsend_fuzz`, `hwage_test` (with `fifteen_days`, `other_days` and `two_years`), `hwstore_test` (`the_days_are_words`) and `hwdisk_test` (`counters_alone_keep_the_space`).
+
+## Foreign groups
+
+`hwmeter others SECONDS GROUPS` finds which control groups outside the given ones use the most processor time and memory. It writes the heading and takes a baseline snapshot at once. The first report comes 60 seconds later, then one a minute, to stdout with tabs:
+
+    time	group	cpu_mille	mem_kib
+
+`time` is UTC in milliseconds, `group` is the path below `/sys/fs/cgroup`, `cpu_mille` is thousandths of a core over the time since the snapshot before it, and `mem_kib` is memory in KiB (`memory.current` without `active_file`, `inactive_file` and `slab_reclaimable`, the same as `print`). `SECONDS` 0 runs until SIGTERM or SIGINT. Exit code 0: done or stopped; 1: a clock or the output failed; 2: refused, with one line on stderr.
+
+- **The minute.** Each snapshot is due 60 seconds after the one before it, so no report covers less than a minute. A late one covers more, and those after it move with it; nothing is caught up. `SECONDS` counts from the baseline and is looked at after each report, so 1 to 60 give one report and take a minute. A stop signal ends the wait at once, without another report.
+- **Given groups.** The given paths (one to four, separated by commas, validated like `print`) and everything below them never appear. An ancestor of a given group is walked only to reach foreign branches and is never reported itself, because its counters include the given group.
+- **Top five.** Each minute names at most 5 foreign groups with the most `cpu_mille` and at most 5 with the most `mem_kib`, highest first (ties by path). A group in both lists is printed once with both figures. Groups with value 0 or unknown are not ranked.
+- **80% rule.** Processor time and memory are folded separately. Walking down from each foreign root, if one direct child holds strictly more than 80% of its parent's value, the parent is not named and its children are examined instead. Otherwise the parent stands for all groups below it.
+- **Unknown values.** An empty field is unknown, never 0. A group that was missing in the previous snapshot or whose `cpu.stat` counter went back has an empty `cpu_mille`. A group that vanished before the second snapshot is omitted. A group without `memory.current` or `memory.stat` (or missing its cache keys) has an empty `mem_kib`.
+- **Limits.** At most 512 foreign groups are read per snapshot, and paths must be shorter than 1,024 bytes. When more than 512 groups exist, the snapshot stops at 512 and writes a line `time\tmore than 512 groups; only 512 read\t\t`. When a group path is too long, it is skipped and the output writes a line `time\ta group path was too long; output incomplete\t\t`.
+- **Refused.** Wrong argument count, invalid `SECONDS`, invalid `GROUPS` (same rules as `print`), or an own group not below `/sys/fs/cgroup`.
+- **Privacy.** Names of groups can tell private things. The output is for files with mode 0600 on the machine itself and never goes into `measure`.
+- **Not in it.** Ending anything, judging, alarms, network by group.
+
+Tests: `hwothers_test`.
 
 ## Is the report right?
 

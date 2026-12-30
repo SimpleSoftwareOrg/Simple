@@ -1,0 +1,31 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "emptyrule",
+    srcs = [
+        "src/emptyrule_judge.c",
+        "src/emptyrule_look.c",
+    ],
+    headers = ["emptyrule.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "emptyrule_kit",
+    srcs = ["tests/emptyrule_kit.c"],
+    headers = ["tests/emptyrule_kit.h"],
+    exported_deps = [":emptyrule"],
+)
+
+c_test(name = "emptyrule_judge_test", srcs = ["tests/emptyrule_judge_test.c"], deps = [":emptyrule_kit"])
+
+c_test(name = "emptyrule_look_test", srcs = ["tests/emptyrule_look_test.c"], deps = [":emptyrule_kit"])
+
+c_fuzz(
+    name = "emptyrule_fuzz",
+    srcs = ["tests/emptyrule_fuzz.c"],
+    deps = [
+        ":emptyrule",
+        "//lib/sim/simrng:simrng",
+    ],
+)

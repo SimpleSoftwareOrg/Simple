@@ -9,7 +9,7 @@ void desk_jobs_on_pub_due(const ev_view *view, const ev_head *head, const editor
     clockwake_need need = {.seconds = 1u, .data_time = false};
     (void)head;
     if (state == NULL || event->mode != EDITORIAL_MODE_DESK) return;
-    (void)clockwake_after_step(out, ASSIST_CLOCK_WAKE, need, state->wake_s);
+    clockwake_after_step(out, ASSIST_CLOCK_WAKE, need, state->wake_s);
 }
 
 static uint32_t find_pending_due(const desk_jobs_state *state) {
@@ -24,11 +24,11 @@ static void emit_desk_outcome(ev_out *out, const desk_jobs_outcome *outcome) {
         if (outcome->emits[idx].kind == ASSIST_JOB_OPENED && outcome->emits[idx].len == sizeof(assist_job_opened)) {
             assist_job_opened opened;
             memcpy(&opened, outcome->emits[idx].payload, sizeof opened);
-            (void)desk_jobs_emit_opened(out, &opened);
+            desk_jobs_emit_opened(out, &opened);
         } else if (outcome->emits[idx].kind == ASSIST_REJECTED && outcome->emits[idx].len == sizeof(assist_rejected)) {
             assist_rejected rejected;
             memcpy(&rejected, outcome->emits[idx].payload, sizeof rejected);
-            (void)desk_jobs_emit_rejected(out, &rejected);
+            desk_jobs_emit_rejected(out, &rejected);
         }
     }
 }
@@ -38,7 +38,7 @@ static void reject_pending_due(ev_out *out, const uint8_t pub_id[ASSIST_ID_BYTES
     memset(&rejected, 0, sizeof rejected);
     memcpy(rejected.subject, pub_id, ASSIST_ID_BYTES);
     rejected.reason = reason;
-    (void)desk_jobs_emit_rejected(out, &rejected);
+    desk_jobs_emit_rejected(out, &rejected);
 }
 
 static void open_pending_due(const posting_content_state *content, const desk_jobs_state *state, uint32_t idx,
@@ -72,5 +72,5 @@ void desk_jobs_on_clock_tick(const ev_view *view, const ev_head *head, const clo
         open_pending_due(content, state, idx, out);
         if (state->pending_count > 1u) need.seconds = 1u;
     }
-    (void)clockwake_after_tick(out, ASSIST_CLOCK_WAKE, need, event);
+    clockwake_after_tick(out, ASSIST_CLOCK_WAKE, need, event);
 }

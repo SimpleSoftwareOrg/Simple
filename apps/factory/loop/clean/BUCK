@@ -1,0 +1,57 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "clean",
+    srcs = [
+        "src/loopclean.c",
+        "src/loopclean_measure.c",
+        "src/loopclean_mounted.c",
+    ],
+    headers = ["loopclean.h"],
+    deps = [
+        "//apps/factory/loop/read:read",
+        "//lib/fmt/jdom:jdom",
+    ],
+    exported_deps = [
+        "//apps/factory/loop/change:change",
+        "//lib/base/core:core",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "tree",
+    srcs = [
+        "src/looptree.c",
+        "src/looptree_open.c",
+        "src/looptree_opened.c",
+    ],
+    headers = [
+        "looptree.h",
+        "src/looptree_open.h",
+    ],
+    deps = ["//apps/factory/loop/read:read"],
+    exported_deps = [
+        "//apps/factory/loop/change:change",
+        "//lib/base/core:core",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "loopclean_test",
+    srcs = ["tests/loopclean_test.c"],
+    deps = [
+        ":clean",
+        "//apps/factory/loop/read:read",
+    ],
+)
+
+c_test(
+    name = "looptree_test",
+    srcs = ["tests/looptree_test.c"],
+    deps = [
+        ":tree",
+        "//apps/factory/loop/read:read",
+    ],
+)

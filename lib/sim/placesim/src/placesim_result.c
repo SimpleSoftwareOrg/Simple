@@ -58,5 +58,6 @@ void placesim_finish(placesim *sim, placesim_result *result) {
     result->ninety_ms = share_of(sim->answers, count, NINETY);
     result->ninety_nine_ms = share_of(sim->answers, count, NINETY_NINE);
     result->left_waiting = sim->waiting_count;
+    sim->session_loads.session_stuck = placesim_sessions_stuck(sim);
     result->processor_permille = processor_use(sim);
 }

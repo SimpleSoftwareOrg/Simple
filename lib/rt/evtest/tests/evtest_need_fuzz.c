@@ -84,8 +84,7 @@ static evtest_rc run_op(const fuzz_op *command) {
         order.refuse = 1;
         return need_step_set(&fuzz_kit, &order, time_of(command));
     case OP_PRESET:
-        need_preset(&fuzz_kit, &preset);
-        return EVTEST_OK;
+        return need_preset(&fuzz_kit, &preset);
     default:
         fuzz_last = order;
         return need_step_set(&fuzz_kit, &order, time_of(command));

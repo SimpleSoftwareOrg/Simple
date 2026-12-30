@@ -1,0 +1,65 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "uiline",
+    srcs = [
+        "src/uiline.c",
+        "src/uiline_file.c",
+        "src/uiline_person.c",
+        "src/uiline_ring.c",
+        "src/uiline_wait.c",
+    ],
+    headers = [
+        "src/uiline_internal.h",
+        "uiline.h",
+    ],
+    exported_deps = [
+        "//lib/io/posix_unix:posix_unix",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simrng:simrng",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "uiline_kit",
+    srcs = ["tests/uiline_kit.c"],
+    headers = ["tests/uiline_kit.h"],
+    exported_deps = [":uiline"],
+)
+
+c_library(
+    name = "uiline_desk",
+    srcs = [
+        "tests/uiline_desk_app.c",
+        "tests/uiline_desk_run.c",
+    ],
+    headers = ["tests/uiline_desk.h"],
+    deps = [
+        "//lib/drv/rootserve:rootserve",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/mod/signin/catalog:catalog",
+        "//lib/mod/ui/catalog:catalog",
+    ],
+    exported_deps = [
+        ":uiline",
+        "//lib/drv/uistream:uistream",
+        "//lib/sim/hostsim:hostsim",
+    ],
+)
+
+c_test(name = "uiline_flow_test", srcs = ["tests/uiline_flow_test.c"], deps = [":uiline_kit"])
+
+c_test(name = "uiline_person_test", srcs = ["tests/uiline_person_test.c"], deps = [":uiline_kit"])
+
+c_test(
+    name = "uiline_wait_test",
+    srcs = ["tests/uiline_wait_test.c"],
+    deps = [
+        ":uiline_kit",
+        "//lib/sim/hostsim:hostsim_unix",
+    ],
+)
+
+c_test(name = "uiline_driver_test", srcs = ["tests/uiline_driver_test.c"], deps = [":uiline_desk"])

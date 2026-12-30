@@ -94,28 +94,28 @@ _Static_assert(sizeof(monthend_state) % EV_ALIGN == 0, "the state keeps 8-byte a
 
 extern const ev_module monthend_module;
 
-uint32_t monthend_months_stored(const monthend_months *months);
-uint32_t monthend_marks_stored(const monthend_months *months);
-uint32_t monthend_classes_stored(const monthend_months *months);
+__attribute__((warn_unused_result)) uint32_t monthend_months_stored(const monthend_months *months);
+__attribute__((warn_unused_result)) uint32_t monthend_marks_stored(const monthend_months *months);
+__attribute__((warn_unused_result)) uint32_t monthend_classes_stored(const monthend_months *months);
 
-const monthend_month_row *monthend_month_of(const monthend_months *months, int32_t month_day);
-bool monthend_month_closed(const monthend_months *months, int32_t day);
-uint32_t monthend_closed_months(const monthend_months *months, int32_t *month_days, uint32_t cap);
-const monthend_mark_row *monthend_mark_of(const monthend_months *months, const books_monthend_marked *key);
-uint8_t monthend_class_of(const monthend_months *months, core_str_t eik);
-uint8_t monthend_class_held(const monthend_months *months, core_str_t eik);
-bool monthend_waived(const monthend_months *months, const books_monthend_marked *key);
-bool monthend_fiscal_waived(const monthend_months *months, int32_t month_day, uint8_t device, uint8_t kind);
+__attribute__((warn_unused_result)) const monthend_month_row *monthend_month_of(const monthend_months *months, int32_t month_day);
+__attribute__((warn_unused_result)) bool monthend_month_closed(const monthend_months *months, int32_t day);
+__attribute__((warn_unused_result)) uint32_t monthend_closed_months(const monthend_months *months, int32_t *month_days, uint32_t cap);
+__attribute__((warn_unused_result)) const monthend_mark_row *monthend_mark_of(const monthend_months *months, const books_monthend_marked *key);
+__attribute__((warn_unused_result)) uint8_t monthend_class_of(const monthend_months *months, core_str_t eik);
+__attribute__((warn_unused_result)) uint8_t monthend_class_held(const monthend_months *months, core_str_t eik);
+__attribute__((warn_unused_result)) bool monthend_waived(const monthend_months *months, const books_monthend_marked *key);
+__attribute__((warn_unused_result)) bool monthend_fiscal_waived(const monthend_months *months, int32_t month_day, uint8_t device, uint8_t kind);
 
-uint8_t monthend_mark_check(const monthend_months *months, const books_monthend_marked *mark, int64_t seconds);
-uint8_t monthend_close_check(const monthend_months *months, const books_monthend_closed *closing, int64_t seconds);
-uint8_t monthend_reopen_check(const monthend_months *months, const books_monthend_reopened *reopen, int64_t seconds);
-uint8_t monthend_class_check(const monthend_months *months, const books_monthend_class_set *entry);
-books_monthend_rejected monthend_rejected_of(uint16_t request, int32_t month_day, uint8_t reason, uint8_t item);
+__attribute__((warn_unused_result)) uint8_t monthend_mark_check(const monthend_months *months, const books_monthend_marked *mark, int64_t seconds);
+__attribute__((warn_unused_result)) uint8_t monthend_close_check(const monthend_months *months, const books_monthend_closed *closing, int64_t seconds);
+__attribute__((warn_unused_result)) uint8_t monthend_reopen_check(const monthend_months *months, const books_monthend_reopened *reopen, int64_t seconds);
+__attribute__((warn_unused_result)) uint8_t monthend_class_check(const monthend_months *months, const books_monthend_class_set *entry);
+__attribute__((warn_unused_result)) books_monthend_rejected monthend_rejected_of(uint16_t request, int32_t month_day, uint8_t reason, uint8_t item);
 
-core_str_t monthend_item_name(uint8_t item);
-bool monthend_item_from_name(core_str_t name, uint8_t *item);
-core_str_t monthend_class_name(uint8_t class_kind);
-bool monthend_class_from_name(core_str_t name, uint8_t *class_kind);
+__attribute__((warn_unused_result)) core_str_t monthend_item_name(uint8_t item);
+__attribute__((warn_unused_result)) bool monthend_item_from_name(core_str_t name, uint8_t *item);
+__attribute__((warn_unused_result)) core_str_t monthend_class_name(uint8_t class_kind);
+__attribute__((warn_unused_result)) bool monthend_class_from_name(core_str_t name, uint8_t *class_kind);
 
 #endif

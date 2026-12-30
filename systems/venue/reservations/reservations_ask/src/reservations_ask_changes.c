@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/argday/argday.h"
 #include "lib/view/argtext/argtext.h"
 #include "systems/venue/reservations/reservations_ask/src/reservations_ask_glue.h"
@@ -29,12 +30,27 @@ typedef struct reservations_ask_changed {
     reservations_ask_values values;
 } reservations_ask_changed;
 
+static bool reservations_ask_has_no_table(const reservations_ask_run *run, const uint8_t *identity) {
+    static const char no_table[RESERVATIONS_TABLE_BYTES] = "none";
+    resv_view_row row;
+    if (!resv_view(run->book, identity, &row)) return false;
+    return memcmp(row.core.table, no_table, RESERVATIONS_TABLE_BYTES) == 0;
+}
+
+static args_rc reservations_ask_new_table(const reservations_ask_run *run, const uint8_t *identity, core_str_t *table) {
+    args_rc given = argtext_bytes(run->reader, &reservations_ask_table_optional, table);
+    if (given != ARGS_GIVEN) return given;
+    if (core_str_eq(*table, core_str_from_cstr("none")) && reservations_ask_has_no_table(run, identity)) return ARGS_ABSENT;
+    reservations_ask_real_table(run, *table);
+    return given;
+}
+
 static void reservations_ask_update_args(const reservations_ask_run *run, uint8_t *identity,
                                          reservations_ask_changed *changed) {
     reservations_ask_values *values = &changed->values;
-    (void)args_known(run->reader, &reservations_ask_update_keys);
+    args_known(run->reader, &reservations_ask_update_keys);
     reservations_ask_reservation(run, identity);
-    changed->table_given = argtext_bytes(run->reader, &reservations_ask_table_optional, &changed->table);
+    changed->table_given = reservations_ask_new_table(run, identity, &changed->table);
     values->party_given = args_i64(run->reader, &reservations_ask_party_field, &values->party);
     values->arrival_given = argday_arrival(run->reader, &reservations_ask_arrival_field, &values->arrival);
     changed->notes_given = argtext_bytes(run->reader, &reservations_ask_notes_field, &changed->notes);
@@ -44,7 +60,7 @@ static void reservations_ask_update_args(const reservations_ask_run *run, uint8_
     }
 }
 
-static void reservations_ask_fill_update(reservations_update *request, const reservations_ask_changed *changed) {
+static bool reservations_ask_fill_update(reservations_update *request, const reservations_ask_changed *changed) {
     if (changed->table_given == ARGS_GIVEN) {
         request->fields |= RESERVATIONS_CHANGE_TABLE;
         reservations_ask_table_into(request->table, changed->table);
@@ -57,10 +73,9 @@ static void reservations_ask_fill_update(reservations_update *request, const res
         request->fields |= RESERVATIONS_CHANGE_ARRIVAL;
         request->arrival_min = changed->values.arrival;
     }
-    if (changed->notes_given == ARGS_GIVEN) {
-        request->fields |= RESERVATIONS_CHANGE_NOTES;
-        request->notes_bytes = (uint16_t)changed->notes.len;
-    }
+    if (changed->notes_given != ARGS_GIVEN) return true;
+    request->fields |= RESERVATIONS_CHANGE_NOTES;
+    return core_narrow_u16(changed->notes.len, &request->notes_bytes);
 }
 
 static void reservations_ask_send_update(const reservations_ask_run *run, const uint8_t *identity,
@@ -68,7 +83,7 @@ static void reservations_ask_send_update(const reservations_ask_run *run, const 
     reservations_update request = {.call = *run->call};
     unsigned char *tail = NULL;
     memcpy(request.reservation, identity, RESERVATIONS_ID_BYTES);
-    reservations_ask_fill_update(&request, changed);
+    if (!reservations_ask_fill_update(&request, changed)) return;
     tail = reservations_ask_emit_reservations_update(run->out, &request, request.notes_bytes);
     if (tail == NULL) return;
     if (request.notes_bytes > 0u) memcpy(tail, changed->notes.ptr, request.notes_bytes);
@@ -98,27 +113,27 @@ void reservations_ask_cancel(const reservations_ask_run *run) {
     reservations_cancel request = {.call = *run->call};
     core_str_t reason = {NULL, 0};
     unsigned char *tail = NULL;
-    (void)args_known(run->reader, &reservations_ask_cancel_keys);
+    args_known(run->reader, &reservations_ask_cancel_keys);
     reservations_ask_reservation(run, request.reservation);
     (void)argtext_bytes(run->reader, &reservations_ask_reason_field, &reason);
     if (args_failing(run->reader)) {
         reservations_ask_refuse(run);
         return;
     }
-    request.reason_bytes = (uint16_t)reason.len;
+    if (!core_narrow_u16(reason.len, &request.reason_bytes)) return;
     tail = reservations_ask_emit_reservations_cancel(run->out, &request, request.reason_bytes);
     if (tail == NULL) return;
-    memcpy(tail, reason.ptr, reason.len);
+    memcpy(tail, reason.ptr, request.reason_bytes);
     ev_commit(run->out);
 }
 
 void reservations_ask_reinstate(const reservations_ask_run *run) {
     reservations_reinstate request = {.call = *run->call};
-    (void)args_known(run->reader, &reservations_ask_get_keys);
+    args_known(run->reader, &reservations_ask_get_keys);
     reservations_ask_reservation(run, request.reservation);
     if (args_failing(run->reader)) {
         reservations_ask_refuse(run);
         return;
     }
-    (void)reservations_ask_emit_reservations_reinstate(run->out, &request);
+    reservations_ask_emit_reservations_reinstate(run->out, &request);
 }

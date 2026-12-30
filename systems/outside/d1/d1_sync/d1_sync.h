@@ -102,7 +102,7 @@ typedef struct d1_sync_sync {
     d1_sync_sent book[D1_SYNC_BOOK_CAP];
     d1_sync_stream stream[D1_SYNC_STREAMS];
     uint32_t wake_s;
-    uint32_t wake_reserved;
+    uint32_t late;
 } d1_sync_sync;
 
 typedef struct d1_sync_state {
@@ -133,12 +133,12 @@ _Static_assert(D1_SYNC_COUNTS <= 16, "every count has a fresh bit");
 extern const ev_module d1_sync_module;
 extern const clockwake_probe d1_sync_clock_probe;
 
-uint32_t d1_sync_left_after(const d1_sync_sync *sync, uint32_t count, uint32_t step_s);
-bool d1_sync_pick(const d1_sync_sync *sync, const outside_venue_venue *venue, const d1_sync_clock *clock,
-                  d1_started *chosen);
-bool d1_sync_change_arg(const outside_venue_outbound *change, uint8_t rounds, d1_arg_change *made);
-int64_t d1_sync_wait_s(uint8_t streak, uint32_t retry_after_s);
-clockwake_need d1_sync_need(const d1_sync_sync *sync, const outside_venue_venue *venue, int64_t time_us);
-clockwake_need d1_sync_need_view(const ev_view *view, int64_t time_us);
+__attribute__((warn_unused_result)) uint32_t d1_sync_left_after(const d1_sync_sync *sync, uint32_t count, uint32_t step_s);
+__attribute__((warn_unused_result)) bool d1_sync_pick(const d1_sync_sync *sync, const outside_venue_venue *venue, const d1_sync_clock *clock,
+                                                      d1_started *chosen);
+__attribute__((warn_unused_result)) bool d1_sync_change_arg(const outside_venue_outbound *change, uint8_t rounds, d1_arg_change *made);
+__attribute__((warn_unused_result)) uint32_t d1_sync_wait_s(uint8_t streak, uint32_t retry_after_s);
+__attribute__((warn_unused_result)) clockwake_need d1_sync_need(const d1_sync_sync *sync, const outside_venue_venue *venue, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need d1_sync_need_view(const ev_view *view, int64_t time_us);
 
 #endif

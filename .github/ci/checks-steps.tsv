@@ -1,0 +1,48 @@
+# Every check of the jobs `checks`, `checks-debt`, `checks-git` and `checks-tools` of ci.yml: its job, when it runs, and the words that start it.
+# checks-steps-test.sh holds the workflow to this list and this list to the workflow, so that no check gets lost when the jobs change. All
+# but the last four lines, tested.sh and way-test.sh are the steps of the one job `checks` until 29 December 2026, in its order; tools/wave5-check.sh
+# became two.
+#   always    in every run
+#   untested  in every run but a push that the merge queue tested (its merge group ran it)
+#   reads     as untested; a pull request and a merge group leave it out when nothing it reads differs (when.sh)
+#   itself    as untested; the script leaves out what reads nothing that differs, and gets the base only in a pull request and a merge group
+#   ratchet   when the step `debt` says so: as reads, with lib, apps, systems and the ratchet's own files
+# job	when	words
+every	always	.github/ci/guard.sh
+checks	untested	.github/ci/labels.sh
+checks	untested	.github/runner-budget.sh
+checks	always	.github/ci/deploy-result-test.sh
+checks	untested	.github/ci/deploy-test.sh
+checks	untested	.github/ci/needs-check.sh
+checks	untested	.github/ci/way-test.sh
+checks	untested	.github/ci/fuzz-test.sh
+checks	untested	.github/ci/downloads-test.sh
+checks	untested	.github/ci/results-test.sh
+checks	untested	.github/ci/timings-test.sh
+checks	untested	.github/ci/width-test.sh
+checks	untested	sh tools/librarysheet/tests/librarysheet_test.sh
+checks	reads	timeout 300 apps/factory/launch/tests/launch_test.sh
+checks	untested	timeout 300 apps/factory/clone_rows/tests/sparse_test.sh
+checks	untested	timeout 300 apps/factory/clone_rows/tests/follow_git_test.sh
+checks	untested	for name in press was emoji; do timeout 60 node "apps/club/clubd/tests/club_js_${name}_test.mjs"; done
+checks	untested	python3 -I -B tools/screenblocks.py check
+every	always	.github/ci/tested.sh "$EVENT" "$REF" "$SHA" "$BEFORE"
+every	always	.github/ci/base.sh "$EVENT" "$BEFORE"
+checks	untested	.github/ci/shape-test.sh
+checks	untested	.github/ci/shape.sh "$BASE"
+checks	untested	.github/ci/reads-test.sh
+checks	untested	.github/ci/reads.sh "$BASE"
+every	untested	.github/ci/setup.sh
+checks	untested	python3 -I -B tools/checks/known.py check --before "$RUNNER_TEMP/corners.before.tsv"
+checks-tools	itself	.github/ci/tool-tests.sh "$BASE"
+checks	untested	.github/ci/checks-only-test.sh
+checks	reads	.github/ci/select-test.sh first
+checks-debt	reads	.github/ci/select-test.sh second
+checks-debt	ratchet	echo "debt tools in $((SECONDS - start)) s"
+checks-debt	ratchet	tools/wave5-check.sh "$BASE" debt
+checks	untested	tools/wave5-check.sh "$BASE" rest
+checks-git	itself	tools/realgit/run.sh "$BASE"
+checks-debt	reads	echo needed=true
+checks	untested	.github/ci/when-test.sh
+checks-debt	reads	-- .github/ci/main-red-test.sh
+checks	untested	.github/ci/checks-steps-test.sh

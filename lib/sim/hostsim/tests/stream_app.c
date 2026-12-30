@@ -52,14 +52,24 @@ static void no_fold(void *state, const ev_head *head, const unsigned char *paylo
 static void fold_opened(void *state, const ev_head *head, const unsigned char *payload) {
     stream_view *view = state;
     (void)head;
-    (void)payload;
+    memcpy(&view->last_opened, payload, sizeof view->last_opened);
     view->opened++;
+}
+
+static void fold_viewer(void *state, const ev_head *head, const unsigned char *payload) {
+    stream_view *view = state;
+    (void)head;
+    memcpy(&view->last_viewer, payload, sizeof view->last_viewer);
+    view->viewers++;
 }
 
 static void fold_action(void *state, const ev_head *head, const unsigned char *payload) {
     stream_view *view = state;
+    ui_action action;
     (void)head;
-    (void)payload;
+    memcpy(&action, payload, sizeof action);
+    view->last_action_conn = action.conn;
+    if (view->opened + view->viewers == 0) view->actions_before++;
     view->count++;
 }
 
@@ -68,6 +78,7 @@ static void fold_closed(void *state, const ev_head *head, const unsigned char *p
     ui_closed note;
     (void)head;
     memcpy(&note, payload, sizeof note);
+    view->last_closed = note;
     view->closed++;
     view->last_reason = note.reason;
     view->last_sent = note.sent;
@@ -84,7 +95,8 @@ static const ev_fold table_folds[] = {
 static const ev_fold view_folds[] = {
     {.kind = STREAM_UI_OPENED, .least = sizeof(ui_opened), .entry = &ui_opened_entry, .fold = fold_opened},
     {.kind = STREAM_UI_ACTION, .least = sizeof(ui_action), .entry = &ui_action_entry, .fold = fold_action},
-    {.kind = STREAM_UI_CLOSED, .least = sizeof(ui_closed), .entry = &ui_closed_entry, .fold = fold_closed}};
+    {.kind = STREAM_UI_CLOSED, .least = sizeof(ui_closed), .entry = &ui_closed_entry, .fold = fold_closed},
+    {.kind = STREAM_UI_VIEWER, .least = sizeof(ui_viewer), .entry = &ui_viewer_entry, .fold = fold_viewer}};
 
 static const ev_selector desk_selectors[] = {
     {.name = "desk.table", .offset = offsetof(app_state, table), .bytes = sizeof(endpoints_state),
@@ -102,7 +114,7 @@ static const ev_instance desk_instances[] = {
 
 static const ev_entry *const desk_entries[] = {&http_received_entry, &http_refused_entry, &http_closed_entry,
                                                &signin_issuer_entry, &ui_opened_entry,    &ui_action_entry,
-                                               &ui_closed_entry};
+                                               &ui_closed_entry,     &ui_viewer_entry};
 
 static const ev_catalog *const desk_libraries[] = {&http_library, &signin_library, &ui_library};
 
@@ -118,7 +130,7 @@ static const ev_kind_ref desk_inputs[] = {
     {.kind = STREAM_RECEIVED, .entry = &http_received_entry}, {.kind = STREAM_REFUSED, .entry = &http_refused_entry},
     {.kind = STREAM_CLOSED, .entry = &http_closed_entry},     {.kind = STREAM_ISSUER, .entry = &signin_issuer_entry},
     {.kind = STREAM_UI_OPENED, .entry = &ui_opened_entry},    {.kind = STREAM_UI_ACTION, .entry = &ui_action_entry},
-    {.kind = STREAM_UI_CLOSED, .entry = &ui_closed_entry}};
+    {.kind = STREAM_UI_CLOSED, .entry = &ui_closed_entry},    {.kind = STREAM_UI_VIEWER, .entry = &ui_viewer_entry}};
 
 static const ev_system desk_front = {
     .name = "front", .subsystems = desk_subsystems, .subsystem_count = 1,

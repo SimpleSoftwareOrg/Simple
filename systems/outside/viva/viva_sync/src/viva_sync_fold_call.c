@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "systems/outside/shared/outside_patience/outside_patience.h"
 #include "systems/outside/viva/viva_sync/src/viva_sync_part.h"
 
 static void begin_pass(viva_sync_sync *sync, const viva_arg *arg) {
@@ -60,6 +61,7 @@ void viva_sync_sync_on_ended(viva_sync_sync *state, const ev_head *head, const v
     if (event->operation != operation) return;
     state->operation = VIVA_SYNC_OPERATION_NONE;
     state->left_s[VIVA_SYNC_COUNT_CALL] = 0;
+    state->late = outside_patience_after(state->late, operation, event->outcome == OUTCALL_OUTCOME_TIMEOUT);
     viva_sync_end(state, head, operation, event);
 }
 

@@ -20,8 +20,8 @@ typedef struct boxorder {
     char *clear[BOXORDER_CLEAR + 1];
 } boxorder;
 
-bool boxorder_read(boxorder *order, char store[BOXORDER_BYTES], core_str_t text);
-size_t boxorder_write(char text[BOXORDER_TEXT_BYTES], const boxorder *order);
-bool boxorder_name(char name[BOXORDER_NAME_BYTES], const attemptfile_key *key, boxorder_file file);
+__attribute__((warn_unused_result)) bool boxorder_read(boxorder *order, char store[BOXORDER_BYTES], core_str_t text);
+__attribute__((warn_unused_result)) size_t boxorder_write(char text[BOXORDER_TEXT_BYTES], const boxorder *order);
+__attribute__((warn_unused_result)) bool boxorder_name(char name[BOXORDER_NAME_BYTES], const attemptfile_key *key, boxorder_file file);
 
 #endif

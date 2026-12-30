@@ -2,7 +2,9 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/d1/d1_sync/tests/d1_sync_fuzz.h"
+#include "systems/outside/shared/outside_patience/tests/patiencefx.h"
 
 enum { MICROS = 1000000, HTTP_TOP = 599, RETRY_TOP = 3600, HOLD_TOP = 114 };
 
@@ -27,8 +29,9 @@ static bool may_call(const d1_sync_sync *sync, uint32_t step, int64_t time_us) {
     return d1_sync_fuzz_left_after(sync, D1_SYNC_COUNT_HOLD, step) <= HOLD_TOP;
 }
 
-static bool want_holds(const d1_started *started, const outcall_want *want) {
-    uint32_t budget = started->operation == D1_OP_PUSH ? (uint32_t)D1_SYNC_BUDGET_WRITE_MS : D1_SYNC_BUDGET_READ_MS;
+static bool want_holds(const d1_sync_sync *sync, const d1_started *started, const outcall_want *want) {
+    uint32_t budget = started->operation == D1_OP_PUSH ? (uint32_t)D1_SYNC_BUDGET_WRITE_MS
+                                                      : patiencefx_limit(sync->late, started->operation, D1_SYNC_BUDGET_READ_MS);
     return want->call == started->call && want->operation == started->operation && want->service == D1_SYNC_SERVICE &&
            want->attempts_max == D1_SYNC_ATTEMPTS && want->budget_ms == budget &&
            memcmp(want->arg, started->arg, sizeof want->arg) == 0;
@@ -55,7 +58,7 @@ static bool started_holds(const d1_sync_sync *sync, uint32_t step) {
     if (!d1_sync_fuzz_output(D1_STARTED, &started, sizeof started)) return false;
     if (!d1_sync_fuzz_output(D1_OUTCALL_WANT, &want, sizeof want) || !d1_sync_fuzz_known(started.operation)) return false;
     if (started.call != (sync->call == UINT32_MAX ? 1u : sync->call + 1u) || started.reserved != 0) return false;
-    return want_holds(&started, &want) && choice_holds(sync, &started, step);
+    return want_holds(sync, &started, &want) && choice_holds(sync, &started, step);
 }
 
 static bool tick_outputs_hold(const d1_sync_sync *sync, const fuzz_record *record) {
@@ -79,8 +82,8 @@ static bool ended_matches(const d1_sync_sync *sync, const outcall_done *done, co
     memset(&want, 0, sizeof want);
     want.call = sync->call;
     want.operation = sync->operation;
-    want.outcome = done->outcome > OUTCALL_OUTCOME_LOST ? (uint8_t)OUTCALL_OUTCOME_UNKNOWN : done->outcome;
-    want.retry_after_s = (uint16_t)(done->retry_after_s < RETRY_TOP ? done->retry_after_s : RETRY_TOP);
+    want.outcome = done->outcome > OUTCALL_OUTCOME_LOST ? OUTCALL_OUTCOME_UNKNOWN : done->outcome;
+    want.retry_after_s = testfit_u16(done->retry_after_s < RETRY_TOP ? done->retry_after_s : RETRY_TOP);
     want.http_status = done->http_status <= HTTP_TOP ? done->http_status : 0u;
     want.commands = done->commands;
     memcpy(want.done, done->done_arg, sizeof want.done);

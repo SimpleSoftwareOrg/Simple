@@ -92,7 +92,7 @@ static uint32_t gm_fuzz_answers(void) {
 }
 
 static void gm_fuzz_push_one(gm_fuzz_cursor *cursor, uint64_t req_num, uint32_t *pushed) {
-    uint8_t pick = (uint8_t)(gm_fuzz_byte(cursor) & 3u);
+    uint8_t pick = (uint8_t)(gm_fuzz_byte(cursor) % 5u);
     bool sent = false;
     if (pick == 0u) {
         sent = guestmon_kit_push_move(req_num, (uint16_t)(gm_fuzz_byte(cursor) * 100u), 100u);
@@ -100,6 +100,9 @@ static void gm_fuzz_push_one(gm_fuzz_cursor *cursor, uint64_t req_num, uint32_t 
         sent = guestmon_kit_push_button(req_num, (uint8_t)(1u + (gm_fuzz_byte(cursor) % 3u)), 1u);
     } else if (pick == 2u) {
         sent = guestmon_kit_push_key(req_num, (uint16_t)(1u + (gm_fuzz_byte(cursor) % 64u)), 1u);
+    } else if (pick == 3u) {
+        guestmon_release wanted = {.request_num = req_num, .keep_space = (uint8_t)(gm_fuzz_byte(cursor) % 3u)};
+        sent = guestmon_kit_deliver_raw(KIT_OUT_RELEASE, &wanted, sizeof wanted, false);
     } else {
         guestmon_kit.shot_mode = KIT_SHOT_WRITE_OK;
         guestmon_kit.shot_size = 64u;

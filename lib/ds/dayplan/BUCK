@@ -1,0 +1,30 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "dayplan",
+    srcs = ["src/dayplan.c"],
+    headers = ["dayplan.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "dayplan_kit",
+    srcs = ["tests/dayplan_kit.c"],
+    headers = ["tests/dayplan_kit.h"],
+    exported_deps = [":dayplan"],
+)
+
+c_test(name = "dayplan_rows_test", srcs = ["tests/dayplan_rows_test.c"], deps = [":dayplan_kit"])
+
+c_test(name = "dayplan_account_test", srcs = ["tests/dayplan_account_test.c"], deps = [":dayplan_kit"])
+
+c_test(
+    name = "dayplan_random_test",
+    srcs = ["tests/dayplan_random_test.c"],
+    deps = [
+        ":dayplan_kit",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_fuzz(name = "dayplan_fuzz", srcs = ["tests/dayplan_fuzz.c"], deps = [":dayplan_kit"])

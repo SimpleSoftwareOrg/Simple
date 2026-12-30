@@ -39,13 +39,13 @@ typedef struct walk_model_answer {
     uint64_t torn_bytes;
 } walk_model_answer;
 
-bool walk_model_start(walk_model_image *image);
-bool walk_model_group(walk_model_image *image, uint32_t events, uint32_t len);
-uint32_t walk_model_group_bytes(uint32_t events, uint32_t len);
+__attribute__((warn_unused_result)) bool walk_model_start(walk_model_image *image);
+__attribute__((warn_unused_result)) bool walk_model_group(walk_model_image *image, uint32_t events, uint32_t len);
+__attribute__((warn_unused_result)) uint32_t walk_model_group_bytes(uint32_t events, uint32_t len);
 
-bool walk_model_visit(void *context, const rawfile_record *record);
+__attribute__((warn_unused_result)) bool walk_model_visit(void *context, const rawfile_record *record);
 void walk_model_expect(const walk_model_image *image, walk_model_answer *answer);
-bool walk_model_same(const walk_model_answer *expected, const walk_model_answer *actual);
-bool walk_model_prefix(const walk_model_answer *expected, const walk_model_answer *actual);
+__attribute__((warn_unused_result)) bool walk_model_same(const walk_model_answer *expected, const walk_model_answer *actual);
+__attribute__((warn_unused_result)) bool walk_model_prefix(const walk_model_answer *expected, const walk_model_answer *actual);
 
 #endif

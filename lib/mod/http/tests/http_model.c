@@ -1,4 +1,5 @@
 #include "lib/mod/http/tests/http_model.h"
+#include "lib/sim/testfit/testfit.h"
 
 #include <string.h>
 
@@ -102,7 +103,7 @@ static uint32_t model_put(char *out, uint32_t place, const char *text) {
     size_t length = strlen(text);
     if (place + length >= HTTP_MODEL_ROOM) return HTTP_MODEL_ROOM;
     memcpy(out + place, text, length);
-    return place + (uint32_t)length;
+    return place + testfit_u32(length);
 }
 
 static uint32_t model_put_allow(char *out, uint32_t place, uint8_t allow) {
@@ -126,9 +127,9 @@ uint32_t http_model_bytes(http_model_answer answer, char *out) {
         status = 500;
         answer.allow = 0;
     }
-    digits[0] = (char)('0' + status / 100);
-    digits[1] = (char)('0' + status / 10 % 10);
-    digits[2] = (char)('0' + status % 10);
+    digits[0] = testfit_ascii('0' + status / 100);
+    digits[1] = '0' + status / 10 % 10;
+    digits[2] = '0' + status % 10;
     place = model_put(out, 0, "HTTP/1.1 ");
     place = model_put(out, place, digits);
     place = model_put(out, place, " ");

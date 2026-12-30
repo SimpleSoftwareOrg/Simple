@@ -20,6 +20,7 @@ enum {
     BRIEF_TITLE_MAX = 1024,
     BRIEF_LABELS_MAX = 1024,
     BRIEF_BODY_MAX = 65536,
+    BRIEF_DECISIONS_MAX = 8192,
     BRIEF_DONE_MAX = 6144,
     BRIEF_RULES_MAX = 16384,
     BRIEF_NOTE_MAX = 2048,
@@ -73,6 +74,11 @@ typedef struct brief_card {
     char title[BRIEF_TITLE_MAX];
     char labels[BRIEF_LABELS_MAX];
     char body[BRIEF_BODY_MAX];
+    char decisions[BRIEF_DECISIONS_MAX];
+    uint32_t decisions_len;
+    uint32_t decisions_more;
+    uint32_t decisions_changed;
+    uint32_t comments_missing;
 } brief_card;
 
 typedef struct brief_reader {
@@ -88,6 +94,8 @@ typedef struct brief_input {
     const brief_card *card;
     const char *rules;
     size_t rules_len;
+    const char *checks;
+    size_t checks_len;
     const char *base;
     uint32_t issue;
     uint32_t wall_limit_ms;
@@ -101,24 +109,33 @@ typedef struct brief_done {
     size_t end;
 } brief_done;
 
+typedef struct brief_rules {
+    const char *agents;
+    size_t agents_len;
+    const char *checks;
+    size_t checks_len;
+} brief_rules;
+
 extern const char *const brief_programs[BRIEF_PROGRAMS];
 extern const char brief_scan_program[];
 extern const char brief_gh_dir[];
 extern const char brief_mirror_dir[];
 extern const char brief_dir[];
 extern const char brief_file[];
+extern const char brief_rules_tree[];
 
-bool brief_run_id_ok(uint64_t run_id);
-uint64_t brief_step_id(uint64_t run_id, uint8_t step);
-bool brief_is_step(uint64_t run_id);
-uint8_t brief_step_of(uint64_t run_id);
-uint64_t brief_target_of(uint64_t run_id);
-uint8_t brief_program_of(uint8_t step);
-const char *brief_program_name(uint8_t step);
+__attribute__((warn_unused_result)) bool brief_run_id_ok(uint64_t run_id);
+__attribute__((warn_unused_result)) uint64_t brief_step_id(uint64_t run_id, uint8_t step);
+__attribute__((warn_unused_result)) bool brief_is_step(uint64_t run_id);
+__attribute__((warn_unused_result)) uint8_t brief_step_of(uint64_t run_id);
+__attribute__((warn_unused_result)) uint64_t brief_target_of(uint64_t run_id);
+__attribute__((warn_unused_result)) uint8_t brief_program_of(uint8_t step);
+__attribute__((warn_unused_result)) const char *brief_program_name(uint8_t step);
 void brief_hex(const uint8_t *hash, char *hex);
-bool brief_card_read(brief_reader *reader, const unsigned char *bytes, size_t len, brief_card *card);
-bool brief_note_ok(const char *note, size_t len);
-bool brief_done_find(const char *body, size_t len, brief_done *done);
-uint8_t brief_render(const brief_input *input, char *text, size_t cap, size_t *len);
+__attribute__((warn_unused_result)) bool brief_card_read(brief_reader *reader, const unsigned char *bytes, size_t len, brief_card *card);
+__attribute__((warn_unused_result)) bool brief_note_ok(const char *note, size_t len);
+__attribute__((warn_unused_result)) bool brief_done_find(const char *body, size_t len, brief_done *done);
+__attribute__((warn_unused_result)) bool brief_rules_read(const char *bytes, size_t len, brief_rules *rules);
+__attribute__((warn_unused_result)) uint8_t brief_render(const brief_input *input, char *text, size_t cap, size_t *len);
 
 #endif

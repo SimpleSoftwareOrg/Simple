@@ -18,7 +18,7 @@ typedef struct disk_words_view {
 } disk_words_view;
 
 void disk_words_say(core_buf_t *text, const disk_words_view *view);
-const char *disk_words_label(uint8_t label);
-const char *disk_words_reason(uint8_t reason);
+__attribute__((warn_unused_result)) const char *disk_words_label(uint8_t label);
+__attribute__((warn_unused_result)) const char *disk_words_reason(uint8_t reason);
 
 #endif

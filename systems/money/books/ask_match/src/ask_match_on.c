@@ -4,6 +4,7 @@
 
 #include "lib/base/core/arena.h"
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/books/ask_match/src/ask_match_glue.h"
 
@@ -38,9 +39,9 @@ static void ask_match_closing(const call_request *call, uint8_t outcome, core_st
     memset(&answered, 0, sizeof answered);
     answered.call = *call;
     answered.outcome = outcome;
-    answered.text_bytes = (uint16_t)text.len;
-    ask_match_commit(out, ask_match_emit_books_answered_match(out, &answered, (uint32_t)text.len), text.ptr,
-                     (uint32_t)text.len);
+    if (!core_narrow_u16(text.len, &answered.text_bytes)) return;
+    ask_match_commit(out, ask_match_emit_books_answered_match(out, &answered, answered.text_bytes), text.ptr,
+                     answered.text_bytes);
 }
 
 static void ask_match_broken(const call_request *call, const char *text, ev_out *out) {
@@ -94,8 +95,8 @@ static bool ask_match_open(ask_match_work *work, const call_request *call, const
     ask_match_scratch *scratch = ev_scratch(out, &scratch_bytes);
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     if (scratch == NULL || scratch_bytes < sizeof *scratch || tail_bytes != call->args_bytes) return false;
-    (void)core_arena_init(&work->arena, scratch->arena, sizeof scratch->arena);
-    (void)core_buf_init(&work->text, scratch->text, sizeof scratch->text);
+    CORE_ARENA_START(&work->arena, scratch->arena);
+    CORE_BUF_START(&work->text, scratch->text);
     return args_open(&work->reader, &work->arena, (core_str_t){.ptr = (const char *)tail, .len = tail_bytes},
                      &work->text);
 }

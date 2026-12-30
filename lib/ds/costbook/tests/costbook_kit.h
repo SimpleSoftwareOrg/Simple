@@ -15,16 +15,16 @@ typedef struct kit_answer {
 } kit_answer;
 
 void kit_begin(uint32_t capacity);
-demand kit_nothing(void);
-demand kit_run(uint32_t run_ms);
-demand kit_memory(uint32_t memory_kib);
-costbook_end kit_end(uint64_t kind, demand used);
-costbook_question kit_question(uint64_t kind);
-bool kit_add(const costbook_end *end);
-bool kit_add_used(uint64_t kind, demand used);
-kit_answer kit_ask(const costbook_question *question);
-kit_answer kit_ask_kind(uint64_t kind);
-uint32_t kit_used_rows(void);
-bool kit_outside_untouched(void);
+__attribute__((warn_unused_result)) demand kit_nothing(void);
+__attribute__((warn_unused_result)) demand kit_run(uint32_t run_ms);
+__attribute__((warn_unused_result)) demand kit_memory(uint32_t memory_kib);
+__attribute__((warn_unused_result)) costbook_end kit_end(uint64_t kind, demand used);
+__attribute__((warn_unused_result)) costbook_question kit_question(uint64_t kind);
+__attribute__((warn_unused_result)) bool kit_add(const costbook_end *end);
+__attribute__((warn_unused_result)) bool kit_add_used(uint64_t kind, demand used);
+__attribute__((warn_unused_result)) kit_answer kit_ask(const costbook_question *question);
+__attribute__((warn_unused_result)) kit_answer kit_ask_kind(uint64_t kind);
+__attribute__((warn_unused_result)) uint32_t kit_used_rows(void);
+__attribute__((warn_unused_result)) bool kit_outside_untouched(void);
 
 #endif

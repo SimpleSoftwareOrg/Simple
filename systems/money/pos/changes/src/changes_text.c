@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/money/pos/changes/src/changes_part.h"
 
 enum { ASCII_CASE_GAP = 0x20, CLUB_PREFIX_BYTES = 5, DECIMAL_DIGITS = 10, SPACE_BYTE = 0x20, DELETE_BYTE = 0x7F };
@@ -34,7 +35,7 @@ bool changes_request_name_ok(const char *name) {
 }
 
 static unsigned char ascii_lower(unsigned char byte) {
-    return byte >= 'A' && byte <= 'Z' ? (unsigned char)(byte + ASCII_CASE_GAP) : byte;
+    return byte >= 'A' && byte <= 'Z' ? (byte + ASCII_CASE_GAP) & UINT8_MAX : byte;
 }
 
 bool changes_inv_equal(const char *left, const char *right) {
@@ -50,8 +51,8 @@ void changes_club_inv(uint32_t key, char *inv) {
     memset(inv, 0, POS_INV_BYTES);
     memcpy(inv, "CLUB-", CLUB_PREFIX_BYTES);
     do {
-        digits[count++] = (char)('0' + key % 10u);
-        key /= 10u;
+        digits[count++] = '0' + key % CORE_DECIMAL_BASE;
+        key /= CORE_DECIMAL_BASE;
     } while (key != 0);
     for (size_t index = 0; index < count; index++) inv[CLUB_PREFIX_BYTES + index] = digits[count - 1u - index];
 }

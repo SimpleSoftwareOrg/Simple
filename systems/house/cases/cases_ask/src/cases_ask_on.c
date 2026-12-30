@@ -64,8 +64,8 @@ static bool open_reader(cases_ask_work *work, const ev_view *view, cases_ask_run
     uint32_t tail_bytes = 0;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     if (tail_bytes != run->call->args_bytes) return false;
-    (void)core_arena_init(&work->arena, run->scratch->arena, sizeof run->scratch->arena);
-    (void)core_buf_init(&work->text, run->scratch->text, sizeof run->scratch->text);
+    CORE_ARENA_START(&work->arena, run->scratch->arena);
+    CORE_BUF_START(&work->text, run->scratch->text);
     run->reader = &work->reader;
     return args_open(&work->reader, &work->arena, (core_str_t){.ptr = (const char *)tail, .len = tail_bytes}, &work->text);
 }
@@ -100,7 +100,7 @@ void cases_ask_on_call_asked(const ev_view *view, const ev_head *head, const cal
         return;
     }
     answer(view, &run, &work);
-    (void)cases_ask_emit_viewed(out, &seen);
+    cases_ask_emit_viewed(out, &seen);
 }
 
 void cases_ask_outcome(const cases_ask_run *run, uint8_t outcome) {
@@ -134,7 +134,7 @@ bool cases_ask_refused(const cases_ask_run *run) {
 
 void cases_ask_known(const cases_ask_run *run, const char *const *names, uint8_t count) {
     args_keys keys = {.names = names, .count = count, .echo = ARGS_ECHO_MARK_CUT, .before = "unknown argument: ", .after = "."};
-    (void)args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
 }
 
 static void fill_note(rows *builder, const void *subject) {

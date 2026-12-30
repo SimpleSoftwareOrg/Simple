@@ -48,53 +48,53 @@ typedef struct bench_record {
     _Alignas(8) unsigned char bytes[BENCH_RECORD_BYTES];
 } bench_record;
 
-bool fiscal_bench_open(void);
-bool fiscal_bench_open_direct(void);
-bool fiscal_bench_direct(void);
-evtest_kit *fiscal_bench_kit(void);
-const fiscal_book *fiscal_bench_book(void);
-bool fiscal_bench_preset(const fiscal_book *image);
+__attribute__((warn_unused_result)) bool fiscal_bench_open(void);
+__attribute__((warn_unused_result)) bool fiscal_bench_open_direct(void);
+__attribute__((warn_unused_result)) bool fiscal_bench_direct(void);
+__attribute__((warn_unused_result)) evtest_kit *fiscal_bench_kit(void);
+__attribute__((warn_unused_result)) const fiscal_book *fiscal_bench_book(void);
+__attribute__((warn_unused_result)) bool fiscal_bench_preset(const fiscal_book *image);
 void fiscal_bench_refusing(bool value);
 void bench_bookless(bool value);
 void fiscal_bench_at(int64_t time_us);
-int64_t bench_now_us(void);
+__attribute__((warn_unused_result)) int64_t bench_now_us(void);
 
-evtest_rc fiscal_bench_send(uint16_t kind, const void *payload, uint32_t bytes);
-bool fiscal_bench_fold(uint16_t kind, const void *payload, uint32_t bytes);
-bool fiscal_bench_refold_same(void);
+__attribute__((warn_unused_result)) evtest_rc fiscal_bench_send(uint16_t kind, const void *payload, uint32_t bytes);
+__attribute__((warn_unused_result)) bool fiscal_bench_fold(uint16_t kind, const void *payload, uint32_t bytes);
+__attribute__((warn_unused_result)) bool fiscal_bench_refold_same(void);
 
-uint32_t fiscal_bench_outputs(void);
-bool fiscal_bench_output_at(uint32_t index, bench_record *record);
-uint16_t fiscal_bench_kind(uint32_t index);
-books_answered fiscal_bench_answered(void);
-books_fiscal_rejected fiscal_bench_rejected(void);
-bool bench_answer_is(uint8_t outcome, uint8_t reason);
+__attribute__((warn_unused_result)) uint32_t fiscal_bench_outputs(void);
+__attribute__((warn_unused_result)) bool fiscal_bench_output_at(uint32_t index, bench_record *record);
+__attribute__((warn_unused_result)) uint16_t fiscal_bench_kind(uint32_t index);
+__attribute__((warn_unused_result)) books_answered fiscal_bench_answered(void);
+__attribute__((warn_unused_result)) books_fiscal_rejected fiscal_bench_rejected(void);
+__attribute__((warn_unused_result)) bool bench_answer_is(uint8_t outcome, uint8_t reason);
 
-int32_t bench_month(const char *text);
-int32_t fiscal_bench_day(const char *text);
+__attribute__((warn_unused_result)) int32_t bench_month(const char *text);
+__attribute__((warn_unused_result)) int32_t fiscal_bench_day(const char *text);
 void fiscal_bench_text(char *field, size_t capacity, uint8_t *length, const char *text);
-books_fiscal_device_set bench_device(const bench_spec *spec);
-bench_where bench_at_month(uint8_t device, int32_t month_day, uint8_t source);
-books_fiscal_report_set bench_payments(bench_where where, int64_t cash, int64_t card);
-books_fiscal_report_set bench_vat(bench_where where, int64_t group_a, int64_t group_b);
+__attribute__((warn_unused_result)) books_fiscal_device_set bench_device(const bench_spec *spec);
+__attribute__((warn_unused_result)) bench_where bench_at_month(uint8_t device, int32_t month_day, uint8_t source);
+__attribute__((warn_unused_result)) books_fiscal_report_set bench_payments(bench_where where, int64_t cash, int64_t card);
+__attribute__((warn_unused_result)) books_fiscal_report_set bench_vat(bench_where where, int64_t group_a, int64_t group_b);
 void bench_z(books_fiscal_report_set *report, uint32_t first_z, uint32_t last_z, uint8_t z_count);
-fiscal_key bench_key(uint8_t device, uint8_t kind, int32_t month_day, uint8_t source);
-const books_fiscal_report_set *fiscal_bench_report(const fiscal_key *key);
+__attribute__((warn_unused_result)) fiscal_key bench_key(uint8_t device, uint8_t kind, int32_t month_day, uint8_t source);
+__attribute__((warn_unused_result)) const books_fiscal_report_set *fiscal_bench_report(const fiscal_key *key);
 
-call_request fiscal_bench_call(void);
-books_monthend_set_device bench_set_request(const books_fiscal_device_set *device);
-books_monthend_submit_fiscal_report bench_submit_request(const books_fiscal_report_set *report);
-uint8_t bench_device_outcome(const books_fiscal_device_set *device);
-uint8_t bench_report_outcome(const books_fiscal_report_set *report);
-bool bench_add_device(const books_fiscal_device_set *device);
-bool bench_put_report(const books_fiscal_report_set *report);
-bool bench_close_month(int32_t month_first);
-bool fiscal_bench_reopen_month(int32_t month_first);
+__attribute__((warn_unused_result)) call_request fiscal_bench_call(void);
+__attribute__((warn_unused_result)) books_monthend_set_device bench_set_request(const books_fiscal_device_set *device);
+__attribute__((warn_unused_result)) books_monthend_submit_fiscal_report bench_submit_request(const books_fiscal_report_set *report);
+__attribute__((warn_unused_result)) uint8_t bench_device_outcome(const books_fiscal_device_set *device);
+__attribute__((warn_unused_result)) uint8_t bench_report_outcome(const books_fiscal_report_set *report);
+__attribute__((warn_unused_result)) bool bench_add_device(const books_fiscal_device_set *device);
+__attribute__((warn_unused_result)) bool bench_put_report(const books_fiscal_report_set *report);
+__attribute__((warn_unused_result)) bool bench_close_month(int32_t month_first);
+__attribute__((warn_unused_result)) bool fiscal_bench_reopen_month(int32_t month_first);
 
-money_sales_shared_sales *fiscal_bench_sales(void);
+__attribute__((warn_unused_result)) money_sales_shared_sales *fiscal_bench_sales(void);
 void bench_sales_reset(void);
-money_sales_receipt fiscal_bench_sale(uint32_t receipt, int32_t night, uint8_t reg, int32_t card_cents);
+__attribute__((warn_unused_result)) money_sales_receipt fiscal_bench_sale(uint32_t receipt, int32_t night, uint8_t reg, int32_t card_cents);
 void fiscal_bench_sale_at(money_sales_receipt *sale, int64_t after_start_s);
-bool bench_put_sale(const money_sales_receipt *receipt);
+__attribute__((warn_unused_result)) bool bench_put_sale(const money_sales_receipt *receipt);
 
 #endif

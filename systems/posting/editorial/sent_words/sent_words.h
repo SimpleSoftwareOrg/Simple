@@ -17,8 +17,8 @@ typedef struct sent_words_event {
 } sent_words_event;
 
 void sent_words_read(const posting_content_state *content, const uint8_t pub_id[EDITORIAL_ID_BYTES], sent_words_event *dest);
-bool sent_words_is_known(const sent_words_event *event);
-bool sent_words_differ(const sent_words_event *event);
+__attribute__((warn_unused_result)) bool sent_words_is_known(const sent_words_event *event);
+__attribute__((warn_unused_result)) bool sent_words_differ(const sent_words_event *event);
 void sent_words_put_event(posting_view_buf *buf, const sent_words_event *event, const char *lead);
 void sent_words_put_old(posting_view_buf *buf, const sent_words_event *event);
 

@@ -1,0 +1,70 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "viewerscreens",
+    srcs = [
+        "src/viewerscreens.c",
+        "src/viewerscreens_next.c",
+    ],
+    headers = [
+        "viewerscreens.h",
+        "src/viewerscreens_internal.h",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/a2uiwire:a2uiwire",
+        "//lib/view/a2ui:a2ui",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "viewerlook",
+    srcs = ["tests/viewerlook.c"],
+    headers = ["tests/viewerlook.h"],
+    exported_deps = [
+        ":viewerscreens",
+        "//lib/base/core:core",
+    ],
+    visibility = ["//lib/view/viewerscreens/..."],
+)
+
+c_test(
+    name = "viewerscreens_test",
+    srcs = ["tests/viewerscreens_test.c"],
+    deps = [
+        ":viewerlook",
+        ":viewerscreens",
+        "//lib/fmt/a2uiwire:a2uiwire",
+    ],
+)
+
+c_test(
+    name = "viewerscreens_edges_test",
+    srcs = ["tests/viewerscreens_edges_test.c"],
+    deps = [
+        ":viewerlook",
+        ":viewerscreens",
+        "//lib/fmt/a2uiwire:a2uiwire",
+    ],
+)
+
+c_test(
+    name = "viewerscreens_model_test",
+    srcs = ["tests/viewerscreens_model_test.c"],
+    deps = [
+        ":viewerlook",
+        ":viewerscreens",
+        "//lib/fmt/a2uiwire:a2uiwire",
+    ],
+)
+
+c_fuzz(
+    name = "viewerscreens_fuzz",
+    srcs = ["tests/viewerscreens_fuzz.c"],
+    deps = [
+        ":viewerlook",
+        ":viewerscreens",
+        "//lib/fmt/a2uiwire:a2uiwire",
+    ],
+)

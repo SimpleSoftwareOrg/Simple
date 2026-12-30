@@ -1,0 +1,53 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "verbook",
+    srcs = [
+        "src/verbook_back.c",
+        "src/verbook_freeze.c",
+        "src/verbook_order.c",
+        "src/verbook_rows.c",
+        "src/verbook_text.c",
+        "src/verbook_valid.c",
+    ],
+    headers = [
+        "src/verbook_internal.h",
+        "verbook.h",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+    deps = ["//lib/fmt/eutime:eutime"],
+)
+
+c_library(
+    name = "verbook_kit",
+    srcs = ["tests/verbook_kit.c"],
+    headers = ["tests/verbook_kit.h"],
+    exported_deps = [":verbook"],
+)
+
+c_library(
+    name = "verbook_model",
+    srcs = ["tests/verbook_model.c"],
+    headers = ["tests/verbook_model.h"],
+    exported_deps = [":verbook"],
+)
+
+c_test(name = "verbook_order_test", srcs = ["tests/verbook_order_test.c"], deps = [":verbook_kit"])
+
+c_test(name = "verbook_back_test", srcs = ["tests/verbook_back_test.c"], deps = [":verbook_kit"])
+
+c_test(name = "verbook_freeze_test", srcs = ["tests/verbook_freeze_test.c"], deps = [":verbook_kit"])
+
+c_test(name = "verbook_text_test", srcs = ["tests/verbook_text_test.c"], deps = [":verbook_kit"])
+
+c_test(
+    name = "verbook_random_test",
+    srcs = ["tests/verbook_random_test.c"],
+    deps = [
+        ":verbook_model",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_fuzz(name = "verbook_fuzz", srcs = ["tests/verbook_fuzz.c"], deps = [":verbook_model"])

@@ -5,13 +5,21 @@ c_library(
     srcs = [
         "money_answered_entries.c",
         "money_catalog.c",
+        "money_costs_entries.c",
         "money_forecast_entries.c",
+        "money_income_entries.c",
         "money_ledger_facts.c",
         "money_ledger_requests.c",
+        "money_owners_entries.c",
         "money_sales_entries.c",
         "money_table.c",
     ],
-    headers = ["money_catalog.h"],
+    headers = [
+        "money_catalog.h",
+        "money_costs.h",
+        "money_income.h",
+        "money_owners.h",
+    ],
     deps = [
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/declare/catalog:catalog",
@@ -89,6 +97,7 @@ c_test(
         "//lib/view/declare:declare",
         "//tools/e2e/golden:rows_cash",
         "//tools/e2e/golden:rows_money",
+        "//tools/e2e/golden:schema",
     ],
 )
 

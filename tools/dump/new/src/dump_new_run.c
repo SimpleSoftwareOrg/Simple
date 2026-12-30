@@ -42,6 +42,11 @@ static void print_notify(dump_new_writer *writer) {
     dump_new_front_people(writer);
 }
 
+static void print_press(dump_new_writer *writer) {
+    if ((writer->families & DUMP_NEW_PRESS) == 0) return;
+    dump_new_press(writer);
+}
+
 static void print_money(dump_new_writer *writer) {
     if ((writer->families & DUMP_NEW_MONEY) == 0) return;
     if (writer->money == NULL) {
@@ -66,6 +71,7 @@ dump_new_rc dump_new_print(dump_new_writer *writer, const ev_application *applic
     dump_new_reservations(writer);
     print_venue(writer);
     print_notify(writer);
+    print_press(writer);
     print_money(writer);
     print_outside(writer);
     dump_new_sync(writer);

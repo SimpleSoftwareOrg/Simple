@@ -11,6 +11,7 @@ static void posting_compose_thunk_call_asked(const ev_view *view, const ev_head 
 
 static const ev_emit posting_compose_call_asked_emits[] = {
     {.kind = EDITORIAL_POST_IMAGES_SET, .most = 1, .entry = &editorial_post_images_set_entry},
+    {.kind = EDITORIAL_POST_NAMES_SET, .most = 1, .entry = &editorial_post_names_set_entry},
     {.kind = EDITORIAL_DRAFT_WANTED, .most = 1, .entry = &editorial_draft_wanted_entry},
     {.kind = EDITORIAL_POSTING_AUDITED, .most = 1, .entry = &editorial_posting_audited_entry},
     {.kind = EDITORIAL_CALL_REPLY, .most = 1, .entry = &call_reply_entry},
@@ -29,6 +30,9 @@ static const ev_read posting_compose_reads[] = {
     {.selector = "posting.content", .bytes = sizeof(posting_content_state)},
     {.selector = "editorial.publications", .bytes = sizeof(publications_book)},
     {.selector = "editorial.drafting", .bytes = sizeof(drafting_state)},
+    {.selector = "editorial.posting_alerts", .bytes = sizeof(posting_alerts_state)},
+    {.selector = "editorial.pub_follow", .bytes = sizeof(pub_follow_state)},
+    {.selector = "editorial.pub_marks", .bytes = sizeof(pub_marks_state)},
 };
 
 const ev_module posting_compose_module = {
@@ -47,6 +51,10 @@ const posting_ask_access *posting_compose_read_access(const ev_view *view) {
 
 const posts_state *posting_compose_read_posts(const ev_view *view) {
     return ev_view_state(view, 1, sizeof(posts_state));
+}
+
+const posting_alerts_state *posting_compose_read_alerts(const ev_view *view) {
+    return ev_view_state(view, 6, sizeof(posting_alerts_state));
 }
 
 const rules_state *posting_compose_read_rules(const ev_view *view) {
@@ -79,12 +87,27 @@ const drafting_state *posting_compose_read_drafting(const ev_view *view) {
     return ev_view_state(view, 5, sizeof(drafting_state));
 }
 
-bool posting_compose_emit_audited(ev_out *out, const editorial_posting_audited *event) {
-    unsigned char *payload = ev_reserve(out, EDITORIAL_POSTING_AUDITED, sizeof *event);
+const pub_follow_state *posting_compose_read_follow(const ev_view *view) {
+    return ev_view_state(view, 7, sizeof(pub_follow_state));
+}
+
+const pub_marks_state *posting_compose_read_marks(const ev_view *view) {
+    return ev_view_state(view, 8, sizeof(pub_marks_state));
+}
+
+bool posting_compose_emit_names(ev_out *out, const editorial_post_names_set *event) {
+    unsigned char *payload = ev_reserve(out, EDITORIAL_POST_NAMES_SET, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
     return true;
+}
+
+void posting_compose_emit_audited(ev_out *out, const editorial_posting_audited *event) {
+    unsigned char *payload = ev_reserve(out, EDITORIAL_POSTING_AUDITED, sizeof *event);
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
 }
 
 unsigned char *posting_compose_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes) {

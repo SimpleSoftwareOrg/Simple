@@ -57,7 +57,7 @@ typedef struct icash_lines_receipt {
     icash_lines_line lines[ICASH_LINES_MAX];
 } icash_lines_receipt;
 
-icash_lines_rc icash_lines_parse(const unsigned char *body, uint32_t bytes, icash_lines_receipt *receipt);
-uint8_t icash_lines_count(const icash_lines_receipt *receipt);
+__attribute__((warn_unused_result)) icash_lines_rc icash_lines_parse(const unsigned char *body, uint32_t bytes, icash_lines_receipt *receipt);
+__attribute__((warn_unused_result)) uint8_t icash_lines_count(const icash_lines_receipt *receipt);
 
 #endif

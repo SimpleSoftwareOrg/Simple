@@ -143,7 +143,7 @@ static void t_chan_sync_refresh_captured_resumes_and_sends_waiting_due(ctest_t *
                                    .first_pub = 20u, .second_pub = 21u};
     outcall_want send_want;
     outcall_want refresh_want;
-    outcall_want next_want;
+    static outcall_want next_want;
     chan_sync_refresh_reply reply = {.status = 200u, .service = 3u, .outcome = OUTCALL_OUTCOME_OK, .captured = 1u};
     channels_call_arg next_arg;
     uint8_t second_id[CHANNELS_ID_BYTES];
@@ -287,6 +287,7 @@ static void t_chan_sync_refresh_restart_in_middle_keeps_halt(ctest_t *test) {
     outcall_want send_want;
     outcall_want refresh_want;
     chan_sync_refresh_start_flow(test, &spec, &send_want, &refresh_want);
+    CHECK(test, bench_leaves(1u));
     CHECK(test, chan_sync_bench_start(2));
     chan_sync_refresh_expect_alert(test, 1u);
     chan_sync_refresh_expect_halted(test, 1u, 1u, 0u);
@@ -309,6 +310,7 @@ static outcall_want chan_sync_refresh_open_listing_send(ctest_t *test, uint32_t 
 static outcall_want chan_sync_refresh_reach_check(ctest_t *test, uint32_t pub_num) {
     outcall_want send_want = chan_sync_refresh_open_listing_send(test, pub_num);
     outcall_want check_want;
+    CHECK(test, bench_leaves(2u));
     CHECK(test, chan_sync_bench_start(2));
     CHECK(test, bench_tick(0));
     CHECK(test, bench_tick(59));
@@ -330,7 +332,7 @@ static void t_chan_sync_refresh_check_unauthorized_requests_refresh(ctest_t *tes
 static void t_chan_sync_refresh_check_resumes_and_rechecks(ctest_t *test) {
     outcall_want check_want = chan_sync_refresh_reach_check(test, 81u);
     outcall_want refresh_want;
-    outcall_want again_want;
+    static outcall_want again_want;
     chan_sync_refresh_reply reply = {.status = 200u, .service = 2u, .outcome = OUTCALL_OUTCOME_OK, .captured = 1u};
     channels_done_arg arg = {.flags = CHANNELS_DONE_FLAG_EXCHANGED, .check_verdict = CHANNELS_CHECK_ABSENT};
     channels_check_result result;

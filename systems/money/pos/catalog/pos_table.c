@@ -14,7 +14,7 @@ const declare_tool pos_rows[POS_TOOLS] = {
                "_retired\":{\"type\":\"boolean\",\"default\":false,\"description\":\"Also list retired products and products deleted o"
                "r gone from the POS.\"},\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":512,\"default\":0,\"description\":"
                "\"Skip this many products of the list. A list cut at the size limit ends with a line that gives the offset of the next"
-               " products.\"}},\"additionalProperties\":false}",
+               " products.\"}}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "list_categories",
      .title = "List categories",
@@ -24,7 +24,7 @@ const declare_tool pos_rows[POS_TOOLS] = {
                     "hanges asked for here and not yet on the POS are shown on top. A category added here has the number new-N until the PO"
                     "S gives it one; both work as category in the other tools. A category that holds no product at all is marked empty. Cha"
                     "nges nothing.",
-     .schema = "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
+     .schema = "{\"type\":\"object\",\"properties\":{}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "add_product",
      .title = "Add a product",
@@ -43,7 +43,7 @@ const declare_tool pos_rows[POS_TOOLS] = {
                "R. Give this or price_eur.\"},\"tax_group\":{\"type\":\"integer\",\"minimum\":1,\"description\":\"POS tax group number"
                "; by default the one of a product of the same category.\"},\"unit\":{\"type\":\"integer\",\"minimum\":1,\"description"
                "\":\"POS measure unit number; by default the one of a product of the same category.\"}},\"required\":[\"name\",\"categ"
-               "ory\"],\"additionalProperties\":false}",
+               "ory\"]}",
      .annotations = 0},
     {.name = "update_product",
      .title = "Change a product",
@@ -59,7 +59,7 @@ const declare_tool pos_rows[POS_TOOLS] = {
                "price_eur\":{\"type\":[\"number\",\"string\"],\"description\":\"New price including VAT in euro, at most two decimals,"
                " for example 6.50. Give this or price_cents.\"},\"price_cents\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":100000"
                ",\"description\":\"New price including VAT in whole cents, for example 650. Give this or price_eur.\"}},\"required\":["
-               "\"product_id\"],\"additionalProperties\":false}",
+               "\"product_id\"]}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "remove_product",
      .title = "Take a product off sale",
@@ -68,7 +68,7 @@ const declare_tool pos_rows[POS_TOOLS] = {
                     " is marked \"change waiting\" until the POS has accepted it. A product added here whose addition the POS refused is di"
                     "scarded instead, as it never reached the POS.",
      .schema = "{\"type\":\"object\",\"properties\":{\"product_id\":{\"type\":[\"string\",\"integer\"],\"description\":\"The id from l"
-               "ist_products, for example 17 or new-231.\"}},\"required\":[\"product_id\"],\"additionalProperties\":false}",
+               "ist_products, for example 17 or new-231.\"}},\"required\":[\"product_id\"]}",
      .annotations = DECLARE_DESTRUCTIVE | DECLARE_IDEMPOTENT},
     {.name = "restore_product",
      .title = "Put a product back on sale",
@@ -76,7 +76,7 @@ const declare_tool pos_rows[POS_TOOLS] = {
                     "ducts). Not immediate: the product is marked \"change waiting\" until the POS has accepted it. Refused if another prod"
                     "uct on sale in the same category has the same name. Products deleted or gone from the POS cannot be restored.",
      .schema = "{\"type\":\"object\",\"properties\":{\"product_id\":{\"type\":[\"string\",\"integer\"],\"description\":\"The id from l"
-               "ist_products, for example 17 or new-231.\"}},\"required\":[\"product_id\"],\"additionalProperties\":false}",
+               "ist_products, for example 17 or new-231.\"}},\"required\":[\"product_id\"]}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "get_product_change",
      .title = "Check product changes",
@@ -88,7 +88,7 @@ const declare_tool pos_rows[POS_TOOLS] = {
      .schema = "{\"type\":\"object\",\"properties\":{\"product_id\":{\"type\":[\"string\",\"integer\"],\"description\":\"A product id "
                "from list_products; leave out to list every waiting or failed change.\"},\"offset\":{\"type\":\"integer\",\"minimum\":"
                "0,\"maximum\":256,\"default\":0,\"description\":\"Without product_id: skip this many changes. A list cut at the size l"
-               "imit ends with a line that gives the offset of the next changes.\"}},\"additionalProperties\":false}",
+               "imit ends with a line that gives the offset of the next changes.\"}}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "add_category",
      .title = "Add a category",
@@ -99,8 +99,7 @@ const declare_tool pos_rows[POS_TOOLS] = {
                     " they follow it to the POS. Refused if another category already has the name (case does not matter).",
      .schema = "{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\",\"description\":\"Category name, 1 to 56 bytes (abo"
                "ut 28 Cyrillic or 56 Latin letters).\"},\"order\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9999,\"description\""
-               ":\"Order number of the category on the POS, from 0 to 9999; leave out for 0.\"}},\"required\":[\"name\"],\"additionalP"
-               "roperties\":false}",
+               ":\"Order number of the category on the POS, from 0 to 9999; leave out for 0.\"}},\"required\":[\"name\"]}",
      .annotations = 0},
     {.name = "update_category",
      .title = "Change a category",
@@ -114,7 +113,7 @@ const declare_tool pos_rows[POS_TOOLS] = {
      .schema = "{\"type\":\"object\",\"properties\":{\"category\":{\"type\":\"string\",\"description\":\"The category to change: its n"
                "ame or number from list_categories, for example 5 or new-2.\"},\"name\":{\"type\":\"string\",\"description\":\"New nam"
                "e, 1 to 56 bytes.\"},\"order\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9999,\"description\":\"New order number"
-               ", from 0 to 9999.\"}},\"required\":[\"category\"],\"additionalProperties\":false}",
+               ", from 0 to 9999.\"}},\"required\":[\"category\"]}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "remove_category",
      .title = "Remove a category",
@@ -126,7 +125,7 @@ const declare_tool pos_rows[POS_TOOLS] = {
                     "ffice). A category added here whose addition the POS refused is discarded instead, as it never reached the POS. The di"
                     "scard is immediate.",
      .schema = "{\"type\":\"object\",\"properties\":{\"category\":{\"type\":\"string\",\"description\":\"The category: its name or num"
-               "ber from list_categories, for example 5 or new-2.\"}},\"required\":[\"category\"],\"additionalProperties\":false}",
+               "ber from list_categories, for example 5 or new-2.\"}},\"required\":[\"category\"]}",
      .annotations = DECLARE_DESTRUCTIVE | DECLARE_IDEMPOTENT}
 };
 

@@ -48,7 +48,8 @@ typedef enum {
     RAWFILE_CLOSED,
     RAWFILE_POISONED,
     RAWFILE_DAMAGED,
-    RAWFILE_UNSAVED
+    RAWFILE_UNSAVED,
+    RAWFILE_PLACE
 } rawfile_rc;
 
 typedef struct rawfile_origin {
@@ -85,6 +86,12 @@ typedef struct rawfile_guard {
     bool poisoned;
 } rawfile_guard;
 
+typedef struct rawfile_place {
+    uint64_t offset;
+    uint64_t group;
+    uint32_t crc;
+} rawfile_place;
+
 typedef struct rawfile_open_args {
     ports_kfs_t files;
     ports_random_t random;
@@ -97,6 +104,7 @@ typedef struct rawfile_open_args {
     uint32_t buffer_bytes;
     rawfile_visit_fn visit;
     void *context;
+    rawfile_place begin;
 } rawfile_open_args;
 
 typedef struct rawfile_opened {
@@ -127,6 +135,12 @@ typedef struct rawfile {
     bool open;
 } rawfile;
 
+typedef struct rawfile_aside {
+    unsigned char *buffer;
+    uint32_t buffer_bytes;
+    uint64_t records;
+} rawfile_aside;
+
 typedef struct rawfile_cursor {
     unsigned char *window;
     uint32_t window_cap;
@@ -135,23 +149,40 @@ typedef struct rawfile_cursor {
     uint64_t offset;
 } rawfile_cursor;
 
-rawfile_rc rawfile_open(rawfile *file, const rawfile_open_args *args, rawfile_opened *opened);
-rawfile_rc rawfile_commit(rawfile *file, unsigned char *group, uint32_t used, uint32_t cap);
+typedef struct rawfile_reader {
+    rawfile *file;
+    rawfile_open_args args;
+    rawfile_opened opened;
+    rawfile_place place;
+    uint64_t start;
+    uint64_t window_at;
+    uint32_t window_bytes;
+} rawfile_reader;
+
+__attribute__((warn_unused_result)) rawfile_rc rawfile_open(rawfile *file, const rawfile_open_args *args, rawfile_opened *opened);
+__attribute__((warn_unused_result)) rawfile_rc rawfile_commit(rawfile *file, unsigned char *group, uint32_t used, uint32_t cap);
 void rawfile_close(rawfile *file);
-bool rawfile_is_open(const rawfile *file);
-uint64_t rawfile_synced_end(const rawfile *file);
-uint32_t rawfile_group_max(const rawfile *file);
-rawfile_rc rawfile_unpoison(ports_kfs_t files, core_str_t name);
+__attribute__((warn_unused_result)) bool rawfile_is_open(const rawfile *file);
+__attribute__((warn_unused_result)) uint64_t rawfile_synced_end(const rawfile *file);
+__attribute__((warn_unused_result)) uint32_t rawfile_group_max(const rawfile *file);
+__attribute__((warn_unused_result)) rawfile_rc rawfile_unpoison(ports_kfs_t files, core_str_t name);
 
-bool rawfile_cursor_init(rawfile_cursor *cursor, unsigned char *window, uint32_t window_cap, uint64_t offset);
-rawfile_rc rawfile_next(const rawfile *file, rawfile_cursor *cursor, rawfile_record *record);
+__attribute__((warn_unused_result)) rawfile_rc rawfile_begin_copy(ports_kfs_t files, core_str_t name, const unsigned char *header, uint32_t count);
+__attribute__((warn_unused_result)) rawfile_rc rawfile_take(rawfile *file, const unsigned char *bytes, uint32_t count);
+__attribute__((warn_unused_result)) rawfile_rc rawfile_set_aside(rawfile *file, uint64_t offset, rawfile_aside *aside);
 
-uint32_t rawfile_event_bytes(rawfile_type type, uint32_t len);
-uint32_t rawfile_put_event(unsigned char *place, uint32_t cap, const rawfile_event *event);
-uint32_t rawfile_put_body(unsigned char *place, uint32_t cap, rawfile_type type, ev_bytes body);
-bool rawfile_seal(unsigned char *record, uint32_t cap);
-bool rawfile_parse(const unsigned char *bytes, uint32_t available, uint64_t offset, rawfile_record *record);
-uint32_t rawfile_crc32c(const void *bytes, size_t count);
-rawfile_rc rawfile_resolve(const rawfile *file, rawfile_record *record, unsigned char *window, uint32_t window_cap);
+__attribute__((warn_unused_result)) rawfile_rc rawfile_reader_open(rawfile_reader *reader, rawfile *file, const rawfile_open_args *args);
+__attribute__((warn_unused_result)) rawfile_rc rawfile_reader_next(rawfile_reader *reader, uint64_t end, bool *found);
+
+__attribute__((warn_unused_result)) bool rawfile_cursor_init(rawfile_cursor *cursor, unsigned char *window, uint32_t window_cap, uint64_t offset);
+__attribute__((warn_unused_result)) rawfile_rc rawfile_next(const rawfile *file, rawfile_cursor *cursor, rawfile_record *record);
+
+__attribute__((warn_unused_result)) uint32_t rawfile_event_bytes(rawfile_type type, uint32_t len);
+__attribute__((warn_unused_result)) uint32_t rawfile_put_event(unsigned char *place, uint32_t cap, const rawfile_event *event);
+__attribute__((warn_unused_result)) uint32_t rawfile_put_body(unsigned char *place, uint32_t cap, rawfile_type type, ev_bytes body);
+__attribute__((warn_unused_result)) bool rawfile_seal(unsigned char *record, uint32_t cap);
+__attribute__((warn_unused_result)) bool rawfile_parse(const unsigned char *bytes, uint32_t available, uint64_t offset, rawfile_record *record);
+__attribute__((warn_unused_result)) uint32_t rawfile_crc32c(const void *bytes, size_t count);
+__attribute__((warn_unused_result)) rawfile_rc rawfile_resolve(const rawfile *file, rawfile_record *record, unsigned char *window, uint32_t window_cap);
 
 #endif

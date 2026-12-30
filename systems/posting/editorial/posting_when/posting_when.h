@@ -9,6 +9,11 @@
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
 
 enum {
+    POSTING_WHEN_DAY_BYTES = sizeof "Wednesday, 30 September 65535" - 1u,
+    POSTING_WHEN_TIME_BYTES = POSTING_WHEN_DAY_BYTES + sizeof " at 23:59" - 1u
+};
+
+enum {
     POSTING_WHEN_FORM_RHYTHM = 0,
     POSTING_WHEN_FORM_LOCAL = 1,
     POSTING_WHEN_FORM_NOW = 2,
@@ -33,7 +38,8 @@ enum {
 
 enum {
     POSTING_WHEN_CLOSED_UNKNOWN = 0,
-    POSTING_WHEN_CLOSED_SENT = 1
+    POSTING_WHEN_CLOSED_SENT = 1,
+    POSTING_WHEN_CLOSED_ONLINE = 2
 };
 
 enum {
@@ -42,6 +48,12 @@ enum {
     POSTING_WHEN_PLAN_TIME = 2,
     POSTING_WHEN_PLAN_NO_TIME = 3,
     POSTING_WHEN_PLAN_RHYTHM = 4
+};
+
+enum {
+    POSTING_WHEN_PROMISE_GOES = 0,
+    POSTING_WHEN_PROMISE_PLANNED = 1,
+    POSTING_WHEN_PROMISE_NOT = 2
 };
 
 typedef struct posting_when_moment {
@@ -54,6 +66,14 @@ typedef struct posting_when_moment {
     uint8_t weekday;
     uint8_t is_local;
 } posting_when_moment;
+
+typedef struct posting_when_promise {
+    posting_when_moment leaves;
+    core_str_t words;
+    uint8_t kind;
+    uint8_t is_later;
+    uint8_t reserved[6];
+} posting_when_promise;
 
 typedef struct posting_when_answer {
     posting_when_moment due;
@@ -68,6 +88,7 @@ typedef struct posting_when_answer {
     uint8_t now_works;
     uint8_t form;
     uint8_t reserved[6];
+    const posting_when_promise *promise;
 } posting_when_answer;
 
 typedef struct posting_when_plan {
@@ -85,20 +106,20 @@ typedef struct posting_when_place {
     core_str_t channel_name;
     uint8_t channel;
     uint8_t mode;
-    uint8_t goes_nowhere;
-    uint8_t reserved[5];
+    uint8_t reserved[6];
 } posting_when_place;
 
-bool posting_when_read(core_str_t text, posting_when_moment *out);
+__attribute__((warn_unused_result)) bool posting_when_read(core_str_t text, posting_when_moment *out);
 void posting_when_put_time(posting_view_buf *buf, const posting_when_moment *moment);
+void posting_when_put_day(posting_view_buf *buf, const posting_when_moment *moment);
 void posting_when_put_held(posting_view_buf *buf, uint32_t approved, uint32_t total);
 void posting_when_put_plan(posting_view_buf *buf, const posting_when_plan *plan);
 void posting_when_put_proposed(posting_view_buf *buf, const posting_when_plan *plan);
 void posting_when_put_row(posting_view_buf *buf, const posting_when_plan *plan);
 void posting_when_put_channel(posting_view_buf *buf, const posting_when_place *place);
 void posting_when_say(posting_view_buf *buf, const posting_when_place *place, const posting_when_answer *answer);
-bool posting_when_say_late(posting_view_buf *buf, const posting_when_answer *answer, uint32_t limit_s);
-bool posting_when_too_late(posting_view_buf *buf, const posting_when_answer *answer, uint32_t limit_s);
+__attribute__((warn_unused_result)) bool posting_when_say_late(posting_view_buf *buf, const posting_when_answer *answer, uint32_t limit_s);
+__attribute__((warn_unused_result)) bool posting_when_too_late(posting_view_buf *buf, const posting_when_answer *answer, uint32_t limit_s);
 void posting_when_say_state(posting_view_buf *buf, uint8_t state, uint8_t reason);
 void posting_when_say_closed(posting_view_buf *buf, uint8_t way, const posting_when_moment *due);
 

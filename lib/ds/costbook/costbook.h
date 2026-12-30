@@ -64,7 +64,8 @@ typedef struct costbook_source {
     costbook_from of[COSTBOOK_ANSWERS];
 } costbook_source;
 
-bool costbook_add(costbook_row *rows, uint32_t capacity, const costbook_end *end);
-costbook_source costbook_expect(const costbook_row *rows, uint32_t capacity, const costbook_question *question, demand *answer);
+__attribute__((warn_unused_result)) bool costbook_add(costbook_row *rows, uint32_t capacity, const costbook_end *end);
+__attribute__((warn_unused_result)) costbook_source costbook_expect(const costbook_row *rows, uint32_t capacity, const costbook_question *question,
+                                                                    demand *answer);
 
 #endif

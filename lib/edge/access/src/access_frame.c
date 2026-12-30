@@ -1,5 +1,7 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
+#include "lib/base/core/parse.h"
 #include "lib/edge/access/src/access_internal.h"
 
 static const char token_header[] = "Cf-Access-Jwt-Assertion";
@@ -8,6 +10,8 @@ static const char version_header[] = "MCP-Protocol-Version";
 static const char method_header[] = "Mcp-Method";
 static const char name_header[] = "Mcp-Name";
 static const char head_end[] = "\r\n\r\n";
+
+enum { HEAD_END_BYTES = sizeof head_end - 1 };
 
 bool edge_memory_ok(const edge_frame *frame, const edge_out *out) {
     if (frame == NULL || frame->bytes == NULL || frame->capacity == 0 || frame->len > frame->capacity) {
@@ -41,8 +45,8 @@ void edge_frame_wipe(edge_frame *frame) {
 }
 
 uint32_t edge_head_bytes(const unsigned char *bytes, uint32_t len) {
-    size_t found = core_str_find((core_str_t){(const char *)bytes, len}, (core_str_t){head_end, sizeof head_end - 1u});
-    return found == CORE_NPOS ? len : (uint32_t)found + (uint32_t)(sizeof head_end - 1u);
+    size_t found = core_str_find((core_str_t){(const char *)bytes, len}, (core_str_t){head_end, HEAD_END_BYTES});
+    return found == CORE_NPOS ? len : core_at_most_u32(found, len) + HEAD_END_BYTES;
 }
 
 static core_str_t header_of(const httpsrv_req_t *parsed, const char *name, size_t size) {
@@ -100,19 +104,55 @@ static void settle_unframed(edge_job *job, httpsrv_rc_t outcome) {
     }
 }
 
+static const char cookie_header[] = "Cookie";
+static const char fetch_site_header[] = "Sec-Fetch-Site";
+
+static bool same_header(core_str_t left, core_str_t right) {
+    if (left.len != right.len) {
+        return false;
+    }
+    for (size_t index = 0; index < left.len; index++) {
+        if (core_ascii_lower(left.ptr[index]) != core_ascii_lower(right.ptr[index])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static sessioncheck_field field_of(const httpsrv_req_t *parsed, const char *name, size_t size) {
+    core_str_t wanted = {name, size - 1u};
+    sessioncheck_field field = {.value = httpsrv_header(parsed, wanted)};
+    for (uint8_t index = 0; index < parsed->n_hdr; index++) {
+        field.count += same_header(parsed->hdr[index].name, wanted) ? 1u : 0u;
+    }
+    return field;
+}
+
+static void summarize_door(edge_job *job, const httpsrv_req_t *parsed) {
+    edge_request *request = &job->request;
+    if (job->config->door == NULL) {
+        return;
+    }
+    request->cookie = field_of(parsed, cookie_header, sizeof cookie_header);
+    request->own_page = field_of(parsed, origin_header, sizeof origin_header);
+    request->fetch_site = field_of(parsed, fetch_site_header, sizeof fetch_site_header);
+}
+
 void edge_frame_request(edge_job *job) {
     httpsrv_req_t *parsed = (httpsrv_req_t *)(void *)job->work.base;
     edge_frame *frame = job->frame;
     size_t consumed = 0;
+    uint32_t used = 0;
     httpsrv_rc_t outcome;
     job->work.used = sizeof *parsed;
     outcome = httpsrv_parse((char *)frame->bytes, frame->len, EDGE_BODY_MAX, parsed, &consumed);
-    if (outcome != HTTPSRV_DONE || consumed > frame->len) {
+    if (outcome != HTTPSRV_DONE || consumed > frame->len || !core_narrow_u32(consumed, &used)) {
         settle_unframed(job, outcome == HTTPSRV_DONE ? HTTPSRV_BAD_REQUEST : outcome);
         return;
     }
-    summarize(job, parsed, (uint32_t)consumed);
-    settle_framed(job, (uint32_t)consumed);
+    summarize(job, parsed, used);
+    summarize_door(job, parsed);
+    settle_framed(job, used);
 }
 
 static edge_rc edge_settle(edge_job *job) {
@@ -136,7 +176,7 @@ edge_rc edge_access_frame(const edge_access_config *config, edge_frame *frame, u
         return EDGE_REFUSED;
     }
     out->len = 0;
-    if (config == NULL || !edge_memory_ok(frame, out)) {
+    if (!edge_access_ready(config) || !edge_memory_ok(frame, out)) {
         return edge_write_failed(&job);
     }
     edge_work_open(&job);

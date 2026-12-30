@@ -29,6 +29,7 @@ enum {
     CHAN_WATCH_RETRY_CAP_S = 900,
     CHAN_WATCH_BLIND_LOOKS = 96,
     CHAN_WATCH_RATE_MIN_S = 360,
+    CHAN_WATCH_KEY_WAIT_S = 900,
     CHAN_WATCH_RATE_MAX_S = 3600,
     CHAN_WATCH_BUSY_WAIT_S = 5,
     CHAN_WATCH_BUDGET_MS = 10000,
@@ -59,7 +60,7 @@ typedef struct chan_watch_channel {
     uint32_t reactor_call;
     uint8_t channel;
     uint8_t has_desc;
-    uint8_t mode;
+    uint8_t mode_said;
     uint8_t outcome_class;
     uint8_t service;
     uint8_t enabled;
@@ -190,11 +191,12 @@ _Static_assert(sizeof(chan_watch_unwatched_entry) == 32, "chan_watch_unwatched_e
 extern const ev_module chan_watch_module;
 extern const clockwake_probe chan_watch_clock_probe;
 
-chan_watch_policy chan_watch_policy_of(const chan_watch_book *book);
-chan_watch_pub_view chan_watch_of_pub(const chan_watch_book *book, const uint8_t pub_id[CHANNELS_ID_BYTES]);
-chan_watch_channel_info chan_watch_of_channel(const chan_watch_book *book, uint8_t channel);
-uint32_t chan_watch_unwatched_list(const chan_watch_book *book, uint8_t channel, chan_watch_unwatched_entry *out, uint32_t cap);
-clockwake_need chan_watch_need(const chan_watch_book *book, int64_t time_us);
-clockwake_need chan_watch_need_view(const ev_view *view, int64_t time_us);
+__attribute__((warn_unused_result)) chan_watch_policy chan_watch_policy_of(const chan_watch_book *book);
+__attribute__((warn_unused_result)) chan_watch_pub_view chan_watch_of_pub(const chan_watch_book *book, const uint8_t pub_id[CHANNELS_ID_BYTES]);
+__attribute__((warn_unused_result)) chan_watch_channel_info chan_watch_of_channel(const chan_watch_book *book, uint8_t channel);
+__attribute__((warn_unused_result)) uint32_t chan_watch_unwatched_list(const chan_watch_book *book, uint8_t channel, chan_watch_unwatched_entry *out,
+                                                                       uint32_t cap);
+__attribute__((warn_unused_result)) clockwake_need chan_watch_need(const chan_watch_book *book, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need chan_watch_need_view(const ev_view *view, int64_t time_us);
 
 #endif

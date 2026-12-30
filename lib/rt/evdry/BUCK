@@ -1,0 +1,70 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "evdry",
+    srcs = [
+        "src/evdry_need.c",
+        "src/evdry_open.c",
+        "src/evdry_place.c",
+        "src/evdry_standin.c",
+        "src/evdry_take.c",
+        "src/evdry_try.c",
+    ],
+    headers = [
+        "evdry.h",
+        "src/evdry_internal.h",
+    ],
+    exported_deps = [
+        "//lib/rt/evcat:evcat",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evgraft:evgraft",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/evstep:evstep",
+        "//lib/rt/evwire:evwire",
+        "//lib/rt/rawfile:rawfile",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "evdry_kit",
+    srcs = [
+        "tests/evdry_demo.c",
+        "tests/evdry_kit.c",
+        "tests/evdry_variants.c",
+    ],
+    headers = [
+        "tests/evdry_demo.h",
+        "tests/evdry_kit.h",
+    ],
+    exported_deps = [
+        ":evdry",
+        "//lib/rt/evcat:evcat",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evgraft:evgraft",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/evstep:evstep",
+        "//lib/rt/evwire:evwire",
+        "//lib/rt/rawfile:rawfile",
+    ],
+)
+
+_TEST_DEPS = [":evdry", ":evdry_kit"]
+
+c_test(name = "evdry_add_test", srcs = ["tests/evdry_add_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evdry_try_test", srcs = ["tests/evdry_try_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evdry_take_test", srcs = ["tests/evdry_take_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evdry_replay_test", srcs = ["tests/evdry_replay_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evdry_args_test", srcs = ["tests/evdry_args_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evdry_place_test", srcs = ["tests/evdry_place_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evdry_limits_test", srcs = ["tests/evdry_limits_test.c"], deps = _TEST_DEPS)
+
+c_fuzz(name = "evdry_fuzz", srcs = ["tests/evdry_fuzz.c"], deps = _TEST_DEPS)

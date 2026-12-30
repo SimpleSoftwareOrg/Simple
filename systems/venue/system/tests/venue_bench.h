@@ -34,7 +34,7 @@ typedef struct venue_bench {
 } venue_bench;
 
 void venue_bench_describe(venue_bench *bench);
-evplan_rc venue_bench_build(venue_bench *bench, const ev_application *application, evwire_mode mode);
-const evplan_instance *venue_bench_find(const venue_bench *bench, uint16_t subsystem, const char *module);
+__attribute__((warn_unused_result)) evplan_rc venue_bench_build(venue_bench *bench, const ev_application *application, evwire_mode mode);
+__attribute__((warn_unused_result)) const evplan_instance *venue_bench_find(const venue_bench *bench, uint16_t subsystem, const char *module);
 
 #endif

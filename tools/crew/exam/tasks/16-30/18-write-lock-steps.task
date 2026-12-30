@@ -1,0 +1,22 @@
+# a driver over a simulated port; module of pull request 1042
+commit dd20689afd74ad6dacd09b9e839effe520e8a96e
+take lib/io/posix_flock/src/flock.c
+hidden lib/io/posix_flock/tests
+may lib/io/posix_flock/src/flock.c
+run bash -c 'P=lib/io/posix_flock; sed -i "s/n FAKE_D.*/n self->busy<0?-2:0;/;s/.*holed =.*/&CHECK(test,take(fresh_port(test,-1),1)==PORTS_LOCK_E_ERROR\&\&!world.tries);for(int i=5;i--;holed=fake_sys){((void**)\&holed)[i]=0;CHECK(test,!pflock_init(\&lock,\&holed,0));}/" $P/tests/steps*; for n in steps real; do clang -std=c17 -w -I. -Igate -fsanitize=address,undefined -fno-sanitize-recover $P/tests/$n*.c lib/base/core/src/*.c $P/src/*.c gate/ctest/{ctest,sanlog}.c && ./a.out || exit; done'
+pass a_deadline_is_kept
+pass a_lock_freed_before_the_deadline_is_taken
+pass a_failed_call_is_no_contention
+pass a_table_with_a_hole_is_refused
+pass a_second_holder_is_busy
+pass a_killed_holder_frees_the_lock
+pass a_missing_folder_and_a_long_path_are_refused
+minutes 20
+level middle
+why a driver over a table of five calls: each path must give the descriptor back, and time is only what the table says
+words
+The file `lib/io/posix_flock/src/flock.c` is gone; `sys.c` beside it, the calls to the system, is still there. Write `flock.c` as `lib/io/posix_flock/README.md`, the header and the lock port in `lib/base/ports` say.
+
+All five calls go through the table `pflock_sys`; a table with a hole is refused. A call answers a negative errno when it fails. `-EWOULDBLOCK` means that another one has the lock; every other failure is an error at once and no reason to wait. A descriptor may be 0. A pause is never longer than what is left until the deadline. When the lock is not taken, the descriptor is closed.
+
+It is C17. AGENTS.md has the rules of the house. The headers and the BUCK files stay as they are. `gate/ctest` has the small test frame, if you want to write a test of your own; it is not handed in.

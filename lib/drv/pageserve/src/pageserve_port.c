@@ -19,6 +19,7 @@ static bool pageserve_ports_sound(const pageserve_config *config) {
 
 static bool pageserve_asks_sound(const pageserve_asks *asks) {
     if (asks->person == NULL || asks->begin == NULL || asks->step == NULL) return false;
+    if (asks->places > PAGESERVE_CONNECTIONS || (asks->turn_to == NULL ? asks->places > 1 : asks->places == 0)) return false;
     return asks->drop != NULL && asks->page_name != NULL;
 }
 
@@ -36,6 +37,8 @@ static bool pageserve_host_sound(core_str_t origin) {
 
 static bool pageserve_signin_sound(const pageserve_signin *signin) {
     core_str_t origin = signin->site.origin;
+    const core_str_t *viewer = signin->site.viewer;
+    if (viewer != NULL && (viewer->ptr == NULL || viewer->len == 0 || viewer->len > PAGESERVE_VIEWER_NAME_BYTES)) return false;
     if (signin->keys == NULL || !edgetoken_config_ok(&signin->site.token)) return false;
     if (!core_str_starts_with(origin, core_str_from_cstr(PAGESERVE_SCHEME))) return false;
     if (origin.len < sizeof PAGESERVE_SCHEME || origin.len > PAGESERVE_ORIGIN_BYTES) return false;
@@ -44,6 +47,7 @@ static bool pageserve_signin_sound(const pageserve_signin *signin) {
 
 static bool pageserve_config_sound(const pageserve_config *config) {
     if (!pageserve_ports_sound(config) || !pageserve_asks_sound(&config->asks)) return false;
+    if (!pageserve_presses_sound(&config->presses)) return false;
     if (config->shell.bytes == NULL || config->shell.len == 0) return false;
     return pageserve_signin_sound(&config->signin) && pageserve_files_sound(config);
 }
@@ -81,16 +85,25 @@ static bool pageserve_awake(const pageserve *driver) {
     return now >= driver->ended_ms && now - driver->ended_ms < PAGESERVE_AWAKE_MS;
 }
 
+static bool pageserve_sends(const pageserve *driver) {
+    for (uint32_t index = 0; index < PAGESERVE_CONNECTIONS; index++) {
+        if (driver->slots[index].phase == PAGESERVE_SENDING && !driver->slots[index].blocked) return true;
+    }
+    return false;
+}
+
+static bool pageserve_active(const pageserve *driver) {
+    for (uint32_t index = 0; index < PAGESERVE_CONNECTIONS; index++) {
+        if (driver->slots[index].phase != PAGESERVE_FREE) return true;
+    }
+    return false;
+}
+
 static uint32_t pageserve_idle(const void *self) {
     const pageserve *driver = self;
-    bool active = false;
     if (driver == NULL || !driver->listening) return UINT32_MAX;
-    for (uint32_t index = 0; index < PAGESERVE_CONNECTIONS; index++) {
-        const pageserve_slot *slot = &driver->slots[index];
-        if (pageserve_looking(slot) || (slot->phase == PAGESERVE_SENDING && !slot->blocked)) return 0;
-        active = active || slot->phase != PAGESERVE_FREE;
-    }
-    return active || pageserve_awake(driver) ? PAGESERVE_POLL_MS : PAGESERVE_LISTEN_MS;
+    if (pageserve_sends(driver) || pageserve_look_due(driver)) return 0;
+    return pageserve_active(driver) || pageserve_awake(driver) ? PAGESERVE_POLL_MS : PAGESERVE_LISTEN_MS;
 }
 
 static bool pageserve_never_busy(const void *self) {
@@ -102,6 +115,15 @@ static bool pageserve_take(void *self, const evhost_delivery *delivery) {
     (void)self;
     (void)delivery;
     return true;
+}
+
+static void pageserve_note_outside(pageserve *driver, uint32_t outside_ms) {
+    driver->outside_ms = outside_ms;
+    for (uint32_t index = 0; index < PAGESERVE_CONNECTIONS; index++) {
+        uint32_t *waited = &driver->slots[index].outside_ms;
+        if (driver->slots[index].phase == PAGESERVE_FREE) continue;
+        *waited = outside_ms > UINT32_MAX - *waited ? UINT32_MAX : *waited + outside_ms;
+    }
 }
 
 static void pageserve_charge(pageserve *driver, uint32_t away_ms) {
@@ -117,7 +139,10 @@ static void pageserve_turn(void *self, const drv_turn *turn) {
     if (driver == NULL || turn == NULL || !driver->listening) return;
     if (turn->starts != driver->starts) pageserve_restart(driver, turn->starts);
     if (driver->starts == 0) return;
+    driver->low_space = turn->low_space;
     pageserve_charge(driver, turn->away_ms);
+    pageserve_note_outside(driver, turn->outside_ms);
+    pageserve_tally_slow_minute(driver);
     for (uint32_t index = 0; index < PAGESERVE_CONNECTIONS; index++) pageserve_service(driver, index);
     pageserve_accept(driver);
     pageserve_look_work(driver);

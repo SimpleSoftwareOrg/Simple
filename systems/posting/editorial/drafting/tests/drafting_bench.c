@@ -2,6 +2,8 @@
 #include <string.h>
 
 #include "systems/posting/editorial/drafting/tests/drafting_bench.h"
+#include "systems/posting/editorial/editorial_rules/rules.h"
+#include "systems/posting/editorial/posts_book/posts_book.h"
 #include "systems/posting/shared/posting_content/tests/posting_content_alone.h"
 
 enum {
@@ -28,16 +30,119 @@ static posting_content_state bench_content_state;
 static posting_content_state bench_content_initial;
 static drafting_state bench_state;
 static drafting_state bench_initial;
+static rules_state bench_rules_state;
+static rules_state bench_rules_initial;
+static posts_state bench_posts_state;
+static posts_state bench_posts_initial;
 static drafting_scratch bench_scratch;
 static evtest_kit kit;
 static bench_taken taken_list[DRAFTING_BENCH_TAKEN_MAX];
 static uint32_t taken_count;
 static uint32_t log_used;
 static int64_t bench_clock_us;
+static bool bench_fold_only;
+
+static uint32_t bench_posts_slot(posts_state *posts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    for (uint32_t idx = 0u; idx < POSTS_CAP; idx++) {
+        if (posts->entries[idx].state != 0u &&
+            memcmp(posts->entries[idx].post_id, post_id, EDITORIAL_ID_BYTES) == 0) {
+            return idx;
+        }
+    }
+    if (posts->count >= POSTS_CAP) return POSTS_CAP;
+    posts->count += 1u;
+    return posts->count - 1u;
+}
+
+static void bench_posts_on_drafted(void *state, const ev_head *head, const unsigned char *payload) {
+    posts_state *posts = state;
+    editorial_post_drafted event;
+    uint32_t slot;
+    if (posts == NULL || payload == NULL || head->len < sizeof event) return;
+    memcpy(&event, payload, sizeof event);
+    if (event.text_bytes > EDITORIAL_TEXT_MAX || head->len - sizeof event < event.text_bytes) return;
+    slot = bench_posts_slot(posts, event.post_id);
+    if (slot == POSTS_CAP) return;
+    memcpy(posts->entries[slot].post_id, event.post_id, EDITORIAL_ID_BYTES);
+    posts->entries[slot].revision = event.revision;
+    posts->entries[slot].channel = event.channel;
+    posts->entries[slot].state = EDITORIAL_POST_DRAFT;
+    posts->entries[slot].text_bytes = event.text_bytes;
+    if (event.text_bytes > 0u) memcpy(posts->texts[slot], payload + sizeof event, event.text_bytes);
+}
+
+static void bench_posts_on_approved(void *state, const ev_head *head, const unsigned char *payload) {
+    posts_state *posts = state;
+    editorial_post_approved event;
+    (void)head;
+    if (posts == NULL || payload == NULL) return;
+    memcpy(&event, payload, sizeof event);
+    for (uint32_t idx = 0u; idx < POSTS_CAP; idx++) {
+        if (posts->entries[idx].state != 0u &&
+            memcmp(posts->entries[idx].post_id, event.post_id, EDITORIAL_ID_BYTES) == 0) {
+            posts->entries[idx].state = EDITORIAL_POST_APPROVED_STATE;
+            posts->entries[idx].revision = event.revision;
+            return;
+        }
+    }
+}
+
+static void bench_posts_on_stale(void *state, const ev_head *head, const unsigned char *payload) {
+    posts_state *posts = state;
+    editorial_post_stale event;
+    (void)head;
+    if (posts == NULL || payload == NULL) return;
+    memcpy(&event, payload, sizeof event);
+    for (uint32_t idx = 0u; idx < POSTS_CAP; idx++) {
+        if (posts->entries[idx].state != 0u &&
+            memcmp(posts->entries[idx].post_id, event.post_id, EDITORIAL_ID_BYTES) == 0) {
+            posts->entries[idx].state = EDITORIAL_POST_STALE_STATE;
+            posts->entries[idx].reason = event.reason;
+            return;
+        }
+    }
+}
+
+static void bench_rules_on_any(void *state, const ev_head *head, const unsigned char *payload) {
+    (void)rules_fold(state, head, payload);
+}
+
+static const ev_fold bench_rules_folds[] = {
+    {.kind = EDITORIAL_RULE_TERM_ADDED, .least = sizeof(editorial_rule_term),
+     .entry = &editorial_rule_term_added_entry, .fold = bench_rules_on_any},
+    {.kind = EDITORIAL_RULE_CADENCE_SET, .least = sizeof(editorial_rule_cadence_set),
+     .entry = &editorial_rule_cadence_set_entry, .fold = bench_rules_on_any},
+};
+
+static const ev_fold bench_posts_folds[] = {
+    {.kind = EDITORIAL_POST_DRAFTED, .least = sizeof(editorial_post_drafted),
+     .entry = &editorial_post_drafted_entry, .fold = bench_posts_on_drafted},
+    {.kind = EDITORIAL_POST_APPROVED, .least = sizeof(editorial_post_approved),
+     .entry = &editorial_post_approved_entry, .fold = bench_posts_on_approved},
+    {.kind = EDITORIAL_POST_STALE, .least = sizeof(editorial_post_stale),
+     .entry = &editorial_post_stale_entry, .fold = bench_posts_on_stale},
+};
+
+static const ev_selector bench_rules_sel[] = {
+    {.name = "editorial.rules", .bytes = sizeof(rules_state),
+     .folds = bench_rules_folds, .fold_count = sizeof bench_rules_folds / sizeof bench_rules_folds[0]},
+};
+static const ev_selector bench_posts_sel[] = {
+    {.name = "editorial.posts", .bytes = sizeof(posts_state),
+     .folds = bench_posts_folds, .fold_count = sizeof bench_posts_folds / sizeof bench_posts_folds[0]},
+};
+static const ev_module bench_rules_mod = {
+    .name = "editorial.rules", .selectors = bench_rules_sel, .selector_count = 1, .state_bytes = sizeof(rules_state)};
+static const ev_module bench_posts_mod = {
+    .name = "editorial.posts", .selectors = bench_posts_sel, .selector_count = 1, .state_bytes = sizeof(posts_state)};
 
 static const ev_instance bench_instances[] = {
     {.module = &drafting_module, .state = &bench_state, .initial = &bench_initial,
      .state_bytes = sizeof bench_state},
+    {.module = &bench_rules_mod, .state = &bench_rules_state, .initial = &bench_rules_initial,
+     .state_bytes = sizeof bench_rules_state},
+    {.module = &bench_posts_mod, .state = &bench_posts_state, .initial = &bench_posts_initial,
+     .state_bytes = sizeof bench_posts_state},
 };
 
 static const ev_instance bench_shared[] = {
@@ -47,7 +152,7 @@ static const ev_instance bench_shared[] = {
 
 static const ev_subsystem bench_subsystem = {
     .name = "editorial", .catalog = &editorial_catalog, .instances = bench_instances,
-    .instance_count = 1,
+    .instance_count = 3,
 };
 
 static const ev_kind_ref bench_inputs[] = {
@@ -59,6 +164,8 @@ static const ev_kind_ref bench_inputs[] = {
     {.kind = EDITORIAL_ROUTE_FORM_SET, .entry = &editorial_route_form_set_entry},
     {.kind = EDITORIAL_RULE_ZONE_SET, .entry = &editorial_rule_zone_set_entry},
     {.kind = EDITORIAL_CHANNEL_DESC, .entry = &editorial_channel_desc_entry},
+    {.kind = EDITORIAL_RULE_TERM_ADDED, .entry = &editorial_rule_term_added_entry},
+    {.kind = EDITORIAL_RULE_CADENCE_SET, .entry = &editorial_rule_cadence_set_entry},
 };
 
 static bool open_kit(void) {
@@ -83,6 +190,7 @@ bool drafting_bench_open(void) {
     if (!opened) return false;
     drafting_bench_set_source(0);
     kit.journal_used = 0;
+    bench_fold_only = false;
     drafting_bench_forget();
     bench_clock_us = (int64_t)DRAFTING_BENCH_START_UTC * DRAFTING_BENCH_SECOND;
     return evtest_kit_refold(&kit) == EVTEST_OK;
@@ -159,10 +267,16 @@ evtest_rc drafting_bench_fold(uint16_t kind, const void *payload, uint32_t len, 
     return evtest_kit_fold(&kit, &event);
 }
 
+void drafting_bench_set_fold_only(bool fold_only) {
+    bench_fold_only = fold_only;
+}
+
 evtest_rc drafting_bench_step(uint16_t kind, const void *payload, uint32_t len) {
     evtest_event event = {.kind = kind, .len = len, .payload = payload, .time_us = bench_clock_us,
                           .stored = false};
-    evtest_rc result = evtest_kit_step(&kit, &event);
+    evtest_rc result;
+    if (bench_fold_only) return drafting_bench_fold(kind, payload, len, false);
+    result = evtest_kit_step(&kit, &event);
     if (result == EVTEST_OK) record_outputs();
     return result;
 }
@@ -170,7 +284,9 @@ evtest_rc drafting_bench_step(uint16_t kind, const void *payload, uint32_t len) 
 evtest_rc drafting_bench_deliver(uint16_t kind, const void *payload, uint32_t len) {
     evtest_event event = {.kind = kind, .len = len, .payload = payload, .time_us = bench_clock_us,
                           .stored = true};
-    evtest_rc result = evtest_kit_deliver(&kit, &event);
+    evtest_rc result;
+    if (bench_fold_only) return drafting_bench_fold(kind, payload, len, true);
+    result = evtest_kit_deliver(&kit, &event);
     if (result != EVTEST_OK) return result;
     record_outputs();
     return evtest_kit_fold_delivery(&kit, &event);

@@ -11,9 +11,9 @@
 
 enum {
     MCPWRAP_TOOLSETS = 80,
-    MCPWRAP_TOOLS = 256,
-    MCPWRAP_FAMILIES = 24,
-    MCPWRAP_ACTIONS = 256,
+    MCPWRAP_TOOLS = 320,
+    MCPWRAP_FAMILIES = 32,
+    MCPWRAP_ACTIONS = 320,
     MCPWRAP_ID_MAX = 256
 };
 
@@ -63,8 +63,8 @@ typedef struct mcpwrap_reply {
 } mcpwrap_reply;
 
 void mcpwrap_bind(mcpwrap_server *server);
-mcpwrap_rc mcpwrap_route(mcpwrap_server *server, const mcp_in_t *request, mcpwrap_out *out);
-bool mcpwrap_answer(mcpwrap_server *server, const mcpwrap_reply *reply, mcpwrap_out *out);
-bool mcpwrap_bad_id(mcpwrap_out *out);
+__attribute__((warn_unused_result)) mcpwrap_rc mcpwrap_route(mcpwrap_server *server, const mcp_in_t *request, mcpwrap_out *out);
+__attribute__((warn_unused_result)) bool mcpwrap_answer(mcpwrap_server *server, const mcpwrap_reply *reply, mcpwrap_out *out);
+__attribute__((warn_unused_result)) bool mcpwrap_bad_id(mcpwrap_out *out);
 
 #endif

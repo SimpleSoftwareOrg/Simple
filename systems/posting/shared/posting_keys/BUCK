@@ -8,8 +8,22 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
+c_library(
+    name = "store",
+    srcs = ["src/posting_keys_store.c"],
+    headers = ["posting_keys_store.h"],
+    exported_deps = [":posting_keys"],
+    visibility = ["PUBLIC"],
+)
+
 c_test(
     name = "posting_keys_test",
     srcs = ["tests/posting_keys_test.c"],
     deps = [":posting_keys"],
+)
+
+c_test(
+    name = "posting_keys_store_test",
+    srcs = ["tests/posting_keys_store_test.c"],
+    deps = [":store"],
 )

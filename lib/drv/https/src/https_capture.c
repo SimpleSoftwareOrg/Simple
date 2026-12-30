@@ -3,11 +3,54 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/https/src/https_internal.h"
+#include "lib/fmt/sha256/sha256.h"
+
+_Static_assert(HTTPS_DIGEST_BYTES == SHA256_BYTES, "a used key is remembered by its digest");
+
+void https_used_wipe(https *driver) {
+    https_wipe(driver->used, sizeof driver->used);
+    driver->used_count = 0;
+}
+
+static bool is_used(const https *driver, const https_digest *digest) {
+    for (uint8_t index = 0; index < driver->used_count && index < HTTPS_USED_KEYS; index++) {
+        if (memcmp(driver->used[index].bytes, digest->bytes, HTTPS_DIGEST_BYTES) == 0) return true;
+    }
+    return driver->used_count > HTTPS_USED_KEYS;
+}
+
+static void keep_used(https *driver, const https_digest *digest) {
+    if (is_used(driver, digest)) return;
+    if (driver->used_count < HTTPS_USED_KEYS) driver->used[driver->used_count] = *digest;
+    driver->used_count++;
+}
+
+void https_used_add(https *driver, core_str_t value) {
+    https_digest digest;
+    if (sha256_of(value.ptr, value.len, digest.bytes)) keep_used(driver, &digest);
+    else driver->used_count = HTTPS_USED_KEYS + 1u;
+    https_wipe(&digest, sizeof digest);
+}
+
+static bool holds_used(const https *driver, const cred_captured *captured) {
+    https_digest digest;
+    bool used = false;
+    for (uint8_t index = 0; index < captured->count && index < CRED_RULES && !used; index++) {
+        used = !sha256_of(captured->values[index].ptr, captured->values[index].len, digest.bytes) || is_used(driver, &digest);
+    }
+    https_wipe(&digest, sizeof digest);
+    return used;
+}
 
 static uint32_t keep_captured(https_call *call, const cred_captured *captured) {
     secrets *store = call->driver->config.secrets;
     secrets_rc taken = SECRETS_OK;
+    if (holds_used(call->driver, captured)) {
+        https_line_own_key(call->driver, call->request.host);
+        return 0;
+    }
     for (uint8_t index = 0; index < captured->count && index < CRED_RULES && taken == SECRETS_OK; index++) {
         taken = secrets_take(store, captured->names[index], call->request.host, captured->values[index]);
     }
@@ -33,9 +76,9 @@ static uint32_t put_plain(https_kept *kept, const cred_captured *captured, unsig
         kept->plain_state[index] = captured->plain_state[index];
         kept->plain_number[index] = captured->plain_number[index];
         if (text.ptr == NULL || text.len == 0 || text.len > OUTCALL_PLAIN_TEXT_MAX) continue;
-        kept->plain_bytes[index] = (uint16_t)text.len;
-        memcpy(tail + used, text.ptr, text.len);
-        used += (uint32_t)text.len;
+        kept->plain_bytes[index] = core_at_most_u16(text.len, OUTCALL_PLAIN_TEXT_MAX);
+        memcpy(tail + used, text.ptr, kept->plain_bytes[index]);
+        used += kept->plain_bytes[index];
     }
     return used;
 }
@@ -71,7 +114,7 @@ static void push_kept(https_call *call, const https_kept *kept) {
     fixed.plain_bytes_3 = kept->plain_bytes[2];
     fixed.plain_bytes_4 = kept->plain_bytes[3];
     memcpy(driver->work, &fixed, sizeof fixed);
-    (void)https_push_call(call, driver->work, (uint32_t)sizeof fixed + kept->tail);
+    (void)https_push_call(call, driver->work, OUTCALL_ANSWERED_BYTES + kept->tail);
     https_wipe(driver->work, sizeof fixed + kept->tail);
 }
 

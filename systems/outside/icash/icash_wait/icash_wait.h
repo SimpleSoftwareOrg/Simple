@@ -11,11 +11,11 @@ typedef struct icash_wait {
     bool data_time;
 } icash_wait;
 
-icash_wait icash_wait_plain(uint32_t seconds);
-icash_wait icash_wait_larger(icash_wait first, icash_wait second);
-icash_wait icash_wait_smaller(icash_wait first, icash_wait second);
-icash_wait icash_wait_data(int64_t until_utc, int64_t now_utc);
-uint32_t icash_wait_doubled(uint32_t base, uint8_t streak, uint32_t cap);
-uint8_t icash_wait_streak(uint8_t streak);
+__attribute__((warn_unused_result)) icash_wait icash_wait_plain(uint32_t seconds);
+__attribute__((warn_unused_result)) icash_wait icash_wait_larger(icash_wait first, icash_wait second);
+__attribute__((warn_unused_result)) icash_wait icash_wait_smaller(icash_wait first, icash_wait second);
+__attribute__((warn_unused_result)) icash_wait icash_wait_data(int64_t until_utc, int64_t now_utc);
+__attribute__((warn_unused_result)) uint32_t icash_wait_doubled(uint32_t base, uint8_t streak, uint32_t cap);
+__attribute__((warn_unused_result)) uint8_t icash_wait_streak(uint8_t streak);
 
 #endif

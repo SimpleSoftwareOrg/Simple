@@ -57,7 +57,7 @@ static pos_change_set change_of(uint32_t change, uint32_t rev, uint32_t key, uin
     set.tax_group = TAX_GROUP;
     set.unit = UNIT;
     set.kind = kind;
-    set.mask = kind == POS_CHANGE_ADD ? (uint8_t)POS_FIELDS_ALL : (uint8_t)POS_FIELD_PRICE;
+    set.mask = kind == POS_CHANGE_ADD ? POS_FIELDS_ALL : POS_FIELD_PRICE;
     return set;
 }
 

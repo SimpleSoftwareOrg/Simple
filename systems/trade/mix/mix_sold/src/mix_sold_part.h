@@ -23,10 +23,10 @@ void mix_sold_on_lines(const ev_view *view, const ev_head *head, const mix_put_r
 void mix_sold_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out);
 void mix_sold_on_step_refused(const ev_view *view, const ev_head *head, const ev_step_refused *event, ev_out *out);
 
-const mix_sold_book *mix_sold_read_sold(const ev_view *view);
-const mix_sales_book *mix_sold_read_book(const ev_view *view);
-bool mix_sold_pick_due(const mix_sold_book *book, int64_t now_s, mix_sold_pick *pick);
-unsigned char *mix_sold_emit_night_sold(ev_out *out, const mix_night_sold *event, uint32_t tail_bytes);
-bool mix_sold_emit(ev_out *out, const mix_sales_book *sales, const mix_sold_pick *pick, mix_sold_scratch *scratch);
+__attribute__((warn_unused_result)) const mix_sold_book *mix_sold_read_sold(const ev_view *view);
+__attribute__((warn_unused_result)) const mix_sales_book *mix_sold_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) bool mix_sold_pick_due(const mix_sold_book *book, int64_t now_s, mix_sold_pick *pick);
+__attribute__((warn_unused_result)) unsigned char *mix_sold_emit_night_sold(ev_out *out, const mix_night_sold *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool mix_sold_emit(ev_out *out, const mix_sales_book *sales, const mix_sold_pick *pick, mix_sold_scratch *scratch);
 
 #endif

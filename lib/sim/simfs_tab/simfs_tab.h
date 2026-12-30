@@ -35,22 +35,22 @@ typedef struct simtab_t {
 void simtab_init(simtab_t *t, void *storage, uint32_t nfiles);
 
 /* A core_str_t with a NULL pointer and a length is invalid; NULL with length 0 is the empty string. */
-bool simtab_str_bad(core_str_t s);
+__attribute__((warn_unused_result)) bool simtab_str_bad(core_str_t s);
 
 /* PORTS_KFS_E_ARG for a bad core_str_t, E_NAME for an invalid kfs name, else OK. */
-ports_kfs_err_t simtab_name_err(core_str_t s);
+__attribute__((warn_unused_result)) ports_kfs_err_t simtab_name_err(core_str_t s);
 
 /* Index of the first entry whose name is >= s (count when none); the empty s is smaller than every name. */
-uint32_t simtab_first_ge(const simtab_t *t, core_str_t s);
+__attribute__((warn_unused_result)) uint32_t simtab_first_ge(const simtab_t *t, core_str_t s);
 
 /* true when entry i exists and its name equals s. */
-bool simtab_is_at(const simtab_t *t, uint32_t i, core_str_t s);
+__attribute__((warn_unused_result)) bool simtab_is_at(const simtab_t *t, uint32_t i, core_str_t s);
 
 /* Sum of the sizes of all entries. */
-size_t simtab_used(const simtab_t *t);
+__attribute__((warn_unused_result)) size_t simtab_used(const simtab_t *t);
 
 /* Offset of the content of entry idx in the data area. */
-size_t simtab_off(const simtab_t *t, uint32_t idx);
+__attribute__((warn_unused_result)) size_t simtab_off(const simtab_t *t, uint32_t idx);
 
 /* Content of entry i becomes its first `keep` bytes followed by p[0..n) (p may be NULL when n is 0). */
 void simtab_set_data(simtab_t *t, uint32_t i, size_t keep, const void *p, size_t n);

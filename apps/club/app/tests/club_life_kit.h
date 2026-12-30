@@ -42,7 +42,9 @@ typedef enum club_life_side {
     CLUB_LIFE_SIDE_429_WAIT,
     CLUB_LIFE_SIDE_503_SENT,
     CLUB_LIFE_SIDE_LOST_BEFORE,
-    CLUB_LIFE_SIDE_CUT
+    CLUB_LIFE_SIDE_CUT,
+    CLUB_LIFE_SIDE_TOO_LARGE,
+    CLUB_LIFE_SIDE_413
 } club_life_side;
 
 typedef struct club_life_asked {
@@ -73,31 +75,32 @@ typedef struct club_life_log {
 
 extern club_life_far club_life_telegram;
 
-uint32_t club_life_telegram_online(const char *words);
-uint32_t club_life_telegram_number(const char *words);
+__attribute__((warn_unused_result)) uint32_t club_life_telegram_online(const char *words);
+__attribute__((warn_unused_result)) uint32_t club_life_telegram_number(const char *words);
 void club_life_telegram_by_hand(const char *words);
 
-bool club_life_start(uint32_t has);
-bool club_life_start_on(const club_life_log *log, uint32_t has);
-bool club_life_restart(uint32_t has);
-bool club_life_pass(uint64_t seconds);
-int64_t club_life_wall(void);
-int64_t club_life_true_ms(void);
+__attribute__((warn_unused_result)) bool club_life_start(uint32_t has);
+__attribute__((warn_unused_result)) bool club_life_start_on(const club_life_log *log, uint32_t has);
+__attribute__((warn_unused_result)) bool club_life_restart(uint32_t has);
+__attribute__((warn_unused_result)) bool club_life_pass(uint64_t seconds);
+__attribute__((warn_unused_result)) int64_t club_life_wall(void);
+__attribute__((warn_unused_result)) int64_t club_life_true_ms(void);
 
 void club_life_be(const char *caller);
-bool club_life_call(const char *tool, const char *arguments);
-const char *club_life_reply(void);
-bool club_life_told(const char *arguments, const char *words);
-bool club_life_list_count(const char *list, const char *words, uint32_t *count);
+__attribute__((warn_unused_result)) bool club_life_call(const char *tool, const char *arguments);
+__attribute__((warn_unused_result)) bool club_life_call_once(const char *tool, const char *arguments);
+__attribute__((warn_unused_result)) const char *club_life_reply(void);
+__attribute__((warn_unused_result)) bool club_life_told(const char *arguments, const char *words);
+__attribute__((warn_unused_result)) bool club_life_list_count(const char *list, const char *words, uint32_t *count);
 
-bool club_life_setup(uint32_t number);
-bool club_life_switch(bool enabled);
-bool club_life_compose(const char *key, uint32_t start_s, char post[CLUB_LIFE_POST_CHARS]);
-bool club_life_event_post(uint32_t number, uint8_t channel, const char *lang, char post[CLUB_LIFE_POST_CHARS]);
-bool club_life_approve(const char *post);
-bool club_life_schedule(const char *post, uint32_t after_s);
-bool club_life_schedule_at(const char *post, int64_t due_utc);
-bool club_life_withdraw(const char *post);
-bool club_life_show(const char *post);
+__attribute__((warn_unused_result)) bool club_life_setup(uint32_t number);
+__attribute__((warn_unused_result)) bool club_life_switch(bool enabled);
+__attribute__((warn_unused_result)) bool club_life_compose(const char *key, uint32_t start_s, char post[CLUB_LIFE_POST_CHARS]);
+__attribute__((warn_unused_result)) bool club_life_event_post(uint32_t number, uint8_t channel, const char *lang, char post[CLUB_LIFE_POST_CHARS]);
+__attribute__((warn_unused_result)) bool club_life_approve(const char *post);
+__attribute__((warn_unused_result)) bool club_life_schedule(const char *post, uint32_t after_s);
+__attribute__((warn_unused_result)) bool club_life_schedule_at(const char *post, int64_t due_utc);
+__attribute__((warn_unused_result)) bool club_life_withdraw(const char *post);
+__attribute__((warn_unused_result)) bool club_life_show(const char *post);
 
 #endif

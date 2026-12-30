@@ -7,7 +7,7 @@ static void reject_with(ev_out *out, const uint8_t subject[MAIL_ID_BYTES], uint8
     memset(&fact, 0, sizeof fact);
     memcpy(fact.subject, subject, MAIL_ID_BYTES);
     fact.reason = reason;
-    (void)messages_emit_mail_rejected(out, &fact);
+    messages_emit_mail_rejected(out, &fact);
 }
 
 static uint8_t receive_problem(const mail_receive_message *event) {
@@ -66,7 +66,7 @@ static void emit_receive_facts(const mail_messages_book *book, const mail_receiv
     fact.received_utc = when_utc;
     fact.text_bytes = event->text_bytes;
     fact.channel = event->channel;
-    (void)messages_emit_mail_message_received(out, &fact);
+    messages_emit_mail_message_received(out, &fact);
 }
 
 void messages_on_receive(const ev_view *view, const ev_head *head, const mail_receive_message *event, ev_out *out) {
@@ -99,9 +99,9 @@ static uint8_t target_for_kind(uint16_t kind) {
 }
 
 static void emit_state_fact(uint8_t target, const mail_state_changed *fact, ev_out *out) {
-    if (target == MAIL_STATE_SEEN) (void)messages_emit_mail_message_seen(out, fact);
-    else if (target == MAIL_STATE_ANSWERED) (void)messages_emit_mail_message_answered(out, fact);
-    else (void)messages_emit_mail_message_dropped(out, fact);
+    if (target == MAIL_STATE_SEEN) messages_emit_mail_message_seen(out, fact);
+    else if (target == MAIL_STATE_ANSWERED) messages_emit_mail_message_answered(out, fact);
+    else messages_emit_mail_message_dropped(out, fact);
 }
 
 static void apply_mark_state(const ev_view *view, const ev_head *head, const mail_mark_state *event,
@@ -153,7 +153,7 @@ void messages_on_set_retention(const ev_view *view, const ev_head *head, const m
         reject_with(out, subject, problem);
         return;
     }
-    (void)messages_emit_mail_retention_set(out, event);
+    messages_emit_mail_retention_set(out, event);
 }
 
 static void emit_removed_item(const mail_removal_item *item, int64_t now_utc, ev_out *out) {
@@ -164,7 +164,7 @@ static void emit_removed_item(const mail_removal_item *item, int64_t now_utc, ev
     fact.removed_utc = now_utc;
     fact.channel = item->channel;
     fact.reason = item->reason;
-    (void)messages_emit_mail_message_removed(out, &fact);
+    messages_emit_mail_message_removed(out, &fact);
 }
 
 void messages_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {

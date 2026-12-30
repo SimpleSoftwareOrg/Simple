@@ -6,6 +6,7 @@
 #include "ctest/ctest.h"
 #include "lib/view/declare/declare.h"
 #include "systems/money/money/catalog/money_catalog.h"
+#include "tools/e2e/golden/golden_schema.h"
 #include "tools/e2e/golden/rows_cash.h"
 #include "tools/e2e/golden/rows_money.h"
 
@@ -74,7 +75,7 @@ static bool field_matches(const declare_tool *tool, const char *key, const golde
     if (strcmp(key, "tool.name") == 0) return equals_text(value, tool->name);
     if (strcmp(key, "tool.title") == 0) return equals_text(value, tool->title);
     if (strcmp(key, "tool.description") == 0) return equals_text(value, tool->description);
-    if (strcmp(key, "tool.schema") == 0) return equals_text(value, tool->schema);
+    if (strcmp(key, "tool.schema") == 0) return equals_text(value, golden_schema_whole(tool->schema));
     return value->length == 1 && value->bytes[0] == (char)('0' + tool->annotations);
 }
 
@@ -125,24 +126,36 @@ static void t_tool_rows_equal_golden(ctest_t *test) {
     CHECK_EQ_U64(test, money.tools, MONEY_TOOLS_OF_MONEY);
     CHECK_EQ_U64(test, money.fields, 5 * MONEY_TOOLS_OF_MONEY);
     CHECK_EQ_U64(test, money.wrong, 0);
-    CHECK_EQ_U64(test, cash.tools, MONEY_TOOLS - MONEY_TOOLS_OF_MONEY);
-    CHECK_EQ_U64(test, cash.fields, 5 * (MONEY_TOOLS - MONEY_TOOLS_OF_MONEY));
+    CHECK_EQ_U64(test, cash.tools, MONEY_CASH_TOOLS_END - MONEY_TOOLS_OF_MONEY);
+    CHECK_EQ_U64(test, cash.fields, 5 * (MONEY_CASH_TOOLS_END - MONEY_TOOLS_OF_MONEY));
     CHECK_EQ_U64(test, cash.wrong, 0);
-    CHECK_EQ_U64(test, money_table.tool_count, money.tools + cash.tools);
+    CHECK_EQ_U64(test, money.tools + cash.tools, MONEY_TOOL_SET_NIGHT_INCOME);
 }
 
-static void t_the_tool_rows_are_money_then_cash_in_golden_order(ctest_t *test) {
+static void t_the_tool_rows_are_money_then_cash_then_the_new_ones(ctest_t *test) {
     static const char *const names[] = {"get_night_income", "list_income", "set_night_forecast", "list_cash_ledger",
                                         "get_cash_balance", "get_cash_summary", "list_cash_counts", "add_cash_entry",
-                                        "void_cash_entry", "record_cash_count", "book_till_cash"};
-    CHECK_EQ_U64(test, money_table.tool_count, 11);
-    for (uint16_t index = 0; index < 11 && index < money_table.tool_count; index++)
+                                        "void_cash_entry", "record_cash_count", "book_till_cash", "set_night_income",
+                                        "add_cost_line", "rename_cost_line", "set_cost_position", "set_cost_rate",
+                                        "set_usual_crew", "set_income_vat", "list_costs", "set_salaried_person", "set_cost"};
+    CHECK_EQ_U64(test, money_table.tool_count, 21);
+    for (uint16_t index = 0; index < 21 && index < money_table.tool_count; index++)
         CHECK_EQ_STR(test, money_table.tools[index].name, names[index]);
     CHECK_EQ_STR(test, money_table.tools[MONEY_TOOL_BOOK_TILL_CASH].name, "book_till_cash");
     CHECK_EQ_STR(test, money_table.tools[MONEY_TOOL_SET_NIGHT_FORECAST].name, "set_night_forecast");
     CHECK_EQ_STR(test, money_table.tools[MONEY_TOOL_ADD_CASH_ENTRY].name, "add_cash_entry");
     CHECK_EQ_STR(test, money_table.tools[MONEY_TOOL_VOID_CASH_ENTRY].name, "void_cash_entry");
     CHECK_EQ_STR(test, money_table.tools[MONEY_TOOL_RECORD_CASH_COUNT].name, "record_cash_count");
+}
+
+static void t_the_income_row_states_its_limits_and_changes_like_the_forecast(ctest_t *test) {
+    const declare_tool *tool = &money_table.tools[MONEY_TOOL_SET_NIGHT_INCOME];
+    CHECK_EQ_U64(test, MONEY_TOOL_SET_NIGHT_INCOME, 11);
+    CHECK_EQ_U64(test, tool->annotations, money_table.tools[MONEY_TOOL_SET_NIGHT_FORECAST].annotations);
+    CHECK(test, strstr(tool->schema, "\"required\":[\"date\",\"bar\",\"door\"]") != NULL);
+    CHECK(test, strstr(tool->schema, "\"minimum\":1,\"maximum\":100000,") != NULL);
+    CHECK_EQ_U64(test, MONEY_NIGHT_MAX_VISITORS, 100000);
+    CHECK(test, strstr(tool->description, "refused for a night that has POS receipts") != NULL);
 }
 
 static void t_the_tool_count_enum_equals_the_table_count(ctest_t *test) {
@@ -181,7 +194,10 @@ static void t_a_changed_byte_would_be_found_by_the_comparison(ctest_t *test) {
 
 CTEST_SUITE("money_table",
             {"tool_rows_equal_golden", t_tool_rows_equal_golden},
-            {"the_tool_rows_are_money_then_cash_in_golden_order", t_the_tool_rows_are_money_then_cash_in_golden_order},
+            {"the_tool_rows_are_money_then_cash_then_the_new_ones",
+             t_the_tool_rows_are_money_then_cash_then_the_new_ones},
+            {"the_income_row_states_its_limits_and_changes_like_the_forecast",
+             t_the_income_row_states_its_limits_and_changes_like_the_forecast},
             {"the_tool_count_enum_equals_the_table_count", t_the_tool_count_enum_equals_the_table_count},
             {"the_table_holds_tool_rows_only", t_the_table_holds_tool_rows_only},
             {"the_tool_rows_pass_declare_table_check", t_the_tool_rows_pass_declare_table_check},

@@ -25,6 +25,6 @@ typedef struct posting_approval_content {
     uint8_t pad[6];
 } posting_approval_content;
 
-bool posting_approval_content_hash(const posting_approval_content *content, uint8_t out[POSTING_APPROVAL_CONTENT_BYTES]);
+__attribute__((warn_unused_result)) bool posting_approval_content_hash(const posting_approval_content *content, uint8_t out[POSTING_APPROVAL_CONTENT_BYTES]);
 
 #endif

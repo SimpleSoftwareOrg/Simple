@@ -1,6 +1,6 @@
 system 4 front
-catalog front 0 rt 2
-catalog front 1 front.mcp 51
+catalog front 0 rt 3
+catalog front 1 front.mcp 53
 catalog front 2 front.notify 8
 catalog front 15 front.foreign 4
 route front front.mcp 9 call.request_1 venue venue.foreign 0 call.request_1
@@ -29,6 +29,8 @@ route front front.mcp 15 call.request_7 posting posting.foreign 7 call.request_7
 route front front.mcp 28 endpoints.verdict posting posting.foreign 8 endpoints.verdict
 route front front.mcp 16 call.request_8 inbox inbox.foreign 0 call.request_8
 route front front.mcp 28 endpoints.verdict inbox inbox.foreign 1 endpoints.verdict
+route front front.mcp 17 call.request_9 screens screens.foreign 0 call.request_9
+route front front.mcp 28 endpoints.verdict screens screens.foreign 1 endpoints.verdict
 declare front 4 1 tool 0 list_notifications
 declare front 4 1 tool 1 mark_notification_done
 declare front 4 1 family 0 calendar
@@ -53,6 +55,7 @@ declare front 4 1 family 18 supply
 declare front 4 1 family 19 cases
 declare front 4 1 family 20 posting
 declare front 4 1 family 21 inbox
+declare front 4 1 family 22 screens
 declare front 4 1 action 0 calendar upcoming
 declare front 4 1 action 1 calendar find
 declare front 4 1 action 2 calendar series
@@ -281,5 +284,23 @@ declare front 4 1 action 224 inbox caller_remove
 declare front 4 1 action 225 posting compose
 declare front 4 1 action 226 posting keys
 declare front 4 1 action 227 posting resolve
+declare front 4 1 action 228 money set_income
+declare front 4 1 action 229 money add_cost_line
+declare front 4 1 action 230 money rename_cost_line
+declare front 4 1 action 231 money set_cost_position
+declare front 4 1 action 232 money set_cost_rate
+declare front 4 1 action 233 money set_usual_crew
+declare front 4 1 action 234 money set_income_vat
+declare front 4 1 action 235 money list_costs
+declare front 4 1 action 236 money set_salaried_person
+declare front 4 1 action 237 money set_cost
+declare front 4 1 action 238 screens list
+declare front 4 1 action 239 screens show
+declare front 4 1 action 240 screens guide
+declare front 4 1 action 241 screens try
+declare front 4 1 action 242 screens keep
+declare front 4 1 action 243 screens undo
+declare front 4 1 action 244 screens history
+declare front 4 1 action 245 screens drop
 declare front 4 1 server 0 simple-club
 declare front 4 1 endpoint 0 /mcp

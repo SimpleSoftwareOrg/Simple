@@ -10,7 +10,7 @@ static bool after_id(const uint8_t *candidate, const uint8_t *previous, const ui
 
 static const venue_calendar_content_entry *next_entry(const venue_calendar_content *content, const uint8_t *previous) {
     const venue_calendar_content_entry *best = NULL;
-    for (size_t index = 0; index < VENUE_CALENDAR_CONTENT_CAP; index++) {
+    for (size_t index = 0; index < VENUE_CALENDAR_CONTENT_ROWS; index++) {
         const venue_calendar_content_entry *entry = &content->entries[index];
         if (entry->used == 0) continue;
         if (after_id(entry->event_id, previous, best == NULL ? NULL : best->event_id)) best = entry;

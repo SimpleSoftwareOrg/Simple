@@ -49,7 +49,7 @@ static bool key_block(const uint8_t *key, size_t kl, uint8_t k0[SHA256_BLOCK_BYT
 
 static void xor_pad(const uint8_t k0[SHA256_BLOCK_BYTES], uint8_t v, uint8_t pad[SHA256_BLOCK_BYTES]) {
     for (size_t i = 0; i < SHA256_BLOCK_BYTES; i++) {
-        pad[i] = (uint8_t)(k0[i] ^ v);
+        pad[i] = k0[i] ^ v;
     }
 }
 
@@ -81,7 +81,7 @@ bool hmac_sha256_verify(const uint8_t *key, size_t kl, const uint8_t *msg, size_
     bool ok = tag != NULL && tl == SHA256_DIGEST_BYTES && hmac_sha256(key, kl, msg, ml, mac);
     uint8_t diff = 0;
     for (size_t i = 0; ok && i < SHA256_DIGEST_BYTES; i++) {
-        diff |= (uint8_t)(mac[i] ^ tag[i]);
+        diff |= (mac[i] ^ tag[i]);
     }
     mbedtls_platform_zeroize(mac, sizeof mac);
     return ok && diff == 0;
@@ -113,7 +113,7 @@ bool hmac_hex_decode(const char *hex, size_t n, uint8_t out[SHA256_DIGEST_BYTES]
             mbedtls_platform_zeroize(bytes, sizeof bytes);
             return false;
         }
-        bytes[i] = (uint8_t)(hi * HEX_BASE + lo);
+        bytes[i] = (hi * HEX_BASE + lo) & UINT8_MAX;
     }
     memcpy(out, bytes, sizeof bytes);
     mbedtls_platform_zeroize(bytes, sizeof bytes);

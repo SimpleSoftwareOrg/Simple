@@ -43,8 +43,8 @@ static bool desk_ask_open_reader(desk_ask_work *work, const ev_view *view, desk_
     uint32_t tail_bytes = 0;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     if (tail == NULL || tail_bytes != run->call->args_bytes) return false;
-    (void)core_arena_init(&work->arena, run->scratch->arena, sizeof run->scratch->arena);
-    (void)core_buf_init(&work->text, run->scratch->text, sizeof run->scratch->text);
+    CORE_ARENA_START(&work->arena, run->scratch->arena);
+    CORE_BUF_START(&work->text, run->scratch->text);
     run->reader = &work->reader;
     return args_open(&work->reader, &work->arena, (core_str_t){.ptr = (const char *)tail, .len = tail_bytes},
                      &work->text);
@@ -158,5 +158,5 @@ void desk_ask_on_clock_tick(const ev_view *view, const ev_head *head, const cloc
         skip_job = hit.lease.job_id;
     }
     need = desk_ask_lease_need(state, now_utc, skip_job);
-    (void)clockwake_after_tick(out, ASSIST_CLOCK_WAKE, need, event);
+    clockwake_after_tick(out, ASSIST_CLOCK_WAKE, need, event);
 }

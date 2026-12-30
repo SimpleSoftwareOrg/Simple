@@ -6,6 +6,7 @@ c_library(
     headers = ["requests.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/base/core:core",
+        "//lib/fmt/jutf8:jutf8",
         "//lib/rt/evcontract:evcontract",
     ],
     exported_deps = [
@@ -18,6 +19,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/requests_bench.c", "tests/requests_direct.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/requests_bench.h", "tests/requests_direct.h"],
     exported_deps = [
         ":requests",
@@ -103,6 +105,7 @@ c_library(
         "tests/requests_fuzz_records.c",
         "tests/requests_fuzz_stored.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = [
         "tests/requests_model.h",
         "tests/requests_model_internal.h",

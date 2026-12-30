@@ -16,8 +16,8 @@ Front (T650d); the placeholder of `apps/club/app/club_placeholders.c` (BN1) is T
 | instances | 51 in the subsystems (10, 7, 8, 8, 18) and 5 shared; the order of 4.5: domain modules, ask, views, then `declare.rows` and `call.unwrap_2` (`call_2_module`, ruling AP2) |
 | helper libraries | `bank_lines`, `books_labels`, `invoices_lines` (BU1) are libraries of the modules, not instances |
 | binds | `payreq` (5: the `money.sales_*` facts), `watch` (5: the `bank.payreq_*` and ledger facts), `monthcheck` (7: the ledger and sales facts) and `monthchange` (11: the ledger, invoice and sales facts); the other slots of `call.unwrap_2` and of `payreq`, `watch`, `monthcheck`, `monthchange` resolve through `money_foreign` |
-| initial | five `declare.rows`: `table.tools` = `money_rows` (`MONEY_TOOLS` 11), `pos_rows` (10), `bank_rows` (6), `invoices_rows` (11), `books_rows` (21), `progress.own` {2, 1} to {2, 5} (AT1) |
-| inputs (5) | `clock.tick` of `money`, `pos`, `bank`, `invoices`, `books`; the inbox takes all five each second (`inbox_inputs` 5, ruling CI1, as CG1 for Venue; with 4, `invoices` and `books` ticked every 2 s with `missed` 1) |
+| initial | five `declare.rows`: `table.tools` = `money_rows` (`MONEY_TOOLS` 12), `pos_rows` (10), `bank_rows` (6), `invoices_rows` (11), `books_rows` (21), `progress.own` {2, 1} to {2, 5} (AT1) |
+| inputs (6) | `clock.tick` of `money`, `pos`, `bank`, `invoices`, `books`, and `money.owners_set` that the program posts at start; the inbox takes the five ticks each second (`inbox_inputs` 5, ruling CI1, as CG1 for Venue; with 4, `invoices` and `books` ticked every 2 s with `missed` 1) |
 | outlets | none (`rt.step_refused` is not listed) |
 | budgets | `inbox_inputs` 5, `inbox_bytes` 4,096, `step_bytes` 4,194,304 (below) |
 | scratch | `MONEY_SCRATCH_BYTES` 285,040, the largest `scratch_bytes` of any module (`books.ask_lines`); the `ask` modules need 266,240, `books.planner` 53,624, `declare.rows` 32,768 |
@@ -85,7 +85,7 @@ Reads are the selectors a module declares (`money.*` and the shared ones are sys
 | `bank.cardpay_put_sale`, `put_taken_up_to` | `bank.cardpay` |
 | `bank.wallet_put_balance`, `put_beneficiary`, `put_beneficiary_name`, `put_txn` | `bank.wallet` |
 
-Outlets: none. Inputs: the five ticks. The routed kinds Money takes are the 37 above; it emits to other systems 34 routes
+Outlets: none. Inputs: the five ticks and `money.owners_set`. The routed kinds Money takes are the 37 above; it emits to other systems 34 routes
 (`sales.night_figures` and `books.fiscal_device_set` to Venue; 21 facts to Outside; the five `call.reply`, five `declare.row` and
 `notify.raise` to Front).
 
@@ -101,22 +101,23 @@ route but the five `declare.row` routes (the known gap, pinned by `a_missing_dec
 
 | Start kind | Bound in bytes |
 |---|---|
-| routed `call.request_2` | 3,882,496 (the largest) |
-| `rt.started` | 1,314,840 |
-| `clock.tick` of `money`, `pos` | 262,976 each |
-| `clock.tick` of `bank` | 263,144 |
-| `clock.tick` of `books` | 263,312 |
-| `clock.tick` of `invoices` | 263,144 |
-| routed `rt.step_refused` | 608 |
+| routed `call.request_2` | 4,138,488 (the largest) |
+| `rt.started` | 1,315,120 |
+| `clock.tick` of `money`, `pos` | 263,032 each |
+| `clock.tick` of `bank` | 263,200 |
+| `clock.tick` of `books` | 263,368 |
+| `clock.tick` of `invoices` | 263,200 |
+| routed `rt.step_refused` | 888 |
 | routed pos mirror inputs | 312 to 784 (`pos.put_category` 784, `put_item` 776) |
 | routed `money.sales_put_taken_up_to` | 28,576 |
 | routed `money.sales_put_receipt` | 1,600 |
 | routed `bank.wallet_put_beneficiary` | 1,168 |
 | every other routed kind | 72 to 392 (pinned one by one in `money_bounds_test`) |
 
-The largest bound plus 80 (a refusal) is 3,882,576; `step_bytes` is the next power of two above it, 4,194,304 (ruling AU2), not
+The largest bound plus 80 (a refusal) is 4,138,568; `step_bytes` is the next power of two above it, 4,194,304 (ruling AU2), not
 4.8's prediction of 8,388,608 (4.8 says each system declaration task reports its exact bound; the bound passes the budget with
-room, so no doubling). The inbox holds the largest input record (24 bytes, a tick; `inbox_bytes` 4,096).
+room, so no doubling). 55,736 bytes stay free: one more action that answers a call needs 66,624, so the next one has to raise the step and
+the group first. The inbox holds the largest input record (264 bytes, `money.owners_set`; `inbox_bytes` 4,096).
 
 ## Tests
 
@@ -132,7 +133,7 @@ since F513.
 | Test file | Proves |
 |---|---|
 | `money_instances_test` | five subsystems in slot order with their catalogs, each one's instances in order with `state_bytes` and no bind but the binds of `payreq`, `watch`, `monthcheck` and `monthchange`, the five shared instances |
-| `money_budget_test` | the state sizes pinned, their sum 17,972,696, no state object shared, the five tick inputs, the five `clock.wake` outlets (P751), budgets, `the_scratch_is_the_largest_need_of_any_module` |
+| `money_budget_test` | the state sizes pinned, their sum 22,577,808, no state object shared, the five tick inputs and the owners input, the five `clock.wake` outlets (P751), budgets, `the_scratch_is_the_largest_need_of_any_module` |
 | `money_initial_test` | `the_initial_table_equals_<table>` for the five tables (AT1), tools only, own addresses {2, 1} to {2, 5}, no other initial |
 | `money_wiring_test` | `the_system_builds_strict`, bench mode, Money alone only in bench mode, each route removed fails strict (three parts), the declare-row gap, every foreign kind routed, route counts per pair |
 | `money_plan_test` | `declare_rows_own_address_matches_the_plan` x5, `call.unwrap_2` slots x5, the notify slots of the four raising modules, every selector read declared with its size, the handlers of the ticks, the refusal, the copies |
@@ -143,3 +144,12 @@ since F513.
 T650c adds the 71 routes (as `club_routes`), deletes `club_money_placeholder` and its two stub instances (BN1), pins the marks of 4.8
 with Money's `step_bytes` 4,194,304, regenerates every raw file (BF2) and tests the real Venue, Outside and Front instead of the
 stand-ins.
+
+## Two forms: states apart from code and tables
+
+The pattern is `systems/demo_tally/system/README.md`. `money_rows.h` holds the tables, `money_states.h` and `money_states.c` the states: one struct,
+`money_memory`, the only writable data of the package. `money_system.c` is the form that is linked into a program; `money_file.c` has the same
+rows with every `state` empty, for a host that gives the memory (`lib/rt/evgraft`). A new instance is a row in `money_rows.h` and a member
+in `money_states.h`. There is no `simple_system` here: the file that a program opens is made by the application.
+
+`tests/money_file_test.c`: both forms have the same rows but for the states, and `evgraft_graft` takes the file form and starts each state as told.

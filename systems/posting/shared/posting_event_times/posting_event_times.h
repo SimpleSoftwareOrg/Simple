@@ -7,6 +7,7 @@
 enum {
     POSTING_EVENT_TIMES_ROWS = 512,
     POSTING_EVENT_TIMES_GONE = 1024,
+    POSTING_EVENT_SEATS = 128,
     POSTING_EVENT_TIMES_ID_BYTES = 16,
     POSTING_EVENT_TIMES_KINDS = 6
 };
@@ -83,17 +84,18 @@ typedef struct posting_event_seats {
     uint8_t reserved[4];
 } posting_event_seats;
 
-uint32_t posting_event_seats_free(const posting_event_times *times, const posting_event_seats *seats, const posting_event_fact *fact);
+__attribute__((warn_unused_result)) uint32_t posting_event_seats_free(const posting_event_times *times, const posting_event_seats *seats,
+                                                                      const posting_event_fact *fact);
 
 void posting_event_times_see(posting_event_times *times, int64_t time_us);
 void posting_event_times_tick(posting_event_times *times, int64_t time_us);
-bool posting_event_times_is_late(const posting_event_times *times, int64_t time_us);
-int64_t posting_event_times_now(const posting_event_times *times);
-bool posting_event_times_is_news(const posting_event_times *times, const posting_event_fact *fact);
-bool posting_event_times_take(posting_event_times *times, const posting_event_fact *fact);
-bool posting_event_times_end(const posting_event_times *times, const uint8_t *event_id, int64_t *end_utc);
-posting_event_phase posting_event_times_phase(const posting_event_times *times, const uint8_t *event_id);
-bool posting_event_times_removed(const posting_event_times *times, const uint8_t *event_id);
-bool posting_event_times_holds(const posting_event_times *times, const uint8_t *event_id, posting_event_fact_kind kind);
+__attribute__((warn_unused_result)) bool posting_event_times_is_late(const posting_event_times *times, int64_t time_us);
+__attribute__((warn_unused_result)) int64_t posting_event_times_now(const posting_event_times *times);
+__attribute__((warn_unused_result)) bool posting_event_times_is_news(const posting_event_times *times, const posting_event_fact *fact);
+__attribute__((warn_unused_result)) bool posting_event_times_take(posting_event_times *times, const posting_event_fact *fact);
+__attribute__((warn_unused_result)) bool posting_event_times_end(const posting_event_times *times, const uint8_t *event_id, int64_t *end_utc);
+__attribute__((warn_unused_result)) posting_event_phase posting_event_times_phase(const posting_event_times *times, const uint8_t *event_id);
+__attribute__((warn_unused_result)) bool posting_event_times_removed(const posting_event_times *times, const uint8_t *event_id);
+__attribute__((warn_unused_result)) bool posting_event_times_holds(const posting_event_times *times, const uint8_t *event_id, posting_event_fact_kind kind);
 
 #endif

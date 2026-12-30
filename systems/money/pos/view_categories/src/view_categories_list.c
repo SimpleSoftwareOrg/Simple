@@ -38,7 +38,7 @@ static void view_categories_put_listed_row(rows *builder, const view_categories_
     view_categories_put_group_line(builder, subject->menu, group);
 }
 
-static size_t view_categories_listed(const items_menu *menu, uint32_t *groups) {
+size_t view_categories_listed(const items_menu *menu, uint32_t *groups) {
     size_t count = items_group_list(menu, groups, POS_GROUPS_CAP);
     size_t kept = 0;
     items_category_info info;

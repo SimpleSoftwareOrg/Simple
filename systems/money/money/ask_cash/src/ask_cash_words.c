@@ -3,12 +3,9 @@
 
 #include "systems/money/money/ask_cash/src/ask_cash_glue.h"
 
-typedef bool (*ask_cash_match)(core_str_t word, uint8_t *value);
-
 typedef struct ask_cash_words {
     const char *name;
     const char *refusal;
-    ask_cash_match match;
 } ask_cash_words;
 
 static bool ask_cash_is(core_str_t word, const char *wanted) {
@@ -30,48 +27,51 @@ static bool ask_cash_till_of(core_str_t word, uint8_t *value) {
 }
 
 static const ask_cash_words ask_cash_direction_words = {
-    .name = "direction", .refusal = "direction: give in or out.", .match = ask_cash_direction_of};
+    .name = "direction", .refusal = "direction: give in or out."};
 
 static const ask_cash_words ask_cash_kind_words = {
-    .name = "kind", .refusal = "kind: give one of income, expense, refund, transfer, correction, opening.",
-    .match = money_ledger_shared_kind_from_name};
+    .name = "kind", .refusal = "kind: give one of income, expense, refund, transfer, correction, opening."};
 
 static const ask_cash_words ask_cash_category_words = {
     .name = "category",
     .refusal = "category: give one of operations, supplies, materials, delivery_handling, supplier_delivery, "
-               "transport_waste, staff_advance, owner_transfer, pass_through, count_reconciliation.",
-    .match = money_ledger_shared_category_from_name};
+               "transport_waste, staff_advance, owner_transfer, pass_through, count_reconciliation."};
 
 static const ask_cash_words ask_cash_till_words = {
-    .name = "till", .refusal = "till: give door or bar.", .match = ask_cash_till_of};
+    .name = "till", .refusal = "till: give door or bar."};
 
-static args_rc ask_cash_word(const ask_cash_run *run, const ask_cash_words *words, uint8_t *value) {
+static args_rc ask_cash_word(const ask_cash_run *run, const ask_cash_words *words, core_str_t *word) {
     args_field field = {.name = words->name, .missing = NULL, .wrong = words->refusal, .bad = NULL, .low = 0,
                         .high = 0};
-    core_str_t word = {NULL, 0};
-    uint8_t found = 0;
-    args_rc got = args_string(run->reader, &field, &word);
-    if (got != ARGS_GIVEN) return got;
-    if (!words->match(word, &found)) {
-        args_fail(run->reader, words->refusal);
-        return ARGS_FAILED;
-    }
-    *value = found;
-    return ARGS_GIVEN;
+    return args_string(run->reader, &field, word);
+}
+
+static args_rc ask_cash_known(const ask_cash_run *run, const ask_cash_words *words, bool known) {
+    if (known) return ARGS_GIVEN;
+    args_fail(run->reader, words->refusal);
+    return ARGS_FAILED;
 }
 
 args_rc ask_cash_direction(const ask_cash_run *run, uint8_t *direction) {
-    return ask_cash_word(run, &ask_cash_direction_words, direction);
+    core_str_t word = {NULL, 0};
+    args_rc got = ask_cash_word(run, &ask_cash_direction_words, &word);
+    return got == ARGS_GIVEN ? ask_cash_known(run, &ask_cash_direction_words, ask_cash_direction_of(word, direction)) : got;
 }
 
 args_rc ask_cash_kind(const ask_cash_run *run, uint8_t *kind) {
-    return ask_cash_word(run, &ask_cash_kind_words, kind);
+    core_str_t word = {NULL, 0};
+    args_rc got = ask_cash_word(run, &ask_cash_kind_words, &word);
+    return got == ARGS_GIVEN ? ask_cash_known(run, &ask_cash_kind_words, money_ledger_shared_kind_from_name(word, kind)) : got;
 }
 
 args_rc ask_cash_category(const ask_cash_run *run, uint8_t *category) {
-    return ask_cash_word(run, &ask_cash_category_words, category);
+    core_str_t word = {NULL, 0};
+    args_rc got = ask_cash_word(run, &ask_cash_category_words, &word);
+    return got == ARGS_GIVEN ? ask_cash_known(run, &ask_cash_category_words, money_ledger_shared_category_from_name(word, category)) : got;
 }
 
 args_rc ask_cash_till_word(const ask_cash_run *run, uint8_t *till) {
-    return ask_cash_word(run, &ask_cash_till_words, till);
+    core_str_t word = {NULL, 0};
+    args_rc got = ask_cash_word(run, &ask_cash_till_words, &word);
+    return got == ARGS_GIVEN ? ask_cash_known(run, &ask_cash_till_words, ask_cash_till_of(word, till)) : got;
 }

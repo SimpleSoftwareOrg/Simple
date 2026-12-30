@@ -12,6 +12,6 @@ typedef enum forward_end {
     FORWARD_READ_BY_NEWER
 } forward_end;
 
-forward_end forward_body_run(const uint8_t *data, size_t size);
+__attribute__((warn_unused_result)) forward_end forward_body_run(const uint8_t *data, size_t size);
 
 #endif

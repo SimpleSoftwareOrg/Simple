@@ -105,7 +105,7 @@ static void attention_emit_stale(ev_out *out, const ev_head *head, const editori
     stale.cause_event_seq = head->seq;
     stale.revision = event->revision;
     stale.reason = EDITORIAL_STALE_EVENT_CHANGED;
-    (void)pub_follow_emit_post_stale(out, &stale);
+    pub_follow_emit_post_stale(out, &stale);
 }
 
 void pub_follow_on_attention(const ev_view *view, const ev_head *head, const editorial_pub_attention *event,
@@ -189,7 +189,7 @@ static void pub_follow_emit_approved_alert(ev_out *out, const ev_view *view, con
     memcpy(alert.pub_id, old->pub_id, EDITORIAL_ID_BYTES);
     memcpy(alert.post_id, old->post_id, EDITORIAL_ID_BYTES);
     memcpy(alert.event_id, post->event_id, EDITORIAL_ID_BYTES);
-    (void)pub_follow_emit_pub_follow_alert(out, &alert);
+    pub_follow_emit_pub_follow_alert(out, &alert);
 }
 
 static bool changes_what_is_online(const ev_view *view, const publications_record *old) {
@@ -207,11 +207,12 @@ static pub_follow_hold hold_of_change(const ev_view *view, const publications_re
 }
 
 static void pub_follow_leave_change_to_person(const ev_view *view, ev_out *out, uint32_t revision, const publications_record *old) {
+    const char *why = pub_follow_words_of_hold(hold_of_change(view, old));
     const editorial_pub_follow_alert alert = {.revision = revision, .channel = old->channel, .reason = EDITORIAL_FOLLOW_ALERT_CHANGE_REFUSED};
     uint8_t new_pub_id[EDITORIAL_ID_BYTES];
     if (!publications_key(old->post_id, revision, old->channel, new_pub_id)) return;
     if (!pub_follow_emit_due_for(out, new_pub_id, revision, old)) return;
-    pub_follow_give_up_change(out, new_pub_id, old->channel, "the number of the message was typed by hand");
+    pub_follow_give_up_change(out, new_pub_id, old->channel, why);
     pub_follow_emit_approved_alert(out, view, old, alert);
 }
 
@@ -223,7 +224,7 @@ static void pub_follow_handle_edit_approved(const ev_view *view, ev_out *out, ui
     const editorial_pub_follow_alert alert = {.revision = old->revision, .channel = old->channel, .reason = EDITORIAL_FOLLOW_ALERT_CHANGED};
     const pub_follow_hold hold = hold_of_change(view, old);
     uint8_t new_pub_id[EDITORIAL_ID_BYTES];
-    if (hold == PUB_FOLLOW_HOLD_TYPED) {
+    if (pub_follow_left_to_a_hand(hold)) {
         pub_follow_leave_change_to_person(view, out, revision, old);
         return;
     }
@@ -303,7 +304,7 @@ void pub_follow_on_week_batch_released(const ev_view *view, const ev_head *head,
     (void)view;
     (void)head;
     (void)event;
-    (void)clockwake_after_step(out, EDITORIAL_CLOCK_WAKE, soon, 0u);
+    clockwake_after_step(out, EDITORIAL_CLOCK_WAKE, soon, 0u);
 }
 
 void pub_follow_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
@@ -315,6 +316,6 @@ void pub_follow_on_clock_tick(const ev_view *view, const ev_head *head, const cl
     old = pub_follow_pick_live_old(view, post->post_id, post->channel, post->revision);
     if (old != NULL) pub_follow_handle_edit_approved(view, out, post->revision, old);
     if (follow_has_room(view) && follow_next_pending(view, post) != NULL) {
-        (void)clockwake_after_tick(out, EDITORIAL_CLOCK_WAKE, soon, event);
+        clockwake_after_tick(out, EDITORIAL_CLOCK_WAKE, soon, event);
     }
 }

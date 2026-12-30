@@ -10,6 +10,7 @@
 #include "apps/factory/agent_replay/failed.h"
 #include "apps/factory/agent_replay/limit.h"
 #include "apps/factory/agent_replay/quota.h"
+#include "apps/factory/agent_replay/rate_limit.h"
 #include "apps/factory/agent_replay/recorded.h"
 #include "apps/factory/agent_replay/timeout.h"
 #include "ctest/ctest.h"
@@ -242,6 +243,16 @@ static void t_the_agy_limit_fixture_hits_quota(ctest_t *test) {
     CHECK_EQ_U64(test, ended.tally.first_error, AGENT_ERROR_QUOTA);
 }
 
+static void t_a_plain_429_is_the_reached_limit(ctest_t *test) {
+    run_agent_ended ended;
+    CHECK(test, agent_bench_open());
+    CHECK(test, fixture_runs(RUN, agent_replay_rate_limit, agent_replay_rate_limit_len, 1));
+    ended = ended_of(RUN);
+    CHECK_EQ_U64(test, ended.outcome, RUN_AGENT_QUOTA);
+    CHECK_EQ_U64(test, ended.cause, RUN_AGENT_CAUSE_QUOTA);
+    CHECK_EQ_U64(test, ended.tally.first_error, AGENT_ERROR_QUOTA);
+}
+
 CTEST_SUITE("agent_replay",
             {"the_recording_replays_the_same_at_any_split", t_the_recording_replays_the_same_at_any_split},
             {"the_recording_holds_no_secret_or_host_path", t_the_recording_holds_no_secret_or_host_path},
@@ -249,4 +260,5 @@ CTEST_SUITE("agent_replay",
             {"a_cut_line_and_the_recording_have_their_class", t_a_cut_line_and_the_recording_have_their_class},
             {"a_timeout_fixture_times_out", t_a_timeout_fixture_times_out},
             {"the_agy_fixture_replays_whole_and_by_byte", t_the_agy_fixture_replays_whole_and_by_byte},
-            {"the_agy_limit_fixture_hits_quota", t_the_agy_limit_fixture_hits_quota})
+            {"the_agy_limit_fixture_hits_quota", t_the_agy_limit_fixture_hits_quota},
+            {"a_plain_429_is_the_reached_limit", t_a_plain_429_is_the_reached_limit})

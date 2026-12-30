@@ -4,7 +4,11 @@ c_library(
     name = "icash_sync",
     srcs = glob(["src/*.c"]),
     headers = ["icash_sync.h"] + glob(["src/*.h"]),
-    deps = ["//lib/rt/evcontract:evcontract"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evcontract:evcontract",
+        "//systems/outside/shared/outside_patience:outside_patience",
+    ],
     exported_deps = [
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/clock/catalog:wake",
@@ -183,6 +187,7 @@ c_library(
     name = "fuzzkit",
     srcs = [
         "tests/icash_sync_fuzz_backfill.c",
+        "tests/icash_sync_fuzz_doubt.c",
         "tests/icash_sync_fuzz_host.c",
         "tests/icash_sync_fuzz_model.c",
         "tests/icash_sync_fuzz_out.c",
@@ -190,12 +195,17 @@ c_library(
     ],
     headers = ["tests/icash_sync_fuzz.h"],
     deps = ["//lib/fmt/eutime:eutime"],
-    exported_deps = [":bench", "//lib/rt/evcat:evcat"],
+    exported_deps = [
+        ":bench",
+        "//lib/rt/evcat:evcat",
+        "//systems/outside/shared/outside_patience:patiencefx",
+    ],
 )
 
 c_fuzz(
     name = "icash_sync_fuzz",
     srcs = ["tests/icash_sync_fuzz.c"],
+    corpus = glob(["tests/seeds/**"]),
     deps = [":fuzzkit"],
 )
 
@@ -209,4 +219,10 @@ c_test(
     name = "icash_sync_backfill_pick_test",
     srcs = ["tests/icash_sync_backfill_pick_test.c"],
     deps = [":bench", "//lib/fmt/eutime:eutime"],
+)
+
+c_test(
+    name = "icash_sync_patience_test",
+    srcs = ["tests/icash_sync_patience_test.c"],
+    deps = [":bench"],
 )

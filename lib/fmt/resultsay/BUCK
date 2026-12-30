@@ -1,0 +1,74 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "resultsay",
+    srcs = [
+        "src/resultsay.c",
+        "src/resultsay_page.c",
+        "src/resultsay_rows.c",
+    ],
+    headers = [
+        "resultsay.h",
+        "src/resultsay_internal.h",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/buildask:buildask",
+        "//lib/fmt/testrows:testrows",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "say_green", src = "tests/say_green.txt", symbol = "resultsay_say_green")
+
+c_embed(name = "say_compiler", src = "tests/say_compiler.txt", symbol = "resultsay_say_compiler")
+
+c_embed(name = "say_tests", src = "tests/say_tests.txt", symbol = "resultsay_say_tests")
+
+c_embed(name = "say_green_again", src = "tests/say_green_again.txt", symbol = "resultsay_say_green_again")
+
+c_embed(name = "say_still_runs", src = "tests/say_still_runs.txt", symbol = "resultsay_say_still_runs")
+
+c_embed(name = "say_quick", src = "tests/say_quick.txt", symbol = "resultsay_say_quick")
+
+c_embed(name = "say_five_files", src = "tests/say_five_files.txt", symbol = "resultsay_say_five_files")
+
+c_embed(name = "say_not_on_latest", src = "tests/say_not_on_latest.txt", symbol = "resultsay_say_not_on_latest")
+
+c_embed(name = "say_both_changed", src = "tests/say_both_changed.txt", symbol = "resultsay_say_both_changed")
+
+c_embed(name = "say_red_before", src = "tests/say_red_before.txt", symbol = "resultsay_say_red_before")
+
+c_embed(name = "say_not_proven", src = "tests/say_not_proven.txt", symbol = "resultsay_say_not_proven")
+
+c_embed(name = "say_pretends", src = "tests/say_pretends.txt", symbol = "resultsay_say_pretends")
+
+c_library(
+    name = "resultsay_kit",
+    srcs = [
+        "tests/resultsay_kit.c",
+        "tests/resultsay_kit_results.c",
+    ],
+    headers = ["tests/resultsay_kit.h"],
+    deps = [
+        ":say_both_changed",
+        ":say_compiler",
+        ":say_five_files",
+        ":say_green",
+        ":say_green_again",
+        ":say_not_on_latest",
+        ":say_not_proven",
+        ":say_pretends",
+        ":say_quick",
+        ":say_red_before",
+        ":say_still_runs",
+        ":say_tests",
+    ],
+    exported_deps = [":resultsay"],
+)
+
+c_test(name = "resultsay_text_test", srcs = ["tests/resultsay_text_test.c"], deps = [":resultsay_kit"])
+
+c_test(name = "resultsay_limit_test", srcs = ["tests/resultsay_limit_test.c"], deps = [":resultsay_kit"])
+
+c_fuzz(name = "resultsay_fuzz", srcs = ["tests/resultsay_fuzz.c"], deps = [":resultsay_kit"])

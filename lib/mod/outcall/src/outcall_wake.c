@@ -44,7 +44,7 @@ static clockwake_need need_after(const ev_head *head, ev_out *out) {
 static void post_step(const ev_view *view, const ev_head *head, ev_out *out) {
     const outcall_calls *before = outcall_read_calls(view);
     if (before == NULL || outcall_after_of(out) == NULL) return;
-    (void)clockwake_after_step(out, OUTCALL_SLOT_WAKE, need_after(head, out), before->wake_s);
+    clockwake_after_step(out, OUTCALL_SLOT_WAKE, need_after(head, out), before->wake_s);
 }
 
 void outcall_on_want(const ev_view *view, const ev_head *head, const outcall_want *event, ev_out *out) {
@@ -65,14 +65,14 @@ void outcall_on_tick(const ev_view *view, const ev_head *head, const clock_tick 
     outcall_after *after = begin(view, head, out);
     if (after != NULL) outcall_calls_on_tick(&after->calls, head, event);
     outcall_tick_decide(view, head, event, out);
-    if (outcall_after_of(out) != NULL) (void)clockwake_after_tick(out, OUTCALL_SLOT_WAKE, need_after(head, out), event);
+    if (outcall_after_of(out) != NULL) clockwake_after_tick(out, OUTCALL_SLOT_WAKE, need_after(head, out), event);
 }
 
 void outcall_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
     outcall_after *after = begin(view, head, out);
     if (after != NULL) outcall_calls_on_started(&after->calls, head, event);
     outcall_started_decide(view, head, event, out);
-    if (outcall_after_of(out) != NULL) (void)clockwake_after_start(out, OUTCALL_SLOT_WAKE, need_after(head, out));
+    if (outcall_after_of(out) != NULL) clockwake_after_start(out, OUTCALL_SLOT_WAKE, need_after(head, out));
 }
 
 bool outcall_send_go(ev_out *out, const outcall_go *event) {

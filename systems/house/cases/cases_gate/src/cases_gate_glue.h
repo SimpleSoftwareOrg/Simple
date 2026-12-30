@@ -52,19 +52,19 @@ typedef struct cases_gate_verdict {
     uint8_t why;
 } cases_gate_verdict;
 
-const house_roles_book *cases_gate_read_roles(const ev_view *view);
-const cases_book *cases_gate_read_book(const ev_view *view);
-const cases_media_book *cases_gate_read_media(const ev_view *view);
-const cases_media_desk *cases_gate_read_desk(const ev_view *view);
+__attribute__((warn_unused_result)) const house_roles_book *cases_gate_read_roles(const ev_view *view);
+__attribute__((warn_unused_result)) const cases_book *cases_gate_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) const cases_media_book *cases_gate_read_media(const ev_view *view);
+__attribute__((warn_unused_result)) const cases_media_desk *cases_gate_read_desk(const ev_view *view);
 
-bool cases_gate_emit_media_seen(ev_out *out, const cases_media_seen *event);
-bool cases_gate_emit_upload_opened(ev_out *out, const cases_upload_opened *event);
-bool cases_gate_emit_upload_answer(ev_out *out, const upload_answer *event);
-bool cases_gate_emit_rights_changed(ev_out *out, const cases_rights_changed *event);
-bool cases_gate_emit_upload_revoked(ev_out *out, const upload_revoked *event);
-bool cases_gate_emit_upload_sweep(ev_out *out, const upload_sweep *event);
-unsigned char *cases_gate_emit_media_set(ev_out *out, const cases_media_set *event, uint32_t tail_bytes);
-unsigned char *cases_gate_emit_upload_serve(ev_out *out, const upload_serve *event, uint32_t tail_bytes);
+void cases_gate_emit_media_seen(ev_out *out, const cases_media_seen *event);
+__attribute__((warn_unused_result)) bool cases_gate_emit_upload_opened(ev_out *out, const cases_upload_opened *event);
+void cases_gate_emit_upload_answer(ev_out *out, const upload_answer *event);
+void cases_gate_emit_rights_changed(ev_out *out, const cases_rights_changed *event);
+void cases_gate_emit_upload_revoked(ev_out *out, const upload_revoked *event);
+void cases_gate_emit_upload_sweep(ev_out *out, const upload_sweep *event);
+__attribute__((warn_unused_result)) unsigned char *cases_gate_emit_media_set(ev_out *out, const cases_media_set *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *cases_gate_emit_upload_serve(ev_out *out, const upload_serve *event, uint32_t tail_bytes);
 
 void cases_gate_on_upload_asked(const ev_view *view, const ev_head *head, const upload_asked *event, ev_out *out);
 void cases_gate_on_upload_finished(const ev_view *view, const ev_head *head, const upload_finished *event, ev_out *out);
@@ -75,12 +75,12 @@ void cases_gate_on_removed(const ev_view *view, const ev_head *head, const peopl
 void cases_gate_on_owners_seeded(const ev_view *view, const ev_head *head, const people_owners_seeded *event, ev_out *out);
 void cases_gate_on_rights_changed(const ev_view *view, const ev_head *head, const cases_rights_changed *event, ev_out *out);
 
-bool cases_gate_start(cases_gate_run *run, const ev_view *view);
+__attribute__((warn_unused_result)) bool cases_gate_start(cases_gate_run *run, const ev_view *view);
 void cases_gate_as(cases_gate_run *run, uint32_t person);
 void cases_gate_finish(cases_gate_run *run, cases_gate_verdict verdict);
-uint8_t cases_gate_case_why(const cases_gate_run *run, uint32_t case_id, uint8_t action);
-uint8_t cases_gate_item_why(const cases_gate_run *run, const cases_media_item *item);
-uint8_t cases_gate_file_why(const cases_gate_run *run, uint8_t act, const cases_media_item *item);
+__attribute__((warn_unused_result)) uint8_t cases_gate_case_why(const cases_gate_run *run, uint32_t case_id, uint8_t action);
+__attribute__((warn_unused_result)) uint8_t cases_gate_item_why(const cases_gate_run *run, const cases_media_item *item);
+__attribute__((warn_unused_result)) uint8_t cases_gate_file_why(const cases_gate_run *run, uint8_t act, const cases_media_item *item);
 void cases_gate_open(cases_gate_run *run, const upload_asked *event);
 void cases_gate_done(cases_gate_run *run, const upload_asked *event);
 void cases_gate_get(cases_gate_run *run, const upload_asked *event);

@@ -1,0 +1,13 @@
+{
+  "name": "night",
+  "title": "Night",
+  "family": "day",
+  "address": "/night/{night}",
+  "parent": "nights",
+  "thing": "night",
+  "need": ["basic"],
+  "blocks": [
+    {"block": "night_plan"},
+    {"block": "night_money"}
+  ]
+}

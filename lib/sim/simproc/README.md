@@ -11,7 +11,7 @@ allocation and no static mutable state. Time is the caller's monotonic clock por
 
 `simproc_program_add` declares up to 16 programs by absolute path; a path and word pair is declared once. A program is
 `{path, word, chunks, chunk_count, end, code, exec_error, end_ms, hold_ms, user_us, system_us, rss_bytes, ignores_term,
-leaves_orphan, orphan_stuck}`:
+leaves_orphan, orphan_stuck, reads_input}`:
 
 - `word`: NULL, or the start of an argument the child must have; the first declared program that fits is taken, so
   the one without a word comes last;
@@ -25,6 +25,8 @@ leaves_orphan, orphan_stuck}`:
 - `leaves_orphan`: when the parent dies while the child runs, its process group lives on as an orphan (as a
   shell's background job does), see "Parent death";
 - `orphan_stuck`: no signal ends that orphan (a process stuck in the kernel).
+- `reads_input`: when started with input, drains the input pipe at each settling and does not exit before the
+  input pipe is closed. Without it the child never reads and its input pipe fills.
 
 `simproc_sys_execve` is the table's `execve`, for a test that puts its own in front and passes the call on.
 `simproc_starts(world, path)` counts the `execve` calls that named a declared program;
@@ -47,6 +49,7 @@ reused; the parent's pid starts at 1,000. Descriptors are numbered from 100, low
 |---|---|
 | building | forked; the port's child path is running |
 | running | writes each chunk once its time has come and it fits its pipe (65,536 bytes a stream); a chunk that does not fit holds the later ones |
+| input pipe | 65,536 bytes; pieces of at most 4,096 bytes go in whole or return `EAGAIN`; `EPIPE` once the child is gone and `hold_ms` has passed; the first 512 bytes are kept in `input_text` and all accepted bytes are counted in `input_len` |
 | ended | a zombie: `waitid` returns 1, `wait4` reaps it |
 | reaped | reaped; its pipes can still be read; the slot is reused once its pipes are closed |
 
@@ -62,10 +65,10 @@ signals do nothing; a reaped or unknown target is `ESRCH`. `wait4` without `WNOH
 ## Faults, seed and log
 
 `simproc_fault_arm(world, {call, skip, error})` makes the `skip + 1`-th next call of that kind return `-error`
-once (`PIPE2`, `FORK`, `EXECVE`, `READ`, `KILL`, `WAIT4`, `WAITID`, `PIDFD_OPEN`, `SCAN`). The log keeps the first
-512 calls of `pipe2`, `fork`, `execve`, `exit`, `read`, `close`, `kill`, `wait4`, `waitid`, `pidfd_open` and `scan` as
-`{at_ms, target, result, call}`; `log_count` counts every one. The same programs, seed and clock steps give a
-byte-identical log.
+once (`PIPE2`, `FORK`, `EXECVE`, `READ`, `KILL`, `WAIT4`, `WAITID`, `PIDFD_OPEN`, `SCAN`, `WRITE`). The log keeps
+the first 512 calls of `pipe2`, `fork`, `execve`, `exit`, `read`, `close`, `kill`, `wait4`, `waitid`, `pidfd_open`,
+`scan` and `write` (input pipes only) as `{at_ms, target, result, call}`; `log_count` counts every one. The same
+programs, seed and clock steps give a byte-identical log.
 
 ## Parent death
 
@@ -78,7 +81,7 @@ and descriptor is then gone, and the next parent has `parent_pid + 1`. `hostsim`
 
 | Resource | Cap | One past |
 |---|---|---|
-| programs | 8 | `simproc_program_add` false |
+| programs | 16 | `simproc_program_add` false |
 | child slots | 16 | `fork` `EAGAIN` |
 | pipes | 64 | `pipe2` `EMFILE` |
 | descriptors | 128 | `pipe2` / `pidfd_open` `EMFILE` |

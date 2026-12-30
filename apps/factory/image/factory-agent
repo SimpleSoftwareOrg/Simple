@@ -3,11 +3,16 @@ set -euo pipefail
 engine=opencode
 model="${1:-opencode-go/deepseek-v4.1-flash}"
 brief=/work/brief/brief.md
-keyfile=/run/factory/model.key
 login=/run/factory/agy-login
 out=/run/factory/out
-tools=/work/repo/gate/toolchains/prefetched/jui-tools
+keyfile=/run/factory/model.key
+store=/work/repo/gate/toolchains/prefetched
+tools=$store/jui-tools
 token=antigravity-cli/antigravity-oauth-token-unified
+claude_login=/run/factory/claude-token
+answers=opencode.ai
+life=(factory-life 60000 /sys/fs/cgroup/cpu.stat)
+counted=""
 prompt="Your task is in the file $brief. Read all of it with your file tool first, then do exactly what it says."
 fail() {
   echo "factory-agent: $2" >&2
@@ -17,59 +22,88 @@ ended() {
   case "$1" in
     69) echo "factory-agent: $engine ended with 69; that is passed on as 1, because 69 says here that there is no way out" >&2 ;;
     75) echo "factory-agent: $engine ended with 75; that is passed on as 1, because 75 says here that the hour's requests are used up" >&2 ;;
+    76) echo "factory-agent: $engine ended with 76; that is passed on as 1, because 76 says here that the sign-in server gave no answer" >&2 ;;
+    77) fail 77 "$engine went silent: for 12 minutes it wrote nothing and its box did next to no work, so it was ended" ;;
     *) exit "$1" ;;
   esac
   exit 1
 }
 if [ "${1:-}" = agy ]; then
   engine=agy
+  answers=oauth2.googleapis.com
   model="${2:-}"
   [ "$#" = 2 ] && [[ "$model" =~ ^gemini-[a-z0-9.-]{1,64}$ ]] || fail 64 "usage: factory-agent agy gemini-MODEL"
+elif [ "${1:-}" = claude ]; then
+  engine=claude
+  answers=api.anthropic.com
+  model="${2:-}"
+  [ "$#" = 2 ] && [[ "$model" =~ ^claude-[a-z0-9.-]{1,64}$ ]] || fail 64 "usage: factory-agent claude claude-MODEL"
 else
   [ "$#" -le 1 ] && [[ "$model" == opencode-go/?* ]] || fail 64 "usage: factory-agent [opencode-go/MODEL]"
 fi
 [ -r "$brief" ] || fail 66 "no brief at $brief"
 jui_tools() {
-  local program folder
+  local folder
   export JUI_TOOLS_CACHE=/cache/jui-tools
   mkdir -p "$JUI_TOOLS_CACHE"
-  for program in "$tools"/esbuild-*/package/bin/esbuild; do
-    folder="${program%/package/bin/esbuild}"
-    [ ! -x "$program" ] || ln -sfn "$folder" "$JUI_TOOLS_CACHE/${folder##*/}"
+  for folder in "$tools"/*; do
+    [ -d "$folder" ] && [ ! -L "$folder" ] && [ -n "$(find "$folder" -type f -perm /111 -print -quit)" ] || continue
+    ln -sfn "$folder" "$JUI_TOOLS_CACHE/${folder##*/}"
   done
+}
+downloads() {
+  [ -d "$store" ] || return 0
+  factory-downloads serve /work/repo/gate "$store" || fail 66 "the stored downloads cannot be offered"
 }
 places() {
   mkdir -p "$HOME" /cache/tmp /cache/buck2-client /cache/data /cache/state /cache/xdg-cache /work/repo/.git/factory
   chmod 700 /cache/buck2-client
   jui_tools
+  downloads
   export TMPDIR=/cache/tmp XDG_DATA_HOME=/cache/data XDG_STATE_HOME=/cache/state XDG_CACHE_HOME=/cache/xdg-cache
   cd /work/repo
 }
 with_opencode() {
-  local secret="" codes
-  [ -r "$keyfile" ] || fail 66 "no model key at $keyfile"
-  IFS= read -r secret < "$keyfile" || [ -n "$secret" ] || fail 66 "the model key file is empty"
-  secret="${secret#OPENCODE_API_KEY=}"
-  [ -n "$secret" ] || fail 66 "the model key file is empty"
+  local secret="" codes temp=/run/factory/tmp
+  [ -S "$out/out.sock" ] || fail 69 "no way out at $out"
+  [ -r "$keyfile" ] || fail 66 "no stand-in for the model key at $keyfile"
+  IFS= read -r secret < "$keyfile" || [ -n "$secret" ] || fail 66 "the stand-in for the model key is empty"
+  [[ "$secret" == stand-in-* ]] || fail 66 "a model key is in this box, and not its stand-in"
   places
-  export OPENCODE_CONFIG=/etc/factory/opencode.json
+  own_disks "$temp"
+  starts "$temp" || fail 66 "nothing built in $temp can be started"
+  bridge
+  export TMPDIR="$temp" OPENCODE_CONFIG=/etc/factory/opencode.json NODE_EXTRA_CA_CERTS="$out/ca.crt"
   set +e
-  OPENCODE_API_KEY="$secret" opencode run --standalone --auto --format json -m "$model" "$prompt" < /dev/null \
+  OPENCODE_API_KEY="$secret" "${life[@]}" opencode run --standalone --auto --format json -m "$model" "$prompt" < /dev/null \
     | OPENCODE_API_KEY="$secret" factory-log
   codes=("${PIPESTATUS[@]}")
   ended "${codes[0]}"
 }
+own_check() {
+  curl -q -s -m 5 -o /dev/null -w '%{http_code} %header{x-factory-signin}' --noproxy '*' --cacert "$out/ca.crt" "https://$answers/own-check" || true
+}
 bridge() {
-  local pid code end=$((SECONDS + 10))
+  local pid said code end=$((SECONDS + 45))
   [ -S "$out/out.sock" ] && [ -r "$out/ca.crt" ] && [ -r "$out/bridge.cfg" ] || fail 69 "no way out at $out"
   "$out/haproxy/ld-linux-x86-64.so.2" --library-path "$out/haproxy" "$out/haproxy/haproxy" -db -f "$out/bridge.cfg" > /dev/null 2>&1 &
   pid=$!
-  while code="$(curl -q -s -m 5 -o /dev/null -w '%{http_code}' --noproxy '*' --cacert "$out/ca.crt" https://oauth2.googleapis.com/own-check)" || true; [ "$code" != 403 ]; do
+  while said="$(own_check)"; code="${said%% *}"; [ "$code" != 403 ]; do
     [ "$code" != 429 ] || fail 75 "the runs before used up this hour's requests; try again in an hour"
     kill -0 "$pid" 2> /dev/null || fail 69 "the way out does not start"
     [ "$SECONDS" -lt "$end" ] || fail 69 "the way out does not answer"
     sleep 0.2
   done
+  counted="${said#* }"
+}
+unanswered() {
+  local said asked waiting refused asked_before waiting_before refused_before
+  said="$(own_check)"
+  [ "${said%% *}" = 403 ] || [ "${said%% *}" = 429 ] || return 0
+  [[ "$counted ${said#* }" =~ ^([0-9]+\ ){5}[0-9]+$ ]] || return 1
+  read -r asked_before waiting_before refused_before <<< "$counted"
+  read -r asked waiting refused <<< "${said#* }"
+  [ "$refused" = "$refused_before" ] && [ "$asked" -gt "$asked_before" ] && [ "$waiting" -gt 0 ]
 }
 starts() {
   local code=0
@@ -103,12 +137,34 @@ with_agy() {
   (umask 077 && cp -R "$login" "$HOME/.gemini") || fail 66 "the login could not be copied"
   chmod -R u+w "$HOME/.gemini"
   set +e
-  SSL_CERT_FILE="$out/ca.crt" AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 agy -p "$prompt" --output-format stream-json --no-server --dangerously-skip-permissions \
+  SSL_CERT_FILE="$out/ca.crt" AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 "${life[@]}" agy -p "$prompt" --output-format stream-json --no-server --dangerously-skip-permissions \
     --settings /etc/factory/agy.json --model "$model" < /dev/null 2> "$held/stderr" | factory-log --agy-login "$login/$token"
   codes=("${PIPESTATUS[@]}")
   [ ! -s "$held/stderr" ] || echo "factory-agent: agy wrote to its error output; it is not shown, because it may hold a sign-in address" >&2
   rm -rf "$HOME/.gemini"
   [ "${codes[1]}" = 0 ] || [ "${codes[0]}" != 0 ] || fail 70 "the event stream could not be read"
+  [ "${codes[0]}" = 0 ] || [ "${codes[0]}" -ge 128 ] || ! unanswered || fail 76 "the sign-in server gave no answer; the login is not to blame"
+  ended "${codes[0]}"
+}
+with_claude() {
+  local secret="" codes held=/tmp/factory-claude temp=/run/factory/tmp
+  [ -s "$claude_login" ] || fail 66 "no login at $claude_login"
+  { IFS= read -r secret || [ -n "$secret" ]; } < "$claude_login" || fail 66 "the login file is empty"
+  [[ "$secret" =~ ^sk-ant-[A-Za-z0-9_-]{32,500}$ ]] || fail 66 "the login is not a token of the known form"
+  places
+  (umask 077 && mkdir "$held") || fail 66 "no place for the error output"
+  own_disks "$HOME" "$held" "$temp"
+  stays_in_memory
+  starts "$temp" || fail 66 "nothing built in $temp can be started"
+  bridge
+  export TMPDIR="$temp" CLAUDE_CONFIG_DIR="$HOME/.claude" NODE_EXTRA_CA_CERTS="$out/ca.crt"
+  set +e
+  CLAUDE_CODE_OAUTH_TOKEN="$secret" "${life[@]}" claude -p "$prompt" --verbose --output-format stream-json --permission-mode dontAsk --model "$model" \
+    --settings /etc/factory/claude.json < /dev/null 2> "$held/stderr" | factory-log --claude-login "$claude_login"
+  codes=("${PIPESTATUS[@]}")
+  sed -E 's/sk-ant-[A-Za-z0-9_-]+/[login]/g' "$held/stderr" | tail -n 5 | cut -c 1-400 >&2
+  [ "${codes[0]}" = 0 ] || [ "${codes[1]}" != 66 ] || fail 66 "the login was refused"
+  [ "${codes[1]}" = 0 ] || [ "${codes[1]}" = 66 ] || [ "${codes[0]}" != 0 ] || fail 70 "the event stream could not be read"
   ended "${codes[0]}"
 }
 "with_$engine"

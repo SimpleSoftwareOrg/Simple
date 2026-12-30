@@ -112,24 +112,24 @@ extern const ev_subsystem fixture_subsystem;
 extern const ev_subsystem fixture_loop_subsystem;
 extern const ev_instance fixture_overlap_shared[];
 
-bool fixture_emit(ev_out *out, uint16_t kind, const void *fixed, uint32_t bytes);
-evtest_config fixture_config(const char *module);
+void fixture_emit(ev_out *out, uint16_t kind, const void *fixed, uint32_t bytes);
+__attribute__((warn_unused_result)) evtest_config fixture_config(const char *module);
 
-evtest_rc fixture_deliver_add(evtest *bench, uint32_t counter, int32_t amount);
-evtest_rc fixture_fold_added(evtest *bench, uint32_t counter, int64_t total);
-evtest_rc fixture_deliver_poke(evtest *bench, uint16_t act, uint16_t arg);
-bool evtest_fixture_open(evtest *bench, const char *module);
-const counts_totals *fixture_state(const evtest *bench);
-bool fixture_area_zero_from(const evtest *bench, uint32_t offset);
+__attribute__((warn_unused_result)) evtest_rc fixture_deliver_add(evtest *bench, uint32_t counter, int32_t amount);
+__attribute__((warn_unused_result)) evtest_rc fixture_fold_added(evtest *bench, uint32_t counter, int64_t total);
+__attribute__((warn_unused_result)) evtest_rc fixture_deliver_poke(evtest *bench, uint16_t act, uint16_t arg);
+__attribute__((warn_unused_result)) bool evtest_fixture_open(evtest *bench, const char *module);
+__attribute__((warn_unused_result)) const counts_totals *fixture_state(const evtest *bench);
+__attribute__((warn_unused_result)) bool fixture_area_zero_from(const evtest *bench, uint32_t offset);
 
 typedef struct fixture_wide_shape {
     uint16_t entries;
     bool extra_fold;
 } fixture_wide_shape;
 
-const ev_subsystem *fixture_wide(const fixture_wide_shape *shape);
-const ev_catalog *fixture_wide_catalog(void);
-const ev_subsystem *fixture_crowd(uint16_t instances);
-const ev_instance *fixture_crowd_shared(void);
+__attribute__((warn_unused_result)) const ev_subsystem *fixture_wide(const fixture_wide_shape *shape);
+__attribute__((warn_unused_result)) const ev_catalog *fixture_wide_catalog(void);
+__attribute__((warn_unused_result)) const ev_subsystem *fixture_crowd(uint16_t instances);
+__attribute__((warn_unused_result)) const ev_instance *fixture_crowd_shared(void);
 
 #endif

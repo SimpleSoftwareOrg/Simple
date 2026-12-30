@@ -5,7 +5,7 @@
 #include "ctest/ctest.h"
 #include "systems/outside/viva/viva_sync/tests/viva_sync_bench.h"
 
-enum { NOON = BENCH_NOON, DAY = BENCH_DAY, HTTP_OK = 200, TITLE_BYTES = 17, COMMANDS = 31, RETRY_AFTER = 9 };
+enum { NOON = BENCH_NOON, DAY = BENCH_DAY, HTTP_OK = 200, TITLE_BYTES = 17, COMMANDS = 31, RETRY_AFTER = 9, SHORT_MS = 5000 };
 
 static viva_sync_sync image;
 static viva_sync_sync before;
@@ -61,7 +61,7 @@ static void t_an_idle_tick_starts_the_picked_call(ctest_t *test) {
     CHECK_EQ_U64(test, want.call, 1);
     CHECK_EQ_U64(test, want.service, VIVA_SYNC_SERVICE);
     CHECK_EQ_U64(test, want.operation, VIVA_OP_WALLETS);
-    CHECK_EQ_U64(test, want.budget_ms, VIVA_SYNC_BUDGET_MS);
+    CHECK_EQ_U64(test, want.budget_ms, SHORT_MS);
     CHECK_EQ_U64(test, want.attempts_max, VIVA_SYNC_ATTEMPTS);
     CHECK_EQ_MEM(test, want.arg, sizeof want.arg, picked.arg, sizeof picked.arg);
 }

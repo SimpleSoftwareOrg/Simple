@@ -111,7 +111,8 @@ static void t_view_lost_answer_to_a_send_is_no_deletion(ctest_t *test) {
         CHECK(test, view_lost_says(test, POSTING_TOOL_ALERTS, " do=nothing yet: wait a minute, then call alerts again; it then names resolve"));
         CHECK(test, !view_lost_says(test, POSTING_TOOL_ALERTS, " action=withdraw") && !view_lost_says(test, POSTING_TOOL_ALERTS, "answer to a deletion"));
         view_lost_answer(test, STATES[index], 0);
-        CHECK(test, view_lost_says(test, POSTING_TOOL_ALERTS, "reason=the channel's answer was lost; the new text may be online first_utc="));
+        CHECK(test, view_lost_says(test, POSTING_TOOL_ALERTS,
+                                   "reason=the channel's answer was lost; the old text is online, the new one may be first_utc="));
     }
 }
 

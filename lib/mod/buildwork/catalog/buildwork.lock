@@ -1,0 +1,132 @@
+lock 1 buildwork library
+0 buildwork.asked d30569a27136421b7b93de9b182a2ae753138247ef1cfc7384b7899a19c7ab11
+range field workspace 0 9223372036854775807
+range field edit 0 9223372036854775807
+range field version 1 9223372036854775807
+range field against 0 9223372036854775807
+range field serves 0 9223372036854775807
+range field first_try 0 9223372036854775807
+range field project 1 4294967295
+range field person 0 4294967295
+range field day 0 4294967295
+range field question_bytes 0 8192
+range field kind 1 4
+range field use 1 2
+range field modes 1 7
+range field part 1 3
+range field parts 1 3
+range field why 1 10
+range field try 1 16
+range field fresh 0 1
+range field helps 0 2
+range field changed 0 63
+range field targets 0 4294967295
+range field not_machines 0 4294967295
+1 buildwork.joined ddcb40ae6ec592eade832f46c250cb8c179035324cd04074a8e45b57b79d4292
+range field asked 1 9223372036854775807
+range field with 1 9223372036854775807
+range field waiting 2 16
+range field spare 0 0
+2 buildwork.fit_wanted 75bfdeb5c6aaf23a7be797688b2389bc29f2623a9cde0bbab54ec17214a07052
+range field workspace 1 9223372036854775807
+range field edit 0 9223372036854775807
+range field version 1 9223372036854775807
+range field spare 0 0
+3 buildwork.answered 989e5ba3ca27d76991a7b2ace10133b28b38553f22bbb7e8410fd473fbbfad60
+range field asked 1 9223372036854775807
+range field repeats 0 9223372036854775807
+range field peak_bytes 0 9223372036854775807
+range field required 0 4294967295
+range field covered 0 4294967295
+range field red 0 4294967295
+range field ran 0 4294967295
+range field stored 0 4294967295
+range field touched 0 4294967295
+range field waited_ms 0 4294967295
+range field first_red_ms 0 4294967295
+range field ended_ms 0 4294967295
+range field project 1 4294967295
+range field reds 0 256
+range field checks 0 255
+range field verdict 1 255
+range field reason 0 255
+range field level 0 255
+range field engine_class 0 255
+range field made 1 255
+range field fault 0 255
+range field kind 1 255
+range field use 1 255
+range field fresh 0 1
+range field tries 0 255
+range field machine 0 255
+range field why 1 255
+range field spare 0 0
+range record status 0 255
+range record modes 0 255
+range record machine 0 255
+range record spare 0 0
+4 buildwork.cancelled a3a36bdb81349e908b2b778e67186416f5b32efc88ec0a088540ac0cf80fb315
+range field asked 1 9223372036854775807
+range field edit 0 9223372036854775807
+range field why 1 7
+range field spare 0 0
+5 buildwork.told 92d7b90bb021050b19686ad6a6aa55cd6458288212b2de83c70336c50db28c06
+range field workspace 1 9223372036854775807
+range field call 1 9223372036854775807
+range field about 1 9223372036854775807
+range field edit 0 9223372036854775807
+range field what 1 4
+range field said 1 9
+range field spare 0 0
+6 buildwork.withdrawn 80730ceb28508e6422d824bbde4fc086beb34a0cbf1c8e517f7507b6e84e31ef
+range field first 1 9223372036854775807
+range field last 1 9223372036854775807
+range field witness 0 9223372036854775807
+range field night 0 9223372036854775807
+range field person 0 4294967295
+range field project 0 4294967295
+range field why 1 2
+range field running 0 1
+range field spare 0 0
+7 buildwork.proof_asked 5369b82bca269a68891216f087f1827f5ecc2c6948385169b6c93647be51f25d
+range field workspace 1 9223372036854775807
+range field edit 0 9223372036854775807
+range field version 1 9223372036854775807
+range field call 0 9223372036854775807
+range field project 1 4294967295
+range field rows 1 32
+range field spare 0 0
+range record fits 1 6
+range record spare 0 0
+8 buildwork.proof_answered d9902052fd49b05b53b1ff450658859fa2898ca69b722e00c6d1ced653f15521
+range field proof 1 9223372036854775807
+range field answer 0 9223372036854775807
+range field before 0 9223372036854775807
+range field row 1 32
+range field outcome 1 11
+range field spare 0 0
+9 buildwork.night_judged 70cb4fe99779712e76d90f2052155ad5c8c779f5bfdb23bc225cbcabc003320d
+range field asked 0 9223372036854775807
+range field answer 0 9223372036854775807
+range field compared 0 9223372036854775807
+range field version 0 9223372036854775807
+range field since 0 9223372036854775807
+range field day 1 4294967295
+range field project 1 4294967295
+range field differs 0 4294967295
+range field result 1 5
+range field missed 0 255
+range field repeats 0 3
+range field spare_byte 0 0
+range field spare 0 0
+10 buildwork.returned eb07c24d9328a8495ce69ca6402b5ca3ae6570e7fd7c7758ca9c031c20fea7fd
+range field asked 1 9223372036854775807
+range field own 1 9223372036854775807
+range field spare 0 0
+11 buildwork.list_taken d853536dcc8cce35958ae0e3aae32637f8dd39f1fb069796be0fee8bafb5cbe3
+range field asked 1 9223372036854775807
+range field answered 1 9223372036854775807
+range field what 1 2
+range field round 0 3
+range field spare 0 0
+head 12 d9e150c4577fe945331de1c8df8e21ce70fb52da16dba49eb2572816ccaed44c

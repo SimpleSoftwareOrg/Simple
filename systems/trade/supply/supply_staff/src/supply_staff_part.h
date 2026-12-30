@@ -7,8 +7,8 @@
 #include "systems/trade/foreign/trade_foreign.h"
 #include "systems/trade/supply/supply_staff/supply_staff.h"
 
-uint16_t supply_staff_find(const supply_staff_book *book, const uint8_t identity[SUPPLY_STAFF_ID_BYTES]);
-uint16_t supply_staff_claim(supply_staff_book *book, const uint8_t identity[SUPPLY_STAFF_ID_BYTES]);
+__attribute__((warn_unused_result)) uint16_t supply_staff_find(const supply_staff_book *book, const uint8_t identity[SUPPLY_STAFF_ID_BYTES]);
+__attribute__((warn_unused_result)) uint16_t supply_staff_claim(supply_staff_book *book, const uint8_t identity[SUPPLY_STAFF_ID_BYTES]);
 void supply_staff_count(uint32_t *counter);
 
 void supply_staff_book_on_row_set(supply_staff_book *book, const ev_head *head, const staff_shift_row *event);

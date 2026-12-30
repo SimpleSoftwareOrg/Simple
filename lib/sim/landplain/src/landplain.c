@@ -24,7 +24,7 @@ static bool is_rule(const landworld *world, const landplain_rule *rule) {
 }
 
 static bool is_over(const landplain *now) {
-    return now->world->now_s >= now->rule->ends_s;
+    return now->stuck || now->world->now_s >= now->rule->ends_s;
 }
 
 static bool pass_time(landplain *now, uint32_t time_s) {
@@ -137,11 +137,11 @@ static landworld_stack piece_of(const landworld_stack *batch, uint32_t cuts, uin
 }
 
 static void settle(landplain *now, const landworld_stack *piece, bool lands) {
-    if (!lands) {
-        landscore_sent_back(now->score, now->world, piece->changes[0]);
-        landworld_send_back(now->world, piece->changes[0]);
-    } else if (landscore_landed(now->score, now->world, piece)) {
-        landworld_move_main(now->world, piece, now->world->move_count);
+    if (lands) {
+        now->stuck = !landscore_landed(now->score, now->world, piece) ||
+                     landworld_move_main(now->world, piece, now->world->move_count) != LANDWORLD_OK;
+    } else {
+        now->stuck = !landscore_sent_back(now->score, now->world, piece->changes[0]) || !landworld_send_back(now->world, piece->changes[0]);
     }
 }
 
@@ -193,7 +193,7 @@ static void wait_for_change(landplain *now) {
         const landworld_change *row = &now->world->plan->changes[change];
         if (row->arrives_s > now->world->now_s && row->arrives_s < next_s) next_s = row->arrives_s;
     }
-    landworld_advance(now->world, next_s);
+    now->stuck = !landworld_advance(now->world, next_s);
 }
 
 bool landplain_run(landplain *now, landworld *world, const landplain_rule *rule, landscore *score) {
@@ -210,5 +210,5 @@ bool landplain_run(landplain *now, landworld *world, const landplain_rule *rule,
         else wait_for_change(now);
     }
     landscore_end(score, world);
-    return true;
+    return !now->stuck;
 }

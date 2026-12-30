@@ -9,7 +9,7 @@
 #include "systems/demo_tally/counts/catalog/counts_catalog.h"
 #include "systems/demo_tally/counts/counts_view/counts_view.h"
 
-unsigned char *counts_view_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *counts_view_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
 void counts_view_on_counts_answered(const ev_view *view, const ev_head *head, const counts_answered *event, ev_out *out);
 

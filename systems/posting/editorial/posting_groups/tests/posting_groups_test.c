@@ -36,6 +36,35 @@ static void t_groups_name_a_site_and_nothing_when_empty(ctest_t *test) {
     groups_expect(test, &group, POSTING_ALERT_ARG_SITE, "things count=0 oldest_age_s=0 action=none\n");
 }
 
+static void t_groups_say_what_to_do_first(ctest_t *test) {
+    static const char *const labels[] = {"pictures_missing", "drafts", "edited_texts_kept", "stale", "held_batches", "publications_wait", "unknown",
+                                         "manual_packs", "posts_stopped", "channels_disabled", "no_destination", "held_back", "quiet_days",
+                                         "changes_paused", "no_time", "posts_missed", "plans_lost", "posts_failed",
+                                         "posts_not_sent", "event_begun"};
+    static const char *const actions[] = {"show", "show", "show", "show", "show", "by reason", "resolve", "manual_posted", "switch_set", "channel_set",
+                                          "route_ids_set", "show", "withdraw", "none", "schedule", "schedule", "show", "show", "show", "show"};
+    uint32_t kinds = 0u;
+    for (uint32_t index = 0; index < POSTING_VIEW_GROUPS - 1u; index++) {
+        const posting_group_line *line = &posting_groups_waiting[index].line;
+        CHECK_EQ_STR(test, line->label, labels[index]);
+        CHECK_EQ_STR(test, line->action == NULL ? "by reason" : line->action, actions[index]);
+        kinds |= 1u << posting_groups_waiting[index].kind;
+    }
+    CHECK_EQ_U64(test, kinds, (1u << POSTING_VIEW_GROUPS) - 2u);
+}
+
+static void t_groups_a_lost_plan_says_what_its_text_needs(ctest_t *test) {
+    for (uint32_t group = 0u; group < POSTING_VIEW_GROUPS; group++) {
+        const uint8_t given = (uint8_t)group;
+        const bool is_lost = given == POSTING_VIEW_GROUP_LOST;
+        CHECK_EQ_U64(test, posting_groups_on_page(given, EDITORIAL_POST_APPROVED_STATE), is_lost ? POSTING_VIEW_GROUP_NO_TIME : given);
+        CHECK_EQ_U64(test, posting_groups_on_page(given, EDITORIAL_POST_STALE_STATE), given);
+        CHECK_EQ_U64(test, posting_groups_on_page(given, EDITORIAL_POST_DRAFT), is_lost ? POSTING_VIEW_GROUP_DRAFTS : given);
+    }
+}
+
 CTEST_SUITE("posting_groups",
+            {"a_lost_plan_says_what_its_text_needs", t_groups_a_lost_plan_says_what_its_text_needs},
+            {"say_what_to_do_first", t_groups_say_what_to_do_first},
             {"name_the_oldest_item", t_groups_name_the_oldest_item},
             {"name_a_site_and_nothing_when_empty", t_groups_name_a_site_and_nothing_when_empty})

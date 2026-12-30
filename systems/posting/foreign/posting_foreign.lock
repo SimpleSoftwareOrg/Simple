@@ -32,7 +32,7 @@ range record var_len 1 32
 range record url_len 9 256
 7 call.request_7 2fd9256ddb9d8de4fc0b591782da80e69b1eab3cb4e22573b17083e2a3ee409a
 range field ticket.tool 0 159
-range field ticket.caller 1 3
+range field ticket.caller 1 5
 range field address.system 1 16
 range field address.slot 1 5
 range field args_bytes 0 65472
@@ -41,7 +41,7 @@ range field address.system 1 16
 range field address.slot 1 5
 range field row_kind 1 5
 range field verdict 1 6
-range field row 0 255
+range field row 0 319
 9 people.added d119a25ebf43b8808f530a129f56062546463bb910800a65577a1a85aeb49d8d
 range field person 1 4294967295
 range field name_bytes 0 64

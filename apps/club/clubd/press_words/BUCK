@@ -1,0 +1,58 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "press_words",
+    srcs = ["press_words.c"],
+    headers = ["press_words.h"],
+    deps = ["//systems/front/system:system"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/mod/press:press",
+    ],
+    visibility = ["//apps/club/clubd/..."],
+)
+
+c_test(
+    name = "press_words_test",
+    srcs = ["tests/press_words_test.c"],
+    deps = [":press_words", "//systems/front/system:system"],
+)
+
+c_test(
+    name = "press_words_read_test",
+    srcs = ["tests/press_words_read_test.c"],
+    deps = [
+        ":press_words",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/front/system:system",
+        "//systems/house/knowhow/catalog:catalog",
+        "//systems/house/knowhow/knowhow_ask:knowhow_ask",
+    ],
+)
+
+c_test(
+    name = "press_words_posting_test",
+    srcs = ["tests/press_words_posting_test.c"],
+    deps = [
+        ":press_words",
+        "//systems/front/system:system",
+        "//systems/posting/editorial/answer_words:answer_words",
+        "//systems/posting/editorial/approval_words:approval_words",
+        "//systems/posting/editorial/correct_words:correct_words",
+        "//systems/posting/editorial/held_words:held_words",
+        "//systems/posting/editorial/need_words:need_words",
+        "//systems/posting/editorial/posting_answer_lines:posting_answer_lines",
+        "//systems/posting/editorial/posting_when:posting_when",
+        "//systems/posting/editorial/posting_words:posting_words",
+        "//systems/posting/editorial/posts_checks:posts_checks",
+        "//systems/posting/editorial/resolve_words:resolve_words",
+        "//systems/posting/shared/posting_picture_form:posting_picture_form",
+    ],
+)
+
+c_test(
+    name = "press_words_refusals_test",
+    srcs = ["tests/press_words_refusals_test.c"],
+    deps = [":press_words", "//systems/front/system:system", "//systems/posting/shared/posting_refusals:posting_refusals"],
+)

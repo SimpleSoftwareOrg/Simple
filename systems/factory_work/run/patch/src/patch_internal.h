@@ -40,13 +40,14 @@ typedef struct hunk_counts {
     unsigned char last;
 } hunk_counts;
 
-bool patch_path_ok_bytes(const unsigned char *path, size_t len);
-bool patch_path_denied_bytes(const unsigned char *path, size_t len);
-bool patch_next_line(patch_scan *scan, patch_line *line);
-bool patch_line_is_text(const patch_line *line);
-bool line_starts(const patch_line *line, const char *prefix, size_t prefix_len);
-patch_verdict diff_path(const patch_line *line, const unsigned char **path, size_t *path_len);
-patch_verdict scan_meta(patch_scan *scan, patch_file *file);
-patch_verdict finish_file(patch_scan *scan, const patch_file *file);
+__attribute__((warn_unused_result)) bool patch_path_ok_bytes(const unsigned char *path, size_t len);
+__attribute__((warn_unused_result)) bool patch_path_denied_bytes(const unsigned char *path, size_t len);
+__attribute__((warn_unused_result)) bool patch_next_line(patch_scan *scan, patch_line *line);
+__attribute__((warn_unused_result)) bool patch_line_is_text(const patch_line *line);
+__attribute__((warn_unused_result)) bool line_starts(const patch_line *line, const char *start);
+extern const char patch_diff_start[];
+__attribute__((warn_unused_result)) patch_verdict diff_path(const patch_line *line, const unsigned char **path, size_t *path_len);
+__attribute__((warn_unused_result)) patch_verdict scan_meta(patch_scan *scan, patch_file *file);
+__attribute__((warn_unused_result)) patch_verdict finish_file(patch_scan *scan, const patch_file *file);
 
 #endif

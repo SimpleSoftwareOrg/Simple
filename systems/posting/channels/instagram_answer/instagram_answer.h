@@ -21,6 +21,7 @@ enum {
     INSTAGRAM_QUOTA_REF_BYTES = 5,
     INSTAGRAM_PARSE_SCRATCH_BYTES = 20480,
     INSTAGRAM_PARSE_TOK_CAP = 9000,
+    INSTAGRAM_PARSE_DEPTH_MAX = 16,
     INSTAGRAM_GRAPH_CODE_PERM_FIRST = 200,
     INSTAGRAM_GRAPH_CODE_PERM_LAST = 299,
     INSTAGRAM_GRAPH_CODE_RATE_4 = 4,
@@ -59,7 +60,9 @@ enum {
     INSTAGRAM_DRIVER_NO_SECRET = 6,
     INSTAGRAM_DRIVER_BUSY = 7,
     INSTAGRAM_DRIVER_NO_ROOM = 8,
-    INSTAGRAM_DRIVER_AGAIN = 9
+    INSTAGRAM_DRIVER_AGAIN = 9,
+    INSTAGRAM_DRIVER_KEY_LOCKED = 12,
+    INSTAGRAM_DRIVER_KEY_AWAY = 13
 };
 
 typedef enum instagram_container_state {
@@ -196,17 +199,17 @@ _Static_assert(sizeof(instagram_call_record) == 80, "instagram_call_record is 80
 _Static_assert(sizeof(instagram_check_target) == 80, "instagram_check_target is 80 bytes");
 _Static_assert(sizeof(instagram_parse_work) <= sizeof(instagram_parse_scratch), "parse work fits scratch");
 
-bool instagram_container_id_valid(core_str_t value, size_t max_bytes);
-bool instagram_parse_iso_utc(core_str_t text, int64_t *utc_out);
-bool instagram_call_is_quota(const instagram_call_record *record);
-bool instagram_parse_graph_error(core_str_t body, instagram_parse_work *work, instagram_graph_error *dest);
+__attribute__((warn_unused_result)) bool instagram_container_id_valid(core_str_t value, size_t max_bytes);
+__attribute__((warn_unused_result)) bool instagram_parse_iso_utc(core_str_t text, int64_t *utc_out);
+__attribute__((warn_unused_result)) bool instagram_call_is_quota(const instagram_call_record *record);
+__attribute__((warn_unused_result)) bool instagram_parse_graph_error(core_str_t body, instagram_parse_work *work, instagram_graph_error *dest);
 void instagram_classify_graph_error(const instagram_call_record *record, const instagram_graph_error *err,
                                     uint16_t http_status, instagram_parse_outcome *outcome);
 void instagram_parse_list_body(core_str_t body, const instagram_check_target *target,
                                instagram_parse_work *work, instagram_list_verdict *dest);
-bool instagram_parse_status_body(core_str_t body, instagram_parse_work *work, instagram_status_verdict *dest);
-bool instagram_parse_id_body(core_str_t body, size_t max_bytes, instagram_parse_work *work,
-                             instagram_status_verdict *dest);
+__attribute__((warn_unused_result)) bool instagram_parse_status_body(core_str_t body, instagram_parse_work *work, instagram_status_verdict *dest);
+__attribute__((warn_unused_result)) bool instagram_parse_id_body(core_str_t body, size_t max_bytes, instagram_parse_work *work,
+                                                                 instagram_status_verdict *dest);
 void instagram_parse_answer(const instagram_parse_input *input, instagram_parse_outcome *outcome);
 
 #endif

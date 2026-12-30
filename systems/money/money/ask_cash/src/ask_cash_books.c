@@ -24,44 +24,50 @@ static const args_field ask_cash_balance_date = {
     .name = "date", .missing = NULL, .wrong = "date: give a night as YYYY-MM-DD between 2000-01-01 and 2099-12-31.",
     .bad = NULL, .low = 0, .high = 0};
 
-static void ask_cash_close(const ask_cash_run *run, money_answered_cash_books *answered) {
-    if (args_failing(run->reader)) {
+static void ask_cash_close(const ask_cash_run *run, bool given, money_answered_cash_books *answered) {
+    if (!given) {
         ask_cash_refuse(run);
         return;
     }
     ask_cash_read(run, answered);
 }
 
+static bool ask_cash_list_words(const ask_cash_run *run, money_answered_cash_books *answered) {
+    return ask_cash_kind(run, &answered->kind) != ARGS_FAILED &&
+           ask_cash_category(run, &answered->category) != ARGS_FAILED &&
+           ask_cash_direction(run, &answered->direction) != ARGS_FAILED;
+}
+
 void ask_cash_list(ask_cash_run *run) {
     money_answered_cash_books answered = {.outcome = MONEY_BOOKS_READ};
-    (void)ask_cash_keys(run, ask_cash_list_names, 6);
-    ask_cash_range(run, ASK_CASH_LIST_SPAN, &answered);
-    (void)ask_cash_kind(run, &answered.kind);
-    (void)ask_cash_category(run, &answered.category);
-    (void)ask_cash_direction(run, &answered.direction);
-    ask_cash_offset(run, &ask_cash_list_offset, &answered.offset);
-    ask_cash_close(run, &answered);
+    bool given = ask_cash_keys(run, ask_cash_list_names, sizeof ask_cash_list_names / sizeof ask_cash_list_names[0]) &&
+                 ask_cash_range(run, ASK_CASH_LIST_SPAN, &answered) && ask_cash_list_words(run, &answered) &&
+                 ask_cash_offset(run, &ask_cash_list_offset, &answered.offset);
+    ask_cash_close(run, given, &answered);
 }
 
 void ask_cash_balance(ask_cash_run *run) {
     money_answered_cash_books answered = {.outcome = MONEY_BOOKS_READ};
-    (void)ask_cash_keys(run, ask_cash_balance_names, 1);
-    if (argday_day_2000(run->reader, &ask_cash_balance_date, &answered.night) == ARGS_GIVEN) answered.night_given = 1;
-    ask_cash_close(run, &answered);
+    args_rc dated = ARGS_FAILED;
+    if (ask_cash_keys(run, ask_cash_balance_names, 1)) {
+        dated = argday_day_2000(run->reader, &ask_cash_balance_date, &answered.night);
+    }
+    if (dated == ARGS_GIVEN) answered.night_given = 1;
+    ask_cash_close(run, dated != ARGS_FAILED, &answered);
 }
 
 void ask_cash_summary(ask_cash_run *run) {
     money_answered_cash_books answered = {.outcome = MONEY_BOOKS_READ};
-    (void)ask_cash_keys(run, ask_cash_range_names, 3);
-    ask_cash_range_required(run, &answered);
-    ask_cash_offset(run, &ask_cash_summary_offset, &answered.offset);
-    ask_cash_close(run, &answered);
+    bool given = ask_cash_keys(run, ask_cash_range_names, sizeof ask_cash_range_names / sizeof ask_cash_range_names[0]) &&
+                 ask_cash_range_required(run, &answered) &&
+                 ask_cash_offset(run, &ask_cash_summary_offset, &answered.offset);
+    ask_cash_close(run, given, &answered);
 }
 
 void ask_cash_counts(ask_cash_run *run) {
     money_answered_cash_books answered = {.outcome = MONEY_BOOKS_READ};
-    (void)ask_cash_keys(run, ask_cash_range_names, 3);
-    ask_cash_range(run, ASK_CASH_COUNTS_SPAN, &answered);
-    ask_cash_offset(run, &ask_cash_counts_offset, &answered.offset);
-    ask_cash_close(run, &answered);
+    bool given = ask_cash_keys(run, ask_cash_range_names, sizeof ask_cash_range_names / sizeof ask_cash_range_names[0]) &&
+                 ask_cash_range(run, ASK_CASH_COUNTS_SPAN, &answered) &&
+                 ask_cash_offset(run, &ask_cash_counts_offset, &answered.offset);
+    ask_cash_close(run, given, &answered);
 }

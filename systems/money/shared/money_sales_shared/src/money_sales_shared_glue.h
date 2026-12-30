@@ -10,6 +10,8 @@ void money_sales_shared_sales_on_night_totals_set(money_sales_shared_sales *stat
                                                   const money_sales_night_totals *event);
 void money_sales_shared_sales_on_night_totals_dropped(money_sales_shared_sales *state, const ev_head *head,
                                                       const money_sales_night_totals *event);
+void money_sales_shared_sales_on_visitors_set(money_sales_shared_sales *state, const ev_head *head,
+                                              const money_sales_night_visitors *event);
 void money_sales_shared_sales_on_taken_up_to(money_sales_shared_sales *state, const ev_head *head,
                                              const money_sales_mark *event);
 void money_sales_shared_sales_on_rejected(money_sales_shared_sales *state, const ev_head *head,

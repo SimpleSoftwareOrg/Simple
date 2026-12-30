@@ -2,11 +2,15 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/editorial/posts_checks/posts_checks.h"
 
 enum {
-    HASH_V1_JOIN_BYTES = 69
+    HASH_V1_IMAGE_COUNT_AT = 2 * SHA256_BYTES,
+    HASH_V1_TEXT_BYTES_AT,
+    HASH_V1_LANG_AT = HASH_V1_TEXT_BYTES_AT + sizeof(uint16_t),
+    HASH_V1_JOIN_BYTES = HASH_V1_LANG_AT + EDITORIAL_LANG_BYTES
 };
 
 bool posts_is_zero(const void *bytes, size_t len) {
@@ -114,30 +118,20 @@ static bool hash_parts_valid(const posts_content_ref *content) {
     return true;
 }
 
-static void put_le16(uint8_t out[2], uint16_t value) {
-    uint32_t low = (uint32_t)value & 0xFFu;
-    uint32_t high = ((uint32_t)value >> 8) & 0xFFu;
-    memcpy(out, &low, 1u);
-    memcpy(out + 1u, &high, 1u);
-}
-
 bool posts_content_hash_legacy(const posts_content_ref *content, uint8_t out[EDITORIAL_HASH_BYTES]) {
     uint8_t text_digest[SHA256_BYTES];
     uint8_t images_digest[SHA256_BYTES];
     uint8_t joined[HASH_V1_JOIN_BYTES];
-    uint8_t raw_len[2];
     if (out == NULL || !hash_parts_valid(content)) return false;
     if (!sha256_of(content->text, content->text_bytes, text_digest)) return false;
     if (!sha256_of(content->images, (size_t)content->image_count * EDITORIAL_IMAGE_NAME_BYTES, images_digest)) {
         return false;
     }
-    put_le16(raw_len, content->text_bytes);
     memcpy(joined, text_digest, SHA256_BYTES);
     memcpy(joined + SHA256_BYTES, images_digest, SHA256_BYTES);
-    joined[64] = content->image_count;
-    joined[65] = raw_len[0];
-    joined[66] = raw_len[1];
-    memcpy(joined + 67, content->lang, EDITORIAL_LANG_BYTES);
+    joined[HASH_V1_IMAGE_COUNT_AT] = content->image_count;
+    core_store_le16(joined + HASH_V1_TEXT_BYTES_AT, content->text_bytes);
+    memcpy(joined + HASH_V1_LANG_AT, content->lang, EDITORIAL_LANG_BYTES);
     return sha256_of(joined, sizeof joined, out);
 }
 
@@ -165,6 +159,11 @@ bool posts_can_approve(uint8_t state, uint8_t actor) {
 bool posts_can_reject(uint8_t state, uint8_t actor) {
     if (actor != POSTS_ACTOR_SYSTEM && actor != POSTS_ACTOR_PERSON) return false;
     return state == EDITORIAL_POST_DRAFT;
+}
+
+bool posts_can_drop(uint8_t state, uint8_t actor) {
+    if (actor != POSTS_ACTOR_PERSON) return false;
+    return state == EDITORIAL_POST_APPROVED_STATE || state == EDITORIAL_POST_SCHEDULED_STATE;
 }
 
 bool posts_can_withdraw(uint8_t state, uint8_t actor) {

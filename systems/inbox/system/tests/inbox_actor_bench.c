@@ -161,9 +161,9 @@ static bool actor_pump_req_one(void) {
     delivery.head.seq = actor_delivery_seq;
     return port.take(port.self, &delivery);
 }
-static bool actor_outlet_deliver(void *context, const evhost_delivery *delivery) {
+static bool actor_outlet_deliver(const evhost_outlet *outlet, const evhost_delivery *delivery) {
     uint16_t kind = delivery->head.kind;
-    (void)context;
+    (void)outlet;
     if (kind == SOURCES_OUTCALL_REQUEST || kind == SOURCES_OUTCALL_REQUEST_BLOBS) {
         return actor_req_push(delivery);
     }

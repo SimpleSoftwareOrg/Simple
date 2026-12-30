@@ -9,9 +9,9 @@
 #include "systems/demo_tally/counts/catalog/counts_catalog.h"
 #include "systems/demo_tally/counts/counts_ask/counts_ask.h"
 
-bool counts_ask_emit_counts_ask_add(ev_out *out, const counts_ask_add *event);
-bool counts_ask_emit_counts_ask_show(ev_out *out, const counts_ask_show *event);
-unsigned char *counts_ask_emit_counts_answered(ev_out *out, const counts_answered *event, uint32_t tail_bytes);
+void counts_ask_emit_counts_ask_add(ev_out *out, const counts_ask_add *event);
+void counts_ask_emit_counts_ask_show(ev_out *out, const counts_ask_show *event);
+__attribute__((warn_unused_result)) unsigned char *counts_ask_emit_counts_answered(ev_out *out, const counts_answered *event, uint32_t tail_bytes);
 
 void counts_ask_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
 

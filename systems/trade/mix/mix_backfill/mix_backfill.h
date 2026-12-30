@@ -40,6 +40,6 @@ _Static_assert(offsetof(mix_backfill_book, reserved) == 20, "reserved is at 20")
 
 extern const ev_module mix_backfill_module;
 
-int32_t mix_backfill_nights_in(int32_t first, int32_t last);
+__attribute__((warn_unused_result)) int32_t mix_backfill_nights_in(int32_t first, int32_t last);
 
 #endif

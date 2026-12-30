@@ -31,22 +31,22 @@ typedef struct http_bench_request {
     const char *path;
 } http_bench_request;
 
-bool http_bench_open(void);
-evtest_kit *http_bench_kit(void);
-endpoints_state *http_bench_scene(void);
-bool http_bench_preset(void);
-bool http_bench_front(const declare_table *table);
-const endpoints_state *http_bench_table_now(void);
-const declare_table *http_bench_front_now(void);
+__attribute__((warn_unused_result)) bool http_bench_open(void);
+__attribute__((warn_unused_result)) evtest_kit *http_bench_kit(void);
+__attribute__((warn_unused_result)) endpoints_state *http_bench_scene(void);
+__attribute__((warn_unused_result)) bool http_bench_preset(void);
+__attribute__((warn_unused_result)) bool http_bench_front(const declare_table *table);
+__attribute__((warn_unused_result)) const endpoints_state *http_bench_table_now(void);
+__attribute__((warn_unused_result)) const declare_table *http_bench_front_now(void);
 void http_bench_add_row(uint8_t index, const char *path, uint8_t verbs);
 void http_bench_mcp_table(void);
-http_bench_request http_bench_ask(const char *path, uint8_t verb);
-http_refused http_bench_refusal(uint8_t reason, uint16_t status);
-http_received http_bench_receipt(void);
-evtest_rc http_bench_deliver(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const http_bench_request *request);
-evtest_rc http_bench_refuse(http_refused *event, const http_bench_request *request);
-evtest_rc http_bench_receive(http_received *event, const http_bench_request *request);
-bool http_bench_answers(uint64_t conn, const char *bytes);
-bool http_bench_silent(void);
+__attribute__((warn_unused_result)) http_bench_request http_bench_ask(const char *path, uint8_t verb);
+__attribute__((warn_unused_result)) http_refused http_bench_refusal(uint8_t reason, uint16_t status);
+__attribute__((warn_unused_result)) http_received http_bench_receipt(void);
+__attribute__((warn_unused_result)) evtest_rc http_bench_deliver(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const http_bench_request *request);
+__attribute__((warn_unused_result)) evtest_rc http_bench_refuse(http_refused *event, const http_bench_request *request);
+__attribute__((warn_unused_result)) evtest_rc http_bench_receive(http_received *event, const http_bench_request *request);
+__attribute__((warn_unused_result)) bool http_bench_answers(uint64_t conn, const char *bytes);
+__attribute__((warn_unused_result)) bool http_bench_silent(void);
 
 #endif

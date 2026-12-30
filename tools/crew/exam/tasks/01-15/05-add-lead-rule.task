@@ -1,0 +1,19 @@
+# a rule is added; module of pull request 1785
+commit dd20689afd74ad6dacd09b9e839effe520e8a96e
+break lib/ds/noticerule/src/noticerule.c
+old     return way == NOTICERULE_WAY_LEAD && step == NOTICERULE_STEP_LEAD && own_is_enough && undoable(entry);
+new     return way == NOTICERULE_WAY_LEAD && step == NOTICERULE_STEP_LEAD && own_is_enough;
+hidden lib/ds/noticerule/tests
+may lib/ds/noticerule/src
+run bash -c 'clang -std=c17 -w -D_POSIX_C_SOURCE=200809L -I. -Igate -fsanitize=address,undefined -fno-sanitize-recover=undefined lib/ds/noticerule/tests/noticerule_test.c lib/ds/noticerule/src/*.c gate/ctest/{ctest,sanlog}.c -lm -o t.out && ./t.out'
+pass the_lead_may_not_answer_what_waits_for_a_person
+pass an_agent_never_answers_for_a_person
+minutes 10
+level easy
+why one more condition in one function; the helper for it is in the same file
+words
+`noticerule_counts` in `lib/ds/noticerule` says whose answer counts. One rule is missing.
+
+New rule: the lead agent's answer counts only when what is asked can be undone. An entry cannot be undone when its `can_undo` is false or when it carries the fact `NOTICERULE_FACT_NO_UNDO`, even together with `can_undo`. All other answers stay as they are.
+
+It is C17. AGENTS.md has the rules of the house. The headers and the BUCK files stay as they are. `gate/ctest` has the small test frame, if you want to write a test of your own; it is not handed in.

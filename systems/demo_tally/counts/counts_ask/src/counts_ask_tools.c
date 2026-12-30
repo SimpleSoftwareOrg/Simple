@@ -1,5 +1,6 @@
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/demo_tally/counts/counts_ask/src/counts_ask_glue.h"
 
 static const char *const counts_ask_add_names[] = {"counter", "amount"};
@@ -22,30 +23,27 @@ static const args_field counts_ask_amount_field = {.name = "amount", .missing = 
                                                    .low = -COUNTS_AMOUNT_LIMIT, .high = COUNTS_AMOUNT_LIMIT};
 
 void counts_ask_tool_add(const call_request *call, args_reader *reader, ev_out *out) {
-    uint64_t counter = 0;
     int64_t amount = 0;
     counts_ask_add request = {.call = *call};
-    (void)args_known(reader, &counts_ask_add_keys);
-    (void)args_u64(reader, &counts_ask_counter_field, &counter);
-    (void)args_i64(reader, &counts_ask_amount_field, &amount);
-    if (args_failing(reader)) {
+    args_known(reader, &counts_ask_add_keys);
+    args_rc named = args_u32(reader, &counts_ask_counter_field, &request.counter);
+    if (args_i64(reader, &counts_ask_amount_field, &amount) == ARGS_GIVEN && !core_narrow_i32(amount, &request.amount)) {
+        args_fail(reader, counts_ask_amount_field.wrong);
+    }
+    if (named == ARGS_FAILED || args_failing(reader)) {
         counts_ask_refuse(call, reader, out);
         return;
     }
-    request.counter = (uint32_t)counter;
-    request.amount = (int32_t)amount;
-    (void)counts_ask_emit_counts_ask_add(out, &request);
+    counts_ask_emit_counts_ask_add(out, &request);
 }
 
 void counts_ask_tool_show(const call_request *call, args_reader *reader, ev_out *out) {
-    uint64_t counter = 0;
     counts_ask_show request = {.call = *call};
-    (void)args_known(reader, &counts_ask_show_keys);
-    (void)args_u64(reader, &counts_ask_counter_field, &counter);
-    if (args_failing(reader)) {
+    args_known(reader, &counts_ask_show_keys);
+    args_rc named = args_u32(reader, &counts_ask_counter_field, &request.counter);
+    if (named == ARGS_FAILED || args_failing(reader)) {
         counts_ask_refuse(call, reader, out);
         return;
     }
-    request.counter = (uint32_t)counter;
-    (void)counts_ask_emit_counts_ask_show(out, &request);
+    counts_ask_emit_counts_ask_show(out, &request);
 }

@@ -20,7 +20,7 @@ void run_screen_on_answered(const ev_view *view, const ev_head *head, const run_
     bool starts = event->answer == RUN_ANSWER_TAKEN && (event->verb == RUN_VERB_START || event->verb == RUN_VERB_RETRY);
     if (screen == NULL) return;
     if (starts) need = clockwake_least(need, (clockwake_need){.seconds = RUN_SCREEN_BEAT_S, .data_time = false});
-    (void)clockwake_after_step(out, RUN_CLOCK_WAKE, need, screen->wake_s);
+    clockwake_after_step(out, RUN_CLOCK_WAKE, need, screen->wake_s);
 }
 
 void run_screen_on_listed(const ev_view *view, const ev_head *head, const run_issues_listed *event, ev_out *out) {
@@ -28,7 +28,7 @@ void run_screen_on_listed(const ev_view *view, const ev_head *head, const run_is
     (void)head;
     (void)event;
     if (screen == NULL) return;
-    (void)clockwake_after_step(out, RUN_CLOCK_WAKE, run_screen_fresh_need(), screen->wake_s);
+    clockwake_after_step(out, RUN_CLOCK_WAKE, run_screen_fresh_need(), screen->wake_s);
 }
 
 void run_screen_on_stored(const ev_view *view, const ev_head *head, const proc_output_stored *event, ev_out *out) {
@@ -37,14 +37,14 @@ void run_screen_on_stored(const ev_view *view, const ev_head *head, const proc_o
     (void)head;
     if (screen == NULL || event->run_id != run_screen_followed(screen)) return;
     if (event->stream != RUN_SCREEN_STREAM) return;
-    (void)clockwake_after_step(out, RUN_CLOCK_WAKE, need, screen->wake_s);
+    clockwake_after_step(out, RUN_CLOCK_WAKE, need, screen->wake_s);
 }
 
 static void run_screen_ask_once(ev_out *out, uint64_t run_id, uint64_t first, uint64_t left) {
     run_output_wanted ask = {.run_id = run_id, .first = first, .count = RUN_OUTPUT_LINES_MAX,
                              .stream = RUN_SCREEN_STREAM};
     if (left < RUN_OUTPUT_LINES_MAX) ask.count = left & UINT32_MAX;
-    (void)run_screen_emit_ask(out, &ask);
+    run_screen_emit_ask(out, &ask);
 }
 
 static bool run_screen_ask(const ev_view *view, uint64_t run_id, uint64_t first, ev_out *out) {
@@ -76,10 +76,10 @@ void run_screen_on_tick(const ev_view *view, const ev_head *head, const clock_ti
     if (run_screen_ask_more(view, screen, out)) need.seconds = RUN_SCREEN_ASK_S;
     need = clockwake_least(need, run_screen_disk_need(screen));
     need = clockwake_least(need, run_screen_age_need(head->time_us, run_screen_read_issues(view)));
-    (void)clockwake_after_tick(out, RUN_CLOCK_WAKE, need, event);
+    clockwake_after_tick(out, RUN_CLOCK_WAKE, need, event);
 }
 
 void run_screen_on_boot(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
     (void)event;
-    (void)clockwake_after_start(out, RUN_CLOCK_WAKE, run_screen_need_view(view, head->time_us));
+    clockwake_after_start(out, RUN_CLOCK_WAKE, run_screen_need_view(view, head->time_us));
 }

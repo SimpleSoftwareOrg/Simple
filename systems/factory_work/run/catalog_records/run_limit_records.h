@@ -21,7 +21,7 @@ enum { RUN_GIVEN_WALL = 1, RUN_GIVEN_STEPS = 2, RUN_GIVEN_ALL = 3, RUN_GIVEN_LIS
 
 enum { RUN_LIMIT_STEPS = 1 };
 
-enum { RUN_PLACE_FIRST = 1, RUN_PLACE_SECOND = 2 };
+enum { RUN_PLACE_FIRST = 1, RUN_PLACE_SECOND = 2, RUN_PLACE_LAST = 4 };
 
 typedef struct run_start_asked {
     uint64_t call_seq;

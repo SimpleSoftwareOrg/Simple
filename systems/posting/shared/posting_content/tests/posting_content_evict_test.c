@@ -58,30 +58,42 @@ static void mark_failed_final(uint32_t num) {
     fold_ev(EDITORIAL_PUB_FAILED, &failed, sizeof failed);
 }
 
-static void t_final_publications_evict_first_and_failed_before_live(ctest_t *test) {
+static bool evict_holds(uint32_t num) {
     uint8_t key[16];
-    posting_content_counts counts;
+    pub_key(key, num);
+    return posting_content_lookup(&state, key, &view);
+}
+
+static void evict_fill(void) {
     memset(&state, 0, sizeof state);
-    for (uint32_t num = 1; num <= 128; num++) push_pub(num);
+    for (uint32_t num = 1; num <= POSTING_CONTENT_PUBS_CAP; num++) push_pub(num);
+}
+
+static void t_a_finished_message_keeps_its_row_in_a_full_table(ctest_t *test) {
+    posting_content_counts counts;
+    evict_fill();
     mark_live(1);
     mark_failed_final(2);
-    push_pub(129);
-    pub_key(key, 2);
-    CHECK(test, !posting_content_lookup(&state, key, &view));
-    pub_key(key, 1);
-    CHECK(test, posting_content_lookup(&state, key, &view));
-    push_pub(130);
-    CHECK(test, !posting_content_lookup(&state, key, &view));
-    pub_key(key, 130);
-    CHECK(test, posting_content_lookup(&state, key, &view));
-    push_pub(131);
+    push_pub(POSTING_CONTENT_PUBS_CAP + 1u);
+    push_pub(POSTING_CONTENT_PUBS_CAP + 2u);
+    CHECK(test, evict_holds(1) && evict_holds(2) && evict_holds(POSTING_CONTENT_PUBS_CAP));
+    CHECK(test, !evict_holds(POSTING_CONTENT_PUBS_CAP + 1u) && !evict_holds(POSTING_CONTENT_PUBS_CAP + 2u));
     counts = posting_content_counts_of(&state);
-    CHECK_EQ_U64(test, counts.pubs_used, 128);
-    CHECK_EQ_U64(test, counts.pubs_dropped, 1);
-    pub_key(key, 131);
-    CHECK(test, !posting_content_lookup(&state, key, &view));
+    CHECK_EQ_U64(test, counts.pubs_used, POSTING_CONTENT_PUBS_CAP);
+    CHECK_EQ_U64(test, counts.pubs_final, 2);
+    CHECK_EQ_U64(test, counts.pubs_dropped, 2);
+}
+
+static void t_a_known_message_is_updated_in_a_full_table(ctest_t *test) {
+    evict_fill();
+    push_pub(POSTING_CONTENT_PUBS_CAP + 1u);
+    mark_live(POSTING_CONTENT_PUBS_CAP);
+    CHECK(test, evict_holds(POSTING_CONTENT_PUBS_CAP));
+    CHECK_EQ_U64(test, view.remote_id.len, 4);
+    CHECK_EQ_U64(test, posting_content_counts_of(&state).pubs_final, 1);
+    CHECK_EQ_U64(test, posting_content_counts_of(&state).pubs_dropped, 1);
 }
 
 CTEST_SUITE("posting_content_evict",
-            {"final_publications_evict_first_and_failed_before_live",
-             t_final_publications_evict_first_and_failed_before_live})
+            {"a_finished_message_keeps_its_row_in_a_full_table", t_a_finished_message_keeps_its_row_in_a_full_table},
+            {"a_known_message_is_updated_in_a_full_table", t_a_known_message_is_updated_in_a_full_table})

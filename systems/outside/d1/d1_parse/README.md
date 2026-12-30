@@ -29,9 +29,11 @@ holds as it was put is left out: an event or series of its listing, and a reserv
 (`D1_OP_RESV_ALL`) or of the stream of changed ones, from cursor 0 (the whole table, after a start) or from any other
 cursor. For an event or series the gap before it is not emitted
 either, and the room it frees pays for extra copies of a later gap whose span Venue still holds rows in (at most 8
-copies). A row or a text Venue refused is put again at most once an hour. Each page's result carries `D1_SEEN_READERS`.
+copies). Each of the texts, the tickets and the images of an event is left out while it is what was put last.
+A row or a text Venue refused is put again at most once an hour. Each page's result carries `D1_SEEN_READERS`.
 The rules are in `systems/outside/d1/d1_seen/README.md`; the tests are `tests/d1_parse_seen_test.c` (events and series)
-`tests/d1_parse_quiet_test.c` (the hourly listing) and `tests/d1_parse_start_test.c` (the read after a start).
+`tests/d1_parse_quiet_test.c` (the hourly listing), `tests/d1_parse_start_test.c` (the read after a start) and
+`tests/d1_parse_unchanged_test.c` (event content).
 
 Go table (ruling BH2): the fold of `outcall.go` keeps the last four calls of operations 1..8 (`go_seq`, call,
 operation, window; the oldest is replaced). An `outcall.answered` is claimed only when its `go_seq` is in the table,
@@ -102,20 +104,22 @@ every text is bounded with `substr` to the catalog bound plus one, every array i
 Series fallback runs in SQL: an event's non-null, non-empty value wins, otherwise the `event_series` default is used, and
 malformed non-null wrong-typed values return `0` so `d1_content` marks the field cut while mirroring the rest.
 
-`cal` is idempotent: an identical put emits no fact event. The pull simply re-reads upcoming events every 600 s (144
-pulls/day), so a changed description, ticket list or image list reaches the calendar on the next pull.
+The pull re-reads upcoming events every 600 s (144 pulls/day), so a changed description, ticket list or image list
+reaches the calendar on the next pull. An unchanged one is not put (`d1.seen`); all are put every six hours. Every call,
+its answer and its result, with the rows it read, are recorded as before. `cal` is idempotent too: an identical put
+emits no fact event.
 Without a configured `https://` image base in `d1.image_base`, no `calendar.put_images` event is sent; texts and tickets
 still mirror. The club posts `d1.image_base_set` at start from the local key `D1_IMAGE_BASE` of the credentials file
 (`apps/club/venue/README.md`); without the key, image rows are omitted.
 The helper `systems/outside/d1/d1_content` decodes each content row so this module stays under 2,000 code lines.
 
-| Upcoming events | Calls/pull (incl. closing empty page) | Calls/day | Input rows/pull | Steady-state input bytes/pull (typ / max) |
+| Upcoming events | Calls/pull (incl. closing empty page) | Calls/day | Input rows/full pull | Input bytes/full pull (typ / max) |
 |---|---|---|---|---|
 | 50 | 11 | 1,584 | 150 | 164,000 B / 1,195,600 B |
 | 200 | 41 | 5,904 | 600 | 656,000 B / 4,782,400 B |
 
 Cold pull doubles those figures once to include Venue's matching fact records (328,000 B / 2,391,200 B for 50 events;
-1,312,000 B / 9,564,800 B for 200 events). Steady-state growth for unchanged events is 0 B of Venue facts per pull.
+1,312,000 B / 9,564,800 B for 200 events). The other pulls put only what changed: 0 rows for unchanged events.
 Answers above the inline limit go through a blob (`to_blob = 1`) and walk in slices of 5 rows (`D1_PARSE_CONTENT_SLICE_ROWS`).
 
 ## Files

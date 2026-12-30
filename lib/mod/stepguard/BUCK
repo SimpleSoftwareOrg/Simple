@@ -1,0 +1,33 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "stepguard",
+    srcs = glob(["src/*.c"]),
+    headers = ["stepguard.h"] + glob(["src/*.h"]),
+    deps = ["//lib/mod/clock/catalog:wake", "//lib/rt/evcontract:evcontract"],
+    exported_deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/stepguard/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "guardbench",
+    srcs = ["tests/guardbench.c", "tests/guardbench_refuser.c"],
+    headers = ["tests/guardbench.h", "tests/guardbench_refuser.h"],
+    exported_deps = [":stepguard", "//lib/rt/evtest:evtest"],
+)
+
+_DEPS = [":guardbench"]
+
+c_test(name = "stepguard_window_test", srcs = ["tests/stepguard_window_test.c"], deps = _DEPS)
+
+c_test(name = "stepguard_quiet_test", srcs = ["tests/stepguard_quiet_test.c"], deps = _DEPS)
+
+c_test(name = "stepguard_kinds_test", srcs = ["tests/stepguard_kinds_test.c"], deps = _DEPS)
+
+c_test(name = "stepguard_look_test", srcs = ["tests/stepguard_look_test.c"], deps = _DEPS)
+
+c_fuzz(name = "stepguard_fuzz", srcs = ["tests/stepguard_fuzz.c"], deps = _DEPS)

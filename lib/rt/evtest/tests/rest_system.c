@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/rt/evtest/tests/rest.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { REST_PARTS = 4, REST_INBOX_BYTES = 64, REST_INBOX_INPUTS = 8, REST_HOST_COPY = 1 };
 
@@ -77,7 +78,7 @@ bool rest_open(evtest_kit *kit, const char *module, uint32_t parts) {
 
 static uint16_t add_ref(ev_kind_ref *refs, uint16_t count, uint16_t kind, const ev_entry *entry) {
     refs[count] = (ev_kind_ref){.kind = kind, .entry = entry};
-    return (uint16_t)(count + 1u);
+    return testfit_u16(count + 1u);
 }
 
 static void tower_lists(uint32_t parts) {

@@ -26,22 +26,22 @@ enum {
     RUN_PULL_UNSURE_MAX = 5
 };
 
-const run_pull_table *run_pull_read_table(const ev_view *view);
-unsigned char *run_pull_emit_wanted(ev_out *out, const run_wanted *event, uint32_t tail_bytes);
-bool run_pull_emit_seen(ev_out *out, const run_pull_seen *event);
-bool run_pull_emit_merge(ev_out *out, const run_pull_merge *event);
+__attribute__((warn_unused_result)) const run_pull_table *run_pull_read_table(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *run_pull_emit_wanted(ev_out *out, const run_wanted *event, uint32_t tail_bytes);
+void run_pull_emit_seen(ev_out *out, const run_pull_seen *event);
+void run_pull_emit_merge(ev_out *out, const run_pull_merge *event);
 
-run_pull_table *run_pull_begin(const ev_view *view, ev_out *out);
-bool run_pull_send_ask(ev_out *out, const run_pull_slot *slot, uint64_t tick_seq);
-clockwake_need run_pull_need_view(const ev_view *view, int64_t time_us);
+__attribute__((warn_unused_result)) run_pull_table *run_pull_begin(const ev_view *view, ev_out *out);
+__attribute__((warn_unused_result)) bool run_pull_send_ask(ev_out *out, const run_pull_slot *slot, uint64_t tick_seq);
+__attribute__((warn_unused_result)) clockwake_need run_pull_need_view(const ev_view *view, int64_t time_us);
 
-uint32_t run_pull_index(const run_pull_table *table, uint64_t run_id);
-run_pull_slot *run_pull_step_slot(run_pull_table *table, uint64_t step_id);
-const run_pull_slot *run_pull_step_find(const run_pull_table *table, uint64_t step_id);
-run_pull_slot *run_pull_due(run_pull_table *table);
-run_pull_slot *run_pull_claim(run_pull_table *table, const run_published *event);
+__attribute__((warn_unused_result)) uint32_t run_pull_index(const run_pull_table *table, uint64_t run_id);
+__attribute__((warn_unused_result)) run_pull_slot *run_pull_step_slot(run_pull_table *table, uint64_t step_id);
+__attribute__((warn_unused_result)) const run_pull_slot *run_pull_step_find(const run_pull_table *table, uint64_t step_id);
+__attribute__((warn_unused_result)) run_pull_slot *run_pull_due(run_pull_table *table);
+__attribute__((warn_unused_result)) run_pull_slot *run_pull_claim(run_pull_table *table, const run_published *event);
 void run_pull_wait(run_pull_slot *slot, uint32_t left_s);
-bool run_pull_exited_good(const proc_exited *event);
+__attribute__((warn_unused_result)) bool run_pull_exited_good(const proc_exited *event);
 void run_pull_table_on_end(run_pull_table *table, uint64_t step_id, bool good);
 
 void run_pull_on_published(const ev_view *view, const ev_head *head, const run_published *event, ev_out *out);

@@ -1,0 +1,5 @@
+load("@gate//rules:c.bzl", "c_embed")
+
+c_embed(name = "factory_rescue", src = "factory-rescue", symbol = "factory_rescue_script", max_bytes = 65536, visibility = ["PUBLIC"])
+
+c_embed(name = "rescue_trial", src = "tests/rescue_trial.sh", symbol = "rescue_trial_script", max_bytes = 65536, visibility = ["PUBLIC"])

@@ -15,7 +15,7 @@ static uint8_t tombstone_problem(const assign_key_run *run) {
 
 static shifts_row buried_row(const assign_key_run *run, const shifts_item *item) {
     shifts_row row = shifts_row_for(&run->scope, item);
-    row.flags = (uint8_t)((row.flags & ~STAFF_ROW_ADDED) | STAFF_ROW_REMOVED);
+    row.flags = (row.flags & ~STAFF_ROW_ADDED) | STAFF_ROW_REMOVED;
     row.person = 0;
     return row;
 }

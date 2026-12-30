@@ -62,6 +62,19 @@ static bool audience_good(const char *text) {
     return false;
 }
 
+static bool viewer_sound(const char *text) {
+    return root_pages_viewer_sound(pages_text(text), pages_text("11112222333344445555666677778888.access"));
+}
+
+static void t_a_viewer_is_one_client_id_and_not_the_reader(ctest_t *test) {
+    static const char *const wrong[] = {"11112222333344445555666677778888.access", "0123456789abcdef0123456789abcde.access",
+                                        "0123456789abcdef0123456789abcdef0.access", "0123456789abcdef0123456789abcdeF.access",
+                                        "0123456789abcdef0123456789abcdeg.access", "0123456789abcdef0123456789abcdef.acces",
+                                        "0123456789abcdef0123456789abcdef.accesx", "0123456789abcdef0123456789abcdef-access", "*", "", NULL};
+    CHECK(test, viewer_sound("0123456789abcdef0123456789abcdef.access"));
+    for (size_t index = 0; index < sizeof wrong / sizeof wrong[0]; index++) CHECK(test, !viewer_sound(wrong[index]));
+}
+
 static void t_three_good_lines_pass(ctest_t *test) {
     root_pages_lines lines = pages_good();
     CHECK(test, pages_judged(&lines).problem == NULL);
@@ -164,6 +177,14 @@ static void t_a_bad_link_leaves_the_others(ctest_t *test) {
     CHECK_EQ_U64(test, split("keys=https://a.example,staff=https://b.example"), 1);
 }
 
+static void t_the_store_is_only_a_host(ctest_t *test) {
+    static const char *const wrong[] = {"store=https://keys.example/", "store=https://keys.example/ui", "store=https://keys.example?a=1",
+                                        "store=https://keys.example#top", "store:owner=https://keys.example/ui"};
+    CHECK(test, link_good("store=https://keys.example") && link_good("store=https://keys.example:8443"));
+    for (size_t index = 0; index < sizeof wrong / sizeof wrong[0]; index++) CHECK(test, !link_good(wrong[index]) && parts[0].needs_origin);
+    CHECK(test, !link_good("site=http://d.example/ui") && !parts[0].needs_origin);
+}
+
 static void t_a_link_holds_no_blank_and_no_quote(ctest_t *test) {
     static const char *const wrong[] = {"site=https://d.example/a b", "site=https://d.example/\"", "site=https://d.example/'",
                                         "site=https://d.example/`", "site=https://d.example/\\", "site=https://d.example/\x7f",
@@ -204,7 +225,50 @@ static void t_the_note_has_1_to_80_printable_signs(ctest_t *test) {
     CHECK(test, !root_pages_note_sound(pages_text("a\tb")) && !root_pages_note_sound(pages_text("\xc3\xa9")));
 }
 
+static uint8_t pages_need_of(core_str_t name) {
+    return core_str_eq(name, pages_text("everyone")) ? 1 : ROOT_PAGE_NEED_NONE;
+}
+
+static void t_a_link_may_name_its_need_before_the_address(ctest_t *test) {
+    static const char *const needs[] = {"owner", NULL, "", "a:b"};
+    CHECK_EQ_U64(test, split("keys:owner=https://a.example/x:y=1;staff=https://b.example;site:=https://c.example;shift_sheet:a:b=https://d.example"), 4);
+    for (uint32_t index = 0; index < 4; index++) {
+        CHECK(test, parts[index].good && parts[index].has_need == (needs[index] != NULL));
+        CHECK(test, core_str_eq(parts[index].need, pages_text(needs[index])));
+    }
+    CHECK(test, core_str_eq(parts[0].address, pages_text("https://a.example/x:y=1")));
+    CHECK_EQ_U64(test, split("keys:owner=https://a.example;keys:everyone=https://b.example"), 2);
+    CHECK(test, parts[0].good && !parts[1].good);
+}
+
+static void t_only_needs_that_the_program_knows_pass(ctest_t *test) {
+    static const char *const known[] = {"keys=https://a.example", "keys:everyone=https://a.example;site=https://b.example", "zz", NULL,
+                                        "site:everyone=http://left.out"};
+    static const char *const unknown[] = {"keys:owner=https://a.example", "site=https://b.example;keys:=https://a.example",
+                                          "keys:Everyone=https://a.example", "keys:everyone =https://a.example", "zz:owner=https://a.example"};
+    for (size_t index = 0; index < sizeof known / sizeof known[0]; index++) CHECK(test, root_pages_needs_known(pages_text(known[index]), pages_need_of));
+    for (size_t index = 0; index < sizeof unknown / sizeof unknown[0]; index++) {
+        CHECK(test, !root_pages_needs_known(pages_text(unknown[index]), pages_need_of));
+    }
+    CHECK(test, root_pages_needs_known(pages_text("keys=https://a.example"), NULL));
+    CHECK(test, !root_pages_needs_known(pages_text("keys:everyone=https://a.example"), NULL));
+}
+
+static void t_the_pages_of_several_blocks_are_chosen_by_one_word(ctest_t *test) {
+    static const char *const unclear[] = {"", "ON", "On", "on ", "1", "yes", "onn", "offf"};
+    CHECK_EQ_U64(test, root_pages_chosen(pages_text(NULL)), ROOT_PAGES_FIRST);
+    CHECK_EQ_U64(test, root_pages_chosen(pages_text("off")), ROOT_PAGES_FIRST);
+    CHECK_EQ_U64(test, root_pages_chosen(pages_text("on")), ROOT_PAGES_SWITCHED);
+    for (size_t index = 0; index < sizeof unclear / sizeof unclear[0]; index++) {
+        CHECK_EQ_U64(test, root_pages_chosen(pages_text(unclear[index])), ROOT_PAGES_UNCLEAR);
+    }
+}
+
 CTEST_SUITE("rootpages_lines",
+            {"a_link_may_name_its_need_before_the_address", t_a_link_may_name_its_need_before_the_address},
+            {"only_needs_that_the_program_knows_pass", t_only_needs_that_the_program_knows_pass},
+            {"the_pages_of_several_blocks_are_chosen_by_one_word", t_the_pages_of_several_blocks_are_chosen_by_one_word},
+            {"a_viewer_is_one_client_id_and_not_the_reader", t_a_viewer_is_one_client_id_and_not_the_reader},
             {"three_good_lines_pass", t_three_good_lines_pass},
             {"the_three_lines_belong_together", t_the_three_lines_belong_together},
             {"the_port_is_1024_to_65535_and_free", t_the_port_is_1024_to_65535_and_free},
@@ -214,6 +278,7 @@ CTEST_SUITE("rootpages_lines",
             {"a_server_without_a_sign_in_has_no_page", t_a_server_without_a_sign_in_has_no_page},
             {"the_four_link_names_are_known", t_the_four_link_names_are_known},
             {"a_bad_link_leaves_the_others", t_a_bad_link_leaves_the_others},
+            {"the_store_is_only_a_host", t_the_store_is_only_a_host},
             {"a_link_holds_no_blank_and_no_quote", t_a_link_holds_no_blank_and_no_quote},
             {"a_link_names_nobody_before_its_host", t_a_link_names_nobody_before_its_host},
             {"a_link_has_200_bytes_at_most", t_a_link_has_200_bytes_at_most},

@@ -62,52 +62,46 @@ const money_invoices_slice *ask_close_read_invoices(const ev_view *view) {
     return ev_view_state(view, 3, sizeof(money_invoices_slice));
 }
 
-bool ask_close_emit_books_monthend_confirm(ev_out *out, const books_monthend_confirm *event) {
+void ask_close_emit_books_monthend_confirm(ev_out *out, const books_monthend_confirm *event) {
     unsigned char *payload = ev_reserve(out, BOOKS_MONTHEND_CONFIRM, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool ask_close_emit_books_monthend_set_device(ev_out *out, const books_monthend_set_device *event) {
+void ask_close_emit_books_monthend_set_device(ev_out *out, const books_monthend_set_device *event) {
     unsigned char *payload = ev_reserve(out, BOOKS_MONTHEND_SET_DEVICE, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool ask_close_emit_books_monthend_submit_fiscal_report(ev_out *out, const books_monthend_submit_fiscal_report *event) {
+void ask_close_emit_books_monthend_submit_fiscal_report(ev_out *out, const books_monthend_submit_fiscal_report *event) {
     unsigned char *payload = ev_reserve(out, BOOKS_MONTHEND_SUBMIT_FISCAL_REPORT, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool ask_close_emit_books_monthend_set_supplier_class(ev_out *out, const books_monthend_set_supplier_class *event) {
+void ask_close_emit_books_monthend_set_supplier_class(ev_out *out, const books_monthend_set_supplier_class *event) {
     unsigned char *payload = ev_reserve(out, BOOKS_MONTHEND_SET_SUPPLIER_CLASS, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool ask_close_emit_books_monthend_close(ev_out *out, const books_monthend_close *event) {
+void ask_close_emit_books_monthend_close(ev_out *out, const books_monthend_close *event) {
     unsigned char *payload = ev_reserve(out, BOOKS_MONTHEND_CLOSE, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool ask_close_emit_books_monthend_reopen(ev_out *out, const books_monthend_reopen *event) {
+void ask_close_emit_books_monthend_reopen(ev_out *out, const books_monthend_reopen *event) {
     unsigned char *payload = ev_reserve(out, BOOKS_MONTHEND_REOPEN, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *ask_close_emit_books_answered_status(ev_out *out, const books_answered *event, uint32_t tail_bytes) {

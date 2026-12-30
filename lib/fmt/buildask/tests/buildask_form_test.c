@@ -21,15 +21,15 @@ static char small[SMALL_BYTES];
 
 #define ZEROS "00000000000000000000000000000000000000000000000000000000000000"
 
-static const char question_text[] = "build question 1\nproject simple\ntree 01" ZEROS "\nagainst 02" ZEROS
+static const char question_text[] = "build question 2\nproject simple\ntree 01" ZEROS "\nagainst 02" ZEROS
                                     "\nkind whole\nuse land\nmodes release+san+fuzz\ntargets //lib/a:a_test //lib/b:b_test\npart 1 of 2\n"
                                     "required 0a" ZEROS "\nengine 05" ZEROS "\nimage 03" ZEROS "\npolicy 04" ZEROS
-                                    "\nwall 600000\nmemory 8000000000\nasker 06" ZEROS "\n";
+                                    "\nwall 600000\nmemory 8000000000\nstore none\nasker 06" ZEROS "\n";
 
-static const char answer_text[] = "build answer 1\nkey 01" ZEROS "\nasker 06" ZEROS
+static const char answer_text[] = "build answer 2\nkey 01" ZEROS "\nasker 06" ZEROS
                                   "\nverdict red\nlevel clean-machine\nclass quick\nengine 05" ZEROS
-                                  "\nrequired 9\ncovered 8\nran 7\nstored 4\nnot covered new inputs\nwaited 40\nfirst red 5000\nended 61000\n"
-                                  "peak 3000000000\nlog 08" ZEROS "\nreds 1\ntouched 2\nchecks 3\nred //lib/a:a_test\nsays want 3, got 4\n"
+                                  "\nmachine 0\nrequired 9\ncovered 8\nran 7\nstored 4\nnot covered new inputs\nwaited 40\nfirst red 5000\nended 61000\n"
+                                  "peak 3000000000\nlog 08" ZEROS "\nreds 1\ntouched 2\nchecks 3\nred 7 //lib/a:a_test\nsays want 3, got 4\n"
                                   "file lib/a/a.h\nfile lib/a/src/a.c\ncheck did-not-run drawn 77 0 0b" ZEROS " names\n"
                                   "check nothing trial 0 15 0b" ZEROS " pictures\ncheck green always 0 412 09" ZEROS " structure\n";
 
@@ -91,11 +91,12 @@ static void question_with_own_values(void) {
     question.parts = 2;
     question.modes = BUILDASK_RELEASE | BUILDASK_SANITIZER | BUILDASK_FUZZ;
     question.required = buildaskkit_digest(OWN_REQUIRED);
+    question.store = BUILDASK_STORE_NONE;
 }
 
 static void rows_with_own_values(void) {
     answer.red = 1;
-    answer.reds[0] = (buildask_red){core_str_from_cstr("//lib/a:a_test"), core_str_from_cstr("want 3, got 4")};
+    answer.reds[0] = (buildask_red){core_str_from_cstr("//lib/a:a_test"), core_str_from_cstr("want 3, got 4"), 7};
     answer.touched = 2;
     answer.touched_names[1] = answer.touched_names[0];
     answer.touched_names[0] = core_str_from_cstr("lib/a/a.h");
@@ -113,6 +114,7 @@ static void answer_with_own_values(void) {
     answer.verdict = BUILDASK_RED;
     answer.level = BUILDASK_CLEAN_MACHINE;
     answer.engine_class = BUILDASK_QUICK;
+    answer.machine = 0;
     answer.required = 9;
     answer.covered = 8;
     answer.ran = 7;
@@ -134,17 +136,28 @@ static void t_the_text_of_each_record_is_fixed(ctest_t *test) {
     buildaskkit_order(&order);
     CHECK(test, buildaskkit_write_order(&text, &order).len > 0u);
     CHECK(test, core_str_starts_with(core_buf_str(&text.into),
-                                     core_str_from_cstr("build order 1\nworkspace 17\nedit 204\ntable 07" ZEROS
-                                                        "\nended 2\ngone 12 edit 90\ngone 15 edit 3\nbuild question 1\nproject simple\n")));
+                                     core_str_from_cstr("build order 2\nworkspace 17\nedit 204\ntable 07" ZEROS
+                                                        "\navoid 136\nended 2\ngone 12 edit 90\ngone 15 edit 3\nbuild question 2\nproject simple\n")));
 }
 
-static void t_another_version_is_refused(ctest_t *test) {
-    CHECK(test, question_refused(with(question_text, "question 1", "question 2")));
-    CHECK(test, answer_refused(with(answer_text, "answer 1", "answer 2")));
+static void other_versions_are_refused(ctest_t *test, const char *question_version, const char *order_version, const char *answer_version) {
+    CHECK(test, question_refused(with(question_text, "question 2", question_version)));
+    CHECK(test, answer_refused(with(answer_text, "answer 2", answer_version)));
     buildaskkit_order(&order);
     CHECK(test, buildaskkit_write_order(&text, &order).len > 0u);
-    CHECK(test, order_refused(with(core_buf_cstr(&text.into), "order 1", "order 2")));
-    CHECK(test, order_refused(with(core_buf_cstr(&text.into), "question 1", "question 2")));
+    CHECK(test, order_refused(with(core_buf_cstr(&text.into), "order 2", order_version)));
+    CHECK(test, order_refused(with(core_buf_cstr(&text.into), "question 2", question_version)));
+}
+
+static void t_version_1_is_refused(ctest_t *test) {
+    other_versions_are_refused(test, "question 1", "order 1", "answer 1");
+    CHECK(test, question_refused(with(question_text, "store none\n", "")));
+    CHECK(test, answer_refused(with(answer_text, "machine 0\n", "")));
+    CHECK(test, order_refused(with(core_buf_cstr(&text.into), "avoid 136\n", "")));
+}
+
+static void t_a_later_version_is_refused(ctest_t *test) {
+    other_versions_are_refused(test, "question 3", "order 3", "answer 3");
 }
 
 static void t_a_cut_text_and_a_longer_one_are_refused(ctest_t *test) {
@@ -175,6 +188,8 @@ static void t_there_is_one_way_to_write_a_question(ctest_t *test) {
         {"release+san", "san+release"},
         {"kind whole", "kind "},
         {"use land", "use lands"},
+        {"store none", "store "},
+        {"store none", "store some"},
         {"policy 04", "policy 0A"},
         {"policy 04", "policy 4"},
         {"policy 04", "policy 004"},
@@ -277,7 +292,8 @@ static void t_a_refused_record_leaves_the_buffer_as_it_was(ctest_t *test) {
 
 CTEST_SUITE("buildask_form", {"all_three_records_read_back_equal", t_all_three_records_read_back_equal},
             {"the_text_of_each_record_is_fixed", t_the_text_of_each_record_is_fixed},
-            {"another_version_is_refused", t_another_version_is_refused},
+            {"version_1_is_refused", t_version_1_is_refused},
+            {"a_later_version_is_refused", t_a_later_version_is_refused},
             {"a_cut_text_and_a_longer_one_are_refused", t_a_cut_text_and_a_longer_one_are_refused},
             {"there_is_one_way_to_write_a_question", t_there_is_one_way_to_write_a_question},
             {"a_question_that_makes_no_sense_is_refused", t_a_question_that_makes_no_sense_is_refused},

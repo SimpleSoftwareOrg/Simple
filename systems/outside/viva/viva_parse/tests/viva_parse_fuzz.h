@@ -43,22 +43,22 @@ typedef struct model_result {
 } model_result;
 
 void viva_parse_fuzz_require(bool holds);
-core_str_t model_page_body(model_page *page);
+__attribute__((warn_unused_result)) core_str_t model_page_body(model_page *page);
 void model_page_expect(const model_page *page, model_result *expected);
 
 void viva_parse_model_fold(viva_parse_walk *walk, uint16_t kind, const void *payload, uint64_t seq);
-bool model_claims(const viva_parse_walk *walk, uint64_t go_seq, uint16_t *operation);
-bool viva_parse_model_refusal(const viva_parse_walk *walk, uint64_t origin_seq, viva_pull_again *again);
-uint8_t model_driver_outcome(uint8_t outcome);
+__attribute__((warn_unused_result)) bool model_claims(const viva_parse_walk *walk, uint64_t go_seq, uint16_t *operation);
+__attribute__((warn_unused_result)) bool viva_parse_model_refusal(const viva_parse_walk *walk, uint64_t origin_seq, viva_pull_again *again);
+__attribute__((warn_unused_result)) uint8_t model_driver_outcome(uint8_t outcome);
 void fuzz_state_case(const uint8_t *data, size_t size);
 
 void host_reset(void);
-viva_parse_walk *host_walk(void);
+__attribute__((warn_unused_result)) viva_parse_walk *host_walk(void);
 void host_set_blob(const unsigned char *hash, core_str_t body);
 void host_fold(uint16_t kind, const void *payload, uint32_t len);
 void host_deliver(uint16_t kind, const unsigned char *payload, uint32_t length, uint32_t tail_bytes);
 void host_follow(uint32_t index);
-uint32_t host_outputs(void);
-const fuzz_output *host_output_at(uint32_t index);
+__attribute__((warn_unused_result)) uint32_t host_outputs(void);
+__attribute__((warn_unused_result)) const fuzz_output *host_output_at(uint32_t index);
 
 #endif

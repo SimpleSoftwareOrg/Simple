@@ -50,16 +50,16 @@ typedef struct gbp_civil {
     uint8_t reserved[3];
 } gbp_civil;
 
-bool gbp_utc_valid(int64_t utc_s);
-bool gbp_offset_valid(int32_t offset_s);
-bool gbp_utc_to_civil(int64_t utc_s, int32_t offset_s, gbp_civil *out);
-bool gbp_parse_rfc3339_utc(core_str_t text, int64_t *out_utc);
+__attribute__((warn_unused_result)) bool gbp_utc_valid(int64_t utc_s);
+__attribute__((warn_unused_result)) bool gbp_offset_valid(int32_t offset_s);
+__attribute__((warn_unused_result)) bool gbp_utc_to_civil(int64_t utc_s, int32_t offset_s, gbp_civil *out);
+__attribute__((warn_unused_result)) bool gbp_parse_rfc3339_utc(core_str_t text, int64_t *out_utc);
 
-bool gbp_utf8_count(core_str_t text, size_t *out_count);
-bool gbp_valid_https_url(core_str_t url);
-bool gbp_valid_post_name(core_str_t name);
-bool gbp_valid_place_id(core_str_t place);
-core_str_t gbp_short_post_id(core_str_t name);
-core_str_t gbp_post_location(core_str_t name);
+__attribute__((warn_unused_result)) bool gbp_utf8_count(core_str_t text, size_t *out_count);
+__attribute__((warn_unused_result)) bool gbp_valid_https_url(core_str_t url);
+__attribute__((warn_unused_result)) bool gbp_valid_post_name(core_str_t name);
+__attribute__((warn_unused_result)) bool gbp_valid_place_id(core_str_t place);
+__attribute__((warn_unused_result)) core_str_t gbp_short_post_id(core_str_t name);
+__attribute__((warn_unused_result)) core_str_t gbp_post_location(core_str_t name);
 
 #endif

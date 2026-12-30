@@ -45,7 +45,7 @@ static uint16_t missing_fields(const money_invoices_slice *slice, uint32_t invoi
 uint16_t money_invoices_check_fields(const money_invoices_slice *slice, uint32_t invoice) {
     const money_invoices_record *record = read_record(slice, invoice);
     if (record == NULL) return 0;
-    return (uint16_t)(record->review | missing_fields(slice, invoice));
+    return record->review | missing_fields(slice, invoice);
 }
 
 static bool totals_differ(const money_invoices_record *record) {

@@ -52,6 +52,10 @@ the old text of its reason (`shifttool_put_reason`); an unknown reason is `the c
 series, positions and notes are written as they are (`rows_text`), as `shifttool` wrote them; only the argument error text goes
 through the masked cell (`user_texts_are_written_as_shifttool_wrote_them`).
 
+In the rows of `shifts.mine`, not in the text, an event name that fills its field (and so may be cut) ends after its last whole word, with
+`…`; with no blank, after its last whole letter. A name that ends exactly at the length of the field cannot be told from a cut one and is
+shortened too. ` (cancelled)` stands behind it. The note about an overlap names the other event the same way.
+
 Budget: 24,000 bytes less 256 (`SHIFTTOOL_TRAILER_RESERVE`): an item whose lines bring the text above 23,744 bytes is dropped
 (`rows_restore`) and the closing line names how many are left and the offset to ask for.
 
@@ -105,7 +109,31 @@ module (`shifts_view`, `shifts_events_between`, `shifts_of_person`, `shifts_even
 
 `view_shifts_mine_collect` writes the rows of `shifts.mine` for a screen (`lib/view/rows`, "Rows as data"), from the person,
 the state and the time it is given; the columns are `view_shifts_mine_table`: `event` (the event's id), `title`,
-`day_words` ("Tonight, Fri 4 Dec"), `time_words` ("21:00 to 06:00") and `position`. Pay and notes are neither a column nor
-a byte of the rows. It writes at most `rows` of them, in the order of `my_shifts`, and counts the rest (`rows_rest`).
-It is a fill of its own: the text of `my_shifts` is not touched, and the screen's read does not pay for the text's overlap
-search. A cancelled event says so in its title.
+`day_words` ("Tonight, Fri 4 Dec"; `words_near_span` with the start and end of the event), `time_words`
+("21:00 to 06:00"), `position`, `id` (event, position and slot with dots), `night` (the day of the event's start, a day beginning at
+07:00), `start` and `end` (minutes after local midnight), `state` (`planned`, `cancelled`, `gone`), `overlap`, `to` (`night:<day>`),
+`work_words` ("You work: barman, 21:00 to 06:00") and a list `notes` with the sentences on a cancelled or gone event and on an
+overlap. An event that is gone has no `to`, and one that was removed before it started has no `night`, `start` or `end`. Every column is of the open class; pay and notes on a shift are
+neither a column nor a byte of the rows. A cancelled event says so in its title as well.
+
+With `from_night` and `to_night` both 0 the rows are the shifts from now on, in the order of `my_shifts`. Else they are those of the
+events of these nights (an event has one fixed night, the day of its start in the calendar, a day beginning at 07:00), and the shifts of events that were
+removed before they started, whose night nobody knows any more: they stand in every such answer. An event moved in the calendar after it began stands on its new night; the words of its shift keep the
+hours that were worked. False when `from_night` is after `to_night`, when they are more than 62 nights, or outside 0 to 84005, and
+for person 0. It writes at most `rows` of them and counts the rest (`rows_rest`).
+
+A night that still runs after 07:00 is no longer "tonight", and a question for the new night has neither its event nor its shift.
+Whoever shows tonight finds it with the reads that ask for no night: `calendar.upcoming`, and here `from_night` and `to_night` both 0.
+`earlier` adds the shifts that are not over and whose event began before `from_night`, ahead of the others. `VIEW_SHIFTS_EARLIER_RUNNING` adds all of
+them. `VIEW_SHIFTS_EARLIER_UNTOLD` adds those a list of tonight's events does not tell: of an event that was removed, or, from a night before the one
+shown, of one that is not published or has ended before its shift. With either of them `day_words` of a shift that runs since a night before the one
+shown is "Still running, until 09:00".
+`names_lost` asks for the night of a shift whose event was removed before it started. The roster keeps the times of that event: `day_words` and
+`night` then name its night, `time_words` stays "no times", because the hours came from the event's series. It stands behind the others by night, only
+in the nights asked for, and never when that night is over. Without `names_lost` such a shift is "(no date)" and stands in every answer, as before.
+
+What a read computes. Without `overlaps` (the read of the first page today) it walks the roster once for the person's shifts and once
+for events that are gone, and writes each row from those; there is no search for overlaps, no `overlap` cell and no sentence on an
+overlap. A look that shows `overlap` or `notes` gives a workspace in `overlaps`; the read then walks the roster one time more, once
+for all rows together, and compares each row with what that walk found. It is a fill of its own: the text of `my_shifts`
+is not touched.

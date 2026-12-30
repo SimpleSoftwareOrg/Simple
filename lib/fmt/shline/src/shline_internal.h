@@ -6,6 +6,8 @@
 #include <stdint.h>
 
 #include "lib/fmt/shline/shline.h"
+enum { SHLINE_ESCAPED_BYTES = sizeof "\\n" - 1 };
+
 
 typedef enum shline_state {
     SHLINE_OPENED = 0,
@@ -78,38 +80,38 @@ typedef struct shline_reader {
     shline_choice choices[SHLINE_DEPTH];
 } shline_reader;
 
-uint8_t shline_look(shline_cursor *cursor);
-uint8_t shline_take(shline_cursor *cursor);
-uint8_t shline_blanks(shline_cursor *cursor);
-uint8_t shline_before(const shline_cursor *cursor);
+__attribute__((warn_unused_result)) uint8_t shline_look(shline_cursor *cursor);
+__attribute__((warn_unused_result)) uint8_t shline_take(shline_cursor *cursor);
+__attribute__((warn_unused_result)) uint8_t shline_blanks(shline_cursor *cursor);
+__attribute__((warn_unused_result)) uint8_t shline_before(const shline_cursor *cursor);
 void shline_skip(shline_cursor *cursor);
-bool shline_one_of(uint8_t byte, const char *bytes);
-bool shline_ends_word(uint8_t byte);
-bool shline_begins_name(uint8_t byte);
-bool shline_in_name(uint8_t byte);
-bool shline_is_flow(shline_cursor cursor);
-bool shline_opens_process(shline_cursor cursor);
-shline_sign shline_keyword(shline_cursor *cursor);
+__attribute__((warn_unused_result)) bool shline_one_of(uint8_t byte, const char *bytes);
+__attribute__((warn_unused_result)) bool shline_ends_word(uint8_t byte);
+__attribute__((warn_unused_result)) bool shline_begins_name(uint8_t byte);
+__attribute__((warn_unused_result)) bool shline_in_name(uint8_t byte);
+__attribute__((warn_unused_result)) bool shline_is_flow(shline_cursor cursor);
+__attribute__((warn_unused_result)) bool shline_opens_process(shline_cursor cursor);
+__attribute__((warn_unused_result)) shline_sign shline_keyword(shline_cursor *cursor);
 
-bool shline_refuse(shline_reader *reader, size_t place);
-bool shline_limit(shline_reader *reader, size_t place);
-bool shline_break(shline_reader *reader, shline_reason reason, size_t place);
-bool shline_add(shline_reader *reader, shline_kind kind, uint16_t *node);
+__attribute__((warn_unused_result)) bool shline_refuse(shline_reader *reader, size_t place);
+__attribute__((warn_unused_result)) bool shline_limit(shline_reader *reader, size_t place);
+__attribute__((warn_unused_result)) bool shline_break(shline_reader *reader, shline_reason reason, size_t place);
+__attribute__((warn_unused_result)) bool shline_add(shline_reader *reader, shline_kind kind, uint16_t *node);
 void shline_close(shline_reader *reader, uint16_t node);
 void shline_store(shline_reader *reader, uint16_t node, uint8_t byte);
-bool shline_open_text(shline_reader *reader);
-bool shline_put(shline_reader *reader, uint8_t byte);
+__attribute__((warn_unused_result)) bool shline_open_text(shline_reader *reader);
+__attribute__((warn_unused_result)) bool shline_put(shline_reader *reader, uint8_t byte);
 
-bool shline_word(shline_reader *reader, shline_mode mode);
-bool shline_soft(shline_reader *reader, const char *escapes);
-bool shline_dollar(shline_reader *reader, bool quoted);
-bool shline_pattern(shline_reader *reader, shline_mode mode);
-bool shline_redirect(shline_reader *reader);
-bool shline_command(shline_reader *reader);
-bool shline_line_end(shline_reader *reader);
-bool shline_bodies(shline_reader *reader);
-bool shline_for_head(shline_reader *reader, uint16_t form);
-uint8_t shline_next(shline_reader *reader);
-bool shline_steps(shline_reader *reader);
+__attribute__((warn_unused_result)) bool shline_word(shline_reader *reader, shline_mode mode);
+__attribute__((warn_unused_result)) bool shline_soft(shline_reader *reader, const char *escapes);
+__attribute__((warn_unused_result)) bool shline_dollar(shline_reader *reader, bool quoted);
+__attribute__((warn_unused_result)) bool shline_pattern(shline_reader *reader, shline_mode mode);
+__attribute__((warn_unused_result)) bool shline_redirect(shline_reader *reader);
+__attribute__((warn_unused_result)) bool shline_command(shline_reader *reader);
+__attribute__((warn_unused_result)) bool shline_line_end(shline_reader *reader);
+__attribute__((warn_unused_result)) bool shline_bodies(shline_reader *reader);
+__attribute__((warn_unused_result)) bool shline_for_head(shline_reader *reader, uint16_t form);
+__attribute__((warn_unused_result)) uint8_t shline_next(shline_reader *reader);
+__attribute__((warn_unused_result)) bool shline_steps(shline_reader *reader);
 
 #endif

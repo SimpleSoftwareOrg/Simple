@@ -92,16 +92,16 @@ typedef struct model_batch {
 } model_batch;
 
 void bankbook_model_reset(model_book *book);
-bool model_day_ok(int32_t day);
-bool bankbook_model_active(const model_account *account, int32_t day);
-bool model_month_closed(const model_book *book, int32_t day);
-int32_t model_closed_in(const model_book *book, int32_t from_day, int32_t to_day);
-model_answer bankbook_model_put_account(model_book *book, const books_set_account *request, const model_account_side *side);
-model_answer model_put_statement(model_book *book, const books_submit_statement *request);
-uint8_t model_put_lines(model_book *book, const model_batch *batch, books_line_result *results);
+__attribute__((warn_unused_result)) bool model_day_ok(int32_t day);
+__attribute__((warn_unused_result)) bool bankbook_model_active(const model_account *account, int32_t day);
+__attribute__((warn_unused_result)) bool model_month_closed(const model_book *book, int32_t day);
+__attribute__((warn_unused_result)) int32_t model_closed_in(const model_book *book, int32_t from_day, int32_t to_day);
+__attribute__((warn_unused_result)) model_answer bankbook_model_put_account(model_book *book, const books_set_account *request, const model_account_side *side);
+__attribute__((warn_unused_result)) model_answer model_put_statement(model_book *book, const books_submit_statement *request);
+__attribute__((warn_unused_result)) uint8_t model_put_lines(model_book *book, const model_batch *batch, books_line_result *results);
 void bankbook_model_close(model_book *book, int32_t month);
 void bankbook_model_reopen(model_book *book, int32_t month);
-uint8_t bankbook_model_void(model_book *book, uint8_t what, uint32_t target, uint8_t reason);
+__attribute__((warn_unused_result)) uint8_t bankbook_model_void(model_book *book, uint8_t what, uint32_t target, uint8_t reason);
 void model_store_account(model_book *book, const model_account *account);
 void model_store_statement(model_book *book, const model_statement *statement);
 void model_store_line(model_book *book, const model_line *line);

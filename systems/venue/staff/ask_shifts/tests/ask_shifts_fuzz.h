@@ -25,7 +25,7 @@ typedef struct fuzz_delivered {
 
 void ask_shifts_fuzz_require(bool holds);
 void fuzz_prepare(const uint8_t *data);
-shifts_reader fuzz_reader(void);
-bool fuzz_deliver(const call_request *call, const fuzz_sending *send, fuzz_delivered *seen);
+__attribute__((warn_unused_result)) shifts_reader fuzz_reader(void);
+__attribute__((warn_unused_result)) bool fuzz_deliver(const call_request *call, const fuzz_sending *send, fuzz_delivered *seen);
 
 #endif

@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/rt/evcat/evcat.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/planner/tests/planner_fuzz.h"
 
 enum { STORED_TEXT = 255, STORED_KINDS = 7, WILD_MEMBERS = 34, WILD_SMALL = 8 };
@@ -31,9 +32,9 @@ static void stored_member(fuzz_cursor *cursor) {
     member.person = planner_fuzz_byte(cursor) % 3u;
     member.night = fuzz_extreme_day(cursor);
     member.amount_cents = fuzz_cents(cursor);
-    member.note_len = (uint8_t)stored_text(cursor, sizeof member);
+    member.note_len = testfit_u8(stored_text(cursor, sizeof member));
     memcpy(stored_bytes, &member, sizeof member);
-    (void)planner_scene_fold(BOOKS_RECON_MEMBER_ADDED, stored_bytes, (uint32_t)sizeof member + member.note_len);
+    (void)planner_scene_fold(BOOKS_RECON_MEMBER_ADDED, stored_bytes, testfit_u32(sizeof member) + member.note_len);
 }
 
 static void stored_dissolved(fuzz_cursor *cursor) {
@@ -41,9 +42,9 @@ static void stored_dissolved(fuzz_cursor *cursor) {
     memset(&dissolved, 0, sizeof dissolved);
     dissolved.match = stored_ref(cursor);
     dissolved.person = fuzz_word(cursor);
-    dissolved.reason_len = (uint8_t)stored_text(cursor, sizeof dissolved);
+    dissolved.reason_len = testfit_u8(stored_text(cursor, sizeof dissolved));
     memcpy(stored_bytes, &dissolved, sizeof dissolved);
-    (void)planner_scene_fold(BOOKS_RECON_DISSOLVED, stored_bytes, (uint32_t)sizeof dissolved + dissolved.reason_len);
+    (void)planner_scene_fold(BOOKS_RECON_DISSOLVED, stored_bytes, testfit_u32(sizeof dissolved) + dissolved.reason_len);
 }
 
 static void stored_voided(fuzz_cursor *cursor) {
@@ -62,8 +63,8 @@ static void stored_voided(fuzz_cursor *cursor) {
 }
 
 static void stored_line(fuzz_cursor *cursor) {
-    uint32_t line = scene_line((uint8_t)(planner_fuzz_byte(cursor) % 4u), "2026-11-02", fuzz_cents(cursor),
-                               (uint8_t)(planner_fuzz_byte(cursor) % 10u));
+    uint32_t line = scene_line(planner_fuzz_byte(cursor) % 4u, "2026-11-02", fuzz_cents(cursor),
+                               planner_fuzz_byte(cursor) % 10u);
     if (line == 0u) return;
     scene_book()->lines[line - 1u].line.booked_day = fuzz_extreme_day(cursor);
     if (planner_fuzz_byte(cursor) < 32u) scene_book()->lines[line - 1u].line.flags = planner_fuzz_byte(cursor);
@@ -72,10 +73,10 @@ static void stored_line(fuzz_cursor *cursor) {
 static void stored_paper(fuzz_cursor *cursor) {
     uint8_t pick = planner_fuzz_byte(cursor);
     int32_t cents = (int32_t)fuzz_word(cursor);
-    if (pick % 4u == 0u) (void)scene_invoice(cents, (uint8_t)(planner_fuzz_byte(cursor) % 4u), "Z9", NULL);
+    if (pick % 4u == 0u) (void)scene_invoice(cents, planner_fuzz_byte(cursor) % 4u, "Z9", NULL);
     if (pick % 4u == 1u) (void)scene_request(cents, "BG00EXMP00000000000000", "2026-11-02");
-    if (pick % 4u == 2u) (void)scene_link(stored_ref(cursor), (uint8_t)(planner_fuzz_byte(cursor) % 5u), stored_ref(cursor));
-    if (pick % 4u == 3u) (void)scene_request_status(stored_ref(cursor), (uint8_t)(planner_fuzz_byte(cursor) % 5u));
+    if (pick % 4u == 2u) (void)scene_link(stored_ref(cursor), planner_fuzz_byte(cursor) % 5u, stored_ref(cursor));
+    if (pick % 4u == 3u) (void)scene_request_status(stored_ref(cursor), planner_fuzz_byte(cursor) % 5u);
 }
 
 static void stored_counts(fuzz_cursor *cursor) {
@@ -128,10 +129,10 @@ static books_match_member wild_member(fuzz_cursor *cursor) {
 
 static void wild_match(fuzz_cursor *cursor) {
     books_match event;
-    uint8_t count = (uint8_t)(planner_fuzz_byte(cursor) % 5u);
+    uint8_t count = planner_fuzz_byte(cursor) % 5u;
     memset(&event, 0, sizeof event);
     event.call = direct_call();
-    event.member_count = planner_fuzz_byte(cursor) < 8u ? (uint8_t)(planner_fuzz_byte(cursor) % WILD_MEMBERS) : count;
+    event.member_count = planner_fuzz_byte(cursor) < 8u ? (planner_fuzz_byte(cursor) % WILD_MEMBERS) : count;
     event.reason = planner_fuzz_byte(cursor) % 16u;
     event.each = planner_fuzz_byte(cursor) < 32u ? 1u : 0u;
     event.undocumented = planner_fuzz_byte(cursor) % 6u;
@@ -139,14 +140,14 @@ static void wild_match(fuzz_cursor *cursor) {
     event.payee = planner_fuzz_byte(cursor) < 32u ? fuzz_word(cursor) : 0u;
     event.reason_cents_given = planner_fuzz_byte(cursor) < 32u ? 1u : 0u;
     event.reason_cents = event.reason_cents_given != 0u ? fuzz_cents(cursor) : 0;
-    event.note_len = (uint8_t)(planner_fuzz_byte(cursor) % 4u == 0u ? planner_fuzz_byte(cursor) % 12u : 0u);
+    event.note_len = planner_fuzz_byte(cursor) % 4u == 0u ? planner_fuzz_byte(cursor) % 12u : 0u;
     memset(event.note, 'n', event.note_len);
     memcpy(wild_bytes, &event, sizeof event);
     for (uint32_t member = 0; member < event.member_count; member++) {
         books_match_member held = wild_member(cursor);
         memcpy(wild_bytes + sizeof event + member * sizeof held, &held, sizeof held);
     }
-    wild_deliver(BOOKS_MATCH, (uint32_t)(sizeof event + event.member_count * sizeof(books_match_member)));
+    wild_deliver(BOOKS_MATCH, testfit_u32(sizeof event + event.member_count * sizeof(books_match_member)));
 }
 
 static void wild_other(fuzz_cursor *cursor, uint8_t pick) {
@@ -166,7 +167,7 @@ static void wild_other(fuzz_cursor *cursor, uint8_t pick) {
     apply.account = planner_fuzz_byte(cursor) % 5u;
     if (pick == 0u) memcpy(wild_bytes, &unmatch, sizeof unmatch);
     if (pick == 0u) memset(wild_bytes + sizeof unmatch, 'w', unmatch.why_len);
-    if (pick == 0u) wild_deliver(BOOKS_UNMATCH, (uint32_t)sizeof unmatch + unmatch.why_len);
+    if (pick == 0u) wild_deliver(BOOKS_UNMATCH, testfit_u32(sizeof unmatch) + unmatch.why_len);
     if (pick == 1u) memcpy(wild_bytes, &voiding, sizeof voiding);
     if (pick == 1u) wild_deliver(BOOKS_VOID, sizeof voiding);
     if (pick == 2u) memcpy(wild_bytes, &apply, sizeof apply);

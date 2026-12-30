@@ -7,11 +7,11 @@
 #include "systems/demo_tally/counts/catalog/counts_catalog.h"
 #include "systems/demo_tally/counts/counter/counter.h"
 
-const counter_totals *counter_read_totals(const ev_view *view);
-bool counter_emit_added(ev_out *out, const counts_added *event);
-bool counter_emit_refused(ev_out *out, const counts_refused *event);
-bool counter_emit_answered(ev_out *out, const counts_answered *event);
-bool counter_total_fits(int64_t total);
+__attribute__((warn_unused_result)) const counter_totals *counter_read_totals(const ev_view *view);
+__attribute__((warn_unused_result)) bool counter_emit_added(ev_out *out, const counts_added *event);
+__attribute__((warn_unused_result)) bool counter_emit_refused(ev_out *out, const counts_refused *event);
+void counter_emit_answered(ev_out *out, const counts_answered *event);
+__attribute__((warn_unused_result)) bool counter_total_fits(int64_t total);
 
 void counter_on_add(const ev_view *view, const ev_head *head, const counts_add *event, ev_out *out);
 void counter_on_ask_add(const ev_view *view, const ev_head *head, const counts_ask_add *event, ev_out *out);

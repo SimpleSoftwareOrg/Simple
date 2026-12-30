@@ -1,0 +1,124 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "strayparts",
+    srcs = [
+        "src/strayday.c",
+        "src/straylist.c",
+        "src/straystat.c",
+    ],
+    headers = [
+        "strayday.h",
+        "straylist.h",
+        "straystat.h",
+    ],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/kerntables:kerntables",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "straywatch",
+    srcs = [
+        "src/straykeep.c",
+        "src/straylook.c",
+        "src/straywork.c",
+    ],
+    headers = [
+        "straykeep.h",
+        "straylook.h",
+        "straywork.h",
+    ],
+    deps = ["//lib/fmt/kernkeys:kernkeys"],
+    exported_deps = [
+        ":strayparts",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//tools/hwmeter:hwprint",
+        "//tools/hwmeter:hwread",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "straysys",
+    srcs = ["src/straysys.c"],
+    headers = ["straysys.h"],
+    deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "straywork",
+    srcs = ["src/straywork_main.c"],
+    deps = [
+        ":straysys",
+        ":straywatch",
+        "//lib/io/posix_clock:posix_clock",
+        "//lib/io/posix_fs:posix_fs",
+        "//tools/hwmeter:hwsys",
+    ],
+)
+
+c_library(
+    name = "straykit",
+    srcs = ["tests/straykit.c"],
+    headers = ["tests/straykit.h"],
+    exported_deps = [
+        ":straywatch",
+        "//lib/base/ports:ports",
+        "//lib/sim/simfs:simfs",
+        "//tools/hwmeter:hwread",
+    ],
+)
+
+c_test(
+    name = "strayday_test",
+    srcs = ["tests/strayday_test.c"],
+    deps = [":strayparts"],
+)
+
+c_test(
+    name = "straykeep_test",
+    srcs = ["tests/straykeep_test.c"],
+    deps = [":straykit"],
+)
+
+c_test(
+    name = "straylist_test",
+    srcs = ["tests/straylist_test.c"],
+    deps = [":strayparts"],
+)
+
+c_test(
+    name = "straylook_test",
+    srcs = ["tests/straylook_test.c"],
+    deps = [":straykit"],
+)
+
+c_test(
+    name = "straystat_test",
+    srcs = ["tests/straystat_test.c"],
+    deps = [":strayparts"],
+)
+
+c_test(
+    name = "straysys_test",
+    srcs = ["tests/straysys_test.c"],
+    deps = [":straysys"],
+)
+
+c_test(
+    name = "straywork_test",
+    srcs = ["tests/straywork_test.c"],
+    deps = [":straykit"],
+)
+
+c_fuzz(
+    name = "stray_fuzz",
+    srcs = ["tests/stray_fuzz.c"],
+    deps = [":straykit"],
+)

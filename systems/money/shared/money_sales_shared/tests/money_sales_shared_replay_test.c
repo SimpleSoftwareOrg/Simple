@@ -13,6 +13,7 @@ enum {
     TOTALS_BYTES = 24,
     MARK_BYTES = 8,
     REJECTED_BYTES = 16,
+    VISITORS_BYTES = 8,
     DOOR = MONEY_SALES_SHARED_LANE_DOOR,
     BAR = MONEY_SALES_SHARED_LANE_BAR,
     START_DAY = MONEY_SALES_SHARED_PART_START_DAY,
@@ -131,6 +132,7 @@ static void t_an_old_log_keeps_the_dropped_totals_night(ctest_t *test) {
     CHECK_EQ_U64(test, night->source, MONEY_SOURCE_RECEIPTS);
     CHECK_EQ_U64(test, night->totals_dropped, 1);
     CHECK_EQ_U64(test, night->refused, 1);
+    CHECK_EQ_U64(test, night->visitors, 0);
     CHECK_EQ_U64(test, night->receipts, 1);
     CHECK_EQ_I64(test, night->bar_cents, 1500);
     CHECK_EQ_I64(test, night->door_cents, 0);
@@ -141,6 +143,19 @@ static void t_an_old_log_replays_to_the_same_bytes_twice(ctest_t *test) {
     memcpy(&first_run, bench_sales(), sizeof first_run);
     CHECK(test, replay_the_old_log());
     CHECK_EQ_MEM(test, bench_sales(), sizeof first_run, &first_run, sizeof first_run);
+    CHECK(test, sales_shared_bench_refold());
+    CHECK_EQ_MEM(test, bench_sales(), sizeof first_run, &first_run, sizeof first_run);
+}
+
+static void t_an_old_log_with_visitors_after_it_refolds_the_same(ctest_t *test) {
+    uint8_t bytes[VISITORS_BYTES];
+    CHECK(test, replay_the_old_log());
+    CHECK_EQ_I64(test, fold_totals(MONEY_SALES_NIGHT_TOTALS_SET, NIGHT + 1, 40000, 9000), EVTEST_OK);
+    put_le(bytes, 0, (uint32_t)(NIGHT + 1), 4);
+    put_le(bytes, 4, 85, 4);
+    CHECK_EQ_I64(test, sales_shared_bench_fold(MONEY_SALES_NIGHT_VISITORS_SET, bytes, sizeof bytes, true), EVTEST_OK);
+    CHECK_EQ_U64(test, money_sales_shared_night_of(bench_sales(), NIGHT + 1)->visitors, 85);
+    memcpy(&first_run, bench_sales(), sizeof first_run);
     CHECK(test, sales_shared_bench_refold());
     CHECK_EQ_MEM(test, bench_sales(), sizeof first_run, &first_run, sizeof first_run);
 }
@@ -195,4 +210,5 @@ CTEST_SUITE("money_sales_shared_replay",
     {"an_old_log_replays_without_new_effects", t_an_old_log_replays_without_new_effects},
     {"an_old_log_gives_the_old_night_totals", t_an_old_log_gives_the_old_night_totals},
     {"an_old_log_keeps_the_dropped_totals_night", t_an_old_log_keeps_the_dropped_totals_night},
-    {"an_old_log_replays_to_the_same_bytes_twice", t_an_old_log_replays_to_the_same_bytes_twice})
+    {"an_old_log_replays_to_the_same_bytes_twice", t_an_old_log_replays_to_the_same_bytes_twice},
+    {"an_old_log_with_visitors_after_it_refolds_the_same", t_an_old_log_with_visitors_after_it_refolds_the_same})

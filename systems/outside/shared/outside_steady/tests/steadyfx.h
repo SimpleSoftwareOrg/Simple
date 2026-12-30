@@ -18,7 +18,7 @@ extern const char steadyfx_named_row[];
 void steadyfx_put(steadyfx_text *text, const char *part);
 void steadyfx_icash(steadyfx_text *text, const char *nonce, const char *rows);
 void steadyfx_d1(steadyfx_text *text, const char *rows, const char *sql_duration, const char *duration);
-bool steadyfx_swap(steadyfx_text *text, const char *from, const char *into);
-bool steadyfx_becomes(steadyfx_fn settle, const steadyfx_text *given, const steadyfx_text *expected);
+__attribute__((warn_unused_result)) bool steadyfx_swap(steadyfx_text *text, const char *from, const char *into);
+__attribute__((warn_unused_result)) bool steadyfx_becomes(steadyfx_fn settle, const steadyfx_text *given, const steadyfx_text *expected);
 
 #endif

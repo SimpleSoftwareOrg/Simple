@@ -1,0 +1,38 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "plan",
+    srcs = ["clubd_page_blocks_plan.c", "clubd_page_need.c", "clubd_page_plan.c", "clubd_page_plan_posts.c", "clubd_page_reads.c", "clubd_page_store.c", "clubd_page_try.c", "clubd_page_ways.c"],
+    headers = ["clubd_page_blocks_plan.h", "clubd_page_need.h", "clubd_page_plan.h", "clubd_page_reads.h", "clubd_page_store.h", "clubd_page_try.h", "clubd_page_ways.h"],
+    deps = [
+        "//apps/club/app:app",
+        "//apps/club/face/reach:reach",
+        "//apps/club/face:collect_day",
+        "//apps/club/face:pages",
+        "//lib/fmt/eutime:eutime",
+        "//systems/money/money/view_month:view_month",
+        "//lib/view/words:words",
+        "//systems/front/system:needs",
+        "//systems/venue/calendar/calendar_view:calendar_view",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/staff/view_shifts:view_shifts",
+    ],
+    exported_deps = [
+        "//apps/club/face/keycard:keycard",
+        "//lib/base/core:core",
+        "//lib/drv/rootsetup:rootsetup",
+        "//lib/view/blockpage:blockpage",
+        "//lib/view/may:may",
+        "//lib/view/screenframe:screenframe",
+        "//lib/view/pageblocks:pageblocks",
+        "//lib/view/pagelook:pagelook",
+        "//apps/club/screens:screens",
+        "//lib/mod/screenbook/catalog:book",
+        "//lib/view/pageaddress:pageaddress",
+        "//lib/view/screenfile:screenfile",
+        "//lib/view/screenfile/shelf:shelf",
+        "//systems/venue/people/people:people",
+        "//systems/venue/shared/venue_people:venue_people",
+    ],
+    visibility = ["//apps/club/clubd/..."],
+)

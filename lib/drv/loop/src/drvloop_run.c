@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/loop/drvloop.h"
 #include "lib/drv/loop/src/drvloop_internal.h"
 
@@ -14,10 +15,8 @@ static bool any_busy(const drvloop *loop) {
 
 static uint32_t time_away(const drvloop *loop, uint8_t index, int64_t now) {
     uint64_t left = loop->turn_ended_ms[index];
-    uint64_t away;
     if (left == 0 || now <= 0 || (uint64_t)now <= left) return 0;
-    away = (uint64_t)now - left;
-    return away > UINT32_MAX ? UINT32_MAX : (uint32_t)away;
+    return core_at_most_u32((uint64_t)now - left, UINT32_MAX);
 }
 
 typedef struct watch_collect {
@@ -95,6 +94,12 @@ static bool slow_said_lately(const drvloop *loop, uint8_t index) {
     return said != 0 && now >= said && now - said < DRVLOOP_SLOW_EVERY_MS;
 }
 
+static uint32_t outside_since(drvloop *loop, uint8_t index) {
+    uint64_t since = loop->outside_ms - loop->outside_told_ms[index];
+    loop->outside_told_ms[index] = loop->outside_ms;
+    return since > UINT32_MAX ? UINT32_MAX : since & UINT32_MAX;
+}
+
 static void note_slow_turn(drvloop *loop, uint8_t index, uint32_t spent) {
     const drvloop_slow_port *slow = &loop->slow;
     if (spent <= DRVLOOP_SLOW_MS || slow->say == NULL || slow_said_lately(loop, index)) return;
@@ -110,12 +115,15 @@ static void turn_one(drvloop *loop, uint8_t index, uint32_t wait_ms) {
     turn.starts = evhost_starts(loop->config.host);
     turn.accept = !any_busy(loop);
     turn.low_space = loop->low_space;
+    turn.outside_ms = outside_since(loop, index);
     turn.watch_count = loop->watch_count[index];
     turn.watches = turn.watch_count == 0 ? NULL : &loop->watches[loop->watch_offset[index]];
     driver->turn(driver->self, &turn);
     ended = drvloop_now(loop);
     loop->turn_ended_ms[index] = ended > 0 ? (uint64_t)ended : 0;
+    if (index + 1u == loop->config.outside) loop->outside_ms += time_spent(began, ended, wait_ms);
     note_slow_turn(loop, index, time_spent(began, ended, wait_ms));
+    if (loop->times != NULL) reqtime_turn_part(loop->times, index);
 }
 
 static bool turn_drivers(drvloop *loop) {
@@ -131,12 +139,14 @@ static bool turn_drivers(drvloop *loop) {
 
 static evhost_rc run_bounded(drvloop *loop) {
     uint32_t steps = 0;
+    bool searching;
     evhost_rc result;
     do {
         evhost_ran ran;
         result = evhost_run(loop->config.host, &ran);
         steps += ran.steps;
-    } while (result == EVHOST_OK && steps < DRVLOOP_RUN_STEPS);
+        searching = ran.steps == 0;
+    } while (result == EVHOST_OK && !searching && steps < DRVLOOP_RUN_STEPS);
     loop->work_left = result == EVHOST_OK;
     return result;
 }
@@ -150,10 +160,15 @@ static drvloop_rc finish_turn(drvloop *loop, evhost_rc result) {
     return loop->low_space ? DRVLOOP_LOW_SPACE : DRVLOOP_OK;
 }
 
+static drvloop_rc close_stopped(drvloop *loop) {
+    evhost_close(loop->config.host);
+    return drvloop_stop(loop, EVHOST_NOT_OPEN);
+}
+
 drvloop_rc drvloop_turn(drvloop *loop) {
     if (loop == NULL || loop->config.host == NULL) return DRVLOOP_ARG;
     if (loop->stopped) return drvloop_stopped_code(loop->host_rc);
-    if (!evhost_is_open(loop->config.host)) return drvloop_stop(loop, EVHOST_NOT_OPEN);
-    if (!turn_drivers(loop)) return drvloop_stop(loop, EVHOST_NOT_OPEN);
+    if (!evhost_is_open(loop->config.host)) return close_stopped(loop);
+    if (!turn_drivers(loop)) return close_stopped(loop);
     return finish_turn(loop, run_bounded(loop));
 }

@@ -24,20 +24,20 @@ enum {
 
 static const uint64_t ARGTEXT_PRODUCT_KEY = 4294967296u;
 
-args_rc argtext_uuid(args_reader *reader, const args_field *field, uint8_t value[ARGTEXT_UUID_BYTES]);
-args_rc argtext_printable(args_reader *reader, const args_field *field, core_str_t *value);
-args_rc argtext_feedback_line(args_reader *reader, const args_field *field, core_str_t *value);
-args_rc argtext_feedback_lines(args_reader *reader, const args_field *field, core_str_t *value);
-args_rc argtext_bytes(args_reader *reader, const args_field *field, core_str_t *value);
-args_rc argtext_person_name(args_reader *reader, const args_field *field, core_str_t *value);
-args_rc argtext_person_email(args_reader *reader, const args_field *field, core_str_t *value);
-args_rc argtext_position_name(args_reader *reader, const args_field *field, core_str_t *value);
-args_rc argtext_request_id(args_reader *reader, const args_field *field, uint64_t *value);
-args_rc argtext_product_id(args_reader *reader, const args_field *field, uint64_t *value);
-args_rc argtext_wallet_id(args_reader *reader, const args_field *field, core_str_t *value);
-args_rc argtext_bank_ref(args_reader *reader, const args_field *field, core_str_t *value);
-args_rc argtext_language(args_reader *reader, const args_field *field, core_str_t *value);
-args_rc argtext_drive_id(args_reader *reader, const args_field *field, core_str_t *value);
-bool argtext_wallet_id_valid(core_str_t text);
+__attribute__((warn_unused_result)) args_rc argtext_uuid(args_reader *reader, const args_field *field, uint8_t value[ARGTEXT_UUID_BYTES]);
+__attribute__((warn_unused_result)) args_rc argtext_printable(args_reader *reader, const args_field *field, core_str_t *value);
+__attribute__((warn_unused_result)) args_rc argtext_feedback_line(args_reader *reader, const args_field *field, core_str_t *value);
+__attribute__((warn_unused_result)) args_rc argtext_feedback_lines(args_reader *reader, const args_field *field, core_str_t *value);
+__attribute__((warn_unused_result)) args_rc argtext_bytes(args_reader *reader, const args_field *field, core_str_t *value);
+__attribute__((warn_unused_result)) args_rc argtext_person_name(args_reader *reader, const args_field *field, core_str_t *value);
+__attribute__((warn_unused_result)) args_rc argtext_person_email(args_reader *reader, const args_field *field, core_str_t *value);
+__attribute__((warn_unused_result)) args_rc argtext_position_name(args_reader *reader, const args_field *field, core_str_t *value);
+__attribute__((warn_unused_result)) args_rc argtext_request_id(args_reader *reader, const args_field *field, uint64_t *value);
+__attribute__((warn_unused_result)) args_rc argtext_product_id(args_reader *reader, const args_field *field, uint64_t *value);
+__attribute__((warn_unused_result)) args_rc argtext_wallet_id(args_reader *reader, const args_field *field, core_str_t *value);
+__attribute__((warn_unused_result)) args_rc argtext_bank_ref(args_reader *reader, const args_field *field, core_str_t *value);
+__attribute__((warn_unused_result)) args_rc argtext_language(args_reader *reader, const args_field *field, core_str_t *value);
+__attribute__((warn_unused_result)) args_rc argtext_drive_id(args_reader *reader, const args_field *field, core_str_t *value);
+__attribute__((warn_unused_result)) bool argtext_wallet_id_valid(core_str_t text);
 
 #endif

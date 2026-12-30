@@ -22,7 +22,7 @@ void notify_view_model_put_number(model_text *out, uint64_t value) {
     char digits[24];
     size_t count = 0;
     do {
-        digits[count++] = (char)('0' + value % 10u);
+        digits[count++] = '0' + value % 10u;
         value /= 10u;
     } while (value > 0u);
     while (count > 0u) notify_view_model_put(out, &digits[--count], 1);
@@ -55,11 +55,11 @@ void notify_view_model_put_time(model_text *out, int64_t utc) {
     second = moment + eutime_offset_s(moment, MODEL_OFFSET) - (int64_t)day * MODEL_DAY_S;
     put_clamped_day(out, day);
     clock[0] = ' ';
-    clock[1] = (char)('0' + second / 3600 / 10 % 10);
-    clock[2] = (char)('0' + second / 3600 % 10);
+    clock[1] = '0' + second / 3600 / 10 % 10;
+    clock[2] = '0' + second / 3600 % 10;
     clock[3] = ':';
-    clock[4] = (char)('0' + second % 3600 / 60 / 10 % 10);
-    clock[5] = (char)('0' + second % 3600 / 60 % 10);
+    clock[4] = '0' + second % 3600 / 60 / 10 % 10;
+    clock[5] = '0' + second % 3600 / 60 % 10;
     notify_view_model_put(out, clock, 6);
 }
 

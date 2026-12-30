@@ -1,0 +1,334 @@
+#!/usr/bin/env python3
+"""findticket prepare SETTINGS | list SETTINGS | yes SETTINGS CAUSE | no SETTINGS CAUSE REASON | same SETTINGS CAUSE OTHER
+
+Makes tickets of the finds that `nightfind` kept: plays each one again, puts those with one cause together, and writes a ticket that a
+person only has to agree to. A cause that has an open ticket never gets a second one.
+"""
+
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+import pathlib
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import time
+
+DONE, WAITING, USAGE, LOCKED = 0, 1, 2, 3
+RULES = ("state", "finds", "play", "version", "open", "closed", "like", "never")
+FOUND = re.compile(r"^found (\S+) on (\S+) [^\n]*, (\S+\.jsonl)$", re.M)
+RED, GREEN, UNCLEAR = "red", "green", "unclear"
+COMMAND_SECONDS = 300
+NUMBERS = re.compile(r"0x[0-9a-f]+|\d+")
+CAUSE = re.compile(r"[0-9a-f]{12}\Z")
+TITLE_MOST, DETAIL_MOST = 120, 400
+
+
+class TicketError(Exception):
+    pass
+
+
+class Settings:
+    def __init__(self, path):
+        self.rows = {}
+        self.also = []
+        for number, line in enumerate(pathlib.Path(path).read_text(encoding="utf-8").splitlines(), 1):
+            words = shlex.split(line, comments=True)
+            if not words:
+                continue
+            if words[0] not in (*RULES, "also") or len(words) < 2 or (words[0] in self.rows and words[0] != "never"):
+                raise TicketError(f"line {number}: {words[0]} is no rule, stands twice or has no value")
+            if words[0] == "also":
+                if len(words) < 3:
+                    raise TicketError(f"line {number}: also needs the words for the ticket and a command")
+                self.also.append((words[1], words[2:]))
+                continue
+            self.rows.setdefault(words[0], []).extend(words[1:])
+        for name in RULES:
+            if name not in self.rows:
+                raise TicketError(f"the settings need a line {name}")
+        self.finds = pathlib.Path(self.rows["finds"][0]).expanduser()
+        self.causes = pathlib.Path(self.rows["state"][0]).expanduser() / "causes"
+        self.causes.mkdir(mode=0o700, parents=True, exist_ok=True)
+        try:
+            self.never = [re.compile(words, re.I) for words in self.rows["never"]]
+        except re.error as error:
+            raise TicketError(f"never: {error}") from error
+
+    def call(self, name, **values):
+        """Runs a command of the settings; `{word}` in it is filled in. Returns its exit code, what it printed, and its errors."""
+        return self.run(name, self.rows[name], **values)
+
+    def run(self, name, command, **values):
+        words = [re.sub(r"\{(\w+)\}", lambda match: values.get(match[1], match[0]), word) for word in command]
+        try:
+            ran = subprocess.run(words, capture_output=True, text=True, errors="replace", timeout=COMMAND_SECONDS, stdin=subprocess.DEVNULL, check=False)
+        except (OSError, subprocess.TimeoutExpired) as error:
+            raise TicketError(f"{name}: {error}") from error
+        return ran.returncode, ran.stdout, ran.stderr
+
+    def answer(self, name, **values):
+        code, text, errors = self.call(name, **values)
+        if code != 0:
+            raise TicketError(f"{name} ended with {code}: {errors.strip()[-DETAIL_MOST:]}")
+        return text.strip()
+
+
+# ---- a cause: one folder with `cause.json`, `title`, `body.md` and the scenario
+
+
+def key_of(rule, thing):
+    return hashlib.sha256(f"{rule} on {thing}".encode()).hexdigest()[:12]
+
+
+def folder_of(settings, key):
+    folder = settings.causes / key
+    if not CAUSE.match(key) or not (folder / "cause.json").is_file():
+        raise TicketError(f"there is no cause {key}")
+    return folder
+
+
+def read_cause(folder):
+    return json.loads((folder / "cause.json").read_text(encoding="utf-8"))
+
+
+def write_cause(folder, cause):
+    beside = folder / "cause.new"
+    with open(beside, "w", encoding="utf-8") as file:
+        file.write(json.dumps(cause, ensure_ascii=False, indent=1) + "\n")
+        file.flush()
+        os.fsync(file.fileno())
+    os.replace(beside, folder / "cause.json")
+
+
+def causes_of(settings):
+    return [(path.name, read_cause(path)) for path in sorted(settings.causes.iterdir()) if CAUSE.match(path.name) and (path / "cause.json").is_file()]
+
+
+def asked(settings, key):
+    """The cause that decides for this one: `same` leads to another one, which may lead on. `same` cannot point to a `same`, so there is no ring."""
+    if not (settings.causes / key / "cause.json").is_file():
+        return key, None
+    cause = read_cause(settings.causes / key)
+    while cause["state"] == "same":
+        key = cause["same"]
+        cause = read_cause(folder_of(settings, key))
+    return key, cause
+
+
+# ---- prepare
+
+
+def scenarios_of(find):
+    """Rule, thing and file of each scenario of a find; the file lies in the find, whatever folder the run had. nightfind has N for each number."""
+    log = find / "log"
+    text = log.read_text(encoding="utf-8", errors="replace") if log.is_file() else ""
+    mark = (find / "FIND").read_text(encoding="utf-8", errors="replace").split("\n", 1)[0] if (find / "FIND").is_file() else ""
+    for rule, thing, path in FOUND.findall(text):
+        files = [file for file in sorted(find.rglob(pathlib.PurePath(path).name)) if file.is_file() and not file.is_symlink()]
+        if files and mark.endswith(" " + NUMBERS.sub("N", f"{rule} on {thing}")):
+            yield rule, thing, files[0]
+
+
+def played(settings, rule, file):
+    """Whether the newest sources still break the rule, and the sentence that says so. Another fault in the same run is not this one."""
+    code, text, errors = settings.call("play", file=str(file))
+    lines = [line.strip() for line in (text + errors).splitlines() if f": {rule}: " in line]
+    if lines:
+        return RED, lines[0].split(f": {rule}: ", 1)[1].split("; see ")[0][:DETAIL_MOST]
+    return (GREEN if code == 0 else UNCLEAR), ""
+
+
+def refused(settings, text):
+    """The first word of a text that must not leave this machine."""
+    return next((match[0] for never in settings.never if (match := never.search(text))), None)
+
+
+def last_line(text):
+    return next((line.strip() for line in reversed(text.splitlines()) if line.strip()), "no words")[:DETAIL_MOST]
+
+
+def other_checks(settings, file, name):
+    """What the other checks of a scenario say today, a line each for the ticket. 0 passes, 1 is red, anything else is no answer."""
+    lines = []
+    for words, command in settings.also:
+        code, text, errors = settings.run("also", command, file=str(file))
+        if code not in (0, 1):
+            raise TicketError(f"also {words} ended with {code}: {last_line(errors)}")
+        today = "it passes today" if code == 0 else f"today: {last_line(text)}"
+        lines.append(f"- `{words.replace('{name}', name)}` passes; {today};\n")
+    return "".join(lines)
+
+
+def write_ticket(settings, folder, cause, scenario, file):
+    thing = cause["thing"] if cause["thing"] != "-" else "page"
+    name = f"{cause['rule']}_{thing.lower()}"
+    title = f"{cause['rule']} on {thing}: {cause['detail']}"
+    before = f" It was here before: {cause['before']}, closed since." if cause["before"] else ""
+    body = f"""Playing the scenario below breaks the rule `{cause['rule']}`:
+
+> {cause['detail']}
+
+**Seen on** main {cause['version']}, found by the seeded explorer and cut down to one small scenario. The cause is not looked into.{before}
+
+**Done when**
+- `{name}.jsonl` below is in the repository, beside the scenarios of its kind, and passes; it is red today;
+{other_checks(settings, file, name)}- the rule `{cause['rule']}` stays as strict as it is, and no known violation is added.
+
+<details><summary>{name}.jsonl</summary>
+
+```json
+{scenario.strip()}
+```
+
+</details>
+"""
+    (folder / "title").write_text(title[:TITLE_MOST] + "\n", encoding="utf-8")
+    (folder / "body.md").write_text(body, encoding="utf-8")
+    like = settings.answer("like", rule=cause["rule"], thing=cause["thing"])
+    (folder / "like").write_text(like + "\n", encoding="utf-8")
+
+
+def still_open(settings, cause):
+    """True while the ticket of a cause is open. The command says closed with 0 and open with 1; anything else is no answer."""
+    code, _, errors = settings.call("closed", ticket=cause["ticket"])
+    if code not in (0, 1):
+        raise TicketError(f"closed ended with {code}: {errors.strip()[-DETAIL_MOST:]}")
+    return code == 1
+
+
+def judge(settings, rule, thing, file):
+    """What becomes of one scenario: a word for the count. A prepared ticket is not written again, so that a person's words in it stay."""
+    scenario = file.read_text(encoding="utf-8")
+    for line in scenario.strip().split("\n"):
+        json.loads(line)
+    result, detail = played(settings, rule, file)
+    if result != RED:
+        return result
+    key = key_of(rule, thing)
+    decider, cause = asked(settings, key)
+    if cause and (cause["state"] in ("prepared", "asking", "no") or still_open(settings, cause)):
+        cause["again"] += 1
+        write_cause(settings.causes / decider, cause)
+        return "known"
+    folder = settings.causes / key
+    beside = settings.causes / f".{key}"
+    shutil.rmtree(beside, ignore_errors=True)
+    beside.mkdir(mode=0o700)
+    fresh = {"state": "prepared", "rule": rule, "thing": thing, "detail": detail, "version": settings.answer("version"), "again": 0,
+             "before": cause["ticket"] if cause else "", "since": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    write_ticket(settings, beside, fresh, scenario, file)
+    write_cause(beside, fresh)
+    shutil.rmtree(folder, ignore_errors=True)
+    os.replace(beside, folder)
+    return "prepared"
+
+
+def tried(settings, find):
+    """The words for the scenarios of one find. What breaks at one find, such as a damaged file, does not stop the others."""
+    try:
+        return [judge(settings, *one) for one in scenarios_of(find)]
+    except (TicketError, OSError, ValueError, RecursionError) as error:
+        print(f"findticket: {find.name}: {error}", file=sys.stderr)
+        return [UNCLEAR]
+
+
+def prepare(settings):
+    """A find goes when every scenario of it was played with a clear answer. One without a scenario stays for a person and is only counted."""
+    count = dict.fromkeys(("prepared", "known", GREEN, UNCLEAR, "without a scenario"), 0)
+    for find in sorted(path for path in settings.finds.iterdir() if path.is_dir() and not path.is_symlink() and not path.name.startswith(".")):
+        words = tried(settings, find)
+        for word in words or ["without a scenario"]:
+            count[word] += 1
+        if words and UNCLEAR not in words:
+            with open(settings.causes.parent / "done", "a", encoding="utf-8") as done:
+                done.write(find.name + "\n")
+            shutil.rmtree(find)
+    print(", ".join(f"{number} {word}" for word, number in count.items()))
+    code = show(settings)
+    return USAGE if count[UNCLEAR] else code
+
+
+def show(settings):
+    waiting = [(key, cause) for key, cause in causes_of(settings) if cause["state"] == "prepared"]
+    for key, cause in waiting:
+        folder = settings.causes / key
+        print(f"{key} {(folder / 'title').read_text(encoding='utf-8').strip()}" + (f" (was {cause['before']})" if cause["before"] else ""))
+    print(f"{len(waiting)} tickets wait for a yes")
+    return WAITING if waiting else DONE
+
+
+# ---- the word of a person
+
+
+def waiting_cause(settings, key):
+    folder = folder_of(settings, key)
+    cause = read_cause(folder)
+    if cause["state"] != "prepared":
+        raise TicketError(f"{key} does not wait: it is {cause['state']}")
+    return folder, cause
+
+
+def say_yes(settings, key):
+    """Opens the ticket. `asking` is written first: after a break nobody knows whether it was opened, so a person has to look."""
+    folder, cause = waiting_cause(settings, key)
+    title, body = (folder / "title").read_text(encoding="utf-8").strip(), (folder / "body.md").read_text(encoding="utf-8")
+    word = refused(settings, title + "\n" + body)
+    if word or not title:
+        raise TicketError(f"{key} keeps waiting: " + (f"it holds {word!r}" if word else "it has no title"))
+    write_cause(folder, {**cause, "state": "asking"})
+    ticket = settings.answer("open", title=title, body=str(folder / "body.md")).splitlines()[-1:]
+    if not ticket:
+        raise TicketError(f"open printed no ticket for {key}")
+    write_cause(folder, {**cause, "state": "open", "ticket": ticket[0]})
+    print(ticket[0])
+    return DONE
+
+
+def say_no(settings, key, reason):
+    folder, cause = waiting_cause(settings, key)
+    write_cause(folder, {**cause, "state": "no", "reason": reason})
+    return DONE
+
+
+def say_same(settings, key, other):
+    folder, cause = waiting_cause(settings, key)
+    decider = read_cause(folder_of(settings, other))
+    if key == other or decider["state"] not in ("prepared", "open", "no"):
+        raise TicketError(f"{other} cannot stand for {key}")
+    write_cause(folder, {**cause, "state": "same", "same": other})
+    return DONE
+
+
+COMMANDS = {"prepare": (prepare, 0), "list": (show, 0), "yes": (say_yes, 1), "no": (say_no, 2), "same": (say_same, 2)}
+
+
+def main(words):
+    os.umask(0o077)
+    parser = argparse.ArgumentParser(prog="findticket", description=__doc__.split("\n\n")[1])
+    parser.add_argument("command", choices=COMMANDS)
+    parser.add_argument("settings")
+    parser.add_argument("words", nargs="*")
+    options = parser.parse_args(words)
+    work, wanted = COMMANDS[options.command]
+    if len(options.words) != wanted:
+        parser.error(f"{options.command} needs {wanted} words after the settings")
+    try:
+        settings = Settings(options.settings)
+        with open(settings.causes.parent / "lock", "a", encoding="ascii") as lock:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                return LOCKED
+            return work(settings, *options.words)
+    except (TicketError, OSError, ValueError) as error:
+        print(f"findticket: {error}", file=sys.stderr)
+        return USAGE
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/front/notify/alerts/tests/alerts_bench.h"
 
 #include <stdio.h>
@@ -43,7 +44,7 @@ static const ev_kind_ref inputs[] = {
 
 void alerts_bench_subject(uint8_t subject[NOTIFY_SUBJECT_BYTES], uint32_t number) {
     memset(subject, 0, NOTIFY_SUBJECT_BYTES);
-    for (uint32_t place = 0; place < 4u; place++) subject[place] = (uint8_t)(number >> (8u * place));
+    for (uint32_t place = 0; place < 4u; place++) subject[place] = (number >> (8u * place)) & UINT8_MAX;
 }
 
 void alerts_bench_subject_of(uint8_t subject[NOTIFY_SUBJECT_BYTES], uint16_t kind, uint32_t number) {
@@ -99,7 +100,7 @@ void alerts_bench_preset_used(uint32_t used) {
 }
 
 static uint32_t pack(const void *fixed, uint32_t fixed_bytes, const char *tail) {
-    uint32_t tail_bytes = tail == NULL ? 0u : (uint32_t)strlen(tail);
+    uint32_t tail_bytes = tail == NULL ? 0u : testfit_u32(strlen(tail));
     if (fixed_bytes + tail_bytes > sizeof sent) return 0;
     memset(sent, 0, sizeof sent);
     memcpy(sent, fixed, fixed_bytes);
@@ -122,7 +123,7 @@ evtest_rc alerts_bench_deliver(uint16_t kind, const void *fixed, uint32_t fixed_
 }
 
 static notify_opened opened_of(const bench_raise *spec) {
-    notify_opened opened = {.kind = spec->kind, .title_bytes = (uint16_t)strlen(spec->title), .night = spec->night,
+    notify_opened opened = {.kind = spec->kind, .title_bytes = testfit_u16(strlen(spec->title)), .night = spec->night,
                             .amount_cents = spec->amount};
     alerts_bench_subject_of(opened.subject, spec->kind, spec->number);
     return opened;
@@ -136,7 +137,7 @@ evtest_rc alerts_bench_fold_opened(const bench_raise *spec, int64_t time_us) {
 
 evtest_rc alerts_bench_fold_done(const bench_mark *mark, int64_t time_us) {
     notify_done done = {.notification = mark->notification, .person = mark->person,
-                        .note_bytes = mark->note == NULL ? 0u : (uint16_t)strlen(mark->note)};
+                        .note_bytes = mark->note == NULL ? 0u : testfit_u16(strlen(mark->note))};
     evtest_event event = event_of(NOTIFY_DONE, pack(&done, sizeof done, mark->note), time_us);
     return evtest_kit_fold(&kit, &event);
 }
@@ -173,7 +174,7 @@ call_request alerts_bench_call(uint32_t person) {
 }
 
 evtest_rc alerts_bench_raise(const bench_raise *spec, bool step) {
-    notify_raise raise = {.kind = spec->kind, .title_bytes = (uint16_t)strlen(spec->title), .night = spec->night,
+    notify_raise raise = {.kind = spec->kind, .title_bytes = testfit_u16(strlen(spec->title)), .night = spec->night,
                           .amount_cents = spec->amount};
     evtest_event event;
     alerts_bench_subject_of(raise.subject, spec->kind, spec->number);
@@ -183,7 +184,7 @@ evtest_rc alerts_bench_raise(const bench_raise *spec, bool step) {
 
 evtest_rc alerts_bench_mark(const bench_mark *mark, bool step) {
     notify_mark_done request = {.call = alerts_bench_call(mark->person), .notification = mark->notification,
-                                .note_bytes = mark->note == NULL ? 0u : (uint16_t)strlen(mark->note)};
+                                .note_bytes = mark->note == NULL ? 0u : testfit_u16(strlen(mark->note))};
     evtest_event event = event_of(NOTIFY_MARK_DONE, pack(&request, sizeof request, mark->note),
                                   alerts_bench_later_us());
     return step ? evtest_kit_step(&kit, &event) : evtest_kit_deliver(&kit, &event);
@@ -207,7 +208,7 @@ typedef struct expectation {
 } expectation;
 
 static bool matches(uint32_t index, const expectation *wanted) {
-    uint32_t tail_bytes = wanted->tail == NULL ? 0u : (uint32_t)strlen(wanted->tail);
+    uint32_t tail_bytes = wanted->tail == NULL ? 0u : testfit_u32(strlen(wanted->tail));
     evtest_expect want = {.kind = wanted->kind, .len = wanted->fixed_bytes + tail_bytes, .payload = expected};
     if (wanted->fixed_bytes + tail_bytes > sizeof expected) return false;
     memset(expected, 0, sizeof expected);
@@ -234,7 +235,7 @@ bool alerts_bench_refused(uint32_t index, uint32_t notification, uint8_t reason)
 
 bool alerts_bench_done(uint32_t index, const bench_mark *mark) {
     notify_done done = {.notification = mark->notification, .person = mark->person,
-                        .note_bytes = mark->note == NULL ? 0u : (uint16_t)strlen(mark->note)};
+                        .note_bytes = mark->note == NULL ? 0u : testfit_u16(strlen(mark->note))};
     return matches(index, &(expectation){NOTIFY_DONE, &done, sizeof done, mark->note});
 }
 

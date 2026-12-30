@@ -95,7 +95,36 @@ static void t_a_text_has_640_bytes_at_most(ctest_t *test) {
     CHECK_EQ_I64(test, kit_read(&tree, bytes_641), LAYOUT_LONG);
 }
 
+static size_t write_long(layout *tree, size_t name_length, uint8_t phone_count, core_buf_t *text) {
+    static char bytes[2 * LAYOUT_TEXT_MAX];
+    if (kit_read(tree, longest_without_phone) != LAYOUT_OK) return 0;
+    for (uint32_t panel = 0; panel < tree->panel_count; panel++) {
+        memset(tree->panels[panel].name + name_length, 0, LAYOUT_NAME_MAX - name_length);
+    }
+    for (uint8_t place = 1; place <= phone_count; place++) tree->panels[place - 1].phone = place;
+    return core_buf_init(text, bytes, sizeof bytes) && layout_write(tree, text) ? strlen(core_buf_cstr(text)) : 0;
+}
+
+static void t_names_of_12_letters_fit_with_all_in_phone(ctest_t *test) {
+    static layout tree;
+    core_buf_t text;
+    CHECK_EQ_U64(test, write_long(&tree, 12, LAYOUT_PANELS_MAX, &text), 616);
+    CHECK_EQ_I64(test, kit_read(&tree, core_buf_cstr(&text)), LAYOUT_OK);
+    CHECK_EQ_STR(test, kit_write(&tree), core_buf_cstr(&text));
+}
+
+static void t_names_of_24_letters_can_be_too_long_with_phone(ctest_t *test) {
+    static layout tree;
+    core_buf_t text;
+    CHECK_EQ_U64(test, write_long(&tree, LAYOUT_NAME_MAX, 5, &text), 725);
+    CHECK_EQ_I64(test, kit_read(&tree, core_buf_cstr(&text)), LAYOUT_LONG);
+    CHECK_EQ_U64(test, write_long(&tree, LAYOUT_NAME_MAX, LAYOUT_PANELS_MAX, &text), 1000);
+    CHECK_EQ_I64(test, kit_read(&tree, core_buf_cstr(&text)), LAYOUT_LONG);
+}
+
 CTEST_SUITE("layout_limits",
             {"each_limit_holds_at_its_edge", t_each_limit_holds_at_its_edge},
             {"the_longest_layout_without_phone_has_593_bytes", t_the_longest_layout_without_phone_has_593_bytes},
-            {"a_text_has_640_bytes_at_most", t_a_text_has_640_bytes_at_most})
+            {"a_text_has_640_bytes_at_most", t_a_text_has_640_bytes_at_most},
+            {"names_of_12_letters_fit_with_all_in_phone", t_names_of_12_letters_fit_with_all_in_phone},
+            {"names_of_24_letters_can_be_too_long_with_phone", t_names_of_24_letters_can_be_too_long_with_phone})

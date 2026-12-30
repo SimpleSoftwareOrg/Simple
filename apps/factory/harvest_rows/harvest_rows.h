@@ -30,6 +30,6 @@ extern const char harvest_rows_again_program[];
 extern const char harvest_rows_clear_program[];
 extern const char harvest_rows_agent_program[];
 
-bool harvest_rows_build(const container_spec *run, harvest_rows *rows);
+__attribute__((warn_unused_result)) bool harvest_rows_build(const container_spec *run, harvest_rows *rows);
 
 #endif

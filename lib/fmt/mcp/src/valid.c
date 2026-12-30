@@ -26,7 +26,7 @@ static bool toolset_valid(const mcp_toolset_t *set) {
 
 static bool toolset_names(const mcp_toolset_t *set, size_t before, core_str_t name) {
     for (size_t k = 0; k < before; k++) {
-        if (core_str_eq(set->tools[k].name, name)) {
+        if (set->tools[k].name.len == name.len && core_str_eq(set->tools[k].name, name)) {
             return true;
         }
     }

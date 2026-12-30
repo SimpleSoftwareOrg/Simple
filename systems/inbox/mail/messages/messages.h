@@ -104,27 +104,27 @@ _Static_assert(sizeof(mail_removal_item) == 64, "mail_removal_item is 64 bytes")
 
 extern const ev_module messages_module;
 
-bool mail_messages_derive_id(uint8_t channel, const uint8_t ext_hash[MAIL_HASH_BYTES],
-                             const uint8_t thread_hash[MAIL_HASH_BYTES], uint8_t out_id[MAIL_ID_BYTES]);
-bool mail_messages_derive_thread_id(uint8_t channel, const uint8_t thread_hash[MAIL_HASH_BYTES],
-                                    uint8_t out_id[MAIL_ID_BYTES]);
-bool mail_messages_can_move(uint8_t from_state, uint8_t to_state);
-int64_t mail_messages_deadline(const mail_messages_book *book, const mail_message_slot *slot,
-                               uint8_t *out_reason);
-const mail_message_slot *mail_messages_find(const mail_messages_book *book,
-                                            const uint8_t message_id[MAIL_ID_BYTES]);
-const mail_thread_slot *mail_messages_find_thread(const mail_messages_book *book,
-                                                  const uint8_t thread_id[MAIL_ID_BYTES]);
-mail_waiting_counts mail_messages_waiting(const mail_messages_book *book, uint8_t channel);
-size_t mail_messages_thread(const mail_messages_book *book, const uint8_t thread_id[MAIL_ID_BYTES],
-                            const mail_message_slot **out, size_t cap);
-size_t mail_messages_removal_queue(const mail_messages_book *book, int64_t now_utc,
-                                   mail_removal_item *out, size_t cap);
-uint32_t mail_messages_blob_fate(const mail_messages_book *book, const uint8_t hash[MAIL_HASH_BYTES]);
-bool mail_messages_window_closes_utc(const mail_messages_book *book,
-                                     const uint8_t message_id[MAIL_ID_BYTES],
-                                     int64_t *out_closes_utc);
-uint32_t mail_messages_thread_person(const mail_messages_book *book,
-                                     const uint8_t thread_id[MAIL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool mail_messages_derive_id(uint8_t channel, const uint8_t ext_hash[MAIL_HASH_BYTES],
+                                                                 const uint8_t thread_hash[MAIL_HASH_BYTES], uint8_t out_id[MAIL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool mail_messages_derive_thread_id(uint8_t channel, const uint8_t thread_hash[MAIL_HASH_BYTES],
+                                                                        uint8_t out_id[MAIL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool mail_messages_can_move(uint8_t from_state, uint8_t to_state);
+__attribute__((warn_unused_result)) int64_t mail_messages_deadline(const mail_messages_book *book, const mail_message_slot *slot,
+                                                                   uint8_t *out_reason);
+__attribute__((warn_unused_result)) const mail_message_slot *mail_messages_find(const mail_messages_book *book,
+                                                                                const uint8_t message_id[MAIL_ID_BYTES]);
+__attribute__((warn_unused_result)) const mail_thread_slot *mail_messages_find_thread(const mail_messages_book *book,
+                                                                                      const uint8_t thread_id[MAIL_ID_BYTES]);
+__attribute__((warn_unused_result)) mail_waiting_counts mail_messages_waiting(const mail_messages_book *book, uint8_t channel);
+__attribute__((warn_unused_result)) size_t mail_messages_thread(const mail_messages_book *book, const uint8_t thread_id[MAIL_ID_BYTES],
+                                                                const mail_message_slot **out, size_t cap);
+__attribute__((warn_unused_result)) size_t mail_messages_removal_queue(const mail_messages_book *book, int64_t now_utc,
+                                                                       mail_removal_item *out, size_t cap);
+__attribute__((warn_unused_result)) uint32_t mail_messages_blob_fate(const mail_messages_book *book, const uint8_t hash[MAIL_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool mail_messages_window_closes_utc(const mail_messages_book *book,
+                                                                         const uint8_t message_id[MAIL_ID_BYTES],
+                                                                         int64_t *out_closes_utc);
+__attribute__((warn_unused_result)) uint32_t mail_messages_thread_person(const mail_messages_book *book,
+                                                                         const uint8_t thread_id[MAIL_ID_BYTES]);
 
 #endif

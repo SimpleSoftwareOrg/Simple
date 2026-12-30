@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/mcpserve/src/mcpserve_internal.h"
 #include "lib/view/caller/caller.h"
 
@@ -27,8 +28,7 @@ bool mcpserve_call_ends_at(const mcpserve_call *call, const clock_tick *tick) {
 }
 
 uint32_t mcpserve_left_after(uint32_t left_s, uint32_t missed) {
-    uint64_t passed = 1u + (uint64_t)missed;
-    return left_s > passed ? (uint32_t)(left_s - passed) : 0u;
+    return core_left_u32(left_s, 1u + (uint64_t)missed);
 }
 
 static bool lengths_fit(const mcpserve_pending *pending, uint64_t *sum) {

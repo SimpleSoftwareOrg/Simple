@@ -184,8 +184,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     static fuzz_call kit_call;
     fuzz_cursor source = match_fuzz_start(data, size);
     runs++;
-    if (!vm_open()) abort();
-    match_fuzz_seed_world(&source);
+    if (!vm_open() || !match_fuzz_seed_world(&source)) abort();
     make_call(&source, &call);
     kit_call = call;
     kit_call.answered.text_bytes = (uint16_t)call.tail_bytes;

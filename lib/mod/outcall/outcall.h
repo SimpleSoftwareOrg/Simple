@@ -72,7 +72,7 @@ _Static_assert(sizeof(outcall_state) == 1656, "the queue's state is 1,656 bytes"
 extern const ev_module outcall_module;
 extern const clockwake_probe outcall_clock_probe;
 
-clockwake_need outcall_need(const outcall_calls *calls, int64_t time_us);
-clockwake_need outcall_need_view(const ev_view *view, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need outcall_need(const outcall_calls *calls, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need outcall_need_view(const ev_view *view, int64_t time_us);
 
 #endif

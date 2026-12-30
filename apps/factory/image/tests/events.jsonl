@@ -1,9 +1,9 @@
 {"type":"step_start","part":{"type":"step-start"}}
 {"type":"tool_use","part":{"tool":"shell","state":{"status":"completed","input":{"command":"printf 'a\nb'\nls"}}}}
 {"type":"tool_use","part":{"tool":"edit","state":{"status":"error","input":{"path":"README.md"},"error":"no match"}}}
-{"type":"text","part":{"text":"Done.\nThe key is fake-key-for-tests."}}
+{"type":"text","part":{"text":"Done.\nThe key is stand-in-for-tests."}}
 {"type":"step_finish","part":{"reason":"stop","tokens":{"input":12,"output":3}}}
 {"type":"error","error":{"name":"APIError","data":{"message":"bad request"}}}
 {"type":"other"}
-{"type":"tool_use","part":"plain fake-key-for-tests"}
+{"type":"tool_use","part":"plain stand-in-for-tests"}
 {"type":"step_finish","part":"plain"}

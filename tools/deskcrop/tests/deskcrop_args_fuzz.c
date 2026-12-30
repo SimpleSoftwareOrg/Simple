@@ -58,8 +58,8 @@ static void deskcrop_fuzz_delta_sample(void) {
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
-    deskcrop_options options;
-    deskcrop_error error;
+    static deskcrop_options options;
+    static deskcrop_error error;
     int32_t count = deskcrop_fuzz_split(data, size);
     deskcrop_fuzz_delta_sample();
     bool parsed = deskcrop_parse_args(count, deskcrop_fuzz_arguments, &options, &error);

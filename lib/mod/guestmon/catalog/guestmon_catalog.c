@@ -30,6 +30,14 @@ static const ev_field guestmon_key_fields[] = {
      .offset = offsetof(guestmon_key, reserved), .count = 5},
 };
 
+static const ev_field guestmon_release_fields[] = {
+    {.name = "request_num", .scalar = EV_U64, .offset = offsetof(guestmon_release, request_num), .count = 1},
+    {.name = "keep_space", .scalar = EV_U8, .offset = offsetof(guestmon_release, keep_space), .count = 1,
+     .bounded = true, .low = 0, .high = GUESTMON_PRESSED_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
+     .offset = offsetof(guestmon_release, reserved), .count = 7},
+};
+
 static const ev_field guestmon_screendump_fields[] = {
     {.name = "request_num", .scalar = EV_U64, .offset = offsetof(guestmon_screendump, request_num), .count = 1},
 };
@@ -94,6 +102,11 @@ const ev_entry guestmon_key_entry = {
     .fixed_bytes = sizeof(guestmon_key), .fields = guestmon_key_fields,
     .field_count = sizeof guestmon_key_fields / sizeof guestmon_key_fields[0]};
 
+const ev_entry guestmon_release_entry = {
+    .name = "guestmon.release", .border = EV_EXTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(guestmon_release), .fields = guestmon_release_fields,
+    .field_count = sizeof guestmon_release_fields / sizeof guestmon_release_fields[0]};
+
 const ev_entry guestmon_screendump_entry = {
     .name = "guestmon.screendump", .border = EV_EXTERNAL, .use = EV_CONSUMED,
     .fixed_bytes = sizeof(guestmon_screendump), .fields = guestmon_screendump_fields,
@@ -140,6 +153,7 @@ static const ev_entry *const guestmon_entries[] = {
     &guestmon_up_entry,
     &guestmon_down_entry,
     &guestmon_vm_event_entry,
+    &guestmon_release_entry,
 };
 
 const ev_catalog guestmon_library = {

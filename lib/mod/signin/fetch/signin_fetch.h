@@ -73,8 +73,8 @@ _Static_assert(OUTCALL_DONE_ARG_BYTES == KEYSET_DONE_ARG_BYTES, "the done argume
 extern const ev_module fetch_module;
 extern const clockwake_probe fetch_clock_probe;
 
-clockwake_need fetch_need(const signin_pace *pace);
-clockwake_need fetch_need_at(const signin_pace *pace, int64_t time_us);
-clockwake_need fetch_need_view(const ev_view *view, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need fetch_need(const signin_pace *pace);
+__attribute__((warn_unused_result)) clockwake_need fetch_need_at(const signin_pace *pace, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need fetch_need_view(const ev_view *view, int64_t time_us);
 
 #endif

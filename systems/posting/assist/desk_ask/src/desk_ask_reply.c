@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "lib/fmt/jw/jw.h"
 #include "lib/view/rows/rows.h"
 #include "systems/posting/assist/desk_ask/src/desk_ask_internal.h"
@@ -30,7 +31,7 @@ static void desk_ask_emit_blob_audit(const call_request *call, ev_out *out, cons
     entry.caller = call->ticket.caller;
     entry.outcome = audit->outcome;
     entry.reason = audit->reason;
-    (void)desk_ask_emit_desk_blob_audited(out, &entry);
+    desk_ask_emit_desk_blob_audited(out, &entry);
 }
 
 static void desk_ask_emit_audit(const desk_ask_run *run, const desk_ask_audit_spec *audit) {
@@ -44,7 +45,7 @@ static void desk_ask_emit_audit(const desk_ask_run *run, const desk_ask_audit_sp
     entry.caller = run->call->ticket.caller;
     entry.outcome = audit->outcome;
     entry.reason = audit->reason;
-    (void)desk_ask_emit_desk_audited(run->out, &entry);
+    desk_ask_emit_desk_audited(run->out, &entry);
 }
 
 void desk_ask_reply_text(const desk_ask_run *run, core_str_t text, uint8_t is_error,
@@ -75,7 +76,7 @@ void desk_ask_reply_broken(const call_request *call, ev_out *out, uint8_t action
     entry.caller = call->ticket.caller;
     entry.outcome = ASSIST_AUDIT_REFUSED;
     entry.reason = DESK_ASK_REASON_UNAVAILABLE;
-    (void)desk_ask_emit_desk_audited(out, &entry);
+    desk_ask_emit_desk_audited(out, &entry);
     desk_ask_send_rows(out, call->ticket.conn, core_str_from_cstr("unavailable"), 1u);
 }
 
@@ -85,10 +86,10 @@ static void desk_ask_put_kv(json_writer_t *writer, const char *key, core_str_t v
 }
 
 static void desk_ask_put_hex(json_writer_t *writer, const char *key, const uint8_t *bytes, size_t len) {
-    char hex[64];
-    if (len > 32u) return;
-    desk_ask_format_hex(bytes, len, hex);
-    desk_ask_put_kv(writer, key, (core_str_t){hex, len * 2u});
+    char hex[ASSIST_HASH_BYTES * CORE_HEX_SIGNS_OF_BYTE];
+    if (len > ASSIST_HASH_BYTES) return;
+    core_hex_write(hex, bytes, len);
+    desk_ask_put_kv(writer, key, (core_str_t){hex, len * CORE_HEX_SIGNS_OF_BYTE});
 }
 
 bool desk_ask_build_none_json(char *buf, size_t cap, core_str_t *out) {
@@ -179,7 +180,7 @@ void desk_ask_emit_expired_for(ev_out *out, const desk_job_summary *job, const d
     expired.expired_utc = now_utc;
     expired.worker_id = lease->worker_id;
     expired.channel = job->channel;
-    (void)desk_ask_emit_lease_expired(out, &expired);
+    desk_ask_emit_lease_expired(out, &expired);
 }
 
 void desk_ask_wake_for_lease(const desk_ask_run *run, int64_t lease_end_utc) {
@@ -189,5 +190,5 @@ void desk_ask_wake_for_lease(const desk_ask_run *run, int64_t lease_end_utc) {
     if (left > CLOCKWAKE_DATA_MAX_S) left = CLOCKWAKE_DATA_MAX_S;
     (void)desk_ask_narrow_u32((size_t)left, &secs);
     need = (clockwake_need){.seconds = secs, .data_time = true};
-    (void)clockwake_after_step(run->out, ASSIST_CLOCK_WAKE, need, run->facts.state->wake_s);
+    clockwake_after_step(run->out, ASSIST_CLOCK_WAKE, need, run->facts.state->wake_s);
 }

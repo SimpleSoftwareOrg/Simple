@@ -34,6 +34,15 @@ void verify_client_landmark_request_clear(verify_client_state *state) {
     state->landmark.wait_fresh = 0u;
 }
 
+bool verify_client_landmark_step(const work_playbook_loaded *event, ev_bytes steps, uint16_t *out_step) {
+    verify_client_rules_landmark_scan scan;
+    if (out_step == NULL) return false;
+    scan = verify_client_rules_landmark_scan_playbook(event, steps);
+    if (scan.valid == 0u || scan.has_step == 0u) return false;
+    *out_step = scan.step_index;
+    return true;
+}
+
 void verify_client_state_on_playbook(verify_client_state *state, const ev_head *head,
                                      const work_playbook_loaded *event, ev_bytes tail) {
     verify_client_rules_landmark_scan scan;
@@ -144,4 +153,16 @@ bool verify_client_landmark_match(const verify_client_state *state, const work_v
     if (!screen_rules_first(state->checks.records, state->checks.count, step, out_position)) return false;
     *out_screen_step = step;
     return true;
+}
+
+uint8_t verify_client_landmark_judge(const verify_client_state *state, const uint8_t playbook_hash[WORK_HASH_BYTES]) {
+    uint16_t step = 0u;
+    uint16_t position = 0u;
+    if (state == NULL || playbook_hash == NULL) return VERIFY_CLIENT_JUDGE_NOBODY;
+    if (!verify_client_landmark_step_of(state, playbook_hash, &step)) return VERIFY_CLIENT_JUDGE_NOBODY;
+    if (state->checks.valid == 0u || memcmp(state->checks.playbook_hash, playbook_hash, WORK_HASH_BYTES) != 0) {
+        return VERIFY_CLIENT_JUDGE_MODEL;
+    }
+    if (!screen_rules_first(state->checks.records, state->checks.count, step, &position)) return VERIFY_CLIENT_JUDGE_MODEL;
+    return VERIFY_CLIENT_JUDGE_PICTURE;
 }

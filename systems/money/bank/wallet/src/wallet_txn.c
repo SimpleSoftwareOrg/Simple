@@ -14,7 +14,7 @@ void wallet_on_put_txn(const ev_view *view, const ev_head *head, const bank_wall
         return;
     }
     if (wallet_find_txn(book, event->txn_id, &place) && memcmp(&book->txns[place], event, sizeof *event) == 0) return;
-    (void)wallet_emit_txn_set(out, event);
+    wallet_emit_txn_set(out, event);
 }
 
 static void ring_put(wallet_book *book, const bank_wallet_txn *txn) {

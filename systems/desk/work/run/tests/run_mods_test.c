@@ -68,7 +68,7 @@ static void t_run_mods_rejects_bad_chords_and_mismatch(ctest_t *test) {
 
 static void t_run_mods_shift_enter_refused_and_old_log_zero(ctest_t *test) {
     static const uint8_t shift_mod[2] = {GUEST_MOD_SHIFT, 0u};
-    run_step steps[2];
+    static run_step steps[2];
     CHECK(test, run_mods_setup_two_steps(GUEST_KEY_ENTER));
     CHECK_EQ_I64(test, run_mods_send(17u, 2u, shift_mod), EVTEST_OK);
     CHECK(test, run_bench_out_rejected(4));

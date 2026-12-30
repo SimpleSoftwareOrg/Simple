@@ -1,6 +1,7 @@
 #include "lib/ds/sharesplit/tests/sharesplit_kit.h"
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "lib/ds/sharesplit/sharesplit.h"
@@ -33,11 +34,12 @@ const sharesplit_kit_result *sharesplit_kit_one(uint64_t list_price, uint32_t ri
 
 sharesplit_book *sharesplit_kit_book(uint32_t rises, uint64_t list_price, uint32_t rise_ppm) {
     g_book = (sharesplit_book){0};
-    for (uint32_t index = 0; index < rises; index++) sharesplit_kit_one(list_price, rise_ppm);
+    for (uint32_t index = 0; index < rises; index++) {
+        if (!sharesplit_kit_one(list_price, rise_ppm)->taken) return NULL;
+    }
     return &g_book;
 }
 
 const sharesplit_kit_result *sharesplit_kit_first(const sharesplit_kit_case *given) {
-    sharesplit_kit_book(0, 0, 0);
-    return sharesplit_kit_add(given);
+    return sharesplit_kit_book(0, 0, 0) != NULL ? sharesplit_kit_add(given) : NULL;
 }

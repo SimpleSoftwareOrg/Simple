@@ -31,6 +31,7 @@ enum {
     KIT_IN_DOWN = EV_SCOPE_KINDS + 12,
     KIT_IN_VM_EVENT = EV_SCOPE_KINDS + 13,
     KIT_IN_BLOB_STORED = EV_SCOPE_KINDS + 14,
+    KIT_OUT_RELEASE = EV_SCOPE_KINDS + 15,
     KIT_LOG_CAP = 64,
     KIT_SIM_REC_CAP = 8192
 };
@@ -84,22 +85,22 @@ extern kit_env guestmon_kit;
 
 void guestmon_kit_reset(const qmpsim_step *steps, size_t step_count, uint32_t timeout_ms);
 void guestmon_kit_set_steps(const qmpsim_step *steps, size_t step_count);
-bool guestmon_kit_start(void);
-bool guestmon_kit_reopen_no_io(void);
+__attribute__((warn_unused_result)) bool guestmon_kit_start(void);
+__attribute__((warn_unused_result)) bool guestmon_kit_reopen_no_io(void);
 void guestmon_kit_turn(void);
-bool guestmon_kit_run(void);
+__attribute__((warn_unused_result)) bool guestmon_kit_run(void);
 void guestmon_kit_advance(uint64_t millis);
-bool guestmon_kit_push_move(uint64_t req_num, uint16_t pos_x, uint16_t pos_y);
-bool guestmon_kit_push_button(uint64_t req_num, uint8_t button, uint8_t pressed);
-bool guestmon_kit_push_key(uint64_t req_num, uint16_t key_code, uint8_t pressed);
-bool guestmon_kit_push_shot(uint64_t req_num);
-bool guestmon_kit_deliver_raw(uint16_t kind, const void *payload, uint32_t len, bool again);
-const kit_panel_state *guestmon_kit_state(void);
+__attribute__((warn_unused_result)) bool guestmon_kit_push_move(uint64_t req_num, uint16_t pos_x, uint16_t pos_y);
+__attribute__((warn_unused_result)) bool guestmon_kit_push_button(uint64_t req_num, uint8_t button, uint8_t pressed);
+__attribute__((warn_unused_result)) bool guestmon_kit_push_key(uint64_t req_num, uint16_t key_code, uint8_t pressed);
+__attribute__((warn_unused_result)) bool guestmon_kit_push_shot(uint64_t req_num);
+__attribute__((warn_unused_result)) bool guestmon_kit_deliver_raw(uint16_t kind, const void *payload, uint32_t len, bool again);
+__attribute__((warn_unused_result)) const kit_panel_state *guestmon_kit_state(void);
 void guestmon_kit_clear_panel(void);
 void guestmon_kit_write_shot(const char *name, const unsigned char *bytes, size_t len);
-bool guestmon_kit_shot_exists(const char *name);
-bool guestmon_kit_blob_exists(const unsigned char *hash, uint32_t *out_len);
+__attribute__((warn_unused_result)) bool guestmon_kit_shot_exists(const char *name);
+__attribute__((warn_unused_result)) bool guestmon_kit_blob_exists(const unsigned char *hash, uint32_t *out_len);
 void guestmon_kit_clear_recorded(void);
-core_str_t guestmon_kit_recorded(void);
+__attribute__((warn_unused_result)) core_str_t guestmon_kit_recorded(void);
 
 #endif

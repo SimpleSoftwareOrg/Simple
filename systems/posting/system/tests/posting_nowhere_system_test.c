@@ -76,7 +76,10 @@ static void t_a_post_without_a_place_is_named_from_its_approval_on(ctest_t *test
     CHECK(test, approval_kit_says(" is planned for channel 1") && !approval_kit_says(" goes out on channel 1"));
     nowhere_expect_named(test, true);
     place_kit_ids(test, 0, PLACE_KIT_MAIN);
-    nowhere_expect_named(test, false);
+    CHECK(test, !nowhere_list_says(test, POSTING_TOOL_ALERTS, NOWHERE_ROW));
+    CHECK(test, approval_kit_says("alerts: 1 ") && approval_kit_says("kind=planned_key_unknown"));
+    CHECK(test, !nowhere_list_says(test, POSTING_TOOL_WAITING, NOWHERE_ROW) && approval_kit_says("waiting: 0\n"));
+    CHECK(test, !nowhere_list_says(test, POSTING_TOOL_WAITING_ALL, "no_destination count=1 "));
     nowhere_pass(NOWHERE_DUE_S / 2);
     CHECK_EQ_U64(test, approval_kit_calls(), 0u);
     nowhere_pass(NOWHERE_DUE_S);

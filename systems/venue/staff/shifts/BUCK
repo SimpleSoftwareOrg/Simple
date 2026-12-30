@@ -5,6 +5,7 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["shifts.h"] + glob(["src/*.h"]),
     deps = [
+        "//lib/fmt/jutf8:jutf8",
         "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
     ],
@@ -33,6 +34,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/shifts_bench.c", "tests/shifts_direct.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/shifts_bench.h", "tests/shifts_direct.h"],
     exported_deps = [
         ":shifts",
@@ -111,6 +113,18 @@ c_test(
 )
 
 c_test(
+    name = "shifts_times_test",
+    srcs = ["tests/shifts_times_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "shifts_times_log_test",
+    srcs = ["tests/shifts_times_log_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
     name = "shifts_module_test",
     srcs = ["tests/shifts_module_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
@@ -124,6 +138,7 @@ c_library(
         "tests/shifts_fuzz_request.c",
         "tests/shifts_fuzz_tick.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/shifts_fuzz.h"],
     exported_deps = [":bench"],
 )

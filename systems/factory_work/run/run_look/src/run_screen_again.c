@@ -135,7 +135,7 @@ static a2ui_view_rc_t put_press(const uiscreens_draw *draw, const run_screen_sig
 a2ui_view_rc_t run_screen_put_again(const uiscreens_draw *draw, const run_screen_sight *sight, run_screen_live live) {
     char room[AGAIN_JSON_MAX];
     core_buf_t json;
-    (void)core_buf_init(&json, room, sizeof room);
+    CORE_BUF_START(&json, room);
     if (live == RUN_SCREEN_LIVE_SWITCH) return put_routes(draw, sight, &json);
     if (live == RUN_SCREEN_LIVE_OPEN) return put_open(draw, sight, &json);
     if (live == RUN_SCREEN_LIVE_AGAIN) return put_press(draw, sight, &json);

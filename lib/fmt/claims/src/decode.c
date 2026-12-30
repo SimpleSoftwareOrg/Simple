@@ -27,13 +27,13 @@ _Static_assert(CLAIMS_SCRATCH_BYTES == 2 * CLAIMS_SEGMENT_MAX, "scratch holds th
 
 uint8_t claims_sextet(uint8_t byte) {
     if (byte >= 'A' && byte <= 'Z') {
-        return (uint8_t)(byte - 'A');
+        return (byte - 'A') & UINT8_MAX;
     }
     if (byte >= 'a' && byte <= 'z') {
-        return (uint8_t)(byte - 'a' + LETTERS);
+        return (byte - 'a' + LETTERS) & UINT8_MAX;
     }
     if (byte >= '0' && byte <= '9') {
-        return (uint8_t)(byte - '0' + DIGITS_START);
+        return (byte - '0' + DIGITS_START) & UINT8_MAX;
     }
     if (byte == '-') {
         return DASH_SEXTET;
@@ -77,7 +77,7 @@ static void decode_into(core_str_t text, uint8_t *out) {
         held += SEXTET_BITS;
         if (held >= BYTE_BITS) {
             held -= BYTE_BITS;
-            out[written++] = (uint8_t)(bits >> held);
+            out[written++] = (bits >> held) & UINT8_MAX;
             bits &= (1u << held) - 1u;
         }
     }

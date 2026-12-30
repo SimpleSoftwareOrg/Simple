@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>Invite a person</title><link rel="stylesheet" href="/door/door.css"><script type="module" src="/door/door.js"></script></head>
+<body data-page="invite"><main><h1>Invite a person</h1>
+<form id="form" novalidate>
+<label for="address">Email address</label>
+<input id="address" type="email" autocomplete="off">
+<label for="name">Name</label>
+<input id="name" type="text" autocomplete="off">
+<button type="submit" id="go">Make the invitation</button>
+</form>
+<section id="made" hidden>
+<p>This link works once, for 7 days. It is not shown again. Send it to the person yourself.</p>
+<input id="link" readonly aria-label="Link">
+<button type="button" id="copy">Copy the link</button>
+</section>
+<p id="say" role="status"></p><p><a id="next" href="/door" hidden>Go on</a></p>
+<noscript><p>This page needs JavaScript.</p></noscript></main></body></html>

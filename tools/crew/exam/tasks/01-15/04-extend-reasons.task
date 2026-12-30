@@ -1,0 +1,20 @@
+# a catalog grows without changing old entries; catalog of pull request 1786
+commit dd20689afd74ad6dacd09b9e839effe520e8a96e
+break lib/mod/notice/catalog/notice_catalog.h
+old     NOTICE_REASON_FIELDS = 16
+new
+hidden lib/mod/notice/catalog/tests
+hidden lib/mod/notice/catalog/notice.lock
+may lib/mod/notice/catalog/notice_catalog.h
+may lib/mod/notice/catalog/notice_catalog.c
+run bash -c 'clang -std=c17 -w -D_POSIX_C_SOURCE=200809L -I. -Igate -fsanitize=address,undefined -fno-sanitize-recover=undefined lib/mod/notice/catalog/tests/notice_codes_test.c lib/mod/notice/catalog/notice_catalog.c lib/mod/notice/catalog/src/*.c lib/rt/evdecl/src/*.c gate/ctest/{ctest,sanlog}.c -lm -o t.out && ./t.out && python3 -I -B tools/evlock.py --root . write lib/mod/notice/catalog | cmp - lib/mod/notice/catalog/notice.lock'
+pass every_code_keeps_its_number
+minutes 10
+level easy
+why one new number at the end of a list; the only trap is to move an old one
+words
+A refusal of the notice system carries a number for its reason. The numbers are in `lib/mod/notice/catalog/notice_catalog.h` and stand in stored records for ever.
+
+One reason is missing: the fields of a request do not fit together. Add it as `NOTICE_REASON_FIELDS`. No number that is there today may change its meaning, and the new one follows the last. Records with the new reason must be accepted; `notice_catalog.c` uses the name already.
+
+It is C17. AGENTS.md has the rules of the house. The other headers and the BUCK files stay as they are. `gate/ctest` has the small test frame, if you want to write a test of your own; it is not handed in.

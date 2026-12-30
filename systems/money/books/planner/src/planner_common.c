@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/books/planner/src/planner_glue.h"
 
 static const int64_t PLANNER_MICROSECONDS = 1000000;
@@ -67,11 +68,9 @@ books_answered planner_answer_of(const call_request *call, uint8_t outcome) {
 }
 
 void planner_answer(planner_run *run, const books_answered *answered, uint32_t tail_bytes) {
-    core_str_t text = {run->scratch->text, tail_bytes};
     books_answered sent = *answered;
-    if (tail_bytes > BOOKS_ANSWERED_TEXT_MAX) text.len = BOOKS_ANSWERED_TEXT_MAX;
-    sent.text_bytes = (uint16_t)text.len;
-    (void)planner_put_answered_match(run->out, &sent, text);
+    sent.text_bytes = core_at_most_u16(tail_bytes, BOOKS_ANSWERED_TEXT_MAX);
+    (void)planner_put_answered_match(run->out, &sent, (core_str_t){run->scratch->text, sent.text_bytes});
 }
 
 void planner_broken(ev_out *out, const call_request *call) {

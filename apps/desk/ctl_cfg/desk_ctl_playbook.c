@@ -1,7 +1,20 @@
 #include <string.h>
 
-#include "apps/desk/ctl_cfg/desk_ctl_cfg.h"
+#include "apps/desk/ctl_cfg/desk_ctl_cfg_internal.h"
+#include "lib/base/core/parse.h"
+#include "lib/base/core/units.h"
 #include "lib/fmt/sha256/sha256.h"
+
+enum { READBACK_TRIES = 0, READBACK_SPACING = 1, READBACK_ADDRESS_STEP = 2, READBACK_NUMBERS = 3, READBACK_WORDS = 1 + READBACK_NUMBERS };
+enum { STEP_X = 0, STEP_Y = 1, STEP_CAP = 2, STEP_KEY = 3, STEP_FLAGS = 4, STEP_QUESTION = 5, STEP_NUMBERS = 6 };
+enum {
+    STEP_WORD_KIND = 0,
+    STEP_WORD_NUMBERS = 1,
+    STEP_WORD_TEXT = STEP_WORD_NUMBERS + STEP_NUMBERS,
+    STEP_WORD_TARGET,
+    STEP_WORD_LANDMARK,
+    STEP_WORDS
+};
 
 typedef struct desk_pb_key_row {
     uint8_t pb_key;
@@ -10,7 +23,7 @@ typedef struct desk_pb_key_row {
 } desk_pb_key_row;
 
 static bool desk_pb_map_key(uint8_t pb_key, uint16_t *out_key, uint8_t *out_mods) {
-    static const desk_pb_key_row rows[8] = {
+    static const desk_pb_key_row rows[] = {
         {PLAYBOOK_KEY_ENTER, 0u, GUEST_KEY_ENTER}, {PLAYBOOK_KEY_TAB, 0u, GUEST_KEY_TAB},
         {PLAYBOOK_KEY_SHIFT_TAB, GUEST_MOD_SHIFT, GUEST_KEY_TAB}, {PLAYBOOK_KEY_ESCAPE, 0u, GUEST_KEY_ESCAPE},
         {PLAYBOOK_KEY_BACKSPACE, 0u, GUEST_KEY_BACKSPACE}, {PLAYBOOK_KEY_ARROW_DOWN, 0u, GUEST_KEY_ARROW_DOWN},
@@ -18,7 +31,7 @@ static bool desk_pb_map_key(uint8_t pb_key, uint16_t *out_key, uint8_t *out_mods
     };
     *out_mods = 0u;
     *out_key = GUEST_KEY_NONE;
-    for (uint32_t idx = 0u; idx < 8u; idx++) {
+    for (uint32_t idx = 0u; idx < sizeof rows / sizeof rows[0]; idx++) {
         if (rows[idx].pb_key == pb_key) {
             *out_key = rows[idx].guest_key;
             *out_mods = rows[idx].mods;
@@ -59,7 +72,7 @@ static void desk_pb_copy_name(char dst[WORK_NAME_BYTES], const char *src, size_t
 
 static uint32_t desk_pb_ticks_of(uint32_t wait_ms) {
     if (wait_ms == 0u) return 0u;
-    return (wait_ms + 999u) / 1000u;
+    return (wait_ms + CORE_MILLIS_PER_SECOND - 1u) / CORE_MILLIS_PER_SECOND;
 }
 
 static uint8_t desk_pb_screen_qid(const playbook_screen_t *screen) {
@@ -210,26 +223,6 @@ static bool desk_pb_fill_all_steps(const playbook_t *scratch, desk_ctl_parsed *o
     return true;
 }
 
-static bool desk_pb_refuse_landmark(const playbook_screen_t *screen, desk_ctl_parse_err *err) {
-    static const char text[] = "no step checks landmark: ";
-    char reason[DESK_CTL_REASON_MAX] = {0};
-    core_buf_t line;
-    if (core_buf_init(&line, reason, sizeof reason)) {
-        core_buf_put_str(&line, core_str_from_cstr(text));
-        core_buf_put_str(&line, (core_str_t){screen->name, screen->name_len});
-    }
-    desk_ctl_set_err(err, 0u, reason);
-    return false;
-}
-
-static bool desk_pb_landmark_is_checked(const playbook_t *book, const desk_ctl_parsed *out, desk_ctl_parse_err *err) {
-    for (uint8_t idx = 0u; idx < book->step_count; idx++) {
-        const work_step *step = &out->playbook_steps[idx];
-        if ((step->flags & WORK_STEP_FLAG_LANDMARK) != 0u || step->question_code == WORK_QID_SESSION_ALIVE) return true;
-    }
-    return desk_pb_refuse_landmark(&book->screens[book->landmark_screen], err);
-}
-
 static bool desk_pb_check_hash_and_parse(const desk_pb_input *input, uint8_t digest[WORK_HASH_BYTES],
                                          desk_ctl_parse_err *err) {
     playbook_error_t pb_err = {0};
@@ -277,8 +270,8 @@ bool desk_pb_convert_file(const desk_pb_input *input, desk_ctl_parsed *out, desk
 }
 
 static uint8_t desk_pb_rb_kind_code(desk_ctl_span tok) {
-    static const char *const names[6] = {"move", "click", "type", "upload", "key", "wait"};
-    for (uint8_t idx = 0u; idx < 6u; idx++) {
+    static const char *const names[] = {"move", "click", "type", "upload", "key", "wait"};
+    for (uint8_t idx = 0u; idx < sizeof names / sizeof names[0]; idx++) {
         size_t nlen = strlen(names[idx]);
         if (tok.len == nlen && memcmp(tok.ptr, names[idx], nlen) == 0) {
             return desk_ctl_u8_from_u32((uint32_t)idx + 1u);
@@ -289,63 +282,63 @@ static uint8_t desk_pb_rb_kind_code(desk_ctl_span tok) {
 
 static bool desk_pb_rb_opt_name(desk_ctl_span tok, char dst[WORK_NAME_BYTES]) {
     memset(dst, 0, WORK_NAME_BYTES);
-    if (tok.len == 4u && memcmp(tok.ptr, "none", 4u) == 0) return true;
+    if (desk_cfg_key_eq(tok, "none")) return true;
     if (!desk_ctl_site_name_ok((core_str_t){tok.ptr, tok.len})) return false;
     memcpy(dst, tok.ptr, tok.len >= WORK_NAME_BYTES ? WORK_NAME_BYTES - 1u : tok.len);
     return true;
 }
 
 static bool desk_pb_rb_header(desk_ctl_span rest, work_readback_loaded *hdr) {
-    desk_ctl_span toks[4];
-    uint32_t vals[3] = {0u, 0u, 0u};
-    for (uint32_t idx = 0u; idx < 4u; idx++) {
+    desk_ctl_span toks[READBACK_WORDS];
+    uint32_t vals[READBACK_NUMBERS] = {0u, 0u, 0u};
+    for (uint32_t idx = 0u; idx < READBACK_WORDS; idx++) {
         if (!desk_ctl_take_token(&rest, &toks[idx])) return false;
     }
     if (rest.len != 0u) return false;
     if (!desk_ctl_parse_hex_bytes(toks[0], hdr->playbook_hash, WORK_HASH_BYTES)) return false;
-    for (uint32_t idx = 0u; idx < 3u; idx++) {
+    for (uint32_t idx = 0u; idx < READBACK_NUMBERS; idx++) {
         if (!desk_ctl_parse_u32_span(toks[idx + 1u], &vals[idx])) return false;
     }
-    if (vals[0] > WORK_READBACK_TRIES_MAX || vals[1] > WORK_READBACK_SPACING_MAX ||
-        vals[2] >= WORK_READBACK_STEPS_MAX) {
+    if (vals[READBACK_TRIES] > WORK_READBACK_TRIES_MAX || vals[READBACK_SPACING] > WORK_READBACK_SPACING_MAX ||
+        vals[READBACK_ADDRESS_STEP] >= WORK_READBACK_STEPS_MAX) {
         return false;
     }
-    hdr->max_tries = desk_ctl_u16_from_u32(vals[0]);
-    hdr->spacing_ticks = desk_ctl_u16_from_u32(vals[1]);
-    hdr->address_step = desk_ctl_u16_from_u32(vals[2]);
+    hdr->max_tries = desk_ctl_u16_from_u32(vals[READBACK_TRIES]);
+    hdr->spacing_ticks = desk_ctl_u16_from_u32(vals[READBACK_SPACING]);
+    hdr->address_step = desk_ctl_u16_from_u32(vals[READBACK_ADDRESS_STEP]);
     return true;
 }
 
-static bool desk_pb_rb_read_toks(desk_ctl_span rest, desk_ctl_span toks[10],
-                                 uint32_t nums[6], uint8_t *out_kind) {
-    for (uint32_t idx = 0u; idx < 10u; idx++) {
+static bool desk_pb_rb_read_toks(desk_ctl_span rest, desk_ctl_span toks[STEP_WORDS],
+                                 uint32_t nums[STEP_NUMBERS], uint8_t *out_kind) {
+    for (uint32_t idx = 0u; idx < STEP_WORDS; idx++) {
         if (!desk_ctl_take_token(&rest, &toks[idx])) return false;
     }
-    *out_kind = desk_pb_rb_kind_code(toks[0]);
+    *out_kind = desk_pb_rb_kind_code(toks[STEP_WORD_KIND]);
     if (rest.len != 0u || *out_kind == 0u) return false;
-    for (uint32_t idx = 0u; idx < 6u; idx++) {
-        if (!desk_ctl_parse_u32_span(toks[idx + 1u], &nums[idx])) return false;
+    for (uint32_t idx = 0u; idx < STEP_NUMBERS; idx++) {
+        if (!desk_ctl_parse_u32_span(toks[STEP_WORD_NUMBERS + idx], &nums[idx])) return false;
     }
-    return nums[3] <= GUEST_KEY_MAX && nums[4] <= 255u && nums[5] <= WORK_QID_MAX;
+    return nums[STEP_KEY] <= GUEST_KEY_MAX && nums[STEP_FLAGS] <= UINT8_MAX && nums[STEP_QUESTION] <= WORK_QID_MAX;
 }
 
 static bool desk_pb_rb_step(desk_ctl_span rest, work_step *step) {
-    desk_ctl_span toks[10];
-    uint32_t nums[6] = {0u, 0u, 0u, 0u, 0u, 0u};
+    desk_ctl_span toks[STEP_WORDS];
+    uint32_t nums[STEP_NUMBERS] = {0u, 0u, 0u, 0u, 0u, 0u};
     uint8_t kind = 0u;
     memset(step, 0, sizeof *step);
     if (!desk_pb_rb_read_toks(rest, toks, nums, &kind)) return false;
     step->kind = kind;
-    step->pos_x = nums[0];
-    step->pos_y = nums[1];
-    step->cap_ticks = nums[2];
-    step->key_code = desk_ctl_u16_from_u32(nums[3]);
-    step->flags = desk_ctl_u8_from_u32(nums[4]);
-    step->question_code = desk_ctl_u8_from_u32(nums[5]);
+    step->pos_x = nums[STEP_X];
+    step->pos_y = nums[STEP_Y];
+    step->cap_ticks = nums[STEP_CAP];
+    step->key_code = desk_ctl_u16_from_u32(nums[STEP_KEY]);
+    step->flags = desk_ctl_u8_from_u32(nums[STEP_FLAGS]);
+    step->question_code = desk_ctl_u8_from_u32(nums[STEP_QUESTION]);
     if (step->kind == WORK_STEP_KEY && !desk_pb_chord_sendable(step->key_code, 0u)) return false;
-    return desk_pb_rb_opt_name(toks[7], step->text_ref) &&
-           desk_pb_rb_opt_name(toks[8], step->target) &&
-           desk_pb_rb_opt_name(toks[9], step->landmark);
+    return desk_pb_rb_opt_name(toks[STEP_WORD_TEXT], step->text_ref) &&
+           desk_pb_rb_opt_name(toks[STEP_WORD_TARGET], step->target) &&
+           desk_pb_rb_opt_name(toks[STEP_WORD_LANDMARK], step->landmark);
 }
 
 typedef struct desk_pb_rb_acc {
@@ -360,11 +353,11 @@ static bool desk_pb_rb_line(desk_ctl_span line, uint32_t line_num, desk_pb_rb_ac
     desk_ctl_span head;
     if (!desk_ctl_take_token(&line, &head)) return false;
     if (line_num == 1u) {
-        if (head.len != 8u || memcmp(head.ptr, "readback", 8u) != 0) return false;
+        if (!desk_cfg_key_eq(head, "readback")) return false;
         acc->saw_hdr = 1u;
         return desk_pb_rb_header(line, acc->hdr);
     }
-    if (acc->saw_hdr == 0u || head.len != 4u || memcmp(head.ptr, "step", 4u) != 0) return false;
+    if (acc->saw_hdr == 0u || !desk_cfg_key_eq(head, "step")) return false;
     if (acc->count >= WORK_READBACK_STEPS_MAX) return false;
     if (!desk_pb_rb_step(line, &acc->steps[acc->count])) return false;
     acc->count += 1u;
@@ -377,7 +370,7 @@ static bool desk_pb_take_line(core_str_t text, size_t *pos, desk_ctl_span *out_l
     if (start >= text.len) return false;
     while (cur < text.len && text.ptr[cur] != '\n') {
         unsigned char byte = (unsigned char)text.ptr[cur];
-        if (byte < 0x20u || byte == 0x7fu) return false;
+        if (core_ascii_control(byte)) return false;
         cur++;
     }
     if (cur - start == 0u || cur - start > DESK_CTL_LINE_MAX) return false;

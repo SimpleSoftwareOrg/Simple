@@ -5,6 +5,7 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["notice_words.h", "notices.h"] + glob(["src/*.h"]),
     deps = [
+        "//lib/base/core:core",
         "//lib/fmt/jutf8:jutf8",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/clock/catalog:wake",
@@ -14,6 +15,7 @@ c_library(
         "//systems/posting/editorial/lost_words:lost_words",
         "//systems/posting/editorial/posting_when:posting_when",
         "//systems/posting/editorial/staff_chat:staff_chat",
+        "//systems/posting/shared/posting_keys:posting_keys",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
@@ -21,6 +23,7 @@ c_library(
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/posting_facts:posting_facts",
         "//systems/posting/editorial/posting_rights:posting_rights",
+        "//systems/posting/shared/posting_keys:store",
     ],
     visibility = ["PUBLIC"],
 )
@@ -41,9 +44,15 @@ c_library(
 )
 
 c_test(
+    name = "notices_key_test",
+    srcs = ["tests/notices_key_test.c"],
+    deps = [":bench", "//systems/posting/shared/posting_keys:posting_keys"],
+)
+
+c_test(
     name = "notice_words_step_test",
     srcs = ["tests/notice_words_step_test.c"],
-    deps = [":bench"],
+    deps = [":bench", "//systems/posting/shared/posting_halt:posting_halt"],
 )
 
 c_test(

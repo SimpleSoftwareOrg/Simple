@@ -1,0 +1,17 @@
+{
+  "name": "money_night",
+  "title": "Night",
+  "family": "money",
+  "address": "/night/{night}/money",
+  "parent": "night",
+  "thing": "money_night",
+  "need": ["owner"],
+  "blocks": [
+    {"block": "night_left"},
+    {"block": "night_money"},
+    {"block": "night_costs"},
+    {"block": "night_tips"},
+    {"block": "night_bar"},
+    {"block": "night_door"}
+  ]
+}

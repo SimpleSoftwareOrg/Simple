@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ctest/ctest.h"
 #include "systems/posting/system/tests/posting_place_kit.h"
 
 static const char TEXTLESS_STEP[] = " action=edit reason=it has no text yet do=write its text with edit, then approve it ";

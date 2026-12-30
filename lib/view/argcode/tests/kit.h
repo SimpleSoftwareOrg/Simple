@@ -25,10 +25,10 @@ typedef struct kit_table {
 
 typedef enum { KIT_PLAIN = 0, KIT_COMPACTED } kit_plain;
 
-args_reader *argcode_kit_open(const char *json);
-args_reader *argcode_kit_open_full(const char *json);
-const char *argcode_kit_text(void);
-const char *argcode_kit_rows(const kit_table *table);
-const char *kit_agree(const kit_table *table, kit_valid valid, kit_plain plain);
+__attribute__((warn_unused_result)) args_reader *argcode_kit_open(const char *json);
+__attribute__((warn_unused_result)) args_reader *argcode_kit_open_full(const char *json);
+__attribute__((warn_unused_result)) const char *argcode_kit_text(void);
+__attribute__((warn_unused_result)) const char *argcode_kit_rows(const kit_table *table);
+__attribute__((warn_unused_result)) const char *kit_agree(const kit_table *table, kit_valid valid, kit_plain plain);
 
 #endif

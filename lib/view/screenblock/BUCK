@@ -7,4 +7,44 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
+c_library(
+    name = "drawn",
+    srcs = [
+        "src/screenblock_check.c",
+        "src/screenblock_derive.c",
+        "src/screenblock_join.c",
+        "src/screenblock_need.c",
+        "src/screenblock_setting.c",
+    ],
+    headers = [
+        "screenblock_drawn.h",
+        "src/screenblock_internal.h",
+    ],
+    deps = ["//lib/view/screenline:screenline"],
+    exported_deps = [
+        ":screenblock",
+        "//lib/base/core:core",
+        "//lib/view/face:face",
+        "//lib/view/rows:rows",
+        "//lib/view/screendoc:screendoc",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/drawn_kit.c"],
+    headers = ["tests/drawn_kit.h"],
+    deps = [],
+    exported_deps = [":drawn"],
+)
+
 c_test(name = "screenblock_types_test", srcs = ["tests/screenblock_types_test.c"], deps = [":screenblock"])
+
+c_test(name = "screenblock_halves_test", srcs = ["tests/screenblock_halves_test.c"], deps = [":drawn", ":kit"])
+
+c_test(name = "screenblock_need_test", srcs = ["tests/screenblock_need_test.c"], deps = [":drawn", ":kit"])
+
+c_test(name = "screenblock_setting_test", srcs = ["tests/screenblock_setting_test.c"], deps = [":drawn"])
+
+c_test(name = "screenblock_join_test", srcs = ["tests/screenblock_join_test.c"], deps = [":drawn", ":kit"])

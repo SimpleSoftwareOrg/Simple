@@ -25,7 +25,9 @@ run_ledger_book look_kit_ledger;
 run_issues_book look_kit_issues;
 disk_book look_kit_book;
 disk_words_view look_kit_disk;
-const run_screen_sight look_kit_sight = {.screen = &look_kit_view, .ledger = &look_kit_ledger, .issues = &look_kit_issues, .disk = &look_kit_disk};
+project_book look_kit_projects;
+const run_screen_sight look_kit_sight = {.screen = &look_kit_view, .ledger = &look_kit_ledger, .issues = &look_kit_issues, .disk = &look_kit_disk,
+                                         .projects = &look_kit_projects};
 
 run_ledger_row *look_kit_open(uint8_t phase) {
     run_ledger_row *row = &look_kit_ledger.rows[0];
@@ -39,7 +41,19 @@ run_ledger_row *look_kit_open(uint8_t phase) {
     *row = (run_ledger_row){.run_id = LOOK_KIT_RUN, .issue = LOOK_KIT_ISSUE, .phase = phase, .asked_us = LOOK_KIT_SECOND};
     look_kit_view.run_id = LOOK_KIT_RUN;
     look_kit_view.now_us = LOOK_KIT_SECOND;
+    look_kit_view.guards[0].run_id = LOOK_KIT_RUN;
     return row;
+}
+
+void look_kit_two_projects(uint32_t repository_bytes) {
+    memset(&look_kit_projects, 0, sizeof look_kit_projects);
+    if (repository_bytes == 0u) return;
+    look_kit_projects.count = 2;
+    for (uint32_t index = 0; index < look_kit_projects.count; index++) {
+        project_row *row = &look_kit_projects.rows[index];
+        row->facts = (project_set){.project = index + 1u, .state = PROJECT_OPEN, .repository_bytes = repository_bytes & UINT16_MAX};
+        memset(row->repository, 'W', repository_bytes);
+    }
 }
 
 void look_kit_list(const char *text, uint32_t count) {
@@ -89,7 +103,7 @@ static bool draws(uint32_t page) {
     a2ui_view_mem_t mem = {rooms[page].comps, rooms[page].props, rooms[page].data, rooms[page].words};
     uiscreens_draw request = {.state = &look_kit_sight, .bytes = sizeof look_kit_sight, .out = &pages[page], .scratch = &scratch};
     (void)a2ui_view_init(&pages[page], &caps, &mem);
-    (void)core_buf_init(&out, out_room, sizeof out_room);
+    CORE_BUF_START(&out, out_room);
     return run_screen_render(&request) == A2UI_VIEW_OK;
 }
 
@@ -111,7 +125,7 @@ static bool stands_before(const char *end, const char *head, core_str_t text, co
     char mark[MARK_BYTES];
     const char *place;
     core_buf_t want;
-    (void)core_buf_init(&want, mark, sizeof mark);
+    CORE_BUF_START(&want, mark);
     core_buf_put_str(&want, core_str_from_cstr(head));
     core_buf_put_str(&want, text);
     core_buf_put_str(&want, core_str_from_cstr(tail));

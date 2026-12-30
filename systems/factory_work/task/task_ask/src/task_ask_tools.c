@@ -73,7 +73,7 @@ void task_ask_tool_add(const call_request *call, args_reader *reader, ev_out *ou
     uint64_t issue = 0;
     core_str_t title = {NULL, 0};
     task_ask_digits digits;
-    (void)args_known(reader, &task_ask_add_keys);
+    args_known(reader, &task_ask_add_keys);
     (void)args_u64(reader, &task_ask_issue_field, &issue);
     task_ask_read_title(reader, &title);
     if (args_failing(reader)) {

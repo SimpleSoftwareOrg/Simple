@@ -194,7 +194,7 @@ static void line_full_queue(ctest_t *test) {
 }
 
 static void line_restart(ctest_t *test) {
-    unsigned char wire[256];
+    static unsigned char wire[256];
     line_start(test);
     static kit_ask ask;
     ask = line_ask();
@@ -216,7 +216,7 @@ static void line_restart(ctest_t *test) {
 }
 
 static void line_bad_requests(ctest_t *test) {
-    unsigned char wire[256];
+    static unsigned char wire[256];
     line_start(test);
     static kit_ask ask;
     ask = line_ask();

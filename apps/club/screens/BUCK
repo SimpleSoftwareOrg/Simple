@@ -1,0 +1,29 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "screens",
+    srcs = ["clubd_pages.c", "clubd_program.c", "clubd_screens.c", "clubd_screens_blocks.c", "clubd_screens_held.c"],
+    headers = ["clubd_pages.h", "clubd_program.h", "clubd_screens.h", "clubd_screens_blocks.h", "clubd_screens_places.h", "clubd_screens_room.h"],
+    deps = [
+        "//apps/club/face:looks",
+        "//apps/club/face:pages",
+        "//apps/club/face:screens_texts",
+        "//apps/club/face/joins:joins",
+        "//systems/front/system:needs",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/mod/screenbook/catalog:book",
+        "//lib/view/pageaddress:pageaddress",
+        "//lib/view/screenblock:screenblock",
+        "//lib/view/screenfile:screenfile",
+        "//lib/view/screenfile/shelf:shelf",
+    ],
+    visibility = ["//apps/club/..."],
+)
+
+
+c_test(name = "clubd_screens_test", srcs = ["tests/clubd_screens_test.c"], deps = [":screens"])
+c_test(name = "clubd_screens_places_test", srcs = ["tests/clubd_screens_places_test.c"], deps = [":screens", "//apps/club/face:screens_texts"])
+c_test(name = "clubd_screens_book_test", srcs = ["tests/clubd_screens_book_test.c"], deps = [":screens"])
+c_test(name = "clubd_standard_test", srcs = ["tests/clubd_standard_test.c"], deps = [":screens"])

@@ -5,12 +5,17 @@ c_library(
     srcs = ["src/lost_words.c"],
     headers = ["lost_words.h"],
     deps = [
+        "//lib/base/core:core",
+        "//systems/posting/editorial/answer_words:answer_words",
         "//systems/posting/editorial/approval_words:approval_words",
         "//systems/posting/editorial/post_moves:post_moves",
+        "//systems/posting/editorial/posting_out:posting_out",
+        "//systems/posting/editorial/posting_values:posting_values",
         "//systems/posting/shared/posting_approval:posting_approval",
     ],
     exported_deps = [
         "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/held_words:held_words",
         "//systems/posting/editorial/posting_lines:posting_lines",
         "//systems/posting/shared/posting_content:posting_content",
     ],

@@ -20,6 +20,7 @@ enum {
     EVSTEP_TABLE_PART = 1 << 30,
     EVSTEP_ZERO_BLOCK = 32,
     EVSTEP_ZERO_PAGE = EVSTEP_PAGE_BYTES,
+    EVSTEP_ZERO_RUN = 16 * EVSTEP_ZERO_PAGE,
     EVSTEP_PAGE_PROBES = 4,
     EVSTEP_SIZE_AT = 4,
     EVSTEP_ORIGIN_SEQ_AT = RAWFILE_FRAME_BYTES,
@@ -136,30 +137,30 @@ struct evstep_work {
     ev_out out;
 };
 
-bool evstep_engine_holds(const evstep_engine *engine, uint16_t system);
-bool evstep_area_holds(const evstep_area *area);
-bool evstep_outside(const evstep_area *area, const unsigned char *payload, uint32_t len);
-bool evstep_seq_holds(uint64_t seq);
-bool evstep_valid(const ev_entry *entry, const unsigned char *payload, uint32_t len, bool stored);
+__attribute__((warn_unused_result)) bool evstep_engine_holds(const evstep_engine *engine, uint16_t system);
+__attribute__((warn_unused_result)) bool evstep_area_holds(const evstep_area *area);
+__attribute__((warn_unused_result)) bool evstep_outside(const evstep_area *area, const unsigned char *payload, uint32_t len);
+__attribute__((warn_unused_result)) bool evstep_seq_holds(uint64_t seq);
+__attribute__((warn_unused_result)) bool evstep_valid(const ev_entry *entry, const unsigned char *payload, uint32_t len, bool stored);
 
 void evstep_begin(evstep_work *work, const evstep_engine *engine, evstep_area *area, uint16_t system);
 void evstep_limit(evstep_work *work, uint32_t reservation);
 void evstep_result_of(const evstep_work *work, evstep_result *result);
 
-evstep_rc evstep_run_by_reference(const evstep_engine *engine, const evstep_input *input, evstep_area *area,
-                                  evstep_result *result);
-uint32_t evstep_running_bytes(const evstep_input *input, bool by_reference);
-uint32_t evstep_put_input(evstep_work *work, const evstep_input *input);
-uint32_t evstep_put_stored(evstep_work *work, const evstep_input *input);
-bool evstep_running_holds(const evstep_work *work);
+__attribute__((warn_unused_result)) evstep_rc evstep_run_by_reference(const evstep_engine *engine, const evstep_input *input, evstep_area *area,
+                                                                      evstep_result *result);
+__attribute__((warn_unused_result)) uint32_t evstep_running_bytes(const evstep_input *input, bool by_reference);
+__attribute__((warn_unused_result)) uint32_t evstep_put_input(evstep_work *work, const evstep_input *input);
+__attribute__((warn_unused_result)) uint32_t evstep_put_stored(evstep_work *work, const evstep_input *input);
+__attribute__((warn_unused_result)) bool evstep_running_holds(const evstep_work *work);
 void evstep_compact(evstep_work *work, const evstep_input *input);
 void evstep_process(evstep_work *work);
 void evstep_handle(evstep_work *work, const evplan_ref *ref, const ev_head *head, const unsigned char *payload);
-const evplan_ref *evstep_ref_at(const evplan *plan, uint32_t first, uint32_t index);
+__attribute__((warn_unused_result)) const evplan_ref *evstep_ref_at(const evplan *plan, uint32_t first, uint32_t index);
 
 void evstep_out_open(evstep_work *work);
-uint16_t evstep_relocate(const evplan_instance *instance, uint16_t kind);
-uint16_t evstep_emit_row(const evstep_turn *turn, uint16_t kind);
+__attribute__((warn_unused_result)) uint16_t evstep_relocate(const evplan_instance *instance, uint16_t kind);
+__attribute__((warn_unused_result)) uint16_t evstep_emit_row(const evstep_turn *turn, uint16_t kind);
 
 void evstep_close_turn(evstep_work *work);
 void evstep_verify_seals(evstep_work *work);
@@ -170,40 +171,41 @@ void evstep_refuse_named(evstep_work *work, ev_refusal reason, uint16_t instance
 void evstep_refusal_record(evstep_work *work, const evstep_input *input);
 void evstep_zero_step(evstep_work *work);
 
-uint64_t evstep_word_term(uint64_t word, uint64_t position);
-uint64_t evstep_word_sum(const unsigned char *bytes, uint32_t count, uint64_t first_word);
-uint64_t evstep_word_close(uint64_t sum, uint64_t count);
-uint64_t evstep_word_digest(const unsigned char *bytes, uint32_t count);
-uint64_t evstep_word_chain(uint64_t digest, uint64_t value);
-uint64_t evstep_lifted_term(uint64_t word, uint64_t position);
-uint64_t evstep_lifted_sum(const unsigned char *bytes, uint32_t count, uint64_t first_word);
-uint64_t evstep_lifted_blocks(const unsigned char *bytes, uint32_t count, uint64_t first_word);
-uint64_t evstep_page_seal(uint64_t sum, uint64_t first_word);
-evstep_page *evstep_page_slot(const evstep_cache *cache, const unsigned char *bytes, uint64_t first_word);
-uint64_t evstep_cached_sum(const evstep_cache *cache, const unsigned char *bytes, uint32_t count, uint64_t first_word);
+__attribute__((warn_unused_result)) uint64_t evstep_word_term(uint64_t word, uint64_t position);
+__attribute__((warn_unused_result)) uint64_t evstep_word_sum(const unsigned char *bytes, uint32_t count, uint64_t first_word);
+__attribute__((warn_unused_result)) uint64_t evstep_word_close(uint64_t sum, uint64_t count);
+__attribute__((warn_unused_result)) uint64_t evstep_word_digest(const unsigned char *bytes, uint32_t count);
+__attribute__((warn_unused_result)) uint64_t evstep_word_chain(uint64_t digest, uint64_t value);
+__attribute__((warn_unused_result)) uint64_t evstep_lifted_term(uint64_t word, uint64_t position);
+__attribute__((warn_unused_result)) uint64_t evstep_lifted_sum(const unsigned char *bytes, uint32_t count, uint64_t first_word);
+__attribute__((warn_unused_result)) uint64_t evstep_lifted_blocks(const unsigned char *bytes, uint32_t count, uint64_t first_word);
+__attribute__((warn_unused_result)) uint64_t evstep_page_seal(uint64_t sum, uint64_t first_word);
+__attribute__((warn_unused_result)) evstep_page *evstep_page_slot(const evstep_cache *cache, const unsigned char *bytes, uint64_t first_word);
+__attribute__((warn_unused_result)) uint64_t evstep_cached_sum(const evstep_cache *cache, const unsigned char *bytes, uint32_t count, uint64_t first_word);
 void evstep_state_tally(evstep_tally *tally, const unsigned char *state, uint32_t bytes);
 void evstep_states_tally(const evplan *plan, evstep_tally *tally);
-uint64_t evstep_states_digest(const evplan *plan, const unsigned char *owned, uint32_t owned_bytes);
-bool evstep_zero(const unsigned char *bytes, uint64_t count);
-bool evstep_area_clear(const evstep_area *area);
+__attribute__((warn_unused_result)) uint64_t evstep_states_digest(const evplan *plan, const unsigned char *owned, uint32_t owned_bytes);
+__attribute__((warn_unused_result)) bool evstep_zero(const unsigned char *bytes, uint64_t count);
+__attribute__((warn_unused_result)) uint32_t evstep_zero_ahead(const unsigned char *bytes, uint32_t count);
+__attribute__((warn_unused_result)) bool evstep_area_clear(const evstep_area *area);
 void evstep_plan_used(const evplan *plan, evplan_counts *counts);
-uint64_t evstep_plan_digest(evstep_work *work);
-uint64_t evstep_plan_now(evstep_work *work);
-uint64_t evstep_view_terms(const evstep_work *work);
+__attribute__((warn_unused_result)) uint64_t evstep_plan_digest(evstep_work *work);
+__attribute__((warn_unused_result)) uint64_t evstep_plan_now(evstep_work *work);
+__attribute__((warn_unused_result)) uint64_t evstep_view_terms(const evstep_work *work);
 void evstep_view_moved(evstep_work *work, uint64_t before);
 void evstep_guard_open(evstep_work *work, uint32_t base, const unsigned char *payload, uint32_t payload_len);
 void evstep_guard_before(evstep_work *work);
-ev_refusal evstep_guard_after(evstep_work *work);
+__attribute__((warn_unused_result)) ev_refusal evstep_guard_after(evstep_work *work);
 void evstep_guard_fold_before(evstep_work *work, const unsigned char *owned, uint32_t owned_bytes);
 void evstep_guard_fold_span(evstep_work *work, const evstep_span *span);
-ev_refusal evstep_guard_fold_after(evstep_work *work);
+__attribute__((warn_unused_result)) ev_refusal evstep_guard_fold_after(evstep_work *work);
 void evstep_check_rest(evstep_work *work);
-uint64_t evstep_span_sum(const evstep_near *near, const evstep_watch *watch, const evstep_span *span);
-uint32_t evstep_near_find(const evstep_near *near, const unsigned char *base);
+__attribute__((warn_unused_result)) uint64_t evstep_span_sum(const evstep_near *near, const evstep_watch *watch, const evstep_span *span);
+__attribute__((warn_unused_result)) uint32_t evstep_near_find(const evstep_near *near, const unsigned char *base);
 void evstep_near_before(evstep_work *work, const evstep_span *span);
-bool evstep_near_hold(evstep_work *work);
+__attribute__((warn_unused_result)) bool evstep_near_hold(evstep_work *work);
 void evstep_fold_step(evstep_work *work, const ev_head *head, const unsigned char *payload);
 
-const unsigned char *evstep_blob(const ev_view *view, const unsigned char *hash, uint32_t *bytes);
+__attribute__((warn_unused_result)) const unsigned char *evstep_blob(const ev_view *view, const unsigned char *hash, uint32_t *bytes);
 
 #endif

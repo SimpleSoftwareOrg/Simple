@@ -65,7 +65,7 @@ static bool feed_chunk(const char *store, const char *hash) {
     static char path[SAID_PATH_MAX];
     core_buf_t name;
     core_str_t text;
-    (void)core_buf_init(&name, path, sizeof path);
+    CORE_BUF_START(&name, path);
     core_buf_put_str(&name, core_str_from_cstr(store));
     core_buf_put_char(&name, '/');
     for (size_t index = 0; index < SAID_HASH_BYTES; index++) {

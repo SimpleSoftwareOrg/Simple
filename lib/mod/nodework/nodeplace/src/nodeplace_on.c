@@ -30,6 +30,6 @@ void nodeplace_on_look(const ev_view *view, const ev_head *head, const nodework_
     for (uint32_t index = 0; index < count; index++) {
         const nodeplace_answer *answer = &scratch->answers[index];
         nodework_placed placed = {.job = answer->job, .cluster = setup->cluster, .epoch = NODEBOOK_EPOCH, .node = answer->node};
-        (void)nodeplace_emit_placed(out, &placed);
+        nodeplace_emit_placed(out, &placed);
     }
 }

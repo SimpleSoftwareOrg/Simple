@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/shifts/src/shifts_glue.h"
 #include "systems/venue/staff/shifts/tests/shifts_bench.h"
 
@@ -36,7 +37,7 @@ static const evtest_need_config need_config = {.need = bench_need, .context = &s
                                                .cross_kinds = cross_kinds,
                                                .cross_count = sizeof cross_kinds / sizeof cross_kinds[0]};
 
-static const ev_entry *const foreign_entries[] = {&calendar_event_set_entry, &calendar_event_series_set_entry};
+static const ev_entry *const foreign_entries[] = {&calendar_event_set_entry, &calendar_event_series_set_entry, &calendar_event_removed_entry};
 
 static const ev_catalog foreign = {.name = "venue.foreign", .scope = EV_SCOPE_FOREIGN, .entries = foreign_entries,
                                    .entry_count = sizeof foreign_entries / sizeof foreign_entries[0]};
@@ -138,8 +139,8 @@ int64_t shifts_bench_seconds(int64_t seconds) {
 static void numbered(uint8_t identity[STAFF_ID_BYTES], uint8_t mark, unsigned number) {
     memset(identity, 0, STAFF_ID_BYTES);
     identity[0] = mark;
-    identity[14] = (uint8_t)(number >> 8);
-    identity[15] = (uint8_t)number;
+    identity[14] = (number >> 8) & UINT8_MAX;
+    identity[15] = number & UINT8_MAX;
 }
 
 void shifts_bench_id(uint8_t identity[STAFF_ID_BYTES], uint32_t number) {
@@ -187,13 +188,13 @@ bool bench_positions(void) {
 }
 
 bool bench_defaults(unsigned series, const shifts_line *lines, unsigned count, int64_t since_s) {
-    staff_defaults fact = {.line_count = (uint16_t)count};
-    uint32_t tail_bytes = (uint32_t)(count * sizeof lines[0]);
+    staff_defaults fact = {.line_count = testfit_u16(count)};
+    uint32_t tail_bytes = testfit_u32(count * sizeof lines[0]);
     memset(sent, 0, sizeof sent);
     shifts_bench_series_id(fact.series, series);
     memcpy(sent, &fact, sizeof fact);
     if (tail_bytes > 0) memcpy(sent + sizeof fact, lines, tail_bytes);
-    return shifts_bench_fold_at(STAFF_SHIFTS_DEFAULTS_SET, sent, (uint32_t)sizeof fact + tail_bytes, shifts_bench_seconds(since_s));
+    return shifts_bench_fold_at(STAFF_SHIFTS_DEFAULTS_SET, sent, testfit_u32(sizeof fact) + tail_bytes, shifts_bench_seconds(since_s));
 }
 
 staff_shift_row bench_row_fact(unsigned event, shifts_place place, uint8_t flags, uint32_t person) {
@@ -219,12 +220,12 @@ bool bench_drop_row(unsigned event, uint8_t position, uint8_t slot) {
 }
 
 bool bench_note(unsigned event, uint8_t position, uint8_t slot, const char *text) {
-    staff_note note = {.position = position, .slot = slot, .note_bytes = (uint16_t)strlen(text)};
+    staff_note note = {.position = position, .slot = slot, .note_bytes = testfit_u16(strlen(text))};
     shifts_bench_id(note.event, event);
     memset(sent, 0, sizeof sent);
     memcpy(sent, &note, sizeof note);
     memcpy(sent + sizeof note, text, note.note_bytes);
-    return shifts_bench_fold(STAFF_SHIFTS_NOTE_SET, sent, (uint32_t)sizeof note + note.note_bytes);
+    return shifts_bench_fold(STAFF_SHIFTS_NOTE_SET, sent, testfit_u32(sizeof note) + note.note_bytes);
 }
 
 bool bench_frozen(unsigned event, unsigned series, int64_t start, int64_t end) {
@@ -342,14 +343,14 @@ evtest_rc bench_put_position(uint8_t number, const char *name, int32_t pay_cents
 }
 
 evtest_rc bench_put_defaults(unsigned series, const shifts_line *lines, unsigned count, bool step) {
-    staff_put_defaults request = {.call = shifts_bench_call(STAFF_TOOL_SET_DEFAULT_SHIFTS), .line_count = (uint16_t)count};
-    uint32_t tail_bytes = (uint32_t)(count * sizeof lines[0]);
+    staff_put_defaults request = {.call = shifts_bench_call(STAFF_TOOL_SET_DEFAULT_SHIFTS), .line_count = testfit_u16(count)};
+    uint32_t tail_bytes = testfit_u32(count * sizeof lines[0]);
     shifts_bench_series_id(request.series, series);
     if (step) return shifts_bench_send(STAFF_SHIFTS_PUT_DEFAULTS, &(bench_payload){&request, sizeof request, lines, tail_bytes});
     memset(sent, 0, sizeof sent);
     memcpy(sent, &request, sizeof request);
     if (tail_bytes > 0) memcpy(sent + sizeof request, lines, tail_bytes);
-    evtest_event event = {.kind = STAFF_SHIFTS_PUT_DEFAULTS, .len = (uint32_t)sizeof request + tail_bytes,
+    evtest_event event = {.kind = STAFF_SHIFTS_PUT_DEFAULTS, .len = testfit_u32(sizeof request) + tail_bytes,
                           .payload = sent, .time_us = shifts_bench_seconds(BENCH_NOW), .stored = true};
     return evtest_kit_deliver(&kit, &event);
 }
@@ -418,13 +419,13 @@ bool bench_is_position_set(uint32_t index, uint8_t number, const char *name, int
 }
 
 bool bench_is_defaults_set(uint32_t index, unsigned series, const shifts_line *lines, unsigned count) {
-    staff_defaults fact = {.line_count = (uint16_t)count};
-    uint32_t tail_bytes = (uint32_t)(count * sizeof lines[0]);
+    staff_defaults fact = {.line_count = testfit_u16(count)};
+    uint32_t tail_bytes = testfit_u32(count * sizeof lines[0]);
     memset(sent, 0, sizeof sent);
     shifts_bench_series_id(fact.series, series);
     memcpy(sent, &fact, sizeof fact);
     if (tail_bytes > 0) memcpy(sent + sizeof fact, lines, tail_bytes);
-    return matches(index, STAFF_SHIFTS_DEFAULTS_SET, sent, (uint32_t)sizeof fact + tail_bytes);
+    return matches(index, STAFF_SHIFTS_DEFAULTS_SET, sent, testfit_u32(sizeof fact) + tail_bytes);
 }
 
 bool bench_is_rejected(uint32_t index, uint8_t command, uint8_t reason) {

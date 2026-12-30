@@ -34,30 +34,30 @@ typedef struct feedback_view_range {
     size_t total;
 } feedback_view_range;
 
-unsigned char *feedback_view_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
-const requests_book *feedback_view_read_book(const ev_view *view);
-const venue_people_people *feedback_view_read_people(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *feedback_view_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const requests_book *feedback_view_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) const venue_people_people *feedback_view_read_people(const ev_view *view);
 
 void feedback_view_on_answered(const ev_view *view, const ev_head *head, const feedback_answered *event, ev_out *out);
-feedback_view_plan feedback_view_plan_for(const feedback_view_subject *subject, uint32_t tail_bytes);
-feedback_view_plan feedback_view_plan_write(const feedback_view_subject *subject);
-feedback_view_plan feedback_view_plan_refusal(const feedback_view_subject *subject);
-feedback_view_plan feedback_view_plan_read(const feedback_view_subject *subject);
-feedback_view_plan feedback_view_broken(void);
+__attribute__((warn_unused_result)) feedback_view_plan feedback_view_plan_for(const feedback_view_subject *subject, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) feedback_view_plan feedback_view_plan_write(const feedback_view_subject *subject);
+__attribute__((warn_unused_result)) feedback_view_plan feedback_view_plan_refusal(const feedback_view_subject *subject);
+__attribute__((warn_unused_result)) feedback_view_plan feedback_view_plan_read(const feedback_view_subject *subject);
+__attribute__((warn_unused_result)) feedback_view_plan feedback_view_broken(void);
 
 void feedback_view_put_id(rows *builder, uint32_t request);
 void feedback_view_put_date(rows *builder, int64_t utc);
 void feedback_view_put_time(rows *builder, int64_t utc);
 void feedback_view_put_name(rows *builder, const venue_people_people *people, uint32_t person);
-size_t feedback_view_name_bytes(const venue_people_people *people, uint32_t person);
+__attribute__((warn_unused_result)) size_t feedback_view_name_bytes(const venue_people_people *people, uint32_t person);
 void feedback_view_put_indented(rows *builder, uint8_t key, core_str_t text);
-size_t feedback_view_indented_bytes(core_str_t text);
-const char *feedback_view_kind_word(uint8_t kind);
-const char *feedback_view_status_word(uint8_t kind, uint8_t status);
+__attribute__((warn_unused_result)) size_t feedback_view_indented_bytes(core_str_t text);
+__attribute__((warn_unused_result)) const char *feedback_view_kind_word(uint8_t kind);
+__attribute__((warn_unused_result)) const char *feedback_view_status_word(uint8_t kind, uint8_t status);
 void feedback_view_put_status_of(rows *builder, const requests_entry *entry);
 
 void feedback_view_put_line(rows *builder, const feedback_view_subject *subject, uint32_t request);
-bool feedback_view_recent(const feedback_view_subject *subject, int64_t utc);
+__attribute__((warn_unused_result)) bool feedback_view_recent(const feedback_view_subject *subject, int64_t utc);
 
 void feedback_view_fill_added(rows *builder, const void *subject);
 void feedback_view_fill_commented(rows *builder, const void *subject);
@@ -73,11 +73,11 @@ void feedback_view_fill_offset(rows *builder, const void *subject);
 void feedback_view_fill_get(rows *builder, const void *subject);
 void feedback_view_fill_comments_from(rows *builder, const void *subject);
 
-bool feedback_view_edit_bits(const feedback_view_subject *subject, uint8_t *edits);
-requests_filter feedback_view_filter(const feedback_view_subject *subject);
-size_t feedback_view_list_total(const feedback_view_subject *subject);
-size_t feedback_view_comment_total(const feedback_view_subject *subject, uint32_t request);
-size_t feedback_view_comments_highest(const feedback_view_subject *subject);
+__attribute__((warn_unused_result)) bool feedback_view_edit_bits(const feedback_view_subject *subject, uint8_t *edits);
+__attribute__((warn_unused_result)) requests_filter feedback_view_filter(const feedback_view_subject *subject);
+__attribute__((warn_unused_result)) size_t feedback_view_list_total(const feedback_view_subject *subject);
+__attribute__((warn_unused_result)) size_t feedback_view_comment_total(const feedback_view_subject *subject, uint32_t request);
+__attribute__((warn_unused_result)) size_t feedback_view_comments_highest(const feedback_view_subject *subject);
 
 void feedback_view_put_history(rows *builder, const feedback_view_subject *subject, uint32_t request);
 void feedback_view_put_comments(rows *builder, const feedback_view_subject *subject, uint32_t request);

@@ -4,6 +4,7 @@
 
 #include "lib/base/core/arena.h"
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/books/ask_close/src/ask_close_glue.h"
 
@@ -43,10 +44,10 @@ static unsigned char *ask_close_reserve(ev_out *out, uint16_t tool, const books_
 static void ask_close_closing(const call_request *call, books_answered *answered, core_str_t text, ev_out *out) {
     unsigned char *tail = NULL;
     answered->call = *call;
-    answered->text_bytes = (uint16_t)text.len;
+    if (!core_narrow_u16(text.len, &answered->text_bytes)) return;
     tail = ask_close_reserve(out, call->ticket.tool, answered);
     if (tail == NULL) return;
-    if (text.len > 0u) memcpy(tail, text.ptr, text.len);
+    if (answered->text_bytes > 0u) memcpy(tail, text.ptr, answered->text_bytes);
     ev_commit(out);
 }
 
@@ -78,7 +79,8 @@ bool ask_close_settled(const ask_close_run *run) {
 bool ask_close_keys(const ask_close_run *run, const char *const *names, uint8_t count) {
     args_keys keys = {.names = names, .count = count, .echo = ARGS_ECHO_QUESTION, .before = "unknown argument: ",
                       .after = "."};
-    return args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
+    return !args_failing(run->reader);
 }
 
 void ask_close_fail_number(const ask_close_run *run, const char *before, uint64_t number, const char *after) {
@@ -116,8 +118,8 @@ static bool ask_close_open(ask_close_work *work, const call_request *call, const
     ask_close_scratch *scratch = ev_scratch(out, &scratch_bytes);
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     if (scratch == NULL || scratch_bytes < sizeof *scratch || tail_bytes != call->args_bytes) return false;
-    (void)core_arena_init(&work->arena, scratch->arena, sizeof scratch->arena);
-    (void)core_buf_init(&work->text, scratch->text, sizeof scratch->text);
+    CORE_ARENA_START(&work->arena, scratch->arena);
+    CORE_BUF_START(&work->text, scratch->text);
     return args_open(&work->reader, &work->arena, (core_str_t){.ptr = (const char *)tail, .len = tail_bytes},
                      &work->text);
 }

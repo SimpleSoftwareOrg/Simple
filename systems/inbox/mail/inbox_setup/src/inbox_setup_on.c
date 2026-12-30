@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/inbox/mail/inbox_setup/src/inbox_setup_internal.h"
 
 typedef struct inbox_setup_work {
@@ -39,8 +40,8 @@ static bool inbox_setup_open_args(inbox_setup_work *work, const call_request *ev
     uint32_t tail_bytes = 0;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     if (tail_bytes != event->args_bytes || (tail_bytes > 0U && tail == NULL)) return false;
-    (void)core_arena_init(&work->arena, scratch->arena, sizeof scratch->arena);
-    (void)core_buf_init(&work->text, scratch->text, sizeof scratch->text);
+    CORE_ARENA_START(&work->arena, scratch->arena);
+    CORE_BUF_START(&work->text, scratch->text);
     return args_open(&work->reader, &work->arena, (core_str_t){.ptr = (const char *)tail, .len = tail_bytes},
                      &work->text);
 }
@@ -92,7 +93,7 @@ void inbox_setup_on_call_asked(const ev_view *view, const ev_head *head,
     uint32_t scratch_bytes = 0;
     inbox_setup_scratch *scratch = ev_scratch(out, &scratch_bytes);
     inbox_setup_work work;
-    int64_t secs = head->time_us / 1000000;
+    int64_t secs = head->time_us / CORE_MICROS_PER_SECOND;
     mail_setup_viewed viewed;
     inbox_setup_run run;
     if (!inbox_setup_ticket_valid(event) || !inbox_setup_address_own(view, event)) return;
@@ -103,8 +104,8 @@ void inbox_setup_on_call_asked(const ev_view *view, const ev_head *head,
         .replies = inbox_setup_read_replies(view), .roles = inbox_setup_read_roles(view),
         .access = inbox_setup_read_access(view), .audit = inbox_setup_read_audit(view),
         .reader = &work.reader, .viewed = &viewed, .out = out,
-        .now_utc = head->time_us % 1000000 < 0 ? secs - 1 : secs,
+        .now_utc = head->time_us % CORE_MICROS_PER_SECOND < 0 ? secs - 1 : secs,
         .scratch = scratch_bytes < sizeof *scratch ? NULL : scratch};
     inbox_setup_run_call(&run, &work, view);
-    (void)inbox_setup_emit_viewed(out, &viewed);
+    inbox_setup_emit_viewed(out, &viewed);
 }

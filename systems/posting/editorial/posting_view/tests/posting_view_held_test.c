@@ -45,8 +45,8 @@ static void t_waiting_shows_held_publication_with_counts(ctest_t *test) {
     held_open(test, &answer, POSTING_TOOL_WAITING);
     held_move_event(1800100000);
     CHECK_EQ_I64(test, posting_view_bench_render(&held_bench, &answer, NULL, 0), EVTEST_OK);
-    CHECK(test, strstr(held_bench.rendered, "state=held action=approve post_id=10000000000000000000000000000002 do=this post is approved already"
-                                            " and waits for post 10000000000000000000000000000002: approve that one, or withdraw it"
+    CHECK(test, strstr(held_bench.rendered, "state=held action=show post_id=10000000000000000000000000000002 do=this post is approved already"
+                                            " and waits for post 10000000000000000000000000000002: do first what its own row says, or withdraw it"
                                             " reason=held for the week's batch: 1 of 2 approved") != NULL);
     CHECK(test, strstr(held_bench.rendered, "waiting: 2") != NULL);
 }
@@ -84,6 +84,37 @@ static void t_waiting_leads_to_the_own_row_of_a_missing_post_without_a_text(ctes
                                             " reason=held for the week's batch: 1 of 2 approved") != NULL);
     CHECK(test, strstr(held_bench.rendered, "post 10000000000000000000000000000002 ") != NULL);
     CHECK(test, strstr(held_bench.rendered, "approve that one") == NULL);
+}
+
+static void held_seed_not_found(uint32_t slot) {
+    const posting_view_bench_pub_spec spec = {.num = slot + 1u, .channel = 1u, .state = EDITORIAL_PUB_LIVE_STATE,
+                                              .stamp_us = POSTING_VIEW_BENCH_BASE_US};
+    pub_follow_state *follow = posting_view_bench_follow();
+    posting_alert_record *alert = &posting_view_bench_alerts()->records[slot];
+    const uint8_t *pub_id = posting_view_bench_pubs()->records[slot].pub_id;
+    posting_view_bench_seed_pub(&spec);
+    follow->actions[slot] = (pub_follow_action){.channel = 1u, .operation = EDITORIAL_FOLLOW_OP_DELETE,
+                                                .status = PUB_FOLLOW_STATUS_FAILED, .reason = EDITORIAL_FOLLOW_ALERT_PERSON};
+    follow->marks[slot] = (pub_follow_mark){.channel = 1u, .used = 1u, .state = PUB_FOLLOW_MARK_SEEN};
+    *alert = (posting_alert_record){.active = 1u, .kind = POSTING_ALERT_PUB_ATTENTION, .channel = 1u,
+                                    .reason = EDITORIAL_FOLLOW_ALERT_PERSON};
+    memcpy(follow->actions[slot].pub_id, pub_id, EDITORIAL_ID_BYTES);
+    memcpy(follow->marks[slot].pub_id, pub_id, EDITORIAL_ID_BYTES);
+    memcpy(alert->subject, pub_id, EDITORIAL_ID_BYTES);
+    follow->action_count = slot + 1u;
+    follow->mark_count = slot + 1u;
+}
+
+static void t_waiting_all_answers_with_forty_messages_not_found(ctest_t *test) {
+    editorial_posting_answered answer;
+    held_open(test, &answer, POSTING_TOOL_WAITING_ALL);
+    held_seed_not_found(0u);
+    CHECK_EQ_I64(test, posting_view_bench_render(&held_bench, &answer, NULL, 0), EVTEST_OK);
+    CHECK(test, strstr(held_bench.rendered, "seen_not_found pub_id=") != NULL);
+    CHECK(test, strstr(held_bench.rendered, "seen_not_found more=") == NULL);
+    for (uint32_t slot = 1u; slot < 40u; slot++) held_seed_not_found(slot);
+    CHECK_EQ_I64(test, posting_view_bench_render(&held_bench, &answer, NULL, 0), EVTEST_OK);
+    CHECK(test, strstr(held_bench.rendered, "seen_not_found more=39 action=waiting\n") != NULL);
 }
 
 static void held_expect(ctest_t *test, const editorial_posting_answered *answer, const char *tail, const char *words) {
@@ -214,6 +245,7 @@ CTEST_SUITE("posting_view_held",
             {"schedule_says_what_the_batch_does", t_schedule_says_what_the_batch_does},
             {"approve_says_what_the_batch_does", t_approve_says_what_the_batch_does},
             {"approve_period_says_it_for_each_post", t_approve_period_says_it_for_each_post},
+            {"waiting_all_answers_with_forty_messages_not_found", t_waiting_all_answers_with_forty_messages_not_found},
             {"where_shows_held_publication_with_counts", t_where_shows_held_publication_with_counts},
             {"waiting_names_the_first_of_several_missing_posts", t_waiting_names_the_first_of_several_missing_posts},
             {"waiting_shows_held_publication_with_counts", t_waiting_shows_held_publication_with_counts})

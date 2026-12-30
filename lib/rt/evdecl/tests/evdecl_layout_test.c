@@ -23,6 +23,19 @@ static void t_started_offsets_and_size_are_those_of_the_runtime_catalog(ctest_t 
     CHECK_EQ_U64(test, offsetof(ev_started, starts), 0);
 }
 
+static void t_version_offsets_and_size_are_those_of_the_runtime_catalog(ctest_t *test) {
+    CHECK_EQ_U64(test, sizeof(ev_version), 40);
+    CHECK_EQ_U64(test, offsetof(ev_version, digest), 0);
+    CHECK_EQ_U64(test, sizeof(((ev_version *)0)->digest), EV_VERSION_DIGEST_BYTES);
+    CHECK_EQ_U64(test, offsetof(ev_version, index), 32);
+    CHECK_EQ_U64(test, offsetof(ev_version, form), 34);
+    CHECK_EQ_U64(test, offsetof(ev_version, reserved), 36);
+    CHECK_EQ_U64(test, sizeof(((ev_version *)0)->reserved), 4);
+    CHECK_EQ_U64(test, EV_VERSION_PROGRAM, 1);
+    CHECK_EQ_U64(test, EV_VERSION_SHARED_OBJECT, 2);
+    CHECK_EQ_U64(test, EV_VERSION_LAST, 65535);
+}
+
 static void t_step_refused_has_no_padding_so_its_bytes_are_all_declared(ctest_t *test) {
     ev_step_refused refused;
     unsigned char image[sizeof refused];
@@ -80,6 +93,7 @@ CTEST_SUITE("evdecl_layout",
     {"step_refused_offsets_and_size_are_those_of_the_runtime_catalog",
      t_step_refused_offsets_and_size_are_those_of_the_runtime_catalog},
     {"started_offsets_and_size_are_those_of_the_runtime_catalog", t_started_offsets_and_size_are_those_of_the_runtime_catalog},
+    {"version_offsets_and_size_are_those_of_the_runtime_catalog", t_version_offsets_and_size_are_those_of_the_runtime_catalog},
     {"step_refused_has_no_padding_so_its_bytes_are_all_declared", t_step_refused_has_no_padding_so_its_bytes_are_all_declared},
     {"refusal_reasons_are_numbered_from_none_to_seal_broken", t_refusal_reasons_are_numbered_from_none_to_seal_broken},
     {"blob_windows_is_ten_and_is_the_last_reason", t_blob_windows_is_ten_and_is_the_last_reason},

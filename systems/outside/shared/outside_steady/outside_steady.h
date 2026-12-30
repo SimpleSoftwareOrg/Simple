@@ -3,7 +3,7 @@
 
 #include <stddef.h>
 
-size_t outside_steady_icash(unsigned char *bytes, size_t len);
-size_t outside_steady_d1(unsigned char *bytes, size_t len);
+__attribute__((warn_unused_result)) size_t outside_steady_icash(unsigned char *bytes, size_t len);
+__attribute__((warn_unused_result)) size_t outside_steady_d1(unsigned char *bytes, size_t len);
 
 #endif

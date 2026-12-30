@@ -1,0 +1,25 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "holds",
+    srcs = ["src/pageblocks_holds.c"],
+    headers = ["pageblocks_holds.h"],
+    deps = ["//lib/view/screenframe:screenframe"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/view/blockpage:blockpage",
+    ],
+    visibility = ["//lib/view/pageblocks/..."],
+)
+
+c_test(
+    name = "pageblocks_holds_test",
+    srcs = ["tests/pageblocks_holds_test.c"],
+    deps = [":holds"],
+)
+
+c_fuzz(
+    name = "pageblocks_holds_fuzz",
+    srcs = ["tests/pageblocks_holds_fuzz.c"],
+    deps = [":holds"],
+)

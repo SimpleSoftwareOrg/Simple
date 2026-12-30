@@ -291,6 +291,7 @@ static void t_a_mark_list_the_host_cannot_keep_is_refused(ctest_t *test) {
     static const evhost_wait_kind outside[] = {{.system = 2, .kind = HALL_BULK}};
     static const evhost_wait_kind emitted[] = {{.system = VENUE, .kind = HALL_NOTE}};
     static const evhost_wait_kind started[] = {{.system = VENUE, .kind = EV_KIND_STARTED}};
+    static const evhost_wait_kind version[] = {{.system = VENUE, .kind = EV_KIND_VERSION}};
     CHECK_EQ_I64(test, open_wide(many_waits, EVHOST_MAX_WAIT_KINDS + 1), EVHOST_ARG);
     CHECK_EQ_I64(test, open_wide(NULL, 1), EVHOST_ARG);
     CHECK_EQ_I64(test, open_wide(outside, 1), EVHOST_ARG);
@@ -298,6 +299,8 @@ static void t_a_mark_list_the_host_cannot_keep_is_refused(ctest_t *test) {
     CHECK_EQ_I64(test, open_wide(emitted, 1), EVHOST_ARG);
     CHECK(test, !kit_lock_held());
     CHECK_EQ_I64(test, open_wide(started, 1), EVHOST_ARG);
+    CHECK(test, !kit_lock_held());
+    CHECK_EQ_I64(test, open_wide(version, 1), EVHOST_ARG);
     CHECK(test, !kit_lock_held());
     CHECK_EQ_I64(test, open_wide(many_waits, EVHOST_MAX_WAIT_KINDS), EVHOST_ARG);
     CHECK_EQ_I64(test, open_wide(bulk_waits, 1), EVHOST_OK);

@@ -1,0 +1,4 @@
+[module."//apps/club/reads:reads"]
+callbacks = [
+    "club_reads_teller.tell",
+]

@@ -67,11 +67,11 @@ typedef struct run_agent_state {
 
 extern const ev_module run_agent_module;
 
-uint32_t run_agent_index(const run_agent_table *table, uint64_t run_id);
-uint32_t run_agent_reading(const run_agent_table *table, uint64_t run_id);
-uint32_t run_agent_room(const run_agent_table *table);
+__attribute__((warn_unused_result)) uint32_t run_agent_index(const run_agent_table *table, uint64_t run_id);
+__attribute__((warn_unused_result)) uint32_t run_agent_reading(const run_agent_table *table, uint64_t run_id);
+__attribute__((warn_unused_result)) uint32_t run_agent_room(const run_agent_table *table);
 void run_agent_count(run_agent_tally *tally, const agent_line *line);
-uint8_t run_agent_cause(const run_agent_end *end, const run_agent_tally *tally);
-uint8_t run_agent_outcome(uint8_t cause);
+__attribute__((warn_unused_result)) uint8_t run_agent_cause(const run_agent_end *end, const run_agent_tally *tally);
+__attribute__((warn_unused_result)) uint8_t run_agent_outcome(uint8_t cause);
 
 #endif

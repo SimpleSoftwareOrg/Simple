@@ -2,11 +2,11 @@
 
 #include "systems/inbox/sources/telegram_send/src/telegram_send_internal.h"
 
-static void telegram_send_emit_ended(ev_out *out, const uint8_t reply_id[16],
+static void telegram_send_emit_ended(ev_out *out, const uint8_t reply_id[SOURCES_REPLY_ID_BYTES],
                                      uint8_t outcome, uint8_t reason) {
     sources_send_ended ended = {.outcome = outcome, .reason = reason};
-    memcpy(ended.reply_id, reply_id, 16U);
-    (void)telegram_send_emit_send_ended(out, &ended);
+    memcpy(ended.reply_id, reply_id, SOURCES_REPLY_ID_BYTES);
+    telegram_send_emit_send_ended(out, &ended);
 }
 
 static bool telegram_send_emit_item_want(ev_out *out, uint32_t last_call,
@@ -16,7 +16,7 @@ static bool telegram_send_emit_item_want(ev_out *out, uint32_t last_call,
     clock_wake wake = {.after_s = 1U, .from_s = from_s};
     memset(&arg, 0, sizeof arg);
     arg.send_seq = item->send_seq;
-    memcpy(arg.reply_id, item->reply_id, 16U);
+    memcpy(arg.reply_id, item->reply_id, SOURCES_REPLY_ID_BYTES);
     memset(&want, 0, sizeof want);
     want.call = telegram_send_next_call(last_call);
     want.service = SOURCES_SERVICE_TELEGRAM_SEND;
@@ -53,7 +53,7 @@ void telegram_send_on_send_wanted(const ev_view *view, const ev_head *head,
     if (telegram_send_has_active(book)) return;
     memset(&staged, 0, sizeof staged);
     staged.send_seq = event->send_seq;
-    memcpy(staged.reply_id, event->reply_id, 16U);
+    memcpy(staged.reply_id, event->reply_id, SOURCES_REPLY_ID_BYTES);
     (void)telegram_send_emit_item_want(out, book->last_call, &staged, 0U);
 }
 
@@ -151,10 +151,10 @@ static void telegram_send_finish_done(ev_out *out, const telegram_send_item *ite
     telegram_send_done_arg done_arg;
     sources_send_ended ended = {.ended_utc = now_utc};
     memcpy(&done_arg, event->done_arg, sizeof done_arg);
-    memcpy(ended.reply_id, item->reply_id, 16U);
+    memcpy(ended.reply_id, item->reply_id, SOURCES_REPLY_ID_BYTES);
     ended.http_status = event->http_status <= OUTCALL_STATUS_MAX ? event->http_status : 0U;
     telegram_send_classify_end(&ended, event, &done_arg);
-    (void)telegram_send_emit_send_ended(out, &ended);
+    telegram_send_emit_send_ended(out, &ended);
 }
 
 static bool telegram_send_other_waiting(const telegram_send_book *book, uint32_t skip_slot) {

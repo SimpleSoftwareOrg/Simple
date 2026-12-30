@@ -25,5 +25,5 @@ void knowhow_ask_on_io_blob_stored(const ev_view *view, const ev_head *head, con
     if (!answer_holds(run.facts.book, version, event, head->time_us)) return;
     stored.bytes = knowhow_keep_total(version->sizes);
     memcpy(stored.hash, event->hash, sizeof stored.hash);
-    (void)knowhow_ask_emit_body_stored(out, &stored);
+    knowhow_ask_emit_body_stored(out, &stored);
 }

@@ -1,0 +1,68 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "outindex",
+    srcs = [
+        "src/outindex.c",
+        "src/outindex_file.c",
+        "src/outindex_pins.c",
+        "src/outindex_results.c",
+        "src/outindex_slots.c",
+        "src/outindex_table.c",
+    ],
+    headers = [
+        "outindex.h",
+        "src/outindex_parts.h",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "outindex_kit",
+    srcs = ["tests/outindex_kit.c"],
+    headers = ["tests/outindex_kit.h"],
+    exported_deps = [
+        ":outindex",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+c_library(
+    name = "outindex_real",
+    srcs = ["tests/outindex_real.c"],
+    headers = ["tests/outindex_real.h"],
+    exported_deps = [
+        ":outindex",
+        "//lib/io/posix_clock:posix_clock",
+        "//lib/io/posix_flock:posix_flock",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+)
+
+_DEPS = [
+    ":outindex",
+    ":outindex_kit",
+]
+
+_REAL = [
+    ":outindex",
+    ":outindex_real",
+]
+
+c_test(name = "outindex_result_test", srcs = ["tests/outindex_result_test.c"], deps = _DEPS)
+
+c_test(name = "outindex_damage_test", srcs = ["tests/outindex_damage_test.c"], deps = _DEPS)
+
+c_test(name = "outindex_slot_test", srcs = ["tests/outindex_slot_test.c"], deps = _DEPS)
+
+c_test(name = "outindex_pin_test", srcs = ["tests/outindex_pin_test.c"], deps = _DEPS)
+
+c_test(name = "outindex_full_test", srcs = ["tests/outindex_full_test.c"], deps = _DEPS)
+
+c_test(name = "outindex_process_test", srcs = ["tests/outindex_process_test.c"], deps = _REAL)
+
+c_fuzz(name = "outindex_fuzz", srcs = ["tests/outindex_fuzz.c"], deps = _DEPS)

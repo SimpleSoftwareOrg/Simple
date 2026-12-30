@@ -35,7 +35,7 @@ void fx_id(const char *uuid, uint8_t ident[16]) {
     memset(ident, 0, 16);
     for (size_t index = 0; uuid[index] != '\0' && place < HEX_DIGITS; index++) {
         if (uuid[index] == '-') continue;
-        ident[place / 2] = (uint8_t)(ident[place / 2] | hex_value(uuid[index]) << (place % 2 == 0 ? 4 : 0));
+        ident[place / 2] = (ident[place / 2] | hex_value(uuid[index]) << (place % 2 == 0 ? 4 : 0)) & UINT8_MAX;
         place++;
     }
 }
@@ -43,7 +43,7 @@ void fx_id(const char *uuid, uint8_t ident[16]) {
 core_str_t fx_text(const char *text) { return core_str_from_cstr(text); }
 
 void fx_doc_start(void) {
-    (void)core_buf_init(&doc, doc_room, sizeof doc_room);
+    CORE_BUF_START(&doc, doc_room);
     rows_written = 0;
 }
 
@@ -178,7 +178,7 @@ const char *fx_numbered_id(const char *prefix, size_t number) {
     if (place == NULL || length > HEX_DIGITS) return "";
     memcpy(place, prefix, length);
     for (size_t digit = 0; digit < 4; digit++) {
-        place[UUID_TEXT - 1 - digit] = (char)('0' + number % 10);
+        place[UUID_TEXT - 1 - digit] = '0' + number % 10;
         number /= 10;
     }
     memset(place + length, '0', UUID_TEXT - 4 - length);

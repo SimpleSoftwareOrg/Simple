@@ -8,28 +8,30 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/desk/guest/console_lock/console_lock.h"
 
-const console_lock_state *console_lock_read_state(const ev_view *view);
+__attribute__((warn_unused_result)) const console_lock_state *console_lock_read_state(const ev_view *view);
 
-bool console_lock_emit_locked(ev_out *out, const guest_console_locked *event);
-bool console_lock_emit_unlocked(ev_out *out, const guest_console_unlocked *event);
-bool console_lock_emit_landmark_wanted(ev_out *out, const guest_console_landmark_wanted *event);
-bool console_lock_emit_stop_requested(ev_out *out, const guest_console_stop_requested *event);
+void console_lock_emit_locked(ev_out *out, const guest_console_locked *event);
+void console_lock_emit_unlocked(ev_out *out, const guest_console_unlocked *event);
+void console_lock_emit_landmark_wanted(ev_out *out, const guest_console_landmark_wanted *event);
+void console_lock_emit_stop_requested(ev_out *out, const guest_console_stop_requested *event);
 
-uint32_t console_lock_site_count(const console_lock_state *state);
-uint32_t console_lock_probe_limit(const console_lock_state *state);
-uint32_t console_lock_rest_ticks(const console_lock_state *state);
-uint32_t console_lock_rest_after_tick(const console_lock_state *state, uint64_t advance);
-uint8_t console_lock_norm_probe(uint8_t raw_status);
-uint64_t console_lock_next_check_id(const console_lock_state *state);
-uint32_t console_lock_sat_add_u32(uint32_t left, uint64_t right);
-uint32_t console_lock_sat_sub_u32(uint32_t left, uint64_t right);
-uint64_t console_lock_sat_add_u64(uint64_t left, uint64_t right);
-uint32_t console_lock_find_site(const console_lock_state *state, uint16_t site_id);
-uint32_t console_lock_next_pending(const console_lock_state *state, uint16_t skip_site_id, bool skip_any);
+__attribute__((warn_unused_result)) uint32_t console_lock_site_count(const console_lock_state *state);
+__attribute__((warn_unused_result)) uint32_t console_lock_probe_limit(const console_lock_state *state);
+__attribute__((warn_unused_result)) uint32_t console_lock_rest_ticks(const console_lock_state *state);
+__attribute__((warn_unused_result)) uint32_t console_lock_rest_after_tick(const console_lock_state *state, uint64_t advance);
+__attribute__((warn_unused_result)) uint8_t console_lock_norm_probe(uint8_t raw_status);
+__attribute__((warn_unused_result)) uint64_t console_lock_next_check_id(const console_lock_state *state);
+__attribute__((warn_unused_result)) uint32_t console_lock_sat_add_u32(uint32_t left, uint64_t right);
+__attribute__((warn_unused_result)) uint32_t console_lock_sat_sub_u32(uint32_t left, uint64_t right);
+__attribute__((warn_unused_result)) uint64_t console_lock_sat_add_u64(uint64_t left, uint64_t right);
+__attribute__((warn_unused_result)) uint32_t console_lock_find_site(const console_lock_state *state, uint16_t site_id);
+__attribute__((warn_unused_result)) uint32_t console_lock_next_pending(const console_lock_state *state, uint16_t skip_site_id, bool skip_any);
 void console_lock_reset_sites(console_lock_state *state);
-bool console_lock_settings_valid(const guest_console_settings_set *event);
-bool console_lock_check_matches(const console_lock_state *state, const guest_console_landmark_checked *event);
-bool console_lock_probe_free_fresh(const console_lock_state *state);
+__attribute__((warn_unused_result)) bool console_lock_takes_back(const guest_console_landmark_set *event);
+void console_lock_forget_site(console_lock_state *state, uint16_t site_id);
+__attribute__((warn_unused_result)) bool console_lock_settings_valid(const guest_console_settings_set *event);
+__attribute__((warn_unused_result)) bool console_lock_check_matches(const console_lock_state *state, const guest_console_landmark_checked *event);
+__attribute__((warn_unused_result)) bool console_lock_probe_free_fresh(const console_lock_state *state);
 
 void console_lock_on_probed(const ev_view *view, const ev_head *head, const guest_console_probed *event, ev_out *out);
 void console_lock_on_tick(const ev_view *view, const ev_head *head, const guest_console_tick *event, ev_out *out);

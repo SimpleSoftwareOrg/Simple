@@ -1,36 +1,36 @@
 #include <string.h>
 
+#include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/lost_words/lost_words.h"
+#include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
 
-static bool text_is_kept(uint8_t post_state) {
-    return post_state == EDITORIAL_POST_APPROVED_STATE || post_state == EDITORIAL_POST_SCHEDULED_STATE;
-}
-
 static bool counts_as_online(const posting_view_facts *facts, const publications_record *record, const posts_entry *entry) {
+    const post_known_books books = posting_facts_books(facts);
     const pub_follow_left left = {.facts = {.follow = facts->follow, .pubs = facts->pubs, .content = facts->content},
                                   .entry = entry, .record = record};
     if (record == NULL || !pub_follow_left_by_word(&left)) return false;
     if (entry->state == EDITORIAL_POST_WITHDRAWN_STATE || pub_follow_withdrawal_stands(facts->follow, record->pub_id, record->channel)) return true;
-    return posting_facts_holds_a_new_post(facts, entry);
+    return post_known_holds_a_new_post(&books, entry);
+}
+
+static bool spares_new(const posting_view_facts *facts, const publications_record *left, const posts_entry *entry) {
+    const pub_follow_left old = {.facts = {.follow = facts->follow, .pubs = facts->pubs, .content = facts->content}, .entry = entry, .record = left};
+    const post_stand stand = posting_facts_stand_of_a_message(facts, entry);
+    if (stand.message != left) return pub_follow_left_spares_new(&old);
+    if (pub_follow_newer_is_out(facts->follow, facts->pubs, left)) return true;
+    return stand.facts.value[POST_STEP_WANTED] == POST_STEP_WANTED_NEWER && stand.facts.value[POST_STEP_EVENT] == POST_STEP_EVENT_AHEAD;
 }
 
 static const char *gone_todo(const posting_view_facts *facts, const publications_record *left, const posts_entry *entry) {
-    static const char *const TODO[2][2] = {
-        {"delete it there by hand, then call resolve with outcome not_online; until then it counts as online",
-         "delete the old message there by hand, then call resolve with outcome not_online; do not call withdraw, it takes down the new text"},
-        {"look at the channel: if the old message is still there, delete it by hand; then call resolve with outcome not_online; until then it"
-         " counts as online",
-         "look at the channel: if the old message is still there, delete it by hand; then call resolve with outcome not_online; do not call"
-         " withdraw, it takes down the new text"}};
-    const pub_follow_left old = {.facts = {.follow = facts->follow, .pubs = facts->pubs, .content = facts->content}, .entry = entry, .record = left};
-    return TODO[pub_follow_deletion_lost(facts->follow, left->pub_id, left->channel) ? 1 : 0][pub_follow_left_spares_new(&old) ? 1 : 0];
+    return posting_lines_gone_todo(pub_follow_deletion_lost(facts->follow, left->pub_id, left->channel), spares_new(facts, left, entry));
 }
 
 static lost_words_step gone_step(const posting_view_facts *facts, const publications_record *left, const posts_entry *entry) {
-    return (lost_words_step){.action = "resolve", .pub_id = left->pub_id, .typed_number = posting_facts_typed_number(facts, left->pub_id),
-                             .todo = gone_todo(facts, left, entry)};
+    const post_known_books books = posting_facts_books(facts);
+    return lost_words_with_number((lost_words_step){.action = "resolve", .pub_id = left->pub_id, .todo = gone_todo(facts, left, entry)},
+                                  post_known_typed_number(&books, left->pub_id));
 }
 
 lost_words_step posting_facts_gone_step(const posting_view_facts *facts, const posting_alert_record *record) {
@@ -40,33 +40,20 @@ lost_words_step posting_facts_gone_step(const posting_view_facts *facts, const p
     return gone_step(facts, left, entry);
 }
 
-static bool waits_for_the_deletion(const posting_view_facts *facts, const publications_record *record, const posts_entry *entry) {
-    return text_is_kept(entry->state) && pub_follow_deletion_waits(facts->follow, record->pub_id, record->channel);
-}
-
-static lost_words_step step_on_its_way(const posting_view_facts *facts, const posts_entry *entry) {
-    static const lost_words_step WAITS = {
-        .action = "show", .todo = "nothing, the old post may still go out and is deleted first; after that the new text can be planned"};
-    posting_content_approval found;
-    if (!text_is_kept(entry->state) || !posting_content_approval_of(facts->content, entry->post_id, &found)) return (lost_words_step){0};
-    return found.older_live == POSTING_CONTENT_LIVE_LEAVING ? WAITS : (lost_words_step){0};
-}
-
-static bool may_change_what_came(const posting_view_facts *facts, const posts_entry *entry) {
-    posting_content_approval found;
-    if (!posting_content_approval_of(facts->content, entry->post_id, &found)) return false;
-    return found.approve_again != 0 && found.lost_why == POSTING_APPROVAL_OLD_CAME;
-}
-
 lost_words_step posting_facts_kept_step(const posting_view_facts *facts, const posts_entry *entry) {
+    static const lost_words_step IS_SENT = {.action = "show", .todo = "nothing, it is being sent right now; wait a minute and look here again"};
     static const lost_words_step WAITS = {.action = "show", .todo = "nothing, the old message is deleted first; after that the new text can be planned"};
-    lost_words_step step = step_on_its_way(facts, entry);
-    uint32_t count = facts->follow == NULL ? 0u : publications_count(facts->pubs);
-    for (uint32_t index = 0; index < count; index++) {
+    const post_known_books books = posting_facts_books(facts);
+    lost_words_step step = posting_answer_lines_step_on_its_way(facts->content, entry);
+    if (post_known_is_being_sent(&books, entry)) return IS_SENT;
+    uint32_t index = facts->follow == NULL ? PUBLICATIONS_CAP : publications_next_of(facts->pubs, entry->post_id, 0u);
+    for (; index < PUBLICATIONS_CAP; index = publications_next_of(facts->pubs, entry->post_id, index + 1u)) {
         const publications_record *record = publications_at(facts->pubs, index);
         if (!pub_follow_left_of_post(record, entry)) continue;
-        if (counts_as_online(facts, record, entry)) return may_change_what_came(facts, entry) ? step : gone_step(facts, record, entry);
-        if (!waits_for_the_deletion(facts, record, entry)) continue;
+        if (counts_as_online(facts, record, entry)) {
+            return posting_answer_lines_may_change_what_came(facts->content, entry) ? step : gone_step(facts, record, entry);
+        }
+        if (!post_known_waits_for_the_deletion(&books, record, entry)) continue;
         step = posting_facts_deletion_needs_person(facts, record) ? gone_step(facts, record, entry) : WAITS;
     }
     return step;

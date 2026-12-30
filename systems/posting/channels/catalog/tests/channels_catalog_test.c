@@ -57,6 +57,10 @@ static const expected_kind expected[] = {
     {CHANNELS_KEY_CHANGED, 8225, &channels_key_changed_entry},
     {CHANNELS_KEY_PAGE, 8226, &channels_key_page_entry},
     {CHANNELS_NOTICE_ENDED, 8227, &channels_notice_ended_entry},
+    {CHANNELS_PICTURE_WANTED, 8228, &channels_picture_wanted_entry},
+    {CHANNELS_PICTURE_SAID, 8229, &channels_picture_said_entry},
+    {CHANNELS_SWITCH_ASKED, 8230, &channels_switch_asked_entry},
+    {CHANNELS_STORE_SEEN, 8231, &channels_store_seen_entry},
 };
 
 enum { EXPECTED_COUNT = sizeof expected / sizeof expected[0] };
@@ -74,7 +78,7 @@ static size_t count_lines(const char *line) {
 static void t_catalog_identity_and_counts(ctest_t *test) {
     CHECK_EQ_STR(test, channels_catalog.name, "posting.channels");
     CHECK_EQ_U64(test, channels_catalog.scope, 2);
-    CHECK_EQ_U64(test, channels_catalog.entry_count, 36);
+    CHECK_EQ_U64(test, channels_catalog.entry_count, 40);
     CHECK_EQ_U64(test, channels_catalog.library_count, 5);
     CHECK(test, channels_catalog.libraries[0] == &clock_library);
     CHECK(test, channels_catalog.libraries[1] == &outcall_library);
@@ -89,7 +93,7 @@ static void t_kinds_numbered_from_scope_two_base(ctest_t *test) {
         CHECK_EQ_U64(test, expected[index].kind, 8192 + index);
         CHECK(test, evcat_entry(&channels_catalog, expected[index].kind) == expected[index].entry);
     }
-    CHECK(test, evcat_entry(&channels_catalog, 8228) == NULL);
+    CHECK(test, evcat_entry(&channels_catalog, 8232) == NULL);
     CHECK(test, evcat_entry(&channels_catalog, 0) == NULL);
     CHECK(test, evcat_entry(&channels_catalog, 12288) == NULL);
 }
@@ -115,14 +119,14 @@ static void t_lock_names_catalog_entries_and_head(ctest_t *test) {
         CHECK_EQ_U64(test, count_lines(line), 1);
     }
     CHECK_EQ_U64(test, count_lines(
-        "head 36 6311a210c468683c455e1a60554769954b3b80a1eab670a916de78665a8c930e\n"), 1);
+        "head 40 fde61bab5676d0598fd94b9f2f08a7923699ae5c9e1521629c261f0c8e4974cb\n"), 1);
 }
 
 static void t_every_head_up_to_the_last_entry_is_made(ctest_t *test) {
-    static const uint16_t made[] = {14, 20, 22, 27, 30, 32, 33, 35, 36};
+    static const uint16_t made[] = {14, 20, 22, 27, 30, 32, 33, 35, 36, 38, 39, 40};
     uint8_t head[EVCAT_HASH_BYTES];
     for (size_t index = 0; index < sizeof made / sizeof made[0]; index++) CHECK(test, evcat_head(&channels_catalog, made[index], head));
-    CHECK(test, !evcat_head(&channels_catalog, 37, head));
+    CHECK(test, !evcat_head(&channels_catalog, 41, head));
 }
 
 CTEST_SUITE("channels_catalog",

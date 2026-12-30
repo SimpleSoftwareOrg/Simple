@@ -12,7 +12,7 @@ c_library(
         "pos_request_entries.c",
         "pos_table.c",
     ],
-    headers = ["pos_calls.h", "pos_catalog.h", "pos_facts.h", "pos_limits.h"],
+    headers = ["pos_calls.h", "pos_catalog.h", "pos_facts.h", "pos_limits.h", "pos_reasons.h"],
     deps = [
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/declare/catalog:catalog",
@@ -30,6 +30,7 @@ c_embed(name = "pos_lock", src = "pos.lock", symbol = "pos_lock", max_bytes = 65
 c_library(
     name = "kit",
     srcs = ["tests/pos_kit.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/pos_kit.h"],
     exported_deps = [":catalog", "//lib/rt/evcat:evcat"],
 )
@@ -90,6 +91,7 @@ c_test(
         ":catalog",
         "//lib/view/declare:declare",
         "//tools/e2e/golden:rows_pos",
+        "//tools/e2e/golden:schema",
     ],
 )
 

@@ -41,7 +41,7 @@ void send_bench_go(notice_send_bench *bench, const outcall_want *want, int64_t u
 void send_bench_answer(notice_send_bench *bench, const outcall_answered *event, const char *body);
 void send_bench_done(notice_send_bench *bench, uint8_t outcome);
 void send_bench_flight(notice_send_bench *bench);
-const char *send_bench_body(const notice_send_bench *bench);
-bool send_bench_find(const notice_send_bench *bench, const char *words);
+__attribute__((warn_unused_result)) const char *send_bench_body(const notice_send_bench *bench);
+__attribute__((warn_unused_result)) bool send_bench_find(const notice_send_bench *bench, const char *words);
 
 #endif

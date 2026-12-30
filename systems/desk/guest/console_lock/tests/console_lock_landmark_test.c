@@ -187,7 +187,74 @@ static void t_restart_when_already_locked_emits_no_duplicate(ctest_t *test) {
     CHECK_EQ_U64(test, console_lock_reason(clk_bench_state()), 1);
 }
 
+static evtest_rc landmark_take_back(uint16_t site_id) {
+    guest_console_landmark_set nothing = {.site_id = site_id};
+    return clk_bench_step_raw(GUEST_CONSOLE_LANDMARK_SET, &nothing, sizeof nothing);
+}
+
+static void t_a_landmark_taken_back_leaves_nothing_to_check(ctest_t *test) {
+    guest_console_landmark_wanted wanted;
+    CHECK(test, clk_bench_open());
+    CHECK_EQ_I64(test, clk_bench_settings(10u, 0u), EVTEST_OK);
+    CHECK_EQ_I64(test, clk_bench_landmark_set(3u, 33u, 0x33u), EVTEST_OK);
+    CHECK_EQ_I64(test, clk_bench_probe(INT64_C(1), GUEST_CONSOLE_PROBE_HELD), EVTEST_OK);
+    CHECK_EQ_I64(test, clk_bench_probe(INT64_C(2), GUEST_CONSOLE_PROBE_FREE), EVTEST_OK);
+    CHECK(test, clk_bench_out_wanted(&wanted));
+    CHECK_EQ_I64(test, landmark_take_back(3u), EVTEST_OK);
+    CHECK_EQ_U64(test, clk_bench_outputs(), 0);
+    CHECK_EQ_U64(test, clk_bench_state()->site_count, 0);
+    CHECK_EQ_U64(test, console_lock_reason(clk_bench_state()), 6);
+    CHECK_EQ_I64(test, clk_bench_landmark_checked(wanted.check_id, 3u, 1u), EVTEST_OK);
+    CHECK_EQ_U64(test, clk_bench_outputs(), 0);
+    CHECK_EQ_I64(test, clk_bench_tick(0u), EVTEST_OK);
+    CHECK_EQ_U64(test, clk_bench_outputs(), 0);
+    CHECK(test, !console_lock_work_allowed(clk_bench_state()));
+}
+
+static void t_taking_back_one_of_three_keeps_the_others(ctest_t *test) {
+    CHECK(test, clk_bench_open());
+    CHECK_EQ_I64(test, clk_bench_landmark_set(1u, 11u, 0x01u), EVTEST_OK);
+    CHECK_EQ_I64(test, clk_bench_landmark_set(2u, 22u, 0x02u), EVTEST_OK);
+    CHECK_EQ_I64(test, clk_bench_landmark_set(3u, 33u, 0x03u), EVTEST_OK);
+    CHECK_EQ_I64(test, landmark_take_back(1u), EVTEST_OK);
+    CHECK_EQ_I64(test, landmark_take_back(9u), EVTEST_OK);
+    CHECK_EQ_U64(test, clk_bench_state()->site_count, 2);
+    CHECK_EQ_U64(test, clk_bench_state()->sites[0].site_id, 2);
+    CHECK_EQ_U64(test, clk_bench_state()->sites[0].landmark_code, 22);
+    CHECK_EQ_U64(test, clk_bench_state()->sites[1].site_id, 3);
+    CHECK_EQ_U64(test, clk_bench_state()->sites[1].landmark_code, 33);
+    CHECK_EQ_U64(test, clk_bench_state()->sites[2].site_id, 0);
+}
+
+static void t_taking_back_a_landmark_locks_an_open_console_until_the_rest_passes(ctest_t *test) {
+    guest_console_landmark_wanted wanted;
+    CHECK(test, clk_bench_open());
+    CHECK_EQ_I64(test, clk_bench_settings(10u, 0u), EVTEST_OK);
+    CHECK_EQ_I64(test, clk_bench_landmark_set(1u, 11u, 0x01u), EVTEST_OK);
+    CHECK_EQ_I64(test, clk_bench_landmark_set(2u, 22u, 0x02u), EVTEST_OK);
+    CHECK_EQ_I64(test, clk_bench_probe(INT64_C(5), GUEST_CONSOLE_PROBE_FREE), EVTEST_OK);
+    CHECK(test, clk_bench_out_wanted(&wanted));
+    CHECK_EQ_I64(test, clk_bench_landmark_checked(wanted.check_id, 1u, 1u), EVTEST_OK);
+    CHECK(test, clk_bench_out_wanted(&wanted));
+    CHECK_EQ_I64(test, clk_bench_landmark_checked(wanted.check_id, 2u, 1u), EVTEST_OK);
+    CHECK(test, console_lock_work_allowed(clk_bench_state()));
+    CHECK_EQ_I64(test, landmark_take_back(9u), EVTEST_OK);
+    CHECK_EQ_U64(test, clk_bench_outputs(), 0);
+    CHECK_EQ_I64(test, landmark_take_back(1u), EVTEST_OK);
+    CHECK_EQ_U64(test, clk_bench_out_kind(0u), 4115);
+    CHECK(test, !console_lock_work_allowed(clk_bench_state()));
+    CHECK_EQ_I64(test, clk_bench_tick(0u), EVTEST_OK);
+    CHECK(test, clk_bench_out_wanted(&wanted));
+    CHECK_EQ_U64(test, wanted.site_id, 2);
+    CHECK_EQ_I64(test, clk_bench_landmark_checked(wanted.check_id, 2u, 1u), EVTEST_OK);
+    CHECK(test, console_lock_work_allowed(clk_bench_state()));
+}
+
 CTEST_SUITE("console_lock_landmark",
+            {"a_landmark_taken_back_leaves_nothing_to_check", t_a_landmark_taken_back_leaves_nothing_to_check},
+            {"taking_back_one_of_three_keeps_the_others", t_taking_back_one_of_three_keeps_the_others},
+            {"taking_back_a_landmark_locks_an_open_console",
+             t_taking_back_a_landmark_locks_an_open_console_until_the_rest_passes},
             {"unlock_requires_passed_landmark", t_unlock_requires_passed_landmark},
             {"rest_period_delays_landmark_request", t_rest_period_delays_landmark_request},
             {"failed_landmark_stops_for_signin_once", t_failed_landmark_stops_for_signin_once},

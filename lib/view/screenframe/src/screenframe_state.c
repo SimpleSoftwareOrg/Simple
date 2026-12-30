@@ -14,7 +14,7 @@ bool frame_asks_may(const screendoc *doc, core_str_t source) {
         core_str_t name = {0};
         core_str_t list = {0};
         if (path.len == 0 || path.ptr[0] != '/') continue;
-        core_str_split_once((core_str_t){.ptr = path.ptr + 1, .len = path.len - 1}, core_str_from_cstr("/"), &name, &list);
+        core_str_halve((core_str_t){.ptr = path.ptr + 1, .len = path.len - 1}, core_str_from_cstr("/"), &name, &list);
         if (core_str_eq(name, source) && core_str_eq(list, core_str_from_cstr("may"))) return true;
     }
     return false;
@@ -44,7 +44,7 @@ bool frame_nothing(const screenframe_page *page) {
 
 static bool state_denied_here(const screenframe_page *page, uint32_t index) {
     if (frame_state(&page->sources[index]) != SCREENFRAME_DENIED) return false;
-    return frame_all_denied(page) || !frame_asks_may(page->doc, page->doc->sources[index].name);
+    return page->closed.len > 0 || frame_all_denied(page) || !frame_asks_may(page->doc, page->doc->sources[index].name);
 }
 
 bool frame_says_denied(const screenframe_page *page, uint32_t index) {

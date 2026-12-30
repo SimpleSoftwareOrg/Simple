@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "lib/drv/pageserve/src/pageserve_internal.h"
 
@@ -16,6 +17,8 @@ static const pageserve_reason PAGESERVE_REASONS[] = {
     {PAGESERVE_FORBIDDEN, "HTTP/1.1 403 Forbidden\r\n"},
     {PAGESERVE_NOT_FOUND, "HTTP/1.1 404 Not Found\r\n"},
     {PAGESERVE_METHOD, "HTTP/1.1 405 Method Not Allowed\r\nAllow: GET\r\n"},
+    {WEBHEAD_TOO_LARGE, "HTTP/1.1 413 Content Too Large\r\n"},
+    {WEBHEAD_MEDIA_TYPE, "HTTP/1.1 415 Unsupported Media Type\r\n"},
     {PAGESERVE_TOO_MANY, "HTTP/1.1 429 Too Many Requests\r\nRetry-After: 10\r\n"},
     {PAGESERVE_HEAD_TOO_LARGE, "HTTP/1.1 431 Request Header Fields Too Large\r\n"},
     {PAGESERVE_UNAVAILABLE, "HTTP/1.1 503 Service Unavailable\r\nRetry-After: 2\r\n"}};
@@ -37,9 +40,26 @@ static const char PAGESERVE_SHIELD[] =
 static const char PAGESERVE_NOT_KEPT[] = "Cache-Control: no-store\r\n";
 static const char PAGESERVE_KEPT[] = "Cache-Control: private, max-age=31536000, immutable\r\n";
 static const char PAGESERVE_JSON[] = "application/json";
-static const char PAGESERVE_LINES[] = "application/jsonl";
+static const char PAGESERVE_LINES[] = "text/plain; charset=utf-8";
 static const char PAGESERVE_HTML[] = "text/html; charset=utf-8";
 static const char PAGESERVE_NOTHING[] = "{}";
+static const char PAGESERVE_UNKNOWN[] = "{\"outcome\":\"unknown\"}";
+typedef struct pageserve_press_no {
+    uint16_t reason;
+    uint16_t status;
+    const char *line;
+    const char *body;
+} pageserve_press_no;
+
+static const pageserve_press_no PAGESERVE_PRESS_NOS[] = {
+    {PAGESERVE_PRESS_FULL, PAGESERVE_UNAVAILABLE, "HTTP/1.1 503 Service Unavailable\r\nRetry-After: 1\r\n",
+     "{\"outcome\":\"busy\",\"words\":\"One moment. Look at the page, and press again if it is still open.\"}"},
+    {PAGESERVE_PRESS_STILL, PAGESERVE_CONFLICT, "HTTP/1.1 409 Conflict\r\nRetry-After: 1\r\n",
+     "{\"outcome\":\"busy\",\"words\":\"One moment, the first is still running.\"}"},
+    {PAGESERVE_PRESS_NO_SPACE, PAGESERVE_UNAVAILABLE, "HTTP/1.1 503 Service Unavailable\r\nRetry-After: 60\r\n",
+     "{\"outcome\":\"busy\",\"words\":\"No press can be taken just now. Look at the page in a minute.\"}"},
+    {PAGESERVE_METHOD, PAGESERVE_METHOD, "HTTP/1.1 405 Method Not Allowed\r\nAllow: POST\r\n", "{}"}};
+
 static const char PAGESERVE_SIGNED_IN_PAGE[] =
     "<!doctype html>\n<html lang=\"en\">\n<meta charset=\"utf-8\">\n"
     "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
@@ -63,7 +83,7 @@ static void pageserve_put(core_buf_t *lead, const char *text) {
 static bool pageserve_lead_write(pageserve_slot *slot, const pageserve_reply *reply) {
     core_buf_t lead;
     if (!core_buf_init(&lead, slot->lead, sizeof slot->lead)) return false;
-    pageserve_put(&lead, pageserve_status_line(reply->status));
+    pageserve_put(&lead, reply->status_line != NULL ? reply->status_line : pageserve_status_line(reply->status));
     pageserve_put(&lead, "Content-Type: ");
     pageserve_put(&lead, reply->type);
     pageserve_put(&lead, "\r\nContent-Length: ");
@@ -82,6 +102,7 @@ static void pageserve_begin_send(pageserve *driver, uint32_t index, const pagese
     pageserve_slot *slot = &driver->slots[index];
     uint64_t now = pageserve_now(driver);
     pageserve_wipe(slot->head, sizeof slot->head);
+    pageserve_press_free(driver, index);
     if (!pageserve_lead_write(slot, reply)) {
         pageserve_close(driver, index);
         return;
@@ -99,6 +120,27 @@ static void pageserve_begin_send(pageserve *driver, uint32_t index, const pagese
 void pageserve_refuse(pageserve *driver, uint32_t index, uint16_t status) {
     pageserve_reply reply = {.status = status, .kept = false, .type = PAGESERVE_JSON, .bytes = PAGESERVE_NOTHING,
                              .len = sizeof PAGESERVE_NOTHING - 1u};
+    pageserve_begin_send(driver, index, &reply);
+}
+
+static const pageserve_press_no *pageserve_press_no_of(uint16_t reason) {
+    for (size_t index = 0; index < sizeof PAGESERVE_PRESS_NOS / sizeof PAGESERVE_PRESS_NOS[0]; index++) {
+        if (PAGESERVE_PRESS_NOS[index].reason == reason) return &PAGESERVE_PRESS_NOS[index];
+    }
+    return NULL;
+}
+
+void pageserve_refuse_press(pageserve *driver, uint32_t index, uint16_t reason) {
+    const pageserve_press_no *said = pageserve_press_no_of(reason);
+    pageserve_reply reply = {.status = reason, .kept = false, .type = PAGESERVE_JSON};
+    if (said == NULL) {
+        pageserve_refuse(driver, index, reason);
+        return;
+    }
+    reply.status = said->status;
+    reply.status_line = said->line;
+    reply.bytes = said->body;
+    reply.len = strlen(said->body);
     pageserve_begin_send(driver, index, &reply);
 }
 
@@ -127,6 +169,33 @@ void pageserve_answer_lines(pageserve *driver, uint32_t index) {
     pageserve_reply lines = {.status = PAGESERVE_OK, .kept = false, .type = PAGESERVE_LINES, .bytes = slot->text,
                              .len = core_buf_len(&slot->lines)};
     pageserve_begin_send(driver, index, &lines);
+}
+
+void pageserve_answer_mark(pageserve *driver, uint32_t index) {
+    pageserve_slot *slot = &driver->slots[index];
+    core_buf_t text;
+    if (!core_buf_init(&text, slot->text, sizeof slot->text)) {
+        pageserve_refuse(driver, index, PAGESERVE_UNAVAILABLE);
+        return;
+    }
+    pageserve_put(&text, "{\"mark\":");
+    core_buf_put_u64(&text, slot->person.mark);
+    pageserve_put(&text, "}");
+    pageserve_reply answer = {.status = PAGESERVE_OK, .kept = false, .type = PAGESERVE_JSON, .bytes = slot->text, .len = core_buf_len(&text)};
+    pageserve_begin_send(driver, index, &answer);
+}
+
+void pageserve_answer_press(pageserve *driver, uint32_t index) {
+    const pageserve_slot *slot = &driver->slots[index];
+    pageserve_reply answer = {.status = PAGESERVE_OK, .kept = false, .type = PAGESERVE_JSON, .bytes = slot->text,
+                              .len = core_buf_len(&slot->lines)};
+    pageserve_begin_send(driver, index, &answer);
+}
+
+void pageserve_press_unknown(pageserve *driver, uint32_t index) {
+    pageserve_reply unknown = {.status = PAGESERVE_OK, .kept = false, .type = PAGESERVE_JSON, .bytes = PAGESERVE_UNKNOWN,
+                               .len = sizeof PAGESERVE_UNKNOWN - 1u};
+    pageserve_begin_send(driver, index, &unknown);
 }
 
 static plis_rc_t pageserve_send_some(pageserve *driver, uint32_t index) {

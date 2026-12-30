@@ -4,7 +4,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-enum { LANDLINE_CHANGES = 64, LANDLINE_MARKS = 16, LANDLINE_BUILDS = 16, LANDLINE_NAMED_REDS = 16 };
+enum { LANDLINE_CHANGES = 64, LANDLINE_MARKS = 16, LANDLINE_NAMED_REDS = 16 };
+enum { LANDLINE_REPAIR_STACK = 16, LANDLINE_BUILDS = LANDLINE_REPAIR_STACK + 1 };
 
 typedef enum {
     LANDLINE_NO_FACT = 0,
@@ -18,8 +19,12 @@ typedef enum {
     LANDLINE_BUILD_STARTED,
     LANDLINE_BUILD_ENDED,
     LANDLINE_RED_CLEARED,
-    LANDLINE_HELD
+    LANDLINE_HELD,
+    LANDLINE_LANDING_REFUSED,
+    LANDLINE_PUT_FIRST
 } landline_kind;
+
+typedef enum { LANDLINE_USUAL = 0, LANDLINE_REPAIR_OF_LATEST, LANDLINE_REPAIR_FOR_PRODUCTION } landline_repair;
 
 typedef enum { LANDLINE_WITHDRAWN = 0, LANDLINE_SENT_BACK } landline_why;
 
@@ -48,13 +53,15 @@ typedef struct landline_fact {
     uint32_t seen;
     uint32_t reds;
     uint32_t named_reds[LANDLINE_NAMED_REDS];
-    bool repair;
+    uint16_t repair;
+    bool alone;
 } landline_fact;
 
 typedef struct landline_change {
     uint32_t seat;
     uint32_t change;
-    uint32_t repair;
+    uint16_t repair;
+    uint16_t alone;
     uint32_t place;
     uint32_t blocker;
 } landline_change;
@@ -108,12 +115,14 @@ typedef enum {
     LANDLINE_BUILD_OVER,
     LANDLINE_NO_SUCH_RED,
     LANDLINE_HELD_ALREADY,
-    LANDLINE_NOT_AHEAD
+    LANDLINE_NOT_AHEAD,
+    LANDLINE_IS_TRIED,
+    LANDLINE_FIRST_ALREADY
 } landline_rc;
 
-landline_rc landline_apply(landline *line, const landline_fact *fact);
-uint32_t landline_waiting(const landline *line);
-uint64_t landline_digest(const landline *line, uint32_t depth);
-bool landline_depth_of(const landline *line, uint64_t digest, uint32_t *depth);
+__attribute__((warn_unused_result)) landline_rc landline_apply(landline *line, const landline_fact *fact);
+__attribute__((warn_unused_result)) uint32_t landline_waiting(const landline *line);
+__attribute__((warn_unused_result)) uint64_t landline_digest(const landline *line, uint32_t depth);
+__attribute__((warn_unused_result)) bool landline_depth_of(const landline *line, uint64_t digest, uint32_t *depth);
 
 #endif

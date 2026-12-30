@@ -1,7 +1,10 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/money/ledger/src/ledger_glue.h"
+
+_Static_assert(LEDGER_SHARED_VOIDS_CAP <= UINT16_MAX, "the number of a void fits its field");
 
 static bool ledger_void_shape(const money_ledger_void *voiding, ev_bytes reason, int64_t seconds) {
     if (voiding->entry == 0u || !ledger_recorder_known(voiding->call.ticket.person, seconds)) return false;
@@ -28,9 +31,11 @@ static uint8_t ledger_void_problem(const money_ledger_shared_ledger *book, const
 
 static bool ledger_emit_voided(ev_out *out, const money_ledger_void *voiding, uint32_t number, ev_bytes reason) {
     money_ledger_entry_voided voided = {.entry = voiding->entry, .voided_by = voiding->call.ticket.person,
-                                        .number = (uint16_t)number, .flags = voiding->flags,
-                                        .reason_bytes = (uint8_t)reason.len};
-    unsigned char *tail = ledger_emit_money_ledger_entry_voided(out, &voided, reason.len);
+                                        .flags = voiding->flags,
+                                        .reason_bytes = voiding->reason_bytes};
+    unsigned char *tail = NULL;
+    if (!core_narrow_u16(number, &voided.number)) return false;
+    tail = ledger_emit_entry_voided(out, &voided, reason.len);
     if (tail == NULL) return false;
     for (uint32_t place = 0; place < reason.len; place++) tail[place] = reason.bytes[place];
     ev_commit(out);
@@ -48,9 +53,9 @@ void ledger_on_void(const ev_view *view, const ev_head *head, const money_ledger
         problem = ledger_void_problem(book, event, texts.first, ledger_seconds(head));
     }
     if (problem != LEDGER_VALID) {
-        (void)ledger_refuse(out, &request, problem);
+        ledger_refuse(out, &request, problem);
         return;
     }
     if (!ledger_emit_voided(out, event, book->n_voids + 1u, texts.first)) return;
-    (void)ledger_answer(out, &request, event->entry);
+    ledger_answer(out, &request, event->entry);
 }

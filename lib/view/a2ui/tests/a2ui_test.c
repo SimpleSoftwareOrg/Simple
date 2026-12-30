@@ -227,7 +227,7 @@ static a2ui_view_rc_t build_list_screen(a2ui_view_surface_t *surface, size_t row
     for (size_t row = 0u; row < rows && step_rc == A2UI_VIEW_OK; row++) {
         char path_buf[16];
         core_buf_t path_builder;
-        core_buf_init(&path_builder, path_buf, sizeof path_buf);
+        (void)core_buf_init(&path_builder, path_buf, sizeof path_buf);
         core_buf_put_str(&path_builder, core_str_from_cstr("/rows/"));
         core_buf_put_u64(&path_builder, (uint64_t)row);
         step_rc = a2ui_view_set_data_i64(surface, &scratch, core_buf_str(&path_builder), (int64_t)(row + 10u));
@@ -270,8 +270,8 @@ static void test_data_removal_diff(ctest_t *test) {
 }
 
 static void test_data_ancestor_to_descendant(ctest_t *test) {
-    a2ui_view_surface_t prev_surface;
-    a2ui_view_surface_t next_surface;
+    static a2ui_view_surface_t prev_surface;
+    static a2ui_view_surface_t next_surface;
     core_buf_t out;
     init_surface(&prev_surface, &arena_prev);
     init_surface(&next_surface, &arena_next);
@@ -291,8 +291,8 @@ static void test_data_ancestor_to_descendant(ctest_t *test) {
 }
 
 static void test_data_descendant_to_ancestor_object(ctest_t *test) {
-    a2ui_view_surface_t prev_surface;
-    a2ui_view_surface_t next_surface;
+    static a2ui_view_surface_t prev_surface;
+    static a2ui_view_surface_t next_surface;
     core_buf_t out;
     init_surface(&prev_surface, &arena_prev);
     init_surface(&next_surface, &arena_next);

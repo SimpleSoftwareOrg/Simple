@@ -37,6 +37,6 @@ typedef struct landblame_answer {
     bool other_machine;
 } landblame_answer;
 
-landblame_answer landblame_next(const landblame_question *question);
+__attribute__((warn_unused_result)) landblame_answer landblame_next(const landblame_question *question);
 
 #endif

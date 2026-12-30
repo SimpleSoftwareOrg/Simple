@@ -114,30 +114,30 @@ _Static_assert((int)D1_ROW_STATUS_ACTIVE == (int)RESERVATIONS_STATUS_ACTIVE &&
 
 void d1_parse_run(const d1_parse_job *job, const d1_parse_brands *brands, d1_parse_walker *walker, ev_out *out);
 void d1_parse_give_up(const d1_parse_job *job, uint8_t outcome, ev_out *out);
-const d1_parse_book *d1_parse_call_of(const d1_parse_walk *walk, uint64_t go_seq);
-bool d1_parse_claims(const d1_parse_walk *walk, uint64_t go_seq);
-bool d1_parse_slice_open(const d1_parse_walk *walk, const d1_parse_slice *event);
-bool d1_parse_arg_ok(uint16_t operation, const uint8_t *arg);
+__attribute__((warn_unused_result)) const d1_parse_book *d1_parse_call_of(const d1_parse_walk *walk, uint64_t go_seq);
+__attribute__((warn_unused_result)) bool d1_parse_claims(const d1_parse_walk *walk, uint64_t go_seq);
+__attribute__((warn_unused_result)) bool d1_parse_slice_open(const d1_parse_walk *walk, const d1_parse_slice *event);
+__attribute__((warn_unused_result)) bool d1_parse_arg_ok(uint16_t operation, const uint8_t *arg);
 void d1_parse_walker_start(d1_parse_walker *walker, uint16_t operation, const uint8_t *arg);
-int d1_parse_walk_run(d1_parse_walker *walker, core_str_t body);
+__attribute__((warn_unused_result)) int d1_parse_walk_run(d1_parse_walker *walker, core_str_t body);
 void d1_parse_hush(d1_parse_walker *walker, uint8_t family, bool (*issue)(d1_parse_walker *walker));
 
 void d1_parse_row_end(d1_parse_walker *walker);
 void d1_parse_row_other(d1_parse_walker *walker);
 void d1_parse_resv_end(d1_parse_walker *walker);
 void d1_parse_content_end(d1_parse_walker *walker);
-bool d1_parse_is_list_op(uint16_t operation);
-uint16_t d1_parse_one_more(uint16_t count);
-bool d1_parse_issue(d1_parse_walker *walker, int put, const void *fixed, core_str_t tail);
-bool d1_parse_put(ev_out *out, int put, const void *fixed, core_str_t tail);
-bool d1_parse_put_brands(d1_parse_walker *walker);
-bool d1_parse_sweep_end(d1_parse_walker *walker, int put, uint8_t *verdict);
-bool d1_parse_drops(d1_parse_walker *walker);
+__attribute__((warn_unused_result)) bool d1_parse_is_list_op(uint16_t operation);
+__attribute__((warn_unused_result)) uint16_t d1_parse_one_more(uint16_t count);
+__attribute__((warn_unused_result)) bool d1_parse_issue(d1_parse_walker *walker, int put, const void *fixed, core_str_t tail);
+__attribute__((warn_unused_result)) bool d1_parse_put(ev_out *out, int put, const void *fixed, core_str_t tail);
+__attribute__((warn_unused_result)) bool d1_parse_put_brands(d1_parse_walker *walker);
+__attribute__((warn_unused_result)) bool d1_parse_sweep_end(d1_parse_walker *walker, int put, uint8_t *verdict);
+__attribute__((warn_unused_result)) bool d1_parse_drops(d1_parse_walker *walker);
 
-uint8_t d1_parse_finish(d1_parse_walker *walker, uint16_t http_status, uint8_t done[D1_DONE_BYTES]);
-uint8_t d1_parse_answer(d1_parse_walker *walker, uint16_t http_status, core_str_t body, uint8_t done[D1_DONE_BYTES]);
+__attribute__((warn_unused_result)) uint8_t d1_parse_finish(d1_parse_walker *walker, uint16_t http_status, uint8_t done[D1_DONE_BYTES]);
+__attribute__((warn_unused_result)) uint8_t d1_parse_answer(d1_parse_walker *walker, uint16_t http_status, core_str_t body, uint8_t done[D1_DONE_BYTES]);
 
-size_t d1_parse_error_row(core_str_t message, uint8_t kind);
-uint8_t d1_parse_error_verdict(size_t row, int64_t code, uint16_t http_status, char reason[D1_PARSE_REASON_BYTES]);
+__attribute__((warn_unused_result)) size_t d1_parse_error_row(core_str_t message, uint8_t kind);
+__attribute__((warn_unused_result)) uint8_t d1_parse_error_verdict(size_t row, int64_t code, uint16_t http_status, char reason[D1_PARSE_REASON_BYTES]);
 
 #endif

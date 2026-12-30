@@ -3,6 +3,7 @@
 #include "systems/outside/d1/d1_parse/src/d1_parse_rules.h"
 
 _Static_assert(D1_PARSE_RESV_PAGE == D1_SEEN_BOOKING_PAGE, "a shorter page ends the listing of reservations");
+_Static_assert(D1_PARSE_CONTENT_PAGE == D1_SEEN_CONTENT_PAGE, "a shorter page ends the listing of content");
 
 enum {
     CLIENT_FIRST = 400, CLIENT_LAST = 499, SERVER_FIRST = 500, SERVER_LAST = 599, HTTP_UNAUTHORIZED = 401,

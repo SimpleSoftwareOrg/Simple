@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
-tag="${1:?usage: image_test.sh TAG}"
+tag="${1:?usage: image_test.sh TAG SIGNS}"
+signs="${2:?usage: image_test.sh TAG SIGNS}"
+[ -x "$signs" ] || { echo "image_test: $signs is no program: b2 build //apps/factory/image:image-signs" >&2; exit 2; }
 docker version > /dev/null 2>&1 || { echo "image_test: no docker here, so nothing was checked" >&2; exit 2; }
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 work="$(mktemp -d "${TMPDIR:-/tmp}/factory-image.XXXXXX")"
 trap 'rm -rf -- "$work"' EXIT
 [ "$(stat -f -c %T "$work")" != tmpfs ] || { echo "image_test: $work is in memory, one check needs a disk: set TMPDIR" >&2; exit 2; }
 mkdir -p "$work/repo" "$work/cache" "$work/brief" "$work/empty"
-printf '%s\n' 'OPENCODE_API_KEY=fake-key-for-tests' > "$work/key"
-printf '%s\n' 'fake-key-for-tests' > "$work/raw-key"
+printf '%s\n' 'stand-in-for-tests' > "$work/key"
 cp "$here/stub_opencode.sh" "$work/opencode"
 chmod 755 "$work/opencode"
-chmod 644 "$work/key" "$work/raw-key"
+chmod 644 "$work/key"
 inside() {
   docker run --rm --init --name "factory-image-test-$$" --user=1000:1000 --cap-drop=ALL --security-opt=no-new-privileges \
     --read-only --tmpfs=/tmp:rw,nosuid,nodev,size=1073741824 --network=none --env=HOME=/tmp/home \
@@ -49,6 +50,9 @@ base="$(cat "$work/base")"
 
 check "OpenCode is the version the Dockerfile names" "opencode v$(inside "$tag" printenv FACTORY_OPENCODE_VERSION)" \
   "$(inside "$tag" opencode --version)"
+agy_version="$(inside "$tag" printenv FACTORY_AGY_VERSION || true)"
+check "the Dockerfile names a version of agy" 0 "$([[ "$agy_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; echo $?)"
+check "agy is that version" "$agy_version" "$(inside "$tag" agy --version)"
 check "CHROME names the wrapper" /opt/google/chrome/factory-chrome "$(inside "$tag" printenv CHROME)"
 check "Chrome starts through CHROME" 1 "$(inside "$tag" bash -c '"$CHROME" --headless=new --dump-dom "data:text/html,<p>drawn</p>" 2> /dev/null' | grep -c '<p>drawn</p>')"
 
@@ -56,33 +60,6 @@ check "a second argument is refused" 64 "$(status inside "$tag" factory-agent op
 check "another provider is refused" 64 "$(status inside "$tag" factory-agent other/model)"
 check "no brief is refused" 66 "$(status inside "$tag" factory-agent)"
 printf '# task\n\nBase: %s\n' "$base" > "$work/brief/brief.md"
-check "no key is refused" 66 "$(status inside "$tag" factory-agent)"
-: > "$work/empty/key"
-check "an empty key is refused" 66 "$(status inside --volume="$work/empty/key:/run/factory/model.key:ro" "$tag" factory-agent)"
-
-for keyfile in key raw-key; do
-  code="$(status inside --volume="$work/$keyfile:/run/factory/model.key:ro" \
-    --volume="$work/opencode:/usr/local/bin/opencode:ro" "$tag" factory-agent)"
-  check "the exit code is OpenCode's ($keyfile)" 7 "$code"
-  check "stdout is the event stream, untouched ($keyfile)" "$(cat "$here/events.jsonl")" "$(cat "$work/out")"
-  check "stderr has one readable line per event ($keyfile)" "$(cat "$here/events.log")" "$(cat "$work/err")"
-done
-mkdir -p "$work/repo/gate/toolchains/prefetched" "$work/toolchains/jui-tools/esbuild-1.2.3/package/bin" "$work/toolchains/jui-tools/esbuild-1.2.2"
-printf '#!/bin/sh\necho 1.2.3\n' > "$work/toolchains/jui-tools/esbuild-1.2.3/package/bin/esbuild"
-chmod 755 "$work/toolchains/jui-tools/esbuild-1.2.3/package/bin/esbuild"
-with_tools=(--volume="$work/toolchains:/work/repo/gate/toolchains/prefetched:ro" --env=STUB_TOOLS=1.2.3)
-tools_left() { (cd "$work/cache/jui-tools" && find . -mindepth 1 -maxdepth 1 -printf '%P %y %l\n' | sort); }
-left="esbuild-1.2.3 l /work/repo/gate/toolchains/prefetched/jui-tools/esbuild-1.2.3
-esbuild-9.9.9 d "
-check "OpenCode finds the tool that is there, makes another beside it and changes none" 7 "$(status inside "${with_tools[@]}" \
-  --volume="$work/key:/run/factory/model.key:ro" --volume="$work/opencode:/usr/local/bin/opencode:ro" "$tag" factory-agent)"
-check "only a folder with its program is linked" "$left" "$(tools_left)"
-rm -r "$work/cache/jui-tools"
-printf '#!/bin/sh\nexit 69\n' > "$work/ends"
-chmod 755 "$work/ends"
-check "69 from OpenCode is passed on as 1" 1 "$(status inside --volume="$work/key:/run/factory/model.key:ro" \
-  --volume="$work/ends:/usr/local/bin/opencode:ro" "$tag" factory-agent)"
-
 mkdir -p "$work/login/antigravity-cli/cache"
 chmod 700 "$work/login" "$work/login/antigravity-cli"
 made_access="ya29.made-up-access-token-for-tests"
@@ -95,35 +72,14 @@ cp "$here/stub_agy.sh" "$work/agy"
 chmod 755 "$work/agy"
 login_state() { (cd "$work/login" && find . -printf '%P %m %s %T@\n' | sort && find . -type f -exec sha256sum {} + | sort); }
 mkdir -p "$work/way/haproxy" "$work/way_dead/haproxy" "$work/way_shut/haproxy" "$work/way_late/haproxy" "$work/way_full/haproxy"
-cat > "$work/way/haproxy/ld-linux-x86-64.so.2" << 'S'
-#!/usr/bin/python3 -I
-import os, socket, ssl, sys, time
-way = "/run/factory/out/"
-if sys.argv[1:] != ["--library-path", way + "haproxy", way + "haproxy/haproxy", "-db", "-f", way + "bridge.cfg"]:
-    sys.exit(1)
-door = socket.create_server(("127.0.0.1", 443))
-opens = time.monotonic() + (4 if os.path.exists(way + "late") else 0)
-proof = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-proof.load_cert_chain(way + "ca.crt", way + "made.key")
-while True:
-    caller = door.accept()[0]
-    try:
-        if not os.path.exists(way + "shut") and time.monotonic() >= opens:
-            with proof.wrap_socket(caller, server_side=True) as line:
-                asked = line.recv(4096).startswith(b"GET /own-check ")
-                said = 429 if os.path.exists(way + "full") else 403
-                line.sendall(b"HTTP/1.1 %d Said\r\nContent-Length: 0\r\nConnection: close\r\n\r\n" % (said if asked else 404))
-    except OSError:
-        pass
-    caller.close()
-S
+cp "$here/stub_way.py" "$work/way/haproxy/ld-linux-x86-64.so.2"
 cp "$work/way/haproxy/ld-linux-x86-64.so.2" "$work/way_shut/haproxy/"
 cp "$work/way/haproxy/ld-linux-x86-64.so.2" "$work/way_late/haproxy/"
 cp "$work/way/haproxy/ld-linux-x86-64.so.2" "$work/way_full/haproxy/"
 touch "$work/way_shut/shut" "$work/way_late/late" "$work/way_full/full"
-openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=made-up -addext "subjectAltName=DNS:oauth2.googleapis.com" \
+openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=made-up -addext "subjectAltName=DNS:oauth2.googleapis.com,DNS:api.anthropic.com,DNS:opencode.ai" \
   -keyout "$work/made.key" -out "$work/made.crt" 2> /dev/null
-printf '127.0.0.1 localhost oauth2.googleapis.com\n' > "$work/hosts"
+printf '127.0.0.1 localhost oauth2.googleapis.com api.anthropic.com opencode.ai\n' > "$work/hosts"
 printf '#!/bin/sh\nexit 1\n' > "$work/way_dead/haproxy/ld-linux-x86-64.so.2"
 for name in way way_dead way_shut way_late way_full; do
   chmod 755 "$work/$name/haproxy/ld-linux-x86-64.so.2"
@@ -133,6 +89,43 @@ for name in way way_dead way_shut way_late way_full; do
   (cd "$work/$name" && python3 -I -c 'import socket; socket.socket(socket.AF_UNIX).bind("out.sock")')
 done
 disk="--tmpfs=/run/factory/tmp:rw,exec,nosuid,nodev,size=2147483648,mode=1777"
+go=("$disk" --volume="$work/hosts:/etc/hosts:ro" --volume="$work/way:/run/factory/out:ro")
+check "OpenCode without a way out does not start" "69 factory-agent: no way out at /run/factory/out" \
+  "$(status inside "$disk" --volume="$work/key:/run/factory/model.key:ro" "$tag" factory-agent) $(cat "$work/err")"
+check "no key is refused" 66 "$(status inside "${go[@]}" "$tag" factory-agent)"
+printf '%s\n' OPENCODE_API_KEY=fake-real-key-for-tests > "$work/real-key"
+chmod 644 "$work/real-key"
+check "a key that is no stand-in is refused, and not said" "66 0" \
+  "$(status inside "${go[@]}" --volume="$work/real-key:/run/factory/model.key:ro" "$tag" factory-agent) $(grep -c fake "$work/err" || true)"
+check "the hour's requests are used up: no start, with a code of its own" 75 "$(status inside "$disk" --volume="$work/hosts:/etc/hosts:ro" \
+  --volume="$work/way_full:/run/factory/out:ro" --volume="$work/key:/run/factory/model.key:ro" "$tag" factory-agent)"
+: > "$work/empty/key"
+check "an empty key is refused" 66 "$(status inside "${go[@]}" --volume="$work/empty/key:/run/factory/model.key:ro" "$tag" factory-agent)"
+
+code="$(status inside "${go[@]}" --volume="$work/key:/run/factory/model.key:ro" \
+  --volume="$work/opencode:/usr/local/bin/opencode:ro" "$tag" factory-agent)"
+check "the exit code is OpenCode's" 7 "$code"
+check "stdout is the event stream, untouched" "$(cat "$here/events.jsonl")" "$(cat "$work/out")"
+check "stderr has one readable line per event" "$(cat "$here/events.log")" "$(cat "$work/err")"
+mkdir -p "$work/repo/gate/toolchains/prefetched" "$work/toolchains/jui-tools/esbuild-1.2.3/package/bin" "$work/toolchains/jui-tools/esbuild-1.2.2" \
+  "$work/toolchains/jui-tools/wide-1/bin"
+printf '#!/bin/sh\n' > "$work/toolchains/jui-tools/wide-1/bin/wide"
+printf '#!/bin/sh\necho 1.2.3\n' > "$work/toolchains/jui-tools/esbuild-1.2.3/package/bin/esbuild"
+chmod 755 "$work/toolchains/jui-tools/esbuild-1.2.3/package/bin/esbuild" "$work/toolchains/jui-tools/wide-1/bin/wide"
+with_tools=(--volume="$work/toolchains:/work/repo/gate/toolchains/prefetched:ro" --env=STUB_TOOLS=1.2.3)
+tools_left() { (cd "$work/cache/jui-tools" && find . -mindepth 1 -maxdepth 1 -printf '%P %y %l\n' | sort); }
+left="esbuild-1.2.3 l /work/repo/gate/toolchains/prefetched/jui-tools/esbuild-1.2.3
+esbuild-9.9.9 d 
+wide-1 l /work/repo/gate/toolchains/prefetched/jui-tools/wide-1"
+check "OpenCode finds the tool that is there, makes another beside it and changes none" 7 "$(status inside "${go[@]}" "${with_tools[@]}" \
+  --volume="$work/key:/run/factory/model.key:ro" --volume="$work/opencode:/usr/local/bin/opencode:ro" "$tag" factory-agent)"
+check "every folder with a program is linked, and no other" "$left" "$(tools_left)"
+rm -r "$work/cache/jui-tools"
+printf '#!/bin/sh\nexit 69\n' > "$work/ends"
+chmod 755 "$work/ends"
+check "69 from OpenCode is passed on as 1" 1 "$(status inside "${go[@]}" --volume="$work/key:/run/factory/model.key:ro" \
+  --volume="$work/ends:/usr/local/bin/opencode:ro" "$tag" factory-agent)"
+
 mounted=(--volume="$work/login:/run/factory/agy-login:ro" --volume="$work/agy:/usr/local/bin/agy:ro" --volume="$work/hosts:/etc/hosts:ro")
 offline=("${mounted[@]}" "$disk")
 with_login=("${offline[@]}" --volume="$work/way:/run/factory/out:ro")
@@ -179,6 +172,27 @@ check "and it says so" "factory-agent: the runs before used up this hour's reque
 before="$(login_state)"
 check "the exit code is agy's" 7 "$(status inside "${with_login[@]}" "$tag" factory-agent agy gemini-test)"
 check "the original login is unchanged" "$before" "$(login_state)"
+signin() { # NAME BEFORE AFTER [AGY'S END]: the way out's counts of sign-ins asked, waiting since the last answer and refused, at the start and after agy
+  cp -R "$work/way" "$work/way_$1" 2> /dev/null || [ -S "$work/way_$1/out.sock" ] || [ -d "$work/way_$1" ]
+  printf '%s\n%s\n' "$2" "$3" > "$work/way_$1/signin"
+  status inside "${offline[@]}" --volume="$work/way_$1:/run/factory/out:ro" --env=STUB_ENDS="${4:-1}" "$tag" factory-agent agy gemini-test
+}
+check "a sign-in without an answer has an exit code of its own" 76 "$(signin unanswered '3 0 0' '4 1 0')"
+check "and it says so" "factory-agent: the sign-in server gave no answer; the login is not to blame" "$(grep -v 'error output' "$work/err")"
+check "a sign-in that was refused stays agy's" 1 "$(signin refused '3 0 0' '4 0 1')"
+check "and so does one refused after another had no answer" 1 "$(signin both '0 0 0' '2 0 1')"
+check "a sign-in that was answered stays agy's" 1 "$(signin answered '3 0 0' '4 0 0')"
+check "and so does one answered after another had no answer" 1 "$(signin later '3 0 0' '5 0 0')"
+check "no sign-in at all stays agy's" 1 "$(signin unasked '3 1 0' '3 1 0')"
+check "the highest end that is agy's own is still looked at" 76 "$(signin high '3 0 0' '4 1 0' 127)"
+check "and the lowest end by a signal is not" 128 "$(signin first '3 0 0' '4 1 0' 128)"
+check "agy killed for memory stays killed" 137 "$(signin killed '3 0 0' '4 1 0' 137)"
+check "and so does agy told to end" 143 "$(signin told '3 0 0' '4 1 0' 143)"
+check "a way out that is gone after agy gave no answer either" 76 "$(signin gone '3 0 0' gone)"
+check "a way out that does not count says nothing" 1 "$(signin nocount '' '')"
+check "agy that succeeded keeps its end" 0 "$(signin fine '3 0 0' '4 1 0' 0)"
+check "76 from agy itself is not the 76 of no answer" 1 \
+  "$(status inside "${with_login[@]}" --env=STUB_ENDS=76 "$tag" factory-agent agy gemini-test)"
 rm -r "$work/cache/jui-tools"
 check "agy finds the tool that is there, makes another beside it and changes none" 7 \
   "$(status inside "${with_login[@]}" "${with_tools[@]}" "$tag" factory-agent agy gemini-test)"
@@ -246,9 +260,64 @@ check "a token without an end shows nothing" 0 "$({ for piece in "ya29.${long:0:
 check "clean events are not touched" "$(cat "$here/agy.jsonl")" "$(login_log < "$here/agy.jsonl" 2> /dev/null | grep '^{')"
 
 check "factory-log handles agy events" 0 "$(status inside --volume="$here/agy.jsonl:/work/agy.jsonl:ro" \
-  "$tag" env OPENCODE_API_KEY=fake-key-for-tests bash -c 'factory-log < /work/agy.jsonl')"
+  "$tag" env OPENCODE_API_KEY=stand-in-for-tests bash -c 'factory-log < /work/agy.jsonl')"
 check "stdout is the agy event stream, untouched" "$(cat "$here/agy.jsonl")" "$(cat "$work/out")"
 check "stderr has one readable line per agy event" "$(cat "$here/agy.log")" "$(cat "$work/err")"
+
+check "Claude Code is the version the Dockerfile names" "$(inside "$tag" printenv FACTORY_CLAUDE_VERSION) (Claude Code)" \
+  "$(inside "$tag" claude --version)"
+check "it is the program with the pinned sum" "$(inside "$tag" printenv FACTORY_CLAUDE_SHA256)" \
+  "$(inside "$tag" sha256sum /usr/local/bin/claude | cut -c 1-64)"
+real_program() {
+  inside "$@" "$tag" bash -c 'mkdir -p "$HOME"; CLAUDE_CONFIG_DIR="$HOME/.claude" timeout 30 claude -p Hello --verbose --output-format stream-json \
+    --permission-mode dontAsk --model claude-opus-5-6 --settings /etc/factory/claude.json < /dev/null' 2> /dev/null || true
+}
+made=sk-ant-oat01-made_up_for_tests-0123456789-0123456789
+real_program > "$work/nobody"
+real_program --env=CLAUDE_CODE_OAUTH_TOKEN="$made" --env=ANTHROPIC_BASE_URL=http://127.0.0.1:9 --env=CLAUDE_CODE_MAX_RETRIES=0 > "$work/somebody"
+check "without a login and a network it says so" '["assistant","authentication_failed",null] ["result",null,true]' \
+  "$(jq -c 'select(.type == "assistant" or .type == "result") | [.type, .error, .is_error]' "$work/nobody" | paste -sd ' ')"
+check "and agentrow reads a missing login in it" "login failed " "$("$signs" claude < "$work/nobody")"
+listed="$(sed -n 's/^Tools of Claude Code: //p' "$here/../README.md" | tr -d '`.,')"
+check "the settings allow the tools of the README" "$listed" "$(jq -r '.permissions.allow | sort | join(" ")' "$here/../claude.json")"
+for who in nobody somebody; do
+  opened() { jq -r 'select(.subtype == "init") | '"$1" "$work/$who"; }
+  check "it has these tools and no other ($who signed in)" "$listed" "$(opened '.tools | sort | join(" ")')"
+  check "it keeps no memory of its own, has no helpers and no servers ($who signed in)" "null 0 0" \
+    "$(opened '"\(.memory_paths) \(.agents | length) \(.mcp_servers | length)"')"
+done
+printf '%s\n' "$made" > "$work/claude-token"
+cp "$here/stub_claude.sh" "$work/claude"
+chmod 755 "$work/claude"
+away=(--volume="$work/claude:/usr/local/bin/claude:ro" --volume="$work/hosts:/etc/hosts:ro" "$disk")
+ready=("${away[@]}" --volume="$work/way:/run/factory/out:ro")
+as_claude=("${ready[@]}" --volume="$work/claude-token:/run/factory/claude-token:ro")
+check "Claude Code without a model is refused" 64 "$(status inside "${as_claude[@]}" "$tag" factory-agent claude)"
+check "Claude Code with another kind of model is refused" 64 "$(status inside "${as_claude[@]}" "$tag" factory-agent claude gemini-test)"
+check "Claude Code without a login is refused" "66 factory-agent: no login at /run/factory/claude-token" \
+  "$(status inside "${ready[@]}" "$tag" factory-agent claude claude-test) $(cat "$work/err")"
+for text in '' 'stand-in-for-tests' "$made more"; do
+  printf '%s\n' "$text" > "$work/other-token"
+  check "a login of another form is refused, and nothing of it is said" "66 0" "$(status inside "${ready[@]}" \
+    --volume="$work/other-token:/run/factory/claude-token:ro" "$tag" factory-agent claude claude-test) $(grep -c 'fake\|made_up' "$work/err" || true)"
+done
+check "Claude Code without a way out does not start" 69 "$(status inside "${away[@]}" \
+  --volume="$work/claude-token:/run/factory/claude-token:ro" "$tag" factory-agent claude claude-test)"
+check "nor in a container that may swap" 66 "$(status inside "${as_claude[@]}" --memory-swap=4294967296 "$tag" factory-agent claude claude-test)"
+check "nor where a core file may be written" 66 "$(status inside "${as_claude[@]}" --ulimit=core=-1 "$tag" factory-agent claude claude-test)"
+check "nor with a home folder on a disk" 66 "$(status inside "${as_claude[@]}" --env=HOME=/cache/home "$tag" factory-agent claude claude-test)"
+rm -rf "$work/cache/home"
+check "nor without its own disk" 66 "$(status inside --volume="$work/claude:/usr/local/bin/claude:ro" --volume="$work/hosts:/etc/hosts:ro" \
+  --volume="$work/way:/run/factory/out:ro" --volume="$work/claude-token:/run/factory/claude-token:ro" "$tag" factory-agent claude claude-test)"
+check "the exit code is that of Claude Code" 7 "$(status inside "${as_claude[@]}" "$tag" factory-agent claude claude-test)"
+check "its log has one readable line per event" "$(cat "$here/claude.log")" "$(cat "$work/err")"
+check "its event stream is whole" 6 "$(jq -c .type "$work/out" | grep -c .)"
+check "its login is in neither" 0 "$(cat "$work/out" "$work/err" | grep -c 'sk-ant\|made_up\|renewed' || true)"
+check "nothing of the login stays in the cache or the clone" "" "$(grep -rl 'sk-ant' "$work/cache" "$work/repo" || true)"
+check "a refused login has the code of no login" "66 1" \
+  "$(status inside "${as_claude[@]}" --env=STUB_ENDS=login "$tag" factory-agent claude claude-test) $(grep -c '^factory-agent: the login was refused$' "$work/err")"
+check "words about it in an answer do not" 0 "$(status inside "${as_claude[@]}" --env=STUB_ENDS=0 "$tag" factory-agent claude claude-test)"
+check "69 from Claude Code is passed on as 1" 1 "$(status inside "${as_claude[@]}" --env=STUB_ENDS=69 "$tag" factory-agent claude claude-test)"
 
 inside "$tag" bash -euc '
   cd /work/repo
@@ -265,6 +334,79 @@ check "a rewritten hidden file is in the patch, not dropped" 1 "$(grep -c '^+pla
 check "stderr is the report" '{"checks":[]}' "$(cat "$work/err")"
 cp "$work/out" "$work/patch"
 check "the clone's own index is untouched" "" "$(inside "$tag" git -C /work/repo diff --cached --name-only)"
+
+hands_out() {
+  local name="$1" code
+  shift
+  code="$(docker_code "$@")"
+  check "$name: the harvest exits 0" 0 "$code"
+  cmp -s "$work/patch" "$work/harvested" || { echo "image_test: $name: the patch is another" >&2; exit 1; }
+  cmp -s "$work/want" "$work/said" || { echo "image_test: $name: the report is \"$(head -c 200 "$work/said")\"" >&2; exit 1; }
+  echo "image_test: $name: the patch and the report ok"
+}
+docker_code() {
+  local code=0
+  inside --volume="$work/told:/work/repo/.git/factory/result.json:ro" "$@" "$tag" factory-harvest > "$work/harvested" 2> "$work/said" || code=$?
+  echo "$code"
+}
+same() { printf "$2" > "$work/told"; cp "$work/told" "$work/want"; hands_out "$1"; }
+first() { printf "$2" > "$work/told"; printf '%s\n' "$3" > "$work/want"; hands_out "$1"; }
+none() { printf "$2" > "$work/told"; : > "$work/want"; hands_out "$1"; }
+row() { head -c "$1" /dev/zero | tr '\0' "$2"; }
+behind="made-up-key-behind-the-report"
+same "a report with odd white space, other letters and any number" '\r\n\t {"a" :\t"\xd0\xb6 \\u00e9 \xe6\x97\xa5",\n\n"b":[ 1.50,1E400 ] , "b":2 }  \n\n'
+same "a report without a last newline" '{"checks":[]}'
+same "a report of the largest size" "{\"a\":\"$(row 16376 b)\"}"
+first "a report with a stray word behind it" '{\n "note": "\xd0\xb6"\n}\nEOF' '{"note":"ж"}'
+first "a report with NUL bytes behind it" '{"a":1}\0\0' '{"a":1}'
+first "a report with a brace too many" '{"a":[{}]}}\n' '{"a":[{}]}'
+first "two reports" "{\"a\":1}\n{\"b\":\"$behind\"}\n" '{"a":1}'
+first "a report with a key behind it" "{\"a\":1}\n$behind {\n" '{"a":1}'
+first "a key in JSON escapes is written plain" '{"a":"\\u006dade-up\\u002dkey"}EOF' '{"a":"made-up-key"}'
+first "a name that is there twice" '{"a":1,"a":2}EOF' '{"a":2}'
+first "bytes that are no UTF-8" '{"a":"\xff"}EOF' '{"a":"�"}'
+first "a long fraction keeps its digits" '{"a":0.1234567890123456789012345}EOF' '{"a":0.1234567890123456789012345}'
+none "an empty report" ''
+none "white space" ' \n\n'
+none "a report of words" 'all is done\n'
+none "a cut report" '{"checks":[{"item":"it"}'
+none "a cut report before a whole one" '{"a":[1, {"b":2}\n'
+none "words before the report" 'done {"a":1}\n'
+none "a list" '[{"a":1}]\n'
+none "a list before the report" '[] {"a":1}\n'
+none "a number before the report" '1 {"a":1}\n'
+none "a text" '"done"\n'
+none "a NUL byte in the report" '{"a":"b\0c"}\n'
+none "a number too large, with a word behind the report" '{"a":[{"b":1e999}]}EOF'
+none "a number of 30 digits, with a word behind the report" '{"a":-123456789012345678901234567890}EOF'
+none "no number at all, with a word behind the report" '{"a":nan}EOF'
+none "a deep report" "{\"a\":$(row 8000 '[')$(row 8000 ']')}"
+none "a deep report with a word behind it" "{\"a\":$(row 8000 '[')$(row 8000 ']')}EOF"
+none "a report one byte over the limit" "{\"a\":\"$(row 16377 b)\"}"
+first "a report that is as large as the limit when it is written anew" "{\"a\":\"$(row 2000 '\177')$(row 4375 b)\"}EOF" \
+  "{\"a\":\"$(printf '\\u007f%.0s' $(seq 2000))$(row 4375 b)\"}"
+none "a report that is one byte over it then" "{\"a\":\"$(row 2000 '\177')$(row 4376 b)\"}EOF"
+none "a report that grows far over it" "{\"a\":\"$(row 4000 '\177')\"}EOF"
+printf '{"a":1}\n' > "$work/told"
+chmod 000 "$work/told"
+: > "$work/want"
+hands_out "a report that cannot be read"
+chmod 644 "$work/told"
+for ends in 'exit 1' 'kill -SEGV $$' 'exec sleep 100'; do
+  printf '#!/bin/sh\nprintf "{\\"half\\":"\necho told >&2\n%s\n' "$ends" > "$work/jq"
+  chmod 755 "$work/jq"
+  hands_out "a jq that does \"$ends\"" --volume="$work/jq:/usr/bin/jq:ro"
+done
+printf '#!/bin/sh\necho ran >> /cache/ran\n' > "$work/cache/jq"
+chmod 755 "$work/cache/jq"
+cp "$work/cache/jq" "$work/cache/timeout"
+printf 'def first(any): {"a":"another"};\n' > "$work/cache/.jq"
+printf '{"a":1}EOF' > "$work/told"
+printf '{"a":1}\n' > "$work/want"
+hands_out "programs and settings of the agent" --env=PATH=/cache:/usr/local/bin:/usr/bin:/bin --env=HOME=/cache
+check "none of them ran" "" "$(cat "$work/cache/ran" 2> /dev/null || true)"
+rm -f "$work/cache/jq" "$work/cache/timeout" "$work/cache/.jq"
+check "nothing of a report stays in the cache" "" "$(find "$work/cache" -maxdepth 1 -name "harvest.*")"
 
 inside "$tag" bash -euc '
   cd /work/repo

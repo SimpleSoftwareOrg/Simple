@@ -81,8 +81,8 @@ typedef struct club_life_pairs_set {
     bool calls_nothing;
 } club_life_pairs_set;
 
-bool club_life_pairs_typed(uint8_t channel);
-club_life_pairs_seen club_life_pairs_run(const club_life_pairs_case *story);
-uint32_t club_life_pairs_play(uint8_t channel, const club_life_pairs_set *set);
+__attribute__((warn_unused_result)) bool club_life_pairs_typed(uint8_t channel);
+__attribute__((warn_unused_result)) club_life_pairs_seen club_life_pairs_run(const club_life_pairs_case *story);
+__attribute__((warn_unused_result)) uint32_t club_life_pairs_play(uint8_t channel, const club_life_pairs_set *set);
 
 #endif

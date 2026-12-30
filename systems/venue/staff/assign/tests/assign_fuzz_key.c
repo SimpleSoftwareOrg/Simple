@@ -30,7 +30,7 @@ static bool tombstones(const fuzz_world *held, const shifts_shift *shift) {
 
 static shifts_row buried(const fuzz_world *held, const shifts_shift *shift) {
     shifts_row row = fuzz_base_row(held, shift);
-    row.flags = (uint8_t)((row.flags & ~STAFF_ROW_ADDED) | STAFF_ROW_REMOVED);
+    row.flags = (row.flags & ~STAFF_ROW_ADDED) | STAFF_ROW_REMOVED;
     row.person = 0;
     return row;
 }

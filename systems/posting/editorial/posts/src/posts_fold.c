@@ -149,6 +149,8 @@ static void mark_approved_entry(posts_entry *entry, const editorial_post_approve
     entry->state = EDITORIAL_POST_APPROVED_STATE;
     entry->wanted_revision = approved->revision;
     entry->approver = approved->person;
+    entry->yes_person = approved->person;
+    entry->yes_us = head->time_us;
     entry->hash_version = hash_version;
     memcpy(entry->approved_hash, approved->content_hash, EDITORIAL_HASH_BYTES);
     entry->updated_us = head->time_us;
@@ -197,8 +199,8 @@ static bool fold_scheduled(posts_state *state, const ev_head *head, const unsign
     return true;
 }
 
-static bool valid_note_head(uint8_t actor, uint32_t person, uint16_t note_bytes, const uint8_t reserved[4]) {
-    if (note_bytes > EDITORIAL_NOTE_MAX || !posts_is_zero(reserved, 4)) return false;
+static bool valid_note_head(uint8_t actor, uint32_t person, uint16_t note_bytes, const uint8_t reserved[POSTS_NOTE_RESERVED_BYTES]) {
+    if (note_bytes > EDITORIAL_NOTE_MAX || !posts_is_zero(reserved, POSTS_NOTE_RESERVED_BYTES)) return false;
     if (actor != EDITORIAL_ORIGIN_SYSTEM && actor != EDITORIAL_ORIGIN_PERSON) return false;
     return (actor == EDITORIAL_ORIGIN_PERSON) == (person != 0);
 }
@@ -222,6 +224,10 @@ static void finish_closed_note(posts_state *state, size_t slot, uint8_t reason, 
     state->entries[slot].updated_seq = head->seq;
 }
 
+static bool is_rejectable(uint8_t state, uint8_t actor) {
+    return posts_can_reject(state, actor) || posts_can_drop(state, actor);
+}
+
 static bool apply_rejected_parts(posts_state *state, const ev_head *head, const editorial_post_rejected *rejected,
                                  ev_bytes tail) {
     posts_slot slot;
@@ -230,7 +236,7 @@ static bool apply_rejected_parts(posts_state *state, const ev_head *head, const 
     if (rejected->reason < EDITORIAL_POST_REJECT_DECLINED ||
         rejected->reason > EDITORIAL_POST_REJECT_CADENCE_LIMIT) return false;
     slot = posts_find_slot(state, rejected->post_id);
-    if (!slot.found || !posts_can_reject(state->entries[slot.index].state, rejected->actor)) return false;
+    if (!slot.found || !is_rejectable(state->entries[slot.index].state, rejected->actor)) return false;
     if (state->entries[slot.index].revision != rejected->revision) return false;
     apply_closed_meta(&state->entries[slot.index], EDITORIAL_POST_REJECTED_STATE, rejected->person, rejected->actor);
     finish_closed_note(state, slot.index, rejected->reason, head);

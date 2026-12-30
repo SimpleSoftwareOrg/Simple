@@ -122,12 +122,12 @@ _Static_assert(sizeof(mix_sales_night) == 1064, "a night is 1,064 bytes");
 
 extern const ev_module mix_sales_module;
 
-const mix_sales_row *mix_sales_row_of(const mix_sales_book *book, uint32_t receipt);
-const mix_sales_line *mix_sales_line_at(const mix_sales_book *book, uint32_t absolute);
-bool mix_sales_line_counts(const mix_sales_line *line);
-bool mix_sales_only_paid(const mix_sales_row *row);
-bool mix_sales_amounts_of(const mix_sales_book *book, const mix_sales_row *row, mix_sales_amounts *amounts);
-const mix_sales_item *mix_sales_item_at(const mix_sales_book *book, uint32_t item);
-const mix_sales_night *mix_sales_night_of(const mix_sales_book *book, int32_t night);
+__attribute__((warn_unused_result)) const mix_sales_row *mix_sales_row_of(const mix_sales_book *book, uint32_t receipt);
+__attribute__((warn_unused_result)) const mix_sales_line *mix_sales_line_at(const mix_sales_book *book, uint32_t absolute);
+__attribute__((warn_unused_result)) bool mix_sales_line_counts(const mix_sales_line *line);
+__attribute__((warn_unused_result)) bool mix_sales_only_paid(const mix_sales_row *row);
+__attribute__((warn_unused_result)) bool mix_sales_amounts_of(const mix_sales_book *book, const mix_sales_row *row, mix_sales_amounts *amounts);
+__attribute__((warn_unused_result)) const mix_sales_item *mix_sales_item_at(const mix_sales_book *book, uint32_t item);
+__attribute__((warn_unused_result)) const mix_sales_night *mix_sales_night_of(const mix_sales_book *book, int32_t night);
 
 #endif

@@ -56,7 +56,7 @@ static uint8_t lines_present(const edgekit_form *form) {
     for (int index = 0; index < 3; index++) {
         bool written = form->headers != NULL && strstr(form->headers, header_lines[index]) != NULL;
         if (form->mcp_bytes[index] > 0 || written) {
-            present = (uint8_t)(present | header_bits[index]);
+            present = present | header_bits[index];
         }
     }
     return present;

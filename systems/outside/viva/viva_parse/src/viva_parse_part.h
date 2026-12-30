@@ -147,47 +147,47 @@ typedef struct viva_parse_room {
 
 _Static_assert(sizeof(viva_parse_room) <= VIVA_PARSE_SCRATCH_BYTES, "the walker and a copy of the walk fit the scratch");
 
-uint8_t viva_parse_phase_of(uint16_t operation);
-const viva_parse_book *viva_parse_call_of(const viva_parse_walk *walk, uint64_t go_seq);
-bool viva_parse_claims(const viva_parse_walk *walk, uint64_t go_seq);
-bool viva_parse_slice_open(const viva_parse_walk *walk, const viva_parse_slice *event);
+__attribute__((warn_unused_result)) uint8_t viva_parse_phase_of(uint16_t operation);
+__attribute__((warn_unused_result)) const viva_parse_book *viva_parse_call_of(const viva_parse_walk *walk, uint64_t go_seq);
+__attribute__((warn_unused_result)) bool viva_parse_claims(const viva_parse_walk *walk, uint64_t go_seq);
+__attribute__((warn_unused_result)) bool viva_parse_slice_open(const viva_parse_walk *walk, const viva_parse_slice *event);
 
 void viva_parse_give_up(const viva_parse_job *job, uint8_t outcome, ev_out *out);
 void viva_parse_token(const viva_parse_job *job, const outcall_answered *event, ev_out *out);
 void viva_parse_run(const viva_parse_job *job, const viva_parse_config *config, viva_parse_walker *walker, ev_out *out);
 void viva_parse_result(const viva_parse_job *job, const viva_parse_walker *walker, uint8_t outcome, ev_out *out);
-uint8_t viva_parse_status_verdict(uint16_t operation, uint16_t http_status, uint8_t *answer);
-bool viva_parse_window_of(const viva_parse_config *config, uint16_t operation, const viva_arg *arg,
-                          viva_parse_window *window);
-uint8_t viva_parse_answer_verdict(viva_parse_walker *walker, uint16_t operation, core_str_t body);
+__attribute__((warn_unused_result)) uint8_t viva_parse_status_verdict(uint16_t operation, uint16_t http_status, uint8_t *answer);
+__attribute__((warn_unused_result)) bool viva_parse_window_of(const viva_parse_config *config, uint16_t operation, const viva_arg *arg,
+                                                              viva_parse_window *window);
+__attribute__((warn_unused_result)) uint8_t viva_parse_answer_verdict(viva_parse_walker *walker, uint16_t operation, core_str_t body);
 
-bool viva_parse_survey_body(viva_parse_walker *walker, core_str_t body);
-bool viva_parse_reader_open(viva_parse_reader *reader, core_str_t body, uint32_t offset);
-jpull_kind_t viva_parse_next_token(viva_parse_reader *reader);
-bool viva_parse_skip(viva_parse_reader *reader, jpull_kind_t first);
-uint8_t viva_parse_key_index(const jpull_tok_t *tok, const char *const *keys, uint8_t key_count);
-bool viva_parse_value_u64(const viva_parse_reader *reader, jpull_kind_t kind, uint64_t most, uint64_t *value);
-bool viva_parse_value_cents(const viva_parse_reader *reader, jpull_kind_t kind, int64_t *cents);
-bool viva_parse_value_string(const viva_parse_reader *reader, jpull_kind_t kind, core_str_t *text);
-bool viva_parse_value_currency(const viva_parse_reader *reader, jpull_kind_t kind, uint16_t *currency);
-uint32_t viva_parse_body_offset(const viva_parse_reader *reader);
+__attribute__((warn_unused_result)) bool viva_parse_survey_body(viva_parse_walker *walker, core_str_t body);
+__attribute__((warn_unused_result)) bool viva_parse_reader_open(viva_parse_reader *reader, core_str_t body, uint32_t offset);
+__attribute__((warn_unused_result)) jpull_kind_t viva_parse_next_token(viva_parse_reader *reader);
+__attribute__((warn_unused_result)) bool viva_parse_skip(viva_parse_reader *reader, jpull_kind_t first);
+__attribute__((warn_unused_result)) uint8_t viva_parse_key_index(const jpull_tok_t *tok, const char *const *keys, uint8_t key_count);
+__attribute__((warn_unused_result)) bool viva_parse_value_u64(const viva_parse_reader *reader, jpull_kind_t kind, uint64_t most, uint64_t *value);
+__attribute__((warn_unused_result)) bool viva_parse_value_cents(const viva_parse_reader *reader, jpull_kind_t kind, int64_t *cents);
+__attribute__((warn_unused_result)) bool viva_parse_value_string(const viva_parse_reader *reader, jpull_kind_t kind, core_str_t *text);
+__attribute__((warn_unused_result)) bool viva_parse_value_currency(const viva_parse_reader *reader, jpull_kind_t kind, uint16_t *currency);
+__attribute__((warn_unused_result)) uint32_t viva_parse_body_offset(const viva_parse_reader *reader);
 
-int32_t viva_parse_member_next(viva_parse_walker *walker, const char *const *keys, uint8_t key_count,
-                               viva_parse_member *member);
-bool viva_parse_member_taken(viva_parse_walker *walker, const viva_parse_member *member, int32_t take);
-bool viva_parse_object(viva_parse_walker *walker, const viva_parse_rows *rows, bool *repeated);
-int viva_parse_rows_read(viva_parse_walker *walker, const viva_parse_rows *rows);
+__attribute__((warn_unused_result)) int32_t viva_parse_member_next(viva_parse_walker *walker, const char *const *keys, uint8_t key_count,
+                                                                   viva_parse_member *member);
+__attribute__((warn_unused_result)) bool viva_parse_member_taken(viva_parse_walker *walker, const viva_parse_member *member, int32_t take);
+__attribute__((warn_unused_result)) bool viva_parse_object(viva_parse_walker *walker, const viva_parse_rows *rows, bool *repeated);
+__attribute__((warn_unused_result)) int viva_parse_rows_read(viva_parse_walker *walker, const viva_parse_rows *rows);
 void viva_parse_count_row(viva_parse_walker *walker);
 void viva_parse_count_skip(viva_parse_walker *walker);
 void viva_parse_count_put(viva_parse_walker *walker, uint32_t puts);
-bool viva_parse_emitted(viva_parse_walker *walker, bool emitted);
+__attribute__((warn_unused_result)) bool viva_parse_emitted(viva_parse_walker *walker, bool emitted);
 
-int viva_parse_sales(viva_parse_walker *walker, const viva_parse_job *job);
-int viva_parse_wallets(viva_parse_walker *walker);
-int viva_parse_txns(viva_parse_walker *walker);
-int viva_parse_payees_slice(viva_parse_walker *walker, const viva_parse_job *job);
+__attribute__((warn_unused_result)) int viva_parse_sales(viva_parse_walker *walker, const viva_parse_job *job);
+__attribute__((warn_unused_result)) int viva_parse_wallets(viva_parse_walker *walker);
+__attribute__((warn_unused_result)) int viva_parse_txns(viva_parse_walker *walker);
+__attribute__((warn_unused_result)) int viva_parse_payees_slice(viva_parse_walker *walker, const viva_parse_job *job);
 
-uint8_t viva_parse_status_code(core_str_t status_id);
-bool viva_parse_iban_clean(core_str_t raw, char out[BANK_IBAN_MAX], uint8_t *length);
+__attribute__((warn_unused_result)) uint8_t viva_parse_status_code(core_str_t status_id);
+__attribute__((warn_unused_result)) bool viva_parse_iban_clean(core_str_t raw, char out[BANK_IBAN_MAX], uint8_t *length);
 
 #endif

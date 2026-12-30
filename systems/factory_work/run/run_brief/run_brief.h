@@ -17,12 +17,14 @@ enum {
     RUN_BRIEF_STEP_WALL_MS = 120000,
     RUN_BRIEF_STREAMS = 3,
     RUN_BRIEF_TAIL_MAX = 128,
+    RUN_BRIEF_RULE_FILES = 2,
     RUN_BRIEF_SLOT_BYTES = 176,
-    RUN_BRIEF_NOTES = 2,
+    RUN_BRIEF_NOTES = 4,
     RUN_BRIEF_NOTE_BYTES = 2104,
     RUN_BRIEF_NOTE_RESERVED = 6,
     RUN_BRIEF_SCAN_FOUND = 1,
-    RUN_BRIEF_TABLE_BYTES = 5640
+    RUN_BRIEF_GIT_NO_FILE = 128,
+    RUN_BRIEF_TABLE_BYTES = 9848
 };
 
 enum { RUN_BRIEF_SLOT_FREE = 0, RUN_BRIEF_SLOT_WORKING = 1, RUN_BRIEF_SLOT_DONE = 2, RUN_BRIEF_SLOT_FAILED = 3 };
@@ -87,18 +89,18 @@ _Static_assert(RUN_BRIEF_TEXT_MAX == BRIEF_TEXT_MAX, "the catalog and the helper
 _Static_assert(RUN_BRIEF_TEXT_MAX <= IO_BLOB_PART_MAX, "a brief fits one blob part");
 _Static_assert(sizeof(run_brief_slot) == RUN_BRIEF_SLOT_BYTES, "a brief slot is 176 bytes");
 _Static_assert(sizeof(run_brief_note) == RUN_BRIEF_NOTE_BYTES, "a note place is 2,104 bytes");
-_Static_assert(sizeof(run_brief_table) == RUN_BRIEF_TABLE_BYTES, "the brief table is 5,640 bytes");
+_Static_assert(sizeof(run_brief_table) == RUN_BRIEF_TABLE_BYTES, "the brief table is 9,848 bytes");
 
 extern const ev_module run_brief_module;
 
-run_brief_slot run_brief_fresh(const run_brief_wanted *want, uint64_t age);
-uint32_t run_brief_index(const run_brief_table *table, uint64_t run_id);
-uint32_t run_brief_step_index(const run_brief_table *table, uint64_t step_id);
-uint32_t run_brief_free_slot(const run_brief_table *table);
-const run_brief_note *run_brief_note_of(const run_brief_table *table, uint64_t run_id);
-uint32_t run_brief_note_room(const run_brief_table *table, uint64_t run_id);
-uint8_t run_brief_next(const run_brief_slot *slot);
-uint8_t run_brief_refusal(const run_brief_table *table, const run_brief_wanted *want);
-uint8_t run_brief_verdict(const run_brief_slot *slot, const proc_exited *exited);
+__attribute__((warn_unused_result)) run_brief_slot run_brief_fresh(const run_brief_wanted *want, uint64_t age);
+__attribute__((warn_unused_result)) uint32_t run_brief_index(const run_brief_table *table, uint64_t run_id);
+__attribute__((warn_unused_result)) uint32_t run_brief_step_index(const run_brief_table *table, uint64_t step_id);
+__attribute__((warn_unused_result)) uint32_t run_brief_free_slot(const run_brief_table *table);
+__attribute__((warn_unused_result)) const run_brief_note *run_brief_note_of(const run_brief_table *table, uint64_t run_id);
+__attribute__((warn_unused_result)) uint32_t run_brief_note_room(const run_brief_table *table, uint64_t run_id);
+__attribute__((warn_unused_result)) uint8_t run_brief_next(const run_brief_slot *slot);
+__attribute__((warn_unused_result)) uint8_t run_brief_refusal(const run_brief_table *table, const run_brief_wanted *want);
+__attribute__((warn_unused_result)) uint8_t run_brief_verdict(const run_brief_slot *slot, const proc_exited *exited);
 
 #endif

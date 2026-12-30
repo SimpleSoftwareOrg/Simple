@@ -25,14 +25,14 @@ typedef struct fuzz_message {
     _Alignas(8) unsigned char store[FUZZ_STORE_BYTES];
 } fuzz_message;
 
-uint8_t fuzz_byte(reader *input);
-uint32_t requests_fuzz_u32(reader *input);
-int64_t requests_fuzz_time(reader *input);
-uint32_t requests_fuzz_text(reader *input, unsigned char *out, uint32_t limit);
-uint32_t fuzz_pick_request(reader *input, uint32_t count);
-uint8_t fuzz_status(reader *input);
-uint32_t fuzz_pick_person(reader *input);
-uint32_t fuzz_declared(reader *input, uint32_t actual);
+__attribute__((warn_unused_result)) uint8_t fuzz_byte(reader *input);
+__attribute__((warn_unused_result)) uint32_t requests_fuzz_u32(reader *input);
+__attribute__((warn_unused_result)) int64_t requests_fuzz_time(reader *input);
+__attribute__((warn_unused_result)) uint32_t requests_fuzz_text(reader *input, unsigned char *out, uint32_t limit);
+__attribute__((warn_unused_result)) uint32_t fuzz_pick_request(reader *input, uint32_t count);
+__attribute__((warn_unused_result)) uint8_t fuzz_status(reader *input);
+__attribute__((warn_unused_result)) uint32_t fuzz_pick_person(reader *input);
+__attribute__((warn_unused_result)) uint32_t fuzz_declared(reader *input, uint32_t actual);
 void fuzz_prelude(reader *input, uint32_t counts[3], uint64_t pools[2]);
 void fuzz_stored(reader *input, const model_state *model, unsigned char *buffer, fuzz_message *message);
 void fuzz_request(reader *input, const model_state *model, unsigned char *buffer, fuzz_message *message);

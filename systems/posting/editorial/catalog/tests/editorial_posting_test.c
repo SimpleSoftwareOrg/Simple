@@ -50,6 +50,23 @@ static evcat_validity editorial_posting_check_val(const ev_entry *entry, const v
     return evcat_values(entry, raw, len);
 }
 
+static void t_posting_reasons_written_up_to_63(ctest_t *test) {
+    editorial_posting_audited audit = {.person = 1, .outcome = 2};
+    editorial_setup_audited setup = {.person = 1, .outcome = 2};
+    editorial_posting_answered answer = {.call = {.ticket = {.caller = 1}, .address = {.system = 7, .slot = 1}}, .outcome = 2};
+    CHECK_EQ_U64(test, POSTING_REASON_MAX, 63);
+    CHECK_EQ_U64(test, POSTING_REASON_READ_MAX, 127);
+    for (uint32_t reason = 0; reason <= UINT8_MAX; reason++) {
+        evcat_validity wanted = reason <= POSTING_REASON_MAX ? EVCAT_VALID : EVCAT_OUT_OF_RANGE;
+        audit.reason = (uint8_t)reason;
+        setup.reason = (uint8_t)reason;
+        answer.reason = (uint8_t)reason;
+        CHECK_EQ_I64(test, editorial_posting_check_val(&editorial_posting_audited_entry, &audit, sizeof audit), wanted);
+        CHECK_EQ_I64(test, editorial_posting_check_val(&editorial_setup_audited_entry, &setup, sizeof setup), wanted);
+        CHECK_EQ_I64(test, editorial_posting_check_val(&editorial_posting_answered_entry, &answer, sizeof answer), wanted);
+    }
+}
+
 static void t_posting_tool_bounds_checked(ctest_t *test) {
     editorial_posting_approver_set approver = {.person = 1, .enabled = 1};
     editorial_posting_editor_set editor = {.person = 1, .role = 2};
@@ -101,6 +118,7 @@ static void t_desk_cleared_bounds_checked(ctest_t *test) {
 
 CTEST_SUITE("editorial_posting",
             {"posting_tool_layouts_pinned", t_posting_tool_layouts_pinned},
+            {"posting_reasons_written_up_to_63", t_posting_reasons_written_up_to_63},
             {"posting_tool_bounds_checked", t_posting_tool_bounds_checked},
             {"desk_cleared_layout_pinned", t_desk_cleared_layout_pinned},
             {"desk_cleared_bounds_checked", t_desk_cleared_bounds_checked})

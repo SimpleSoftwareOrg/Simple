@@ -1,0 +1,47 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "issue",
+    srcs = [
+        "src/loopconf.c",
+        "src/loopgithub.c",
+        "src/loopgithub_log.c",
+        "src/loopgithub_pull.c",
+        "src/loopissue_fit.c",
+        "src/loopissue_needs.c",
+        "src/loopissue_neighbour.c",
+        "src/loopissue_paths.c",
+        "src/loopissue_text.c",
+    ],
+    headers = [
+        "loopconf.h",
+        "loopgithub.h",
+        "loopissue.h",
+        "src/loopgithub_get.h",
+        "src/loopissue_parts.h",
+    ],
+    deps = [
+        "//apps/factory/loop/read:read",
+        "//lib/fmt/jutf8:jutf8",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "loopissue_test",
+    srcs = ["tests/loopissue_test.c"],
+    deps = [
+        "//apps/factory/loop/read:read",
+        ":issue",
+    ],
+)
+
+c_fuzz(
+    name = "loopissue_fuzz",
+    srcs = ["tests/loopissue_fuzz.c"],
+    deps = [":issue"],
+)

@@ -21,7 +21,8 @@ posting_request_time_read posting_request_read_time(args_reader *reader, posting
     args_rc due;
     args_rc local;
     *wish = (posting_request_time){.form = POSTING_WHEN_FORM_RHYTHM};
-    if (!args_known(reader, &SCHED_KEYS) || args_string(reader, &POST_ID_FIELD, &post_raw) != ARGS_GIVEN ||
+    args_known(reader, &SCHED_KEYS);
+    if (args_string(reader, &POST_ID_FIELD, &post_raw) != ARGS_GIVEN ||
         !posting_fields_parse_hex(post_raw, wish->post_id, EDITORIAL_ID_BYTES)) {
         return POSTING_REQUEST_TIME_BAD;
     }

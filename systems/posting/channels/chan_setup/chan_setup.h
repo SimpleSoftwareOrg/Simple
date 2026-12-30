@@ -22,7 +22,7 @@ enum {
     CHAN_SETUP_AUDIT_CAP = 64,
     CHAN_SETUP_ARENA_BYTES = 16384,
     CHAN_SETUP_TEXT_BYTES = 2048,
-    CHAN_SETUP_REPLY_BYTES = 8192,
+    CHAN_SETUP_REPLY_BYTES = 16384,
     CHAN_SETUP_TOOL_SHOW = CHANNELS_SETUP_TOOL_SHOW,
     CHAN_SETUP_TOOL_SWITCH = CHANNELS_SETUP_TOOL_SWITCH,
     CHAN_SETUP_TOOL_WATCH = CHANNELS_SETUP_TOOL_WATCH,
@@ -87,11 +87,11 @@ extern const ev_module chan_setup_module;
 extern const declare_tool chan_setup_tool_rows[];
 extern const declare_table chan_setup_tool_table;
 
-bool chan_setup_fold(chan_setup_state *state, const ev_head *head, const void *payload);
-bool chan_setup_is_owner(const chan_setup_state *state, const call_ticket *ticket);
-uint32_t chan_setup_audit_total(const chan_setup_state *state);
-const channels_setup_audited *chan_setup_audit_last(const chan_setup_state *state);
-uint32_t chan_setup_owner_count(const chan_setup_state *state);
-uint32_t chan_setup_unapplied_count(const chan_setup_state *state);
+__attribute__((warn_unused_result)) bool chan_setup_fold(chan_setup_state *state, const ev_head *head, const void *payload);
+__attribute__((warn_unused_result)) bool chan_setup_is_owner(const chan_setup_state *state, const call_ticket *ticket);
+__attribute__((warn_unused_result)) uint32_t chan_setup_audit_total(const chan_setup_state *state);
+__attribute__((warn_unused_result)) const channels_setup_audited *chan_setup_audit_last(const chan_setup_state *state);
+__attribute__((warn_unused_result)) uint32_t chan_setup_owner_count(const chan_setup_state *state);
+__attribute__((warn_unused_result)) uint32_t chan_setup_unapplied_count(const chan_setup_state *state);
 
 #endif

@@ -31,7 +31,8 @@ static const args_field ask_match_offset_field = {.name = "offset",
 bool ask_match_keys(const ask_match_run *run, const char *const *names, uint8_t count) {
     args_keys keys = {.names = names, .count = count, .echo = ARGS_ECHO_QUESTION, .before = "unknown argument: ",
                       .after = "."};
-    return args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
+    return !args_failing(run->reader);
 }
 
 void ask_match_fail_number(const ask_match_run *run, const char *before, uint64_t number, const char *after) {
@@ -60,8 +61,8 @@ static void ask_match_source(const ask_match_run *run, uint8_t *source) {
 }
 
 static void ask_match_offset(const ask_match_run *run, uint32_t *offset) {
-    uint64_t number = 0;
-    if (args_u64(run->reader, &ask_match_offset_field, &number) == ARGS_GIVEN) *offset = (uint32_t)number;
+    uint32_t number = 0;
+    if (args_u32(run->reader, &ask_match_offset_field, &number) == ARGS_GIVEN) *offset = number;
 }
 
 static int32_t ask_match_previous_month(int32_t today) {
@@ -96,7 +97,7 @@ void ask_match_suggest(const ask_match_run *run) {
         ask_match_suggest_range(run, &request, month);
     }
     if (ask_match_settled(run)) return;
-    (void)ask_match_emit_books_suggest(run->out, &request);
+    ask_match_emit_books_suggest(run->out, &request);
 }
 
 void ask_match_apply(const ask_match_run *run) {
@@ -108,5 +109,5 @@ void ask_match_apply(const ask_match_run *run) {
         ask_match_account(run, &request.account);
     }
     if (ask_match_settled(run)) return;
-    (void)ask_match_emit_books_apply_suggestions(run->out, &request);
+    ask_match_emit_books_apply_suggestions(run->out, &request);
 }

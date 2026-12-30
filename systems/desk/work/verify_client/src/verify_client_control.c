@@ -71,7 +71,7 @@ static void verify_client_control_pending_set(verify_client_state *state, const 
 static void verify_client_control_emit_no(const work_verify_asked *event, ev_out *out) {
     work_verify_replied replied;
     verify_client_rules_control_replied(event, &replied);
-    (void)verify_client_emit_replied(out, &replied);
+    verify_client_emit_replied(out, &replied);
 }
 
 void verify_client_control_on_ask(const verify_client_state *state, const ev_view *view,

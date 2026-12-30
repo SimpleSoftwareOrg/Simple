@@ -25,6 +25,9 @@ slowed each other down, and a day laid over itself is not a busier day.
   out and counted. A job without memory or disk space is placed with the value of its kind or class, is never stopped for it
   and teaches nothing. An unknown figure of disk operations or network claims 0.
 
+- `placerule` is told that a processor time is `guessed` when `costbook` had no run of the kind or the class. So with `fixed` every
+  job is a guess, with `all true` none.
+
 ## Output
 
 First how many jobs lack each figure. Then one line for each prognosis and rule with the figures of `placesim`, and in
@@ -77,6 +80,6 @@ Real job files name projects and their habits. They stay outside this repository
 |---|---|
 | `placereplay_read_test` | every field of all three files; what is unknown stays unknown |
 | `placereplay_refuse_test` | each refusal with its line number |
-| `placereplay_guess_test` | what each prognosis knows and when; copies; rows pushed out; the lines of DECISIONS |
-| `placereplay_play_test` | the whole output for 200 invented jobs, the goal, the arguments |
+| `placereplay_guess_test` | what each prognosis knows and when, and what is a guess; copies; rows pushed out; the lines of DECISIONS |
+| `placereplay_play_test` | the whole output for 200 invented jobs, the goal, the arguments; with `fixed` at most 2% slower than first fit over 1 to 4 copies together |
 | `placereplay_machines_fuzz`, `placereplay_classes_fuzz`, `placereplay_jobs_fuzz` | what is accepted lies within the limits |

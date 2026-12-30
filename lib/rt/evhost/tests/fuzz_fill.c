@@ -5,6 +5,7 @@
 
 #include "lib/rt/evhost/tests/fuzz_model.h"
 #include "lib/rt/evstep/evstep.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { MODEL_FLUSH_GROUPS = 64 };
 
@@ -23,7 +24,7 @@ static void links_add(fuzz_model *model, const kit_record *record) {
         if (route->from != record->system || route->from_kind != record->kind || route->into >= MODEL_SYSTEMS) continue;
         model_require(links->count < KIT_RECORDS);
         links->items[links->count++] = (model_link){.kind = route->into_kind,
-                                                    .origin_system = (uint16_t)(record->system + 1u),
+                                                    .origin_system = testfit_u16(record->system + 1u),
                                                     .origin_seq = record->seq};
     }
 }
@@ -162,13 +163,13 @@ static bool fill_open(const model_fill *fill, uint16_t idle, uint16_t count) {
 static void fill_pass(model_fill *fill) {
     fuzz_model *model = fill->model;
     uint16_t count = model->systems;
-    uint16_t system = model->last_system >= count ? 0 : (uint16_t)((model->last_system + 1u) % count);
+    uint16_t system = model->last_system >= count ? 0 : ((model->last_system + 1u) % count);
     uint16_t idle = 0;
     while (fill_open(fill, idle, count)) {
         bool took = take_turn(fill, system);
         if (took) model->last_system = system;
-        idle = took ? 0 : (uint16_t)(idle + 1u);
-        system = (uint16_t)((system + 1u) % count);
+        idle = took ? 0 : testfit_u16(idle + 1u);
+        system = (system + 1u) % count;
     }
 }
 
@@ -237,6 +238,7 @@ void model_close(fuzz_model *model, bool faulty) {
     uint64_t cap = kit_host.group_limit;
     bool watched = model->open && evhost_is_open(&kit_host);
     bool flushes = watched && model_any_held(model);
+    if (evhost_next_seq(&kit_host, 0) % 2u != 0) evhost_stop(&kit_host);
     evhost_close(&kit_host);
     if (watched) model_observe(model, &close_seen);
     if (watched && close_seen.walked && !flushes) model_require(close_seen.count == 0);

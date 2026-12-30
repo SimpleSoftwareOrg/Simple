@@ -16,6 +16,7 @@
 
 enum {
     TELEGRAM_IN_JSON_DEPTH = 16,
+    TELEGRAM_IN_KEY_ROOM_BYTES = 24,
     TELEGRAM_IN_REQUEST_PATH_BYTES = 128,
     TELEGRAM_IN_REQUEST_BODY_BYTES = 256,
     TELEGRAM_IN_REQUEST_TAIL_BYTES = 512,
@@ -114,29 +115,29 @@ typedef struct telegram_in_parse_work {
 _Static_assert(sizeof(telegram_in_request_work) <= TELEGRAM_IN_SCRATCH_BYTES, "request work fits scratch");
 _Static_assert(sizeof(telegram_in_parse_work) <= TELEGRAM_IN_SCRATCH_BYTES, "parse work fits scratch");
 
-bool telegram_in_all_zero(const uint8_t *bytes, size_t count);
-uint32_t telegram_in_effective_period(const telegram_in_poll *poll);
-uint8_t telegram_in_effective_limit(const telegram_in_poll *poll);
-uint8_t telegram_in_effective_timeout(const telegram_in_poll *poll);
-uint32_t telegram_in_next_call(uint32_t current_call);
-uint32_t telegram_in_clamp_retry(uint32_t retry_s, uint32_t fallback_s);
+__attribute__((warn_unused_result)) bool telegram_in_all_zero(const uint8_t *bytes, size_t count);
+__attribute__((warn_unused_result)) uint32_t telegram_in_effective_period(const telegram_in_poll *poll);
+__attribute__((warn_unused_result)) uint8_t telegram_in_effective_limit(const telegram_in_poll *poll);
+__attribute__((warn_unused_result)) uint8_t telegram_in_effective_timeout(const telegram_in_poll *poll);
+__attribute__((warn_unused_result)) uint32_t telegram_in_next_call(uint32_t current_call);
+__attribute__((warn_unused_result)) uint32_t telegram_in_clamp_retry(uint32_t retry_s, uint32_t fallback_s);
 
-bool telegram_in_msg_hash(int64_t chat_id, int64_t message_id, uint8_t out_hash[SOURCES_HASH_BYTES]);
-bool telegram_in_thread_hash(int64_t chat_id, int64_t thread_id, uint8_t out_hash[SOURCES_HASH_BYTES]);
-bool telegram_in_reply_hash(int64_t chat_id, int64_t reply_id, uint8_t out_hash[SOURCES_HASH_BYTES]);
-bool telegram_in_from_hash(int64_t from_id, uint8_t out_hash[SOURCES_HASH_BYTES]);
-bool telegram_in_channel_sender_hash(int64_t chat_id, uint8_t out_hash[SOURCES_HASH_BYTES]);
-bool telegram_in_text_hash(core_str_t text, uint8_t out_hash[SOURCES_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool telegram_in_msg_hash(int64_t chat_id, int64_t message_id, uint8_t out_hash[SOURCES_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool telegram_in_thread_hash(int64_t chat_id, int64_t thread_id, uint8_t out_hash[SOURCES_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool telegram_in_reply_hash(int64_t chat_id, int64_t reply_id, uint8_t out_hash[SOURCES_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool telegram_in_from_hash(int64_t from_id, uint8_t out_hash[SOURCES_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool telegram_in_channel_sender_hash(int64_t chat_id, uint8_t out_hash[SOURCES_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool telegram_in_text_hash(core_str_t text, uint8_t out_hash[SOURCES_HASH_BYTES]);
 
-bool telegram_in_reader_open(telegram_in_reader *reader, core_str_t body);
-jpull_kind_t telegram_in_next_tok(telegram_in_reader *reader);
-bool telegram_in_skip_value(telegram_in_reader *reader, jpull_kind_t first);
-bool telegram_in_read_i64(const telegram_in_reader *reader, jpull_kind_t kind, int64_t *out_value);
-bool telegram_in_read_u64(const telegram_in_reader *reader, jpull_kind_t kind, uint64_t most, uint64_t *out_value);
-bool telegram_in_read_str(const telegram_in_reader *reader, jpull_kind_t kind, core_str_t *out_text);
-uint32_t telegram_in_raw_str_len(core_str_t body, uint64_t start_offset);
+__attribute__((warn_unused_result)) bool telegram_in_reader_open(telegram_in_reader *reader, core_str_t body);
+__attribute__((warn_unused_result)) jpull_kind_t telegram_in_next_tok(telegram_in_reader *reader);
+__attribute__((warn_unused_result)) bool telegram_in_skip_value(telegram_in_reader *reader, jpull_kind_t first);
+__attribute__((warn_unused_result)) bool telegram_in_read_i64(const telegram_in_reader *reader, jpull_kind_t kind, int64_t *out_value);
+__attribute__((warn_unused_result)) bool telegram_in_read_u64(const telegram_in_reader *reader, jpull_kind_t kind, uint64_t most, uint64_t *out_value);
+__attribute__((warn_unused_result)) bool telegram_in_read_str(const telegram_in_reader *reader, jpull_kind_t kind, core_str_t *out_text);
+__attribute__((warn_unused_result)) uint32_t telegram_in_raw_str_len(core_str_t body, uint64_t start_offset);
 
-uint8_t telegram_in_parse_message(telegram_in_reader *reader, core_str_t body, telegram_in_msg *msg);
+__attribute__((warn_unused_result)) uint8_t telegram_in_parse_message(telegram_in_reader *reader, core_str_t body, telegram_in_msg *msg);
 
 void telegram_in_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 void telegram_in_on_outcall_go(const ev_view *view, const ev_head *head, const outcall_go *event, ev_out *out);
@@ -157,17 +158,17 @@ void telegram_in_poll_on_clock_tick(void *state, const ev_head *head, const cloc
 void telegram_in_poll_on_clock_wake(void *state, const ev_head *head, const clock_wake *event);
 void telegram_in_poll_on_outcall_done(void *state, const ev_head *head, const outcall_done *event);
 
-const telegram_in_poll *telegram_in_read_poll(const ev_view *view);
-bool telegram_in_emit_poll_started(ev_out *out, const sources_poll_started *event);
-bool telegram_in_emit_poll_ended(ev_out *out, const sources_poll_ended *event);
-bool telegram_in_emit_offset_advanced(ev_out *out, const sources_offset_advanced *event);
-bool telegram_in_emit_stopped(ev_out *out, const sources_stopped *event);
-bool telegram_in_emit_text_span(ev_out *out, const sources_text_span *event);
-bool telegram_in_emit_recipient_blob(ev_out *out, const sources_recipient_blob *event);
-bool telegram_in_emit_message_ready(ev_out *out, const sources_message_ready *event);
-bool telegram_in_emit_want(ev_out *out, const outcall_want *event);
-bool telegram_in_emit_result(ev_out *out, const outcall_result *event);
-unsigned char *telegram_in_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes);
-bool telegram_in_emit_wake(ev_out *out, const clock_wake *event);
+__attribute__((warn_unused_result)) const telegram_in_poll *telegram_in_read_poll(const ev_view *view);
+__attribute__((warn_unused_result)) bool telegram_in_emit_poll_started(ev_out *out, const sources_poll_started *event);
+void telegram_in_emit_poll_ended(ev_out *out, const sources_poll_ended *event);
+void telegram_in_emit_offset_advanced(ev_out *out, const sources_offset_advanced *event);
+void telegram_in_emit_stopped(ev_out *out, const sources_stopped *event);
+__attribute__((warn_unused_result)) bool telegram_in_emit_text_span(ev_out *out, const sources_text_span *event);
+void telegram_in_emit_recipient_blob(ev_out *out, const sources_recipient_blob *event);
+__attribute__((warn_unused_result)) bool telegram_in_emit_message_ready(ev_out *out, const sources_message_ready *event);
+__attribute__((warn_unused_result)) bool telegram_in_emit_want(ev_out *out, const outcall_want *event);
+void telegram_in_emit_result(ev_out *out, const outcall_result *event);
+__attribute__((warn_unused_result)) unsigned char *telegram_in_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool telegram_in_emit_wake(ev_out *out, const clock_wake *event);
 
 #endif

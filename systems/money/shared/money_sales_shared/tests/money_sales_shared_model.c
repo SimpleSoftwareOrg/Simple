@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/shared/money_sales_shared/tests/money_sales_shared_model.h"
 
 enum { OFFSET_S = 7200, NIGHTS = 1024, RING = 65536, ROWS = 160, LAST_REJECT_NIGHT_REASON = 5 };
@@ -14,6 +15,7 @@ typedef struct model_night {
     uint32_t refused;
     int64_t bar_total;
     int64_t door_total;
+    uint32_t visitors;
 } model_night;
 
 typedef struct model_row {
@@ -131,6 +133,7 @@ static void accept_receipt(const money_sales_receipt *fact, model_night *night) 
         night->dropped = 1;
         night->bar_total = 0;
         night->door_total = 0;
+        night->visitors = 0;
     }
     night->source = MONEY_SOURCE_RECEIPTS;
     if (slot == RING) slot = claim_slot();
@@ -175,6 +178,16 @@ void model_totals_dropped(const money_sales_night_totals *fact) {
     model.night[found].dropped = 1;
     model.night[found].bar_total = 0;
     model.night[found].door_total = 0;
+    model.night[found].visitors = 0;
+}
+
+void model_visitors(const money_sales_night_visitors *fact) {
+    int found = find_night(fact->night);
+    if (found < 0 || model.night[found].source != MONEY_SOURCE_TOTALS || fact->visitors == 0 || fact->visitors > 100000) {
+        count_rejected();
+        return;
+    }
+    model.night[found].visitors = fact->visitors;
 }
 
 void model_mark(const money_sales_mark *fact) {
@@ -267,7 +280,7 @@ static void tally_time(money_sales_shared_night *record, const money_sales_recei
     split->tip_cents += scale * fact->tip_cents;
     if (scale < 0) split->refund_cents += -scale * ((int64_t)fact->cash_cents + fact->card_cents + fact->other_cents);
     if (scale > 0 && slot->receipts < UINT16_MAX) slot->receipts++;
-    slot->cents = (int32_t)((uint32_t)slot->cents + (uint32_t)(scale * income));
+    slot->cents = (int32_t)((uint32_t)slot->cents + testfit_low_u32(scale * income));
 }
 
 static int64_t *register_column(money_sales_shared_night *record, uint8_t reg) {
@@ -305,6 +318,7 @@ static void build_night(money_sales_shared_night *record, const model_night *met
     if (meta->source == MONEY_SOURCE_TOTALS) {
         record->bar_cents = meta->bar_total;
         record->door_cents = meta->door_total;
+        record->visitors = meta->visitors;
     }
     for (uint32_t index = 0; index < ROWS; index++) {
         if (model.row[index].used && model.row[index].receipt.night == meta->night) contribute(record, &model.row[index].receipt);

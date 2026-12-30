@@ -44,8 +44,7 @@ static bool view_export_paired_line(const view_export_inputs *reads, uint32_t li
 }
 
 static void view_export_put_account_text(core_buf_t *text, const bankbook_book *book, uint32_t account) {
-    core_str_t label;
-    bankbook_account_label(book, account, &label);
+    core_str_t label = bankbook_account_label(book, account);
     if (label.ptr == NULL || label.len == 0u) {
         core_buf_put_str(text, core_str_from_cstr("account "));
         core_buf_put_u64(text, account);

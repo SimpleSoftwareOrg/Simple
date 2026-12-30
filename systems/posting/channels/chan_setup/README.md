@@ -17,7 +17,7 @@ Owner-only setup actions for the `channels` subsystem of the `posting` system.
 ## Tool indices and actions (family `posting`)
 
 - 0 `chan_setup_show` (`posting_chan_setup_show`): `{channel?: 1..16}`. Shows mode, enabled, desc, service, route, ids present, switch, halted, and watch policy.
-- 1 `switch_set` (`posting_switch_set`): `{channel: 1..16, enabled: bool, old_publisher_stopped?: bool}`.
+- 1 `switch_set` (`posting_switch_set`): `{channel: 1..16, enabled: bool, old_publisher_stopped?: bool, leaves?: code, from?: line}`.
 - 2 `watch_set` (`posting_watch_set`): `{first_delay_s?: 60..86400, repeat_s?: 300..604800, watch_days?: 1..90, channel?: 1..16, pub_id?: 32-hex, until_utc?: >0}`.
 - 3 `status` (`posting_status`): `{channel?: 1..16}`. Read-only. Allowed for an active owner or a person with posting role
   `reader` (1) or higher. Shows per channel `ch`, `mode`, `switch`, `halted`, `why`, `ok_utc`, `ok_id`, `fail_utc`,
@@ -26,7 +26,8 @@ Owner-only setup actions for the `channels` subsystem of the `posting` system.
   A stopped channel also shows `held=N (waiting, the channel is stopped: <why>)` when posts wait in it (`held=N or more`
   when the queue had no place for another one), and
   `do=<step>, then switch the channel on again`. A channel that is switched off by hand and has posts waiting shows
-  `held=N (waits, the channel is switched off) do=switch the channel on, or withdraw the posts`. `missed=N` counts the
+  `held=N (waits, the channel is switched off) do=switch the channel on, or withdraw the posts`. When the channel is disabled, that comes
+  before both: `held=N (waits, the channel is disabled) do=enable the channel with channel_set, or withdraw the posts`. `missed=N` counts the
   channel's posts that missed their time and whose event is not over. `<why>` and `<step>` come from `shared/posting_halt`.
   An API channel without a destination of its own says ` no default destination: set it with route_ids_set, route_id 0` at the end, as
   `chan_setup_show` does.
@@ -44,11 +45,22 @@ Turning a channel switch ON is refused unless:
 - a destination (an id of kinds 1 to 7) is set on the channel, or on an enabled route that some post uses (`kind_mask` is not 0),
 - `old_publisher_stopped` is `true`.
 
-Turning the switch ON writes `channels.switch_set` also when it already reads on, and starts a stopped channel again. The
+A call that may turn it ON writes only `channels.switch_asked` and does not answer. `editorial.notice_setup` answers it with the list of
+what would then go out by itself and the code of that list, or writes `editorial.switch_agreed`. This module hears that, looks at the
+owner and at every condition above once more, and writes `channels.switch_set`. `chan_setup_switch_on` takes the agreed event, and it is
+the only place that writes `enabled` 1. A cascade that is cut in between leaves the switch as it was. The refusal with the list has no
+audit row of its own; the asked event is its trace.
+
+A channel that is on and not stopped answers `Channel N is on already` and nothing is written. A stopped channel starts again. The
 answer is then `Channel N was stopped (<why>) and runs again now; it stops again with a new alert if the cause is still
 there.`
 
 Turning a channel switch OFF is always allowed for an active owner and stops sends on the next tick.
+A `channel_set` or `channel_desc` that disables the channel, or sets another mode than API or another service, turns its switch OFF as
+well, so enabling a channel never sends anything by itself. `channels.chan_sync` does that in the very fold of the setting; this module
+writes the `channels.switch_set` (person `CHANNELS_SWITCH_BY_THE_SETTINGS`) from which everybody else hears it, also when a channel is
+opened again that an older build or a cut cascade left on. A channel that the sender holds as disabled is not switched on, whichever of the
+two calls said so last. Another destination does not turn the switch off: it takes the approval from every post that waits.
 
 ## Credentials
 

@@ -1,0 +1,9 @@
+[module."//lib/drv/boxcall:boxcall"]
+callbacks = [
+    "boxcall_runner.run",
+    "ports_kfs_ops_t.read_all",
+    "ports_kfs_ops_t.remove",
+    "ports_kfs_ops_t.replace",
+    "ports_lock_ops_t.acquire",
+    "ports_lock_ops_t.release",
+]

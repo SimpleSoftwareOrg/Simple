@@ -1,0 +1,52 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "text_rules",
+    srcs = [
+        "src/text_rules_dates.c",
+        "src/text_rules_entry.c",
+        "src/text_rules_price.c",
+        "src/text_rules_quote.c",
+        "src/text_rules_terms.c",
+        "src/text_rules_utf8.c",
+    ],
+    headers = [
+        "src/text_rules_internal.h",
+        "text_rules.h",
+    ],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jutf8:jutf8",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "text_rules_test",
+    srcs = ["tests/text_rules_test.c"],
+    deps = [":text_rules"],
+)
+
+c_test(
+    name = "text_rules_gen_test",
+    srcs = ["tests/text_rules_gen_test.c"],
+    deps = [":text_rules"],
+)
+
+c_test(
+    name = "text_rules_cost_test",
+    srcs = ["tests/text_rules_cost_test.c"],
+    deps = [":text_rules"],
+)
+
+c_test(
+    name = "text_rules_quote_test",
+    srcs = ["tests/text_rules_quote_test.c"],
+    deps = [":text_rules"],
+)
+
+c_fuzz(
+    name = "text_rules_fuzz",
+    srcs = ["tests/text_rules_fuzz.c"],
+    deps = [":text_rules"],
+)

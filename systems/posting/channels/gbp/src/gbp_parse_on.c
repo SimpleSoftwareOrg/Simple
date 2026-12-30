@@ -127,7 +127,7 @@ static void emit_gbp_address(ev_out *evout, const gbp_parse_book *book, const gb
 static void emit_gbp_answer(ev_out *evout, const gbp_parse_book *book, const gbp_parsed *detail) {
     emit_gbp_refusal(evout, book, detail);
     emit_gbp_address(evout, book, detail);
-    (void)gbp_emit_result(evout, &detail->result);
+    gbp_emit_result(evout, &detail->result);
 }
 
 void gbp_on_outcall_answered(const ev_view *evview, const ev_head *head, const outcall_answered *event, ev_out *evout) {

@@ -10,7 +10,7 @@ const uint32_t fuzz_changes[FUZZ_CHANGES] = {0, 1, 2, 3, 4, 5, 0x7FFFFFFFu, UINT
 typedef uint32_t (*builder)(const uint8_t *seed);
 
 void resv_fuzz_id(uint8_t index, uint8_t identity[16]) {
-    index = (uint8_t)(index % FUZZ_IDS);
+    index = index % FUZZ_IDS;
     memset(identity, index == 1 ? 0xFF : 0, 16);
     if (index >= 2) bench_id(identity, index - 1u);
 }
@@ -52,7 +52,7 @@ static uint32_t fill_tail(uint32_t fixed, uint32_t wanted, uint8_t selector) {
     uint32_t count = wanted > TAIL_CAP ? TAIL_CAP : wanted;
     if (selector % 4u == 3u && count > 0) count--;
     for (uint32_t index = 0; index < count; index++) {
-        resv_fuzz_payload[fixed + index] = selector % 8u == 6u ? (unsigned char)0xFF : (unsigned char)('a' + index % 26u);
+        resv_fuzz_payload[fixed + index] = selector % 8u == 6u ? 0xFF : ('a' + index % 26u);
     }
     return fixed + count;
 }
@@ -61,7 +61,7 @@ static uint32_t set_lengths(uint16_t *lengths[5], const uint8_t *seed) {
     uint32_t sum = 0;
     uint32_t bits = (uint32_t)seed[12] | ((uint32_t)seed[13] << 8) | ((uint32_t)seed[14] << 16);
     for (size_t field = 0; field < 5; field++) {
-        *lengths[field] = seed[15] % 2u == 0u ? 0 : extreme_length((uint8_t)(bits >> (3u * field)));
+        *lengths[field] = seed[15] % 2u == 0u ? 0 : extreme_length((bits >> (3u * field)) & UINT8_MAX);
         sum += *lengths[field];
     }
     return sum;
@@ -74,9 +74,9 @@ static void fill_core(reservations_core *core, const uint8_t *seed) {
     if (seed[3] % 5u != 0u) resv_bench_table(core->table, seed[3] % 2u == 0u ? "booth-1" : "terrace-2");
     core->created_utc = resv_fuzz_time(seed[4], resv_fuzz_u64(seed + 8));
     core->updated_utc = resv_fuzz_time(seed[5], resv_fuzz_u64(seed + 8) + 1u);
-    core->arrival_min = seed[6] % 2u == 0u ? UINT16_MAX : (uint16_t)(seed[6] * 7u);
+    core->arrival_min = seed[6] % 2u == 0u ? UINT16_MAX : (seed[6] * 7u);
     core->party = seed[7];
-    core->status = (uint8_t)(seed[3] % 4u);
+    core->status = seed[3] % 4u;
     core->lang[0] = seed[6] % 3u == 0u ? (char)0xFF : 'e';
     core->lang[1] = 'n';
     core->texts = seed[2];
@@ -96,7 +96,7 @@ static uint32_t text_set_record(const uint8_t *seed) {
     reservations_text_set text;
     memset(&text, 0, sizeof text);
     resv_fuzz_id(seed[1], text.reservation);
-    text.field = (uint8_t)(seed[3] % 8u);
+    text.field = seed[3] % 8u;
     text.text_bytes = extreme_length(seed[12]);
     memcpy(resv_fuzz_payload, &text, sizeof text);
     return fill_tail(sizeof text, text.text_bytes, seed[11]);
@@ -137,11 +137,11 @@ static uint32_t requested_record(const uint8_t *seed) {
     bench_event_id(made.event, 1u + seed[2] % 3u);
     if (seed[3] % 5u != 0u) resv_bench_table(made.table, "booth-1");
     made.change = fuzz_changes[seed[4] % FUZZ_CHANGES];
-    made.kind = seed[5] % 2u == 0u ? (uint8_t)(1u + seed[5] / 2u % 4u) : seed[5];
+    made.kind = seed[5] % 2u == 0u ? (1u + seed[5] / 2u % 4u) : seed[5];
     made.fields = seed[6];
     made.party = seed[7];
     made.texts = seed[2];
-    made.arrival_min = (uint16_t)(seed[10] * 9u);
+    made.arrival_min = seed[10] * 9u;
     sum = set_lengths(lengths, seed);
     memcpy(resv_fuzz_payload, &made, sizeof made);
     return fill_tail(sizeof made, sum, seed[11]);
@@ -196,7 +196,7 @@ fuzz_record resv_fuzz_fold_record(const uint8_t *seed) {
         core_record,      text_set_record, cancelled_record, removal_record,   outside_record,
         requested_record, outcome_record,  outcome_record,   forgotten_record, rejected_record,
     };
-    uint8_t choice = (uint8_t)(seed[0] % FUZZ_FOLD_KINDS);
+    uint8_t choice = seed[0] % FUZZ_FOLD_KINDS;
     return (fuzz_record){kinds[choice], builders[choice](seed)};
 }
 
@@ -208,6 +208,6 @@ fuzz_record resv_fuzz_step_record(const uint8_t *seed) {
     static const builder builders[FUZZ_STEP_KINDS] = {
         core_record, cancelled_record, removal_record, outcome_record, outcome_record, tick_record,
     };
-    uint8_t choice = (uint8_t)(seed[0] % FUZZ_STEP_KINDS);
+    uint8_t choice = seed[0] % FUZZ_STEP_KINDS;
     return (fuzz_record){kinds[choice], builders[choice](seed)};
 }

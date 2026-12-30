@@ -52,11 +52,24 @@ static void t_a_spec_needs_six_plain_paths(ctest_t *test) {
     spec = good_spec;
     spec.gate = "gate-mirror";
     CHECK(test, !clone_rows_spec_ok(&spec));
-    spec = good_spec;
     spec.blobs = "blobs";
     CHECK(test, !clone_rows_spec_ok(&spec));
     spec.blobs = NULL;
     CHECK(test, !clone_rows_spec_ok(&spec));
+}
+
+static void t_a_repository_is_an_owner_and_a_name(ctest_t *test) {
+    static const char *const good[] = {"a/b", "someone/clock", "some-one/clock.app_2"};
+    static const char *const bad[] = {NULL, "", "clock", "/clock", "someone/", "someone/clock/x", "-u/clock", "someone/-x",
+                                      "someone/..", ".x/clock", "some one/clock", "someone/clock\"", "someone/clock\n"};
+    static char wide[CLONE_ROWS_REPOSITORY_MAX + 2];
+    for (size_t index = 0; index < sizeof good / sizeof good[0]; index++) CHECK(test, clone_rows_repository_ok(good[index]));
+    for (size_t index = 0; index < sizeof bad / sizeof bad[0]; index++) CHECK(test, !clone_rows_repository_ok(bad[index]));
+    memset(wide, 'a', sizeof wide - 1u);
+    wide[1] = '/';
+    CHECK(test, !clone_rows_repository_ok(wide));
+    wide[CLONE_ROWS_REPOSITORY_MAX] = '\0';
+    CHECK(test, clone_rows_repository_ok(wide));
 }
 
 static void t_the_rows_match_the_run_module(ctest_t *test) {
@@ -77,6 +90,7 @@ static void t_the_rows_match_the_run_module(ctest_t *test) {
 }
 
 CTEST_SUITE("clone_rows_check",
+            {"a_repository_is_an_owner_and_a_name", t_a_repository_is_an_owner_and_a_name},
             {"paths_are_absolute_and_plain", t_paths_are_absolute_and_plain},
             {"a_spec_needs_six_plain_paths", t_a_spec_needs_six_plain_paths},
             {"the_rows_match_the_run_module", t_the_rows_match_the_run_module})

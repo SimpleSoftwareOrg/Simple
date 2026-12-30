@@ -14,7 +14,7 @@ static void log_line(chain_log *log, const ev_head *head, uint32_t from) {
         if (log->dropped < UINT32_MAX) log->dropped++;
         return;
     }
-    log->lines[log->count] = (chain_line){.kind = head->kind, .from = (uint16_t)(from & 0xFFFFu), .reserved = 0,
+    log->lines[log->count] = (chain_line){.kind = head->kind, .from = from & 0xFFFFu, .reserved = 0,
                                           .seq = head->seq, .cause = head->cause};
     log->count++;
 }

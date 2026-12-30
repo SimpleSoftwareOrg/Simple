@@ -1,0 +1,96 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "hands_pure",
+    srcs = [
+        "src/hands_compare.c",
+        "src/hands_fill.c",
+        "src/hands_read.c",
+        "src/hands_text.c",
+    ],
+    headers = ["hands.h"],
+    exported_deps = [
+        "//apps/factory/app:programs",
+        "//lib/drv/proc:proc",
+        "//lib/fmt/sha256:sha256",
+        "//lib/mod/proc/catalog:catalog",
+    ],
+    deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "hands",
+    srcs = [
+        "src/hands_list.c",
+        "src/hands_main.c",
+    ],
+    headers = ["hands_io.h"],
+    exported_deps = [
+        ":hands_pure",
+        "//apps/factory/app:app",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/io/posix_fs:posix_fs",
+        "//lib/rt/rawfile:rawfile",
+        "//systems/factory_work/run/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "factory-hands",
+    srcs = ["main.c"],
+    deps = [":hands"],
+)
+
+c_library(
+    name = "hands_kit",
+    srcs = ["tests/hands_kit.c"],
+    headers = ["tests/hands_kit.h"],
+    exported_deps = [":hands"],
+)
+
+c_test(
+    name = "hands_list_test",
+    srcs = ["tests/hands_list_test.c"],
+    deps = [
+        ":hands_kit",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+)
+
+c_test(
+    name = "hands_driver_test",
+    srcs = ["tests/hands_driver_test.c"],
+    deps = [
+        ":hands_kit",
+        "//lib/drv/blobs:blobs",
+        "//lib/drv/loop:loop",
+        "//lib/drv/proc:proc",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_test(
+    name = "hands_compare_test",
+    srcs = ["tests/hands_compare_test.c"],
+    deps = [":hands_kit"],
+)
+
+c_test(
+    name = "hands_words_test",
+    srcs = ["tests/hands_words_test.c"],
+    deps = [
+        ":hands_kit",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+)
+
+c_fuzz(
+    name = "hands_fuzz",
+    srcs = ["tests/hands_fuzz.c"],
+    deps = [":hands_pure"],
+)

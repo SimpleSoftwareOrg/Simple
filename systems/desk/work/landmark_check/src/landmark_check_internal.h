@@ -34,30 +34,30 @@ typedef struct landmark_check_scan {
     uint8_t reserved[2];
 } landmark_check_scan;
 
-const landmark_check_state *landmark_check_read_state(const ev_view *view);
-bool landmark_check_emit_checked(ev_out *out, const work_guest_landmark_checked *event);
-bool landmark_check_emit_screen_wanted(ev_out *out, const work_guest_screen_wanted *event);
-bool landmark_check_emit_verify_asked(ev_out *out, const work_verify_asked *event);
-bool landmark_check_request_frame(ev_out *out);
-bool landmark_check_request_verify(ev_out *out, const uint8_t frame_hash[WORK_HASH_BYTES]);
+__attribute__((warn_unused_result)) const landmark_check_state *landmark_check_read_state(const ev_view *view);
+void landmark_check_emit_checked(ev_out *out, const work_guest_landmark_checked *event);
+__attribute__((warn_unused_result)) bool landmark_check_emit_screen_wanted(ev_out *out, const work_guest_screen_wanted *event);
+__attribute__((warn_unused_result)) bool landmark_check_emit_verify_asked(ev_out *out, const work_verify_asked *event);
+__attribute__((warn_unused_result)) bool landmark_check_request_frame(ev_out *out);
+__attribute__((warn_unused_result)) bool landmark_check_request_verify(ev_out *out, const uint8_t frame_hash[WORK_HASH_BYTES]);
 void landmark_check_wake_after_step(const landmark_check_state *state, ev_out *out);
 void landmark_check_wake_after_tick(const ev_head *head, const clock_tick *event, ev_out *out);
 
-landmark_check_scan landmark_check_scan_playbook(const work_playbook_loaded *header, ev_bytes tail);
-const landmark_check_playbook *landmark_check_find_playbook(const landmark_check_state *state,
+__attribute__((warn_unused_result)) landmark_check_scan landmark_check_scan_playbook(const work_playbook_loaded *header, ev_bytes tail);
+__attribute__((warn_unused_result)) const landmark_check_playbook *landmark_check_find_playbook(const landmark_check_state *state,
                                                            const uint8_t playbook_hash[WORK_HASH_BYTES]);
-bool landmark_check_playbook_insert(landmark_check_state *state, const work_playbook_loaded *event,
-                                    const landmark_check_scan *scan);
-uint8_t landmark_check_request_action(const landmark_check_state *state,
-                                      const work_guest_landmark_wanted *event);
-uint8_t landmark_check_playbook_action(const landmark_check_state *state,
-                                       const work_playbook_loaded *event, const landmark_check_scan *scan);
+__attribute__((warn_unused_result)) bool landmark_check_playbook_insert(landmark_check_state *state, const work_playbook_loaded *event,
+                                                                        const landmark_check_scan *scan);
+__attribute__((warn_unused_result)) uint8_t landmark_check_request_action(const landmark_check_state *state,
+                                                                          const work_guest_landmark_wanted *event);
+__attribute__((warn_unused_result)) uint8_t landmark_check_playbook_action(const landmark_check_state *state,
+                                                                           const work_playbook_loaded *event, const landmark_check_scan *scan);
 void landmark_check_set_request(landmark_check_state *state, uint8_t phase,
                                 const work_guest_landmark_wanted *event);
-uint32_t landmark_check_timeout_limit(const landmark_check_state *state);
-uint32_t landmark_check_clock_delta(uint8_t fresh, uint32_t missed);
-uint32_t landmark_check_add_ticks_sat(uint32_t base, uint32_t delta);
-bool landmark_check_reply_matches(const landmark_check_state *state, const work_verify_replied *event);
+__attribute__((warn_unused_result)) uint32_t landmark_check_timeout_limit(const landmark_check_state *state);
+__attribute__((warn_unused_result)) uint32_t landmark_check_clock_delta(uint8_t fresh, uint32_t missed);
+__attribute__((warn_unused_result)) uint32_t landmark_check_add_ticks_sat(uint32_t base, uint32_t delta);
+__attribute__((warn_unused_result)) bool landmark_check_reply_matches(const landmark_check_state *state, const work_verify_replied *event);
 void landmark_check_clear_active(landmark_check_state *state);
 
 void landmark_check_on_request(const ev_view *view, const ev_head *head,

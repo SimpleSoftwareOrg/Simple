@@ -13,7 +13,7 @@ static void answer(ev_out *out, const endpoints_decision *decision) {
     verdict.row = decision->row.row;
     verdict.generation = decision->generation;
     memcpy(verdict.hash, decision->row.hash, ENDPOINTS_HASH_BYTES);
-    (void)endpoints_emit_verdict(out, &verdict);
+    endpoints_emit_verdict(out, &verdict);
 }
 
 void endpoints_on_row(const ev_view *view, const ev_head *head, const declare_row *event, ev_out *out) {

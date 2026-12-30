@@ -34,13 +34,13 @@ c_library(
     name = "replay_kit",
     srcs = [
         "tests/replay_app.c",
-        "tests/replay_check.c",
-        "tests/replay_conv.c",
+        "tests/replay_app_modules.c",
         "tests/replay_flip.c",
-        "tests/replay_files.c",
         "tests/replay_host.c",
         "tests/replay_host_run.c",
-        "tests/replay_modules.c",
+        "tests/replay_kit_check.c",
+        "tests/replay_kit_conv.c",
+        "tests/replay_kit_files.c",
     ],
     headers = [
         "tests/replay_app.h",
@@ -48,7 +48,7 @@ c_library(
         "tests/replay_host.h",
         "tests/replay_kit.h",
     ],
-    deps = [],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":evreplay",
         "//lib/base/core:core",
@@ -62,6 +62,7 @@ c_library(
         "//lib/sim/simfs:simfs",
         "//lib/sim/simrng:simrng",
     ],
+    visibility = ["//lib/rt/evrehearse/..."],
 )
 
 _TEST_DEPS = [":evreplay", ":replay_kit"]
@@ -71,6 +72,8 @@ c_test(name = "evreplay_run_test", srcs = ["tests/evreplay_run_test.c"], deps = 
 c_test(name = "evreplay_plan_test", srcs = ["tests/evreplay_plan_test.c"], deps = _TEST_DEPS)
 
 c_test(name = "evreplay_results_test", srcs = ["tests/evreplay_results_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evreplay_version_test", srcs = ["tests/evreplay_version_test.c"], deps = _TEST_DEPS)
 
 c_test(name = "evreplay_diff_test", srcs = ["tests/evreplay_diff_test.c"], deps = _TEST_DEPS)
 

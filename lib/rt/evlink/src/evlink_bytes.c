@@ -2,19 +2,8 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/rt/evlink/src/evlink_internal.h"
-
-uint16_t evlink_load16(const unsigned char *bytes) {
-    return (uint16_t)((unsigned)bytes[0] | ((unsigned)bytes[1] << 8));
-}
-
-uint32_t evlink_load32(const unsigned char *bytes) {
-    return (uint32_t)bytes[0] | ((uint32_t)bytes[1] << 8) | ((uint32_t)bytes[2] << 16) | ((uint32_t)bytes[3] << 24);
-}
-
-uint64_t evlink_load64(const unsigned char *bytes) {
-    return (uint64_t)evlink_load32(bytes) | ((uint64_t)evlink_load32(bytes + 4) << 32);
-}
 
 uint64_t evlink_round8(uint64_t value) {
     return (value + 7u) & ~(uint64_t)7u;
@@ -42,12 +31,12 @@ const unsigned char *evlink_read_bytes(evlink_reader *reader, uint32_t count) {
 
 uint16_t evlink_read16(evlink_reader *reader) {
     const unsigned char *bytes = evlink_read_bytes(reader, 2);
-    return bytes == NULL ? 0 : evlink_load16(bytes);
+    return bytes == NULL ? 0 : core_load_le16(bytes);
 }
 
 uint64_t evlink_read64(evlink_reader *reader) {
     const unsigned char *bytes = evlink_read_bytes(reader, 8);
-    return bytes == NULL ? 0 : evlink_load64(bytes);
+    return bytes == NULL ? 0 : core_load_le64(bytes);
 }
 
 void evlink_read_zero(evlink_reader *reader, uint32_t count) {
@@ -68,19 +57,18 @@ static bool room_for(const evlink_writer *writer, uint32_t count) {
 
 void evlink_put16(evlink_writer *writer, uint16_t value) {
     if (!room_for(writer, 2)) return;
-    writer->bytes[writer->position] = (unsigned char)(value & 0xFFu);
-    writer->bytes[writer->position + 1] = (unsigned char)(value >> 8);
+    core_store_le16(writer->bytes + writer->position, value);
     writer->position += 2;
 }
 
 void evlink_put32(evlink_writer *writer, uint32_t value) {
-    evlink_put16(writer, (uint16_t)(value & 0xFFFFu));
-    evlink_put16(writer, (uint16_t)(value >> 16));
+    evlink_put16(writer, value & UINT16_MAX);
+    evlink_put16(writer, value >> CORE_BITS_OF_16);
 }
 
 void evlink_put64(evlink_writer *writer, uint64_t value) {
-    evlink_put32(writer, (uint32_t)(value & 0xFFFFFFFFu));
-    evlink_put32(writer, (uint32_t)(value >> 32));
+    evlink_put32(writer, value & UINT32_MAX);
+    evlink_put32(writer, value >> CORE_BITS_OF_32);
 }
 
 void evlink_put_bytes(evlink_writer *writer, const unsigned char *bytes, uint32_t count) {

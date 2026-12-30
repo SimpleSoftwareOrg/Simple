@@ -4,7 +4,7 @@ c_library(
     name = "declare",
     srcs = glob(["src/*.c"]),
     headers = ["declare.h"] + glob(["src/*.h"]),
-    deps = ["//lib/rt/evcontract:evcontract"],
+    deps = ["//lib/base/core:core", "//lib/rt/evcontract:evcontract"],
     exported_deps = [
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/clock/catalog:catalog",
@@ -20,6 +20,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/declare_bench.c", "tests/declare_fixture.c", "tests/declare_lite.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/declare_bench.h", "tests/declare_fixture.h", "tests/declare_lite.h"],
     exported_deps = [
         ":declare",
@@ -50,6 +51,8 @@ c_test(name = "declare_stored_test", srcs = ["tests/declare_stored_test.c"], dep
 c_test(name = "declare_layout_test", srcs = ["tests/declare_layout_test.c"], deps = [":declare"])
 
 c_test(name = "declare_answer_test", srcs = ["tests/declare_answer_test.c"], deps = _DEPS)
+
+c_test(name = "declare_digest_test", srcs = ["tests/declare_digest_test.c"], deps = _DEPS)
 
 c_test(name = "declare_wake_test", srcs = ["tests/declare_wake_test.c"], deps = _DEPS)
 

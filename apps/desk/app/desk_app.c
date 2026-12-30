@@ -51,19 +51,19 @@ https_kinds desk_app_https_row(void) {
 }
 
 static const drv_binding desk_app_loop_bindings[DESK_APP_LOOP_BINDINGS] = {
-    {.system = DESK_APP_SYSTEM, .kind = WORK_CLOCK_WAKE, .driver = 0u},
-    {.system = DESK_APP_SYSTEM, .kind = GUEST_CLOCK_WAKE, .driver = 0u},
-    {.system = DESK_APP_SYSTEM, .kind = EV_KIND_STEP_REFUSED, .driver = 0u},
-    {.system = DESK_APP_SYSTEM, .kind = WORK_OUTCALL_REQUEST, .driver = 2u},
-    {.system = DESK_APP_SYSTEM, .kind = WORK_IO_BLOB_STORED, .driver = 1u},
-    {.system = DESK_APP_SYSTEM, .kind = WORK_OUTCALL_ANSWERED, .driver = 2u},
-    {.system = DESK_APP_SYSTEM, .kind = WORK_FRAMECHECK_WANTED, .driver = 3u},
+    {.system = DESK_APP_SYSTEM, .kind = WORK_CLOCK_WAKE, .driver = DESK_APP_DRIVER_CLOCK},
+    {.system = DESK_APP_SYSTEM, .kind = GUEST_CLOCK_WAKE, .driver = DESK_APP_DRIVER_CLOCK},
+    {.system = DESK_APP_SYSTEM, .kind = EV_KIND_STEP_REFUSED, .driver = DESK_APP_DRIVER_CLOCK},
+    {.system = DESK_APP_SYSTEM, .kind = WORK_OUTCALL_REQUEST, .driver = DESK_APP_DRIVER_HTTPS},
+    {.system = DESK_APP_SYSTEM, .kind = WORK_IO_BLOB_STORED, .driver = DESK_APP_DRIVER_BLOBS},
+    {.system = DESK_APP_SYSTEM, .kind = WORK_OUTCALL_ANSWERED, .driver = DESK_APP_DRIVER_HTTPS},
+    {.system = DESK_APP_SYSTEM, .kind = WORK_FRAMECHECK_WANTED, .driver = DESK_APP_DRIVER_FRAMECHECK},
 };
 
 static uint16_t desk_app_bind_pages(drv_binding *bindings, uint16_t count) {
-    bindings[count] = (drv_binding){.system = DESK_APP_SYSTEM, .kind = WORK_PAGE_ASKED, .driver = 4u};
+    bindings[count] = (drv_binding){.system = DESK_APP_SYSTEM, .kind = WORK_PAGE_ASKED, .driver = DESK_APP_DRIVER_PAGES};
     count++;
-    bindings[count] = (drv_binding){.system = DESK_APP_SYSTEM, .kind = WORK_PAGE_STOPPED, .driver = 4u};
+    bindings[count] = (drv_binding){.system = DESK_APP_SYSTEM, .kind = WORK_PAGE_STOPPED, .driver = DESK_APP_DRIVER_PAGES};
     count++;
     return count;
 }
@@ -76,12 +76,12 @@ uint16_t desk_app_fill_bindings(const desk_app *app, drv_binding *bindings) {
     }
     if (app->https_row.blob_request_kind != 0u) {
         bindings[count] = (drv_binding){.system = DESK_APP_SYSTEM, .kind = app->https_row.blob_request_kind,
-                                        .driver = 2u};
+                                        .driver = DESK_APP_DRIVER_HTTPS};
         count++;
     }
     if (app->https_row.header_request_kind != 0u) {
         bindings[count] = (drv_binding){.system = DESK_APP_SYSTEM, .kind = app->https_row.header_request_kind,
-                                        .driver = 2u};
+                                        .driver = DESK_APP_DRIVER_HTTPS};
         count++;
     }
     return app->memory->pages.ready ? desk_app_bind_pages(bindings, count) : count;
@@ -220,6 +220,10 @@ static void desk_app_mark_framecheck_kinds(desk_app *app) {
     }
 }
 
+static bool desk_app_outlet(const evhost_outlet *outlet, const evhost_delivery *delivery) {
+    return desk_app_deliver(outlet->context, delivery);
+}
+
 static evhost_rc desk_app_open_host(desk_app *app) {
     evhost_config host_cfg;
     if (!desk_system_bind(&app->memory->sys_binding, DESK_APP_SYSTEM + 1u)) return EVHOST_ARG;
@@ -229,7 +233,7 @@ static evhost_rc desk_app_open_host(desk_app *app) {
         .application = &app->memory->bound_app, .files = app->config.data_files,
         .file_name = app->config.event_file_name, .lock = app->config.lock,
         .lock_key = app->config.lock_key, .wall = app->config.wall, .random = app->config.random,
-        .outlet = {.context = app, .deliver = desk_app_deliver}, .guard = &app->guard,
+        .outlet = {.context = app, .deliver = desk_app_outlet}, .guard = &app->guard,
         .tables = {.kinds = app->memory->kinds, .kind_cap = DESK_APP_PLAN_KINDS, .refs = app->memory->refs,
                    .ref_cap = DESK_APP_PLAN_REFS, .instances = app->memory->instances, .instance_cap = DESK_APP_PLAN_INSTANCES},
         .memory = {.bytes = app->memory->host_bytes, .size = sizeof app->memory->host_bytes},
@@ -264,12 +268,11 @@ static desk_app_rc desk_app_open_and_clear(desk_app *app) {
     return DESK_APP_OK;
 }
 
-static void desk_app_assume_keys_held(desk_app *app) {
+static void desk_app_assume_space_held(desk_app *app) {
     const input_state *input = desk_app_input_state(app);
     if (input == NULL) return;
-    uint8_t cut = input->cut_at_start;
-    if (cut == INPUT_ACTIVE_IDLE || cut == INPUT_ACTIVE_CLICK || cut == INPUT_ACTIVE_MOVE) return;
-    desk_keys_assume_held(&app->mon_keys_down, cut != INPUT_ACTIVE_KEY);
+    if (input->cut_at_start != INPUT_ACTIVE_TYPE && input->cut_at_start != INPUT_ACTIVE_BLOB_TYPE) return;
+    desk_app_keys_set(&app->mon_keys_down, GUESTMON_KEY_SPACE, true);
 }
 
 desk_app_rc desk_app_start(desk_app *app, desk_app_memory *memory, const desk_app_config *config) {
@@ -287,7 +290,8 @@ desk_app_rc desk_app_start(desk_app *app, desk_app_memory *memory, const desk_ap
     if (opened != DESK_APP_OK) return opened;
     desk_app_lookup_selectors(app);
     app->open = 1u;
-    desk_app_assume_keys_held(app);
+    app->mon_start_release = 1u;
+    desk_app_assume_space_held(app);
     return DESK_APP_OK;
 }
 

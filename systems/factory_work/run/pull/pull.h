@@ -21,7 +21,7 @@ typedef struct pull_state {
 
 _Static_assert(sizeof(pull_state) == 12, "a pull state is 12 bytes");
 
-bool pull_read(const unsigned char *bytes, size_t len, pull_state *into);
-bool pull_same(const pull_state *one, const pull_state *two);
+__attribute__((warn_unused_result)) bool pull_read(const unsigned char *bytes, size_t len, pull_state *into);
+__attribute__((warn_unused_result)) bool pull_same(const pull_state *one, const pull_state *two);
 
 #endif

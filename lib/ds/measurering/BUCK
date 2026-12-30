@@ -1,0 +1,30 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "measurering",
+    srcs = ["src/measurering.c"],
+    headers = ["measurering.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "measurering_plain",
+    srcs = ["tests/measurering_plain.c"],
+    headers = ["tests/measurering_plain.h"],
+    exported_deps = [":measurering"],
+)
+
+c_test(name = "measurering_test", srcs = ["tests/measurering_test.c"], deps = [":measurering"])
+
+c_test(name = "measurering_walk_test", srcs = ["tests/measurering_walk_test.c"], deps = [":measurering"])
+
+c_test(
+    name = "measurering_random_test",
+    srcs = ["tests/measurering_random_test.c"],
+    deps = [
+        ":measurering_plain",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_fuzz(name = "measurering_fuzz", srcs = ["tests/measurering_fuzz.c"], deps = [":measurering_plain"])

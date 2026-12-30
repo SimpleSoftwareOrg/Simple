@@ -1,0 +1,4 @@
+[module."//lib/sim/passkeysim:passkeysim"]
+callbacks = [
+    "ports_random_ops_t.fill",
+]

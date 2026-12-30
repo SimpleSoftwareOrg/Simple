@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/hex.h"
 #include "systems/factory_work/run/run_clone/src/run_clone_glue.h"
 #include "systems/factory_work/run/run_names/run_names.h"
 
@@ -16,7 +17,6 @@ typedef struct run_clone_tail {
 
 static const char run_clone_slash[] = "/";
 static const char run_clone_end[] = "";
-static const char run_clone_hex[] = "0123456789abcdef";
 
 static void tail_put(run_clone_tail *tail, const void *text, size_t len) {
     if (len > RUN_CLONE_TAIL_MAX - tail->used) return;
@@ -49,10 +49,7 @@ static void tail_revision(run_clone_tail *tail, const run_clone_slot *slot) {
 static void tail_hash(run_clone_tail *tail, const uint8_t *hash) {
     char hex[RUN_FOLLOW_HASH_BYTES * 2];
     size_t before = tail->used;
-    for (size_t index = 0; index < RUN_FOLLOW_HASH_BYTES; index++) {
-        hex[index * 2u] = run_clone_hex[(hash[index] >> 4u) & 0x0fu];
-        hex[index * 2u + 1u] = run_clone_hex[hash[index] & 0x0fu];
-    }
+    core_hex_write(hex, hash, RUN_FOLLOW_HASH_BYTES);
     tail_put(tail, hex, sizeof hex);
     tail_put(tail, run_clone_end, sizeof run_clone_end);
     tail->args = tail->used - before;
@@ -91,12 +88,12 @@ static void send_step(ev_out *out, const run_clone_slot *slot, uint8_t step, con
 static void send_check(ev_out *out, const run_clone_slot *slot, const run_clone_follow *follow) {
     run_clone_check check = {.run_id = slot->run_id, .patch_bytes = follow->patch_bytes};
     memcpy(check.patch, follow->patch, RUN_FOLLOW_HASH_BYTES);
-    (void)run_clone_emit_check(out, &check);
+    run_clone_emit_check(out, &check);
 }
 
 static void send_failed(ev_out *out, const run_clone_slot *slot, uint8_t step, uint8_t why) {
     run_clone_failed failed = {.run_id = slot->run_id, .task_id = slot->task_id, .step = step, .reason = why};
-    (void)run_clone_emit_failed(out, &failed);
+    run_clone_emit_failed(out, &failed);
 }
 
 static uint8_t container_refusal(const run_clone_table *clones, const run_clone_slot *slot) {
@@ -115,7 +112,7 @@ static void send_container(ev_out *out, const run_clone_table *clones, const run
         send_failed(out, slot, slot->step, why);
         return;
     }
-    (void)run_clone_emit_container(out, &want);
+    run_clone_emit_container(out, &want);
 }
 
 static bool killable(const run_slot *slot) {
@@ -127,7 +124,7 @@ static void send_kill(ev_out *out, const run_table *runs, uint64_t step_id) {
     proc_kill_wanted kill = {.run_id = step_id, .grace_ms = RUN_CLONE_GRACE_MS, .reason = PROC_KILL_CANCEL};
     if (!killable(run_keep_find(runs, step_id))) return;
     kill.starts = runs->starts;
-    (void)run_clone_emit_kill(out, &kill);
+    run_clone_emit_kill(out, &kill);
 }
 
 static void send_based(ev_out *out, uint64_t run_id, const unsigned char *bytes, uint32_t len) {
@@ -135,13 +132,13 @@ static void send_based(ev_out *out, uint64_t run_id, const unsigned char *bytes,
     if (len != RUN_CLONE_HEX + 1u || bytes[RUN_CLONE_HEX] != '\n') return;
     if (!clone_hex_ok((const char *)bytes, RUN_CLONE_HEX)) return;
     memcpy(based.base, bytes, RUN_CLONE_HEX);
-    (void)run_clone_emit_based(out, &based);
+    run_clone_emit_based(out, &based);
 }
 
 static void send_sized(ev_out *out, uint64_t run_id, const unsigned char *bytes, uint32_t len) {
     run_clone_sized sized = {.run_id = run_id};
     if (!clone_size_of(bytes, len, &sized.bytes)) return;
-    (void)run_clone_emit_sized(out, &sized);
+    run_clone_emit_sized(out, &sized);
 }
 
 static void fail_step(const ev_view *view, uint64_t step_id, uint8_t why, ev_out *out) {

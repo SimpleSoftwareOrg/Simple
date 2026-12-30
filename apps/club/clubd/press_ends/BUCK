@@ -1,0 +1,47 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "press_ends",
+    srcs = ["press_ends.c", "press_ends_desk.c"],
+    headers = ["press_ends.h", "press_ends_desk.h"],
+    deps = [
+        "//apps/club/clubd/press_words:press_words",
+        "//lib/fmt/jnum:jnum",
+        "//lib/fmt/jpull:jpull",
+        "//lib/fmt/jw:jw",
+        "//lib/fmt/sha256:sha256",
+        "//systems/front/system:system",
+    ],
+    exported_deps = [
+        "//apps/club/clubd/press:press",
+        "//apps/club/face:collect_day",
+        "//lib/base/core:core",
+        "//lib/drv/pageserve:pageserve",
+        "//lib/drv/rootsetup:rootsetup",
+        "//lib/mod/press:press",
+        "//lib/view/may:may",
+    ],
+    visibility = ["//apps/club/clubd/..."],
+)
+
+c_test(
+    name = "press_ends_test",
+    srcs = ["tests/press_ends_test.c"],
+    deps = [
+        ":press_ends",
+        "//apps/club/clubd/press_words:press_words",
+        "//apps/club/face:posts_stage",
+        "//lib/mod/press/catalog:catalog",
+        "//systems/front/system:system",
+    ],
+)
+
+c_test(
+    name = "press_ends_args_test",
+    srcs = ["tests/press_ends_args_test.c"],
+    deps = [
+        ":press_ends",
+        "//apps/club/face:posts_stage",
+        "//systems/front/system:system",
+    ],
+)

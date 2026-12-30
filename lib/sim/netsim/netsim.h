@@ -66,10 +66,10 @@ typedef struct netsim {
     unsigned char bytes[NETSIM_FRAMES][NETSIM_FRAME_BYTES];
 } netsim;
 
-bool netsim_init(netsim *net, uint32_t hosts, const simrng_t *random);
-bool netsim_link_set(netsim *net, netsim_path path, const netsim_link *link, uint64_t now_ms);
-netsim_rc netsim_send(netsim *net, const netsim_frame *frame, uint64_t now_ms);
-uint64_t netsim_next_ms(const netsim *net);
-bool netsim_take(netsim *net, uint64_t now_ms, netsim_frame *frame);
+__attribute__((warn_unused_result)) bool netsim_init(netsim *net, uint32_t hosts, const simrng_t *random);
+__attribute__((warn_unused_result)) bool netsim_link_set(netsim *net, netsim_path path, const netsim_link *link, uint64_t now_ms);
+__attribute__((warn_unused_result)) netsim_rc netsim_send(netsim *net, const netsim_frame *frame, uint64_t now_ms);
+__attribute__((warn_unused_result)) uint64_t netsim_next_ms(const netsim *net);
+__attribute__((warn_unused_result)) bool netsim_take(netsim *net, uint64_t now_ms, netsim_frame *frame);
 
 #endif

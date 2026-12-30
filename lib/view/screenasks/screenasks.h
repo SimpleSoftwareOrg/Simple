@@ -53,10 +53,12 @@ typedef struct screenasks_press {
     uint64_t now;
 } screenasks_press;
 
-screenasks_opened screenasks_open(screenasks_book *book, const screenasks_question *question, const screenasks_number *number, uint64_t now);
-bool screenasks_look(const screenasks_book *book, const screenasks_press *press, screenasks_question *held);
-screenasks_answer screenasks_yes(screenasks_book *book, const screenasks_press *press, screenasks_question *held);
-screenasks_answer screenasks_next(screenasks_book *book, const screenasks_press *press, const screenasks_number *fresh, screenasks_question *held);
-screenasks_answer screenasks_no(screenasks_book *book, const screenasks_press *press, screenasks_question *held);
+__attribute__((warn_unused_result)) screenasks_opened screenasks_open(screenasks_book *book, const screenasks_question *question,
+                                                                      const screenasks_number *number, uint64_t now);
+__attribute__((warn_unused_result)) bool screenasks_look(const screenasks_book *book, const screenasks_press *press, screenasks_question *held);
+__attribute__((warn_unused_result)) screenasks_answer screenasks_yes(screenasks_book *book, const screenasks_press *press, screenasks_question *held);
+__attribute__((warn_unused_result)) screenasks_answer screenasks_next(screenasks_book *book, const screenasks_press *press, const screenasks_number *fresh,
+                                                                      screenasks_question *held);
+__attribute__((warn_unused_result)) screenasks_answer screenasks_no(screenasks_book *book, const screenasks_press *press, screenasks_question *held);
 
 #endif

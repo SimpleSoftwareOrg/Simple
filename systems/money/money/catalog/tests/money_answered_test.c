@@ -59,6 +59,46 @@ static void t_answered_entries_follow_the_call_prefix(ctest_t *test) {
     }
 }
 
+static money_answered_income income_low(void) {
+    return (money_answered_income){.call = call_low(), .outcome = MONEY_OUTCOME_CHANGED};
+}
+
+static void t_answered_income_rows_equal_the_struct(ctest_t *test) {
+    static const char *const names[] = {"before_bar_cents", "before_door_cents", "night", "before_visitors", "outcome",
+                                        "reason", "before_source", "reserved"};
+    static const uint32_t offsets[] = {32, 40, 48, 52, 56, 57, 58, 59};
+    const ev_entry *entry = &money_answered_income_entry;
+    CHECK_EQ_U64(test, entry->field_count, 17);
+    for (uint16_t index = 0; index < 8 && index + 9 < entry->field_count; index++) {
+        CHECK_EQ_STR(test, entry->fields[index + 9].name, names[index]);
+        CHECK_EQ_U64(test, entry->fields[index + 9].offset, offsets[index]);
+    }
+    CHECK_EQ_I64(test, entry->fields[16].role, EV_RESERVED);
+    CHECK_EQ_I64(test, entry->tail, EV_TAIL_NONE);
+    CHECK_EQ_U64(test, entry->fixed_bytes, MONEY_ANSWERED_INCOME_BYTES);
+}
+
+static void t_answered_income_edges_and_one_past(ctest_t *test) {
+    money_answered_income record = income_low();
+    const ev_entry *entry = &money_answered_income_entry;
+    CHECK_EQ_I64(test, judge(entry, &record, sizeof record, sizeof record), EVCAT_VALID);
+    record = (money_answered_income){.call = call_high(), .before_bar_cents = INT64_MIN, .before_door_cents = INT64_MAX,
+                                     .night = INT32_MIN, .before_visitors = UINT32_MAX,
+                                     .outcome = MONEY_OUTCOME_REFUSED, .reason = 0xFF,
+                                     .before_source = MONEY_SOURCE_TOTALS};
+    CHECK_EQ_I64(test, judge(entry, &record, sizeof record, sizeof record), EVCAT_VALID);
+    record.before_source = MONEY_SOURCE_TOTALS + 1;
+    CHECK_EQ_I64(test, judge(entry, &record, sizeof record, sizeof record), EVCAT_OUT_OF_RANGE);
+    record = income_low();
+    record.outcome = MONEY_OUTCOME_READ;
+    CHECK_EQ_I64(test, judge(entry, &record, sizeof record, sizeof record), EVCAT_OUT_OF_RANGE);
+    record.outcome = MONEY_OUTCOME_BAD_ARGUMENTS;
+    CHECK_EQ_I64(test, judge(entry, &record, sizeof record, sizeof record), EVCAT_OUT_OF_RANGE);
+    record = income_low();
+    record.reserved[4] = 1;
+    CHECK_EQ_I64(test, judge(entry, &record, sizeof record, sizeof record), EVCAT_NOT_ZERO);
+}
+
 static void t_answered_money_rows_equal_the_struct(ctest_t *test) {
     static const char *const names[] = {"replaced_made_utc", "replaced_expected_cents", "night", "first_night",
                                         "last_night", "offset", "text_bytes", "outcome", "reason", "replaced",
@@ -163,6 +203,8 @@ static void t_a_bad_call_prefix_is_refused_in_every_answer(ctest_t *test) {
 
 CTEST_SUITE("money_answered",
             {"answered_entries_follow_the_call_prefix", t_answered_entries_follow_the_call_prefix},
+            {"answered_income_rows_equal_the_struct", t_answered_income_rows_equal_the_struct},
+            {"answered_income_edges_and_one_past", t_answered_income_edges_and_one_past},
             {"answered_money_rows_equal_the_struct", t_answered_money_rows_equal_the_struct},
             {"answered_money_edges_and_one_past", t_answered_money_edges_and_one_past},
             {"answered_cash_books_edges_and_one_past", t_answered_cash_books_edges_and_one_past},

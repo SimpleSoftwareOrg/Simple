@@ -20,7 +20,7 @@ static void instagram_audit_driver_run(const outcall_go *go_event, const outcall
     instagram_audit_driver_host.calls = &instagram_audit_driver_state.calls;
     event.body_bytes = 0;
     ans_head.len = sizeof event;
-    bench_host_run_handler(&instagram_audit_driver_host, &instagram_2_module, &ans_head, &event);
+    (void)bench_host_run_handler(&instagram_audit_driver_host, &instagram_2_module, &ans_head, &event);
 }
 
 static const outcall_result *instagram_audit_driver_result(ctest_t *test) {

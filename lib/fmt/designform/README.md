@@ -31,6 +31,7 @@ stand directly behind it. **A word that this kind does not know is refused, neve
 | `seen outside yes\|no\|unknown` | will somebody outside notice it |
 | `one person yes\|no\|unknown REASON` | can it be on for one person alone; `no` and `unknown` need the reason |
 | `release STEP` | 0 to 16, the words of `relplan`, kept as text and not judged: what happens after the word of the person who asked |
+| `folder PATH` | 0 to 32, the folders that the work will change; an analysis without one reserves nothing |
 
 | Design | |
 |---|---|
@@ -59,7 +60,9 @@ stand directly behind it. **A word that this kind does not know is refused, neve
 | Result | `from HASH`, `app NAME\|none`, `commit ID`, `tree ID`, and for each agreed rule `rule R1 checked TEST` or `rule R1 not checked REASON`. The name of the test begins with the number of the rule: `r1_` |
 
 A name is words of small letters, digits and `_` with dots between them, at most 64 bytes; `none` and `record` are no names.
-A folder has at most 128 bytes. A hash has 64 signs, an ID 40 or 64, `0` to `9` and `a` to `f`. Numbers go from 1 to 9999.
+A folder has at most 128 bytes and never leads out of the repository; no two lines `folder` name the same one. Nobody looks
+whether it is there.
+A hash has 64 signs, an ID 40 or 64, `0` to `9` and `a` to `f`. Numbers go from 1 to 9999.
 What has a word for "not known" or "none" must be said, and so must the risk of a design: a missing line is a refusal.
 
 ## One example of each kind
@@ -164,4 +167,26 @@ rule R1 checked r1_a_ticket_goes_in_once
 rule R2 not checked the list of known tickets comes later
 ```
 
-`tests/designform_kind_test.c` reads these six examples from this file.
+An analysis that names two folders:
+
+```
+form 1
+kind analysis
+name door.light
+goal The door shows a green light when a ticket goes in.
+changes event no
+changes screen yes
+changes rights no
+changes money no
+changes data no
+seen outside no
+one person yes
+folder systems/door/entry
+folder systems/door/list
+rule R1 A ticket that goes in shows a green light.
+example X1 for R1
+when door.let_in ticket=7
+then door.light green=1
+```
+
+`tests/designform_kind_test.c` reads these seven examples from this file.

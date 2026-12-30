@@ -1,7 +1,7 @@
 #include "ctest/ctest.h"
 #include "tools/lake/placereplay/tests/play_kit.h"
 
-enum { MEAN = 0, STOPPED = 6 };
+enum { MEAN = 0, STOPPED = 6, COPIES_MOST = 4, SEEDS = 8 };
 
 static const char whole_output[] =
     "jobs in the file: 200\n"
@@ -19,7 +19,7 @@ static const char whole_output[] =
     "rule\tprognosis\tmean_ms\tninety_ms\tninety_nine_ms\tshort_ninety_ms\tlongest_wait_ms\tended\tstopped\tnever_fits\t"
     "left_waiting\tprocessor_permille\tbooked_above_size\tidle_while_fitting_ms\tpushed_out\n"
     "arrival, first fit\tfixed\t784030\t1737343\t2386048\t1714258\t1250329\t366\t252\t0\t0\t443\t0\t0\t0\n"
-    "placerule\tfixed\t857282\t1732586\t2454930\t1584526\t1600060\t366\t252\t0\t0\t443\t0\t0\t0\n"
+    "placerule\tfixed\t786471\t1896610\t2301910\t1735983\t1267009\t366\t252\t0\t0\t441\t0\t0\t0\n"
     "arrival, first fit\tstatistics\t644680\t1759693\t2139169\t1706589\t1387871\t366\t87\t0\t0\t373\t0\t0\t0\n"
     "placerule\tstatistics\t653618\t1647342\t2541983\t1569688\t1729402\t366\t90\t0\t0\t352\t0\t0\t0\n"
     "arrival, first fit\ttrue memory and disk space\t244716\t637602\t864959\t601003\t846047\t366\t0\t0\t0\t559\t0\t0\t0\n"
@@ -28,7 +28,7 @@ static const char whole_output[] =
     "placerule\tall true\t221221\t726288\t1215841\t657493\t1233821\t366\t0\t0\t0\t552\t0\t0\t0\n"
     "\n"
     "prognosis\tfaster_percent\tmore_stopped\tslower_seeds\tgoal\n"
-    "fixed\t-9\t0\t3\tnot reached\n"
+    "fixed\t0\t0\t1\tnot reached\n"
     "statistics\t-1\t7\t2\tnot reached\n"
     "true memory and disk space\t3\t0\t0\tnot reached\n"
     "all true\t6\t0\t0\treached\n";
@@ -54,6 +54,28 @@ static void t_the_same_input_gives_the_same_bytes(ctest_t *test) {
     CHECK(test, g_first.length > 0 && g_first_decisions.length > 0);
     CHECK_EQ_MEM(test, g_first.text, g_first.length, g_second.text, g_second.length);
     CHECK_EQ_MEM(test, g_first_decisions.text, g_first_decisions.length, g_second_decisions.text, g_second_decisions.length);
+}
+
+static uint64_t mean_of(ctest_t *test, placereplay_rule rule) {
+    placereplay_total total;
+    CHECK_EQ_U64(test, placereplay_run(kit_work(), PLACEREPLAY_FIXED, rule, &total), PLACEREPLAY_OK);
+    return total.figures[MEAN];
+}
+
+static void t_with_first_values_alone_the_rule_is_at_most_2_percent_slower(ctest_t *test) {
+    uint64_t first_fit_ms = 0;
+    uint64_t rule_ms = 0;
+    kit_work()->decisions = NULL;
+    for (uint32_t copies = 1; copies <= COPIES_MOST; copies++) {
+        const placereplay_input *day = kit_invented_day(copies, SEEDS);
+        for (uint32_t seed = 1; seed <= SEEDS; seed++) {
+            CHECK(test, placereplay_lay(kit_work(), day, seed));
+            first_fit_ms += mean_of(test, PLACEREPLAY_FIRST_FIT);
+            rule_ms += mean_of(test, PLACEREPLAY_LEAST_LOADED);
+        }
+    }
+    CHECK(test, first_fit_ms > 0);
+    CHECK(test, rule_ms * 100u <= first_fit_ms * 102u);
 }
 
 static placereplay_goal goal_of(uint64_t old_ms, uint64_t new_ms, uint64_t old_stopped, uint64_t new_stopped) {
@@ -117,6 +139,7 @@ static void t_too_many_copies_and_a_full_disk_are_told(ctest_t *test) {
 CTEST_SUITE("placereplay_play",
             {"the_whole_output_for_200_invented_jobs", t_the_whole_output_for_200_invented_jobs},
             {"the_same_input_gives_the_same_bytes", t_the_same_input_gives_the_same_bytes},
+            {"with_first_values_alone_the_rule_is_at_most_2_percent_slower", t_with_first_values_alone_the_rule_is_at_most_2_percent_slower},
             {"the_goal_on_each_side_of_both_limits", t_the_goal_on_each_side_of_both_limits},
             {"decisions_need_one_copy_and_one_seed", t_decisions_need_one_copy_and_one_seed},
             {"a_request_names_all_its_parts", t_a_request_names_all_its_parts},

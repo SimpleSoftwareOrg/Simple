@@ -57,16 +57,16 @@ extern const char gbp_fx_refresh_token[];
 extern const char gbp_fx_access_token[];
 extern const char gbp_fx_remote_name[];
 
-gbp_request_call gbp_bench_call_of(uint16_t operation, uint64_t go_seq);
-gbp_post_input gbp_bench_post(void);
-bool gbp_bench_parts_of(const outcall_request *fixed, const unsigned char *tail, uint32_t tail_len,
-                        gbp_bench_parts *parts);
-bool gbp_bench_fill_parts(const gbp_bench_secrets *secrets, gbp_bench_sent *sent);
-const gbp_bench_secrets *gbp_bench_default_secrets(void);
-bool gbp_bench_holds(const void *bytes, size_t count, const char *needle);
-bool gbp_bench_str_is(core_str_t text, const char *want);
+__attribute__((warn_unused_result)) gbp_request_call gbp_bench_call_of(uint16_t operation, uint64_t go_seq);
+__attribute__((warn_unused_result)) gbp_post_input gbp_bench_post(void);
+__attribute__((warn_unused_result)) bool gbp_bench_parts_of(const outcall_request *fixed, const unsigned char *tail, uint32_t tail_len,
+                                                            gbp_bench_parts *parts);
+__attribute__((warn_unused_result)) bool gbp_bench_fill_parts(const gbp_bench_secrets *secrets, gbp_bench_sent *sent);
+__attribute__((warn_unused_result)) const gbp_bench_secrets *gbp_bench_default_secrets(void);
+__attribute__((warn_unused_result)) bool gbp_bench_holds(const void *bytes, size_t count, const char *needle);
+__attribute__((warn_unused_result)) bool gbp_bench_str_is(core_str_t text, const char *want);
 
-bool gbp_bench_open(void);
+__attribute__((warn_unused_result)) bool gbp_bench_open(void);
 void gbp_bench_set_small_scratch(bool enabled);
 void gbp_bench_seed(const gbp_post_input *input, bool with_ids, bool approved);
 void gbp_bench_fill_pub(outcall_go *outgoing);
@@ -75,13 +75,13 @@ void gbp_bench_bare(void);
 void gbp_bench_link(const char *base, const char *slug);
 void gbp_bench_pictures(uint8_t count, const char *url);
 void gbp_bench_set_now_us(int64_t now_us);
-evtest_rc gbp_bench_step_go(const outcall_go *outgoing);
-uint32_t gbp_bench_outputs(void);
-bool gbp_bench_output(uint32_t index, ev_head *head, const unsigned char **payload);
+__attribute__((warn_unused_result)) evtest_rc gbp_bench_step_go(const outcall_go *outgoing);
+__attribute__((warn_unused_result)) uint32_t gbp_bench_outputs(void);
+__attribute__((warn_unused_result)) bool gbp_bench_output(uint32_t index, ev_head *head, const unsigned char **payload);
 void gbp_bench_move_place(void);
 void gbp_bench_place_id(uint8_t kind, const char *value);
-bool gbp_bench_is_refused(uint64_t go_seq);
-bool gbp_bench_is_refused_code(uint64_t go_seq, uint32_t code);
-uint64_t gbp_bench_last_seq(void);
+__attribute__((warn_unused_result)) bool gbp_bench_is_refused(uint64_t go_seq);
+__attribute__((warn_unused_result)) bool gbp_bench_is_refused_code(uint64_t go_seq, uint32_t code);
+__attribute__((warn_unused_result)) uint64_t gbp_bench_last_seq(void);
 
 #endif

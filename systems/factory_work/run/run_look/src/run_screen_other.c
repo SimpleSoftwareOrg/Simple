@@ -32,8 +32,12 @@ static void put_row(json_writer_t *writer, const run_screen_sight *sight, const 
 }
 
 void run_screen_put_other(json_writer_t *writer, const run_screen_sight *sight, core_buf_t *words) {
-    const run_ledger_row *row = sight == NULL ? NULL : run_ledger_beside(sight->ledger);
+    const run_ledger_book *ledger = sight == NULL ? NULL : sight->ledger;
+    uint32_t used = ledger == NULL || ledger->used > RUN_LEDGER_ROWS ? 0u : ledger->used;
     json_w_begin_array(writer);
-    if (row != NULL) put_row(writer, sight, row, words);
+    for (uint32_t index = used; index > 0u; index--) {
+        const run_ledger_row *row = &ledger->rows[index - 1u];
+        if (run_ledger_is_beside(ledger, row)) put_row(writer, sight, row, words);
+    }
     json_w_end_array(writer);
 }

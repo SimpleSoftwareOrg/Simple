@@ -32,7 +32,7 @@ typedef struct model_call {
     uint32_t reserved;
 } model_call;
 
-model_reply devices_model_answered(const model_state *state, const model_call *call);
+__attribute__((warn_unused_result)) model_reply devices_model_answered(const model_state *state, const model_call *call);
 
 void devices_model_reset(void);
 void devices_model_put(const char *literal);
@@ -42,25 +42,25 @@ void devices_model_cents(int64_t cents);
 void model_rate(uint16_t rate);
 void devices_model_date(int64_t day);
 void devices_model_month(int64_t day);
-size_t devices_model_length(void);
-const char *devices_model_chars(void);
-int64_t devices_model_magnitude(int64_t value);
-size_t model_held(size_t length, size_t most);
+__attribute__((warn_unused_result)) size_t devices_model_length(void);
+__attribute__((warn_unused_result)) const char *devices_model_chars(void);
+__attribute__((warn_unused_result)) int64_t devices_model_magnitude(int64_t value);
+__attribute__((warn_unused_result)) size_t model_held(size_t length, size_t most);
 
 void model_device_label(const model_state *state, uint8_t device);
 void model_device_line(const model_state *state, uint8_t device);
 void model_both_held(const model_state *state, uint8_t device, int32_t month);
-bool model_in_use(const model_state *state, uint8_t register_kind, int32_t month);
+__attribute__((warn_unused_result)) bool model_in_use(const model_state *state, uint8_t register_kind, int32_t month);
 void model_register_block(const model_state *state, uint8_t register_kind, int32_t month);
 void devices_model_list(const model_state *state, const books_answered *answered);
 void devices_model_set(const model_state *state, const model_call *call);
 void model_report(const model_state *state, const books_answered *answered);
 void model_month_tool(const model_state *state, const books_answered *answered);
-const char *model_kind(uint8_t kind);
-const char *model_source(uint8_t source);
-const char *model_figure(uint8_t kind, uint8_t index);
-const char *model_vendor(uint8_t vendor);
-const char *model_register(uint8_t register_kind);
-const char *model_title(uint8_t register_kind);
+__attribute__((warn_unused_result)) const char *model_kind(uint8_t kind);
+__attribute__((warn_unused_result)) const char *model_source(uint8_t source);
+__attribute__((warn_unused_result)) const char *model_figure(uint8_t kind, uint8_t index);
+__attribute__((warn_unused_result)) const char *model_vendor(uint8_t vendor);
+__attribute__((warn_unused_result)) const char *model_register(uint8_t register_kind);
+__attribute__((warn_unused_result)) const char *model_title(uint8_t register_kind);
 
 #endif

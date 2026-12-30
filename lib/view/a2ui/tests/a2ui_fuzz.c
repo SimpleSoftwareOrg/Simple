@@ -58,7 +58,7 @@ static void add_child_comp(a2ui_view_surface_t *surface, size_t comp_idx, fuzz_s
     core_str_t type_name = core_str_from_cstr(nest_next ? "Column" : (is_alt ? "Label" : "Text"));
     char num_buf[32];
     core_buf_t num_out;
-    core_buf_init(&num_out, num_buf, sizeof num_buf);
+    (void)core_buf_init(&num_out, num_buf, sizeof num_buf);
     core_buf_put_u64(&num_out, (uint64_t)byte_at(slice.bytes, slice.len, 3u + comp_idx));
     if (a2ui_view_begin_component(surface, core_str_from_cstr(comp_names[comp_idx]), type_name) != A2UI_VIEW_OK) {
         abort();

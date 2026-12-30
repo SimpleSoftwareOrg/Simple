@@ -34,32 +34,33 @@ typedef struct ask_bench_scene {
     const venue_calendar_calendar *calendar;
 } ask_bench_scene;
 
-bool calendar_ask_bench_open(void);
-bool calendar_ask_bench_reset(void);
-evtest_kit *calendar_ask_bench_kit(void);
-const venue_calendar_calendar *ask_bench_calendar(void);
-evtest_rc ask_bench_fold(uint16_t kind, const void *bytes, uint32_t length, bool stored);
+__attribute__((warn_unused_result)) bool calendar_ask_bench_open(void);
+__attribute__((warn_unused_result)) bool calendar_ask_bench_reset(void);
+__attribute__((warn_unused_result)) evtest_kit *calendar_ask_bench_kit(void);
+__attribute__((warn_unused_result)) const venue_calendar_calendar *ask_bench_calendar(void);
+__attribute__((warn_unused_result)) evtest_rc ask_bench_fold(uint16_t kind, const void *bytes, uint32_t length, bool stored);
 void ask_bench_series_id(uint8_t identity[16], unsigned number);
-bool ask_bench_brand(uint8_t brand, const char *name);
-bool ask_bench_series(unsigned number, const char *name);
-bool calendar_ask_bench_event(uint32_t number, uint32_t series);
-bool calendar_ask_bench_standard(void);
+__attribute__((warn_unused_result)) bool ask_bench_brand(uint8_t brand, const char *name);
+__attribute__((warn_unused_result)) bool ask_bench_series(unsigned number, const char *name);
+__attribute__((warn_unused_result)) bool calendar_ask_bench_event(uint32_t number, uint32_t series);
+__attribute__((warn_unused_result)) bool calendar_ask_bench_standard(void);
 
-call_request calendar_ask_bench_call(uint16_t tool, uint32_t args_bytes);
-evtest_rc calendar_ask_bench_send(const call_request *call, const void *tail, uint32_t tail_bytes, bool stored);
-evtest_rc calendar_ask_bench_ask(uint16_t tool, const char *arguments);
-bool calendar_ask_bench_answered_is(uint16_t tool, const char *arguments, const calendar_answered *answered, const char *text);
-bool calendar_ask_bench_content_answered_is(const char *arguments, const calendar_content_answered *answered,
-                                            const char *text);
-bool calendar_ask_bench_content_refused(const char *arguments, const char *text);
-bool calendar_ask_bench_content_read_is(const char *arguments, const calendar_content_answered *answered);
-bool calendar_ask_bench_refused(uint16_t tool, const char *arguments, const char *text);
-bool ask_bench_broken(uint16_t tool, const char *arguments);
-bool calendar_ask_bench_read_is(uint16_t tool, const char *arguments, const calendar_answered *answered);
-bool ask_bench_found_range(const char *arguments, int32_t first_night, int32_t last_night);
-uint32_t calendar_ask_bench_outputs(void);
-uint16_t calendar_ask_bench_output_kind(uint32_t index);
-bool calendar_ask_bench_output_payload(uint32_t index, const unsigned char **payload, uint32_t *bytes);
+__attribute__((warn_unused_result)) call_request calendar_ask_bench_call(uint16_t tool, uint32_t args_bytes);
+__attribute__((warn_unused_result)) evtest_rc calendar_ask_bench_send(const call_request *call, const void *tail, uint32_t tail_bytes, bool stored);
+__attribute__((warn_unused_result)) evtest_rc calendar_ask_bench_ask(uint16_t tool, const char *arguments);
+__attribute__((warn_unused_result)) bool calendar_ask_bench_answered_is(uint16_t tool, const char *arguments, const calendar_answered *answered,
+                                                                        const char *text);
+__attribute__((warn_unused_result)) bool calendar_ask_bench_content_answered_is(const char *arguments, const calendar_content_answered *answered,
+                                                                                const char *text);
+__attribute__((warn_unused_result)) bool calendar_ask_bench_content_refused(const char *arguments, const char *text);
+__attribute__((warn_unused_result)) bool calendar_ask_bench_content_read_is(const char *arguments, const calendar_content_answered *answered);
+__attribute__((warn_unused_result)) bool calendar_ask_bench_refused(uint16_t tool, const char *arguments, const char *text);
+__attribute__((warn_unused_result)) bool ask_bench_broken(uint16_t tool, const char *arguments);
+__attribute__((warn_unused_result)) bool calendar_ask_bench_read_is(uint16_t tool, const char *arguments, const calendar_answered *answered);
+__attribute__((warn_unused_result)) bool ask_bench_found_range(const char *arguments, int32_t first_night, int32_t last_night);
+__attribute__((warn_unused_result)) uint32_t calendar_ask_bench_outputs(void);
+__attribute__((warn_unused_result)) uint16_t calendar_ask_bench_output_kind(uint32_t index);
+__attribute__((warn_unused_result)) bool calendar_ask_bench_output_payload(uint32_t index, const unsigned char **payload, uint32_t *bytes);
 void calendar_ask_bench_direct(const ask_bench_scene *scene, const call_request *call, ask_bench_book *book);
 
 #endif

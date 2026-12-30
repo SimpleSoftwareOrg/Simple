@@ -54,6 +54,6 @@ typedef struct inflate_request {
     void *context;
 } inflate_request;
 
-inflate_rc inflate_stream(inflate_state *state, const inflate_request *request);
+__attribute__((warn_unused_result)) inflate_rc inflate_stream(inflate_state *state, const inflate_request *request);
 
 #endif

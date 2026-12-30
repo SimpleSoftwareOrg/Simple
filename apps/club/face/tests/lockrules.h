@@ -22,8 +22,8 @@ typedef enum {
     FACELOCK_E_RESERVED = 11
 } facelock_verdict;
 
-facelock_verdict facelock_check(core_str_t text);
+__attribute__((warn_unused_result)) facelock_verdict facelock_check(core_str_t text);
 
-facelock_verdict facelock_same(core_str_t lock, core_str_t held);
+__attribute__((warn_unused_result)) facelock_verdict facelock_same(core_str_t lock, core_str_t held);
 
 #endif

@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/rt/evlink/src/evlink_internal.h"
 
 static void forget_targets(evlink *links) {
@@ -33,7 +34,7 @@ static void adopt_outlets(evlink *links, const evlink_listed *listed) {
     uint16_t index;
     outlets->count = listed->outlets;
     for (index = 0; index < listed->outlets; index++) {
-        outlets->kinds[index] = evlink_load16(listed->outlet_bytes + (uint32_t)index * EVLINK_OUTLET_BYTES);
+        outlets->kinds[index] = core_load_le16(listed->outlet_bytes + (uint32_t)index * EVLINK_OUTLET_BYTES);
     }
 }
 
@@ -62,7 +63,7 @@ static evlink_rc adopt_route(evlink_pass *pass, const evlink_route *route) {
 evlink_rc evlink_open_apply(evlink *links, const rawfile_record *record) {
     evlink_pass pass = {links, record, adopt_head, adopt_system, adopt_route, {0, 0, 0}, 0, 0, 0, 0, 0, 0, 0};
     evlink_rc result = evlink_open_check(links, record);
-    if (result == EVLINK_OK && links->args.replay) result = evlink_open_skips(links, record);
+    if (result == EVLINK_OK) result = links->args.replay ? evlink_open_skips(links, record) : evlink_note_open(links, record);
     if (result != EVLINK_OK) return result;
     result = evlink_open_walk(&pass);
     if (result == EVLINK_OK && links->args.replay) evlink_history_rewind(links);

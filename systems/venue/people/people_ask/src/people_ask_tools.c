@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/argtext/argtext.h"
 #include "systems/venue/people/people_ask/src/people_ask_glue.h"
 
@@ -60,7 +61,7 @@ static void people_ask_put_texts(unsigned char *tail, const people_ask_texts *te
 void people_ask_list(const call_request *call, args_reader *reader, ev_out *out) {
     bool include_removed = false;
     people_answered answered = {.call = *call, .outcome = PEOPLE_OUTCOME_READ};
-    (void)args_known(reader, &people_ask_list_keys);
+    args_known(reader, &people_ask_list_keys);
     (void)args_bool(reader, &people_ask_include_removed_field, &include_removed);
     if (args_failing(reader)) {
         people_ask_refuse(call, reader, out);
@@ -73,9 +74,9 @@ void people_ask_list(const call_request *call, args_reader *reader, ev_out *out)
 static void people_ask_send_add(const call_request *call, const people_ask_texts *texts, ev_out *out) {
     people_add request = {.call = *call};
     unsigned char *tail = NULL;
-    request.name_bytes = (uint16_t)texts->name.len;
-    request.email_bytes = (uint16_t)texts->email.len;
-    tail = people_ask_emit_people_add(out, &request, (uint32_t)(texts->name.len + texts->email.len));
+    if (!core_narrow_u16(texts->name.len, &request.name_bytes)) return;
+    if (!core_narrow_u16(texts->email.len, &request.email_bytes)) return;
+    tail = people_ask_emit_people_add(out, &request, (uint32_t)request.name_bytes + request.email_bytes);
     if (tail == NULL) return;
     people_ask_put_texts(tail, texts);
     ev_commit(out);
@@ -83,7 +84,7 @@ static void people_ask_send_add(const call_request *call, const people_ask_texts
 
 void people_ask_add(const call_request *call, args_reader *reader, ev_out *out) {
     people_ask_texts texts = {.name = {NULL, 0}, .email = {NULL, 0}};
-    (void)args_known(reader, &people_ask_add_keys);
+    args_known(reader, &people_ask_add_keys);
     (void)argtext_person_name(reader, &people_ask_name_required, &texts.name);
     (void)argtext_person_email(reader, &people_ask_email_field, &texts.email);
     if (args_failing(reader)) {
@@ -95,44 +96,40 @@ void people_ask_add(const call_request *call, args_reader *reader, ev_out *out) 
 
 static void people_ask_send_update(people_update *request, const people_ask_texts *texts, ev_out *out) {
     unsigned char *tail = NULL;
-    request->name_bytes = (uint16_t)texts->name.len;
-    request->email_bytes = (uint16_t)texts->email.len;
-    tail = people_ask_emit_people_update(out, request, (uint32_t)(texts->name.len + texts->email.len));
+    if (!core_narrow_u16(texts->name.len, &request->name_bytes)) return;
+    if (!core_narrow_u16(texts->email.len, &request->email_bytes)) return;
+    tail = people_ask_emit_people_update(out, request, (uint32_t)request->name_bytes + request->email_bytes);
     if (tail == NULL) return;
     people_ask_put_texts(tail, texts);
     ev_commit(out);
 }
 
 void people_ask_update(const call_request *call, args_reader *reader, ev_out *out) {
-    uint64_t person = 0;
     people_ask_texts texts = {.name = {NULL, 0}, .email = {NULL, 0}};
     people_update request = {.call = *call};
     args_rc named = ARGS_FAILED;
     args_rc mailed = ARGS_FAILED;
-    (void)args_known(reader, &people_ask_update_keys);
-    (void)args_u64(reader, &people_ask_person_field, &person);
+    args_known(reader, &people_ask_update_keys);
+    args_rc chosen = args_u32(reader, &people_ask_person_field, &request.person);
     named = argtext_person_name(reader, &people_ask_name_optional, &texts.name);
     mailed = argtext_person_email(reader, &people_ask_email_field, &texts.email);
     if (named == ARGS_ABSENT && mailed == ARGS_ABSENT) args_fail(reader, "give name, email or both");
-    if (args_failing(reader)) {
+    if (chosen == ARGS_FAILED || args_failing(reader)) {
         people_ask_refuse(call, reader, out);
         return;
     }
-    request.person = (uint32_t)person;
     request.name_given = named == ARGS_GIVEN ? 1 : 0;
     request.email_given = mailed == ARGS_GIVEN ? 1 : 0;
     people_ask_send_update(&request, &texts, out);
 }
 
 void people_ask_remove(const call_request *call, args_reader *reader, ev_out *out) {
-    uint64_t person = 0;
     people_remove request = {.call = *call};
-    (void)args_known(reader, &people_ask_remove_keys);
-    (void)args_u64(reader, &people_ask_person_field, &person);
-    if (args_failing(reader)) {
+    args_known(reader, &people_ask_remove_keys);
+    args_rc chosen = args_u32(reader, &people_ask_person_field, &request.person);
+    if (chosen == ARGS_FAILED || args_failing(reader)) {
         people_ask_refuse(call, reader, out);
         return;
     }
-    request.person = (uint32_t)person;
-    (void)people_ask_emit_people_remove(out, &request);
+    people_ask_emit_people_remove(out, &request);
 }

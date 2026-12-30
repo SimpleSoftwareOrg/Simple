@@ -1,0 +1,43 @@
+{
+  "name": "posts_not_sent",
+  "title": "Not sent",
+  "says": "Posts that were not sent although their event is still ahead.",
+  "family": "posting",
+  "need": ["owner"],
+  "pages": ["posts"],
+  "needs_place": "",
+  "self_titled": false,
+  "quiet": true,
+  "card": true,
+  "icon": "warning",
+  "settings": [{"key": "rows", "title": "How many", "counts": "posts", "first": "5", "least": 3, "most": 10, "step": 1}],
+  "sources": [{"name": "posts", "read": "posting.not_sent_posts", "arguments": {"limit": {"param": "rows"}}, "also": ["id", "looks/id"], "words": {"name": "The posts that were not sent", "area": "the posts", "calm": [{"when": "closed", "text": "These posts open with the same role."}, {"text": "No post is left unsent."}], "one": "post", "many": "posts"}}],
+  "weight": [20, 2752, 35],
+  "document": [
+    {"id": "root", "component": "Column", "children": ["posts"]},
+    {"id": "posts", "component": "Column", "juiRows": true, "children": {"path": "/posts/rows", "componentId": "post"}},
+    {"id": "post", "component": "Button", "variant": "borderless", "child": "post_all", "action": {"event": {"name": "_go", "context": {"to": {"@path": "to_post"}}}}},
+    {"id": "post_all", "component": "Column", "children": ["post_line", "post_reasons", "post_warnings"]},
+    {"id": "post_line", "component": "Row", "align": "center", "children": ["post_left", "post_what"]},
+    {"id": "post_what", "component": "Row", "align": "center", "weight": 5, "children": ["post_title", "post_state"]},
+    {"id": "post_left", "component": "Column", "weight": 2, "children": ["post_night", "post_channels"]},
+    {"id": "post_night", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@call": "formatString", "args": {"value": "${juiChoose(if: other_year, then: formatDate(value: night_day, format: 'E d MMM yyyy'), else: formatDate(value: night_day, format: 'E d MMM'))}"}}},
+    {"id": "post_channels", "component": "Column", "juiShown": {"@call": "and", "args": {"values": [{"@path": "many_channels"}, {"@call": "required", "args": {"value": {"@path": "channel"}}}]}}, "children": ["row_channel"]},
+    {"id": "row_channel", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "channel"}},
+    {"id": "post_title", "component": "Text", "juiVerbatim": true, "weight": 1, "text": {"@call": "juiKnown", "args": {"value": {"@path": "name_short"}, "otherwise": {"@call": "juiKnown", "args": {"value": {"@call": "juiPick", "args": {"value": {"@path": "event"}, "from": {"none": "Post without an event", "gone": "(event removed)"}, "otherwise": ""}}, "otherwise": "(no name)"}}}}},
+    {"id": "post_state", "component": "Text", "juiTone": "error", "text": "Not sent"},
+    {"id": "post_reasons", "component": "Column", "children": ["post_why"]},
+    {"id": "post_why", "component": "Column", "juiShown": {"@call": "or", "args": {"values": [{"@call": "required", "args": {"value": {"@path": "said"}}}, {"@call": "juiPick", "args": {"value": {"@path": "unsaid"}, "from": {"usual": false, "refused": true, "private": true, "ask": false}}}]}}, "children": ["reason"]},
+    {"id": "reason", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@call": "juiChoose", "args": {"if": {"@call": "required", "args": {"value": {"@path": "said"}}}, "then": {"@path": "said"}, "else": {"@call": "juiPick", "args": {"value": {"@path": "unsaid"}, "from": {"refused": "Refused by the channel. Ask Claude what the channel answered.", "private": "A long number, a key or an address stands here, which this page does not show. Ask Claude for these words."}, "otherwise": ""}}}}},
+    {"id": "post_warnings", "component": "Column", "children": {"path": "looks", "componentId": "warning"}},
+    {"id": "warning", "component": "Row", "align": "center", "children": ["warning_sign", "warning_words"]},
+    {"id": "warning_sign", "component": "Icon", "name": "warning", "juiTone": "error"},
+    {"id": "warning_words", "component": "Text", "juiVerbatim": true, "juiTone": "error", "weight": 1, "text": {"@call": "juiPick", "args": {"value": {"@path": "what"}, "from": {"post": "Not known whether it is online. Look at the channel first.", "change": "Not known whether the new text is online. Look at the channel first.", "deletion": "Taken back, but not known whether it is gone. Look at the channel first.", "older": "The old text was to be deleted, but it is not known whether it is gone. Look first.", "old_text": "The old text is still online.", "left": "Taken back, but still online. Somebody has to delete it on the channel."}}}}
+  ],
+  "narrow": [
+    {"id": "post_line", "component": "Column", "children": ["post_title", "post_under", "post_channels"]},
+    {"id": "post_under", "component": "Row", "children": ["post_night", "post_dot", "post_state"]},
+    {"id": "post_dot", "component": "Text", "juiTone": "quiet", "@accessibility": {"hidden": true}, "text": "\u00b7"},
+    {"id": "post_title", "component": "Text", "juiVerbatim": true, "text": {"@call": "juiKnown", "args": {"value": {"@path": "name_short"}, "otherwise": {"@call": "juiKnown", "args": {"value": {"@call": "juiPick", "args": {"value": {"@path": "event"}, "from": {"none": "Post without an event", "gone": "(event removed)"}, "otherwise": ""}}, "otherwise": "(no name)"}}}}}
+  ]
+}

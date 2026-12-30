@@ -7,6 +7,7 @@ c_library(
         "src/run_screen_data.c",
         "src/run_screen_disk.c",
         "src/run_screen_earlier.c",
+        "src/run_screen_guard.c",
         "src/run_screen_other.c",
         "src/run_screen_page.c",
         "src/run_screen_patch.c",

@@ -1,0 +1,41 @@
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "demo_places",
+    srcs = ["src/names_demo_places.c"],
+    headers = ["names_demo.h"],
+    deps = [
+        "//systems/demo_front/mcp/catalog:catalog",
+        "//systems/demo_kiosk/desk/catalog:catalog",
+        "//systems/demo_kiosk/foreign:foreign",
+        "//systems/demo_tally/counts/catalog:catalog",
+        "//systems/demo_tally/foreign:foreign",
+    ],
+    exported_deps = [
+        "//apps/demo/app:app",
+        "//tools/evnames:evnames",
+    ],
+)
+
+c_binary(name = "names-demo", srcs = ["src/names_demo_main.c"], deps = [":demo_places"])
+
+c_binary(
+    name = "names-factory",
+    srcs = ["src/names_factory_main.c"],
+    deps = [
+        "//apps/factory/app:app",
+        "//tools/evnames:evnames",
+    ],
+)
+
+c_embed(name = "demo_ask_names", src = "tests/demo_ask.names", symbol = "names_demo_ask", max_bytes = 65536)
+
+c_test(
+    name = "names_demo_test",
+    srcs = ["tests/demo/names_demo_test.c"],
+    deps = [
+        ":demo_ask_names",
+        ":demo_places",
+        "//tools/evnames:evnames_kit",
+    ],
+)

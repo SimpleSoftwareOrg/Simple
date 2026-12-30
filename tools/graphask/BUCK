@@ -1,0 +1,47 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "graphask_lib",
+    srcs = [
+        "src/graphask_ask.c",
+        "src/graphask_cli.c",
+        "src/graphask_scan.c",
+        "src/graphask_sort.c",
+        "src/graphask_text.c",
+    ],
+    headers = [
+        "graphask.h",
+        "src/graphask_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/ds/buildgraph:buildgraph",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "graphask",
+    srcs = ["src/graphask_main.c"],
+    deps = [":graphask_lib"],
+)
+
+c_library(
+    name = "graphask_kit",
+    srcs = ["tests/graphask_kit.c"],
+    headers = ["tests/graphask_kit.h"],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [":graphask_lib"],
+)
+
+c_test(name = "graphask_ask_test", srcs = ["tests/graphask_ask_test.c"], deps = [":graphask_kit"])
+
+c_test(name = "graphask_folder_test", srcs = ["tests/graphask_folder_test.c"], deps = [":graphask_kit"])
+
+c_test(name = "graphask_cli_test", srcs = ["tests/graphask_cli_test.c"], deps = [":graphask_kit"])
+
+c_fuzz(name = "graphask_fuzz", srcs = ["tests/graphask_fuzz.c"], deps = [":graphask_kit"])

@@ -29,6 +29,6 @@ typedef struct model_input {
 } model_input;
 
 void model_decide(const venue_calendar_calendar *state, const model_input *input, model_result *result);
-bool cal_model_text_ok(const unsigned char *bytes, size_t count);
+__attribute__((warn_unused_result)) bool cal_model_text_ok(const unsigned char *bytes, size_t count);
 
 #endif

@@ -29,6 +29,7 @@ typedef struct simkit {
 bool simkit_init(simkit *kit, uint64_t seed);
 pproc_rc_t simkit_start(simkit *kit, const char *path);
 pproc_rc_t simkit_start_with(simkit *kit, const char *path, pproc_limits_t limits);
+pproc_rc_t simkit_start_input(simkit *kit, const char *path);
 void simkit_drain(simkit *kit);
 bool simkit_run(simkit *kit, uint64_t most_ms);
 uint64_t simkit_now(simkit *kit);

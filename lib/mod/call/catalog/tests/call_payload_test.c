@@ -110,10 +110,10 @@ static void t_request_tool_caller_system_and_slot_follow_their_ranges(ctest_t *t
     fixed.ticket.caller = 0;
     memcpy(payload, &fixed, sizeof fixed);
     CHECK_EQ_I64(test, evcat_values(&call_request_1_entry, payload, length), EVCAT_OUT_OF_RANGE);
-    fixed.ticket.caller = CALL_CALLER_LOGGED + 1;
+    fixed.ticket.caller = 6;
     memcpy(payload, &fixed, sizeof fixed);
     CHECK_EQ_I64(test, evcat_values(&call_request_1_entry, payload, length), EVCAT_OUT_OF_RANGE);
-    fixed.ticket.caller = CALL_CALLER_LOGGED;
+    fixed.ticket.caller = 5;
     memcpy(payload, &fixed, sizeof fixed);
     CHECK_EQ_I64(test, evcat_values(&call_request_1_entry, payload, length), EVCAT_VALID);
 }

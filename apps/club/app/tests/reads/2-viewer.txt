@@ -71,7 +71,7 @@ answer shown
 call knowhow "action":"list"
 answer shown
 > Know-how articles (number | title | category | access | version | changed):
-> <article-staff> | Opening the bar | category 0 | staff | version 2 | 2027-01-15 10:00 by caller01 | required reading
+> <article-staff> | Opening the bar | category 0 | staff | version 2 | 2027-01-15 10:01 by caller01 | required reading
 call knowhow "action":"list","archived":true
 answer shown
 > Know-how articles (number | title | category | access | version | changed):
@@ -84,7 +84,7 @@ answer shown
 call knowhow "action":"get","article":<article-staff>
 answer shown
 > Article <article-staff>: Opening the bar
-> Version 2 of 2, 2027-01-15 10:00 by caller01; category 0; staff
+> Version 2 of 2, 2027-01-15 10:01 by caller01; category 0; staff
 > Required reading for staff-a, staff-b.
 > You have not marked version 2 read; mark_knowhow_read records it.
 > Tags: bar
@@ -109,7 +109,7 @@ answer shown
 call knowhow "action":"history","article":<article-staff>
 answer shown
 > History of article <article-staff>: Opening the bar (newest first; the last 32 versions are kept)
-> version 2 | 2027-01-15 10:00 | caller01 | 64 bytes | text stored
+> version 2 | 2027-01-15 10:01 | caller01 | 64 bytes | text stored
 > version 1 | 2027-01-15 10:00 | caller01 | 39 bytes | text stored
 call knowhow "action":"history","article":<article-owners>
 answer error
@@ -117,7 +117,7 @@ answer error
 call inbox "action":"waiting"
 answer shown
 > waiting=1
-> <thread-b> | ch=1 | count=1 | newest=1800000065 | window=none | approval=no | linked=no
+> <thread-b> | ch=1 | count=1 | newest=1800000068 | window=none | approval=no | linked=no
 call inbox "action":"waiting","offset":1
 answer shown
 > waiting=1
@@ -130,7 +130,7 @@ answer error
 call inbox "action":"get","thread_id":"<thread-b>"
 answer shown
 > thread=<thread-b> | ch=1 | person_id=0 | window=none
-> msg=8b97e0b03568743b27371ccf406a65ce | state=new | received=1800000065 | closed=none | person=0 | window=none | fate=present | blob=4343434343434343434343434343434343434343434343434343434343434343:24
+> msg=8b97e0b03568743b27371ccf406a65ce | state=new | received=1800000068 | closed=none | person=0 | window=none | fate=present | blob=4343434343434343434343434343434343434343434343434343434343434343:24
 call inbox "action":"get","thread_id":"<thread-b>","offset":1
 answer shown
 > thread=<thread-b> | ch=1 | person_id=0 | window=none

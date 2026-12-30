@@ -71,11 +71,11 @@ _Static_assert(POSTING_SETUP_STATE_BYTES <= EV_MAX_STATE_BYTES, "posting_setup_s
 
 extern const ev_module posting_setup_module;
 
-bool posting_setup_fold(posting_setup_state *state, const ev_head *head, const void *payload);
-bool posting_setup_is_owner(const posting_setup_state *state, const call_ticket *ticket);
-uint32_t posting_setup_audit_total(const posting_setup_state *state);
-const editorial_setup_audited *posting_setup_audit_last(const posting_setup_state *state);
-uint32_t posting_setup_owner_count(const posting_setup_state *state);
-uint32_t posting_setup_unapplied_count(const posting_setup_state *state);
+__attribute__((warn_unused_result)) bool posting_setup_fold(posting_setup_state *state, const ev_head *head, const void *payload);
+__attribute__((warn_unused_result)) bool posting_setup_is_owner(const posting_setup_state *state, const call_ticket *ticket);
+__attribute__((warn_unused_result)) uint32_t posting_setup_audit_total(const posting_setup_state *state);
+__attribute__((warn_unused_result)) const editorial_setup_audited *posting_setup_audit_last(const posting_setup_state *state);
+__attribute__((warn_unused_result)) uint32_t posting_setup_owner_count(const posting_setup_state *state);
+__attribute__((warn_unused_result)) uint32_t posting_setup_unapplied_count(const posting_setup_state *state);
 
 #endif

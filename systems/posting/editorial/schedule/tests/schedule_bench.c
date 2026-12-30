@@ -13,6 +13,7 @@ static schedule_state bench_state;
 static publications_book bench_pubs_state;
 static posts_state bench_posts_state;
 static posting_content_state bench_content_state;
+static rules_state bench_rules_state;
 static evtest_kit bench_kit;
 static simclock_t bench_clock;
 static sched_log_entry bench_log[SCHED_BENCH_LOG_CAP];
@@ -20,7 +21,43 @@ static size_t bench_log_len;
 static uint64_t bench_seq;
 
 static const ev_selector bench_pubs_selectors[] = {{.name = "editorial.publications", .bytes = sizeof(publications_book)}};
-static const ev_selector bench_posts_selectors[] = {{.name = "editorial.posts", .bytes = sizeof(posts_state)}};
+static uint32_t bench_posts_slot(const posts_state *posts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    for (uint32_t slot = 0u; slot < POSTS_CAP; slot++) {
+        if (posts->entries[slot].state != 0u && memcmp(posts->entries[slot].post_id, post_id, EDITORIAL_ID_BYTES) == 0) return slot;
+    }
+    return posts->count;
+}
+
+static void bench_posts_on_approved(void *state, const ev_head *head, const unsigned char *payload) {
+    posts_state *posts = state;
+    editorial_post_approved event;
+    uint32_t slot;
+    (void)head;
+    if (posts == NULL || payload == NULL) return;
+    memcpy(&event, payload, sizeof event);
+    slot = bench_posts_slot(posts, event.post_id);
+    if (slot >= POSTS_CAP) return;
+    posts->entries[slot].revision = event.revision;
+    posts->entries[slot].state = EDITORIAL_POST_APPROVED_STATE;
+    if (slot < posts->count) return;
+    memcpy(posts->entries[slot].post_id, event.post_id, EDITORIAL_ID_BYTES);
+    posts->entries[slot].text_bytes = 2u;
+    memcpy(posts->texts[slot], "ok", 2u);
+    posts->count += 1u;
+}
+
+static const ev_fold bench_posts_folds[] = {
+    {.kind = EDITORIAL_POST_APPROVED, .least = sizeof(editorial_post_approved),
+     .entry = &editorial_post_approved_entry, .fold = bench_posts_on_approved},
+};
+
+static const ev_selector bench_posts_selectors[] = {
+    {.name = "editorial.posts", .bytes = sizeof(posts_state),
+     .folds = bench_posts_folds, .fold_count = sizeof bench_posts_folds / sizeof bench_posts_folds[0]},
+};
+static const ev_selector bench_rules_selectors[] = {{.name = "editorial.rules", .bytes = sizeof(rules_state)}};
+static const ev_module bench_rules_module = {
+    .name = "editorial.rules", .selectors = bench_rules_selectors, .selector_count = 1, .state_bytes = sizeof(rules_state)};
 static const ev_selector bench_content_selectors[] = {{.name = "posting.content", .bytes = sizeof(posting_content_state)}};
 static const ev_module bench_content_module = {
     .name = "posting.content", .selectors = bench_content_selectors, .selector_count = 1,
@@ -35,6 +72,7 @@ static const ev_instance bench_instances[] = {
     {.module = &schedule_module, .state = &bench_state, .state_bytes = sizeof bench_state},
     {.module = &bench_pubs_module, .state = &bench_pubs_state, .state_bytes = sizeof bench_pubs_state},
     {.module = &bench_posts_module, .state = &bench_posts_state, .state_bytes = sizeof bench_posts_state},
+    {.module = &bench_rules_module, .state = &bench_rules_state, .state_bytes = sizeof bench_rules_state},
 };
 
 static const ev_instance bench_shared[] = {
@@ -57,6 +95,7 @@ bool sched_bench_open(void) {
                                .step_bytes = SCHED_BENCH_STEP_BYTES};
     schedule_init(&bench_state);
     memset(&bench_content_state, 0, sizeof bench_content_state);
+    memset(&bench_rules_state, 0, sizeof bench_rules_state);
     simclock_init(&bench_clock, 1000u);
     simclock_wall_set(&bench_clock, SCHED_BENCH_START_UTC, 0u);
     sched_bench_log_clear();
@@ -70,6 +109,10 @@ evtest_kit *sched_bench_kit(void) {
 
 posting_content_state *sched_bench_content(void) {
     return &bench_content_state;
+}
+
+rules_state *sched_bench_rules(void) {
+    return &bench_rules_state;
 }
 
 schedule_state *sched_bench_state(void) {

@@ -26,14 +26,18 @@ static void fill_text(rows *builder, const void *subject) {
     rows_literal(builder, "\n");
 }
 
-void recipes_ask_reply(const recipes_ask_run *run, rows_fill_fn fill, const void *subject, uint8_t is_error) {
-    rows_reply reply = {.fill = fill, .subject = subject, .is_error = is_error};
+void recipes_ask_answer(const recipes_ask_run *run, const rows_reply *reply) {
     call_reply fixed = {0};
-    uint32_t bytes = rows_prepare(&reply, run->call->ticket.conn, &fixed);
+    uint32_t bytes = rows_prepare(reply, run->call->ticket.conn, &fixed);
     unsigned char *tail = recipes_ask_emit_call_reply(run->out, &fixed, bytes);
     if (tail == NULL) return;
-    if (bytes > 0u) rows_fill(&reply, tail, bytes);
+    if (bytes > 0u) rows_fill_asked(reply, &fixed, tail);
     ev_commit(run->out);
+}
+
+void recipes_ask_reply(const recipes_ask_run *run, rows_fill_fn fill, const void *subject, uint8_t is_error) {
+    rows_reply reply = {.fill = fill, .subject = subject, .is_error = is_error};
+    recipes_ask_answer(run, &reply);
 }
 
 void recipes_ask_fail_text(const recipes_ask_run *run, const char *text) {
@@ -58,7 +62,7 @@ bool recipes_ask_nobody(const recipes_ask_run *run) {
 
 void recipes_ask_known(const recipes_ask_run *run, const char *const *names, uint8_t count) {
     args_keys keys = {.names = names, .count = count, .echo = ARGS_ECHO_MARK_CUT, .before = "unknown argument: ", .after = "."};
-    (void)args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
 }
 
 void recipes_ask_fail_id(args_reader *reader, const char *head, uint32_t number, const char *rest) {
@@ -79,8 +83,8 @@ static bool open_reader(recipes_ask_work *work, const call_request *call, const 
     uint32_t tail_bytes = 0;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     if (call->ticket.tool >= RECIPES_TOOLS || tail_bytes != call->args_bytes) return false;
-    (void)core_arena_init(&work->arena, scratch->arena, sizeof scratch->arena);
-    (void)core_buf_init(&work->text, scratch->text, sizeof scratch->text);
+    CORE_ARENA_START(&work->arena, scratch->arena);
+    CORE_BUF_START(&work->text, scratch->text);
     return args_open(&work->reader, &work->arena, (core_str_t){.ptr = (const char *)tail, .len = tail_bytes}, &work->text);
 }
 

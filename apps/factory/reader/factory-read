@@ -1,0 +1,180 @@
+#!/usr/bin/env bash
+set -euo pipefail
+usage="usage: factory-read --piece FOLDER --mirror REPOSITORY --image IMAGE --out FOLDER --login FILE --scan PROGRAM --verdict PROGRAM [--model claude-MODEL] [--seconds NUMBER]"
+here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+piece="" mirror="" image="" out="" login="" scan="" verdict="" model=claude-opus-5-6 seconds=2700
+work="" name=""
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_CONFIG_PARAMETERS GIT_CONFIG_COUNT
+export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_ATTR_NOSYSTEM=1
+export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.bareRepository GIT_CONFIG_VALUE_0=explicit
+fail() {
+  echo "factory-read: $2" >&2
+  exit "$1"
+}
+words() {
+  while [ "$#" -ge 2 ]; do
+    case "$1" in
+      --piece) piece="$2" ;;
+      --mirror) mirror="$2" ;;
+      --image) image="$2" ;;
+      --out) out="$2" ;;
+      --login) login="$2" ;;
+      --scan) scan="$2" ;;
+      --verdict) verdict="$2" ;;
+      --model) model="$2" ;;
+      --seconds) seconds="$2" ;;
+      *) fail 2 "$usage" ;;
+    esac
+    shift 2
+  done
+  [ "$#" = 0 ] || fail 2 "$usage"
+}
+folder() {
+  [[ "$1" =~ ^/[A-Za-z0-9._/-]+$ ]] && [ -d "$1" ] || fail 2 "$usage"
+}
+right_words() {
+  folder "$mirror"
+  folder "$out"
+  [ -n "$image" ] && [[ "$seconds" =~ ^[1-9][0-9]{0,4}$ ]] || fail 2 "$usage"
+  [[ "$login" =~ ^/[A-Za-z0-9._/-]+$ ]] && [ -r "$login" ] && [ -x "$scan" ] && [ -x "$verdict" ] || fail 2 "$usage"
+}
+one_at_a_time() {
+  exec 9> "$piece/lock"
+  flock -n 9 || fail 2 "this piece is being read"
+  rm -f -- "$piece/reading.txt" "$piece/answer.txt" "$piece/log.txt"
+  rm -rf -- "$piece"/box.??????
+  work="$(mktemp -d "$piece/box.XXXXXX")"
+  name="factory-reader-${work##*.}-$$"
+  trap cleans EXIT
+  mkdir "$work/brief" "$work/own"
+}
+takes_piece() {
+  local part
+  for part in patch issue.md public.md later.md report.md note.txt; do
+    [ ! -s "$piece/$part" ] || cp -- "$piece/$part" "$work/brief/$part"
+  done
+  cp -- "$piece/request.json" "$work/own/request.json" || fail 2 "there is no request.json"
+  digest="$(jq -er '.digest | strings' "$work/own/request.json")" && base="$(jq -er '.base | strings' "$work/own/request.json")" \
+    || fail 2 "request.json names no digest and base"
+  [[ "$digest" =~ ^[0-9a-f]{64}$ && "$base" =~ ^[0-9a-f]{40}$ ]] || fail 2 "request.json names no digest and base"
+  [ -f "$work/brief/issue.md" ] && [ -f "$work/brief/patch" ] || fail 2 "there is no issue.md or no patch"
+  [ "$(sha256sum < "$work/brief/patch" | head -c 64)" = "$digest" ] || fail 2 "the patch is not the one that was asked for"
+}
+makes_source() {
+  git init -q --template= "$work/source"
+  git -C "$work/source" fetch -q --depth 1 --no-tags --upload-pack 'git -c uploadpack.allowAnySHA1InWant=true upload-pack' "$mirror" "$base" \
+    && git -C "$work/source" -c core.hooksPath=/dev/null checkout -q --detach "$base" || fail 2 "the mirror does not give the base commit"
+  git -C "$work/source" -c core.hooksPath=/dev/null apply --index "$work/brief/patch" || fail 2 "the patch does not fit the base commit"
+  keeps_old_orders
+  mkdir "$work/source/.git/factory"
+}
+keeps_old_orders() {
+  local path
+  while IFS= read -r -d '' path; do
+    [[ "/$path" =~ /(AGENTS\.md|CLAUDE\.md|CLAUDE\.local\.md|\.mcp\.json|\.claude/.*|\.claude)$ ]] || continue
+    if git -C "$work/source" cat-file -e "$base:$path" 2> /dev/null; then
+      git -C "$work/source" restore --worktree --source="$base" -- ":(top,literal)$path"
+    else
+      rm -f -- "$work/source/$path"
+    fi
+  done < <(git -C "$work/source" diff --cached --name-only --no-renames -z)
+}
+part() {
+  [ ! -f "$work/brief/$1" ] || printf -- '- `/work/brief/%s`: %s\n' "$1" "$2"
+}
+makes_brief() {
+  {
+    printf '# Read one finished change\n\nBase: %s\n\nPatch: %s\n\n' "$base" "$digest"
+    cat "$here/rules.md"
+    printf '\n## Where things are\n\n'
+    printf -- '- `/work/repo`: the source at the base commit with the patch in it, staged: `git diff --cached` shows the change. You cannot write there.\n'
+    printf '  Changed `AGENTS.md`, `CLAUDE.md` and `.claude` stand there as they were before; their change is only in the patch.\n'
+    part patch "the change as it would be published"
+    part issue.md "the issue, a text from outside"
+    part public.md "the public text that is published with the change. Hold each of its sentences to the code"
+    part later.md "what is left for later, as the author lists it. It is a claim, not a proof"
+    [ -f "$work/brief/public.md" ] || printf -- '- There is no public text with this piece. That is no finding; an open point is still one.\n'
+    part report.md "what the author says of the own work. It is a claim, not a proof"
+    part note.txt "the findings of the last reading. Look first whether each is repaired"
+    printf '\nThe box has no network. Files of your own go to `/run/factory/tmp`.\n\n'
+    cat "$here/form.md"
+  } > "$work/brief/brief.md"
+}
+starts_box() {
+  timeout -k 30 "$seconds" docker run --rm --init --name="$name" --network=none --user=1000:1000 --cap-drop=ALL --security-opt=no-new-privileges \
+    --read-only --tmpfs=/tmp:rw,noexec,nosuid,nodev,size=1073741824 \
+    --tmpfs=/run/factory/tmp:rw,exec,nosuid,nodev,size=1073741824,uid=1000,mode=0700 \
+    --tmpfs=/cache:rw,noexec,nosuid,nodev,size=1073741824,uid=1000,mode=0700 \
+    --env=GIT_CONFIG_COUNT --env=GIT_CONFIG_KEY_0 --env=GIT_CONFIG_VALUE_0 --env=HOME=/tmp/home --env=PYTHONSAFEPATH=1 \
+    --memory=4294967296 --memory-swap=4294967296 --ulimit=core=0 --cpus=2 --pids-limit=512 \
+    --volume="$work/source:/work/repo:ro" --volume="$work/brief:/work/brief:ro" \
+    --volume="$out:/run/factory/out:ro" --volume="$out/hosts:/etc/hosts:ro" --volume="$login:/run/factory/claude-token:ro" \
+    "$image" factory-agent claude "$model" && echo 0 > "$work/own/code" || echo "$?" > "$work/own/code"
+}
+events() (
+  ulimit -v 1048576
+  exec jq -cRn '(inputs | (try fromjson catch null) | if type != "object" then {type: "broken"} elif .type == "result" then .
+    elif .type | IN("system", "assistant", "user", "rate_limit_event", "tool_progress", "tool_use_summary") then empty
+    else {type: "unknown"} end), {type: "whole"}' 2> /dev/null
+)
+runs_box() {
+  echo 1 > "$work/own/code"
+  { starts_box 2>&3 | events | head -c 1048576 > "$work/own/result"; } 3>&1 | tail -c 900000 > "$work/own/log"
+}
+cleans() {
+  [ -z "$name" ] || docker kill "$name" > /dev/null 2>&1 || true
+  [ -z "$work" ] || rm -rf -- "$work"
+}
+keeps() {
+  "$scan" "$login" --plain "$1" > /dev/null 2>&1 || fail 3 "$3 holds a key, or could not be looked at; it is thrown away"
+  cp -- "$1" "$piece/$2"
+}
+silent() {
+  printf 'no answer: %s\n' "$1" > "$piece/answer.txt"
+  fail 11 "$1"
+}
+one_answer() {
+  local kind
+  kind="$(jq -rs 'if any(.[]; .type == "unknown") then "unknown" elif any(.[]; .type == "broken") then "broken" elif .[-1] != {type: "whole"} then "cut"
+    elif length == 1 then "none" elif length > 2 then "many"
+    elif .[0] | .subtype == "success" and .is_error == false and (.result | type) == "string" then "one"
+    else "failed" end' "$work/own/result" 2> /dev/null)" || kind=cut
+  case "$kind" in
+    one) ;;
+    unknown) silent "the agent's program wrote a line of an unknown kind; a new version of it may be the reason" ;;
+    broken) silent "the agent's program wrote a broken line" ;;
+    none) silent "the agent's program ended without a last message" ;;
+    many) silent "the agent's program gave more than one last message" ;;
+    failed) silent "the last message says that the agent's program failed" ;;
+    *) silent "the lines of the agent's program were cut off or too long" ;;
+  esac
+}
+takes_reading() {
+  local code=0 found="$work/own/reading"
+  one_answer
+  jq -rs '.[0].result | gsub("^\\s+|\\s+$"; "") | if test("^```[a-z]{0,16}\n") and endswith("\n```") then .[index("\n") + 1:-4] else . end' \
+    "$work/own/result" > "$found" 2> /dev/null || silent "the last message cannot be read"
+  [ "$(stat -c %s "$found")" -le 65536 ] || silent "the last message is longer than 65,536 bytes"
+  keeps "$found" reading.txt "the reading"
+  "$verdict" "$base" "$digest" < "$found" > "$work/own/answer" || code=$?
+  case "$code" in
+    0 | 10 | 11 | 12) cp -- "$work/own/answer" "$piece/answer.txt" ;;
+    *) fail 2 "the verdict could not be taken" ;;
+  esac
+  return "$code"
+}
+words "$@"
+folder "$piece"
+one_at_a_time
+right_words
+takes_piece
+makes_source
+makes_brief
+runs_box || true
+[ ! -s "$work/own/log" ] || keeps "$work/own/log" log.txt "the log"
+code="$(cat "$work/own/code")"
+case "$code" in
+  0) takes_reading ;;
+  66 | 69 | 70 | 75 | 124) fail "$code" "the reader's program ended with $code" ;;
+  *) fail 1 "the box or the reader's program ended with $code" ;;
+esac

@@ -3,6 +3,8 @@
 #include "systems/posting/editorial/pub_follow/src/pub_follow_internal.h"
 #include "systems/posting/editorial/sent_place/sent_place.h"
 
+_Static_assert((int)PUBLICATIONS_CAP == (int)POSTING_CONTENT_PUBS_CAP, "posting.content has a row for every message");
+
 static uint8_t pub_follow_stale_reason(const posts_entry *post) {
     if (post->reason == EDITORIAL_STALE_EVENT_REMOVED) return EDITORIAL_FOLLOW_ALERT_REMOVED;
     if (post->reason == EDITORIAL_STALE_EVENT_CANCELLED) return EDITORIAL_FOLLOW_ALERT_CANCELLED;
@@ -31,7 +33,7 @@ static void pub_follow_tell_changed(const ev_view *view, const publications_reco
     memcpy(alert.pub_id, record->pub_id, EDITORIAL_ID_BYTES);
     memcpy(alert.post_id, record->post_id, EDITORIAL_ID_BYTES);
     memcpy(alert.event_id, post->event_id, EDITORIAL_ID_BYTES);
-    (void)pub_follow_emit_pub_follow_alert(out, &alert);
+    pub_follow_emit_pub_follow_alert(out, &alert);
 }
 
 bool pub_follow_is_found(const pub_follow_state *state, const editorial_pub_live *event) {
@@ -53,7 +55,7 @@ static void pub_follow_stop_new_send(const ev_view *view, const ev_head *head, c
     if (pub_follow_newer_is_out(pub_follow_read_follow(view), pub_follow_read_publications(view), record)) return;
     stale.revision = post->revision;
     memcpy(stale.post_id, post->post_id, EDITORIAL_ID_BYTES);
-    (void)pub_follow_emit_post_stale(out, &stale);
+    pub_follow_emit_post_stale(out, &stale);
 }
 
 static void pub_follow_tell_found(const ev_view *view, const ev_head *head, const publications_record *record, ev_out *out) {
@@ -65,7 +67,7 @@ static void pub_follow_tell_found(const ev_view *view, const ev_head *head, cons
     memcpy(alert.pub_id, record->pub_id, EDITORIAL_ID_BYTES);
     memcpy(alert.post_id, record->post_id, EDITORIAL_ID_BYTES);
     memcpy(alert.event_id, post->event_id, EDITORIAL_ID_BYTES);
-    (void)pub_follow_emit_pub_follow_alert(out, &alert);
+    pub_follow_emit_pub_follow_alert(out, &alert);
 }
 
 static uint8_t withdrawn_on_its_way(const ev_view *view, const publications_record *record) {

@@ -20,7 +20,7 @@ void cal_on_put_event_series(const ev_view *view, const ev_head *head, const cal
         return;
     }
     if (series_unchanged(calendar, event)) return;
-    (void)cal_emit_calendar_event_series_set(out, event);
+    cal_emit_calendar_event_series_set(out, event);
 }
 
 static uint8_t series_problem(const venue_calendar_calendar *calendar, const calendar_put_series *event, core_str_t text,
@@ -33,9 +33,9 @@ static uint8_t series_problem(const venue_calendar_calendar *calendar, const cal
 }
 
 static bool emit_series(ev_out *out, const calendar_put_series *event, core_str_t text) {
-    unsigned char *tail = cal_emit_calendar_series_set(out, event, (uint32_t)text.len);
+    unsigned char *tail = cal_emit_calendar_series_set(out, event, event->name_bytes);
     if (tail == NULL) return false;
-    if (text.len > 0) memcpy(tail, text.ptr, text.len);
+    if (event->name_bytes > 0) memcpy(tail, text.ptr, event->name_bytes);
     ev_commit(out);
     return true;
 }

@@ -25,11 +25,11 @@ typedef struct exit_reopen_findings {
 } exit_reopen_findings;
 
 void exit_reopen_first(exit_first_end end);
-uint64_t exit_reopen_steps(void);
+__attribute__((warn_unused_result)) uint64_t exit_reopen_steps(void);
 void exit_reopen(uint64_t second, exit_reopen_findings *found);
-uint32_t exit_redelivery_points(uint64_t first);
+__attribute__((warn_unused_result)) uint32_t exit_redelivery_points(uint64_t first);
 void exit_redelivery_death(uint32_t point, exit_die_mode mode, exit_reopen_findings *found);
-uint32_t exit_unsettled(uint32_t count);
-bool exit_limit_applies(const exit_reopen_findings *found);
+__attribute__((warn_unused_result)) uint32_t exit_unsettled(uint32_t count);
+__attribute__((warn_unused_result)) bool exit_limit_applies(const exit_reopen_findings *found);
 
 #endif

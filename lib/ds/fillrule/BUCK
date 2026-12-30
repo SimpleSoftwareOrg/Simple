@@ -1,0 +1,34 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "fillrule",
+    srcs = [
+        "src/fillrule_look.c",
+        "src/fillrule_pace.c",
+    ],
+    headers = [
+        "fillrule.h",
+        "src/fillrule_internal.h",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "fillrule_kit",
+    srcs = ["tests/fillrule_kit.c"],
+    headers = ["tests/fillrule_kit.h"],
+    exported_deps = [":fillrule"],
+)
+
+c_test(name = "fillrule_edge_test", srcs = ["tests/fillrule_edge_test.c"], deps = [":fillrule_kit"])
+
+c_test(name = "fillrule_pace_test", srcs = ["tests/fillrule_pace_test.c"], deps = [":fillrule_kit"])
+
+c_fuzz(
+    name = "fillrule_fuzz",
+    srcs = ["tests/fillrule_fuzz.c"],
+    deps = [
+        ":fillrule",
+        "//lib/sim/simrng:simrng",
+    ],
+)

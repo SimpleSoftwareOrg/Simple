@@ -1,0 +1,42 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "accountsim",
+    srcs = [
+        "src/accountsim.c",
+        "src/accountsim_turn.c",
+        "src/accountsim_window.c",
+    ],
+    headers = [
+        "accountsim.h",
+        "src/accountsim_window.h",
+    ],
+    exported_deps = [
+        "//lib/sim/boxsim:boxsim",
+        "//lib/sim/simrng:simrng",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "accountsim_kit",
+    srcs = [
+        "tests/accountsim_kit.c",
+        "tests/accountsim_week.c",
+    ],
+    headers = [
+        "tests/accountsim_kit.h",
+        "tests/accountsim_week.h",
+    ],
+    exported_deps = [":accountsim"],
+)
+
+c_test(name = "accountsim_window_test", srcs = ["tests/accountsim_window_test.c"], deps = [":accountsim_kit"])
+
+c_test(name = "accountsim_session_test", srcs = ["tests/accountsim_session_test.c"], deps = [":accountsim_kit"])
+
+c_test(name = "accountsim_box_test", srcs = ["tests/accountsim_box_test.c"], deps = [":accountsim_kit"])
+
+c_test(name = "accountsim_week_test", srcs = ["tests/accountsim_week_test.c"], deps = [":accountsim_kit"])
+
+c_fuzz(name = "accountsim_fuzz", srcs = ["tests/accountsim_fuzz.c"], deps = [":accountsim_kit"])

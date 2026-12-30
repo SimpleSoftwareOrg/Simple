@@ -38,7 +38,9 @@ typedef struct json_writer_t {
 
 /* Starts a writer over `b` (nothing is written yet). Returns false if w or b is NULL; then, if w is
  * non-NULL, it is left in the error state (json_w_ok false), never uninitialised. */
-bool json_w_init(json_writer_t *w, core_buf_t *b);
+__attribute__((warn_unused_result)) bool json_w_init(json_writer_t *w, core_buf_t *b);
+/* The same for a caller that reads json_w_ok or json_w_done at the end: a missing buffer is told there. */
+void json_w_start(json_writer_t *writer, core_buf_t *buffer);
 void json_w_begin_object(json_writer_t *w);
 void json_w_end_object(json_writer_t *w);
 void json_w_begin_array(json_writer_t *w);
@@ -51,9 +53,9 @@ void json_w_bool(json_writer_t *w, bool v);
 void json_w_null(json_writer_t *w);
 
 /* No error so far and the buffer has not overflowed (false for NULL). */
-bool json_w_ok(const json_writer_t *w);
+__attribute__((warn_unused_result)) bool json_w_ok(const json_writer_t *w);
 /* json_w_ok and exactly one complete root value has been written with every container closed. */
-bool json_w_done(const json_writer_t *w);
+__attribute__((warn_unused_result)) bool json_w_done(const json_writer_t *w);
 
 /* Appends verbatim number text as a value (used by jdom's json_write; the text must be a valid JSON number). */
 void json_w_number_text(json_writer_t *w, core_str_t text);

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/money/ask_cash/tests/ask_cash_model.h"
 
 enum { LONG_BYTES = 1024, TOOL_KEYS = 10 };
@@ -226,7 +227,7 @@ static void thin_replacement(model_call *call, const uint8_t selectors[MODEL_SEL
 void ask_cash_model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]) {
     const uint8_t *keys = NULL;
     fill_long_texts();
-    call->tool = (uint16_t)(MONEY_TOOL_LIST_CASH_LEDGER + tool % 8u);
+    call->tool = MONEY_TOOL_LIST_CASH_LEDGER + tool % 8u;
     call->unknown = selectors[MODEL_KEYS] % 11u == 0u;
     call->unknown_first = (selectors[MODEL_KEYS] & 16u) != 0u;
     for (uint8_t key = 0; key < MODEL_KEYS; key++) call->values[key] = &absent;
@@ -273,5 +274,5 @@ uint32_t ask_cash_model_json(const model_call *call, char *json, size_t capacity
     }
     if (call->unknown && !call->unknown_first) member(&writer, "x", "1");
     put(&writer, "}");
-    return (uint32_t)writer.used;
+    return testfit_u32(writer.used);
 }

@@ -55,8 +55,8 @@ void simclock_advance(simclock_t *c, uint64_t ms);
 /* Wall clock := (utc_sec, ms), synced from now on. ms >= 1000 carries into the seconds. */
 void simclock_wall_set(simclock_t *c, int64_t utc_sec, uint16_t ms);
 
-ports_clock_t simclock_port(simclock_t *c);
-ports_wall_t simclock_wall_port(simclock_t *c);
-ports_wall_err_t simclock_wall_now(simclock_t *clock, ports_wall_time_t *now);
+__attribute__((warn_unused_result)) ports_clock_t simclock_port(simclock_t *c);
+__attribute__((warn_unused_result)) ports_wall_t simclock_wall_port(simclock_t *c);
+__attribute__((warn_unused_result)) ports_wall_err_t simclock_wall_now(simclock_t *clock, ports_wall_time_t *now);
 
 #endif

@@ -16,7 +16,7 @@ content selector `posting.content`. The club application links `posting_system`.
 | budgets | `step_bytes` 4,194,304, `inbox_bytes` 65,536, `inbox_inputs` 8 |
 
 Editorial instances: `posts`, `publications`, `pub_marks`, `schedule`, `editorial_rules`, `drafting`, `posting_ask`,
-`posting_alerts`, `posting_view`, `declare.rows`, `call.unwrap_7`, `posting_setup`, `week_batch`, `week_rule_setup`, `form_setup`,
+`posting_alerts`, `posting_view`, `posting_watch`, `declare.rows`, `call.unwrap_7`, `posting_setup`, `week_batch`, `form_setup`,
 `posting_compose`, `pub_follow`.
 
 ## Wiring
@@ -63,6 +63,8 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
 
 - `tests/posting_system_test.c` — declaration and budgets by value, strict and bench plan builds, step bounds,
   every allowed move and every refused move of the Post and Publication state tables.
+- `walks/tests/posting_claims_test.c` — what the posts pages say, compared with what then happens: after each story of the walk kit and of the lost
+  server the time runs on, and every sentence of the page and of the lists has to hold. A sentence that may be wrong stands in `CLAIMS_EXCUSES` with its reason.
 - `tests/posting_flow_test.c` — drafting, approval, scheduling, simulated ticks, overdue, and restart refolds.
 - `tests/posting_token_system_test.c` — the Google channel fetches its token: the post, a change meanwhile, a side that is down,
   a restart, a lost answer, and the alert for each wrong key.
@@ -144,7 +146,7 @@ subsystem's event into a bounded queue and posts its own subsystem's `clock.wake
 
 ## For drivers
 
-`posting_key_owner(context, email)`, `posting_key_change(context, number)` and `posting_key_page(context)` read the system's state on
+`posting_key_owner(system, email)`, `posting_key_change(system, number)` and `posting_key_page(system)` read the state of the system that they are given (`&posting_system`, or the one that runs in its place) on
 the host's thread: the person number of the active owner with an e-mail (0 before owners are known), the number of the last folded
 change of a key (0 when there is none), and the last folded address of the key page (empty when the page is off).
 `posting_key_rules(count)` gives the constant table of the keys that the list shows, for the page that sets them; it holds no value.
@@ -158,3 +160,15 @@ change of a key (0 when there is none), and the last folded address of the key p
   tools 0..4, `assist` tools 0..12; families and actions live in `front`). `posting_status` reports each channel's mode,
   switch, halt reason, last success time and far-side id, and last failure time, class and reason.
 - Secrets stay in the host secrets store (`lib/drv/secrets`), never in tool arguments.
+
+## Two forms: states apart from code and tables
+
+The pattern is `systems/demo_tally/system/README.md`. `posting_rows.h` holds the tables, `posting_states.h` and `posting_states.c` the states: one struct,
+`posting_memory`, the only writable data of the package. `posting_system.c` is the form that is linked into a program; `posting_file.c` has the same
+rows with every `state` empty, for a host that gives the memory (`lib/rt/evgraft`). A new instance is a row in `posting_rows.h` and a member
+in `posting_states.h`. There is no `simple_system` here: the file that a program opens is made by the application.
+
+`tests/posting_file_test.c`: both forms have the same rows but for the states, and `evgraft_graft` takes the file form and starts each state as told.
+
+`src/posting_key_states.c` finds the states for the key page by the places `POSTING_..._AT` of `posting_system.h`.
+`tests/posting_places_test.c`: in both forms the module at each of these places is the one that is meant; put a row in before it and count the place anew.

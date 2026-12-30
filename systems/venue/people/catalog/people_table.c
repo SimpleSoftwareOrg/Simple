@@ -9,7 +9,7 @@ const declare_tool people_rows[] = {
                     "and whether the person is active or removed. Removed people are left out unless include_removed is true. "
                     "Use the ids with update_person and remove_person. Read-only.",
      .schema = "{\"type\":\"object\",\"properties\":{\"include_removed\":{\"type\":\"boolean\",\"default\":false,\"description\":\"Also "
-                    "list removed people.\"}},\"additionalProperties\":false}",
+                    "list removed people.\"}}}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "add_person",
      .title = "Add a person",
@@ -21,7 +21,7 @@ const declare_tool people_rows[] = {
                     "The change is immediate and stays inside this server.",
      .schema = "{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\",\"description\":\"Display name, for "
                     "example Ana Example.\"},\"email\":{\"type\":\"string\",\"description\":\"Sign-in email address; leave "
-                    "out when the person does not sign in.\"}},\"required\":[\"name\"],\"additionalProperties\":false}",
+                    "out when the person does not sign in.\"}},\"required\":[\"name\"]}",
      .annotations = 0},
     {.name = "update_person",
      .title = "Update a person",
@@ -31,7 +31,7 @@ const declare_tool people_rows[] = {
                     "inside this server.",
      .schema = "{\"type\":\"object\",\"properties\":{\"person\":{\"type\":\"integer\",\"minimum\":1,\"description\":\"The "
                     "person's id.\"},\"name\":{\"type\":\"string\",\"description\":\"New display name.\"},\"email\":{\"type\":\"string\",\"description\":\"New "
-                    "sign-in email; an empty string clears it.\"}},\"required\":[\"person\"],\"additionalProperties\":false}",
+                    "sign-in email; an empty string clears it.\"}},\"required\":[\"person\"]}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "remove_person",
      .title = "Remove a person",
@@ -40,7 +40,7 @@ const declare_tool people_rows[] = {
                     "is true. A removed person cannot be changed or brought back, and their email no longer finds them: if "
                     "they sign in again they are added as a new person. The change is immediate and stays inside this server.",
      .schema = "{\"type\":\"object\",\"properties\":{\"person\":{\"type\":\"integer\",\"minimum\":1,\"description\":\"The "
-                    "person's id.\"}},\"required\":[\"person\"],\"additionalProperties\":false}",
+                    "person's id.\"}},\"required\":[\"person\"]}",
      .annotations = DECLARE_DESTRUCTIVE | DECLARE_IDEMPOTENT},
 };
 

@@ -20,18 +20,25 @@ static void root_pages_say(void *context, bool error, core_str_t text) {
     root_line_say(crew, &line, error);
 }
 
+static webhead_site root_pages_site(const root_memory *memory) {
+    const root_pages *pages = &memory->pages;
+    return (webhead_site){.origin = pages->origin,
+                          .token = {memory->access.edge.issuer, pages->audience},
+                          .viewer = pages->viewer.len > 0 ? &pages->viewer : NULL};
+}
+
 static pageserve_config root_pages_config(const root_crew *crew, const signin_store *(*signin_keys)(void *context)) {
     root_memory *memory = crew->memory;
-    const root_pages *pages = &memory->pages;
-    const root_club_page *page = pages->page;
+    const root_club_page *page = memory->pages.page;
     return (pageserve_config){.host = &memory->host,
                               .listener = crew->world->pages_listener,
                               .mono = crew->world->mono,
                               .wall = crew->world->wall,
-                              .signin = {.site = {.origin = pages->origin, .token = {memory->access.edge.issuer, pages->audience}},
+                              .signin = {.site = root_pages_site(memory),
                                          .context = memory,
                                          .keys = signin_keys},
                               .asks = page->asks,
+                              .presses = memory->pages.press != 0 ? page->presses : (pageserve_presses){0},
                               .sink = {.context = &memory->crew, .say = root_pages_say},
                               .shell = page->shell,
                               .files = page->files,
@@ -40,20 +47,29 @@ static pageserve_config root_pages_config(const root_crew *crew, const signin_st
                               .base_offset_s = page->base_offset_s};
 }
 
+static bool root_pages_serve(const root_crew *crew, const signin_store *(*signin_keys)(void *context)) {
+    const pageserve_config config = root_pages_config(crew, signin_keys);
+    return pageserve_init(&crew->memory->pages.server, &config);
+}
+
+static void root_pages_tell(root_memory *memory) {
+    const root_pages *pages = &memory->pages;
+    const root_page_facts facts = {.memory = memory, .host = &memory->host, .links = pages->links, .link_count = pages->link_count, .note = pages->note,
+                                   .off = pages->off, .press = pages->press};
+    if (pages->page->told != NULL) pages->page->told(pages->page->asks.context, &facts);
+}
+
 void root_pages_start(const root_crew *crew, const signin_store *(*signin_keys)(void *context)) {
     root_memory *memory = crew->memory;
     root_pages *pages = &memory->pages;
-    root_page_facts facts = {.memory = memory, .links = pages->links, .link_count = pages->link_count, .note = pages->note};
-    pageserve_config config;
     if (!pages->planned) return;
     memory->crew = *crew;
-    config = root_pages_config(crew, signin_keys);
-    pages->served = pageserve_init(&pages->server, &config);
+    pages->served = root_pages_serve(crew, signin_keys);
     if (!pages->served) {
         root_pages_say_off(crew, NOT_STARTED);
         return;
     }
-    if (pages->page->told != NULL) pages->page->told(pages->page->asks.context, &facts);
+    root_pages_tell(memory);
 }
 
 static void root_pages_wipe(void *bytes, size_t len) {

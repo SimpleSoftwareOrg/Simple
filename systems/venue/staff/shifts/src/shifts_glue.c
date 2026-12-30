@@ -101,6 +101,18 @@ static void shifts_roster_thunk_rejected(void *state, const ev_head *head, const
     shifts_roster_on_rejected(state, head, &event);
 }
 
+static void shifts_roster_thunk_event_set(void *state, const ev_head *head, const unsigned char *payload) {
+    calendar_event_set event;
+    memcpy(&event, payload, sizeof event);
+    shifts_roster_on_event_set(state, head, &event);
+}
+
+static void shifts_roster_thunk_event_removed(void *state, const ev_head *head, const unsigned char *payload) {
+    calendar_drop_event event;
+    memcpy(&event, payload, sizeof event);
+    shifts_roster_on_event_removed(state, head, &event);
+}
+
 static const ev_emit shifts_put_position_emits[] = {
     {.kind = STAFF_SHIFTS_POSITION_SET, .most = 1, .entry = &staff_shifts_position_set_entry},
     {.kind = STAFF_SHIFTS_REJECTED, .most = 1, .entry = &staff_shifts_rejected_entry},
@@ -138,7 +150,7 @@ static void shifts_thunk_event_series_set(const ev_view *view, const ev_head *he
     shifts_on_event_series_set(view, head, &event, out);
 }
 
-static const ev_entry *const shifts_slots[] = {&calendar_event_set_entry, &calendar_event_series_set_entry};
+static const ev_entry *const shifts_slots[] = {&calendar_event_set_entry, &calendar_event_series_set_entry, &calendar_event_removed_entry};
 
 static const ev_handler shifts_handlers[] = {
     {.kind = STAFF_SHIFTS_PUT_POSITION, .least = sizeof(staff_put_position), .entry = &staff_shifts_put_position_entry,
@@ -185,6 +197,10 @@ static const ev_fold shifts_roster_folds[] = {
      .fold = shifts_roster_thunk_clock_tick},
     {.kind = STAFF_CLOCK_WAKE, .least = sizeof(clock_wake), .entry = &clock_wake_entry,
      .fold = shifts_roster_thunk_clock_wake},
+    {.kind = SHIFTS_SLOT_EVENT_SET, .least = sizeof(calendar_event_set), .entry = &calendar_event_set_entry,
+     .fold = shifts_roster_thunk_event_set},
+    {.kind = SHIFTS_SLOT_EVENT_REMOVED, .least = sizeof(calendar_drop_event), .entry = &calendar_event_removed_entry,
+     .fold = shifts_roster_thunk_event_removed},
 };
 
 static const ev_selector shifts_selectors[] = {

@@ -32,9 +32,7 @@ typedef struct ask_shifts_position_args {
 } ask_shifts_position_args;
 
 static void ask_shifts_read_id(const ask_shifts_run *run, uint8_t *number) {
-    uint64_t read = 0;
-    if (args_u64(run->reader, &ask_shifts_id_field, &read) != ARGS_GIVEN) return;
-    *number = (uint8_t)read;
+    if (args_u8(run->reader, &ask_shifts_id_field, number) != ARGS_GIVEN) return;
     if (shifts_position_of(run->state.roster, *number) == NULL) args_fail(run->reader, "id: no position with that id");
 }
 
@@ -94,5 +92,5 @@ void ask_shifts_set_position(const ask_shifts_run *run) {
     put.pay_cents = args.pay_cents;
     ask_shifts_name_into(&put, args.name);
     if (put.position != 0u) ask_shifts_existing(run, &args, &put);
-    (void)ask_shifts_emit_staff_shifts_put_position(run->out, &put);
+    ask_shifts_emit_staff_shifts_put_position(run->out, &put);
 }

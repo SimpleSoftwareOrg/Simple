@@ -52,52 +52,60 @@ static const char *ask_cash_needed(bool replacing, const char *missing) {
     return replacing ? NULL : missing;
 }
 
-static void ask_cash_amount(const ask_cash_run *run, ask_cash_draft *draft, bool replacing) {
+static bool ask_cash_amount(const ask_cash_run *run, ask_cash_draft *draft, bool replacing) {
     args_field field = {.name = "amount", .missing = ask_cash_needed(replacing, "amount: required."),
                         .wrong = ask_cash_amount_rule, .bad = NULL, .low = 1, .high = MONEY_ENTRY_MAX_CENTS};
-    int64_t cents = 0;
-    if (argnum_euro_7(run->reader, &field, &cents) == ARGS_GIVEN) draft->request.amount_cents = (int32_t)cents;
+    return ask_cash_cents(run, &field, &draft->request.amount_cents) != ARGS_FAILED;
 }
 
-static void ask_cash_texts(const ask_cash_run *run, ask_cash_draft *draft, bool replacing) {
+static bool ask_cash_texts(const ask_cash_run *run, ask_cash_draft *draft, bool replacing) {
     args_field counterparty = {.name = "counterparty",
                                .missing = ask_cash_needed(replacing, "counterparty: required."),
                                .wrong = ask_cash_counterparty_rule, .bad = NULL, .low = 1,
                                .high = MONEY_COUNTERPARTY_MAX};
     args_field note = {.name = "note", .missing = ask_cash_needed(replacing, "note: required."),
                        .wrong = ask_cash_note_rule, .bad = NULL, .low = 1, .high = MONEY_NOTE_MAX};
-    (void)argtext_printable(run->reader, &counterparty, &draft->counterparty);
-    (void)argtext_printable(run->reader, &note, &draft->note);
+    return argtext_printable(run->reader, &counterparty, &draft->counterparty) != ARGS_FAILED &&
+           argtext_printable(run->reader, &note, &draft->note) != ARGS_FAILED;
 }
 
-static void ask_cash_direction_needed(const ask_cash_run *run, ask_cash_draft *draft, bool replacing) {
-    if (ask_cash_direction(run, &draft->request.direction) != ARGS_ABSENT || replacing) return;
+static bool ask_cash_direction_needed(const ask_cash_run *run, ask_cash_draft *draft, bool replacing) {
+    args_rc got = ask_cash_direction(run, &draft->request.direction);
+    if (got != ARGS_ABSENT || replacing) return got != ARGS_FAILED;
     args_fail(run->reader, "direction: required.");
+    return false;
 }
 
-static void ask_cash_fields(const ask_cash_run *run, ask_cash_draft *draft) {
+static bool ask_cash_choices(const ask_cash_run *run, ask_cash_draft *draft) {
+    args_rc dated = ask_cash_write_date(run, NULL, &draft->request.night);
+    args_rc kind = ask_cash_kind(run, &draft->request.kind);
+    args_rc category = ask_cash_category(run, &draft->request.category);
+    if (dated == ARGS_GIVEN) draft->has_night = true;
+    if (kind == ARGS_GIVEN) draft->has_kind = true;
+    if (category == ARGS_GIVEN) draft->has_category = true;
+    return dated != ARGS_FAILED && kind != ARGS_FAILED && category != ARGS_FAILED &&
+           ask_cash_till_word(run, &draft->request.till) != ARGS_FAILED;
+}
+
+static bool ask_cash_fields(const ask_cash_run *run, ask_cash_draft *draft) {
     bool replacing = draft->request.replaces != 0u;
-    ask_cash_direction_needed(run, draft, replacing);
-    ask_cash_amount(run, draft, replacing);
-    ask_cash_texts(run, draft, replacing);
-    if (ask_cash_write_date(run, NULL, &draft->request.night) == ARGS_GIVEN) draft->has_night = true;
-    if (ask_cash_kind(run, &draft->request.kind) == ARGS_GIVEN) draft->has_kind = true;
-    if (ask_cash_category(run, &draft->request.category) == ARGS_GIVEN) draft->has_category = true;
-    (void)ask_cash_till_word(run, &draft->request.till);
-    ask_cash_flag(run, &ask_cash_entry_before, &draft->before_count);
+    return ask_cash_direction_needed(run, draft, replacing) && ask_cash_amount(run, draft, replacing) &&
+           ask_cash_texts(run, draft, replacing) && ask_cash_choices(run, draft) &&
+           ask_cash_flag(run, &ask_cash_entry_before, &draft->before_count);
+}
+
+static bool ask_cash_replacing(const ask_cash_run *run, ask_cash_draft *draft) {
+    uint32_t replaces = 0;
+    args_rc got = ask_cash_entry_id(run, &ask_cash_replaces_field, &replaces);
+    if (got == ARGS_GIVEN) ask_cash_copy_replaced(run, replaces, draft);
+    return got != ARGS_FAILED;
 }
 
 void ask_cash_add(ask_cash_run *run) {
     ask_cash_draft draft;
-    uint32_t replaces = 0;
     memset(&draft, 0, sizeof draft);
-    (void)ask_cash_keys(run, ask_cash_add_names, 10);
-    if (ask_cash_entry_id(run, &ask_cash_replaces_field, &replaces) == ARGS_GIVEN) {
-        ask_cash_copy_replaced(run, replaces, &draft);
-    }
-    ask_cash_fields(run, &draft);
-    if (!args_failing(run->reader)) ask_cash_combination(run, &draft);
-    if (args_failing(run->reader)) {
+    if (!ask_cash_keys(run, ask_cash_add_names, sizeof ask_cash_add_names / sizeof ask_cash_add_names[0]) || !ask_cash_replacing(run, &draft) ||
+        !ask_cash_fields(run, &draft) || !ask_cash_combination(run, &draft)) {
         ask_cash_refuse(run);
         return;
     }

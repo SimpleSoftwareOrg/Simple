@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ctest/ctest.h"
 #include "systems/posting/system/tests/posting_place_kit.h"
 
 enum { GAP_PERIOD_ARGS = 320 };

@@ -54,8 +54,8 @@ typedef struct disk_rows {
 extern const char disk_rows_program[];
 extern const char disk_rows_name[];
 
-const char *disk_rows_refusal_text(disk_rows_err err);
-bool disk_rows_beside(const char *scan, char *into, size_t cap);
-bool disk_rows_build(const disk_rows_spec *spec, disk_rows *rows);
+__attribute__((warn_unused_result)) const char *disk_rows_refusal_text(disk_rows_err err);
+__attribute__((warn_unused_result)) bool disk_rows_beside(const char *scan, char *into, size_t cap);
+__attribute__((warn_unused_result)) bool disk_rows_build(const disk_rows_spec *spec, disk_rows *rows);
 
 #endif

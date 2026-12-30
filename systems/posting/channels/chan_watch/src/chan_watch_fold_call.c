@@ -124,10 +124,10 @@ void chan_watch_book_on_channels_ended(chan_watch_book *book, const ev_head *hea
 }
 
 bool chan_watch_free_reactor(chan_watch_book *book, const outcall_done *event) {
-    if (event->call == 0) return false;
+    if (!chan_watch_is_channel_answer(event)) return false;
     for (uint32_t index = 0; index < CHANNELS_CHANNELS_MAX; index++) {
         chan_watch_channel *chan = &book->channels[index];
-        if (chan->reactor_flying == 0 || chan->reactor_call != event->call || chan->service != event->service) continue;
+        if (chan->reactor_flying == 0 || chan->reactor_call != event->call) continue;
         chan->reactor_flying = 0;
         chan->reactor_call = 0;
         return true;

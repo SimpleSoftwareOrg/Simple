@@ -45,7 +45,7 @@ typedef struct club_reads_teller {
     void *context;
 } club_reads_teller;
 
-club_reads_verdict club_reads_compare(core_str_t before, core_str_t after, const club_reads_teller *teller);
-const char *club_reads_say(club_reads_change change);
+__attribute__((warn_unused_result)) club_reads_verdict club_reads_compare(core_str_t before, core_str_t after, const club_reads_teller *teller);
+__attribute__((warn_unused_result)) const char *club_reads_say(club_reads_change change);
 
 #endif

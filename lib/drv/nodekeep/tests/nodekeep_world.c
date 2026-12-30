@@ -68,6 +68,13 @@ bool world_write_text(world *place, const char *name, const char *text) {
     return write_name(place, name, strlen(text));
 }
 
+bool world_holds_text(world *place, const char *name, const char *text) {
+    size_t bytes = 0;
+    const simfs_read read = {place->bytes, sizeof place->bytes, &bytes};
+    return simfs_read_all(&place->machine.disk, core_str_from_cstr(name), &read) == PORTS_KFS_OK && bytes == strlen(text) &&
+           memcmp(place->bytes, text, bytes) == 0;
+}
+
 bool world_holds(world *place, uint64_t seq, attemptfile_kind kind) {
     const attemptfile_key key = world_key(seq);
     char name[ATTEMPTFILE_NAME_BYTES];
@@ -108,13 +115,20 @@ bool world_appear(world *place, uint64_t seq) {
     boxsim_script script = {.step_count = 1, .start_ms = place->start_ms, .endless = place->endless, .code = 7};
     script.steps[0].work[BOXSIM_NETWORK] = place->endless ? 0u : place->run_ms;
     script.steps[0].most[BOXSIM_NETWORK] = PER_SECOND;
-    return boxsim_start(&place->boxes, seq, &limits, &script) == BOXSIM_OK;
+    if (life_of(place, seq)->leftover || boxsim_start(&place->boxes, seq, &limits, &script) != BOXSIM_OK) return false;
+    life_of(place, seq)->leftover = true;
+    return true;
+}
+
+static bool start_over(world *place, uint64_t seq) {
+    if (boxsim_state_of(&place->boxes, seq) == BOXSIM_GONE) life_of(place, seq)->leftover = false;
+    return world_appear(place, seq);
 }
 
 static bool port_start(void *context, const attemptfile_spec *spec) {
     world *place = context;
     place->starts++;
-    return !place->refuses_start && world_appear(place, spec->key.seq);
+    return !place->refuses_start && start_over(place, spec->key.seq);
 }
 
 static void port_stop(void *context, const attemptfile_key *key) {
@@ -127,9 +141,10 @@ static void port_stop(void *context, const attemptfile_key *key) {
 static nodekeep_box port_state(void *context, const attemptfile_key *key) {
     world *place = context;
     boxsim_state state;
+    if (key->cluster != WORLD_CLUSTER || key->epoch != WORLD_EPOCH) return NODEKEEP_BOX_ALIVE;
     if (key->seq == place->late_seq && world_is_closed(place, key->seq)) {
         place->late_seq = 0;
-        if (life_of(place, key->seq)->begun == 0u) (void)world_appear(place, key->seq);
+        if (life_of(place, key->seq)->begun == 0u) (void)start_over(place, key->seq);
     }
     state = boxsim_state_of(&place->boxes, key->seq);
     if (state == BOXSIM_GONE) return NODEKEEP_BOX_GONE;
@@ -141,13 +156,16 @@ static uint32_t port_list(void *context, attemptfile_key *keys, uint32_t capacit
     uint64_t names[BOXSIM_BOXES];
     const uint32_t count = boxsim_list(&place->boxes, names, capacity < BOXSIM_BOXES ? capacity : BOXSIM_BOXES);
     for (uint32_t index = 0; index < count; index++) keys[index] = world_key(names[index]);
-    return count;
+    if (place->stranger.seq == 0u || count == capacity) return count;
+    keys[count] = place->stranger;
+    return count + 1u;
 }
 
 static bool port_forget(void *context, const attemptfile_key *key) {
     world *place = context;
     if (place->refuses_forget || boxsim_state_of(&place->boxes, key->seq) != BOXSIM_GONE) return false;
     life_of(place, key->seq)->forgotten++;
+    life_of(place, key->seq)->leftover = false;
     if (life_of(place, key->seq)->begun > 0u && !world_holds(place, key->seq, ATTEMPTFILE_END)) place->forgot_without_end = true;
     return true;
 }

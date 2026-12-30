@@ -82,6 +82,13 @@ static void put_paid(vm_result *result, const money_sales_shared_night *record) 
     view_money_vm_put(result, ".\n");
 }
 
+static void end_imported(vm_result *result, uint32_t visitors) {
+    view_money_vm_put(result, ".\n");
+    if (visitors == 0) return;
+    put_number(result, "Visitors ", visitors);
+    view_money_vm_put(result, ".\n");
+}
+
 static void put_money(vm_result *result, const vm_night *view) {
     const money_sales_shared_night *record = view->record;
     bool imported;
@@ -97,7 +104,7 @@ static void put_money(vm_result *result, const vm_night *view) {
     view_money_vm_put(result, ", door ");
     vm_put_cents(result, record->door_cents);
     if (imported) {
-        view_money_vm_put(result, ".\n");
+        end_imported(result, record->visitors);
         return;
     }
     view_money_vm_put(result, ", other ");

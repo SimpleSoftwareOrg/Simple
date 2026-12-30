@@ -214,28 +214,25 @@ bool reviews_in_emit_poll_started(ev_out *out, const sources_poll_started *event
     return true;
 }
 
-bool reviews_in_emit_poll_ended(ev_out *out, const sources_poll_ended *event) {
+void reviews_in_emit_poll_ended(ev_out *out, const sources_poll_ended *event) {
     unsigned char *payload = ev_reserve(out, SOURCES_POLL_ENDED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool reviews_in_emit_stopped(ev_out *out, const sources_reviews_stopped *event) {
+void reviews_in_emit_stopped(ev_out *out, const sources_reviews_stopped *event) {
     unsigned char *payload = ev_reserve(out, SOURCES_REVIEWS_STOPPED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool reviews_in_emit_summary(ev_out *out, const sources_reviews_summary *event) {
+void reviews_in_emit_summary(ev_out *out, const sources_reviews_summary *event) {
     unsigned char *payload = ev_reserve(out, SOURCES_REVIEWS_SUMMARY, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *reviews_in_emit_page(ev_out *out, const sources_reviews_page *event, uint32_t tail_bytes) {
@@ -245,12 +242,11 @@ unsigned char *reviews_in_emit_page(ev_out *out, const sources_reviews_page *eve
     return payload + sizeof *event;
 }
 
-bool reviews_in_emit_mark(ev_out *out, const sources_reviews_mark *event) {
+void reviews_in_emit_mark(ev_out *out, const sources_reviews_mark *event) {
     unsigned char *payload = ev_reserve(out, SOURCES_REVIEWS_MARK, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 bool reviews_in_emit_review_seen(ev_out *out, const sources_review_seen *event) {
@@ -293,12 +289,11 @@ bool reviews_in_emit_want(ev_out *out, const outcall_want *event) {
     return true;
 }
 
-bool reviews_in_emit_result(ev_out *out, const outcall_result *event) {
+void reviews_in_emit_result(ev_out *out, const outcall_result *event) {
     unsigned char *payload = ev_reserve(out, SOURCES_OUTCALL_RESULT, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *reviews_in_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes) {

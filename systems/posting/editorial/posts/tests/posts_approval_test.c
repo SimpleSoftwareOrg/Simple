@@ -36,6 +36,40 @@ static void t_approve_records_person_and_content_hash(ctest_t *test) {
     CHECK_EQ_MEM(test, entry->approved_hash, 32, expected_v3, 32);
 }
 
+static void check_yes(ctest_t *test, uint32_t person, int64_t moment_us) {
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    const posts_entry *entry;
+    test_make_id(post_id, 0xA0, 1);
+    entry = posts_find(&test_state, post_id);
+    CHECK(test, entry != NULL);
+    if (entry == NULL) return;
+    CHECK_EQ_U64(test, entry->yes_person, person);
+    CHECK_EQ_I64(test, entry->yes_us, moment_us);
+}
+
+static void t_the_yes_keeps_its_person_and_moment_until_a_new_text(ctest_t *test) {
+    posts_stale_req stale = test_stale_req(1, 1, POSTS_ACTOR_SYSTEM, 1);
+    posts_approve_req req;
+    int64_t moment_us;
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    test_reset();
+    CHECK(test, test_seed_state(1, 1, 1000, 1));
+    check_yes(test, 0u, 0);
+    req = test_approve_req(1, 1, 77, 0);
+    CHECK(test, posts_approve(&test_state, &req, &out_app, &out_rej));
+    CHECK(test, test_fold_fixed(EDITORIAL_POST_APPROVED, &out_app, sizeof out_app, 2));
+    test_make_id(post_id, 0xA0, 1);
+    moment_us = posts_find(&test_state, post_id)->updated_us;
+    CHECK(test, moment_us != 0);
+    check_yes(test, 77u, moment_us);
+    CHECK(test, test_fold_fixed(EDITORIAL_POST_STALE, &stale.fact, sizeof stale.fact, 3));
+    CHECK_EQ_U64(test, posts_find(&test_state, post_id)->approver, 0u);
+    check_yes(test, 77u, moment_us);
+    draft_one = test_draft_req(1, 2, POSTS_ACTOR_PERSON, "Updated announcement");
+    CHECK(test, test_fold_draft(&draft_one, 2000, 4));
+    check_yes(test, 0u, 0);
+}
+
 static void t_approve_refuses_person_zero(ctest_t *test) {
     posts_approve_req req;
     test_reset();
@@ -68,8 +102,8 @@ static void t_edit_after_stale_requires_fresh_approval(ctest_t *test) {
     uint8_t post_id[EDITORIAL_ID_BYTES];
     uint8_t zero_hash[EDITORIAL_HASH_BYTES] = {0};
     posts_stale_req stale = test_stale_req(1, 1, POSTS_ACTOR_SYSTEM, 1);
-    posts_approve_req old_app;
-    posts_approve_req new_app;
+    static posts_approve_req old_app;
+    static posts_approve_req new_app;
     const posts_entry *entry;
     test_reset();
     CHECK(test, test_seed_state(1, 3, 1000, 1));
@@ -322,6 +356,7 @@ static void t_approve_records_no_used_fields_fails_closed(ctest_t *test) {
 }
 
 CTEST_SUITE("posts_approval",
+            {"the_yes_keeps_its_person_and_moment_until_a_new_text", t_the_yes_keeps_its_person_and_moment_until_a_new_text},
             {"approve_records_person_and_content_hash", t_approve_records_person_and_content_hash},
             {"approve_refuses_person_zero", t_approve_refuses_person_zero},
             {"approve_refuses_mismatched_hash", t_approve_refuses_mismatched_hash},

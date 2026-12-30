@@ -16,11 +16,13 @@ enum {
 };
 
 static bool invoices_digit(char letter) {
-    return letter >= '0' && letter <= '9';
+    unsigned char byte = (unsigned char)letter;
+    return byte >= '0' && byte <= '9';
 }
 
 static bool invoices_upper(char letter) {
-    return letter >= 'A' && letter <= 'Z';
+    unsigned char byte = (unsigned char)letter;
+    return byte >= 'A' && byte <= 'Z';
 }
 
 static bool invoices_letters(const char *text, size_t from, size_t length) {
@@ -45,11 +47,11 @@ static bool invoices_upper_or_digit(const char *text, size_t from, size_t length
 }
 
 static bool invoices_utf8(ev_bytes text) {
-    uint32_t place = 0;
+    size_t place = 0;
     while (place < text.len) {
         size_t length = json_utf8_seq_len(text.bytes + place, text.len - place);
         if (length == 0) return false;
-        place += (uint32_t)length;
+        place += length;
     }
     return true;
 }
@@ -64,7 +66,7 @@ bool invoices_text_ok(ev_bytes text) {
 bool invoices_drive_id_ok(ev_bytes text) {
     for (uint32_t place = 0; place < text.len; place++) {
         char letter = (char)text.bytes[place];
-        bool lower = letter >= 'a' && letter <= 'z';
+        bool lower = text.bytes[place] >= 'a' && text.bytes[place] <= 'z';
         if (!invoices_upper(letter) && !lower && !invoices_digit(letter) && letter != '-' && letter != '_') return false;
     }
     return true;

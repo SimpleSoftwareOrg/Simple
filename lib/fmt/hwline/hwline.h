@@ -95,8 +95,8 @@ _Static_assert(HWLINE_COLUMNS == 59, "a line has 59 columns");
 _Static_assert(HWLINE_WORST == 1142, "the longest line is 1,142 bytes with its line feed");
 _Static_assert(HWLINE_WORST < HWLINE_LONGEST, "the longest line and a closing NUL fit into HWLINE_LONGEST");
 
-bool hwline_write_header(core_buf_t *into);
-bool hwline_write(core_buf_t *into, const hwline *line);
-bool hwline_read(core_str_t text, hwline *line);
+__attribute__((warn_unused_result)) bool hwline_write_header(core_buf_t *into);
+__attribute__((warn_unused_result)) bool hwline_write(core_buf_t *into, const hwline *line);
+__attribute__((warn_unused_result)) bool hwline_read(core_str_t text, hwline *line);
 
 #endif

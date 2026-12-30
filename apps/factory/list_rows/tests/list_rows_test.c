@@ -9,7 +9,7 @@ static char long_path[BRIEF_ROWS_TEXT_BYTES + 1];
 
 static list_rows_spec good_spec(void) {
     list_rows_spec spec = {.github = "/usr/bin/gh", .home = "/srv/factory/work/gh", .config = "/srv/settings/gh",
-                            .label = list_rows_label};
+                            .label = list_rows_label, .repository = "someone/clock"};
     return spec;
 }
 
@@ -20,7 +20,7 @@ static void t_the_row_lists_open_issues(ctest_t *test) {
     CHECK_EQ_STR(test, rows.row.path, "/usr/bin/gh");
     CHECK_EQ_U64(test, rows.row.template_count, 14u);
     CHECK_EQ_STR(test, rows.row.templates[1].prefix, "list");
-    CHECK_EQ_STR(test, rows.row.templates[3].prefix, "SimpleSoftwareOrg/jui");
+    CHECK_EQ_STR(test, rows.row.templates[3].prefix, "someone/clock");
     CHECK_EQ_STR(test, rows.row.templates[7].prefix, "factory");
     CHECK_EQ_STR(test, rows.row.templates[9].prefix, "40");
     CHECK_EQ_STR(test, rows.row.templates[13].prefix, ".[] | \"\\(.number)\\t\\(.title)\"");
@@ -49,6 +49,9 @@ static void t_bad_specs_give_no_row(ctest_t *test) {
     CHECK(test, !list_rows_build(&spec, &rows));
     spec = good_spec();
     spec.config = NULL;
+    CHECK(test, !list_rows_build(&spec, &rows));
+    spec = good_spec();
+    spec.repository = "clock";
     CHECK(test, !list_rows_build(&spec, &rows));
     CHECK(test, !list_rows_build(NULL, &rows));
     CHECK(test, !list_rows_build(&spec, NULL));

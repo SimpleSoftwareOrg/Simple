@@ -1,9 +1,13 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "systems/money/books/planner/src/planner_glue.h"
 
 enum { PLANNER_VALID = 0 };
+
+static const char planner_bank_words[] = "bank ";
+static const char planner_match_words[] = ", match ";
 
 void planner_notes_clear(planner_run *run) {
     memset(run->scratch->notes, 0, sizeof run->scratch->notes);
@@ -54,7 +58,7 @@ static void planner_put_label(core_buf_t *written, const bankbook_book *book, ui
         core_buf_put(written, held->label, held->label_len < BOOKS_LABEL_MAX ? held->label_len : BOOKS_LABEL_MAX);
         return;
     }
-    core_buf_put(written, "account ", 8);
+    core_buf_put_str(written, core_str_from_cstr("account "));
     core_buf_put_u64(written, account);
 }
 
@@ -63,11 +67,11 @@ static core_str_t planner_bank_note(planner_run *run, const planner_money *money
     core_buf_t written;
     core_str_t none = {NULL, 0};
     if (!core_buf_init(&written, run->scratch->bank_note, sizeof run->scratch->bank_note)) return none;
-    core_buf_put(&written, "bank ", 5);
+    core_buf_put_str(&written, core_str_from_cstr(planner_bank_words));
     planner_put_label(&written, run->rules.book, line == NULL ? 0u : line->account);
-    core_buf_put(&written, " line ", 6);
+    core_buf_put_str(&written, core_str_from_cstr(" line "));
     core_buf_put_u64(&written, money->first_line);
-    core_buf_put(&written, ", match ", 8);
+    core_buf_put_str(&written, core_str_from_cstr(planner_match_words));
     core_buf_put_u64(&written, money->match);
     return core_buf_overflow(&written) ? none : core_buf_str(&written);
 }
@@ -87,7 +91,7 @@ static void planner_link_invoice(planner_run *run, uint32_t member, uint32_t inv
     if (money->lines == 0u) payment.reference = money->first_cash;
     if (money->lines != 0u) payment.paid_by = INVOICES_PAID_ELSEWHERE;
     if (money->lines != 0u) note = planner_bank_note(run, money);
-    payment.note_len = (uint16_t)note.len;
+    if (!core_narrow_u16(note.len, &payment.note_len)) return;
     problem = planner_link_problem(run, &payment);
     (void)planner_put_set_payment(run->out, &payment, note);
     if (problem != PLANNER_VALID) planner_mark(run, member, PLANNER_NOTE_WARNED, problem);
@@ -118,7 +122,7 @@ static void planner_mark_request(planner_run *run, uint32_t member, uint32_t req
     paid = planner_paid_of(run, request, money);
     problem = planner_paid_problem(run, &paid);
     if (problem == PLANNER_VALID) {
-        (void)planner_emit_payment_marked(run->out, &paid);
+        planner_emit_payment_marked(run->out, &paid);
         planner_mark(run, member, PLANNER_NOTE_PAID, 0);
         return;
     }
@@ -126,7 +130,7 @@ static void planner_mark_request(planner_run *run, uint32_t member, uint32_t req
     rejected.request = request;
     rejected.command = BANK_PAYREQ_COMMAND_MARK_PAID;
     rejected.reason = problem;
-    (void)planner_emit_payreq_rejected(run->out, &rejected);
+    planner_emit_payreq_rejected(run->out, &rejected);
     planner_mark(run, member, PLANNER_NOTE_WARNED, problem);
 }
 
@@ -150,8 +154,8 @@ static bool planner_names_match(core_str_t note, uint32_t match) {
     char tail[PLANNER_BANK_NOTE_BYTES];
     core_buf_t written;
     core_str_t expected;
-    if (note.len < 5u || memcmp(note.ptr, "bank ", 5u) != 0 || !core_buf_init(&written, tail, sizeof tail)) return false;
-    core_buf_put(&written, ", match ", 8);
+    if (!core_str_starts_with(note, core_str_from_cstr(planner_bank_words)) || !core_buf_init(&written, tail, sizeof tail)) return false;
+    core_buf_put_str(&written, core_str_from_cstr(planner_match_words));
     core_buf_put_u64(&written, match);
     expected = core_buf_str(&written);
     return note.len > expected.len && memcmp(note.ptr + note.len - expected.len, expected.ptr, expected.len) == 0;

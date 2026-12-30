@@ -83,21 +83,21 @@ _Static_assert(sizeof(nodebook_try) == 64, "a try row is 64 bytes");
 _Static_assert(sizeof(nodebook_node) == 64, "a node row is 64 bytes");
 _Static_assert(sizeof(nodebook_state) == 40448, "the book is 40,448 bytes");
 
-nodebook_action nodebook_compare(const nodebook_try *row, const nodework_seen *seen);
-bool nodebook_try_open(const nodebook_try *row);
-bool nodebook_never_started(const nodebook_try *row);
-bool nodebook_cause_is_result(uint8_t cause);
+__attribute__((warn_unused_result)) nodebook_action nodebook_compare(const nodebook_try *row, const nodework_seen *seen);
+__attribute__((warn_unused_result)) bool nodebook_try_open(const nodebook_try *row);
+__attribute__((warn_unused_result)) bool nodebook_never_started(const nodebook_try *row);
+__attribute__((warn_unused_result)) bool nodebook_cause_is_result(uint8_t cause);
 
-const nodebook_job *nodebook_find_job(const nodebook_state *state, uint64_t number);
-const nodebook_try *nodebook_find_try(const nodebook_state *state, const nodework_key *key);
-const nodebook_try *nodebook_open_try(const nodebook_state *state, uint64_t job, const nodework_key *except);
-bool nodebook_find_seen(ev_bytes list, const nodework_key *key, nodework_seen *seen);
-bool nodebook_job_waits(const nodebook_state *state, const nodebook_job *job);
-bool nodebook_has_job_room(const nodebook_state *state);
-bool nodebook_takes_report(const nodebook_state *state, const nodework_report *report);
-bool nodebook_takes_placed(const nodebook_state *state, const nodework_placed *placed);
-uint32_t nodebook_places_used(const nodebook_state *state, uint16_t node);
-nodework_demand nodebook_room_used(const nodebook_state *state, uint16_t node);
+__attribute__((warn_unused_result)) const nodebook_job *nodebook_find_job(const nodebook_state *state, uint64_t number);
+__attribute__((warn_unused_result)) const nodebook_try *nodebook_find_try(const nodebook_state *state, const nodework_key *key);
+__attribute__((warn_unused_result)) const nodebook_try *nodebook_open_try(const nodebook_state *state, uint64_t job, const nodework_key *except);
+__attribute__((warn_unused_result)) bool nodebook_find_seen(ev_bytes list, const nodework_key *key, nodework_seen *seen);
+__attribute__((warn_unused_result)) bool nodebook_job_waits(const nodebook_state *state, const nodebook_job *job);
+__attribute__((warn_unused_result)) bool nodebook_has_job_room(const nodebook_state *state);
+__attribute__((warn_unused_result)) bool nodebook_takes_report(const nodebook_state *state, const nodework_report *report);
+__attribute__((warn_unused_result)) bool nodebook_takes_placed(const nodebook_state *state, const nodework_placed *placed);
+__attribute__((warn_unused_result)) uint32_t nodebook_places_used(const nodebook_state *state, uint16_t node);
+__attribute__((warn_unused_result)) nodework_demand nodebook_room_used(const nodebook_state *state, uint16_t node);
 
 void nodebook_book_on_job_wanted(nodebook_state *state, const ev_head *head, const nodework_job_wanted *event);
 void nodebook_book_on_placed(nodebook_state *state, const ev_head *head, const nodework_placed *event);

@@ -1,0 +1,26 @@
+# written from its README; module of pull request 1840
+commit dd20689afd74ad6dacd09b9e839effe520e8a96e
+take lib/ds/piecerule/src
+hidden lib/ds/piecerule/tests
+may lib/ds/piecerule/src
+run bash -c 'clang -std=c17 -w -D_POSIX_C_SOURCE=200809L -I. -Igate -fsanitize=address,undefined -fno-sanitize-recover=undefined lib/ds/piecerule/tests/piecerule_test.c lib/ds/piecerule/src/*.c gate/ctest/{ctest,sanlog}.c -lm -o t.out && ./t.out'
+pass twelve_days_without_use_asks
+pass nine_days_without_use_are_soon
+pass a_used_piece_is_still_stopped_by_its_size
+pass a_used_piece_is_not_judged_by_days
+pass one_and_a_half_times_the_agreed_size_is_the_border
+pass no_agreed_size_means_no_start
+pass a_stop_beats_a_soon_and_the_days_are_named_first
+pass a_day_that_lies_in_the_future_is_refused
+pass days_that_contradict_each_other_are_refused
+pass the_limits_are_input
+pass the_largest_figures_fit
+minutes 20
+level middle
+why the order of six lines matters, and days that contradict each other must be refused
+words
+`lib/ds/piecerule/src` is gone. Write `lib/ds/piecerule/src/piecerule.c` as `lib/ds/piecerule/README.md` and the header say.
+
+Lines and limits can be as large as their type; no product may overflow. When the days contradict each other the answer of the caller stays untouched.
+
+It is C17. AGENTS.md has the rules of the house. The headers and the BUCK files stay as they are. `gate/ctest` has the small test frame, if you want to write a test of your own; it is not handed in.

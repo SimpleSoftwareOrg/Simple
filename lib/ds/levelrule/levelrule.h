@@ -22,6 +22,6 @@ typedef struct levelrule_order {
     const void *context;
 } levelrule_order;
 
-bool levelrule_before(const levelrule_job *left, const levelrule_job *right, const levelrule_order *own);
+__attribute__((warn_unused_result)) bool levelrule_before(const levelrule_job *left, const levelrule_job *right, const levelrule_order *own);
 
 #endif

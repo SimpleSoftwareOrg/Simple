@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/rules/tests/rules_world.h"
 
 static bankbook_state book_state;
@@ -72,11 +73,11 @@ uint8_t rules_world_account(const char *label, uint8_t kind, uint16_t currency) 
     if (book_state.book.n_accounts >= BOOKS_ACCOUNTS_MAX || length > BOOKS_LABEL_MAX) return 0;
     account = &book_state.book.accounts[book_state.book.n_accounts++];
     memset(account, 0, sizeof *account);
-    account->account = (uint8_t)book_state.book.n_accounts;
+    account->account = testfit_u8(book_state.book.n_accounts);
     account->kind = kind;
     account->currency = currency;
     account->opened_day = rules_world_day("2025-01-01");
-    account->label_len = (uint8_t)length;
+    account->label_len = testfit_u8(length);
     memcpy(account->label, label, length);
     return account->account;
 }
@@ -94,8 +95,8 @@ uint32_t rules_world_line(uint8_t account, const char *day, int64_t cents, uint8
     held->line.amount_cents = cents;
     held->line.balance_cents = BANKBOOK_NO_BALANCE;
     held->line.rows = 1;
-    held->line.seq = (uint16_t)held->line.line;
-    held->line.bank_ref[0] = (uint8_t)held->line.line;
+    held->line.seq = testfit_u16(held->line.line);
+    held->line.bank_ref[0] = testfit_u8(held->line.line);
     return held->line.line;
 }
 
@@ -106,8 +107,8 @@ static bool world_put_text(bankbook_line *held, uint32_t place, const char *text
     if (bytes > UINT8_MAX || book->pool_used + bytes > BANKBOOK_POOL_BYTES) return false;
     memcpy(book->pool + book->pool_used, text, bytes);
     held->text_at[place] = book->pool_used;
-    book->pool_used += (uint32_t)bytes;
-    *length = (uint8_t)bytes;
+    book->pool_used += testfit_u32(bytes);
+    *length = testfit_u8(bytes);
     return true;
 }
 
@@ -150,6 +151,6 @@ uint32_t rules_world_cash(const char *night, int32_t signed_cents, uint8_t kind,
 
 bool rules_world_void_cash(uint32_t entry) {
     if (entry == 0 || entry > ledger.n_entries) return false;
-    ledger.entries[entry - 1u].flags = (uint8_t)(ledger.entries[entry - 1u].flags | LEDGER_SHARED_FLAG_VOIDED);
+    ledger.entries[entry - 1u].flags = ledger.entries[entry - 1u].flags | LEDGER_SHARED_FLAG_VOIDED;
     return true;
 }

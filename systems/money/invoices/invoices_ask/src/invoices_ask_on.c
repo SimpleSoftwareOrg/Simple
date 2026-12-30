@@ -4,6 +4,7 @@
 
 #include "lib/base/core/arena.h"
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "systems/money/invoices/invoices_ask/src/invoices_ask_glue.h"
 
 typedef void (*invoices_ask_tool)(const invoices_ask_run *run);
@@ -33,18 +34,22 @@ void invoices_ask_commit(ev_out *out, unsigned char *tail, const core_str_t *par
 }
 
 static void invoices_ask_closing(const call_request *call, uint8_t outcome, core_str_t text, ev_out *out) {
-    invoices_answered_list listed = {.call = *call, .outcome = outcome, .text_bytes = text.len & UINT16_MAX};
-    invoices_answered_files filed = {.call = *call, .outcome = outcome, .text_bytes = (uint16_t)text.len};
-    invoices_answered_lines lined = {.call = *call, .outcome = outcome, .text_bytes = (uint16_t)text.len};
+    uint16_t bytes = 0;
+    bool fits = core_narrow_u16(text.len, &bytes);
+    uint8_t shown = fits ? outcome : INVOICES_OUTCOME_BROKEN;
+    core_str_t sent = {text.ptr, bytes};
+    invoices_answered_list listed = {.call = *call, .outcome = shown, .text_bytes = bytes};
+    invoices_answered_files filed = {.call = *call, .outcome = shown, .text_bytes = bytes};
+    invoices_answered_lines lined = {.call = *call, .outcome = shown, .text_bytes = bytes};
     if (call->ticket.tool >= INVOICES_ASK_FIRST_LINES && call->ticket.tool < INVOICES_TOOLS) {
-        invoices_ask_commit(out, invoices_ask_emit_lines_answer(out, &lined, text.len & UINT32_MAX), &text, 1);
+        invoices_ask_commit(out, invoices_ask_emit_lines_answer(out, &lined, bytes), &sent, 1);
         return;
     }
     if (call->ticket.tool >= INVOICES_ASK_FIRST_LIST) {
-        invoices_ask_commit(out, invoices_ask_emit_invoices_answered_list(out, &listed, (uint32_t)text.len), &text, 1);
+        invoices_ask_commit(out, invoices_ask_emit_answered_list(out, &listed, bytes), &sent, 1);
         return;
     }
-    invoices_ask_commit(out, invoices_ask_emit_invoices_answered_files(out, &filed, (uint32_t)text.len), &text, 1);
+    invoices_ask_commit(out, invoices_ask_emit_answered_files(out, &filed, bytes), &sent, 1);
 }
 
 static void invoices_ask_broken(const call_request *call, ev_out *out) {
@@ -69,14 +74,13 @@ bool invoices_ask_settled(const invoices_ask_run *run) {
 void invoices_ask_answer_files(const invoices_ask_run *run, invoices_answered_files *answered) {
     answered->call = *run->call;
     answered->outcome = INVOICES_OUTCOME_READ;
-    invoices_ask_commit(run->out, invoices_ask_emit_invoices_answered_files(run->out, answered, 0), NULL, 0);
+    invoices_ask_commit(run->out, invoices_ask_emit_answered_files(run->out, answered, 0), NULL, 0);
 }
 
 void invoices_ask_answer_list(const invoices_ask_run *run, invoices_answered_list *answered, core_str_t supplier) {
     answered->call = *run->call;
     answered->outcome = INVOICES_OUTCOME_READ;
-    answered->supplier_bytes = (uint16_t)supplier.len;
-    invoices_ask_commit(run->out, invoices_ask_emit_invoices_answered_list(run->out, answered, (uint32_t)supplier.len),
+    invoices_ask_commit(run->out, invoices_ask_emit_answered_list(run->out, answered, answered->supplier_bytes),
                         &supplier, 1);
 }
 
@@ -96,8 +100,8 @@ static bool invoices_ask_open(invoices_ask_work *work, const call_request *call,
     uint32_t tail_bytes = 0;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     if (call->ticket.tool >= INVOICES_TOOLS || tail_bytes != call->args_bytes) return false;
-    (void)core_arena_init(&work->arena, scratch->arena, sizeof scratch->arena);
-    (void)core_buf_init(&work->text, scratch->text, sizeof scratch->text);
+    CORE_ARENA_START(&work->arena, scratch->arena);
+    CORE_BUF_START(&work->text, scratch->text);
     return args_open(&work->reader, &work->arena, (core_str_t){.ptr = (const char *)tail, .len = tail_bytes},
                      &work->text);
 }

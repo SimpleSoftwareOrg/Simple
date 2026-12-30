@@ -13,7 +13,7 @@ static askbook_fact g_fact;
 
 static void begin(askbook_kind kind) {
     memset(&g_book, 0, sizeof g_book);
-    kit_ask_kind(&g_book, FIRST, kind);
+    (void)kit_ask_kind(&g_book, FIRST, kind);
 }
 
 static void refused(ctest_t *test, const askbook_fact *fact, askbook_rc wanted) {
@@ -58,7 +58,7 @@ static void t_a_late_no_overrules_an_agent_and_keeps_the_paper(ctest_t *test) {
 static void t_overruling_has_the_rules_of_an_answer(ctest_t *test) {
     late_no();
     begin(ASKBOOK_CHOOSE);
-    kit_silent(&g_book, FIRST, DUE_S);
+    (void)kit_silent(&g_book, FIRST, DUE_S);
     g_fact.person = KIT_OTHER;
     refused(test, &g_fact, ASKBOOK_MAY_NOT);
     g_fact.person = KIT_PERSON;
@@ -89,7 +89,7 @@ static void t_an_answer_taken_back_opens_the_ask_again(ctest_t *test) {
 static void t_not_after_the_next_step_has_ended(ctest_t *test) {
     askbook_fact back = kit_take_back(FIRST, KIT_PERSON);
     begin(ASKBOOK_CONFIRM_EXAMPLES);
-    kit_say(&g_book, FIRST, ASKBOOK_YES);
+    (void)kit_say(&g_book, FIRST, ASKBOOK_YES);
     back.step_open = false;
     refused(test, &back, ASKBOOK_STEP_ENDED);
 }
@@ -97,7 +97,7 @@ static void t_not_after_the_next_step_has_ended(ctest_t *test) {
 static void t_not_by_somebody_else(ctest_t *test) {
     askbook_fact back = kit_take_back(FIRST, KIT_OTHER);
     begin(ASKBOOK_CONFIRM_EXAMPLES);
-    kit_say(&g_book, FIRST, ASKBOOK_YES);
+    (void)kit_say(&g_book, FIRST, ASKBOOK_YES);
     refused(test, &back, ASKBOOK_MAY_NOT);
     back.person = 0;
     back.owner = true;
@@ -126,7 +126,7 @@ static void t_not_for_money(ctest_t *test) {
 static void t_what_no_person_said_is_not_taken_back(ctest_t *test) {
     askbook_fact back = kit_take_back(FIRST, KIT_PERSON);
     begin(ASKBOOK_CHOOSE);
-    kit_silent(&g_book, FIRST, DUE_S);
+    (void)kit_silent(&g_book, FIRST, DUE_S);
     back.owner = true;
     refused(test, &back, ASKBOOK_NOT_ANSWERED);
     back.ask = kit_key(FIRST + 1);

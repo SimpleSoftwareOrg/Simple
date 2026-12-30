@@ -312,13 +312,12 @@ static bool desk_app_is_claim_request(uint16_t kind) {
     return kind == WORK_OUTCALL_REQUEST || kind == WORK_OUTCALL_REQUEST_HEADERS;
 }
 
-bool desk_app_deliver(void *context, const evhost_delivery *delivery) {
-    desk_app *app = context;
+bool desk_app_deliver(desk_app *app, const evhost_delivery *delivery) {
     if (app == NULL || delivery == NULL) return false;
     if (!delivery->again && delivery->system == DESK_APP_SYSTEM && desk_app_is_claim_request(delivery->head.kind)) {
         desk_app_clear_before_claim(app);
     }
-    if (!drvloop_deliver(&app->loop, delivery)) return false;
+    if (!drvloop_take(&app->loop, delivery)) return false;
     if (delivery->again || delivery->system != DESK_APP_SYSTEM) return true;
     if (desk_app_handle_driver(app, delivery)) {
         desk_app_flush_host_queue(app);

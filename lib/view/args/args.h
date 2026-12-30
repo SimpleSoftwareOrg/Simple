@@ -49,19 +49,22 @@ typedef struct args_reader {
     uint8_t reserved[3];
 } args_reader;
 
-bool args_open(args_reader *reader, core_arena_t *arena, core_str_t tail, core_buf_t *text);
-bool args_known(args_reader *reader, const args_keys *keys);
-bool args_known_in(args_reader *reader, const json_value_t *object, const args_keys *keys, core_str_t prefix);
-const json_value_t *args_value(const args_reader *reader, const char *name);
-args_field args_old_spelling(args_reader *reader, const args_field *field, const char *old);
-args_rc args_presence(args_reader *reader, const args_field *field, const json_value_t **value);
-args_rc args_bool(args_reader *reader, const args_field *field, bool *value);
-args_rc args_u64(args_reader *reader, const args_field *field, uint64_t *value);
-args_rc args_i64(args_reader *reader, const args_field *field, int64_t *value);
-args_rc args_string(args_reader *reader, const args_field *field, core_str_t *value);
+__attribute__((warn_unused_result)) bool args_open(args_reader *reader, core_arena_t *arena, core_str_t tail, core_buf_t *text);
+void args_known(args_reader *reader, const args_keys *keys);
+__attribute__((warn_unused_result)) bool args_known_in(args_reader *reader, const json_value_t *object, const args_keys *keys, core_str_t prefix);
+__attribute__((warn_unused_result)) const json_value_t *args_value(const args_reader *reader, const char *name);
+__attribute__((warn_unused_result)) args_field args_old_spelling(args_reader *reader, const args_field *field, const char *old);
+__attribute__((warn_unused_result)) args_rc args_presence(args_reader *reader, const args_field *field, const json_value_t **value);
+__attribute__((warn_unused_result)) args_rc args_bool(args_reader *reader, const args_field *field, bool *value);
+__attribute__((warn_unused_result)) args_rc args_u64(args_reader *reader, const args_field *field, uint64_t *value);
+__attribute__((warn_unused_result)) args_rc args_u32(args_reader *reader, const args_field *field, uint32_t *value);
+__attribute__((warn_unused_result)) args_rc args_u16(args_reader *reader, const args_field *field, uint16_t *value);
+__attribute__((warn_unused_result)) args_rc args_u8(args_reader *reader, const args_field *field, uint8_t *value);
+__attribute__((warn_unused_result)) args_rc args_i64(args_reader *reader, const args_field *field, int64_t *value);
+__attribute__((warn_unused_result)) args_rc args_string(args_reader *reader, const args_field *field, core_str_t *value);
 void args_fail(args_reader *reader, const char *text);
 void args_fail_named(args_reader *reader, const char *name, const char *rest);
 void args_put_shown(core_buf_t *text, core_str_t value, uint8_t echo);
-bool args_failing(const args_reader *reader);
+__attribute__((warn_unused_result)) bool args_failing(const args_reader *reader);
 
 #endif

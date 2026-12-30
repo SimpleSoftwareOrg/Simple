@@ -55,7 +55,7 @@ static const ev_field sources_submit_answered_fields[] = {
     {.name = "call.ticket.tool", .scalar = EV_U16, .offset = offsetof(sources_submit_answered, call.ticket.tool),
      .count = 1, .bounded = true, .low = 0, .high = CALL_TOOL_MAX},
     {.name = "call.ticket.caller", .scalar = EV_U8, .offset = offsetof(sources_submit_answered, call.ticket.caller),
-     .count = 1, .bounded = true, .low = CALL_CALLER_PERSON, .high = CALL_CALLER_LOGGED},
+     .count = 1, .bounded = true, .low = CALL_CALLER_PERSON, .high = CALL_CALLER_MAX},
     {.name = "call.ticket.reserved", .scalar = EV_U8, .role = EV_RESERVED,
      .offset = offsetof(sources_submit_answered, call.ticket.reserved), .count = 1},
     {.name = "call.starts", .scalar = EV_U64, .offset = offsetof(sources_submit_answered, call.starts), .count = 1},
@@ -126,7 +126,7 @@ static const ev_field sources_setup_viewed_fields[] = {
     {.name = "outcome", .scalar = EV_U8, .offset = offsetof(sources_setup_viewed, outcome), .count = 1,
      .bounded = true, .low = SOURCES_SETUP_AUDIT_ALLOWED, .high = SOURCES_SETUP_AUDIT_INVALID},
     {.name = "caller", .scalar = EV_U8, .offset = offsetof(sources_setup_viewed, caller), .count = 1,
-     .bounded = true, .low = CALL_CALLER_PERSON, .high = CALL_CALLER_LOGGED},
+     .bounded = true, .low = CALL_CALLER_PERSON, .high = CALL_CALLER_MAX},
     {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED,
      .offset = offsetof(sources_setup_viewed, reserved), .count = 7},
 };

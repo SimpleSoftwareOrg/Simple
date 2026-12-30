@@ -37,18 +37,18 @@ typedef struct telegram_send_req_parts {
     core_str_t body;
 } telegram_send_req_parts;
 
-bool telegram_send_bench_open(void);
-const telegram_send_book *telegram_send_bench_book(void);
-bool telegram_send_bench_refold(void);
+__attribute__((warn_unused_result)) bool telegram_send_bench_open(void);
+__attribute__((warn_unused_result)) const telegram_send_book *telegram_send_bench_book(void);
+__attribute__((warn_unused_result)) bool telegram_send_bench_refold(void);
 void telegram_send_bench_make_wanted(uint8_t tag, uint64_t send_seq, uint32_t text_bytes,
                                      sources_send_wanted *out_event);
-bool telegram_send_bench_send_wanted(const sources_send_wanted *event);
-bool telegram_send_bench_send_cancel(const uint8_t reply_id[16], uint8_t reason);
-bool telegram_send_bench_tick(uint32_t at_s);
-bool telegram_send_bench_go_for(const telegram_send_item *item);
-bool telegram_send_bench_go_raw(const outcall_go *event);
-bool telegram_send_bench_answer(const telegram_send_answer_spec *spec, uint64_t go_seq);
-bool telegram_send_bench_answer_inline(uint16_t status, const char *json, uint32_t retry_s, uint64_t go_seq);
+__attribute__((warn_unused_result)) bool telegram_send_bench_send_wanted(const sources_send_wanted *event);
+__attribute__((warn_unused_result)) bool telegram_send_bench_send_cancel(const uint8_t reply_id[16], uint8_t reason);
+__attribute__((warn_unused_result)) bool telegram_send_bench_tick(uint32_t at_s);
+__attribute__((warn_unused_result)) bool telegram_send_bench_go_for(const telegram_send_item *item);
+__attribute__((warn_unused_result)) bool telegram_send_bench_go_raw(const outcall_go *event);
+__attribute__((warn_unused_result)) bool telegram_send_bench_answer(const telegram_send_answer_spec *spec, uint64_t go_seq);
+__attribute__((warn_unused_result)) bool telegram_send_bench_answer_inline(uint16_t status, const char *json, uint32_t retry_s, uint64_t go_seq);
 typedef struct telegram_send_done_spec {
     uint32_t call;
     uint32_t retry_s;
@@ -58,15 +58,15 @@ typedef struct telegram_send_done_spec {
     const telegram_send_done_arg *done_arg;
 } telegram_send_done_spec;
 
-bool telegram_send_bench_done(const telegram_send_done_spec *spec);
-bool telegram_send_bench_started(void);
-uint32_t telegram_send_bench_count_kind(uint16_t kind);
-bool telegram_send_bench_find_kind(uint16_t kind, uint32_t occur, ev_head *head, const unsigned char **payload);
-bool telegram_send_bench_unpack_req(const unsigned char *payload, uint32_t len, telegram_send_req_parts *parts);
-bool telegram_send_bench_all_outputs_lack(const char *needle);
+__attribute__((warn_unused_result)) bool telegram_send_bench_done(const telegram_send_done_spec *spec);
+__attribute__((warn_unused_result)) bool telegram_send_bench_started(void);
+__attribute__((warn_unused_result)) uint32_t telegram_send_bench_count_kind(uint16_t kind);
+__attribute__((warn_unused_result)) bool telegram_send_bench_find_kind(uint16_t kind, uint32_t occur, ev_head *head, const unsigned char **payload);
+__attribute__((warn_unused_result)) bool telegram_send_bench_unpack_req(const unsigned char *payload, uint32_t len, telegram_send_req_parts *parts);
+__attribute__((warn_unused_result)) bool telegram_send_bench_all_outputs_lack(const char *needle);
 void telegram_send_bench_set_blob(const unsigned char *bytes, uint32_t len,
                                   const uint8_t hash[SOURCES_HASH_BYTES]);
 
-evtest_kit *telegram_send_audit_kit(void);
+__attribute__((warn_unused_result)) evtest_kit *telegram_send_audit_kit(void);
 
 #endif

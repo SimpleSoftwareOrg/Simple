@@ -38,6 +38,8 @@ enum {
     DESK_KIT_CLUB_AUTH_MAX = 256,
     DESK_KIT_QMP_STEPS_MAX = 8,
     DESK_KIT_QMP_SITES_MAX = 1024,
+    DESK_KIT_START_TURNS = 40,
+    DESK_KIT_FIRST_JOB_COMMAND = 8,
     DESK_KIT_SITE_ID = 1,
     DESK_KIT_HASH_SEED = 17,
     DESK_KIT_LOCK_UID = 1001,
@@ -103,6 +105,7 @@ typedef struct desk_root_kit {
     char qmp_record[DESK_KIT_QMP_LOG_CAP];
     char qmp_line_buf[256];
     uint16_t qmp_input_sites[DESK_KIT_QMP_SITES_MAX];
+    uint8_t keep_start_release;
     uint32_t qmp_input_site_count;
     uint32_t qmp_cmd_count;
     uint32_t qmp_cmds_before_close;
@@ -155,35 +158,37 @@ typedef struct desk_root_kit {
 } desk_root_kit;
 
 void desk_kit_reset(desk_root_kit *kit, int64_t wall_utc_sec);
-bool desk_kit_write_creds(desk_root_kit *kit, const char *text);
-bool desk_kit_start(desk_root_kit *kit);
+__attribute__((warn_unused_result)) bool desk_kit_write_creds(desk_root_kit *kit, const char *text);
+__attribute__((warn_unused_result)) bool desk_kit_start(desk_root_kit *kit);
 void desk_kit_stop(desk_root_kit *kit);
-bool desk_kit_restart(desk_root_kit *kit);
+__attribute__((warn_unused_result)) bool desk_kit_restart(desk_root_kit *kit);
 void desk_kit_bring_qmp_up(desk_root_kit *kit);
+__attribute__((warn_unused_result)) bool desk_kit_finish_start(desk_root_kit *kit);
+__attribute__((warn_unused_result)) uint32_t desk_kit_count_target_moves(const desk_root_kit *kit);
 void desk_kit_queue_club(desk_root_kit *kit, const desk_kit_club_reply *reply);
 void desk_kit_queue_club_bytes(desk_root_kit *kit, const desk_kit_club_reply *reply, uint32_t body_len);
-bool desk_kit_load_custom_playbook(desk_root_kit *kit, const work_step *steps, uint16_t count, uint16_t gate_step);
-bool desk_kit_load_playbook_and_rb(desk_root_kit *kit);
-bool desk_kit_configure_desk(desk_root_kit *kit);
+__attribute__((warn_unused_result)) bool desk_kit_load_custom_playbook(desk_root_kit *kit, const work_step *steps, uint16_t count, uint16_t gate_step);
+__attribute__((warn_unused_result)) bool desk_kit_load_playbook_and_rb(desk_root_kit *kit);
+__attribute__((warn_unused_result)) bool desk_kit_configure_desk(desk_root_kit *kit);
 void desk_kit_answer_pending(desk_root_kit *kit);
-bool desk_kit_run_turns(desk_root_kit *kit, uint32_t turns, uint64_t step_ms);
+__attribute__((warn_unused_result)) bool desk_kit_run_turns(desk_root_kit *kit, uint32_t turns, uint64_t step_ms);
 void desk_kit_show_one_colour(desk_root_kit *kit);
 void desk_kit_fill_bytes(uint8_t *dst, uint32_t count, uint8_t seed);
-bool desk_kit_has_bytes(const void *hay, size_t hay_len, const char *needle);
-bool desk_kit_has_raw(const void *hay, size_t hay_len, const void *needle, size_t nlen);
-bool desk_kit_scan_events_for(desk_root_kit *kit, const char *needle);
-bool desk_kit_scan_events_raw(desk_root_kit *kit, const void *needle, size_t nlen);
-bool desk_kit_req_has(const desk_root_kit *kit, uint32_t idx, const char *needle);
-bool desk_kit_req_has_mcp_headers(const desk_root_kit *kit, uint32_t idx);
-uint32_t desk_kit_count_qmp_substr(const desk_root_kit *kit, const char *needle);
-uint32_t desk_kit_count_blobs(desk_root_kit *kit);
-uint32_t desk_kit_count_media(desk_root_kit *kit);
-bool desk_kit_has_media_file(desk_root_kit *kit, const char *name, const void *expected, size_t len);
-bool desk_kit_replay_matches_live(desk_root_kit *kit);
-uint32_t desk_kit_u32_of(size_t value, size_t limit);
-uint16_t desk_kit_u16_of(size_t value);
-uint8_t desk_kit_u8_of(uint32_t value);
+__attribute__((warn_unused_result)) bool desk_kit_has_bytes(const void *hay, size_t hay_len, const char *needle);
+__attribute__((warn_unused_result)) bool desk_kit_has_raw(const void *hay, size_t hay_len, const void *needle, size_t nlen);
+__attribute__((warn_unused_result)) bool desk_kit_scan_events_for(desk_root_kit *kit, const char *needle);
+__attribute__((warn_unused_result)) bool desk_kit_scan_events_raw(desk_root_kit *kit, const void *needle, size_t nlen);
+__attribute__((warn_unused_result)) bool desk_kit_req_has(const desk_root_kit *kit, uint32_t idx, const char *needle);
+__attribute__((warn_unused_result)) bool desk_kit_req_has_mcp_headers(const desk_root_kit *kit, uint32_t idx);
+__attribute__((warn_unused_result)) uint32_t desk_kit_count_qmp_substr(const desk_root_kit *kit, const char *needle);
+__attribute__((warn_unused_result)) uint32_t desk_kit_count_blobs(desk_root_kit *kit);
+__attribute__((warn_unused_result)) uint32_t desk_kit_count_media(desk_root_kit *kit);
+__attribute__((warn_unused_result)) bool desk_kit_has_media_file(desk_root_kit *kit, const char *name, const void *expected, size_t len);
+__attribute__((warn_unused_result)) bool desk_kit_replay_matches_live(desk_root_kit *kit);
+__attribute__((warn_unused_result)) uint32_t desk_kit_u32_of(size_t value, size_t limit);
+__attribute__((warn_unused_result)) uint16_t desk_kit_u16_of(size_t value);
+__attribute__((warn_unused_result)) uint8_t desk_kit_u8_of(uint32_t value);
 extern const qmp_port_ops desk_kit_qmp_ops;
-https_outcome desk_kit_https_exchange(void *context, const https_exchange *call, https_reply *reply);
+__attribute__((warn_unused_result)) https_outcome desk_kit_https_exchange(void *context, const https_exchange *call, https_reply *reply);
 
 #endif

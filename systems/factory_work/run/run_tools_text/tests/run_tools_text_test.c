@@ -80,13 +80,13 @@ static void put_two_ended_rows(void) {
 static void t_runs_are_one_line_each(ctest_t *test) {
     memset(&book, 0, sizeof book);
     fresh();
-    run_tools_say_runs(&text, &book, now_us);
+    run_tools_say_runs(&text, &(run_tools_row_view){.book = &book, .now_us = now_us});
     CHECK(test, reads("no runs"));
     book.used = 3;
     put_full_row(&book.rows[0]);
     put_two_ended_rows();
     fresh();
-    run_tools_say_runs(&text, &book, now_us);
+    run_tools_say_runs(&text, &(run_tools_row_view){.book = &book, .now_us = now_us});
     CHECK(test, reads("run 1400: issue 8, agent failed, 1 file +1 -0, patch refused (a denied path), 1 s\n"
                       "run 1300: issue 7, failed at clone (stopped by order), 1 s\n"
                       "run 1234: issue 576, published, success, 3 files +120 -4, 464 s, #812 open 28/31"));
@@ -99,14 +99,14 @@ static void t_a_conflict_is_told_while_the_pull_is_open(ctest_t *test) {
     put_full_row(&book.rows[0]);
     book.rows[0].merge = RUN_MERGE_CONFLICT;
     fresh();
-    run_tools_say_runs(&text, &book, now_us);
+    run_tools_say_runs(&text, &(run_tools_row_view){.book = &book, .now_us = now_us});
     CHECK(test, holds("464 s, #812 open, conflicts with main, 28/31"));
     fresh();
     run_tools_say_run(&text, &view);
     CHECK(test, holds("\npull request: #812 open, conflicts with main, checks: 28 of 31 passed, 1 failed\n"));
     book.rows[0].total = 0;
     fresh();
-    run_tools_say_runs(&text, &book, now_us);
+    run_tools_say_runs(&text, &(run_tools_row_view){.book = &book, .now_us = now_us});
     CHECK(test, holds("#812 open, conflicts with main"));
     book.rows[0].pull_state = RUN_PULL_MERGED;
     fresh();
@@ -142,7 +142,7 @@ static void t_a_lost_run_in_both_tools(ctest_t *test) {
     book.used = 1;
     book.rows[0] = row;
     fresh();
-    run_tools_say_runs(&text, &book, now_us);
+    run_tools_say_runs(&text, &(run_tools_row_view){.book = &book, .now_us = now_us});
     CHECK(test, reads("run 715: issue 576, crashed: the factory was restarted, 0 files +0 -0, patch refused (empty), 0 s"));
     fresh();
     run_tools_say_run(&text, &view);
@@ -158,7 +158,7 @@ static void t_only_twenty_runs_are_shown(ctest_t *test) {
         book.rows[index] = (run_ledger_row){.run_id = index + 1u, .issue = 1, .phase = RUN_PHASE_DISCARDED};
     }
     fresh();
-    run_tools_say_runs(&text, &book, now_us);
+    run_tools_say_runs(&text, &(run_tools_row_view){.book = &book, .now_us = now_us});
     CHECK(test, core_str_find(core_buf_str(&text), core_str_from_cstr("run 45: ")) != CORE_NPOS);
     CHECK(test, core_str_find(core_buf_str(&text), core_str_from_cstr("run 44: ")) == CORE_NPOS);
     CHECK(test, core_str_find(core_buf_str(&text), core_str_from_cstr("\n(44 older runs not shown)")) != CORE_NPOS);
@@ -336,7 +336,7 @@ static bool answers(run_answered answer, const run_ledger_row *row, const char *
     one.used = row == NULL ? 0u : 1u;
     if (row != NULL) one.rows[0] = *row;
     fresh();
-    run_tools_say_answer(&text, &answer, &one);
+    run_tools_say_answer(&text, &answer, &(run_tools_row_view){.book = &one});
     return reads(want);
 }
 
@@ -433,6 +433,14 @@ static bool run_says(const run_ledger_row *row, const char *part) {
     return core_str_find(core_buf_str(&text), core_str_from_cstr(part)) != CORE_NPOS;
 }
 
+static void t_a_silent_agent_is_the_cause(ctest_t *test) {
+    static run_ledger_row row;
+    row = (run_ledger_row){.phase = RUN_PHASE_READY, .outcome = RUN_AGENT_CRASHED, .cause = RUN_AGENT_CAUSE_EXIT, .exit_code = 77};
+    CHECK(test, run_says(&row, "\noutcome: crashed\ncause: the agent went silent\nexit code: 77\n"));
+    row.exit_code = 1;
+    CHECK(test, run_says(&row, "\noutcome: crashed\ncause: exit code\nexit code: 1\n"));
+}
+
 static void t_a_hand_stop_is_not_a_failed_agent(ctest_t *test) {
     static run_ledger_row row = {.run_id = 9, .issue = 5, .phase = RUN_PHASE_READY, .outcome = RUN_AGENT_FAILED,
                           .cause = RUN_AGENT_CAUSE_STOPPED};
@@ -459,13 +467,14 @@ static void t_only_a_run_at_work_says_ask_again(ctest_t *test) {
 
 static void t_the_brief_author_and_pull_words(ctest_t *test) {
     CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_BRIEF, RUN_BRIEF_WHY_OUTSIDER),
-                 "the issue was written by someone outside the repository");
+                 "the issue was written by someone outside the repository, or written or changed by someone not among its people");
     CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_BRIEF, RUN_BRIEF_WHY_PULL),
                  "the number belongs to a pull request, not to an issue");
 }
 
 CTEST_SUITE("run_tools_text",
             {"the_brief_author_and_pull_words", t_the_brief_author_and_pull_words},
+            {"a_silent_agent_is_the_cause", t_a_silent_agent_is_the_cause},
             {"a_reached_step_limit_is_the_cause", t_a_reached_step_limit_is_the_cause},
             {"a_run_freed_by_the_factory_says_so", t_a_run_freed_by_the_factory_says_so},
             {"a_full_list_does_not_claim_to_be_all", t_a_full_list_does_not_claim_to_be_all},

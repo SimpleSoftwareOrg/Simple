@@ -2,9 +2,28 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "system",
-    srcs = ["house_system.c"],
+    srcs = ["house_media.c", "house_system.c"],
     headers = ["house_system.h"],
     deps = [
+        ":rows",
+        "//systems/house/cases/cases_media:cases_media",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "head",
+    headers = ["house_system.h"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "rows",
+    headers = ["house_rows.h", "house_system.h"],
+    exported_deps = [
+        ":states",
         "//lib/mod/call:call",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/declare:declare",
@@ -26,7 +45,36 @@ c_library(
         "//systems/house/knowhow/knowhow_store:knowhow_store",
         "//systems/house/knowhow/knowhow_tally:knowhow_tally",
         "//systems/house/shared/house_roles:house_roles",
+        "//lib/rt/evdecl:evdecl",
     ],
+    visibility = ["//systems/house/system/..."],
+)
+
+c_library(
+    name = "states",
+    srcs = ["house_states.c"],
+    headers = ["house_states.h"],
+    exported_deps = [
+        "//lib/mod/call:call",
+        "//lib/mod/declare:declare",
+        "//systems/house/cases/cases_audit:cases_audit",
+        "//systems/house/cases/cases_due:cases_due",
+        "//systems/house/cases/cases_file:cases_file",
+        "//systems/house/cases/cases_keep:cases_keep",
+        "//systems/house/cases/cases_media:cases_media",
+        "//systems/house/knowhow/knowhow_keep:knowhow_keep",
+        "//systems/house/knowhow/knowhow_store:knowhow_store",
+        "//systems/house/knowhow/knowhow_tally:knowhow_tally",
+        "//systems/house/shared/house_roles:house_roles",
+    ],
+    visibility = ["//systems/house/system/..."],
+)
+
+c_library(
+    name = "file",
+    srcs = ["house_file.c"],
+    headers = ["house_file.h"],
+    deps = [":rows"],
     exported_deps = ["//lib/rt/evdecl:evdecl"],
     visibility = ["PUBLIC"],
 )
@@ -93,5 +141,17 @@ c_test(
         "//lib/rt/evinbox:evinbox",
         "//systems/house/cases/catalog:catalog",
         "//systems/house/knowhow/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "house_file_test",
+    srcs = ["tests/house_file_test.c"],
+    deps = [
+        ":file",
+        ":states",
+        ":system",
+        "//lib/rt/evgraft:formkit",
+        "//systems/house/cases/cases_media:cases_media",
     ],
 )

@@ -4,31 +4,34 @@
 
 const char fx_sql_resv_changed[] =
     "SELECT * FROM (SELECT strftime('%Y-%m-%dT%H:%M:%f', updated_at) AS k, substr(id, 1, 40) AS id, subst"
-    "r(event_id, 1, 40) AS event, substr(table_id, 1, 20) AS tbl, party_size AS party, substr(arrival_tim"
-    "e, 1, 8) AS arrival, substr(status, 1, 16) AS status, substr(cancelled_at, 1, 40) AS cancelled, subs"
-    "tr(created_at, 1, 40) AS created, substr(updated_at, 1, 40) AS updated, substr(language, 1, 8) AS la"
-    "ng, substr(name, 1, 128) AS name, substr(phone, 1, 32) AS phone, substr(email, 1, 128) AS email, sub"
-    "str(notes, 1, 1024) AS notes, substr(cancellation_reason, 1, 128) AS reason FROM reservations) WHERE"
-    " k > ? OR (k = ? AND id > ?) ORDER BY k, id LIMIT 25";
+    "r(event_id, 1, 40) AS event, CASE WHEN table_id LIKE 'none:%' THEN 'none' ELSE substr(table_id, 1, 2"
+    "0) END AS tbl, party_size AS party, substr(arrival_time, 1, 8) AS arrival, substr(status, 1, 16) AS "
+    "status, substr(cancelled_at, 1, 40) AS cancelled, substr(created_at, 1, 40) AS created, substr(updat"
+    "ed_at, 1, 40) AS updated, substr(language, 1, 8) AS lang, substr(name, 1, 128) AS name, substr(phone"
+    ", 1, 32) AS phone, substr(email, 1, 128) AS email, substr(notes, 1, 1024) AS notes, substr(cancellat"
+    "ion_reason, 1, 128) AS reason FROM reservations) WHERE k > ? OR (k = ? AND id > ?) ORDER BY k, id LI"
+    "MIT 25";
 
 const char fx_sql_resv_all[] =
-    "SELECT * FROM (SELECT substr(id, 1, 40) AS id, substr(event_id, 1, 40) AS event, substr(table_id, 1,"
-    " 20) AS tbl, party_size AS party, substr(arrival_time, 1, 8) AS arrival, substr(status, 1, 16) AS st"
-    "atus, substr(cancelled_at, 1, 40) AS cancelled, substr(created_at, 1, 40) AS created, substr(updated"
-    "_at, 1, 40) AS updated, substr(language, 1, 8) AS lang, substr(name, 1, 128) AS name, substr(phone, "
-    "1, 32) AS phone, substr(email, 1, 128) AS email, substr(notes, 1, 1024) AS notes, substr(cancellatio"
-    "n_reason, 1, 128) AS reason FROM reservations) WHERE id > ? ORDER BY id LIMIT 25";
+    "SELECT * FROM (SELECT substr(id, 1, 40) AS id, substr(event_id, 1, 40) AS event, CASE WHEN table_id "
+    "LIKE 'none:%' THEN 'none' ELSE substr(table_id, 1, 20) END AS tbl, party_size AS party, substr(arriv"
+    "al_time, 1, 8) AS arrival, substr(status, 1, 16) AS status, substr(cancelled_at, 1, 40) AS cancelled"
+    ", substr(created_at, 1, 40) AS created, substr(updated_at, 1, 40) AS updated, substr(language, 1, 8)"
+    " AS lang, substr(name, 1, 128) AS name, substr(phone, 1, 32) AS phone, substr(email, 1, 128) AS emai"
+    "l, substr(notes, 1, 1024) AS notes, substr(cancellation_reason, 1, 128) AS reason FROM reservations)"
+    " WHERE id > ? ORDER BY id LIMIT 25";
 
 const char fx_sql_missing[] =
     "SELECT substr(value, 1, 40) AS id FROM json_each(?) WHERE value NOT IN (SELECT id FROM reservations)";
 
 const char fx_sql_check[] =
-    "SELECT * FROM (SELECT substr(id, 1, 40) AS id, substr(event_id, 1, 40) AS event, substr(table_id, 1,"
-    " 20) AS tbl, party_size AS party, substr(arrival_time, 1, 8) AS arrival, substr(status, 1, 16) AS st"
-    "atus, substr(cancelled_at, 1, 40) AS cancelled, substr(created_at, 1, 40) AS created, substr(updated"
-    "_at, 1, 40) AS updated, substr(language, 1, 8) AS lang, substr(name, 1, 128) AS name, substr(phone, "
-    "1, 32) AS phone, substr(email, 1, 128) AS email, substr(notes, 1, 1024) AS notes, substr(cancellatio"
-    "n_reason, 1, 128) AS reason FROM reservations) WHERE id = ?";
+    "SELECT * FROM (SELECT substr(id, 1, 40) AS id, substr(event_id, 1, 40) AS event, CASE WHEN table_id "
+    "LIKE 'none:%' THEN 'none' ELSE substr(table_id, 1, 20) END AS tbl, party_size AS party, substr(arriv"
+    "al_time, 1, 8) AS arrival, substr(status, 1, 16) AS status, substr(cancelled_at, 1, 40) AS cancelled"
+    ", substr(created_at, 1, 40) AS created, substr(updated_at, 1, 40) AS updated, substr(language, 1, 8)"
+    " AS lang, substr(name, 1, 128) AS name, substr(phone, 1, 32) AS phone, substr(email, 1, 128) AS emai"
+    "l, substr(notes, 1, 1024) AS notes, substr(cancellation_reason, 1, 128) AS reason FROM reservations)"
+    " WHERE id = ?";
 
 const char fx_sql_series[] =
     "SELECT * FROM (SELECT substr(id, 1, 40) AS id, substr(name, 1, 120) AS name FROM event_series) WHERE"

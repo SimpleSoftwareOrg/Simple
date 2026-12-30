@@ -19,7 +19,8 @@ enum {
     STATE_ROOM = 33554432,
     TORN_BYTES = 5,
     GAP_MAX = 8,
-    FIXED_STATES = 22
+    DECLARED_TABLES = 23,
+    FIXED_STATES = 24
 };
 
 typedef struct lines {
@@ -36,6 +37,7 @@ typedef struct range {
 typedef bool (*visit_fn)(const evplan_instance *instance, const ev_selector *declared);
 
 static const char FIXED_NAME[] = "declare.table";
+static const char PRESS_NAME[] = "press.settings";
 static const char FIXED_END[] = " fixed";
 
 static lines said;
@@ -87,7 +89,7 @@ static bool serve_state(uint16_t system, const char *qualified, const ev_selecto
     const void *state = hostsim_state(&clubd_kit_sim, system, qualified, &bytes);
     const char *owner = club_application.systems[system]->name;
     if (state == NULL || bytes != declared->bytes || served.count >= LINES_MAX) return false;
-    if (strcmp(declared->name, FIXED_NAME) == 0) return true;
+    if (strcmp(declared->name, FIXED_NAME) == 0 || strcmp(declared->name, PRESS_NAME) == 0) return true;
     if (!sha256_of(state, bytes, hash)) return false;
     put_hash(digits, hash);
     snprintf(served.text[served.count], LINE_BYTES, "state system=%s name=%s bytes=%u sha256=%s", owner, qualified,
@@ -165,12 +167,14 @@ static uint32_t fixed_tables(void) {
     return count;
 }
 
-static void t_only_the_declared_tables_are_fixed(ctest_t *test) {
+static void t_only_the_declared_tables_and_the_press_settings_are_fixed(ctest_t *test) {
     CHECK(test, serve_and_stop());
     CHECK_EQ_I64(test, run_states(), CLUBD_STATUS_OK);
-    CHECK_EQ_U64(test, fixed_tables(), FIXED_STATES);
+    CHECK_EQ_U64(test, fixed_tables(), DECLARED_TABLES);
+    CHECK_EQ_U64(test, lines_with(FIXED_NAME), DECLARED_TABLES);
+    CHECK_EQ_U64(test, lines_with(PRESS_NAME), 1);
+    CHECK_EQ_U64(test, lines_with("name=mcp/press.settings bytes=3088 fixed"), 1);
     CHECK_EQ_U64(test, lines_with(FIXED_END), FIXED_STATES + 1u);
-    CHECK_EQ_U64(test, lines_with(FIXED_NAME), FIXED_STATES);
 }
 
 static void fill_memory(int byte) {
@@ -233,7 +237,7 @@ static bool address_only_if_fixed(const evplan_instance *instance, const ev_sele
         visited++;
         return declared->fold_count == 0;
     }
-    return declared->fold_count > 0;
+    return declared->fold_count > 0 || strcmp(declared->name, PRESS_NAME) == 0;
 }
 
 static void t_no_hashed_state_holds_a_memory_address(ctest_t *test) {
@@ -248,7 +252,7 @@ static void t_no_hashed_state_holds_a_memory_address(ctest_t *test) {
     widen(club_host.scratch, club_host.scratch_bytes);
     CHECK(test, visit_all(&replay->plan, widen_by));
     CHECK(test, visit_all(&replay->plan, address_only_if_fixed));
-    CHECK_EQ_U64(test, visited, FIXED_STATES);
+    CHECK_EQ_U64(test, visited, DECLARED_TABLES);
 }
 
 static bool all_declared(const evplan_instance *instance) {
@@ -350,7 +354,7 @@ static void t_output_that_stops_is_a_failure(ctest_t *test) {
 }
 
 CTEST_SUITE("clubd_states", {"prints_every_declared_state_as_the_server_held_it", t_prints_every_declared_state_as_the_server_held_it},
-            {"only_the_declared_tables_are_fixed", t_only_the_declared_tables_are_fixed},
+            {"only_the_declared_tables_and_the_press_settings_are_fixed", t_only_the_declared_tables_and_the_press_settings_are_fixed},
             {"the_working_memory_never_changes_a_hash", t_the_working_memory_never_changes_a_hash},
             {"no_hashed_state_holds_a_memory_address", t_no_hashed_state_holds_a_memory_address},
             {"no_module_keeps_anything_outside_its_declared_states", t_no_module_keeps_anything_outside_its_declared_states},

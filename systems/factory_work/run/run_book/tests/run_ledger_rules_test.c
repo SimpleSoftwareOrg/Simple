@@ -107,6 +107,8 @@ static void t_a_run_whose_agent_never_started_cannot_be_published(ctest_t *test)
     }
     row = ended_row(RUN_AGENT_CAUSE_EXIT, 1, RUN_PATCH_GOOD);
     CHECK(test, run_ledger_can(&row, RUN_VERB_PUBLISH));
+    row = ended_row(RUN_AGENT_CAUSE_NO_ANSWER, 76, RUN_PATCH_GOOD);
+    CHECK(test, run_ledger_can(&row, RUN_VERB_PUBLISH));
 }
 
 static void t_docker_s_exit_after_work_is_not_a_run_that_never_started(ctest_t *test) {
@@ -153,12 +155,12 @@ static void t_readers_find_newest_and_live(ctest_t *test) {
     CHECK(test, run_ledger_live(&rules_book) == NULL);
 }
 
-static void t_the_number_of_runs_is_one_unless_two_is_recorded(ctest_t *test) {
+static void t_the_number_of_runs_is_one_unless_two_to_four_are_recorded(ctest_t *test) {
     static run_ledger_book book;
     CHECK_EQ_U64(test, run_ledger_limit(NULL), 1u);
-    for (uint32_t held = 0; held < 4u; held++) {
+    for (uint32_t held = 0; held < 7u; held++) {
         book.limit = held;
-        CHECK_EQ_U64(test, run_ledger_limit(&book), held == 2u ? 2u : 1u);
+        CHECK_EQ_U64(test, run_ledger_limit(&book), held >= 2u && held <= 4u ? held : 1u);
     }
 }
 
@@ -298,7 +300,7 @@ static void t_the_rows_and_their_runs_are_places(ctest_t *test) {
     places_book.used = 2;
     CHECK(test, run_ledger_places(&places_book) != one);
     places_book.used = 1;
-    places_book.limit = RUN_RUNS_MAX;
+    places_book.limit = 2u;
     CHECK(test, run_ledger_places(&places_book) != one);
 }
 
@@ -323,6 +325,26 @@ static void t_may_follow_requires_publishable_patch(ctest_t *test) {
     CHECK(test, !run_ledger_may_follow(&row));
     row.verdict = RUN_PATCH_GOOD;
     row.phase = RUN_PHASE_PUBLISHED;
+    CHECK(test, !run_ledger_may_follow(&row));
+}
+
+static void t_a_published_run_may_follow_while_its_pull_request_is_open(ctest_t *test) {
+    static run_ledger_row row;
+    row = (run_ledger_row){.phase = RUN_PHASE_PUBLISHED, .verdict = RUN_PATCH_GOOD, .patch_bytes = 9u, .patch = {1u}, .pull_state = RUN_PULL_OPEN};
+    CHECK(test, run_ledger_may_follow(&row));
+    CHECK(test, !run_ledger_can(&row, RUN_VERB_PUBLISH));
+    row.pull_state = RUN_PULL_MERGED;
+    CHECK(test, !run_ledger_may_follow(&row));
+    row.pull_state = RUN_PULL_CLOSED;
+    CHECK(test, !run_ledger_may_follow(&row));
+    row.pull_state = RUN_PULL_OPEN;
+    row.patch_bytes = 0u;
+    CHECK(test, !run_ledger_may_follow(&row));
+    row.patch_bytes = 9u;
+    row.refused = RUN_WHY_SECRET;
+    CHECK(test, !run_ledger_may_follow(&row));
+    row.refused = 0u;
+    row.phase = RUN_PHASE_DISCARDED;
     CHECK(test, !run_ledger_may_follow(&row));
 }
 
@@ -418,6 +440,7 @@ CTEST_SUITE("run_ledger_rules",
             {"the_rows_and_their_runs_are_places", t_the_rows_and_their_runs_are_places},
             {"only_a_run_stopped_by_its_limit_ran_out", t_only_a_run_stopped_by_its_limit_ran_out},
             {"may_follow_requires_publishable_patch", t_may_follow_requires_publishable_patch},
+            {"a_published_run_may_follow_while_its_pull_request_is_open", t_a_published_run_may_follow_while_its_pull_request_is_open},
             {"goes_on_until_the_third_try_and_alone", t_goes_on_until_the_third_try_and_while_nothing_works_on_it},
             {"follower_and_continued_by_null_and_zero", t_follower_and_continued_by_null_and_zero},
             {"only_a_press_in_a_window_counts_as_pressed_after", t_only_a_press_in_a_window_counts_as_pressed_after},
@@ -431,7 +454,7 @@ CTEST_SUITE("run_ledger_rules",
             {"a_good_patch_of_an_agent_that_did_not_finish", t_a_good_patch_of_an_agent_that_did_not_finish},
             {"readers_accept_null_and_empty", t_readers_accept_null_and_empty},
             {"readers_find_newest_and_live", t_readers_find_newest_and_live},
-            {"the_number_of_runs_is_one_unless_two", t_the_number_of_runs_is_one_unless_two_is_recorded},
+            {"the_number_of_runs_is_one_unless_two_to_four", t_the_number_of_runs_is_one_unless_two_to_four_are_recorded},
             {"seconds_rounds_and_clamps", t_seconds_rounds_and_clamps},
             {"an_ending_without_a_good_patch_has_its_kind", t_an_ending_without_a_good_patch_has_its_kind},
             {"a_good_patch_or_another_phase_is_no_ending", t_a_good_patch_or_another_phase_is_no_ending},

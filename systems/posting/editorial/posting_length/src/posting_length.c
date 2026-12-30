@@ -2,6 +2,8 @@
 
 #include "lib/fmt/jutf8/jutf8.h"
 
+enum { UTF16_UNITS_OF_SURROGATE_PAIR = 2 };
+
 bool posting_length_units(uint8_t service, core_str_t text, uint64_t *units) {
     size_t offset = 0;
     uint64_t total = 0;
@@ -9,7 +11,7 @@ bool posting_length_units(uint8_t service, core_str_t text, uint64_t *units) {
     while (offset < text.len) {
         size_t width = json_utf8_seq_len((const unsigned char *)text.ptr + offset, text.len - offset);
         if (width == 0) return false;
-        total += service == POSTING_LENGTH_SERVICE_TELEGRAM && width == UTF8_MAX_LENGTH ? 2u : 1u;
+        total += service == POSTING_LENGTH_SERVICE_TELEGRAM && width == UTF8_MAX_LENGTH ? UTF16_UNITS_OF_SURROGATE_PAIR : 1u;
         offset += width;
     }
     *units = total;
@@ -46,13 +48,18 @@ static bool goes_with_picture(const posting_content_state *content, const editor
     return posting_content_stays_online(&found) ? found.live_picture != 0 : draft->image_count > 0;
 }
 
+__attribute__((noinline)) static bool caption_over_channel(const posting_content_state *content,
+                                                           const editorial_post_drafted *draft, const char *text,
+                                                           posting_length *size) {
+    posting_content_channel found;
+    if (!posting_content_channel_of(content, draft->channel, &found) || found.has_desc == 0) return false;
+    return !posting_length_fits(&found.desc, (core_str_t){text, draft->text_bytes}, true, size);
+}
+
 bool posting_length_caption_over(const posting_content_state *content, const editorial_post_drafted *draft,
                                  const char *text, posting_view_buf *words) {
-    posting_content_channel found;
     posting_length size;
-    if (!goes_with_picture(content, draft) || !posting_content_channel_of(content, draft->channel, &found)) return false;
-    if (found.has_desc == 0) return false;
-    if (posting_length_fits(&found.desc, (core_str_t){text, draft->text_bytes}, true, &size)) return false;
+    if (!goes_with_picture(content, draft) || !caption_over_channel(content, draft, text, &size)) return false;
     say_over(words, &size);
     return true;
 }

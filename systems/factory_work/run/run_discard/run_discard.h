@@ -45,10 +45,10 @@ typedef struct run_discard_state {
 extern const ev_module run_discard_module;
 extern const char *const run_discard_programs[RUN_DISCARD_STEPS];
 
-uint32_t run_discard_free_slot(const run_discard_table *table);
-uint32_t run_discard_step_index(const run_discard_table *table, uint64_t step_id);
-uint8_t run_discard_refusal(const run_discard_table *table, uint64_t run_id);
-uint8_t run_discard_verdict(const proc_exited *exited);
-run_discard_slot run_discard_after(const run_discard_slot *slot, uint8_t why);
+__attribute__((warn_unused_result)) uint32_t run_discard_free_slot(const run_discard_table *table);
+__attribute__((warn_unused_result)) uint32_t run_discard_step_index(const run_discard_table *table, uint64_t step_id);
+__attribute__((warn_unused_result)) uint8_t run_discard_refusal(const run_discard_table *table, uint64_t run_id);
+__attribute__((warn_unused_result)) uint8_t run_discard_verdict(const proc_exited *exited);
+__attribute__((warn_unused_result)) run_discard_slot run_discard_after(const run_discard_slot *slot, uint8_t why);
 
 #endif

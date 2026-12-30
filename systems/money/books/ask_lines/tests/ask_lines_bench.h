@@ -48,31 +48,31 @@ typedef struct bench_account_seed {
     int32_t opened_day;
 } bench_account_seed;
 
-bool ask_lines_bench_start(void);
-evtest_kit *ask_lines_bench_kit(void);
-bankbook_book *ask_lines_bench_book(void);
-money_invoices_slice *ask_lines_bench_invoices(void);
-bankbook_book *bench_book_aside(void);
-money_invoices_slice *bench_invoices_aside(void);
-uint8_t ask_lines_bench_account(const bench_account_seed *seed);
-uint16_t ask_lines_bench_statement(uint8_t account, const char *from, const char *until);
+__attribute__((warn_unused_result)) bool ask_lines_bench_start(void);
+__attribute__((warn_unused_result)) evtest_kit *ask_lines_bench_kit(void);
+__attribute__((warn_unused_result)) bankbook_book *ask_lines_bench_book(void);
+__attribute__((warn_unused_result)) money_invoices_slice *ask_lines_bench_invoices(void);
+__attribute__((warn_unused_result)) bankbook_book *bench_book_aside(void);
+__attribute__((warn_unused_result)) money_invoices_slice *bench_invoices_aside(void);
+__attribute__((warn_unused_result)) uint8_t ask_lines_bench_account(const bench_account_seed *seed);
+__attribute__((warn_unused_result)) uint16_t ask_lines_bench_statement(uint8_t account, const char *from, const char *until);
 void ask_lines_bench_files(uint32_t count);
-int32_t ask_lines_bench_day(const char *text);
+__attribute__((warn_unused_result)) int32_t ask_lines_bench_day(const char *text);
 
-call_request ask_lines_bench_call(uint16_t tool, uint32_t args_bytes);
-evtest_rc ask_lines_bench_send(const call_request *call, const void *tail, uint32_t tail_bytes, int64_t time_us);
-evtest_rc ask_lines_bench_ask(uint16_t tool, const char *arguments);
-uint32_t ask_lines_bench_outputs(void);
-bool ask_lines_bench_output(uint32_t index, uint16_t *kind, const unsigned char **payload, uint32_t *bytes);
-bool bench_only(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const char *tail);
+__attribute__((warn_unused_result)) call_request ask_lines_bench_call(uint16_t tool, uint32_t args_bytes);
+__attribute__((warn_unused_result)) evtest_rc ask_lines_bench_send(const call_request *call, const void *tail, uint32_t tail_bytes, int64_t time_us);
+__attribute__((warn_unused_result)) evtest_rc ask_lines_bench_ask(uint16_t tool, const char *arguments);
+__attribute__((warn_unused_result)) uint32_t ask_lines_bench_outputs(void);
+__attribute__((warn_unused_result)) bool ask_lines_bench_output(uint32_t index, uint16_t *kind, const unsigned char **payload, uint32_t *bytes);
+__attribute__((warn_unused_result)) bool bench_only(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const char *tail);
 
-bool ask_lines_bench_refused(uint16_t tool, const char *arguments, const char *text);
-bool ask_lines_bench_broken(uint16_t tool, const char *arguments);
-bool ask_lines_bench_answered(uint16_t tool, const char *arguments, const books_answered *answered, const char *text);
-bool bench_sends_account(const char *arguments, const books_set_account *request);
-bool bench_sends_statement(const char *arguments, const books_submit_statement *request);
-bool bench_sends_lines(const char *arguments, const books_submit_lines *batch, const books_line_put *lines);
-books_line_put ask_lines_bench_line(const char *booked, int64_t amount_cents, uint16_t seq);
+__attribute__((warn_unused_result)) bool ask_lines_bench_refused(uint16_t tool, const char *arguments, const char *text);
+__attribute__((warn_unused_result)) bool ask_lines_bench_broken(uint16_t tool, const char *arguments);
+__attribute__((warn_unused_result)) bool ask_lines_bench_answered(uint16_t tool, const char *arguments, const books_answered *answered, const char *text);
+__attribute__((warn_unused_result)) bool bench_sends_account(const char *arguments, const books_set_account *request);
+__attribute__((warn_unused_result)) bool bench_sends_statement(const char *arguments, const books_submit_statement *request);
+__attribute__((warn_unused_result)) bool bench_sends_lines(const char *arguments, const books_submit_lines *batch, const books_line_put *lines);
+__attribute__((warn_unused_result)) books_line_put ask_lines_bench_line(const char *booked, int64_t amount_cents, uint16_t seq);
 
 void ask_lines_bench_direct(const bench_scene *scene, const call_request *call, int64_t time_us, bench_capture *capture);
 

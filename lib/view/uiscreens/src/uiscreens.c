@@ -35,6 +35,24 @@ static void draw_one(uiscreens *screens, const void *state, uint32_t bytes, uint
     if (surface->surface_id.len > 0u) screens->present |= bit;
 }
 
+static bool same_press(const a2ui_press_t *left, const a2ui_press_t *right) {
+    return left->session == right->session && left->input == right->input;
+}
+
+static void note_answer(uiscreens *screens, const void *state, uint32_t slot) {
+    uiscreens_answer *answer = &screens->answers[slot];
+    a2ui_press_t press = {0, 0};
+    bool named = screens->config.look->answered(state, slot, &press);
+    if (!named) answer->waiting = false;
+    if (!named || (answer->seen && same_press(&answer->press, &press))) return;
+    *answer = (uiscreens_answer){.press = press, .seen = true, .waiting = true};
+}
+
+static void note_answers(uiscreens *screens, const void *state) {
+    if (screens->config.look->answered == NULL || state == NULL) return;
+    for (uint32_t slot = 0; slot < UISCREENS_SLOTS; slot++) note_answer(screens, state, slot);
+}
+
 void uiscreens_refresh(uiscreens *screens, const void *state, uint32_t bytes) {
     a2ui_view_surface_t *swap;
     if (screens == NULL || screens->config.look == NULL) return;
@@ -45,11 +63,13 @@ void uiscreens_refresh(uiscreens *screens, const void *state, uint32_t bytes) {
     screens->broken = 0u;
     screens->gen++;
     for (uint32_t index = 0; index < screens->config.surface_count; index++) draw_one(screens, state, bytes, index);
+    note_answers(screens, state);
 }
 
 void uiscreens_reset(uiscreens *screens, uint32_t slot) {
     if (screens == NULL || slot >= UISCREENS_SLOTS) return;
     memset(&screens->open[slot], 0, sizeof screens->open[slot]);
+    screens->answers[slot].waiting = false;
 }
 
 uint32_t uiscreens_skipped(const uiscreens *screens, uint32_t slot) {

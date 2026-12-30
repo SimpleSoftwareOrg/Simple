@@ -5,23 +5,7 @@ bool posting_view_caller_is_owner(const posting_view_ctx *ctx) {
     return posting_setup_is_owner(ctx->facts.owners, &ctx->answer->call.ticket);
 }
 
-static uint64_t messages_age_s(const posting_view_ctx *ctx, const mail_waiting_for_posting *summary) {
-    int64_t now_s;
-    if (summary->waiting_count == 0 || ctx->now_us == INT64_MIN || summary->oldest_received_utc == INT64_MIN) return 0;
-    now_s = ctx->now_us / 1000000;
-    if (now_s < summary->oldest_received_utc) return 0;
-    return (uint64_t)now_s - (uint64_t)summary->oldest_received_utc;
-}
-
 void posting_view_append_messages(posting_view_buf *buf, const posting_view_ctx *ctx) {
     const mail_waiting_for_posting *summary = &ctx->facts.messages->summary;
-    posting_view_buf_cstr(buf, "messages count=");
-    posting_view_buf_u64(buf, summary->waiting_count);
-    posting_view_buf_cstr(buf, " oldest_age_s=");
-    posting_view_buf_u64(buf, messages_age_s(ctx, summary));
-    if (summary->waiting_count == 0) {
-        posting_view_buf_cstr(buf, " action=none\n");
-        return;
-    }
-    posting_view_buf_cstr(buf, " action=inbox_waiting\n");
+    posting_lines_put_messages(buf, ctx->now_us, summary->waiting_count, summary->oldest_received_utc);
 }

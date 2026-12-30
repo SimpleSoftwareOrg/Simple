@@ -8,10 +8,10 @@ Pure: no clock, no files, no state, no allocation. The table of rows is the call
 |---|---|
 | `pageaddress_read(rows, count, text, &address)` | true and `address` set when `text` is an address of one row; false leaves `address` as it was |
 | `pageaddress_write(rows, count, &address, &text)` | appends the address; true only when reading it back gives the same row and values, else nothing is added |
-| `pageaddress_sound(rows, count, &bad_row)` | `PAGEADDRESS_SOUND`, or the first fault and its row; a test of the table calls it |
+| `pageaddress_sound(rows, count, &bad_row)` | `PAGEADDRESS_SOUND`, or the first fault in table order and the row that has it (for parents: the row whose parent is missing, or the first row of the circle); a test of the table calls it |
 
-A row is `{name, pattern, parent, title, thing, area, takes}`. `parent` is the name of another row or NULL. `thing` and `area`
-are the caller's and are not read here. `takes` has bit `1 << name` for each name that may stand behind `?`.
+A row is `{name, pattern, parent, title, thing, area, takes, reserved, says}`. `parent` is the name of another row or NULL. `thing`, `area` and `says`
+(one optional quiet line for the page list; may be NULL) are the caller's and are not read here. `takes` has bit `1 << name` for each name that may stand behind `?`.
 Values are slices of the text given to `pageaddress_read`.
 
 ## Pattern
@@ -30,6 +30,7 @@ Values are slices of the text given to `pageaddress_read`.
 | `{place}` | 0 to 9999, no leading zero |
 | `{form}` | 32 of `0-9a-f` |
 | `{field}` | `{name}`, or `{name}.{number}` |
+| `{line}` | `{number}`, `{number}.{number}` or `{number}.{number}.{number}`: a text, a text from one of its lines on, and the version in which the reading began |
 
 When two rows match, the one with a fixed word where the other has a placeholder wins (the first such place decides).
 

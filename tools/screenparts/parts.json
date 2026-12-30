@@ -1,17 +1,33 @@
 {
   "parts": {
-    "Text": {"text": true, "variant": ["body", "caption"], "weight": 9},
+    "Text": {"text": true, "variant": ["body", "caption"], "weight": 9, "juiTone": ["quiet", "accent", "success", "warning", "error"], "juiStrong": true, "juiSize": ["title", "figure"]},
     "Image": {"url": true, "description": true, "fit": ["contain", "cover"], "variant": ["icon", "avatar", "smallFeature", "largeFeature"], "weight": 9},
-    "Icon": {"name": true, "weight": 9},
+    "Icon": {"name": true, "weight": 9, "juiTone": ["quiet", "accent", "success", "warning", "error"]},
     "Row": {"children": true, "justify": ["start", "center", "end", "spaceBetween"], "align": ["start", "center", "end", "stretch"], "weight": 9},
-    "Column": {"children": true, "justify": ["start", "center", "end", "spaceBetween"], "align": ["start", "center", "end", "stretch"], "weight": 9},
-    "Card": {"child": true, "weight": 9},
+    "Column": {"children": true, "justify": ["start", "center", "end", "spaceBetween"], "align": ["start", "center", "end", "stretch"], "weight": 9, "juiRows": true, "juiShown": true},
+    "Card": {"child": true, "weight": 9, "juiTone": ["warning"]},
     "Divider": {"weight": 9},
     "Button": {"child": true, "action": true, "variant": ["default", "primary", "borderless"], "weight": 9},
     "Descriptions": {"title": true, "children": true, "columns": 9, "weight": 9},
-    "DescriptionItem": {"label": true, "child": true, "weight": 9}
+    "DescriptionItem": {"label": true, "child": true, "weight": 9},
+    "Calendar": {"value": true, "today": true, "emptyText": true, "days": ["signs", "boxes"], "children": true, "weight": 9},
+    "CalendarEntry": {"day": true, "text": true, "time": true, "state": true, "juiTone": ["quiet", "accent", "success", "warning", "error"], "action": true, "weight": 9},
+    "TextField": {"label": true, "value": "field", "placeholder": true, "variant": ["shortText", "longText", "number"], "weight": 9},
+    "CheckBox": {"label": true, "value": "field", "weight": 9},
+    "DateTimeInput": {"label": true, "value": "field", "enableDate": true, "enableTime": true, "weight": 9},
+    "Form": {"children": true, "layout": ["horizontal", "vertical"], "weight": 9},
+    "FormItem": {"label": true, "required": true, "help": true, "error": "fault", "child": true, "weight": 9},
+    "MoneyInput": {"label": true, "value": "field", "currency": ["EUR"], "weight": 9},
+    "Select": {"label": true, "value": "field", "children": true, "weight": 9},
+    "SelectOption": {"label": "written", "value": "written"}
   },
-  "needed": {"Image": ["description", "fit"], "Descriptions": ["title"]},
+  "needed": {"Image": ["description", "fit"], "Descriptions": ["title"], "Calendar": ["today", "emptyText", "children"], "CalendarEntry": ["action"], "TextField": ["value"], "DateTimeInput": ["label"], "FormItem": ["label", "error"]},
+  "own": {
+    "Card": {"juiTone": {"anyOf": [{"enum": ["warning"]}, {"$ref": "common_types.json#/$defs/FunctionCall"}]}},
+    "Column": {"juiRows": {"type": "boolean"}, "juiShown": {"$ref": "common_types.json#/$defs/DynamicBoolean"}},
+    "Text": {"juiTone": {"anyOf": [{"enum": ["quiet", "accent", "success", "warning", "error"]}, {"$ref": "common_types.json#/$defs/FunctionCall"}]}, "juiStrong": {"type": "boolean"}, "juiSize": {"enum": ["title", "figure"]}},
+    "Icon": {"juiTone": {"anyOf": [{"enum": ["quiet", "accent", "success", "warning", "error"]}, {"$ref": "common_types.json#/$defs/FunctionCall"}]}}
+  },
   "icons": [
     "add", "arrowForward", "calendarToday", "check", "close", "edit", "error", "event", "help", "home", "info", "mail", "notifications", "pause",
     "person", "phone", "photo", "refresh", "send", "settings", "star", "stop", "warning"

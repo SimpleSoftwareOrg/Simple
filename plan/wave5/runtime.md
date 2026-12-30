@@ -305,6 +305,10 @@ static inline bool ev_time_known(const ev_head *head) {
     return head->time_us != INT64_MIN;
 }
 
+static inline uint16_t ev_head_version(const ev_head *head) {
+    return head->reserved;
+}
+
 _Static_assert(sizeof(ev_head) == EV_HEAD_BYTES, "the event head is 32 bytes");
 _Static_assert(offsetof(ev_head, kind) == 4, "kind is at byte 4");
 _Static_assert(offsetof(ev_head, reserved) == 6, "reserved is at byte 6");
@@ -321,7 +325,7 @@ _Static_assert(EV_MAX_FIXED_BYTES % EV_ALIGN == 0, "the fixed part cap is aligne
 |---|---|
 | `len` | payload bytes after the head: the entry's fixed part plus the tail in use |
 | `kind` | `scope × 4096 + index` in the owning system's numbering (decision 4); never `EV_NO_KIND` |
-| `reserved` | always 0; the layout check refuses anything else |
+| `reserved` | the number of the version of the system that wrote the event, read with `ev_head_version`; 0: not known. A module always sees 0. **What a number stands for:** the last `rt.version` of that system with that number before the record, in the same event file; after 65,535 the numbers begin again at 1, so a reader never keeps one table for a whole file, and never one for several files. **In a received record** it is the number of the receiving system; the number of the source stands in the record of the source |
 | `seq` | position in the owning system's stream, from 1 |
 | `cause` | `seq` of the event whose handler emitted this one; 0 for an input (a driver input, a routed input or `rt.started`). In memory, for a routed record: its number in the source's stream (`ev_source_seq` of `evsource.h`); stored as 0. Inside an imported range any value |
 | `time_us` | the step's stamp, microseconds since 1970 UTC: the wall clock when a driver input or `rt.started` started the step, the origin record's stamp when a routed record did (decision 10); `INT64_MIN` when unknown; not monotonic within a stream, across steps or systems |
@@ -340,6 +344,7 @@ _Static_assert(EV_MAX_FIXED_BYTES % EV_ALIGN == 0, "the fixed part cap is aligne
 | `ev_view_kind` | the real kind of slot `index` for this instance, `EV_NO_KIND` past the slots |
 | `ev_view_base`, `ev_view_system` | the instance's scope base and system number, for values a module writes into payloads |
 | `ev_time_known` | false when `time_us` is `INT64_MIN` |
+| `ev_head_version` | the number of the version of the system that wrote the event (`reserved`); 0 when it is not known, and always 0 in a head the runtime gives to a handler or a fold |
 
 Every pointer from the view, from `ev_reserve`, from `ev_scratch` and the `head` and `payload` arguments is valid
 only during the call. A handler keeps none of them. After a `NULL` from `ev_reserve` (through an emit function)
@@ -399,7 +404,9 @@ enum {
     EV_INBOX_ENTRY_OVERHEAD = 8
 };
 
-enum { EV_KIND_STEP_REFUSED = 0, EV_KIND_STARTED = 1, EV_NO_INSTANCE = 0xFFFF };
+enum { EV_KIND_STEP_REFUSED = 0, EV_KIND_STARTED = 1, EV_KIND_VERSION = 2, EV_NO_INSTANCE = 0xFFFF };
+
+enum { EV_VERSION_DIGEST_BYTES = 32, EV_VERSION_PROGRAM = 1, EV_VERSION_SHARED_OBJECT = 2, EV_VERSION_LAST = 0xFFFF };
 
 typedef enum { EV_U8 = 1, EV_U16, EV_U32, EV_U64, EV_I8, EV_I16, EV_I32, EV_I64, EV_CHAR } ev_scalar;
 
@@ -439,6 +446,13 @@ typedef struct {
 typedef struct {
     uint64_t starts;
 } ev_started;
+
+typedef struct {
+    uint8_t digest[32];
+    uint16_t index;
+    uint16_t form;
+    uint8_t reserved[4];
+} ev_version;
 
 typedef struct {
     const char *name;
@@ -509,6 +523,7 @@ typedef struct {
     uint32_t bytes;
     const ev_fold *folds;
     uint16_t fold_count;
+    uint16_t mark;
 } ev_selector;
 
 typedef struct {
@@ -588,10 +603,12 @@ typedef struct {
 
 extern const ev_entry ev_rt_step_refused_entry;
 extern const ev_entry ev_rt_started_entry;
+extern const ev_entry ev_rt_version_entry;
 extern const ev_catalog ev_rt_catalog;
 
 _Static_assert(sizeof(ev_step_refused) == 32, "rt.step_refused has a 32-byte fixed part");
 _Static_assert(sizeof(ev_started) == 8, "rt.started has an 8-byte fixed part");
+_Static_assert(sizeof(ev_version) == 40, "rt.version has a 40-byte fixed part");
 _Static_assert(EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + EV_MAX_ENTRIES - 1 < EV_NO_KIND, "no kind is EV_NO_KIND");
 _Static_assert(EV_STEP_REFUSAL_BYTES == EV_RECORD_EVENT_OVERHEAD + 32, "a refusal is one 32-byte event record");
 
@@ -611,7 +628,7 @@ _Static_assert(EV_STEP_REFUSAL_BYTES == EV_RECORD_EVENT_OVERHEAD + 32, "a refusa
 | `ev_handler` | a handler row: the instance handles `kind` (absolute or a slot), whose entry is `entry` and whose least length is `least` (`entry->fixed_bytes`); `handle` is the row's typed thunk; `emits` is everything the call may emit |
 | `ev_fold` | a fold row of a selector: `kind`, `entry`, `least` as above; `fold` is the typed thunk |
 | `ev_read` | a selector the module reads, by name, and the size it expects. Position `k` in the list is index `k` of the view |
-| `ev_selector` | a selector of the module: its part `[offset, offset + bytes)` of the module's state struct, and its fold rows. No fold rows: a constant selector |
+| `ev_selector` | a selector of the module: its part `[offset, offset + bytes)` of the module's state struct, and its fold rows. No fold rows: a constant selector. `mark` is a number the module raises when the same bytes mean something else, or when its folds compute something else from the same records; a running system then does not take the state of the version before (`evhost_swap`). Write the fields with their names, so that a new one breaks nobody: the test kits of seven drivers build a system by hand (`tests/kit_app.c` in `lib/drv/{consolelock,framecheck,guestmon,linelink,nodelink,pageread,proc}`) |
 | `ev_module.slots` | the entries the module names by slot; slot `i` is kind `EV_SCOPE_SLOT × 4096 + i` in the module's rows |
 | `ev_module.state_bytes` | `sizeof` the module's state struct (0 when it has no selectors) |
 | `ev_module.scratch_bytes` | the scratch the module needs per call, 0 for none |
@@ -623,6 +640,7 @@ _Static_assert(EV_STEP_REFUSAL_BYTES == EV_RECORD_EVENT_OVERHEAD + 32, "a refusa
 | overheads | an EVENT record is `48 + round8(len)` bytes, a RECEIVED record `64 + round8(len)`, a refusal record 80, an inbox entry `8 + round8(len)` |
 | `ev_step_refused` | payload of `rt.step_refused` (section 9.4) |
 | `ev_started` | payload of `rt.started`: the count of starts of the file, this one included |
+| `ev_version` | payload of `rt.version`: `digest` the SHA-256 of the code that runs, `index` its number in this file (1 to `EV_VERSION_LAST`, then 1 again), `form` `EV_VERSION_PROGRAM` (the program file) or `EV_VERSION_SHARED_OBJECT` (the system's shared object). Only the host writes it, before the first record that carries the number |
 
 **The runtime catalog** `ev_rt_catalog`, defined in `src/evdecl_runtime.c`: name `rt`, scope 0, lock file
 `lib/rt/evdecl/runtime.lock` (its lock test is in `lib/rt/evcat/tests`, because it needs `evcat`):
@@ -631,13 +649,17 @@ _Static_assert(EV_STEP_REFUSAL_BYTES == EV_RECORD_EVENT_OVERHEAD + 32, "a refusa
 |---|---|---|---|---|
 | 0 | `rt.step_refused` | `at_seq u64` (0), `origin_seq u64` (8), `reason u16` (16) 1..10 (10 since T517c, 3.8 "Blob windows"), `module u16` (18), `kind u16` (20), `emit_kind u16` (22), `origin_system u16` (24), `reserved u8[6]` (26) | none | external, recorded only |
 | 1 | `rt.started` | `starts u64` (0) | none | external, recorded only |
+| 2 | `rt.version` | `digest u8[32]` (0), `index u16` (32) 1..65535, `form u16` (34) 1..2, `reserved u8[4]` (36) | none | external, recorded only |
 
 ```
 lock 1 rt 0
 0 rt.step_refused 3b65ec69931ebb5f72ff3d928d4285f469b06ef02f06d8d762763ce83f290772
 range field reason 1 10
 1 rt.started 2e489677a752d444c545ab05c14dea6a9fba765ec051720ee623cb688a0adc5e
-head 2 9ddab19f7daf5b225aecf11596feb1e3554f5110987be66c3ddcefc38aabaecf
+2 rt.version 635c50a260205916ff482da58a5914a1b3f608e4e9c266c44947c942b23fd69e
+range field index 1 65535
+range field form 1 2
+head 3 0552f48f0dc21f7f49acb636d115f475cfbe5e6bb8065b48f0c73bd4a3b94907
 ```
 
 The entry hashes and the head are those of revision 2: the reason range grew from 1..8 to 1..9 when
@@ -4180,8 +4202,9 @@ pointer.
 | read table | `static const ev_read <module>_reads[]`, rows `{.selector = "<name>", .bytes = sizeof(<type>)}` |
 | slot table | `static const ev_entry *const <module>_slots[]` and `enum { <MODULE>_SLOT_<ENTRY> = EV_SCOPE_SLOT * EV_SCOPE_KINDS + <i> }`, only when the module names entries it does not own or is generic |
 | descriptor | `const ev_module <module>_module = {...}` with `.state_bytes = sizeof(<module>_state)` and `.scratch_bytes`, the only non-static object; in a family member `src/<module>_glue_<n>.c` (after T522e, 7.4) the one descriptor is `<module>_<n>_module`, and the member holds no slot enum, accessor or emit function |
-| read accessor | `const <type> *<module>_read_<selector>(const ev_view *view)` returning `ev_view_state(view, <k>, sizeof(<type>))`, `k` the row of that selector in the read table |
+| read accessor | `const <type> *<module>_read_<selector>(const ev_view *view)` returning `ev_view_state(view, <k>, sizeof(<type>))`, `k` the row of that selector in the read table; or the same with the row named in the function itself: `enum { row = <k> }; return ev_view_state(view, row, sizeof(<type>));` (exact text below) |
 | emit function, no tail | `bool <module>_emit_<entry>(ev_out *out, const <entry> *event)`: reserve `sizeof *event`, `memcpy` in, `ev_commit`, true; false on NULL |
+| emit function, no tail, no result | `void <module>_emit_<entry>(ev_out *out, const <entry> *event)`: the same without a result, for an event after which no caller asks whether it was taken; on NULL it returns, and the step is refused already (`ev_reserve`) |
 | emit function, tail | `unsigned char *<module>_emit_<entry>(ev_out *out, const <entry> *event, uint32_t tail_bytes)`: reserve `<ENTRY>_BYTES + tail_bytes`, `memcpy` the fixed part in, return the tail; NULL on NULL |
 | emit function, open slot | `unsigned char *<module>_emit_slot(ev_out *out, const ev_view *view, uint16_t slot, uint32_t bytes)`: returns `ev_reserve(out, ev_view_kind(view, slot), bytes)`; the handler fills the `bytes` and calls `ev_commit(out)`; at most one per glue file, only in a file with an emit row of `.entry = NULL` (exact text below) |
 
@@ -4205,6 +4228,21 @@ unsigned char *<m>_emit_slot(ev_out *out, const ev_view *view, uint16_t slot, ui
     return ev_reserve(out, ev_view_kind(view, slot), bytes);
 }
 ```
+
+Exact text of the read accessor that names its row:
+
+```c
+const <type> *<m>_read_<sel>(const ev_view *view) {
+    enum { row = <k> };
+    return ev_view_state(view, row, sizeof(<type>));
+}
+```
+
+`tools/evborders.py` reads the number in the accessor, not a name from elsewhere, and compares it with the read table as it does
+for the bare number. The compiler reads the same number: the innermost `row` is the one of the function, whatever the headers
+declare, and no macro of ours has the name of a word in a glue file (`glue-word-macro`, 7.4). The type may not be called `row`. In
+every glue file the check also refuses what a compiler may cut into other lines, comments or directives than the check does: a
+control character, `%:`, `??`, a `\` at the end of a line, and a character literal.
 
 The open-slot emit reserves the primary kind of the slot. A kind that no emit row of the calling handler declares
 after relocation, an inert open slot and a slot past the module's slots (`EV_NO_KIND`) are refused at run time with
@@ -4601,9 +4639,10 @@ Path kinds (ruling G8):
 | `application-without-wiring-test` | an application without `apps/<A>/app/tests/*_wiring_test.c` registered as a `c_test` |
 | `raw-contract-call` | `ev_reserve(`, `ev_view_state(`, `out->` or `view->` in a module source other than `src/*_glue.c` |
 | `glue-emit-undeclared` | in a glue file, a kind passed to `ev_reserve` that is in no `ev_emit` row of the same file |
-| `glue-read-mismatch` | an accessor's `ev_view_state(view, k, sizeof(T))` where row `k` of the read table does not say `sizeof(T)` |
+| `glue-read-mismatch` | an accessor's `ev_view_state(view, k, sizeof(T))` (or `enum { row = k }` with `ev_view_state(view, row, sizeof(T))`) where `k` is no plain decimal number or row `k` of the read table does not say `sizeof(T)` |
 | `thunk-entry-mismatch` | a thunk's local type differs from the struct of its row's `.entry`, or `.least` is not `sizeof` that struct |
-| `glue-shape` | a glue file that does not match the shape of section 5.2 |
+| `glue-shape` | a glue file that does not match the shape of section 5.2, the plain text included |
+| `glue-word-macro` | in any `.c` or `.h` file of the repository (`gate/`, `third_party/` and the fixtures of the tool tests excepted): a `#define` whose name is a fixed word of the glue items of 5.2 or any word in a glue file, or a word in small letters in `lib/rt/evcontract/evcontract.h`; and what could hide one: an `#include` that names no `.h` file, or names one in a folder that is not read, `#include_next`, `#import`, every `#pragma` and `_Pragma`, the trigraphs of `#` and `\`, white space between a `\` and the end of its line. Directives are read with spliced lines joined, in every branch of an `#if` |
 | `library-reaches-outside` | a target under `lib/drv`, `lib/edge`, `lib/view` or `lib/rt` (outside `[legacy] roots`) depends on something outside its kind's list and its kind's own root, and for a test target also outside `test_may_use` (new in revision 4; `lib/rt` and the test rule in revision 5) |
 | `module-too-large` | a package with more than 2,000 code lines: the `*.c` and `*.h` files of its directory and its subdirectories, without `tests/` and without a subdirectory that has its own `BUCK`; a code line is one with anything but white space once comments are blanked. Every package the check scans, of every kind, legacy roots excepted (new in revision 5) |
 | `generic-absolute-kind` | in a glue file under `lib/mod`, a kind written as a number or as a constant of a catalog other than `rt` instead of a slot; only `EV_KIND_STARTED` and the other runtime kinds may appear absolute (R2-9) |
@@ -4756,7 +4795,7 @@ Every record starts 8-aligned with a 16-byte frame:
 
 A record is valid when: `size` is at least 16, a multiple of 8, at most `RAWFILE_MAX_RECORD_BYTES`, and fits the
 bytes present; the CRC matches; the type is known; zero fields are zero; for EVENT and RECEIVED the head's
-`reserved` is 0, `len` at most `EV_MAX_PAYLOAD_BYTES`, `size` equals the formula and padding is zero; for RECEIVED
+`reserved` may hold any number (3.1), `len` is at most `EV_MAX_PAYLOAD_BYTES`, `size` equals the formula and padding is zero; for RECEIVED
 the origin system is not 0 and not its own system; for COMMIT `size` is 40, system 0 and `file_value` equal to the
 header's. Event records carry their `seq`, so nothing else numbers them. All arithmetic on sizes and offsets is
 64-bit.
@@ -5401,7 +5440,8 @@ replays inside the visit, with `evlink` in replay mode, whose model routes come 
    only a refused step.
 5. The produced records must equal the stored ones byte for byte, compared as the visit delivers them: frames,
    origins, heads (`len`, `kind`, `reserved`, `seq`, `cause`, `time_us`), payloads, padding and CRCs. The first
-   differing byte ends the replay with `EVREPLAY_DIFFERENT`. A step whose records cross into another group, or
+   differing byte ends the replay with `EVREPLAY_DIFFERENT`. The number in
+   `reserved` is taken over from the stored head first, so it is never a difference. A step whose records cross into another group, or
    that is unfinished at the end of the file, is `EVREPLAY_DIFFERENT` too.
 6. After a refused step, the system's states are cleared and refolded from byte 64 to the end of that step, through
    the spare window. A host closes the group at a refusal (9.1 step 4), so in a host's file the step ends its

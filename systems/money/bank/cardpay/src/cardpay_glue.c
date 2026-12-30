@@ -55,20 +55,18 @@ const money_bank_bank *cardpay_read_bank(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(money_bank_bank));
 }
 
-bool cardpay_emit_sale_set(ev_out *out, const bank_cardpay_sale *event) {
+void cardpay_emit_sale_set(ev_out *out, const bank_cardpay_sale *event) {
     unsigned char *payload = ev_reserve(out, BANK_CARDPAY_SALE_SET, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool cardpay_emit_taken_up_to(ev_out *out, const bank_cardpay_mark *event) {
+void cardpay_emit_taken_up_to(ev_out *out, const bank_cardpay_mark *event) {
     unsigned char *payload = ev_reserve(out, BANK_CARDPAY_TAKEN_UP_TO, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 bool cardpay_emit_rejected(ev_out *out, const bank_cardpay_rejected *event) {

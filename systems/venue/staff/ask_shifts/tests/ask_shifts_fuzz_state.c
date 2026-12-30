@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/ask_shifts/tests/ask_shifts_fuzz.h"
 
 enum { STORED_MAX = 12, FOLD_CAP = 256, EXTRA_SLOT = 40, KIT_SHARE = 0x30 };
@@ -71,16 +72,16 @@ static void stored_defaults(uint64_t *state) {
     staff_default_line line;
     memset(&fact, 0, sizeof fact);
     (void)bench_uuid(series_ids[pick_of(state, 3)], fact.series);
-    fact.line_count = (uint16_t)pick_of(state, 14);
+    fact.line_count = testfit_u16(pick_of(state, 14));
     memcpy(folded, &fact, sizeof fact);
     for (uint16_t index = 0; index < fact.line_count; index++) {
-        line.position = (uint8_t)pick_of(state, 8);
-        line.count = (uint8_t)next_random(state);
+        line.position = testfit_u8(pick_of(state, 8));
+        line.count = next_random(state) & UINT8_MAX;
         line.start_offset = offsets[pick_of(state, sizeof offsets / sizeof offsets[0])];
         line.end_offset = offsets[pick_of(state, sizeof offsets / sizeof offsets[0])];
         memcpy(folded + sizeof fact + index * sizeof line, &line, sizeof line);
     }
-    fold_into(STAFF_SHIFTS_DEFAULTS_SET, (uint32_t)(sizeof fact + fact.line_count * sizeof line),
+    fold_into(STAFF_SHIFTS_DEFAULTS_SET, testfit_u32(sizeof fact + fact.line_count * sizeof line),
               extremes[pick_of(state, sizeof extremes / sizeof extremes[0])]);
 }
 
@@ -89,9 +90,9 @@ static void stored_row(uint64_t *state) {
     staff_shift_row fact;
     memset(&fact, 0, sizeof fact);
     (void)bench_uuid(events[pick_of(state, sizeof events / sizeof events[0])], fact.event);
-    fact.position = (uint8_t)pick_of(state, 7);
+    fact.position = testfit_u8(pick_of(state, 7));
     fact.slot = slots[pick_of(state, sizeof slots)];
-    fact.flags = (uint8_t)next_random(state);
+    fact.flags = next_random(state) & UINT8_MAX;
     fact.person = persons[pick_of(state, sizeof persons / sizeof persons[0])];
     fact.start_offset = offsets[pick_of(state, sizeof offsets / sizeof offsets[0])];
     fact.end_offset = offsets[pick_of(state, sizeof offsets / sizeof offsets[0])];
@@ -104,12 +105,12 @@ static void stored_note(uint64_t *state) {
     staff_note fact;
     memset(&fact, 0, sizeof fact);
     (void)bench_uuid(events[pick_of(state, sizeof events / sizeof events[0])], fact.event);
-    fact.position = (uint8_t)pick_of(state, 7);
-    fact.slot = (uint8_t)pick_of(state, 4);
-    fact.note_bytes = (uint16_t)pick_of(state, 3);
+    fact.position = testfit_u8(pick_of(state, 7));
+    fact.slot = testfit_u8(pick_of(state, 4));
+    fact.note_bytes = testfit_u16(pick_of(state, 3));
     memcpy(folded, &fact, sizeof fact);
     memset(folded + sizeof fact, 'n', fact.note_bytes);
-    fold_into(STAFF_SHIFTS_NOTE_SET, (uint32_t)(sizeof fact + fact.note_bytes), 1000);
+    fold_into(STAFF_SHIFTS_NOTE_SET, testfit_u32(sizeof fact + fact.note_bytes), 1000);
 }
 
 static void stored_frozen(uint64_t *state) {
@@ -128,8 +129,8 @@ static void stored_extra(uint64_t *state) {
     memset(entry, 0, sizeof *entry);
     entry->used = 1;
     (void)bench_uuid(events[2u + pick_of(state, 2)], entry->core.event_id);
-    entry->core.brand = (uint8_t)pick_of(state, 2);
-    entry->core.status = (uint8_t)pick_of(state, 4);
+    entry->core.brand = testfit_u8(pick_of(state, 2));
+    entry->core.status = testfit_u8(pick_of(state, 4));
     entry->core.start_utc = extremes[pick_of(state, sizeof extremes / sizeof extremes[0])];
     entry->core.end_utc = extremes[pick_of(state, sizeof extremes / sizeof extremes[0])];
     if (pick_of(state, 2) == 0u) (void)bench_uuid(series_ids[pick_of(state, 3)], entry->series);
@@ -163,7 +164,7 @@ static void open_once(void) {
 
 void fuzz_prepare(const uint8_t *data) {
     uint64_t state = 0;
-    uint8_t stored = (uint8_t)(data[15] % (STORED_MAX + 1u));
+    uint8_t stored = data[15] % (STORED_MAX + 1u);
     memcpy(&state, data + 24, sizeof state);
     open_once();
     work = base_roster;

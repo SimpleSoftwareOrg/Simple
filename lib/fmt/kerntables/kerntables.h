@@ -64,9 +64,9 @@ typedef struct kerngroup_row {
 } kerngroup_row;
 
 void kerntables_open(kernrows *rows, core_str_t text);
-bool kerntables_cpu(kernrows *rows, kerncpu_row *row);
-bool kerntables_disk(kernrows *rows, kerndisk_row *row);
-bool kerntables_card(kernrows *rows, kerncard_row *row);
-bool kerntables_group(kernrows *rows, kerngroup_row *row);
+__attribute__((warn_unused_result)) bool kerntables_cpu(kernrows *rows, kerncpu_row *row);
+__attribute__((warn_unused_result)) bool kerntables_disk(kernrows *rows, kerndisk_row *row);
+__attribute__((warn_unused_result)) bool kerntables_card(kernrows *rows, kerncard_row *row);
+__attribute__((warn_unused_result)) bool kerntables_group(kernrows *rows, kerngroup_row *row);
 
 #endif

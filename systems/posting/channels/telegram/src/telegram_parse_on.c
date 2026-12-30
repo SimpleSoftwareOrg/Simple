@@ -88,7 +88,7 @@ static bool run_parse(const ev_view *evview, const telegram_go_slot *slot, const
     input.scratch = room->json;
     if (!telegram_parse_answer(&input, &room->parsed)) return false;
     emit_refusal_if_any(evout, slot, &room->parsed, room->safe);
-    (void)telegram_emit_result(evout, &room->parsed.result);
+    telegram_emit_result(evout, &room->parsed.result);
     return true;
 }
 

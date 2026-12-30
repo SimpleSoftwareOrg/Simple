@@ -13,7 +13,7 @@ typedef struct scan_key {
     unsigned char bytes[SCAN_KEY_MAX];
 } scan_key;
 
-bool scan_key_take(const unsigned char *file, size_t len, scan_key *key);
-bool scan_holds(const scan_key *key, const unsigned char *bytes, size_t len);
+__attribute__((warn_unused_result)) bool scan_key_take(const unsigned char *file, size_t len, scan_key *key);
+__attribute__((warn_unused_result)) bool scan_holds(const scan_key *key, const unsigned char *bytes, size_t len);
 
 #endif

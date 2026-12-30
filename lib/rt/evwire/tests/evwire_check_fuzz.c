@@ -166,6 +166,7 @@ static void check_both_modes(const kit_app *kit) {
         evwire_finding finding = evwire_check(&args, &report);
         require(finding <= EVWIRE_MODULE_CLASH && report.finding == finding);
         require(evwire_finding_name(finding) != NULL);
+        require(evwire_declared(&args) == (finding != EVWIRE_ARG));
     }
 }
 

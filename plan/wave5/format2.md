@@ -38,7 +38,7 @@ by the header version only, and format 2 code refuses any other version. Little-
 | 24 | 8 | `origin_offset` | the file offset of the origin EVENT record: 8-aligned and at least 64 |
 | 32 | 4 | `len` | the origin's payload length, at most `EV_MAX_PAYLOAD_BYTES` (65,504) |
 | 36 | 2 | `kind` | the receiving kind: the route's `into_kind`, or 0 for a routed refusal |
-| 38 | 2 | `reserved` | 0 |
+| 38 | 2 | `reserved` | the number of the version of the receiving system, 0 when it is not known (`ev_head_version`; #1607). The number of the source stands in the record of the source |
 | 40 | 8 | `seq` | the receiving system's next `seq` |
 | 48 | 8 | `cause` | 0. Every writer stores 0 (`evhost_run.c:51-52`, `convert_group.c:121`). Parse does not check it, as in format 1 |
 | 56 | 8 | `time_us` | the origin's `time_us` (decision 10) |
@@ -67,7 +67,7 @@ A RECEIVED record parses when all of the following hold:
 - the frame passes the checks that apply today;
 - `size` is 72 and the CRC matches;
 - detail is 1 to 65,535 and is not its own system;
-- `reserved` is 0 and `len` is at most 65,504;
+- `len` is at most 65,504 (`reserved` is taken as stored: it is the version number of the receiving system);
 - `origin_offset` is 8-aligned and at least 64;
 - bytes 68 to 71 are zero.
 
@@ -421,7 +421,8 @@ In the validity paragraph, replace "for EVENT and RECEIVED the head's `reserved`
 `EV_MAX_PAYLOAD_BYTES`, `size` equals the formula and padding is zero; for RECEIVED the origin system is not 0 and not
 its own system" by:
 
-> for EVENT and RECEIVED the head's `reserved` is 0 and `len` at most `EV_MAX_PAYLOAD_BYTES`; for EVENT `size`
+> for EVENT and RECEIVED `len` is at most `EV_MAX_PAYLOAD_BYTES`, and the head's `reserved` is any number: the version
+> of the system that wrote the record, 0 when it is not known; for EVENT `size`
 > equals the formula and padding is zero; for RECEIVED `size` is 72, bytes 68 to 71 are zero, the origin system is
 > not 0 and not its own system, and `origin_offset` is 8-aligned and at least 64
 

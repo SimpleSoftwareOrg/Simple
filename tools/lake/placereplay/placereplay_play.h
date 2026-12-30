@@ -40,6 +40,7 @@ typedef struct placereplay_answer {
     costbook_source source;
     uint32_t allowed_memory_kib;
     uint32_t allowed_space_kib;
+    bool guessed;
 } placereplay_answer;
 
 typedef struct placereplay_total {

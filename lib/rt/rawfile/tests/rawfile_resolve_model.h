@@ -11,8 +11,8 @@ typedef struct model_image {
     uint64_t synced_end;
 } model_image;
 
-uint32_t model_origin_bytes(const rawfile_record *record);
-uint64_t model_origin_end(const rawfile_record *record);
-rawfile_rc model_resolve(const model_image *image, const rawfile_record *record);
+__attribute__((warn_unused_result)) uint32_t model_origin_bytes(const rawfile_record *record);
+__attribute__((warn_unused_result)) uint64_t model_origin_end(const rawfile_record *record);
+__attribute__((warn_unused_result)) rawfile_rc model_resolve(const model_image *image, const rawfile_record *record);
 
 #endif

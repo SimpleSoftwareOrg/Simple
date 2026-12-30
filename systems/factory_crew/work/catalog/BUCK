@@ -1,0 +1,66 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = [
+        "crew_work_catalog.c",
+        "src/crew_account_entries.c",
+        "src/crew_cost_entries.c",
+        "src/crew_money_entries.c",
+        "src/crew_seat_entries.c",
+    ],
+    headers = [
+        "crew_account_records.h",
+        "crew_cost_records.h",
+        "crew_money_records.h",
+        "crew_seat_records.h",
+        "crew_work_catalog.h",
+    ],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/proc/catalog:catalog",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "purse",
+    srcs = ["src/crew_purse.c"],
+    headers = ["crew_purse.h"],
+    exported_deps = [":catalog"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/crew_work_kit.c"],
+    headers = ["tests/crew_work_kit.h"],
+    exported_deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_embed(name = "crew_work_lock", src = "work.lock", symbol = "crew_work_lock", max_bytes = 65536)
+
+c_test(
+    name = "crew_work_lock_test",
+    srcs = ["tests/crew_work_lock_test.c"],
+    deps = [
+        ":catalog",
+        ":crew_work_lock",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/proc/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+    ],
+)
+
+c_test(name = "crew_rows_test", srcs = ["tests/crew_rows_test.c"], deps = [":kit"])
+
+c_test(name = "crew_codes_test", srcs = ["tests/crew_codes_test.c"], deps = [":catalog"])
+
+c_test(name = "crew_payload_test", srcs = ["tests/crew_payload_test.c"], deps = [":kit"])
+
+c_test(name = "crew_purse_test", srcs = ["tests/crew_purse_test.c"], deps = [":kit", ":purse"])
+
+c_fuzz(name = "crew_work_fuzz", srcs = ["tests/crew_work_fuzz.c"], deps = [":kit", ":purse"])

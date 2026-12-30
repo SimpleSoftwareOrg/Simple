@@ -5,8 +5,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "apps/factory/root/factory_leaks.h"
-#include "apps/factory/root/factory_model.h"
+#include "apps/factory/keyfiles/factory_leaks.h"
+#include "apps/factory/keyfiles/factory_model.h"
 #include "lib/drv/rootserve/rootserve.h"
 #include "lib/io/posix_fs/posix_fs.h"
 #include "lib/mod/proc/catalog/proc_catalog.h"
@@ -27,14 +27,15 @@ typedef struct factory_dirs {
     const char *key;
     const char *toolchains;
     bool login;
+    bool other_tools;
     const char *scan;
     factory_model_port model;
     factory_model_scratch scratch;
     char path[FACTORY_DIRS_PATH];
 } factory_dirs;
 
-const char *factory_dirs_refusal(factory_dirs *dirs);
-int64_t factory_dirs_open(void *ctx, const char *handle, size_t len);
+__attribute__((warn_unused_result)) const char *factory_dirs_refusal(factory_dirs *dirs);
+__attribute__((warn_unused_result)) int64_t factory_dirs_open(void *ctx, const char *handle, size_t len);
 void factory_dirs_close(void *ctx, int64_t descriptor);
 
 #endif

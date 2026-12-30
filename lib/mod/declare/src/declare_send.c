@@ -55,6 +55,7 @@ static void consider(declare_work *work, declare_ref ref) {
     unsigned char hash[DECLARE_HASH_BYTES];
     uint32_t bytes = 0;
     if (wait->accepted == 0u && !owed(work, wait)) return;
+    if (wait->accepted == 1u && !work->starting && declare_digest_is(work->table, ref, wait->hash)) return;
     bytes = declare_wire_write(work->table, ref, work->scratch->wire, DECLARE_WIRE_MAX);
     if (bytes == 0u) return;
     declare_wire_hash(work->scratch->wire, bytes, hash);
@@ -71,8 +72,8 @@ static void scan(declare_work *work) {
     for (uint32_t nth = 0; nth < sizeof order; nth++) {
         uint8_t kind = order[nth];
         uint32_t count = declare_rows_of(work->table, kind);
-        for (uint32_t row = 0; row < count && going(work); row++) {
-            consider(work, (declare_ref){.row_kind = kind, .reserved = 0, .row = (uint16_t)row});
+        for (uint16_t row = 0; row < count && going(work); row++) {
+            consider(work, (declare_ref){.row_kind = kind, .reserved = 0, .row = row});
         }
     }
 }
@@ -91,7 +92,7 @@ void declare_on_tick(const ev_view *view, const ev_head *head, const clock_tick 
     if (!work_open(&work, view, out)) return;
     work.missed = event->missed;
     scan(&work);
-    (void)clockwake_after_tick(out, DECLARE_SLOT_WAKE, need_after(&work, DECLARE_FOLD_TICK), event);
+    clockwake_after_tick(out, DECLARE_SLOT_WAKE, need_after(&work, DECLARE_FOLD_TICK), event);
 }
 
 void declare_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
@@ -101,7 +102,7 @@ void declare_on_started(const ev_view *view, const ev_head *head, const ev_start
     if (!work_open(&work, view, out)) return;
     work.starting = true;
     scan(&work);
-    (void)clockwake_after_start(out, DECLARE_SLOT_WAKE, need_after(&work, DECLARE_FOLD_START));
+    clockwake_after_start(out, DECLARE_SLOT_WAKE, need_after(&work, DECLARE_FOLD_START));
 }
 
 void declare_on_step_refused(const ev_view *view, const ev_head *head, const ev_step_refused *event, ev_out *out) {
@@ -110,7 +111,7 @@ void declare_on_step_refused(const ev_view *view, const ev_head *head, const ev_
     if (progress == NULL || head->cause != 0u || event->origin_seq == 0u) return;
     for (uint32_t place = 0; place < DECLARE_PLACES; place++) {
         if (!declare_refusal_hits(&progress->rows[place], event->origin_seq)) continue;
-        (void)clockwake_after_step(out, DECLARE_SLOT_WAKE, need, progress->wake_s);
+        clockwake_after_step(out, DECLARE_SLOT_WAKE, need, progress->wake_s);
         return;
     }
 }

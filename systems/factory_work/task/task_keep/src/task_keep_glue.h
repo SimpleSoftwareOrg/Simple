@@ -40,15 +40,15 @@ void task_keep_book_on_created(void *state, const ev_head *head, const task_crea
 void task_keep_book_on_refused(void *state, const ev_head *head, const task_refused *event);
 void task_keep_waits_on_call_asked(void *state, const ev_head *head, const call_request *event);
 
-const task_book *task_keep_read_book(const ev_view *view);
-const task_waits *task_keep_read_waits(const ev_view *view);
+__attribute__((warn_unused_result)) const task_book *task_keep_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) const task_waits *task_keep_read_waits(const ev_view *view);
 
-bool task_keep_split(const task_keep_sizes *sizes, ev_bytes tail, task_keep_parts *parts);
+__attribute__((warn_unused_result)) bool task_keep_split(const task_keep_sizes *sizes, ev_bytes tail, task_keep_parts *parts);
 void task_keep_list(const task_book *book, uint64_t conn, ev_out *out);
 void task_keep_answer(const task_keep_turn *turn, uint64_t conn, ev_out *out);
 
-unsigned char *task_keep_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
-unsigned char *task_keep_emit_task_created(ev_out *out, const task_created *event, uint32_t tail_bytes);
-bool task_keep_emit_task_refused(ev_out *out, const task_refused *event);
+__attribute__((warn_unused_result)) unsigned char *task_keep_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *task_keep_emit_task_created(ev_out *out, const task_created *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool task_keep_emit_task_refused(ev_out *out, const task_refused *event);
 
 #endif

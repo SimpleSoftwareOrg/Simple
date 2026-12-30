@@ -148,7 +148,7 @@ range field text_bytes 0 8192
 range field reason 1 9
 52 call.asked 9850136c1a5c4ea36bef23c3c071fef7293e6e1adedd85c57cb163f0c0b31018
 range field ticket.tool 0 159
-range field ticket.caller 1 3
+range field ticket.caller 1 5
 range field address.system 1 16
 range field address.slot 1 5
 range field args_bytes 0 65472
@@ -160,7 +160,7 @@ range field bytes 0 65488
 range field address.system 1 16
 range field address.slot 1 5
 range field row_kind 1 5
-range field row 0 255
+range field row 0 319
 range field wire_bytes 0 32768
 55 run.patch.check f901fb3fdb4057fdca161c30f466f1bf0dd5794ae17974d7c8f34a708bcfa0ab
 range field has_report 0 1
@@ -193,7 +193,7 @@ range field steps 1 500
 67 run.limits.reached b82ddec1760dad341c0c5a39f564da2230c3b1058f10e9f41dc047454e0104f9
 range field limit 1 1
 68 run.limit c9491380f0cf99d5e373460cf51e6c4e2719aef3439f5dc82aff00595e80ba08
-range field runs 1 2
+range field runs 1 4
 69 run.disk.free 947d1879accf12fe40d891481d9e926faaa79c223be561dffd0ca28a4dc71152
 range field path_bytes 1 64
 range field root 0 7
@@ -217,5 +217,52 @@ range field note_bytes 1 2048
 range field tries 1 3
 75 run.clone.check 95eb14099517c5803e9957439c203d493f7fe9fb28698ac22d7acbba1f3ac11e
 76 run.place.set 9947f8331c36594b8a0258a34a570c2c192ab6dd2cd9f57deb308302454e1750
-range field place 1 2
-head 77 f3f28ea4e5ca9a4c15695720f3f2fbbce08c2f1a46fa7e4fd14d3350b15cb30d
+range field place 1 4
+77 run.project.asked 24968453fc06c40797f602f925da414eb7487917d551c77f159419189293537c
+range field project 1 4294967295
+range field spare_number 0 0
+range field given 0 7
+range field source 1 2
+range field role 1 2
+range field program 0 32
+range field starter 0 3
+range field spare_code 0 0
+range field spare_long 0 0
+78 run.project.set 7f54d05d1580ade6f3318092fe7b0d164bc213dda898d59b560270ac77ba6de7
+range field project 1 4294967295
+range field spare_number 0 0
+range field role 1 2
+range field program 0 32
+range field starter 0 3
+range field spare_code 0 0
+range field spare_count 0 0
+79 run.read_over 647d194a27cf23ce5411ec564fb5f3c7e3685be221dc3543884a88db38e7ca2e
+range field project 1 4294967295
+range field verdict 1 3
+range field commit_bytes 20 32
+range field program 0 32
+range field reader 1 2
+range field spare_number 0 0
+80 run.patch.guarded 8c22ddc0354fb8a7a53572048deeb2dd97d0ca4cca89cfab82cf00dbb677a8d5
+range field rows_bytes 0 2048
+range field spare_count 0 0
+81 run.guard.check b1ab6d93dc8d0a6daa201d27425a8c497edfd127d96f647dcdbabb97fd2073d9
+range field spare_count 0 0
+82 run.list.asked 4e8ae46d04545491ff948defe60ab6f63882be2c52f119f2a201a1726c526e13
+range field spare_long 0 0
+range field project 1 4294967295
+range field spare_number 0 0
+83 run.project.issues b6f41ef5ff74a5b94e0b5e9fe5062cc433f5f2a0c8a3fa82df452d04f0ada7da
+range field step_id 1 9223372036854775807
+range field spare_long 0 0
+range field project 1 4294967295
+range field count 0 2048
+range field text_bytes 0 8192
+range field spare_number 0 0
+range field state 1 2
+range field reason 0 9
+84 run.list.check 6c9eb6e9aa7fee3c4be9c1dbbdcccd8338f4bf3749bde05de3f19cd32c896dc4
+range field step_id 1 9223372036854775807
+range field length 1 1048576
+range field spare_number 0 0
+head 85 035b1283eed0a0d1a8316ef076c405b28ed8c46aa2b3eba5d372012060361079

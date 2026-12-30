@@ -6,11 +6,11 @@
 #include "systems/money/shared/money_venue/tests/money_venue_bench.h"
 
 static const money_venue_venue *start(void) {
-    money_venue_bench_open();
-    money_venue_bench_added(1, "Ana Example", "ana@example.com");
-    money_venue_bench_added(2, "Old Example", "old@example.com");
-    money_venue_bench_added(3, "Иван Пример", "");
-    money_venue_bench_removed(2);
+    (void)money_venue_bench_open();
+    (void)money_venue_bench_added(1, "Ana Example", "ana@example.com");
+    (void)money_venue_bench_added(2, "Old Example", "old@example.com");
+    (void)money_venue_bench_added(3, "Иван Пример", "");
+    (void)money_venue_bench_removed(2);
     return money_venue_bench_state();
 }
 

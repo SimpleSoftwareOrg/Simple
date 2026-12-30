@@ -47,7 +47,8 @@ static placerule_machine machine_of(const nodeplace_node *node) {
 }
 
 static placerule_job rank_of(const nodeplace_job *job, bool later) {
-    return (placerule_job){.number = later ? 1u : 0u, .processor_ms = job->processor_ms, .wait_ms = job->waited_ms};
+    return (placerule_job){.number = later ? 1u : 0u, .processor_ms = job->processor_ms, .wait_ms = job->waited_ms,
+                           .guessed = job->processor_ms == UINT32_MAX};
 }
 
 bool nodeplace_least_before(const nodeplace_job *left, const nodeplace_job *right) {

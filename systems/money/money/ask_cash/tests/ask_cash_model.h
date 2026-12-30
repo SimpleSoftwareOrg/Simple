@@ -89,7 +89,7 @@ typedef struct model_booking {
 } model_booking;
 
 void ask_cash_model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]);
-uint32_t ask_cash_model_json(const model_call *call, char *json, size_t capacity);
+__attribute__((warn_unused_result)) uint32_t ask_cash_model_json(const model_call *call, char *json, size_t capacity);
 void ask_cash_model_expect_of(const model_call *call, const call_request *prefix, const model_world *world, model_expect *want);
 
 void model_start(model_line *line);
@@ -100,18 +100,18 @@ void ask_cash_model_put_date(model_line *line, int64_t day);
 void ask_cash_model_put_cents(model_line *line, int64_t cents);
 void model_put_local_time(model_line *line, int64_t utc);
 
-const model_pick *model_value(const model_run *run, uint8_t key);
+__attribute__((warn_unused_result)) const model_pick *model_value(const model_run *run, uint8_t key);
 void ask_cash_model_fail(model_run *run, const char *text);
 void model_fail_line(model_run *run, const model_line *line);
 void ask_cash_model_refuse(model_run *run);
 void model_emit(model_run *run, uint16_t kind, const void *fixed, size_t fixed_bytes);
 void model_emit_tail(model_run *run, const char *bytes, size_t length);
-bool model_text_fits(const char *text, size_t low, size_t high);
-bool model_flag(model_run *run, uint8_t key, bool fallback);
-int32_t model_write_night(model_run *run, const char *missing, bool *given);
-bool model_write_night_ok(model_run *run, int32_t night);
-bool model_word(model_run *run, uint8_t key, uint8_t *value);
-const char *model_kind_name(uint8_t kind);
+__attribute__((warn_unused_result)) bool model_text_fits(const char *text, size_t low, size_t high);
+__attribute__((warn_unused_result)) bool model_flag(model_run *run, uint8_t key, bool fallback);
+__attribute__((warn_unused_result)) int32_t model_write_night(model_run *run, const char *missing, bool *given);
+__attribute__((warn_unused_result)) bool model_write_night_ok(model_run *run, int32_t night);
+__attribute__((warn_unused_result)) bool model_word(model_run *run, uint8_t key, uint8_t *value);
+__attribute__((warn_unused_result)) const char *model_kind_name(uint8_t kind);
 
 void ask_cash_model_add(model_run *run);
 void model_void(model_run *run);

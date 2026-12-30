@@ -165,36 +165,32 @@ const run_agent_table *run_agent_read_table(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(run_agent_table));
 }
 
-bool run_agent_emit_step(ev_out *out, const run_agent_step *event) {
+void run_agent_emit_step(ev_out *out, const run_agent_step *event) {
     unsigned char *payload = ev_reserve(out, RUN_AGENT_STEP, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool run_agent_emit_tool(ev_out *out, const run_agent_tool *event) {
+void run_agent_emit_tool(ev_out *out, const run_agent_tool *event) {
     unsigned char *payload = ev_reserve(out, RUN_AGENT_TOOL, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool run_agent_emit_usage(ev_out *out, const run_agent_usage *event) {
+void run_agent_emit_usage(ev_out *out, const run_agent_usage *event) {
     unsigned char *payload = ev_reserve(out, RUN_AGENT_USAGE, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool run_agent_emit_ended(ev_out *out, const run_agent_ended *event) {
+void run_agent_emit_ended(ev_out *out, const run_agent_ended *event) {
     unsigned char *payload = ev_reserve(out, RUN_AGENT_ENDED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *run_agent_emit_read(ev_out *out, const run_agent_read *event, uint32_t tail_bytes) {

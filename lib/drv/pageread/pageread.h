@@ -113,9 +113,9 @@ typedef struct pageread {
     pagetree_doc doc;
 } pageread;
 
-bool pageread_init(pageread *driver, const pageread_config *config);
-drv pageread_driver(pageread *driver);
-bool pageread_asking(const pageread *driver);
-pageread_counts pageread_get_counts(const pageread *driver);
+__attribute__((warn_unused_result)) bool pageread_init(pageread *driver, const pageread_config *config);
+__attribute__((warn_unused_result)) drv pageread_driver(pageread *driver);
+__attribute__((warn_unused_result)) bool pageread_asking(const pageread *driver);
+__attribute__((warn_unused_result)) pageread_counts pageread_get_counts(const pageread *driver);
 
 #endif

@@ -64,6 +64,8 @@ static const skew skews[] = {
     {offsetof(call_request, ticket.caller), 1, 0},
     {offsetof(call_request, ticket.caller), 1, CALL_CALLER_LOGGED + 1u},
     {offsetof(call_request, ticket.caller), 1, CALL_CALLER_LOGGED},
+    {offsetof(call_request, ticket.caller), 1, CALL_CALLER_MAX},
+    {offsetof(call_request, ticket.caller), 1, CALL_CALLER_MAX + 1u},
     {offsetof(call_request, ticket.reserved), 1, 1},
     {offsetof(call_request, address.system), 2, 0},
     {offsetof(call_request, address.system), 2, CALL_SYSTEM_MAX + 1u},
@@ -106,9 +108,13 @@ static void start_case(fuzz_case *current, const uint8_t *data, size_t size) {
 }
 
 static bool values_hold(const call_request *call) {
-    return call->ticket.tool <= CALL_TOOL_MAX && call->ticket.caller >= 1u && call->ticket.caller <= 3u &&
+    return call->ticket.tool <= CALL_TOOL_MAX && call->ticket.caller >= 1u && call->ticket.caller <= CALL_CALLER_MAX &&
            call->address.system >= 1u && call->address.system <= CALL_SYSTEM_MAX && call->address.slot >= 1u &&
            call->address.slot <= CALL_SLOT_MAX && call->args_bytes <= CALL_ARGS_MAX;
+}
+
+static bool module_takes(const call_request *call) {
+    return values_hold(call) && call->ticket.caller <= CALL_CALLER_LOGGED;
 }
 
 static bool layout_holds(const fuzz_case *current) {
@@ -201,7 +207,7 @@ static void run_direct(const fuzz_case *current) {
                              .scratch_bytes = sizeof(sync_ask_scratch)};
     const call_request *call = &current->call;
     ask_bench_direct(&scene, call, &book);
-    if (!values_hold(call) || call->ticket.reserved != 0u) {
+    if (!module_takes(call) || call->ticket.reserved != 0u) {
         require(book.reserves == 0u);
         return;
     }
@@ -218,7 +224,7 @@ static void run_case(const fuzz_case *current) {
     bool valid = layout_holds(current) && (current->stored || values);
     require(result == (valid ? EVTEST_OK : EVTEST_INVALID));
     if (!valid) return;
-    if (!values) {
+    if (!module_takes(&current->call)) {
         require(evtest_output_count(ask_bench_get()) == 0);
         return;
     }

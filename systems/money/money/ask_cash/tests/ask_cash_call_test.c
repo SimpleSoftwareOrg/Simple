@@ -79,7 +79,8 @@ static void t_invalid_json_and_duplicate_keys_are_broken(ctest_t *test) {
 
 static void t_tools_outside_the_cash_tools_get_no_answer(ctest_t *test) {
     static const uint16_t others[] = {MONEY_TOOL_GET_NIGHT_INCOME, MONEY_TOOL_LIST_INCOME,
-                                      MONEY_TOOL_SET_NIGHT_FORECAST, MONEY_TOOLS, CALL_TOOL_MAX};
+                                      MONEY_TOOL_SET_NIGHT_FORECAST, MONEY_TOOL_SET_NIGHT_INCOME, MONEY_TOOLS,
+                                      CALL_TOOL_MAX};
     CHECK(test, cash_bench_start());
     for (size_t index = 0; index < sizeof others / sizeof others[0]; index++) {
         CHECK_EQ_I64(test, cash_bench_ask(others[index], "{}"), EVTEST_OK);

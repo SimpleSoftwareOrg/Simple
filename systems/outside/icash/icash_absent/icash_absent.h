@@ -32,15 +32,15 @@ _Static_assert(offsetof(icash_absent_row, puts) == 22, "the puts are the high ha
 _Static_assert(offsetof(icash_absent, next) == 384, "icash_absent has no implicit padding");
 _Static_assert(sizeof(icash_absent) == 392, "the absent table is 392 bytes");
 
-const icash_absent_row *icash_absent_of(const icash_absent *table, uint32_t receipt);
+__attribute__((warn_unused_result)) const icash_absent_row *icash_absent_of(const icash_absent *table, uint32_t receipt);
 void icash_absent_track(icash_absent *table, uint32_t receipt);
 void icash_absent_drop(icash_absent *table, uint32_t receipt);
 void icash_absent_clear(icash_absent *table, uint32_t receipt);
 void icash_absent_give_up(icash_absent *table, uint32_t receipt);
 void icash_absent_note(icash_absent *table, uint32_t receipt, int64_t seconds);
-uint32_t icash_absent_count(const icash_absent *table, uint32_t receipt);
-bool icash_absent_spent(const icash_absent *table, uint32_t receipt);
-bool icash_absent_given_up(const icash_absent *table, uint32_t receipt);
-bool icash_absent_due(const icash_absent *table, uint32_t receipt, int64_t seconds);
+__attribute__((warn_unused_result)) uint32_t icash_absent_count(const icash_absent *table, uint32_t receipt);
+__attribute__((warn_unused_result)) bool icash_absent_spent(const icash_absent *table, uint32_t receipt);
+__attribute__((warn_unused_result)) bool icash_absent_given_up(const icash_absent *table, uint32_t receipt);
+__attribute__((warn_unused_result)) bool icash_absent_due(const icash_absent *table, uint32_t receipt, int64_t seconds);
 
 #endif

@@ -12,7 +12,7 @@ void run_pull_on_published(const ev_view *view, const ev_head *head, const run_p
     after = run_pull_begin(view, out);
     if (after == NULL) return;
     run_pull_table_on_published(after, head, event);
-    (void)clockwake_after_step(out, RUN_CLOCK_WAKE, run_pull_need(after), before->wake_s);
+    clockwake_after_step(out, RUN_CLOCK_WAKE, run_pull_need(after), before->wake_s);
 }
 
 void run_pull_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
@@ -25,20 +25,20 @@ void run_pull_on_tick(const ev_view *view, const ev_head *head, const clock_tick
         run_wanted asked = {.run_id = steps_id(head->seq, STEPS_PULL)};
         run_pull_table_on_wanted(after, head, &asked);
     }
-    (void)clockwake_after_tick(out, RUN_CLOCK_WAKE, run_pull_need(after), event);
+    clockwake_after_tick(out, RUN_CLOCK_WAKE, run_pull_need(after), event);
 }
 
 static void tell_counts(ev_out *out, const run_pull_slot *slot, const pull_state *state) {
     run_pull_seen seen = {.run_id = slot->run_id, .pull = slot->pull, .total = state->total, .passed = state->passed,
                           .failed = state->failed, .pending = state->pending, .state = state->state};
     if (slot->has != 0u && pull_same(&slot->seen, state)) return;
-    (void)run_pull_emit_seen(out, &seen);
+    run_pull_emit_seen(out, &seen);
 }
 
 static void tell_merge(ev_out *out, const run_pull_slot *slot, const pull_state *state) {
     run_pull_merge told = {.run_id = slot->run_id, .pull = slot->pull, .merge = state->merge};
     if (state->state != PULL_OPEN || state->merge == PULL_MERGE_UNTOLD || state->merge == slot->seen.merge) return;
-    (void)run_pull_emit_merge(out, &told);
+    run_pull_emit_merge(out, &told);
 }
 
 void run_pull_on_stored(const ev_view *view, const ev_head *head, const proc_output_stored *event, ev_out *out) {
@@ -62,7 +62,7 @@ static void ending_post(const ev_view *view, ev_out *out, uint64_t step_id, bool
     after = run_pull_begin(view, out);
     if (after == NULL) return;
     run_pull_table_on_end(after, step_id, good);
-    (void)clockwake_after_step(out, RUN_CLOCK_WAKE, run_pull_need(after), before->wake_s);
+    clockwake_after_step(out, RUN_CLOCK_WAKE, run_pull_need(after), before->wake_s);
 }
 
 void run_pull_on_exited(const ev_view *view, const ev_head *head, const proc_exited *event, ev_out *out) {
@@ -104,5 +104,5 @@ void run_pull_on_boot(const ev_view *view, const ev_head *head, const ev_started
     run_pull_table *after = run_pull_begin(view, out);
     if (after == NULL) return;
     run_pull_table_on_boot(after, head, event);
-    (void)clockwake_after_start(out, RUN_CLOCK_WAKE, run_pull_need(after));
+    clockwake_after_start(out, RUN_CLOCK_WAKE, run_pull_need(after));
 }

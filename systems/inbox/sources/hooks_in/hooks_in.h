@@ -66,14 +66,14 @@ _Static_assert(sizeof(hooks_in_state) == 8576, "hooks_in_state is 8576 bytes");
 
 extern const ev_module hooks_in_module;
 
-bool hooks_in_account_hash(core_str_t account_id, uint8_t out_hash[SOURCES_HASH_BYTES]);
-uint32_t hooks_in_dm_window_s(const hooks_in_book *book);
-uint32_t hooks_in_comment_window_s(const hooks_in_book *book);
-uint32_t hooks_in_account_count(const hooks_in_book *book);
-bool hooks_in_account_allowed(const hooks_in_book *book, uint8_t product,
-                              const uint8_t account_hash[SOURCES_HASH_BYTES]);
-uint32_t hooks_in_dedup_count(const hooks_in_book *book);
-bool hooks_in_dedup_seen(const hooks_in_book *book, const uint8_t ext_id_hash[SOURCES_HASH_BYTES]);
-hooks_in_counters hooks_in_counters_of(const hooks_in_book *book);
+__attribute__((warn_unused_result)) bool hooks_in_account_hash(core_str_t account_id, uint8_t out_hash[SOURCES_HASH_BYTES]);
+__attribute__((warn_unused_result)) uint32_t hooks_in_dm_window_s(const hooks_in_book *book);
+__attribute__((warn_unused_result)) uint32_t hooks_in_comment_window_s(const hooks_in_book *book);
+__attribute__((warn_unused_result)) uint32_t hooks_in_account_count(const hooks_in_book *book);
+__attribute__((warn_unused_result)) bool hooks_in_account_allowed(const hooks_in_book *book, uint8_t product,
+                                                                  const uint8_t account_hash[SOURCES_HASH_BYTES]);
+__attribute__((warn_unused_result)) uint32_t hooks_in_dedup_count(const hooks_in_book *book);
+__attribute__((warn_unused_result)) bool hooks_in_dedup_seen(const hooks_in_book *book, const uint8_t ext_id_hash[SOURCES_HASH_BYTES]);
+__attribute__((warn_unused_result)) hooks_in_counters hooks_in_counters_of(const hooks_in_book *book);
 
 #endif

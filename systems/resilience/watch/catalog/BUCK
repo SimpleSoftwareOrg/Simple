@@ -1,0 +1,35 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["watch_catalog.c"],
+    headers = ["watch_catalog.h"],
+    deps = ["//lib/mod/clock/catalog:catalog", "//lib/mod/resilience/catalog:catalog"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "resilience_watch_lock", src = "watch.lock", symbol = "resilience_watch_lock", max_bytes = 65536)
+
+c_test(
+    name = "watch_lock_test",
+    srcs = ["tests/watch_lock_test.c"],
+    deps = [
+        ":catalog",
+        ":resilience_watch_lock",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/resilience/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+    ],
+)
+
+c_test(
+    name = "watch_rows_test",
+    srcs = ["tests/watch_rows_test.c"],
+    deps = [
+        ":catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/resilience/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+    ],
+)

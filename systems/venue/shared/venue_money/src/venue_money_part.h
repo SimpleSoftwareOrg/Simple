@@ -6,7 +6,7 @@
 
 #include "systems/venue/shared/venue_money/venue_money.h"
 
-uint32_t venue_money_night_lower(const venue_money_money *state, int32_t night);
+__attribute__((warn_unused_result)) uint32_t venue_money_night_lower(const venue_money_money *state, int32_t night);
 void venue_money_count_unapplied(venue_money_money *state);
 
 #endif

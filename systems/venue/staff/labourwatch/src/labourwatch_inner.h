@@ -35,23 +35,23 @@ typedef struct labourwatch_plan {
     labourwatch_title title;
 } labourwatch_plan;
 
-bool labourwatch_pair_of(uint16_t kind, const uint8_t subject[NOTIFY_SUBJECT_BYTES], labourwatch_pair *pair);
-bool labourwatch_pair_free(const labourwatch_raises *raises, const labourwatch_pair *pair);
-bool labourwatch_pending_room(const labourwatch_raises *raises);
-const labourwatch_pending *labourwatch_pending_by_seq(const labourwatch_raises *raises, uint64_t seq);
+__attribute__((warn_unused_result)) bool labourwatch_pair_of(uint16_t kind, const uint8_t subject[NOTIFY_SUBJECT_BYTES], labourwatch_pair *pair);
+__attribute__((warn_unused_result)) bool labourwatch_pair_free(const labourwatch_raises *raises, const labourwatch_pair *pair);
+__attribute__((warn_unused_result)) bool labourwatch_pending_room(const labourwatch_raises *raises);
+__attribute__((warn_unused_result)) const labourwatch_pending *labourwatch_pending_by_seq(const labourwatch_raises *raises, uint64_t seq);
 
-labourwatch_world labourwatch_world_of(const ev_view *view);
-labourwatch_scene_state labourwatch_scene_of(const labourwatch_world *world, int64_t time_us,
-                                             labourwatch_scene *scene);
-bool labourwatch_next_raise(const labourwatch_scene *scene, labourwatch_plan *plan);
-labourwatch_raises *labourwatch_book_after(ev_out *out, const labourwatch_raises *raises);
+__attribute__((warn_unused_result)) labourwatch_world labourwatch_world_of(const ev_view *view);
+__attribute__((warn_unused_result)) labourwatch_scene_state labourwatch_scene_of(const labourwatch_world *world, int64_t time_us,
+                                                                                 labourwatch_scene *scene);
+__attribute__((warn_unused_result)) bool labourwatch_next_raise(const labourwatch_scene *scene, labourwatch_plan *plan);
+__attribute__((warn_unused_result)) labourwatch_raises *labourwatch_book_after(ev_out *out, const labourwatch_raises *raises);
 void labourwatch_post_step(const ev_view *view, const ev_head *head, const labourwatch_raises *after, ev_out *out);
 void labourwatch_post_lifted(const ev_view *view, ev_out *out);
-void labourwatch_title_add(labourwatch_title *title, const char *text, uint32_t len);
+void labourwatch_title_add(labourwatch_title *title, const char *text, size_t len);
 void labourwatch_title_number(labourwatch_title *title, uint32_t number);
 void labourwatch_title_day(labourwatch_title *title, int32_t day);
 void labourwatch_title_month(labourwatch_title *title, int32_t month_day);
-notify_raise labourwatch_raise_of(const labourwatch_plan *plan);
+__attribute__((warn_unused_result)) notify_raise labourwatch_raise_of(const labourwatch_plan *plan);
 void labourwatch_raise(ev_out *out, const labourwatch_plan *plan);
 
 #endif

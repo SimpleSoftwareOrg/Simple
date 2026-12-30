@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/feedback/feedback_view/tests/feedback_view_bench.h"
 
 #include <string.h>
@@ -118,7 +119,7 @@ bool view_bench_standard(void) {
 }
 
 static uint32_t span_bytes(const char *text) {
-    return text == NULL ? 0u : (uint32_t)strlen(text);
+    return text == NULL ? 0u : testfit_u32(strlen(text));
 }
 
 typedef struct fold_text {
@@ -142,8 +143,8 @@ static bool fold_record(uint16_t kind, const void *fixed, uint32_t fixed_bytes, 
 uint32_t feedback_view_bench_request(const view_bench_new *request) {
     uint32_t number = book_state.book.n_requests + 1u;
     feedback_opened opened = {.request = number, .author = request->author, .kind = request->kind,
-                              .missing = request->missing, .title_bytes = (uint16_t)span_bytes(request->title),
-                              .body_bytes = (uint16_t)span_bytes(request->body)};
+                              .missing = request->missing, .title_bytes = testfit_u16(span_bytes(request->title)),
+                              .body_bytes = testfit_u16(span_bytes(request->body))};
     fold_text text = {request->title, request->body, request->when};
     return fold_record(FEEDBACK_OPENED, &opened, sizeof opened, &text) ? number : 0u;
 }
@@ -160,7 +161,7 @@ uint32_t view_bench_bug(uint32_t author, int64_t when, const char *title) {
 
 static bool comment_record(uint32_t author, uint32_t request, uint8_t missing, const fold_text *text) {
     feedback_commented commented = {.comment = book_state.book.n_comments + 1u, .request = request, .author = author,
-                                    .text_bytes = (uint16_t)span_bytes(text->first), .missing = missing};
+                                    .text_bytes = testfit_u16(span_bytes(text->first)), .missing = missing};
     return fold_record(FEEDBACK_COMMENTED, &commented, sizeof commented, text);
 }
 
@@ -177,7 +178,7 @@ bool view_bench_partial_comment(uint32_t author, uint32_t request, int64_t when,
 bool view_bench_move_to(const view_bench_move *change) {
     const requests_entry *entry = requests_get(&book_state.book, change->request);
     feedback_status_set record = {.request = change->request, .changer = change->person,
-                                  .duplicate_of = change->duplicate_of, .note_bytes = (uint16_t)span_bytes(change->note),
+                                  .duplicate_of = change->duplicate_of, .note_bytes = testfit_u16(span_bytes(change->note)),
                                   .status = change->status, .from_status = entry == NULL ? 1u : entry->status};
     fold_text text = {change->note, NULL, change->when};
     return fold_record(FEEDBACK_STATUS_SET, &record, sizeof record, &text);
@@ -185,8 +186,8 @@ bool view_bench_move_to(const view_bench_move *change) {
 
 bool view_bench_edit_to(const view_bench_edit *change) {
     feedback_edited record = {.request = change->request, .editor = change->person, .edits = change->edits, .missing = change->missing,
-                              .title_bytes = (uint16_t)span_bytes(change->title),
-                              .body_bytes = (uint16_t)span_bytes(change->body)};
+                              .title_bytes = testfit_u16(span_bytes(change->title)),
+                              .body_bytes = testfit_u16(span_bytes(change->body))};
     fold_text text = {change->title, change->body, change->when};
     return fold_record(FEEDBACK_EDITED, &record, sizeof record, &text);
 }
@@ -231,11 +232,11 @@ static bool publish(void) {
 }
 
 evtest_rc feedback_view_bench_deliver(const feedback_answered *answered, const char *tail, bool stored) {
-    uint32_t length = (uint32_t)strlen(tail);
+    uint32_t length = testfit_u32(strlen(tail));
     feedback_answered fixed = *answered;
     evtest_event event = {.kind = FEEDBACK_ANSWERED, .len = FEEDBACK_ANSWERED_BYTES + length, .payload = sent,
                           .time_us = delivery_us, .stored = stored};
-    fixed.text_bytes = (uint16_t)length;
+    fixed.text_bytes = testfit_u16(length);
     memset(sent, 0, sizeof sent);
     memcpy(sent, &fixed, sizeof fixed);
     memcpy(sent + sizeof fixed, tail, length);
@@ -345,7 +346,7 @@ const char *view_bench_id(uint32_t request) {
     size_t count = 0;
     size_t length = 0;
     do {
-        digits[count++] = (char)('0' + request % 10u);
+        digits[count++] = '0' + request % 10u;
         request /= 10u;
     } while (request > 0u);
     scrap[length++] = 'R';

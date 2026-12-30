@@ -223,33 +223,33 @@ typedef struct media_answer {
     uint64_t total;
 } media_answer;
 
-media_route media_path_parse(const unsigned char *bytes, size_t len, media_path *path);
+__attribute__((warn_unused_result)) media_route media_path_parse(const unsigned char *bytes, size_t len, media_path *path);
 
-media_head_rc media_head_check(const media_site *site, media_head *head, media_work *work, media_request *request);
+__attribute__((warn_unused_result)) media_head_rc media_head_check(const media_site *site, media_head *head, media_work *work, media_request *request);
 
-media_range media_range_parse(const unsigned char *bytes, size_t len);
-media_span media_range_apply(media_range range, uint64_t total);
+__attribute__((warn_unused_result)) media_range media_range_parse(const unsigned char *bytes, size_t len);
+__attribute__((warn_unused_result)) media_span media_range_apply(media_range range, uint64_t total);
 
-media_type media_sniff(const unsigned char *bytes, size_t len);
-bool media_type_is_image(media_type type);
-bool media_type_is_video(media_type type);
+__attribute__((warn_unused_result)) media_type media_sniff(const unsigned char *bytes, size_t len);
+__attribute__((warn_unused_result)) bool media_type_is_image(media_type type);
+__attribute__((warn_unused_result)) bool media_type_is_video(media_type type);
 
-bool media_store_init(media_store *store, const media_store_config *config);
-media_outcome media_admit(media_store *store, uint32_t upload, uint64_t bytes);
+__attribute__((warn_unused_result)) bool media_store_init(media_store *store, const media_store_config *config);
+__attribute__((warn_unused_result)) media_outcome media_admit(media_store *store, uint32_t upload, uint64_t bytes);
 void media_release(media_store *store, uint32_t upload);
-media_outcome media_part_write(media_store *store, media_part_id target, const unsigned char *body, size_t len);
-media_outcome media_done(media_store *store, uint32_t upload, uint32_t part_count, media_stored *stored);
-media_outcome media_finish_begin(media_store *store, media_finish *finish, media_stored *stored);
-media_outcome media_finish_step(media_store *store, media_finish *finish, media_stored *stored);
-bool media_finish_ended(const media_finish *finish);
-media_outcome media_sweep(media_store *store, const uint32_t *open, uint32_t open_count);
-bool media_part_read(const media_store *store, const unsigned char *hash, media_window *window, size_t *bytes);
-media_outcome media_drop(media_store *store, const unsigned char *hash);
+__attribute__((warn_unused_result)) media_outcome media_part_write(media_store *store, media_part_id target, const unsigned char *body, size_t len);
+__attribute__((warn_unused_result)) media_outcome media_done(media_store *store, uint32_t upload, uint32_t part_count, media_stored *stored);
+__attribute__((warn_unused_result)) media_outcome media_finish_begin(media_store *store, media_finish *finish, media_stored *stored);
+__attribute__((warn_unused_result)) media_outcome media_finish_step(media_store *store, media_finish *finish, media_stored *stored);
+__attribute__((warn_unused_result)) bool media_finish_ended(const media_finish *finish);
+__attribute__((warn_unused_result)) media_outcome media_sweep(media_store *store, const uint32_t *open, uint32_t open_count);
+__attribute__((warn_unused_result)) bool media_part_read(const media_store *store, const unsigned char *hash, media_window *window, size_t *bytes);
+__attribute__((warn_unused_result)) media_outcome media_drop(media_store *store, const unsigned char *hash);
 void media_reap_begin(media_reap *reap);
-media_outcome media_reap_step(media_store *store, media_reap *reap, const media_index *unwanted);
-media_outcome media_clear(media_store *store);
-media_outcome media_orphans(media_store *store, const media_index *index, media_usage *orphans);
+__attribute__((warn_unused_result)) media_outcome media_reap_step(media_store *store, media_reap *reap, const media_index *unwanted);
+__attribute__((warn_unused_result)) media_outcome media_clear(media_store *store);
+__attribute__((warn_unused_result)) media_outcome media_orphans(media_store *store, const media_index *index, media_usage *orphans);
 
-size_t media_answer_write(const media_answer *answer, unsigned char *out, size_t capacity);
+__attribute__((warn_unused_result)) size_t media_answer_write(const media_answer *answer, unsigned char *out, size_t capacity);
 
 #endif

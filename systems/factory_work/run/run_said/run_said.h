@@ -32,8 +32,8 @@ typedef struct run_said_state {
 
 extern const ev_module run_said_module;
 
-uint32_t run_said_find(const run_said_table *table, uint64_t run_id);
-uint32_t run_said_index(const run_said_table *table, uint64_t run_id, uint8_t state);
-uint32_t run_said_place(const run_said_table *table);
+__attribute__((warn_unused_result)) uint32_t run_said_find(const run_said_table *table, uint64_t run_id);
+__attribute__((warn_unused_result)) uint32_t run_said_index(const run_said_table *table, uint64_t run_id, uint8_t state);
+__attribute__((warn_unused_result)) uint32_t run_said_place(const run_said_table *table);
 
 #endif

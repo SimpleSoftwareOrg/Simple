@@ -11,7 +11,7 @@ systems = [{ name = "kiosk", root = "systems/demo_kiosk" }, { name = "tally", ro
 [[application]]
 name = "club"
 root = "apps/club"
-systems = ["systems/venue", "systems/money", "systems/outside", "systems/front", "systems/trade", "systems/house", "systems/posting", "systems/desk", "systems/inbox", "systems/pictures"]
+systems = ["systems/venue", "systems/money", "systems/outside", "systems/front", "systems/trade", "systems/house", "systems/posting", "systems/desk", "systems/inbox", "systems/pictures", "systems/screens"]
 [[application]]
 name = "desk"
 root = "apps/desk"
@@ -19,18 +19,35 @@ systems = ["systems/desk"]
 [[application]]
 name = "factory"
 root = "apps/factory"
-systems = [{ name = "factory", root = "systems/factory_work" }, "systems/factory_front"]
+# The place of a system in the list of the factory is its number in the event file. Once the live file was opened with a
+# system, its row never moves, never changes its name and never goes. The rows behind that are the plan and may still
+# change: put them right before a later one is linked first. A route comes with the version that links the later one of
+# its two systems; after that only a new kind can get one (lib/rt/evhost README, "A route before its handler").
+systems = [{ name = "factory", root = "systems/factory_work" }, "systems/factory_front",
+           "systems/landing", { name = "release", root = "systems/factory_release" },
+           "systems/workshop", "systems/fleet",
+           { name = "crew", root = "systems/factory_crew" }, { name = "items", root = "systems/factory_items" },
+           "systems/notices", { name = "faults", root = "systems/factory_faults" }, "systems/access"]
 [[application]]
 name = "fleet"
 root = "apps/fleet"
-systems = ["systems/fleet"]
+systems = ["systems/fleet", "systems/resilience"]
+[[application]]
+name = "workshop"
+root = "apps/workshop"
+systems = [{ name = "checks", root = "systems/factory_checks" }]
+
+[[application]]
+name = "door"
+root = "apps/door"
+systems = ["systems/access"]
 
 [libraries]
 module_may_use = ["lib/rt/evcontract", "lib/rt/evdecl", "lib/base/core", "lib/fmt", "lib/ds", "lib/view",
                   "lib/mod/*/catalog"]
 test_may_use = ["lib/rt/evtest", "lib/rt/evcat", "lib/rt/evplan", "lib/rt/evwire", "lib/sim", "lib/mod"]
 driver_may_use = ["lib/rt/evhost", "lib/rt/evcat", "lib/rt/evcontract", "lib/mod/*/catalog", "lib/edge", "lib/fmt", "lib/io",
-                  "lib/base"]
+                  "lib/base", "lib/ds"]
 edge_may_use = ["lib/fmt", "lib/io/rs256", "lib/io/es256", "lib/view/caller", "lib/mod/*/catalog", "lib/base"]
 view_may_use = ["lib/fmt", "lib/base", "lib/mod/*/catalog", "lib/rt/evcontract"]
 runtime_may_use = ["lib/base"]
@@ -47,18 +64,69 @@ roots = []
 # code predates wave 5 and is restyled later. A C file added since the base revision in neither list is a finding.
 # An exception is a [[limits.allow]] entry with file, function, measure, allowed and reason; the lead adds them.
 [limits]
-checked = ["apps", "systems", "lib/rt", "lib/mod", "lib/drv", "lib/edge", "lib/view", "lib/fmt/keyset",
-           "lib/fmt/httproute", "lib/fmt/credfile", "lib/fmt/cred", "lib/fmt/mcpwrap", "lib/fmt/euro", "lib/draw", "tools/e2e",
-           "tools/dump", "tools/bench", "tools/lake", "tools/loggen", "tools/clockcheck",
-           "lib/io/posix_proc",
-           "lib/sim/simproc",
-           "tools/postshadow", "tools/deskimage", "tools/deskimage/base",
-           "tools/deskcrop", "tools/screenparts", "tools/hwmeter", "tools/nodelab", "tools/layoutpage",
-           "tools/measure"]
+checked = [
+    "apps",
+    "lib/draw",
+    "lib/drv",
+    "lib/edge",
+    "lib/fmt/cred",
+    "lib/fmt/credfile",
+    "lib/fmt/euro",
+    "lib/fmt/httproute",
+    "lib/fmt/keyset",
+    "lib/fmt/mcpwrap",
+    "lib/io/posix_proc",
+    "lib/mod",
+    "lib/rt",
+    "lib/sim/simproc",
+    "lib/view",
+    "systems",
+    "tools/bench",
+    "tools/clockcheck",
+    "tools/crew",
+    "tools/design",
+    "tools/deskcrop",
+    "tools/deskimage",
+    "tools/deskimage/base",
+    "tools/dump",
+    "tools/e2e",
+    "tools/eventcopy",
+    "tools/evnames",
+    "tools/farcopy",
+    "tools/fill",
+    "tools/findticket",
+    "tools/graphask",
+    "tools/guard",
+    "tools/hwmeter",
+    "tools/hwwarn",
+    "tools/lake",
+    "tools/landaudit",
+    "tools/landcopy",
+    "tools/landfit",
+    "tools/landmove",
+    "tools/landtrial",
+    "tools/landwatch",
+    "tools/layoutpage",
+    "tools/loggen",
+    "tools/machinewatch",
+    "tools/measure",
+    "tools/mockupplaces",
+    "tools/nightfind",
+    "tools/nodelab",
+    "tools/outsidemark",
+    "tools/postshadow",
+    "tools/quietpush",
+    "tools/screenparts",
+    "tools/startcopy",
+    "tools/whatships",
+]
 exempt = ["gate", "lib/base", "lib/ds", "lib/fmt", "lib/io", "lib/sim", "tools/tests/fixtures",
           "lib/io/posix_proc/os"]
-# The append-only extension points of F502: headers of initializer rows included inside an array, never parsed alone.
-# Their rows are checked by the tests of the arrays that include them and by each fragment's own pin test (F502f).
+# The append-only extension points of F502: headers of initializer rows, which another file includes between the braces
+# of an array and which are no C on their own. The limits check reads them as such rows: comments, macros, line and file
+# length are held to the same limits as in every file, and a declaration or a type or function with a body stops it. Names
+# inside the rows are not looked at, as in every initializer. A header that is C on its own needs no line here. The meaning
+# of the rows is checked by the tests of the arrays that include them and by each fragment's own pin test (F502f).
 fragments = [
     "apps/club/app/club_house_bindings.h",
     "apps/club/app/club_inbox_bindings.h",
@@ -66,13 +134,23 @@ fragments = [
     "apps/club/app/club_house_routes.h",
     "apps/club/app/club_house_systems.h",
     "apps/club/app/club_house_tables.h",
+    "apps/club/app/club_screens_bindings.h",
+    "apps/club/app/club_screens_routes.h",
     "apps/club/app/club_trade_bindings.h",
     "apps/club/app/club_trade_routes.h",
     "apps/club/app/club_trade_systems.h",
     "apps/club/app/club_trade_tables.h",
+    "apps/factory/app/factory_first_bindings.h",
+    "apps/factory/app/factory_front_routes.h",
+    "apps/factory/app/factory_front_systems.h",
+    "apps/factory/app/factory_front_tables.h",
+    "apps/factory/app/factory_work_routes.h",
+    "apps/factory/app/factory_work_systems.h",
+    "apps/factory/app/factory_work_tables.h",
     "systems/front/system/front_actions_attend.h",
     "systems/front/system/front_actions_backfill.h",
     "systems/front/system/front_actions_content.h",
+    "systems/front/system/front_actions_costs.h",
     "systems/front/system/front_actions_f533.h",
     "systems/front/system/front_actions_f534.h",
     "systems/front/system/front_actions_f536.h",
@@ -82,14 +160,17 @@ fragments = [
     "systems/front/system/front_actions_inbox.h",
     "systems/front/system/front_actions_restock.h",
     "systems/front/system/front_actions_scheme.h",
+    "systems/front/shared/front_screens/front_actions_screens.h",
     "systems/front/system/front_actions_stock.h",
     "systems/front/system/front_actions_supply.h",
     "systems/front/system/front_actions_trade.h",
     "systems/front/system/front_binds_house.h",
     "systems/front/system/front_binds_inbox.h",
+    "systems/front/shared/front_screens/front_binds_screens.h",
     "systems/front/system/front_binds_trade.h",
     "systems/front/system/front_families_house.h",
     "systems/front/system/front_families_inbox.h",
+    "systems/front/shared/front_screens/front_families_screens.h",
     "systems/front/system/front_families_stock.h",
     "systems/front/system/front_families_supply.h",
     "systems/front/system/front_families_f536.h",
@@ -104,3 +185,7 @@ function = "tear_read_all"
 measure = "parameter-count"
 allowed = 5
 reason = "implements ports_kfs_ops_t.read_all"
+[[application]]
+name = "shop"
+root = "apps/shop"
+systems = [{ name = "shop", root = "systems/demo_shop" }]

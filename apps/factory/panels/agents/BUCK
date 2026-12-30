@@ -1,0 +1,18 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "agents",
+    srcs = ["src/agents.c"],
+    headers = ["agents.h"],
+    exported_deps = ["//apps/factory/panels/parts:parts"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "agents_test",
+    srcs = ["tests/agents_test.c"],
+    deps = [
+        ":agents",
+        "//apps/factory/panels/panel:panel_kit",
+    ],
+)

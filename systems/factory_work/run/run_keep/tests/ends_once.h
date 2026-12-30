@@ -23,6 +23,6 @@ typedef struct ends_case {
     bool settled;
 } ends_case;
 
-uint32_t ends_once(const ends_case *one);
+__attribute__((warn_unused_result)) uint32_t ends_once(const ends_case *one);
 
 #endif

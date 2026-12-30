@@ -165,7 +165,7 @@ static void t_amount_texts_name_what_was_not_read(ctest_t *test) {
     second = vlb_reading_of(2, NULL, "", 0);
     CHECK(test, vlb_read(&first) && vlb_read(&second));
     CHECK(test, strstr(show(1), "\nnet: -3.50 (currency not read)\n") != NULL);
-    vlb_ok(&all);
+    (void)vlb_ok(&all);
     CHECK(test, vlb_has("| 12.00 (currency not read) |") && vlb_has("| gross not read |"));
     CHECK(test, vlb_text_bytes() <= BUDGET);
 }

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "systems/outside/shared/outside_patience/outside_patience.h"
 #include "systems/outside/viva/viva_sync/src/viva_sync_part.h"
 
 static void give_up(const viva_sync_sync *sync, ev_out *out) {
@@ -12,18 +13,18 @@ static void give_up(const viva_sync_sync *sync, ev_out *out) {
     if (viva_sync_emit_ended(out, &ended)) viva_sync_after_ended(out, &ended);
 }
 
-static void ask(const viva_started *started, ev_out *out) {
+static void ask(const viva_sync_sync *sync, const viva_started *started, ev_out *out) {
     outcall_want want;
     memset(&want, 0, sizeof want);
     want.call = started->call;
     want.service = VIVA_SYNC_SERVICE;
     want.operation = started->operation;
-    want.budget_ms = VIVA_SYNC_BUDGET_MS;
+    want.budget_ms = outside_patience_ms(sync->late, started->operation, VIVA_SYNC_BUDGET_MS);
     want.attempts_max = VIVA_SYNC_ATTEMPTS;
     memcpy(want.arg, started->arg, sizeof want.arg);
     if (!viva_sync_emit_started(out, started)) return;
     viva_sync_after_started(out, started);
-    (void)viva_sync_emit_want(out, &want);
+    viva_sync_emit_want(out, &want);
 }
 
 void viva_sync_tick_decide(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
@@ -37,5 +38,5 @@ void viva_sync_tick_decide(const ev_view *view, const ev_head *head, const clock
         if (viva_sync_count_over(sync, VIVA_SYNC_COUNT_CALL, clock.step_s)) give_up(sync, out);
         return;
     }
-    if (viva_sync_pick(sync, &world, &clock, &started)) ask(&started, out);
+    if (viva_sync_pick(sync, &world, &clock, &started)) ask(sync, &started, out);
 }

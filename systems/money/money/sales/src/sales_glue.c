@@ -17,6 +17,13 @@ static void sales_thunk_put_taken_up_to(const ev_view *view, const ev_head *head
     sales_on_put_taken_up_to(view, head, &event, out);
 }
 
+static void sales_thunk_put_night_income(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                         ev_out *out) {
+    money_sales_night_income event;
+    memcpy(&event, payload, sizeof event);
+    sales_on_put_night_income(view, head, &event, out);
+}
+
 static const ev_emit sales_put_receipt_emits[] = {
     {.kind = MONEY_SALES_NIGHT_TOTALS_DROPPED, .most = 1, .entry = &money_sales_night_totals_dropped_entry},
     {.kind = MONEY_SALES_RECEIPT_SET, .most = 1, .entry = &money_sales_receipt_set_entry},
@@ -30,6 +37,14 @@ static const ev_emit sales_put_taken_up_to_emits[] = {
     {.kind = MONEY_SALES_NIGHT_FIGURES, .most = SALES_FIGURES_PER_MARK, .entry = &money_sales_night_figures_entry},
 };
 
+static const ev_emit sales_put_night_income_emits[] = {
+    {.kind = MONEY_SALES_NIGHT_TOTALS_SET, .most = 1, .entry = &money_sales_night_totals_set_entry},
+    {.kind = MONEY_SALES_NIGHT_VISITORS_SET, .most = 1, .entry = &money_sales_night_visitors_set_entry},
+    {.kind = MONEY_SALES_REJECTED, .most = 1, .entry = &money_sales_rejected_entry},
+    {.kind = MONEY_SALES_NIGHT_FIGURES, .most = 1, .entry = &money_sales_night_figures_entry},
+    {.kind = MONEY_ANSWERED_INCOME, .most = 1, .entry = &money_answered_income_entry},
+};
+
 static const ev_handler sales_handlers[] = {
     {.kind = MONEY_SALES_PUT_RECEIPT, .least = sizeof(money_sales_receipt), .entry = &money_sales_put_receipt_entry,
      .handle = sales_thunk_put_receipt, .emits = sales_put_receipt_emits,
@@ -37,6 +52,10 @@ static const ev_handler sales_handlers[] = {
     {.kind = MONEY_SALES_PUT_TAKEN_UP_TO, .least = sizeof(money_sales_mark), .entry = &money_sales_put_taken_up_to_entry,
      .handle = sales_thunk_put_taken_up_to, .emits = sales_put_taken_up_to_emits,
      .emit_count = sizeof sales_put_taken_up_to_emits / sizeof sales_put_taken_up_to_emits[0]},
+    {.kind = MONEY_SALES_PUT_NIGHT_INCOME, .least = sizeof(money_sales_night_income),
+     .entry = &money_sales_put_night_income_entry, .handle = sales_thunk_put_night_income,
+     .emits = sales_put_night_income_emits,
+     .emit_count = sizeof sales_put_night_income_emits / sizeof sales_put_night_income_emits[0]},
 };
 
 static const ev_read sales_reads[] = {
@@ -80,12 +99,34 @@ bool sales_emit_taken_up_to(ev_out *out, const money_sales_mark *event) {
     return true;
 }
 
-bool sales_emit_rejected(ev_out *out, const money_sales_rejected *event) {
-    unsigned char *payload = ev_reserve(out, MONEY_SALES_REJECTED, sizeof *event);
+bool sales_emit_night_totals_set(ev_out *out, const money_sales_night_totals *event) {
+    unsigned char *payload = ev_reserve(out, MONEY_SALES_NIGHT_TOTALS_SET, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
     return true;
+}
+
+bool sales_emit_night_visitors_set(ev_out *out, const money_sales_night_visitors *event) {
+    unsigned char *payload = ev_reserve(out, MONEY_SALES_NIGHT_VISITORS_SET, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+unsigned char *sales_emit_answered_income(ev_out *out, const money_answered_income *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, MONEY_ANSWERED_INCOME, MONEY_ANSWERED_INCOME_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
+
+unsigned char *sales_emit_rejected(ev_out *out, const money_sales_rejected *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, MONEY_SALES_REJECTED, MONEY_SALES_REJECTED_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
 }
 
 unsigned char *sales_emit_night_figures(ev_out *out, const money_sales_night_figures *event, uint32_t tail_bytes) {

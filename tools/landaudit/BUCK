@@ -1,0 +1,47 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "landaudit_lib",
+    srcs = [
+        "src/landaudit_check.c",
+        "src/landaudit_days.c",
+        "src/landaudit_git.c",
+        "src/landaudit_parse.c",
+        "src/landaudit_report.c",
+    ],
+    headers = [
+        "landaudit.h",
+        "src/landaudit_internal.h",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/landmark:landmark",
+        "//lib/io/gitrun:gitrun",
+        "//lib/io/posix_clock:posix_clock",
+        "//lib/io/posix_proc:posix_proc",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "landaudit",
+    srcs = ["src/landaudit_main.c"],
+    deps = [":landaudit_lib"],
+)
+
+c_library(
+    name = "landaudit_kit",
+    srcs = ["tests/landaudit_kit.c"],
+    headers = ["tests/landaudit_kit.h"],
+    exported_deps = [":landaudit_lib"],
+)
+
+c_test(name = "landaudit_parse_test", srcs = ["tests/landaudit_parse_test.c"], deps = [":landaudit_kit"])
+
+c_test(name = "landaudit_check_test", srcs = ["tests/landaudit_check_test.c"], deps = [":landaudit_kit"])
+
+c_test(name = "landaudit_range_test", srcs = ["tests/landaudit_range_test.c"], deps = [":landaudit_kit"])
+
+c_test(name = "landaudit_report_test", srcs = ["tests/landaudit_report_test.c"], deps = [":landaudit_kit"])
+
+c_fuzz(name = "landaudit_fuzz", srcs = ["tests/landaudit_fuzz.c"], deps = [":landaudit_kit"])

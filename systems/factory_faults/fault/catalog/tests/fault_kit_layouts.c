@@ -1,0 +1,267 @@
+#include "systems/factory_faults/fault/catalog/tests/fault_kit.h"
+
+static const fault_kit_field opened[] = {
+    {"item.seq", EV_U64, EV_PLAIN, 0, 1, true, 1, INT64_MAX},
+    {"item.cluster", EV_U32, EV_PLAIN, 8, 1, true, 1, 4294967295},
+    {"item.epoch", EV_U32, EV_PLAIN, 12, 1, true, 1, 4294967295},
+    {"back.seq", EV_U64, EV_PLAIN, 16, 1, true, 0, INT64_MAX},
+    {"back.cluster", EV_U32, EV_PLAIN, 24, 1, true, 0, 4294967295},
+    {"back.epoch", EV_U32, EV_PLAIN, 28, 1, true, 0, 4294967295},
+    {"project", EV_U32, EV_PLAIN, 32, 1, true, 1, 4294967295},
+    {"item_number", EV_U32, EV_PLAIN, 36, 1, true, 1, 4294967295},
+    {"when", EV_U8, EV_PLAIN, 40, 1, true, 1, 8},
+    {"seen", EV_U8, EV_PLAIN, 41, 1, true, 0, 16},
+    {"origin", EV_U8, EV_PLAIN, 42, 1, true, 1, 4},
+    {"public", EV_U8, EV_PLAIN, 43, 1, true, 0, 1},
+    {"later_1", EV_U32, EV_PLAIN, 44, 1, true, 0, 0},
+};
+
+static const fault_kit_field refused[] = {
+    {"opened", EV_U64, EV_PLAIN, 0, 1, true, 1, INT64_MAX},
+    {"item.seq", EV_U64, EV_PLAIN, 8, 1, true, 1, INT64_MAX},
+    {"item.cluster", EV_U32, EV_PLAIN, 16, 1, true, 1, 4294967295},
+    {"item.epoch", EV_U32, EV_PLAIN, 20, 1, true, 1, 4294967295},
+    {"project", EV_U32, EV_PLAIN, 24, 1, true, 1, 4294967295},
+    {"reason", EV_U8, EV_PLAIN, 28, 1, true, 1, 16},
+    {"when", EV_U8, EV_PLAIN, 29, 1, true, 1, 8},
+    {"public", EV_U8, EV_PLAIN, 30, 1, true, 0, 1},
+    {"later_1", EV_U8, EV_PLAIN, 31, 1, true, 0, 0},
+};
+
+static const fault_kit_field kinded[] = {
+    {"fault", EV_U64, EV_PLAIN, 0, 1, true, 1, INT64_MAX},
+    {"kind", EV_U64, EV_PLAIN, 8, 1, false, 0, 0},
+    {"writer", EV_U64, EV_PLAIN, 16, 1, true, 0, INT64_MAX},
+    {"run", EV_U64, EV_PLAIN, 24, 1, true, 0, INT64_MAX},
+    {"tree", EV_U8, EV_PLAIN, 32, 32, false, 0, 0},
+    {"person", EV_U32, EV_PLAIN, 64, 1, true, 0, 4294967295},
+    {"name_bytes", EV_U16, EV_TAIL_PART, 68, 1, true, 1, 120},
+    {"tree_form", EV_U8, EV_PLAIN, 70, 1, true, 0, 3},
+    {"written_by", EV_U8, EV_PLAIN, 71, 1, true, 1, 8},
+    {"said_by", EV_U8, EV_PLAIN, 72, 1, true, 1, 3},
+    {"origin", EV_U8, EV_PLAIN, 73, 1, true, 1, 4},
+    {"later_1", EV_U16, EV_PLAIN, 74, 1, true, 0, 0},
+    {"later_2", EV_U32, EV_PLAIN, 76, 1, true, 0, 0},
+};
+
+static const fault_kit_field answered[] = {
+    {"fault", EV_U64, EV_PLAIN, 0, 1, true, 1, INT64_MAX},
+    {"item.seq", EV_U64, EV_PLAIN, 8, 1, true, 1, INT64_MAX},
+    {"item.cluster", EV_U32, EV_PLAIN, 16, 1, true, 1, 4294967295},
+    {"item.epoch", EV_U32, EV_PLAIN, 20, 1, true, 1, 4294967295},
+    {"check", EV_U64, EV_PLAIN, 24, 1, false, 0, 0},
+    {"run", EV_U64, EV_PLAIN, 32, 1, true, 0, INT64_MAX},
+    {"person", EV_U32, EV_PLAIN, 40, 1, true, 0, 4294967295},
+    {"check_name_bytes", EV_U16, EV_TAIL_PART, 44, 1, true, 0, 256},
+    {"answer", EV_U8, EV_PLAIN, 46, 1, true, 1, 16},
+    {"sees", EV_U8, EV_PLAIN, 47, 1, true, 0, 8},
+    {"said_by", EV_U8, EV_PLAIN, 48, 1, true, 1, 3},
+    {"origin", EV_U8, EV_PLAIN, 49, 1, true, 1, 4},
+    {"later_1", EV_U16, EV_PLAIN, 50, 1, true, 0, 0},
+    {"later_2", EV_U32, EV_PLAIN, 52, 1, true, 0, 0},
+};
+
+static const fault_kit_field proven[] = {
+    {"fault", EV_U64, EV_PLAIN, 0, 1, true, 1, INT64_MAX},
+    {"answered", EV_U64, EV_PLAIN, 8, 1, true, 1, INT64_MAX},
+    {"check", EV_U64, EV_PLAIN, 16, 1, false, 0, 0},
+    {"check_version", EV_U64, EV_PLAIN, 24, 1, false, 0, 0},
+    {"proof_bytes", EV_U64, EV_PLAIN, 32, 1, true, 1, INT64_MAX},
+    {"proof_hash", EV_U8, EV_PLAIN, 40, 32, false, 0, 0},
+    {"good", EV_U32, EV_PLAIN, 72, 1, true, 0, 4294967295},
+    {"good_wanted", EV_U32, EV_PLAIN, 76, 1, true, 0, 4294967295},
+    {"person", EV_U32, EV_PLAIN, 80, 1, true, 0, 4294967295},
+    {"repeats", EV_U16, EV_PLAIN, 84, 1, true, 0, 65535},
+    {"real_finds", EV_U16, EV_PLAIN, 86, 1, true, 0, 65535},
+    {"parts_wanted", EV_U16, EV_PLAIN, 88, 1, true, 1, 65535},
+    {"parts_held", EV_U16, EV_PLAIN, 90, 1, true, 1, 65535},
+    {"said_by", EV_U8, EV_PLAIN, 92, 1, true, 1, 3},
+    {"later_1", EV_U8, EV_PLAIN, 93, 1, true, 0, 0},
+    {"later_2", EV_U16, EV_PLAIN, 94, 1, true, 0, 0},
+};
+
+static const fault_kit_field excuse_wanted[] = {
+    {"fault", EV_U64, EV_PLAIN, 0, 1, true, 1, INT64_MAX},
+    {"item.seq", EV_U64, EV_PLAIN, 8, 1, true, 0, INT64_MAX},
+    {"item.cluster", EV_U32, EV_PLAIN, 16, 1, true, 0, 4294967295},
+    {"item.epoch", EV_U32, EV_PLAIN, 20, 1, true, 0, 4294967295},
+    {"run", EV_U64, EV_PLAIN, 24, 1, true, 0, INT64_MAX},
+    {"until_us", EV_I64, EV_PLAIN, 32, 1, true, 0, INT64_MAX},
+    {"person", EV_U32, EV_PLAIN, 40, 1, true, 0, 4294967295},
+    {"project", EV_U32, EV_PLAIN, 44, 1, true, 1, 4294967295},
+    {"item_number", EV_U32, EV_PLAIN, 48, 1, true, 1, 4294967295},
+    {"name_bytes", EV_U16, EV_TAIL_PART, 52, 1, true, 0, 120},
+    {"reason_bytes", EV_U16, EV_TAIL_PART, 54, 1, true, 1, 2088},
+    {"reason_seal", EV_U8, EV_PLAIN, 56, 1, true, 0, 255},
+    {"said_by", EV_U8, EV_PLAIN, 57, 1, true, 1, 3},
+    {"origin", EV_U8, EV_PLAIN, 58, 1, true, 1, 4},
+    {"public", EV_U8, EV_PLAIN, 59, 1, true, 0, 1},
+    {"asks", EV_U8, EV_PLAIN, 60, 1, true, 1, 8},
+    {"later_1", EV_U8, EV_PLAIN, 61, 1, true, 0, 0},
+    {"later_2", EV_U16, EV_PLAIN, 62, 1, true, 0, 0},
+};
+
+static const fault_kit_field excused[] = {
+    {"fault", EV_U64, EV_PLAIN, 0, 1, true, 1, INT64_MAX},
+    {"ask.seq", EV_U64, EV_PLAIN, 8, 1, true, 1, INT64_MAX},
+    {"ask.cluster", EV_U32, EV_PLAIN, 16, 1, true, 1, 4294967295},
+    {"ask.epoch", EV_U32, EV_PLAIN, 20, 1, true, 1, 4294967295},
+    {"until_us", EV_I64, EV_PLAIN, 24, 1, true, 0, INT64_MAX},
+    {"person", EV_U32, EV_PLAIN, 32, 1, true, 1, 4294967295},
+    {"asks", EV_U8, EV_PLAIN, 36, 1, true, 1, 8},
+    {"later_1", EV_U8, EV_PLAIN, 37, 1, true, 0, 0},
+    {"later_2", EV_U16, EV_PLAIN, 38, 1, true, 0, 0},
+};
+
+static const fault_kit_field control_wanted[] = {
+    {"fault", EV_U64, EV_PLAIN, 0, 1, true, 1, INT64_MAX},
+    {"item.seq", EV_U64, EV_PLAIN, 8, 1, true, 1, INT64_MAX},
+    {"item.cluster", EV_U32, EV_PLAIN, 16, 1, true, 1, 4294967295},
+    {"item.epoch", EV_U32, EV_PLAIN, 20, 1, true, 1, 4294967295},
+    {"kind", EV_U64, EV_PLAIN, 24, 1, false, 0, 0},
+    {"writer", EV_U64, EV_PLAIN, 32, 1, true, 0, INT64_MAX},
+    {"words_bytes", EV_U64, EV_PLAIN, 40, 1, true, 1, INT64_MAX},
+    {"words_hash", EV_U8, EV_PLAIN, 48, 32, false, 0, 0},
+    {"project", EV_U32, EV_PLAIN, 80, 1, true, 1, 4294967295},
+    {"item_number", EV_U32, EV_PLAIN, 84, 1, true, 1, 4294967295},
+    {"round", EV_U16, EV_PLAIN, 88, 1, true, 1, 65535},
+    {"name_bytes", EV_U16, EV_TAIL_PART, 90, 1, true, 0, 120},
+    {"what", EV_U8, EV_PLAIN, 92, 1, true, 1, 8},
+    {"why", EV_U8, EV_PLAIN, 93, 1, true, 1, 16},
+    {"origin", EV_U8, EV_PLAIN, 94, 1, true, 1, 4},
+    {"public", EV_U8, EV_PLAIN, 95, 1, true, 0, 1},
+    {"later_1", EV_U32, EV_PLAIN, 96, 1, true, 0, 0},
+    {"later_2", EV_U32, EV_PLAIN, 100, 1, true, 0, 0},
+};
+
+static const fault_kit_field sweep_wanted[] = {
+    {"kind", EV_U64, EV_PLAIN, 0, 1, false, 0, 0},
+    {"first", EV_U64, EV_PLAIN, 8, 1, true, 1, INT64_MAX},
+    {"second", EV_U64, EV_PLAIN, 16, 1, true, 1, INT64_MAX},
+    {"writer_first", EV_U64, EV_PLAIN, 24, 1, true, 0, INT64_MAX},
+    {"writer_second", EV_U64, EV_PLAIN, 32, 1, true, 0, INT64_MAX},
+    {"item.seq", EV_U64, EV_PLAIN, 40, 1, true, 1, INT64_MAX},
+    {"item.cluster", EV_U32, EV_PLAIN, 48, 1, true, 1, 4294967295},
+    {"item.epoch", EV_U32, EV_PLAIN, 52, 1, true, 1, 4294967295},
+    {"words_bytes", EV_U64, EV_PLAIN, 56, 1, true, 1, INT64_MAX},
+    {"words_hash", EV_U8, EV_PLAIN, 64, 32, false, 0, 0},
+    {"project", EV_U32, EV_PLAIN, 96, 1, true, 1, 4294967295},
+    {"round", EV_U16, EV_PLAIN, 100, 1, true, 1, 65535},
+    {"name_bytes", EV_U16, EV_TAIL_PART, 102, 1, true, 1, 120},
+    {"origin", EV_U8, EV_PLAIN, 104, 1, true, 1, 4},
+    {"public", EV_U8, EV_PLAIN, 105, 1, true, 0, 1},
+    {"later_1", EV_U16, EV_PLAIN, 106, 1, true, 0, 0},
+    {"later_2", EV_U32, EV_PLAIN, 108, 1, true, 0, 0},
+};
+
+static const fault_kit_field work_closed[] = {
+    {"item.seq", EV_U64, EV_PLAIN, 0, 1, true, 1, INT64_MAX},
+    {"item.cluster", EV_U32, EV_PLAIN, 8, 1, true, 1, 4294967295},
+    {"item.epoch", EV_U32, EV_PLAIN, 12, 1, true, 1, 4294967295},
+    {"other.seq", EV_U64, EV_PLAIN, 16, 1, true, 0, INT64_MAX},
+    {"other.cluster", EV_U32, EV_PLAIN, 24, 1, true, 0, 4294967295},
+    {"other.epoch", EV_U32, EV_PLAIN, 28, 1, true, 0, 4294967295},
+    {"cause", EV_U64, EV_PLAIN, 32, 1, false, 0, 0},
+    {"project", EV_U32, EV_PLAIN, 40, 1, true, 1, 4294967295},
+    {"cause_kind", EV_U8, EV_PLAIN, 44, 1, true, 0, 32},
+    {"item_how", EV_U8, EV_PLAIN, 45, 1, true, 1, 16},
+    {"item_kind", EV_U8, EV_PLAIN, 46, 1, true, 1, 32},
+    {"later_1", EV_U8, EV_PLAIN, 47, 1, true, 0, 0},
+};
+
+static const fault_kit_field wish_lost[] = {
+    {"cause", EV_U64, EV_PLAIN, 0, 1, false, 0, 0},
+    {"project", EV_U32, EV_PLAIN, 8, 1, true, 1, 4294967295},
+    {"cause_kind", EV_U8, EV_PLAIN, 12, 1, true, 1, 32},
+    {"lost_by", EV_U8, EV_PLAIN, 13, 1, true, 1, 8},
+    {"code", EV_U8, EV_PLAIN, 14, 1, true, 1, 64},
+    {"later_1", EV_U8, EV_PLAIN, 15, 1, true, 0, 0},
+    {"later_2", EV_U64, EV_PLAIN, 16, 1, true, 0, 0},
+};
+
+static const fault_kit_field excuse_lost[] = {
+    {"fault", EV_U64, EV_PLAIN, 0, 1, true, 1, INT64_MAX},
+    {"until_us", EV_I64, EV_PLAIN, 8, 1, true, 0, INT64_MAX},
+    {"own", EV_U32, EV_PLAIN, 16, 1, true, 0, 4294967295},
+    {"project", EV_U32, EV_PLAIN, 20, 1, true, 1, 4294967295},
+    {"asks", EV_U8, EV_PLAIN, 24, 1, true, 1, 8},
+    {"lost_by", EV_U8, EV_PLAIN, 25, 1, true, 1, 8},
+    {"code", EV_U8, EV_PLAIN, 26, 1, true, 1, 64},
+    {"later_1", EV_U8, EV_PLAIN, 27, 1, true, 0, 0},
+    {"later_2", EV_U32, EV_PLAIN, 28, 1, true, 0, 0},
+};
+
+static const fault_kit_field work_undone[] = {
+    {"item.seq", EV_U64, EV_PLAIN, 0, 1, true, 1, INT64_MAX},
+    {"item.cluster", EV_U32, EV_PLAIN, 8, 1, true, 1, 4294967295},
+    {"item.epoch", EV_U32, EV_PLAIN, 12, 1, true, 1, 4294967295},
+    {"undone_why", EV_U8, EV_PLAIN, 16, 1, true, 1, 16},
+    {"later_1", EV_U8, EV_PLAIN, 17, 1, true, 0, 0},
+    {"later_2", EV_U16, EV_PLAIN, 18, 1, true, 0, 0},
+    {"later_3", EV_U32, EV_PLAIN, 20, 1, true, 0, 0},
+};
+
+static const fault_kit_field closed[] = {
+    {"fault", EV_U64, EV_PLAIN, 0, 1, true, 1, INT64_MAX},
+    {"item.seq", EV_U64, EV_PLAIN, 8, 1, true, 1, INT64_MAX},
+    {"item.cluster", EV_U32, EV_PLAIN, 16, 1, true, 1, 4294967295},
+    {"item.epoch", EV_U32, EV_PLAIN, 20, 1, true, 1, 4294967295},
+    {"because", EV_U64, EV_PLAIN, 24, 1, true, 1, INT64_MAX},
+    {"check", EV_U64, EV_PLAIN, 32, 1, false, 0, 0},
+    {"other", EV_U64, EV_PLAIN, 40, 1, true, 0, INT64_MAX},
+    {"until_us", EV_I64, EV_PLAIN, 48, 1, true, 0, INT64_MAX},
+    {"kind", EV_U64, EV_PLAIN, 56, 1, false, 0, 0},
+    {"project", EV_U32, EV_PLAIN, 64, 1, true, 1, 4294967295},
+    {"how", EV_U8, EV_PLAIN, 68, 1, true, 1, 16},
+    {"how_before", EV_U8, EV_PLAIN, 69, 1, true, 0, 16},
+    {"seen", EV_U8, EV_PLAIN, 70, 1, true, 0, 16},
+    {"answer", EV_U8, EV_PLAIN, 71, 1, true, 0, 16},
+    {"sees", EV_U8, EV_PLAIN, 72, 1, true, 0, 8},
+    {"public", EV_U8, EV_PLAIN, 73, 1, true, 0, 1},
+    {"later_1", EV_U16, EV_PLAIN, 74, 1, true, 0, 0},
+    {"later_2", EV_U32, EV_PLAIN, 76, 1, true, 0, 0},
+};
+
+static const fault_kit_field opened_again[] = {
+    {"fault", EV_U64, EV_PLAIN, 0, 1, true, 1, INT64_MAX},
+    {"item.seq", EV_U64, EV_PLAIN, 8, 1, true, 1, INT64_MAX},
+    {"item.cluster", EV_U32, EV_PLAIN, 16, 1, true, 1, 4294967295},
+    {"item.epoch", EV_U32, EV_PLAIN, 20, 1, true, 1, 4294967295},
+    {"closed", EV_U64, EV_PLAIN, 24, 1, true, 1, INT64_MAX},
+    {"until_us", EV_I64, EV_PLAIN, 32, 1, true, 0, INT64_MAX},
+    {"project", EV_U32, EV_PLAIN, 40, 1, true, 1, 4294967295},
+    {"reopened_by", EV_U8, EV_PLAIN, 44, 1, true, 1, 16},
+    {"public", EV_U8, EV_PLAIN, 45, 1, true, 0, 1},
+    {"later_1", EV_U16, EV_PLAIN, 46, 1, true, 0, 0},
+};
+
+static const fault_kit_field guard_failed[] = {
+    {"fault", EV_U64, EV_PLAIN, 0, 1, true, 1, INT64_MAX},
+    {"again", EV_U64, EV_PLAIN, 8, 1, true, 1, INT64_MAX},
+    {"check", EV_U64, EV_PLAIN, 16, 1, false, 0, 0},
+    {"check_version", EV_U64, EV_PLAIN, 24, 1, false, 0, 0},
+    {"project", EV_U32, EV_PLAIN, 32, 1, true, 1, 4294967295},
+    {"answer", EV_U8, EV_PLAIN, 36, 1, true, 1, 16},
+    {"sees", EV_U8, EV_PLAIN, 37, 1, true, 0, 8},
+    {"public", EV_U8, EV_PLAIN, 38, 1, true, 0, 1},
+    {"later_1", EV_U8, EV_PLAIN, 39, 1, true, 0, 0},
+};
+
+const fault_kit_layout fault_kit_layouts[FAULT_KIT_ENTRIES] = {
+    {"fault.opened", opened, sizeof opened / sizeof opened[0], 48, 0},
+    {"fault.refused", refused, sizeof refused / sizeof refused[0], 32, 0},
+    {"fault.kinded", kinded, sizeof kinded / sizeof kinded[0], 80, 120},
+    {"fault.answered", answered, sizeof answered / sizeof answered[0], 56, 256},
+    {"fault.proven", proven, sizeof proven / sizeof proven[0], 96, 0},
+    {"fault.excuse_wanted", excuse_wanted, sizeof excuse_wanted / sizeof excuse_wanted[0], 64, 2208},
+    {"fault.excused", excused, sizeof excused / sizeof excused[0], 40, 0},
+    {"fault.control_wanted", control_wanted, sizeof control_wanted / sizeof control_wanted[0], 104, 120},
+    {"fault.sweep_wanted", sweep_wanted, sizeof sweep_wanted / sizeof sweep_wanted[0], 112, 120},
+    {"fault.work_closed", work_closed, sizeof work_closed / sizeof work_closed[0], 48, 0},
+    {"fault.wish_lost", wish_lost, sizeof wish_lost / sizeof wish_lost[0], 24, 0},
+    {"fault.excuse_lost", excuse_lost, sizeof excuse_lost / sizeof excuse_lost[0], 32, 0},
+    {"fault.work_undone", work_undone, sizeof work_undone / sizeof work_undone[0], 24, 0},
+    {"fault.closed", closed, sizeof closed / sizeof closed[0], 80, 0},
+    {"fault.opened_again", opened_again, sizeof opened_again / sizeof opened_again[0], 48, 0},
+    {"fault.guard_failed", guard_failed, sizeof guard_failed / sizeof guard_failed[0], 40, 0},
+};

@@ -256,7 +256,7 @@ typedef struct deskplan_t {
     deskplan_readback_t readbacks[DESKPLAN_READBACKS_MAX];
 } deskplan_t;
 
-deskplan_rc deskplan_parse(core_str_t text, deskplan_t *out, deskplan_error_t *err);
-deskplan_rc deskplan_write(const deskplan_t *plan, core_buf_t *out);
+__attribute__((warn_unused_result)) deskplan_rc deskplan_parse(core_str_t text, deskplan_t *out, deskplan_error_t *err);
+__attribute__((warn_unused_result)) deskplan_rc deskplan_write(const deskplan_t *plan, core_buf_t *out);
 
 #endif

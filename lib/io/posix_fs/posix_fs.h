@@ -199,7 +199,7 @@ typedef struct posix_fs_sys_t {
 
 /* The real libc table. */
 extern const posix_fs_sys_t posix_fs_sys_libc;
-int64_t posix_fs_libc_fsync(int32_t descriptor);
+__attribute__((warn_unused_result)) int64_t posix_fs_libc_fsync(int32_t descriptor);
 
 /* Caller-provided storage; treat the fields as opaque. */
 typedef struct posix_fs_t {
@@ -209,8 +209,11 @@ typedef struct posix_fs_t {
     bool is_open;
 } posix_fs_t;
 
-ports_kfs_err_t posix_fs_open(posix_fs_t *fs, const posix_fs_sys_t *sys, void *ctx, const char *dir, uint16_t mode);
-ports_kfs_t posix_fs_port(posix_fs_t *fs);
+__attribute__((warn_unused_result)) ports_kfs_err_t posix_fs_open(posix_fs_t *fs, const posix_fs_sys_t *sys, void *ctx, const char *dir, uint16_t mode);
+__attribute__((warn_unused_result)) ports_kfs_t posix_fs_port(posix_fs_t *fs);
+
+/* The table of posix_fs_port, for a caller that works on this file system only: posix_fs_ops.read_all(fs, ...). */
+extern const ports_kfs_ops_t posix_fs_ops;
 void posix_fs_close(posix_fs_t *fs);
 
 typedef enum posix_fs_lstat_rc {
@@ -228,8 +231,8 @@ typedef struct posix_fs_lstat_info {
     uint32_t mode;
 } posix_fs_lstat_info;
 
-posix_fs_lstat_rc posix_fs_lstat(const char *path, posix_fs_lstat_info *out_info);
+__attribute__((warn_unused_result)) posix_fs_lstat_rc posix_fs_lstat(const char *path, posix_fs_lstat_info *out_info);
 
-int64_t posix_fs_open_file(const char *path);
+__attribute__((warn_unused_result)) int64_t posix_fs_open_file(const char *path);
 
 #endif

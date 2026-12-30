@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/ask_labour/tests/ask_labour_fuzz.h"
 
 typedef const char *(*model_menu)(uint8_t pick);
@@ -91,7 +92,7 @@ static uint32_t put(char *json, uint32_t used, uint32_t cap, const char *piece) 
     size_t length = strlen(piece);
     if (used + length >= cap) return cap;
     memcpy(json + used, piece, length);
-    return used + (uint32_t)length;
+    return used + testfit_u32(length);
 }
 
 uint32_t labour_model_json(const model_call *call, char *json, uint32_t cap) {

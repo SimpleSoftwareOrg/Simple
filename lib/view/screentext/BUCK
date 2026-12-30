@@ -1,0 +1,19 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "screentext",
+    srcs = [
+        "src/screentext_call.c",
+        "src/screentext_contact.c",
+        "src/screentext_fold.c",
+        "src/screentext_marks.c",
+    ],
+    headers = ["screentext.h"],
+    deps = ["//lib/fmt/jutf8:jutf8"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "screentext_test", srcs = ["tests/screentext_test.c"], deps = [":screentext"])
+
+c_fuzz(name = "screentext_fuzz", srcs = ["tests/screentext_fuzz.c"], deps = [":screentext"])

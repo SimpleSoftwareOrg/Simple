@@ -1,0 +1,3 @@
+answers	one row for each answer of a model, in the columns of usage_answer; belongs joins it by its session
+measure	measurements for some days, with a number for the machine; no run and no ticket can be known
+minute	minute values made from measure

@@ -35,7 +35,7 @@ _Static_assert(sizeof(supply_nights_book) == 530448, "the nights book is 530,448
 
 extern const ev_module supply_nights_module;
 
-const supply_night *supply_nights_find(const supply_nights_book *book, int32_t night);
-int32_t supply_nights_oldest(const supply_nights_book *book);
+__attribute__((warn_unused_result)) const supply_night *supply_nights_find(const supply_nights_book *book, int32_t night);
+__attribute__((warn_unused_result)) int32_t supply_nights_oldest(const supply_nights_book *book);
 
 #endif

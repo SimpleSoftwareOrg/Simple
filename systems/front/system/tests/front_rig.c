@@ -12,6 +12,7 @@
 #include "lib/sim/simclock/simclock.h"
 #include "lib/sim/simfs/simfs.h"
 #include "lib/sim/simrng/simrng.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/front/foreign/front_foreign.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
 #include "systems/front/notify/catalog/notify_catalog.h"
@@ -227,8 +228,8 @@ static void keep_part(const evhost_delivery *delivery) {
     part_count++;
 }
 
-static bool deliver(void *context, const evhost_delivery *delivery) {
-    (void)context;
+static bool deliver(const evhost_outlet *outlet, const evhost_delivery *delivery) {
+    (void)outlet;
     if (delivery->system != RIG_FRONT) return true;
     if (delivery->head.kind == MCP_HTTP_SEND) keep_part(delivery);
     return true;
@@ -337,7 +338,7 @@ static uint32_t pack_call(unsigned char *payload, uint64_t conn, const char *bod
     fixed.path_bytes = sizeof path - 1u;
     fixed.kid_bytes = sizeof kid - 1u;
     fixed.email_bytes = sizeof email - 1u;
-    fixed.body_bytes = (uint32_t)strlen(body);
+    fixed.body_bytes = testfit_u32(strlen(body));
     fixed.verb = 1;
     memcpy(payload, &fixed, sizeof fixed);
     memcpy(payload + used, path, fixed.path_bytes);

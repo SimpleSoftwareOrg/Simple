@@ -6,11 +6,20 @@
 #include "apps/club/clubd/tests/page_kit.h"
 #include "ctest/ctest.h"
 
-enum { REST_CALLS = 100, REST_LOOKS = 10, REST_LOOKERS = 4, REST_GAP_MS = 5200, REST_STUCK = 12, REST_SLOW_MS = 40, REST_EVERY_MS = 60000 };
+enum { REST_CALLS = 30, REST_LONG_CALLS = 100, REST_LOOKS = 10, REST_LOOKERS = 4 };
+enum { REST_GAP_MS = 5200, REST_STUCK = 12, REST_SLOW_MS = 40, REST_EVERY_MS = 60000 };
 
 static root_config rest_root;
 static root_club_page rest_page;
 static uint32_t rest_steps;
+
+typedef struct rest_kind {
+    uint32_t looks;
+    uint16_t status;
+    uint8_t reserved[2];
+} rest_kind;
+
+static const char rest_small[] = "/look?at=/menu&wide=412&line=38";
 
 static pageserve_step rest_step_fails(void *context, core_buf_t *lines) {
     (void)context;
@@ -48,19 +57,31 @@ static uint32_t rest_answered(uint32_t looks, uint16_t status) {
     return found;
 }
 
-static uint32_t rest_round(uint32_t first, uint32_t looks, uint16_t status) {
+static uint32_t rest_round(const char *target, uint32_t first, rest_kind kind) {
     static const char *const tokens[REST_LOOKERS] = {"page01", "page02", "page03", "page04"};
     uint32_t answered;
     clubd_kit_sim.client_count = 0;
-    for (uint32_t look = 0; look < looks; look++) (void)page_kit_ask(page_kit_first, tokens[(first + look) % REST_LOOKERS]);
+    for (uint32_t look = 0; look < kind.looks; look++) (void)page_kit_ask(target, tokens[(first + look) % REST_LOOKERS]);
     answered = rest_call();
     if (hostsim_run_for(&clubd_kit_sim, REST_GAP_MS) != HOSTSIM_RUNNING) return 0;
     if (!clubd_kit_answer_has(answered, "Masks and Mirrors")) return 0;
-    return 1u + rest_answered(looks, status);
+    return 1u + rest_answered(kind.looks, kind.status);
+}
+
+static void rest_calls(ctest_t *test, const char *target, uint32_t calls, rest_kind kind) {
+    for (uint32_t call = 0; call < calls; call++) CHECK_EQ_U64(test, rest_round(target, call * kind.looks, kind), kind.looks + 1u);
 }
 
 static void rest_run(ctest_t *test, uint32_t looks, uint16_t status, page_kit_record *record) {
-    for (uint32_t call = 0; call < REST_CALLS; call++) CHECK_EQ_U64(test, rest_round(call * looks, looks, status), looks + 1u);
+    rest_calls(test, page_kit_first, REST_CALLS, (rest_kind){.looks = looks, .status = status});
+    CHECK(test, page_kit_stop(record));
+}
+
+static void rest_run_long(ctest_t *test, uint32_t looks, page_kit_record *record) {
+    const rest_kind kind = {.looks = looks, .status = 200};
+    CHECK(test, rest_started(NULL, ""));
+    rest_calls(test, page_kit_first, REST_CALLS, kind);
+    rest_calls(test, rest_small, REST_LONG_CALLS - REST_CALLS, kind);
     CHECK(test, page_kit_stop(record));
 }
 
@@ -72,10 +93,8 @@ static void rest_check_same(ctest_t *test, const page_kit_record *with, const pa
 static void t_a_thousand_looks_leave_no_trace_and_hold_up_no_call(ctest_t *test) {
     static page_kit_record without;
     static page_kit_record with;
-    CHECK(test, rest_started(NULL, ""));
-    rest_run(test, 0, 200, &without);
-    CHECK(test, rest_started(NULL, ""));
-    rest_run(test, REST_LOOKS, 200, &with);
+    rest_run_long(test, 0, &without);
+    rest_run_long(test, REST_LOOKS, &with);
     rest_check_same(test, &with, &without);
 }
 

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/fmt/httpdef/httpdef.h"
 #include "systems/inbox/sources/telegram_send/src/telegram_send_internal.h"
 
 static core_str_t telegram_send_body_of(const ev_view *view, const outcall_answered_blobs *event) {
@@ -28,6 +29,11 @@ typedef struct telegram_send_parsed {
     uint8_t reserved[3];
 } telegram_send_parsed;
 
+static bool telegram_send_never_left(uint8_t drv) {
+    if (drv == TELEGRAM_SEND_DRIVER_KEY_LOCKED || drv == TELEGRAM_SEND_DRIVER_KEY_AWAY) return true;
+    return drv == TELEGRAM_SEND_DRIVER_BAD_BLOB || drv == TELEGRAM_SEND_DRIVER_BUSY;
+}
+
 static void telegram_send_emit_parsed(ev_out *out, const outcall_answered_blobs *event,
                                       const telegram_send_parsed *parsed) {
     outcall_result result;
@@ -37,12 +43,11 @@ static void telegram_send_emit_parsed(ev_out *out, const outcall_answered_blobs 
     result.http_status = event->status <= OUTCALL_STATUS_MAX ? event->status : 0U;
     result.outcome = parsed->outcome;
     result.exchanged = event->exchanged != 0U ? 1U : 0U;
-    if (parsed->outcome == OUTCALL_OUTCOME_NOT_CONFIGURED || event->outcome == TELEGRAM_SEND_DRIVER_BAD_BLOB ||
-        event->outcome == TELEGRAM_SEND_DRIVER_BUSY) {
+    if (parsed->outcome == OUTCALL_OUTCOME_NOT_CONFIGURED || telegram_send_never_left(event->outcome)) {
         result.exchanged = 0U;
     }
     memcpy(result.done_arg, &parsed->done_arg, sizeof parsed->done_arg);
-    (void)telegram_send_emit_result(out, &result);
+    telegram_send_emit_result(out, &result);
 }
 
 static uint8_t telegram_send_driver_other(uint8_t drv, telegram_send_done_arg *done_arg) {
@@ -50,7 +55,7 @@ static uint8_t telegram_send_driver_other(uint8_t drv, telegram_send_done_arg *d
         done_arg->fail_reason = SOURCES_SEND_FAIL_BAD_CONFIG;
         return OUTCALL_OUTCOME_NOT_CONFIGURED;
     }
-    if (drv == TELEGRAM_SEND_DRIVER_BAD_BLOB || drv == TELEGRAM_SEND_DRIVER_BUSY) {
+    if (telegram_send_never_left(drv)) {
         done_arg->fail_reason = SOURCES_SEND_FAIL_NOT_SENT;
         return OUTCALL_OUTCOME_REFUSED;
     }
@@ -98,13 +103,13 @@ static uint8_t telegram_send_http_class(uint32_t code, telegram_send_done_arg *d
         return code == TELEGRAM_SEND_HTTP_TOO_LARGE ? OUTCALL_OUTCOME_TOO_LARGE : OUTCALL_OUTCOME_REFUSED;
     }
     done_arg->unk_reason = SOURCES_SEND_UNK_BAD_ANSWER;
-    return code >= 500U && code <= 599U ? OUTCALL_OUTCOME_UNKNOWN : OUTCALL_OUTCOME_BAD_ANSWER;
+    return code >= HTTP_STATUS_SERVER_ERROR_FIRST && code <= HTTP_STATUS_LAST ? OUTCALL_OUTCOME_UNKNOWN : OUTCALL_OUTCOME_BAD_ANSWER;
 }
 
 static bool telegram_send_confirmed_ok(const outcall_answered_blobs *event,
                                        const telegram_send_json_doc *doc, bool parsed_ok) {
     if (!parsed_ok || event->status != TELEGRAM_SEND_HTTP_OK) return false;
-    return doc->ok_state == 1U && doc->result_kind == 1U && doc->has_message_id != 0U;
+    return doc->ok_state == TELEGRAM_SEND_SAID_OK && doc->result_kind == 1U && doc->has_message_id != 0U;
 }
 
 static void telegram_send_judge_body(const outcall_answered_blobs *event, const telegram_send_json_doc *doc,
@@ -118,7 +123,7 @@ static void telegram_send_judge_body(const outcall_answered_blobs *event, const 
         telegram_send_emit_parsed(out, event, &parsed);
         return;
     }
-    code = parsed_ok && doc->ok_state == 2U && doc->has_error_code != 0U
+    code = parsed_ok && doc->ok_state == TELEGRAM_SEND_SAID_NOT_OK && doc->has_error_code != 0U
                ? doc->error_code : (uint32_t)event->status;
     parsed.outcome = telegram_send_http_class(code, &parsed.done_arg);
     if (parsed.outcome == OUTCALL_OUTCOME_LIMITED) {

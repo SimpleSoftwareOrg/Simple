@@ -18,3 +18,7 @@ and `show` all take them from here, so they always say the same. No state, no ev
 Any other reason gives `none` and an empty step.
 
 `posting_halt_bot(reason, is_test)` names the key of the test bot, for reasons 1 and 2 of a channel that posts with it; else it is empty.
+
+`posting_halt_next_of(reason, is_switched_on)` is the one place that decides what follows when the missing key comes: a person has to act,
+the channel goes on by itself, or it stays off because a person switched it off. `posting_halt_next_words` says it. `alerts`, `waiting`,
+`posting_status` and the look behind the club's card of the keys all ask here.

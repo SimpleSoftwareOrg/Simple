@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "ctest/ctest.h"
 #include "systems/posting/system/tests/posting_notices_kit.h"
 
 enum { SEND_SYS_WAIT_S = 60, SEND_SYS_DAY_TICKS = 1440, SEND_SYS_NO_SECRET = 6, SEND_SYS_NOT_REACHED = OUTCALL_OUTCOME_UNREACHABLE };

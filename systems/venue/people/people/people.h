@@ -42,8 +42,8 @@ _Static_assert(sizeof(people_state) == PEOPLE_STATE_BYTES, "the module state is 
 
 extern const ev_module people_module;
 
-bool people_name_ok(core_str_t name);
-bool people_email_ok(core_str_t email);
-bool people_owner_is(const people_owners *owners, const venue_people_people *people, const call_ticket *ticket);
+__attribute__((warn_unused_result)) bool people_name_ok(core_str_t name);
+__attribute__((warn_unused_result)) bool people_email_ok(core_str_t email);
+__attribute__((warn_unused_result)) bool people_owner_is(const people_owners *owners, const venue_people_people *people, const call_ticket *ticket);
 
 #endif

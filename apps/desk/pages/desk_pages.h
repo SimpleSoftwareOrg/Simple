@@ -57,13 +57,13 @@ typedef struct desk_pages {
 
 extern const char desk_pages_start_link[];
 
-bool desk_pages_load(desk_pages_plan *out, core_str_t plan_text, core_str_t site_text, desk_pages_error *error);
-desk_pages_error desk_pages_order(const deskplan_t *plan);
-bool desk_pages_own_test(const desk_pages_plan *loaded);
-uint32_t desk_pages_event(const desk_pages_plan *loaded, unsigned char bytes[DESK_PAGES_EVENT_MOST]);
-bool desk_pages_compose(const desk_pages_plan *loaded, const work_page_asked *asked, pageread_question *question);
+__attribute__((warn_unused_result)) bool desk_pages_load(desk_pages_plan *out, core_str_t plan_text, core_str_t site_text, desk_pages_error *error);
+__attribute__((warn_unused_result)) desk_pages_error desk_pages_order(const deskplan_t *plan);
+__attribute__((warn_unused_result)) bool desk_pages_own_test(const desk_pages_plan *loaded);
+__attribute__((warn_unused_result)) uint32_t desk_pages_event(const desk_pages_plan *loaded, unsigned char bytes[DESK_PAGES_EVENT_MOST]);
+__attribute__((warn_unused_result)) bool desk_pages_compose(const desk_pages_plan *loaded, const work_page_asked *asked, pageread_question *question);
 
-bool desk_pages_init(desk_pages *pages, const desk_pages_port *port);
+__attribute__((warn_unused_result)) bool desk_pages_init(desk_pages *pages, const desk_pages_port *port);
 void desk_pages_fill(void *context, const evhost_delivery *event, pageread_question *question);
 
 #endif

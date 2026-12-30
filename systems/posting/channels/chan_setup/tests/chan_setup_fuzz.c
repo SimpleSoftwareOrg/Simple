@@ -67,6 +67,10 @@ static void chan_setup_audit_fuzz_require(bool holds) {
     if (!holds) abort();
 }
 
+static void chan_setup_audit_fuzz_seen(evtest_rc stepped) {
+    chan_setup_audit_fuzz_require(stepped != EVTEST_ARG);
+}
+
 static void chan_setup_audit_fuzz_fill_links(uint8_t selector) {
     uint32_t limit = (selector & 1u) != 0u ? 1023u : 1024u;
     uint32_t index;
@@ -80,16 +84,16 @@ static void chan_setup_audit_fuzz_fill_links(uint8_t selector) {
 static void chan_setup_audit_fuzz_seed_people(const uint8_t *data) {
     const char *owners[1] = {"owner@venue-example.test"};
     if ((data[0] & 1u) != 0u) {
-        (void)chan_setup_bench_add_person(&chan_setup_audit_fuzz_bench, 1u, "Owner", owners[0]);
+        chan_setup_audit_fuzz_seen(chan_setup_bench_add_person(&chan_setup_audit_fuzz_bench, 1u, "Owner", owners[0]));
         if ((data[0] & 2u) != 0u) {
-            (void)chan_setup_bench_seed_owners(&chan_setup_audit_fuzz_bench, owners, 1u, 100);
+            chan_setup_audit_fuzz_seen(chan_setup_bench_seed_owners(&chan_setup_audit_fuzz_bench, owners, 1u, 100));
         }
     }
     if ((data[0] & 4u) != 0u) {
-        (void)chan_setup_bench_add_person(&chan_setup_audit_fuzz_bench, 2u, "Staff", "staff@venue-example.test");
+        chan_setup_audit_fuzz_seen(chan_setup_bench_add_person(&chan_setup_audit_fuzz_bench, 2u, "Staff", "staff@venue-example.test"));
     }
     if ((data[0] & 8u) != 0u) {
-        (void)chan_setup_bench_add_person(&chan_setup_audit_fuzz_bench, 3u, "Guest", "guest@venue-example.test");
+        chan_setup_audit_fuzz_seen(chan_setup_bench_add_person(&chan_setup_audit_fuzz_bench, 3u, "Guest", "guest@venue-example.test"));
     }
     if ((data[0] & 16u) != 0u) {
         chan_setup_bench_content()->roles[0] = (posting_roles_row){.person = 2u, .role = 1u, .used = 1u};
@@ -97,8 +101,8 @@ static void chan_setup_audit_fuzz_seed_people(const uint8_t *data) {
     if ((data[0] & 32u) != 0u) {
         chan_setup_bench_content()->roles[1] = (posting_roles_row){.person = 3u, .role = 0u, .used = 1u};
     }
-    if ((data[0] & 64u) != 0u) (void)chan_setup_bench_remove_person(&chan_setup_audit_fuzz_bench, 1u, 200);
-    if ((data[0] & 128u) != 0u) (void)chan_setup_bench_remove_person(&chan_setup_audit_fuzz_bench, 2u, 200);
+    if ((data[0] & 64u) != 0u) chan_setup_audit_fuzz_seen(chan_setup_bench_remove_person(&chan_setup_audit_fuzz_bench, 1u, 200));
+    if ((data[0] & 128u) != 0u) chan_setup_audit_fuzz_seen(chan_setup_bench_remove_person(&chan_setup_audit_fuzz_bench, 2u, 200));
 }
 
 static void chan_setup_audit_fuzz_seed_channel(const uint8_t *data) {
@@ -196,7 +200,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     chan_setup_audit_fuzz_seed_channel(data);
     args = chan_setup_audit_fuzz_args(data, size, &args_len);
     chan_setup_audit_fuzz_build(data, args_len, &req);
-    (void)chan_setup_bench_ask_raw(&chan_setup_audit_fuzz_bench, &req, (const unsigned char *)args, args_len);
+    chan_setup_audit_fuzz_require(chan_setup_bench_ask_raw(&chan_setup_audit_fuzz_bench, &req, (const unsigned char *)args,
+                                                           args_len) != EVTEST_ARG);
     chan_setup_audit_fuzz_require(chan_setup_bench_records_valid(&chan_setup_audit_fuzz_bench));
     chan_setup_audit_fuzz_require(chan_setup_bench_count(&chan_setup_audit_fuzz_bench, CHANNELS_SETUP_AUDITED) <= 1u);
     chan_setup_audit_fuzz_require(chan_setup_bench_count(&chan_setup_audit_fuzz_bench, CHANNELS_CALL_REPLY) <= 1u);

@@ -13,8 +13,8 @@ typedef struct simforeign {
     ports_foreign_err planted;
 } simforeign;
 
-ports_foreign simforeign_port(simforeign *folder);
+__attribute__((warn_unused_result)) ports_foreign simforeign_port(simforeign *folder);
 
-size_t simforeign_picture_head(unsigned char *bytes, size_t cap, uint32_t width, uint32_t height);
+__attribute__((warn_unused_result)) size_t simforeign_picture_head(unsigned char *bytes, size_t cap, uint32_t width, uint32_t height);
 
 #endif

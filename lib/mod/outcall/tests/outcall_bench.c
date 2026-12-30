@@ -235,10 +235,10 @@ outcall_want outcall_bench_want_of(uint32_t call, uint16_t service, uint32_t bud
     memset(&want, 0, sizeof want);
     want.call = call;
     want.service = service;
-    want.operation = (uint16_t)(call % 7u + 1u);
+    want.operation = call % 7u + 1u;
     want.budget_ms = budget_ms;
     want.attempts_max = attempts_max;
-    for (uint32_t index = 0; index < OUTCALL_ARG_BYTES; index++) want.arg[index] = (uint8_t)(call + index);
+    for (uint32_t index = 0; index < OUTCALL_ARG_BYTES; index++) want.arg[index] = (call + index) & UINT8_MAX;
     return want;
 }
 

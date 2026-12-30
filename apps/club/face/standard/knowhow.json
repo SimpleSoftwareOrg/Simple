@@ -1,0 +1,13 @@
+{
+  "name": "knowhow",
+  "title": "Know-how",
+  "family": "bar",
+  "address": "/knowhow",
+  "says": "How we run the bar and the door",
+  "need": ["own"],
+  "menu": {"place": 6, "icon": "help"},
+  "blocks": [
+    {"block": "must_read", "counts": true},
+    {"block": "articles"}
+  ]
+}

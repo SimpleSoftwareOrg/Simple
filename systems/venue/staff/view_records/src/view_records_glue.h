@@ -51,15 +51,15 @@ typedef struct view_records_export {
     view_records_days days;
 } view_records_export;
 
-unsigned char *view_records_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
-const contracts_book *view_records_read_book(const ev_view *view);
-const shifts_roster *view_records_read_roster(const ev_view *view);
-const venue_calendar_calendar *view_records_read_calendar(const ev_view *view);
-const venue_people_people *view_records_read_people(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *view_records_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const contracts_book *view_records_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) const shifts_roster *view_records_read_roster(const ev_view *view);
+__attribute__((warn_unused_result)) const venue_calendar_calendar *view_records_read_calendar(const ev_view *view);
+__attribute__((warn_unused_result)) const venue_people_people *view_records_read_people(const ev_view *view);
 
 void view_records_on_answered(const ev_view *view, const ev_head *head, const staff_answered_records *event, ev_out *out);
-view_records_plan view_records_plan_for(const view_records_subject *subject, uint32_t tail_bytes);
-int64_t view_records_seconds_of(int64_t time_us);
+__attribute__((warn_unused_result)) view_records_plan view_records_plan_for(const view_records_subject *subject, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) int64_t view_records_seconds_of(int64_t time_us);
 
 void view_records_fill_bad_arguments(rows *builder, const void *subject);
 void view_records_fill_broken(rows *builder, const void *subject);
@@ -77,19 +77,19 @@ void view_records_put_name(rows *builder, const view_records_subject *subject, u
 void view_records_put_person(rows *builder, const view_records_subject *subject, uint32_t person);
 void view_records_put_position(rows *builder, const view_records_subject *subject, uint8_t position);
 void view_records_put_field(rows *builder, const char *field, size_t capacity);
-const char *view_records_kind_word(uint8_t kind);
-const char *view_records_rule_word(uint8_t rule);
+__attribute__((warn_unused_result)) const char *view_records_kind_word(uint8_t kind);
+__attribute__((warn_unused_result)) const char *view_records_rule_word(uint8_t rule);
 
 void view_records_put_contract_line(rows *builder, const view_records_subject *subject, const staff_contract *contract);
 void view_records_put_positions_line(rows *builder, const view_records_subject *subject);
 void view_records_put_refusal(rows *builder, const view_records_subject *subject, const char *done);
 void view_records_put_not_recorded(rows *builder, const char *done);
 
-size_t view_records_blocking(const view_records_subject *subject, int32_t month_day, uint32_t *rules_broken);
+__attribute__((warn_unused_result)) size_t view_records_blocking(const view_records_subject *subject, int32_t month_day, uint32_t *rules_broken);
 void view_records_put_finding_when(rows *builder, const view_records_subject *subject, const contracts_finding *finding);
-size_t view_records_shown_findings(const view_records_subject *subject, const view_records_days *days);
+__attribute__((warn_unused_result)) size_t view_records_shown_findings(const view_records_subject *subject, const view_records_days *days);
 
-bool view_records_page_begin(view_records_export *part);
+__attribute__((warn_unused_result)) bool view_records_page_begin(view_records_export *part);
 void view_records_page_end(view_records_export *part);
 void view_records_page_finish(view_records_export *part);
 void view_records_put_csv(rows *builder, core_str_t field);
@@ -98,10 +98,10 @@ void view_records_put_csv_position(view_records_export *part, uint8_t position);
 void view_records_put_contract_id(view_records_export *part, uint32_t person, int32_t night);
 void view_records_put_minutes(rows *builder, const worktime_minutes *minutes);
 
-uint32_t view_records_next_declared(const view_records_subject *subject, uint32_t after, const view_records_days *days);
-size_t view_records_collect(const view_records_subject *subject, uint32_t person, const view_records_days *days);
-const shifts_person_shift *view_records_collected(const view_records_subject *subject, size_t index);
-int32_t view_records_night_of(const shifts_person_shift *item);
+__attribute__((warn_unused_result)) uint32_t view_records_next_declared(const view_records_subject *subject, uint32_t after, const view_records_days *days);
+__attribute__((warn_unused_result)) size_t view_records_collect(const view_records_subject *subject, uint32_t person, const view_records_days *days);
+__attribute__((warn_unused_result)) const shifts_person_shift *view_records_collected(const view_records_subject *subject, size_t index);
+__attribute__((warn_unused_result)) int32_t view_records_night_of(const shifts_person_shift *item);
 
 void view_records_export_schedule(view_records_export *part);
 void view_records_export_hours(view_records_export *part);

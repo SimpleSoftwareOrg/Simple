@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/rt/evcat/evcat.h"
 #include "lib/rt/evhost/src/evhost_internal.h"
 
@@ -10,17 +11,17 @@ bool evhost_is_outlet(const evhost *host, const rawfile_record *record) {
     const evplan_kind *kind;
     if (record->type != RAWFILE_EVENT && record->type != RAWFILE_RECEIVED) return false;
     if (record->system == 0) return false;
-    kind = evplan_kind_of(&host->plan, (uint16_t)(record->system - 1u), record->head.kind);
+    kind = evplan_kind_of(&host->plan, ev_system_place(record->system), record->head.kind);
     return kind != NULL && (kind->flags & EVPLAN_OUTLET) != 0;
 }
 
 bool evhost_deliver_record(evhost *host, const rawfile_record *record, bool again) {
-    evhost_delivery delivery = {.system = (uint16_t)(record->system - 1u), .again = again, .head = record->head,
+    evhost_delivery delivery = {.system = ev_system_place(record->system), .again = again, .head = record->head,
                                 .payload = record->payload};
     const evhost_outlet *outlet = &host->config.outlet;
     bool taken;
     host->delivering = true;
-    taken = outlet->deliver(outlet->context, &delivery);
+    taken = outlet->deliver(outlet, &delivery);
     host->delivering = false;
     return taken;
 }
@@ -83,8 +84,7 @@ static evhost_rc commit_group(evhost_group *group) {
 }
 
 static evhost_rc count_refusals(evhost *host, uint32_t refused) {
-    uint32_t total = (uint32_t)host->refusals + refused;
-    host->refusals = total > UINT16_MAX ? UINT16_MAX : (uint16_t)total;
+    host->refusals = core_at_most_u16((uint64_t)host->refusals + refused, UINT16_MAX);
     return host->refusals >= host->config.refusal_limit ? EVHOST_REFUSALS : EVHOST_OK;
 }
 

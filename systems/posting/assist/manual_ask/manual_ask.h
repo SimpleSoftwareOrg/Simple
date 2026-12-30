@@ -101,11 +101,11 @@ _Static_assert(MANUAL_ASK_STATE_BYTES <= EV_MAX_STATE_BYTES, "manual_ask_state f
 extern const ev_module manual_ask_module;
 
 void manual_ask_init(manual_ask_state *state);
-bool manual_ask_fold(manual_ask_state *state, const ev_head *head, const void *payload);
-uint8_t manual_ask_role_of(const manual_ask_state *state, uint32_t person);
-bool manual_ask_is_approver(const manual_ask_state *state, uint32_t person);
-uint32_t manual_ask_audit_total(const manual_ask_state *state);
-const assist_manual_audited *manual_ask_audit_last(const manual_ask_state *state);
-uint32_t manual_ask_unapplied_count(const manual_ask_state *state);
+__attribute__((warn_unused_result)) bool manual_ask_fold(manual_ask_state *state, const ev_head *head, const void *payload);
+__attribute__((warn_unused_result)) uint8_t manual_ask_role_of(const manual_ask_state *state, uint32_t person);
+__attribute__((warn_unused_result)) bool manual_ask_is_approver(const manual_ask_state *state, uint32_t person);
+__attribute__((warn_unused_result)) uint32_t manual_ask_audit_total(const manual_ask_state *state);
+__attribute__((warn_unused_result)) const assist_manual_audited *manual_ask_audit_last(const manual_ask_state *state);
+__attribute__((warn_unused_result)) uint32_t manual_ask_unapplied_count(const manual_ask_state *state);
 
 #endif

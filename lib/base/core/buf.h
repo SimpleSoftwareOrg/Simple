@@ -15,6 +15,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/room.h"
 #include "lib/base/core/str.h"
 
 /* Treat as opaque; use only through the functions below. */
@@ -28,7 +29,15 @@ typedef struct core_buf_t {
 /* Start an empty builder over storage[0..cap). Clears the overflow flag, sets length 0 and, if
  * cap >= 1, stores a NUL in storage[0]. Returns true on success. Returns false and changes nothing
  * when `b` is NULL or (`storage` is NULL and cap > 0). `storage == NULL` with cap == 0 is valid. */
-bool core_buf_init(core_buf_t *b, char *storage, size_t cap);
+__attribute__((warn_unused_result)) bool core_buf_init(core_buf_t *b, char *storage, size_t cap);
+
+/* The same for memory that is an array the caller names: this cannot fail, so there is no result to look at.
+ * A pointer or an array without a byte does not compile. A NULL `builder`: no effect. */
+#define CORE_BUF_START(builder, room) (core_buf_start((builder), (room), CORE_ROOM_SIZE(char, room)))
+
+/* The same for memory that comes in as a pointer. A NULL `storage` with cap > 0 is remembered and not returned: the builder starts
+ * overflowed and without room, so every append is ignored and the look at `core_buf_overflow` finds it. A NULL `builder`: no effect. */
+void core_buf_start(core_buf_t *builder, char *storage, size_t cap);
 
 /* Append n bytes from p. n == 0 is a successful no-op (p may then be NULL). p == NULL with n > 0
  * counts as a failed append (overflow set, nothing written). NULL `b`: no effect. */
@@ -39,6 +48,11 @@ void core_buf_put_str(core_buf_t *b, core_str_t s);
 
 /* Append one byte c (the byte 0 is a legal content byte). */
 void core_buf_put_char(core_buf_t *b, char c);
+
+/* Put n bytes from p before the byte at `at`; what stood there moves up. ALL-OR-NOTHING like an append: when the bytes do not fit, or
+ * `at` is behind the content, or p is NULL with n > 0, the content stays as it is and overflow is set. `p` must not point into the
+ * buffer. at == core_buf_len(b) is core_buf_put. n == 0 with `at` inside the content is a successful no-op. NULL `b`: no effect. */
+void core_buf_insert(core_buf_t *b, size_t at, const void *p, size_t n);
 
 /* Append v in decimal: no sign, no leading zeros, "0" for zero, up to "18446744073709551615". */
 void core_buf_put_u64(core_buf_t *b, uint64_t v);
@@ -54,16 +68,16 @@ void core_buf_put_u64(core_buf_t *b, uint64_t v);
 void core_buf_truncate(core_buf_t *b, size_t len);
 
 /* Number of content bytes (0 for NULL). */
-size_t core_buf_len(const core_buf_t *b);
+__attribute__((warn_unused_result)) size_t core_buf_len(const core_buf_t *b);
 
 /* True if an append has failed since the last init (false for NULL). */
-bool core_buf_overflow(const core_buf_t *b);
+__attribute__((warn_unused_result)) bool core_buf_overflow(const core_buf_t *b);
 
 /* The content as a slice into the buffer ({NULL, 0} for NULL or cap == 0). */
-core_str_t core_buf_str(const core_buf_t *b);
+__attribute__((warn_unused_result)) core_str_t core_buf_str(const core_buf_t *b);
 
 /* The content as a NUL-terminated C string: the buffer itself when cap >= 1. When cap == 0 (or `b`
  * is NULL) returns a pointer to a static empty string "". */
-const char *core_buf_cstr(const core_buf_t *b);
+__attribute__((warn_unused_result)) const char *core_buf_cstr(const core_buf_t *b);
 
 #endif

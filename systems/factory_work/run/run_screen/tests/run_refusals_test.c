@@ -106,9 +106,20 @@ static void t_no_new_refusal_is_longer_than_a_discard(ctest_t *test) {
     CHECK(test, longest_of(RUN_VERB_PUBLISH, RUN_SCREEN_AGAIN_NONE) <= most);
 }
 
+static void t_a_note_for_an_ended_pull_request_says_so(ctest_t *test) {
+    static const uint8_t phases[] = {RUN_PHASE_PUBLISHED, RUN_PHASE_DISCARDING, RUN_PHASE_DISCARDED};
+    for (uint32_t index = 0; index < sizeof phases; index++) {
+        look_kit_open(phases[index])->pull_state = RUN_PULL_MERGED;
+        CHECK_EQ_STR(test, again(RUN_ANSWER_WRONG_STATE), "Trying again from run 1000 was refused: its pull request is merged.");
+        look_kit_open(phases[index])->pull_state = RUN_PULL_CLOSED;
+        CHECK_EQ_STR(test, again(RUN_ANSWER_WRONG_STATE), "Trying again from run 1000 was refused: its pull request is closed.");
+    }
+}
+
 CTEST_SUITE("run_refusals",
             {"a_refused_note_has_its_own_words", t_a_refused_note_has_its_own_words},
             {"a_refused_note_names_the_run_in_the_way", t_a_refused_note_names_the_run_in_the_way},
+            {"a_note_for_an_ended_pull_request_says_so", t_a_note_for_an_ended_pull_request_says_so},
             {"a_retry_keeps_its_words", t_a_retry_keeps_its_words},
             {"a_publish_names_the_run_that_goes_on", t_a_publish_names_the_run_that_goes_on},
             {"a_publish_after_a_published_successor_says_so", t_a_publish_after_a_published_successor_says_so},

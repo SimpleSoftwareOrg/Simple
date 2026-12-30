@@ -90,8 +90,8 @@ static ports_wall_err_t keyserve_kit_wall(void *context, ports_wall_time_t *out)
 
 static const ports_wall_ops_t wall_ops = {.now_utc = keyserve_kit_wall};
 
-static bool keyserve_kit_deliver(void *context, const evhost_delivery *delivery) {
-    (void)context;
+static bool keyserve_kit_deliver(const evhost_outlet *outlet, const evhost_delivery *delivery) {
+    (void)outlet;
     (void)delivery;
     return true;
 }

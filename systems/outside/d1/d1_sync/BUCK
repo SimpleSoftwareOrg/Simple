@@ -4,7 +4,10 @@ c_library(
     name = "d1_sync",
     srcs = glob(["src/*.c"]),
     headers = ["d1_sync.h"] + glob(["src/*.h"]),
-    deps = ["//lib/rt/evcontract:evcontract"],
+    deps = [
+        "//lib/rt/evcontract:evcontract",
+        "//systems/outside/shared/outside_patience:outside_patience",
+    ],
     exported_deps = [
         "//lib/base/core:core",
         "//lib/mod/clock/catalog:catalog",
@@ -29,6 +32,7 @@ c_library(
         "tests/d1_sync_bench_site.c",
         "tests/d1_sync_bench_venue.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/d1_sync_bench.h"],
     exported_deps = [
         ":d1_sync",
@@ -137,8 +141,13 @@ c_library(
         "tests/d1_sync_fuzz_out.c",
         "tests/d1_sync_fuzz_tie.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/d1_sync_fuzz.h"],
-    exported_deps = [":bench", "//lib/rt/evcat:evcat"],
+    exported_deps = [
+        ":bench",
+        "//lib/rt/evcat:evcat",
+        "//systems/outside/shared/outside_patience:patiencefx",
+    ],
 )
 
 c_fuzz(
@@ -151,4 +160,10 @@ c_test(
     name = "d1_sync_fuzz_repro_test",
     srcs = ["tests/d1_sync_fuzz_repro_test.c"],
     deps = [":fuzzkit"],
+)
+
+c_test(
+    name = "d1_sync_patience_test",
+    srcs = ["tests/d1_sync_patience_test.c"],
+    deps = [":bench"],
 )

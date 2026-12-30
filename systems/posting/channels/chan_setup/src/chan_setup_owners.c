@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/rt/evcontract/evsource.h"
 #include "systems/posting/channels/chan_setup/src/chan_setup_internal.h"
 
@@ -111,12 +112,8 @@ static void chan_setup_replace_owners(chan_setup_state *state, const uint8_t *le
 void chan_setup_owners_on_owners_seeded(void *raw_state, const ev_head *head,
                                         const people_owners_seeded *event, ev_bytes tail) {
     chan_setup_state *state = raw_state;
-    uint8_t lens[CHAN_SETUP_OWNERS_CAP];
     if (state == NULL || head == NULL || event == NULL) return;
-    lens[0] = event->email_1_bytes;
-    lens[1] = event->email_2_bytes;
-    lens[2] = event->email_3_bytes;
-    lens[3] = event->email_4_bytes;
+    const uint8_t lens[CHAN_SETUP_OWNERS_CAP] = {event->email_1_bytes, event->email_2_bytes, event->email_3_bytes, event->email_4_bytes};
     if (!chan_setup_owners_valid(event, lens, tail)) { chan_setup_bump_unapplied(state); return; }
     if (state->owners_held != 0u && ev_source_seq(head) < state->owners_seq) return;
     state->owners_held = 1u;
@@ -125,7 +122,7 @@ void chan_setup_owners_on_owners_seeded(void *raw_state, const ev_head *head,
 }
 
 static bool chan_setup_audit_valid(const channels_setup_audited *event) {
-    if (event->action > CALL_TOOL_MAX || event->caller > CALL_CALLER_LOGGED) return false;
+    if (event->action > CALL_TOOL_MAX || event->caller > CALL_CALLER_MAX) return false;
     if (event->setting_kind > CHANNELS_SETUP_SETTING_MAX) return false;
     if (event->outcome < CHANNELS_SETUP_OUTCOME_ALLOWED || event->outcome > CHANNELS_SETUP_OUTCOME_INVALID) {
         return false;
@@ -146,22 +143,12 @@ void chan_setup_owners_on_audited(void *raw_state, const ev_head *head, const ch
     if (state->audit_total < UINT32_MAX) state->audit_total += 1u;
 }
 
-static unsigned char chan_setup_lower_byte(const char *text, size_t pos) {
-    unsigned char byte = 0u;
-    memcpy(&byte, text + pos, 1u);
-    if (byte >= 'A' && byte <= 'Z') {
-        uint32_t lowered = (uint32_t)byte + 32u;
-        memcpy(&byte, &lowered, 1u);
-    }
-    return byte;
-}
-
 static bool chan_setup_same_email(const char *left, uint32_t left_len, const char *right, uint32_t right_len) {
     if (left_len != right_len || left_len < CHAN_SETUP_OWNER_EMAIL_MIN || left_len > CHAN_SETUP_EMAIL_MAX) {
         return false;
     }
     for (size_t pos = 0u; pos < left_len; pos++) {
-        if (chan_setup_lower_byte(left, pos) != chan_setup_lower_byte(right, pos)) return false;
+        if (core_ascii_lower(left[pos]) != core_ascii_lower(right[pos])) return false;
     }
     return true;
 }

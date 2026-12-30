@@ -1,0 +1,32 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "whatships",
+    srcs = [
+        "src/whatships_compare.c",
+        "src/whatships_facts.c",
+        "src/whatships_read.c",
+        "src/whatships_tables.c",
+        "src/whatships_write.c",
+    ],
+    headers = ["whatships.h"],
+    exported_deps = ["//lib/base/core:core", "//lib/ds/relclass:relclass"],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(name = "whatships-compare", srcs = ["src/whatships_main.c"], deps = [":whatships"])
+
+c_library(
+    name = "whatships_kit",
+    srcs = ["tests/whatships_kit.c"],
+    headers = ["tests/whatships_kit.h"],
+    exported_deps = [":whatships"],
+)
+
+c_test(name = "whatships_read_test", srcs = ["tests/whatships_read_test.c"], deps = [":whatships_kit"])
+
+c_test(name = "whatships_change_test", srcs = ["tests/whatships_change_test.c"], deps = [":whatships_kit"])
+
+c_test(name = "whatships_facts_test", srcs = ["tests/whatships_facts_test.c"], deps = [":whatships_kit"])
+
+c_fuzz(name = "whatships_fuzz", srcs = ["tests/whatships_fuzz.c"], deps = [":whatships"])

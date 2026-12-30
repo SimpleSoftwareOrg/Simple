@@ -13,20 +13,20 @@
 #include "systems/factory_work/run/run_keep/run_keep.h"
 #include "systems/factory_work/run/run_ledger/run_ledger.h"
 
-const run_brief_table *run_brief_read_briefs(const ev_view *view);
-const run_table *run_brief_read_runs(const ev_view *view);
-const run_ledger_book *run_brief_read_ledger(const ev_view *view);
-unsigned char *run_brief_emit_wanted(ev_out *out, const run_wanted *event, uint32_t tail_bytes);
-bool run_brief_emit_failed(ev_out *out, const run_brief_failed *event);
-bool run_brief_emit_based(ev_out *out, const run_brief_based *event);
-bool run_brief_emit_compose(ev_out *out, const run_brief_compose *event);
-unsigned char *run_brief_emit_titled(ev_out *out, const run_brief_titled *event, uint32_t tail_bytes);
-bool run_brief_emit_ready(ev_out *out, const run_brief_ready *event);
-bool run_brief_emit_clone(ev_out *out, const run_clone_wanted *event);
-unsigned char *run_brief_emit_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes);
-bool run_brief_emit_close(ev_out *out, const io_blob_close *event);
+__attribute__((warn_unused_result)) const run_brief_table *run_brief_read_briefs(const ev_view *view);
+__attribute__((warn_unused_result)) const run_table *run_brief_read_runs(const ev_view *view);
+__attribute__((warn_unused_result)) const run_ledger_book *run_brief_read_ledger(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *run_brief_emit_wanted(ev_out *out, const run_wanted *event, uint32_t tail_bytes);
+void run_brief_emit_failed(ev_out *out, const run_brief_failed *event);
+void run_brief_emit_based(ev_out *out, const run_brief_based *event);
+void run_brief_emit_compose(ev_out *out, const run_brief_compose *event);
+__attribute__((warn_unused_result)) unsigned char *run_brief_emit_titled(ev_out *out, const run_brief_titled *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool run_brief_emit_ready(ev_out *out, const run_brief_ready *event);
+void run_brief_emit_clone(ev_out *out, const run_clone_wanted *event);
+__attribute__((warn_unused_result)) unsigned char *run_brief_emit_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes);
+void run_brief_emit_close(ev_out *out, const io_blob_close *event);
 
-bool run_brief_emit_kill(ev_out *out, const proc_kill_wanted *event);
+void run_brief_emit_kill(ev_out *out, const proc_kill_wanted *event);
 void run_brief_on_stop(const ev_view *view, const ev_head *head, const run_container_stop *event, ev_out *out);
 void run_brief_on_wanted(const ev_view *view, const ev_head *head, const run_brief_wanted *event, ev_out *out);
 void run_brief_on_exited(const ev_view *view, const ev_head *head, const proc_exited *event, ev_out *out);

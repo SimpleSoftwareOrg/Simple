@@ -1,0 +1,28 @@
+{
+  "name": "post_approval",
+  "title": "Approval",
+  "says": "Who approved the text, and whether that approval still counts.",
+  "family": "posting",
+  "need": ["owner"],
+  "pages": ["post"],
+  "needs_place": "post",
+  "self_titled": true,
+  "quiet": true,
+  "card": true,
+  "icon": "info",
+  "settings": [],
+  "sources": [{"name": "yes", "read": "posting.one_yes", "arguments": {"post": {"param": "thing"}}, "rows": 1, "words": {"name": "The approval", "area": "the posts", "calm": [{"when": "closed", "text": "You may not read the posts yet. To read them, tell Claude: \"Give me the role of a reader in posting.\""}, {"text": "Not known who approved this."}]}, "also": ["id"]}],
+  "weight": [10, 1408, 15],
+  "document": [
+    {"id": "root", "component": "Column", "children": ["calm", "rows"]},
+    {"id": "calm", "component": "Column", "children": {"path": "/yes/none", "componentId": "calm_text"}},
+    {"id": "calm_text", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "text"}},
+    {"id": "rows", "component": "Column", "children": {"path": "/yes/rows", "componentId": "inner"}},
+    {"id": "inner", "component": "Column", "children": ["words", "who", "why"]},
+    {"id": "words", "component": "Text", "juiVerbatim": true, "juiStrong": true, "text": {"@call": "juiPick", "args": {"value": {"@path": "yes"}, "from": {"counts": "Approved", "ended": "That approval no longer counts.", "none": "Nobody has approved this text yet."}}}},
+    {"id": "who", "component": "Column", "juiShown": {"@call": "required", "args": {"value": {"@path": "yes_at"}}}, "children": ["who_text"]},
+    {"id": "who_text", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@call": "formatString", "args": {"value": "${juiKnown(value: person, otherwise: '')}${juiChoose(if: person_gone, then: 'a person who is no longer in the team list', else: '')}${juiChoose(if: required(value: person_gone), then: ', ', else: '')}${juiChoose(if: other_year, then: formatDate(value: yes_at, format: 'E d MMM yyyy, HH:mm'), else: formatDate(value: yes_at, format: 'E d MMM, HH:mm'))}"}}},
+    {"id": "why", "component": "Column", "juiShown": {"@call": "required", "args": {"value": {"@path": "why"}}}, "children": ["why_text"]},
+    {"id": "why_text", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@call": "juiPick", "args": {"value": {"@path": "why"}, "from": {"changed": "something about it changed after it", "earlier_online": "an earlier text of it may be online", "rejected": "the post was rejected after it", "taken_back": "the post was taken back after it", "event_changed": "the event changed after it", "event_removed": "the event was removed after it", "event_cancelled": "the event was cancelled after it", "rule_changed": "a rule for it changed after it", "channel_disabled": "its channel was disabled after it", "edited": "a person edited it after it", "not_covered": "the approval did not cover it", "old_form": "the approval was in an old form", "event_hidden": "the event was hidden after it", "event_over": "the event ended after it", "event_moved": "the event moved after it", "button_changed": "the button's address changed after it", "button_unusable": "the button has no usable address", "content_changed": "the text or a picture changed after it", "only_a_change": "the approval was only for a change", "picture_unusable": "a picture has no usable address", "too_many_pictures": "there are more pictures than the channel takes", "no_route": "no rule sends the post there now", "setting_changed": "a setting of the post or its week changed after it", "no_brand": "the channel has no place for its brand now", "no_event_room": "posting has no room for its event now", "event_unknown": "posting does not hold its event now", "unclear": "it is not known whether the post is online", "event_begun": "the event has begun after it", "no_number": "the number of its message is not known", "no_text": "the post has no text", "old_online": "an older message of the post is online", "old_came": "an older message of the post came online after it"}}}}
+  ]
+}

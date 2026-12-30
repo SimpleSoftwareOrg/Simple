@@ -10,7 +10,7 @@ static void verify_client_emit_want_call(const verify_client_state *state, const
                          .service = VERIFY_CLIENT_SERVICE, .operation = VERIFY_CLIENT_OPERATION,
                          .budget_ms = VERIFY_CLIENT_BUDGET_MS, .attempts_max = 1u};
     memcpy(want.arg, arg, sizeof want.arg);
-    (void)verify_client_emit_want(out, &want);
+    verify_client_emit_want(out, &want);
 }
 
 void verify_client_local_emit_model(const verify_client_state *state, const ev_view *view,
@@ -82,7 +82,7 @@ static verify_question_target *verify_client_target_of(const verify_client_item 
 
 static bool verify_client_question_of(const verify_client_item *item, unsigned char *buffer, uint32_t capacity,
                                       verify_client_question *question) {
-    playbook_rect_t region = {0u, 0u, 1280u, 800u};
+    playbook_rect_t region = {0u, 0u, PLAYBOOK_FRAME_W, PLAYBOOK_FRAME_H};
     verify_question_target target;
     verify_question_target *target_ptr = verify_client_target_of(item, &target);
     verify_question_output output = {.buffer = (char *)buffer, .capacity = capacity};
@@ -149,7 +149,7 @@ static void verify_client_emit_built(ev_out *out, const verify_client_build_outp
 
 static void verify_client_emit_refused(const ev_head *head, ev_out *out) {
     outcall_result result = {.go_seq = head->seq, .outcome = OUTCALL_OUTCOME_REFUSED, .exchanged = 0u};
-    (void)verify_client_emit_result(out, &result);
+    verify_client_emit_result(out, &result);
 }
 
 static const verify_client_item *verify_client_go_item(const verify_client_state *state, const outcall_go *event) {
@@ -236,9 +236,9 @@ static void verify_client_emit_work(const verify_client_item *item, const verify
     work_verify_replied replied;
     work_verify_usage usage;
     verify_client_fill_replied(item, answer, &replied);
-    (void)verify_client_emit_replied(out, &replied);
+    verify_client_emit_replied(out, &replied);
     verify_client_fill_usage(item, parsed, answer, &usage);
-    (void)verify_client_emit_usage(out, &usage);
+    verify_client_emit_usage(out, &usage);
 }
 
 static void verify_client_emit_answer(const verify_client_item *item, const verify_client_parse_output *parsed,
@@ -249,7 +249,7 @@ static void verify_client_emit_answer(const verify_client_item *item, const veri
     if (parsed == NULL) result->outcome = OUTCALL_OUTCOME_BAD_ANSWER;
     else if (parsed->refused != 0u) result->outcome = OUTCALL_OUTCOME_REFUSED;
     else result->outcome = OUTCALL_OUTCOME_OK;
-    (void)verify_client_emit_result(out, result);
+    verify_client_emit_result(out, result);
 }
 
 void verify_client_on_answered(const ev_view *view, const ev_head *head,
@@ -265,7 +265,7 @@ void verify_client_on_answered(const ev_view *view, const ev_head *head,
     if (slot >= VERIFY_CLIENT_QUEUE) return;
     verify_client_rules_result_of_driver(event, &result);
     if (!verify_client_rules_answer_body(state->items[slot].expired, view, event, &parse_input.body)) {
-        (void)verify_client_emit_result(out, &result);
+        verify_client_emit_result(out, &result);
         return;
     }
     parse_input = verify_client_parse_in_of(out, parse_input.body, event->status);

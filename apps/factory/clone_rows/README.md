@@ -7,7 +7,10 @@ step ids and the output parsers; a test checks that the names here are the same)
 
 - `clone_rows_spec {git, usage, mirror, hooks, gate, blobs}`: the git and `du` programs, the mirror, the hooks
   directory, the mirror of the `gate` submodule and the blob store directory. Each is an absolute plain path of at
-  most 256 bytes: segments of `A-Z a-z 0-9 . _ -`, never empty, `.` or `..`.
+  most 256 bytes: segments of `A-Z a-z 0-9 . _ -`, never empty, `.` or `..`. `gate` may be NULL for a repository without that
+  submodule: then `git-gate` only asks for `HEAD`, so the steps stay the same.
+- `clone_rows_repository_ok(repository)`: `OWNER/NAME` of at most 140 bytes, both of the same letters and neither beginning with
+  `-` or `.`. The other rows folders use it for the repository that they name.
 - `clone_rows_build(spec, step, list)`: piece 0 is the program path, the rest are the row's templates. The switch
   and follow-diff steps have a revision slot (`CLONE_ROWS_REVISION`, no text). The follow-apply step's last piece is
   the hash slot (`CLONE_ROWS_HASH`, prefix `<blobs>/`). The lists are in `run/run_clone/README.md`.

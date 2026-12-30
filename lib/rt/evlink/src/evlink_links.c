@@ -25,7 +25,7 @@ static void mark_step(evlink *links, const rawfile_record *record) {
 }
 
 static evlink_rc apply_received(evlink *links, const rawfile_record *record) {
-    uint16_t target = (uint16_t)(record->system - 1u);
+    uint16_t target = ev_system_place(record->system);
     evlink_rc result;
     if (in_range(links)) return EVLINK_OK;
     if (record->system == 0) return EVLINK_SYSTEMS;
@@ -36,18 +36,43 @@ static evlink_rc apply_received(evlink *links, const rawfile_record *record) {
     return result;
 }
 
-evlink_rc evlink_apply(evlink *links, const rawfile_record *record) {
-    if (links == NULL || record == NULL) return EVLINK_ARG;
+static evlink_rc apply_event(evlink *links, const rawfile_record *record) {
+    evlink_note_event(links, record);
+    if (!in_range(links)) mark_step(links, record);
+    return EVLINK_OK;
+}
+
+static evlink_rc apply_one(evlink *links, const rawfile_record *record) {
     if (evlink_inside_ended_group(links, record)) return EVLINK_ORDER;
     if (record->type == RAWFILE_OPEN) return evlink_open_apply(links, record);
     if (record->type == RAWFILE_IMPORT) return evlink_import_apply(links, record);
     if (record->type == RAWFILE_RECEIVED) return apply_received(links, record);
-    if (record->type == RAWFILE_EVENT && !in_range(links)) mark_step(links, record);
-    return EVLINK_OK;
+    return record->type == RAWFILE_EVENT ? apply_event(links, record) : EVLINK_OK;
+}
+
+evlink_rc evlink_apply(evlink *links, const rawfile_record *record) {
+    evlink_rc result;
+    if (links == NULL || record == NULL) return EVLINK_ARG;
+    result = apply_one(links, record);
+    if (result == EVLINK_OK) links->noted_end = record->offset + record->size;
+    return result;
+}
+
+static evlink_rc begin_place(evlink *links) {
+    uint64_t end;
+    evlink_rc result;
+    links->begun = true;
+    end = rawfile_synced_end(links->args.file);
+    evlink_routes_place(links, end);
+    evlink_targets_place(links, end);
+    evlink_history_done(links);
+    result = evlink_history_start(links);
+    evlink_note_seek(links);
+    if (result == EVLINK_OK) links->starts++;
+    return result;
 }
 
 evlink_rc evlink_begin(evlink *links) {
-    uint64_t end;
     evlink_rc result;
     if (links == NULL || links->args.replay) return EVLINK_ARG;
     evlink_dropped_reset(links);
@@ -55,13 +80,7 @@ evlink_rc evlink_begin(evlink *links) {
     if (links->unsafe > 0) return EVLINK_UNSAFE;
     result = evlink_routes_dropped(links);
     if (result != EVLINK_OK) return result;
-    end = rawfile_synced_end(links->args.file);
-    evlink_routes_place(links, end);
-    evlink_targets_place(links, end);
-    evlink_history_done(links);
-    result = evlink_history_start(links);
-    if (result == EVLINK_OK) links->starts++;
-    return result;
+    return begin_place(links);
 }
 
 uint64_t evlink_starts(const evlink *links) {

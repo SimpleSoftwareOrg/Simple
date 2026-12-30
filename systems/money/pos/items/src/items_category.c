@@ -18,7 +18,7 @@ core_str_t items_category_name_at(const items_menu *menu, uint32_t slot) {
 
 uint8_t items_category_name_flags_at(const items_menu *menu, uint32_t slot) {
     if (name_overlaid(&menu->categories.entries[slot])) return 0;
-    return (uint8_t)(menu->groups[slot].flags & POS_FLAG_NAME_CUT);
+    return menu->groups[slot].flags & POS_FLAG_NAME_CUT;
 }
 
 int32_t items_category_order_at(const items_menu *menu, uint32_t slot, bool *known) {
@@ -83,6 +83,22 @@ static void describe_listing(const items_menu *menu, uint32_t slot, items_catego
     result->stand_name = items_text(entry->stand_name, POS_STAND_BYTES);
 }
 
+static bool group_name_unread(const items_menu *menu, uint32_t slot) {
+    const items_category_entry *entry = &menu->categories.entries[slot];
+    return menu->groups[slot].name[0] == '\0' && entry->key != 0 && !items_entry_is(entry, POS_CATEGORY_FLAG_LISTED);
+}
+
+bool items_till_group_name(const items_menu *menu, uint32_t group, core_str_t *name) {
+    if (name == NULL) return false;
+    *name = items_empty_text();
+    if (menu == NULL || group == 0 || items_group_is_local(group)) return false;
+    uint32_t slot = items_group_at(menu, group);
+    if (slot == ITEMS_MISSING || items_entry_is(&menu->categories.entries[slot], POS_CATEGORY_FLAG_LOCAL)) return false;
+    if (group_name_unread(menu, slot)) return false;
+    *name = items_text(menu->groups[slot].name, POS_NAME_BYTES);
+    return true;
+}
+
 bool items_category_describe(const items_menu *menu, uint32_t group, items_category_info *result) {
     if (menu == NULL || group == 0 || result == NULL) return false;
     uint32_t slot = items_group_at(menu, group);
@@ -96,6 +112,16 @@ bool items_category_describe(const items_menu *menu, uint32_t group, items_categ
     if (source == ITEMS_MISSING) return true;
     result->tax_group = menu->items[source].tax_group;
     result->unit = menu->items[source].unit;
+    return true;
+}
+
+bool items_category_wished(const items_menu *menu, uint32_t group, items_category_wish *wish) {
+    if (menu == NULL || group == 0 || wish == NULL) return false;
+    *wish = (items_category_wish){.name = items_empty_text()};
+    uint32_t slot = items_group_at(menu, group);
+    if (slot == ITEMS_MISSING || menu->categories.entries[slot].change == 0) return false;
+    wish->order = menu->categories.entries[slot].want_order;
+    wish->name = items_text(menu->categories.entries[slot].want_name, POS_NAME_BYTES);
     return true;
 }
 

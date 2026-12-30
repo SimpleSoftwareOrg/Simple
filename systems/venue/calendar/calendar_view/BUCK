@@ -9,6 +9,7 @@ c_library(
         "//lib/fmt/eutime:eutime",
         "//lib/fmt/jutf8:jutf8",
         "//lib/rt/evcontract:evcontract",
+        "//lib/view/face:face",
         "//lib/view/rows:rows",
     ],
     exported_deps = [
@@ -25,7 +26,7 @@ c_library(
     name = "bench",
     srcs = ["tests/calendar_view_bench.c"],
     headers = ["tests/calendar_view_bench.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":calendar_view",
         "//lib/base/core:core",
@@ -113,7 +114,7 @@ c_library(
     name = "model",
     srcs = ["tests/calendar_view_model.c", "tests/calendar_view_model_find.c", "tests/calendar_view_model_json.c"],
     headers = ["tests/calendar_view_model.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":calendar_view",
         "//systems/venue/calendar/catalog:catalog",
@@ -124,11 +125,61 @@ c_library(
 c_fuzz(
     name = "calendar_view_fuzz",
     srcs = ["tests/calendar_view_fuzz.c"],
-    deps = [":bench", ":model", "//lib/rt/evtest:evtest"],
+    deps = [":bench", ":model", "//lib/fmt/jutf8:jutf8", "//lib/fmt/jw:jw", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "calendar_view_past_rows_test",
+    srcs = ["tests/calendar_view_past_rows_test.c"],
+    deps = [":bench", "//lib/fmt/eutime:eutime"],
 )
 
 c_test(
     name = "calendar_view_upcoming_rows_test",
     srcs = ["tests/calendar_view_upcoming_rows_test.c"],
-    deps = [":bench", "//lib/fmt/jw:jw", "//lib/rt/evtest:evtest"],
+    deps = [":bench", ":rows_kit", "//lib/fmt/jw:jw", "//lib/rt/evtest:evtest"],
+)
+
+c_library(
+    name = "rows_kit",
+    srcs = ["tests/calendar_view_rows_kit.c"],
+    headers = ["tests/calendar_view_rows_kit.h"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/fmt/jw:jw", "//lib/view/face:face"],
+    exported_deps = [":bench", "//lib/view/rows:rows"],
+)
+
+c_test(
+    name = "calendar_view_upcoming_facts_test",
+    srcs = ["tests/calendar_view_upcoming_facts_test.c"],
+    deps = [":rows_kit", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "calendar_view_night_rows_test",
+    srcs = ["tests/calendar_view_night_rows_test.c"],
+    deps = [":rows_kit", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "calendar_view_night_texts_test",
+    srcs = ["tests/calendar_view_night_texts_test.c"],
+    deps = [":rows_kit", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "calendar_view_links_test",
+    srcs = ["tests/calendar_view_links_test.c"],
+    deps = [":rows_kit", "//lib/fmt/eutime:eutime", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "calendar_view_coming_test",
+    srcs = ["tests/calendar_view_coming_test.c"],
+    deps = [":rows_kit", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "calendar_view_line_up_due_test",
+    srcs = ["tests/calendar_view_line_up_due_test.c"],
+    deps = [":rows_kit", "//lib/fmt/eutime:eutime"],
 )

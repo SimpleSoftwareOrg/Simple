@@ -3,8 +3,8 @@
 static ports_stream_err_t attempt(httpsx_obj_t *o, ports_stream_t port, core_str_t host)
 {
     ports_stream_err_t e;
+    httpsx_phase_enter(o, HTTPSX_PHASE_HANDSHAKE);
     o->reached = false;
-    o->tried_fd = -1;
     e = port.ops->connect(port.ctx, host, HTTPSX_PORT, o->deadline_ms);
     if (e == PORTS_STREAM_OK && o->reached) {
         httpsx_memo_keep(o, host, &o->reached_addr);

@@ -10,9 +10,9 @@
 #include "systems/factory_work/run/catalog/run_catalog.h"
 #include "systems/factory_work/run/run_discard/run_discard.h"
 
-const run_discard_table *run_discard_read_table(const ev_view *view);
-unsigned char *run_discard_emit_run(ev_out *out, const run_wanted *event, uint32_t tail_bytes);
-bool run_discard_emit_done(ev_out *out, const run_discarded *event);
+__attribute__((warn_unused_result)) const run_discard_table *run_discard_read_table(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *run_discard_emit_run(ev_out *out, const run_wanted *event, uint32_t tail_bytes);
+void run_discard_emit_done(ev_out *out, const run_discarded *event);
 
 void run_discard_on_wanted(const ev_view *view, const ev_head *head, const run_discard_wanted *event, ev_out *out);
 void run_discard_on_exited(const ev_view *view, const ev_head *head, const proc_exited *event, ev_out *out);

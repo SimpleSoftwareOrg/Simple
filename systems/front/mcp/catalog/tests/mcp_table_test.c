@@ -14,6 +14,7 @@
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/mod/mcpserve/catalog/mcpserve_catalog.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
+#include "lib/mod/press/catalog/press_catalog.h"
 #include "lib/mod/signin/catalog/signin_catalog.h"
 #include "lib/rt/evcat/evcat.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
@@ -22,7 +23,7 @@
 static const ev_catalog *const libraries[] = {&clock_library,    &io_library,     &http_library,
                                               &call_library,     &declare_library, &endpoints_library,
                                               &caller_library,   &mcpserve_library, &signin_library,
-                                              &outcall_library};
+                                              &outcall_library,  &press_library};
 
 static bool lock_has_line(const char *line) {
     size_t length = strlen(line);
@@ -56,16 +57,25 @@ static void check_listed(ctest_t *test, const ev_entry *library_entry, size_t in
     CHECK(test, lock_has_line(line));
 }
 
+static const ev_entry *const late_entries[] = {
+    &clock_wake_entry, &signin_hold_entry,
+    &http_send_blob_entry, &mcpserve_answer_kept_entry,
+    &mcpserve_answer_mended_entry, &outcall_request_blobs_entry,
+    &outcall_answered_blobs_entry, &outcall_request_headers_entry,
+    &outcall_answered_headers_entry, &caller_ask_sealed_entry,
+    &caller_known_sealed_entry, &caller_refused_sealed_entry,
+    &press_asked_entry, &press_answered_entry,
+};
+
 static bool late(const ev_entry *entry) {
-    return entry == &clock_wake_entry || entry == &signin_hold_entry || entry == &http_send_blob_entry ||
-           entry == &mcpserve_answer_kept_entry || entry == &mcpserve_answer_mended_entry ||
-           entry == &outcall_request_blobs_entry || entry == &outcall_answered_blobs_entry ||
-           entry == &outcall_request_headers_entry || entry == &outcall_answered_headers_entry;
+    for (size_t position = 0; position < sizeof late_entries / sizeof late_entries[0]; position++)
+        if (entry == late_entries[position]) return true;
+    return false;
 }
 
 static void t_libraries_are_listed_in_order_with_the_late_entries_last(ctest_t *test) {
     size_t index = 0;
-    for (size_t library = 0; library < 10; library++)
+    for (size_t library = 0; library < 11; library++)
         for (size_t entry = 0; entry < libraries[library]->entry_count; entry++)
             if (!late(libraries[library]->entries[entry]))
                 check_listed(test, libraries[library]->entries[entry], index++);
@@ -74,25 +84,27 @@ static void t_libraries_are_listed_in_order_with_the_late_entries_last(ctest_t *
     check_listed(test, &http_send_blob_entry, index++);
     check_listed(test, &mcpserve_answer_kept_entry, index++);
     check_listed(test, &mcpserve_answer_mended_entry, index++);
+    check_listed(test, &press_asked_entry, index++);
+    check_listed(test, &press_answered_entry, index++);
     CHECK_EQ_U64(test, index, mcp_catalog.entry_count);
 }
 
 static void t_the_listed_libraries_are_the_libraries_themselves(ctest_t *test) {
-    CHECK_EQ_U64(test, mcp_catalog.library_count, 10);
-    for (size_t library = 0; library < 10; library++) {
+    CHECK_EQ_U64(test, mcp_catalog.library_count, 11);
+    for (size_t library = 0; library < 11; library++) {
         CHECK(test, mcp_catalog.libraries[library] == libraries[library]);
         CHECK_EQ_I64(test, libraries[library]->scope, EV_SCOPE_LIBRARY);
     }
 }
 
 static void t_the_library_sizes_add_up_to_the_catalog_entries(ctest_t *test) {
-    const size_t sizes[] = {2, 4, 5, 18, 1, 1, 4, 4, 6, 10};
+    const size_t sizes[] = {2, 4, 5, 18, 1, 1, 7, 4, 6, 10, 2};
     size_t total = 0;
-    for (size_t library = 0; library < 10; library++) {
+    for (size_t library = 0; library < 11; library++) {
         CHECK_EQ_U64(test, libraries[library]->entry_count, sizes[library]);
         total += libraries[library]->entry_count;
     }
-    CHECK_EQ_U64(test, total, mcp_catalog.entry_count + 4u);
+    CHECK_EQ_U64(test, total, mcp_catalog.entry_count + 7u);
 }
 
 CTEST_SUITE("mcp_table",

@@ -35,6 +35,7 @@ typedef struct publish_rows_spec {
     const char *home;
     const char *config;
     const char *bare;
+    const char *repository;
 } publish_rows_spec;
 
 typedef struct publish_rows {
@@ -42,6 +43,9 @@ typedef struct publish_rows {
     char helper[PUBLISH_ROWS_TEXT_BYTES];
     char home[PUBLISH_ROWS_TEXT_BYTES];
     char config[PUBLISH_ROWS_TEXT_BYTES];
+    char url[PUBLISH_ROWS_TEXT_BYTES];
+    char pulls[PUBLISH_ROWS_TEXT_BYTES];
+    char branch[PUBLISH_ROWS_TEXT_BYTES];
     const char *push_environment[PUBLISH_ROWS_PUSH_ENV];
     const char *hub_environment[PUBLISH_ROWS_GH_ENV];
     const char *diff_environment[PUBLISH_ROWS_DIFF_ENV];
@@ -50,8 +54,7 @@ typedef struct publish_rows {
 } publish_rows;
 
 extern const char *const publish_rows_programs[PUBLISH_ROWS_COUNT];
-extern const char publish_rows_url[];
 
-bool publish_rows_build(const publish_rows_spec *spec, publish_rows *rows);
+__attribute__((warn_unused_result)) bool publish_rows_build(const publish_rows_spec *spec, publish_rows *rows);
 
 #endif

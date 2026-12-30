@@ -31,6 +31,10 @@ typedef enum notices_class {
     NOTICES_CLASS_AT_ONCE = 2
 } notices_class;
 
+enum { NOTICES_STAYS_OFF = 0, NOTICES_WAITS_FOR_KEY = 1, NOTICES_COMES_NOW = 2 };
+
+enum { NOTICES_KEY_IS_LACKING = 1, NOTICES_STORE_RUNS = 2 };
+
 typedef struct notices_state {
     editorial_notices_set settings;
     editorial_notices_row told[EDITORIAL_NOTICES_ROWS_MAX];
@@ -61,7 +65,9 @@ typedef struct notices_state {
     uint8_t is_started;
     uint8_t last_is_first;
     uint8_t stop_why;
-    uint8_t reserved[6];
+    uint8_t comes_back;
+    uint8_t key_facts;
+    uint32_t key_version;
 } notices_state;
 
 _Static_assert(sizeof(notices_state) <= 20600, "the notices keep their book small");
@@ -93,6 +99,7 @@ typedef struct notices_plan {
 typedef struct notices_scratch {
     notice_words_list list;
     notice_words_room room;
+    posting_approve_ask approve_ask;
     editorial_notices_row rows[EDITORIAL_NOTICES_ROWS_MAX];
     char text[EDITORIAL_NOTICE_TEXT_MAX];
 } notices_scratch;
@@ -104,21 +111,27 @@ void notices_state_on_notice_wanted(notices_state *state, const ev_head *head, c
 void notices_state_on_notices_told(notices_state *state, const ev_head *head, const editorial_notices_told *event,
                                    ev_bytes tail);
 void notices_state_on_notice_ended(notices_state *state, const ev_head *head, const channels_notice_ended *event);
-bool notices_in_flight(const notices_state *state, int64_t now_us);
-uint32_t notices_unsure(const notices_state *state, int64_t now_us);
-editorial_notices_set notices_settings(const notices_state *state);
-const char *notices_first_text(void);
-bool notices_is_quiet(const editorial_notices_set *settings, uint32_t minute);
-bool notices_times_valid(const editorial_notices_set *settings);
+void notices_state_on_started(notices_state *state, const ev_head *head, const ev_started *event);
+void notices_state_on_store_seen(notices_state *state, const ev_head *head, const channels_store_seen *event);
+__attribute__((warn_unused_result)) bool notices_goes_on_alone(const notices_state *state);
+__attribute__((warn_unused_result)) bool notices_uses_its_key(const notices_state *state);
+__attribute__((warn_unused_result)) bool notices_in_flight(const notices_state *state, int64_t now_us);
+__attribute__((warn_unused_result)) uint32_t notices_unsure(const notices_state *state, int64_t now_us);
+__attribute__((warn_unused_result)) editorial_notices_set notices_settings(const notices_state *state);
+enum { NOTICES_FIRST_BYTES = 96 };
 
-bool notices_ready(const notices_facts *facts);
-notices_moment notices_now(const notices_facts *facts);
-uint32_t notices_until(const notices_moment *now, uint32_t minute);
-notices_class notices_class_of(const notices_facts *facts, const posting_alert_record *record);
-bool notices_is_shown(const notices_facts *facts, const posting_alert_record *record);
-bool notices_is_told(const notices_state *state, const posting_alert_record *record);
+__attribute__((warn_unused_result)) const char *notices_first_text(void);
+__attribute__((warn_unused_result)) bool notices_is_quiet(const editorial_notices_set *settings, uint32_t minute);
+__attribute__((warn_unused_result)) bool notices_times_valid(const editorial_notices_set *settings);
+
+__attribute__((warn_unused_result)) bool notices_ready(const notices_facts *facts);
+__attribute__((warn_unused_result)) notices_moment notices_now(const notices_facts *facts);
+__attribute__((warn_unused_result)) uint32_t notices_until(const notices_moment *now, uint32_t minute);
+__attribute__((warn_unused_result)) notices_class notices_class_of(const notices_facts *facts, const posting_alert_record *record);
+__attribute__((warn_unused_result)) bool notices_is_shown(const notices_facts *facts, const posting_alert_record *record);
+__attribute__((warn_unused_result)) bool notices_is_told(const notices_state *state, const posting_alert_record *record);
 void notices_pick(const notices_facts *facts, notices_class least, notice_words_list *list);
-notices_plan notices_plan_of(const notices_facts *facts);
-uint32_t notices_rows(const notices_facts *facts, const notice_words_list *list, editorial_notices_row *rows);
+__attribute__((warn_unused_result)) notices_plan notices_plan_of(const notices_facts *facts);
+__attribute__((warn_unused_result)) uint32_t notices_rows(const notices_facts *facts, const notice_words_list *list, editorial_notices_row *rows);
 
 #endif

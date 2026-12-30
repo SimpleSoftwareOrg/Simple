@@ -1,5 +1,5 @@
 #include "ctest/ctest.h"
-#include "systems/posting/editorial/posting_view/src/posting_view_plan.h"
+#include "systems/posting/editorial/week_batch/week_batch_leaves.h"
 #include "systems/posting/editorial/schedule/tests/schedule_choice_bench.h"
 
 static const rules_cadence_set PROPOSAL_DAY_BEFORE = {.lead_s = 86400, .max_per_day = 1,
@@ -14,10 +14,9 @@ static posting_when_plan proposal_for(uint8_t state, int64_t now_utc) {
     static posts_state posts;
     static week_batch_state batch;
     static rules_state room;
-    static uint8_t week_ids[POSTING_APPROVE_PERIOD_MAX][EDITORIAL_ID_BYTES];
     posting_view_plan_facts facts = {.rules = schedule_choice_bench_rules(), .posts = &posts,
                                         .pubs = schedule_choice_bench_pubs(), .schedule = schedule_choice_bench_schedule(),
-                                        .week_batch = &batch, .room = &room, .week_ids = week_ids, .now_us = now_utc * 1000000};
+                                        .week_batch = &batch, .room = &room, .now_us = now_utc * 1000000};
     posts.entries[0] = *schedule_choice_bench_entry();
     posts.entries[0].state = state;
     posts.count = 1u;

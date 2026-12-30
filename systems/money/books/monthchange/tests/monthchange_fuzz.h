@@ -33,14 +33,14 @@ typedef struct change_model {
 } change_model;
 
 void change_model_reset(change_model *model);
-bool change_subject_valid(const uint8_t subject[BOOKS_SUBJECT_BYTES], change_pair *pair);
+__attribute__((warn_unused_result)) bool change_subject_valid(const uint8_t subject[BOOKS_SUBJECT_BYTES], change_pair *pair);
 void change_model_raise(change_model *model, uint64_t seq, uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES]);
 void change_model_opened(change_model *model, uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES]);
 void change_model_release(change_model *model, uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES]);
-bool change_model_rejected(change_model *model, uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES]);
-const change_slot *change_model_by_seq(const change_model *model, uint64_t seq);
-bool change_model_free(const change_model *model, change_pair pair);
-bool change_model_room(const change_model *model);
+__attribute__((warn_unused_result)) bool change_model_rejected(change_model *model, uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES]);
+__attribute__((warn_unused_result)) const change_slot *change_model_by_seq(const change_model *model, uint64_t seq);
+__attribute__((warn_unused_result)) bool change_model_free(const change_model *model, change_pair pair);
+__attribute__((warn_unused_result)) bool change_model_room(const change_model *model);
 void change_model_compare(const change_model *model, const monthchange_raises *live);
 
 #endif

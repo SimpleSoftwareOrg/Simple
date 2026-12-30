@@ -35,6 +35,11 @@ typedef struct view_money_subject {
     int64_t now_utc;
 } view_money_subject;
 
+typedef struct view_money_income_subject {
+    const money_answered_income *answered;
+    const money_sales_shared_sales *sales;
+} view_money_income_subject;
+
 typedef struct view_money_plan {
     rows_fill_fn fill;
     uint8_t is_error;
@@ -66,14 +71,17 @@ typedef struct view_money_night {
     size_t event_count;
 } view_money_night;
 
-unsigned char *view_money_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
-const money_sales_shared_sales *view_money_read_sales(const ev_view *view);
-const money_venue_venue *view_money_read_venue(const ev_view *view);
-const forecast_nights *view_money_read_forecasts(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *view_money_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const money_sales_shared_sales *view_money_read_sales(const ev_view *view);
+__attribute__((warn_unused_result)) const money_venue_venue *view_money_read_venue(const ev_view *view);
+__attribute__((warn_unused_result)) const forecast_nights *view_money_read_forecasts(const ev_view *view);
 
 void view_money_on_answered_money(const ev_view *view, const ev_head *head, const money_answered_money *event,
                                   ev_out *out);
-view_money_plan view_money_plan_for(const view_money_subject *subject, uint32_t tail_bytes);
+void view_money_on_answered_income(const ev_view *view, const ev_head *head, const money_answered_income *event,
+                                   ev_out *out);
+void view_money_send(ev_out *out, const rows_reply *reply, uint64_t conn);
+__attribute__((warn_unused_result)) view_money_plan view_money_plan_for(const view_money_subject *subject, uint32_t tail_bytes);
 
 void view_money_fill_bad_arguments(rows *builder, const void *subject);
 void view_money_fill_broken(rows *builder, const void *subject);
@@ -81,10 +89,10 @@ void view_money_fill_get(rows *builder, const void *subject);
 void view_money_fill_list(rows *builder, const void *subject);
 void view_money_fill_set(rows *builder, const void *subject);
 
-int64_t view_money_seconds_of(int64_t time_us);
-int64_t view_money_add(int64_t left, int64_t right);
-int64_t view_money_subtract(int64_t left, int64_t right);
-int64_t view_money_income(const money_sales_shared_night *record);
+__attribute__((warn_unused_result)) int64_t view_money_seconds_of(int64_t time_us);
+__attribute__((warn_unused_result)) int64_t view_money_add(int64_t left, int64_t right);
+__attribute__((warn_unused_result)) int64_t view_money_subtract(int64_t left, int64_t right);
+__attribute__((warn_unused_result)) int64_t view_money_income(const money_sales_shared_night *record);
 
 void view_money_put_percent(rows *builder, int64_t difference, int64_t expected);
 void view_money_put_weekday(rows *builder, int32_t night, bool full_name);
@@ -92,7 +100,7 @@ void view_money_put_local_time(rows *builder, int64_t utc);
 void view_money_put_event_name(rows *builder, const money_venue_event *event);
 
 void view_money_night_of(const view_money_subject *subject, int32_t night, view_money_night *view);
-bool view_money_night_listed(const view_money_night *view);
+__attribute__((warn_unused_result)) bool view_money_night_listed(const view_money_night *view);
 void view_money_put_forecast(rows *builder, const forecast_record *forecast);
 void view_money_put_versus(rows *builder, int64_t actual, int64_t expected);
 void view_money_put_difference(rows *builder, const view_money_night *view);

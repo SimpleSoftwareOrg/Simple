@@ -226,12 +226,11 @@ bool reviews_send_emit_want(ev_out *out, const outcall_want *event) {
     return true;
 }
 
-bool reviews_send_emit_result(ev_out *out, const outcall_result *event) {
+void reviews_send_emit_result(ev_out *out, const outcall_result *event) {
     unsigned char *payload = ev_reserve(out, SOURCES_OUTCALL_RESULT, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *reviews_send_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes) {
@@ -250,12 +249,11 @@ unsigned char *reviews_send_emit_request_blobs(ev_out *out, const outcall_reques
     return payload + sizeof *event;
 }
 
-bool reviews_send_emit_send_ended(ev_out *out, const sources_send_ended *event) {
+void reviews_send_emit_send_ended(ev_out *out, const sources_send_ended *event) {
     unsigned char *payload = ev_reserve(out, SOURCES_SEND_ENDED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 bool reviews_send_emit_wake(ev_out *out, const clock_wake *event) {

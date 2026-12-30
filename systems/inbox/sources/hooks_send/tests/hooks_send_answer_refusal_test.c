@@ -62,7 +62,7 @@ static bool hooks_send_answer_refusal_zero_hash(const uint8_t *bytes) {
 static void hooks_send_answer_refusal_expect_case(ctest_t *test,
                                                   const hooks_send_answer_refusal_case *expected) {
     const hooks_send_item *item;
-    outcall_result result;
+    static outcall_result result;
     sources_send_ended ended;
     CHECK(test, hooks_send_bench_open());
     item = hooks_send_answer_refusal_start_go(test, 0x21U, 10U);

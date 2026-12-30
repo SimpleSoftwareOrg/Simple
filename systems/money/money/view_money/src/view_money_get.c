@@ -112,6 +112,10 @@ static void put_imported_income(rows *builder, const money_sales_shared_night *r
     rows_literal(builder, ", door ");
     rows_cents(builder, VIEW_MONEY_KEY_AMOUNT, record->door_cents);
     rows_literal(builder, ".\n");
+    if (record->visitors == 0) return;
+    rows_literal(builder, "Visitors ");
+    rows_unsigned(builder, VIEW_MONEY_KEY_COUNT, record->visitors);
+    rows_literal(builder, ".\n");
 }
 
 static void put_income(rows *builder, const view_money_night *current) {

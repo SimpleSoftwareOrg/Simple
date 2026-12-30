@@ -20,7 +20,7 @@ typedef struct pnet_pair_sys_t {
     int64_t (*wait)(void *ctx, pnet_pair_wait_t *both, int32_t timeout_ms);
 } pnet_pair_sys_t;
 
-int64_t pnet_resolve_v4(const char *host, pnet_addr_t *out, size_t cap, size_t *count);
+__attribute__((warn_unused_result)) int64_t pnet_resolve_v4(const char *host, pnet_addr_t *out, size_t cap, size_t *count);
 
 extern const pnet_pair_sys_t pnet_pair_sys_libc;
 

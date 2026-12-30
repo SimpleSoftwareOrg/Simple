@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 case "${0##*/}" in
-  docker) ;;
+  docker) [ "$1 ${2:-}" != "image inspect" ] || [ "$3" != "${STAND_IN_NO_IMAGE:-}" ] || exit 1 ;;
   stand_in)
-    [ "$1" != --kind ] || exec "$STAND_IN_FORMS" "$@"
+    if [ "$1" = --kind ]; then
+      [ -z "$STAND_IN_FORMS" ] || exec "$STAND_IN_FORMS" "$@"
+      if grep -q '^ *{' "$2"; then echo login; else echo key; fi
+      exit 0
+    fi
     if [ "$#" = 3 ] && [ "$2" = --plain ]; then
       printf '%s\n' "$*" >> "$STAND_IN/plain.words"
       cat "$1" "$3" >&2
@@ -17,6 +21,10 @@ case "${0##*/}" in
     exit "${STAND_IN_SCAN:-0}"
     ;;
   gh) ;;
+  jq)
+    echo "stand_in: this part has no jq: it belongs to real_parts of launch_test.sh" >&2
+    exit 99
+    ;;
   git)
     case "$*" in
       *" config --get-all "*) cat "$2/stand_in.line" 2> /dev/null || exit 1 ;;
@@ -50,7 +58,13 @@ case "${0##*/}" in
   curl)
     printf '%s\n' "$*" > "$STAND_IN/curl.words"
     cat > "$STAND_IN/curl.config"
-    cat "$STAND_IN/answer" 2> /dev/null || exit 7
+    place="$*"
+    place="${place##*/way/}"
+    if [[ "$*" == *" https://opencode.ai/own-check" ]]; then
+      cat "$STAND_IN/go-answer.${place%%/*}" 2> /dev/null || printf 403
+      exit 0
+    fi
+    cat "$STAND_IN/answer.${place%%/*}" 2> /dev/null || cat "$STAND_IN/answer" 2> /dev/null || exit 7
     ;;
   factory)
     echo "$$" > "$STAND_IN/factory.pid"
@@ -63,16 +77,17 @@ case "${0##*/}" in
       [ "$1" != --dir ] || dir="$2"
       shift
     done
-    sleep 1
+    sleep 0.3
     exec python3 -I -c '
 import os, signal, socket, sys
 os.umask(0o177)
+os.chdir(sys.argv[1])
 server = socket.socket(socket.AF_UNIX)
-server.bind(sys.argv[1])
 signal.signal(signal.SIGTERM, lambda *given: sys.exit(0))
+server.bind("ui.sock")
 while True:
     signal.pause()
-' "$dir/ui.sock"
+' "$dir"
     ;;
   jui)
     printf '%s\n' "$*" > "$STAND_IN/jui.words"

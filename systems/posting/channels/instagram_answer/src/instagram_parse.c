@@ -84,7 +84,7 @@ static void on_simple_tok(simple_walk *walk, const jpull_tok_t *tok, bool want_s
 }
 
 static bool init_simple_pull(jpull_t *pull, core_str_t body, instagram_parse_work *work) {
-    jpull_limits_t limits = {.max_depth = 16, .max_string = INSTAGRAM_PARSE_TOK_CAP, .skip_overlong = true};
+    jpull_limits_t limits = {.max_depth = INSTAGRAM_PARSE_DEPTH_MAX, .max_string = INSTAGRAM_PARSE_TOK_CAP, .skip_overlong = true};
     if (body.len == 0 || body.ptr == NULL || work == NULL) return false;
     return jpull_init(pull, work->tok_room, sizeof work->tok_room, &limits) && jpull_feed(pull, body, true);
 }
@@ -143,12 +143,16 @@ static const uint8_t driver_outcome_table[] = {
     [INSTAGRAM_DRIVER_BUSY] = OUTCALL_OUTCOME_LIMITED,
     [INSTAGRAM_DRIVER_NO_ROOM] = OUTCALL_OUTCOME_TOO_LARGE,
     [INSTAGRAM_DRIVER_AGAIN] = OUTCALL_OUTCOME_UNKNOWN,
+    [10] = OUTCALL_OUTCOME_UNKNOWN,
+    [11] = OUTCALL_OUTCOME_UNKNOWN,
+    [INSTAGRAM_DRIVER_KEY_LOCKED] = OUTCALL_OUTCOME_KEY_LOCKED,
+    [INSTAGRAM_DRIVER_KEY_AWAY] = OUTCALL_OUTCOME_KEY_AWAY
 };
 
 static uint8_t map_driver_outcome(const instagram_call_record *record, const outcall_answered *event) {
     uint8_t code = event->outcome;
     uint8_t mapped = OUTCALL_OUTCOME_UNKNOWN;
-    if (code <= INSTAGRAM_DRIVER_AGAIN) mapped = driver_outcome_table[code];
+    if (code <= INSTAGRAM_DRIVER_KEY_AWAY) mapped = driver_outcome_table[code];
     if (mapped == OUTCALL_OUTCOME_UNREACHABLE && event->exchanged != 0) return OUTCALL_OUTCOME_UNKNOWN;
     if (mapped == OUTCALL_OUTCOME_TOO_LARGE && record->operation == CHANNELS_OP_PUBLISH_STEP && event->exchanged != 0) {
         return OUTCALL_OUTCOME_BAD_ANSWER;
@@ -156,11 +160,15 @@ static uint8_t map_driver_outcome(const instagram_call_record *record, const out
     return mapped;
 }
 
+static bool key_was_not_given(uint8_t mapped) {
+    return mapped == OUTCALL_OUTCOME_NOT_CONFIGURED || mapped == OUTCALL_OUTCOME_KEY_LOCKED || mapped == OUTCALL_OUTCOME_KEY_AWAY;
+}
+
 static void finish_driver_error(const instagram_call_record *record, const outcall_answered *event,
                                 instagram_parse_outcome *outcome, channels_done_arg *done) {
     uint8_t mapped = map_driver_outcome(record, event);
     outcome->result.outcome = mapped;
-    if (mapped == OUTCALL_OUTCOME_NOT_CONFIGURED) {
+    if (key_was_not_given(mapped)) {
         outcome->result.exchanged = 0;
         done->flags = CHANNELS_DONE_FLAG_NOT_SENT;
     } else if (mapped == OUTCALL_OUTCOME_UNKNOWN) {

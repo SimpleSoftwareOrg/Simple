@@ -33,7 +33,7 @@ static void t_the_uuid_text_needs_its_bytes(ctest_t *test) {
 
 static void t_a_uuid_cell_carries_the_key(ctest_t *test) {
     words_put_uuid(kit_begin(), KIT_KEY, counting);
-    kit_end();
+    (void)kit_end();
     CHECK_EQ_U64(test, kit_cells_bytes(), 7u + WORDS_UUID_BYTES);
     CHECK_EQ_U64(test, kit_cells()[3], ROWS_TAG_TEXT);
     CHECK_EQ_U64(test, kit_cells()[4], KIT_KEY);

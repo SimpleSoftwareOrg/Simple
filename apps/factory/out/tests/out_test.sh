@@ -61,6 +61,13 @@ raw() {
   printf '%b' "$1" | timeout 5 openssl s_client -quiet -connect 127.0.0.1:443 -servername "${2:-$sign}" -CAfile "$dir/box/ca.crt" 2> /dev/null \
     | head -n 1 | cut -d' ' -f2 || true
 }
+counts() {
+  curl -s -m 20 -D - -o /dev/null --cacert "$dir/box/ca.crt" --connect-to ::127.0.0.1:443 "https://$sign/own-check" \
+    | tr -d '\r' | sed -n 's/^x-factory-signin: //p'
+}
+signed_in() {
+  check "$1" "$2 $3" "$(ask "$sign" /token -m 5 -d "$4") $(counts)"
+}
 sum_of() {
   printf '%s' "$1" | sha256sum | head -c 16 | tr a-f A-F
 }
@@ -221,13 +228,17 @@ check "nor can others read it" 700 "$(stat -c %a "$dir/private")"
 sum="$(sha256sum < "$dir/box/ca.crt")"
 stop "$out"
 cp -r "$here" "$work/copy"
-for text in "" "POST $sign /token/.*" "$sign /token" "POST $sign /token extra"; do
+for text in "" "agy POST $sign /token/.*" "agy $sign /token" "POST $sign /token" "other POST $sign /token" "agy POST $sign /token extra"; do
   cp "$here/allowed.txt" "$work/copy/allowed.txt"
   [ -n "$text" ] && echo "$text" >> "$work/copy/allowed.txt" || : > "$work/copy/allowed.txt"
   code=0
   "$work/copy/factory-out" --dir "$work/other" --haproxy "$tree" --make > "$work/said" 2>&1 || code=$?
   check "a list with \"$text\": no start" "2 1" "$code $(grep -c 'allowed.txt is missing, empty or has a wrong line' "$work/said")"
 done
+grep -v '^claude ' "$here/allowed.txt" > "$work/copy/allowed.txt"
+code=0
+"$work/copy/factory-out" --dir "$work/other" --haproxy "$tree" --program claude --make > "$work/said" 2>&1 || code=$?
+check "a program without a line: no start" "2 1" "$code $(grep -c 'allowed.txt has no line for claude' "$work/said")"
 check "no way out: a clear end" 000 "$(ask "$sign" /token -d a=b)"
 way_out --requests 3
 check "a second start leaves the inner HAProxy alive" 0 "$(kill -0 "$bridge" 2> /dev/null; echo $?)"
@@ -240,6 +251,7 @@ for _ in 1 2 3 4 5; do codes+="$(ask "$sign" /token -d a=b) "; done
 check "the limit of requests: our questions did not count" "200 200 200 429 429 " "$codes"
 check "at a full count our question is told so" 429 "$(ask "$sign" /own-check)"
 check "again: asking does not change it" 429 "$(ask "$sign" /own-check)"
+check "at a full count the sign-ins are still told" "3 0 0" "$(counts)"
 check "a request that only looks like it is not told: another name" 403 "$(ask "$model" /own-check)"
 check "another method" 403 "$(ask "$sign" /own-check -d a=b)"
 check "our greeting, another host" 403 "$(ask "$sign" /own-check -H "Host: $model")"
@@ -253,10 +265,32 @@ codes+="$(ask "$model" /own-check) $(ask "$sign" /token -d a=b) $(ask "$sign" /o
 check "a request that only looks like it counts as any other" "200 200 403 429 429" "$codes"
 stop "$out"
 way_out
+check "a new way out has counted no sign-in" "0 0 0" "$(counts)"
+signed_in "a sign-in that is answered" 200 "1 0 0" answer=200
+signed_in "a 502 is no answer" 502 "2 1 0" answer=502
+signed_in "nor is a 503" 503 "3 2 0" answer=503
+signed_in "nor a 504" 504 "4 3 0" answer=504
+signed_in "a 400 is a refusal, and ends the wait of those before" 400 "5 0 1" answer=400
+signed_in "so is a 401" 401 "6 0 2" answer=401
+signed_in "and a 403" 403 "7 0 3" answer=403
+signed_in "a 500 is an answer, not a refusal" 500 "8 0 3" answer=500
+signed_in "a server that stays silent gives no answer" 000 "9 1 3" silent
+check "another path is no sign-in" "200 9 1 3" "$(ask "$model" /v1internal:loadCodeAssist -d answer=502) $(counts)"
+check "nor is a sign-in that we refuse" "411 9 1 3" "$(ask "$sign" /token -H 'Transfer-Encoding: chunked' -d a=b) $(counts)"
+stop "$out"
+way_out
+crowd=()
+for _ in $(seq 200); do crowd+=(-o /dev/null "https://$sign/token"); done
+curl -s -m 60 -Z --parallel-max 200 --parallel-immediate --cacert "$dir/box/ca.crt" --connect-to ::127.0.0.1:443 -d answer=200 \
+  -w '%{http_code}\n' "${crowd[@]}" > "$work/crowd"
+check "200 sign-ins at once come through" 200 "$(grep -c '^200$' "$work/crowd")"
+check "and not one is lost from the counts" "200 0 0" "$(counts)"
 stop "$out"
 stop "$far"
 way_out
-check "the real server is away" 503 "$(ask "$sign" /token -d a=b)"
+signed_in "the real server is away" 503 "1 1 0" a=b
+stop "$out"
+way_out
 settled
 own="$(grep -c '^[0-9]* refused 403 own-check ' "$log" || true)"
 check "what we ask before a start is refused" 403 "$(ask "$sign" /own-check)"
@@ -272,6 +306,115 @@ for _ in $(seq 250); do questions+=("https://$sign/own-check"); done
 curl -s -m 60 --cacert "$dir/box/ca.crt" --connect-to ::127.0.0.1:443 -o /dev/null "${questions[@]}"
 settled
 check "our question is logged 200 times an hour, not without end" 200 "$(($(grep -c '^[0-9]* refused 403 own-check ' "$log") - own))"
+stop "$out"
+vendor=api.anthropic.com
+real_certificate "DNS:$vendor"
+far_side
+way_out --program claude
+check "the names inside are those of this program" "$vendor" "$(sed -n 's/^127.0.0.1 //p' "$dir/box/hosts" | grep -v '^localhost$')"
+check "Claude Code's request comes through" 200 "$(ask "$vendor" '/v1/messages?beta=true' -d a=b)"
+check "to its vendor" "$vendor" "$(jq -r .name "$work/arrived" | tail -n 1)"
+for path in / /v1/files /v1/messages/batches /v1/messages/count_tokens /v1/sessions /api/oauth/usage /api/hello; do
+  refused "the vendor's $path" 403 "$(ask "$vendor" "$path" -d a=b)"
+done
+refused "a listed path with another method" 403 "$(ask "$vendor" /v1/messages)"
+refused "another host behind its greeting" 403 "$(ask "$vendor" /v1/messages -d a=b -H "Host: $sign")"
+refused "a name of the other program" 000 "$(ask "$sign" /token -d a=b)"
+refused "a name of nobody" 000 "$(ask "$other" / -d a=b)"
+check "our question goes to this name" 403 "$(ask "$vendor" /own-check)"
+settled_at() { ask "$vendor" /settled > /dev/null; wait_for grep -q "^[0-9]* refused 403 not listed $(sum_of "GET $vendor /settled") " "$log"; }
+own="$(grep -c '^[0-9]* refused 403 own-check ' "$log" || true)"
+ask "$vendor" /own-check > /dev/null
+settled_at
+check "and the log calls it our own there too" $((own + 1)) "$(grep -c '^[0-9]* refused 403 own-check ' "$log" || true)"
+stop "$out"
+check "without --login the box gets no stand-in" none "$(cat "$dir/box/claude-token" 2> /dev/null || echo none)"
+made=sk-ant-oat01-made_up_for_tests-0123456789-0123456789
+echo "$made" > "$work/login"
+no_login() {
+  local code=0
+  timeout 20 "$here/factory-out" --dir "$work/other" --haproxy "$tree" "${@:3}" > "$work/said" 2>&1 || code=$?
+  check "$1" "2 1 0" "$code $(grep -c "$2" "$work/said") $(grep -c made_up "$work/said" || true)"
+}
+chmod 644 "$work/login"
+no_login "a login that others can read: no start" "can be read by others" --program claude --login "$work/login"
+chmod 600 "$work/login"
+no_login "a login for agy: no start" "is for --program claude" --program agy --login "$work/login"
+printf '%s\n%s\n' "$made" "$made" > "$work/two"
+chmod 600 "$work/two"
+no_login "a login of two lines: no start" "does not hold one token" --program claude --login "$work/two"
+no_login "no login at the place: no start" "that can be read" --program claude --login "$work/none"
+export secret=before
+way_out --program claude --login "$work/login"
+export -n secret
+sent() { jq -r .head "$work/arrived" | tr -d '\r' | grep -i "^$1:" | tail -n "${2:-1}"; }
+shown="$(cat "$dir/box/claude-token")"
+check "the box gets a stand-in of the known form" 1 "$(grep -cE '^sk-ant-stand-in-[A-Za-z0-9_-]{32,500}$' <<< "$shown")"
+: > "$work/arrived"
+check "a request with the stand-in comes through" 200 "$(ask "$vendor" /v1/messages -d a=b -H "Authorization: Bearer $shown" -H 'x-api-key: other')"
+check "with the login in its place, once" "Authorization: Bearer $made" "$(sent authorization 9 | sed 's/^a/A/')"
+check "and no other key" "" "$(sent x-api-key || true)"
+check "two headers of the box become one" "200 Bearer $made" "$(ask "$vendor" /v1/messages -d a=b -H 'Authorization: Bearer one' -H 'authorization: Bearer two') $(tail -n 1 "$work/arrived" | jq -r .head | tr -d '\r' | sed -n 's/^[Aa]uthorization: //p')"
+refused "a closed path gets no login" 403 "$(ask "$vendor" /api/oauth/usage -d a=b)"
+check "our own question does not show it" 0 "$(curl -s -D - --cacert "$dir/box/ca.crt" --connect-to ::127.0.0.1:443 "https://$vendor/own-check" | grep -c made_up || true)"
+check "no file holds the login" "" "$(grep -rl made_up "$dir" "$work/said-by-out" || true)"
+check "and no argument of a program" 0 "$(cat /proc/[0-9]*/cmdline 2> /dev/null | tr '\0' '\n' | grep -cFf "$work/login" || true)"
+check "and it prints none under a trace" 0 "$(env SHELLOPTS=xtrace timeout 20 "$here/factory-out" --dir "$work/traced" --haproxy "$tree" --program claude --login "$work/login" --make 2>&1 | grep -c made_up || true)"
+check "only the way out holds it" 1 "$(grep -l made_up /proc/[0-9]*/environ 2> /dev/null | wc -l)"
+check "and once, though a caller exports a variable of the same name" 1 "$(tr '\0' '\n' < "/proc/$out/environ" | grep -c made_up)"
+check "it writes no core file" 0 "$(awk '/^Max core file size/ {print $6}' "/proc/$out/limits")"
+stop "$out"
+way_out --program claude
+check "the next start without --login takes the stand-in away" none "$(cat "$dir/box/claude-token" 2> /dev/null || echo none)"
+check "and passes on what the box says" "200 Bearer own" "$(ask "$vendor" /v1/messages -d a=b -H 'Authorization: Bearer own') $(sent authorization | sed 's/^[^:]*: //')"
+stop "$out"
+stop "$far"
+vendor=opencode.ai
+talks=/inference/go/openai/v1/chat/completions
+real_certificate "DNS:$vendor"
+far_side
+made=made_up_for_tests-0123456789
+for form in 'a key"' 'short_made_up' 'made_up_for_tests:0123456789' 'OPENCODE_API_KEY="made_up_for_tests-0123456789"' 'KEY=made_up_for_tests-0123456789'; do
+  echo "$form" > "$work/login"
+  no_login "a key file with ${form%% *}: no start" "does not hold one token" --program opencode --login "$work/login"
+done
+for form in sk-ant-oat01-made_up_for_tests-0123456789 OPENCODE_API_KEY=sk-ant-oat01-made_up_for_tests-0123456789; do
+  echo "$form" > "$work/login"
+  no_login "a login of Claude as ${form%%-*}: no start" "holds a login of Claude and no key for OpenCode" --program opencode --login "$work/login"
+done
+echo "$made" > "$work/login"
+echo "$made" > "$work/made"
+no_login "OpenCode without --login: no start" "the model key stays outside of the box" --program opencode
+chmod 644 "$work/login"
+no_login "a key that others can read: no start" "can be read by others" --program opencode --login "$work/login"
+chmod 600 "$work/login"
+for form in "$made" "OPENCODE_API_KEY=$made"; do
+  echo "$form" > "$work/login"
+  way_out --program opencode --login "$work/login"
+  check "the names inside are those of OpenCode" "$vendor" "$(sed -n 's/^127.0.0.1 //p' "$dir/box/hosts" | grep -v '^localhost$')"
+  shown="$(cat "$dir/box/model.key")"
+  check "the box gets a stand-in for the key, and no other" "1 none" \
+    "$(grep -cE '^stand-in-[a-z-]{16,100}$' <<< "$shown") $(cat "$dir/box/claude-token" 2> /dev/null || echo none)"
+  : > "$work/arrived"
+  check "OpenCode's request comes through" 200 "$(ask "$vendor" "$talks" -d a=b -H "Authorization: Bearer $shown" -H 'x-api-key: other')"
+  check "with the key in its place, once" "Authorization: Bearer $made" "$(sent authorization 9 | sed 's/^a/A/')"
+  check "and no other key" "" "$(sent x-api-key || true)"
+  check "no file holds the key" "" "$(grep -rl made_up "$dir" "$work/said-by-out" || true)"
+  check "and no argument of a program" 0 "$(cat /proc/[0-9]*/cmdline 2> /dev/null | tr '\0' '\n' | grep -cFf "$work/made" || true)"
+  for path in / /inference/go/openai/v1/responses /inference/go/openai/v1/models "$talks/more" /inference/openai/v1/chat/completions \
+    /console/api/v2/config /auth /share; do
+    refused "the vendor's $path" 403 "$(ask "$vendor" "$path" -d a=b)"
+  done
+  refused "the listed path with another method" 403 "$(ask "$vendor" "$talks")"
+  refused "the list of models of another name" 000 "$(ask models.opencode.ai /experimental/v2.0/api.json)"
+  refused "a name of the first program" 000 "$(ask "$sign" /token -d a=b)"
+  check "our question goes to this name" 403 "$(ask "$vendor" /own-check)"
+  stop "$out"
+done
+stop "$far"
+real_certificate "DNS:*.googleapis.com"
+way_out
+check "agy's way out in the same place takes the stand-in away" none "$(cat "$dir/box/model.key" 2> /dev/null || echo none)"
 kill -KILL "$out"
 wait "$out" 2> /dev/null || true
 check "killed hard, it leaves its socket behind" 0 "$(test -S "$dir/box/out.sock"; echo $?)"
@@ -346,24 +489,26 @@ cat_of() {
 gone() {
   ! kill -0 "$1" 2> /dev/null
 }
-traced() {
-  export SHELLOPTS
-  set -x
-  way_out 2> /dev/null
-  { set +x; } 2> /dev/null
-  export -n SHELLOPTS
+tells_signals() {
+  kill() {
+    [ "$1" != -TERM ] || echo "kill -TERM" >&2
+    builtin kill "$@"
+  }
+  export -f kill
+  way_out
+  unset -f kill
   writer="$(child_of "$out")"
 }
 signals() {
-  grep -c '^+* *kill -TERM' "$work/said-by-out" || true
+  grep -c '^kill -TERM' "$work/said-by-out" || true
 }
 mv "$log" "$work/kept"
 ln -s /dev/full "$log"
-traced
+tells_signals
 ask "$sign" /own-check > /dev/null
 wait_for gone "$out"
 check "a log that cannot be written ends the way out" "000 1" "$(ask "$sign" /own-check -m 5) $(signals)"
-traced
+tells_signals
 kill -STOP "$(cat_of "$writer")"
 ask "$sign" /own-check > /dev/null
 stopped="$(cat_of "$writer")"
@@ -374,13 +519,13 @@ wait_for gone "$writer"
 check "when HAProxy is gone already, nobody gets a signal" 1 "$(signals)"
 rm "$log"
 mv "$work/kept" "$log"
-traced
+tells_signals
 check "with a log that can be written it works" 403 "$(ask "$sign" /own-check)"
 kill -KILL "$(cat_of "$writer")"
 wait_for gone "$out"
 check "a writer that is killed ends the way out" "000 2" "$(ask "$sign" /own-check -m 5) $(signals)"
 for signal in TERM KILL; do
-  traced
+  tells_signals
   kill "-$signal" "$out"
   wait "$out" 2> /dev/null || true
   wait_for gone "$writer"

@@ -123,7 +123,35 @@ static void t_chan_keys_fold_page_replaces_clears_and_refuses(ctest_t *test) {
     CHECK_EQ_U64(test, chan_keys_page_of(chan_keys_bench_state()).len, 0);
 }
 
+static void t_chan_keys_fold_the_last_picture_of_the_store_replaces_the_one_before(ctest_t *test) {
+    channels_store_seen seen = {.at_utc = CHAN_KEYS_BENCH_DAY, .state = CHANNELS_STORE_OPEN, .held = {1u, 2u, 4u}, .version = {7u}};
+    CHECK(test, chan_keys_bench_open(&fold_bench));
+    CHECK_EQ_U64(test, chan_keys_store_of(chan_keys_bench_state()), CHANNELS_STORE_NONE);
+    CHECK_EQ_I64(test, chan_keys_bench_store(&fold_bench, &seen), EVTEST_OK);
+    CHECK_EQ_U64(test, chan_keys_store_of(chan_keys_bench_state()), CHANNELS_STORE_OPEN);
+    CHECK_EQ_U64(test, chan_keys_held_of(chan_keys_bench_state(), 2u), CHANNELS_STORE_KEY_MISSING);
+    CHECK_EQ_U64(test, chan_keys_held_of(chan_keys_bench_state(), 3u), CHANNELS_STORE_KEY_REFUSED);
+    seen = (channels_store_seen){.at_utc = CHAN_KEYS_BENCH_DAY + 5, .state = CHANNELS_STORE_LOCKED};
+    CHECK_EQ_I64(test, chan_keys_bench_store(&fold_bench, &seen), EVTEST_OK);
+    CHECK_EQ_U64(test, chan_keys_store_of(chan_keys_bench_state()), CHANNELS_STORE_LOCKED);
+    CHECK_EQ_U64(test, chan_keys_held_of(chan_keys_bench_state(), 2u), CHANNELS_STORE_KEY_NOT_KNOWN);
+}
+
+static void t_chan_keys_fold_counts_a_picture_that_does_not_fit_together(ctest_t *test) {
+    const channels_store_seen seen = {.at_utc = CHAN_KEYS_BENCH_DAY, .state = CHANNELS_STORE_LOCKED, .held = {2u}};
+    CHECK(test, chan_keys_bench_open(&fold_bench));
+    CHECK_EQ_I64(test, chan_keys_bench_store(&fold_bench, &seen), EVTEST_OK);
+    CHECK_EQ_U64(test, chan_keys_unapplied_count(chan_keys_bench_state()), 1);
+    CHECK_EQ_U64(test, chan_keys_store_of(chan_keys_bench_state()), CHANNELS_STORE_NONE);
+    CHECK_EQ_U64(test, chan_keys_held_of(chan_keys_bench_state(), 0u), CHANNELS_STORE_KEY_NOT_KNOWN);
+    CHECK_EQ_U64(test, chan_keys_held_of(NULL, 1u), CHANNELS_STORE_KEY_NOT_KNOWN);
+    CHECK_EQ_U64(test, chan_keys_store_of(NULL), CHANNELS_STORE_NONE);
+}
+
 CTEST_SUITE("chan_keys_fold",
+            {"the_last_picture_of_the_store_replaces_the_one_before",
+             t_chan_keys_fold_the_last_picture_of_the_store_replaces_the_one_before},
+            {"counts_a_picture_that_does_not_fit_together", t_chan_keys_fold_counts_a_picture_that_does_not_fit_together},
             {"keeps_the_last_change_of_each_key", t_chan_keys_fold_keeps_the_last_change_of_each_key},
             {"ignores_an_older_change", t_chan_keys_fold_ignores_an_older_change},
             {"takes_a_new_book_that_counts_from_one", t_chan_keys_fold_takes_a_new_book_that_counts_from_one},

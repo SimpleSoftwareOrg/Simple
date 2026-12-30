@@ -56,10 +56,21 @@ typedef struct panels_row {
     uint8_t reserved[5];
 } panels_row;
 
+typedef a2ui_view_rc_t (*panels_frame_fn)(const void *context, a2ui_view_surface_t *out, a2ui_view_scratch_t *scratch);
+
+typedef struct panels_frame {
+    const char *children;
+    panels_frame_fn draw;
+    const void *context;
+    uint32_t parts;
+    uint8_t reserved[4];
+} panels_frame;
+
 typedef struct panels_page {
     const panels_row *rows;
     const void *context;
     panels_room *room;
+    const panels_frame *frame;
     core_str_t surface_id;
     core_str_t catalog_id;
     core_str_t layout;
@@ -70,8 +81,8 @@ typedef struct panels_page {
     uint8_t reserved[4];
 } panels_page;
 
-a2ui_view_rc_t panels_render(const panels_page *page, a2ui_view_surface_t *out, a2ui_view_scratch_t *scratch);
-bool panels_can_take(const panels_row *rows, uint32_t row_count, core_str_t change);
+__attribute__((warn_unused_result)) a2ui_view_rc_t panels_render(const panels_page *page, a2ui_view_surface_t *out, a2ui_view_scratch_t *scratch);
+__attribute__((warn_unused_result)) bool panels_can_take(const panels_row *rows, uint32_t row_count, core_str_t change);
 
 void panels_part(panels_pen *pen, const char *part, const char *type);
 void panels_prop(panels_pen *pen, const char *key, const char *json);

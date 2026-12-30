@@ -14,7 +14,7 @@ typedef struct watch_foreign {
     uint16_t first;
 } watch_foreign;
 
-bool watch_foreign_open(watch_foreign *foreign, const ev_catalog *base);
-uint16_t watch_foreign_kind(const watch_foreign *foreign, uint16_t bind);
+__attribute__((warn_unused_result)) bool watch_foreign_open(watch_foreign *foreign, const ev_catalog *base);
+__attribute__((warn_unused_result)) uint16_t watch_foreign_kind(const watch_foreign *foreign, uint16_t bind);
 
 #endif

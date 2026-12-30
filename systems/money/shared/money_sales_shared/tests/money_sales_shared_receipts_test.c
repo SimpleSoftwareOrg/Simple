@@ -27,7 +27,7 @@ static void put_at(const timed_receipt *timed) {
 }
 
 static void put_a_mixed_night(void) {
-    sales_shared_bench_open();
+    (void)sales_shared_bench_open();
     memset(listed, 0, sizeof listed);
     put_at(&(timed_receipt){40, NIGHT, MONEY_RECEIPT_COMPLETE, MONEY_RECEIPT_SALE, 30000});
     put_at(&(timed_receipt){12, NIGHT, MONEY_RECEIPT_COMPLETE, MONEY_RECEIPT_SALE, 7200});
@@ -54,7 +54,7 @@ static void t_a_night_lists_its_complete_receipts_by_time_then_id(ctest_t *test)
 }
 
 static void t_two_receipts_of_one_time_list_by_id(ctest_t *test) {
-    sales_shared_bench_open();
+    (void)sales_shared_bench_open();
     put_at(&(timed_receipt){30, NIGHT, MONEY_RECEIPT_COMPLETE, MONEY_RECEIPT_SALE, 5000});
     put_at(&(timed_receipt){20, NIGHT, MONEY_RECEIPT_COMPLETE, MONEY_RECEIPT_SALE, 5000});
     CHECK_EQ_U64(test, money_sales_shared_night_receipts(bench_sales(), NIGHT, listed, LISTED), 2);
@@ -75,7 +75,7 @@ static void t_the_list_keeps_the_earliest_receipts_up_to_cap(ctest_t *test) {
 }
 
 static void t_a_night_without_complete_receipts_lists_nothing(ctest_t *test) {
-    sales_shared_bench_open();
+    (void)sales_shared_bench_open();
     memset(listed, 0, sizeof listed);
     CHECK_EQ_U64(test, money_sales_shared_night_receipts(bench_sales(), NIGHT, listed, LISTED), 0);
     put_a_mixed_night();
@@ -100,7 +100,7 @@ static void t_bad_input_lists_nothing(ctest_t *test) {
 }
 
 static void t_only_a_complete_receipt_keeps_its_time(ctest_t *test) {
-    sales_shared_bench_open();
+    (void)sales_shared_bench_open();
     put_at(&(timed_receipt){5, NIGHT, MONEY_RECEIPT_OPEN, MONEY_RECEIPT_SALE, sales_shared_bench_start(NIGHT) + 600});
     CHECK_EQ_I64(test, money_sales_shared_receipt(bench_sales(), 5)->complete_utc, 0);
     put_at(&(timed_receipt){5, NIGHT, MONEY_RECEIPT_COMPLETE, MONEY_RECEIPT_SALE, 4000});
@@ -130,7 +130,7 @@ static void encode_logged_receipt(uint8_t *fact, int64_t complete_utc) {
 static void t_a_logged_receipt_fact_replays_into_the_kept_record(ctest_t *test) {
     uint8_t fact[FACT_BYTES];
     const money_sales_shared_kept *kept;
-    sales_shared_bench_open();
+    (void)sales_shared_bench_open();
     encode_logged_receipt(fact, sales_shared_bench_start(NIGHT) + 12345);
     CHECK_EQ_I64(test, sales_shared_bench_fold(MONEY_SALES_RECEIPT_SET, fact, sizeof fact, true), EVTEST_OK);
     kept = money_sales_shared_receipt(bench_sales(), 4242);

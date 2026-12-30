@@ -12,12 +12,13 @@
 
 enum { PRESS_BENCH_TIME = 1000 };
 
-bool press_bench_open(void);
-evtest *press_bench_get(void);
-evtest_rc press_bench_line(uint64_t conn, core_str_t line);
-evtest_rc press_bench_opened(uint64_t conn);
-evtest_rc press_bench_closed(uint64_t conn);
-evtest_rc press_bench_refold(void);
-bool press_bench_count(screen_count *count);
+__attribute__((warn_unused_result)) bool press_bench_open(void);
+__attribute__((warn_unused_result)) evtest *press_bench_get(void);
+__attribute__((warn_unused_result)) evtest_rc press_bench_line(uint64_t conn, core_str_t line);
+__attribute__((warn_unused_result)) evtest_rc press_bench_opened(uint64_t conn);
+__attribute__((warn_unused_result)) evtest_rc press_bench_viewer(uint64_t conn, uint32_t person);
+__attribute__((warn_unused_result)) evtest_rc press_bench_closed(uint64_t conn);
+__attribute__((warn_unused_result)) evtest_rc press_bench_refold(void);
+__attribute__((warn_unused_result)) bool press_bench_count(screen_count *count);
 
 #endif

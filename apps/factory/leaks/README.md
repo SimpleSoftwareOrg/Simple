@@ -42,7 +42,7 @@ input; there it looks for the whole key only, and `factory-scan-key` does not ru
 
 - **The tokens of the present login:** every text of 16 characters or more in the login file that is not an address, a date or a sentence, whatever
   its field is called, also when it is broken over lines.
-- **Tokens of the same kind that were renewed during the run:** by their form (`ya29.…`, `1//0…`) and by gitleaks' own rules, among them signed
+- **Tokens of the same kind that were renewed during the run:** by their form (`ya29.…`, `1//0…`, and `sk-ant-…` for Claude, the login of Claude Code among them) and by gitleaks' own rules, among them signed
   identity tokens and the keys of many services.
 - As they are, with escaped slashes, in the strings of a JSON document (also a document inside a text), and in pieces of a program's text.
 - By their form also as a list of byte numbers, as Node writes a `Buffer`: on one line, or one number a line.
@@ -63,7 +63,7 @@ keeps such a file of the caller out, and the test holds it.
 
 ## Its test
 
-Made-up tokens must have the length and the alphabet of real ones (`ya29.` with about 200 characters, `1//0` with about 100, an identity with
+Made-up tokens must have the length and the alphabet of real ones (`ya29.` with about 200 characters, `1//0` with about 100, `sk-ant-` with about 100, an identity with
 three parts, an opaque one with 40), built from the known form, never from a login file. With short ones the first test was green while a login in
 base64 passed: a short token fits into one line of 76 characters, a real one does not.
 

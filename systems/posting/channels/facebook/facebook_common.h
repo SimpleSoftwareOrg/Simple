@@ -68,16 +68,18 @@ enum {
     FACEBOOK_DRIVER_NO_SECRET = 6,
     FACEBOOK_DRIVER_BUSY = 7,
     FACEBOOK_DRIVER_NO_ROOM = 8,
-    FACEBOOK_DRIVER_AGAIN = 9
+    FACEBOOK_DRIVER_AGAIN = 9,
+    FACEBOOK_DRIVER_KEY_LOCKED = 12,
+    FACEBOOK_DRIVER_KEY_AWAY = 13
 };
 
-bool facebook_is_digits(core_str_t text);
-bool facebook_is_post_id(core_str_t text);
-bool facebook_is_compound_post_id(core_str_t text);
-bool facebook_is_post_of(core_str_t post_id, core_str_t page_id);
-bool facebook_is_https_url(core_str_t text, size_t max_bytes);
-bool facebook_count_utf8_chars(core_str_t text, size_t *char_count);
-size_t facebook_utf8_cut_len(core_str_t text, size_t max_bytes);
-bool facebook_parse_iso_utc(core_str_t text, int64_t *utc_seconds);
+__attribute__((warn_unused_result)) bool facebook_is_digits(core_str_t text);
+__attribute__((warn_unused_result)) bool facebook_is_post_id(core_str_t text);
+__attribute__((warn_unused_result)) bool facebook_is_compound_post_id(core_str_t text);
+__attribute__((warn_unused_result)) bool facebook_is_post_of(core_str_t post_id, core_str_t page_id);
+__attribute__((warn_unused_result)) bool facebook_is_https_url(core_str_t text, size_t max_bytes);
+__attribute__((warn_unused_result)) bool facebook_count_utf8_chars(core_str_t text, size_t *char_count);
+__attribute__((warn_unused_result)) size_t facebook_utf8_cut_len(core_str_t text, size_t max_bytes);
+__attribute__((warn_unused_result)) bool facebook_parse_iso_utc(core_str_t text, int64_t *utc_seconds);
 
 #endif

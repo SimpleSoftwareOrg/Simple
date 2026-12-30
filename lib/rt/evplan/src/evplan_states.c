@@ -3,8 +3,11 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/str.h"
 #include "lib/rt/evplan/evplan.h"
 #include "lib/rt/evplan/src/evplan_internal.h"
+
+enum { CLEAR_PART_BYTES = 4096 };
 
 static uint16_t selectors_of(const ev_module *module) {
     if (module == NULL) return 0;
@@ -68,7 +71,7 @@ static uint16_t subsystem_named(const ev_system *system, const char *name, size_
     uint16_t subsystems = system == NULL ? 0 : evplan_listed(system->subsystems, system->subsystem_count, EV_MAX_SUBSYSTEMS);
     for (uint16_t subsystem = 0; subsystem < subsystems; subsystem++) {
         const char *declared = system->subsystems[subsystem].name;
-        if (declared != NULL && strncmp(declared, name, length) == 0 && declared[length] == '\0') return subsystem;
+        if (declared != NULL && core_str_eq(core_str_from_cstr(declared), (core_str_t){name, length})) return subsystem;
     }
     return EVPLAN_NONE;
 }
@@ -98,14 +101,23 @@ const void *evplan_state(const evplan *plan, uint16_t system, uint16_t selector,
     return evplan_part(plan, system, selector, size);
 }
 
+static void restore(unsigned char *state, const unsigned char *initial, uint32_t bytes) {
+    static const unsigned char blank[CLEAR_PART_BYTES] = {0};
+    uint32_t part;
+    for (uint32_t offset = 0; offset < bytes; offset += part) {
+        const unsigned char *wanted = initial == NULL ? blank : initial + offset;
+        part = bytes - offset < CLEAR_PART_BYTES ? bytes - offset : CLEAR_PART_BYTES;
+        if (memcmp(state + offset, wanted, part) != 0) memmove(state + offset, wanted, part);
+    }
+}
+
 static void clear_system(const evplan *plan, uint16_t system) {
     const evplan_system *layout = evplan_system_row(plan, system);
     for (uint16_t number = 0; layout != NULL && number < layout->instance_count; number++) {
         const evplan_instance *instance = evplan_instance_row(plan, system, number);
         uint32_t bytes = instance == NULL || instance->module == NULL ? 0 : instance->module->state_bytes;
         if (instance == NULL || instance->state == NULL || bytes == 0) continue;
-        if (instance->initial == NULL) memset(instance->state, 0, bytes);
-        else memmove(instance->state, instance->initial, bytes);
+        restore(instance->state, instance->initial, bytes);
     }
 }
 

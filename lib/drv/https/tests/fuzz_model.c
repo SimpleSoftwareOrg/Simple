@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/drv/https/tests/fuzz.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { BINDINGS_ALL = 0x7FFF, BINDINGS_NONE = 0xFFFF, HOST_BITS = 3, DECIMAL_BYTES = 24 };
 
@@ -42,7 +43,7 @@ static const char *credentials_of(uint16_t bindings) {
     size_t used = 0;
     credentials[0] = '\0';
     for (uint8_t secret = 0; secret < FZ_SECRETS; secret++) {
-        uint8_t mask = (uint8_t)(bindings >> (HOST_BITS * secret) & 7u);
+        uint8_t mask = bindings >> (HOST_BITS * secret) & 7u;
         used = put_text(put_text(put_text(used, FZ_SECRET_NAMES[secret]), "="), FZ_SECRET_VALUES[secret]);
         used = put_text(used, "\n");
         if (mask != 0) used = put_hosts(used, secret, mask);
@@ -72,7 +73,7 @@ static uint8_t number_runs(uint64_t number, uint8_t mask) {
     unsigned char digits[DECIMAL_BYTES];
     size_t start = sizeof digits;
     do {
-        digits[--start] = (unsigned char)('0' + number % 10u);
+        digits[--start] = '0' + number % 10u;
         number /= 10u;
     } while (number > 0 && start > 0);
     return fz_runs(digits + start, sizeof digits - start, mask);
@@ -109,7 +110,7 @@ static void answer_seen(uint8_t subsystem, const unsigned char *payload, uint32_
     expected->arrived = 1;
     fz_require(fixed.outcome < 16u && (expected->outcomes >> fixed.outcome & 1u) != 0);
     fz_require(fixed.exchanged == expected->exchanged);
-    fz_state.echoed = (uint8_t)(fz_state.echoed | fz_echoes(payload + OUTCALL_ANSWERED_BYTES, len - OUTCALL_ANSWERED_BYTES));
+    fz_state.echoed = fz_state.echoed | fz_echoes(payload + OUTCALL_ANSWERED_BYTES, len - OUTCALL_ANSWERED_BYTES);
     fz_require(!tail_holds(&fixed, payload + OUTCALL_ANSWERED_BYTES, len - OUTCALL_ANSWERED_BYTES, expected->held));
     fz_require(!plain_numbers_hold(&fixed, expected->held));
     fz_require(fixed.in_blob == 0 || fixed.outcome != HTTPS_ANSWERED || expected->body_held == 0);
@@ -127,7 +128,7 @@ void fz_begin(uint16_t bindings) {
     fz_state.next_seq = 1;
     bindings &= BINDINGS_ALL;
     for (uint8_t secret = 0; secret < FZ_SECRETS; secret++) {
-        fz_state.bound[secret] = (uint8_t)(bindings >> (HOST_BITS * secret) & 7u);
+        fz_state.bound[secret] = bindings >> (HOST_BITS * secret) & 7u;
     }
     https_fx_restore();
     load(bindings);
@@ -140,7 +141,7 @@ uint8_t fz_host_index(core_str_t host) {
         bool same = host.len == strlen(bound);
         for (size_t offset = 0; same && offset < host.len; offset++) {
             char letter = host.ptr[offset];
-            if (letter >= 'A' && letter <= 'Z') letter = (char)(letter - 'A' + 'a');
+            if (letter >= 'A' && letter <= 'Z') letter = testfit_ascii(letter - 'A' + 'a');
             same = letter == bound[offset];
         }
         if (same) return index;
@@ -151,13 +152,13 @@ uint8_t fz_host_index(core_str_t host) {
 uint8_t fz_held(uint8_t host) {
     uint8_t mask = 0;
     for (uint8_t secret = 0; secret < FZ_SECRETS && host < FZ_BOUND_HOSTS; secret++) {
-        if ((fz_state.bound[secret] >> host & 1u) != 0) mask = (uint8_t)(mask | 1u << secret);
+        if ((fz_state.bound[secret] >> host & 1u) != 0) mask = (mask | 1u << secret) & UINT8_MAX;
     }
     return mask;
 }
 
 static unsigned char folded(unsigned char byte) {
-    return byte >= 'A' && byte <= 'F' ? (unsigned char)(byte - 'A' + 'a') : byte;
+    return byte >= 'A' && byte <= 'F' ? testfit_signed_u8(byte - 'A' + 'a') : byte;
 }
 
 static bool run_qualifies(const unsigned char *run, size_t len) {
@@ -195,7 +196,7 @@ uint8_t fz_runs(const unsigned char *bytes, size_t len, uint8_t secrets_mask) {
     uint8_t found = 0;
     for (uint8_t secret = 0; secret < FZ_SECRETS && len > 0; secret++) {
         if ((secrets_mask >> secret & 1u) == 0) continue;
-        if (shares_run(bytes, len, FZ_SECRET_VALUES[secret])) found = (uint8_t)(found | 1u << secret);
+        if (shares_run(bytes, len, FZ_SECRET_VALUES[secret])) found = (found | 1u << secret) & UINT8_MAX;
     }
     return found;
 }
@@ -203,7 +204,7 @@ uint8_t fz_runs(const unsigned char *bytes, size_t len, uint8_t secrets_mask) {
 uint8_t fz_echoes(const unsigned char *bytes, size_t len) {
     uint8_t found = 0;
     for (uint8_t secret = 0; secret < FZ_SECRETS && len > 0; secret++) {
-        if (fx_holds_run(bytes, len, https_fx_text(FZ_SECRET_VALUES[secret]))) found = (uint8_t)(found | 1u << secret);
+        if (fx_holds_run(bytes, len, https_fx_text(FZ_SECRET_VALUES[secret]))) found = (found | 1u << secret) & UINT8_MAX;
     }
     return found;
 }

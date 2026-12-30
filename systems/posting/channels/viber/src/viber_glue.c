@@ -51,12 +51,11 @@ unsigned char *viber_emit_request(ev_out *out, const outcall_request_headers *ev
     return payload + sizeof *event;
 }
 
-bool viber_emit_result(ev_out *out, const outcall_result *event) {
+void viber_emit_result(ev_out *out, const outcall_result *event) {
     unsigned char *payload = ev_reserve(out, CHANNELS_OUTCALL_RESULT, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *viber_emit_refusal(ev_out *out, const channels_refusal_text *event, uint32_t tail_bytes) {

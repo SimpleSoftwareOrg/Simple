@@ -1,0 +1,32 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "rename",
+    srcs = ["src/blockpage_put.c", "src/blockpage_rename.c"],
+    headers = ["blockpage_put.h", "blockpage_rename.h"],
+    deps = ["//lib/view/screenframe:screenframe"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/view/screenweight:screenweight",
+    ],
+    visibility = ["//lib/view/blockpage/...", "//lib/view/pageblocks/..."],
+)
+
+c_test(
+    name = "blockpage_rename_test",
+    srcs = ["tests/blockpage_rename_test.c"],
+    deps = [
+        ":rename",
+        "//lib/fmt/jdom:jdom",
+    ],
+)
+
+c_fuzz(
+    name = "blockpage_rename_fuzz",
+    srcs = ["tests/blockpage_rename_fuzz.c"],
+    deps = [
+        ":rename",
+        "//lib/fmt/jdom:jdom",
+    ],
+)

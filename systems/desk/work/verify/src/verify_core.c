@@ -7,7 +7,7 @@ void verify_emit_reject(ev_out *out, uint32_t run_id, uint16_t reason, uint16_t 
     event.run_id = run_id;
     event.reason = reason;
     event.detail = detail;
-    (void)verify_emit_rejected(out, &event);
+    verify_emit_rejected(out, &event);
 }
 
 static void verify_emit_gate_flag(const verify_state *state, ev_out *out, verify_gate_spec spec) {
@@ -18,7 +18,7 @@ static void verify_emit_gate_flag(const verify_state *state, ev_out *out, verify
         memcpy(opened.pub_id, state->active_pub_id, sizeof opened.pub_id);
         opened.run_id = state->run_id;
         opened.step_index = step_idx;
-        (void)verify_emit_gate_opened(out, &opened);
+        verify_emit_gate_opened(out, &opened);
         return;
     }
     work_gate_refused refused = {0};
@@ -27,7 +27,7 @@ static void verify_emit_gate_flag(const verify_state *state, ev_out *out, verify
     refused.run_id = state->run_id;
     refused.step_index = step_idx;
     refused.reason = spec.refuse_code;
-    (void)verify_emit_gate_refused(out, &refused);
+    verify_emit_gate_refused(out, &refused);
 }
 
 void verify_emit_gate_decision(const verify_state *state, ev_out *out, verify_gate_spec spec) {
@@ -42,7 +42,7 @@ void verify_emit_gate_decision(const verify_state *state, ev_out *out, verify_ga
     detail.result = spec.result;
     detail.refuse_reason = spec.sub_reason;
     detail.next_action = spec.next_action;
-    (void)verify_emit_gate_result(out, &detail);
+    verify_emit_gate_result(out, &detail);
 }
 
 void verify_close_gate(const verify_state *state, ev_out *out, uint8_t refuse_code) {

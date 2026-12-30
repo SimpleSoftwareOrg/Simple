@@ -5,8 +5,9 @@
 #include "ctest/ctest.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/posting_view/tests/posting_view_bench.h"
+#include "systems/posting/shared/posting_pub_derive/posting_pub_derive.h"
 
-enum { NEED_NOW = 1800000000, NEED_DAY = 86400, NEED_CHANNEL = 1, NEED_SHOW = 1, NEED_GROUPS = 13, NEED_MANY = 9 };
+enum { NEED_NOW = 1800000000, NEED_DAY = 86400, NEED_CHANNEL = 1, NEED_SHOW = 1, NEED_GROUPS = 14, NEED_MANY = 9 };
 
 static const char need_step[] = "put the picture into the event's page in the calendar; the draft follows by itself, then approve it";
 static const char need_why[] = "a picture is missing: this channel needs one, the post has none";
@@ -96,7 +97,7 @@ static void t_view_need_a_missing_picture_is_told_everywhere(ctest_t *test) {
     CHECK(test, need_says(test, POSTING_TOOL_WAITING_ALL, 0u, "pictures_missing count=1 "));
     CHECK(test, strstr(need_bench.rendered, "drafts count=0 ") != NULL);
     posting_view_bench_posts()->entries[0].image_count = 1u;
-    CHECK(test, need_says(test, POSTING_TOOL_WAITING, 0u, "action=approve"));
+    CHECK(test, need_says(test, POSTING_TOOL_WAITING, 0u, "action=show do=look at it with show; `approve` refuses this post now, and show says why"));
     CHECK(test, strstr(need_bench.rendered, "picture") == NULL);
     CHECK(test, need_says(test, POSTING_TOOL_WAITING_ALL, 0u, "pictures_missing count=0 "));
 }
@@ -198,7 +199,7 @@ static void t_view_need_a_webp_without_a_picture_form_is_told(ctest_t *test) {
     content->channels[NEED_CHANNEL - 1].desc.service = 3u;
     need_told_everywhere_and_once(test, "Google does not take WebP pictures");
     CHECK(test, posting_route_take_prefix(&content->places, NEED_CHANNEL, core_str_from_cstr("as=jpeg/")));
-    CHECK(test, need_says(test, POSTING_TOOL_WAITING, 0u, "action=approve"));
+    CHECK(test, need_says(test, POSTING_TOOL_WAITING, 0u, "action=show do=look at it with show; `approve` refuses this post now, and show says why"));
     CHECK(test, need_says(test, POSTING_TOOL_WAITING_ALL, 0u, "pictures_missing count=0 "));
 }
 
@@ -208,7 +209,7 @@ static void need_asks_for_no_picture(ctest_t *test) {
         (void)need_read(test, actions[index], 1u);
         CHECK(test, strstr(need_bench.rendered, "WebP") == NULL && strstr(need_bench.rendered, "a picture is missing") == NULL);
     }
-    CHECK(test, need_says(test, POSTING_TOOL_WAITING, 0u, "action=approve"));
+    CHECK(test, need_says(test, POSTING_TOOL_WAITING, 0u, "action=show do=look at it with show; `approve` refuses this post now, and show says why"));
     CHECK(test, need_says(test, POSTING_TOOL_WAITING_ALL, 0u, "pictures_missing count=0 "));
 }
 
@@ -264,7 +265,7 @@ static void need_one_of_each(void) {
 static void t_view_need_every_waiting_row_is_in_one_group(ctest_t *test) {
     static const char *const labels[NEED_GROUPS] = {"pictures_missing", "drafts", "stale", "held_batches", "publications_wait",
                                                     "unknown", "manual_packs", "posts_stopped", "no_time", "posts_missed",
-                                                    "plans_lost", "posts_failed", "event_begun"};
+                                                    "plans_lost", "posts_failed", "posts_not_sent", "event_begun"};
     uint64_t sum = 0;
     need_open(test);
     need_one_of_each();
@@ -273,7 +274,7 @@ static void t_view_need_every_waiting_row_is_in_one_group(ctest_t *test) {
     (void)need_read(test, POSTING_TOOL_WAITING_ALL, 0u);
     for (uint32_t index = 0; index < NEED_GROUPS; index++) {
         uint64_t count = need_count(labels[index]);
-        CHECK_EQ_U64(test, count, index == 3u || index == 7u || index == 12u ? 0u : 1u);
+        CHECK_EQ_U64(test, count, index == 3u || index == 7u || index == 12u || index == 13u ? 0u : 1u);
         sum += count;
     }
     CHECK_EQ_U64(test, sum, 10);
@@ -286,7 +287,9 @@ static void t_view_need_many_drafts_are_one_alert(ctest_t *test) {
         need_draft(num, num == 3u ? 0u : 1u, (int64_t)(20u - num) * NEED_DAY);
     }
     CHECK(test, need_says(test, POSTING_TOOL_ALERTS, 0u, "alerts: 1 dropped=0\nalert kind=drafts_wait channel=1 severity=person count=9 "));
-    CHECK(test, strstr(need_bench.rendered, "9 drafts wait for approval, a picture is missing for 1 of them action=waiting") != NULL);
+    CHECK(test, strstr(need_bench.rendered,
+                       "9 drafts wait for approval, a picture is missing for 1 of them, "
+                       "approve refuses 8 of them action=waiting") != NULL);
     CHECK(test, strstr(need_bench.rendered, "the first of them: date=2027-01-26 08:00Z") != NULL);
     CHECK(test, strstr(need_bench.rendered, "kind=draft_wait ") == NULL);
 }
@@ -345,9 +348,12 @@ static void t_view_need_a_post_gone_or_taken_down_names_the_way_back(ctest_t *te
     need_open(test);
     need_post(1u, EDITORIAL_POST_SCHEDULED_STATE, NEED_DAY);
     need_pub(1u, EDITORIAL_PUB_LIVE_STATE, 0u);
+    publications_record *online = &posting_view_bench_pubs()->records[0];
+    CHECK(test, publications_key(online->post_id, posting_view_bench_posts()->entries[0].revision, NEED_CHANNEL, online->pub_id));
     need_alert(1u, POSTING_ALERT_POST_GONE);
     CHECK(test, need_says(test, NEED_SHOW, 1u, "\ndo: open the channel and look; only if the post is really gone: withdraw it, call edit"));
     CHECK(test, need_says(test, POSTING_TOOL_ALERTS, 0u, " action=show post_id=10000000000000000000000000000001 do=open the channel"));
+    CHECK(test, strstr(need_bench.rendered, "; at the end switch publishing on with switch_set, until then nothing goes out there") != NULL);
     CHECK(test, strstr(need_bench.rendered, "approve it and schedule it again") != NULL);
     need_alert(1u, POSTING_ALERT_REJECTED_AFTER);
     CHECK(test, need_says(test, POSTING_TOOL_ALERTS, 0u, "approve it and schedule it again; or only withdraw it"));

@@ -122,7 +122,7 @@ static void club_unclear_t_send_again_sends_once_also_after_two_calls_and_a_rest
     club_unclear_lose(test);
     club_unclear_find_pub(test);
     CHECK(test, club_unclear_resolve(",\"outcome\":\"send_again\""));
-    CHECK(test, club_unclear_says("goes out once more"));
+    CHECK(test, club_unclear_says("is planned once more"));
     CHECK(test, !club_unclear_resolve(",\"outcome\":\"send_again\""));
     CHECK(test, club_life_restart(CLUB_LIFE_HAS_KEY));
     CHECK(test, club_life_pass(CLUB_UNCLEAR_WAIT_S));

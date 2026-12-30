@@ -25,8 +25,8 @@ typedef struct http_model_scene {
     bool complete;
 } http_model_scene;
 
-http_model_answer http_model_refused(const http_model_scene *scene, const http_refused *event);
-http_model_answer http_model_received(const http_model_scene *scene, const http_received *event);
-uint32_t http_model_bytes(http_model_answer answer, char *out);
+__attribute__((warn_unused_result)) http_model_answer http_model_refused(const http_model_scene *scene, const http_refused *event);
+__attribute__((warn_unused_result)) http_model_answer http_model_received(const http_model_scene *scene, const http_received *event);
+__attribute__((warn_unused_result)) uint32_t http_model_bytes(http_model_answer answer, char *out);
 
 #endif

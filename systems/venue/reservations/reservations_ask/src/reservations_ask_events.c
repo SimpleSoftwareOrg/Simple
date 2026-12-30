@@ -35,7 +35,7 @@ static void reservations_ask_put_day(core_buf_t *line, int32_t night) {
 static void reservations_ask_night_refused(const reservations_ask_run *run, int32_t night, size_t count) {
     char storage[RESERVATIONS_ASK_DATE_LINE];
     core_buf_t line;
-    (void)core_buf_init(&line, storage, sizeof storage);
+    CORE_BUF_START(&line, storage);
     core_buf_put_str(&line, core_str_from_cstr(count == 0u ? "date: no event on " : "date: "));
     reservations_ask_put_day(&line, night);
     if (count > 0u) {

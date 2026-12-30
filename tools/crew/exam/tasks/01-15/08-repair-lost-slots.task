@@ -1,0 +1,19 @@
+# planted fault; module of pull request 229
+commit dd20689afd74ad6dacd09b9e839effe520e8a96e
+break lib/ds/slotindex/src/slotindex.c
+old             *link = index->after[slot];
+new             *link = 0;
+hidden lib/ds/slotindex/tests
+may lib/ds/slotindex/src
+run bash -c 'clang -std=c17 -w -D_POSIX_C_SOURCE=200809L -I. -Igate -fsanitize=address,undefined -fno-sanitize-recover=undefined lib/ds/slotindex/tests/slotindex_test.c lib/ds/slotindex/src/*.c gate/ctest/{ctest,sanlog}.c -lm -o t.out && ./t.out'
+pass a_drop_leaves_the_other_slots_in_place
+pass a_full_ring_replaced_twice_finds_only_what_it_holds
+minutes 20
+level middle
+why the fault shows only when a slot is dropped that has others behind it in the same bucket
+words
+`lib/ds/slotindex` finds rows by a hash. After a while some rows are not found any more although they were never dropped. It happens after another row was replaced. With few rows it is rare, with a full table it happens often.
+
+Find the cause and repair it. `lib/ds/slotindex/README.md` says how the index works.
+
+It is C17. AGENTS.md has the rules of the house. The headers and the BUCK files stay as they are. `gate/ctest` has the small test frame, if you want to write a test of your own; it is not handed in.

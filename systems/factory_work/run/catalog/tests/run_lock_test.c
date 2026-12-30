@@ -25,7 +25,7 @@ static void t_factory_run_lock_matches_catalog(ctest_t *test) {
 
 static void t_the_entries_keep_their_kinds(ctest_t *test) {
     const uint32_t base = RUN_SCOPE * EV_SCOPE_KINDS;
-    CHECK_EQ_U64(test, factory_run_catalog.entry_count, 77u);
+    CHECK_EQ_U64(test, factory_run_catalog.entry_count, 85u);
     CHECK(test, factory_run_catalog.entries[RUN_BRIEF_TITLED - base] == &run_brief_titled_entry);
     CHECK_EQ_U64(test, RUN_SCREEN_PRESSED, 12309u);
     CHECK(test, factory_run_catalog.entries[RUN_SCREEN_PRESSED - base] == &run_screen_pressed_entry);
@@ -268,12 +268,114 @@ static void t_place_values_hold(ctest_t *test) {
     run_place_set place = {.run_id = 7u, .place = RUN_PLACE_FIRST};
     CHECK(test, factory_run_catalog.entries[RUN_PLACE_SET - RUN_SCOPE * EV_SCOPE_KINDS] == &run_place_set_entry);
     CHECK_EQ_I64(test, agent_values(&run_place_set_entry, &place, sizeof place), EVCAT_VALID);
-    place.place = RUN_PLACE_SECOND;
+    place.place = RUN_PLACE_LAST;
     CHECK_EQ_I64(test, agent_values(&run_place_set_entry, &place, sizeof place), EVCAT_VALID);
-    place.place = RUN_PLACE_SECOND + 1u;
+    place.place = RUN_PLACE_LAST + 1u;
     CHECK_EQ_I64(test, agent_values(&run_place_set_entry, &place, sizeof place), EVCAT_OUT_OF_RANGE);
     place.place = 0u;
     CHECK_EQ_I64(test, agent_values(&run_place_set_entry, &place, sizeof place), EVCAT_OUT_OF_RANGE);
+}
+
+static void t_the_project_entries_follow(ctest_t *test) {
+    const uint32_t base = RUN_SCOPE * EV_SCOPE_KINDS;
+    CHECK_EQ_U64(test, RUN_PROJECT_ASKED, 12365u);
+    CHECK_EQ_U64(test, RUN_READ_OVER, 12367u);
+    CHECK(test, factory_run_catalog.entries[RUN_PROJECT_ASKED - base] == &run_project_asked_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_PROJECT_SET - base] == &run_project_set_entry);
+    CHECK(test, factory_run_catalog.entries[RUN_READ_OVER - base] == &run_read_over_entry);
+}
+
+static void t_the_lists_of_projects_follow(ctest_t *test) {
+    run_project_issues read = {.step_id = 1u, .project = 2u, .state = RUN_LIST_READ};
+    CHECK_EQ_U64(test, RUN_PROJECT_ISSUES, 12371u);
+    CHECK(test, factory_run_catalog.entries[RUN_PROJECT_ISSUES - RUN_SCOPE * EV_SCOPE_KINDS] == &run_project_issues_entry);
+    CHECK_EQ_I64(test, agent_values(&run_project_issues_entry, &read, sizeof read), EVCAT_VALID);
+    read.state = 0u;
+    CHECK_EQ_I64(test, agent_values(&run_project_issues_entry, &read, sizeof read), EVCAT_OUT_OF_RANGE);
+    read.state = RUN_LIST_FAILED + 1u;
+    CHECK_EQ_I64(test, agent_values(&run_project_issues_entry, &read, sizeof read), EVCAT_OUT_OF_RANGE);
+    read = (run_project_issues){.step_id = 1u, .project = 2u, .state = RUN_LIST_FAILED, .reason = RUN_WHY_STORE};
+    CHECK_EQ_I64(test, agent_values(&run_project_issues_entry, &read, sizeof read), EVCAT_VALID);
+    read.reason = RUN_WHY_STORE + 1u;
+    CHECK_EQ_I64(test, agent_values(&run_project_issues_entry, &read, sizeof read), EVCAT_OUT_OF_RANGE);
+    read = (run_project_issues){.step_id = 1u, .state = RUN_LIST_READ};
+    CHECK_EQ_I64(test, agent_values(&run_project_issues_entry, &read, sizeof read), EVCAT_OUT_OF_RANGE);
+    read = (run_project_issues){.step_id = 1u, .project = 2u, .spare_long = 1u, .state = RUN_LIST_READ};
+    CHECK_EQ_I64(test, agent_values(&run_project_issues_entry, &read, sizeof read), EVCAT_OUT_OF_RANGE);
+    read = (run_project_issues){.step_id = 1u, .project = 2u, .spare_number = 1u, .state = RUN_LIST_READ};
+    CHECK_EQ_I64(test, agent_values(&run_project_issues_entry, &read, sizeof read), EVCAT_OUT_OF_RANGE);
+}
+
+static void t_the_check_of_a_list_follows(ctest_t *test) {
+    run_list_check check = {.step_id = 1u, .length = 1u};
+    CHECK_EQ_U64(test, RUN_LIST_CHECK, 12372u);
+    CHECK(test, factory_run_catalog.entries[RUN_LIST_CHECK - RUN_SCOPE * EV_SCOPE_KINDS] == &run_list_check_entry);
+    CHECK(test, run_list_check_entry.border == EV_INTERNAL);
+    CHECK_EQ_I64(test, agent_values(&run_list_check_entry, &check, sizeof check), EVCAT_VALID);
+    check.spare_number = 1u;
+    CHECK_EQ_I64(test, agent_values(&run_list_check_entry, &check, sizeof check), EVCAT_OUT_OF_RANGE);
+    check = (run_list_check){.step_id = 1u, .length = RUN_LIST_CHECK_LENGTH_MAX + 1u};
+    CHECK_EQ_I64(test, agent_values(&run_list_check_entry, &check, sizeof check), EVCAT_OUT_OF_RANGE);
+    check.length = 0u;
+    CHECK_EQ_I64(test, agent_values(&run_list_check_entry, &check, sizeof check), EVCAT_OUT_OF_RANGE);
+    check = (run_list_check){.length = 1u};
+    CHECK_EQ_I64(test, agent_values(&run_list_check_entry, &check, sizeof check), EVCAT_OUT_OF_RANGE);
+}
+
+static void t_a_question_and_an_answer_that_fits_follow(ctest_t *test) {
+    run_list_asked asked = {.project = 2u};
+    run_project_issues read = {.step_id = 1u, .project = 2u, .count = 2048u, .state = RUN_LIST_READ};
+    CHECK_EQ_U64(test, RUN_LIST_ASKED, 12370u);
+    CHECK(test, factory_run_catalog.entries[RUN_LIST_ASKED - RUN_SCOPE * EV_SCOPE_KINDS] == &run_list_asked_entry);
+    CHECK_EQ_I64(test, agent_values(&run_list_asked_entry, &asked, sizeof asked), EVCAT_VALID);
+    asked.spare_long = 1u;
+    CHECK_EQ_I64(test, agent_values(&run_list_asked_entry, &asked, sizeof asked), EVCAT_OUT_OF_RANGE);
+    asked = (run_list_asked){.project = 2u, .spare_number = 1u};
+    CHECK_EQ_I64(test, agent_values(&run_list_asked_entry, &asked, sizeof asked), EVCAT_OUT_OF_RANGE);
+    asked = (run_list_asked){.project = 0u};
+    CHECK_EQ_I64(test, agent_values(&run_list_asked_entry, &asked, sizeof asked), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, agent_values(&run_project_issues_entry, &read, sizeof read), EVCAT_VALID);
+    read.count++;
+    CHECK_EQ_I64(test, agent_values(&run_project_issues_entry, &read, sizeof read), EVCAT_OUT_OF_RANGE);
+    read = (run_project_issues){.project = 2u, .state = RUN_LIST_READ};
+    CHECK_EQ_I64(test, agent_values(&run_project_issues_entry, &read, sizeof read), EVCAT_OUT_OF_RANGE);
+}
+
+static void t_the_guarded_entry_follows(ctest_t *test) {
+    run_patch_guarded guarded = {.run_id = 7u, .files = 2u};
+    CHECK_EQ_U64(test, RUN_PATCH_GUARDED, 12368u);
+    CHECK(test, factory_run_catalog.entries[RUN_PATCH_GUARDED - RUN_SCOPE * EV_SCOPE_KINDS] == &run_patch_guarded_entry);
+    CHECK_EQ_I64(test, agent_values(&run_patch_guarded_entry, &guarded, sizeof guarded), EVCAT_VALID);
+    CHECK_EQ_U64(test, RUN_GUARD_CHECK, 12369u);
+    CHECK(test, factory_run_catalog.entries[RUN_GUARD_CHECK - RUN_SCOPE * EV_SCOPE_KINDS] == &run_guard_check_entry);
+    CHECK(test, run_guard_check_entry.border == EV_INTERNAL);
+    guarded.spare_count = 1u;
+    CHECK_EQ_I64(test, agent_values(&run_patch_guarded_entry, &guarded, sizeof guarded), EVCAT_OUT_OF_RANGE);
+}
+
+static void t_project_values_hold(ctest_t *test) {
+    run_project_asked asked = {.project = 1u, .source = RUN_SOURCE_TOOL, .role = RUN_ROLE_READING, .program = RUN_PROGRAM_MOST};
+    run_project_set set = {.run_id = 7u, .project = UINT32_MAX, .role = RUN_ROLE_BUILDING, .program = RUN_PROGRAM_OF_SETTINGS};
+    CHECK_EQ_I64(test, agent_values(&run_project_asked_entry, &asked, sizeof asked), EVCAT_VALID);
+    asked.spare_long = 1u;
+    CHECK_EQ_I64(test, agent_values(&run_project_asked_entry, &asked, sizeof asked), EVCAT_OUT_OF_RANGE);
+    asked.spare_long = 0u;
+    asked.project = 0u;
+    CHECK_EQ_I64(test, agent_values(&run_project_asked_entry, &asked, sizeof asked), EVCAT_OUT_OF_RANGE);
+    CHECK_EQ_I64(test, agent_values(&run_project_set_entry, &set, sizeof set), EVCAT_VALID);
+    set.starter = RUN_STARTER_ITEM + 1u;
+    CHECK_EQ_I64(test, agent_values(&run_project_set_entry, &set, sizeof set), EVCAT_OUT_OF_RANGE);
+}
+
+static void t_read_over_values_hold(ctest_t *test) {
+    unsigned char room[RUN_READ_OVER_BYTES];
+    run_read_over over = {.run_id = 9u, .read_run = 7u, .project = 1u, .verdict = RUN_READ_YES, .commit_bytes = RUN_READ_COMMIT_SHORT,
+                          .reader = RUN_READER_FIRST};
+    memcpy(room, &over, sizeof over);
+    CHECK_EQ_I64(test, evcat_values(&run_read_over_entry, room, sizeof room), EVCAT_VALID);
+    over.verdict = 0u;
+    memcpy(room, &over, sizeof over);
+    CHECK_EQ_I64(test, evcat_values(&run_read_over_entry, room, sizeof room), EVCAT_OUT_OF_RANGE);
 }
 
 static void t_limit_values_hold(ctest_t *test) {
@@ -332,4 +434,11 @@ CTEST_SUITE("factory_run_lock",
             {"order_values_hold", t_order_values_hold},
             {"limit_values_hold", t_limit_values_hold},
             {"place_values_hold", t_place_values_hold},
+            {"the_project_entries_follow", t_the_project_entries_follow},
+            {"the_guarded_entry_follows", t_the_guarded_entry_follows},
+            {"the_lists_of_projects_follow", t_the_lists_of_projects_follow},
+            {"a_question_and_an_answer_that_fits_follow", t_a_question_and_an_answer_that_fits_follow},
+            {"the_check_of_a_list_follows", t_the_check_of_a_list_follows},
+            {"project_values_hold", t_project_values_hold},
+            {"read_over_values_hold", t_read_over_values_hold},
             {"result_values_hold", t_result_values_hold})

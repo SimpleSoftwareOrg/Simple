@@ -5,6 +5,10 @@
 #include "lib/view/words/words.h"
 #include "systems/money/invoices/invoices_lines/invoices_lines.h"
 
+enum { CURRENCY_DIGITS = 3, DECIMAL_BASE = 10, HEX_PER_BYTE = 2, NIBBLE_BITS = 4, NIBBLE_MASK = 0xF };
+
+static const char digit_letters[] = "0123456789abcdef";
+
 int64_t invoices_lines_seconds_of(int64_t time_us) {
     if (time_us == INT64_MIN) return 0;
     return time_us / INVOICES_LINES_MICROSECONDS;
@@ -47,15 +51,17 @@ void invoices_lines_put_euro(rows *builder, int64_t cents) {
 
 void invoices_lines_put_currency(rows *builder, uint16_t currency) {
     core_str_t code = invoices_lines_currency_code(currency);
-    char digits[3];
+    char digits[CURRENCY_DIGITS];
+    uint32_t rest = currency;
     if (currency == 0) {
         rows_literal(builder, "(currency not read)");
     } else if (code.len > 0) {
         rows_text(builder, INVOICES_LINES_KEY_CODE, code);
     } else {
-        digits[0] = (char)('0' + (currency / 100) % 10);
-        digits[1] = (char)('0' + (currency / 10) % 10);
-        digits[2] = (char)('0' + currency % 10);
+        for (size_t place = CURRENCY_DIGITS; place > 0; place--) {
+            digits[place - 1u] = digit_letters[rest % DECIMAL_BASE];
+            rest /= DECIMAL_BASE;
+        }
         rows_text(builder, INVOICES_LINES_KEY_CODE, (core_str_t){digits, sizeof digits});
     }
 }
@@ -72,13 +78,12 @@ void invoices_lines_put_amount(rows *builder, int64_t cents, uint16_t currency, 
 }
 
 void invoices_lines_put_hex(rows *builder, const uint8_t *bytes, size_t count) {
-    static const char digits[] = "0123456789abcdef";
     char shown[INVOICES_LINES_CHECKSUM_HEX];
-    for (size_t index = 0; index < count && index < sizeof shown / 2u; index++) {
-        shown[2u * index] = digits[bytes[index] >> 4];
-        shown[2u * index + 1u] = digits[bytes[index] & 15u];
+    for (size_t index = 0; index < count && index < sizeof shown / HEX_PER_BYTE; index++) {
+        shown[HEX_PER_BYTE * index] = digit_letters[bytes[index] >> NIBBLE_BITS];
+        shown[HEX_PER_BYTE * index + 1u] = digit_letters[bytes[index] & NIBBLE_MASK];
     }
-    rows_text(builder, INVOICES_LINES_KEY_HASH, (core_str_t){shown, count * 2u < sizeof shown ? count * 2u : sizeof shown});
+    rows_text(builder, INVOICES_LINES_KEY_HASH, (core_str_t){shown, count * HEX_PER_BYTE < sizeof shown ? count * HEX_PER_BYTE : sizeof shown});
 }
 
 void invoices_lines_put_user(rows *builder, core_str_t value) {

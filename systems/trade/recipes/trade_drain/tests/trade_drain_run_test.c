@@ -82,7 +82,7 @@ static void t_eight_parts_give_eight_lines_sorted_by_stock(ctest_t *test) {
 
 static void t_a_recipe_of_no_parts_drains_nothing_and_is_not_missing(ctest_t *test) {
     trade_drain_kit *kit = trade_drain_kit_reset();
-    trade_drain_kit_recipe(kit, TICKET);
+    (void)trade_drain_kit_recipe(kit, TICKET);
     trade_drain_kit_sold(kit, TICKET, 5000);
     CHECK_EQ_U64(test, trade_drain_kit_run(kit), TRADE_DRAIN_OK);
     CHECK_EQ_U64(test, kit->output.line_count, 0);

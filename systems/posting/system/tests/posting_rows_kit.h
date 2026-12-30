@@ -3,6 +3,6 @@
 
 #include "lib/view/declare/declare.h"
 
-declare_problem posting_rows_kit_check(void);
+__attribute__((warn_unused_result)) declare_problem posting_rows_kit_check(void);
 
 #endif

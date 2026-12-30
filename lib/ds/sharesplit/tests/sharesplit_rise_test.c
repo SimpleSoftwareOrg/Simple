@@ -37,16 +37,16 @@ static void t_a_meter_that_stands_still_has_no_rise(ctest_t *test) {
 static void t_a_rise_after_a_reset_is_not_entered(ctest_t *test) {
     const sharesplit_book *book = sharesplit_kit_book(0, 0, 0);
     sharesplit_kit_case given = {9 * POINT, 4 * POINT, 1, {sharesplit_kit_run(1, PRICE)}};
-    sharesplit_kit_add(&given);
+    (void)sharesplit_kit_add(&given);
     CHECK_EQ_U64(test, book->entered, 0);
-    sharesplit_kit_one(PRICE, 4 * POINT);
+    (void)sharesplit_kit_one(PRICE, 4 * POINT);
     CHECK_EQ_U64(test, book->entered, 1);
 }
 
 static void t_a_rise_beside_an_unknown_price_is_not_entered(ctest_t *test) {
     const sharesplit_book *book = sharesplit_kit_book(0, 0, 0);
     sharesplit_kit_case given = {0, POINT, 2, {sharesplit_kit_run(1, PRICE), sharesplit_kit_unpriced(2)}};
-    sharesplit_kit_add(&given);
+    (void)sharesplit_kit_add(&given);
     CHECK_EQ_U64(test, book->entered, 0);
 }
 

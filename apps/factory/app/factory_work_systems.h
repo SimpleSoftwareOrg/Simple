@@ -1,0 +1,6 @@
+#ifndef APPS_FACTORY_APP_FACTORY_WORK_SYSTEMS_H
+#define APPS_FACTORY_APP_FACTORY_WORK_SYSTEMS_H
+
+&factory_system,
+
+#endif

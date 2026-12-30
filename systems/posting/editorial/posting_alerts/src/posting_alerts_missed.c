@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/units.h"
 #include "systems/posting/editorial/posting_alerts/src/posting_alerts_internal.h"
 #include "systems/posting/editorial/missed_words/missed_words.h"
 #include "systems/posting/shared/posting_missed/posting_missed.h"
@@ -8,6 +9,8 @@ void posting_alerts_list_on_rt_started(posting_alerts_state *state, const ev_hea
     (void)event;
     state->has_started = ev_time_known(head) ? 1u : 0u;
     state->started_us = state->has_started != 0 ? head->time_us : 0;
+    state->store_runs = 0u;
+    posting_alerts_name_stops(state);
 }
 
 void posting_alerts_list_on_missed_limit(posting_alerts_state *state, const ev_head *head,
@@ -18,6 +21,7 @@ void posting_alerts_list_on_missed_limit(posting_alerts_state *state, const ev_h
         return;
     }
     state->missed_limit_s = event->limit_s;
+    posting_alerts_name_stops(state);
 }
 
 void posting_alerts_list_on_post_scheduled(posting_alerts_state *state, const ev_head *head,
@@ -41,12 +45,13 @@ static bool begun_first(const posting_alerts_state *state, const editorial_post_
 
 static uint8_t why_missed(const posting_alerts_state *state, const editorial_post_missed *event, int64_t now_utc) {
     if (begun_first(state, event, now_utc)) return MISSED_WORDS_BEGUN;
+    if (!posting_missed_is_late(event->due_utc, now_utc, state->missed_limit_s)) return MISSED_WORDS_BY_HAND;
     int64_t last_utc = posting_missed_last(event->due_utc, state->missed_limit_s);
     uint8_t cause = posting_stops_at(&state->stops, event->channel, last_utc);
     if (cause == POSTING_STOPS_OFF) return MISSED_WORDS_CHANNEL_OFF;
     if (cause == POSTING_STOPS_HALTED) return MISSED_WORDS_CHANNEL_STOPPED;
     if (state->has_started == 0) return MISSED_WORDS_LATE;
-    return state->started_us / 1000000 > last_utc ? MISSED_WORDS_SERVER_DOWN : MISSED_WORDS_LATE;
+    return state->started_us / CORE_MICROS_PER_SECOND > last_utc ? MISSED_WORDS_SERVER_DOWN : MISSED_WORDS_LATE;
 }
 
 void posting_alerts_list_on_post_missed(posting_alerts_state *state, const ev_head *head,
@@ -60,7 +65,7 @@ void posting_alerts_list_on_post_missed(posting_alerts_state *state, const ev_he
         posting_alerts_note_unapplied(state);
         return;
     }
-    req.reason = why_missed(state, event, head->time_us / 1000000);
+    req.reason = why_missed(state, event, head->time_us / CORE_MICROS_PER_SECOND);
     posting_alerts_close_subject(state, POSTING_ALERT_POST_FAILED, event->post_id);
     posting_alerts_raise(state, &req);
 }

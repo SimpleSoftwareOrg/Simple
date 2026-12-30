@@ -9,19 +9,19 @@ static venue_people_people copy;
 static venue_people_people again;
 
 static void run_a_mixed_script(void) {
-    venue_people_bench_open();
-    venue_people_bench_added(1, "Ana Example", "ana@example.com");
-    venue_people_bench_added(2, "", "mira@example.com");
-    venue_people_bench_added(3, "Иван Пример", "");
-    venue_people_bench_named(2, "Mira Example");
-    venue_people_bench_email_set(3, "ivan@example.com");
-    venue_people_bench_email_set(1, "MIRA@example.com");
-    venue_people_bench_removed(2);
-    venue_people_bench_named(9, "Ghost Example");
-    venue_people_bench_rejected();
-    venue_people_bench_added(4, "Mira Again", "mira.again@example.com");
-    venue_people_bench_email_set(3, "");
-    venue_people_bench_removed(9);
+    (void)venue_people_bench_open();
+    (void)venue_people_bench_added(1, "Ana Example", "ana@example.com");
+    (void)venue_people_bench_added(2, "", "mira@example.com");
+    (void)venue_people_bench_added(3, "Иван Пример", "");
+    (void)venue_people_bench_named(2, "Mira Example");
+    (void)venue_people_bench_email_set(3, "ivan@example.com");
+    (void)venue_people_bench_email_set(1, "MIRA@example.com");
+    (void)venue_people_bench_removed(2);
+    (void)venue_people_bench_named(9, "Ghost Example");
+    (void)venue_people_bench_rejected();
+    (void)venue_people_bench_added(4, "Mira Again", "mira.again@example.com");
+    (void)venue_people_bench_email_set(3, "");
+    (void)venue_people_bench_removed(9);
 }
 
 static void t_fill_to_128(ctest_t *test) {

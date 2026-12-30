@@ -41,7 +41,7 @@ static size_t put_code(char *out, int64_t code) {
     char digits[CODE_DIGITS_MAX];
     size_t count = 0, len = 0;
     do {
-        digits[count++] = (char)('0' + code % DECIMAL);
+        digits[count++] = '0' + code % DECIMAL;
         code /= DECIMAL;
     } while (code > 0);
     while (count > 0) out[len++] = digits[--count];

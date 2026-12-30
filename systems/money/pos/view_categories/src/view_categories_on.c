@@ -36,14 +36,22 @@ static view_categories_plan view_categories_text_plan(uint32_t tail_bytes) {
     return (view_categories_plan){.fill = view_categories_fill_text, .is_error = 1};
 }
 
+static bool view_categories_is_list_read(const pos_answered_categories *answered) {
+    return answered->call.ticket.tool == POS_TOOL_LIST_CATEGORIES && answered->outcome == POS_OUTCOME_READ;
+}
+
 static view_categories_plan view_categories_read_plan(const view_categories_subject *subject, uint32_t tail_bytes) {
     const pos_answered_categories *answered = subject->answered;
     rows_fill_fn fill;
+    bool is_list = view_categories_is_list_read(answered);
     bool is_error = answered->outcome == POS_OUTCOME_REFUSED || answered->outcome == POS_OUTCOME_NOT_REMOVABLE;
     if (subject->menu == NULL || subject->scratch == NULL || tail_bytes != 0u) return view_categories_broken();
     fill = view_categories_fills[answered->call.ticket.tool][answered->outcome];
     if (fill == NULL || !view_categories_arguments_hold(subject)) return view_categories_broken();
-    return (view_categories_plan){.fill = fill, .is_error = is_error ? 1u : 0u};
+    return (view_categories_plan){.fill = fill,
+                                  .fill_data = is_list ? view_categories_data_list : NULL,
+                                  .table = is_list ? &view_categories_list_table : NULL,
+                                  .is_error = is_error ? 1u : 0u};
 }
 
 view_categories_plan view_categories_plan_for(const view_categories_subject *subject, uint32_t tail_bytes) {
@@ -72,12 +80,13 @@ static view_categories_subject view_categories_subject_of(const ev_view *view, c
 void view_categories_on_answered(const ev_view *view, const ev_head *head, const pos_answered_categories *event, ev_out *out) {
     view_categories_subject subject = view_categories_subject_of(view, event, out);
     view_categories_plan plan = view_categories_plan_for(&subject, (uint32_t)subject.text.len);
-    rows_reply reply = {.fill = plan.fill, .subject = &subject, .is_error = plan.is_error};
+    rows_reply reply = {.fill = plan.fill, .subject = &subject, .is_error = plan.is_error,
+                        .fill_data = plan.fill_data, .table = plan.table};
     call_reply fixed = {0};
     uint32_t bytes = rows_prepare(&reply, event->call.ticket.conn, &fixed);
     unsigned char *reply_tail = view_categories_emit_call_reply(out, &fixed, bytes);
     (void)head;
     if (reply_tail == NULL) return;
-    if (bytes > 0u) rows_fill(&reply, reply_tail, bytes);
+    if (bytes > 0u) rows_fill_asked(&reply, &fixed, reply_tail);
     ev_commit(out);
 }

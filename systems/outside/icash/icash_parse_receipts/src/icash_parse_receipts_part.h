@@ -141,51 +141,51 @@ typedef struct receipts_room {
 
 _Static_assert(sizeof(receipts_room) <= sizeof(icash_parse_receipts_scratch), "the run and a copy of the receipts fit the scratch");
 
-int32_t icash_parse_receipts_clamp(int64_t value);
-bool icash_parse_receipts_local_utc(core_str_t text, int64_t *utc);
+__attribute__((warn_unused_result)) int32_t icash_parse_receipts_clamp(int64_t value);
+__attribute__((warn_unused_result)) bool icash_parse_receipts_local_utc(core_str_t text, int64_t *utc);
 
-bool icash_parse_receipts_to_data(icash_doc_reader *reader, jpull_kind_t *kind);
-bool icash_parse_receipts_members(receipts_run *run, const receipts_fields *fields, bool *repeated);
-bool icash_parse_receipts_walk_rows(receipts_run *run, const receipts_fields *fields);
-bool icash_parse_receipts_issue(receipts_run *run, uint8_t which, const void *record);
-bool icash_parse_receipts_room(const receipts_run *run, uint32_t puts, uint32_t listed);
+__attribute__((warn_unused_result)) bool icash_parse_receipts_to_data(icash_doc_reader *reader, jpull_kind_t *kind);
+__attribute__((warn_unused_result)) bool icash_parse_receipts_members(receipts_run *run, const receipts_fields *fields, bool *repeated);
+__attribute__((warn_unused_result)) bool icash_parse_receipts_walk_rows(receipts_run *run, const receipts_fields *fields);
+__attribute__((warn_unused_result)) bool icash_parse_receipts_issue(receipts_run *run, uint8_t which, const void *record);
+__attribute__((warn_unused_result)) bool icash_parse_receipts_room(const receipts_run *run, uint32_t puts, uint32_t listed);
 
-uint8_t icash_parse_receipts_op_field(receipts_run *run, uint8_t key, jpull_kind_t kind);
-uint8_t icash_parse_receipts_register_of(const icash_parse_receipts_tills *tills, const receipts_op_row *row);
-bool icash_parse_receipts_kind_ok(const receipts_op_row *row);
-bool icash_parse_receipts_pay_type_in(const uint32_t *ids, uint8_t count, uint32_t value);
-int32_t icash_parse_receipts_night(int64_t utc);
+__attribute__((warn_unused_result)) uint8_t icash_parse_receipts_op_field(receipts_run *run, uint8_t key, jpull_kind_t kind);
+__attribute__((warn_unused_result)) uint8_t icash_parse_receipts_register_of(const icash_parse_receipts_tills *tills, const receipts_op_row *row);
+__attribute__((warn_unused_result)) bool icash_parse_receipts_kind_ok(const receipts_op_row *row);
+__attribute__((warn_unused_result)) bool icash_parse_receipts_pay_type_in(const uint32_t *ids, uint8_t count, uint32_t value);
+__attribute__((warn_unused_result)) int32_t icash_parse_receipts_night(int64_t utc);
 
-bool icash_parse_receipts_chunk_add(receipts_run *run, uint32_t receipt);
-bool icash_parse_receipts_chunk_flush(receipts_run *run, bool end);
-uint8_t icash_parse_receipts_listing(receipts_run *run);
-uint8_t icash_parse_receipts_listing_row(receipts_run *run, bool repeated);
-uint8_t icash_parse_receipts_receipt(receipts_run *run);
+__attribute__((warn_unused_result)) bool icash_parse_receipts_chunk_add(receipts_run *run, uint32_t receipt);
+__attribute__((warn_unused_result)) bool icash_parse_receipts_chunk_flush(receipts_run *run, bool end);
+__attribute__((warn_unused_result)) uint8_t icash_parse_receipts_listing(receipts_run *run);
+__attribute__((warn_unused_result)) uint8_t icash_parse_receipts_listing_row(receipts_run *run, bool repeated);
+__attribute__((warn_unused_result)) uint8_t icash_parse_receipts_receipt(receipts_run *run);
 
-const icash_parse_receipts_tills *icash_parse_receipts_tills_of(const ev_view *view);
-bool icash_parse_receipts_walk_in_ranges(const icash_parse_receipts_walk *walk);
-bool icash_parse_receipts_put_result(ev_out *out, const outcall_result *event);
-bool icash_parse_receipts_put_next(ev_out *out, const icash_parse_next *event);
+__attribute__((warn_unused_result)) const icash_parse_receipts_tills *icash_parse_receipts_tills_of(const ev_view *view);
+__attribute__((warn_unused_result)) bool icash_parse_receipts_walk_in_ranges(const icash_parse_receipts_walk *walk);
+__attribute__((warn_unused_result)) bool icash_parse_receipts_put_result(ev_out *out, const outcall_result *event);
+__attribute__((warn_unused_result)) bool icash_parse_receipts_put_next(ev_out *out, const icash_parse_next *event);
 
 void icash_parse_receipts_answered_decide(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out);
-bool icash_parse_receipts_tick_decide(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
+__attribute__((warn_unused_result)) bool icash_parse_receipts_tick_decide(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 void icash_parse_receipts_slice_decide(const ev_view *view, const ev_head *head, const icash_parse_slice *event, ev_out *out);
 void icash_parse_receipts_refused_decide(const ev_view *view, const ev_head *head, const ev_step_refused *event, ev_out *out);
 void icash_parse_receipts_run_open(receipts_run *run, ev_out *out, uint16_t operation, const uint8_t arg[ICASH_ARG_BYTES]);
-uint8_t icash_parse_receipts_slice(receipts_run *run, core_str_t body);
+__attribute__((warn_unused_result)) uint8_t icash_parse_receipts_slice(receipts_run *run, core_str_t body);
 
 void icash_parse_receipts_verdict_of(uint8_t answer, uint8_t outcome, receipts_verdict *verdict);
 void icash_parse_receipts_http(uint16_t status, receipts_verdict *verdict);
-uint8_t icash_parse_receipts_driver_outcome(uint8_t outcome);
+__attribute__((warn_unused_result)) uint8_t icash_parse_receipts_driver_outcome(uint8_t outcome);
 void icash_parse_receipts_error(const icash_doc_survey *survey, receipts_verdict *verdict);
 
-const icash_parse_receipts_go *icash_parse_receipts_go_of(const icash_parse_receipts_receipts *receipts,
-                                                          uint64_t go_seq);
-bool icash_parse_receipts_is_list(uint16_t operation);
-bool icash_parse_receipts_is_mine(uint16_t operation);
-bool icash_parse_receipts_is_detail(uint16_t operation);
-bool icash_parse_receipts_emit_verdict(ev_out *out, const outcall_result *base, const receipts_verdict *verdict);
-bool icash_parse_receipts_conclude(ev_out *out, const icash_parse_receipts_walk *walk, const outcall_result *base,
-                                   const receipts_run *run);
+__attribute__((warn_unused_result)) const icash_parse_receipts_go *icash_parse_receipts_go_of(const icash_parse_receipts_receipts *receipts,
+                                                                                              uint64_t go_seq);
+__attribute__((warn_unused_result)) bool icash_parse_receipts_is_list(uint16_t operation);
+__attribute__((warn_unused_result)) bool icash_parse_receipts_is_mine(uint16_t operation);
+__attribute__((warn_unused_result)) bool icash_parse_receipts_is_detail(uint16_t operation);
+__attribute__((warn_unused_result)) bool icash_parse_receipts_emit_verdict(ev_out *out, const outcall_result *base, const receipts_verdict *verdict);
+__attribute__((warn_unused_result)) bool icash_parse_receipts_conclude(ev_out *out, const icash_parse_receipts_walk *walk, const outcall_result *base,
+                                                                       const receipts_run *run);
 
 #endif

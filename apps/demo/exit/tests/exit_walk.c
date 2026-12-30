@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "apps/demo/exit/tests/exit.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { WALK_BUFFER_BYTES = 192 * 1024, WALK_SYSTEMS = 2, WALK_HOPS = 16 };
 
@@ -33,7 +34,7 @@ static bool keep_record(void *context, const rawfile_record *record) {
     kept = &exit_records[state->count];
     memset(kept, 0, sizeof *kept);
     kept->type = record->type;
-    kept->system = record->system == 0 ? EXIT_NONE : (uint16_t)(record->system - 1u);
+    kept->system = record->system == 0 ? EXIT_NONE : testfit_u16(record->system - 1u);
     kept->kind = record->head.kind;
     kept->size = record->size;
     kept->len = record->head.len;
@@ -43,7 +44,7 @@ static bool keep_record(void *context, const rawfile_record *record) {
     kept->offset = record->offset;
     kept->group = record->group;
     kept->origin = record->origin;
-    kept->origin.system = record->origin.system == 0 ? EXIT_NONE : (uint16_t)(record->origin.system - 1u);
+    kept->origin.system = record->origin.system == 0 ? EXIT_NONE : testfit_u16(record->origin.system - 1u);
     if (record->payload != NULL) memcpy(kept->payload, record->payload, kept->len < EXIT_PAYLOAD_COPY ? kept->len : EXIT_PAYLOAD_COPY);
     index_record(state->count++);
     return true;

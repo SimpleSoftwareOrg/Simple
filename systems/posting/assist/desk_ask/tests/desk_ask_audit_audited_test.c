@@ -59,10 +59,25 @@ static void t_desk_ask_audit_audited_action_four(ctest_t *test) {
     desk_ask_audit_audited_expect(test, ASSIST_DESK_AUDITED, &item, sizeof item);
 }
 
-static void t_desk_ask_audit_audited_caller_four(ctest_t *test) {
+static void t_desk_ask_audit_audited_caller_six(ctest_t *test) {
     assist_desk_audited item = desk_ask_audit_audited_base();
-    item.caller = 4u;
+    item.caller = 6u;
     desk_ask_audit_audited_expect(test, ASSIST_DESK_AUDITED, &item, sizeof item);
+}
+
+static void t_desk_ask_audit_audited_workers_kept(ctest_t *test) {
+    assist_desk_audited item = desk_ask_audit_audited_base();
+    assist_desk_blob_audited blob = desk_ask_audit_audited_blob_base();
+    ev_head head = {.kind = ASSIST_DESK_AUDITED, .len = sizeof item, .seq = 1u};
+    ev_head blob_head = {.kind = ASSIST_DESK_BLOB_AUDITED, .len = sizeof blob, .seq = 1u};
+    desk_ask_audit_audited_reset();
+    for (uint8_t caller = 4u; caller <= 5u; caller++) {
+        item.caller = caller;
+        blob.caller = caller;
+        CHECK(test, desk_ask_fold(&desk_ask_audit_audited_state, &head, &item));
+        CHECK(test, desk_ask_fold(&desk_ask_audit_audited_state, &blob_head, &blob));
+    }
+    CHECK_EQ_U64(test, desk_ask_audit_audited_state.unapplied, 0u);
 }
 
 static void t_desk_ask_audit_audited_outcome_zero(ctest_t *test) {
@@ -89,9 +104,9 @@ static void t_desk_ask_audit_audited_blob_action_one(ctest_t *test) {
     desk_ask_audit_audited_expect(test, ASSIST_DESK_BLOB_AUDITED, &item, sizeof item);
 }
 
-static void t_desk_ask_audit_audited_blob_caller_four(ctest_t *test) {
+static void t_desk_ask_audit_audited_blob_caller_six(ctest_t *test) {
     assist_desk_blob_audited item = desk_ask_audit_audited_blob_base();
-    item.caller = 4u;
+    item.caller = 6u;
     desk_ask_audit_audited_expect(test, ASSIST_DESK_BLOB_AUDITED, &item, sizeof item);
 }
 
@@ -143,12 +158,13 @@ static void t_desk_ask_audit_fold_unknown_kind(ctest_t *test) {
 
 CTEST_SUITE("desk_ask_audit_audited",
             {"audited_action_four", t_desk_ask_audit_audited_action_four},
-            {"audited_caller_four", t_desk_ask_audit_audited_caller_four},
+            {"audited_caller_six", t_desk_ask_audit_audited_caller_six},
+            {"audited_workers_kept", t_desk_ask_audit_audited_workers_kept},
             {"audited_outcome_zero", t_desk_ask_audit_audited_outcome_zero},
             {"audited_outcome_five", t_desk_ask_audit_audited_outcome_five},
             {"audited_reason_sixteen", t_desk_ask_audit_audited_reason_sixteen},
             {"audited_blob_action_one", t_desk_ask_audit_audited_blob_action_one},
-            {"audited_blob_caller_four", t_desk_ask_audit_audited_blob_caller_four},
+            {"audited_blob_caller_six", t_desk_ask_audit_audited_blob_caller_six},
             {"audited_blob_outcome_zero", t_desk_ask_audit_audited_blob_outcome_zero},
             {"audited_blob_outcome_five", t_desk_ask_audit_audited_blob_outcome_five},
             {"audited_blob_reason_sixteen", t_desk_ask_audit_audited_blob_reason_sixteen},

@@ -11,11 +11,11 @@ settings (`container_spec`) it builds the two argument lists the factory runs th
 |---|---|---|
 | `container_run_list` | `docker` (`container_run_program`) | `docker run`, the run itself |
 | `container_kill_list` | `docker-kill` (`container_kill_program`) | `docker kill`, started by a stop as a second child |
-| `container_run_list` with `place` 2 | `docker-2` (`container_second_program`) | `docker run` of a run in the second place |
+| `container_run_list` with `place` 2, 3 or 4 | `docker-2`, `docker-3` or `docker-4` | `docker run` of a run in that place |
 
 `container_spec.place` is 1 (also when it is 0) or 2. `container_policy_check` is told the place of the row and refuses an
 argument list whose way out does not belong to it: place 1 wants the source of `/run/factory/out` to end in `/1/box`,
-place 2 in `/2/box`, and the source of `/etc/hosts` to be that folder's `hosts`. Without the login's places both
+place 2, 3 or 4 in `/2/box`, `/3/box` or `/4/box`, and the source of `/etc/hosts` to be that folder's `hosts`. Without the login's places both
 places have the same text.
 
 A list is a row of pieces. Each piece is fixed text with at most one number in it: the run id (filled by the driver
@@ -81,9 +81,9 @@ rendered argument vector against it, and `container_run_list` refuses every list
 | Kind | Rows |
 |---|---|
 | required, exactly once | `--init`, `--name=…`, `--memory=…`, `--memory-swap=…` (a whole number above 0, the same as `--memory`'s), `--ulimit=core=0`, `--cpus=…`, `--pids-limit=…`, and the guards: `--user=1000:1000`, `--cap-drop=ALL`, `--security-opt=no-new-privileges`, `--read-only`, `--tmpfs=/tmp:rw,nosuid,nodev,size=1073741824`, `--env=HOME=/tmp/home` |
-| the network, exactly one | `--network=bridge`; `--network=none` for every harvest and when agy's login is mounted, and only then |
+| the network, exactly one | `--network=bridge`; `--network=none` for every harvest and for every run of an agent, and only then |
 | the harvest only | `--rm`, exactly once; refused for a run |
-| with agy's login only | `--tmpfs=/run/factory/tmp:rw,exec,nosuid,nodev,size=2147483648,mode=1777`, exactly once; refused for every other container |
+| with a way out only | `--tmpfs=/run/factory/tmp:rw,exec,nosuid,nodev,size=2147483648,mode=1777`, exactly once; refused for every other container |
 | allowed | `--env-file=…` once, `--volume=…` for the places below |
 | never | `--privileged`, `--pid=`, `--network=` (any other), `--net=`, `--device`, `--cap-add`, `--cap-drop=` (any other), `--security-opt=` (any other), `--mount`, `--volumes-from`, `--ipc=`, `--userns=`, `--uts=`, `--cgroupns=`, `--group-add`, `--user=` (any other), `--env=` (any other), `--tmpfs=` (any other), `--ulimit` (any other), `--runtime=`, `-v`, `-u`, `-e` |
 
@@ -95,18 +95,18 @@ the first word that does not start with `-` is the image.
 | the run's clone | `/work/repo` | read-write; the source ends with the run id |
 | the build cache | `/cache` | read-write; the source ends with the run id, so no run reads another's outputs |
 | the prefetched toolchain trees | `/work/repo/gate/toolchains/prefetched` | read-only, shared by every run |
-| the model key file | `/run/factory/model.key` | read-only, one file |
+| the stand-in for the model key | `/run/factory/model.key` | read-only, one file: `model.key` of the way out's own folder and no other |
 | the run's brief | `/work/brief` | read-only; the source ends with the run id (#300) |
-| agy's login | `/run/factory/agy-login` | read-only; never with the model key |
-| agy's way out | `/run/factory/out` | read-only (`apps/factory/out`) |
+| agy's login | `/run/factory/agy-login` | read-only; never with the stand-in |
+| the way out | `/run/factory/out` | read-only (`apps/factory/out`) |
 | the names that lead to it | `/etc/hosts` | read-only, one file |
 
-The last three come together or not at all, only without a network, and the harvest gets none of them, nor the key.
+The last two come together, with exactly one of agy's login and the stand-in, or none of the four is there. They come only without a network, and the harvest gets none of them.
 
-**The model key** reaches the container only as that file. The image's OpenCode config reads it by path
-(`{file:/run/factory/model.key}`). The argument list, `ps`, this table, the image and every event hold the path alone.
-No `--env=` but `HOME` is allowed, and the key is never put in an `--env-file`: an environment value shows in
-`docker inspect` and in the container's process environment, and a file mount shows in neither.
+**The model key** does not reach the container. `factory-out --login` holds it outside and writes a stand-in into its folder; the policy refuses every
+other file at `/run/factory/model.key`, so a key cannot be mounted by mistake.
+No `--env=` but `HOME` is allowed, and no key is ever put in an `--env-file`: an environment value shows in
+`docker inspect` and in the container's process environment.
 
 A mount source is refused when:
 
@@ -117,7 +117,7 @@ A mount source is refused when:
 
 So no host root, no home directory and no container runtime socket can be mounted.
 
-**The network** is docker's default bridge for a run of OpenCode, stated in the list; nothing else limits its traffic yet. agy has no network: it reaches
+**The network** is `none` for a run of either engine: it reaches
 listed requests only, through `apps/factory/out`. The harvest of either engine has none: a copy of a login that an agent left behind has no way out there.
 The harness's own tools (web search, web fetch, MCP, plugins) are denied in the image's `opencode.json`.
 

@@ -30,8 +30,23 @@ bool posting_compose_key_keeps_picture(const posting_compose_run *run, const uin
     return false;
 }
 
-static const char *clause_of(const posts_entry *entry) {
-    if (entry->state == EDITORIAL_POST_DRAFT) return "draft; show it and approve it with the new content hash";
+uint8_t posting_compose_approve_verdict(const posting_compose_run *run, const posts_entry *entry) {
+    const posting_view_facts facts = {.posts = run->posts, .pubs = run->publications, .drafting = run->drafting,
+                                      .alerts = run->alerts, .marks = run->marks, .content = run->content,
+                                      .follow = run->follow, .rules = run->rules,
+                                      .approve_ask = &run->scratch->approve_ask, .now_utc = run->now_utc};
+    return posting_facts_may_approve(&facts, entry);
+}
+
+static const char *clause_of(const posting_compose_run *run, const posts_entry *entry) {
+    if (entry->state == EDITORIAL_POST_DRAFT) {
+        uint8_t verdict = posting_compose_approve_verdict(run, entry);
+        if (verdict == POSTING_APPROVE_TAKES) return "draft; show it and approve it with the new content hash";
+        if (verdict == POSTING_APPROVE_REFUSES) {
+            return "draft; look at it with show; `approve` refuses this post now, and show says why";
+        }
+        return "draft; look at it with show";
+    }
     if (entry->state == EDITORIAL_POST_STALE_STATE) return "stale, will not be sent; use edit, then approve it";
     if (entry->state == EDITORIAL_POST_APPROVED_STATE || entry->state == EDITORIAL_POST_SCHEDULED_STATE) {
         return "was approved, will not be sent; use edit, approve it and schedule it again";
@@ -55,7 +70,7 @@ static void list_line(const posting_compose_run *run, const posts_entry *entry) 
     if (shared->count < POSTING_COMPOSE_LISTED) {
         line = &shared->lines[shared->count];
         line->post_id = entry->post_id;
-        line->clause = clause_of(entry);
+        line->clause = clause_of(run, entry);
         line->channel = entry->channel;
         line->channel_name = channel_name_of(run->drafting, entry->channel);
         memcpy(line->lang, entry->lang, EDITORIAL_LANG_BYTES);

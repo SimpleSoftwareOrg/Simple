@@ -130,7 +130,8 @@ typedef struct passkeys_key {
     uint8_t name_held;
     uint8_t seal_version;
     uint8_t flags;
-    uint8_t reserved[3];
+    uint16_t refused_day;
+    uint8_t reserved;
     uint8_t key_id[PASSKEYS_ID_MOST];
     char name[PASSKEYS_NAME_HELD_MOST];
 } passkeys_key;

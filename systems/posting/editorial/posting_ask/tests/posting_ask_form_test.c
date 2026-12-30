@@ -22,6 +22,7 @@ static void ask_form_open(ctest_t *test, uint8_t hash[32]) {
     content->has_zone = 1u;
     content->places.routes[0] = (posting_route_row){.route_id = 1u, .channel = 1u, .brand = 1u, .kind_mask = 1u, .enabled = 1u,
                                                     .used = 1u, .lang = {'e', 'n'}};
+    CHECK(test, posting_ask_bench_approval_hash(0u, hash));
 }
 
 static void ask_form_seed_cut_event(ctest_t *test) {

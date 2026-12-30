@@ -16,23 +16,23 @@
 
 enum { ICASH_SYNC_SLOT_RUN_WANTED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0 };
 
-const icash_sync_sync *icash_sync_read_sync(const ev_view *view);
-const outside_money_money *icash_sync_read_money(const ev_view *view);
-const outside_venue_venue *icash_sync_read_venue(const ev_view *view);
+__attribute__((warn_unused_result)) const icash_sync_sync *icash_sync_read_sync(const ev_view *view);
+__attribute__((warn_unused_result)) const outside_money_money *icash_sync_read_money(const ev_view *view);
+__attribute__((warn_unused_result)) const outside_venue_venue *icash_sync_read_venue(const ev_view *view);
 
-bool icash_sync_emit_started(ev_out *out, const icash_started *event);
-bool icash_sync_emit_ended(ev_out *out, const icash_ended *event);
-bool icash_sync_emit_queued(ev_out *out, const icash_queued *event);
-bool icash_sync_emit_unsure(ev_out *out, const icash_unsure *event);
-bool icash_sync_emit_want(ev_out *out, const outcall_want *event);
-bool icash_sync_emit_change_done(ev_out *out, const pos_change_done *event);
-bool icash_sync_emit_change_refused(ev_out *out, const pos_failure *event);
-bool icash_sync_emit_category_done(ev_out *out, const pos_category_done *event);
-bool icash_sync_emit_category_refused(ev_out *out, const pos_failure *event);
-bool icash_sync_emit_change_held(ev_out *out, const pos_failure *event);
-bool icash_sync_emit_category_held(ev_out *out, const pos_failure *event);
-unsigned char *icash_sync_emit_raise(ev_out *out, const notify_raise *event, uint32_t tail_bytes);
-bool icash_sync_emit_put_receipt(ev_out *out, const money_sales_receipt *event);
+__attribute__((warn_unused_result)) bool icash_sync_emit_started(ev_out *out, const icash_started *event);
+__attribute__((warn_unused_result)) bool icash_sync_emit_ended(ev_out *out, const icash_ended *event);
+__attribute__((warn_unused_result)) bool icash_sync_emit_queued(ev_out *out, const icash_queued *event);
+__attribute__((warn_unused_result)) bool icash_sync_emit_unsure(ev_out *out, const icash_unsure *event);
+void icash_sync_emit_want(ev_out *out, const outcall_want *event);
+void icash_sync_emit_change_done(ev_out *out, const pos_change_done *event);
+__attribute__((warn_unused_result)) bool icash_sync_emit_change_refused(ev_out *out, const pos_failure *event);
+void icash_sync_emit_category_done(ev_out *out, const pos_category_done *event);
+__attribute__((warn_unused_result)) bool icash_sync_emit_category_refused(ev_out *out, const pos_failure *event);
+__attribute__((warn_unused_result)) bool icash_sync_emit_change_held(ev_out *out, const pos_failure *event);
+__attribute__((warn_unused_result)) bool icash_sync_emit_category_held(ev_out *out, const pos_failure *event);
+__attribute__((warn_unused_result)) unsigned char *icash_sync_emit_raise(ev_out *out, const notify_raise *event, uint32_t tail_bytes);
+void icash_sync_emit_put_receipt(ev_out *out, const money_sales_receipt *event);
 
 void icash_sync_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 void icash_sync_on_outcall_done(const ev_view *view, const ev_head *head, const outcall_done *event, ev_out *out);
@@ -66,8 +66,8 @@ typedef struct icash_sync_after {
 
 _Static_assert(sizeof(icash_sync_after) <= ICASH_SYNC_SCRATCH_BYTES, "the copy of the state fits the scratch");
 
-icash_sync_after *icash_sync_begin(const ev_view *view, const ev_head *head, ev_out *out);
-icash_sync_after *icash_sync_after_of(ev_out *out);
+__attribute__((warn_unused_result)) icash_sync_after *icash_sync_begin(const ev_view *view, const ev_head *head, ev_out *out);
+__attribute__((warn_unused_result)) icash_sync_after *icash_sync_after_of(ev_out *out);
 void icash_sync_after_started(ev_out *out, const icash_started *event);
 void icash_sync_after_ended(ev_out *out, const icash_ended *event);
 void icash_sync_after_queued(ev_out *out, const icash_queued *event);

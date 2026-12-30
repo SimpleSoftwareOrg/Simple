@@ -79,12 +79,12 @@ typedef struct nodeplace_request {
     int64_t now_us;
 } nodeplace_request;
 
-bool nodeplace_fits(const nodeplace_node *node, const nodework_demand *demand);
-nodeplace_answer nodeplace_first_fit(const nodeplace_question *question);
-bool nodeplace_least_fits(const nodeplace_node *node, const nodework_demand *demand);
-bool nodeplace_least_before(const nodeplace_job *left, const nodeplace_job *right);
-nodeplace_answer nodeplace_least_loaded(const nodeplace_question *question);
-uint32_t nodeplace_choose(const nodeplace_request *request, nodeplace_answer *answers);
+__attribute__((warn_unused_result)) bool nodeplace_fits(const nodeplace_node *node, const nodework_demand *demand);
+__attribute__((warn_unused_result)) nodeplace_answer nodeplace_first_fit(const nodeplace_question *question);
+__attribute__((warn_unused_result)) bool nodeplace_least_fits(const nodeplace_node *node, const nodework_demand *demand);
+__attribute__((warn_unused_result)) bool nodeplace_least_before(const nodeplace_job *left, const nodeplace_job *right);
+__attribute__((warn_unused_result)) nodeplace_answer nodeplace_least_loaded(const nodeplace_question *question);
+__attribute__((warn_unused_result)) uint32_t nodeplace_choose(const nodeplace_request *request, nodeplace_answer *answers);
 
 extern const ev_module nodeplace_module;
 

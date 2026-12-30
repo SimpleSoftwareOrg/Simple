@@ -11,6 +11,7 @@ typedef struct run_brief_tail {
     size_t program;
     size_t cwd;
     size_t args;
+    uint16_t count;
     unsigned char bytes[RUN_BRIEF_TAIL_MAX];
 } run_brief_tail;
 
@@ -51,12 +52,13 @@ static void tail_arg(run_brief_tail *tail, const void *text, size_t len) {
     size_t before = tail->used;
     tail_put(tail, text, len);
     tail_put(tail, run_brief_end, sizeof run_brief_end);
-    tail->args = tail->used - before;
+    tail->args += tail->used - before;
+    tail->count++;
 }
 
 static run_wanted step_want(const run_brief_slot *slot, uint8_t step, const run_brief_tail *tail) {
     run_wanted want = {.run_id = brief_step_id(slot->run_id, step), .task_id = slot->task_id,
-                       .wall_limit_ms = RUN_BRIEF_STEP_WALL_MS, .arg_count = tail->args > 0u ? 1u : 0u,
+                       .wall_limit_ms = RUN_BRIEF_STEP_WALL_MS, .arg_count = tail->count,
                        .program_bytes = tail->program & UINT16_MAX, .cwd_bytes = tail->cwd & UINT16_MAX,
                        .args_bytes = tail->args & UINT32_MAX, .stream_mask = RUN_BRIEF_STREAMS};
     return want;
@@ -76,7 +78,7 @@ void run_brief_send_step(ev_out *out, const run_brief_slot *slot, uint8_t step) 
     if (step > BRIEF_STEP_RULES) return;
     tail_build(&tail, step, slot->run_id);
     if (step == BRIEF_STEP_ISSUE) tail_arg(&tail, digits, run_names_decimal(slot->issue, digits));
-    if (step == BRIEF_STEP_RULES) tail_arg(&tail, slot->base, RUN_BRIEF_HEX);
+    for (uint32_t file = 0; step == BRIEF_STEP_RULES && file < RUN_BRIEF_RULE_FILES; file++) tail_arg(&tail, slot->base, RUN_BRIEF_HEX);
     send_tail(out, slot, step, &tail);
 }
 
@@ -91,7 +93,7 @@ void run_brief_send_blob(ev_out *out, const run_brief_slot *slot, uint8_t step, 
 
 void run_brief_send_failed(ev_out *out, const run_brief_slot *slot, uint8_t step, uint8_t why) {
     run_brief_failed failed = {.run_id = slot->run_id, .task_id = slot->task_id, .step = step, .reason = why};
-    (void)run_brief_emit_failed(out, &failed);
+    run_brief_emit_failed(out, &failed);
 }
 
 void run_brief_send_ready(ev_out *out, const run_brief_slot *slot) {
@@ -102,5 +104,5 @@ void run_brief_send_ready(ev_out *out, const run_brief_slot *slot) {
     memcpy(ready.base, slot->base, RUN_BRIEF_HEX);
     memcpy(asked.base, slot->base, RUN_CLONE_HEX);
     if (!run_brief_emit_ready(out, &ready)) return;
-    (void)run_brief_emit_clone(out, &asked);
+    run_brief_emit_clone(out, &asked);
 }

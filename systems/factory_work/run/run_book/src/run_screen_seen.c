@@ -18,6 +18,14 @@ uint64_t run_screen_followed(const run_view *screen) {
     return run_screen_reads_log(screen) ? screen->patch.run_id : screen->run_id;
 }
 
+const run_screen_guard *run_screen_guard_of(const run_view *screen, uint64_t run_id) {
+    if (screen == NULL || run_id == 0u) return NULL;
+    for (uint32_t index = 0; index < RUN_SCREEN_GUARDS; index++) {
+        if (screen->guards[index].run_id == run_id) return &screen->guards[index];
+    }
+    return NULL;
+}
+
 const run_screen_note *run_screen_note_of(const run_view *screen, uint64_t run_id) {
     if (screen == NULL || run_id == 0u) return NULL;
     for (uint32_t index = 0; index < RUN_SCREEN_NOTES; index++) {

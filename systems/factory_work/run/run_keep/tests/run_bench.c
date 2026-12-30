@@ -17,6 +17,7 @@ static _Alignas(8) unsigned char bench_area[BENCH_AREA];
 static _Alignas(8) unsigned char bench_scratch[RUN_KEEP_SCRATCH_BYTES];
 static _Alignas(8) unsigned char bench_journal[BENCH_JOURNAL];
 static const char bench_tail[RUN_BENCH_TAIL_BYTES] = "agentwork/1--task=1";
+static const char bench_args[] = "one";
 
 static const ev_instance bench_instances[] = {
     {.module = &run_keep_module, .state = &bench_table, .state_bytes = sizeof bench_table},
@@ -27,6 +28,7 @@ static const ev_subsystem bench_subsystem = {
 
 static const ev_kind_ref bench_inputs[] = {
     {RUN_WANTED, &run_wanted_entry},
+    {RUN_PROJECT_SET, &run_project_set_entry},
     {RUN_PROC_STARTED, &proc_started_entry},
     {RUN_PROC_OUTPUT_STORED, &proc_output_stored_entry},
     {RUN_PROC_EXITED, &proc_exited_entry},
@@ -74,6 +76,47 @@ evtest_rc run_bench_want(uint64_t run_id, uint64_t task_id) {
     memcpy(record, &want, sizeof want);
     memcpy(record + sizeof want, bench_tail, RUN_BENCH_TAIL_BYTES);
     return bench_step(RUN_WANTED, record, sizeof record);
+}
+
+evtest_rc run_bench_project(uint64_t run_id, uint32_t project) {
+    run_project_set set = {.run_id = run_id, .project = project, .role = RUN_ROLE_BUILDING};
+    return bench_step(RUN_PROJECT_SET, &set, sizeof set);
+}
+
+evtest_rc run_bench_program(const run_bench_ask *ask) {
+    unsigned char record[RUN_WANTED_BYTES + RUN_BENCH_TEXT_BYTES];
+    uint32_t program = strlen(ask->program) & UINT16_MAX;
+    uint32_t folder = strlen(ask->folder) & UINT16_MAX;
+    run_wanted want = {.run_id = ask->run_id, .task_id = ask->task_id, .wall_limit_ms = RUN_BENCH_WALL_MS, .arg_count = 1,
+                       .program_bytes = program & UINT16_MAX, .cwd_bytes = folder & UINT16_MAX,
+                       .args_bytes = sizeof bench_args, .stream_mask = 3};
+    if (program + folder + sizeof bench_args > RUN_BENCH_TEXT_BYTES) return EVTEST_ARG;
+    memcpy(record, &want, sizeof want);
+    memcpy(record + sizeof want, ask->program, program);
+    memcpy(record + sizeof want + program, ask->folder, folder);
+    memcpy(record + sizeof want + program + folder, bench_args, sizeof bench_args);
+    return bench_step(RUN_WANTED, record, (RUN_WANTED_BYTES + program + folder + sizeof bench_args) & UINT32_MAX);
+}
+
+static bool asked_whole(const proc_start_wanted *start, const unsigned char *tail, uint32_t tail_bytes) {
+    uint32_t text = (uint32_t)start->program_bytes + start->cwd_bytes;
+    return tail_bytes == text + sizeof bench_args && memcmp(tail + text, bench_args, sizeof bench_args) == 0;
+}
+
+bool run_bench_asked(char *into, uint32_t room) {
+    proc_start_wanted start;
+    ev_head head;
+    const unsigned char *payload = NULL;
+    if (!evtest_output(&run_bench_kit.bench, 0, &head, &payload) || head.kind != RUN_PROC_START_WANTED) return false;
+    memcpy(&start, payload, sizeof start);
+    payload += sizeof start;
+    if (!asked_whole(&start, payload, head.len - PROC_START_WANTED_BYTES)) return false;
+    if ((uint32_t)start.program_bytes + start.cwd_bytes + 2u > room) return false;
+    memcpy(into, payload, start.program_bytes);
+    into[start.program_bytes] = ' ';
+    memcpy(into + start.program_bytes + 1u, payload + start.program_bytes, start.cwd_bytes);
+    into[start.program_bytes + 1u + start.cwd_bytes] = 0;
+    return true;
 }
 
 evtest_rc run_bench_started(uint64_t run_id) {

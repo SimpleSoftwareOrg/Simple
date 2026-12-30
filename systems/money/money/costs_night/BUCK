@@ -1,0 +1,39 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "costs_night",
+    srcs = glob(["src/*.c"]),
+    headers = ["costs_night.h"] + glob(["src/*.h"]),
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        "//systems/money/money/costs_rules:costs_rules",
+        "//systems/money/shared/money_sales_shared:money_sales_shared",
+        "//systems/money/shared/money_venue:money_venue",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/costs_night_kit.c"],
+    headers = ["tests/costs_night_kit.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [":costs_night"],
+    visibility = [
+        "//systems/money/money/costs_month:",
+        "//systems/money/money/view_costs:",
+        "//systems/money/money/view_month:",
+    ],
+)
+
+c_test(name = "costs_night_test", srcs = ["tests/costs_night_test.c"], deps = [":kit"])
+
+c_test(name = "costs_night_sources_test", srcs = ["tests/costs_night_sources_test.c"], deps = [":kit"])
+
+c_test(name = "costs_night_events_test", srcs = ["tests/costs_night_events_test.c"], deps = [":kit"])
+
+c_test(name = "costs_night_limits_test", srcs = ["tests/costs_night_limits_test.c"], deps = [":kit"])
+
+c_test(name = "costs_night_truth_test", srcs = ["tests/costs_night_truth_test.c"], deps = [":kit", "//lib/fmt/eutime:eutime"])
+
+c_fuzz(name = "costs_night_fuzz", srcs = ["tests/costs_night_fuzz.c"], deps = [":kit"])

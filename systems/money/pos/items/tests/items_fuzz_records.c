@@ -49,22 +49,22 @@ void items_fuzz_text(char *field, size_t bytes, uint8_t selector) {
 
 static uint32_t item_set(const uint8_t *record, unsigned char *payload) {
     pos_item_set set = {.key = items_fuzz_extreme(record[1], items_fuzz_word(record + 2)),
-                        .pos_id = items_fuzz_extreme((uint8_t)(record[1] >> 3), items_fuzz_word(record + 6)),
+                        .pos_id = items_fuzz_extreme(record[1] >> 3, items_fuzz_word(record + 6)),
                         .price_cents = (int32_t)items_fuzz_word(record + 10), .tax_group = record[14],
-                        .unit = (uint32_t)record[14] >> 4, .n_groups = (uint8_t)(record[14] % 7u),
-                        .status = (uint8_t)(record[15] % 3u), .forbid = (uint8_t)((record[15] >> 2) % 3u),
-                        .flags = (uint8_t)(record[15] & (POS_FLAG_INV_CUT | POS_FLAG_GROUPS_CUT | POS_FLAG_OUTSIDE))};
+                        .unit = (uint32_t)record[14] >> 4, .n_groups = record[14] % 7u,
+                        .status = record[15] % 3u, .forbid = (record[15] >> 2) % 3u,
+                        .flags = record[15] & (POS_FLAG_INV_CUT | POS_FLAG_GROUPS_CUT | POS_FLAG_OUTSIDE)};
     for (uint32_t index = 0; index < POS_ITEM_GROUPS && index < set.n_groups; index++) {
-        set.groups[index] = fuzz_group((uint8_t)(record[15] >> index), items_fuzz_word(record + 10) >> (index * 8u));
+        set.groups[index] = fuzz_group((record[15] >> index) & UINT8_MAX, items_fuzz_word(record + 10) >> (index * 8u));
     }
-    items_fuzz_text(set.inv, sizeof set.inv, (uint8_t)(record[14] >> 5));
+    items_fuzz_text(set.inv, sizeof set.inv, record[14] >> 5);
     memcpy(payload, &set, sizeof set);
     return sizeof set;
 }
 
 static uint32_t item_named(const uint8_t *record, unsigned char *payload) {
     pos_item_named named = {.key = items_fuzz_extreme(record[1], items_fuzz_word(record + 2)),
-                            .flags = (uint8_t)(record[15] & (POS_FLAG_NAME_CUT | POS_FLAG_OUTSIDE))};
+                            .flags = record[15] & (POS_FLAG_NAME_CUT | POS_FLAG_OUTSIDE)};
     items_fuzz_text(named.name, sizeof named.name, record[14]);
     memcpy(payload, &named, sizeof named);
     return sizeof named;
@@ -78,7 +78,7 @@ static uint32_t item_key(const uint8_t *record, unsigned char *payload) {
 
 static uint32_t group_set(const uint8_t *record, unsigned char *payload) {
     pos_group group = {.group = fuzz_group(record[1], items_fuzz_word(record + 2)),
-                       .flags = (uint8_t)(record[15] & POS_FLAG_NAME_CUT)};
+                       .flags = record[15] & POS_FLAG_NAME_CUT};
     items_fuzz_text(group.name, sizeof group.name, record[14]);
     memcpy(payload, &group, sizeof group);
     return sizeof group;
@@ -92,11 +92,11 @@ static uint32_t group_id(const uint8_t *record, unsigned char *payload) {
 
 static uint32_t change_set(const uint8_t *record, unsigned char *payload) {
     pos_change_set set = {.change = items_fuzz_extreme(record[1], items_fuzz_word(record + 2)), .rev = record[14] % 3u,
-                          .key = items_fuzz_extreme((uint8_t)(record[1] >> 3), items_fuzz_word(record + 6)),
+                          .key = items_fuzz_extreme(record[1] >> 3, items_fuzz_word(record + 6)),
                           .price_cents = (int32_t)items_fuzz_word(record + 10),
                           .group = fuzz_group(record[15], items_fuzz_word(record + 10)), .tax_group = record[14],
-                          .unit = (uint32_t)record[14] >> 4, .kind = (uint8_t)(record[15] % 3u),
-                          .mask = (uint8_t)((record[15] >> 2) & 0x1Fu), .forbid = (uint8_t)((record[14] >> 6) % 3u)};
+                          .unit = (uint32_t)record[14] >> 4, .kind = record[15] % 3u,
+                          .mask = (record[15] >> 2) & 0x1Fu, .forbid = (record[14] >> 6) % 3u};
     memcpy(payload, &set, sizeof set);
     return sizeof set;
 }
@@ -110,9 +110,9 @@ static uint32_t change_named(const uint8_t *record, unsigned char *payload) {
 
 static uint32_t change_applied(const uint8_t *record, unsigned char *payload) {
     pos_change_applied applied = {.change = items_fuzz_extreme(record[1], items_fuzz_word(record + 2)), .rev = record[14] % 3u,
-                                  .key = items_fuzz_extreme((uint8_t)(record[1] >> 3), items_fuzz_word(record + 6)),
+                                  .key = items_fuzz_extreme(record[1] >> 3, items_fuzz_word(record + 6)),
                                   .pos_id = items_fuzz_extreme(record[15], items_fuzz_word(record + 10)),
-                                  .outcome = (uint8_t)((record[14] >> 4) % 3u)};
+                                  .outcome = (record[14] >> 4) % 3u};
     memcpy(payload, &applied, sizeof applied);
     return sizeof applied;
 }
@@ -125,7 +125,7 @@ static uint32_t failure(const uint8_t *record, unsigned char *payload) {
 }
 
 static uint32_t rejected(const uint8_t *record, unsigned char *payload) {
-    pos_rejected fact = {.command = (uint16_t)(POS_COMMAND_FIRST + record[14] % 16u), .reason = record[15],
+    pos_rejected fact = {.command = POS_COMMAND_FIRST + record[14] % 16u, .reason = record[15],
                          .key = items_fuzz_word(record + 2), .other = items_fuzz_word(record + 6),
                          .change = items_fuzz_word(record + 10), .pos_id = UINT32_MAX};
     memcpy(payload, &fact, sizeof fact);
@@ -135,7 +135,7 @@ static uint32_t rejected(const uint8_t *record, unsigned char *payload) {
 static uint32_t category_set(const uint8_t *record, unsigned char *payload) {
     pos_category_set set = {.group = fuzz_group(record[1], items_fuzz_word(record + 2)),
                             .order = (int32_t)items_fuzz_word(record + 6), .stand = items_fuzz_word(record + 10),
-                            .flags = (uint8_t)(record[15] & 0x1Fu)};
+                            .flags = record[15] & 0x1Fu};
     items_fuzz_text(set.stand_name, sizeof set.stand_name, record[14]);
     memcpy(payload, &set, sizeof set);
     return sizeof set;
@@ -144,9 +144,9 @@ static uint32_t category_set(const uint8_t *record, unsigned char *payload) {
 static uint32_t category_change_set(const uint8_t *record, unsigned char *payload) {
     pos_category_change_set set = {.change = items_fuzz_extreme(record[1], items_fuzz_word(record + 2)), .rev = record[14] % 3u,
                                    .group = fuzz_group(record[15], items_fuzz_word(record + 6)),
-                                   .order = (uint16_t)items_fuzz_word(record + 10), .kind = (uint8_t)(record[15] % 3u),
-                                   .mask = (uint8_t)((record[15] >> 2) & 7u)};
-    items_fuzz_text(set.name, sizeof set.name, (uint8_t)(record[14] >> 2));
+                                   .order = items_fuzz_word(record + 10) & UINT16_MAX, .kind = record[15] % 3u,
+                                   .mask = (record[15] >> 2) & 7u};
+    items_fuzz_text(set.name, sizeof set.name, record[14] >> 2);
     memcpy(payload, &set, sizeof set);
     return sizeof set;
 }
@@ -154,8 +154,8 @@ static uint32_t category_change_set(const uint8_t *record, unsigned char *payloa
 static uint32_t category_applied(const uint8_t *record, unsigned char *payload) {
     pos_category_applied applied = {.change = items_fuzz_extreme(record[1], items_fuzz_word(record + 2)),
                                     .rev = record[14] % 3u, .group = fuzz_group(record[15], items_fuzz_word(record + 6)),
-                                    .pos_group = fuzz_group((uint8_t)(record[15] >> 2), items_fuzz_word(record + 10)),
-                                    .outcome = (uint8_t)((record[14] >> 4) % 3u)};
+                                    .pos_group = fuzz_group(record[15] >> 2, items_fuzz_word(record + 10)),
+                                    .outcome = (record[14] >> 4) % 3u};
     memcpy(payload, &applied, sizeof applied);
     return sizeof applied;
 }

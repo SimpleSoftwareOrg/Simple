@@ -14,7 +14,6 @@ uint16_t view_lines_currency_of(const bankbook_book *book, uint32_t account) {
 
 void view_lines_put_label(rows *builder, const bankbook_book *book, uint32_t account) {
     static const books_labels_keys keys = {.label = VIEW_LINES_KEY_LABEL, .number = VIEW_LINES_KEY_NUMBER};
-    core_str_t label;
-    bankbook_account_label(book, account, &label);
+    core_str_t label = bankbook_account_label(book, account);
     books_labels_put_account_held(builder, keys, label, account);
 }

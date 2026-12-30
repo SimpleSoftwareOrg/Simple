@@ -27,26 +27,26 @@ typedef struct view_bench_reply {
     const char *text;
 } view_bench_reply;
 
-uint64_t view_bench_conn(void);
-bool people_view_bench_open(void);
-evtest *people_view_bench_get(void);
+__attribute__((warn_unused_result)) uint64_t view_bench_conn(void);
+__attribute__((warn_unused_result)) bool people_view_bench_open(void);
+__attribute__((warn_unused_result)) evtest *people_view_bench_get(void);
 void view_bench_person(uint32_t number, const char *name, const char *email, bool active);
 void view_bench_people(uint32_t count);
 void view_bench_stored_count(uint32_t count);
-const venue_people_people *view_bench_staged(void);
-evtest_rc view_bench_publish(void);
-evtest_rc view_bench_owners(uint8_t count, const char *const *emails);
-bool view_bench_seed_three(void);
-bool view_bench_seed_pair(void);
-bool view_bench_seed_full(void);
-people_answered people_view_bench_answered(uint16_t tool, uint8_t outcome, uint32_t person);
-evtest_rc people_view_bench_deliver(const people_answered *answered, const char *text, bool stored);
-evtest_rc view_bench_deliver_bytes(const people_answered *answered, const unsigned char *text, uint32_t length);
-bool view_bench_rendered(core_str_t *text, bool *is_error);
-bool view_bench_only_reply(const view_bench_reply *reply);
-bool view_bench_reply_is(const people_answered *answered, const char *tail, const view_bench_reply *reply);
-bool view_bench_stored_reply_is(const people_answered *answered, const char *tail, const view_bench_reply *reply);
-bool view_bench_payload_sized(const unsigned char *payload, uint32_t bytes, const view_bench_reply *reply, core_str_t text);
+__attribute__((warn_unused_result)) const venue_people_people *view_bench_staged(void);
+__attribute__((warn_unused_result)) evtest_rc view_bench_publish(void);
+__attribute__((warn_unused_result)) evtest_rc view_bench_owners(uint8_t count, const char *const *emails);
+__attribute__((warn_unused_result)) bool view_bench_seed_three(void);
+__attribute__((warn_unused_result)) bool view_bench_seed_pair(void);
+__attribute__((warn_unused_result)) bool view_bench_seed_full(void);
+__attribute__((warn_unused_result)) people_answered people_view_bench_answered(uint16_t tool, uint8_t outcome, uint32_t person);
+__attribute__((warn_unused_result)) evtest_rc people_view_bench_deliver(const people_answered *answered, const char *text, bool stored);
+__attribute__((warn_unused_result)) evtest_rc view_bench_deliver_bytes(const people_answered *answered, const unsigned char *text, uint32_t length);
+__attribute__((warn_unused_result)) bool view_bench_rendered(core_str_t *text, bool *is_error);
+__attribute__((warn_unused_result)) bool view_bench_only_reply(const view_bench_reply *reply);
+__attribute__((warn_unused_result)) bool view_bench_reply_is(const people_answered *answered, const char *tail, const view_bench_reply *reply);
+__attribute__((warn_unused_result)) bool view_bench_stored_reply_is(const people_answered *answered, const char *tail, const view_bench_reply *reply);
+__attribute__((warn_unused_result)) bool view_bench_payload_sized(const unsigned char *payload, uint32_t bytes, const view_bench_reply *reply, core_str_t text);
 void view_bench_direct(const people_answered *answered, const char *tail, uint32_t tail_bytes, view_bench_book *book);
 
 #endif

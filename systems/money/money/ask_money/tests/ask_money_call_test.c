@@ -74,7 +74,7 @@ static void t_invalid_json_and_duplicate_keys_are_broken(ctest_t *test) {
     CHECK(test, bench_broken(SET, "{\"date\":\"2026-12-12\",\"expected\":1,\"date\":\"2026-12-13\"}"));
 }
 
-static void t_a_tool_past_the_cash_tools_is_broken(ctest_t *test) {
+static void t_a_tool_past_the_tools_is_broken(ctest_t *test) {
     CHECK(test, bench_example());
     CHECK(test, bench_broken(MONEY_TOOLS, "{}"));
     CHECK(test, bench_broken(CALL_TOOL_MAX, "{\"date\":\"2026-12-04\"}"));
@@ -82,7 +82,7 @@ static void t_a_tool_past_the_cash_tools_is_broken(ctest_t *test) {
 
 static void t_the_cash_tools_are_left_to_their_own_ask(ctest_t *test) {
     CHECK(test, bench_example());
-    for (uint16_t tool = MONEY_TOOLS_OF_MONEY; tool < MONEY_TOOLS; tool++) {
+    for (uint16_t tool = MONEY_TOOLS_OF_MONEY; tool < MONEY_CASH_TOOLS_END; tool++) {
         CHECK_EQ_I64(test, ask_money_bench_ask(tool, "{}"), EVTEST_OK);
         CHECK_EQ_U64(test, ask_money_bench_outputs(), 0);
         CHECK_EQ_I64(test, ask_money_bench_ask(tool, "["), EVTEST_OK);
@@ -168,9 +168,13 @@ static void t_the_module_reads_the_venue_copy_and_keeps_no_state(ctest_t *test) 
     CHECK(test, strcmp(ask_money_module.name, "money.ask_money") == 0);
     CHECK_EQ_U64(test, ask_money_module.handler_count, 1);
     CHECK_EQ_U64(test, handler->kind, MONEY_CALL_ASKED);
-    CHECK_EQ_U64(test, handler->emit_count, 2);
-    CHECK_EQ_U64(test, handler->emits[0].most + handler->emits[1].most, 2);
-    CHECK_EQ_U64(test, ask_money_module.read_count, 1);
+    CHECK_EQ_U64(test, handler->emit_count, 11);
+    CHECK_EQ_U64(test, handler->emits[4].kind, MONEY_COSTS_USUAL_SET);
+    CHECK_EQ_U64(test, handler->emits[4].most, COSTS_LINES_CAP);
+    for (uint32_t index = 0; index < 9; index++) CHECK(test, index == 4u || handler->emits[index].most == 1u);
+    CHECK_EQ_U64(test, ask_money_module.read_count, 3);
+    CHECK_EQ_STR(test, ask_money_module.reads[1].selector, "money.costs");
+    CHECK_EQ_STR(test, ask_money_module.reads[2].selector, "money.sales_shared");
     CHECK(test, strcmp(ask_money_module.reads[0].selector, "money.venue") == 0);
     CHECK_EQ_U64(test, ask_money_module.reads[0].bytes, sizeof(money_venue_venue));
     CHECK_EQ_U64(test, ask_money_module.state_bytes, 0);
@@ -184,7 +188,7 @@ CTEST_SUITE("ask_money_call",
             {"a_tail_unlike_its_length_is_broken", t_a_tail_unlike_its_length_is_broken},
             {"a_tail_longer_than_its_length_is_broken", t_a_tail_longer_than_its_length_is_broken},
             {"invalid_json_and_duplicate_keys_are_broken", t_invalid_json_and_duplicate_keys_are_broken},
-            {"a_tool_past_the_cash_tools_is_broken", t_a_tool_past_the_cash_tools_is_broken},
+            {"a_tool_past_the_tools_is_broken", t_a_tool_past_the_tools_is_broken},
             {"the_cash_tools_are_left_to_their_own_ask", t_the_cash_tools_are_left_to_their_own_ask},
             {"a_ticket_outside_its_ranges_is_dropped", t_a_ticket_outside_its_ranges_is_dropped},
             {"an_address_outside_its_ranges_is_dropped", t_an_address_outside_its_ranges_is_dropped},

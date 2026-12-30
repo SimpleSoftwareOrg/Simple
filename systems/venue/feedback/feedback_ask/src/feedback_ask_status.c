@@ -2,6 +2,7 @@
 #include <stdint.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "lib/view/argtext/argtext.h"
 #include "systems/venue/feedback/feedback_ask/src/feedback_ask_glue.h"
 
@@ -33,8 +34,8 @@ static const args_field feedback_ask_duplicate_field = {.name = "duplicate_of", 
 
 static void feedback_ask_send_status(const feedback_ask_run *run, feedback_set_status *request, core_str_t note) {
     unsigned char *tail = NULL;
-    request->note_bytes = (uint16_t)note.len;
-    tail = feedback_ask_emit_feedback_set_status(run->out, request, (uint32_t)note.len);
+    if (!core_narrow_u16(note.len, &request->note_bytes)) return;
+    tail = feedback_ask_emit_feedback_set_status(run->out, request, request->note_bytes);
     if (tail == NULL) return;
     feedback_ask_put_texts(tail, &(feedback_ask_texts){.first = note, .second = {NULL, 0}});
     ev_commit(run->out);
@@ -43,7 +44,7 @@ static void feedback_ask_send_status(const feedback_ask_run *run, feedback_set_s
 void feedback_ask_withdraw(const feedback_ask_run *run) {
     feedback_set_status request = {.call = *run->call, .status = FEEDBACK_STATUS_WITHDRAWN};
     core_str_t note = {NULL, 0};
-    (void)args_known(run->reader, &feedback_ask_withdraw_keys);
+    args_known(run->reader, &feedback_ask_withdraw_keys);
     (void)feedback_ask_request(run, &feedback_ask_id_field, &request.request);
     (void)argtext_feedback_line(run->reader, &feedback_ask_note_field, &note);
     if (feedback_ask_settled(run, request.request, 0u)) return;
@@ -67,7 +68,7 @@ static void feedback_ask_status_word(const feedback_ask_run *run, uint8_t *statu
 static void feedback_ask_itself(args_reader *reader, uint32_t request) {
     char storage[FEEDBACK_ASK_BUILT_BYTES];
     core_buf_t text;
-    (void)core_buf_init(&text, storage, sizeof storage);
+    CORE_BUF_START(&text, storage);
     core_buf_put_str(&text, core_str_from_cstr("duplicate_of must name another request, not R-"));
     core_buf_put_u64(&text, request);
     core_buf_put_str(&text, core_str_from_cstr(" itself"));
@@ -92,7 +93,7 @@ static void feedback_ask_duplicate(const feedback_ask_run *run, feedback_set_sta
 void feedback_ask_status(const feedback_ask_run *run) {
     feedback_set_status request = {.call = *run->call};
     core_str_t note = {NULL, 0};
-    (void)args_known(run->reader, &feedback_ask_status_keys);
+    args_known(run->reader, &feedback_ask_status_keys);
     (void)feedback_ask_request(run, &feedback_ask_id_field, &request.request);
     feedback_ask_status_word(run, &request.status);
     feedback_ask_duplicate(run, &request);

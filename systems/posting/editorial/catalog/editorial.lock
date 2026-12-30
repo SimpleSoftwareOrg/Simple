@@ -65,7 +65,7 @@ range field kind_mask 0 15
 range field enabled 0 1
 range field flags 0 7
 14 editorial.channel_desc c188442afcf05ac1b12179ba3b9fe8c213b502c7fc1db4690d25d20651699d46
-range field flags 0 255
+range field flags 0 511
 range field media_formats 0 15
 range field channel 1 16
 range field mode 1 3
@@ -154,7 +154,7 @@ range field len_3 0 64
 range field base_bytes 0 256
 47 call.asked 9850136c1a5c4ea36bef23c3c071fef7293e6e1adedd85c57cb163f0c0b31018
 range field ticket.tool 0 159
-range field ticket.caller 1 3
+range field ticket.caller 1 5
 range field address.system 1 16
 range field address.slot 1 5
 range field args_bytes 0 65472
@@ -166,7 +166,7 @@ range field bytes 0 65488
 range field address.system 1 16
 range field address.slot 1 5
 range field row_kind 1 5
-range field row 0 255
+range field row 0 319
 range field wire_bytes 0 32768
 50 io.blob_part f6cd79f863bc5f350e15415098a2bce189c143d1f2d846a49f069002650e4089
 range field bytes 1 65480
@@ -179,7 +179,7 @@ range field person 1 4294967295
 range field role 0 2
 54 editorial.posting_audited ced2512895d9ef93ac9dfec354af2302c80f8e0b5c413b3f0fb694827eb55ab7
 range field action 0 23
-range field caller 0 3
+range field caller 0 5
 range field outcome 1 4
 range field reason 0 63
 55 editorial.posting_answered 2b9d9819ea44cabd45d58d7658f1b9ac17b6dacc3a1d1e7f95c358f5ad1b2ed9
@@ -204,7 +204,7 @@ range field image_count 0 4
 range field has_images 0 1
 57 editorial.setup_audited ff275560c9655d95371388c5b5959ff2292f2812eaefcb2da856c84ce5a99612
 range field action 0 159
-range field caller 0 3
+range field caller 0 5
 range field setting_kind 0 31
 range field outcome 1 4
 range field reason 0 63
@@ -280,4 +280,9 @@ range field count 0 512
 73 editorial.channel_account 7e599ee9b6c957b7bb93d00bf84f61714e2902873bf65cf6f075aa8a759f5fa4
 range field channel 1 16
 range field account 1 2
-head 74 b7559bc0954bdd991e76fec10c04d9bef643d807b00ce4a72676e0e97b157cf1
+74 editorial.switch_agreed 238b546dffa62e7066d750bf127932152d89b8daae1c95ffa553c5ec916c90c9
+range field person 1 4294967295
+range field channel 1 16
+75 editorial.post_names_set 845813fbb84efb4fb2cc61bc482b61046f39a4a2857689c8f1f9499828592c5f
+range field count 0 8
+head 76 c34724484b0a16fda8c49a3c69528866d8b3da867c161806170c5de30078b5b0

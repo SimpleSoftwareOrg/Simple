@@ -13,11 +13,11 @@ bank_answered_requests payreq_answer_of(const call_request *call, uint8_t outcom
 
 void payreq_answer(ev_out *out, bank_answered_requests *answered, const unsigned char *text, uint32_t text_bytes) {
     unsigned char *tail;
-    if (text == NULL || text_bytes > BANK_ANSWERED_TEXT_MAX) text_bytes = 0;
-    answered->text_bytes = (uint16_t)text_bytes;
-    tail = payreq_emit_answered(out, answered, text_bytes);
+    answered->text_bytes = 0;
+    if (text != NULL && text_bytes <= BANK_ANSWERED_TEXT_MAX) answered->text_bytes = text_bytes & UINT16_MAX;
+    tail = payreq_emit_answered(out, answered, answered->text_bytes);
     if (tail == NULL) return;
-    if (text_bytes > 0) memcpy(tail, text, text_bytes);
+    if (answered->text_bytes > 0) memcpy(tail, text, answered->text_bytes);
     ev_commit(out);
 }
 

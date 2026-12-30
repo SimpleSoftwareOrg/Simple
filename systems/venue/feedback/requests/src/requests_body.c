@@ -54,7 +54,7 @@ void requests_body_store(requests_book *book, requests_entry *entry, const unsig
         requests_body_clear(book, entry);
         return;
     }
-    entry->missing = (uint8_t)(entry->missing & ~FEEDBACK_MISSING_BODY);
+    entry->missing = entry->missing & ~FEEDBACK_MISSING_BODY;
     if (!requests_body_fits(book, freed, count)) {
         count = 0;
         entry->missing |= FEEDBACK_MISSING_BODY;

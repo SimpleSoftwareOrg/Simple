@@ -39,6 +39,28 @@ itself. It leaves every other tool alone, and the other modules leave these thre
 - The fold leaves out a stored list whose count is above 8 or that holds a zero or repeated number in its first `count`
   places.
 
+## The door table of one night (`mix_attend_sheets.h`)
+
+`mix_attend_door_collect` writes `mix_attend_door_table` for a page: one row of facts (`id` is the night) with the list
+`tickets`. Every column but `id` is of the money class. The words, the differences and the total are in the document
+`night_door.json` (`apps/club/face/blocks`). The caller gives a scratch of its own, the figure Money has for the door
+(`door_cents`), `open` (the night can still grow) and `money_unknown`. Entry products and visitors follow the rules above, from
+the same code. Tickets and differences are of door-till receipts only.
+
+- `tickets` per product and unit price, most money first, at most 40, each with `sold_milli` (thousandths); the others are
+  together in `other_tickets_cents` and `other_tickets_milli` (past 256 different product-price pairs a further pair goes there
+  whatever its sum).
+- `free_milli` and `visitors_milli` are the figures `list_sales_attendance` gives for the night, so over every till (free
+  entries are of the door till, as there); `free_most_milli` and `visitors_most_milli` are larger where the price scheme leaves
+  a range. `scheme` says how tickets count: `set`, `two_series` or `none`.
+- **All tickets, plus `not_tickets_cents`, less `discount_cents`, plus `above_cents`, equal `receipts_cents`**; `door_cents`
+  less `receipts_cents` is what is not broken down, or, below 0, more than Money has (but for a figure within 2^56 of the ends of int64).
+- `no_lines_count` receipts do not say what was sold, so the visitors can be more; `at_bar_*` and `at_till_*` are entry tickets sold at
+  the bar or another till, whose money is counted there.
+- `sold` is `none` only where receipts of the night have lines, none is missing them and Money has 0 for the door;
+  `unknown` with `money_unknown`, or with neither counted visitors nor that.
+- `mix_attend_door_test` checks that these facts are the amounts `list_sales_attendance` tells for the same night.
+
 ## Files
 
 | File | Content |
@@ -57,3 +79,5 @@ itself. It leaves every other tool alone, and the other modules leave these thre
 | `tests/mix_attend_set_test.c` | the book layout, a set sent, named and folded, the fold driving the next answer, an empty list, callers, refusals, malformed lists left out |
 | `tests/mix_attend_scheme_test.c` | visitors per ticket from a night's and a series' scheme, the night winning, a range, two events, a returned ticket, a comp, the range view |
 | `tests/mix_attend_args_test.c` | every refusal of the two views with its text; other tools not answered; readers may read |
+| `mix_attend_sheets.h`, `src/mix_attend_sheet*.c` | the door table of one night: the columns, the sums, the rows |
+| `tests/mix_attend_door_test.c`, `tests/mix_attend_door_fuzz.c` | the door table by value; the sum rule over wild books |

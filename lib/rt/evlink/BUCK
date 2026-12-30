@@ -15,15 +15,22 @@ c_library(
         "src/evlink_identity.c",
         "src/evlink_import.c",
         "src/evlink_links.c",
+        "src/evlink_load.c",
+        "src/evlink_load_parts.c",
         "src/evlink_model.c",
+        "src/evlink_note.c",
         "src/evlink_open.c",
         "src/evlink_routes.c",
+        "src/evlink_save.c",
     ],
     headers = [
         "evlink.h",
         "src/evlink_internal.h",
     ],
-    deps = ["//lib/rt/evcat:evcat"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evcat:evcat",
+    ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//lib/rt/evplan:evplan",
@@ -38,13 +45,15 @@ c_library(
         "tests/link_apps.c",
         "tests/link_group.c",
         "tests/link_kit.c",
+        "tests/link_rows.c",
         "tests/link_wide.c",
     ],
     headers = [
         "tests/link_apps.h",
         "tests/link_kit.h",
+        "tests/link_rows.h",
     ],
-    deps = [],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":evlink",
         "//lib/base/core:core",
@@ -146,3 +155,25 @@ c_fuzz(
 )
 
 c_fuzz(name = "evlink_model_fuzz", srcs = ["tests/evlink_model_fuzz.c"], deps = _TEST_DEPS)
+
+c_library(
+    name = "saved_kit",
+    srcs = ["tests/saved_kit.c"],
+    headers = ["tests/saved_kit.h"],
+    deps = [
+        ":evlink",
+        ":link_kit",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/rawfile:rawfile",
+    ],
+)
+
+c_test(name = "evlink_saved_test", srcs = ["tests/evlink_saved_test.c"], deps = _TEST_DEPS + [":saved_kit"])
+
+c_test(name = "evlink_note_test", srcs = ["tests/evlink_note_test.c"], deps = _TEST_DEPS + [":saved_kit"])
+
+c_test(name = "evlink_note_play_test", srcs = ["tests/evlink_note_play_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "evlink_saved_form_test", srcs = ["tests/evlink_saved_form_test.c"], deps = _TEST_DEPS + [":saved_kit"])
+
+c_fuzz(name = "evlink_load_fuzz", srcs = ["tests/evlink_load_fuzz.c"], deps = _TEST_DEPS + [":saved_kit"])

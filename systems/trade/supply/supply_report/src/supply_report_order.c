@@ -26,7 +26,7 @@ static const supply_report_item *item_of(const supply_report_scratch *scratch, c
     for (uint32_t index = 0; index < scratch->item_count && index < SUPPLY_REPORT_ITEMS; index++) {
         const supply_report_item *item = &scratch->items[index];
         if (item->stock != article->stock) continue;
-        if (item->unit != SUPPLY_REPORT_NO_UNIT && item->unit != article->unit) return NULL;
+        if (item->unit != SUPPLY_GOODS_NO_UNIT && item->unit != article->unit) return NULL;
         return item->amount_milli > 0 ? item : NULL;
     }
     return NULL;
@@ -43,8 +43,8 @@ static supply_report_pack packs_for(const supply_article *article, const supply_
     supply_report_pack pack = {.packs = (item->amount_milli + article->pack_milli - 1) / article->pack_milli,
                               .price = supply_book_price_on(article, day)};
     if (pack.price == NULL) return pack;
-    if (!supply_report_mul_div(pack.packs, pack.price->net_pack_cents, 1, &pack.net_cents) ||
-        !supply_report_mul_div(pack.net_cents, PERMILLE + pack.price->vat_permille, PERMILLE, &pack.gross_cents)) {
+    if (!supply_goods_mul_div(pack.packs, pack.price->net_pack_cents, 1, &pack.net_cents) ||
+        !supply_goods_mul_div(pack.net_cents, PERMILLE + pack.price->vat_permille, PERMILLE, &pack.gross_cents)) {
         pack.price = NULL;
     }
     return pack;
@@ -82,7 +82,7 @@ static void bill_line(supply_report_bill *bill, const supply_report_pack *pack) 
         bill->unpriced++;
         return;
     }
-    if (!supply_report_add(&bill->net_cents, pack->net_cents) || !supply_report_add(&bill->gross_cents, pack->gross_cents)) {
+    if (!supply_goods_add(&bill->net_cents, pack->net_cents) || !supply_goods_add(&bill->gross_cents, pack->gross_cents)) {
         bill->unpriced++;
     }
 }

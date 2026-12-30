@@ -23,6 +23,6 @@ typedef struct model_part {
     size_t row_count;
 } model_part;
 
-bool model_rows_equal(const model_part *part);
+__attribute__((warn_unused_result)) bool model_rows_equal(const model_part *part);
 
 #endif

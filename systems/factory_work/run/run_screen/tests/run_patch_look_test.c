@@ -63,7 +63,8 @@ static void t_the_page_names_the_run_the_hash_and_the_part(ctest_t *test) {
                     "\"back\":\"0\",\"next\":\"2\",\"words\":\"The agent's output was not read: an older version made the run, "
                     "or too many were open.\",\"what\":\"2\","
                     "\"name\":\"Pull request title: Work on issue 576\","
-                    "\"chain\":\"\",\"held\":\"\",\"publish\":false,\"earlier\":true,\"later\":true,\"said\":false,\"patch\":true,\"stop\":false}"));
+                    "\"chain\":\"\",\"held\":\"\",\"guard\":\"\",\"publish\":false,"
+                    "\"earlier\":true,\"later\":true,\"said\":false,\"patch\":true,\"stop\":false}"));
 }
 
 static void t_the_card_names_the_same_hash(ctest_t *test) {
@@ -105,6 +106,22 @@ static void t_publish_waits_for_the_last_part(ctest_t *test) {
     CHECK(test, shows("Part 2 of 2.\"") && has("\"publish\":true,\"earlier\":true"));
     look_kit_patch(1, 2)->read.parts = 0;
     CHECK(test, shows("Part 2 of 2, 0 shown: open the patch again.\"") && has("\"publish\":false,\"earlier\":true"));
+}
+
+static void t_the_title_names_the_project_when_there_are_two(ctest_t *test) {
+    run_ledger_row *row = look_kit_open(RUN_PHASE_READY);
+    (void)look_kit_patch(0, 1);
+    look_kit_two_projects(1);
+    CHECK(test, shows("\"title\":\"Patch of run 1000, #576 of project 1 (W): Ready\""));
+    row->project = 2;
+    CHECK(test, shows("\"title\":\"Patch of run 1000, #576 of project 2 (W): Ready\""));
+    look_kit_view.patch.what = RUN_SHOW_NOTE;
+    CHECK(test, shows("\"title\":\"Note sent for run 1000 of project 2 (W)\""));
+    look_kit_view.patch.what = RUN_SHOW_SAID;
+    CHECK(test, shows("\"title\":\"What the agent says, run 1000, #576 of project 2 (W): Ready\""));
+    look_kit_two_projects(0);
+    row->project = 0;
+    CHECK(test, shows("\"title\":\"What the agent says, run 1000, #576: Ready\""));
 }
 
 static void t_the_title_is_the_one_a_publish_sends(ctest_t *test) {
@@ -337,7 +354,7 @@ static void t_the_words_of_the_agent_have_their_own_page(ctest_t *test) {
     CHECK(test, has("\"title\":\"What the agent says, run 1000, #576: Ready\","
                     "\"facts\":\"Words of the agent, not checked by the factory. Part 1 of 2.\""));
     CHECK(test, has("\"note\":\"Places that look like a key or a path of this machine: 3. "));
-    CHECK(test, has("\"what\":\"3\",\"name\":\"\",\"chain\":\"\",\"held\":\"\",\"publish\":false,"
+    CHECK(test, has("\"what\":\"3\",\"name\":\"\",\"chain\":\"\",\"held\":\"\",\"guard\":\"\",\"publish\":false,"
                     "\"earlier\":false,\"later\":true,\"said\":true,\"patch\":true,\"stop\":false}"));
     CHECK(test, has("\"maxLines\":0,\"followTail\":false,\"diff\":false"));
 }
@@ -425,6 +442,7 @@ CTEST_SUITE("run_patch_look",
             {"a_run_without_a_stored_patch_has_none_to_show", t_a_run_without_a_stored_patch_has_none_to_show},
             {"the_places_to_look_at_are_named_above_the_part", t_the_places_to_look_at_are_named_above_the_part},
             {"publish_waits_for_the_last_part", t_publish_waits_for_the_last_part},
+            {"the_title_names_the_project_when_there_are_two", t_the_title_names_the_project_when_there_are_two},
             {"the_title_is_the_one_a_publish_sends", t_the_title_is_the_one_a_publish_sends},
             {"the_title_read_at_the_start_stays", t_the_title_read_at_the_start_stays},
             {"a_title_of_200_bytes_is_shown_whole", t_a_title_of_200_bytes_is_shown_whole},

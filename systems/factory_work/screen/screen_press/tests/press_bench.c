@@ -19,7 +19,8 @@ static const ev_subsystem subsystem = {.name = "screen", .catalog = &factory_scr
                                        .instance_count = 1};
 
 static const ev_kind_ref inputs[] = {
-    {SCREEN_UI_OPENED, &ui_opened_entry}, {SCREEN_UI_ACTION, &ui_action_entry}, {SCREEN_UI_CLOSED, &ui_closed_entry}};
+    {SCREEN_UI_OPENED, &ui_opened_entry}, {SCREEN_UI_ACTION, &ui_action_entry}, {SCREEN_UI_CLOSED, &ui_closed_entry},
+    {SCREEN_UI_VIEWER, &ui_viewer_entry}};
 
 bool press_bench_open(void) {
     evtest_config config = {.system_name = "factory", .subsystem = &subsystem, .module = "screen.press", .area = area,
@@ -52,6 +53,11 @@ evtest_rc press_bench_line(uint64_t conn, core_str_t line) {
 evtest_rc press_bench_opened(uint64_t conn) {
     ui_opened opened = {.conn = conn, .slot = 0};
     return press_bench_send(SCREEN_UI_OPENED, &opened, sizeof opened);
+}
+
+evtest_rc press_bench_viewer(uint64_t conn, uint32_t person) {
+    ui_viewer viewer = {.conn = conn, .person = person, .way = UI_WAY_LOCAL, .how = UI_HOW_SETTINGS};
+    return press_bench_send(SCREEN_UI_VIEWER, &viewer, sizeof viewer);
 }
 
 evtest_rc press_bench_closed(uint64_t conn) {

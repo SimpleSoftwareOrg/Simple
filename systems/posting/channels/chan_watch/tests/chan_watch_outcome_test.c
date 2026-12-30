@@ -175,7 +175,25 @@ static void t_rate_limit_holds_channel_like_reactor(ctest_t *test) {
     CHECK_EQ_U64(test, chan_watch_bench_count_kind(CHANNELS_OUTCALL_WANT), 1);
 }
 
+static void t_a_locked_key_is_no_blind_look(ctest_t *test) {
+    outcall_done done;
+    uint32_t call;
+    CHECK(test, chan_watch_bench_open());
+    CHECK(test, chan_watch_bench_add_channel(3, 3, EDITORIAL_MODE_API, EDITORIAL_CLASS_LISTING));
+    CHECK(test, chan_watch_bench_pub_live(15, 3, CHAN_WATCH_BENCH_BASE_TIME_S, "ext15"));
+    call = start_one_check(test);
+    done = chan_watch_bench_make_done(call, 3, OUTCALL_OUTCOME_KEY_LOCKED, CHANNELS_CHECK_NONE);
+    CHECK(test, chan_watch_bench_answer(&done));
+    CHECK_EQ_U64(test, chan_watch_bench_count_kind(CHANNELS_ALERT), 0);
+    CHECK(test, chan_watch_bench_tick(0));
+    CHECK(test, chan_watch_bench_tick(CHAN_WATCH_KEY_WAIT_S - 2));
+    CHECK_EQ_U64(test, chan_watch_bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
+    CHECK(test, chan_watch_bench_tick(0));
+    CHECK_EQ_U64(test, chan_watch_bench_count_kind(CHANNELS_OUTCALL_WANT), 1);
+}
+
 CTEST_SUITE("chan_watch_outcome",
+            {"a_locked_key_is_no_blind_look", t_a_locked_key_is_no_blind_look},
             {"present_confirms_with_time_and_remote_id", t_present_confirms_with_time_and_remote_id},
             {"gone_only_after_two_clean_absents_with_one_alert",
              t_gone_only_after_two_clean_absents_with_one_alert},

@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "src/run_screen_fold.c",
         "src/run_screen_glue.c",
+        "src/run_screen_guard.c",
         "src/run_screen_log.c",
         "src/run_screen_on.c",
         "src/run_screen_show.c",
@@ -70,12 +71,15 @@ c_library(
     name = "look",
     srcs = [
         "src/run_screen_append.c",
+        "src/run_screen_first.c",
         "src/run_screen_look.c",
     ],
     headers = ["run_screen_look.h"],
     deps = [
         "//lib/base/core:core",
         "//lib/fmt/jw:jw",
+        "//lib/fmt/said:said",
+        "//systems/factory_work/run/hide:hide",
     ],
     exported_deps = [
         ":run_screen",
@@ -118,6 +122,16 @@ c_library(
 )
 
 c_test(
+    name = "run_first_test",
+    srcs = ["tests/run_first_test.c"],
+    deps = [
+        ":look",
+        "//lib/base/core:core",
+        "//lib/fmt/said:said",
+    ],
+)
+
+c_test(
     name = "run_again_test",
     srcs = ["tests/run_again_test.c"],
     deps = [":bench"],
@@ -142,6 +156,15 @@ c_test(
     name = "run_append_test",
     srcs = ["tests/run_append_test.c"],
     deps = [":look"],
+)
+
+c_test(
+    name = "run_guard_look_test",
+    srcs = ["tests/run_guard_look_test.c"],
+    deps = [
+        ":bench",
+        ":look_kit",
+    ],
 )
 
 c_test(

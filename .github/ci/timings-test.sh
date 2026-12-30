@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # .github/ci/timings-test.sh: timings-fetch.sh, timings-join.sh and plan.sh on small tables, with a stand-in gh: which table the shards are
-# cut by when an artifact is missing or broken, how a run's times join the last ones, and what a package without a time weighs. Run by the
-# `checks` job.
+# cut by when an artifact is missing or broken, how a run's times join the last ones, what a package without a time weighs, and that
+# whatever table there is, the committed one too, every package is in one shard of each mode. Run by the `checks` job.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 work="$(mktemp -d)"
@@ -80,5 +80,15 @@ weight() { # weight PACKAGE: the seconds plan.sh gives its san shard, which hold
 { row san timed/one 20; row san timed/two 80; } > "$work/times"
 is "a package without a time weighs its C files at the others' rate" 60 "$(weight "$work/times" new/one)"
 is "a package with a time weighs that time" 80 "$(weight "$work/times" timed/two)"
+packages="$(git ls-files '*BUCK' | sed 's#/BUCK$##' | sort)"
+places() { # places TIMINGS MODE: every package plan.sh puts into a shard of MODE, once for each time
+  "$here/plan.sh" 3,7 "$1" 2> /dev/null | jq -r --arg mode "$2" '.include[] | select(.mode == $mode) | .packages | split(" ")[]' | sed -E 's#^simple//(.*):$#\1#' | sort
+}
+{ row san gone 5; row san timed/two 0; row release timed/one 9000; } > "$work/odd"
+for mode in release san; do is "a table of some packages and of lost ones plans each package once ($mode)" "$packages" "$(places "$work/odd" "$mode")"; done
+cd "$here/../.."
+packages="$(git ls-files '*BUCK' | grep -v '^gate/' | sed 's#/BUCK$##' | sort)"
+is "the committed table is one" 0 "$("$here/timings-ok.sh" "$here/timings.tsv" > /dev/null 2>&1; echo $?)"
+for mode in release san; do is "the committed table plans every package of the repository once ($mode)" "$packages" "$(places "$here/timings.tsv" "$mode")"; done
 [ "$bad" = 0 ] || exit 1
 echo "timings-test: $n of $n cases ok"

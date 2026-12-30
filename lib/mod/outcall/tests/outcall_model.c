@@ -4,6 +4,7 @@
 
 #include "lib/mod/outcall/tests/outcall_bench.h"
 #include "lib/mod/outcall/tests/outcall_codec.h"
+#include "lib/sim/testfit/testfit.h"
 #include "lib/mod/outcall/tests/outcall_model.h"
 
 static const char model_tail[] = "GETservice.invalid";
@@ -34,7 +35,7 @@ static void bump(uint32_t *counter) {
 static uint32_t after(uint32_t left, uint8_t fresh, uint32_t missed) {
     uint64_t passed = (uint64_t)missed + 1u;
     if (fresh != 0u) return left;
-    return (uint64_t)left <= passed ? 0u : left - (uint32_t)passed;
+    return (uint64_t)left <= passed ? 0u : left - testfit_u32(passed);
 }
 
 static bool in_air(const outcall_slot *slot) {
@@ -300,7 +301,7 @@ static void on_result(model_run *run, const unsigned char *payload, uint64_t cau
     uint32_t index = 0;
     memcpy(&result, payload, sizeof result);
     if (!flying_at(calls, result.go_seq, &index) || again(&calls->slots[index], &result)) return;
-    done = done_for(&calls->slots[index], result.outcome > 10u ? (uint8_t)OUTCALL_OUTCOME_UNKNOWN : result.outcome);
+    done = done_for(&calls->slots[index], result.outcome > 12u ? OUTCALL_OUTCOME_UNKNOWN : result.outcome);
     done.retry_after_s = capped(result.retry_after_s);
     done.commands = result.commands;
     done.http_status = result.http_status > 599u ? 0u : result.http_status;
@@ -339,7 +340,7 @@ static void send(model_run *run, uint32_t index, int64_t now, uint64_t cause) {
     sent.service = slot->want.service;
     sent.operation = slot->want.operation;
     sent.budget_ms = effective_ms(slot->want.budget_ms);
-    sent.attempt = slot->attempts >= 8u ? 8u : (uint8_t)(slot->attempts + 1u);
+    sent.attempt = slot->attempts >= 8u ? 8u : testfit_u8(slot->attempts + 1u);
     sent.start_by_us = plus(now, 5 * MODEL_SECOND);
     sent.deadline_us = plus(sent.start_by_us, (int64_t)sent.budget_ms * 1000);
     memcpy(sent.arg, slot->want.arg, sizeof sent.arg);
@@ -389,7 +390,7 @@ static void on_started(model_run *run, uint64_t cause) {
 static void codec_go(model_run *run, const ev_head *head, const unsigned char *payload) {
     outcall_go sent;
     outcall_request request;
-    unsigned char *place = emit(run, OUTCALL_BENCH_REQUEST, (uint32_t)sizeof request + MODEL_TAIL_BYTES, head->seq);
+    unsigned char *place = emit(run, OUTCALL_BENCH_REQUEST, testfit_u32(sizeof request) + MODEL_TAIL_BYTES, head->seq);
     memcpy(&sent, payload, sizeof sent);
     memset(&request, 0, sizeof request);
     request.starts = sent.starts;

@@ -57,18 +57,18 @@ typedef struct ask_match_plan {
     uint8_t reserved[3];
 } ask_match_plan;
 
-bool ask_match_emit_books_suggest(ev_out *out, const books_suggest *event);
-bool ask_match_emit_books_apply_suggestions(ev_out *out, const books_apply_suggestions *event);
-unsigned char *ask_match_emit_books_match(ev_out *out, const books_match *event, uint32_t tail_bytes);
-unsigned char *ask_match_emit_books_unmatch(ev_out *out, const books_unmatch *event, uint32_t tail_bytes);
-bool ask_match_emit_books_void(ev_out *out, const books_void *event);
-unsigned char *ask_match_emit_books_answered_match(ev_out *out, const books_answered *event, uint32_t tail_bytes);
-const bankbook_book *ask_match_read_book(const ev_view *view);
-const recon_matches *ask_match_read_matches(const ev_view *view);
-const money_ledger_shared_ledger *ask_match_read_ledger(const ev_view *view);
-const money_invoices_slice *ask_match_read_invoices(const ev_view *view);
-const money_bank_bank *ask_match_read_bank(const ev_view *view);
-const money_venue_venue *ask_match_read_venue(const ev_view *view);
+void ask_match_emit_books_suggest(ev_out *out, const books_suggest *event);
+void ask_match_emit_books_apply_suggestions(ev_out *out, const books_apply_suggestions *event);
+__attribute__((warn_unused_result)) unsigned char *ask_match_emit_books_match(ev_out *out, const books_match *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *ask_match_emit_books_unmatch(ev_out *out, const books_unmatch *event, uint32_t tail_bytes);
+void ask_match_emit_books_void(ev_out *out, const books_void *event);
+__attribute__((warn_unused_result)) unsigned char *ask_match_emit_books_answered_match(ev_out *out, const books_answered *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const bankbook_book *ask_match_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) const recon_matches *ask_match_read_matches(const ev_view *view);
+__attribute__((warn_unused_result)) const money_ledger_shared_ledger *ask_match_read_ledger(const ev_view *view);
+__attribute__((warn_unused_result)) const money_invoices_slice *ask_match_read_invoices(const ev_view *view);
+__attribute__((warn_unused_result)) const money_bank_bank *ask_match_read_bank(const ev_view *view);
+__attribute__((warn_unused_result)) const money_venue_venue *ask_match_read_venue(const ev_view *view);
 
 void ask_match_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
 
@@ -78,9 +78,9 @@ void ask_match_match(const ask_match_run *run);
 void ask_match_unmatch(const ask_match_run *run);
 void ask_match_void(const ask_match_run *run);
 
-bool ask_match_settled(const ask_match_run *run);
+__attribute__((warn_unused_result)) bool ask_match_settled(const ask_match_run *run);
 void ask_match_commit(ev_out *out, unsigned char *tail, const void *bytes, uint32_t length);
-bool ask_match_keys(const ask_match_run *run, const char *const *names, uint8_t count);
+__attribute__((warn_unused_result)) bool ask_match_keys(const ask_match_run *run, const char *const *names, uint8_t count);
 void ask_match_fail_number(const ask_match_run *run, const char *before, uint64_t number, const char *after);
 void ask_match_account(const ask_match_run *run, uint8_t *account);
 

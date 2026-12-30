@@ -30,7 +30,7 @@ void mail_bridge_on_message_ready(const ev_view *view, const ev_head *head,
     (void)view;
     (void)head;
     memcpy(&translated, event, sizeof translated);
-    (void)mail_bridge_emit_receive_message(out, &translated);
+    mail_bridge_emit_receive_message(out, &translated);
 }
 
 void mail_bridge_on_recipient_blob(const ev_view *view, const ev_head *head,
@@ -39,7 +39,7 @@ void mail_bridge_on_recipient_blob(const ev_view *view, const ev_head *head,
     (void)view;
     (void)head;
     memcpy(&translated, event, sizeof translated);
-    (void)mail_bridge_emit_recipient_blob(out, &translated);
+    mail_bridge_emit_recipient_blob(out, &translated);
 }
 
 void mail_bridge_on_long_recipient_blob(const ev_view *view, const ev_head *head,
@@ -48,7 +48,7 @@ void mail_bridge_on_long_recipient_blob(const ev_view *view, const ev_head *head
     (void)view;
     (void)head;
     memcpy(&translated, event, sizeof translated);
-    (void)mail_bridge_emit_long_recipient_blob(out, &translated);
+    mail_bridge_emit_long_recipient_blob(out, &translated);
 }
 
 void mail_bridge_on_long_send_wanted(const ev_view *view, const ev_head *head,
@@ -57,7 +57,7 @@ void mail_bridge_on_long_send_wanted(const ev_view *view, const ev_head *head,
     (void)view;
     (void)head;
     memcpy(&translated, event, sizeof translated);
-    (void)mail_bridge_emit_long_send_wanted(out, &translated);
+    mail_bridge_emit_long_send_wanted(out, &translated);
 }
 
 void mail_bridge_on_send_wanted_page(const ev_view *view, const ev_head *head,
@@ -66,7 +66,7 @@ void mail_bridge_on_send_wanted_page(const ev_view *view, const ev_head *head,
     (void)view;
     (void)head;
     memcpy(&translated, event, sizeof translated);
-    (void)mail_bridge_emit_send_wanted_page(out, &translated);
+    mail_bridge_emit_send_wanted_page(out, &translated);
 }
 
 void mail_bridge_on_send_wanted(const ev_view *view, const ev_head *head,
@@ -75,7 +75,7 @@ void mail_bridge_on_send_wanted(const ev_view *view, const ev_head *head,
     (void)view;
     (void)head;
     memcpy(&translated, event, sizeof translated);
-    (void)mail_bridge_emit_send_wanted(out, &translated);
+    mail_bridge_emit_send_wanted(out, &translated);
 }
 
 void mail_bridge_on_send_cancel(const ev_view *view, const ev_head *head,
@@ -84,7 +84,7 @@ void mail_bridge_on_send_cancel(const ev_view *view, const ev_head *head,
     (void)view;
     (void)head;
     memcpy(&translated, event, sizeof translated);
-    (void)mail_bridge_emit_send_cancel(out, &translated);
+    mail_bridge_emit_send_cancel(out, &translated);
 }
 
 void mail_bridge_on_send_ended(const ev_view *view, const ev_head *head,
@@ -93,7 +93,7 @@ void mail_bridge_on_send_ended(const ev_view *view, const ev_head *head,
     (void)view;
     (void)head;
     memcpy(&translated, event, sizeof translated);
-    (void)mail_bridge_emit_send_ended(out, &translated);
+    mail_bridge_emit_send_ended(out, &translated);
 }
 
 void mail_bridge_on_message_received(const ev_view *view, const ev_head *head,
@@ -104,7 +104,7 @@ void mail_bridge_on_message_received(const ev_view *view, const ev_head *head,
     if (state == NULL) return;
     entry = mail_bridge_ready_view(state, event->message_id);
     if (entry == NULL) return;
-    (void)mail_bridge_emit_receive_window(out, &entry->window);
+    mail_bridge_emit_receive_window(out, &entry->window);
 }
 
 void mail_bridge_on_blob_stored(const ev_view *view, const ev_head *head,

@@ -78,19 +78,19 @@ typedef struct punix_cbuf_t {
     size_t len;
 } punix_cbuf_t;
 
-bool punix_init(punix_t *listener, const punix_sys_t *sys, void *sys_ctx, punix_slots_t slots);
-bool punix_init_real(punix_t *listener, punix_slots_t slots);
-bool punix_is_listening(const punix_t *listener);
-bool punix_conn_open(const punix_t *listener, uint32_t conn);
-uint32_t punix_max_conn(const punix_t *listener);
-punix_rc_t punix_listen(punix_t *listener, const char *path, uint32_t mode);
-punix_rc_t punix_accept(punix_t *listener, uint32_t *conn);
-punix_rc_t punix_recv(punix_t *listener, uint32_t conn, punix_buf_t buf, size_t *out_len);
-punix_rc_t punix_send(punix_t *listener, uint32_t conn, punix_cbuf_t buf, size_t *out_len);
-punix_rc_t punix_close_conn(punix_t *listener, uint32_t conn);
-punix_rc_t punix_wait(punix_t *listener, uint32_t timeout_ms);
-punix_rc_t punix_wait_some(punix_t *listener, uint64_t watch, uint32_t timeout_ms);
-punix_rc_t punix_wait_conn(punix_t *listener, uint32_t conn, punix_want_t want, uint32_t timeout_ms);
-punix_rc_t punix_close(punix_t *listener);
+__attribute__((warn_unused_result)) bool punix_init(punix_t *listener, const punix_sys_t *sys, void *sys_ctx, punix_slots_t slots);
+__attribute__((warn_unused_result)) bool punix_init_real(punix_t *listener, punix_slots_t slots);
+__attribute__((warn_unused_result)) bool punix_is_listening(const punix_t *listener);
+__attribute__((warn_unused_result)) bool punix_conn_open(const punix_t *listener, uint32_t conn);
+__attribute__((warn_unused_result)) uint32_t punix_max_conn(const punix_t *listener);
+__attribute__((warn_unused_result)) punix_rc_t punix_listen(punix_t *listener, const char *path, uint32_t mode);
+__attribute__((warn_unused_result)) punix_rc_t punix_accept(punix_t *listener, uint32_t *conn);
+__attribute__((warn_unused_result)) punix_rc_t punix_recv(punix_t *listener, uint32_t conn, punix_buf_t buf, size_t *out_len);
+__attribute__((warn_unused_result)) punix_rc_t punix_send(punix_t *listener, uint32_t conn, punix_cbuf_t buf, size_t *out_len);
+__attribute__((warn_unused_result)) punix_rc_t punix_close_conn(punix_t *listener, uint32_t conn);
+__attribute__((warn_unused_result)) punix_rc_t punix_wait(punix_t *listener, uint32_t timeout_ms);
+__attribute__((warn_unused_result)) punix_rc_t punix_wait_some(punix_t *listener, uint64_t watch, uint32_t timeout_ms);
+__attribute__((warn_unused_result)) punix_rc_t punix_wait_conn(punix_t *listener, uint32_t conn, punix_want_t want, uint32_t timeout_ms);
+__attribute__((warn_unused_result)) punix_rc_t punix_close(punix_t *listener);
 
 #endif

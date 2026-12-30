@@ -61,6 +61,7 @@ static const ev_entry *const guest_entries[] = {
     &consolelock_locked_entry,
     &consolelock_unlocked_entry,
     &guest_input_end_wanted_entry,
+    &guestmon_release_entry,
 };
 
 static const ev_catalog *const guest_libraries[] = {

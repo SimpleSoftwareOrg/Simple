@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/foreign/outside_foreign.h"
 #include "systems/outside/shared/outside_venue/tests/outside_venue_model.h"
 
@@ -100,7 +101,7 @@ static void store_texts(model_book *model, const reservations_requested *head, c
         if (!blob->held) count(&model->n_blobs);
         blob->held = 1;
         blob->change = head->change;
-        blob->lengths[field] = (uint16_t)length;
+        blob->lengths[field] = testfit_u16(length);
         memcpy(blob->bytes + places[field], tail + start - length, length);
     }
 }
@@ -164,7 +165,7 @@ static void apply_set(model_book *model, const unsigned char *payload) {
     record = claim_record(model, core.reservation);
     if (record == NULL) return;
     seen = (record->flags & 2u) != 0;
-    record->flags = (uint8_t)(seen ? 3u : 7u);
+    record->flags = seen ? 3u : 7u;
     record->core = core;
 }
 
@@ -202,7 +203,7 @@ static void update_core(const outside_venue_request *request, outside_venue_core
     if ((request->fields & 1u) != 0) memcpy(core->table, request->table, sizeof core->table);
     if ((request->fields & 2u) != 0) core->party = request->party;
     if ((request->fields & 4u) != 0) core->arrival_min = request->arrival_min;
-    if ((request->fields & 8u) != 0) core->texts = (uint8_t)((core->texts & ~8u) | (request->texts & 8u));
+    if ((request->fields & 8u) != 0) core->texts = (core->texts & ~8u) | (request->texts & 8u);
 }
 
 static void mirror(model_book *model, const outside_venue_request *request) {

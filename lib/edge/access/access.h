@@ -37,6 +37,8 @@ typedef enum { EDGE_NEED_MORE = 0, EDGE_RECEIVED, EDGE_REFUSED } edge_rc;
 typedef const signin_store *(*edge_keys_fn)(void *context);
 typedef const endpoints_rows *(*edge_endpoints_fn)(void *context);
 
+struct edge_door;
+
 typedef struct edge_access_config {
     edge_keys_fn keys;
     void *keys_context;
@@ -50,6 +52,7 @@ typedef struct edge_access_config {
     uint8_t mode;
     uint8_t reserved[6];
     const edge_local_table *local;
+    const struct edge_door *door;
 } edge_access_config;
 
 typedef struct edge_frame {
@@ -68,6 +71,8 @@ typedef struct edge_out {
     uint32_t len;
 } edge_out;
 
-edge_rc edge_access_frame(const edge_access_config *config, edge_frame *frame, uint64_t conn, edge_out *out);
+__attribute__((warn_unused_result)) bool edge_access_ready(const edge_access_config *config);
+
+__attribute__((warn_unused_result)) edge_rc edge_access_frame(const edge_access_config *config, edge_frame *frame, uint64_t conn, edge_out *out);
 
 #endif

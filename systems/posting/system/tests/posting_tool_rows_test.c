@@ -34,6 +34,38 @@ static void t_posting_tool_rows_fit_one_application(ctest_t *test) {
     CHECK_EQ_I64(test, posting_rows_kit_check(), DECLARE_FINE);
 }
 
+static void posting_tool_rows_put_digest(const uint8_t *digest, char *line) {
+    static const char digits[] = "0123456789abcdef";
+    for (uint32_t place = 0; place < DECLARE_HASH_BYTES; place++) {
+        line[2u * place] = digits[digest[place] >> 4];
+        line[2u * place + 1u] = digits[digest[place] & 15u];
+    }
+    line[2u * DECLARE_HASH_BYTES] = '\0';
+}
+
+static void posting_tool_rows_check_digests(ctest_t *test, const declare_table *table) {
+    static unsigned char wire[DECLARE_WIRE_MAX];
+    for (uint16_t row = 0; row < table->tool_count; row++) {
+        const declare_ref ref = {.row_kind = DECLARE_TOOL, .reserved = 0, .row = row};
+        uint8_t hash[DECLARE_HASH_BYTES];
+        char written[2 * DECLARE_HASH_BYTES + 1];
+        char wanted[2 * DECLARE_HASH_BYTES + 1];
+        const uint32_t bytes = declare_wire_write(table, ref, wire, sizeof wire);
+        CHECK(test, bytes > 0u && table->tools[row].digest != NULL);
+        if (bytes == 0u || table->tools[row].digest == NULL) continue;
+        declare_wire_hash(wire, bytes, hash);
+        posting_tool_rows_put_digest((const uint8_t *)table->tools[row].digest, written);
+        posting_tool_rows_put_digest(hash, wanted);
+        CHECK_EQ_STR(test, written, wanted);
+    }
+}
+
+static void t_every_posting_tool_row_names_the_digest_of_its_text(ctest_t *test) {
+    posting_tool_rows_check_digests(test, &posting_editorial_tools_table);
+    posting_tool_rows_check_digests(test, &posting_channels_tools_table);
+    posting_tool_rows_check_digests(test, &posting_assist_tools_table);
+}
+
 static uint32_t posting_tool_rows_check_part(ctest_t *test, const ev_subsystem *part) {
     uint32_t declaring = 0;
     for (uint16_t slot = 0; slot < part->instance_count; slot++) {
@@ -61,4 +93,5 @@ CTEST_SUITE("posting_tool_rows",
             {"are_valid_and_ordered", t_posting_tool_rows_are_valid_and_ordered},
             {"of_the_desk_are_valid_and_ordered", t_posting_tool_rows_of_the_desk_are_valid_and_ordered},
             {"fit_one_application", t_posting_tool_rows_fit_one_application},
+            {"every_row_names_the_digest_of_its_text", t_every_posting_tool_row_names_the_digest_of_its_text},
             {"leave_every_summary_to_front", t_posting_tool_rows_leave_every_summary_to_front})

@@ -9,6 +9,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 #include "lib/fmt/jdom/jdom.h"
+#include "lib/view/face/face_words.h"
 #include "lib/view/rows/rows.h"
 #include "lib/view/screendoc/screendoc.h"
 #include "lib/view/screenframe/screenframe.h"
@@ -27,16 +28,20 @@ typedef struct pagelook_ask {
     core_str_t title;
     core_str_t read_at;
     core_str_t person;
+    core_str_t after_source;
+    core_str_t after;
     int64_t now_utc;
     uint32_t number;
+    int32_t base_offset_s;
     bool held;
-    uint8_t reserved[3];
+    uint8_t reserved[7];
 } pagelook_ask;
 
 typedef struct pagelook_source {
     const screendoc_read *read;
     const json_value_t *arguments;
     core_str_t name;
+    core_str_t after;
     uint32_t rows;
     uint8_t reserved[4];
 } pagelook_source;
@@ -45,6 +50,9 @@ typedef struct pagelook_answer {
     unsigned char *place;
     uint32_t capacity;
     uint32_t bytes;
+    uint32_t before;
+    bool gone;
+    uint8_t reserved[3];
 } pagelook_answer;
 
 typedef enum { PAGELOOK_FAILED = 0, PAGELOOK_DENIED, PAGELOOK_READ } pagelook_state;
@@ -64,8 +72,9 @@ typedef struct pagelook_words {
     const char *one;
     const char *many;
     const char *const *also;
+    const char *const *only;
     uint32_t also_count;
-    uint8_t reserved[4];
+    uint32_t only_count;
 } pagelook_words;
 
 typedef struct pagelook_page {
@@ -73,6 +82,7 @@ typedef struct pagelook_page {
     core_str_t screen;
     core_str_t owners;
     core_str_t advice;
+    core_str_t closed;
     const screendoc_rules *rules;
     const pagelook_words *words;
     const screenframe_link *links;
@@ -101,12 +111,13 @@ typedef struct pagelook {
     _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char answer[PAGELOOK_ANSWER_BYTES];
     char lines[PAGELOOK_LINES_BYTES];
     char masked[PAGELOOK_MASKED_BYTES];
+    face_words told;
     char words[PAGELOOK_WORDS_BYTES];
 } pagelook;
 
-bool pagelook_open(pagelook *look, void *bytes, size_t capacity);
-bool pagelook_begin(pagelook *look, const pagelook_page *page, const pagelook_ask *ask, const pagelook_asks *asks);
-pagelook_turn pagelook_step(pagelook *look, core_buf_t *lines);
+__attribute__((warn_unused_result)) bool pagelook_open(pagelook *look, void *bytes, size_t capacity);
+__attribute__((warn_unused_result)) bool pagelook_begin(pagelook *look, const pagelook_page *page, const pagelook_ask *ask, const pagelook_asks *asks);
+__attribute__((warn_unused_result)) pagelook_turn pagelook_step(pagelook *look, core_buf_t *lines);
 void pagelook_drop(pagelook *look);
 
 #endif

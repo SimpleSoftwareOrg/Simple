@@ -1,7 +1,13 @@
+#include <stdio.h>
+#include <string.h>
+
 #include "ctest/ctest.h"
+#include "lib/view/screendoc/channels_json.h"
 #include "lib/view/screendoc/today_json.h"
 #include "lib/view/screendoc/week_json.h"
 #include "lib/view/screendoc/tests/screendoc_kit.h"
+
+enum { REFUSALS_CHECKED_BYTES = 32768 };
 
 typedef struct refusals_case {
     const char *old;
@@ -84,7 +90,8 @@ static void t_wrong_values_are_refused_at_every_level(ctest_t *test) {
     CHECK(test, screendoc_kit_holds(screendoc_kit_reasons("{", "today"), "screen: this is not complete JSON; the mistake is at or before byte 1.\n"));
     CHECK(test, screendoc_kit_holds(screendoc_kit_reasons("{\"a\":1,\"a\":2}", "today"),
     "screen: this is not complete JSON; the mistake is at or before byte 7.\n"));
-    CHECK(test, screendoc_kit_holds(screendoc_kit_reasons("[[[[[[[[[[[[[]]]]]]]]]]]]]", "today"), "screen: holds too many values, or lists inside"));
+    CHECK(test, screendoc_kit_holds(screendoc_kit_reasons(screendoc_kit_repeated("[", 65), "today"),
+                                    "screen: holds too many values, or lists inside"));
     CHECK(test, screendoc_kit_holds(screendoc_kit_reasons("{\"metadata\":null}", "today"), "metadata: must be an object with extensions."));
     CHECK(test, screendoc_kit_holds(screendoc_kit_reasons("{\"components\":null}", "today"), "components: must be a list of at most 160 parts."));
 }
@@ -109,7 +116,20 @@ static const refusals_case refusals_settings[] = {
      "part alert_why, variant: is chosen by name in the screen, never taken from the data. Possible: body, caption."},
     {"{\"@path\":\"why\"},\"variant\":\"caption\"", "{\"@path\":\"why\"},\"variant\":\"h1\"", "part alert_why, variant: is chosen by name"},
     {"{\"@path\":\"why\"},\"variant\":\"caption\"", "{\"@path\":\"why\"},\"color\":\"red\"",
-     "part alert_why, color: is not known here. Possible: text, variant, weight."},
+     "part alert_why, color: is not known here. Possible: text, variant, weight, juiTone, juiStrong, juiSize."},
+    {"{\"@path\":\"why\"},\"variant\":\"caption\"", "{\"@path\":\"why\"},\"juiTone\":{\"@path\":\"kind\"}",
+     "part alert_why, juiTone: is chosen by name in the screen, never taken from the data. Possible: quiet, accent, success, warning, error."},
+    {"{\"@path\":\"why\"},\"variant\":\"caption\"", "{\"@path\":\"why\"},\"juiTone\":\"red\"", "part alert_why, juiTone: is chosen by name"},
+    {"{\"@path\":\"why\"},\"variant\":\"caption\"", "{\"@path\":\"why\"},\"juiStrong\":false",
+     "part alert_why, juiStrong: is written true in the screen, or left out."},
+    {"{\"@path\":\"why\"},\"variant\":\"caption\"", "{\"@path\":\"why\"},\"juiStrong\":{\"@path\":\"kind\"}",
+     "part alert_why, juiStrong: is written true in the screen, or left out."},
+    {"{\"@path\":\"why\"},\"variant\":\"caption\"", "{\"@path\":\"why\"},\"juiTone\":\"quiet\",\"juiStrong\":true", ""},
+    {"{\"@path\":\"why\"},\"variant\":\"caption\"", "{\"@path\":\"why\"},\"juiSize\":\"figure\"", ""},
+    {"{\"@path\":\"why\"},\"variant\":\"caption\"", "{\"@path\":\"why\"},\"juiSize\":\"huge\"", "part alert_why, juiSize: is chosen by name"},
+    {"\"name\":\"warning\"", "\"name\":\"warning\",\"juiTone\":\"warning\"", ""},
+    {"\"name\":\"warning\"", "\"name\":\"warning\",\"juiStrong\":true", "part alert_i, juiStrong: is not known here."},
+    {"\"name\":\"warning\"", "\"name\":\"warning\",\"juiSize\":\"figure\"", "part alert_i, juiSize: is not known here."},
     {"\"fit\":\"contain\",", "", "part post_image: needs \"fit\". Possible: contain, cover."},
     {"\"fit\":\"contain\"", "\"fit\":\"fill\"", "part post_image, fit: is chosen by name in the screen"},
     {"\"description\":{\"@path\":\"picture_words\"},", "", "part post_image: needs \"description\"."},
@@ -128,6 +148,12 @@ static const refusals_case refusals_settings[] = {
     {"{\"id\":\"alert\",\"component\":\"Card\"", "{\"id\":\"alert\",\"component\":\"Card\",\"@catalogId\":\"x\"", "part alert: takes no \"@catalogId\"."},
     {"\"title\":\"Needs you\",\"children\":[]", "\"title\":\"Needs you\",\"children\":[],\"@catalogId2\":1",
      "part alerts_head, @catalogId2: is not known here."},
+    {"\"text\":{\"@path\":\"what\"},\"weight\":1", "\"text\":\"-\",\"@accessibility\":{\"hidden\":true},\"weight\":1", ""},
+    {"\"text\":{\"@path\":\"what\"},\"weight\":1", "\"text\":{\"@path\":\"what\"},\"@accessibility\":{\"hidden\":true},\"weight\":1",
+     "part alert_what, @accessibility: \"hidden\" is not known."},
+    {"\"text\":{\"@path\":\"what\"},\"weight\":1", "\"text\":\"-\",\"@accessibility\":{\"hidden\":false},\"weight\":1",
+     "part alert_what, @accessibility: \"hidden\" is not known."},
+    {"\"@accessibility\":{\"label\"", "\"@accessibility\":{\"hidden\":true,\"label\"", "part post_look, @accessibility: \"hidden\" is not known."},
     {"\"@accessibility\":{\"label\"", "\"@accessibility\":{\"role\":\"alert\",\"label\"", "part post_look, @accessibility: \"role\" is not known."},
     {"\"@accessibility\":{\"label\":{\"@path\":\"words_long\"}}", "\"@accessibility\":{\"label\":\"call 0888 123 456\"}",
      "part post_look, @accessibility: holds digits that look like a telephone number."},
@@ -234,7 +260,7 @@ static void t_empty_lines_and_long_texts_are_refused(ctest_t *test) {
     CHECK(test, screendoc_kit_holds(refusals_titled("a\\n \\n\\u00a0\\n\\u3000\\nb"), gap));
     CHECK_EQ_STR(test, refusals_titled("1\\n2\\n3\\n4\\n5\\n6\\n7\\n8\\n9\\n10\\n11\\n12"), "");
     CHECK(test, screendoc_kit_holds(refusals_titled("1\\n2\\n3\\n4\\n5\\n6\\n7\\n8\\n9\\n10\\n11\\n12\\n13"), gap));
-    CHECK(test, screendoc_kit_holds(refusals_titled(screendoc_kit_repeated("word ", 820)), "text: all written words are more than 4096 bytes."));
+    CHECK(test, screendoc_kit_holds(refusals_titled(screendoc_kit_repeated("word ", 3277)), "text: all written words are more than 16384 bytes."));
 }
 
 static void t_a_press_takes_only_identities_switches_and_a_screen_s_name(ctest_t *test) {
@@ -355,18 +381,19 @@ static void t_a_button_stands_only_in_rows_that_have_an_id(ctest_t *test) {
 static void t_a_formatted_text_holds_only_columns_of_its_row(ctest_t *test) {
     static const refusals_case cases[] = {
         {"${day_words}, ${time_words}", "${/nights/rows}, ${time_words}", "\"/nights/rows\" starts at the top"},
-        {"${day_words}, ${time_words}", "${now()}, ${time_words}", "only the path of a column stands between ${ and }"},
-        {"${day_words}, ${time_words}", "${day_words, x", "only the path of a column stands between ${ and }"},
-        {"${day_words}, ${time_words}", "\\\\${day_words}", "only the path of a column stands between ${ and }"},
-        {"${day_words}, ${time_words}", "${}", "only the path of a column stands between ${ and }"},
-        {"${day_words}, ${time_words}", "${", "only the path of a column stands between ${ and }"},
+        {"${day_words}, ${time_words}", "${now()}, ${time_words}", "there is no function \"now\". Possible: formatString"},
+        {"${day_words}, ${time_words}", "${day_words, x", "between ${ and } the writing breaks off before"},
+        {"${day_words}, ${time_words}", "\\\\${day_words}", "between ${ and } stands a path or a function"},
+        {"${day_words}, ${time_words}", "${}", "between ${ and } stands a path or a function"},
+        {"${day_words}, ${time_words}", "${", "between ${ and } the writing breaks off before"},
         {"${day_words}, ${time_words}", "${nobody}", "the row has no \"nobody\". It has: title, day_words, time_words, position."},
         {"${day_words}, ${time_words}", "www.x ${title}", "part shift_when, text: holds a web or e-mail address."},
         {"${day_words}, ${time_words}", "${title}.com", "part shift_when, text: holds a web or e-mail address."},
-        {"\"@call\":\"formatString\"", "\"@call\":\"openUrl\"", "part shift_when, text: the only function here is formatString"},
+        {"\"@call\":\"formatString\"", "\"@call\":\"openUrl\"", "part shift_when, text: there is no function \"openUrl\". Possible: formatString"},
         {"{\"@call\":\"formatString\",\"args\":{\"value\"", "{\"@call\":\"formatString\",\"args\":{\"more\":1,\"value\"",
          "part shift_when, text: \"more\" is not known."},
-        {"\"args\":{\"value\":\"${day_words}, ${time_words}, ${position}\"}", "\"args\":{\"value\":null}", "part shift_when, text: the only function here"},
+        {"\"args\":{\"value\":\"${day_words}, ${time_words}, ${position}\"}", "\"args\":{\"value\":null}",
+         "part shift_when, text: the function formatString needs args.value as text."},
     };
     refusals_each(test, refusals_today_base(), cases, sizeof cases / sizeof *cases);
 }
@@ -377,7 +404,47 @@ static void t_what_a_document_says_comes_back_only_in_plain_letters(ctest_t *tes
     CHECK(test, screendoc_kit_holds(said, "icon: there is no icon \"a???\?'b?\?\".\n"));
 }
 
-CTEST_SUITE("screendoc_refusals", {"wrong_values_are_refused_at_every_level", t_wrong_values_are_refused_at_every_level},
+static const refusals_case refusals_checks[] = {
+    {"\"@checks\":[]", "\"@checks\":[{\"condition\":{\"@path\":\"enabled\"},\"message\":\"It is off.\"}]",
+     ""},
+    {"\"@checks\":[]", "\"@checks\":true",
+     "part channel_switch, @checks: is a list of one check: a condition from the data and a written message."},
+    {"\"@checks\":[]", "\"@checks\":[]",
+     "part channel_switch, @checks: is a list of one check: a condition from the data and a written message."},
+    {"\"@checks\":[]", "\"@checks\":[{\"condition\":{\"@path\":\"enabled\"}}]",
+     "part channel_switch, @checks: is a list of one check: a condition from the data and a written message."},
+    {"\"@checks\":[]", "\"@checks\":[{\"condition\":{\"@path\":\"enabled\"},\"message\":{\"@path\":\"words\"}}]",
+     "part channel_switch, @checks: is a list of one check: a condition from the data and a written message."},
+    {"\"@checks\":[]", "\"@checks\":[{\"condition\":{\"@path\":\"enabled\"},\"message\":\"a\"},{\"condition\":{\"@path\":\"enabled\"},\"message\":\"a\"}]",
+     "part channel_switch, @checks: is a list of one check: a condition from the data and a written message."},
+    {"\"@checks\":[]", "\"@checks\":[{\"condition\":{\"@path\":\"words\"},\"message\":\"It is off.\"}]",
+     "part channel_switch, @checks: its condition must be a switch of the row."},
+    {"\"@checks\":[]", "\"@checks\":[{\"condition\":false,\"message\":\"It is off.\"}]",
+     "part channel_switch, @checks: its condition must be a switch of the row."},
+    {"\"@checks\":[]", "\"@checks\":[{\"condition\":{\"@path\":\"enabled\",\"else\":1},\"message\":\"It is off.\"}]",
+     "part channel_switch, @checks: its condition must be a switch of the row."},
+    {"\"@checks\":[]", "\"@checks\":[{\"condition\":{\"@path\":\"nobody\"},\"message\":\"It is off.\"}]",
+     "part channel_switch, @checks: the row has no \"nobody\"."},
+    {"\"@checks\":[]", "\"@checks\":[{\"condition\":{\"@path\":\"enabled\"},\"message\":\"See evil.example\"}]",
+     "part channel_switch, @checks: holds a web or e-mail address."},
+    {"\"@checks\":[]", "\"@checks\":[{\"condition\":{\"@path\":\"enabled\"},\"message\":\"a\",\"code\":1}]",
+     "part channel_switch, @checks: \"code\" is not known."},
+};
+
+static void t_a_button_is_put_out_of_use_only_by_a_switch_of_its_row(ctest_t *test) {
+    static char edited[REFUSALS_CHECKED_BYTES];
+    screendoc_kit_edit put = {"\"child\":\"channel_switch_t\"", "\"child\":\"channel_switch_t\",\"@checks\":[]"};
+    const char *with = screendoc_kit_edited((const char *)channels_json, put);
+    CHECK(test, strlen(with) < sizeof edited);
+    (void)snprintf(edited, sizeof edited, "%s", with);
+    refusals_each(test, (refusals_base){edited, "channels"}, refusals_checks, sizeof refusals_checks / sizeof *refusals_checks);
+    screendoc_kit_edit text = {"\"id\":\"channel_switch_t\"", "\"id\":\"channel_switch_t\",\"@checks\":[]"};
+    CHECK(test, screendoc_kit_holds(screendoc_kit_reasons(screendoc_kit_edited((const char *)channels_json, text), "channels"),
+                                    "part channel_switch_t, @checks: is not known here."));
+}
+
+CTEST_SUITE("screendoc_refusals", {"a_button_is_put_out_of_use_only_by_a_switch_of_its_row", t_a_button_is_put_out_of_use_only_by_a_switch_of_its_row},
+            {"wrong_values_are_refused_at_every_level", t_wrong_values_are_refused_at_every_level},
             {"arguments_stay_inside_the_limits_of_the_read", t_arguments_stay_inside_the_limits_of_the_read},
             {"settings_paths_and_places_are_closed", t_settings_paths_and_places_are_closed},
             {"addresses_are_not_written", t_addresses_are_not_written},

@@ -38,43 +38,43 @@ extern const char edgefx_kid_2048[];
 extern const char edgefx_kid_4096[];
 extern const char edgefx_kid_long[];
 
-core_str_t edgefx_view(const char *text);
+__attribute__((warn_unused_result)) core_str_t edgefx_view(const char *text);
 
-const char *edgefx_text(edgefx_token_t token);
+__attribute__((warn_unused_result)) const char *edgefx_text(edgefx_token_t token);
 
-core_str_t edgefx_token(edgefx_token_t token);
+__attribute__((warn_unused_result)) core_str_t edgefx_token(edgefx_token_t token);
 
 void edgefx_fill_store(signin_store *keys);
 
-signin_store *edgefx_keys(void);
+__attribute__((warn_unused_result)) signin_store *edgefx_keys(void);
 
-bool edgefx_put_key(size_t index, const char *kid, const uint8_t *modulus, size_t modulus_len);
+__attribute__((warn_unused_result)) bool edgefx_put_key(size_t index, const char *kid, const uint8_t *modulus, size_t modulus_len);
 
-const edgetoken_config_t *edgefx_config(void);
+__attribute__((warn_unused_result)) const edgetoken_config_t *edgefx_config(void);
 
-edgetoken_verdict_t edgefx_check(core_str_t token, int64_t now_utc);
+__attribute__((warn_unused_result)) edgetoken_verdict_t edgefx_check(core_str_t token, int64_t now_utc);
 
-edgetoken_verdict_t edgefx_check_at(edgefx_token_t token, int64_t now_utc);
+__attribute__((warn_unused_result)) edgetoken_verdict_t edgefx_check_at(edgefx_token_t token, int64_t now_utc);
 
-edgetoken_verdict_t edgefx_check_id(edgefx_token_t token);
+__attribute__((warn_unused_result)) edgetoken_verdict_t edgefx_check_id(edgefx_token_t token);
 
-edgetoken_verdict_t edgefx_check_edit(void);
+__attribute__((warn_unused_result)) edgetoken_verdict_t edgefx_check_edit(void);
 
-const edgetoken_result_t *edgefx_result(void);
+__attribute__((warn_unused_result)) const edgetoken_result_t *edgefx_result(void);
 
-uint8_t *edgefx_scratch(void);
+__attribute__((warn_unused_result)) uint8_t *edgefx_scratch(void);
 
-bool edgefx_scratch_wiped(void);
+__attribute__((warn_unused_result)) bool edgefx_scratch_wiped(void);
 
-bool edgefx_canaries_intact(void);
+__attribute__((warn_unused_result)) bool edgefx_canaries_intact(void);
 
-bool edgefx_all_bytes(const void *bytes, size_t len, uint8_t value);
+__attribute__((warn_unused_result)) bool edgefx_all_bytes(const void *bytes, size_t len, uint8_t value);
 
 void edgefx_begin(edgefx_token_t token);
 
-core_str_t edgefx_edited(void);
+__attribute__((warn_unused_result)) core_str_t edgefx_edited(void);
 
-core_str_t edgefx_segment(edgefx_token_t token, edgefx_segment_t segment);
+__attribute__((warn_unused_result)) core_str_t edgefx_segment(edgefx_token_t token, edgefx_segment_t segment);
 
 void edgefx_append(core_str_t text);
 

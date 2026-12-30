@@ -26,8 +26,8 @@ typedef struct opening_key {
     core_str_t thing;
 } opening_key;
 
-uint64_t opening_ask(opening_slot *slots, const opening_key *key, uint64_t number, int64_t now_s);
+__attribute__((warn_unused_result)) uint64_t opening_ask(opening_slot *slots, const opening_key *key, uint64_t number, int64_t now_s);
 void opening_answered(opening_slot *slots, uint64_t number, bool stored, int64_t now_s);
-uint8_t opening_take(opening_slot *slots, const opening_key *key, int64_t now_s);
+__attribute__((warn_unused_result)) uint8_t opening_take(opening_slot *slots, const opening_key *key, int64_t now_s);
 
 #endif

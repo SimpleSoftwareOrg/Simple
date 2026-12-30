@@ -97,7 +97,7 @@ bool blobs_init(blobs *store, const blobs_config *config) {
     store->config = *config;
     memcpy(store->kinds, config->kinds, config->kind_count * sizeof(blobs_kinds));
     store->config.kinds = store->kinds;
-    store->inlet = (drv_inlet){.host = config->host, .bytes = store->held, .capacity = (uint32_t)sizeof store->held};
+    store->inlet = (drv_inlet){.host = config->host, .bytes = store->held, .capacity = sizeof store->held};
     if (!blobs_sweep(store)) return false;
     store->config.windows->next = 0;
     store->ready = true;

@@ -90,7 +90,7 @@ static bool has_two_underscores(core_str_t text) {
     return false;
 }
 
-static bool address_is_name(core_str_t text) {
+bool pageaddress_is_name(core_str_t text) {
     if (!all_name_bytes(text, NAME_BYTES)) return false;
     return address_is_lower((unsigned char)text.ptr[0]) && !has_two_underscores(text);
 }
@@ -129,8 +129,19 @@ static bool is_form(core_str_t text) {
 static bool is_field(core_str_t text) {
     core_str_t head = {NULL, 0};
     core_str_t tail = {NULL, 0};
-    if (!core_str_split_once(text, core_str_from_cstr("."), &head, &tail)) return address_is_name(text);
-    return address_is_name(head) && is_number(tail);
+    if (!core_str_split_once(text, core_str_from_cstr("."), &head, &tail)) return pageaddress_is_name(text);
+    return pageaddress_is_name(head) && is_number(tail);
+}
+
+static bool is_line(core_str_t text) {
+    const core_str_t point = core_str_from_cstr(".");
+    core_str_t head = {NULL, 0};
+    core_str_t tail = {NULL, 0};
+    core_str_t line = {NULL, 0};
+    core_str_t version = {NULL, 0};
+    if (!core_str_split_once(text, point, &head, &tail)) return is_number(text);
+    if (!core_str_split_once(tail, point, &line, &version)) return is_number(head) && is_number(tail);
+    return is_number(head) && is_number(line) && is_number(version);
 }
 
 typedef struct kind_row {
@@ -151,21 +162,23 @@ enum {
     BIT_EIK = 1 << PAGEADDRESS_KIND_EIK,
     BIT_PLACE = 1 << PAGEADDRESS_KIND_PLACE,
     BIT_FORM = 1 << PAGEADDRESS_KIND_FORM,
-    BIT_FIELD = 1 << PAGEADDRESS_KIND_FIELD
+    BIT_FIELD = 1 << PAGEADDRESS_KIND_FIELD,
+    BIT_LINE = 1 << PAGEADDRESS_KIND_LINE
 };
 
 static const kind_row kinds[PAGEADDRESS_KIND_COUNT] = {
     {"{night}", is_night, 10, BIT_NIGHT},
     {"{month}", is_month, 7, BIT_MONTH},
-    {"{number}", is_number, NUMBER_DIGITS, BIT_NUMBER | BIT_OWN | BIT_TILL | BIT_EIK | BIT_PLACE},
+    {"{number}", is_number, NUMBER_DIGITS, BIT_NUMBER | BIT_OWN | BIT_TILL | BIT_EIK | BIT_PLACE | BIT_LINE},
     {"{id}", is_id, ID_BYTES, BIT_ID},
-    {"{name}", address_is_name, NAME_BYTES, BIT_NAME | BIT_OWN | BIT_FIELD},
-    {"{own}", address_is_own, OWN_BYTES, BIT_NUMBER | BIT_NAME | BIT_OWN | BIT_TILL | BIT_EIK | BIT_PLACE | BIT_FIELD},
-    {"{till}", is_till, TILL_PREFIX_BYTES + TILL_DIGITS, BIT_NUMBER | BIT_OWN | BIT_TILL | BIT_EIK | BIT_PLACE},
-    {"{eik}", is_eik, EIK_LONG_DIGITS, BIT_NUMBER | BIT_OWN | BIT_TILL | BIT_EIK},
-    {"{place}", is_place, PLACE_DIGITS, BIT_NUMBER | BIT_OWN | BIT_TILL | BIT_PLACE},
+    {"{name}", pageaddress_is_name, NAME_BYTES, BIT_NAME | BIT_OWN | BIT_FIELD},
+    {"{own}", address_is_own, OWN_BYTES, BIT_NUMBER | BIT_NAME | BIT_OWN | BIT_TILL | BIT_EIK | BIT_PLACE | BIT_FIELD | BIT_LINE},
+    {"{till}", is_till, TILL_PREFIX_BYTES + TILL_DIGITS, BIT_NUMBER | BIT_OWN | BIT_TILL | BIT_EIK | BIT_PLACE | BIT_LINE},
+    {"{eik}", is_eik, EIK_LONG_DIGITS, BIT_NUMBER | BIT_OWN | BIT_TILL | BIT_EIK | BIT_LINE},
+    {"{place}", is_place, PLACE_DIGITS, BIT_NUMBER | BIT_OWN | BIT_TILL | BIT_PLACE | BIT_LINE},
     {"{form}", is_form, FORM_BYTES, BIT_FORM},
     {"{field}", is_field, NAME_BYTES + 1 + NUMBER_DIGITS, BIT_NAME | BIT_OWN | BIT_FIELD},
+    {"{line}", is_line, NUMBER_DIGITS + 1 + NUMBER_DIGITS + 1 + NUMBER_DIGITS, BIT_NUMBER | BIT_OWN | BIT_TILL | BIT_EIK | BIT_PLACE | BIT_LINE},
 };
 
 bool pageaddress_kind_accepts(uint8_t kind, core_str_t text) {

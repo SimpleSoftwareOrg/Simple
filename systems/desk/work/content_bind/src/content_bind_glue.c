@@ -202,30 +202,30 @@ const ev_module content_bind_module = {
 const content_bind_state *content_bind_read_state(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(content_bind_state));
 }
-bool content_bind_emit_want(ev_out *out, const outcall_want *event) {
+void content_bind_emit_want(ev_out *out, const outcall_want *event) {
     unsigned char *payload = ev_reserve(out, CBIND_SLOT_OUTCALL_WANT, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }
 unsigned char *content_bind_emit_request(ev_out *out, const outcall_request_headers *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, CBIND_SLOT_OUTCALL_REQUEST, OUTCALL_REQUEST_HEADERS_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event); return payload + sizeof *event;
 }
-bool content_bind_emit_result(ev_out *out, const outcall_result *event) {
+void content_bind_emit_result(ev_out *out, const outcall_result *event) {
     unsigned char *payload = ev_reserve(out, CBIND_SLOT_OUTCALL_RESULT, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }
-bool content_bind_emit_fail_detail(ev_out *out, const work_club_fail_detail *event) {
+void content_bind_emit_fail_detail(ev_out *out, const work_club_fail_detail *event) {
     unsigned char *payload = ev_reserve(out, WORK_CLUB_FAIL_DETAIL, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }
-bool content_bind_emit_content_failed(ev_out *out, const work_content_failed *event) {
+void content_bind_emit_content_failed(ev_out *out, const work_content_failed *event) {
     unsigned char *payload = ev_reserve(out, WORK_CONTENT_FAILED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }
 unsigned char *content_bind_emit_content_bound(ev_out *out, const work_content_bound *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, WORK_CONTENT_BOUND, WORK_CONTENT_BOUND_BYTES + tail_bytes);
@@ -237,8 +237,8 @@ unsigned char *content_bind_emit_media_stage(ev_out *out, const work_media_stage
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event); return payload + sizeof *event;
 }
-bool content_bind_emit_run_wanted(ev_out *out, const work_run_wanted *event) {
+void content_bind_emit_run_wanted(ev_out *out, const work_run_wanted *event) {
     unsigned char *payload = ev_reserve(out, WORK_RUN_WANTED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }

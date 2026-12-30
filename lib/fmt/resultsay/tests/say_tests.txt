@@ -1,0 +1,7 @@
+RED edit 7 on version 2201, first at lib/a/tests/a_test.c:41
+fail simple://lib/a:a_test adds_two at lib/a/tests/a_test.c:41
+> want 3, got 4
+crash simple://lib/b:b_test stops
+> killed by signal 6
+timeout simple://lib/c:c_test waits
+red as before: 3

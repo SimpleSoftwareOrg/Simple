@@ -243,18 +243,16 @@ unsigned char *run_said_emit_wanted(ev_out *out, const run_wanted *event, uint32
     return payload + sizeof *event;
 }
 
-bool run_said_emit_close(ev_out *out, const io_blob_close *event) {
+void run_said_emit_close(ev_out *out, const io_blob_close *event) {
     unsigned char *payload = ev_reserve(out, RUN_IO_BLOB_CLOSE, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool run_said_emit_ready(ev_out *out, const run_said_ready *event) {
+void run_said_emit_ready(ev_out *out, const run_said_ready *event) {
     unsigned char *payload = ev_reserve(out, RUN_SAID_READY, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

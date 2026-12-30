@@ -91,7 +91,8 @@ root_club_page pagestand_page = {
     .files = PAGESTAND_FILES,
     .file_count = 1,
     .files_mark = "000000000000",
-    .base_offset_s = 7200};
+    .base_offset_s = 7200,
+    .viewers = true};
 
 bool pagestand_ready(const char *lines) {
     memset(&pagestand_book, 0, sizeof pagestand_book);

@@ -12,8 +12,8 @@ the budgets. The BUCK target is `system`. It does not wire Outside into the club
 | subsystems | `icash` (slot 1), `d1` (2), `viva` (3), `sync` (4), each with its own catalog |
 | foreign catalog | `outside_foreign` (80 entries: `call.request_3`, `endpoints.verdict`, the copied facts, the mirror inputs, the three `notify.*`) |
 | shared (3) | `outside.venue` 520,752 bytes, `outside.money` 3,230,672, `outside.status` 192, each with its state object |
-| `icash` (7) | `icash.sync` 21,408 bytes (scratch 21,480; 16,432 of it the F515 backfill), `icash.request` 72 (scratch 6,672), `icash.parse_menu` 624 (scratch 7,168), `icash.parse_receipts` 848 (scratch 7,168), `outcall.queue` 1,656, `icash.seen` 26,664 (folds only), `icash.parse_lines` 72 (scratch: one `icash_lines_receipt`, F513) |
-| `d1` (5) | `d1.sync` 664 (scratch 704), `d1.request` (stateless, scratch 40,728), `d1.parse` 1,712 (scratch 88,056), `outcall.queue`, `d1.seen` 129,112 (folds only) |
+| `icash` (7) | `icash.sync` 21,416 bytes (scratch 21,480; 16,432 of it the F515 backfill), `icash.request` 72 (scratch 6,672), `icash.parse_menu` 624 (scratch 7,168), `icash.parse_receipts` 848 (scratch 7,168), `outcall.queue` 1,656, `icash.seen` 26,664 (folds only), `icash.parse_lines` 72 (scratch: one `icash_lines_receipt`, F513) |
+| `d1` (5) | `d1.sync` 664 (scratch 704), `d1.request` (stateless, scratch 40,728), `d1.parse` 1,712 (scratch 88,056), `outcall.queue`, `d1.seen` 149,624 (folds only) |
 | `viva` (4) | `viva.sync` 552 (scratch 1,024), `viva.request` (stateless, scratch 1,248), `viva.parse` 744 (scratch 26,400), `outcall.queue` |
 | `sync` (4) | `sync.ask` (stateless, scratch 262,400), `sync.view` (stateless), `declare.rows` 23,408 (scratch 32,768), `call.unwrap_3` (`call_3_module`, 8) |
 | binds | slot 0 of `icash.sync`, `d1.sync`, `viva.sync`, `icash.seen` and `d1.seen` to `sync.run_wanted` (fold-only binds to the kind of the `sync` subsystem); no other bind: the slots of `call.unwrap_3` resolve through `outside_foreign` |
@@ -122,3 +122,12 @@ have no `initial` here and start unconfigured (each connector then reports "not 
 validates them as the old `icash_map_load` did is T676c's and the deployment's. T676c also adds the 75 routes (as `club_routes`),
 replaces `club_outside_placeholder`, pins the marks of 4.8 with Outside's `step_bytes` 1,048,576, and tests the real Venue, Money and
 Front instead of the stand-ins, including that Front's `signin.fetch` folds the routed `signin.fetch_now`.
+
+## Two forms: states apart from code and tables
+
+The pattern is `systems/demo_tally/system/README.md`. `outside_rows.h` holds the tables, `outside_states.h` and `outside_states.c` the states: one struct,
+`outside_memory`, the only writable data of the package. `outside_system.c` is the form that is linked into a program; `outside_file.c` has the same
+rows with every `state` empty, for a host that gives the memory (`lib/rt/evgraft`). A new instance is a row in `outside_rows.h` and a member
+in `outside_states.h`. There is no `simple_system` here: the file that a program opens is made by the application.
+
+`tests/outside_file_test.c`: both forms have the same rows but for the states, and `evgraft_graft` takes the file form and starts each state as told.

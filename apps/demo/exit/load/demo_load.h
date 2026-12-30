@@ -66,12 +66,12 @@ typedef struct demo_load_tally {
 } demo_load_tally;
 
 void demo_load_random(simrng_t *rng, uint32_t request, demo_load_ask *ask);
-uint32_t demo_load_payload(const demo_load_ask *ask, unsigned char *payload, uint32_t cap);
-evhost_rc demo_load_push(evhost *host, const demo_load_ask *ask);
-evhost_rc demo_load_drain(evhost *host, demo_load_tally *tally);
-bool demo_load_run(evhost *host, const demo_load_plan *plan, demo_load_tally *tally);
-evhost_config demo_load_config(demo_load_room *room, const ev_application *application, ports_kfs_t files,
-                               ports_wall_t wall);
-core_str_t demo_load_file_name(void);
+__attribute__((warn_unused_result)) uint32_t demo_load_payload(const demo_load_ask *ask, unsigned char *payload, uint32_t cap);
+__attribute__((warn_unused_result)) evhost_rc demo_load_push(evhost *host, const demo_load_ask *ask);
+__attribute__((warn_unused_result)) evhost_rc demo_load_drain(evhost *host, demo_load_tally *tally);
+__attribute__((warn_unused_result)) bool demo_load_run(evhost *host, const demo_load_plan *plan, demo_load_tally *tally);
+__attribute__((warn_unused_result)) evhost_config demo_load_config(demo_load_room *room, const ev_application *application, ports_kfs_t files,
+                                                                   ports_wall_t wall);
+__attribute__((warn_unused_result)) core_str_t demo_load_file_name(void);
 
 #endif

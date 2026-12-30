@@ -179,6 +179,16 @@ static void t_a_refusal_is_folded_as_any_other_rejection(ctest_t *test) {
     CHECK_EQ_U64(test, people_bench_people()->n_rejected, 1);
 }
 
+static void t_a_worker_with_an_owners_person_is_no_owner(ctest_t *test) {
+    call_ticket ticket = {.person = 1, .caller = CALL_CALLER_PERSON};
+    CHECK(test, open_with_boss_and_staff());
+    CHECK(test, people_owner_is(people_bench_owners(), people_bench_people(), &ticket));
+    for (uint8_t caller = 4; caller <= 5; caller++) {
+        ticket.caller = caller;
+        CHECK(test, !people_owner_is(people_bench_owners(), people_bench_people(), &ticket));
+    }
+}
+
 CTEST_SUITE("people_owners",
             {"an_owner_may_add_update_and_remove", t_an_owner_may_add_update_and_remove},
             {"a_removed_only_owner_signs_in_again_as_owner", t_a_removed_only_owner_signs_in_again_as_owner},
@@ -195,4 +205,5 @@ CTEST_SUITE("people_owners",
              t_a_seeded_email_nobody_holds_yet_opens_to_its_holder_only},
             {"the_owner_check_comes_before_every_other_check", t_the_owner_check_comes_before_every_other_check},
             {"sign_in_still_enrols_a_new_person", t_sign_in_still_enrols_a_new_person},
-            {"a_refusal_is_folded_as_any_other_rejection", t_a_refusal_is_folded_as_any_other_rejection})
+            {"a_refusal_is_folded_as_any_other_rejection", t_a_refusal_is_folded_as_any_other_rejection},
+            {"a_worker_with_an_owners_person_is_no_owner", t_a_worker_with_an_owners_person_is_no_owner})

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/outside/d1/d1_request/src/d1_request_rules.h"
 
@@ -35,8 +36,8 @@ size_t d1_request_uuid_text(const uint8_t identity[D1_ID_BYTES], char out[D1_REQ
 }
 
 static void put_two(char *out, int64_t value) {
-    out[0] = (char)('0' + value / DECIMAL);
-    out[1] = (char)('0' + value % DECIMAL);
+    out[0] = ('0' + value / DECIMAL) & INT8_MAX;
+    out[1] = '0' + value % DECIMAL;
 }
 
 static void put_clock(char *out, int64_t second_of_day) {
@@ -53,11 +54,11 @@ size_t d1_request_key_text(int64_t millis, char out[D1_REQUEST_KEY_TEXT_BYTES]) 
     if (out == NULL || millis < 0 || millis >= (LAST_DAY + 1) * ms_per_day) return 0;
     day = millis / ms_per_day;
     rest = millis % ms_per_day;
-    if (eutime_day_to_text((int32_t)day, out, D1_REQUEST_DAY_TEXT_BYTES) != D1_REQUEST_DAY_TEXT_BYTES) return 0;
+    if (eutime_day_to_text(core_clamp_i32(day), out, D1_REQUEST_DAY_TEXT_BYTES) != D1_REQUEST_DAY_TEXT_BYTES) return 0;
     out[D1_REQUEST_DAY_TEXT_BYTES] = 'T';
     put_clock(out + CLOCK_AT, rest / MS_PER_S);
     out[SECONDS_END] = '.';
-    out[SECONDS_END + 1] = (char)('0' + rest % MS_PER_S / HUNDRED);
+    out[SECONDS_END + 1] = ('0' + rest % MS_PER_S / HUNDRED) & INT8_MAX;
     put_two(out + SECONDS_END + 2, rest % HUNDRED);
     return D1_REQUEST_KEY_TEXT_BYTES;
 }
@@ -85,7 +86,10 @@ core_str_t d1_request_table_text(const char table[RESERVATIONS_TABLE_BYTES]) {
     return (core_str_t){table, len};
 }
 
-static char lower(char letter) { return letter >= 'A' && letter <= 'Z' ? (char)(letter + LOWER_CASE_STEP) : letter; }
+static char lower(char letter) {
+    if (letter >= 'A' && letter <= 'Z') return letter | LOWER_CASE_STEP;
+    return letter;
+}
 
 typedef struct email_room {
     char *bytes;

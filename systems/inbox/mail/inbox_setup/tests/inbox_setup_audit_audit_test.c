@@ -242,16 +242,29 @@ static void inbox_setup_audit_t_audit_viewed_action_above_six_dropped(ctest_t *t
     CHECK_EQ_U64(test, audit->refused_total, 0);
 }
 
-static void inbox_setup_audit_t_audit_viewed_caller_zero_and_four_dropped(ctest_t *test) {
+static void inbox_setup_audit_t_audit_viewed_caller_zero_and_six_dropped(ctest_t *test) {
     const inbox_setup_audit_book *audit;
     mail_setup_viewed viewed;
     CHECK(test, inbox_setup_audit_audit_seed());
     viewed = inbox_setup_audit_audit_viewed(1U, 1U, 0U, 0U);
     CHECK(test, inbox_setup_audit_fold_viewed(&inbox_setup_audit_audit_bench, &viewed));
-    viewed = inbox_setup_audit_audit_viewed(1U, 1U, 4U, 0U);
+    viewed = inbox_setup_audit_audit_viewed(1U, 1U, 6U, 0U);
     CHECK(test, inbox_setup_audit_fold_viewed(&inbox_setup_audit_audit_bench, &viewed));
     audit = inbox_setup_bench_audit();
     CHECK_EQ_U64(test, audit->allowed_total, 0);
+    CHECK_EQ_U64(test, audit->refused_total, 0);
+}
+
+static void inbox_setup_audit_t_audit_viewed_workers_kept(ctest_t *test) {
+    const inbox_setup_audit_book *audit;
+    mail_setup_viewed viewed;
+    CHECK(test, inbox_setup_audit_audit_seed());
+    viewed = inbox_setup_audit_audit_viewed(1U, 1U, 4U, 0U);
+    CHECK(test, inbox_setup_audit_fold_viewed(&inbox_setup_audit_audit_bench, &viewed));
+    viewed = inbox_setup_audit_audit_viewed(1U, 1U, 5U, 0U);
+    CHECK(test, inbox_setup_audit_fold_viewed(&inbox_setup_audit_audit_bench, &viewed));
+    audit = inbox_setup_bench_audit();
+    CHECK_EQ_U64(test, audit->allowed_total, 2);
     CHECK_EQ_U64(test, audit->refused_total, 0);
 }
 
@@ -317,7 +330,8 @@ CTEST_SUITE("inbox_setup_audit_audit",
             {"audit_allowed_and_refused_rings_split", inbox_setup_audit_t_audit_allowed_and_refused_rings_split},
             {"audit_viewed_outcome_zero_and_five_dropped", inbox_setup_audit_t_audit_viewed_outcome_zero_and_five_dropped},
             {"audit_viewed_action_above_six_dropped", inbox_setup_audit_t_audit_viewed_action_above_six_dropped},
-            {"audit_viewed_caller_zero_and_four_dropped", inbox_setup_audit_t_audit_viewed_caller_zero_and_four_dropped},
+            {"audit_viewed_caller_zero_and_six_dropped", inbox_setup_audit_t_audit_viewed_caller_zero_and_six_dropped},
+            {"audit_viewed_workers_kept", inbox_setup_audit_t_audit_viewed_workers_kept},
             {"audit_viewed_reserved_nonzero_rejected", inbox_setup_audit_t_audit_viewed_reserved_nonzero_rejected},
             {"audit_viewed_valid_boundaries_accepted", inbox_setup_audit_t_audit_viewed_valid_boundaries_accepted},
             {"audit_public_helpers_null_and_bounds", inbox_setup_audit_t_audit_public_helpers_null_and_bounds})

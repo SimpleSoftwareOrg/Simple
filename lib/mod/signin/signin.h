@@ -28,7 +28,7 @@ _Static_assert(sizeof(signin_state) == SIGNIN_STORE_BYTES + SIGNIN_LIMITER_BYTES
 extern const ev_module signin_module;
 extern const clockwake_probe signin_clock_probe;
 
-clockwake_need signin_need(const signin_limiter *limiter, uint32_t age_s, bool age_known);
-clockwake_need signin_need_view(const ev_view *view, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need signin_need(const signin_limiter *limiter, uint32_t age_s, bool age_known);
+__attribute__((warn_unused_result)) clockwake_need signin_need_view(const ev_view *view, int64_t time_us);
 
 #endif

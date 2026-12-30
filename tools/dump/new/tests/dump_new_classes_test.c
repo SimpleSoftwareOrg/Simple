@@ -13,18 +13,18 @@
 
 enum {
     COMPARED_IN_CLUB = 19,
-    DERIVED_IN_CLUB = 13,
-    STARTING_IN_CLUB = 101,
+    DERIVED_IN_CLUB = 14,
+    STARTING_IN_CLUB = 106,
     NOT_COMPARED_IN_CLUB = 0,
-    NEW_ONLY_IN_CLUB = 77,
-    SELECTORS_IN_CLUB = 210,
+    NEW_ONLY_IN_CLUB = 80,
+    SELECTORS_IN_CLUB = 219,
     VENUE_SELECTORS = 26,
-    FRONT_SELECTORS = 13,
-    MONEY_SELECTORS = 33,
+    FRONT_SELECTORS = 15,
+    MONEY_SELECTORS = 34,
     OUTSIDE_SELECTORS = 27,
     VENUE_PRINTABLE = 9,
-    FRONT_PRINTABLE = 2,
-    SEEN_ROWS = 138
+    FRONT_PRINTABLE = 3,
+    SEEN_ROWS = 144
 };
 
 typedef struct tally {
@@ -129,7 +129,7 @@ static void t_every_front_selector_is_classified_and_has_a_printer(ctest_t *test
     dump_new_report report;
     venue_tally found = {0, 0, 0, 0};
     CHECK(test, dumpkit_prepare_empty());
-    dumpkit_set_families(DUMP_NEW_NOTIFY);
+    dumpkit_set_families(DUMP_NEW_NOTIFY | DUMP_NEW_PRESS);
     CHECK_EQ_I64(test, dumpkit_dump_new(&report), DUMP_NEW_OK);
     CHECK(test, dump_new_walk(dumpkit_replay(), &club_application, count_front, &found));
     CHECK_EQ_U64(test, found.venue, FRONT_SELECTORS);
@@ -189,7 +189,7 @@ static bool key_of_a_compared_selector(const char *key) {
 
 static bool key_of_a_known_family(const char *key) {
     static const char *const families[] = {"labour.", "money.venue_", "front.", "payreq.", "watch.", "monthcheck.", "monthchange.", "money_venue.",
-                                           "viva_sync.", "outside_venue.", "outside_money.", "d1_seen.", "calendar_content."};
+                                           "viva_sync.", "outside_venue.", "outside_money.", "d1_seen.", "calendar_content.", "press."};
     for (size_t family = 0; family < sizeof families / sizeof families[0]; family++) {
         if (strncmp(key, families[family], strlen(families[family])) == 0) return true;
     }
@@ -297,7 +297,8 @@ static void t_an_unbuilt_plan_walks_nothing(ctest_t *test) {
     CHECK(test, !dump_new_walk(NULL, &demo_application, count_selector, &counts));
 }
 
-static const char *const system_names[CLUB_SYSTEMS] = {"venue", "money", "outside", "front", "trade", "house", "posting", "inbox"};
+static const char *const system_names[CLUB_SYSTEMS] = {"venue", "money", "outside", "front", "trade", "house", "posting", "inbox",
+                                                       "screens"};
 
 static bool checked_in_its_system(const dump_new_row *row) {
     char prefix[DUMP_NEW_QUALIFIED_BYTES];

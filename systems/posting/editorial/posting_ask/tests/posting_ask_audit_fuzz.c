@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "posting_ask_bench.h"
@@ -344,5 +345,5 @@ void posting_ask_audit_fuzz_run(posting_ask_bench *bench, const uint8_t *data, s
     call.tool = posting_ask_audit_fuzz.tool;
     call.person = posting_ask_audit_fuzz.person;
     call.args = posting_ask_audit_fuzz_json;
-    (void)posting_ask_bench_ask(bench, &call);
+    if (posting_ask_bench_ask(bench, &call) == EVTEST_ARG) abort();
 }

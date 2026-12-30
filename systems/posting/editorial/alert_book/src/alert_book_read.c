@@ -92,6 +92,11 @@ bool posting_alerts_switched_off(const posting_alerts_state *state, uint8_t chan
     return (state->switched_on & channel_bit(channel)) == 0;
 }
 
+posting_halt_next posting_alerts_stop_next(const posting_alerts_state *state, const posting_alert_record *stop) {
+    if (stop == NULL || stop->kind != POSTING_ALERT_CHANNEL_HALTED) return POSTING_HALT_NEXT_PERSON;
+    return posting_halt_next_of(stop->reason, !posting_alerts_switched_off(state, stop->channel));
+}
+
 uint32_t posting_alerts_active(const posting_alerts_state *state) {
     uint32_t total = 0;
     if (state == NULL) return 0;
@@ -107,4 +112,13 @@ uint32_t posting_alerts_dropped(const posting_alerts_state *state) {
 
 uint32_t posting_alerts_unapplied(const posting_alerts_state *state) {
     return state == NULL ? 0u : state->unapplied;
+}
+
+posting_alerts_key_state posting_alerts_key_of(const posting_alerts_state *state, uint32_t number) {
+    uint8_t value;
+    if (state == NULL || number == 0u || number > POSTING_ALERTS_KEYS) return POSTING_ALERTS_KEY_UNKNOWN;
+    value = state->keys[number - 1u].state;
+    if (value == POSTING_ALERTS_KEY_THERE) return POSTING_ALERTS_KEY_THERE;
+    if (value == POSTING_ALERTS_KEY_MISSING) return POSTING_ALERTS_KEY_MISSING;
+    return POSTING_ALERTS_KEY_UNKNOWN;
 }

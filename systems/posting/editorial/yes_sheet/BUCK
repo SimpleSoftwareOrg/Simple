@@ -1,0 +1,39 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "yes_sheet",
+    srcs = ["src/yes_sheet.c"],
+    headers = ["yes_sheet.h"],
+    deps = [
+        "//systems/posting/editorial/posting_shapes:posting_shapes",
+        "//systems/posting/editorial/posting_values:posting_values",
+    ],
+    exported_deps = [
+        "//lib/view/rows:rows",
+        "//systems/posting/editorial/yes_rows:yes_rows",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "yes_sheet_test",
+    srcs = ["tests/yes_sheet_test.c"],
+    deps = [
+        ":yes_sheet",
+        "//lib/base/core:core",
+        "//lib/view/rows:rows",
+        "//systems/posting/editorial/posting_view:show_kit",
+        "//systems/posting/editorial/yes_rows:yes_rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+    ],
+)
+
+c_fuzz(
+    name = "yes_sheet_fuzz",
+    srcs = ["tests/yes_sheet_fuzz.c"],
+    deps = [
+        ":yes_sheet",
+        "//lib/view/rows:rows",
+        "//systems/posting/editorial/posting_shapes:posting_shapes",
+    ],
+)

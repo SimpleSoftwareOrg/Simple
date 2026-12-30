@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/planner/tests/planner_world.h"
 #include "systems/money/foreign/money_foreign.h"
 #include "systems/money/money/catalog/money_catalog.h"
@@ -122,7 +123,7 @@ static void scene_statement_of(uint8_t account) {
     bankbook_book *book = scene_book();
     books_bankbook_statement_set *statement = &book->statements[book->n_statements++];
     memset(statement, 0, sizeof *statement);
-    statement->statement = (uint16_t)book->n_statements;
+    statement->statement = testfit_u16(book->n_statements);
     statement->account = account;
     statement->source = BOOKS_STATEMENT_TYPED;
     statement->from_day = scene_day("2026-09-01");
@@ -136,11 +137,11 @@ uint8_t scene_account(const char *label, uint8_t kind, uint16_t currency) {
     if (book->n_accounts >= BOOKS_ACCOUNTS_MAX || length > BOOKS_LABEL_MAX) return 0;
     account = &book->accounts[book->n_accounts++];
     memset(account, 0, sizeof *account);
-    account->account = (uint8_t)book->n_accounts;
+    account->account = testfit_u8(book->n_accounts);
     account->kind = kind;
     account->currency = currency;
     account->opened_day = scene_day("2025-01-01");
-    account->label_len = (uint8_t)length;
+    account->label_len = testfit_u8(length);
     memcpy(account->label, label, length);
     scene_statement_of(account->account);
     return account->account;
@@ -160,9 +161,9 @@ uint32_t scene_line(uint8_t account, const char *day, int64_t cents, uint8_t kin
     held->line.amount_cents = cents;
     held->line.balance_cents = BANKBOOK_NO_BALANCE;
     held->line.rows = 1;
-    held->line.seq = (uint16_t)held->line.line;
-    held->line.bank_ref[0] = (uint8_t)held->line.line;
-    held->line.bank_ref[1] = (uint8_t)(held->line.line >> 8);
+    held->line.seq = held->line.line & UINT16_MAX;
+    held->line.bank_ref[0] = held->line.line & UINT8_MAX;
+    held->line.bank_ref[1] = (held->line.line >> 8) & UINT8_MAX;
     return held->line.line;
 }
 
@@ -173,8 +174,8 @@ static bool scene_put_text(bankbook_line *held, uint32_t place, const char *text
     if (bytes > UINT8_MAX || book->pool_used + bytes > BANKBOOK_POOL_BYTES) return false;
     memcpy(book->pool + book->pool_used, text, bytes);
     held->text_at[place] = book->pool_used;
-    book->pool_used += (uint32_t)bytes;
-    *length = (uint8_t)bytes;
+    book->pool_used += testfit_u32(bytes);
+    *length = testfit_u8(bytes);
     return true;
 }
 
@@ -213,6 +214,6 @@ uint32_t scene_cash(const char *night, int32_t signed_cents, uint8_t kind, uint8
 bool scene_void_cash(uint32_t entry) {
     money_ledger_shared_ledger *ledger = scene_ledger();
     if (entry == 0 || entry > ledger->n_entries) return false;
-    ledger->entries[entry - 1u].flags = (uint8_t)(ledger->entries[entry - 1u].flags | LEDGER_SHARED_FLAG_VOIDED);
+    ledger->entries[entry - 1u].flags = ledger->entries[entry - 1u].flags | LEDGER_SHARED_FLAG_VOIDED;
     return true;
 }

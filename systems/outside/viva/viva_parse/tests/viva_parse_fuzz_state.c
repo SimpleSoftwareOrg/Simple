@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/viva/viva_parse/tests/viva_parse_fuzz.h"
 
 enum { CONTINUATION_TURNS = 8, SEED_ARG_BYTES = 2, STORED_MAX = 12, FINALS = 4, PAYLOAD_BYTES = 192, SMALL_SEQ = 8, SMALL_ROWS = 3, MICROS = 1000000 };
@@ -55,7 +56,7 @@ static void seed_calls(fuzz_reader *reader) {
         uint8_t flags = take_byte(reader);
         book->go_seq = take_seq(reader);
         book->operation = take_operation(reader);
-        book->answered = (uint8_t)(flags & 1u);
+        book->answered = flags & 1u;
         book->call = (flags & 2u) != 0 ? BENCH_CALL : flags;
         take(reader, book->arg, SEED_ARG_BYTES);
     }
@@ -66,11 +67,11 @@ static void seed_calls(fuzz_reader *reader) {
 static void seed_next(fuzz_reader *reader) {
     viva_parse_next *next = &state.next;
     uint8_t flags = take_byte(reader);
-    state.walking = (uint8_t)(flags & 1u);
-    state.slices = (flags & 0x20u) != 0 ? take_byte(reader) : (uint8_t)(flags >> 6);
+    state.walking = flags & 1u;
+    state.slices = (flags & 0x20u) != 0 ? take_byte(reader) : (flags >> 6);
     next->go_seq = (flags & 2u) != 0 ? state.active : take_seq(reader);
     next->operation = take_operation(reader);
-    next->phase = (uint8_t)((flags >> 2) & 1u);
+    next->phase = (flags >> 2) & 1u;
     take(reader, &next->offset, 2);
     take(reader, &next->rows, 2);
     if ((flags & 0x10u) != 0) memcpy(next->hash, shared_hash, sizeof next->hash);
@@ -79,8 +80,8 @@ static void seed_next(fuzz_reader *reader) {
 
 static void seed_range(fuzz_reader *reader, viva_parse_range *range) {
     uint8_t flags = take_byte(reader);
-    range->held = (uint8_t)(flags & 1u);
-    range->answered = (uint8_t)((flags >> 1) & 1u);
+    range->held = flags & 1u;
+    range->answered = (flags >> 1) & 1u;
     range->first_seq = take_seq(reader);
     range->last_seq = take_seq(reader);
     range->operation = take_operation(reader);
@@ -119,7 +120,7 @@ static void spoil_next(viva_parse_next *next, uint8_t pick) {
     uint32_t edge = (pick >> 3) & 3u;
     uint32_t rows = edge == 3u ? UINT32_MAX : most + (edge == 2u ? most : edge);
     if ((pick & 7u) == 1u) next->arg[pick % VIVA_ARG_BYTES] ^= 1u;
-    if ((pick & 7u) == 2u) next->operation = (uint16_t)(next->operation % VIVA_OP_TOKEN + 1u);
+    if ((pick & 7u) == 2u) next->operation = next->operation % VIVA_OP_TOKEN + 1u;
     if ((pick & 7u) == 3u) next->phase ^= 1u;
     if ((pick & 7u) == 4u) next->offset = offsets[edge];
     if ((pick & 7u) == 5u) next->rows = rows;
@@ -165,15 +166,15 @@ static void fold_stored(fuzz_reader *reader) {
 
 static uint32_t answered_body(fuzz_reader *reader, outcall_answered *answered) {
     uint8_t flags = take_byte(reader);
-    answered->outcome = (uint8_t)((flags & 7u) == 7u ? take_byte(reader) % 10u : 0u);
+    answered->outcome = (flags & 7u) == 7u ? take_byte(reader) % 10u : 0u;
     answered->status = statuses[take_byte(reader) % (sizeof statuses / sizeof statuses[0])];
-    answered->in_blob = (uint8_t)((flags >> 3) & 1u);
-    answered->exchanged = (uint8_t)((flags >> 4) & 1u);
-    answered->plain_count = (uint8_t)((flags >> 5) & 1u);
-    answered->plain_state[0] = (uint8_t)((flags >> 6) & 1u);
+    answered->in_blob = (flags >> 3) & 1u;
+    answered->exchanged = (flags >> 4) & 1u;
+    answered->plain_count = (flags >> 5) & 1u;
+    answered->plain_state[0] = (flags >> 6) & 1u;
     memset(answered->reserved, 0, sizeof answered->reserved);
     if ((flags & 0x80u) == 0) memcpy(answered->blob_hash, shared_hash, sizeof answered->blob_hash);
-    answered->body_bytes = answered->in_blob != 0 ? 0u : (uint32_t)small_body.len;
+    answered->body_bytes = answered->in_blob != 0 ? 0u : testfit_u32(small_body.len);
     return answered->body_bytes;
 }
 
@@ -187,7 +188,7 @@ static uint32_t final_answer(fuzz_reader *reader) {
     tail = answered_body(reader, &answered);
     memcpy(final_bytes, &answered, sizeof answered);
     if (tail > 0) memcpy(final_bytes + sizeof answered, small_body.ptr, tail);
-    return (uint32_t)sizeof answered + tail;
+    return testfit_u32(sizeof answered) + tail;
 }
 
 static uint32_t final_slice(fuzz_reader *reader) {
@@ -368,8 +369,8 @@ static void continuation_case(const uint8_t *data, size_t size) {
     memset(&state, 0, sizeof state);
     book->go_seq = 1u + (flags & 3u);
     book->call = BENCH_CALL;
-    book->operation = (uint16_t)(1u + take_byte(&reader) % VIVA_OP_TOKEN);
-    book->answered = (uint8_t)((flags >> 2) & 1u);
+    book->operation = 1u + take_byte(&reader) % VIVA_OP_TOKEN;
+    book->answered = (flags >> 2) & 1u;
     take(&reader, book->arg, SEED_ARG_BYTES);
     state.active = book->go_seq;
     state.step_first = (flags & 8u) != 0 ? 0u : 1u;

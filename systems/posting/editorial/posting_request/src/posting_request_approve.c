@@ -22,7 +22,8 @@ static const args_field ITEMS_FIELD = {.name = "items", .missing = "bad", .wrong
 bool posting_request_read_pair(args_reader *reader, posting_request_pair *pair) {
     core_str_t post_raw = {NULL, 0};
     core_str_t hash_raw = {NULL, 0};
-    return args_known(reader, &APPROVE_KEYS) && args_string(reader, &POST_ID_FIELD, &post_raw) == ARGS_GIVEN &&
+    args_known(reader, &APPROVE_KEYS);
+    return args_string(reader, &POST_ID_FIELD, &post_raw) == ARGS_GIVEN &&
            args_string(reader, &HASH_FIELD, &hash_raw) == ARGS_GIVEN &&
            posting_fields_parse_hex(post_raw, pair->post_id, EDITORIAL_ID_BYTES) &&
            posting_fields_parse_hex(hash_raw, pair->content_hash, EDITORIAL_HASH_BYTES);
@@ -71,8 +72,8 @@ static bool parse_period_items(args_reader *reader, posting_request_pair *pairs,
 
 bool posting_request_read_period(args_reader *reader, posting_request_pair pairs[POSTING_APPROVE_PERIOD_MAX],
                                  posting_request_period *period, uint8_t *out_reason) {
-    if (!args_known(reader, &PERIOD_KEYS) ||
-        args_i64(reader, &FROM_FIELD, &period->from_utc) != ARGS_GIVEN ||
+    args_known(reader, &PERIOD_KEYS);
+    if (args_i64(reader, &FROM_FIELD, &period->from_utc) != ARGS_GIVEN ||
         args_i64(reader, &TO_FIELD, &period->to_utc) != ARGS_GIVEN ||
         period->to_utc < period->from_utc) {
         *out_reason = POSTING_REASON_BAD_PERIOD;

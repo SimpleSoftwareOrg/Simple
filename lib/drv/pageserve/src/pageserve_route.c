@@ -8,6 +8,9 @@
 static const char PAGESERVE_OWN_FILES[] = "/app/";
 static const char PAGESERVE_SIGNED_IN[] = "/app/in";
 static const char PAGESERVE_LOOK_PATH[] = "/look";
+static const char PAGESERVE_MARK_PATH[] = "/look?mark";
+static const char PAGESERVE_PRESS_PATH[] = "/press";
+static const char PAGESERVE_PRESS_DIR[] = "/press/";
 static const char *const PAGESERVE_FRONTS[] = {"/app/", "/ui/", "/cdn-cgi/", "/pic/"};
 static const char *const PAGESERVE_TAKEN[] = {"/look", "/press", "/text", "/receipt", "/pic-ok"};
 
@@ -58,11 +61,25 @@ pageserve_place pageserve_place_of(const pageserve *driver, webhead_bytes target
     if (webhead_equal(path, core_str_from_cstr(PAGESERVE_SIGNED_IN))) {
         place.route = PAGESERVE_ROUTE_SIGNED_IN;
     } else if (webhead_equal(path, core_str_from_cstr(PAGESERVE_LOOK_PATH))) {
-        place.route = PAGESERVE_ROUTE_LOOK;
+        bool mark = driver->config.asks.marks && webhead_equal(target, core_str_from_cstr(PAGESERVE_MARK_PATH));
+        place.route = mark ? PAGESERVE_ROUTE_MARK : PAGESERVE_ROUTE_LOOK;
+    } else if (pageserve_presses_on(&driver->config.presses) &&
+               (webhead_equal(path, core_str_from_cstr(PAGESERVE_PRESS_PATH)) || pageserve_begins(path, PAGESERVE_PRESS_DIR))) {
+        place.route = webhead_equal(target, core_str_from_cstr(PAGESERVE_PRESS_PATH)) ? PAGESERVE_ROUTE_PRESS : PAGESERVE_ROUTE_BAD;
     } else if (pageserve_begins(target, PAGESERVE_OWN_FILES)) {
         place = pageserve_file_place(driver, (webhead_bytes){.bytes = target.bytes + front, .len = target.len - front});
     } else {
         place.route = pageserve_path_route(path);
     }
     return place;
+}
+
+static bool pageserve_is_page(const char *address, size_t len) {
+    const webhead_bytes whole = {.bytes = (const unsigned char *)address, .len = len};
+    return pageserve_path_route(pageserve_path_part(whole)) == PAGESERVE_ROUTE_SHELL;
+}
+
+bool pageserve_query_read(webhead_bytes query, pageserve_target *target) {
+    if (!pageserve_target_read(query, target) || !pageserve_is_page(target->address, target->address_len)) return false;
+    return target->from_len == 0 || pageserve_is_page(target->from, target->from_len);
 }

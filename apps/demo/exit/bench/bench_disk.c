@@ -52,8 +52,8 @@ uint64_t bench_file_bytes(const char *name) {
     return size < 0 ? 0 : (uint64_t)size;
 }
 
-static bool watch_delivery(void *context, const evhost_delivery *delivery) {
-    bench_watch *watch = context;
+static bool watch_delivery(const evhost_outlet *outlet, const evhost_delivery *delivery) {
+    bench_watch *watch = outlet->context;
     if (watch->fresh) {
         watch->first_ns = bench_now_ns() - watch->synced_ns;
         watch->fresh = false;

@@ -17,23 +17,23 @@ typedef struct schedule_slot_scan {
     uint32_t scheduled_count;
 } schedule_slot_scan;
 
-bool schedule_is_zero(const void *bytes, size_t count);
+__attribute__((warn_unused_result)) bool schedule_is_zero(const void *bytes, size_t count);
 void schedule_bump(uint32_t *counter);
-uint32_t schedule_safe_post_count(const schedule_state *state);
-uint32_t schedule_safe_fired_count(const schedule_state *state);
-uint64_t schedule_utc_diff(int64_t later, int64_t earlier);
-int64_t schedule_time_us_to_utc(int64_t time_us);
-uint32_t schedule_clamp_wait(uint64_t diff_s);
+__attribute__((warn_unused_result)) uint32_t schedule_safe_post_count(const schedule_state *state);
+__attribute__((warn_unused_result)) uint32_t schedule_safe_fired_count(const schedule_state *state);
+__attribute__((warn_unused_result)) uint64_t schedule_utc_diff(int64_t later, int64_t earlier);
+__attribute__((warn_unused_result)) int64_t schedule_time_us_to_utc(int64_t time_us);
+__attribute__((warn_unused_result)) uint32_t schedule_clamp_wait(uint64_t diff_s);
 
-uint32_t schedule_find_post_slot(const schedule_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-bool schedule_insert_post_index(schedule_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], uint32_t slot);
-uint32_t schedule_find_fired_slot(const schedule_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
-bool schedule_insert_fired(schedule_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) uint32_t schedule_find_post_slot(const schedule_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool schedule_insert_post_index(schedule_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], uint32_t slot);
+__attribute__((warn_unused_result)) uint32_t schedule_find_fired_slot(const schedule_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool schedule_insert_fired(schedule_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 
-bool schedule_entry_waiting(const schedule_entry *entry);
+__attribute__((warn_unused_result)) bool schedule_entry_waiting(const schedule_entry *entry);
 void schedule_fill_missed(const schedule_entry *entry, schedule_missed_item *item);
-const schedule_entry *schedule_find_refused_late(const schedule_state *state, const posts_state *posts,
-                                                 const editorial_pub_failed *event, int64_t now_utc);
+__attribute__((warn_unused_result)) const schedule_entry *schedule_find_refused_late(const schedule_state *state, const posts_state *posts,
+                                                                                     const editorial_pub_failed *event, int64_t now_utc);
 typedef struct schedule_others {
     const publications_book *publications;
     const posts_state *posts;
@@ -54,6 +54,7 @@ void schedule_state_on_post_withdrawn(void *state, const ev_head *head, const ed
 void schedule_state_on_post_rejected(void *state, const ev_head *head, const editorial_post_rejected *event,
                                      ev_bytes tail);
 void schedule_state_on_pub_due(void *state, const ev_head *head, const editorial_pub_due *event);
+void schedule_state_on_pub_live(void *state, const ev_head *head, const editorial_pub_live *event);
 void schedule_state_on_channel_set(void *state, const ev_head *head, const editorial_channel_set *event,
                                    ev_bytes tail);
 void schedule_state_on_channel_desc(void *state, const ev_head *head, const editorial_channel_desc *event,
@@ -63,15 +64,16 @@ void schedule_state_on_missed_limit_set(void *state, const ev_head *head, const 
 void schedule_state_on_clock_tick(void *state, const ev_head *head, const clock_tick *event);
 void schedule_state_on_clock_wake(void *state, const ev_head *head, const clock_wake *event);
 
-const schedule_state *schedule_read_schedule(const ev_view *view);
-const publications_book *schedule_read_publications(const ev_view *view);
-bool schedule_start_has_begun(const posts_state *posts, const schedule_entry *entry, int64_t now_utc);
-const posting_content_state *schedule_read_content(const ev_view *view);
-const posts_state *schedule_read_posts(const ev_view *view);
-bool schedule_emit_post_scheduled(ev_out *out, const editorial_post_scheduled *event);
-bool schedule_emit_rejected(ev_out *out, const editorial_rejected *event);
-bool schedule_emit_pub_due(ev_out *out, const editorial_pub_due *event);
-bool schedule_emit_post_missed(ev_out *out, const editorial_post_missed *event);
+__attribute__((warn_unused_result)) const schedule_state *schedule_read_schedule(const ev_view *view);
+__attribute__((warn_unused_result)) const publications_book *schedule_read_publications(const ev_view *view);
+__attribute__((warn_unused_result)) bool schedule_start_has_begun(const posts_state *posts, const schedule_entry *entry, int64_t now_utc);
+__attribute__((warn_unused_result)) const posting_content_state *schedule_read_content(const ev_view *view);
+__attribute__((warn_unused_result)) const posts_state *schedule_read_posts(const ev_view *view);
+__attribute__((warn_unused_result)) const rules_state *schedule_read_rules(const ev_view *view);
+void schedule_emit_post_scheduled(ev_out *out, const editorial_post_scheduled *event);
+void schedule_emit_rejected(ev_out *out, const editorial_rejected *event);
+void schedule_emit_pub_due(ev_out *out, const editorial_pub_due *event);
+void schedule_emit_post_missed(ev_out *out, const editorial_post_missed *event);
 
 void schedule_on_schedule_checked(const ev_view *view, const ev_head *head, const editorial_schedule_wanted *event,
                                   ev_out *out);

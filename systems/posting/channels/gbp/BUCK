@@ -43,6 +43,7 @@ c_library(
         "src/gbp_parse_part.h",
     ],
     deps = [
+        "//lib/fmt/httpdef:httpdef",
         "//lib/fmt/jlex:jlex",
         "//lib/fmt/jutf8:jutf8",
     ],
@@ -107,6 +108,7 @@ c_library(
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/shared/posting_content:posting_content",
     ],
+    visibility = ["PUBLIC"],
 )
 
 c_library(

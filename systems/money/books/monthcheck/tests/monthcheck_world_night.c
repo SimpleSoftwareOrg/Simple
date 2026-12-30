@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/monthcheck/tests/monthcheck_world.h"
 #include "systems/money/foreign/money_foreign.h"
 
@@ -69,7 +70,7 @@ uint32_t monthcheck_world_invoice(const world_invoice_spec *spec) {
 }
 
 static void put_text(money_invoices_slice *slice, uint32_t invoice, uint8_t slot, const char *text) {
-    uint16_t length = (uint16_t)strlen(text);
+    uint16_t length = testfit_u16(strlen(text));
     money_invoices_text *ref = &slice->records[invoice - 1u].text[slot];
     memcpy(slice->pool + slice->text_used, text, length);
     *ref = (money_invoices_text){.offset = slice->text_used, .length = length, .capacity = length};
@@ -103,7 +104,7 @@ bool world_receipt(const char *night, uint8_t reg, int32_t cash, int32_t card) {
 static void event_id(int32_t night, uint8_t identity[MONEY_VENUE_ID_BYTES]) {
     memset(identity, 0, MONEY_VENUE_ID_BYTES);
     for (uint32_t index = 0; index < NIGHT_BYTES; index++) {
-        identity[index] = (uint8_t)((uint32_t)night >> (BYTE_BITS * index));
+        identity[index] = ((uint32_t)night >> (BYTE_BITS * index)) & UINT8_MAX;
     }
     identity[MONEY_VENUE_ID_BYTES - 1u] = EVENT_MARK;
 }
@@ -130,7 +131,7 @@ bool world_shift(const world_shift_spec *spec) {
     event_id(night, row.event);
     row.position = POSITION;
     row.slot = spec->slot;
-    row.flags = (uint8_t)(spec->flags | STAFF_ROW_ADDED);
+    row.flags = spec->flags | STAFF_ROW_ADDED;
     row.person = spec->person;
     row.pay_cents = spec->pay;
     return world_fold(WORLD_TO_VENUE, MONEY_FOREIGN_STAFF_SHIFTS_ROW_SET, &row, sizeof row);

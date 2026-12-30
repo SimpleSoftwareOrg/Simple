@@ -5,6 +5,7 @@
 
 #include "lib/drv/rootkeys/rootkeys.h"
 #include "lib/drv/rootpages/rootpages.h"
+#include "lib/drv/rootstore/rootstore.h"
 #include "lib/sim/hostsim/src/hostsim_internal.h"
 
 typedef struct hostsim_watch {
@@ -75,6 +76,7 @@ static int32_t finish(hostsim *sim, int32_t code) {
     root_memory *memory = &sim->memory;
     root_crew crew = root_crew_of(&sim->job);
     process_ended(sim);
+    root_store_end(&crew);
     secrets_forget(&memory->store);
     wipe(&memory->access, sizeof memory->access);
     wipe(memory->why, sizeof memory->why);

@@ -5,10 +5,11 @@
 
 enum { KIT_TIME = 77, KIT_MACHINE = 3, KIT_REQUIRED = 40 };
 
-void kit_begin(landline *line, uint32_t count) {
+bool kit_begin(landline *line, uint32_t count) {
     memset(line, 0, sizeof *line);
-    kit_main_moved(line, 1);
-    for (uint32_t seat = 1; seat <= count; seat++) kit_join(line, seat);
+    bool begun = kit_main_moved(line, 1) == LANDLINE_APPLIED;
+    for (uint32_t seat = 1; begun && seat <= count; seat++) begun = kit_join(line, seat) == LANDLINE_APPLIED;
+    return begun;
 }
 
 landline_rc kit_join_version(landline *line, uint32_t seat, uint32_t change) {

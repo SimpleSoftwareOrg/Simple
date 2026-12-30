@@ -77,15 +77,15 @@ typedef struct club_calls_inner_in {
     uint8_t reserved[6];
 } club_calls_inner_in;
 
-uint8_t club_calls_u8_of(uint32_t value);
-uint16_t club_calls_u16_of(uint32_t value);
-uint32_t club_calls_u32_of(size_t value);
-bool club_calls_all_zero(const uint8_t *bytes, size_t count);
-uint8_t club_calls_classify_error(core_str_t text);
-uint8_t club_calls_refusal_why(core_str_t text);
-bool club_calls_json_parse_outer(core_str_t body, unsigned char *text_room, size_t text_cap,
-                                 club_calls_outer_out *outer);
-bool club_calls_json_parse_inner(const club_calls_inner_in *input, club_calls_done_arg *done,
-                                 club_calls_job *job);
+__attribute__((warn_unused_result)) uint8_t club_calls_u8_of(uint32_t value);
+__attribute__((warn_unused_result)) uint16_t club_calls_u16_of(uint32_t value);
+__attribute__((warn_unused_result)) uint32_t club_calls_u32_of(size_t value);
+__attribute__((warn_unused_result)) bool club_calls_all_zero(const uint8_t *bytes, size_t count);
+__attribute__((warn_unused_result)) uint8_t club_calls_classify_error(core_str_t text);
+__attribute__((warn_unused_result)) uint8_t club_calls_refusal_why(core_str_t text);
+__attribute__((warn_unused_result)) bool club_calls_json_parse_outer(core_str_t body, unsigned char *text_room, size_t text_cap,
+                                                                     club_calls_outer_out *outer);
+__attribute__((warn_unused_result)) bool club_calls_json_parse_inner(const club_calls_inner_in *input, club_calls_done_arg *done,
+                                                                     club_calls_job *job);
 
 #endif

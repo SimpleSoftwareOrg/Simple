@@ -93,9 +93,9 @@ static void t_limits_and_sizes_pinned_by_literal(ctest_t *test) {
     CHECK_EQ_U64(test, CHAN_SYNC_RATE_MAX_S, 3600);
     CHECK_EQ_U64(test, CHAN_SYNC_ALERT_STREAK, 5);
     CHECK_EQ_U64(test, CHAN_SYNC_REFRESH_FLOOR_S, 600);
-    CHECK_EQ_U64(test, sizeof(chan_sync_channel), 1248);
+    CHECK_EQ_U64(test, sizeof(chan_sync_channel), 1256);
     CHECK_EQ_U64(test, sizeof(chan_sync_item), 248);
-    CHECK_EQ_U64(test, sizeof(chan_sync_book), 35872);
+    CHECK_EQ_U64(test, sizeof(chan_sync_book), 36656);
 }
 
 
@@ -169,6 +169,12 @@ static void t_only_google_fetches_its_token(ctest_t *test) {
     }
 }
 
+static void t_only_the_photo_network_sends_a_container(ctest_t *test) {
+    for (uint32_t service = 0; service <= UINT8_MAX; service++) {
+        CHECK_EQ_U64(test, chan_sync_send_step((uint8_t)service), service == 5u ? CHANNELS_STEP_CONTAINER : CHANNELS_STEP_SINGLE);
+    }
+}
+
 static void t_only_an_api_channel_is_used(ctest_t *test) {
     static chan_sync_book book;
     chan_sync_channel *chan = &book.channels[0];
@@ -191,9 +197,64 @@ static void t_only_an_api_channel_is_used(ctest_t *test) {
     }
 }
 
+static void t_a_setting_that_shuts_a_channel_is_known(ctest_t *test) {
+    static const chan_sync_channel before = {.has_desc = 1, .enabled = 1, .mode = EDITORIAL_MODE_API, .service = 1};
+    static const chan_sync_channel fresh = {0};
+    CHECK(test, !chan_sync_setting_shuts(&before, EDITORIAL_MODE_API, 1, 1));
+    CHECK(test, !chan_sync_setting_shuts(&fresh, EDITORIAL_MODE_API, 1, 2));
+    CHECK(test, chan_sync_setting_shuts(&before, EDITORIAL_MODE_API, 0, 1));
+    CHECK(test, chan_sync_setting_shuts(&before, EDITORIAL_MODE_DESK, 1, 0));
+    CHECK(test, chan_sync_setting_shuts(&before, EDITORIAL_MODE_API, 1, 2));
+}
+
+static void t_a_shut_channel_is_disabled_or_not_at_the_api(ctest_t *test) {
+    static chan_sync_channel chan;
+    chan.has_desc = 1;
+    chan.enabled = 1;
+    chan.mode = EDITORIAL_MODE_API;
+    chan.service = 1;
+    CHECK(test, !chan_sync_is_shut(&chan) && !chan_sync_is_shut(NULL));
+    chan.enabled = 0;
+    CHECK(test, chan_sync_is_shut(&chan));
+    chan.enabled = 1;
+    chan.mode = EDITORIAL_MODE_MANUAL;
+    chan.service = 0;
+    CHECK(test, chan_sync_is_shut(&chan));
+    chan.has_desc = 0;
+    CHECK(test, !chan_sync_is_shut(&chan));
+}
+
+static bool select_a_call_is_wanted(void) {
+    outcall_want want;
+    return bench_find_output(CHANNELS_OUTCALL_WANT, 0, &want, sizeof want);
+}
+
+static void select_shut_a_channel_that_is_on(ctest_t *test) {
+    CHECK(test, chan_sync_bench_open());
+    CHECK(test, bench_add_channel(1, 1, EDITORIAL_CLASS_RECORD_ONLY, 0));
+    CHECK(test, bench_set_switch(1, 1));
+    CHECK(test, bench_set_channel_enabled(1, 0));
+    CHECK(test, !chan_sync_switch_is_on(bench_book(), 1));
+}
+
+static void t_a_channel_that_was_shut_comes_back_switched_off(ctest_t *test) {
+    select_shut_a_channel_that_is_on(test);
+    CHECK(test, bench_queue_pub(1, 1, EDITORIAL_MODE_API));
+    CHECK(test, bench_set_channel_enabled(1, 1));
+    CHECK(test, !select_a_call_is_wanted());
+    CHECK(test, bench_tick(0));
+    CHECK(test, !select_a_call_is_wanted());
+    CHECK(test, bench_set_switch(1, 1) && bench_tick(1));
+    CHECK(test, select_a_call_is_wanted());
+}
+
 CTEST_SUITE("chan_sync_select",
+            {"a_setting_that_shuts_a_channel_is_known", t_a_setting_that_shuts_a_channel_is_known},
+            {"a_shut_channel_is_disabled_or_not_at_the_api", t_a_shut_channel_is_disabled_or_not_at_the_api},
+            {"a_channel_that_was_shut_comes_back_switched_off", t_a_channel_that_was_shut_comes_back_switched_off},
             {"only_an_api_channel_is_used", t_only_an_api_channel_is_used},
             {"only_google_fetches_its_token", t_only_google_fetches_its_token},
+            {"only_the_photo_network_sends_a_container", t_only_the_photo_network_sends_a_container},
             {"token_life_is_counted_with_a_margin", t_token_life_is_counted_with_a_margin},
             {"token_is_held_until_its_last_second", t_token_is_held_until_its_last_second},
             {"token_is_asked_for_once_in_a_minute", t_token_is_asked_for_once_in_a_minute},

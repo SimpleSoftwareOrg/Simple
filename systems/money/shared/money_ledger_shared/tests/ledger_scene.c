@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/shared/money_ledger_shared/tests/ledger_scene.h"
 
 static char scene_order[SCENE_ORDER_BYTES];
@@ -47,7 +48,7 @@ void ledger_scene_set_tail(ledger_scene_fact *fact, const void *tail, uint32_t t
 }
 
 static uint32_t text_length(const char *text) {
-    return text == NULL ? 0 : (uint32_t)strlen(text);
+    return text == NULL ? 0 : testfit_u32(strlen(text));
 }
 
 const ledger_scene_fact *ledger_scene_entry_fact(uint32_t number, const ledger_scene_entry *given) {
@@ -57,7 +58,7 @@ const ledger_scene_fact *ledger_scene_entry_fact(uint32_t number, const ledger_s
                                       .recorded_by = SCENE_PERSON, .import_key = given->import_key,
                                       .replaces = given->replaces, .direction = given->direction, .kind = given->kind,
                                       .category = given->category, .till = given->till,
-                                      .counterparty_bytes = (uint16_t)first, .note_bytes = (uint16_t)second,
+                                      .counterparty_bytes = testfit_u16(first), .note_bytes = testfit_u16(second),
                                       .flags = given->flags, .text_missing = given->text_missing};
     ledger_scene_fact *fact = ledger_scene_bare_fact(MONEY_LEDGER_ENTRY_ADDED, &fixed, sizeof fixed);
     if (first > 0) ledger_scene_set_tail(fact, given->counterparty, first);
@@ -67,8 +68,8 @@ const ledger_scene_fact *ledger_scene_entry_fact(uint32_t number, const ledger_s
 
 const ledger_scene_fact *ledger_scene_void_flagged_fact(uint32_t number, uint32_t entry, const char *reason, uint8_t flags) {
     uint32_t length = text_length(reason);
-    money_ledger_entry_voided fixed = {.entry = entry, .voided_by = SCENE_OTHER_PERSON, .number = (uint16_t)number,
-                                       .flags = flags, .reason_bytes = (uint8_t)length};
+    money_ledger_entry_voided fixed = {.entry = entry, .voided_by = SCENE_OTHER_PERSON, .number = testfit_u16(number),
+                                       .flags = flags, .reason_bytes = testfit_u8(length)};
     ledger_scene_fact *fact = ledger_scene_bare_fact(MONEY_LEDGER_ENTRY_VOIDED, &fixed, sizeof fixed);
     if (length > 0) ledger_scene_set_tail(fact, reason, length);
     return fact;
@@ -83,7 +84,7 @@ const ledger_scene_fact *ledger_scene_count_fact(uint32_t number, const ledger_s
     money_ledger_count_recorded fixed = {.count = number, .night = given->night, .counted_cents = given->counted_cents,
                                          .recorded_by = SCENE_PERSON, .book_cents = given->book_cents,
                                          .import_key = given->import_key, .correction_entry = given->correction_entry,
-                                         .note_bytes = (uint16_t)length, .flags = given->flags,
+                                         .note_bytes = testfit_u16(length), .flags = given->flags,
                                          .text_missing = given->text_missing};
     ledger_scene_fact *fact = ledger_scene_bare_fact(MONEY_LEDGER_COUNT_RECORDED, &fixed, sizeof fixed);
     if (length > 0) ledger_scene_set_tail(fact, given->note, length);
@@ -139,7 +140,7 @@ static void book_correction(money_ledger_shared_ledger *ledger, int32_t night, i
     uint8_t direction = difference < 0 ? LEDGER_SHARED_OUT : LEDGER_SHARED_IN;
     ledger_scene_entry given = ledger_scene_typed(direction, LEDGER_SHARED_KIND_CORRECTION,
                                                   LEDGER_SHARED_CATEGORY_COUNT_RECONCILIATION,
-                                                  (int32_t)(difference < 0 ? -difference : difference));
+                                                  testfit_signed_i32(difference < 0 ? -difference : difference));
     given.night = night;
     given.flags = LEDGER_SHARED_FLAG_FROM_COUNT;
     given.counterparty = NULL;
@@ -173,7 +174,7 @@ static size_t append_number(char *out, size_t slot, char letter, uint32_t number
     if (slot > 0) out[slot++] = ' ';
     out[slot++] = letter;
     do {
-        digits[used++] = (char)('0' + number % 10u);
+        digits[used++] = '0' + number % 10u;
         number /= 10u;
     } while (number != 0 && used < sizeof digits);
     while (used > 0) out[slot++] = digits[--used];

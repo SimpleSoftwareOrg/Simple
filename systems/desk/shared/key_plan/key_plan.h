@@ -17,11 +17,11 @@ typedef struct key_plan_step {
 
 enum { KEY_PLAN_NUMBER_CLOSE_KEY = GUEST_KEY_SPACE };
 
-bool key_plan_needs_number(uint32_t code_point);
-bool key_plan_goes_in(uint32_t code_point);
-uint32_t key_plan_decode(const uint8_t *bytes, size_t length, uint32_t *code_point);
-uint32_t key_plan_code_point(uint32_t code_point, key_plan_step steps[KEY_PLAN_STEPS_MAX]);
-bool key_plan_text_count(const uint8_t *bytes, size_t length, uint64_t *count);
-bool key_plan_layout_key(uint16_t key_code);
+__attribute__((warn_unused_result)) bool key_plan_needs_number(uint32_t code_point);
+__attribute__((warn_unused_result)) bool key_plan_goes_in(uint32_t code_point);
+__attribute__((warn_unused_result)) uint32_t key_plan_decode(const uint8_t *bytes, size_t length, uint32_t *code_point);
+__attribute__((warn_unused_result)) uint32_t key_plan_code_point(uint32_t code_point, key_plan_step steps[KEY_PLAN_STEPS_MAX]);
+__attribute__((warn_unused_result)) bool key_plan_text_count(const uint8_t *bytes, size_t length, uint64_t *count);
+__attribute__((warn_unused_result)) bool key_plan_layout_key(uint16_t key_code);
 
 #endif

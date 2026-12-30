@@ -1,0 +1,38 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["switches_catalog.c"],
+    headers = ["switches_catalog.h"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "book",
+    srcs = ["src/switches_fold.c", "src/switches_read.c", "src/switches_table.c"],
+    headers = ["src/switches_inner.h", "switches_book.h"],
+    exported_deps = [
+        ":catalog",
+        "//lib/base/core:core",
+        "//lib/ds/relroute:relroute",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "switches_lock", src = "switches.lock", symbol = "switches_lock", max_bytes = 65536)
+
+c_test(
+    name = "switches_lock_test",
+    srcs = ["tests/switches_lock_test.c"],
+    deps = [":catalog", ":switches_lock", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "switches_payload_test",
+    srcs = ["tests/switches_payload_test.c"],
+    deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(name = "switches_table_test", srcs = ["tests/switches_table_test.c"], deps = [":book"])

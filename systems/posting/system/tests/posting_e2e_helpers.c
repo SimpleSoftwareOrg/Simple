@@ -39,17 +39,18 @@ evstep_rc e2e_plain_rule(posting_bench *bench, uint8_t channel, uint8_t enabled)
 }
 
 evstep_rc e2e_set_channel(posting_bench *bench, const e2e_chan_spec *spec) {
+    static const char plain[] = "chan";
+    const char *name = spec->name != NULL ? spec->name : plain;
     uint32_t total = 0;
     editorial_channel_desc desc = {
         .text_max_chars = 2200u, .caption_max_chars = 1024u, .image_max_bytes = 5242880u,
         .sched_min_s = 0u, .sched_max_s = 86400u, .flags = spec->flags,
-        .media_formats = EDITORIAL_MEDIA_JPEG, .image_max = spec->image_max != 0u ? spec->image_max : 1u,
+        .media_formats = EDITORIAL_MEDIA_JPEG, .image_max = spec->image_max != 0u ? spec->image_max : 1u, .image_min = spec->image_min,
         .channel = spec->channel, .mode = spec->mode, .outcome_class = spec->outcome_class, .service = spec->service,
-        .enabled = 1u, .image_rule = EDITORIAL_IMAGE_PUBLIC_HTTPS, .lang_count = 1u,
-        .langs = {'e', 'n'}, .name_bytes = 4u};
-    if (!e2e_u32(sizeof desc + 4u, &total)) return EVSTEP_ARG;
+        .enabled = spec->is_off != 0u ? 0u : 1u, .image_rule = EDITORIAL_IMAGE_PUBLIC_HTTPS, .lang_count = 1u, .langs = {'e', 'n'}};
+    if (!e2e_u8(strlen(name), &desc.name_bytes) || !e2e_u32(sizeof desc + desc.name_bytes, &total)) return EVSTEP_ARG;
     memcpy(e2e_buf, &desc, sizeof desc);
-    memcpy(e2e_buf + sizeof desc, "chan", 4u);
+    memcpy(e2e_buf + sizeof desc, name, desc.name_bytes);
     if (posting_bench_step(bench, EDITORIAL_CHANNEL_DESC, e2e_buf, total) != EVSTEP_DONE) return EVSTEP_ARG;
     return e2e_plain_rule(bench, spec->channel, 1u);
 }
@@ -314,15 +315,19 @@ uint32_t e2e_count_token_calls(const posting_bench *bench) {
     return found;
 }
 
-uint32_t e2e_area_count_kind(const posting_bench *bench, uint16_t kind) {
+uint32_t e2e_area_count_either(const posting_bench *bench, uint16_t kind, uint16_t other) {
     uint32_t offset = 0;
     uint32_t found = 0;
     rawfile_record rec;
     while (offset < bench->area.used && rawfile_parse(bench->area.bytes + offset, bench->area.used - offset, offset, &rec)) {
-        if (rec.head.kind == kind) found += 1u;
+        if (rec.head.kind == kind || rec.head.kind == other) found += 1u;
         offset += rec.size;
     }
     return found;
+}
+
+uint32_t e2e_area_count_kind(const posting_bench *bench, uint16_t kind) {
+    return e2e_area_count_either(bench, kind, kind);
 }
 
 static bool bytes_contain(const unsigned char *hay, uint32_t hay_len, const char *needle) {
@@ -336,6 +341,17 @@ static bool bytes_contain(const unsigned char *hay, uint32_t hay_len, const char
 
 static bool is_request(uint16_t kind) {
     return kind == CHANNELS_OUTCALL_REQUEST || kind == CHANNELS_OUTCALL_REQUEST_HEADERS;
+}
+
+uint32_t e2e_area_count_request_text(const posting_bench *bench, const char *needle) {
+    uint32_t offset = 0;
+    uint32_t found = 0;
+    rawfile_record rec;
+    while (offset < bench->area.used && rawfile_parse(bench->area.bytes + offset, bench->area.used - offset, offset, &rec)) {
+        if (is_request(rec.head.kind) && bytes_contain(rec.payload, rec.head.len, needle)) found += 1u;
+        offset += rec.size;
+    }
+    return found;
 }
 
 bool e2e_area_has_request_text(const posting_bench *bench, const char *needle) {

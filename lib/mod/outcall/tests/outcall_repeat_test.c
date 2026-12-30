@@ -80,6 +80,8 @@ static void t_ok_unknown_and_lost_are_never_repeated_even_with_nothing_sent(ctes
     check_never_repeated(test, OUTCALL_OUTCOME_OK, 0);
     check_never_repeated(test, OUTCALL_OUTCOME_UNKNOWN, 0);
     check_never_repeated(test, OUTCALL_OUTCOME_LOST, 0);
+    check_never_repeated(test, OUTCALL_OUTCOME_KEY_LOCKED, 0);
+    check_never_repeated(test, OUTCALL_OUTCOME_KEY_AWAY, 0);
 }
 
 static void t_a_failure_marked_past_sent_is_never_repeated(ctest_t *test) {

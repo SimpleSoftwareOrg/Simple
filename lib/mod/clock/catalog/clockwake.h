@@ -22,13 +22,13 @@ typedef struct clockwake_probe {
     clockwake_need_fn need;
 } clockwake_probe;
 
-uint32_t clockwake_fold(uint32_t wake_s, const clock_wake *wake);
-uint32_t clockwake_end(int64_t time_us, uint32_t wait_s);
-uint32_t clockwake_left(uint32_t end_s, uint32_t wait_s, int64_t time_us);
-clockwake_need clockwake_data(int64_t until_s, bool time_known);
-clockwake_need clockwake_least(clockwake_need first, clockwake_need second);
-bool clockwake_after_tick(ev_out *out, uint16_t kind, clockwake_need need, const clock_tick *tick);
-bool clockwake_after_step(ev_out *out, uint16_t kind, clockwake_need need, uint32_t wake_s);
-bool clockwake_after_start(ev_out *out, uint16_t kind, clockwake_need need);
+__attribute__((warn_unused_result)) uint32_t clockwake_fold(uint32_t wake_s, const clock_wake *wake);
+__attribute__((warn_unused_result)) uint32_t clockwake_end(int64_t time_us, uint32_t wait_s);
+__attribute__((warn_unused_result)) uint32_t clockwake_left(uint32_t end_s, uint32_t wait_s, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need clockwake_data(int64_t until_s, bool time_known);
+__attribute__((warn_unused_result)) clockwake_need clockwake_least(clockwake_need first, clockwake_need second);
+void clockwake_after_tick(ev_out *out, uint16_t kind, clockwake_need need, const clock_tick *tick);
+void clockwake_after_step(ev_out *out, uint16_t kind, clockwake_need need, uint32_t wake_s);
+void clockwake_after_start(ev_out *out, uint16_t kind, clockwake_need need);
 
 #endif

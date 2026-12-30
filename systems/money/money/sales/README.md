@@ -1,16 +1,16 @@
 # money.sales
 
 The domain module of the sales part of the `money` subsystem of the `money` system (`plan/wave5/port.md` sections 4.1 to 4.3 and
-4.5, D34, the T643a row of 11.4; rulings T1, AD1, AE1, AE4). It decides the two sales requests, `money.sales_put_receipt` and
-`money.sales_put_taken_up_to`, over the part `money.sales_shared` (T642a), and publishes `money.sales_night_figures`, the figures
+4.5, D34, the T643a row of 11.4; rulings T1, AD1, AE1, AE4). It decides the three sales requests, `money.sales_put_receipt`,
+`money.sales_put_taken_up_to` and `money.sales_put_night_income`, over the part `money.sales_shared` (T642a), and publishes `money.sales_night_figures`, the figures
 Venue reads. It replaces the reactor of the old `systems/club/money/sales` (`sales_react`); the state and the selectors are
 `money.sales_shared`'s. It is built on the merged catalog `systems/money/money/catalog` (T640a), which it does not change.
 
 | Part | Content |
 |---|---|
 | module name | `money.sales`; descriptor `sales_module` (`src/sales_glue.c`) |
-| handles | `money.sales_put_receipt`, `money.sales_put_taken_up_to` |
-| emits | receipt: `money.sales_night_totals_dropped`, `money.sales_receipt_set`, `money.sales_rejected` (at most one each), `money.sales_night_figures` (at most 2); mark: `money.sales_taken_up_to`, `money.sales_rejected` (at most one each), `money.sales_night_figures` (at most 64) |
+| handles | `money.sales_put_receipt`, `money.sales_put_taken_up_to`, `money.sales_put_night_income` |
+| emits | receipt: `money.sales_night_totals_dropped`, `money.sales_receipt_set`, `money.sales_rejected` (at most one each), `money.sales_night_figures` (at most 2); mark: `money.sales_taken_up_to`, `money.sales_rejected` (at most one each), `money.sales_night_figures` (at most 64); income: `money.sales_night_totals_set`, `money.sales_night_visitors_set`, `money.sales_rejected`, `money.sales_night_figures`, `money.answered_income` (at most one each) |
 | reads | `money.sales_shared` (`money_sales_shared_sales`, 3,801,120 bytes) |
 | state | none; no fold, no scratch |
 | exported | `sales.h`: `sales_figures` (the 8 fixed bytes and the 48 hour records, 392 bytes) and `sales_night_figures_of` |
@@ -50,7 +50,16 @@ figures. A mark outside 1..start of night 47,482 emits `money.sales_rejected` (c
 the stored one, or less than 600 s after it in the same night, emits nothing (computed as `stored > up_to - 600`, safe for
 any stored value); otherwise `money.sales_taken_up_to` and the figures.
 
-`BAD_NIGHT`, `BAD_AMOUNT` and `BAD_TIME` have no name in the catalog header: `sales.h` names them.
+The income of a night (`src/sales_income.c`), entered by hand for a night without receipts; a request with a broken call prefix is dropped.
+Checks in order: `BAD_NIGHT` (2), `BAD_AMOUNT` (3) for bar or door outside 0..100,000,000 or visitors above 100,000, `BAD_TIME` (4) for a
+night that is not over at the time of the step (it ends where the next one starts; an unknown time is refused too), `HAS_RECEIPTS` (6),
+because receipts always win, and `FULL` (7). A refusal emits `money.sales_rejected` (command 2) and the answer. Equal bar and door, with
+visitors equal or left out (0), are answered unchanged and store nothing. Otherwise `money.sales_night_totals_set` when bar, door or the
+source change, `money.sales_night_visitors_set` when visitors are given and differ, the figures when they change (the first totals of a
+night; a correction changes no figure of Venue, whose record holds no totals), and last `money.answered_income` with what the night held before.
+Visitors left out keep the stored ones. A receipt that arrives later drops the totals, and with them the visitors.
+
+`BAD_NIGHT` and `BAD_AMOUNT` have no name in the catalog header: `sales.h` names them.
 
 Stored values (T1): the used night count is the smaller of `n_nights` and 1,024; nights stored out of order are walked once
 each (a night not above the previous is skipped); dropped totals are clamped; an hour bucket wraps as the fold does; a kept
@@ -58,8 +67,8 @@ record whose night has no record or is outside the range withdraws nothing.
 
 ## What differs from the old module
 
-- The totals command is gone (T640a): `money.sales_night_totals_set` is written by the converter only, so its reactor cases
-  are folds here or n/a (below).
+- The totals command was gone (T640a) and came back as `money.sales_put_night_income`, which a person calls and which is answered. The old
+  reactor cases of the command are folds here or n/a (below); the cases of the new request are in `sales_income_test.c`.
 - Every accepted receipt or mark that changes a night's figures now also emits `money.sales_night_figures` (D34). Ported cases
   that counted facts count them without the figures (`sales_rx_test.c`) or expect the figures after the facts.
 - The old overflow mark (`emit_overflow_is_marked_past_the_cap`) is the runtime's: an emit beyond a declared `most` is refused
@@ -90,6 +99,7 @@ Every old test of `systems/club/money/sales/tests` that T642a left is below; a k
 | `tests/sales_figures_test.c` | the figures: door then bar, publish on change, a moved receipt, a totals night, the pure function, a refused step |
 | `tests/sales_marks_test.c` | nights turned final by a mark, the 64 bound, a late receipt |
 | `tests/sales_stored_test.c` | ruling T1: counts, marks, hours, totals, sources, frozen nights and kept records at the limits; refold; the head time |
+| `tests/sales_income_test.c` | the income request: stored, unchanged, corrected, visitors left out, each refusal and their order, the end of the night, a later receipt, a refold |
 | `tests/sales_fuzz_model.*`, `tests/sales_fuzz.c` | the fuzz model in plain C from the old rules (linear searches, the figures from scratch, the shared fold for the part after) and the fuzz target: a preset part with extreme nights, hours, sources, totals, kept records and marks, up to 12 stored facts, then up to 4 requests compared with the model byte for byte and the part after; 1 in 128 (by a hash of the input) through the kit with a refold at the end |
 | `tests/corpus/` | inputs that once failed, replayed by hand with `<bin> -runs=1 tests/corpus/<file>`; each has a unit test of the same name that always runs |
 
@@ -103,7 +113,7 @@ Every old test of `systems/club/money/sales/tests` that T642a left is below; a k
 | `src/sales_check.c` | the checks of a receipt and a mark, the kept record |
 | `src/sales_change.c` | the figures of one night before and after a change |
 | `src/sales_figures.c` | `sales_night_figures_of` and the publication |
-| `src/sales_receipt.c`, `src/sales_mark.c` | the two handlers |
+| `src/sales_receipt.c`, `src/sales_mark.c`, `src/sales_income.c` | the three handlers |
 
 ## Mutation check
 

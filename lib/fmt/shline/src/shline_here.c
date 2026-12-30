@@ -25,7 +25,7 @@ static bool shline_is_mark(shline_cursor *scan, core_str_t mark, bool plain) {
 static void shline_line_skip(shline_cursor *cursor, bool plain) {
     uint8_t byte = shline_line_byte(cursor, plain);
     while (byte != '\n' && byte != '\0') {
-        cursor->cur += plain && byte == '\\' && cursor->stop - cursor->cur >= 2u ? 2u : 1u;
+        cursor->cur += plain && byte == '\\' && cursor->stop - cursor->cur >= SHLINE_ESCAPED_BYTES ? SHLINE_ESCAPED_BYTES : 1u;
         byte = shline_line_byte(cursor, plain);
     }
     cursor->cur += byte == '\n' ? 1u : 0u;

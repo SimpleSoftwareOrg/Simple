@@ -260,54 +260,54 @@ _Static_assert(LEDGER_SHARED_COUNTERPARTY_MAX <= UINT8_MAX, "a counterparty leng
 extern const ev_module money_ledger_shared_module;
 extern const int32_t money_ledger_shared_denomination_cents[LEDGER_SHARED_DENOMINATIONS];
 
-core_str_t money_ledger_shared_kind_name(uint8_t kind);
-bool money_ledger_shared_kind_from_name(core_str_t name, uint8_t *kind);
-core_str_t money_ledger_shared_category_name(uint8_t category);
-bool money_ledger_shared_category_from_name(core_str_t name, uint8_t *category);
-uint8_t money_ledger_shared_default_category(uint8_t kind);
-bool money_ledger_shared_combination_ok(uint8_t direction, uint8_t kind, uint8_t category, uint8_t till);
+__attribute__((warn_unused_result)) core_str_t money_ledger_shared_kind_name(uint8_t kind);
+__attribute__((warn_unused_result)) bool money_ledger_shared_kind_from_name(core_str_t name, uint8_t *kind);
+__attribute__((warn_unused_result)) core_str_t money_ledger_shared_category_name(uint8_t category);
+__attribute__((warn_unused_result)) bool money_ledger_shared_category_from_name(core_str_t name, uint8_t *category);
+__attribute__((warn_unused_result)) uint8_t money_ledger_shared_default_category(uint8_t kind);
+__attribute__((warn_unused_result)) bool money_ledger_shared_combination_ok(uint8_t direction, uint8_t kind, uint8_t category, uint8_t till);
 
-const money_ledger_shared_record *money_ledger_shared_entry(const money_ledger_shared_ledger *ledger, uint32_t entry);
-const money_ledger_shared_count *money_ledger_shared_count_of(const money_ledger_shared_ledger *ledger, uint32_t count);
-const money_ledger_shared_void *money_ledger_shared_void_of(const money_ledger_shared_ledger *ledger, uint32_t entry);
-uint32_t money_ledger_shared_replaced_entry(const money_ledger_shared_ledger *ledger, uint32_t entry);
-uint32_t money_ledger_shared_corrected_count(const money_ledger_shared_ledger *ledger, uint32_t entry);
-uint32_t money_ledger_shared_imported_entry(const money_ledger_shared_ledger *ledger, int32_t night, uint32_t import_key);
-uint32_t money_ledger_shared_imported_count(const money_ledger_shared_ledger *ledger, int32_t night, uint32_t import_key);
+__attribute__((warn_unused_result)) const money_ledger_shared_record *money_ledger_shared_entry(const money_ledger_shared_ledger *ledger, uint32_t entry);
+__attribute__((warn_unused_result)) const money_ledger_shared_count *money_ledger_shared_count_of(const money_ledger_shared_ledger *ledger, uint32_t count);
+__attribute__((warn_unused_result)) const money_ledger_shared_void *money_ledger_shared_void_of(const money_ledger_shared_ledger *ledger, uint32_t entry);
+__attribute__((warn_unused_result)) uint32_t money_ledger_shared_replaced_entry(const money_ledger_shared_ledger *ledger, uint32_t entry);
+__attribute__((warn_unused_result)) uint32_t money_ledger_shared_corrected_count(const money_ledger_shared_ledger *ledger, uint32_t entry);
+__attribute__((warn_unused_result)) uint32_t money_ledger_shared_imported_entry(const money_ledger_shared_ledger *ledger, int32_t night, uint32_t import_key);
+__attribute__((warn_unused_result)) uint32_t money_ledger_shared_imported_count(const money_ledger_shared_ledger *ledger, int32_t night, uint32_t import_key);
 
-core_str_t money_ledger_shared_counterparty(const money_ledger_shared_ledger *ledger, uint32_t entry);
-core_str_t money_ledger_shared_note(const money_ledger_shared_ledger *ledger, uint32_t entry);
-uint16_t money_ledger_shared_note_len(const money_ledger_shared_ledger *ledger, uint32_t entry);
-bool money_ledger_shared_note_complete(const money_ledger_shared_ledger *ledger, uint32_t entry);
-bool money_ledger_shared_note_missing(const money_ledger_shared_ledger *ledger, uint32_t entry);
-core_str_t money_ledger_shared_count_note(const money_ledger_shared_ledger *ledger, uint32_t count);
-bool money_ledger_shared_count_note_complete(const money_ledger_shared_ledger *ledger, uint32_t count);
-bool money_ledger_shared_count_note_missing(const money_ledger_shared_ledger *ledger, uint32_t count);
-core_str_t money_ledger_shared_void_reason(const money_ledger_shared_ledger *ledger, uint32_t entry);
+__attribute__((warn_unused_result)) core_str_t money_ledger_shared_counterparty(const money_ledger_shared_ledger *ledger, uint32_t entry);
+__attribute__((warn_unused_result)) core_str_t money_ledger_shared_note(const money_ledger_shared_ledger *ledger, uint32_t entry);
+__attribute__((warn_unused_result)) uint16_t money_ledger_shared_note_len(const money_ledger_shared_ledger *ledger, uint32_t entry);
+__attribute__((warn_unused_result)) bool money_ledger_shared_note_complete(const money_ledger_shared_ledger *ledger, uint32_t entry);
+__attribute__((warn_unused_result)) bool money_ledger_shared_note_missing(const money_ledger_shared_ledger *ledger, uint32_t entry);
+__attribute__((warn_unused_result)) core_str_t money_ledger_shared_count_note(const money_ledger_shared_ledger *ledger, uint32_t count);
+__attribute__((warn_unused_result)) bool money_ledger_shared_count_note_complete(const money_ledger_shared_ledger *ledger, uint32_t count);
+__attribute__((warn_unused_result)) bool money_ledger_shared_count_note_missing(const money_ledger_shared_ledger *ledger, uint32_t count);
+__attribute__((warn_unused_result)) core_str_t money_ledger_shared_void_reason(const money_ledger_shared_ledger *ledger, uint32_t entry);
 
-int64_t money_ledger_shared_balance(const money_ledger_shared_ledger *ledger);
-int64_t money_ledger_shared_balance_after(const money_ledger_shared_ledger *ledger, int32_t night);
-int32_t money_ledger_shared_last_night(const money_ledger_shared_ledger *ledger);
-size_t money_ledger_shared_lines(const money_ledger_shared_ledger *ledger, const money_ledger_shared_filter *filter,
-                                 money_ledger_shared_page *page, money_ledger_shared_view *rows);
+__attribute__((warn_unused_result)) int64_t money_ledger_shared_balance(const money_ledger_shared_ledger *ledger);
+__attribute__((warn_unused_result)) int64_t money_ledger_shared_balance_after(const money_ledger_shared_ledger *ledger, int32_t night);
+__attribute__((warn_unused_result)) int32_t money_ledger_shared_last_night(const money_ledger_shared_ledger *ledger);
+__attribute__((warn_unused_result)) size_t money_ledger_shared_lines(const money_ledger_shared_ledger *ledger, const money_ledger_shared_filter *filter,
+                                                                     money_ledger_shared_page *page, money_ledger_shared_view *rows);
 
-uint32_t money_ledger_shared_last_count(const money_ledger_shared_ledger *ledger, int32_t up_to_night);
-bool money_ledger_shared_count_view_of(const money_ledger_shared_ledger *ledger, uint32_t count,
-                                       money_ledger_shared_count_view *out);
-size_t money_ledger_shared_counts_between(const money_ledger_shared_ledger *ledger, const money_ledger_shared_range *range,
-                                          money_ledger_shared_page *page, money_ledger_shared_count_view *rows);
+__attribute__((warn_unused_result)) uint32_t money_ledger_shared_last_count(const money_ledger_shared_ledger *ledger, int32_t up_to_night);
+__attribute__((warn_unused_result)) bool money_ledger_shared_count_view_of(const money_ledger_shared_ledger *ledger, uint32_t count,
+                                                                           money_ledger_shared_count_view *out);
+__attribute__((warn_unused_result)) size_t money_ledger_shared_counts_between(const money_ledger_shared_ledger *ledger, const money_ledger_shared_range *range,
+                                                                              money_ledger_shared_page *page, money_ledger_shared_count_view *rows);
 
-bool money_ledger_shared_totals_of(const money_ledger_shared_ledger *ledger, int32_t from_night, int32_t to_night,
-                                   money_ledger_shared_totals *out);
-int64_t money_ledger_shared_till_cash(const money_ledger_shared_ledger *ledger, int32_t night);
-uint32_t money_ledger_shared_till_entry(const money_ledger_shared_ledger *ledger, int32_t night);
-bool money_ledger_shared_space_of(const money_ledger_shared_ledger *ledger, money_ledger_shared_space *out);
+__attribute__((warn_unused_result)) bool money_ledger_shared_totals_of(const money_ledger_shared_ledger *ledger, int32_t from_night, int32_t to_night,
+                                                                       money_ledger_shared_totals *out);
+__attribute__((warn_unused_result)) int64_t money_ledger_shared_till_cash(const money_ledger_shared_ledger *ledger, int32_t night);
+__attribute__((warn_unused_result)) uint32_t money_ledger_shared_till_entry(const money_ledger_shared_ledger *ledger, int32_t night);
+__attribute__((warn_unused_result)) bool money_ledger_shared_space_of(const money_ledger_shared_ledger *ledger, money_ledger_shared_space *out);
 
-int64_t money_ledger_shared_balance_before(const money_ledger_shared_ledger *ledger, uint32_t index);
-uint32_t money_ledger_shared_entry_position(const money_ledger_shared_ledger *ledger, int32_t night, uint8_t flags,
-                                            uint32_t entry);
-uint32_t money_ledger_shared_count_position(const money_ledger_shared_ledger *ledger, int32_t night);
-bool money_ledger_shared_count_follows(const money_ledger_shared_ledger *ledger, uint32_t position);
-int32_t money_ledger_shared_last_night_not_voided(const money_ledger_shared_ledger *ledger);
+__attribute__((warn_unused_result)) int64_t money_ledger_shared_balance_before(const money_ledger_shared_ledger *ledger, uint32_t index);
+__attribute__((warn_unused_result)) uint32_t money_ledger_shared_entry_position(const money_ledger_shared_ledger *ledger, int32_t night, uint8_t flags,
+                                                                                uint32_t entry);
+__attribute__((warn_unused_result)) uint32_t money_ledger_shared_count_position(const money_ledger_shared_ledger *ledger, int32_t night);
+__attribute__((warn_unused_result)) bool money_ledger_shared_count_follows(const money_ledger_shared_ledger *ledger, uint32_t position);
+__attribute__((warn_unused_result)) int32_t money_ledger_shared_last_night_not_voided(const money_ledger_shared_ledger *ledger);
 
 #endif

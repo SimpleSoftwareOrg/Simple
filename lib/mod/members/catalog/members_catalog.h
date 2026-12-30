@@ -6,7 +6,7 @@
 
 #include "lib/rt/evdecl/evdecl.h"
 
-enum { PEOPLE_ADDRESS_MOST = 254, PEOPLE_NAME_MOST = 128, PEOPLE_SEAL_MOST = 40, PEOPLE_DIGEST_BYTES = 32 };
+enum { PEOPLE_ADDRESS_MOST = 254, PEOPLE_NAME_MOST = 128, PEOPLE_SEAL_MOST = 40, PEOPLE_DIGEST_BYTES = 32, PEOPLE_MADE_BY_BYTES = 5 };
 
 enum {
     PEOPLE_ADDRESS_HELD_MOST = PEOPLE_ADDRESS_MOST + PEOPLE_SEAL_MOST,
@@ -160,7 +160,7 @@ typedef struct people_person {
     uint8_t held;
     uint8_t seal_version;
     uint8_t owner;
-    uint8_t reserved[5];
+    uint8_t made_by[PEOPLE_MADE_BY_BYTES];
     uint8_t address_digest[PEOPLE_DIGEST_BYTES];
     char address[PEOPLE_ADDRESS_HELD_MOST];
     char name[PEOPLE_NAME_HELD_MOST];

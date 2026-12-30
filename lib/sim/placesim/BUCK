@@ -1,18 +1,25 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "placesim",
     srcs = [
+        "src/placesim_account.c",
+        "src/placesim_files.c",
         "src/placesim_machine.c",
+        "src/placesim_moving.c",
         "src/placesim_queue.c",
         "src/placesim_result.c",
         "src/placesim_run.c",
+        "src/placesim_session.c",
+        "src/placesim_share.c",
+        "src/placesim_wait.c",
     ],
     headers = [
         "placesim.h",
         "src/placesim_internal.h",
     ],
     exported_deps = [
+        "//lib/ds/accountroom:accountroom",
         "//lib/ds/demand:demand",
         "//lib/ds/placerule:placerule",
     ],
@@ -26,6 +33,13 @@ c_library(
     exported_deps = [":placesim"],
 )
 
+c_library(
+    name = "placesim_moving_kit",
+    srcs = ["tests/placesim_moving_kit.c"],
+    headers = ["tests/placesim_moving_kit.h"],
+    exported_deps = [":placesim_kit"],
+)
+
 c_test(name = "placesim_time_test", srcs = ["tests/placesim_time_test.c"], deps = [":placesim_kit"])
 
 c_test(name = "placesim_claim_test", srcs = ["tests/placesim_claim_test.c"], deps = [":placesim_kit"])
@@ -37,4 +51,70 @@ c_test(
         ":placesim_kit",
         "//lib/sim/simrng:simrng",
     ],
+)
+
+c_test(name = "placesim_disk_test", srcs = ["tests/placesim_disk_test.c"], deps = [":placesim_moving_kit"])
+
+c_test(name = "placesim_files_test", srcs = ["tests/placesim_files_test.c"], deps = [":placesim_moving_kit"])
+
+c_test(
+    name = "placesim_moving_test",
+    srcs = ["tests/placesim_moving_test.c"],
+    deps = [
+        ":placesim_moving_kit",
+        "//lib/ds/moverule:moverule",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_fuzz(name = "placesim_fuzz", srcs = ["tests/placesim_fuzz.c"], deps = [":placesim_moving_kit"])
+
+c_test(name = "placesim_session_test", srcs = ["tests/placesim_session_test.c"], deps = [":placesim_kit"])
+
+c_test(name = "placesim_session_edge_test", srcs = ["tests/placesim_session_edge_test.c"], deps = [":placesim_kit"])
+
+# A library may not name the ctest target, so tests/placesim_session_kit.c is listed in the `srcs` of every c_test.
+c_library(
+    name = "placesim_session_kit",
+    srcs = [],
+    headers = ["tests/placesim_session_kit.h"],
+    exported_deps = [":placesim_kit"],
+)
+
+c_test(
+    name = "placesim_session_full_test",
+    srcs = [
+        "tests/placesim_session_full_test.c",
+        "tests/placesim_session_kit.c",
+    ],
+    deps = [":placesim_session_kit"],
+)
+
+c_test(
+    name = "placesim_session_account_test",
+    srcs = [
+        "tests/placesim_session_account_test.c",
+        "tests/placesim_session_kit.c",
+    ],
+    deps = [":placesim_session_kit"],
+)
+
+c_fuzz(name = "placesim_session_fuzz", srcs = ["tests/placesim_session_fuzz.c"], deps = [":placesim_kit"])
+
+c_test(
+    name = "placesim_session_random_test",
+    srcs = ["tests/placesim_session_random_test.c"],
+    deps = [
+        ":placesim_kit",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_test(
+    name = "placesim_session_wake_test",
+    srcs = [
+        "tests/placesim_session_kit.c",
+        "tests/placesim_session_wake_test.c",
+    ],
+    deps = [":placesim_session_kit"],
 )

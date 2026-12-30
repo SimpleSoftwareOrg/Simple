@@ -1,20 +1,20 @@
 # money.view_money
 
 The view module of Money's `money` tool group (`plan/wave5/port.md` 4.1, 4.5 and the T643f row of 11.4; `plan/wave5/host.md`
-5.2 to 5.4 its shape): it turns the one closing record `money.answered_money` into the bytes a client gets, as one `call.reply`
+5.2 to 5.4 its shape): it turns the closing records `money.answered_money` and `money.answered_income` into the bytes a client gets, as one `call.reply`
 of rows (`lib/view/rows`), with every reply text of the old `moneytool` (`systems/club/money/moneytool`). It is built against what
 `ask_money` (T643d) and `forecast` (T643b) put in `money.answered_money` (`plan/wave5/decisions.md`, notes from T643d).
 
 | Part | Content |
 |---|---|
 | module name | `money.view_money`; descriptor `view_money_module` (`src/view_money_glue.c`) |
-| handles | `money.answered_money` (`MONEY_ANSWERED_MONEY`, with its tail: the argument error text or the internal-failure text) |
+| handles | `money.answered_money` (`MONEY_ANSWERED_MONEY`, with its tail: the argument error text or the internal-failure text), `money.answered_income` (`MONEY_ANSWERED_INCOME`, no tail) |
 | emits | `call.reply` (`MONEY_CALL_REPLY`), exactly one per answer, `conn` the answer's `call.ticket.conn` |
 | reads | `money.sales_shared` (`money_sales_shared_sales`: nights, the taken-in mark), `money.venue` (`money_venue_venue`: the calendar's events), `money.forecast` (`forecast_nights`) |
 | state, selector, scratch | none; the module is pure |
 
 The tool is `call.ticket.tool`: 0 `get_night_income`, 1 `list_income`, 2 `set_night_forecast` (`VIEW_MONEY_TOOL_*`, the rows of
-`money_table`). "Now" is the call's admission time, `head->time_us` of the answer in whole seconds (D11, 4.10: the old tool read it
+`money_table`), and 11 `set_night_income`, whose answers are `money.answered_income` except for its bad arguments. "Now" is the call's admission time, `head->time_us` of the answer in whole seconds (D11, 4.10: the old tool read it
 from the call). An unknown time (`INT64_MIN`) counts as the epoch, as `calendar.view` does. The module reads the three selectors
 as the answer's own fold left them: the forecast a `set_night_forecast` call stored is already in `money.forecast` (the answer is
 emitted last, 4.1).
@@ -30,8 +30,24 @@ emitted last, 4.1).
 | `REFUSED` (4), reason 4 | 2 | `Refused: the stored forecast of <date> was made later (<time>) than this call; nothing changed.\n`, then the stored forecast line | 1 |
 | reason 5 | 2 | `Refused: the forecast table is full (1024 nights); nothing changed.\n`, then the stored forecast line | 1 |
 | any other reason | 2 | `Refused: the forecast is not valid (reason <code>); nothing changed.\n`, then the stored forecast line | 1 |
-| `BAD_ARGUMENTS` (5) | any of 0 to 2 | the tail as it is and `\n` (`moneytool_fail`) | 1 |
+| `BAD_ARGUMENTS` (5) | any of 0 to 2, and 11 | the tail as it is and `\n` (`moneytool_fail`) | 1 |
 | `BROKEN` (6) and every combination below | any | `the money data is not available.\n` | 1 |
+
+`money.answered_income`, for tool 11 and a night in 2000-01-01 to 2099-12-31 (anything else is broken):
+
+| Outcome | Text | `is_error` |
+|---|---|---|
+| `CHANGED` | `Set.\n`, or when the night already had totals `Set; before it was bar <b>, door <d>[, visitors <v>].\n`, then the income line | 0 |
+| `UNCHANGED` | `Unchanged.\n`, then the income line | 0 |
+| `REFUSED`, reason 6 | `Refused: the night of <date> has POS receipts, and receipts always count; nothing changed.\n` | 1 |
+| reason 4 | `Refused: the night of <date> is not over; it ends <time>; nothing changed.\n` | 1 |
+| reason 7 | `Refused: the income table is full (1024 nights); nothing changed.\n` | 1 |
+| any other reason | `Refused: the income is not valid (reason <code>); nothing changed.\n` | 1 |
+
+The income line is `Income of night <date> (<weekday>): <sum> EUR = bar <b>, door <d>[, visitors <v>], gross (VAT included).\n`.
+A totals night with stored visitors also shows them in `get_night_income` (`Visitors <v>.\n` after the income) and in its line of
+`list_income` (`, visitors <v>` after the income); without them both texts are the old ones. Such a night keeps the word
+"imported": the store does not tell an import from an entry by hand.
 
 The stored forecast line is `Forecast for night <date> (<weekday>): <forecast>, gross (VAT included).\n`, or `Forecast for night
 <date> (<weekday>): none.\n`; `<forecast>` is `<expected> EUR[ (low .., high ..; bar .., door ..)], made <time> by hand|import`
@@ -50,8 +66,8 @@ User texts (event names, the argument error text) are written with `rows_text`: 
 bytes raw). `user_texts_are_written_as_moneytool_wrote_them` checks every byte value 1 to 255 in a name, in both tools;
 `an_argument_text_keeps_every_byte_value` every byte 0 to 255 in a tail.
 
-What is broken (the last row): a `text_bytes` unlike the tail's length; a tool above 2 (a `BROKEN` answer of tool 11 or more, which
-`ask_money` gives, is among them); a `READ` for a tool but 0 and 1; `CHANGED`, `UNCHANGED` and `REFUSED` for a tool but 2; an
+What is broken (the last row): a `text_bytes` unlike the tail's length; a tool above 2 but 11 (a `BROKEN` answer of tool 12 or more,
+which `ask_money` gives, is among them); a `READ` for a tool but 0 and 1; `CHANGED`, `UNCHANGED` and `REFUSED` for a tool but 2; an
 outcome of 0 or above 6; a `READ` of tool 0 with a night outside 2000-01-01 to 2099-12-31, or of tool 1 with a first or last night
 outside them, a last night before the first, more than 62 nights or an offset above 62; a missing selector. These come only from a
 stored record (ruling T3), and a reply is still given so the call ends. The tail of `BROKEN` is ignored (it is the same text).
@@ -69,15 +85,36 @@ nor the POS count); `has` bits other than the four parts are ignored, a forecast
 status other than 3 is not cancelled; a time is clamped before any date is formed; a night or a range of an answer is checked
 before any state is read. No test needs `refold_gives_the_same_state` or `stored_fold_outside_the_array...`: the module has no fold.
 
+## The money of one night for a page
+
+`view_money_night_sheet.h` gives two tables of facts and their collectors, pure functions of `money.sales_shared`,
+`money.bank`, a night (2000-01-01 to 2099-12-31) and the time now. They are no tools and no part of the module's replies. Both
+have at most one row and no list. The words, the sums and which line stands where are in the documents `night_money.json` and
+`night_tips.json` (`apps/club/face/blocks`).
+
+| Table | Facts |
+|---|---|
+| `view_money_sheet_night_table` (class money) | `source` (`receipts`, `totals`, or not known), `final`, `begun`, `over`, `end_day`; what came in at the bar, the door and the other tills; how it was paid; the tips at the till and on the card terminal with `terminal_final`; `open_count`, `open_paid_cents`, `refused_count`; `costs_here`, `to_costs`, `to_sold` |
+| `view_money_sheet_tips_table` (class pay) | `source`, `final`, the two tips, `terminal_final` |
+
+An amount that is not known is not known (`null`), never 0: every amount without income, the ways of paying and the tips at the
+till for a night that was entered by hand, the tips on the terminal until the bank has told them. 0 is a true 0. The income is
+bar, door and other tills together; tips are not in it. `to_sold` stands only for a night known from receipts, because the
+page behind it could otherwise only say that nothing is known. With `left_out` there is no row, so the card is not shown.
+`view_money_sheet_test` checks that these facts are the amounts `get_night_income` tells for the same night. It holds
+nothing about costs.
+
 ## Files
 
 | File | Content |
 |---|---|
 | `view_money.h` | shapes, keys, limits, the descriptor |
+| `view_money_night_sheet.h`, `src/view_money_sheet*` | the money of one night as a table of rows for a page |
 | `src/view_money_on.c` | the handler and the plan (which text, error or not, broken) |
 | `src/view_money_get.c` | `get_night_income`: the night |
 | `src/view_money_list.c`, `src/view_money_line.c` | `list_income`: totals, trailer, budget, the night lines |
 | `src/view_money_set.c` | `set_night_forecast`: the answers |
+| `src/view_money_income.c` | `set_night_income`: the answers |
 | `src/view_money_night.c` | the view of one night, the forecast text, the differences |
 | `src/view_money_text.c` | saturating sums, amounts, percent, dates, local times, uuids, event names |
 | `src/view_money_reply.c` | the argument and unavailable replies |
@@ -86,6 +123,8 @@ before any state is read. No test needs `refold_gives_the_same_state` or `stored
 | `tests/view_money_get_test.c`, `_text_test.c` | the reply cases of `moneytool_get_test.c` and `moneytool_text_test.c` |
 | `tests/view_money_list_test.c` | the cases of `moneytool_list_test.c` |
 | `tests/view_money_set_test.c` | the reply cases of `moneytool_set_test.c` |
+| `tests/view_money_sheet_kit.c`, `.h`, `_sheet_test.c`, `_sheet_fuzz.c` | staged states, the cases and the fuzz target of the night's table |
+| `tests/view_money_income_test.c` | the answers of `set_night_income`, the visitors in the two reads |
 | `tests/view_money_reply_test.c`, `_stored_test.c`, `_user_test.c` | one reply per answer, argument and broken texts, every combination, call time, descriptor; stored extremes; user texts byte for byte |
 | `tests/view_money_model*.c`, `.h`, `tests/view_money_fuzz.c` | the model in plain C written from `moneytool` (its own scans of the three tables, its own text code) and the fuzz target |
 

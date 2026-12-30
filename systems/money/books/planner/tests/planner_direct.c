@@ -209,7 +209,7 @@ bool planner_scene_fold(uint16_t kind, const void *payload, uint32_t bytes) {
 bool planner_direct_fold_outputs(void) {
     for (uint32_t index = 0; index < event_count; index++) {
         const direct_event *event = &events[index];
-        uint16_t kind = event->head.kind == INVOICES_SET_PAYMENT ? (uint16_t)INVOICES_PAYMENT_SET : event->head.kind;
+        uint16_t kind = event->head.kind == INVOICES_SET_PAYMENT ? INVOICES_PAYMENT_SET : event->head.kind;
         if (!event->committed) continue;
         if (!planner_scene_fold(kind, sink_bytes + event->offset, event->head.len)) return false;
     }

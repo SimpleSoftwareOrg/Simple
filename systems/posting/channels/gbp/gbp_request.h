@@ -64,18 +64,18 @@ typedef struct gbp_request_built {
     unsigned char tail[GBP_REQUEST_TAIL_ROOM];
 } gbp_request_built;
 
-gbp_req_reason gbp_request_check_post(const gbp_post_input *input, bool needs_name);
-uint32_t gbp_refuse_code(gbp_req_reason reason);
+__attribute__((warn_unused_result)) gbp_req_reason gbp_request_check_post(const gbp_post_input *input, bool needs_name);
+__attribute__((warn_unused_result)) uint32_t gbp_refuse_code(gbp_req_reason reason);
 
-gbp_req_reason gbp_request_build_send(const gbp_request_call *call, const gbp_post_input *input,
-                                      gbp_request_scratch *scratch, gbp_request_built *built);
-gbp_req_reason gbp_request_build_edit(const gbp_request_call *call, const gbp_post_input *input,
-                                      gbp_request_scratch *scratch, gbp_request_built *built);
-gbp_req_reason gbp_request_build_delete(const gbp_request_call *call, core_str_t remote_name,
-                                        gbp_request_scratch *scratch, gbp_request_built *built);
-gbp_req_reason gbp_request_build_check(const gbp_request_call *call, gbp_request_scratch *scratch,
-                                       gbp_request_built *built);
-gbp_req_reason gbp_request_build_refresh(const gbp_request_call *call, gbp_request_scratch *scratch,
-                                         gbp_request_built *built);
+__attribute__((warn_unused_result)) gbp_req_reason gbp_request_build_send(const gbp_request_call *call, const gbp_post_input *input,
+                                                                          gbp_request_scratch *scratch, gbp_request_built *built);
+__attribute__((warn_unused_result)) gbp_req_reason gbp_request_build_edit(const gbp_request_call *call, const gbp_post_input *input,
+                                                                          gbp_request_scratch *scratch, gbp_request_built *built);
+__attribute__((warn_unused_result)) gbp_req_reason gbp_request_build_delete(const gbp_request_call *call, core_str_t remote_name,
+                                                                            gbp_request_scratch *scratch, gbp_request_built *built);
+__attribute__((warn_unused_result)) gbp_req_reason gbp_request_build_check(const gbp_request_call *call, gbp_request_scratch *scratch,
+                                                                           gbp_request_built *built);
+__attribute__((warn_unused_result)) gbp_req_reason gbp_request_build_refresh(const gbp_request_call *call, gbp_request_scratch *scratch,
+                                                                             gbp_request_built *built);
 
 #endif

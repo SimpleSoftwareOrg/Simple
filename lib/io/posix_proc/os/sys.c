@@ -3,12 +3,14 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
+#include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
 #include <sys/prctl.h>
 #include <sys/resource.h>
 #include <sys/types.h>
 #include <sys/wait.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "lib/io/posix_proc/posix_proc.h"
@@ -81,10 +83,31 @@ static int64_t s_read(void *ctx, int32_t descriptor, void *buffer, size_t capaci
     return count < 0 ? -(int64_t)errno : (int64_t)count;
 }
 
+static bool pipe_signal_waits(void) {
+    sigset_t waiting;
+    memset(&waiting, 0, sizeof waiting);
+    return sigpending(&waiting) == 0 && sigismember(&waiting, SIGPIPE) == 1;
+}
+
+static void pipe_signal_take(const sigset_t *only_pipe) {
+    const struct timespec no_time = {0, 0};
+    while (sigtimedwait(only_pipe, NULL, &no_time) < 0 && errno == EINTR) {
+    }
+}
+
 static int64_t s_write(void *ctx, int32_t descriptor, const void *buffer, size_t length) {
     (void)ctx;
+    sigset_t only_pipe;
+    sigset_t before;
+    memset(&only_pipe, 0, sizeof only_pipe);
+    if (sigaddset(&only_pipe, SIGPIPE) < 0) return -(int64_t)errno;
+    if (sigprocmask(SIG_BLOCK, &only_pipe, &before) < 0) return -(int64_t)errno;
+    bool waited = pipe_signal_waits();
     ssize_t count = write(descriptor, buffer, length);
-    return count < 0 ? -(int64_t)errno : (int64_t)count;
+    int64_t result = count < 0 ? -(int64_t)errno : (int64_t)count;
+    if (result == -(int64_t)EPIPE && !waited) pipe_signal_take(&only_pipe);
+    (void)sigprocmask(SIG_SETMASK, &before, NULL);
+    return result;
 }
 
 static int64_t s_open(void *ctx, const char *path, int32_t flags, int32_t mode) {

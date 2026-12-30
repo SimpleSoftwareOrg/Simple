@@ -89,6 +89,27 @@ uint32_t chan_sync_pick_check(const chan_sync_book *book, uint8_t channel) {
     return best;
 }
 
+uint32_t chan_sync_pick_late(const chan_sync_book *book, uint8_t channel, int64_t now_utc) {
+    uint32_t best = CHAN_SYNC_QUEUE_CAP;
+    for (uint32_t index = 0; index < CHAN_SYNC_QUEUE_CAP; index++) {
+        const chan_sync_item *item = &book->items[index];
+        if (item->channel != channel || item->phase != CHAN_PHASE_DUE || !chan_sync_too_late(book, item, now_utc)) continue;
+        if (best == CHAN_SYNC_QUEUE_CAP || item->order < book->items[best].order) best = index;
+    }
+    return best;
+}
+
+uint32_t chan_sync_pick_waiting(const chan_sync_book *book, uint8_t channel) {
+    uint32_t best = CHAN_SYNC_QUEUE_CAP;
+    for (uint32_t index = 0; index < CHAN_SYNC_QUEUE_CAP; index++) {
+        const chan_sync_item *item = &book->items[index];
+        if (item->channel != channel || (item->phase != CHAN_PHASE_DUE && item->phase != CHAN_PHASE_UNKNOWN_WAIT)) continue;
+        if (!chan_sync_is_for_a_hand(book, item)) continue;
+        if (best == CHAN_SYNC_QUEUE_CAP || item->order < book->items[best].order) best = index;
+    }
+    return best;
+}
+
 static bool due_held_by_gap(const chan_sync_book *book, const chan_sync_item *item, int64_t now_utc) {
     if (!chan_sync_is_send(item) || chan_sync_too_late(book, item, now_utc)) return false;
     return chan_sync_gap_left(&book->channels[item->channel - 1], now_utc) > 0;

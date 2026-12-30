@@ -48,7 +48,7 @@ static void classify_ok_verdict(const chan_watch_policy *policy, const chan_watc
         classify_absent(policy, item, parsed);
     } else {
         parsed->action = CHAN_WATCH_ACT_RETRY;
-        parsed->wait_s = chan_watch_backoff_s(CHAN_WATCH_RETRY_BASE_S, CHAN_WATCH_RETRY_CAP_S, item->error_count);
+        parsed->wait_s = posting_media_backoff_s(CHAN_WATCH_RETRY_BASE_S, CHAN_WATCH_RETRY_CAP_S, item->error_count);
     }
 }
 
@@ -71,9 +71,17 @@ static void judge_answer(const chan_watch_item *item, chan_watch_parsed_done *pa
     else judge_first_answer(parsed);
 }
 
+static bool lacked_its_key(const outcall_done *event) {
+    return event->outcome == OUTCALL_OUTCOME_KEY_LOCKED || event->outcome == OUTCALL_OUTCOME_KEY_AWAY;
+}
+
 static void classify_sight(const outcall_done *event, chan_watch_parsed_done *parsed) {
     if (event->outcome == OUTCALL_OUTCOME_OK) parsed->answered = 1;
-    else if (event->outcome != OUTCALL_OUTCOME_LIMITED) parsed->blind = 1;
+    else if (event->outcome != OUTCALL_OUTCOME_LIMITED && !lacked_its_key(event)) parsed->blind = 1;
+}
+
+static bool never_left(const outcall_done *event) {
+    return lacked_its_key(event) || (event->outcome == OUTCALL_OUTCOME_LIMITED && event->attempts == 0);
 }
 
 static void classify_look(const chan_watch_policy *policy, const chan_watch_item *item, const outcall_done *event,
@@ -83,9 +91,9 @@ static void classify_look(const chan_watch_policy *policy, const chan_watch_item
     memcpy(&arg, event->done_arg, sizeof arg);
     classify_sight(event, parsed);
     parsed->http_status = event->http_status <= CHANNELS_HTTP_STATUS_MAX ? event->http_status : 0;
-    if (event->outcome == OUTCALL_OUTCOME_LIMITED && event->attempts == 0) {
+    if (never_left(event)) {
         parsed->action = CHAN_WATCH_ACT_QUEUE_BUSY;
-        parsed->wait_s = CHAN_WATCH_BUSY_WAIT_S;
+        parsed->wait_s = lacked_its_key(event) ? CHAN_WATCH_KEY_WAIT_S : CHAN_WATCH_BUSY_WAIT_S;
     } else if (event->outcome == OUTCALL_OUTCOME_LIMITED) {
         uint32_t wait_s = event->retry_after_s < CHAN_WATCH_RATE_MIN_S ? CHAN_WATCH_RATE_MIN_S : event->retry_after_s;
         parsed->action = CHAN_WATCH_ACT_RATE_LIMITED;
@@ -94,7 +102,7 @@ static void classify_look(const chan_watch_policy *policy, const chan_watch_item
         classify_ok_verdict(policy, item, &arg, parsed);
     } else {
         parsed->action = CHAN_WATCH_ACT_RETRY;
-        parsed->wait_s = chan_watch_backoff_s(CHAN_WATCH_RETRY_BASE_S, CHAN_WATCH_RETRY_CAP_S, item->error_count);
+        parsed->wait_s = posting_media_backoff_s(CHAN_WATCH_RETRY_BASE_S, CHAN_WATCH_RETRY_CAP_S, item->error_count);
     }
 }
 
@@ -302,8 +310,7 @@ void chan_watch_on_outcall_done(const ev_view *view, const ev_head *head, const 
     uint32_t index;
     ctx.after = chan_watch_begin(view, head, out);
     ctx.out = out;
-    if (ctx.after == NULL || event->call == 0) return;
-    if (event->service < 1 || event->service > CHANNELS_SERVICES_MAX) return;
+    if (ctx.after == NULL || !chan_watch_is_channel_answer(event)) return;
     index = chan_watch_find_flying_for_done(&ctx.after->book, event);
     if (index == CHAN_WATCH_CAP) {
         if (chan_watch_free_reactor(&ctx.after->book, event)) chan_watch_wake_after_step(out);

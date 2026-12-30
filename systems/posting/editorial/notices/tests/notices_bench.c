@@ -7,7 +7,7 @@
 #include "systems/posting/assist/catalog/assist_catalog.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
 
-enum { BENCH_STUBS = 9, BENCH_SLOTS = 6, BENCH_PAYLOAD = 1024 };
+enum { BENCH_STUBS = 9, BENCH_SLOTS = 7, BENCH_PAYLOAD = 1024 };
 
 static notices_state bench_state;
 static posting_ask_access bench_access;
@@ -21,7 +21,7 @@ static ev_instance bench_shared[1];
 
 static const ev_entry *const bench_foreign_entries[BENCH_SLOTS] = {
     &channels_alert_entry, &channels_ended_entry, &channels_story_refused_entry, &assist_manual_alerted_entry,
-    &assist_job_reported_entry, &channels_notice_ended_entry,
+    &assist_job_reported_entry, &channels_notice_ended_entry, &channels_store_seen_entry,
 };
 
 static const ev_catalog bench_foreign = {.name = "posting.foreign", .scope = EV_SCOPE_FOREIGN,
@@ -29,7 +29,7 @@ static const ev_catalog bench_foreign = {.name = "posting.foreign", .scope = EV_
 
 static const ev_bind bench_binds[BENCH_SLOTS] = {
     {0, NOTICES_BENCH_FOREIGN + 0}, {1, NOTICES_BENCH_FOREIGN + 1}, {2, NOTICES_BENCH_FOREIGN + 2},
-    {3, NOTICES_BENCH_FOREIGN + 3}, {4, NOTICES_BENCH_FOREIGN + 4}, {5, NOTICES_BENCH_FOREIGN + 5},
+    {3, NOTICES_BENCH_FOREIGN + 3}, {4, NOTICES_BENCH_FOREIGN + 4}, {5, NOTICES_BENCH_FOREIGN + 5}, {6, NOTICES_BENCH_FOREIGN + 6},
 };
 
 static ev_subsystem bench_subsystem = {.name = "editorial", .catalog = &editorial_catalog, .instances = bench_instances,
@@ -134,12 +134,16 @@ static void bench_step(notices_bench *bench, const evtest_event *event) {
     if (evtest_kit_fold_outputs(&bench->kit) != EVTEST_OK) abort();
 }
 
+void notices_bench_set(notices_bench *bench, const editorial_notices_set *set, int64_t utc) {
+    const evtest_event event = {.kind = EDITORIAL_NOTICES_SET, .len = sizeof *set, .payload = set, .time_us = utc * 1000000};
+    bench_step(bench, &event);
+}
+
 void notices_bench_choose(notices_bench *bench, int64_t chat_id, uint8_t enabled, int64_t utc) {
     const editorial_notices_set set = {.chat_id = chat_id, .person = 1u, .daily_min = NOTICES_DAILY_DEFAULT_MIN, .enabled = enabled,
                                        .quiet_from_min = NOTICES_QUIET_FROM_DEFAULT_MIN,
                                        .quiet_to_min = NOTICES_QUIET_TO_DEFAULT_MIN};
-    const evtest_event event = {.kind = EDITORIAL_NOTICES_SET, .len = sizeof set, .payload = &set, .time_us = utc * 1000000};
-    bench_step(bench, &event);
+    notices_bench_set(bench, &set, utc);
 }
 
 static int64_t noon_before(int64_t utc) {
@@ -169,6 +173,13 @@ void notices_bench_end(notices_bench *bench, uint8_t result, int64_t utc) {
 void notices_bench_ended(notices_bench *bench, const channels_notice_ended *ended, int64_t utc) {
     const evtest_event event = {.kind = NOTICES_BENCH_FOREIGN + 5, .len = sizeof *ended, .payload = ended,
                                 .time_us = utc * 1000000};
+    if (evtest_kit_fold(&bench->kit, &event) != EVTEST_OK) abort();
+}
+
+void notices_bench_store(notices_bench *bench, const channels_store_seen *seen) {
+    const evtest_event event = {.kind = NOTICES_BENCH_FOREIGN + 6, .len = sizeof *seen, .payload = seen, .time_us = NOTICES_BENCH_NOON * INT64_C(1000000)};
+    if (evtest_kit_deliver(&bench->kit, &event) != EVTEST_OK) abort();
+    bench_take(bench);
     if (evtest_kit_fold(&bench->kit, &event) != EVTEST_OK) abort();
 }
 

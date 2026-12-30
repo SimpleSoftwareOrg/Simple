@@ -77,3 +77,12 @@ layout_rc layouthistory_change(layouthistory *history, const layouthistory_wish 
     if (fault == LAYOUT_OK) keep(history, room->text);
     return fault;
 }
+
+layout_rc layouthistory_put(layouthistory *history, const layout *tree, uint32_t base, layouthistory_room *room) {
+    layout_rc fault;
+    if (base != history->revision) return LAYOUT_OLD;
+    room->tree = *tree;
+    fault = write_tree(room);
+    if (fault == LAYOUT_OK) keep(history, room->text);
+    return fault;
+}

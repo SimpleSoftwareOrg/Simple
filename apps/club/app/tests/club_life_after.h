@@ -45,6 +45,6 @@ typedef struct club_life_after_case {
     uint8_t channel;
 } club_life_after_case;
 
-uint32_t club_life_after_run(const club_life_after_case *story, bool last_first);
+__attribute__((warn_unused_result)) uint32_t club_life_after_run(const club_life_after_case *story, bool last_first);
 
 #endif

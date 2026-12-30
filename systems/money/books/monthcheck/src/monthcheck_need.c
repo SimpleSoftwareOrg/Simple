@@ -55,14 +55,14 @@ void monthcheck_post_step(const ev_view *view, const ev_head *head, const monthc
     if (world.raises == NULL) return;
     wake_s = world.raises->wake_s;
     if (after != NULL) world.raises = after;
-    (void)clockwake_after_step(out, BOOKS_CLOCK_WAKE, monthcheck_need(&world, head->time_us), wake_s);
+    clockwake_after_step(out, BOOKS_CLOCK_WAKE, monthcheck_need(&world, head->time_us), wake_s);
 }
 
 void monthcheck_post_lifted(const ev_view *view, ev_out *out) {
     const monthcheck_raises *raises = monthcheck_read_raises(view);
     clockwake_need lifted = {.seconds = 1, .data_time = false};
     if (raises == NULL) return;
-    (void)clockwake_after_step(out, BOOKS_CLOCK_WAKE, lifted, raises->wake_s);
+    clockwake_after_step(out, BOOKS_CLOCK_WAKE, lifted, raises->wake_s);
 }
 
 void monthcheck_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
@@ -77,14 +77,14 @@ void monthcheck_on_tick(const ev_view *view, const ev_head *head, const clock_ti
     }
     if (world.raises == NULL) return;
     if (after != NULL) world.raises = after;
-    (void)clockwake_after_tick(out, BOOKS_CLOCK_WAKE, monthcheck_need(&world, head->time_us), event);
+    clockwake_after_tick(out, BOOKS_CLOCK_WAKE, monthcheck_need(&world, head->time_us), event);
 }
 
 void monthcheck_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
     monthcheck_world world = monthcheck_world_of(view);
     (void)event;
     if (world.raises == NULL) return;
-    (void)clockwake_after_start(out, BOOKS_CLOCK_WAKE, monthcheck_need(&world, head->time_us));
+    clockwake_after_start(out, BOOKS_CLOCK_WAKE, monthcheck_need(&world, head->time_us));
 }
 
 void monthcheck_on_opened(const ev_view *view, const ev_head *head, const notify_opened *event, ev_out *out) {

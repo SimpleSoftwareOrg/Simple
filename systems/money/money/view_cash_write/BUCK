@@ -101,5 +101,6 @@ c_library(
 c_fuzz(
     name = "view_cash_write_fuzz",
     srcs = ["tests/view_cash_write_fuzz.c"],
+    corpus = glob(["tests/corpus/**"]),
     deps = [":bench", ":model", "//lib/rt/evtest:evtest"],
 )

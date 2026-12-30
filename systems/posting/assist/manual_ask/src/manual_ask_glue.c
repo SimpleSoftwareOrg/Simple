@@ -101,10 +101,10 @@ bool manual_ask_emit_blob_close(ev_out *out, const io_blob_close *event) {
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event); ev_commit(out); return true;
 }
-bool manual_ask_emit_audited(ev_out *out, const assist_manual_audited *event) {
+void manual_ask_emit_audited(ev_out *out, const assist_manual_audited *event) {
     unsigned char *payload = ev_reserve(out, ASSIST_MANUAL_AUDITED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }
 unsigned char *manual_ask_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, ASSIST_CALL_REPLY, CALL_REPLY_BYTES + tail_bytes);

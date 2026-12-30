@@ -24,12 +24,12 @@ static bool manual_ask_read_pub_id(args_reader *reader, uint8_t pub_id[ASSIST_ID
 }
 
 static bool manual_ask_parse_list(args_reader *reader, uint64_t *offset, uint64_t *limit) {
-    args_keys keys = {.names = MANUAL_ASK_LIST_KEYS, .count = 2u};
+    args_keys keys = {.names = MANUAL_ASK_LIST_KEYS, .count = sizeof MANUAL_ASK_LIST_KEYS / sizeof MANUAL_ASK_LIST_KEYS[0]};
     args_rc got_off;
     args_rc got_lim;
     *offset = 0u;
     *limit = MANUAL_ASK_LIST_LIMIT_MAX;
-    (void)args_known(reader, &keys);
+    args_known(reader, &keys);
     got_off = args_u64(reader, &FIELD_OFFSET, offset);
     got_lim = args_u64(reader, &FIELD_LIMIT, limit);
     if (got_off == ARGS_FAILED || got_lim == ARGS_FAILED) return false;
@@ -122,7 +122,7 @@ void manual_ask_do_pack(const manual_ask_run *run) {
     uint8_t pub_id[ASSIST_ID_BYTES] = {0};
     manual_pack_summary summary;
     manual_ask_audit_spec audit = {.outcome = ASSIST_AUDIT_INVALID, .reason = MANUAL_ASK_REASON_BAD_ARGS};
-    (void)args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
     if (!manual_ask_read_pub_id(run->reader, pub_id) || args_failing(run->reader)) {
         manual_ask_refuse(run, NULL, "invalid_argument", &audit); return;
     }
@@ -138,11 +138,11 @@ void manual_ask_do_pack(const manual_ask_run *run) {
 }
 
 static bool manual_ask_parse_posted(const manual_ask_run *run, uint8_t pub_id[ASSIST_ID_BYTES], uint16_t *url_len) {
-    args_keys keys = {.names = MANUAL_ASK_POSTED_KEYS, .count = 3u};
+    args_keys keys = {.names = MANUAL_ASK_POSTED_KEYS, .count = sizeof MANUAL_ASK_POSTED_KEYS / sizeof MANUAL_ASK_POSTED_KEYS[0]};
     core_str_t url = {0};
     bool checked = true;
     args_rc got_checked;
-    (void)args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
     if (!manual_ask_read_pub_id(run->reader, pub_id)) return false;
     if (args_string(run->reader, &FIELD_URL, &url) != ARGS_GIVEN) return false;
     got_checked = args_bool(run->reader, &FIELD_CHECKED, &checked);
@@ -243,9 +243,9 @@ void manual_ask_do_posted(const manual_ask_run *run) {
 }
 
 static bool manual_ask_parse_skip(const manual_ask_run *run, uint8_t pub_id[ASSIST_ID_BYTES], uint8_t *reason) {
-    args_keys keys = {.names = MANUAL_ASK_SKIP_KEYS, .count = 2u};
+    args_keys keys = {.names = MANUAL_ASK_SKIP_KEYS, .count = sizeof MANUAL_ASK_SKIP_KEYS / sizeof MANUAL_ASK_SKIP_KEYS[0]};
     uint64_t raw = 0u;
-    (void)args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
     if (!manual_ask_read_pub_id(run->reader, pub_id)) return false;
     if (args_u64(run->reader, &FIELD_REASON, &raw) != ARGS_GIVEN || args_failing(run->reader)) return false;
     return manual_ask_narrow_u8(raw, reason);

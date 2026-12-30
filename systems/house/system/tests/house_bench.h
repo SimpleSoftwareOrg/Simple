@@ -44,7 +44,7 @@ typedef struct house_bench {
 extern const ev_route house_bench_routes[HOUSE_BENCH_ROUTES];
 
 void house_bench_describe(house_bench *bench);
-evwire_finding house_bench_check(const house_bench *bench, evwire_mode mode, evwire_report *report);
-evplan_rc house_bench_build(house_bench *bench, evwire_mode mode, evwire_report *report);
+__attribute__((warn_unused_result)) evwire_finding house_bench_check(const house_bench *bench, evwire_mode mode, evwire_report *report);
+__attribute__((warn_unused_result)) evplan_rc house_bench_build(house_bench *bench, evwire_mode mode, evwire_report *report);
 
 #endif

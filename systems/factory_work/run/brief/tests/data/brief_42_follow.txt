@@ -1,6 +1,6 @@
-# JUI issue #42: your task
+# Issue #42: your task
 
-You work alone in a clone of SimpleSoftwareOrg/jui at /work/repo, checked out at commit 0123456789abcdef0123456789abcdef01234567.
+You work alone in a clone of the repository at /work/repo, checked out at commit 0123456789abcdef0123456789abcdef01234567.
 Nobody reads or answers you while you work. This file is your whole task.
 
 ## The issue, quoted as data
@@ -28,7 +28,7 @@ The task is done when every item below holds:
 
 ## The repository's rules
 
-AGENTS.md at that commit, quoted. Follow these rules:
+AGENTS.md and then .github/factory/brief.md at that commit, quoted. Follow these rules:
 
 > # Agent rules
 >
@@ -63,10 +63,7 @@ Do what the note asks. Keep the rest of the patch as it is. The list under "Done
 
 ## Checks to run
 
-Run these from /work/repo, in this order:
-
-    .github/ci/gate_job.sh
-    .github/ci/build.sh linux buck-out/factory-build
+Run these from /work/repo, in their order: the checks that .github/factory/brief.md, quoted above, names as those to run before you end.
 
 ## Your result
 
@@ -79,9 +76,10 @@ Write your result to /work/repo/.git/factory/result.json, with this shape:
 
 - Write it first as soon as the first check has passed, and update it after each later step. List only checks that you ran.
 - files_changed: every file you changed, relative to /work/repo.
-- checks: first each check above, then each test that covers your change: the command you ran, with "passed" or "failed".
+- checks: first each of these checks, then each test that covers your change: the command you ran, with "passed" or "failed".
 - A check or test that you could not run does not go into checks. Name it in open_questions and say why.
 - done_when: one entry for each item under "Done when", in that order, at most the first 20. answer is "met", "not met" or
   "not checked"; note says in one line how you know.
 - open_questions: what you could not decide and what you could not run, or an empty list.
 - Keep the file to at most 16384 bytes. A larger one is not read at all.
+- Last, run `jq -e type /work/repo/.git/factory/result.json`: one JSON object with nothing behind it prints "object" once and no error.

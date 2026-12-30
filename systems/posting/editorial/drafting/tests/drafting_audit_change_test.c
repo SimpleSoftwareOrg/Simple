@@ -125,7 +125,7 @@ static void drafting_audit_change_fold_attention(ctest_t *test) {
 
 static void t_changed_live_post_emits_attention_reason_changed(ctest_t *test) {
     calendar_event_set event = drafting_audit_change_event(1);
-    drafting_bench_content content = {.description_en = "Changed live body"};
+    static const drafting_bench_content content = {.description_en = "Changed live body"};
     drafting_bench_draft_view edit_view;
     uint8_t post_id[16];
     drafting_audit_change_seed_draft(test, &event, post_id);

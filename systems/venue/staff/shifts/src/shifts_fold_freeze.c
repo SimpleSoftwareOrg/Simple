@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "systems/venue/staff/shifts/src/shifts_glue.h"
 
 static shifts_row frozen_row(const shifts_item *item) {
@@ -8,7 +9,7 @@ static shifts_row frozen_row(const shifts_item *item) {
     memset(&row, 0, sizeof row);
     row.position = item->position;
     row.slot = item->slot;
-    row.flags = (uint8_t)(STAFF_ROW_TIMES_FIXED | STAFF_ROW_PAY_FIXED | (item->flags & STAFF_ROW_ADDED));
+    row.flags = STAFF_ROW_TIMES_FIXED | STAFF_ROW_PAY_FIXED | (item->flags & STAFF_ROW_ADDED);
     row.person = item->person;
     row.start_offset = item->start_offset;
     row.end_offset = item->end_offset;
@@ -19,10 +20,10 @@ static shifts_row frozen_row(const shifts_item *item) {
 static uint16_t heads_without_row(const shifts_scope *scope) {
     shifts_item item;
     uint16_t open = 0;
-    for (uint8_t head = 0; scope->defaults != NULL && head < scope->defaults->n_heads && head < 16; head++) {
+    for (uint8_t head = 0; scope->defaults != NULL && head < scope->defaults->n_heads && head < CORE_BITS_OF_16; head++) {
         if (!shifts_head_at(scope->defaults, head, &item)) break;
         if (shifts_row_index(scope->entry, (shifts_place){item.position, item.slot}) == SHIFTS_NOT_FOUND) {
-            open = (uint16_t)(open | (1u << head));
+            open = (open | (1u << head)) & UINT16_MAX;
         }
     }
     return open;
@@ -41,7 +42,7 @@ static uint8_t add_open_heads(const shifts_scope *scope, shifts_entry *entry, ui
     shifts_item item;
     for (uint8_t head = 0; scope->defaults != NULL && head < scope->defaults->n_heads && kept < SHIFTS_PER_EVENT;
          head++) {
-        if (head >= 16 || (open & (1u << head)) == 0 || !shifts_head_at(scope->defaults, head, &item)) continue;
+        if (head >= CORE_BITS_OF_16 || (open & (1u << head)) == 0 || !shifts_head_at(scope->defaults, head, &item)) continue;
         item.pay_cents = shifts_position_pay(scope->roster, item.position);
         entry->row[kept++] = frozen_row(&item);
     }

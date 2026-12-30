@@ -15,15 +15,16 @@ typedef struct nights_arrival {
     uint8_t part;
 } nights_arrival;
 
-bool nights_filled(const uint8_t *bytes, uint32_t length);
+__attribute__((warn_unused_result)) bool nights_filled(const uint8_t *bytes, uint32_t length);
 void nights_count(uint32_t *counter);
 void nights_see(nights_book *book, int64_t time_us);
-int64_t nights_seconds(int64_t time_us);
+__attribute__((warn_unused_result)) int64_t nights_seconds(int64_t time_us);
 void nights_lost_remember(nights_book *book, const uint8_t *event_id, uint8_t parts);
-uint8_t nights_lost_take(nights_book *book, const uint8_t *event_id);
-nights_night *nights_held(nights_book *book, const uint8_t *event_id);
-nights_night *nights_claim(nights_book *book, const nights_arrival *arrival);
-nights_night *nights_part(nights_book *book, const uint8_t *event_id, uint8_t part);
+void nights_lost_forget(nights_book *book, const uint8_t *event_id);
+__attribute__((warn_unused_result)) uint8_t nights_lost_take(nights_book *book, const uint8_t *event_id);
+__attribute__((warn_unused_result)) nights_night *nights_held(nights_book *book, const uint8_t *event_id);
+__attribute__((warn_unused_result)) nights_night *nights_claim(nights_book *book, const nights_arrival *arrival);
+__attribute__((warn_unused_result)) nights_night *nights_part(nights_book *book, const uint8_t *event_id, uint8_t part);
 void nights_hash(nights_book *book, nights_night *night);
 
 void nights_book_on_event_set(nights_book *book, const ev_head *head, const calendar_event_set *event);

@@ -47,18 +47,60 @@ static bool any_notice(const uistream *stream) {
     return false;
 }
 
-static void open_slot(uistream *stream, uint32_t slot) {
+static uistream_who ask_viewer(const uistream *stream, uint32_t slot) {
+    const uistream_viewer *viewer = &stream->config.viewer;
+    uistream_who who = {.person = 0u};
+    if (viewer->person != NULL) who = viewer->person(viewer->context, slot);
+    if (who.person == 0u || who.how < UI_HOW_SETTINGS || who.how > UI_HOW_SESSION) return (uistream_who){.person = 0u};
+    return who;
+}
+
+bool uistream_same_viewer(uistream *stream, uint32_t slot) {
+    const uistream_who *was = &stream->slots[slot].who;
+    uistream_who who = ask_viewer(stream, slot);
+    if (who.person == was->person && who.session == was->session && who.how == was->how) return true;
+    uistream_close(stream, slot, UI_CLOSED_UNKNOWN);
+    return false;
+}
+
+void uistream_reopened(uistream *stream, uint64_t starts) {
+    bool again = stream->starts != 0u && stream->starts != starts;
+    stream->starts = starts;
+    for (uint32_t slot = 0; again && slot < UI_MAX_CONN; slot++) {
+        if (stream->slots[slot].phase == UISTREAM_OPEN) uistream_close(stream, slot, UI_CLOSED_SERVER_STOP);
+    }
+}
+
+static void push_opened(uistream *stream, uint32_t slot) {
     uistream_slot *open = &stream->slots[slot];
     ui_opened note = {.slot = slot & UINT8_MAX};
-    memset(open, 0, sizeof *open);
     open->conn = (stream->starts << UISTREAM_CONN_SHIFT) | stream->counter;
-    open->phase = UISTREAM_OPEN;
-    open->drain_ms = stream->now_ms;
     stream->counter++;
-    reset_screens(stream, slot);
     note.conn = open->conn;
     memcpy(stream->event, &note, sizeof note);
     (void)uistream_push(stream, stream->config.kinds.opened, UI_OPENED_BYTES);
+}
+
+static void push_viewer(uistream *stream, uint32_t slot) {
+    uistream_slot *open = &stream->slots[slot];
+    ui_viewer note = {.person = open->who.person, .session = open->who.session, .slot = slot & UINT8_MAX,
+                      .way = UI_WAY_LOCAL, .how = open->who.how & UINT8_MAX};
+    stream->viewers = stream->viewers % UISTREAM_VIEWER_LAST + 1u;
+    open->conn = (stream->starts << UISTREAM_CONN_SHIFT) | ((uint32_t)UI_WAY_LOCAL << UI_WAY_SHIFT) | stream->viewers;
+    note.conn = open->conn;
+    memcpy(stream->event, &note, sizeof note);
+    (void)uistream_push(stream, stream->config.kinds.viewer, UI_VIEWER_BYTES);
+}
+
+static void open_slot(uistream *stream, uint32_t slot) {
+    uistream_slot *open = &stream->slots[slot];
+    memset(open, 0, sizeof *open);
+    open->who = ask_viewer(stream, slot);
+    open->phase = UISTREAM_OPEN;
+    open->drain_ms = stream->now_ms;
+    reset_screens(stream, slot);
+    if (open->who.person == 0u) push_opened(stream, slot);
+    else push_viewer(stream, slot);
 }
 
 void uistream_accept(uistream *stream) {

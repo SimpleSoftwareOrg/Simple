@@ -14,7 +14,7 @@ typedef struct fuzz_op {
 } fuzz_op;
 
 void bankbook_fuzz_require(bool holds);
-int32_t bankbook_fuzz_day(uint8_t choice);
+__attribute__((warn_unused_result)) int32_t bankbook_fuzz_day(uint8_t choice);
 void bankbook_fuzz_stored(model_book *model, uint8_t choice);
 void fuzz_account(model_book *model, const fuzz_op *step);
 void fuzz_statement(model_book *model, const fuzz_op *step);

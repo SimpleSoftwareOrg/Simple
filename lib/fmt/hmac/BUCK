@@ -18,4 +18,4 @@ c_test(name = "hex_test", srcs = ["tests/hex_test.c"], deps = [":hmac"])
 
 c_test(name = "pinned_test", srcs = ["tests/pinned_test.c"], deps = [":hmac"])
 
-c_test(name = "wipe_test", srcs = ["tests/wipe_test.c"], deps = [":hmac", "gate//third_party/mbedtls:mbedtls"])
+c_test(name = "wipe_test", srcs = ["tests/wipe_test.c"], deps = [":hmac", "gate//third_party/mbedtls:mbedtls"], real_stack = True)

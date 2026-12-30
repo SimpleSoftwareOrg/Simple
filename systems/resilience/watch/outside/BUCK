@@ -1,0 +1,39 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "outside",
+    srcs = glob(["src/*.c"]),
+    headers = ["outside.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/mod/resilience/catalog:checks",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
+        "//lib/mod/resilience/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/resilience/watch/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "outside_kit",
+    srcs = ["tests/outside_kit.c"],
+    headers = ["tests/outside_kit.h"],
+    deps = ["//lib/mod/resilience/catalog:checks", "//lib/rt/evcat:evcat"],
+    exported_deps = [":outside", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "outside_test",
+    srcs = ["tests/outside_test.c"],
+    deps = [":outside_kit"],
+)
+
+c_test(
+    name = "outside_clock_test",
+    srcs = ["tests/outside_clock_test.c"],
+    deps = [":outside_kit"],
+)

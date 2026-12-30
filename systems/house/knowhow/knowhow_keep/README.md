@@ -32,6 +32,25 @@ Rules:
   random-looking, never reused while the article exists, and the same on every replay. `knowhow_keep_new_id(book, salt)`
   tries 16 candidates and gives 0 when none is free.
 
+## Reads for the pages of the club
+
+`knowhow_keep_list_collect` and `knowhow_keep_article_collect` fill the rows of a page straight from the three selectors and the
+people of `house.roles`; no event is written. They stand here because this module owns the articles and `knowhow.ask` has no room.
+
+- Who reads is asked of `house_access_knowhow`, as `knowhow.ask` does. For a person who is unknown or removed there is no answer. An
+  article the person may not see answers with no rows, as one that does not exist, and is not counted in what is left of a list.
+- A list leaves archived articles out; the newest change comes first. `to_read` keeps what the person is asked to read and has not
+  read in its latest version. `knowhow_keep_list_before` finds the place after the last row a reader has seen.
+- `line` starts an article at one of its lines; past the end it starts at the beginning. `knowhow_keep_from_text` reads `105`, `105.17`
+  or `105.17.2`, the form of the links in the rows. `begun` is the last number: the version on the page where the reading began.
+- `knowhow_keep_title` gives the name of the article for the heading of its page, under the same rule: nothing for an article this person
+  may not see or that is not there, `(text not available)` when its text did not fit. It points into `knowhow.text`.
+- When `read->may_press` is true (never for the look-only login `looks`), `knowhow_keep_article_collect` checks that the full text of the
+  latest version is present and the receipt book has room for this person and article before setting `page.may_press`; otherwise the output is
+  byte for byte as with `may_press` false. A reading is of one version: every page hands `begun` on, and only the last page has the button.
+- "See also" leaves out what the person may not see, what is archived and what is gone.
+- `knowhow_ask_page_test` holds that a page and the tool give the same articles to an owner, staff, a removed and an unknown person.
+
 Files: `knowhow_keep.h` (types, limits, the read helpers `find`, `version_of`, `latest`, `kept`, `count`, `text_of`,
 `room`, `new_id`, `mix`, and since F534 `links`, `linked`, `required`, `receipt`, `reader`, `has_read`, `reader_room`),
 `src/knowhow_keep_glue.c`, `src/knowhow_keep_book.c`, `src/knowhow_keep_text.c`, `src/knowhow_keep_pool.c`,

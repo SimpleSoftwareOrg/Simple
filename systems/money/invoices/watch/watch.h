@@ -69,9 +69,9 @@ typedef struct watch_world {
 extern const ev_module watch_module;
 extern const clockwake_probe watch_clock_probe;
 
-bool watch_raised(const watch_raises *raises, uint32_t invoice);
-bool watch_waiting(const watch_raises *raises, uint32_t invoice);
-clockwake_need watch_need(const watch_world *world, int64_t time_us);
-clockwake_need watch_need_view(const ev_view *view, int64_t time_us);
+__attribute__((warn_unused_result)) bool watch_raised(const watch_raises *raises, uint32_t invoice);
+__attribute__((warn_unused_result)) bool watch_waiting(const watch_raises *raises, uint32_t invoice);
+__attribute__((warn_unused_result)) clockwake_need watch_need(const watch_world *world, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need watch_need_view(const ev_view *view, int64_t time_us);
 
 #endif

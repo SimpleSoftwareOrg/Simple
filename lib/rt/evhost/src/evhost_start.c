@@ -18,11 +18,12 @@ evhost_rc evhost_write_open_group(evhost *host, evhost_report *report) {
     report->file = committed;
     if (committed != RAWFILE_OK) return evhost_file_failure(committed);
     host->open = true;
+    host->searching = true;
     return EVHOST_OK;
 }
 
 static bool redeliverable(const evhost *host, const rawfile_record *record) {
-    uint16_t system = (uint16_t)(record->system - 1u);
+    uint16_t system = ev_system_place(record->system);
     if (!evhost_is_outlet(host, record)) return false;
     return evlink_prior_outlet(&host->links, system, record->head.kind);
 }
@@ -54,16 +55,13 @@ static evhost_rc flush(evhost_group *group) {
     return result;
 }
 
-static evhost_rc started_step(evhost_group *group, uint16_t system) {
+evhost_rc evhost_start_step(evhost_group *group, uint16_t system, uint16_t kind, ev_bytes payload) {
     evhost *host = group->host;
-    uint64_t starts = evlink_starts(&host->links);
-    _Alignas(EVHOST_ALIGN) unsigned char payload[EVHOST_STARTED_BYTES];
-    evstep_input input = {.system = system, .stored = false, .origin = NULL, .payload = payload};
+    evstep_input input = {.system = system, .stored = false, .origin = NULL, .payload = payload.bytes};
     evhost_rc result = EVHOST_OK;
-    memcpy(payload, &starts, sizeof payload);
-    if (!evhost_group_fits(group, system, EV_KIND_STARTED, false)) result = flush(group);
+    if (!evhost_group_fits(group, system, kind, false)) result = flush(group);
     if (result != EVHOST_OK) return result;
-    input.head = (ev_head){.len = EVHOST_STARTED_BYTES, .kind = EV_KIND_STARTED, .reserved = 0,
+    input.head = (ev_head){.len = payload.len, .kind = kind, .reserved = 0,
                            .seq = host->next_seq[system], .cause = 0, .time_us = evhost_wall_stamp(host)};
     result = evhost_group_step(group, &input, EVHOST_DAMAGED);
     if (result != EVHOST_OK) return result;
@@ -71,12 +69,21 @@ static evhost_rc started_step(evhost_group *group, uint16_t system) {
     return EVHOST_OK;
 }
 
+static evhost_rc started_step(evhost_group *group, uint16_t system) {
+    uint64_t starts = evlink_starts(&group->host->links);
+    _Alignas(EVHOST_ALIGN) unsigned char payload[EVHOST_STARTED_BYTES];
+    ev_bytes bytes = {.bytes = payload, .len = sizeof payload, .reserved = 0};
+    memcpy(payload, &starts, sizeof payload);
+    return evhost_start_step(group, system, EV_KIND_STARTED, bytes);
+}
+
 evhost_rc evhost_start_group(evhost *host) {
     evhost_group group;
     uint16_t count = evplan_system_count(&host->plan);
     evhost_group_start(&group, host);
     for (uint16_t system = 0; system < count; system++) {
-        evhost_rc result = started_step(&group, system);
+        evhost_rc result = evhost_version_step(&group, system);
+        if (result == EVHOST_OK) result = started_step(&group, system);
         if (result != EVHOST_OK) return result;
     }
     return evhost_group_finish(&group);

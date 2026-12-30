@@ -1,9 +1,7 @@
 #include <string.h>
 
+#include "systems/money/pos/catalog/pos_reasons.h"
 #include "systems/money/pos/changes/src/changes_part.h"
-
-static const char changes_reason_extras[] = "it now has POS settings a change from here would erase";
-static const char changes_reason_cut[] = "its POS name is too long to send back; give a new name too";
 
 static void refuse_group(const changes_reply *reply, uint8_t reason, uint32_t group) {
     pos_rejected rejected = changes_refusal(reply, reason);
@@ -62,9 +60,9 @@ static void emit_listing(const changes_reply *reply, const pos_put_category *put
 static const char *blocked_reason(const items_menu *menu, uint32_t slot, const pos_put_category *put) {
     const items_category_entry *entry = &menu->categories.entries[slot];
     if (entry->change == 0 || entry->state != POS_STATE_WAITING || entry->kind != POS_CHANGE_UPDATE) return NULL;
-    if ((put->flags & POS_CATEGORY_FLAG_EXTRAS) != 0) return changes_reason_extras;
+    if ((put->flags & POS_CATEGORY_FLAG_EXTRAS) != 0) return POS_REASON_EXTRAS;
     if ((menu->groups[slot].flags & POS_FLAG_NAME_CUT) == 0) return NULL;
-    return (entry->mask & POS_CATEGORY_FIELD_NAME) == 0 ? changes_reason_cut : NULL;
+    return (entry->mask & POS_CATEGORY_FIELD_NAME) == 0 ? POS_REASON_NAME_CUT : NULL;
 }
 
 void changes_list_category(const changes_reply *reply, const pos_put_category *put) {

@@ -13,7 +13,7 @@
 #include "lib/io/posix_proc/posix_proc.h"
 #include "apps/factory/container/container.h"
 
-enum { ARGV_MAX = 24, WAIT_ROUNDS = 80, WAIT_MS = 100, DRAIN_BYTES = 4096, PATH_BYTES = 256 };
+enum { REAL_MOUNTS = 4, ARGV_MAX = 24, WAIT_ROUNDS = 80, WAIT_MS = 100, DRAIN_BYTES = 4096, PATH_BYTES = 256 };
 
 static const char docker_path[] = "/usr/bin/docker";
 static char image_ref[] = "busybox@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c";
@@ -38,6 +38,10 @@ static char runs_dir[PATH_BYTES];
 static char run_dir[PATH_BYTES];
 static char script_path[PATH_BYTES];
 static char key_path[PATH_BYTES];
+static char way_dir[PATH_BYTES];
+static char place_dir[PATH_BYTES];
+static char box_dir[PATH_BYTES];
+static char hosts_path[PATH_BYTES];
 static container_list list;
 static char text[CONTAINER_TEXT_BYTES];
 static char *child_words[ARGV_MAX];
@@ -141,21 +145,34 @@ static bool write_file(const char *path, const char *bytes) {
     return fclose(file) == 0 && chmod(path, 0644) == 0;
 }
 
+static bool make_way(void) {
+    (void)snprintf(way_dir, sizeof way_dir, "%s/out", clone_root);
+    (void)snprintf(place_dir, sizeof place_dir, "%s/out/1", clone_root);
+    (void)snprintf(box_dir, sizeof box_dir, "%s/out/1/box", clone_root);
+    (void)snprintf(key_path, sizeof key_path, "%s/out/1/box/model.key", clone_root);
+    (void)snprintf(hosts_path, sizeof hosts_path, "%s/out/1/box/hosts", clone_root);
+    if (mkdir(way_dir, 0755) != 0 || mkdir(place_dir, 0755) != 0 || mkdir(box_dir, 0755) != 0) return false;
+    return write_file(key_path, planted_key) && write_file(hosts_path, "127.0.0.1 localhost\n");
+}
+
 static bool make_clone(uint64_t run_id) {
     (void)snprintf(clone_root, sizeof clone_root, "/tmp/factory-real-%llu", (unsigned long long)run_id);
     if (mkdir(clone_root, 0755) != 0 || chmod(clone_root, 0755) != 0) return false;
     (void)snprintf(runs_dir, sizeof runs_dir, "%s/runs", clone_root);
     (void)snprintf(run_dir, sizeof run_dir, "%s/%llu", runs_dir, (unsigned long long)run_id);
     (void)snprintf(script_path, sizeof script_path, "%s/check.sh", run_dir);
-    (void)snprintf(key_path, sizeof key_path, "%s/model.key", clone_root);
     if (mkdir(runs_dir, 0755) != 0 || chmod(runs_dir, 0755) != 0) return false;
     if (mkdir(run_dir, 0755) != 0 || chmod(run_dir, 0755) != 0) return false;
-    return write_file(script_path, check_script) && write_file(key_path, planted_key);
+    return write_file(script_path, check_script) && make_way();
 }
 
 static void remove_clone(void) {
     (void)unlink(script_path);
     (void)unlink(key_path);
+    (void)unlink(hosts_path);
+    (void)rmdir(box_dir);
+    (void)rmdir(place_dir);
+    (void)rmdir(way_dir);
     (void)rmdir(run_dir);
     (void)rmdir(runs_dir);
     (void)rmdir(clone_root);
@@ -170,11 +187,13 @@ static bool holds(const char *bytes, size_t len, const char *needle) {
 }
 
 static void t_inside_the_container_the_agent_is_not_root_and_has_no_socket(ctest_t *test) {
-    container_mount mounts[2] = {{.source = runs_dir, .target = "/work/repo", .per_run = true},
-                                 {.source = key_path, .target = "/run/factory/model.key", .read_only = true}};
+    container_mount mounts[REAL_MOUNTS] = {{.source = runs_dir, .target = "/work/repo", .per_run = true},
+                                 {.source = key_path, .target = "/run/factory/model.key", .read_only = true},
+                                 {.source = box_dir, .target = "/run/factory/out", .read_only = true},
+                                 {.source = hosts_path, .target = "/etc/hosts", .read_only = true}};
     container_spec spec = {.docker = docker_path, .prefix = "factory", .image = image_ref, .command = check_words,
-                           .mounts = mounts, .memory_bytes = 67108864u, .command_count = 2, .mount_count = 2,
-                           .cpu_millis = 1000, .pids = 64};
+                           .mounts = mounts, .memory_bytes = 67108864u, .command_count = 2, .mount_count = REAL_MOUNTS,
+                           .cpu_millis = 1000, .pids = 64, .offline = true};
     uint64_t run_id = (uint64_t)getpid();
     pproc_exit_t info = {0};
     size_t len;

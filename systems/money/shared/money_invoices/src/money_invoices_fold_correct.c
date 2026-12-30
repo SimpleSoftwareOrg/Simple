@@ -38,7 +38,7 @@ static void correct_trait(money_invoices_record *record, const invoices_correcte
     case MONEY_INVOICES_FIELD_METHOD: record->method = event->method; break;
     case MONEY_INVOICES_FIELD_KIND: record->kind = event->kind; break;
     default:
-        record->flags = (uint8_t)((record->flags & ~INVOICES_FLAG_PRINTED_PAID) | (event->flags & INVOICES_FLAG_PRINTED_PAID));
+        record->flags = (record->flags & ~INVOICES_FLAG_PRINTED_PAID) | (event->flags & INVOICES_FLAG_PRINTED_PAID);
         break;
     }
 }
@@ -100,8 +100,8 @@ static uint16_t given_scope(const invoices_corrected *event) {
 }
 
 static void person_layer(money_invoices_record *record, const ev_head *head, const invoices_corrected *event) {
-    record->corrected = (uint16_t)(record->corrected | event->fields);
-    record->review = (uint16_t)(record->review & ~event->fields);
+    record->corrected = record->corrected | event->fields;
+    record->review = record->review & ~event->fields;
     record->verdict = MONEY_INVOICES_VERDICT_INVOICE;
     record->decided_by = event->person;
     record->decided_utc = money_invoices_seconds_of(head->time_us);

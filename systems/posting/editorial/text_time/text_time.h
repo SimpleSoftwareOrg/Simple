@@ -22,8 +22,8 @@ typedef struct text_time_out {
     bool overflow;
 } text_time_out;
 
-bool text_time_new_day(const text_time_move *move);
-bool text_time_new_clock(const text_time_move *move);
-bool text_time_apply(core_str_t text, const text_time_move *move, text_time_out *out);
+__attribute__((warn_unused_result)) bool text_time_new_day(const text_time_move *move);
+__attribute__((warn_unused_result)) bool text_time_new_clock(const text_time_move *move);
+__attribute__((warn_unused_result)) bool text_time_apply(core_str_t text, const text_time_move *move, text_time_out *out);
 
 #endif

@@ -2,6 +2,7 @@
 
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/fmt/jutf8/jutf8.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/d1/d1_request/tests/d1_request_model.h"
 
 enum {
@@ -91,14 +92,14 @@ void model_param_id(model_request *out, const uint8_t identity[D1_ID_BYTES]) {
 }
 
 static void two_digits(char *out, int64_t value) {
-    out[0] = (char)('0' + value / DECIMAL % DECIMAL);
-    out[1] = (char)('0' + value % DECIMAL);
+    out[0] = '0' + value / DECIMAL % DECIMAL;
+    out[1] = '0' + value % DECIMAL;
 }
 
 bool model_key_text(int64_t millis, char out[D1_REQUEST_KEY_TEXT_BYTES]) {
     int64_t rest;
     if (millis < 0 || millis / ms_per_day > LAST_DAY) return false;
-    if (eutime_day_to_text((int32_t)(millis / ms_per_day), out, DAY_TEXT) != DAY_TEXT) return false;
+    if (eutime_day_to_text(testfit_signed_i32(millis / ms_per_day), out, DAY_TEXT) != DAY_TEXT) return false;
     rest = millis % ms_per_day;
     out[10] = 'T';
     two_digits(out + 11, rest / 3600000);
@@ -107,7 +108,7 @@ bool model_key_text(int64_t millis, char out[D1_REQUEST_KEY_TEXT_BYTES]) {
     out[16] = ':';
     two_digits(out + 17, rest / 1000 % 60);
     out[19] = '.';
-    out[20] = (char)('0' + rest % 1000 / 100);
+    out[20] = testfit_ascii('0' + rest % 1000 / 100);
     two_digits(out + 21, rest % 100);
     return true;
 }

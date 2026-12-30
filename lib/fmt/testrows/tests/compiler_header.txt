@@ -1,0 +1,8 @@
+lib/view/tray/tests/tray_test.c:3:9: warning: 'TRAY' macro redefined [-Wmacro-redefined]
+    3 | #define TRAY 1
+      |         ^
+In file included from lib/view/tray/tests/tray_test.c:4:
+/work/slot-3/tree/lib/sim/cup/cup.h:64:10: fatal error: 'lib/base/spoon/spoon.h' file not found
+   64 | #include "lib/base/spoon/spoon.h"
+      |          ^~~~~~~~~~~~~~~~~~~~~~~~
+1 warning and 1 error generated.

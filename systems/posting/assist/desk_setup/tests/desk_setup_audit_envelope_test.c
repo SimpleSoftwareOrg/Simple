@@ -180,6 +180,12 @@ static void t_desk_setup_audit_stored_ticket_caller_4_dropped(ctest_t *test) {
     desk_setup_audit_envelope_stored_drop(test, &req);
 }
 
+static void t_desk_setup_audit_stored_ticket_caller_5_dropped(ctest_t *test) {
+    call_request req = desk_setup_audit_envelope_request(3u, "{}");
+    req.ticket.caller = 5u;
+    desk_setup_audit_envelope_stored_drop(test, &req);
+}
+
 static void t_desk_setup_audit_stored_address_system_0_dropped(ctest_t *test) {
     call_request req = desk_setup_audit_envelope_request(3u, "{}");
     req.address.system = 0u;
@@ -398,6 +404,7 @@ CTEST_SUITE("desk_setup_audit_envelope",
             {"stored_ticket_tool_160_dropped", t_desk_setup_audit_stored_ticket_tool_160_dropped},
             {"stored_ticket_caller_0_dropped", t_desk_setup_audit_stored_ticket_caller_0_dropped},
             {"stored_ticket_caller_4_dropped", t_desk_setup_audit_stored_ticket_caller_4_dropped},
+            {"stored_ticket_caller_5_dropped", t_desk_setup_audit_stored_ticket_caller_5_dropped},
             {"stored_address_system_0_dropped", t_desk_setup_audit_stored_address_system_0_dropped},
             {"stored_address_system_17_dropped", t_desk_setup_audit_stored_address_system_17_dropped},
             {"stored_address_system_1_dropped", t_desk_setup_audit_stored_address_system_1_dropped},

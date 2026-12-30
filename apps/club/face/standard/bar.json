@@ -1,0 +1,13 @@
+{
+  "name": "bar",
+  "title": "Bar",
+  "family": "bar",
+  "address": "/bar",
+  "says": "The menu and its prices",
+  "need": ["basic"],
+  "menu": {"place": 4, "icon": "localBar"},
+  "blocks": [
+    {"block": "till_changes"},
+    {"block": "categories"}
+  ]
+}

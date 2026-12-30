@@ -17,6 +17,11 @@ static const char stops_home_down[] = "\"data\":\"home\"},\"down\":true";
 static const char stops_move[] = "\"axis\":\"x\"";
 static const char stops_button_down[] = "\"button\":\"left\",\"down\":true";
 
+static uint32_t stops_seen(const char *part) {
+    if (part == stops_move) return desk_kit_count_target_moves(&pages_kit);
+    return desk_kit_count_qmp_substr(&pages_kit, part);
+}
+
 static bool a_person_takes_the_release_back(void) {
     work_site_looking_set event = {.changed_time_us = 2, .person_id = 1u, .released = 0u, .sender = WORK_SENT_BY_HOST};
     site_rest_site_key(1u, event.site_key);
@@ -33,10 +38,10 @@ static bool nothing_is_pressed_after(size_t place) {
 static bool run_up_to(const stops_step *step) {
     if (!pages_begin_released(&pages_good) || !pages_want() || !pages_until(step->page_state)) return false;
     for (uint32_t turn = 0u; turn < STOPS_TURNS_MOST && step->part != NULL; turn++) {
-        if (desk_kit_count_qmp_substr(&pages_kit, step->part) != 0u) return pages_state()->page_state == step->page_state;
+        if (stops_seen(step->part) != 0u) return pages_state()->page_state == step->page_state;
         if (!pages_turns(1u, 1u)) return false;
     }
-    return step->part == NULL && desk_kit_count_qmp_substr(&pages_kit, step->next) == 0u;
+    return step->part == NULL && stops_seen(step->next) == 0u;
 }
 
 static bool all_is_released_in_time(size_t place) {

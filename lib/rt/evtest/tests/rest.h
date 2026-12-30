@@ -145,23 +145,23 @@ extern const uint16_t rest_kit_input_count;
 extern evhost rest_host;
 
 void rest_reset(void);
-const ev_subsystem *rest_subsystem(uint32_t parts, uint32_t copy);
-bool rest_open(evtest_kit *kit, const char *module, uint32_t parts);
-const ev_application *rest_application(uint32_t parts);
-evtest_event rest_event(uint16_t kind, const void *payload, uint32_t len, int64_t time_us);
-evtest_rc rest_step_note(evtest_kit *kit, uint16_t kind, uint64_t value, int64_t time_us);
-evtest_rc rest_step_answer(evtest_kit *kit, uint64_t ticket, uint64_t value, int64_t time_us);
-const wait_book *rest_wait_of(const evtest *bench);
+__attribute__((warn_unused_result)) const ev_subsystem *rest_subsystem(uint32_t parts, uint32_t copy);
+__attribute__((warn_unused_result)) bool rest_open(evtest_kit *kit, const char *module, uint32_t parts);
+__attribute__((warn_unused_result)) const ev_application *rest_application(uint32_t parts);
+__attribute__((warn_unused_result)) evtest_event rest_event(uint16_t kind, const void *payload, uint32_t len, int64_t time_us);
+__attribute__((warn_unused_result)) evtest_rc rest_step_note(evtest_kit *kit, uint16_t kind, uint64_t value, int64_t time_us);
+__attribute__((warn_unused_result)) evtest_rc rest_step_answer(evtest_kit *kit, uint64_t ticket, uint64_t value, int64_t time_us);
+__attribute__((warn_unused_result)) const wait_book *rest_wait_of(const evtest *bench);
 
 void rest_host_reset(bool wall_known);
-evhost_rc rest_host_open(uint32_t parts);
+__attribute__((warn_unused_result)) evhost_rc rest_host_open(uint32_t parts);
 void rest_host_close(void);
-evhost_rc rest_host_push(uint16_t system, uint16_t kind, const void *payload, uint32_t len);
-evhost_rc rest_host_drain(void);
-uint32_t rest_host_walk(uint16_t system, rest_record *records, uint32_t cap);
-int64_t rest_wall_us(int64_t seconds, int64_t milliseconds);
-bool rest_journal_is(const evtest_kit *kit, const rest_record *records, uint32_t count);
-bool rest_outputs_are(const evtest *bench, const rest_record *records, uint32_t count);
-bool rest_states_same(void);
+__attribute__((warn_unused_result)) evhost_rc rest_host_push(uint16_t system, uint16_t kind, const void *payload, uint32_t len);
+__attribute__((warn_unused_result)) evhost_rc rest_host_drain(void);
+__attribute__((warn_unused_result)) uint32_t rest_host_walk(uint16_t system, rest_record *records, uint32_t cap);
+__attribute__((warn_unused_result)) int64_t rest_wall_us(int64_t seconds, int64_t milliseconds);
+__attribute__((warn_unused_result)) bool rest_journal_is(const evtest_kit *kit, const rest_record *records, uint32_t count);
+__attribute__((warn_unused_result)) bool rest_outputs_are(const evtest *bench, const rest_record *records, uint32_t count);
+__attribute__((warn_unused_result)) bool rest_states_same(void);
 
 #endif

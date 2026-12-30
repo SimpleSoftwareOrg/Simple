@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/mod/http/http.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { PAIR_AREA = 524288, PAIR_JOURNAL = 2097152, PAIR_STEP = 524288, PAIR_ROOM = 65536, PAIR_DIRECTORY = 18448, PAIR_KITS = 2 };
 
@@ -118,7 +119,7 @@ static bool open_both(void) {
     pair_subsystem.catalog = bench_catalog_of();
     build_variants();
     menu_default(&direct_table);
-    for (uint16_t slot = 0; slot < DIRECT_SLOTS; slot++) direct_slots[slot] = (uint16_t)(BENCH_TICK + 64u + slot);
+    for (uint16_t slot = 0; slot < DIRECT_SLOTS; slot++) direct_slots[slot] = testfit_u16(BENCH_TICK + 64u + slot);
     if (!open_one(&served_kit, "mcpserve.serve", served_area, served_journal)) return false;
     if (!open_one(&routed_kit, "http.route", routed_area, routed_journal)) return false;
     for (uint32_t kit = 0; kit < PAIR_KITS; kit++) {
@@ -223,7 +224,7 @@ static bool direct_answers(const pair_state *state, pair_outcome *outcome) {
     head.time_us = state->time % PAIR_TIMES == 0u ? bench_t0 : INT64_MIN;
     if (head.len == 0u || !pair_opened) return false;
     view.tail = pair_room + sizeof(http_received);
-    view.tail_bytes = head.len - (uint32_t)sizeof(http_received);
+    view.tail_bytes = head.len - testfit_u32(sizeof(http_received));
     memcpy(&direct_table.rows, &variant_rows[state->table % PAIR_TABLES], sizeof direct_table.rows);
     outcome->served = direct_run(&mcpserve_module, &view, &head);
     view.reads = routed_reads;
@@ -240,10 +241,10 @@ bool pair_direct_exactly_one(const pair_state *state) {
 }
 
 pair_state pair_state_of(const uint8_t *bytes) {
-    pair_state state = {(uint8_t)(bytes[0] % PAIR_FRONTS), (uint8_t)(bytes[1] % PAIR_TABLES),
-                        (uint8_t)(bytes[2] % PAIR_PATHS),  (uint8_t)(bytes[3] % PAIR_VERBS),
-                        (uint8_t)(bytes[4] % PAIR_TIMES),  (uint8_t)(bytes[5] % PAIR_STORES),
-                        (uint8_t)(bytes[6] % PAIR_BODIES), 0};
+    pair_state state = {bytes[0] % PAIR_FRONTS, bytes[1] % PAIR_TABLES,
+                        bytes[2] % PAIR_PATHS,  bytes[3] % PAIR_VERBS,
+                        bytes[4] % PAIR_TIMES,  bytes[5] % PAIR_STORES,
+                        bytes[6] % PAIR_BODIES, 0};
     return state;
 }
 
@@ -253,7 +254,7 @@ pair_state pair_state_at(uint32_t index) {
     static const uint8_t radix[PAIR_CHOICES] = {PAIR_BODIES, PAIR_STORES, PAIR_TIMES, PAIR_VERBS,
                                                 PAIR_PATHS,  PAIR_TABLES, PAIR_FRONTS};
     for (uint32_t place = 0; place < PAIR_CHOICES; place++) {
-        bytes[PAIR_CHOICES - 1u - place] = (uint8_t)(rest % radix[place]);
+        bytes[PAIR_CHOICES - 1u - place] = rest % radix[place];
         rest /= radix[place];
     }
     return pair_state_of(bytes);

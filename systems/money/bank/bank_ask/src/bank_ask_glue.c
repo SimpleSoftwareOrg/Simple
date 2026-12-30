@@ -79,18 +79,16 @@ unsigned char *bank_ask_emit_bank_payreq_request(ev_out *out, const bank_payreq_
     return payload + sizeof *event;
 }
 
-bool bank_ask_emit_bank_payreq_mark_paid(ev_out *out, const bank_payreq_mark_paid *event) {
+void bank_ask_emit_bank_payreq_mark_paid(ev_out *out, const bank_payreq_mark_paid *event) {
     unsigned char *payload = ev_reserve(out, BANK_PAYREQ_MARK_PAID, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool bank_ask_emit_bank_payreq_cancel(ev_out *out, const bank_payreq_cancel *event) {
+void bank_ask_emit_bank_payreq_cancel(ev_out *out, const bank_payreq_cancel *event) {
     unsigned char *payload = ev_reserve(out, BANK_PAYREQ_CANCEL, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

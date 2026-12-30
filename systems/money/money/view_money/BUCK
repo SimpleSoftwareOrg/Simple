@@ -3,18 +3,19 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "view_money",
     srcs = glob(["src/*.c"]),
-    headers = ["view_money.h"] + glob(["src/*.h"]),
+    headers = ["view_money.h", "view_money_night_sheet.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcontract:evcontract",
-        "//lib/view/rows:rows",
     ],
     exported_deps = [
+        "//lib/view/rows:rows",
         "//lib/view/words:words",
         "//lib/rt/evdecl:evdecl",
         "//systems/money/money/catalog:catalog",
         "//systems/money/money/forecast:forecast",
+        "//systems/money/shared/money_bank:money_bank",
         "//systems/money/shared/money_sales_shared:money_sales_shared",
         "//systems/money/shared/money_venue:money_venue",
     ],
@@ -23,7 +24,10 @@ c_library(
 
 c_library(
     name = "bench",
-    srcs = ["tests/view_money_bench.c"],
+    srcs = [
+        "tests/view_money_bench.c",
+        "tests/view_money_income_bench.c",
+    ],
     headers = ["tests/view_money_bench.h"],
     deps = [
         "//lib/fmt/eutime:eutime",
@@ -66,6 +70,12 @@ c_test(
 )
 
 c_test(
+    name = "view_money_income_test",
+    srcs = ["tests/view_money_income_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
     name = "view_money_reply_test",
     srcs = ["tests/view_money_reply_test.c"],
     deps = [":bench"],
@@ -100,4 +110,25 @@ c_fuzz(
     name = "view_money_fuzz",
     srcs = ["tests/view_money_fuzz.c"],
     deps = [":bench", ":model", "//lib/fmt/eutime:eutime", "//lib/rt/evtest:evtest"],
+)
+
+c_library(
+    name = "sheet_kit",
+    srcs = ["tests/view_money_sheet_kit.c"],
+    headers = ["tests/view_money_sheet_kit.h"],
+    deps = ["//lib/base/core:core", "//lib/fmt/eutime:eutime", "//lib/fmt/jw:jw", "//lib/view/face:face"],
+    exported_deps = [":view_money"],
+    visibility = ["//apps/club/face/..."],
+)
+
+c_test(
+    name = "view_money_sheet_test",
+    srcs = ["tests/view_money_sheet_test.c"],
+    deps = [":bench", ":sheet_kit", "//lib/fmt/eutime:eutime"],
+)
+
+c_fuzz(
+    name = "view_money_sheet_fuzz",
+    srcs = ["tests/view_money_sheet_fuzz.c"],
+    deps = [":sheet_kit"],
 )

@@ -19,7 +19,7 @@ void run_result_send_harvest(ev_out *out, uint64_t run_id, uint64_t task_id, uin
 void run_result_send_removal(ev_out *out, const run_result_removal *removal);
 void run_result_send_clear(ev_out *out, uint64_t run_id, uint64_t task_id);
 void run_result_send_scan(ev_out *out, const run_result_slot *slot, uint64_t task_id, uint8_t field);
-bool run_result_report_kept(const run_result_slot *slot);
+__attribute__((warn_unused_result)) bool run_result_report_kept(const run_result_slot *slot);
 void run_result_send_failed(ev_out *out, uint64_t run_id, uint8_t why);
 void run_result_send_unscanned(ev_out *out, const run_result_slot *slot, uint8_t verdict);
 void run_result_send_unread(ev_out *out, const run_result_slot *slot, uint8_t verdict);

@@ -30,6 +30,25 @@ static void parts_in_order_are_one_answer_and_one_closed(ctest_t *test) {
     CHECK_EQ_U64(test, kit_front.reason_of[1], HTTP_CLOSED_SENT);
 }
 
+static bool still_waits(const net_conn *conn) {
+    return conn->out_len == 0 && !conn->closed && kit_front.closed_of[1] == 0;
+}
+
+static void an_answer_to_somebody_else_leaves_an_open_connection_alone(ctest_t *test) {
+    net_conn *conn = waiting_client(test);
+    const uint64_t mine = kit_conn_of(1);
+    const uint64_t others[] = {UINT64_C(1) << 63 | mine, UINT64_C(1) << 63 | 1u, UINT64_C(1) << 63, UINT64_MAX};
+    CHECK(test, mine != 0 && mine >> 63 == 0);
+    for (size_t index = 0; index < sizeof others / sizeof others[0]; index++) {
+        CHECK(test, kit_send_part(others[index], (kit_span){0, PART, PART}, 1));
+        CHECK_EQ_U64(test, kit_turns(1), 1);
+        CHECK(test, still_waits(conn));
+    }
+    CHECK(test, kit_send_part(mine, (kit_span){0, PART, PART}, 1));
+    CHECK_EQ_U64(test, kit_turns(2), 2);
+    CHECK(test, kit_answer_is(conn, 1, PART) && conn->closed);
+}
+
 static void a_part_out_of_order_or_repeated_is_ignored(ctest_t *test) {
     net_conn *conn = waiting_client(test);
     CHECK(test, kit_send_part(kit_conn_of(1), (kit_span){PART, TOTAL, PART}, 0));
@@ -237,6 +256,7 @@ static void plans_through_the_host_close_as_their_parts_say(ctest_t *test) {
 }
 
 CTEST_SUITE("socket_send", {"parts_in_order_are_one_answer_and_one_closed", parts_in_order_are_one_answer_and_one_closed},
+            {"an_answer_to_somebody_else_leaves_an_open_connection_alone", an_answer_to_somebody_else_leaves_an_open_connection_alone},
             {"a_part_out_of_order_or_repeated_is_ignored", a_part_out_of_order_or_repeated_is_ignored},
             {"a_part_past_its_total_or_a_short_last_is_ignored", a_part_past_its_total_or_a_short_last_is_ignored},
             {"a_part_whose_fields_do_not_hold_is_ignored", a_part_whose_fields_do_not_hold_is_ignored},

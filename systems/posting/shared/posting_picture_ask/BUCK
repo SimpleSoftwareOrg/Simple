@@ -1,0 +1,41 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "posting_picture_ask",
+    srcs = [
+        "src/posting_picture_ask_date.c",
+        "src/posting_picture_ask_judge.c",
+        "src/posting_picture_ask_place.c",
+    ],
+    headers = ["posting_picture_ask.h"],
+    deps = [
+        "//lib/fmt/httpdef:httpdef",
+        "//systems/posting/shared/posting_zone:posting_zone",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "posting_picture_ask_date_test",
+    srcs = ["tests/posting_picture_ask_date_test.c"],
+    deps = [":posting_picture_ask"],
+)
+
+c_test(
+    name = "posting_picture_ask_place_test",
+    srcs = ["tests/posting_picture_ask_place_test.c"],
+    deps = [":posting_picture_ask"],
+)
+
+c_test(
+    name = "posting_picture_ask_judge_test",
+    srcs = ["tests/posting_picture_ask_judge_test.c"],
+    deps = [":posting_picture_ask"],
+)
+
+c_fuzz(
+    name = "posting_picture_ask_fuzz",
+    srcs = ["tests/posting_picture_ask_fuzz.c"],
+    deps = [":posting_picture_ask"],
+)

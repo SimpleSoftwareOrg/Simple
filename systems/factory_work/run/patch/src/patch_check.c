@@ -27,7 +27,7 @@ static patch_verdict scan_file(patch_scan *scan, const patch_line *diff) {
 }
 
 static patch_verdict scan_one_line(patch_scan *scan, const patch_line *line) {
-    if (!line_starts(line, "diff --git ", 11)) {
+    if (!line_starts(line, patch_diff_start)) {
         return PATCH_MALFORMED;
     }
     if (scan->sum->files >= PATCH_FILES_MAX) {
@@ -69,5 +69,5 @@ uint8_t patch_check(const unsigned char *bytes, size_t len, patch_sum *sum) {
     if (len > PATCH_BYTES_MAX) {
         return PATCH_TOO_LARGE;
     }
-    return scan_all(bytes, len, sum) & 0xFFu;
+    return scan_all(bytes, len, sum) & UINT8_MAX;
 }

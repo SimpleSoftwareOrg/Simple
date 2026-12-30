@@ -13,7 +13,9 @@ enum {
     GBP_KEY_BUF_BYTES = 32,
     GBP_TIME_BUF_BYTES = 64,
     GBP_TITLE_BUF_BYTES = 256,
-    GBP_STATUS_BUF_BYTES = 40
+    GBP_STATUS_BUF_BYTES = 40,
+    GBP_JSON_DEPTH_MAX = 16,
+    GBP_U32_DIGITS_MAX = 10
 };
 
 typedef struct gbp_post_start {
@@ -79,22 +81,22 @@ typedef struct gbp_parse_work {
 
 _Static_assert(sizeof(gbp_parse_work) <= sizeof(gbp_parse_scratch), "work fits parse scratch");
 
-bool gbp_json_open(gbp_parse_work *work, core_str_t body);
-bool gbp_json_skip_value(jpull_t *parser, jpull_kind_t first);
-bool gbp_json_parse_post(gbp_parse_work *work, core_str_t body);
-bool gbp_json_parse_post_object(jpull_t *parser, gbp_post_fields *post);
-bool gbp_json_parse_empty_object(gbp_parse_work *work, core_str_t body);
-bool gbp_json_parse_error(gbp_parse_work *work, core_str_t body);
-bool gbp_json_expect_end(jpull_t *parser);
-bool gbp_json_copy_capped(core_str_t src, char *dst, size_t cap, uint32_t *out_len);
-bool gbp_json_read_text(jpull_t *parser, const gbp_text_slot *slot, gbp_post_fields *post);
-bool gbp_json_read_event(jpull_t *parser, gbp_post_fields *post);
-bool gbp_json_u32(core_str_t text, uint32_t *out);
+__attribute__((warn_unused_result)) bool gbp_json_open(gbp_parse_work *work, core_str_t body);
+__attribute__((warn_unused_result)) bool gbp_json_skip_value(jpull_t *parser, jpull_kind_t first);
+__attribute__((warn_unused_result)) bool gbp_json_parse_post(gbp_parse_work *work, core_str_t body);
+__attribute__((warn_unused_result)) bool gbp_json_parse_post_object(jpull_t *parser, gbp_post_fields *post);
+__attribute__((warn_unused_result)) bool gbp_json_parse_empty_object(gbp_parse_work *work, core_str_t body);
+__attribute__((warn_unused_result)) bool gbp_json_parse_error(gbp_parse_work *work, core_str_t body);
+__attribute__((warn_unused_result)) bool gbp_json_expect_end(jpull_t *parser);
+__attribute__((warn_unused_result)) bool gbp_json_copy_capped(core_str_t src, char *dst, size_t cap, uint32_t *out_len);
+__attribute__((warn_unused_result)) bool gbp_json_read_text(jpull_t *parser, const gbp_text_slot *slot, gbp_post_fields *post);
+__attribute__((warn_unused_result)) bool gbp_json_read_event(jpull_t *parser, gbp_post_fields *post);
+__attribute__((warn_unused_result)) bool gbp_json_u32(core_str_t text, uint32_t *out);
 
-uint8_t gbp_state_verdict(const gbp_post_fields *post, const gbp_parse_input *input);
-uint8_t gbp_check_list(gbp_parse_work *work, const gbp_parse_input *input, gbp_post_fields *matched);
+__attribute__((warn_unused_result)) uint8_t gbp_state_verdict(const gbp_post_fields *post, const gbp_parse_input *input);
+__attribute__((warn_unused_result)) uint8_t gbp_check_list(gbp_parse_work *work, const gbp_parse_input *input, gbp_post_fields *matched);
 
-bool gbp_pack_remote_id(core_str_t full_name, channels_done_arg *done);
+__attribute__((warn_unused_result)) bool gbp_pack_remote_id(core_str_t full_name, channels_done_arg *done);
 void gbp_verdict_init_result(const gbp_parse_input *input, uint8_t outcome, uint8_t exchanged, gbp_parsed *parsed);
 void gbp_verdict_named(const gbp_parse_input *input, uint8_t verdict, gbp_parsed *parsed);
 void gbp_verdict_driver(const gbp_parse_input *input, gbp_parsed *parsed);

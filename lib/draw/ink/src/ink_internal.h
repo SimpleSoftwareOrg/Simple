@@ -33,13 +33,13 @@ typedef struct ink_cell_hit {
     int64_t fx_sum;
 } ink_cell_hit;
 
-int64_t ink_div_nearest(int64_t num, int64_t den);
-int64_t ink_div_half_up(int64_t num, int64_t den);
-int32_t ink_clamp_i32(int64_t value);
-int32_t ink_clamp_coord(int64_t value);
-uint32_t ink_u32_from_i64(int64_t value);
-ink_code ink_refuse(ink_work *work, ink_code code);
-ink_code ink_add_segment(ink_work *work, ink_point from, ink_point dest);
-ink_code ink_emit_all_rows(const ink_work *work, const ink_sink *sink);
+__attribute__((warn_unused_result)) int64_t ink_div_nearest(int64_t num, int64_t den);
+__attribute__((warn_unused_result)) int64_t ink_div_half_up(int64_t num, int64_t den);
+__attribute__((warn_unused_result)) int32_t ink_clamp_i32(int64_t value);
+__attribute__((warn_unused_result)) int32_t ink_clamp_coord(int64_t value);
+__attribute__((warn_unused_result)) uint32_t ink_u32_from_i64(int64_t value);
+__attribute__((warn_unused_result)) ink_code ink_refuse(ink_work *work, ink_code code);
+__attribute__((warn_unused_result)) ink_code ink_add_segment(ink_work *work, ink_point from, ink_point dest);
+__attribute__((warn_unused_result)) ink_code ink_emit_all_rows(const ink_work *work, const ink_sink *sink);
 
 #endif

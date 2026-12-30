@@ -7,9 +7,9 @@
 static evwire_finding catalog_holds(evwire_walk *walk, const ev_catalog *catalog) {
     evcat_report report;
     if (evcat_check(catalog, &report) == EVCAT_OK) return EVWIRE_OK;
-    evwire_fail(walk, EVWIRE_CATALOG, EVWIRE_NONE, EVWIRE_NONE);
+    const evwire_finding finding = evwire_fail(walk, EVWIRE_CATALOG, EVWIRE_NONE, EVWIRE_NONE);
     walk->report.catalog = report;
-    return EVWIRE_CATALOG;
+    return finding;
 }
 
 static evwire_finding system_catalogs(const evwire_visit *visit) {

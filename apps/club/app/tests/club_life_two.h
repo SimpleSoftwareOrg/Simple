@@ -14,9 +14,9 @@ typedef struct club_life_two_side {
 
 extern club_life_two_side club_life_two[CLUB_LIFE_TWO_PEOPLE];
 
-bool club_life_two_approve(uint32_t side, const char *post);
+__attribute__((warn_unused_result)) bool club_life_two_approve(uint32_t side, const char *post);
 void club_life_two_ask(uint32_t side, const char *action, const char *post, const char *more);
-bool club_life_two_at_once(uint32_t first);
-bool club_life_two_says(uint32_t side, const char *words);
+__attribute__((warn_unused_result)) bool club_life_two_at_once(uint32_t first);
+__attribute__((warn_unused_result)) bool club_life_two_says(uint32_t side, const char *words);
 
 #endif

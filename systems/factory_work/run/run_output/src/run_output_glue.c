@@ -98,28 +98,25 @@ const run_table *run_output_read_table(const ev_view *view) {
     return ev_view_state(view, 1, sizeof(run_table));
 }
 
-bool run_output_emit_indexed(ev_out *out, const run_output_indexed *event) {
+void run_output_emit_indexed(ev_out *out, const run_output_indexed *event) {
     unsigned char *payload = ev_reserve(out, RUN_OUTPUT_INDEXED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool run_output_emit_dropped(ev_out *out, const run_output_dropped *event) {
+void run_output_emit_dropped(ev_out *out, const run_output_dropped *event) {
     unsigned char *payload = ev_reserve(out, RUN_OUTPUT_DROPPED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool run_output_emit_read(ev_out *out, const run_output_read *event) {
+void run_output_emit_read(ev_out *out, const run_output_read *event) {
     unsigned char *payload = ev_reserve(out, RUN_OUTPUT_READ, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *run_output_emit_window(ev_out *out, const run_output_window *event, uint32_t tail_bytes) {

@@ -178,7 +178,7 @@ uint32_t fuzz_outputs(void) {
 }
 
 uint16_t fuzz_output_kind(uint32_t index) {
-    return index < output_count ? outputs[index].head.kind : (uint16_t)EV_NO_KIND;
+    return index < output_count ? outputs[index].head.kind : EV_NO_KIND;
 }
 
 bool viva_sync_fuzz_output_at(uint32_t index, ev_head *head, const unsigned char **payload) {

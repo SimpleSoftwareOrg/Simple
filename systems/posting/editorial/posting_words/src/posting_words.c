@@ -30,7 +30,20 @@ static const char *const POSTING_OWN_REASONS[] = {
     "Refused: the post may not go out as it was written. Call show for the cause.",
     "Refused: the event or a setting changed after this draft was written; in a few seconds call show again and approve the new text.",
     "Refused: an earlier sending of this post is not settled. Call waiting for it, then resolve.",
+    "Refused: the destination changed since this post was shown. Ask an owner if you did not expect it. Then call show and approve with the new content_hash.",
+    "Refused: the rule for this channel has changed since you looked. Call show, read it, and approve with the new content_hash.",
+    "Refused: this post would now go out on another day than its sheet said. Call show, read it, and approve with the new content_hash.",
+    "Refused: no free time for this post after the day you saw.",
+        "Refused: this post would now go out on an earlier day than its sheet said. Call show, read it, and approve with the new content_hash.",
+    "Refused: the text has a sign that nobody can see.",
 };
+
+_Static_assert(POSTING_REASON_CALLER_CLASS + sizeof POSTING_OWN_REASONS / sizeof POSTING_OWN_REASONS[0] == POSTING_REASON_END,
+               "every refusal reason has its sentence");
+
+bool posting_view_reason_known(uint8_t reason) {
+    return reason < POSTING_REASON_END;
+}
 
 const char *posting_view_reason_text(uint8_t reason) {
     static const publications_reason pub_codes[22] = {
@@ -46,20 +59,18 @@ const char *posting_view_reason_text(uint8_t reason) {
     if (reason < POSTING_REASON_CALLER_CLASS) {
         return publications_reason_text(pub_codes[reason - POSTING_REASON_PUB_BASE]);
     }
-    if (reason <= POSTING_REASON_UNCLEAR) {
-        return POSTING_OWN_REASONS[reason - POSTING_REASON_CALLER_CLASS];
-    }
+    if (posting_view_reason_known(reason)) return POSTING_OWN_REASONS[reason - POSTING_REASON_CALLER_CLASS];
     return "Refused: unknown reason.";
 }
 
 const char *posting_view_post_state_name(uint8_t state) {
-    static const char *const names[7] = {"unknown", "draft", "stale", "approved", "scheduled", "rejected", "withdrawn"};
-    return state >= 1u && state <= 6u ? names[state] : names[0];
+    static const char *const names[] = {"unknown", "draft", "stale", "approved", "scheduled", "rejected", "withdrawn"};
+    return state >= 1u && state < sizeof names / sizeof names[0] ? names[state] : names[0];
 }
 
 const char *posting_view_pub_state_name(uint8_t state) {
-    static const char *const names[7] = {"none", "due", "in_flight", "live", "failed", "unknown", "waits_person"};
-    return state >= 1u && state <= 6u ? names[state] : names[0];
+    static const char *const names[] = {"none", "due", "in_flight", "live", "failed", "unknown", "waits_person"};
+    return state >= 1u && state < sizeof names / sizeof names[0] ? names[state] : names[0];
 }
 
 const char *posting_view_pub_action_name(uint8_t state, uint8_t reason) {

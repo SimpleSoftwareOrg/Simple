@@ -1,0 +1,28 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "posting_pick",
+    srcs = ["src/posting_pick.c"],
+    headers = ["posting_pick.h"],
+    deps = [
+        "//systems/posting/editorial/post_known:post_known",
+        "//systems/posting/editorial/posting_groups:posting_groups",
+        "//systems/posting/shared/posting_pub_derive:posting_pub_derive",
+    ],
+    exported_deps = [
+        "//systems/posting/editorial/posting_left:posting_left",
+        "//systems/posting/editorial/posting_order:posting_order",
+        "//systems/posting/editorial/posts_book:posts_book",
+        "//systems/posting/editorial/publications_book:publications_book",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "posting_pick_test",
+    srcs = ["tests/posting_pick_test.c"],
+    deps = [
+        ":posting_pick",
+        "//systems/posting/editorial/posting_groups:posting_groups",
+    ],
+)

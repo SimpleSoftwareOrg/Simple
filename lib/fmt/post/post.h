@@ -171,11 +171,11 @@ _Static_assert(offsetof(post_image_row, variant) == 8, "post_image_row.variant a
 _Static_assert(offsetof(post_image_row, url) == 40, "post_image_row.url at 40");
 _Static_assert(sizeof(post_image_choice) == 296, "post_image_choice must be 296 bytes");
 
-post_text_result post_format_text(const post_event *event, const post_limits *limits, char *out, size_t cap);
+__attribute__((warn_unused_result)) post_text_result post_format_text(const post_event *event, const post_limits *limits, char *out, size_t cap);
 
-post_text_result post_format_title(const post_event *event, const post_limits *limits, char *out, size_t cap);
+__attribute__((warn_unused_result)) post_text_result post_format_title(const post_event *event, const post_limits *limits, char *out, size_t cap);
 
-post_image_result post_pick_images(const post_event *event, const post_limits *limits, post_image_choice *out,
-                                   size_t cap);
+__attribute__((warn_unused_result)) post_image_result post_pick_images(const post_event *event, const post_limits *limits, post_image_choice *out,
+                                                                       size_t cap);
 
 #endif

@@ -10,7 +10,7 @@
 #include "systems/posting/shared/posting_pictures/posting_pictures.h"
 
 enum {
-    POSTING_EVENT_BOOK_ROWS = 64,
+    POSTING_EVENT_BOOK_ROWS = POSTING_EVENT_SEATS,
     POSTING_EVENT_BOOK_ID_BYTES = 16,
     POSTING_EVENT_BOOK_NAME_MAX = 56,
     POSTING_EVENT_BOOK_DJS_MAX = 1024,
@@ -95,13 +95,15 @@ typedef struct posting_event_book_seats {
 
 _Static_assert(sizeof(posting_event_ticket) == POSTING_EVENT_BOOK_TICKET_BYTES, "posting_event_ticket is 208 bytes");
 
-uint32_t posting_event_book_find(const posting_event_book_event *events, const uint8_t event_id[POSTING_EVENT_BOOK_ID_BYTES]);
-uint32_t posting_event_book_place(const posting_event_book_seats *seats, const posting_event_fact *fact);
-uint32_t posting_event_book_count(const posting_event_book_event *events);
+__attribute__((warn_unused_result)) uint32_t posting_event_book_find(const posting_event_book_event *events,
+                                                                     const uint8_t event_id[POSTING_EVENT_BOOK_ID_BYTES]);
+__attribute__((warn_unused_result)) uint32_t posting_event_book_place(const posting_event_book_seats *seats, const posting_event_fact *fact);
+__attribute__((warn_unused_result)) uint32_t posting_event_book_count(const posting_event_book_event *events);
 void posting_event_book_open(posting_event_book_event *event, const uint8_t event_id[POSTING_EVENT_BOOK_ID_BYTES], uint64_t order);
-bool posting_event_book_texts_fit(posting_event_book_event *event, const posting_event_texts_head *head, uint32_t tail_bytes);
-posting_route_subject posting_event_book_subject(const posting_event_book_event *events, const posting_book_post *post);
-bool posting_event_book_has_event_of(const posting_event_book_event *events, const posting_book_post *post);
+__attribute__((warn_unused_result)) bool posting_event_book_texts_fit(posting_event_book_event *event, const posting_event_texts_head *head,
+                                                                      uint32_t tail_bytes);
+__attribute__((warn_unused_result)) posting_route_subject posting_event_book_subject(const posting_event_book_event *events, const posting_book_post *post);
+__attribute__((warn_unused_result)) bool posting_event_book_has_event_of(const posting_event_book_event *events, const posting_book_post *post);
 void posting_event_book_put_texts(posting_event_book_event *event, const posting_event_texts_head *head, const unsigned char *bytes);
 void posting_event_book_put_tickets(posting_event_book_event *event, const posting_event_book_rows *tickets);
 void posting_event_book_put_images(posting_event_book_event *event, const posting_event_book_rows *images);

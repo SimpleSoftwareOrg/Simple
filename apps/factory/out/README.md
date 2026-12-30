@@ -1,20 +1,23 @@
 # apps/factory/out
 
-The one way out for an agent that runs on a login of its own (`FACTORY_ENGINE=agy`, #302). Its container has no network. `factory-out` runs
+The one way out for an agent: agy (`FACTORY_ENGINE=agy`, #302), OpenCode (`FACTORY_ENGINE=opencode`) and Claude Code (#1112). Its container has no network. `factory-out` runs
 HAProxy on the host and opens a Unix socket in a folder; the container gets that folder read-only, with a second HAProxy that carries port 443 of
 its loopback address to the socket. `hosts` in the same folder sends the listed names there.
 
 ```sh
-apps/factory/out/factory-out --dir DIR --haproxy TREE [--requests PER_HOUR]   # stays in the foreground
+apps/factory/out/factory-out --dir DIR --haproxy TREE [--program agy|claude|opencode] [--requests PER_HOUR] [--login FILE]   # stays in the foreground
 apps/factory/out/tests/out_test.sh TREE                                       # in a container without network; ends with "out_test: ok"
 ```
 
-`FACTORY_AGY_OUT_DIR` is the folder above two such folders: `FACTORY_AGY_OUT_DIR/1` and `FACTORY_AGY_OUT_DIR/2` are each the `DIR` of one `factory-out`, and a run sees only the `box` of its place. `DIR/private` holds the certificate's key and is never mounted. `TREE` is an unpacked HAProxy (tried with
+`FACTORY_AGY_OUT_DIR` is the folder above up to four such folders: `FACTORY_AGY_OUT_DIR/1` to `FACTORY_AGY_OUT_DIR/4` are each the `DIR` of one `factory-out`, and a run sees only the `box` of its place. `FACTORY_OPENCODE_OUT_DIR` is such a folder for OpenCode. `DIR/private` holds the certificate's key and is never mounted. `TREE` is an unpacked HAProxy (tried with
 3.2.25) with `usr/sbin/haproxy`, the libraries it needs and its loader in `lib`.
 
 ## What passes
 
-`allowed.txt` is the whole list: method, name, path. A request passes when the greeting (SNI) and the inner `Host` are the same listed name, and
+`allowed.txt` is the whole list: program, method, name, path. One `factory-out` opens the lines of one program, agy's when `--program` is not said.
+Claude Code has one line, the request to the model: its reports, files, sessions, batches and the question for its limits stay closed. OpenCode has one
+line too, the chat of the OpenCode Go plan: the models of the other form (`responses`), the plan's list of models, the account and shared sessions stay closed. The first name
+of a program is also the one that answers our own question. A request passes when the greeting (SNI) and the inner `Host` are the same listed name, and
 method and path are on the list. It then goes to that name, with that `Host`, over a connection whose certificate must be for that name.
 That connection speaks HTTP/1.1. Over HTTP/2 the real servers ended every request from HAProxy, and the client got 502 (measured on all three names; the
 reason is not known). The test's server offers HTTP/2 first, as they do, and must be asked in HTTP/1.1.
@@ -32,7 +35,7 @@ certificate is made again when it has under 30 days left or the names change. A 
 - **A POST that states no length, HTTP/2 inside the connection:** 411 and 400. In HTTP/2 a body needs neither a length nor chunks.
 - **A stated length over 16 MiB:** 413.
 - **Another protocol asked for (`Upgrade`):** 400. A server that changes it unasked (101): 502. After a change HAProxy would read nothing more.
-- **More than PER_HOUR requests in an hour (1,000 if not said):** 429, in the log. The count belongs to one `factory-out`, not to a run: with two
+- **More than PER_HOUR requests in an hour (1,000 if not said):** 429, in the log. The count belongs to one `factory-out`, not to a run: with more
   runs, each has its own `factory-out`, its own socket and its own count, so one run cannot use up the other's. Refused requests count too: after a run
   that floods, the next start in that place is told so for up to an hour: our own question gets 429 instead of 403, and
   `factory-agent` ends with 75 before it copies the login. The count is in memory, so a restart of the way out begins the hour anew.
@@ -43,9 +46,15 @@ certificate is made again when it has under 30 days left or the names change. A 
 - **The real server is away, or shows another name's certificate:** 503. **`factory-out` is not running:** the connection closes at once.
 
 `refused 403 own-check` in the log is our own question: the launcher asks it at the start of the factory, and `factory-agent` before every start of
-agy, to see that the way out answers. It is `GET https://oauth2.googleapis.com/own-check` and goes nowhere. It answers 403, or 429 when this hour's requests
+agy, and after an agy that failed, to see that the way out answers. It is `GET https://oauth2.googleapis.com/own-check`, for Claude Code `GET https://api.anthropic.com/own-check`, for OpenCode `GET https://opencode.ai/own-check`, and goes nowhere. It answers 403, or 429 when this hour's requests
 are used up; it is not counted itself, and 200 of them an hour are logged. More of them than starts are not ours: an
 agent can ask it too.
+
+Its answer carries `x-factory-signin: ASKED WAITING REFUSED`, three counts since the way out started of `POST .../token`: the ones passed
+on; those passed on since the last one that got an answer other than 502, 503 or 504; and the ones answered 400, 401 or 403. Numbers only. HAProxy runs with one thread (`nbthread 1`), so no two answers add to a count at once; the test sends 200 sign-ins together and
+finds 200 asked and none waiting. `factory-agent` compares them
+to tell a refused login from a server that gave no answer. They belong to one `factory-out`, as the hourly count does, so a run
+sees only the sign-ins of its own place.
 
 `DIR/private/requests.log` is the list of requests, and the only record of what left a container. It goes on over restarts, a hard kill included.
 HAProxy writes it through `cat`: given the file itself, HAProxy switches off that lines are added at its end, and a restart then writes over the
@@ -76,7 +85,18 @@ so they are printed only when they are on the list. Otherwise the line says `not
 has in mind: `printf 'POST NAME PATH' | sha256sum | head -c 16`, in capitals. `refused unread` is a connection that ended before a request could
 be read, with the sum of its greeting (`-`: none) and the reason; `no-valid-request` is one that HAProxy could not read.
 
+## The login stays outside: --login FILE
+
+For Claude Code and OpenCode; `--program opencode` does not start without it. FILE holds the one line of `claude setup-token`, or the model key, bare or as
+`OPENCODE_API_KEY=KEY`, and can be read by its owner alone; otherwise there is no start. For OpenCode `box/model.key` holds the stand-in. For Claude Code `box/claude-token`
+then holds a stand-in of the same form, the same text in every box, to be mounted at `/run/factory/claude-token`. HAProxy takes every `Authorization` and `x-api-key` header
+off a listed request and puts the real login in. So neither the agent nor a program that it builds can read the login; what they can still do is ask the
+listed path, as far as the hour's count goes. The login is in the environment of the HAProxy process, never in its arguments, its configuration, the log or a
+file, and that process writes no core file. A new login counts from the next start of the way out. Without `--login` nothing changes, and the stand-in is taken away.
+
+agy renews its login by itself and keeps it in a file of several tokens, so it still needs a copy inside.
+
 ## What it does not do
 
-It does not look into what is sent to a listed path. The agent holds a copy of its login and can use the listed methods itself. This is protection
+It does not look into what is sent to a listed path. An agent without `--login` holds a copy of its login; either way it can use the listed methods itself. This is protection
 against accidents and simple attempts, not a wall against an agent that wants to tell the model's provider something.

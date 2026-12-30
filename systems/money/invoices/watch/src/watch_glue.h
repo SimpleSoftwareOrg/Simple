@@ -28,13 +28,13 @@ enum { WATCH_RAISE_BYTES = 32, WATCH_RAISE_REFUSED_BYTES = 24 };
 _Static_assert(sizeof(notify_raise) == WATCH_RAISE_BYTES, "notify.raise is 32 bytes");
 _Static_assert(sizeof(invoices_raise_refused) == WATCH_RAISE_REFUSED_BYTES, "invoices.raise_refused is 24 bytes");
 
-const watch_raises *watch_read_raises(const ev_view *view);
-const money_invoices_slice *watch_read_invoices(const ev_view *view);
-const money_bank_bank *watch_read_bank(const ev_view *view);
-const money_ledger_shared_ledger *watch_read_ledger(const ev_view *view);
+__attribute__((warn_unused_result)) const watch_raises *watch_read_raises(const ev_view *view);
+__attribute__((warn_unused_result)) const money_invoices_slice *watch_read_invoices(const ev_view *view);
+__attribute__((warn_unused_result)) const money_bank_bank *watch_read_bank(const ev_view *view);
+__attribute__((warn_unused_result)) const money_ledger_shared_ledger *watch_read_ledger(const ev_view *view);
 
-unsigned char *watch_emit_notify_raise(ev_out *out, const notify_raise *event, uint32_t tail_bytes);
-bool watch_emit_raise_refused(ev_out *out, const invoices_raise_refused *event);
+__attribute__((warn_unused_result)) unsigned char *watch_emit_notify_raise(ev_out *out, const notify_raise *event, uint32_t tail_bytes);
+void watch_emit_raise_refused(ev_out *out, const invoices_raise_refused *event);
 
 void watch_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 void watch_on_step_refused(const ev_view *view, const ev_head *head, const ev_step_refused *event, ev_out *out);

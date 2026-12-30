@@ -56,7 +56,7 @@ typedef struct money_sales_shared_night {
     uint32_t voided;
     uint32_t open;
     uint32_t refused;
-    uint32_t reserved2;
+    uint32_t visitors;
     int64_t bar_cents;
     int64_t door_cents;
     int64_t other_reg_cents;
@@ -125,20 +125,20 @@ _Static_assert(sizeof(money_sales_hour) == 8, "an hour record is 8 bytes");
 
 extern const ev_module money_sales_shared_module;
 
-const money_sales_shared_night *money_sales_shared_night_of(const money_sales_shared_sales *state, int32_t night);
-size_t money_sales_shared_nights_between(const money_sales_shared_sales *state, const money_sales_shared_range *range,
-                                         const money_sales_shared_night **out, size_t capacity);
-bool money_sales_shared_night_final(const money_sales_shared_sales *state, int32_t night);
-bool money_sales_shared_nights_full(const money_sales_shared_sales *state);
-int64_t money_sales_shared_taken_up_to(const money_sales_shared_sales *state);
-int32_t money_sales_shared_frozen_up_to(const money_sales_shared_sales *state);
-const money_sales_shared_kept *money_sales_shared_receipt(const money_sales_shared_sales *state, uint32_t receipt);
-size_t money_sales_shared_open_receipts(const money_sales_shared_sales *state, uint32_t *out, size_t capacity);
-size_t money_sales_shared_night_receipts(const money_sales_shared_sales *state, int32_t night,
-                                         const money_sales_shared_kept **out, size_t capacity);
-bool money_sales_shared_month_register(const money_sales_shared_sales *state, uint8_t lane_register, int32_t month_first,
-                                       money_sales_shared_month *out);
-bool money_sales_shared_night_hours(const money_sales_shared_sales *state, int32_t night, uint8_t lane_register,
-                                    money_sales_hour out[MONEY_SALES_SHARED_HOURS]);
+__attribute__((warn_unused_result)) const money_sales_shared_night *money_sales_shared_night_of(const money_sales_shared_sales *state, int32_t night);
+__attribute__((warn_unused_result)) size_t money_sales_shared_nights_between(const money_sales_shared_sales *state, const money_sales_shared_range *range,
+                                                                             const money_sales_shared_night **out, size_t capacity);
+__attribute__((warn_unused_result)) bool money_sales_shared_night_final(const money_sales_shared_sales *state, int32_t night);
+__attribute__((warn_unused_result)) bool money_sales_shared_nights_full(const money_sales_shared_sales *state);
+__attribute__((warn_unused_result)) int64_t money_sales_shared_taken_up_to(const money_sales_shared_sales *state);
+__attribute__((warn_unused_result)) int32_t money_sales_shared_frozen_up_to(const money_sales_shared_sales *state);
+__attribute__((warn_unused_result)) const money_sales_shared_kept *money_sales_shared_receipt(const money_sales_shared_sales *state, uint32_t receipt);
+__attribute__((warn_unused_result)) size_t money_sales_shared_open_receipts(const money_sales_shared_sales *state, uint32_t *out, size_t capacity);
+__attribute__((warn_unused_result)) size_t money_sales_shared_night_receipts(const money_sales_shared_sales *state, int32_t night,
+                                                                             const money_sales_shared_kept **out, size_t capacity);
+__attribute__((warn_unused_result)) bool money_sales_shared_month_register(const money_sales_shared_sales *state, uint8_t lane_register, int32_t month_first,
+                                                                           money_sales_shared_month *out);
+__attribute__((warn_unused_result)) bool money_sales_shared_night_hours(const money_sales_shared_sales *state, int32_t night, uint8_t lane_register,
+                                                                        money_sales_hour out[MONEY_SALES_SHARED_HOURS]);
 
 #endif

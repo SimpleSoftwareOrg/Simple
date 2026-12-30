@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/rt/evlink/tests/link_kit.h"
+#include "lib/sim/testfit/testfit.h"
 
 static _Alignas(8) unsigned char g_area[KIT_AREA_BYTES];
 
@@ -13,7 +14,7 @@ void kit_group_begin(kit_host *host) {
 }
 
 uint32_t kit_event_len(uint64_t seq) {
-    return 16u + (uint32_t)(seq % 9u);
+    return 16u + testfit_u32(seq % 9u);
 }
 
 int64_t kit_event_time(uint16_t system, uint64_t seq) {
@@ -22,7 +23,7 @@ int64_t kit_event_time(uint16_t system, uint64_t seq) {
 
 void evlink_kit_payload(uint16_t system, uint64_t seq, unsigned char *payload, uint32_t len) {
     uint32_t index;
-    for (index = 0; index < len; index++) payload[index] = (unsigned char)((system * 31u + seq * 7u + index) & 0xFFu);
+    for (index = 0; index < len; index++) payload[index] = (system * 31u + seq * 7u + index) & 0xFFu;
 }
 
 static bool put_record(kit_host *host, const rawfile_event *event, const unsigned char *payload) {
@@ -52,7 +53,7 @@ static bool put_event(kit_host *host, uint16_t system, uint16_t kind, const unsi
     rawfile_event event;
     uint64_t offset = rawfile_synced_end(&host->file) + host->used;
     memset(&event, 0, sizeof event);
-    event.system = (uint16_t)(system + 1u);
+    event.system = testfit_u16(system + 1u);
     event.head.len = kind == EV_KIND_STEP_REFUSED ? KIT_REFUSAL_BYTES : kit_event_len(host->next_seq[system]);
     event.head.kind = kind;
     event.head.seq = host->next_seq[system];
@@ -78,8 +79,8 @@ bool kit_group_refusal(kit_host *host, uint16_t system, uint16_t origin_number) 
     payload[0] = 1;
     payload[8] = 1;
     payload[16] = 1;
-    payload[24] = (unsigned char)(origin_number & 0xFFu);
-    payload[25] = (unsigned char)(origin_number >> 8);
+    payload[24] = origin_number & 0xFFu;
+    payload[25] = origin_number >> 8;
     return put_event(host, system, EV_KIND_STEP_REFUSED, payload);
 }
 
@@ -88,7 +89,7 @@ bool kit_group_received(kit_host *host, const kit_received *received) {
     uint16_t target = received->target;
     if (target >= EV_MAX_SYSTEMS || received->len > KIT_PAYLOAD_MAX) return false;
     memset(&event, 0, sizeof event);
-    event.system = (uint16_t)(target + 1u);
+    event.system = testfit_u16(target + 1u);
     event.origin = &received->origin;
     event.head.len = received->len;
     event.head.kind = received->kind;
@@ -180,7 +181,7 @@ static bool run_step(kit_host *host, const evplan *plan, const kit_step *step) {
     if (step->operation == KIT_OPEN) return evlink_kit_open(host, plan) == EVLINK_OK;
     if (step->operation == KIT_EMIT) return kit_emit(host, step->system, step->kind, step->count) == RAWFILE_OK;
     if (step->operation == KIT_DELIVER) return kit_deliver(host, step->system, step->count) == RAWFILE_OK;
-    if (step->operation == KIT_REFUSE) return kit_refuse(host, step->system, (uint16_t)step->count) == RAWFILE_OK;
+    if (step->operation == KIT_REFUSE) return kit_refuse(host, step->system, testfit_u16(step->count)) == RAWFILE_OK;
     return evlink_kit_drain(host) == RAWFILE_OK;
 }
 
@@ -195,7 +196,7 @@ bool evlink_kit_run(kit_host *host, const evplan *plan, const kit_step *steps, u
 kit_received kit_received_of(const kit_host *host, uint32_t event, uint16_t target, uint16_t kind) {
     kit_received received;
     const kit_event *origin = &host->events[event < KIT_MAX_EVENTS ? event : 0];
-    uint16_t system = (uint16_t)(origin->system - 1u);
+    uint16_t system = testfit_u16(origin->system - 1u);
     memset(&received, 0, sizeof received);
     received.target = target;
     received.kind = kind;

@@ -91,14 +91,14 @@ _Static_assert(sizeof(telegram_in_state) == 2104, "telegram_in_state is 2104 byt
 
 extern const ev_module telegram_in_module;
 
-bool telegram_in_chat_hash(int64_t chat_id, uint8_t out_hash[SOURCES_HASH_BYTES]);
-bool telegram_in_chat_blob_hash(int64_t chat_id, uint8_t out_hash[SOURCES_HASH_BYTES], uint32_t *out_bytes);
-int64_t telegram_in_offset(const telegram_in_poll *poll);
-uint32_t telegram_in_allow_count(const telegram_in_poll *poll);
-bool telegram_in_chat_allowed(const telegram_in_poll *poll, const uint8_t chat_hash[SOURCES_HASH_BYTES]);
-telegram_in_counts telegram_in_last_counts(const telegram_in_poll *poll);
-bool telegram_in_stopped(const telegram_in_poll *poll, uint8_t *out_reason);
-bool telegram_in_in_flight(const telegram_in_poll *poll);
-bool telegram_in_poll_settings(const telegram_in_poll *poll, sources_settings_set *out_settings);
+__attribute__((warn_unused_result)) bool telegram_in_chat_hash(int64_t chat_id, uint8_t out_hash[SOURCES_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool telegram_in_chat_blob_hash(int64_t chat_id, uint8_t out_hash[SOURCES_HASH_BYTES], uint32_t *out_bytes);
+__attribute__((warn_unused_result)) int64_t telegram_in_offset(const telegram_in_poll *poll);
+__attribute__((warn_unused_result)) uint32_t telegram_in_allow_count(const telegram_in_poll *poll);
+__attribute__((warn_unused_result)) bool telegram_in_chat_allowed(const telegram_in_poll *poll, const uint8_t chat_hash[SOURCES_HASH_BYTES]);
+__attribute__((warn_unused_result)) telegram_in_counts telegram_in_last_counts(const telegram_in_poll *poll);
+__attribute__((warn_unused_result)) bool telegram_in_stopped(const telegram_in_poll *poll, uint8_t *out_reason);
+__attribute__((warn_unused_result)) bool telegram_in_in_flight(const telegram_in_poll *poll);
+__attribute__((warn_unused_result)) bool telegram_in_poll_settings(const telegram_in_poll *poll, sources_settings_set *out_settings);
 
 #endif

@@ -19,9 +19,9 @@ typedef struct credpair {
 } credpair;
 
 void credpair_build(credpair *pair, const uint8_t *data, size_t size);
-core_str_t credpair_secret(const credpair *pair);
-core_str_t credpair_text(const credpair *pair);
-bool credpair_model_shares(core_str_t text, core_str_t secret);
-bool credpair_capture_agrees(const credpair *pair);
+__attribute__((warn_unused_result)) core_str_t credpair_secret(const credpair *pair);
+__attribute__((warn_unused_result)) core_str_t credpair_text(const credpair *pair);
+__attribute__((warn_unused_result)) bool credpair_model_shares(core_str_t text, core_str_t secret);
+__attribute__((warn_unused_result)) bool credpair_capture_agrees(const credpair *pair);
 
 #endif

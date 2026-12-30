@@ -64,14 +64,14 @@ typedef struct exit_base {
 extern exit_base exit_damage_base;
 extern exit_record exit_base_records[EXIT_RECORDS];
 
-bool exit_damage_prepare(void);
-uint32_t exit_step_group(uint32_t which);
-uint32_t exit_last_group(void);
-uint32_t exit_record_of(uint32_t group, uint32_t which);
-uint64_t exit_head_at(const exit_record *record);
+__attribute__((warn_unused_result)) bool exit_damage_prepare(void);
+__attribute__((warn_unused_result)) uint32_t exit_step_group(uint32_t which);
+__attribute__((warn_unused_result)) uint32_t exit_last_group(void);
+__attribute__((warn_unused_result)) uint32_t exit_record_of(uint32_t group, uint32_t which);
+__attribute__((warn_unused_result)) uint64_t exit_head_at(const exit_record *record);
 void exit_damage_run(const exit_damage *damage, exit_damage_findings *found);
-uint32_t exit_damage_judge(const exit_damage_expect *expect, const exit_damage_findings *found);
-bool exit_file_equals_damaged(void);
-uint8_t exit_byte_of_base(uint64_t offset);
+__attribute__((warn_unused_result)) uint32_t exit_damage_judge(const exit_damage_expect *expect, const exit_damage_findings *found);
+__attribute__((warn_unused_result)) bool exit_file_equals_damaged(void);
+__attribute__((warn_unused_result)) uint8_t exit_byte_of_base(uint64_t offset);
 
 #endif

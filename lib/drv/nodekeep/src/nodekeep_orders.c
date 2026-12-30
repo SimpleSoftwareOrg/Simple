@@ -25,6 +25,7 @@ static void start(nodekeep *node, nodekeep_try *row) {
     const attemptfile_key key = nodekeep_key(&row->seen.key);
     nodekeep_found found;
     nodekeep_read(node, &key, &found);
+    row->stopping = false;
     if (!node->failed && boxes->start(boxes->context, &found.spec)) row->box = NODEKEEP_BOX_STARTING;
 }
 

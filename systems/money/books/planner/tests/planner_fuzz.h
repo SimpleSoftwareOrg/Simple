@@ -60,21 +60,21 @@ typedef struct model_applied {
 } model_applied;
 
 void planner_fuzz_require(bool held);
-uint8_t planner_fuzz_byte(fuzz_cursor *cursor);
-uint32_t fuzz_word(fuzz_cursor *cursor);
-int64_t planner_fuzz_wide(fuzz_cursor *cursor);
-int64_t fuzz_cents(fuzz_cursor *cursor);
-int32_t fuzz_extreme_day(fuzz_cursor *cursor);
+__attribute__((warn_unused_result)) uint8_t planner_fuzz_byte(fuzz_cursor *cursor);
+__attribute__((warn_unused_result)) uint32_t fuzz_word(fuzz_cursor *cursor);
+__attribute__((warn_unused_result)) int64_t planner_fuzz_wide(fuzz_cursor *cursor);
+__attribute__((warn_unused_result)) int64_t fuzz_cents(fuzz_cursor *cursor);
+__attribute__((warn_unused_result)) int32_t fuzz_extreme_day(fuzz_cursor *cursor);
 
-int32_t model_month_first(int32_t day);
+__attribute__((warn_unused_result)) int32_t model_month_first(int32_t day);
 void planner_model_reset(model_world *model);
-bool planner_model_closed(const model_world *model, int32_t day);
-bool planner_model_close(model_world *model, int32_t month_day);
-bool model_add_line(model_world *model, int64_t cents, int32_t day);
-model_answer model_fee_match(const model_world *model, uint32_t line);
-model_answer model_given_match(const model_world *model, uint32_t line, int64_t given);
-model_answer model_void_line(const model_world *model, uint32_t line);
-model_answer model_unmatch(const model_world *model, uint32_t match);
+__attribute__((warn_unused_result)) bool planner_model_closed(const model_world *model, int32_t day);
+__attribute__((warn_unused_result)) bool planner_model_close(model_world *model, int32_t month_day);
+__attribute__((warn_unused_result)) bool model_add_line(model_world *model, int64_t cents, int32_t day);
+__attribute__((warn_unused_result)) model_answer model_fee_match(const model_world *model, uint32_t line);
+__attribute__((warn_unused_result)) model_answer model_given_match(const model_world *model, uint32_t line, int64_t given);
+__attribute__((warn_unused_result)) model_answer model_void_line(const model_world *model, uint32_t line);
+__attribute__((warn_unused_result)) model_answer model_unmatch(const model_world *model, uint32_t match);
 void planner_model_apply(model_world *model, uint16_t kind, uint32_t ref, const model_answer *answer);
 void model_apply_month(const model_world *model, int32_t month, uint8_t account, model_applied *applied);
 void model_apply_made(model_world *model, const model_applied *applied);

@@ -1,0 +1,55 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "figurefile",
+    srcs = [
+        "src/figurefile.c",
+        "src/figurefile_look.c",
+        "src/figurefile_sys.c",
+        "src/figurefile_table.c",
+    ],
+    headers = [
+        "figurefile.h",
+        "src/figurefile_parts.h",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/drv/loop:loop",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "figurefile_kit",
+    srcs = [
+        "tests/figurefilehost.c",
+        "tests/figurefilekit.c",
+    ],
+    headers = [
+        "tests/figurefilehost.h",
+        "tests/figurefilekit.h",
+    ],
+    exported_deps = [
+        ":figurefile",
+        "//lib/rt/evhost:evhost",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+_DEPS = [
+    ":figurefile",
+    ":figurefile_kit",
+]
+
+c_test(name = "figurefile_test", srcs = ["tests/figurefile_test.c"], deps = _DEPS)
+
+c_test(name = "figurefile_table_test", srcs = ["tests/figurefile_table_test.c"], deps = [":figurefile"])
+
+c_test(name = "figurefile_host_test", srcs = ["tests/figurefile_host_test.c"], deps = _DEPS)
+
+c_test(name = "figurefile_real_test", srcs = ["tests/figurefile_real_test.c"], deps = [":figurefile"])
+
+c_fuzz(name = "figurefile_fuzz", srcs = ["tests/figurefile_fuzz.c"], deps = [":figurefile"])

@@ -62,37 +62,37 @@ typedef struct cash_bench_added {
     const char *note;
 } cash_bench_added;
 
-bool cash_bench_start(void);
-bool cash_bench_restart(void);
-evtest_kit *cash_bench_kit(void);
-int64_t cash_bench_local(const char *date, int32_t hour, int32_t minute);
-int32_t cash_bench_day(const char *date);
+__attribute__((warn_unused_result)) bool cash_bench_start(void);
+__attribute__((warn_unused_result)) bool cash_bench_restart(void);
+__attribute__((warn_unused_result)) evtest_kit *cash_bench_kit(void);
+__attribute__((warn_unused_result)) int64_t cash_bench_local(const char *date, int32_t hour, int32_t minute);
+__attribute__((warn_unused_result)) int32_t cash_bench_day(const char *date);
 void cash_bench_now(int64_t utc);
-int64_t cash_bench_now_us(void);
-money_ledger_shared_ledger *cash_bench_ledger(void);
-money_sales_shared_sales *cash_bench_sales(void);
-const char *cash_bench_repeat(const char *piece, uint32_t times);
+__attribute__((warn_unused_result)) int64_t cash_bench_now_us(void);
+__attribute__((warn_unused_result)) money_ledger_shared_ledger *cash_bench_ledger(void);
+__attribute__((warn_unused_result)) money_sales_shared_sales *cash_bench_sales(void);
+__attribute__((warn_unused_result)) const char *cash_bench_repeat(const char *piece, uint32_t times);
 
-uint32_t cash_bench_add(const cash_bench_entry *given);
-bool cash_bench_void(uint32_t entry, const char *reason);
-uint32_t cash_bench_count(const char *date, int32_t counted_cents);
-bool cash_bench_receipts(uint32_t first, uint32_t count, const char *date, const cash_bench_receipt *receipt);
-bool cash_bench_totals(const char *date, int64_t bar_cents, int64_t door_cents);
-bool cash_bench_taken(int64_t utc);
+__attribute__((warn_unused_result)) uint32_t cash_bench_add(const cash_bench_entry *given);
+__attribute__((warn_unused_result)) bool cash_bench_void(uint32_t entry, const char *reason);
+__attribute__((warn_unused_result)) uint32_t cash_bench_count(const char *date, int32_t counted_cents);
+__attribute__((warn_unused_result)) bool cash_bench_receipts(uint32_t first, uint32_t count, const char *date, const cash_bench_receipt *receipt);
+__attribute__((warn_unused_result)) bool cash_bench_totals(const char *date, int64_t bar_cents, int64_t door_cents);
+__attribute__((warn_unused_result)) bool cash_bench_taken(int64_t utc);
 
-call_request cash_bench_call(uint16_t tool, uint32_t args_bytes);
-evtest_rc cash_bench_send(const call_request *call, const void *tail, uint32_t tail_bytes, bool stored);
-evtest_rc cash_bench_ask(uint16_t tool, const char *arguments);
-uint32_t cash_bench_outputs(void);
-bool cash_bench_output(uint32_t index, uint16_t *kind, const unsigned char **payload, uint32_t *bytes);
-bool cash_bench_refused(uint16_t tool, const char *arguments, const char *text);
-bool cash_bench_broken(uint16_t tool, const char *arguments);
-bool cash_bench_read_is(uint16_t tool, const char *arguments, const money_answered_cash_books *answered);
-bool cash_bench_not_booked(const char *arguments, const money_answered_cash_write *answered, const char *text);
-bool cash_bench_adds(uint16_t tool, const char *arguments, const cash_bench_added *added);
-bool cash_bench_voids(const char *arguments, const money_ledger_void *request, const char *reason);
-bool cash_bench_counts(const char *arguments, const money_ledger_count *request, const char *note);
-cash_bench_added cash_bench_entry_of(int32_t night, uint8_t direction, int32_t amount_cents);
+__attribute__((warn_unused_result)) call_request cash_bench_call(uint16_t tool, uint32_t args_bytes);
+__attribute__((warn_unused_result)) evtest_rc cash_bench_send(const call_request *call, const void *tail, uint32_t tail_bytes, bool stored);
+__attribute__((warn_unused_result)) evtest_rc cash_bench_ask(uint16_t tool, const char *arguments);
+__attribute__((warn_unused_result)) uint32_t cash_bench_outputs(void);
+__attribute__((warn_unused_result)) bool cash_bench_output(uint32_t index, uint16_t *kind, const unsigned char **payload, uint32_t *bytes);
+__attribute__((warn_unused_result)) bool cash_bench_refused(uint16_t tool, const char *arguments, const char *text);
+__attribute__((warn_unused_result)) bool cash_bench_broken(uint16_t tool, const char *arguments);
+__attribute__((warn_unused_result)) bool cash_bench_read_is(uint16_t tool, const char *arguments, const money_answered_cash_books *answered);
+__attribute__((warn_unused_result)) bool cash_bench_not_booked(const char *arguments, const money_answered_cash_write *answered, const char *text);
+__attribute__((warn_unused_result)) bool cash_bench_adds(uint16_t tool, const char *arguments, const cash_bench_added *added);
+__attribute__((warn_unused_result)) bool cash_bench_voids(const char *arguments, const money_ledger_void *request, const char *reason);
+__attribute__((warn_unused_result)) bool cash_bench_counts(const char *arguments, const money_ledger_count *request, const char *note);
+__attribute__((warn_unused_result)) cash_bench_added cash_bench_entry_of(int32_t night, uint8_t direction, int32_t amount_cents);
 void cash_bench_direct(const cash_bench_scene *scene, const call_request *call, cash_bench_book *book);
 
 #endif

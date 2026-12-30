@@ -26,11 +26,11 @@ _Static_assert(SERVED_EVERY_SYSTEM == (1u << (CALL_SYSTEM_MAX + 1u)) - 2u, "ever
 _Static_assert(MCPWRAP_TOOLS == ENDPOINTS_TOOLS_MAX && MCPWRAP_FAMILIES == ENDPOINTS_FAMILIES_MAX && MCPWRAP_ACTIONS == ENDPOINTS_ACTIONS_MAX,
                "the served list holds every row of the endpoint table");
 
-bool served_text(const endpoints_state *table, endpoints_text span, core_str_t *text);
-bool served_build(mcpwrap_server *server, const endpoints_state *table, uint32_t systems, uint16_t actions);
+__attribute__((warn_unused_result)) bool served_text(const endpoints_state *table, endpoints_text span, core_str_t *text);
+__attribute__((warn_unused_result)) bool served_build(mcpwrap_server *server, const endpoints_state *table, uint32_t systems, uint16_t actions);
 
-uint16_t served_tool_slot(const served_list *list, uint16_t toolset, uint16_t tool);
-served_pair served_slots_of(const served_list *list, served_pair places);
-bool served_places_of(const served_list *list, served_pair slots, served_pair *places);
+__attribute__((warn_unused_result)) uint16_t served_tool_slot(const served_list *list, uint16_t toolset, uint16_t tool);
+__attribute__((warn_unused_result)) served_pair served_slots_of(const served_list *list, served_pair places);
+__attribute__((warn_unused_result)) bool served_places_of(const served_list *list, served_pair slots, served_pair *places);
 
 #endif

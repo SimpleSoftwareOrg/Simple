@@ -18,12 +18,12 @@ typedef struct hooks_in_bench_account {
     const char *account_id;
 } hooks_in_bench_account;
 
-bool hooks_in_bench_open(void);
-const hooks_in_book *hooks_in_bench_book(void);
-bool hooks_in_bench_refold(void);
-bool hooks_in_bench_set_settings(uint32_t dm_window_s, uint32_t comment_window_s,
-                                 const hooks_in_bench_account *accounts, uint8_t count);
-bool hooks_in_bench_set_one_account(uint8_t product, const char *account_id);
+__attribute__((warn_unused_result)) bool hooks_in_bench_open(void);
+__attribute__((warn_unused_result)) const hooks_in_book *hooks_in_bench_book(void);
+__attribute__((warn_unused_result)) bool hooks_in_bench_refold(void);
+__attribute__((warn_unused_result)) bool hooks_in_bench_set_settings(uint32_t dm_window_s, uint32_t comment_window_s,
+                                                                     const hooks_in_bench_account *accounts, uint8_t count);
+__attribute__((warn_unused_result)) bool hooks_in_bench_set_one_account(uint8_t product, const char *account_id);
 void hooks_in_bench_put_blob(const unsigned char *bytes, uint32_t length,
                              const uint8_t hash[SOURCES_HASH_BYTES]);
 void hooks_in_bench_clear_blob(void);
@@ -37,21 +37,21 @@ typedef struct hooks_in_bench_delivery {
     uint8_t reserved[6];
 } hooks_in_bench_delivery;
 
-bool hooks_in_bench_deliver(const hooks_in_bench_delivery *spec, uint8_t out_hash[SOURCES_HASH_BYTES]);
-bool hooks_in_bench_deliver_json(uint8_t product, int64_t arrived_utc, const char *json,
-                                 uint8_t out_hash[SOURCES_HASH_BYTES]);
-bool hooks_in_bench_fold_raw(uint16_t kind, const void *payload, uint32_t length, int64_t time_us);
-uint32_t hooks_in_bench_outputs(void);
-bool hooks_in_bench_output(uint32_t index, ev_head *head, const unsigned char **payload);
-uint32_t hooks_in_bench_count_kind(uint16_t kind);
-bool hooks_in_bench_find_kind(uint16_t kind, uint32_t occur, ev_head *head, const unsigned char **payload);
-bool hooks_in_bench_read_ready(uint32_t occur, sources_message_ready *out_event);
-bool hooks_in_bench_read_window(uint32_t occur, sources_message_window *out_event);
-bool hooks_in_bench_read_span(uint32_t occur, sources_text_span *out_event);
-bool hooks_in_bench_read_seen(uint32_t occur, sources_hook_seen *out_event);
-bool hooks_in_bench_read_recipient(uint32_t occur, sources_recipient_blob *out_event);
-bool hooks_in_bench_read_ended(uint32_t occur, sources_hook_ended *out_event);
-bool hooks_in_bench_contains_bytes(const unsigned char *haystack, size_t hay_len, const char *needle);
-bool hooks_in_bench_all_outputs_lack(const char *needle);
+__attribute__((warn_unused_result)) bool hooks_in_bench_deliver(const hooks_in_bench_delivery *spec, uint8_t out_hash[SOURCES_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool hooks_in_bench_deliver_json(uint8_t product, int64_t arrived_utc, const char *json,
+                                                                     uint8_t out_hash[SOURCES_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool hooks_in_bench_fold_raw(uint16_t kind, const void *payload, uint32_t length, int64_t time_us);
+__attribute__((warn_unused_result)) uint32_t hooks_in_bench_outputs(void);
+__attribute__((warn_unused_result)) bool hooks_in_bench_output(uint32_t index, ev_head *head, const unsigned char **payload);
+__attribute__((warn_unused_result)) uint32_t hooks_in_bench_count_kind(uint16_t kind);
+__attribute__((warn_unused_result)) bool hooks_in_bench_find_kind(uint16_t kind, uint32_t occur, ev_head *head, const unsigned char **payload);
+__attribute__((warn_unused_result)) bool hooks_in_bench_read_ready(uint32_t occur, sources_message_ready *out_event);
+__attribute__((warn_unused_result)) bool hooks_in_bench_read_window(uint32_t occur, sources_message_window *out_event);
+__attribute__((warn_unused_result)) bool hooks_in_bench_read_span(uint32_t occur, sources_text_span *out_event);
+__attribute__((warn_unused_result)) bool hooks_in_bench_read_seen(uint32_t occur, sources_hook_seen *out_event);
+__attribute__((warn_unused_result)) bool hooks_in_bench_read_recipient(uint32_t occur, sources_recipient_blob *out_event);
+__attribute__((warn_unused_result)) bool hooks_in_bench_read_ended(uint32_t occur, sources_hook_ended *out_event);
+__attribute__((warn_unused_result)) bool hooks_in_bench_contains_bytes(const unsigned char *haystack, size_t hay_len, const char *needle);
+__attribute__((warn_unused_result)) bool hooks_in_bench_all_outputs_lack(const char *needle);
 
 #endif

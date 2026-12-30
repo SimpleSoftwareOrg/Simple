@@ -17,6 +17,6 @@ typedef struct agentrow_sample {
 
 extern const agentrow_sample agentrow_samples[AGENTROW_SAMPLES];
 
-bool agentrow_samples_put(core_buf_t *into, agentrow_scan *scan, core_str_t text, size_t piece);
+__attribute__((warn_unused_result)) bool agentrow_samples_put(core_buf_t *into, agentrow_scan *scan, core_str_t text, size_t piece);
 
 #endif

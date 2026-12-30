@@ -37,15 +37,17 @@ void recipes_drained_on_article(const ev_view *view, const ev_head *head, const 
 void recipes_drained_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out);
 void recipes_drained_on_step_refused(const ev_view *view, const ev_head *head, const ev_step_refused *event, ev_out *out);
 
-const recipes_drained_book *recipes_drained_read_drained(const ev_view *view);
-const recipes_book *recipes_drained_read_recipes(const ev_view *view);
-const recipes_sold_book *recipes_drained_read_sold(const ev_view *view);
-unsigned char *recipes_drained_emit_night_drained(ev_out *out, const recipes_night_drained *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const recipes_drained_book *recipes_drained_read_drained(const ev_view *view);
+__attribute__((warn_unused_result)) const recipes_book *recipes_drained_read_recipes(const ev_view *view);
+__attribute__((warn_unused_result)) const recipes_sold_book *recipes_drained_read_sold(const ev_view *view);
+__attribute__((warn_unused_result)) recipes_drained_books recipes_drained_books_of(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *recipes_drained_emit_night_drained(ev_out *out, const recipes_night_drained *event, uint32_t tail_bytes);
 
-int64_t recipes_drained_due_s(const recipes_drained_book *book, const recipes_drained_books *books, const recipes_drained_keys *keys,
-                              const recipes_drained_night *slot);
+__attribute__((warn_unused_result)) int64_t recipes_drained_due_s(const recipes_drained_book *book, const recipes_drained_books *books,
+                                                                  const recipes_drained_keys *keys, const recipes_drained_night *slot);
 void recipes_drained_pick(const recipes_drained_books *books, int64_t now_s, recipes_drained_scratch *scratch,
                           recipes_drained_round *round);
-bool recipes_drained_send(ev_out *out, const recipes_drained_books *books, recipes_night_drained *head, recipes_drained_scratch *scratch);
+__attribute__((warn_unused_result)) bool recipes_drained_send(ev_out *out, const recipes_drained_books *books, recipes_night_drained *head,
+                                                              recipes_drained_scratch *scratch);
 
 #endif

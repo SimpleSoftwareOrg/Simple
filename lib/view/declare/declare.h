@@ -17,6 +17,7 @@ typedef struct declare_tool {
     const char *schema;
     uint8_t annotations;
     uint8_t reserved[7];
+    const char *digest;
 } declare_tool;
 
 typedef struct declare_family {
@@ -93,12 +94,13 @@ typedef enum {
     DECLARE_E_LIST
 } declare_problem;
 
-declare_problem declare_table_check(const declare_table *table);
-uint32_t declare_wire_bytes(const declare_table *table, declare_ref ref);
-uint32_t declare_wire_write(const declare_table *table, declare_ref ref, unsigned char *wire, uint32_t capacity);
-bool declare_wire_read(const unsigned char *wire, uint32_t bytes, uint8_t row_kind, declare_view *view);
+__attribute__((warn_unused_result)) declare_problem declare_table_check(const declare_table *table);
+__attribute__((warn_unused_result)) uint32_t declare_wire_bytes(const declare_table *table, declare_ref ref);
+__attribute__((warn_unused_result)) uint32_t declare_wire_write(const declare_table *table, declare_ref ref, unsigned char *wire, uint32_t capacity);
+__attribute__((warn_unused_result)) bool declare_wire_read(const unsigned char *wire, uint32_t bytes, uint8_t row_kind, declare_view *view);
 void declare_wire_hash(const unsigned char *wire, uint32_t bytes, unsigned char *hash);
-bool declare_service_may(const declare_table *table, core_str_t tool);
+__attribute__((warn_unused_result)) bool declare_service_may(const declare_table *table, core_str_t tool);
+__attribute__((warn_unused_result)) bool declare_digest_is(const declare_table *table, declare_ref ref, const unsigned char *hash);
 
 enum { DECLARE_TABLES_MAX = 80, DECLARE_TABLE_TOOLS_MAX = CALL_TOOL_MAX + 1 };
 
@@ -109,7 +111,7 @@ typedef struct declare_clash {
     uint16_t second_row;
 } declare_clash;
 
-declare_problem declare_tables_check(const declare_table *const *tables, uint16_t count, declare_clash *clash);
-uint32_t declare_tables_list_bytes(const declare_table *const *tables, uint16_t count);
+__attribute__((warn_unused_result)) declare_problem declare_tables_check(const declare_table *const *tables, uint16_t count, declare_clash *clash);
+__attribute__((warn_unused_result)) uint32_t declare_tables_list_bytes(const declare_table *const *tables, uint16_t count);
 
 #endif

@@ -21,11 +21,11 @@ typedef struct sharesplit_kit_result {
     sharesplit_part parts[SHARESPLIT_KIT_RUNS];
 } sharesplit_kit_result;
 
-sharesplit_run sharesplit_kit_run(uint64_t run, uint64_t list_price);
-sharesplit_run sharesplit_kit_unpriced(uint64_t run);
-sharesplit_book *sharesplit_kit_book(uint32_t rises, uint64_t list_price, uint32_t rise_ppm);
-const sharesplit_kit_result *sharesplit_kit_add(const sharesplit_kit_case *given);
-const sharesplit_kit_result *sharesplit_kit_first(const sharesplit_kit_case *given);
-const sharesplit_kit_result *sharesplit_kit_one(uint64_t list_price, uint32_t rise_ppm);
+__attribute__((warn_unused_result)) sharesplit_run sharesplit_kit_run(uint64_t run, uint64_t list_price);
+__attribute__((warn_unused_result)) sharesplit_run sharesplit_kit_unpriced(uint64_t run);
+__attribute__((warn_unused_result)) sharesplit_book *sharesplit_kit_book(uint32_t rises, uint64_t list_price, uint32_t rise_ppm);
+__attribute__((warn_unused_result)) const sharesplit_kit_result *sharesplit_kit_add(const sharesplit_kit_case *given);
+__attribute__((warn_unused_result)) const sharesplit_kit_result *sharesplit_kit_first(const sharesplit_kit_case *given);
+__attribute__((warn_unused_result)) const sharesplit_kit_result *sharesplit_kit_one(uint64_t list_price, uint32_t rise_ppm);
 
 #endif

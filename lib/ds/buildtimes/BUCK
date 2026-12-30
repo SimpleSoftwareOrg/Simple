@@ -1,0 +1,33 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "buildtimes",
+    srcs = [
+        "src/buildtimes_add.c",
+        "src/buildtimes_look.c",
+    ],
+    headers = ["buildtimes.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "buildtimes_kit",
+    srcs = ["tests/buildtimes_kit.c"],
+    headers = ["tests/buildtimes_kit.h"],
+    exported_deps = [":buildtimes"],
+)
+
+c_test(name = "buildtimes_goal_test", srcs = ["tests/buildtimes_goal_test.c"], deps = [":buildtimes_kit"])
+
+c_test(name = "buildtimes_line_test", srcs = ["tests/buildtimes_line_test.c"], deps = [":buildtimes_kit"])
+
+c_test(
+    name = "buildtimes_sorted_test",
+    srcs = ["tests/buildtimes_sorted_test.c"],
+    deps = [
+        ":buildtimes_kit",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_fuzz(name = "buildtimes_fuzz", srcs = ["tests/buildtimes_fuzz.c"], deps = [":buildtimes_kit"])

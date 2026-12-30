@@ -1,0 +1,20 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "runmeter",
+    srcs = ["src/runmeter_feed.c", "src/runmeter_forms.c", "src/runmeter_line.c", "src/runmeter_money.c", "src/runmeter_path.c"],
+    headers = ["runmeter.h", "src/runmeter_inner.h"],
+    deps = ["//lib/fmt/jnum:jnum"],
+    exported_deps = ["//lib/base/core:core", "//lib/fmt/agentrow:agentrow", "//lib/fmt/jpull:jpull"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(name = "runmeter_kit", srcs = ["tests/runmeter_kit.c"], headers = ["tests/runmeter_kit.h"], exported_deps = [":runmeter"])
+
+c_test(name = "runmeter_answer_test", srcs = ["tests/runmeter_answer_test.c"], deps = [":runmeter_kit"])
+
+c_test(name = "runmeter_whole_test", srcs = ["tests/runmeter_whole_test.c"], deps = [":runmeter_kit"])
+
+c_test(name = "runmeter_money_test", srcs = ["tests/runmeter_money_test.c"], deps = [":runmeter_kit"])
+
+c_fuzz(name = "runmeter_fuzz", srcs = ["tests/runmeter_fuzz.c"], deps = [":runmeter_kit"])

@@ -1,6 +1,6 @@
 system 2 money
-catalog money 0 rt 2
-catalog money 1 money.money 28
+catalog money 0 rt 3
+catalog money 1 money.money 40
 catalog money 2 money.pos 42
 catalog money 3 money.bank 30
 catalog money 4 money.invoices 25
@@ -57,6 +57,16 @@ declare money 2 1 tool 7 add_cash_entry
 declare money 2 1 tool 8 void_cash_entry
 declare money 2 1 tool 9 record_cash_count
 declare money 2 1 tool 10 book_till_cash
+declare money 2 1 tool 11 set_night_income
+declare money 2 1 tool 12 add_cost_line
+declare money 2 1 tool 13 rename_cost_line
+declare money 2 1 tool 14 set_cost_position
+declare money 2 1 tool 15 set_cost_rate
+declare money 2 1 tool 16 set_usual_crew
+declare money 2 1 tool 17 set_income_vat
+declare money 2 1 tool 18 list_costs
+declare money 2 1 tool 19 set_salaried_person
+declare money 2 1 tool 20 set_cost
 declare money 2 2 tool 0 list_products
 declare money 2 2 tool 1 list_categories
 declare money 2 2 tool 2 add_product

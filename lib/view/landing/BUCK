@@ -1,0 +1,11 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "landing",
+    srcs = ["src/landing_seats.c"],
+    headers = ["landing_projects.h", "landing_seats.h"],
+    exported_deps = ["//lib/mod/landing/catalog:catalog"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "landing_seats_test", srcs = ["tests/landing_seats_test.c"], deps = [":landing"])

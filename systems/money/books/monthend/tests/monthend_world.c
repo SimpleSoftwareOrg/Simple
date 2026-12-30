@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { EIK_BODY = 8, EIK_MODULUS = 11, EIK_RETRY = 10, DECIMAL = 10, SEED_BASE = 50000000 };
 
@@ -41,7 +42,7 @@ static uint8_t copy_text(char *place, size_t capacity, const char *text) {
     memset(place, 0, capacity);
     if (length > capacity) length = capacity;
     if (length > 0) memcpy(place, text, length);
-    return (uint8_t)length;
+    return testfit_u8(length);
 }
 
 world_mark world_confirm(int32_t month_first, uint8_t item, uint8_t action, const char *note) {
@@ -113,12 +114,12 @@ void world_eik_of(uint32_t seed, char eik[MONTHEND_EIK_BYTES]) {
     unsigned check;
     memset(eik, 0, MONTHEND_EIK_BYTES);
     for (int position = EIK_BODY - 1; position >= 0; position--) {
-        eik[position] = (char)('0' + body % DECIMAL);
+        eik[position] = '0' + body % DECIMAL;
         body /= DECIMAL;
     }
     check = weighted(eik, eik_first);
     if (check == EIK_RETRY) check = weighted(eik, eik_second) % EIK_RETRY;
-    eik[EIK_BODY] = (char)('0' + check);
+    eik[EIK_BODY] = testfit_ascii('0' + check);
 }
 
 books_monthend_marked world_key(int32_t month_first, uint8_t item, uint8_t subject, uint8_t report) {

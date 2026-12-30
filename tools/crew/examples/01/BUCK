@@ -1,0 +1,12 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "packcount",
+    srcs = ["src/packcount.c"],
+    headers = ["packcount.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "packcount_test", srcs = ["tests/packcount_test.c"], deps = [":packcount"])
+
+c_fuzz(name = "packcount_fuzz", srcs = ["tests/packcount_fuzz.c"], deps = [":packcount"])

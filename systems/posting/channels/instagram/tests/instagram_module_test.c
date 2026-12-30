@@ -72,7 +72,7 @@ static void t_parse_module_folds_go_handles_answer_and_ignores_dup(ctest_t *test
     static const char body[] = "{\"id\":\"ctr_77\"}";
     outcall_answered ans = bench_make_answered(10, 200, INSTAGRAM_DRIVER_ANSWERED, 1);
     ev_head ans_head = bench_make_head(CHANNELS_OUTCALL_ANSWERED, 11, 1769889601);
-    outcall_result res;
+    static outcall_result res;
     channels_done_arg done;
     memset(&state, 0, sizeof state);
     bench_host_fold(&instagram_2_module, &state, &go_head, &go_ev);

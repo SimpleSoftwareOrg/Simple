@@ -6,11 +6,16 @@
 enum { RUN_NAMES_BASE = 10 };
 
 const char run_names_docker[] = "docker";
-const char run_names_docker_second[] = "docker-2";
 const char run_names_docker_kill[] = "docker-kill";
 const char run_names_work_dir[] = "runs";
 
 static const char run_names_digits[] = "0123456789";
+
+static const char *const run_names_places[] = {run_names_docker, run_names_docker, "docker-2", "docker-3", "docker-4"};
+
+const char *run_names_docker_of(uint8_t place) {
+    return place < sizeof run_names_places / sizeof run_names_places[0] ? run_names_places[place] : run_names_docker;
+}
 
 size_t run_names_decimal(uint64_t value, char *out) {
     char reversed[RUN_NAMES_DIGITS_MAX];

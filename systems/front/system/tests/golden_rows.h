@@ -36,25 +36,25 @@ typedef struct golden_key {
     size_t nth;
 } golden_key;
 
-golden_file golden_bank(void);
-golden_file golden_books(void);
-golden_file golden_calendar(void);
-golden_file golden_cash(void);
-golden_file golden_feedback(void);
-golden_file golden_invoices(void);
-golden_file golden_labour(void);
-golden_file golden_money(void);
-golden_file golden_monthend(void);
-golden_file golden_notifications(void);
-golden_file golden_people(void);
-golden_file golden_pos(void);
-golden_file golden_reservations(void);
-golden_file golden_server(void);
-golden_file golden_shifts(void);
-golden_file golden_sync(void);
-size_t golden_count(golden_file file, const char *key);
-bool golden_value(golden_file file, golden_key key, char *out, size_t capacity);
-bool golden_equals(golden_file file, const char *key, size_t nth, const char *expected);
-bool golden_number(golden_file file, const char *key, size_t nth, uint32_t *number);
+__attribute__((warn_unused_result)) golden_file golden_bank(void);
+__attribute__((warn_unused_result)) golden_file golden_books(void);
+__attribute__((warn_unused_result)) golden_file golden_calendar(void);
+__attribute__((warn_unused_result)) golden_file golden_cash(void);
+__attribute__((warn_unused_result)) golden_file golden_feedback(void);
+__attribute__((warn_unused_result)) golden_file golden_invoices(void);
+__attribute__((warn_unused_result)) golden_file golden_labour(void);
+__attribute__((warn_unused_result)) golden_file golden_money(void);
+__attribute__((warn_unused_result)) golden_file golden_monthend(void);
+__attribute__((warn_unused_result)) golden_file golden_notifications(void);
+__attribute__((warn_unused_result)) golden_file golden_people(void);
+__attribute__((warn_unused_result)) golden_file golden_pos(void);
+__attribute__((warn_unused_result)) golden_file golden_reservations(void);
+__attribute__((warn_unused_result)) golden_file golden_server(void);
+__attribute__((warn_unused_result)) golden_file golden_shifts(void);
+__attribute__((warn_unused_result)) golden_file golden_sync(void);
+__attribute__((warn_unused_result)) size_t golden_count(golden_file file, const char *key);
+__attribute__((warn_unused_result)) bool golden_value(golden_file file, golden_key key, char *out, size_t capacity);
+__attribute__((warn_unused_result)) bool golden_equals(golden_file file, const char *key, size_t nth, const char *expected);
+__attribute__((warn_unused_result)) bool golden_number(golden_file file, const char *key, size_t nth, uint32_t *number);
 
 #endif

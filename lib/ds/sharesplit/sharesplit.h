@@ -48,7 +48,8 @@ typedef struct sharesplit_expected {
     bool known;
 } sharesplit_expected;
 
-bool sharesplit_add(sharesplit_book *book, const sharesplit_question *question, sharesplit_part *parts, sharesplit_answer *answer);
-sharesplit_expected sharesplit_expect(const sharesplit_book *book, uint64_t list_price);
+__attribute__((warn_unused_result)) bool sharesplit_add(sharesplit_book *book, const sharesplit_question *question, sharesplit_part *parts,
+                                                        sharesplit_answer *answer);
+__attribute__((warn_unused_result)) sharesplit_expected sharesplit_expect(const sharesplit_book *book, uint64_t list_price);
 
 #endif

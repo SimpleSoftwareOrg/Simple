@@ -21,9 +21,9 @@ typedef struct vf_case {
     bool agree;
 } vf_case;
 
-uint32_t vf_draw(vf_source *source, uint32_t bound);
+__attribute__((warn_unused_result)) uint32_t vf_draw(vf_source *source, uint32_t bound);
 void vf_build_state(vf_source *source, uint8_t extremes);
 void vf_build_extremes(vf_source *source);
-bool vf_text_holds(const vf_case *current, core_str_t shown, bool is_error);
+__attribute__((warn_unused_result)) bool vf_text_holds(const vf_case *current, core_str_t shown, bool is_error);
 
 #endif

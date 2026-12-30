@@ -18,6 +18,20 @@ bool core_str_eq(core_str_t a, core_str_t b) {
     return a.len == 0 || memcmp(a.ptr, b.ptr, a.len) == 0;
 }
 
+bool core_str_same(const char *first, const char *second) {
+    return core_str_eq(core_str_from_cstr(first), core_str_from_cstr(second));
+}
+
+core_str_t core_str_from_bounded(const char *text, size_t room) {
+    core_str_t view = {NULL, 0};
+    if (text != NULL) {
+        const char *end = memchr(text, '\0', room);
+        view.ptr = text;
+        view.len = end == NULL ? room : (size_t)(end - text);
+    }
+    return view;
+}
+
 bool core_str_starts_with(core_str_t s, core_str_t prefix) {
     if (prefix.len == 0) {
         return true;
@@ -62,23 +76,31 @@ core_str_t core_str_trim(core_str_t s) {
     return r;
 }
 
-bool core_str_split_once(core_str_t s, core_str_t sep, core_str_t *head, core_str_t *tail) {
-    core_str_t h = s;
-    core_str_t t = {NULL, 0};
-    bool found = false;
-    size_t pos = sep.len == 0 ? CORE_NPOS : core_str_find(s, sep);
-
-    if (pos != CORE_NPOS) {
-        h.len = pos;
-        t.ptr = s.ptr + pos + sep.len;
-        t.len = s.len - pos - sep.len;
-        found = true;
+static core_str_t behind_sep(core_str_t text, core_str_t sep, size_t *head_bytes) {
+    size_t pos = sep.len == 0 ? CORE_NPOS : core_str_find(text, sep);
+    *head_bytes = pos == CORE_NPOS ? text.len : pos;
+    if (pos == CORE_NPOS) {
+        return (core_str_t){NULL, 0};
     }
+    return (core_str_t){text.ptr + pos + sep.len, text.len - pos - sep.len};
+}
+
+void core_str_halve(core_str_t text, core_str_t sep, core_str_t *head, core_str_t *tail) {
+    size_t head_bytes = 0;
+    core_str_t behind = behind_sep(text, sep, &head_bytes);
     if (head != NULL) {
-        *head = h;
+        *head = (core_str_t){text.ptr, head_bytes};
     }
     if (tail != NULL) {
-        *tail = t;
+        *tail = behind;
     }
-    return found;
+}
+
+bool core_str_split_once(core_str_t s, core_str_t sep, core_str_t *head, core_str_t *tail) {
+    core_str_t behind;
+    core_str_halve(s, sep, head, &behind);
+    if (tail != NULL) {
+        *tail = behind;
+    }
+    return behind.ptr != NULL;
 }

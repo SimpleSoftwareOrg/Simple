@@ -308,7 +308,7 @@ static bool envelope_holds(const call_request *call) {
 
 static bool answered_by_this_module(const call_request *call) {
     if (!envelope_holds(call)) return false;
-    return call->ticket.tool >= MONEY_TOOL_LIST_CASH_LEDGER && call->ticket.tool < MONEY_TOOLS;
+    return call->ticket.tool >= MONEY_TOOL_LIST_CASH_LEDGER && call->ticket.tool < MONEY_CASH_TOOLS_END;
 }
 
 static void check_broken(const call_request *call, const cash_bench_scene *scene, const delivered *seen) {

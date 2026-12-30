@@ -8,6 +8,14 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
+c_library(
+    name = "rules",
+    srcs = ["src/passkeys_rules_keys.c", "src/passkeys_rules_sessions.c"],
+    headers = ["passkeys_rules.h"],
+    exported_deps = [":catalog"],
+    visibility = ["PUBLIC"],
+)
+
 c_embed(name = "passkeys_lock", src = "passkeys.lock", symbol = "passkeys_lock", max_bytes = 65536)
 
 c_test(
@@ -20,4 +28,10 @@ c_test(
     name = "passkeys_payload_test",
     srcs = ["tests/passkeys_payload_test.c"],
     deps = [":catalog", "//lib/rt/evcat:evcat"],
+)
+
+c_test(
+    name = "passkeys_rules_test",
+    srcs = ["tests/passkeys_rules_test.c"],
+    deps = [":rules"],
 )

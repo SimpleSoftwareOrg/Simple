@@ -91,21 +91,21 @@ typedef struct model_fill {
 extern fuzz_model fuzz_host_model;
 
 void model_require(bool holds);
-bool model_marks_hold(const evhost_config *config);
-uint64_t model_drain_bytes(const evhost_config *config);
-int64_t model_wall_us(void);
-bool model_waited(int64_t stamp_us, int64_t now_us);
+__attribute__((warn_unused_result)) bool model_marks_hold(const evhost_config *config);
+__attribute__((warn_unused_result)) uint64_t model_drain_bytes(const evhost_config *config);
+__attribute__((warn_unused_result)) int64_t model_wall_us(void);
+__attribute__((warn_unused_result)) bool model_waited(int64_t stamp_us, int64_t now_us);
 void model_opened(fuzz_model *model, const evhost_config *config);
 void model_lost(fuzz_model *model);
 void model_push(fuzz_model *model, const evhost_input *input, evhost_rc result);
-bool model_ready(fuzz_model *model, bool flushing);
-bool model_any_held(const fuzz_model *model);
+__attribute__((warn_unused_result)) bool model_ready(fuzz_model *model, bool flushing);
+__attribute__((warn_unused_result)) bool model_any_held(const fuzz_model *model);
 void model_take_input(fuzz_model *model, uint16_t system);
 void model_fill_group(model_fill *fill);
 void model_observe(fuzz_model *model, model_seen *seen);
 void model_matches_host(const fuzz_model *model);
 void model_rebuild_links(fuzz_model *model, uint32_t count);
-evhost_rc model_run(fuzz_model *model);
+__attribute__((warn_unused_result)) evhost_rc model_run(fuzz_model *model);
 void model_close(fuzz_model *model, bool faulty);
 
 #endif

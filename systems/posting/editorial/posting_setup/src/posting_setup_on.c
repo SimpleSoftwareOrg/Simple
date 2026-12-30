@@ -37,9 +37,12 @@ static bool posting_setup_load_facts(const ev_view *view, ev_out *out, posting_s
         .drafting = posting_setup_read_drafting(view),
         .schedule = posting_setup_read_schedule(view),
         .content = posting_setup_read_content(view),
+        .posts = posting_setup_read_posts(view),
+        .week_batch = posting_setup_read_week_batch(view),
     };
     if (run->scratch == NULL || room < sizeof *run->scratch) return false;
     if (run->facts.owners == NULL || run->facts.access == NULL || run->facts.rules == NULL) return false;
+    if (run->facts.posts == NULL || run->facts.week_batch == NULL) return false;
     return run->facts.drafting != NULL && run->facts.schedule != NULL && run->facts.content != NULL;
 }
 
@@ -47,8 +50,8 @@ static bool posting_setup_open_reader(posting_setup_work *work, const ev_view *v
     uint32_t tail_bytes = 0u;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     if (tail == NULL || tail_bytes != run->call->args_bytes) return false;
-    (void)core_arena_init(&work->arena, run->scratch->arena, sizeof run->scratch->arena);
-    (void)core_buf_init(&work->text, run->scratch->text, sizeof run->scratch->text - 1u);
+    CORE_ARENA_START(&work->arena, run->scratch->arena);
+    core_buf_start(&work->text, run->scratch->text, sizeof run->scratch->text - 1u);
     run->reader = &work->reader;
     return args_open(&work->reader, &work->arena, (core_str_t){.ptr = (const char *)tail, .len = tail_bytes},
                      &work->text);

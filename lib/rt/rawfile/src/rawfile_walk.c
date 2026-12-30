@@ -3,7 +3,7 @@
 
 #include "lib/rt/rawfile/src/rawfile_internal.h"
 
-static const unsigned char *walk_group_bytes(const rawfile_walk_state *walk) {
+const unsigned char *rawfile_walk_bytes(const rawfile_walk_state *walk) {
     return walk->args->buffer + (walk->start - walk->window_at);
 }
 
@@ -18,7 +18,7 @@ static rawfile_rc hold_window(rawfile_walk_state *walk, uint32_t want) {
     size_t got = 0;
     ports_kfs_err_t err;
     if (walk->start + want <= held_end) return RAWFILE_OK;
-    memmove(args->buffer, walk_group_bytes(walk), kept);
+    memmove(args->buffer, rawfile_walk_bytes(walk), kept);
     walk->window_at = walk->start;
     walk->window_bytes = kept;
     err = args->files.ops->read_at(args->files.ctx, args->name, held_end, args->buffer + kept, want - kept, &got);
@@ -35,7 +35,7 @@ static bool commit_closes(const rawfile_walk_state *walk, const rawfile_record *
 }
 
 static bool scan_group(const rawfile_walk_state *walk, uint32_t want, uint32_t *position) {
-    const unsigned char *group = walk_group_bytes(walk);
+    const unsigned char *group = rawfile_walk_bytes(walk);
     rawfile_record record;
     uint32_t records = 0;
     while (*position < want && rawfile_parse(group + *position, want - *position, walk->start + *position, &record)) {
@@ -46,8 +46,42 @@ static bool scan_group(const rawfile_walk_state *walk, uint32_t want, uint32_t *
     return false;
 }
 
+static uint32_t window_wanted(const rawfile_walk_state *walk) {
+    uint64_t left = walk->size - walk->start;
+    uint64_t limit = (uint64_t)walk->file->group_max + RAWFILE_COMMIT_BYTES;
+    return (uint32_t)(left < limit ? left : limit);
+}
+
+rawfile_rc rawfile_walk_find(rawfile_walk_state *walk, uint32_t *group_bytes, bool *found) {
+    uint32_t want = window_wanted(walk);
+    rawfile_rc result;
+    *group_bytes = 0;
+    *found = scan_group(walk, held_bytes(walk), group_bytes);
+    if (*found) return RAWFILE_OK;
+    *group_bytes = 0;
+    result = hold_window(walk, want);
+    if (result == RAWFILE_OK) *found = scan_group(walk, want, group_bytes);
+    return result;
+}
+
+rawfile_rc rawfile_walk_number(rawfile_walk_state *walk, uint64_t *number) {
+    uint32_t want = window_wanted(walk);
+    uint32_t position = 0;
+    rawfile_record record;
+    rawfile_rc result = hold_window(walk, want);
+    if (result != RAWFILE_OK) return result;
+    while (rawfile_parse(rawfile_walk_bytes(walk) + position, want - position, walk->start + position, &record)) {
+        if (record.type == RAWFILE_COMMIT) {
+            *number = rawfile_commit_of(&record).group_number;
+            return RAWFILE_OK;
+        }
+        position += record.size;
+    }
+    return RAWFILE_PLACE;
+}
+
 static rawfile_rc visit_group(rawfile_walk_state *walk, uint32_t group_bytes) {
-    const unsigned char *group = walk_group_bytes(walk);
+    const unsigned char *group = rawfile_walk_bytes(walk);
     rawfile_record record;
     uint32_t position = 0;
     walk->file->synced_end = walk->start + group_bytes + RAWFILE_COMMIT_BYTES;
@@ -65,7 +99,7 @@ static rawfile_rc visit_group(rawfile_walk_state *walk, uint32_t group_bytes) {
 }
 
 static bool tail_has_commit_frame(const rawfile_walk_state *walk, uint32_t left) {
-    const unsigned char *tail = walk_group_bytes(walk);
+    const unsigned char *tail = rawfile_walk_bytes(walk);
     uint32_t position;
     for (position = 0; position + RAWFILE_COMMIT_BYTES <= left; position += RAWFILE_ALIGN) {
         if (rawfile_is_commit_frame(tail + position, left - position, walk->file->value)) return true;
@@ -83,22 +117,19 @@ static rawfile_rc tail_verdict(rawfile_walk_state *walk, uint64_t left) {
     if (longer_than_a_first_group(walk, left)) return RAWFILE_CORRUPT;
     walk->opened->torn_bytes = left;
     if (walk->args->read_only) return RAWFILE_OK;
-    return rawfile_cut(walk, walk_group_bytes(walk), left);
+    return rawfile_cut(walk, rawfile_walk_bytes(walk), left);
 }
 
-static rawfile_rc walk_step(rawfile_walk_state *walk, bool *more) {
+rawfile_rc rawfile_walk_step(rawfile_walk_state *walk, bool *more) {
     uint64_t left = walk->size - walk->start;
-    uint64_t limit = (uint64_t)walk->file->group_max + RAWFILE_COMMIT_BYTES;
-    uint32_t want = (uint32_t)(left < limit ? left : limit);
-    uint32_t position = 0;
+    uint32_t group_bytes = 0;
+    bool found = false;
     rawfile_rc result;
     *more = left > 0;
     if (!*more) return RAWFILE_OK;
-    if (scan_group(walk, held_bytes(walk), &position)) return visit_group(walk, position);
-    position = 0;
-    result = hold_window(walk, want);
+    result = rawfile_walk_find(walk, &group_bytes, &found);
     if (result != RAWFILE_OK) return result;
-    if (scan_group(walk, want, &position)) return visit_group(walk, position);
+    if (found) return visit_group(walk, group_bytes);
     *more = false;
     return tail_verdict(walk, left);
 }
@@ -106,7 +137,7 @@ static rawfile_rc walk_step(rawfile_walk_state *walk, bool *more) {
 rawfile_rc rawfile_walk(rawfile_walk_state *walk) {
     rawfile_rc result = RAWFILE_OK;
     bool more = true;
-    while (result == RAWFILE_OK && more) result = walk_step(walk, &more);
+    while (result == RAWFILE_OK && more) result = rawfile_walk_step(walk, &more);
     walk->opened->end = walk->start;
     return result;
 }

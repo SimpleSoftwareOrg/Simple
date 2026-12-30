@@ -37,10 +37,10 @@ _Static_assert(sizeof(front_people_state) == FRONT_PEOPLE_STATE_BYTES, "the modu
 
 extern const ev_module front_people_module;
 
-bool front_people_exists(const front_people_people *state, uint32_t person);
-bool front_people_active(const front_people_people *state, uint32_t person);
-core_str_t front_people_name(const front_people_people *state, uint32_t person);
-core_str_t front_people_email(const front_people_people *state, uint32_t person);
-uint32_t front_people_count(const front_people_people *state);
+__attribute__((warn_unused_result)) bool front_people_exists(const front_people_people *state, uint32_t person);
+__attribute__((warn_unused_result)) bool front_people_active(const front_people_people *state, uint32_t person);
+__attribute__((warn_unused_result)) core_str_t front_people_name(const front_people_people *state, uint32_t person);
+__attribute__((warn_unused_result)) core_str_t front_people_email(const front_people_people *state, uint32_t person);
+__attribute__((warn_unused_result)) uint32_t front_people_count(const front_people_people *state);
 
 #endif

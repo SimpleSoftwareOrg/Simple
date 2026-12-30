@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/mod/outcall/tests/outcall_codec.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     CODEC_SLOT_GO = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0,
@@ -22,7 +23,7 @@ enum { CODEC_METHOD_BYTES = 3, CODEC_HOST_BYTES = 15 };
 static uint8_t answered_outcome(uint16_t status) {
     if (status >= 200u && status <= 299u) return OUTCALL_OUTCOME_OK;
     if (status == 401u || status == 403u) return OUTCALL_OUTCOME_UNAUTHORIZED;
-    return status == 429u ? (uint8_t)OUTCALL_OUTCOME_LIMITED : (uint8_t)OUTCALL_OUTCOME_REFUSED;
+    return status == 429u ? OUTCALL_OUTCOME_LIMITED : OUTCALL_OUTCOME_REFUSED;
 }
 
 static const uint8_t driver_outcomes[] = {
@@ -51,7 +52,7 @@ static void codec_on_go(const ev_view *view, const ev_head *head, const unsigned
     request.budget_ms = sent.budget_ms <= OUTCALL_BUDGET_MAX_MS ? sent.budget_ms : (uint32_t)OUTCALL_BUDGET_MAX_MS;
     request.method_bytes = CODEC_METHOD_BYTES;
     request.host_bytes = CODEC_HOST_BYTES;
-    place = ev_reserve(out, CODEC_SLOT_REQUEST, (uint32_t)sizeof request + tail);
+    place = ev_reserve(out, CODEC_SLOT_REQUEST, testfit_u32(sizeof request) + tail);
     if (place == NULL) return;
     memcpy(place, &request, sizeof request);
     memcpy(place + sizeof request, codec_tail, tail);

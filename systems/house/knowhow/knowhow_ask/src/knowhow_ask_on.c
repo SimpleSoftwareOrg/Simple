@@ -66,8 +66,8 @@ static bool open_reader(knowhow_ask_work *work, const ev_view *view, knowhow_ask
     uint32_t tail_bytes = 0;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
     if (tail_bytes != run->call->args_bytes) return false;
-    (void)core_arena_init(&work->arena, run->scratch->arena, sizeof run->scratch->arena);
-    (void)core_buf_init(&work->text, run->scratch->text, sizeof run->scratch->text);
+    CORE_ARENA_START(&work->arena, run->scratch->arena);
+    CORE_BUF_START(&work->text, run->scratch->text);
     run->reader = &work->reader;
     return args_open(&work->reader, &work->arena, (core_str_t){.ptr = (const char *)tail, .len = tail_bytes}, &work->text);
 }
@@ -93,7 +93,7 @@ void knowhow_ask_reply(ev_out *out, uint64_t conn, const rows_reply *reply) {
     uint32_t bytes = rows_prepare(reply, conn, &fixed);
     unsigned char *tail = knowhow_ask_emit_call_reply(out, &fixed, bytes);
     if (tail == NULL) return;
-    if (bytes > 0u) rows_fill(reply, tail, bytes);
+    if (bytes > 0u) rows_fill_asked(reply, &fixed, tail);
     ev_commit(out);
 }
 
@@ -114,7 +114,7 @@ bool knowhow_ask_refused(const knowhow_ask_run *run) {
 
 void knowhow_ask_known(const knowhow_ask_run *run, const char *const *names, uint8_t count) {
     args_keys keys = {.names = names, .count = count, .echo = ARGS_ECHO_MARK_CUT, .before = "unknown argument: ", .after = "."};
-    (void)args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
 }
 
 static void fill_note(rows *builder, const void *subject) {

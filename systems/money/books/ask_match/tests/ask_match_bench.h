@@ -53,21 +53,21 @@ typedef struct ask_bench_images {
     money_venue_venue *venue;
 } ask_bench_images;
 
-bool ask_match_ask_bench_start(void);
-evtest_kit *ask_match_ask_bench_kit(void);
-ask_bench_images ask_match_ask_bench_world(void);
+__attribute__((warn_unused_result)) bool ask_match_ask_bench_start(void);
+__attribute__((warn_unused_result)) evtest_kit *ask_match_ask_bench_kit(void);
+__attribute__((warn_unused_result)) ask_bench_images ask_match_ask_bench_world(void);
 void ask_bench_account(uint8_t account, const char *label);
 void ask_bench_counts(uint32_t lines, uint32_t statements, uint32_t entries, uint32_t invoices);
 void ask_bench_requests(uint32_t requests, uint32_t matches);
 void ask_bench_person(uint32_t person, const char *email, bool active);
 void ask_bench_link(uint32_t invoice, uint32_t request);
 
-call_request ask_match_ask_bench_call(uint16_t tool, uint32_t args_bytes);
+__attribute__((warn_unused_result)) call_request ask_match_ask_bench_call(uint16_t tool, uint32_t args_bytes);
 void ask_match_ask_bench_time(int64_t time_us);
-evtest_rc ask_match_ask_bench_send(const call_request *call, const void *tail, uint32_t tail_bytes);
-evtest_rc ask_match_ask_bench_ask(uint16_t tool, const char *arguments);
-uint32_t ask_match_ask_bench_outputs(void);
-bool ask_match_ask_bench_output(uint32_t index, uint16_t *kind, const unsigned char **payload, uint32_t *bytes);
+__attribute__((warn_unused_result)) evtest_rc ask_match_ask_bench_send(const call_request *call, const void *tail, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) evtest_rc ask_match_ask_bench_ask(uint16_t tool, const char *arguments);
+__attribute__((warn_unused_result)) uint32_t ask_match_ask_bench_outputs(void);
+__attribute__((warn_unused_result)) bool ask_match_ask_bench_output(uint32_t index, uint16_t *kind, const unsigned char **payload, uint32_t *bytes);
 typedef struct ask_bench_record {
     const void *fixed;
     const void *tail;
@@ -75,22 +75,22 @@ typedef struct ask_bench_record {
     uint32_t tail_bytes;
 } ask_bench_record;
 
-bool ask_bench_only(uint16_t kind, const ask_bench_record *record);
+__attribute__((warn_unused_result)) bool ask_bench_only(uint16_t kind, const ask_bench_record *record);
 
-bool ask_match_ask_bench_refused(uint16_t tool, const char *arguments, const char *text);
-bool ask_match_ask_bench_broken(uint16_t tool, const char *arguments, const char *text);
-bool ask_bench_sends_suggest(const char *arguments, const books_suggest *request);
-bool ask_bench_sends_apply(const char *arguments, int32_t month_day, uint8_t account);
-bool ask_bench_sends_match(const char *arguments, const books_match *request, const books_match_member *members,
-                           uint8_t count);
-bool ask_bench_sends_unmatch(const char *arguments, uint32_t match, const char *why);
-bool ask_bench_sends_void(const char *arguments, uint32_t target, uint8_t what, uint8_t reason);
+__attribute__((warn_unused_result)) bool ask_match_ask_bench_refused(uint16_t tool, const char *arguments, const char *text);
+__attribute__((warn_unused_result)) bool ask_match_ask_bench_broken(uint16_t tool, const char *arguments, const char *text);
+__attribute__((warn_unused_result)) bool ask_bench_sends_suggest(const char *arguments, const books_suggest *request);
+__attribute__((warn_unused_result)) bool ask_bench_sends_apply(const char *arguments, int32_t month_day, uint8_t account);
+__attribute__((warn_unused_result)) bool ask_bench_sends_match(const char *arguments, const books_match *request, const books_match_member *members,
+                                                               uint8_t count);
+__attribute__((warn_unused_result)) bool ask_bench_sends_unmatch(const char *arguments, uint32_t match, const char *why);
+__attribute__((warn_unused_result)) bool ask_bench_sends_void(const char *arguments, uint32_t target, uint8_t what, uint8_t reason);
 
-books_match ask_bench_match_of(uint8_t reason, uint8_t count);
-books_match_member ask_bench_member(uint8_t kind, uint32_t ref, int64_t amount_cents);
+__attribute__((warn_unused_result)) books_match ask_bench_match_of(uint8_t reason, uint8_t count);
+__attribute__((warn_unused_result)) books_match_member ask_bench_member(uint8_t kind, uint32_t ref, int64_t amount_cents);
 
 void ask_match_ask_bench_direct(const ask_bench_scene *scene, const call_request *call, ask_bench_book *book);
-bool ask_bench_closed_directly(const ask_bench_book *book, const call_request *call, uint8_t outcome,
-                               const char *text);
+__attribute__((warn_unused_result)) bool ask_bench_closed_directly(const ask_bench_book *book, const call_request *call, uint8_t outcome,
+                                                                   const char *text);
 
 #endif

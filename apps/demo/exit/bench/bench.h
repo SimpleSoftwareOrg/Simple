@@ -26,13 +26,13 @@ extern demo_load_room bench_room;
 extern evhost bench_host;
 extern bench_watch bench_watched;
 
-int64_t bench_now_ns(void);
-bool bench_open_disk(const char *directory);
-ports_kfs_t bench_files(void);
-bool bench_remove(core_str_t name);
-uint64_t bench_file_bytes(const char *name);
-evhost_config bench_config(const ev_application *application, uint16_t group_steps);
-int bench_sync_probe(const char *directory);
-int bench_refold(const char *directory, uint32_t asks);
+__attribute__((warn_unused_result)) int64_t bench_now_ns(void);
+__attribute__((warn_unused_result)) bool bench_open_disk(const char *directory);
+__attribute__((warn_unused_result)) ports_kfs_t bench_files(void);
+__attribute__((warn_unused_result)) bool bench_remove(core_str_t name);
+__attribute__((warn_unused_result)) uint64_t bench_file_bytes(const char *name);
+__attribute__((warn_unused_result)) evhost_config bench_config(const ev_application *application, uint16_t group_steps);
+__attribute__((warn_unused_result)) int bench_sync_probe(const char *directory);
+__attribute__((warn_unused_result)) int bench_refold(const char *directory, uint32_t asks);
 
 #endif

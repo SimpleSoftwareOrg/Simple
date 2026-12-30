@@ -37,6 +37,7 @@ void recipes_keep_book_on_article_set(recipes_book *book, const ev_head *head, c
     book->links[place] = (recipes_link){.stock = event->stock, .pack_milli = event->pack_milli, .unit = event->unit};
     memcpy(book->links[place].eik, event->eik, sizeof event->eik);
     memcpy(book->links[place].code, event->code, sizeof event->code);
+    memcpy(book->links[place].name, event->name, sizeof event->name);
 }
 
 const recipes_link *recipes_book_link(const recipes_book *book, uint32_t product) {

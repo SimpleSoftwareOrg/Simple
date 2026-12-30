@@ -1,0 +1,15 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "joins",
+    srcs = ["src/face_joins.c"],
+    headers = ["face_joins.h"],
+    deps = ["//lib/view/screenblock:drawn"],
+    exported_deps = [
+        "//apps/club/face/month:month",
+        "//apps/club/face/night:night",
+        "//apps/club/face/waits:waits",
+        "//lib/view/rows:rows",
+    ],
+    visibility = ["PUBLIC"],
+)

@@ -20,6 +20,7 @@ enum {
     WORK_SCREEN_CHECKS_TAIL_MAX = 6144,
     WORK_SCREEN_FRAME_WIDTH = 1280,
     WORK_SCREEN_FRAME_HEIGHT = 800,
+    WORK_SCREEN_TOL_PCT_MAX = 100,
     WORK_SCREEN_KIND_HASH = 1,
     WORK_SCREEN_KIND_CROP = 2
 };
@@ -45,6 +46,6 @@ typedef struct work_screen_checks_loaded {
 
 extern const ev_entry work_screen_checks_loaded_entry;
 
-bool work_screen_checks_valid(const unsigned char *payload, uint32_t length);
+__attribute__((warn_unused_result)) bool work_screen_checks_valid(const unsigned char *payload, uint32_t length);
 
 #endif

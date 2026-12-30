@@ -348,7 +348,29 @@ static void t_verify_client_landmark_old_log_replays_byte_identically(ctest_t *t
     CHECK_EQ_U64(test, verify_client_bench_output_count(&landmark_test_bench), outputs_before);
 }
 
+static uint8_t verify_client_landmark_test_judge(const uint8_t hash[WORK_HASH_BYTES]) {
+    return verify_client_landmark_judge(verify_client_bench_state(&landmark_test_bench), hash);
+}
+
+static void t_verify_client_landmark_judge_says_who_answers(ctest_t *test) {
+    CHECK(test, verify_client_landmark_test_open(NULL));
+    CHECK_EQ_U64(test, verify_client_landmark_test_judge(landmark_test_hash_a), 0);
+    CHECK(test, verify_client_landmark_test_playbook(landmark_test_hash_a, 3u, 0u));
+    CHECK_EQ_U64(test, verify_client_landmark_test_judge(landmark_test_hash_a), 0);
+    CHECK(test, verify_client_landmark_test_playbook(landmark_test_hash_a, 3u, 1u));
+    CHECK_EQ_U64(test, verify_client_landmark_test_judge(landmark_test_hash_a), 1);
+    CHECK(test, verify_client_landmark_test_checks(landmark_test_hash_a, 2u));
+    CHECK_EQ_U64(test, verify_client_landmark_test_judge(landmark_test_hash_a), 1);
+    CHECK(test, verify_client_landmark_test_checks(landmark_test_hash_a, 3u));
+    CHECK_EQ_U64(test, verify_client_landmark_test_judge(landmark_test_hash_a), 2);
+    CHECK_EQ_U64(test, verify_client_landmark_test_judge(landmark_test_hash_b), 0);
+    CHECK(test, verify_client_landmark_test_playbook(landmark_test_hash_b, 3u, 2u));
+    CHECK_EQ_U64(test, verify_client_landmark_test_judge(landmark_test_hash_b), 1);
+    CHECK_EQ_U64(test, verify_client_landmark_judge(NULL, landmark_test_hash_a), 0);
+}
+
 CTEST_SUITE("verify_client_landmark",
+            {"verify_client_landmark_judge_says_who_answers", t_verify_client_landmark_judge_says_who_answers},
             {"verify_client_landmark_hash_match_passes_without_outside_call",
              t_verify_client_landmark_hash_match_passes_without_outside_call},
             {"verify_client_landmark_flag_and_question_find_step",

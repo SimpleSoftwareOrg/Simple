@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/rt/evreplay/tests/replay_host.h"
+#include "lib/sim/testfit/testfit.h"
 
 typedef enum { SOURCE_NONE = 0, SOURCE_INBOX, SOURCE_LINK } host_source;
 
@@ -23,7 +24,7 @@ static uint32_t ask_payload(const kit_ask *ask, unsigned char *payload) {
     desk_ask fixed = {ask->key, ask->amount, ask->mode, ask->note_bytes};
     memcpy(payload, &fixed, sizeof fixed);
     memcpy(payload + sizeof fixed, ask->note, ask->note_bytes);
-    return (uint32_t)sizeof fixed + ask->note_bytes;
+    return testfit_u32(sizeof fixed) + ask->note_bytes;
 }
 
 static bool same_group_delivery(void);
@@ -113,7 +114,7 @@ static host_turn round_of(uint32_t *steps) {
     bool took = false;
     uint16_t index;
     for (index = 1; index <= systems; index++) {
-        host_turn result = turn((uint16_t)((first + index) % systems), steps);
+        host_turn result = turn((first + index) % systems, steps);
         if (result == TURN_CLOSE || result == TURN_FAIL) return result;
         if (result == TURN_TOOK) took = true;
     }

@@ -74,20 +74,20 @@ typedef struct agent_steps {
     agent_step_fn steps[AGENT_LEX_COUNT];
 } agent_steps;
 
-bool agent_space(unsigned char byte);
-bool agent_digit(unsigned char byte);
+__attribute__((warn_unused_result)) bool agent_space(unsigned char byte);
+__attribute__((warn_unused_result)) bool agent_digit(unsigned char byte);
 void agent_after_value(agent_scan *scan);
 void agent_byte(agent_scan *scan, unsigned char byte);
-uint8_t agent_target_of(const agent_scan *scan);
-bool agent_string_open(agent_scan *scan, bool key);
-bool agent_on_string(agent_scan *scan, unsigned char byte);
-bool agent_on_escape(agent_scan *scan, unsigned char byte);
-bool agent_on_unicode(agent_scan *scan, unsigned char byte);
-bool agent_number_open(agent_scan *scan, unsigned char byte);
-bool agent_on_number(agent_scan *scan, unsigned char byte);
-bool agent_on_word(agent_scan *scan, unsigned char byte);
+__attribute__((warn_unused_result)) uint8_t agent_target_of(const agent_scan *scan);
+__attribute__((warn_unused_result)) bool agent_string_open(agent_scan *scan, bool key);
+__attribute__((warn_unused_result)) bool agent_on_string(agent_scan *scan, unsigned char byte);
+__attribute__((warn_unused_result)) bool agent_on_escape(agent_scan *scan, unsigned char byte);
+__attribute__((warn_unused_result)) bool agent_on_unicode(agent_scan *scan, unsigned char byte);
+__attribute__((warn_unused_result)) bool agent_number_open(agent_scan *scan, unsigned char byte);
+__attribute__((warn_unused_result)) bool agent_on_number(agent_scan *scan, unsigned char byte);
+__attribute__((warn_unused_result)) bool agent_on_word(agent_scan *scan, unsigned char byte);
 void agent_number_end(agent_scan *scan);
 void agent_error_text(agent_scan *scan);
-uint8_t agent_error_of(const agent_scan *scan);
+__attribute__((warn_unused_result)) uint8_t agent_error_of(const agent_scan *scan);
 
 #endif

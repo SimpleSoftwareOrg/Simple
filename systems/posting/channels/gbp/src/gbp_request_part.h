@@ -16,7 +16,8 @@ enum {
     GBP_REQ_PATH_ROOM = 512,
     GBP_REQ_AUTH_ROOM = 128,
     GBP_REQ_CAPTURE_ROOM = 64,
-    GBP_REQ_BODY_ROOM = 12288
+    GBP_REQ_BODY_ROOM = 12288,
+    GBP_LANG_MIN_BYTES = 2
 };
 
 typedef struct gbp_request_work {
@@ -45,24 +46,24 @@ typedef struct gbp_request_work {
 
 _Static_assert(sizeof(gbp_request_work) <= sizeof(gbp_request_scratch), "work fits request scratch");
 
-gbp_req_reason gbp_req_add_button(posting_content_button *button, const posting_content_view *item, gbp_post_input *input);
-gbp_req_reason gbp_req_check_ended(const outcall_go *outgoing, const posting_content_view *item, int64_t now_us);
+__attribute__((warn_unused_result)) gbp_req_reason gbp_req_add_button(posting_content_button *button, const posting_content_view *item, gbp_post_input *input);
+__attribute__((warn_unused_result)) gbp_req_reason gbp_req_check_ended(const outcall_go *outgoing, const posting_content_view *item, int64_t now_us);
 
-bool gbp_req_safe_ref(core_str_t ref);
-gbp_req_reason gbp_req_check_go(const outcall_go *outgoing);
-gbp_req_reason gbp_req_check_times(const gbp_post_input *input, gbp_civil *start_local, gbp_civil *end_local);
+__attribute__((warn_unused_result)) bool gbp_req_safe_ref(core_str_t ref);
+__attribute__((warn_unused_result)) gbp_req_reason gbp_req_check_go(const outcall_go *outgoing);
+__attribute__((warn_unused_result)) gbp_req_reason gbp_req_check_times(const gbp_post_input *input, gbp_civil *start_local, gbp_civil *end_local);
 
-gbp_req_reason gbp_req_write_post_json(const gbp_post_input *input, const gbp_civil *start_local,
-                                       const gbp_civil *end_local, core_buf_t *out);
+__attribute__((warn_unused_result)) gbp_req_reason gbp_req_write_post_json(const gbp_post_input *input, const gbp_civil *start_local,
+                                                                           const gbp_civil *end_local, core_buf_t *out);
 
-bool gbp_req_path_template(gbp_request_work *work, core_str_t remote_name, core_str_t post_ref);
-bool gbp_req_auth_template(gbp_request_work *work);
-bool gbp_req_capture_template(gbp_request_work *work);
-bool gbp_req_body_template(gbp_request_work *work, bool is_refresh);
-uint32_t gbp_req_tail_bytes(const gbp_request_work *work);
+__attribute__((warn_unused_result)) bool gbp_req_path_template(gbp_request_work *work, core_str_t remote_name, core_str_t post_ref);
+__attribute__((warn_unused_result)) bool gbp_req_auth_template(gbp_request_work *work);
+__attribute__((warn_unused_result)) bool gbp_req_capture_template(gbp_request_work *work);
+__attribute__((warn_unused_result)) bool gbp_req_body_template(gbp_request_work *work, bool is_refresh);
+__attribute__((warn_unused_result)) uint32_t gbp_req_tail_bytes(const gbp_request_work *work);
 void gbp_req_fixed_of(const gbp_request_work *work, const outcall_go *outgoing, uint64_t go_seq,
                       outcall_request *fixed);
 void gbp_req_tail_of(const gbp_request_work *work, unsigned char *tail);
-bool gbp_req_emit_built(gbp_request_work *work, const outcall_go *outgoing, uint64_t go_seq, gbp_request_built *built);
+__attribute__((warn_unused_result)) bool gbp_req_emit_built(gbp_request_work *work, const outcall_go *outgoing, uint64_t go_seq, gbp_request_built *built);
 
 #endif

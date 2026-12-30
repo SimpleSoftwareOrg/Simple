@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/outside/icash/icash_sync/src/icash_sync_part.h"
+#include "systems/outside/shared/outside_patience/outside_patience.h"
 
 static void start_pull(icash_sync_sync *sync, uint8_t phase) {
     sync->pull_active = 1;
@@ -148,6 +149,7 @@ void icash_sync_sync_on_ended(icash_sync_sync *state, const ev_head *head, const
     if (!icash_sync_operation_known(state->operation) || event->call != state->call) return;
     memcpy(&done, event->done, sizeof done);
     ended.operation = state->operation;
+    state->late = outside_patience_after(state->late, state->operation, event->outcome == OUTCALL_OUTCOME_TIMEOUT);
     if (icash_sync_is_backfill(state->operation)) icash_sync_backfill_end(state, &ended, &done);
     else apply_end(state, &ended, &done, icash_sync_seconds(head->time_us));
     state->operation = ICASH_SYNC_OPERATION_NONE;

@@ -93,7 +93,8 @@ static bool submit_ask_check_submit_keys(const submit_ask_run *run) {
         submit_ask_refuse(run, SOURCES_SUBMIT_REASON_INLINE, true);
         return false;
     }
-    if (!args_known(run->reader, &submit_ask_submit_keys)) {
+    args_known(run->reader, &submit_ask_submit_keys);
+    if (args_failing(run->reader)) {
         submit_ask_refuse(run, SOURCES_SUBMIT_REASON_FIELD, true);
         return false;
     }
@@ -192,7 +193,8 @@ static bool submit_ask_collect_known_bits(const submit_ask_run *run, const json_
 
 static bool submit_ask_read_known_args(const submit_ask_run *run, core_str_t *site,
                                        const json_value_t **ids) {
-    if (!args_known(run->reader, &submit_ask_known_keys)) {
+    args_known(run->reader, &submit_ask_known_keys);
+    if (args_failing(run->reader)) {
         submit_ask_refuse(run, SOURCES_SUBMIT_REASON_FIELD, true);
         return false;
     }

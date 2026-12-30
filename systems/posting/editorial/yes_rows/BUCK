@@ -1,0 +1,30 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "yes_rows",
+    srcs = [
+        "src/yes_rows_decide.c",
+        "src/yes_rows_put.c",
+    ],
+    headers = ["yes_rows.h"],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/view/words:words",
+        "//systems/posting/editorial/approval_words:approval_words",
+        "//systems/posting/editorial/posting_shapes:posting_shapes",
+        "//systems/posting/shared/posting_approval:posting_approval",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/view/rows:rows",
+        "//systems/posting/editorial/posts_book:posts_book",
+        "//systems/posting/shared/posting_content:posting_content",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "yes_rows_test",
+    srcs = ["tests/yes_rows_test.c"],
+    deps = [":yes_rows"],
+)

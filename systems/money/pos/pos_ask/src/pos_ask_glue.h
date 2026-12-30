@@ -32,15 +32,15 @@ typedef struct pos_ask_product_fields {
     uint64_t cents;
 } pos_ask_product_fields;
 
-bool pos_ask_emit_pos_request_add(ev_out *out, const pos_request_add *event);
-bool pos_ask_emit_pos_request_change(ev_out *out, const pos_request_change *event);
-bool pos_ask_emit_pos_request_category_add(ev_out *out, const pos_request_category_add *event);
-bool pos_ask_emit_pos_request_category_change(ev_out *out, const pos_request_category_change *event);
-bool pos_ask_emit_pos_request_category_discard(ev_out *out, const pos_request_category_discard *event);
-unsigned char *pos_ask_emit_pos_answered_products(ev_out *out, const pos_answered_products *event, uint32_t tail_bytes);
-unsigned char *pos_ask_emit_pos_answered_categories(ev_out *out, const pos_answered_categories *event,
-                                                    uint32_t tail_bytes);
-const items_menu *pos_ask_read_menu(const ev_view *view);
+void pos_ask_emit_pos_request_add(ev_out *out, const pos_request_add *event);
+void pos_ask_emit_pos_request_change(ev_out *out, const pos_request_change *event);
+void pos_ask_emit_pos_request_category_add(ev_out *out, const pos_request_category_add *event);
+void pos_ask_emit_pos_request_category_change(ev_out *out, const pos_request_category_change *event);
+void pos_ask_emit_pos_request_category_discard(ev_out *out, const pos_request_category_discard *event);
+__attribute__((warn_unused_result)) unsigned char *pos_ask_emit_pos_answered_products(ev_out *out, const pos_answered_products *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *pos_ask_emit_pos_answered_categories(ev_out *out, const pos_answered_categories *event,
+                                                                                        uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const items_menu *pos_ask_read_menu(const ev_view *view);
 
 void pos_ask_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
 
@@ -68,11 +68,11 @@ extern const args_field pos_ask_product_required;
 extern const args_field pos_ask_product_optional;
 extern const args_field pos_ask_order_field;
 
-args_rc pos_ask_name(const pos_ask_run *run, const args_field *field, core_str_t *name);
+__attribute__((warn_unused_result)) args_rc pos_ask_name(const pos_ask_run *run, const args_field *field, core_str_t *name);
 void pos_ask_prices(const pos_ask_run *run, pos_ask_product_fields *fields);
-bool pos_ask_one_price(const pos_ask_run *run, const pos_ask_product_fields *fields);
-uint32_t pos_ask_find_product(const pos_ask_run *run, uint64_t product);
-uint32_t pos_ask_find_category(const pos_ask_run *run, const args_ref *category);
+__attribute__((warn_unused_result)) bool pos_ask_one_price(const pos_ask_run *run, const pos_ask_product_fields *fields);
+__attribute__((warn_unused_result)) uint32_t pos_ask_find_product(const pos_ask_run *run, uint64_t product);
+__attribute__((warn_unused_result)) uint32_t pos_ask_find_category(const pos_ask_run *run, const args_ref *category);
 void pos_ask_copy_name(char name[POS_NAME_BYTES], core_str_t text);
 
 #endif

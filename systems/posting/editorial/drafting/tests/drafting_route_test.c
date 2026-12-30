@@ -18,7 +18,7 @@ static calendar_event_set make_event(uint32_t num, int64_t start_offset, uint8_t
 
 static void t_limits_and_default_window_pinned_by_value(ctest_t *test) {
     CHECK(test, drafting_bench_open());
-    CHECK_EQ_U64(test, DRAFTING_EVENTS_CAP, 64);
+    CHECK_EQ_U64(test, DRAFTING_EVENTS_CAP, 128);
     CHECK_EQ_U64(test, DRAFTING_POSTS_CAP, 2048);
     CHECK_EQ_U64(test, DRAFTING_PUBS_CAP, 4096);
     CHECK_EQ_U64(test, DRAFTING_ROUTES_CAP, 64);
@@ -42,16 +42,16 @@ static void seed_routing_fixture(void) {
                                       .enabled = 0, .lang = "en"};
     drafting_bench_route route_chan_off = {.route_id = 5, .channel = 6, .brand = 1, .kind_mask = 1,
                                            .enabled = 1, .lang = "en"};
-    drafting_bench_enable_channel(1, 1, "one");
-    drafting_bench_enable_channel(3, 1, "three");
-    drafting_bench_enable_channel(4, 1, "four");
-    drafting_bench_enable_channel(5, 1, "five");
-    drafting_bench_enable_channel(6, 0, "six");
-    drafting_bench_set_route(&route_one);
-    drafting_bench_set_route(&route_two);
-    drafting_bench_set_route(&route_other);
-    drafting_bench_set_route(&route_off);
-    drafting_bench_set_route(&route_chan_off);
+    (void)drafting_bench_enable_channel(1, 1, "one");
+    (void)drafting_bench_enable_channel(3, 1, "three");
+    (void)drafting_bench_enable_channel(4, 1, "four");
+    (void)drafting_bench_enable_channel(5, 1, "five");
+    (void)drafting_bench_enable_channel(6, 0, "six");
+    (void)drafting_bench_set_route(&route_one);
+    (void)drafting_bench_set_route(&route_two);
+    (void)drafting_bench_set_route(&route_other);
+    (void)drafting_bench_set_route(&route_off);
+    (void)drafting_bench_set_route(&route_chan_off);
 }
 
 static void t_published_event_drafts_only_routed_enabled_channels(ctest_t *test) {

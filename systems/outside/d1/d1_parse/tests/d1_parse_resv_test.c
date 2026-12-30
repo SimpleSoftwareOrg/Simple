@@ -75,6 +75,19 @@ static void t_the_same_row_twice_puts_the_same_bytes(ctest_t *test) {
     CHECK(test, d1_parse_bench_is(0, &(bench_expect){OUTSIDE_FOREIGN_RESERVATIONS_PUT, sizeof core, &core, fx_text(default_texts)}));
 }
 
+static void t_a_booking_without_a_table_is_put_with_the_table_none(ctest_t *test) {
+    d1_done_page done;
+    reservations_core core = default_core();
+    memset(core.table, 0, sizeof core.table);
+    memcpy(core.table, "none", 4);
+    CHECK(test, d1_parse_bench_open());
+    rows[0] = fx_resv_row(fx_quoted(fx_resv_one));
+    rows[0].value[FX_COL_TBL] = "\"none\"";
+    CHECK_EQ_U64(test, parse_all(fx_answer(rows, 1), &done), OUTCALL_OUTCOME_OK);
+    CHECK(test, d1_parse_bench_is(0, &(bench_expect){OUTSIDE_FOREIGN_RESERVATIONS_PUT, sizeof core, &core, fx_text(default_texts)}));
+    CHECK_EQ_U64(test, done.skipped, 0);
+}
+
 static void t_an_update_before_the_creation_is_clamped_to_it(ctest_t *test) {
     d1_done_page done;
     CHECK(test, d1_parse_bench_open());
@@ -163,6 +176,7 @@ CTEST_SUITE("d1_parse_resv",
             {"a_row_puts_the_record_with_its_texts_in_field_order",
              t_a_row_puts_the_record_with_its_texts_in_field_order},
             {"the_same_row_twice_puts_the_same_bytes", t_the_same_row_twice_puts_the_same_bytes},
+            {"a_booking_without_a_table_is_put_with_the_table_none", t_a_booking_without_a_table_is_put_with_the_table_none},
             {"an_update_before_the_creation_is_clamped_to_it", t_an_update_before_the_creation_is_clamped_to_it},
             {"a_cancel_time_is_put_only_for_a_cancelled_row", t_a_cancel_time_is_put_only_for_a_cancelled_row},
             {"a_language_that_is_not_two_letters_reads_as_none", t_a_language_that_is_not_two_letters_reads_as_none},

@@ -120,6 +120,12 @@ void run_ledger_apply_place_set(run_ledger_book *book, const ev_head *head, cons
     if (row != NULL) row->place = event->place;
 }
 
+void run_ledger_apply_project_set(run_ledger_book *book, const ev_head *head, const run_project_set *event) {
+    run_ledger_row *row = row_in(book, event->run_id, RUN_PHASE_PREPARING);
+    (void)head;
+    if (row != NULL) row->project = event->project > RUN_PROJECT_FIRST ? event->project : 0u;
+}
+
 void run_ledger_apply_limits_reached(run_ledger_book *book, const ev_head *head, const run_limits_reached *event) {
     (void)head;
     if (event->limit == RUN_LIMIT_STEPS) mark_halt(row_of(book, event->run_id), RUN_HALT_STEPS);

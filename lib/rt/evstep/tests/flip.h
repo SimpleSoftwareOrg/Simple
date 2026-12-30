@@ -43,14 +43,14 @@ typedef struct flip_change {
 
 extern const flip_state flip_states[FLIP_STATES];
 
-lab_kit *flip_open(void);
-flip_change flip_by_handler(void);
-flip_change flip_by_fold(void);
+__attribute__((warn_unused_result)) lab_kit *flip_open(void);
+__attribute__((warn_unused_result)) flip_change flip_by_handler(void);
+__attribute__((warn_unused_result)) flip_change flip_by_fold(void);
 void flip_arm(lab_kit *kit, const flip_change *change);
-bool flip_refused_by(const lab_kit *kit, evstep_rc result, uint16_t instance);
-bool flip_refused(lab_kit *kit, const flip_change *change, unsigned char mask);
-bool flip_owned_by_the_fold(const flip_change *change);
-unsigned char flip_initial_byte(uint16_t state, uint32_t offset);
-bool flip_rooms_hold(void);
+__attribute__((warn_unused_result)) bool flip_refused_by(const lab_kit *kit, evstep_rc result, uint16_t instance);
+__attribute__((warn_unused_result)) bool flip_refused(lab_kit *kit, const flip_change *change, unsigned char mask);
+__attribute__((warn_unused_result)) bool flip_owned_by_the_fold(const flip_change *change);
+__attribute__((warn_unused_result)) unsigned char flip_initial_byte(uint16_t state, uint32_t offset);
+__attribute__((warn_unused_result)) bool flip_rooms_hold(void);
 
 #endif

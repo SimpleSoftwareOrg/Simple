@@ -59,6 +59,6 @@ typedef struct pump_count {
 
 extern const ev_application fill_application;
 
-pump_count *fill_pump_state(void);
+__attribute__((warn_unused_result)) pump_count *fill_pump_state(void);
 
 #endif

@@ -113,6 +113,10 @@ void kit_table_ends_before(const char *name) {
     page.row_count = index_of(name);
 }
 
+void kit_frame(const panels_frame *frame) {
+    page.frame = frame;
+}
+
 bool kit_can_take(const char *change) {
     return panels_can_take(rows, page.row_count, core_str_from_cstr(change));
 }

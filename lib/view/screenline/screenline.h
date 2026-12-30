@@ -57,11 +57,12 @@ typedef struct screenline_fault {
     uint8_t reserved;
 } screenline_fault;
 
-uint16_t screenline_read(const screenline_limits *limits, core_str_t text, screenline *line);
-bool screenline_write(const screenline_limits *limits, const screenline *line, core_buf_t *text);
-bool screenline_next(core_str_t *rest, core_str_t *line);
-bool screenline_is_name(core_str_t text);
-uint16_t screenline_title(core_str_t words);
-uint8_t screenline_copy_of(core_str_t name, core_str_t *block);
+__attribute__((warn_unused_result)) uint16_t screenline_read(const screenline_limits *limits, core_str_t text, screenline *line);
+__attribute__((warn_unused_result)) bool screenline_write(const screenline_limits *limits, const screenline *line, core_buf_t *text);
+__attribute__((warn_unused_result)) bool screenline_next(core_str_t *rest, core_str_t *line);
+__attribute__((warn_unused_result)) bool screenline_is_name(core_str_t text);
+__attribute__((warn_unused_result)) bool screenline_is_value(core_str_t text);
+__attribute__((warn_unused_result)) uint16_t screenline_title(core_str_t words);
+__attribute__((warn_unused_result)) uint8_t screenline_copy_of(core_str_t name, core_str_t *block);
 
 #endif

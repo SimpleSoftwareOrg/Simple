@@ -233,6 +233,8 @@ static uint16_t desk_root_u16(size_t value) {
     return out;
 }
 
+enum { CLUB_BACKOFF_FIRST_S = 5, CLUB_BACKOFF_MOST_S = 300, CLUB_BUDGET_MS = 10000 };
+
 static void desk_root_push_club_cfg(desk_app *app, const desk_root_settings *settings) {
     uint32_t bytes = 0u;
     const club_calls_state *club = desk_app_selector_state(app, app->sel_club_calls, &bytes);
@@ -242,10 +244,10 @@ static void desk_root_push_club_cfg(desk_app *app, const desk_root_settings *set
         .secret_name = settings->club_secret_name,
     };
     work_club_config_set hdr = {
-        .lease_renew_s = 0u, .report_backoff_base_s = 5u, .report_backoff_max_s = 300u,
+        .lease_renew_s = 0u, .report_backoff_base_s = CLUB_BACKOFF_FIRST_S, .report_backoff_max_s = CLUB_BACKOFF_MOST_S,
         .host_bytes = desk_root_u16(settings->club_host.len),
         .path_bytes = desk_root_u16(settings->club_path.len),
-        .secret_name_bytes = desk_root_u16(settings->club_secret_name.len), .budget_ms = 10000u,
+        .secret_name_bytes = desk_root_u16(settings->club_secret_name.len), .budget_ms = CLUB_BUDGET_MS,
     };
     uint32_t len = club_calls_pack_config(&hdr, &parts, desk_prod.cfg_buf, sizeof desk_prod.cfg_buf);
     if (len > 0u) (void)desk_app_push_input(app, WORK_CLUB_CONFIG_SET, desk_prod.cfg_buf, len);
@@ -396,7 +398,7 @@ static bool desk_root_init_prod(desk_root_prod *prod, const desk_root_settings *
     if (!qmp_io_init_real(&prod->qmp_client, prod->qmp_rx, sizeof prod->qmp_rx)) return false;
     if (!desk_root_init_https(prod)) return false;
     memcpy(lock_buf, settings->data_dir.ptr, settings->data_dir.len);
-    memcpy(lock_buf + settings->data_dir.len, "/events.raw.lock", 17u);
+    memcpy(lock_buf + settings->data_dir.len, "/events.raw.lock", sizeof "/events.raw.lock");
     return true;
 }
 
@@ -446,7 +448,7 @@ static int32_t desk_root_serve_main(desk_root_prod *prod) {
 
 int32_t desk_root_main(int32_t count, char **words) {
     core_buf_t why;
-    (void)core_buf_init(&why, desk_prod.why_buf, sizeof desk_prod.why_buf);
+    CORE_BUF_START(&why, desk_prod.why_buf);
     if (!desk_root_parse_args(count, words, &desk_prod.settings, &why)) {
         desk_root_say(NULL, true, core_buf_str(&why)); return DESK_ROOT_EXIT_USAGE;
     }

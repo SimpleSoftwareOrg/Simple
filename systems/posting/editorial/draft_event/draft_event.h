@@ -68,30 +68,33 @@ typedef struct drafting_content_parts {
 
 _Static_assert(sizeof(drafting_event) == DRAFTING_EVENT_BYTES, "drafting_event is 23,880 bytes");
 
-uint16_t drafting_event_cut_mask(const drafting_event *event);
-uint16_t drafting_cut_mask_for_lang(const drafting_event *event, const char lang[EDITORIAL_LANG_BYTES]);
-bool drafting_has_field_lengths(const drafting_event *event);
-draft_form_status drafting_build(const drafting_event *event, draft_form_aim aim, draft_form_room *room, draft_form_draft *draft);
-uint16_t drafting_used_fields(const drafting_event *event, draft_form_aim aim, uint8_t image_count);
-uint16_t drafting_shown_cuts(const drafting_event *event, draft_form_aim aim, uint8_t image_count, const uint16_t *stored_fields);
-uint16_t drafting_known_cut_mask(const drafting_event *event, const char lang[EDITORIAL_LANG_BYTES]);
-uint16_t drafting_known_used_fields(const drafting_event *event, draft_form_aim aim, uint8_t image_count, uint8_t *has_used);
-bool drafting_source_hash(const drafting_event *event, draft_form_aim aim, uint8_t out[EDITORIAL_HASH_BYTES]);
+__attribute__((warn_unused_result)) uint16_t drafting_event_cut_mask(const drafting_event *event);
+__attribute__((warn_unused_result)) uint16_t drafting_cut_mask_for_lang(const drafting_event *event, const char lang[EDITORIAL_LANG_BYTES]);
+__attribute__((warn_unused_result)) bool drafting_has_field_lengths(const drafting_event *event);
+__attribute__((warn_unused_result)) draft_form_status drafting_build(const drafting_event *event, draft_form_aim aim, draft_form_room *room,
+                                                                     draft_form_draft *draft);
+__attribute__((warn_unused_result)) uint16_t drafting_used_fields(const drafting_event *event, draft_form_aim aim, uint8_t image_count);
+__attribute__((warn_unused_result)) uint16_t drafting_shown_cuts(const drafting_event *event, draft_form_aim aim, uint8_t image_count,
+                                                                 const uint16_t *stored_fields);
+__attribute__((warn_unused_result)) uint16_t drafting_known_cut_mask(const drafting_event *event, const char lang[EDITORIAL_LANG_BYTES]);
+__attribute__((warn_unused_result)) uint16_t drafting_known_used_fields(const drafting_event *event, draft_form_aim aim, uint8_t image_count,
+                                                                        uint8_t *has_used);
+__attribute__((warn_unused_result)) bool drafting_source_hash(const drafting_event *event, draft_form_aim aim, uint8_t out[EDITORIAL_HASH_BYTES]);
 
-bool drafting_split_content(const calendar_event_content_set *event, ev_bytes tail, drafting_content_parts *parts);
-bool drafting_valid_core(const calendar_event_set *event);
-bool drafting_valid_short_text(const calendar_put_name *event, ev_bytes tail);
-bool drafting_valid_content(const calendar_event_content_set *event, ev_bytes tail, drafting_content_parts *parts);
-bool drafting_valid_tickets(const calendar_event_tickets_set *event, ev_bytes tail);
-bool drafting_valid_images(const calendar_event_images_set *event, ev_bytes tail);
-bool drafting_apply_core(drafting_event *target, const calendar_event_set *event);
-bool drafting_apply_name(drafting_event *target, const calendar_put_name *event, ev_bytes tail);
-bool drafting_apply_slug(drafting_event *target, const calendar_put_name *event, ev_bytes tail);
-bool drafting_apply_content(drafting_event *target, const calendar_event_content_set *event, ev_bytes tail);
-bool drafting_apply_tickets(drafting_event *target, const calendar_event_tickets_set *event, ev_bytes tail);
-bool drafting_apply_images(drafting_event *target, const calendar_event_images_set *event, ev_bytes tail);
+__attribute__((warn_unused_result)) bool drafting_split_content(const calendar_event_content_set *event, ev_bytes tail, drafting_content_parts *parts);
+__attribute__((warn_unused_result)) bool drafting_valid_core(const calendar_event_set *event);
+__attribute__((warn_unused_result)) bool drafting_valid_short_text(const calendar_put_name *event, ev_bytes tail);
+__attribute__((warn_unused_result)) bool drafting_valid_content(const calendar_event_content_set *event, ev_bytes tail, drafting_content_parts *parts);
+__attribute__((warn_unused_result)) bool drafting_valid_tickets(const calendar_event_tickets_set *event, ev_bytes tail);
+__attribute__((warn_unused_result)) bool drafting_valid_images(const calendar_event_images_set *event, ev_bytes tail);
+__attribute__((warn_unused_result)) bool drafting_apply_core(drafting_event *target, const calendar_event_set *event);
+__attribute__((warn_unused_result)) bool drafting_apply_name(drafting_event *target, const calendar_put_name *event, ev_bytes tail);
+__attribute__((warn_unused_result)) bool drafting_apply_slug(drafting_event *target, const calendar_put_name *event, ev_bytes tail);
+__attribute__((warn_unused_result)) bool drafting_apply_content(drafting_event *target, const calendar_event_content_set *event, ev_bytes tail);
+__attribute__((warn_unused_result)) bool drafting_apply_tickets(drafting_event *target, const calendar_event_tickets_set *event, ev_bytes tail);
+__attribute__((warn_unused_result)) bool drafting_apply_images(drafting_event *target, const calendar_event_images_set *event, ev_bytes tail);
 
-uint64_t draft_event_digest(const drafting_event *event, posting_event_fact_kind kind);
-uint8_t draft_event_changed_bit(posting_event_fact_kind kind);
+__attribute__((warn_unused_result)) uint64_t draft_event_digest(const drafting_event *event, posting_event_fact_kind kind);
+__attribute__((warn_unused_result)) uint8_t draft_event_changed_bit(posting_event_fact_kind kind);
 
 #endif

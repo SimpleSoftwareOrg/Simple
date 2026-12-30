@@ -89,10 +89,9 @@ bool forecast_emit_money_forecast_rejected(ev_out *out, const money_forecast_rej
     return true;
 }
 
-bool forecast_emit_money_answered_money(ev_out *out, const money_answered_money *event) {
-    unsigned char *payload = ev_reserve(out, MONEY_ANSWERED_MONEY, sizeof *event);
-    if (payload == NULL) return false;
+unsigned char *forecast_emit_money_answered_money(ev_out *out, const money_answered_money *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, MONEY_ANSWERED_MONEY, MONEY_ANSWERED_MONEY_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
-    ev_commit(out);
-    return true;
+    return payload + sizeof *event;
 }

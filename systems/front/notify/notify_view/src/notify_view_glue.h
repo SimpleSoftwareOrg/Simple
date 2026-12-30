@@ -27,15 +27,15 @@ typedef struct notify_view_plan {
     uint8_t reserved[7];
 } notify_view_plan;
 
-unsigned char *notify_view_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
-const alerts_list *notify_view_read_list(const ev_view *view);
-const front_people_people *notify_view_read_people(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *notify_view_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const alerts_list *notify_view_read_list(const ev_view *view);
+__attribute__((warn_unused_result)) const front_people_people *notify_view_read_people(const ev_view *view);
 
 void notify_view_on_answered(const ev_view *view, const ev_head *head, const notify_answered *event, ev_out *out);
-notify_view_plan notify_view_plan_for(const notify_view_subject *subject, uint32_t tail_bytes);
-notify_view_plan notify_view_plan_broken(void);
-alerts_filter notify_view_filter(const notify_answered *answered);
-bool notify_view_filter_valid(const notify_answered *answered);
+__attribute__((warn_unused_result)) notify_view_plan notify_view_plan_for(const notify_view_subject *subject, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) notify_view_plan notify_view_plan_broken(void);
+__attribute__((warn_unused_result)) alerts_filter notify_view_filter(const notify_answered *answered);
+__attribute__((warn_unused_result)) bool notify_view_filter_valid(const notify_answered *answered);
 
 void notify_view_put_time(rows *builder, int64_t utc);
 void notify_view_put_person(rows *builder, const front_people_people *people, uint32_t person);

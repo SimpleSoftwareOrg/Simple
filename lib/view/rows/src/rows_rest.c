@@ -7,9 +7,15 @@ enum { ROWS_REST_SHAPE_KEY = 1, ROWS_REST_COUNT_KEY = 2 };
 
 void rows_rest(rows *builder, uint16_t shape, uint64_t count) {
     if (builder == NULL || !builder->data || count == 0) return;
-    rows_begin(builder, ROWS_SHAPE_REST);
-    rows_unsigned_data(builder, ROWS_REST_SHAPE_KEY, shape);
-    rows_unsigned_data(builder, ROWS_REST_COUNT_KEY, count);
+    if (builder->page != NULL) rows_page_rest(builder, shape, count);
+    else rows_rest_put(builder, shape, count);
+}
+
+void rows_rest_put(rows *builder, uint32_t shape, uint64_t count) {
+    if (builder->open_table != NULL && !rows_shape_open(builder->open_table, builder->classes_left_out, shape)) return;
+    rows_row_put(builder, ROWS_SHAPE_REST);
+    rows_number_put(builder, ROWS_TAG_DATA_NUMBER, ROWS_REST_SHAPE_KEY, shape);
+    rows_number_put(builder, ROWS_TAG_DATA_NUMBER, ROWS_REST_COUNT_KEY, count);
 }
 
 bool rows_rest_read(const rows_data *data, uint32_t start, rows_item *shape, rows_item *count) {
@@ -33,4 +39,13 @@ uint64_t rows_data_rest(const rows_data *data, rows_place place, uint16_t shape)
         offset += item.size;
     }
     return rest;
+}
+
+uint32_t rows_data_after(const rows_data *data, uint32_t kept) {
+    rows_place place = {0};
+    uint64_t rows = 0;
+    if (data == NULL || data->table == NULL) return 0;
+    while (rows_data_next(data, &place)) rows++;
+    uint64_t rest = rows_data_rest(data, (rows_place){.end = data->bytes}, data->table->shape);
+    return rest > UINT32_MAX - rows || rows + rest < kept ? 0 : (rows + rest - kept) & UINT32_MAX;
 }

@@ -14,6 +14,9 @@ enum { HEADER_BYTES = 48, RAW_CAP = 700, STORED_MAX = 12, NAME_BYTES = 96, NAME_
 
 static const int64_t extremes[] = {INT64_MIN, INT64_MIN + 1, -1, 0, 1, INT64_MAX - 1, INT64_MAX};
 static const char internal_failure[] = "the money data is not available.";
+static const char costs_only[] =
+    "Refused: only owners signed in as a person can see or change costs; nothing was changed.";
+static const char owners_only[] = "Refused: only an owner signed in as a person can change this.";
 
 typedef struct delivered {
     uint32_t count;
@@ -170,6 +173,29 @@ static void check_answered(const call_request *call, const delivered *seen) {
     }
 }
 
+static bool writes(uint16_t tool) {
+    return tool == MONEY_TOOL_SET_NIGHT_FORECAST || (tool >= MONEY_TOOL_SET_NIGHT_INCOME && tool < MONEY_TOOLS);
+}
+
+static bool turned_away(const call_request *call) {
+    return writes(call->ticket.tool) && (call->ticket.caller != CALL_CALLER_PERSON || call->ticket.person != BENCH_OWNER);
+}
+
+static void require_turned_away(uint16_t tool, const delivered *seen) {
+    const char *text = tool >= MONEY_TOOL_ADD_COST_LINE ? costs_only : owners_only;
+    size_t bytes = strlen(text);
+    require(seen->payload[offsetof(money_answered_money, outcome)] == MONEY_OUTCOME_BAD_ARGUMENTS);
+    require(seen->bytes == sizeof(money_answered_money) + bytes);
+    require(memcmp(seen->payload + sizeof(money_answered_money), text, bytes) == 0);
+}
+
+static void change_the_caller(call_request *call, uint8_t choice) {
+    if (choice == 1u) call->ticket.caller = CALL_CALLER_LOGGED;
+    if (choice == 2u) call->ticket.caller = CALL_CALLER_READER;
+    if (choice == 3u) call->ticket.person = 0;
+    if (choice == 4u) call->ticket.person = BENCH_OWNER + 1u;
+}
+
 static void run_structured(const uint8_t *data) {
     model_call call;
     call_request prefix;
@@ -179,8 +205,14 @@ static void run_structured(const uint8_t *data) {
     ask_money_model_choose(&call, data[1], data + 2);
     send.tail_bytes = ask_money_model_json(&call, json, sizeof json);
     prefix = ask_money_bench_call(call.tool, shortened ? send.tail_bytes - 1u : send.tail_bytes);
+    change_the_caller(&prefix, (uint8_t)((data[14] >> 3) % 8u));
     require(deliver(&prefix, &send, &seen));
     require(seen.count == 1u);
+    if (turned_away(&prefix)) {
+        check_answered(&prefix, &seen);
+        require_turned_away(prefix.ticket.tool, &seen);
+        return;
+    }
     if (shortened || small_scratch(send.flags)) {
         require(seen.payload[offsetof(money_answered_money, outcome)] == MONEY_OUTCOME_BROKEN);
         check_answered(&prefix, &seen);
@@ -198,19 +230,31 @@ static bool envelope_holds(const call_request *call) {
            call->address.slot <= CALL_SLOT_MAX;
 }
 
+static bool request_seen(const call_request *call, const delivered *seen) {
+    uint32_t bytes = seen->kind == MONEY_FORECAST_PUT ? MONEY_FORECAST_PUT_BYTES : MONEY_NIGHT_INCOME_BYTES;
+    uint16_t tool = seen->kind == MONEY_FORECAST_PUT ? 2u : 11u;
+    if (seen->kind != MONEY_FORECAST_PUT && seen->kind != MONEY_SALES_PUT_NIGHT_INCOME) return false;
+    require(seen->count == 1u && seen->bytes == bytes && call->ticket.tool == tool);
+    require(memcmp(seen->payload, call, sizeof *call) == 0);
+    return true;
+}
+
 static void check_raw(const call_request *call, const sending *send, const delivered *seen) {
-    bool cash = call->ticket.tool >= MONEY_TOOLS_OF_MONEY && call->ticket.tool < MONEY_TOOLS;
+    bool cash = call->ticket.tool >= MONEY_TOOLS_OF_MONEY && call->ticket.tool < MONEY_CASH_TOOLS_END;
     if (!envelope_holds(call) || cash) {
         require(seen->count == 0u);
         return;
     }
-    if (seen->kind == MONEY_FORECAST_PUT) {
-        require(seen->count == 1u && seen->bytes == MONEY_FORECAST_PUT_BYTES && call->ticket.tool == 2u);
-        require(memcmp(seen->payload, call, sizeof *call) == 0);
+    if (request_seen(call, seen)) {
+        require(!turned_away(call));
         return;
     }
     check_answered(call, seen);
-    if (call->ticket.tool >= MONEY_TOOLS_OF_MONEY || call->args_bytes != send->tail_bytes || small_scratch(send->flags)) {
+    if (turned_away(call)) {
+        require_turned_away(call->ticket.tool, seen);
+        return;
+    }
+    if (call->ticket.tool >= MONEY_TOOLS || call->args_bytes != send->tail_bytes || small_scratch(send->flags)) {
         require(seen->payload[offsetof(money_answered_money, outcome)] == MONEY_OUTCOME_BROKEN);
     }
 }
@@ -228,7 +272,7 @@ static void run_raw(const uint8_t *data, size_t size) {
     sending send = {.tail = data + HEADER_BYTES, .flags = data[0]};
     call_request call;
     send.tail_bytes = (uint32_t)(size - HEADER_BYTES < RAW_CAP ? size - HEADER_BYTES : RAW_CAP);
-    call = ask_money_bench_call((uint16_t)(data[1] % 12u), send.tail_bytes);
+    call = ask_money_bench_call((uint16_t)(data[1] % 13u), send.tail_bytes);
     if ((data[0] & 4u) != 0u) scramble(&call, data + 16);
     if ((data[0] & 8u) != 0u) call.args_bytes = (uint32_t)(data[2] | (data[3] << 8));
     if (!deliver(&call, &send, &seen)) return;

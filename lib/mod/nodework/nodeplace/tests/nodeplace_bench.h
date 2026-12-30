@@ -34,34 +34,34 @@ typedef struct farm_end {
     uint8_t cause;
 } farm_end;
 
-bool farm_open(void);
+__attribute__((warn_unused_result)) bool farm_open(void);
 void farm_use_rule(uint32_t rule);
-bool farm_open_with(const ev_module *placement, const nodeplace_setup *setup);
-const ev_subsystem *farm_subsystem(void);
-const ev_kind_ref *farm_inputs(void);
-evtest_kit *farm_kit(void);
-const nodebook_state *farm_book(void);
-const nodeplace_arrivals *farm_arrivals(void);
+__attribute__((warn_unused_result)) bool farm_open_with(const ev_module *placement, const nodeplace_setup *setup);
+__attribute__((warn_unused_result)) const ev_subsystem *farm_subsystem(void);
+__attribute__((warn_unused_result)) const ev_kind_ref *farm_inputs(void);
+__attribute__((warn_unused_result)) evtest_kit *farm_kit(void);
+__attribute__((warn_unused_result)) const nodebook_state *farm_book(void);
+__attribute__((warn_unused_result)) const nodeplace_arrivals *farm_arrivals(void);
 void farm_set_time(int64_t time_us);
 
-nodework_demand farm_demand(uint32_t amount);
+__attribute__((warn_unused_result)) nodework_demand farm_demand(uint32_t amount);
 void farm_set_figure(nodework_demand *demand, uint32_t figure, uint32_t amount);
-uint64_t farm_want_job(const nodework_demand *demand, uint8_t work_class);
-uint64_t farm_want_work(const nodework_demand *demand, uint8_t work_class, uint32_t processor_ms);
+__attribute__((warn_unused_result)) uint64_t farm_want_job(const nodework_demand *demand, uint8_t work_class);
+__attribute__((warn_unused_result)) uint64_t farm_want_work(const nodework_demand *demand, uint8_t work_class, uint32_t processor_ms);
 void farm_set_size(uint16_t node, const nodework_demand *size);
 void farm_set_closed(uint16_t node, bool no_new_work);
-evtest_rc farm_health(uint16_t node, uint8_t health);
-bool farm_join(uint16_t node, const nodework_demand *size);
-evtest_rc farm_refuse(uint64_t seq, uint16_t node, uint8_t reason);
-evtest_rc farm_start(void);
+__attribute__((warn_unused_result)) evtest_rc farm_health(uint16_t node, uint8_t health);
+__attribute__((warn_unused_result)) bool farm_join(uint16_t node, const nodework_demand *size);
+__attribute__((warn_unused_result)) evtest_rc farm_refuse(uint64_t seq, uint16_t node, uint8_t reason);
+__attribute__((warn_unused_result)) evtest_rc farm_start(void);
 
 void farm_list_clear(void);
-nodework_seen *farm_list(uint64_t seq, uint8_t phase);
-evtest_rc farm_report(uint16_t node);
-evtest_rc farm_report_all(const farm_end *end);
+__attribute__((warn_unused_result)) nodework_seen *farm_list(uint64_t seq, uint8_t phase);
+__attribute__((warn_unused_result)) evtest_rc farm_report(uint16_t node);
+__attribute__((warn_unused_result)) evtest_rc farm_report_all(const farm_end *end);
 
-uint32_t farm_placed_count(void);
-bool farm_placed_at(uint32_t which, farm_placed *placed);
-uint32_t farm_open_tries(uint64_t job);
+__attribute__((warn_unused_result)) uint32_t farm_placed_count(void);
+__attribute__((warn_unused_result)) bool farm_placed_at(uint32_t which, farm_placed *placed);
+__attribute__((warn_unused_result)) uint32_t farm_open_tries(uint64_t job);
 
 #endif

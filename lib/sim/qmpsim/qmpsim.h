@@ -44,17 +44,17 @@ typedef struct qmpsim {
     char last_path[QMP_SOCKET_PATH_MAX + 1u];
 } qmpsim;
 
-bool qmpsim_init(qmpsim *sim, const qmpsim_config *config);
-qmp_port qmpsim_port(qmpsim *sim);
-core_str_t qmpsim_recorded(const qmpsim *sim);
-bool qmpsim_record_overflow(const qmpsim *sim);
-core_str_t qmpsim_last_path(const qmpsim *sim);
-bool qmpsim_is_open(const qmpsim *sim);
-size_t qmpsim_step_index(const qmpsim *sim);
+__attribute__((warn_unused_result)) bool qmpsim_init(qmpsim *sim, const qmpsim_config *config);
+__attribute__((warn_unused_result)) qmp_port qmpsim_port(qmpsim *sim);
+__attribute__((warn_unused_result)) core_str_t qmpsim_recorded(const qmpsim *sim);
+__attribute__((warn_unused_result)) bool qmpsim_record_overflow(const qmpsim *sim);
+__attribute__((warn_unused_result)) core_str_t qmpsim_last_path(const qmpsim *sim);
+__attribute__((warn_unused_result)) bool qmpsim_is_open(const qmpsim *sim);
+__attribute__((warn_unused_result)) size_t qmpsim_step_index(const qmpsim *sim);
 
-qmp_io_rc qmpsim_connect(qmpsim *sim, core_str_t socket_path);
-qmp_io_rc qmpsim_send(qmpsim *sim, const void *buf, size_t len, size_t *sent);
-qmp_io_rc qmpsim_recv_line(qmpsim *sim, char *out_buf, size_t out_cap, size_t *out_len);
-qmp_io_rc qmpsim_close(qmpsim *sim);
+__attribute__((warn_unused_result)) qmp_io_rc qmpsim_connect(qmpsim *sim, core_str_t socket_path);
+__attribute__((warn_unused_result)) qmp_io_rc qmpsim_send(qmpsim *sim, const void *buf, size_t len, size_t *sent);
+__attribute__((warn_unused_result)) qmp_io_rc qmpsim_recv_line(qmpsim *sim, char *out_buf, size_t out_cap, size_t *out_len);
+__attribute__((warn_unused_result)) qmp_io_rc qmpsim_close(qmpsim *sim);
 
 #endif

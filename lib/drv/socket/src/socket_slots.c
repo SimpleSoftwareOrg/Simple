@@ -5,11 +5,11 @@
 #include "lib/drv/socket/src/socket_internal.h"
 
 uint8_t sock_state(const sock_connection *slot) {
-    return (uint8_t)(slot->phase & SOCK_STATE_BITS);
+    return slot->phase & SOCK_STATE_BITS;
 }
 
 void sock_set_state(sock_connection *slot, uint8_t state) {
-    slot->phase = (uint8_t)((slot->phase & ~SOCK_STATE_BITS) | (state & SOCK_STATE_BITS));
+    slot->phase = (slot->phase & ~SOCK_STATE_BITS) | (state & SOCK_STATE_BITS);
 }
 
 bool sock_has(const sock_connection *slot, uint8_t flag) {

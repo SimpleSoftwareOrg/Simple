@@ -22,7 +22,7 @@ static demand expect_the_truth(void *context, const placesim_question *question)
     return expected;
 }
 
-demand kit_expect_100(void *context, const placesim_question *question) {
+demand placesim_kit_expect_100(void *context, const placesim_question *question) {
     demand expected = g_jobs[question->job].truth;
     note_question(context, question);
     expected.safe_memory_kib = 100;
@@ -43,7 +43,7 @@ static void hear(void *context, const placesim_end *end) {
     news->ended_ms[end->job] = end->now_ms;
 }
 
-placesim_plan *kit_begin(void) {
+placesim_plan *placesim_kit_begin(void) {
     memset(&g_news, 0, sizeof g_news);
     g_plan = (placesim_plan){.machines = g_machines,
                              .jobs = g_jobs,
@@ -52,27 +52,27 @@ placesim_plan *kit_begin(void) {
     return &g_plan;
 }
 
-placesim_machine *kit_machine(uint32_t processor_milli, uint32_t speed_milli) {
+placesim_machine *placesim_kit_machine(uint32_t processor_milli, uint32_t speed_milli) {
     placesim_machine *machine = &g_machines[g_plan.machine_count++];
     *machine = (placesim_machine){.size = {processor_milli, KIT_MEMORY, KIT_SPACE, 100, 100, 0}, .speed_milli = speed_milli};
     return machine;
 }
 
-placesim_job *kit_job(uint64_t asked_ms, uint32_t run_ms, uint32_t processor_ms) {
+placesim_job *placesim_kit_job(uint64_t asked_ms, uint32_t run_ms, uint32_t processor_ms) {
     placesim_job *job = &g_jobs[g_plan.job_count++];
     *job = (placesim_job){asked_ms, {.run_ms = run_ms, .processor_ms = processor_ms, .memory_kib = 100, .space_kib = 10}};
     return job;
 }
 
-placesim_rc kit_run(placesim_result *result) {
+placesim_rc placesim_kit_run(placesim_result *result) {
     memset(&g_news, 0, sizeof g_news);
     return placesim_run(&g_sim, &g_plan, result);
 }
 
-const kit_news *kit_heard(void) {
+const kit_news *placesim_kit_heard(void) {
     return &g_news;
 }
 
-placesim_plan *kit_plan(void) {
+placesim_plan *placesim_kit_plan(void) {
     return &g_plan;
 }

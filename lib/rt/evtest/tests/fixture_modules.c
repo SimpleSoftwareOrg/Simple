@@ -5,12 +5,11 @@
 
 #include "lib/rt/evtest/tests/fixture.h"
 
-bool fixture_emit(ev_out *out, uint16_t kind, const void *fixed, uint32_t bytes) {
+void fixture_emit(ev_out *out, uint16_t kind, const void *fixed, uint32_t bytes) {
     unsigned char *place = ev_reserve(out, kind, bytes);
-    if (place == NULL) return false;
+    if (place == NULL) return;
     memcpy(place, fixed, bytes);
     ev_commit(out);
-    return true;
 }
 
 static void refuse(ev_out *out, const counts_add *event, uint32_t reason) {

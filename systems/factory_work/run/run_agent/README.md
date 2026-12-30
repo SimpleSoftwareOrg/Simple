@@ -27,6 +27,7 @@ The harness's outcome, not the task's verdict. First match wins:
 | killed | killed for a limit or at shutdown | crashed |
 | lost | the driver lost the child, or the run was lost at a restart | crashed |
 | refused | the driver refused the start; when `run.keep` refuses it, only the slot ends, with no `run.agent.ended` | crashed |
+| no answer | exit code 76 and no error line, or an auth one first: the sign-in server gave no answer | crashed |
 | auth, quota, provider, error | the first error line's kind | crashed, quota, crashed, failed |
 | signal | ended by a signal | crashed |
 | exit | exit code other than 0 | crashed |

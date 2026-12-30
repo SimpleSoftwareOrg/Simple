@@ -20,13 +20,13 @@ bool landmark_check_request_verify(ev_out *out, const uint8_t frame_hash[WORK_HA
 
 void landmark_check_wake_after_step(const landmark_check_state *state, ev_out *out) {
     clockwake_need need = {.seconds = 1u, .data_time = false};
-    (void)clockwake_after_step(out, LANDMARK_CHECK_SLOT_CLOCK_WAKE, need, state->wake_s);
+    clockwake_after_step(out, LANDMARK_CHECK_SLOT_CLOCK_WAKE, need, state->wake_s);
 }
 
 void landmark_check_wake_after_tick(const ev_head *head, const clock_tick *event, ev_out *out) {
     clockwake_need need = {.seconds = 1u, .data_time = false};
     (void)head;
-    (void)clockwake_after_tick(out, LANDMARK_CHECK_SLOT_CLOCK_WAKE, need, event);
+    clockwake_after_tick(out, LANDMARK_CHECK_SLOT_CLOCK_WAKE, need, event);
 }
 
 uint32_t landmark_check_add_ticks_sat(uint32_t base, uint32_t delta) {

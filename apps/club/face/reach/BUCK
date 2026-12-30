@@ -1,0 +1,12 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "reach",
+    srcs = ["face_viewer.c", "face_costs.c", "face_states.c"],
+    headers = ["face_viewer.h", "face_costs.h", "face_states.h"],
+    deps = ["//apps/club/face:looks", "//systems/front/system:needs"],
+    exported_deps = ["//lib/view/face:face", "//lib/view/screenblock:drawn", "//systems/money/money/costs:costs"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "face_viewer_test", srcs = ["tests/face_viewer_test.c"], deps = [":reach", "//apps/club/face:looks"])

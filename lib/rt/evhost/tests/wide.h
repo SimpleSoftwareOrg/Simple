@@ -61,8 +61,8 @@ typedef struct door_count {
 
 extern const ev_application wide_application;
 
-hall_count *wide_hall_state(void);
-door_count *wide_door_state(void);
+__attribute__((warn_unused_result)) hall_count *wide_hall_state(void);
+__attribute__((warn_unused_result)) door_count *wide_door_state(void);
 void wide_reset(void);
 
 #endif

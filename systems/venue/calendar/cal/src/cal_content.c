@@ -5,9 +5,11 @@
 
 #include "systems/venue/calendar/cal/src/cal_glue.h"
 
+_Static_assert((int)VENUE_CALENDAR_CONTENT_ROWS == (int)VENUE_CALENDAR_EVENTS_CAP, "every event of the calendar has room for its content");
+
 static bool content_room_ok(const venue_calendar_content *content, const uint8_t event_id[16]) {
     if (venue_calendar_content_of(content, event_id) != NULL) return true;
-    return content->n_entries < VENUE_CALENDAR_CONTENT_CAP;
+    return content->n_entries < VENUE_CALENDAR_CONTENT_ROWS;
 }
 
 static bool djs_valid(const unsigned char *bytes, uint16_t length) {
@@ -44,11 +46,11 @@ static bool content_lengths_ok(const calendar_put_content *event, uint32_t tail_
 
 static bool content_tail_ok(const calendar_put_content *event, const unsigned char *tail) {
     uint32_t pos = event->djs_bytes;
-    const uint16_t lengths[6] = {event->description_en_bytes, event->description_bg_bytes,
+    const uint16_t lengths[] = {event->description_en_bytes, event->description_bg_bytes,
                                  event->short_description_en_bytes, event->short_description_bg_bytes,
                                  event->dress_code_bytes, event->dress_code_bg_bytes};
     if (!djs_valid(tail, event->djs_bytes)) return false;
-    for (size_t idx = 0; idx < 6u; idx++) {
+    for (size_t idx = 0; idx < sizeof lengths / sizeof lengths[0]; idx++) {
         if (lengths[idx] == 0u) continue;
         if (tail == NULL || !cal_utf8_no_nul(tail + pos, lengths[idx])) return false;
         pos += lengths[idx];
@@ -63,17 +65,17 @@ static bool same_slice(const char *stored, uint16_t stored_len, const unsigned c
 
 static bool text_parts_same(const venue_calendar_content_entry *entry, const calendar_put_content *event,
                             const unsigned char *tail) {
-    const uint16_t have[7] = {entry->djs_bytes, entry->description_en_bytes, entry->description_bg_bytes,
+    const uint16_t have[] = {entry->djs_bytes, entry->description_en_bytes, entry->description_bg_bytes,
                               entry->short_description_en_bytes, entry->short_description_bg_bytes,
                               entry->dress_code_bytes, entry->dress_code_bg_bytes};
-    const uint16_t want[7] = {event->djs_bytes, event->description_en_bytes, event->description_bg_bytes,
+    const uint16_t want[] = {event->djs_bytes, event->description_en_bytes, event->description_bg_bytes,
                               event->short_description_en_bytes, event->short_description_bg_bytes,
                               event->dress_code_bytes, event->dress_code_bg_bytes};
-    const char *const ptrs[7] = {entry->djs, entry->description_en, entry->description_bg,
+    const char *const ptrs[] = {entry->djs, entry->description_en, entry->description_bg,
                                  entry->short_description_en, entry->short_description_bg,
                                  entry->dress_code, entry->dress_code_bg};
     uint32_t pos = 0;
-    for (size_t idx = 0; idx < 7u; idx++) {
+    for (size_t idx = 0; idx < sizeof want / sizeof want[0]; idx++) {
         const unsigned char *incoming = want[idx] == 0u || tail == NULL ? NULL : tail + pos;
         if (!same_slice(ptrs[idx], have[idx], incoming, want[idx])) return false;
         pos += want[idx];

@@ -89,12 +89,12 @@ typedef struct agentrow_scan {
     char scratch[AGENTROW_TEXT_MAX];
 } agentrow_scan;
 
-const agentrow *agentrow_at(uint32_t place);
-bool agentrow_words(core_buf_t *into, const agentrow *row, const agentrow_job *job);
-bool agentrow_environment(core_buf_t *into, const agentrow *row, const agentrow_job *job);
+__attribute__((warn_unused_result)) const agentrow *agentrow_at(uint32_t place);
+__attribute__((warn_unused_result)) bool agentrow_words(core_buf_t *into, const agentrow *row, const agentrow_job *job);
+__attribute__((warn_unused_result)) bool agentrow_environment(core_buf_t *into, const agentrow *row, const agentrow_job *job);
 
-bool agentrow_begin(agentrow_scan *scan, const agentrow *row);
-bool agentrow_feed(agentrow_scan *scan, core_str_t *rest, agentrow_line *line);
-bool agentrow_finish(agentrow_scan *scan, agentrow_line *line);
+__attribute__((warn_unused_result)) bool agentrow_begin(agentrow_scan *scan, const agentrow *row);
+__attribute__((warn_unused_result)) bool agentrow_feed(agentrow_scan *scan, core_str_t *rest, agentrow_line *line);
+__attribute__((warn_unused_result)) bool agentrow_finish(agentrow_scan *scan, agentrow_line *line);
 
 #endif

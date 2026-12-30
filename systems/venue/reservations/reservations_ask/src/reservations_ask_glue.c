@@ -62,12 +62,11 @@ unsigned char *reservations_ask_emit_reservations_cancel(ev_out *out, const rese
     return payload + sizeof *event;
 }
 
-bool reservations_ask_emit_reservations_reinstate(ev_out *out, const reservations_reinstate *event) {
+void reservations_ask_emit_reservations_reinstate(ev_out *out, const reservations_reinstate *event) {
     unsigned char *payload = ev_reserve(out, RESERVATIONS_REINSTATE, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *reservations_ask_emit_reservations_answered(ev_out *out, const reservations_answered *event,

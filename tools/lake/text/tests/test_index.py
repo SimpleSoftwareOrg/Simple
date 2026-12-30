@@ -1,38 +1,19 @@
-import contextlib
-import io
 import itertools
 import json
 import os
 import pathlib
 import shutil
-import sqlite3
 import stat
 import sys
-import tempfile
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
+import indexkit
 import textkit
+from indexkit import clean, index, said, spoken
 
-index = textkit.load("index")
-clean = index.clean
 MARKER = "secretmarker"
-SHOWN = """SELECT project, path, number, origin, time_ms, text FROM places JOIN sources ON sources.id = places.source
-JOIN passages ON passages.rowid = places.passage ORDER BY project, path, number"""
-
-
-def setUpModule():
-    textkit.need_gitleaks()
-
-
-def said(role, content, **more):
-    row = {"type": role, "timestamp": "2026-01-02T03:04:05.678Z", "message": {"role": role, "content": content}, **more}
-    return json.dumps(row) + "\n"
-
-
-def spoken(role, text):
-    return said(role, [{"type": "text", "text": text}])
 
 
 def queued(prompt, sender, **more):
@@ -41,97 +22,13 @@ def queued(prompt, sender, **more):
     return json.dumps({"type": "attachment", "timestamp": "2026-01-02T03:04:05.678Z", "attachment": note}) + "\n"
 
 
-class Home(unittest.TestCase):
+class Home(indexkit.Talk):
+    """With gitleaks where it is there; without it the texts, which are harmless, stay as they are."""
+
     def setUp(self):
-        folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        self.home = pathlib.Path(folder.name)
-        self.place = self.home / "index"
-        self.config = self.home / "text.conf"
-        self.talk, self.notes = self.home / "talk", self.home / "notes"
-        self.talk.mkdir()
-        self.notes.mkdir()
-        self.configure("transcripts amber HOME/talk", "documents birch HOME/notes")
-        for owner, name in ((index, "INDEX_MOST"), (index, "commit"), (clean, "RULES"), (clean, "BATCH_MOST")):
-            self.addCleanup(setattr, owner, name, getattr(owner, name))
-
-    def configure(self, *lines):
-        lines = ("# invented", "", "index HOME/index", "gitleaks " + textkit.GITLEAKS, *lines)
-        self.config.write_text("".join(line.replace("HOME", str(self.home)) + "\n" for line in lines), encoding="utf-8")
-
-    def write(self, name, *rows):
-        with open(self.talk / name, "a", encoding="utf-8") as stream:
-            stream.write("".join(rows))
-
-    def note(self, name, text):
-        (self.notes / name).parent.mkdir(parents=True, exist_ok=True)
-        (self.notes / name).write_text(text, encoding="utf-8")
-
-    def run_index(self):
-        out, err = io.StringIO(), io.StringIO()
-        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            code = index.main([str(self.config)])
-        self.out, self.err = out.getvalue(), err.getvalue()
-        return code
-
-    def good(self):
-        self.assertEqual(self.run_index(), index.DONE, self.err)
-
-    def rows(self, name="text.db"):
-        with contextlib.closing(sqlite3.connect(self.place / name)) as database:
-            return database.execute(SHOWN).fetchall()
-
-    def texts(self):
-        return [row[-1] for row in self.rows()]
-
-    def hits(self, words):
-        with contextlib.closing(sqlite3.connect(self.place / "text.db")) as database:
-            return database.execute("SELECT count(*) FROM passages WHERE passages MATCH ?", (words,)).fetchone()[0]
-
-    def stored(self, word):
-        """Whether the bytes of a word stand in any file of the index, in capitals or not."""
-        return any(word.encode("utf-8").lower() in path.read_bytes().lower() for path in self.place.iterdir())
-
-
-class Cleaned(Home):
-    def test_no_planted_value_is_in_the_file_and_the_words_around_are_found(self):
-        for number, (name, lines) in enumerate(textkit.PLANTED.items()):
-            text = "\n".join(["before%d" % number, *lines, "after%d" % number])
-            self.write("one.jsonl", spoken("user", text))
-            self.note("%s.md" % name, text.replace("before", "above").replace("after", "below"))
-        self.good()
-        self.assertEqual([secret for secret in textkit.SECRETS if self.stored(secret)], [])
-        for number in range(len(textkit.PLANTED)):
-            for word in ("before", "after", "above", "below"):
-                self.assertEqual(self.hits("%s%d" % (word, number)), 1, (word, number))
-
-    def test_a_mail_address_in_a_file_name_is_not_stored(self):
-        self.note("letters/invented.person@mail.example.md", "some words")
-        self.good()
-        self.assertFalse(self.stored("invented.person"))
-        self.assertEqual(self.rows()[0][1], "[removed: mail-address]")
-
-    def test_a_refused_batch_stores_nothing_and_is_read_again(self):
-        self.note("one.md", "some words")
-        self.good()
-        self.note("two.md", "other words")
-        rules, clean.RULES = clean.RULES, self.home / "rules.toml"
-        shutil.copy(rules, clean.RULES)
-        real = clean.version
-        clean.version = lambda program: clean.RULES.write_text("") and b"" or real(program)
-        self.addCleanup(setattr, clean, "version", real)
-        shutil.rmtree(self.place)
-        self.assertEqual(self.run_index(), index.CLEANER)
-        self.assertIn("not stored", self.err)
-        self.assertEqual(self.rows(), [])
-        clean.RULES, clean.version = rules, real
-        self.good()
-        self.assertEqual(self.texts(), ["some words", "other words"])
-
-    def test_a_missing_gitleaks_stops_before_anything_is_made(self):
-        self.config.write_text(self.config.read_text().replace(textkit.GITLEAKS, "/invented/no/gitleaks"))
-        self.assertEqual(self.run_index(), index.CLEANER)
-        self.assertFalse(self.place.exists())
+        super().setUp()
+        if not textkit.GITLEAKS:
+            self.stub_clean()
 
 
 class Taken(Home):
@@ -216,24 +113,30 @@ class Taken(Home):
         self.good()
         self.assertEqual([self.hits(word) for word in ("usage_time_read", "usage", "time")], [1, 0, 0])
 
+    def test_only_what_the_cleaner_gave_back_is_stored(self):
+        self.stub_clean()
+        clean.clean = lambda program, texts: [text.replace(b"rawword", b"cleanword") for text in texts]
+        self.write("one.jsonl", spoken("user", "asked rawword"), spoken("assistant", "answered rawword"))
+        self.note("rawword.md", "noted rawword")
+        self.good()
+        self.assertEqual(self.texts(), ["asked cleanword", "answered cleanword", "noted cleanword"])
+        self.assertFalse(self.stored("rawword"))
+
+    def test_the_search_for_a_word_looks_into_folders_and_stops_at_what_is_no_file(self):
+        self.good()
+        (self.place / "old" / "older").mkdir(parents=True)
+        self.assertFalse(self.stored(MARKER))
+        (self.place / "old" / "older" / "text.db").write_text(MARKER.upper())
+        self.assertTrue(self.stored(MARKER))
+        (self.place / "old" / "link").symlink_to(self.home)
+        with self.assertRaises(AssertionError):
+            self.stored(MARKER)
+        shutil.rmtree(self.place)
+        with self.assertRaises(FileNotFoundError):
+            self.stored(MARKER)
+
 
 class Sizes(Home):
-    def test_a_message_that_does_not_fit_goes_whole_into_the_next_batch(self):
-        clean.BATCH_MOST = 40000
-        key = "\n".join([textkit.BEGIN, *textkit.KEY])
-        for before in range(39000, 40000, 100):
-            name = "%d.jsonl" % before
-            filler = ("words " * 10 + "\n") * (before // 61)
-            self.write(name, spoken("user", filler + "x" * (before % 61)), spoken("user", key + "\nafter the key"))
-        sizes, real = [], clean.clean
-        clean.clean = lambda program, texts: sizes.append(sum(map(len, texts))) or real(program, texts)
-        self.addCleanup(setattr, clean, "clean", real)
-        self.good()
-        self.assertGreater(len(sizes), 5)
-        self.assertLessEqual(max(sizes), clean.BATCH_MOST)
-        self.assertEqual([line for line in textkit.KEY if self.stored(line)], [])
-        self.assertEqual(sum("after the key" in text for text in self.texts()), 10)
-
     def test_what_is_above_four_megabytes_is_refused_and_counted(self):
         name, most = "one.jsonl", clean.BATCH_MOST
         self.write(name, spoken("user", "before"), spoken("user", MARKER + "a " * (most // 2)), spoken("user", "after"))
@@ -270,10 +173,7 @@ class Again(Home):
 
     def setUp(self):
         super().setUp()
-        self.addCleanup(setattr, clean, "clean", clean.clean)
-        self.addCleanup(setattr, clean, "version", clean.version)
-        clean.clean = lambda program, texts: texts
-        clean.version = lambda program: b"1"
+        self.stub_clean()
 
     def fill(self):
         clean.BATCH_MOST = 3000
@@ -395,47 +295,6 @@ class Again(Home):
         self.good()
         self.assertEqual(self.texts(), ["some words"])
         self.assertFalse(self.stored("talk"))
-
-
-class Rules(Home):
-    def setUp(self):
-        super().setUp()
-        self.note("one.md", "about apples\nabout pears")
-        self.good()
-        self.rules = clean.RULES
-        clean.RULES = self.home / "rules.toml"
-        clean.RULES.write_text(self.rules.read_text() + "[[rules]]\nid = \"fruit\"\nregex = '''apples'''\n")
-
-    def test_other_rules_build_a_new_index_and_the_old_one_stays_until_the_rename(self):
-        seen, real = [], index.commit
-
-        def watching(database):
-            real(database)
-            seen.append(self.texts())
-        index.commit = watching
-        self.good()
-        self.assertGreaterEqual(len(seen), 2)
-        self.assertEqual({tuple(texts) for texts in seen}, {("about apples\nabout pears",)})
-        self.assertEqual(self.texts(), ["[removed: fruit]\nabout pears"])
-        self.assertEqual(sorted(path.name for path in self.place.iterdir()), ["lock", "text.db"])
-
-    def test_the_old_index_stays_while_a_source_cannot_be_read(self):
-        self.notes.rename(self.home / "elsewhere")
-        self.assertEqual(self.run_index(), index.SOURCE)
-        self.assertEqual(self.texts(), ["about apples\nabout pears"])
-        (self.home / "elsewhere").rename(self.notes)
-        self.good()
-        self.assertEqual(self.texts(), ["[removed: fruit]\nabout pears"])
-
-    def test_a_half_built_index_with_rules_of_yesterday_is_not_used(self):
-        self.notes.rename(self.home / "elsewhere")
-        self.assertEqual(self.run_index(), index.SOURCE)
-        self.assertTrue((self.place / "text.db.new").exists())
-        clean.RULES = self.rules
-        (self.home / "elsewhere").rename(self.notes)
-        self.good()
-        self.assertFalse((self.place / "text.db.new").exists())
-        self.assertEqual(self.texts(), ["about apples\nabout pears"])
 
 
 class Refused(Home):

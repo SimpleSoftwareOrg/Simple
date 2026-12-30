@@ -139,10 +139,15 @@ static void t_a_bad_hash_is_refused(ctest_t *test) {
 
 static void t_a_path_out_of_the_folder_is_refused(ctest_t *test) {
     static const char *const paths[] = {"/list", "../list", "a/../../list", "a/..", "./list", "a//list", "a/", "a\\list"};
+    static const char *const folders[] = {"folder /a", "folder ../a", "folder a/../../b", "folder a/..", "folder ./a",
+                                          "folder a//b", "folder a/", "folder a\\b"};
     for (size_t place = 0; place < sizeof paths / sizeof paths[0]; place++) {
         refuses_change(test, (change){DESIGNFORM_SET, "list/phone-dark.png", paths[place]}, (designform_refusal){DESIGNFORM_BAD_PATH, 5, 6});
     }
-    in_design(test, "folder systems", "folder ../systems", (designform_refusal){DESIGNFORM_BAD_PATH, 20, 8});
+    for (size_t place = 0; place < sizeof folders / sizeof folders[0]; place++) {
+        in_design(test, "folder systems/door/entry", folders[place], (designform_refusal){DESIGNFORM_BAD_PATH, 20, 8});
+        refuses_change(test, (change){DESIGNFORM_ANALYSIS, "release step all", folders[place]}, (designform_refusal){DESIGNFORM_BAD_PATH, 13, 8});
+    }
     in_design(test, "module systems", "module /systems", (designform_refusal){DESIGNFORM_BAD_PATH, 14, 8});
 }
 
@@ -189,9 +194,20 @@ static void t_a_name_twice_is_refused(ctest_t *test) {
     in_design(test, "limit 5 ms", "on door.scan gives a", (designform_refusal){DESIGNFORM_TWICE, 13, 4});
     in_design(test, "limit 5 ms\nmodule systems/door/entry", "child a\nchild a", (designform_refusal){DESIGNFORM_TWICE, 14, 7});
     in_design(test, "limit 5 ms", "screen a\nscreen a", (designform_refusal){DESIGNFORM_TWICE, 14, 8});
-    in_design(test, "limit 5 ms", "folder a\nfolder a", (designform_refusal){DESIGNFORM_TWICE, 14, 8});
     refuses_change(test, (change){DESIGNFORM_SET, "phone-light", "phone-dark"}, (designform_refusal){DESIGNFORM_TWICE, 6, 6});
     refuses_change(test, (change){DESIGNFORM_ANALYSIS, "changes screen", "changes event"}, (designform_refusal){DESIGNFORM_TWICE, 6, 9});
+}
+
+static void t_a_folder_twice_is_refused(ctest_t *test) {
+    in_design(test, "limit 5 ms", "folder a/b\nfolder a/b", (designform_refusal){DESIGNFORM_TWICE, 14, 8});
+    refuses_change(test, (change){DESIGNFORM_ANALYSIS, "release step all", "folder a/b\nfolder a/b"}, (designform_refusal){DESIGNFORM_TWICE, 14, 8});
+}
+
+static void t_the_other_kinds_still_refuse_a_folder(ctest_t *test) {
+    static const designform_kind kinds[] = {DESIGNFORM_CARD, DESIGNFORM_TREE, DESIGNFORM_SET, DESIGNFORM_RESULT};
+    for (size_t place = 0; place < sizeof kinds / sizeof kinds[0]; place++) {
+        refuses_change(test, (change){kinds[place], "goal ", "folder systems/door/entry\ngoal "}, (designform_refusal){DESIGNFORM_UNKNOWN_WORD, 4, 1});
+    }
 }
 
 static void t_a_tree_names_every_part_once_and_its_parent_before_it(ctest_t *test) {
@@ -276,6 +292,8 @@ CTEST_SUITE("designform_refusal", {"an_unknown_word_is_refused", t_an_unknown_wo
             {"a_text_that_is_missing_is_refused", t_a_text_that_is_missing_is_refused},
             {"a_rule_number_twice_is_refused", t_a_rule_number_twice_is_refused},
             {"a_name_twice_is_refused", t_a_name_twice_is_refused},
+            {"a_folder_twice_is_refused", t_a_folder_twice_is_refused},
+            {"the_other_kinds_still_refuse_a_folder", t_the_other_kinds_still_refuse_a_folder},
             {"a_tree_names_every_part_once_and_its_parent_before_it", t_a_tree_names_every_part_once_and_its_parent_before_it},
             {"an_example_for_a_missing_rule_is_refused", t_an_example_for_a_missing_rule_is_refused},
             {"an_event_without_its_example_is_refused", t_an_event_without_its_example_is_refused},

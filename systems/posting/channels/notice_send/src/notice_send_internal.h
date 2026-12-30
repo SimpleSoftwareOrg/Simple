@@ -9,11 +9,11 @@ enum {
     NOTICE_SEND_SLOT_WANTED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 1
 };
 
-const notice_send_state *notice_send_read_notice_send(const ev_view *view);
-bool notice_send_emit_outcall_want(ev_out *out, const outcall_want *event);
-bool notice_send_emit_outcall_result(ev_out *out, const outcall_result *event);
-bool notice_send_emit_notice_ended(ev_out *out, const channels_notice_ended *event);
-unsigned char *notice_send_emit_outcall_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const notice_send_state *notice_send_read_notice_send(const ev_view *view);
+void notice_send_emit_outcall_want(ev_out *out, const outcall_want *event);
+void notice_send_emit_outcall_result(ev_out *out, const outcall_result *event);
+void notice_send_emit_notice_ended(ev_out *out, const channels_notice_ended *event);
+__attribute__((warn_unused_result)) unsigned char *notice_send_emit_outcall_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes);
 
 void notice_send_on_notice_wanted(const ev_view *view, const ev_head *head, const editorial_notice_wanted *event, ev_out *out);
 void notice_send_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);

@@ -75,7 +75,7 @@ static void host_fails(void) {
 static void low_space_then_signal(void) { fx_on_turn = space_runs_low; }
 
 static const exit_case CASES[] = {
-    {"check", check_fails, ROOT_EXIT_FAILED, "demo: the tool table is invalid: stub"},
+    {"check", check_fails, ROOT_EXIT_FAILED, "demo: the start check found: stub"},
     {"misfit", binding_misfits, ROOT_EXIT_FAILED, "does not fit the application"},
     {"settle", settle_off_https, ROOT_EXIT_FAILED, "does not fit the application"},
     {"data", data_refused, ROOT_EXIT_FAILED, "demo: cannot open the data directory: /srv/demo"},

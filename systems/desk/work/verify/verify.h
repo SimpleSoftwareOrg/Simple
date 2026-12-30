@@ -110,35 +110,35 @@ typedef struct verify_state {
     char readback_url[WORK_READBACK_URL_MAX];
 } verify_state;
 
-uint32_t verify_pack_preview(const work_preview_fields *header, const work_field_ref *refs,
-                             unsigned char *buffer, uint32_t buffer_bytes);
-uint32_t verify_pack_readback(const work_readback_loaded *header, const work_step *steps,
-                              unsigned char *buffer, uint32_t buffer_bytes);
+__attribute__((warn_unused_result)) uint32_t verify_pack_preview(const work_preview_fields *header, const work_field_ref *refs,
+                                                                 unsigned char *buffer, uint32_t buffer_bytes);
+__attribute__((warn_unused_result)) uint32_t verify_pack_readback(const work_readback_loaded *header, const work_step *steps,
+                                                                  unsigned char *buffer, uint32_t buffer_bytes);
 
-bool verify_is_active(const verify_state *state);
-uint32_t verify_active_run_id(const verify_state *state);
-uint8_t verify_gate_state(const verify_state *state);
-uint8_t verify_gate_refuse_reason(const verify_state *state);
-bool verify_gate_opened_once(const verify_state *state);
-bool verify_gate_is_open(const verify_state *state);
-uint8_t verify_preview_state(const verify_state *state);
-uint16_t verify_preview_field_count(const verify_state *state);
-uint8_t verify_preview_field_result(const verify_state *state, uint8_t field_code);
-uint8_t verify_preview_failed_field(const verify_state *state);
-uint8_t verify_readback_state(const verify_state *state);
-uint16_t verify_readback_tries(const verify_state *state);
-uint16_t verify_readback_max_tries(const verify_state *state);
-uint16_t verify_readback_spacing_ticks(const verify_state *state);
-uint16_t verify_readback_step(const verify_state *state);
-uint8_t verify_readback_result(const verify_state *state);
-uint16_t verify_readback_url_len(const verify_state *state);
-const char *verify_readback_url(const verify_state *state);
-bool verify_console_locked_since_preview(const verify_state *state);
-bool verify_has_typed_hash(const verify_state *state);
-bool verify_has_typed_fields(const verify_state *state);
-uint32_t verify_verify_timeout_limit(const verify_state *state);
-uint32_t verify_readback_defer_limit(const verify_state *state);
-uint32_t verify_verify_wait_ticks(const verify_state *state);
+__attribute__((warn_unused_result)) bool verify_is_active(const verify_state *state);
+__attribute__((warn_unused_result)) uint32_t verify_active_run_id(const verify_state *state);
+__attribute__((warn_unused_result)) uint8_t verify_gate_state(const verify_state *state);
+__attribute__((warn_unused_result)) uint8_t verify_gate_refuse_reason(const verify_state *state);
+__attribute__((warn_unused_result)) bool verify_gate_opened_once(const verify_state *state);
+__attribute__((warn_unused_result)) bool verify_gate_is_open(const verify_state *state);
+__attribute__((warn_unused_result)) uint8_t verify_preview_state(const verify_state *state);
+__attribute__((warn_unused_result)) uint16_t verify_preview_field_count(const verify_state *state);
+__attribute__((warn_unused_result)) uint8_t verify_preview_field_result(const verify_state *state, uint8_t field_code);
+__attribute__((warn_unused_result)) uint8_t verify_preview_failed_field(const verify_state *state);
+__attribute__((warn_unused_result)) uint8_t verify_readback_state(const verify_state *state);
+__attribute__((warn_unused_result)) uint16_t verify_readback_tries(const verify_state *state);
+__attribute__((warn_unused_result)) uint16_t verify_readback_max_tries(const verify_state *state);
+__attribute__((warn_unused_result)) uint16_t verify_readback_spacing_ticks(const verify_state *state);
+__attribute__((warn_unused_result)) uint16_t verify_readback_step(const verify_state *state);
+__attribute__((warn_unused_result)) uint8_t verify_readback_result(const verify_state *state);
+__attribute__((warn_unused_result)) uint16_t verify_readback_url_len(const verify_state *state);
+__attribute__((warn_unused_result)) const char *verify_readback_url(const verify_state *state);
+__attribute__((warn_unused_result)) bool verify_console_locked_since_preview(const verify_state *state);
+__attribute__((warn_unused_result)) bool verify_has_typed_hash(const verify_state *state);
+__attribute__((warn_unused_result)) bool verify_has_typed_fields(const verify_state *state);
+__attribute__((warn_unused_result)) uint32_t verify_verify_timeout_limit(const verify_state *state);
+__attribute__((warn_unused_result)) uint32_t verify_readback_defer_limit(const verify_state *state);
+__attribute__((warn_unused_result)) uint32_t verify_verify_wait_ticks(const verify_state *state);
 
 extern const ev_module verify_module;
 

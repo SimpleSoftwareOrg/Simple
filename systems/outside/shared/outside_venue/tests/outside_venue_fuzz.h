@@ -18,8 +18,8 @@ typedef struct fuzz_model {
     model_book book;
 } fuzz_model;
 
-int64_t fuzz_extreme(uint8_t selector);
-fuzz_record outside_venue_fuzz_build(const uint8_t *record, bool direct, unsigned char *payload);
+__attribute__((warn_unused_result)) int64_t fuzz_extreme(uint8_t selector);
+__attribute__((warn_unused_result)) fuzz_record outside_venue_fuzz_build(const uint8_t *record, bool direct, unsigned char *payload);
 void outside_venue_fuzz_require(bool holds);
 void outside_venue_fuzz_check_reads(const fuzz_model *model, const uint8_t *bytes);
 void fuzz_check_state(const fuzz_model *model);

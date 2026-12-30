@@ -1,0 +1,60 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "first",
+    srcs = [
+        "src/first_facts.c",
+        "src/first_look.c",
+    ],
+    headers = ["first.h"],
+    deps = [
+        "//apps/factory/panels/agents:agents",
+        "//apps/factory/panels/foryou:foryou",
+        "//apps/factory/panels/news:news",
+        "//lib/base/core:core",
+        "//lib/mod/project/catalog:book",
+    ],
+    exported_deps = [
+        "//apps/factory/panels/panel:panel",
+        "//lib/view/panels:panels",
+        "//lib/view/uiscreens:uiscreens",
+        "//systems/factory_work/run/run_screen:look",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "first_kit",
+    srcs = ["tests/first_kit.c"],
+    headers = ["tests/first_kit.h"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/said:said",
+    ],
+    exported_deps = [
+        ":first",
+        "//lib/mod/project/catalog:book",
+    ],
+)
+
+c_library(
+    name = "golden",
+    srcs = ["tests/first_golden.c"],
+    headers = ["tests/first_golden.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "first_facts_test",
+    srcs = ["tests/first_facts_test.c"],
+    deps = [":first_kit"],
+)
+
+c_test(
+    name = "first_look_test",
+    srcs = ["tests/first_look_test.c"],
+    deps = [
+        ":first_kit",
+        ":golden",
+    ],
+)

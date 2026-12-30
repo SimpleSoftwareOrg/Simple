@@ -13,15 +13,15 @@
 #include "systems/factory_work/run/run_ledger/run_ledger.h"
 #include "systems/factory_work/run/run_publish/run_publish.h"
 
-const run_publish_table *run_publish_read_table(const ev_view *view);
-const run_table *run_publish_read_runs(const ev_view *view);
-const run_ledger_book *run_publish_read_ledger(const ev_view *view);
-unsigned char *run_publish_emit_run(ev_out *out, const run_wanted *event, uint32_t tail_bytes);
-unsigned char *run_publish_emit_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes);
-bool run_publish_emit_close(ev_out *out, const io_blob_close *event);
-bool run_publish_emit_failed(ev_out *out, const run_publish_failed *event);
-bool run_publish_emit_found(ev_out *out, const run_publish_found *event);
-bool run_publish_emit_published(ev_out *out, const run_published *event);
+__attribute__((warn_unused_result)) const run_publish_table *run_publish_read_table(const ev_view *view);
+__attribute__((warn_unused_result)) const run_table *run_publish_read_runs(const ev_view *view);
+__attribute__((warn_unused_result)) const run_ledger_book *run_publish_read_ledger(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *run_publish_emit_run(ev_out *out, const run_wanted *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *run_publish_emit_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes);
+void run_publish_emit_close(ev_out *out, const io_blob_close *event);
+void run_publish_emit_failed(ev_out *out, const run_publish_failed *event);
+void run_publish_emit_found(ev_out *out, const run_publish_found *event);
+void run_publish_emit_published(ev_out *out, const run_published *event);
 
 void run_publish_on_wanted(const ev_view *view, const ev_head *head, const run_publish_wanted *event, ev_out *out);
 void run_publish_on_exited(const ev_view *view, const ev_head *head, const proc_exited *event, ev_out *out);

@@ -2,10 +2,12 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "chan_sync_base",
-    srcs = ["src/chan_sync_places.c", "src/chan_sync_rules.c", "src/chan_sync_select.c", "src/chan_sync_token.c"],
+    srcs = ["src/chan_sync_channel_need.c", "src/chan_sync_key.c", "src/chan_sync_picture.c", "src/chan_sync_places.c", "src/chan_sync_rules.c", "src/chan_sync_select.c", "src/chan_sync_token.c"],
     headers = ["chan_sync_base.h"],
+    deps = ["//lib/base/core:core"],
     exported_deps = [
         "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/shared/posting_keys:store",
         "//systems/posting/shared/posting_media:posting_media",
         "//systems/posting/shared/posting_missed:posting_missed",
     ],
@@ -16,4 +18,10 @@ c_test(
     name = "chan_sync_select_test",
     srcs = ["tests/chan_sync_select_test.c"],
     deps = [":chan_sync_base", "//systems/posting/channels/chan_sync:bench"],
+)
+
+c_test(
+    name = "chan_sync_picture_test",
+    srcs = ["tests/chan_sync_picture_test.c"],
+    deps = [":chan_sync_base"],
 )

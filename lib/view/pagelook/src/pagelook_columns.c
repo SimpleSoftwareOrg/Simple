@@ -30,6 +30,14 @@ static bool columns_also(const columns_work *work, const rows_field *column) {
     return false;
 }
 
+static bool columns_open(const columns_work *work, const rows_field *column) {
+    if (work->words->only == NULL) return true;
+    for (uint32_t index = 0; index < work->words->only_count; index++) {
+        if (columns_named(work->all, core_str_from_cstr(work->words->only[index])) == column) return true;
+    }
+    return false;
+}
+
 static bool columns_words_sound(const columns_work *work) {
     if (work->words->also == NULL) return work->words->also_count == 0;
     return !columns_also(work, NULL);
@@ -39,6 +47,7 @@ static void columns_keep(columns_work *work) {
     for (uint32_t index = 0; index < work->all->column_count; index++) {
         const rows_field *column = &work->all->columns[index];
         if (!screendoc_shows_column(work->source, index) && !columns_also(work, column)) continue;
+        if (!columns_open(work, column)) continue;
         work->kept[work->count] = *column;
         work->count++;
     }

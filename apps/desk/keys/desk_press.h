@@ -12,7 +12,8 @@ typedef enum desk_app_mon_kind {
     DESK_MON_BUTTON = 2,
     DESK_MON_KEY = 3,
     DESK_MON_SHOT = 4,
-    DESK_MON_BLOB_KEY = 5
+    DESK_MON_BLOB_KEY = 5,
+    DESK_MON_RELEASE = 6
 } desk_app_mon_kind;
 
 typedef struct desk_app_mon_req {
@@ -26,6 +27,6 @@ typedef struct desk_app_mon_req {
     uint8_t blob_hash[EV_BLOB_HASH_BYTES];
 } desk_app_mon_req;
 
-bool desk_press_read(uint16_t kind, const unsigned char *payload, uint32_t len, desk_app_mon_req *out_req);
+__attribute__((warn_unused_result)) bool desk_press_read(uint16_t kind, const unsigned char *payload, uint32_t len, desk_app_mon_req *out_req);
 
 #endif

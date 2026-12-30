@@ -84,7 +84,7 @@ static bool view_list_put_value(rows *builder, const view_list_subject *subject,
 
 static void view_list_put_field_line(rows *builder, const view_list_subject *subject, uint32_t invoice, uint8_t field) {
     const money_invoices_record *record = money_invoices_record_of(subject->world.invoices, invoice);
-    uint16_t bit = (uint16_t)(1u << (field - 1u));
+    uint32_t bit = 1u << (field - 1u);
     uint8_t sure = record->confidence[field - 1u];
     rows_begin(builder, INVOICES_LINES_SHAPE_LINE);
     rows_text(builder, INVOICES_LINES_KEY_TEXT, invoices_lines_field_name(field));

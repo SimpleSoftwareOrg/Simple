@@ -23,15 +23,15 @@ void cases_file_actions_on_action_done(cases_actions *state, const ev_head *head
 void cases_file_actions_on_outcome_set(cases_actions *state, const ev_head *head, const cases_outcome_set *event, ev_bytes tail);
 
 void cases_file_dropped(uint32_t *dropped);
-bool cases_file_slice_holds(uint32_t used, uint32_t most, uint32_t start, uint32_t bytes);
-bool cases_file_tail_holds(ev_bytes tail, uint32_t bytes);
-bool cases_file_day_holds(int32_t day);
+__attribute__((warn_unused_result)) bool cases_file_slice_holds(uint32_t used, uint32_t most, uint32_t start, uint32_t bytes);
+__attribute__((warn_unused_result)) bool cases_file_tail_holds(ev_bytes tail, uint32_t bytes);
+__attribute__((warn_unused_result)) bool cases_file_day_holds(int32_t day);
 void cases_file_cut(const cases_file_pool *pool, uint32_t start, uint32_t bytes);
-uint32_t cases_file_put(const cases_file_pool *pool, const unsigned char *bytes, uint32_t count);
-uint32_t cases_file_profile_index(const cases_people *people, uint32_t profile);
-uint32_t cases_file_link_index(const cases_people *people, uint32_t case_id, uint32_t profile);
-uint32_t cases_file_action_index(const cases_actions *actions, uint32_t case_id, uint32_t action);
-uint32_t cases_file_outcome_index(const cases_actions *actions, uint32_t case_id, uint32_t profile);
+__attribute__((warn_unused_result)) uint32_t cases_file_put(const cases_file_pool *pool, const unsigned char *bytes, uint32_t count);
+__attribute__((warn_unused_result)) uint32_t cases_file_profile_index(const cases_people *people, uint32_t profile);
+__attribute__((warn_unused_result)) uint32_t cases_file_link_index(const cases_people *people, uint32_t case_id, uint32_t profile);
+__attribute__((warn_unused_result)) uint32_t cases_file_action_index(const cases_actions *actions, uint32_t case_id, uint32_t action);
+__attribute__((warn_unused_result)) uint32_t cases_file_outcome_index(const cases_actions *actions, uint32_t case_id, uint32_t profile);
 void cases_file_actions_cut(cases_actions *state, uint32_t start, uint32_t bytes);
 
 #endif

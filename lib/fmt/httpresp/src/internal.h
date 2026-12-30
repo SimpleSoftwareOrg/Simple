@@ -10,6 +10,6 @@
 #include "lib/fmt/httpresp/httpresp.h"
 
 /* Handles a completed status line of `n` bytes in p->line. */
-http_status_t http_status_line(http_parser_t *p, size_t n, http_event_t *ev);
+__attribute__((warn_unused_result)) http_status_t http_status_line(http_parser_t *p, size_t n, http_event_t *ev);
 
 #endif

@@ -72,7 +72,7 @@ typedef struct shline {
     char text[SHLINE_BYTES];
 } shline;
 
-shline_answer shline_read(shline *line, core_str_t source);
-core_str_t shline_text(const shline *line, uint16_t node);
+__attribute__((warn_unused_result)) shline_answer shline_read(shline *line, core_str_t source);
+__attribute__((warn_unused_result)) core_str_t shline_text(const shline *line, uint16_t node);
 
 #endif

@@ -58,8 +58,8 @@ extern const ev_application press_unrouted_application;
 extern const ev_application press_routed_application;
 extern const ev_application press_history_application;
 
-const press_book *press_book_now(void);
-const shelf_book *press_shelf_now(void);
+__attribute__((warn_unused_result)) const press_book *press_book_now(void);
+__attribute__((warn_unused_result)) const shelf_book *press_shelf_now(void);
 void press_books_clear(void);
 
 #endif

@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_embed")
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_library", "c_test")
 
 c_embed(name = "image_dockerignore", src = ".dockerignore", symbol = "factory_image_dockerignore_bytes", max_bytes = 65536)
 
@@ -10,13 +10,35 @@ c_embed(name = "image_factory_agent", src = "factory-agent", symbol = "factory_i
 
 c_embed(name = "image_factory_chrome", src = "factory-chrome", symbol = "factory_image_factory_chrome_bytes", max_bytes = 65536)
 
+c_embed(name = "image_factory_downloads", src = "factory-downloads", symbol = "factory_image_factory_downloads_bytes", max_bytes = 65536)
+
 c_embed(name = "image_factory_harvest", src = "factory-harvest", symbol = "factory_image_factory_harvest_bytes", max_bytes = 65536, nul = True, visibility = ["PUBLIC"])
+
+c_embed(name = "image_factory_life", src = "factory-life", symbol = "factory_image_factory_life_bytes", max_bytes = 65536)
 
 c_embed(name = "image_factory_log", src = "factory-log", symbol = "factory_image_factory_log_bytes", max_bytes = 65536)
 
 c_embed(name = "image_opencode_json", src = "opencode.json", symbol = "factory_image_opencode_json_bytes", max_bytes = 65536)
 
+c_embed(name = "image_claude_json", src = "claude.json", symbol = "factory_image_claude_json_bytes", max_bytes = 65536)
+
+c_embed(name = "image_fetch_claude", src = "fetch-claude", symbol = "factory_image_fetch_claude_bytes", max_bytes = 65536)
+
 c_embed(name = "image_agy_json", src = "agy.json", symbol = "factory_image_agy_json_bytes", max_bytes = 65536)
+
+c_embed(name = "image_simple_dockerfile", src = "simple/Dockerfile", symbol = "factory_image_simple_dockerfile_bytes", max_bytes = 65536)
+
+c_embed(name = "image_simple_b2", src = "simple/b2", symbol = "factory_image_simple_b2_bytes", max_bytes = 65536)
+
+c_embed(name = "image_simple_build_base", src = "simple/build-base.sh", symbol = "factory_image_simple_build_base_bytes", max_bytes = 65536)
+
+c_embed(name = "image_simple_unpack_compiler", src = "simple/unpack-compiler.sh", symbol = "factory_image_simple_unpack_compiler_bytes", max_bytes = 65536)
+
+c_embed(name = "image_simple_keep_compiler", src = "simple/keep-compiler.sh", symbol = "factory_image_simple_keep_compiler_bytes", max_bytes = 65536)
+
+c_embed(name = "image_tests_life_test_sh", src = "tests/life_test.sh", symbol = "factory_image_tests_life_test_sh_bytes", max_bytes = 65536)
+
+c_embed(name = "image_tests_simple_test_sh", src = "tests/simple_test.sh", symbol = "factory_image_tests_simple_test_sh_bytes", max_bytes = 65536)
 
 c_embed(name = "image_tests_events_jsonl", src = "tests/events.jsonl", symbol = "factory_image_tests_events_jsonl_bytes", max_bytes = 65536)
 
@@ -26,4 +48,38 @@ c_embed(name = "image_tests_image_test_sh", src = "tests/image_test.sh", symbol 
 
 c_embed(name = "image_tests_stub_agy_sh", src = "tests/stub_agy.sh", symbol = "factory_image_tests_stub_agy_sh_bytes", max_bytes = 65536)
 
+c_embed(name = "image_tests_stub_claude_sh", src = "tests/stub_claude.sh", symbol = "factory_image_tests_stub_claude_sh_bytes", max_bytes = 65536)
+
 c_embed(name = "image_tests_stub_opencode_sh", src = "tests/stub_opencode.sh", symbol = "factory_image_tests_stub_opencode_sh_bytes", max_bytes = 65536)
+
+c_embed(name = "image_tests_stub_way_py", src = "tests/stub_way.py", symbol = "factory_image_tests_stub_way_py_bytes", max_bytes = 65536)
+
+c_test(
+    name = "image_words_test",
+    srcs = ["tests/image_words_test.c"],
+    deps = [
+        ":image_factory_agent",
+        "//lib/fmt/agentrow:agentrow",
+    ],
+)
+
+c_test(
+    name = "life_program_test",
+    srcs = ["tests/life_program_test.c"],
+    deps = [
+        ":image_factory_life",
+        ":image_tests_life_test_sh",
+        "//apps/factory/launch:scriptbox",
+    ],
+)
+
+c_library(
+    name = "imagesigns",
+    srcs = ["src/imagesigns.c"],
+    headers = ["src/imagesigns.h"],
+    exported_deps = ["//lib/fmt/agentrow:agentrow"],
+)
+
+c_binary(name = "image-signs", srcs = ["src/imagesigns_main.c"], deps = [":imagesigns"])
+
+c_test(name = "imagesigns_test", srcs = ["tests/imagesigns_test.c"], deps = [":imagesigns"])

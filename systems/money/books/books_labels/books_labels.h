@@ -57,10 +57,10 @@ void books_labels_put_account(rows *builder, books_labels_keys keys, core_str_t 
 void books_labels_put_account_held(rows *builder, books_labels_keys keys, core_str_t label, uint32_t account);
 void books_labels_put_device(rows *builder, books_labels_keys keys, core_str_t label, uint32_t device);
 void books_labels_put_person(rows *builder, books_labels_keys keys, const money_venue_venue *venue, uint32_t person);
-const char *books_labels_vendor_word(uint8_t vendor);
-const char *books_labels_register_word(uint8_t register_kind);
-const char *books_labels_kind_word(uint8_t kind);
-core_str_t books_labels_invoice_kind_word(uint8_t kind);
+__attribute__((warn_unused_result)) const char *books_labels_vendor_word(uint8_t vendor);
+__attribute__((warn_unused_result)) const char *books_labels_register_word(uint8_t register_kind);
+__attribute__((warn_unused_result)) const char *books_labels_kind_word(uint8_t kind);
+__attribute__((warn_unused_result)) core_str_t books_labels_invoice_kind_word(uint8_t kind);
 void books_labels_put_rate(rows *builder, uint8_t key, uint16_t rate);
 void books_labels_put_held(rows *builder, books_labels_keys keys, const books_labels_held *held);
 void books_labels_put_waiver(rows *builder, books_labels_keys keys, const books_labels_waiver *waiver);

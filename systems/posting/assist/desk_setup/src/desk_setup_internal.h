@@ -19,6 +19,8 @@ enum {
     DESK_SETUP_REASON_FULL = 6
 };
 
+enum { DESK_SETUP_REPLY_SPARE = 16, DESK_SETUP_REPLY_TEXT_MAX = DESK_SETUP_REPLY_BYTES - DESK_SETUP_REPLY_SPARE };
+
 typedef struct desk_setup_facts {
     const desk_setup_state *owners;
     const desk_ask_state *ask;
@@ -63,23 +65,23 @@ void desk_setup_owners_on_audited(void *state, const ev_head *head, const assist
 
 void desk_setup_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
 
-const desk_setup_state *desk_setup_read_owners(const ev_view *view);
-const desk_ask_state *desk_setup_read_ask(const ev_view *view);
-const desk_jobs_state *desk_setup_read_jobs(const ev_view *view);
+__attribute__((warn_unused_result)) const desk_setup_state *desk_setup_read_owners(const ev_view *view);
+__attribute__((warn_unused_result)) const desk_ask_state *desk_setup_read_ask(const ev_view *view);
+__attribute__((warn_unused_result)) const desk_jobs_state *desk_setup_read_jobs(const ev_view *view);
 
-bool desk_setup_emit_caller_set(ev_out *out, const assist_desk_caller_set *event);
-bool desk_setup_emit_site_set(ev_out *out, const assist_desk_site_set *event);
-bool desk_setup_emit_lease_set(ev_out *out, const assist_desk_lease_minutes_set *event);
-unsigned char *desk_setup_emit_playbook_set(ev_out *out, const assist_playbook_set *event, uint32_t tail_bytes);
-bool desk_setup_emit_setup_audited(ev_out *out, const assist_setup_audited *event);
-unsigned char *desk_setup_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool desk_setup_emit_caller_set(ev_out *out, const assist_desk_caller_set *event);
+__attribute__((warn_unused_result)) bool desk_setup_emit_site_set(ev_out *out, const assist_desk_site_set *event);
+__attribute__((warn_unused_result)) bool desk_setup_emit_lease_set(ev_out *out, const assist_desk_lease_minutes_set *event);
+__attribute__((warn_unused_result)) unsigned char *desk_setup_emit_playbook_set(ev_out *out, const assist_playbook_set *event, uint32_t tail_bytes);
+void desk_setup_emit_setup_audited(ev_out *out, const assist_setup_audited *event);
+__attribute__((warn_unused_result)) unsigned char *desk_setup_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
-bool desk_setup_all_zero(const uint8_t *bytes, size_t count);
-bool desk_setup_narrow_u8(uint64_t value, uint8_t *out);
-bool desk_setup_narrow_u16(uint64_t value, uint16_t *out);
-bool desk_setup_narrow_u32(uint64_t value, uint32_t *out);
-bool desk_setup_valid_playbook_name(core_str_t text);
-bool desk_setup_parse_hex_hash(core_str_t text, uint8_t out[ASSIST_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool desk_setup_all_zero(const uint8_t *bytes, size_t count);
+__attribute__((warn_unused_result)) bool desk_setup_narrow_u8(uint64_t value, uint8_t *out);
+__attribute__((warn_unused_result)) bool desk_setup_narrow_u16(uint64_t value, uint16_t *out);
+__attribute__((warn_unused_result)) bool desk_setup_narrow_u32(uint64_t value, uint32_t *out);
+__attribute__((warn_unused_result)) bool desk_setup_valid_playbook_name(core_str_t text);
+__attribute__((warn_unused_result)) bool desk_setup_parse_hex_hash(core_str_t text, uint8_t out[ASSIST_HASH_BYTES]);
 void desk_setup_send_reply(ev_out *out, uint64_t conn, core_str_t text, uint8_t is_error);
 void desk_setup_finish(desk_setup_run *run, const desk_setup_audit_spec *spec);
 void desk_setup_finish_fail(desk_setup_run *run, uint8_t outcome, uint8_t reason, const char *fallback);

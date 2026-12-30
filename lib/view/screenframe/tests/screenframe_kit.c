@@ -18,7 +18,7 @@ bool screenframe_kit_read(screenframe_signs *signs, core_str_t file) {
 
 static const screenframe_signs *kit_signs(void) {
     static screenframe_signs signs;
-    if (signs.face_count == 0) screenframe_kit_read(&signs, core_str_from_cstr(screenframe_kit_file()));
+    if (signs.face_count == 0 && !screenframe_kit_read(&signs, core_str_from_cstr(screenframe_kit_file()))) return NULL;
     return &signs;
 }
 

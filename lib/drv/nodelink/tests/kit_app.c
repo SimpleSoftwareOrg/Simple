@@ -87,7 +87,7 @@ static const ev_fold kit_folds[] = {
     {KIT_NODE_CHANGED, sizeof(nodework_node_changed), &nodework_node_changed_entry, kit_fold_changed},
 };
 
-static const ev_selector kit_selectors[] = {{"head.log", 0, sizeof(kit_log), kit_folds, 3}};
+static const ev_selector kit_selectors[] = {{.name = "head.log", .offset = 0, .bytes = sizeof(kit_log), .folds = kit_folds, .fold_count = 3}};
 
 static const ev_module kit_module = {
     .name = "head.mod", .handlers = kit_handlers, .handler_count = 4,

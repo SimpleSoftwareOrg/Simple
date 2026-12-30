@@ -9,6 +9,8 @@ c_library(
 
 c_embed(name = "screens_lock", src = "screens.list", symbol = "face_screens_lock", max_bytes = 32768)
 
+c_embed(name = "screens_texts", src = "screens.texts", symbol = "face_screens_texts", max_bytes = 1048576, visibility = ["PUBLIC"])
+
 c_embed(name = "screens_held", src = "tests/screens.list.held", symbol = "face_screens_held", max_bytes = 32768)
 
 c_library(
@@ -27,5 +29,280 @@ c_test(
 c_test(
     name = "face_hours_test",
     srcs = ["tests/face_hours_test.c"],
-    deps = [":hours"],
+    deps = [":hours", "//lib/view/words:words"],
 )
+
+c_library(
+    name = "looks",
+    srcs = [
+        "bar.c",
+        "calendar.c",
+        "knowhow.c",
+        "money.c",
+        "posts.c",
+        "shifts.c",
+    ],
+    headers = ["looks.h"],
+    deps = [
+        "//apps/club/face/keycard:keycard",
+        "//systems/trade/mix/mix_attend:mix_attend",
+        "//systems/trade/mix/mix_views:mix_views",
+        "//systems/house/knowhow/knowhow_keep:knowhow_keep",
+        "//systems/money/money/view_costs:view_costs",
+        "//systems/money/money/view_month:view_month",
+        "//systems/money/money/view_money:view_money",
+        "//systems/money/pos/view_categories:view_categories",
+        "//systems/money/pos/view_products:view_products",
+        "//systems/posting/editorial/posting_view:posting_view",
+        "//systems/trade/recipes/recipes_ask:recipes_ask",
+        "//systems/venue/calendar/calendar_view:calendar_view",
+        "//systems/venue/staff/view_shifts:view_shifts",
+    ],
+    exported_deps = ["//lib/view/face:face"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "collect_day",
+    srcs = ["face_collect_bar.c", "face_collect_day.c", "face_collect_keys.c", "face_collect_knowhow.c", "face_collect_money.c", "face_collect_posts.c"],
+    headers = ["face_collect_bar.h", "face_collect_day.h", "face_collect_keys.h", "face_collect_knowhow.h", "face_collect_money.h", "face_collect_posts.h"],
+    deps = [
+        ":looks",
+        "//apps/club/face/sold:sold",
+        "//lib/fmt/eutime:eutime",
+        "//lib/view/words:words",
+        "//systems/money/money/view_money:view_money",
+        "//systems/posting/editorial/posting_ask:posting_ask",
+        "//systems/trade/recipes/recipes_ask:recipes_ask",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_calendar_content:venue_calendar_content",
+        "//systems/venue/shared/venue_people:venue_people",
+        "//systems/venue/staff/shifts:shifts",
+    ],
+    exported_deps = [
+        "//apps/club/face/goods:goods",
+        "//apps/club/face/keycard:keycard",
+        "//systems/money/money/view_costs:view_costs",
+        "//systems/money/money/view_month:view_month",
+        "//systems/trade/mix/mix_attend:mix_attend",
+        "//systems/trade/mix/mix_views:mix_views",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/view/face:face",
+        "//systems/house/knowhow/knowhow_keep:knowhow_keep",
+        "//systems/money/pos/view_categories:view_categories",
+        "//systems/money/pos/view_products:view_products",
+        "//systems/posting/editorial/posting_view:posting_view",
+        "//systems/venue/calendar/calendar_view:calendar_view",
+        "//systems/venue/staff/view_shifts:view_shifts",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "face_collect_day_test",
+    srcs = ["tests/face_collect_day_test.c"],
+    deps = [
+        ":collect_day",
+        ":day_stage",
+        ":looks",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/view/rows:rows",
+        "//systems/venue/calendar/catalog:catalog",
+    ],
+)
+
+c_library(
+    name = "pages",
+    srcs = ["pages.c"],
+    headers = ["pages.h"],
+    deps = [
+        ":looks",
+        "//apps/club/face/keycard:keycard",
+        "//systems/trade/mix/mix_attend:mix_attend",
+        "//systems/trade/mix/mix_views:mix_views",
+        "//systems/money/money/view_costs:view_costs",
+        "//systems/money/money/view_month:view_month",
+        "//apps/club/face/month:month",
+        "//apps/club/face/night:night",
+        "//apps/club/face/presses:presses",
+        "//apps/club/face/waits:waits",
+        "//systems/house/knowhow/knowhow_keep:knowhow_keep",
+        "//systems/money/money/view_money:view_money",
+        "//systems/money/pos/view_categories:view_categories",
+        "//systems/money/pos/view_products:view_products",
+        "//systems/posting/editorial/posting_view:posting_view",
+        "//systems/trade/recipes/recipes_ask:recipes_ask",
+        "//systems/venue/calendar/calendar_view:calendar_view",
+        "//systems/venue/staff/view_shifts:view_shifts",
+    ],
+    exported_deps = ["//lib/view/screenblock:drawn", "//lib/view/screendoc:screendoc"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "class_needs_test",
+    srcs = ["tests/class_needs_test.c"],
+    deps = [":pages", "//lib/base/core:core", "//lib/view/rows:rows", "//lib/view/screenblock:screenblock"],
+)
+
+c_library(
+    name = "day_stage",
+    srcs = ["tests/face_day_stage.c"],
+    headers = ["tests/face_day_stage.h"],
+    deps = ["//lib/fmt/eutime:eutime", "//systems/venue/staff/catalog:catalog", "//systems/venue/staff/view_shifts:view_shifts"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/house/knowhow/knowhow_keep:knowhow_keep",
+        "//systems/money/pos/items:items",
+        "//systems/trade/recipes/recipes_keep:recipes_keep",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_calendar_content:venue_calendar_content",
+        "//systems/venue/shared/venue_people:venue_people",
+        "//systems/venue/staff/shifts:shifts",
+    ],
+)
+
+c_library(
+    name = "day_kit",
+    srcs = ["tests/face_day_kit.c"],
+    headers = ["tests/face_day_kit.h"],
+    deps = [
+        ":collect_day",
+        ":money_stage",
+        ":posts_stage",
+        "//apps/club/screens:screens",
+        "//lib/fmt/eutime:eutime",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/words:words",
+        "//systems/front/system:needs",
+    ],
+    exported_deps = [":day_stage", ":pages", "//lib/view/pageblocks:pageblocks", "//lib/view/screenfile:screenfile"],
+)
+
+c_test(
+    name = "face_day_blocks_test",
+    srcs = ["tests/face_day_blocks_test.c"],
+    deps = [
+        ":day_kit",
+        ":looks",
+        "//apps/club/face/tests/invented:invented",
+        "//apps/club/screens:screens",
+        "//lib/view/screenweight:screenweight",
+    ],
+)
+
+c_library(
+    name = "say_kit",
+    srcs = ["tests/say_compute.c", "tests/say_kit.c", "tests/say_rules.c", "tests/say_template.c"],
+    headers = ["tests/say_kit.h", "tests/say_kit_internal.h"],
+    deps = ["//lib/base/core:core", "//lib/fmt/eutime:eutime", "//lib/fmt/jdom:jdom", "//lib/fmt/jw:jw"],
+)
+
+c_test(name = "say_rules_test", srcs = ["tests/say_rules_test.c"], deps = [":say_kit"])
+
+c_test(name = "face_money_words_test", srcs = ["tests/face_money_words_test.c"], deps = [":day_kit", ":say_kit", "//lib/base/core:core"])
+
+c_test(name = "face_night_words_test", srcs = ["tests/face_night_words_test.c"], deps = [":day_kit", ":say_kit"])
+
+c_test(name = "face_bar_words_test", srcs = ["tests/face_bar_words_test.c"], deps = [":day_kit", ":say_kit"])
+
+c_test(name = "face_day_night_test", srcs = ["tests/face_day_night_test.c"], deps = [":day_kit"])
+
+c_test(name = "face_tonight_test", srcs = ["tests/face_tonight_test.c"],
+       deps = [":day_kit", ":know_stage", ":posts_stage", "//apps/club/face/reach:reach", "//systems/front/system:needs"])
+
+c_test(name = "face_day_lists_test", srcs = ["tests/face_day_lists_test.c"], deps = [":day_kit", ":hours"])
+
+c_test(name = "face_day_shifts_test", srcs = ["tests/face_day_shifts_test.c"], deps = [":day_kit"])
+
+c_test(name = "face_day_running_test", srcs = ["tests/face_day_running_test.c"], deps = [":day_kit"])
+
+c_test(name = "face_day_gone_test", srcs = ["tests/face_day_gone_test.c"], deps = [":day_kit"])
+
+c_test(
+    name = "face_month_blocks_test",
+    srcs = ["tests/face_month_blocks_test.c"],
+    deps = [
+        ":collect_day",
+        ":day_kit",
+        ":looks",
+        ":pages",
+        "//apps/club/face/reach:reach",
+        "//apps/club/screens:screens",
+        "//lib/fmt/eutime:eutime",
+        "//lib/view/words:words",
+        "//systems/front/system:needs",
+        "//systems/venue/calendar/calendar_view:calendar_view",
+    ],
+)
+
+c_library(
+    name = "bar_stage",
+    srcs = ["tests/face_bar_stage.c"],
+    headers = ["tests/face_bar_stage.h"],
+    exported_deps = [
+        ":day_stage",
+        "//apps/club/face/tests/invented:families",
+        "//systems/money/pos/catalog:catalog",
+        "//systems/trade/recipes/catalog:catalog",
+    ],
+)
+
+c_library(
+    name = "know_stage",
+    srcs = ["tests/face_know_stage.c"],
+    headers = ["tests/face_know_stage.h"],
+    exported_deps = [":day_stage", "//apps/club/face/tests/invented:families"],
+)
+
+c_test(name = "face_know_blocks_test", srcs = ["tests/face_know_blocks_test.c"], deps = [":collect_day", ":day_kit", ":know_stage", "//lib/view/screenweight:screenweight"])
+
+c_test(name = "face_collect_knowhow_test", srcs = ["tests/face_collect_knowhow_test.c"], deps = [":collect_day", ":know_stage", ":looks"])
+
+c_test(name = "face_bar_join_test", srcs = ["tests/face_bar_join_test.c"], deps = [":bar_stage", ":collect_day", ":day_kit"])
+
+c_test(name = "face_bar_blocks_test", srcs = ["tests/face_bar_blocks_test.c"], deps = [":bar_stage", ":collect_day", ":day_kit", ":looks"])
+
+c_test(name = "face_collect_bar_test", srcs = ["tests/face_collect_bar_test.c"], deps = [":bar_stage", ":collect_day", ":looks"])
+
+c_test(
+    name = "face_collect_posts_test",
+    srcs = ["tests/face_collect_posts_test.c"],
+    deps = [":collect_day", ":looks", ":posts_stage", "//apps/club/face/reach:reach"],
+)
+
+c_library(
+    name = "posts_stage",
+    srcs = ["tests/face_posts_stage.c"],
+    headers = ["tests/face_posts_stage.h"],
+    visibility = ["//apps/club/..."],
+    exported_deps = [
+        "//systems/posting/editorial/posting_ask:posting_ask",
+        "//systems/posting/editorial/posting_view:waiting_kit",
+        "//systems/venue/shared/venue_people:venue_people",
+    ],
+)
+
+c_test(name = "face_posts_blocks_test", srcs = ["tests/face_posts_blocks_test.c"], deps = [":day_kit", ":posts_stage", "//apps/club/screens:screens"])
+
+c_test(name = "face_posts_words_test", srcs = ["tests/face_posts_words_test.c"],
+       deps = [":day_kit", ":say_kit", "//systems/posting/editorial/posting_columns:posting_columns"])
+
+c_library(
+    name = "money_stage",
+    srcs = ["tests/face_money_stage.c"],
+    headers = ["tests/face_money_stage.h"],
+    deps = ["//lib/fmt/eutime:eutime", "//systems/money/shared/money_venue:money_venue"],
+    exported_deps = [
+        "//systems/money/money/costs_rules:costs_rules",
+        "//systems/money/money/view_money:sheet_kit",
+        "//systems/trade/mix/mix_attend:mix_attend",
+        "//systems/trade/mix/mix_sales:kit",
+        "//systems/trade/mix/mix_scheme:mix_scheme",
+        "//systems/trade/mix/mix_views:bench",
+    ],
+)
+
+c_test(name = "face_money_blocks_test", srcs = ["tests/face_money_blocks_test.c"], deps = [":collect_day", ":day_kit", ":looks", ":money_stage", ":say_kit"])

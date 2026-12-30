@@ -20,7 +20,7 @@ static const char *desk_ctl_pages_reason(desk_pages_where where) {
 static void desk_ctl_pages_refuse(const desk_pages_error *found, desk_ctl_parse_err *err) {
     char text[DESK_CTL_REASON_MAX] = {0};
     core_buf_t out;
-    (void)core_buf_init(&out, text, sizeof text);
+    CORE_BUF_START(&out, text);
     core_buf_put_str(&out, core_str_from_cstr(desk_ctl_pages_reason(found->where)));
     core_buf_put_char(&out, ':');
     core_buf_put_u64(&out, found->reason);

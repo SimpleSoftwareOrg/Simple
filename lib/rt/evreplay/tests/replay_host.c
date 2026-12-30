@@ -5,6 +5,7 @@
 
 #include "lib/rt/evreplay/tests/replay_host.h"
 #include "lib/sim/simrng/simrng.h"
+#include "lib/sim/testfit/testfit.h"
 
 host_state host;
 _Alignas(8) unsigned char host_area[KIT_SLOT_BYTES];
@@ -43,7 +44,7 @@ static bool recover_visit(void *context, const rawfile_record *record) {
     (void)context;
     if (evlink_apply(&host.links, record) != EVLINK_OK) return false;
     if (record->type != RAWFILE_EVENT && record->type != RAWFILE_RECEIVED) return true;
-    system = (uint16_t)(record->system - 1u);
+    system = testfit_u16(record->system - 1u);
     if (system >= EV_MAX_SYSTEMS) return false;
     host.next_seq[system] = record->head.seq + 1u;
     head = evstep_head_of(record);
@@ -136,17 +137,28 @@ bool host_fits(uint16_t system) {
     return KIT_GROUP_BYTES - host.used >= evplan_step_bytes(&host.plan, system);
 }
 
+static bool own_step(uint16_t system, uint16_t kind, ev_bytes payload) {
+    evstep_input input = {system, false, NULL, {payload.len, kind, 0, 0, 0, 0}, payload.bytes};
+    input.head.seq = host.next_seq[system];
+    input.head.time_us = host_clock();
+    if (!host_fits(system) && !host_commit()) return false;
+    return host_step(&input) && (!host.refused || host_commit());
+}
+
+static bool version_step(uint16_t system) {
+    ev_version version = {.digest = {0x5A, 1}, .index = 1, .form = EV_VERSION_PROGRAM};
+    _Alignas(8) unsigned char payload[sizeof version];
+    memcpy(payload, &version, sizeof payload);
+    return !host.setup.version_rows || own_step(system, EV_KIND_VERSION, kit_bytes(payload, sizeof payload));
+}
+
 static bool start_group(void) {
     uint16_t system;
     for (system = 0; system < evplan_system_count(&host.plan); system++) {
         ev_started started = {evlink_starts(&host.links)};
-        evstep_input input = {system, false, NULL, {sizeof started, EV_KIND_STARTED, 0, 0, 0, 0}, NULL};
-        input.head.seq = host.next_seq[system];
-        input.head.time_us = host_clock();
-        input.payload = (const unsigned char *)&started;
-        if (!host_fits(system) && !host_commit()) return false;
-        if (!host_step(&input)) return false;
-        if (host.refused && !host_commit()) return false;
+        _Alignas(8) unsigned char payload[sizeof started];
+        memcpy(payload, &started, sizeof payload);
+        if (!version_step(system) || !own_step(system, EV_KIND_STARTED, kit_bytes(payload, sizeof payload))) return false;
     }
     return host_commit();
 }
@@ -171,7 +183,7 @@ static bool recover(const host_setup *setup) {
 static bool begin(void) {
     if (evlink_begin(&host.links) != EVLINK_OK) return false;
     if (!open_group() || !start_group()) return false;
-    host.last_system = (uint16_t)(evplan_system_count(&host.plan) - 1u);
+    host.last_system = testfit_u16(evplan_system_count(&host.plan) - 1u);
     return true;
 }
 

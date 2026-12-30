@@ -125,7 +125,7 @@ typedef struct viva_sync_sync {
     viva_sync_pending pending[VIVA_SYNC_PENDING_CAP];
     int32_t raised[VIVA_SYNC_RAISED_CAP];
     uint32_t wake_s;
-    uint32_t wake_reserved;
+    uint32_t late;
 } viva_sync_sync;
 
 typedef struct viva_sync_state {
@@ -161,19 +161,19 @@ _Static_assert(VIVA_SYNC_COUNTS < 16, "every count and the age have a fresh bit"
 
 extern const ev_module viva_sync_module;
 
-uint32_t viva_sync_left_after(const viva_sync_sync *sync, uint32_t count, uint32_t step_s);
-bool viva_sync_pick(const viva_sync_sync *sync, const viva_sync_world *world, const viva_sync_clock *clock,
-                    viva_started *chosen);
-bool viva_sync_running(const viva_sync_world *world, int64_t now_utc);
-int64_t viva_sync_pass_mark(int64_t pass_to_utc, int64_t pass_started_utc);
-bool viva_sync_failing_due(const viva_sync_sync *sync);
+__attribute__((warn_unused_result)) uint32_t viva_sync_left_after(const viva_sync_sync *sync, uint32_t count, uint32_t step_s);
+__attribute__((warn_unused_result)) bool viva_sync_pick(const viva_sync_sync *sync, const viva_sync_world *world, const viva_sync_clock *clock,
+                                                        viva_started *chosen);
+__attribute__((warn_unused_result)) bool viva_sync_running(const viva_sync_world *world, int64_t now_utc);
+__attribute__((warn_unused_result)) int64_t viva_sync_pass_mark(int64_t pass_to_utc, int64_t pass_started_utc);
+__attribute__((warn_unused_result)) bool viva_sync_failing_due(const viva_sync_sync *sync);
 void viva_sync_failing_subject(int32_t night, uint8_t subject[NOTIFY_SUBJECT_BYTES]);
-bool viva_sync_raised(const viva_sync_sync *sync, int32_t night);
-uint32_t viva_sync_in_flight(const viva_sync_sync *sync);
-uint32_t viva_sync_need_s(const viva_sync_sync *sync, const viva_sync_world *reads, bool time_known);
-clockwake_need viva_sync_need(const viva_sync_sync *sync, const outside_money_money *money, const outside_venue_venue *venue,
-                              int64_t time_us);
-clockwake_need viva_sync_need_view(const ev_view *view, int64_t time_us);
+__attribute__((warn_unused_result)) bool viva_sync_raised(const viva_sync_sync *sync, int32_t night);
+__attribute__((warn_unused_result)) uint32_t viva_sync_in_flight(const viva_sync_sync *sync);
+__attribute__((warn_unused_result)) uint32_t viva_sync_need_s(const viva_sync_sync *sync, const viva_sync_world *reads, bool time_known);
+__attribute__((warn_unused_result)) clockwake_need viva_sync_need(const viva_sync_sync *sync, const outside_money_money *money,
+                                                                  const outside_venue_venue *venue, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need viva_sync_need_view(const ev_view *view, int64_t time_us);
 
 extern const clockwake_probe viva_sync_clock_probe;
 

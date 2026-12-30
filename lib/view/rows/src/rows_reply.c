@@ -24,6 +24,7 @@ uint32_t rows_prepare(const rows_reply *reply, uint64_t conn, call_reply *fixed)
     *fixed = (call_reply){.conn = conn, .overflow = 1};
     if (reply == NULL) return 0;
     fixed->is_error = reply->is_error != 0 ? 1 : 0;
+    if (rows_looked(conn)) return rows_look_prepare(reply, fixed);
     counter = rows_measure(reply);
     form = rows_form_of(&counter);
     if (form == ROWS_FORM_OVERFLOW) return 0;
@@ -58,6 +59,10 @@ static void rows_write_reply(const rows_reply *reply, rows *writer) {
 }
 
 void rows_fill(const rows_reply *reply, unsigned char *tail, uint32_t bytes) {
+    rows_fill_text(reply != NULL && reply->fill_data == NULL ? reply : NULL, tail, bytes);
+}
+
+void rows_fill_text(const rows_reply *reply, unsigned char *tail, uint32_t bytes) {
     rows writer = {.bytes = tail, .capacity = bytes, .counting = false};
     if (tail == NULL || bytes == 0) return;
     if (reply != NULL && reply->fill != NULL && bytes <= ROWS_TAIL_MAX) rows_write_reply(reply, &writer);

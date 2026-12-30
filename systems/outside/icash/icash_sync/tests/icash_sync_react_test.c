@@ -5,7 +5,7 @@
 #include "ctest/ctest.h"
 #include "systems/outside/icash/icash_sync/tests/icash_sync_bench.h"
 
-enum { HTTP_TOO_MANY = 429, HTTP_OK = 200, NOTE_MISSING = 0xFF };
+enum { HTTP_TOO_MANY = 429, HTTP_OK = 200, NOTE_MISSING = 0xFF, SHORT_MS = 5000 };
 
 static icash_sync_sync image;
 
@@ -44,7 +44,7 @@ static void t_a_first_tick_starts_and_wants_one_call(ctest_t *test) {
     CHECK_EQ_U64(test, want.operation, ICASH_OP_GROUPS);
     CHECK_EQ_U64(test, want.service, ICASH_SYNC_SERVICE);
     CHECK_EQ_U64(test, want.attempts_max, ICASH_SYNC_ATTEMPTS);
-    CHECK_EQ_U64(test, want.budget_ms, ICASH_SYNC_BUDGET_LIST_MS);
+    CHECK_EQ_U64(test, want.budget_ms, SHORT_MS);
     CHECK_EQ_MEM(test, want.arg, sizeof want.arg, started.arg, sizeof started.arg);
 }
 
@@ -76,7 +76,7 @@ static void t_a_detail_call_has_the_short_deadline(ctest_t *test) {
     CHECK_EQ_U64(test, react_tick_at(BENCH_EVENING, 0), 2);
     CHECK(test, bench_output(ICASH_OUTCALL_WANT, &want, sizeof want));
     CHECK_EQ_U64(test, want.operation, ICASH_OP_RECEIPT);
-    CHECK_EQ_U64(test, want.budget_ms, ICASH_SYNC_BUDGET_MS);
+    CHECK_EQ_U64(test, want.budget_ms, SHORT_MS);
 }
 
 static void t_sync_now_for_this_adapter_is_one_signal_and_twice_is_once(ctest_t *test) {

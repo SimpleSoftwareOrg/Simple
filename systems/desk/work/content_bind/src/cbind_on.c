@@ -1,7 +1,10 @@
 #include <string.h>
 
+#include "lib/fmt/httpdef/httpdef.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/desk/work/content_bind/src/cbind_internal.h"
+
+enum { CBIND_BUDGET_DEFAULT_MS = 5000 };
 
 static clockwake_need cbind_need_of(const content_bind_state *state) {
     if (state->config.configured == 0u || state->has_job == 0u || state->call_in_flight != 0u) {
@@ -18,7 +21,7 @@ static uint32_t cbind_next_call_id(const content_bind_state *state) {
 }
 
 static uint16_t cbind_budget_ms(const cbind_config *cfg) {
-    return (cfg->budget_ms > 0u && cfg->budget_ms <= OUTCALL_BUDGET_MAX_MS) ? cfg->budget_ms : 5000u;
+    return (cfg->budget_ms > 0u && cfg->budget_ms <= OUTCALL_BUDGET_MAX_MS) ? cfg->budget_ms : CBIND_BUDGET_DEFAULT_MS;
 }
 
 typedef struct cbind_fail_spec {
@@ -36,13 +39,13 @@ static void cbind_emit_fail(const cbind_job *job, const cbind_fail_spec *spec, e
     detail.untypeable_count = spec->untypeable_count;
     detail.fail_code = spec->fail_code;
     detail.blob_slot = spec->blob_slot;
-    (void)content_bind_emit_fail_detail(out, &detail);
+    content_bind_emit_fail_detail(out, &detail);
     memcpy(failed.job_id, job->job_id, WORK_CONTENT_ID_BYTES);
     memcpy(failed.pub_id, job->pub_id, WORK_CONTENT_ID_BYTES);
     failed.lease_seq = job->lease_seq;
     failed.fail_code = spec->fail_code;
     failed.blob_slot = spec->blob_slot;
-    (void)content_bind_emit_content_failed(out, &failed);
+    content_bind_emit_content_failed(out, &failed);
 }
 
 static void cbind_emit_run_start(const cbind_job *job, ev_out *out) {
@@ -51,7 +54,7 @@ static void cbind_emit_run_start(const cbind_job *job, ev_out *out) {
     memcpy(wanted.pub_id, job->pub_id, WORK_CONTENT_ID_BYTES);
     memcpy(wanted.playbook_hash, job->playbook_hash, WORK_CONTENT_HASH_BYTES);
     memcpy(wanted.content_hash, job->content_hash, WORK_CONTENT_HASH_BYTES);
-    (void)content_bind_emit_run_wanted(out, &wanted);
+    content_bind_emit_run_wanted(out, &wanted);
 }
 
 static void cbind_emit_stage(const cbind_job *job, ev_out *out) {
@@ -96,17 +99,17 @@ void content_bind_on_tick(const ev_view *view, const ev_head *head, const clock_
     if (need.seconds != 0u) {
         outcall_want want = {.call = cbind_next_call_id(state), .service = CBIND_SERVICE, .operation = CBIND_OP_BLOB,
                              .budget_ms = cbind_budget_ms(&state->config), .attempts_max = 1u};
-        (void)content_bind_emit_want(out, &want);
+        content_bind_emit_want(out, &want);
         need = (clockwake_need){.seconds = 0u, .data_time = false};
     }
-    (void)clockwake_after_tick(out, CBIND_SLOT_CLOCK_WAKE, need, event);
+    clockwake_after_tick(out, CBIND_SLOT_CLOCK_WAKE, need, event);
 }
 
 void content_bind_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
     (void)view;
     (void)head;
     (void)event;
-    (void)clockwake_after_start(out, CBIND_SLOT_CLOCK_WAKE, (clockwake_need){.seconds = 0u, .data_time = false});
+    clockwake_after_start(out, CBIND_SLOT_CLOCK_WAKE, (clockwake_need){.seconds = 0u, .data_time = false});
 }
 
 static void cbind_fail_job_event(const work_club_job_content *event, uint8_t fail_code, uint8_t bad_slot, ev_out *out) {
@@ -133,7 +136,7 @@ void content_bind_on_job_content(const ev_view *view, const ev_head *head, const
     }
     fail_code = cbind_job_precheck(event, images, &bad_slot);
     if (fail_code != WORK_FAIL_NONE) { cbind_fail_job_event(event, fail_code, bad_slot, out); return; }
-    (void)clockwake_after_step(out, CBIND_SLOT_CLOCK_WAKE, (clockwake_need){.seconds = 1u, .data_time = true},
+    clockwake_after_step(out, CBIND_SLOT_CLOCK_WAKE, (clockwake_need){.seconds = 1u, .data_time = true},
                                state->wake_seconds);
 }
 
@@ -143,7 +146,7 @@ static void cbind_emit_go_req(const cbind_req_ctx *ctx, ev_out *out) {
     unsigned char *dst;
     if (outcome != OUTCALL_OUTCOME_OK) {
         outcall_result refused = {.go_seq = ctx->head->seq, .outcome = cbind_u8_of(outcome), .exchanged = 0u};
-        (void)content_bind_emit_result(out, &refused);
+        content_bind_emit_result(out, &refused);
         return;
     }
     dst = content_bind_emit_request(out, &built.fixed, built.tail_bytes);
@@ -190,7 +193,7 @@ static void cbind_finish_answer(const cbind_reply_ctx *ctx, const cbind_answer_s
                              .exchanged = event->exchanged != 0u ? 1u : 0u};
     memcpy(arg.job_id, state->job.job_id, WORK_CONTENT_ID_BYTES);
     memcpy(result.done_arg, &arg, sizeof arg);
-    (void)content_bind_emit_result(ctx->out, &result);
+    content_bind_emit_result(ctx->out, &result);
 }
 
 static void cbind_answer_emit(const cbind_reply_ctx *ctx, uint8_t verdict, uint8_t fail_code, uint32_t untypeable) {
@@ -236,15 +239,15 @@ static uint8_t cbind_answer_outcome_fail(const outcall_answered_headers *event) 
     if (event->outcome != OUTCALL_OUTCOME_OK) {
         return event->outcome == OUTCALL_OUTCOME_TOO_LARGE ? WORK_FAIL_BLOB_TOO_LARGE : WORK_FAIL_BLOB_FETCH;
     }
-    if (event->status != 200u) return event->status == 413u ? WORK_FAIL_BLOB_TOO_LARGE : WORK_FAIL_BLOB_FETCH;
+    if (event->status != HTTP_STATUS_OK) return event->status == HTTP_STATUS_CONTENT_TOO_LARGE ? WORK_FAIL_BLOB_TOO_LARGE : WORK_FAIL_BLOB_FETCH;
     return WORK_FAIL_NONE;
 }
 
-static uint8_t cbind_verify_decoded_text(core_str_t text, const uint8_t expected_hash[32], uint32_t expected_len) {
-    uint8_t computed[32];
+static uint8_t cbind_verify_decoded_text(core_str_t text, const uint8_t expected_hash[WORK_CONTENT_HASH_BYTES], uint32_t expected_len) {
+    uint8_t computed[WORK_CONTENT_HASH_BYTES];
     if (text.len != expected_len) return WORK_FAIL_BLOB_LEN_MISMATCH;
     if (!sha256_of(text.ptr == NULL ? "" : text.ptr, text.len, computed)) return WORK_FAIL_BLOB_HASH_MISMATCH;
-    return memcmp(computed, expected_hash, 32u) == 0 ? WORK_FAIL_NONE : WORK_FAIL_BLOB_HASH_MISMATCH;
+    return memcmp(computed, expected_hash, sizeof computed) == 0 ? WORK_FAIL_NONE : WORK_FAIL_BLOB_HASH_MISMATCH;
 }
 
 static uint8_t cbind_parse_answer(const cbind_reply_ctx *ctx, cbind_reply_parsed *reply) {
@@ -258,15 +261,15 @@ static uint8_t cbind_parse_answer(const cbind_reply_ctx *ctx, cbind_reply_parsed
 }
 
 static uint8_t cbind_verify_answer_envelope_hash(const cbind_reply_ctx *ctx) {
-    uint8_t computed[32];
+    uint8_t computed[WORK_CONTENT_HASH_BYTES];
     if (ctx->event->in_blob == 0u) return WORK_FAIL_NONE;
     if (!sha256_of(ctx->body.ptr == NULL ? "" : ctx->body.ptr, ctx->body.len, computed)) {
         return WORK_FAIL_BLOB_HASH_MISMATCH;
     }
-    return memcmp(computed, ctx->event->blob_hash, 32u) == 0 ? WORK_FAIL_NONE : WORK_FAIL_BLOB_HASH_MISMATCH;
+    return memcmp(computed, ctx->event->blob_hash, sizeof computed) == 0 ? WORK_FAIL_NONE : WORK_FAIL_BLOB_HASH_MISMATCH;
 }
 
-static uint8_t cbind_verify_answer_head(cbind_reply_ctx *ctx, uint8_t expected_hash[32], uint32_t *expected_len) {
+static uint8_t cbind_verify_answer_head(cbind_reply_ctx *ctx, uint8_t expected_hash[WORK_CONTENT_HASH_BYTES], uint32_t *expected_len) {
     uint8_t err_code = cbind_answer_outcome_fail(ctx->event);
     if (err_code != WORK_FAIL_NONE) return err_code;
     if (!cbind_expected_blob(ctx->state, ctx->state->fetch_slot, expected_hash, expected_len)) return WORK_FAIL_BLOB_FETCH;
@@ -276,7 +279,7 @@ static uint8_t cbind_verify_answer_head(cbind_reply_ctx *ctx, uint8_t expected_h
 }
 
 static uint8_t cbind_verify_blob_reply(cbind_reply_ctx *ctx) {
-    uint8_t expected_hash[32];
+    uint8_t expected_hash[WORK_CONTENT_HASH_BYTES];
     uint32_t expected_len = 0u;
     cbind_reply_parsed reply;
     uint8_t err_code = cbind_verify_answer_head(ctx, expected_hash, &expected_len);
@@ -334,7 +337,7 @@ static void cbind_done_fail(const content_bind_state *state, const cbind_done_ar
         .blob_slot = arg->blob_slot <= WORK_CONTENT_IMAGES_MAX ? arg->blob_slot : 0u,
         .untypeable_count = arg->untypeable_count};
     cbind_emit_fail(&state->job, &spec, out);
-    (void)clockwake_after_step(out, CBIND_SLOT_CLOCK_WAKE, (clockwake_need){.seconds = 0u, .data_time = false},
+    clockwake_after_step(out, CBIND_SLOT_CLOCK_WAKE, (clockwake_need){.seconds = 0u, .data_time = false},
                                state->wake_seconds);
 }
 
@@ -357,7 +360,7 @@ void content_bind_on_done(const ev_view *view, const ev_head *head, const outcal
     if (state->fetch_slot < state->job.image_count) next_need = (clockwake_need){.seconds = 1u, .data_time = true};
     else if (state->job.image_count > 0u) cbind_emit_stage(&state->job, out);
     else cbind_emit_run_start(&state->job, out);
-    (void)clockwake_after_step(out, CBIND_SLOT_CLOCK_WAKE, next_need, state->wake_seconds);
+    clockwake_after_step(out, CBIND_SLOT_CLOCK_WAKE, next_need, state->wake_seconds);
 }
 
 void content_bind_on_media_staged(const ev_view *view, const ev_head *head, const work_media_staged *event, ev_out *out) {
@@ -383,7 +386,7 @@ static void cbind_on_wake_event(const ev_view *view, const ev_head *head, ev_out
     next = *state;
     next.console_locked = 0u;
     next.monitor_down = 0u;
-    (void)clockwake_after_step(out, CBIND_SLOT_CLOCK_WAKE, cbind_need_of(&next), state->wake_seconds);
+    clockwake_after_step(out, CBIND_SLOT_CLOCK_WAKE, cbind_need_of(&next), state->wake_seconds);
 }
 
 void content_bind_on_unlocked(const ev_view *view, const ev_head *head,

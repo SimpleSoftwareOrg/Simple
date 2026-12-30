@@ -9,6 +9,8 @@ enum {
     INBOX_SYSTEM_NUMBER = 8,
     INBOX_MAIL_SLOT = 1,
     INBOX_MAIL_INSTANCES = 11,
+    INBOX_MAIL_MESSAGES_AT = 0,
+    INBOX_MAIL_REPLIES_AT = 1,
     INBOX_SOURCES_SLOT = 2,
     INBOX_SOURCES_INSTANCES = 11,
     INBOX_INPUT_COUNT = 39,
@@ -21,6 +23,6 @@ enum {
 
 extern const ev_system inbox_system;
 
-uint32_t inbox_blob_fate(const void *context, const unsigned char *hash);
+__attribute__((warn_unused_result)) uint32_t inbox_blob_fate(const void *context, const unsigned char *hash);
 
 #endif

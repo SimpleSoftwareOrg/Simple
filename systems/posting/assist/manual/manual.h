@@ -245,27 +245,27 @@ _Static_assert(MANUAL_HISTORY_CAP == 4096, "history cap matches publications cap
 extern const ev_module manual_module;
 
 void manual_init(manual_state *state);
-bool manual_set_image_base(manual_state *state, const char *base_url, uint16_t base_bytes);
+__attribute__((warn_unused_result)) bool manual_set_image_base(manual_state *state, const char *base_url, uint16_t base_bytes);
 
-bool manual_pub_key(const uint8_t post_id[ASSIST_ID_BYTES], uint32_t revision, uint8_t channel,
-                    uint8_t out_key[ASSIST_ID_BYTES]);
-bool manual_url_valid(const char *url, uint16_t url_bytes);
-const char *manual_close_reason_text(uint8_t close_reason);
-const char *manual_refusal_text(uint8_t reason);
+__attribute__((warn_unused_result)) bool manual_pub_key(const uint8_t post_id[ASSIST_ID_BYTES], uint32_t revision, uint8_t channel,
+                                                        uint8_t out_key[ASSIST_ID_BYTES]);
+__attribute__((warn_unused_result)) bool manual_url_valid(const char *url, uint16_t url_bytes);
+__attribute__((warn_unused_result)) const char *manual_close_reason_text(uint8_t close_reason);
+__attribute__((warn_unused_result)) const char *manual_refusal_text(uint8_t reason);
 
-bool manual_open(const manual_state *state, const manual_open_req *request, manual_outcome *outcome);
-bool manual_pack(const manual_state *state, const manual_pack_req *request, manual_pack_buf *buf,
-                 manual_pack_view *view);
-bool manual_record_link(const manual_state *state, const manual_link_req *request, manual_link_view *answer,
-                        manual_outcome *outcome);
-bool manual_close_unposted(const manual_state *state, const manual_close_req *request, manual_outcome *outcome);
+__attribute__((warn_unused_result)) bool manual_open(const manual_state *state, const manual_open_req *request, manual_outcome *outcome);
+__attribute__((warn_unused_result)) bool manual_pack(const manual_state *state, const manual_pack_req *request, manual_pack_buf *buf,
+                                                     manual_pack_view *view);
+__attribute__((warn_unused_result)) bool manual_record_link(const manual_state *state, const manual_link_req *request, manual_link_view *answer,
+                                                            manual_outcome *outcome);
+__attribute__((warn_unused_result)) bool manual_close_unposted(const manual_state *state, const manual_close_req *request, manual_outcome *outcome);
 
-bool manual_fold(manual_state *state, const ev_head *head, const void *payload);
+__attribute__((warn_unused_result)) bool manual_fold(manual_state *state, const ev_head *head, const void *payload);
 
-uint32_t manual_open_count(const manual_state *state);
-size_t manual_open_list(const manual_state *state, manual_summary_page *page);
-bool manual_pack_of(const manual_state *state, const uint8_t pub_id[ASSIST_ID_BYTES], manual_pack_summary *summary);
-uint32_t manual_waiting_for_channel(const manual_state *state, uint8_t channel);
-bool manual_history_of(const manual_state *state, const uint8_t pub_id[ASSIST_ID_BYTES], manual_history_view *view);
+__attribute__((warn_unused_result)) uint32_t manual_open_count(const manual_state *state);
+__attribute__((warn_unused_result)) size_t manual_open_list(const manual_state *state, manual_summary_page *page);
+__attribute__((warn_unused_result)) bool manual_pack_of(const manual_state *state, const uint8_t pub_id[ASSIST_ID_BYTES], manual_pack_summary *summary);
+__attribute__((warn_unused_result)) uint32_t manual_waiting_for_channel(const manual_state *state, uint8_t channel);
+__attribute__((warn_unused_result)) bool manual_history_of(const manual_state *state, const uint8_t pub_id[ASSIST_ID_BYTES], manual_history_view *view);
 
 #endif

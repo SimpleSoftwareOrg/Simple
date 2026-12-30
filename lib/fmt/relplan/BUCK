@@ -1,0 +1,21 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "relplan",
+    srcs = glob(["src/*.c"]),
+    headers = ["relplan.h"] + glob(["src/*.h"]),
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "relplan_kit",
+    headers = ["tests/relplan_kit.h"],
+    exported_deps = [":relplan"],
+)
+
+c_test(name = "relplan_read_test", srcs = ["tests/relplan_read_test.c"], deps = [":relplan_kit"])
+
+c_test(name = "relplan_rules_test", srcs = ["tests/relplan_rules_test.c"], deps = [":relplan_kit"])
+
+c_fuzz(name = "relplan_fuzz", srcs = ["tests/relplan_fuzz.c"], deps = [":relplan_kit"])

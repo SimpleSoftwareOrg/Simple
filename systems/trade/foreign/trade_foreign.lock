@@ -1,7 +1,7 @@
 lock 1 trade.foreign 15
 0 call.request_5 feffa8ef64a3cb8241c28b803687f767905f5cb3836b21acf3e1119bdf8744be
 range field ticket.tool 0 159
-range field ticket.caller 1 3
+range field ticket.caller 1 5
 range field address.system 1 16
 range field address.slot 1 5
 range field args_bytes 0 65472
@@ -10,7 +10,7 @@ range field address.system 1 16
 range field address.slot 1 5
 range field row_kind 1 5
 range field verdict 1 6
-range field row 0 255
+range field row 0 319
 2 money.sales_receipt_set 931ee29c2d7e63733996c32bb8b3e98cab8eb9a163ad41cf07bbe3c4fe4f6389
 range field receipt 1 4294967295
 range field night 10957 47481

@@ -1,8 +1,11 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/jpull/jpull.h"
 #include "systems/desk/shared/key_plan/key_plan.h"
 #include "systems/desk/work/content_bind/src/cbind_internal.h"
+
+enum { KEY_TEXT_DEPTH_MAX = 2 };
 
 typedef struct cbind_name_row {
     const char *name;
@@ -63,7 +66,7 @@ bool cbind_check_text(core_str_t text, uint32_t *out_key_events, uint32_t *out_u
     return bad == 0u;
 }
 
-static bool cbind_decoded_key_at(core_str_t decoded, uint32_t key_index,
+__attribute__((noinline)) static bool cbind_decoded_key_at(core_str_t decoded, uint32_t key_index,
                                  uint16_t *out_key_code, uint8_t *out_pressed) {
     key_plan_step steps[KEY_PLAN_STEPS_MAX];
     uint32_t cursor = 0u;
@@ -87,7 +90,7 @@ static bool cbind_decoded_key_at(core_str_t decoded, uint32_t key_index,
 static bool cbind_key_query_ok(const cbind_key_query *query) {
     if (query == NULL || query->slice == NULL || query->scratch == NULL) return false;
     if (query->scratch_cap < WORK_CONTENT_TEXT_MAX) return false;
-    if (query->slice_len < 2u || query->slice_len > WORK_CONTENT_TEXT_MAX) return false;
+    if (query->slice_len < WORK_CONTENT_QUOTES_BYTES || query->slice_len > WORK_CONTENT_TEXT_MAX) return false;
     return query->slice[0] == '"' && query->slice[query->slice_len - 1u] == '"';
 }
 
@@ -95,7 +98,7 @@ bool cbind_blob_key_at(const cbind_key_query *query, uint16_t *out_key_code, uin
     jpull_t parser;
     jpull_tok_t tok;
     jpull_tok_t end_tok;
-    jpull_limits_t limits = {2u, WORK_CONTENT_TEXT_MAX, false};
+    jpull_limits_t limits = {KEY_TEXT_DEPTH_MAX, WORK_CONTENT_TEXT_MAX, false};
     if (out_key_code == NULL || out_pressed == NULL || !cbind_key_query_ok(query)) return false;
     if (!jpull_init(&parser, query->scratch, query->scratch_cap, &limits)) return false;
     if (!jpull_feed(&parser, (core_str_t){(const char *)query->slice, query->slice_len}, true)) return false;
@@ -128,7 +131,7 @@ static bool cbind_media_dir_has_dotdot(core_str_t path) {
 }
 
 static bool cbind_media_byte_ok(unsigned char byte_val) {
-    return byte_val >= 0x20u && byte_val <= 0x7Eu;
+    return byte_val == ' ' || core_ascii_visible(byte_val);
 }
 
 bool cbind_media_dir_ok(core_str_t path) {

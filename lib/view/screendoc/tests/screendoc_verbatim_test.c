@@ -22,7 +22,7 @@ static const char *verbatim_place(const char *document, uint32_t number) {
 static const char *verbatim_with(const char *document, const char *place, const char *fresh) {
     static char bytes[VERBATIM_TEXT_BYTES];
     core_buf_t text;
-    core_buf_init(&text, bytes, sizeof bytes);
+    (void)core_buf_init(&text, bytes, sizeof bytes);
     core_buf_put(&text, document, (size_t)(place - document));
     core_buf_put_str(&text, core_str_from_cstr(fresh));
     core_buf_put_str(&text, core_str_from_cstr(place + strlen(verbatim_flag)));

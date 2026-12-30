@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/drv/loop/tests/fixture.h"
+#include "lib/sim/testfit/testfit.h"
 
 fake_driver fake_drivers[FIXTURE_DRIVERS];
 uint8_t turn_log[TURN_LOG];
@@ -12,6 +13,7 @@ uint8_t take_held_log[TURN_LOG];
 uint32_t first_unoffered;
 uint32_t take_log_count;
 void (*fake_turn_hook)(void);
+void (*fake_take_hook)(void);
 
 enum { UNKNOWN_BASE = 1000000 };
 
@@ -24,6 +26,7 @@ void fake_reset(void) {
     first_unoffered = 0;
     take_log_count = 0;
     fake_turn_hook = NULL;
+    fake_take_hook = NULL;
     for (uint8_t index = 0; index < FIXTURE_DRIVERS; index++) {
         fake_driver *driver = &fake_drivers[index];
         driver->number = index;
@@ -68,7 +71,7 @@ static void spin_again(fake_driver *driver, const evhost_delivery *delivery) {
 static uint8_t holding_mask(void) {
     uint8_t mask = 0;
     for (uint8_t index = 0; index < FIXTURE_DRIVERS; index++) {
-        if (drv_inlet_holding(&fake_drivers[index].inlet)) mask |= (uint8_t)(1u << index);
+        if (drv_inlet_holding(&fake_drivers[index].inlet)) mask |= testfit_u8(1u << index);
     }
     return mask;
 }
@@ -98,6 +101,7 @@ static bool fake_take(void *self, const evhost_delivery *delivery) {
         evhost_input input = fx_input(CALM, ACT_QUIET, UNKNOWN_BASE + delivery->head.seq, &ask);
         driver->last_push = drv_inlet_push(&driver->inlet, &input);
     }
+    if (fake_take_hook != NULL) fake_take_hook();
     if (driver->refuse_at == 0 || driver->seen_count != driver->refuse_at) return true;
     driver->seen[(driver->seen_count - 1u) % FAKE_SEEN].refused = true;
     return false;

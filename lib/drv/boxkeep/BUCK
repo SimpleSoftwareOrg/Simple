@@ -4,10 +4,12 @@ c_library(
     name = "boxkeep",
     srcs = [
         "src/boxkeep_begin.c",
+        "src/boxkeep_clear.c",
         "src/boxkeep_end.c",
         "src/boxkeep_files.c",
         "src/boxkeep_limit.c",
         "src/boxkeep_program.c",
+        "src/boxkeep_settle.c",
     ],
     headers = [
         "boxkeep.h",
@@ -50,5 +52,9 @@ c_test(name = "boxkeep_refuse_test", srcs = ["tests/boxkeep_refuse_test.c"], dep
 c_test(name = "boxkeep_death_test", srcs = ["tests/boxkeep_death_test.c"], deps = _DEPS)
 
 c_test(name = "boxkeep_disk_test", srcs = ["tests/boxkeep_disk_test.c"], deps = _DEPS)
+
+c_test(name = "boxkeep_clear_test", srcs = ["tests/boxkeep_clear_test.c"], deps = _DEPS)
+
+c_test(name = "boxkeep_settle_test", srcs = ["tests/boxkeep_settle_test.c"], deps = _DEPS)
 
 c_test(name = "boxkeep_limit_test", srcs = ["tests/boxkeep_limit_test.c"], deps = _DEPS)

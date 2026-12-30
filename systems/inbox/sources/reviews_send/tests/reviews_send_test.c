@@ -108,7 +108,7 @@ static void reviews_send_check_path(ctest_t *test, const reviews_send_req_parts 
 static void t_reviews_send_request_blobs_shape_pinned(ctest_t *test) {
     ev_head head;
     const unsigned char *payload = NULL;
-    reviews_send_req_parts parts;
+    static reviews_send_req_parts parts;
     CHECK(test, reviews_send_bench_open());
     CHECK(test, reviews_send_start_one(test, 0x11U, 7U, NULL) != NULL);
     CHECK_EQ_U64(test, reviews_send_bench_count_kind(SOURCES_OUTCALL_RESULT), 0);

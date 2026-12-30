@@ -13,18 +13,19 @@
 #include "systems/front/system/front_system.h"
 #include "systems/front/system/front_table.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
+#include "systems/posting/editorial/posting_ask/tests/posting_ask_sheet_kit.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/foreign/posting_foreign.h"
-#include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 #include "systems/venue/feedback/catalog/feedback_catalog.h"
 #include "systems/venue/foreign/venue_foreign.h"
 #include "systems/venue/people/catalog/people_catalog.h"
 #include "systems/venue/reservations/catalog/reservations_catalog.h"
 #include "systems/venue/staff/catalog/staff_catalog.h"
+#include "tools/postshadow/tests/postshadow_app_kit.h"
 
 enum {
     CLUB_POSTING_TEST_OWNER_NUM = 1, CLUB_POSTING_TEST_TEXT_BYTES = 2048,
@@ -269,6 +270,8 @@ static bool club_posting_test_setup_posting(uint8_t switch_on) {
     editorial_posting_editor_set editor = {.person = CLUB_POSTING_TEST_OWNER_NUM, .role = 2u};
     editorial_posting_approver_set approver = {.person = CLUB_POSTING_TEST_OWNER_NUM, .enabled = 1u};
     channels_switch_set toggle = {.person = CLUB_POSTING_TEST_OWNER_NUM, .channel = 1u, .enabled = switch_on};
+    const editorial_rule_zone_set zone = {.std_offset_s = 7200, .dst_offset_s = 7200};
+    if (!club_posting_test_push(CLUB_POSTING, EDITORIAL_RULE_ZONE_SET, &zone, sizeof zone)) return false;
     if (!club_posting_test_setup_channel()) return false;
     if (!club_posting_test_push(CLUB_POSTING, EDITORIAL_ROUTE_SET, &route, sizeof route)) return false;
     memcpy(club_posting_test_buf, &rids, sizeof rids);
@@ -371,6 +374,16 @@ static void club_posting_test_t_venue_events_match_without_posting(ctest_t *test
     CHECK(test, club_posting_test_snaps_equal());
 }
 
+static const void *club_posting_test_state(const char *selector) {
+    uint32_t bytes = 0;
+    return hostsim_state(&club_sim_host, CLUB_POSTING, selector, &bytes);
+}
+
+static bool club_posting_test_sheet(const uint8_t post_id[EDITORIAL_ID_BYTES], char hex_hash[65]) {
+    const posting_ask_sheet_kit kit = {.state = club_posting_test_state, .now_us = (int64_t)hostsim_wall_ms(&club_sim_host) * 1000};
+    return posting_ask_sheet_kit_hex(&kit, post_id, hex_hash);
+}
+
 static bool club_posting_test_approve_and_schedule(ctest_t *test, uint8_t post_id[EDITORIAL_ID_BYTES],
                                                    char hex_post[33]) {
     static char hex_hash[65];
@@ -378,13 +391,11 @@ static bool club_posting_test_approve_and_schedule(ctest_t *test, uint8_t post_i
     uint32_t bytes = 0;
     const posts_state *posts = hostsim_state(&club_sim_host, CLUB_POSTING, "editorial.posts", &bytes);
     const posts_entry *entry = posts == NULL ? NULL : posts_find(posts, post_id);
-    const posting_content_state *content;
     int64_t due_utc;
     CHECK(test, entry != NULL && entry->state == EDITORIAL_POST_DRAFT);
     if (entry == NULL) return false;
     due_utc = (int64_t)hostsim_wall_ms(&club_sim_host) / 1000 + CLUB_POSTING_TEST_ONE_HOUR_S;
-    content = hostsim_state(&club_sim_host, CLUB_POSTING, "posting.content", &bytes);
-    if (content == NULL || !posting_content_kit_hex(content, post_id, hex_hash)) return false;
+    if (!club_posting_test_sheet(post_id, hex_hash)) return false;
     (void)snprintf(args, sizeof args, "\"action\":\"approve\",\"post_id\":\"%s\",\"content_hash\":\"%s\"",
                    hex_post, hex_hash);
     if (!club_posting_test_call_ok("caller01", "posting", args)) return false;
@@ -405,9 +416,8 @@ static void club_posting_test_check_list_and_refusal(ctest_t *test, const char *
     CHECK(test, club_posting_test_call_refused("caller02", "posting", args));
 }
 
-static void club_posting_test_check_tool_flow(ctest_t *test, uint8_t switch_on) {
+static void club_posting_test_plan_a_post(ctest_t *test, uint8_t switch_on, uint8_t post_id[EDITORIAL_ID_BYTES]) {
     static uint8_t event_id[CALENDAR_ID_BYTES];
-    static uint8_t post_id[EDITORIAL_ID_BYTES];
     static char hex_post[33];
     CHECK(test, club_posting_test_start());
     CHECK(test, club_posting_test_call_ok("caller01", "people", "\"action\":\"add\",\"name\":\"guest\",\"email\":\"caller02@example.org\""));
@@ -418,6 +428,11 @@ static void club_posting_test_check_tool_flow(ctest_t *test, uint8_t switch_on) 
     club_posting_test_hex(post_id, EDITORIAL_ID_BYTES, hex_post);
     club_posting_test_check_list_and_refusal(test, hex_post);
     CHECK(test, club_posting_test_approve_and_schedule(test, post_id, hex_post));
+}
+
+static void club_posting_test_check_tool_flow(ctest_t *test, uint8_t switch_on) {
+    static uint8_t post_id[EDITORIAL_ID_BYTES];
+    club_posting_test_plan_a_post(test, switch_on, post_id);
     CHECK_EQ_I64(test, hostsim_run_for(&club_sim_host, CLUB_POSTING_TEST_ONE_HOUR_S * 1000u + CLUB_POSTING_TEST_TEN_MIN_MS), HOSTSIM_RUNNING);
 }
 
@@ -443,8 +458,30 @@ static void club_posting_test_t_switch_on_sends_one_request_with_text(ctest_t *t
     CHECK(test, club_sim_stopped());
 }
 
+static void club_posting_test_t_the_shadow_tool_finds_a_post_with_its_event(ctest_t *test) {
+    static uint8_t post_id[EDITORIAL_ID_BYTES];
+    postshadow_app_sent sent = {.published_utc = 0};
+    const posts_entry *entry;
+    int exit_code = -1;
+    club_posting_test_plan_a_post(test, 0u, post_id);
+    entry = posts_find(club_posting_test_state("editorial.posts"), post_id);
+    CHECK(test, entry != NULL);
+    if (entry == NULL) return;
+    memcpy(sent.event_id, entry->event_id, sizeof sent.event_id);
+    sent.published_utc = entry->due_utc;
+    sent.text = posts_text_of(club_posting_test_state("editorial.posts"), post_id);
+    CHECK(test, core_str_find(sent.text, core_str_from_cstr("Approved band copy")) != CORE_NPOS);
+    CHECK(test, club_sim_stopped());
+    CHECK_EQ_U64(test, postshadow_app_compare(hostsim_files(&club_sim_host, HOSTSIM_PLACE_DATA), &sent, &exit_code)->match, 1u);
+    CHECK_EQ_I64(test, exit_code, 0);
+    sent.published_utc += CLUB_POSTING_TEST_ONE_HOUR_S;
+    CHECK_EQ_U64(test, postshadow_app_compare(hostsim_files(&club_sim_host, HOSTSIM_PLACE_DATA), &sent, &exit_code)->time_differs, 1u);
+    CHECK_EQ_I64(test, exit_code, 1);
+}
+
 CTEST_SUITE("club_posting",
             {"silent_day_and_empty_lists_refuse_owner", club_posting_test_t_silent_day_and_empty_lists_refuse_owner},
             {"venue_events_match_without_posting", club_posting_test_t_venue_events_match_without_posting},
             {"switch_off_waits_without_outside_calls", club_posting_test_t_switch_off_waits_without_outside_calls},
-            {"switch_on_sends_one_request_with_text", club_posting_test_t_switch_on_sends_one_request_with_text})
+            {"switch_on_sends_one_request_with_text", club_posting_test_t_switch_on_sends_one_request_with_text},
+            {"the_shadow_tool_finds_a_post_with_its_event", club_posting_test_t_the_shadow_tool_finds_a_post_with_its_event})

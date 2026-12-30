@@ -34,10 +34,10 @@ _Static_assert(sizeof(rs256_key_t) == 520, "an RS256 public key is 520 bytes");
 _Static_assert(offsetof(rs256_key_t, e) == 4, "rs256_key_t has no implicit padding");
 _Static_assert(offsetof(rs256_key_t, n) == 8, "rs256_key_t has no implicit padding");
 
-rs256_rc_t rs256_key_set(rs256_key_t *key, const uint8_t *n, size_t n_len, const uint8_t *e, size_t e_len);
+__attribute__((warn_unused_result)) rs256_rc_t rs256_key_set(rs256_key_t *key, const uint8_t *n, size_t n_len, const uint8_t *e, size_t e_len);
 
-bool rs256_key_ok(const rs256_key_t *key);
+__attribute__((warn_unused_result)) bool rs256_key_ok(const rs256_key_t *key);
 
-rs256_rc_t rs256_verify(const rs256_key_t *key, const uint8_t *msg, size_t msg_len, const uint8_t *sig,
-                        size_t sig_len, void *work, size_t work_cap, size_t *work_used);
+__attribute__((warn_unused_result)) rs256_rc_t rs256_verify(const rs256_key_t *key, const uint8_t *msg, size_t msg_len, const uint8_t *sig,
+                                                            size_t sig_len, void *work, size_t work_cap, size_t *work_used);
 #endif

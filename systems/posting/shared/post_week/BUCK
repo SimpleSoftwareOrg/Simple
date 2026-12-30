@@ -1,0 +1,34 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "post_week",
+    srcs = ["src/post_week.c"],
+    headers = ["post_week.h"],
+    deps = ["//systems/posting/shared/posting_approval:posting_approval"],
+    exported_deps = [
+        "//systems/posting/shared/post_nights:post_nights",
+        "//systems/posting/shared/posting_book:posting_book",
+        "//systems/posting/shared/posting_event_book:posting_event_book",
+        "//systems/posting/shared/posting_event_times:posting_event_times",
+        "//systems/posting/shared/posting_zone:posting_zone",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "post_week_test",
+    srcs = ["tests/post_week_test.c"],
+    deps = [
+        ":post_week",
+        "//systems/posting/shared/posting_approval:posting_approval",
+    ],
+)
+
+c_test(
+    name = "post_week_names_test",
+    srcs = ["tests/post_week_names_test.c"],
+    deps = [
+        ":post_week",
+        "//systems/posting/shared/posting_approval:posting_approval",
+    ],
+)

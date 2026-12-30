@@ -14,7 +14,7 @@ to be the composition root's `static`s.
 | Part | Functions | File |
 |---|---|---|
 | path parser | `media_path_parse` | `src/media_path.c` |
-| request head check | `media_head_check` | `src/media_check.c` (order, routes, bodies); grammar, origin and token rules in `lib/drv/webhead` |
+| request head check | `media_head_check` | `src/media_check.c` (order, routes, bodies), `src/media_person.c` (who asks); grammar, origin and token rules in `lib/drv/webhead` |
 | sniffing | `media_sniff`, `media_type_is_image`, `media_type_is_video` | `src/media_sniff.c` |
 | store | `media_store_init`, `media_part_write`, `media_done`, `media_sweep`, `media_part_read` | `src/media_store.c`, `src/media_done.c`, `src/media_sweep.c`, `src/media_names.c` |
 | room and removal | `media_admit`, `media_release`, `media_drop`, `media_clear`, `media_orphans`, `media_reap_step` | `src/media_space.c`, `src/media_walk.c`, `src/media_reap.c` |

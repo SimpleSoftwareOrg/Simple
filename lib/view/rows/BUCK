@@ -4,13 +4,19 @@ c_library(
     name = "rows",
     srcs = [
         "src/rows_align.c",
+        "src/rows_bound.c",
         "src/rows_build.c",
         "src/rows_closed.c",
         "src/rows_collect.c",
         "src/rows_data.c",
+        "src/rows_fact.c",
+        "src/rows_field.c",
         "src/rows_ids.c",
+        "src/rows_kind.c",
         "src/rows_left.c",
         "src/rows_render.c",
+        "src/rows_look.c",
+        "src/rows_page.c",
         "src/rows_reply.c",
         "src/rows_rest.c",
         "src/rows_show.c",
@@ -48,6 +54,8 @@ c_library(
 
 c_test(name = "rows_wire_test", srcs = ["tests/rows_wire_test.c"], deps = [":rows", ":kit"])
 
+c_test(name = "rows_bound_test", srcs = ["tests/rows_bound_test.c"], deps = [":rows"])
+
 c_test(name = "rows_build_test", srcs = ["tests/rows_build_test.c"], deps = [":rows", ":kit"])
 
 c_test(name = "rows_reply_test", srcs = ["tests/rows_reply_test.c"], deps = [":rows", ":kit"])
@@ -76,6 +84,14 @@ c_test(name = "rows_collect_test", srcs = ["tests/rows_collect_test.c"], deps = 
 
 c_test(name = "rows_columns_test", srcs = ["tests/rows_columns_test.c"], deps = [":rows"])
 
+c_test(name = "rows_words_of_test", srcs = ["tests/rows_words_of_test.c"], deps = [":rows"])
+
+c_test(name = "rows_look_test", srcs = ["tests/rows_look_test.c"], deps = [":rows"])
+
+c_test(name = "rows_kinds_test", srcs = ["tests/rows_kinds_test.c"], deps = [":rows"])
+
+c_test(name = "rows_fact_test", srcs = ["tests/rows_fact_test.c"], deps = [":rows"])
+
 c_test(name = "rows_data_test", srcs = ["tests/rows_data_test.c"], deps = [":rows"])
 
 c_test(name = "rows_rest_test", srcs = ["tests/rows_rest_test.c"], deps = [":rows"])
@@ -83,6 +99,8 @@ c_test(name = "rows_rest_test", srcs = ["tests/rows_rest_test.c"], deps = [":row
 c_test(name = "rows_ids_test", srcs = ["tests/rows_ids_test.c"], deps = [":rows"])
 
 c_test(name = "rows_closed_test", srcs = ["tests/rows_closed_test.c"], deps = [":rows"])
+
+c_test(name = "rows_whole_test", srcs = ["tests/rows_whole_test.c"], deps = [":rows"])
 
 c_fuzz(name = "rows_data_fuzz", srcs = ["tests/rows_data_fuzz.c"], deps = [":rows", "//lib/fmt/jdom:jdom", "//lib/fmt/jutf8:jutf8"])
 

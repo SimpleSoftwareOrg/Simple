@@ -60,14 +60,14 @@ static void seed_rich_event(calendar_event_set *event) {
     set_image(&images[2], 50, "fifth", "https://media.club.example/e/5.jpg");
     set_image(&images[3], 20, "square", "https://media.club.example/e/2.jpg");
     set_image(&images[4], 40, "fourth", "https://media.club.example/e/4.jpg");
-    drafting_bench_enable_channel(1, 1, "one");
-    drafting_bench_enable_channel(2, 1, "two");
-    drafting_bench_set_route(&route_en);
-    drafting_bench_set_route(&route_bg);
-    drafting_bench_put_name(event->event_id, "Lantern Night");
-    drafting_bench_put_content(event->event_id, &content);
-    drafting_bench_put_tickets(event->event_id, tickets, 2, 0);
-    drafting_bench_put_images(event->event_id, images, 5, 0);
+    (void)drafting_bench_enable_channel(1, 1, "one");
+    (void)drafting_bench_enable_channel(2, 1, "two");
+    (void)drafting_bench_set_route(&route_en);
+    (void)drafting_bench_set_route(&route_bg);
+    (void)drafting_bench_put_name(event->event_id, "Lantern Night");
+    (void)drafting_bench_put_content(event->event_id, &content);
+    (void)drafting_bench_put_tickets(event->event_id, tickets, 2, 0);
+    (void)drafting_bench_put_images(event->event_id, images, 5, 0);
 }
 
 static void check_en_draft(ctest_t *test, const drafting_bench_draft_view *view) {

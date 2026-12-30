@@ -23,12 +23,12 @@ typedef struct disk_words_cursor {
     uint8_t reserved[2];
 } disk_words_cursor;
 
-uint64_t disk_words_sat_add(uint64_t total, uint64_t more);
-uint64_t disk_words_growth(const disk_book_row *row);
-bool disk_words_root_active(const disk_book *book, uint8_t root);
-bool disk_words_row_active(const disk_book *book, const disk_book_row *row);
-uint8_t disk_words_trouble(const disk_book_root *info);
-bool disk_words_next_place(const disk_book *book, uint32_t *place, uint8_t *root);
+__attribute__((warn_unused_result)) uint64_t disk_words_sat_add(uint64_t total, uint64_t more);
+__attribute__((warn_unused_result)) uint64_t disk_words_growth(const disk_book_row *row);
+__attribute__((warn_unused_result)) bool disk_words_root_active(const disk_book *book, uint8_t root);
+__attribute__((warn_unused_result)) bool disk_words_row_active(const disk_book *book, const disk_book_row *row);
+__attribute__((warn_unused_result)) uint8_t disk_words_trouble(const disk_book_root *info);
+__attribute__((warn_unused_result)) bool disk_words_next_place(const disk_book *book, uint32_t *place, uint8_t *root);
 
 void disk_words_capital(core_buf_t *buf);
 void disk_words_put_size(core_buf_t *buf, uint64_t bytes);
@@ -43,6 +43,6 @@ void disk_words_put_garbage_head(core_buf_t *buf, uint32_t count, uint64_t bytes
 void disk_words_put_garbage_where(core_buf_t *buf, const disk_book *book, const disk_book_row *row);
 void disk_words_put_more(core_buf_t *buf, uint32_t count, uint64_t bytes);
 
-bool disk_words_next_row(const disk_book *book, uint8_t kind, const disk_words_cursor *prev, disk_words_cursor *best);
+__attribute__((warn_unused_result)) bool disk_words_next_row(const disk_book *book, uint8_t kind, const disk_words_cursor *prev, disk_words_cursor *best);
 
 #endif

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/parse.h"
 #include "lib/fmt/cred/src/cred_scan.h"
 
@@ -23,7 +24,7 @@ static unsigned char escaped_symbol(core_str_t text, uint64_t offset, uint64_t *
         value = value * CRED_HEX_BASE + (unsigned)digit;
         *used = index + 1;
     }
-    return *used == ESCAPE_BYTES && value >= FIRST_VISIBLE && value <= LAST_VISIBLE ? (unsigned char)value : 0;
+    return *used == ESCAPE_BYTES && value >= FIRST_VISIBLE && value <= LAST_VISIBLE ? value & UINT8_MAX : 0;
 }
 
 unsigned char cred_decoded_symbol(core_str_t text, uint64_t offset, uint64_t *used) {
@@ -65,7 +66,7 @@ bool cred_piece_read(cred_piece *piece, core_str_t returned) {
     while (offset < returned.len) {
         uint64_t used = 0;
         (void)cred_decoded_symbol(returned, offset, &used);
-        piece->offset[piece->symbols] = (uint8_t)offset;
+        piece->offset[piece->symbols] = core_at_most_u8(offset, UINT8_MAX);
         piece->symbols++;
         offset += used;
     }

@@ -1,0 +1,57 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "includes",
+    srcs = [
+        "src/includes_closure.c",
+        "src/includes_cursor.c",
+        "src/includes_find.c",
+        "src/includes_read.c",
+    ],
+    headers = [
+        "includes.h",
+        "src/includes_internal.h",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "includes_kit",
+    srcs = ["tests/includes_kit.c"],
+    headers = ["tests/includes_kit.h"],
+    exported_deps = [
+        ":includes",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "includes_read_test",
+    srcs = ["tests/includes_read_test.c"],
+    deps = [":includes_kit"],
+)
+
+c_test(
+    name = "includes_unsafe_test",
+    srcs = ["tests/includes_unsafe_test.c"],
+    deps = [":includes_kit"],
+)
+
+c_test(
+    name = "includes_find_test",
+    srcs = ["tests/includes_find_test.c"],
+    deps = [":includes_kit"],
+)
+
+c_test(
+    name = "includes_closure_test",
+    srcs = ["tests/includes_closure_test.c"],
+    deps = [":includes_kit"],
+)
+
+c_fuzz(
+    name = "includes_fuzz",
+    srcs = ["tests/includes_fuzz.c"],
+    deps = [":includes_kit"],
+)

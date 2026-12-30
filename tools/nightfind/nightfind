@@ -1,0 +1,326 @@
+#!/usr/bin/env python3
+"""nightfind run SETTINGS [SECONDS] | count SETTINGS
+
+Uses an idle machine to look for faults: runs programs that play random input, each time with a seed nobody has tried, keeps what they
+find once, and stops when enough finds wait for a person.
+"""
+
+import argparse
+import contextlib
+import fcntl
+import hashlib
+import os
+import pathlib
+import random
+import re
+import resource
+import shlex
+import shutil
+import signal
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+
+DONE, WAITING, USAGE, LOCKED = 0, 1, 2, 3
+GB = 1_000_000_000
+RULES = {"state": 1, "fuzz": 1, "work": 2, "most": 1, "seconds": 1, "workers": 1, "memory": 1, "threads": 1, "stop": 1, "grace": 1}
+SEEDS = 1_000_000_000
+FILE_BYTES = 20_000_000
+LINE_MOST = 1000
+LIBFUZZER_INTERRUPTED = 72
+LOOK_SECONDS = 1
+FOUND = re.compile(r"^found (\S+ on \S+)", re.M)
+ASSERTION = re.compile(r"\S+:\d+: .*Assertion .* failed", re.M)
+SUMMARY = re.compile(r"^SUMMARY: \w+: (.*)$", re.M)
+FRAME = re.compile(r"^\s+#\d+ 0x[0-9a-f]+ +(?:in (\S+)|\(.*\+(0x[0-9a-f]+)\))", re.M)
+NO_PLACE = re.compile(r"abort|raise|gsignal|pthread_kill|__sanitizer|__interceptor|__asan|__ubsan|__assert|fuzzer::")
+NAMES_MOST, PLACES_MOST = 3, 12
+STOPS = (signal.SIGTERM, signal.SIGHUP, signal.SIGINT)
+FROM_OUTSIDE = tuple(code for name in (signal.SIGKILL, signal.SIGTERM, signal.SIGXFSZ) for code in (-name, 128 + name)) + (LIBFUZZER_INTERRUPTED,)
+NUMBERS = re.compile(r"0x[0-9a-f]+|\d+")
+
+
+class NightError(Exception):
+    pass
+
+
+class Settings:
+    def __init__(self, path):
+        self.rows = []
+        for number, line in enumerate(pathlib.Path(path).read_text(encoding="utf-8").splitlines(), 1):
+            words = shlex.split(line, comments=True)
+            if words and (words[0] not in RULES or len(words) - 1 < RULES[words[0]] or (words[0] != "work" and len(words) != 2)):
+                raise NightError(f"line {number}: {words[0]} is no rule or has the wrong number of words")
+            self.rows += [words] if words else []
+        self.state = pathlib.Path(self.one("state", "")).expanduser()
+        if not self.one("state", ""):
+            raise NightError("the settings need a line state")
+        self.finds = self.state / "finds"
+        self.finds.mkdir(mode=0o700, parents=True, exist_ok=True)
+        self.most = int(self.one("most", "20"))
+        self.seconds = int(self.one("seconds", "300"))
+        self.workers = int(self.one("workers", "4"))
+        self.memory = float(self.one("memory", "16")) * GB
+        self.threads = int(self.one("threads", "8"))
+        self.grace = int(self.one("grace", "60"))
+
+    def one(self, name, other):
+        found = [row[1] for row in self.rows if row[0] == name]
+        return found[-1] if found else other
+
+    def works(self):
+        """Every program with its words: the lines `work`, and each program in a folder of `fuzz`."""
+        found = [(row[1], row[2:]) for row in self.rows if row[0] == "work"]
+        for folder in (pathlib.Path(row[1]).expanduser() for row in self.rows if row[0] == "fuzz"):
+            for path in sorted(folder.iterdir()):
+                if path.is_file() and os.access(path, os.X_OK):
+                    found.append((path.name.removesuffix("__bin"), [str(path), "-seed={seed}", "-max_total_time={seconds}", "-rss_limit_mb=2048", "-timeout=25",
+                                                                    "-print_final_stats=0", "-artifact_prefix={out}/"]))
+        return found
+
+
+# ---- is the machine idle
+
+
+def free_memory():
+    text = pathlib.Path(os.environ.get("NIGHTFIND_MEMINFO") or "/proc/meminfo").read_text(encoding="ascii")
+    return int(re.search(r"^MemAvailable:\s+(\d+) kB", text, re.M)[1]) * 1024
+
+
+def idle_threads():
+    return os.cpu_count() - os.getloadavg()[0]
+
+
+def stopped(settings):
+    stop = settings.one("stop", "")
+    return bool(stop) and pathlib.Path(stop).expanduser().exists()
+
+
+def may_begin(settings, open_count):
+    """Memory for one more, beside the live work; threads count without our own runs, which have the lowest priority."""
+    return not stopped(settings) and free_memory() >= settings.memory and idle_threads() + open_count >= settings.threads
+
+
+# ---- one run
+
+
+def lowest():
+    """In the child before it becomes the program: the lowest priority, and no file above 20 MB."""
+    os.nice(19)
+    resource.setrlimit(resource.RLIMIT_FSIZE, (FILE_BYTES, FILE_BYTES))
+
+
+class Run:
+    def __init__(self, settings, name, words, chance):
+        self.settings, self.name, self.seed = settings, name, chance.randrange(1, SEEDS)
+        self.folder = pathlib.Path(tempfile.mkdtemp(prefix="run-", dir=settings.state))
+        self.out = self.folder / "out"
+        self.out.mkdir()
+        values = {"{seed}": str(self.seed), "{seconds}": str(settings.seconds), "{out}": str(self.out)}
+        self.words = [re.sub(r"\{(seed|seconds|out)\}", lambda match: values[match[0]], word) for word in words]
+        self.begun = time.monotonic()
+        try:
+            with open(self.folder / "log", "wb") as log:
+                self.child = subprocess.Popen(self.words, stdin=subprocess.DEVNULL, stdout=log, stderr=log, cwd=self.out, start_new_session=True, preexec_fn=lowest)
+        except OSError:
+            self.forget()
+            raise
+
+    def ended(self):
+        """The program stays a zombie here, so that its number still names its group for `end`."""
+        return os.waitid(os.P_PID, self.child.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT) is not None
+
+    def too_long(self):
+        return time.monotonic() - self.begun > self.settings.seconds + self.settings.grace
+
+    def end(self):
+        """Ends all that is left of the group at once: memory comes back, and there is nothing to save."""
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(self.child.pid, signal.SIGKILL)
+        self.child.wait()
+
+    def log(self):
+        with open(self.folder / "log", encoding="utf-8", errors="replace") as file:
+            return "".join(line if len(line) < LINE_MOST else line[:LINE_MOST] + "\n" for line in file)
+
+    def full(self):
+        return (self.folder / "log").stat().st_size >= FILE_BYTES
+
+    def forget(self):
+        shutil.rmtree(self.folder, ignore_errors=True)
+
+
+def place_of(text):
+    """Where it happened: the first functions of the stack that are ours, or, without names, the addresses in the program."""
+    frames = FRAME.findall(text)
+    names = [name for name, _ in frames if name and not NO_PLACE.search(name)][:NAMES_MOST]
+    return " < ".join(names or [address for _, address in frames if address][:PLACES_MOST])
+
+
+def marks_of(name, text):
+    """What makes a find the same one: the fault and its place, without the numbers that change from run to run."""
+    found = FOUND.findall(text) or [one[0] for line in text.splitlines() if " failed" in line and (one := ASSERTION.search(line))][:1]
+    if found:
+        return [f"{name} {one}" for one in sorted({NUMBERS.sub("N", one) for one in found})]
+    kind = SUMMARY.search(text)
+    return [f"{name} {NUMBERS.sub('N', kind[1]) if kind else 'ended badly'} {place_of(text)}".rstrip()]
+
+
+def waiting(settings):
+    return sorted(path for path in settings.finds.iterdir() if path.is_dir() and not path.name.startswith("."))
+
+
+def no_files(folder, names):
+    """Pipes and sockets that a run left cannot be copied."""
+    return [name for name in names if stat.S_IFMT(os.lstat(os.path.join(folder, name)).st_mode) not in (stat.S_IFREG, stat.S_IFDIR, stat.S_IFLNK)]
+
+
+def keep_find(settings, run, mark):
+    """Keeps a find under the digest of its mark. False when it is known, also when a person has put it into `known`."""
+    key = hashlib.sha256(mark.encode()).hexdigest()[:12]
+    folder = settings.finds / key
+    known = settings.state / "known"
+    if folder.exists() or (known.exists() and key in known.read_text(encoding="ascii", errors="replace").split()):
+        return False
+    beside = settings.finds / f".{key}"
+    shutil.rmtree(beside, ignore_errors=True)
+    with contextlib.suppress(shutil.Error):
+        shutil.copytree(run.folder, beside, symlinks=True, ignore=no_files)
+    line = " ".join(shlex.quote(word) for word in run.words)
+    (beside / "FIND").write_text(f"{mark}\nseed {run.seed}\n{line}\n", encoding="utf-8")
+    os.replace(beside, folder)
+    return True
+
+
+def judge(settings, run, by_itself):
+    """How many new finds a run brings. One that was ended has only its lines `found`, and no exit code that counts."""
+    text, code = run.log(), run.child.returncode
+    if not by_itself:
+        text = text[:text.rfind("\n") + 1]
+    if by_itself and code in (126, 127):
+        raise NightError(f"{run.name} does not run")
+    if not FOUND.search(text) and (not by_itself or code == 0 or code in FROM_OUTSIDE or run.full()):
+        return 0
+    return sum(keep_find(settings, run, mark) for mark in marks_of(run.name, text) if len(waiting(settings)) < settings.most)
+
+
+# ---- the night
+
+
+class Night:
+    def __init__(self, settings, chance):
+        self.settings, self.chance = settings, chance
+        self.open, self.queue = [], []
+        self.runs = self.finds = 0
+        self.broken = set()
+
+    def next_work(self):
+        """Each program once in a random order, then all again."""
+        if not self.queue:
+            self.queue = [work for work in self.settings.works() if work[0] not in self.broken]
+            self.chance.shuffle(self.queue)
+        return self.queue.pop() if self.queue else None
+
+    def begin(self):
+        work = self.next_work()
+        if work is None:
+            return False
+        try:
+            self.open.append(Run(self.settings, *work, self.chance))
+        except OSError:
+            self.broken.add(work[0])
+        return True
+
+    def close(self, run):
+        by_itself = run.ended()
+        run.end()
+        self.open.remove(run)
+        try:
+            self.runs += by_itself
+            self.finds += judge(self.settings, run, by_itself)
+        except NightError:
+            self.broken.add(run.name)
+        finally:
+            run.forget()
+
+    def look(self):
+        for run in [run for run in self.open if run.ended() or run.too_long()]:
+            self.close(run)
+        if self.open and (stopped(self.settings) or free_memory() < self.settings.memory * 3 / 4):
+            self.close(self.open[-1])
+
+    def end(self):
+        while self.open:
+            self.close(self.open[-1])
+
+    def go(self, seconds):
+        until = time.monotonic() + seconds
+        reason = "the time is over"
+        while time.monotonic() < until:
+            self.look()
+            if len(waiting(self.settings)) >= self.settings.most:
+                reason = f"{self.settings.most} finds wait for a person"
+                break
+            while len(self.open) < self.settings.workers and may_begin(self.settings, len(self.open)) and self.begin():
+                pass
+            if not self.open and all(work[0] in self.broken for work in self.settings.works()):
+                reason = "there is nothing to run"
+                break
+            time.sleep(LOOK_SECONDS)
+        self.end()
+        return reason
+
+
+def clear_rests(settings):
+    for left in settings.state.glob("run-*"):
+        shutil.rmtree(left, ignore_errors=True)
+
+
+def run(settings, seconds):
+    with open(settings.state / "lock", "a", encoding="ascii") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return LOCKED
+        clear_rests(settings)
+        night, reason = Night(settings, random.SystemRandom()), "it was stopped"
+        for name in STOPS:
+            signal.signal(name, lambda *_: sys.exit(DONE))
+        try:
+            reason = night.go(seconds)
+        finally:
+            for name in STOPS:
+                signal.signal(name, signal.SIG_IGN)
+            night.end()
+            line = f"{time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())} runs={night.runs} new={night.finds} waiting={len(waiting(settings))} broken={len(night.broken)}: {reason}"
+            with open(settings.state / "nights", "a", encoding="utf-8") as log:
+                log.write(line + "\n")
+            print(line)
+    return DONE
+
+
+def count(settings):
+    finds = waiting(settings)
+    print(f"{len(finds)} finds wait" + (f": {(finds[0] / 'FIND').read_text(encoding='utf-8').splitlines()[0]}" if finds else ""))
+    return WAITING if finds else DONE
+
+
+def main(words):
+    os.umask(0o077)
+    parser = argparse.ArgumentParser(prog="nightfind", description=__doc__.split("\n\n")[1])
+    parser.add_argument("command", choices=("run", "count"))
+    parser.add_argument("settings")
+    parser.add_argument("seconds", nargs="?", type=int, default=3600)
+    options = parser.parse_args(words)
+    try:
+        settings = Settings(options.settings)
+        return run(settings, options.seconds) if options.command == "run" else count(settings)
+    except (NightError, OSError, ValueError) as error:
+        print(f"nightfind: {error}", file=sys.stderr)
+        return USAGE
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

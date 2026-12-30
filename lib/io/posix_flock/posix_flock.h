@@ -25,8 +25,8 @@ typedef struct pflock {
     char path[PFLOCK_PATH_BYTES];
 } pflock;
 
-bool pflock_init(pflock *lock, const pflock_sys *sys, void *context);
-bool pflock_init_real(pflock *lock);
-ports_lock_t pflock_port(pflock *lock);
+__attribute__((warn_unused_result)) bool pflock_init(pflock *lock, const pflock_sys *sys, void *context);
+__attribute__((warn_unused_result)) bool pflock_init_real(pflock *lock);
+__attribute__((warn_unused_result)) ports_lock_t pflock_port(pflock *lock);
 
 #endif

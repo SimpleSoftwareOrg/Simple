@@ -5,6 +5,7 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["items.h"] + glob(["src/*.h"]),
     deps = [
+        "//lib/fmt/jutf8:jutf8",
         "//lib/rt/evcontract:evcontract",
     ],
     exported_deps = [
@@ -79,6 +80,12 @@ c_test(
     name = "items_view_test",
     srcs = ["tests/items_view_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "items_said_test",
+    srcs = ["tests/items_said_test.c"],
+    deps = [":items"],
 )
 
 c_test(

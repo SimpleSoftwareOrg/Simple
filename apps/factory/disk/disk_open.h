@@ -17,7 +17,7 @@ typedef struct disk_child_t {
     int32_t descriptor;
 } disk_child_t;
 
-disk_open_t disk_open_child(int32_t parent_fd, const char *name, const struct stat *seen, disk_child_t *child);
-bool disk_open_is_gap(disk_open_t outcome);
+__attribute__((warn_unused_result)) disk_open_t disk_open_child(int32_t parent_fd, const char *name, const struct stat *seen, disk_child_t *child);
+__attribute__((warn_unused_result)) bool disk_open_is_gap(disk_open_t outcome);
 
 #endif

@@ -9,16 +9,20 @@ static bool usable(const json_writer_t *w) { return w != NULL && !w->failed; }
 
 static void set_failed(json_writer_t *w) { w->failed = true; }
 
-bool json_w_init(json_writer_t *w, core_buf_t *b) {
-    if (w == NULL) {
-        return false;
+void json_w_start(json_writer_t *writer, core_buf_t *buffer) {
+    if (writer == NULL) {
+        return;
     }
     /* kind[] and flags[] are not cleared: begin() sets both for a level before anything reads them. */
-    w->buf = b;
-    w->depth = 0;
-    w->root_done = false;
-    w->failed = b == NULL;
-    return b != NULL;
+    writer->buf = buffer;
+    writer->depth = 0;
+    writer->root_done = false;
+    writer->failed = buffer == NULL;
+}
+
+bool json_w_init(json_writer_t *w, core_buf_t *b) {
+    json_w_start(w, b);
+    return w != NULL && b != NULL;
 }
 
 /* Checks that a value may start here and emits the separator. */

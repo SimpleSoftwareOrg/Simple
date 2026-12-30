@@ -32,7 +32,7 @@ void frame_head_words(frame_work *work) {
     frame_put(work->out, ",'read_at':", none);
     frame_put_string(work->out, frame_words(work, "As of ~", page->read_at));
     frame_put(work->out, ",'again':", none);
-    frame_put_string(work->out, frame_words(work, "As of ~. Read again", page->read_at));
+    frame_put_string(work->out, frame_words(work, "As of ~. Load the page again", page->read_at));
 }
 
 void frame_head_parts(frame_work *work) {
@@ -54,7 +54,7 @@ static void head_link(core_buf_t *out, const screenframe_link *link, uint32_t in
     core_str_t none = {0};
     frame_put(out, ",{'id':", none);
     head_link_id(out, index);
-    frame_put(out, "','component':'Button','variant':'borderless','child':", none);
+    frame_put(out, "','component':'Button','child':", none);
     head_link_id(out, index);
     frame_put(out, "__text','action':{'functionCall':{'@call':'openUrl','args':{'url':", none);
     frame_put_string(out, link->address);

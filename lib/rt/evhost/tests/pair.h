@@ -53,6 +53,7 @@ enum {
     CHEAT_WRITE = 1,
     CHEAT_RESEAL = 2,
     CHEAT_STATE = 3,
+    CHEAT_OWN = 4,
     STATE_FLIP = 0x01
 };
 
@@ -133,10 +134,10 @@ extern const ev_application pair_demo_application;
 extern const ev_application trio_backfill_application;
 extern const ev_application trio_late_application;
 
-const ev_application *pair_after_application(void);
-desk_tally *pair_front_state(void);
-work_sum *pair_back_state(void);
-audit_seen *pair_audit_state(void);
+__attribute__((warn_unused_result)) const ev_application *pair_after_application(void);
+__attribute__((warn_unused_result)) desk_tally *pair_front_state(void);
+__attribute__((warn_unused_result)) work_sum *pair_back_state(void);
+__attribute__((warn_unused_result)) audit_seen *pair_audit_state(void);
 void pair_reset(void);
 
 #endif

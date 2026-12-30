@@ -4,11 +4,11 @@ usage="usage: launch --dir DIR --factory BINARY --jui BINARY --settings FILE [--
 names=(FACTORY_AGENT_IMAGE FACTORY_MODEL_KEY_FILE FACTORY_SCAN_FILE FACTORY_TOOLCHAINS FACTORY_GH_CONFIG_DIR
   FACTORY_JUI_URL FACTORY_GATE_URL)
 optional=(FACTORY_RUNS_AT_ONCE FACTORY_ISSUE_LABEL FACTORY_DISK_ROOTS FACTORY_ENGINE FACTORY_MODEL FACTORY_AGY_LOGIN_DIR
-  FACTORY_AGY_OUT_DIR)
+  FACTORY_AGY_OUT_DIR FACTORY_OPENCODE_OUT_DIR FACTORY_PROJECTS_URL)
 dir="" factory="" jui="" settings="" port=18120 window=1 refresh=60 fetch_timeout=120
-mirror_line=+refs/heads/main:refs/heads/main
-factory_pid="" jui_pid="" refresh_pid="" fetch_pid="" stop=0 esbuild=""
-declare -A given=()
+factory_pid="" jui_pid="" refresh_pid="" fetch_pid="" stop=0 tools_line="" docker_answers=1 out_setting=FACTORY_AGY_OUT_DIR
+declare -A given=() project=()
+others=()
 problems=()
 
 say() { echo "launch: $*" >&2; }
@@ -60,6 +60,55 @@ read_settings() {
     fi
     given["$name"]="${line#*=}"
   done < "$settings"
+}
+
+read_projects() {
+  local file="$dir/projects.conf" line number=""
+  [ -e "$file" ] || return 0
+  [ -r "$file" ] || die "cannot read $file"
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in
+      project=*)
+        number="${line#project=}"
+        if [[ ! "$number" =~ ^[1-9][0-9]{0,9}$ ]]; then
+          problems+=("projects.conf has a project whose number is not one: project=NUMBER, from 1")
+          return 0
+        fi
+        [ "$number" = 1 ] || others+=("$number")
+        ;;
+      \#* | "") ;;
+      *=*) [ -z "$number" ] || project["$number.${line%%=*}"]="${line#*=}" ;;
+    esac
+  done < "$file"
+}
+
+open_others() {
+  local number
+  for number in "${others[@]}"; do [ "${project[$number.state]:-open}" = closed ] || echo "$number"; done
+}
+
+check_source() {
+  local number="$1" repository="$2" branch="$3" what="$4" part='[A-Za-z0-9_][A-Za-z0-9._-]*'
+  if [[ ! "$repository" =~ ^$part/$part$ ]]; then
+    problems+=("project $number in projects.conf has no ${what}repository of the form OWNER/NAME")
+  elif [[ ! "$branch" =~ ^$part(/$part)*$ || "$branch" == *..* || "$branch" == *. ]]; then
+    problems+=("project $number in projects.conf has no ${what}branch with a plain name")
+  fi
+}
+
+check_projects() {
+  local number image tools
+  for number in $(open_others); do
+    image="${project[$number.image]:-}"
+    tools="${project[$number.tools]:-}"
+    check_source "$number" "${project[$number.repository]:-}" "${project[$number.branch]:-}" ""
+    [ -z "${project[$number.gate_repository]:-}" ] \
+      || check_source "$number" "${project[$number.gate_repository]}" "${project[$number.gate_branch]:-}" gate_
+    if [ "$docker_answers" = 1 ] && { [[ "$image" != *@sha256:* ]] || ! docker image inspect "$image" > /dev/null 2>&1; }; then
+      problems+=("the image of project $number in projects.conf is not here: build it (apps/factory/image/README.md)")
+    fi
+    [ -z "$tools" ] || [ -d "$tools" ] || problems+=("the folder of tools of project $number in projects.conf does not exist: $tools")
+  done
 }
 
 check_key() {
@@ -129,47 +178,77 @@ check_scan() {
   fi
 }
 
+runs_wanted() {
+  case "${given[FACTORY_RUNS_AT_ONCE]:-}" in
+    [2-4]) echo "${given[FACTORY_RUNS_AT_ONCE]}" ;;
+    *) echo 1 ;;
+  esac
+}
+
+in_words() {
+  local words=(no one two three four)
+  echo "${words[$1]}"
+}
+
 check_place() {
-  local folder="$1" place="$2" box="$1/$2/box" code
-  if [[ "$folder" != /* || ! -f "$box/hosts" || ! -f "$box/ca.crt" || ! -f "$box/bridge.cfg" ]]; then
-    problems+=("no way out of place $place in the folder of FACTORY_AGY_OUT_DIR: start apps/factory/out/factory-out --dir FACTORY_AGY_OUT_DIR/$place")
+  local folder="$1" place="$2" box="$1/$2/box" code runs all=both name=oauth2.googleapis.com words="" stand_in=stand-in-
+  if [ "$out_setting" = FACTORY_OPENCODE_OUT_DIR ]; then
+    name=opencode.ai words=" --program opencode --login FACTORY_MODEL_KEY_FILE"
+    IFS= read -r stand_in 2> /dev/null < "$box/model.key" || stand_in=""
+  fi
+  runs="$(runs_wanted)"
+  if [[ "$folder" != /* || ! -f "$box/hosts" || ! -f "$box/ca.crt" || ! -f "$box/bridge.cfg" || "$stand_in" != stand-in-* ]]; then
+    problems+=("no way out of place $place in the folder of $out_setting: start apps/factory/out/factory-out --dir $out_setting/$place$words")
     return 0
   fi
   code="$(curl -s -m 10 -o /dev/null -w '%{http_code}' --unix-socket "$box/out.sock" --cacert "$box/ca.crt" \
-    https://oauth2.googleapis.com/own-check 2> /dev/null)" || true
-  if [ "$code" = 429 ] && [ "${given[FACTORY_RUNS_AT_ONCE]:-}" = 2 ]; then
-    problems+=("the way out of place $place has used up this hour's requests: two runs need both ways out free")
+    "https://$name/own-check" 2> /dev/null)" || true
+  if [ "$code" = 429 ] && [ "$runs" -gt 1 ]; then
+    [ "$runs" = 2 ] || all="all $(in_words "$runs")"
+    problems+=("the way out of place $place has used up this hour's requests: $(in_words "$runs") runs need $all ways out free")
   elif [[ "$code" != 403 && "$code" != 429 ]]; then
-    problems+=("the way out of place $place in FACTORY_AGY_OUT_DIR does not answer: start apps/factory/out/factory-out")
+    problems+=("the way out of place $place in $out_setting does not answer: start apps/factory/out/factory-out")
   fi
 }
 
-check_two_places() {
-  local folder="$1"
-  [ "${given[FACTORY_RUNS_AT_ONCE]:-}" = 2 ] || return 0
-  check_place "$folder" 2
-  if [ "$folder/1/box" -ef "$folder/2/box" ]; then
-    problems+=("the two places of FACTORY_AGY_OUT_DIR are one folder")
-  elif [ -f "$folder/1/box/ca.crt" ] && cmp -s "$folder/1/box/ca.crt" "$folder/2/box/ca.crt"; then
-    problems+=("the two places of FACTORY_AGY_OUT_DIR have the same certificate: give each its own factory-out")
+check_apart() {
+  local folder="$1" first="$2" second="$3" which="the two places"
+  [ "$(runs_wanted)" = 2 ] || which="the places $first and $second"
+  if [ "$folder/$first/box" -ef "$folder/$second/box" ]; then
+    problems+=("$which of $out_setting are one folder")
+  elif [ -f "$folder/$first/box/ca.crt" ] && cmp -s "$folder/$first/box/ca.crt" "$folder/$second/box/ca.crt"; then
+    problems+=("$which of $out_setting have the same certificate: give each its own factory-out")
   fi
+}
+
+check_more_places() {
+  local folder="$1" place first runs
+  runs="$(runs_wanted)"
+  for ((place = 2; place <= runs; place++)); do
+    check_place "$folder" "$place"
+    for ((first = 1; first < place; first++)); do check_apart "$folder" "$first" "$place"; done
+  done
 }
 
 check_out() {
-  local folder="${given[FACTORY_AGY_OUT_DIR]:-}"
+  local folder="${given[$out_setting]:-}"
   if [ -z "$folder" ]; then
-    problems+=("FACTORY_AGY_OUT_DIR is missing: FACTORY_ENGINE=agy needs the folder that holds 1/box of apps/factory/out/factory-out")
+    problems+=("$out_setting is missing: FACTORY_ENGINE=${given[FACTORY_ENGINE]:-opencode} needs the folder that holds 1/box of apps/factory/out/factory-out")
   elif [[ -f "$folder/hosts" || "$folder" = */box ]]; then
-    problems+=("FACTORY_AGY_OUT_DIR names the folder of one place: give the folder above, which holds 1/box and 2/box")
+    problems+=("$out_setting names the folder of one place: give the folder above, which holds 1/box, and 2/box to 4/box for more runs")
   else
     check_place "$folder" 1
-    check_two_places "$folder"
+    check_more_places "$folder"
   fi
 }
 
 check_engine() {
   case "${given[FACTORY_ENGINE]:-opencode}" in
-    opencode) check_key ;;
+    opencode)
+      out_setting=FACTORY_OPENCODE_OUT_DIR
+      check_key
+      check_out
+      ;;
     agy)
       check_login
       check_out
@@ -179,16 +258,21 @@ check_engine() {
 }
 
 decide_runs() {
-  local total="" available=""
-  [ "${given[FACTORY_RUNS_AT_ONCE]:-}" = 2 ] || return 0
+  local total="" available="" runs least fits what
+  runs="$(runs_wanted)"
+  [ "$runs" -gt 1 ] || return 0
+  least=$((runs * 10 + 12))
   read -r total available < <(free -m 2> /dev/null | awk '/^Mem:/ {print $2, $7}') || true
   if [[ ! "$total" =~ ^[0-9]+$ || ! "$available" =~ ^[0-9]+$ ]]; then
-    problems+=("two runs at once need to know the memory of this machine, and free does not say it: take out FACTORY_RUNS_AT_ONCE")
-  elif [ "$total" -lt 32768 ]; then
-    problems+=("two runs at once want a machine with 32 GB, and this one has $((total / 1024)): take out FACTORY_RUNS_AT_ONCE")
-  elif [ "$available" -lt 20480 ]; then
-    say "only $((available / 1024)) GB of memory available: starting with one run at a time, not two"
-    given[FACTORY_RUNS_AT_ONCE]=1
+    problems+=("$(in_words "$runs") runs at once need to know the memory of this machine, and free does not say it: take out FACTORY_RUNS_AT_ONCE")
+  elif [ "$total" -lt $((least * 1024)) ]; then
+    problems+=("$(in_words "$runs") runs at once want a machine with $least GB, and this one has $((total / 1024)): take out FACTORY_RUNS_AT_ONCE")
+  elif [ "$available" -lt $((runs * 10240 + 2048)) ]; then
+    fits=$(((available - 2048) / 10240))
+    [ "$fits" -gt 1 ] || fits=1
+    [ "$fits" = 1 ] && what="run at a time" || what="runs at a time"
+    say "only $((available / 1024)) GB of memory available: starting with $(in_words "$fits") $what, not $(in_words "$runs")"
+    given[FACTORY_RUNS_AT_ONCE]="$fits"
   fi
 }
 
@@ -199,7 +283,7 @@ check_settings() {
     [ -n "${given[$name]:-}" ] || problems+=("$name is missing: add it to the settings file")
   done
   value="${given[FACTORY_RUNS_AT_ONCE]:-}"
-  [ -z "$value" ] || [ "$value" = 1 ] || [ "$value" = 2 ] || problems+=("FACTORY_RUNS_AT_ONCE must be 1 or 2")
+  [ -z "$value" ] || [[ "$value" = [1-4] ]] || problems+=("FACTORY_RUNS_AT_ONCE must be 1, 2, 3 or 4")
   decide_runs
   check_engine
   value="${given[FACTORY_SCAN_FILE]:-}"
@@ -225,6 +309,7 @@ check_machine() {
     command -v "$tool" > /dev/null || problems+=("$tool is not on PATH: install it")
   done
   if ! docker info > /dev/null 2>&1; then
+    docker_answers=0
     problems+=("docker does not answer: start it, and check that you may use it")
   elif [ -n "${given[FACTORY_AGENT_IMAGE]:-}" ]; then
     if [[ "${given[FACTORY_AGENT_IMAGE]}" != *@sha256:* ]]; then
@@ -234,8 +319,9 @@ check_machine() {
     fi
   fi
   free="$(df --output=avail -BG "$dir" | tail -n 1 | tr -dc 0-9)"
-  local least=20
-  [ "${given[FACTORY_RUNS_AT_ONCE]:-}" != 2 ] || least=30
+  local least=20 runs
+  runs="$(runs_wanted)"
+  [ "$runs" = 1 ] || least=$((runs * 12 + 6))
   if [ "${free:-0}" -lt "$least" ]; then
     problems+=("less than $least GB free under $dir: make room")
   elif [ "$free" -lt 60 ]; then
@@ -252,18 +338,21 @@ check_all() {
   exec 9> "$dir/launch.lock"
   flock -n 9 || die "another launch is running on $dir: stop it first"
   read_settings
+  read_projects
   check_settings
   check_machine
+  check_projects
   [ "${#problems[@]}" = 0 ] && return 0
   for line in "${problems[@]}"; do say "$line"; done
   exit 2
 }
 
 mirror() {
-  local url="$1" path="$2" code=0
+  local url="$1" path="$2" branch="${3:-main}" code=0
+  local mirror_line="+refs/heads/$branch:refs/heads/$branch"
   if [ ! -d "$path" ] || [ "$(git -C "$path" config --get-all remote.origin.fetch 2> /dev/null)" != "$mirror_line" ]; then
     rm -rf "$path.partial"
-    git clone --quiet --bare --single-branch --branch main --no-tags --no-local -- "$url" "$path.partial" 9>&- \
+    git clone --quiet --bare --single-branch --branch "$branch" --no-tags --no-local -- "$url" "$path.partial" 9>&- \
       || die "cannot clone $url"
     git -C "$path.partial" config remote.origin.fetch "$mirror_line" || die "cannot set up the mirror of $url"
     [ ! -d "$path" ] || mv "$path" "$path.aside-$(date -u +%Y%m%dT%H%M%SZ)" || die "cannot set aside $path"
@@ -286,29 +375,54 @@ mirror() {
   fi
 }
 
+mirror_of_other() {
+  local url="$1" path="$2" branch="$3"
+  if [ -d "$path" ] && [ "$(git -C "$path" config --get remote.origin.url 2> /dev/null)" != "$url" ]; then
+    mv "$path" "$path.aside-$(date -u +%Y%m%dT%H%M%SZ)" || die "cannot set aside $path"
+  fi
+  mirror "$url" "$path" "$branch"
+}
+
+mirrors_of_others() {
+  local number from="${given[FACTORY_PROJECTS_URL]:-https://github.com}"
+  for number in $(open_others); do
+    [ "$stop" = 0 ] || return 0
+    mirror_of_other "$from/${project[$number.repository]}.git" "$dir/work/mirror-p$number" "${project[$number.branch]}"
+    [ "$stop" = 0 ] || return 0
+    [ -z "${project[$number.gate_repository]:-}" ] \
+      || mirror_of_other "$from/${project[$number.gate_repository]}.git" "$dir/work/gate-mirror-p$number" "${project[$number.gate_branch]}"
+  done
+}
+
 mirrors() {
   mirror "${given[FACTORY_JUI_URL]}" "$dir/work/mirror"
   [ "$stop" = 0 ] || return 0
   mirror "${given[FACTORY_GATE_URL]}" "$dir/work/gate-mirror"
+  mirrors_of_others
 }
 
-esbuild_answer() {
-  local LC_ALL=C line="" size pins=main:tools/web/minify.sh folder="${given[FACTORY_TOOLCHAINS]}/jui-tools"
-  size="$(git -C "$dir/work/mirror" cat-file -s "$pins" 2> /dev/null)" || size=""
+tools_answer() {
+  local LC_ALL=C line="" size="" text="" missing="" sum place tab=$'\t' list=main:tools/outside/programs.tsv count=0
+  local folder="${given[FACTORY_TOOLCHAINS]}/jui-tools" row=$'^([A-Za-z0-9_][A-Za-z0-9._-]{0,99}/[A-Za-z0-9._/-]{1,199})\t([0-9a-f]{64})\t'
+  size="$(git -C "$dir/work/mirror" cat-file -s "$list" 2> /dev/null)" || size=""
   if [[ "$size" =~ ^[0-9]{1,5}$ ]] && [ "$size" -le 65536 ]; then
-    line="$(git -C "$dir/work/mirror" show "$pins" 2> /dev/null | grep '^version=')" || true
+    text="$(git -C "$dir/work/mirror" show "$list" 2> /dev/null | tr -d '\0' | grep -a -v '^#')" || text=""
   fi
-  if [[ ! "$line" =~ ^version=\"([0-9]{1,5}(\.[0-9]{1,5}){2})\"$ ]]; then
-    echo "esbuild could not be compared: tools/web/minify.sh of the local copy of JUI's main names no version"
-  elif [ ! -x "$folder/esbuild-${BASH_REMATCH[1]}/package/bin/esbuild" ]; then
-    echo "warning: JUI's main wants esbuild ${BASH_REMATCH[1]}, which is not in FACTORY_TOOLCHAINS:" \
-      "two checks of JUI's gate job fail in every run of agy, and each run of opencode downloads it;" \
-      "make the folder anew (tools-folder, README.md)"
-  fi
+  while IFS= read -r line; do
+    count=$((count + 1))
+    if [[ ! "$line" =~ $row ]] || [ "$count" -gt 32 ] || [[ "/${line%%"$tab"*}/" == */../* ]]; then
+      echo "programs could not be compared: tools/outside/programs.tsv of the local copy of JUI's main is no list of them"
+      return 0
+    fi
+    place="${BASH_REMATCH[1]}" sum="${BASH_REMATCH[2]}"
+    [ -x "$folder/$place" ] && [ "$(sha256sum 2> /dev/null < "$folder/$place" | cut -d ' ' -f 1)" = "$sum" ] || missing+=" ${place%%/*}"
+  done <<< "$text"
+  [ -z "$missing" ] || echo "warning: JUI's main wants programs that FACTORY_TOOLCHAINS does not hold:$missing;" \
+    "builds or checks of JUI fail in every run of agy; make the folder anew (tools-folder, README.md)"
 }
 
-say_esbuild() {
-  [ -z "$esbuild" ] || say "$esbuild" || true
+say_tools() {
+  [ -z "$tools_line" ] || say "$tools_line" || true
 }
 
 keep_fresh() {
@@ -321,9 +435,9 @@ keep_fresh() {
     nap=""
     [ "$stop" = 0 ] || exit 0
     mirrors
-    before="$esbuild"
-    esbuild="$(esbuild_answer)"
-    [ "$esbuild" = "$before" ] || say_esbuild
+    before="$tools_line"
+    tools_line="$(tools_answer)"
+    [ "$tools_line" = "$before" ] || say_tools
   done
 }
 
@@ -429,13 +543,13 @@ main() {
   mirrors
   credentials
   [ "$stop" = 0 ] || exit 0
-  esbuild="$(esbuild_answer)"
+  tools_line="$(tools_answer)"
   keep_fresh 9>&- &
   refresh_pid=$!
   start_factory
   [ "$stop" = 1 ] || start_window
-  esbuild="$(esbuild_answer)"
-  say_esbuild
+  tools_line="$(tools_answer)"
+  say_tools
   while [ "$stop" = 0 ] && alive "$factory_pid" && { [ "$window" = 0 ] || alive "$jui_pid"; }; do
     sleep 0.2 || true
   done

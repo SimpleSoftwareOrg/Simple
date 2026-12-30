@@ -1,0 +1,46 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "intake",
+    srcs = [
+        "src/intake_book.c",
+        "src/intake_fold.c",
+        "src/intake_fold_line.c",
+        "src/intake_glue.c",
+        "src/intake_judge.c",
+        "src/intake_on.c",
+        "src/intake_rules.c",
+        "src/intake_step.c",
+    ],
+    headers = ["intake.h", "src/intake_part.h"],
+    deps = [
+        "//lib/mod/landing/catalog:checks",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
+        "//lib/mod/landing/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/view/landing:landing",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "intake_kit",
+    srcs = ["tests/intake_kit.c", "tests/intake_kit_say.c"],
+    headers = ["tests/intake_kit.h"],
+    deps = ["//lib/mod/landing/catalog:checks"],
+    exported_deps = [":intake", "//lib/rt/evtest:evtest"],
+)
+
+c_test(name = "intake_orders_test", srcs = ["tests/intake_orders_test.c"], deps = [":intake_kit"])
+c_test(name = "intake_yes_test", srcs = ["tests/intake_yes_test.c"], deps = [":intake_kit"])
+c_test(name = "intake_back_test", srcs = ["tests/intake_back_test.c"], deps = [":intake_kit"])
+c_test(name = "intake_hold_test", srcs = ["tests/intake_hold_test.c"], deps = [":intake_kit"])
+c_test(name = "intake_witness_test", srcs = ["tests/intake_witness_test.c"], deps = [":intake_kit"])
+c_test(name = "intake_line_test", srcs = ["tests/intake_line_test.c"], deps = [":intake_kit"])
+c_test(name = "intake_offer_test", srcs = ["tests/intake_offer_test.c"], deps = [":intake_kit"])
+c_test(name = "intake_clock_test", srcs = ["tests/intake_clock_test.c"], deps = [":intake_kit"])
+c_fuzz(name = "intake_fuzz", srcs = ["tests/intake_fuzz.c"], deps = [":intake_kit"])

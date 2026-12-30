@@ -40,7 +40,17 @@ typedef struct pageserve_kit_ask {
     const char *host;
 } pageserve_kit_ask;
 
+typedef struct pageserve_kit_place {
+    uint32_t steps;
+    uint32_t waits;
+    char address[PAGESERVE_AT_BYTES + 1];
+} pageserve_kit_place;
+
 typedef struct pageserve_kit_club {
+    pageserve_kit_place places[PAGESERVE_CONNECTIONS];
+    uint32_t place;
+    uint32_t slow_steps;
+    uint32_t turned;
     pageserve_person person;
     bool refuses;
     uint32_t steps_needed;
@@ -53,7 +63,7 @@ typedef struct pageserve_kit_club {
     uint32_t begins;
     uint32_t steps;
     uint32_t drops;
-    uint32_t steps_of_look;
+    uint32_t dropped;
     pageserve_ask ask;
     char address[PAGESERVE_AT_BYTES + 1];
     char from[PAGESERVE_AT_BYTES + 1];
@@ -72,40 +82,43 @@ extern int32_t pageserve_kit_backlog;
 extern pageserve_kit_club pageserve_kit_asked;
 extern pageserve_kit_client pageserve_kit_clients[PAGESERVE_KIT_CLIENTS];
 
-pageserve_asks pageserve_kit_asks(void);
+__attribute__((warn_unused_result)) pageserve_asks pageserve_kit_asks(void);
 void pageserve_kit_asks_reset(void);
+void pageserve_kit_open_places(uint32_t places);
 
-pageserve_config pageserve_kit_config(void);
-bool pageserve_kit_start(void);
-bool pageserve_kit_restart(void);
+__attribute__((warn_unused_result)) pageserve_config pageserve_kit_config(void);
+__attribute__((warn_unused_result)) bool pageserve_kit_start(void);
+__attribute__((warn_unused_result)) bool pageserve_kit_restart(void);
+extern bool pageserve_kit_low_space;
 void pageserve_kit_turn_away(uint32_t away_ms);
+void pageserve_kit_turn_outside(uint32_t outside_ms);
 void pageserve_kit_turns(uint32_t rounds);
 void pageserve_kit_wait(uint64_t millis);
-uint32_t pageserve_kit_idle(void);
+__attribute__((warn_unused_result)) uint32_t pageserve_kit_idle(void);
 void pageserve_kit_say(void *context, bool error, core_str_t line);
-const char *pageserve_kit_lines(void);
+__attribute__((warn_unused_result)) const char *pageserve_kit_lines(void);
 void pageserve_kit_lines_reset(void);
 
-const plis_sys_t *pageserve_kit_net(void);
+__attribute__((warn_unused_result)) const plis_sys_t *pageserve_kit_net(void);
 void pageserve_kit_net_reset(void);
 void pageserve_kit_net_forget(void);
-pageserve_kit_client *pageserve_kit_connect(const void *bytes, size_t len);
-bool pageserve_kit_feed(pageserve_kit_client *client, const void *bytes, size_t len);
+__attribute__((warn_unused_result)) pageserve_kit_client *pageserve_kit_connect(const void *bytes, size_t len);
+__attribute__((warn_unused_result)) bool pageserve_kit_feed(pageserve_kit_client *client, const void *bytes, size_t len);
 
-const char *pageserve_kit_token(const char *name);
-pageserve_kit_ask pageserve_kit_get(const char *target);
-size_t pageserve_kit_write_ask(const pageserve_kit_ask *ask, char *out, size_t capacity);
-pageserve_kit_client *pageserve_kit_send(const pageserve_kit_ask *ask);
-uint32_t pageserve_kit_status(const pageserve_kit_client *client);
-uint32_t pageserve_kit_told(const pageserve_kit_ask *ask);
-uint32_t pageserve_kit_told_look(const char *query);
-pageserve_kit_client *pageserve_kit_look(const char *address);
-uint32_t pageserve_kit_told_target(const char *target);
-core_str_t pageserve_kit_head(const pageserve_kit_client *client);
-core_str_t pageserve_kit_body(const pageserve_kit_client *client);
-bool pageserve_kit_body_is(const pageserve_kit_client *client, const char *text);
-bool pageserve_kit_says(const pageserve_kit_client *client, const char *text);
-uint32_t pageserve_kit_open_slots(void);
-bool pageserve_kit_slots_clean(void);
+__attribute__((warn_unused_result)) const char *pageserve_kit_token(const char *name);
+__attribute__((warn_unused_result)) pageserve_kit_ask pageserve_kit_get(const char *target);
+__attribute__((warn_unused_result)) size_t pageserve_kit_write_ask(const pageserve_kit_ask *ask, char *out, size_t capacity);
+__attribute__((warn_unused_result)) pageserve_kit_client *pageserve_kit_send(const pageserve_kit_ask *ask);
+__attribute__((warn_unused_result)) uint32_t pageserve_kit_status(const pageserve_kit_client *client);
+__attribute__((warn_unused_result)) uint32_t pageserve_kit_told(const pageserve_kit_ask *ask);
+__attribute__((warn_unused_result)) uint32_t pageserve_kit_told_look(const char *query);
+__attribute__((warn_unused_result)) pageserve_kit_client *pageserve_kit_look(const char *address);
+__attribute__((warn_unused_result)) uint32_t pageserve_kit_told_target(const char *target);
+__attribute__((warn_unused_result)) core_str_t pageserve_kit_head(const pageserve_kit_client *client);
+__attribute__((warn_unused_result)) core_str_t pageserve_kit_body(const pageserve_kit_client *client);
+__attribute__((warn_unused_result)) bool pageserve_kit_body_is(const pageserve_kit_client *client, const char *text);
+__attribute__((warn_unused_result)) bool pageserve_kit_says(const pageserve_kit_client *client, const char *text);
+__attribute__((warn_unused_result)) uint32_t pageserve_kit_open_slots(void);
+__attribute__((warn_unused_result)) bool pageserve_kit_slots_clean(void);
 
 #endif

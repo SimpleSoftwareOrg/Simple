@@ -110,6 +110,9 @@ static pagelook_state kit_read(void *context, const pagelook_ask *ask, const pag
     rows_reply reply = {.fill = kit_fill, .subject = read};
     read->calls++;
     read->asked = source->rows;
+    read->after = source->after;
+    answer->before = read->before;
+    answer->gone = read->gone;
     read->brand = 0;
     (void)json_get_i64(json_obj_get(source->arguments, core_str_from_cstr("brand")), &read->brand);
     if (ask->number != kit->ask.number) return PAGELOOK_FAILED;
@@ -136,10 +139,7 @@ pagelook *look_kit_look(size_t capacity) {
 }
 
 static bool kit_empty(const unsigned char *bytes, size_t count) {
-    for (size_t index = 0; index < count; index++) {
-        if (bytes[index] != 0) return false;
-    }
-    return true;
+    return count == 0 || (bytes[0] == 0 && memcmp(bytes, bytes + 1, count - 1) == 0);
 }
 
 bool look_kit_clean(size_t capacity) {
@@ -152,7 +152,7 @@ pagelook_turn look_kit_run(look_kit *kit, size_t capacity) {
     pagelook *look = look_kit_look(capacity);
     pagelook_turn turn = PAGELOOK_MORE;
     memset(kit_lines, 0, sizeof kit_lines);
-    (void)core_buf_init(&kit->lines, kit_lines, sizeof kit_lines);
+    CORE_BUF_START(&kit->lines, kit_lines);
     kit->steps = 0;
     kit->most_calls = 0;
     if (!pagelook_begin(look, &kit->page, &kit->ask, &kit->asks)) return PAGELOOK_BROKEN;
@@ -182,8 +182,13 @@ uint32_t look_kit_count(const char *words) {
 
 bool look_kit_leaks(void) {
     size_t length = strlen(look_kit_mark);
-    for (size_t place = 0; place + length <= sizeof kit_lines; place++) {
-        if (memcmp(kit_lines + place, look_kit_mark, length) == 0) return true;
+    size_t left = sizeof kit_lines;
+    for (const char *place = kit_lines; place != NULL && left >= length;) {
+        if (memcmp(place, look_kit_mark, length) == 0) return true;
+        left--;
+        const char *next = memchr(place + 1, look_kit_mark[0], left);
+        if (next != NULL) left -= (size_t)(next - place) - 1;
+        place = next;
     }
     return false;
 }

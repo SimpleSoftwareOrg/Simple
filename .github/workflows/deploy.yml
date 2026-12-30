@@ -1,6 +1,6 @@
 # Manual redeploy of main's newest green, attested release (the artifact `clubd` of ci.yml's newest push run whose `ci green` and
-# `reproducible` succeeded) through the same path as ci.yml's `deploy` job (.github/ci/deploy.sh). Same environment and concurrency
-# group: never two deploys at once. Runs only on main (the environment `production` allows nothing else).
+# `reproducible` succeeded) through the same path as ci.yml's `deploy` job (.github/ci/deploy.sh). Same environment, and one of
+# the two concurrency groups of ci.yml's deploys. Runs only on main (the environment `production` allows nothing else).
 name: deploy
 on:
   workflow_dispatch:
@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 90
     environment: production
     concurrency:
-      group: production
+      group: production-0
       cancel-in-progress: false
     permissions:
       contents: read

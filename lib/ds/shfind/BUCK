@@ -1,0 +1,55 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "shfind",
+    srcs = [
+        "src/shfind.c",
+        "src/shfind_files.c",
+        "src/shfind_globs.c",
+        "src/shfind_keys.c",
+        "src/shfind_lines.c",
+        "src/shfind_options.c",
+        "src/shfind_path.c",
+        "src/shfind_pattern.c",
+        "src/shfind_say.c",
+        "src/shfind_signs.c",
+        "src/shfind_syntax.c",
+        "src/shfind_text.c",
+        "src/shfind_walk.c",
+        "src/shfind_wanted.c",
+    ],
+    headers = [
+        "shfind.h",
+        "src/shfind_internal.h",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/ds/linematch:linematch",
+        "//lib/ds/treerows:treerows",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "shfind_kit",
+    srcs = [
+        "tests/shfind_golden.c",
+        "tests/shfind_golden_tree.c",
+        "tests/shfind_kit.c",
+    ],
+    headers = [
+        "tests/shfind_golden.h",
+        "tests/shfind_kit.h",
+    ],
+    exported_deps = [":shfind"],
+)
+
+c_test(name = "shfind_golden_test", srcs = ["tests/shfind_golden_test.c"], deps = [":shfind_kit"])
+
+c_test(name = "shfind_refusal_test", srcs = ["tests/shfind_refusal_test.c"], deps = [":shfind_kit"])
+
+c_test(name = "shfind_rule_test", srcs = ["tests/shfind_rule_test.c"], deps = [":shfind_kit"])
+
+c_test(name = "shfind_turn_test", srcs = ["tests/shfind_turn_test.c"], deps = [":shfind_kit"])
+
+c_fuzz(name = "shfind_fuzz", srcs = ["tests/shfind_fuzz.c"], deps = [":shfind_kit"])

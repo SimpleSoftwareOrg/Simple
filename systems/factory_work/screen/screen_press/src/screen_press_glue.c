@@ -16,6 +16,12 @@ static void screen_press_count_thunk_opened(void *state, const ev_head *head, co
     screen_press_count_on_opened(state, head, &event);
 }
 
+static void screen_press_count_thunk_viewer(void *state, const ev_head *head, const unsigned char *payload) {
+    ui_viewer event;
+    memcpy(&event, payload, sizeof event);
+    screen_press_count_on_viewer(state, head, &event);
+}
+
 static void screen_press_count_thunk_closed(void *state, const ev_head *head, const unsigned char *payload) {
     ui_closed event;
     memcpy(&event, payload, sizeof event);
@@ -41,6 +47,8 @@ static const ev_handler screen_press_handlers[] = {
 static const ev_fold screen_press_count_folds[] = {
     {.kind = SCREEN_UI_OPENED, .least = sizeof(ui_opened), .entry = &ui_opened_entry,
      .fold = screen_press_count_thunk_opened},
+    {.kind = SCREEN_UI_VIEWER, .least = sizeof(ui_viewer), .entry = &ui_viewer_entry,
+     .fold = screen_press_count_thunk_viewer},
     {.kind = SCREEN_UI_CLOSED, .least = sizeof(ui_closed), .entry = &ui_closed_entry,
      .fold = screen_press_count_thunk_closed},
     {.kind = SCREEN_PRESSED, .least = sizeof(screen_pressed), .entry = &screen_pressed_entry,
@@ -63,10 +71,9 @@ const ev_module screen_press_module = {
     .scratch_bytes = sizeof(screen_press_scratch),
 };
 
-bool screen_press_emit_pressed(ev_out *out, const screen_pressed *event) {
+void screen_press_emit_pressed(ev_out *out, const screen_pressed *event) {
     unsigned char *payload = ev_reserve(out, SCREEN_PRESSED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

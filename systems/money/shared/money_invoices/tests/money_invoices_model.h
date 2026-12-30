@@ -15,12 +15,12 @@ typedef struct model_fact {
 
 void money_invoices_model_start(const money_invoices_slice *preset);
 void money_invoices_model_apply(const model_fact *fact);
-const money_invoices_slice *model_image(void);
-uint8_t model_state(uint32_t invoice);
-int32_t model_due_day(uint32_t invoice);
-int64_t money_invoices_model_gross(uint32_t invoice);
-bool model_totals_differ(uint32_t invoice);
-uint8_t money_invoices_model_pay_state(uint32_t invoice, const money_invoices_link *link);
-bool model_should_notify(uint32_t invoice, int32_t today, const money_invoices_link *link);
+__attribute__((warn_unused_result)) const money_invoices_slice *model_image(void);
+__attribute__((warn_unused_result)) uint8_t model_state(uint32_t invoice);
+__attribute__((warn_unused_result)) int32_t model_due_day(uint32_t invoice);
+__attribute__((warn_unused_result)) int64_t money_invoices_model_gross(uint32_t invoice);
+__attribute__((warn_unused_result)) bool model_totals_differ(uint32_t invoice);
+__attribute__((warn_unused_result)) uint8_t money_invoices_model_pay_state(uint32_t invoice, const money_invoices_link *link);
+__attribute__((warn_unused_result)) bool model_should_notify(uint32_t invoice, int32_t today, const money_invoices_link *link);
 
 #endif

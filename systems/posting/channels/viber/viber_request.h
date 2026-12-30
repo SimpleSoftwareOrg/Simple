@@ -22,13 +22,13 @@ extern const ev_module viber_module;
 
 void viber_request_default_limits(viber_limits *out_limits);
 void viber_request_limits_of(const editorial_channel_desc *desc, viber_limits *out_limits);
-bool viber_request_count_chars(core_str_t text, uint32_t *out_chars);
-bool viber_request_escape_json(core_buf_t *out_buf, core_str_t text);
-bool viber_request_valid_member(core_str_t member);
-bool viber_request_valid_media_url(core_str_t url, uint32_t max_bytes);
-bool viber_request_valid_picture_url(core_str_t url, uint32_t max_bytes);
-viber_image_reason viber_request_check_image(const posting_content_view *content,
-                                             const editorial_channel_desc *desc);
-uint32_t viber_request_image_refusal(viber_image_reason reason);
+__attribute__((warn_unused_result)) bool viber_request_count_chars(core_str_t text, uint32_t *out_chars);
+__attribute__((warn_unused_result)) bool viber_request_escape_json(core_buf_t *out_buf, core_str_t text);
+__attribute__((warn_unused_result)) bool viber_request_valid_member(core_str_t member);
+__attribute__((warn_unused_result)) bool viber_request_valid_media_url(core_str_t url, uint32_t max_bytes);
+__attribute__((warn_unused_result)) bool viber_request_valid_picture_url(core_str_t url, uint32_t max_bytes);
+__attribute__((warn_unused_result)) viber_image_reason viber_request_check_image(const posting_content_view *content,
+                                                                                 const editorial_channel_desc *desc);
+__attribute__((warn_unused_result)) uint32_t viber_request_image_refusal(viber_image_reason reason);
 
 #endif

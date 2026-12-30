@@ -35,9 +35,11 @@ static media_method allowed(const mediakit_head *spec) {
 }
 
 static void t_each_route_admits_its_method(ctest_t *test) {
-    mediakit_head post = mediakit_post("/media/3/done", "2");
-    mediakit_head put = mediakit_put("/media/3/63", "1048576");
+    static mediakit_head post;
+    static mediakit_head put;
     media_request request;
+    post = mediakit_post("/media/3/done", "2");
+    put = mediakit_put("/media/3/63", "1048576");
     CHECK_EQ_U64(test, status_of("GET", "/media"), 200);
     CHECK_EQ_U64(test, status_of("GET", "/media/app.js"), 200);
     CHECK_EQ_U64(test, status_of("GET", "/media/4294967295"), 200);

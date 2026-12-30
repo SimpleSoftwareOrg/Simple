@@ -144,6 +144,48 @@ static void t_night_totals_dropped_elsewhere_changes_nothing(ctest_t *test) {
     CHECK_EQ_MEM(test, bench_sales(), sizeof before, &before, sizeof before);
 }
 
+static void t_night_visitors_set_is_kept_on_a_totals_night(ctest_t *test) {
+    CHECK(test, sales_shared_bench_open());
+    CHECK_EQ_I64(test, bench_totals(NIGHT, 70000, 28000), EVTEST_OK);
+    CHECK_EQ_U64(test, bench_sales()->nights[0].visitors, 0);
+    CHECK_EQ_I64(test, bench_visitors(NIGHT, 120), EVTEST_OK);
+    CHECK_EQ_U64(test, bench_sales()->nights[0].visitors, 120);
+    CHECK_EQ_I64(test, bench_totals(NIGHT, 71000, 28000), EVTEST_OK);
+    CHECK_EQ_U64(test, bench_sales()->nights[0].visitors, 120);
+    CHECK_EQ_I64(test, bench_visitors(NIGHT, MONEY_NIGHT_MAX_VISITORS), EVTEST_OK);
+    CHECK_EQ_U64(test, bench_sales()->nights[0].visitors, MONEY_NIGHT_MAX_VISITORS);
+    CHECK_EQ_U64(test, bench_sales()->n_rejected, 0);
+}
+
+static void t_night_visitors_set_elsewhere_or_out_of_range_is_only_counted(ctest_t *test) {
+    money_sales_receipt sale = sales_shared_bench_sale(11, NIGHT);
+    CHECK(test, sales_shared_bench_open());
+    CHECK_EQ_I64(test, bench_put(&sale), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_totals(OTHER_NIGHT, 5, 6), EVTEST_OK);
+    memcpy(&before, bench_sales(), sizeof before);
+    CHECK_EQ_I64(test, bench_visitors(NIGHT, 120), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_visitors(OTHER_NIGHT + 1, 120), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_visitors(INT32_MIN, 120), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_visitors(OTHER_NIGHT, 0), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_visitors(OTHER_NIGHT, MONEY_NIGHT_MAX_VISITORS + 1), EVTEST_OK);
+    before.n_rejected = 5;
+    CHECK_EQ_MEM(test, bench_sales(), sizeof before, &before, sizeof before);
+}
+
+static void t_forgotten_totals_take_the_visitors_with_them(ctest_t *test) {
+    money_sales_receipt sale = sales_shared_bench_sale(11, NIGHT);
+    CHECK(test, sales_shared_bench_open());
+    CHECK_EQ_I64(test, bench_totals(NIGHT, 70000, 28000), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_visitors(NIGHT, 120), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_put(&sale), EVTEST_OK);
+    CHECK_EQ_U64(test, bench_sales()->nights[0].visitors, 0);
+    CHECK_EQ_I64(test, bench_totals(OTHER_NIGHT, 70000, 28000), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_visitors(OTHER_NIGHT, 90), EVTEST_OK);
+    CHECK_EQ_I64(test, bench_dropped(OTHER_NIGHT), EVTEST_OK);
+    CHECK_EQ_U64(test, bench_sales()->nights[1].visitors, 0);
+    CHECK_EQ_U64(test, bench_sales()->n_rejected, 0);
+}
+
 static void t_taken_up_to_keeps_the_maximum(ctest_t *test) {
     CHECK(test, sales_shared_bench_open());
     CHECK_EQ_I64(test, sales_shared_bench_mark(MARK_LATER), EVTEST_OK);
@@ -189,12 +231,13 @@ static void fold_every_state_fact(void) {
     bench_given_receipt given = {.receipt = 12, .night = OTHER_NIGHT, .status = MONEY_RECEIPT_OPEN,
                                  .kind = MONEY_RECEIPT_REFUND, .reg = MONEY_REG_DOOR};
     money_sales_receipt open = bench_receipt(&given);
-    bench_put(&sale);
-    bench_put(&open);
-    bench_totals(NIGHT + 5, 100, 200);
-    bench_totals(NIGHT + 6, 300, 400);
-    bench_dropped(NIGHT + 6);
-    sales_shared_bench_mark(MARK_LATER);
+    (void)bench_put(&sale);
+    (void)bench_put(&open);
+    (void)bench_totals(NIGHT + 5, 100, 200);
+    (void)bench_visitors(NIGHT + 5, 40);
+    (void)bench_totals(NIGHT + 6, 300, 400);
+    (void)bench_dropped(NIGHT + 6);
+    (void)sales_shared_bench_mark(MARK_LATER);
 }
 
 static void t_every_state_fact_applied_twice_equals_once(ctest_t *test) {
@@ -219,6 +262,10 @@ CTEST_SUITE("money_sales_shared_fold",
      t_night_totals_set_new_night_in_full_table_is_only_counted},
     {"night_totals_dropped_clears_a_totals_night", t_night_totals_dropped_clears_a_totals_night},
     {"night_totals_dropped_elsewhere_changes_nothing", t_night_totals_dropped_elsewhere_changes_nothing},
+    {"night_visitors_set_is_kept_on_a_totals_night", t_night_visitors_set_is_kept_on_a_totals_night},
+    {"night_visitors_set_elsewhere_or_out_of_range_is_only_counted",
+     t_night_visitors_set_elsewhere_or_out_of_range_is_only_counted},
+    {"forgotten_totals_take_the_visitors_with_them", t_forgotten_totals_take_the_visitors_with_them},
     {"taken_up_to_keeps_the_maximum", t_taken_up_to_keeps_the_maximum},
     {"rejected_counts_and_too_old_counts_refused_on_its_night",
      t_rejected_counts_and_too_old_counts_refused_on_its_night},

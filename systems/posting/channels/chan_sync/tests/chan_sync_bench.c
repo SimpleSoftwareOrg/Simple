@@ -23,13 +23,14 @@ static const ev_entry *const bench_foreign_entries[] = {
     &editorial_pub_follow_op_entry,
     &editorial_missed_limit_set_entry,
     &editorial_pub_follow_alert_entry,
+    &editorial_channel_account_entry,
 };
 
 static const ev_catalog bench_foreign = {
     .name = "posting.foreign",
     .scope = EV_SCOPE_FOREIGN,
     .entries = bench_foreign_entries,
-    .entry_count = 6,
+    .entry_count = 7,
 };
 
 static const ev_bind bench_binds[] = {
@@ -39,9 +40,11 @@ static const ev_bind bench_binds[] = {
     {.slot = 3, .kind = BENCH_PUB_FOLLOW_KIND},
     {.slot = 4, .kind = BENCH_MISSED_LIMIT_KIND},
     {.slot = 5, .kind = BENCH_FOLLOW_ALERT_KIND},
+    {.slot = 6, .kind = BENCH_ACCOUNT_KIND},
 };
 
 static posting_content_state bench_content_state;
+static posting_book_pub kept_pubs[POSTING_BOOK_PUBS];
 
 static const ev_selector bench_content_selectors[] = {
     {.name = "posting.content", .offset = 0, .bytes = sizeof(posting_content_state), .folds = NULL, .fold_count = 0},
@@ -54,7 +57,7 @@ static const ev_module bench_content_module = {
 
 static const ev_instance bench_instances[] = {
     {.module = &chan_sync_module, .state = &bench_state, .state_bytes = sizeof bench_state,
-     .binds = bench_binds, .bind_count = 5},
+     .binds = bench_binds, .bind_count = 7},
 };
 
 static const ev_instance bench_shared[] = {
@@ -74,8 +77,10 @@ static const ev_kind_ref bench_inputs[] = {
     {CHANNELS_OUTCALL_ANSWERED, &outcall_answered_entry},
     {CHANNELS_OUTCALL_DONE, &outcall_done_entry},
     {CHANNELS_SWITCH_SET, &channels_switch_set_entry},
+    {CHANNELS_STORE_SEEN, &channels_store_seen_entry},
     {BENCH_PUB_DUE_KIND, &editorial_pub_due_entry},
     {BENCH_CHANNEL_DESC_KIND, &editorial_channel_desc_entry},
+    {BENCH_ACCOUNT_KIND, &editorial_channel_account_entry},
     {BENCH_CHANNEL_SET_KIND, &editorial_channel_set_entry},
     {BENCH_PUB_FOLLOW_KIND, &editorial_pub_follow_op_entry},
     {BENCH_MISSED_LIMIT_KIND, &editorial_missed_limit_set_entry},
@@ -109,7 +114,7 @@ bool chan_sync_bench_open(void) {
                             .scratch = bench_scratch, .scratch_bytes = sizeof bench_scratch,
                             .system_number = BENCH_SYSTEM};
     evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal,
-                               .step_bytes = 16384, .inputs = bench_inputs, .input_count = 10,
+                               .step_bytes = 16384, .inputs = bench_inputs, .input_count = 12,
                                .need = &bench_need_config};
     memset(&bench_state, 0, sizeof bench_state);
     memset(&bench_content_state, 0, sizeof bench_content_state);
@@ -151,7 +156,11 @@ bool bench_preset(const chan_sync_book *book) {
 }
 
 bool bench_refold(void) {
-    return opened && evtest_kit_refold(&kit) == EVTEST_OK;
+    bool folded;
+    memcpy(kept_pubs, bench_content_state.pubs, sizeof kept_pubs);
+    folded = opened && evtest_kit_refold(&kit) == EVTEST_OK;
+    memcpy(bench_content_state.pubs, kept_pubs, sizeof kept_pubs);
+    return folded;
 }
 
 bool bench_fold(uint16_t kind, const void *payload, uint32_t len) {
@@ -164,8 +173,22 @@ bool bench_step(uint16_t kind, const void *payload, uint32_t len) {
     return opened && evtest_kit_step(&kit, &event) == EVTEST_OK;
 }
 
+bool bench_leaves(uint8_t channel) {
+    const chan_sync_item *item = chan_sync_in_flight(&bench_state.book, channel);
+    outcall_go event = {.starts = 1, .budget_ms = CHAN_SYNC_BUDGET_MS, .attempt = 1};
+    if (item == NULL) return false;
+    event.call = item->call;
+    event.operation = item->operation;
+    event.service = bench_state.book.channels[channel - 1u].service;
+    return bench_step(CHANNELS_OUTCALL_GO, &event, sizeof event);
+}
+
 bool chan_sync_bench_start(uint64_t starts) {
-    return opened && evtest_kit_start(&kit, starts, bench_time_us) == EVTEST_OK;
+    bool started;
+    memcpy(kept_pubs, bench_content_state.pubs, sizeof kept_pubs);
+    started = opened && evtest_kit_start(&kit, starts, bench_time_us) == EVTEST_OK;
+    memcpy(bench_content_state.pubs, kept_pubs, sizeof kept_pubs);
+    return started;
 }
 
 bool bench_tick(uint32_t missed) {
@@ -173,6 +196,10 @@ bool bench_tick(uint32_t missed) {
     bench_at_s += 1u + missed;
     if (bench_time_us != INT64_MIN) bench_time_us += (int64_t)(1u + missed) * BENCH_MICROS;
     return bench_step(CHANNELS_CLOCK_TICK, &tick, sizeof tick);
+}
+
+bool bench_tick_or_idle(uint32_t missed) {
+    return bench_tick(missed) || evtest_kit_need_fault(&kit) == EVTEST_NEED_TICK_IDLE;
 }
 
 void bench_make_id(uint8_t out_id[CHANNELS_ID_BYTES], uint32_t number) {
@@ -235,6 +262,11 @@ bool bench_add_mode_channel(uint8_t channel, uint8_t mode, uint8_t outcome_class
     return bench_step(BENCH_CHANNEL_DESC_KIND, buf, sizeof buf);
 }
 
+bool bench_store_seen(uint8_t state) {
+    const channels_store_seen event = {.at_utc = 1, .state = state};
+    return bench_step(CHANNELS_STORE_SEEN, &event, sizeof event);
+}
+
 bool bench_set_switch(uint8_t channel, uint8_t enabled) {
     channels_switch_set toggle = {.person = 42, .channel = channel, .enabled = enabled};
     return bench_step(CHANNELS_SWITCH_SET, &toggle, sizeof toggle);
@@ -266,7 +298,29 @@ bool bench_set_gap(uint8_t channel, uint32_t min_gap_s) {
 
 bool bench_set_missed_limit(uint32_t limit_s) {
     editorial_missed_limit_set event = {.limit_s = limit_s};
+    bench_content_state.last_look.missed_limit_s = limit_s;
     return bench_step(BENCH_MISSED_LIMIT_KIND, &event, sizeof event);
+}
+
+posting_last_look_book *bench_last_look(void) {
+    return &bench_content_state.last_look;
+}
+
+posting_book_pub *bench_hold_message(uint32_t pub_num, uint32_t post_num, uint8_t channel) {
+    uint8_t pub_id[CHANNELS_ID_BYTES];
+    posting_book_pub *row;
+    bench_make_id(pub_id, pub_num);
+    row = &bench_content_state.pubs[posting_book_place_pub(bench_content_state.pubs, pub_id) % POSTING_BOOK_PUBS];
+    memset(row, 0, sizeof *row);
+    memcpy(row->pub_id, pub_id, sizeof pub_id);
+    bench_make_id(row->post_id, post_num);
+    row->due_utc = BENCH_BASE_TIME_S;
+    row->revision = pub_num;
+    row->channel = channel;
+    row->mode = POSTING_BOOK_MODE_API;
+    row->state = POSTING_BOOK_PUB_DUE;
+    row->used = 1;
+    return row;
 }
 
 bool bench_queue_pub(uint32_t pub_num, uint8_t channel, uint8_t mode) {
@@ -279,6 +333,9 @@ bool bench_queue_pub(uint32_t pub_num, uint8_t channel, uint8_t mode) {
     due.attempt = 0;
     due.channel = channel;
     due.mode = mode;
+    if (posting_book_find_pub(bench_content_state.pubs, due.pub_id) >= POSTING_BOOK_PUBS) {
+        (void)bench_hold_message(pub_num, pub_num + 1000, channel);
+    }
     return bench_step(BENCH_PUB_DUE_KIND, &due, sizeof due);
 }
 

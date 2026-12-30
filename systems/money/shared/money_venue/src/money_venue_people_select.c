@@ -14,7 +14,7 @@ static core_str_t field_of(const char *field, size_t capacity) {
 }
 
 static char ascii_lower(char letter) {
-    return letter >= 'A' && letter <= 'Z' ? (char)(letter - 'A' + 'a') : letter;
+    return letter >= 'A' && letter <= 'Z' ? (letter - 'A' + 'a') & INT8_MAX : letter;
 }
 
 static bool email_equal(core_str_t left, core_str_t right) {
@@ -38,6 +38,17 @@ uint32_t money_venue_person_by_email(const money_venue_venue *state, core_str_t 
         if (email_equal(field_of(record->email, sizeof record->email), email)) return person;
     }
     return 0;
+}
+
+bool money_venue_person_owner(const money_venue_venue *state, uint32_t person) {
+    if (!money_venue_person_active(state, person)) return false;
+    core_str_t email = money_venue_person_email(state, person);
+    for (uint32_t index = 0; index < PEOPLE_OWNERS_MAX && index < state->owners.count; index++) {
+        uint8_t length = state->owners.length[index];
+        if (length < PEOPLE_OWNER_EMAIL_MIN || length > PEOPLE_EMAIL_MAX) continue;
+        if (email_equal(email, (core_str_t){state->owners.email[index], length})) return true;
+    }
+    return false;
 }
 
 bool money_venue_person_exists(const money_venue_venue *state, uint32_t person) {

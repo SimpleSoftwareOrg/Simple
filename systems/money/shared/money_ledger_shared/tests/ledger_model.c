@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/shared/money_ledger_shared/tests/ledger_model.h"
 
 #include <string.h>
@@ -53,7 +54,7 @@ static uint32_t position_of_correction(const model *held, uint32_t entry, uint32
     for (uint32_t index = 0; index < held->n_counts; index++) {
         uint32_t slot;
         if (held->counts[index].correction_entry != entry) continue;
-        slot = slot_of_line(held, (uint16_t)(MODEL_COUNT_LINE | index));
+        slot = slot_of_line(held, testfit_u16(MODEL_COUNT_LINE | index));
         return slot == UINT32_MAX ? end : slot + 1u;
     }
     return end;
@@ -110,8 +111,8 @@ static void keep_text(model *held, model_text *text, const model_input *input, u
     memset(text, 0, sizeof *text);
     if (input->tail_length > 0) memcpy(&held->pool[used], input->tail, input->tail_length);
     text->offset = used;
-    text->counterparty_len = (uint8_t)first;
-    text->note_len = (uint16_t)(input->tail_length - first);
+    text->counterparty_len = testfit_u8(first);
+    text->note_len = testfit_u16(input->tail_length - first);
     text->state = MODEL_TEXT_STORED;
     held->pool_used = used + input->tail_length;
 }
@@ -132,7 +133,7 @@ static model_entry entry_of(const money_ledger_entry_added *fixed, int64_t time_
     model_entry entry = {.night = fixed->night, .amount_cents = fixed->amount_cents, .recorded_by = fixed->recorded_by,
                          .import_key = fixed->import_key, .recorded_utc = seconds_of(time_us), .direction = fixed->direction,
                          .kind = fixed->kind, .category = fixed->category, .till = fixed->till,
-                         .flags = (uint8_t)(fixed->flags & ~MODEL_VOIDED)};
+                         .flags = fixed->flags & ~MODEL_VOIDED};
     return entry;
 }
 
@@ -149,7 +150,7 @@ void model_entry_fact(model *held, const model_input *input, const money_ledger_
         bump(&held->n_rejected);
         return;
     }
-    insert_line(held, entry_position(held, fixed), (uint16_t)held->n_entries);
+    insert_line(held, entry_position(held, fixed), testfit_u16(held->n_entries));
     entry = &held->entries[held->n_entries++];
     *entry = entry_of(fixed, input->time_us);
     link_replacement(held, fixed->replaces, fixed->entry);
@@ -205,7 +206,7 @@ void model_count_fact(model *held, const model_input *input, const money_ledger_
         bump(&held->n_rejected);
         return;
     }
-    insert_line(held, night_end(held, fixed->night), (uint16_t)(MODEL_COUNT_LINE | held->n_counts));
+    insert_line(held, night_end(held, fixed->night), testfit_u16(MODEL_COUNT_LINE | held->n_counts));
     count = &held->counts[held->n_counts++];
     *count = count_of(fixed, input->time_us);
     if (fixed->note_bytes > 768 || input->tail_length != fixed->note_bytes) {

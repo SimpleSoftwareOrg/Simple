@@ -36,7 +36,7 @@ static bool ask_cash_direction_fits(const ask_cash_run *run, const money_ledger_
     core_buf_t line;
     uint8_t fixed = ask_cash_kind_rules[request->kind].direction;
     if (fixed == 0u || fixed == request->direction) return true;
-    (void)core_buf_init(&line, storage, sizeof storage);
+    CORE_BUF_START(&line, storage);
     ask_cash_put_kind(&line, "direction: an entry of kind ", request->kind);
     ask_cash_put(&line, fixed == LEDGER_SHARED_OUT ? " is always out." : " is always in.");
     ask_cash_fail_line(run, &line);
@@ -58,7 +58,7 @@ static bool ask_cash_category_fits(const ask_cash_run *run, const money_ledger_a
         return false;
     }
     if (money_ledger_shared_combination_ok(request->direction, request->kind, request->category, 0)) return true;
-    (void)core_buf_init(&line, storage, sizeof storage);
+    CORE_BUF_START(&line, storage);
     ask_cash_put_kind(&line, "category: an entry of kind ", request->kind);
     ask_cash_put(&line, " takes ");
     ask_cash_put_categories(&line, &ask_cash_kind_rules[request->kind]);
@@ -67,7 +67,7 @@ static bool ask_cash_category_fits(const ask_cash_run *run, const money_ledger_a
     return false;
 }
 
-void ask_cash_combination(const ask_cash_run *run, ask_cash_draft *draft) {
+bool ask_cash_combination(const ask_cash_run *run, ask_cash_draft *draft) {
     money_ledger_add *request = &draft->request;
     if (!draft->has_kind) {
         request->kind = request->direction == LEDGER_SHARED_OUT ? LEDGER_SHARED_KIND_EXPENSE : LEDGER_SHARED_KIND_INCOME;
@@ -75,13 +75,13 @@ void ask_cash_combination(const ask_cash_run *run, ask_cash_draft *draft) {
     if (!draft->has_category) request->category = money_ledger_shared_default_category(request->kind);
     if (request->kind >= LEDGER_SHARED_KIND_SLOTS) {
         args_fail(run->reader, "kind: not a known kind.");
-        return;
+        return false;
     }
-    if (!ask_cash_direction_fits(run, request) || !ask_cash_category_fits(run, request)) return;
+    if (!ask_cash_direction_fits(run, request) || !ask_cash_category_fits(run, request)) return false;
     if (request->till != LEDGER_SHARED_TILL_NONE && request->kind != LEDGER_SHARED_KIND_INCOME) {
         args_fail(run->reader, "till: only an income entry comes from a till.");
-        return;
+        return false;
     }
     if (!draft->has_night) request->night = run->tonight;
-    (void)ask_cash_write_night_ok(run, request->night);
+    return ask_cash_write_night_ok(run, request->night);
 }

@@ -12,7 +12,8 @@ static posts_entry names_unit_entry;
 
 static uint8_t names_unit_phase(const posts_entry *entry, int64_t now_utc) {
     posting_view_facts facts = {.content = &names_unit_content, .now_utc = now_utc};
-    return posting_names_phase(&facts, entry);
+    const post_known_books books = posting_facts_books(&facts);
+    return post_known_phase(&books, entry, facts.now_utc);
 }
 
 static const posts_entry *names_unit_post(int64_t start_after_s) {

@@ -18,6 +18,6 @@ typedef struct fuzz_record {
 void cardpay_fuzz_prelude(money_bank_bank *bank, money_sales_shared_sales *sales, uint8_t selector);
 void cardpay_fuzz_stored(const uint8_t *seed, fuzz_record *record);
 void cardpay_fuzz_input(const uint8_t *seed, fuzz_record *record);
-int32_t cardpay_fuzz_night(uint8_t selector);
+__attribute__((warn_unused_result)) int32_t cardpay_fuzz_night(uint8_t selector);
 
 #endif

@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/feedback/feedback_ask/tests/feedback_ask_model.h"
 
 typedef struct model_scene {
@@ -50,7 +51,7 @@ static void put_payload(model_expect *want, const void *fixed, uint32_t fixed_by
     want->bytes = fixed_bytes;
     for (size_t index = 0; index < 2u; index++) {
         memcpy(want->payload + want->bytes, parts[index].bytes, parts[index].length);
-        want->bytes += (uint32_t)parts[index].length;
+        want->bytes += testfit_u32(parts[index].length);
     }
 }
 
@@ -59,7 +60,7 @@ static void expect_answer(const model_scene *scene, feedback_answered *answered,
     answer_values[1].length = 0;
     memcpy(answer_values[0].bytes, text, answer_values[0].length);
     answered->call = *scene->prefix;
-    answered->text_bytes = (uint16_t)answer_values[0].length;
+    answered->text_bytes = testfit_u16(answer_values[0].length);
     scene->want->kind = FEEDBACK_ANSWERED;
     put_payload(scene->want, answered, sizeof *answered, answer_values);
 }
@@ -96,8 +97,8 @@ static void model_create(const model_scene *scene, uint8_t kind) {
     feedback_ask_model_text(verdict, scene->call->title, &title_required, &values[0]);
     feedback_ask_model_text(verdict, scene->call->body, &body_rule, &values[1]);
     if (settled(scene, verdict, 0u, 0u)) return;
-    request.title_bytes = (uint16_t)values[0].length;
-    request.body_bytes = (uint16_t)values[1].length;
+    request.title_bytes = testfit_u16(values[0].length);
+    request.body_bytes = testfit_u16(values[1].length);
     scene->want->kind = FEEDBACK_OPEN;
     put_payload(scene->want, &request, sizeof request, values);
 }
@@ -109,7 +110,7 @@ static void model_comment(const model_scene *scene) {
     request.request = feedback_ask_model_id(verdict, scene->call->request, "id", scene->book);
     feedback_ask_model_text(verdict, scene->call->text, &text_rule, &values[0]);
     if (settled(scene, verdict, request.request, 0u)) return;
-    request.text_bytes = (uint16_t)values[0].length;
+    request.text_bytes = testfit_u16(values[0].length);
     scene->want->kind = FEEDBACK_COMMENT;
     put_payload(scene->want, &request, sizeof request, values);
 }
@@ -123,9 +124,9 @@ static void model_edit(const model_scene *scene) {
     feedback_ask_model_text(verdict, scene->call->body, &body_rule, &values[1]);
     if (!verdict->failed && !values[0].given && !values[1].given) feedback_ask_model_fail(verdict, "give title, body or both");
     if (settled(scene, verdict, request.request, 0u)) return;
-    request.title_bytes = (uint16_t)values[0].length;
-    request.body_bytes = (uint16_t)values[1].length;
-    request.edits = (uint8_t)((values[0].given ? 1u : 0u) | (values[1].given ? 2u : 0u));
+    request.title_bytes = testfit_u16(values[0].length);
+    request.body_bytes = testfit_u16(values[1].length);
+    request.edits = (values[0].given ? 1u : 0u) | (values[1].given ? 2u : 0u);
     scene->want->kind = FEEDBACK_EDIT;
     put_payload(scene->want, &request, sizeof request, values);
 }
@@ -137,7 +138,7 @@ static void model_withdraw(const model_scene *scene) {
     request.request = feedback_ask_model_id(verdict, scene->call->request, "id", scene->book);
     feedback_ask_model_text(verdict, scene->call->note, &note_rule, &values[0]);
     if (settled(scene, verdict, request.request, 0u)) return;
-    request.note_bytes = (uint16_t)values[0].length;
+    request.note_bytes = testfit_u16(values[0].length);
     scene->want->kind = FEEDBACK_SET_STATUS;
     put_payload(scene->want, &request, sizeof request, values);
 }
@@ -151,7 +152,7 @@ static uint8_t model_status_word(model_verdict *verdict, const model_pick *pick)
     } else if (pick->number == FEEDBACK_STATUS_WITHDRAWN) {
         feedback_ask_model_fail(verdict, "status withdrawn is set with withdraw_request");
     }
-    return verdict->failed ? 0 : (uint8_t)pick->number;
+    return verdict->failed ? 0 : testfit_u8(pick->number);
 }
 
 static uint32_t model_duplicate(model_verdict *verdict, const model_scene *scene, uint8_t status, uint32_t request) {
@@ -179,7 +180,7 @@ static void model_status(const model_scene *scene) {
     request.duplicate_of = model_duplicate(verdict, scene, request.status, request.request);
     feedback_ask_model_text(verdict, scene->call->note, &note_rule, &values[0]);
     if (settled(scene, verdict, request.request, request.duplicate_of)) return;
-    request.note_bytes = (uint16_t)values[0].length;
+    request.note_bytes = testfit_u16(values[0].length);
     scene->want->kind = FEEDBACK_SET_STATUS;
     put_payload(scene->want, &request, sizeof request, values);
 }
@@ -188,13 +189,13 @@ static void model_list_filters(model_verdict *verdict, const model_call *call, f
                                requests_filter *filter) {
     if (call->word->shape == MODEL_GOOD) {
         answered->word = call->word->extra;
-        filter->statuses = (uint16_t)(call->word->number == 0u ? 0x1Eu : 1u << call->word->number);
+        filter->statuses = testfit_u16(call->word->number == 0u ? 0x1Eu : 1u << call->word->number);
     } else if (call->word->shape != MODEL_ABSENT) {
         feedback_ask_model_fail(verdict, list_status_text);
     }
     if (!verdict->failed && call->kind->shape == MODEL_GOOD) {
-        answered->kind = (uint8_t)call->kind->number;
-        filter->kind = (uint8_t)call->kind->number;
+        answered->kind = testfit_u8(call->kind->number);
+        filter->kind = testfit_u8(call->kind->number);
     } else if (call->kind->shape != MODEL_ABSENT) {
         feedback_ask_model_fail(verdict, "kind must be feature or bug");
     }
@@ -224,7 +225,7 @@ static void model_list(const model_scene *scene) {
     model_list_mine(verdict, scene->call, &answered, &filter);
     total = verdict->failed ? 0u : feedback_ask_model_matches(scene->book, filter.author, filter.statuses, filter.kind);
     bounds.high = total > 0u ? (int64_t)total - 1 : 0;
-    answered.position = (uint32_t)model_range(verdict, scene->call->offset, &bounds);
+    answered.position = testfit_signed_u32(model_range(verdict, scene->call->offset, &bounds));
     if (verdict->failed) {
         expect_refused(scene, verdict);
         return;
@@ -242,7 +243,7 @@ static void model_get(const model_scene *scene) {
     total = verdict->failed ? 0u : model_comments(scene->book, answered.request);
     bounds.high = total > 0u ? (int64_t)total : 1;
     bounds.fallback = (int64_t)total;
-    answered.position = (uint32_t)model_range(verdict, scene->call->from, &bounds);
+    answered.position = testfit_signed_u32(model_range(verdict, scene->call->from, &bounds));
     if (verdict->failed) {
         expect_refused(scene, verdict);
         return;

@@ -22,7 +22,7 @@ static void apply_update(const outside_venue_request *request, outside_venue_cor
     if ((request->fields & RESERVATIONS_CHANGE_ARRIVAL) != 0) core->arrival_min = request->arrival_min;
     if ((request->fields & RESERVATIONS_CHANGE_NOTES) != 0) {
         uint8_t notes = RESERVATIONS_TEXT_BIT_NOTES;
-        core->texts = (uint8_t)((core->texts & ~notes) | (request->texts & notes));
+        core->texts = (core->texts & ~notes) | (request->texts & notes);
     }
 }
 
@@ -34,7 +34,7 @@ void outside_venue_apply_request(const outside_venue_request *request, outside_v
         core->texts |= RESERVATIONS_TEXT_BIT_REASON;
     } else if (request->kind == RESERVATIONS_KIND_REINSTATE) {
         core->status = RESERVATIONS_STATUS_ACTIVE;
-        core->texts = (uint8_t)(core->texts & ~RESERVATIONS_TEXT_BIT_REASON);
+        core->texts = core->texts & ~RESERVATIONS_TEXT_BIT_REASON;
     } else if (request->kind == RESERVATIONS_KIND_BOOK) {
         core_from_booking(request, core);
     }

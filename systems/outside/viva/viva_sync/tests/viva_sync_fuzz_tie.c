@@ -27,9 +27,9 @@ static void put16(unsigned char *payload, size_t offset, uint16_t value) {
 static void tie_done(const viva_sync_sync *sync, unsigned char *payload, uint8_t tie) {
     uint32_t miss = (tie >> 1) & 7u;
     put32(payload, offsetof(outcall_done, call), sync->call + (miss == MISS_CALL ? 1u : 0u));
-    put16(payload, offsetof(outcall_done, operation), (uint16_t)(sync->operation + (miss == MISS_OPERATION ? 1u : 0u)));
-    put16(payload, offsetof(outcall_done, service), miss == MISS_SERVICE ? 0u : (uint16_t)VIVA_SYNC_SERVICE);
-    if ((tie & 16u) != 0) payload[offsetof(outcall_done, outcome)] = (uint8_t)((tie >> 5) % OUTCOMES);
+    put16(payload, offsetof(outcall_done, operation), (sync->operation + (miss == MISS_OPERATION ? 1u : 0u)) & UINT16_MAX);
+    put16(payload, offsetof(outcall_done, service), miss == MISS_SERVICE ? 0u : VIVA_SYNC_SERVICE);
+    if ((tie & 16u) != 0) payload[offsetof(outcall_done, outcome)] = (tie >> 5) % OUTCOMES;
     if ((tie & 0x60u) == 0x60u) put16(payload, offsetof(outcall_done, http_status), HTTP_UNAUTHORIZED);
     if ((tie & 0x60u) == 0x40u) put16(payload, offsetof(outcall_done, http_status), HTTP_FORBIDDEN);
 }
@@ -67,7 +67,7 @@ static bool tie_pair(const viva_sync_sync *sync, const ev_entry *entry, unsigned
 static bool tie_call(const viva_sync_sync *sync, const ev_entry *entry, unsigned char *payload, uint8_t tie) {
     if (entry == &viva_started_entry) {
         put32(payload, offsetof(viva_started, call), fuzz_next(sync->call) + ((tie >> 1) & 1u));
-        put16(payload, offsetof(viva_started, operation), (uint16_t)((tie >> 2) % TIE_OPERATIONS));
+        put16(payload, offsetof(viva_started, operation), (tie >> 2) % TIE_OPERATIONS);
         return true;
     }
     if (entry == &viva_ended_entry) {
@@ -83,6 +83,6 @@ void fuzz_tie(const viva_sync_sync *sync, const ev_entry *entry, unsigned char *
     if (entry == &outcall_done_entry) tie_done(sync, payload, tie);
     if (entry == &clock_tick_entry) put32(payload, offsetof(clock_tick, missed), (tie >> 1) & 3u);
     if (entry == &ev_rt_step_refused_entry) tie_refused(sync, payload, tie);
-    if (entry == &viva_pull_again_entry) put16(payload, 0, (uint16_t)((tie >> 1) % TIE_OPERATIONS));
-    if (entry == &sync_run_wanted_entry) payload[0] = (tie & 2u) != 0 ? (uint8_t)SYNC_ADAPTER_VIVA : payload[0];
+    if (entry == &viva_pull_again_entry) put16(payload, 0, (tie >> 1) % TIE_OPERATIONS);
+    if (entry == &sync_run_wanted_entry) payload[0] = (tie & 2u) != 0 ? SYNC_ADAPTER_VIVA : payload[0];
 }

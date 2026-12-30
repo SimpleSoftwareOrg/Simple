@@ -24,6 +24,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/feedback_view_bench.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/feedback_view_bench.h"],
     exported_deps = [
         ":feedback_view",

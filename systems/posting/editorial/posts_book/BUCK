@@ -21,3 +21,9 @@ c_test(
     srcs = ["tests/posts_book_test.c"],
     deps = [":posts_book"],
 )
+
+c_test(
+    name = "posts_book_search_test",
+    srcs = ["tests/posts_book_search_test.c"],
+    deps = [":posts_book"],
+)

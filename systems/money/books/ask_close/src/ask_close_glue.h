@@ -42,20 +42,20 @@ typedef struct ask_close_device_wanted {
     uint8_t reserved[6];
 } ask_close_device_wanted;
 
-bool ask_close_emit_books_monthend_confirm(ev_out *out, const books_monthend_confirm *event);
-bool ask_close_emit_books_monthend_set_device(ev_out *out, const books_monthend_set_device *event);
-bool ask_close_emit_books_monthend_submit_fiscal_report(ev_out *out, const books_monthend_submit_fiscal_report *event);
-bool ask_close_emit_books_monthend_set_supplier_class(ev_out *out, const books_monthend_set_supplier_class *event);
-bool ask_close_emit_books_monthend_close(ev_out *out, const books_monthend_close *event);
-bool ask_close_emit_books_monthend_reopen(ev_out *out, const books_monthend_reopen *event);
-unsigned char *ask_close_emit_books_answered_status(ev_out *out, const books_answered *event, uint32_t tail_bytes);
-unsigned char *ask_close_emit_books_answered_pnl(ev_out *out, const books_answered *event, uint32_t tail_bytes);
-unsigned char *ask_close_emit_books_answered_devices(ev_out *out, const books_answered *event, uint32_t tail_bytes);
-unsigned char *ask_close_emit_books_answered_export(ev_out *out, const books_answered *event, uint32_t tail_bytes);
-const monthend_months *ask_close_read_months(const ev_view *view);
-const bankbook_book *ask_close_read_book(const ev_view *view);
-const fiscal_book *ask_close_read_fiscal(const ev_view *view);
-const money_invoices_slice *ask_close_read_invoices(const ev_view *view);
+void ask_close_emit_books_monthend_confirm(ev_out *out, const books_monthend_confirm *event);
+void ask_close_emit_books_monthend_set_device(ev_out *out, const books_monthend_set_device *event);
+void ask_close_emit_books_monthend_submit_fiscal_report(ev_out *out, const books_monthend_submit_fiscal_report *event);
+void ask_close_emit_books_monthend_set_supplier_class(ev_out *out, const books_monthend_set_supplier_class *event);
+void ask_close_emit_books_monthend_close(ev_out *out, const books_monthend_close *event);
+void ask_close_emit_books_monthend_reopen(ev_out *out, const books_monthend_reopen *event);
+__attribute__((warn_unused_result)) unsigned char *ask_close_emit_books_answered_status(ev_out *out, const books_answered *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *ask_close_emit_books_answered_pnl(ev_out *out, const books_answered *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *ask_close_emit_books_answered_devices(ev_out *out, const books_answered *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *ask_close_emit_books_answered_export(ev_out *out, const books_answered *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const monthend_months *ask_close_read_months(const ev_view *view);
+__attribute__((warn_unused_result)) const bankbook_book *ask_close_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) const fiscal_book *ask_close_read_fiscal(const ev_view *view);
+__attribute__((warn_unused_result)) const money_invoices_slice *ask_close_read_invoices(const ev_view *view);
 
 void ask_close_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
 
@@ -72,17 +72,17 @@ void ask_close_close(const ask_close_run *run);
 void ask_close_reopen(const ask_close_run *run);
 
 void ask_close_answer(const ask_close_run *run, books_answered *answered, core_str_t text);
-bool ask_close_settled(const ask_close_run *run);
-bool ask_close_keys(const ask_close_run *run, const char *const *names, uint8_t count);
+__attribute__((warn_unused_result)) bool ask_close_settled(const ask_close_run *run);
+__attribute__((warn_unused_result)) bool ask_close_keys(const ask_close_run *run, const char *const *names, uint8_t count);
 void ask_close_fail_number(const ask_close_run *run, const char *before, uint64_t number, const char *after);
 void ask_close_month_of(const ask_close_run *run, bool required, ask_close_month *month);
-args_rc ask_close_device(const ask_close_run *run, const char *missing, uint8_t *device);
-uint8_t ask_close_chosen(const ask_close_run *run, const args_field *field, const args_keys *words, uint8_t absent);
-uint8_t ask_close_held_length(uint8_t length, uint8_t most);
+__attribute__((warn_unused_result)) args_rc ask_close_device(const ask_close_run *run, const char *missing, uint8_t *device);
+__attribute__((warn_unused_result)) uint8_t ask_close_chosen(const ask_close_run *run, const args_field *field, const args_keys *words, uint8_t absent);
+__attribute__((warn_unused_result)) uint8_t ask_close_held_length(uint8_t length, uint8_t most);
 
 void ask_close_read_device(const ask_close_run *run, ask_close_device_wanted *wanted);
-bool ask_close_device_complete(const ask_close_run *run, const ask_close_device_wanted *wanted);
-bool ask_close_device_free(const ask_close_run *run, const ask_close_device_wanted *wanted);
+__attribute__((warn_unused_result)) bool ask_close_device_complete(const ask_close_run *run, const ask_close_device_wanted *wanted);
+__attribute__((warn_unused_result)) bool ask_close_device_free(const ask_close_run *run, const ask_close_device_wanted *wanted);
 void ask_close_read_figures(const ask_close_run *run, books_monthend_submit_fiscal_report *request);
 void ask_close_read_counters(const ask_close_run *run, books_monthend_submit_fiscal_report *request);
 

@@ -70,23 +70,26 @@ typedef struct secrets_gate {
     bool (*passes)(void *context, const keybook_fact *facts);
 } secrets_gate;
 
-secrets_rc secrets_load(secrets *store, ports_kfs_t dir, core_str_t file, core_buf_t *why);
-core_str_t secrets_local(const secrets *store, core_str_t name);
-core_str_t secrets_for_host(const secrets *store, core_str_t name, core_str_t host);
-secrets_rc secrets_take(secrets *store, core_str_t name, core_str_t host, core_str_t value);
-core_str_t secrets_taken(const secrets *store, core_str_t name, core_str_t host);
-core_str_t secrets_for_host_at(const secrets *store, core_str_t host, uint16_t position);
-core_str_t secrets_taken_for_host(const secrets *store, core_str_t name, core_str_t host);
-secrets_held secrets_held_at(const secrets *store, core_str_t host, uint16_t position);
+__attribute__((warn_unused_result)) secrets_rc secrets_load(secrets *store, ports_kfs_t dir, core_str_t file, core_buf_t *why);
+__attribute__((warn_unused_result)) core_str_t secrets_local(const secrets *store, core_str_t name);
+__attribute__((warn_unused_result)) core_str_t secrets_for_host(const secrets *store, core_str_t name, core_str_t host);
+__attribute__((warn_unused_result)) secrets_rc secrets_take(secrets *store, core_str_t name, core_str_t host, core_str_t value);
+__attribute__((warn_unused_result)) core_str_t secrets_taken(const secrets *store, core_str_t name, core_str_t host);
+__attribute__((warn_unused_result)) core_str_t secrets_for_host_at(const secrets *store, core_str_t host, uint16_t position);
+__attribute__((warn_unused_result)) core_str_t secrets_taken_for_host(const secrets *store, core_str_t name, core_str_t host);
+__attribute__((warn_unused_result)) secrets_held secrets_held_at(const secrets *store, core_str_t host, uint16_t position);
 void secrets_forget(secrets *store);
 
-secrets_rc secrets_keys_open(secrets *store, const secrets_keys_config *config, core_buf_t *why);
-bool secrets_keys_keep(secrets *store);
+__attribute__((warn_unused_result)) secrets_rc secrets_keys_open(secrets *store, const secrets_keys_config *config, core_buf_t *why);
+__attribute__((warn_unused_result)) bool secrets_keys_keep(secrets *store);
 void secrets_keys_apart(secrets *store, const keybook_rule *rules, size_t count);
-bool secrets_keys_shut(secrets *store, const keybook_rule *rules, size_t count);
-secrets_key_rc secrets_key_change(secrets *store, const secrets_change *change, keybook_fact *facts);
-secrets_key_rc secrets_key_change_if(secrets *store, const secrets_change *change, const secrets_gate *gate, keybook_fact *facts);
-secrets_key_rc secrets_key_facts(const secrets *store, uint32_t number, keybook_fact *facts);
+__attribute__((warn_unused_result)) const keybook_rule *secrets_bot_beside(const secrets *store, core_str_t name, uint16_t position);
+__attribute__((warn_unused_result)) bool secrets_bot_yields(const secrets *store, const secrets_held *key, const secrets_held *beside);
+__attribute__((warn_unused_result)) bool secrets_keys_shut(secrets *store, const keybook_rule *rules, size_t count);
+__attribute__((warn_unused_result)) secrets_key_rc secrets_key_change(secrets *store, const secrets_change *change, keybook_fact *facts);
+__attribute__((warn_unused_result)) secrets_key_rc secrets_key_change_if(secrets *store, const secrets_change *change, const secrets_gate *gate,
+                                                                         keybook_fact *facts);
+__attribute__((warn_unused_result)) secrets_key_rc secrets_key_facts(const secrets *store, uint32_t number, keybook_fact *facts);
 
 typedef struct secrets_slot {
     uint16_t name_len;

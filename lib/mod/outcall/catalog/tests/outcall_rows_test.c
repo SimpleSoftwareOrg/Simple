@@ -46,7 +46,7 @@ static const row_expect result_rows[] = {
     {"retry_after_s", EV_U32, EV_PLAIN, 8, 1, false, 0, 0},
     {"commands", EV_U32, EV_PLAIN, 12, 1, false, 0, 0},
     {"http_status", EV_U16, EV_PLAIN, 16, 1, true, 0, OUTCALL_STATUS_MAX},
-    {"outcome", EV_U8, EV_PLAIN, 18, 1, true, 0, OUTCALL_OUTCOME_MAX},
+    {"outcome", EV_U8, EV_PLAIN, 18, 1, true, 0, 12},
     {"exchanged", EV_U8, EV_PLAIN, 19, 1, true, 0, 1},
     {"reserved", EV_U8, EV_RESERVED, 20, OUTCALL_RESULT_RESERVED_BYTES, false, 0, 0},
     {"done_arg", EV_U8, EV_PLAIN, 24, OUTCALL_DONE_ARG_BYTES, false, 0, 0},
@@ -59,7 +59,7 @@ static const row_expect done_rows[] = {
     {"retry_after_s", EV_U32, EV_PLAIN, 8, 1, true, 0, OUTCALL_RETRY_AFTER_MAX},
     {"commands", EV_U32, EV_PLAIN, 12, 1, false, 0, 0},
     {"http_status", EV_U16, EV_PLAIN, 16, 1, true, 0, OUTCALL_STATUS_MAX},
-    {"outcome", EV_U8, EV_PLAIN, 18, 1, true, 0, OUTCALL_OUTCOME_MAX},
+    {"outcome", EV_U8, EV_PLAIN, 18, 1, true, 0, 12},
     {"attempts", EV_U8, EV_PLAIN, 19, 1, true, 0, OUTCALL_ATTEMPTS_MAX},
     {"reserved", EV_U32, EV_RESERVED, 20, 1, false, 0, 0},
     {"done_arg", EV_U8, EV_PLAIN, 24, OUTCALL_DONE_ARG_BYTES, false, 0, 0},
@@ -89,7 +89,7 @@ static const row_expect answered_rows[] = {
     {"body_bytes", EV_U32, EV_TAIL_PART, 12, 1, true, 0, OUTCALL_ANSWERED_TAIL_MAX},
     {"captured", EV_U32, EV_PLAIN, 16, 1, true, 0, OUTCALL_CAPTURED_MAX},
     {"status", EV_U16, EV_PLAIN, 20, 1, true, 0, OUTCALL_STATUS_MAX},
-    {"outcome", EV_U8, EV_PLAIN, 22, 1, true, 0, OUTCALL_DRIVER_OUTCOME_MAX},
+    {"outcome", EV_U8, EV_PLAIN, 22, 1, true, 0, 13},
     {"in_blob", EV_U8, EV_PLAIN, 23, 1, true, 0, 1},
     {"exchanged", EV_U8, EV_PLAIN, 24, 1, true, 0, 1},
     {"plain_count", EV_U8, EV_PLAIN, 25, 1, true, 0, OUTCALL_PLAIN_MAX},
@@ -252,6 +252,8 @@ static void t_outcome_values_keep_the_old_codes_and_add_unknown_and_lost(ctest_t
     CHECK_EQ_U64(test, OUTCALL_OUTCOME_UNKNOWN, 9);
     CHECK_EQ_U64(test, OUTCALL_OUTCOME_LOST, OUTCALL_OUTCOME_MAX);
     CHECK_EQ_U64(test, OUTCALL_DRIVER_OUTCOME_MAX, 9);
+    CHECK_EQ_U64(test, OUTCALL_OUTCOME_KEY_LOCKED, 11);
+    CHECK_EQ_U64(test, OUTCALL_OUTCOME_KEY_AWAY, 12);
 }
 
 CTEST_SUITE("outcall_rows",

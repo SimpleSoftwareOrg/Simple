@@ -112,7 +112,17 @@ static void t_the_longest_paths_fit(ctest_t *test) {
     for (uint8_t step = 0; step < CLONE_ROWS_STEPS; step++) CHECK(test, clone_rows_build(&wide, step, &list));
 }
 
+static void t_a_repository_without_a_gate_asks_for_its_head(ctest_t *test) {
+    clone_rows_spec plain = spec;
+    size_t len;
+    plain.gate = NULL;
+    CHECK(test, clone_rows_build(&plain, CLONE_ROWS_GATE, &list));
+    len = join_list();
+    CHECK_EQ_MEM(test, joined, len, base_text, sizeof base_text);
+}
+
 CTEST_SUITE("clone_rows_build",
+            {"a_repository_without_a_gate_asks_for_its_head", t_a_repository_without_a_gate_asks_for_its_head},
             {"the_copy_list_is_whole", t_the_copy_list_is_whole},
             {"each_step_has_its_words", t_each_step_has_its_words},
             {"the_follow_rows_have_their_words", t_the_follow_rows_have_their_words},

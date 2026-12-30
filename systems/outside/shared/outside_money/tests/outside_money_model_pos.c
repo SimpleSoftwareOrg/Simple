@@ -60,7 +60,7 @@ static void local_item(outside_money_pos *pos, uint32_t slot, uint32_t key) {
     memset(&pos->items[slot], 0, sizeof pos->items[slot]);
     pos->items[slot].key = key;
     pos->items[slot].flags = POS_FLAG_LOCAL;
-    for (uint32_t rest = key; length == 0 || rest != 0; rest /= 10u) digits[length++] = (char)('0' + rest % 10u);
+    for (uint32_t rest = key; length == 0 || rest != 0; rest /= 10u) digits[length++] = '0' + rest % 10u;
     memcpy(pos->items[slot].inv, "CLUB-", 5);
     for (int index = 0; index < length; index++) pos->items[slot].inv[5 + index] = digits[length - 1 - index];
     pos->n_items = model_count_up(pos->n_items);
@@ -93,7 +93,7 @@ static void change_set(outside_money_pos *pos, const pos_change_set *set) {
 }
 
 static void applied_done(outside_money_pos *pos, uint32_t item, uint32_t key) {
-    pos->items[item].flags = (uint8_t)(pos->items[item].flags & ~POS_FLAG_LOCAL);
+    pos->items[item].flags = pos->items[item].flags & ~POS_FLAG_LOCAL;
     for (uint32_t other = 0; other < POS_CHANGES_CAP; other++) {
         if (pos->changes[other].change == 0 || pos->changes[other].key != key) continue;
         memset(&pos->changes[other], 0, sizeof pos->changes[other]);

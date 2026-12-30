@@ -23,7 +23,7 @@ zero: names of people do not stay behind.
 
 ## What `read` gets and gives
 
-`ask` as the caller gave it (`number` is the person, `now_utc` the time), and the `source`: the read, its arguments as the document has them, and how
+`ask` as the caller gave it (`number` is the person, `now_utc` the time, `base_offset_s` the clock a day, a moment and a time of a fact are written in), and the `source`: the read, its arguments as the document has them, and how
 many `rows` are wanted at most. The answer is what `rows_collect` writes, in `answer->place`, with its length in `answer->bytes`. A read that leaves rows out
 says so with `rows_rest`.
 
@@ -33,7 +33,7 @@ says so with `rows_rest`.
 | `PAGELOOK_READ` without rows | the `calm` sentence of the source |
 | `PAGELOOK_READ` without rows, but some were left out | could not be read just now |
 | `PAGELOOK_FAILED`, or an answer that is not whole | could not be read just now |
-| `PAGELOOK_DENIED` | no access to the `area`, and who can give it |
+| `PAGELOOK_DENIED` | no access to the `area`, and who can give it; with the page's `closed` those words and the `area` alone |
 
 One source never takes the rest of the page with it.
 
@@ -55,6 +55,8 @@ static const char *const nights_also[] = {"id", "helpers/id"};
 
 - A plain name is a column of the source's rows; `list/column` is a column of a list inside them. It leaves only when the document shows that list.
 - A name that is no column of the read is a mistake in the table: `PAGELOOK_BROKEN`, before anything is read.
+- `only` with `only_count`, when it is given, is a closed list: whatever the document shows and `also` names, no other column leaves. It takes the same names, and
+  a name that is no column opens nothing. For a login that may see less than the page shows; without `only` the two rules above are all.
 - **A button in rows needs `id`**, in its own row and in each row around it, or a press could reach the row beside it. The document cannot name it, so
   `also` must; without it the look is `PAGELOOK_BROKEN`, before anything is read.
 - Each table of words has a test of its own: a column that is not shown holds a marked value, and the mark is nowhere in what is sent.
@@ -67,6 +69,7 @@ when the page leads to the rest in another way. Its document has `"rows":1`; any
 for 40 rows, shows as many as the document wants, and says how many more there are.
 
 - Words from a read lose marks nobody sees; line ends and other control bytes become a space. A text of more than 1,020 bytes ends in "…".
+- `pagelook_clean` (`pagelook_clean.h`) is this cleaner; `pageblocks` uses it too.
 - Text that is not UTF-8, or an identity that would change, becomes "(not readable)".
 - Rows that do not fit into 65,536 bytes of JSON, or that hold more than 1,000 values together, are left out from the end, and the page says that
   there are more. Both are counted after the columns are dropped. When not even the first row fits, the source could not be read.
@@ -83,6 +86,18 @@ empty, but the bytes behind its end may still be those of a page that was half w
 
 Every page is drawn anew. `ask->held` says that the browser still shows a page of ours; then its surface is taken away first.
 
+## A list that goes on
+
+With `page->next_answered` a shortened list whose rows send `id` as text has the button "Show the next ones"; without it, or without `id`, the page
+says "2 more nights. Ask Claude for the whole list." The press is `_next` with the name of the source and the `id` of the last row on the page. Set it
+only where the script and the caller answer that press: a button nobody answers is never on a page that a person sees.
+
+The caller gives both back in the next `ask`: `after_source` and `after`. Only that source finds `after` in its question. The read leaves out the rows
+up to that one and says how many in `answer->before`; the page then says "You see 11 to 12 of 12." with the button `_first`, "Back to the first". When
+the row is not there any more, or nothing stands behind it, the read starts at the first row and sets `answer->gone`; the page says so. For a source
+that was not asked so, both count for nothing. A name that is no list of the page, or one of the two without the other, is `PAGELOOK_BROKEN` before
+anything is read.
+
 When everything is read and empty, the page says so and adds `page->advice`, the caller's own sentence, if there is one.
 
 **A page of words** has no document (`document` is empty): the title line, the caller's notes and links. For "There is no such page for you." and the like.
@@ -90,10 +105,7 @@ When everything is read and empty, the page says so and adds `page->advice`, the
 ## Not done here
 
 - `hide` and `only` of a document: such a document is refused, so nobody believes that something was hidden.
-- Several blocks, one read for two sources, a page that keeps its place when it is read again.
-- **The button for the next rows.** Nothing answers its press yet, so it is not drawn and the page says "2 more nights. Ask Claude for the whole list."
-  `page->next_answered` draws it under a shortened list whose rows send `id` as text. Set it only in the change that answers the press `_next`:
-  a button nobody answers is never on a page that a person sees.
+- Several blocks, one read for two sources, a page that keeps its place when it is read again: that is [`pageblocks`](../pageblocks/README.md).
 - A column is shown or not for everybody. Rights to single columns are for the read: it leaves the value out of its answer.
 - No text is compared with the letters of the renderer's fonts. A sign that the fonts do not have is drawn as the renderer draws it.
 
@@ -109,4 +121,5 @@ document near the limits of `screendoc` beside eight full lists does not fit; th
 | `pagelook_test` | the page, one source a turn, failed, denied, empty and shortened sources, the memory |
 | `pagelook_columns_test` | only what is shown leaves, two sources of one read, `also`, ids of buttons, 1,000 values, a page that breaks while written |
 | `pagelook_life_test` | begin, drop, nothing stays behind, a page of words, links, cleaned words |
+| `pagelook_same_test` | the page that is live is the same bytes |
 | `pagelook_fuzz` | any bytes as the answer of a read, and edits of a whole answer; a hidden column never appears |

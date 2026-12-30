@@ -220,9 +220,9 @@ extern const ev_application evstep_wide_application;
 extern const unsigned char lab_blob_hash[EV_BLOB_HASH_BYTES];
 extern const unsigned char lab_other_hash[EV_BLOB_HASH_BYTES];
 
-probe_seen *lab_seen_state(void);
-desk_kept *lab_kept_state(void);
-bool lab_state_guards_hold(void);
+__attribute__((warn_unused_result)) probe_seen *lab_seen_state(void);
+__attribute__((warn_unused_result)) desk_kept *lab_kept_state(void);
+__attribute__((warn_unused_result)) bool lab_state_guards_hold(void);
 void lab_reset_memory(void);
 
 void probe_on_go(const ev_view *view, const ev_head *head, const probe_go *event, ev_out *out);
@@ -233,10 +233,10 @@ void lab_first_cheat(const ev_view *view, const probe_first *event, ev_out *out)
 void lab_change(unsigned char *payload, uint32_t offset);
 void lab_bump_plan(const ev_view *view, uint8_t choice);
 void lab_fold_cheat(probe_seen *seen, const unsigned char *payload);
-uint32_t lab_stray_offset(uint16_t stray);
+__attribute__((warn_unused_result)) uint32_t lab_stray_offset(uint16_t stray);
 void lab_script(const ev_view *view, ev_out *out, const unsigned char *script, uint32_t bytes);
-unsigned char *probe_emit_first(ev_out *out, const probe_first *event, uint32_t note_bytes);
-bool probe_emit_second(ev_out *out, const probe_second *event);
-uint16_t probe_seen_count(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *probe_emit_first(ev_out *out, const probe_first *event, uint32_t note_bytes);
+void probe_emit_second(ev_out *out, const probe_second *event);
+__attribute__((warn_unused_result)) uint16_t probe_seen_count(const ev_view *view);
 
 #endif

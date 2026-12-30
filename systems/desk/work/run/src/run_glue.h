@@ -39,24 +39,24 @@ enum {
 
 typedef run_plan_stop run_stop_spec;
 
-const run_state *run_read_state(const ev_view *view);
+__attribute__((warn_unused_result)) const run_state *run_read_state(const ev_view *view);
 
-bool run_emit_work_run_started(ev_out *out, const work_run_started *event);
-bool run_emit_work_step_started(ev_out *out, const work_step_started *event);
-bool run_emit_work_step_ended(ev_out *out, const work_step_ended *event);
-bool run_emit_work_verify_asked(ev_out *out, const work_verify_asked *event);
-bool run_emit_work_typed_content(ev_out *out, const work_typed_content *event);
-unsigned char *run_emit_work_typed_fields(ev_out *out, const work_typed_fields *event, uint32_t tail_bytes);
-bool run_emit_work_run_stop_detail(ev_out *out, const work_run_stop_detail *event);
-bool run_emit_work_run_ended(ev_out *out, const work_run_ended *event);
-bool run_emit_work_rejected(ev_out *out, const work_rejected *event);
-bool run_emit_guest_input_move_wanted(ev_out *out, const guest_input_move_wanted *event);
-bool run_emit_guest_input_click_wanted(ev_out *out, const guest_input_click_wanted *event);
-unsigned char *run_emit_guest_input_type_wanted(ev_out *out, const work_guest_type_wanted *event,
-                                                uint32_t tail_bytes);
-bool run_emit_guest_input_blob_type_wanted(ev_out *out, const work_guest_blob_type_wanted *event);
-bool run_emit_guest_input_key_wanted(ev_out *out, const guest_input_key_wanted *event);
-bool run_emit_guest_screen_wanted(ev_out *out, const guest_screen_wanted *event);
+__attribute__((warn_unused_result)) bool run_emit_work_run_started(ev_out *out, const work_run_started *event);
+__attribute__((warn_unused_result)) bool run_emit_work_step_started(ev_out *out, const work_step_started *event);
+void run_emit_work_step_ended(ev_out *out, const work_step_ended *event);
+void run_emit_work_verify_asked(ev_out *out, const work_verify_asked *event);
+void run_emit_work_typed_content(ev_out *out, const work_typed_content *event);
+__attribute__((warn_unused_result)) unsigned char *run_emit_work_typed_fields(ev_out *out, const work_typed_fields *event, uint32_t tail_bytes);
+void run_emit_work_run_stop_detail(ev_out *out, const work_run_stop_detail *event);
+void run_emit_work_run_ended(ev_out *out, const work_run_ended *event);
+void run_emit_work_rejected(ev_out *out, const work_rejected *event);
+__attribute__((warn_unused_result)) bool run_emit_guest_input_move_wanted(ev_out *out, const guest_input_move_wanted *event);
+__attribute__((warn_unused_result)) bool run_emit_guest_input_click_wanted(ev_out *out, const guest_input_click_wanted *event);
+__attribute__((warn_unused_result)) unsigned char *run_emit_guest_input_type_wanted(ev_out *out, const work_guest_type_wanted *event,
+                                                                                    uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool run_emit_guest_input_blob_type_wanted(ev_out *out, const work_guest_blob_type_wanted *event);
+__attribute__((warn_unused_result)) bool run_emit_guest_input_key_wanted(ev_out *out, const guest_input_key_wanted *event);
+__attribute__((warn_unused_result)) bool run_emit_guest_screen_wanted(ev_out *out, const guest_screen_wanted *event);
 void run_wake_after_step(const run_state *state, ev_out *out);
 void run_stop_monitor_down_start(const work_run_started *started, ev_out *out);
 void run_on_input_done(const ev_view *view, const ev_head *head, const work_guest_input_done *event, ev_out *out);
@@ -76,7 +76,7 @@ void run_state_on_started(run_state *state, const ev_head *head, const ev_starte
 
 typedef run_plan_stop_ctx run_stop_ctx;
 
-bool run_is_page_run(const run_state *state, uint32_t run_id);
+__attribute__((warn_unused_result)) bool run_is_page_run(const run_state *state, uint32_t run_id);
 void run_page_ended(run_state *state, const work_run_ended *event);
 void run_state_on_page_plan(run_state *state, const ev_head *head, const work_page_plan_loaded *event, ev_bytes tail);
 void run_state_on_page_started(run_state *state, const ev_head *head, const work_page_run_started *event);
@@ -86,10 +86,10 @@ void run_state_on_site_cleared(run_state *state, const ev_head *head, const work
 void run_emit_stop(const run_state *state, ev_out *out, uint16_t step_index, run_stop_spec spec);
 void run_emit_stop_ctx(const run_stop_ctx *ctx, ev_out *out, uint16_t step_index, run_stop_spec spec);
 void run_emit_reject(ev_out *out, uint32_t run_id, uint16_t reason, uint16_t detail);
-bool run_emit_step_input(const run_state *state, const run_stop_ctx *ctx, uint16_t step_index, ev_out *out);
-bool run_emit_input_for_step(const run_state *state, uint16_t step_index, ev_out *out);
-bool run_emit_capture_for_step(uint16_t step_index, ev_out *out);
-bool run_emit_typed_for_preview(const run_state *state, ev_out *out);
+__attribute__((warn_unused_result)) bool run_emit_step_input(const run_state *state, const run_stop_ctx *ctx, uint16_t step_index, ev_out *out);
+__attribute__((warn_unused_result)) bool run_emit_input_for_step(const run_state *state, uint16_t step_index, ev_out *out);
+__attribute__((warn_unused_result)) bool run_emit_capture_for_step(uint16_t step_index, ev_out *out);
+__attribute__((warn_unused_result)) bool run_emit_typed_for_preview(const run_state *state, ev_out *out);
 void run_advance_to_step(const run_state *state, uint16_t step_index, ev_out *out);
 void run_start_step_after_wanted(const run_state *state, const work_run_started *started, ev_out *out);
 void run_retry_step(const run_state *state, uint32_t attempt, ev_out *out);

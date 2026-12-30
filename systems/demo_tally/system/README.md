@@ -1,7 +1,34 @@
 # tally.system
 
 The system declaration of `tally`, the counting system of the demo application. Section 4.4 of
-`plan/wave5/runtime.md` is the contract; `tally_system.c` is the listing as given.
+`plan/wave5/runtime.md` is the contract.
+
+## One system in two forms: the pattern for every new system
+
+`tally_system` can be linked into a program, and is written so that it can be made as one file of its own
+(`docs/architecture.md` 3.4): `:tally_so`, made with `c_shared` of the gate. `tests/tally_load_test.c` opens that file through
+`lib/io/posix_dl` and compares it with the linked form. Both forms come from **one list of rows**:
+
+| File | Library | What is in it |
+|---|---|---|
+| `tally_rows.h` | `:rows` | the `initial` contents, the instance table and the subsystem table. A `.c` file says with the constant `TALLY_LINKED` which form it is, and then includes it |
+| `tally_states.h`, `tally_states.c` | `:states` | `tally_states`, one struct with the state of each instance, and the only writable data, `tally_memory` |
+| `tally_system.c` | `:system` | the linked form: `TALLY_LINKED` is 1, each `state` is a member of `tally_memory` |
+| `tally_file.c` | `:file` | the file form: `TALLY_LINKED` is 0, each `state` is `NULL`; the host gives the memory (`lib/rt/evgraft`) |
+| `tally_export.c` | `:file` | `simple_system`, the one symbol that a file shows |
+
+To do the same for another system: move the tables into `<name>_rows.h` and write `state_bytes` as `sizeof(<type>)`; put
+the state objects into one struct in `<name>_states`; write the fields of the `ev_system` in `<name>_system.c` and again
+in `<name>_file.c`; add `<name>_export.c` and a `c_shared` over `:file`; take over `tests/tally_file_test.c`, which fails when the two forms differ in
+anything but the states. No check needs an exception for it. A new system can begin with `:rows`, `:states` and `:system`,
+and add the file form when it is to be released alone.
+
+- `inputs`, `outlets`, `foreign`, `shared` and their counts are fields of the `ev_system`, so they stand in both `.c` files; their
+  tables, and the `binds` of an instance, stand in `<name>_rows.h`. This system has none of them.
+- `simple_system` has the same name in every system. So two `:file` libraries never go into one program or test.
+- A state never goes back into the file of the rows. `c_shared` refuses a file with writable data.
+
+`tally_served.c` still has its states beside its tables; it is only ever linked in.
 
 ## What a system declaration owns
 
@@ -18,8 +45,8 @@ own tests. `tally_system.h` declares only `extern const ev_system tally_system;`
 
 | Subsystem | Instance (module) | State object | Initial content | Budget |
 |---|---|---|---|---|
-| `counts` (`counts_catalog`) | `counts.counter` | `tally_counter_state` (`counter_state`, 520 bytes) | zero | `step_bytes` 1024 for the system |
-| `counts` | `roll.call` (library `roll`) | `tally_roll_state` (`roll_state`, 36 bytes) | `tally_roll_initial`, label `tally` (length 5) | same |
+| `counts` (`counts_catalog`) | `counts.counter` | `tally_memory.counter` (`counter_state`, 520 bytes) | zero | `step_bytes` 1024 for the system |
+| `counts` | `roll.call` (library `roll`) | `tally_memory.roll` (`roll_state`, 36 bytes) | `tally_roll_initial`, label `tally` (length 5) | same |
 
 The system has no shared instances, no foreign catalog, no inputs other than its tick and no outlet other than its `clock.wake` (P751), so `inbox_bytes` and `inbox_inputs`
 are 0. Its events reach the other systems through the routes of the application. `roll.present` of `roll.call` is
@@ -27,10 +54,10 @@ the slot the catalog lists as `COUNTS_ROLL_PRESENT`.
 
 ## Adding an instance
 
-1. Declare a state object next to the others: `static <module>_state tally_<name>_state;`, and a `const` initial object
-   when the module needs content other than zero.
-2. Add a row to the instance table of its subsystem with `.module`, `.state`, `.state_bytes = sizeof` the state
-   object (it must equal the module's `state_bytes`), and `.initial` when there is one. The subsystem's
+1. Add a member to `tally_states` in `tally_states.h`, and to `tally_rows.h` a `const` initial object when the module needs
+   content other than zero.
+2. Add a row to the instance table of its subsystem with `.module`, `.state = TALLY_LINKED ? &tally_memory.<member> : NULL`, `.state_bytes =
+   sizeof(<type>)` (it must equal the module's `state_bytes`), and `.initial` when there is one. The subsystem's
    `instance_count` follows from the table.
 3. Make sure the subsystem's catalog lists every entry the module handles, emits or folds (a library entry through its
    slot), and that module and selector names start with the subsystem's name or the library's.
@@ -45,6 +72,7 @@ the slot the catalog lists as `COUNTS_ROLL_PRESENT`.
 |---|---|
 | `tally_instances_test` | names, tables, budgets, each instance's `state_bytes` against its module, the initial label |
 | `tally_wiring_test` | bench mode: no finding (`evwire_check`, and `evplan_build` which runs `evreach_check` after it); strict mode: the first finding is `event-without-subscriber` for `counts.refused`, since the routes that carry it away belong to the application |
+| `tally_file_test` | the rows of both forms are equal but for the states; `simple_system` is accepted by `evgraft_check_export`; a graft of the file form has the same plan (every kind with its counts, flags and bound), and one `counts.add` writes the same bytes through its handler and leaves the same states |
 | `tally_plan_test` | the kinds, handler rows, fold rows and selectors counted from the descriptors, the slot of `roll.present` at `COUNTS_ROLL_PRESENT`, `roll.label` reading `tally` and the totals reading zero after the build and after a reset |
 
 ## The served system (`tally_served.c`, T563d)

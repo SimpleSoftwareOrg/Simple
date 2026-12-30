@@ -2,13 +2,13 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "systems/money/invoices/invoices_ask/src/invoices_ask_glue.h"
 
 enum {
     INVOICES_ASK_MIME_IMAGE = 2,
     INVOICES_ASK_MIME_SHEET = 3,
-    INVOICES_ASK_MIME_DOCUMENT = 4,
-    INVOICES_ASK_CASE_GAP = 'a' - 'A'
+    INVOICES_ASK_MIME_DOCUMENT = 4
 };
 
 static const char invoices_ask_pdf_type[] = "application/pdf";
@@ -28,14 +28,10 @@ static const char *const invoices_ask_document_types[] = {
     "text/plain",
 };
 
-static char invoices_ask_lower(char letter) {
-    return letter >= 'A' && letter <= 'Z' ? (char)(letter + INVOICES_ASK_CASE_GAP) : letter;
-}
-
 static bool invoices_ask_same_folded(core_str_t text, const char *expected, size_t expected_len) {
     if (text.len != expected_len) return false;
     for (size_t position = 0; position < expected_len; position++) {
-        if (invoices_ask_lower(text.ptr[position]) != expected[position]) return false;
+        if (core_ascii_lower(text.ptr[position]) != expected[position]) return false;
     }
     return true;
 }

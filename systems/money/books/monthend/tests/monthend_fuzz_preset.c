@@ -21,7 +21,7 @@ static void month_row(monthend_month_row *row, int32_t month_day, uint32_t index
     row->month_day = month_day;
     row->state = index % 3u == 0u ? STATE_OPEN : STATE_CLOSED;
     row->closes = index % 2u == 0u ? UINT8_MAX : 1u;
-    row->reopens = index % 5u == 0u ? UINT8_MAX : (uint8_t)(index % 3u == 0u);
+    row->reopens = index % 5u == 0u ? UINT8_MAX : (index % 3u == 0u);
     row->closed_by = WORLD_PERSON;
     row->closed_utc = world_decided_after(month_day);
     row->figures.bank_net_cents = (int64_t)index;
@@ -45,10 +45,10 @@ static void fill_marks(monthend_months *state, uint8_t flags) {
         monthend_mark_row *row = &state->marks[index];
         uint32_t rest = index / KEY_MONTHS;
         row->month_day = fuzz_pool_month(index % KEY_MONTHS);
-        row->item = (uint8_t)(1u + rest % KEY_ITEMS);
-        row->subject = (uint8_t)(rest / KEY_ITEMS % KEY_SUBJECTS);
-        row->report = (uint8_t)(rest / (KEY_ITEMS * KEY_SUBJECTS));
-        row->action = (uint8_t)(1u + index % 3u);
+        row->item = 1u + rest % KEY_ITEMS;
+        row->subject = rest / KEY_ITEMS % KEY_SUBJECTS;
+        row->report = (rest / (KEY_ITEMS * KEY_SUBJECTS)) & UINT8_MAX;
+        row->action = 1u + index % 3u;
         row->person = WORLD_PERSON;
         row->decided_utc = (int64_t)index;
         memcpy(row->note, "Counted twice", 13);
@@ -62,7 +62,7 @@ static void fill_classes(monthend_months *state, uint8_t flags) {
     for (uint32_t index = 0; index < rows; index++) {
         monthend_class_row *row = &state->classes[index];
         world_eik_of(index * 2u, row->eik);
-        row->supplier_class = (uint8_t)(1u + index % 9u);
+        row->supplier_class = 1u + index % 9u;
         row->person = WORLD_PERSON;
     }
     state->n_classes = count;

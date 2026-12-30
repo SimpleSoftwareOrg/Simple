@@ -81,18 +81,18 @@ const ev_module manual_module = {
 
 const posting_content_state *manual_read_content(const ev_view *view) { return ev_view_state(view, 0, sizeof(posting_content_state)); }
 const manual_state *manual_read_state(const ev_view *view) { return ev_view_state(view, 1, sizeof(manual_state)); }
-bool manual_emit_opened(ev_out *out, const assist_manual_opened *event) {
+void manual_emit_opened(ev_out *out, const assist_manual_opened *event) {
     unsigned char *payload = ev_reserve(out, ASSIST_MANUAL_OPENED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }
-bool manual_emit_alerted(ev_out *out, const assist_manual_alerted *event) {
+void manual_emit_alerted(ev_out *out, const assist_manual_alerted *event) {
     unsigned char *payload = ev_reserve(out, ASSIST_MANUAL_ALERTED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }
-bool manual_emit_rejected(ev_out *out, const assist_rejected *event) {
+void manual_emit_rejected(ev_out *out, const assist_rejected *event) {
     unsigned char *payload = ev_reserve(out, ASSIST_REJECTED, sizeof *event);
-    if (payload == NULL) return false;
-    memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event); ev_commit(out);
 }

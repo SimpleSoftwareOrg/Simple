@@ -1,4 +1,5 @@
 #include "systems/posting/editorial/posting_view/tests/posting_view_bench.h"
+#include "systems/posting/editorial/posting_watch/posting_watch.h"
 
 #include <string.h>
 
@@ -18,6 +19,7 @@ static week_batch_state view_bench_week_batch_state;
 static schedule_state view_bench_schedule_state;
 static posting_facts_state view_bench_view_state;
 static posting_setup_state view_bench_owners_state;
+static posting_ask_access view_bench_access_state;
 static _Alignas(16) unsigned char view_bench_area[POSTING_VIEW_BENCH_AREA];
 static _Alignas(16) unsigned char view_bench_journal[POSTING_VIEW_BENCH_JOURNAL];
 static _Alignas(16) unsigned char view_bench_scratch[sizeof(posting_view_scratch) * 2u];
@@ -34,6 +36,7 @@ static const ev_selector view_stub_rules_sel[] = {{.name = "editorial.rules", .b
 static const ev_selector view_stub_week_sel[] = {{.name = "editorial.week_batch", .bytes = sizeof(week_batch_state)}};
 static const ev_selector view_stub_schedule_sel[] = {{.name = "editorial.schedule", .bytes = sizeof(schedule_state)}};
 static const ev_selector view_stub_owners_sel[] = {{.name = "editorial.setup_owners", .bytes = sizeof(posting_setup_state)}};
+static const ev_selector view_stub_access_sel[] = {{.name = "editorial.posting_access", .bytes = sizeof(posting_ask_access)}};
 
 static const ev_module view_stub_posts = {
     .name = "editorial.posts", .selectors = view_stub_posts_sel, .selector_count = 1, .state_bytes = sizeof(posts_state)};
@@ -67,9 +70,13 @@ static const ev_module view_stub_schedule = {
 static const ev_module view_stub_owners = {
     .name = "editorial.setup_owners", .selectors = view_stub_owners_sel, .selector_count = 1,
     .state_bytes = sizeof(posting_setup_state)};
+static const ev_module view_stub_access = {
+    .name = "editorial.posting_access", .selectors = view_stub_access_sel, .selector_count = 1,
+    .state_bytes = sizeof(posting_ask_access)};
 
 static const ev_instance view_bench_instances[] = {
     {.module = &posting_view_module},
+    {.module = &posting_watch_module},
     {.module = &posting_facts_module, .state = &view_bench_view_state, .state_bytes = sizeof view_bench_view_state},
     {.module = &view_stub_posts, .state = &view_bench_posts_state, .state_bytes = sizeof view_bench_posts_state},
     {.module = &view_stub_pubs, .state = &view_bench_pubs_state, .state_bytes = sizeof view_bench_pubs_state},
@@ -81,6 +88,7 @@ static const ev_instance view_bench_instances[] = {
     {.module = &view_stub_week, .state = &view_bench_week_batch_state, .state_bytes = sizeof view_bench_week_batch_state},
     {.module = &view_stub_schedule, .state = &view_bench_schedule_state, .state_bytes = sizeof view_bench_schedule_state},
     {.module = &view_stub_owners, .state = &view_bench_owners_state, .state_bytes = sizeof view_bench_owners_state},
+    {.module = &view_stub_access, .state = &view_bench_access_state, .state_bytes = sizeof view_bench_access_state},
 };
 
 static const ev_instance view_bench_shared[] = {
@@ -129,12 +137,14 @@ static void view_bench_reset_states(void) {
     schedule_init(&view_bench_schedule_state);
     memset(&view_bench_view_state, 0, sizeof view_bench_view_state);
     memset(&view_bench_owners_state, 0, sizeof view_bench_owners_state);
+    memset(&view_bench_access_state, 0, sizeof view_bench_access_state);
 }
 
 void posting_view_bench_reset_facts(posting_view_bench *bench) {
     view_bench_reset_states();
     bench->kit.journal_used = 0;
     bench->kit.bench.next_seq = 1u;
+    memset(view_bench_area, 0, bench->kit.bench.output_bytes);
     bench->kit.bench.outputs = 0;
     bench->kit.bench.output_bytes = 0;
     bench->kit.spoiled = false;
@@ -167,6 +177,7 @@ pub_follow_state *posting_view_bench_follow(void) { return &view_bench_follow_st
 posting_content_state *posting_view_bench_content(void) { return &view_bench_content_state; }
 rules_state *posting_view_bench_rules(void) { return &view_bench_rules_state; }
 week_batch_state *posting_view_bench_week_batch(void) { return &view_bench_week_batch_state; }
+schedule_state *posting_view_bench_schedule(void) { return &view_bench_schedule_state; }
 
 static bool view_bench_u8(size_t value, uint8_t *out) {
     if (value > UINT8_MAX) return false;
@@ -283,7 +294,7 @@ static void view_bench_decode_reply(posting_view_bench *bench) {
     if (!view_bench_first(bench, EDITORIAL_CALL_REPLY, &head, &payload) || head.len < CALL_REPLY_BYTES) return;
     memcpy(&reply, payload, sizeof reply);
     bench->is_error = reply.is_error;
-    (void)core_buf_init(&out_buf, bench->rendered, sizeof bench->rendered - 1u);
+    core_buf_start(&out_buf, bench->rendered, sizeof bench->rendered - 1u);
     if (rows_render(payload + CALL_REPLY_BYTES, head.len - CALL_REPLY_BYTES, &out_buf) == ROWS_RENDERED) {
         bench->rendered_len = out_buf.len;
         bench->rendered[out_buf.len] = '\0';

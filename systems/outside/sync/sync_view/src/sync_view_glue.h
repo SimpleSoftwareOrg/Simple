@@ -33,23 +33,23 @@ typedef struct sync_view_counts {
     uint32_t failed;
 } sync_view_counts;
 
-const outside_status_status *sync_view_read_status(const ev_view *view);
-const outside_venue_venue *sync_view_read_venue(const ev_view *view);
-const outside_money_money *sync_view_read_money(const ev_view *view);
-unsigned char *sync_view_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const outside_status_status *sync_view_read_status(const ev_view *view);
+__attribute__((warn_unused_result)) const outside_venue_venue *sync_view_read_venue(const ev_view *view);
+__attribute__((warn_unused_result)) const outside_money_money *sync_view_read_money(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *sync_view_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
 void sync_view_on_sync_answered(const ev_view *view, const ev_head *head, const sync_answered *event, ev_out *out);
 
-sync_view_plan sync_view_plan_for(const sync_answered *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) sync_view_plan sync_view_plan_for(const sync_answered *event, uint32_t tail_bytes);
 
 void sync_view_fill_status(rows *builder, const void *subject);
 void sync_view_fill_requested(rows *builder, const void *subject);
 void sync_view_fill_bad_arguments(rows *builder, const void *subject);
 void sync_view_fill_broken(rows *builder, const void *subject);
 
-const char *sync_view_name_of(unsigned adapter);
+__attribute__((warn_unused_result)) const char *sync_view_name_of(unsigned adapter);
 void sync_view_put_line(rows *builder, const sync_view_subject *subject, unsigned adapter);
 void sync_view_put_outcome(rows *builder, uint8_t outcome);
-sync_view_counts sync_view_counts_of(const sync_view_subject *subject, unsigned adapter);
+__attribute__((warn_unused_result)) sync_view_counts sync_view_counts_of(const sync_view_subject *subject, unsigned adapter);
 
 #endif

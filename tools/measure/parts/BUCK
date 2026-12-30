@@ -1,0 +1,40 @@
+load("@gate//rules:c.bzl", "c_binary", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "measureparts_lib",
+    srcs = [
+        "src/measureparts_list.c",
+        "src/measureparts_screens.c",
+        "src/measureparts_text.c",
+    ],
+    headers = [
+        "measureparts.h",
+        "src/measureparts_internal.h",
+    ],
+    deps = ["//lib/fmt/jdom:jdom"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "measureparts",
+    srcs = ["src/measureparts_main.c"],
+    deps = [":measureparts_lib"],
+)
+
+c_embed(name = "demo_counts", src = "tests/demo_counts.jsonl", symbol = "demo_counts", nul = True)
+
+c_library(
+    name = "measureparts_kit",
+    srcs = ["tests/measureparts_kit.c"],
+    headers = ["tests/measureparts_kit.h"],
+    exported_deps = [":measureparts_lib"],
+)
+
+c_test(name = "measureparts_screens_test", srcs = ["tests/measureparts_screens_test.c"], deps = [":measureparts_kit", ":demo_counts"])
+
+c_test(name = "measureparts_names_test", srcs = ["tests/measureparts_names_test.c"], deps = [":measureparts_kit"])
+
+c_test(name = "measureparts_text_test", srcs = ["tests/measureparts_text_test.c"], deps = [":measureparts_kit"])
+
+c_fuzz(name = "measureparts_fuzz", srcs = ["tests/measureparts_fuzz.c"], deps = [":measureparts_kit"])

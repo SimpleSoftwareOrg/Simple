@@ -18,7 +18,7 @@
 enum {
     POSTING_COMPOSE_BENCH_EDITOR = 5,
     POSTING_COMPOSE_BENCH_READER = 6,
-    POSTING_COMPOSE_BENCH_REPLY_BYTES = 1024
+    POSTING_COMPOSE_BENCH_REPLY_BYTES = 24576
 };
 
 typedef struct posting_compose_bench_call {
@@ -34,21 +34,22 @@ typedef struct posting_compose_bench_draft {
     core_str_t text;
 } posting_compose_bench_draft;
 
-bool posting_compose_bench_open(void);
-posts_state *posting_compose_bench_posts(void);
-rules_state *posting_compose_bench_rules(void);
-posting_content_state *posting_compose_bench_content(void);
+__attribute__((warn_unused_result)) bool posting_compose_bench_open(void);
+__attribute__((warn_unused_result)) posts_state *posting_compose_bench_posts(void);
+__attribute__((warn_unused_result)) rules_state *posting_compose_bench_rules(void);
+__attribute__((warn_unused_result)) posting_content_state *posting_compose_bench_content(void);
 void posting_compose_bench_channel(uint8_t channel, uint16_t text_max_chars, uint8_t enabled);
-publications_book *posting_compose_bench_publications(void);
+__attribute__((warn_unused_result)) publications_book *posting_compose_bench_publications(void);
 void posting_compose_bench_base(const char *folder);
-bool posting_compose_bench_picture(editorial_post_images_set *change, posting_pictures_image *row);
-evtest_rc posting_compose_bench_submit(const posting_compose_bench_call *call);
-evtest_rc posting_compose_bench_ask(const char *args);
-uint32_t posting_compose_bench_count(uint16_t kind);
-uint32_t posting_compose_bench_total(void);
-bool posting_compose_bench_reply(char out[POSTING_COMPOSE_BENCH_REPLY_BYTES], uint8_t *is_error);
-bool posting_compose_bench_audit(editorial_posting_audited *out);
-bool posting_compose_bench_wanted(posting_compose_bench_draft *out);
-bool posting_compose_bench_keep(void);
+__attribute__((warn_unused_result)) bool posting_compose_bench_picture(editorial_post_images_set *change, posting_pictures_image *row);
+__attribute__((warn_unused_result)) evtest_rc posting_compose_bench_submit(const posting_compose_bench_call *call);
+__attribute__((warn_unused_result)) evtest_rc posting_compose_bench_ask(const char *args);
+__attribute__((warn_unused_result)) uint32_t posting_compose_bench_count(uint16_t kind);
+__attribute__((warn_unused_result)) uint32_t posting_compose_bench_total(void);
+__attribute__((warn_unused_result)) bool posting_compose_bench_reply(char out[POSTING_COMPOSE_BENCH_REPLY_BYTES], uint8_t *is_error);
+__attribute__((warn_unused_result)) uint32_t posting_compose_bench_reply_overflow(void);
+__attribute__((warn_unused_result)) bool posting_compose_bench_audit(editorial_posting_audited *out);
+__attribute__((warn_unused_result)) bool posting_compose_bench_wanted(posting_compose_bench_draft *out);
+__attribute__((warn_unused_result)) bool posting_compose_bench_keep(void);
 
 #endif

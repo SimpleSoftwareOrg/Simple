@@ -125,7 +125,7 @@ static bool integ_step_event(evtest_kit *kit, uint16_t kind, const void *payload
     return evtest_kit_step(kit, &event) == EVTEST_OK;
 }
 
-static void integ_lock_console_and_setup_screen(ctest_t *test) {
+__attribute__((noinline)) static void integ_lock_console_and_setup_screen(ctest_t *test) {
     guest_screen_size_set size_ev = {.width = 1280u, .height = 800u, .reserved = {0}};
     guest_console_settings_set settings = {.probe_limit_ticks = 10u, .rest_ticks = 0u, .reserved = {0}};
     guest_console_landmark_set site = {.playbook_hash = {1}, .landmark_code = 7u, .site_id = 1u, .reserved = {0}};
@@ -138,21 +138,27 @@ static void integ_lock_console_and_setup_screen(ctest_t *test) {
     CHECK(test, integ_forward_lock_output(&integ_lock_kit, &integ_screen_kit, GUEST_CONSOLE_LOCKED));
 }
 
-static void t_console_lock_gates_screen_captures(ctest_t *test) {
+__attribute__((noinline)) static void check_locked_screen_refuses(ctest_t *test) {
     guest_screen_wanted want_ev = {.step_num = 1u, .short_lived = 0u, .reserved = {0}};
-    guest_console_probed free_ev = {.probe_time_us = 20, .status = GUEST_CONSOLE_PROBE_FREE, .reserved = {0}};
-    guest_console_landmark_wanted wanted;
-    guest_console_landmark_checked checked;
     guest_screen_refused refused;
     ev_head head;
     const unsigned char *payload = NULL;
-    integ_lock_console_and_setup_screen(test);
-    CHECK(test, screen_is_console_locked(&integ_screen_state));
     CHECK(test, integ_step_event(&integ_screen_kit, GUEST_SCREEN_WANTED, &want_ev, sizeof want_ev));
     CHECK(test, evtest_output(&integ_screen_kit.bench, 0u, &head, &payload));
     CHECK_EQ_U64(test, head.kind, GUEST_SCREEN_REFUSED);
     memcpy(&refused, payload, sizeof refused);
     CHECK_EQ_U64(test, refused.reason, 1);
+}
+
+static void t_console_lock_gates_screen_captures(ctest_t *test) {
+    guest_console_probed free_ev = {.probe_time_us = 20, .status = GUEST_CONSOLE_PROBE_FREE, .reserved = {0}};
+    guest_console_landmark_wanted wanted;
+    guest_console_landmark_checked checked;
+    ev_head head;
+    const unsigned char *payload = NULL;
+    integ_lock_console_and_setup_screen(test);
+    CHECK(test, screen_is_console_locked(&integ_screen_state));
+    check_locked_screen_refuses(test);
     CHECK(test, integ_step_event(&integ_lock_kit, GUEST_CONSOLE_PROBED, &free_ev, sizeof free_ev));
     CHECK(test, evtest_output(&integ_lock_kit.bench, 0u, &head, &payload));
     memcpy(&wanted, payload, sizeof wanted);

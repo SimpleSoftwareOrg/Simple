@@ -12,13 +12,13 @@ static void fold_record(evreplay *replay, uint16_t system, const rawfile_record 
 
 evreplay_rc evreplay_fold_stored(evreplay *replay, const rawfile_record *record) {
     if (evreplay_in_range(replay)) replay->report.imported++;
-    fold_record(replay, (uint16_t)(record->system - 1u), record);
+    fold_record(replay, ev_system_place(record->system), record);
     return EVREPLAY_SAME;
 }
 
 evreplay_rc evreplay_fold_unrouted(evreplay *replay, const rawfile_record *record) {
     replay->report.unrouted++;
-    fold_record(replay, (uint16_t)(record->system - 1u), record);
+    fold_record(replay, ev_system_place(record->system), record);
     return EVREPLAY_SAME;
 }
 

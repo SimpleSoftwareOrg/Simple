@@ -26,8 +26,7 @@ void view_export_put_explained(view_export_csv *csv, recon_ref subject) {
 }
 
 static void view_export_put_line_head(view_export_csv *csv, const books_bankbook_line_set *line) {
-    core_str_t label;
-    bankbook_account_label(csv->reads->book, line->account, &label);
+    core_str_t label = bankbook_account_label(csv->reads->book, line->account);
     view_export_csv_begin(csv);
     view_export_csv_text(csv, label);
     view_export_csv_next(csv);

@@ -121,7 +121,7 @@ void monthchange_on_step_refused(const ev_view *view, const ev_head *head, const
     books_raise_refused refused;
     monthchange_raises *after;
     if (!answer_refusal(view, event, &refused)) return;
-    (void)monthchange_emit_raise_refused(out, &refused);
+    monthchange_emit_raise_refused(out, &refused);
     after = monthchange_book_after(out, monthchange_read_raises(view));
     if (after != NULL) monthchange_raises_on_raise_refused(after, head, &refused);
     monthchange_post_step(view, head, after, out);

@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/shared/posting_pub_derive/posting_pub_derive.h"
 
@@ -17,13 +18,6 @@ bool publications_all_zero(const void *bytes, size_t count) {
     return true;
 }
 
-static uint8_t posting_pub_derive_low_byte(uint32_t value) {
-    uint32_t masked = value & 0xFFu;
-    uint8_t byte;
-    memcpy(&byte, &masked, sizeof byte);
-    return byte;
-}
-
 bool publications_key(const uint8_t post_id[POSTING_PUB_DERIVE_ID_BYTES], uint32_t revision, uint8_t channel,
                       uint8_t out_key[POSTING_PUB_DERIVE_ID_BYTES]) {
     uint8_t input[POSTING_PUB_DERIVE_KEY_INPUT_BYTES];
@@ -31,11 +25,8 @@ bool publications_key(const uint8_t post_id[POSTING_PUB_DERIVE_ID_BYTES], uint32
     if (post_id == NULL || out_key == NULL || channel == 0 ||
         channel > POSTING_PUB_DERIVE_CHANNELS_MAX) return false;
     memcpy(input, post_id, POSTING_PUB_DERIVE_ID_BYTES);
-    input[16] = posting_pub_derive_low_byte(revision);
-    input[17] = posting_pub_derive_low_byte(revision >> 8);
-    input[18] = posting_pub_derive_low_byte(revision >> 16);
-    input[19] = posting_pub_derive_low_byte(revision >> 24);
-    input[20] = channel;
+    core_store_le32(input + POSTING_PUB_DERIVE_ID_BYTES, revision);
+    input[POSTING_PUB_DERIVE_ID_BYTES + sizeof revision] = channel;
     if (!sha256_of(input, sizeof input, digest)) return false;
     memcpy(out_key, digest, POSTING_PUB_DERIVE_ID_BYTES);
     return true;

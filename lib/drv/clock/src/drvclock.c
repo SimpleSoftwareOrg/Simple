@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/clock/drvclock.h"
 #include "lib/drv/clock/src/drvclock_internal.h"
 
@@ -46,7 +47,7 @@ bool drvclock_init(drvclock *clock_driver, const drvclock_config *config) {
     clock_driver->config.bindings = clock_driver->bindings;
     clock_driver->inlet.host = config->host;
     clock_driver->inlet.bytes = clock_driver->held;
-    clock_driver->inlet.capacity = (uint32_t)sizeof clock_driver->held;
+    clock_driver->inlet.capacity = sizeof clock_driver->held;
     return true;
 }
 
@@ -98,7 +99,7 @@ uint32_t drvclock_second_at(const drvclock *clock_driver, uint64_t reading) {
     uint64_t seconds;
     if (!clock_driver->started || reading <= clock_driver->origin_ms) return 0;
     seconds = (reading - clock_driver->origin_ms) / DRVCLOCK_SECOND_MS;
-    return seconds > UINT32_MAX ? UINT32_MAX : (uint32_t)seconds;
+    return core_at_most_u32(seconds, UINT32_MAX);
 }
 
 uint32_t drvclock_sum(uint32_t base, uint32_t seconds) {

@@ -85,7 +85,7 @@ static void t_parts_and_rest_are_the_rise(ctest_t *test) {
     for (uint32_t rise_ppm = 1; rise_ppm < 200; rise_ppm++) {
         const sharesplit_kit_result *result = NULL;
         uint64_t parts_ppm = 0;
-        sharesplit_kit_book(5, 100, 100);
+        CHECK(test, sharesplit_kit_book(5, 100, 100) != NULL);
         given.after_ppm = rise_ppm;
         result = sharesplit_kit_add(&given);
         parts_ppm = result->parts[0].share_ppm + result->parts[1].share_ppm + result->parts[2].share_ppm;

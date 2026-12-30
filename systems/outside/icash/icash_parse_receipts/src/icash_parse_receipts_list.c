@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/outside/icash/icash_parse_receipts/src/icash_parse_receipts_part.h"
 
 static const char *const op_keys[RECEIPTS_OP_KEYS] = {
@@ -111,7 +112,7 @@ bool icash_parse_receipts_chunk_flush(receipts_run *run, bool end) {
     memcpy(listed.ids, chunk->ids, sizeof listed.ids);
     if (chunk->listing == ICASH_LISTING_OPEN) {
         listed.prev_id = chunk->prev;
-        listed.flags = (uint8_t)((end ? ICASH_LISTED_END : 0) | (chunk->unsorted ? ICASH_LISTED_UNSORTED : 0));
+        listed.flags = (end ? ICASH_LISTED_END : 0) | (chunk->unsorted ? ICASH_LISTED_UNSORTED : 0);
     }
     if (chunk->count > 0) chunk->prev = chunk->ids[chunk->count - 1u];
     chunk->count = 0;
@@ -135,13 +136,13 @@ static uint32_t carried_commands(const receipts_run *run) {
     if (run->operation == ICASH_OP_OPEN) ids = done->put;
     total = (uint64_t)done->put + ids / ICASH_LISTED_IDS;
     if (run->operation == ICASH_OP_COMPLETED && run->arg.mark_utc > 0) total++;
-    return total > UINT32_MAX ? UINT32_MAX : (uint32_t)total;
+    return core_at_most_u32(total, UINT32_MAX);
 }
 
 static void listing_open(receipts_run *run) {
     receipts_chunk *chunk = &run->chunk;
     bool open = run->operation == ICASH_OP_OPEN;
-    uint8_t unsorted = run->resumed ? (uint8_t)(run->done.flags & ICASH_DONE_UNSORTED) : (uint8_t)(run->arg.flags & ICASH_ARG_UNSORTED);
+    uint8_t unsorted = run->resumed ? (run->done.flags & ICASH_DONE_UNSORTED) : (run->arg.flags & ICASH_ARG_UNSORTED);
     memset(chunk, 0, sizeof *chunk);
     chunk->listing = listing_code(run->operation);
     chunk->prev = run->done.last_id;
@@ -167,7 +168,7 @@ static uint8_t listing_close(receipts_run *run, bool end) {
     bool open = run->operation == ICASH_OP_OPEN;
     run->done.last_id = open ? run->chunk.last : run->last_read;
     run->done.newest_utc = run->newest_utc;
-    run->done.flags = (uint8_t)((open ? run->chunk.unsorted : run->untimely) ? ICASH_DONE_UNSORTED : 0);
+    run->done.flags = (open ? run->chunk.unsorted : run->untimely) ? ICASH_DONE_UNSORTED : 0;
     if (end) run->done.flags |= ICASH_DONE_END;
     if (flush_needed(run, end) && !icash_parse_receipts_chunk_flush(run, end)) return RECEIPTS_SLICE_MALFORMED;
     return run->stopped ? RECEIPTS_SLICE_MORE : RECEIPTS_SLICE_DONE;

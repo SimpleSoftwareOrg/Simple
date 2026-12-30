@@ -1,0 +1,18 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "news",
+    srcs = ["src/news.c"],
+    headers = ["news.h"],
+    exported_deps = ["//apps/factory/panels/parts:parts"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "news_test",
+    srcs = ["tests/news_test.c"],
+    deps = [
+        ":news",
+        "//apps/factory/panels/panel:panel_kit",
+    ],
+)

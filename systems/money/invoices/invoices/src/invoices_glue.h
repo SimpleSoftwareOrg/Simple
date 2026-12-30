@@ -13,6 +13,10 @@ enum {
     INVOICES_UNCHANGED = 0xFF,
     INVOICES_US_PER_SECOND = 1000000,
     INVOICES_TEXT_PARTS = 4,
+    INVOICES_FILE_TEXTS = 2,
+    INVOICES_PART_SUPPLIER = 0,
+    INVOICES_PART_NUMBER = 1,
+    INVOICES_PART_VAT_NO = 2,
     INVOICES_FIXED_FILE_ADDED = 40,
     INVOICES_FIXED_READING_SET = 128,
     INVOICES_FIXED_CORRECTED = 112,
@@ -53,25 +57,26 @@ typedef struct invoices_payment {
     uint32_t invoice;
     uint32_t reference;
     uint32_t person;
+    uint16_t note_len;
     uint8_t paid_by;
     ev_bytes note;
 } invoices_payment;
 
-const money_invoices_slice *invoices_read_invoices(const ev_view *view);
-const money_ledger_shared_ledger *invoices_read_ledger(const ev_view *view);
-const money_bank_bank *invoices_read_bank(const ev_view *view);
+__attribute__((warn_unused_result)) const money_invoices_slice *invoices_read_invoices(const ev_view *view);
+__attribute__((warn_unused_result)) const money_ledger_shared_ledger *invoices_read_ledger(const ev_view *view);
+__attribute__((warn_unused_result)) const money_bank_bank *invoices_read_bank(const ev_view *view);
 
-unsigned char *invoices_emit_file_added(ev_out *out, const invoices_file_added *event, uint32_t tail_bytes);
-unsigned char *invoices_emit_reading_set(ev_out *out, const invoices_reading_set *event, uint32_t tail_bytes);
-unsigned char *invoices_emit_corrected(ev_out *out, const invoices_corrected *event, uint32_t tail_bytes);
-unsigned char *invoices_emit_text_set(ev_out *out, const invoices_text_set *event, uint32_t tail_bytes);
-unsigned char *invoices_emit_marked(ev_out *out, const invoices_marked *event, uint32_t tail_bytes);
-unsigned char *invoices_emit_payment_set(ev_out *out, const invoices_payment_set *event, uint32_t tail_bytes);
-unsigned char *invoices_emit_answered_files(ev_out *out, const invoices_answered_files *event, uint32_t tail_bytes);
-bool invoices_emit_rejected(ev_out *out, const invoices_rejected *event);
-bool invoices_emit_answered_list(ev_out *out, const invoices_answered_list *event);
-unsigned char *invoices_emit_lines_set(ev_out *out, const invoices_lines_set *event, uint32_t tail_bytes);
-bool invoices_emit_answered_lines(ev_out *out, const invoices_answered_lines *event);
+__attribute__((warn_unused_result)) unsigned char *invoices_emit_file_added(ev_out *out, const invoices_file_added *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *invoices_emit_reading_set(ev_out *out, const invoices_reading_set *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *invoices_emit_corrected(ev_out *out, const invoices_corrected *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *invoices_emit_text_set(ev_out *out, const invoices_text_set *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *invoices_emit_marked(ev_out *out, const invoices_marked *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *invoices_emit_payment_set(ev_out *out, const invoices_payment_set *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *invoices_emit_answered_files(ev_out *out, const invoices_answered_files *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool invoices_emit_rejected(ev_out *out, const invoices_rejected *event);
+void invoices_emit_answered_list(ev_out *out, const invoices_answered_list *event);
+__attribute__((warn_unused_result)) unsigned char *invoices_emit_lines_set(ev_out *out, const invoices_lines_set *event, uint32_t tail_bytes);
+void invoices_emit_answered_lines(ev_out *out, const invoices_answered_lines *event);
 void invoices_on_submit_lines(const ev_view *view, const ev_head *head, const invoices_submit_lines *event, ev_out *out);
 
 void invoices_on_submit_file(const ev_view *view, const ev_head *head, const invoices_submit_file *event, ev_out *out);
@@ -84,33 +89,33 @@ void invoices_on_mark_not_invoice(const ev_view *view, const ev_head *head, cons
                                   ev_out *out);
 void invoices_on_set_payment(const ev_view *view, const ev_head *head, const invoices_set_payment *event, ev_out *out);
 
-bool invoices_sources_of(const ev_view *view, invoices_sources *reads);
-bool invoices_call_holds(const call_request *call);
-int64_t invoices_seconds(const ev_head *head);
-bool invoices_zero(const void *bytes, size_t count);
-bool invoices_day_ok(int32_t day);
-bool invoices_amount_ok(int32_t cents);
-bool invoices_split(const ev_view *view, const uint16_t *lengths, uint32_t count, invoices_texts *texts);
+__attribute__((warn_unused_result)) bool invoices_sources_of(const ev_view *view, invoices_sources *reads);
+__attribute__((warn_unused_result)) bool invoices_call_holds(const call_request *call);
+__attribute__((warn_unused_result)) int64_t invoices_seconds(const ev_head *head);
+__attribute__((warn_unused_result)) bool invoices_zero(const void *bytes, size_t count);
+__attribute__((warn_unused_result)) bool invoices_day_ok(int32_t day);
+__attribute__((warn_unused_result)) bool invoices_amount_ok(int32_t cents);
+__attribute__((warn_unused_result)) bool invoices_split(const ev_view *view, const uint16_t *lengths, uint32_t count, invoices_texts *texts);
 
-bool invoices_text_ok(ev_bytes text);
-bool invoices_drive_id_ok(ev_bytes text);
-bool invoices_vat_no_ok(ev_bytes text);
-bool invoices_code_ok(uint8_t field, const char *text, uint8_t length);
+__attribute__((warn_unused_result)) bool invoices_text_ok(ev_bytes text);
+__attribute__((warn_unused_result)) bool invoices_drive_id_ok(ev_bytes text);
+__attribute__((warn_unused_result)) bool invoices_vat_no_ok(ev_bytes text);
+__attribute__((warn_unused_result)) bool invoices_code_ok(uint8_t field, const char *text, uint8_t length);
 
-uint32_t invoices_need(const money_invoices_slice *slice, uint32_t invoice, uint8_t field, uint32_t length);
-uint32_t invoices_text_free(const money_invoices_slice *slice);
-bool invoices_iban_lost(const money_invoices_slice *slice, const char *iban, uint8_t length);
-uint8_t invoices_request_status(const money_bank_bank *bank, uint32_t request);
-money_invoices_link invoices_link_of(const invoices_sources *reads, uint32_t invoice);
-bool invoices_request_active(const invoices_sources *reads, const money_invoices_record *record);
-uint32_t invoices_shown(uint32_t value, uint32_t most);
+__attribute__((warn_unused_result)) uint32_t invoices_need(const money_invoices_slice *slice, uint32_t invoice, uint8_t field, uint32_t length);
+__attribute__((warn_unused_result)) uint32_t invoices_text_free(const money_invoices_slice *slice);
+__attribute__((warn_unused_result)) bool invoices_iban_lost(const money_invoices_slice *slice, const char *iban, uint8_t length);
+__attribute__((warn_unused_result)) uint8_t invoices_request_status(const money_bank_bank *bank, uint32_t request);
+__attribute__((warn_unused_result)) money_invoices_link invoices_link_of(const invoices_sources *reads, uint32_t invoice);
+__attribute__((warn_unused_result)) bool invoices_request_active(const invoices_sources *reads, const money_invoices_record *record);
+__attribute__((warn_unused_result)) uint32_t invoices_shown(uint32_t value, uint32_t most);
 
-bool invoices_reject(ev_out *out, const invoices_request *request, uint8_t reason);
-bool invoices_refused(ev_out *out, const invoices_request *request, uint8_t problem);
-invoices_answered_list invoices_list_answer(const call_request *call, uint32_t invoice, uint8_t problem);
-bool invoices_commit_tail(ev_out *out, unsigned char *tail, const invoices_texts *texts);
-bool invoices_answer_files(ev_out *out, const invoices_answered_files *answer, const invoices_texts *texts);
-uint8_t invoices_payment_problem(const invoices_sources *reads, const invoices_payment *payment, int64_t seconds);
-bool invoices_emit_payment(ev_out *out, const invoices_payment *payment);
+__attribute__((warn_unused_result)) bool invoices_reject(ev_out *out, const invoices_request *request, uint8_t reason);
+__attribute__((warn_unused_result)) bool invoices_refused(ev_out *out, const invoices_request *request, uint8_t problem);
+__attribute__((warn_unused_result)) invoices_answered_list invoices_list_answer(const call_request *call, uint32_t invoice, uint8_t problem);
+__attribute__((warn_unused_result)) bool invoices_commit_tail(ev_out *out, unsigned char *tail, const invoices_texts *texts);
+void invoices_answer_files(ev_out *out, const invoices_answered_files *answer, const invoices_texts *texts);
+__attribute__((warn_unused_result)) uint8_t invoices_payment_problem(const invoices_sources *reads, const invoices_payment *payment, int64_t seconds);
+__attribute__((warn_unused_result)) bool invoices_emit_payment(ev_out *out, const invoices_payment *payment);
 
 #endif

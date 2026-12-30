@@ -69,7 +69,7 @@ static void t_a_draft_beside_a_live_post_is_rejected_and_the_post_stays(ctest_t 
     found.event_why = POSTING_APPROVAL_EVENT_CANCELLED;
     CHECK_EQ_U64(test, post_moves_named(&found, EDITORIAL_POST_DRAFT), POST_MOVES_WITHDRAW);
     found.event_why = POSTING_APPROVAL_EVENT_NOT_PUBLIC;
-    CHECK_EQ_U64(test, post_moves_named(&found, EDITORIAL_POST_DRAFT), POST_MOVES_PUBLISH_EVENT);
+    CHECK_EQ_U64(test, post_moves_named(&found, EDITORIAL_POST_DRAFT), POST_MOVES_REJECT);
 }
 
 static void t_a_new_text_waits_until_the_old_post_is_taken_down(ctest_t *test) {

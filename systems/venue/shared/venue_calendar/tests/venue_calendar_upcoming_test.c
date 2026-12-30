@@ -132,6 +132,44 @@ static void t_empty_calendar_and_null_arguments_list_nothing(ctest_t *test) {
     CHECK(test, listed[0] == NULL);
 }
 
+static size_t over(int64_t now, size_t cap) {
+    venue_calendar_filter filter = {.now_utc = now, .brand = 0};
+    return venue_calendar_past(calendar_bench_calendar(), &filter, listed, cap);
+}
+
+static void t_the_past_ends_at_now_and_begins_with_the_newest(ctest_t *test) {
+    CHECK(test, calendar_bench_open());
+    CHECK(test, add(1, 100, 200));
+    CHECK(test, add(2, 300, 500));
+    CHECK(test, add(3, 400, 501));
+    CHECK(test, add(4, 600, 700));
+    CHECK_EQ_U64(test, over(500, 10), 2);
+    CHECK_EQ_U64(test, bench_number_of(listed[0]), 2);
+    CHECK_EQ_U64(test, bench_number_of(listed[1]), 1);
+    CHECK_EQ_U64(test, over(199, 10), 0);
+}
+
+static void t_only_events_that_took_place_are_over(ctest_t *test) {
+    CHECK(test, calendar_bench_open());
+    for (uint8_t status = 0; status <= 4; status++) CHECK(test, add_sample(&(sample){status, 100 + status, 200, 1, 0, status}));
+    CHECK_EQ_U64(test, over(1000, 10), 2);
+    CHECK_EQ_U64(test, bench_number_of(listed[0]), VENUE_CALENDAR_STATUS_COMPLETED);
+    CHECK_EQ_U64(test, bench_number_of(listed[1]), VENUE_CALENDAR_STATUS_PUBLISHED);
+    CHECK_EQ_U64(test, over(199, 10), 0);
+    CHECK_EQ_U64(test, upcoming(150, 0, 10), 1);
+    CHECK_EQ_U64(test, bench_number_of(listed[0]), VENUE_CALENDAR_STATUS_PUBLISHED);
+}
+
+static void t_over_the_cap_the_newest_past_events_stay(ctest_t *test) {
+    static const unsigned order[] = {3, 1, 5, 2, 4};
+    CHECK(test, calendar_bench_open());
+    for (size_t index = 0; index < 5; index++) CHECK(test, add(order[index], order[index] * 100, order[index] * 100 + 50));
+    CHECK_EQ_U64(test, over(1000, 3), 3);
+    CHECK_EQ_U64(test, bench_number_of(listed[0]), 5);
+    CHECK_EQ_U64(test, bench_number_of(listed[1]), 4);
+    CHECK_EQ_U64(test, bench_number_of(listed[2]), 3);
+}
+
 CTEST_SUITE("venue_calendar_upcoming",
             {"orders_by_start_time", t_orders_by_start_time},
             {"equal_start_times_order_by_id_bytes", t_equal_start_times_order_by_id_bytes},
@@ -140,4 +178,7 @@ CTEST_SUITE("venue_calendar_upcoming",
             {"brand_filter_includes_co_organizers", t_brand_filter_includes_co_organizers},
             {"cap_keeps_the_earliest", t_cap_keeps_the_earliest},
             {"full_calendar_lists_every_entry_in_order", t_full_calendar_lists_every_entry_in_order},
-            {"empty_calendar_and_null_arguments_list_nothing", t_empty_calendar_and_null_arguments_list_nothing})
+            {"empty_calendar_and_null_arguments_list_nothing", t_empty_calendar_and_null_arguments_list_nothing},
+            {"the_past_ends_at_now_and_begins_with_the_newest", t_the_past_ends_at_now_and_begins_with_the_newest},
+            {"only_events_that_took_place_are_over", t_only_events_that_took_place_are_over},
+            {"over_the_cap_the_newest_past_events_stay", t_over_the_cap_the_newest_past_events_stay})

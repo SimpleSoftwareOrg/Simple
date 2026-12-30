@@ -1,6 +1,8 @@
 """Tests of tools/evborders.py: every finding of runtime.md section 7.4 fails one fixture, and twins pass."""
 
 import os
+import shutil
+import subprocess
 import unittest
 
 from fixturetree import FIXTURES, evborders, evlock, names, run_main, tree
@@ -37,6 +39,11 @@ LOOP_TEST_DEPS = 'deps = [":loop", "//lib/fmt/jw:jw"]'
 CALLER_TEST_DEPS = 'deps = [":caller", "//lib/fmt/jw:jw"]'
 ACCESS_TEST_DEPS = 'deps = [":access", "//lib/fmt/jw:jw"]'
 STRAY_BUCK = 'load("@gate//rules:c.bzl", "c_library")\n\nc_library(name = "stray", srcs = ["stray.c"], deps = [])\n'
+COUNTER_FILE = ('c_shared(name = "counter_file", deps = [":counter", "%s"], symbol = "simple_system", max_bytes = 8192)\n\n'
+                'c_library(')
+TALES = "systems/demo_tally/system/tales/BUCK"
+TALES_TEST = ('load("@gate//rules:c.bzl", "c_library", "c_test")\n\nc_library(name = "kit", srcs = ["tests/kit.c"], deps = [])\n\n'
+              'c_test(name = "tales_test", srcs = ["tests/tales_test.c"], deps = [":kit", "%s"])\n')
 ROLL_EMIT_ROW = "{.kind = ROLL_SLOT_PRESENT, .most = 1"
 ROLL_RESERVE = "ev_reserve(out, ROLL_SLOT_PRESENT,"
 EXTRA_FUNCTION = "\nint counter_extra(void) {\n    return 1;\n}\n"
@@ -50,6 +57,11 @@ ROLL_EMIT_LINE = "{.kind = ROLL_SLOT_PRESENT, .most = 1, .entry = &roll_present_
 EMIT_SLOT = ("\nunsigned char *roll_emit_slot(ev_out *out, const ev_view *view, uint16_t slot, uint32_t bytes) {\n"
              "    return ev_reserve(out, ev_view_kind(view, slot), bytes);\n}\n")
 SIZE_BUCK = 'load("@gate//rules:c.bzl", "c_library")\n\nc_library(name = "sub", srcs = ["sub.c"], deps = [])\n'
+ACTS_BUCK = 'load("@gate//rules:c.bzl", "c_library")\n\nc_library(name = "acts", srcs = [], deps = [])\n'
+ACTS_GLUE = "#include <stddef.h>\n"
+ACTS_CALL = "static bool acts_good(void) { return acts_wiring_good(&demo_application); }"
+TALLY_ROLL = ("systems/demo_tally/system/BUCK", '"//lib/mod/roll:roll"')
+WIRING_TEST = "apps/demo/app/tests/demo_wiring_test.c"
 COUNTER_LINES = evborders.code_lines(os.path.join(FIXTURES, "demo"), COUNTER)
 
 
@@ -98,12 +110,33 @@ def sized(package, lines, word):
             ("write", f"{package}/sub/BUCK", SIZE_BUCK), ("write", f"{package}/sub/sub.c", code_text(300, "sub"))]
 
 
+def void_emit(*faults):
+    """The first emit function of the counter without a result, then the faults in it."""
+    old = ("bool counter_emit_added(ev_out *out, const counts_added *event) {\n"
+           "    unsigned char *payload = ev_reserve(out, COUNTS_ADDED, sizeof *event);\n"
+           "    if (payload == NULL) return false;\n    memcpy(payload, event, sizeof *event);\n    ev_commit(out);\n    return true;\n}\n")
+    new = old.replace("bool ", "void ").replace("return false;", "return;").replace("    return true;\n", "")
+    for good, bad in faults:
+        assert new.count(good) == 1, good
+        new = new.replace(good, bad)
+    return [edit(COUNTER_GLUE, old, new)]
+
+
 def open_slot(row=True, function=EMIT_SLOT):
     edits = [edit(ROLL_GLUE, ROLL_SLOTS, "ROLL_LABEL_MAX = 32, ROLL_SLOT_OPEN = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 1 };"),
              edit(ROLL_GLUE, ROLL_SLOT_LIST, "{&roll_present_entry, NULL};"),
              edit(ROLL_GLUE, "return payload + sizeof *event;\n}\n", "return payload + sizeof *event;\n}\n" + function)]
     return edits + ([edit(ROLL_GLUE, ROLL_EMIT_LINE, ROLL_EMIT_LINE + "\n    {.kind = ROLL_SLOT_OPEN, .most = 1, "
                                                                      ".entry = NULL},")] if row else [])
+
+
+def linked_acts(anchor=(APP_BUCK, '"//lib/mod/roll/catalog:catalog"'), call=None):
+    """The sample application links lib/mod/acts at the anchor; `call` is a line of its wiring test."""
+    path, label = anchor
+    suite = 'CTEST_SUITE("demo_wiring")'
+    return [("write", "lib/mod/acts/BUCK", ACTS_BUCK), ("write", "lib/mod/acts/src/acts_glue.c", ACTS_GLUE),
+            edit(path, label, f'{label}, "//lib/mod/acts:acts"')] + \
+        ([edit(WIRING_TEST, suite, f"{call}\n\n{suite}")] if call else [])
 
 
 def catalog_under_tests():
@@ -126,6 +159,7 @@ CASES = [
     ("module-reaches-host", [add_dep(ROLL_BUCK, ROLL_DEPS, "//lib/drv/loop:loop")]),
     ("module-reaches-host", [add_dep(COUNTS_BUCK, COUNTS_DEPS, "//lib/edge/access:access")]),
     ("module-reaches-host", [counter_dep("//lib/mod/people/extra/catalog:catalog")]),
+    ("module-reaches-host", [edit(COUNTER_BUCK, "c_library(", COUNTER_FILE % "//lib/rt/evhost:evhost")]),
     ("crosses-subsystem", [counter_dep("//systems/demo_tally/other/helper:helper")]),
     ("crosses-system", [counter_dep("//systems/demo_kiosk/desk/desk:desk")]),
     ("crosses-system", [add_dep(COUNTS_BUCK, COUNTS_DEPS, "//systems/demo_kiosk/system:system")]),
@@ -139,6 +173,11 @@ CASES = [
     ("catalog-without-lock", [("remove", "lib/mod/probe/catalog/BUCK")]),
     ("application-without-wiring-test", [("remove", "apps/demo/app/tests/demo_wiring_test.c")]),
     ("application-without-wiring-test", [edit(APP_BUCK, "c_test(\n    name", "c_library(\n    name")]),
+    ("application-without-acts-wiring", linked_acts()),
+    ("application-without-acts-wiring", linked_acts(TALLY_ROLL)),
+    ("application-without-acts-wiring", linked_acts(call=ACTS_CALL.replace("&demo_", "&demo_served_"))),
+    ("application-without-acts-wiring", linked_acts(call="/* " + ACTS_CALL + " */")),
+    ("application-without-acts-wiring", linked_acts(call=f"const char *text = \"{ACTS_CALL}\";")),
     ("application-not-apart", [apart_list(["demo_served", "other"])]),
     ("raw-contract-call", [edit(f"{COUNTER}/src/counter_fold.c", "    state->changes++;",
                                 "    state->changes++;\n    (void)ev_view_state(NULL, 0, 0);")]),
@@ -154,8 +193,11 @@ CASES = [
                          "memcpy(&event, payload, sizeof(counts_add));\n    counter_on_add")]),
     ("glue-shape", [("remove", COUNTER_GLUE)]),
     ("glue-shape", [("write", f"{COUNTER}/src/extra_glue.c", "#include <stddef.h>\n")]),
+    ("glue-shape", void_emit(("    if (payload == NULL) return;\n", ""))),
+    ("glue-shape", void_emit(("(payload == NULL) return;", "(payload == NULL) return false;"))),
+    ("glue-shape", void_emit(("    ev_commit(out);\n", ""))),
+    ("glue-shape", void_emit(("void counter_emit_added", "static void counter_emit_added"))),
     ("glue-shape", [edit(ROLL_GLUE, "ROLL_LABEL_MAX = 32", "LABEL_MAX = 32")]),
-    ("glue-shape", [edit(COUNTER_GLUE, "#include <string.h>", "#include <string.h>\n#define COUNTER_ONE 1")]),
     ("generic-absolute-kind", [edit(ROLL_GLUE, ROLL_EMIT_ROW, "{.kind = 4099, .most = 1"),
                                edit(ROLL_GLUE, ROLL_RESERVE, "ev_reserve(out, 4099,")]),
     ("generic-absolute-kind", [edit(ROLL_GLUE, ROLL_EMIT_ROW, "{.kind = COUNTS_ROLL_PRESENT, .most = 1"),
@@ -172,6 +214,14 @@ CASES = [
     ("library-reaches-outside", [test_dep(EVSTEP_BUCK, SIM_DEPS, "//lib/io/posix_fs:posix_fs")]),
     ("library-reaches-outside", [test_dep(CALLER_BUCK, CALLER_TEST_DEPS, "//lib/io/posix_fs:posix_fs")]),
     ("library-reaches-outside", [test_dep(CALLER_BUCK, CALLER_TEST_DEPS, "//lib/rt/evhost:evhost")]),
+    ("target-without-scope", [("write", "systems/demo_tally/system/tales/deeper/BUCK", STRAY_BUCK)]),
+    ("system-tests-only", [("write", TALES, STRAY_BUCK)]),
+    ("crosses-system", [("write", TALES, TALES_TEST % "//systems/demo_kiosk/desk/desk:desk")]),
+    ("testkit-in-product", [counter_dep("//systems/demo_tally/system/tales:kit"),
+                            ("write", TALES, TALES_TEST % "//systems/demo_tally/system:system")]),
+    ("testkit-in-product", [edit(APP_BUCK, '"//systems/demo_kiosk/foreign:foreign"',
+                                 '"//systems/demo_kiosk/foreign:foreign", "//systems/demo_tally/system/tales:kit"'),
+                            ("write", TALES, TALES_TEST % "//systems/demo_tally/system:system")]),
     ("target-without-scope", [("write", "lib/rt/BUCK", STRAY_BUCK)]),
     ("target-without-scope", [("write", "lib/drv/BUCK", STRAY_BUCK)]),
     ("module-too-large", sized(EVSTEP, 2001, "evstep")),
@@ -189,8 +239,10 @@ CASES = [
     ("library-reaches-outside", [edit(EVSTEP_BUCK, KIT_FILES, 'srcs = glob(["tests/*.c"]),')]),
 ]
 PASSING = [
+    [edit(COUNTER_BUCK, "c_library(", COUNTER_FILE % "//lib/rt/evcontract:evcontract")],
     [counter_dep("//systems/demo_tally/other/catalog:catalog")],
     [counter_dep("//systems/demo_kiosk/foreign:foreign")],
+    [("write", TALES, TALES_TEST % "//systems/demo_tally/system:system")],
     [counter_dep("//lib/view/rows:rows")],
     [counter_test_dep("//systems/demo_tally/counts/other:other")],
     [counter_test_dep("//lib/sim/simfs:simfs")],
@@ -210,7 +262,12 @@ PASSING = [
     sized(EVSTEP, 2000, "evstep"),
     [("write", f"{COUNTER}/src/counter_big.h", code_text(2000 - COUNTER_LINES, "counter"))],
     open_slot(),
+    void_emit(),
     [apart_list(["demo", "demo_served"])],
+    [("rmtree", "apps"), apart_list(["other"])],
+    linked_acts(call=ACTS_CALL),
+    linked_acts(TALLY_ROLL, ACTS_CALL),
+    linked_acts((APP_BUCK, '"//lib/rt/evplan:evplan"')),
     [test_dep(EVSTEP_BUCK, KIT_DEPS, "//lib/rt/evtest:evtest")],
     [edit("lib/rt/evcontract/BUCK", EVCONTRACT_TEST, 'deps = [":evcontract", "//lib/rt/evstep:kit"])')],
     [edit(EVSTEP_BUCK, KIT_FILES, 'srcs = [],\n    headers = ["tests/kit.h", "tests/fixtures/kit_rows.h"],')],
@@ -264,7 +321,7 @@ class Findings(unittest.TestCase):
             code, output = run_main(evborders.main, ["--root", built.root])
             self.assertEqual(code, evlock.EXIT_CLEAN, output)
             self.assertIn("18 packages with 42 targets (1 test kits), 3 glue files, 5 catalog directories checked, the largest "
-                          "package lib/rt/evdecl with 242 code lines", output)
+                          "package lib/rt/evdecl with 262 code lines", output)
             self.assertIn("2 legacy packages under systems/oldclub, lib/rt/rx not checked; 0 findings", output)
 
     def test_a_runtime_package_is_checked_and_a_legacy_one_counted(self):
@@ -404,7 +461,9 @@ class Helper(unittest.TestCase):
 
     def test_a_helper_calling_a_function_of_the_catalog_is_helper_uses_catalog_table(self):
         for declared in ("bool counts_valid(uint32_t counter);", "static inline bool counts_valid(uint32_t counter) { return counter > 0; }",
-                         "extern bool (*counts_valid)(uint32_t counter);"):
+                         "extern bool (*counts_valid)(uint32_t counter);",
+                         "__attribute__((warn_unused_result)) bool counts_valid(uint32_t counter);",
+                         "__attribute__((format(printf, 1, 2))) extern bool counts_valid(const char *words, ...);"):
             findings = helper_findings([helper_dep(OWN_CATALOG), in_catalog(declared),
                                         helper_source("int format_line(void) {\n    return counts_valid(1);\n}\n")])
             self.assertEqual([(found.name, found.where) for found in findings],
@@ -425,6 +484,11 @@ class Helper(unittest.TestCase):
     def test_a_helper_naming_another_catalogs_table_without_the_dependency_is_helper_uses_catalog_table(self):
         self.assertEqual(names(helper_findings([helper_source("extern const ev_catalog desk_catalog;\n")])),
                          {"helper-uses-catalog-table"})
+
+    def test_an_attribute_is_the_name_of_nothing(self):
+        edits = [helper_dep(OWN_CATALOG), in_catalog("__attribute__((warn_unused_result)) bool counts_valid(uint32_t counter);"),
+                 ("write", f"{HELPER}/format.h", "#include <stdint.h>\n\n__attribute__((warn_unused_result)) uint32_t format_line(uint32_t counter);\n")]
+        self.assertEqual(helper_findings(edits), [])
 
     def test_a_catalogs_scalar_constant_type_or_static_name_is_no_table(self):
         edits = [helper_dep(OWN_CATALOG),
@@ -714,6 +778,176 @@ class Family(unittest.TestCase):
 
     def test_a_family_without_the_first_glue_is_glue_shape(self):
         self.only("glue-shape", [("remove", ROLL_GLUE)] + family(2))
+
+
+COUNTER_HEADER = f"{COUNTER}/src/counter_glue.h"
+COUNTER_INCLUDE = f'#include "{COUNTER_HEADER}"\n'
+MORE_HEADER = f"{COUNTER}/src/counter_more.h"
+ACCESSOR_TEXT = "    return ev_view_state(view, 0, sizeof(counter_totals));"
+READ_ROW = '    {.selector = "counts.totals", .bytes = sizeof(counter_totals)},\n'
+LATER_STRUCT = ("typedef struct counter_later {\n    int64_t later[COUNTS_COUNTERS];\n    uint64_t changes;\n} counter_later;\n\n")
+LATER_ROW = '    {.selector = "counts.later", .bytes = sizeof(counter_later)},\n'
+ROW_MAIN = """#include "%s"
+void counter_on_add(const ev_view *view, const ev_head *head, const counts_add *event, ev_out *out) {
+    (void)view; (void)head; (void)event; (void)out;
+}
+void counter_totals_on_added(counter_totals *state, const ev_head *head, const counts_added *event) {
+    (void)state; (void)head; (void)event;
+}
+const ev_entry counts_add_entry, counts_added_entry, counts_refused_entry;
+int main(void) {
+    static int right, wrong;
+    ev_view_read reads[2] = {{.state = &right, .bytes = sizeof(counter_totals)}, {.state = &wrong, .bytes = sizeof(counter_later)}};
+    ev_view view = {.reads = reads, .read_count = 2};
+    return (const void *)counter_read_totals(&view) == (const void *)&right ? 0 : 1;
+}
+""" % COUNTER_HEADER
+
+
+def named_row(number="0", behind="", accessor=None):
+    """The counter with a second read row of the same size, and its accessor in the form that names the row."""
+    text = accessor or f"    enum {{ row = {number} }};\n    return ev_view_state(view, row, sizeof(counter_totals));"
+    return [edit(COUNTER_GLUE, ACCESSOR_TEXT, text), edit(COUNTER_GLUE, READ_ROW, READ_ROW + LATER_ROW),
+            edit(COUNTER_GLUE, COUNTER_INCLUDE, COUNTER_INCLUDE + behind),
+            edit(f"{COUNTER}/counter.h", "typedef struct counter_state {", LATER_STRUCT + "typedef struct counter_state {")]
+
+
+def header_lines(text):
+    return edit(COUNTER_HEADER, "const counter_totals *counter_read_totals", f"{text}\nconst counter_totals *counter_read_totals")
+
+
+def shadow_header():
+    with open(os.path.join(FIXTURES, "demo", COUNTER_HEADER), encoding="utf-8") as handle:
+        text = handle.read()
+    return ("write", f"{COUNTER}/src/{COUNTER_HEADER}", text.replace("\n#endif", "\n#define row 1\n#endif"))
+
+
+MORE = ("write", MORE_HEADER, "#define row 1\n")
+GUARDED_ENUM = "#ifndef COUNTER_MORE_H\nenum { row = %d };\n#endif\n"
+JOIN = "#define COUNTER_JOIN(a, b) a##b\n#define COUNTER_PLACE(b) COUNTER_JOIN(other_, b)\n"
+OTHER = ("static inline const void *counter_other(const ev_view *view, uint32_t place, uint32_t bytes) {\n    (void)place;\n"
+         "    return (ev_view_state)(view, 1, bytes);\n}\n#define ev_view_state counter_other")
+PUSHED = '#define row COUNTER_PLACE(__LINE__)\n#pragma push_macro("row")\n#undef row\n'
+# What a header can do to the names of an accessor without a macro: the function's own `row` is the one that counts.
+HARMLESS = {
+    "conditional enum": [header_lines("#ifdef COUNTER_NOTES\nenum { row = 0 };\n#else\nenum { row = 1 };\n#endif")],
+    "paste": [header_lines(JOIN + "enum { COUNTER_JOIN(ro, w) = 1 };")],
+    "same include guard": [("write", MORE_HEADER, GUARDED_ENUM % 0),
+                           header_lines(f'{GUARDED_ENUM % 1}#define COUNTER_MORE_H\n#include "{MORE_HEADER}"')],
+    "variable of the file": [header_lines("static const uint32_t row = 1;")],
+    "type of the file": [header_lines("typedef struct { char one; } row;")],
+}
+MACROS = {
+    "angle include": [MORE, header_lines(f"#include <{MORE_HEADER}>")],
+    "include by macro": [MORE, header_lines(f'#define COUNTER_MORE "{MORE_HEADER}"\n#include COUNTER_MORE')],
+    "line splice": [header_lines("#define ro\\\nw 1")],
+    "shadow header": [shadow_header()],
+    "macro with arguments": [header_lines("#define row(x) 1")],
+    "macro that is never defined": [header_lines("#ifdef COUNTER_NOTES\n#define row 1\n#endif")],
+    "another row on each line": [header_lines(JOIN + "#define row COUNTER_PLACE(__LINE__)")],
+    "restored at the module's name": [header_lines(
+        JOIN + PUSHED + '#define counter_module _Pragma("pop_macro(\\"row\\")") counter_module')],
+    "restored behind the module's name": [header_lines(
+        JOIN + PUSHED + '#define counter_module counter_module _Pragma("pop_macro(\\"row\\")")')],
+    "restored at memcpy": [header_lines(
+        JOIN + PUSHED + '#define memcpy(a, b, c) _Pragma("pop_macro(\\"row\\")") __builtin_memcpy(a, b, c)')],
+    "enum": [header_lines("static const uint32_t row = 1;\n#define enum (void)sizeof(int[])")],
+    "return": [header_lines("#define return return counter_other(view),")],
+    "ev_view_state": [header_lines(OTHER)],
+    "type of the accessor": [header_lines("#define counter_totals COUNTER_PLACE(__LINE__)")],
+    "word of the contract": [("write", "lib/base/core/more.h", "#define index COUNTER_PLACE(__LINE__)\n")],
+    "in another library": [("write", "lib/fmt/jw/src/jw_more.h", "#define view 1\n")],
+    "in a folder without a scope": [("write", "docs/more.h", "#define view 1\n")],
+    "in a test": [("write", f"{COUNTER}/tests/counter_more.h", "#define counter_reads other_reads\n")],
+}
+DIRECTIVES = ("#define row 1", " # define row 1", "%:define row 1", "/* a\n b */ #/**/define/* c\n */row 1", "??=define row 1", "%\\\n:def\\\nine row 1",
+              "#define\frow 1", 'char one[] = "# /*";\n#define row 1\nchar two[] = "*/ define";',
+              "// more \r#define row 1", "// more ??/\n#define COUNTER_ONE 1", "// more \\ \n#define COUNTER_ONE 1",
+              "// more \\\r\n#define COUNTER_ONE 1", '#pragma push_macro("row")', "#pragma redefine_extname ev_view_state other", '_Pra\\\ngma("once")',
+              '#include "lib/more.inc"', '#include "lib/more.c"', '#include "../more.h"', '#include "/more.h"', "#include COUNTER_MORE",
+              '#include "third_party/more.h"', '#include "tools/tests/fixtures/more.h"', "#include_next <more.h>", '#import "lib/more.h"')
+NO_DIRECTIVES = ("#define COUNTER_ONE 1", "// #define row 1", 'const char *text = "\\n#pragma once";', '#include "lib/more.h" // more', "#include <sys/more.h>",
+                 "#undef row", "#define COUNTER_TWO(row) (row)", 'const char *text = "%: \\\\ ";', "#define COUNTER_ROW row")
+
+
+class ReadRows(unittest.TestCase):
+    """`enum { row = <k> }` in an accessor: the tool reads the number that the compiler reads."""
+
+    def refused(self, finding, edits):
+        findings = found(edits)
+        self.assertIn(finding, names(findings), findings)
+
+    def test_an_accessor_may_name_its_row(self):
+        self.assertEqual(found(named_row()), [])
+
+    def test_a_named_row_that_says_another_size_is_glue_read_mismatch(self):
+        for number in ("1", "2", "00", "01", "0u", "0x0", "COUNTER_ROW"):
+            with self.subTest(number=number):
+                self.refused("glue-read-mismatch", named_row(number))
+
+    def test_a_number_is_read_as_the_compiler_reads_it(self):
+        self.refused("glue-read-mismatch", named_row(accessor=ACCESSOR_TEXT.replace(" 0,", " 00,")))
+
+    def test_another_shape_of_the_named_row_is_glue_shape(self):
+        good = "    enum { row = 0 };\n    return ev_view_state(view, row, sizeof(counter_totals));"
+        for old, new in (("enum { row", "enum { place"), ("view, row", "view, place"), ("view, row", "view, row + 1"),
+                         ("row = 0", "row = 0, more"), ("row = 0", "row = 1 - 1"), ("0 };", "0 };\n    enum { more = 1 };"),
+                         ("enum {", "enum counter_row {"), ("enum { row = 0 };", "const uint32_t row = 0;")):
+            with self.subTest(new=new):
+                self.refused("glue-shape", named_row(accessor=good.replace(old, new)))
+        self.refused("glue-read-mismatch", named_row(accessor=good.replace("    enum { row = 0 };\n", "")))
+
+    def test_a_type_with_the_name_of_the_row_is_glue_read_mismatch(self):
+        edits = named_row(accessor="    enum { row = 0 };\n    return ev_view_state(view, row, sizeof(row));")
+        self.refused("glue-read-mismatch", edits + [
+            edit(COUNTER_GLUE, "const counter_totals *counter_read", "const row *counter_read"),
+            edit(COUNTER_GLUE, READ_ROW, READ_ROW.replace("counter_totals", "row"))])
+
+    def test_text_that_a_compiler_may_cut_otherwise_is_glue_shape(self):
+        for text in ("%:undef row", "// more \\", "// more \\ ", "// more ??/", "// more \r#undef row", "\f", "/* \0 */",
+                     "enum { COUNTER_ONE = '\"' /*\" */ };", "enum { COUNTER_ONE = '/*' };"):
+            with self.subTest(text=text):
+                self.refused("glue-shape", named_row(behind=text + "\n"))
+
+    def test_a_directive_inside_a_table_is_glue_shape(self):
+        for text in ("\n%:undef row\n", "\n#undef row\n", ' + \'"\' + sizeof "/*"\n#undef row\n + sizeof "*/"'):
+            with self.subTest(text=text):
+                self.refused("glue-shape", named_row() + [edit(COUNTER_GLUE, "{.kind = COUNTS_ADDED, .most = 1",
+                                                               "{.kind = COUNTS_ADDED, .most = 1" + text)])
+
+    def test_a_macro_with_the_name_of_a_glue_word_is_glue_word_macro(self):
+        for name, edits in MACROS.items():
+            with self.subTest(macro=name):
+                self.refused("glue-word-macro", named_row() + edits)
+        self.refused("glue-word-macro", [header_lines(OTHER)])
+
+    def test_a_macro_in_a_glue_file_is_glue_shape_and_glue_word_macro(self):
+        findings = found([edit(COUNTER_GLUE, "#include <string.h>", "#include <string.h>\n#define COUNTER_ONE 1")])
+        self.assertEqual(names(findings), {"glue-shape", "glue-word-macro"}, findings)
+
+    def test_every_fixed_word_of_the_glue_items_is_a_glue_word(self):
+        words = "enum row return view ev_view_state sizeof const static memcpy ev_reserve ev_bytes uint32_t NULL".split()
+        with tree([("write", "docs/more.h", "".join(f"#define {word} 1\n" for word in words))]) as built:
+            shown = " ".join(finding.detail for finding in evborders.macro_findings(built.root))
+        self.assertEqual([word for word in words if f"define {word}'" not in shown], [])
+
+    def test_a_directive_is_read_as_the_compiler_reads_it(self):
+        for texts, wanted in ((DIRECTIVES, {"glue-word-macro"}), (NO_DIRECTIVES, set())):
+            for text in texts:
+                with self.subTest(text=text), tree([("write", "docs/more.h", text + "\n")]) as built:
+                    self.assertEqual(names(evborders.macro_findings(built.root)), wanted)
+
+    def test_no_other_meaning_of_the_name_gives_the_row_another_number(self):
+        compiler = next(filter(None, map(shutil.which, ("clang", "gcc", "cc"))), None)
+        if compiler is None:
+            self.skipTest("no C compiler")
+        for name, edits in HARMLESS.items():
+            with self.subTest(header=name), tree(named_row() + edits) as built:
+                self.assertEqual(evborders.run(built.root)[0], [])
+                built.write("main.c", ROW_MAIN)
+                command = [compiler, "-std=c17", "-w", "-I.", "main.c", COUNTER_GLUE, "-o", "reads"]
+                subprocess.run(command, cwd=built.root, capture_output=True, check=True)
+                self.assertEqual(subprocess.run([built.path("reads")], check=False).returncode, 0)
 
 
 class DeclarationOutsideGlue(unittest.TestCase):

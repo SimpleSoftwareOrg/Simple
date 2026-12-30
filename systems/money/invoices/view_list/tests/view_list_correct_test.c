@@ -28,7 +28,7 @@ static void t_a_correction_of_a_marked_file_makes_it_an_invoice_again(ctest_t *t
     vlb_correction correction = {.invoice = 1, .fields = FIELD_GROSS, .gross_cents = 4530};
     CHECK(test, opened() && vlb_mark(1, VLB_BORIS, "a statement") && vlb_correct(&correction));
     answered.flags = INVOICES_LIST_WAS_MARKED;
-    vlb_ok(&answered);
+    (void)vlb_ok(&answered);
     CHECK(test, vlb_starts("Corrected invoice 1: gross. It was marked not an invoice; it is an invoice again.\ninvoice 1 | "
                            "2026-11-20 | Supplier 1 |"));
     CHECK_EQ_U64(test, money_invoices_state_of(vlb_invoices(), 1), INVOICES_READ);
@@ -39,10 +39,10 @@ static void t_the_same_values_again_change_nothing(ctest_t *test) {
     vlb_correction correction = {.invoice = 1, .fields = FIELD_GROSS | (1u << 15), .gross_cents = 4600,
                                  .flags = INVOICES_FLAG_PRINTED_PAID};
     CHECK(test, opened() && vlb_correct(&correction));
-    vlb_ok(&answered);
+    (void)vlb_ok(&answered);
     CHECK(test, vlb_starts("Corrected invoice 1: gross, paid_on_document.\n"));
     answered.result = INVOICES_RESULT_UNCHANGED;
-    vlb_ok(&answered);
+    (void)vlb_ok(&answered);
     CHECK(test, vlb_starts("Nothing to correct: invoice 1 already has these values.\ninvoice 1 |"));
     CHECK(test, vlb_has("| paid on the document\n"));
 }
@@ -52,7 +52,7 @@ static void t_empty_values_clear_fields(ctest_t *test) {
     invoices_answered_list answered = corrected(fields);
     vlb_correction correction = {.invoice = 1, .fields = fields, .supplier = "", .iban = "", .method = INVOICES_METHOD_BANK};
     CHECK(test, opened() && vlb_correct(&correction));
-    vlb_ok(&answered);
+    (void)vlb_ok(&answered);
     CHECK_EQ_STR(test, vlb_line(0), "Corrected invoice 1: supplier_name, iban, issue_date, gross, payment_method.");
     CHECK_EQ_STR(test, vlb_line(1),
                  "invoice 1 | found 2026-12-01 | (supplier not read) | EIK 204123454 | no N1 | gross not read | due unknown | "
@@ -69,10 +69,10 @@ static void t_payment_fields_are_locked_while_a_request_stands(ctest_t *test) {
                  "Refused: invoice 1 is in payment request 1 (requested); its supplier EIK, IBAN, gross, currency and kind "
                  "cannot change while it stands. Nothing changed.\n");
     CHECK(test, vlb_set_request(1, MONEY_BANK_PAID));
-    vlb_error(&standing);
+    (void)vlb_error(&standing);
     CHECK(test, vlb_starts("Refused: invoice 1 is in payment request 1 (paid);"));
     CHECK(test, vlb_correct(&correction));
-    vlb_ok(&renamed);
+    (void)vlb_ok(&renamed);
     CHECK(test, vlb_starts("Corrected invoice 1: supplier_name.\ninvoice 1 | 2026-11-20 | Renamed Ltd |"));
 }
 
@@ -90,7 +90,7 @@ static void t_a_corrected_iban_that_does_not_fit_is_reported(ctest_t *test) {
     CHECK(test, opened());
     CHECK(test, vlb_correct(&correction));
     answered.flags = INVOICES_LIST_IBANS_FULL;
-    vlb_ok(&answered);
+    (void)vlb_ok(&answered);
     CHECK_EQ_STR(test, vlb_line(2), "Warning: the IBAN was not recorded: the list of IBANs is full (1024).");
     CHECK_EQ_STR(test, vlb_line(3), "Check: iban not recorded completely; send the same call again.");
 }

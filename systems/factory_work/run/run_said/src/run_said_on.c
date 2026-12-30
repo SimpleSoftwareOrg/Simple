@@ -18,7 +18,7 @@ _Static_assert(sizeof said_words == SAID_PROGRAM_BYTES + SAID_CWD_BYTES + 1, "th
 
 static void send_unread(ev_out *out, uint64_t run_id, uint8_t status) {
     run_said_ready ready = {.run_id = run_id, .status = status};
-    (void)run_said_emit_ready(out, &ready);
+    run_said_emit_ready(out, &ready);
 }
 
 static uint32_t list_bytes(const run_said_slot *slot) {
@@ -50,7 +50,7 @@ static void send_list(const ev_view *view, const run_said_slot *slot, bool ended
     if (rest == NULL) return;
     write_list(slot, ended, rest);
     ev_commit(out);
-    (void)run_said_emit_close(out, &ending);
+    run_said_emit_close(out, &ending);
 }
 
 static void write_tail(unsigned char *tail, const uint8_t *hash) {
@@ -113,7 +113,7 @@ void run_said_on_stored(const ev_view *view, const ev_head *head, const proc_out
     ready.message = said.facts.message;
     ready.status = said.facts.whole == 1u ? RUN_SAID_WHOLE : RUN_SAID_PART;
     memcpy(ready.hash, event->hash, sizeof ready.hash);
-    (void)run_said_emit_ready(out, &ready);
+    run_said_emit_ready(out, &ready);
 }
 
 static void end_step(const ev_view *view, uint64_t step_id, uint8_t status, ev_out *out) {

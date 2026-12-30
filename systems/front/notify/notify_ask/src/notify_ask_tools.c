@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/argday/argday.h"
 #include "lib/view/argpick/argpick.h"
 #include "lib/view/argtext/argtext.h"
@@ -66,17 +67,16 @@ static void notify_ask_status(const notify_ask_run *run, notify_answered *answer
     argpick_choice status = {.words = &notify_ask_status_words, .closing = NULL, .choice = 0};
     answered->show = NOTIFY_SHOW_OPEN;
     if (argpick_exact_word(run->reader, &notify_ask_status_field, &status) != ARGS_GIVEN) return;
-    answered->show = (uint8_t)(status.choice + NOTIFY_SHOW_OPEN);
+    answered->show = core_at_most_u8(status.choice + NOTIFY_SHOW_OPEN, NOTIFY_SHOW_ALL);
 }
 
 void notify_ask_list(const notify_ask_run *run) {
-    uint64_t offset = 0;
     notify_answered answered = {.show = NOTIFY_SHOW_OPEN};
-    (void)args_known(run->reader, &notify_ask_list_keys);
+    args_known(run->reader, &notify_ask_list_keys);
     notify_ask_status(run, &answered);
     notify_ask_dates(run, &answered);
-    (void)args_u64(run->reader, &notify_ask_offset_field, &offset);
-    if (args_failing(run->reader)) {
+    args_rc paged = args_u16(run->reader, &notify_ask_offset_field, &answered.offset);
+    if (paged == ARGS_FAILED || args_failing(run->reader)) {
         notify_ask_refuse(run);
         return;
     }
@@ -84,14 +84,13 @@ void notify_ask_list(const notify_ask_run *run) {
         notify_ask_broken(run->call, run->out);
         return;
     }
-    answered.offset = (uint16_t)offset;
     notify_ask_read(run, &answered);
 }
 
 static void notify_ask_unknown(const notify_ask_run *run, uint64_t notification) {
     char storage[NOTIFY_ASK_UNKNOWN_BYTES];
     core_buf_t line;
-    (void)core_buf_init(&line, storage, sizeof storage);
+    CORE_BUF_START(&line, storage);
     core_buf_put_str(&line, core_str_from_cstr("notification_id: no notification "));
     core_buf_put_u64(&line, notification);
     core_buf_put_char(&line, '.');
@@ -99,19 +98,21 @@ static void notify_ask_unknown(const notify_ask_run *run, uint64_t notification)
 }
 
 static void notify_ask_send(const notify_ask_run *run, uint32_t notification, core_str_t note) {
-    notify_mark_done request = {.call = *run->call, .notification = notification, .note_bytes = (uint16_t)note.len};
-    unsigned char *tail = notify_ask_emit_notify_mark_done(run->out, &request, (uint32_t)note.len);
+    notify_mark_done request = {.call = *run->call, .notification = notification};
+    unsigned char *tail = NULL;
+    if (!core_narrow_u16(note.len, &request.note_bytes)) return;
+    tail = notify_ask_emit_notify_mark_done(run->out, &request, request.note_bytes);
     if (tail == NULL) return;
     if (note.len > 0u) memcpy(tail, note.ptr, note.len);
     ev_commit(run->out);
 }
 
 void notify_ask_mark(const notify_ask_run *run) {
-    uint64_t notification = 0;
+    uint32_t notification = 0;
     core_str_t note = {NULL, 0};
-    (void)args_known(run->reader, &notify_ask_mark_keys);
-    if (args_u64(run->reader, &notify_ask_id_field, &notification) == ARGS_GIVEN && run->list != NULL &&
-        alerts_get(run->list, (uint32_t)notification) == NULL) {
+    args_known(run->reader, &notify_ask_mark_keys);
+    if (args_u32(run->reader, &notify_ask_id_field, &notification) == ARGS_GIVEN && run->list != NULL &&
+        alerts_get(run->list, notification) == NULL) {
         notify_ask_unknown(run, notification);
     }
     (void)argtext_printable(run->reader, &notify_ask_note_field, &note);
@@ -123,5 +124,5 @@ void notify_ask_mark(const notify_ask_run *run) {
         notify_ask_broken(run->call, run->out);
         return;
     }
-    notify_ask_send(run, (uint32_t)notification, note);
+    notify_ask_send(run, notification, note);
 }

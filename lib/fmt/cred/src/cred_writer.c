@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/cred/src/cred_internal.h"
 
 enum { LOW_BYTE = 0xFF };
@@ -52,17 +53,18 @@ static bool room_for_operand(const cred_writer *writer) {
 }
 
 static void put_header(core_buf_t *out, uint8_t kind, uint8_t operands, uint16_t bytes) {
-    unsigned char header[CRED_HEADER_BYTES] = {kind, operands, (unsigned char)(bytes & LOW_BYTE),
-                                               (unsigned char)(bytes >> CRED_BYTE_BITS)};
+    unsigned char header[CRED_HEADER_BYTES] = {kind, operands, bytes & LOW_BYTE,
+                                               bytes >> CRED_BYTE_BITS};
     core_buf_put(out, header, sizeof header);
 }
 
 static void put_leaf(cred_writer *writer, uint8_t kind, core_str_t text) {
-    if (!room_for_operand(writer)) {
+    uint16_t bytes = 0;
+    if (!room_for_operand(writer) || !core_narrow_u16(text.len, &bytes)) {
         fail(writer);
         return;
     }
-    put_header(writer->out, kind, 0, (uint16_t)text.len);
+    put_header(writer->out, kind, 0, bytes);
     core_buf_put(writer->out, text.ptr, text.len);
     writer->segments++;
 }
@@ -99,16 +101,18 @@ static bool plain_ok(uint8_t kind, uint32_t most, core_str_t name) {
 }
 
 void cred_put_plain(cred_writer *writer, uint8_t kind, uint32_t most, core_str_t name) {
-    unsigned char bound[CRED_MOST_BYTES] = {(unsigned char)(most & LOW_BYTE), (unsigned char)(most >> CRED_BYTE_BITS & LOW_BYTE),
-                                            (unsigned char)(most >> CRED_THIRD_BYTE_SHIFT & LOW_BYTE), (unsigned char)(most >> CRED_FOURTH_BYTE_SHIFT)};
+    unsigned char bound[CRED_MOST_BYTES] = {most & LOW_BYTE, most >> CRED_BYTE_BITS & LOW_BYTE,
+                                            most >> CRED_THIRD_BYTE_SHIFT & LOW_BYTE, most >> CRED_FOURTH_BYTE_SHIFT};
+    uint16_t bytes = 0;
     if (!usable(writer)) {
         return;
     }
-    if (!plain_ok(kind, most, name) || writer->depth != 0 || !room_for_operand(writer)) {
+    if (!plain_ok(kind, most, name) || writer->depth != 0 || !room_for_operand(writer) ||
+        !core_narrow_u16(CRED_MOST_BYTES + name.len, &bytes)) {
         fail(writer);
         return;
     }
-    put_header(writer->out, kind, 0, (uint16_t)(CRED_MOST_BYTES + name.len));
+    put_header(writer->out, kind, 0, bytes);
     core_buf_put(writer->out, bound, sizeof bound);
     core_buf_put(writer->out, name.ptr, name.len);
     writer->segments++;
@@ -128,11 +132,11 @@ void cred_open(cred_writer *writer, uint8_t kind, uint16_t bytes) {
     if (!usable(writer)) {
         return;
     }
-    if (!opening_ok(kind, bytes) || writer->depth >= CRED_DEPTH || !room_for_operand(writer)) {
+    if (!opening_ok(kind, bytes) || writer->depth >= CRED_DEPTH || !room_for_operand(writer) ||
+        !core_narrow_u32(core_buf_len(writer->out), &writer->open[writer->depth])) {
         fail(writer);
         return;
     }
-    writer->open[writer->depth] = (uint32_t)core_buf_len(writer->out);
     put_header(writer->out, kind, cred_arity(kind), bytes);
     writer->depth++;
     writer->segments++;

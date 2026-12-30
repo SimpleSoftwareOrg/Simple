@@ -2,7 +2,7 @@
 
 The club reads the venue's register map, Viva tills and D1 brands from the host's credentials file at every start,
 as the old app did, and hands them to Outside as events (`plan/wave5/decisions.md`, "T679a: venue configuration at
-start"). The rows are `club_settings[7]`, given to the root as `root_config.settings` (`apps/club/clubd/clubd_root.c`);
+start"). The rows are `club_settings[8]`, given to the root as `root_config.settings` (`apps/club/clubd/clubd_root.c`);
 the root runs each row's `make` twice: without a state at step 2 (a refusal exits 1 before the open) and after the
 issuer with the folded state of its selector (it posts only when the file's value differs).
 
@@ -15,6 +15,7 @@ issuer with the folded state of its selector (it posts only when the file's valu
 | 4 | `VIVA_ACCOUNT_CLIENT_ID`, `VIVA_ACCOUNT_CLIENT_SECRET` (presence only) | `viva.account_set` (8 bytes) | `viva.sync` |
 | 5 | `CLUB_OWNERS` | `people.owners_seeded` (8 bytes, then the emails) to Venue | `people.owners` |
 | 6 | `D1_IMAGE_BASE` | `d1.image_base_set` (8 bytes, then the address) | `d1.image_base` |
+| 7 | `CLUB_OWNERS` | `money.owners_set` (8 bytes, then the emails) to Money | `money.venue` |
 
 Row 3 (P767) reads no key: it sets how many requests may wait for a keys fetch in flight (one), and posts only
 while `signin.pace` `hold_slots` differs.
@@ -41,7 +42,10 @@ part: a fifth part `lists more than 4 owners` (rule 15), a part that is not an e
 (rule 14), a repeat `repeats an email (ASCII case ignored)` (rule 16). A refusal stops the start and names `CLUB_OWNERS`
 and the rule, never the value.
 
-It is row 5 of `club_settings` (`CLUB_SETTINGS` 7; the root takes up to `ROOT_SETTINGS` 7 rows). The start
+It is row 5 of `club_settings` (`CLUB_SETTINGS` 8; the root takes up to `ROOT_SETTINGS` 8 rows).
+
+Row 7 gives the same parsed list to Money as `money.owners_set` (`CLUB_MONEY`), for the money tools check for owners.
+It posts only when count, lengths or addresses differ from the list `money.venue` holds. The start
 itself is tested in `apps/club/app/tests/club_venue_start_test.c` (a valid list posted once, an invalid one refuses the start).
 
 ## Event image base (`D1_IMAGE_BASE`)
@@ -99,7 +103,7 @@ the credentials file cannot add to it. Never put the name of a secret here.
 | `src/club_venue_owners.c` | the `CLUB_OWNERS` parser (`club_venue_owners`) |
 | `src/club_venue_image.c` | the `D1_IMAGE_BASE` parser (`club_venue_image_base`) |
 | `src/club_venue_identifiers.c` | `club_identifiers` |
-| `src/club_venue_settings.c` | the seven `make` functions and `club_settings` |
+| `src/club_venue_settings.c` | the eight `make` functions and `club_settings`; it holds no memory: a parsed setting stands on the stack, the D1 brands (776 bytes) in the payload of the job until they become the event |
 | `tests/club_venue_icash_test.c`, `_viva_test.c`, `_d1_test.c` | every format, edge and refusal by value |
 | `tests/club_venue_settings_test.c` | the rows, posting without a state, nothing posted for an equal state, refusal texts |
 | `tests/club_venue_identifiers_test.c` | the names of the list by value |

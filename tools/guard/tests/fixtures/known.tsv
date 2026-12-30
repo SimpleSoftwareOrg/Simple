@@ -1,0 +1,19 @@
+# name or pattern	kind	protected group	state	proof	what it guards
+check:clone	gate	none	always	-	The judged tree is a clean copy of exactly this commit.
+check:mode-divergence	gate	memory	always	-	The sanitizer build runs the same code as the release build.
+check:evlimits	house	none	always	-	Size and style limits of C files.
+*:*signin*	test	security	always	-	Signing in, and staying out without it.
+lib/fmt/boxorder:*_fuzz	random	sandbox	always	-	Random input to this protected part breaks no rule and no memory.
+lib/io/tls_stream:*	test	security	always	-	Closed connections: the right host, a good certificate, no cut stream.
+lib/drv/media:media_token_test	test	security	always	-	Only a good sign-in token opens this page.
+apps/club/clubd:keys_*	test	secrets	always	-	A key from the page is used, and a removed one never again.
+lib/rt/rawfile:*	test	lost_data	always	-	The file of events: what was committed is there after any stop.
+lib/drv/personkeys:*_fuzz	random	secrets	always	-	Random input to this protected part breaks no rule and no memory.
+systems/outside/viva/catalog:viva_rows_test	test	secrets	always	-	No secret stands in an event.
+lib/view/pagelook:pagelook_columns_test	test	secrets	always	-	A value that this person may not see is never said, also when a source fails.
+systems/house/cases/cases_ask:*_fuzz	random	security	always	-	Random input to this protected part breaks no rule and no memory.
+systems/factory_crew/work/accounts:accounts_owner_test	test	security	always	-	Only the owner of an account lends or changes it.
+lib/ds/verbook:*	test	way_back	always	-	Which older version a program goes back to, and that a barred one never starts again.
+lib/view/acttable:*	test	security	always	-	Who may do an action, who may answer, and when the passkey is touched again.
+lib/rt/evlink:evlink_dropped_test	test	lost_data	always	-	An event that waits for a system is never dropped without a word.
+lib/mod/consentbook:*_fuzz	random	security	always	-	Random input to this protected part breaks no rule and no memory.

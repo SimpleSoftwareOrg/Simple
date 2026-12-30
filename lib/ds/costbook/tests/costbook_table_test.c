@@ -31,7 +31,7 @@ static void t_a_full_table_drops_the_longest_unused_of_8(ctest_t *test) {
 
 static void t_a_new_row_keeps_nothing_of_the_old_one(ctest_t *test) {
     kit_begin(1);
-    kit_add_used(FIRST, kit_memory(900));
+    (void)kit_add_used(FIRST, kit_memory(900));
     CHECK(test, kit_add_used(FIRST + 1, kit_run(5)));
     CHECK_EQ_U64(test, kit_ask_kind(FIRST + 1).value.memory_kib, DEMAND_UNKNOWN);
 }

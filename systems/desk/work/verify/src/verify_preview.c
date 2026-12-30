@@ -15,7 +15,7 @@ static void verify_emit_field_ask(const work_preview_fields *header, const work_
     asked.step_index = header->step_index;
     asked.question_code = WORK_QID_PREVIEW_MATCHES;
     asked.field_code = ref->field_code;
-    (void)verify_emit_preview_asked(out, &asked);
+    verify_emit_preview_asked(out, &asked);
 }
 
 static void verify_emit_typed_mismatch(const verify_state *state, const work_preview_fields *header,
@@ -30,7 +30,7 @@ static void verify_emit_typed_mismatch(const verify_state *state, const work_pre
     memcpy(&ended.field_code, &pair[1], 1u);
     if (checked > WORK_PREVIEW_FIELDS_MAX) checked = WORK_PREVIEW_FIELDS_MAX;
     memcpy(&ended.fields_checked, &checked, 1u);
-    (void)verify_emit_preview_ended(out, &ended);
+    verify_emit_preview_ended(out, &ended);
 }
 
 void verify_preview_start(const verify_state *state, const work_preview_fields *header,
@@ -58,7 +58,7 @@ static void verify_emit_pv_end(const verify_state *state, verify_pv_end_spec spe
     ended.stop_reason = spec.stop_reason;
     ended.field_code = spec.field_code <= WORK_FIELD_MAX ? spec.field_code : WORK_FIELD_NONE;
     memcpy(&ended.fields_checked, &checked, 1u);
-    (void)verify_emit_preview_ended(out, &ended);
+    verify_emit_preview_ended(out, &ended);
 }
 
 static bool verify_preview_reply_matches(const verify_state *state, const work_verify_answered *event) {

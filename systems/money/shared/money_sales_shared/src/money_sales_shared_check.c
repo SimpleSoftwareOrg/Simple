@@ -57,3 +57,7 @@ bool money_sales_shared_totals_valid(const money_sales_night_totals *totals) {
     return totals->reserved == 0 && money_sales_shared_night_valid(totals->night) &&
            night_amount_valid(totals->bar_cents) && night_amount_valid(totals->door_cents);
 }
+
+bool money_sales_shared_visitors_valid(const money_sales_night_visitors *visitors) {
+    return visitors->visitors >= 1u && visitors->visitors <= MONEY_NIGHT_MAX_VISITORS;
+}

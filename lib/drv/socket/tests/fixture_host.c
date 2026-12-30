@@ -5,6 +5,7 @@
 
 #include "lib/drv/socket/tests/fixture.h"
 #include "lib/sim/simrng/simrng.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     EVENT_FILES = 4,
@@ -127,7 +128,7 @@ static void fill_rows(void) {
     memset(&rows, 0, sizeof rows);
     rows.endpoint_count = 1;
     memcpy(rows.endpoints[0].path, path, sizeof path - 1u);
-    rows.endpoints[0].path_bytes = (uint8_t)(sizeof path - 1u);
+    rows.endpoints[0].path_bytes = sizeof path - 1u;
     rows.endpoints[0].verbs = 1u;
     rows.endpoints[0].serve = ENDPOINTS_SERVE_MCP;
     rows.endpoints[0].accepted = 1u;
@@ -166,11 +167,11 @@ drv socket_kit_port(void) {
     return sock_driver(&kit_sock);
 }
 
-static bool outlet_deliver(void *context, const evhost_delivery *delivery) {
-    (void)context;
+static bool outlet_deliver(const evhost_outlet *outlet, const evhost_delivery *delivery) {
+    (void)outlet;
     kit_outlets++;
     kit_outlets_again += delivery->again ? 1u : 0u;
-    return drvloop_deliver(&socket_kit_loop, delivery);
+    return drvloop_take(&socket_kit_loop, delivery);
 }
 
 static evhost_config host_config(void) {
@@ -341,7 +342,7 @@ static bool send_record(uint64_t conn, kit_span span, uint8_t last, bool again) 
     uint32_t bytes = span.bytes > HTTP_SEND_TAIL_MAX ? HTTP_SEND_TAIL_MAX : span.bytes;
     memcpy(record, &part, sizeof part);
     kit_answer_bytes(conn, (kit_span){span.offset, span.total, bytes}, record + sizeof part);
-    return socket_kit_deliver(KIND_SEND, again, record, (uint32_t)sizeof part + bytes);
+    return socket_kit_deliver(KIND_SEND, again, record, testfit_u32(sizeof part) + bytes);
 }
 
 bool kit_send_part(uint64_t conn, kit_span span, uint8_t last) {

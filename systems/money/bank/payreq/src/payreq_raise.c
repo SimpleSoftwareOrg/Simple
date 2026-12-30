@@ -1,23 +1,23 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/bank/payreq/src/payreq_inner.h"
 
 enum { PAYREQ_DIGITS_MAX = 10, PAYREQ_DECIMAL = 10 };
 
 static void title_add(payreq_title *title, const char *text, size_t len) {
-    size_t room = sizeof title->text - title->len;
-    size_t taken = len < room ? len : room;
+    uint32_t taken = core_at_most_u32(len, PAYREQ_TITLE_MAX - title->len);
     memcpy(title->text + title->len, text, taken);
-    title->len += (uint32_t)taken;
+    title->len += taken;
 }
 
 static void title_number(payreq_title *title, uint32_t number) {
     char digits[PAYREQ_DIGITS_MAX];
     size_t count = 0;
     do {
-        digits[PAYREQ_DIGITS_MAX - 1u - count] = (char)('0' + number % PAYREQ_DECIMAL);
+        digits[PAYREQ_DIGITS_MAX - 1u - count] = '0' + number % PAYREQ_DECIMAL;
         number /= PAYREQ_DECIMAL;
         count++;
     } while (number != 0 && count < PAYREQ_DIGITS_MAX);
@@ -39,7 +39,7 @@ void payreq_plan_payment(payreq_plan *plan, uint32_t request, int64_t amount_cen
     title_add(&plan->title, lead, sizeof lead - 1u);
     title_number(&plan->title, request);
     title_add(&plan->title, rest, sizeof rest - 1u);
-    plan->raise.title_bytes = (uint16_t)plan->title.len;
+    plan->raise.title_bytes = core_at_most_u16(plan->title.len, PAYREQ_TITLE_MAX);
     payreq_subject_put(plan->raise.subject, request);
 }
 
@@ -52,7 +52,7 @@ bool payreq_plan_gap(payreq_plan *plan, int32_t night, int64_t gap_cents) {
     plan->raise = (notify_raise){.kind = BANK_NOTIFY_CARD_GAP, .night = night, .amount_cents = gap_cents};
     title_add(&plan->title, lead, sizeof lead - 1u);
     title_add(&plan->title, day, day_len);
-    plan->raise.title_bytes = (uint16_t)plan->title.len;
+    plan->raise.title_bytes = core_at_most_u16(plan->title.len, PAYREQ_TITLE_MAX);
     payreq_subject_put(plan->raise.subject, (uint32_t)night);
     return true;
 }

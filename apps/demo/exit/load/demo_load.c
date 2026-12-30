@@ -3,17 +3,18 @@
 #include <string.h>
 
 #include "apps/demo/app/demo_app.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { LOAD_BATCH = 64 };
 
 void demo_load_random(simrng_t *rng, uint32_t request, demo_load_ask *ask) {
     memset(ask, 0, sizeof *ask);
     ask->request = request;
-    ask->counter = (uint32_t)(1u + simrng_below(rng, DEMO_LOAD_COUNTERS));
-    ask->amount = (int32_t)simrng_below(rng, 2u * DEMO_LOAD_AMOUNT_SPAN + 1u) - DEMO_LOAD_AMOUNT_SPAN;
-    ask->label_bytes = (uint16_t)simrng_below(rng, DESK_LABEL_MAX + 1u);
+    ask->counter = testfit_u32(1u + simrng_below(rng, DEMO_LOAD_COUNTERS));
+    ask->amount = testfit_i32(simrng_below(rng, 2u * DEMO_LOAD_AMOUNT_SPAN + 1u)) - DEMO_LOAD_AMOUNT_SPAN;
+    ask->label_bytes = testfit_u16(simrng_below(rng, DESK_LABEL_MAX + 1u));
     for (uint16_t index = 0; index < ask->label_bytes; index++) {
-        ask->label[index] = (char)('a' + simrng_below(rng, 26u));
+        ask->label[index] = "abcdefghijklmnopqrstuvwxyz"[simrng_below(rng, 26u)];
     }
 }
 
@@ -21,7 +22,7 @@ uint32_t demo_load_payload(const demo_load_ask *ask, unsigned char *payload, uin
     desk_ask fixed = {.request = ask->request, .counter = ask->counter, .amount = ask->amount,
                       .label_bytes = ask->label_bytes, .reserved = {0, 0}};
     uint32_t label = ask->label_bytes > DESK_LABEL_MAX ? DESK_LABEL_MAX : ask->label_bytes;
-    uint32_t len = (uint32_t)sizeof fixed + label;
+    uint32_t len = testfit_u32(sizeof fixed) + label;
     if (cap < len) return 0;
     memset(payload, 0, cap);
     memcpy(payload, &fixed, sizeof fixed);
@@ -38,10 +39,12 @@ evhost_rc demo_load_push(evhost *host, const demo_load_ask *ask) {
 
 evhost_rc demo_load_drain(evhost *host, demo_load_tally *tally) {
     evhost_rc result = EVHOST_OK;
-    for (uint32_t round = 0; result == EVHOST_OK && round < DEMO_LOAD_ROUNDS; round++) {
+    for (uint32_t round = 0; result == EVHOST_OK && round < DEMO_LOAD_ROUNDS;) {
         evhost_ran ran;
         result = evhost_run(host, &ran);
         if (result != EVHOST_OK) break;
+        if (ran.steps == 0) continue;
+        round++;
         tally->groups++;
         tally->steps += ran.steps;
         tally->records += ran.records;
@@ -91,8 +94,8 @@ static const ports_lock_ops_t lock_ops = {.acquire = lock_acquire, .release = lo
 static const char FILE_NAME[] = "events";
 static const char LOCK_KEY[] = "events.lock";
 
-static bool drop_delivery(void *context, const evhost_delivery *delivery) {
-    (void)context;
+static bool drop_delivery(const evhost_outlet *outlet, const evhost_delivery *delivery) {
+    (void)outlet;
     return delivery != NULL;
 }
 

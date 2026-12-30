@@ -1,0 +1,24 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "landslow",
+    srcs = [
+        "src/landslow_limit.c",
+        "src/landslow_next.c",
+    ],
+    headers = ["landslow.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "landslow_kit",
+    srcs = ["tests/landslow_kit.c"],
+    headers = ["tests/landslow_kit.h"],
+    exported_deps = [":landslow"],
+)
+
+c_test(name = "landslow_limit_test", srcs = ["tests/landslow_limit_test.c"], deps = [":landslow"])
+
+c_test(name = "landslow_test", srcs = ["tests/landslow_test.c"], deps = [":landslow_kit"])
+
+c_fuzz(name = "landslow_fuzz", srcs = ["tests/landslow_fuzz.c"], deps = [":landslow_kit"])

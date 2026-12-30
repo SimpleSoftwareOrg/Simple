@@ -97,7 +97,7 @@ static bool word_put(hostsim *sim, uint32_t index, const char *word) {
 }
 
 bool hostsim_words_init(hostsim *sim) {
-    uint32_t count = (uint32_t)(sizeof SERVE_WORDS / sizeof SERVE_WORDS[0]);
+    uint32_t count = sizeof SERVE_WORDS / sizeof SERVE_WORDS[0];
     bool fine = true;
     for (uint32_t index = 0; index < count; index++) fine = fine && word_put(sim, index, SERVE_WORDS[index]);
     if (sim->config.origin != NULL) {

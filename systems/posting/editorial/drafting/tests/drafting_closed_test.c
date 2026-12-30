@@ -9,11 +9,11 @@ enum { CLOSED_OLD = 0x88, CLOSED_NEW = 0x99 };
 static void seed_published_draft(const calendar_event_set *event, uint8_t post_id[16]) {
     drafting_bench_route route = {.route_id = 1, .channel = 1, .brand = 1, .kind_mask = 1,
                                   .enabled = 1, .lang = "en"};
-    drafting_bench_enable_channel(1, 1, "one");
-    drafting_bench_set_route(&route);
-    drafting_bench_put_event(event);
-    drafting_bench_fold_emitted_drafts();
-    drafting_post_id(event->event_id, 1, "en", post_id);
+    (void)drafting_bench_enable_channel(1, 1, "one");
+    (void)drafting_bench_set_route(&route);
+    (void)drafting_bench_put_event(event);
+    (void)drafting_bench_fold_emitted_drafts();
+    (void)drafting_post_id(event->event_id, 1, "en", post_id);
     drafting_bench_forget();
 }
 
@@ -26,12 +26,12 @@ static void seed_live_pub(const uint8_t post_id[16], uint8_t tag) {
     due.revision = 1;
     due.channel = 1;
     due.mode = 1;
-    drafting_bench_fold(EDITORIAL_PUB_DUE, &due, sizeof due, true);
+    (void)drafting_bench_fold(EDITORIAL_PUB_DUE, &due, sizeof due, true);
     memset(&live, 0, sizeof live);
     memcpy(live.pub_id, due.pub_id, 16);
     live.channel = 1;
     live.actor = 1;
-    drafting_bench_fold(EDITORIAL_PUB_LIVE, &live, sizeof live, true);
+    (void)drafting_bench_fold(EDITORIAL_PUB_LIVE, &live, sizeof live, true);
 }
 
 static bool closed_is_live(uint8_t tag) {

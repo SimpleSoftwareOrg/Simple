@@ -5,12 +5,14 @@ c_library(
     srcs = [
         "src/run_issues_text.c",
         "src/run_ledger_rules.c",
+        "src/run_lists_text.c",
         "src/run_screen_age.c",
         "src/run_screen_seen.c",
     ],
     headers = [
         "run_book.h",
         "run_book_issues.h",
+        "run_book_lists.h",
         "run_book_screen.h",
     ],
     exported_deps = [

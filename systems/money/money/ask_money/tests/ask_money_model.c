@@ -2,11 +2,13 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/money/ask_money/tests/ask_money_model.h"
 
 typedef struct model_result {
     money_answered_money answered;
     money_forecast_put put;
+    money_sales_night_income income;
     char text[MODEL_TEXT_CAP];
     bool failed;
 } model_result;
@@ -59,7 +61,7 @@ void model_event_id(uint8_t identity[16], unsigned number) {
     identity[0] = 0x0d;
     identity[6] = 0x40;
     identity[8] = 0x80;
-    identity[15] = (uint8_t)number;
+    identity[15] = testfit_u8(number);
 }
 
 static int hex_digit(char symbol) {
@@ -73,7 +75,7 @@ static void uuid_of_json(const char *json, uint8_t identity[16]) {
     size_t place = 1;
     for (size_t index = 0; index < 16u; index++) {
         if (place == 9u || place == 14u || place == 19u || place == 24u) place++;
-        identity[index] = (uint8_t)(hex_digit(json[place]) * 16 + hex_digit(json[place + 1u]));
+        identity[index] = testfit_signed_u8(hex_digit(json[place]) * 16 + hex_digit(json[place + 1u]));
         place += 2u;
     }
 }
@@ -115,7 +117,7 @@ static void get(const model_call *call, const money_venue_venue *venue, model_re
     } else if (call->date->shape == MODEL_WRONG) {
         fail_named(result, "date", night_rest);
     }
-    if (dated && !by_event) result->answered.night = (int32_t)call->date->number;
+    if (dated && !by_event) result->answered.night = testfit_signed_i32(call->date->number);
 }
 
 static void night_of(const model_pick *pick, const char *name, model_result *result) {
@@ -130,15 +132,15 @@ static void list(const model_call *call, model_result *result) {
     if (call->until->number < call->from->number) fail(result, "to_date: must not be before from_date.");
     if (nights > 62) fail_range(result, nights);
     if (call->offset->shape == MODEL_WRONG) fail(result, "offset: give a whole number from 0 to 62.");
-    result->answered.first_night = (int32_t)call->from->number;
-    result->answered.last_night = (int32_t)call->until->number;
-    if (call->offset->shape == MODEL_GOOD) result->answered.offset = (uint16_t)call->offset->number;
+    result->answered.first_night = testfit_signed_i32(call->from->number);
+    result->answered.last_night = testfit_signed_i32(call->until->number);
+    if (call->offset->shape == MODEL_GOOD) result->answered.offset = testfit_signed_u16(call->offset->number);
 }
 
 static void part(const model_pick *pick, const char *name, uint8_t has, model_result *result) {
     if (pick->shape == MODEL_WRONG) fail_named(result, name, euro_rest);
     if (pick->shape != MODEL_GOOD) return;
-    result->put.has = (uint8_t)(result->put.has | has);
+    result->put.has = result->put.has | has;
     if (has == 1u) result->put.low_cents = pick->number;
     if (has == 2u) result->put.high_cents = pick->number;
     if (has == 4u) result->put.bar_cents = pick->number;
@@ -150,7 +152,7 @@ static void set(const model_call *call, model_result *result) {
     night_of(call->date, "date", result);
     if (call->expected->shape == MODEL_ABSENT) fail(result, "expected: required.");
     if (call->expected->shape == MODEL_WRONG) fail_named(result, "expected", euro_rest);
-    put->night = (int32_t)call->date->number;
+    put->night = testfit_signed_i32(call->date->number);
     put->expected_cents = call->expected->number;
     part(call->low, "low", 1, result);
     part(call->high, "high", 2, result);
@@ -161,17 +163,39 @@ static void set(const model_call *call, model_result *result) {
     if (put->bar_cents + put->door_cents > put->expected_cents) fail(result, "bar, door: together must not be above expected.");
 }
 
+static void required_euro(const model_pick *pick, const char *name, int64_t *cents, model_result *result) {
+    if (pick->shape == MODEL_ABSENT) fail_named(result, name, ": required.");
+    if (pick->shape == MODEL_WRONG) fail_named(result, name, euro_rest);
+    *cents = pick->number;
+}
+
+static void income(const model_call *call, model_result *result) {
+    night_of(call->date, "date", result);
+    required_euro(call->bar, "bar", &result->income.bar_cents, result);
+    required_euro(call->door, "door", &result->income.door_cents, result);
+    if (call->visitors->shape == MODEL_WRONG) fail(result, "visitors: give a whole number from 1 to 100000.");
+    memcpy(&result->income.night, &call->date->number, sizeof result->income.night);
+    memcpy(&result->income.visitors, &call->visitors->number, sizeof result->income.visitors);
+}
+
 static void write_failure(const model_result *result, const call_request *prefix, model_expect *want) {
     money_answered_money answered;
     size_t length = strlen(result->text);
     memset(&answered, 0, sizeof answered);
     answered.call = *prefix;
     answered.outcome = MONEY_OUTCOME_BAD_ARGUMENTS;
-    answered.text_bytes = (uint16_t)length;
+    answered.text_bytes = testfit_u16(length);
     want->kind = MONEY_ANSWERED_MONEY;
     memcpy(want->payload, &answered, sizeof answered);
     memcpy(want->payload + sizeof answered, result->text, length);
-    want->bytes = (uint32_t)(sizeof answered + length);
+    want->bytes = testfit_u32(sizeof answered + length);
+}
+
+static void write_income(model_result *result, const call_request *prefix, model_expect *want) {
+    result->income.call = *prefix;
+    want->kind = MONEY_SALES_PUT_NIGHT_INCOME;
+    memcpy(want->payload, &result->income, sizeof result->income);
+    want->bytes = sizeof result->income;
 }
 
 static void write_success(const model_call *call, model_result *result, const call_request *prefix, model_expect *want) {
@@ -180,6 +204,10 @@ static void write_success(const model_call *call, model_result *result, const ca
         want->kind = MONEY_FORECAST_PUT;
         memcpy(want->payload, &result->put, sizeof result->put);
         want->bytes = sizeof result->put;
+        return;
+    }
+    if (call->tool == MODEL_INCOME) {
+        write_income(result, prefix, want);
         return;
     }
     result->answered.call = *prefix;
@@ -199,6 +227,7 @@ void ask_money_model_expect_of(const model_call *call, const call_request *prefi
     if (call->tool == MODEL_GET) get(call, venue, &result);
     if (call->tool == MODEL_LIST) list(call, &result);
     if (call->tool == MODEL_SET) set(call, &result);
+    if (call->tool == MODEL_INCOME) income(call, &result);
     if (result.failed) write_failure(&result, prefix, want);
     else write_success(call, &result, prefix, want);
 }

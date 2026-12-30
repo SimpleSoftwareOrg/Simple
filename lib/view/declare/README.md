@@ -47,6 +47,9 @@ tail holds exactly `16 + sum of the lengths` bytes. All numbers are little-endia
 Example, the endpoint of section 5.5 (`/mcp`, `POST`, MCP, order 0), 20 bytes:
 `04 00 00 00 00 00 00 00 00 00 00 00 00 00 01 01 2f 6d 63 70`.
 
+A tool row may also name its `digest`, the hash of its own wire as a constant (32 bytes); it is not in the wire, and
+`declare_digest_is` compares a hash with it. NULL: no constant.
+
 `declare_wire_hash` is SHA-256 of the tail (mbedTLS). The bytes are a pure function of the row's fields, so
 `declare.rows` and `endpoints.table` compare rows by this hash.
 
@@ -68,7 +71,7 @@ Measured over today's 99 tools and 15 families of `systems/club` (`registry.c`, 
 | a whole row | 32,768 (`DECLARE_WIRE_MAX`) | 4,138 (a tool); 24,784 with every tool string at its cap |
 
 Tables: at most 160 tools in one table (`DECLARE_TABLE_TOOLS_MAX`: a call names its tool by its row, `CALL_TOOL_MAX`) and
-192 in all tables together, 24 families, 192 actions, 8 endpoints. Today's whole `tools/list` answer is 61,272
+320 in all tables together, 32 families, 320 actions, 8 endpoints. Today's whole `tools/list` answer is 61,272
 bytes and its largest entry (the `books` family, assembled by the server from family, action and tool rows)
 8,396 bytes; no row carries that entry, so no row cap applies to it.
 
@@ -103,13 +106,16 @@ endpoints with one path. A table that passes writes every row, and the reader ac
 `declare_tables_check(tables, count, clash)` runs once over every table of an application (at most
 `DECLARE_TABLES_MAX` 80; 3.4 point (a)). In order, the first that applies is returned and `*clash` names where
 (table index and row; the `second_*` fields only for a pair, else equal to `first_*`): `DECLARE_E_COUNT` for a
-`NULL` argument, a `count` of 0 or above 80, or more than 192 tools, 192 actions or
-24 families in all; each table's own
+`NULL` argument, a `count` of 0 or above 80, or more than 320 tools, 320 actions or
+32 families in all; each table's own
 `declare_table_check` problem, with `first_table` set; `DECLARE_E_SHARED` for a tool name held by tools of two
 tables; `DECLARE_E_UNRUN` for an action whose `tool` names no declared tool, then for a tool named by no action
 or by two (the tool, and the second action); `DECLARE_E_LIST` when the strings `tools/list` is built from are more than
-`ENDPOINTS_LIST_MAX` 131,072 bytes in all (`declare_tables_list_bytes`, the same sum as the endpoint table keeps). Retired rows (an empty name) are skipped; names compare byte for byte.
+`ENDPOINTS_LIST_MAX` 196,608 bytes in all (`declare_tables_list_bytes`, the same sum as the endpoint table keeps). Retired rows (an empty name) are skipped; names compare byte for byte.
 On `DECLARE_FINE` `*clash` is all zero.
+
+A schema of a tool that a family runs leaves out `additionalProperties` at its own end: `lib/fmt/mcp` writes it once for the whole family and
+reads it from no tool, so there it only took room in the list. Inside a schema (the rows of a list, an object as an argument) it stays.
 
 ## What the reader refuses
 

@@ -1,0 +1,34 @@
+# written from its README; module of pull request 1840
+commit dd20689afd74ad6dacd09b9e839effe520e8a96e
+take lib/ds/landrevert/src
+hidden lib/ds/landrevert/tests
+may lib/ds/landrevert/src
+run bash -c 'clang -std=c17 -w -D_POSIX_C_SOURCE=200809L -I. -Igate -fsanitize=address,undefined -fno-sanitize-recover=undefined lib/ds/landrevert/tests/landrevert_test.c lib/ds/landrevert/src/*.c gate/ctest/{ctest,sanlog}.c -lm -o t.out && ./t.out'
+pass a_clear_fault_is_taken_back
+pass three_reds_with_it_are_needed
+pass three_greens_without_it_are_needed
+pass an_unsteady_check_goes_to_a_reader
+pass a_conflict_goes_to_a_reader
+pass what_others_build_on_goes_to_a_reader
+pass a_permanent_layout_goes_to_a_reader
+pass a_taking_back_is_not_taken_back
+pass one_that_came_back_goes_to_a_reader
+pass a_protected_file_goes_to_a_reader
+pass two_a_day_and_no_third
+pass one_a_day_leaves_room
+pass an_unfilled_place_does_not_count
+pass a_clock_that_was_put_back_is_strict
+pass the_first_day_and_the_last_second
+pass more_than_two_places_are_refused
+pass every_reason_is_named
+pass an_empty_record_goes_to_a_reader
+pass one_of_1024_gives_the_machine
+minutes 10
+level easy
+why ten conditions that do not depend on each other; the header names every one
+words
+`lib/ds/landrevert/src` is gone. Write `lib/ds/landrevert/src/landrevert.c` as `lib/ds/landrevert/README.md` and the header say.
+
+`reasons` holds every condition that failed, not only the first. Mind the border of the day and a time that lies after now.
+
+It is C17. AGENTS.md has the rules of the house. The headers and the BUCK files stay as they are. `gate/ctest` has the small test frame, if you want to write a test of your own; it is not handed in.

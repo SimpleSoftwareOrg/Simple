@@ -20,9 +20,18 @@ uint64_t pageserve_later(uint64_t moment, uint64_t span) {
 }
 
 void pageserve_close(pageserve *driver, uint32_t index) {
-    if (driver->slots[index].phase == PAGESERVE_WORKING) driver->config.asks.drop(driver->config.asks.context);
+    pageserve_slot *slot = &driver->slots[index];
+    if (slot->phase == PAGESERVE_WORKING) {
+        if (slot->press) {
+            pageserve_press_drop(driver, index);
+        } else {
+            pageserve_turn_to(driver, index);
+            driver->config.asks.drop(driver->config.asks.context);
+        }
+    }
+    pageserve_press_free(driver, index);
     (void)plis_close_conn(driver->config.listener, index);
-    pageserve_wipe(&driver->slots[index], sizeof driver->slots[index]);
+    pageserve_wipe(slot, sizeof *slot);
     driver->ended_ms = pageserve_now(driver);
 }
 
@@ -34,6 +43,9 @@ static bool pageserve_open_slot(pageserve *driver, uint32_t handle) {
     }
     slot = &driver->slots[handle];
     slot->phase = PAGESERVE_HEAD;
+    slot->outside_ms = driver->outside_ms;
+    slot->began_ms = pageserve_now(driver);
+    slot->began_ms -= slot->began_ms < slot->outside_ms ? slot->began_ms : slot->outside_ms;
     slot->deadline_ms = pageserve_later(pageserve_now(driver), PAGESERVE_HEAD_MS);
     return true;
 }
@@ -83,7 +95,11 @@ static void pageserve_watch(pageserve *driver, uint32_t index) {
 
 static void pageserve_time_over(pageserve *driver, uint32_t index) {
     if (pageserve_looking(&driver->slots[index])) {
-        pageserve_look_late(driver, index);
+        if (driver->slots[index].press) {
+            pageserve_press_late(driver, index);
+        } else {
+            pageserve_look_late(driver, index);
+        }
         if (driver->slots[index].phase == PAGESERVE_SENDING) pageserve_send(driver, index);
     } else {
         pageserve_close(driver, index);
@@ -98,6 +114,7 @@ void pageserve_service(pageserve *driver, uint32_t index) {
         return;
     }
     if (slot->phase == PAGESERVE_HEAD) pageserve_read_head(driver, index);
+    if (slot->phase == PAGESERVE_PRESS_BODY) pageserve_read_body(driver, index);
     if (slot->phase == PAGESERVE_SENDING) pageserve_send(driver, index);
     if (slot->phase == PAGESERVE_DRAINING || pageserve_looking(slot)) pageserve_watch(driver, index);
 }

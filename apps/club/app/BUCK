@@ -8,85 +8,8 @@ c_library(
 )
 
 c_library(
-    name = "app",
-    srcs = ["club_app.c", "club_check.c", "club_host.c"],
-    headers = [
-        "club_app.h",
-        "club_house.h",
-        "club_inbox.h",
-        "club_inbox_bindings.h",
-        "club_inbox_routes.h",
-        "club_house_bindings.h",
-        "club_house_routes.h",
-        "club_house_systems.h",
-        "club_house_tables.h",
-        "club_posting.h",
-        "club_trade.h",
-        "club_trade_bindings.h",
-        "club_trade_routes.h",
-        "club_trade_systems.h",
-        "club_trade_tables.h",
-    ],
-    deps = [
-        "//lib/base/core:core",
-        ":group",
-        "//lib/mod/call/catalog:catalog",
-        "//lib/mod/caller/catalog:catalog",
-        "//lib/mod/clock/catalog:catalog",
-        "//lib/mod/declare:declare",
-        "//lib/mod/declare/catalog:catalog",
-        "//lib/mod/endpoints/catalog:catalog",
-        "//lib/mod/http:http",
-        "//lib/mod/mcpserve:mcpserve",
-        "//lib/mod/mcpserve/reply:reply",
-        "//lib/mod/signin:signin",
-        "//lib/mod/signin/catalog:catalog",
-        "//lib/mod/signin/fetch:fetch",
-        "//systems/front/foreign:foreign",
-        "//systems/front/mcp/catalog:catalog",
-        "//systems/front/notify/catalog:catalog",
-        "//systems/front/system:system",
-        "//systems/front/system:table",
-        "//systems/money/bank/catalog:catalog",
-        "//systems/money/books/catalog:catalog",
-        "//systems/money/foreign:foreign",
-        "//systems/money/invoices/catalog:catalog",
-        "//systems/money/money/catalog:catalog",
-        "//systems/money/pos/catalog:catalog",
-        "//systems/money/system:system",
-        "//systems/outside/d1/catalog:catalog",
-        "//systems/outside/foreign:foreign",
-        "//systems/outside/icash/catalog:catalog",
-        "//systems/outside/sync/catalog:catalog",
-        "//systems/outside/system:system",
-        "//systems/outside/viva/catalog:catalog",
-        "//systems/house/cases/catalog:catalog",
-        "//systems/house/cases/catalog:catalog",
-    "//systems/house/foreign:foreign",
-        "//systems/house/knowhow/catalog:catalog",
-        "//systems/house/system:system",
-        "//systems/inbox/foreign:foreign",
-        "//systems/inbox/mail/catalog:catalog",
-        "//systems/inbox/sources/catalog:catalog",
-        "//systems/inbox/system:system",
-        "//systems/posting/assist/catalog:catalog",
-        "//systems/posting/channels/catalog:catalog",
-        "//systems/posting/editorial/catalog:catalog",
-        "//systems/posting/foreign:foreign",
-        "//systems/posting/system:system",
-        "//systems/trade/foreign:foreign",
-        "//systems/trade/mix/catalog:catalog",
-        "//systems/trade/recipes/catalog:catalog",
-        "//systems/trade/supply/catalog:catalog",
-        "//systems/trade/system:system",
-        "//systems/venue/calendar/catalog:catalog",
-        "//systems/venue/feedback/catalog:catalog",
-        "//systems/venue/foreign:foreign",
-        "//systems/venue/people/catalog:catalog",
-        "//systems/venue/reservations/catalog:catalog",
-        "//systems/venue/staff/catalog:catalog",
-        "//systems/venue/system:system",
-    ],
+    name = "head",
+    headers = ["club_app.h"],
     exported_deps = [
         "//lib/drv/root:root",
         "//lib/rt/evdecl:evdecl",
@@ -94,6 +17,178 @@ c_library(
         "//lib/view/declare:declare",
     ],
     visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "lists",
+    headers = [
+        "club_house.h",
+        "club_inbox.h",
+        "club_posting.h",
+        "club_screens.h",
+        "club_trade.h",
+    ],
+    exported_deps = [
+        ":head",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//systems/house/cases/catalog:catalog",
+        "//systems/house/knowhow/catalog:catalog",
+        "//systems/house/foreign:foreign",
+        "//systems/house/system:head",
+        "//systems/inbox/foreign:foreign",
+        "//systems/inbox/mail/catalog:catalog",
+        "//systems/inbox/sources/catalog:catalog",
+        "//systems/inbox/system:head",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/foreign:foreign",
+        "//systems/posting/system:head",
+        "//systems/screens/book/catalog:catalog",
+        "//systems/screens/book/screens_ask:screens_ask",
+        "//systems/screens/foreign:foreign",
+        "//systems/screens/system:head",
+        "//systems/trade/foreign:foreign",
+        "//systems/trade/mix/catalog:catalog",
+        "//systems/trade/recipes/catalog:catalog",
+        "//systems/trade/supply/catalog:catalog",
+        "//systems/trade/system:head",
+    ],
+    visibility = ["//apps/club/..."],
+)
+
+c_library(
+    name = "sizes",
+    headers = ["club_host_sizes.h"],
+    exported_deps = [
+        ":group",
+        ":head",
+        ":lists",
+        "//lib/mod/declare:declare",
+        "//lib/mod/http:http",
+        "//lib/mod/mcpserve:mcpserve",
+        "//lib/mod/mcpserve/reply:reply",
+        "//lib/mod/signin:signin",
+        "//lib/mod/signin/fetch:fetch",
+        "//systems/inbox/system:head",
+        "//systems/money/system:head",
+        "//systems/outside/system:head",
+        "//systems/venue/system:head",
+    ],
+    visibility = ["//apps/club/..."],
+)
+
+c_library(
+    name = "wires",
+    srcs = ["club_app.c", "club_check.c", "club_screens.c"],
+    headers = [
+        "club_house_bindings.h",
+        "club_house_routes.h",
+        "club_house_tables.h",
+        "club_inbox_bindings.h",
+        "club_inbox_routes.h",
+        "club_screens_bindings.h",
+        "club_screens_routes.h",
+        "club_trade_bindings.h",
+        "club_trade_routes.h",
+        "club_trade_tables.h",
+    ],
+    deps = [
+        "//apps/club/face:pages",
+        "//apps/club/screens:screens",
+        "//lib/base/core:core",
+        "//lib/mod/caller/catalog:catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/signin/catalog:catalog",
+        "//systems/front/foreign:foreign",
+        "//systems/front/mcp/catalog:catalog",
+        "//systems/front/notify/catalog:catalog",
+        "//systems/front/system:table",
+        "//systems/money/bank/catalog:catalog",
+        "//systems/money/books/catalog:catalog",
+        "//systems/money/foreign:foreign",
+        "//systems/money/invoices/catalog:catalog",
+        "//systems/money/money/catalog:catalog",
+        "//systems/money/pos/catalog:catalog",
+        "//systems/outside/d1/catalog:catalog",
+        "//systems/outside/foreign:foreign",
+        "//systems/outside/icash/catalog:catalog",
+        "//systems/outside/sync/catalog:catalog",
+        "//systems/outside/system:settle",
+        "//systems/outside/viva/catalog:catalog",
+        "//systems/screens/book/screens_ask:screens_club",
+        "//systems/venue/calendar/catalog:catalog",
+        "//systems/venue/feedback/catalog:catalog",
+        "//systems/venue/foreign:foreign",
+        "//systems/venue/people/catalog:catalog",
+        "//systems/venue/reservations/catalog:catalog",
+        "//systems/venue/staff/catalog:catalog",
+    ],
+    exported_deps = [
+        ":head",
+        ":lists",
+    ],
+    visibility = ["//apps/club/..."],
+)
+
+c_library(
+    name = "app",
+    srcs = ["club_application.c", "club_host.c"],
+    headers = [
+        "club_house_systems.h",
+        "club_trade_systems.h",
+    ],
+    deps = [
+        ":sizes",
+        "//systems/front/system:system",
+        "//systems/house/system:system",
+        "//systems/inbox/system:system",
+        "//systems/money/system:system",
+        "//systems/outside/system:system",
+        "//systems/posting/system:system",
+        "//systems/trade/system:system",
+        "//systems/venue/system:system",
+    ],
+    exported_deps = [
+        ":head",
+        ":lists",
+        ":wires",
+        "//lib/drv/root:root",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evhost:evhost",
+        "//lib/view/declare:declare",
+        "//systems/screens/book/catalog:catalog",
+        "//systems/screens/book/screens_ask:screens_ask",
+        "//systems/screens/foreign:foreign",
+        "//systems/screens/system:system",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "file",
+    srcs = ["club_file.c"],
+    headers = ["club_file.h"],
+    deps = [
+        ":head",
+        ":sizes",
+        ":wires",
+        "//systems/front/system:file",
+        "//systems/house/system:file",
+        "//systems/inbox/system:file",
+        "//systems/money/system:file",
+        "//systems/outside/system:file",
+        "//systems/posting/system:file",
+        "//systems/screens/system:file",
+        "//systems/trade/system:file",
+        "//systems/venue/system:file",
+    ],
+    exported_deps = [
+        "//lib/rt/evhost:evhost",
+    ],
+    visibility = ["//apps/club/..."],
 )
 
 c_library(
@@ -188,12 +283,15 @@ c_library(
         "//lib/mod/io/catalog:catalog",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/mod/upload/catalog:catalog",
+        "//lib/sim/testfit:testfit",
     ],
     exported_deps = [
         ":app",
         "//lib/mod/declare:declare",
     ],
 )
+
+c_test(name = "club_file_test", srcs = ["tests/club_file_test.c"], deps = [":app", ":file"])
 
 c_test(name = "club_wiring_test", srcs = ["tests/club_wiring_test.c"], deps = _DEPS + ["//lib/mod/mcpserve:mcpserve"])
 
@@ -229,6 +327,8 @@ c_embed(name = "shape_lock_posting", src = "tests/shape/07-posting.lock", symbol
 
 c_embed(name = "shape_lock_inbox", src = "tests/shape/08-inbox.lock", symbol = "club_shape_lock_inbox", max_bytes = 65536)
 
+c_embed(name = "shape_lock_screens", src = "tests/shape/09-screens.lock", symbol = "club_shape_lock_screens", max_bytes = 65536)
+
 c_library(
     name = "shape_lock",
     srcs = ["tests/club_shape_lock.c"],
@@ -242,6 +342,7 @@ c_library(
         ":shape_lock_money",
         ":shape_lock_outside",
         ":shape_lock_posting",
+        ":shape_lock_screens",
         ":shape_lock_trade",
         ":shape_lock_venue",
     ],
@@ -260,6 +361,14 @@ c_test(name = "club_shape_evlink_test", srcs = ["tests/club_shape_evlink_test.c"
 
 c_test(name = "club_routes_test", srcs = ["tests/club_routes_test.c"], deps = _DEPS)
 
+c_test(name = "club_press_table_test", srcs = ["tests/club_press_table_test.c"], deps = [
+    ":app",
+    "//lib/mod/declare:declare",
+    "//lib/mod/press:press",
+    "//systems/front/system:system",
+    "//systems/front/system:table",
+])
+
 c_test(name = "club_route_rows_test", srcs = ["tests/club_route_rows_test.c"], deps = _DEPS)
 
 c_test(name = "club_readers_test", srcs = ["tests/club_readers_test.c"], deps = _DEPS + [
@@ -272,6 +381,14 @@ c_test(name = "club_tables_test", srcs = ["tests/club_tables_test.c"], deps = _D
     "//lib/mod/declare:declare",
     "//lib/mod/endpoints:endpoints",
     "//lib/mod/outcall:outcall",
+])
+
+c_test(name = "club_needs_test", srcs = ["tests/club_needs_test.c"], deps = [
+    ":app",
+    "//lib/base/core:core",
+    "//lib/view/declare:declare",
+    "//systems/front/system:needs",
+    "//systems/front/system:table",
 ])
 
 c_test(name = "club_host_test", srcs = ["tests/club_host_test.c"], deps = _DEPS + [
@@ -315,6 +432,44 @@ c_library(
         "//systems/front/system:table",
     ],
     exported_deps = ["//lib/drv/root:root"],
+)
+
+c_library(
+    name = "life_window_kit",
+    srcs = ["tests/club_life_window.c"],
+    headers = ["tests/club_life_window.h"],
+    deps = [
+        ":sim_kit",
+        "//lib/mod/outcall:outcall",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/channels/chan_sync_base:chan_sync_base",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/foreign:foreign",
+        "//systems/posting/system:system",
+    ],
+    exported_deps = [":life_kit"],
+)
+
+c_test(
+    name = "club_life_window_test",
+    srcs = ["tests/club_life_window_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":life_window_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_last_look_test",
+    srcs = ["tests/club_life_last_look_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":life_window_kit",
+        ":sim_kit",
+        "//systems/posting/channels/catalog:catalog",
+    ],
 )
 
 c_test(
@@ -451,6 +606,25 @@ c_library(
 )
 
 c_test(
+    name = "club_unknown_argument_test",
+    srcs = ["tests/club_unknown_argument_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [":sim_kit", "//systems/front/system:table"],
+)
+
+c_test(
+    name = "club_screens_test",
+    srcs = ["tests/club_screens_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":sim_kit",
+        "//lib/mod/declare:declare",
+        "//lib/mod/screenbook/catalog:book",
+        "//systems/front/system:system",
+        "//systems/front/system:table",
+        "//systems/screens/book/screens_ask:screens_club",
+    ],
+)
+
+c_test(
     name = "club_inbox_test",
     srcs = ["tests/club_inbox_test.c", "tests/club_inbox_support.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [
@@ -508,7 +682,7 @@ c_test(
     name = "club_posting_test",
     srcs = ["tests/club_posting_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [
-        "//systems/posting/shared/posting_content:kit",
+        "//systems/posting/editorial/posting_ask:sheet_kit",
         ":sim_kit",
         ":six_kit",
         "//lib/mod/call/catalog:catalog",
@@ -532,6 +706,7 @@ c_test(
         "//systems/venue/people/catalog:catalog",
         "//systems/venue/reservations/catalog:catalog",
         "//systems/venue/staff/catalog:catalog",
+        "//tools/postshadow:app_kit",
     ],
 )
 
@@ -701,6 +876,20 @@ c_test(
     deps = [
         ":life_kit",
         ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_room_test",
+    srcs = ["tests/club_life_room_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/foreign:foreign",
+        "//systems/posting/shared/posting_content:posting_content",
+        "//systems/posting/system:system",
     ],
 )
 
@@ -901,6 +1090,15 @@ c_test(
 )
 
 c_test(
+    name = "club_life_unread_test",
+    srcs = ["tests/club_life_unread_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
     name = "club_life_setting_test",
     srcs = ["tests/club_life_setting_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [
@@ -999,7 +1197,7 @@ c_test(
     name = "club_posting_follow_test",
     srcs = ["tests/club_posting_follow_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [
-        "//systems/posting/shared/posting_content:kit",
+        "//systems/posting/editorial/posting_ask:sheet_kit",
         ":sim_kit",
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/clock/catalog:catalog",
@@ -1029,7 +1227,7 @@ c_test(
     name = "club_posting_viber_test",
     srcs = ["tests/club_posting_viber_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [
-        "//systems/posting/shared/posting_content:kit",
+        "//systems/posting/editorial/posting_ask:sheet_kit",
         ":sim_kit",
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/clock/catalog:catalog",
@@ -1149,6 +1347,21 @@ c_test(
     name = "club_rights_order_test",
     srcs = ["tests/club_rights_order_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [":sim_kit"],
+)
+
+c_test(
+    name = "club_newer_caller_test",
+    srcs = ["tests/club_newer_caller_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":sim_kit",
+        "//lib/rt/evplan:evplan",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/assist/desk_ask:desk_ask",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/foreign:foreign",
+        "//systems/posting/system:system",
+    ],
 )
 
 c_test(
@@ -1449,6 +1662,24 @@ c_test(
     name = "club_posting_ends_test",
     srcs = ["tests/club_posting_ends_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
     deps = [":life_kit", ":sim_kit"],
+)
+
+c_test(
+    name = "club_money_income_test",
+    srcs = ["tests/club_money_income_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [":life_kit", ":sim_kit"],
+)
+
+c_test(
+    name = "club_money_costs_test",
+    srcs = ["tests/club_money_costs_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [":life_kit", ":sim_kit"],
+)
+
+c_test(
+    name = "club_money_owners_test",
+    srcs = ["tests/club_money_owners_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [":life_kit", ":sim_kit", "//systems/money/money/catalog:catalog"],
 )
 
 c_test(
@@ -2065,5 +2296,186 @@ c_test(
         ":life_kit",
         ":order_kit",
         ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_life_removed_test",
+    srcs = ["tests/club_life_removed_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_library(
+    name = "trial_kit",
+    srcs = [
+        "tests/club_trial_data.c",
+        "tests/club_trial_kit.c",
+    ],
+    headers = ["tests/club_trial_kit.h"],
+    deps = [
+        "//systems/posting/editorial/drafting:drafting",
+    ],
+    exported_deps = [
+        ":sim_kit",
+        "//tools/postshadow:app_kit",
+    ],
+)
+
+c_test(
+    name = "club_trial_week_test",
+    srcs = ["tests/club_trial_week_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":sim_kit",
+        ":trial_kit",
+    ],
+)
+
+c_test(
+    name = "club_trial_pairs_test",
+    srcs = ["tests/club_trial_pairs_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":sim_kit",
+        ":trial_kit",
+    ],
+)
+
+c_library(
+    name = "hand_matrix_kit",
+    srcs = [
+        "tests/club_hand_matrix_judge.c",
+        "tests/club_hand_matrix_left.c",
+        "tests/club_hand_matrix_read.c",
+        "tests/club_hand_matrix_run.c",
+        "tests/club_hand_matrix_setup.c",
+    ],
+    headers = ["tests/club_hand_matrix.h"],
+    deps = [
+        ":order_kit",
+        "//lib/view/rows:rows",
+        "//systems/posting/editorial/posting_ask:posting_ask",
+        "//systems/posting/editorial/posting_view:posting_view",
+        "//systems/posting/system:system",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+    ],
+    exported_deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_hand_matrix_planned_test",
+    srcs = ["tests/club_hand_matrix_planned_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":hand_matrix_kit",
+    ],
+)
+
+c_test(
+    name = "club_hand_matrix_due_test",
+    srcs = ["tests/club_hand_matrix_due_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":hand_matrix_kit",
+    ],
+)
+
+c_test(
+    name = "club_hand_matrix_edit_test",
+    srcs = ["tests/club_hand_matrix_edit_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":hand_matrix_kit",
+    ],
+)
+
+c_test(
+    name = "club_hand_matrix_delete_test",
+    srcs = ["tests/club_hand_matrix_delete_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":hand_matrix_kit",
+    ],
+)
+
+c_test(
+    name = "club_hand_matrix_hand_test",
+    srcs = ["tests/club_hand_matrix_hand_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":hand_matrix_kit",
+    ],
+)
+
+c_test(
+    name = "club_hand_matrix_restart_test",
+    srcs = ["tests/club_hand_matrix_restart_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":hand_matrix_kit",
+    ],
+)
+
+c_test(
+    name = "club_hand_matrix_pairs_due_429_test",
+    srcs = ["tests/club_hand_matrix_pairs_due_429_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":hand_matrix_kit",
+    ],
+)
+
+c_test(
+    name = "club_hand_matrix_pairs_due_off_test",
+    srcs = ["tests/club_hand_matrix_pairs_due_off_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":hand_matrix_kit",
+    ],
+)
+
+c_test(
+    name = "club_hand_matrix_pairs_edit_429_test",
+    srcs = ["tests/club_hand_matrix_pairs_edit_429_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":hand_matrix_kit",
+    ],
+)
+
+c_test(
+    name = "club_hand_matrix_pairs_edit_off_test",
+    srcs = ["tests/club_hand_matrix_pairs_edit_off_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":hand_matrix_kit",
+    ],
+)
+
+c_test(
+    name = "club_hand_matrix_pins_test",
+    srcs = ["tests/club_hand_matrix_pins_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":hand_matrix_kit",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/goes_out:goes_out",
+        "//systems/posting/editorial/publications:publications",
+        "//systems/posting/foreign:foreign",
+        "//systems/posting/system:system",
+    ],
+)
+
+c_test(
+    name = "club_hand_matrix_judge_test",
+    srcs = ["tests/club_hand_matrix_judge_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":hand_matrix_kit",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/goes_out:goes_out",
+        "//systems/posting/editorial/publications:publications",
+        "//systems/posting/foreign:foreign",
+        "//systems/posting/system:system",
     ],
 )

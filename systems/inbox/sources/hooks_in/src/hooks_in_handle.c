@@ -8,7 +8,7 @@ static void emit_malformed(const hooks_received *event, ev_out *out) {
     memcpy(ended.blob_hash, event->blob_hash, SOURCES_HASH_BYTES);
     ended.malformed = 1;
     ended.product = event->product;
-    (void)hooks_in_emit_ended(out, &ended);
+    hooks_in_emit_ended(out, &ended);
 }
 
 static void init_parse_work(const hooks_in_book *book, const hooks_received *event,
@@ -77,5 +77,5 @@ void hooks_in_on_received(const ev_view *view, const ev_head *head,
     }
     memset(work->reader.text, 0, sizeof work->reader.text);
     emit_accepted_items(work, out);
-    (void)hooks_in_emit_ended(out, &work->ended);
+    hooks_in_emit_ended(out, &work->ended);
 }

@@ -1,0 +1,512 @@
+#!/usr/bin/env python3
+"""queueback [--service gh] REPOSITORY FOLDER save | ours KEYFILE | back [--over DIGEST] [--tell PROGRAM] | look
+
+Saves the rules of a hosted main branch, gives the branch to one key, and puts everything back, also after a stop in the middle.
+README.md has the steps, the files in FOLDER and the exit codes.
+"""
+
+import argparse
+import base64
+import collections
+import contextlib
+import datetime
+import fcntl
+import hashlib
+import json
+import os
+import pathlib
+import re
+import stat
+import subprocess
+import sys
+import time
+
+DONE, USAGE, REFUSED, STATE, CHANGED, SERVICE, UNTOLD, BUSY = range(8)
+BRANCH, SWITCH, REPORTS, TITLE = "main", "CI_ROLE", "reports", "landing"
+HOUR, PATIENCE, KEYS_MOST = 3600, 60, 100
+NOBODY = "-"
+FIELDS = ("name", "target", "enforcement", "conditions", "bypass_actors", "rules")
+REPOSITORY = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_-]*/[A-Za-z0-9_][A-Za-z0-9._-]*")
+KEY = re.compile(r"ssh-ed25519 [A-Za-z0-9+/]{68}")
+LINE = re.compile(r"[0-9TZ:-]{20} (ours|back) ([1-9][0-9]*) (begin|shut|key|switch|open|tell|done) (-|[A-Za-z0-9+/]{68})")
+SHUT = [{"type": "deletion"}, {"type": "non_fast_forward"}, {"type": "update", "parameters": {"update_allows_fetch_and_merge": False}}]
+ANY_KEY = {"actor_id": None, "actor_type": "DeployKey", "bypass_mode": "always"}
+ONLY_THE_BRANCH = [{"ref_name": {"exclude": [], "include": [name]}} for name in ("~DEFAULT_BRANCH", "refs/heads/" + BRANCH)]
+
+Now = collections.namedtuple("Now", "number rules keys switch others")
+Known = collections.namedtuple("Known", "rules keys switches others")
+Note = collections.namedtuple("Note", "index seconds state")
+Place = collections.namedtuple("Place", "command index step key")
+Step = collections.namedtuple("Step", "name holds act")
+Job = collections.namedtuple("Job", "service folder options")
+
+clock = time.time
+
+
+class Stop(Exception):
+    """The run ends here, with an exit code and lines that say why."""
+
+    def __init__(self, code, *lines):
+        super().__init__("\n".join(lines))
+        self.code = code
+
+
+def say(text):
+    for line in text.split("\n"):
+        print("queueback: " + line, file=sys.stderr)
+
+
+def plain(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":"))
+
+
+def digest(value):
+    return hashlib.sha256(plain(value).encode()).hexdigest()
+
+
+def run_program(words, content):
+    """What the program printed; a program that cannot start, is late or ends with another code than 0 is a fault of the service."""
+    what = " ".join(words[1:5])
+    try:
+        done = subprocess.run(words, input=content, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=PATIENCE)
+    except (OSError, subprocess.TimeoutExpired):
+        raise Stop(SERVICE, "no answer to: " + what) from None
+    if done.returncode != 0:
+        reason = done.stderr.decode("ascii", "replace").strip()[-200:]
+        raise Stop(SERVICE, "%s ended with %d: %s" % (what, done.returncode, "".join(filter(str.isprintable, reason))))
+    return done.stdout
+
+
+class Service:
+    """The hosting service, reached as `gh api` reaches it."""
+
+    def __init__(self, program, repository):
+        self.program, self.repository = program, repository
+
+    def ask(self, method, path, body=None):
+        words = [self.program, "api", "--method", method, "repos/%s/%s" % (self.repository, path)]
+        words += [] if body is None else ["--input", "-"]
+        answer = run_program(words, b"" if body is None else plain(body).encode())
+        try:
+            return json.loads(answer) if answer.strip() else None
+        except ValueError:
+            raise Stop(SERVICE, "%s %s gave no JSON" % (method, path)) from None
+
+    def rows(self, path):
+        rows = self.ask("GET", path + "?per_page=%d" % KEYS_MOST)
+        if len(rows) >= KEYS_MOST:
+            raise Stop(REFUSED, "more than %d rows in %s: this program does not read a second page" % (KEYS_MOST - 1, path))
+        return rows
+
+    def put_rules(self, now, body):
+        if now.number is None:
+            self.ask("POST", "rulesets", body)
+        else:
+            self.ask("PUT", "rulesets/%d" % now.number, body)
+
+    def add_key(self, key):
+        self.ask("POST", "keys", {"title": TITLE, "key": key, "read_only": False})
+
+    def drop_key(self, key):
+        try:
+            paths = ["keys/%d" % row["id"] for row in self.rows("keys") if text_of_key(row["key"]) == key]
+        except (KeyError, TypeError, AttributeError):
+            raise Stop(SERVICE, "an answer of the service has another form") from None
+        for path in paths:
+            self.ask("DELETE", path)
+
+    def set_switch(self, now, value):
+        if value is None:
+            self.ask("DELETE", "actions/variables/" + SWITCH)
+        elif now.switch is None:
+            self.ask("POST", "actions/variables", {"name": SWITCH, "value": value})
+        else:
+            self.ask("PATCH", "actions/variables/" + SWITCH, {"name": SWITCH, "value": value})
+
+
+def text_of_key(text):
+    return " ".join(text.split()[:2])
+
+
+def name_of_key(key):
+    """What a message calls a key: its kind and its fingerprint, as `ssh-keygen -l` prints it. All keys of one kind begin alike."""
+    kind, _, second = key.partition(" ")
+    try:
+        content = base64.b64decode(second, validate=True)
+    except ValueError:
+        return ascii(key)
+    return "%s SHA256:%s" % (kind, base64.b64encode(hashlib.sha256(content).digest()).decode().rstrip("="))
+
+
+def body_of(answer):
+    """The part of the rules that can be written, always in the same order. A login that may not change the rules does not see all of them."""
+    missing = [name for name in FIELDS if name not in answer]
+    if missing:
+        raise Stop(REFUSED, "this login does not see the whole rules: %s is missing" % missing[0])
+    body = {name: answer[name] for name in FIELDS}
+    body["bypass_actors"] = sorted(body["bypass_actors"], key=plain)
+    body["rules"] = sorted(({"type": "update"} if rule["type"] == "update" else rule for rule in body["rules"]), key=plain)
+    return body
+
+
+def number_of(service, wanted, applied):
+    """The number of our rules: before the first note the only ones that hold for the branch, afterwards those of the note."""
+    listed = service.ask("GET", "rulesets?per_page=%d&includes_parents=false" % KEYS_MOST)
+    if wanted is None:
+        numbers = {row["ruleset_id"] for row in applied}
+        if len(numbers) != 1 or not numbers <= {row["id"] for row in listed}:
+            raise Stop(REFUSED, "the branch needs exactly one set of rules, and it must belong to the repository; here are %d" % len(numbers))
+        return numbers.pop()
+    same = [row["id"] for row in listed if row["id"] == wanted.number] or [row["id"] for row in listed if row["name"] == wanted.rules["name"]]
+    return same[0] if same else None
+
+
+def read(service, wanted):
+    """What holds at the service now."""
+    try:
+        applied = service.rows("rules/branches/" + BRANCH)
+        number = number_of(service, wanted, applied)
+        rules = None if number is None else body_of(service.ask("GET", "rulesets/%d" % number))
+        keys = sorted(text_of_key(row["key"]) for row in service.rows("keys") if not row["read_only"])
+        answer = service.ask("GET", "actions/variables?per_page=30")
+        if answer["total_count"] > len(answer["variables"]):
+            raise Stop(REFUSED, "more than 30 variables: this program does not read a second page")
+        values = [row["value"] for row in answer["variables"] if row["name"] == SWITCH]
+        others = sorted({"rule %s of the rules %d" % (row["type"], row["ruleset_id"]) for row in applied if row["ruleset_id"] != number})
+    except (KeyError, TypeError, AttributeError):
+        raise Stop(SERVICE, "an answer of the service has another form") from None
+    return Now(number, rules, keys, values[0] if values else None, others)
+
+
+def rule_differences(wanted, found):
+    if found is None or wanted is None:
+        return [] if found is wanted else ["the rules are gone" if found is None else "there are rules again"]
+    lines = ["%s of the rules differs" % name for name in FIELDS[:-1] if wanted[name] != found[name]]
+    before, after = ({rule["type"]: rule for rule in body["rules"]} for body in (wanted, found))
+    for name in sorted(before.keys() | after.keys()):
+        if name not in after:
+            lines.append("rule %s is missing" % name)
+        elif name not in before:
+            lines.append("rule %s is new" % name)
+        elif before[name] != after[name]:
+            lines.append("rule %s differs" % name)
+    return lines if lines or wanted == found else ["the rules differ"]
+
+
+def differences(wanted, found):
+    lines = rule_differences(wanted.rules, found.rules)
+    lines += ["%s that may write is %s" % (name_of_key(key), word) for word, keys in
+              (("missing", set(wanted.keys) - set(found.keys)), ("new", set(found.keys) - set(wanted.keys))) for key in sorted(keys)]
+    if wanted.switch != found.switch:
+        lines.append("%s is %s, expected: %s" % (SWITCH, found.switch or "not set", wanted.switch or "not set"))
+    return lines + ["%s holds too" % text for text in found.others]
+
+
+def shut_of(rules):
+    """Nobody may write: the queue is off, and no key may go round the rules."""
+    return body_of({**rules, "enforcement": "active", "bypass_actors": [], "rules": SHUT})
+
+
+def ours_of(state, key):
+    rules = {**shut_of(state.rules), "bypass_actors": [ANY_KEY]}
+    return Now(state.number, rules, sorted({*state.keys, key}), REPORTS, [])
+
+
+class Folder:
+    """The notes, which are never written over, and the journal of the steps."""
+
+    def __init__(self, path, make):
+        self.path, self.journal = pathlib.Path(path).absolute(), pathlib.Path(path).absolute() / "journal"
+        if make:
+            self.path.mkdir(mode=0o700, exist_ok=True)
+        if stat.S_IMODE(self.path.stat().st_mode) != 0o700:
+            raise Stop(STATE, "the folder of the notes must have mode 0700")
+
+    @contextlib.contextmanager
+    def lock(self):
+        with open(self.path / "lock", "ab") as stream:
+            try:
+                fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError:
+                raise Stop(BUSY, "another run is at work; nothing is changed") from None
+            yield
+
+    def sync(self):
+        number = os.open(self.path, os.O_RDONLY)
+        try:
+            os.fsync(number)
+        finally:
+            os.close(number)
+
+    def newest(self):
+        return max((int(path.stem[5:]) for path in self.path.glob("note-[0-9][0-9][0-9][0-9].json")), default=0)
+
+    def note(self, index, repository):
+        try:
+            content = json.loads((self.path / ("note-%04d.json" % index)).read_bytes())
+            note = Note(index, content["seconds"], Now(**content["state"]))
+            whole = content.pop("digest") == digest(content)
+        except (OSError, ValueError, KeyError, TypeError):
+            raise Stop(STATE, "note %d cannot be read" % index) from None
+        if not whole or content["repository"] != repository:
+            raise Stop(STATE, "note %d is %s" % (index, "of another repository" if whole else "not as it was written"))
+        return note
+
+    def keep(self, repository, state):
+        index, content = self.newest() + 1, {"repository": repository, "date": date(), "seconds": int(clock()), "state": state._asdict()}
+        new, name = self.path / "note.new", self.path / ("note-%04d.json" % index)
+        new.unlink(missing_ok=True)
+        with open(new, "wb") as stream:
+            stream.write(json.dumps({**content, "digest": digest(content)}, indent=1, sort_keys=True).encode() + b"\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.link(new, name)
+        self.sync()
+        os.unlink(new)
+        return index
+
+    def lines(self):
+        """The whole lines of the journal; a last line without its end was cut off by a stop and counts as not written."""
+        data = self.journal.read_bytes() if self.journal.exists() else b""
+        return data[:data.rfind(b"\n") + 1]
+
+    def place(self):
+        lines = self.lines().decode("ascii", "replace").splitlines()
+        found = [LINE.fullmatch(line) for line in lines]
+        if None in found:
+            raise Stop(STATE, "line %d of the journal is wrong" % (found.index(None) + 1))
+        return Place(found[-1][1], int(found[-1][2]), found[-1][3], found[-1][4]) if found else None
+
+    def add(self, command, index, step, key):
+        whole = len(self.lines())
+        with open(self.journal, "ab") as stream:
+            stream.truncate(whole)
+            stream.write(b"%s %s %d %s %s\n" % (date().encode(), command.encode(), index, step.encode(), key.encode()))
+            stream.flush()
+            os.fsync(stream.fileno())
+        self.sync()
+
+
+def date():
+    return datetime.datetime.fromtimestamp(int(clock()), datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def is_unfinished(place):
+    return place is not None and place.step != "done"
+
+
+def strangers(known, now):
+    """What stands at the service and is neither from the note nor from our own steps."""
+    lines = min((rule_differences(rules, now.rules) for rules in known.rules), key=len)
+    lines += ["%s may write and was not there" % name_of_key(key) for key in now.keys if key not in known.keys]
+    lines += [] if now.switch in known.switches else ["%s is %s" % (SWITCH, now.switch or "not set")]
+    return lines + ["%s holds too" % text for text in now.others if text not in known.others]
+
+
+def known_of(state, key):
+    mine = ours_of(state, key)
+    return Known([state.rules, shut_of(state.rules), mine.rules], mine.keys, [state.switch, REPORTS], [])
+
+
+def walk(job, place, note, known, steps):
+    """Goes to the end from wherever the service stands. Each step is noted before it is done, and before the next one it must hold."""
+    for index in range(len(steps) + 1):
+        now = read(job.service, note.state)
+        strange = strangers(known, now)
+        if strange:
+            raise Stop(CHANGED, "somebody else changed something, so this stops here:", *strange)
+        lost = [step.name for step in steps[:index] if not step.holds(now)]
+        if lost:
+            raise Stop(SERVICE, "the service took the step \"%s\", but it does not hold" % lost[0])
+        if index < len(steps) and not steps[index].holds(now):
+            job.folder.add(place.command, place.index, steps[index].name, place.key)
+            steps[index].act(now)
+    return now
+
+
+def save(job):
+    if job.folder.place() is not None and (is_unfinished(job.folder.place()) or job.folder.place().command == "ours"):
+        raise Stop(REFUSED, "the branch is not in its old state: run back first")
+    now = read(job.service, None)
+    if now.rules["conditions"] not in ONLY_THE_BRANCH or {"type": "update"} in now.rules["rules"]:
+        raise Stop(REFUSED, "these rules hold for more than the branch, or they forbid updates already: this program does not know such a state")
+    index = job.folder.keep(job.service.repository, now)
+    print("saved: note %d, digest %s, %d rules, %d keys that may write, %s %s" %
+          (index, digest(now.rules)[:12], len(now.rules["rules"]), len(now.keys), SWITCH, now.switch or "not set"))
+
+
+def key_in(path):
+    try:
+        text = text_of_key(pathlib.Path(path).read_text(encoding="ascii"))
+    except (OSError, ValueError):
+        text = ""
+    if not KEY.fullmatch(text):
+        raise Stop(REFUSED, "the file of the key has no public key of the kind ssh-ed25519")
+    return text
+
+
+def fresh_note(job):
+    index = job.folder.newest()
+    if index == 0:
+        raise Stop(REFUSED, "nothing is saved: run save first")
+    note = job.folder.note(index, job.service.repository)
+    if not 0 <= clock() - note.seconds < HOUR:
+        raise Stop(REFUSED, "note %d is not from the last hour: run save again" % index)
+    if note.state.keys:
+        raise Stop(REFUSED, "%d other keys may write: take that right away from them first, then save again" % len(note.state.keys))
+    changed = differences(note.state, read(job.service, note.state))
+    if changed:
+        raise Stop(CHANGED, "since note %d somebody changed something: look at it, then save again" % index, *changed)
+    return note
+
+
+def ours(job):
+    key, place = key_in(job.options.key), job.folder.place()
+    begun = place is not None and (place.command == "ours" or is_unfinished(place))
+    if begun and (place.command == "back" or place.key != key.split()[1]):
+        raise Stop(REFUSED, "back is not finished: run back" if place.command == "back" else "another key was begun with: run back first")
+    note = job.folder.note(place.index, job.service.repository) if begun else fresh_note(job)
+    if not begun:
+        place = Place("ours", note.index, "begin", key.split()[1])
+        job.folder.add(*place)
+    goal, service = ours_of(note.state, key), job.service
+    if place.step == "done":
+        changed = differences(goal, read(service, note.state))
+        if changed:
+            raise Stop(CHANGED, "our key had the branch, and somebody changed something: run back", *changed)
+        print("our key writes already, by note %d" % note.index)
+        return
+    walk(job, place, note, known_of(note.state, key), [
+        Step("shut", lambda now: now.rules in (shut_of(note.state.rules), goal.rules), lambda now: service.put_rules(now, sent(shut_of(note.state.rules)))),
+        Step("switch", lambda now: now.switch == REPORTS, lambda now: service.set_switch(now, REPORTS)),
+        Step("key", lambda now: key in now.keys, lambda now: service.add_key(key)),
+        Step("open", lambda now: now.rules == goal.rules, lambda now: service.put_rules(now, sent(goal.rules)))])
+    job.folder.add("ours", place.index, "done", place.key)
+    print("our key writes, by note %d; back takes it away again" % note.index)
+
+
+def sent(rules):
+    """The rules as they are sent: the service wants the parameters of `update`, which body_of leaves out."""
+    return {**rules, "rules": [SHUT[2] if rule["type"] == "update" else rule for rule in rules["rules"]]}
+
+
+def begin_back(job):
+    """The place from which back goes on: what ours has begun, or the newest note when nothing was begun."""
+    place = job.folder.place()
+    if place is not None and place.command == "back" and is_unfinished(place):
+        return place
+    if place is not None and place.command == "ours":
+        return Place("back", place.index, "begin", place.key)
+    if job.folder.newest() == 0:
+        raise Stop(REFUSED, "nothing is saved, so nothing can be put back")
+    return Place("back", job.folder.newest(), "begin", NOBODY)
+
+
+def accept(job, note, known, over):
+    """What somebody changed is named; only with the digest of exactly this state it may be written over."""
+    now = read(job.service, note.state)
+    strange, name = strangers(known, now), digest(now)[:12]
+    if strange and over != name:
+        raise Stop(CHANGED, "somebody else changed something, and it is not written over:", *strange, "to go on in spite of it: back --over " + name)
+    if not strange:
+        return known
+    return Known([*known.rules, now.rules], [*known.keys, *now.keys], [*known.switches, now.switch], now.others)
+
+
+def tell(job, place):
+    """Says to moveover that the landing order went back. The way back does not depend on it."""
+    if job.options.tell is None:
+        print("tell moveover: went back, landing order")
+        return
+    job.folder.add("back", place.index, "tell", place.key)
+    try:
+        run_program([job.options.tell, job.service.repository, "went-back", "landing"], b"")
+    except Stop:
+        raise Stop(UNTOLD, "the queue writes again, but moveover was not told; the same command tries it again") from None
+
+
+def back(job):
+    place = begin_back(job)
+    note = job.folder.note(place.index, job.service.repository)
+    key, service, old = "ssh-ed25519 " + place.key, job.service, note.state
+    known = accept(job, note, known_of(old, key), job.options.over)
+    if place.step == "begin":
+        job.folder.add(*place)
+    now = walk(job, place, note, known, [
+        Step("shut", lambda now: now.rules in (shut_of(old.rules), old.rules), lambda now: service.put_rules(now, sent(shut_of(old.rules)))),
+        Step("key", lambda now: key not in now.keys, lambda now: service.drop_key(key)),
+        Step("switch", lambda now: now.switch == old.switch, lambda now: service.set_switch(now, old.switch)),
+        Step("open", lambda now: now.rules == old.rules, lambda now: service.put_rules(now, sent(old.rules)))])
+    tell(job, place)
+    job.folder.add("back", place.index, "done", place.key)
+    rest = differences(old, now)
+    if rest:
+        raise Stop(CHANGED, "the queue writes again by note %d; this is still different and was left alone:" % note.index, *rest)
+    print("the queue writes again, everything is as in note %d" % note.index)
+
+
+def look(job):
+    place, index = job.folder.place(), job.folder.newest()
+    if index == 0:
+        raise Stop(REFUSED, "nothing is saved")
+    index = place.index if place is not None and (place.command == "ours" or is_unfinished(place)) else index
+    note = job.folder.note(index, job.service.repository)
+    now, goals = read(job.service, note.state), [("the queue writes, as in note %d" % index, note.state)]
+    if place is not None and place.key != NOBODY:
+        goals.append(("our key writes", ours_of(note.state, "ssh-ed25519 " + place.key)))
+    if is_unfinished(place):
+        print("unfinished: %s, last noted step %s" % (place.command, place.step))
+    held = False
+    for title, goal in goals:
+        rest = differences(goal, now)
+        held = held or not rest
+        print("\n".join(["%s: %s" % ("no" if rest else "yes", title), *("  " + line for line in rest)]))
+    if not held:
+        raise Stop(CHANGED, "neither of the two states holds")
+
+
+COMMANDS = {"save": save, "ours": ours, "back": back, "look": look}
+
+
+class Words(argparse.ArgumentParser):
+    def error(self, message):
+        raise Stop(USAGE, message)
+
+
+def options_of(words):
+    parser = Words(prog="queueback", description=__doc__.split("\n")[2])
+    parser.add_argument("--service", default="gh")
+    parser.add_argument("repository")
+    parser.add_argument("folder")
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name in COMMANDS:
+        command = commands.add_parser(name)
+        if name == "ours":
+            command.add_argument("key")
+        if name == "back":
+            command.add_argument("--over")
+            command.add_argument("--tell")
+    options = parser.parse_args(words)
+    if not REPOSITORY.fullmatch(options.repository):
+        raise Stop(USAGE, "REPOSITORY is OWNER/NAME")
+    return options
+
+
+def main(words):
+    try:
+        options = options_of(words)
+        folder = Folder(options.folder, options.command == "save")
+        job = Job(Service(options.service, options.repository), folder, options)
+        with contextlib.nullcontext() if options.command == "look" else folder.lock():
+            COMMANDS[options.command](job)
+    except Stop as stop:
+        say(str(stop))
+        return stop.code
+    except OSError as error:
+        say("the folder of the notes cannot be used: %s" % error.strerror)
+        return STATE
+    return DONE
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

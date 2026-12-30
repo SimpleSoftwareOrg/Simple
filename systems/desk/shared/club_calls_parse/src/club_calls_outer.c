@@ -1,5 +1,7 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
+#include "lib/base/core/parse.h"
 #include "lib/fmt/jpull/jpull.h"
 #include "systems/desk/shared/club_calls_parse/src/club_calls_parse_internal.h"
 
@@ -8,6 +10,10 @@ enum {
     CLUB_OKEY_NONE = 0, CLUB_OKEY_JSONRPC = 1, CLUB_OKEY_RESULT = 2, CLUB_OKEY_ERROR = 3,
     CLUB_OKEY_CONTENT = 4, CLUB_OKEY_IS_ERROR = 5, CLUB_OKEY_TYPE = 6, CLUB_OKEY_TEXT = 7,
     CLUB_OKEY_MESSAGE = 8, CLUB_OKEY_CODE = 9
+};
+
+enum {
+    CLUB_CTX_ROOT = 1, CLUB_CTX_RESULT = 2, CLUB_CTX_CONTENT = 3, CLUB_CTX_ITEM = 4, CLUB_CTX_ERROR = 5, CLUB_CTX_OTHER = 9
 };
 
 typedef struct club_outer_scan {
@@ -20,17 +26,12 @@ typedef struct club_outer_scan {
     uint8_t has_text, has_type, is_text_item, in_first_item, item_count, failed, err_code;
 } club_outer_scan;
 
-static unsigned char club_calls_lower_byte(unsigned char byte) {
-    static const unsigned char table[] = "abcdefghijklmnopqrstuvwxyz";
-    return (byte >= 65u && byte <= 90u) ? table[byte - 65u] : byte;
-}
-
 static bool club_calls_contains_ci(core_str_t hay, const char *needle) {
     size_t nlen = strlen(needle);
     if (hay.ptr == NULL || nlen == 0u || hay.len < nlen) return false;
     for (size_t start = 0u; start + nlen <= hay.len; start++) {
         size_t match = 0u;
-        while (match < nlen && club_calls_lower_byte((unsigned char)hay.ptr[start + match]) == (unsigned char)needle[match]) match += 1u;
+        while (match < nlen && core_ascii_lower(hay.ptr[start + match]) == needle[match]) match += 1u;
         if (match == nlen) return true;
     }
     return false;
@@ -66,14 +67,15 @@ uint8_t club_calls_refusal_why(core_str_t text) {
 }
 
 static uint8_t club_calls_outer_key(uint8_t ctx, core_str_t key) {
-    static const club_calls_key_row root_rows[] = {{"jsonrpc", 1}, {"result", 2}, {"error", 3}};
-    static const club_calls_key_row res_rows[] = {{"content", 4}, {"isError", 5}};
-    static const club_calls_key_row item_rows[] = {{"type", 6}, {"text", 7}};
-    static const club_calls_key_row err_rows[] = {{"message", 8}, {"code", 9}};
-    if (ctx == 1u) return club_calls_lookup_key(root_rows, 3u, key);
-    if (ctx == 2u) return club_calls_lookup_key(res_rows, 2u, key);
-    if (ctx == 4u) return club_calls_lookup_key(item_rows, 2u, key);
-    return ctx == 5u ? club_calls_lookup_key(err_rows, 2u, key) : 0u;
+    static const club_calls_key_row root_rows[] = {
+        {"jsonrpc", CLUB_OKEY_JSONRPC}, {"result", CLUB_OKEY_RESULT}, {"error", CLUB_OKEY_ERROR}};
+    static const club_calls_key_row res_rows[] = {{"content", CLUB_OKEY_CONTENT}, {"isError", CLUB_OKEY_IS_ERROR}};
+    static const club_calls_key_row item_rows[] = {{"type", CLUB_OKEY_TYPE}, {"text", CLUB_OKEY_TEXT}};
+    static const club_calls_key_row err_rows[] = {{"message", CLUB_OKEY_MESSAGE}, {"code", CLUB_OKEY_CODE}};
+    if (ctx == CLUB_CTX_ROOT) return club_calls_lookup_key(root_rows, sizeof root_rows / sizeof root_rows[0], key);
+    if (ctx == CLUB_CTX_RESULT) return club_calls_lookup_key(res_rows, sizeof res_rows / sizeof res_rows[0], key);
+    if (ctx == CLUB_CTX_ITEM) return club_calls_lookup_key(item_rows, sizeof item_rows / sizeof item_rows[0], key);
+    return ctx == CLUB_CTX_ERROR ? club_calls_lookup_key(err_rows, sizeof err_rows / sizeof err_rows[0], key) : 0u;
 }
 
 static void club_calls_outer_item_type(club_outer_scan *scan, const jpull_tok_t *tok) {
@@ -125,32 +127,32 @@ static uint8_t club_calls_outer_res_err(club_outer_scan *scan, uint8_t key) {
     if (scan->has_result != 0u || scan->has_error != 0u) scan->failed = 1u;
     if (key == CLUB_OKEY_RESULT) {
         scan->has_result = 1u;
-        return 2u;
+        return CLUB_CTX_RESULT;
     }
     scan->has_error = 1u;
     scan->outer->rpc_error = 1u;
-    return 5u;
+    return CLUB_CTX_ERROR;
 }
 
 static uint8_t club_calls_outer_next_obj(club_outer_scan *scan, uint8_t key) {
     uint8_t cur = scan->ctx[scan->depth];
-    if (scan->depth == 0u) return 1u;
-    if (cur == 1u && (key == CLUB_OKEY_RESULT || key == CLUB_OKEY_ERROR)) return club_calls_outer_res_err(scan, key);
-    if (cur != 3u) return 9u;
-    scan->item_count = club_calls_u8_of(scan->item_count < 255u ? (uint32_t)scan->item_count + 1u : 255u);
+    if (scan->depth == 0u) return CLUB_CTX_ROOT;
+    if (cur == CLUB_CTX_ROOT && (key == CLUB_OKEY_RESULT || key == CLUB_OKEY_ERROR)) return club_calls_outer_res_err(scan, key);
+    if (cur != CLUB_CTX_CONTENT) return CLUB_CTX_OTHER;
+    scan->item_count = core_at_most_u8((uint64_t)scan->item_count + 1u, UINT8_MAX);
     scan->in_first_item = scan->item_count == 1u ? 1u : 0u;
-    return 4u;
+    return CLUB_CTX_ITEM;
 }
 
 static void club_calls_outer_open(club_outer_scan *scan, bool is_array) {
     uint8_t key = scan->pending;
-    uint8_t next_ctx = 9u;
+    uint8_t next_ctx = CLUB_CTX_OTHER;
     scan->pending = CLUB_OKEY_NONE;
     if (scan->depth + 1u >= CLUB_JSON_DEPTH_MAX || (is_array && scan->depth == 0u)) {
         scan->failed = 1u;
         return;
     }
-    if (is_array && scan->ctx[scan->depth] == 2u && key == CLUB_OKEY_CONTENT) next_ctx = 3u;
+    if (is_array && scan->ctx[scan->depth] == CLUB_CTX_RESULT && key == CLUB_OKEY_CONTENT) next_ctx = CLUB_CTX_CONTENT;
     else if (!is_array) next_ctx = club_calls_outer_next_obj(scan, key);
     scan->depth += 1u;
     scan->ctx[scan->depth] = next_ctx;
@@ -161,7 +163,7 @@ static void club_calls_outer_close(club_outer_scan *scan) {
         scan->failed = 1u;
         return;
     }
-    if (scan->ctx[scan->depth] == 4u) scan->in_first_item = 0u;
+    if (scan->ctx[scan->depth] == CLUB_CTX_ITEM) scan->in_first_item = 0u;
     scan->depth -= 1u;
     scan->pending = CLUB_OKEY_NONE;
 }
@@ -195,7 +197,7 @@ static void club_calls_outer_token(club_outer_scan *scan, const jpull_tok_t *tok
     }
 }
 
-static bool club_calls_outer_loop(jpull_t *parser, club_outer_scan *scan) {
+__attribute__((noinline)) static bool club_calls_outer_loop(jpull_t *parser, club_outer_scan *scan) {
     jpull_tok_t tok;
     for (;;) {
         jpull_kind_t kind = jpull_next(parser, &tok);

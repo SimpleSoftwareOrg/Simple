@@ -27,7 +27,7 @@ typedef struct wake_plan {
 extern hostsim wake_sim;
 extern wake_plan wake_given;
 
-bool wake_init(void);
-uint64_t wake_ticks(void);
+__attribute__((warn_unused_result)) bool wake_init(void);
+__attribute__((warn_unused_result)) uint64_t wake_ticks(void);
 
 #endif

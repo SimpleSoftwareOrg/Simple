@@ -5,6 +5,7 @@
 
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/house/knowhow/catalog/knowhow_catalog.h"
+#include "systems/house/knowhow/knowhow_columns/knowhow_columns.h"
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
 
 enum { KNOWHOW_ASK_ARENA_BYTES = 196608, KNOWHOW_ASK_TEXT_BYTES = 4096, KNOWHOW_ASK_HITS = 64 };

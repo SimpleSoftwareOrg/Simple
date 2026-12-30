@@ -32,7 +32,8 @@ enum {
     KEYSERVE_TEXT_BYTES = 40960,
     KEYSERVE_ADDRESS_BYTES = 256,
     KEYSERVE_EVENT_BYTES = 320,
-    KEYSERVE_LINE_BYTES = 256
+    KEYSERVE_LINE_BYTES = 256,
+    KEYSERVE_ROOM_BYTES = 188480
 };
 
 enum { KEYSERVE_RUN_BYTES = 16, KEYSERVE_RUN_SIGNS = 32 };
@@ -99,6 +100,8 @@ typedef struct keyserve_view {
     bool again;
     const keyserve_row *rows;
     size_t row_count;
+    void *room;
+    size_t room_bytes;
 } keyserve_view;
 
 typedef struct keyserve_screen {
@@ -223,14 +226,15 @@ typedef struct keyserve {
     keyserve_rate rates[KEYSERVE_PERSONS];
     keyserve_work work;
     keyserve_row rows[KEYBOOK_KEYS];
+    _Alignas(16) unsigned char room[KEYSERVE_ROOM_BYTES];
     keyserve_slot slots[KEYSERVE_CONNECTIONS];
 } keyserve;
 
 _Static_assert(KEYSERVE_CHANGES <= KEYSERVE_REFUSALS, "one ring holds either count");
 _Static_assert(KEYSERVE_RUN_SIGNS == 2 * KEYSERVE_RUN_BYTES, "a run is written in hex");
 
-bool keyserve_init(keyserve *driver, const keyserve_config *config);
-bool keyserve_listen(keyserve *driver, uint16_t *port);
-drv keyserve_driver(keyserve *driver);
+__attribute__((warn_unused_result)) bool keyserve_init(keyserve *driver, const keyserve_config *config);
+__attribute__((warn_unused_result)) bool keyserve_listen(keyserve *driver, uint16_t *port);
+__attribute__((warn_unused_result)) drv keyserve_driver(keyserve *driver);
 
 #endif

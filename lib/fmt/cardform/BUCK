@@ -1,0 +1,32 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "cardform",
+    srcs = glob(["src/*.c"]),
+    headers = ["cardform.h"] + glob(["src/*.h"]),
+    deps = ["//lib/fmt/jutf8:jutf8"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(
+    name = "cardform_readme",
+    src = "README.md",
+    symbol = "cardform_readme",
+)
+
+c_library(
+    name = "cardform_kit",
+    srcs = ["tests/cardform_kit.c"],
+    headers = ["tests/cardform_kit.h"],
+    deps = [":cardform_readme"],
+    exported_deps = [":cardform"],
+)
+
+c_test(name = "cardform_kind_test", srcs = ["tests/cardform_kind_test.c"], deps = [":cardform_kit"])
+
+c_test(name = "cardform_refusal_test", srcs = ["tests/cardform_refusal_test.c"], deps = [":cardform_kit"])
+
+c_test(name = "cardform_limit_test", srcs = ["tests/cardform_limit_test.c"], deps = [":cardform_kit"])
+
+c_fuzz(name = "cardform_fuzz", srcs = ["tests/cardform_fuzz.c"], deps = [":cardform_kit"])

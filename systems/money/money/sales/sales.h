@@ -12,7 +12,8 @@
 enum {
     SALES_REJECT_BAD_NIGHT = 2,
     SALES_REJECT_BAD_AMOUNT = 3,
-    SALES_REJECT_BAD_TIME = 4,
+    SALES_REJECT_BAD_TIME = MONEY_SALES_REJECT_BAD_TIME,
+    SALES_REJECT_HAS_RECEIPTS = MONEY_SALES_REJECT_HAS_RECEIPTS,
     SALES_TAKEN_STEP_S = 600,
     SALES_FIGURES_PER_RECEIPT = 2,
     SALES_FIGURES_PER_MARK = 64,
@@ -31,6 +32,6 @@ _Static_assert(MONEY_FIGURE_HOURS == MONEY_SALES_SHARED_LANES * MONEY_SALES_SHAR
 
 extern const ev_module sales_module;
 
-bool sales_night_figures_of(const money_sales_shared_sales *part, int32_t night, sales_figures *figures);
+__attribute__((warn_unused_result)) bool sales_night_figures_of(const money_sales_shared_sales *part, int32_t night, sales_figures *figures);
 
 #endif

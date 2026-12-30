@@ -1,0 +1,36 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_embed(name = "check_box", src = "check-box", symbol = "factory_loop_check_box", max_bytes = 8192)
+
+c_library(
+    name = "box",
+    srcs = [
+        "src/loopbox.c",
+        "src/loopbox_said.c",
+        "src/loopbox_step.c",
+    ],
+    headers = [
+        "loopbox.h",
+        "src/loopbox_parts.h",
+    ],
+    deps = [
+        ":check_box",
+        "//apps/factory/loop/read:read",
+    ],
+    exported_deps = [
+        "//apps/factory/loop/change:change",
+        "//apps/factory/loop/issue:issue",
+        "//lib/base/core:core",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "loopbox_said_test",
+    srcs = ["tests/loopbox_said_test.c"],
+    deps = [
+        ":box",
+        "//apps/factory/loop/read:read",
+        "//lib/base/core:core",
+    ],
+)

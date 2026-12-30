@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/outside/viva/viva_request/src/viva_request_part.h"
 
 static const char method_get[] = "GET";
@@ -95,16 +96,24 @@ bool viva_request_templates(viva_request_work *work) {
     return literal_template(work, &work->body, work->body_room, sizeof work->body_room);
 }
 
-uint32_t viva_request_tail_bytes(const viva_request_work *work) {
-    uint16_t operation = work->plan.operation;
-    size_t sum = method_of(operation).len + host_of(operation).len + type_of(operation).len;
-    sum += core_buf_len(&work->path) + core_buf_len(&work->auth) + core_buf_len(&work->capture);
-    return (uint32_t)(sum + core_buf_len(&work->body));
+uint32_t viva_request_tail_bytes(const outcall_request *fixed) {
+    uint32_t head_bytes = (uint32_t)fixed->method_bytes + fixed->host_bytes + fixed->path_bytes;
+    return head_bytes + fixed->type_bytes + fixed->auth_bytes + fixed->capture_bytes + fixed->body_bytes;
 }
 
-void viva_request_fixed_of(const viva_request_work *work, const ev_head *head, const outcall_go *event,
-                           outcall_request *fixed) {
+static bool lengths_of(const viva_request_work *work, outcall_request *fixed) {
     uint16_t operation = work->plan.operation;
+    return core_narrow_u16(method_of(operation).len, &fixed->method_bytes) &&
+           core_narrow_u16(host_of(operation).len, &fixed->host_bytes) &&
+           core_narrow_u16(core_buf_len(&work->path), &fixed->path_bytes) &&
+           core_narrow_u16(type_of(operation).len, &fixed->type_bytes) &&
+           core_narrow_u16(core_buf_len(&work->auth), &fixed->auth_bytes) &&
+           core_narrow_u16(core_buf_len(&work->capture), &fixed->capture_bytes) &&
+           core_narrow_u32(core_buf_len(&work->body), &fixed->body_bytes);
+}
+
+bool viva_request_fixed_of(const viva_request_work *work, const ev_head *head, const outcall_go *event,
+                           outcall_request *fixed) {
     memset(fixed, 0, sizeof *fixed);
     fixed->starts = event->starts;
     fixed->go_seq = head->seq;
@@ -112,14 +121,8 @@ void viva_request_fixed_of(const viva_request_work *work, const ev_head *head, c
     fixed->deadline_us = event->deadline_us;
     fixed->budget_ms = event->budget_ms <= OUTCALL_BUDGET_MAX_MS ? event->budget_ms : (uint32_t)OUTCALL_BUDGET_MAX_MS;
     fixed->answer_max = OUTCALL_ANSWER_MAX;
-    fixed->method_bytes = (uint16_t)method_of(operation).len;
-    fixed->host_bytes = (uint16_t)host_of(operation).len;
-    fixed->path_bytes = (uint16_t)core_buf_len(&work->path);
-    fixed->type_bytes = (uint16_t)type_of(operation).len;
-    fixed->auth_bytes = (uint16_t)core_buf_len(&work->auth);
-    fixed->capture_bytes = (uint16_t)core_buf_len(&work->capture);
-    fixed->body_bytes = (uint32_t)core_buf_len(&work->body);
-    fixed->to_blob = operation == VIVA_OP_TOKEN ? 0u : 1u;
+    fixed->to_blob = work->plan.operation == VIVA_OP_TOKEN ? 0u : 1u;
+    return lengths_of(work, fixed);
 }
 
 static unsigned char *put_part(unsigned char *place, core_str_t part) {

@@ -76,7 +76,7 @@ _Static_assert(sizeof(mix_scheme_book) == 172048, "the scheme book is 172,048 by
 
 extern const ev_module mix_scheme_module;
 
-mix_scheme_pick mix_scheme_on(const mix_scheme_book *book, int32_t night);
-mix_scheme_visitors mix_scheme_count(const mix_scheme_entry *entry, uint32_t pos_id, int32_t unit_cents);
+__attribute__((warn_unused_result)) mix_scheme_pick mix_scheme_on(const mix_scheme_book *book, int32_t night);
+__attribute__((warn_unused_result)) mix_scheme_visitors mix_scheme_count(const mix_scheme_entry *entry, uint32_t pos_id, int32_t unit_cents);
 
 #endif

@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/argcode/argcode.h"
 #include "lib/view/argpick/argpick.h"
 #include "lib/view/argtext/argtext.h"
@@ -52,9 +53,9 @@ static void ask_close_choices(const ask_close_run *run, ask_close_wanted *wanted
     (void)ask_close_device(run, NULL, &wanted->device);
     wanted->request.report = ask_close_chosen(run, &kind, &ask_close_kinds, BOOKS_REPORT_BOTH);
     if (argtext_printable(run->reader, &note, &text) != ARGS_GIVEN) return;
+    if (!core_narrow_u8(text.len, &wanted->request.note_len)) return;
     wanted->has_note = 1;
-    wanted->request.note_len = (uint8_t)text.len;
-    memcpy(wanted->request.note, text.ptr, text.len);
+    memcpy(wanted->request.note, text.ptr, wanted->request.note_len);
 }
 
 static void ask_close_item_said(const ask_close_run *run, uint8_t item, const char *rest) {
@@ -102,7 +103,7 @@ void ask_close_confirm(const ask_close_run *run) {
     ask_close_wanted wanted;
     ask_close_month month;
     memset(&wanted, 0, sizeof wanted);
-    (void)ask_close_keys(run, names, 7);
+    (void)ask_close_keys(run, names, sizeof names / sizeof names[0]);
     ask_close_month_of(run, false, &month);
     ask_close_item(run, &wanted.request.item);
     ask_close_choices(run, &wanted);
@@ -111,7 +112,7 @@ void ask_close_confirm(const ask_close_run *run) {
     wanted.request.call = *run->call;
     wanted.request.month_day = month.month_day;
     wanted.request.subject = wanted.account != 0u ? wanted.account : wanted.device;
-    (void)ask_close_emit_books_monthend_confirm(run->out, &wanted.request);
+    ask_close_emit_books_monthend_confirm(run->out, &wanted.request);
 }
 
 static void ask_close_class_of(const ask_close_run *run, uint8_t *supplier_class) {
@@ -129,12 +130,12 @@ void ask_close_class(const ask_close_run *run) {
     books_monthend_set_supplier_class request;
     core_str_t code = {NULL, 0};
     memset(&request, 0, sizeof request);
-    (void)ask_close_keys(run, names, 2);
+    (void)ask_close_keys(run, names, sizeof names / sizeof names[0]);
     (void)argcode_eik_checked(run->reader, &eik, &code);
     ask_close_class_of(run, &request.supplier_class);
     if (ask_close_settled(run)) return;
     request.call = *run->call;
-    request.eik_len = (uint8_t)code.len;
-    memcpy(request.eik, code.ptr, code.len);
-    (void)ask_close_emit_books_monthend_set_supplier_class(run->out, &request);
+    if (!core_narrow_u8(code.len, &request.eik_len)) return;
+    memcpy(request.eik, code.ptr, request.eik_len);
+    ask_close_emit_books_monthend_set_supplier_class(run->out, &request);
 }

@@ -34,11 +34,22 @@ static void t_every_kind_of_form_reads_and_writes_back_the_same(ctest_t *test) {
     }
 }
 
+static void t_an_analysis_with_two_folders_reads_and_writes_back_the_same(ctest_t *test) {
+    reads(test, designform_folders_example());
+    CHECK_EQ_U64(test, form.kind, DESIGNFORM_ANALYSIS);
+    const designform_line *folder = designform_next(&form, DESIGNFORM_FOLDER, NULL);
+    CHECK(test, folder != NULL && is(folder->name, "systems/door/entry"));
+    folder = designform_next(&form, DESIGNFORM_FOLDER, folder);
+    CHECK(test, folder != NULL && is(folder->name, "systems/door/list"));
+    CHECK(test, designform_next(&form, DESIGNFORM_FOLDER, folder) == NULL);
+    writes(test, designform_folders_example());
+}
+
 static void t_another_order_is_written_in_the_usual_one(ctest_t *test) {
-    kit_start(&made, DESIGNFORM_CARD);
+    designform_start(&made, DESIGNFORM_CARD);
     kit_repeat(&made, "needs c\nexample X1 for R2\nnever d\nthen e f=1\nwhen g h=1\nrule R2 i\n", 1);
     reads(test, core_buf_str(&made.buf));
-    kit_start(&usual, DESIGNFORM_CARD);
+    designform_start(&usual, DESIGNFORM_CARD);
     kit_repeat(&usual, "rule R2 i\nexample X1 for R2\nwhen g h=1\nthen e f=1\nnever d\nneeds c\n", 1);
     writes(test, core_buf_str(&usual.buf));
 }
@@ -178,6 +189,7 @@ static void t_the_hash_is_that_of_the_text(ctest_t *test) {
 
 CTEST_SUITE("designform_kind",
             {"every_kind_of_form_reads_and_writes_back_the_same", t_every_kind_of_form_reads_and_writes_back_the_same},
+            {"an_analysis_with_two_folders_reads_and_writes_back_the_same", t_an_analysis_with_two_folders_reads_and_writes_back_the_same},
             {"another_order_is_written_in_the_usual_one", t_another_order_is_written_in_the_usual_one},
             {"an_event_that_must_not_come_is_read", t_an_event_that_must_not_come_is_read},
             {"events_know_their_partner", t_events_know_their_partner},

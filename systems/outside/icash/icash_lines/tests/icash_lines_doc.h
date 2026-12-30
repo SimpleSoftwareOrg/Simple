@@ -27,15 +27,15 @@ void doc_begin(void);
 void doc_put(const char *text);
 void doc_put_line(const doc_line *line, bool first);
 void doc_put_lines(const doc_line *line, uint32_t count);
-doc_line doc_plain_line(void);
-doc_receipt doc_plain_receipt(void);
+__attribute__((warn_unused_result)) doc_line doc_plain_line(void);
+__attribute__((warn_unused_result)) doc_receipt doc_plain_receipt(void);
 void doc_receipt_open(const doc_receipt *receipt);
 void doc_receipt_close(void);
 void doc_whole(const doc_receipt *receipt, const doc_line *lines, uint32_t count);
-const unsigned char *doc_body(void);
-uint32_t doc_bytes(void);
+__attribute__((warn_unused_result)) const unsigned char *doc_body(void);
+__attribute__((warn_unused_result)) uint32_t doc_bytes(void);
 void doc_pad_to(uint32_t bytes);
-icash_lines_rc doc_parse(icash_lines_receipt *receipt);
-bool doc_all_zero(const icash_lines_receipt *receipt);
+__attribute__((warn_unused_result)) icash_lines_rc doc_parse(icash_lines_receipt *receipt);
+__attribute__((warn_unused_result)) bool doc_all_zero(const icash_lines_receipt *receipt);
 
 #endif

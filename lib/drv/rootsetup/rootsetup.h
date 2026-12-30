@@ -17,9 +17,11 @@
 #include "lib/drv/media/media.h"
 #include "lib/drv/mediaserve/mediaserve.h"
 #include "lib/drv/pageserve/pageserve.h"
+#include "lib/io/reqtime/reqtime.h"
 #include "lib/drv/rootsetup/rootclubpage.h"
 #include "lib/drv/rootsetup/rootdriver.h"
 #include "lib/drv/rootsetup/rootkeypage.h"
+#include "lib/drv/rootsetup/rootkeystore.h"
 #include "lib/drv/rootsetup/rootsetting.h"
 #include "lib/drv/rootslots/rootslots.h"
 #include "lib/drv/secrets/secrets.h"
@@ -27,6 +29,7 @@
 #include "lib/edge/access/access.h"
 #include "lib/edge/tokencheck/tokencheck.h"
 #include "lib/io/posix_listen/posix_listen.h"
+#include "lib/io/posix_unix/posix_unix.h"
 #include "lib/mod/signin/catalog/signin_catalog.h"
 #include "lib/rt/evhost/evhost.h"
 
@@ -47,6 +50,7 @@ enum {
     ROOT_READY_WITHIN_MS = 120000,
     ROOT_READY_AGAIN_MS = 10000,
     ROOT_PAGES_ORIGIN_BYTES = 256,
+    ROOT_PAGES_VIEWER_BYTES = 39,
     ROOT_LOCK_DEADLINE = 1,
     ROOT_MODE_ENFORCE = 1,
     ROOT_MODE_LOG = 2
@@ -84,6 +88,12 @@ typedef struct root_said {
     uint8_t reserved[7];
 } root_said;
 
+typedef struct root_times_ports {
+    posix_clock_t *clock;
+    posix_fs_t *folder;
+    const posix_fs_sys_t *system;
+} root_times_ports;
+
 typedef struct root_world {
     void *context;
     bool (*open)(void *context, uint8_t place, const char *path, ports_kfs_t *files);
@@ -91,6 +101,7 @@ typedef struct root_world {
     void (*say)(void *context, const root_said *said);
     bool (*stopping)(void *context);
     ports_clock_t mono;
+    root_times_ports times;
     ports_wall_t wall;
     ports_random_t random;
     ports_lock_t lock;
@@ -100,6 +111,8 @@ typedef struct root_world {
     plis_t *keys_listener;
     plis_t *pages_listener;
     root_exchanger transport;
+    const punix_sys_t *local;
+    void *local_context;
 } root_world;
 
 typedef struct root_console {
@@ -167,6 +180,14 @@ typedef struct root_keys {
     char audience_bytes[EDGETOKEN_AUDIENCE_MAX];
 } root_keys;
 
+typedef struct root_vault {
+    keystore store;
+    root_driver_spec table[DRVLOOP_DRIVERS];
+    uint8_t table_count;
+    bool used;
+    uint8_t reserved[6];
+} root_vault;
+
 typedef struct root_pages {
     const root_club_page *page;
     pageserve server;
@@ -174,8 +195,11 @@ typedef struct root_pages {
     core_str_t origin;
     core_str_t audience;
     core_str_t note;
+    core_str_t viewer;
     root_page_link links[ROOT_PAGE_LINKS];
     size_t link_count;
+    uint64_t off;
+    uint64_t press;
     uint16_t port;
     uint8_t table_count;
     bool planned;
@@ -185,7 +209,19 @@ typedef struct root_pages {
     char audience_bytes[EDGETOKEN_AUDIENCE_MAX];
     char link_bytes[ROOT_PAGE_LINKS][ROOT_PAGE_LINK_BYTES];
     char note_bytes[ROOT_PAGE_NOTE_BYTES];
+    char viewer_bytes[ROOT_PAGES_VIEWER_BYTES];
 } root_pages;
+
+typedef struct root_times {
+    reqtime times;
+    reqtime_line *calls;
+    reqtime_line *pages;
+    posix_fs_sys_t system;
+    uint64_t noted[PAGESERVE_CONNECTIONS];
+    reqtime_kept told;
+    bool running;
+    uint8_t reserved[3];
+} root_times;
 
 struct root_memory;
 
@@ -207,7 +243,9 @@ typedef struct root_memory {
     root_media media;
     root_hooks hooks;
     root_keys keys;
+    root_vault vault;
     root_pages pages;
+    root_times times;
     root_console console;
     root_crew crew;
     root_counter counter;
@@ -248,22 +286,22 @@ typedef struct root_memory {
     char line[ROOT_LINE_BYTES];
 } root_memory;
 
-bool root_args_parse(const root_words *words, root_args *args);
-uint16_t root_port_named(const root_memory *memory, const char *name);
+__attribute__((warn_unused_result)) bool root_args_parse(const root_words *words, root_args *args);
+__attribute__((warn_unused_result)) uint16_t root_port_named(const root_memory *memory, const char *name);
 
-int32_t root_credentials_load(const root_crew *crew);
-int32_t root_access_take(const root_crew *crew);
+__attribute__((warn_unused_result)) int32_t root_credentials_load(const root_crew *crew);
+__attribute__((warn_unused_result)) int32_t root_access_take(const root_crew *crew);
 
 void root_console_init(root_console *console, const root_world *world);
-drv root_console_driver(root_console *console);
-const void *root_state_named(root_memory *memory, const char *name, uint32_t bytes);
+__attribute__((warn_unused_result)) drv root_console_driver(root_console *console);
+__attribute__((warn_unused_result)) const void *root_state_named(root_memory *memory, const char *name, uint32_t bytes);
 
 void root_line_open(const root_crew *crew, core_buf_t *line);
 void root_line_put(core_buf_t *line, const char *text);
 void root_line_say(const root_crew *crew, core_buf_t *line, bool error);
-int32_t root_fail(const root_crew *crew, const char *text);
-int32_t root_fail_on(const root_crew *crew, const char *text, core_str_t detail);
+__attribute__((warn_unused_result)) int32_t root_fail(const root_crew *crew, const char *text);
+__attribute__((warn_unused_result)) int32_t root_fail_on(const root_crew *crew, const char *text, core_str_t detail);
 void root_say_lines(const root_crew *crew, core_str_t lines);
-const char *root_host_rc_name(uint32_t result);
+__attribute__((warn_unused_result)) const char *root_host_rc_name(uint32_t result);
 
 #endif

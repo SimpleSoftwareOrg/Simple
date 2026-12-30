@@ -48,7 +48,7 @@ _Static_assert(sizeof(channels_key_page) == CHANNELS_KEY_PAGE_BYTES, "a key page
 extern const ev_entry channels_key_changed_entry;
 extern const ev_entry channels_key_page_entry;
 
-bool channels_key_changed_valid(const channels_key_changed *event);
-bool channels_key_page_valid(const void *address, size_t len);
+__attribute__((warn_unused_result)) bool channels_key_changed_valid(const channels_key_changed *event);
+__attribute__((warn_unused_result)) bool channels_key_page_valid(const void *address, size_t len);
 
 #endif

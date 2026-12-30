@@ -4,10 +4,10 @@
 
 #include "systems/money/invoices/invoices/src/invoices_glue.h"
 
-enum { INVOICES_NUMBERS = INVOICES_FIELDS + 1, INVOICES_FIRST_NUMBER = MONEY_INVOICES_FIELD_ISSUED };
+enum { INVOICES_NUMBERS = INVOICES_FIELDS + 1, INVOICES_FIRST_NUMBER = MONEY_INVOICES_FIELD_ISSUED, INVOICES_CORRECT_TEXTS = 3 };
 
-static uint16_t invoices_bit(uint8_t field) {
-    return (uint16_t)(1u << (field - 1u));
+static uint32_t invoices_bit(uint8_t field) {
+    return 1u << (field - 1u);
 }
 
 static void invoices_numbers_of(const invoices_correct *correct, int64_t numbers[INVOICES_NUMBERS]) {
@@ -76,8 +76,8 @@ static bool invoices_correct_texts_ok(const invoices_correct *correct, const inv
     if (!invoices_code_ok(INVOICES_FIELD_EIK, correct->eik, correct->eik_len)) return false;
     if (!invoices_code_ok(INVOICES_FIELD_BIC, correct->bic, correct->bic_len)) return false;
     if (!invoices_code_ok(INVOICES_FIELD_IBAN, correct->iban, correct->iban_len)) return false;
-    if (!invoices_text_ok(texts->part[0]) || !invoices_text_ok(texts->part[1])) return false;
-    return invoices_text_ok(texts->part[2]) && invoices_vat_no_ok(texts->part[2]);
+    if (!invoices_text_ok(texts->part[INVOICES_PART_SUPPLIER]) || !invoices_text_ok(texts->part[INVOICES_PART_NUMBER])) return false;
+    return invoices_text_ok(texts->part[INVOICES_PART_VAT_NO]) && invoices_vat_no_ok(texts->part[INVOICES_PART_VAT_NO]);
 }
 
 static bool invoices_changes_nothing(const money_invoices_record *record, const invoices_correct *correct) {
@@ -165,9 +165,9 @@ static uint8_t invoices_correct_emit(ev_out *out, const money_invoices_slice *sl
 }
 
 static uint8_t invoices_correct_check(const ev_view *view, const invoices_correct *correct, invoices_texts *texts) {
-    uint16_t lengths[3] = {correct->supplier_len, correct->number_len, correct->vat_no_len};
+    uint16_t lengths[INVOICES_CORRECT_TEXTS] = {correct->supplier_len, correct->number_len, correct->vat_no_len};
     if (correct->supplier_len > INVOICES_SUPPLIER_MAX || correct->number_len > INVOICES_NUMBER_MAX ||
-        correct->vat_no_len > INVOICES_VAT_NO_MAX || !invoices_split(view, lengths, 3, texts)) {
+        correct->vat_no_len > INVOICES_VAT_NO_MAX || !invoices_split(view, lengths, INVOICES_CORRECT_TEXTS, texts)) {
         return INVOICES_REJECT_BAD_FIELD;
     }
     return INVOICES_VALID;
@@ -188,5 +188,5 @@ void invoices_on_correct(const ev_view *view, const ev_head *head, const invoice
     answer = invoices_list_answer(&event->call, event->invoice, problem);
     answer.given = event->fields;
     answer.flags = flags;
-    (void)invoices_emit_answered_list(out, &answer);
+    invoices_emit_answered_list(out, &answer);
 }

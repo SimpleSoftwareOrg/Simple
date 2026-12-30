@@ -31,7 +31,9 @@ enum {
     TELEGRAM_SEND_DRIVER_BUSY = 7,
     TELEGRAM_SEND_DRIVER_NO_ROOM = 8,
     TELEGRAM_SEND_DRIVER_AGAIN = 9,
-    TELEGRAM_SEND_DRIVER_BAD_BLOB = 10
+    TELEGRAM_SEND_DRIVER_BAD_BLOB = 10,
+    TELEGRAM_SEND_DRIVER_KEY_LOCKED = 12,
+    TELEGRAM_SEND_DRIVER_KEY_AWAY = 13
 };
 
 enum {
@@ -102,10 +104,10 @@ _Static_assert(sizeof(telegram_send_state) == 2088, "telegram_send_state is 2088
 
 extern const ev_module telegram_send_module;
 
-bool telegram_send_far_id_hash(int64_t message_id, uint8_t out_hash[SOURCES_HASH_BYTES]);
-const telegram_send_item *telegram_send_find_reply(const telegram_send_book *book,
-                                                   const uint8_t reply_id[16]);
-bool telegram_send_busy(const telegram_send_book *book);
-uint32_t telegram_send_pending_count(const telegram_send_book *book);
+__attribute__((warn_unused_result)) bool telegram_send_far_id_hash(int64_t message_id, uint8_t out_hash[SOURCES_HASH_BYTES]);
+__attribute__((warn_unused_result)) const telegram_send_item *telegram_send_find_reply(const telegram_send_book *book,
+                                                                                       const uint8_t reply_id[16]);
+__attribute__((warn_unused_result)) bool telegram_send_busy(const telegram_send_book *book);
+__attribute__((warn_unused_result)) uint32_t telegram_send_pending_count(const telegram_send_book *book);
 
 #endif

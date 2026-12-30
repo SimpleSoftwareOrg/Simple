@@ -31,7 +31,7 @@ void changes_answer_categories(const changes_reply *reply, const changes_answer 
 }
 
 void changes_answer_broken(const call_request *call, bool products, ev_out *out) {
-    uint16_t length = (uint16_t)(sizeof changes_internal_failure - 1u);
+    uint16_t length = sizeof changes_internal_failure - 1u;
     pos_answered_products first = {.call = *call, .outcome = POS_OUTCOME_BROKEN, .text_bytes = length};
     pos_answered_categories second = {.call = *call, .outcome = POS_OUTCOME_BROKEN, .text_bytes = length};
     unsigned char *tail = products ? changes_emit_answered_products(out, &first, length)

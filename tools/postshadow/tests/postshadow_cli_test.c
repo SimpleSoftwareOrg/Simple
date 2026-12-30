@@ -34,11 +34,11 @@ static void postshadow_cli_counts_only_hides_text_and_ids(ctest_t *test) {
                       "SecretPublishedPhrase https://example.invalid/x\tposter-other\n";
     postshadow_default_options(&opts);
     opts.counts_only = true;
-    CHECK(test, postshadow_kit_open());
+    CHECK(test, postshadow_kit_open_in_zone());
     CHECK(test, postshadow_kit_add_draft(&draft));
     CHECK(test, postshadow_kit_finish_log());
     CHECK_EQ_I64(test, postshadow_cli_run(exp, &opts), POSTSHADOW_DIFF);
-    CHECK_EQ_U64(test, cli_out.count, 3);
+    CHECK_EQ_U64(test, cli_out.count, 4);
     CHECK(test, !postshadow_kit_lines_contain(&cli_out, "SecretDraftPhrase"));
     CHECK(test, !postshadow_kit_lines_contain(&cli_out, "SecretPublishedPhrase"));
     CHECK(test, !postshadow_kit_lines_contain(&cli_out, "20000000000000000000000000000004"));
@@ -54,7 +54,7 @@ static void postshadow_cli_default_hides_text_show_text_adds_lines(ctest_t *test
     const char *exp = "telegram\t20000000000000000000000000000005\t2027-01-15T08:00:00Z\ten\t"
                       "AlphaOne\\nBetaLive\t\n";
     postshadow_default_options(&opts);
-    CHECK(test, postshadow_kit_open());
+    CHECK(test, postshadow_kit_open_in_zone());
     CHECK(test, postshadow_kit_add_draft(&draft));
     CHECK(test, postshadow_kit_finish_log());
     CHECK_EQ_I64(test, postshadow_cli_run(exp, &opts), POSTSHADOW_DIFF);
@@ -74,11 +74,11 @@ static void postshadow_cli_log_is_never_modified(ctest_t *test) {
     uint32_t crc_before;
     uint64_t fsyncs_before;
     postshadow_default_options(&opts);
-    CHECK(test, postshadow_kit_open());
+    CHECK(test, postshadow_kit_open_in_zone());
     CHECK(test, postshadow_kit_finish_log());
     crc_before = postshadow_kit_fs_crc(&bytes_before);
     fsyncs_before = postshadow_kit_fs_fsyncs();
-    CHECK_EQ_I64(test, postshadow_cli_run("", &opts), POSTSHADOW_OK);
+    CHECK_EQ_I64(test, postshadow_cli_run("", &opts), POSTSHADOW_NOTHING);
     CHECK_EQ_U64(test, postshadow_kit_fs_fsyncs(), fsyncs_before);
     CHECK_EQ_U64(test, postshadow_kit_fs_crc(&bytes_after), crc_before);
     CHECK_EQ_U64(test, bytes_after, bytes_before);
@@ -87,7 +87,7 @@ static void postshadow_cli_log_is_never_modified(ctest_t *test) {
 static void postshadow_cli_bad_export_and_missing_log(ctest_t *test) {
     postshadow_options opts;
     postshadow_default_options(&opts);
-    CHECK(test, postshadow_kit_open());
+    CHECK(test, postshadow_kit_open_in_zone());
     CHECK(test, postshadow_kit_finish_log());
     CHECK_EQ_I64(test, postshadow_cli_run("badline\n", &opts), POSTSHADOW_ERR_EXPORT);
     CHECK(test, postshadow_kit_lines_contain(&cli_err, "line 1:"));
@@ -136,8 +136,7 @@ static uint32_t postshadow_cli_largest_scratch(const ev_application *app) {
     return largest;
 }
 
-static void postshadow_cli_pin_bounds(ctest_t *test, const evplan_counts *need, size_t replay_need,
-                                      uint32_t largest_scratch) {
+static void postshadow_cli_pin_bounds(ctest_t *test, const evplan_counts *need, size_t replay_need) {
     CHECK(test, replay_need > 0);
     CHECK(test, POSTSHADOW_WINDOW_BYTES >= RAWFILE_MIN_WINDOW_BYTES);
     CHECK_EQ_U64(test, POSTSHADOW_SYSTEM_COUNT, 4);
@@ -147,11 +146,10 @@ static void postshadow_cli_pin_bounds(ctest_t *test, const evplan_counts *need, 
     CHECK_EQ_U64(test, POSTSHADOW_REPLAY_BYTES, 9044048);
     CHECK_EQ_U64(test, POSTSHADOW_SCRATCH_BYTES, 524288);
     CHECK_EQ_U64(test, POSTSHADOW_KINDS_CAP, 512);
-    CHECK_EQ_U64(test, POSTSHADOW_REFS_CAP, 512);
+    CHECK_EQ_U64(test, POSTSHADOW_REFS_CAP, 1024);
     CHECK_EQ_U64(test, POSTSHADOW_INSTANCES_CAP, 64);
-    CHECK_EQ_U64(test, need->kinds, 277);
+    CHECK_EQ_U64(test, need->kinds, 287);
     CHECK_EQ_U64(test, replay_need, 9044048);
-    CHECK_EQ_U64(test, largest_scratch, 344064);
 }
 
 static void postshadow_cli_system_bounds_hold(ctest_t *test) {
@@ -173,21 +171,23 @@ static void postshadow_cli_system_bounds_hold(ctest_t *test) {
     CHECK(test, POSTING_STEP_BYTES <= POSTSHADOW_GROUP_BYTES);
     CHECK(test, replay_need <= POSTSHADOW_REPLAY_BYTES);
     CHECK(test, largest_scratch <= POSTSHADOW_SCRATCH_BYTES);
-    postshadow_cli_pin_bounds(test, &need, replay_need, largest_scratch);
+    postshadow_cli_pin_bounds(test, &need, replay_need);
 }
 
 static void postshadow_cli_replays_one_system_log_without_calendar_facts(ctest_t *test) {
     postshadow_options opts;
     postshadow_kit_draft draft = {.event_tag = 6, .channel = 1, .lang = {'e', 'n'},
                                   .event_start_utc = 1800000000, .text = "Plain draft"};
+    const posting_zone_setting zone = {.std_offset_s = 7200, .dst_offset_s = 7200};
     const char *exp = "telegram\t20000000000000000000000000000006\t2027-01-15T08:00:00Z\ten\tPlain draft\t\n";
     postshadow_default_options(&opts);
     CHECK(test, postshadow_kit_open_posting_only());
+    CHECK(test, postshadow_kit_set_zone(&zone));
     CHECK(test, postshadow_kit_add_draft(&draft));
     CHECK(test, postshadow_kit_finish_log());
-    CHECK_EQ_I64(test, postshadow_cli_run(exp, &opts), POSTSHADOW_OK);
-    CHECK_EQ_U64(test, postshadow_kit_work()->report.total.match, 1);
-    CHECK_EQ_U64(test, postshadow_kit_work()->report.non_matching, 0);
+    CHECK_EQ_I64(test, postshadow_cli_run(exp, &opts), POSTSHADOW_DIFF);
+    CHECK_EQ_U64(test, postshadow_kit_work()->report.total.missing, 0);
+    CHECK_EQ_U64(test, postshadow_kit_work()->report.pairs[0].diff_mask, POSTSHADOW_DIFF_NOT_PLANNED);
 }
 
 static void postshadow_cli_replays_routed_calendar_fact(ctest_t *test) {
@@ -195,12 +195,12 @@ static void postshadow_cli_replays_routed_calendar_fact(ctest_t *test) {
     const char lang[EDITORIAL_LANG_BYTES] = {'e', 'n'};
     const char *exp = "telegram\t20000000000000000000000000000007\t2027-01-20T08:00:00Z\ten\tCalendar show\t\n";
     postshadow_default_options(&opts);
-    CHECK(test, postshadow_kit_open());
+    CHECK(test, postshadow_kit_open_in_zone());
     CHECK(test, postshadow_kit_add_routed_calendar_draft(7u, 1u, lang, "Calendar show"));
     CHECK(test, postshadow_kit_finish_log());
-    CHECK_EQ_I64(test, postshadow_cli_run(exp, &opts), POSTSHADOW_OK);
-    CHECK_EQ_U64(test, postshadow_kit_work()->report.total.match, 1);
-    CHECK_EQ_U64(test, postshadow_kit_work()->report.non_matching, 0);
+    CHECK_EQ_I64(test, postshadow_cli_run(exp, &opts), POSTSHADOW_DIFF);
+    CHECK_EQ_U64(test, postshadow_kit_work()->report.total.missing, 0);
+    CHECK_EQ_U64(test, postshadow_kit_work()->report.pairs[0].diff_mask, POSTSHADOW_DIFF_NOT_PLANNED);
 }
 
 CTEST_SUITE("postshadow_cli",

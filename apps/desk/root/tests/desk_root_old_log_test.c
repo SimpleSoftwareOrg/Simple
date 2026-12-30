@@ -190,7 +190,7 @@ static void desk_old_log_check_state(ctest_t *test) {
 }
 
 static void t_desk_root_old_log_replays_to_same_state(ctest_t *test) {
-    evreplay_report report;
+    static evreplay_report report;
     CHECK_EQ_U64(test, DESK_OLD_LOG_GUEST_ENTRIES, 42);
     CHECK_EQ_U64(test, DESK_OLD_LOG_WORK_ENTRIES, 75);
     desk_kit_reset(&old_log_kit, 1800000000);

@@ -1,19 +1,80 @@
-# Files that only the job `checks` reads (docs/ci.md). A pull request that changes one and nothing else that a target reads runs no
-# test or fuzz leg (select.sh); any other file that no target owns runs everything. One file per line, no pattern and no directory.
-# checks-only-test.sh fails when a line names no file, or when a target, a source file or a script of another CI job reads one.
+# Files that no target of the build graph and no test or fuzz leg reads (docs/ci.md). A pull request that changes only these runs `checks`
+# and no leg (select.sh); any other file that no target owns runs everything. A line is one file, or a pattern: `*` stands for any part of a
+# name, `**` for any folders. The legs run without these files (checks-only-away.sh). checks-only-test.sh fails when a line names no file,
+# or when a target, a source file or a script of another CI job reads one; it asks this of every file under a pattern on every run.
+
+# Read by `checks`: its own tools with their tests and tables, and the tools whose tests tool-tests.sh runs.
+.github/ci/checks-steps-test.sh
+.github/ci/checks-steps.tsv
+.github/ci/main-red-test.sh
+.github/ci/tool-tests-not-run.txt
+.github/ci/tool-tests-test.sh
+.github/ci/tool-tests.sh
+.github/ci/when-test.sh
+.github/ci/when.sh
+tools/buildhand/**
+tools/checks/corners.tsv
+tools/checks/known.tsv
+tools/crew/**/*.py
 tools/debt/baseline.tsv
+tools/debt/newer.tsv
 tools/debtcheck.sh
+tools/debtpolicy.sh
 tools/evborders.py
 tools/evlimits.py
 tools/evlock.py
 tools/evscopes.toml
+tools/graphask/**/*.py
+tools/lake/**/*.py
+tools/screenblocks.py
 tools/tagtypedefs.py
-tools/tests/fixturetree.py
-tools/tests/repository_findings.txt
-tools/tests/test_debtcheck.py
-tools/tests/test_evborders.py
-tools/tests/test_evlimits.py
-tools/tests/test_evlock.py
-tools/tests/test_tagtypedefs.py
-tools/tests/test_wave5_check.py
+tools/tests/**
 tools/wave5-check.sh
+tools/librarysheet/librarysheet.sh
+tools/librarysheet/purpose.awk
+tools/librarysheet/signatures.awk
+tools/librarysheet/write-this.md
+tools/librarysheet/README.md
+tools/librarysheet/tests/librarysheet_test.sh
+
+# Read by `checks`: the sources of the club's screens (tools/screenblocks.py writes the C tables from them, its `check` compares both), the
+# tests of the page script in node, and the tests with the real git (tools/realgit/run.sh).
+apps/club/face/blocks/*.json
+apps/club/face/standard/*.json
+apps/club/clubd/tests/club_js_*_test.mjs
+**/tests/real_git.sh
+
+# Read by no job (some by a tests/real_git.sh of theirs): programs that people start by hand, their tests, and what writes a checked in table.
+apps/factory/image/tests/agy.jsonl
+apps/factory/image/tests/agy.log
+apps/factory/image/tests/claude.log
+apps/factory/image/tests/test_*.py
+apps/factory/keep/**
+lib/ds/*/tests/*_golden.py
+tools/checkproof/**
+tools/checkrows/**
+tools/cicover/**
+tools/daysums/**
+tools/farcopy/**
+tools/figures/**
+tools/findticket/**
+tools/goodcarry/**
+tools/homewatch/**
+tools/landcopy/**
+tools/landlab/**
+tools/landmove/tests/landmove_real.py
+tools/landscan/**
+tools/machinewatch/**
+tools/nightfind/**
+tools/outside/**
+tools/postshadow/**/*.py
+tools/prdoor/**
+tools/queueback/**
+tools/quietpush/**
+tools/ramlimit/**
+tools/repohome/**
+tools/rulelist/**
+tools/screenparts/parts.json
+tools/shapecheck/**
+tools/startcopy/**
+tools/whatships/**/*.py

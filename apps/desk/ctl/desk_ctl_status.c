@@ -1,6 +1,8 @@
 #include <string.h>
 
 #include "apps/desk/ctl/desk_ctl.h"
+#include "lib/base/core/bytes.h"
+#include "lib/base/core/units.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/desk/guest/console_lock/console_lock.h"
 #include "systems/desk/work/club_calls/club_calls.h"
@@ -15,14 +17,14 @@ enum {
 };
 
 static const char *desk_st_find_evidence_hex(const desk_app *app, desk_ctl_state *ctl,
-                                             uint32_t run_id, char hex_buf[65]) {
+                                             uint32_t run_id, char hex_buf[DESK_CTL_HASH_SIGNS + 1u]) {
     uint32_t ebytes = 0u;
     const evidence_state *evi = desk_app_selector_state(app, app->sel_evidence, &ebytes);
     uint32_t count;
     uint64_t best_seq = 0u;
     bool found = false;
     if (evi == NULL || ebytes != sizeof *evi || run_id == 0u) return "none";
-    count = evidence_list_run(evi, run_id, ctl->ev_items, 64u);
+    count = evidence_list_run(evi, run_id, ctl->ev_items, DESK_CTL_EVIDENCE_ITEMS_MAX);
     for (uint32_t idx = 0u; idx < count; idx++) {
         if (ctl->ev_items[idx].kind == EVIDENCE_ITEM_FRAME &&
             (!found || ctl->ev_items[idx].order_seq >= best_seq)) {
@@ -31,7 +33,7 @@ static const char *desk_st_find_evidence_hex(const desk_app *app, desk_ctl_state
             found = true;
         }
     }
-    hex_buf[64] = '\0';
+    hex_buf[DESK_CTL_HASH_SIGNS] = '\0';
     return found ? hex_buf : "none";
 }
 
@@ -64,7 +66,7 @@ static void desk_st_get_site(const desk_app *app, const uint8_t site_key[WORK_HA
 
 static uint64_t desk_st_site_rest_sec(const site_rest_site_info *info) {
     if (info->resting == 0u || info->rest_until_us <= 0) return 0u;
-    return (uint64_t)(info->rest_until_us / INT64_C(1000000));
+    return (uint64_t)(info->rest_until_us / CORE_MICROS_PER_SECOND);
 }
 
 static void desk_st_put_site_rest(core_buf_t *out, core_str_t name,
@@ -76,7 +78,7 @@ static void desk_st_put_site_rest(core_buf_t *out, core_str_t name,
 
 static uint64_t desk_st_open_since(const site_rest_item_info *open_item) {
     if (open_item == NULL || open_item->opened_time_us <= 0) return 0u;
-    return (uint64_t)(open_item->opened_time_us / INT64_C(1000000));
+    return (uint64_t)(open_item->opened_time_us / CORE_MICROS_PER_SECOND);
 }
 
 static void desk_st_put_site_state(const desk_app *app, desk_ctl_state *ctl,
@@ -84,7 +86,7 @@ static void desk_st_put_site_state(const desk_app *app, desk_ctl_state *ctl,
     uint8_t site_key[WORK_HASH_BYTES];
     const site_rest_item_info *open_item;
     site_rest_site_info info;
-    char hex_buf[65];
+    char hex_buf[DESK_CTL_HASH_SIGNS + 1u];
     site_rest_site_key(req->site_id, site_key);
     desk_st_get_site(app, site_key, req->now_us, &info);
     open_item = desk_st_find_open(ctl, req->open_count, site_key);
@@ -142,7 +144,7 @@ static bool desk_st_put_unlisted_site(const desk_app *app, desk_ctl_state *ctl,
     core_buf_t fbuf;
     desk_st_site_req req = *base;
     if (base->site_id == 0u || desk_st_site_listed(&ctl->active_settings, base->site_id)) return true;
-    (void)core_buf_init(&fbuf, fallback, sizeof fallback);
+    CORE_BUF_START(&fbuf, fallback);
     core_buf_put_str(&fbuf, core_str_from_cstr("site_"));
     core_buf_put_u64(&fbuf, base->site_id);
     req.name = core_buf_str(&fbuf);
@@ -171,9 +173,7 @@ static bool desk_st_put_unlisted_sites(const desk_st_site_ctx *ctx) {
     const site_rest_state *srest = desk_app_selector_state(ctx->app, ctx->app->sel_site_rest, NULL);
     if (srest == NULL) return true;
     for (uint32_t idx = 0u; idx < SITE_REST_MAX_SITES; idx++) {
-        uint32_t raw_id = (uint32_t)srest->sites[idx].site_key[0] |
-                          ((uint32_t)srest->sites[idx].site_key[1] << 8u);
-        desk_st_site_req base = {.site_id = desk_ctl_u16_from_u32(raw_id),
+        desk_st_site_req base = {.site_id = core_load_le16(srest->sites[idx].site_key),
                                  .open_count = ctx->open_count, .now_us = ctx->now_us};
         if (srest->sites[idx].used != 0u &&
             !desk_st_put_unlisted_site(ctx->app, ctx->ctl, &base, ctx->out)) {
@@ -204,7 +204,8 @@ static void desk_st_put_header(const desk_app *app, const desk_ctl_state *ctl, c
     int64_t since_us = con == NULL ? 0 : console_lock_last_change_time(con);
     desk_ctl_status_put_kv(out, "console_locked", locked ? "true" : "false");
     desk_ctl_status_put_kv(out, "console_lock_reason", desk_st_lock_reason_name(console_lock_reason(con)));
-    desk_st_put_i64(out, "console_lock_since_utc", since_us > 0 ? since_us / INT64_C(1000000) : 0);
+    desk_st_put_i64(out, "console_lock_since_utc", since_us > 0 ? since_us / CORE_MICROS_PER_SECOND : 0);
+    desk_ctl_status_put_kv(out, "landmark_check", desk_ctl_landmark_way(app));
     desk_ctl_status_put_kv(out, "monitor", run != NULL && !run_monitor_is_down(run) ? "up" : "down");
     desk_ctl_status_put_u64(out, "input_events_since_lock", ctl->obs.input_since_lock);
     desk_ctl_status_put_u64(out, "capture_events_since_lock", ctl->obs.capture_since_lock);
@@ -276,8 +277,8 @@ static const verify_client_state *desk_st_verify_client(const desk_app *app) {
 
 static void desk_st_put_body(const desk_app *app, desk_ctl_state *ctl,
                              int64_t now_utc_s, core_buf_t *out) {
-    int64_t now_us = now_utc_s > 0 && now_utc_s < INT64_MAX / INT64_C(1000000)
-                         ? now_utc_s * INT64_C(1000000)
+    int64_t now_us = now_utc_s > 0 && now_utc_s < INT64_MAX / CORE_MICROS_PER_SECOND
+                         ? now_utc_s * CORE_MICROS_PER_SECOND
                          : 0;
     desk_st_put_header(app, ctl, out);
     desk_st_put_outcomes(ctl, out);
@@ -312,7 +313,7 @@ static bool desk_st_heartbeat_idle(const desk_ctl_state *ctl, uint64_t now_ms) {
 }
 
 static bool desk_st_flush(desk_ctl_state *ctl, int64_t now_sec, core_str_t body,
-                          const uint8_t digest[32]) {
+                          const uint8_t digest[WORK_HASH_BYTES]) {
     core_buf_t full_buf;
     if (!core_buf_init(&full_buf, ctl->status_buf, sizeof ctl->status_buf)) return false;
     desk_st_put_i64(&full_buf, "updated_utc", now_sec);
@@ -320,10 +321,10 @@ static bool desk_st_flush(desk_ctl_state *ctl, int64_t now_sec, core_str_t body,
     if (core_buf_overflow(&full_buf)) return false;
     if (ctl->status_files.ops->replace(ctl->status_files.ctx,
                                        core_str_from_cstr(ctl->status_file_name),
-                                       ctl->status_buf, core_buf_len(&full_buf), 0600u) != PORTS_KFS_OK) {
+                                       ctl->status_buf, core_buf_len(&full_buf), DESK_CTL_FILE_OWNER_ONLY) != PORTS_KFS_OK) {
         return false;
     }
-    memcpy(ctl->last_status_hash, digest, 32u);
+    memcpy(ctl->last_status_hash, digest, WORK_HASH_BYTES);
     ctl->status_written = 1u;
     ctl->status_dirty = 0u;
     return true;
@@ -336,7 +337,7 @@ static bool desk_st_ready_to_write(const desk_app *app, const desk_ctl_state *ct
 }
 
 static core_str_t desk_st_build_digest(const desk_app *app, desk_ctl_state *ctl,
-                                       int64_t now_sec, uint8_t digest[32]) {
+                                       int64_t now_sec, uint8_t digest[WORK_HASH_BYTES]) {
     core_buf_t body_buf;
     core_str_t empty = {NULL, 0u};
     if (!core_buf_init(&body_buf, ctl->status_cmp_buf, sizeof ctl->status_cmp_buf)) return empty;
@@ -350,13 +351,13 @@ bool desk_ctl_maybe_write_status(const desk_app *app, desk_ctl_state *ctl, bool 
     uint64_t now_ms = 0u;
     int64_t now_sec;
     core_str_t body;
-    uint8_t digest[32];
+    uint8_t digest[WORK_HASH_BYTES];
     bool changed;
     if (!desk_st_ready_to_write(app, ctl, &now_ms)) return false;
     now_sec = desk_st_wall_sec(ctl->wall);
     body = desk_st_build_digest(app, ctl, now_sec, digest);
     if (body.ptr == NULL) return false;
-    changed = ctl->status_written == 0u || memcmp(digest, ctl->last_status_hash, 32u) != 0;
+    changed = ctl->status_written == 0u || memcmp(digest, ctl->last_status_hash, WORK_HASH_BYTES) != 0;
     if (!force && !changed && desk_st_heartbeat_idle(ctl, now_ms)) return false;
     if (!desk_st_flush(ctl, now_sec, body, digest)) return false;
     ctl->last_status_ms = now_ms;

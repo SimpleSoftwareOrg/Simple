@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/mcpwrap/src/mcpwrap_internal.h"
 
 typedef enum { ID_WRITTEN = 0, ID_TOO_LONG, ID_UNWRITTEN } id_outcome;
@@ -15,7 +16,7 @@ static bool route_usable(const mcpwrap_server *server, const mcp_in_t *request, 
 }
 
 static mcpwrap_rc failed(mcpwrap_out *out) {
-    mcpwrap_refuse(out);
+    mcpwrap_mark_failed(out);
     return MCPWRAP_FAILED;
 }
 
@@ -25,9 +26,7 @@ static bool action_of_tool(const mcp_server_t *view, mcpwrap_out *out) {
         const mcp_family_t *row = &view->families[family];
         for (size_t action = 0; action < row->n_actions && action < MCPWRAP_ACTIONS; action++) {
             if (core_str_eq(row->actions[action].tool, tool)) {
-                out->family = (uint16_t)family;
-                out->action = (uint16_t)action;
-                return true;
+                return core_narrow_u16(family, &out->family) && core_narrow_u16(action, &out->action);
             }
         }
     }

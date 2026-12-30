@@ -6,9 +6,15 @@
 
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 
-static const int64_t POSTING_ORDER_UNDATED = 1LL << 41;
-static const int64_t POSTING_ORDER_ENDED = 1LL << 42;
-static const int64_t POSTING_ORDER_HIDDEN = 1LL << 43;
+enum { POSTING_ORDER_UNDATED_BIT = 41, POSTING_ORDER_ENDED_BIT = 42, POSTING_ORDER_HIDDEN_BIT = 43 };
+
+static const int64_t POSTING_ORDER_UNDATED = 1LL << POSTING_ORDER_UNDATED_BIT;
+static const int64_t POSTING_ORDER_ENDED = 1LL << POSTING_ORDER_ENDED_BIT;
+static const int64_t POSTING_ORDER_HIDDEN = 1LL << POSTING_ORDER_HIDDEN_BIT;
+
+enum {
+    POSTING_ORDER_PAGE_MAX = 41
+};
 
 typedef struct posting_order_key {
     int64_t rank;
@@ -25,8 +31,26 @@ typedef struct posting_order_event {
     int64_t end_utc;
 } posting_order_event;
 
-int64_t posting_order_rank(posting_order_event event, int64_t now_utc);
-bool posting_order_before(const posting_order_key *left, const posting_order_key *right);
+typedef struct posting_order_page {
+    posting_order_key cursor;
+    posting_order_key *items;
+    uint32_t cap;
+    uint32_t count;
+} posting_order_page;
+
+typedef struct posting_order_pages {
+    posting_order_key keys[POSTING_ORDER_PAGE_MAX];
+    posting_order_key first_keys[POSTING_ORDER_PAGE_MAX];
+    posting_order_key match;
+    posting_order_page page;
+    posting_order_page first;
+} posting_order_pages;
+
+__attribute__((warn_unused_result)) int64_t posting_order_rank(posting_order_event event, int64_t now_utc);
+__attribute__((warn_unused_result)) bool posting_order_before(const posting_order_key *left, const posting_order_key *right);
 void posting_order_consider(const posting_order_key *cand, const posting_order_key *cursor, posting_order_key *best);
+__attribute__((warn_unused_result)) bool posting_order_page_init(posting_order_page *page, posting_order_key *items, uint32_t cap,
+                                                                 const posting_order_key *cursor);
+void posting_order_page_offer(posting_order_page *page, const posting_order_key *cand);
 
 #endif

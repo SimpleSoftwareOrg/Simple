@@ -31,18 +31,18 @@ typedef struct inflate_lengths_writer {
 } inflate_lengths_writer;
 
 void inflate_bits_init(inflate_bits *bits, const uint8_t *input, size_t length);
-inflate_rc inflate_bits_read(inflate_bits *bits, uint32_t count, uint32_t *value);
+__attribute__((warn_unused_result)) inflate_rc inflate_bits_read(inflate_bits *bits, uint32_t count, uint32_t *value);
 void inflate_bits_align(inflate_bits *bits);
 
-inflate_rc inflate_huffman_build(inflate_huffman *table, const uint8_t *lengths, uint32_t symbol_count,
-                                 inflate_tree_kind kind);
-inflate_rc inflate_huffman_decode(const inflate_huffman *table, inflate_bits *bits, uint32_t *symbol);
+__attribute__((warn_unused_result)) inflate_rc inflate_huffman_build(inflate_huffman *table, const uint8_t *lengths, uint32_t symbol_count,
+                                                                     inflate_tree_kind kind);
+__attribute__((warn_unused_result)) inflate_rc inflate_huffman_decode(const inflate_huffman *table, inflate_bits *bits, uint32_t *symbol);
 
-inflate_rc inflate_emit_byte(inflate_state *state, const inflate_request *request, uint8_t byte);
-inflate_rc inflate_emit_copy(inflate_state *state, const inflate_request *request, uint32_t length,
-                             uint32_t distance);
-inflate_rc inflate_flush(inflate_state *state, const inflate_request *request);
+__attribute__((warn_unused_result)) inflate_rc inflate_emit_byte(inflate_state *state, const inflate_request *request, uint8_t byte);
+__attribute__((warn_unused_result)) inflate_rc inflate_emit_copy(inflate_state *state, const inflate_request *request, uint32_t length,
+                                                                 uint32_t distance);
+__attribute__((warn_unused_result)) inflate_rc inflate_flush(inflate_state *state, const inflate_request *request);
 
-inflate_rc inflate_blocks_run(inflate_state *state, inflate_bits *bits, const inflate_request *request);
+__attribute__((warn_unused_result)) inflate_rc inflate_blocks_run(inflate_state *state, inflate_bits *bits, const inflate_request *request);
 
 #endif

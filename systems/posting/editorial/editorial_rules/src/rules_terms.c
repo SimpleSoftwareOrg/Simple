@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/editorial_rules/src/rules_internal.h"
+#include "systems/posting/editorial/text_rules/text_rules.h"
 
 void rules_answer_clear(rules_text_answer *answer) {
     memset(answer, 0, sizeof *answer);
@@ -16,91 +17,52 @@ void rules_answer_refuse(rules_text_answer *answer, uint8_t reason, uint32_t off
     answer->match_len = length;
 }
 
-static bool match_term_at(rules_span text, size_t start, rules_span term, size_t *out_end) {
-    size_t text_off = start;
-    size_t term_off = 0;
-    while (term_off < term.length) {
-        uint32_t text_cp = 0;
-        uint32_t term_cp = 0;
-        size_t term_w = rules_utf8_next(term.bytes, term.length, term_off, &term_cp);
-        size_t text_w = rules_utf8_next(text.bytes, text.length, text_off, &text_cp);
-        if (term_w == 0 || text_w == 0 || rules_fold_cp(text_cp) != rules_fold_cp(term_cp)) {
-            return false;
-        }
-        term_off += term_w;
-        text_off += text_w;
+static bool rules_term_get(const void *context, size_t slot, text_rules_span *term) {
+    const rules_state *state = context;
+    const rules_term_entry *entry = NULL;
+    if (state == NULL || slot >= RULES_TERMS_MAX) {
+        return false;
     }
-    *out_end = text_off;
+    entry = &state->terms[slot];
+    if (entry->used != 1u || entry->length == 0 || entry->length > RULES_TERM_BYTES_MAX) {
+        return false;
+    }
+    *term = (text_rules_span){entry->bytes, entry->length};
     return true;
 }
 
-static bool right_boundary_ok(rules_span text, size_t end_off) {
-    uint32_t next_cp = 0;
-    if (end_off >= text.length) {
-        return true;
+static uint8_t rules_map_text_reason(uint8_t reason) {
+    if (reason == TEXT_RULES_REFUSE_TERM) {
+        return RULES_REFUSE_RESTRICTED_TERM;
     }
-    if (rules_utf8_next(text.bytes, text.length, end_off, &next_cp) == 0) {
-        return false;
+    if (reason == TEXT_RULES_REFUSE_PRICE) {
+        return RULES_REFUSE_PRICE;
     }
-    return !rules_is_word_cp(next_cp);
+    if (reason == TEXT_RULES_REFUSE_INVALID_UTF8) {
+        return RULES_REFUSE_INVALID_UTF8;
+    }
+    return RULES_OK;
 }
 
-static bool find_best_at(const rules_state *state, rules_span text, size_t offset, rules_match_pos *pos) {
-    bool found = false;
-    for (uint32_t slot = 0; slot < RULES_TERMS_MAX; slot++) {
-        const rules_term_entry *entry = &state->terms[slot];
-        rules_span term = {.bytes = entry->bytes, .length = entry->length};
-        size_t end_off = 0;
-        if (entry->used != 1u || entry->length == 0 || entry->length > RULES_TERM_BYTES_MAX) {
-            continue;
-        }
-        if (!match_term_at(text, offset, term, &end_off) || !right_boundary_ok(text, end_off)) {
-            continue;
-        }
-        if (!found || (end_off - offset) > pos->length) {
-            *pos = (rules_match_pos){rules_size_to_u32(offset), rules_size_to_u32(end_off - offset), slot};
-            found = true;
-        }
+static void rules_apply_text_result(const rules_state *state, const text_rules_answer *found,
+                                    rules_text_answer *answer) {
+    uint8_t reason = rules_map_text_reason(found->reason);
+    if (found->allowed == 1u) {
+        return;
     }
-    return found;
-}
-
-static void record_term_hit(const rules_state *state, rules_match_pos pos, rules_text_answer *answer) {
-    const rules_term_entry *entry = &state->terms[pos.slot];
-    rules_answer_refuse(answer, RULES_REFUSE_RESTRICTED_TERM, pos.offset, pos.length);
-    answer->term_len = entry->length;
-    memcpy(answer->term, entry->bytes, entry->length);
-}
-
-void rules_scan_terms(const rules_state *state, rules_span text, rules_text_answer *answer) {
-    size_t offset = 0;
-    while (offset < text.length) {
-        uint32_t codepoint = 0;
-        size_t width = rules_utf8_next(text.bytes, text.length, offset, &codepoint);
-        rules_match_pos pos = {0, 0, 0};
-        if (width == 0) {
-            rules_answer_refuse(answer, RULES_REFUSE_INVALID_UTF8, rules_size_to_u32(offset), 0);
-            return;
-        }
-        if (!rules_prev_is_word(text.bytes, offset) && find_best_at(state, text, offset, &pos)) {
-            record_term_hit(state, pos, answer);
-            return;
-        }
-        offset += width;
+    rules_answer_refuse(answer, reason, rules_size_to_u32(found->match_offset),
+                        rules_size_to_u32(found->match_len));
+    if (reason == RULES_REFUSE_RESTRICTED_TERM && state != NULL && found->term_slot < RULES_TERMS_MAX) {
+        const rules_term_entry *entry = &state->terms[found->term_slot];
+        answer->term_len = entry->length;
+        memcpy(answer->term, entry->bytes, entry->length);
     }
-}
-
-static bool validate_text_input(const uint8_t *bytes, size_t length, rules_text_answer *answer) {
-    size_t bad_offset = 0;
-    if (!rules_utf8_validate(bytes, length, &bad_offset)) {
-        rules_answer_refuse(answer, RULES_REFUSE_INVALID_UTF8, rules_size_to_u32(bad_offset), 0);
-        return false;
-    }
-    return true;
 }
 
 void rules_check_text(const rules_state *state, const uint8_t *bytes, size_t length, rules_text_answer *answer) {
-    rules_span text = {.bytes = bytes, .length = length};
+    text_rules_terms terms = {.context = state, .get = rules_term_get, .count = RULES_TERMS_MAX};
+    text_rules_span text = {.bytes = bytes, .length = length};
+    text_rules_answer found = {0};
     if (answer == NULL) {
         return;
     }
@@ -109,13 +71,22 @@ void rules_check_text(const rules_state *state, const uint8_t *bytes, size_t len
         rules_answer_refuse(answer, RULES_REFUSE_BAD_INPUT, 0, 0);
         return;
     }
-    if (!validate_text_input(bytes, length, answer)) {
-        return;
-    }
-    rules_scan_terms(state, text, answer);
+    text_rules_scan_terms(&terms, text, &found);
+    rules_apply_text_result(state, &found, answer);
 }
 
-static uint8_t check_post_text_args(const rules_state *state, const rules_post_text_req *request) {
+void rules_check_prices(const uint8_t *bytes, size_t length, rules_text_answer *answer) {
+    text_rules_span text = {.bytes = bytes, .length = length};
+    text_rules_answer found = {0};
+    if (answer == NULL) {
+        return;
+    }
+    rules_answer_clear(answer);
+    text_rules_scan_prices(text, &found);
+    rules_apply_text_result(NULL, &found, answer);
+}
+
+static uint8_t rules_check_post_text_args(const rules_state *state, const rules_post_text_req *request) {
     if (state == NULL || request == NULL) {
         return RULES_REFUSE_BAD_INPUT;
     }
@@ -125,30 +96,50 @@ static uint8_t check_post_text_args(const rules_state *state, const rules_post_t
     return RULES_OK;
 }
 
-static void scan_post_text(const rules_state *state, uint8_t channel, rules_span text, rules_text_answer *answer) {
-    const rules_cadence_set *cadence = NULL;
-    if (!validate_text_input(text.bytes, text.length, answer)) {
-        return;
-    }
-    rules_scan_terms(state, text, answer);
-    cadence = rules_channel_of(state, channel);
-    if (answer->allowed == 1u && cadence != NULL && cadence->forbid_prices == 1u) {
-        rules_scan_prices(text, answer);
-    }
-}
-
 void rules_check_post_text(const rules_state *state, const rules_post_text_req *request, rules_text_answer *answer) {
-    uint8_t problem = check_post_text_args(state, request);
-    rules_span text = {0};
+    uint8_t problem = rules_check_post_text_args(state, request);
+    const rules_cadence_set *cadence = NULL;
     if (answer == NULL) {
         return;
     }
-    rules_answer_clear(answer);
     if (problem != RULES_OK) {
         rules_answer_refuse(answer, problem, 0, 0);
         return;
     }
-    text.bytes = request->bytes;
-    text.length = request->length;
-    scan_post_text(state, request->channel, text, answer);
+    rules_check_text(state, request->bytes, request->length, answer);
+    cadence = rules_channel_of(state, request->channel);
+    if (answer->allowed == 1u && cadence != NULL && cadence->forbid_prices == 1u) {
+        rules_check_prices(request->bytes, request->length, answer);
+    }
+}
+
+bool rules_refuse_text(const void *rules, core_str_t text, uint8_t channel) {
+    const rules_post_text_req ask = {.bytes = (const uint8_t *)text.ptr, .length = text.len, .channel = channel};
+    rules_text_answer answer;
+    if (rules == NULL || text.ptr == NULL) return false;
+    rules_check_post_text(rules, &ask, &answer);
+    return answer.allowed != 1u;
+}
+
+bool rules_found_in_text(const rules_state *state, const uint8_t *bytes, size_t length,
+                         const rules_text_answer *found) {
+    rules_text_answer check;
+    if (state == NULL || bytes == NULL || length == 0u || found == NULL) return false;
+    if (found->reason != RULES_REFUSE_RESTRICTED_TERM || found->term_len == 0u) return false;
+    rules_check_text(state, bytes, length, &check);
+    if (check.allowed != 0u || check.reason != RULES_REFUSE_RESTRICTED_TERM) return false;
+    return check.term_len == found->term_len && memcmp(check.term, found->term, found->term_len) == 0;
+}
+
+uint8_t rules_posting_reason(uint8_t rules_reason) {
+    if (rules_reason == RULES_REFUSE_RESTRICTED_TERM) {
+        return POSTING_REASON_RESTRICTED_TERM;
+    }
+    if (rules_reason == RULES_REFUSE_PRICE) {
+        return POSTING_REASON_FORBIDDEN_PRICE;
+    }
+    if (rules_reason == RULES_REFUSE_INVALID_UTF8) {
+        return POSTING_REASON_INVALID_UTF8;
+    }
+    return POSTING_REASON_BAD_RULE;
 }

@@ -10,8 +10,8 @@ enum { AGAIN_PATH_BYTES = 128 };
 
 extern char again_scan_file[AGAIN_PATH_BYTES];
 
-bool again_files_make(void);
+__attribute__((warn_unused_result)) bool again_files_make(void);
 void again_files_remove(void);
-const char *again_files_settings(const char *credentials, uint8_t engine);
+__attribute__((warn_unused_result)) const char *again_files_settings(const char *credentials, uint8_t engine);
 
 #endif

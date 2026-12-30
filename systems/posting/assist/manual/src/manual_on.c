@@ -9,7 +9,7 @@ void manual_on_pub_due(const ev_view *view, const ev_head *head, const editorial
     clockwake_need need = {.seconds = 1u, .data_time = false};
     (void)head;
     if (state == NULL || event->mode != EDITORIAL_MODE_MANUAL) return;
-    (void)clockwake_after_step(out, ASSIST_CLOCK_WAKE, need, state->wake_s);
+    clockwake_after_step(out, ASSIST_CLOCK_WAKE, need, state->wake_s);
 }
 
 static uint32_t find_pending_due(const manual_state *state) {
@@ -24,15 +24,15 @@ static void emit_manual_outcome(ev_out *out, const manual_outcome *outcome) {
         if (outcome->emits[idx].kind == ASSIST_MANUAL_OPENED && outcome->emits[idx].len == sizeof(assist_manual_opened)) {
             assist_manual_opened opened;
             memcpy(&opened, outcome->emits[idx].payload, sizeof opened);
-            (void)manual_emit_opened(out, &opened);
+            manual_emit_opened(out, &opened);
         } else if (outcome->emits[idx].kind == ASSIST_MANUAL_ALERTED && outcome->emits[idx].len == sizeof(assist_manual_alerted)) {
             assist_manual_alerted alerted;
             memcpy(&alerted, outcome->emits[idx].payload, sizeof alerted);
-            (void)manual_emit_alerted(out, &alerted);
+            manual_emit_alerted(out, &alerted);
         } else if (outcome->emits[idx].kind == ASSIST_REJECTED && outcome->emits[idx].len == sizeof(assist_rejected)) {
             assist_rejected rejected;
             memcpy(&rejected, outcome->emits[idx].payload, sizeof rejected);
-            (void)manual_emit_rejected(out, &rejected);
+            manual_emit_rejected(out, &rejected);
         }
     }
 }
@@ -42,7 +42,7 @@ static void reject_manual_pending_due(ev_out *out, const uint8_t pub_id[ASSIST_I
     memset(&rejected, 0, sizeof rejected);
     memcpy(rejected.subject, pub_id, ASSIST_ID_BYTES);
     rejected.reason = reason;
-    (void)manual_emit_rejected(out, &rejected);
+    manual_emit_rejected(out, &rejected);
 }
 
 static void open_pending_due(const posting_content_state *content, const manual_state *state, uint32_t idx,
@@ -76,5 +76,5 @@ void manual_on_clock_tick(const ev_view *view, const ev_head *head, const clock_
         open_pending_due(content, state, idx, out);
         if (state->pending_count > 1u) need.seconds = 1u;
     }
-    (void)clockwake_after_tick(out, ASSIST_CLOCK_WAKE, need, event);
+    clockwake_after_tick(out, ASSIST_CLOCK_WAKE, need, event);
 }

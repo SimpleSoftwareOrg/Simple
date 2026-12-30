@@ -94,12 +94,11 @@ unsigned char *icash_request_emit_request(ev_out *out, const outcall_request *ev
     return payload + sizeof *event;
 }
 
-bool icash_request_emit_result(ev_out *out, const outcall_result *event) {
+void icash_request_emit_result(ev_out *out, const outcall_result *event) {
     unsigned char *payload = ev_reserve(out, ICASH_OUTCALL_RESULT, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 bool icash_request_emit_want(ev_out *out, const outcall_want *event) {

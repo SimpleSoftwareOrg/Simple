@@ -1,0 +1,50 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "press_ask",
+    srcs = [
+        "src/press_ask.c",
+        "src/press_ask_place.c",
+        "src/press_ask_rows.c",
+        "src/press_ask_sheet.c",
+        "src/press_ask_state.c",
+        "src/press_ask_steps.c",
+        "src/press_ask_text.c",
+    ],
+    headers = [
+        "press_ask.h",
+        "press_ask_desk.h",
+        "src/press_ask_internal.h",
+    ],
+    deps = [
+        "//apps/club/app:app",
+        "//apps/club/face:collect_day",
+        "//lib/base/core:core",
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/fmt/jw:jw",
+        "//lib/fmt/sha256:sha256",
+        "//systems/front/system:system",
+        "//systems/posting/editorial/posting_ask:posting_ask",
+        "//systems/posting/editorial/schedule:schedule",
+        "//systems/posting/shared/posting_content:posting_content",
+        "//systems/venue/people/people:people",
+        "//systems/venue/shared/venue_people:venue_people",
+    ],
+    exported_deps = [
+        "//lib/base/ports:ports",
+        "//lib/drv/pageserve:pageserve",
+        "//lib/rt/evhost:evhost",
+        "//lib/view/screenasks:screenasks",
+        "//systems/posting/editorial/posting_view:posting_view",
+    ],
+    visibility = ["//apps/club/clubd/..."],
+)
+
+c_library(
+    name = "held",
+    srcs = ["src/press_ask_held.c"],
+    exported_deps = [":press_ask"],
+    visibility = ["//apps/club/clubd/press_ask/..."],
+)
+
+c_test(name = "press_ask_desk_test", srcs = ["tests/press_ask_desk_test.c"], deps = [":held", ":press_ask"])

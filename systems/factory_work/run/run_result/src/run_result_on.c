@@ -53,7 +53,7 @@ static void remove_container(ev_out *out, const run_result_slot *slot, uint64_t 
 static void ask_retry(const ev_view *view, ev_out *out) {
     const run_result_table *table = run_result_read_table(view);
     clockwake_need need = {.seconds = 1, .data_time = false};
-    if (table != NULL) (void)clockwake_after_step(out, RUN_CLOCK_WAKE, need, table->wake_s);
+    if (table != NULL) clockwake_after_step(out, RUN_CLOCK_WAKE, need, table->wake_s);
 }
 
 static void send_anew(ev_out *out, const run_result_slot *slot) {
@@ -281,7 +281,7 @@ void run_result_on_ready(const ev_view *view, const ev_head *head, const run_pat
     told.met = at_most_a_byte(room->agent.met);
     told.not_met = at_most_a_byte(room->agent.not_met);
     told.not_checked = at_most_a_byte(room->agent.not_checked);
-    if ((told.met | told.not_met | told.not_checked) != 0u) (void)run_result_emit_read(out, &told);
+    if ((told.met | told.not_met | told.not_checked) != 0u) run_result_emit_read(out, &told);
 }
 
 void run_result_on_killed(const ev_view *view, const ev_head *head, const proc_killed *event, ev_out *out) {
@@ -356,7 +356,7 @@ static clockwake_need retry_due(const run_result_table *table, const ev_head *he
 void run_result_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
     const run_result_table *table = run_result_read_table(view);
     if (table == NULL) return;
-    (void)clockwake_after_tick(out, RUN_CLOCK_WAKE, retry_due(table, head, event, out), event);
+    clockwake_after_tick(out, RUN_CLOCK_WAKE, retry_due(table, head, event, out), event);
 }
 
 clockwake_need run_result_need_view(const ev_view *view, int64_t time_us) {

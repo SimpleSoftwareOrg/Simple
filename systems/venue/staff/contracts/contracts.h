@@ -172,28 +172,28 @@ _Static_assert(CONTRACTS_CAP == STAFF_CONTRACTS_MAX, "the contracts of the catal
 
 extern const ev_module contracts_module;
 
-uint32_t contracts_used(const contracts_book *book);
-const staff_contract *contracts_get(const contracts_book *book, uint16_t contract);
-size_t contracts_list(const contracts_book *book, const staff_contract **out, size_t cap);
-const staff_contract *contracts_of(const contracts_book *book, uint32_t person, int32_t day);
-bool contracts_declared(const contracts_book *book, uint32_t person, int32_t day);
-uint8_t contracts_role_of(const contracts_book *book, uint8_t position);
-const staff_approval *contracts_approval_of(const contracts_book *book, int32_t month_day);
-int32_t contracts_approved_on(const contracts_book *book, int32_t month_day);
-size_t contracts_approved_rows(const contracts_book *book, int32_t month_day, const contracts_rows_page *page);
+__attribute__((warn_unused_result)) uint32_t contracts_used(const contracts_book *book);
+__attribute__((warn_unused_result)) const staff_contract *contracts_get(const contracts_book *book, uint16_t contract);
+__attribute__((warn_unused_result)) size_t contracts_list(const contracts_book *book, const staff_contract **out, size_t cap);
+__attribute__((warn_unused_result)) const staff_contract *contracts_of(const contracts_book *book, uint32_t person, int32_t day);
+__attribute__((warn_unused_result)) bool contracts_declared(const contracts_book *book, uint32_t person, int32_t day);
+__attribute__((warn_unused_result)) uint8_t contracts_role_of(const contracts_book *book, uint8_t position);
+__attribute__((warn_unused_result)) const staff_approval *contracts_approval_of(const contracts_book *book, int32_t month_day);
+__attribute__((warn_unused_result)) int32_t contracts_approved_on(const contracts_book *book, int32_t month_day);
+__attribute__((warn_unused_result)) size_t contracts_approved_rows(const contracts_book *book, int32_t month_day, const contracts_rows_page *page);
 
-bool contracts_world_ok(const contracts_world *world);
-bool contracts_fingerprint(const contracts_world *world, int32_t month_day, contracts_print *out);
-size_t contracts_findings(const contracts_world *world, const worktime_range *range, contracts_found *found);
+__attribute__((warn_unused_result)) bool contracts_world_ok(const contracts_world *world);
+__attribute__((warn_unused_result)) bool contracts_fingerprint(const contracts_world *world, int32_t month_day, contracts_print *out);
+__attribute__((warn_unused_result)) size_t contracts_findings(const contracts_world *world, const worktime_range *range, contracts_found *found);
 void contracts_walk_all(const contracts_walk *walk);
-bool contracts_finding_before(const contracts_finding *left, const contracts_finding *right);
-bool contracts_blocking(uint8_t rule);
+__attribute__((warn_unused_result)) bool contracts_finding_before(const contracts_finding *left, const contracts_finding *right);
+__attribute__((warn_unused_result)) bool contracts_blocking(uint8_t rule);
 
 void contracts_staff_night(const contracts_world *world, int32_t night, contracts_staffing *out);
 void contracts_judge(const contracts_staffing *staffing, const venue_money_night *figures, uint8_t reg,
                      contracts_verdict *out);
-bool contracts_verdict_fails(const contracts_verdict *verdict);
-bool contracts_coverage(const contracts_world *world, const venue_money_money *money, int32_t night,
-                        contracts_night_cover *out);
+__attribute__((warn_unused_result)) bool contracts_verdict_fails(const contracts_verdict *verdict);
+__attribute__((warn_unused_result)) bool contracts_coverage(const contracts_world *world, const venue_money_money *money, int32_t night,
+                                                            contracts_night_cover *out);
 
 #endif

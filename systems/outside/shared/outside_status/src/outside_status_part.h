@@ -16,13 +16,13 @@ typedef struct outside_status_verdict {
     uint32_t skipped;
 } outside_status_verdict;
 
-int64_t outside_status_seconds_of(int64_t time_us);
+__attribute__((warn_unused_result)) int64_t outside_status_seconds_of(int64_t time_us);
 void outside_status_open(outside_status_adapter *adapter, const ev_head *head, uint32_t call);
 void outside_status_close(outside_status_adapter *adapter, const ev_head *head, uint32_t call,
                           const outside_status_verdict *verdict);
 void outside_status_restart(outside_status_status *state);
-bool outside_status_gone_of(const icash_ended *ended);
-bool outside_status_void_refused_of(const icash_ended *ended);
+__attribute__((warn_unused_result)) bool outside_status_gone_of(const icash_ended *ended);
+__attribute__((warn_unused_result)) bool outside_status_void_refused_of(const icash_ended *ended);
 void outside_status_count_gone(outside_status_gone *gone, const outside_status_adapter *adapter, const ev_head *head);
 void outside_status_count_refused(outside_status_gone *gone);
 void outside_status_list_page(outside_status_list *list, const icash_started *started);

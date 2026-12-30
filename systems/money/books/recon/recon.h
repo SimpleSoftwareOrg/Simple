@@ -205,43 +205,43 @@ static const int64_t RECON_AMOUNT_MAX_CENTS = 10000000000;
 extern const ev_module recon_module;
 
 void recon_closed_clear(recon_closed *closed);
-bool recon_closed_add(recon_closed *closed, int32_t day);
-bool recon_closed_has(const recon_closed *closed, int32_t day);
+__attribute__((warn_unused_result)) bool recon_closed_add(recon_closed *closed, int32_t day);
+__attribute__((warn_unused_result)) bool recon_closed_has(const recon_closed *closed, int32_t day);
 
 void recon_draft_clear(recon_draft *draft);
-bool recon_draft_add(recon_draft *draft, const recon_matches *book, const books_recon_member_added *fact);
-uint8_t recon_member_check(const recon_reads *reads, const recon_draft *draft, const recon_candidate *candidate,
-                           books_recon_member_added *fact);
-uint8_t recon_dissolve_check(const recon_reads *reads, const recon_dissolving *dissolving);
-books_recon_rejected recon_rejected_member(const books_recon_member_added *member, uint8_t reason);
-books_recon_rejected recon_rejected_dissolve(uint32_t match, uint8_t reason);
+__attribute__((warn_unused_result)) bool recon_draft_add(recon_draft *draft, const recon_matches *book, const books_recon_member_added *fact);
+__attribute__((warn_unused_result)) uint8_t recon_member_check(const recon_reads *reads, const recon_draft *draft, const recon_candidate *candidate,
+                                                               books_recon_member_added *fact);
+__attribute__((warn_unused_result)) uint8_t recon_dissolve_check(const recon_reads *reads, const recon_dissolving *dissolving);
+__attribute__((warn_unused_result)) books_recon_rejected recon_rejected_member(const books_recon_member_added *member, uint8_t reason);
+__attribute__((warn_unused_result)) books_recon_rejected recon_rejected_dissolve(uint32_t match, uint8_t reason);
 
-const recon_match *recon_match_of(const recon_matches *book, uint32_t match);
-size_t recon_members_of(const recon_matches *book, uint32_t match, const recon_member **listed, size_t cap);
-int64_t recon_allocated_of(const recon_matches *book, uint8_t kind, uint32_t ref);
-int64_t recon_line_allocated(const recon_matches *book, uint32_t line);
-int64_t recon_cash_allocated(const recon_matches *book, uint32_t entry);
-int64_t recon_invoice_allocated(const recon_matches *book, uint32_t invoice);
-int64_t recon_request_allocated(const recon_matches *book, uint32_t request);
-uint8_t recon_unbalanced_of(const recon_matches *book, uint8_t kind, uint32_t ref);
-size_t recon_matches_of(const recon_matches *book, recon_ref subject, uint32_t *listed, size_t cap);
-uint32_t recon_month_unbalanced(const recon_matches *book, int32_t month_day);
-bool recon_line_matched(const recon_matches *book, const recon_line *line);
-bool recon_cash_matched(const recon_matches *book, const money_ledger_shared_ledger *ledger, uint32_t entry);
-bool recon_open_cash(const recon_matches *book, const money_ledger_shared_ledger *ledger, int32_t month_day,
-                     recon_open *report);
-bool recon_open_line(const recon_matches *book, const recon_line *line, recon_open *report);
-bool recon_transit(const recon_matches *book, int32_t month_day, recon_in_transit *report);
-bool recon_match_in_transit(const recon_matches *book, uint32_t match);
-bool recon_reason_sum(const recon_matches *book, int32_t month_day, recon_reason_filter filter, int64_t *sum);
-core_str_t recon_text(const recon_matches *book, uint32_t match, uint8_t field);
-bool recon_text_missing(const recon_matches *book, uint32_t match, uint8_t field);
+__attribute__((warn_unused_result)) const recon_match *recon_match_of(const recon_matches *book, uint32_t match);
+__attribute__((warn_unused_result)) size_t recon_members_of(const recon_matches *book, uint32_t match, const recon_member **listed, size_t cap);
+__attribute__((warn_unused_result)) int64_t recon_allocated_of(const recon_matches *book, uint8_t kind, uint32_t ref);
+__attribute__((warn_unused_result)) int64_t recon_line_allocated(const recon_matches *book, uint32_t line);
+__attribute__((warn_unused_result)) int64_t recon_cash_allocated(const recon_matches *book, uint32_t entry);
+__attribute__((warn_unused_result)) int64_t recon_invoice_allocated(const recon_matches *book, uint32_t invoice);
+__attribute__((warn_unused_result)) int64_t recon_request_allocated(const recon_matches *book, uint32_t request);
+__attribute__((warn_unused_result)) uint8_t recon_unbalanced_of(const recon_matches *book, uint8_t kind, uint32_t ref);
+__attribute__((warn_unused_result)) size_t recon_matches_of(const recon_matches *book, recon_ref subject, uint32_t *listed, size_t cap);
+__attribute__((warn_unused_result)) uint32_t recon_month_unbalanced(const recon_matches *book, int32_t month_day);
+__attribute__((warn_unused_result)) bool recon_line_matched(const recon_matches *book, const recon_line *line);
+__attribute__((warn_unused_result)) bool recon_cash_matched(const recon_matches *book, const money_ledger_shared_ledger *ledger, uint32_t entry);
+__attribute__((warn_unused_result)) bool recon_open_cash(const recon_matches *book, const money_ledger_shared_ledger *ledger, int32_t month_day,
+                                                         recon_open *report);
+__attribute__((warn_unused_result)) bool recon_open_line(const recon_matches *book, const recon_line *line, recon_open *report);
+__attribute__((warn_unused_result)) bool recon_transit(const recon_matches *book, int32_t month_day, recon_in_transit *report);
+__attribute__((warn_unused_result)) bool recon_match_in_transit(const recon_matches *book, uint32_t match);
+__attribute__((warn_unused_result)) bool recon_reason_sum(const recon_matches *book, int32_t month_day, recon_reason_filter filter, int64_t *sum);
+__attribute__((warn_unused_result)) core_str_t recon_text(const recon_matches *book, uint32_t match, uint8_t field);
+__attribute__((warn_unused_result)) bool recon_text_missing(const recon_matches *book, uint32_t match, uint8_t field);
 
-core_str_t recon_kind_name(uint8_t kind);
-bool recon_kind_from_name(core_str_t name, uint8_t *kind);
-core_str_t recon_reason_name(uint8_t reason);
-bool recon_reason_from_name(core_str_t name, uint8_t *reason);
-core_str_t recon_undocumented_name(uint8_t undocumented);
-bool recon_undocumented_from_name(core_str_t name, uint8_t *undocumented);
+__attribute__((warn_unused_result)) core_str_t recon_kind_name(uint8_t kind);
+__attribute__((warn_unused_result)) bool recon_kind_from_name(core_str_t name, uint8_t *kind);
+__attribute__((warn_unused_result)) core_str_t recon_reason_name(uint8_t reason);
+__attribute__((warn_unused_result)) bool recon_reason_from_name(core_str_t name, uint8_t *reason);
+__attribute__((warn_unused_result)) core_str_t recon_undocumented_name(uint8_t undocumented);
+__attribute__((warn_unused_result)) bool recon_undocumented_from_name(core_str_t name, uint8_t *undocumented);
 
 #endif

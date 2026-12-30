@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "apps/factory/app/factory_app.h"
+#include "apps/factory/first/first.h"
 #include "apps/factory/root/factory_stream.h"
 #include "lib/view/uiscreens/uiscreens.h"
 #include "systems/factory_work/run/run_disk/run_disk.h"
@@ -12,15 +13,15 @@
 
 enum {
     FACTORY_LOOK_SURFACES = 2,
-    FACTORY_LOOK_COMPS = RUN_SCREEN_COMPS,
-    FACTORY_LOOK_PROPS = RUN_SCREEN_PROPS,
-    FACTORY_LOOK_DATA = RUN_SCREEN_DATA,
+    FACTORY_LOOK_COMPS = FIRST_COMPS,
+    FACTORY_LOOK_PROPS = FIRST_PROPS,
+    FACTORY_LOOK_DATA = FIRST_DATA,
     FACTORY_LOOK_TEXT = 131072,
     FACTORY_SURFACE_COUNT = 0,
     FACTORY_SURFACE_RUN = 1
 };
 
-_Static_assert(FACTORY_LOOK_TEXT >= RUN_SCREEN_TEXT, "the run surface fits an arena");
+_Static_assert(FACTORY_LOOK_TEXT >= FIRST_TEXT, "the run surface fits an arena");
 
 typedef struct factory_look_arena {
     a2ui_view_comp_t comps[FACTORY_LOOK_COMPS];
@@ -35,10 +36,14 @@ typedef struct factory_screen_state {
     uint32_t has_ledger;
     uint32_t has_issues;
     uint32_t has_disk;
+    uint32_t has_projects;
+    uint32_t spare;
     run_view run;
     run_ledger_book ledger;
     run_issues_book issues;
     run_disk_state disk;
+    project_book projects;
+    first_facts first;
 } factory_screen_state;
 
 typedef struct factory_look_room {
@@ -47,6 +52,8 @@ typedef struct factory_look_room {
     factory_look_arena arenas[2 * FACTORY_LOOK_SURFACES];
     a2ui_view_scratch_t scratch;
     factory_screen_state state;
+    panels_room pages;
+    first_memory memory;
     run_screen_cursor cursors[UISCREENS_SLOTS];
     const evhost *host;
 } factory_look_room;
@@ -55,19 +62,26 @@ static const char FACTORY_COUNT_SELECTOR[] = "screen.count";
 static const char FACTORY_LEDGER_SELECTOR[] = "run.ledger";
 static const char FACTORY_ISSUES_SELECTOR[] = "run.issues";
 static const char FACTORY_DISK_SELECTOR[] = "run.disk";
+static const char FACTORY_PROJECTS_SELECTOR[] = "factory.projects";
 
 static factory_look_room factory_look;
 static uiscreens factory_screens;
 
-static a2ui_view_rc_t factory_screens_run(const factory_screen_state *state, uiscreens_draw *part) {
-    disk_words_view disk = run_disk_view(state->has_disk != 0u ? &state->disk : NULL, state->run.now_us);
-    run_screen_sight sight = {.screen = &state->run,
+static run_screen_sight factory_screens_sight(const factory_screen_state *state, const disk_words_view *disk) {
+    return (run_screen_sight){.screen = &state->run,
                               .ledger = state->has_ledger != 0u ? &state->ledger : NULL,
                               .issues = state->has_issues != 0u ? &state->issues : NULL,
-                              .disk = &disk};
+                              .disk = disk,
+                              .projects = state->has_projects != 0u ? &state->projects : NULL};
+}
+
+static a2ui_view_rc_t factory_screens_run(const factory_screen_state *state, uiscreens_draw *part) {
+    disk_words_view disk = run_disk_view(state->has_disk != 0u ? &state->disk : NULL, state->run.now_us);
+    run_screen_sight run = factory_screens_sight(state, &disk);
+    first_sight sight = {.run = &run, .facts = &state->first, .room = &factory_look.pages};
     part->state = &sight;
     part->bytes = sizeof sight;
-    return run_screen_render(part);
+    return first_render(part);
 }
 
 static a2ui_view_rc_t factory_screens_render(const uiscreens_draw *draw) {
@@ -97,6 +111,7 @@ bool factory_screens_ready(const evhost *host) {
                                .scratch = &factory_look.scratch, .surface_count = FACTORY_LOOK_SURFACES};
     if (host == NULL) return false;
     memset(&factory_look.state, 0, sizeof factory_look.state);
+    memset(&factory_look.memory, 0, sizeof factory_look.memory);
     memset(factory_look.cursors, 0, sizeof factory_look.cursors);
     factory_look.host = host;
     for (uint32_t index = 0; index < FACTORY_LOOK_SURFACES; index++) {
@@ -115,14 +130,28 @@ static uint32_t factory_screens_take(const char *name, void *into, uint32_t size
     return 1;
 }
 
+static core_str_t factory_screens_stored(const void *context, const uint8_t *hash) {
+    uint32_t bytes = 0;
+    const unsigned char *held = evhost_blob(context, hash, &bytes);
+    return held == NULL ? (core_str_t){NULL, 0} : (core_str_t){(const char *)held, bytes};
+}
+
+static void factory_screens_first(factory_screen_state *state) {
+    run_screen_sight run = factory_screens_sight(state, NULL);
+    first_from from = {.sight = &run, .stored = factory_screens_stored, .context = factory_look.host, .memory = &factory_look.memory};
+    first_facts_fill(&state->first, &from);
+}
+
 static void factory_screens_copy(const uistream_ask *ask) {
     factory_screen_state *state = &factory_look.state;
     state->has_count = factory_screens_take(FACTORY_COUNT_SELECTOR, &state->count, sizeof state->count);
     state->has_ledger = factory_screens_take(FACTORY_LEDGER_SELECTOR, &state->ledger, sizeof state->ledger);
     state->has_issues = factory_screens_take(FACTORY_ISSUES_SELECTOR, &state->issues, sizeof state->issues);
     state->has_disk = factory_screens_take(FACTORY_DISK_SELECTOR, &state->disk, sizeof state->disk);
+    state->has_projects = factory_screens_take(FACTORY_PROJECTS_SELECTOR, &state->projects, sizeof state->projects);
     if (ask->state != NULL && ask->bytes == sizeof state->run) memcpy(&state->run, ask->state, sizeof state->run);
     else memset(&state->run, 0, sizeof state->run);
+    factory_screens_first(state);
 }
 
 static void factory_screens_append(uistream_ask *ask) {

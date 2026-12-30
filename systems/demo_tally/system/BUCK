@@ -1,10 +1,12 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_library", "c_shared", "c_test")
 
 c_library(
     name = "system",
     srcs = ["tally_system.c", "tally_served.c"],
     headers = ["tally_system.h"],
     deps = [
+        ":rows",
+        ":states",
         "//lib/mod/call:call",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/declare:declare",
@@ -19,6 +21,38 @@ c_library(
     exported_deps = ["//lib/rt/evdecl:evdecl"],
     visibility = ["PUBLIC"],
 )
+
+c_library(name = "rows", headers = ["tally_rows.h"], visibility = ["//systems/demo_tally/system/..."])
+
+c_library(
+    name = "states",
+    srcs = ["tally_states.c"],
+    headers = ["tally_states.h"],
+    exported_deps = [
+        "//lib/mod/roll:roll",
+        "//systems/demo_tally/counts/counter:counter",
+    ],
+)
+
+c_library(
+    name = "file",
+    srcs = ["tally_export.c", "tally_file.c"],
+    headers = ["tally_export.h", "tally_file.h"],
+    deps = [
+        ":rows",
+        ":states",
+        "//lib/mod/roll:roll",
+        "//systems/demo_tally/counts/catalog:catalog",
+        "//systems/demo_tally/counts/counter:counter",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evgraft:evgraft_export",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_shared(name = "tally_so", deps = [":file"], symbol = "simple_system", max_bytes = 65536)
 
 c_library(
     name = "bench",
@@ -47,6 +81,45 @@ c_test(name = "tally_instances_test", srcs = ["tests/tally_instances_test.c"], d
 c_test(name = "tally_wiring_test", srcs = ["tests/tally_wiring_test.c"], deps = _DEPS)
 
 c_test(name = "tally_plan_test", srcs = ["tests/tally_plan_test.c"], deps = _DEPS)
+
+c_library(
+    name = "file_bench",
+    srcs = ["tests/file_bench.c"],
+    headers = ["tests/file_bench.h"],
+    deps = [
+        "//lib/rt/evstep:evstep",
+        "//systems/demo_tally/counts/catalog:catalog",
+    ],
+    exported_deps = ["//lib/rt/evplan:evplan"],
+)
+
+c_test(
+    name = "tally_load_test",
+    srcs = ["tests/tally_load_test.c"],
+    deps = [
+        ":file_bench",
+        ":system",
+        ":tally_so_bytes",
+        "//lib/fmt/sha256:sha256",
+        "//lib/io/posix_dl:dl_kit",
+        "//lib/io/posix_dl:posix_dl",
+        "//lib/rt/evgraft:evgraft",
+    ],
+)
+
+c_test(
+    name = "tally_file_test",
+    srcs = ["tests/tally_file_test.c"],
+    deps = [
+        ":file",
+        ":file_bench",
+        ":system",
+        "//lib/rt/evgraft:evgraft",
+        "//lib/rt/evplan:evplan",
+        "//systems/demo_tally/counts/catalog:catalog",
+        "//systems/demo_tally/counts/counter:counter",
+    ],
+)
 
 c_library(
     name = "served_bench",

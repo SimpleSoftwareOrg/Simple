@@ -1,0 +1,78 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "hwwarn_lib",
+    srcs = [
+        "src/hwwarn.c",
+        "src/hwwarn_follow.c",
+        "src/hwwarn_say.c",
+        "src/hwwarn_settings.c",
+        "src/hwwarn_walk.c",
+        "src/hwwarn_wear.c",
+        "src/hwwarn_words.c",
+    ],
+    headers = [
+        "hwwarn.h",
+        "src/hwwarn_parts.h",
+    ],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//tools/hwmeter:hwkeep",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/ds/fillrule:fillrule",
+        "//lib/ds/harmrule:harmrule",
+        "//lib/fmt/alarmline:alarmline",
+        "//lib/fmt/hwline:hwline",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "hwwarn",
+    srcs = ["src/hwwarn_main.c"],
+    deps = [
+        ":hwwarn_lib",
+        "//lib/io/posix_clock:posix_clock",
+        "//lib/io/posix_fs:posix_fs",
+        "//tools/hwmeter:hwprint",
+        "//tools/hwmeter:hwsys",
+    ],
+)
+
+c_library(
+    name = "hwwarn_kit",
+    srcs = ["tests/hwwarn_kit.c"],
+    headers = ["tests/hwwarn_kit.h"],
+    deps = ["//tools/hwmeter:hwkeep"],
+    exported_deps = [
+        ":hwwarn_lib",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+c_test(
+    name = "hwwarn_look_test",
+    srcs = ["tests/hwwarn_look_test.c"],
+    deps = [":hwwarn_kit"],
+)
+
+c_test(
+    name = "hwwarn_settings_test",
+    srcs = ["tests/hwwarn_settings_test.c"],
+    deps = [":hwwarn_kit"],
+)
+
+c_test(
+    name = "hwwarn_wear_test",
+    srcs = ["tests/hwwarn_wear_test.c"],
+    deps = [":hwwarn_kit"],
+)
+
+c_fuzz(
+    name = "hwwarn_fuzz",
+    srcs = ["tests/hwwarn_fuzz.c"],
+    deps = [":hwwarn_kit"],
+)

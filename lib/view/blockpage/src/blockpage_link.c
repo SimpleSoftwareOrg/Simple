@@ -1,0 +1,49 @@
+#include "lib/fmt/url/url.h"
+#include "lib/view/blockpage/src/blockpage_internal.h"
+
+static core_str_t link_address(const blockpage_work *work, core_str_t name) {
+    const blockpage_page *page = &work->build->page;
+    for (uint32_t index = 0; page->links != NULL && index < page->link_count; index++) {
+        const blockpage_link *link = &page->links[index];
+        if (!core_str_eq(link->name, name)) continue;
+        return link->address.len <= SCREENFRAME_LINK_BYTES && http_url_opens(link->address) ? link->address : (core_str_t){0};
+    }
+    return (core_str_t){0};
+}
+
+static bool link_missing(const blockpage_work *work, const screendoc_part *part) {
+    core_str_t name = screendoc_link_of(json_obj_get(part->value, core_str_from_cstr("action")));
+    return name.len > 0 && link_address(work, name).len == 0;
+}
+
+bool blockpage_part_plain(const blockpage_work *work, uint32_t index) {
+    if (index >= SCREENDOC_PARTS_MAX) return false;
+    if ((work->block->plain[index / BLOCKPAGE_PLAIN_BITS] >> (index % BLOCKPAGE_PLAIN_BITS) & 1) == 0) return false;
+    return core_str_eq(frame_key(work->block->doc->parts[index].value, "component"), core_str_from_cstr("Button"));
+}
+
+static bool link_arrow(const blockpage_work *work, const screendoc_part *part) {
+    if (part->button == 0 || !blockpage_part_plain(work, part->button - 1)) return false;
+    if (!core_str_eq(frame_key(part->value, "component"), core_str_from_cstr("Icon"))) return false;
+    return core_str_eq(frame_key(part->value, "name"), core_str_from_cstr("arrowForward"));
+}
+
+bool blockpage_link_gone(const blockpage_work *work, const screendoc_part *part) {
+    const screendoc *doc = work->block->doc;
+    return link_missing(work, part) || link_arrow(work, part) || (part->button > 0 && link_missing(work, &doc->parts[part->button - 1]));
+}
+
+bool blockpage_name_gone(const blockpage_work *work, core_str_t name) {
+    const screendoc *doc = work->block->doc;
+    uint32_t index = screendoc_part_named(doc, name);
+    return index < doc->part_count && blockpage_link_gone(work, &doc->parts[index]);
+}
+
+bool blockpage_link_put(blockpage_work *work, const json_value_t *action) {
+    core_str_t name = screendoc_link_of(action);
+    if (name.len == 0) return false;
+    frame_put(&work->parts, "{'functionCall':{'@call':'openUrl','args':{'url':", name);
+    frame_put_string(&work->parts, link_address(work, name));
+    frame_put(&work->parts, "}}}", name);
+    return true;
+}

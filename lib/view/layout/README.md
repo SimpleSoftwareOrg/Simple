@@ -38,7 +38,8 @@ name    = a-z *23(a-z / 0-9 / "_")
 - A panel stands once in the whole layout. There are no spaces, and nothing after the end. One layout has one text.
 - Limits: 16 panels, 8 groups together with the sides, 7 splits, 4 splits inside each other, 8 tabs or tiles in a group, 640 bytes.
 - **The longest text** without `phone` has 593 bytes. A long `phone` can pass 640 bytes; such a text is refused, and so is a change that
-  would lead to it (`LAYOUT_LONG`).
+  would lead to it (`LAYOUT_LONG`). With panel names of at most 12 letters every allowed layout fits: it has at most 616 bytes, also when
+  `phone` names all 16 panels. With names of 24 letters it can need 725 bytes with five names in `phone`, and 1,000 with all of them.
 
 ## Changes
 
@@ -95,12 +96,13 @@ the order for narrow screens, counted from 1 (0: not in it). Unused places are z
 | Test | Covers |
 |---|---|
 | `layout_text_test` | every line of `tests/layouts.txt`, the tree of two texts, sides out of order or twice, repeated names, `phone`, too little room |
-| `layout_limits_test` | each limit at its edge and one over it |
+| `layout_limits_test` | each limit at its edge and one over it, the longest texts with names of 12 and of 24 letters |
 | `layout_change_test` | every kind of change, joined shares byte for byte, every reason of refusal |
 | `layout_lines_test` | sides, tiles, the open tab and `phone`, each line by examples |
 | `layout_random_test` | 100,000 random changes with all lines: a valid layout with the expected panels that reads back the same |
 | `layout_change_fuzz` | any line: a refused one changes nothing, an accepted one leaves a valid layout |
 | `layout_text_fuzz` | an accepted text writes back byte for byte, a refused one leaves an empty tree |
 
-A line of `tests/layouts.txt` is `good TEXT` or `bad REASON TEXT`. The renderer reads the same file, so keep it plain. REASON is the
-name of the `layout_rc` in lower case; a text with two faults has the reason this reader meets first.
+A line of `tests/layouts.txt` is `good TEXT` or `bad REASON TEXT`. The renderer reads the same file, so keep it plain. The standard
+layouts of the first application stand in it as good lines. REASON is the name of the `layout_rc` in lower case; a text with two faults
+has the reason this reader meets first.

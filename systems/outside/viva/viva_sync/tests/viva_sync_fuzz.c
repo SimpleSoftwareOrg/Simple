@@ -36,6 +36,8 @@ typedef struct fuzz_reader {
     size_t offset;
 } fuzz_reader;
 
+static const uint32_t late_mix = 0x9E3779B1u;
+
 static viva_sync_sync sync_state;
 static viva_sync_sync before;
 static _Alignas(8) unsigned char payload[FUZZ_PAYLOAD_BYTES];
@@ -137,6 +139,7 @@ static void seed_state(fuzz_reader *reader) {
     sync_state.last_outcome = take_byte(reader) % 12u;
     seed_times(reader, &sync_state);
     seed_tables(reader, &sync_state);
+    sync_state.late = sync_state.call * late_mix;
     if ((flags & RAW_STATE) != 0) take(reader, &sync_state, sizeof sync_state);
 }
 

@@ -7,6 +7,7 @@
 #include "lib/rt/evcat/evcat.h"
 #include "lib/rt/evtest/evtest.h"
 #include "systems/money/pos/view_categories/tests/view_categories_bench.h"
+#include "systems/money/pos/view_categories/tests/view_categories_data_kit.h"
 #include "systems/money/pos/view_categories/tests/view_categories_model.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
@@ -227,12 +228,66 @@ static void check_kit(const fuzz_case *current) {
     require(text_agrees(current, shown, is_error, true));
 }
 
+static void view_categories_fuzz_check_page(const fuzz_case *current, bool with_scratch) {
+    static vc_data_reply reply;
+    pos_answered_categories page_answered = current->answered;
+    vc_direct_input input = {.answered = &page_answered, .tail = current->tail, .tail_bytes = current->tail_bytes,
+                             .menu = &work, .with_scratch = with_scratch};
+    bool is_list = current->answered.call.ticket.tool == POS_TOOL_LIST_CATEGORIES &&
+                   current->answered.outcome == POS_OUTCOME_READ && current->tail_bytes == 0u &&
+                   current->answered.text_bytes == 0u && with_scratch;
+    rows_place found = {0};
+    page_answered.call.ticket.conn = VC_PAGE_CONN;
+    require(vc_data_direct_call(&input, &reply));
+    require(reply.fixed.overflow == 0u);
+    if (is_list) {
+        require(reply.fixed.is_error == 0u);
+        require(rows_data_open(&reply.data, reply.tail, reply.fixed.bytes, &view_categories_list_table));
+        require(!rows_data_unnamed(&reply.data, &found) && !rows_data_idless(&reply.data, &found));
+        return;
+    }
+    require(reply.fixed.is_error == 1u);
+    require(model.is_error ? reply.fixed.bytes == 0u : reply.fixed.bytes == 1u);
+    require(model.is_error ? rows_look_why(&reply.fixed) == NULL : rows_look_why(&reply.fixed) != NULL);
+}
+
+static void view_categories_fuzz_check_reads(const fuzz_case *current, const uint8_t *data) {
+    static view_categories_scratch scratch;
+    static unsigned char place[ROWS_TAIL_MAX];
+    rows_data data_view;
+    rows_place found = {0};
+    uint32_t raw_cap = (uint32_t)data[18] | ((uint32_t)data[19] << 8u);
+    uint32_t capacity = raw_cap % (ROWS_TAIL_MAX + 1u);
+    uint32_t bytes = 0;
+    uint32_t before = 0;
+    view_categories_read read = {.menu = &work, .scratch = &scratch, .before = data[20],
+                                 .group = current->answered.group, .rows = (uint8_t)(data[21] % 42u)};
+    core_str_t text = {.ptr = (const char *)current->tail, .len = current->tail_bytes};
+    if (view_categories_list_collect(&read, place, capacity, &bytes)) {
+        require(bytes <= capacity);
+        require(rows_data_open(&data_view, place, bytes, &view_categories_page_table));
+        require(!rows_data_unnamed(&data_view, &found));
+    }
+    (void)view_categories_list_before(&read, text, &before);
+    read.owner = data[21] >= 42u;
+    if (view_categories_waiting_collect(&read, place, capacity, &bytes)) {
+        require(read.owner && bytes <= capacity);
+        require(rows_data_open(&data_view, place, bytes, &view_categories_waiting_table));
+        require(!rows_data_unnamed(&data_view, &found) && !rows_data_idless(&data_view, &found));
+    }
+    (void)view_categories_waiting_before(&read, text, &before);
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     static fuzz_case current;
+    bool with_scratch;
     if (size < HEADER_BYTES) return 0;
     prepare(data);
     start_case(&current, data, size);
-    check_direct(&current, (data[14] & 0xC0u) != 0xC0u);
+    with_scratch = (data[14] & 0xC0u) != 0xC0u;
+    check_direct(&current, with_scratch);
+    view_categories_fuzz_check_page(&current, with_scratch);
+    view_categories_fuzz_check_reads(&current, data);
     if (current.agree && (data[14] & 0x70u) == 0x70u) check_kit(&current);
     return 0;
 }

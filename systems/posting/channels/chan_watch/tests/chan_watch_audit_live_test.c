@@ -277,7 +277,103 @@ static void chan_watch_audit_t_the_right_number_ends_the_watch_of_the_mistyped_o
     CHECK_EQ_U64(test, chan_watch_audit_watched_after(test, EDITORIAL_PUB_ACTOR_SYSTEM, "live0_2"), 3);
 }
 
+static void chan_watch_audit_setup_gone_item(ctest_t *test, uint32_t pub_num, uint32_t repeat_s) {
+    channels_gone gone;
+    CHECK(test, chan_watch_audit_setup_fold_channel());
+    CHECK(test, chan_watch_bench_set_config(120u, repeat_s, 14u));
+    CHECK(test, chan_watch_bench_pub_due(pub_num, pub_num + 100u, 3u, 3u));
+    CHECK(test, chan_watch_bench_pub_live(pub_num, 3u, CHAN_WATCH_BENCH_BASE_TIME_S, "live_keep"));
+    memset(&gone, 0, sizeof gone);
+    chan_watch_bench_make_id(gone.pub_id, pub_num);
+    gone.gone_utc = CHAN_WATCH_BENCH_BASE_TIME_S + 200;
+    gone.channel = 3u;
+    gone.absent_count = 2u;
+    CHECK(test, chan_watch_audit_fold_event(CHANNELS_GONE, &gone, NULL, 0u));
+}
+
+static void chan_watch_audit_t_person_live_restarts_gone_with_repeat_s(ctest_t *test) {
+    editorial_pub_live sys_live = chan_watch_audit_make_live(401u, 3u, 0u, 0u);
+    editorial_pub_live person_live = chan_watch_audit_make_live(401u, 3u, 0u, 0u);
+    static chan_watch_book preset;
+    const chan_watch_item *item;
+    int64_t expected_until;
+    chan_watch_audit_setup_gone_item(test, 401u, 1800u);
+    chan_watch_audit_snapshot(&preset);
+    preset.items[0].alert_sent = 1u;
+    CHECK(test, chan_watch_bench_preset(&preset));
+    person_live.actor = EDITORIAL_PUB_ACTOR_PERSON;
+    person_live.live_utc = CHAN_WATCH_BENCH_BASE_TIME_S + 900;
+    expected_until = chan_watch_bench_book()->items[0].until_utc;
+    CHECK(test, chan_watch_audit_fold_live(&sys_live, NULL, 0u));
+    CHECK_EQ_U64(test, chan_watch_bench_book()->items[0].state, CHAN_WATCH_STATE_GONE);
+    CHECK(test, chan_watch_audit_fold_live(&person_live, NULL, 0u));
+    item = &chan_watch_bench_book()->items[0];
+    CHECK_EQ_U64(test, item->state, CHAN_WATCH_STATE_WAITING);
+    CHECK_EQ_U64(test, item->wait_s, 1800u);
+    CHECK_EQ_U64(test, item->absent_count, 0u);
+    CHECK_EQ_U64(test, item->alert_sent, 0u);
+    CHECK_EQ_I64(test, item->live_utc, CHAN_WATCH_BENCH_BASE_TIME_S);
+    CHECK_EQ_I64(test, item->until_utc, expected_until);
+    CHECK_EQ_U64(test, item->revision, 3u);
+    CHECK_EQ_U64(test, item->remote_id_bytes, 9u);
+    CHECK_EQ_STR(test, item->remote_id, "live_keep");
+}
+
+static void chan_watch_audit_t_person_live_gone_over_or_unwatched_stays(ctest_t *test) {
+    editorial_pub_live person_live = chan_watch_audit_make_live(402u, 3u, 0u, 0u);
+    static chan_watch_book preset;
+    channels_gone gone;
+    person_live.actor = EDITORIAL_PUB_ACTOR_PERSON;
+    chan_watch_audit_setup_gone_item(test, 402u, 1800u);
+    chan_watch_audit_snapshot(&preset);
+    preset.items[0].until_utc = CHAN_WATCH_BENCH_BASE_TIME_S;
+    CHECK(test, chan_watch_bench_preset(&preset));
+    CHECK(test, chan_watch_audit_fold_live(&person_live, NULL, 0u));
+    CHECK_EQ_U64(test, chan_watch_bench_book()->items[0].state, CHAN_WATCH_STATE_GONE);
+    CHECK(test, chan_watch_bench_open());
+    CHECK(test, chan_watch_bench_add_channel(3u, 3u, EDITORIAL_MODE_API, EDITORIAL_CLASS_LISTING));
+    CHECK(test, chan_watch_bench_pub_live(403u, 3u, CHAN_WATCH_BENCH_BASE_TIME_S, "live_wait"));
+    person_live = chan_watch_audit_make_live(403u, 3u, 0u, 0u);
+    person_live.actor = EDITORIAL_PUB_ACTOR_PERSON;
+    CHECK(test, chan_watch_audit_fold_live(&person_live, NULL, 0u));
+    CHECK_EQ_U64(test, chan_watch_bench_book()->items[0].state, CHAN_WATCH_STATE_WAITING);
+    CHECK_EQ_U64(test, chan_watch_bench_book()->items[0].wait_s, 600u);
+    memset(&gone, 0, sizeof gone);
+    chan_watch_bench_make_id(gone.pub_id, 403u);
+    gone.gone_utc = CHAN_WATCH_BENCH_BASE_TIME_S + 200;
+    gone.channel = 3u;
+    gone.absent_count = 2u;
+    CHECK(test, chan_watch_audit_fold_event(CHANNELS_GONE, &gone, NULL, 0u));
+    CHECK(test, chan_watch_bench_add_channel(3u, 3u, EDITORIAL_MODE_MANUAL, EDITORIAL_CLASS_MANUAL));
+    CHECK(test, chan_watch_audit_fold_live(&person_live, NULL, 0u));
+    CHECK_EQ_U64(test, chan_watch_bench_book()->items[0].state, CHAN_WATCH_STATE_GONE);
+}
+
+static void chan_watch_audit_t_person_live_rejected_after_and_confirmed_stay(ctest_t *test) {
+    editorial_pub_live person_live = chan_watch_audit_make_live(404u, 3u, 0u, 0u);
+    static chan_watch_book preset;
+    person_live.actor = EDITORIAL_PUB_ACTOR_PERSON;
+    CHECK(test, chan_watch_audit_setup_fold_channel());
+    CHECK(test, chan_watch_bench_pub_live(404u, 3u, CHAN_WATCH_BENCH_BASE_TIME_S, "live_conf"));
+    chan_watch_audit_snapshot(&preset);
+    preset.items[0].state = CHAN_WATCH_STATE_CONFIRMED;
+    preset.items[0].wait_s = 777u;
+    CHECK(test, chan_watch_bench_preset(&preset));
+    CHECK(test, chan_watch_audit_fold_live(&person_live, NULL, 0u));
+    CHECK_EQ_U64(test, chan_watch_bench_book()->items[0].state, CHAN_WATCH_STATE_CONFIRMED);
+    CHECK_EQ_U64(test, chan_watch_bench_book()->items[0].wait_s, 777u);
+    preset.items[0].state = CHAN_WATCH_STATE_REJECTED_AFTER;
+    preset.items[0].wait_s = 0u;
+    CHECK(test, chan_watch_bench_preset(&preset));
+    CHECK(test, chan_watch_audit_fold_live(&person_live, NULL, 0u));
+    CHECK_EQ_U64(test, chan_watch_bench_book()->items[0].state, CHAN_WATCH_STATE_REJECTED_AFTER);
+}
+
 CTEST_SUITE("chan_watch_audit_live",
+            {"person_live_restarts_gone_with_repeat_s", chan_watch_audit_t_person_live_restarts_gone_with_repeat_s},
+            {"person_live_gone_over_or_unwatched_stays", chan_watch_audit_t_person_live_gone_over_or_unwatched_stays},
+            {"person_live_rejected_after_and_confirmed_stay",
+             chan_watch_audit_t_person_live_rejected_after_and_confirmed_stay},
             {"post_withdrawn_before_it_is_live_is_not_watched", chan_watch_audit_t_post_withdrawn_before_it_is_live_is_not_watched},
             {"a_new_revision_after_a_withdrawal_is_watched", chan_watch_audit_t_a_new_revision_after_a_withdrawal_is_watched},
             {"pub_live_channel_zero_refused", chan_watch_audit_t_pub_live_channel_zero_refused},

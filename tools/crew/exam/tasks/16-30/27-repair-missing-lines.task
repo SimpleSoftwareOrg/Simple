@@ -1,0 +1,20 @@
+# reading a table in Python; tool of pull request 181
+# runs six of seven tests: test_the_layouts_have_the_sizes_the_catalog_asserts already fails at dd20689af (four later catalog structs)
+commit dd20689afd74ad6dacd09b9e839effe520e8a96e
+break tools/lake/cases/case_trail.py
+old     return case_id in (fields["case_id"], fields.get("other"))
+new     return case_id == fields["case_id"]
+hidden tools/lake/cases/tests
+may tools/lake/cases/case_trail.py
+run python3 -I -B tools/lake/cases/tests/test_case_trail.py -v CaseTrailTest.test_every_record_of_the_case_is_listed_once_in_order CaseTrailTest.test_a_case_is_found_by_its_number CaseTrailTest.test_texts_print_only_when_asked_and_on_one_line CaseTrailTest.test_a_received_copy_and_another_system_are_not_listed CaseTrailTest.test_incomplete_or_damaged_input_prints_nothing CaseTrailTest.test_a_wrong_command_line_is_refused
+pass test_every_record_of_the_case_is_listed_once_in_order
+pass test_a_case_is_found_by_its_number
+minutes 20
+level middle
+why the output looks complete; what is missing shows only against the fields of the records
+words
+`tools/lake/cases/case_trail.py` lists everything that names one case, oldest first. For some cases the list is too short: a record that is written at one case and also names another one is missing in the list of that other case. The number in the last line is too small as well.
+
+Find the cause and repair it. A record is listed once, also when it names the same case twice.
+
+Python 3, standard library only. A test of your own is welcome; it is not handed in.

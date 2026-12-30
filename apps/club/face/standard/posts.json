@@ -1,0 +1,16 @@
+{
+  "name": "posts",
+  "title": "Posts",
+  "family": "posting",
+  "address": "/posts",
+  "says": "What waits, what goes out, what did not",
+  "need": ["owner"],
+  "menu": {"place": 7, "icon": "send"},
+  "blocks": [
+    {"block": "keys_wrong"},
+    {"block": "posts_waiting"},
+    {"block": "posts_not_sent", "counts": true},
+    {"block": "posts_planned"},
+    {"block": "keys_fine"}
+  ]
+}

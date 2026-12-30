@@ -43,6 +43,8 @@ enum {
     POSTING_MEDIA_QUOTA_WINDOW_S = 86400,
     POSTING_MEDIA_QUOTA_READ_S = 3600,
     POSTING_MEDIA_WAIT_MAX_S = 3600,
+    POSTING_MEDIA_LIMITED_WAIT_MIN_S = 360,
+    POSTING_MEDIA_RETRY_WAIT_S = 60,
     POSTING_MEDIA_WINDOW_CAP = 128,
     POSTING_MEDIA_OUTCOME_OK = 0,
     POSTING_MEDIA_OUTCOME_REFUSED = 1,
@@ -54,7 +56,9 @@ enum {
     POSTING_MEDIA_OUTCOME_LIMITED = 7,
     POSTING_MEDIA_OUTCOME_NOT_CONFIGURED = 8,
     POSTING_MEDIA_OUTCOME_UNKNOWN = 9,
-    POSTING_MEDIA_OUTCOME_LOST = 10
+    POSTING_MEDIA_OUTCOME_LOST = 10,
+    POSTING_MEDIA_OUTCOME_KEY_LOCKED = 11,
+    POSTING_MEDIA_OUTCOME_KEY_AWAY = 12
 };
 
 typedef struct posting_media_window {
@@ -169,32 +173,32 @@ typedef struct posting_media_carousel_ready {
 } posting_media_carousel_ready;
 
 _Static_assert(sizeof(posting_media_carousel_ready) == 24, "a carousel ready is 24 bytes");
-bool posting_media_carousel_add(posting_media_carousel_state *state, const posting_media_carousel_item *item);
-bool posting_media_carousel_ready_add(posting_media_carousel_state *state,
-                                      const posting_media_carousel_ready *ready);
-bool posting_media_item_digit(unsigned char digit, uint8_t *index_out);
-uint8_t posting_media_to_u8(size_t value);
-uint16_t posting_media_to_u16(size_t value);
-uint32_t posting_media_to_u32(size_t value);
-bool posting_media_parse_u32(core_str_t text, uint32_t *val_dest);
+__attribute__((warn_unused_result)) bool posting_media_carousel_add(posting_media_carousel_state *state, const posting_media_carousel_item *item);
+__attribute__((warn_unused_result)) bool posting_media_carousel_ready_add(posting_media_carousel_state *state,
+                                                                          const posting_media_carousel_ready *ready);
+__attribute__((warn_unused_result)) bool posting_media_item_digit(unsigned char digit, uint8_t *index_out);
+__attribute__((warn_unused_result)) uint8_t posting_media_to_u8(size_t value);
+__attribute__((warn_unused_result)) uint16_t posting_media_to_u16(size_t value);
+__attribute__((warn_unused_result)) uint32_t posting_media_to_u32(size_t value);
+__attribute__((warn_unused_result)) bool posting_media_parse_u32(core_str_t text, uint32_t *val_dest);
 void posting_media_done_classify(const posting_media_done_input *input, posting_media_done_output *output);
-bool posting_media_container_id(const char *text, uint8_t len);
-bool posting_media_id_zero(const uint8_t *value, size_t len);
-uint32_t posting_media_quota_wait(uint32_t used, uint32_t total, int64_t now_utc,
-                                  const posting_media_window *window);
+__attribute__((warn_unused_result)) bool posting_media_container_id(const char *text, uint8_t len);
+__attribute__((warn_unused_result)) bool posting_media_id_zero(const uint8_t *value, size_t len);
+__attribute__((warn_unused_result)) uint32_t posting_media_quota_wait(uint32_t used, uint32_t total, int64_t now_utc,
+                                                                      const posting_media_window *window);
 void posting_media_quota_decide(uint8_t outcome, uint32_t retry_after_s, posting_media_quota_decision *dest);
-bool posting_media_parse_quota(core_str_t body, unsigned char *tok_room, size_t tok_cap,
-                               posting_media_quota_verdict *dest);
-bool posting_media_parse_iso_utc(core_str_t text, int64_t *utc_dest);
-bool posting_media_quota_needs_read(const posting_media_quota_state *quota, int64_t now_utc);
-uint32_t posting_media_quota_hold(const posting_media_quota_state *quota, int64_t now_utc);
-uint32_t posting_media_quota_set_reading(posting_media_quota_state *quota, int64_t now_utc,
-                                         const posting_media_quota_reading *reading);
+__attribute__((warn_unused_result)) bool posting_media_parse_quota(core_str_t body, unsigned char *tok_room, size_t tok_cap,
+                                                                   posting_media_quota_verdict *dest);
+__attribute__((warn_unused_result)) bool posting_media_parse_iso_utc(core_str_t text, int64_t *utc_dest);
+__attribute__((warn_unused_result)) bool posting_media_quota_needs_read(const posting_media_quota_state *quota, int64_t now_utc);
+__attribute__((warn_unused_result)) uint32_t posting_media_quota_hold(const posting_media_quota_state *quota, int64_t now_utc);
+__attribute__((warn_unused_result)) uint32_t posting_media_quota_set_reading(posting_media_quota_state *quota, int64_t now_utc,
+                                                                             const posting_media_quota_reading *reading);
 void posting_media_quota_clear(posting_media_quota_state *quota);
 void posting_media_quota_record_live(posting_media_quota_state *quota, int64_t now_utc, bool count_used);
-uint32_t posting_media_backoff_s(uint32_t base_s, uint32_t cap_s, uint8_t count);
-uint32_t posting_media_left_after(uint32_t left_s, uint8_t fresh, uint64_t step_s);
-uint32_t posting_media_clamp_wait(uint32_t wait_s);
-int64_t posting_media_time_utc(int64_t time_us);
+__attribute__((warn_unused_result)) uint32_t posting_media_backoff_s(uint32_t base_s, uint32_t cap_s, uint8_t count);
+__attribute__((warn_unused_result)) uint32_t posting_media_left_after(uint32_t left_s, uint8_t fresh, uint64_t step_s);
+__attribute__((warn_unused_result)) uint32_t posting_media_clamp_wait(uint32_t wait_s);
+__attribute__((warn_unused_result)) int64_t posting_media_time_utc(int64_t time_us);
 
 #endif

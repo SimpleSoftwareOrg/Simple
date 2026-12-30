@@ -17,7 +17,7 @@ porter_client *porter_ask(const mediakit_head *spec) {
 static const char *length_text(size_t len) {
     static char text[LENGTH_BYTES];
     core_buf_t buf;
-    (void)core_buf_init(&buf, text, sizeof text);
+    CORE_BUF_START(&buf, text);
     core_buf_put_u64(&buf, len);
     return core_buf_cstr(&buf);
 }

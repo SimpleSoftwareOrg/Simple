@@ -30,11 +30,11 @@ static void t_too_few_rises_give_no_expectation(ctest_t *test) {
 
 static void t_it_is_the_middle_of_the_rises(ctest_t *test) {
     const sharesplit_book *book = sharesplit_kit_book(0, 0, 0);
-    sharesplit_kit_one(10 * PRICE, 60);
-    sharesplit_kit_one(PRICE, 20);
-    sharesplit_kit_one(PRICE, 30);
-    sharesplit_kit_one(2 * PRICE, 100);
-    sharesplit_kit_one(PRICE, 40);
+    (void)sharesplit_kit_one(10 * PRICE, 60);
+    (void)sharesplit_kit_one(PRICE, 20);
+    (void)sharesplit_kit_one(PRICE, 30);
+    (void)sharesplit_kit_one(2 * PRICE, 100);
+    (void)sharesplit_kit_one(PRICE, 40);
     check_expected(test, book, PRICE, 30);
     check_expected(test, book, 3 * PRICE, 90);
     check_expected(test, book, PRICE / 2 + 1, 15);
@@ -43,28 +43,28 @@ static void t_it_is_the_middle_of_the_rises(ctest_t *test) {
 
 static void t_of_two_middle_rises_it_is_the_lower(ctest_t *test) {
     const sharesplit_book *book = sharesplit_kit_book(3, PRICE, 60);
-    sharesplit_kit_one(PRICE, 40);
-    sharesplit_kit_one(PRICE, 40);
-    sharesplit_kit_one(PRICE, 40);
+    (void)sharesplit_kit_one(PRICE, 40);
+    (void)sharesplit_kit_one(PRICE, 40);
+    (void)sharesplit_kit_one(PRICE, 40);
     check_expected(test, book, PRICE, 40);
 }
 
 static void t_only_the_last_twenty_count(ctest_t *test) {
     const sharesplit_book *book = sharesplit_kit_book(20, PRICE, 50);
-    for (uint32_t index = 0; index < 10; index++) sharesplit_kit_one(PRICE, 30);
+    for (uint32_t index = 0; index < 10; index++) (void)sharesplit_kit_one(PRICE, 30);
     check_expected(test, book, PRICE, 30);
-    for (uint32_t index = 0; index < 10; index++) sharesplit_kit_one(PRICE, 40);
+    for (uint32_t index = 0; index < 10; index++) (void)sharesplit_kit_one(PRICE, 40);
     check_expected(test, book, PRICE, 30);
-    sharesplit_kit_one(PRICE, 40);
+    (void)sharesplit_kit_one(PRICE, 40);
     check_expected(test, book, PRICE, 40);
 }
 
 static void t_more_than_twice_the_usual_is_not_explained(ctest_t *test) {
-    sharesplit_kit_book(5, 2 * PRICE, 101);
+    CHECK(test, sharesplit_kit_book(5, 2 * PRICE, 101) != NULL);
     check_rest(test, 100, 0);
     check_rest(test, 101, 0);
     check_rest(test, 102, 1);
-    sharesplit_kit_book(5, 2 * PRICE, 101);
+    CHECK(test, sharesplit_kit_book(5, 2 * PRICE, 101) != NULL);
     check_rest(test, 1000, 899);
 }
 
@@ -72,9 +72,9 @@ static void t_only_the_explained_part_is_entered(ctest_t *test) {
     const sharesplit_book *book = sharesplit_kit_book(5, PRICE, 50);
     for (uint32_t index = 0; index < 5; index++) {
         check_expected(test, book, PRICE, 50);
-        sharesplit_kit_one(PRICE, 900);
+        (void)sharesplit_kit_one(PRICE, 900);
     }
-    sharesplit_kit_one(PRICE, 900);
+    (void)sharesplit_kit_one(PRICE, 900);
     check_expected(test, book, PRICE, 100);
 }
 

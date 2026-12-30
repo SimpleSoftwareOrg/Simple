@@ -92,11 +92,29 @@ void recipes_ask_size_text(rows *builder, const trade_drain_size *size) {
     rows_literal(builder, recipes_ask_unit_word(size->unit, size->size_milli));
 }
 
-static void put_article(rows *builder, const recipes_link *link) {
+core_str_t recipes_ask_article_name(const recipes_link *link) {
+    size_t bytes = 0;
+    while (bytes < sizeof link->name && link->name[bytes] != 0) bytes++;
+    return (core_str_t){link->name, bytes};
+}
+
+core_str_t recipes_ask_article_code(const recipes_link *link) {
     size_t bytes = 0;
     while (bytes < sizeof link->code && link->code[bytes] != 0) bytes++;
-    rows_literal(builder, "supplier article ");
-    rows_text(builder, RECIPES_ASK_KEY_TEXT, (core_str_t){link->code, bytes});
+    return (core_str_t){link->code, bytes};
+}
+
+static void put_article(rows *builder, const recipes_link *link) {
+    core_str_t name = recipes_ask_article_name(link);
+    if (name.len == 0u) {
+        rows_literal(builder, "supplier article ");
+        rows_text(builder, RECIPES_ASK_KEY_TEXT, recipes_ask_article_code(link));
+        return;
+    }
+    rows_text(builder, RECIPES_ASK_KEY_TEXT, name);
+    rows_literal(builder, " (");
+    rows_text(builder, RECIPES_ASK_KEY_TEXT, recipes_ask_article_code(link));
+    rows_literal(builder, ")");
 }
 
 void recipes_ask_stock_name(rows *builder, const recipes_book *book, uint32_t stock) {

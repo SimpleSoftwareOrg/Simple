@@ -1,4 +1,5 @@
 #include "lib/mod/endpoints/tests/endpoints_rows.h"
+#include "lib/sim/testfit/testfit.h"
 
 #include <string.h>
 
@@ -71,8 +72,8 @@ void rows_filled(bench_record *record, uint8_t row_kind, const uint16_t *lengths
     uint32_t place = ROWS_HEADER_BYTES;
     memset(record->wire, 0, ROWS_HEADER_BYTES);
     for (uint8_t index = 0; index < ROWS_TEXTS; index++) {
-        record->wire[2 * index] = (unsigned char)(lengths[index] & 0xFFu);
-        record->wire[2 * index + 1] = (unsigned char)(lengths[index] >> 8);
+        record->wire[2 * index] = lengths[index] & 0xFFu;
+        record->wire[2 * index + 1] = lengths[index] >> 8;
         if (place + lengths[index] > DECLARE_WIRE_MAX) return;
         memset(record->wire + place, fill + index, lengths[index]);
         place += lengths[index];
@@ -89,7 +90,7 @@ static const uint8_t rows_annotations[5] = {0, DECLARE_READ_ONLY, DECLARE_DESTRU
 
 static uint8_t generated_kind(const uint8_t *bytes) {
     uint8_t choice = bytes[0] % 8;
-    if (choice < 5) return (uint8_t)(choice + 1);
+    if (choice < 5) return testfit_signed_u8(choice + 1);
     return choice == 5 ? 0 : (choice == 6 ? 6 : bytes[1]);
 }
 
@@ -97,7 +98,7 @@ static call_address generated_address(const uint8_t *bytes) {
     switch (bytes[1] % 5) {
     case 0: return rows_address(2, 1);
     case 1: return rows_address(1, 3);
-    case 2: return rows_address(bytes[2], (uint16_t)(bytes[3] % 7));
+    case 2: return rows_address(bytes[2], bytes[3] % 7);
     default: return endpoints_bench_front();
     }
 }
@@ -106,8 +107,8 @@ static uint16_t generated_row(const uint8_t *bytes) {
     static const uint16_t edges[4] = {ENDPOINTS_FAMILIES_MAX - 1, ENDPOINTS_FAMILIES_MAX, DECLARE_ROW_MAX,
                                       DECLARE_ROW_MAX + 1};
     uint8_t choice = bytes[2] % 8;
-    if (choice < 4) return (uint16_t)(bytes[3] % 6);
-    return choice == 7 && (bytes[3] & 1u) ? (uint16_t)(bytes[3] * 257u) : edges[choice - 4];
+    if (choice < 4) return bytes[3] % 6;
+    return choice == 7 && (bytes[3] & 1u) ? (bytes[3] * 257u) : edges[choice - 4];
 }
 
 static declare_tool generated_tool;
@@ -117,13 +118,13 @@ static declare_server generated_server;
 static declare_endpoint generated_endpoint;
 
 static const char *generated_long(uint8_t flag, uint8_t slot, uint32_t bytes, const char *otherwise) {
-    return flag != 0 ? endpoints_rows_text(slot, (char)('v' + slot), bytes) : otherwise;
+    return flag != 0 ? endpoints_rows_text(slot, testfit_ascii('v' + slot), bytes) : otherwise;
 }
 
 static void generated_rows(const uint8_t *bytes) {
     generated_tool = (declare_tool){rows_names[bytes[3] % 8], rows_names[bytes[4] % 8],
                                     generated_long(bytes[6] & 32u, 5, 4000, "x"), generated_long(bytes[5] & 1u, 4, 3000, "{}"),
-                                    rows_annotations[bytes[7] % 5], {0}};
+                                    rows_annotations[bytes[7] % 5], {0}, NULL};
     generated_family = (declare_family){rows_names[bytes[3] % 8], rows_names[bytes[4] % 8], "summary", bytes[7], {0}};
     generated_action = (declare_action){rows_names[bytes[4] % 8], rows_names[bytes[3] % 8], "do", rows_tools[bytes[5] % 8]};
     generated_server = (declare_server){.name = rows_names[bytes[3] % 8], .version = "1.0", .instructions = "ask",

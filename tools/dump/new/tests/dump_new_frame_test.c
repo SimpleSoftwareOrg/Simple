@@ -7,7 +7,7 @@ enum {
     NAMES_BYTES = 256,
     TORN_BYTES = 7,
     EMPTY_LINES = 7,
-    STARTING_IN_CLUB = 101
+    STARTING_IN_CLUB = 106
 };
 
 static size_t refusals;

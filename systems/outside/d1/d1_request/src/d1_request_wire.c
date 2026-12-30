@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/outside/d1/d1_request/src/d1_request_rules.h"
 
 enum { HMAC_CLOSES = 4, PLACEHOLDER_BYTES = 2 };
@@ -74,13 +75,12 @@ bool d1_request_templates(d1_request_work *work) {
     return path_template(work) && auth_template(work) && body_template(work);
 }
 
-uint32_t d1_request_tail_bytes(const d1_request_work *work) {
-    size_t sum = (sizeof method - 1) + (sizeof host - 1) + (sizeof content_type - 1);
-    sum += core_buf_len(&work->path) + core_buf_len(&work->auth) + core_buf_len(&work->body);
-    return (uint32_t)sum;
+uint32_t d1_request_tail_bytes(const outcall_request *fixed) {
+    uint32_t head_bytes = (uint32_t)fixed->method_bytes + fixed->host_bytes + fixed->path_bytes;
+    return head_bytes + fixed->type_bytes + fixed->auth_bytes + fixed->body_bytes;
 }
 
-void d1_request_fixed_of(const d1_request_work *work, const ev_head *head, const outcall_go *event,
+bool d1_request_fixed_of(const d1_request_work *work, const ev_head *head, const outcall_go *event,
                          outcall_request *fixed) {
     memset(fixed, 0, sizeof *fixed);
     fixed->starts = event->starts;
@@ -89,13 +89,13 @@ void d1_request_fixed_of(const d1_request_work *work, const ev_head *head, const
     fixed->deadline_us = event->deadline_us;
     fixed->budget_ms = event->budget_ms <= OUTCALL_BUDGET_MAX_MS ? event->budget_ms : (uint32_t)OUTCALL_BUDGET_MAX_MS;
     fixed->answer_max = OUTCALL_ANSWER_MAX;
-    fixed->method_bytes = (uint16_t)(sizeof method - 1);
-    fixed->host_bytes = (uint16_t)(sizeof host - 1);
-    fixed->path_bytes = (uint16_t)core_buf_len(&work->path);
-    fixed->type_bytes = (uint16_t)(sizeof content_type - 1);
-    fixed->auth_bytes = (uint16_t)core_buf_len(&work->auth);
-    fixed->body_bytes = (uint32_t)core_buf_len(&work->body);
+    fixed->method_bytes = sizeof method - 1;
+    fixed->host_bytes = sizeof host - 1;
+    fixed->type_bytes = sizeof content_type - 1;
     fixed->to_blob = d1_request_is_change(event->operation) ? 0u : 1u;
+    return core_narrow_u16(core_buf_len(&work->path), &fixed->path_bytes) &&
+           core_narrow_u16(core_buf_len(&work->auth), &fixed->auth_bytes) &&
+           core_narrow_u32(core_buf_len(&work->body), &fixed->body_bytes);
 }
 
 static unsigned char *put_part(unsigned char *place, const void *bytes, size_t len) {

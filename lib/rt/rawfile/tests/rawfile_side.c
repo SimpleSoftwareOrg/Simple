@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/rt/rawfile/tests/rawfile_side.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     MAGIC_BYTES = 8,
@@ -39,7 +40,7 @@ static uint64_t load(const unsigned char *bytes, uint32_t count) {
 }
 
 static void store32(unsigned char *bytes, uint32_t value) {
-    for (uint32_t index = 0; index < 4u; index++) bytes[index] = (unsigned char)((value >> (8u * index)) & 0xFFu);
+    for (uint32_t index = 0; index < 4u; index++) bytes[index] = (value >> (8u * index)) & 0xFFu;
 }
 
 static ports_kfs_err_t read_whole(ports_kfs_t port, core_str_t name, unsigned char *into, uint64_t *size) {
@@ -82,8 +83,8 @@ static bool whole_at(uint64_t size, uint64_t start, side_record *record) {
     record->offset = load(head + OFFSET_AT, 8);
     record->length = length;
     record->file_size = load(head + SIZE_AT, 8);
-    record->header_crc = (uint32_t)load(head + HEADER_CRC_AT, 4);
-    record->group_max = (uint32_t)load(head + GROUP_MAX_AT, 4);
+    record->header_crc = testfit_u32(load(head + HEADER_CRC_AT, 4));
+    record->group_max = testfit_u32(load(head + GROUP_MAX_AT, 4));
     return record->offset <= UINT64_MAX - length && record->offset + length == record->file_size;
 }
 

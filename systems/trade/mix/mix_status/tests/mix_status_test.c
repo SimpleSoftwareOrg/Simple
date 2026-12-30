@@ -196,10 +196,22 @@ static void t_an_unknown_tool_or_a_bad_caller_fails_politely(ctest_t *test) {
     CHECK(test, is_error);
 }
 
+static void t_a_worker_is_refused(ctest_t *test) {
+    core_str_t text;
+    bool is_error = false;
+    CHECK(test, open_with(1, 1));
+    for (uint8_t caller = 4; caller <= 5; caller++) {
+        CHECK_EQ_I64(test, ask(MIX_TOOL_STATUS, caller), EVTEST_OK);
+        CHECK(test, reply(&text, &is_error) && is_error);
+        CHECK_EQ_STR(test, rendered, "Failed: the sales status is not available.");
+    }
+}
+
 CTEST_SUITE("mix_status",
             {"the_status_counts_what_is_kept", t_the_status_counts_what_is_kept},
             {"fewer_lines_than_the_ring_are_all_kept", t_fewer_lines_than_the_ring_are_all_kept},
             {"a_backfill_shows_its_window_and_nights_with_lines", t_a_backfill_shows_its_window_and_nights_with_lines},
             {"no_or_a_broken_request_adds_no_backfill_line", t_no_or_a_broken_request_adds_no_backfill_line},
             {"a_view_or_backfill_tool_is_left_alone", t_a_view_or_backfill_tool_is_left_alone},
-            {"an_unknown_tool_or_a_bad_caller_fails_politely", t_an_unknown_tool_or_a_bad_caller_fails_politely})
+            {"an_unknown_tool_or_a_bad_caller_fails_politely", t_an_unknown_tool_or_a_bad_caller_fails_politely},
+            {"a_worker_is_refused", t_a_worker_is_refused})

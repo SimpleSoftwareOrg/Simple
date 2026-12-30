@@ -3,7 +3,13 @@
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/shared/posting_route/posting_route.h"
 
-enum { ROUTE_PLACE_ROOM = POSTING_ROUTE_IDS * (2 + POSTING_ROUTE_ID_BYTES) + 1, ROUTE_PLACE_TEST = 255 };
+enum {
+    ROUTE_PLACE_KIND_AT = 0,
+    ROUTE_PLACE_LEN_AT,
+    ROUTE_PLACE_VALUE_AT,
+    ROUTE_PLACE_ROOM = POSTING_ROUTE_IDS * (ROUTE_PLACE_VALUE_AT + POSTING_ROUTE_ID_BYTES) + 1,
+    ROUTE_PLACE_TEST = 255
+};
 
 bool posting_route_names_place(const posting_route_ids *ids) {
     if (ids == NULL || ids->present == 0) return false;
@@ -21,17 +27,17 @@ bool posting_route_same_place(const posting_route_ids *left, const posting_route
     return true;
 }
 
-static bool place_digest(const posting_route_ids *ids, uint8_t account, uint8_t dest[POSTING_ROUTE_PLACE_BYTES]) {
+bool posting_route_place_of(const posting_route_ids *ids, uint8_t account, uint8_t dest[POSTING_ROUTE_PLACE_BYTES]) {
     uint8_t joined[ROUTE_PLACE_ROOM] = {0};
     uint8_t digest[SHA256_BYTES];
     size_t used = 0;
     for (uint8_t kind = 1; kind <= POSTING_ROUTE_PLACE_KINDS; kind++) {
         core_str_t value = posting_route_id_of(ids, kind);
-        if (value.len == 0 || value.len > POSTING_ROUTE_ID_BYTES || used + 2u + value.len > sizeof joined) continue;
-        joined[used] = kind;
-        memcpy(joined + used + 1u, &value.len, 1);
-        memcpy(joined + used + 2u, value.ptr, value.len);
-        used += 2u + value.len;
+        if (value.len == 0 || value.len > POSTING_ROUTE_ID_BYTES || used + ROUTE_PLACE_VALUE_AT + value.len > sizeof joined) continue;
+        joined[used + ROUTE_PLACE_KIND_AT] = kind;
+        memcpy(joined + used + ROUTE_PLACE_LEN_AT, &value.len, 1);
+        memcpy(joined + used + ROUTE_PLACE_VALUE_AT, value.ptr, value.len);
+        used += ROUTE_PLACE_VALUE_AT + value.len;
     }
     if (account == POSTING_ROUTE_ACCOUNT_TEST) {
         joined[used] = ROUTE_PLACE_TEST;
@@ -78,7 +84,7 @@ bool posting_route_apply(const posting_route_table *table, const posting_route_s
     dest->is_story = posting_route_story_for(table, subject);
     if (posting_route_names_place(ids)) dest->has_place = 1;
     if (ids != posting_route_channel_ids(table, subject->channel)) dest->has_own = 1;
-    return place_digest(ids, posting_route_account_of(table, subject->channel), dest->place);
+    return posting_route_place_of(ids, posting_route_account_of(table, subject->channel), dest->place);
 }
 
 static bool is_first_place(const posting_route_setup *setup, const posting_route_applied *now) {

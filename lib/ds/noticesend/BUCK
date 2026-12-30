@@ -1,0 +1,21 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "noticesend",
+    srcs = ["src/noticesend.c"],
+    headers = ["noticesend.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "noticesend_kit",
+    srcs = ["tests/noticesend_kit.c"],
+    headers = ["tests/noticesend_kit.h"],
+    exported_deps = [":noticesend"],
+)
+
+c_test(name = "noticesend_day_test", srcs = ["tests/noticesend_day_test.c"], deps = [":noticesend_kit"])
+
+c_test(name = "noticesend_next_test", srcs = ["tests/noticesend_next_test.c"], deps = [":noticesend_kit"])
+
+c_fuzz(name = "noticesend_fuzz", srcs = ["tests/noticesend_fuzz.c"], deps = [":noticesend"])

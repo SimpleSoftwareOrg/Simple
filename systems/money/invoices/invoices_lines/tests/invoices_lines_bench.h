@@ -67,41 +67,41 @@ typedef struct ilb_cash_entry {
 } ilb_cash_entry;
 
 
-money_invoices_slice *ilb_invoices(void);
-money_ledger_shared_ledger *ilb_ledger(void);
-money_bank_bank *ilb_bank(void);
-money_venue_venue *ilb_venue(void);
+__attribute__((warn_unused_result)) money_invoices_slice *ilb_invoices(void);
+__attribute__((warn_unused_result)) money_ledger_shared_ledger *ilb_ledger(void);
+__attribute__((warn_unused_result)) money_bank_bank *ilb_bank(void);
+__attribute__((warn_unused_result)) money_venue_venue *ilb_venue(void);
 
-int32_t ilb_day(const char *date);
+__attribute__((warn_unused_result)) int32_t ilb_day(const char *date);
 void ilb_set_now(int64_t seconds);
-int64_t ilb_time_us(void);
+__attribute__((warn_unused_result)) int64_t ilb_time_us(void);
 
-uint32_t ilb_filler(uint32_t seed);
-bool ilb_fillers(uint32_t count);
-uint32_t ilb_add_file(const ilb_file *file);
-ilb_reading ilb_reading_of(uint32_t invoice, const char *eik, const char *issue_date, int32_t gross_cents);
-bool ilb_read(const ilb_reading *reading);
-uint32_t ilb_invoice(uint32_t seed, const char *eik, const char *issue_date, int32_t gross_cents);
-bool ilb_correct(const ilb_correction *correction);
-bool ilb_mark(uint32_t invoice, uint32_t person, const char *note);
-bool ilb_pay(uint32_t invoice, uint8_t paid_by, uint32_t reference, const char *note);
-bool ilb_text_set(uint32_t invoice, uint8_t field, const char *text);
-bool ilb_fold_raw(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const char *tail);
-money_invoices_record *ilb_record(uint32_t invoice);
+__attribute__((warn_unused_result)) uint32_t ilb_filler(uint32_t seed);
+__attribute__((warn_unused_result)) bool ilb_fillers(uint32_t count);
+__attribute__((warn_unused_result)) uint32_t ilb_add_file(const ilb_file *file);
+__attribute__((warn_unused_result)) ilb_reading ilb_reading_of(uint32_t invoice, const char *eik, const char *issue_date, int32_t gross_cents);
+__attribute__((warn_unused_result)) bool ilb_read(const ilb_reading *reading);
+__attribute__((warn_unused_result)) uint32_t ilb_invoice(uint32_t seed, const char *eik, const char *issue_date, int32_t gross_cents);
+__attribute__((warn_unused_result)) bool ilb_correct(const ilb_correction *correction);
+__attribute__((warn_unused_result)) bool ilb_mark(uint32_t invoice, uint32_t person, const char *note);
+__attribute__((warn_unused_result)) bool ilb_pay(uint32_t invoice, uint8_t paid_by, uint32_t reference, const char *note);
+__attribute__((warn_unused_result)) bool ilb_text_set(uint32_t invoice, uint8_t field, const char *text);
+__attribute__((warn_unused_result)) bool ilb_fold_raw(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const char *tail);
+__attribute__((warn_unused_result)) money_invoices_record *ilb_record(uint32_t invoice);
 
-uint32_t ilb_cash(const ilb_cash_entry *entry);
-bool ilb_void_cash(uint32_t entry);
-uint32_t ilb_request(uint8_t status);
-bool ilb_set_request(uint32_t request, uint8_t status);
-bool ilb_person(uint32_t number, const char *name);
-bool ilb_seed_people(void);
+__attribute__((warn_unused_result)) uint32_t ilb_cash(const ilb_cash_entry *entry);
+__attribute__((warn_unused_result)) bool ilb_void_cash(uint32_t entry);
+__attribute__((warn_unused_result)) uint32_t ilb_request(uint8_t status);
+__attribute__((warn_unused_result)) bool ilb_set_request(uint32_t request, uint8_t status);
+__attribute__((warn_unused_result)) bool ilb_person(uint32_t number, const char *name);
+__attribute__((warn_unused_result)) bool ilb_seed_people(void);
 
 typedef void (*ilb_draw)(rows *builder, const invoices_lines_world *world, uint32_t invoice);
 
 void ilb_clear(void);
-int64_t ilb_local(const char *date, int32_t hour, int32_t minute);
-const char *ilb_shown(ilb_draw draw);
-const char *ilb_shown_for(ilb_draw draw, uint32_t invoice);
-invoices_lines_world ilb_world(void);
+__attribute__((warn_unused_result)) int64_t ilb_local(const char *date, int32_t hour, int32_t minute);
+__attribute__((warn_unused_result)) const char *ilb_shown(ilb_draw draw);
+__attribute__((warn_unused_result)) const char *ilb_shown_for(ilb_draw draw, uint32_t invoice);
+__attribute__((warn_unused_result)) invoices_lines_world ilb_world(void);
 
 #endif

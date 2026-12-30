@@ -49,7 +49,7 @@ int hwprint_start(int count, char **arguments, hwloop *loop) {
     hwlevel_rc found;
     if (count < HWPRINT_ARGUMENTS || count > HWPRINT_ARGUMENTS + HWDISK_FOLDERS) {
         return hwprint_end(loop, HWPRINT_REFUSED,
-                           "usage: hwmeter print MACHINE SECONDS GROUPS [FOLDER [FOLDER]], or hwmeter keep MACHINE OUT GROUPS [FOLDER [FOLDER]]\n");
+                           "usage: hwmeter print|keep|send MACHINE SECONDS|OUT|SOCKET GROUPS [FOLDER [FOLDER]], keep also [seconds=DAYS] [minutes=DAYS]\n");
     }
     if (!hwprint_machine(loop, core_str_from_cstr(arguments[2]))) {
         return hwprint_end(loop, HWPRINT_REFUSED, "hwmeter: MACHINE is a label of 1 to 32 bytes from a-z 0-9 -\n");

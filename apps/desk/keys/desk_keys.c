@@ -58,12 +58,6 @@ void desk_keys_failed(desk_release *release) {
     desk_keys_answered(release);
 }
 
-void desk_keys_assume_held(desk_app_keys *down, bool typing) {
-    static const uint16_t codes[] = {GUESTMON_KEY_SHIFT, GUESTMON_KEY_CTRL, GUESTMON_KEY_ALT, GUESTMON_KEY_ALT_RIGHT};
-    for (size_t index = 0u; index < sizeof codes / sizeof codes[0]; index++) desk_app_keys_set(down, codes[index], true);
-    if (typing) desk_app_keys_set(down, GUESTMON_KEY_SPACE, true);
-}
-
 uint16_t desk_keys_next(const desk_app_keys *down) {
     desk_app_keys rest = *down;
     desk_app_keys_set(&rest, GUESTMON_KEY_SPACE, false);

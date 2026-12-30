@@ -1,0 +1,47 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "week_watch",
+    srcs = glob(["src/*.c"]),
+    headers = ["week_watch.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        "//systems/posting/shared/posting_pub_derive:posting_pub_derive",
+    ],
+    exported_deps = [
+        "//systems/posting/shared/post_nights:post_nights",
+        "//systems/posting/shared/posting_event_times:posting_event_times",
+        "//systems/posting/shared/posting_zone:posting_zone",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "week_watch_test",
+    srcs = ["tests/week_watch_test.c"],
+    deps = [
+        ":week_watch",
+        "//systems/posting/shared/posting_pub_derive:posting_pub_derive",
+    ],
+)
+
+c_test(
+    name = "week_watch_order_test",
+    srcs = ["tests/week_watch_order_test.c"],
+    deps = [
+        ":week_watch",
+        "//systems/posting/shared/posting_event_times:order_kit",
+    ],
+)
+
+c_test(
+    name = "week_watch_rules_test",
+    srcs = ["tests/week_watch_rules_test.c"],
+    deps = [":week_watch"],
+)
+
+c_test(
+    name = "week_watch_names_test",
+    srcs = ["tests/week_watch_names_test.c"],
+    deps = [":week_watch", "//systems/posting/shared/posting_pub_derive:posting_pub_derive"],
+)

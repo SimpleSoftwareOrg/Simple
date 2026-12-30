@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/outside/viva/viva_sync/src/viva_sync_part.h"
 
 static bool build_refusal(const outcall_done *done) {
@@ -39,8 +40,7 @@ static void end_call(const viva_sync_sync *sync, const outcall_done *done, uint8
     ended.note = note;
     ended.outcome = viva_sync_outcome_of(done->outcome);
     ended.http_status = done->http_status <= OUTCALL_STATUS_MAX ? done->http_status : 0u;
-    ended.retry_after_s = (uint16_t)(done->retry_after_s < OUTCALL_RETRY_AFTER_MAX ? done->retry_after_s
-                                                                                  : OUTCALL_RETRY_AFTER_MAX);
+    ended.retry_after_s = core_at_most_u16(done->retry_after_s, OUTCALL_RETRY_AFTER_MAX);
     ended.commands = done->commands;
     copy_answer(sync->operation, done, &ended);
     if (viva_sync_emit_ended(out, &ended)) viva_sync_after_ended(out, &ended);

@@ -31,12 +31,12 @@ typedef struct fiscal_asked {
     uint8_t added;
 } fiscal_asked;
 
-const fiscal_book *fiscal_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) const fiscal_book *fiscal_read_book(const ev_view *view);
 
-bool fiscal_emit_device_set(ev_out *out, const books_fiscal_device_set *event);
-bool fiscal_emit_report_set(ev_out *out, const books_fiscal_report_set *event);
-bool fiscal_emit_rejected(ev_out *out, const books_fiscal_rejected *event);
-unsigned char *fiscal_emit_answered(ev_out *out, const books_answered *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool fiscal_emit_device_set(ev_out *out, const books_fiscal_device_set *event);
+__attribute__((warn_unused_result)) bool fiscal_emit_report_set(ev_out *out, const books_fiscal_report_set *event);
+__attribute__((warn_unused_result)) bool fiscal_emit_rejected(ev_out *out, const books_fiscal_rejected *event);
+__attribute__((warn_unused_result)) unsigned char *fiscal_emit_answered(ev_out *out, const books_answered *event, uint32_t tail_bytes);
 
 void fiscal_on_set_device(const ev_view *view, const ev_head *head, const books_monthend_set_device *event,
                           ev_out *out);
@@ -49,31 +49,31 @@ void fiscal_book_on_rejected(fiscal_book *book, const ev_head *head, const books
 void fiscal_book_on_closed(fiscal_book *book, const ev_head *head, const books_monthend_closed *event);
 void fiscal_book_on_reopened(fiscal_book *book, const ev_head *head, const books_monthend_reopened *event);
 
-bool fiscal_all_zero(const void *bytes, size_t count);
-bool fiscal_month_ok(int32_t month_day);
-int64_t fiscal_magnitude(int64_t cents);
-int64_t fiscal_sum(int64_t left, int64_t right);
-int64_t fiscal_difference(int64_t left, int64_t right);
-uint8_t fiscal_held_bit(uint8_t kind, uint8_t source);
-int64_t fiscal_group_vat(int64_t turnover, uint16_t rate);
+__attribute__((warn_unused_result)) bool fiscal_all_zero(const void *bytes, size_t count);
+__attribute__((warn_unused_result)) bool fiscal_month_ok(int32_t month_day);
+__attribute__((warn_unused_result)) int64_t fiscal_magnitude(int64_t cents);
+__attribute__((warn_unused_result)) int64_t fiscal_sum(int64_t left, int64_t right);
+__attribute__((warn_unused_result)) int64_t fiscal_difference(int64_t left, int64_t right);
+__attribute__((warn_unused_result)) uint8_t fiscal_held_bit(uint8_t kind, uint8_t source);
+__attribute__((warn_unused_result)) int64_t fiscal_group_vat(int64_t turnover, uint16_t rate);
 
-uint8_t fiscal_device_problem(const books_fiscal_device_set *device);
-uint8_t fiscal_report_field_problem(const books_fiscal_report_set *report);
-uint8_t fiscal_report_range_problem(const books_fiscal_report_set *report);
+__attribute__((warn_unused_result)) uint8_t fiscal_device_problem(const books_fiscal_device_set *device);
+__attribute__((warn_unused_result)) uint8_t fiscal_report_field_problem(const books_fiscal_report_set *report);
+__attribute__((warn_unused_result)) uint8_t fiscal_report_range_problem(const books_fiscal_report_set *report);
 
-uint32_t fiscal_devices_used(const fiscal_book *book);
-uint32_t fiscal_reports_used(const fiscal_book *book);
-uint32_t fiscal_report_at(const fiscal_book *book, const books_fiscal_report_set *key);
-bool fiscal_same_key(const books_fiscal_report_set *left, const books_fiscal_report_set *right);
-const books_fiscal_report_set *fiscal_report_any(const fiscal_book *book, const fiscal_key *key);
+__attribute__((warn_unused_result)) uint32_t fiscal_devices_used(const fiscal_book *book);
+__attribute__((warn_unused_result)) uint32_t fiscal_reports_used(const fiscal_book *book);
+__attribute__((warn_unused_result)) uint32_t fiscal_report_at(const fiscal_book *book, const books_fiscal_report_set *key);
+__attribute__((warn_unused_result)) bool fiscal_same_key(const books_fiscal_report_set *left, const books_fiscal_report_set *right);
+__attribute__((warn_unused_result)) const books_fiscal_report_set *fiscal_report_any(const fiscal_book *book, const fiscal_key *key);
 void fiscal_hold(const fiscal_book *book, uint8_t device, int32_t month_day, fiscal_held *held);
-int32_t fiscal_month_index(int32_t month_day);
-bool fiscal_register_ok(uint8_t register_kind);
-bool fiscal_receipts_of(const money_sales_shared_sales *sales, const fiscal_month *month, fiscal_expected *expected);
+__attribute__((warn_unused_result)) int32_t fiscal_month_index(int32_t month_day);
+__attribute__((warn_unused_result)) bool fiscal_register_ok(uint8_t register_kind);
+__attribute__((warn_unused_result)) bool fiscal_receipts_of(const money_sales_shared_sales *sales, const fiscal_month *month, fiscal_expected *expected);
 
-bool fiscal_call_holds(const call_request *call);
+__attribute__((warn_unused_result)) bool fiscal_call_holds(const call_request *call);
 void fiscal_count_rejected(fiscal_book *book);
-bool fiscal_answer(ev_out *out, const fiscal_asked *asked, uint8_t outcome, uint8_t reason);
-bool fiscal_refuse(ev_out *out, const fiscal_asked *asked, uint16_t request, uint8_t reason);
+__attribute__((warn_unused_result)) bool fiscal_answer(ev_out *out, const fiscal_asked *asked, uint8_t outcome, uint8_t reason);
+__attribute__((warn_unused_result)) bool fiscal_refuse(ev_out *out, const fiscal_asked *asked, uint16_t request, uint8_t reason);
 
 #endif

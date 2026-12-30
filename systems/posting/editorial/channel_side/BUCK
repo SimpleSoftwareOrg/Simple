@@ -1,0 +1,26 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "channel_side",
+    srcs = ["src/channel_side.c"],
+    headers = ["channel_side.h"],
+    deps = [
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/shared/posting_channel_mode:posting_channel_mode",
+    ],
+    exported_deps = [
+        "//systems/posting/editorial/posting_lines:posting_lines",
+        "//systems/posting/shared/posting_content:posting_content",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "channel_side_test",
+    srcs = ["tests/channel_side_test.c"],
+    deps = [
+        ":channel_side",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/shared/posting_channel_mode:posting_channel_mode",
+    ],
+)

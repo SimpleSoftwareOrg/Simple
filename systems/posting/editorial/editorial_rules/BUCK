@@ -5,10 +5,13 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["rules.h"] + glob(["src/*.h"]),
     deps = [
+        "//lib/fmt/sha256:sha256",
         "//lib/rt/evcontract:evcontract",
+        "//systems/posting/editorial/text_rules:text_rules",
         "//systems/posting/shared/posting_zone:posting_zone",
     ],
     exported_deps = [
+        "//lib/base/core:core",
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/editorial/catalog:catalog",
     ],
@@ -25,6 +28,18 @@ c_test(
     name = "rules_zone_setting_test",
     srcs = ["tests/rules_zone_setting_test.c"],
     deps = [":rules", "//systems/posting/shared/posting_zone:posting_zone"],
+)
+
+c_test(
+    name = "rules_setup_test",
+    srcs = ["tests/rules_setup_test.c"],
+    deps = [":rules"],
+)
+
+c_test(
+    name = "rules_quiet_test",
+    srcs = ["tests/rules_quiet_test.c"],
+    deps = [":rules"],
 )
 
 c_test(

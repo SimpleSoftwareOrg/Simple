@@ -1,32 +1,7 @@
 #include <stddef.h>
 
 #include "apps/club/app/club_app.h"
-#include "apps/club/app/club_group.h"
-#include "apps/club/app/club_inbox.h"
-#include "lib/mod/declare/declare.h"
-#include "lib/mod/http/http.h"
-#include "lib/mod/mcpserve/mcpserve.h"
-#include "lib/mod/mcpserve/reply/reply.h"
-#include "lib/mod/signin/fetch/signin_fetch.h"
-#include "lib/mod/signin/signin.h"
-#include "systems/front/mcp/catalog/mcp_catalog.h"
-#include "systems/front/system/front_system.h"
-#include "systems/money/system/money_system.h"
-#include "systems/outside/system/outside_system.h"
-#include "systems/venue/system/venue_system.h"
-
-enum {
-    CLUB_GROUP_BYTES = 4194304,
-    CLUB_WINDOW_BYTES = 73728,
-    CLUB_BLOCK_BYTES = 4096,
-    CLUB_WINDOWS = CLUB_SYSTEMS + 1,
-    CLUB_INBOX_BYTES = VENUE_INBOX_BYTES + MONEY_INBOX_BYTES + OUTSIDE_INBOX_BYTES + INBOX_INBOX_BYTES,
-    CLUB_HOST_BYTES = CLUB_GROUP_BYTES + RAWFILE_COMMIT_BYTES + CLUB_WINDOWS * CLUB_WINDOW_BYTES + CLUB_INBOX_BYTES,
-    CLUB_REPLAY_BYTES = 2 * (CLUB_GROUP_BYTES + RAWFILE_COMMIT_BYTES) + CLUB_WINDOWS * CLUB_WINDOW_BYTES,
-    CLUB_MEMORY_BYTES = CLUB_HOST_BYTES > CLUB_REPLAY_BYTES ? CLUB_HOST_BYTES : CLUB_REPLAY_BYTES,
-    CLUB_HEAD_LENGTHS = 2,
-    CLUB_HEAD_ROWS = CLUB_SYSTEMS * EV_SCOPE_COUNT * CLUB_HEAD_LENGTHS
-};
+#include "apps/club/app/club_host_sizes.h"
 
 typedef union club_scratch {
     mcpserve_scratch serve;
@@ -39,15 +14,17 @@ typedef union club_scratch {
     unsigned char money[MONEY_SCRATCH_BYTES];
     unsigned char outside[OUTSIDE_SCRATCH_BYTES];
     unsigned char inbox[INBOX_SCRATCH_BYTES];
+    screens_ask_scratch screens;
 } club_scratch;
 
+_Static_assert(sizeof(club_scratch) == CLUB_SCRATCH_BYTES, "a program that opens the club as a file is told the same scratch");
+
 static _Alignas(8) unsigned char club_memory[CLUB_MEMORY_BYTES];
-static _Alignas(16) club_scratch club_room;
+static _Alignas(CLUB_ROOM_ALIGN) club_scratch club_room;
 static _Alignas(8) evplan_kind club_kinds[CLUB_PLAN_KINDS];
 static _Alignas(8) evplan_ref club_refs[CLUB_PLAN_REFS];
 static _Alignas(8) evplan_instance club_instances[CLUB_PLAN_INSTANCES];
 static evlink_head club_heads[CLUB_HEAD_ROWS];
-static const evhost_wait_kind club_waits[] = {{.system = CLUB_FRONT, .kind = MCP_HTTP_CLOSED}};
 
 const evhost_config club_host = {
     .application = &club_application,
@@ -61,7 +38,7 @@ const evhost_config club_host = {
     .block_bytes = CLUB_BLOCK_BYTES,
     .group_steps = CLUB_GROUP_STEPS,
     .wait_kinds = club_waits,
-    .wait_kind_count = 1,
+    .wait_kind_count = CLUB_HOST_WAITS,
     .head_rows = club_heads,
     .head_cap = CLUB_HEAD_ROWS,
 };

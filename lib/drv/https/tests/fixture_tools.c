@@ -11,7 +11,7 @@ static bool lines_open;
 
 void fx_template_begin(fx_template *built) {
     memset(built, 0, sizeof *built);
-    (void)core_buf_init(&built->buf, (char *)built->bytes, sizeof built->bytes);
+    core_buf_start(&built->buf, (char *)built->bytes, sizeof built->bytes);
     built->writer.out = &built->buf;
 }
 

@@ -36,6 +36,7 @@ static const ev_kind_ref keys_bench_inputs[] = {
     {CHANNELS_CALL_ASKED, &call_asked_entry},
     {CHANNELS_KEY_CHANGED, &channels_key_changed_entry},
     {CHANNELS_KEY_PAGE, &channels_key_page_entry},
+    {CHANNELS_STORE_SEEN, &channels_store_seen_entry},
 };
 
 static uint32_t chan_keys_bench_u32(size_t value) {
@@ -62,6 +63,7 @@ void chan_keys_bench_reset(chan_keys_bench *bench) {
     bench->kit.journal_used = 0;
     bench->kit.bench.next_seq = 1u;
     bench->kit.bench.outputs = 0;
+    memset(keys_bench_area, 0, bench->kit.bench.output_bytes);
     bench->kit.bench.output_bytes = 0;
     bench->kit.spoiled = false;
 }
@@ -74,7 +76,7 @@ bool chan_keys_bench_open(chan_keys_bench *bench) {
                             .scratch_bytes = sizeof keys_bench_scratch, .system_number = 7u,
                             .foreign = &posting_foreign};
     evtest_kit_config extra = {.journal = keys_bench_journal, .journal_bytes = sizeof keys_bench_journal,
-                               .step_bytes = CHAN_KEYS_BENCH_STEP, .inputs = keys_bench_inputs, .input_count = 3u};
+                               .step_bytes = CHAN_KEYS_BENCH_STEP, .inputs = keys_bench_inputs, .input_count = 4u};
     memset(bench, 0, sizeof *bench);
     chan_keys_bench_reset(bench);
     return evtest_kit_open(&bench->kit, &config, &extra, &report) == EVTEST_OK;
@@ -143,6 +145,11 @@ evtest_rc chan_keys_bench_push(chan_keys_bench *bench, const channels_key_change
     return evtest_kit_step(&bench->kit, &step);
 }
 
+evtest_rc chan_keys_bench_store(chan_keys_bench *bench, const channels_store_seen *event) {
+    evtest_event step = {.kind = CHANNELS_STORE_SEEN, .len = sizeof *event, .payload = event, .time_us = 1000};
+    return evtest_kit_step(&bench->kit, &step);
+}
+
 evtest_rc chan_keys_bench_page(chan_keys_bench *bench, const char *address) {
     channels_key_page event = {.address_bytes = chan_keys_bench_u16(strlen(address))};
     evtest_event step = {.kind = CHANNELS_KEY_PAGE, .len = chan_keys_bench_u32(sizeof event + strlen(address)),
@@ -163,7 +170,7 @@ static void chan_keys_bench_take(chan_keys_bench *bench, const ev_head *head, co
     memcpy(&fixed, payload, sizeof fixed);
     bench->replies += 1u;
     bench->is_error = fixed.is_error;
-    (void)core_buf_init(&text, bench->reply, sizeof bench->reply);
+    CORE_BUF_START(&text, bench->reply);
     if (rows_render(payload + sizeof fixed, head->len - CALL_REPLY_BYTES, &text) != ROWS_RENDERED) {
         memset(bench->reply, 0, sizeof bench->reply);
     }

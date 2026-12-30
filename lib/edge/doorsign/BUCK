@@ -1,0 +1,84 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "talk",
+    srcs = [
+        "src/doortalk_body.c",
+        "src/doortalk_open.c",
+        "src/doortalk_result.c",
+        "src/doortalk_session.c",
+    ],
+    headers = ["doortalk.h"],
+    deps = [
+        "//lib/fmt/jpull:jpull",
+        "//lib/fmt/sha256:sha256",
+        "//lib/mod/passkeys/catalog:rules",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/edge/passkeycheck:passkeycheck",
+        "//lib/fmt/claims:claims",
+        "//lib/fmt/jw:jw",
+        "//lib/mod/passkeys/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "doorsign",
+    srcs = [
+        "src/doorsign_begin.c",
+        "src/doorsign_finish.c",
+        "src/doorsign_parts.c",
+        "src/doorsign_proof.c",
+        "src/doorsign_write.c",
+    ],
+    headers = [
+        "doorsign.h",
+        "src/doorsign_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/passkeydata:passkeydata",
+        "//lib/fmt/sha256:sha256",
+        "//lib/io/es256:es256",
+        "//lib/mod/passkeys/catalog:rules",
+    ],
+    exported_deps = [
+        ":talk",
+        "//lib/base/core:core",
+        "//lib/edge/passkeycheck:passkeycheck",
+        "//lib/mod/acts/catalog:catalog",
+        "//lib/mod/acts/catalog:rules",
+        "//lib/mod/members/catalog:catalog",
+        "//lib/mod/passkeys/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/doorsign_kit.c"],
+    headers = ["tests/doorsign_kit.h"],
+    exported_deps = [
+        ":doorsign",
+        "//lib/sim/passkeysim:passkeysim",
+    ],
+)
+
+_DEPS = [":doorsign", ":kit", "//lib/fmt/sha256:sha256", "//lib/rt/evcat:evcat"]
+
+c_test(name = "doortalk_body_test", srcs = ["tests/doortalk_body_test.c"], deps = [":talk"])
+
+c_test(name = "doortalk_open_test", srcs = ["tests/doortalk_open_test.c"], deps = [":talk"])
+
+c_test(name = "doortalk_result_test", srcs = ["tests/doortalk_result_test.c"], deps = [":talk"])
+
+c_test(name = "doorsign_begin_test", srcs = ["tests/doorsign_begin_test.c"], deps = _DEPS)
+
+c_test(name = "doorsign_finish_test", srcs = ["tests/doorsign_finish_test.c"], deps = _DEPS)
+
+c_test(name = "doorsign_act_test", srcs = ["tests/doorsign_act_test.c"], deps = _DEPS)
+
+c_test(name = "doorsign_proof_test", srcs = ["tests/doorsign_proof_test.c"], deps = _DEPS)
+
+c_fuzz(name = "doorsign_fuzz", srcs = ["tests/doorsign_fuzz.c"], deps = _DEPS + ["//lib/fmt/jpull:jpull"])

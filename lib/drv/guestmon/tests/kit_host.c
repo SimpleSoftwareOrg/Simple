@@ -196,6 +196,7 @@ static guestmon_config kit_guestmon_cfg(void) {
             .key_kind = KIT_OUT_KEY, .shot_kind = KIT_OUT_SHOT, .done_kind = KIT_IN_DONE,
             .shot_done_kind = KIT_IN_SHOT_DONE, .failed_kind = KIT_IN_FAILED, .up_kind = KIT_IN_UP,
             .down_kind = KIT_IN_DOWN, .vm_event_kind = KIT_IN_VM_EVENT, .blob_stored_kind = KIT_IN_BLOB_STORED,
+            .release_kind = KIT_OUT_RELEASE,
         },
         .socket_path = core_str_from_cstr(kit_sock_path),
         .shots_dir = core_str_from_cstr(kit_shot_dir),

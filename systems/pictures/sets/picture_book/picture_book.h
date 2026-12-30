@@ -179,20 +179,21 @@ _Static_assert(sizeof(picture_book_book) == PICTURE_BOOK_BOOK_BYTES, "the pictur
 
 extern const ev_module picture_book_module;
 
-const picture_book_set *picture_book_find(const picture_book_book *book, uint8_t kind, const uint8_t *subject);
-bool picture_book_has_room(const picture_book_book *book, uint8_t kind, const uint8_t *subject, int64_t now_us);
-const picture_book_place *picture_book_place_of(const picture_book_set *set, uint8_t size);
-const picture_book_note *picture_book_note_of(const picture_book_book *book, const picture_book_set *set);
+__attribute__((warn_unused_result)) const picture_book_set *picture_book_find(const picture_book_book *book, uint8_t kind, const uint8_t *subject);
+__attribute__((warn_unused_result)) bool picture_book_has_room(const picture_book_book *book, uint8_t kind, const uint8_t *subject, int64_t now_us);
+__attribute__((warn_unused_result)) const picture_book_place *picture_book_place_of(const picture_book_set *set, uint8_t size);
+__attribute__((warn_unused_result)) const picture_book_note *picture_book_note_of(const picture_book_book *book, const picture_book_set *set);
 
-picture_book_look picture_book_picture_state(const picture_book_place *place, bool note, const picture_book_asked *asked);
-picture_book_look picture_book_set_state(const picture_book_set *set, const picture_book_wanted *wanted);
+__attribute__((warn_unused_result)) picture_book_look picture_book_picture_state(const picture_book_place *place, bool note, const picture_book_asked *asked);
+__attribute__((warn_unused_result)) picture_book_look picture_book_set_state(const picture_book_set *set, const picture_book_wanted *wanted);
 
-picture_book_answer picture_book_may_ok(const picture_book_set *set, const sets_ok_record *record, const uint8_t *facts);
-uint32_t picture_book_next_number(const picture_book_book *book);
-picture_book_undo picture_book_undo_state(const picture_book_book *book, uint32_t number);
-const picture_book_set *picture_book_undo_next(const picture_book_book *book, uint32_t number, const picture_book_set *after);
+__attribute__((warn_unused_result)) picture_book_answer picture_book_may_ok(const picture_book_set *set, const sets_ok_record *record, const uint8_t *facts);
+__attribute__((warn_unused_result)) uint32_t picture_book_next_number(const picture_book_book *book);
+__attribute__((warn_unused_result)) picture_book_undo picture_book_undo_state(const picture_book_book *book, uint32_t number);
+__attribute__((warn_unused_result)) const picture_book_set *picture_book_undo_next(const picture_book_book *book, uint32_t number,
+                                                                                   const picture_book_set *after);
 
-bool picture_book_knows(const picture_book_book *book, const uint8_t *hash);
-bool picture_book_wants(const picture_book_book *book, const uint8_t *hash, int64_t now_us);
+__attribute__((warn_unused_result)) bool picture_book_knows(const picture_book_book *book, const uint8_t *hash);
+__attribute__((warn_unused_result)) bool picture_book_wants(const picture_book_book *book, const uint8_t *hash, int64_t now_us);
 
 #endif

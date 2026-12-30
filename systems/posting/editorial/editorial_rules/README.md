@@ -49,29 +49,30 @@ time. It enforces:
 - minimum gap from earlier-ranked channels and no conflict with later-ranked channels already scheduled for
   the same `event_id` (`RULES_REFUSE_CHANNEL_ORDER`, or `RULES_REFUSE_TOO_LATE` when shifting past event start).
 
+`rules_quiet_at` says since when a local day is quiet for a channel: the place in the log of the entry that made it so, the later one when
+the date and the weekday are both quiet, and 0 when the day is not quiet. A cadence stored again with the same quiet weekday keeps its place.
+
 When a day is quiet or full and no earlier free day exists, the first refusal reason encountered is returned.
 `rules_post_reject_reason` maps `RULES_REFUSE_QUIET_DAY`, `RULES_REFUSE_RESTRICTED_TERM`, and
 `RULES_REFUSE_CADENCE_LIMIT` to `EDITORIAL_POST_REJECT_*` constants.
 
 ## Restricted terms and prices
 
+- Text scanning lives in the stateless helper package `systems/posting/editorial/text_rules` (see its `README.md` for
+  whitespace, unseen signs, currencies, `Entry:`/`Вход:` lines, free-entry phrases, and search bounds).
+- `editorial_rules` stores the term list in `rules_state` and delegates `rules_check_text`, `rules_check_prices`, and
+  `rules_check_post_text` to `text_rules`, mapping results back to `RULES_REFUSE_*` and copying the matched stored term
+  into `rules_text_answer.term`.
 - All text and term inputs are strictly validated as RFC 3629 UTF-8 before any search. Invalid UTF-8 always
   returns `RULES_REFUSE_INVALID_UTF8` with `term_len == 0` and never reports a term or price match.
-- Restricted terms match whole words only (boundaries are start/end of text or any non-word codepoint; word
-  codepoints are ASCII `A-Z`, `a-z`, `0-9`, `_`, and Cyrillic `U+0400..U+04FF`).
-- Case folding covers ASCII `A-Z` and Cyrillic `U+0410..U+044F`. Characters outside those ranges (such as
-  `U+0401`/`U+0451`) are compared unchanged.
-- `rules_check_text` scans left-to-right and reports the first matching position (longest term on ties at the
-  same offset), copying the stored term bytes into `rules_text_answer.term`.
-- `rules_check_prices` detects digits (`[0-9]+([.,][0-9]+)?`) preceded or followed (with optional space, tab,
-  or NBSP) by a currency token from: euro sign (`€`), `EUR`, `BGN`, `lv`/`lv.`, or Cyrillic `лв`/`лв.`
-  (case-insensitive, whole-token boundaries). `rules_check_post_text` enforces the price check only when the
-  channel has `forbid_prices == 1`.
+- `rules_check_post_text` enforces the price check only when the channel has `forbid_prices == 1`.
 
 ## Weekly batch rule
 
 `rules_apply_week_batch` sets or clears one channel's `week_batch` flag (channel 1..16, enabled 0 or 1). Enabling
 requires a valid zone rule (`RULES_REFUSE_NO_ZONE`); clearing always succeeds. `rules_week_batch_enabled` reads it.
+`rules_setup_sum` is a short sum of every rule a person set for one event on one channel: cadence, quiet dates in any order, weekly batch, a time of
+its own, and the planning window and late limit that the caller hands in. It is never all zero and never stored.
 `rules_week_day` converts a UTC second through `rules_local_day` and returns the Monday local day number of its
 week, so a daylight-saving change inside a week keeps one week number. `rules_channel_lead_s` returns the channel
 cadence `lead_s` or 0 when no cadence is configured.
@@ -79,7 +80,7 @@ cadence `lead_s` or 0 when no cadence is configured.
 ## Catalog and selector
 
 - `editorial_rules_module` (directory `editorial_rules` avoids colliding with `systems/money/books/rules`) exposes
-  selector `editorial.rules` (`rules_state`, 17,456 bytes) with no handlers and no reads.
+  selector `editorial.rules` (`rules_state`, 18,864 bytes) with no handlers and no reads.
 - It folds `editorial.rule_zone_set`, `editorial.rule_cadence_set`, `editorial.rule_quiet_date_set`,
   `editorial.rule_quiet_date_removed`, `editorial.rule_term_added`, `editorial.rule_term_removed`,
   `editorial.rule_slot_set`, `editorial.rule_slot_removed`, and `editorial.rule_week_batch_set`, validating reserved
@@ -94,12 +95,11 @@ cadence `lead_s` or 0 when no cadence is configured.
 - `src/rules_internal.h` — internal declarations shared by `src/*.c`.
 - `src/editorial_rules_glue.c` — `editorial_rules_module` and selector fold thunks.
 - `src/rules_on.c` — fold handlers and `rules_fold`.
+- `src/rules_quiet.c` — since which place in the log a local day is quiet for a channel.
 - `src/rules_time.c` — local time and wall-time matches; the calendar arithmetic is `shared/posting_zone`.
 - `src/rules_state.c` — state initialization, setting folds, and selectors.
 - `src/rules_cadence.c` — cadence and channel-order scheduling.
-- `src/rules_utf8.c` — strict UTF-8 decoding, case folding, and word boundaries.
-- `src/rules_terms.c` — restricted-term matching and post text checks.
-- `src/rules_price.c` — currency price pattern detection.
+- `src/rules_terms.c` — delegation to `text_rules`, post text checks, and the posting reason for a refusal of the rules.
 - `tests/` — `rules_time_test.c`, `rules_cadence_test.c`, `rules_terms_test.c`, `rules_price_test.c`,
   `rules_capacity_test.c`, `rules_week_test.c`, `rules_refusal_state_test.c`, `rules_refusal_term_test.c`,
   `rules_refusal_fold_test.c`, `rules_refusal_fold_payload_test.c`, `rules_refusal_time_test.c`,

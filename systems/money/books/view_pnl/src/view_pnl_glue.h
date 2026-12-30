@@ -62,25 +62,25 @@ enum {
     VIEW_PNL_FROM_RECEIPTS = 8
 };
 
-const monthend_months *view_pnl_read_months(const ev_view *view);
-const bankbook_book *view_pnl_read_book(const ev_view *view);
-const recon_matches *view_pnl_read_matches(const ev_view *view);
-const fiscal_book *view_pnl_read_fiscal(const ev_view *view);
-const money_ledger_shared_ledger *view_pnl_read_ledger(const ev_view *view);
-const money_invoices_slice *view_pnl_read_invoices(const ev_view *view);
-const money_sales_shared_sales *view_pnl_read_sales(const ev_view *view);
-const money_venue_venue *view_pnl_read_venue(const ev_view *view);
-const money_bank_bank *view_pnl_read_bank(const ev_view *view);
-unsigned char *view_pnl_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const monthend_months *view_pnl_read_months(const ev_view *view);
+__attribute__((warn_unused_result)) const bankbook_book *view_pnl_read_book(const ev_view *view);
+__attribute__((warn_unused_result)) const recon_matches *view_pnl_read_matches(const ev_view *view);
+__attribute__((warn_unused_result)) const fiscal_book *view_pnl_read_fiscal(const ev_view *view);
+__attribute__((warn_unused_result)) const money_ledger_shared_ledger *view_pnl_read_ledger(const ev_view *view);
+__attribute__((warn_unused_result)) const money_invoices_slice *view_pnl_read_invoices(const ev_view *view);
+__attribute__((warn_unused_result)) const money_sales_shared_sales *view_pnl_read_sales(const ev_view *view);
+__attribute__((warn_unused_result)) const money_venue_venue *view_pnl_read_venue(const ev_view *view);
+__attribute__((warn_unused_result)) const money_bank_bank *view_pnl_read_bank(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *view_pnl_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
 void view_pnl_on_answered(const ev_view *view, const ev_head *head, const books_answered *event, ev_out *out);
-view_pnl_plan view_pnl_plan_for(const view_pnl_subject *subject, uint32_t tail_bytes);
-monthcheck_inputs view_pnl_check_inputs(const view_pnl_inputs *reads);
+__attribute__((warn_unused_result)) view_pnl_plan view_pnl_plan_for(const view_pnl_subject *subject, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) monthcheck_inputs view_pnl_check_inputs(const view_pnl_inputs *reads);
 
-int64_t view_pnl_sum(int64_t first, int64_t second);
-int64_t view_pnl_sub(int64_t first, int64_t second);
-int64_t view_pnl_negate(int64_t value);
-int64_t view_pnl_magnitude(int64_t value);
+__attribute__((warn_unused_result)) int64_t view_pnl_sum(int64_t first, int64_t second);
+__attribute__((warn_unused_result)) int64_t view_pnl_sub(int64_t first, int64_t second);
+__attribute__((warn_unused_result)) int64_t view_pnl_negate(int64_t value);
+__attribute__((warn_unused_result)) int64_t view_pnl_magnitude(int64_t value);
 void view_pnl_put_figure(rows *builder, int64_t cents, bool applies);
 
 void view_pnl_fill_text(rows *builder, const void *subject);
@@ -90,11 +90,11 @@ void view_pnl_fill_pnl(rows *builder, const void *subject);
 void view_pnl_put_refusal(rows *builder, uint8_t reason);
 void view_pnl_put_notes(rows *builder, const view_pnl_subject *subject);
 
-bool view_pnl_eik_is(const money_invoices_record *record, core_str_t eik);
-uint8_t view_pnl_class_of(const view_pnl_inputs *reads, const money_invoices_record *record);
-bool view_pnl_purchase_euro(const money_invoices_record *record, int64_t *euro);
+__attribute__((warn_unused_result)) bool view_pnl_eik_is(const money_invoices_record *record, core_str_t eik);
+__attribute__((warn_unused_result)) uint8_t view_pnl_class_of(const view_pnl_inputs *reads, const money_invoices_record *record);
+__attribute__((warn_unused_result)) bool view_pnl_purchase_euro(const money_invoices_record *record, int64_t *euro);
 void view_pnl_sums(view_pnl_subject *subject, int32_t month);
 void view_pnl_add_sales(const view_pnl_inputs *reads, int32_t month, view_pnl_figures *figures);
-int64_t view_pnl_result(const view_pnl_figures *figures);
+__attribute__((warn_unused_result)) int64_t view_pnl_result(const view_pnl_figures *figures);
 
 #endif

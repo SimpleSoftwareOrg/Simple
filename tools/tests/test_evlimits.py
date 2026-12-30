@@ -200,7 +200,7 @@ class Findings(unittest.TestCase):
             self.assertEqual(code, evlock.EXIT_CLEAN, output)
             self.assertIn("evlimits: 5 files under checked paths (1 in tests/) with 4 function definitions checked; "
                           "3 files under exempt paths and 1 unscoped files of base base not checked; 0 of 0 listed fragments "
-                          "not parsed; 0 of 0 allow entries in use; 0 findings",
+                          "checked; 0 of 0 allow entries in use; 0 findings",
                           output)
 
     def test_a_finding_names_the_function_its_measure_value_and_limit(self):
@@ -269,11 +269,72 @@ class Findings(unittest.TestCase):
 
 class Fragments(unittest.TestCase):
 
-    def test_a_listed_fragment_of_rows_is_not_parsed_and_passes(self):
-        with limits_tree([("write", FRAGMENT, FRAGMENT_ROWS), fragments(FRAGMENT)]) as built:
+    def look(self, text, path=FRAGMENT):
+        with limits_tree([("write", path, text), fragments(path)]) as built:
             code, output = run_main(evlimits.main, ["--root", built.root, "base"])
-            self.assertEqual(code, evlock.EXIT_CLEAN, output)
-            self.assertIn("1 of 1 listed fragments not parsed", output)
+            return code, output.splitlines()
+
+    def test_a_listed_fragment_of_rows_is_checked_and_passes(self):
+        code, lines = self.look(FRAGMENT_ROWS)
+        self.assertEqual(code, evlock.EXIT_CLEAN, lines)
+        self.assertIn("1 of 1 listed fragments checked", lines[-1])
+        self.assertIn("evlimits: 5 files under checked paths (1 in tests/) with 4 function definitions checked", lines[-1])
+
+    def test_a_listed_fragment_is_held_to_the_rules_for_text(self):
+        row = "    &demo_system,\n"
+        wide = '    {.name = "%s", .order = 15},\n'
+        cases = [("a // comment", "comment", row + "    // more\n", 6), ("a /* */ comment", "comment", row + "    /* more */\n", 6),
+                 ("a macro", "macro", "#define DEMO_ROW 15\n" + row, 5), ("a macro with arguments", "macro", "#define DEMO_ROW(one) one\n" + row, 5),
+                 ("a condition", "macro", "#if 1\n" + row, 5), ("a pragma", "macro", "#pragma once\n" + row, 5),
+                 ("a ctest macro", "macro", "    CTEST_SUITE(demo_system),\n" + row, 5),
+                 ("a line of 161 bytes", "line-length", wide % ("w" * 131) + row, 5)]
+        self.assertEqual(len(wide % ("w" * 131)) - 1, 161)
+        for name, finding, rows, line in cases:
+            with self.subTest(name):
+                code, lines = self.look(FRAGMENT_ROWS.replace(row, rows))
+                self.assertEqual(code, evlock.EXIT_FINDINGS, lines)
+                self.assertTrue(lines[0].startswith(f"{finding} {FRAGMENT}:{line}: "), lines)
+        self.assertEqual(self.look(FRAGMENT_ROWS.replace(row, wide % ("w" * 130) + row))[0], evlock.EXIT_CLEAN)
+        code, lines = self.look(FRAGMENT_ROWS.replace(row, row * 495))
+        self.assertEqual((code, lines[0]), (evlock.EXIT_FINDINGS, f"file-length {FRAGMENT}: 501 lines, limit 500"))
+        self.assertEqual(self.look(FRAGMENT_ROWS.replace(row, row * 494))[0], evlock.EXIT_CLEAN)
+
+    def test_a_listed_header_that_is_c_on_its_own_is_held_to_every_rule(self):
+        for finding, name in (("short-name", "short_parameter.c"), ("function-length", "body_21_lines.c")):
+            with self.subTest(name):
+                code, lines = self.look(case(name))
+                self.assertEqual(code, evlock.EXIT_FINDINGS, lines)
+                self.assertTrue(lines[0].startswith(f"{finding} {FRAGMENT}:"), lines)
+
+    def test_what_is_neither_c_nor_rows_stops_the_tool(self):
+        row = "    &demo_system,\n"
+        for line in ("    &other_system,\n    int id;", "    {.name = \"more\",", "    }, {", "    },", "    {(15]},", "    (enum { ON }){0},",
+                     "    (enum __attribute__((packed)) { ON, NO }){0},", "    (enum mode : int { ON, NO }){0},", "    (struct pt { int }){0},",
+                     "    {1}, int fx(int by) { while (by) { } }", "    {1}, int fx(int by) { }", "    {1}, int (fx)(int by) { }",
+                     "    {1}, int fx(void) __attribute__((cold)) { }", "    {1}, int fx(void) [[cold]] { }", "    {1} {2},",
+                     "    [[nodiscard]] static int fx(int by) { while (by) { } }",
+                     "    sizeof(struct pt { int }),",
+                     "    ({ demo(); }),"):
+            with self.subTest(line):
+                code, lines = self.look(FRAGMENT_ROWS.replace(row, line + "\n"))
+                self.assertEqual(code, evlock.EXIT_ERROR, lines)
+                self.assertTrue(lines[0].startswith(f"evlimits: error: {FRAGMENT}:"), lines)
+
+    def test_the_values_of_rows_pass(self):
+        rows = ("    {.pair = {1, 2}, .more = &(struct demo_pair){3, 4}, .many = (int[]){5, 6}},\n"
+                "    [DEMO_ROW] = {.size = sizeof(struct demo_pair) + sizeof (int[2]){7, 8}, .run = (demo_run *)demo_start},\n"
+                "    (demo_pair){9, 10}, {demo_call(11), {{12}}},\n")
+        code, lines = self.look(FRAGMENT_ROWS.replace("    &demo_system,\n", rows))
+        self.assertEqual(code, evlock.EXIT_CLEAN, lines)
+
+    def test_a_listed_fragment_is_checked_under_whatever_path_it_lies(self):
+        noted = FRAGMENT_ROWS.replace("    &demo_system,", "    &demo_system, // more")
+        code, lines = self.look(noted, "lib/rt/ev/ev_rows_more.h")
+        self.assertEqual((code, len(lines)), (evlock.EXIT_FINDINGS, 2), lines)
+        self.assertTrue(lines[0].startswith("comment lib/rt/ev/ev_rows_more.h:5: "), lines)
+        code, lines = self.look(FRAGMENT_ROWS, "lib/newtier/rows_more.h")
+        self.assertEqual((code, len(lines)), (evlock.EXIT_FINDINGS, 2), lines)
+        self.assertTrue(lines[0].startswith("file-without-limits-scope lib/newtier/rows_more.h: "), lines)
 
     def test_an_unlisted_header_of_rows_cannot_be_parsed(self):
         with limits_tree([("write", FRAGMENT, FRAGMENT_ROWS)]) as built:

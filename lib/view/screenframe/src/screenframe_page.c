@@ -2,10 +2,6 @@
 
 enum { PAGE_WORDS_BYTES = 4096, PAGE_DATA_BYTES = 262144, PAGE_STEP = 4, PAGE_TURNS_MAX = 128 };
 
-static void page_open(core_buf_t *out, char *bytes) {
-    core_buf_init(out, bytes, SCREENFRAME_LINES_MAX);
-}
-
 static bool page_sound(const screenframe_page *page) {
     if (page->person.len == 0 || page->screen.len == 0 || page->doc->part_count == 0) return false;
     if (!frame_notes_sound(page) || !frame_head_sound(page)) return false;
@@ -45,7 +41,8 @@ static bool page_fits(frame_work *work) {
     if (!screenframe_room_of(&room, core_buf_str(work->out), work->arena) || !screenframe_room_enough(&room)) return false;
     if (frame_all_denied(work->page)) return true;
     uint64_t own = room.components - doc->part_count;
-    return screendoc_drawn(doc, &work->feed) + own <= SCREENDOC_DRAWN_MAX && screendoc_computed(doc, &work->feed) <= SCREENDOC_STORED_MAX;
+    return screendoc_drawn(doc, &work->feed) + own <= SCREENDOC_DRAWN_MAX && screendoc_computed(doc, &work->feed) <= SCREENDOC_COMPUTED_MAX &&
+           screendoc_spoken(doc, &work->feed) <= SCREENDOC_SPOKEN_MAX;
 }
 
 static bool page_is_alerts(const frame_work *work, uint32_t index) {
@@ -89,17 +86,17 @@ static bool page_feed(frame_work *work) {
     return true;
 }
 
-static uint8_t page_wanted(const frame_work *work, uint32_t index) {
-    int64_t wanted = SCREENDOC_ROWS_MAX;
-    json_get_i64(json_obj_get(work->page->doc->sources[index].value, core_str_from_cstr("rows")), &wanted);
-    int64_t rows = (int64_t)json_len(work->page->sources[index].rows);
-    return (rows < wanted ? rows : wanted) & UINT8_MAX;
+uint8_t frame_wanted(const screendoc_source *source, const screenframe_source *rows) {
+    int64_t wanted = 0;
+    if (!json_get_i64(json_obj_get(source->value, core_str_from_cstr("rows")), &wanted)) wanted = SCREENDOC_ROWS_MAX;
+    int64_t count = (int64_t)json_len(rows->rows);
+    return (count < wanted ? count : wanted) & UINT8_MAX;
 }
 
 static void page_begin(frame_work *work) {
     for (uint32_t index = 0; index < work->page->source_count; index++) {
         const screenframe_source *source = &work->page->sources[index];
-        work->feed.rows[index] = frame_state(source) == SCREENFRAME_ROWS ? page_wanted(work, index) : 0;
+        work->feed.rows[index] = frame_state(source) == SCREENFRAME_ROWS ? frame_wanted(&work->page->doc->sources[index], source) : 0;
     }
 }
 
@@ -107,7 +104,7 @@ static bool page_fit(frame_work *work, char *bytes) {
     if (!page_feed(work)) return false;
     for (uint32_t turn = 0; turn < PAGE_TURNS_MAX; turn++) {
         work->missing = frame_alerts_missing(work);
-        page_open(work->out, bytes);
+        if (!core_buf_init(work->out, bytes, SCREENFRAME_LINES_MAX)) return false;
         page_lines(work);
         if (page_fits(work)) return true;
         if (!page_shorten(work)) return false;
@@ -124,9 +121,8 @@ bool screenframe_page_write(core_buf_t *lines, const screenframe_page *page, cor
     core_buf_truncate(lines, 0);
     if (work == NULL || words == NULL || bytes == NULL || !page_sound(page)) return core_arena_reset_to(arena, mark) && false;
     *work = (frame_work){.page = page, .out = &out, .arena = arena};
-    core_buf_init(&work->words, words, PAGE_WORDS_BYTES);
     page_begin(work);
-    bool good = page_fit(work, bytes);
+    bool good = core_buf_init(&work->words, words, PAGE_WORDS_BYTES) && page_fit(work, bytes);
     if (good) core_buf_put_str(lines, core_buf_str(&out));
     return core_arena_reset_to(arena, mark) && good && !core_buf_overflow(lines);
 }

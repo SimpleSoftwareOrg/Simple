@@ -21,7 +21,8 @@ static bool setup_are(const posting_view_buf *buf, const char *expected) {
 
 static bool setup_says(uint8_t why, uint8_t online, uint8_t state, const char *expected) {
     posting_view_buf buf = {.data = setup_room, .cap = sizeof setup_room};
-    approval_words_case item = {.lead = "", .content = &setup_content, .found = &setup_found, .why = why, .online = online, .state = state};
+    approval_words_case item = {.lead = "", .content = &setup_content, .found = &setup_found, .why = why, .online = online, .state = state,
+                                .will = {.kind = state == EDITORIAL_POST_DRAFT ? APPROVAL_WORDS_CHANGES : APPROVAL_WORDS_NOT_ASKED}};
     approval_words_say(&buf, &item);
     return setup_are(&buf, expected);
 }
@@ -71,6 +72,19 @@ static void t_two_changed_settings_are_both_named(ctest_t *test) {
                                    " again, then call schedule."));
 }
 
+static void t_a_post_that_is_still_approved_is_told_to_withdraw_first(ctest_t *test) {
+    static const char anew[] = "after this post was approved, the time zone was changed. To post it after all, call withdraw, then edit,"
+                               " then approve, then schedule.";
+    setup_open(true);
+    setup_found.marks = POSTING_ROUTE_ZONE_CHANGED;
+    CHECK(test, setup_says(POSTING_APPROVAL_SETUP_CHANGED, 0, EDITORIAL_POST_APPROVED_STATE, anew));
+    CHECK(test, setup_says(POSTING_APPROVAL_SETUP_CHANGED, 0, EDITORIAL_POST_SCHEDULED_STATE, anew));
+    setup_found.approve_again = 1;
+    CHECK(test, setup_says(POSTING_APPROVAL_SETUP_CHANGED, 0, EDITORIAL_POST_STALE_STATE,
+                           "after this post was approved, the time zone was changed. To post it after all, approve it again, then call"
+                           " schedule."));
+}
+
 static void t_a_brand_without_a_place_is_named(ctest_t *test) {
     setup_open(true);
     setup_found.route.other_brands = 5;
@@ -83,10 +97,11 @@ static void t_a_brand_without_a_place_is_named(ctest_t *test) {
 static void t_an_event_posting_does_not_hold_gets_no_wrong_advice(ctest_t *test) {
     setup_open(true);
     CHECK(test, setup_says(POSTING_APPROVAL_EVENT_NO_ROOM, 0, 0,
-                           "the event is in the calendar, but posting has no room for it (it holds 64). Nothing goes out for it for"
-                           " now."));
+                           "an event of this post is in the calendar, but posting has no room for it (it holds 128). Once fewer are coming, change"
+                           " that event in the calendar: then it is taken in."
+                           " Nothing goes out for it for now."));
     CHECK(test, setup_says(POSTING_APPROVAL_EVENT_UNKNOWN, 0, 0,
-                           "posting does not hold this event; it may have been removed, or there was no room for it (it holds 64)."
+                           "posting does not hold this event; it may have been removed, or there was no room for it (it holds 128)."
                            " Nothing goes out for it for now."));
     CHECK(test, setup_says(POSTING_APPROVAL_NO_ROUTE, 0, 0,
                            "no rule sends this event to this channel any more (its brand or kind changed, or the rule was switched"
@@ -95,7 +110,7 @@ static void t_an_event_posting_does_not_hold_gets_no_wrong_advice(ctest_t *test)
 
 static bool setup_goes(const char *expected) {
     posting_view_buf buf = {.data = setup_room, .cap = sizeof setup_room};
-    approval_words_goes_to(&buf, &setup_found);
+    approval_words_goes_to(&buf, &setup_content, &setup_found);
     return setup_are(&buf, expected);
 }
 
@@ -122,6 +137,14 @@ static void t_the_place_is_named_without_its_id(ctest_t *test) {
     CHECK(test, setup_goes("is online already"));
 }
 
+static void t_a_change_on_a_channel_by_hand_is_not_sent(ctest_t *test) {
+    setup_open(true);
+    setup_found.edits_live = 1;
+    setup_found.subject.channel = 1;
+    setup_content.channels[0].mode = EDITORIAL_MODE_MANUAL;
+    CHECK(test, setup_goes("is not sent, because this channel is worked by hand now: a person changes the post that is live"));
+}
+
 static void t_the_test_bot_is_named_after_the_place(ctest_t *test) {
     setup_open(true);
     setup_found.subject.brand = 2;
@@ -129,6 +152,9 @@ static void t_the_test_bot_is_named_after_the_place(ctest_t *test) {
     CHECK(test, setup_goes("goes to the place set for brand 2, as a feed post, with the TEST bot"));
     setup_found.route.is_story = 1;
     CHECK(test, setup_goes("goes to the place set for brand 2, as a story, with the TEST bot"));
+    setup_found.subject.channel = 1;
+    setup_content.channels[0].mode = EDITORIAL_MODE_MANUAL;
+    CHECK(test, setup_goes("goes to the place set for brand 2, as a story"));
     setup_found.is_live = 1;
     CHECK(test, setup_goes("is online already"));
 }
@@ -139,7 +165,7 @@ static void t_the_place_line_says_when_the_place_was_changed(ctest_t *test) {
     setup_found.route = (posting_route_applied){.has_place = 1, .has_own = 1};
     setup_found.subject.brand = 2;
     setup_found.marks = POSTING_ROUTE_PLACE_CHANGED;
-    approval_words_place_line(&buf, &setup_content, &setup_found);
+    approval_words_place_line(&buf, &setup_content, &setup_found, false);
     CHECK(test, setup_are(&buf, "place: goes to the place set for brand 2, as a feed post (the destination was changed on Friday, 15"
                                 " January 2027 at 12:00)\n"));
 }
@@ -162,11 +188,25 @@ static void t_a_live_post_asks_for_nothing(ctest_t *test) {
     setup_found.can_edit = 0;
     CHECK(test, setup_says(POSTING_APPROVAL_EVENT_OVER, 1, EDITORIAL_POST_STALE_STATE,
                            "the event is over. Nothing has to be done unless the text online is wrong. To correct it, change it by"
-                           " hand in the channel, or call withdraw, then edit, approve and schedule to send a new one."));
+                           " hand in the channel, or withdraw this post, then edit, approve and schedule it to send a new one."));
     CHECK(test, setup_says(POSTING_APPROVAL_EVENT_CANCELLED, 1, EDITORIAL_POST_STALE_STATE,
-                           "the event was cancelled. If it should not stay online, call withdraw to take it down."));
+                           "the event was cancelled. If it should not stay online, withdraw this post, which takes it down."));
     CHECK(test, setup_says(POSTING_APPROVAL_EVENT_CANCELLED, 1, EDITORIAL_POST_WITHDRAWN_STATE,
                            "the event was cancelled. If it should not stay online, delete it there by hand, then call resolve as `alerts` says."));
+}
+
+static void t_only_a_draft_is_marked_as_said_to_be_approved(ctest_t *test) {
+    static const uint8_t states[3] = {EDITORIAL_POST_DRAFT, EDITORIAL_POST_STALE_STATE, EDITORIAL_POST_SCHEDULED_STATE};
+    for (uint32_t index = 0; index < 3; index++) {
+        posting_parts parts = {0};
+        posting_view_buf buf = {.data = setup_room, .cap = sizeof setup_room, .parts = &parts};
+        approval_words_case item = {.found = &setup_found, .why = POSTING_APPROVAL_EVENT_MOVED, .state = states[index],
+                                    .will = {.kind = APPROVAL_WORDS_CHANGES}};
+        setup_open(true);
+        setup_found.can_edit = 1;
+        approval_words_online(&buf, &item);
+        CHECK_EQ_U64(test, (parts.flags & POSTING_PARTS_FLAG_SAID_APPROVE) != 0u, states[index] == EDITORIAL_POST_DRAFT);
+    }
 }
 
 static void t_a_channel_that_cannot_take_down_gets_another_way(ctest_t *test) {
@@ -232,36 +272,119 @@ static void t_a_new_picture_for_a_live_post_is_refused(ctest_t *test) {
     CHECK(test, !approval_words_no_new_picture(&buf, &setup_content, setup_content.posts[0].post_id));
 }
 
-static void t_the_hash_on_the_sheet_is_another_one_for_the_test_bot(ctest_t *test) {
-    uint8_t live[EDITORIAL_HASH_BYTES];
-    uint8_t of_test[EDITORIAL_HASH_BYTES];
-    uint8_t again[EDITORIAL_HASH_BYTES];
+typedef struct setup_fact {
+    uint8_t *byte;
+    uint8_t is_place;
+    uint8_t reserved[7];
+} setup_fact;
+
+static const setup_fact SETUP_FACTS[] = {
+    {.byte = &setup_found.edits_live},
+    {.byte = &setup_found.hash[0]},
+    {.byte = &setup_found.hash[EDITORIAL_HASH_BYTES - 1]},
+    {.byte = &setup_found.around[0]},
+    {.byte = &setup_found.around[sizeof setup_found.around - 1]},
+    {.byte = &setup_found.without_number},
+    {.byte = &setup_found.event_why},
+    {.byte = &setup_found.route_why},
+    {.byte = &setup_found.pictures_why},
+    {.byte = &setup_content.has_zone},
+    {.byte = &setup_content.zone.dst_end_month},
+    {.byte = &setup_content.channels[SETUP_CHANNEL - 1].desc.service, .is_place = 1},
+    {.byte = &setup_found.route.is_test, .is_place = 1},
+    {.byte = &setup_found.route.is_story, .is_place = 1},
+    {.byte = &setup_found.route.has_place, .is_place = 1},
+    {.byte = &setup_found.route.has_own, .is_place = 1},
+    {.byte = &setup_found.route.brand_has_place, .is_place = 1},
+    {.byte = &setup_found.route.lang_has_place, .is_place = 1},
+    {.byte = &setup_found.subject.brand, .is_place = 1},
+    {.byte = &setup_found.route.place[0], .is_place = 1},
+    {.byte = &setup_found.route.place[POSTING_ROUTE_PLACE_BYTES - 1], .is_place = 1},
+};
+
+static void t_the_hash_on_the_sheet_covers_the_words_and_the_place(ctest_t *test) {
+    const approval_words_post post = {.content = &setup_content, .post_id = setup_content.posts[0].post_id,
+                                      .channel = SETUP_CHANNEL};
+    uint8_t shown[EDITORIAL_HASH_BYTES];
+    uint8_t other[EDITORIAL_HASH_BYTES];
     setup_open(true);
-    CHECK(test, !approval_words_sheet_hash(&setup_found, live));
+    setup_content.channels[SETUP_CHANNEL - 1].has_desc = 1;
+    CHECK(test, !approval_words_sheet_hash(&post, &setup_found, shown));
+    CHECK_EQ_U64(test, approval_words_sheet_why(&post, &setup_found, shown), POSTING_REASON_STALE_HASH);
     setup_found.has_hash = 1;
-    memset(setup_found.hash, 7, sizeof setup_found.hash);
-    CHECK(test, approval_words_sheet_hash(&setup_found, live));
-    CHECK(test, memcmp(live, setup_found.hash, sizeof live / 2u) == 0);
-    setup_found.route.is_test = 1;
-    CHECK(test, approval_words_sheet_hash(&setup_found, of_test));
-    CHECK(test, memcmp(live, of_test, sizeof live) != 0);
-    CHECK(test, approval_words_sheet_hash(&setup_found, again));
-    CHECK(test, memcmp(again, of_test, sizeof again) == 0);
-    setup_found.hash[0] = 8;
-    CHECK(test, approval_words_sheet_hash(&setup_found, again));
-    CHECK(test, memcmp(again, of_test, sizeof again) != 0);
+    CHECK(test, approval_words_sheet_hash(&post, &setup_found, shown));
+    CHECK(test, memcmp(shown, setup_found.hash, sizeof shown) != 0);
+    for (size_t index = 0; index < sizeof SETUP_FACTS / sizeof SETUP_FACTS[0]; index++) {
+        const setup_fact *fact = &SETUP_FACTS[index];
+        CHECK_EQ_U64(test, approval_words_sheet_why(&post, &setup_found, shown), POSTING_REASON_OK);
+        *fact->byte ^= 1u;
+        CHECK_EQ_U64(test, approval_words_sheet_why(&post, &setup_found, shown),
+                     fact->is_place != 0 ? POSTING_REASON_PLACE_CHANGED : POSTING_REASON_STALE_HASH);
+        CHECK(test, approval_words_sheet_hash(&post, &setup_found, other));
+        CHECK(test, memcmp(shown, other, sizeof shown) != 0);
+        *fact->byte ^= 1u;
+    }
+}
+
+static void t_what_approving_does_is_on_the_sheet(ctest_t *test) {
+    approval_words_post post = {.content = &setup_content, .post_id = setup_content.posts[0].post_id, .channel = SETUP_CHANNEL};
+    unsigned char *const parts[] = {&post.will.kind, &post.will.why, &post.will.waits, &post.will.is_lost, &post.will.time, (unsigned char *)&post.will.hold};
+    uint8_t shown[EDITORIAL_HASH_BYTES];
+    setup_open(true);
+    setup_found.has_hash = 1;
+    for (size_t index = 0; index < sizeof parts / sizeof parts[0]; index++) {
+        CHECK(test, approval_words_sheet_hash(&post, &setup_found, shown));
+        *parts[index] ^= 1u;
+        CHECK_EQ_U64(test, approval_words_sheet_why(&post, &setup_found, shown), POSTING_REASON_STALE_HASH);
+        *parts[index] ^= 1u;
+        CHECK_EQ_U64(test, approval_words_sheet_why(&post, &setup_found, shown), POSTING_REASON_OK);
+    }
+}
+
+static void t_a_missing_mark_is_not_on_the_sheet(ctest_t *test) {
+    approval_words_post post = {.content = &setup_content, .post_id = setup_content.posts[0].post_id, .channel = SETUP_CHANNEL};
+    uint8_t plain_hash[EDITORIAL_HASH_BYTES];
+    uint8_t missing_hash[EDITORIAL_HASH_BYTES];
+    setup_open(true);
+    setup_found.has_hash = 1;
+    CHECK(test, approval_words_sheet_hash(&post, &setup_found, plain_hash));
+    post.will.is_missing = 1u;
+    CHECK(test, approval_words_sheet_hash(&post, &setup_found, missing_hash));
+    CHECK_EQ_MEM(test, plain_hash, sizeof plain_hash, missing_hash, sizeof missing_hash);
+    CHECK_EQ_U64(test, approval_words_sheet_why(&post, &setup_found, plain_hash), POSTING_REASON_OK);
+}
+
+static void t_a_number_typed_by_hand_is_another_sheet_for_a_live_post_only(ctest_t *test) {
+    approval_words_post post = {.content = &setup_content, .post_id = setup_content.posts[0].post_id, .channel = SETUP_CHANNEL};
+    uint8_t shown[EDITORIAL_HASH_BYTES];
+    for (uint8_t edits_live = 0; edits_live < 2; edits_live++) {
+        setup_open(true);
+        setup_found.has_hash = 1;
+        setup_found.edits_live = edits_live;
+        post.next.typed = (core_str_t){NULL, 0};
+        CHECK(test, approval_words_sheet_hash(&post, &setup_found, shown));
+        post.next.typed = core_str_from_cstr("42");
+        CHECK_EQ_U64(test, approval_words_sheet_why(&post, &setup_found, shown),
+                     edits_live != 0 ? POSTING_REASON_STALE_HASH : POSTING_REASON_OK);
+    }
 }
 
 CTEST_SUITE("approval_setup",
-            {"the_hash_on_the_sheet_is_another_one_for_the_test_bot", t_the_hash_on_the_sheet_is_another_one_for_the_test_bot},
+            {"a_post_that_is_still_approved_is_told_to_withdraw_first", t_a_post_that_is_still_approved_is_told_to_withdraw_first},
+            {"a_missing_mark_is_not_on_the_sheet", t_a_missing_mark_is_not_on_the_sheet},
+            {"what_approving_does_is_on_the_sheet", t_what_approving_does_is_on_the_sheet},
+            {"a_number_typed_by_hand_is_another_sheet_for_a_live_post_only", t_a_number_typed_by_hand_is_another_sheet_for_a_live_post_only},
+            {"the_hash_on_the_sheet_covers_the_words_and_the_place", t_the_hash_on_the_sheet_covers_the_words_and_the_place},
             {"every_changed_setting_has_its_own_words", t_every_changed_setting_has_its_own_words},
             {"two_changed_settings_are_both_named", t_two_changed_settings_are_both_named},
             {"a_brand_without_a_place_is_named", t_a_brand_without_a_place_is_named},
             {"an_event_posting_does_not_hold_gets_no_wrong_advice", t_an_event_posting_does_not_hold_gets_no_wrong_advice},
+            {"a_change_on_a_channel_by_hand_is_not_sent", t_a_change_on_a_channel_by_hand_is_not_sent},
             {"the_place_is_named_without_its_id", t_the_place_is_named_without_its_id},
             {"the_test_bot_is_named_after_the_place", t_the_test_bot_is_named_after_the_place},
             {"the_place_line_says_when_the_place_was_changed", t_the_place_line_says_when_the_place_was_changed},
             {"a_live_post_asks_for_nothing", t_a_live_post_asks_for_nothing},
+            {"only_a_draft_is_marked_as_said_to_be_approved", t_only_a_draft_is_marked_as_said_to_be_approved},
             {"a_channel_that_cannot_take_down_gets_another_way", t_a_channel_that_cannot_take_down_gets_another_way},
             {"the_picture_of_a_live_post_stays", t_the_picture_of_a_live_post_stays},
             {"a_new_picture_for_a_live_post_is_refused", t_a_new_picture_for_a_live_post_is_refused})

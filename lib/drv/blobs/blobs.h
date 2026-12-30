@@ -102,10 +102,10 @@ typedef struct blobs_wanted {
 
 typedef enum blobs_mend_rc { BLOBS_HELD, BLOBS_MENDED, BLOBS_LOST } blobs_mend_rc;
 
-bool blobs_init(blobs *store, const blobs_config *config);
-drv blobs_driver(blobs *store);
-bool blobs_put(blobs *store, const blobs_put_request *put, unsigned char *hash);
-const unsigned char *blobs_window(void *context, const unsigned char *hash, uint32_t *bytes);
-blobs_mend_rc blobs_mend(blobs *store, const blobs_wanted *wanted);
+__attribute__((warn_unused_result)) bool blobs_init(blobs *store, const blobs_config *config);
+__attribute__((warn_unused_result)) drv blobs_driver(blobs *store);
+__attribute__((warn_unused_result)) bool blobs_put(blobs *store, const blobs_put_request *put, unsigned char *hash);
+__attribute__((warn_unused_result)) const unsigned char *blobs_window(void *context, const unsigned char *hash, uint32_t *bytes);
+__attribute__((warn_unused_result)) blobs_mend_rc blobs_mend(blobs *store, const blobs_wanted *wanted);
 
 #endif

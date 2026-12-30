@@ -48,19 +48,23 @@ static void post_step(const ev_view *view, ev_out *out) {
     const run_table *before = run_keep_read_table(view);
     const run_after *after = run_keep_after_of(out);
     if (before == NULL || after == NULL) return;
-    (void)clockwake_after_step(out, RUN_CLOCK_WAKE, run_keep_need(&after->table), before->wake_s);
+    clockwake_after_step(out, RUN_CLOCK_WAKE, run_keep_need(&after->table), before->wake_s);
 }
 
 void run_keep_on_wanted(const ev_view *view, const ev_head *head, const run_wanted *event, ev_out *out) {
     run_after *after = run_keep_begin(view, head, out);
-    uint32_t tail_bytes = 0;
-    const unsigned char *tail = ev_view_tail(view, &tail_bytes);
+    ev_bytes bytes = {.bytes = NULL, .len = 0};
+    run_keep_tail tail;
     uint8_t reason;
+    bytes.bytes = ev_view_tail(view, &bytes.len);
     if (after == NULL) return;
     reason = refusal_of(&after->table, event->run_id);
+    if (reason == 0u && !run_keep_tail_of(&after->table, event, bytes, &tail)) reason = RUN_REFUSED_AT_CAPACITY;
     if (reason == 0u) {
         proc_start_wanted start = start_of(&after->table, head, event);
-        (void)run_keep_send_start(out, &start, tail, tail_bytes);
+        start.program_bytes = tail.name_bytes & UINT16_MAX;
+        start.cwd_bytes = tail.folder_bytes & UINT16_MAX;
+        (void)run_keep_send_start(out, &start, &tail);
     } else {
         run_refused refused = {.run_id = event->run_id, .task_id = event->task_id, .reason = reason};
         (void)run_keep_send_refused(out, &refused);
@@ -118,7 +122,7 @@ void run_keep_on_tick(const ev_view *view, const ev_head *head, const clock_tick
         if (run_keep_live(slot->state) && slot->left_s == 0u) expire(out, slot, after->table.starts, &sent);
     }
     lose_unreported(out, &after->table, loss_room(sent.losses));
-    (void)clockwake_after_tick(out, RUN_CLOCK_WAKE, run_keep_need(&after->table), event);
+    clockwake_after_tick(out, RUN_CLOCK_WAKE, run_keep_need(&after->table), event);
 }
 
 void run_keep_on_boot(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
@@ -126,5 +130,5 @@ void run_keep_on_boot(const ev_view *view, const ev_head *head, const ev_started
     if (after == NULL) return;
     run_keep_table_on_boot(&after->table, head, event);
     lose_unreported(out, &after->table, RUN_KEEP_LOSS_MAX);
-    (void)clockwake_after_start(out, RUN_CLOCK_WAKE, run_keep_need(&after->table));
+    clockwake_after_start(out, RUN_CLOCK_WAKE, run_keep_need(&after->table));
 }

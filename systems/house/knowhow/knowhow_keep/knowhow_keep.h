@@ -8,6 +8,8 @@
 #include "lib/base/core/str.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/house/knowhow/catalog/knowhow_catalog.h"
+#include "systems/house/knowhow/knowhow_columns/knowhow_columns.h"
+#include "systems/house/shared/house_roles/house_roles.h"
 
 enum {
     KNOWHOW_KEEP_ARTICLES = 512,
@@ -126,6 +128,36 @@ typedef struct knowhow_keep_parts {
     core_str_t parts[KNOWHOW_KEEP_PARTS];
 } knowhow_keep_parts;
 
+typedef struct knowhow_keep_scratch {
+    uint16_t matches[KNOWHOW_KEEP_ARTICLES];
+    char plain[KNOWHOW_COLUMNS_PIECE_ROOM];
+} knowhow_keep_scratch;
+
+typedef enum knowhow_keep_want {
+    KNOWHOW_KEEP_WANT_ALL = 0,
+    KNOWHOW_KEEP_WANT_TO_READ = 1,
+    KNOWHOW_KEEP_WANT_REST = 2
+} knowhow_keep_want;
+
+typedef struct knowhow_keep_read {
+    const house_roles_book *roles;
+    const knowhow_book *book;
+    const knowhow_text *text;
+    const knowhow_receipts *receipts;
+    knowhow_keep_scratch *scratch;
+    int64_t now_utc;
+    uint32_t person;
+    uint32_t article;
+    uint32_t line;
+    uint32_t begun;
+    uint32_t before;
+    knowhow_keep_want to_read;
+    uint8_t rows;
+    bool looks;
+    bool may_press;
+    uint8_t reserved[5];
+} knowhow_keep_read;
+
 _Static_assert(sizeof(knowhow_keep_version) == KNOWHOW_KEEP_VERSION_BYTES, "a kept version is 80 bytes");
 _Static_assert(offsetof(knowhow_keep_version, hash) == 48, "knowhow_keep_version.hash is at 48");
 _Static_assert(sizeof(knowhow_keep_marks) == KNOWHOW_KEEP_MARKS_BYTES, "the marks of an article are 152 bytes");
@@ -139,26 +171,35 @@ _Static_assert(sizeof(knowhow_receipt) == KNOWHOW_KEEP_RECEIPT_BYTES, "a receipt
 _Static_assert(sizeof(knowhow_receipts) == KNOWHOW_KEEP_RECEIPTS_BYTES, "knowhow.receipts is 8,464 bytes");
 
 extern const ev_module knowhow_keep_module;
+extern const rows_table knowhow_keep_page_table;
+extern const rows_table knowhow_keep_article_table;
 
-bool knowhow_keep_accepts(const knowhow_article_set *event, uint32_t tail_bytes);
-uint32_t knowhow_keep_total(const uint16_t *sizes);
-const knowhow_keep_article *knowhow_keep_find(const knowhow_book *book, uint32_t article);
-const knowhow_keep_version *knowhow_keep_version_of(const knowhow_keep_article *article, uint32_t version);
-const knowhow_keep_version *knowhow_keep_latest(const knowhow_keep_article *article);
-uint32_t knowhow_keep_kept(const knowhow_keep_article *article);
-uint32_t knowhow_keep_count(const knowhow_book *book);
-bool knowhow_keep_text_of(const knowhow_text *text, uint32_t article, const knowhow_keep_version *version,
-                          knowhow_keep_parts *parts);
-uint32_t knowhow_keep_room(const knowhow_text *text, uint32_t article);
-uint32_t knowhow_keep_new_id(const knowhow_book *book, uint64_t salt);
-uint64_t knowhow_keep_mix(uint64_t value);
-uint32_t knowhow_keep_links(const knowhow_keep_article *article);
-bool knowhow_keep_linked(const knowhow_keep_article *article, uint32_t target);
-bool knowhow_keep_required(const knowhow_keep_article *article);
-bool knowhow_keep_named(const knowhow_keep_article *article, uint32_t person);
-const knowhow_receipt *knowhow_keep_receipt(const knowhow_receipts *receipts, uint32_t article);
-uint32_t knowhow_keep_reader(const knowhow_receipts *receipts, uint32_t person);
-bool knowhow_keep_has_read(const knowhow_receipts *receipts, uint32_t article, uint32_t version, uint32_t person);
-bool knowhow_keep_reader_room(const knowhow_receipts *receipts, uint32_t person);
+__attribute__((warn_unused_result)) bool knowhow_keep_accepts(const knowhow_article_set *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) uint32_t knowhow_keep_total(const uint16_t *sizes);
+__attribute__((warn_unused_result)) const knowhow_keep_article *knowhow_keep_find(const knowhow_book *book, uint32_t article);
+__attribute__((warn_unused_result)) const knowhow_keep_version *knowhow_keep_version_of(const knowhow_keep_article *article, uint32_t version);
+__attribute__((warn_unused_result)) const knowhow_keep_version *knowhow_keep_latest(const knowhow_keep_article *article);
+__attribute__((warn_unused_result)) uint32_t knowhow_keep_kept(const knowhow_keep_article *article);
+__attribute__((warn_unused_result)) uint32_t knowhow_keep_count(const knowhow_book *book);
+__attribute__((warn_unused_result)) bool knowhow_keep_text_of(const knowhow_text *text, uint32_t article, const knowhow_keep_version *version,
+                                                              knowhow_keep_parts *parts);
+__attribute__((warn_unused_result)) uint32_t knowhow_keep_room(const knowhow_text *text, uint32_t article);
+__attribute__((warn_unused_result)) uint32_t knowhow_keep_new_id(const knowhow_book *book, uint64_t salt);
+__attribute__((warn_unused_result)) uint64_t knowhow_keep_mix(uint64_t value);
+__attribute__((warn_unused_result)) uint32_t knowhow_keep_links(const knowhow_keep_article *article);
+__attribute__((warn_unused_result)) bool knowhow_keep_linked(const knowhow_keep_article *article, uint32_t target);
+__attribute__((warn_unused_result)) bool knowhow_keep_required(const knowhow_keep_article *article);
+__attribute__((warn_unused_result)) bool knowhow_keep_named(const knowhow_keep_article *article, uint32_t person);
+__attribute__((warn_unused_result)) const knowhow_receipt *knowhow_keep_receipt(const knowhow_receipts *receipts, uint32_t article);
+__attribute__((warn_unused_result)) uint32_t knowhow_keep_reader(const knowhow_receipts *receipts, uint32_t person);
+__attribute__((warn_unused_result)) bool knowhow_keep_has_read(const knowhow_receipts *receipts, uint32_t article, uint32_t version, uint32_t person);
+__attribute__((warn_unused_result)) bool knowhow_keep_reader_room(const knowhow_receipts *receipts, uint32_t person);
+__attribute__((warn_unused_result)) bool knowhow_keep_asked_of(const knowhow_keep_article *article, uint32_t person);
+__attribute__((warn_unused_result)) bool knowhow_keep_list_collect(const knowhow_keep_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes);
+__attribute__((warn_unused_result)) bool knowhow_keep_list_before(const knowhow_keep_read *read, core_str_t after, uint32_t *before);
+__attribute__((warn_unused_result)) bool knowhow_keep_article_collect(const knowhow_keep_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes);
+__attribute__((warn_unused_result)) bool knowhow_keep_sees(const knowhow_keep_read *read);
+__attribute__((warn_unused_result)) core_str_t knowhow_keep_title(const knowhow_keep_read *read);
+__attribute__((warn_unused_result)) bool knowhow_keep_from_text(core_str_t text, knowhow_keep_read *read);
 
 #endif

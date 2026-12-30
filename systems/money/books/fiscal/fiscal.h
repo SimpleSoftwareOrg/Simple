@@ -14,6 +14,7 @@ enum {
     FISCAL_DEVICES_CAP = 8,
     FISCAL_REPORTS_CAP = 1024,
     FISCAL_MONTHS = 1200,
+    FISCAL_MONTHS_A_WORD = 64,
     FISCAL_MONTH_WORDS = 19,
     FISCAL_FIRST_YEAR = 2000,
     FISCAL_RATE_STANDARD = 2000,
@@ -127,7 +128,7 @@ _Static_assert(offsetof(fiscal_book, closed) == 74304, "fiscal_book has no impli
 _Static_assert(offsetof(fiscal_book, n_devices) == 74456, "fiscal_book has no implicit padding");
 _Static_assert(sizeof(fiscal_book) == FISCAL_BOOK_BYTES, "the fiscal book is 74,472 bytes");
 _Static_assert(sizeof(fiscal_state) == FISCAL_BOOK_BYTES, "the module state is the book");
-_Static_assert(FISCAL_MONTH_WORDS * 64 >= FISCAL_MONTHS, "every month of 2000 to 2099 has a bit");
+_Static_assert(FISCAL_MONTH_WORDS * FISCAL_MONTHS_A_WORD >= FISCAL_MONTHS, "every month of 2000 to 2099 has a bit");
 _Static_assert(sizeof(fiscal_key) == 12, "fiscal_key has no implicit padding");
 _Static_assert(sizeof(fiscal_month) == 8, "fiscal_month has no implicit padding");
 _Static_assert(sizeof(fiscal_expected) == 88, "fiscal_expected has no implicit padding");
@@ -140,22 +141,23 @@ _Static_assert(BOOKS_AMOUNTS == 5 && BOOKS_RATES == 4, "five figures and four ra
 
 extern const ev_module fiscal_module;
 
-const books_fiscal_device_set *fiscal_device(const fiscal_book *book, uint8_t device);
-size_t fiscal_devices(const fiscal_book *book, const books_fiscal_device_set **out, size_t cap);
-const books_fiscal_device_set *fiscal_device_by_serial(const fiscal_book *book, core_str_t serial, int32_t day);
-bool fiscal_active(const fiscal_book *book, uint8_t device, int32_t month_day);
-const books_fiscal_report_set *fiscal_report(const fiscal_book *book, const fiscal_key *key);
-core_str_t fiscal_device_label(const fiscal_book *book, uint8_t device);
-size_t fiscal_reports_held(const fiscal_book *book, const fiscal_key *key, const books_fiscal_report_set **held, size_t cap);
-bool fiscal_month_closed(const fiscal_book *book, int32_t day);
-bool fiscal_vat_ok(const books_fiscal_report_set *report);
-bool fiscal_expected_of(const money_sales_shared_sales *sales, uint8_t register_kind, int32_t month_day,
-                        fiscal_expected *out);
-bool fiscal_device_check_of(const fiscal_book *book, uint8_t device, int32_t month_day, fiscal_device_check *out);
-bool fiscal_compare_of(const fiscal_book *book, const money_sales_shared_sales *sales, const fiscal_month *month,
-                       fiscal_compare *out);
-int64_t fiscal_register_groups_vat(const fiscal_book *book, const fiscal_month *month);
-bool fiscal_register_month_of(const fiscal_book *book, const money_sales_shared_sales *sales,
-                              const fiscal_month *month, fiscal_register_month *out);
+__attribute__((warn_unused_result)) const books_fiscal_device_set *fiscal_device(const fiscal_book *book, uint8_t device);
+__attribute__((warn_unused_result)) size_t fiscal_devices(const fiscal_book *book, const books_fiscal_device_set **out, size_t cap);
+__attribute__((warn_unused_result)) const books_fiscal_device_set *fiscal_device_by_serial(const fiscal_book *book, core_str_t serial, int32_t day);
+__attribute__((warn_unused_result)) bool fiscal_active(const fiscal_book *book, uint8_t device, int32_t month_day);
+__attribute__((warn_unused_result)) const books_fiscal_report_set *fiscal_report(const fiscal_book *book, const fiscal_key *key);
+__attribute__((warn_unused_result)) core_str_t fiscal_device_label(const fiscal_book *book, uint8_t device);
+__attribute__((warn_unused_result)) size_t fiscal_reports_held(const fiscal_book *book, const fiscal_key *key, const books_fiscal_report_set **held,
+                                                               size_t cap);
+__attribute__((warn_unused_result)) bool fiscal_month_closed(const fiscal_book *book, int32_t day);
+__attribute__((warn_unused_result)) bool fiscal_vat_ok(const books_fiscal_report_set *report);
+__attribute__((warn_unused_result)) bool fiscal_expected_of(const money_sales_shared_sales *sales, uint8_t register_kind, int32_t month_day,
+                                                            fiscal_expected *out);
+__attribute__((warn_unused_result)) bool fiscal_device_check_of(const fiscal_book *book, uint8_t device, int32_t month_day, fiscal_device_check *out);
+__attribute__((warn_unused_result)) bool fiscal_compare_of(const fiscal_book *book, const money_sales_shared_sales *sales, const fiscal_month *month,
+                                                           fiscal_compare *out);
+__attribute__((warn_unused_result)) int64_t fiscal_register_groups_vat(const fiscal_book *book, const fiscal_month *month);
+__attribute__((warn_unused_result)) bool fiscal_register_month_of(const fiscal_book *book, const money_sales_shared_sales *sales,
+                                                                  const fiscal_month *month, fiscal_register_month *out);
 
 #endif

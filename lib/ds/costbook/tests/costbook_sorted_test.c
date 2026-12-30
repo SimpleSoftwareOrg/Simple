@@ -62,7 +62,7 @@ static demand random_demand(void) {
 static void enter(uint32_t kind, const demand *used) {
     uint32_t figures[COSTBOOK_ANSWERS];
     memcpy(figures, used, sizeof figures);
-    kit_add_used(kind + 1, *used);
+    (void)kit_add_used(kind + 1, *used);
     for (uint32_t figure = 0; figure < COSTBOOK_FIGURES; figure++) {
         remember(&g_kind[kind][figure], figures[figure]);
         remember(&g_class[figure], figures[figure]);

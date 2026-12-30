@@ -7,14 +7,19 @@ becomes a draft post that is tied to no calendar event, with one finished pictur
 
 - Takes `call.asked` with tool 22 and the editorial address. `posting_ask` stays silent for this number.
 - The caller is an active person with the editor right (role 2) or higher. Service and logged callers are refused.
-- All arguments but `image_url` are required and unknown ones are refused: `key` (1 to 64 bytes of `a-z`, `0-9`, `-`), `channel` `1..16`,
+- All arguments but `image_url` and `events` are required and unknown ones are refused: `key` (1 to 64 bytes of `a-z`, `0-9`, `-`), `channel` `1..16`,
   `lang` (two lowercase letters), `brand` `1..8`, `start_utc` `1..7258031999`, `text` (1 to 8,192 bytes of UTF-8, with
   something to see in it).
 - Accepted: one `editorial.draft_wanted` (revision 1, origin and actor person, kind 0, `source_hash` the SHA-256 of the
   text), one `editorial.posting_audited`, one `call.reply` with the post id and the next action.
+- With `events` (0 to 8 ids of 32 hex digits): `named_nights` judges them; one `editorial.post_names_set` before the draft when the list
+  is not empty.
 - With `image_url`: one `editorial.post_images_set` (one row, `poster`, order 0) before the draft, whose image list is `poster`.
 - Refused: one audit record and one error reply, nothing else. The audit action is 2 (`edit`) in both cases.
-- No text, key or argument name of the caller is in an audit record or a refusal.
+- No text, key or argument name of the caller is in an audit record or a refusal, but for one: a sign that nobody can see is
+  refused (62) with the last characters before it, at most 24, so that the caller finds the place.
+- A tab in `text` is stored as a space and CR LF as a line break (`text_signs`), after the length is measured and before the
+  rules, the channel's limit and the hash. The answer then says what changed, and shows the text as stored at its end.
 
 ## The picture
 
@@ -79,5 +84,16 @@ the caption limit, counted as the channel counts (`posting_length`; on Telegram 
 - `posting_compose_args_test.c`: each argument missing, wrong and out of range; key of 64 and 65 bytes; text of 8,192 and 8,193.
 - `posting_compose_fuzz.c`: any argument bytes give one audit and one reply, at most one draft and picture, and never a second draft.
 - `systems/posting/system/tests/posting_compose_system_test.c`: from `compose` to one send request.
+- `systems/posting/system/tests/posting_week_compose_test.c`: proposing a weekly round-up text without storing anything.
+
+## Proposing a week (`week`)
+
+Calling `compose` with `week` (`YYYY-MM-DD`), `channel`, `lang` (`en` or `bg`), and optional `brand`, `links`
+(default `true`) and `with_picture` (default `false`) proposes a weekly round-up text via `week_text_build` without
+emitting any draft or picture event. It reuses `posting_content_button_of` for event links, `posting_zone_local_date`
+and `posting_when_put_day` for local dates, `posting_phase_of` for ended events, `posting_view_buf_plain` for skipped
+event titles, and `rules_check_post_text` / `answer_words_text_refusal` for club rules. Loops scan at most
+`DRAFTING_EVENTS_CAP` (128) events, insertion-sort at most 128 skipped rows (at most 8,128 comparisons), and print at
+most `POSTING_COMPOSE_LISTED` (16) skipped lines.
 
 No state, no clock, no I/O, no allocation. The JSON arena and the text are in the module's scratch.

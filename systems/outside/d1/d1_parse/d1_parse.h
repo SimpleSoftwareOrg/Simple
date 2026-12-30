@@ -79,8 +79,8 @@ _Static_assert(D1_PARSE_REASON_BYTES == D1_DONE_CHANGE_TAIL_BYTES, "a reason fil
 
 void d1_parse_brands_from(const d1_brands_set *event, ev_bytes rows, d1_parse_brands *brands);
 void d1_parse_image_base_from(const d1_image_base_set *event, ev_bytes tail, d1_content_base *base);
-clockwake_need d1_parse_need(const d1_parse_walk *walk, int64_t time_us);
-clockwake_need d1_parse_need_view(const ev_view *view, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need d1_parse_need(const d1_parse_walk *walk, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need d1_parse_need_view(const ev_view *view, int64_t time_us);
 
 extern const clockwake_probe d1_parse_clock_probe;
 

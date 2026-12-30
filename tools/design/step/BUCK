@@ -1,0 +1,52 @@
+load("@gate//rules:c.bzl", "c_binary", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "designstep_lib",
+    srcs = [
+        "src/designstep_checks.c",
+        "src/designstep_command.c",
+        "src/designstep_fs.c",
+        "src/designstep_run.c",
+        "src/designstep_text.c",
+    ],
+    headers = [
+        "designstep.h",
+        "src/designstep_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/fmt/sha256:sha256",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/checkreport:checkreport",
+        "//lib/fmt/designform:designform",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "designstep",
+    srcs = ["src/designstep_main.c"],
+    deps = [":designstep_lib"],
+)
+
+c_library(
+    name = "designstep_kit",
+    srcs = ["tests/designstep_kit.c"],
+    headers = ["tests/designstep_kit.h"],
+    exported_deps = [":designstep_lib"],
+)
+
+c_test(name = "designstep_rules_test", srcs = ["tests/designstep_rules_test.c"], deps = [":designstep_kit"])
+
+c_test(name = "designstep_examples_test", srcs = ["tests/designstep_examples_test.c"], deps = [":designstep_kit"])
+
+c_test(name = "designstep_command_test", srcs = ["tests/designstep_command_test.c"], deps = [":designstep_kit", "//lib/fmt/sha256:sha256"])
+
+c_test(name = "designstep_io_test", srcs = ["tests/designstep_io_test.c"], deps = [":designstep_kit"])
+
+c_test(name = "designstep_limits_test", srcs = ["tests/designstep_limits_test.c"], deps = [":designstep_kit"])
+
+c_fuzz(name = "designstep_fuzz", srcs = ["tests/designstep_fuzz.c"], deps = [":designstep_lib"])

@@ -27,10 +27,10 @@ extern pagestand_seen pagestand_book;
 extern root_club_page pagestand_page;
 extern const char pagestand_lines[];
 
-bool pagestand_ready(const char *lines);
-bool pagestand_started(const char *lines);
-uint32_t pagestand_request(const char *target, const char *token_name);
-uint16_t pagestand_get(const char *target, const char *token_name);
-uint32_t pagestand_errors(void);
+__attribute__((warn_unused_result)) bool pagestand_ready(const char *lines);
+__attribute__((warn_unused_result)) bool pagestand_started(const char *lines);
+__attribute__((warn_unused_result)) uint32_t pagestand_request(const char *target, const char *token_name);
+__attribute__((warn_unused_result)) uint16_t pagestand_get(const char *target, const char *token_name);
+__attribute__((warn_unused_result)) uint32_t pagestand_errors(void);
 
 #endif

@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/bytes.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/sim/passkeysim/src/passkeysim_internal.h"
 
@@ -36,7 +37,7 @@ bool passkeysim_client_write(const passkeysim_call *call) {
     bool old = request->fault == PASSKEYSIM_OLD_CHALLENGE;
     passkeysim_answer *answer = call->answer;
     core_buf_t into;
-    (void)core_buf_init(&into, answer->client, sizeof answer->client);
+    CORE_BUF_START(&into, answer->client);
     put(&into, call->new_key ? "{\"type\":\"webauthn.create\"" : "{\"type\":\"webauthn.get\"");
     put(&into, ",\"challenge\":\"");
     put_base64url(&into, old ? call->device->challenge : request->challenge,
@@ -76,9 +77,8 @@ static void put_address_hash(core_buf_t *into, const passkeysim_call *call) {
 }
 
 static void put_flags_and_counter(core_buf_t *into, const passkeysim_call *call) {
-    uint32_t counter = call->key.counter;
-    const uint8_t bytes[] = {flags_of(call), counter >> 24, counter >> 16 & UINT8_MAX, counter >> 8 & UINT8_MAX,
-                             counter & UINT8_MAX};
+    uint8_t bytes[1 + sizeof(uint32_t)] = {flags_of(call)};
+    core_store_be32(bytes + 1, call->key.counter);
     core_buf_put(into, bytes, sizeof bytes);
 }
 
@@ -96,7 +96,7 @@ static void put_new_key(core_buf_t *into, const passkeysim_call *call) {
 bool passkeysim_device_write(const passkeysim_call *call) {
     char room[PASSKEYSIM_DEVICE_DATA_MAX + 1];
     core_buf_t into;
-    (void)core_buf_init(&into, room, sizeof room);
+    CORE_BUF_START(&into, room);
     put_address_hash(&into, call);
     put_flags_and_counter(&into, call);
     if (call->new_key) {

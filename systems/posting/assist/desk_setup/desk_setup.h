@@ -87,11 +87,11 @@ _Static_assert(DESK_SETUP_STATE_BYTES <= EV_MAX_STATE_BYTES, "desk_setup_state f
 
 extern const ev_module desk_setup_module;
 
-bool desk_setup_fold(desk_setup_state *state, const ev_head *head, const void *payload);
-bool desk_setup_is_owner(const desk_setup_state *state, const call_ticket *ticket);
-uint32_t desk_setup_audit_total(const desk_setup_state *state);
-const assist_setup_audited *desk_setup_audit_last(const desk_setup_state *state);
-uint32_t desk_setup_owner_count(const desk_setup_state *state);
-uint32_t desk_setup_unapplied_count(const desk_setup_state *state);
+__attribute__((warn_unused_result)) bool desk_setup_fold(desk_setup_state *state, const ev_head *head, const void *payload);
+__attribute__((warn_unused_result)) bool desk_setup_is_owner(const desk_setup_state *state, const call_ticket *ticket);
+__attribute__((warn_unused_result)) uint32_t desk_setup_audit_total(const desk_setup_state *state);
+__attribute__((warn_unused_result)) const assist_setup_audited *desk_setup_audit_last(const desk_setup_state *state);
+__attribute__((warn_unused_result)) uint32_t desk_setup_owner_count(const desk_setup_state *state);
+__attribute__((warn_unused_result)) uint32_t desk_setup_unapplied_count(const desk_setup_state *state);
 
 #endif

@@ -46,9 +46,9 @@ _Static_assert(sizeof(mix_sold_night) == 16, "a sold night is 16 bytes");
 extern const ev_module mix_sold_module;
 extern const clockwake_probe mix_sold_clock_probe;
 
-const mix_sold_night *mix_sold_night_of(const mix_sold_book *book, int32_t night);
-int64_t mix_sold_due_s(const mix_sold_night *slot);
-clockwake_need mix_sold_need(const mix_sold_book *book, int64_t time_us);
-clockwake_need mix_sold_need_view(const ev_view *view, int64_t time_us);
+__attribute__((warn_unused_result)) const mix_sold_night *mix_sold_night_of(const mix_sold_book *book, int32_t night);
+__attribute__((warn_unused_result)) int64_t mix_sold_due_s(const mix_sold_night *slot);
+__attribute__((warn_unused_result)) clockwake_need mix_sold_need(const mix_sold_book *book, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need mix_sold_need_view(const ev_view *view, int64_t time_us);
 
 #endif

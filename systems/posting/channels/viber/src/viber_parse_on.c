@@ -16,7 +16,9 @@ enum {
     DRV_NO_SECRET = 6,
     DRV_BUSY = 7,
     DRV_NO_ROOM = 8,
-    DRV_AGAIN = 9
+    DRV_AGAIN = 9,
+    DRV_KEY_LOCKED = 12,
+    DRV_KEY_AWAY = 13
 };
 
 static uint32_t clamp_retry_after(uint32_t raw_wait) {
@@ -32,17 +34,22 @@ static void write_done_arg(outcall_result *out_result, const channels_done_arg *
     memcpy(out_result->done_arg, arg, sizeof *arg);
 }
 
+static uint8_t map_key_outcome(uint8_t drv_outcome) {
+    if (drv_outcome == DRV_KEY_LOCKED) return OUTCALL_OUTCOME_KEY_LOCKED;
+    if (drv_outcome == DRV_KEY_AWAY) return OUTCALL_OUTCOME_KEY_AWAY;
+    return drv_outcome == DRV_NO_SECRET ? OUTCALL_OUTCOME_NOT_CONFIGURED : OUTCALL_OUTCOME_UNKNOWN;
+}
+
 static uint8_t map_driver_outcome(uint8_t drv_outcome) {
     if (drv_outcome == DRV_UNREACHABLE || drv_outcome == DRV_TLS) return OUTCALL_OUTCOME_UNREACHABLE;
     if (drv_outcome == DRV_TIMEOUT) return OUTCALL_OUTCOME_TIMEOUT;
-    if (drv_outcome == DRV_NO_SECRET) return OUTCALL_OUTCOME_NOT_CONFIGURED;
     if (drv_outcome == DRV_BUSY) return OUTCALL_OUTCOME_LIMITED;
     if (drv_outcome == DRV_TOO_LARGE || drv_outcome == DRV_BAD_ANSWER) return OUTCALL_OUTCOME_BAD_ANSWER;
-    return OUTCALL_OUTCOME_UNKNOWN;
+    return map_key_outcome(drv_outcome);
 }
 
 static uint8_t map_driver_exchanged(uint8_t drv_outcome, uint8_t raw_exchanged) {
-    if (drv_outcome == DRV_NO_SECRET || drv_outcome == DRV_BUSY) return 0;
+    if (map_key_outcome(drv_outcome) != OUTCALL_OUTCOME_UNKNOWN || drv_outcome == DRV_BUSY) return 0;
     if (drv_outcome == DRV_UNREACHABLE || drv_outcome == DRV_TLS || drv_outcome == DRV_TIMEOUT) {
         return raw_exchanged != 0 ? 1 : 0;
     }
@@ -236,5 +243,5 @@ void viber_on_answered(const ev_view *evview, const ev_head *head, const outcall
         viber_parse_body(body, scratch_room, &work->parsed);
         emit_viber_refusal(evout, slot, &result, work);
     }
-    (void)viber_emit_result(evout, &result);
+    viber_emit_result(evout, &result);
 }

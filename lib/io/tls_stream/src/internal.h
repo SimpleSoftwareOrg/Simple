@@ -20,7 +20,9 @@ typedef struct tls_heap_t {
     size_t size;         /* a multiple of 16 */
     size_t used;         /* bytes in allocated blocks, headers included */
     size_t peak;
+    unsigned char *holes; /* the first free block, NULL when the arena is full */
     bool failed;         /* an allocation was refused since the last connect started */
+    bool broken;         /* a block was given back twice or is not ours: nothing is handed out any more */
 } tls_heap_t;
 
 /* The object that lives inside tls_stream_t. A zeroed object (magic 0) is "unusable". */
@@ -42,14 +44,14 @@ typedef struct tls_obj_t {
 /* heap.c: the allocator over the arena, and the process-wide "connected object" slot (the hooks of mbedTLS
  * are global, so there is at most one connected object). */
 void tls_heap_setup(tls_heap_t *h, void *mem, size_t size);
-bool tls_claim(tls_obj_t *o);   /* false if another object holds the slot */
+__attribute__((warn_unused_result)) bool tls_claim(tls_obj_t *o);   /* false if another object holds the slot */
 void tls_release(tls_obj_t *o);
-const tls_obj_t *tls_active(void);
+__attribute__((warn_unused_result)) const tls_obj_t *tls_active(void);
 
 /* bio.c */
-bool tls_deadline_passed(const tls_obj_t *o);
-int tls_bio_send(void *ctx, const unsigned char *buf, size_t len);
-int tls_bio_recv(void *ctx, unsigned char *buf, size_t len);
-ports_stream_err_t tls_transport_connect(tls_obj_t *o, core_str_t host, uint16_t port);
+__attribute__((warn_unused_result)) bool tls_deadline_passed(const tls_obj_t *o);
+__attribute__((warn_unused_result)) int tls_bio_send(void *ctx, const unsigned char *buf, size_t len);
+__attribute__((warn_unused_result)) int tls_bio_recv(void *ctx, unsigned char *buf, size_t len);
+__attribute__((warn_unused_result)) ports_stream_err_t tls_transport_connect(tls_obj_t *o, core_str_t host, uint16_t port);
 
 #endif

@@ -7,9 +7,13 @@
 
 enum { FIRST_ISSUE = 576, SECOND_ISSUE = 577, THIRD_ISSUE = 578, OLDER = 100 };
 
-static bool two_at_once(void) {
-    run_limit limit = {.runs = RUN_RUNS_MAX};
+static bool at_once(uint8_t runs) {
+    run_limit limit = {.runs = runs};
     return order_bench_step(RUN_LIMIT, &limit, sizeof limit) == EVTEST_OK;
+}
+
+static bool two_at_once(void) {
+    return at_once(2u);
 }
 
 static bool started(uint32_t issue) {
@@ -39,6 +43,42 @@ static void t_the_first_start_says_no_place_and_the_second_says_two(ctest_t *tes
     CHECK_EQ_U64(test, sent_place(), RUN_PLACE_SECOND);
     CHECK_EQ_U64(test, row_place(0u), 0u);
     CHECK_EQ_U64(test, row_place(1u), RUN_PLACE_SECOND);
+}
+
+static void t_four_starts_take_four_places_and_the_fifth_is_busy(ctest_t *test) {
+    CHECK(test, order_bench_open() && at_once(4u) && started(FIRST_ISSUE));
+    for (uint32_t index = 1; index < 4u; index++) {
+        CHECK(test, started(FIRST_ISSUE + index));
+        CHECK_EQ_U64(test, sent_place(), index + 1u);
+        CHECK_EQ_U64(test, row_place(index), index + 1u);
+    }
+    CHECK(test, started(FIRST_ISSUE + 4u));
+    CHECK_EQ_U64(test, order_bench_outputs(), 1u);
+    CHECK(test, order_bench_ledger()->used == 4u);
+}
+
+static void t_the_lowest_free_place_is_taken(ctest_t *test) {
+    static run_ledger_row rows[4];
+    for (uint8_t gone = RUN_PLACE_FIRST; gone <= RUN_PLACE_LAST; gone++) {
+        CHECK(test, order_bench_open());
+        for (uint8_t place = RUN_PLACE_FIRST; place <= RUN_PLACE_LAST; place++) {
+            rows[place - 1u] = (run_ledger_row){.run_id = OLDER + place, .issue = OLDER + place, .place = place,
+                                                .phase = place == gone ? RUN_PHASE_READY : RUN_PHASE_RUNNING};
+            CHECK(test, order_bench_set_row(place - 1u, &rows[place - 1u]));
+        }
+        CHECK(test, at_once(4u) && started(FIRST_ISSUE));
+        CHECK_EQ_U64(test, sent_place(), gone == RUN_PLACE_FIRST ? 0u : gone);
+    }
+}
+
+static void t_a_lowered_number_never_gives_a_place_above_it(ctest_t *test) {
+    static run_ledger_row fourth;
+    fourth = (run_ledger_row){.run_id = OLDER, .issue = OLDER, .phase = RUN_PHASE_RUNNING, .place = RUN_PLACE_LAST};
+    CHECK(test, order_bench_open() && order_bench_set_row(0u, &fourth));
+    CHECK(test, two_at_once() && started(FIRST_ISSUE));
+    CHECK_EQ_U64(test, order_bench_outputs(), 3u);
+    CHECK(test, started(SECOND_ISSUE));
+    CHECK_EQ_U64(test, order_bench_outputs(), 1u);
 }
 
 static bool beside(uint8_t phase, uint8_t place) {
@@ -142,6 +182,9 @@ static void t_a_stop_after_the_end_is_answered_and_stops_nothing(ctest_t *test) 
 }
 
 CTEST_SUITE("run_order_place",
+            {"four_starts_take_four_places_and_the_fifth_is_busy", t_four_starts_take_four_places_and_the_fifth_is_busy},
+            {"the_lowest_free_place_is_taken", t_the_lowest_free_place_is_taken},
+            {"a_lowered_number_never_gives_a_place_above_it", t_a_lowered_number_never_gives_a_place_above_it},
             {"a_stop_after_the_end_is_answered_and_stops_nothing", t_a_stop_after_the_end_is_answered_and_stops_nothing},
             {"the_log_page_is_no_look_at_the_patch", t_the_log_page_is_no_look_at_the_patch},
             {"the_first_start_says_no_place_and_the_second_says_two", t_the_first_start_says_no_place_and_the_second_says_two},

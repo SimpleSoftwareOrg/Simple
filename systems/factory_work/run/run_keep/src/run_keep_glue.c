@@ -35,6 +35,12 @@ static void run_keep_table_thunk_refused(void *state, const ev_head *head, const
     run_keep_table_on_refused(state, head, &event);
 }
 
+static void run_keep_table_thunk_project(void *state, const ev_head *head, const unsigned char *payload) {
+    run_project_set event;
+    memcpy(&event, payload, sizeof event);
+    run_keep_table_on_project(state, head, &event);
+}
+
 static void run_keep_table_thunk_lost(void *state, const ev_head *head, const unsigned char *payload) {
     run_lost event;
     memcpy(&event, payload, sizeof event);
@@ -137,6 +143,8 @@ static const ev_handler run_keep_handlers[] = {
 static const ev_fold run_keep_table_folds[] = {
     {.kind = RUN_REFUSED, .least = sizeof(run_refused), .entry = &run_refused_entry,
      .fold = run_keep_table_thunk_refused},
+    {.kind = RUN_PROJECT_SET, .least = sizeof(run_project_set), .entry = &run_project_set_entry,
+     .fold = run_keep_table_thunk_project},
     {.kind = RUN_LOST, .least = sizeof(run_lost), .entry = &run_lost_entry, .fold = run_keep_table_thunk_lost},
     {.kind = RUN_PROC_START_WANTED, .least = sizeof(proc_start_wanted), .entry = &proc_start_wanted_entry,
      .fold = run_keep_table_thunk_start},

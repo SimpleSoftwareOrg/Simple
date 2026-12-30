@@ -28,6 +28,6 @@ void deskplan_put_line(core_buf_t *buf, const char *line);
 void deskplan_put_rep(core_buf_t *buf, char byte_val, size_t count);
 void deskplan_put_create_head(core_buf_t *buf);
 void deskplan_put_create_tail(core_buf_t *buf);
-bool deskplan_test_equal(const deskplan_t *left, const deskplan_t *right);
+__attribute__((warn_unused_result)) bool deskplan_test_equal(const deskplan_t *left, const deskplan_t *right);
 
 #endif

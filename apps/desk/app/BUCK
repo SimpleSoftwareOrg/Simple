@@ -8,6 +8,7 @@ c_library(
         "desk_content.c",
         "desk_driver_events.c",
         "desk_drivers.c",
+        "desk_let_go.c",
         "desk_media.c",
         "desk_word.c",
     ],

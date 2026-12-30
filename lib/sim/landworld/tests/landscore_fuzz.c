@@ -57,7 +57,7 @@ static void step(const uint8_t *data) {
         require(landworld_move_main(&g_world, &order.stack, data[1]) == LANDWORLD_OK);
     }
     if (data[0] % 3u == 2 && order.stack.count > 0 && landscore_sent_back(&g_score, &g_world, order.stack.changes[0])) {
-        landworld_send_back(&g_world, order.stack.changes[0]);
+        (void)landworld_send_back(&g_world, order.stack.changes[0]);
     }
 }
 

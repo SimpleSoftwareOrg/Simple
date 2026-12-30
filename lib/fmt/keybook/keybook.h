@@ -116,20 +116,20 @@ typedef struct keybook_fact {
     uint8_t fingerprint[KEYBOOK_FINGERPRINT_BYTES];
 } keybook_fact;
 
-bool keybook_rules_ok(const keybook_rule *rules, size_t count);
-bool keybook_form_ok(const keybook_rule *rule, core_str_t value);
+__attribute__((warn_unused_result)) bool keybook_rules_ok(const keybook_rule *rules, size_t count);
+__attribute__((warn_unused_result)) bool keybook_form_ok(const keybook_rule *rule, core_str_t value);
 
-keybook_rc keybook_new(keybook *book, const uint8_t salt[KEYBOOK_SALT_BYTES]);
-keybook_rc keybook_set(keybook *book, core_str_t name, core_str_t value, const keybook_by *by);
-keybook_rc keybook_back(keybook *book, core_str_t name, const keybook_by *by);
-keybook_rc keybook_remove(keybook *book, core_str_t name, const keybook_by *by);
+__attribute__((warn_unused_result)) keybook_rc keybook_new(keybook *book, const uint8_t salt[KEYBOOK_SALT_BYTES]);
+__attribute__((warn_unused_result)) keybook_rc keybook_set(keybook *book, core_str_t name, core_str_t value, const keybook_by *by);
+__attribute__((warn_unused_result)) keybook_rc keybook_back(keybook *book, core_str_t name, const keybook_by *by);
+__attribute__((warn_unused_result)) keybook_rc keybook_remove(keybook *book, core_str_t name, const keybook_by *by);
 void keybook_wipe(keybook *book);
 
-core_str_t keybook_value(const keybook *book, core_str_t name);
-bool keybook_holds(const keybook *book, core_str_t name);
-keybook_rc keybook_facts(const keybook *book, core_str_t name, keybook_fact *fact);
+__attribute__((warn_unused_result)) core_str_t keybook_value(const keybook *book, core_str_t name);
+__attribute__((warn_unused_result)) bool keybook_holds(const keybook *book, core_str_t name);
+__attribute__((warn_unused_result)) keybook_rc keybook_facts(const keybook *book, core_str_t name, keybook_fact *fact);
 
-keybook_rc keybook_write(const keybook *book, uint8_t *bytes, size_t capacity, size_t *len);
-keybook_rc keybook_read(keybook *book, const uint8_t *bytes, size_t len);
+__attribute__((warn_unused_result)) keybook_rc keybook_write(const keybook *book, uint8_t *bytes, size_t capacity, size_t *len);
+__attribute__((warn_unused_result)) keybook_rc keybook_read(keybook *book, const uint8_t *bytes, size_t len);
 
 #endif

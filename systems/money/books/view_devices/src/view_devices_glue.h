@@ -53,24 +53,24 @@ typedef struct view_devices_scope {
 
 enum { VIEW_DEVICES_OBJECT_DEVICE = 0, VIEW_DEVICES_OBJECT_REPORT = 1 };
 
-const fiscal_book *view_devices_read_fiscal(const ev_view *view);
-const monthend_months *view_devices_read_months(const ev_view *view);
-const money_sales_shared_sales *view_devices_read_sales(const ev_view *view);
-unsigned char *view_devices_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const fiscal_book *view_devices_read_fiscal(const ev_view *view);
+__attribute__((warn_unused_result)) const monthend_months *view_devices_read_months(const ev_view *view);
+__attribute__((warn_unused_result)) const money_sales_shared_sales *view_devices_read_sales(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *view_devices_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
 void view_devices_on_answered(const ev_view *view, const ev_head *head, const books_answered *event, ev_out *out);
-view_devices_plan view_devices_plan_for(const view_devices_subject *subject, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) view_devices_plan view_devices_plan_for(const view_devices_subject *subject, uint32_t tail_bytes);
 
-int64_t view_devices_magnitude(int64_t value);
-uint8_t view_devices_held_length(uint8_t length, uint8_t most);
+__attribute__((warn_unused_result)) int64_t view_devices_magnitude(int64_t value);
+__attribute__((warn_unused_result)) uint8_t view_devices_held_length(uint8_t length, uint8_t most);
 void view_devices_put_rate(rows *builder, uint16_t rate);
 void view_devices_put_label(rows *builder, const fiscal_book *book, uint8_t device);
-const char *view_devices_vendor_word(uint8_t vendor);
-const char *view_devices_register_word(uint8_t register_kind);
-const char *view_devices_register_title(uint8_t register_kind);
-const char *view_devices_kind_word(uint8_t kind);
-const char *view_devices_source_word(uint8_t source);
-const char *view_devices_figure_word(uint8_t kind, uint8_t index);
+__attribute__((warn_unused_result)) const char *view_devices_vendor_word(uint8_t vendor);
+__attribute__((warn_unused_result)) const char *view_devices_register_word(uint8_t register_kind);
+__attribute__((warn_unused_result)) const char *view_devices_register_title(uint8_t register_kind);
+__attribute__((warn_unused_result)) const char *view_devices_kind_word(uint8_t kind);
+__attribute__((warn_unused_result)) const char *view_devices_source_word(uint8_t source);
+__attribute__((warn_unused_result)) const char *view_devices_figure_word(uint8_t kind, uint8_t index);
 void view_devices_problem(view_devices_problems *problems, const char *first, const char *later);
 
 void view_devices_put_device_line(rows *builder, const fiscal_book *book, uint8_t device);
@@ -82,8 +82,8 @@ void view_devices_put_register_block(rows *builder, const view_devices_inputs *r
 void view_devices_put_comparison(rows *builder, const view_devices_inputs *reads, uint8_t register_kind,
                                  int32_t month);
 void view_devices_put_outside_device(rows *builder, const view_devices_inputs *reads, uint8_t device, int32_t month);
-bool view_devices_register_in_use(const fiscal_book *book, uint8_t register_kind, int32_t month);
-bool view_devices_mirrored(const books_fiscal_device_set *record, uint8_t register_kind);
+__attribute__((warn_unused_result)) bool view_devices_register_in_use(const fiscal_book *book, uint8_t register_kind, int32_t month);
+__attribute__((warn_unused_result)) bool view_devices_mirrored(const books_fiscal_device_set *record, uint8_t register_kind);
 void view_devices_put_verdict(rows *builder, const view_devices_scope *scope, const fiscal_compare *compare);
 void view_devices_put_figures(rows *builder, const fiscal_compare *compare);
 

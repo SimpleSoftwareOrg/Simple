@@ -18,21 +18,21 @@ enum {
 
 extern const ev_catalog desk_bench_foreign;
 
-bool desk_bench_open(void);
-evtest *desk_bench_get(void);
-evtest_kit *desk_bench_kit(void);
-const desk_book *desk_bench_book(void);
-const desk_roster *desk_bench_roster(void);
-evtest_rc desk_bench_deliver(uint16_t kind, const void *bytes, uint32_t length, bool stored);
-evtest_rc desk_bench_fold(uint16_t kind, const void *bytes, uint32_t length, bool stored);
-evtest_rc desk_bench_ask(uint32_t request, uint32_t counter, int32_t amount, const char *label);
-evtest_rc desk_bench_ask_stored(uint32_t request, uint32_t counter, int32_t amount, const char *label);
-evtest_rc desk_bench_added(uint64_t ticket, int64_t total, uint32_t counter, bool stored);
-evtest_rc desk_bench_refused(uint64_t ticket, uint32_t counter, uint16_t reason, bool stored);
-evtest_rc desk_bench_fold_ask(uint32_t request, bool stored);
-evtest_rc desk_bench_fold_waiting(uint32_t request, bool stored);
-evtest_rc desk_bench_fold_answer(uint32_t request, uint16_t outcome, bool stored);
-evtest_rc desk_bench_fold_present(uint16_t system, bool stored);
-bool desk_bench_bit(const uint64_t *bitmap, uint32_t request);
+__attribute__((warn_unused_result)) bool desk_bench_open(void);
+__attribute__((warn_unused_result)) evtest *desk_bench_get(void);
+__attribute__((warn_unused_result)) evtest_kit *desk_bench_kit(void);
+__attribute__((warn_unused_result)) const desk_book *desk_bench_book(void);
+__attribute__((warn_unused_result)) const desk_roster *desk_bench_roster(void);
+__attribute__((warn_unused_result)) evtest_rc desk_bench_deliver(uint16_t kind, const void *bytes, uint32_t length, bool stored);
+__attribute__((warn_unused_result)) evtest_rc desk_bench_fold(uint16_t kind, const void *bytes, uint32_t length, bool stored);
+__attribute__((warn_unused_result)) evtest_rc desk_bench_ask(uint32_t request, uint32_t counter, int32_t amount, const char *label);
+__attribute__((warn_unused_result)) evtest_rc desk_bench_ask_stored(uint32_t request, uint32_t counter, int32_t amount, const char *label);
+__attribute__((warn_unused_result)) evtest_rc desk_bench_added(uint64_t ticket, int64_t total, uint32_t counter, bool stored);
+__attribute__((warn_unused_result)) evtest_rc desk_bench_refused(uint64_t ticket, uint32_t counter, uint16_t reason, bool stored);
+__attribute__((warn_unused_result)) evtest_rc desk_bench_fold_ask(uint32_t request, bool stored);
+__attribute__((warn_unused_result)) evtest_rc desk_bench_fold_waiting(uint32_t request, bool stored);
+__attribute__((warn_unused_result)) evtest_rc desk_bench_fold_answer(uint32_t request, uint16_t outcome, bool stored);
+__attribute__((warn_unused_result)) evtest_rc desk_bench_fold_present(uint16_t system, bool stored);
+__attribute__((warn_unused_result)) bool desk_bench_bit(const uint64_t *bitmap, uint32_t request);
 
 #endif

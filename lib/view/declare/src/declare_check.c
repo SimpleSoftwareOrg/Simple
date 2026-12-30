@@ -1,5 +1,4 @@
-#include <string.h>
-
+#include "lib/base/core/str.h"
 #include "lib/view/declare/src/declare_internal.h"
 
 enum { DECLARE_KEY_NAME = 0, DECLARE_KEY_FAMILY = 0, DECLARE_KEY_ACTION = 1, DECLARE_KEY_TOOL = 3 };
@@ -34,9 +33,8 @@ static const char *declare_text_at(const declare_table *table, uint8_t row_kind,
 
 static bool declare_same_key(const declare_table *table, uint8_t row_kind, const uint16_t *rows, const uint8_t *keys) {
     const char *first = declare_text_at(table, row_kind, rows[0], keys[0]);
-    if (first[0] == '\0' || strcmp(first, declare_text_at(table, row_kind, rows[1], keys[0])) != 0) return false;
-    return strcmp(declare_text_at(table, row_kind, rows[0], keys[1]), declare_text_at(table, row_kind, rows[1], keys[1])) ==
-           0;
+    if (first[0] == '\0' || !core_str_same(first, declare_text_at(table, row_kind, rows[1], keys[0]))) return false;
+    return core_str_same(declare_text_at(table, row_kind, rows[0], keys[1]), declare_text_at(table, row_kind, rows[1], keys[1]));
 }
 
 static bool declare_held_twice(const declare_table *table, uint8_t row_kind, uint8_t key, uint8_t scope) {

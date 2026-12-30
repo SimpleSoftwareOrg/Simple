@@ -1,9 +1,13 @@
 #include "systems/posting/editorial/answer_words/answer_words.h"
 
+#include "lib/base/core/parse.h"
+
+enum { ANSWER_WORDS_CUT_TICKETS_BIT = 7 };
+
 void answer_words_images(posting_view_buf *buf, const char *names, uint8_t image_count) {
     uint8_t count = image_count <= EDITORIAL_IMAGES_MAX ? image_count : EDITORIAL_IMAGES_MAX;
-    posting_view_buf_cstr(buf, "images: ");
-    if (count == 0) { posting_view_buf_cstr(buf, "none\n"); return; }
+    posting_view_buf_part(buf, POSTING_PART_OTHER, "images: ");
+    if (count == 0) { posting_view_buf_cstr(buf, "none"); posting_lines_put_row_end(buf); return; }
     for (uint8_t idx = 0; idx < count; idx++) {
         const char *slot = names + (size_t)idx * EDITORIAL_IMAGE_NAME_BYTES;
         size_t len = 0;
@@ -11,44 +15,45 @@ void answer_words_images(posting_view_buf *buf, const char *names, uint8_t image
         if (idx > 0) posting_view_buf_raw(buf, ",", 1u);
         posting_view_buf_plain(buf, slot, len);
     }
-    posting_view_buf_raw(buf, "\n", 1u);
+    posting_lines_put_row_end(buf);
 }
 
 static const char *cut_reason_of(uint16_t bit) {
-    if (bit < 7u) return " (over byte bound)";
-    return bit == 7u ? " (over item or name bound)" : " (over limit or invalid url/variant)";
+    if (bit < ANSWER_WORDS_CUT_TICKETS_BIT) return " (over byte bound)";
+    return bit == ANSWER_WORDS_CUT_TICKETS_BIT ? " (over item or name bound)" : " (over limit or invalid url/variant)";
 }
 
 void answer_words_cuts(posting_view_buf *buf, uint16_t mask) {
-    static const char *const names[9] = {
+    static const char *const names[] = {
         "djs", "description_en", "description_bg", "short_description_en",
         "short_description_bg", "dress_code", "dress_code_bg", "tickets", "images"};
     bool first = true;
-    posting_view_buf_cstr(buf, "cut: ");
-    if (mask == 0) { posting_view_buf_cstr(buf, "none\n"); return; }
-    for (uint16_t bit = 0; bit < 9u; bit++) {
+    posting_view_buf_part(buf, POSTING_PART_OTHER, "cut: ");
+    if (mask == 0) { posting_view_buf_cstr(buf, "none"); posting_lines_put_row_end(buf); return; }
+    for (uint16_t bit = 0; bit < sizeof names / sizeof names[0]; bit++) {
         if (((mask >> bit) & 1u) == 0) continue;
         if (!first) posting_view_buf_cstr(buf, ", ");
         posting_view_buf_cstr(buf, names[bit]);
         posting_view_buf_cstr(buf, cut_reason_of(bit));
         first = false;
     }
-    posting_view_buf_raw(buf, "\n", 1u);
+    posting_lines_put_row_end(buf);
 }
 
 static char show_text_byte(char stored) {
     unsigned char byte = (unsigned char)stored;
-    if (byte == 0x0Au) return stored;
-    if (byte < 0x20u || byte == 0x7Fu) return ' ';
+    if (byte == '\n') return stored;
+    if (core_ascii_control(byte)) return ' ';
     return stored;
 }
 
 void answer_words_text(posting_view_buf *buf, core_str_t text, uint32_t text_len) {
     if (text_len == 0 || text.ptr == NULL) {
-        posting_view_buf_cstr(buf, "text: none\n");
+        posting_view_buf_part_cstr(buf, POSTING_PART_OTHER, "text: ", "none");
+        posting_lines_put_row_end(buf);
         return;
     }
-    posting_view_buf_cstr(buf, "text:\n");
+    posting_view_buf_part(buf, POSTING_PART_OTHER, "text:\n");
     for (uint32_t idx = 0; idx < text_len; idx++) {
         char shown = show_text_byte(text.ptr[idx]);
         posting_view_buf_raw(buf, &shown, 1u);
@@ -75,7 +80,7 @@ void answer_words_no_draft(posting_view_buf *buf, uint8_t channel, const char la
 }
 
 void answer_words_kept(posting_view_buf *buf) {
-    posting_view_buf_cstr(buf, "kept: a person wrote this text, so it was not replaced. Changed since: ");
+    posting_view_buf_part_cstr(buf, POSTING_PART_OTHER, "kept: ", "a person wrote this text, so it was not replaced. Changed since: ");
 }
 
 void answer_words_cause(posting_view_buf *buf, uint8_t stale_reason) {
@@ -134,7 +139,7 @@ static void put_marked_lines(posting_view_buf *buf, core_str_t text) {
 static void put_beside(posting_view_buf *buf, const char *label, core_str_t text, size_t keep_free) {
     size_t mark;
     size_t cap = buf->cap;
-    posting_view_buf_cstr(buf, label);
+    posting_view_buf_part(buf, POSTING_PART_OTHER, label);
     if (buf->overflow) return;
     mark = buf->used;
     buf->cap = cap > keep_free ? cap - keep_free : 0u;
@@ -155,9 +160,9 @@ void answer_words_new_time(posting_view_buf *buf, core_str_t text, size_t keep_f
 }
 
 void answer_words_no_new_text(posting_view_buf *buf, draft_form_status status) {
-    posting_view_buf_cstr(buf, "new_text: none, ");
+    posting_view_buf_part_cstr(buf, POSTING_PART_OTHER, "new_text: ", "none, ");
     posting_view_buf_cstr(buf, undrafted_reason(status));
-    posting_view_buf_raw(buf, "\n", 1u);
+    posting_lines_put_row_end(buf);
 }
 
 void answer_words_drafts_soon(posting_view_buf *buf, uint32_t count) {

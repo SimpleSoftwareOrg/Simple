@@ -133,12 +133,11 @@ const ev_module cases_gate_module = {
     .state_bytes = 0,
 };
 
-bool cases_gate_emit_media_seen(ev_out *out, const cases_media_seen *event) {
+void cases_gate_emit_media_seen(ev_out *out, const cases_media_seen *event) {
     unsigned char *payload = ev_reserve(out, CASES_MEDIA_SEEN, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 bool cases_gate_emit_upload_opened(ev_out *out, const cases_upload_opened *event) {
@@ -149,36 +148,32 @@ bool cases_gate_emit_upload_opened(ev_out *out, const cases_upload_opened *event
     return true;
 }
 
-bool cases_gate_emit_upload_answer(ev_out *out, const upload_answer *event) {
+void cases_gate_emit_upload_answer(ev_out *out, const upload_answer *event) {
     unsigned char *payload = ev_reserve(out, CASES_UPLOAD_ANSWER, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool cases_gate_emit_rights_changed(ev_out *out, const cases_rights_changed *event) {
+void cases_gate_emit_rights_changed(ev_out *out, const cases_rights_changed *event) {
     unsigned char *payload = ev_reserve(out, CASES_RIGHTS_CHANGED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool cases_gate_emit_upload_revoked(ev_out *out, const upload_revoked *event) {
+void cases_gate_emit_upload_revoked(ev_out *out, const upload_revoked *event) {
     unsigned char *payload = ev_reserve(out, CASES_UPLOAD_REVOKED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool cases_gate_emit_upload_sweep(ev_out *out, const upload_sweep *event) {
+void cases_gate_emit_upload_sweep(ev_out *out, const upload_sweep *event) {
     unsigned char *payload = ev_reserve(out, CASES_UPLOAD_SWEEP, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *cases_gate_emit_media_set(ev_out *out, const cases_media_set *event, uint32_t tail_bytes) {

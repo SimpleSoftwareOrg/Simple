@@ -1,0 +1,155 @@
+{
+  "catalogId": "example.small",
+  "components": {
+    "Label": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Label"
+        },
+        "words": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "look": {
+          "type": "string",
+          "enum": [
+            "large",
+            "small"
+          ]
+        },
+        "size": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "Board": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Board"
+        },
+        "lists": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "$ref": "common_types.json#/$defs/DynamicString"
+              },
+              "cards": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "child": {
+                      "$ref": "common_types.json#/$defs/Child"
+                    },
+                    "key": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList"
+        }
+      }
+    },
+    "Press": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "common_types.json#/$defs/Checkable"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "component": {
+              "const": "Press"
+            },
+            "tone": {
+              "$ref": "#/$defs/Tone"
+            },
+            "until": {
+              "allOf": [
+                {
+                  "$ref": "common_types.json#/$defs/DynamicString"
+                },
+                {
+                  "if": {
+                    "type": "string"
+                  },
+                  "then": {
+                    "format": "date"
+                  }
+                }
+              ]
+            },
+            "rows": {
+              "oneOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "@path": {
+                      "type": "string"
+                    }
+                  }
+                }
+              ]
+            },
+            "action": {
+              "$ref": "common_types.json#/$defs/Action"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "functions": {
+    "double": {
+      "returnType": "number"
+    },
+    "leave": {
+      "returnType": "void"
+    },
+    "fetch": {
+      "returnType": "string"
+    }
+  },
+  "$defs": {
+    "Tone": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ToneWord"
+        },
+        {
+          "$ref": "common_types.json#/$defs/DataBinding"
+        }
+      ]
+    },
+    "ToneWord": {
+      "type": "string",
+      "enum": [
+        "quiet",
+        "loud"
+      ]
+    }
+  }
+}

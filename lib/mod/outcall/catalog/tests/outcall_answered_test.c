@@ -144,12 +144,14 @@ static void t_answered_byte_fields_are_bounded(ctest_t *test) {
     poke(offsetof(outcall_answered, exchanged), 0);
     expect_byte_range(test, &outcall_answered_entry, length, (byte_rule){offsetof(outcall_answered, plain_count), OUTCALL_PLAIN_MAX});
     poke(offsetof(outcall_answered, plain_count), 0);
-    expect_byte_range(test, &outcall_answered_entry, length, (byte_rule){offsetof(outcall_answered, outcome), OUTCALL_DRIVER_OUTCOME_MAX});
+    expect_byte_range(test, &outcall_answered_entry, length, (byte_rule){offsetof(outcall_answered, outcome), 13});
 }
 
-static void t_answered_outcome_stops_at_the_drivers_nine(ctest_t *test) {
+static void t_answered_outcome_stops_at_the_key_stores_thirteen(ctest_t *test) {
     outcall_answered fixed = answered_fixed(0);
-    fixed.outcome = OUTCALL_OUTCOME_MAX;
+    fixed.outcome = 13;
+    CHECK_EQ_I64(test, verdict(&outcall_answered_entry, answered_build(&fixed)), EVCAT_OK);
+    fixed.outcome = 14;
     CHECK_EQ_I64(test, verdict(&outcall_answered_entry, answered_build(&fixed)), EVCAT_OUT_OF_RANGE);
 }
 
@@ -195,7 +197,7 @@ CTEST_SUITE("outcall_answered",
             {"answered_with_every_plain_text_at_its_most_is_valid", t_answered_with_every_plain_text_at_its_most_is_valid},
             {"answered_plain_state_is_bounded_in_each_element", t_answered_plain_state_is_bounded_in_each_element},
             {"answered_byte_fields_are_bounded", t_answered_byte_fields_are_bounded},
-            {"answered_outcome_stops_at_the_drivers_nine", t_answered_outcome_stops_at_the_drivers_nine},
+            {"answered_outcome_stops_at_the_key_stores_thirteen", t_answered_outcome_stops_at_the_key_stores_thirteen},
             {"answered_status_and_captured_are_bounded", t_answered_status_and_captured_are_bounded},
             {"answered_body_bytes_above_the_tail_maximum_is_refused", t_answered_body_bytes_above_the_tail_maximum_is_refused},
             {"answered_unbounded_fields_take_any_value", t_answered_unbounded_fields_take_any_value},

@@ -64,13 +64,13 @@ static void apply_group(items_item *item, uint32_t group) {
     memset(item->groups, 0, sizeof item->groups);
     item->groups[0] = group;
     item->n_groups = 1;
-    item->flags = (uint8_t)(item->flags & ~POS_FLAG_GROUPS_CUT);
+    item->flags = item->flags & ~POS_FLAG_GROUPS_CUT;
 }
 
 static void apply_done(items_item *item, const items_change *change) {
     if ((change->mask & POS_FIELD_NAME) != 0) {
         memcpy(item->name, change->name, sizeof item->name);
-        item->flags = (uint8_t)(item->flags & ~POS_FLAG_NAME_CUT);
+        item->flags = item->flags & ~POS_FLAG_NAME_CUT;
     }
     if ((change->mask & POS_FIELD_PRICE) != 0) item->price_cents = change->price_cents;
     if ((change->mask & POS_FIELD_GROUP) != 0) apply_group(item, change->group);
@@ -78,7 +78,7 @@ static void apply_done(items_item *item, const items_change *change) {
     if ((item->flags & POS_FLAG_LOCAL) != 0) {
         item->tax_group = change->tax_group;
         item->unit = change->unit;
-        item->flags = (uint8_t)(item->flags & ~POS_FLAG_LOCAL);
+        item->flags = item->flags & ~POS_FLAG_LOCAL;
     }
     item->last = ITEMS_LAST_APPLIED;
 }

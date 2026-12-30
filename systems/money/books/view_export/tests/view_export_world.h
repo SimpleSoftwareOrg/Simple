@@ -6,10 +6,10 @@
 extern const char world_manifest[];
 extern const char world_fiscal[];
 
-bool world_november(void);
-uint8_t world_line_kind(const char *name);
-uint8_t world_ledger_kind(const char *name);
-uint8_t world_category(const char *name);
-const char *world_part(uint8_t part, uint32_t offset);
+__attribute__((warn_unused_result)) bool world_november(void);
+__attribute__((warn_unused_result)) uint8_t world_line_kind(const char *name);
+__attribute__((warn_unused_result)) uint8_t world_ledger_kind(const char *name);
+__attribute__((warn_unused_result)) uint8_t world_category(const char *name);
+__attribute__((warn_unused_result)) const char *world_part(uint8_t part, uint32_t offset);
 
 #endif

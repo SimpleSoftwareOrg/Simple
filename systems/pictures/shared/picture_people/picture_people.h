@@ -37,6 +37,6 @@ _Static_assert(sizeof(picture_people_book) == PICTURE_PEOPLE_BOOK_BYTES, "the pi
 
 extern const ev_module picture_people_module;
 
-uint32_t picture_people_right(const picture_people_book *book, core_str_t email, uint32_t *person);
+__attribute__((warn_unused_result)) uint32_t picture_people_right(const picture_people_book *book, core_str_t email, uint32_t *person);
 
 #endif

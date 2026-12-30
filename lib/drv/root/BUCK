@@ -17,9 +17,12 @@ c_library(
     ],
     deps = [
         "//lib/io/posix_clock:posix_clock",
+        "//lib/drv/roottimes:roottimes",
         "//lib/mod/hooks/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//lib/io/posix_rand:posix_rand",
+        "//lib/io/posix_signal:posix_signal",
+        "//lib/io/posix_unix:posix_unix",
     ],
     exported_deps = [
         "//lib/base/core:core",
@@ -31,6 +34,7 @@ c_library(
         "//lib/drv/media:media",
         "//lib/drv/mediaserve:mediaserve",
         "//lib/drv/rootkeys:rootkeys",
+        "//lib/drv/rootstore:rootstore",
         "//lib/drv/rootpages:rootpages",
         "//lib/drv/rootserve:rootserve",
         "//lib/drv/rootsetup:rootsetup",
@@ -68,6 +72,7 @@ c_library(
         "//lib/mod/http/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//lib/sim/simrng:simrng",
+        "//lib/sim/testfit:testfit",
     ],
     exported_deps = [
         ":root",
@@ -120,6 +125,12 @@ c_test(
 )
 c_test(name = "root_drop_test", srcs = ["tests/root_drop_test.c"], deps = _DEPS)
 c_test(name = "root_space_test", srcs = ["tests/root_space_test.c"], deps = _DEPS)
+c_test(
+    name = "root_key_store_test",
+    srcs = ["tests/root_key_store_test.c"],
+    deps = _DEPS + ["//lib/drv/keystore:keystore_made"],
+)
+
 c_test(name = "root_exit_test", srcs = ["tests/root_exit_test.c"], deps = _DEPS + [":root_beat_kit"])
 c_library(
     name = "root_hooks_app",
@@ -163,6 +174,8 @@ c_test(
     deps = [
         ":root",
         "//lib/io/posix_rand:posix_rand",
+        "//lib/io/posix_signal:posix_signal",
+        "//lib/io/posix_unix:posix_unix",
     ],
 )
 c_test(name = "root_main_test", srcs = ["tests/root_main_test.c"], deps = [":root"])
@@ -195,6 +208,7 @@ c_test(
 c_fuzz(
     name = "root_wiring_fuzz",
     srcs = ["tests/root_wiring_fuzz.c"],
+    corpus = glob(["tests/seeds/**"]),
     deps = [
         ":root",
         "//lib/mod/clock/catalog:catalog",
@@ -206,6 +220,7 @@ c_fuzz(
 c_fuzz(
     name = "root_args_fuzz",
     srcs = ["tests/root_args_fuzz.c"],
+    corpus = glob(["tests/seeds/**"]),
     deps = [
         ":root",
         "//lib/fmt/credfile:credfile",

@@ -5,7 +5,7 @@
 #include "lib/mod/declare/catalog/declare_catalog.h"
 #include "lib/view/served/served.h"
 
-enum { TOOL_KEY_SLOTS = 8, TOOL_KEY_ROWS = 256, FAMILY_KEY_SLOTS = 32, BITS = 8, TOOL_BYTES = ENDPOINTS_TOOLS_MAX / BITS };
+enum { TOOL_KEY_SLOTS = 8, TOOL_KEY_ROWS = ENDPOINTS_TOOLS_MAX, FAMILY_KEY_SLOTS = 32, BITS = 8, TOOL_BYTES = ENDPOINTS_TOOLS_MAX / BITS };
 
 typedef struct view_build {
     const endpoints_state *table;
@@ -36,7 +36,7 @@ static core_str_t text_at(view_build *build, endpoints_text span) {
 }
 
 static bool texts_equal(view_build *build, endpoints_text left, endpoints_text right) {
-    return core_str_eq(text_at(build, left), text_at(build, right));
+    return left.bytes == right.bytes && core_str_eq(text_at(build, left), text_at(build, right));
 }
 
 static bool bit_of(const uint8_t *bits, uint16_t index) {
@@ -73,7 +73,8 @@ static uint16_t family_named(view_build *build, endpoints_text name) {
 static uint16_t tool_named(view_build *build, endpoints_text name) {
     for (uint16_t slot = 0; slot < ENDPOINTS_TOOLS_MAX; slot++) {
         const endpoints_tool *tool = &build->table->menu.tools[slot];
-        if (tool_candidate(build, tool) && texts_equal(build, tool->name, name)) return slot;
+        if (tool->name.bytes != name.bytes || !tool_candidate(build, tool)) continue;
+        if (texts_equal(build, tool->name, name)) return slot;
     }
     return SERVED_NO_SLOT;
 }
@@ -115,10 +116,12 @@ static uint32_t tool_key(const endpoints_tool *tool) {
 
 static uint16_t next_tool(const view_build *build, uint32_t after, bool first) {
     uint16_t best = SERVED_NO_SLOT;
-    for (uint16_t slot = 0; slot < ENDPOINTS_TOOLS_MAX; slot++) {
+    uint32_t least = UINT32_MAX;
+    for (uint16_t slot = 0; slot < ENDPOINTS_TOOLS_MAX && (first || least != after + 1u); slot++) {
         uint32_t key = tool_key(&build->table->menu.tools[slot]);
-        if (!tool_served(build, slot) || (!first && key <= after)) continue;
-        if (best == SERVED_NO_SLOT || key < tool_key(&build->table->menu.tools[best])) best = slot;
+        if (key >= least || (!first && key <= after) || !tool_served(build, slot)) continue;
+        best = slot;
+        least = key;
     }
     return best;
 }
@@ -142,7 +145,7 @@ static void place_tool(view_build *build, uint16_t slot) {
     build->tools++;
 }
 
-static void fill_tools(view_build *build) {
+__attribute__((noinline)) static void fill_tools(view_build *build) {
     uint32_t last = 0;
     bool first = true;
     uint16_t slot = next_tool(build, last, first);
@@ -187,7 +190,7 @@ static void place_family(view_build *build, uint16_t slot) {
     build->server->server.n_families++;
 }
 
-static void fill_families(view_build *build) {
+__attribute__((noinline)) static void fill_families(view_build *build) {
     uint32_t last = 0;
     bool first = true;
     uint16_t slot = next_family(build, last, first);
@@ -224,7 +227,7 @@ static void check_action(view_build *build, const endpoints_action *action) {
     (void)text_at(build, action->tool);
 }
 
-static void check_spans(view_build *build) {
+__attribute__((noinline)) static void check_spans(view_build *build) {
     const endpoints_menu *menu = &build->table->menu;
     for (uint16_t slot = 0; slot < ENDPOINTS_TOOLS_MAX; slot++) {
         if (menu->tools[slot].accepted == 1u) check_tool(build, &menu->tools[slot]);
@@ -247,14 +250,18 @@ static void fill_server(view_build *build) {
     server->families = build->server->families;
 }
 
+__attribute__((noinline)) static void order_actions(view_build *build) {
+    for (uint16_t slot = 0; slot < ENDPOINTS_ACTIONS_MAX; slot++) mark_action(build, slot);
+    for (uint16_t slot = 0; slot < ENDPOINTS_ACTIONS_MAX; slot++) prune_action(build, slot);
+}
+
 bool served_build(mcpwrap_server *server, const endpoints_state *table, uint32_t systems, uint16_t actions) {
     view_build build = {.table = table, .server = server, .known = actions, .served = systems};
     memset(&server->server, 0, sizeof server->server);
     build.sound = counts_hold(&table->menu);
     check_spans(&build);
     fill_server(&build);
-    for (uint16_t slot = 0; slot < ENDPOINTS_ACTIONS_MAX; slot++) mark_action(&build, slot);
-    for (uint16_t slot = 0; slot < ENDPOINTS_ACTIONS_MAX; slot++) prune_action(&build, slot);
+    order_actions(&build);
     fill_tools(&build);
     fill_families(&build);
     if (!build.sound) memset(&server->server, 0, sizeof server->server);

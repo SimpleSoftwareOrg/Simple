@@ -217,6 +217,7 @@ static const ev_emit mcpserve_known_emits[] = {
     {.kind = MCPSERVE_SLOT_RESUMED, .most = 1, .entry = &mcpserve_resumed_entry},
     {.kind = MCPSERVE_SLOT_SEND, .most = 1, .entry = &http_send_entry},
     {.kind = MCPSERVE_SLOT_WAKE, .most = 1, .entry = &clock_wake_entry},
+    {.kind = MCPSERVE_SLOT_ASK, .most = 1, .entry = &caller_ask_entry},
 };
 
 static const ev_emit mcpserve_tick_emits[] = {

@@ -137,6 +137,24 @@ static void t_edited_alert_of_an_edit_does_not_stop_the_deletion(ctest_t *test) 
     }
 }
 
+static uint8_t edited_left(void) {
+    const pub_follow_facts facts = {.follow = pub_follow_bench_follow(), .pubs = pub_follow_bench_pubs(), .content = pub_follow_bench_content()};
+    return pub_follow_left_deletion(&facts, &pub_follow_bench_posts()->entries[0]);
+}
+
+static void t_edited_what_became_of_the_deletion_is_told(ctest_t *test) {
+    static const uint8_t told[] = {[PUB_FOLLOW_STATUS_PENDING] = PUB_FOLLOW_TAKEN_SOON, [PUB_FOLLOW_STATUS_IN_FLIGHT] = PUB_FOLLOW_TAKEN_SOON,
+                                   [PUB_FOLLOW_STATUS_APPLIED] = PUB_FOLLOW_TAKEN_NOT, [PUB_FOLLOW_STATUS_FAILED] = PUB_FOLLOW_TAKEN_REFUSED,
+                                   [PUB_FOLLOW_STATUS_UNKNOWN] = PUB_FOLLOW_TAKEN_UNKNOWN};
+    CHECK(test, edited_open(EDITED_CAN_BOTH, "edited"));
+    CHECK_EQ_U64(test, edited_left(), PUB_FOLLOW_TAKEN_NOT);
+    CHECK(test, edited_fold_op(edited_pub_id, EDITORIAL_FOLLOW_OP_DELETE));
+    for (uint8_t status = PUB_FOLLOW_STATUS_PENDING; status <= PUB_FOLLOW_STATUS_UNKNOWN; status++) {
+        CHECK(test, edited_status(edited_pub_id, status));
+        CHECK_EQ_U64(test, edited_left(), told[status]);
+    }
+}
+
 static void t_edited_deletion_is_asked_once(ctest_t *test) {
     for (uint8_t status = PUB_FOLLOW_STATUS_PENDING; status <= PUB_FOLLOW_STATUS_WITHDRAWN; status++) {
         CHECK(test, edited_open(EDITED_CAN_BOTH, "edited"));
@@ -226,6 +244,49 @@ static void t_edited_change_that_lands_does_not_replace_a_message_that_goes(ctes
         CHECK(test, pub_follow_mark_for(pub_follow_bench_follow(), replaced, 1u) != NULL);
         CHECK(test, pub_follow_mark_for(pub_follow_bench_follow(), kept, 1u) == NULL);
     }
+}
+
+static bool edited_ends(void) {
+    channels_ended ended = {.operation = CHANNELS_OP_EDIT, .channel = 1u, .result = CHANNELS_RESULT_LIVE};
+    memcpy(ended.pub_id, edited_pub_id, EDITORIAL_ID_BYTES);
+    return pub_follow_bench_fold(CHANNELS_ENDED, &ended, sizeof ended) == EVTEST_OK;
+}
+
+static bool edited_deletion_is_given_up(void) {
+    editorial_pub_follow_alert event = {.revision = 1u, .channel = 1u, .reason = EDITORIAL_FOLLOW_ALERT_CANNOT_DELETE};
+    memcpy(event.pub_id, edited_old_id, EDITORIAL_ID_BYTES);
+    memcpy(event.post_id, edited_post_id, EDITORIAL_ID_BYTES);
+    return pub_follow_bench_fold(EDITORIAL_PUB_FOLLOW_ALERT, &event, sizeof event) == EVTEST_OK;
+}
+
+static void t_edited_alert_is_given_again_when_the_deletion_is_given_up_first(ctest_t *test) {
+    editorial_pub_follow_alert alert = {0};
+    CHECK(test, edited_open(EDITED_CAN_EDIT, NULL));
+    pub_follow_bench_pubs()->records[0].state = EDITORIAL_PUB_IN_FLIGHT_STATE;
+    CHECK(test, edited_fold_op(edited_pub_id, EDITORIAL_FOLLOW_OP_EDIT));
+    CHECK(test, edited_fold_op(edited_old_id, EDITORIAL_FOLLOW_OP_DELETE));
+    CHECK(test, edited_ends());
+    CHECK(test, edited_deletion_is_given_up());
+    CHECK(test, edited_goes_live());
+    CHECK_EQ_U64(test, edited_outputs_of(EDITORIAL_PUB_FOLLOW_ALERT, &alert, sizeof alert), 1u);
+    CHECK_EQ_MEM(test, alert.pub_id, EDITORIAL_ID_BYTES, edited_pub_id, EDITORIAL_ID_BYTES);
+    CHECK_EQ_U64(test, alert.reason, EDITORIAL_FOLLOW_ALERT_CANCELLED);
+    CHECK(test, pub_follow_mark_for(pub_follow_bench_follow(), edited_pub_id, 1u) == NULL);
+    CHECK(test, pub_follow_mark_for(pub_follow_bench_follow(), edited_old_id, 1u) != NULL);
+    CHECK(test, edited_stands());
+}
+
+static void t_edited_closed_change_stays_closed_when_the_deletion_is_given_up_later(ctest_t *test) {
+    CHECK(test, edited_open(EDITED_CAN_EDIT, NULL));
+    pub_follow_bench_pubs()->records[0].state = EDITORIAL_PUB_IN_FLIGHT_STATE;
+    CHECK(test, edited_fold_op(edited_pub_id, EDITORIAL_FOLLOW_OP_EDIT));
+    CHECK(test, edited_fold_op(edited_old_id, EDITORIAL_FOLLOW_OP_DELETE));
+    CHECK(test, edited_goes_live());
+    pub_follow_bench_pubs()->records[0].state = EDITORIAL_PUB_LIVE_STATE;
+    CHECK(test, edited_deletion_is_given_up());
+    CHECK(test, edited_withdraw());
+    CHECK_EQ_U64(test, pub_follow_bench_outputs(), 0u);
+    CHECK(test, pub_follow_mark_for(pub_follow_bench_follow(), edited_pub_id, 1u) != NULL);
 }
 
 static void t_edited_unknown_edit_goes_with_the_message(ctest_t *test) {
@@ -323,18 +384,46 @@ static void t_edited_late_change_is_told_while_the_withdrawal_stands(ctest_t *te
     }
 }
 
+static void t_edited_late_change_is_told_after_a_given_up_deletion(ctest_t *test) {
+    static const uint8_t REASONS[] = {EDITORIAL_FOLLOW_ALERT_PERSON, EDITORIAL_FOLLOW_ALERT_CANNOT_DELETE, EDITORIAL_FOLLOW_ALERT_PLACE_MOVED};
+    for (size_t index = 0; index < sizeof REASONS; index++) {
+        editorial_pub_follow_alert alert = {0};
+        CHECK(test, edited_open(EDITED_CAN_EDIT, NULL));
+        CHECK(test, edited_fold_op(edited_pub_id, EDITORIAL_FOLLOW_OP_DELETE) && edited_fold_alert(REASONS[index]));
+        CHECK(test, edited_lands_after_withdrawal());
+        CHECK_EQ_U64(test, edited_outputs_of(EDITORIAL_PUB_FOLLOW_ALERT, &alert, sizeof alert), 1);
+        CHECK_EQ_U64(test, alert.reason, REASONS[index]);
+        CHECK_EQ_MEM(test, alert.pub_id, EDITORIAL_ID_BYTES, edited_old_id, EDITORIAL_ID_BYTES);
+    }
+}
+
+static void t_edited_late_change_is_not_told_while_its_message_goes(ctest_t *test) {
+    editorial_pub_follow_alert alert = {0};
+    CHECK(test, edited_open(EDITED_CAN_EDIT, NULL));
+    CHECK(test, edited_fold_op(edited_pub_id, EDITORIAL_FOLLOW_OP_DELETE));
+    CHECK(test, edited_lands_after_withdrawal());
+    CHECK_EQ_U64(test, edited_outputs_of(EDITORIAL_PUB_FOLLOW_ALERT, &alert, sizeof alert), 0);
+}
+
 CTEST_SUITE("pub_follow_withdraw_edited",
+            {"what_became_of_the_deletion_is_told", t_edited_what_became_of_the_deletion_is_told},
             {"only_a_new_approval_takes_the_withdrawal_back", t_edited_only_a_new_approval_takes_the_withdrawal_back},
             {"withdrawal_of_a_corrected_message_stands_too", t_edited_withdrawal_of_a_corrected_message_stands_too},
             {"withdrawal_ends_when_the_message_is_said_to_be_gone", t_edited_withdrawal_ends_when_the_message_is_said_to_be_gone},
             {"text_that_changes_nothing_leaves_the_withdrawal", t_edited_text_that_changes_nothing_leaves_the_withdrawal},
             {"late_change_is_told_while_the_withdrawal_stands", t_edited_late_change_is_told_while_the_withdrawal_stands},
+            {"late_change_is_told_after_a_given_up_deletion", t_edited_late_change_is_told_after_a_given_up_deletion},
+            {"late_change_is_not_told_while_its_message_goes", t_edited_late_change_is_not_told_while_its_message_goes},
             {"message_is_deleted_whatever_became_of_the_edit", t_edited_message_is_deleted_whatever_became_of_the_edit},
             {"message_without_delete_is_told_to_a_person", t_edited_message_without_delete_is_told_to_a_person},
             {"alert_of_an_edit_does_not_stop_the_deletion", t_edited_alert_of_an_edit_does_not_stop_the_deletion},
             {"deletion_is_asked_once", t_edited_deletion_is_asked_once},
             {"late_edit_asks_for_what_the_first_deletion_missed", t_edited_late_edit_asks_for_what_the_first_deletion_missed},
             {"change_that_lands_does_not_replace_a_message_that_goes", t_edited_change_that_lands_does_not_replace_a_message_that_goes},
+            {"alert_is_given_again_when_the_deletion_is_given_up_first",
+             t_edited_alert_is_given_again_when_the_deletion_is_given_up_first},
+            {"closed_change_stays_closed_when_the_deletion_is_given_up_later",
+             t_edited_closed_change_stays_closed_when_the_deletion_is_given_up_later},
             {"unknown_edit_goes_with_the_message", t_edited_unknown_edit_goes_with_the_message},
             {"deletion_closes_its_own_publication_once", t_edited_deletion_closes_its_own_publication_once},
             {"given_up_deletion_is_told_after_every_withdrawal", t_edited_given_up_deletion_is_told_after_every_withdrawal},

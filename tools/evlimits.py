@@ -9,9 +9,12 @@ statements (`else if` stays flat) and bare blocks, the body being depth 0; cyclo
 
 A file under both a checked and an exempt path of [limits] is placed by the longer path. A [[limits.allow]] entry
 raises one measure's limit for one function of one file to its `allowed` value; an entry that no checked function
-needs is `allow-stale`, and every run prints how many entries are in use. A header named in [limits] fragments holds
-only initializer rows that another file includes inside an array (the append-only extension points of F502); it is
-not parsed, and a listed path that is not a file of the tree is `fragment-without-file`.
+needs is `allow-stale`, and every run prints how many entries are in use. A header named in [limits] fragments may
+hold only initializer rows that another file includes between the braces of an initializer (the append-only extension
+points of F502). It is held to every rule above, under whatever path it lies: read as C on its own, or, where that
+cannot be, as rows. A `;`, a type or a function with a body and a bracket without its partner are no rows and stop the
+tool; names inside rows are not looked at, as in every initializer. A listed path that is not a file of the tree is
+`fragment-without-file`.
 
 Exit 0: everything named in the summary line was checked and nothing was found.
 Exit 1: findings, one line each: `<finding> <file>:<line>: <detail>`.
@@ -768,17 +771,56 @@ def fixed_elsewhere(context, path, lexed, name):
     return any(wanted in context.fixed_names(header) for header in foreign_headers(context.root, path, lexed))
 
 
-class Context:
-    """The tree being checked: the ctest macro names and the parameter names fixed by other modules' headers."""
+class Rows(Parser):
+    """What stands between the braces of an initializer. It holds no declaration, so a `;` is refused, and no body of a
+    type or a function: a brace opens only a value, so it stands first or behind `,`, `{`, `=` or a type in brackets."""
 
-    def __init__(self, root, macros, allows):
+    def unit(self):
+        opened, before = [], None
+        for index, token in enumerate(self.tokens):
+            if token.text == ";":
+                self.fail("a fragment is neither C on its own nor rows of an initializer", token)
+            if token.text == "{" and index and self.tokens[index - 1].text not in (",", "{", "=") and not before:
+                self.fail("a brace that opens no value inside the rows of an initializer", token)
+            before = False
+            if token.text in OPENERS:
+                opened.append(index)
+            elif token.text in CLOSERS:
+                if not opened or OPENERS[self.tokens[opened[-1]].text] != token.text:
+                    self.fail("unbalanced brackets", token)
+                start = opened.pop()
+                before = token.text == ")" and self.type_may_begin(start)
+        if opened:
+            self.fail("a bracket is never closed", self.tokens[opened[-1]])
+        return self
+
+    def type_may_begin(self, index):
+        """Whether the bracket can hold the type of a value: it follows a sign or `sizeof`, never a name or a bracket."""
+        last = self.tokens[index - 1] if index else None
+        return last is None or last.text in EXPRESSION_WORDS or last.kind == "punct" and last.text not in CLOSERS
+
+
+class Context:
+    """The tree being checked: the ctest macro names, the listed fragments and the parameter names fixed by other
+    modules' headers."""
+
+    def __init__(self, root, macros, allows, fragments=()):
         self.root, self.macros, self.fixed, self.allows = root, macros, {}, allows
+        self.fragments = frozenset(fragments)
+
+    def unit(self, path, tokens):
+        try:
+            return Parser(tokens, path, self.macros).unit()
+        except InputError:
+            if path not in self.fragments:
+                raise
+        return Rows(tokens, path, self.macros).unit()
 
     def parse(self, path):
         text = utf8_text(evlock.read_bytes(os.path.join(self.root, path)), path)
         lexed = Lexer(text, path).run()
         try:
-            return text, lexed, Parser(lexed.tokens, path, self.macros).unit()
+            return text, lexed, self.unit(path, lexed.tokens)
         except RecursionError as error:
             raise InputError(f"{path}: cannot parse: declarations or statements nested too deeply") from error
 
@@ -959,26 +1001,24 @@ def reports(context, paths):
 
 def run(root, base):
     scope = load_scope(root)
-    context, old = Context(root, ctest_macros(root), Allows(scope.allows)), base_files(root, base)
+    context = Context(root, ctest_macros(root), Allows(scope.allows), scope.fragments)
+    old = base_files(root, base)
     findings, counts, used = [], collections.Counter(), set()
     files = tree_files(root)
-    checked = reports(context, [path for path in files if path not in scope.fragments and
+    checked = reports(context, [path for path in files if path in scope.fragments or
                                 place_of(path, scope) == "checked"])
     findings += [Finding("fragment-without-file", SCOPE_FILE, f"[limits] fragments lists {path}, which is not a "
                          f"C header of the tree") for path in scope.fragments if path not in files]
     for path in files:
-        if path in scope.fragments:
-            counts["fragment"] += 1
-            continue
-        place = place_of(path, scope)
-        counts[place or ("unscoped" if path in old else "added")] += 1
-        if place == "checked":
+        place, listed = place_of(path, scope), path in scope.fragments
+        counts["fragment" if listed else place or ("unscoped" if path in old else "added")] += 1
+        if path in checked:
             report = checked[path]
             findings += report.findings
             used |= report.used
             counts["functions"] += report.functions
             counts["tests"] += report.test
-        elif place is None and path not in old:
+        if place is None and path not in old:
             findings.append(Finding("file-without-limits-scope", path, f"added since {base} and under no checked "
                                     f"or exempt path of [limits] in {SCOPE_FILE}"))
     context.allows.used = used
@@ -986,7 +1026,7 @@ def run(root, base):
     summary = (f"evlimits: {counts['checked']} files under checked paths ({counts['tests']} in tests/) with "
                f"{counts['functions']} function definitions checked; {counts['exempt']} files under exempt paths and "
                f"{counts['unscoped']} unscoped files of base {base} not checked; {counts['fragment']} of "
-               f"{len(scope.fragments)} listed fragments not parsed; {len(used)} of "
+               f"{len(scope.fragments)} listed fragments checked; {len(used)} of "
                f"{len(scope.allows)} allow entries in use; {len(findings)} findings")
     return findings, summary
 

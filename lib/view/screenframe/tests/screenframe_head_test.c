@@ -43,7 +43,7 @@ static void t_the_time_of_reading_is_the_button_that_reads_again(ctest_t *test) 
     CHECK(test, page_kit_write(kit));
     CHECK_EQ_STR(test, page_kit_word(kit, "title"), "Friday 26 December");
     CHECK_EQ_STR(test, page_kit_word(kit, "read_at"), "As of 23:40");
-    CHECK_EQ_STR(test, page_kit_word(kit, "again"), "As of 23:40. Read again");
+    CHECK_EQ_STR(test, page_kit_word(kit, "again"), "As of 23:40. Load the page again");
     const json_value_t *button = page_kit_part(kit, "_again");
     CHECK(test, head_text_is(head_get(button, "component"), "Button"));
     CHECK(test, head_text_is(head_get(head_get(head_get(button, "action"), "event"), "name"), "_again"));
@@ -84,6 +84,7 @@ static void t_links_stand_below_the_screen_and_open_their_address(ctest_t *test)
     CHECK(test, head_text_is(head_get(call, "@call"), "openUrl"));
     CHECK(test, head_text_is(head_get(head_get(call, "args"), "url"), "https://keys.example/a?b=\"c\""));
     CHECK(test, head_text_is(head_get(page_kit_part(kit, "_link__0__text"), "text"), "Staff app"));
+    CHECK(test, head_get(page_kit_part(kit, "_link__0"), "variant") == NULL);
 }
 
 static void t_four_links_are_the_most(ctest_t *test) {
@@ -133,7 +134,15 @@ static void t_an_address_has_at_most_200_bytes(ctest_t *test) {
     CHECK(test, page_kit_write(head_links(&link, 1)));
 }
 
+static void t_the_time_of_a_page_is_spoken_with_its_way(ctest_t *test) {
+    page_kit *kit = head_of("Friday 26 December", "19:20");
+    CHECK(test, page_kit_write(kit));
+    CHECK_EQ_STR(test, page_kit_word(kit, "read_at"), "As of 19:20");
+    CHECK_EQ_STR(test, page_kit_word(kit, "again"), "As of 19:20. Load the page again");
+}
+
 CTEST_SUITE("screenframe_head", {"the_time_of_reading_is_the_button_that_reads_again", t_the_time_of_reading_is_the_button_that_reads_again},
+            {"the_time_of_a_page_is_spoken_with_its_way", t_the_time_of_a_page_is_spoken_with_its_way},
             {"the_title_line_stands_above_everything_else", t_the_title_line_stands_above_everything_else},
             {"without_a_title_there_is_no_title_line", t_without_a_title_there_is_no_title_line},
             {"a_title_is_written_as_one_value", t_a_title_is_written_as_one_value},

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/fmt/httpdef/httpdef.h"
 #include "systems/inbox/sources/reviews_send/src/reviews_send_internal.h"
 
 static core_str_t reviews_send_body_of(const ev_view *view, const outcall_answered_blobs *event) {
@@ -35,7 +36,7 @@ static void reviews_send_emit_parsed(ev_out *out, const outcall_answered_blobs *
         result.exchanged = 0U;
     }
     memcpy(result.done_arg, &parsed->done_arg, sizeof parsed->done_arg);
-    (void)reviews_send_emit_result(out, &result);
+    reviews_send_emit_result(out, &result);
 }
 
 static uint8_t reviews_send_driver_other(uint8_t drv, reviews_send_done_arg *done_arg) {
@@ -85,7 +86,7 @@ static uint8_t reviews_send_http_class(uint32_t code, reviews_send_done_arg *don
         done_arg->fail_reason = SOURCES_SEND_FAIL_BAD_CONFIG;
         return OUTCALL_OUTCOME_UNAUTHORIZED;
     }
-    if (code >= 500U && code <= 599U) {
+    if (code >= HTTP_STATUS_SERVER_ERROR_FIRST && code <= HTTP_STATUS_LAST) {
         done_arg->unk_reason = SOURCES_SEND_UNK_BAD_ANSWER;
         return OUTCALL_OUTCOME_UNKNOWN;
     }

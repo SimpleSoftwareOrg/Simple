@@ -83,9 +83,9 @@ typedef struct pixcheck_run {
     uint8_t digest[PIXCHECK_DIGEST_BYTES];
 } pixcheck_run;
 
-pixcheck_code pixcheck_begin(pixcheck_run *run, const pixcheck_request *request);
-pixcheck_code pixcheck_feed(pixcheck_run *run, const pixcheck_row *row);
-pixcheck_code pixcheck_end(pixcheck_run *run, pixcheck_result *result);
-bool pixcheck_digest_equal(const uint8_t *digest, const uint8_t *expected);
+__attribute__((warn_unused_result)) pixcheck_code pixcheck_begin(pixcheck_run *run, const pixcheck_request *request);
+__attribute__((warn_unused_result)) pixcheck_code pixcheck_feed(pixcheck_run *run, const pixcheck_row *row);
+__attribute__((warn_unused_result)) pixcheck_code pixcheck_end(pixcheck_run *run, pixcheck_result *result);
+__attribute__((warn_unused_result)) bool pixcheck_digest_equal(const uint8_t *digest, const uint8_t *expected);
 
 #endif

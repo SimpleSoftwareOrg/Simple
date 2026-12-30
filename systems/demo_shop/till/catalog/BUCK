@@ -1,0 +1,34 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_library(
+    name = "catalog",
+    srcs = ["till_catalog.c"],
+    headers = ["till_catalog.h"],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(name = "till_lock", src = "till.lock", symbol = "till_lock", max_bytes = 65536)
+
+c_test(
+    name = "till_catalog_test",
+    srcs = ["tests/till_catalog_test.c"],
+    deps = [
+        ":catalog",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+    ],
+)
+
+c_test(
+    name = "till_lock_test",
+    srcs = ["tests/till_lock_test.c"],
+    deps = [":catalog", ":till_lock", "//lib/rt/evcat:evcat"],
+)

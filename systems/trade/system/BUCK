@@ -4,20 +4,36 @@ c_library(
     name = "system",
     srcs = ["trade_system.c"],
     headers = ["trade_system.h"],
-    deps = [
+    deps = [":rows"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "head",
+    headers = ["trade_system.h"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "rows",
+    headers = ["trade_rows.h", "trade_system.h"],
+    exported_deps = [
+        ":states",
         "//lib/mod/call:call",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/declare:declare",
         "//systems/trade/foreign:foreign",
         "//systems/trade/mix/catalog:catalog",
-        "//systems/trade/mix/tally:tally",
         "//systems/trade/mix/mix_attend:mix_attend",
         "//systems/trade/mix/mix_backfill:mix_backfill",
         "//systems/trade/mix/mix_sales:mix_sales",
         "//systems/trade/mix/mix_scheme:mix_scheme",
-        "//systems/trade/mix/mix_status:mix_status",
         "//systems/trade/mix/mix_sold:mix_sold",
+        "//systems/trade/mix/mix_status:mix_status",
         "//systems/trade/mix/mix_views:mix_views",
+        "//systems/trade/mix/tally:tally",
         "//systems/trade/recipes/catalog:catalog",
         "//systems/trade/recipes/recipes_ask:recipes_ask",
         "//systems/trade/recipes/recipes_drained:recipes_drained",
@@ -29,7 +45,39 @@ c_library(
         "//systems/trade/supply/supply_nights:supply_nights",
         "//systems/trade/supply/supply_report:supply_report",
         "//systems/trade/supply/supply_staff:supply_staff",
+        "//lib/rt/evdecl:evdecl",
     ],
+    visibility = ["//systems/trade/system/..."],
+)
+
+c_library(
+    name = "states",
+    srcs = ["trade_states.c"],
+    headers = ["trade_states.h"],
+    exported_deps = [
+        "//lib/mod/call:call",
+        "//lib/mod/declare:declare",
+        "//systems/trade/mix/mix_attend:mix_attend",
+        "//systems/trade/mix/mix_backfill:mix_backfill",
+        "//systems/trade/mix/mix_sales:mix_sales",
+        "//systems/trade/mix/mix_scheme:mix_scheme",
+        "//systems/trade/mix/mix_sold:mix_sold",
+        "//systems/trade/mix/tally:tally",
+        "//systems/trade/recipes/recipes_drained:recipes_drained",
+        "//systems/trade/recipes/recipes_keep:recipes_keep",
+        "//systems/trade/recipes/recipes_sold:recipes_sold",
+        "//systems/trade/supply/supply_keep:supply_keep",
+        "//systems/trade/supply/supply_nights:supply_nights",
+        "//systems/trade/supply/supply_staff:supply_staff",
+    ],
+    visibility = ["//systems/trade/system/..."],
+)
+
+c_library(
+    name = "file",
+    srcs = ["trade_file.c"],
+    headers = ["trade_file.h"],
+    deps = [":rows"],
     exported_deps = ["//lib/rt/evdecl:evdecl"],
     visibility = ["PUBLIC"],
 )
@@ -90,5 +138,16 @@ c_test(
         "//systems/trade/supply/supply_nights:supply_nights",
         "//systems/trade/supply/supply_report:supply_report",
         "//systems/trade/supply/supply_staff:supply_staff",
+    ],
+)
+
+c_test(
+    name = "trade_file_test",
+    srcs = ["tests/trade_file_test.c"],
+    deps = [
+        ":file",
+        ":states",
+        ":system",
+        "//lib/rt/evgraft:formkit",
     ],
 )

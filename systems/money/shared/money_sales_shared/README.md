@@ -13,10 +13,11 @@ views read it; the reactor of the old module (checks, `TOO_OLD`, `FULL`, the fac
 |---|---|
 | module name | `money.sales_shared`; descriptor `money_sales_shared_module`; C prefix `money_sales_shared` (D50) |
 | selector | `money.sales_shared` (`money_sales_shared_sales`, 3,801,120 bytes: 1,024 night records of 640 bytes, a ring of 65,536 kept receipts of 40 bytes, the mark, five counters, the index of the kept receipts by number, `lib/ds/slotindex`), the one member of `money_sales_shared_state` |
-| folds | `money.sales_receipt_set`, `money.sales_night_totals_set`, `money.sales_night_totals_dropped`, `money.sales_taken_up_to`, `money.sales_rejected` (catalog `systems/money/money/catalog`, all external) |
+| folds | `money.sales_receipt_set`, `money.sales_night_totals_set`, `money.sales_night_totals_dropped`, `money.sales_taken_up_to`, `money.sales_rejected`, `money.sales_night_visitors_set` (catalog `systems/money/money/catalog`, all external) |
 | reads | none |
 
-The layout of every night and kept record is the old one byte for byte (`sales_night_t` 640, `sales_kept_t` 40); the
+The layout of every night and kept record is the old one byte for byte (`sales_night_t` 640, `sales_kept_t` 40; `visitors`
+stands where the old record had four free zero bytes, so a log without visitors folds to the bytes it folded to before); the
 old slice held 4,096 kept receipts and no index, so its size was 819,232 bytes. The per-text pools of BF1 do not apply: the sales
 state holds no text. `money.sales_night_figures` is not folded here: it is an output of `sales` (T643a), computed
 from this part.
@@ -29,6 +30,7 @@ from this part.
 | `money.sales_night_totals_set` | the night (created in order when missing) gets source totals with bar and door | `reserved` not 0; a night outside the range; bar or door outside 0..100,000,000; a night with source receipts; a new night with 1,024 held |
 | `money.sales_night_totals_dropped` | a night with source totals gets source none, bar and door 0 and `totals_dropped` | nothing: any other night is left as it is, and this fact is never counted |
 | `money.sales_taken_up_to` | the mark keeps the maximum | never |
+| `money.sales_night_visitors_set` | a night with source totals gets `visitors` (0 means not given); a later `night_totals_set` keeps it, and it is forgotten with the totals | visitors outside 1..100,000; a night that is not held or has another source |
 | `money.sales_rejected` | `n_rejected`, and `refused` of its night when the reason is `TOO_OLD` (5) and the night is held | never (only the count) |
 
 Complete door and bar receipts also fold the midnight split (`split[lane][part]`: the part is 1 when the local day of
@@ -73,16 +75,16 @@ until it is next folded.
 | File | Content |
 |---|---|
 | `money_sales_shared.h` | state types, constants, selector functions, `money_sales_shared_module` |
-| `src/money_sales_shared_glue.h`, `.c` | the glue of runtime 5.2 (five fold thunks, tables, descriptor) |
-| `src/money_sales_shared_fold.c` | the five folds |
-| `src/money_sales_shared_check.c` | the checks of a receipt and of night totals |
+| `src/money_sales_shared_glue.h`, `.c` | the glue of runtime 5.2 (six fold thunks, tables, descriptor) |
+| `src/money_sales_shared_fold.c` | the six folds |
+| `src/money_sales_shared_check.c` | the checks of a receipt, of night totals and of visitors |
 | `src/money_sales_shared_find.c`, `money_sales_shared_part.h` | search by night and by receipt, the registers |
 | `src/money_sales_shared_tally.c` | the contribution of a receipt, the split and the hours, checked sums |
 | `src/money_sales_shared_select.c`, `money_sales_shared_month.c` | the selectors |
 | `tests/money_sales_shared_bench.c`, `.h` | the bench (a test kit): Money's `money` subsystem with the catalog, a test-only refuser and this module |
 | `tests/money_sales_shared_module_test.c` | the descriptor, the layout |
 | `tests/money_sales_shared_fold_test.c` | the old `sales_fold` cases, one test per entry |
-| `tests/money_sales_shared_refused_test.c` | `a_refused_step_still_copies_the_fact` for each of the five facts |
+| `tests/money_sales_shared_refused_test.c` | `a_refused_step_still_copies_the_fact` for each of the six facts |
 | `tests/money_sales_shared_select_test.c` | the old `sales_select` cases |
 | `tests/money_sales_shared_capacity_test.c` | the old `sales_capacity` cases as facts: 1,024 nights, the ring of 65,536, eviction and freezing, the index after an eviction |
 | `tests/money_sales_shared_receipts_test.c` | the old `sales_receipts` cases (the list of a night, the kept time) |

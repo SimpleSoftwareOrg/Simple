@@ -49,6 +49,25 @@ static void t_an_empty_argument_text_is_a_newline(ctest_t *test) {
     CHECK(test, vmb_reset() && vmb_reply_is(&answered, "", &reply));
 }
 
+static void t_every_costs_tool_answers_with_its_own_text(ctest_t *test) {
+    const vmb_reply changed = {false, "Said by the tool.\n"};
+    const vmb_reply refused = {true, "Said by the tool.\n"};
+    const vmb_reply broken = {true, unavailable};
+    money_answered_money after = vmb_answered(MONEY_TOOLS, MONEY_OUTCOME_CHANGED);
+    CHECK(test, vmb_reset());
+    for (uint16_t tool = MONEY_TOOL_ADD_COST_LINE; tool < MONEY_TOOLS; tool++) {
+        money_answered_money answered = vmb_answered(tool, MONEY_OUTCOME_CHANGED);
+        CHECK(test, vmb_reply_is(&answered, "Said by the tool.", &changed));
+        answered = vmb_answered(tool, MONEY_OUTCOME_REFUSED);
+        CHECK(test, vmb_reply_is(&answered, "Said by the tool.", &refused));
+        answered = vmb_answered(tool, 0);
+        CHECK(test, vmb_reply_is(&answered, "Said by the tool.", &broken));
+        answered = vmb_answered(tool, MONEY_OUTCOME_BROKEN);
+        CHECK(test, vmb_reply_is(&answered, "Said by the tool.", &broken));
+    }
+    CHECK(test, vmb_reply_is(&after, "Said by the tool.", &broken));
+}
+
 static void t_a_broken_answer_gives_the_unavailable_text_for_every_tool(ctest_t *test) {
     const uint16_t tools[] = {0, 1, 2, 3, 10, 11, 100, 159};
     const vmb_reply reply = {true, unavailable};
@@ -172,11 +191,14 @@ static void t_the_module_reads_three_selectors_and_emits_one_kind(ctest_t *test)
     CHECK_EQ_STR(test, view_money_module.reads[0].selector, "money.sales_shared");
     CHECK_EQ_STR(test, view_money_module.reads[1].selector, "money.venue");
     CHECK_EQ_STR(test, view_money_module.reads[2].selector, "money.forecast");
-    CHECK_EQ_U64(test, view_money_module.handler_count, 1u);
+    CHECK_EQ_U64(test, view_money_module.handler_count, 2u);
     CHECK_EQ_U64(test, view_money_module.handlers[0].kind, MONEY_ANSWERED_MONEY);
     CHECK_EQ_U64(test, view_money_module.handlers[0].emit_count, 1u);
     CHECK_EQ_U64(test, view_money_module.handlers[0].emits[0].kind, MONEY_CALL_REPLY);
     CHECK_EQ_U64(test, view_money_module.handlers[0].emits[0].most, 1u);
+    CHECK_EQ_U64(test, view_money_module.handlers[1].kind, MONEY_ANSWERED_INCOME);
+    CHECK_EQ_U64(test, view_money_module.handlers[1].emit_count, 1u);
+    CHECK_EQ_U64(test, view_money_module.handlers[1].emits[0].kind, MONEY_CALL_REPLY);
     CHECK_EQ_U64(test, view_money_module.state_bytes, 0u);
     CHECK_EQ_U64(test, view_money_module.scratch_bytes, 0u);
 }
@@ -186,6 +208,7 @@ CTEST_SUITE("view_money_reply",
             {"an_argument_text_is_the_tail_with_a_newline_and_an_error",
              t_an_argument_text_is_the_tail_with_a_newline_and_an_error},
             {"an_empty_argument_text_is_a_newline", t_an_empty_argument_text_is_a_newline},
+            {"every_costs_tool_answers_with_its_own_text", t_every_costs_tool_answers_with_its_own_text},
             {"a_broken_answer_gives_the_unavailable_text_for_every_tool",
              t_a_broken_answer_gives_the_unavailable_text_for_every_tool},
             {"outcomes_a_tool_cannot_give_are_broken", t_outcomes_a_tool_cannot_give_are_broken},

@@ -2,9 +2,29 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "system",
-    srcs = ["inbox_system.c"],
+    srcs = ["inbox_fate.c", "inbox_system.c"],
     headers = ["inbox_system.h"],
     deps = [
+        ":rows",
+        "//systems/inbox/mail/messages:messages",
+        "//systems/inbox/mail/replies:replies",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "head",
+    headers = ["inbox_system.h"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "rows",
+    headers = ["inbox_rows.h", "inbox_system.h"],
+    exported_deps = [
+        ":states",
         "//lib/mod/call:call",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/declare:declare",
@@ -31,7 +51,44 @@ c_library(
         "//systems/inbox/sources/submit_ask:submit_ask",
         "//systems/inbox/sources/telegram_in:telegram_in",
         "//systems/inbox/sources/telegram_send:telegram_send",
+        "//lib/rt/evdecl:evdecl",
     ],
+    visibility = ["//systems/inbox/system/..."],
+)
+
+c_library(
+    name = "states",
+    srcs = ["inbox_states.c"],
+    headers = ["inbox_states.h"],
+    exported_deps = [
+        "//lib/mod/call:call",
+        "//lib/mod/declare:declare",
+        "//lib/mod/outcall:outcall",
+        "//systems/inbox/mail/inbox_setup:inbox_setup",
+        "//systems/inbox/mail/inbox_view:inbox_view",
+        "//systems/inbox/mail/mail_actor:mail_actor",
+        "//systems/inbox/mail/mail_bridge:mail_bridge",
+        "//systems/inbox/mail/mail_link:mail_link",
+        "//systems/inbox/mail/messages:messages",
+        "//systems/inbox/mail/replies:replies",
+        "//systems/inbox/mail/waiting_summary:waiting_summary",
+        "//systems/inbox/sources/hooks_in:hooks_in",
+        "//systems/inbox/sources/hooks_send:hooks_send",
+        "//systems/inbox/sources/reviews_in:reviews_in",
+        "//systems/inbox/sources/reviews_send:reviews_send",
+        "//systems/inbox/sources/sources_setup:sources_setup",
+        "//systems/inbox/sources/submit_ask:submit_ask",
+        "//systems/inbox/sources/telegram_in:telegram_in",
+        "//systems/inbox/sources/telegram_send:telegram_send",
+    ],
+    visibility = ["//systems/inbox/system/..."],
+)
+
+c_library(
+    name = "file",
+    srcs = ["inbox_file.c"],
+    headers = ["inbox_file.h"],
+    deps = [":rows"],
     exported_deps = ["//lib/rt/evdecl:evdecl"],
     visibility = ["PUBLIC"],
 )
@@ -288,5 +345,16 @@ c_test(
         "//lib/sim/queuesim:queuesim",
         "//lib/mod/outcall:outcall",
         "//systems/inbox/sources/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "inbox_file_test",
+    srcs = ["tests/inbox_file_test.c"],
+    deps = [
+        ":file",
+        ":states",
+        ":system",
+        "//lib/rt/evgraft:formkit",
     ],
 )

@@ -12,6 +12,7 @@ c_library(
         "landline.h",
         "src/landline_internal.h",
     ],
+    deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )
 
@@ -19,6 +20,13 @@ c_library(
     name = "landline_kit",
     srcs = ["tests/landline_kit.c"],
     headers = ["tests/landline_kit.h"],
+    exported_deps = [":landline"],
+)
+
+c_library(
+    name = "landline_model",
+    srcs = ["tests/landline_model.c"],
+    headers = ["tests/landline_model.h"],
     exported_deps = [":landline"],
 )
 
@@ -30,4 +38,12 @@ c_test(name = "landline_build_test", srcs = ["tests/landline_build_test.c"], dep
 
 c_test(name = "landline_held_test", srcs = ["tests/landline_held_test.c"], deps = [":landline_kit"])
 
-c_fuzz(name = "landline_fuzz", srcs = ["tests/landline_fuzz.c"], deps = [":landline"])
+c_test(name = "landline_order_test", srcs = ["tests/landline_order_test.c"], deps = [":landline_kit"])
+
+c_test(name = "landline_refused_landing_test", srcs = ["tests/landline_refused_landing_test.c"], deps = [":landline_kit"])
+
+c_test(name = "landline_first_test", srcs = ["tests/landline_first_test.c"], deps = [":landline_kit"])
+
+c_test(name = "landline_model_test", srcs = ["tests/landline_model_test.c"], deps = [":landline_model"])
+
+c_fuzz(name = "landline_fuzz", srcs = ["tests/landline_fuzz.c"], deps = [":landline_model"])

@@ -1,0 +1,29 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "relclass",
+    srcs = [
+        "src/relclass_judge.c",
+        "src/relclass_reasons.c",
+    ],
+    headers = [
+        "relclass.h",
+        "src/relclass_internal.h",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "relclass_kit",
+    srcs = ["tests/relclass_kit.c"],
+    headers = ["tests/relclass_kit.h"],
+    exported_deps = [":relclass"],
+)
+
+c_test(name = "relclass_letter_test", srcs = ["tests/relclass_letter_test.c"], deps = [":relclass_kit"])
+
+c_test(name = "relclass_missing_test", srcs = ["tests/relclass_missing_test.c"], deps = [":relclass_kit"])
+
+c_test(name = "relclass_all_test", srcs = ["tests/relclass_all_test.c"], deps = [":relclass_kit"])
+
+c_fuzz(name = "relclass_fuzz", srcs = ["tests/relclass_fuzz.c"], deps = [":relclass"])

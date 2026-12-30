@@ -48,32 +48,32 @@ extern media_window mediakit_window;
 extern unsigned char mediakit_body[MEDIA_PART_BYTES_MAX + 1];
 extern media_stored mediakit_stored;
 
-const unsigned char *mediakit_bytes(const char *text);
-signin_store *mediakit_keys(void);
-const media_site *mediakit_site(void);
+__attribute__((warn_unused_result)) const unsigned char *mediakit_bytes(const char *text);
+__attribute__((warn_unused_result)) signin_store *mediakit_keys(void);
+__attribute__((warn_unused_result)) const media_site *mediakit_site(void);
 
-mediakit_head mediakit_get(const char *target);
-mediakit_head mediakit_post(const char *target, const char *length);
-mediakit_head mediakit_put(const char *target, const char *length);
-size_t mediakit_build(const mediakit_head *spec, unsigned char *out, size_t capacity);
-media_head_rc mediakit_check_bytes(const unsigned char *bytes, size_t len, int64_t now_utc, media_request *request);
-media_head_rc mediakit_check(const mediakit_head *spec, media_request *request);
-uint16_t mediakit_status(const mediakit_head *spec);
+__attribute__((warn_unused_result)) mediakit_head mediakit_get(const char *target);
+__attribute__((warn_unused_result)) mediakit_head mediakit_post(const char *target, const char *length);
+__attribute__((warn_unused_result)) mediakit_head mediakit_put(const char *target, const char *length);
+__attribute__((warn_unused_result)) size_t mediakit_build(const mediakit_head *spec, unsigned char *out, size_t capacity);
+__attribute__((warn_unused_result)) media_head_rc mediakit_check_bytes(const unsigned char *bytes, size_t len, int64_t now_utc, media_request *request);
+__attribute__((warn_unused_result)) media_head_rc mediakit_check(const mediakit_head *spec, media_request *request);
+__attribute__((warn_unused_result)) uint16_t mediakit_status(const mediakit_head *spec);
 
-bool mediakit_start(size_t part_bytes, uint64_t reserve_bytes);
-ports_kfs_t mediakit_files(void);
+__attribute__((warn_unused_result)) bool mediakit_start(size_t part_bytes, uint64_t reserve_bytes);
+__attribute__((warn_unused_result)) ports_kfs_t mediakit_files(void);
 void mediakit_fill(unsigned char *bytes, size_t len, uint32_t seed);
 void mediakit_let(uint32_t upload);
-media_outcome mediakit_write(uint32_t upload, uint32_t part, size_t len, uint32_t seed);
-bool mediakit_exists(core_str_t name);
-core_str_t mediakit_staging_name(uint32_t upload, uint32_t part);
-bool mediakit_staging_exists(uint32_t upload, uint32_t part);
-bool mediakit_holds(core_str_t name, const unsigned char *bytes, size_t len);
-bool mediakit_final_holds(const unsigned char *hash, const unsigned char *bytes, size_t len);
-mediakit_census mediakit_count(void);
-bool mediakit_put_file(core_str_t name, const unsigned char *bytes, size_t len);
-core_str_t mediakit_hash_name(const unsigned char *hash);
+__attribute__((warn_unused_result)) media_outcome mediakit_write(uint32_t upload, uint32_t part, size_t len, uint32_t seed);
+__attribute__((warn_unused_result)) bool mediakit_exists(core_str_t name);
+__attribute__((warn_unused_result)) core_str_t mediakit_staging_name(uint32_t upload, uint32_t part);
+__attribute__((warn_unused_result)) bool mediakit_staging_exists(uint32_t upload, uint32_t part);
+__attribute__((warn_unused_result)) bool mediakit_holds(core_str_t name, const unsigned char *bytes, size_t len);
+__attribute__((warn_unused_result)) bool mediakit_final_holds(const unsigned char *hash, const unsigned char *bytes, size_t len);
+__attribute__((warn_unused_result)) mediakit_census mediakit_count(void);
+__attribute__((warn_unused_result)) bool mediakit_put_file(core_str_t name, const unsigned char *bytes, size_t len);
+__attribute__((warn_unused_result)) core_str_t mediakit_hash_name(const unsigned char *hash);
 void mediakit_digest(const unsigned char *bytes, size_t len, unsigned char *hash);
-bool mediakit_fault(simfs_fault_kind_t kind, uint64_t arg);
+__attribute__((warn_unused_result)) bool mediakit_fault(simfs_fault_kind_t kind, uint64_t arg);
 
 #endif

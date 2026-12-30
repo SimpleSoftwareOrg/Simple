@@ -81,25 +81,25 @@ typedef struct argpick_list {
     uint8_t reserved[7];
 } argpick_list;
 
-args_rc argpick_shift_person(args_reader *reader, const args_field *field, args_ref *value);
-args_rc argpick_labour_person(args_reader *reader, const args_field *field, args_ref *value);
-args_rc argpick_payee(args_reader *reader, const args_field *field, args_ref *value);
-args_rc argpick_category(args_reader *reader, const args_field *field, args_ref *value);
-args_rc argpick_account(args_reader *reader, const args_field *field, args_ref *value);
-args_rc argpick_close_account(args_reader *reader, const args_field *field, args_ref *value);
-args_rc argpick_device(args_reader *reader, const args_field *field, args_ref *value);
-args_rc argpick_position(args_reader *reader, const args_field *field, args_ref *value);
-args_rc argpick_brand(args_reader *reader, const args_field *field, args_ref *value);
-args_rc argpick_series(args_reader *reader, const args_field *field, args_ref *value);
-args_rc argpick_folded_word(args_reader *reader, const args_field *field, argpick_choice *value);
-args_rc argpick_ascii_word(args_reader *reader, const args_field *field, argpick_choice *value);
-args_rc argpick_exact_word(args_reader *reader, const args_field *field, argpick_choice *value);
-args_rc argpick_pieces(args_reader *reader, const args_field *field, argpick_map *value);
-args_rc argpick_amounts(args_reader *reader, const args_field *field, argpick_map *value);
-args_rc argpick_figures(args_reader *reader, const args_field *field, argpick_map *value);
-args_rc argpick_confidence(args_reader *reader, const args_field *field, argpick_map *value);
-args_rc argpick_distinct_ids(args_reader *reader, const args_field *field, argpick_ids *value);
-args_rc argpick_records(args_reader *reader, const args_field *field, argpick_walk *value);
-args_rc argpick_names(args_reader *reader, const args_field *field, argpick_list *value);
+__attribute__((warn_unused_result)) args_rc argpick_shift_person(args_reader *reader, const args_field *field, args_ref *value);
+__attribute__((warn_unused_result)) args_rc argpick_labour_person(args_reader *reader, const args_field *field, args_ref *value);
+__attribute__((warn_unused_result)) args_rc argpick_payee(args_reader *reader, const args_field *field, args_ref *value);
+__attribute__((warn_unused_result)) args_rc argpick_category(args_reader *reader, const args_field *field, args_ref *value);
+__attribute__((warn_unused_result)) args_rc argpick_account(args_reader *reader, const args_field *field, args_ref *value);
+__attribute__((warn_unused_result)) args_rc argpick_close_account(args_reader *reader, const args_field *field, args_ref *value);
+__attribute__((warn_unused_result)) args_rc argpick_device(args_reader *reader, const args_field *field, args_ref *value);
+__attribute__((warn_unused_result)) args_rc argpick_position(args_reader *reader, const args_field *field, args_ref *value);
+__attribute__((warn_unused_result)) args_rc argpick_brand(args_reader *reader, const args_field *field, args_ref *value);
+__attribute__((warn_unused_result)) args_rc argpick_series(args_reader *reader, const args_field *field, args_ref *value);
+__attribute__((warn_unused_result)) args_rc argpick_folded_word(args_reader *reader, const args_field *field, argpick_choice *value);
+__attribute__((warn_unused_result)) args_rc argpick_ascii_word(args_reader *reader, const args_field *field, argpick_choice *value);
+__attribute__((warn_unused_result)) args_rc argpick_exact_word(args_reader *reader, const args_field *field, argpick_choice *value);
+__attribute__((warn_unused_result)) args_rc argpick_pieces(args_reader *reader, const args_field *field, argpick_map *value);
+__attribute__((warn_unused_result)) args_rc argpick_amounts(args_reader *reader, const args_field *field, argpick_map *value);
+__attribute__((warn_unused_result)) args_rc argpick_figures(args_reader *reader, const args_field *field, argpick_map *value);
+__attribute__((warn_unused_result)) args_rc argpick_confidence(args_reader *reader, const args_field *field, argpick_map *value);
+__attribute__((warn_unused_result)) args_rc argpick_distinct_ids(args_reader *reader, const args_field *field, argpick_ids *value);
+__attribute__((warn_unused_result)) args_rc argpick_records(args_reader *reader, const args_field *field, argpick_walk *value);
+__attribute__((warn_unused_result)) args_rc argpick_names(args_reader *reader, const args_field *field, argpick_list *value);
 
 #endif

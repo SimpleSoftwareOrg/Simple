@@ -1,31 +1,40 @@
+#include "lib/base/core/narrow.h"
 #include "lib/ds/textparts/textparts.h"
+#include "lib/fmt/jutf8/jutf8.h"
 
 #include <string.h>
 
 enum { TEXTPARTS_MAX_TEXT = TEXTPARTS_MAX_PARTS * TEXTPARTS_PART_BYTES };
+
+enum {
+    NOT_OVERLONG_THREE_BYTE_SECOND_FIRST = 0xA0,
+    NOT_SURROGATE_SECOND_LAST = 0x9F,
+    NOT_OVERLONG_FOUR_BYTE_SECOND_FIRST = 0x90,
+    UNICODE_MAX_SECOND_LAST = 0x8F
+};
 
 static bool in_range(unsigned char c, unsigned char lo, unsigned char hi) {
     return c >= lo && c <= hi;
 }
 
 static size_t lead_len(unsigned char c, unsigned char *lo, unsigned char *hi) {
-    *lo = 0x80;
-    *hi = 0xBF;
-    if (c < 0x80) {
+    *lo = UTF8_CONTINUATION;
+    *hi = UTF8_CONTINUATION_LAST;
+    if (c < UTF8_ONE_BYTE_LIMIT) {
         return 1;
     }
-    if (in_range(c, 0xC2, 0xDF)) {
-        return 2;
+    if (in_range(c, UTF8_TWO_BYTE_LEAD_FIRST, UTF8_TWO_BYTE_LEAD_LAST)) {
+        return UTF8_MULTIBYTE_MIN_LENGTH;
     }
-    if (in_range(c, 0xE0, 0xEF)) {
-        *lo = (c == 0xE0) ? 0xA0 : 0x80;
-        *hi = (c == 0xED) ? 0x9F : 0xBF;
-        return 3;
+    if (in_range(c, UTF8_THREE_BYTE_LEAD, UTF8_THREE_BYTE_LEAD_LAST)) {
+        *lo = (c == UTF8_THREE_BYTE_LEAD) ? NOT_OVERLONG_THREE_BYTE_SECOND_FIRST : UTF8_CONTINUATION;
+        *hi = (c == UTF8_SURROGATE_LEAD) ? NOT_SURROGATE_SECOND_LAST : UTF8_CONTINUATION_LAST;
+        return UTF8_BMP_MAX_LENGTH;
     }
-    if (in_range(c, 0xF0, 0xF4)) {
-        *lo = (c == 0xF0) ? 0x90 : 0x80;
-        *hi = (c == 0xF4) ? 0x8F : 0xBF;
-        return 4;
+    if (in_range(c, UTF8_FOUR_BYTE_LEAD, UTF8_FOUR_BYTE_LEAD_LAST)) {
+        *lo = (c == UTF8_FOUR_BYTE_LEAD) ? NOT_OVERLONG_FOUR_BYTE_SECOND_FIRST : UTF8_CONTINUATION;
+        *hi = (c == UTF8_FOUR_BYTE_LEAD_LAST) ? UNICODE_MAX_SECOND_LAST : UTF8_CONTINUATION_LAST;
+        return UTF8_MAX_LENGTH;
     }
     return 0;
 }
@@ -38,11 +47,11 @@ static size_t utf8_char_len(const char *s, size_t avail) {
     if (len == 0 || len > avail) {
         return 0;
     }
-    if (len >= 2 && !in_range(p[1], lo, hi)) {
+    if (len >= UTF8_MULTIBYTE_MIN_LENGTH && !in_range(p[1], lo, hi)) {
         return 0;
     }
-    for (k = 2; k < len; k++) {
-        if (!in_range(p[k], 0x80, 0xBF)) {
+    for (k = UTF8_MULTIBYTE_MIN_LENGTH; k < len; k++) {
+        if (!in_range(p[k], UTF8_CONTINUATION, UTF8_CONTINUATION_LAST)) {
             return 0;
         }
     }
@@ -103,9 +112,9 @@ bool textparts_make(core_str_t text, size_t part, textparts_part_t *out) {
     }
     len = part_bytes_at(text, pos);
     memset(out, 0, sizeof *out);
-    out->part = (uint8_t)part;
-    out->n_parts = (uint8_t)n;
-    out->len = (uint8_t)len;
+    out->part = core_at_most_u8(part, TEXTPARTS_MAX_PARTS);
+    out->n_parts = core_at_most_u8(n, TEXTPARTS_MAX_PARTS);
+    out->len = core_at_most_u8(len, TEXTPARTS_PART_BYTES);
     memcpy(out->text, text.ptr + pos, len);
     return true;
 }
@@ -151,8 +160,8 @@ textparts_rc_t textparts_apply(textparts_state_t *state, char *dst, size_t cap, 
         return TEXTPARTS_REFUSED;
     }
     memcpy(dst + at, part->text, part->len);
-    state->len = (uint16_t)(at + part->len);
-    state->next_part = (uint8_t)(part->part + 1);
+    state->len = core_at_most_u16(at + part->len, TEXTPARTS_MAX_TEXT);
+    state->next_part = core_at_most_u8(part->part + 1u, TEXTPARTS_MAX_PARTS);
     state->n_parts = part->n_parts;
     return textparts_complete(state) ? TEXTPARTS_COMPLETE : TEXTPARTS_MORE;
 }

@@ -10,7 +10,7 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/posting/editorial/week_batch/week_batch.h"
 
-enum { WEEK_BATCH_SEEN_MAX = 16 };
+enum { WEEK_BATCH_RELEASED_MAX = 16 };
 
 typedef struct week_batch_post_facts {
     const uint8_t *post_id;
@@ -26,13 +26,17 @@ typedef struct week_batch_override {
     uint8_t has_rule;
     uint8_t rule_channel;
     uint8_t rule_enabled;
-    uint8_t reserved[3];
+    uint8_t is_whole_week;
+    uint8_t whole_channel;
+    uint8_t reserved;
     uint32_t revision;
     int64_t approved_us;
     uint8_t post_id[EDITORIAL_ID_BYTES];
     const uint8_t (*approved_ids)[EDITORIAL_ID_BYTES];
     uint32_t approved_count;
-    uint32_t reserved2;
+    int32_t whole_week_day;
+    const rules_state *whole_rules;
+    const uint8_t *asked_id;
 } week_batch_override;
 
 typedef struct week_batch_scan_ctx {
@@ -67,22 +71,25 @@ typedef struct week_batch_plan {
     int64_t now_utc;
     int64_t deadline_utc;
     int32_t last_day;
+    int32_t booked_day;
     uint8_t channel;
     uint8_t at_deadline;
     uint8_t is_open;
     uint8_t reserved;
 } week_batch_plan;
 
-typedef struct week_batch_week {
+typedef struct week_batch_walk {
+    week_batch_plan plan;
+    const week_batch_state *batch;
+    week_batch_wake_need *need;
+    int64_t now_us;
     int32_t week_day;
     uint8_t channel;
-    uint8_t reserved[3];
-} week_batch_week;
+    uint8_t is_released;
+    uint8_t reserved[2];
+} week_batch_walk;
 
-typedef struct week_batch_weeks {
-    week_batch_week seen[WEEK_BATCH_SEEN_MAX];
-    uint32_t count;
-} week_batch_weeks;
+typedef void (*week_batch_seen_fn)(void *context, const posts_entry *entry, int64_t due_utc);
 
 typedef struct week_batch_eval {
     week_batch_scan_ctx scan;
@@ -94,35 +101,37 @@ typedef struct week_batch_eval {
     int64_t now_utc;
     int64_t now_us;
     week_batch_wake_need need;
-    uint32_t planned;
-    uint16_t left_out;
     uint8_t now_known;
-    uint8_t reserved;
+    uint8_t reserved[3];
 } week_batch_eval;
 
 void week_batch_note_unapplied(week_batch_state *state);
-bool week_batch_time_utc(int64_t time_us, int64_t *out_utc);
-bool week_batch_rule_on(const rules_state *rules, const week_batch_override *override, uint8_t channel);
-uint8_t week_batch_effective_state(const week_batch_scan_ctx *scan, const posts_entry *entry);
-int64_t week_batch_effective_approved_us(const week_batch_override *override, const posts_entry *entry, int64_t now_us);
-bool week_batch_group_scan(const week_batch_scan_ctx *scan, uint8_t channel, int32_t week_day, week_batch_group *group);
-bool week_batch_entry_group(const week_batch_scan_ctx *scan, const posts_entry *entry, week_batch_group *group);
-bool week_batch_in_group(const week_batch_scan_ctx *scan, const week_batch_group *group, const posts_entry *entry);
-void week_batch_plan_open(week_batch_plan *plan, const week_batch_group *group);
-bool week_batch_plan_due(week_batch_plan *plan, const posts_entry *entry, int64_t *out_due_utc);
-bool week_batch_deadline(const rules_state *rules, uint8_t channel, int64_t earliest_start, int64_t *out_deadline);
-uint32_t week_batch_wait_seconds(int64_t now_utc, int64_t target_utc);
+__attribute__((warn_unused_result)) bool week_batch_time_utc(int64_t time_us, int64_t *out_utc);
+__attribute__((warn_unused_result)) bool week_batch_rule_on(const rules_state *rules, const week_batch_override *override, uint8_t channel);
+__attribute__((warn_unused_result)) uint8_t week_batch_effective_state(const week_batch_scan_ctx *scan, const posts_entry *entry);
+__attribute__((warn_unused_result)) int64_t week_batch_effective_approved_us(const week_batch_override *override, const posts_entry *entry, int64_t now_us);
+__attribute__((warn_unused_result)) bool week_batch_group_scan(const week_batch_scan_ctx *scan, uint8_t channel, int32_t week_day, week_batch_group *group);
+__attribute__((warn_unused_result)) bool week_batch_entry_group(const week_batch_scan_ctx *scan, const posts_entry *entry, week_batch_group *group);
+__attribute__((warn_unused_result)) bool week_batch_in_group(const week_batch_scan_ctx *scan, const week_batch_group *group, const posts_entry *entry);
+void week_batch_plan_room(week_batch_plan *plan, uint8_t channel);
+void week_batch_plan_week(week_batch_plan *plan, int32_t week_day);
+void week_batch_walk_open(week_batch_walk *walk, uint8_t channel);
+__attribute__((warn_unused_result)) bool week_batch_walk_next(week_batch_walk *walk, week_batch_group *group);
+void week_batch_walk_book(week_batch_walk *walk, const week_batch_group *group, week_batch_seen_fn seen, void *context);
+__attribute__((warn_unused_result)) bool week_batch_plan_due(week_batch_plan *plan, const posts_entry *entry, int64_t *out_due_utc);
+__attribute__((warn_unused_result)) bool week_batch_deadline(const rules_state *rules, uint8_t channel, int64_t earliest_start, int64_t *out_deadline);
+__attribute__((warn_unused_result)) uint32_t week_batch_wait_seconds(int64_t now_utc, int64_t target_utc);
 void week_batch_note_wake(week_batch_wake_need *need, uint32_t seconds, bool data_time);
 void week_batch_emit_wake(ev_out *out, const clock_tick *tick, const week_batch_state *state,
                           const week_batch_wake_need *need);
-bool week_batch_emit_released(ev_out *out, const editorial_week_batch_released *event);
-bool week_batch_emit_post_scheduled(ev_out *out, const editorial_post_scheduled *event);
+__attribute__((warn_unused_result)) bool week_batch_emit_released(ev_out *out, const editorial_week_batch_released *event);
+__attribute__((warn_unused_result)) bool week_batch_emit_post_scheduled(ev_out *out, const editorial_post_scheduled *event);
 void week_batch_run(week_batch_eval *eval);
 
-const posts_state *week_batch_read_posts(const ev_view *view);
-const rules_state *week_batch_read_rules(const ev_view *view);
-const week_batch_state *week_batch_read_state(const ev_view *view);
-const posting_content_state *week_batch_read_content(const ev_view *view);
+__attribute__((warn_unused_result)) const posts_state *week_batch_read_posts(const ev_view *view);
+__attribute__((warn_unused_result)) const rules_state *week_batch_read_rules(const ev_view *view);
+__attribute__((warn_unused_result)) const week_batch_state *week_batch_read_state(const ev_view *view);
+__attribute__((warn_unused_result)) const posting_content_state *week_batch_read_content(const ev_view *view);
 
 void week_batch_state_on_released(void *state, const ev_head *head, const editorial_week_batch_released *event);
 void week_batch_state_on_clock_tick(void *state, const ev_head *head, const clock_tick *event);

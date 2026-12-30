@@ -84,12 +84,12 @@ _Static_assert(sizeof(recipes_drained_book) == 10400, "the drained book is 10,40
 extern const ev_module recipes_drained_module;
 extern const clockwake_probe recipes_drained_clock_probe;
 
-uint32_t recipes_drained_slot(int32_t night);
-const recipes_drained_night *recipes_drained_night_of(const recipes_drained_book *book, int32_t night);
+__attribute__((warn_unused_result)) uint32_t recipes_drained_slot(int32_t night);
+__attribute__((warn_unused_result)) const recipes_drained_night *recipes_drained_night_of(const recipes_drained_book *book, int32_t night);
 void recipes_drained_keys_build(const recipes_drained_book *book, const recipes_book *recipes, recipes_drained_keys *keys);
-bool recipes_drained_stale(const recipes_drained_book *book, const recipes_drained_keys *keys, const recipes_sold_night *sold,
-                           const recipes_drained_night *slot);
-clockwake_need recipes_drained_need(const recipes_drained_book *book, const recipes_drained_books *books, int64_t time_us,
-                                    recipes_drained_keys *keys);
+__attribute__((warn_unused_result)) bool recipes_drained_stale(const recipes_drained_book *book, const recipes_drained_keys *keys,
+                                                               const recipes_sold_night *sold, const recipes_drained_night *slot);
+__attribute__((warn_unused_result)) clockwake_need recipes_drained_need(const recipes_drained_book *book, const recipes_drained_books *books, int64_t time_us,
+                                                                        recipes_drained_keys *keys);
 
 #endif

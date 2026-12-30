@@ -8,16 +8,18 @@ static bool same_id(const uint8_t left[POSTING_BOOK_ID_BYTES], const uint8_t rig
     return memcmp(left, right, POSTING_BOOK_ID_BYTES) == 0;
 }
 
-static bool post_is_pinned(const posting_book_pub *pubs, const uint8_t post_id[POSTING_BOOK_ID_BYTES]) {
-    for (uint32_t slot = 0; slot < POSTING_BOOK_PUBS; slot++) {
-        if (pubs[slot].used != 0 && pubs[slot].is_final == 0 && same_id(pubs[slot].post_id, post_id)) return true;
-    }
-    return false;
+static uint64_t posting_book_prefix_of(const uint8_t ident[POSTING_BOOK_ID_BYTES]) {
+    uint64_t prefix = 0;
+    memcpy(&prefix, ident, sizeof prefix);
+    return prefix;
 }
 
 uint32_t posting_book_find_post(const posting_book_post *posts, const uint8_t post_id[POSTING_BOOK_ID_BYTES]) {
+    const uint64_t wanted = posting_book_prefix_of(post_id);
     for (uint32_t slot = 0; slot < POSTING_BOOK_POSTS; slot++) {
-        if (posts[slot].used != 0 && same_id(posts[slot].post_id, post_id)) return slot;
+        const posting_book_post *post = &posts[slot];
+        if (posting_book_prefix_of(post->post_id) != wanted) continue;
+        if (post->used != 0 && same_id(post->post_id, post_id)) return slot;
     }
     return BOOK_NONE;
 }
@@ -27,63 +29,30 @@ uint32_t posting_book_find_revision(const posting_book_post *posts, const uint8_
     return slot != BOOK_NONE && posts[slot].revision == revision ? slot : BOOK_NONE;
 }
 
-static bool post_is_over(const posting_book_post *post) {
-    return post->state == POSTING_BOOK_POST_STALE || post->state == POSTING_BOOK_POST_REJECTED ||
-           post->state == POSTING_BOOK_POST_WITHDRAWN;
-}
-
-static uint32_t oldest_post(const posting_book_post *posts, const posting_book_pub *pubs, bool over_only) {
-    uint32_t best = BOOK_NONE;
-    uint64_t best_order = UINT64_MAX;
-    for (uint32_t slot = 0; slot < POSTING_BOOK_POSTS; slot++) {
-        const posting_book_post *post = &posts[slot];
-        if (post->used == 0 || (over_only && !post_is_over(post))) continue;
-        if (post_is_pinned(pubs, post->post_id) || post->order >= best_order) continue;
-        best_order = post->order;
-        best = slot;
-    }
-    return best;
-}
-
-uint32_t posting_book_place_post(const posting_book_post *posts, const posting_book_pub *pubs,
-                                 const uint8_t post_id[POSTING_BOOK_ID_BYTES]) {
-    uint32_t place = posting_book_find_post(posts, post_id);
-    if (place != BOOK_NONE) return place;
-    for (uint32_t slot = 0; slot < POSTING_BOOK_POSTS; slot++) {
+uint32_t posting_book_place_post(const posting_book_post *posts, const uint8_t post_id[POSTING_BOOK_ID_BYTES]) {
+    const uint32_t place = posting_book_find_post(posts, post_id);
+    for (uint32_t slot = 0; place == BOOK_NONE && slot < POSTING_BOOK_POSTS; slot++) {
         if (posts[slot].used == 0) return slot;
     }
-    place = oldest_post(posts, pubs, true);
-    return place != BOOK_NONE ? place : oldest_post(posts, pubs, false);
+    return place;
 }
 
 uint32_t posting_book_find_pub(const posting_book_pub *pubs, const uint8_t pub_id[POSTING_BOOK_ID_BYTES]) {
+    const uint64_t wanted = posting_book_prefix_of(pub_id);
     for (uint32_t slot = 0; slot < POSTING_BOOK_PUBS; slot++) {
-        if (pubs[slot].used != 0 && same_id(pubs[slot].pub_id, pub_id)) return slot;
+        const posting_book_pub *pub = &pubs[slot];
+        if (posting_book_prefix_of(pub->pub_id) != wanted) continue;
+        if (pub->used != 0 && same_id(pub->pub_id, pub_id)) return slot;
     }
     return BOOK_NONE;
 }
 
-static uint32_t oldest_pub(const posting_book_pub *pubs, bool failed_only) {
-    uint32_t best = BOOK_NONE;
-    uint64_t best_order = UINT64_MAX;
-    for (uint32_t slot = 0; slot < POSTING_BOOK_PUBS; slot++) {
-        const posting_book_pub *pub = &pubs[slot];
-        if (pub->used == 0 || pub->is_final == 0) continue;
-        if ((failed_only && pub->state != POSTING_BOOK_PUB_FAILED) || pub->final_order >= best_order) continue;
-        best_order = pub->final_order;
-        best = slot;
-    }
-    return best;
-}
-
 uint32_t posting_book_place_pub(const posting_book_pub *pubs, const uint8_t pub_id[POSTING_BOOK_ID_BYTES]) {
-    uint32_t place = posting_book_find_pub(pubs, pub_id);
-    if (place != BOOK_NONE) return place;
-    for (uint32_t slot = 0; slot < POSTING_BOOK_PUBS; slot++) {
+    const uint32_t place = posting_book_find_pub(pubs, pub_id);
+    for (uint32_t slot = 0; place == BOOK_NONE && slot < POSTING_BOOK_PUBS; slot++) {
         if (pubs[slot].used == 0) return slot;
     }
-    place = oldest_pub(pubs, true);
-    return place != BOOK_NONE ? place : oldest_pub(pubs, false);
+    return place;
 }
 
 typedef struct book_marks {
@@ -92,6 +61,7 @@ typedef struct book_marks {
     uint8_t live_picture;
     uint8_t sent_again;
     uint8_t button_known;
+    uint8_t names_lost;
 } book_marks;
 
 static uint8_t older_mark(const posting_book_post *post) {
@@ -104,7 +74,8 @@ static book_marks book_marks_of(const posting_book_post *post) {
                         .earlier_why = post->earlier_why,
                         .live_picture = post->live_picture,
                         .sent_again = post->sent_again,
-                        .button_known = post->button_known};
+                        .button_known = post->button_known,
+                        .names_lost = post->names_lost};
 }
 
 static void book_put_marks(posting_book_post *post, const book_marks *marks) {
@@ -113,6 +84,7 @@ static void book_put_marks(posting_book_post *post, const book_marks *marks) {
     post->live_picture = marks->live_picture;
     post->sent_again = marks->sent_again;
     post->button_known = marks->button_known;
+    post->names_lost = marks->names_lost;
 }
 
 void posting_book_start_revision(posting_book_post *post, const uint8_t post_id[POSTING_BOOK_ID_BYTES]) {
@@ -140,17 +112,35 @@ bool posting_book_is_unclear(const posting_book_pub *pub, bool with_answer) {
 }
 
 const uint8_t *posting_book_other_send(const posting_book_pub *pubs, const posting_book_send *send) {
+    const uint64_t wanted = posting_book_prefix_of(send->post_id);
     for (uint32_t slot = 0; slot < POSTING_BOOK_PUBS; slot++) {
         const posting_book_pub *pub = &pubs[slot];
+        if (posting_book_prefix_of(pub->post_id) != wanted) continue;
         if (!posting_book_is_unclear(pub, send->with_answer != 0) || pub->revision == send->revision) continue;
         if (same_id(pub->post_id, send->post_id)) return pub->pub_id;
     }
     return NULL;
 }
 
+static bool is_open(const posting_book_pub *pub) {
+    return pub->state == POSTING_BOOK_PUB_DUE || pub->state == POSTING_BOOK_PUB_IN_FLIGHT;
+}
+
+bool posting_book_is_being_sent(const posting_book_pub *pubs, const uint8_t post_id[POSTING_BOOK_ID_BYTES], uint32_t own_revision) {
+    const uint64_t wanted = posting_book_prefix_of(post_id);
+    for (uint32_t slot = 0; slot < POSTING_BOOK_PUBS; slot++) {
+        const posting_book_pub *pub = &pubs[slot];
+        if (posting_book_prefix_of(pub->post_id) != wanted) continue;
+        if (pub->used == 0 || pub->mode != POSTING_BOOK_MODE_API || pub->sent.withdrawn_for != 0) continue;
+        if (pub->revision == own_revision || pub->sent.has_left == 0 || !is_open(pub)) continue;
+        if (same_id(pub->post_id, post_id)) return true;
+    }
+    return false;
+}
+
 static bool is_under_way(const posting_book_pub *pub) {
     if (pub->state == POSTING_BOOK_PUB_IN_FLIGHT && pub->mode == POSTING_BOOK_MODE_DESK) return true;
-    return pub->sent.is_under_way != 0 && (pub->state == POSTING_BOOK_PUB_DUE || pub->state == POSTING_BOOK_PUB_IN_FLIGHT);
+    return pub->sent.is_under_way != 0 && is_open(pub);
 }
 
 bool posting_book_withdrawn_send(const posting_book_pub *pubs, const uint8_t post_id[POSTING_BOOK_ID_BYTES], uint32_t revision) {
@@ -163,9 +153,11 @@ bool posting_book_withdrawn_send(const posting_book_pub *pubs, const uint8_t pos
 }
 
 const posting_book_pub *posting_book_online(const posting_book_pub *pubs, const uint8_t post_id[POSTING_BOOK_ID_BYTES]) {
+    const uint64_t wanted = posting_book_prefix_of(post_id);
     const posting_book_pub *newest = NULL;
     for (uint32_t slot = 0; slot < POSTING_BOOK_PUBS; slot++) {
         const posting_book_pub *pub = &pubs[slot];
+        if (posting_book_prefix_of(pub->post_id) != wanted) continue;
         if (pub->used == 0 || pub->state != POSTING_BOOK_PUB_LIVE || pub->is_closed != 0) continue;
         if (!same_id(pub->post_id, post_id) || (newest != NULL && newest->revision >= pub->revision)) continue;
         newest = pub;
@@ -229,4 +221,8 @@ void posting_book_set_number(posting_book_pub *pub, const void *number, uint16_t
     memset(pub->remote_id, 0, sizeof pub->remote_id);
     pub->remote_id_bytes = number_bytes;
     if (number_bytes > 0) memcpy(pub->remote_id, number, number_bytes);
+}
+
+bool posting_book_is_looked_for(uint8_t pub_state, uint8_t mode) {
+    return pub_state == POSTING_BOOK_PUB_UNKNOWN && mode == POSTING_BOOK_MODE_API;
 }

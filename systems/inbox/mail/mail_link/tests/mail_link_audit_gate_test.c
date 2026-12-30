@@ -114,12 +114,22 @@ static void mail_link_audit_gate_refuses_ticket_caller_zero(ctest_t *test) {
     mail_link_audit_gate_expect_invalid(test, &request, "{}", 2U);
 }
 
-static void mail_link_audit_gate_refuses_ticket_caller_above_logged(ctest_t *test) {
+static void mail_link_audit_gate_refuses_ticket_caller_above_inbox(ctest_t *test) {
     uint8_t thread_id[MAIL_ID_BYTES];
     call_request request = mail_link_audit_gate_request();
-    request.ticket.caller = 4U;
+    request.ticket.caller = 6U;
     CHECK(test, mail_link_audit_gate_seed(thread_id));
     mail_link_audit_gate_expect_invalid(test, &request, "{}", 2U);
+}
+
+static void mail_link_audit_gate_is_silent_for_the_workers(ctest_t *test) {
+    uint8_t thread_id[MAIL_ID_BYTES];
+    call_request request = mail_link_audit_gate_request();
+    CHECK(test, mail_link_audit_gate_seed(thread_id));
+    request.ticket.caller = 4U;
+    mail_link_audit_gate_expect_silent(test, &request, "{}", 2U);
+    request.ticket.caller = 5U;
+    mail_link_audit_gate_expect_silent(test, &request, "{}", 2U);
 }
 
 static void mail_link_audit_gate_refuses_ticket_tool_above_max(ctest_t *test) {
@@ -281,7 +291,8 @@ static void mail_link_audit_gate_refuses_removed_person_caller(ctest_t *test) {
 
 CTEST_SUITE("mail_link_audit_gate",
             {"refuses_ticket_caller_zero", mail_link_audit_gate_refuses_ticket_caller_zero},
-            {"refuses_ticket_caller_above_logged", mail_link_audit_gate_refuses_ticket_caller_above_logged},
+            {"refuses_ticket_caller_above_inbox", mail_link_audit_gate_refuses_ticket_caller_above_inbox},
+            {"is_silent_for_the_workers", mail_link_audit_gate_is_silent_for_the_workers},
             {"refuses_ticket_tool_above_max", mail_link_audit_gate_refuses_ticket_tool_above_max},
             {"refuses_ticket_reserved_nonzero", mail_link_audit_gate_refuses_ticket_reserved_nonzero},
             {"refuses_ticket_args_bytes_above_max", mail_link_audit_gate_refuses_ticket_args_bytes_above_max},

@@ -1,0 +1,39 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "briefform",
+    srcs = glob(["src/*.c"]),
+    headers = ["briefform.h"] + glob(["src/*.h"]),
+    deps = ["//lib/fmt/jutf8:jutf8"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/ds/crewrole:crewrole",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(
+    name = "briefform_kept",
+    src = "tests/briefform_kept.txt",
+    symbol = "briefform_kept",
+)
+
+c_library(
+    name = "briefform_kit",
+    srcs = ["tests/briefform_kit.c"],
+    headers = ["tests/briefform_kit.h"],
+    deps = [":briefform_kept"],
+    exported_deps = [":briefform"],
+)
+
+c_test(name = "briefform_kept_test", srcs = ["tests/briefform_kept_test.c"], deps = [":briefform_kit"])
+
+c_test(name = "briefform_rules_test", srcs = ["tests/briefform_rules_test.c"], deps = [":briefform_kit"])
+
+c_test(name = "briefform_frame_test", srcs = ["tests/briefform_frame_test.c"], deps = [":briefform_kit"])
+
+c_test(name = "briefform_remarks_test", srcs = ["tests/briefform_remarks_test.c"], deps = [":briefform_kit"])
+
+c_test(name = "briefform_limit_test", srcs = ["tests/briefform_limit_test.c"], deps = [":briefform_kit"])
+
+c_fuzz(name = "briefform_fuzz", srcs = ["tests/briefform_fuzz.c"], deps = [":briefform_kit"])

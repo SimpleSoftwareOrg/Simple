@@ -6,8 +6,9 @@
 
 #include "lib/base/ports/ports.h"
 #include "lib/drv/loop/drvport.h"
+#include "lib/io/reqtime/reqtime.h"
 
-enum { DRVLOOP_DRIVERS = 16, DRVLOOP_BINDINGS = 128, DRVLOOP_WAIT_MAX_MS = 1000, DRVLOOP_WATCHES = 32 };
+enum { DRVLOOP_DRIVERS = 16, DRVLOOP_BINDINGS = 192, DRVLOOP_WAIT_MAX_MS = 1000, DRVLOOP_WATCHES = 32 };
 
 enum { DRVLOOP_RUN_STEPS = 64 };
 
@@ -31,7 +32,7 @@ typedef struct drvloop_config {
     const drv *drivers;
     const drv_binding *bindings;
     uint8_t driver_count;
-    uint8_t reserved;
+    uint8_t outside;
     uint16_t binding_count;
     drvloop_wait_port wait;
 } drvloop_config;
@@ -39,6 +40,7 @@ typedef struct drvloop_config {
 typedef struct drvloop {
     drvloop_config config;
     drvloop_slow_port slow;
+    reqtime *times;
     drv drivers[DRVLOOP_DRIVERS];
     drv_binding bindings[DRVLOOP_BINDINGS];
     drv_watch watches[DRVLOOP_WATCHES];
@@ -48,16 +50,20 @@ typedef struct drvloop {
     uint64_t last_seq[EV_MAX_SYSTEMS];
     uint64_t turn_ended_ms[DRVLOOP_DRIVERS];
     uint64_t slow_said_ms[DRVLOOP_DRIVERS];
+    uint64_t outside_ms;
+    uint64_t outside_told_ms[DRVLOOP_DRIVERS];
     evhost_rc host_rc;
     bool stopped;
     bool low_space;
     bool work_left;
 } drvloop;
 
-bool drvloop_init(drvloop *loop, const drvloop_config *config);
-bool drvloop_tell_slow(drvloop *loop, const drvloop_slow_port *slow);
-bool drvloop_deliver(void *context, const evhost_delivery *delivery);
-drvloop_rc drvloop_turn(drvloop *loop);
-uint32_t drvloop_wait_ms(const drvloop *loop);
+__attribute__((warn_unused_result)) bool drvloop_init(drvloop *loop, const drvloop_config *config);
+__attribute__((warn_unused_result)) bool drvloop_tell_slow(drvloop *loop, const drvloop_slow_port *slow);
+void drvloop_time(drvloop *loop, reqtime *times);
+__attribute__((warn_unused_result)) bool drvloop_take(drvloop *loop, const evhost_delivery *delivery);
+__attribute__((warn_unused_result)) bool drvloop_deliver(const evhost_outlet *outlet, const evhost_delivery *delivery);
+__attribute__((warn_unused_result)) drvloop_rc drvloop_turn(drvloop *loop);
+__attribute__((warn_unused_result)) uint32_t drvloop_wait_ms(const drvloop *loop);
 
 #endif

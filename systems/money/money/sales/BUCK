@@ -24,6 +24,7 @@ c_library(
         "//lib/ds/slotindex:slotindex",
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcat:evcat",
+        "//lib/sim/testfit:testfit",
     ],
     exported_deps = [
         ":sales",
@@ -93,6 +94,12 @@ c_test(
     deps = [":bench"],
 )
 
+c_test(
+    name = "sales_income_test",
+    srcs = ["tests/sales_income_test.c"],
+    deps = [":bench"],
+)
+
 c_library(
     name = "model",
     srcs = ["tests/sales_fuzz_model.c"],
@@ -104,5 +111,6 @@ c_library(
 c_fuzz(
     name = "sales_fuzz",
     srcs = ["tests/sales_fuzz.c"],
+    corpus = glob(["tests/corpus/**"]),
     deps = [":model"],
 )

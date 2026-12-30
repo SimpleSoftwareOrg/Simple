@@ -41,10 +41,10 @@ typedef struct credfile_hosts {
     core_str_t host[CREDFILE_HOSTS];
 } credfile_hosts;
 
-credfile_rc credfile_parse(credfile *file, core_str_t bytes, core_buf_t *why);
-core_str_t credfile_value(const credfile *file, core_str_t name);
-credfile_hosts credfile_hosts_of(const credfile *file, core_str_t name);
-credfile_hosts credfile_passage_at(const credfile *file, uint32_t position);
+__attribute__((warn_unused_result)) credfile_rc credfile_parse(credfile *file, core_str_t bytes, core_buf_t *why);
+__attribute__((warn_unused_result)) core_str_t credfile_value(const credfile *file, core_str_t name);
+__attribute__((warn_unused_result)) credfile_hosts credfile_hosts_of(const credfile *file, core_str_t name);
+__attribute__((warn_unused_result)) credfile_hosts credfile_passage_at(const credfile *file, uint32_t position);
 void credfile_forget(credfile *file);
 void credfile_put_unreadable(core_buf_t *why);
 void credfile_put_too_large(core_buf_t *why);

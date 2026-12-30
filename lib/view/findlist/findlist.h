@@ -127,8 +127,8 @@ typedef struct findlist_choice {
     uint8_t reserved[4];
 } findlist_choice;
 
-bool findlist_find(const findlist_lists *lists, core_str_t typed, findlist_room *room, findlist_rows *rows);
+__attribute__((warn_unused_result)) bool findlist_find(const findlist_lists *lists, core_str_t typed, findlist_room *room, findlist_rows *rows);
 void findlist_key(const findlist_row *row, core_buf_t *key);
-findlist_choice findlist_choose(const findlist_lists *lists, core_str_t key);
+__attribute__((warn_unused_result)) findlist_choice findlist_choose(const findlist_lists *lists, core_str_t key);
 
 #endif

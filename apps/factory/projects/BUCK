@@ -1,0 +1,45 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "projects",
+    srcs = ["src/projects_keys.c", "src/projects_read.c"],
+    headers = ["projects.h", "src/projects_inner.h"],
+    deps = [
+        "//apps/factory/brief_rows:brief_rows",
+        "//apps/factory/clone_rows:clone_rows",
+        "//apps/factory/list_rows:list_rows",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/mod/project/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "event",
+    srcs = ["src/projects_event.c"],
+    headers = ["projects_event.h"],
+    deps = ["//lib/fmt/sha256:sha256"],
+    exported_deps = [
+        ":projects",
+        "//lib/base/core:core",
+        "//lib/mod/project/catalog:book",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "setting",
+    srcs = ["src/projects_setting.c"],
+    headers = ["projects_setting.h"],
+    deps = [":event", "//lib/base/core:core"],
+    exported_deps = [":projects", "//lib/drv/rootsetup:rootsetup"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "projects_event_test", srcs = ["tests/projects_event_test.c"], deps = [":event"])
+
+c_test(name = "projects_read_test", srcs = ["tests/projects_read_test.c"], deps = [":projects"])
+
+c_fuzz(name = "projects_fuzz", srcs = ["tests/projects_fuzz.c"], deps = [":projects"])

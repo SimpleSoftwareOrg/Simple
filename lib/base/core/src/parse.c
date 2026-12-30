@@ -1,5 +1,9 @@
 #include "lib/base/core/parse.h"
 
+#include "lib/base/core/units.h"
+
+enum { HEX_LETTER_A = 0xA };
+
 bool core_parse_u64(core_str_t s, uint64_t *out) {
     uint64_t v = 0;
     size_t i;
@@ -14,10 +18,10 @@ bool core_parse_u64(core_str_t s, uint64_t *out) {
             return false;
         }
         d = (uint64_t)(c - '0');
-        if (v > (UINT64_MAX - d) / 10U) {
+        if (v > (UINT64_MAX - d) / CORE_DECIMAL_BASE) {
             return false;
         }
-        v = v * 10U + d;
+        v = v * CORE_DECIMAL_BASE + d;
     }
     *out = v;
     return true;
@@ -29,17 +33,17 @@ int core_parse_hex_nibble(char c) {
         return (int)(u - '0');
     }
     if (u >= 'a' && u <= 'f') {
-        return (int)(u - 'a') + 10;
+        return (int)(u - 'a') + HEX_LETTER_A;
     }
     if (u >= 'A' && u <= 'F') {
-        return (int)(u - 'A') + 10;
+        return (int)(u - 'A') + HEX_LETTER_A;
     }
     return -1;
 }
 
 char core_ascii_lower(char c) {
     if (c >= 'A' && c <= 'Z') {
-        return (char)(c - 'A' + 'a');
+        return (c - 'A' + 'a') & INT8_MAX;
     }
     return c;
 }

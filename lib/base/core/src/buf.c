@@ -2,18 +2,27 @@
 
 #include <string.h>
 
+#include "lib/base/core/units.h"
+
+static void buf_begin(core_buf_t *builder, char *storage, size_t cap) {
+    *builder = (core_buf_t){.data = storage, .cap = cap};
+    if (cap >= 1) {
+        storage[0] = '\0';
+    }
+}
+
 bool core_buf_init(core_buf_t *b, char *storage, size_t cap) {
     if (b == NULL || (storage == NULL && cap > 0)) {
         return false;
     }
-    b->data = storage;
-    b->cap = cap;
-    b->len = 0;
-    b->overflow = false;
-    if (cap >= 1) {
-        storage[0] = '\0';
-    }
+    buf_begin(b, storage, cap);
     return true;
+}
+
+void core_buf_start(core_buf_t *builder, char *storage, size_t cap) {
+    if (builder != NULL && !core_buf_init(builder, storage, cap)) {
+        *builder = (core_buf_t){.data = NULL, .cap = 0, .overflow = true};
+    }
 }
 
 void core_buf_put(core_buf_t *b, const void *p, size_t n) {
@@ -25,6 +34,22 @@ void core_buf_put(core_buf_t *b, const void *p, size_t n) {
         return;
     }
     memcpy(b->data + b->len, p, n);
+    b->len += n;
+    b->data[b->len] = '\0';
+}
+
+void core_buf_insert(core_buf_t *b, size_t at, const void *p, size_t n) {
+    size_t behind;
+    if (b == NULL || b->overflow || (n == 0 && at <= b->len)) {
+        return;
+    }
+    if (p == NULL || at > b->len || b->cap == 0 || n > b->cap - 1 - b->len) {
+        b->overflow = true;
+        return;
+    }
+    behind = b->len - at;
+    memmove(b->data + at + n, b->data + at, behind);
+    memcpy(b->data + at, p, n);
     b->len += n;
     b->data[b->len] = '\0';
 }
@@ -43,8 +68,8 @@ void core_buf_put_u64(core_buf_t *b, uint64_t v) {
 
     do {
         pos--;
-        tmp[pos] = (char)('0' + (int)(v % 10U));
-        v /= 10U;
+        tmp[pos] = '0' + v % CORE_DECIMAL_BASE;
+        v /= CORE_DECIMAL_BASE;
     } while (v != 0);
     core_buf_put(b, tmp + pos, sizeof tmp - pos);
 }

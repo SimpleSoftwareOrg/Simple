@@ -158,16 +158,16 @@ typedef struct stagetable_finding {
     stagetable_step stage;
 } stagetable_finding;
 
-const stagetable *stagetable_of(stagetable_kind kind);
-stagetable_kind stagetable_pick(const stagetable_facts *facts);
-stagetable_place stagetable_grown(stagetable_place place, const stagetable_facts *facts);
-const stagetable_row *stagetable_row_of(const stagetable *table, stagetable_step stage);
-bool stagetable_is_stage(stagetable_step step);
-stagetable_step stagetable_next(const stagetable *table, stagetable_step stage, stagetable_answer answer);
-stagetable_step stagetable_undone(const stagetable *table, stagetable_step stage);
-uint32_t stagetable_silence(const stagetable *table, stagetable_step stage);
-bool stagetable_may_run(const stagetable *table, stagetable_step open, stagetable_step other, stagetable_says screen);
-stagetable_finding stagetable_sound(const stagetable *table);
-bool stagetable_digest(const stagetable *table, uint8_t digest[STAGETABLE_DIGEST_BYTES]);
+__attribute__((warn_unused_result)) const stagetable *stagetable_of(stagetable_kind kind);
+__attribute__((warn_unused_result)) stagetable_kind stagetable_pick(const stagetable_facts *facts);
+__attribute__((warn_unused_result)) stagetable_place stagetable_grown(stagetable_place place, const stagetable_facts *facts);
+__attribute__((warn_unused_result)) const stagetable_row *stagetable_row_of(const stagetable *table, stagetable_step stage);
+__attribute__((warn_unused_result)) bool stagetable_is_stage(stagetable_step step);
+__attribute__((warn_unused_result)) stagetable_step stagetable_next(const stagetable *table, stagetable_step stage, stagetable_answer answer);
+__attribute__((warn_unused_result)) stagetable_step stagetable_undone(const stagetable *table, stagetable_step stage);
+__attribute__((warn_unused_result)) uint32_t stagetable_silence(const stagetable *table, stagetable_step stage);
+__attribute__((warn_unused_result)) bool stagetable_may_run(const stagetable *table, stagetable_step open, stagetable_step other, stagetable_says screen);
+__attribute__((warn_unused_result)) stagetable_finding stagetable_sound(const stagetable *table);
+__attribute__((warn_unused_result)) bool stagetable_digest(const stagetable *table, uint8_t digest[STAGETABLE_DIGEST_BYTES]);
 
 #endif

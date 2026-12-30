@@ -26,7 +26,7 @@ typedef struct patch_list {
 static void point_at(patch_pen *pen) {
     char room[PAGE_POINT_MAX];
     core_buf_t text;
-    (void)core_buf_init(&text, room, sizeof room);
+    CORE_BUF_START(&text, room);
     core_buf_put_str(&text, core_str_from_cstr("^ line "));
     core_buf_put_u64(&text, pen->line);
     core_buf_put_str(&text, core_str_from_cstr(" looks like a key or a path of this machine"));
@@ -113,7 +113,7 @@ static void put_words(patch_list *list, core_str_t words) {
 static void put_place(patch_list *list, const patch_page *page, uint32_t index) {
     char room[PAGE_PLACE_MAX];
     core_buf_t words;
-    (void)core_buf_init(&words, room, sizeof room);
+    CORE_BUF_START(&words, room);
     core_buf_put_u64(&words, page->lines[index]);
     core_buf_put_str(&words, core_str_from_cstr(" in part "));
     core_buf_put_u64(&words, (uint64_t)page->places[index] + 1u);
@@ -125,7 +125,7 @@ static uint32_t put_places(core_buf_t *into, const patch_page *page, uint32_t wi
     const patch_page_ask whole = {.width = width, .bytes = UINT32_MAX, .rows = UINT32_MAX};
     char room[PAGE_LIST_MOST];
     patch_list list = {.rows = {.into = into, .ask = &whole, .digits = digits}, .most = width - digits - PAGE_GUTTER};
-    (void)core_buf_init(&list.text, room, sizeof room);
+    CORE_BUF_START(&list.text, room);
     core_buf_put_str(&list.text, core_str_from_cstr("Lines to look at:"));
     for (uint32_t index = 0; index < page->marked && index < PATCH_PAGE_LINES_MAX; index++) put_place(&list, page, index);
     if (page->marked > PATCH_PAGE_LINES_MAX) put_words(&list, core_str_from_cstr("and more"));

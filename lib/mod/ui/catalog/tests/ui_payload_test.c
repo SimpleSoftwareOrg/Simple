@@ -111,6 +111,56 @@ static void t_closed_values_out_of_range_are_refused(ctest_t *test) {
     CHECK_EQ_I64(test, verdict(&ui_closed_entry, finish(&fixed, sizeof fixed, 0)), EVCAT_OUT_OF_RANGE);
 }
 
+static void t_closed_takes_every_reason_from_one_to_nine(ctest_t *test) {
+    ui_closed fixed = closed_fixed();
+    for (uint8_t reason = 1; reason <= 9; reason++) {
+        fixed.reason = reason;
+        CHECK_EQ_I64(test, verdict(&ui_closed_entry, finish(&fixed, sizeof fixed, 0)), EVCAT_VALID);
+    }
+}
+
+static ui_viewer viewer_fixed(void) {
+    ui_viewer fixed = {.conn = UINT64_MAX, .person = 1, .session = 0, .slot = 15, .way = 1, .how = 1};
+    return fixed;
+}
+
+static evcat_validity viewer_verdict(const ui_viewer *fixed) {
+    return verdict(&ui_viewer_entry, finish(fixed, sizeof *fixed, 0));
+}
+
+static void t_viewer_is_fixed(ctest_t *test) {
+    ui_viewer fixed = viewer_fixed();
+    expect_fixed_only(test, &ui_viewer_entry, finish(&fixed, sizeof fixed, 0), UI_VIEWER_BYTES);
+    fixed = (ui_viewer){.conn = 1, .person = UINT32_MAX, .session = UINT32_MAX, .slot = 0, .way = 2, .how = 3};
+    CHECK_EQ_I64(test, viewer_verdict(&fixed), EVCAT_VALID);
+}
+
+static void t_person_zero_is_refused(ctest_t *test) {
+    ui_viewer fixed = viewer_fixed();
+    fixed.person = 0;
+    CHECK_EQ_I64(test, viewer_verdict(&fixed), EVCAT_OUT_OF_RANGE);
+}
+
+static void t_viewer_slot_way_and_how_out_of_range_are_refused(ctest_t *test) {
+    ui_viewer wrong[5];
+    for (size_t index = 0; index < 5; index++) wrong[index] = viewer_fixed();
+    wrong[0].slot = 16;
+    wrong[1].way = 0;
+    wrong[2].way = 3;
+    wrong[3].how = 0;
+    wrong[4].how = 4;
+    for (size_t index = 0; index < 5; index++) CHECK_EQ_I64(test, viewer_verdict(&wrong[index]), EVCAT_OUT_OF_RANGE);
+}
+
+static void t_viewer_spare_room_is_zero(ctest_t *test) {
+    ui_viewer fixed = viewer_fixed();
+    fixed.spare_byte = 1;
+    CHECK_EQ_I64(test, viewer_verdict(&fixed), EVCAT_OUT_OF_RANGE);
+    fixed = viewer_fixed();
+    fixed.spare_word = 1;
+    CHECK_EQ_I64(test, viewer_verdict(&fixed), EVCAT_OUT_OF_RANGE);
+}
+
 CTEST_SUITE("ui_payload",
             {"opened_is_fixed_and_reserved_is_zero", t_opened_is_fixed_and_reserved_is_zero},
             {"opened_slot_past_the_last_is_out_of_range", t_opened_slot_past_the_last_is_out_of_range},
@@ -119,4 +169,9 @@ CTEST_SUITE("ui_payload",
             {"action_with_a_tail_off_its_part_is_refused", t_action_with_a_tail_off_its_part_is_refused},
             {"action_reserved_is_zero", t_action_reserved_is_zero},
             {"closed_is_fixed_and_reserved_is_zero", t_closed_is_fixed_and_reserved_is_zero},
-            {"closed_values_out_of_range_are_refused", t_closed_values_out_of_range_are_refused})
+            {"closed_values_out_of_range_are_refused", t_closed_values_out_of_range_are_refused},
+            {"closed_takes_every_reason_from_one_to_nine", t_closed_takes_every_reason_from_one_to_nine},
+            {"viewer_is_fixed", t_viewer_is_fixed},
+            {"person_zero_is_refused", t_person_zero_is_refused},
+            {"viewer_slot_way_and_how_out_of_range_are_refused", t_viewer_slot_way_and_how_out_of_range_are_refused},
+            {"viewer_spare_room_is_zero", t_viewer_spare_room_is_zero})

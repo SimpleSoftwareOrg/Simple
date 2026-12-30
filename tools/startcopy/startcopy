@@ -1,0 +1,347 @@
+#!/usr/bin/env python3
+"""startcopy SETTINGS
+
+Starts a program from the copy that `eventcopy` keeps, in a closed box without a network, asks it, ends it, and says whether the copy would
+really carry it on. The copy is only read, and nothing of the trial is left.
+"""
+
+import argparse
+import contextlib
+import ctypes
+import fcntl
+import hashlib
+import json
+import os
+import pathlib
+import platform
+import re
+import secrets
+import shlex
+import shutil
+import signal
+import struct
+import subprocess
+import sys
+import time
+
+DONE, FAILED, USAGE, LOCKED = 0, 1, 2, 3
+ONE = ("copy", "room", "start", "ask", "want", "prove", "record", "seconds")
+RULES = (*ONE, "bring", "write")
+WORDS = {"copy": 2, "room": 2, "want": 2, "record": 2, "seconds": 2, "bring": 2, "write": 3}
+HERE = pathlib.Path(__file__).resolve()
+STATUS = re.compile(r"^ok good=(?P<good>\S+) .*\bblobs=(?P<blobs>\d+) .*\bheld=(?P<held>\d+) .*\bdigest=(?P<digest>[0-9a-f]{16})$", re.M)
+DIGEST = re.compile(r"\bskipped=0 .*\bdigest=([0-9a-f]{16,64})")
+UMOUNT_DETACH, PR_SET_SECCOMP, SECCOMP_MODE_FILTER = 2, 22, 2
+KEY_CALLS = {"x86_64": (0xC000003E, 248), "aarch64": (0xC00000B7, 217)}  # the kernel's word for the machine; the first of add_key, request_key, keyctl
+SIGNALS = (signal.SIGTERM, signal.SIGHUP, signal.SIGINT)
+LOCK_SECONDS, END_SECONDS, PAUSE_SECONDS, TEXT_MOST = 60, 100, 0.1, 300
+RIGHT = re.compile(r"^(CapPrm|CapEff|CapBnd|NoNewPrivs|Seccomp):\s*(\w+)$", re.M)
+WAYS = re.compile(r"^\s*(\S+):", re.M)
+
+
+class StartError(Exception):
+    pass
+
+
+class Settings:
+    def __init__(self, path):
+        rows = {name: [] for name in RULES}
+        for number, line in enumerate(pathlib.Path(path).read_text(encoding="utf-8").splitlines(), 1):
+            words = shlex.split(line, comments=True)
+            if words and (words[0] not in RULES or len(words) < 2 or (words[0] in ONE and rows[words[0]]) or len(words) != WORDS.get(words[0], len(words))):
+                raise StartError(f"line {number}: {words[0]} is no rule, stands twice or has the wrong number of words")
+            if words:
+                rows[words[0]].append(words[1:])
+        missing = [name for name in ONE if not rows[name]]
+        if missing:
+            raise StartError(f"the settings need a line {missing[0]}")
+        self.copy, self.room, self.record = (pathlib.Path(rows[name][0][0]).expanduser() for name in ("copy", "room", "record"))
+        self.start, self.ask, self.prove = (rows[name][0] for name in ("start", "ask", "prove"))
+        self.want = rows["want"][0][0]
+        re.compile(self.want, re.M)
+        self.seconds = int(rows["seconds"][0][0])
+        self.bring = [pathlib.Path(words[0]).expanduser() for words in rows["bring"]]
+        self.write = rows["write"]
+
+
+# ---- the box: this program again, as the first process of its own small world
+
+BOX = """set -euo pipefail
+PATH=$PATH:/usr/sbin:/sbin
+folder=$1; shift
+root=$folder/root
+mkdir "$root"
+mount -t tmpfs -o size=64m tmpfs "$root"
+mkdir "$root"/usr "$root"/proc "$root"/dev "$root"/work "$root"/tmp
+mount --rbind /usr "$root/usr"
+mount -o remount,bind,ro "$root/usr"
+for one in bin lib lib64 sbin; do ln -s "usr/$one" "$root/$one"; done
+for one in null zero urandom random; do : > "$root/dev/$one"; mount --bind "/dev/$one" "$root/dev/$one"; done
+ln -s /proc/self/fd "$root/dev/fd"
+mount --bind "$folder/work" "$root/work"
+mount -t proc proc "$root/proc"
+exec /usr/bin/python3 -I -B "$folder/work/startcopy" enter "$root"
+"""
+
+
+def without_keys(libc):
+    """No call that asks the kernel for stored keys gets through from here on; the keys belong to the user, and a namespace does not hide them."""
+    machine, first = KEY_CALLS[platform.machine()]
+    rows = ((0x20, 0, 0, 4), (0x15, 1, 0, machine), (0x06, 0, 0, 0x50001), (0x20, 0, 0, 0), (0x35, 0, 1, 0x40000000), (0x06, 0, 0, 0x50001),
+            (0x35, 0, 2, first), (0x35, 1, 0, first + 3), (0x06, 0, 0, 0x50001), (0x06, 0, 0, 0x7FFF0000))
+    code = ctypes.create_string_buffer(b"".join(struct.pack("HBBI", *row) for row in rows))
+    if libc.prctl(PR_SET_SECCOMP, SECCOMP_MODE_FILTER, ctypes.create_string_buffer(struct.pack("HP", len(rows), ctypes.addressof(code)))) != 0:
+        raise OSError(ctypes.get_errno(), "prctl")
+
+
+def enter(root):
+    """Makes `root` the only root there is, and becomes the first process in it. The old one is put on the same place and taken away. Then every right goes."""
+    libc = ctypes.CDLL(None, use_errno=True)
+    os.chdir(root)
+    for call, words in ((libc.pivot_root, (b".", b".")), (libc.umount2, (b".", UMOUNT_DETACH))):
+        if call(*words) != 0:
+            raise OSError(ctypes.get_errno(), call.__name__)
+    os.chdir("/work")
+    subprocess.run(["/usr/sbin/ip", "link", "set", "lo", "up"], stdin=subprocess.DEVNULL, check=False)
+    without_keys(libc)
+    words = ["setpriv", "--bounding-set=-all", "--inh-caps=-all", "--no-new-privs", "/usr/bin/python3", "-I", "-B", "/work/startcopy", "inside"]
+    os.execve("/usr/bin/setpriv", words, {"PATH": "/usr/bin:/usr/sbin", "HOME": "/work", "LANG": "C.UTF-8"})
+
+
+def closed():
+    """Why the box is not closed, or nothing. Asked inside, before the program of the copy starts."""
+    network = sorted(WAYS.findall(pathlib.Path("/proc/net/dev").read_text(encoding="ascii")))
+    if network != ["lo"]:
+        return f"there is a network: {' '.join(network)}"
+    shown = sorted(os.listdir("/"))
+    if shown != sorted(("bin", "dev", "lib", "lib64", "proc", "sbin", "tmp", "usr", "work")):
+        return f"it shows {' '.join(shown)}"
+    mounts = [line.split()[4:6] for line in pathlib.Path("/proc/self/mountinfo").read_text(encoding="utf-8").splitlines()]
+    if [place for place, _ in mounts].count("/") != 1:
+        return "the old root is still there"
+    if any(f"{place}/".startswith("/usr/") and "ro" not in how.split(",") for place, how in mounts):
+        return "/usr can be written"
+    rights = dict(RIGHT.findall(pathlib.Path("/proc/self/status").read_text(encoding="ascii")))
+    return "" if rights == {"CapPrm": "0" * 16, "CapEff": "0" * 16, "CapBnd": "0" * 16, "NoNewPrivs": "1", "Seccomp": "2"} else f"it has rights: {rights}"
+
+
+def answered(order):
+    """Asks once; the answer when it is the wanted one, else what came instead."""
+    asked = subprocess.run(order["ask"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=END_SECONDS, check=False)
+    text = asked.stdout.decode("utf-8", "replace")
+    return asked.returncode == 0 and re.search(order["want"], text, re.M) is not None, text
+
+
+def inside():
+    """In `/work`: starts the program, waits for the wanted answer, ends it as a machine would, and prints one JSON object."""
+    reason = closed()
+    if reason:
+        print(json.dumps({"reason": f"the box is not closed: {reason}"}))
+        return FAILED
+    order = json.loads(pathlib.Path("order.json").read_text(encoding="utf-8"))
+    begun = time.monotonic()
+    with open("log", "wb") as log:
+        child = subprocess.Popen(order["start"], stdin=subprocess.DEVNULL, stdout=log, stderr=log)
+    good, text = False, "nothing"
+    while not good and child.poll() is None and time.monotonic() - begun < order["seconds"]:
+        time.sleep(PAUSE_SECONDS)
+        good, text = answered(order)
+    ready = time.monotonic() - begun
+    if child.poll() is not None:
+        print(json.dumps({"reason": f"the program ended by itself with {child.returncode}: {pathlib.Path('log').read_text(errors='replace')[-TEXT_MOST:]}"}))
+        return FAILED
+    child.send_signal(signal.SIGTERM)
+    try:
+        code = child.wait(END_SECONDS)
+    except subprocess.TimeoutExpired:
+        code = "no end"
+    reason = "" if good and code == 0 else f"the program ended with {code}" if good else f"it gave no wanted answer in {order['seconds']} s: {text[-TEXT_MOST:]}"
+    print(json.dumps({"reason": reason, "ready_ms": round(ready * 1000), "lines": len(re.findall(order["want"], text, re.M))}))
+    return FAILED if reason else DONE
+
+
+# ---- the trial
+
+
+@contextlib.contextmanager
+def quiet_copy(settings):
+    """Holds the lock of the copy, so that no run of `eventcopy` changes it meanwhile."""
+    with open(settings.copy / "lock", "a", encoding="ascii") as lock:
+        until = time.monotonic() + LOCK_SECONDS
+        while True:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError as error:
+                if time.monotonic() > until:
+                    raise StartError(f"the copy was at work for {LOCK_SECONDS} s") from error
+                time.sleep(PAUSE_SECONDS)
+        yield
+
+
+def take_blobs(source, target, least):
+    """Copies the blobs, each of which has to fit its name, the SHA-256 of its bytes."""
+    target.mkdir()
+    names = sorted(os.listdir(source))
+    if len(names) < least:
+        raise StartError(f"the copy has {len(names)} blobs, its STATUS says {least}")
+    for name in names:
+        data = (source / name).read_bytes()
+        if hashlib.sha256(data).hexdigest() != name:
+            raise StartError(f"the blob {name} does not fit its name")
+        (target / name).write_bytes(data)
+
+
+def take_copy(settings, state):
+    """The last good state of the copy, and what its STATUS says about it."""
+    with quiet_copy(settings):
+        said = STATUS.search((settings.copy / "STATUS").read_text(encoding="utf-8"))
+        if not said:
+            raise StartError("the last run of the copy was not good")
+        whole = int((settings.copy / "whole").read_text(encoding="ascii"))
+        take_blobs(settings.copy / "blobs", state / "blobs", int(said["blobs"]))
+        with open(settings.copy / "events.raw", "rb") as source, open(state / "events.raw", "wb") as target:
+            shutil.copyfileobj(source, target)
+            if target.tell() < whole:
+                raise StartError("the copy is shorter than it says")
+            target.truncate(whole)
+    return said, whole
+
+
+def digest_of(settings, state):
+    proved = subprocess.run([*settings.prove, str(state)], capture_output=True, text=True, timeout=settings.seconds, check=False)
+    said = DIGEST.search(proved.stdout)
+    if proved.returncode != 0 or not said:
+        raise StartError(f"the copy cannot be opened: {(proved.stdout + proved.stderr).strip()[-TEXT_MOST:]}")
+    return said[1][:16]
+
+
+def same_beginning(first, second, size):
+    """Whether `first` begins with the `size` bytes of `second`."""
+    block = 1 << 20
+    with open(first, "rb") as one, open(second, "rb") as two:
+        while size > 0:
+            part = one.read(min(block, size))
+            if not part or part != two.read(len(part)):
+                return False
+            size -= len(part)
+    return True
+
+
+def prepare(settings, work, state):
+    for source in settings.bring:
+        shutil.copy(source, work / source.name)
+    shutil.copy(HERE, work / "startcopy")
+    values = {"secret": secrets.token_hex(32)}
+    for name, line in settings.write:
+        with open(work / name, "a", encoding="utf-8") as file:
+            file.write(re.sub(r"\{(\w+)\}", lambda match: values.get(match[1], match[0]), line) + "\n")
+    order = {"start": settings.start, "ask": settings.ask, "want": settings.want, "seconds": settings.seconds}
+    (work / "order.json").write_text(json.dumps(order), encoding="utf-8")
+
+
+def run_box(settings, folder):
+    words = ["unshare", "--user", "--map-root-user", "--net", "--mount", "--ipc", "--uts", "--pid", "--fork", "--kill-child", "bash", "-c", BOX, "box", str(folder)]
+    child = subprocess.Popen(words, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace", start_new_session=True)
+    try:
+        text, errors = child.communicate(timeout=settings.seconds + 2 * END_SECONDS)
+    except subprocess.TimeoutExpired as error:
+        raise StartError("the box did not end") from error
+    finally:
+        if child.poll() is None:
+            os.killpg(child.pid, signal.SIGKILL)
+            child.wait()
+    try:
+        said = json.loads(text.splitlines()[-1])
+    except (ValueError, IndexError) as error:
+        raise StartError(f"the box ended with {child.returncode}: {errors.strip()[-TEXT_MOST:]}") from error
+    if said["reason"]:
+        raise StartError(said["reason"])
+    return said
+
+
+def trial(settings, folder):
+    begun = time.monotonic()
+    work, state = folder / "work", folder / "work" / "state"
+    state.mkdir(parents=True)
+    copy, whole = take_copy(settings, state)
+    before = digest_of(settings, state)
+    if before != copy["digest"]:
+        raise StartError(f"the copy opens to {before}, its STATUS says {copy['digest']}")
+    prepare(settings, work, state)
+    said = run_box(settings, folder)
+    if not same_beginning(state / "events.raw", settings.copy / "events.raw", whole):
+        raise StartError("the program changed old events")
+    digest_of(settings, state)
+    new = (state / "events.raw").stat().st_size - whole
+    return (f"good={copy['good']} events={whole} new={new} blobs={copy['blobs']} held={copy['held']} digest={before} ready_ms={said['ready_ms']} "
+            f"lines={said['lines']} seconds={time.monotonic() - begun:.0f}")
+
+
+def remove(folder):
+    """Removes the folder of a trial, also what the program closed for its owner."""
+    for inner, folders, _ in os.walk(folder):
+        for name in folders:
+            if not os.path.islink(os.path.join(inner, name)):
+                os.chmod(os.path.join(inner, name), 0o700)
+    if folder.exists():
+        shutil.rmtree(folder)
+
+
+def run(settings):
+    settings.room.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with open(settings.room / "startcopy.lock", "a", encoding="ascii") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return LOCKED
+        folder = settings.room / "startcopy.trial"
+        try:
+            remove(folder)
+            folder.mkdir()
+            try:
+                line, code = f"ok at={{}} {trial(settings, folder)}", DONE
+            finally:
+                deaf()
+                remove(folder)
+        except (StartError, OSError, ValueError, subprocess.SubprocessError) as error:
+            line, code = f"FAIL at={{}} {' '.join(str(error).split())}", FAILED
+    line = line.replace("{}", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), 1)
+    with open(settings.record, "a", encoding="utf-8") as record:
+        record.write(line + "\n")
+    print(line)
+    return code
+
+
+def deaf():
+    """No signal disturbs the tidying from here on."""
+    for name in SIGNALS:
+        signal.signal(name, signal.SIG_IGN)
+
+
+def stop(number, _):
+    """The first signal ends the trial as a failure."""
+    deaf()
+    raise StartError(f"ended by {signal.Signals(number).name}")
+
+
+def main(words):
+    if words == ["inside"]:
+        return inside()
+    if words[:1] == ["enter"]:
+        return enter(words[1])
+    os.umask(0o077)
+    parser = argparse.ArgumentParser(prog="startcopy", description=__doc__.split("\n\n")[1])
+    parser.add_argument("settings")
+    options = parser.parse_args(words)
+    for name in SIGNALS:
+        signal.signal(name, stop)
+    try:
+        return run(Settings(options.settings))
+    except (StartError, OSError, ValueError, re.error) as error:
+        print(f"startcopy: {error}", file=sys.stderr)
+        return USAGE
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

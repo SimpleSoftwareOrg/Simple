@@ -2,6 +2,7 @@
 
 #include "systems/posting/editorial/posting_alerts/src/posting_alerts_internal.h"
 #include "systems/posting/shared/posting_halt/posting_halt.h"
+#include "systems/posting/shared/posting_missed/posting_missed.h"
 #include "systems/posting/shared/posting_renew/posting_renew.h"
 
 _Static_assert(POSTING_HALT_KEY_REFUSED == CHANNELS_ALERT_AUTH_EXPIRED, "a refused key is the first stop reason");
@@ -36,7 +37,10 @@ static void raise_channel_halted(posting_alerts_state *state, const ev_head *hea
     }
     req = (posting_alert_raise_req){.subject = subject, .post_id = post_id, .time_us = head->time_us,
                                     .kind = POSTING_ALERT_CHANNEL_HALTED, .channel = event->channel,
-                                    .reason = event->reason, .http_status = event->http_status};
+                                    .reason = event->reason,
+                                    .limit_s = posting_missed_limit(state->missed_limit_s),
+                                    .http_status = event->http_status};
+    if (event->reason == CHANNELS_ALERT_NOT_CONFIGURED) req.reason = posting_alerts_missing_key(state, event->channel);
     posting_alerts_raise(state, &req);
 }
 
@@ -137,7 +141,7 @@ static void raise_refresh_failed(posting_alerts_state *state, const ev_head *hea
 static bool story_refused_valid(const ev_head *head, const channels_story_refused *event) {
     if (head->len != CHANNELS_STORY_REFUSED_BYTES) return false;
     if (!nonzero_channel_id(event->pub_id) || event->channel == 0 ||
-        event->channel > CHANNELS_CHANNELS_MAX || event->reason < 1u || event->reason > 2u) {
+        event->channel > CHANNELS_CHANNELS_MAX || event->reason < CHANNELS_STORY_REFUSED_NO_IMAGE || event->reason > CHANNELS_STORY_REFUSED_MANY_IMAGES) {
         return false;
     }
     return posting_alerts_zero(event->reserved, sizeof event->reserved);
@@ -169,12 +173,24 @@ static bool chan_ended_valid(const ev_head *head, const channels_ended *event) {
     return posting_alerts_zero(event->reserved, sizeof event->reserved);
 }
 
-void posting_alerts_list_on_chan_ended(posting_alerts_state *state, const ev_head *head,
+static bool ended_with_its_key(const channels_ended *event) {
+    if (event->call == 0) return false;
+    return event->outcall_outcome == OUTCALL_OUTCOME_OK || event->outcall_outcome == OUTCALL_OUTCOME_NOT_CONFIGURED || event->http_status != 0;
+}
+
+static void key_waits(posting_stops *stops, const channels_ended *event) {
+    if (event->outcall_outcome == OUTCALL_OUTCOME_KEY_LOCKED) posting_stops_key_all(stops, POSTING_STOPS_KEY_LOCKED);
+    else if (event->outcall_outcome == OUTCALL_OUTCOME_KEY_AWAY) posting_stops_key_missed(stops, event->channel);
+    else if (ended_with_its_key(event)) posting_stops_key_came(stops, event->channel);
+}
+
+void posting_alerts_chan_ended_rows(posting_alerts_state *state, const ev_head *head,
                                                  const channels_ended *event) {
     if (!chan_ended_valid(head, event)) {
         posting_alerts_note_unapplied(state);
         return;
     }
+    key_waits(&state->stops, event);
     if (event->result == CHANNELS_RESULT_RATE_LIMITED) posting_stops_pause(&state->stops, event->channel, head->time_us, event->wait_s);
     if (event->operation != CHANNELS_OP_TOKEN_REFRESH) return;
     if (event->result == CHANNELS_RESULT_REFRESHED) {

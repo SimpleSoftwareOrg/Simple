@@ -97,15 +97,15 @@ static void t_r11_silence_goes_on_with_the_recommended_choice(ctest_t *test) {
 
 static void t_what_waits_does_not_hide_what_is_due(ctest_t *test) {
     begin();
-    kit_ask_kind(&g_book, FIRST, ASKBOOK_MONEY);
-    kit_ask_kind(&g_book, SECOND, ASKBOOK_CHOOSE);
+    (void)kit_ask_kind(&g_book, FIRST, ASKBOOK_MONEY);
+    (void)kit_ask_kind(&g_book, SECOND, ASKBOOK_CHOOSE);
     CHECK(test, askbook_due(&g_book, DUE_S) == &g_book.asks[1]);
 }
 
 static void t_silence_without_choices_is_no_yes(ctest_t *test) {
     begin();
-    kit_ask_kind(&g_book, FIRST, ASKBOOK_CONFIRM_EXAMPLES);
-    kit_ask_kind(&g_book, SECOND, ASKBOOK_PRIORITY);
+    (void)kit_ask_kind(&g_book, FIRST, ASKBOOK_CONFIRM_EXAMPLES);
+    (void)kit_ask_kind(&g_book, SECOND, ASKBOOK_PRIORITY);
     kit_tick(&g_book, DUE_S);
     CHECK_EQ_U64(test, kit_settled(&g_book, FIRST)->how, ASKBOOK_BY_SILENCE);
     CHECK_EQ_U64(test, kit_settled(&g_book, FIRST)->answer, ASKBOOK_NO_ANSWER);
@@ -117,7 +117,7 @@ static void t_a_question_back_or_later_starts_the_time_anew(ctest_t *test) {
     for (size_t index = 0; index < sizeof words / sizeof words[0]; index++) {
         askbook_fact word = kit_word(FIRST, words[index]);
         begin();
-        kit_ask_kind(&g_book, FIRST, ASKBOOK_CHOOSE);
+        (void)kit_ask_kind(&g_book, FIRST, ASKBOOK_CHOOSE);
         word.time_s = DUE_S - 1;
         CHECK_EQ_U64(test, askbook_apply(&g_book, &word), ASKBOOK_APPLIED);
         CHECK_EQ_U64(test, kit_settled(&g_book, FIRST)->how, ASKBOOK_STANDS_OPEN);

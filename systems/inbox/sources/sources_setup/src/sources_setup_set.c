@@ -2,6 +2,8 @@
 
 #include "systems/inbox/sources/sources_setup/src/sources_setup_internal.h"
 
+enum { FLAG_TELEGRAM = 0, FLAG_REVIEWS = 1, FLAG_HOOKS = 2, FLAG_MAIL = 3 };
+
 static const char *const sources_setup_empty_keys[] = {"source"};
 static const char *const sources_setup_set_keys[] = {
     "source", "enabled", "period_s", "timeout_s", "limit",
@@ -23,10 +25,10 @@ uint8_t sources_setup_channel_of(uint8_t source_id) {
 }
 
 static uint32_t sources_setup_flag_index(uint8_t channel) {
-    if (channel == SOURCES_CHANNEL_TELEGRAM) return 0U;
-    if (channel == SOURCES_CHANNEL_REVIEWS) return 1U;
-    if (channel == SOURCES_CHANNEL_PAGE_MESSAGE) return 2U;
-    if (channel == SOURCES_CHANNEL_MAIL) return 3U;
+    if (channel == SOURCES_CHANNEL_TELEGRAM) return FLAG_TELEGRAM;
+    if (channel == SOURCES_CHANNEL_REVIEWS) return FLAG_REVIEWS;
+    if (channel == SOURCES_CHANNEL_PAGE_MESSAGE) return FLAG_HOOKS;
+    if (channel == SOURCES_CHANNEL_MAIL) return FLAG_MAIL;
     return SOURCES_SETUP_FLAGS_COUNT;
 }
 
@@ -257,7 +259,7 @@ static bool sources_setup_set_submit(sources_setup_run *run, bool enable_given, 
 static void sources_setup_emit_enabled(sources_setup_run *run, uint8_t source_id, bool en_val) {
     sources_source_enabled_set flag = {.channel = sources_setup_channel_of(source_id),
                                        .enabled = en_val ? 1U : 0U};
-    (void)sources_setup_emit_enabled_set(run->out, &flag);
+    sources_setup_emit_enabled_set(run->out, &flag);
 }
 
 static bool sources_setup_set_any(sources_setup_run *run, uint8_t source_id, bool en_given, bool en_val) {
@@ -282,7 +284,7 @@ static void sources_setup_apply_set(sources_setup_run *run, uint8_t source_id, b
     if (en_given) sources_setup_emit_enabled(run, source_id, en_val);
     if ((en_given && en_val) || sources_setup_names_target(run)) {
         clock_wake wake = {.after_s = 1U, .from_s = 0U};
-        (void)sources_setup_emit_wake(run->out, &wake);
+        sources_setup_emit_wake(run->out, &wake);
     }
     run->viewed->items = 1U;
     sources_setup_reply(run, "Updated source settings.\n", 0U, SOURCES_SETUP_AUDIT_ALLOWED);

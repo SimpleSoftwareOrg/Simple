@@ -25,7 +25,13 @@ enum {
     INVOICES_ASK_FIXED_ANSWERED_LINES = 48,
     INVOICES_ASK_WORDS = 6,
     INVOICES_ASK_DAYS = 3,
-    INVOICES_ASK_AMOUNTS = 3
+    INVOICES_ASK_AMOUNTS = 3,
+    INVOICES_ASK_DAY_ISSUED = 0,
+    INVOICES_ASK_DAY_TAX = 1,
+    INVOICES_ASK_DAY_DUE = 2,
+    INVOICES_ASK_CENTS_NET = 0,
+    INVOICES_ASK_CENTS_VAT = 1,
+    INVOICES_ASK_CENTS_GROSS = 2
 };
 
 _Static_assert(sizeof(invoices_submit_file) == INVOICES_ASK_FIXED_SUBMIT_FILE, "the fixed part of submit_file");
@@ -37,6 +43,8 @@ _Static_assert(sizeof(invoices_answered_files) == INVOICES_ASK_FIXED_ANSWERED_FI
 _Static_assert(sizeof(invoices_answered_list) == INVOICES_ASK_FIXED_ANSWERED_LIST, "the fixed part of answered_list");
 _Static_assert(sizeof(invoices_submit_lines) == INVOICES_ASK_FIXED_SUBMIT_LINES, "the fixed part of submit_lines");
 _Static_assert(sizeof(invoices_answered_lines) == INVOICES_ASK_FIXED_ANSWERED_LINES, "the fixed part of answered_lines");
+
+_Static_assert(INVOICES_LIST_UNPAID == 1, "the first word of a choice is stored as 1");
 
 typedef struct invoices_ask_run {
     const call_request *call;
@@ -51,8 +59,8 @@ typedef struct invoices_ask_values {
     core_str_t words[INVOICES_ASK_WORDS];
     int32_t days[INVOICES_ASK_DAYS];
     int32_t cents[INVOICES_ASK_AMOUNTS];
-    uint16_t given;
-    uint16_t review;
+    uint32_t given;
+    uint32_t review;
     uint16_t currency;
     uint8_t kind;
     uint8_t method;
@@ -64,24 +72,24 @@ typedef struct invoices_ask_values {
 
 extern const char *const invoices_ask_field_names[INVOICES_FIELDS];
 
-unsigned char *invoices_ask_emit_invoices_submit_file(ev_out *out, const invoices_submit_file *event, uint32_t tail_bytes);
-unsigned char *invoices_ask_emit_invoices_submit_reading(ev_out *out, const invoices_submit_reading *event,
+__attribute__((warn_unused_result)) unsigned char *invoices_ask_emit_submit_file(ev_out *out, const invoices_submit_file *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *invoices_ask_emit_submit_reading(ev_out *out, const invoices_submit_reading *event,
+                                                                                             uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *invoices_ask_emit_correct(ev_out *out, const invoices_correct *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *invoices_ask_emit_link_payment(ev_out *out, const invoices_link_payment *event,
+                                                                                           uint32_t tail_bytes);
+void invoices_ask_emit_unlink_payment(ev_out *out, const invoices_unlink_payment *event);
+__attribute__((warn_unused_result)) unsigned char *invoices_ask_emit_mark_not_invoice(ev_out *out, const invoices_mark_not_invoice *event,
+                                                                                               uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *invoices_ask_emit_answered_files(ev_out *out, const invoices_answered_files *event,
+                                                                                             uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *invoices_ask_emit_answered_list(ev_out *out, const invoices_answered_list *event,
+                                                                                            uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *invoices_ask_emit_lines_submit(ev_out *out, const invoices_submit_lines *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *invoices_ask_emit_lines_answer(ev_out *out, const invoices_answered_lines *event,
                                                          uint32_t tail_bytes);
-unsigned char *invoices_ask_emit_invoices_correct(ev_out *out, const invoices_correct *event, uint32_t tail_bytes);
-unsigned char *invoices_ask_emit_invoices_link_payment(ev_out *out, const invoices_link_payment *event,
-                                                       uint32_t tail_bytes);
-bool invoices_ask_emit_invoices_unlink_payment(ev_out *out, const invoices_unlink_payment *event);
-unsigned char *invoices_ask_emit_invoices_mark_not_invoice(ev_out *out, const invoices_mark_not_invoice *event,
-                                                           uint32_t tail_bytes);
-unsigned char *invoices_ask_emit_invoices_answered_files(ev_out *out, const invoices_answered_files *event,
-                                                         uint32_t tail_bytes);
-unsigned char *invoices_ask_emit_invoices_answered_list(ev_out *out, const invoices_answered_list *event,
-                                                        uint32_t tail_bytes);
-unsigned char *invoices_ask_emit_lines_submit(ev_out *out, const invoices_submit_lines *event, uint32_t tail_bytes);
-unsigned char *invoices_ask_emit_lines_answer(ev_out *out, const invoices_answered_lines *event,
-                                                         uint32_t tail_bytes);
-const money_invoices_slice *invoices_ask_read_invoices(const ev_view *view);
-const money_ledger_shared_ledger *invoices_ask_read_ledger(const ev_view *view);
+__attribute__((warn_unused_result)) const money_invoices_slice *invoices_ask_read_invoices(const ev_view *view);
+__attribute__((warn_unused_result)) const money_ledger_shared_ledger *invoices_ask_read_ledger(const ev_view *view);
 
 void invoices_ask_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
 
@@ -98,21 +106,25 @@ void invoices_ask_submit_lines(const invoices_ask_run *run);
 void invoices_ask_get_lines(const invoices_ask_run *run);
 void invoices_ask_read_line(const invoices_ask_run *run, const json_value_t *item, uint32_t index, invoices_line *line);
 
-bool invoices_ask_settled(const invoices_ask_run *run);
+__attribute__((warn_unused_result)) bool invoices_ask_settled(const invoices_ask_run *run);
 void invoices_ask_answer_files(const invoices_ask_run *run, invoices_answered_files *answered);
 void invoices_ask_answer_list(const invoices_ask_run *run, invoices_answered_list *answered, core_str_t supplier);
 void invoices_ask_commit(ev_out *out, unsigned char *tail, const core_str_t *parts, uint8_t count);
 
-bool invoices_ask_keys(const invoices_ask_run *run, const char *const *names, uint8_t count);
-bool invoices_ask_bound(const invoices_ask_run *run);
-args_rc invoices_ask_invoice(const invoices_ask_run *run, const char *missing, uint32_t *invoice);
+__attribute__((warn_unused_result)) bool invoices_ask_keys(const invoices_ask_run *run, const char *const *names, uint8_t count);
+__attribute__((warn_unused_result)) bool invoices_ask_bound(const invoices_ask_run *run);
+__attribute__((warn_unused_result)) args_rc invoices_ask_u32(const invoices_ask_run *run, const args_field *field, uint32_t *value);
+__attribute__((warn_unused_result)) args_rc invoices_ask_pick(args_reader *reader, const args_field *field, const args_keys *words, uint8_t *value);
+void invoices_ask_misfit(const invoices_ask_run *run);
+__attribute__((warn_unused_result)) uint16_t invoices_ask_u16(const invoices_ask_run *run, uint64_t value);
+void invoices_ask_invoice(const invoices_ask_run *run, const char *missing, uint32_t *invoice);
 void invoices_ask_offset(const invoices_ask_run *run, uint32_t *offset);
 void invoices_ask_fail_number(const invoices_ask_run *run, const char *before, uint64_t number, const char *after);
-bool invoices_ask_checksum(core_str_t digits, uint8_t checksum[INVOICES_CHECKSUM_BYTES]);
-uint8_t invoices_ask_mime(core_str_t mime_type);
+__attribute__((warn_unused_result)) bool invoices_ask_checksum(core_str_t digits, uint8_t checksum[INVOICES_CHECKSUM_BYTES]);
+__attribute__((warn_unused_result)) uint8_t invoices_ask_mime(core_str_t mime_type);
 
 void invoices_ask_values_read(const invoices_ask_run *run, bool read_outcome, invoices_ask_values *values);
-uint16_t invoices_ask_currency_of(core_str_t code);
-void invoices_ask_copy_code(char *target, uint8_t *length, core_str_t code, size_t capacity);
+__attribute__((warn_unused_result)) uint16_t invoices_ask_currency_of(core_str_t code);
+__attribute__((warn_unused_result)) bool invoices_ask_copy_code(char *target, uint8_t *length, core_str_t code, size_t capacity);
 
 #endif

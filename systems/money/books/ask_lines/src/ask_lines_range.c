@@ -18,14 +18,14 @@ static void ask_lines_choose(args_reader *reader, const args_field *field, const
 static void ask_lines_offset(args_reader *reader, uint32_t *offset) {
     args_field field = {.name = "offset", .wrong = "offset: give a whole number from 0 to 16384.", .low = 0,
                         .high = BOOKS_OFFSET_MAX};
-    uint64_t given = 0;
-    if (args_u64(reader, &field, &given) == ARGS_GIVEN) *offset = (uint32_t)given;
+    uint32_t given = 0;
+    if (args_u32(reader, &field, &given) == ARGS_GIVEN) *offset = given;
 }
 
 static void ask_lines_range_given(const ask_lines_run *run, ask_lines_range *range) {
     args_field source = {.name = "source", .wrong = "source: give bank or cash."};
     args_field status = {.name = "status", .wrong = "status: give unmatched, matched or all."};
-    range->month_given = (uint8_t)(ask_lines_month(run->reader, &range->month) == ARGS_GIVEN ? 1u : 0u);
+    range->month_given = ask_lines_month(run->reader, &range->month) == ARGS_GIVEN ? 1u : 0u;
     (void)ask_lines_day(run->reader, "", "from_date", &range->from_day);
     (void)ask_lines_day(run->reader, "", "to_date", &range->to_day);
     (void)ask_lines_account(run, &range->account);
@@ -92,7 +92,7 @@ void ask_lines_accounts(const ask_lines_run *run) {
     books_answered answered = {.outcome = BOOKS_OUTCOME_READ};
     int32_t month = 0;
     ask_lines_known(run, names, 1);
-    answered.month_given = (uint8_t)(ask_lines_month(run->reader, &month) == ARGS_GIVEN ? 1u : 0u);
+    answered.month_given = ask_lines_month(run->reader, &month) == ARGS_GIVEN ? 1u : 0u;
     if (ask_lines_refused(run)) return;
     answered.month_day = answered.month_given != 0u ? month : ask_lines_this_month(run->today);
     ask_lines_answer(run, &answered, (core_str_t){NULL, 0});

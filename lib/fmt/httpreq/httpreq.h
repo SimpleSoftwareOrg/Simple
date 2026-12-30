@@ -21,7 +21,7 @@
  * HTTP_E_ARG when out or url is NULL, or any of url->host, url->target, product, version is {NULL, len > 0}.
  * Precedence: HTTP_E_ARG, HTTP_E_INVALID, HTTP_E_OVERFLOW. If `out` already has its overflow flag set, a
  * valid call returns HTTP_E_OVERFLOW. */
-http_status_t http_request_write(core_buf_t *out, const http_url_t *url, core_str_t product, core_str_t version);
+__attribute__((warn_unused_result)) http_status_t http_request_write(core_buf_t *out, const http_url_t *url, core_str_t product, core_str_t version);
 
 /* ---- http_request_write_with: the same GET request with a caller-chosen product and extra header fields ---- */
 
@@ -62,8 +62,8 @@ typedef struct http_field_t {
  * unspecified).
  * http_request_write is NOT implemented through this function; with the same product and n_extra == 0 both write
  * the same bytes. */
-http_status_t http_request_write_with(core_buf_t *out, const http_url_t *url, core_str_t product, core_str_t version,
-                                      const http_field_t *extra, size_t n_extra);
+__attribute__((warn_unused_result)) http_status_t http_request_write_with(core_buf_t *out, const http_url_t *url, core_str_t product, core_str_t version,
+                                                                          const http_field_t *extra, size_t n_extra);
 
 /* ---- http_request_write_req: GET, POST or PUT with a caller-chosen product, extra fields and a body ---- */
 
@@ -111,6 +111,6 @@ typedef struct http_req_t {
  * returns HTTP_E_OVERFLOW; a valid call that does not fit returns HTTP_E_OVERFLOW (flag set, content unspecified).
  * http_request_write_with is NOT implemented through this function; for GET with content_type and body empty, both
  * write the same bytes (apart from the Content-Type extra rule above). */
-http_status_t http_request_write_req(core_buf_t *out, const http_url_t *url, const http_req_t *req);
+__attribute__((warn_unused_result)) http_status_t http_request_write_req(core_buf_t *out, const http_url_t *url, const http_req_t *req);
 
 #endif

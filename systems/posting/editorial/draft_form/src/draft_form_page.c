@@ -1,7 +1,7 @@
 #include "systems/posting/editorial/draft_form/src/draft_form_internal.h"
 #include "systems/posting/shared/posting_utf8/posting_utf8.h"
 
-enum { DRAFT_FORM_ORDER = 8 };
+enum { DRAFT_FORM_ORDER = 8, DRAFT_FORM_CENTS_PER_EURO = 100, DRAFT_FORM_CENT_DIGITS = 2 };
 
 static const uint32_t draft_form_short_order[DRAFT_FORM_ORDER] = {
     EDITORIAL_FORM_PART_DATE, EDITORIAL_FORM_PART_TITLE, EDITORIAL_FORM_PART_SHORT, EDITORIAL_FORM_PART_FULL,
@@ -65,7 +65,7 @@ static void draft_form_put_lineup(draft_form_writer *writer, core_str_t names, s
     while (rest.len > 0) {
         core_str_t name;
         core_str_t tail;
-        (void)core_str_split_once(rest, core_str_from_cstr("\n"), &name, &tail);
+        core_str_halve(rest, core_str_from_cstr("\n"), &name, &tail);
         name = core_str_trim((core_str_t){name.ptr, posting_utf8_prefix(name.ptr, name.len, name_max)});
         if (name.len > 0 && !first) draft_form_put_word(writer, ", ");
         first = first && name.len == 0;
@@ -80,9 +80,9 @@ static void draft_form_put_price(draft_form_writer *writer, const draft_text_tic
         draft_form_put_word(writer, words->free);
         return;
     }
-    draft_form_put_number(writer, cents / 100u, 1u);
+    draft_form_put_number(writer, cents / DRAFT_FORM_CENTS_PER_EURO, 1u);
     draft_form_put_word(writer, ".");
-    draft_form_put_number(writer, cents % 100u, 2u);
+    draft_form_put_number(writer, cents % DRAFT_FORM_CENTS_PER_EURO, DRAFT_FORM_CENT_DIGITS);
     draft_form_put_word(writer, ticket->per_couple != 0 ? words->per_couple : words->per_person);
 }
 

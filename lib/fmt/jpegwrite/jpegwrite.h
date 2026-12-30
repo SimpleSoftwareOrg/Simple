@@ -59,8 +59,8 @@ typedef struct jpegwrite_work_t {
     uint8_t rows[JPEGWRITE_STRIP_ROWS][JPEGWRITE_ROW_BYTES_MAX];
 } jpegwrite_work_t;
 
-jpegwrite_rc_t jpegwrite_begin(jpegwrite_work_t *work, const jpegwrite_request_t *request);
-jpegwrite_rc_t jpegwrite_row(jpegwrite_work_t *work, const uint8_t *rgb);
-jpegwrite_rc_t jpegwrite_end(jpegwrite_work_t *work, size_t *length);
+__attribute__((warn_unused_result)) jpegwrite_rc_t jpegwrite_begin(jpegwrite_work_t *work, const jpegwrite_request_t *request);
+__attribute__((warn_unused_result)) jpegwrite_rc_t jpegwrite_row(jpegwrite_work_t *work, const uint8_t *rgb);
+__attribute__((warn_unused_result)) jpegwrite_rc_t jpegwrite_end(jpegwrite_work_t *work, size_t *length);
 
 #endif
