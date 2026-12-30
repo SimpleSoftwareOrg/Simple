@@ -45,7 +45,7 @@ bool model_format(model_run *run, model_member member) {
 
 static int32_t hex_of(char letter) {
     int32_t value = core_parse_hex_nibble(letter);
-    if (letter >= 'A' && letter <= 'F') return -1;
+    if (core_ascii_capital((unsigned char)letter)) return -1;
     return value;
 }
 
