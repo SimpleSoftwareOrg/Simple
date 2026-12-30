@@ -4,11 +4,27 @@
 #include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/ask_labour/tests/ask_labour_fuzz.h"
 
-typedef const char *(*model_menu)(uint8_t pick);
+typedef enum model_menu_id {
+    MODEL_MENU_CONTRACT = 0,
+    MODEL_MENU_PERSON,
+    MODEL_MENU_KIND,
+    MODEL_MENU_HOURS,
+    MODEL_MENU_DAY,
+    MODEL_MENU_END,
+    MODEL_MENU_REFERENCE,
+    MODEL_MENU_MONTH,
+    MODEL_MENU_POSITION,
+    MODEL_MENU_ROLE,
+    MODEL_MENU_OFFSET,
+    MODEL_MENU_DATE,
+    MODEL_MENU_FROM,
+    MODEL_MENU_TO,
+    MODEL_MENU_PART
+} model_menu_id;
 
 typedef struct model_key {
     const char *name;
-    model_menu menu;
+    model_menu_id menu;
 } model_key;
 
 static const char *const contracts_menu[] = {NULL, "1", "2", "3", "99"};
@@ -63,18 +79,44 @@ const char *model_part_text(uint8_t pick) {
     return parts_menu[pick % (sizeof parts_menu / sizeof parts_menu[0])];
 }
 
-static const model_key contract_keys[] = {{"contract", contract_text},       {"person", model_person_text},
-                                          {"kind", kind_text},               {"daily_hours", hours_text},
-                                          {"start_date", model_day_text},    {"end_date", end_text},
-                                          {"reference_months", reference_text}, {"period_start", model_month_text}};
-static const model_key role_keys[] = {{"position", model_position_text}, {"role", model_role_text}};
-static const model_key report_keys[] = {{"month", model_month_text}, {"to_month", model_month_text},
-                                        {"person", model_person_text}, {"offset", model_offset_text}};
-static const model_key coverage_keys[] = {{"date", date_text}, {"from_date", from_text}, {"to_date", to_text},
-                                          {"offset", model_offset_text}};
-static const model_key approve_keys[] = {{"month", model_month_text}};
-static const model_key export_keys[] = {{"month", model_month_text}, {"part", model_part_text},
-                                        {"offset", model_offset_text}};
+static const char *menu_text_more(model_menu_id menu, uint8_t pick) {
+    if (menu == MODEL_MENU_POSITION) return model_position_text(pick);
+    if (menu == MODEL_MENU_ROLE) return model_role_text(pick);
+    if (menu == MODEL_MENU_OFFSET) return model_offset_text(pick);
+    if (menu == MODEL_MENU_DATE) return date_text(pick);
+    if (menu == MODEL_MENU_FROM) return from_text(pick);
+    if (menu == MODEL_MENU_TO) return to_text(pick);
+    return model_part_text(pick);
+}
+
+static const char *menu_text(model_menu_id menu, uint8_t pick) {
+    if (menu == MODEL_MENU_CONTRACT) return contract_text(pick);
+    if (menu == MODEL_MENU_PERSON) return model_person_text(pick);
+    if (menu == MODEL_MENU_KIND) return kind_text(pick);
+    if (menu == MODEL_MENU_HOURS) return hours_text(pick);
+    if (menu == MODEL_MENU_DAY) return model_day_text(pick);
+    if (menu == MODEL_MENU_END) return end_text(pick);
+    if (menu == MODEL_MENU_REFERENCE) return reference_text(pick);
+    if (menu == MODEL_MENU_MONTH) return model_month_text(pick);
+    return menu_text_more(menu, pick);
+}
+
+static const model_key contract_keys[] = {{"contract", MODEL_MENU_CONTRACT},
+                                          {"person", MODEL_MENU_PERSON},
+                                          {"kind", MODEL_MENU_KIND},
+                                          {"daily_hours", MODEL_MENU_HOURS},
+                                          {"start_date", MODEL_MENU_DAY},
+                                          {"end_date", MODEL_MENU_END},
+                                          {"reference_months", MODEL_MENU_REFERENCE},
+                                          {"period_start", MODEL_MENU_MONTH}};
+static const model_key role_keys[] = {{"position", MODEL_MENU_POSITION}, {"role", MODEL_MENU_ROLE}};
+static const model_key report_keys[] = {{"month", MODEL_MENU_MONTH}, {"to_month", MODEL_MENU_MONTH},
+                                        {"person", MODEL_MENU_PERSON}, {"offset", MODEL_MENU_OFFSET}};
+static const model_key coverage_keys[] = {{"date", MODEL_MENU_DATE}, {"from_date", MODEL_MENU_FROM}, {"to_date", MODEL_MENU_TO},
+                                          {"offset", MODEL_MENU_OFFSET}};
+static const model_key approve_keys[] = {{"month", MODEL_MENU_MONTH}};
+static const model_key export_keys[] = {{"month", MODEL_MENU_MONTH}, {"part", MODEL_MENU_PART},
+                                        {"offset", MODEL_MENU_OFFSET}};
 
 typedef struct model_keys {
     const model_key *keys;
@@ -100,7 +142,7 @@ uint32_t labour_model_json(const model_call *call, char *json, uint32_t cap) {
     uint32_t used = put(json, 0, cap, "{");
     bool first = true;
     for (uint32_t index = 0; index < keys.count; index++) {
-        const char *value = keys.keys[index].menu(call->picks[index]);
+        const char *value = menu_text(keys.keys[index].menu, call->picks[index]);
         if (value == NULL) continue;
         used = put(json, used, cap, first ? "\"" : ",\"");
         used = put(json, used, cap, keys.keys[index].name);

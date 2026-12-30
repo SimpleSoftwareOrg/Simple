@@ -121,7 +121,8 @@ static void fold_one(uint16_t kind, const unsigned char *payload, uint32_t len, 
     const ev_selector *selector = &viva_parse_module.selectors[0];
     ev_head head = {.len = len, .kind = kind, .seq = seq};
     for (uint16_t index = 0; index < selector->fold_count; index++) {
-        if (selector->folds[index].kind == kind) selector->folds[index].fold(&host_state.walk, &head, payload);
+        const ev_fold *fold = &selector->folds[index];
+        if (fold->kind == kind) fold->fold(&host_state.walk, &head, payload);
     }
 }
 
