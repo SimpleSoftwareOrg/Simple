@@ -1,6 +1,14 @@
 #include "lib/base/core/narrow.h"
 #include "lib/io/reqtime/src/reqtime_internal.h"
 
+static int64_t next_number(reqtime *times) {
+    int64_t now = posix_clock_utc_us(times->book.clock);
+    if (now <= 0) return 0;
+    if (now <= times->numbered) now = times->numbered + 1;
+    times->numbered = now;
+    return now;
+}
+
 static reqtime_conn *conn_of(reqtime_line *line, uint32_t place) {
     return line != NULL && place < REQTIME_CONNS && line->conns[place].used ? &line->conns[place] : NULL;
 }
@@ -19,6 +27,7 @@ static void take_lead(reqtime_conn *conn, const char *bytes, size_t len) {
 void reqtime_taken(reqtime_line *line, uint32_t conn, core_str_t bytes) {
     reqtime_conn *asked = conn_of(line, conn);
     if (asked == NULL || asked->answered) return;
+    if (asked->bytes_in == 0) asked->number = next_number(line->times);
     asked->whole = reqtime_look(&line->times->book);
     asked->begun = asked->whole;
     asked->bytes_in = plus_bytes(asked->bytes_in, bytes.len);
@@ -79,7 +88,7 @@ static void conn_ends(reqtime_line *line, reqtime_conn *conn) {
     row.send_us = reqtime_between(conn->first.at_us + row.reader_us, conn->last_us);
     row.longest_us = conn->unseen_us;
     reqtime_spread(&row, &conn->begun, &conn->first);
-    reqtime_date(times, &row, conn->whole.at_us);
+    row.began_us = conn->number;
     reqtime_put(&times->store, &row, TIMEROW_LAYOUT);
 }
 
@@ -134,4 +143,21 @@ void reqtime_begins(reqtime_line *line, uint32_t conn) {
 void reqtime_named(reqtime_line *line, uint32_t conn, core_str_t name) {
     reqtime_conn *asked = conn_of(line, conn);
     if (asked != NULL && name.len > 0) timerow_name(&asked->named, name);
+}
+
+int64_t reqtime_number(const reqtime_line *line, uint32_t conn) {
+    return line != NULL && conn < REQTIME_CONNS && line->conns[conn].used ? line->conns[conn].number : 0;
+}
+
+void reqtime_tap(reqtime_line *line, const timetap *tap) {
+    timerow row = timetap_row(tap);
+    int64_t now;
+    if (line == NULL) return;
+    now = posix_clock_utc_us(line->times->book.clock);
+    row.began_us = now > 0 ? now : 0;
+    if (reqtime_tap_has_room(line->times, row.began_us)) {
+        reqtime_put(&line->times->store, &row, TIMEROW_LAYOUT_TAP);
+    } else {
+        reqtime_lose(&line->times->store, 1);
+    }
 }

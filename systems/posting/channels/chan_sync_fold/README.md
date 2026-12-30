@@ -26,11 +26,14 @@ assertions in `chan_sync` keep both equal to the editorial catalog constants.
   unauthorized channel and schedules a listing check, a refused key halts the channel and
   keeps the item queued, other terminal results free it. A refusal of our own (HTTP status 0 with `CONTENT_REFUSED` or
   `NOT_CONFIGURED`) and a refused edit or deletion leave the failure streak as it is. A new post that is live or may be out sets `last_post_utc`. A
+  quota call (a look with a zero publication id) belongs to no item; when it ends without a reading only its number is cleared. A
   `QUEUE_BUSY` with a zero publication id and no call is the room signal: it clears that `no_room` bit and starts the 60 s hold.
 - `chan_sync_book_on_quota_read`: stores the reading; a full one holds the channel, one with room ends a hold for the quota.
 - `chan_sync_book_on_quota_failed`: forgets the reading; a refused key halts the channel, every other result holds it for a while.
 - `chan_sync_book_on_check_wanted`: puts the item to wait for the look with that number.
 - `chan_sync_book_on_check_result`: counts the look; `ABSENT` makes the item due again.
+- `chan_sync_book_on_outcall_go`: notes that the call of an item has left; `chan_sync_ends_at_start` says whether a restart ends that item.
+- `chan_sync_book_on_picture_wanted`, `chan_sync_book_on_picture_said`: hand the question and the answer about a picture to its row.
 - `chan_sync_book_on_alert`: an alert that stops halts the channel; `UNKNOWN_GAVE_UP` frees the item.
 - `chan_sync_item_set_stage`: sets stage, step, operation and resets call, wait, fresh, checks and retry count.
 - `chan_sync_item_leaves_as`: the step a send leaves with, taken from the service in `channels.started`; a whole post (`SINGLE`) starts anew, without stage, album and container.
