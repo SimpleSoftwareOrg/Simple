@@ -117,7 +117,7 @@ async function onlyAnAnswerEndsTheMode() {
   page.seen.status = 200;
   await page.does("_go", { to: "/bar" });
   assert.equal(page.at(), "/bar?try=3");
-  page.seen.extra = { over: OVER };
+  page.seen.extra = { ended: OVER };
   await page.does("_go", { to: "/shifts" });
   assert.equal(page.words(), OVER);
   assert.equal(page.seen.place, "/shifts");

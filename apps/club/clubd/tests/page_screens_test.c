@@ -23,12 +23,12 @@ static void t_a_kept_block_takes_the_place_of_the_built_in_one(ctest_t *test) {
 static void t_a_try_is_shown_to_owners_with_a_line_and_to_nobody_else(ctest_t *test) {
     static const page_screens_look_case looks[] = {
         {"/nights?try=1", "page01", "Three nights as a list", "This try is not here"},
-        {"/nights?try=1", "page01", "\"text\":\"Trying: you see the new version\"", "\"over\""},
+        {"/nights?try=1", "page01", "\"text\":\"Trying: you see the new version\"", "\"ended\""},
         {"/nights?try=1", "page01", "\"name\":\"screens.keep\",\"context\":{\"number\":\"1\"}", "This try is not here"},
-        {"/nights?try=1", "page02", "\"over\":\"This try is not here any more, or it is not yours. You see what everybody has now.\"", "Three nights"},
+        {"/nights?try=1", "page02", "\"ended\":\"This try is not here any more, or it is not yours. You see what everybody has now.\"", "Three nights"},
         {"/nights?try=1", "page02", "Earlier nights", "screens.keep"},
         {"/nights?try=1", "page02", "Earlier nights", "_try"},
-        {"/nights?try=1.before", "page02", "\"over\"", "_try"},
+        {"/nights?try=1.before", "page02", "\"ended\"", "_try"},
         {"/nights", "page01", "Earlier nights", "Three nights"},
         {"/nights", "page01", "Earlier nights", "_try"},
     };

@@ -459,7 +459,7 @@ function untry(words) {
 
 async function take(text, sent, began, tag) {
   const page = read(text);
-  if (page.over) untry(page.over);
+  if (page.ended) untry(page.ended);
   page.at = goal.at;
   const from = top()?.at;
   const lines = [...(page.stamp ? laid(page) : parted(page))];

@@ -889,6 +889,7 @@ c_test(
         ":club_script",
         ":club_style",
         ":club_style_wide",
+        ":club_try",
         ":keys",
         ":keys_page",
         ":keys_script",

@@ -38,7 +38,7 @@ static void t_before_is_what_stands_in_the_page_and_in_the_menu(ctest_t *test) {
         {"/shifts?try=1.before", "page01", "\"name\":\"screens.keep\"", "\u00b7 New"},
         {"/nights?try=1.before", "page01", "\"label\":\"My shifts\"", "\"label\":\"Working times\""},
         {"/nights?try=1.before", "page01", "\"to\":\"/shifts?try=1.before\"}", "\"to\":\"/shifts?try=1\"}"},
-        {"/nights?try=1.before", "page01", "{\"to\":\"/nights?try=1\",\"turn\":true}", "\"over\""},
+        {"/nights?try=1.before", "page01", "{\"to\":\"/nights?try=1\",\"turn\":true}", "\"ended\""},
     };
     CHECK(test, page_screens_start() && strip_tried(strip_shifts));
     page_screens_all(test, looks, sizeof looks / sizeof looks[0]);
@@ -51,7 +51,7 @@ static void t_another_page_says_where_it_differs(ctest_t *test) {
         {"/nights?try=2", "page01", "Earlier nights \u00b7 Changed", "\"_try__here\""},
         {"/shifts?try=2", "page01", "Nothing differs on this page. It differs on:", "\u00b7 Changed"},
         {"/shifts?try=2", "page01", "\"context\":{\"to\":\"/nights?try=2\"}", ", changed\""},
-        {"/shifts?try=3", "page01", "No page shows this block yet. In this try it stands at the end of every page.", "\"over\""},
+        {"/shifts?try=3", "page01", "No page shows this block yet. In this try it stands at the end of every page.", "\"ended\""},
         {"/shifts?try=3", "page01", "Late nights as a list", "\"_try__way0\""},
         {"/shifts?try=3.before", "page01", "No page shows this block yet.", "\"text\":\"Late nights as a list\""},
     };
@@ -64,7 +64,7 @@ static void t_another_page_says_where_it_differs(ctest_t *test) {
 static void t_an_older_number_cannot_be_kept_and_the_way_out_is_said(ctest_t *test) {
     static const page_screens_look_case looks[] = {
         {"/shifts?try=1", "page01", "Somebody has changed this page since. Ask Claude to make the try again.", "\"screens.keep\""},
-        {"/shifts?try=1", "page01", "\"name\":\"screens.drop\",\"context\":{\"number\":\"1\"}", "\"over\""},
+        {"/shifts?try=1", "page01", "\"name\":\"screens.drop\",\"context\":{\"number\":\"1\"}", "\"ended\""},
         {"/shifts?try=1", "page01", "{\"text\":\"Title: \\\"Working times\\\", before \\\"Later\\\"\"}", "before \\\"My shifts\\\""},
         {"/shifts?try=1", "page01", "\"_try__Before\"", "\"_try__keep\""},
     };
@@ -74,12 +74,12 @@ static void t_an_older_number_cannot_be_kept_and_the_way_out_is_said(ctest_t *te
 
 static void t_a_try_that_ended_is_said_and_leaves_no_trace(ctest_t *test) {
     static const page_screens_look_case kept[] = {
-        {"/shifts?try=1", "page01", "\"over\":\"This try is kept. You see what everybody has now.\"", "\"_try\""},
-        {"/shifts?try=1", "page02", "\"over\":\"This try is not here any more, or it is not yours. You see what everybody has now.\"", "is kept"},
+        {"/shifts?try=1", "page01", "\"ended\":\"This try is kept. You see what everybody has now.\"", "\"_try\""},
+        {"/shifts?try=1", "page02", "\"ended\":\"This try is not here any more, or it is not yours. You see what everybody has now.\"", "is kept"},
     };
     static const page_screens_look_case dropped[] = {
-        {"/shifts?try=2", "page01", "\"over\":\"This try is not here any more, or it is not yours. You see what everybody has now.\"", "\"_try\""},
-        {"/shifts", "page01", "Working times", "\"over\""},
+        {"/shifts?try=2", "page01", "\"ended\":\"This try is not here any more, or it is not yours. You see what everybody has now.\"", "\"_try\""},
+        {"/shifts", "page01", "Working times", "\"ended\""},
     };
     CHECK(test, page_screens_start() && strip_tried(strip_shifts) && page_screens_keep(1));
     page_screens_all(test, kept, sizeof kept / sizeof kept[0]);
