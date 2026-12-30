@@ -74,6 +74,12 @@ static void t_a_tab_opens(ctest_t *test) {
     CHECK_EQ_STR(test, kit_after("tiles(1:a,1:b)", "open b"), "tiles(1:a,1:b)");
 }
 
+static void t_the_last_tab_is_put_in_and_opened(ctest_t *test) {
+    CHECK_EQ_STR(test, kit_after("tabs(a,b,c,d,e,f,g)", "add h"), "tabs(a,b,c,d,e,f,g,h*)");
+    CHECK_EQ_STR(test, kit_after("tabs(a,b,c,d,e,f,g)", "add h into g 7"), "tabs(a,b,c,d,e,f,g,h*)");
+    CHECK_EQ_STR(test, kit_after("tabs(a,b,c,d,e,f,g,h)", "open h"), "tabs(a,b,c,d,e,f,g,h*)");
+}
+
 static void t_a_panel_gets_its_place_on_the_phone(ctest_t *test) {
     CHECK_EQ_STR(test, kit_after("tabs(a,b)", "phone b 0"), "tabs(a,b);phone(b)");
     CHECK_EQ_STR(test, kit_after("tabs(a,b,c);phone(b,c)", "phone a 1"), "tabs(a,b,c);phone(b,a,c)");
@@ -95,4 +101,5 @@ CTEST_SUITE("layout_lines",
             {"a_tile_gets_its_width", t_a_tile_gets_its_width},
             {"tabs_become_tiles_and_back_in_the_same_order", t_tabs_become_tiles_and_back_in_the_same_order},
             {"a_tab_opens", t_a_tab_opens},
+            {"the_last_tab_is_put_in_and_opened", t_the_last_tab_is_put_in_and_opened},
             {"a_panel_gets_its_place_on_the_phone", t_a_panel_gets_its_place_on_the_phone})
