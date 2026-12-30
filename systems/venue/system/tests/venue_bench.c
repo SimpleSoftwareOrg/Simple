@@ -9,27 +9,23 @@
 #include "systems/venue/system/venue_system.h"
 
 static void describe_routes(venue_bench *bench) {
-    bench->routes[0] = (ev_route){.from = VENUE_BENCH_FRONT, .from_kind = MCP_CALL_REQUEST_1,
-                                  .into = VENUE_BENCH_VENUE, .into_kind = VENUE_FOREIGN_CALL_REQUEST_1,
-                                  .entry = &call_request_1_entry};
-    bench->routes[1] = (ev_route){.from = VENUE_BENCH_FRONT, .from_kind = MCP_ENDPOINTS_VERDICT,
-                                  .into = VENUE_BENCH_VENUE, .into_kind = VENUE_FOREIGN_ENDPOINTS_VERDICT,
-                                  .entry = &endpoints_verdict_entry};
-    bench->routes[2] = (ev_route){.from = VENUE_BENCH_MONEY, .from_kind = MONEY_SALES_NIGHT_FIGURES,
-                                  .into = VENUE_BENCH_VENUE, .into_kind = VENUE_FOREIGN_MONEY_SALES_NIGHT_FIGURES,
-                                  .entry = &money_sales_night_figures_entry};
-    bench->routes[3] = (ev_route){.from = VENUE_BENCH_MONEY, .from_kind = BOOKS_FISCAL_DEVICE_SET,
-                                  .into = VENUE_BENCH_VENUE, .into_kind = VENUE_FOREIGN_BOOKS_FISCAL_DEVICE_SET,
-                                  .entry = &books_fiscal_device_set_entry};
-    bench->routes[4] = (ev_route){.from = VENUE_BENCH_FRONT, .from_kind = NOTIFY_OPENED,
-                                  .into = VENUE_BENCH_VENUE, .into_kind = VENUE_FOREIGN_NOTIFY_OPENED,
-                                  .entry = &notify_opened_entry};
-    bench->routes[5] = (ev_route){.from = VENUE_BENCH_FRONT, .from_kind = NOTIFY_REJECTED,
-                                  .into = VENUE_BENCH_VENUE, .into_kind = VENUE_FOREIGN_NOTIFY_REJECTED,
-                                  .entry = &notify_rejected_entry};
-    bench->routes[6] = (ev_route){.from = VENUE_BENCH_VENUE, .from_kind = VENUE_FOREIGN_NOTIFY_RAISE,
-                                  .into = VENUE_BENCH_FRONT, .into_kind = NOTIFY_RAISE,
-                                  .entry = &notify_raise_entry};
+    static const ev_route table[VENUE_BENCH_ROUTES] = {
+        {.from = VENUE_BENCH_FRONT, .from_kind = MCP_CALL_REQUEST_1,
+         .into = VENUE_BENCH_VENUE, .into_kind = VENUE_FOREIGN_CALL_REQUEST_1, .entry = &call_request_1_entry},
+        {.from = VENUE_BENCH_FRONT, .from_kind = MCP_ENDPOINTS_VERDICT,
+         .into = VENUE_BENCH_VENUE, .into_kind = VENUE_FOREIGN_ENDPOINTS_VERDICT, .entry = &endpoints_verdict_entry},
+        {.from = VENUE_BENCH_MONEY, .from_kind = MONEY_SALES_NIGHT_FIGURES,
+         .into = VENUE_BENCH_VENUE, .into_kind = VENUE_FOREIGN_MONEY_SALES_NIGHT_FIGURES, .entry = &money_sales_night_figures_entry},
+        {.from = VENUE_BENCH_MONEY, .from_kind = BOOKS_FISCAL_DEVICE_SET,
+         .into = VENUE_BENCH_VENUE, .into_kind = VENUE_FOREIGN_BOOKS_FISCAL_DEVICE_SET, .entry = &books_fiscal_device_set_entry},
+        {.from = VENUE_BENCH_FRONT, .from_kind = NOTIFY_OPENED,
+         .into = VENUE_BENCH_VENUE, .into_kind = VENUE_FOREIGN_NOTIFY_OPENED, .entry = &notify_opened_entry},
+        {.from = VENUE_BENCH_FRONT, .from_kind = NOTIFY_REJECTED,
+         .into = VENUE_BENCH_VENUE, .into_kind = VENUE_FOREIGN_NOTIFY_REJECTED, .entry = &notify_rejected_entry},
+        {.from = VENUE_BENCH_VENUE, .from_kind = VENUE_FOREIGN_NOTIFY_RAISE,
+         .into = VENUE_BENCH_FRONT, .into_kind = NOTIFY_RAISE, .entry = &notify_raise_entry},
+    };
+    memcpy(bench->routes, table, sizeof table);
 }
 
 void venue_bench_describe(venue_bench *bench) {
