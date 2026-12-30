@@ -145,13 +145,23 @@ static bool share_of(uint32_t taps) {
 static void t_taps_have_an_eighth_of_a_day_and_requests_the_rest(ctest_t *test) {
     const uint32_t share = 1000;
     uint32_t lost;
+    uint64_t size;
     CHECK(test, reqtime_kit_start(TIMEROW_CALL) && share_of(share));
     CHECK(test, taps_until_full(MANY * TURNS) <= share && taps_until_full(1) == 0);
-    CHECK(test, flushed() && reqtime_kit_size(FILE_TODAY) > (uint64_t)(share / 2) * TIMEROW_BYTES);
-    CHECK(test, reqtime_kit_size(FILE_TODAY) <= (uint64_t)share * TIMEROW_BYTES);
+    CHECK(test, flushed());
+    size = reqtime_kit_size(FILE_TODAY) / TIMEROW_BYTES;
+    CHECK(test, size > share / 2 && size <= share);
     lost = reqtime_kit_times.store.lost;
-    CHECK(test, lost > 0 && written(MANY) && reqtime_kit_times.store.lost == lost);
-    CHECK(test, share_of(share));
+    CHECK(test, lost > 0 && written(MANY));
+    CHECK_EQ_U64(test, reqtime_kit_times.store.lost, lost);
+    reqtime_kit_end();
+}
+
+static void t_the_next_program_knows_the_taps_of_the_day(ctest_t *test) {
+    const uint32_t share = 1000;
+    CHECK(test, reqtime_kit_start(TIMEROW_CALL) && share_of(share));
+    CHECK(test, taps_until_full(MANY * TURNS) <= share);
+    CHECK(test, flushed() && share_of(share));
     catch_up();
     CHECK_EQ_U64(test, taps_until_full(1), 0);
     reqtime_kit_day();
@@ -194,5 +204,6 @@ CTEST_SUITE("reqtime_follow", {"a_row_is_counted_once_when_it_is_in_the_file", t
             {"a_long_file_is_read_in_pieces", t_a_long_file_is_read_in_pieces},
             {"a_tap_is_in_the_file_and_in_no_sum", t_a_tap_is_in_the_file_and_in_no_sum},
             {"taps_have_an_eighth_of_a_day_and_requests_the_rest", t_taps_have_an_eighth_of_a_day_and_requests_the_rest},
+            {"the_next_program_knows_the_taps_of_the_day", t_the_next_program_knows_the_taps_of_the_day},
             {"a_torn_row_and_a_row_of_another_kind_are_passed_over", t_a_torn_row_and_a_row_of_another_kind_are_passed_over},
             {"a_row_of_yesterday_that_comes_late_is_counted", t_a_row_of_yesterday_that_comes_late_is_counted})
