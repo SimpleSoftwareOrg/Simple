@@ -8,9 +8,9 @@ enum { CLAIM_GROWTH = 2 };
 
 static uint32_t raised(uint32_t safe_kib, uint32_t allowed_kib, uint32_t largest_kib) {
     uint64_t least_kib = allowed_kib == 0 ? 1u : CLAIM_GROWTH * (uint64_t)allowed_kib;
+    uint32_t capped = core_at_most_u32(least_kib, largest_kib);
     if (safe_kib == DEMAND_UNKNOWN || allowed_kib == DEMAND_UNKNOWN) return safe_kib;
-    if (least_kib > largest_kib) least_kib = largest_kib;
-    return safe_kib > least_kib ? safe_kib : least_kib & UINT32_MAX;
+    return safe_kib > capped ? safe_kib : capped;
 }
 
 static bool fits_an_empty_machine(const placesim *sim, const placerule_job *job) {
@@ -58,7 +58,7 @@ static void sort_waiting(placesim *sim) {
         placerule_job job = waiting[index];
         uint64_t wait_ms = sim->now_ms - sim->plan->jobs[job.number].asked_ms;
         uint32_t place = index;
-        job.wait_ms = placesim_smaller(wait_ms, PLACERULE_WAIT_MOST_MS) & UINT32_MAX;
+        job.wait_ms = core_at_most_u32(wait_ms, PLACERULE_WAIT_MOST_MS);
         for (; place > 0 && job_before(sim, &job, &waiting[place - 1u]); place--) waiting[place] = waiting[place - 1u];
         waiting[place] = job;
     }

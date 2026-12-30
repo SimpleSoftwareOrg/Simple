@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/sim/landsim/src/landsim_internal.h"
 
 typedef struct red_check {
@@ -13,9 +14,12 @@ typedef struct red_check {
 landblame_seen landsim_seen(const landsim *sim, const landworld_stack *stack, uint32_t check) {
     const landbook_key key = {landworld_key(sim->world, stack, check), check};
     const landbook_seen seen = landbook_look(sim->state.book, LANDSIM_ROWS, &key);
-    landblame_seen known = {.reds = seen.reds & UINT8_MAX, .red_machines = seen.red_machines & UINT8_MAX, .green = seen.green};
+    landblame_seen known = {.reds = core_at_most_u8(seen.reds, LANDBOOK_REDS),
+                            .red_machines = core_at_most_u8(seen.red_machines, LANDWORLD_MACHINES), .green = seen.green};
     if (seen.reds == LANDBOOK_REDS) known.red_machines = LANDBOOK_REDS;
-    else if (seen.red_machines == 1 && !seen.green && seen.reds + 1u >= LANDBLAME_FEWEST_REDS) known.red_machines = landsim_witnesses(sim, &key) & UINT8_MAX;
+    else if (seen.red_machines == 1 && !seen.green && seen.reds + 1u >= LANDBLAME_FEWEST_REDS) {
+        known.red_machines = core_at_most_u8(landsim_witnesses(sim, &key), LANDWORLD_MACHINES);
+    }
     return known;
 }
 
@@ -73,7 +77,8 @@ static void put_verdict(landsim *sim) {
     const uint32_t records = sim->records;
     const bool may_act = landsim_put(sim);
     if (fact->kind != LANDLINE_LEFT || sim->records == records) return;
-    if (!landscore_sent_back(sim->score, sim->world, fact->change & UINT16_MAX)) sim->stuck = true;
+    uint16_t change = 0;
+    if (!core_narrow_u16(fact->change, &change) || !landscore_sent_back(sim->score, sim->world, change)) sim->stuck = true;
     if (may_act && !landworld_send_back(sim->world, fact->change)) sim->stuck = true;
 }
 

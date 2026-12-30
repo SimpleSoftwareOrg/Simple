@@ -18,6 +18,7 @@ c_library(
         "placesim.h",
         "src/placesim_internal.h",
     ],
+    deps = ["//lib/base/core:core"],
     exported_deps = [
         "//lib/ds/accountroom:accountroom",
         "//lib/ds/demand:demand",

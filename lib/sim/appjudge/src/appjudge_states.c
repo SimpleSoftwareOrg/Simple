@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/sim/appjudge/src/appjudge_internal.h"
 
 typedef struct seat {
@@ -115,7 +116,7 @@ static void mark_put(appjudge *judge, uint32_t index) {
     uint32_t marks = judge->marks[index];
     if (judge->origin == APPJUDGE_BY_OTHER && (marks & APPJUDGE_BY_OTHER) != 0) marks |= APPJUDGE_BY_OTHERS;
     marks |= judge->origin;
-    judge->marks[index] = marks & UINT8_MAX;
+    judge->marks[index] = core_at_most_u8(marks, UINT8_MAX);
 }
 
 static void fold_touch(sweep *run, const seat *place) {

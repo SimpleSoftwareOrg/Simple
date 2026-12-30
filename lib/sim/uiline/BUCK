@@ -13,6 +13,7 @@ c_library(
         "src/uiline_internal.h",
         "uiline.h",
     ],
+    deps = ["//lib/base/core:core"],
     exported_deps = [
         "//lib/io/posix_unix:posix_unix",
         "//lib/sim/simclock:simclock",
