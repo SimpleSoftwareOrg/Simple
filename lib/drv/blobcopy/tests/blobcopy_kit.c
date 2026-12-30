@@ -335,9 +335,14 @@ void blobcopy_kit_walk(uint32_t side_id) {
     blobcopy_look_over(copy, BLOBCOPY_KIT_LIST_TWO);
 }
 
+static void turn_side(uint32_t side) {
+    blobcopy *copy = &blobcopy_kit_world.sides[side].copy;
+    testfit_sure(blobcopy_turn(copy, blobcopy_kit_world.now_ms, BLOBCOPY_KIT_FRAMES) <= BLOBCOPY_KIT_FRAMES);
+}
+
 void blobcopy_kit_round(void) {
-    (void)blobcopy_turn(&blobcopy_kit_world.sides[BLOBCOPY_KIT_COPY].copy, blobcopy_kit_world.now_ms, BLOBCOPY_KIT_FRAMES);
-    (void)blobcopy_turn(&blobcopy_kit_world.sides[BLOBCOPY_KIT_LEAD].copy, blobcopy_kit_world.now_ms, BLOBCOPY_KIT_FRAMES);
+    turn_side(BLOBCOPY_KIT_COPY);
+    turn_side(BLOBCOPY_KIT_LEAD);
     blobcopy_kit_world.now_ms++;
 }
 
