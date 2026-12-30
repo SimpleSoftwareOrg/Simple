@@ -127,7 +127,10 @@ static void version_read_on(const root_crew *crew) {
     root_times *watch = &crew->memory->times;
     core_str_t digits = {NULL, 0};
     if (watch->versioned || !watch->serving || ports->read_on == NULL || !nobody_waits(crew->memory)) return;
-    if (!ports->read_on(ports->program, &digits)) return;
+    if (!ports->read_on(ports->program, &digits)) {
+        drvloop_stay_awake(&crew->memory->loop);
+        return;
+    }
     watch->versioned = true;
     timelife_digits(watch->version, digits);
     if (digits.len > 0) live(crew, TIMELIFE_VERSION);

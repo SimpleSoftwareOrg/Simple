@@ -12,7 +12,7 @@
 #include "lib/io/reqtime/row/timerow.h"
 #include "lib/sim/hostsim/tests/j1.h"
 
-enum { PATH_BYTES = 512, EVENT_BYTES = 8388608, ROWS = 512, LIVES = 4, FOLDER_MODE = 0700, AFTER_MS = 11000, SLICES = 5, SLICES_NEVER = 100000 };
+enum { PATH_BYTES = 512, EVENT_BYTES = 8388608, ROWS = 512, LIVES = 4, FOLDER_MODE = 0700, AFTER_MS = 11000, SLICES = 40, SLICES_NEVER = 1000 };
 
 typedef enum { FOLDER_GIVEN = 0, FOLDER_REFUSED, FOLDER_ABSENT } folder_kind;
 
@@ -348,9 +348,12 @@ static void t_a_program_says_when_it_serves_and_when_it_stops(ctest_t *test) {
 }
 
 static void t_the_version_follows_the_start_and_no_call_waits_for_it(ctest_t *test) {
-    size_t bytes = 0;
-    CHECK(test, served_and_stopped(&bytes));
+    CHECK(test, ready(true) && hostsim_start(&j1_sim) == HOSTSIM_RUNNING && slices_left > 1);
+    client_that_waits = j1_call("alpha", "service_reader");
+    CHECK(test, hostsim_settle(&j1_sim) == HOSTSIM_RUNNING && answered(client_that_waits));
+    CHECK_EQ_I64(test, hostsim_stop(&j1_sim), ROOT_EXIT_OK);
     CHECK_EQ_U64(test, rows_read(), 1);
+    CHECK_EQ_U64(test, lives_read, 3);
     CHECK_EQ_U64(test, timelife_text(lives[0].host).len, 0);
     CHECK(test, core_str_eq(timelife_text(lives[1].host), core_str_from_cstr("0123456789ab")));
     CHECK(test, core_str_eq(timelife_text(lives[2].application), core_str_from_cstr("0123456789ab")));
@@ -365,10 +368,18 @@ static void t_nothing_is_written_at_the_end_without_space(ctest_t *test) {
     CHECK_EQ_U64(test, rows_read(), 0);
 }
 
-static void t_the_end_writes_what_is_held(ctest_t *test) {
+static void t_a_program_that_ends_early_leaves_its_start(ctest_t *test) {
     CHECK(test, ready(true));
     slices_left = SLICES_NEVER;
-    CHECK(test, running());
+    CHECK_EQ_I64(test, hostsim_start(&j1_sim), HOSTSIM_RUNNING);
+    times_end();
+    CHECK_EQ_U64(test, rows_read(), 0);
+    CHECK_EQ_U64(test, lives_read, 1);
+    CHECK(test, lives[0].kind == TIMELIFE_START && timelife_text(lives[0].host).len == 0);
+}
+
+static void t_the_end_writes_what_is_held(ctest_t *test) {
+    CHECK(test, ready(true) && running());
     CHECK(test, j1_call("alpha", "service_reader") < HOSTSIM_CLIENTS);
     CHECK_EQ_I64(test, hostsim_settle(&j1_sim), HOSTSIM_RUNNING);
     CHECK_EQ_U64(test, folder_writes, 0);
@@ -376,8 +387,7 @@ static void t_the_end_writes_what_is_held(ctest_t *test) {
     times_end();
     CHECK_EQ_U64(test, folder_writes, 1);
     CHECK_EQ_U64(test, rows_read(), 1);
-    CHECK_EQ_U64(test, lives_read, 1);
-    CHECK(test, lives[0].kind == TIMELIFE_START && timelife_text(lives[0].host).len == 0);
+    CHECK_EQ_U64(test, lives_read, 2);
 }
 
 static void t_a_new_folder_is_for_the_program_alone(ctest_t *test) {
@@ -407,6 +417,7 @@ CTEST_SUITE("hostsim_times",
             {"every_time_it_stops_working_is_told_once", t_every_time_it_stops_working_is_told_once},
             {"nothing_is_written_while_the_disk_is_short_of_space", t_nothing_is_written_while_the_disk_is_short_of_space},
             {"nothing_is_written_at_the_end_without_space", t_nothing_is_written_at_the_end_without_space},
+            {"a_program_that_ends_early_leaves_its_start", t_a_program_that_ends_early_leaves_its_start},
             {"the_end_writes_what_is_held", t_the_end_writes_what_is_held},
             {"a_new_folder_is_for_the_program_alone", t_a_new_folder_is_for_the_program_alone},
             {"one_line_of_the_settings_switches_them_off", t_one_line_of_the_settings_switches_them_off})

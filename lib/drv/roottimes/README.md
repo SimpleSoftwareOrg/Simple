@@ -9,7 +9,8 @@ the rows their names. Nothing here can stop the server.
 - Nothing is written while the disk is short of space.
 - A program that listens leaves a `start`, one that ends in order a `stop`. A program that never served leaves neither.
 - The version of a `start` is not known yet. The program reads its own file, opened before anything else, after its port is open: 64 KiB at the end of a
-  turn in which nobody is connected and nothing is due. A request that comes in just then waits for one such piece, about 3.6 M instructions. When
+  turn in which nobody is connected and nothing is due. The loop does not sleep between two pieces, so the whole takes a moment. A request that comes in
+  just then waits for one piece, about 3.6 M instructions. When
   the file is read the row `version` follows. A program that ends before leaves its `start` all the same. An application that is loaded from a file will have
   its digest in the name of that file, so then this is only for the program that loads it.
 
