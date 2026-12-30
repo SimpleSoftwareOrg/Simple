@@ -1,0 +1,4 @@
+[module."//lib/sim/simforeign:simforeign"]
+callbacks = [
+    "ports_kfs_ops_t.read_all",
+]

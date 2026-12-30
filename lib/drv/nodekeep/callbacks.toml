@@ -1,0 +1,14 @@
+[module."//lib/drv/nodekeep:nodekeep"]
+callbacks = [
+    "nodekeep_boxes.start",
+    "nodekeep_line.send",
+    "ports_kfs_ops_t.list",
+    "ports_kfs_ops_t.read_all",
+    "ports_kfs_ops_t.remove",
+    "ports_kfs_ops_t.replace",
+]
+
+[module."//lib/drv/nodekeep:nodekeep_kit"]
+callbacks = [
+    "ports_kfs_ops_t.replace",
+]

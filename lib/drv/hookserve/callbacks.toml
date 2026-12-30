@@ -1,0 +1,11 @@
+[module."//lib/drv/hookserve:hookserve"]
+callbacks = [
+    "ports_clock_ops_t.now_ms",
+    "ports_wall_ops_t.now_utc",
+]
+
+[module."//lib/drv/hookserve:hookserve_kit"]
+callbacks = [
+    "ports_kfs_ops_t.list",
+    "ports_kfs_ops_t.replace",
+]

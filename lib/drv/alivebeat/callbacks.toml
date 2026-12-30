@@ -1,0 +1,4 @@
+[module."//lib/drv/alivebeat:alivebeat"]
+callbacks = [
+    "alivebeat_port.send",
+]

@@ -38,6 +38,22 @@ void core_buf_put(core_buf_t *b, const void *p, size_t n) {
     b->data[b->len] = '\0';
 }
 
+void core_buf_insert(core_buf_t *b, size_t at, const void *p, size_t n) {
+    size_t behind;
+    if (b == NULL || b->overflow || (n == 0 && at <= b->len)) {
+        return;
+    }
+    if (p == NULL || at > b->len || b->cap == 0 || n > b->cap - 1 - b->len) {
+        b->overflow = true;
+        return;
+    }
+    behind = b->len - at;
+    memmove(b->data + at + n, b->data + at, behind);
+    memcpy(b->data + at, p, n);
+    b->len += n;
+    b->data[b->len] = '\0';
+}
+
 void core_buf_put_str(core_buf_t *b, core_str_t s) {
     core_buf_put(b, s.ptr, s.len);
 }
