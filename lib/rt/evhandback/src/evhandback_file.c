@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/rt/evhandback/src/evhandback_internal.h"
 
 static const char EVHANDBACK_POISON_SUFFIX[] = ".poisoned";
@@ -21,8 +22,8 @@ bool evhandback_is_poison_mark(core_str_t base, core_str_t candidate) {
 }
 
 static bool valid_name_byte(unsigned char byte) {
-    if (byte == '/' || byte == 0x7f) return false;
-    return byte >= 0x20;
+    if (byte == '/' || byte == CORE_ASCII_DELETE) return false;
+    return byte >= ' ';
 }
 
 bool evhandback_valid_name(core_str_t name) {
