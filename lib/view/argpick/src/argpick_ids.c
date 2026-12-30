@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/view/argpick/src/argpick_internal.h"
 
 static bool read_id(const json_value_t *array, size_t index, const args_field *field, uint32_t *read) {
@@ -5,8 +6,7 @@ static bool read_id(const json_value_t *array, size_t index, const args_field *f
     if (!argpick_whole(json_at(array, index), ARGPICK_WHOLE_DIGITS, &number) || !argpick_fits(number, field)) {
         return false;
     }
-    *read = (uint32_t)number;
-    return true;
+    return core_narrow_u32(number, read);
 }
 
 static bool seen_before(const json_value_t *array, size_t index, const args_field *field, uint32_t wanted) {
@@ -33,7 +33,7 @@ static args_rc keep_ids(args_reader *reader, const args_field *field, const json
         if (!read_id(array, index, field, &ids[index])) return argpick_broken(reader);
     }
     value->ids = ids;
-    value->used = (uint32_t)count;
+    if (!core_narrow_u32(count, &value->used)) return argpick_broken(reader);
     return ARGS_GIVEN;
 }
 
