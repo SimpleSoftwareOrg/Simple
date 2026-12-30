@@ -24,7 +24,7 @@ static const char *written(const rootanswer *answer) {
 }
 
 static void t_what_is_written_is_read(ctest_t *test) {
-    rootanswer answer;
+    static rootanswer answer;
     CHECK(test, rootanswer_read(core_str_from_cstr(WHOLE), &answer));
     CHECK_EQ_STR(test, answer.running, DIGEST);
     CHECK_EQ_U64(test, answer.number, 7);
@@ -40,7 +40,7 @@ static void t_what_is_written_is_read(ctest_t *test) {
 
 static void t_nothing_runs_yet(ctest_t *test) {
     static const char EMPTY[] = "application 1\nrunning none\nnumber 0\ntries 0\nbegun none\nstate none\nsaid \n";
-    rootanswer answer = {.number = 0};
+    static rootanswer answer;
     CHECK_EQ_STR(test, written(&answer), EMPTY);
     CHECK(test, rootanswer_read(core_str_from_cstr(EMPTY), &answer));
     CHECK_EQ_STR(test, answer.running, "");
