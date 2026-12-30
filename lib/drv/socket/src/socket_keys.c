@@ -8,6 +8,8 @@
 
 typedef enum { SOCK_ASIDE_QUIET = 0, SOCK_ASIDE_BYTES, SOCK_ASIDE_END, SOCK_ASIDE_GONE } sock_aside;
 
+static void *(*const volatile wipe_with)(void *, int, size_t) = memset;
+
 static const signin_pace *pace_now(const sock *driver) {
     if (driver->config.pace == NULL) return NULL;
     return driver->config.pace(driver->config.pace_context);
@@ -35,7 +37,7 @@ bool sock_keys_keep(sock *driver, uint32_t index) {
 }
 
 void sock_keys_forget(sock *driver) {
-    memset(driver->keep, 0, driver->keep_len);
+    (void)wipe_with(driver->keep, 0, driver->keep_len);
     driver->keep_len = 0;
 }
 
