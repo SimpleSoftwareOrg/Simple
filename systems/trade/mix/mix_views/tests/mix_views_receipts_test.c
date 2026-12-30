@@ -113,13 +113,13 @@ static void sell_parts(uint32_t number, uint32_t count) {
             snprintf(line.inventory, sizeof line.inventory, "9000000000000000%u", index % 10u);
             memcpy(payload + sizeof head + index * sizeof line, &line, sizeof line);
         }
-        kit_fold(MIX_PUT_RECEIPT_LINES, payload, sizeof head + take * sizeof(mix_receipt_line));
+        mix_sales_kit_fold(MIX_PUT_RECEIPT_LINES, payload, sizeof head + take * sizeof(mix_receipt_line));
         left -= take;
     }
 }
 
 static mix_sales_book *stock_long_menu(void) {
-    mix_sales_book *book = kit_reset();
+    mix_sales_book *book = mix_sales_kit_reset();
     char name[MIX_SALES_NAME_BYTES];
     char inv[MIX_INVENTORY_BYTES];
     for (uint32_t group = 0; group < 10u; group++) {
