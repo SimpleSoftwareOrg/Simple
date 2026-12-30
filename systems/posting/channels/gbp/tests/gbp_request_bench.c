@@ -2,6 +2,7 @@
 
 #include "lib/rt/evplan/evplan.h"
 #include "rt/require.h"
+#include "systems/posting/channels/gbp/src/gbp_glue.h"
 #include "systems/posting/channels/gbp/tests/gbp_request_bench.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/foreign/posting_foreign.h"
@@ -432,7 +433,7 @@ evtest_rc gbp_bench_step_go(const outcall_go *outgoing) {
     out_count = 0;
     slot_open = false;
     last_go_seq = head.seq;
-    gbp_module.handlers[0].handle(&evview, &head, (const unsigned char *)outgoing, &evout);
+    gbp_on_outcall_go(&evview, &head, outgoing, &evout);
     return EVTEST_OK;
 }
 

@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "rt/require.h"
+#include "systems/posting/channels/instagram/src/instagram_glue.h"
 #include "systems/posting/channels/instagram/tests/instagram_bench.h"
 #include "systems/posting/channels/chan_sends/tests/chan_sends_kit.h"
 #include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
@@ -335,22 +336,40 @@ bool bench_host_run_handler(bench_host *host, const ev_module *module, const ev_
     host->count = 0;
     host->open = false;
     if (host->scratch_bytes == 0) host->scratch_bytes = sizeof host->scratch;
-    for (uint16_t idx = 0; idx < module->handler_count; idx++) {
-        if (module->handlers[idx].kind == head->kind) {
-            module->handlers[idx].handle(&view, head, payload, &out);
-            return true;
-        }
+    if (module == &instagram_module && head->kind == CHANNELS_OUTCALL_GO) {
+        outcall_go event;
+        memcpy(&event, payload, sizeof event);
+        instagram_on_go(&view, head, &event, &out);
+        return true;
+    }
+    if (module == &instagram_2_module && head->kind == CHANNELS_OUTCALL_ANSWERED) {
+        outcall_answered event;
+        memcpy(&event, payload, sizeof event);
+        instagram_on_answered(&view, head, &event, &out);
+        return true;
     }
     return false;
 }
 
 void bench_host_fold(const ev_module *module, void *state, const ev_head *head, const void *payload) {
-    for (uint16_t sidx = 0; sidx < module->selector_count; sidx++) {
-        const ev_selector *sel = &module->selectors[sidx];
-        for (uint16_t fidx = 0; fidx < sel->fold_count; fidx++) {
-            if (sel->folds[fidx].kind == head->kind) {
-                sel->folds[fidx].fold((unsigned char *)state + sel->offset, head, payload);
-            }
-        }
+    if (module != &instagram_2_module) return;
+    if (head->kind == CHANNELS_OUTCALL_GO) {
+        outcall_go event;
+        memcpy(&event, payload, sizeof event);
+        instagram_calls_on_go(state, head, &event);
+    } else if (head->kind == CHANNELS_OUTCALL_RESULT) {
+        outcall_result event;
+        memcpy(&event, payload, sizeof event);
+        instagram_calls_on_result(state, head, &event);
+    } else if (head->kind == EV_KIND_STARTED) {
+        ev_started event;
+        memcpy(&event, payload, sizeof event);
+        instagram_calls_on_started(state, head, &event);
+    } else if (head->kind == CHANNELS_CAROUSEL_ITEM_READY) {
+        channels_carousel_item_ready event;
+        uint32_t fixed = sizeof event;
+        ev_bytes tail = {.bytes = (const unsigned char *)payload + fixed, .len = head->len - fixed};
+        memcpy(&event, payload, sizeof event);
+        instagram_calls_on_carousel_item_ready(state, head, &event, tail);
     }
 }

@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/sim/testfit/testfit.h"
+#include "systems/outside/icash/icash_request/src/icash_request_glue.h"
 #include "systems/outside/icash/icash_request/tests/icash_request_direct.h"
 
 enum { READS_ALL = 2 };
@@ -97,14 +98,12 @@ bool icash_request_direct_go(const outcall_go *outgoing, const direct_setup *set
     ev_view view = {.reads = reads, .read_count = setup->reads, .system = BENCH_SYSTEM};
     ev_out out = {.reserve = fake_reserve, .commit = fake_commit, .scratch = fake_scratch};
     ev_head head = {.len = sizeof *outgoing, .kind = ICASH_OUTCALL_GO, .seq = DIRECT_GO_SEQ};
-    unsigned char payload[sizeof *outgoing];
-    memcpy(payload, outgoing, sizeof payload);
     output_count = 0;
     area_used = 0;
     pending = false;
     room_refused = setup->no_room;
     scratch_given = setup->scratch_bytes;
-    icash_request_module.handlers[0].handle(&view, &head, payload, &out);
+    icash_request_on_go(&view, &head, outgoing, &out);
     return !pending;
 }
 

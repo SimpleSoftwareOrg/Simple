@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/sim/testfit/testfit.h"
+#include "systems/outside/d1/d1_request/src/d1_request_glue.h"
 #include "systems/outside/d1/d1_request/tests/d1_request_direct.h"
 
 static outside_venue_state venue_state;
@@ -65,13 +66,11 @@ bool d1_request_direct_go(const outcall_go *outgoing, const direct_setup *setup)
     ev_view view = {.reads = reads, .read_count = setup->no_venue ? 0u : 1u, .system = BENCH_SYSTEM};
     ev_out out = {.reserve = fake_reserve, .commit = fake_commit, .scratch = fake_scratch};
     ev_head head = {.len = sizeof *outgoing, .kind = D1_OUTCALL_GO, .seq = DIRECT_GO_SEQ};
-    unsigned char payload[sizeof *outgoing];
-    memcpy(payload, outgoing, sizeof payload);
     output_count = 0;
     pending = false;
     room_refused = setup->no_room;
     scratch_given = setup->scratch_bytes;
-    d1_request_module.handlers[0].handle(&view, &head, payload, &out);
+    d1_request_on_go(&view, &head, outgoing, &out);
     return !pending;
 }
 
