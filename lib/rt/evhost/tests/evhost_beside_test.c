@@ -193,7 +193,8 @@ static bool reads_back(beside_change change) {
 }
 
 static void t_a_new_link_into_the_past_is_seen_before_the_switch(ctest_t *test) {
-    CHECK(test, reads_back(BESIDE_NEW_LINK) && reads_back(BESIDE_OLD_LINK));
+    CHECK(test, reads_back(BESIDE_NEW_LINK));
+    CHECK(test, !reads_back(BESIDE_OLD_LINK) && beside_fold.open);
     CHECK(test, !reads_back(BESIDE_SAME) && beside_fold.open);
     CHECK(test, !reads_back(BESIDE_LATE_LINK) && beside_fold.open);
     CHECK(test, !reads_back(BESIDE_FEWER_SYSTEMS) && beside_fold.open);
