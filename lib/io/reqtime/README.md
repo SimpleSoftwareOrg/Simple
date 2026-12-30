@@ -10,7 +10,7 @@ files of their own beside the event file. They are no events and no state: no re
 
 | Field | What it says |
 |---|---|
-| `began_us` | UTC in microseconds: the program accepted the connection, or the turn began |
+| `began_us` | UTC in microseconds: the first byte of the request came, or the turn began. The clock has steps of a millisecond. No two requests of a running program have the same number: one that is not later than the last one gets the next. So after the clock was set back the numbers go on one by one from the last, and the times of requests stand still until the clock is there again or the program starts anew; only a new program can give a number again |
 | `kind` | `call`, `page`, `press`, `picture`, `measurement`, `file`, `media`, `hook`, `keys`, `turn` |
 | `name` | the action (`family.action`), the method, or the page; of a turn the part that took longest |
 | `status`, `ended`, `failed` | the HTTP status; `whole`, `cut`, `unanswered` or `unknown`; 1 when a tool said that it failed, however the answer was cut into sends |
@@ -25,6 +25,11 @@ files of their own beside the event file. They are no events and no state: no re
 | `longest_us` | of a request: the longest it can have lain unseen before the program accepted it; of a turn: its longest part |
 | `bytes_in`, `bytes_out` | taken and sent; of a turn: written to files |
 | `lost` | rows that this program lost since it started |
+
+**A tap** is the second kind of row: also 112 bytes, with the same mark and check, layout 2 (`row/timetap.h`). A page that a person used tells it
+afterwards; the program only writes it down. It holds the numbers of the one or two requests that the tap caused (their `began_us`) and the times
+on the device from the tap to the first picture, to each request, to its answer and to the picture with the answer. `told_us` is when the program
+took it. What reads only layout 1 passes it over, and the sums below do not count it.
 
 **A life** is another kind of row: also 112 bytes, with the same mark and check, layout 3 (`row/timelife.h`). `start`: the program began to
 serve, `whole_us` after it opened its folder. `stop`: it ended in order. `switch`: another application began to serve in the running program. Each
@@ -41,7 +46,8 @@ when the program itself declared it; what a caller made up becomes `other` or `t
 `times-YYYY-MM-DD.rows`, by UTC day, rows one after the other. A program only ever appends, without a lock, so two programs, one after the
 other, write to the same file. There is no `fsync`: a power cut loses the last rows.
 
-- At most 32 MiB for a day, about 300,000 rows, then the rest of the day is only counted in `lost`.
+- At most 32 MiB for a day, about 300,000 rows, then the rest of the day is only counted in `lost`. Taps, which a page tells and nobody can check, have at
+  most an eighth of it, also over a restart: they are counted where the files are read back, and what does not fit is counted in `lost`.
 - At most 60 days and 128 MiB for the folder. The oldest day goes first, up to 16 at one look. The program looks at the folder on a new day
   and after 64 writes, so 60 files are also the limit of what a look costs.
 - Only a regular file with exactly such a name, of a day that exists, is ours. Everything else, also `times-2026-11-01.csv` or a folder, is
@@ -67,7 +73,7 @@ are those of the turns over 100 ms, so a wait is not counted for each request th
 | File | What it holds |
 |---|---|
 | `src/reqtime_book.c` | the clock, the turns, and which of four classes the time belongs to |
-| `src/reqtime_line.c`, `src/reqtime_read.c` | what `lib/io/posix_listen` notes about each connection, and what is read from the first bytes |
+| `src/reqtime_line.c`, `src/reqtime_read.c` | what `lib/io/posix_listen` notes about each connection, its number, and what is read from the first bytes |
 | `src/reqtime_store.c` | the buffer, the days and the limits |
 | `src/reqtime_follow.c` | reads the files back into the sums |
 

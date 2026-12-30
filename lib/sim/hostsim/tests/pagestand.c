@@ -61,7 +61,7 @@ static void pagestand_told(void *context, const root_page_facts *facts) {
     pagestand_seen *seen = context;
     core_buf_t line;
     seen->told++;
-    seen->memory_given = facts->memory == &fix_sim.memory;
+    seen->memory_given = facts->ports != NULL && facts->ports->context == &fix_sim.memory;
     seen->link_count = facts->link_count;
     pagestand_keep(seen->note, facts->note);
     for (size_t index = 0; index < facts->link_count && index < ROOT_PAGE_LINKS; index++) {

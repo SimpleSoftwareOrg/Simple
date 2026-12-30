@@ -84,7 +84,7 @@ static bool application_checks(const root_config *config, char *problem) {
 }
 
 static bool page_checks(const root_club_page *page, char *problem) {
-    if (page == NULL || page->check == NULL || (page->room_bytes > 0 && page->asks.context == NULL)) return true;
+    if (page == NULL || page->check == NULL) return true;
     return page->check(page->asks.context, problem, ROOT_PROBLEM_BYTES);
 }
 
@@ -92,7 +92,7 @@ int32_t root_start_check(root_job *job) {
     root_crew crew = root_crew_of(job);
     char *problem = job->memory->problem;
     memset(problem, 0, ROOT_PROBLEM_BYTES);
-    if (application_checks(job->config, problem) && page_checks(job->config->club_page, problem)) return settings_check(job);
+    if (application_checks(job->config, problem) && page_checks(job->memory->pages.fitting, problem)) return settings_check(job);
     problem[ROOT_PROBLEM_BYTES - 1u] = '\0';
     return root_fail_on(&crew, "the start check found: ", core_str_from_cstr(problem));
 }

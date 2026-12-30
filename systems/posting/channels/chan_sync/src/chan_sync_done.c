@@ -287,6 +287,25 @@ static void handle_refresh_wait(chan_sync_done_ctx *ctx, const chan_sync_channel
     if (chan->fail_streak >= CHAN_SYNC_ALERT_STREAK) emit_alert_and_fold(ctx, CHANNELS_ALERT_REPEATED_FAILURE);
 }
 
+static void end_and_go_again(chan_sync_done_ctx *ctx) {
+    ctx->parsed.result = CHANNELS_RESULT_QUEUE_BUSY;
+    ctx->parsed.wait_s = CHAN_SYNC_TOKEN_AGAIN_S;
+    ctx->parsed.reason = 0;
+    ctx->parsed.retryable = 1;
+    ctx->parsed.remote_bytes = 0;
+    emit_ended_and_fold(ctx);
+}
+
+static void handle_refresh_refused(chan_sync_done_ctx *ctx) {
+    ctx->parsed.result = CHANNELS_RESULT_AUTH_REFUSED;
+    ctx->parsed.reason = 0;
+    ctx->parsed.retryable = 0;
+    ctx->parsed.wait_s = 0;
+    ctx->parsed.remote_bytes = 0;
+    emit_ended_and_fold(ctx);
+    emit_alert_and_fold(ctx, auth_alert_reason(ctx->event->outcome));
+}
+
 static void handle_refresh_done(chan_sync_done_ctx *ctx) {
     const chan_sync_channel *chan = &ctx->after->book.channels[ctx->item.channel - 1];
     bool takes_token = chan_sync_takes_token(ctx->event->service & UINT8_MAX);
@@ -295,17 +314,15 @@ static void handle_refresh_done(chan_sync_done_ctx *ctx) {
         emit_ended_and_fold(ctx);
         return;
     }
+    if (chan_sync_has_moved(chan, ctx->event)) {
+        end_and_go_again(ctx);
+        return;
+    }
     if (takes_token && refresh_may_wait(ctx->event)) {
         handle_refresh_wait(ctx, chan);
         return;
     }
-    ctx->parsed.result = CHANNELS_RESULT_AUTH_REFUSED;
-    ctx->parsed.reason = 0;
-    ctx->parsed.retryable = 0;
-    ctx->parsed.wait_s = 0;
-    ctx->parsed.remote_bytes = 0;
-    emit_ended_and_fold(ctx);
-    emit_alert_and_fold(ctx, auth_alert_reason(ctx->event->outcome));
+    handle_refresh_refused(ctx);
 }
 
 static void mark_refresh_unknown(chan_sync_done_ctx *ctx) {
@@ -324,15 +341,6 @@ static bool token_gone(const chan_sync_done_ctx *ctx, const chan_sync_channel *c
 
 static bool goes_again(const chan_sync_done_ctx *ctx, const chan_sync_channel *chan) {
     return token_gone(ctx, chan) || chan_sync_answer_is_of_before(chan, &ctx->item, ctx->event, &ctx->parsed);
-}
-
-static void ask_token_again(chan_sync_done_ctx *ctx) {
-    ctx->parsed.result = CHANNELS_RESULT_QUEUE_BUSY;
-    ctx->parsed.wait_s = CHAN_SYNC_TOKEN_AGAIN_S;
-    ctx->parsed.reason = 0;
-    ctx->parsed.retryable = 1;
-    ctx->parsed.remote_bytes = 0;
-    emit_ended_and_fold(ctx);
 }
 
 static bool held_before_it_left(const chan_sync_done_ctx *ctx) {
@@ -355,7 +363,7 @@ static void handle_check_refused(chan_sync_done_ctx *ctx, const chan_sync_channe
 static void handle_check_done(chan_sync_done_ctx *ctx) {
     const chan_sync_channel *chan = &ctx->after->book.channels[ctx->item.channel - 1];
     if (goes_again(ctx, chan)) {
-        ask_token_again(ctx);
+        end_and_go_again(ctx);
         return;
     }
     if (ctx->parsed.result == CHANNELS_RESULT_AUTH_REFUSED) {
@@ -411,7 +419,7 @@ static void handle_publish_after(chan_sync_done_ctx *ctx, const chan_sync_channe
 static void handle_publish_done(chan_sync_done_ctx *ctx) { channels_story_refused ref = {0}; uint32_t err = ctx->arg.error_code;
     const chan_sync_channel *chan = &ctx->after->book.channels[ctx->item.channel - 1];
     if (goes_again(ctx, chan) || held_before_it_left(ctx)) {
-        ask_token_again(ctx);
+        end_and_go_again(ctx);
         return;
     }
     if (ctx->parsed.result == CHANNELS_RESULT_AUTH_REFUSED && refresh_wanted(ctx, chan)) {

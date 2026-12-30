@@ -11,6 +11,8 @@
 #include "lib/view/screenfile/shelf/screenshelf.h"
 
 typedef struct clubd_screens_try {
+    const screenbook_book *book;
+    core_str_t today;
     core_str_t name;
     core_str_t text;
     uint32_t number;

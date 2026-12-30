@@ -14,7 +14,8 @@ static watchrules_figure figure_of(uint32_t byte, int64_t factor) {
     return byte == NOT_KNOWN ? (watchrules_figure){0} : watchrules_known(byte * factor);
 }
 
-static void figures_of(const uint8_t *step, watchrules_table *tables, watchrules_figures *figures) {
+__attribute__((noinline)) static void figures_of(const uint8_t *step, watchrules_figures *figures) {
+    static watchrules_table tables[TABLES];
     static const char *const names[TABLES] = {"a.book rows", "b.book rows", "c.book rows"};
     for (uint32_t index = 0; index < TABLES; index++) {
         tables[index] = (watchrules_table){.name = core_str_from_cstr(names[index]), .percent = figure_of(step[index], 1)};
@@ -32,14 +33,13 @@ static void figures_of(const uint8_t *step, watchrules_table *tables, watchrules
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     static const uint8_t program[NOTIFY_WATCH_PROGRAM_BYTES] = {1};
     static watchbook_state book;
-    watchrules_table tables[TABLES];
     static watchrules_figures figures;
     int64_t now_us = QUARTER_US;
     memset(&book, 0, sizeof book);
     for (size_t place = 0; place + STEP_BYTES <= size; place += STEP_BYTES) {
         watchrules_change change;
         uint32_t changes = 0;
-        figures_of(data + place, tables, &figures);
+        figures_of(data + place, &figures);
         now_us += data[place + 13] * QUARTER_US;
         figures.now_us = now_us;
         while (watchrules_next(&book, &figures, &change)) {
