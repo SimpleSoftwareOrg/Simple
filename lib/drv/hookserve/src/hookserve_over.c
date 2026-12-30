@@ -26,6 +26,14 @@ bool hookserve_calm(const void *self) {
     return true;
 }
 
+void hookserve_let_go(void *self) {
+    hookserve *driver = self;
+    if (driver == NULL) return;
+    for (uint32_t index = 0; index < HOOKSERVE_CONNECTIONS; index++) {
+        if (!hookserve_slot_calm(&driver->slots[index])) hookserve_close(driver, index);
+    }
+}
+
 bool hookserve_rests(const void *self) {
     const hookserve *driver = self;
     if (driver == NULL) return true;

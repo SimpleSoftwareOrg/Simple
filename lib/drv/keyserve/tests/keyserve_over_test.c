@@ -116,50 +116,61 @@ static bool feed_get(keyserve_kit_client *client, const char *target) {
     return len > 0 && keyserve_kit_feed(client, over_raw, len);
 }
 
-static void keyserve_over_half_a_body_is_waited_for_until_let_go(ctest_t *test) {
-    const keyserve *driver = &keyserve_kit_driver;
-    drv port = keyserve_driver(&keyserve_kit_driver);
+static bool half_body_ready(void) {
     keyserve_kit_ask ask;
     size_t len;
-    CHECK(test, keyserve_kit_start());
+    if (!keyserve_kit_start()) return false;
     ask = keyserve_kit_put("/keys/1/0", "alpha-first-value-0123456789");
     len = keyserve_kit_write_ask(&ask, over_raw, sizeof over_raw);
     fresh = len > 4u ? keyserve_kit_connect(over_raw, len - 4u) : NULL;
-    CHECK(test, fresh != NULL && keyserve_kit_settle(TURNS));
-    CHECK(test, driver->slots[0].phase == KEYSERVE_BODY && !port.calm(driver) && !port.rests(driver));
+    return fresh != NULL && keyserve_kit_settle(TURNS) && keyserve_kit_driver.slots[0].phase == KEYSERVE_BODY;
+}
+
+static void keyserve_over_half_a_body_is_waited_for_until_let_go(ctest_t *test) {
+    const keyserve *driver = &keyserve_kit_driver;
+    drv port = keyserve_driver(&keyserve_kit_driver);
+    CHECK(test, half_body_ready());
+    CHECK(test, !port.calm(driver) && !port.rests(driver));
     turn_shut();
     CHECK(test, !fresh->closed && keyserve_still_open(driver).fresh == 0 && keyserve_kit_change(1) == 0);
     port.let_go(port.self);
     CHECK(test, fresh->closed && may_change() && keyserve_kit_change(1) == 0);
 }
 
+static bool slow_answer_ready(void) {
+    if (!keyserve_kit_start()) return false;
+    fresh = ask_for_the_page();
+    if (fresh == NULL) return false;
+    fresh->window = 1;
+    return keyserve_kit_settle(TURNS) && keyserve_kit_driver.slots[0].phase == KEYSERVE_SENDING && keyserve_kit_driver.slots[0].blocked;
+}
+
 static void keyserve_over_a_slow_answer_holds_the_exchange(ctest_t *test) {
     const keyserve *driver = &keyserve_kit_driver;
     drv port = keyserve_driver(&keyserve_kit_driver);
-    CHECK(test, keyserve_kit_start());
-    fresh = ask_for_the_page();
-    CHECK(test, fresh != NULL);
-    fresh->window = 1;
-    CHECK(test, keyserve_kit_settle(TURNS) && driver->slots[0].phase == KEYSERVE_SENDING && driver->slots[0].blocked);
+    CHECK(test, slow_answer_ready());
     CHECK(test, !port.calm(driver) && !port.rests(driver) && keyserve_still_open(driver).fresh == 0);
     turn_shut();
+    CHECK(test, !fresh->closed && keyserve_still_open(driver).answered == 0);
     port.let_go(port.self);
-    CHECK(test, !fresh->closed && !port.calm(driver) && keyserve_still_open(driver).answered == 0);
-    fresh->window = sizeof fresh->output;
-    CHECK(test, keyserve_kit_settle(TURNS) && keyserve_kit_status(fresh) == 200 && fresh->closed && may_change());
+    CHECK(test, fresh->closed && may_change());
+}
+
+static bool mixed_taken_over(keyserve_kit_client **other) {
+    drv_open left;
+    if (!keyserve_kit_start()) return false;
+    waits = ask_for_no_page();
+    if (!waits_answered()) return false;
+    fresh = keyserve_kit_connect("", 0);
+    *other = keyserve_kit_connect("", 0);
+    if (fresh == NULL || *other == NULL || !keyserve_kit_settle(TURNS)) return false;
+    left = keyserve_still_open(&keyserve_kit_driver);
+    return left.answered != 0 && left.fresh != 0 && may_change() && the_next_takes(left);
 }
 
 static void keyserve_over_mixed_open_connections_never_mix_answers(ctest_t *test) {
-    keyserve_kit_client *other;
-    drv_open left;
-    CHECK(test, keyserve_kit_start());
-    waits = ask_for_no_page();
-    CHECK(test, waits_answered());
-    fresh = keyserve_kit_connect("", 0);
-    other = keyserve_kit_connect("", 0);
-    CHECK(test, fresh != NULL && other != NULL && keyserve_kit_settle(TURNS));
-    left = keyserve_still_open(&keyserve_kit_driver);
-    CHECK(test, left.answered != 0 && left.fresh != 0 && may_change() && the_next_takes(left));
+    keyserve_kit_client *other = NULL;
+    CHECK(test, mixed_taken_over(&other));
     CHECK(test, feed_get(fresh, "/keys") && feed_get(other, "/keys/unknown") && keyserve_kit_settle(TURNS));
     CHECK(test, keyserve_kit_status(fresh) == 200 && keyserve_kit_status(other) == 404 && !waits->closed);
     waits->gone = true;

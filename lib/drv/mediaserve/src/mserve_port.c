@@ -147,6 +147,15 @@ static void charge(mserve *driver, uint32_t away_ms) {
     }
 }
 
+static void finish_turn(mserve *driver, const drv_turn *turn) {
+    if (!turn->indoors && driver->tidy_due) {
+        driver->tidy_due = false;
+        mserve_tidy_begin(driver);
+    }
+    if (!turn->indoors) mserve_store_turn(driver);
+    if (!turn->low_space) mserve_push_waiting(driver, turn->accept);
+}
+
 static void turn_driver(void *self, const drv_turn *turn) {
     mserve *driver = self;
     if (driver == NULL || turn == NULL || driver->config.host == NULL) return;
@@ -158,11 +167,10 @@ static void turn_driver(void *self, const drv_turn *turn) {
     mbook_permits_age(&driver->permits, mserve_now(driver));
     for (uint32_t index = 0; index < MSERVE_CONNECTIONS; index++) mserve_service(driver, index);
     if (!driver->shut) mserve_accept(driver);
-    mserve_store_turn(driver);
-    if (turn->accept && !turn->low_space) mserve_push_waiting(driver);
+    finish_turn(driver, turn);
 }
 
 drv mserve_driver(mserve *driver) {
     return (drv){.self = driver, .take = mserve_take, .idle_ms = idle_for, .turn = turn_driver, .busy = never_busy,
-                 .rests = mserve_rests, .calm = mserve_rests};
+                 .rests = mserve_rests, .calm = mserve_rests, .let_go = mserve_drop_slow};
 }

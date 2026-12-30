@@ -61,18 +61,29 @@ static void mserve_over_a_silent_connection_goes_on_with_the_next(ctest_t *test)
     CHECK_EQ_U64(test, porter_status(waits), 200);
 }
 
+static void settle_shut(uint32_t rounds) {
+    for (uint32_t round = 0; round < rounds; round++) {
+        turn_shut();
+        (void)porter_run();
+    }
+}
+
+static bool half_request_ready(void) {
+    if (!porter_start() || !one_waits_silent()) return false;
+    memcpy(fresh->given, HALF, sizeof HALF);
+    fresh->given_len = sizeof HALF;
+    return porter_settle(TURNS);
+}
+
 static void mserve_over_half_a_request_is_waited_for(ctest_t *test) {
     const mserve *driver = &porter_driver;
     drv port = mserve_driver(&porter_driver);
-    CHECK(test, porter_start() && one_waits_silent());
-    CHECK(test, port.calm(driver));
-    memcpy(fresh->given, HALF, sizeof HALF);
-    fresh->given_len = sizeof HALF;
-    CHECK(test, porter_settle(TURNS));
-    CHECK(test, !port.calm(driver) && !port.rests(driver));
-    CHECK_EQ_U64(test, mserve_still_open(driver).fresh, 0);
+    CHECK(test, half_request_ready());
+    CHECK(test, !port.calm(driver) && !port.rests(driver) && mserve_still_open(driver).fresh == 0);
     turn_shut();
-    CHECK(test, !fresh->closed);
+    CHECK(test, !fresh->closed && port.let_go != NULL);
+    if (port.let_go != NULL) port.let_go(port.self);
+    CHECK(test, fresh->closed && may_change());
 }
 
 static void mserve_over_an_open_upload_is_waited_for(ctest_t *test) {
@@ -125,77 +136,161 @@ static void mserve_over_access_withdrawn_before_the_change_is_refused_by_the_nex
 }
 
 static bool feed_get(porter_client *client, const char *target) {
-    porter_client *built = porter_get(target, NULL);
-    if (built == NULL || built->given_len > sizeof client->given) return false;
-    memcpy(client->given, built->given, built->given_len);
-    client->given_len = built->given_len;
+    mediakit_head spec = mediakit_get(target);
+    size_t len = mediakit_build(&spec, client->given, sizeof client->given);
+    if (len == 0) return false;
+    client->given_len = len;
+    client->taken = 0;
     return true;
+}
+
+static bool half_upload_ready(void) {
+    if (!porter_start()) return false;
+    fresh = porter_post("/media/open", "{\"kind\":\"image\",\"scope\":\"case\",\"case\":7,\"bytes\":100}");
+    if (fresh == NULL || fresh->more_len <= 2u) return false;
+    fresh->more_len = 2u;
+    return porter_settle(TURNS) && porter_driver.slots[0].phase == MSERVE_RECEIVING;
 }
 
 static void mserve_over_half_an_upload_body_is_waited_for(ctest_t *test) {
     const mserve *driver = &porter_driver;
     drv port = mserve_driver(&porter_driver);
-    size_t rest;
-    CHECK(test, porter_start());
-    fresh = porter_post("/media/open", "{\"kind\":\"image\",\"scope\":\"case\",\"case\":7,\"bytes\":100}");
-    CHECK(test, fresh != NULL && fresh->more_len > 2u);
-    rest = fresh->more_len - 2u;
-    fresh->more_len = 2u;
-    CHECK(test, porter_settle(TURNS) && driver->slots[0].phase == MSERVE_RECEIVING);
+    CHECK(test, half_upload_ready());
     CHECK(test, !port.calm(driver) && !port.rests(driver) && mserve_still_open(driver).fresh == 0);
     turn_shut();
-    CHECK(test, !fresh->closed);
-    fresh->more_len = rest;
-    CHECK(test, porter_settle(TURNS) && porter_status(fresh) == MEDIA_STATUS_OK && porter_book.opens == 1);
-    CHECK(test, fresh->closed && !port.calm(driver) && !port.rests(driver));
+    CHECK(test, !fresh->closed && port.let_go != NULL);
+    if (port.let_go != NULL) port.let_go(port.self);
+    CHECK(test, fresh->closed && may_change() && porter_book.opens == 0);
+}
+
+static bool slow_answer_ready(const char *target, const char *extra) {
+    if (!porter_start()) return false;
+    fresh = porter_get(target, extra);
+    if (fresh == NULL) return false;
+    fresh->window = 1;
+    return porter_settle(TURNS) && porter_driver.slots[0].phase == MSERVE_SENDING && porter_driver.slots[0].blocked;
 }
 
 static void mserve_over_a_slow_answer_holds_the_exchange(ctest_t *test) {
     const mserve *driver = &porter_driver;
     drv port = mserve_driver(&porter_driver);
-    CHECK(test, porter_start());
-    fresh = porter_get("/media/2", "Range: bytes=0-100\r\n");
-    CHECK(test, fresh != NULL);
-    fresh->window = 1;
-    CHECK(test, porter_settle(TURNS) && driver->slots[0].phase == MSERVE_SENDING && driver->slots[0].blocked);
+    CHECK(test, slow_answer_ready("/media/2", "Range: bytes=0-100\r\n"));
     CHECK(test, !port.calm(driver) && !port.rests(driver) && mserve_still_open(driver).fresh == 0);
     turn_shut();
-    CHECK(test, !fresh->closed && mserve_still_open(driver).answered == 0);
-    fresh->window = PORTER_OUT_BYTES;
-    CHECK(test, porter_settle(TURNS) && porter_status(fresh) == MEDIA_STATUS_PART);
-    CHECK(test, porter_holds(fresh, PORTER_VIDEO, 0, 101) && porter_book.asked == 1 && may_change());
+    CHECK(test, !fresh->closed && mserve_still_open(driver).answered == 0 && port.let_go != NULL);
+    if (port.let_go != NULL) port.let_go(port.self);
+    settle_shut(TURNS);
+    CHECK(test, fresh->closed && may_change());
+}
+
+static bool upload_storing(porter_client **done) {
+    uint32_t upload;
+    if (!porter_start()) return false;
+    upload = porter_loaded(SMALL, 1);
+    *done = porter_done(upload);
+    if (*done == NULL) return false;
+    porter_turn();
+    if (!porter_run()) return false;
+    return porter_driver.uploads.rows[0].stage == MBOOK_STAGE_STORING;
 }
 
 static void mserve_over_an_upload_finishing_while_shut_records_once(ctest_t *test) {
     drv port = mserve_driver(&porter_driver);
-    uint32_t upload;
-    porter_client *done;
-    CHECK(test, porter_start());
-    upload = porter_loaded(SMALL, 1);
-    done = porter_done(upload);
-    CHECK(test, done != NULL);
-    turn_shut();
+    porter_client *done = NULL;
+    CHECK(test, upload_storing(&done));
     CHECK(test, !port.rests(port.self) && !done->closed);
-    CHECK(test, porter_settle(TURNS) && porter_status(done) == MEDIA_STATUS_OK);
-    CHECK(test, porter_book.recorded == 1 && may_change());
+    settle_shut(TURNS);
+    CHECK(test, porter_status(done) == MEDIA_STATUS_OK && porter_book.recorded == 1 && may_change());
+}
+
+static bool fresh_pair(porter_client **other) {
+    fresh = porter_connect(HALF, 0);
+    *other = porter_connect(HALF, 0);
+    return fresh != NULL && *other != NULL && porter_settle(TURNS);
+}
+
+static bool mixed_taken_over(porter_client **other) {
+    drv_open left;
+    if (!porter_start()) return false;
+    waits = porter_get("/media/4", NULL);
+    if (!porter_settle(TURNS) || porter_status(waits) != MEDIA_STATUS_NOT_FOUND || waits->closed) return false;
+    if (!fresh_pair(other)) return false;
+    left = mserve_still_open(&porter_driver);
+    return left.answered != 0 && left.fresh != 0 && may_change() && the_next_takes(left);
+}
+
+static bool mixed_answers_match(porter_client *other) {
+    if (porter_status(fresh) != MEDIA_STATUS_OK || !porter_holds(fresh, PORTER_EXPORT, 0, PORTER_EXPORT_BYTES)) return false;
+    return porter_status(other) == MEDIA_STATUS_OK && porter_holds(other, PORTER_PHOTO, 0, PORTER_PHOTO_BYTES) && !waits->closed;
 }
 
 static void mserve_over_mixed_open_connections_never_mix_answers(ctest_t *test) {
-    porter_client *other;
-    drv_open left;
-    CHECK(test, porter_start());
-    waits = porter_get("/media/4", NULL);
-    CHECK(test, porter_settle(TURNS) && porter_status(waits) == MEDIA_STATUS_NOT_FOUND && !waits->closed);
-    fresh = porter_connect(HALF, 0);
-    other = porter_connect(HALF, 0);
-    CHECK(test, fresh != NULL && other != NULL && porter_settle(TURNS));
-    left = mserve_still_open(&porter_driver);
-    CHECK(test, left.answered != 0 && left.fresh != 0 && may_change() && the_next_takes(left));
+    porter_client *other = NULL;
+    CHECK(test, mixed_taken_over(&other));
     CHECK(test, feed_get(fresh, "/media/export/3") && feed_get(other, "/media/1") && porter_settle(TURNS));
-    CHECK(test, porter_status(fresh) == MEDIA_STATUS_OK && porter_holds(fresh, PORTER_EXPORT, 0, PORTER_EXPORT_BYTES));
-    CHECK(test, porter_status(other) == MEDIA_STATUS_OK && porter_holds(other, PORTER_PHOTO, 0, PORTER_PHOTO_BYTES) && !waits->closed);
+    CHECK(test, mixed_answers_match(other));
     waits->gone = true;
     CHECK(test, porter_settle(TURNS) && waits->closed && may_change());
+}
+
+static void mserve_over_an_ended_permit_holds_the_exchange(ctest_t *test) {
+    drv port = mserve_driver(&porter_driver);
+    drv_turn low = {.low_space = true};
+    CHECK(test, slow_answer_ready("/media/1", NULL));
+    low.starts = evhost_starts(&porter_host);
+    fresh->window = PORTER_OUT_BYTES;
+    porter_turn_as(&low);
+    CHECK(test, !port.calm(port.self) && !port.rests(port.self));
+    settle_shut(TURNS);
+    CHECK(test, porter_book.sent == 1 && may_change());
+}
+
+static void mserve_over_an_unasked_request_stays_unpushed_while_shut(ctest_t *test) {
+    drv_turn low = {.accept = true, .low_space = true};
+    CHECK(test, porter_start());
+    low.starts = evhost_starts(&porter_host);
+    fresh = porter_get("/media/2", NULL);
+    CHECK(test, fresh != NULL);
+    porter_turn_as(&low);
+    CHECK(test, porter_driver.slots[0].phase == MSERVE_ASKING && !porter_driver.slots[0].pushed);
+    settle_shut(TURNS);
+    CHECK(test, !porter_driver.slots[0].pushed && porter_book.asked == 0);
+}
+
+static void mserve_over_second_request_after_handover_is_discarded(ctest_t *test) {
+    porter_client *other = NULL;
+    uint64_t asked;
+    size_t out_len;
+    CHECK(test, mixed_taken_over(&other));
+    asked = porter_book.asked;
+    out_len = waits->out_len;
+    waits->taken = 0;
+    CHECK(test, feed_get(waits, "/media/1") && porter_settle(TURNS));
+    CHECK(test, waits->out_len == out_len && porter_book.asked == asked);
+}
+
+static bool stage_erased_file(void) {
+    uint32_t upload;
+    if (!porter_start()) return false;
+    upload = porter_loaded(SMALL, 1);
+    mediakit_digest(porter_content, SMALL, porter_erased.hash);
+    if (porter_status(porter_settle_one(porter_done(upload))) != MEDIA_STATUS_OK || !porter_settle(TURNS)) return false;
+    return mediakit_exists(mediakit_hash_name(porter_erased.hash));
+}
+
+static void mserve_over_nothing_is_erased_before_let_in(ctest_t *test) {
+    mserve_config config;
+    drv_turn held = {.shut = true, .indoors = true};
+    drv_turn open = {.accept = true};
+    CHECK(test, stage_erased_file());
+    config = porter_driver.config;
+    held.starts = evhost_starts(&porter_host);
+    open.starts = held.starts;
+    CHECK(test, mserve_init(&porter_driver, &config));
+    porter_turn_as(&held);
+    CHECK(test, !porter_driver.reap.running && mediakit_exists(mediakit_hash_name(porter_erased.hash)));
+    porter_turn_as(&open);
+    CHECK(test, porter_settle(TURNS) && !mediakit_exists(mediakit_hash_name(porter_erased.hash)));
 }
 
 CTEST_SUITE("mserve_over", {"a_silent_connection_goes_on_with_the_next", mserve_over_a_silent_connection_goes_on_with_the_next},
@@ -207,4 +302,8 @@ CTEST_SUITE("mserve_over", {"a_silent_connection_goes_on_with_the_next", mserve_
             {"half_an_upload_body_is_waited_for", mserve_over_half_an_upload_body_is_waited_for},
             {"a_slow_answer_holds_the_exchange", mserve_over_a_slow_answer_holds_the_exchange},
             {"an_upload_finishing_while_shut_records_once", mserve_over_an_upload_finishing_while_shut_records_once},
-            {"mixed_open_connections_never_mix_answers", mserve_over_mixed_open_connections_never_mix_answers})
+            {"mixed_open_connections_never_mix_answers", mserve_over_mixed_open_connections_never_mix_answers},
+            {"an_ended_permit_holds_the_exchange", mserve_over_an_ended_permit_holds_the_exchange},
+            {"an_unasked_request_stays_unpushed_while_shut", mserve_over_an_unasked_request_stays_unpushed_while_shut},
+            {"second_request_after_handover_is_discarded", mserve_over_second_request_after_handover_is_discarded},
+            {"nothing_is_erased_before_let_in", mserve_over_nothing_is_erased_before_let_in})

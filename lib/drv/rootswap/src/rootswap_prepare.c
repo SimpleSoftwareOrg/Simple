@@ -67,6 +67,9 @@ void rootswap_drop_other(rootswap *swap) {
         const root_crew crew = root_crew_of(&swap->other);
         root_forget(&crew);
     }
+    if (swap->other.memory->keys.opened && !swap->running.memory->keys.opened && swap->world.close != NULL) {
+        swap->world.close(swap->world.context, ROOT_PLACE_KEYS);
+    }
     memset(swap->other.memory, 0, sizeof *swap->other.memory);
     swap->other.config = NULL;
 }
@@ -76,7 +79,7 @@ void rootswap_forget(rootswap *swap, rootswap_ended ended) {
     rootswap_drop_other(swap);
     evhost_beside_close(&swap->beside);
     memset(&swap->beside, 0, sizeof swap->beside);
-    memset(&swap->parked, 0, sizeof swap->parked);
+    root_wipe(&swap->parked, sizeof swap->parked);
     memset(&swap->ports, 0, sizeof swap->ports);
     swap->retry_ms = 0;
     swap->step = ROOTSWAP_LOOKING;

@@ -156,6 +156,15 @@ void root_wipe(void *bytes, size_t len) {
     for (size_t index = 0; index < len; index++) cursor[index] = 0;
 }
 
+void root_wipe_drivers(root_memory *memory) {
+    root_wipe(&memory->sockets, sizeof memory->sockets);
+    root_wipe(&memory->calls, sizeof memory->calls);
+    root_wipe(&memory->media.server, sizeof memory->media.server);
+    root_wipe(&memory->hooks.server, sizeof memory->hooks.server);
+    root_wipe(&memory->keys.server, sizeof memory->keys.server);
+    root_wipe(&memory->pages.server, sizeof memory->pages.server);
+}
+
 static void say_dropped(const root_crew *crew) {
     core_buf_t line;
     if (crew->memory->dropped == 0) return;
@@ -184,6 +193,7 @@ void root_forget(const root_crew *crew) {
     secrets_forget(&memory->store);
     root_wipe(&memory->access, sizeof memory->access);
     root_wipe(memory->why, sizeof memory->why);
+    root_wipe_drivers(memory);
     evhost_close(&memory->host);
 }
 

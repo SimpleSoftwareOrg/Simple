@@ -164,6 +164,7 @@ typedef struct mserve {
     bool reap_retry;
     bool reap_soon;
     bool list_failed;
+    bool tidy_due;
     mserve_file owed[MSERVE_OWED];
     unsigned char told[MSERVE_TOLD_BYTES];
     media_work work;

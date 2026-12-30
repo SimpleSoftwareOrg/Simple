@@ -74,6 +74,7 @@ static int32_t prepare(rootswap *swap) {
 
 static int32_t drain(rootswap *swap) {
     uint64_t now = rootswap_now(swap);
+    if (now - swap->ordered_ms >= ROOTSWAP_REQUESTS_MS && now > swap->shut_ms) drvloop_let_go(&swap->running.memory->loop);
     if (root_rests(swap->running.memory) && evhost_seal(&swap->running.memory->host)) return rootswap_switch(swap);
     if (now < swap->until_ms) return ROOT_GOING;
     rootswap_shut(swap, false);
@@ -118,10 +119,7 @@ static int32_t begin_when_all_is_there(rootswap *swap) {
 }
 
 static bool is_quiet(const rootswap *swap, uint64_t now) {
-    root_memory *memory = swap->running.memory;
-    if (now - swap->ordered_ms < ROOTSWAP_REQUESTS_MS) return root_calm(memory);
-    drvloop_let_go(&memory->loop);
-    return drvloop_calm(&memory->loop);
+    return now - swap->ordered_ms >= ROOTSWAP_REQUESTS_MS || root_calm(swap->running.memory);
 }
 
 static int32_t fold_failed(rootswap *swap, evhost_rc result) {

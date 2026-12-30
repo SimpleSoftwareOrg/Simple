@@ -164,72 +164,90 @@ static bool feed_get(pageserve_kit_client *client, const char *target) {
     return len > 0 && pageserve_kit_feed(client, over_raw, len);
 }
 
-static void pageserve_over_half_a_press_body_is_waited_for_until_let_go(ctest_t *test) {
-    const pageserve *driver = &pageserve_kit_driver;
-    drv port = pageserve_driver(&pageserve_kit_driver);
+static bool half_press_ready(void) {
     size_t len;
-    CHECK(test, pageserve_kit_start());
+    if (!pageserve_kit_start()) return false;
     over_press_enable(1);
     len = over_build_press();
     fresh = len > 4u ? pageserve_kit_connect(over_raw, len - 4u) : NULL;
-    CHECK(test, fresh != NULL && pages_settle());
-    CHECK(test, driver->slots[0].phase == PAGESERVE_PRESS_BODY && !port.calm(driver) && !port.rests(driver));
+    return fresh != NULL && pages_settle() && pageserve_kit_driver.slots[0].phase == PAGESERVE_PRESS_BODY;
+}
+
+static void pageserve_over_half_a_press_body_is_waited_for_until_let_go(ctest_t *test) {
+    const pageserve *driver = &pageserve_kit_driver;
+    drv port = pageserve_driver(&pageserve_kit_driver);
+    CHECK(test, half_press_ready());
+    CHECK(test, !port.calm(driver) && !port.rests(driver));
     turn_shut();
     CHECK(test, !fresh->closed && pageserve_still_open(driver).fresh == 0);
     port.let_go(port.self);
     CHECK(test, fresh->closed && may_change() && over_press_begins == 0);
 }
 
+static bool slow_answer_ready(void) {
+    pageserve_kit_ask ask;
+    if (!pageserve_kit_start()) return false;
+    ask = pageserve_kit_get("/");
+    fresh = pageserve_kit_send(&ask);
+    if (fresh == NULL) return false;
+    fresh->window = 1;
+    return pages_settle() && pageserve_kit_driver.slots[0].phase == PAGESERVE_SENDING && pageserve_kit_driver.slots[0].blocked;
+}
+
 static void pageserve_over_a_slow_answer_holds_the_exchange(ctest_t *test) {
     const pageserve *driver = &pageserve_kit_driver;
     drv port = pageserve_driver(&pageserve_kit_driver);
-    pageserve_kit_ask ask;
-    CHECK(test, pageserve_kit_start());
-    ask = pageserve_kit_get("/");
-    fresh = pageserve_kit_send(&ask);
-    CHECK(test, fresh != NULL);
-    fresh->window = 1;
-    CHECK(test, pages_settle() && driver->slots[0].phase == PAGESERVE_SENDING && driver->slots[0].blocked);
+    CHECK(test, slow_answer_ready());
     CHECK(test, !port.calm(driver) && !port.rests(driver) && pageserve_still_open(driver).fresh == 0);
     turn_shut();
+    CHECK(test, !fresh->closed && pageserve_still_open(driver).answered == 0);
     port.let_go(port.self);
-    CHECK(test, !fresh->closed && !port.calm(driver) && pageserve_still_open(driver).answered == 0);
-    fresh->window = sizeof fresh->output;
-    CHECK(test, pages_settle() && pageserve_kit_status(fresh) == 200 && fresh->closed && may_change());
+    CHECK(test, fresh->closed && may_change());
 }
 
-static void pageserve_over_a_press_in_work_finishes_first(ctest_t *test) {
-    const pageserve *driver = &pageserve_kit_driver;
-    drv port = pageserve_driver(&pageserve_kit_driver);
+static bool press_in_work_ready(void) {
     size_t len;
-    CHECK(test, pageserve_kit_start());
+    if (!pageserve_kit_start()) return false;
     over_press_enable(2);
     len = over_build_press();
     fresh = len > 0 ? pageserve_kit_connect(over_raw, len) : NULL;
-    CHECK(test, fresh != NULL);
+    if (fresh == NULL) return false;
     pageserve_kit_turns(1);
-    CHECK(test, driver->slots[0].phase == PAGESERVE_WORKING && port.calm(driver) && !port.rests(driver));
+    return pageserve_kit_driver.slots[0].phase == PAGESERVE_WORKING;
+}
+
+static void pageserve_over_a_press_in_work_finishes_first(ctest_t *test) {
+    drv port = pageserve_driver(&pageserve_kit_driver);
+    CHECK(test, press_in_work_ready());
+    CHECK(test, port.calm(port.self) && !port.rests(port.self));
     turn_shut();
     CHECK(test, pages_settle() && pageserve_kit_status(fresh) == 200 && pageserve_kit_body_is(fresh, OVER_PRESS_ANSWER));
     CHECK(test, over_press_begins == 1 && over_press_steps == 2 && fresh->closed && may_change());
 }
 
-static void pageserve_over_mixed_open_connections_never_mix_answers(ctest_t *test) {
-    pageserve_kit_client *other;
+static bool mixed_taken_over(pageserve_kit_client **other) {
     drv_open left;
-    CHECK(test, pageserve_kit_start());
+    if (!pageserve_kit_start()) return false;
     waits = ask_for_no_page();
-    CHECK(test, waits_answered());
+    if (!waits_answered()) return false;
     fresh = pageserve_kit_connect("", 0);
-    other = pageserve_kit_connect("", 0);
-    CHECK(test, fresh != NULL && other != NULL && pages_settle());
+    *other = pageserve_kit_connect("", 0);
+    if (fresh == NULL || *other == NULL || !pages_settle()) return false;
     left = pageserve_still_open(&pageserve_kit_driver);
-    CHECK(test, left.answered != 0 && left.fresh != 0 && may_change() && the_next_takes(left));
+    return left.answered != 0 && left.fresh != 0 && may_change() && the_next_takes(left);
+}
+
+static bool mixed_answers_match(const pageserve_kit_client *other) {
+    if (pageserve_kit_status(fresh) != 200 || !pageserve_kit_says(fresh, "<title>Club</title>")) return false;
+    if (pageserve_kit_says(fresh, "Signed in") || pageserve_kit_status(other) != 200) return false;
+    return pageserve_kit_says(other, "<title>Signed in</title>") && !pageserve_kit_says(other, "<title>Club</title>") && !waits->closed;
+}
+
+static void pageserve_over_mixed_open_connections_never_mix_answers(ctest_t *test) {
+    pageserve_kit_client *other = NULL;
+    CHECK(test, mixed_taken_over(&other));
     CHECK(test, feed_get(fresh, "/") && feed_get(other, "/app/in") && pages_settle());
-    CHECK(test, pageserve_kit_status(fresh) == 200 && pageserve_kit_says(fresh, "<title>Club</title>") &&
-                !pageserve_kit_says(fresh, "Signed in"));
-    CHECK(test, pageserve_kit_status(other) == 200 && pageserve_kit_says(other, "<title>Signed in</title>") &&
-                !pageserve_kit_says(other, "<title>Club</title>") && !waits->closed);
+    CHECK(test, mixed_answers_match(other));
     waits->gone = true;
     CHECK(test, pages_settle() && waits->closed && may_change());
 }

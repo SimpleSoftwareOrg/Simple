@@ -17,6 +17,7 @@ void rootswap_turn_round(rootswap *swap) {
 static void give_way(rootswap *swap) {
     root_memory *left = swap->running.memory;
     evhost_close(&left->host);
+    root_wipe_drivers(left);
     swap->signin.is_due = true;
     swap->other.memory->guard = left->guard;
     rootswap_turn_round(swap);

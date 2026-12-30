@@ -30,8 +30,7 @@ void keyserve_let_go(void *self) {
     keyserve *driver = self;
     if (driver == NULL) return;
     for (uint32_t index = 0; index < KEYSERVE_CONNECTIONS; index++) {
-        const keyserve_slot *slot = &driver->slots[index];
-        if (slot->phase == KEYSERVE_BODY || (slot->phase == KEYSERVE_HEAD && slot->head_len > 0)) keyserve_close(driver, index);
+        if (!keyserve_slot_calm(&driver->slots[index])) keyserve_close(driver, index);
     }
 }
 
