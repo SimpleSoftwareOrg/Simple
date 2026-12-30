@@ -157,7 +157,8 @@ static void t_the_judge_follows_what_a_press_points_to(ctest_t *test) {
 }
 
 static void t_a_name_outside_the_table_is_no_panel(ctest_t *test) {
-    panel_row row = *panel_at(0);
+    static panel_row row;
+    row = *panel_at(0);
     row.name = "machines";
     CHECK_EQ_I64(test, contract_judge(&row, contract_draw), PANEL_KIT_NO_ROW);
     row = *panel_at(0);

@@ -150,8 +150,9 @@ bool d1_sync_fuzz_host_deliver(const d1_sync_sync *sync, uint16_t kind, const fu
     ev_view_read reads[] = {{.state = sync, .bytes = sizeof *sync},
                             {.state = &worlds_venue[world], .bytes = sizeof worlds_venue[world]}};
     ev_view view = {.reads = reads, .slots = slots, .read_count = 2, .slot_count = 1, .system = BENCH_SYSTEM};
-    host_turn turn = {.out = {.reserve = host_reserve, .commit = host_commit, .scratch = host_scratch, .host = &turn},
-                      .row = row};
+    static host_turn turn;
+    turn = (host_turn){.out = {.reserve = host_reserve, .commit = host_commit, .scratch = host_scratch, .host = &turn},
+                       .row = row};
     ev_head head = {.len = record->length, .kind = kind, .seq = record->seq, .time_us = record->time_us};
     output_count = 0;
     wake_count = 0;

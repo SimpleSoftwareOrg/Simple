@@ -20,6 +20,7 @@ static uint32_t host_wake_count;
 static unsigned char blob_hash[VIVA_HASH_BYTES];
 static core_str_t blob_body;
 static uint32_t blob_reads;
+static _Alignas(8) unsigned char handled_room[FUZZ_RECORD_BYTES];
 static const unsigned char *handled;
 static uint32_t handled_bytes;
 static uint64_t host_seq;
@@ -148,20 +149,27 @@ static void split_wakes(void) {
 
 static uint64_t handled_seq;
 
+static void keep_handled(const unsigned char *payload, uint32_t length) {
+    viva_parse_fuzz_require(length <= sizeof handled_room);
+    if (length > 0u) memcpy(handled_room, payload, length);
+    handled = handled_room;
+    handled_bytes = length;
+}
+
 static void handle(const ev_handler *row, const unsigned char *payload, uint32_t length, uint32_t tail_bytes) {
     ev_view_read reads[] = {{.state = &host_state.walk, .bytes = sizeof host_state.walk},
                             {.state = &host_state.config, .bytes = sizeof host_state.config}};
     uint32_t fixed = length - tail_bytes;
     ev_view view = {.reads = reads, .tail = payload + fixed, .blob = host_blob, .read_count = 2,
                     .tail_bytes = tail_bytes, .system = BENCH_SYSTEM};
-    host_turn turn = {.out = {.reserve = host_reserve, .commit = host_commit, .scratch = host_scratch, .host = &turn},
-                      .row = row};
+    static host_turn turn;
+    turn = (host_turn){.out = {.reserve = host_reserve, .commit = host_commit, .scratch = host_scratch, .host = &turn},
+                       .row = row};
     ev_head head = {.len = length, .kind = row->kind, .seq = handled_seq};
     viva_parse_fuzz_require(evcat_layout(row->entry, payload, length) == EVCAT_VALID);
     output_count = 0;
     blob_reads = 0;
-    handled = payload;
-    handled_bytes = fixed;
+    keep_handled(payload, fixed);
     memset(&host_scratch_room, 0, sizeof host_scratch_room);
     row->handle(&view, &head, payload, &turn.out);
     viva_parse_fuzz_require(!turn.reserved);

@@ -5,7 +5,7 @@
 
 #include "systems/factory_work/run/run_publish/tests/publish_bench.h"
 
-enum { BENCH_AREA = 262144, BENCH_STEP = 131072, BENCH_JOURNAL = 2097152, BENCH_SECOND = 1000000, BENCH_FILL = 0x55 };
+enum { BENCH_AREA = 262144, BENCH_STEP = 131072, BENCH_JOURNAL = 2097152, BENCH_SECOND = 1000000, BENCH_FILL = 0x55, BENCH_BLOB_POOL = 16384 };
 
 enum { BENCH_SCRATCH = RUN_PUBLISH_SCRATCH_BYTES > RUN_KEEP_SCRATCH_BYTES ? RUN_PUBLISH_SCRATCH_BYTES : RUN_KEEP_SCRATCH_BYTES };
 
@@ -23,6 +23,8 @@ static run_table bench_table;
 static run_ledger_state bench_ledger;
 static run_publish_state bench_state;
 static bench_blob bench_blobs[PUBLISH_BENCH_BLOBS];
+static unsigned char bench_blob_pool[BENCH_BLOB_POOL];
+static size_t bench_blob_used;
 static uint32_t bench_blob_count;
 static uint64_t bench_starts;
 static int64_t bench_now;
@@ -89,6 +91,7 @@ bool publish_bench_open(void) {
     memset(&bench_ledger, 0, sizeof bench_ledger);
     memset(&bench_state, 0, sizeof bench_state);
     bench_blob_count = 0;
+    bench_blob_used = 0;
     bench_starts = 1;
     bench_now = bench_t0;
     if (evtest_kit_open(&bench_kit, &config, &extra, NULL) != EVTEST_OK) return false;
@@ -102,8 +105,10 @@ static evtest_rc bench_step(uint16_t kind, const void *payload, uint32_t len) {
 }
 
 static void bench_blob_add(const void *bytes, size_t len, uint8_t *hash) {
-    if (bench_blob_count >= PUBLISH_BENCH_BLOBS) return;
-    bench_blobs[bench_blob_count] = (bench_blob){.bytes = bytes, .len = len};
+    if (bench_blob_count >= PUBLISH_BENCH_BLOBS || len > sizeof bench_blob_pool - bench_blob_used) return;
+    if (len > 0u) memcpy(bench_blob_pool + bench_blob_used, bytes, len);
+    bench_blobs[bench_blob_count] = (bench_blob){.bytes = bench_blob_pool + bench_blob_used, .len = len};
+    bench_blob_used += len;
     bench_hash(bench_blob_count, hash);
     bench_blob_count++;
 }

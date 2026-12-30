@@ -158,10 +158,16 @@ static size_t txns_bytes(view *held) {
     return bytes;
 }
 
+static const model_state *keep_state(const model_state *state) {
+    static model_state saved;
+    saved = *state;
+    return &saved;
+}
+
 void model_wallet(const model_state *state, const bank_answered_card *answered) {
     static view held;
     size_t start = model_length();
-    held.state = state;
+    held.state = keep_state(state);
     held.answered = answered;
     if (state->wallet->n_wallets == 0 && state->wallet->n_payees == 0) {
         view_card_model_put("Viva wallet: not read from Viva yet; see get_sync_status.\n");
