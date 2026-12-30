@@ -32,7 +32,8 @@ static const char strip_small[] =
 static const char strip_what[] =
     ",{'id':'_try__what','component':'Button','variant':'borderless','child':'_try__what_t'"
     ",'action':{'event':{'name':'_try','context':{'open':{'@path':'/try/open'}}}}}"
-    ",{'id':'_try__what_t','component':'Text','text':{'@call':'juiChoose','args':{'if':{'@path':'/try/open'},'then':'~ \u25be','else':'~ \u25b8'}}}";
+    ",{'id':'_try__what_t','component':'Text','juiVerbatim':true,'text':"
+    "{'@call':'juiChoose','args':{'if':{'@path':'/try/open'},'then':'~ \u25be','else':'~ \u25b8'}}}";
 
 static const char strip_ends[] =
     ",{'id':'_try__ends','component':'Column','juiShown':{'@path':'/try/all'},'children':['_try__deeds']}"
@@ -58,21 +59,33 @@ static void strip_go(core_buf_t *out, core_str_t address, bool turns) {
     frame_put(out, turns ? ",'turn':true}}}}" : "}}}}", strip_none);
 }
 
-static void strip_side(core_buf_t *out, const char *name, core_str_t address, bool shown) {
-    core_str_t word = core_str_from_cstr(name);
-    frame_put(out, ",{'id':'_try__~','component':'Button','child':'_try__", word);
-    frame_put(out, shown ? "~_in','@accessibility':{'label':'~, shown now'}" : "~_t','@accessibility':{'label':'Show ~'}", word);
-    strip_go(out, address, true);
-    frame_put(out, ",{'id':'_try__~_t','component':'Text','text':'~'}", word);
-    if (!shown) return;
-    frame_put(out, ",{'id':'_try__~_in','component':'Row','align':'center','children':['_try__sign','_try__~_t']}", word);
+typedef struct strip_choice {
+    const char *id;
+    const char *name;
+    core_str_t address;
+    bool shown;
+} strip_choice;
+
+static void strip_side(core_buf_t *out, const strip_choice *side) {
+    core_str_t id = core_str_from_cstr(side->id);
+    core_str_t name = core_str_from_cstr(side->name);
+    frame_put(out, ",{'id':'_try__~','component':'Button'", id);
+    frame_put(out, side->shown ? ",'child':'_try__~_in'" : ",'child':'_try__~_t'", id);
+    frame_put(out, side->shown ? ",'@accessibility':{'label':'~, shown now'}" : ",'@accessibility':{'label':'Show ~'}", name);
+    strip_go(out, side->address, true);
+    frame_put(out, ",{'id':'_try__~_t','component':'Text'", id);
+    frame_put(out, ",'text':'~'}", name);
+    if (!side->shown) return;
+    frame_put(out, ",{'id':'_try__~_in','component':'Row','align':'center','children':['_try__sign','_try__~_t']}", id);
     frame_put(out, ",{'id':'_try__sign','component':'Icon','name':'check'}", strip_none);
 }
 
 static void strip_pick(core_buf_t *out, const blockpage_strip *strip) {
-    frame_put(out, ",{'id':'_try__pick','component':'Row','align':'center','children':['_try__Before','_try__After']}", strip_none);
-    strip_side(out, "Before", strip->before, strip->shows_before);
-    strip_side(out, "After", strip->after, !strip->shows_before);
+    const strip_choice before = {.id = "before", .name = "Before", .address = strip->before, .shown = strip->shows_before};
+    const strip_choice after = {.id = "after", .name = "After", .address = strip->after, .shown = !strip->shows_before};
+    frame_put(out, ",{'id':'_try__pick','component':'Row','align':'center','children':['_try__before','_try__after']}", strip_none);
+    strip_side(out, &before);
+    strip_side(out, &after);
 }
 
 static void strip_deeds(core_buf_t *out, const blockpage_strip *strip) {

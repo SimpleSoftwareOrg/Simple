@@ -66,7 +66,7 @@ static void t_an_older_number_cannot_be_kept_and_the_way_out_is_said(ctest_t *te
         {"/shifts?try=1", "page01", "Somebody has changed this page since. Ask Claude to make the try again.", "\"screens.keep\""},
         {"/shifts?try=1", "page01", "\"name\":\"screens.drop\",\"context\":{\"number\":\"1\"}", "\"ended\""},
         {"/shifts?try=1", "page01", "{\"text\":\"Title: \\\"Working times\\\", before \\\"Later\\\"\"}", "before \\\"My shifts\\\""},
-        {"/shifts?try=1", "page01", "\"_try__Before\"", "\"_try__keep\""},
+        {"/shifts?try=1", "page01", "\"_try__before\"", "\"_try__keep\""},
     };
     CHECK(test, page_screens_start() && strip_tried(strip_shifts) && strip_tried(strip_later) && page_screens_keep(2));
     page_screens_all(test, looks, sizeof looks / sizeof looks[0]);

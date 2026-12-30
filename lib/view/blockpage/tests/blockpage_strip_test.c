@@ -61,7 +61,7 @@ static void t_the_width_gives_one_row_or_two_or_more(ctest_t *test) {
         blockpage_kit *kit = strip_page(forms[index].wide);
         CHECK(test, blockpage_kit_write(kit));
         CHECK_EQ_STR(test, blockpage_kit_children(kit, "_try__in"), forms[index].rows);
-        CHECK_EQ_STR(test, blockpage_kit_children(kit, "_try__pick"), "_try__Before _try__After");
+        CHECK_EQ_STR(test, blockpage_kit_children(kit, "_try__pick"), "_try__before _try__after");
         CHECK_EQ_STR(test, blockpage_kit_children(kit, "_try__deeds"), "_try__drop _try__keep");
     }
 }
@@ -98,9 +98,9 @@ static void t_the_list_is_plain_text(ctest_t *test) {
     blockpage_kit *kit = strip_page(390);
     strip_told.reason = strip_str("Why: ${loans} [here](/keys)");
     CHECK(test, blockpage_kit_write(kit));
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "/_/try/0/text"), "Title: \"All ${loans}\", before \"Loans\"");
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "/_/try/1/text"), "\"Loans\" stands higher.");
-    CHECK(test, blockpage_kit_at(kit, "/_/try/2") == NULL);
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/try/0/text"), "Title: \"All ${loans}\", before \"Loans\"");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/try/1/text"), "\"Loans\" stands higher.");
+    CHECK(test, blockpage_kit_at(kit, "_/try/2") == NULL);
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_try__list"), "_try__rule _try__lines _try__why");
     CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_try__why", "text"), strip_told.reason));
     CHECK(test, strip_plain(kit, "_try__why"));
@@ -173,7 +173,7 @@ static void t_the_mark_of_a_block_is_a_word(ctest_t *test) {
         blockpage_kit *kit = strip_page(390);
         kit->blocks[0].mark = marks[index].mark;
         CHECK(test, blockpage_kit_write(kit));
-        CHECK_EQ_STR(test, blockpage_kit_words(kit, "/b1/_title"), marks[index].title);
+        CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/_title"), marks[index].title);
         CHECK(test, !strip_has(kit, "_b1__mark"));
         kit = strip_page(390);
         kit->blocks[0].mark = marks[index].mark;
