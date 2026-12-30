@@ -139,7 +139,7 @@ int32_t contracts_bench_month(const char *text) {
     return month_first;
 }
 
-int64_t bench_at(const char *day, int32_t hour, int32_t minute) {
+int64_t contracts_bench_at(const char *day, int32_t hour, int32_t minute) {
     return eutime_local_to_utc(contracts_bench_day(day), hour * BENCH_HOUR + minute * 60, CONTRACTS_UTC_OFFSET_S);
 }
 
@@ -246,7 +246,7 @@ bool bench_shift_at(uint32_t event, int64_t start_utc, int64_t end_utc, const be
 }
 
 bool bench_shift(const bench_shift_spec *spec) {
-    int64_t start_utc = bench_at(spec->night, spec->start_hour, spec->start_minute);
+    int64_t start_utc = contracts_bench_at(spec->night, spec->start_hour, spec->start_minute);
     return bench_shift_at(spec->event, start_utc, start_utc + (int64_t)spec->minutes * 60, spec);
 }
 
