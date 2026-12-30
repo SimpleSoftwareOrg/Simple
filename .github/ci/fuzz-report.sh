@@ -18,8 +18,41 @@ for item in "$@"; do
     kind="${spec##*+}"
     spec="${spec%+*}"
   fi
-  spec="${spec%@*}"
-  wanted="$(tr ',' '\n' <<< "$spec" | wc -l)"
-  passed="$(awk -F'\t' -v target="$target" -v kind="$kind" '{ k = ($4 != "" ? $4 : "ordinary") } $1 == target && k == kind && $3 == "pass"' "$out.verdicts" | wc -l)"
-  [ "$passed" = "$wanted" ] || echo "$target"
+  item_tries=""
+  if [ "${spec#*@}" != "$spec" ]; then
+    item_tries="${spec##*@}"
+    spec="${spec%@*}"
+  fi
+  if [ -n "$item_tries" ]; then
+    want_tries="$item_tries"
+  elif [ "$kind" = long ]; then
+    want_tries="${FUZZ_LONG_RUNS:-2000}"
+  else
+    want_tries="${FUZZ_RUNS:-15000}"
+  fi
+  ok="$(awk -F'\t' -v target="$target" -v kind="$kind" -v seeds_csv="$spec" -v want_tries="$want_tries" '
+    BEGIN {
+      count = split(seeds_csv, list, ",")
+      bad = (count == 0)
+      for (idx = 1; idx <= count; idx++) {
+        if (list[idx] in want) bad = 1
+        want[list[idx]] = 1
+      }
+    }
+    $1 != target { next }
+    {
+      if (NF != 3 && NF != 5) { bad = 1; next }
+      row_kind = (NF == 5) ? $4 : "ordinary"
+      if (row_kind != kind) next
+      seed = $2
+      seen[seed]++
+      if (!(seed in want) || seen[seed] > 1) bad = 1
+      if (NF == 5 && $5 != want_tries) bad = 1
+      if ($3 != "pass") bad = 1
+    }
+    END {
+      for (seed in want) if (seen[seed] != 1) bad = 1
+      print (bad ? 0 : 1)
+    }' "$out.verdicts")"
+  [ "$ok" = 1 ] || echo "$target"
 done | sort -u > "$dir/fuzz-$shard.red"

@@ -279,6 +279,24 @@ is "and the seconds" "$(cat "$work/out.seconds")" "$(cat "$work/left/fuzz-4.seco
 printf '%s\t%s\t%s\t%s\t%s\n' simple//a:x 1 pass ordinary 15000 simple//a:x 1 'fail rc=77' long 2000 simple//a:y 1 'fail rc=77' ordinary 15000 simple//a:y 1 pass long 2000 simple//a:w 1 pass ordinary 15000 simple//a:w 1 pass long 2000 > "$work/out.verdicts"
 "$here/fuzz-report.sh" "$work/out" "$work/left" 5 simple//a:x=1 simple//a:x=1@2000+long simple//a:y=1 simple//a:y=1@2000+long simple//a:w=1 simple//a:w=1@2000+long
 is "a failure in either kind names the target once" "simple//a:x simple//a:y" "$(paste -s -d ' ' "$work/left/fuzz-5.red")"
+{
+  printf '%s\t%s\t%s\t%s\t%s\n' \
+    simple//a:wt 1 pass ordinary 1000 \
+    simple//a:wtl 1 pass long 1000 \
+    simple//a:ws 2 pass ordinary 15000 \
+    simple//a:dup 1 pass ordinary 15000 \
+    simple//a:dup 1 pass ordinary 15000 \
+    simple//a:dupf 1 pass ordinary 15000 \
+    simple//a:dupf 1 'fail rc=77' ordinary 15000 \
+    simple//a:at 1 pass ordinary 4000 \
+    simple//a:ok 1 pass ordinary 15000 \
+    simple//a:ok 1 pass long 2000
+} > "$work/out.verdicts"
+"$here/fuzz-report.sh" "$work/out" "$work/left" 6 \
+  simple//a:wt=1 simple//a:wtl=1@2000+long simple//a:ws=1 simple//a:dup=1 simple//a:dupf=1 simple//a:at=1@5000 simple//a:ok=1 simple//a:ok=1@2000+long
+is "wrong tries, wrong seed, or doubled line makes target red" \
+  "simple//a:at simple//a:dup simple//a:dupf simple//a:ws simple//a:wt simple//a:wtl" \
+  "$(paste -s -d ' ' "$work/left/fuzz-6.red")"
 rm -r "$work/left" && : > "$work/out.verdicts" && rm "$work/out.seconds"
 "$here/fuzz-report.sh" "$work/out" "$work/left" 4 simple//a:x=20261224
 is "a build that broke names no target" "" "$(ls "$work/left")"
@@ -287,6 +305,15 @@ table; row simple//a:x 20 > "$work/m1"; row simple//a:new 5 > "$work/m2"; echo b
 is "half old, half new; a broken file is left out" "$(row simple//a:gone 7; row simple//a:new 5.0; row simple//a:x 15.0)" \
   "$("$here/fuzz-seconds.sh" join "$work/table" "$work/new" "$work"/m? "$work/none" > /dev/null; cat "$work/new")"
 is "nothing measured makes no table" "exit 1" "$("$here/fuzz-seconds.sh" join "$work/table" "$work/never" "$work/m3" > /dev/null || echo "exit $?")"
+{ echo "# mix ordinary=15000 long=2000"; row simple//a:x 4.0; } > "$work/mm1"
+{ echo "# mix ordinary=15000 long=2000"; row simple//a:new 2.0; } > "$work/mm2"
+is "a mix mismatch takes the new seconds whole" "$(echo "# mix ordinary=15000 long=2000"; row simple//a:gone 7; row simple//a:new 2.0; row simple//a:x 4.0)" \
+  "$("$here/fuzz-seconds.sh" join "$work/table" "$work/newmix" "$work/mm1" "$work/mm2" "$work/m1" > /dev/null; cat "$work/newmix")"
+{ echo "# mix ordinary=15000 long=2000"; row simple//a:x 8.0; } > "$work/mm3"
+is "matching mix headers blend half old, half new" "$(echo "# mix ordinary=15000 long=2000"; row simple//a:gone 7; row simple//a:new 2.0; row simple//a:x 6.0)" \
+  "$("$here/fuzz-seconds.sh" join "$work/newmix" "$work/blended" "$work/mm3" > /dev/null; cat "$work/blended")"
+echo "# mix ordinary=15000 long=2000" > "$work/hdr_only"
+is "a header-only file is left out" "exit 1" "$("$here/fuzz-seconds.sh" join "$work/table" "$work/never" "$work/hdr_only" > /dev/null || echo "exit $?")"
 zip() { python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1], "w").writestr("fuzz-seconds.tsv", sys.stdin.read())' "$HUB/$1"; }
 artifact() { echo "{\"expired\": $4, \"archive_download_url\": \"https://zip/$1\", \"workflow_run\": {\"head_branch\": \"$2\", \"repository_id\": 1, \"head_repository_id\": $3}}"; }
 fetched() { table; "$here/fuzz-seconds.sh" fetch "$work/table" > "$work/said"; cat "$work/table"; }
@@ -297,6 +324,13 @@ row simple//a:x 30 | zip good; row simple//a:x 1 | zip foreign; echo broken | zi
 is "nor does that of a fork, a branch, or a broken one" "$same" "$(fetched)"
 { artifact torn main 1 false; artifact good main 1 false; } | jq -s '{artifacts: .}' > "$HUB/artifacts"
 is "main's table goes over the committed one" "$(row simple//a:gone 7; row simple//a:x 30)" "$(fetched)"
+{ echo "# mix ordinary=15000 long=2000"; row simple//a:x 12.0; } | zip mixgood
+{ artifact mixgood main 1 false; } | jq -s '{artifacts: .}' > "$HUB/artifacts"
+is "fetch accepts new mix header over legacy table" "$(echo "# mix ordinary=15000 long=2000"; row simple//a:gone 7; row simple//a:x 12.0)" "$(fetched)"
+{ artifact good main 1 false; } | jq -s '{artifacts: .}' > "$HUB/artifacts"
+cp "$work/newmix" "$work/table"
+"$here/fuzz-seconds.sh" fetch "$work/table" > "$work/said"
+is "fetch skips legacy artifact when table already has mix header" "$(cat "$work/newmix")" "$(cat "$work/table")"
 
 # --- the workflows
 python3 - "$here/../workflows" << 'PY' || bad=1
