@@ -25,6 +25,7 @@ typedef struct pdl_order {
     int32_t source;
     const uint8_t *digest;
     const char *symbol;
+    const char *label;
     const uint32_t *numbers;
     uint32_t number_count;
 } pdl_order;

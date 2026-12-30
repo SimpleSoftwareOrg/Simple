@@ -12,7 +12,8 @@ The steps, in this order:
 
 1. A program without the dynamic loader ends here with `PDL_STATIC`. Nothing was opened; it runs on with what is linked in.
    A program that is started as `ld.so PROGRAM` is taken for one, too.
-2. The file behind the descriptor `order.source` is copied into memory, and the copy is sealed: nobody can write, shrink
+2. The file behind the descriptor `order.source` is copied into memory under the name `order.label` (`part` without one; it is what
+   `/proc/PID/maps` and the kernel's line of a crash show), and the copy is sealed: nobody can write, shrink
    or grow it any more, not even this program.
 3. The SHA-256 of **the copy** is compared with `order.digest` (`PDL_DIGEST`). So a file that is exchanged after the check
    does not matter: only the copy is ever opened. A file that is shorter than ordered, or gets shorter while it is copied, is refused.

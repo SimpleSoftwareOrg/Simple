@@ -27,11 +27,11 @@ static bool copy_all(int target, int source, size_t size) {
     return true;
 }
 
-int32_t pdl_sys_sealed_copy(int32_t source, size_t most, size_t *size) {
+int32_t pdl_sys_sealed_copy(int32_t source, const char *label, size_t most, size_t *size) {
     struct stat state;
     if (fstat(source, &state) != 0 || !S_ISREG(state.st_mode) || state.st_size < 0) return -1;
     *size = (size_t)state.st_size;
-    int target = memfd_create("part", MFD_CLOEXEC | MFD_ALLOW_SEALING);
+    int target = memfd_create(label, MFD_CLOEXEC | MFD_ALLOW_SEALING);
     if (target < 0) return -1;
     if (*size > most) return target;
     if (copy_all(target, source, *size) && fcntl(target, F_ADD_SEALS, ALL_SEALS) == 0) return target;
