@@ -160,6 +160,47 @@ async function theSameTapAgainGoesOnCounting() {
   }
 }
 
+async function aPressLeftForAPageThatIsStillHeldHasItsTime() {
+  const page = await open();
+  await page.tap("_go./nights", 5);
+  page.drawn(5);
+  await page.nextLook();
+  page.server.waits = deferred();
+  await page.tap("_press", 6);
+  page.clock.now += 1000;
+  await page.tap("_back./posts", 7);
+  page.drawn(7);
+  page.clock.now += 9000;
+  page.server.waits.resolve();
+  page.server.waits = null;
+  await page.flush();
+  for (let look = 0; look < 3; look++) await page.nextLook();
+  const taps = page.asked.flatMap(({ felt }) => felt?.split(",") ?? []).slice(1);
+  assert.deepEqual(taps.map((one) => one.split(".").slice(7).join(".")), ["1100.3.1.0", "135.1.3.0"]);
+}
+
+// The press is answered while the page asks by itself: its answer is not said, and the tap does not go on until the next one.
+async function aPressAnsweredDuringALookOfThePageEnds() {
+  const page = await open();
+  page.server.press = okResponse(200, '{"outcome":"refused","words":"No."}');
+  const answer = page.server.waits = deferred();
+  await page.tap("_press", 5);
+  const own = page.server.waits = deferred();
+  page.marks.push(4);
+  page.sendAction({ name: "_again", context: {} });
+  await page.flush();
+  page.clock.now += 500;
+  answer.resolve();
+  await page.flush();
+  page.clock.now += 3600000;
+  own.resolve();
+  page.server.waits = null;
+  await page.flush();
+  await page.nextLook();
+  const [tap] = page.asked.flatMap(({ felt }) => felt ?? []);
+  assert.match(tap, /\.700\.3\.1\.0$/);
+}
+
 async function aTapWhoseLookThePageDropsIsLeftAtOnce() {
   const page = await open();
   page.server.waits = deferred();
@@ -389,7 +430,7 @@ async function aReceiptThatFailsIsNotHeard() {
 
 // Measuring never costs a tap: whatever breaks in it, every request, line and word of the page is as without it.
 async function anErrorInTheMeasuringCostsNothing() {
-  const steps = ["begin", "sent", "answered", "numbers", "broke", "ended", "drawn", "hide", "told"];
+  const steps = ["begin", "turns", "sent", "answered", "numbers", "broke", "ended", "drawn", "hide", "told"];
   const walk = async (source) => {
     const page = await open({ source });
     await page.tap("_go./nights", 2);
@@ -418,6 +459,8 @@ const checks = [
   aTapLeftForAnotherIsTold,
   aTapLeftAfterItsAnswerHasItsNumber,
   theSameTapAgainGoesOnCounting,
+  aPressLeftForAPageThatIsStillHeldHasItsTime,
+  aPressAnsweredDuringALookOfThePageEnds,
   aTapWhoseLookThePageDropsIsLeftAtOnce,
   aTapWithoutARequestIsNotHeldForLong,
   aServerThatStopsNumberingIsToldNothing,

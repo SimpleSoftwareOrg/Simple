@@ -114,17 +114,19 @@ function tapWatch() {
     kept.push([first?.number ?? 0, second?.number ?? 0, since(seen?.reacted, seen?.down), ...times, broken ? TAP_END.failed : how, kind, missed].join("."));
     missed = 0;
   };
+  const turns = (tag) => {
+    if (tap) end(tap, TAP_END.left);
+    tap = begun.get(tag);
+    begun.delete(tag);
+  };
   return {
     begin(kind, tag) {
       if (numbered && tag) begun.set(tag, { kind, tag, began: now(), asks: [] });
       if (begun.size > TAPS_SENT) begun.delete(begun.keys().next().value);
     },
+    turns,
     sent(tag) {
-      if (begun.has(tag)) {
-        if (tap) end(tap, TAP_END.left);
-        tap = begun.get(tag);
-        begun.delete(tag);
-      }
+      if (begun.has(tag)) turns(tag);
       if (!tag || tap?.tag !== tag) return null;
       if (tap.asks.length > 1) return (tap = null);
       const one = { sent: now() };
@@ -537,6 +539,7 @@ async function look(next, tag) {
 
 function reveal(push, tag) {
   const gone = pages.pop();
+  felt("turns", tag);
   settled();
   if (push) history.pushState({ from: gone.at }, "", top().at);
   named(top());
@@ -629,7 +632,7 @@ function judged(error) {
 const hex = () => [...crypto.getRandomValues(new Uint8Array(16))].map((val) => val.toString(16).padStart(2, 0)).join("");
 
 function release(here, tag, done) {
-  if (asking || notes.cannot || top()?.at !== here.at) return;
+  if (asking || notes.cannot || top()?.at !== here.at) return felt("ended", tag, "left");
   const out = done ? [] : [`{"version":"1.0","updateDataModel":{"surfaceId":"${here.surface}","path":"/answers","value":[]}}`];
   if (tag) out.push(answeredTo(tag));
   if (out.length) feed(out);
