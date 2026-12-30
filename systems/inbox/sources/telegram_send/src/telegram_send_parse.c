@@ -112,10 +112,15 @@ static bool telegram_send_confirmed_ok(const outcall_answered_blobs *event,
     return doc->ok_state == TELEGRAM_SEND_SAID_OK && doc->result_kind == 1U && doc->has_message_id != 0U;
 }
 
+static uint32_t telegram_send_code_of(const outcall_answered_blobs *event, const telegram_send_json_doc *doc,
+                                      bool parsed_ok) {
+    if (event->status >= HTTP_STATUS_SERVER_ERROR_FIRST || !parsed_ok) return event->status;
+    return doc->ok_state == TELEGRAM_SEND_SAID_NOT_OK && doc->has_error_code != 0U ? doc->error_code : event->status;
+}
+
 static void telegram_send_judge_body(const outcall_answered_blobs *event, const telegram_send_json_doc *doc,
                                      bool parsed_ok, ev_out *out) {
     telegram_send_parsed parsed = {0};
-    uint32_t code;
     if (telegram_send_confirmed_ok(event, doc, parsed_ok) &&
         telegram_send_far_id_hash(doc->message_id, parsed.done_arg.far_id_hash)) {
         parsed.done_arg.has_far_id = 1U;
@@ -123,9 +128,7 @@ static void telegram_send_judge_body(const outcall_answered_blobs *event, const 
         telegram_send_emit_parsed(out, event, &parsed);
         return;
     }
-    code = parsed_ok && doc->ok_state == TELEGRAM_SEND_SAID_NOT_OK && doc->has_error_code != 0U
-               ? doc->error_code : (uint32_t)event->status;
-    parsed.outcome = telegram_send_http_class(code, &parsed.done_arg);
+    parsed.outcome = telegram_send_http_class(telegram_send_code_of(event, doc, parsed_ok), &parsed.done_arg);
     if (parsed.outcome == OUTCALL_OUTCOME_LIMITED) {
         parsed.retry_s = telegram_send_clamp_retry(event->retry_after_s, parsed_ok ? doc->retry_after_s : 0U);
     }

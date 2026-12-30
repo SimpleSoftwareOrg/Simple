@@ -111,7 +111,9 @@ typedef struct fiscal_compare {
     uint8_t other_groups;
     uint8_t vat_ok;
     uint8_t in_order;
-    uint8_t reserved[7];
+    uint8_t payments_in_order;
+    uint8_t vat_in_order;
+    uint8_t reserved[5];
 } fiscal_compare;
 
 typedef struct fiscal_register_month {

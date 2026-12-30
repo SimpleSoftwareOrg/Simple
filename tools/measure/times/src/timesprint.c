@@ -6,6 +6,7 @@
 
 static const char HEAD[] = "began_us,kind,name,status,ended,failed,whole_us,wait_us,own_us,sync_us,outside_us,still_us,send_us,reader_us,"
                            "longest_us,bytes_in,bytes_out,syncs,calls,lost\n";
+static const char TAPS[] = "told_us,kind,ended,number,number_2,reacted_ms,sent_ms,answered_ms,sent_2_ms,answered_2_ms,drawn_ms,missed,lost\n";
 
 static void put_text(core_buf_t *line, core_str_t text) {
     core_buf_put_str(line, text);
@@ -17,10 +18,14 @@ static void put_number(core_buf_t *line, uint32_t number) {
     core_buf_put_u64(line, number);
 }
 
+static void put_time(core_buf_t *line, int64_t micros) {
+    core_buf_put_u64(line, micros > 0 ? (uint64_t)micros : 0);
+}
+
 static void put_row(core_buf_t *line, const timerow *row) {
     const uint32_t numbers[] = {row->failed,     row->whole_us, row->wait_us,    row->own_us,   row->sync_us,   row->outside_us, row->still_us,
                                 row->send_us, row->reader_us, row->longest_us, row->bytes_in, row->bytes_out, row->syncs,      row->calls,    row->lost};
-    core_buf_put_u64(line, row->began_us > 0 ? (uint64_t)row->began_us : 0);
+    put_time(line, row->began_us);
     core_buf_put_str(line, core_str_from_cstr(","));
     put_text(line, core_str_from_cstr(timerow_kind_name(row->kind)));
     put_text(line, (core_str_t){row->name, row->name_bytes});
@@ -31,10 +36,29 @@ static void put_row(core_buf_t *line, const timerow *row) {
     core_buf_put_str(line, core_str_from_cstr("\n"));
 }
 
-static bool print_row(timesprint *print, const timerow *row) {
+static void put_tap(core_buf_t *line, const timetap *tap) {
+    const uint32_t numbers[] = {tap->reacted_ms,     tap->sent_ms[0], tap->answered_ms[0], tap->sent_ms[1],
+                                tap->answered_ms[1], tap->drawn_ms,   tap->missed,         tap->lost};
+    put_time(line, tap->told_us);
+    core_buf_put_str(line, core_str_from_cstr(","));
+    put_text(line, core_str_from_cstr(timetap_kind_name(tap->kind)));
+    core_buf_put_str(line, core_str_from_cstr(timetap_end_name(tap->ended)));
+    for (size_t index = 0; index < TIMETAP_REQUESTS; index++) {
+        core_buf_put_str(line, core_str_from_cstr(","));
+        put_time(line, tap->numbers[index]);
+    }
+    for (size_t index = 0; index < sizeof numbers / sizeof numbers[0]; index++) put_number(line, numbers[index]);
+    core_buf_put_str(line, core_str_from_cstr("\n"));
+}
+
+static bool print_row(timesprint *print, const timerow *row, const timetap *tap) {
     core_buf_t line;
     if (!core_buf_init(&line, print->text, sizeof print->text)) return false;
-    put_row(&line, row);
+    if (tap != NULL) {
+        put_tap(&line, tap);
+    } else {
+        put_row(&line, row);
+    }
     if (core_buf_overflow(&line) || !print->write(print->context, print->text, core_buf_len(&line))) return false;
     print->rows++;
     return true;
@@ -53,18 +77,30 @@ static void skip_to_mark(timesprint *print) {
     memmove(print->window, print->window + place, print->held);
 }
 
+static bool other_kind(const unsigned char *bytes, timerow *row) {
+    uint16_t layout = 0;
+    memcpy(&layout, bytes + offsetof(timerow, layout), sizeof layout);
+    return timerow_whole(bytes, layout, row);
+}
+
 static bool window_full(timesprint *print) {
     timerow row;
-    if (!timerow_read(print->window, &row)) {
+    timetap tap = {.kind = 0};
+    bool request = timerow_read(print->window, &row);
+    bool told = !request && timetap_read(print->window, &tap);
+    if (!request && !told && !other_kind(print->window, &row)) {
         skip_to_mark(print);
         return true;
     }
     print->held = 0;
-    return print_row(print, &row);
+    if (print->taps ? told : request) return print_row(print, &row, request ? NULL : &tap);
+    print->others++;
+    return true;
 }
 
 bool timesprint_head(timesprint *print) {
-    print->failed = !print->write(print->context, HEAD, sizeof HEAD - 1u);
+    size_t length = print->taps ? sizeof TAPS - 1u : sizeof HEAD - 1u;
+    print->failed = !print->write(print->context, print->taps ? TAPS : HEAD, length);
     return !print->failed;
 }
 
