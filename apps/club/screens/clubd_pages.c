@@ -146,14 +146,31 @@ static bool pages_standard(clubd_pages *pages, const clubd_pages_work *work) {
     return pages->count == wanted;
 }
 
+static bool pages_take_tried(clubd_pages *pages, const clubd_pages_work *work) {
+    pages->tried_laid = pages_take(pages, work->tried.name, work->tried.text, work);
+    return pages->tried_laid;
+}
+
 static bool pages_take_stored(clubd_pages *pages, const screenbook_book *book, core_str_t name, const clubd_pages_work *work) {
     screenbook_found found;
+    if (work->tried.number != 0 && core_str_eq(name, work->tried.name)) return pages_take_tried(pages, work);
     return screenbook_now(book, &(screenbook_name){.kind = SCREENBOOK_PAGE, .name = name}, &found) && pages_take(pages, name, found.text, work);
+}
+
+static uint32_t pages_names(const screenbook_book *book, const clubd_pages_work *work) {
+    core_str_t *names = work->room->names;
+    uint32_t count = screenbook_names(book, SCREENBOOK_PAGE, names, SCREENBOOK_DOCUMENTS);
+    if (work->tried.number == 0 || count == SCREENBOOK_DOCUMENTS) return count;
+    for (uint32_t index = 0; index < count; index++) {
+        if (core_str_eq(names[index], work->tried.name)) return count;
+    }
+    names[count] = work->tried.name;
+    return count + 1;
 }
 
 static void pages_stored(clubd_pages *pages, const screenbook_book *book, const clubd_pages_work *work) {
     core_str_t *names = work->room->names;
-    uint32_t left = screenbook_names(book, SCREENBOOK_PAGE, names, SCREENBOOK_DOCUMENTS);
+    uint32_t left = pages_names(book, work);
     uint32_t before = UINT32_MAX;
     while (left > 0 && left < before) {
         before = left;
@@ -167,15 +184,21 @@ static void pages_stored(clubd_pages *pages, const screenbook_book *book, const 
     pages->left_out = left;
 }
 
-bool clubd_pages_fresh(clubd_pages *pages, const screenbook_book *book, const clubd_pages_work *work) {
-    uint64_t changes = book == NULL ? 0 : screenbook_changes(book);
-    if (pages->made && pages->changes == changes) return true;
+static void pages_empty(clubd_pages *pages) {
     pages->count = 0;
     pages->made = false;
     pages->laying = false;
-    pages->changes = changes;
+    pages->tried_laid = false;
     memset(pages->about, 0, sizeof pages->about);
     CORE_ARENA_START(&pages->texts, pages->text);
+}
+
+bool clubd_pages_fresh(clubd_pages *pages, const screenbook_book *book, const clubd_pages_work *work) {
+    uint64_t changes = book == NULL ? 0 : screenbook_changes(book);
+    if (pages->made && pages->changes == changes && pages->tried == work->tried.number) return true;
+    pages_empty(pages);
+    pages->tried = work->tried.number;
+    pages->changes = changes;
     if (!pages_standard(pages, work)) return false;
     pages_closing(pages);
     pages->laying = true;
