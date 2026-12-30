@@ -46,7 +46,7 @@ static bool told_that_no_keys_are_there(int32_t client) {
 
 static bool no_address_shows_anything(void) {
     static const char *const places[] = {"/", "/app/", "/app/in", "/press", "/look?at=/&wide=412&line=38", "/anything"};
-    char asked[ACCESS_ROOM];
+    static char asked[ACCESS_ROOM];
     for (size_t index = 0; index < sizeof places / sizeof places[0]; index++) {
         const int32_t length = snprintf(asked, sizeof asked, "GET %s HTTP/1.1\r\nHost: page.example.org\r\n\r\n", places[index]);
         const int32_t client = life_connect(page_port);

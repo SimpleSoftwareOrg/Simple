@@ -128,7 +128,7 @@ static void pageserve_the_token_is_wiped_before_the_answer_is_sent(ctest_t *test
 
 static void pageserve_without_keys_every_address_says_not_now_until_they_come(ctest_t *test) {
     static const char *const targets[] = {"/", "/look?at=/&wide=412&line=38", "/app/in", "/app/bfd2632829b8/club.js", "/press", "/ui/1", "/a:b"};
-    signin_store keys;
+    static signin_store keys;
     CHECK(test, pageserve_kit_start());
     keys = pageserve_kit_keys;
     pageserve_kit_keys.store.n_keys = 0;

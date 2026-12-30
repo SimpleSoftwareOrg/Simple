@@ -26,9 +26,9 @@ static evhost_rc settle(void) {
 }
 
 static void open_waiting(ctest_t *test) {
-    kit_reset();
+    evhost_kit_reset();
     wide_reset();
-    config = kit_config(&wide_application);
+    config = evhost_kit_config(&wide_application);
     config.wait_kinds = waits;
     config.wait_kind_count = 1;
     config.reserve_bytes = evhost_drain_bytes(&config);
