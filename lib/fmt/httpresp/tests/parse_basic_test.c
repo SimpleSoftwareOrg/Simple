@@ -24,85 +24,57 @@ static http_parser_t g_p;
 static tr_t g_ta, g_tb;
 
 static void tr_put(tr_t *r, const void *s, size_t n) {
-    if (n > TR_CAP - 1 - r->n) {
-        r->full = true;
-        return;
-    }
-    if (n > 0) {
-        memcpy(r->b + r->n, s, n);
-    }
+    if (n > TR_CAP - 1 - r->n) { r->full = true; return; }
+    if (n > 0) memcpy(r->b + r->n, s, n);
     r->n += n;
     r->b[r->n] = 0;
 }
-
 static void tr_str(tr_t *r, const char *s) { tr_put(r, s, strlen(s)); }
-
-static void tr_slice(tr_t *r, core_str_t s) {
-    if (s.len > 0) {
-        tr_put(r, s.ptr, s.len);
-    }
-}
-
+static void tr_slice(tr_t *r, core_str_t s) { if (s.len > 0) tr_put(r, s.ptr, s.len); }
 static void tr_flush(tr_t *r) {
-    if (r->bn > 0) {
-        tr_str(r, "B[");
-        tr_put(r, r->body, r->bn);
-        tr_str(r, "]\n");
-        r->bn = 0;
-    }
+    if (r->bn == 0) return;
+    tr_str(r, "B[");
+    tr_put(r, r->body, r->bn);
+    tr_str(r, "]\n");
+    r->bn = 0;
 }
-
 static void tr_body(tr_t *r, core_str_t d) {
-    if (d.len == 0) {
-        tr_flush(r);
-        tr_str(r, "!emptybody\n");
-    } else if (d.len > TR_CAP - r->bn) {
-        r->full = true;
-    } else {
-        memcpy(r->body + r->bn, d.ptr, d.len);
-        r->bn += d.len;
-    }
+    if (d.len == 0) { tr_flush(r); tr_str(r, "!emptybody\n"); return; }
+    if (d.len > TR_CAP - r->bn) { r->full = true; return; }
+    memcpy(r->body + r->bn, d.ptr, d.len);
+    r->bn += d.len;
+}
+static void tr_pair(tr_t *r, const char *tag, const http_event_t *ev) {
+    tr_str(r, tag); tr_str(r, "["); tr_slice(r, ev->name); tr_str(r, "]=["); tr_slice(r, ev->value); tr_str(r, "]\n");
 }
 
-static void tr_pair(tr_t *r, const char *tag, const http_event_t *ev) {
-    tr_str(r, tag);
-    tr_str(r, "[");
-    tr_slice(r, ev->name);
-    tr_str(r, "]=[");
-    tr_slice(r, ev->value);
+static void tr_status(tr_t *r, const http_event_t *ev) {
+    char num[64];
+    snprintf(num, sizeof num, "S%d.%d[", ev->status, ev->minor);
+    tr_str(r, num);
+    tr_slice(r, ev->reason);
     tr_str(r, "]\n");
 }
 
-static void tr_event(tr_t *r, const http_event_t *ev) {
+static void tr_headers_end(tr_t *r, const http_event_t *ev) {
     char num[64];
+    snprintf(num, sizeof num, "E%d:%llu\n", (int)ev->framing, (unsigned long long)ev->content_length);
+    tr_str(r, num);
+}
+
+static void tr_event(tr_t *r, const http_event_t *ev) {
     if (ev->kind == HTTP_EV_BODY) {
         tr_body(r, ev->data);
         return;
     }
     tr_flush(r);
     switch (ev->kind) {
-    case HTTP_EV_STATUS:
-        snprintf(num, sizeof num, "S%d.%d[", ev->status, ev->minor);
-        tr_str(r, num);
-        tr_slice(r, ev->reason);
-        tr_str(r, "]\n");
-        break;
-    case HTTP_EV_HEADER:
-        tr_pair(r, "H", ev);
-        break;
-    case HTTP_EV_TRAILER:
-        tr_pair(r, "T", ev);
-        break;
-    case HTTP_EV_HEADERS_END:
-        snprintf(num, sizeof num, "E%d:%llu\n", (int)ev->framing, (unsigned long long)ev->content_length);
-        tr_str(r, num);
-        break;
-    case HTTP_EV_END:
-        tr_str(r, "Z\n");
-        break;
-    default:
-        tr_str(r, "?\n");
-        break;
+    case HTTP_EV_STATUS: tr_status(r, ev); break;
+    case HTTP_EV_HEADER: tr_pair(r, "H", ev); break;
+    case HTTP_EV_TRAILER: tr_pair(r, "T", ev); break;
+    case HTTP_EV_HEADERS_END: tr_headers_end(r, ev); break;
+    case HTTP_EV_END: tr_str(r, "Z\n"); break;
+    default: tr_str(r, "?\n"); break;
     }
 }
 
@@ -144,12 +116,44 @@ static bool pump(core_str_t in, tr_t *r) {
     return false;
 }
 
-/* Feeds d[0..n) as pieces [0,c1) [c1,c2) and then `step`-byte pieces (0 = the rest in one piece),
- * optionally signals end of stream, and leaves the merged transcript in *r. */
-static void run(const char *d, size_t n, size_t c1, size_t c2, size_t step, int eof, tr_t *r) {
-    size_t off, take;
+typedef struct run_plan_t {
+    size_t c1;
+    size_t c2;
+    size_t step;
+    int eof;
+} run_plan_t;
+
+static void run_eof(tr_t *r) {
     http_event_t ev;
     http_status_t rc;
+    memset(&ev, 0xA5, sizeof ev);
+    rc = http_parser_eof(&g_p, &ev);
+    if (rc != HTTP_OK) {
+        tr_err(r, (int)rc);
+    } else if (ev.kind == HTTP_EV_END) {
+        tr_str(r, "Z\n");
+    } else {
+        tr_str(r, ev.kind == HTTP_EV_NONE ? "eofnone\n" : "?\n");
+    }
+}
+
+static bool pump_rest(const char *d, size_t n, const run_plan_t *plan, tr_t *r) {
+    size_t c1 = plan->c1 < n ? plan->c1 : n;
+    size_t c2 = plan->c2 < c1 ? c1 : (plan->c2 < n ? plan->c2 : n);
+    size_t off, take;
+    if (!pump((core_str_t){d, c1}, r) || !pump((core_str_t){d + c1, c2 - c1}, r)) {
+        return false;
+    }
+    for (off = c2; off < n; off += take) {
+        take = (plan->step == 0 || plan->step > n - off) ? n - off : plan->step;
+        if (!pump((core_str_t){d + off, take}, r)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static void run(const char *d, size_t n, const run_plan_t *plan, tr_t *r) {
     r->n = 0;
     r->bn = 0;
     r->full = false;
@@ -158,32 +162,16 @@ static void run(const char *d, size_t n, size_t c1, size_t c2, size_t step, int 
         tr_str(r, "!init\n");
         return;
     }
-    c1 = c1 < n ? c1 : n;
-    c2 = c2 < c1 ? c1 : (c2 < n ? c2 : n);
-    if (!pump((core_str_t){d, c1}, r) || !pump((core_str_t){d + c1, c2 - c1}, r)) {
+    if (!pump_rest(d, n, plan, r)) {
         return;
     }
-    for (off = c2; off < n; off += take) {
-        take = (step == 0 || step > n - off) ? n - off : step;
-        if (!pump((core_str_t){d + off, take}, r)) {
-            return;
-        }
-    }
     tr_flush(r);
-    if (eof) {
-        memset(&ev, 0xA5, sizeof ev);
-        rc = http_parser_eof(&g_p, &ev);
-        if (rc != HTTP_OK) {
-            tr_err(r, (int)rc);
-        } else if (ev.kind == HTTP_EV_END) {
-            tr_str(r, "Z\n");
-        } else if (ev.kind == HTTP_EV_NONE) {
-            tr_str(r, "eofnone\n");
-        } else {
-            tr_str(r, "?\n");
-        }
+    if (plan->eof) {
+        run_eof(r);
     }
 }
+
+#define RUN(d, n, c1, c2, step, eof, r) run((d), (n), &(run_plan_t){(c1), (c2), (step), (eof)}, (r))
 
 static bool tr_same(const tr_t *a, const tr_t *b) {
     return !a->full && !b->full && a->n == b->n && memcmp(a->b, b->b, a->n) == 0;
@@ -248,12 +236,12 @@ typedef struct case_t {
 
 static void run_case(ctest_t *t, const case_t *c) {
     size_t i;
-    run(c->in, c->len, 0, 0, 0, c->eof, &g_ta);
+    RUN(c->in, c->len, 0, 0, 0, c->eof, &g_ta);
     tr_expect(t, &g_ta, c->want, c->code);
-    run(c->in, c->len, 0, 0, 1, c->eof, &g_tb);
+    RUN(c->in, c->len, 0, 0, 1, c->eof, &g_tb);
     CHECK(t, tr_same(&g_ta, &g_tb));
     for (i = 1; i < c->len; i += 1 + c->len / 40) {
-        run(c->in, c->len, i, i, 0, c->eof, &g_tb);
+        RUN(c->in, c->len, i, i, 0, c->eof, &g_tb);
         CHECK(t, tr_same(&g_ta, &g_tb));
     }
 }
@@ -281,45 +269,77 @@ static void only_header_fields(ctest_t *t) {
     CHECK_EQ_U64(t, g_ev.data.len, 0);
 }
 
-static void t_raw_content_length(ctest_t *t) {
-    static const char d[] = "HTTP/1.1 200 OK\r\nContent-Length: 5\r\nX-A:  v  \r\n\r\nhello";
-    core_str_t in = {d, sizeof d - 1};
-    CHECK(t, http_parser_init(&g_p));
-    if (want_kind(t, &in, HTTP_EV_STATUS)) {
+static void check_raw_status(ctest_t *t, core_str_t *in) {
+    if (want_kind(t, in, HTTP_EV_STATUS)) {
         CHECK_EQ_I64(t, g_ev.status, 200);
         CHECK_EQ_I64(t, g_ev.minor, 1);
         CHECK(t, is(g_ev.reason, "OK"));
         CHECK_EQ_U64(t, g_ev.name.len + g_ev.value.len + g_ev.data.len, 0);
-        CHECK_EQ_U64(t, g_ev.framing, 0);
-        CHECK_EQ_U64(t, g_ev.content_length, 0);
+        CHECK_EQ_U64(t, g_ev.framing + g_ev.content_length, 0);
     }
-    CHECK(t, in.ptr == d + 17 && in.len == sizeof d - 1 - 17);
-    if (want_kind(t, &in, HTTP_EV_HEADER)) {
-        CHECK(t, is(g_ev.name, "content-length"));
-        CHECK(t, is(g_ev.value, "5"));
+}
+
+static void check_raw_cl_head(ctest_t *t, core_str_t *in, const char *d, size_t total) {
+    check_raw_status(t, in);
+    CHECK(t, in->ptr == d + 17 && in->len == total - 17);
+    if (want_kind(t, in, HTTP_EV_HEADER)) {
+        CHECK(t, is(g_ev.name, "content-length") && is(g_ev.value, "5"));
         only_header_fields(t);
     }
-    CHECK(t, in.ptr == d + 17 + 19);
-    if (want_kind(t, &in, HTTP_EV_HEADER)) {
-        CHECK(t, is(g_ev.name, "x-a"));
-        CHECK(t, is(g_ev.value, "v"));
+    CHECK(t, in->ptr == d + 36);
+    if (want_kind(t, in, HTTP_EV_HEADER)) {
+        CHECK(t, is(g_ev.name, "x-a") && is(g_ev.value, "v"));
     }
-    CHECK_EQ_U64(t, in.len, 2 + 5);
-    if (want_kind(t, &in, HTTP_EV_HEADERS_END)) {
+    CHECK_EQ_U64(t, in->len, 7);
+}
+
+static void check_raw_cl_body(ctest_t *t, core_str_t *in, const char *d, size_t total) {
+    if (want_kind(t, in, HTTP_EV_HEADERS_END)) {
         CHECK_EQ_I64(t, g_ev.framing, HTTP_FRAMING_LENGTH);
         CHECK_EQ_U64(t, g_ev.content_length, 5);
         CHECK_EQ_U64(t, g_ev.name.len + g_ev.value.len + g_ev.data.len + g_ev.reason.len, 0);
     }
-    CHECK_EQ_U64(t, in.len, 5);
-    if (want_kind(t, &in, HTTP_EV_BODY)) {
-        CHECK(t, is(g_ev.data, "hello"));
-        CHECK(t, g_ev.data.ptr == d + sizeof d - 1 - 5);
+    CHECK_EQ_U64(t, in->len, 5);
+    if (want_kind(t, in, HTTP_EV_BODY)) {
+        CHECK(t, is(g_ev.data, "hello") && g_ev.data.ptr == d + total - 5);
     }
-    CHECK_EQ_U64(t, in.len, 0);
-    (void)want_kind(t, &in, HTTP_EV_END);
+    CHECK_EQ_U64(t, in->len, 0);
+    (void)want_kind(t, in, HTTP_EV_END);
     CHECK_EQ_U64(t, g_ev.data.len + g_ev.name.len, 0);
-    (void)want_kind(t, &in, HTTP_EV_NONE);
-    (void)want_kind(t, &in, HTTP_EV_NONE);
+    (void)want_kind(t, in, HTTP_EV_NONE);
+    (void)want_kind(t, in, HTTP_EV_NONE);
+}
+
+static void t_raw_content_length(ctest_t *t) {
+    static const char d[] = "HTTP/1.1 200 OK\r\nContent-Length: 5\r\nX-A:  v  \r\n\r\nhello";
+    core_str_t in = {d, sizeof d - 1};
+    CHECK(t, http_parser_init(&g_p));
+    check_raw_cl_head(t, &in, d, sizeof d - 1);
+    check_raw_cl_body(t, &in, d, sizeof d - 1);
+}
+
+static void check_raw_chunk_trailer(ctest_t *t, core_str_t *in) {
+    CHECK(t, core_str_starts_with(*in, LIT("\r\n0\r\nX-Sum")));
+    if (want_kind(t, in, HTTP_EV_TRAILER)) {
+        CHECK(t, is(g_ev.name, "x-sum") && is(g_ev.value, "abc"));
+        only_header_fields(t);
+    }
+    CHECK(t, core_str_eq(*in, LIT("\r\n")));
+    (void)want_kind(t, in, HTTP_EV_END);
+    CHECK_EQ_U64(t, in->len, 0);
+    (void)want_kind(t, in, HTTP_EV_NONE);
+}
+
+static void check_raw_chunk_body(ctest_t *t, core_str_t *in) {
+    CHECK(t, core_str_starts_with(*in, LIT("5\r\nhello")));
+    if (want_kind(t, in, HTTP_EV_BODY)) {
+        CHECK(t, is(g_ev.data, "hello"));
+    }
+    CHECK(t, core_str_starts_with(*in, LIT("\r\n6;ext=1;x\r\n")));
+    if (want_kind(t, in, HTTP_EV_BODY)) {
+        CHECK(t, is(g_ev.data, " world"));
+    }
+    check_raw_chunk_trailer(t, in);
 }
 
 static void t_raw_chunked(ctest_t *t) {
@@ -333,24 +353,7 @@ static void t_raw_chunked(ctest_t *t) {
         CHECK_EQ_I64(t, g_ev.framing, HTTP_FRAMING_CHUNKED);
         CHECK_EQ_U64(t, g_ev.content_length, 0);
     }
-    CHECK(t, core_str_starts_with(in, LIT("5\r\nhello")));
-    if (want_kind(t, &in, HTTP_EV_BODY)) {
-        CHECK(t, is(g_ev.data, "hello"));
-    }
-    CHECK(t, core_str_starts_with(in, LIT("\r\n6;ext=1;x\r\n")));
-    if (want_kind(t, &in, HTTP_EV_BODY)) {
-        CHECK(t, is(g_ev.data, " world"));
-    }
-    CHECK(t, core_str_starts_with(in, LIT("\r\n0\r\nX-Sum")));
-    if (want_kind(t, &in, HTTP_EV_TRAILER)) {
-        CHECK(t, is(g_ev.name, "x-sum"));
-        CHECK(t, is(g_ev.value, "abc"));
-        only_header_fields(t);
-    }
-    CHECK(t, core_str_eq(in, LIT("\r\n")));
-    (void)want_kind(t, &in, HTTP_EV_END);
-    CHECK_EQ_U64(t, in.len, 0);
-    (void)want_kind(t, &in, HTTP_EV_NONE);
+    check_raw_chunk_body(t, &in);
 }
 
 static void t_input_is_consumed_exactly(ctest_t *t) {
