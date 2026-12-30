@@ -5,7 +5,8 @@
 #include "ctest/ctest.h"
 #include "systems/posting/channels/chan_sync/tests/chan_sync_bench.h"
 
-enum { MOVED = 3, MOVED_TOKEN_LIFE_S = 3599, MOVED_QUOTA = 100, MOVED_LATER_S = 3000, MOVED_QUIET_TICKS = 4 };
+enum { MOVED = 3, MOVED_TOKEN_LIFE_S = 3599, MOVED_QUOTA = 100, MOVED_LATER_S = 3000, MOVED_QUIET_TICKS = 4,
+       MOVED_MAY_CHANGE = EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE };
 
 typedef struct moved_answer {
     uint8_t service;
@@ -120,6 +121,35 @@ static void t_a_send_that_failed_at_the_service_before_asks_a_person(ctest_t *te
     moved_ended(test, CHANNELS_RESULT_AUTH_REFUSED);
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ALERT), 1u);
     moved_stays(test);
+}
+
+static outcall_want moved_change(ctest_t *test, uint8_t operation) {
+    editorial_pub_follow_op event = {.revision = 2, .operation = operation, .channel = MOVED, .remote_id_bytes = 2};
+    unsigned char room[sizeof event + 2];
+    bench_make_id(event.pub_id, 11u);
+    bench_make_id(event.old_pub_id, 11u);
+    bench_make_id(event.post_id, 11u);
+    memcpy(room, &event, sizeof event);
+    memcpy(room + sizeof event, "42", 2);
+    CHECK(test, bench_step(BENCH_PUB_FOLLOW_KIND, room, sizeof room));
+    return moved_next(test, 0, operation == EDITORIAL_FOLLOW_OP_EDIT ? CHANNELS_OP_EDIT : CHANNELS_OP_DELETE);
+}
+
+static void t_a_change_refused_by_the_service_before_asks_a_person(ctest_t *test) {
+    static const uint8_t operations[] = {EDITORIAL_FOLLOW_OP_EDIT, EDITORIAL_FOLLOW_OP_DELETE};
+    static const uint8_t services[] = {CHANNELS_SERVICE_SOCIAL_FEED, CHANNELS_SERVICE_BUSINESS};
+    for (uint32_t row = 0; row < 8u; row++) {
+        outcall_want want;
+        CHECK(test, chan_sync_bench_open());
+        moved_to(test, CHANNELS_SERVICE_BOT, MOVED_MAY_CHANGE);
+        want = moved_change(test, operations[row % 2u]);
+        CHECK(test, bench_leaves(MOVED));
+        moved_to(test, services[row / 2u % 2u], MOVED_MAY_CHANGE);
+        moved_is_answered(test, &want, &moved_refusals[row / 4u]);
+        moved_ended(test, CHANNELS_RESULT_AUTH_REFUSED);
+        CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ALERT), 1u);
+        moved_stays(test);
+    }
 }
 
 static void t_a_look_refused_by_the_service_before_goes_again(ctest_t *test) {
@@ -247,6 +277,7 @@ CTEST_SUITE("chan_sync_new_service",
             {"a_send_refused_by_the_service_before_goes_again", t_a_send_refused_by_the_service_before_goes_again},
             {"a_send_refused_by_the_service_of_now_still_stops", t_a_send_refused_by_the_service_of_now_still_stops},
             {"a_send_that_failed_at_the_service_before_asks_a_person", t_a_send_that_failed_at_the_service_before_asks_a_person},
+            {"a_change_refused_by_the_service_before_asks_a_person", t_a_change_refused_by_the_service_before_asks_a_person},
             {"a_look_refused_by_the_service_before_goes_again", t_a_look_refused_by_the_service_before_goes_again},
             {"a_container_of_the_service_before_is_no_live_post", t_a_container_of_the_service_before_is_no_live_post},
             {"a_picture_of_an_album_of_the_service_before_is_no_live_post", t_a_picture_of_an_album_of_the_service_before_is_no_live_post},

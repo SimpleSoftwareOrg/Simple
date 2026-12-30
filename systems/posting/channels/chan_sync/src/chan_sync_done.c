@@ -320,7 +320,7 @@ static void mark_refresh_unknown(chan_sync_done_ctx *ctx) {
 static bool token_gone(const chan_sync_done_ctx *ctx, const chan_sync_channel *chan) {
     int64_t now_utc = posting_media_time_utc(ctx->after->head.time_us);
     if (ctx->event->outcome != OUTCALL_OUTCOME_NOT_CONFIGURED) return false;
-    if (!chan_sync_takes_token(chan->service)) return false;
+    if (chan->service != ctx->event->service || !chan_sync_takes_token(chan->service)) return false;
     return chan->refresh_used == 0 || chan->token_use_s == 0 || chan_sync_refresh_floor_ok(chan, now_utc);
 }
 

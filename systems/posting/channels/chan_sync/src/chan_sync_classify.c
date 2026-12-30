@@ -43,7 +43,8 @@ static bool is_container(const chan_sync_item *item, const outcall_done *event) 
     return item->operation == CHANNELS_OP_SEND && item->step == CHANNELS_STEP_CONTAINER;
 }
 
-static bool is_surely_refused(const outcall_done *event, const chan_sync_parsed_done *parsed) {
+static bool may_go_elsewhere(const chan_sync_item *item, const outcall_done *event, const chan_sync_parsed_done *parsed) {
+    if (item->operation == CHANNELS_OP_EDIT || item->operation == CHANNELS_OP_DELETE) return false;
     return parsed->result == CHANNELS_RESULT_AUTH_REFUSED && event->http_status < SERVER_FAULTS_FROM;
 }
 
@@ -51,5 +52,5 @@ bool chan_sync_answer_is_of_before(const chan_sync_channel *chan, const chan_syn
                                    const chan_sync_parsed_done *parsed) {
     const bool is_made = parsed->result == CHANNELS_RESULT_LIVE || parsed->result == CHANNELS_RESULT_CONTAINER_READY;
     if (chan->service == CHANNELS_SERVICE_NONE || chan->service == (event->service & UINT8_MAX)) return false;
-    return is_surely_refused(event, parsed) || (is_made && is_container(item, event));
+    return may_go_elsewhere(item, event, parsed) || (is_made && is_container(item, event));
 }
