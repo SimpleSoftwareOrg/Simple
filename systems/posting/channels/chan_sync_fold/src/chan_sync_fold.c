@@ -335,6 +335,10 @@ static void record_post_time(chan_sync_channel *chan, int64_t now_utc, const cha
     chan->last_post_set = 1;
 }
 
+static bool ended_is_of_quota(const channels_ended *event) {
+    return event->operation == CHANNELS_OP_CHECK && posting_media_id_zero(event->pub_id, CHANNELS_ID_BYTES);
+}
+
 static bool ended_tells_of_room(const channels_ended *event) {
     return event->result == CHANNELS_RESULT_QUEUE_BUSY && event->call == 0 &&
            posting_media_id_zero(event->pub_id, CHANNELS_ID_BYTES);
@@ -404,6 +408,7 @@ void chan_sync_book_on_ended(chan_sync_book *book, const ev_head *head, const ch
     if (ended_apart(book, event)) return;
     record_ended_outcome(chan, (head == NULL ? 0 : posting_media_time_utc(head->time_us)), event, tail);
     fold_token(chan, event);
+    if (ended_is_of_quota(event)) return;
     index = chan_sync_find_by_pub(book, event->pub_id);
     if (index == CHAN_SYNC_QUEUE_CAP) return;
     apply_ended_item(chan, &book->items[index], event, tail);

@@ -171,7 +171,30 @@ static void t_quota_answer_is_taken_after_the_service_changed(ctest_t *test) {
     CHECK_EQ_U64(test, bench_book()->channels[4].quota.call, 0u);
 }
 
+static void t_a_quota_answer_leaves_the_token_call_of_another_channel_alone(ctest_t *test) {
+    channels_done_arg token = {.flags = CHANNELS_DONE_FLAG_EXCHANGED | CHANNELS_DONE_FLAG_CAPTURED, .expires_in_s = 3599u};
+    const outcall_want quota = quota_open_two_step(test);
+    outcall_want refresh = {0};
+    outcall_done done;
+    CHECK(test, bench_add_tokenless_channel(3u, CHANNELS_SERVICE_BUSINESS, EDITORIAL_CLASS_LISTING, 0));
+    CHECK(test, bench_set_switch(3u, 1u));
+    CHECK(test, bench_queue_pub(401u, 3u, EDITORIAL_MODE_API));
+    CHECK(test, bench_tick(0));
+    CHECK(test, bench_find_output(CHANNELS_OUTCALL_WANT, 0, &refresh, sizeof refresh));
+    CHECK_EQ_U64(test, refresh.operation, CHANNELS_OP_TOKEN_REFRESH);
+    quota_answer_ok(test, &quota, 0u, 100u);
+    CHECK(test, chan_sync_refresh_flying(bench_book()));
+    done = bench_make_done(refresh.call, CHANNELS_SERVICE_BUSINESS, CHANNELS_OP_TOKEN_REFRESH, OUTCALL_OUTCOME_OK);
+    done.http_status = 200;
+    done = bench_done_with_arg(&done, &token);
+    CHECK(test, bench_answer(&done));
+    CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ENDED), 1u);
+    CHECK(test, chan_sync_channel_of(bench_book(), 3u)->token_use_s != 0);
+}
+
 CTEST_SUITE("chan_sync_quota",
+            {"a_quota_answer_leaves_the_token_call_of_another_channel_alone",
+             t_a_quota_answer_leaves_the_token_call_of_another_channel_alone},
             {"answer_is_taken_after_the_service_changed", t_quota_answer_is_taken_after_the_service_changed},
             {"quota_full_waits_rereads_and_publishes", t_chan_quota_full_waits_rereads_and_publishes},
             {"quota_fresh_reading_is_used_within_hour", t_chan_quota_fresh_reading_is_used_within_hour},
