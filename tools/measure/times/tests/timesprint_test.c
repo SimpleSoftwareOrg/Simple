@@ -78,7 +78,13 @@ static void t_taps_and_requests_are_printed_apart_and_counted(ctest_t *test) {
     print_anew();
     CHECK(test, timesprint_take(&print, bytes, sizeof bytes));
     CHECK(test, print.rows == 2 && print.others == 1 && print.skipped == 0);
+}
+
+static void t_a_row_of_a_life_is_of_another_kind_and_not_torn(ctest_t *test) {
+    static unsigned char bytes[3 * TIMEROW_BYTES];
+    row_put(bytes, 1);
     life_put(bytes + TIMEROW_BYTES);
+    row_put(bytes + 2 * TIMEROW_BYTES, 2);
     print_anew();
     CHECK(test, timesprint_take(&print, bytes, sizeof bytes));
     CHECK(test, print.rows == 2 && print.others == 1 && print.skipped == 0);
@@ -126,6 +132,7 @@ static void t_an_output_that_fails_ends_the_reading(ctest_t *test) {
 
 CTEST_SUITE("timesprint",
             {"taps_and_requests_are_printed_apart_and_counted", t_taps_and_requests_are_printed_apart_and_counted},
+            {"a_row_of_a_life_is_of_another_kind_and_not_torn", t_a_row_of_a_life_is_of_another_kind_and_not_torn},
             {"a_row_is_one_line_of_named_columns", t_a_row_is_one_line_of_named_columns},
             {"rows_after_a_torn_one_are_found_again", t_rows_after_a_torn_one_are_found_again},
             {"the_cut_of_the_input_changes_nothing", t_the_cut_of_the_input_changes_nothing},

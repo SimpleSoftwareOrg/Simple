@@ -9,6 +9,7 @@
 #include "lib/base/core/str.h"
 #include "lib/base/ports/ports.h"
 #include "lib/drv/loop/drvport.h"
+#include "lib/drv/pageserve/felt/pageserve_given.h"
 #include "lib/drv/pageserve/target/pageserve_target.h"
 #include "lib/drv/webhead/webhead.h"
 #include "lib/io/posix_listen/posix_listen.h"
@@ -63,7 +64,6 @@ enum {
 enum {
     PAGESERVE_FILES = 8,
     PAGESERVE_NAMES = 32,
-    PAGESERVE_NUMBERS = 1024,
     PAGESERVE_NIGHT_PEOPLE = 128
 };
 
@@ -311,13 +311,6 @@ typedef struct pageserve_press_room {
     uint8_t reserved[3];
     unsigned char body[PAGESERVE_PRESS_BODY_MAX];
 } pageserve_press_room;
-
-typedef struct pageserve_given {
-    uint64_t numbers[PAGESERVE_NUMBERS];
-    uint32_t persons[PAGESERVE_NUMBERS];
-    uint32_t next;
-    uint32_t reserved;
-} pageserve_given;
 
 typedef struct pageserve {
     pageserve_config config;

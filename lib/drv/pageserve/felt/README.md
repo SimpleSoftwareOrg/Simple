@@ -17,3 +17,6 @@ text in, values out. One to four taps, parted by `,`. A tap is eleven whole numb
 
 Times are milliseconds on the device's own clock, at most one hour. 0 says that it is not known. One wrong sign anywhere, or a fifth tap, and
 nothing of the header counts; the request itself goes on as if it had none.
+
+`pageserve_given.h` holds the last 1,024 numbers that were given out, each with the person who got it. `pageserve_given_own` writes 0 for each number of
+a tap that this person did not get or that is no longer held.

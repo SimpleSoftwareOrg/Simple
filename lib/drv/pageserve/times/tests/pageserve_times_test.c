@@ -4,7 +4,6 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
-#include "lib/drv/pageserve/src/pageserve_internal.h"
 #include "lib/drv/pageserve/tests/pageserve_kit.h"
 #include "lib/io/reqtime/reqtime.h"
 #include "lib/sim/hostsim/hostsim.h"
@@ -251,17 +250,11 @@ static void t_a_number_counts_only_from_the_person_who_got_it(ctest_t *test) {
 }
 
 static void t_a_number_is_forgotten_after_a_thousand_others(ctest_t *test) {
-    pageserve_slot *slot = &pageserve_kit_driver.slots[0];
     int64_t mine;
     CHECK(test, measured_start());
     is_person(41);
     mine = given_number();
-    *slot = (pageserve_slot){.person = {.number = 42, .standing = PAGESERVE_KNOWN}};
-    for (uint64_t other = 1; other < PAGESERVE_NUMBERS; other++) {
-        slot->number = other;
-        pageserve_number_given(&pageserve_kit_driver.given, slot);
-    }
-    slot->number = 0;
+    for (uint64_t other = 1; other < PAGESERVE_NUMBERS; other++) pageserve_given_add(&pageserve_kit_driver.given, other, 42);
     CHECK(test, number_kept(mine, 0, mine, 0));
     CHECK(test, number_kept(mine, 0, 0, 0));
 }
