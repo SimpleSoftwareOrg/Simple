@@ -8,7 +8,7 @@ static const diff_row page_rows[] = {
      "The list of pages says nothing about it now, before \"~w\"."}};
 
 static const diff_row page_address = {"address", "The page opens at ~n, before at ~w.", NULL, NULL};
-static const diff_row page_icon = {"icon", "In the menu the page has another sign: ~n, before ~w.", NULL, NULL};
+static const diff_row page_icon = {"icon", "The page has another sign in the menu.", NULL, NULL};
 static const diff_rows page_menu_rows = {.rows = &page_icon, .count = 1, .told = "place with", .other = "Something changed in the menu: ~k."};
 
 static core_str_t page_title(diff_work *work, core_str_t name) {
@@ -64,7 +64,9 @@ static void page_menu(diff_work *work, const diff_pair *pair) {
     menu_place(work, &menu);
     if (menu.before != NULL && menu.after != NULL) {
         menu_beside(work, &menu);
+        work->name = diff_text(menu.after, page_icon.key);
         diff_fields(work, &page_menu_rows, &menu);
+        work->name = (core_str_t){0};
     }
     work->found->in_menu += work->found->count - before;
     if (work->found->count > before || !diff_same(work, &title)) work->found->menu = menu.before == NULL ? SCREENDIFF_ADDED : SCREENDIFF_CHANGED;

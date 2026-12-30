@@ -44,7 +44,7 @@ static void t_the_place_in_the_menu(ctest_t *test) {
     static const screendiff_kit_case cases[] = {
         {",'menu':{'place':4,'icon':'star'}", ",'menu':{'place':2,'icon':'star'}", "\n- In the menu the page moves up to place 2, before 4."},
         {",'menu':{'place':2,'icon':'star'}", ",'menu':{'place':4,'icon':'star'}", "\n- In the menu the page moves down to place 4, before 2."},
-        {",'menu':{'place':2,'icon':'person'}", ",'menu':{'place':2,'icon':'star'}", "\n- In the menu the page has another sign: star, before person."},
+        {",'menu':{'place':2,'icon':'person'}", ",'menu':{'place':2,'icon':'star'}", "\n- The page has another sign in the menu. (star)"},
         {",'menu':{'place':3,'icon':'star','with':{'page':'money','place':4}}", ",'menu':{'place':3,'icon':'star','with':{'page':'money','place':5}}",
          "\n- For people who also have \"Money\" in the menu it stands at place 5, before 4."},
         {",'menu':{'place':3,'icon':'star'}", ",'menu':{'place':3,'icon':'star','with':{'page':'money','place':5}}",

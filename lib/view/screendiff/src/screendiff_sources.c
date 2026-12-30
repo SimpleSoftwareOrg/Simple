@@ -8,6 +8,11 @@ static const diff_row source_calm = {"calm", "When there is nothing, \"~a\" says
                                      "When there is nothing, \"~a\" says \"~n\", before nothing.",
                                      "When there is nothing, \"~a\" says nothing now, before \"~w\"."};
 
+static const diff_row source_given = {NULL, "\"~a\" is read with ~k ~n, before ~w.", "\"~a\" is read with ~k ~n, before without it.",
+                                      "\"~a\" is read without ~k now, before ~w."};
+static const diff_row source_limit = {"limit", "\"~a\" shows up to ~n, before ~w.", "\"~a\" shows up to ~n now, before it had no limit of its own.",
+                                      "\"~a\" has no limit of its own now, before up to ~w."};
+
 static void source_about(diff_work *work, const json_value_t *source) {
     core_str_t name = diff_text(diff_get(source, "words"), "name");
     work->about = name.len > 0 ? name : diff_spaced(work, diff_text(source, "name"));
@@ -18,10 +23,11 @@ static void source_arguments(diff_work *work, const diff_pair *arguments, bool g
     for (size_t index = 0; index < json_len(from); index++) {
         core_str_t key = json_key_at(from, index);
         const diff_pair one = {.before = json_obj_get(arguments->before, key), .after = json_obj_get(arguments->after, key)};
-        const char *form = "\"~a\" is read with ~k ~n, before ~w.";
+        const diff_row *row = core_str_eq(key, core_str_from_cstr(source_limit.key)) ? &source_limit : &source_given;
+        const char *form = row->both;
         if ((gone && one.after != NULL) || diff_same(work, &one)) continue;
-        if (one.before == NULL) form = "\"~a\" is read with ~k ~n, before without it.";
-        if (one.after == NULL) form = "\"~a\" is read without ~k now, before ~w.";
+        if (one.before == NULL) form = row->set;
+        if (one.after == NULL) form = row->gone;
         diff_say(work, form, &(diff_said){.now = diff_value(work, one.after), .was = diff_value(work, one.before), .key = diff_spaced(work, key)});
     }
 }

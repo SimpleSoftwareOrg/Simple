@@ -5,7 +5,7 @@ static const char block_join[] = "How its lists are put together changed.";
 static const diff_row block_rows[] = {
     {"title", "The block is called \"~n\", before \"~w\".", NULL, NULL},
     {"says", "Its description is \"~n\", before \"~w\".", "Its description is \"~n\", before it had none.", "It has no description now, before \"~w\"."},
-    {"icon", "Its sign is ~n, before ~w.", "Its sign is ~n, before it had none.", "It has no sign now, before ~w."},
+    {"icon", "It has another sign.", "It has a sign now.", "It has no sign now."},
     {"leads", "Its big line says \"~n\", before \"~w\".", "Its big line says \"~n\", before it had none.", "It has no big line now, before \"~w\"."},
     {"self_titled", NULL, "It writes its heading itself now.", "It gets its heading from the page now."},
     {"quiet", NULL, "It is left out when it is empty now.", "It stays when it is empty now."},

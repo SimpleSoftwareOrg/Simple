@@ -19,8 +19,8 @@ static void t_what_a_block_says_about_itself(ctest_t *test) {
     static const screendiff_kit_case cases[] = {
         {",'title':'A'", ",'title':'B'", "\n- The block is called \"B\", before \"A\"."},
         {",'says':'A'", ",'says':'B'", "\n- Its description is \"B\", before \"A\"."},
-        {",'icon':'event'", ",'icon':'star'", "\n- Its sign is star, before event."},
-        {",'icon':'event'", "", "\n- It has no sign now, before event."},
+        {",'icon':'event'", ",'icon':'star'", "\n- It has another sign."},
+        {",'icon':'event'", "", "\n- It has no sign now."},
         {",'leads':['night','nights']", ",'leads':['night to come','nights to come']",
          "\n- Its big line says \"night to come, nights to come\", before \"night, nights\"."},
         {",'need':['basic']", ",'need':['owner']", "\n- This block is now for the owners only, before for everybody on the team."},
@@ -61,7 +61,9 @@ static void t_what_a_block_reads(ctest_t *test) {
     static const screendiff_kit_case cases[] = {
         {",'read':'nights.past','words':{'name':'Earlier nights'}", ",'read':'nights.list','words':{'name':'Earlier nights'}",
          "\n- \"Earlier nights\" comes from nights.list now, before from nights.past."},
-        {",'arguments':{'limit':3}", ",'arguments':{'limit':10}", "\n- \"nights\" is read with limit 10, before 3."},
+        {",'arguments':{'limit':3}", ",'arguments':{'limit':10}", "\n- \"nights\" shows up to 10, before 3."},
+        {"", ",'arguments':{'limit':10}", "\n- \"nights\" shows up to 10 now, before it had no limit of its own."},
+        {",'arguments':{'limit':3}", "", "\n- \"nights\" has no limit of its own now, before up to 3."},
         {"", ",'arguments':{'past':1}", "\n- \"nights\" is read with past 1, before without it."},
         {",'arguments':{'past':1}", "", "\n- \"nights\" is read without past now, before 1."},
         {",'rows':3", ",'rows':5", "\n- Of \"nights\" at most 5 are shown, before 3."}, {"", ",'rows':5", "\n- Of \"nights\" at most 5 are shown now."},
