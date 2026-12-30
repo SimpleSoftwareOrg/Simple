@@ -69,12 +69,14 @@ static void t_a_part_that_is_not_known_is_never_nothing(ctest_t *test) {
     told(GONE, SOON_US, 2, 0);
     told(GONE, SOON_US, 3, 0);
     told(turned, SOON_US, 1, 0);
+    turned.drawn_ms = UINT32_MAX;
+    told(turned, SOON_US, 1, 0);
     turned = GONE;
     turned.drawn_ms = 199;
     told(turned, SOON_US, 1, 0);
-    CHECK(test, taps_of(DAY)->count == 6 && taps_of(DAY)->unknown == 6 && taps_of(DAY)->server_us == 0);
+    CHECK(test, taps_of(DAY)->count == 7 && taps_of(DAY)->unknown == 7 && taps_of(DAY)->server_us == 0);
     told(GONE, SOON_US, 1, 0);
-    CHECK(test, taps_of(DAY)->unknown == 6 && taps_of(DAY)->known_us == 250000 && taps_of(DAY)->server_us == 100000);
+    CHECK(test, taps_of(DAY)->unknown == 7 && taps_of(DAY)->known_us == 250000 && taps_of(DAY)->server_us == 100000);
 }
 
 static void t_a_number_is_held_for_a_thousand_requests(ctest_t *test) {
