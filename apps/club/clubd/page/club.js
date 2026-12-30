@@ -135,7 +135,7 @@ function tapWatch() {
     },
     answered(one, { headers }) {
       const number = Number(headers.get("request-number"));
-      if (one) Object.assign(one, { answered: now(), number: Number.isSafeInteger(number) ? number : 0 });
+      if (one) Object.assign(one, { answered: now(), number: number > 0 && Number.isSafeInteger(number) ? number : 0 });
     },
     numbers(headers) {
       numbered = Number(headers.get("request-number")) > 0;
@@ -776,7 +776,7 @@ function rolled(event) {
 function turned() {
   if (document.hidden) {
     hidden = Date.now();
-    if (felt("hide")) request("/receipt", new AbortController());
+    while (felt("hide")) request("/receipt", new AbortController());
     return;
   }
   back();

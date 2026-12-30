@@ -332,6 +332,33 @@ async function aHiddenPageTellsOnce() {
   assert.equal(page.asked.length, 1);
 }
 
+async function aHiddenPageTellsAllThatWait() {
+  const page = await open();
+  page.server.waits = deferred();
+  for (let input = 2; input < 6; input++) await page.tap("_go./nights", input);
+  for (let input = 5; input > 1; input--) page.drawn(input);
+  for (let input = 6; input < 8; input++) await page.tap("_go./nights", input);
+  for (let input = 7; input > 5; input--) page.drawn(input);
+  page.asked.length = 0;
+  page.hide(true);
+  await page.flush();
+  assert.deepEqual(page.asked.map(({ target, felt }) => [target, felt.split(",").length]), [["/receipt", 4], ["/receipt", 2]]);
+  page.hide(true);
+  assert.equal(page.asked.length, 2);
+}
+
+async function aNumberThatIsNoneIsNotTold() {
+  for (const wrong of [-5, 1.5, 2 ** 60, "x"]) {
+    const page = await open();
+    page.server.next = wrong;
+    page.server.press = okResponse(500, "");
+    await page.tap("_press", 5);
+    page.drawn(5);
+    page.server.next = FIRST;
+    assert.match(await page.nextLook() ?? await page.nextLook(), /^0\.0\.16\./, String(wrong));
+  }
+}
+
 async function aPageThatIsStillHeldIsDrawnWithoutARequest() {
   const page = await open();
   await page.tap("_go./nights", 5);
@@ -468,6 +495,8 @@ const checks = [
   aSlowOldAnswerReplacesNothing,
   aTryStaysInTheAddress,
   aHiddenPageTellsOnce,
+  aHiddenPageTellsAllThatWait,
+  aNumberThatIsNoneIsNotTold,
   aPageThatIsStillHeldIsDrawnWithoutARequest,
   eightWaitTheRestIsCountedAndFourGoAtOnce,
   withoutNumbersOrWithAnOlderJuiNothingIsTold,
