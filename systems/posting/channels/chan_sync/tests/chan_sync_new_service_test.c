@@ -170,6 +170,9 @@ static const moved_answer moved_token = {CHANNELS_SERVICE_BUSINESS, OUTCALL_OUTC
 static const moved_answer moved_quota = {CHANNELS_SERVICE_PHOTO_NET, OUTCALL_OUTCOME_OK, 200,
                                          {.flags = CHANNELS_DONE_FLAG_EXCHANGED, .expires_in_s = MOVED_QUOTA}};
 
+static const moved_answer moved_absent = {CHANNELS_SERVICE_BUSINESS, OUTCALL_OUTCOME_OK, 200,
+                                          {.flags = CHANNELS_DONE_FLAG_EXCHANGED, .check_verdict = CHANNELS_CHECK_ABSENT}};
+
 static moved_answer moved_made(uint8_t service, uint32_t pictures) {
     return (moved_answer){service, OUTCALL_OUTCOME_OK, 200,
                           {.flags = CHANNELS_DONE_FLAG_EXCHANGED, .expires_in_s = pictures, .remote_id_bytes = 5, .remote_id = "ctr42"}};
@@ -249,12 +252,10 @@ static void t_a_live_post_queued_for_two_steps_is_not_a_container_later(ctest_t 
 
 static void t_a_look_that_finds_nothing_sends_no_second_post(ctest_t *test) {
     const moved_answer lost = {.service = CHANNELS_SERVICE_BUSINESS, .outcome = OUTCALL_OUTCOME_LOST};
-    const moved_answer absent = {CHANNELS_SERVICE_BUSINESS, OUTCALL_OUTCOME_OK, 200,
-                                 {.flags = CHANNELS_DONE_FLAG_EXCHANGED, .check_verdict = CHANNELS_CHECK_ABSENT}};
     outcall_want want = moved_by_business_queued_for_photo_net(test);
     moved_is_answered(test, &want, &lost);
     want = moved_after_a_pause(test, 59, CHANNELS_OP_CHECK);
-    moved_is_answered(test, &want, &absent);
+    moved_is_answered(test, &want, &moved_absent);
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ENDED), 0u);
     (void)moved_after_a_pause(test, 119, CHANNELS_OP_CHECK);
 }
@@ -273,6 +274,109 @@ static void t_a_post_queued_for_one_step_is_no_live_post_as_a_container(ctest_t 
     (void)moved_next(test, 0, CHANNELS_OP_PUBLISH_STEP);
 }
 
+static void moved_described(ctest_t *test, uint8_t service, uint16_t flags) {
+    CHECK(test, bench_add_tokenless_channel(MOVED, service, EDITORIAL_CLASS_LISTING, flags));
+}
+
+static void t_a_container_is_no_live_post_for_a_person_either(ctest_t *test) {
+    static const uint8_t modes[] = {EDITORIAL_MODE_MANUAL, EDITORIAL_MODE_DESK};
+    const moved_answer made = moved_made(CHANNELS_SERVICE_PHOTO_NET, 0);
+    for (size_t index = 0; index < sizeof modes; index++) {
+        const outcall_want want = moved_by_photo_net(test);
+        CHECK(test, bench_leaves(MOVED));
+        CHECK(test, bench_add_mode_channel(MOVED, modes[index], EDITORIAL_CLASS_LISTING));
+        moved_is_answered(test, &want, &made);
+        moved_ended(test, CHANNELS_RESULT_CONTAINER_READY);
+        CHECK(test, bench_tick(0));
+        moved_ended(test, CHANNELS_RESULT_CONTENT_REFUSED);
+        moved_stays(test);
+    }
+}
+
+static void t_a_container_is_no_live_post_when_the_flag_is_taken_away(ctest_t *test) {
+    const moved_answer made = moved_made(CHANNELS_SERVICE_PHOTO_NET, 0);
+    const outcall_want want = moved_by_photo_net(test);
+    CHECK(test, bench_leaves(MOVED));
+    moved_described(test, CHANNELS_SERVICE_PHOTO_NET, 0);
+    moved_is_answered(test, &want, &made);
+    moved_ended(test, CHANNELS_RESULT_CONTAINER_READY);
+    (void)moved_next(test, 0, CHANNELS_OP_PUBLISH_STEP);
+}
+
+static void t_the_photo_network_takes_two_steps_without_the_flag(ctest_t *test) {
+    const moved_answer made = moved_made(CHANNELS_SERVICE_PHOTO_NET, 0);
+    outcall_want want;
+    moved_open(test, CHANNELS_SERVICE_PHOTO_NET, 0);
+    want = moved_next(test, 0, CHANNELS_OP_CHECK);
+    moved_is_answered(test, &want, &moved_quota);
+    want = moved_next(test, 0, CHANNELS_OP_SEND);
+    CHECK_EQ_U64(test, moved_step(&want), CHANNELS_STEP_CONTAINER);
+    moved_is_answered(test, &want, &made);
+    moved_ended(test, CHANNELS_RESULT_CONTAINER_READY);
+    (void)moved_next(test, 0, CHANNELS_OP_PUBLISH_STEP);
+}
+
+static void moved_lost_is_not_sent_again(ctest_t *test, const outcall_want *send) {
+    const moved_answer lost = {.service = CHANNELS_SERVICE_BUSINESS, .outcome = OUTCALL_OUTCOME_LOST};
+    outcall_want look;
+    moved_is_answered(test, send, &lost);
+    look = moved_after_a_pause(test, 59, CHANNELS_OP_CHECK);
+    moved_is_answered(test, &look, &moved_absent);
+    CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ENDED), 0u);
+    (void)moved_after_a_pause(test, 119, CHANNELS_OP_CHECK);
+}
+
+static outcall_want moved_by_business_with_the_wrong_flag(ctest_t *test) {
+    outcall_want want;
+    moved_open(test, CHANNELS_SERVICE_BUSINESS, EDITORIAL_CHAN_TWO_STEP);
+    want = moved_next(test, 0, CHANNELS_OP_TOKEN_REFRESH);
+    moved_is_answered(test, &want, &moved_token);
+    return moved_next(test, 0, CHANNELS_OP_SEND);
+}
+
+static void t_a_wrong_flag_makes_no_container_of_a_whole_post(ctest_t *test) {
+    const moved_answer live = moved_made(CHANNELS_SERVICE_BUSINESS, 0);
+    outcall_want want = moved_by_business_with_the_wrong_flag(test);
+    CHECK_EQ_U64(test, moved_step(&want), CHANNELS_STEP_SINGLE);
+    moved_is_answered(test, &want, &live);
+    moved_ended(test, CHANNELS_RESULT_LIVE);
+    moved_stays(test);
+}
+
+static void t_a_wrong_flag_put_right_sends_no_second_post(ctest_t *test) {
+    const outcall_want want = moved_by_business_with_the_wrong_flag(test);
+    CHECK(test, bench_leaves(MOVED));
+    moved_described(test, CHANNELS_SERVICE_BUSINESS, 0);
+    moved_lost_is_not_sent_again(test, &want);
+}
+
+static void moved_started_by_an_older_log(ctest_t *test, const outcall_want *want) {
+    channels_started older = {.call = want->call, .attempt = 1, .operation = want->operation, .channel = MOVED,
+                              .service = CHANNELS_SERVICE_BUSINESS, .step = CHANNELS_STEP_CONTAINER};
+    bench_make_id(older.pub_id, 10u);
+    CHECK(test, bench_fold(CHANNELS_STARTED, &older, sizeof older));
+}
+
+static void t_a_look_an_older_log_names_wrongly_sends_no_second_post(ctest_t *test) {
+    const moved_answer lost = {.service = CHANNELS_SERVICE_BUSINESS, .outcome = OUTCALL_OUTCOME_LOST};
+    outcall_want want = moved_by_business_with_the_wrong_flag(test);
+    moved_started_by_an_older_log(test, &want);
+    moved_is_answered(test, &want, &lost);
+    want = moved_after_a_pause(test, 59, CHANNELS_OP_CHECK);
+    moved_started_by_an_older_log(test, &want);
+    moved_is_answered(test, &want, &moved_absent);
+    CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ENDED), 0u);
+    (void)moved_after_a_pause(test, 119, CHANNELS_OP_CHECK);
+}
+
+static void t_a_container_an_older_log_names_wrongly_is_a_whole_post(ctest_t *test) {
+    const outcall_want want = moved_by_business_with_the_wrong_flag(test);
+    moved_started_by_an_older_log(test, &want);
+    CHECK(test, bench_leaves(MOVED));
+    moved_described(test, CHANNELS_SERVICE_BUSINESS, 0);
+    moved_lost_is_not_sent_again(test, &want);
+}
+
 CTEST_SUITE("chan_sync_new_service",
             {"a_send_refused_by_the_service_before_goes_again", t_a_send_refused_by_the_service_before_goes_again},
             {"a_send_refused_by_the_service_of_now_still_stops", t_a_send_refused_by_the_service_of_now_still_stops},
@@ -284,4 +388,11 @@ CTEST_SUITE("chan_sync_new_service",
             {"a_live_post_queued_for_two_steps_is_not_sent_again", t_a_live_post_queued_for_two_steps_is_not_sent_again},
             {"a_live_post_queued_for_two_steps_is_not_a_container_later", t_a_live_post_queued_for_two_steps_is_not_a_container_later},
             {"a_look_that_finds_nothing_sends_no_second_post", t_a_look_that_finds_nothing_sends_no_second_post},
-            {"a_post_queued_for_one_step_is_no_live_post_as_a_container", t_a_post_queued_for_one_step_is_no_live_post_as_a_container})
+            {"a_post_queued_for_one_step_is_no_live_post_as_a_container", t_a_post_queued_for_one_step_is_no_live_post_as_a_container},
+            {"a_container_is_no_live_post_for_a_person_either", t_a_container_is_no_live_post_for_a_person_either},
+            {"a_container_is_no_live_post_when_the_flag_is_taken_away", t_a_container_is_no_live_post_when_the_flag_is_taken_away},
+            {"the_photo_network_takes_two_steps_without_the_flag", t_the_photo_network_takes_two_steps_without_the_flag},
+            {"a_wrong_flag_makes_no_container_of_a_whole_post", t_a_wrong_flag_makes_no_container_of_a_whole_post},
+            {"a_wrong_flag_put_right_sends_no_second_post", t_a_wrong_flag_put_right_sends_no_second_post},
+            {"a_container_an_older_log_names_wrongly_is_a_whole_post", t_a_container_an_older_log_names_wrongly_is_a_whole_post},
+            {"a_look_an_older_log_names_wrongly_sends_no_second_post", t_a_look_an_older_log_names_wrongly_sends_no_second_post})

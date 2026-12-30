@@ -33,7 +33,7 @@ assertions in `chan_sync` keep both equal to the editorial catalog constants.
 - `chan_sync_book_on_check_result`: counts the look; `ABSENT` makes the item due again.
 - `chan_sync_book_on_alert`: an alert that stops halts the channel; `UNKNOWN_GAVE_UP` frees the item.
 - `chan_sync_item_set_stage`: sets stage, step, operation and resets call, wait, fresh, checks and retry count.
-- `chan_sync_item_leaves_as`: the step a send leaves with; a whole post (`SINGLE`) starts anew, without stage, album and container.
+- `chan_sync_item_leaves_as`: the step a send leaves with, taken from the service in `channels.started`; a whole post (`SINGLE`) starts anew, without stage, album and container.
 
 ## Limits and failure cases
 
