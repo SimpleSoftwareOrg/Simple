@@ -16,6 +16,7 @@ void evlink_routes_from_build(evlink *links) {
         links->route_count++;
     }
     links->build_routes = links->route_count;
+    evlink_note_takers(links);
 }
 
 void evlink_routes_forget(evlink *links) {
@@ -110,6 +111,7 @@ void evlink_targets_place(evlink *links, uint64_t end) {
         evlink_target *slot = &links->targets[target];
         if (slot->known) continue;
         slot->next = backfill_start(links, target, end);
+        evlink_note_unread(slot, links->noted_end);
         slot->known = true;
         slot->ready = false;
     }
@@ -120,7 +122,7 @@ static bool takes(const evlink *links, const evlink_route *route, uint64_t offse
     return evlink_in_history(links, route, offset);
 }
 
-static bool refusal_for(const rawfile_record *record, uint16_t target) {
+bool evlink_refusal_for(const rawfile_record *record, uint16_t target) {
     if (record->head.kind != EV_KIND_STEP_REFUSED || record->payload == NULL) return false;
     if (record->head.len < EVLINK_REFUSAL_ORIGIN_AT + sizeof(uint16_t)) return false;
     return (uint32_t)core_load_le16(record->payload + EVLINK_REFUSAL_ORIGIN_AT) == (uint32_t)target + 1u;
@@ -143,7 +145,7 @@ static bool route_for(const evlink *links, const rawfile_record *record, uint16_
 bool evlink_routed(const evlink *links, const rawfile_record *record, uint16_t target, uint16_t *kind) {
     if (links == NULL || record == NULL || kind == NULL || target >= evlink_system_total(links)) return false;
     if (record->type != RAWFILE_EVENT || record->system == 0 || (uint32_t)record->system == (uint32_t)target + 1u) return false;
-    if (refusal_for(record, target)) {
+    if (evlink_refusal_for(record, target)) {
         *kind = EV_KIND_STEP_REFUSED;
         return record->offset >= evlink_history_gate(links, target);
     }

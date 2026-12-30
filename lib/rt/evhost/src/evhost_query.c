@@ -64,6 +64,15 @@ bool evhost_has_input(const evhost *host) {
     return false;
 }
 
+bool evhost_searching(const evhost *host) {
+    return evhost_is_open(host) && host->searching;
+}
+
+uint64_t evhost_search_runs(uint64_t file_bytes) {
+    uint32_t dearest_byte = EVHOST_FOLD_RECORD_COST / RAWFILE_COMMIT_BYTES + EVHOST_FOLD_BYTE_COST;
+    return file_bytes / (EVHOST_TURN_COST / (EV_MAX_SYSTEMS * dearest_byte)) + 1u;
+}
+
 uint64_t evhost_starts(const evhost *host) {
     return evhost_is_open(host) ? evlink_starts(&host->links) : 0;
 }

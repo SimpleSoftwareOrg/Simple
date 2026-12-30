@@ -243,6 +243,7 @@ static void t_the_guide_and_the_list_fit(ctest_t *test) {
 
 static void t_the_standard_ones_pass_their_own_check(ctest_t *test) {
     static char room[SCREENBOOK_REASON_BYTES * 8];
+    static _Alignas(16) unsigned char club[SCREENS_CLUB_ROOM_BYTES];
     core_str_t name;
     core_str_t text;
     for (uint8_t kind = SCREENBOOK_BLOCK; kind <= SCREENBOOK_PAGE; kind++) {
@@ -250,7 +251,7 @@ static void t_the_standard_ones_pass_their_own_check(ctest_t *test) {
         for (; screens_of_the_club.standard_at(kind, index, &name, &text); index++) {
             core_buf_t why;
             core_buf_start(&why, room, sizeof room);
-            const screens_change change = {.name = name, .text = text, .kind = kind};
+            const screens_change change = {.room = club, .room_bytes = sizeof club, .name = name, .text = text, .kind = kind};
             if (!screens_of_the_club.check(&change, &why)) (void)printf("%.*s: %.*s\n", (int)name.len, name.ptr, (int)core_buf_str(&why).len, room);
             CHECK_EQ_U64(test, core_buf_len(&why), 0);
             CHECK(test, text.len <= SCREENBOOK_TEXT_BYTES);

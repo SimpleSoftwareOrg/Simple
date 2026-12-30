@@ -24,7 +24,6 @@ typedef struct facebook_parse_input {
     uint16_t http_status;
     uint8_t driver_outcome;
     uint8_t exchanged;
-    bool is_photo;
     uint8_t prefix_bytes;
     uint8_t prefix[FACEBOOK_CHECK_PREFIX_BYTES];
     core_str_t body;

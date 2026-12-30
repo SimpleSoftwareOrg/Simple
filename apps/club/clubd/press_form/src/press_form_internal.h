@@ -1,24 +1,11 @@
 #ifndef APPS_CLUB_CLUBD_PRESS_FORM_SRC_PRESS_FORM_INTERNAL_H
 #define APPS_CLUB_CLUBD_PRESS_FORM_SRC_PRESS_FORM_INTERNAL_H
 
-#include "apps/club/clubd/press_form/press_form.h"
+#include "apps/club/clubd/press_form/press_form_desk.h"
 #include "lib/fmt/jw/jw.h"
 #include "lib/view/face/face_deed.h"
-
-enum { FORM_ARENA_BYTES = 1048576, FORM_WORDS_BYTES = 4096, FORM_SETS_BYTES = 256 };
-
-typedef struct press_form_room {
-    core_arena_t arena;
-    core_buf_t args;
-    core_buf_t words;
-    core_buf_t sets;
-    pressfields fields;
-    pressfields_faults faults;
-    char args_bytes[PRESS_FORM_ARGS_MAX];
-    char words_bytes[FORM_WORDS_BYTES];
-    char sets_bytes[FORM_SETS_BYTES];
-    _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char arena_bytes[FORM_ARENA_BYTES];
-} press_form_room;
+#include "lib/view/may/may.h"
+#include "lib/view/screenblock/screenblock.h"
 
 typedef struct press_form_looking {
     const root_memory *memory;
@@ -38,6 +25,7 @@ __attribute__((warn_unused_result)) bool press_form_cost_look(const press_form_l
 __attribute__((warn_unused_result)) bool press_form_keep_look(const press_form_looking *looking);
 __attribute__((warn_unused_result)) bool press_form_look_refuse(const press_form_looking *looking, const char *words);
 void press_form_say(core_buf_t *out, const char *words);
+__attribute__((warn_unused_result)) bool press_form_say_rights(core_buf_t *words, const may_areas *areas, const screenblock_need *need);
 __attribute__((warn_unused_result)) bool press_form_card(const press_form_looking *looking, const front_press_name *name, const char *hex,
                                                            press_ask_ready *ready);
 __attribute__((warn_unused_result)) bool press_form_faults(const pressfields_faults *faults, press_ask_ready *ready);

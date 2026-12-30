@@ -14,6 +14,7 @@ extern const root_club_page clubd_blocks_page;
 
 __attribute__((warn_unused_result)) uint32_t clubd_blocks_reads(void);
 __attribute__((warn_unused_result)) bool clubd_blocks_free(void);
+__attribute__((warn_unused_result)) bool clubd_blocks_shelf_full(void);
 __attribute__((warn_unused_result)) bool clubd_blocks_check(size_t room, char *problem, uint32_t capacity);
 __attribute__((warn_unused_result)) bool clubd_page_press_on(clubd_press_family family);
 

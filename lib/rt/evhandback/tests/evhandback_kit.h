@@ -47,6 +47,8 @@ typedef struct evhandback_kit_peer {
     evhost_rc force_push;
     evhost_rc force_run;
     bool force_run_forever;
+    uint32_t steps_of_forced_runs;
+    uint32_t searching_runs;
     bool ask_may_wait;
     bool passes_idle_on;
     bool hides_steps;

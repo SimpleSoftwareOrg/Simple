@@ -36,14 +36,26 @@ static evlink_rc apply_received(evlink *links, const rawfile_record *record) {
     return result;
 }
 
-evlink_rc evlink_apply(evlink *links, const rawfile_record *record) {
-    if (links == NULL || record == NULL) return EVLINK_ARG;
+static evlink_rc apply_event(evlink *links, const rawfile_record *record) {
+    evlink_note_event(links, record);
+    if (!in_range(links)) mark_step(links, record);
+    return EVLINK_OK;
+}
+
+static evlink_rc apply_one(evlink *links, const rawfile_record *record) {
     if (evlink_inside_ended_group(links, record)) return EVLINK_ORDER;
     if (record->type == RAWFILE_OPEN) return evlink_open_apply(links, record);
     if (record->type == RAWFILE_IMPORT) return evlink_import_apply(links, record);
     if (record->type == RAWFILE_RECEIVED) return apply_received(links, record);
-    if (record->type == RAWFILE_EVENT && !in_range(links)) mark_step(links, record);
-    return EVLINK_OK;
+    return record->type == RAWFILE_EVENT ? apply_event(links, record) : EVLINK_OK;
+}
+
+evlink_rc evlink_apply(evlink *links, const rawfile_record *record) {
+    evlink_rc result;
+    if (links == NULL || record == NULL) return EVLINK_ARG;
+    result = apply_one(links, record);
+    if (result == EVLINK_OK) links->noted_end = record->offset + record->size;
+    return result;
 }
 
 static evlink_rc begin_place(evlink *links) {
@@ -55,6 +67,7 @@ static evlink_rc begin_place(evlink *links) {
     evlink_targets_place(links, end);
     evlink_history_done(links);
     result = evlink_history_start(links);
+    evlink_note_seek(links);
     if (result == EVLINK_OK) links->starts++;
     return result;
 }

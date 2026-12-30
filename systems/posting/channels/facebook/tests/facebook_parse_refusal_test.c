@@ -334,7 +334,6 @@ static void facebook_parse_refusal_t_send_photo_refuses_bad_ids(ctest_t *test) {
     size_t index;
     for (index = 0; index < sizeof bad_bodies / sizeof bad_bodies[0]; index++) {
         input = facebook_parse_audit_input(1, 200, bad_bodies[index]);
-        input.is_photo = true;
         reply = facebook_parse_audit_answer(&input);
         facebook_parse_audit_expect(test, reply, OUTCALL_OUTCOME_BAD_ANSWER, CHANNELS_DONE_FLAG_EXCHANGED);
         CHECK_EQ_U64(test, reply->done_arg.remote_id_bytes, 0);
