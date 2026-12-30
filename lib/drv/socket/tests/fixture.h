@@ -139,11 +139,11 @@ __attribute__((warn_unused_result)) bool net_readable(const net_conn *conn);
 void net_died(void);
 
 void socket_kit_reset(void);
-__attribute__((warn_unused_result)) bool kit_start(void);
-__attribute__((warn_unused_result)) bool kit_restart(void);
+__attribute__((warn_unused_result)) bool socket_kit_start(void);
+__attribute__((warn_unused_result)) bool socket_kit_restart(void);
 void kit_died(void);
 __attribute__((warn_unused_result)) drv socket_kit_port(void);
-__attribute__((warn_unused_result)) drvloop_rc kit_turn(void);
+__attribute__((warn_unused_result)) drvloop_rc socket_kit_turn(void);
 __attribute__((warn_unused_result)) uint32_t kit_turns(uint32_t count);
 __attribute__((warn_unused_result)) uint64_t kit_starts(void);
 __attribute__((warn_unused_result)) uint64_t socket_kit_now(void);
@@ -179,6 +179,6 @@ __attribute__((warn_unused_result)) bool kit_reply_is(const net_conn *conn, cons
 __attribute__((warn_unused_result)) bool kit_answer_is(const net_conn *conn, uint32_t counter, uint32_t size);
 __attribute__((warn_unused_result)) bool kit_status_is(const net_conn *conn, const char *line);
 __attribute__((warn_unused_result)) bool kit_driver_zero(void);
-__attribute__((warn_unused_result)) bool kit_driver_holds(const unsigned char *needle, uint32_t len);
+__attribute__((warn_unused_result)) bool socket_kit_driver_holds(const unsigned char *needle, uint32_t len);
 
 #endif

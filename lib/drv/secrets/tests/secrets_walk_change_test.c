@@ -34,9 +34,9 @@ static size_t add_found(core_str_t *found, size_t count, core_str_t view) {
 }
 
 static size_t lookups_for(core_str_t host, core_str_t *found) {
-    size_t count = add_found(found, 0, secrets_for_host(kit_store(), kit_view("ALPHA_KEY"), host));
-    count = add_found(found, count, secrets_for_host(kit_store(), kit_view("LONG"), host));
-    return add_found(found, count, secrets_taken(kit_store(), kit_view("access_token"), host));
+    size_t count = add_found(found, 0, secrets_for_host(kit_store(), secrets_kit_view("ALPHA_KEY"), host));
+    count = add_found(found, count, secrets_for_host(kit_store(), secrets_kit_view("LONG"), host));
+    return add_found(found, count, secrets_taken(kit_store(), secrets_kit_view("access_token"), host));
 }
 
 static bool walks(core_str_t host, size_t count) {
@@ -64,10 +64,10 @@ static secrets_rc load_long_host_file(void) {
 
 static void t_the_host_comparison_is_the_lookups(ctest_t *test) {
     host_case cases[] = {
-        {kit_view("api.example.com"), 2},         {kit_view("API.Example.COM"), 2},     {kit_view(""), 0},
-        {view_of(NULL, 0), 0},                    {view_of(NULL, 15), 0},               {kit_view("api.example.com."), 0},
-        {kit_view("api.example.com:443"), 0},     {kit_view("api.example.com\n"), 0},   {view_of("api.example\0com", 15), 0},
-        {kit_view("api\x01" "example.com"), 0},   {view_of(long_host, CREDFILE_HOST_MAX), 1},
+        {secrets_kit_view("api.example.com"), 2},         {secrets_kit_view("API.Example.COM"), 2},     {secrets_kit_view(""), 0},
+        {view_of(NULL, 0), 0},                    {view_of(NULL, 15), 0},               {secrets_kit_view("api.example.com."), 0},
+        {secrets_kit_view("api.example.com:443"), 0},     {secrets_kit_view("api.example.com\n"), 0},   {view_of("api.example\0com", 15), 0},
+        {secrets_kit_view("api\x01" "example.com"), 0},   {view_of(long_host, CREDFILE_HOST_MAX), 1},
         {view_of(long_host, CREDFILE_HOST_MAX + 1), 0},                                 {view_of(long_host, LONG_HOST), 0},
     };
     CHECK_EQ_I64(test, load_long_host_file(), SECRETS_OK);
@@ -113,7 +113,7 @@ static void t_nothing_is_walked_after_a_forget_or_a_failed_load(ctest_t *test) {
     CHECK_EQ_I64(test, secrets_kit_take("access_token", "api.example.com", "fake-token-0001"), SECRETS_OK);
     CHECK_EQ_I64(test, kit_load("ALPHA_KEY=fake-alpha-secret-1\r\n"), SECRETS_E_FILE);
     CHECK(test, kit_walk_is("api.example.com", none) && kit_store_zero());
-    CHECK_EQ_I64(test, kit_load_named(kit_view("missing-file")), SECRETS_E_FILE);
+    CHECK_EQ_I64(test, kit_load_named(secrets_kit_view("missing-file")), SECRETS_E_FILE);
     CHECK(test, kit_walk_is("api.example.com", none));
 }
 

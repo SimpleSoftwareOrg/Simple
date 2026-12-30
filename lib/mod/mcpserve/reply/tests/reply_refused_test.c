@@ -53,11 +53,11 @@ static void t_a_refused_reply_is_answered_when_it_comes_again(ctest_t *test) {
     open_with(test, &spec);
     memcpy(&before, reply_bench_calls(), sizeof before);
     reply_bench_refuse(BENCH_REFUSE_SEND);
-    CHECK_EQ_I64(test, bench_reply(112, "Added.", 0), EVTEST_REFUSED);
+    CHECK_EQ_I64(test, reply_bench_reply(112, "Added.", 0), EVTEST_REFUSED);
     check_refused_alone(test);
     CHECK_EQ_MEM(test, reply_bench_calls(), sizeof before, &before, sizeof before);
     reply_bench_refuse(0);
-    CHECK_EQ_I64(test, bench_reply(112, "Added.", 0), EVTEST_OK);
+    CHECK_EQ_I64(test, reply_bench_reply(112, "Added.", 0), EVTEST_OK);
     check_answer(test, &spec, &plain);
 }
 
@@ -89,7 +89,7 @@ static void t_a_reply_to_a_refused_call_changes_nothing(ctest_t *test) {
     bench_pending spec = reply_bench_sent(116);
     open_with(test, &spec);
     CHECK_EQ_I64(test, reply_bench_refused(reply_bench_call_of(116)->envelope_seq, 1), EVTEST_OK);
-    CHECK_EQ_I64(test, bench_reply(116, "Added.", 0), EVTEST_OK);
+    CHECK_EQ_I64(test, reply_bench_reply(116, "Added.", 0), EVTEST_OK);
     CHECK_EQ_U64(test, reply_bench_outputs(), 0);
     CHECK_EQ_I64(test, reply_bench_tick(0, reply_bench_time() + BENCH_SECOND), EVTEST_OK);
     check_answer(test, &spec, &failing);

@@ -228,7 +228,7 @@ const d1_content_base *d1_parse_read_image_base(const ev_view *view) {
     return ev_view_state(view, row, sizeof(d1_content_base));
 }
 
-bool d1_parse_emit_calendar_put_event(ev_out *out, const calendar_put_event *event) {
+bool d1_parse_emit_put_event(ev_out *out, const calendar_put_event *event) {
     unsigned char *payload = ev_reserve(out, OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
@@ -236,28 +236,28 @@ bool d1_parse_emit_calendar_put_event(ev_out *out, const calendar_put_event *eve
     return true;
 }
 
-unsigned char *d1_parse_emit_calendar_put_name(ev_out *out, const calendar_put_name *event, uint32_t tail_bytes) {
+unsigned char *d1_parse_emit_put_name(ev_out *out, const calendar_put_name *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, OUTSIDE_FOREIGN_CALENDAR_PUT_NAME, CALENDAR_TEXT_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
     return payload + sizeof *event;
 }
 
-unsigned char *d1_parse_emit_calendar_put_slug(ev_out *out, const calendar_put_name *event, uint32_t tail_bytes) {
+unsigned char *d1_parse_emit_put_slug(ev_out *out, const calendar_put_name *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, OUTSIDE_FOREIGN_CALENDAR_PUT_SLUG, CALENDAR_TEXT_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
     return payload + sizeof *event;
 }
 
-unsigned char *d1_parse_emit_calendar_put_brand(ev_out *out, const calendar_put_brand *event, uint32_t tail_bytes) {
+unsigned char *d1_parse_emit_put_brand(ev_out *out, const calendar_put_brand *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, OUTSIDE_FOREIGN_CALENDAR_PUT_BRAND, CALENDAR_BRAND_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
     return payload + sizeof *event;
 }
 
-bool d1_parse_emit_calendar_put_event_series(ev_out *out, const calendar_put_event_series *event) {
+bool d1_parse_emit_put_event_series(ev_out *out, const calendar_put_event_series *event) {
     unsigned char *payload = ev_reserve(out, OUTSIDE_FOREIGN_CALENDAR_PUT_EVENT_SERIES, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
@@ -265,14 +265,14 @@ bool d1_parse_emit_calendar_put_event_series(ev_out *out, const calendar_put_eve
     return true;
 }
 
-unsigned char *d1_parse_emit_calendar_put_series(ev_out *out, const calendar_put_series *event, uint32_t tail_bytes) {
+unsigned char *d1_parse_emit_put_series(ev_out *out, const calendar_put_series *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, OUTSIDE_FOREIGN_CALENDAR_PUT_SERIES, CALENDAR_SERIES_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
     return payload + sizeof *event;
 }
 
-bool d1_parse_emit_calendar_drop_event_gap(ev_out *out, const calendar_drop_event_gap *event) {
+bool d1_parse_emit_drop_event_gap(ev_out *out, const calendar_drop_event_gap *event) {
     unsigned char *payload = ev_reserve(out, OUTSIDE_FOREIGN_CALENDAR_DROP_EVENT_GAP, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
@@ -280,7 +280,7 @@ bool d1_parse_emit_calendar_drop_event_gap(ev_out *out, const calendar_drop_even
     return true;
 }
 
-bool d1_parse_emit_calendar_drop_series_gap(ev_out *out, const calendar_drop_event_gap *event) {
+bool d1_parse_emit_drop_series_gap(ev_out *out, const calendar_drop_event_gap *event) {
     unsigned char *payload = ev_reserve(out, OUTSIDE_FOREIGN_CALENDAR_DROP_SERIES_GAP, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
@@ -311,21 +311,21 @@ bool d1_parse_emit_reservations_drop(ev_out *out, const reservations_removal *ev
     return true;
 }
 
-unsigned char *d1_parse_emit_calendar_put_content(ev_out *out, const calendar_put_content *event, uint32_t tail_bytes) {
+unsigned char *d1_parse_emit_put_content(ev_out *out, const calendar_put_content *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, OUTSIDE_FOREIGN_CALENDAR_PUT_CONTENT, CALENDAR_CONTENT_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
     return payload + sizeof *event;
 }
 
-unsigned char *d1_parse_emit_calendar_put_tickets(ev_out *out, const calendar_put_tickets *event, uint32_t tail_bytes) {
+unsigned char *d1_parse_emit_put_tickets(ev_out *out, const calendar_put_tickets *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, OUTSIDE_FOREIGN_CALENDAR_PUT_TICKETS, CALENDAR_TICKETS_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
     return payload + sizeof *event;
 }
 
-unsigned char *d1_parse_emit_calendar_put_images(ev_out *out, const calendar_put_images *event, uint32_t tail_bytes) {
+unsigned char *d1_parse_emit_put_images(ev_out *out, const calendar_put_images *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, OUTSIDE_FOREIGN_CALENDAR_PUT_IMAGES, CALENDAR_IMAGES_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);

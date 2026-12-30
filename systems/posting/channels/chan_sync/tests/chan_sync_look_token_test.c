@@ -129,17 +129,17 @@ static void t_look_token_the_wish_wakes_the_channel(ctest_t *test) {
     look_token_open(test);
     (void)look_token_tick(test, 0, 0);
     look_token_look(test, CHANNELS_SERVICE_BUSINESS, OUTCALL_OUTCOME_UNKNOWN);
-    CHECK_EQ_U64(test, bench_book()->wake_s, 0);
+    CHECK_EQ_U64(test, chan_sync_bench_book()->wake_s, 0);
     look_token_look(test, CHANNELS_SERVICE_BUSINESS, OUTCALL_OUTCOME_NOT_CONFIGURED);
-    CHECK_EQ_U64(test, bench_book()->wake_s, 1);
+    CHECK_EQ_U64(test, chan_sync_bench_book()->wake_s, 1);
 }
 
 static void t_look_token_a_channel_that_stops_meanwhile_fetches_nothing(ctest_t *test) {
     channels_alert stop = {.channel = LOOK_TOKEN_CHANNEL, .reason = CHANNELS_ALERT_REPEATED_FAILURE, .failure_count = 5u, .stopped = 1u};
     look_token_open(test);
     look_token_look(test, CHANNELS_SERVICE_BUSINESS, OUTCALL_OUTCOME_NOT_CONFIGURED);
-    CHECK(test, bench_fold(CHANNELS_ALERT, &stop, sizeof stop));
-    CHECK_EQ_U64(test, bench_book()->channels[LOOK_TOKEN_CHANNEL - 1].halted, 1);
+    CHECK(test, chan_sync_bench_fold(CHANNELS_ALERT, &stop, sizeof stop));
+    CHECK_EQ_U64(test, chan_sync_bench_book()->channels[LOOK_TOKEN_CHANNEL - 1].halted, 1);
     (void)look_token_tick(test, 0, 0);
     (void)look_token_tick(test, 3600, 0);
 }

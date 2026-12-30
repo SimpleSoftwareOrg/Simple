@@ -8,7 +8,7 @@ enum { HAND_POST = 1002 };
 
 static void hand_mode(ctest_t *test, uint8_t mode) {
     const editorial_channel_set event = {.channel = 1, .mode = mode, .enabled = 1, .lang_count = 1};
-    CHECK(test, bench_step(BENCH_CHANNEL_SET_KIND, &event, sizeof event));
+    CHECK(test, chan_sync_bench_step(BENCH_CHANNEL_SET_KIND, &event, sizeof event));
 }
 
 static void hand_open(ctest_t *test) {
@@ -25,7 +25,7 @@ static void hand_follow(ctest_t *test, uint32_t num, uint8_t operation) {
     bench_make_id(event.post_id, num);
     memcpy(room, &event, sizeof event);
     memcpy(room + sizeof event, "42", 2);
-    CHECK(test, bench_step(BENCH_PUB_FOLLOW_KIND, room, sizeof room));
+    CHECK(test, chan_sync_bench_step(BENCH_PUB_FOLLOW_KIND, room, sizeof room));
 }
 
 static void hand_told(ctest_t *test, const char *words, uint8_t outcome) {
@@ -53,13 +53,13 @@ static outcall_done hand_done(ctest_t *test, uint8_t outcome, uint8_t flags) {
 }
 
 static void hand_nothing_left(ctest_t *test) {
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).total, 0);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 1).total, 0);
     CHECK(test, bench_tick(0));
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ENDED), 0);
     hand_mode(test, EDITORIAL_MODE_API);
     CHECK(test, bench_tick(3600));
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
-    CHECK(test, bench_refold());
+    CHECK(test, chan_sync_bench_refold());
 }
 
 static void t_hand_a_waiting_post_is_told_and_leaves_the_queue(ctest_t *test) {
@@ -68,7 +68,7 @@ static void t_hand_a_waiting_post_is_told_and_leaves_the_queue(ctest_t *test) {
         hand_open(test);
         CHECK(test, bench_queue_pub(1, 1, EDITORIAL_MODE_API));
         hand_mode(test, modes[index]);
-        CHECK_EQ_U64(test, chan_sync_need(bench_book(), (int64_t)BENCH_BASE_TIME_S * 1000000).seconds, 1);
+        CHECK_EQ_U64(test, chan_sync_need(chan_sync_bench_book(), (int64_t)BENCH_BASE_TIME_S * 1000000).seconds, 1);
         CHECK(test, bench_tick(0));
         hand_told(test, "not sent: this channel was set to be worked by hand", OUTCALL_OUTCOME_OK);
         hand_nothing_left(test);
@@ -113,7 +113,7 @@ static void t_hand_a_call_on_its_way_is_let_finish(ctest_t *test) {
 
 static void hand_descriptor(ctest_t *test) {
     const editorial_channel_desc desc = {.channel = 1, .mode = EDITORIAL_MODE_MANUAL, .outcome_class = EDITORIAL_CLASS_RECORD_ONLY, .enabled = 1};
-    CHECK(test, bench_step(BENCH_CHANNEL_DESC_KIND, &desc, sizeof desc));
+    CHECK(test, chan_sync_bench_step(BENCH_CHANNEL_DESC_KIND, &desc, sizeof desc));
 }
 
 static void t_hand_the_answer_of_a_call_is_noted_without_a_service(ctest_t *test) {
@@ -143,7 +143,7 @@ static void t_hand_a_call_stopped_at_the_last_moment_is_told(ctest_t *test) {
     done = hand_done(test, OUTCALL_OUTCOME_REFUSED, CHANNELS_DONE_FLAG_NOT_SENT);
     hand_mode(test, EDITORIAL_MODE_MANUAL);
     CHECK(test, bench_answer(&done));
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).total, 1);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 1).total, 1);
     CHECK(test, bench_tick(0));
     hand_told(test, "not sent: this channel was set to be worked by hand", OUTCALL_OUTCOME_OK);
     hand_nothing_left(test);
@@ -161,7 +161,7 @@ static void hand_answered(ctest_t *test, const outcall_done *done) {
     CHECK(test, bench_answer(done));
     CHECK(test, bench_find_output(CHANNELS_ENDED, 0, &ended, sizeof ended));
     CHECK_EQ_U64(test, ended.result, CHANNELS_RESULT_QUEUE_BUSY);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).total, 1);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 1).total, 1);
 }
 
 static void t_hand_a_call_held_for_a_quiet_day_is_told(ctest_t *test) {
@@ -233,7 +233,7 @@ static void t_hand_and_back_at_once_sends_nothing_old(ctest_t *test) {
     CHECK(test, bench_tick(0));
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
     hand_told(test, "not sent: this channel was set to be worked by hand", OUTCALL_OUTCOME_OK);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).total, 1);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 1).total, 1);
     CHECK(test, bench_tick(0));
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 1);
 }

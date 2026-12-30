@@ -95,7 +95,7 @@ static bool open_plan_once(void) {
     return evplan_build(&bench_plan, &args, &report) == EVPLAN_OK;
 }
 
-bool bench_open(void) {
+bool facebook_bench_open(void) {
     if (!bench_opened) bench_opened = open_plan_once();
     if (!bench_opened) return false;
     evplan_clear_states(&bench_plan, 0);
@@ -272,7 +272,7 @@ bool bench_step_answered(const outcall_answered *event, core_str_t body) {
     return step_fb(CHANNELS_OUTCALL_ANSWERED, answer_room, total + body_len, body_len);
 }
 
-bool bench_start(uint64_t starts) {
+bool facebook_bench_start(uint64_t starts) {
     ev_started started = {.starts = starts};
     unsigned char buf[sizeof started];
     if (!bench_opened) return false;

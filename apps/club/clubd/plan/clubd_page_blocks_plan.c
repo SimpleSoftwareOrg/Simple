@@ -98,6 +98,7 @@ const screenfile_page *clubd_plan_document(const screenfile_desk *desk, const cl
         const screenfile_page *found = screenshelf_page(choice->shelf, desk, &(screenfile_ask){.name = page, .text = texts[index]});
         if (found == NULL) continue;
         if (index + 1 == count || blocks_any_readable(desk, choice, found)) {
+            if (clubd_try_is(choice->tried, SCREENBOOK_PAGE, page) && index == 0) *state = CLUBD_PAGE_TRIED;
             if (blocks_page_replaced(choice, page, texts[index])) *state = bare == NULL ? CLUBD_PAGE_UNFIT : CLUBD_PAGE_BARE;
             return found;
         }
@@ -145,20 +146,26 @@ static void blocks_append(blocks_work *work, core_str_t named) {
     memcpy(name, named.ptr, named.len);
     name[named.len] = '\0';
     room->entries[room->entry_count] = (screenfile_entry){.block = name, .title = ""};
+    room->marks[room->entry_count] = work->asked->marks->block;
     room->entry_count++;
+}
+
+static uint8_t blocks_mark(const blocks_work *work, uint32_t index) {
+    const clubd_blocks_ask *asked = work->asked;
+    if (asked->page_state == CLUBD_PAGE_TRIED) return asked->marks->entries[index];
+    return clubd_try_is(asked->choice.tried, SCREENBOOK_BLOCK, core_str_from_cstr(asked->page->entries[index].block)) ? asked->marks->block : 0;
 }
 
 static void blocks_entries(blocks_work *work) {
     const screenfile_page *page = work->asked->page;
     const clubd_try *tried = work->asked->choice.tried;
     clubd_blocks_room *room = work->room;
-    bool stands = !tried->given || tried->kind != SCREENBOOK_BLOCK;
     for (uint32_t index = 0; index < page->entry_count; index++) {
         room->entries[index] = page->entries[index];
+        room->marks[index] = blocks_mark(work, index);
         room->entry_count++;
-        stands = stands || clubd_try_is(tried, SCREENBOOK_BLOCK, core_str_from_cstr(page->entries[index].block));
     }
-    if (!stands) blocks_append(work, tried->found.name);
+    if (work->asked->marks->ends) blocks_append(work, tried->found.name);
 }
 
 static bool blocks_viewer_gets(const screenfile_glance *glance) {
@@ -219,6 +226,7 @@ static void blocks_columns(blocks_work *work) {
         screenblock_row row;
         if (!blocks_row(work, &entry, &row)) continue;
         room->entries[counts.kept] = entry;
+        room->marks[counts.kept] = room->marks[index];
         blocks_counted(&row, &counts);
         page->broad = page->broad || row.broad;
     }
@@ -328,6 +336,7 @@ __attribute__((noinline)) static void blocks_put(blocks_work *work, uint32_t pla
     for (uint32_t index = 0; index < BLOCKS_LEADS; index++) block->leads[index] = core_str_from_cstr(row.leads[index] == NULL ? "" : row.leads[index]);
     block->self_titled = row.self_titled || entry->self_titled || blocks_alone(work, row.name);
     block->counts = found->counts || entry->counts;
+    block->mark = work->room->marks[place];
     if (row.quiet) block->quiet = BLOCKPAGE_QUIET_UNNAMED;
     blocks_values(work, entry, &row, block);
     blocks_words(work, found, block);
@@ -336,7 +345,7 @@ __attribute__((noinline)) static void blocks_put(blocks_work *work, uint32_t pla
 
 bool clubd_plan_blocks(const clubd_blocks_ask *asked, pageblocks_plan *plan, clubd_blocks_room *room) {
     blocks_work work = {.asked = asked, .plan = plan, .room = room, .desk = {.program = asked->program, .room = plan->room, .scratch = plan->scratch}};
-    if (asked->page_state != CLUBD_PAGE_STANDS) {
+    if (asked->page_state == CLUBD_PAGE_UNFIT || asked->page_state == CLUBD_PAGE_BARE) {
         blocks_note(&work, core_str_from_cstr(asked->page->address.name), asked->page_state == CLUBD_PAGE_BARE ? BLOCKS_BARE : BLOCKS_PAGE);
     }
     blocks_entries(&work);

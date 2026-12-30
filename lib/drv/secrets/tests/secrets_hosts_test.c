@@ -116,8 +116,8 @@ static void t_a_subdomain_or_parent_is_another_host(ctest_t *test) {
 static void t_an_empty_host_gets_nothing(ctest_t *test) {
     CHECK_EQ_I64(test, kit_load(fixture), SECRETS_OK);
     CHECK(test, kit_empty(kit_for_host("ALPHA_KEY", "")));
-    CHECK(test, kit_empty(secrets_for_host(kit_store(), kit_view("ALPHA_KEY"), (core_str_t){NULL, 0})));
-    CHECK(test, kit_empty(secrets_for_host(kit_store(), kit_view("ALPHA_KEY"), (core_str_t){"api.example.com", 0})));
+    CHECK(test, kit_empty(secrets_for_host(kit_store(), secrets_kit_view("ALPHA_KEY"), (core_str_t){NULL, 0})));
+    CHECK(test, kit_empty(secrets_for_host(kit_store(), secrets_kit_view("ALPHA_KEY"), (core_str_t){"api.example.com", 0})));
 }
 
 static void t_a_host_longer_than_253_bytes_gets_nothing(ctest_t *test) {
@@ -138,8 +138,8 @@ static void t_a_host_with_a_nul_or_control_byte_gets_nothing(ctest_t *test) {
     static const char with_nul[] = "api.example.com\0";
     static const char inner_nul[] = "api.example\0com";
     CHECK_EQ_I64(test, kit_load(fixture), SECRETS_OK);
-    CHECK(test, kit_empty(secrets_for_host(kit_store(), kit_view("ALPHA_KEY"), (core_str_t){with_nul, 16})));
-    CHECK(test, kit_empty(secrets_for_host(kit_store(), kit_view("ALPHA_KEY"), (core_str_t){inner_nul, 15})));
+    CHECK(test, kit_empty(secrets_for_host(kit_store(), secrets_kit_view("ALPHA_KEY"), (core_str_t){with_nul, 16})));
+    CHECK(test, kit_empty(secrets_for_host(kit_store(), secrets_kit_view("ALPHA_KEY"), (core_str_t){inner_nul, 15})));
     CHECK(test, kit_empty(kit_for_host("ALPHA_KEY", "api.example.com\n")));
     CHECK(test, kit_empty(kit_for_host("ALPHA_KEY", "\tapi.example.com")));
     CHECK(test, kit_empty(kit_for_host("ALPHA_KEY", "api.example.com\r")));
@@ -164,7 +164,7 @@ static void t_names_are_matched_byte_for_byte(ctest_t *test) {
     CHECK(test, kit_empty(kit_for_host("ALPHA_KEY_", "api.example.com")));
     CHECK(test, kit_empty(kit_for_host("ALPHA_KEY_HOSTS", "api.example.com")));
     CHECK(test, kit_empty(kit_for_host("", "api.example.com")));
-    CHECK(test, kit_empty(secrets_for_host(kit_store(), (core_str_t){NULL, 9}, kit_view("api.example.com"))));
+    CHECK(test, kit_empty(secrets_for_host(kit_store(), (core_str_t){NULL, 9}, secrets_kit_view("api.example.com"))));
     CHECK(test, kit_empty(secrets_local(kit_store(), (core_str_t){NULL, 11})));
 }
 

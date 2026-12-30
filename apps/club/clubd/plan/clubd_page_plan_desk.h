@@ -11,11 +11,11 @@
 #include "apps/club/screens/clubd_screens_room.h"
 #include "lib/view/words/words.h"
 
-enum { CLUBD_PLAN_NOTES = 2 + CLUBD_BLOCKS_NOTES, CLUBD_PLAN_CLOSED = 10, CLUBD_PLAN_BACK_BYTES = 32 };
+enum { CLUBD_PLAN_NOTES = 1 + CLUBD_BLOCKS_NOTES, CLUBD_PLAN_CLOSED = 10, CLUBD_PLAN_BACK_BYTES = 32 };
 
 typedef struct clubd_plan_now {
     clubd_blocks_room blocks;
-    clubd_try_note tried;
+    clubd_plan_marks marks;
     blockpage_entry entries[BLOCKPAGE_ENTRIES];
     blockpage_link links[ROOT_PAGE_LINKS + CLUBD_STORE_LINKS];
     clubd_store_room store;

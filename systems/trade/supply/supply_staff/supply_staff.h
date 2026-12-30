@@ -53,8 +53,9 @@ typedef struct supply_staff_pay {
     int64_t cents;
     uint32_t shifts;
     uint32_t events;
+    uint32_t no_pay;
     bool missed;
-    uint8_t reserved[7];
+    uint8_t reserved[3];
 } supply_staff_pay;
 
 _Static_assert(sizeof(supply_staff_event) == 32, "a staff event is 32 bytes");

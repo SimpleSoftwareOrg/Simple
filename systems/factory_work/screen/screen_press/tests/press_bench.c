@@ -22,7 +22,7 @@ static const ev_kind_ref inputs[] = {
     {SCREEN_UI_OPENED, &ui_opened_entry}, {SCREEN_UI_ACTION, &ui_action_entry}, {SCREEN_UI_CLOSED, &ui_closed_entry},
     {SCREEN_UI_VIEWER, &ui_viewer_entry}};
 
-bool press_bench_open(void) {
+bool screen_press_bench_open(void) {
     evtest_config config = {.system_name = "factory", .subsystem = &subsystem, .module = "screen.press", .area = area,
                             .area_bytes = sizeof area, .scratch = scratch, .scratch_bytes = sizeof scratch,
                             .system_number = 1};

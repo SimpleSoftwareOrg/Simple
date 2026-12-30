@@ -28,13 +28,13 @@ enum {
 
 __attribute__((warn_unused_result)) bool chan_sync_bench_open(void);
 void bench_event_starts(const uint8_t pub_id[CHANNELS_ID_BYTES], int64_t start_utc);
-__attribute__((warn_unused_result)) const chan_sync_book *bench_book(void);
+__attribute__((warn_unused_result)) const chan_sync_book *chan_sync_bench_book(void);
 void bench_set_time_s(int64_t time_s);
 void bench_set_unknown_time(void);
-__attribute__((warn_unused_result)) bool bench_preset(const chan_sync_book *book);
-__attribute__((warn_unused_result)) bool bench_refold(void);
-__attribute__((warn_unused_result)) bool bench_fold(uint16_t kind, const void *payload, uint32_t len);
-__attribute__((warn_unused_result)) bool bench_step(uint16_t kind, const void *payload, uint32_t len);
+__attribute__((warn_unused_result)) bool chan_sync_bench_preset(const chan_sync_book *book);
+__attribute__((warn_unused_result)) bool chan_sync_bench_refold(void);
+__attribute__((warn_unused_result)) bool chan_sync_bench_fold(uint16_t kind, const void *payload, uint32_t len);
+__attribute__((warn_unused_result)) bool chan_sync_bench_step(uint16_t kind, const void *payload, uint32_t len);
 __attribute__((warn_unused_result)) bool bench_leaves(uint8_t channel);
 __attribute__((warn_unused_result)) bool chan_sync_bench_start(uint64_t starts);
 __attribute__((warn_unused_result)) bool bench_tick(uint32_t missed);

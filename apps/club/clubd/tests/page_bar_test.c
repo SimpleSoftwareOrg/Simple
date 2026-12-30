@@ -186,7 +186,7 @@ static void t_a_change_moves_the_number_of_the_pages_that_read_it(ctest_t *test)
 }
 
 static bool bar_look_done(const char *address, uint32_t steps) {
-    bool more = look_kit_begin(0, address, 1);
+    bool more = clubd_look_kit_begin(0, address, 1);
     if (!more) return false;
     for (uint32_t count = 0; more; count++) {
         if (count == steps && !keys_kit_call("caller01", "pos", "\"action\":\"update_product\",\"product_id\":\"104\",\"price_cents\":777")) return false;
@@ -203,7 +203,7 @@ static void bar_check_alone(ctest_t *test, const char *address, uint32_t steps, 
     CHECK_EQ_U64(test, clubd_blocks_reads() - before, reads);
     CHECK_EQ_U64(test, bar_events(CLUB_VENUE), venue);
     CHECK(test, bar_events(CLUB_MONEY) > money);
-    CHECK_EQ_STR(test, look_kit_lines(0), bar_alone);
+    CHECK_EQ_STR(test, clubd_look_kit_lines(0), bar_alone);
 }
 
 static void t_a_change_of_the_menu_leaves_the_live_pages_alone(ctest_t *test) {
@@ -213,7 +213,7 @@ static void t_a_change_of_the_menu_leaves_the_live_pages_alone(ctest_t *test) {
         uint32_t before = clubd_blocks_reads();
         CHECK(test, bar_look_done(addresses[index], LOOK_KIT_STEPS));
         uint32_t alone = clubd_blocks_reads() - before;
-        memcpy(bar_alone, look_kit_lines(0), sizeof bar_alone);
+        memcpy(bar_alone, clubd_look_kit_lines(0), sizeof bar_alone);
         uint32_t all = look_kit_steps(0);
         CHECK(test, all > 1);
         for (uint32_t steps = 1; steps < all; steps++) bar_check_alone(test, addresses[index], steps, alone);

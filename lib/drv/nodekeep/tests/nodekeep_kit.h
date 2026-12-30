@@ -21,8 +21,8 @@ typedef struct kit {
     bool line_down;
 } kit;
 
-__attribute__((warn_unused_result)) bool kit_open(kit *bench);
-__attribute__((warn_unused_result)) bool kit_restart(kit *bench);
+__attribute__((warn_unused_result)) bool nodekeep_kit_open(kit *bench);
+__attribute__((warn_unused_result)) bool nodekeep_kit_restart(kit *bench);
 __attribute__((warn_unused_result)) bool kit_reboot(kit *bench);
 __attribute__((warn_unused_result)) bool kit_pass(kit *bench, uint64_t milliseconds);
 __attribute__((warn_unused_result)) bool kit_order(kit *bench, uint8_t verb, uint64_t seq);

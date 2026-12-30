@@ -26,7 +26,7 @@ static void t_a_twenty_megabyte_plan_steps_with_every_state_checked(ctest_t *tes
     CHECK(test, kit->engine.check_states);
     for (uint32_t step = 0; step < STEPS; step++) {
         next_step(kit, FIRST_SEQ + (uint64_t)step * SEQ_GAP);
-        if (kit_run(kit) == EVSTEP_DONE && kit->result.records == 1) done++;
+        if (evstep_kit_run(kit) == EVSTEP_DONE && kit->result.records == 1) done++;
     }
     CHECK_EQ_U64(test, done, STEPS);
     CHECK_EQ_U64(test, bulk_large.states[BULK_KEEP_STATE].bytes[BULK_OWNED_AT],

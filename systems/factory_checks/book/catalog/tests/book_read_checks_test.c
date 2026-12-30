@@ -12,7 +12,7 @@ static book_kit_record record;
 static bool sound_after(ctest_t *test, const book_kit_change *change) {
     CHECK(test, book_kit_read(core_str_from_cstr(book_kit_good[change->line]), &record));
     CHECK(test, book_kit_is_valid(&record) && book_kit_is_sound(&record));
-    CHECK(test, book_kit_apply(&record, change));
+    CHECK(test, catalog_book_kit_apply(&record, change));
     return book_kit_is_sound(&record);
 }
 

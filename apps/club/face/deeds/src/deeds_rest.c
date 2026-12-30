@@ -380,6 +380,6 @@ const face_deed club_deeds_rest[CLUB_DEEDS_REST] = {
      .ask = "To keep a try, ask Claude: \"Keep try 12 of the page stock.\""},
     {.action = "screens.undo", .verb = "Go one step back", .danger = FACE_ASKED_WITH_CARE, .twice = FACE_BOOKS_TWICE,
      .finish = FACE_AT_ONCE, .numbered = 1, .proof_read = "screens.history", .ask = "To go back, ask Claude: \"Undo the last change of the page stock.\""},
-    {.action = "screens.drop", .verb = "Throw the try away", .danger = FACE_ASKED_ONCE, .twice = FACE_REFUSED, .finish = FACE_AT_ONCE,
-     .proof_read = "screens.list", .ask = "To throw a try away, ask Claude: \"Throw try 12 away.\""},
+    {.action = "screens.drop", .verb = "Discard the try", .danger = FACE_ASKED_ONCE, .twice = FACE_REFUSED, .finish = FACE_AT_ONCE,
+     .proof_read = "screens.list", .ask = "To discard a try, ask Claude: \"Discard try 12.\""},
 };

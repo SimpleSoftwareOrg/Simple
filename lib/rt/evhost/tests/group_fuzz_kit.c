@@ -151,8 +151,8 @@ static void reopen(void) {
 }
 
 static void keep_world(uint16_t group_steps) {
-    kit_reset();
-    world.config = kit_config(&pair_demo_application);
+    evhost_kit_reset();
+    world.config = evhost_kit_config(&pair_demo_application);
     world.config.group_steps = group_steps;
     world.config.check_states = false;
     require(kit_open(&world.config, NULL) == EVHOST_OK);

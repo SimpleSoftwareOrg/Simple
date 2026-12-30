@@ -13,7 +13,7 @@ static const evhost_wait_kind ask_waits[] = {{.system = FRONT, .kind = DESK_ASK}
 static const evhost_wait_kind job_waits[] = {{.system = BACK, .kind = WORK_JOB}};
 
 static evhost_rc open_pair(const evhost_wait_kind *waits, uint16_t group_steps) {
-    config = kit_config(&pair_application);
+    config = evhost_kit_config(&pair_application);
     config.group_steps = group_steps;
     config.wait_kinds = waits;
     config.wait_kind_count = waits == NULL ? 0 : 1;
@@ -31,7 +31,7 @@ static uint32_t replies_delivered(void) {
 }
 
 static uint32_t reply_after_a_waiting_ask(const evhost_wait_kind *waits) {
-    kit_reset();
+    evhost_kit_reset();
     if (open_pair(waits, 1) != EVHOST_OK || kit_job(5) != EVHOST_OK) return UINT32_MAX;
     if (evhost_run(&kit_host, NULL) != EVHOST_OK || kit_ask(9, ACT_QUIET) != EVHOST_OK) return UINT32_MAX;
     if (evhost_run(&kit_host, NULL) != EVHOST_OK) return UINT32_MAX;
@@ -52,7 +52,7 @@ static void t_a_close_never_delays_a_reply(ctest_t *test) {
 
 static void t_a_close_shares_the_group_of_a_reply(ctest_t *test) {
     uint64_t fsyncs;
-    kit_reset();
+    evhost_kit_reset();
     CHECK_EQ_I64(test, open_pair(ask_waits, KIT_GROUP_STEPS), EVHOST_OK);
     CHECK_EQ_I64(test, kit_job(5), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);
@@ -106,7 +106,7 @@ static void second_process(ctest_t *test) {
 }
 
 static uint64_t scenario_steps(ctest_t *test) {
-    kit_reset();
+    evhost_kit_reset();
     first_process();
     CHECK_EQ_U64(test, pair_back_state()->jobs, JOBS_PUSHED);
     CHECK_EQ_U64(test, pair_front_state()->asks, 2);
@@ -117,7 +117,7 @@ static void t_a_crash_between_the_reply_and_the_close_reopens_whole(ctest_t *tes
     uint64_t steps = scenario_steps(test);
     CHECK(test, steps > STEPS_FEWEST);
     for (uint64_t step = 1; step <= steps; step++) {
-        kit_reset();
+        evhost_kit_reset();
         CHECK(test, simfs_fault(&kit_fs, &(simfs_fault_t){SIMFS_FAULT_DIE, step}));
         first_process();
         CHECK(test, simfs_revive(&kit_fs));
@@ -129,7 +129,7 @@ static void t_a_crash_between_the_reply_and_the_close_reopens_whole(ctest_t *tes
 static void t_a_crash_point_between_the_reply_and_the_close_reopens_whole(ctest_t *test) {
     uint64_t steps = scenario_steps(test);
     for (uint64_t step = 1; step <= steps; step++) {
-        kit_reset();
+        evhost_kit_reset();
         CHECK(test, simfs_fault(&kit_fs, &(simfs_fault_t){SIMFS_FAULT_CRASH, step}));
         first_process();
         kit_process_died();
@@ -138,7 +138,7 @@ static void t_a_crash_point_between_the_reply_and_the_close_reopens_whole(ctest_
 }
 
 static void t_a_crash_before_the_close_is_written_loses_only_the_close(ctest_t *test) {
-    kit_reset();
+    evhost_kit_reset();
     CHECK_EQ_I64(test, open_pair(job_waits, KIT_GROUP_STEPS), EVHOST_OK);
     CHECK_EQ_I64(test, kit_ask(1, ACT_REPLY), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);

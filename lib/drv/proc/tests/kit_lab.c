@@ -83,7 +83,7 @@ void kit_on_answer(const ev_view *view, const ev_head *head, const unsigned char
     (void)out;
 }
 
-void kit_fold(void *state_ptr, const ev_head *head, const unsigned char *payload) {
+void proc_kit_fold(void *state_ptr, const ev_head *head, const unsigned char *payload) {
     kit_lab_state *state = state_ptr;
     uint32_t slot = state->count < KIT_LOG_CAP ? state->count : KIT_LOG_CAP - 1u;
     kit_seen_event *seen = &state->events[slot];

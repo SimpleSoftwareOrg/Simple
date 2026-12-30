@@ -61,17 +61,17 @@ static evtest_rc op_report(const uint8_t *code) {
 }
 
 static evtest_rc op_refuse(const uint8_t *code) {
-    return bench_refuse(key_of(code[1]), node_of(code[3]), (uint8_t)(code[2] % REASONS + NODEWORK_NO_ROOM));
+    return nodebook_bench_refuse(key_of(code[1]), node_of(code[3]), (uint8_t)(code[2] % REASONS + NODEWORK_NO_ROOM));
 }
 
 static evtest_rc op_change(const uint8_t *code) {
     nodework_node_changed changed = {.node = node_of(code[1]), .health = (uint8_t)(code[2] % 3u + NODEWORK_HEALTHY)};
-    return bench_step(BENCH_NODE_CHANGED, &changed, sizeof changed);
+    return nodebook_bench_step(BENCH_NODE_CHANGED, &changed, sizeof changed);
 }
 
 static evtest_rc op_start(const uint8_t *code) {
     (void)code;
-    return bench_start();
+    return nodebook_bench_start();
 }
 
 static const fuzz_op ops[OP_KINDS] = {op_want, op_place, op_place, op_report, op_report, op_refuse, op_change, op_start};
@@ -106,7 +106,7 @@ static void check_orders(void) {
     nodework_want want;
     nodework_ended ended;
     for (uint32_t which = 0; bench_output(BENCH_WANT, which, &want, sizeof want); which++) {
-        const nodebook_try *row = nodebook_find_try(bench_book(), &want.key);
+        const nodebook_try *row = nodebook_find_try(nodebook_bench_book(), &want.key);
         bool here = row != NULL && row->node == want.node;
         if (want.verb == NODEWORK_RUN) require(here && row->phase == NODEBOOK_ORDERED);
         if (want.verb == NODEWORK_FORGET && here) require(row->phase == NODEBOOK_CLOSED);
@@ -118,9 +118,9 @@ static void check_orders(void) {
 
 static void check_refold(void) {
     static nodebook_state before;
-    before = *bench_book();
-    require(evtest_kit_refold(bench_kit()) == EVTEST_OK);
-    require(memcmp(&before, bench_book(), sizeof before) == 0);
+    before = *nodebook_bench_book();
+    require(evtest_kit_refold(nodebook_bench_kit()) == EVTEST_OK);
+    require(memcmp(&before, nodebook_bench_book(), sizeof before) == 0);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
@@ -129,11 +129,11 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     memset(jobs, 0, sizeof jobs);
     key_count = 0;
     job_count = 0;
-    require(bench_open());
+    require(nodebook_bench_open());
     for (size_t offset = 0; offset + OP_BYTES <= size && count < OPS_MOST; offset += OP_BYTES) {
         require(ops[data[offset] % OP_KINDS](data + offset) == EVTEST_OK);
-        check_jobs(bench_book());
-        check_tries(bench_book());
+        check_jobs(nodebook_bench_book());
+        check_tries(nodebook_bench_book());
         check_orders();
         count++;
     }

@@ -36,11 +36,11 @@ typedef struct look_kit {
 extern const pagelook_words look_kit_words[KIT_READS];
 extern const char look_kit_mark[];
 
-__attribute__((warn_unused_result)) look_kit *look_kit_begin(void);
+__attribute__((warn_unused_result)) look_kit *pagelook_look_kit_begin(void);
 __attribute__((warn_unused_result)) pagelook *look_kit_look(size_t capacity);
 __attribute__((warn_unused_result)) bool look_kit_clean(size_t capacity);
 __attribute__((warn_unused_result)) pagelook_turn look_kit_run(look_kit *kit, size_t capacity);
-__attribute__((warn_unused_result)) const char *look_kit_lines(void);
+__attribute__((warn_unused_result)) const char *pagelook_look_kit_lines(void);
 __attribute__((warn_unused_result)) bool look_kit_says(const char *words);
 __attribute__((warn_unused_result)) uint32_t look_kit_count(const char *words);
 __attribute__((warn_unused_result)) bool look_kit_leaks(void);

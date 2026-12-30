@@ -12,7 +12,7 @@ static const mix_kit_line three_lagers[] = {{"1001", 3000, 1350, 0}};
 static const mix_kit_line a_stranger[] = {{"7777", 1000, 250, 0}};
 
 static mix_sales_book *stock_menu(void) {
-    mix_sales_book *book = kit_reset();
+    mix_sales_book *book = mix_sales_kit_reset();
     kit_category(BEER, "Beer");
     kit_category(SPIRITS, "Spirits");
     kit_item("1001", LAGER, BEER);

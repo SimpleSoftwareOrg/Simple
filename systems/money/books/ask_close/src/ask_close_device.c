@@ -105,5 +105,5 @@ void ask_close_set_device(const ask_close_run *run) {
     if (!ask_close_device_complete(run, &wanted) || ask_close_settled(run)) return;
     if (!ask_close_device_free(run, &wanted)) return;
     wanted.request.call = *run->call;
-    ask_close_emit_books_monthend_set_device(run->out, &wanted.request);
+    ask_close_emit_monthend_set_device(run->out, &wanted.request);
 }

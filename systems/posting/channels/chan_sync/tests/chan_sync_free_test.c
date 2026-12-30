@@ -46,7 +46,7 @@ static void t_free_an_older_message_stops_every_new_one(ctest_t *test) {
         free_refused(test, CHANNELS_REFUSED_NOT_FREE);
         CHECK(test, bench_tick(0));
         CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
-        CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 1).total, 0);
+        CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 1).total, 0);
     }
 }
 
@@ -91,7 +91,7 @@ static void t_free_a_change_or_a_deletion_does_not_ask(ctest_t *test) {
         memcpy(room, &event, sizeof event);
         memcpy(room + sizeof event, "42", 2);
         bench_hold_message(1, FREE_POST, 1)->state = POSTING_BOOK_PUB_LIVE;
-        CHECK(test, bench_step(BENCH_PUB_FOLLOW_KIND, room, sizeof room));
+        CHECK(test, chan_sync_bench_step(BENCH_PUB_FOLLOW_KIND, room, sizeof room));
         CHECK(test, bench_tick(0));
         CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 1);
     }
@@ -128,7 +128,7 @@ static void t_free_a_container_and_its_publishing_ask_too(ctest_t *test) {
     free_answer(test, CHANNELS_OP_SEND, &ready);
     bench_hold_message(1, FREE_STEP_PUB + 1000, FREE_STEP_CHANNEL)->state = POSTING_BOOK_PUB_LIVE;
     CHECK(test, bench_tick(0) && bench_tick(59));
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), FREE_STEP_CHANNEL).total, 0);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), FREE_STEP_CHANNEL).total, 0);
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
 }
 

@@ -12,7 +12,7 @@ static const char failed[] = "HTTP/1.1 500 Internal Server Error\r\nContent-Leng
 static net_conn *waiting_client(ctest_t *test) {
     net_conn *conn;
     socket_kit_reset();
-    CHECK(test, kit_start());
+    CHECK(test, socket_kit_start());
     conn = kit_client_plan('S', 0);
     CHECK_EQ_U64(test, kit_turns(1), 1);
     CHECK_EQ_U64(test, kit_front.received, 1);
@@ -47,10 +47,10 @@ static void a_delivery_marked_again_writes_nothing_whatever_its_kind(ctest_t *te
 static void a_refused_front_step_gets_todays_bare_500(ctest_t *test) {
     net_conn *conn;
     socket_kit_reset();
-    CHECK(test, kit_start());
+    CHECK(test, socket_kit_start());
     conn = kit_client_plan('R', 0);
     net_end_at(conn, socket_kit_now() + 500);
-    for (uint32_t turn = 0; turn < 20 && !conn->closed; turn++) (void)kit_turn();
+    for (uint32_t turn = 0; turn < 20 && !conn->closed; turn++) (void)socket_kit_turn();
     CHECK(test, kit_reply_is(conn, (const unsigned char *)failed, sizeof failed - 1u));
     CHECK_EQ_U64(test, conn->closed_ms - conn->accepted_ms, 500);
     CHECK_EQ_U64(test, kit_turns(1), 1);
@@ -62,9 +62,9 @@ static void a_refused_front_step_gets_todays_bare_500(ctest_t *test) {
 static void the_500_drains_two_seconds_like_today(ctest_t *test) {
     net_conn *conn;
     socket_kit_reset();
-    CHECK(test, kit_start());
+    CHECK(test, socket_kit_start());
     conn = kit_client_plan('R', 0);
-    for (uint32_t turn = 0; turn < 20 && !conn->closed; turn++) (void)kit_turn();
+    for (uint32_t turn = 0; turn < 20 && !conn->closed; turn++) (void)socket_kit_turn();
     CHECK(test, kit_reply_is(conn, (const unsigned char *)failed, sizeof failed - 1u));
     CHECK_EQ_U64(test, conn->closed_ms - conn->accepted_ms, SOCK_DRAIN_MS);
 }
@@ -114,13 +114,13 @@ static void after_a_restart_the_redelivered_answer_writes_no_byte(ctest_t *test)
     net_conn *after;
     uint32_t written;
     socket_kit_reset();
-    CHECK(test, kit_start());
+    CHECK(test, socket_kit_start());
     before = kit_client_plan('A', 300);
     kit_driver_turn(0, true, false);
     CHECK(test, socket_kit_run());
     CHECK_EQ_U64(test, before->out_len, 0);
     written = bytes_written();
-    CHECK(test, kit_restart());
+    CHECK(test, socket_kit_restart());
     CHECK(test, kit_outlets_again >= 2);
     CHECK_EQ_U64(test, bytes_written(), written);
     CHECK(test, before->closed && before->dead);

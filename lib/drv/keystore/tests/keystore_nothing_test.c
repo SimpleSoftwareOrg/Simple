@@ -53,7 +53,7 @@ static bool driver_holds_run(const char *text) {
     char part[RUN + 1] = {0};
     for (size_t start = 0; start + RUN <= strlen(text); start++) {
         memcpy(part, text + start, RUN);
-        if (kit_driver_holds(part)) return true;
+        if (keystore_kit_driver_holds(part)) return true;
     }
     return false;
 }
@@ -79,7 +79,7 @@ static void check_nothing(ctest_t *test) {
 }
 
 static void t_the_search_finds_what_is_there(ctest_t *test) {
-    CHECK(test, kit_start());
+    CHECK(test, keystore_kit_start());
     CHECK(test, !left_in_driver());
     memcpy(kit_keystore.wire.piece + 100, kit_value_one + 9, RUN);
     CHECK(test, left_in_driver());
@@ -92,7 +92,7 @@ static void t_the_search_finds_what_is_there(ctest_t *test) {
 static void t_nothing_is_left(ctest_t *test) {
     for (uint32_t place = MADE_LOGIN; place < MADE_KINDS; place += MADE_VALUE - MADE_LOGIN) {
         for (uint32_t fault = 0; fault < MADE_FAULTS; fault++) {
-            CHECK(test, kit_start());
+            CHECK(test, keystore_kit_start());
             kit_made.fault_at = (made_kind)place;
             kit_made.fault = (made_fault)fault;
             scrub();
@@ -104,7 +104,7 @@ static void t_nothing_is_left(ctest_t *test) {
 }
 
 static void t_nothing_is_left_when_locked_absent_or_refused(ctest_t *test) {
-    CHECK(test, kit_start());
+    CHECK(test, keystore_kit_start());
     kit_made.entries[KIT_KEY_ONE].there = false;
     kit_made.entries[KIT_KEY_TWO].refused = true;
     CHECK_EQ_I64(test, kit_fetch("MADE_UP_BOT", "one.example"), KEYSTORE_ABSENT);
@@ -122,7 +122,7 @@ static void t_nothing_is_left_when_locked_absent_or_refused(ctest_t *test) {
 static void t_nothing_is_left_after_a_look(ctest_t *test) {
     for (uint32_t place = 0; place < MADE_KINDS; place++) {
         for (uint32_t fault = 0; fault < MADE_FAULTS; fault++) {
-            CHECK(test, kit_start());
+            CHECK(test, keystore_kit_start());
             kit_made.fault_at = (made_kind)place;
             kit_made.fault = (made_fault)fault;
             scrub();
@@ -148,7 +148,7 @@ static bool piece_is_zero(void) {
 }
 
 static void t_the_sign_in_is_gone_as_soon_as_it_is_sent(ctest_t *test) {
-    CHECK(test, kit_start());
+    CHECK(test, keystore_kit_start());
     kit_made.fault_at = MADE_LOGIN;
     kit_made.fault = MADE_SILENT;
     while (kit_made.asked[MADE_LOGIN] == 0) kit_turn();
@@ -157,7 +157,7 @@ static void t_the_sign_in_is_gone_as_soon_as_it_is_sent(ctest_t *test) {
 }
 
 static void t_a_look_that_is_broken_off_leaves_nothing(ctest_t *test) {
-    CHECK(test, kit_start());
+    CHECK(test, keystore_kit_start());
     kit_made.piece = 1;
     kit_made.naps = 1;
     while (kit_made.asked[MADE_VALUE] == 0 || kit_made.answer_sent + 20u < kit_made.answer_len) kit_turn();
@@ -170,7 +170,7 @@ static void t_a_look_that_is_broken_off_leaves_nothing(ctest_t *test) {
 }
 
 static void t_a_wiped_driver_is_zero_and_closed(ctest_t *test) {
-    CHECK(test, kit_start());
+    CHECK(test, keystore_kit_start());
     kit_made.fault_at = MADE_LOGIN;
     kit_made.fault = MADE_SILENT;
     kit_turn();

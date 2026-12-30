@@ -11,7 +11,7 @@ static ev_entry wide_entry;
 
 static void open_below_the_push_mark(ctest_t *test) {
     simfs_fault_t limit;
-    kit_reset();
+    evhost_kit_reset();
     CHECK_EQ_I64(test, kit_open_app(&pair_application), EVHOST_OK);
     limit.kind = SIMFS_FAULT_NO_SPACE;
     limit.arg = kit_file_size() + kit_host.push_mark - 1u;

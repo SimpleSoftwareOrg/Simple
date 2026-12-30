@@ -141,7 +141,7 @@ static uint32_t wrong_trails(void) {
 }
 
 static void start(uint32_t number) {
-    kit_reset();
+    evhost_kit_reset();
     memset(trails, 0, sizeof trails);
     swap_kit_make(number);
 }
@@ -233,7 +233,7 @@ static void t_without_digests_no_record_is_written(ctest_t *test) {
     evhost_swap_args args;
     start(0);
     swap_kit_make(1);
-    config = kit_config(&swap_boxes[0].application);
+    config = evhost_kit_config(&swap_boxes[0].application);
     CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
     CHECK_EQ_I64(test, kit_ask(1, ACT_ORDER), EVHOST_OK);
     args = swap_kit_args(1);

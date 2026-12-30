@@ -59,7 +59,7 @@ static const ev_kind_ref inputs[] = {
     {BENCH_PLACED, &nodework_placed_entry},
 };
 
-bool bench_open(void) {
+bool nodebook_bench_open(void) {
     evtest_config config = {.system_name = "demo", .subsystem = &subsystem, .module = "nodework.nodebook", .area = area,
                             .area_bytes = sizeof area, .system_number = 1};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .step_bytes = STEP_BYTES,
@@ -68,14 +68,14 @@ bool bench_open(void) {
     report_number = 0;
     starts = 0;
     bench_list_clear();
-    return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK && bench_start() == EVTEST_OK;
+    return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK && nodebook_bench_start() == EVTEST_OK;
 }
 
-evtest_kit *bench_kit(void) {
+evtest_kit *nodebook_bench_kit(void) {
     return &kit;
 }
 
-const nodebook_state *bench_book(void) {
+const nodebook_state *nodebook_bench_book(void) {
     return &book;
 }
 
@@ -83,17 +83,17 @@ uint32_t bench_waiting_at_look(void) {
     return waiting;
 }
 
-evtest_rc bench_step(uint16_t kind, const void *payload, uint32_t bytes) {
+evtest_rc nodebook_bench_step(uint16_t kind, const void *payload, uint32_t bytes) {
     evtest_event event = {.kind = kind, .len = bytes, .payload = payload, .time_us = TIME_US};
     return evtest_kit_step(&kit, &event);
 }
 
-evtest_rc bench_deliver(uint16_t kind, const void *payload, uint32_t bytes) {
+evtest_rc nodebook_bench_deliver(uint16_t kind, const void *payload, uint32_t bytes) {
     evtest_event event = {.kind = kind, .len = bytes, .payload = payload, .time_us = TIME_US};
     return evtest_kit_deliver(&kit, &event);
 }
 
-evtest_rc bench_start(void) {
+evtest_rc nodebook_bench_start(void) {
     starts++;
     return evtest_kit_start(&kit, starts, TIME_US);
 }
@@ -103,18 +103,18 @@ uint64_t bench_want_job(void) {
     nodework_job_wanted wanted = {.demand = {.memory_bytes = BENCH_MEMORY, .cpu_milli = 1}, .wall_limit_ms = BENCH_WALL_MS,
                                   .run_ms = UINT32_MAX, .processor_ms = UINT32_MAX, .work_class = NODEWORK_PURE};
     memset(wanted.spec_digest, BENCH_DIGEST_FILL, sizeof wanted.spec_digest);
-    return bench_step(BENCH_JOB_WANTED, &wanted, sizeof wanted) == EVTEST_OK ? number : 0;
+    return nodebook_bench_step(BENCH_JOB_WANTED, &wanted, sizeof wanted) == EVTEST_OK ? number : 0;
 }
 
 uint64_t bench_place(uint64_t job, uint16_t node) {
     uint64_t seq = evtest_next_seq(&kit.bench);
     nodework_placed placed = {.job = job, .cluster = 1, .epoch = NODEBOOK_EPOCH, .node = node};
-    return bench_step(BENCH_PLACED, &placed, sizeof placed) == EVTEST_OK ? seq : 0;
+    return nodebook_bench_step(BENCH_PLACED, &placed, sizeof placed) == EVTEST_OK ? seq : 0;
 }
 
-evtest_rc bench_refuse(uint64_t seq, uint16_t node, uint8_t reason) {
+evtest_rc nodebook_bench_refuse(uint64_t seq, uint16_t node, uint8_t reason) {
     nodework_refused refused = {.key = {.seq = seq, .cluster = 1, .epoch = NODEBOOK_EPOCH}, .node = node, .reason = reason};
-    return bench_step(BENCH_REFUSED, &refused, sizeof refused);
+    return nodebook_bench_step(BENCH_REFUSED, &refused, sizeof refused);
 }
 
 void bench_list_clear(void) {
@@ -136,7 +136,7 @@ evtest_rc bench_report_as(const nodework_report *report) {
     memcpy(record, report, sizeof *report);
     record[offsetof(nodework_report, count)] = listed_count;
     memcpy(record + REPORT_FIXED, listed, tail);
-    return bench_step(BENCH_REPORT, record, REPORT_FIXED + tail);
+    return nodebook_bench_step(BENCH_REPORT, record, REPORT_FIXED + tail);
 }
 
 evtest_rc bench_report(uint16_t node) {

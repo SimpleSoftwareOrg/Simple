@@ -24,13 +24,13 @@ static void stays_open(ctest_t *test, uint64_t seq) {
 }
 
 static void lasts(ctest_t *test, askbook_kind kind) {
-    askbook_question question = kit_question(FIRST, kind);
+    askbook_question question = askbook_kit_question(FIRST, kind);
     begin();
     question.undo = ASKBOOK_CAN_BE_UNDONE;
-    CHECK_EQ_U64(test, kit_ask(&g_book, &question), ASKBOOK_CANNOT_BE_UNDONE);
+    CHECK_EQ_U64(test, askbook_kit_ask(&g_book, &question), ASKBOOK_CANNOT_BE_UNDONE);
     CHECK_EQ_U64(test, g_book.count, 0);
     CHECK(test, askbook_waits(&question));
-    CHECK_EQ_U64(test, kit_ask_kind(&g_book, SECOND, kind), ASKBOOK_APPLIED);
+    CHECK_EQ_U64(test, askbook_kit_ask_kind(&g_book, SECOND, kind), ASKBOOK_APPLIED);
     stays_open(test, SECOND);
 }
 
@@ -55,30 +55,30 @@ static void t_r10_public_text(ctest_t *test) {
 }
 
 static void t_r10_what_the_asker_marks_as_lasting(ctest_t *test) {
-    askbook_question question = kit_question(FIRST, ASKBOOK_START_THIS);
+    askbook_question question = askbook_kit_question(FIRST, ASKBOOK_START_THIS);
     begin();
     question.undo = ASKBOOK_LASTS;
-    CHECK_EQ_U64(test, kit_ask(&g_book, &question), ASKBOOK_APPLIED);
+    CHECK_EQ_U64(test, askbook_kit_ask(&g_book, &question), ASKBOOK_APPLIED);
     stays_open(test, FIRST);
 }
 
 static void t_r21_live_only_for_you_waits_for_ever(ctest_t *test) {
     begin();
-    CHECK_EQ_U64(test, kit_question(FIRST, ASKBOOK_LIVE_ONLY_FOR_YOU).undo, ASKBOOK_CAN_BE_UNDONE);
-    CHECK_EQ_U64(test, kit_ask_kind(&g_book, FIRST, ASKBOOK_LIVE_ONLY_FOR_YOU), ASKBOOK_APPLIED);
+    CHECK_EQ_U64(test, askbook_kit_question(FIRST, ASKBOOK_LIVE_ONLY_FOR_YOU).undo, ASKBOOK_CAN_BE_UNDONE);
+    CHECK_EQ_U64(test, askbook_kit_ask_kind(&g_book, FIRST, ASKBOOK_LIVE_ONLY_FOR_YOU), ASKBOOK_APPLIED);
     stays_open(test, FIRST);
 }
 
 static void t_an_approval_waits_for_ever(ctest_t *test) {
     begin();
-    CHECK_EQ_U64(test, kit_ask_kind(&g_book, FIRST, ASKBOOK_APPROVE), ASKBOOK_APPLIED);
+    CHECK_EQ_U64(test, askbook_kit_ask_kind(&g_book, FIRST, ASKBOOK_APPROVE), ASKBOOK_APPLIED);
     stays_open(test, FIRST);
 }
 
 static void t_r11_silence_goes_on_with_the_recommended_choice(ctest_t *test) {
     const askbook_settlement *settled;
     begin();
-    CHECK_EQ_U64(test, kit_ask_kind(&g_book, FIRST, ASKBOOK_CHOOSE), ASKBOOK_APPLIED);
+    CHECK_EQ_U64(test, askbook_kit_ask_kind(&g_book, FIRST, ASKBOOK_CHOOSE), ASKBOOK_APPLIED);
     CHECK(test, askbook_due(&g_book, DUE_S - 1) == NULL);
     CHECK_EQ_U64(test, kit_silent(&g_book, FIRST, DUE_S - 1), ASKBOOK_NOT_DUE);
     CHECK_EQ_U64(test, kit_silent(&g_book, FIRST, 0), ASKBOOK_NOT_DUE);
@@ -97,15 +97,15 @@ static void t_r11_silence_goes_on_with_the_recommended_choice(ctest_t *test) {
 
 static void t_what_waits_does_not_hide_what_is_due(ctest_t *test) {
     begin();
-    (void)kit_ask_kind(&g_book, FIRST, ASKBOOK_MONEY);
-    (void)kit_ask_kind(&g_book, SECOND, ASKBOOK_CHOOSE);
+    (void)askbook_kit_ask_kind(&g_book, FIRST, ASKBOOK_MONEY);
+    (void)askbook_kit_ask_kind(&g_book, SECOND, ASKBOOK_CHOOSE);
     CHECK(test, askbook_due(&g_book, DUE_S) == &g_book.asks[1]);
 }
 
 static void t_silence_without_choices_is_no_yes(ctest_t *test) {
     begin();
-    (void)kit_ask_kind(&g_book, FIRST, ASKBOOK_CONFIRM_EXAMPLES);
-    (void)kit_ask_kind(&g_book, SECOND, ASKBOOK_PRIORITY);
+    (void)askbook_kit_ask_kind(&g_book, FIRST, ASKBOOK_CONFIRM_EXAMPLES);
+    (void)askbook_kit_ask_kind(&g_book, SECOND, ASKBOOK_PRIORITY);
     kit_tick(&g_book, DUE_S);
     CHECK_EQ_U64(test, kit_settled(&g_book, FIRST)->how, ASKBOOK_BY_SILENCE);
     CHECK_EQ_U64(test, kit_settled(&g_book, FIRST)->answer, ASKBOOK_NO_ANSWER);
@@ -117,7 +117,7 @@ static void t_a_question_back_or_later_starts_the_time_anew(ctest_t *test) {
     for (size_t index = 0; index < sizeof words / sizeof words[0]; index++) {
         askbook_fact word = kit_word(FIRST, words[index]);
         begin();
-        (void)kit_ask_kind(&g_book, FIRST, ASKBOOK_CHOOSE);
+        (void)askbook_kit_ask_kind(&g_book, FIRST, ASKBOOK_CHOOSE);
         word.time_s = DUE_S - 1;
         CHECK_EQ_U64(test, askbook_apply(&g_book, &word), ASKBOOK_APPLIED);
         CHECK_EQ_U64(test, kit_settled(&g_book, FIRST)->how, ASKBOOK_STANDS_OPEN);

@@ -54,15 +54,15 @@ static bool book_walk_equal_everywhere(void) {
 static void t_the_walk_equals_the_lookups_with_and_without_shadowed_values(ctest_t *test) {
     CHECK(test, book_kit_fresh());
     CHECK(test, book_walk_equal_everywhere());
-    CHECK_EQ_I64(test, book_kit_set(7, "fake-book-alpha-first"), SECRETS_KEY_OK);
-    CHECK_EQ_I64(test, book_kit_set(9, "fake-book-hook"), SECRETS_KEY_OK);
-    CHECK_EQ_I64(test, book_kit_set(2, "123456789"), SECRETS_KEY_OK);
-    CHECK_EQ_I64(test, book_kit_set(4, "fake-book-gamma-first"), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_set(7, "fake-book-alpha-first"), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_set(9, "fake-book-hook"), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_set(2, "123456789"), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_set(4, "fake-book-gamma-first"), SECRETS_KEY_OK);
     CHECK_EQ_I64(test, secrets_kit_take("access_token", "pay.example.net", "fake-taken-pay"), SECRETS_OK);
     CHECK_EQ_I64(test, secrets_kit_take("session", "far.example", "fake-taken-far"), SECRETS_OK);
     CHECK_EQ_I64(test, secrets_kit_take("ALPHA_TOKEN", "old.example", "fake-taken-old"), SECRETS_OK);
     CHECK(test, book_walk_equal_everywhere());
-    CHECK_EQ_I64(test, book_kit_apply(SECRETS_KEY_REMOVE, 7, ""), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_apply(SECRETS_KEY_REMOVE, 7, ""), SECRETS_KEY_OK);
     CHECK(test, book_walk_equal_everywhere());
 }
 
@@ -73,25 +73,25 @@ static void t_the_walk_gives_file_values_then_book_values_then_taken_ones(ctest_
     static const char *const nothing[] = {NULL};
     CHECK(test, book_kit_fresh());
     CHECK(test, kit_walk_is("api.example.com", before));
-    CHECK_EQ_I64(test, book_kit_set(2, "123456789"), SECRETS_KEY_OK);
-    CHECK_EQ_I64(test, book_kit_set(7, "fake-book-alpha-first"), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_set(2, "123456789"), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_set(7, "fake-book-alpha-first"), SECRETS_KEY_OK);
     CHECK_EQ_I64(test, secrets_kit_take("access_token", "pay.example.net", "fake-taken-pay"), SECRETS_OK);
     CHECK(test, kit_walk_is("api.example.com", shadowed));
     CHECK(test, kit_walk_is("old.example", nothing));
-    CHECK_EQ_I64(test, book_kit_apply(SECRETS_KEY_REMOVE, 7, ""), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_apply(SECRETS_KEY_REMOVE, 7, ""), SECRETS_KEY_OK);
     CHECK(test, kit_walk_is("api.example.com", removed));
 }
 
 static bool book_walk_named(uint16_t position, const char *name, const char *value) {
-    secrets_held held = secrets_held_at(kit_store(), kit_view("api.example.com"), position);
-    return core_str_eq(held.name, kit_view(name)) && kit_is(held.value, value);
+    secrets_held held = secrets_held_at(kit_store(), secrets_kit_view("api.example.com"), position);
+    return core_str_eq(held.name, secrets_kit_view(name)) && kit_is(held.value, value);
 }
 
 static void t_a_value_of_the_book_has_the_name_of_its_rule(ctest_t *test) {
     CHECK(test, book_kit_fresh());
     CHECK(test, book_walk_named(0, "ALPHA_TOKEN", "fake-file-alpha-0001"));
-    CHECK_EQ_I64(test, book_kit_set(2, "123456789"), SECRETS_KEY_OK);
-    CHECK_EQ_I64(test, book_kit_set(7, "fake-book-alpha-first"), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_set(2, "123456789"), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_set(7, "fake-book-alpha-first"), SECRETS_KEY_OK);
     CHECK(test, book_walk_named(0, "OTHER_KEY", "fake-file-other-0003"));
     CHECK(test, book_walk_named(1, "ALPHA_TOKEN", "fake-book-alpha-first"));
     CHECK(test, book_walk_named(2, "BETA_ID", "123456789"));
@@ -105,14 +105,14 @@ static void t_a_change_forgets_what_was_taken_from_the_hosts_of_its_rule(ctest_t
         CHECK_EQ_I64(test, secrets_kit_take("access_token", "API.example.com", "fake-taken-api"), SECRETS_OK);
         CHECK_EQ_I64(test, secrets_kit_take("session", "up.example.com", "fake-taken-up"), SECRETS_OK);
         CHECK_EQ_I64(test, secrets_kit_take("access_token", "pay.example.net", "fake-taken-pay"), SECRETS_OK);
-        CHECK_EQ_I64(test, book_kit_apply(kinds[step], 7, values[step]), SECRETS_KEY_OK);
+        CHECK_EQ_I64(test, secrets_book_kit_apply(kinds[step], 7, values[step]), SECRETS_KEY_OK);
         CHECK(test, kit_empty(kit_taken("access_token", "api.example.com")) && kit_empty(kit_taken("session", "up.example.com")));
         CHECK(test, !kit_store_holds("fake-taken-api") && !kit_store_holds("fake-taken-up"));
         CHECK(test, kit_is(kit_taken("access_token", "pay.example.net"), "fake-taken-pay"));
     }
     CHECK_EQ_I64(test, secrets_kit_take("access_token", "api.example.com", "fake-taken-api"), SECRETS_OK);
-    CHECK_EQ_I64(test, book_kit_set(7, "short"), SECRETS_KEY_E_FORM);
-    CHECK_EQ_I64(test, book_kit_set(9, "fake-book-hook"), SECRETS_KEY_OK);
+    CHECK_EQ_I64(test, secrets_book_kit_set(7, "short"), SECRETS_KEY_E_FORM);
+    CHECK_EQ_I64(test, secrets_book_kit_set(9, "fake-book-hook"), SECRETS_KEY_OK);
     CHECK(test, kit_is(kit_taken("access_token", "api.example.com"), "fake-taken-api"));
 }
 
@@ -185,7 +185,7 @@ static void t_a_host_holds_at_most_88_secrets_with_a_full_book(ctest_t *test) {
 static void t_a_33rd_key_is_refused_and_unknown_rows_stay(ctest_t *test) {
     book_walk_fill_the_book(test);
     CHECK_EQ_I64(test, book_kit_reopen(), SECRETS_OK);
-    CHECK_EQ_I64(test, book_kit_set(7, "fake-book-alpha-first"), SECRETS_KEY_E_FULL);
+    CHECK_EQ_I64(test, secrets_book_kit_set(7, "fake-book-alpha-first"), SECRETS_KEY_E_FULL);
     CHECK(test, kit_is(kit_for_host("ALPHA_TOKEN", "api.example.com"), "fake-file-alpha-0001"));
     CHECK_EQ_U64(test, kit_store()->keys.book.count, 32);
     CHECK_EQ_U64(test, book_walk_length(), 0);

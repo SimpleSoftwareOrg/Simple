@@ -108,7 +108,7 @@ static int bench_main(int count, char **words) {
     if (count == PROBE_WORDS && strcmp(words[OPTION], "--sync-probe") == 0) return bench_sync_probe(words[OPTION_DIRECTORY]);
     if (count == REFOLD_WORDS && strcmp(words[OPTION], "--refold") == 0 &&
         parse_count(words[REFOLD_ASKS], BENCH_MAX_ASKS, &args.asks)) {
-        return bench_refold(words[OPTION_DIRECTORY], args.asks);
+        return exit_bench_refold(words[OPTION_DIRECTORY], args.asks);
     }
     if (count != RUN_WORDS || !parse_count(words[RUN_ASKS], BENCH_MAX_ASKS, &args.asks)) return BENCH_WRONG_CALL;
     if (!parse_count(words[RUN_GROUP_STEPS], EVHOST_MAX_GROUP_STEPS, &steps)) return BENCH_WRONG_CALL;

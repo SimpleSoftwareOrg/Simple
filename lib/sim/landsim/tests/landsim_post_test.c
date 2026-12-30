@@ -31,11 +31,11 @@ static void t_a_green_answer_for_an_old_stack_lands_nothing(ctest_t *test) {
     kit_plan.changes[FIRST].edits |= 1u << COMMON;
     kit_plan.changes[FIRST].leaves_s = 2 * KIT_ARRIVES_S;
     kit_plant(SECOND, LANDWORLD_BREAKS_UNTIL, COMMON, FIRST);
-    CHECK(test, kit_run());
+    CHECK(test, landsim_kit_run());
     kit_setup.stop = (landsim_stop){.moment = LANDSIM_AFTER_THE_ACTION, .lasts_s = LANDSIM_VOID_S};
-    kit_setup.stop.record = kit_next(LANDLINE_BUILD_STARTED, 0) + 1u;
-    CHECK(test, kit_run());
-    ended = kit_next(LANDLINE_BUILD_ENDED, 0);
+    kit_setup.stop.record = landsim_kit_next(LANDLINE_BUILD_STARTED, 0) + 1u;
+    CHECK(test, landsim_kit_run());
+    ended = landsim_kit_next(LANDLINE_BUILD_ENDED, 0);
     CHECK_EQ_U64(test, kit_log[ended].fact.how, LANDLINE_DONE);
     CHECK_EQ_U64(test, kit_log[ended].fact.reds, 0);
     CHECK_EQ_U64(test, kit_log[ended + 1u].fact.kind, LANDLINE_LEFT);
@@ -43,7 +43,7 @@ static void t_a_green_answer_for_an_old_stack_lands_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, kit_score.landed + kit_score.wrong_landings, 0);
     CHECK_EQ_U64(test, kit_score.fates[SECOND], LANDSCORE_SENT_BACK);
     kit_setup.may_land = any_green;
-    CHECK(test, kit_run());
+    CHECK(test, landsim_kit_run());
     CHECK_EQ_U64(test, kit_score.wrong_landings, 1);
 }
 
@@ -51,11 +51,11 @@ static void t_an_answer_for_a_stopped_build_changes_nothing(ctest_t *test) {
     uint32_t ended;
     kit_small(2);
     kit_plan.changes[FIRST].leaves_s = KIT_ARRIVES_S + 1;
-    CHECK(test, kit_run());
-    ended = kit_next(LANDLINE_BUILD_ENDED, 0);
+    CHECK(test, landsim_kit_run());
+    ended = landsim_kit_next(LANDLINE_BUILD_ENDED, 0);
     CHECK_EQ_U64(test, kit_log[ended].fact.how, LANDLINE_VOID);
-    CHECK_EQ_U64(test, kit_count(LANDLINE_BUILD_STARTED), 2);
-    CHECK_EQ_U64(test, kit_count(LANDLINE_BUILD_ENDED), 2);
+    CHECK_EQ_U64(test, landsim_kit_count(LANDLINE_BUILD_STARTED), 2);
+    CHECK_EQ_U64(test, landsim_kit_count(LANDLINE_BUILD_ENDED), 2);
     check_each_job_ends_once(test);
     CHECK_EQ_U64(test, kit_score.landed, 1);
 }
@@ -64,9 +64,9 @@ static void t_an_answer_after_the_hour_is_too_late(ctest_t *test) {
     kit_small(1);
     kit_setup.post = (landsim_post){.late_one_in = 1, .late_s = HOUR_S};
     kit_plan.config.machines = 1;
-    CHECK(test, kit_run());
+    CHECK(test, landsim_kit_run());
     CHECK_EQ_U64(test, kit_score.landed, 0);
-    CHECK(test, kit_count(LANDLINE_BUILD_ENDED) > 2);
+    CHECK(test, landsim_kit_count(LANDLINE_BUILD_ENDED) > 2);
     check_each_job_ends_once(test);
 }
 
@@ -94,7 +94,7 @@ static uint32_t count_reds_with_three_answers(ctest_t *test, uint32_t seed, uint
     kit_plan.config.faults.unsteady_reds = 1;
     kit_plan.config.faults.unsteady_runs = 3;
     kit_setup.post = (landsim_post){.repeats = THREE - 1, .again_s = again_s};
-    CHECK(test, kit_run());
+    CHECK(test, landsim_kit_run());
     check_each_job_ends_once(test);
     CHECK_EQ_U64(test, kit_score.sent_back, 0);
     CHECK_EQ_U64(test, kit_score.landed, SIX);
@@ -118,12 +118,12 @@ static void t_an_answer_three_times_counts_once(ctest_t *test) {
 static void t_an_answer_that_was_not_written_down_comes_again(ctest_t *test) {
     const uint32_t ended_s = KIT_ARRIVES_S + KIT_FIXED_S + KIT_CHECKS * KIT_RUN_S;
     kit_small(1);
-    CHECK(test, kit_run());
-    kit_setup.stop = (landsim_stop){.record = kit_next(LANDLINE_BUILD_ENDED, 0) + 1u, .moment = LANDSIM_BEFORE_THE_RECORD};
-    CHECK(test, kit_run());
+    CHECK(test, landsim_kit_run());
+    kit_setup.stop = (landsim_stop){.record = landsim_kit_next(LANDLINE_BUILD_ENDED, 0) + 1u, .moment = LANDSIM_BEFORE_THE_RECORD};
+    CHECK(test, landsim_kit_run());
     CHECK_EQ_U64(test, kit_sim.stops, 1);
     CHECK_EQ_U64(test, kit_landed_s(FIRST), ended_s);
-    CHECK_EQ_U64(test, kit_count(LANDLINE_BUILD_STARTED), 1);
+    CHECK_EQ_U64(test, landsim_kit_count(LANDLINE_BUILD_STARTED), 1);
 }
 
 static void t_old_answers_do_not_push_out_one_that_is_awaited(ctest_t *test) {
@@ -132,8 +132,8 @@ static void t_old_answers_do_not_push_out_one_that_is_awaited(ctest_t *test) {
         kit_plan.changes[change].arrives_s += (change - BATCH + 1u) * 5u;
         kit_plan.changes[change].leaves_s = kit_plan.changes[change].arrives_s + 3u;
     }
-    CHECK(test, kit_run());
-    CHECK(test, kit_count(LANDLINE_BUILD_STARTED) > LANDSIM_JOBS);
+    CHECK(test, landsim_kit_run());
+    CHECK(test, landsim_kit_count(LANDLINE_BUILD_STARTED) > LANDSIM_JOBS);
     CHECK_EQ_U64(test, kit_score.landed, BATCH);
     CHECK_EQ_U64(test, kit_landed_s(FIRST), KIT_ARRIVES_S + KIT_FIXED_S + KIT_CHECKS * KIT_RUN_S);
 }
@@ -148,7 +148,7 @@ static void t_late_and_repeated_answers_do_no_harm(ctest_t *test) {
         kit_small(1);
         kit_setup.ends_s = 90 * HOUR_S;
         kit_setup.post = (landsim_post){.late_one_in = 5, .late_s = LANDSIM_VOID_S + (uint32_t)seed * 100u, .repeats = 2, .again_s = (uint32_t)seed * 7u};
-        CHECK(test, landworld_invent(&kit_plan, &config) && kit_run());
+        CHECK(test, landworld_invent(&kit_plan, &config) && landsim_kit_run());
         check_each_job_ends_once(test);
         CHECK_EQ_U64(test, kit_score.wrong_landings + kit_score.wrongly_sent_back + kit_score.left_over, 0);
         CHECK(test, kit_score.landed > 0);

@@ -100,7 +100,7 @@ static void carousel_answer_live(ctest_t *test, const outcall_want *want) {
     CHECK(test, bench_answer(&done));
     CHECK(test, bench_find_output_tail(CHANNELS_ENDED, 0, &tail_buf));
     CHECK_EQ_U64(test, live.result, CHANNELS_RESULT_LIVE);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 5u).total, 0);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 5u).total, 0);
 }
 
 static void t_chan_carousel_full_flow(ctest_t *test) {

@@ -29,7 +29,7 @@ static void t_crash_die_at_every_file_step_then_reopen(ctest_t *test) {
     uint64_t effects_doubled = 0;
     CHECK(test, steps > 20);
     for (uint64_t step = 1; step <= steps; step++) {
-        kit_reset();
+        evhost_kit_reset();
         CHECK(test, simfs_fault(&kit_fs, &(simfs_fault_t){SIMFS_FAULT_DIE, step}));
         crash_first_process();
         CHECK(test, simfs_revive(&kit_fs));
@@ -46,7 +46,7 @@ static void t_crash_die_at_every_file_step_then_reopen(ctest_t *test) {
 }
 
 static void t_crash_without_a_fault_is_sound(ctest_t *test) {
-    kit_reset();
+    evhost_kit_reset();
     crash_first_process();
     CHECK_EQ_U64(test, kit_outlet.unknowns, 1);
     CHECK_EQ_I64(test, kit_outlet.pushed, EVHOST_OK);
@@ -67,8 +67,8 @@ static uint32_t unknown_asks(void) {
 }
 
 static void t_crash_after_the_start_group_loses_a_pushed_unknown_outcome(ctest_t *test) {
-    kit_reset();
-    config = kit_config(&pair_application);
+    evhost_kit_reset();
+    config = evhost_kit_config(&pair_application);
     CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
     CHECK_EQ_I64(test, kit_ask(1, ACT_EFFECT), EVHOST_OK);
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_OK);

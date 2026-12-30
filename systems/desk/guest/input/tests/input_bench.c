@@ -46,7 +46,7 @@ static const ev_kind_ref bench_inputs[] = {
     {GUEST_MONITOR_DOWN, &guest_monitor_down_entry},
 };
 
-bool bench_open(void) {
+bool input_bench_open(void) {
     evtest_config config = {
         .system_name = "desk",
         .subsystem = &bench_subsystem,
@@ -67,7 +67,7 @@ bool bench_open(void) {
     return evtest_kit_open(&bench_evkit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-evtest_kit *bench_kit(void) {
+evtest_kit *input_bench_kit(void) {
     return &bench_evkit;
 }
 
@@ -75,11 +75,11 @@ const input_state *bench_state(void) {
     return &bench_storage;
 }
 
-void bench_set_time(int64_t time_us) {
+void input_bench_set_time(int64_t time_us) {
     bench_time_us = time_us;
 }
 
-bool bench_preset(const input_state *state) {
+bool input_bench_preset(const input_state *state) {
     return evtest_kit_preset(&bench_evkit, "guest.input", state, sizeof *state) == EVTEST_OK;
 }
 
@@ -146,7 +146,7 @@ evtest_rc bench_key(uint16_t key_code, uint8_t modifiers, uint8_t flags, uint16_
     return bench_step_raw(GUEST_INPUT_KEY_WANTED, &event, sizeof event);
 }
 
-evtest_rc bench_sent(uint64_t request_id) {
+evtest_rc input_bench_sent(uint64_t request_id) {
     guest_input_sent event = {.request_id = request_id};
     return bench_step_raw(GUEST_INPUT_SENT, &event, sizeof event);
 }
@@ -174,7 +174,7 @@ evtest_rc input_audit_blob_type(const guest_input_blob_type_wanted *event) {
 bool input_audit_single_refused(uint16_t reason, uint16_t detail) {
     guest_input_refused event;
     const unsigned char zeros[4] = {0, 0, 0, 0};
-    if (bench_outputs() != 1) return false;
+    if (input_bench_outputs() != 1) return false;
     if (bench_out_kind(0) != GUEST_INPUT_REFUSED) return false;
     memcpy(&event, bench_out_payload(0), sizeof event);
     if (event.reason != reason) return false;
@@ -186,7 +186,7 @@ bool input_audit_state_equals(const input_state *saved) {
     return memcmp(bench_state(), saved, sizeof *saved) == 0;
 }
 
-uint32_t bench_outputs(void) {
+uint32_t input_bench_outputs(void) {
     return evtest_output_count(&bench_evkit.bench);
 }
 
@@ -213,7 +213,7 @@ uint32_t bench_out_len(uint32_t index) {
 
 bool bench_out_refused(uint16_t reason) {
     guest_input_refused event;
-    if (bench_outputs() != 1 || bench_out_kind(0) != GUEST_INPUT_REFUSED) return false;
+    if (input_bench_outputs() != 1 || bench_out_kind(0) != GUEST_INPUT_REFUSED) return false;
     memcpy(&event, bench_out_payload(0), sizeof event);
     return event.reason == reason;
 }
@@ -223,7 +223,7 @@ uint64_t bench_last_req_id(void) {
 }
 
 void bench_record_output(bench_trace *trace) {
-    uint32_t count = bench_outputs();
+    uint32_t count = input_bench_outputs();
     for (uint32_t index = 0; index < count && trace->count < BENCH_TRACE_MAX; index++) {
         uint32_t len = bench_out_len(index);
         bench_record *slot = &trace->items[trace->count];
@@ -240,7 +240,7 @@ bool bench_drain_sent(bench_trace *trace) {
     uint32_t guard = 0;
     if (trace != NULL) bench_record_output(trace);
     while (bench_state()->active_kind != INPUT_ACTIVE_IDLE && guard < BENCH_TRACE_MAX) {
-        if (bench_sent(bench_last_req_id()) != EVTEST_OK) return false;
+        if (input_bench_sent(bench_last_req_id()) != EVTEST_OK) return false;
         if (trace != NULL) bench_record_output(trace);
         guard += 1u;
     }

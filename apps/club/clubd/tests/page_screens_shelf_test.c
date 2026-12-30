@@ -56,10 +56,10 @@ static void t_after_each_keep_and_undo_the_new_words_stand(ctest_t *test) {
 }
 
 static void t_a_try_and_what_stands_keep_their_own_words(ctest_t *test) {
-    static const page_screens_look_case tries[] = {{"/nights?try=2", "page01", "Fifth nights as a list", "Three nights"},
+    static const page_screens_look_case tries[] = {{"/nights?try=2", "page01", "Fifth nights as a list", "\"text\":\"Three nights as a list\""},
                                                    {"/nights?try=1", "page01", "Three nights as a list", "Fifth nights"},
                                                    {"/nights?try=2", "page02", "Three nights as a list", "Fifth nights"},
-                                                   {"/nights?try=2", "page01", "Fifth nights as a list", "Three nights"}};
+                                                   {"/nights?try=2", "page01", "Fifth nights as a list", "\"text\":\"Three nights as a list\""}};
     CHECK(test, shelf_first_kept() && shelf_second_tried());
     page_screens_all(test, tries, sizeof tries / sizeof tries[0]);
     shelf_shows(test, shelf_first);

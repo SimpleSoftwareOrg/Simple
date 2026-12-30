@@ -23,13 +23,13 @@ extern const int64_t kit_last_day_utc;
 extern const int64_t kit_last_local_utc;
 extern const int64_t kit_last_utc;
 
-__attribute__((warn_unused_result)) rows *kit_begin(void);
-__attribute__((warn_unused_result)) const char *kit_end(void);
+__attribute__((warn_unused_result)) rows *words_kit_begin(void);
+__attribute__((warn_unused_result)) const char *words_kit_end(void);
 __attribute__((warn_unused_result)) size_t kit_cells_bytes(void);
 __attribute__((warn_unused_result)) const unsigned char *kit_cells(void);
 
 __attribute__((warn_unused_result)) bool words_kit_same(kit_writer model, kit_writer library, const kit_input *input);
-__attribute__((warn_unused_result)) uint64_t kit_next(uint64_t *state);
+__attribute__((warn_unused_result)) uint64_t words_kit_next(uint64_t *state);
 __attribute__((warn_unused_result)) const int64_t *kit_days(size_t *count);
 __attribute__((warn_unused_result)) const int64_t *kit_instants(size_t *count);
 __attribute__((warn_unused_result)) const int64_t *kit_amounts(size_t *count);

@@ -9,7 +9,7 @@ placerule_machine kit_machine(void) {
     };
 }
 
-placerule_job kit_job(void) {
+placerule_job placerule_kit_job(void) {
     return (placerule_job){
         .number = 1,
         .processor_ms = 1000,

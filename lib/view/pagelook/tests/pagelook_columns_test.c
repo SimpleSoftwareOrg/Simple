@@ -26,7 +26,7 @@ static pagelook_turn columns_run(look_kit *kit) {
 }
 
 static look_kit *columns_also(const char *const *also, uint32_t count) {
-    look_kit *kit = look_kit_begin();
+    look_kit *kit = pagelook_look_kit_begin();
     columns_words[KIT_NEXT] = look_kit_words[KIT_NEXT];
     columns_words[KIT_NIGHTS] = look_kit_words[KIT_NIGHTS];
     columns_words[KIT_NIGHTS].also = also;
@@ -36,7 +36,7 @@ static look_kit *columns_also(const char *const *also, uint32_t count) {
 }
 
 static void t_only_the_columns_that_are_shown_leave(ctest_t *test) {
-    look_kit *kit = look_kit_begin();
+    look_kit *kit = pagelook_look_kit_begin();
     CHECK(test, columns_run(kit) == PAGELOOK_DONE && !look_kit_leaks());
     CHECK(test, look_kit_says("\"nights\":{\"rows\":[{\"title\":\"Lantern Night\",\"day_words\":\"Tonight, 22:00\"},{"));
     CHECK(test, look_kit_says("\"next\":{\"rows\":[{\"day_words\":\"Tomorrow, Sat 27 Dec\",\"time_words\":\"22:00 to 05:00\",\"position\":\"Bar 2\"}]"));
@@ -73,7 +73,7 @@ static void t_an_empty_closed_list_opens_no_column(ctest_t *test) {
 static void t_a_failed_or_denied_source_tells_no_hidden_value(ctest_t *test) {
     static const pagelook_state states[] = {PAGELOOK_FAILED, PAGELOOK_DENIED};
     for (uint32_t index = 0; index < 2; index++) {
-        look_kit *kit = look_kit_begin();
+        look_kit *kit = pagelook_look_kit_begin();
         kit->reads[KIT_NEXT].state = states[index];
         kit->reads[KIT_NIGHTS].state = states[index];
         CHECK(test, columns_run(kit) == PAGELOOK_DONE && !look_kit_leaks());
@@ -81,18 +81,18 @@ static void t_a_failed_or_denied_source_tells_no_hidden_value(ctest_t *test) {
 }
 
 static void t_a_torn_or_shortened_or_broken_look_tells_no_hidden_value(ctest_t *test) {
-    look_kit *kit = look_kit_begin();
+    look_kit *kit = pagelook_look_kit_begin();
     kit->reads[KIT_NEXT].torn = true;
     kit->reads[KIT_NIGHTS].torn = true;
     CHECK(test, columns_run(kit) == PAGELOOK_DONE && look_kit_says("could not be read") && !look_kit_leaks());
-    kit = look_kit_begin();
+    kit = pagelook_look_kit_begin();
     kit->reads[KIT_NIGHTS].count = 41;
     CHECK(test, columns_run(kit) == PAGELOOK_DONE && look_kit_says("More nights.") && !look_kit_leaks());
     CHECK(test, look_kit_run(kit, COLUMNS_SMALL_ARENA) == PAGELOOK_BROKEN && !look_kit_leaks());
 }
 
 static void t_two_sources_of_one_read_do_not_borrow_columns(ctest_t *test) {
-    look_kit *kit = look_kit_begin();
+    look_kit *kit = pagelook_look_kit_begin();
     const char *document = look_kit_document("\"rota.mine\"", "\"diary.upcoming\"");
     kit->page.document = core_str_from_cstr(look_kit_edited(document, "${day_words}, ${time_words}, ${position}", "${note}"));
     CHECK(test, columns_run(kit) == PAGELOOK_DONE && look_kit_leaks());
@@ -102,7 +102,7 @@ static void t_two_sources_of_one_read_do_not_borrow_columns(ctest_t *test) {
 }
 
 static void t_a_list_inside_a_row_shows_only_its_own_columns(ctest_t *test) {
-    look_kit *kit = look_kit_begin();
+    look_kit *kit = pagelook_look_kit_begin();
     kit->page.document = core_str_from_cstr(look_kit_document(columns_day, columns_helpers));
     kit->reads[KIT_NIGHTS].helpers = 2;
     CHECK(test, columns_run(kit) == PAGELOOK_DONE && !look_kit_leaks());
@@ -222,7 +222,7 @@ static void t_a_place_in_no_list_of_the_page_is_refused_before_any_read(ctest_t 
 }
 
 static void t_a_source_with_only_fixed_words_sends_empty_rows(ctest_t *test) {
-    look_kit *kit = look_kit_begin();
+    look_kit *kit = pagelook_look_kit_begin();
     kit->page.document = core_str_from_cstr(look_kit_document("${day_words}, ${time_words}, ${position}", "soon"));
     CHECK(test, columns_run(kit) == PAGELOOK_DONE && look_kit_says("\"next\":{\"rows\":[{}]"));
 }
@@ -234,11 +234,11 @@ static void columns_values(look_kit *kit, uint32_t rows, uint32_t helpers) {
 }
 
 static void t_a_source_of_1000_values_is_whole_and_of_1001_loses_a_row(ctest_t *test) {
-    look_kit *kit = look_kit_begin();
+    look_kit *kit = pagelook_look_kit_begin();
     columns_values(kit, 27, 17);
     CHECK(test, columns_run(kit) == PAGELOOK_DONE && look_kit_says("\"17 more nights. Ask Claude for the whole list.\""));
     CHECK_EQ_U64(test, look_kit_count("\"title\":\"Lantern Night\""), 10);
-    kit = look_kit_begin();
+    kit = pagelook_look_kit_begin();
     columns_values(kit, 40, 11);
     CHECK(test, columns_run(kit) == PAGELOOK_DONE && look_kit_says("\"More nights. Ask Claude for the whole list.\""));
     CHECK_EQ_U64(test, look_kit_count("\"title\":\"Lantern Night\""), 10);
@@ -246,14 +246,14 @@ static void t_a_source_of_1000_values_is_whole_and_of_1001_loses_a_row(ctest_t *
 }
 
 static void t_a_first_row_past_the_values_could_not_be_read(ctest_t *test) {
-    look_kit *kit = look_kit_begin();
+    look_kit *kit = pagelook_look_kit_begin();
     columns_values(kit, 1, 499);
     CHECK(test, columns_run(kit) == PAGELOOK_DONE && look_kit_says("The coming nights could not be read just now."));
     CHECK(test, !look_kit_says("No nights are planned") && look_kit_says("Bar 2"));
 }
 
 static void t_a_row_that_is_not_whole_spoils_its_source(ctest_t *test) {
-    look_kit *kit = look_kit_begin();
+    look_kit *kit = pagelook_look_kit_begin();
     kit->page.document = core_str_from_cstr(look_kit_document("{\"@path\":\"title\"}", "{\"@path\":\"open\"}"));
     CHECK(test, columns_run(kit) == PAGELOOK_DONE && look_kit_count("\"open\":true") == 3);
     kit->reads[KIT_NIGHTS].odd = true;
@@ -262,7 +262,7 @@ static void t_a_row_that_is_not_whole_spoils_its_source(ctest_t *test) {
 }
 
 static void t_a_page_that_breaks_while_it_is_written_leaves_no_line(ctest_t *test) {
-    look_kit *kit = look_kit_begin();
+    look_kit *kit = pagelook_look_kit_begin();
     pagelook *look = look_kit_look(PAGELOOK_ARENA_BYTES);
     char few[COLUMNS_FEW_LINES] = {0};
     pagelook_turn turn = PAGELOOK_MORE;

@@ -15,10 +15,10 @@ static void queue_refused(uint16_t node) {
 
 static void t_pause(ctest_t *test) {
     for (uint32_t phase = 50; phase <= KIT_NODE_BEAT_MS; phase += 150u) {
-        kit_reset();
+        nodelink_kit_reset();
         kit.node_beat_at_ms = KIT_START_MS + phase;
         kit_live(3);
-        CHECK(test, kit_start());
+        CHECK(test, nodelink_kit_start());
         CHECK(test, kit_run_until(STEADY_MS));
         CHECK_EQ_U64(test, link_seen()->changes, 3u);
         link_pass(PAUSE_MS);
@@ -30,9 +30,9 @@ static void t_pause(ctest_t *test) {
 }
 
 static void t_silence(ctest_t *test) {
-    kit_reset();
+    nodelink_kit_reset();
     kit_live(3);
-    CHECK(test, kit_start());
+    CHECK(test, nodelink_kit_start());
     CHECK(test, kit_run_until(STEADY_MS));
     kit_live(2);
     CHECK(test, kit_run_until(STEADY_MS + 8000));
@@ -43,17 +43,17 @@ static void t_silence(ctest_t *test) {
 
 static void t_idle(ctest_t *test) {
     drv port;
-    kit_reset();
-    CHECK(test, kit_start());
+    nodelink_kit_reset();
+    CHECK(test, nodelink_kit_start());
     port = nodelink_driver(&kit.link);
     CHECK_EQ_U64(test, port.idle_ms(port.self), 0u);
-    CHECK(test, kit_turn());
+    CHECK(test, nodelink_kit_turn());
     CHECK_EQ_U64(test, port.idle_ms(port.self), NODELINK_BEAT_MS);
     link_pass(700);
     CHECK_EQ_U64(test, port.idle_ms(port.self), 1300u);
     link_pass(1300);
     CHECK_EQ_U64(test, port.idle_ms(port.self), 0u);
-    CHECK(test, kit_turn());
+    CHECK(test, nodelink_kit_turn());
     kit.turns = 0;
     kit.waits = 0;
     kit.nodes[0].beats = 0;
@@ -65,11 +65,11 @@ static void t_idle(ctest_t *test) {
 }
 
 static void t_beat_content(ctest_t *test) {
-    kit_reset();
+    nodelink_kit_reset();
     kit.watched = 1u << 0 | 1u << 2;
     kit_live(3);
-    CHECK(test, kit_start());
-    CHECK(test, kit_turn());
+    CHECK(test, nodelink_kit_start());
+    CHECK(test, nodelink_kit_turn());
     CHECK_EQ_U64(test, kit.last_beat.own_ms, KIT_START_MS);
     CHECK_EQ_U64(test, kit.last_beat.heard_ms, 0u);
     CHECK(test, kit_run_until(KIT_START_MS + NODELINK_BEAT_MS));
@@ -85,9 +85,9 @@ static void t_beat_content(ctest_t *test) {
 
 static void t_never_stored(ctest_t *test) {
     uint64_t next;
-    kit_reset();
+    nodelink_kit_reset();
     kit_live(KIT_NODES);
-    CHECK(test, kit_start());
+    CHECK(test, nodelink_kit_start());
     CHECK(test, kit_run_until(STEADY_MS));
     CHECK_EQ_U64(test, link_seen()->changes, KIT_NODES);
     next = evhost_next_seq(&kit.host, KIT_SYSTEM);
@@ -98,9 +98,9 @@ static void t_never_stored(ctest_t *test) {
 }
 
 static void t_other_signs(ctest_t *test) {
-    kit_reset();
+    nodelink_kit_reset();
     kit.watched = 7;
-    CHECK(test, kit_start());
+    CHECK(test, nodelink_kit_start());
     for (uint32_t round = 0; round < 14u; round++) {
         kit_queue_report(0);
         queue_refused(2);
@@ -115,16 +115,16 @@ static void t_other_signs(ctest_t *test) {
 
 static void t_flood(ctest_t *test) {
     const nodework_beat beat = {.node = 0};
-    kit_reset();
+    nodelink_kit_reset();
     kit_live(2);
-    CHECK(test, kit_start());
+    CHECK(test, nodelink_kit_start());
     CHECK(test, kit_run_until(STEADY_MS));
     kit_live(0);
     kit_queue_body(&(nodeframe_body){(const unsigned char *)&beat, sizeof beat, NODEFRAME_BEAT});
     kit.flood = true;
     for (uint32_t round = 0; round < 10u; round++) {
         link_pass(1000);
-        CHECK(test, kit_turn());
+        CHECK(test, nodelink_kit_turn());
     }
     CHECK_EQ_U64(test, kit_changes(NODEWORK_SUSPECT), 2u);
 }
@@ -137,8 +137,8 @@ static void t_init(ctest_t *test) {
     static const ports_clock_ops_t no_time = {NULL};
     nodelink_config good;
     nodelink_config bad;
-    kit_reset();
-    CHECK(test, kit_start());
+    nodelink_kit_reset();
+    CHECK(test, nodelink_kit_start());
     good = kit.link.config;
     CHECK(test, starts_with(&good));
     CHECK(test, !starts_with(NULL));
@@ -158,8 +158,8 @@ static void t_init(ctest_t *test) {
 
 static void t_init_watched(ctest_t *test) {
     nodelink_config config;
-    kit_reset();
-    CHECK(test, kit_start());
+    nodelink_kit_reset();
+    CHECK(test, nodelink_kit_start());
     config = kit.link.config;
     config.watched = 0;
     CHECK(test, !starts_with(&config));
@@ -172,8 +172,8 @@ static void t_init_watched(ctest_t *test) {
 static void t_init_kinds(ctest_t *test) {
     nodelink_config good;
     nodelink_config bad;
-    kit_reset();
-    CHECK(test, kit_start());
+    nodelink_kit_reset();
+    CHECK(test, nodelink_kit_start());
     good = kit.link.config;
     bad = good;
     bad.kinds.system = EV_MAX_SYSTEMS;

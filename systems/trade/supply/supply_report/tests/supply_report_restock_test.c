@@ -57,7 +57,7 @@ static void t_a_price_that_left_is_said_and_no_other_article_stands_in(ctest_t *
 
 static void t_a_night_before_the_first_price_goes_to_the_next_supplier(ctest_t *test) {
     const report_bench_article other = {.code = "G-1", .name = "Other gin", .stock = REPORT_BENCH_GIN, .unit = SUPPLY_UNIT_ML, .pack_milli = 700000};
-    kit_reset();
+    supply_keep_kit_reset();
     kit_supplier("175000001", "First Drinks Ltd");
     kit_article_set(&(kit_article){.eik = "175000001", .code = "B-07", .unit = SUPPLY_UNIT_ML, .pack_milli = 700000});
     for (int32_t day = 1; day <= SUPPLY_KEEP_PRICES + 1; day++) {

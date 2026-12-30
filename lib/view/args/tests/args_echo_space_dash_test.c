@@ -36,11 +36,11 @@ static void t_reservations_shows_an_empty_key_as_a_dash(ctest_t *test) {
 
 static void t_reservations_cuts_a_long_key_on_a_character_and_marks_it(ctest_t *test) {
     CHECK_EQ_STR(test, kit_unknown(kit_object(kit_repeat("\xd0\xb6", 40), "1"), &get_keys),
-                 kit_join(kit_join("unknown argument ", kit_repeat("\xd0\xb6", 32)), "..."));
+                 args_kit_join(args_kit_join("unknown argument ", kit_repeat("\xd0\xb6", 32)), "..."));
     CHECK_EQ_STR(test, kit_unknown(kit_object(kit_repeat("r", 64), "1"), &get_keys),
-                 kit_join("unknown argument ", kit_repeat("r", 64)));
+                 args_kit_join("unknown argument ", kit_repeat("r", 64)));
     CHECK_EQ_STR(test, kit_unknown(kit_object(kit_repeat("r", 65), "1"), &get_keys),
-                 kit_join(kit_join("unknown argument ", kit_repeat("r", 64)), "..."));
+                 args_kit_join(args_kit_join("unknown argument ", kit_repeat("r", 64)), "..."));
 }
 
 CTEST_SUITE("args_echo_space_dash",

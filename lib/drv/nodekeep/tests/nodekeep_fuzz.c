@@ -33,7 +33,7 @@ static void recover(void) {
     if (!is_dead()) return;
     require(bench.place.keeps_disk ? world_revive(&bench.place) : world_reboot(&bench.place));
     bench.place.node_killed = false;
-    require(kit_restart(&bench));
+    require(nodekeep_kit_restart(&bench));
 }
 
 static void op_order(const uint8_t *code) {
@@ -54,7 +54,7 @@ static void op_pass(const uint8_t *code) {
 
 static void op_restart(const uint8_t *code) {
     (void)code;
-    (void)kit_restart(&bench);
+    (void)nodekeep_kit_restart(&bench);
 }
 
 static void op_reboot(const uint8_t *code) {
@@ -118,7 +118,7 @@ static void check(void) {
 static void check_nothing_is_lost(void) {
     (void)simfs_fault(&bench.place.machine.disk, &(simfs_fault_t){SIMFS_FAULT_NONE, 0});
     recover();
-    require(kit_restart(&bench) && kit_pass(&bench, 0));
+    require(nodekeep_kit_restart(&bench) && kit_pass(&bench, 0));
     for (uint64_t seq = 1; seq <= KEYS; seq++) {
         const nodework_seen seen = kit_seen(&bench, seq);
         const world_life *life = &bench.place.lives[seq];
@@ -144,7 +144,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     memset(denied, 0, sizeof denied);
     memset(begun_at_no, 0, sizeof begun_at_no);
     refusals = 0;
-    require(kit_open(&bench));
+    require(nodekeep_kit_open(&bench));
     for (size_t offset = 0; offset + OP_BYTES <= size && offset < OPS_MOST * OP_BYTES; offset += OP_BYTES) {
         const uint8_t *code = data + offset;
         if (code[0] == UINT8_MAX) op_frame(code);

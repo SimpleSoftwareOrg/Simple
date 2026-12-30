@@ -25,7 +25,7 @@ static uint64_t run_of(const uint8_t *code) {
 }
 
 static evtest_rc op_want(const uint8_t *code) {
-    return run_bench_want(run_of(code), code[2] % TASK_IDS + 1u);
+    return run_keep_bench_want(run_of(code), code[2] % TASK_IDS + 1u);
 }
 
 static evtest_rc op_started(const uint8_t *code) {
@@ -57,13 +57,13 @@ static evtest_rc op_refused(const uint8_t *code) {
 }
 
 static evtest_rc op_tick(const uint8_t *code) {
-    return run_bench_tick(code[2], code[3]);
+    return run_keep_bench_tick(code[2], code[3]);
 }
 
 static evtest_rc op_restart(const uint8_t *code) {
     (void)code;
     fuzz_starts++;
-    return run_bench_restart(fuzz_starts);
+    return run_keep_bench_restart(fuzz_starts);
 }
 
 static evtest_rc op_stored_start(const uint8_t *code) {
@@ -146,7 +146,7 @@ static void check_step(uint8_t pick) {
 }
 
 static void drain(void) {
-    for (uint32_t tick = 0; tick < DRAIN_TICKS; tick++) require(run_bench_tick(UINT32_MAX, 0u) == EVTEST_OK);
+    for (uint32_t tick = 0; tick < DRAIN_TICKS; tick++) require(run_keep_bench_tick(UINT32_MAX, 0u) == EVTEST_OK);
     check_table();
     require(run_keep_active(run_bench_table()) == 0u);
     require(unreported() == 0u);
@@ -154,7 +154,7 @@ static void drain(void) {
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     size_t ops = 0;
-    require(run_bench_open());
+    require(run_keep_bench_open());
     fuzz_starts = 1u;
     for (size_t offset = 0; offset + OP_BYTES <= size && ops < OPS_MAX; offset += OP_BYTES) {
         uint8_t pick = (uint8_t)(data[offset] % OP_KINDS);

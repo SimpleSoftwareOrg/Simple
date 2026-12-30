@@ -68,5 +68,5 @@ void ask_close_report(const ask_close_run *run) {
     ask_close_checked(run, &request);
     if (ask_close_settled(run) || ask_close_printed_only(run, &request)) return;
     request.call = *run->call;
-    ask_close_emit_books_monthend_submit_fiscal_report(run->out, &request);
+    ask_close_emit_monthend_submit_fiscal_report(run->out, &request);
 }

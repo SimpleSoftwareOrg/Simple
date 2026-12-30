@@ -247,7 +247,7 @@ static void t_a_third_read_never_overwrites_the_first_window(ctest_t *test) {
     blob_ask ask = ask_of(3, 20);
     CHECK_EQ_I64(test, kit->built, EVPLAN_OK);
     put_ask(kit, &ask);
-    CHECK_EQ_I64(test, kit_run(kit), EVSTEP_REFUSED);
+    CHECK_EQ_I64(test, evstep_kit_run(kit), EVSTEP_REFUSED);
     CHECK_EQ_U64(test, store.calls, 2);
     CHECK_EQ_U64(test, seen.first_after_bytes, BLOB_BYTES);
     expect_window_bytes(test, seen.first_after, ask.hashes[0]);
@@ -261,7 +261,7 @@ static void refused_third(ctest_t *test, bool check_states) {
     ev_step_refused want = want_windows();
     ask.early = 1;
     put_ask(kit, &ask);
-    CHECK_EQ_I64(test, kit_run(kit), EVSTEP_REFUSED);
+    CHECK_EQ_I64(test, evstep_kit_run(kit), EVSTEP_REFUSED);
     CHECK_EQ_U64(test, store.calls, 2);
     CHECK(test, seen.window[0] != seen.window[1]);
     expect_window_bytes(test, seen.window[0], ask.hashes[0]);
@@ -304,7 +304,7 @@ static void run_counted(ctest_t *test, uint16_t unnamed, uint16_t reads, unsigne
     blob_ask ask = ask_of(reads, first_seed);
     ask.unnamed = unnamed;
     put_ask(kit, &ask);
-    CHECK_EQ_I64(test, kit_run(kit), reads > EVSTEP_BLOB_WINDOWS ? EVSTEP_REFUSED : EVSTEP_DONE);
+    CHECK_EQ_I64(test, evstep_kit_run(kit), reads > EVSTEP_BLOB_WINDOWS ? EVSTEP_REFUSED : EVSTEP_DONE);
     CHECK_EQ_U64(test, store.calls, EVSTEP_BLOB_WINDOWS);
     CHECK_EQ_I64(test, kit->result.reason, reads > EVSTEP_BLOB_WINDOWS ? EV_REFUSED_BLOB_WINDOWS : EV_REFUSED_NONE);
 }
@@ -321,7 +321,7 @@ static void t_two_windows_in_one_call_hold_their_own_bytes(ctest_t *test) {
     blob_report report;
     unsigned char content[BLOB_BYTES];
     put_ask(kit, &ask);
-    CHECK_EQ_I64(test, kit_run(kit), EVSTEP_DONE);
+    CHECK_EQ_I64(test, evstep_kit_run(kit), EVSTEP_DONE);
     expect_done(test, kit, 2);
     CHECK(test, kit_walk_area(kit, &walk));
     memcpy(&report, walk.records[1].payload, sizeof report);
@@ -341,7 +341,7 @@ static void t_a_window_does_not_outlive_its_call(ctest_t *test) {
     uint32_t bytes = UNSET_BYTES;
     ask.more = 1;
     put_ask(kit, &ask);
-    CHECK_EQ_I64(test, kit_run(kit), EVSTEP_DONE);
+    CHECK_EQ_I64(test, evstep_kit_run(kit), EVSTEP_DONE);
     expect_done(test, kit, 4);
     CHECK(test, kit_walk_area(kit, &walk));
     memcpy(&report, walk.records[3].payload, sizeof report);

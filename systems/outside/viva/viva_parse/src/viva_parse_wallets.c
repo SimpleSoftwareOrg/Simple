@@ -53,7 +53,7 @@ static void balance_end(viva_parse_walker *walker, bool repeated) {
         return;
     }
     row->balance.changed_utc = walker->arg.now_utc;
-    if (viva_parse_emitted(walker, !walker->failed && viva_parse_emit_bank_wallet_put_balance(walker->out, &row->balance))) {
+    if (viva_parse_emitted(walker, !walker->failed && viva_parse_emit_balance(walker->out, &row->balance))) {
         viva_parse_count_put(walker, 1);
     }
 }
@@ -117,7 +117,7 @@ static void txn_end(viva_parse_walker *walker, bool repeated) {
         memcpy(row->txn.text, row->counter, sizeof row->txn.text);
         row->txn.text_len = row->counter_len;
     }
-    if (viva_parse_emitted(walker, !walker->failed && viva_parse_emit_bank_wallet_put_txn(walker->out, &row->txn))) {
+    if (viva_parse_emitted(walker, !walker->failed && viva_parse_emit_txn(walker->out, &row->txn))) {
         viva_parse_count_put(walker, 1);
     }
 }

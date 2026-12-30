@@ -41,7 +41,7 @@ evreplay *kit_replayed(void) {
     return &replay;
 }
 
-unsigned char *kit_memory(void) {
+unsigned char *evreplay_kit_memory(void) {
     return memory;
 }
 

@@ -24,9 +24,9 @@ static void turn_without_host(void) {
 
 static void t_full(ctest_t *test) {
     drv port;
-    kit_reset();
+    nodelink_kit_reset();
     kit_live(3);
-    CHECK(test, kit_start());
+    CHECK(test, nodelink_kit_start());
     CHECK(test, kit_run_until(STEADY_MS));
     CHECK_EQ_U64(test, kit_changes(NODEWORK_HEALTHY), 3u);
     for (uint32_t count = 0; count < REPORTS; count++) {
@@ -65,12 +65,12 @@ static void queue_largest(uint32_t number, nodework_seen *tries) {
 
 static void t_largest(ctest_t *test) {
     static nodework_seen tries[REPORTS * NODEWORK_TRIES_MOST];
-    kit_reset();
-    CHECK(test, kit_start());
+    nodelink_kit_reset();
+    CHECK(test, nodelink_kit_start());
     for (uint32_t index = 0; index < REPORTS; index++) {
         queue_largest(index + 1u, &tries[(size_t)index * NODEWORK_TRIES_MOST]);
     }
-    CHECK(test, kit_turn());
+    CHECK(test, nodelink_kit_turn());
     CHECK(test, drv_inlet_holding(&kit.link.inlet));
     CHECK_EQ_U64(test, kit.link.inlet.held_len, 3136u);
     CHECK(test, kit_run_until(kit_now() + STEADY_MS));
@@ -91,9 +91,9 @@ static bool leave_free(uint64_t bytes) {
 
 static void t_low_space(ctest_t *test) {
     const simfs_fault_t none = {SIMFS_FAULT_NONE, 0};
-    kit_reset();
+    nodelink_kit_reset();
     kit_live(3);
-    CHECK(test, kit_start());
+    CHECK(test, nodelink_kit_start());
     CHECK(test, kit_run_until(STEADY_MS));
     CHECK(test, leave_free(100));
     for (uint32_t count = 0; count < REPORTS; count++) {
@@ -112,9 +112,9 @@ static void t_low_space(ctest_t *test) {
 }
 
 static void t_many_changes(ctest_t *test) {
-    kit_reset();
+    nodelink_kit_reset();
     kit_live(KIT_NODES);
-    CHECK(test, kit_start());
+    CHECK(test, nodelink_kit_start());
     CHECK(test, kit_run_until(STEADY_MS));
     CHECK_EQ_U64(test, link_seen()->changes, KIT_NODES);
     for (uint16_t node = 0; node < KIT_NODES; node++) {
@@ -125,10 +125,10 @@ static void t_many_changes(ctest_t *test) {
 
 static void t_refused(ctest_t *test) {
     const nodework_refused refused = {.key = {.seq = 6, .cluster = 1, .epoch = 1}, .node = 1, .reason = NODEWORK_STOPPED};
-    kit_reset();
-    CHECK(test, kit_start());
+    nodelink_kit_reset();
+    CHECK(test, nodelink_kit_start());
     kit_queue_body(&(nodeframe_body){(const unsigned char *)&refused, sizeof refused, NODEFRAME_REFUSED});
-    CHECK(test, kit_turn());
+    CHECK(test, nodelink_kit_turn());
     CHECK_EQ_U64(test, link_seen()->refused, 1u);
     CHECK_EQ_MEM(test, &link_seen()->last_refused, sizeof refused, &refused, sizeof refused);
 }
@@ -136,15 +136,15 @@ static void t_refused(ctest_t *test) {
 static void t_other_frames(ctest_t *test) {
     const nodework_want want = {.key = {.seq = 6, .cluster = 1, .epoch = 1}, .verb = NODEWORK_STOP};
     uint64_t next;
-    kit_reset();
-    CHECK(test, kit_start());
+    nodelink_kit_reset();
+    CHECK(test, nodelink_kit_start());
     next = evhost_next_seq(&kit.host, KIT_SYSTEM);
     kit_queue_report(1);
     kit.queue[0].bytes[6] = 1;
     kit_queue_report(1);
     kit.queue[1].len = NODEFRAME_MOST_BYTES + 1;
     kit_queue_body(&(nodeframe_body){(const unsigned char *)&want, sizeof want, NODEFRAME_WANT});
-    CHECK(test, kit_turn());
+    CHECK(test, nodelink_kit_turn());
     CHECK_EQ_U64(test, kit.queue_count, 0u);
     CHECK_EQ_U64(test, kit.sent_count, 0u);
     CHECK_EQ_U64(test, evhost_next_seq(&kit.host, KIT_SYSTEM), next);

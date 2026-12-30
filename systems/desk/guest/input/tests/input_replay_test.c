@@ -9,7 +9,7 @@ static bench_trace replay_second;
 static bool run_script(uint64_t seed, bench_trace *trace) {
     const unsigned char text[] = {'O', 'k', ' ', 0xD0, 0x9F};
     memset(trace, 0, sizeof *trace);
-    if (!bench_open()) return false;
+    if (!input_bench_open()) return false;
     if (bench_set_frame(1280, 800) != EVTEST_OK) return false;
     if (bench_set_seed(seed) != EVTEST_OK) return false;
     if (bench_click(640, 400, 1, 0) != EVTEST_OK) return false;
@@ -41,7 +41,7 @@ static void t_refold_rebuilds_identical_state(ctest_t *test) {
     static input_state saved_state;
     CHECK(test, run_script(555, &replay_first));
     memcpy(&saved_state, bench_state(), sizeof saved_state);
-    CHECK_EQ_I64(test, evtest_kit_refold(bench_kit()), EVTEST_OK);
+    CHECK_EQ_I64(test, evtest_kit_refold(input_bench_kit()), EVTEST_OK);
     CHECK_EQ_MEM(test, &saved_state, sizeof saved_state, bench_state(), sizeof saved_state);
 }
 
