@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/factory_work/run/run_agent/tests/agent_bench.h"
 
 enum { BENCH_AREA = 262144, BENCH_STEP = 131072, BENCH_JOURNAL = 2097152, BENCH_SECOND = 1000000, BENCH_FILL = 0x55,
@@ -129,7 +130,7 @@ evtest_rc agent_bench_chunk(uint64_t run_id, uint32_t index, const char *bytes, 
 
 evtest_rc agent_bench_stderr(uint64_t run_id, uint32_t index, const char *bytes) {
     proc_output_stored stored = {.run_id = run_id, .index = index, .stream = PROC_STREAM_STDERR};
-    return bench_stored(&stored, bytes, strlen(bytes) & UINT32_MAX);
+    return bench_stored(&stored, bytes, testfit_u32(strlen(bytes)));
 }
 
 evtest_rc agent_bench_lost_chunk(uint64_t run_id, uint32_t index) {

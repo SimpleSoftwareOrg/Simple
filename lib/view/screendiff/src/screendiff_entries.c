@@ -81,13 +81,50 @@ static void entries_new(diff_work *work, const diff_pair *pair, uint32_t index) 
     diff_say(work, form, &(diff_said){.now = core_str_from_cstr(entries_places[index])});
 }
 
-static void entries_moved(diff_work *work, const diff_pair *pair, uint32_t index, uint32_t was) {
+static uint32_t entries_stay_above(const entries_match *match, uint32_t limit, bool later) {
+    uint32_t count = 0;
+    for (uint32_t index = 0; index < SCREENDIFF_ENTRIES; index++) {
+        if (match->stays[index] && (later ? index : match->after[index] - 1U) < limit) count++;
+    }
+    return count;
+}
+
+static bool entries_stand_once(const json_value_t *list, core_str_t name) {
+    uint32_t count = 0;
+    for (uint32_t index = 0; index < entries_count(list); index++) count += core_str_eq(entries_name(list, index), name) ? 1 : 0;
+    return count == 1;
+}
+
+static bool entries_beside(const diff_pair *pair, const entries_match *match, uint32_t index, core_str_t *name) {
+    bool down = entries_stay_above(match, index, true) > entries_stay_above(match, match->after[index] - 1U, false);
+    for (uint32_t step = 1; step <= (down ? index : SCREENDIFF_ENTRIES - 1U - index); step++) {
+        uint32_t other = down ? index - step : index + step;
+        if (match->after[other] == 0 || (match->after[other] > match->after[index]) != down) continue;
+        *name = entries_name(pair->after, other);
+        if (entries_stand_once(pair->after, *name)) return down;
+    }
+    *name = (core_str_t){0};
+    return down;
+}
+
+static void entries_moved_beside(diff_work *work, const diff_pair *pair, const entries_match *match, uint32_t index) {
+    core_str_t name = {0};
+    bool down = entries_beside(pair, match, index, &name);
+    const char *form = down ? "\"~a\" stands after \"~n\" now." : "\"~a\" stands before \"~n\" now.";
+    if (name.len == 0) form = down ? "\"~a\" stands further down among the others now." : "\"~a\" stands further up among the others now.";
+    diff_say(work, form, &(diff_said){.now = diff_title(work, &(screendiff_name){.name = name, .kind = SCREENDIFF_OF_BLOCK})});
+}
+
+static void entries_moved(diff_work *work, const diff_pair *pair, const entries_match *match, uint32_t index) {
+    uint32_t was = match->after[index] - 1U;
     const diff_said said = {.now = core_str_from_cstr(entries_places[index]), .was = core_str_from_cstr(entries_places[was])};
-    const char *form = "\"~a\" moves to ~n place (was ~w).";
-    if (index + 1 == entries_count(pair->after)) form = "\"~a\" moves to the end (was ~w).";
-    if (index == 0) form = "\"~a\" moves to the top (was ~w).";
+    bool counted = entries_stay_above(match, was, false) == was;
+    const char *form = counted && entries_stay_above(match, index, true) == index ? "\"~a\" moves to ~n place (was ~w)." : NULL;
+    if (index + 1 == entries_count(pair->after)) form = counted ? "\"~a\" moves to the end (was ~w)." : "\"~a\" moves to the end.";
+    if (index == 0) form = counted ? "\"~a\" moves to the top (was ~w)." : "\"~a\" moves to the top.";
     entries_mark(work, index, SCREENDIFF_MOVED);
-    diff_say(work, form, &said);
+    if (form != NULL) diff_say(work, form, &said);
+    else entries_moved_beside(work, pair, match, index);
 }
 
 static core_str_t entries_width(const json_value_t *entry) {
@@ -131,7 +168,7 @@ static void entries_stands(diff_work *work, const diff_pair *pair, const entries
     uint32_t was = match->after[index] - 1U;
     const diff_pair one = {.before = json_at(pair->before, was), .after = json_at(pair->after, index)};
     entries_about(work, entries_name(pair->after, index));
-    if (!match->stays[index]) entries_moved(work, pair, index, was);
+    if (!match->stays[index]) entries_moved(work, pair, match, index);
     entries_changed(work, &one, index);
 }
 

@@ -85,7 +85,8 @@ void vm_plain(vm_result *out, const char *bytes, size_t length, bool *invalid) {
     }
     for (size_t index = 0; index < length; index++) {
         unsigned char byte = (unsigned char)bytes[index];
-        char shown = (byte < 0x20 || byte == 0x7f) ? ' ' : (char)byte;
+        char shown = ' ';
+        if (byte >= 0x20 && byte != 0x7f) shown = (char)byte;
         calendar_view_vm_put(out, &shown, 1);
     }
 }

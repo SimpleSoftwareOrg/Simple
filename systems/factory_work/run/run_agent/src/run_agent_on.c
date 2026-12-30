@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/factory_work/run/run_agent/src/run_agent_glue.h"
 
 static run_agent_pass *run_agent_pass_open(ev_out *out, const run_agent_slot *slot) {
@@ -70,7 +71,7 @@ static void run_agent_feed_all(run_agent_pass *pass, agent_input input, ev_out *
         if (line.kind != AGENT_LINE_NONE) run_agent_line_out(pass, &line, out);
         input.bytes += used;
         input.len -= used;
-        input.offset = (input.offset + used) & UINT32_MAX;
+        input.offset = core_at_most_u32(input.offset + used, UINT32_MAX);
     }
 }
 

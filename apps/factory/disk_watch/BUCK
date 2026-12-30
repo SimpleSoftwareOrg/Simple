@@ -15,6 +15,7 @@ c_library(
         "src/disk_watch_plan.c",
     ],
     headers = ["disk_watch_plan.h"],
+    deps = ["//lib/base/core:core"],
     exported_deps = [
         ":disk_watch_cli",
         "//apps/factory/disk:disk_walk",

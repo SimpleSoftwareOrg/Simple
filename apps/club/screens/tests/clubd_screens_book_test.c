@@ -18,7 +18,10 @@ static void book_put(uint8_t kind, const char *name, const char *text, bool keep
     const ev_head head = {.seq = 1, .time_us = 1798500000000000};
     const screenbook_tried tried = {.number = screenbook_next_number(&book), .person = 1, .kind = kind, .doer = SCREENBOOK_BY_AGENT,
                                     .name_bytes = strlen(name) & UINT16_MAX, .text_bytes = strlen(text) & UINT16_MAX};
-    const screenbook_kept kept = {.number = tried.number, .person = 1, .kind = kind, .doer = SCREENBOOK_BY_HAND, .how = SCREENBOOK_KEPT_TRY,
+    screenbook_found stands;
+    const screenbook_name asked = {.kind = kind, .name = core_str_from_cstr(name)};
+    const uint32_t seen = screenbook_now(&book, &asked, &stands) ? stands.number : 0;
+    const screenbook_kept kept = {.number = tried.number, .seen = seen, .person = 1, .kind = kind, .doer = SCREENBOOK_BY_HAND, .how = SCREENBOOK_KEPT_TRY,
                                   .name_bytes = tried.name_bytes, .text_bytes = tried.text_bytes};
     memcpy(tail, name, tried.name_bytes);
     memcpy(tail + tried.name_bytes, text, tried.text_bytes);
@@ -133,6 +136,48 @@ static void t_a_page_under_a_kept_page_holds_it(ctest_t *test) {
     CHECK(test, book_back(SCREENBOOK_PAGE, "two", "", ""));
 }
 
+static const char *book_in_menu(uint32_t number, uint32_t place) {
+    int written = snprintf(book_text, sizeof book_text,
+                           "{\"name\":\"own%u\",\"title\":\"Own %u\",\"address\":\"/own/own%u\",\"need\":[\"basic\"],"
+                           "\"menu\":{\"place\":%u,\"icon\":\"event\"},\"blocks\":[{\"block\":\"month\"}]}",
+                           (unsigned)number, (unsigned)number, (unsigned)number, (unsigned)place);
+    return written > 0 && (size_t)written < sizeof book_text ? book_text : "";
+}
+
+static const char book_full[] = "menu: all 15 places are taken, so take another page out of the menu first or leave 'menu' out.";
+static const char book_bar[] = "{\"name\":\"bar\",\"title\":\"Bar\",\"address\":\"/bar\",\"need\":[\"basic\"],\"blocks\":[{\"block\":\"categories\"}]}";
+static const char *const book_own[] = {"own1", "own2", "own3", "own4", "own5", "own6", "own7", "own8", "own9"};
+
+static void book_fill_menu(ctest_t *test, uint32_t count) {
+    memset(&book, 0, sizeof book);
+    for (uint32_t index = 0; index < count; index++) {
+        CHECK_EQ_STR(test, book_check(SCREENBOOK_PAGE, book_own[index], book_in_menu(index + 1, index + 10)), "");
+        book_put(SCREENBOOK_PAGE, book_own[index], book_in_menu(index + 1, index + 10), true);
+    }
+}
+
+static void t_a_full_menu_takes_no_other_page(ctest_t *test) {
+    book_fill_menu(test, 8);
+    CHECK_EQ_STR(test, book_check(SCREENBOOK_PAGE, "own9", book_in_menu(9, 1)), book_full);
+    CHECK_EQ_STR(test, book_check(SCREENBOOK_PAGE, "own8", book_in_menu(8, 1)), "");
+    CHECK_EQ_STR(test, book_check(SCREENBOOK_PAGE, "own9", book_page("own9", "/own/own9", "{\"block\":\"month\"}")), "");
+    book_put(SCREENBOOK_PAGE, "own8", book_page("own8", "/own/own8", "{\"block\":\"month\"}"), true);
+    CHECK_EQ_STR(test, book_check(SCREENBOOK_PAGE, "own9", book_in_menu(9, 1)), "");
+}
+
+static void t_a_page_goes_back_only_into_a_menu_with_room(ctest_t *test) {
+    book_fill_menu(test, 7);
+    CHECK_EQ_STR(test, book_check(SCREENBOOK_PAGE, "bar", book_bar), "");
+    book_put(SCREENBOOK_PAGE, "bar", book_bar, true);
+    CHECK(test, book_back(SCREENBOOK_PAGE, "bar", "", ""));
+    CHECK(test, book_back(SCREENBOOK_PAGE, "own8", book_in_menu(8, 17), ""));
+    book_put(SCREENBOOK_PAGE, "own8", book_in_menu(8, 17), true);
+    CHECK(test, book_back(SCREENBOOK_PAGE, "bar", "", ""));
+    book_put(SCREENBOOK_PAGE, "own9", book_in_menu(9, 18), true);
+    CHECK(test, book_stays(SCREENBOOK_PAGE, "bar", "", book_full));
+    CHECK(test, book_stays(SCREENBOOK_PAGE, "own10", book_in_menu(10, 19), book_full));
+}
+
 static const char *book_address(const char *block) {
     static char address[BOOK_ADDRESS + 1];
     core_buf_t out;
@@ -159,4 +204,6 @@ CTEST_SUITE("clubd_screens_book", {"a_try_is_seen_where_the_kept_pages_show_the_
             {"a_block_a_page_needs_stays", t_a_block_a_page_needs_stays},
             {"a_page_goes_back_without_what_is_gone", t_a_page_goes_back_without_what_is_gone},
             {"an_address_of_a_kept_page_is_taken", t_an_address_of_a_kept_page_is_taken},
-            {"a_page_under_a_kept_page_holds_it", t_a_page_under_a_kept_page_holds_it})
+            {"a_page_under_a_kept_page_holds_it", t_a_page_under_a_kept_page_holds_it},
+            {"a_full_menu_takes_no_other_page", t_a_full_menu_takes_no_other_page},
+            {"a_page_goes_back_only_into_a_menu_with_room", t_a_page_goes_back_only_into_a_menu_with_room})

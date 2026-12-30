@@ -77,9 +77,9 @@ static const ev_entry *const rest_entries[] = {&rest_knock_entry,  &rest_hello_e
 static const ev_entry *const foreign_entries[] = {&dock_sent_entry};
 static const ev_entry *const dock_entries[] = {&dock_push_entry, &dock_sent_entry};
 
-const ev_catalog tower_rest_catalog = {.name = "tower.rest", .scope = 1, .entries = rest_entries, .entry_count = 8};
+const ev_catalog hall_rest_catalog = {.name = "tower.rest", .scope = 1, .entries = rest_entries, .entry_count = 8};
 
-const ev_catalog tower_foreign_catalog = {.name = "tower.foreign", .scope = EV_SCOPE_FOREIGN,
+const ev_catalog hall_foreign_catalog = {.name = "tower.foreign", .scope = EV_SCOPE_FOREIGN,
                                           .entries = foreign_entries, .entry_count = 1};
 
 const ev_catalog far_dock_catalog = {.name = "far.dock", .scope = 1, .entries = dock_entries, .entry_count = 2};

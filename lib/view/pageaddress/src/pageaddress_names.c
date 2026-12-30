@@ -23,7 +23,10 @@ static bool is_after(core_str_t text) {
 }
 
 static bool is_try_shape(core_str_t text) {
-    return pageaddress_row_id_fits(text) && core_str_find(text, core_str_from_cstr("-")) == CORE_NPOS;
+    for (size_t index = 0; index < text.len; index++) {
+        if (text.ptr[index] == '-' || !row_id_byte_fits((unsigned char)text.ptr[index])) return false;
+    }
+    return text.len > 0;
 }
 
 static bool is_span(core_str_t text) {

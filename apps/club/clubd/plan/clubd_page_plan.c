@@ -6,10 +6,13 @@
 #include "apps/club/clubd/plan/clubd_page_reads.h"
 #include "apps/club/clubd/plan/clubd_page_strip.h"
 #include "apps/club/face/reach/face_states.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
 enum { PLAN_NARROW_BELOW = 360 };
+
+_Static_assert(CLUBD_PAGES_MENU == (int)BLOCKPAGE_ENTRIES, "no more pages are taken into the menu than it shows");
 
 static const may_person plan_viewer = {.flags = MAY_IS_ACTIVE | MAY_IS_OWNER};
 static const char *const plan_viewer_pages[] = {"tonight", "nights", "night", "shifts", "bar", "group",
@@ -284,7 +287,11 @@ static bool plan_links(clubd_plan_desk *desk, const clubd_plan_facts *facts, con
         const root_page_link *link = &facts->links[index];
         if (!plan_link_opens(facts, person, link)) continue;
         const bool is_store = core_str_eq(link->name, core_str_from_cstr("store"));
-        if (is_store) page->link_count += clubd_page_store_links(link->address, facts->keys, &desk->now.store, &desk->now.links[page->link_count]) & UINT32_MAX;
+        if (is_store) {
+            page->link_count += core_at_most_u32(
+                clubd_page_store_links(link->address, facts->keys, &desk->now.store, &desk->now.links[page->link_count]),
+                CLUBD_STORE_LINKS);
+        }
         if (is_store) continue;
         desk->now.links[page->link_count] = (blockpage_link){.name = link->name, .address = link->address};
         page->link_count++;

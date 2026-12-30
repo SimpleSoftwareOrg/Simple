@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/house/cases/cases_ask/src/cases_ask_glue.h"
 
 enum { ACTION_KEYS = 5, DONE_KEYS = 4 };
@@ -66,7 +67,7 @@ static void what_room(const cases_ask_run *run, action_draft *draft) {
     const cases_file_action *found = draft->found;
     uint32_t room = cases_file_action_room(run->facts.actions, found == NULL ? 0u : found->what_start,
                                            found == NULL ? 0u : found->what_bytes);
-    draft->event.what_bytes = draft->what.len & UINT16_MAX;
+    draft->event.what_bytes = core_at_most_u16(draft->what.len, CASES_WHAT_MAX);
     if (args_failing(run->reader) || room >= draft->what.len) return;
     cases_ask_limit(run, "Refused: the action texts are full; nothing was changed.");
 }
@@ -101,7 +102,7 @@ static void result_room(const cases_ask_run *run, done_draft *draft) {
     const cases_file_action *found = draft->found;
     if (found == NULL || args_failing(run->reader)) return;
     if (draft->result.ptr == NULL) draft->result = cases_file_action_result(run->facts.actions, found);
-    draft->event.result_bytes = draft->result.len & UINT16_MAX;
+    draft->event.result_bytes = core_at_most_u16(draft->result.len, CASES_RESULT_MAX);
     if (cases_file_action_room(run->facts.actions, found->result_start, found->result_bytes) >= draft->result.len) return;
     cases_ask_limit(run, "Refused: the action texts are full; nothing was changed.");
 }

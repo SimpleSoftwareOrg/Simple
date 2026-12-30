@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/rt/evdecl/evdecl.h"
@@ -150,7 +151,7 @@ static uint16_t invented_knowhow_copy(char *dest, uint32_t limit, const char *pl
         length = limit;
     }
     memcpy(dest, plain, length);
-    return length & UINT16_MAX;
+    return testfit_u16(length);
 }
 
 static uint16_t invented_knowhow_fill_hostile(char *dest, uint32_t limit, bool is_body, uint32_t *turn) {
@@ -165,7 +166,7 @@ static uint16_t invented_knowhow_fill_hostile(char *dest, uint32_t limit, bool i
         }
         text = invented_hostile(number, bound - 1u, &room);
         if (!core_buf_overflow(&room) && text.len > 0u && invented_knowhow_text_holds(text, is_body)) {
-            return text.len & UINT16_MAX;
+            return testfit_u16(text.len);
         }
     }
     return 0u;
@@ -181,7 +182,7 @@ static uint16_t invented_knowhow_fill_long(char *dest, uint32_t limit) {
     if (core_buf_overflow(&room) || text.len == 0u) {
         return 0u;
     }
-    return text.len & UINT16_MAX;
+    return testfit_u16(text.len);
 }
 
 static bool invented_knowhow_append_para(core_buf_t *room, uint32_t limit, uint32_t toggle) {
@@ -210,7 +211,7 @@ static uint16_t invented_knowhow_build_guide(char *dest, uint32_t limit) {
         }
         toggle++;
     }
-    return core_buf_overflow(&room) ? 0u : (core_buf_len(&room) & UINT16_MAX);
+    return core_buf_overflow(&room) ? 0u : testfit_u16(core_buf_len(&room));
 }
 
 static uint16_t invented_knowhow_write_part(const invented_knowhow_part_req *req, invented_knowhow_ctx *ctx) {
@@ -257,7 +258,7 @@ static uint32_t invented_knowhow_make_head(knowhow_article_set *event, const inv
                                    .body_bytes = sizes->body_bytes,
                                    .steps_bytes = sizes->steps_bytes,
                                    .tags_bytes = sizes->tags_bytes};
-    return (sizeof *event & UINT32_MAX) + knowhow_keep_total(list);
+    return testfit_u32(sizeof *event) + knowhow_keep_total(list);
 }
 
 static bool invented_knowhow_fold_kind(invented_knowhow_stores *stores, uint16_t kind, const void *payload,

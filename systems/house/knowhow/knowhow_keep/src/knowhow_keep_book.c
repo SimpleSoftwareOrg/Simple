@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/house/knowhow/knowhow_keep/src/knowhow_keep_glue.h"
 
 static knowhow_keep_article *slot_for(knowhow_book *state, uint32_t article) {
@@ -33,7 +34,7 @@ static void push_version(const knowhow_book *state, knowhow_keep_article *articl
     *version = (knowhow_keep_version){.seq = head->seq, .time_us = head->time_us, .starts = state->starts,
                                       .number = event->version, .editor = event->editor, .flags = event->flags,
                                       .sizes = {event->title_bytes, event->body_bytes, event->steps_bytes, event->tags_bytes}};
-    article->kept = (kept + 1u) & UINT8_MAX;
+    article->kept = core_at_most_u8(kept + 1u, KNOWHOW_KEEP_VERSIONS);
 }
 
 void knowhow_keep_book_on_article_set(knowhow_book *state, const ev_head *head, const knowhow_article_set *event, ev_bytes tail) {

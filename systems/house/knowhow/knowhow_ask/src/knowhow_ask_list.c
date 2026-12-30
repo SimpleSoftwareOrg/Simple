@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/house/knowhow/knowhow_ask/src/knowhow_ask_glue.h"
 
 enum { LIST_KEYS = 7, HISTORY_KEYS = 1, NO_CATEGORY = 0xFFFF };
@@ -83,7 +84,7 @@ static uint32_t knowhow_ask_list_collect(list_subject *list) {
     uint32_t total = knowhow_keep_count(book);
     for (uint32_t index = 0; index < total && count < KNOWHOW_KEEP_ARTICLES; index++) {
         if (!knowhow_ask_list_matches(list, &book->articles[index])) continue;
-        matches[count].index = index & UINT16_MAX;
+        matches[count].index = core_at_most_u16(index, KNOWHOW_KEEP_ARTICLES - 1u);
         count++;
     }
     if (list->newest) knowhow_columns_sort(&order, count);
@@ -136,7 +137,7 @@ static void fill_list(rows *builder, const void *subject) {
 
 static void read_filters(const knowhow_ask_run *run, list_subject *list) {
     uint64_t category = 0;
-    if (args_u64(run->reader, &category_field, &category) == ARGS_GIVEN) list->category = category & UINT16_MAX;
+    if (args_u64(run->reader, &category_field, &category) == ARGS_GIVEN) list->category = core_at_most_u16(category, KNOWHOW_CATEGORY_MAX);
     if (args_string(run->reader, &tag_field, &list->tag) != ARGS_GIVEN) list->tag = (core_str_t){NULL, 0};
     if (list->tag.len > KNOWHOW_ASK_TAG_MAX || !knowhow_columns_text_holds(list->tag, false)) {
         args_fail(run->reader, "tag must be 1 to 64 bytes of UTF-8 text without control characters");

@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/base/core/bytes.h"
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/hex.h"
 #include "lib/base/core/parse.h"
 
@@ -84,7 +85,7 @@ static bool dw_cli_parse_limit_part(const char *tail, size_t tail_len, uint32_t 
     if (!dw_cli_parse_uint(tail, lim_len, DISK_WATCH_LIMIT_MAX, &limit) || limit < DISK_WATCH_LIMIT_MIN) {
         return false;
     }
-    *limit_out = limit & UINT32_MAX;
+    *limit_out = core_at_most_u32(limit, DISK_WATCH_LIMIT_MAX);
     return true;
 }
 
@@ -155,7 +156,8 @@ static bool dw_cli_path_ok(const char *path, size_t len) {
 
 static bool dw_cli_add_hidden(disk_watch_args_t *args, uint8_t root_idx, const char *name, size_t len) {
     disk_watch_hidden_t *slot = NULL;
-    if (len == 0u || len > DISK_WATCH_NAME_MAX || memchr(name, '/', len) != NULL) {
+    uint8_t name_len = 0u;
+    if (len == 0u || len > DISK_WATCH_NAME_MAX || !core_narrow_u8(len, &name_len) || memchr(name, '/', len) != NULL) {
         return false;
     }
     if (args->hidden_count >= DISK_WATCH_HIDDEN_MAX) {
@@ -164,7 +166,7 @@ static bool dw_cli_add_hidden(disk_watch_args_t *args, uint8_t root_idx, const c
     slot = &args->hidden[args->hidden_count];
     args->hidden_count++;
     slot->root = root_idx;
-    slot->name_len = len & UINT8_MAX;
+    slot->name_len = name_len;
     memcpy(slot->name, name, len);
     slot->name[len] = '\0';
     return true;
@@ -230,7 +232,7 @@ static bool dw_cli_parse_depth(const char *text, size_t len, uint8_t *depth) {
 static bool dw_cli_store_root(disk_watch_root_t *root, const char *path, size_t path_len, uint64_t floor_gb) {
     memcpy(root->path, path, path_len);
     root->path[path_len] = '\0';
-    root->path_len = path_len & UINT8_MAX;
+    root->path_len = core_at_most_u8(path_len, DISK_WATCH_PATH_MAX);
     root->floor_bytes = floor_gb << DW_CLI_GIB_SHIFT;
     return true;
 }
@@ -301,7 +303,7 @@ bool disk_watch_cli_parse(int32_t count, char *const *words, disk_watch_args_t *
     if (!dw_cli_parse_list(words[DW_CLI_LIST_IDX], args)) {
         return false;
     }
-    args->seconds = seconds & UINT32_MAX;
+    args->seconds = core_at_most_u32(seconds, DISK_WATCH_SEC_MAX);
     return dw_cli_parse_roots(count, words, args);
 }
 

@@ -124,10 +124,10 @@ static bool open_both(void) {
     if (!open_one(&routed_kit, "http.route", routed_area, routed_journal)) return false;
     for (uint32_t kit = 0; kit < PAIR_KITS; kit++) {
         evtest *bench = kit == 0u ? &served_kit.bench : &routed_kit.bench;
-        tables_in[kit] = (endpoints_state *)(uintptr_t)evtest_state(bench, "endpoints.table", &bytes);
-        if (tables_in[kit] == NULL || bytes != sizeof(endpoints_state)) return false;
-        fronts_in[kit] = (declare_table *)(uintptr_t)evtest_state(bench, "declare.table", &bytes);
-        if (fronts_in[kit] == NULL || bytes != sizeof(declare_table)) return false;
+        if (evtest_state(bench, "endpoints.table", &bytes) != &table_now || bytes != sizeof(endpoints_state)) return false;
+        if (evtest_state(bench, "declare.table", &bytes) != &front_now || bytes != sizeof(declare_table)) return false;
+        tables_in[kit] = &table_now;
+        fronts_in[kit] = &front_now;
     }
     return true;
 }

@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/factory_work/run/run_guard/src/run_guard_glue.h"
 #include "systems/factory_work/run/steps/steps.h"
 
@@ -90,7 +91,7 @@ void run_guard_on_exited(const ev_view *view, const ev_head *head, const proc_ex
 }
 
 static void send_guarded(ev_out *out, const run_guard_slot *slot, const patch_guard_ask *ask, patch_guard_room *room) {
-    run_patch_guarded guarded = {.run_id = slot->run_id, .list_bytes = ask->list_len & UINT32_MAX};
+    run_patch_guarded guarded = {.run_id = slot->run_id, .list_bytes = core_at_most_u32(ask->list_len, RUN_GUARD_LIST_MAX)};
     const patch_guard_sum *sum = &room->sum;
     unsigned char *tail;
     patch_guard(ask, room);

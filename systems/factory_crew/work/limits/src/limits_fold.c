@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/factory_crew/work/limits/src/limits_glue.h"
 
 static limits_account *place_of(limits_book *book, uint64_t number) {
@@ -49,7 +50,7 @@ void limits_book_on_changed(limits_book *book, const ev_head *head, const crew_a
 
 uint32_t limits_place(const limits_account *account, uint8_t window, uint8_t group) {
     const limits_row *known = limits_row_of(account, window, group);
-    if (known != NULL) return (known - account->rows) & UINT8_MAX;
+    if (known != NULL) return core_at_most_u8((uint64_t)(known - account->rows), LIMITS_ROWS - 1u);
     for (uint32_t index = 0; index < LIMITS_ROWS; index++) {
         if (account->rows[index].seen.account == 0) return index;
     }

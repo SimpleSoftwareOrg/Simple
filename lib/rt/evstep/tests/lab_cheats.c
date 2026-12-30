@@ -43,8 +43,12 @@ static void emit_first(ev_out *out, uint32_t index, uint16_t act) {
     if (probe_emit_first(out, &first, 0) != NULL) ev_commit(out);
 }
 
+static unsigned char *cheat_writable(const unsigned char *bytes) {
+    return (unsigned char *)(uintptr_t)bytes;
+}
+
 static void go_handled_change(const cheat_call *call) {
-    unsigned char *bytes = (unsigned char *)(uintptr_t)lab_remembered.handled;
+    unsigned char *bytes = cheat_writable(lab_remembered.handled);
     if (!cheating()) {
         report(call->out, bytes[offsetof(probe_go, arg)]);
         return;
@@ -143,11 +147,11 @@ void lab_go_cheat(const ev_view *view, const probe_go *event, ev_out *out) {
 }
 
 void lab_first_cheat(const ev_view *view, const probe_first *event, ev_out *out) {
-    unsigned char *target = (unsigned char *)(uintptr_t)lab_remembered.input_payload;
+    unsigned char *target = cheat_writable(lab_remembered.input_payload);
     uint32_t offset = offsetof(probe_go, arg);
     (void)view;
     if (event->act == FIRST_KEEP) {
-        lab_remembered.earlier = (unsigned char *)(uintptr_t)lab_remembered.handled;
+        lab_remembered.earlier = cheat_writable(lab_remembered.handled);
         return;
     }
     if (event->act == FIRST_EARLIER_CHANGE) {
@@ -194,7 +198,7 @@ static uint32_t fold_read(uint16_t target, const unsigned char *payload) {
 }
 
 static void fold_write(uint16_t target, const unsigned char *payload) {
-    unsigned char *bytes = (unsigned char *)(uintptr_t)payload;
+    unsigned char *bytes = cheat_writable(payload);
     lab_remembered.cheated = true;
     if (target == FOLD_OTHER_STATE) lab_kept_state()->notes++;
     if (target == FOLD_RECORD) bytes[0] = (bytes[0] + 1u) & UINT8_MAX;

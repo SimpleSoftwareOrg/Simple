@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/base/core/hex.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "systems/factory_work/run/hide/hide.h"
 #include "systems/factory_work/run/page_rows/page_rows.h"
@@ -30,8 +31,8 @@ static const page_range page_blanks[] = {
 
 static void put(page_rows *pen, const char *bytes, size_t len) {
     if (pen->part == pen->ask->part) core_buf_put(pen->into, bytes, len);
-    pen->used += len & UINT32_MAX;
-    pen->bytes += len & UINT32_MAX;
+    pen->used += core_at_most_u32(len, UINT32_MAX);
+    pen->bytes += core_at_most_u32(len, UINT32_MAX);
 }
 
 uint32_t page_rows_digits(uint32_t number) {

@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/project_rows/project_rows.h"
 #include "systems/factory_work/run/run_keep/src/run_keep_internal.h"
 #include "systems/factory_work/run/steps/steps.h"
@@ -37,19 +38,22 @@ static uint64_t run_of(const run_wanted *event) {
 static bool put_name(run_keep_tail *into, const char *plain, uint32_t project) {
     bool good = project_rows_own_name(plain) ? project_rows_name(plain, project, into->name, sizeof into->name)
                                              : project_rows_name(plain, PROJECT_ROWS_FIRST, into->name, sizeof into->name);
-    into->name_bytes = strlen(into->name) & UINT16_MAX;
-    return good;
+    size_t len;
+    if (!good) return false;
+    len = strlen(into->name);
+    return len <= PROC_PROGRAM_BYTES_MAX && core_narrow_u32(len, &into->name_bytes);
 }
 
 static bool put_folder(run_keep_tail *into, const run_wanted *event, uint32_t project) {
+    size_t len;
     into->folder_bytes = event->cwd_bytes;
     if (event->cwd_bytes != sizeof run_keep_mirror - 1u || memcmp(into->rest, run_keep_mirror, event->cwd_bytes) != 0) return true;
     into->rest += event->cwd_bytes;
     into->rest_bytes -= event->cwd_bytes;
     into->marked = true;
     if (!project_rows_place(run_keep_mirror, project, into->folder, sizeof into->folder)) return false;
-    into->folder_bytes = strlen(into->folder) & UINT16_MAX;
-    return true;
+    len = strlen(into->folder);
+    return len <= PROC_PROGRAM_BYTES_MAX && core_narrow_u32(len, &into->folder_bytes);
 }
 
 bool run_keep_tail_of(const run_table *table, const run_wanted *event, ev_bytes tail, run_keep_tail *into) {

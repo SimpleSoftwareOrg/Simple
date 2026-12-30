@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/jw/jw.h"
 #include "systems/factory_work/run/viewlog/src/viewlog_piece.h"
 #include "systems/factory_work/run/viewlog/viewlog.h"
@@ -69,7 +70,7 @@ static uint32_t viewlog_line(const viewlog_text *viewlog, uint32_t offset, core_
     uint32_t left = viewlog->bytes - offset;
     const char *end = memchr(start, '\n', left);
     uint32_t len = left;
-    if (end != NULL) len = (size_t)(end - start) & UINT32_MAX;
+    if (end != NULL) len = core_at_most_u32((size_t)(end - start), left);
     *line = (core_str_t){start, len};
     return end == NULL ? left : len + 1u;
 }
@@ -87,18 +88,39 @@ static bool viewlog_is_count(const viewlog_room *room, core_str_t line) {
     return !room->plain && core_str_starts_with(line, core_str_from_cstr("step done ("));
 }
 
+typedef struct viewlog_mark {
+    core_buf_t buf;
+    unsigned char flag;
+    bool root_done;
+    bool failed;
+} viewlog_mark;
+
+static viewlog_mark viewlog_save(const viewlog_room *room) {
+    size_t depth = room->writer.depth;
+    unsigned char flag = depth > 0u ? room->writer.flags[depth - 1u] : 0u;
+    return (viewlog_mark){.buf = room->buf, .flag = flag, .root_done = room->writer.root_done, .failed = room->writer.failed};
+}
+
+static void viewlog_restore(viewlog_room *room, const viewlog_mark *mark) {
+    room->buf = mark->buf;
+    if (room->buf.len < room->buf.cap) room->buf.data[room->buf.len] = '\0';
+    if (room->writer.depth > 0u) room->writer.flags[room->writer.depth - 1u] = mark->flag;
+    room->writer.root_done = mark->root_done;
+    room->writer.failed = mark->failed;
+}
+
 static bool viewlog_take(viewlog_room *room, core_str_t line, uint32_t limit, bool *shown) {
-    viewlog_room saved = *room;
+    viewlog_mark saved = viewlog_save(room);
     *shown = false;
     if (viewlog_is_count(room, line)) return true;
     if (room->plain) json_w_string(&room->writer, line);
     else viewlog_pieces(&room->writer, line);
     if (core_buf_overflow(&room->buf) || (json_w_ok(&room->writer) && !viewlog_fits(room, limit))) {
-        *room = saved;
+        viewlog_restore(room, &saved);
         return false;
     }
     if (json_w_ok(&room->writer)) *shown = true;
-    else *room = saved;
+    else viewlog_restore(room, &saved);
     return true;
 }
 
@@ -154,7 +176,7 @@ static viewlog_said viewlog_write(const viewlog_text *viewlog, viewlog_cursor *c
     }
     viewlog_close(&room);
     if (core_buf_overflow(&room.buf) || !json_w_done(&room.writer)) return VIEWLOG_SAID_ROOM;
-    sink->len = core_buf_len(&room.buf) & UINT32_MAX;
+    sink->len = core_at_most_u32(core_buf_len(&room.buf), sink->cap);
     viewlog_move(viewlog, cursor, walk.next, walk.shown);
     return VIEWLOG_SAID_UNIT;
 }

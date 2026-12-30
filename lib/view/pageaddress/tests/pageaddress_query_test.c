@@ -21,7 +21,8 @@ static void t_every_name_is_read_and_written(ctest_t *test) {
                                        "/further?night=2026-12-26", "/further?month=2026-12", "/further?span=week", "/further?span=month",
                                        "/further?span=last_month,on=1", "/edit/loan?pick=restock_2", "/choose/0123456789abcdef0123456789abcdef/x?after=a.1",
                                        "/edit/loan?try=16.before", "/edit/loan?try=0", "/edit/loan?try=abc", "/edit/loan?try=1x", "/edit/loan?try=99999999999",
-                                       "/edit/loan?try=16.", "/edit/loan?try=0.before", "/edit/loan?try=16.after", "/edit/loan?try=.before"};
+                                       "/edit/loan?try=16.", "/edit/loan?try=0.before", "/edit/loan?try=16.after", "/edit/loan?try=.before",
+                                       "/edit/loan?try=11111111111111111111111111111111111111111111111111111111111111111"};
     for (size_t index = 0; index < sizeof good / sizeof good[0]; index++) CHECK(test, address_kit_round_trip(good[index]));
 }
 
@@ -30,8 +31,7 @@ static void t_a_value_outside_its_rule_is_refused(ctest_t *test) {
                                       "/edit/loan?try=", "/cafe?part=x", "/further?span=year", "/further?night=2019-01-01",
                                       "/further?month=2026-13", "/further?on=", "/edit/loan?pick=a__b", "/edit/loan?from=night",
                                       "/edit/loan?from=/nowhere", "/edit/loan?from=/loans?after=b.1",
-                                      "/edit/loan?try=-1", "/edit/loan?try=1-2", "/edit/loan?try=1 2", "/edit/loan?try=1/2",
-                                      "/edit/loan?try=11111111111111111111111111111111111111111111111111111111111111111"};
+                                      "/edit/loan?try=-1", "/edit/loan?try=1-2", "/edit/loan?try=1 2", "/edit/loan?try=1/2"};
     pageaddress address;
     for (size_t index = 0; index < sizeof bad / sizeof bad[0]; index++) CHECK(test, !address_kit_reads(bad[index], &address));
 }

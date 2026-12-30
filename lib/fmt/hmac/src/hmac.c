@@ -78,26 +78,26 @@ static bool hmac_digest_pads(hmac_work *work, const uint8_t *msg, size_t ml, uin
     return sha256_cat((sha256_pair){work->pad, sizeof work->pad, work->inner, sizeof work->inner}, out);
 }
 
-bool hmac_sha256(const uint8_t *key, size_t kl, const uint8_t *msg, size_t ml, uint8_t out[SHA256_DIGEST_BYTES]) {
-    if (out == NULL || (key == NULL && kl > 0) || (msg == NULL && ml > 0)) {
+bool hmac_sha256(hmac_bytes_t key, hmac_bytes_t msg, uint8_t out[SHA256_DIGEST_BYTES]) {
+    if (out == NULL || (key.ptr == NULL && key.len > 0) || (msg.ptr == NULL && msg.len > 0)) {
         return false;
     }
     hmac_work work;
     memset(work.k0, 0, sizeof work.k0);
-    bool ok = key_block(key, kl, work.k0);
+    bool ok = key_block(key.ptr, key.len, work.k0);
     if (ok) {
-        ok = hmac_digest_pads(&work, msg, ml, out);
+        ok = hmac_digest_pads(&work, msg.ptr, msg.len, out);
     }
     hmac_wipe(&work);
     return ok;
 }
 
-bool hmac_sha256_verify(const uint8_t *key, size_t kl, const uint8_t *msg, size_t ml, const uint8_t *tag, size_t tl) {
+bool hmac_sha256_verify(hmac_bytes_t key, hmac_bytes_t msg, hmac_bytes_t tag) {
     uint8_t mac[SHA256_DIGEST_BYTES];
-    bool ok = tag != NULL && tl == SHA256_DIGEST_BYTES && hmac_sha256(key, kl, msg, ml, mac);
+    bool ok = tag.ptr != NULL && tag.len == SHA256_DIGEST_BYTES && hmac_sha256(key, msg, mac);
     uint8_t diff = 0;
     for (size_t i = 0; ok && i < SHA256_DIGEST_BYTES; i++) {
-        diff |= (mac[i] ^ tag[i]);
+        diff |= (mac[i] ^ tag.ptr[i]);
     }
     mbedtls_platform_zeroize(mac, sizeof mac);
     return ok && diff == 0;

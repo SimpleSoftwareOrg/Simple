@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/house/cases/cases_ask/src/cases_ask_glue.h"
 
 enum { OPEN_KEYS = 7, PLACES = 2, STATUSES = 4, REASONS = 2 };
@@ -75,13 +76,13 @@ static void number_case(const cases_ask_run *run, open_draft *draft) {
 }
 
 static void room_for(const cases_ask_run *run, const open_draft *draft) {
-    uint32_t need = (draft->title.len + draft->description.len) & UINT32_MAX;
+    uint32_t need = core_at_most_u32(draft->title.len, CASES_TITLE_MAX) + core_at_most_u32(draft->description.len, CASES_DESCRIPTION_MAX);
     if (args_failing(run->reader) || cases_keep_room(run->facts.text, draft->event.case_id) >= need) return;
     cases_ask_limit(run, "Refused: the case texts are full; write a shorter description; nothing was changed.");
 }
 
 static bool send_case(const cases_ask_run *run, const open_draft *draft) {
-    uint32_t bytes = (draft->title.len + draft->description.len) & UINT32_MAX;
+    uint32_t bytes = core_at_most_u32(draft->title.len, CASES_TITLE_MAX) + core_at_most_u32(draft->description.len, CASES_DESCRIPTION_MAX);
     unsigned char *tail = cases_ask_emit_case_set(run->out, &draft->event, bytes);
     if (tail == NULL) return false;
     memcpy(tail, draft->title.ptr, draft->title.len);
@@ -112,8 +113,8 @@ void cases_ask_open_case(const cases_ask_run *run) {
     read_people(run, &draft);
     if (cases_ask_allowed(run, HOUSE_CASE_CREATE)) number_case(run, &draft);
     room_for(run, &draft);
-    draft.event.title_bytes = draft.title.len & UINT16_MAX;
-    draft.event.description_bytes = draft.description.len & UINT16_MAX;
+    draft.event.title_bytes = core_at_most_u16(draft.title.len, CASES_TITLE_MAX);
+    draft.event.description_bytes = core_at_most_u16(draft.description.len, CASES_DESCRIPTION_MAX);
     if (cases_ask_refused(run) || !send_case(run, &draft)) return;
     run->seen->case_id = draft.event.case_id;
     cases_ask_reply(run, &reply);

@@ -1,4 +1,5 @@
 #include "apps/factory/panels/log/log.h"
+#include "lib/base/core/narrow.h"
 
 #include <string.h>
 
@@ -14,7 +15,7 @@ static uint32_t log_count_lines(const char *text, uint32_t bytes) {
         const char *end = memchr(text + offset, '\n', bytes - offset);
         count++;
         if (end == NULL) break;
-        offset = ((size_t)(end - text) + 1u) & UINT32_MAX;
+        offset = core_at_most_u32((size_t)(end - text) + 1u, bytes);
     }
     return count;
 }

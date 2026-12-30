@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "systems/posting/editorial/text_signs/text_signs.h"
@@ -47,8 +48,11 @@ bool week_text_day_parts(int32_t day_num, week_text_day *parts) {
     if (weekday_num < 0 || weekday_num >= WEEK_TEXT_DAYS) {
         return false;
     }
-    parts->month = date.month & UINT8_MAX;
-    parts->day = date.day & UINT8_MAX;
+    if (date.month < 1 || date.month > WEEK_TEXT_MONTH_MAX || date.day < 1 || date.day > WEEK_TEXT_DAY_MAX) {
+        return false;
+    }
+    parts->month = core_at_most_u8((uint64_t)date.month, WEEK_TEXT_MONTH_MAX);
+    parts->day = core_at_most_u8((uint64_t)date.day, WEEK_TEXT_DAY_MAX);
     parts->weekday = weekdays[weekday_num];
     parts->reserved = 0u;
     return true;

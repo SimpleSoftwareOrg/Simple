@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/factory_crew/work/costs/src/costs_glue.h"
 
 typedef struct costs_acc {
@@ -125,7 +126,7 @@ void costs_row_to_cost_event(const costs_run *run, crew_seat_cost *event) {
     bool has_price = (out_known & CREW_COST_KNOWN_PRICE) != 0;
     bool has_money = (out_known & CREW_COST_KNOWN_MONEY) != 0;
     bool has_share = (out_known & CREW_COST_KNOWN_SHARE) != 0;
-    uint32_t share_ppm = run->figures.share_ppm & UINT32_MAX;
+    uint32_t share_ppm = core_at_most_u32(run->figures.share_ppm, UINT32_MAX);
     *event = (crew_seat_cost){.run = run->run, .item = run->item, .goal = run->goal, .account = run->account,
                               .list_price = has_price ? clamp_event_amount(run->figures.list_price) : 0,
                               .money_paid = has_money ? clamp_event_amount(run->figures.money_paid) : 0,

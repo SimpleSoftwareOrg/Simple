@@ -24,16 +24,11 @@ static int same_prefix(const uint8_t *a, const uint8_t *b, size_t n) {
     return 1;
 }
 
-typedef struct hmac_bytes_t {
-    const uint8_t *ptr;
-    size_t len;
-} hmac_bytes_t;
-
 static void expect(ctest_t *t, hmac_bytes_t key, hmac_bytes_t msg, const char *hex) {
     uint8_t want[32];
     unhex(hex, want, 32);
     memset(OUT, 0xA5, sizeof OUT);
-    CHECK(t, hmac_sha256(key.ptr, key.len, msg.ptr, msg.len, OUT));
+    CHECK(t, hmac_sha256(key, msg, OUT));
     CHECK_EQ_MEM(t, OUT, 32, want, 32);
     for (size_t i = 32; i < sizeof OUT; i++) CHECK(t, OUT[i] == 0xA5);
 }
@@ -70,9 +65,10 @@ static void t_case5_truncated_128(ctest_t *t) {
     unhex("a3b6167473100ee06e0c796c2955552b", want, 16);
     memset(KEY, 0x0c, 20);
     memset(OUT, 0, sizeof OUT);
-    CHECK(t, hmac_sha256(KEY, 20, (const uint8_t *)m, strlen(m), OUT));
+    CHECK(t, hmac_sha256((hmac_bytes_t){KEY, 20}, (hmac_bytes_t){(const uint8_t *)m, strlen(m)}, OUT));
     CHECK(t, same_prefix(OUT, want, 16));
-    CHECK(t, !hmac_sha256_verify(KEY, 20, (const uint8_t *)m, strlen(m), want, 16));
+    CHECK(t, !hmac_sha256_verify((hmac_bytes_t){KEY, 20}, (hmac_bytes_t){(const uint8_t *)m, strlen(m)},
+                                 (hmac_bytes_t){want, 16}));
 }
 
 static void t_case6_key_larger_than_block(ctest_t *t) {
@@ -95,14 +91,17 @@ static void t_cases_verify_true(ctest_t *t) {
     uint8_t tag[32];
     memset(KEY, 0x0b, 20);
     unhex("b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7", tag, 32);
-    CHECK(t, hmac_sha256_verify(KEY, 20, (const uint8_t *)"Hi There", 8, tag, 32));
+    CHECK(t, hmac_sha256_verify((hmac_bytes_t){KEY, 20}, (hmac_bytes_t){(const uint8_t *)"Hi There", 8},
+                                (hmac_bytes_t){tag, 32}));
     unhex("5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843", tag, 32);
     const char *m2 = "what do ya want for nothing?";
-    CHECK(t, hmac_sha256_verify((const uint8_t *)"Jefe", 4, (const uint8_t *)m2, strlen(m2), tag, 32));
+    CHECK(t, hmac_sha256_verify((hmac_bytes_t){(const uint8_t *)"Jefe", 4},
+                                (hmac_bytes_t){(const uint8_t *)m2, strlen(m2)}, (hmac_bytes_t){tag, 32}));
     memset(KEY, 0xaa, 131);
     const char *m6 = "Test Using Larger Than Block-Size Key - Hash Key First";
     unhex("60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54", tag, 32);
-    CHECK(t, hmac_sha256_verify(KEY, 131, (const uint8_t *)m6, strlen(m6), tag, 32));
+    CHECK(t, hmac_sha256_verify((hmac_bytes_t){KEY, 131}, (hmac_bytes_t){(const uint8_t *)m6, strlen(m6)},
+                                (hmac_bytes_t){tag, 32}));
 }
 
 CTEST_SUITE("hmac_rfc4231",

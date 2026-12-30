@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/pos/catalog/pos_reasons.h"
 #include "systems/outside/icash/icash_sync/src/icash_sync_part.h"
 #include "systems/outside/icash/icash_text/icash_text.h"
@@ -69,7 +70,7 @@ static void raise_stop(ev_out *out, uint32_t which, const icash_sync_doubtful *f
     notify_raise raise = {.kind = NOTIFY_KIND_POS_UNCONFIRMED};
     unsigned char *tail;
     title.len = icash_text_cut(title, NOTIFY_TITLE_MAX);
-    raise.title_bytes = title.len & UINT16_MAX;
+    raise.title_bytes = core_at_most_u16(title.len, NOTIFY_TITLE_MAX);
     put_word(raise.subject, found->change);
     put_word(raise.subject + WHICH_AT, which + 1u);
     put_word(raise.subject + REV_AT, found->rev);

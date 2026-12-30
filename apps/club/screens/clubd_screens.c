@@ -104,6 +104,13 @@ const clubd_pages *clubd_pages_tried_in(clubd_screens_room *held, clubd_pages *p
     return clubd_pages_fresh(pages, book, &work) && pages->tried_laid ? pages : NULL;
 }
 
+static bool screens_menu_fits(const clubd_screens_room *held, const screenfile_page *page, core_buf_t *why) {
+    static const char full[] = "menu: all 15 places are taken, so take another page out of the menu first or leave 'menu' out.";
+    if (clubd_pages_menu_takes(&held->pages, page)) return true;
+    if (why != NULL) core_buf_put_str(why, core_str_from_cstr(full));
+    return false;
+}
+
 static bool screens_place_fits(clubd_screens_room *held, const screenfile_page *page, const screenbook_book *book, const screenfile_desk *desk) {
     static const char *const faults[] = {
         [PAGEADDRESS_SOUND] = "",
@@ -115,7 +122,7 @@ static bool screens_place_fits(clubd_screens_room *held, const screenfile_page *
         [PAGEADDRESS_TOO_LONG] = "address: is too long, or there are too many pages.",
         [PAGEADDRESS_CIRCLE] = "parent: the pages lead back to themselves.",
     };
-    if (!screens_pages_fresh(held, book, desk->scratch)) return false;
+    if (!screens_pages_fresh(held, book, desk->scratch) || !screens_menu_fits(held, page, desk->why)) return false;
     pageaddress_fault fault = clubd_pages_fits(&held->pages, page);
     if (fault != PAGEADDRESS_SOUND && desk->why != NULL) core_buf_put_str(desk->why, core_str_from_cstr(faults[fault]));
     return fault == PAGEADDRESS_SOUND;
@@ -135,12 +142,23 @@ static bool screens_fits(clubd_screens_room *held, const screenfile_desk *desk, 
     return clubd_screens_blocks_there(page, change, desk->why);
 }
 
+static bool screens_menu_gives_way(clubd_screens_room *held, const clubd_screens_change *change, core_buf_t *why) {
+    core_arena_t room;
+    core_arena_t scratch;
+    screenfile_desk desk;
+    core_str_t text = {0};
+    if (change->kind != SCREENBOOK_PAGE || !clubd_screens_standard(change->kind, change->name, &text)) return true;
+    clubd_screens_desk_in(held, &desk, &room, &scratch);
+    const screenfile_page *page = screenfile_page_read(&desk, &(screenfile_ask){.name = change->name, .text = text});
+    return page == NULL || !screens_pages_fresh(held, change->book, &scratch) || screens_menu_fits(held, page, why);
+}
+
 bool clubd_screens_check_in(clubd_screens_room *held, const clubd_screens_change *change, core_buf_t *why) {
     core_arena_t room;
     core_arena_t scratch;
     screenfile_desk desk;
     clubd_screens_desk_in(held, &desk, &room, &scratch);
-    if (change->back && change->text.len == 0) return clubd_screens_may_leave(&desk, change, why);
+    if (change->back && change->text.len == 0) return clubd_screens_may_leave(&desk, change, why) && screens_menu_gives_way(held, change, why);
     desk.why = why;
     bool good = screens_fits(held, &desk, change);
     if (!good && why != NULL && core_buf_len(why) == 0) core_buf_put_str(why, core_str_from_cstr("document: does not fit this program."));

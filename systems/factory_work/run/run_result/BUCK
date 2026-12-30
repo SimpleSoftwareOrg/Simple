@@ -15,6 +15,7 @@ c_library(
         "src/run_result_send.h",
     ],
     deps = [
+        "//lib/base/core:core",
         "//lib/rt/evcontract:evcontract",
         "//systems/factory_work/run/run_names:run_names",
         "//systems/factory_work/run/steps:steps",
@@ -41,7 +42,10 @@ c_library(
         "//lib/rt/evtest:evtest",
         "//systems/factory_work/run/catalog:catalog",
     ],
-    deps = ["//systems/factory_work/run/steps:steps"],
+    deps = [
+        "//lib/sim/testfit:testfit",
+        "//systems/factory_work/run/steps:steps",
+    ],
 )
 
 c_test(

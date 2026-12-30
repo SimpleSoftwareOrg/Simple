@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/house/cases/cases_ask/src/cases_ask_glue.h"
 
 enum { SET_KEYS = 4, GET_KEYS = 1 };
@@ -59,11 +60,14 @@ static void name_profile(const cases_ask_run *run, person_draft *draft) {
 }
 
 static void room_for(const cases_ask_run *run, person_draft *draft) {
-    uint32_t need = (draft->texts.alias.len + draft->texts.description.len + draft->texts.contacts.len) & UINT32_MAX;
+    uint16_t alias_bytes = core_at_most_u16(draft->texts.alias.len, CASES_ALIAS_MAX);
+    uint16_t description_bytes = core_at_most_u16(draft->texts.description.len, CASES_PROFILE_DESCRIPTION_MAX);
+    uint16_t contacts_bytes = core_at_most_u16(draft->texts.contacts.len, CASES_CONTACTS_MAX);
+    uint32_t need = (uint32_t)alias_bytes + description_bytes + contacts_bytes;
     if (args_failing(run->reader)) return;
-    draft->event.alias_bytes = draft->texts.alias.len & UINT16_MAX;
-    draft->event.description_bytes = draft->texts.description.len & UINT16_MAX;
-    draft->event.contacts_bytes = draft->texts.contacts.len & UINT16_MAX;
+    draft->event.alias_bytes = alias_bytes;
+    draft->event.description_bytes = description_bytes;
+    draft->event.contacts_bytes = contacts_bytes;
     if (cases_file_people_room(run->facts.people, draft->event.profile) >= need) return;
     cases_ask_limit(run, "Refused: the profile texts are full; write shorter texts; nothing was changed.");
 }

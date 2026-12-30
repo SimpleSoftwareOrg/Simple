@@ -29,9 +29,11 @@ size_t d1_request_uuid_text(const uint8_t identity[D1_ID_BYTES], char out[D1_REQ
     return D1_REQUEST_UUID_TEXT_BYTES;
 }
 
+static const char decimal_digits[] = "0123456789";
+
 static void put_two(char *out, int64_t value) {
-    out[0] = ('0' + value / CORE_DECIMAL_BASE) & INT8_MAX;
-    out[1] = '0' + value % CORE_DECIMAL_BASE;
+    out[0] = decimal_digits[value / CORE_DECIMAL_BASE];
+    out[1] = decimal_digits[value % CORE_DECIMAL_BASE];
 }
 
 size_t d1_request_key_text(int64_t millis, char out[D1_REQUEST_KEY_TEXT_BYTES]) {
@@ -44,7 +46,7 @@ size_t d1_request_key_text(int64_t millis, char out[D1_REQUEST_KEY_TEXT_BYTES]) 
     out[D1_REQUEST_DAY_TEXT_BYTES] = 'T';
     if (eutime_clock_to_text(core_clamp_i32(rest / CORE_MILLIS_PER_SECOND), out + CLOCK_AT, EUTIME_CLOCK_TEXT_BYTES) == 0) return 0;
     out[EUTIME_STAMP_TEXT_BYTES] = '.';
-    out[MILLIS_AT] = ('0' + rest % CORE_MILLIS_PER_SECOND / HUNDRED) & INT8_MAX;
+    out[MILLIS_AT] = decimal_digits[rest % CORE_MILLIS_PER_SECOND / HUNDRED];
     put_two(out + MILLIS_AT + 1, rest % HUNDRED);
     return D1_REQUEST_KEY_TEXT_BYTES;
 }

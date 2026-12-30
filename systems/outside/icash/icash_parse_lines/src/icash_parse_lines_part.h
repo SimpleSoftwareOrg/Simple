@@ -12,6 +12,7 @@ __attribute__((warn_unused_result)) bool icash_parse_lines_head(const icash_line
                                                                 mix_put_receipt_lines *head);
 void icash_parse_lines_line(const icash_lines_line *line, const icash_parse_receipts_tills *tills, mix_receipt_line *into);
 
+_Static_assert(ICASH_LINES_MAX == ICASH_PARSE_LINES_PARTS * MIX_LINES_MAX, "the lines of a receipt fill the parts");
 _Static_assert(sizeof(mix_put_receipt_lines) == ICASH_PARSE_LINES_HEAD_BYTES, "the head of a lines record");
 _Static_assert(sizeof(mix_receipt_line) == ICASH_PARSE_LINES_LINE_BYTES, "one line of a lines record");
 

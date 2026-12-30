@@ -52,19 +52,19 @@ void look_kit_two_projects(uint32_t repository_bytes) {
     look_kit_projects.count = 2;
     for (uint32_t index = 0; index < look_kit_projects.count; index++) {
         project_row *row = &look_kit_projects.rows[index];
-        row->facts = (project_set){.project = index + 1u, .state = PROJECT_OPEN, .repository_bytes = repository_bytes & UINT16_MAX};
+        row->facts = (project_set){.project = index + 1u, .state = PROJECT_OPEN, .repository_bytes = testfit_u16(repository_bytes)};
         memset(row->repository, 'W', repository_bytes);
     }
 }
 
 void look_kit_list(const char *text, uint32_t count) {
     look_kit_issues.count = count;
-    look_kit_issues.text_bytes = strlen(text) & UINT32_MAX;
+    look_kit_issues.text_bytes = testfit_u32(strlen(text));
     memcpy(look_kit_issues.text, text, look_kit_issues.text_bytes);
 }
 
 void look_kit_rows(const char *rows) {
-    run_screen_keep_rows(&look_kit_view, rows, strlen(rows) & UINT32_MAX);
+    run_screen_keep_rows(&look_kit_view, rows, testfit_u32(strlen(rows)));
 }
 
 run_screen_patch *look_kit_patch(uint32_t part, uint32_t parts) {

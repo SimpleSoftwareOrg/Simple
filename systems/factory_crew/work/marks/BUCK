@@ -30,6 +30,7 @@ c_library(
     name = "bench",
     srcs = ["tests/marks_bench.c"],
     headers = ["tests/marks_bench.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":marks",
         "//lib/rt/evtest:evtest",

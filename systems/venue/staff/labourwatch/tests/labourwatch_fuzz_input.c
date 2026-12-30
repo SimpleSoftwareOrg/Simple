@@ -86,7 +86,7 @@ static void fill_pending(fuzz_reader *input, labourwatch_raises *raises) {
         uint8_t choice = labourwatch_fuzz_byte(input);
         pending->used = marks[choice % 4u];
         pending->seq = slot % SMALL_SEQS;
-        fuzz_world_subject((slot + choice) & UINT8_MAX, &pending->pair.kind, pending->pair.subject);
+        fuzz_world_subject(testfit_low_u8(slot + choice), &pending->pair.kind, pending->pair.subject);
         if (choice / 4u % 4u == 1u) pending->pair.subject[NOTIFY_SUBJECT_BYTES - 1u] = 1;
         if (choice / 4u % 4u == 2u) pending->pair.kind = NOTIFY_KIND_CARD_GAP;
         if (choice / 4u % 4u == 3u && slot % 2u == 0u) pending->used = 0;
