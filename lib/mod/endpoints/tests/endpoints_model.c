@@ -1,5 +1,6 @@
 #include "lib/mod/endpoints/tests/endpoints_model.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 #include "lib/sim/testfit/testfit.h"
@@ -179,7 +180,9 @@ static void store(model_case *current) {
     const declare_row *head = &current->record->row;
     uint8_t count = head->row_kind == DECLARE_ENDPOINT ? 1 : endpoints_model_count(head->row_kind);
     memset(row->texts, 0, sizeof row->texts);
-    for (int index = 0; index < count && !current->retired; index++) (void)pool_put(&row->texts[index], current->view.texts[index]);
+    for (int index = 0; index < count && !current->retired; index++) {
+        if (!pool_put(&row->texts[index], current->view.texts[index])) abort();
+    }
     row->stamp = ++model_table.stamp;
     row->address = head->address;
     row->row = head->row;
