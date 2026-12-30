@@ -81,6 +81,7 @@ static pown_result search_run(look *now, pown_span run) {
         const uintptr_t place = run.start + index * sizeof(uintptr_t);
         if (!lies_in(search->file, room.words[index]) || !is_meant(now, place, room.words[index])) continue;
         search->where = place;
+        search->found = room.words[index];
         return POWN_FOUND;
     }
     return POWN_NOTHING;
@@ -203,6 +204,7 @@ pown_result pown_begin(pown_search *search) {
     search->marked = opened && changes_are_marked();
     search->place = search->marked ? 0 : UINTPTR_MAX;
     search->where = 0;
+    search->found = 0;
     search->words = 0;
     search->last_words = 0;
     return opened && search->file.start < search->file.end && search->part_count > 0 && search->part_count <= POWN_PARTS ? POWN_GOING : POWN_FAILED;

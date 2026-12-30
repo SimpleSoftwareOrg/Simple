@@ -7,9 +7,11 @@
 
 #include "ctest/ctest.h"
 #include "lib/io/posix_own/posix_own.h"
+#include "lib/io/posix_own/tests/stack_kit.h"
 
 enum { PAGE = 4096, PAGES = 64, BYTES = PAGE * PAGES, PLACE = PAGE * 40 + 24, FILE_BYTES = PAGE * 4, MANY_PAGES = POWN_TURN_PAGES * 3 };
 enum { HEAD_BYTES = 256, TURNS_MOST = 1000, MIDDLE = PAGE + 8, DEEPER = 448 };
+enum { LEFT_BEHIND = 0x5a5a5a5a, ONLY_FOR_THE_CALLS = 1024, SHALLOW_BYTES = 16384 };
 
 static _Alignas(PAGE) unsigned char pages[BYTES];
 static _Alignas(PAGE) unsigned char many[MANY_PAGES * PAGE];
@@ -81,7 +83,7 @@ __attribute__((noinline)) static bool is_found_at(void *place) {
     bool found;
     memcpy(&before, place, sizeof before);
     put(place, MIDDLE);
-    found = searched() == POWN_FOUND && search.where == pown_address(place);
+    found = searched() == POWN_FOUND && search.where == pown_address(place) && search.found >= search.file.start && search.found < search.file.end;
     memcpy(place, &before, sizeof before);
     return found;
 }
@@ -215,6 +217,26 @@ static void t_a_program_that_did_not_open_its_memory_is_told(ctest_t *test) {
     CHECK_EQ_I64(test, pown_turn(&search), POWN_FAILED);
 }
 
+static void t_nothing_is_left_on_the_stack_after_a_wipe(ctest_t *test) {
+    pown_mark();
+    CHECK_EQ_I64(test, searched(), POWN_NOTHING);
+    stack_kit_paint(LEFT_BEHIND, STACK_KIT_WORDS);
+    CHECK(test, stack_kit_left(LEFT_BEHIND) > STACK_KIT_WORDS - ONLY_FOR_THE_CALLS);
+    stack_kit_paint(LEFT_BEHIND, STACK_KIT_WORDS);
+    CHECK(test, pown_wipe() > 0);
+    CHECK(test, stack_kit_left(LEFT_BEHIND) == 0 || search.narrow);
+}
+
+static void t_a_wipe_says_how_deep_the_stack_was_used(ctest_t *test) {
+    CHECK(test, pown_wipe() > 0);
+    CHECK(test, pown_wipe() < SHALLOW_BYTES);
+    stack_kit_paint(LEFT_BEHIND, STACK_KIT_WORDS);
+    CHECK(test, pown_wipe() <= POWN_STACK_MOST);
+    stack_kit_paint(LEFT_BEHIND, STACK_KIT_DEEP_WORDS);
+    CHECK(test, pown_wipe() > POWN_STACK_MOST);
+    CHECK(test, pown_wipe() < SHALLOW_BYTES);
+}
+
 static int32_t in_a_child(void) {
     int32_t state = -1;
     const pid_t child = fork();
@@ -242,5 +264,7 @@ CTEST_SUITE("posix_own",
             {"a_loop_that_did_not_mark_its_place_is_told", t_a_loop_that_did_not_mark_its_place_is_told},
             {"a_program_that_closed_its_memory_goes_on_searching", t_a_program_that_closed_its_memory_goes_on_searching},
             {"a_program_that_did_not_open_its_memory_is_told", t_a_program_that_did_not_open_its_memory_is_told},
+            {"nothing_is_left_on_the_stack_after_a_wipe", t_nothing_is_left_on_the_stack_after_a_wipe},
+            {"a_wipe_says_how_deep_the_stack_was_used", t_a_wipe_says_how_deep_the_stack_was_used},
             {"a_child_does_not_search_the_memory_of_its_parent", t_a_child_does_not_search_the_memory_of_its_parent},
             {"what_is_no_whole_page_is_refused", t_what_is_no_whole_page_is_refused})

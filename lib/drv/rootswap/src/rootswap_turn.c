@@ -8,11 +8,20 @@ static drvloop *loop_of(const rootswap *swap) {
     return &swap->running.memory->loop;
 }
 
-static void look(rootswap *swap) {
+static rootswap_found look_apart(rootswap *swap, const rootswap_sight *sight, const root_config **config) {
     const rootswap_port *port = &swap->port;
+    rootswap_found found;
+    if (swap->is_beside) rootswap_part_ways(swap);
+    found = port->look(port->context, sight, config);
+    swap->is_beside = found != ROOTSWAP_NOTHING;
+    if (swap->is_beside) rootswap_part_ways(swap);
+    return found;
+}
+
+static void look(rootswap *swap) {
     const root_config *config = NULL;
     const rootswap_sight sight = rootswap_seen(swap);
-    rootswap_found found = port->look(port->context, &sight, &config);
+    const rootswap_found found = look_apart(swap, &sight, &config);
     drvloop_hurry(loop_of(swap), found != ROOTSWAP_NOTHING);
     if (found != ROOTSWAP_FOUND) return;
     swap->other.config = config;
@@ -142,6 +151,14 @@ static int32_t fold_or_drain(rootswap *swap) {
     return swap->step == ROOTSWAP_FOLDING ? fold(swap) : prepare(swap);
 }
 
+static int32_t work_beside(rootswap *swap) {
+    int32_t code;
+    rootswap_part_ways(swap);
+    code = fold_or_drain(swap);
+    rootswap_part_ways(swap);
+    return code;
+}
+
 static int32_t open_step(rootswap *swap) {
     if (swap->step == ROOTSWAP_OPENING) return wait_for_ready(swap);
     if (swap->step == ROOTSWAP_RETURNING) return_with_keys(swap);
@@ -161,7 +178,7 @@ static int32_t one_turn(rootswap *swap) {
         look(swap);
         return ROOT_GOING;
     }
-    return swap->step >= ROOTSWAP_OPENING ? open_step(swap) : fold_or_drain(swap);
+    return swap->step >= ROOTSWAP_OPENING ? open_step(swap) : work_beside(swap);
 }
 
 static int32_t gives_up(rootswap *swap) {

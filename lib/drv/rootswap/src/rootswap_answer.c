@@ -5,7 +5,7 @@
 #include "lib/drv/roottimes/roottimes.h"
 #include "lib/drv/rootswap/src/rootswap_internal.h"
 
-enum { FIRST_TURNS = 2 };
+enum { FIRST_TURNS = 2, KIB = 1024 };
 
 static uint64_t first_answer(const rootswap *swap) {
     const uint64_t answered = swap->running.memory->sockets.answered_ms;
@@ -21,19 +21,26 @@ static bool nobody_waits(const rootswap *swap) {
     return wait > 0;
 }
 
+static void put_numbers(core_buf_t *line, const rootswap *swap, uint64_t waited_ms) {
+    root_line_put(line, "; requests waited ");
+    core_buf_put_u64(line, waited_ms);
+    root_line_put(line, " ms");
+    if (!swap->came_back) {
+        root_line_put(line, ", tool rows waited for ");
+        core_buf_put_u64(line, swap->rows_waited);
+    }
+    root_line_put(line, ", stack ");
+    core_buf_put_u64(line, swap->stack_used / KIB);
+    root_line_put(line, " KiB");
+}
+
 void rootswap_say_waited(rootswap *swap) {
     const root_crew crew = root_crew_of(&swap->running);
     const root_times_switch how = {.before = &swap->before, .waited_ms = first_answer(swap) - swap->shut_ms, .came_back = swap->came_back};
     core_buf_t line;
     root_line_open(&crew, &line);
     root_line_put(&line, swap->came_back ? "back to the application before" : "exchanged");
-    root_line_put(&line, "; requests waited ");
-    core_buf_put_u64(&line, how.waited_ms);
-    root_line_put(&line, " ms");
-    if (!swap->came_back) {
-        root_line_put(&line, ", tool rows waited for ");
-        core_buf_put_u64(&line, swap->rows_waited);
-    }
+    put_numbers(&line, swap, how.waited_ms);
     root_line_say(&crew, &line, swap->came_back);
     root_times_switched(&crew, &how);
     memset(&swap->before, 0, sizeof swap->before);

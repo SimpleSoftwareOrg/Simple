@@ -184,19 +184,17 @@ static bool is_kept_waiting(void) {
 
 static void t_where_nobody_is_checked_it_goes_on_and_says_so(ctest_t *test) {
     CHECK(test, serves_and_falls_silent("ACCESS_MODE=log\n"));
-    CHECK(test, passes(2) && swap_kit.end == ROOTSWAP_SWITCHED && swap_kit_running() == 1);
+    CHECK(test, swap_kit_turns_until(1) == ROOT_GOING && swap_kit.end == ROOTSWAP_SWITCHED && swap_kit_running() == 1);
     CHECK_EQ_STR(test, swap_kit.sentence, UNPROVEN);
     CHECK_EQ_U64(test, fx_said_count(UNPROVEN), 1);
     CHECK(test, fx_exchanges == 2 && swap_kit_keys() == 0);
-    is_silent = false;
-    CHECK(test, passes(MANY_MINUTES * MINUTE_SECONDS) && swap_kit_running() == 1);
-    CHECK_EQ_U64(test, swap_kit_keys(), 1);
+    CHECK(test, !is_at_hand(rootswap_one.signin.wire.host, rootswap_one.signin.path_written));
 }
 
 static void t_where_nobody_is_checked_a_good_answer_is_used(ctest_t *test) {
     CHECK(test, serves_and_falls_silent("ACCESS_MODE=log\n"));
     is_silent = false;
-    CHECK(test, passes(2) && swap_kit.end == ROOTSWAP_SWITCHED);
+    CHECK(test, swap_kit_turns_until(1) == ROOT_GOING && swap_kit.end == ROOTSWAP_SWITCHED);
     CHECK_EQ_U64(test, swap_kit.keys_at_settle, 1);
     CHECK_EQ_STR(test, swap_kit.sentence, "");
     CHECK_EQ_U64(test, fx_exchanges, 2);
@@ -205,7 +203,7 @@ static void t_where_nobody_is_checked_a_good_answer_is_used(ctest_t *test) {
 static void t_the_way_back_does_not_wait_for_keys_nobody_needs(ctest_t *test) {
     CHECK(test, serves_and_falls_silent("ACCESS_MODE=log\n"));
     swap_kit.settles_that_fail = 1;
-    CHECK(test, passes(2) && swap_kit.end == ROOTSWAP_BACK && swap_kit_running() == 0);
+    CHECK(test, swap_kit_turns_until(1) == ROOT_GOING && swap_kit.end == ROOTSWAP_BACK && swap_kit_running() == 0);
     CHECK_EQ_U64(test, fx_exchanges, 2);
 }
 

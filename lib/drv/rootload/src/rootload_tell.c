@@ -37,13 +37,20 @@ void rootload_tell_loaded(const char *program, const rootload *load) {
     write_line(STDOUT_FILENO, &line);
 }
 
-void rootload_tell_left(const char *program, const char *name, uintptr_t place) {
+void rootload_tell_left(const char *program, const rootload_trace *trace) {
     core_buf_t line;
     if (!core_buf_init(&line, bytes, sizeof bytes)) return;
     core_buf_put_str(&line, core_str_from_cstr(program));
     core_buf_put_str(&line, core_str_from_cstr(": the application file before stays loaded, an address of it is left in: "));
-    core_buf_put_str(&line, core_str_from_cstr(name));
+    core_buf_put_str(&line, core_str_from_cstr(trace->name));
     core_buf_put_str(&line, core_str_from_cstr(", at "));
-    core_buf_put_u64(&line, place);
+    core_buf_put_u64(&line, trace->place);
+    if (trace->room < ROOTLOAD_ROOMS) {
+        core_buf_put_str(&line, core_str_from_cstr(" of room "));
+        core_buf_put_u64(&line, trace->room);
+    }
+    core_buf_put_str(&line, core_str_from_cstr("; it points to byte "));
+    core_buf_put_u64(&line, trace->into);
+    core_buf_put_str(&line, core_str_from_cstr(" of the file"));
     write_line(STDERR_FILENO, &line);
 }

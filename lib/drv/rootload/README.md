@@ -104,7 +104,7 @@ Nothing in the event file is lost in any of these cases, the event file is only 
 ## When a file is unloaded
 
 After an exchange, or a refusal, the room of the one that left goes back to the kernel (`host->pages`, `host->page_rooms`) and `lib/io/posix_own` looks through all memory of the program that can be written for an
-address of the code or the data that the file brought. Only when there is none the file is closed. Otherwise it stays loaded, one line says where the address was, and an order is refused
+address of the code or the data that the file brought. Only when there is none the file is closed. Otherwise it stays loaded, one line says where the address was (the byte in the room of an application, when it is in one) and to which byte of the file it points, and an order is refused
 until a later search finds nothing or the program starts again; every new order searches once more. The search begins about a second after the exchange and takes a piece of 4 MiB in
 a turn, so requests are answered in between; the last turn reads the pages that changed meanwhile. The digest of the next file is computed 256 KiB in a turn.
 
