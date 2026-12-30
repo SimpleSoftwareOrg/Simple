@@ -7,7 +7,6 @@ static const char UNWRITTEN[] = "its answer cannot be written";
 static const rootanswer_place place_of_exchange = {
     .offset = 4096, .group = 12, .crc = 77, .digest = "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"};
 
-
 static bool is_dead(const walk_world *world) {
     return walk_disk_is_dead(&world->disk) || world->process != WALK_RUNS;
 }

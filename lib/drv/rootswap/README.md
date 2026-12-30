@@ -65,6 +65,9 @@ of its own waits for nothing.
 
 **What the way back costs.** The old one folds the whole event file while everybody waits. That happens only when the new one failed after the hold began.
 
+**What the hold reads of the event file.** The head, the place, the rows that came last, and one window at the last start record (`evlink_routes_dropped`), whatever the
+length of the file (`rootswap_held_test`).
+
 **Old records.** A system that is new, or a new route with `backfill`, gets the records that were written before it. The runtime looks for them through the whole event file, and until it is
 through no step runs, so the tool table would not be complete and everybody would wait. When the file is above `ROOTSWAP_READ_BACK_COST` (about 2,500 records) such an application is not taken
 while the program runs: the old one serves on, one line says so, and the port keeps the order for the next start (`ROOTSWAP_AT_START`).
