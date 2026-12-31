@@ -9,6 +9,11 @@ const RECENT_MS = 600000;
 const OWN_MS = 60000;
 const OWN_PAGES = 3;
 const READ_MS = 20000;
+const MAX_LINE_MARK = "18446744073709551615";
+const MAX_LINE_MARK_DIGITS = 20;
+const LINE_MARK_PATTERN = /^(?:0|[1-9][0-9]{0,19})$/;
+const LINE_RETRY_MS = 5000;
+const LINE_REQUEUE_GAP_MS = 1000;
 const ROOM_ALL = [512, 2047, 32768, 81920];
 const GO_LINK = /^_go\.(\/.*)$/;
 const BACK_LINK = /^_back\.(\/.*)$/;
@@ -34,8 +39,11 @@ const plainOf = (at) => (typeof at === "string" ? at.split("?")[0] : "");
 const makeKey = (at, layout) => `${at}\n${layout}`;
 const isNotAllowed = (t) => NOT_ALLOWED.test(t);
 const hasMe = (h) => Boolean(h && typeof h.me === "string" && h.me.length > 0);
-const lmOk=(v)=>typeof v==="string"&&/^(?:0|[1-9][0-9]{0,19})$/.test(v)&&(v.length<20||v<="18446744073709551615");
-const lmLt=(a,b)=>a.length!==b.length?a.length<b.length:a<b;
+const isLineMark = (value) =>
+  typeof value === "string" &&
+  LINE_MARK_PATTERN.test(value) &&
+  (value.length < MAX_LINE_MARK_DIGITS || value <= MAX_LINE_MARK);
+const isOlderMark = (first, second) => (first.length !== second.length ? first.length < second.length : first < second);
 
 function roomFits(weight, list) {
   if (!Array.isArray(weight) || weight.length < 4) return false;
@@ -151,70 +159,251 @@ function extractMenu(lines) {
 }
 
 function makePagesCore(onEvent, lineEnv) {
-  const kept = new Map(), blocked = new Set(), formPages = new Set(), openedAt = new Map(), inFlight = new Map(), prefetched = new Set(), lOld = new Map();
+  const kept = new Map(), blocked = new Set(), formPages = new Set(), openedAt = new Map(), inFlight = new Map(), prefetched = new Set();
+  const changedSince = new Map();
   const flags = { hidden: false, down: false, pressing: false, saveData: false, userLook: false, stopped: false };
   let keptBytes = 0, currentMe = null, generation = 0, aheadOk = true, aheadPaused = false, serverPause = 0, tempPause = 0;
-  let prefetching = false, prefetchStop = null, prefetchAt = "", pLive = 0, prefetchTimer = 0, pTim = 0, releaseGap = null, bgActive = 0;
-  let layoutQuery = "", menuList = [], activeMark, recentOnly = false, queue = [], lQ = [], activeAt = "", ownUntil = 0, ownLimit = false;
-  let line = null, lMk = "", lBlk = 0, sAt = "", sLv = null, sFr = 0, sDue = 0;
-  const fOff=()=>FLAGS.every((k)=>!flags[k]);
-  const lFr=(a,m)=>!!(line&&lmOk(m)&&line.told(a,m)&&!lOld.has(a)&&!blocked.has(a));
-  const hasK=(a)=>{for(const e of kept.values())if(e.at===a)return true;};
-  const sClear=(a,m,st)=>{if(m&&lOld.has(a)){if(!lmLt(m,lOld.get(a))){lOld.delete(a);if(a===sAt)sDue=0;}}else if(!m&&!st){lOld.delete(a);if(a===sAt)sDue=0;}};
-  const askS=()=>{if(sDue&&sAt&&fOff()){sDue=0;onEvent({event:"live",at:sAt,renew:1});}};
-  const sScr=(force)=>{const f=lFr(sAt,sLv);if(force||f!==sFr){sFr=f;if(sAt)onEvent({event:"live",at:sAt,fresh:f});}};
-  const leaveS=(a)=>{if(a!==sAt){if(sAt&&lOld.has(sAt)&&hasK(sAt)&&!lQ.includes(sAt)&&prefetchAt!==sAt)lQ.push(sAt);sDue=0;}};
-  const sSet=(a,l)=>{leaveS(a);activeAt=sAt=a;sLv=l;sHold();if(lQ.length){armP();pumpPrefetch();}};
-  const sHold=()=>{
-    if(!line)return;const l=[],s=new Set(),p=(a,m)=>{if(a&&!s.has(a)&&!blocked.has(a)&&lmOk(m)){s.add(a);l.push({at:a,mark:m});}};
-    p(sAt,sLv);const all=[...kept.values()].reverse();
-    for(const e of all)if(e.layout===layoutQuery)p(e.at,e.live);
-    for(const e of all)p(e.at,e.live);
-    line.hold(l,lMk);sScr();
-  };
-  const stopL=()=>{if(pTim){clearTimeout(pTim);pTim=0;}lQ=[];lOld.clear();sAt=lMk="";sLv=null;sFr=sDue=lBlk=0;const o=line;line=null;o?.stop();};
-  const armP=()=>{
-    if(pTim){clearTimeout(pTim);pTim=0;}if(!lQ.length||flags.stopped||!aheadOk)return;
-    const w=Math.max(serverPause,tempPause)-Date.now();
-    if(w>0)pTim=setTimeout(()=>{pTim=0;if(Date.now()>=Math.max(serverPause,tempPause)){aheadPaused=false;pumpPrefetch();}else armP();},w);else aheadPaused=false;
-  };
-  const onCh=(hits,m)=>{
-    if(!line||flags.stopped)return;
-    for(const a of hits){
-      if(blocked.has(a))continue;const on=a===sAt,k=!formPages.has(a)&&hasK(a);if(!on&&!k)continue;
-      const prev=lOld.get(a);if(!prev||lmLt(prev,m))lOld.set(a,m);
-      if(on){sDue=1;sScr();}else if(k&&!lQ.includes(a)&&prefetchAt!==a){prefetched.delete(makeKey(a,layoutQuery));lQ.push(a);}
+  let prefetching = false, prefetchStop = null, prefetchAt = "", prefetchIsChanged = false, prefetchTimer = 0, pauseTimer = 0, releaseGap = null, bgActive = 0;
+  let layoutQuery = "", menuList = [], activeMark, recentOnly = false, queue = [], changedQueue = [], activeAt = "", ownUntil = 0, ownLimit = false;
+  let line = null;
+  let lineMark = "";
+  let lineRefused = false;
+  let shownAt = "";
+  let shownMark = null;
+  let shownIsFresh = null;
+  let renewDue = false;
+
+  const noFlagSet = () => FLAGS.every((key) => !flags[key]);
+  const isFresh = (address, mark) => Boolean(line && isLineMark(mark) && line.told(address, mark) && !changedSince.has(address) && !blocked.has(address));
+  const isKept = (address) => {
+    for (const entry of kept.values()) {
+      if (entry.at === address) return true;
     }
-    askS();if(lQ.length){armP();pumpPrefetch();}
+    return false;
   };
-  const onGn=(list)=>{if(!line||flags.stopped)return;for(const a of list){const on=a===sAt;blockAddress(a);if(on){sDue=1;askS();}}sScr();};
-  const noteL=(m)=>{
-    if(!lmOk(m)||flags.stopped)return;lMk=m;
-    if(!line&&lineEnv?.open)try{line=makeLine({...lineEnv,onChanged:onCh,onGone:onGn,onOver:()=>{lBlk=1;},onState:(o)=>{onEvent({event:"live",open:o});sScr();},onTold:()=>sScr()});}catch{line=null;}
-    if(!line)return;sHold();if(lBlk){lBlk=0;line.again(lMk);}else line.start(lMk);
-  };
-  const backL=(at,ms)=>{aheadPaused=true;lQ.unshift(at);if(ms)tempPause=Math.max(tempPause,Date.now()+ms);armP();};
+
+  function clearPauseTimer() {
+    if (!pauseTimer) return;
+    clearTimeout(pauseTimer);
+    pauseTimer = 0;
+  }
+
+  function clearChanged(address, mark, isStay) {
+    if (mark && changedSince.has(address)) {
+      if (!isOlderMark(mark, changedSince.get(address))) {
+        changedSince.delete(address);
+        if (address === shownAt) renewDue = false;
+      }
+    } else if (!mark && !isStay) {
+      changedSince.delete(address);
+      if (address === shownAt) renewDue = false;
+    }
+  }
+
+  function askForRenew() {
+    if (renewDue && shownAt && noFlagSet()) {
+      renewDue = false;
+      onEvent({ event: "live", at: shownAt, renew: 1 });
+    }
+  }
+
+  function tellShown(force) {
+    const freshNow = isFresh(shownAt, shownMark);
+    if (force || freshNow !== shownIsFresh) {
+      shownIsFresh = freshNow;
+      if (shownAt) onEvent({ event: "live", at: shownAt, fresh: freshNow });
+    }
+  }
+
+  function leaveShown(nextAt) {
+    if (nextAt === shownAt) return;
+    if (shownAt && changedSince.has(shownAt) && isKept(shownAt) && !changedQueue.includes(shownAt) && prefetchAt !== shownAt) {
+      changedQueue.push(shownAt);
+    }
+    renewDue = false;
+  }
+
+  function setShown(nextAt, mark) {
+    leaveShown(nextAt);
+    activeAt = nextAt;
+    shownAt = nextAt;
+    shownMark = mark;
+    holdPages();
+    if (changedQueue.length) {
+      resumeAfterPause();
+      pumpPrefetch();
+    }
+  }
+
+  function holdPages() {
+    if (!line) return;
+    const list = [];
+    const seen = new Set();
+    const add = (address, mark) => {
+      if (address && !seen.has(address) && !blocked.has(address) && isLineMark(mark)) {
+        seen.add(address);
+        list.push({ at: address, mark });
+      }
+    };
+    add(shownAt, shownMark);
+    const all = [...kept.values()].reverse();
+    for (const entry of all) {
+      if (entry.layout === layoutQuery) add(entry.at, entry.live);
+    }
+    for (const entry of all) {
+      add(entry.at, entry.live);
+    }
+    line.hold(list, lineMark);
+    tellShown();
+  }
+
+  function stopLine() {
+    clearPauseTimer();
+    changedQueue = [];
+    changedSince.clear();
+    shownAt = "";
+    lineMark = "";
+    shownMark = null;
+    shownIsFresh = null;
+    renewDue = false;
+    lineRefused = false;
+    const oldLine = line;
+    line = null;
+    oldLine?.stop();
+  }
+
+  function resumeAfterPause() {
+    clearPauseTimer();
+    if (!changedQueue.length || flags.stopped || !aheadOk) return;
+    const waitMs = Math.max(serverPause, tempPause) - Date.now();
+    if (waitMs > 0) {
+      pauseTimer = setTimeout(() => {
+        pauseTimer = 0;
+        if (Date.now() >= Math.max(serverPause, tempPause)) {
+          aheadPaused = false;
+          pumpPrefetch();
+        } else {
+          resumeAfterPause();
+        }
+      }, waitMs);
+    } else {
+      aheadPaused = false;
+    }
+  }
+
+  function whenChanged(hits, mark) {
+    if (!line || flags.stopped) return;
+    for (const address of hits) {
+      if (blocked.has(address)) continue;
+      const onScreen = address === shownAt;
+      const keptCopy = !formPages.has(address) && isKept(address);
+      if (!onScreen && !keptCopy) continue;
+      const previous = changedSince.get(address);
+      if (!previous || isOlderMark(previous, mark)) changedSince.set(address, mark);
+      if (onScreen) {
+        renewDue = true;
+        tellShown();
+      } else if (keptCopy && !changedQueue.includes(address) && prefetchAt !== address) {
+        prefetched.delete(makeKey(address, layoutQuery));
+        changedQueue.push(address);
+      }
+    }
+    askForRenew();
+    if (changedQueue.length) {
+      resumeAfterPause();
+      pumpPrefetch();
+    }
+  }
+
+  function whenGone(list) {
+    if (!line || flags.stopped) return;
+    for (const address of list) {
+      const onScreen = address === shownAt;
+      blockAddress(address);
+      if (onScreen) {
+        renewDue = true;
+        askForRenew();
+      }
+    }
+    tellShown();
+  }
+
+  function onLineState(open) {
+    onEvent({ event: "live", open });
+    tellShown();
+  }
+
+  function openLine() {
+    if (!lineEnv?.open) return null;
+    try {
+      return makeLine({
+        ...lineEnv,
+        onChanged: whenChanged,
+        onGone: whenGone,
+        onOver: () => {
+          lineRefused = true;
+        },
+        onState: onLineState,
+        onTold: () => tellShown(),
+      });
+    } catch {
+      return null;
+    }
+  }
+
+  function startLine(mark) {
+    if (!isLineMark(mark) || flags.stopped) return;
+    lineMark = mark;
+    if (!line) line = openLine();
+    if (!line) return;
+    holdPages();
+    if (lineRefused) {
+      lineRefused = false;
+      line.again(lineMark);
+    } else {
+      line.start(lineMark);
+    }
+  }
+
+  function putBackChanged(at, ms) {
+    aheadPaused = true;
+    changedQueue.unshift(at);
+    if (ms) tempPause = Math.max(tempPause, Date.now() + ms);
+    resumeAfterPause();
+  }
 
   function cancelPrefetch(putBack) {
     if (prefetchTimer) { clearTimeout(prefetchTimer); prefetchTimer = 0; }
     if (releaseGap) { const done = releaseGap; releaseGap = null; done(); }
     if (prefetchStop) {
-      const stop = prefetchStop, at = prefetchAt, tgt = pLive ? lQ : queue;
-      prefetchStop = null; prefetchAt = ""; pLive = 0;
-      if (putBack && at && tgt[0] !== at) tgt.unshift(at);
+      const stop = prefetchStop;
+      const at = prefetchAt;
+      const targetQueue = prefetchIsChanged ? changedQueue : queue;
+      prefetchStop = null;
+      prefetchAt = "";
+      prefetchIsChanged = false;
+      if (putBack && at && targetQueue[0] !== at) targetQueue.unshift(at);
       stop.abort();
     }
   }
 
   function dropStore() {
     generation++; cancelPrefetch();
-    if(pTim){clearTimeout(pTim);pTim=0;}
-    kept.clear(); prefetched.clear(); lOld.clear();
-    keptBytes = 0; queue = []; lQ = []; sLv = null; sDue = 0; sHold();
+    clearPauseTimer();
+    kept.clear();
+    prefetched.clear();
+    changedSince.clear();
+    keptBytes = 0;
+    queue = [];
+    changedQueue = [];
+    shownMark = null;
+    renewDue = false;
+    holdPages();
   }
 
   function clearAll() {
-    stopL(); dropStore();
+    stopLine();
+    dropStore();
     blocked.clear(); formPages.clear(); openedAt.clear(); menuList = []; activeAt = ""; recentOnly = false; currentMe = null; ownUntil = 0; ownLimit = false;
     serverPause = tempPause = 0;
   }
@@ -228,21 +417,34 @@ function makePagesCore(onEvent, lineEnv) {
 
   const noteOpened = (at) => { if (typeof at === "string" && at) openedAt.set(at, Date.now()); };
   const delKey = (k) => { keptBytes -= kept.get(k).bytes; kept.delete(k); };
-  const dropPageAll = (at) => { let hit=0; for (const [k, e] of kept) if (e.at === at) { delKey(k); hit=1; } if(hit) sHold(); };
+  const dropPageAll = (at) => {
+    let removed = false;
+    for (const [k, e] of kept) {
+      if (e.at === at) {
+        delKey(k);
+        removed = true;
+      }
+    }
+    if (removed) holdPages();
+  };
 
   function blockAddress(at) {
     if (!at) return;
     blocked.add(at); dropPageAll(at);
-    queue = queue.filter((q) => q !== at); lQ = lQ.filter((q) => q !== at); lOld.delete(at);
-    if(sAt===at)sLv=null;
+    queue = queue.filter((q) => q !== at);
+    changedQueue = changedQueue.filter((item) => item !== at);
+    changedSince.delete(at);
+    if (shownAt === at) shownMark = null;
     if (prefetchAt === at) cancelPrefetch();
-    sHold(); onEvent({ event: "blocked", at });
+    holdPages();
+    onEvent({ event: "blocked", at });
   }
 
   function wrongPerson(h) {
     if (currentMe === null) return false;
     if (hasMe(h) && h.me === currentMe) return false;
-    stopL(); onEvent({ event: "person", me: hasMe(h) ? h.me : null });
+    stopLine();
+    onEvent({ event: "person", me: hasMe(h) ? h.me : null });
     return true;
   }
 
@@ -251,15 +453,24 @@ function makePagesCore(onEvent, lineEnv) {
     if (bg && currentMe === null) return false;
     const clean = stripDeletes(page.lines);
     if (!clean.some((line) => tryJson(line)?.createSurface)) return false;
-    if (hasForm(clean)) { formPages.add(at); lOld.delete(at); lQ=lQ.filter((q)=>q!==at); dropPageAll(at); return false; }
+    if (hasForm(clean)) {
+      formPages.add(at);
+      changedSince.delete(at);
+      changedQueue = changedQueue.filter((item) => item !== at);
+      dropPageAll(at);
+      return false;
+    }
     if ((currentMe !== null && page.me !== currentMe) || bytes > MAX_BYTES) return true;
     currentMe ??= page.me;
     const stored = clean.length === page.lines.length ? page : { ...page, lines: clean, drop: [] };
-    const key = makeKey(at, layout), old = kept.get(key), live = lmOk(page.live) ? page.live : null;
+    const key = makeKey(at, layout), old = kept.get(key);
+    const live = isLineMark(page.live) ? page.live : null;
     if (old) delKey(key);
     while (kept.size && (kept.size >= MAX_PAGES || keptBytes + bytes > MAX_BYTES)) delKey(kept.keys().next().value);
     kept.set(key, { key, at, layout, page: stored, bytes, fetchedAt: began, me: page.me, mark: reqMark, live });
-    keptBytes += bytes; sClear(at, live); sHold();
+    keptBytes += bytes;
+    clearChanged(at, live);
+    holdPages();
     return true;
   }
 
@@ -268,7 +479,13 @@ function makePagesCore(onEvent, lineEnv) {
     if (!hasMe(h)) return false;
     const bytes = byteLength(text);
     if (!h.stamp || h.ended || h.how !== "new" || isNotAllowed(text) || bytes > MAX_BYTES) return true;
-    try { const ok=storePage(at, layout, readPage(text), bytes, gen, reqMark, began, false); if(ok&&h.me===currentMe)noteL(h.live); return ok; } catch { return false; }
+    try {
+      const ok = storePage(at, layout, readPage(text), bytes, gen, reqMark, began, false);
+      if (ok && h.me === currentMe) startLine(h.live);
+      return ok;
+    } catch {
+      return false;
+    }
   }
 
   function getPage(at, layout, used, heldList) {
@@ -276,7 +493,10 @@ function makePagesCore(onEvent, lineEnv) {
     if (!entry) return null;
     const ageMs = Math.max(0, Date.now() - entry.fetchedAt);
     if (flags.stopped || blocked.has(at) || formPages.has(at) || !entry.me || (currentMe !== null && entry.me !== currentMe) || ageMs > MAX_AGE_MS) {
-      delKey(entry.key); if(!hasK(at))lOld.delete(at); sHold(); return null;
+      delKey(entry.key);
+      if (!isKept(at)) changedSince.delete(at);
+      holdPages();
+      return null;
     }
     kept.delete(entry.key); kept.set(entry.key, entry);
     let page = entry.page;
@@ -293,8 +513,10 @@ function makePagesCore(onEvent, lineEnv) {
       const dropFirst = !roomFits(page.weight, held.map((h) => h.weight));
       page = { ...page, keep, dropFirst };
     }
-    const freshLive=lFr(entry.at,entry.live), oldMark = !freshLive && activeMark !== undefined && entry.mark !== activeMark;
-    return { at: entry.at, page, fetchedAt: entry.fetchedAt, ageMs, stale: lOld.has(entry.at) || (!freshLive && (ageMs > STALE_MS || oldMark)), oldMark, mark: entry.mark, freshLive };
+    const freshLive = isFresh(entry.at, entry.live);
+    const oldMark = !freshLive && activeMark !== undefined && entry.mark !== activeMark;
+    const stale = changedSince.has(entry.at) || (!freshLive && (ageMs > STALE_MS || oldMark));
+    return { at: entry.at, page, fetchedAt: entry.fetchedAt, ageMs, stale, oldMark, mark: entry.mark, freshLive };
   }
 
   function keepStay(at, layout, page, text, reqMark, began) {
@@ -303,12 +525,30 @@ function makePagesCore(onEvent, lineEnv) {
     if (entry.page.stamp !== page.stamp) { dropPageAll(at); return null; }
     const stayLines = renameSurface(page.lines, page.surface, entry.page.surface);
     const merged = mergeStayLines(entry.page.lines, stayLines);
-    if (!merged) { delKey(key); sHold(); return null; }
+    if (!merged) {
+      delKey(key);
+      holdPages();
+      return null;
+    }
     const nl = text.indexOf("\n");
     const headBytes = nl >= 0 ? byteLength(text.slice(0, nl + 1)) : 0;
     const totalBytes = headBytes + linesBytes(merged);
-    if (totalBytes > MAX_BYTES) { delKey(key); sHold(); return null; }
-    const next = { ...entry.page, ...page, how: "new", drop: [], surface: entry.page.surface, lines: merged, clock: page.clock || entry.page.clock, title: page.title || entry.page.title, live: lmOk(page.live)?page.live:null };
+    if (totalBytes > MAX_BYTES) {
+      delKey(key);
+      holdPages();
+      return null;
+    }
+    const next = {
+      ...entry.page,
+      ...page,
+      how: "new",
+      drop: [],
+      surface: entry.page.surface,
+      lines: merged,
+      clock: page.clock || entry.page.clock,
+      title: page.title || entry.page.title,
+      live: isLineMark(page.live) ? page.live : null,
+    };
     storePage(at, layout, next, totalBytes, generation, reqMark, began, false);
     return { surface: entry.page.surface, lines: merged };
   }
@@ -338,11 +578,15 @@ function makePagesCore(onEvent, lineEnv) {
     if (status === 403 || status === 404) { if (reqMe === currentMe) blockAddress(at); return null; }
     if (status < 200 || status >= 300) return null;
     const notAllowed = isNotAllowed(text), live = gen === generation;
-    const settle = (h) => {
-      if (notAllowed) { if (hasMe(h)) blockAddress(at); }
-      else if (h?.ended || h?.how === "over") dropPageAll(at);
-      else return;
-      if (live && !bg && hasMe(h)) sSet(at, null);
+    const settle = (headItem) => {
+      if (notAllowed) {
+        if (hasMe(headItem)) blockAddress(at);
+      } else if (headItem?.ended || headItem?.how === "over") {
+        dropPageAll(at);
+      } else {
+        return;
+      }
+      if (live && !bg && hasMe(headItem)) setShown(at, null);
     };
     if (live && !bg && currentMe === null && hasMe(head)) currentMe = head.me;
     if (!args.parse) { settle(head); if (live && !notAllowed && !head?.ended && head?.how !== "over" && hasMe(head)) noteOpened(at); return null; }
@@ -353,16 +597,37 @@ function makePagesCore(onEvent, lineEnv) {
     const layout = args.layout ?? queryLayout(target);
     let stayKept = null;
     if (live && ok) {
-      const lm = lmOk(page.live) ? page.live : null;
-      if (!bg) { tempPause = 0; if (Date.now() >= serverPause) aheadPaused = false; if (blocked.delete(at)) onEvent({ event: "unblocked", at }); noteOpened(at); leaveS(at); activeAt = sAt = at; sLv = lm; }
-      if (hasForm(page.lines)) { formPages.add(at); lQ = lQ.filter((q) => q !== at); dropPageAll(at); }
+      const pageMark = isLineMark(page.live) ? page.live : null;
+      if (!bg) {
+        tempPause = 0;
+        if (Date.now() >= serverPause) aheadPaused = false;
+        if (blocked.delete(at)) onEvent({ event: "unblocked", at });
+        noteOpened(at);
+        leaveShown(at);
+        activeAt = at;
+        shownAt = at;
+        shownMark = pageMark;
+      }
+      if (hasForm(page.lines)) {
+        formPages.add(at);
+        changedQueue = changedQueue.filter((item) => item !== at);
+        dropPageAll(at);
+      }
       else if (!flags.stopped && page.stamp) {
         if (page.how === "stay") { if (!bg && !formPages.has(at)) stayKept = keepStay(at, layout, page, text, reqMark, began); }
         else { formPages.delete(at); if (page.how === "new") storePage(at, layout, page, byteLength(text), generation, reqMark, began, bg); }
       }
-      sClear(at, lm, page.how === "stay"); noteL(page.live); sHold();
-      if (!bg && lm && lOld.has(at)) { sDue = 1; page = { ...page, stale: true }; }
-      if (lQ.length) { armP(); pumpPrefetch(); }
+      clearChanged(at, pageMark, page.how === "stay");
+      startLine(page.live);
+      holdPages();
+      if (!bg && pageMark && changedSince.has(at)) {
+        renewDue = true;
+        page = { ...page, stale: true };
+      }
+      if (changedQueue.length) {
+        resumeAfterPause();
+        pumpPrefetch();
+      }
     }
     if (bg) return { page, notAllowed, began };
     const held = normalizeHeld(args), usedIds = held.length ? held.map((h) => h.surface) : (Array.isArray(args.used) ? args.used : []);
@@ -429,7 +694,7 @@ function makePagesCore(onEvent, lineEnv) {
         if (after > 0) serverPause = Math.max(serverPause, Date.now() + ms); else tempPause = Math.max(tempPause, Date.now() + ms);
         aheadPaused = true;
         if (answer.status !== 200 || !ahead) cancelPrefetch(true);
-        if (lQ.length) armP();
+        if (changedQueue.length) resumeAfterPause();
         if (!ahead || after > 0) onEvent({ event: "limited", status: answer.status, after });
       }
       if (stop.signal.aborted) return EMPTY;
@@ -468,35 +733,77 @@ function makePagesCore(onEvent, lineEnv) {
   });
 
   async function pumpPrefetch() {
-    if (prefetching || !canPrefetch() || (!lQ.length && !queue.length)) return;
+    if (prefetching || !canPrefetch() || (!changedQueue.length && !queue.length)) return;
     prefetching = true;
     try {
-      while ((lQ.length > 0 || queue.length > 0) && canPrefetch()) {
-        const isL = lQ.length > 0, at = isL ? lQ.shift() : queue.shift(), layout = layoutQuery, key = makeKey(at, layout);
-        if (blocked.has(at) || formPages.has(at) || at === activeAt || (isL ? !lOld.has(at) || !hasK(at) : prefetched.has(key))) continue;
+      while ((changedQueue.length > 0 || queue.length > 0) && canPrefetch()) {
+        const isChanged = changedQueue.length > 0;
+        const at = isChanged ? changedQueue.shift() : queue.shift();
+        const layout = layoutQuery, key = makeKey(at, layout);
+        const skip = isChanged ? !changedSince.has(at) || !isKept(at) : prefetched.has(key);
+        if (blocked.has(at) || formPages.has(at) || at === activeAt || skip) continue;
         const gen = generation, reqMark = activeMark, reqMe = currentMe, stop = prefetchStop = new AbortController();
-        prefetchAt = at; pLive = isL;
+        prefetchAt = at;
+        prefetchIsChanged = isChanged;
         const answer = await doRequest({ target: `/look?at=${at}&${layout}&ahead=1`, timeoutMs: READ_MS, stop, ahead: true });
         const mine = prefetchStop === stop, st = answer.status;
-        if (mine) { prefetchStop = null; prefetchAt = ""; pLive = 0; }
+        if (mine) {
+          prefetchStop = null;
+          prefetchAt = "";
+          prefetchIsChanged = false;
+        }
         if (!mine) break;
-        if (stop.signal.aborted) { isL ? backL(at, 5000) : (aheadPaused = true, queue.unshift(at)); break; }
-        if (gen !== generation || flags.stopped || st === 401) { if (isL && gen !== generation && !flags.stopped && st !== 401 && lOld.has(at) && !lQ.includes(at)) lQ.unshift(at); break; }
-        if (st === 400) { aheadOk = false; queue = []; lQ = []; if (pTim) { clearTimeout(pTim); pTim = 0; } onEvent({ event: "aheadOff" }); break; }
+        if (stop.signal.aborted) {
+          if (isChanged) {
+            putBackChanged(at, LINE_RETRY_MS);
+          } else {
+            aheadPaused = true;
+            queue.unshift(at);
+          }
+          break;
+        }
+        if (gen !== generation || flags.stopped || st === 401) {
+          if (isChanged && gen !== generation && !flags.stopped && st !== 401 && changedSince.has(at) && !changedQueue.includes(at)) {
+            changedQueue.unshift(at);
+          }
+          break;
+        }
+        if (st === 400) {
+          aheadOk = false;
+          queue = [];
+          changedQueue = [];
+          clearPauseTimer();
+          onEvent({ event: "aheadOff" });
+          break;
+        }
         if (st === 403 || st === 404 || (st === 200 && isNotAllowed(answer.text))) {
           if (st !== 200 ? reqMe === currentMe : hasMe(parsedHead(answer.text))) blockAddress(at);
-        } else if (st !== 200) { isL ? backL(at, Date.now() >= Math.max(serverPause, tempPause) ? 5000 : 0) : (aheadPaused = true, queue.unshift(at)); break; }
-        else {
-          const h = parsedHead(answer.text);
-          if (h?.ended || h?.how === "over") { dropPageAll(at); lOld.delete(at); }
-          else if (keepText(at, layout, answer.text, gen, reqMark, answer.began)) {
-            if (lOld.has(at)) { if (!lQ.includes(at)) lQ.push(at); tempPause = Math.max(tempPause, Date.now() + 1000); armP(); }
-            else if (reqMark === activeMark) prefetched.add(key);
+        } else if (st !== 200) {
+          if (isChanged) {
+            putBackChanged(at, Date.now() >= Math.max(serverPause, tempPause) ? LINE_RETRY_MS : 0);
+          } else {
+            aheadPaused = true;
+            queue.unshift(at);
+          }
+          break;
+        } else {
+          const head = parsedHead(answer.text);
+          if (head?.ended || head?.how === "over") {
+            dropPageAll(at);
+            changedSince.delete(at);
+          } else if (keepText(at, layout, answer.text, gen, reqMark, answer.began)) {
+            if (changedSince.has(at)) {
+              if (!changedQueue.includes(at)) changedQueue.push(at);
+              tempPause = Math.max(tempPause, Date.now() + LINE_REQUEUE_GAP_MS);
+              resumeAfterPause();
+            } else if (reqMark === activeMark) {
+              prefetched.add(key);
+            }
           }
         }
-        if ((lQ.length || queue.length) && canPrefetch()) { await waitGap(); if (gen !== generation) break; }
+        if ((changedQueue.length || queue.length) && canPrefetch()) { await waitGap(); if (gen !== generation) break; }
       }
-      if (lQ.length) armP();
+      if (changedQueue.length) resumeAfterPause();
     } finally { prefetching = false; }
   }
 
@@ -504,7 +811,12 @@ function makePagesCore(onEvent, lineEnv) {
     if (!info) return;
     const { at, layout, mark, force } = info;
     const addresses = info.addresses?.length ? info.addresses : info.lines ? extractMenu(info.lines) : null;
-    if (typeof at === "string") { activeAt = at; if (at && at !== sAt) sSet(at, kept.get(makeKey(at, layoutQuery))?.live ?? null); }
+    if (typeof at === "string") {
+      activeAt = at;
+      if (at && at !== shownAt) {
+        setShown(at, kept.get(makeKey(at, layoutQuery))?.live ?? null);
+      }
+    }
     if (typeof layout === "string" && layout !== layoutQuery) { layoutQuery = layout; prefetched.clear(); recentOnly = false; }
     if (Array.isArray(addresses) && addresses.length) menuList = addresses;
     const hadMark = activeMark;
@@ -523,18 +835,29 @@ function makePagesCore(onEvent, lineEnv) {
     if (currentMe === null && typeof next.me === "string" && next.me && !flags.stopped) currentMe = next.me;
     for (const at of Array.isArray(next.blocked) ? next.blocked : []) if (typeof at === "string") blocked.add(at);
     for (const e of Array.isArray(next.opened) ? next.opened : []) if (Array.isArray(e) && typeof e[0] === "string") openedAt.set(e[0], Number(e[1]) || 0);
-    const hadM = activeMark;
-    if (typeof next.layout === "string" && next.layout !== layoutQuery) { layoutQuery = next.layout; sHold(); }
+    const hadMark = activeMark;
+    if (typeof next.layout === "string" && next.layout !== layoutQuery) {
+      layoutQuery = next.layout;
+      holdPages();
+    }
     if (typeof next.activeAt === "string") {
       activeAt = next.activeAt;
-      if (activeAt !== sAt) { const e = kept.get(makeKey(activeAt, layoutQuery)); sSet(activeAt, e && (!next.fetchedAt || next.fetchedAt === e.fetchedAt) ? e.live : null); sScr(1); }
+      if (activeAt !== shownAt) {
+        const entry = kept.get(makeKey(activeAt, layoutQuery));
+        setShown(activeAt, entry && (!next.fetchedAt || next.fetchedAt === entry.fetchedAt) ? entry.live : null);
+        tellShown(true);
+      }
     }
     setMark(next.activeMark);
-    if (line?.state() && hadM !== undefined && activeMark !== hadM && sAt && !lFr(sAt, sLv)) sDue = 1;
-    if (next.due && next.due === sAt && lOld.has(sAt)) sDue = 1;
-    askS();
+    if (line?.state() && hadMark !== undefined && activeMark !== hadMark && shownAt && !isFresh(shownAt, shownMark)) {
+      renewDue = true;
+    }
+    if (next.due && next.due === shownAt && changedSince.has(shownAt)) {
+      renewDue = true;
+    }
+    askForRenew();
     if (!canPrefetch()) cancelPrefetch(true);
-    else if (lQ.length || queue.length) pumpPrefetch();
+    else if (changedQueue.length || queue.length) pumpPrefetch();
   }
 
   const handlers = {
@@ -542,7 +865,13 @@ function makePagesCore(onEvent, lineEnv) {
     judge: (a, id) => judgeAt(a, id),
     extractPress: (a) => extractPress(a.lines, a.source),
     abort: (a) => { const s = inFlight.get(a.id); if (s) { inFlight.delete(a.id); s.abort(); } },
-    noteOpened: (a) => { noteOpened(a.at); if (typeof a.at === "string" && a.at) { activeAt = a.at; sSet(a.at, kept.get(makeKey(a.at, layoutQuery))?.live ?? null); } },
+    noteOpened: (a) => {
+      noteOpened(a.at);
+      if (typeof a.at === "string" && a.at) {
+        activeAt = a.at;
+        setShown(a.at, kept.get(makeKey(a.at, layoutQuery))?.live ?? null);
+      }
+    },
     clear: () => (clearAll(), true),
     dropStore: () => (dropStore(), ownUntil = Date.now() + OWN_MS, ownLimit = true, true),
     nav: () => (nav(), true),
@@ -563,10 +892,16 @@ function makePagesCore(onEvent, lineEnv) {
 }
 
 if (typeof WorkerGlobalScope !== "undefined" && typeof self !== "undefined" && self instanceof WorkerGlobalScope) {
-  const Ws = typeof WebSocket === "function" ? WebSocket : null;
-  const handle = makePagesCore((event) => self.postMessage(event), Ws ? {
-    open: (url) => new Ws(url), now: () => Date.now(), after: (ms, fn) => { const id = setTimeout(fn, ms); return () => clearTimeout(id); },
-    random: () => Math.random(), location: self.location,
+  const Socket = typeof WebSocket === "function" ? WebSocket : null;
+  const handle = makePagesCore((event) => self.postMessage(event), Socket ? {
+    open: (url) => new Socket(url),
+    now: () => Date.now(),
+    after: (ms, fn) => {
+      const id = setTimeout(fn, ms);
+      return () => clearTimeout(id);
+    },
+    random: () => Math.random(),
+    location: self.location,
   } : null);
   self.onmessage = (event) => handle(event.data, (reply) => self.postMessage(reply));
 }

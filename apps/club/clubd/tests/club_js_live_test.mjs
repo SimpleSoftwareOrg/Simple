@@ -807,9 +807,9 @@ async function check9_stopClearsOnSignOutPersonSwitchAndTerminate() {
 }
 
 function makeFaulted(law) {
-  if (law === "a") return { pagesSource: pagesSource.replace("lQ.push(a);", "") };
-  if (law === "b") return { pagesSource: pagesSource.replace("&&!lOld.has(a)", "").replace("lOld.has(entry.at) || ", "") };
-  if (law === "c") return { pagesSource: pagesSource.replace("noteL(page.live);", 'noteL(page.live ?? "0");') };
+  if (law === "a") return { pagesSource: pagesSource.replace("changedQueue.push(address);", "") };
+  if (law === "b") return { pagesSource: pagesSource.replace("&& !changedSince.has(address)", "").replace("changedSince.has(entry.at) || ", "") };
+  if (law === "c") return { pagesSource: pagesSource.replace("startLine(page.live);", 'startLine(page.live ?? "0");') };
   if (law === "d") return {
     notesSource: notesSource.replace("return Math.max(left(), gap, opens || room >= 1 ? 0 : Math.ceil((1 - room) * eachMs));", "return 0;"),
     pagesSource: pagesSource.replace("if (waitMs > 0) return", "if (false) return"),
