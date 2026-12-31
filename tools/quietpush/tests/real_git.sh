@@ -27,16 +27,23 @@ openssl pkey -in "$home/key.pem" -pubout -out "$home/pub.pem" 2>/dev/null
 phone() { printf '{"endpoint":"http://127.0.0.1:%s%s"}\n' "$port" "$2" > "$home/phones/$1.json"; }
 count() { awk 'BEGIN{n=0} /^REQ /{n=n+1} END{print n}' "$work/rec"; }
 
+hex_of_url64() { # what stands on stdin as base64url, in hex
+  local text
+  text=$(tr -- '-_' '+/')
+  case $(( ${#text} % 4 )) in 2) text="${text}==" ;; 3) text="${text}=" ;; esac
+  printf '%s' "$text" | base64 -d | od -An -v -tx1 | tr -d ' \n'
+}
+
 verify_vapid() {
-  local auth token input sig raw rhex shex
+  local auth token input sig raw point own rhex shex
   auth=$(grep -m1 'Authorization:' "$work/rec" | tr -d '\r')
   token=${auth#* t=}; token=${token%%,*}
   input=${token%.*}
   sig=${token##*.}
-  sig=${sig//-/+}; sig=${sig//_//}
-  case $(( ${#sig} % 4 )) in 2) sig="${sig}==" ;; 3) sig="${sig}=" ;; esac
-  printf '%s' "$sig" | base64 -d > "$work/sig.raw"
-  raw=$(od -An -v -tx1 "$work/sig.raw" | tr -d ' \n')
+  raw=$(printf '%s' "$sig" | hex_of_url64)
+  point=$(printf '%s' "${auth#*, k=}" | hex_of_url64)
+  own=$(openssl pkey -in "$home/key.pem" -pubout -outform DER | tail -c 65 | od -An -v -tx1 | tr -d ' \n')
+  [ "${#point}" -eq 130 ] && [ "$point" = "$own" ] || fail "k= is not the public key of the file"
   rhex=${raw:0:64}
   shex=${raw:64}
   printf 'asn1 = SEQUENCE:seq\n[seq]\nr = INTEGER:0x%s\ns = INTEGER:0x%s\n' "$rhex" "$shex" > "$work/asn1.cnf"
