@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # needs: //tools/landfit:landfit //tools/guard:guard
+# reads: tools/landfit tools/testtime
 set -euo pipefail
 
 tool="$1" guard="$2"

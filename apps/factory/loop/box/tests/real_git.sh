@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# reads: apps/factory/loop/box tools/testtime
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 work="$(mktemp -d "${TMPDIR:-/tmp}/check-box-test.XXXXXX")"
