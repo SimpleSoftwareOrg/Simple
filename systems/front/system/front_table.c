@@ -73,8 +73,7 @@ const declare_family front_families[FRONT_FAMILIES] = {
     {.name = "feedback", .title = "Feedback",
      .summary = "Feature requests and bug reports about this server, with comments and statuses. Changes are immediate.", .order = 3},
     {.name = "money", .title = "Money",
-     .summary = "Income per night from the point of sale, and income forecasts. Amounts in euro, VAT included. A forecast "
-               "set here is immediate.",
+     .summary = "Income, forecasts and costs of the nights, in euro, VAT included. Changes are immediate.",
      .order = 4},
     {.name = "pos", .title = "Point of sale",
      .summary = "The bar and door menu on the point-of-sale system (POS): products and categories. Changes wait until the "
@@ -152,10 +151,10 @@ const declare_action front_actions[FRONT_ACTIONS] = {
     {.family = "feedback", .name = "withdraw", .summary = "Withdraw your own open request.", .tool = "withdraw_request"},
     {.family = "feedback", .name = "set_status", .summary = "Move a request to another status.", .tool = "set_request_status"},
     {.family = "money", .name = "get",
-     .summary = "Income of one night, split bar, door and other, with its forecast.",
+     .summary = "Income of one night, with its forecast.",
      .tool = "get_night_income"},
     {.family = "money", .name = "list",
-     .summary = "Income night by night over at most 62 nights, with totals.",
+     .summary = "Income over at most 62 nights, with totals.",
      .tool = "list_income"},
     {.family = "money", .name = "set_forecast",
      .summary = "Set the forecast of one night by hand.",
@@ -456,9 +455,11 @@ const declare_action front_actions[FRONT_ACTIONS] = {
     {.family = "posting", .name = "resolve", .tool = "posting_resolve",
      .summary = "Settle a post whose channel answer was lost, after a look at the channel: online, send_again or not_online."},
     {.family = "money", .name = "set_income", .tool = "set_night_income",
-     .summary = "Set bar, door and visitors of one past night that has no point-of-sale receipts."},
+     .summary = "Income of a past night without receipts."},
 #include "systems/front/system/front_actions_costs.h"
 #include "systems/front/shared/front_screens/front_actions_screens.h"
+    {.family = "money", .name = "set_night_costs", .tool = "set_night_costs",
+     .summary = "Several costs of one night at once (owners)."},
 };
 
 const declare_endpoint front_endpoints[FRONT_ENDPOINTS] = {

@@ -73,11 +73,6 @@ size_t costs_enter_places(costs_enter_call *call, const costs_place *place) {
     return costs_night_places(&night_input, &call->room->night, call->line, &list);
 }
 
-typedef struct entry_search {
-    const costs_entry *found;
-    uint32_t count;
-} entry_search;
-
 static bool gone_event_on(costs_enter_call *call, const money_costs_entry_set *said, int32_t night) {
     costs_place place = {.line = call->line, .day = night, .part = said->part};
     size_t count;
@@ -102,9 +97,9 @@ static bool stands_at(costs_enter_call *call, const money_costs_entry_set *said,
     return costs_entry_living(call->work.input->book, call->line, said->fact) != NULL && on_night(call, said, night);
 }
 
-static entry_search search(costs_enter_call *call, int32_t night) {
+costs_enter_found costs_enter_search(costs_enter_call *call, int32_t night) {
     const costs_book *book = call->work.input->book;
-    entry_search found = {.count = 0};
+    costs_enter_found found = {.count = 0};
     if (call->how == MONEY_COSTS_PER_PERSON_EVENT) costs_night_pick(book, night, &call->room->picked);
     for (uint32_t index = 0; index < book->n_entries && index < COSTS_ENTRIES_CAP; index++) {
         if (!stands_at(call, &book->entry[index].said, night)) continue;
@@ -127,7 +122,7 @@ static void offer_entries(costs_enter_call *call, int32_t night) {
 }
 
 static bool named(costs_enter_call *call, int32_t night, const costs_entry **entry) {
-    entry_search found = search(call, night);
+    costs_enter_found found = costs_enter_search(call, night);
     *entry = found.found;
     if (found.count == 1) return true;
     if (found.count == 0) {
@@ -159,16 +154,9 @@ static bool refuse_events(costs_enter_call *call) {
     return false;
 }
 
-typedef struct fitting_events {
-    uint8_t live[MONEY_COSTS_ID_BYTES];
-    uint8_t cancelled[MONEY_COSTS_ID_BYTES];
-    uint32_t n_live;
-    uint32_t n_cancelled;
-} fitting_events;
-
-static fitting_events events_that_fit(costs_enter_call *call) {
+costs_enter_fitting costs_enter_events_that_fit(costs_enter_call *call) {
     costs_night_cursor cursor = {.step = 0};
-    fitting_events found = {.n_live = 0};
+    costs_enter_fitting found = {.n_live = 0};
     while (costs_enter_next_event(call, call->night, &cursor)) {
         const costs_night_event *met = &call->room->met;
         if (!fits(call, met->held.identity)) continue;
@@ -180,14 +168,14 @@ static fitting_events events_that_fit(costs_enter_call *call) {
 }
 
 static bool stored_event(costs_enter_call *call) {
-    entry_search found = search(call, call->night);
+    costs_enter_found found = costs_enter_search(call, call->night);
     if (found.count != 1) return refuse_no_event(call);
     memcpy(call->said.event, found.found->said.event, MONEY_COSTS_ID_BYTES);
     return true;
 }
 
 static bool choose_event(costs_enter_call *call) {
-    fitting_events found = events_that_fit(call);
+    costs_enter_fitting found = costs_enter_events_that_fit(call);
     uint32_t count = found.n_live != 0 ? found.n_live : found.n_cancelled;
     if (count > 1) return refuse_events(call);
     if (count == 0) return stored_event(call);
@@ -208,7 +196,7 @@ static bool place_taken_back(costs_enter_call *call) {
     return true;
 }
 
-static uint32_t holder_there(const costs_enter_call *call) {
+uint32_t costs_enter_holder_there(const costs_enter_call *call) {
     costs_place place = {.line = call->line, .day = call->night, .part = call->said.part};
     memcpy(place.event, call->said.event, sizeof place.event);
     return costs_entry_holder(call->work.input->book, &place);
@@ -226,7 +214,7 @@ static bool place_moved(costs_enter_call *call) {
 }
 
 static void note_holder(costs_enter_call *call) {
-    uint32_t holder = holder_there(call);
+    uint32_t holder = costs_enter_holder_there(call);
     if (call->moved || holder == 0) return;
     call->old = costs_entry_living(call->work.input->book, call->line, holder);
     call->said.replaces = holder;

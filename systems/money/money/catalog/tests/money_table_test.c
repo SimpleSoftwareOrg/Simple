@@ -137,9 +137,10 @@ static void t_the_tool_rows_are_money_then_cash_then_the_new_ones(ctest_t *test)
                                         "get_cash_balance", "get_cash_summary", "list_cash_counts", "add_cash_entry",
                                         "void_cash_entry", "record_cash_count", "book_till_cash", "set_night_income",
                                         "add_cost_line", "rename_cost_line", "set_cost_position", "set_cost_rate",
-                                        "set_usual_crew", "set_income_vat", "list_costs", "set_salaried_person", "set_cost"};
-    CHECK_EQ_U64(test, money_table.tool_count, 21);
-    for (uint16_t index = 0; index < 21 && index < money_table.tool_count; index++)
+                                        "set_usual_crew", "set_income_vat", "list_costs", "set_salaried_person", "set_cost",
+                                        "set_night_costs"};
+    CHECK_EQ_U64(test, money_table.tool_count, 22);
+    for (uint16_t index = 0; index < 22 && index < money_table.tool_count; index++)
         CHECK_EQ_STR(test, money_table.tools[index].name, names[index]);
     CHECK_EQ_STR(test, money_table.tools[MONEY_TOOL_BOOK_TILL_CASH].name, "book_till_cash");
     CHECK_EQ_STR(test, money_table.tools[MONEY_TOOL_SET_NIGHT_FORECAST].name, "set_night_forecast");
