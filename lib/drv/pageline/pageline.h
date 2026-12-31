@@ -72,7 +72,7 @@ typedef struct pageline_asks_ops {
     pageline_person (*person)(void *context, core_str_t email);
     uint64_t (*mark)(void *context);
     pageline_state (*state)(void *context, pageline_person person, core_str_t address, uint64_t since_mark);
-    bool (*me)(void *context, pageline_person person, core_buf_t *signs);
+    bool (*signs)(void *context, pageline_person person, core_buf_t *signs);
 } pageline_asks_ops;
 
 typedef struct pageline_asks {

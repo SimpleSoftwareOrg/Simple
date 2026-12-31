@@ -32,8 +32,8 @@ static void pageline_put_me(pageline *driver, pageline_person person) {
     const pageline_asks *asks = &driver->config.asks;
     char room[PAGELINE_ME_ROOM];
     core_buf_t signs;
-    if (asks->ops->me == NULL || !core_buf_init(&signs, room, sizeof room)) return;
-    if (!asks->ops->me(asks->context, person, &signs) || core_buf_overflow(&signs) || core_buf_len(&signs) == 0) return;
+    if (asks->ops->signs == NULL || !core_buf_init(&signs, room, sizeof room)) return;
+    if (!asks->ops->signs(asks->context, person, &signs) || core_buf_overflow(&signs) || core_buf_len(&signs) == 0) return;
     json_w_key(&driver->writer, core_str_from_cstr("me"));
     json_w_string(&driver->writer, core_buf_str(&signs));
 }

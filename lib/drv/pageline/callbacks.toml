@@ -1,8 +1,8 @@
 [module."//lib/drv/pageline:pageline"]
 callbacks = [
     "pageline_asks_ops.mark",
-    "pageline_asks_ops.me",
     "pageline_asks_ops.person",
+    "pageline_asks_ops.signs",
     "pageline_asks_ops.state",
     "pageline_signin.keys",
     "ports_clock_ops_t.now_ms",

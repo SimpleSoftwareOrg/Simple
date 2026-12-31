@@ -19,7 +19,7 @@ typedef struct root_line_ask {
 typedef struct root_line {
     uint64_t (*mark)(void *context, const root_page_ports *ports);
     pageline_state (*state)(void *context, const root_line_ask *ask);
-    bool (*me)(void *context, const root_page_ports *ports, uint32_t person, core_buf_t *signs);
+    bool (*signs)(void *context, const root_page_ports *ports, uint32_t person, core_buf_t *signs);
 } root_line;
 
 #endif

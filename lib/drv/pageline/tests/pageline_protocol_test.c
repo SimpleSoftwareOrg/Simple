@@ -36,9 +36,9 @@ static void t_hello_names_the_person_when_the_application_does(ctest_t *test) {
     static const char hello[] = "{\"v\":1,\"hello\":{\"mark\":\"1\"}}";
     CHECK(test, pageline_kit_start());
     CHECK(test, pageline_kit_output_contains(pageline_kit_greet("page01", hello), "\"every\":20}}"));
-    pageline_kit_state.me = "0123456789abcde";
+    pageline_kit_state.signs = "0123456789abcde";
     CHECK(test, pageline_kit_output_contains(pageline_kit_greet("page02", hello), "\"every\":20,\"me\":\"0123456789abcde2\"}}"));
-    pageline_kit_state.me = "0123456789abcdef";
+    pageline_kit_state.signs = "0123456789abcdef";
     CHECK(test, pageline_kit_output_contains(pageline_kit_greet("page03", hello), "\"every\":20}}"));
 }
 

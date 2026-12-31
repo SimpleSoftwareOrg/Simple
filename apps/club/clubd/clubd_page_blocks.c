@@ -356,7 +356,7 @@ static bool blocks_line_me(void *context, const root_page_ports *ports, uint32_t
     return desk->facts.ports == ports && press_ends_me(&desk->ends, person, signs);
 }
 
-const root_line clubd_blocks_line = {.mark = blocks_line_mark, .state = blocks_line_state, .me = blocks_line_me};
+const root_line clubd_blocks_line = {.mark = blocks_line_mark, .state = blocks_line_state, .signs = blocks_line_me};
 
 __attribute__((noinline)) static uint64_t blocks_live(clubd_blocks_desk *desk, core_str_t address) {
     const root_page_ports *ports = desk->facts.ports;

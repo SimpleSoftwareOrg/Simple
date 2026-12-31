@@ -232,14 +232,14 @@ static bool line_me(void *context, pageline_person person, core_buf_t *signs) {
     root_memory *memory = context;
     const root_line *line = memory->pageline.line;
     bool known;
-    if (line == NULL || line->me == NULL) return false;
+    if (line == NULL || line->signs == NULL) return false;
     memory->pageline.in_call = true;
-    known = line->me(memory->pages.page->asks.context, &memory->pages.ports, person.number, signs);
+    known = line->signs(memory->pages.page->asks.context, &memory->pages.ports, person.number, signs);
     memory->pageline.in_call = false;
     return known;
 }
 
-static const pageline_asks_ops line_asks_ops = {.person = line_person, .mark = line_mark, .state = line_state, .me = line_me};
+static const pageline_asks_ops line_asks_ops = {.person = line_person, .mark = line_mark, .state = line_state, .signs = line_me};
 
 static bool line_begin(const root_crew *crew) {
     root_memory *memory = crew->memory;
