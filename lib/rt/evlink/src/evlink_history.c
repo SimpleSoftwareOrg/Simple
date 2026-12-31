@@ -64,15 +64,6 @@ uint64_t evlink_history_gate(const evlink *links, uint16_t target) {
     return gate;
 }
 
-static bool marked_target(const evlink *links, uint16_t target) {
-    uint16_t index;
-    for (index = 0; index < links->route_count && index < EV_MAX_ROUTES; index++) {
-        const evlink_route *marker = &links->routes[index];
-        if (evlink_is_marker(marker) && marker->into == target && active(marker)) return true;
-    }
-    return false;
-}
-
 static bool caught_up(evlink *links, uint16_t target) {
     evlink_target *slot;
     uint64_t gate;
@@ -99,12 +90,15 @@ void evlink_history_done(evlink *links) {
     }
 }
 
-static bool startable(const evlink *links, uint16_t index, uint16_t target) {
+static bool wants_history(const evlink *links, uint16_t index) {
     const evlink_route *route = &links->routes[index];
     const ev_route *decl = evlink_route_decl(links, index);
-    if (decl == NULL || !decl->backfill || route->carried || route->into != target) return false;
-    if (marked(links, route, false)) return false;
-    return route->since > evlink_floor(links) && route->since != UINT64_MAX;
+    if (decl == NULL || !decl->backfill || route->carried || marked(links, route, false)) return false;
+    return route->since > evlink_floor(links);
+}
+
+static bool startable(const evlink *links, uint16_t index, uint16_t target) {
+    return wants_history(links, index) && links->routes[index].into == target && links->routes[index].since != UINT64_MAX;
 }
 
 static evlink_rc add_marker(evlink *links, const evlink_route *route, uint64_t gate) {
@@ -135,7 +129,7 @@ evlink_rc evlink_history_start(evlink *links) {
     uint16_t target;
     for (target = 0; target < evlink_system_total(links); target++) {
         evlink_rc result;
-        if (!links->targets[target].known || marked_target(links, target)) continue;
+        if (!links->targets[target].known || evlink_history_gate(links, target) != 0) continue;
         result = start_target(links, target);
         if (result != EVLINK_OK) return result;
     }
@@ -146,8 +140,15 @@ void evlink_history_rewind(evlink *links) {
     uint16_t target;
     for (target = 0; target < evlink_system_total(links); target++) {
         evlink_target *slot = &links->targets[target];
-        if (!slot->known || slot->listed_at >= slot->next || !marked_target(links, target)) continue;
+        if (!slot->known || slot->listed_at >= slot->next || evlink_history_gate(links, target) == 0) continue;
         slot->next = slot->listed_at;
         slot->ready = false;
     }
+}
+
+bool evlink_reads_back(const evlink *links) {
+    for (uint16_t index = 0; links != NULL && index < links->build_routes; index++) {
+        if (wants_history(links, index)) return true;
+    }
+    return false;
 }

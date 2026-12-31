@@ -2,6 +2,7 @@
 callbacks = [
     "https_kinds.settle",
     "https_sink.say",
+    "https_transport.at_hand",
     "ports_clock_ops_t.now_ms",
     "ports_wall_ops_t.now_utc",
 ]

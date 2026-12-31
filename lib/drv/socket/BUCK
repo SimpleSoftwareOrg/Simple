@@ -6,6 +6,7 @@ c_library(
         "src/socket_accept.c",
         "src/socket_close.c",
         "src/socket_keys.c",
+        "src/socket_over.c",
         "src/socket_port.c",
         "src/socket_read.c",
         "src/socket_send.c",
@@ -91,6 +92,8 @@ c_test(
 )
 
 c_test(name = "socket_hold_test", srcs = ["tests/socket_hold_test.c"], deps = _DEPS)
+
+c_test(name = "socket_over_test", srcs = ["tests/socket_over_test.c"], deps = _DEPS)
 
 c_test(name = "socket_wait_test", srcs = ["tests/socket_wait_test.c"], deps = _DEPS)
 

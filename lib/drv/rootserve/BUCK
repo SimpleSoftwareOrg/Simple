@@ -1,8 +1,9 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "rootserve",
     srcs = [
+        "src/rootserve_clear.c",
         "src/rootserve_drivers.c",
         "src/rootserve_hooks.c",
         "src/rootserve_loop.c",
@@ -11,6 +12,8 @@ c_library(
         "src/rootserve_open.c",
         "src/rootserve_places.c",
         "src/rootserve_ready.c",
+        "src/rootserve_ports.c",
+        "src/rootserve_rest.c",
         "src/rootserve_settings.c",
         "src/rootserve_settle.c",
         "src/rootserve_turn.c",
@@ -46,4 +49,25 @@ c_library(
         "//lib/rt/evhost:evhost",
     ],
     visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "rootserve_ports_test",
+    srcs = ["tests/rootserve_ports_test.c"],
+    deps = [
+        ":rootserve",
+        "//lib/io/posix_listen:posix_listen",
+    ],
+)
+
+c_test(name = "rootserve_rest_test", srcs = ["tests/rootserve_rest_test.c"], deps = [":rootserve"])
+
+c_test(
+    name = "rootserve_media_test",
+    srcs = ["tests/rootserve_media_test.c"],
+    deps = [
+        ":rootserve",
+        "//lib/io/posix_listen:posix_listen",
+        "//lib/sim/simfs:simfs",
+    ],
 )

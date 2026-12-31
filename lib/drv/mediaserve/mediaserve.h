@@ -149,6 +149,7 @@ typedef struct mserve {
     uint64_t starts;
     uint32_t counter;
     uint32_t dropped;
+    bool shut;
     mserve_flight flights[MSERVE_INBOX];
     mbook_permits permits;
     mbook_rates rates;
@@ -163,6 +164,7 @@ typedef struct mserve {
     bool reap_retry;
     bool reap_soon;
     bool list_failed;
+    bool tidy_due;
     mserve_file owed[MSERVE_OWED];
     unsigned char told[MSERVE_TOLD_BYTES];
     media_work work;
@@ -172,6 +174,8 @@ typedef struct mserve {
 __attribute__((warn_unused_result)) bool mserve_init(mserve *driver, const mserve_config *config);
 __attribute__((warn_unused_result)) bool mserve_listen(mserve *driver, uint16_t *port);
 __attribute__((warn_unused_result)) drv mserve_driver(mserve *driver);
+__attribute__((warn_unused_result)) drv_open mserve_still_open(const mserve *driver);
+void mserve_take_over(mserve *driver, drv_open left);
 __attribute__((warn_unused_result)) uint32_t mserve_owed(const mserve *driver);
 
 #endif

@@ -89,10 +89,19 @@ typedef struct root_said {
     uint8_t reserved[7];
 } root_said;
 
+enum { ROOT_HEARD_BYTES = 256 };
+
+typedef struct root_heard {
+    char text[ROOT_HEARD_BYTES];
+} root_heard;
+
+struct root_times;
+
 typedef struct root_times_ports {
     posix_clock_t *clock;
     posix_fs_t *folder;
     const posix_fs_sys_t *system;
+    struct root_times **watched;
     void *program;
     bool (*read_on)(void *program, core_str_t *digits);
 } root_times_ports;
@@ -116,6 +125,7 @@ typedef struct root_world {
     root_exchanger transport;
     const punix_sys_t *local;
     void *local_context;
+    root_heard *heard;
 } root_world;
 
 typedef struct root_console {
@@ -152,6 +162,7 @@ typedef struct root_media {
     mserve_text script;
     bool listening;
     bool owing;
+    bool strays_due;
 } root_media;
 
 typedef struct root_hooks {
@@ -226,7 +237,6 @@ typedef struct root_times {
     reqtime_line *pages;
     posix_fs_sys_t system;
     uint64_t noted[PAGESERVE_CONNECTIONS];
-    core_str_t application;
     uint64_t served_us;
     uint64_t size_due_us;
     reqtime_kept told;
@@ -258,6 +268,13 @@ typedef struct root_crew {
     const char *program;
 } root_crew;
 
+typedef struct root_held {
+    bool media;
+    bool hooks;
+    bool keys;
+    bool pages;
+} root_held;
+
 typedef struct root_memory {
     secrets store;
     evhost host;
@@ -283,6 +300,7 @@ typedef struct root_memory {
     root_access access;
     root_wiring wiring;
     evhost_config hosting;
+    evhost_beside *resume;
     evhost_report report;
     drv_inlet issuer_inlet;
     drv_inlet setting_inlets[ROOT_SETTINGS];
@@ -296,10 +314,15 @@ typedef struct root_memory {
     uint64_t ready_look_ms;
     uint64_t dropped;
     bool low_space;
+    bool disk_failed;
+    bool outside_failed;
+    bool poisoned;
     bool locked;
     bool listening;
     bool ready_said;
     bool ready_late;
+    bool shut;
+    root_held held;
     uint8_t driver_count;
     uint16_t identifier_count;
     uint16_t setting_count;
@@ -315,6 +338,7 @@ typedef struct root_memory {
 } root_memory;
 
 __attribute__((warn_unused_result)) bool root_args_parse(const root_words *words, root_args *args);
+__attribute__((warn_unused_result)) bool root_path_split(char *dir, core_str_t path, core_str_t *name);
 __attribute__((warn_unused_result)) uint16_t root_port_named(const root_memory *memory, const char *name);
 
 __attribute__((warn_unused_result)) int32_t root_credentials_load(const root_crew *crew);
@@ -327,6 +351,7 @@ __attribute__((warn_unused_result)) const void *root_state_named(root_memory *me
 void root_line_open(const root_crew *crew, core_buf_t *line);
 void root_line_put(core_buf_t *line, const char *text);
 void root_line_say(const root_crew *crew, core_buf_t *line, bool error);
+void root_say(const root_world *world, const root_said *said);
 __attribute__((warn_unused_result)) int32_t root_fail(const root_crew *crew, const char *text);
 __attribute__((warn_unused_result)) int32_t root_fail_on(const root_crew *crew, const char *text, core_str_t detail);
 void root_warn(const root_crew *crew, const char *text);

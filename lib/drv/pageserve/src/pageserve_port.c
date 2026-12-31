@@ -140,15 +140,16 @@ static void pageserve_turn(void *self, const drv_turn *turn) {
     if (turn->starts != driver->starts) pageserve_restart(driver, turn->starts);
     if (driver->starts == 0) return;
     driver->low_space = turn->low_space;
+    driver->shut = turn->shut;
     pageserve_charge(driver, turn->away_ms);
     pageserve_note_outside(driver, turn->outside_ms);
     pageserve_tally_slow_minute(driver);
     for (uint32_t index = 0; index < PAGESERVE_CONNECTIONS; index++) pageserve_service(driver, index);
-    pageserve_accept(driver);
+    if (!driver->shut) pageserve_accept(driver);
     pageserve_look_work(driver);
 }
 
 drv pageserve_driver(pageserve *driver) {
     return (drv){.self = driver, .take = pageserve_take, .idle_ms = pageserve_idle, .turn = pageserve_turn,
-                 .busy = pageserve_never_busy, .inlet = NULL};
+                 .busy = pageserve_never_busy, .inlet = NULL, .rests = pageserve_rests, .calm = pageserve_calm};
 }

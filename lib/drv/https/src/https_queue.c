@@ -204,10 +204,23 @@ static bool https_take(void *self, const evhost_delivery *delivery) {
     return https_take_checked(driver, row, mode, delivery);
 }
 
+static uint32_t next_of(const https *driver) {
+    uint32_t place = 0;
+    while (driver->indoors && place < driver->count && !https_at_hand(driver, &driver->queue[(driver->first + place) % HTTPS_QUEUE])) place++;
+    return place;
+}
+
+static void leave_the_served(https *driver) {
+    while (driver->count > 0 && driver->queue[driver->first].len == 0) {
+        driver->first = (driver->first + 1u) % HTTPS_QUEUE;
+        driver->count--;
+    }
+}
+
 static uint32_t https_idle(const void *self) {
     const https *driver = self;
     if (!ready(driver)) return UINT32_MAX;
-    return driver->count > 0 || drv_inlet_holding(&driver->inlet) ? 0u : UINT32_MAX;
+    return next_of(driver) < driver->count || drv_inlet_holding(&driver->inlet) ? 0u : UINT32_MAX;
 }
 
 static bool https_busy(const void *self) {
@@ -218,14 +231,17 @@ static bool https_busy(const void *self) {
 static void https_turn(void *self, const drv_turn *turn) {
     https *driver = self;
     https_slot *slot;
+    uint32_t place;
     if (!ready(driver) || turn == NULL) return;
     driver->starts = turn->starts;
-    if (drv_inlet_retry(&driver->inlet) != DRV_PUSHED || driver->count == 0) return;
-    slot = &driver->queue[driver->first];
+    driver->indoors = turn->indoors;
+    if (drv_inlet_retry(&driver->inlet) != DRV_PUSHED) return;
+    place = next_of(driver);
+    if (place >= driver->count) return;
+    slot = &driver->queue[(driver->first + place) % HTTPS_QUEUE];
     https_serve(driver, slot);
     https_wipe(slot, sizeof *slot);
-    driver->first = (driver->first + 1u) % HTTPS_QUEUE;
-    driver->count--;
+    leave_the_served(driver);
 }
 
 drv https_driver(https *https_driver) {

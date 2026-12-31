@@ -46,7 +46,7 @@ club needs the fixed 262,720 bytes and a file of at most 16,384 bytes (test `the
 
 | Call | Result |
 |---|---|
-| `secrets_load(store, dir, file, why)` | Forgets the whole store first (file and captured values), then reads `file` from the port `dir` with one `read_all` into `bytes` and parses it with `credfile_parse`. `SECRETS_OK`: loaded; `why` gets one line per short secret (below). `SECRETS_E_FILE`: unreadable, too large or refused; `why` gets the text and the store is forgotten again. `SECRETS_E_ARG`: NULL `store` (nothing touched), or NULL `why`, a port without `read_all`, a NULL name with a length (the store is forgotten) |
+| `secrets_load(store, dir, file, why)` | Forgets the whole store first (file and captured values), then reads `file` from the port `dir` with one `read_all` into `bytes` and parses it with `credfile_parse`. `SECRETS_OK`: loaded; `why` gets one line per short secret (below). `SECRETS_E_UNREAD`: unreadable, so a later call can work; `SECRETS_E_FILE`: too large or refused; for both `why` gets the text and the store is forgotten again. `SECRETS_E_ARG`: NULL `store` (nothing touched), or NULL `why`, a port without `read_all`, a NULL name with a length (the store is forgotten) |
 | `secrets_local(store, name)` | The value of `name` when it is a secret of the file with **no** host line: the values the host uses itself (`ACCESS_*`) and configuration. Else `{NULL, 0}` |
 | `secrets_for_host(store, name, host)` | The value of `name` only when its host line names `host` (the rule below). Else `{NULL, 0}` |
 | `secrets_take(store, name, host, value)` | Stores a captured `value` under `name` for `host`. `SECRETS_OK`; `SECRETS_E_FULL` (8 other name and host pairs held: nothing changes); `SECRETS_E_TOO_LONG` (name over 64, host over 253, value over 4,096 bytes); `SECRETS_E_ARG` (NULL store, an empty or NULL view, a host byte outside 0x21 to 0x7E, or a name, host or value that lies inside the store). A failed take changes nothing, also the value it would have replaced |
@@ -129,7 +129,7 @@ hosts, form and number of each key, at most 32). The store keeps the ports, the 
 must live as long as the store.
 
 **Opening.** No file: an empty book in memory with a fresh random salt; nothing is written. A good file: its rows are used.
-A file that cannot be read or is damaged: `SECRETS_E_FILE`, `why` gets one text, and **every name of the table answers nothing**,
+A file that cannot be read (`SECRETS_E_UNREAD`) or is damaged (`SECRETS_E_FILE`): `why` gets one text, and **every name of the table answers nothing**,
 also when the credentials file has a value for it: a key that was removed on the page must not come back. Names outside the table are
 answered as before. The server can run on. Each later change first reads the file again: it is refused while the file is bad, and works
 once the file is gone or repaired. A bad file is never overwritten. After `secrets_keys_shut` the file is not read again; the
@@ -239,7 +239,7 @@ and `why`'s overflow flag is set; the file stays loaded. 48 lines of 64-byte nam
 | Case | Result | `why` |
 |---|---|---|
 | loaded | `SECRETS_OK` | empty, or the short-secret lines |
-| the file is missing or unreadable, or its name is not a valid kfs name | `SECRETS_E_FILE` | `cannot read the credentials file` |
+| the file is missing or unreadable, or its name is not a valid kfs name | `SECRETS_E_UNREAD` | `cannot read the credentials file` |
 | larger than 16,384 bytes (`read_all` says `TOO_BIG`, or claims more than it was given room for) | `SECRETS_E_FILE` | `the credentials file is larger than 16384 bytes` |
 | a refused line or binding | `SECRETS_E_FILE` | `credfile`'s text: `the credentials file is invalid at line N: ...` (its README, "Refusal texts") |
 | bad arguments | `SECRETS_E_ARG` | nothing |

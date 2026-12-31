@@ -252,6 +252,11 @@ void mserve_store_turn(mserve *driver) {
     sweep_on(driver, now);
 }
 
+void mserve_tidy_begin(mserve *driver) {
+    sweep_parts(driver);
+    if (driver->config.fate.look != NULL) mserve_sweep_begin(driver);
+}
+
 void mserve_store_restart(mserve *driver) {
     for (uint32_t row = 0; row < MBOOK_UPLOADS; row++) {
         mbook_upload *upload = &driver->uploads.rows[row];
@@ -266,6 +271,5 @@ void mserve_store_restart(mserve *driver) {
             memset(&driver->jobs[row], 0, sizeof driver->jobs[row]);
         }
     }
-    sweep_parts(driver);
-    if (driver->config.fate.look != NULL) mserve_sweep_begin(driver);
+    driver->tidy_due = true;
 }

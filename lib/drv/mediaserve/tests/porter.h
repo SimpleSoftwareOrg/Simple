@@ -71,7 +71,8 @@ typedef enum porter_mood {
     PORTER_REFUSES_RECORD = 3,
     PORTER_BREAKS_OPEN = 4,
     PORTER_BREAKS_DONE = 5,
-    PORTER_BREAKS_RECORD = 6
+    PORTER_BREAKS_RECORD = 6,
+    PORTER_REFUSES_FILE = 7
 } porter_mood;
 
 typedef struct porter_item {

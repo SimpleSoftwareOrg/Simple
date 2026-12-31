@@ -1,0 +1,8 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "rate",
+    srcs = ["src/pageserve_rate.c"],
+    headers = ["pageserve_rate.h"],
+    visibility = ["PUBLIC"],
+)

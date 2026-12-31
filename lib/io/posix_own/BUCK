@@ -1,0 +1,20 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "posix_own",
+    srcs = ["src/maps.c", "src/search.c", "src/sys.c"],
+    headers = ["posix_own.h", "src/own_internal.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "stack_kit",
+    srcs = ["tests/stack_kit.c"],
+    headers = ["tests/stack_kit.h"],
+    exported_deps = [":posix_own"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "posix_own_test", srcs = ["tests/posix_own_test.c"], deps = [":posix_own", ":stack_kit"])
+
+c_test(name = "maps_test", srcs = ["tests/maps_test.c"], deps = [":posix_own"])

@@ -66,6 +66,8 @@ typedef struct root_asked {
 typedef struct root_exchanger {
     void *context;
     https_outcome (*exchange)(void *context, const root_asked *asked);
+    void *keeper;
+    bool (*kept)(void *keeper, const root_asked *asked, https_outcome *outcome);
 } root_exchanger;
 
 typedef struct root_counter {

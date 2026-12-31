@@ -9,7 +9,6 @@ callbacks = [
     "root_config.check",
     "root_config.counts",
     "root_driver_spec.wire",
-    "root_world.say",
 ]
 
 [module."//lib/drv/root:root_kit"]

@@ -84,7 +84,7 @@ static bool kit_start_loop(void) {
 }
 
 bool nodelink_kit_start(void) {
-    evhost_config config;
+    static evhost_config config;
     kit_app_reset();
     memset(&kit.host, 0, sizeof kit.host);
     if (!kit_start_link() || !kit_start_loop()) {

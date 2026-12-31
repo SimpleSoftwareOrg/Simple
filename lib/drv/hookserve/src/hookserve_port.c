@@ -77,9 +77,10 @@ static void hookserve_turn_driver(void *self, const drv_turn *turn) {
     hookserve *driver = self;
     if (driver == NULL || turn == NULL || driver->config.host == NULL) return;
     if (turn->starts != driver->starts) hookserve_restart(driver, turn->starts);
+    driver->shut = turn->shut;
     hookserve_charge(driver, turn->away_ms);
     for (uint32_t index = 0; index < HOOKSERVE_CONNECTIONS; index++) hookserve_service(driver, index);
-    hookserve_accept(driver);
+    if (!driver->shut) hookserve_accept(driver);
 }
 
 static bool hookserve_take(void *self, const evhost_delivery *delivery) {
@@ -89,5 +90,6 @@ static bool hookserve_take(void *self, const evhost_delivery *delivery) {
 
 drv hookserve_driver(hookserve *driver) {
     return (drv){.self = driver, .take = hookserve_take, .idle_ms = hookserve_idle_for,
-                 .turn = hookserve_turn_driver, .busy = hookserve_never_busy};
+                 .turn = hookserve_turn_driver, .busy = hookserve_never_busy, .rests = hookserve_rests,
+                 .calm = hookserve_calm};
 }

@@ -98,6 +98,7 @@ __attribute__((warn_unused_result)) root_exchanger fx_transport(void);
 void fx_say(void *context, const root_said *said);
 __attribute__((warn_unused_result)) bool fx_stopping(void *context);
 void fx_lines_reset(void);
+void fx_keep_keys(bool enabled);
 void root_fx_reset(void);
 __attribute__((warn_unused_result)) const ev_application *fx_newer_application(void);
 __attribute__((warn_unused_result)) bool fx_write_credentials(const char *text);

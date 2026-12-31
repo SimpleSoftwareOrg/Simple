@@ -38,7 +38,7 @@ c_library(
         "//lib/rt/evhost:evhost",
         "//lib/sim/simfs:simfs",
     ],
-    visibility = ["//lib/drv/exports/...", "//lib/drv/root/..."],
+    visibility = ["//lib/drv/exports/...", "//lib/drv/root/...", "//lib/drv/rootswap/..."],
 )
 
 _DEPS = [
