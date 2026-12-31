@@ -41,7 +41,8 @@ static bool root_keys_input(const ev_system *system, uint16_t kind) {
 static bool root_keys_heard(const root_key_page *page, const ev_application *application) {
     const keyserve_events *events = &page->events;
     const ev_system *system;
-    if (page->rules == NULL || page->asks.page == NULL || events->page == NULL || events->valid == NULL) return false;
+    if (page->rules == NULL || page->asks.ops == NULL || page->asks.ops->page == NULL) return false;
+    if (events->ops == NULL || events->ops->page == NULL || events->ops->valid == NULL) return false;
     if (events->system >= application->system_count) return false;
     system = application->systems[events->system];
     return system != NULL && root_keys_input(system, events->changed_kind) && root_keys_input(system, events->page_kind);
