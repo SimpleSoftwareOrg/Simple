@@ -230,8 +230,8 @@ static uint32_t room_settings_folds(size_t more) {
     room_fill(kit, 64, 24);
     kit->blocks[0] = (blockpage_block){.key = kit->blocks[0].key, .title = room_str("Nights")};
     kit->blocks[1] = (blockpage_block){.key = kit->blocks[1].key, .title = room_str("Shifts")};
-    room_copy_heavy(doc0, 18);
-    room_copy_heavy(doc1, 19);
+    room_copy_heavy(doc0, 16);
+    room_copy_heavy(doc1, 16);
     kit->documents[0] = doc0;
     kit->documents[1] = doc1;
     kit->blocks[10].open = kit->blocks[11].open = (core_str_t){0};
