@@ -923,14 +923,40 @@ async function F4_prefetchSpacingRecentMarksAndRateBudget() {
 }
 
 async function prefetchStopsOn400AheadOr429() {
-  for (const status of [400, 429]) {
-    const calls = [];
-    const w = makeDirectWorker(async (target) => { calls.push(String(target)); return okResponse(status, ""); });
-    await w.ask("schedulePrefetch", { at: "/", addresses: ["/nights", "/shifts"], layout: LAYOUT, mark: "1" });
-    await tick(8);
-    assert.equal(calls.length, 1);
-    assert.equal((await w.ask("stats", {})).aheadOk, false);
-  }
+  const calls400 = [];
+  const w400 = makeDirectWorker(async (target) => {
+    const url = String(target);
+    if (url.includes("ahead=1")) { calls400.push(url); return okResponse(400, ""); }
+    return lookResponse("/bar", "p1", "1111111111111111", "12:00", { me: ME });
+  });
+  await w400.ask("schedulePrefetch", { at: "/", addresses: ["/nights", "/shifts"], layout: LAYOUT, mark: "1" });
+  await tick(8);
+  assert.equal(calls400.length, 1);
+  assert.equal((await w400.ask("stats", {})).aheadOk, false);
+  await w400.ask("request", { target: `/look?at=/bar&${LAYOUT}`, parse: true, at: "/bar", layout: LAYOUT });
+  await w400.ask("schedulePrefetch", { at: "/bar", addresses: ["/nights", "/shifts"], layout: LAYOUT, mark: "1" });
+  await tick(8);
+  assert.equal(calls400.length, 1, "400 stays off even after a succeeding real look");
+
+  const calls429 = [];
+  let limit = true;
+  const w429 = makeDirectWorker(async (target) => {
+    const url = String(target), at = new URLSearchParams(url.slice(6)).get("at");
+    if (url.includes("ahead=1")) { calls429.push(at); if (limit) return okResponse(429, ""); }
+    return lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME });
+  });
+  await w429.ask("schedulePrefetch", { at: "/", addresses: ["/nights", "/shifts"], layout: LAYOUT, mark: "1" });
+  await tick(8);
+  assert.deepEqual(calls429, ["/nights"], "429 pauses immediately");
+  assert.equal((await w429.ask("stats", {})).aheadOk, true, "429 keeps aheadOk true");
+  await w429.ask("schedulePrefetch", { at: "/", addresses: ["/nights", "/shifts"], layout: LAYOUT, mark: "1" });
+  await tick(8);
+  assert.deepEqual(calls429, ["/nights"], "429 stays paused without a succeeding real look");
+  limit = false;
+  await w429.ask("request", { target: `/look?at=/bar&${LAYOUT}`, parse: true, at: "/bar", layout: LAYOUT });
+  await w429.ask("schedulePrefetch", { at: "/bar", addresses: ["/nights", "/shifts"], layout: LAYOUT, mark: "1" });
+  await tick(8);
+  assert.deepEqual(calls429, ["/nights", "/nights"], "429 returns address to front and resumes on next real look");
 }
 
 async function F5_getPageAndParsedRequestOmitText() {
@@ -1320,18 +1346,23 @@ async function R2_F12_workerOnlyGetsPagesAndViewer429StopsAhead() {
     assert.equal((await w.ask("request", { target: bad })).status, 0, `R2_F12: worker rejects ${bad}`);
   }
   assert.equal(fetched.length, 0);
+  let aheadStatus = 429;
   const { page, controls } = openWithWorker(async (target) => {
     const url = String(target);
     if (url.endsWith("/js/signs.js")) return okResponse(404, "");
-    if (url.includes("ahead=1")) { fetched.push(url); return okResponse(429, ""); }
+    if (url.includes("ahead=1")) { fetched.push(url); return okResponse(aheadStatus, ""); }
     return lookResponse(new URLSearchParams(url.slice(6)).get("at"), "p1", "1111111111111111", "12:00", { me: ME, components: navComponents(["/nights", "/shifts"]) });
   });
   await page.flush(); await drawFirst(page);
-  assert.equal(fetched.length, 1, "R2_F12: first ahead=1 gets 429");
+  assert.equal(fetched.length, 1, "R2_F12: first ahead=1 gets 429 and pauses");
   page.sendAction({ name: "_go./nights", context: {} }); await page.flush(4);
-  controls.workers[0].crash();
+  assert.equal(fetched.length, 2, "R2_F12: 429 resumes on next succeeding real look");
+  aheadStatus = 400;
   page.sendAction({ name: "_go./shifts", context: {} }); await page.flush(4);
-  assert.equal(fetched.length, 1, "R2_F12: no more ahead=1 in session even after restart");
+  assert.equal(fetched.length, 3, "R2_F12: ahead=1 gets 400 and turns off");
+  controls.workers[0].crash();
+  page.sendAction({ name: "_go./nights", context: {} }); await page.flush(4);
+  assert.equal(fetched.length, 3, "R2_F12: 400 stays off in session even after restart");
 }
 
 async function R3_F1_failedRenewalReleasesWaitingPressWithOneNoticeAndRetryStartsRenewal() {
@@ -2475,7 +2506,231 @@ async function R7_F11_terminatedWorkerEventsIgnored() {
   assert.equal(page.elements.get("notice-text").textContent, "", "R7_F11: late event ignored");
 }
 
+async function R8_P1_pressDropsStoreAndFetchesOnlyFirstThreeMenuPages() {
+  const clock = makeFakeClockTimers(1000000), stamps = [], aheads = [];
+  let refused = 0;
+  const menu = ["/", "/nights", "/money", "/shifts", "/bar", "/knowhow", "/posts", "/system"];
+  const btn = { id: "btn", component: "Button", action: { event: { name: "_press", context: { tap: "knowhow.read", thing: "7", seen: "1" } } } };
+  const controls = { workers: [], setTimeoutFn: clock.setTimeoutFn, clearTimeoutFn: clock.clearTimeoutFn };
+  const { page } = openWithWorker(async (target) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+    if (target === "/press") return okResponse(200, '{"outcome":"done","words":"Done."}');
+    const at = new URLSearchParams(url.slice(6)).get("at");
+    if (url.includes("ahead=1")) {
+      aheads.push(at);
+      while (stamps.length && clock.nowFn() - stamps[0] >= 60000) stamps.shift();
+      if (stamps.length >= 10) { refused++; return okResponse(429, "{}"); }
+      stamps.push(clock.nowFn());
+    }
+    return lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME, components: [btn, ...navComponents(menu)] });
+  }, {
+    controls, nowFn: clock.nowFn, Date: { now: clock.nowFn }, marks: [1],
+    location: { pathname: "/", search: "", origin: "https://club.example.org", reload() {}, assign() {} },
+    loadForm: async () => ({ fill: async (a, tools) => { await tools.look("/"); } }),
+  });
+  await page.flush(); await drawFirst(page); await page.flush();
+  for (let i = 0; i < 10; i++) { clock.advance(400); await page.flush(4); }
+  assert.deepEqual(aheads, ["/nights", "/money", "/shifts", "/bar", "/knowhow", "/posts", "/system"], "R8_P1: initial menu fetched");
+  aheads.length = 0;
+  page.sendAction({ ...makePressAction(RAW(1)), sourceComponentId: "btn" });
+  await page.flush(20);
+  for (let i = 0; i < 10; i++) { clock.advance(400); await page.flush(4); }
+  assert.equal(refused, 0, "R8_P1: press within 1 min stays inside 10/60s bucket");
+  assert.deepEqual(aheads, ["/nights", "/money", "/shifts"], "R8_P1: press refetches only first three menu pages");
+  aheads.length = 0;
+  clock.advance(60000);
+  page.sendAction({ name: "_go./nights", context: {} });
+  await page.flush(20);
+  for (let i = 0; i < 10; i++) { clock.advance(400); await page.flush(4); }
+  assert.deepEqual(aheads, ["/", "/bar", "/knowhow", "/posts", "/system"], "R8_P1: next real page fetches the rest");
+
+  aheads.length = 0;
+  page.sendAction({ name: "till.count", surfaceId: "p1", sourceComponentId: "b3__save", context: {} });
+  await page.flush(20);
+  for (let i = 0; i < 10; i++) { clock.advance(400); await page.flush(4); }
+  assert.deepEqual(aheads, ["/nights", "/money", "/shifts"], "R8_P1: saved form refetches only first three menu pages");
+
+  const dClock = makeFakeClockTimers(1000), dCalls = [];
+  const w = makeDirectWorker(async (target) => {
+    const url = String(target), at = new URLSearchParams(url.slice(6)).get("at");
+    dCalls.push(at);
+    return lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME });
+  }, dClock.nowFn, { workers: [], setTimeoutFn: dClock.setTimeoutFn, clearTimeoutFn: dClock.clearTimeoutFn });
+  await w.ask("dropStore", {});
+  await w.ask("schedulePrefetch", { at: "/", addresses: menu, layout: LAYOUT, mark: "1" });
+  for (let i = 0; i < 10; i++) { dClock.advance(400); await tick(4); }
+  assert.deepEqual(dCalls, ["/nights", "/money", "/shifts"], "R8_P1: direct dropStore caps refill to first three");
+  dCalls.length = 0;
+  await w.ask("schedulePrefetch", { at: "/nights", addresses: menu, layout: LAYOUT, mark: "1" });
+  for (let i = 0; i < 10; i++) { dClock.advance(400); await tick(4); }
+  assert.deepEqual(dCalls, ["/", "/bar", "/knowhow", "/posts", "/system"], "R8_P1: next real page refills the rest even within 60s");
+  dCalls.length = 0;
+  await w.ask("dropStore", {});
+  dClock.advance(60001);
+  await w.ask("schedulePrefetch", { at: "/", addresses: menu, layout: LAYOUT, mark: "1" });
+  for (let i = 0; i < 10; i++) { dClock.advance(400); await tick(4); }
+  assert.equal(dCalls.length, 7, "R8_P1: after 60s dropStore cap expires");
+}
+
+async function R8_P2_failedRenewalShowsChangedNoticeAfterRetryClearsAway() {
+  let mode = "ok";
+  const presses = [];
+  const btn = { id: "btn", component: "Button", action: { event: { name: "_press", context: { tap: "knowhow.read", thing: "7", seen: "1" } } } };
+  const { page } = openWithWorker(async (target) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+    if (target === "/press") { presses.push(1); return okResponse(200, '{"outcome":"done","words":"Done."}'); }
+    if (mode === "fail" && !url.includes("ahead=1")) return okResponse(503, "");
+    return lookResponse(new URLSearchParams(url.slice(6)).get("at"), "p1", "1111111111111111", "12:00", {
+      me: ME, components: [btn, ...navComponents(["/nights"])],
+    });
+  }, { marks: [1] });
+  await page.flush(); await drawFirst(page); await page.flush(10);
+  mode = "fail";
+  const t0 = page.timers.length;
+  page.sendAction({ name: "_go./nights", context: {} });
+  await page.flush(1);
+  page.sendAction({ ...makePressAction(RAW(1)), sourceComponentId: "btn" });
+  await page.flush(12);
+  assert.equal(presses.length, 0, "R8_P2: waiting press not sent");
+  assert.equal(page.elements.get("notice-text").textContent, "Connecting again. You see how it was at 12:00.");
+  const retry1 = page.timers.slice(t0).filter((t) => !t.cleared && t.delay >= 2000 && t.delay < 9999).at(-1);
+  assert.ok(retry1, "R8_P2: first retry scheduled");
+  const t1 = page.timers.length;
+  retry1.callback();
+  await page.flush(12);
+  assert.equal(page.elements.get("notice-text").textContent, "Connecting again. You see how it was at 12:00.");
+  mode = "ok";
+  const retry2 = page.timers.slice(t1).filter((t) => !t.cleared && t.delay >= 2000 && t.delay < 15000).at(-1);
+  assert.ok(retry2, "R8_P2: second retry scheduled");
+  retry2.callback();
+  await page.flush(12);
+  assert.equal(page.elements.get("notice-text").textContent, "The page has changed. Tap again.", "R8_P2: changed notice survives away coming and going");
+  page.elements.get("notice-link").listeners.get("click")();
+  assert.equal(page.elements.get("notice-text").textContent, "", "R8_P2: notice dismissed on OK");
+}
+
+async function R8_P3_stayRenewalsDoNotGrowStoredPageLines() {
+  const pad = Array.from({ length: 8 }, (_, i) => ({ id: i, t: "x".repeat(40) }));
+  const btn = { id: "btn", component: "Button", action: { event: { name: "_press", context: { tap: "knowhow.read", thing: "7", seen: "1" } } } };
+  let count = 0;
+  const controls = { workers: [] };
+  const { page } = openWithWorker(async (target) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+    if (target === "/press") return okResponse(200, '{"outcome":"done","words":"Done."}');
+    if (url.includes("ahead=1")) return okResponse(400, "{}");
+    const q = new URLSearchParams(url.slice(6)), at = q.get("at");
+    const holds = (q.get("holds") ?? "").split(",").filter(Boolean).map((x) => x.split(".")[0]);
+    if (holds.length) {
+      const s = holds.at(-1);
+      count++;
+      return okResponse(200, [
+        JSON.stringify({ at, title: "Bar", how: "stay", surface: s, stamp: "1111111111111111", weight: [30, 35, 400, 1000], drop: [], me: ME }),
+        JSON.stringify({ version: "1.0", updateDataModel: { surfaceId: s, path: "/_", value: { as_of: "As of 12:05", count } } }),
+        JSON.stringify({ version: "1.0", updateDataModel: { surfaceId: s, path: "/b1", value: { count, rows: pad } } }),
+      ].join("\n") + "\n");
+    }
+    return lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME, components: [btn, ...navComponents(["/nights"])] });
+  }, { controls, marks: [1] });
+  await page.flush(); await drawFirst(page); await page.flush();
+  for (let i = 1; i <= 25; i++) {
+    page.sendAction({ ...makePressAction(RAW(i)), sourceComponentId: "btn" });
+    await page.flush(14);
+  }
+  const posted = controls.workers[0].posted.filter((m) => m.cmd === "schedulePrefetch").at(-1);
+  assert.equal(posted?.args?.lines?.length, 3, `R8_P3: expected 3 lines (base + last stay), got ${posted?.args?.lines?.length}`);
+}
+
+async function R8_P4_slowStoreLookupFallsThroughAt400msWithoutKillingWorker() {
+  const calls = [];
+  const controls = { workers: [], intercept: (m) => m.cmd === "getPage" || m.cmd === "ping" };
+  const { page } = openWithWorker(async (target) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+    if (!url.includes("ahead=1")) calls.push(url);
+    return lookResponse(new URLSearchParams(url.slice(6)).get("at"), "p1", "1111111111111111", "12:00", { me: ME, components: navComponents(["/nights"]) });
+  }, { controls, marks: [1] });
+  await page.flush(); await drawFirst(page); await page.flush();
+  calls.length = 0;
+  const n0 = page.timers.length;
+  page.sendAction({ name: "_go./nights", context: {} });
+  await page.flush(10);
+  assert.equal(calls.length, 0, "R8_P4: request waits before 400ms");
+  const fast = page.timers.slice(n0).filter((t) => !t.cleared && t.delay === 400);
+  assert.equal(fast.length, 1, "R8_P4: 400ms lookup timeout set");
+  fast[0].callback();
+  await page.flush(10);
+  assert.equal(calls.length, 1, "R8_P4: request goes out at 400ms");
+  assert.equal(controls.workers.length, 1, "R8_P4: worker not restarted");
+  assert.equal(controls.workers[0].terminated, false, "R8_P4: worker not killed");
+
+  controls.intercept = null;
+  const n1 = page.timers.length;
+  page.sendAction({ name: "_go./other", context: {} });
+  await page.flush(10);
+  assert.equal(page.timers.slice(n1).filter((t) => !t.cleared && t.delay === 400).length, 0, "R8_P4: 400ms timer cleared on reply");
+}
+
+async function R8_P6_waitingPressKeptWithQAndForgottenWhenRefused() {
+  const btn = { id: "btn", component: "Button", action: { event: { name: "_press", context: { tap: "knowhow.read", thing: "7", seen: "1" } } } };
+  const btnChanged = { id: "btn", component: "Button", action: { event: { name: "_press", context: { tap: "knowhow.read", thing: "7", seen: "2" } } } };
+  for (const mode of ["changed", "fail", "nav", "401", "expiredChanged", "ok"]) {
+    const clock = { now: 1000000 }, gate = deferred(), storage = makeStorage(), presses = [];
+    const key = `was.${NUMBER(1)}`;
+    let hold = false, midNote = null;
+    const { page } = openWithWorker(async (target) => {
+      const url = String(target);
+      if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+      if (target === "/press") {
+        midNote = JSON.parse(storage.getItem(key) ?? "null");
+        presses.push(1);
+        return okResponse(200, '{"outcome":"done","words":"Done."}');
+      }
+      const at = new URLSearchParams(url.slice(6)).get("at");
+      if (hold && !url.includes("ahead=1")) {
+        await gate.promise;
+        if (mode === "fail") return okResponse(503, "");
+        if (mode === "401") return okResponse(401, "");
+        const comp = mode === "changed" || mode === "expiredChanged" ? btnChanged : btn;
+        return lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME, components: [comp, ...navComponents(["/nights", "/other"])] });
+      }
+      return lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME, components: [btn, ...navComponents(["/nights", "/other"])] });
+    }, { marks: [1], localStorage: storage, Date: { now: () => clock.now }, nowFn: () => clock.now });
+    await page.flush(); await drawFirst(page); await page.flush(20);
+    hold = true;
+    page.sendAction({ name: "_go./nights", context: {} });
+    await page.flush(2);
+    page.sendAction({ ...makePressAction(RAW(1)), sourceComponentId: "btn" });
+    await page.flush(4);
+    const saved = JSON.parse(storage.getItem(key) ?? "null");
+    assert.deepEqual(saved?.q, { tap: "knowhow.read", thing: "7", seen: "1" }, `R8_P6 (${mode}): waiting press stored with q`);
+    if (mode === "nav") {
+      page.sendAction({ name: "_go./other", context: {} });
+      gate.resolve();
+    } else {
+      if (mode === "expiredChanged") clock.now += 65000;
+      gate.resolve();
+    }
+    await page.flush(10);
+    if (mode === "ok") {
+      assert.equal(presses.length, 1, "R8_P6 (ok): matching press sent");
+      assert.equal(midNote?.q, undefined, "R8_P6 (ok): q stripped before POST /press");
+      assert.equal(storage.getItem(key), null, "R8_P6 (ok): done note forgotten after follow-up look");
+    } else {
+      assert.equal(presses.length, 0, `R8_P6 (${mode}): refused press not sent`);
+      assert.equal(storage.getItem(key), null, `R8_P6 (${mode}): refused waiting press forgotten`);
+    }
+  }
+}
+
 const checks = [
+  R8_P1_pressDropsStoreAndFetchesOnlyFirstThreeMenuPages,
+  R8_P2_failedRenewalShowsChangedNoticeAfterRetryClearsAway,
+  R8_P3_stayRenewalsDoNotGrowStoredPageLines,
+  R8_P4_slowStoreLookupFallsThroughAt400msWithoutKillingWorker,
+  R8_P6_waitingPressKeptWithQAndForgottenWhenRefused,
   R7_F1_aheadPersonSwitchTerminatesAndReloadsOnce,
   R7_F2_askPersonSwitchMidLookTerminatesWithoutDrawingA,
   R7_F3_aheadMissingMeReloadsAndSendsNoNotes,

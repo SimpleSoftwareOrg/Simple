@@ -169,24 +169,22 @@ const pagesUrl = typeof import.meta?.url === "string" ? new URL("./pages.js", im
 
 export function open(host) {
   const pending = new Map(), waiting = [];
-  const ws = {
-    hidden: false, saveData: false, down: false, pressing: false, userLook: false, stopped: false,
-    aheadOk: true, me: null, blocked: new Set(), opened: new Map(), layout: "", activeAt: "", activeMark: undefined,
-  };
+  const ws = { aheadOk: true, blocked: new Set(), opened: new Map() };
   let worker = null, restarts = 0, dead = false, nextId = 1, emojiSettled = false, probing = false, pendingMenu = null, goTag = null;
   const sn = host.snap;
   let taps = tapWatch(sn().numbered);
   const top = () => host.pages().at(-1);
-  const held = () => host.pages().map((p) => ({ at: p.at, surface: p.surface, stamp: p.stamp, weight: p.weight }));
+  const held = () => host.pages().map(({ at, surface, stamp, weight }) => ({ at, surface, stamp, weight }));
   const stateMsg = () => ({ ...ws, blocked: [...ws.blocked], opened: [...ws.opened] });
   const dropGo = (h = "left") => goTag && (host.answer(goTag, h), (goTag = null));
   const isOld = (p) => !!(p?.old || (p?.fetchedAt && Date.now() - p.fetchedAt > STALE_MS));
 
   function felt(step, ...given) { try { return taps?.[step](...given); } catch { taps = null; return null; } }
   const free = (t, tag) => host.release(t, tag, false, host.press.hasOn(t.surface));
+  const dropWait = (x, h, how) => { host.forget(x.sent.number); felt("ended", x.tag, how); free(h, x.tag); };
   function clearWaiting(how = "left", kind) {
     const list = waiting.splice(0); if (!list.length) return;
-    list.forEach((x) => { felt("ended", x.tag, how); free(top() ?? x.here, x.tag); });
+    list.forEach((x) => dropWait(x, top() ?? x.here, how));
     if (kind) host.noted(kind, host.words[1]);
   }
   const wipe = (stop) => { ws.me = null; ws.opened.clear(); ws.blocked.clear(); pendingMenu = null; if (stop) ws.stopped = true; };
@@ -195,7 +193,7 @@ export function open(host) {
     const h = { at: p.at, me: p.me, surface: p.surface, title: p.title }; let bad = false;
     for (const x of list) {
       if (x.here.me && p.me === x.here.me && x.here.at === p.at && hasPress(p, x.sent, x.source)) host.press.add(x.sent, x.tag, h, x.note);
-      else { bad = true; felt("ended", x.tag, "failed"); free(x.here.at === p.at ? h : (top() ?? x.here), x.tag); }
+      else { bad = true; dropWait(x, x.here.at === p.at ? h : (top() ?? x.here), "failed"); }
     }
     if (bad) host.noted("refused", host.words[1]);
   }
@@ -258,7 +256,9 @@ export function open(host) {
   async function kept(at, tag) {
     if (dead || !spawnWorker() || sn().stopped) return null;
     goTag = tag || null;
-    const cached = await wCall("getPage", { at, layout: host.layout(), held: held() }, null, LONG_MS);
+    let kt;
+    const cached = await Promise.race([wCall("getPage", { at, layout: host.layout(), held: held() }, null, LONG_MS), new Promise((r) => (kt = setTimeout(r, 400, null)))]);
+    clearTimeout(kt);
     if (goTag === tag) goTag = null;
     if (!cached) return null;
     const { page, fetchedAt, stale } = cached;
@@ -275,7 +275,7 @@ export function open(host) {
       const s = sn();
       if (s.stopped || !data.source || waiting.length >= LINE_MAX) {
         s.stopped || host.noted("refused", host.words[data.source ? 0 : 1]); felt("ended", data.tag, "failed"); free(data.here, data.tag);
-      } else { waiting.push(data); if (!s.userLook) { dropGo(); host.renew(data.here.at); } }
+      } else { const { number, ...q } = data.sent; data.note.q = q; host.keep(number, data.note); waiting.push(data); if (!s.userLook) { dropGo(); host.renew(data.here.at); } }
       return true;
     } else if (kind === "age") return isOld(data) ? ageText(data.fetchedAt, " Updating.") : "";
     else if (kind === "remap") {
@@ -287,11 +287,11 @@ export function open(host) {
       if (p.stamp && p.me && !p.ended) offerMenu({ at: p.at, layout: data.layout, mark: data.mark, sent: true, ...(data.menu ? { addresses: data.menu } : { lines: p.lines }) });
       probeEmoji();
     } else if (kind === "clear") {
-      if (data === "stop") { wipe(1); dead = 1; waiting.length = 0; dropWorker(); }
+      if (data === "stop") { wipe(1); dead = 1; waiting.splice(0).forEach((x) => host.forget(x.sent.number)); dropWorker(); }
       else if (data === "over") { dropGo("failed"); clearWaiting("failed"); wipe(1); wSend("clear"); wSend("setState", { stopped: true }); }
       else if (data === "own") wSend("dropStore");
       else if (data === "nav") { dropGo(); clearWaiting("left", "left"); wSend("nav"); }
-      else if (data === "failed") { dropGo("failed"); clearWaiting("failed"); const p = top(); return sn().shown && isOld(p) ? ageText(p?.fetchedAt) : ""; }
+      else if (data === "failed") { dropGo("failed"); clearWaiting("failed", "left"); const p = top(); return sn().shown && isOld(p) ? ageText(p?.fetchedAt) : ""; }
       else clearWaiting(data || "left");
     } else if (kind === "menu" && !data) pendingMenu = null;
   }

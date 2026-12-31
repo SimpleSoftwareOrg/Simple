@@ -54,7 +54,7 @@ the rest are the browser's own colour names. The version of the renderer stands 
 `page/later.js` (`club_later`, taking the place of `emoji.js`, max 16,384 bytes) is loaded only after the first picture and at most three times when it fails
 to load. It holds the emoji colour probe (one at a time, making no claim until it comes; signs that need colour are shown as on a device without them), the watch of taps
 (`tapWatch`), the client of the worker `page/pages.js` (start, GET page requests only, request-time + 3 s watchdog with 2 s `ping`, state restore after a restart),
-kept-page age and confirmation checking on the page's thread, and menu prefetching (`ahead=1`, separate 10/60 s server bucket, stopped for the session on 400 or 429).
+kept-page age and confirmation checking on the page's thread, and menu prefetching (`ahead=1`, separate 10/60 s server bucket, paused on 429 and other failures until the next real page, stopped for the session only on 400; after a press or saved form empties the store, at most the first three menu pages are fetched ahead within a minute and the rest on the next real page).
 Pages with a form are never kept or fetched ahead, and `/press`, forms, and `/receipt` go straight from `club.js`. Until `later.js` arrives, if it never comes or breaks, or where no worker can start or it has died three times,
 `club.js` asks the server itself, keeps no page, and fetches nothing ahead. `page/pages.js` is a worker script only (no exports). `club.js` talks to
 `later.js` through five functions:

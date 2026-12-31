@@ -4,6 +4,8 @@ const STALE_MS = 300000;
 const MAX_AGE_MS = 1800000;
 const PREFETCH_GAP_MS = 400;
 const RECENT_MS = 600000;
+const OWN_MS = 60000;
+const OWN_PAGES = 3;
 const READ_MS = 20000;
 const ROOM_ALL = [512, 2047, 32768, 61440];
 const GO_LINK = /^_go\.(\/.*)$/;
@@ -149,7 +151,7 @@ function makePagesCore(onEvent) {
   const flags = { hidden: false, down: false, pressing: false, saveData: false, userLook: false, stopped: false };
   let keptBytes = 0, currentMe = null, generation = 0, aheadOk = true, aheadPaused = false;
   let prefetching = false, prefetchStop = null, prefetchAt = "", prefetchTimer = 0, releaseGap = null;
-  let layoutQuery = "", menuList = [], activeMark, recentOnly = false, queue = [], activeAt = "";
+  let layoutQuery = "", menuList = [], activeMark, recentOnly = false, queue = [], activeAt = "", ownUntil = 0, ownLimit = false;
 
   function cancelPrefetch(putBack) {
     if (prefetchTimer) { clearTimeout(prefetchTimer); prefetchTimer = 0; }
@@ -170,7 +172,7 @@ function makePagesCore(onEvent) {
 
   function clearAll() {
     dropStore();
-    blocked.clear(); formPages.clear(); openedAt.clear(); menuList = []; activeAt = ""; recentOnly = false; currentMe = null;
+    blocked.clear(); formPages.clear(); openedAt.clear(); menuList = []; activeAt = ""; recentOnly = false; currentMe = null; ownUntil = 0; ownLimit = false;
   }
 
   function nav() { generation++; cancelPrefetch(true); }
@@ -364,6 +366,9 @@ function makePagesCore(onEvent) {
   const refillQueue = (onlyRecent) => {
     queue = menuList.filter((at) => at !== activeAt && !blocked.has(at) && !formPages.has(at)
       && !prefetched.has(makeKey(at, layoutQuery)) && (!onlyRecent || isRecent(at)));
+    if (ownLimit && Date.now() < ownUntil) {
+      if (queue.length) { queue = queue.slice(0, OWN_PAGES); ownLimit = false; }
+    } else ownLimit = false;
   };
   const waitGap = () => new Promise((r) => {
     releaseGap = r;
@@ -385,7 +390,7 @@ function makePagesCore(onEvent) {
         if (!mine) break;
         if (stop.signal.aborted) { aheadPaused = true; queue.unshift(at); break; }
         if (gen !== generation || flags.stopped || st === 401) break;
-        if (st === 400 || st === 429) { aheadOk = false; queue = []; onEvent({ event: "aheadOff" }); break; }
+        if (st === 400) { aheadOk = false; queue = []; onEvent({ event: "aheadOff" }); break; }
         if (st === 403 || st === 404 || (st === 200 && isNotAllowed(answer.text))) {
           if (st !== 200 ? reqMe === currentMe : hasMe(parsedHead(answer.text))) blockAddress(at);
         } else if (st !== 200) { aheadPaused = true; queue.unshift(at); break; }
@@ -430,7 +435,7 @@ function makePagesCore(onEvent) {
     abort: (a) => { const s = inFlight.get(a.id); if (s) { inFlight.delete(a.id); s.abort(); } },
     noteOpened: (a) => noteOpened(a.at),
     clear: () => (clearAll(), true),
-    dropStore: () => (dropStore(), true),
+    dropStore: () => (dropStore(), ownUntil = Date.now() + OWN_MS, ownLimit = true, true),
     nav: () => (nav(), true),
     ping: () => true,
     schedulePrefetch: (a) => (schedulePrefetch(a), true),

@@ -202,8 +202,8 @@ function laid(p) {
   if (goal.turn) return trial.turned(p, pages, drop);
   const c = top();
   if (p.how === "stay" && c) {
-    const nx = p.merged ?? [...c.lines, ...p.lines], eq = nx.join() === c.lines.join();
-    pages = [...pages.slice(0, -1), { ...c, ...p, surface: c.surface, clock: p.clock || c.clock, lines: nx, stale: false, old: false }];
+    const base = c.base ?? c.lines, nx = p.merged ?? [...base, ...p.lines], eq = nx.join() === c.lines.join();
+    pages = [...pages.slice(0, -1), { ...c, ...p, surface: c.surface, clock: p.clock || c.clock, lines: nx, base: p.merged ? undefined : base, stale: false, old: false }];
     return eq ? [] : p.lines;
   }
   const rep = p.how === "new" && (goal.revalidate || c?.at === p.at), ids = p.drop ?? [], kp = pages.filter((x) =>
@@ -238,8 +238,7 @@ async function take(ans, sent, began, tag, layout, seq) {
   if (ans.age !== undefined) return ls("opened", p.at);
   learn(p);
   for (const [n, note] of mine()) if (note.o === "done" && (note.p === p.at || things.get(n)?.address === plain(p.at))) drawn.add(n);
-  flushDeferred(); pressLine.resume(true); settle(sent, began);
-  ls("taken", { page: top(), layout, mark, menu: ans.menu });
+  flushDeferred(); ls("taken", { page: top(), layout, mark, menu: ans.menu }); pressLine.resume(true); settle(sent, began);
 }
 
 const againAt = (w) => { stopT(retry); retry = after(() => hid() || look(), w); };
@@ -460,7 +459,7 @@ async function loadLater() {
     if (later) return;
     if (typeof mod.open !== "function") throw new Error("later");
     later = mod.open({
-      net: request, layout: layoutQuery, pages: () => pages, release, noted, press: pressLine, words: [BUSY, CHANGED],
+      net: request, layout: layoutQuery, pages: () => pages, release, noted, keep, forget, press: pressLine, words: [BUSY, CHANGED],
       answer: answerTag, renew: (at) => { if (goal?.at !== at) navSeq++; look({ at, revalidate: true }); },
       emoji: () => emoji, setEmoji: (told) => { if (emoji === null) emoji = told; },
       snap: () => ({ down, pressing: !!busy, userLook: !!asking, stopped: !!(notes.over || notes.cannot),
