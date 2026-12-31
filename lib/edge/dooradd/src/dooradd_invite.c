@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/edge/dooradd/src/dooradd_internal.h"
 #include "lib/fmt/sha256/sha256.h"
 
@@ -82,12 +83,13 @@ static bool invite_sealed(dooradd_job *job, people_invite_made *event, core_str_
     }
     event->seal_version = label.key_version;
     label.text_sort = PERSONSEAL_NAME;
-    event->address_bytes = parts->sealed_address.size & UINT16_MAX;
+    if (parts->sealed_address.size > PEOPLE_ADDRESS_HELD_MOST || !core_narrow_u16(parts->sealed_address.size, &event->address_bytes)) {
+        return false;
+    }
     if (!dooradd_sealed(job, &label, name, &parts->sealed_name) || label.key_version != event->seal_version) {
         return false;
     }
-    event->name_bytes = parts->sealed_name.size & UINT16_MAX;
-    return true;
+    return parts->sealed_name.size <= PEOPLE_NAME_HELD_MOST && core_narrow_u16(parts->sealed_name.size, &event->name_bytes);
 }
 
 static void invite_write(dooradd_job *job, const people_invite_made *event) {

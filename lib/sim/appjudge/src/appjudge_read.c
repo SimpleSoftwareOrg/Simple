@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/http/catalog/http_catalog.h"
 #include "lib/mod/ui/catalog/ui_catalog.h"
@@ -112,7 +113,7 @@ static bool held_record(const appjudge *judge, uint64_t offset, rawfile_record *
     uint64_t skip = offset - judge->window_at;
     uint32_t left;
     if (offset < judge->window_at || skip >= judge->window_held) return false;
-    left = (judge->window_held - skip) & UINT32_MAX;
+    left = core_at_most_u32(judge->window_held - skip, sizeof judge->window);
     return rawfile_parse(judge->window + skip, left, offset, record);
 }
 

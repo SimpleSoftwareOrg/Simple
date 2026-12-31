@@ -28,6 +28,7 @@ c_library(
         "tests/treeput_kit.h",
         "tests/treeput_real.h",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":treeput",
         "//lib/sim/simrng:simrng",

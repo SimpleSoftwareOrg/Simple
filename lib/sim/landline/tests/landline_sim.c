@@ -5,6 +5,7 @@
 
 #include "lib/fmt/landorder/landorder.h"
 #include "lib/fmt/sha256/sha256.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { MARK_TREE = 1, MARK_COMMIT = 2, MARK_CHANGE = 3, NO_CHANGE = 0xffff, PLACES = 5, JUDGE = 7, LOOK = 8, HOSTED_JOBS = 37, TARGETS = 2 };
 
@@ -54,7 +55,7 @@ static void read_hex(core_str_t text, uint8_t into[LANDING_DIGEST_BYTES]) {
     for (size_t index = 0; index + 1 < text.len && index / 2 < LANDING_DIGEST_BYTES; index += 2) {
         const char *high = memchr(digits, text.ptr[index], 16);
         const char *low = memchr(digits, text.ptr[index + 1], 16);
-        if (high != NULL && low != NULL) into[index / 2] = ((high - digits) * 16 + (low - digits)) & UINT8_MAX;
+        if (high != NULL && low != NULL) into[index / 2] = testfit_signed_u8((high - digits) * 16 + (low - digits));
     }
 }
 
@@ -68,7 +69,7 @@ static void put_reply(order_world_end *end) {
         sim.counts.strange++;
         return;
     }
-    end->output.length = core_buf_len(&into) & UINT32_MAX;
+    end->output.length = testfit_u32(core_buf_len(&into));
     end->after_s = 2;
 }
 
@@ -134,7 +135,7 @@ static void fit(order_world_end *end) {
 }
 
 static bool move_world(const uint8_t *commit) {
-    landworld_stack stack = {.changes = {word_at(commit, 1) & UINT16_MAX}, .count = 1};
+    landworld_stack stack = {.changes = {testfit_u16(word_at(commit, 1))}, .count = 1};
     if (landworld_move_main(&repository, &stack, word_at(commit, 0)) != LANDWORLD_OK) return false;
     memcpy(sim.main, commit, sizeof sim.main);
     sim.counts.moved++;
@@ -230,14 +231,14 @@ static void run(void *context, const order_world_started *started, order_world_e
 }
 
 static void put_text(order_world_text *text, const char *words) {
-    text->length = strlen(words) & UINT32_MAX;
+    text->length = testfit_u32(strlen(words));
     memcpy(text->bytes, words, text->length);
 }
 
 static void put_answer(order_world_built *into) {
     core_buf_t text;
     if (!core_buf_init(&text, into->answer.bytes, sizeof into->answer.bytes) || !buildask_answer_write(&text, &answer)) sim.counts.strange++;
-    into->answer.length = core_buf_len(&text) & UINT32_MAX;
+    into->answer.length = testfit_u32(core_buf_len(&text));
 }
 
 static void begin_answer(const landing_asked *event, uint32_t engine, uint64_t required) {
@@ -274,7 +275,7 @@ static void put_lists(const landing_asked *event, order_world_built *into) {
 
 static void build(const landing_asked *event, order_world_built *into) {
     uint32_t change = word_at(event->tree, 1);
-    landworld_order asked = {.stack = {.changes = {change & UINT16_MAX}, .count = 1}, .slots = 8};
+    landworld_order asked = {.stack = {.changes = {testfit_u16(change)}, .count = 1}, .slots = 8};
     sim.counts.builds++;
     begin_answer(event, JUDGE, (uint64_t)TARGETS * LANDPROOF_MODE_COUNT);
     if (landworld_build(&repository, &asked, &built) != LANDWORLD_OK) sim.counts.strange++;

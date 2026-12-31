@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/blockpage/blockpage.h"
 #include "lib/view/pageblocks/bound/src/pageblocks_bound_internal.h"
 
@@ -196,9 +197,10 @@ static bool bind_value(pageblocks_bound_source *bound, pageblocks_given *given, 
     } else {
         return false;
     }
-    given->bytes = core_buf_len(&out) & UINT16_MAX;
-    *used = (*used + given->bytes) & UINT16_MAX;
-    return !core_buf_overflow(&out);
+    uint16_t len = 0;
+    if (core_buf_overflow(&out) || !core_narrow_u16(core_buf_len(&out), &len)) return false;
+    given->bytes = len;
+    return core_narrow_u16((uint64_t)*used + len, used);
 }
 
 static bool bind_given(bind_work *work, uint32_t place) {
@@ -221,12 +223,12 @@ static bool bind_given(bind_work *work, uint32_t place) {
 
 static bool bind_fixed(pageblocks_bound_source *bound, pageblocks_given *given, const char *fixed, uint16_t *used) {
     size_t bytes = strlen(fixed);
-    if (bytes > sizeof bound->text - *used) return false;
+    uint16_t added = 0;
+    if (bytes > sizeof bound->text - *used || !core_narrow_u16(bytes, &added)) return false;
     memcpy(bound->text + *used, fixed, bytes);
     given->from = *used;
-    given->bytes = bytes & UINT16_MAX;
-    *used = (*used + bytes) & UINT16_MAX;
-    return true;
+    given->bytes = added;
+    return core_narrow_u16((uint64_t)*used + added, used);
 }
 
 static bool bind_asked(const bind_work *work, const face_argument *argument, const char *parameter, pageblocks_given *given) {

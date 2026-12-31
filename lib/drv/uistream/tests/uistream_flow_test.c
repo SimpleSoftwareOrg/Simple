@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/drv/uistream/src/uistream_internal.h"
 #include "lib/sim/hostsim/tests/stream.h"
 
 enum { SMALL_UNIT = 8, BIG_UNIT = 20000, LINE_ROOM = 16400, LINES = 8, ROUNDS = 14, DRAIN = 512 };
@@ -9,6 +10,7 @@ typedef struct fake_screens {
     uint64_t gen;
     uint64_t given[UI_MAX_CONN];
     uint32_t unit_len;
+    uint32_t skipped;
 } fake_screens;
 
 static fake_screens fake;
@@ -36,7 +38,7 @@ static void fake_ask(void *context, uistream_ask *ask) {
     if (ask->verb == UISTREAM_REFRESH) screens->gen++;
     if (ask->verb == UISTREAM_NEXT) fake_next(screens, ask);
     if (ask->verb == UISTREAM_RESET) screens->given[ask->slot] = 0;
-    if (ask->verb == UISTREAM_SKIPPED) ask->skipped = 0;
+    if (ask->verb == UISTREAM_SKIPPED) ask->skipped = screens->skipped;
 }
 
 static const uistream_screens_ops fake_ops = {.ask = fake_ask};
@@ -217,6 +219,35 @@ static void t_slow_reader_closes_as_stale(ctest_t *test) {
     CHECK_EQ_U64(test, view->last_sent, cli->drained + cli->answer_len);
 }
 
+static void t_skipped_above_255_tells_255(ctest_t *test) {
+    static const uint32_t counts[] = {256u, 513u};
+    for (size_t index = 0; index < sizeof counts / sizeof counts[0]; index++) {
+        const stream_view *view;
+        uint32_t client;
+        CHECK(test, start(SMALL_UNIT));
+        fake.skipped = counts[index];
+        client = client_with(10, "\n", 1);
+        CHECK_EQ_I64(test, hostsim_run_for(&uikit_sim, 1000), HOSTSIM_RUNNING);
+        view = closed_view(test, client);
+        if (view != NULL) CHECK_EQ_U64(test, view->last_skipped, UINT8_MAX);
+    }
+}
+
+static void t_unknown_reason_is_told_as_unknown(ctest_t *test) {
+    static const uint32_t reasons[] = {UI_CLOSED_STALE_TIMEOUT + 1u, 256u};
+    for (size_t index = 0; index < sizeof reasons / sizeof reasons[0]; index++) {
+        const stream_view *view;
+        uint32_t client;
+        CHECK(test, start(SMALL_UNIT));
+        client = client_with(10, NULL, 0);
+        CHECK_EQ_I64(test, hostsim_run_for(&uikit_sim, 200), HOSTSIM_RUNNING);
+        uistream_close(&uikit_driver, 0, reasons[index]);
+        CHECK_EQ_I64(test, hostsim_run_for(&uikit_sim, 200), HOSTSIM_RUNNING);
+        view = closed_view(test, client);
+        if (view != NULL) CHECK_EQ_U64(test, view->last_reason, UI_CLOSED_UNKNOWN);
+    }
+}
+
 CTEST_SUITE("uistream_flow",
             {"three_lines_become_three_actions_in_order", t_three_lines_become_three_actions_in_order},
             {"empty_line_closes_as_bad_frame", t_empty_line_closes_as_bad_frame},
@@ -225,4 +256,6 @@ CTEST_SUITE("uistream_flow",
             {"fifth_client_waits_for_a_free_slot", t_fifth_client_waits_for_a_free_slot},
             {"reset_closes_as_peer_gone", t_reset_closes_as_peer_gone},
             {"non_reader_closes_as_stalled", t_non_reader_closes_as_stalled},
-            {"slow_reader_closes_as_stale", t_slow_reader_closes_as_stale})
+            {"slow_reader_closes_as_stale", t_slow_reader_closes_as_stale},
+            {"skipped_above_255_tells_255", t_skipped_above_255_tells_255},
+            {"unknown_reason_is_told_as_unknown", t_unknown_reason_is_told_as_unknown})

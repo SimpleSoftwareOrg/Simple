@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/ds/treerows/tests/treerows_kit.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { DEEPEST = 3, PATH_ROOM = 12, NO_PATH = KIT_PATHS };
 
@@ -50,7 +51,7 @@ bool treerows_kit_add(kit_base *into, core_str_t path, const treerows_row *row) 
     if (into->base.count == KIT_PATHS || path.len > sizeof into->paths - into->base.path_bytes) return false;
     *kept = *row;
     kept->path_at = into->base.path_bytes;
-    kept->path_length = path.len & UINT8_MAX;
+    kept->path_length = testfit_u8(path.len);
     memcpy(into->paths + kept->path_at, path.ptr, path.len);
     into->base.path_bytes += kept->path_length;
     into->base.count++;

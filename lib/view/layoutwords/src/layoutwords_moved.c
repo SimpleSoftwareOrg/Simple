@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/layoutwords/src/layoutwords_internal.h"
 
 static const char *const verbs[] = {"move", "add", "close", "tile", "tiles", "tabs", "phone"};
@@ -61,8 +62,8 @@ static bool has_moved(const layoutwords_wish *wish, const layoutwords_room *room
 static void add_moved(layoutwords_result *result, const layout *tree, uint32_t panel, layoutwords_what what) {
     layoutwords_moved *moved = &result->moved[result->count];
     memcpy(moved->name, tree->panels[panel].name, sizeof moved->name);
-    moved->area = layoutwords_area(tree, tree->panels[panel].group) & UINT8_MAX;
-    moved->what = what & UINT8_MAX;
+    moved->area = core_at_most_u8(layoutwords_area(tree, tree->panels[panel].group), LAYOUT_CENTRE);
+    moved->what = core_at_most_u8(what, LAYOUTWORDS_CLOSED);
     result->count++;
 }
 

@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "lib/view/served/tests/kit.h"
 
 #include <string.h>
@@ -6,7 +7,7 @@ static endpoints_state table;
 static mcpwrap_server built;
 
 static endpoints_text put(const char *text) {
-    endpoints_text span = {table.texts.used, strlen(text) & UINT32_MAX};
+    endpoints_text span = {table.texts.used, testfit_u32(strlen(text))};
     if (table.texts.used + span.bytes > ENDPOINTS_TEXT_MAX) return (endpoints_text){0, 0};
     memcpy(table.texts.bytes + span.start, text, span.bytes);
     table.texts.used += span.bytes;

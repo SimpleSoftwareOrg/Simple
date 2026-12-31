@@ -5,6 +5,7 @@
 
 #include "lib/base/core/bytes.h"
 #include "lib/base/core/hash.h"
+#include "lib/base/core/narrow.h"
 #include "lib/ds/buildgraph/src/buildgraph_internal.h"
 
 buildgraph_cmp buildgraph_compare(core_str_t left, core_str_t right) {
@@ -45,7 +46,7 @@ bool buildgraph_text_ok(const buildgraph *graph, uint32_t text) {
 
 static uint32_t append_text(buildgraph *graph, core_str_t text) {
     uint32_t place = graph->text_bytes;
-    uint32_t length = text.len & UINT32_MAX;
+    uint32_t length = core_at_most_u32(text.len, UINT16_MAX);
     uint8_t header[BUILDGRAPH_LENGTH_BYTES];
     header[0] = length & UINT8_MAX;
     header[1] = (length >> CORE_BITS_OF_BYTE) & UINT8_MAX;

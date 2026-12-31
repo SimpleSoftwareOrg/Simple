@@ -1,12 +1,11 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/tailcopy/src/tailcopy_internal.h"
 
 uint32_t tailcopy_file_find(const tailcopy *copy, core_str_t name) {
     for (uint32_t idx = 0; idx < TAILCOPY_FILES; idx++) {
-        if (copy->files[idx].step != TAILCOPY_NO_FILE && core_str_eq(tailcopy_file_name(&copy->files[idx]), name)) {
-            return idx;
-        }
+        if (copy->files[idx].step != TAILCOPY_NO_FILE && core_str_eq(tailcopy_file_name(&copy->files[idx]), name)) return idx;
     }
     return TAILCOPY_FILES;
 }
@@ -16,9 +15,7 @@ static uint32_t tailcopy_file_slot(const tailcopy *copy) {
     for (uint32_t idx = 0; idx < TAILCOPY_FILES; idx++) {
         if (copy->files[idx].step == TAILCOPY_NO_FILE) return idx;
         if (copy->files[idx].step != TAILCOPY_DONE) continue;
-        if (best == TAILCOPY_FILES || copy->files[idx].look_ms < copy->files[best].look_ms) {
-            best = idx;
-        }
+        if (best == TAILCOPY_FILES || copy->files[idx].look_ms < copy->files[best].look_ms) best = idx;
     }
     return best;
 }
@@ -68,8 +65,8 @@ static void tailcopy_reopen_file(tailcopy *copy, uint32_t index) {
 static void tailcopy_init_slot(tailcopy_file *file, uint32_t set, core_str_t full, core_str_t path) {
     memset(file, 0, sizeof *file);
     memcpy(file->name, full.ptr, full.len);
-    file->length = full.len & UINT32_MAX;
-    file->path_at = (full.len - path.len) & UINT32_MAX;
+    file->length = core_at_most_u32(full.len, TAILCOPY_NAME_MOST);
+    file->path_at = core_at_most_u32(full.len - path.len, TAILCOPY_NAME_MOST);
     file->set = set;
     file->generation = 1u;
     file->step = TAILCOPY_ASKS;
@@ -120,9 +117,7 @@ tailcopy_rc tailcopy_state_of(const tailcopy *copy, core_str_t name, tailcopy_st
         .late = file->late,
         .absent = file->absent,
     };
-    if (file->step == TAILCOPY_DONE) {
-        memcpy(state->digest, file->digest, sizeof state->digest);
-    }
+    if (file->step == TAILCOPY_DONE) memcpy(state->digest, file->digest, sizeof state->digest);
     return TAILCOPY_OK;
 }
 
@@ -131,9 +126,7 @@ uint64_t tailcopy_behind(const tailcopy *copy, uint32_t set) {
     if (copy == NULL || set >= copy->config.set_count) return 0;
     for (uint32_t idx = 0; idx < TAILCOPY_FILES; idx++) {
         const tailcopy_file *file = &copy->files[idx];
-        if (file->step != TAILCOPY_NO_FILE && file->set == set && file->mark.size > file->safe) {
-            total += file->mark.size - file->safe;
-        }
+        if (file->step != TAILCOPY_NO_FILE && file->set == set && file->mark.size > file->safe) total += file->mark.size - file->safe;
     }
     return total;
 }
@@ -180,19 +173,14 @@ static void tailcopy_look_one(tailcopy *copy, uint32_t idx, uint64_t now_ms) {
         return;
     }
     diff = file->mark.plain && (mark.number != file->mark.number || mark.device != file->mark.device || mark.size < file->sent);
-    if (file->absent || diff) {
-        tailcopy_replace_file(copy, idx, &mark);
-    } else {
-        file->mark = mark;
-    }
+    if (file->absent || diff) tailcopy_replace_file(copy, idx, &mark);
+    else file->mark = mark;
     tailcopy_check_close(copy, file);
 }
 
 void tailcopy_look_all(tailcopy *copy, uint64_t now_ms) {
     for (uint32_t idx = 0; idx < TAILCOPY_FILES; idx++) {
-        if (copy->files[idx].step != TAILCOPY_NO_FILE && copy->files[idx].step != TAILCOPY_DONE) {
-            tailcopy_look_one(copy, idx, now_ms);
-        }
+        if (copy->files[idx].step != TAILCOPY_NO_FILE && copy->files[idx].step != TAILCOPY_DONE) tailcopy_look_one(copy, idx, now_ms);
     }
 }
 

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/passkeys/src/passkeys_glue.h"
 #include "lib/mod/passkeys/src/passkeys_inner.h"
 
@@ -24,7 +25,7 @@ static void write_row(passkeys_key *row, const passkeys_added *event, ev_bytes t
     row->person = event->person;
     row->counter = event->counter;
     row->id_bytes = event->id_bytes;
-    row->name_bytes = event->name_bytes & UINT8_MAX;
+    row->name_bytes = core_at_most_u8(event->name_bytes, PASSKEYS_NAME_HELD_MOST);
     row->name_held = event->name_held;
     row->seal_version = event->seal_version;
     row->flags = event->flags;
@@ -54,8 +55,7 @@ void passkeys_keys_on_refused(passkeys_keys *state, const ev_head *head, const p
     uint32_t day = ev_time_known(head) ? passkeys_day_of(head->time_us) : 0;
     if (row == NULL) return;
     if (day > row->refused_day) {
-        row->refused_day = day & UINT16_MAX;
-        row->refused = 0;
+        if (core_narrow_u16(day, &row->refused_day)) row->refused = 0;
     }
     row->refused = event->times > UINT32_MAX - row->refused ? UINT32_MAX : row->refused + event->times;
 }

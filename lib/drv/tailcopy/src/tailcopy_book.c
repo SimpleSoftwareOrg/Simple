@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/base/core/bytes.h"
+#include "lib/base/core/narrow.h"
 #include "lib/drv/tailcopy/src/tailcopy_internal.h"
 #include "lib/fmt/sha256/sha256.h"
 
@@ -62,7 +63,8 @@ static tailcopy_rc tailcopy_book_bad_row(const tailcopy *copy, size_t got, uint6
 }
 
 static tailcopy_rc tailcopy_book_chunk(tailcopy *copy, size_t got, uint64_t base_off, uint64_t now_ms) {
-    uint32_t count = (got / TAILCOPY_BOOK_ROW) & UINT32_MAX;
+    uint32_t count = 0;
+    if (got > TAILCOPY_WORK_BYTES || !core_narrow_u32(got / TAILCOPY_BOOK_ROW, &count)) return TAILCOPY_DISK;
     for (uint32_t idx = 0; idx < count; idx++) {
         tailcopy_drop_row row;
         memcpy(&row, copy->work + (size_t)idx * TAILCOPY_BOOK_ROW, sizeof row);

@@ -8,6 +8,7 @@
 #include "lib/mod/signin/catalog/signin_catalog.h"
 #include "lib/mod/ui/catalog/ui_catalog.h"
 #include "lib/sim/appjudge/tests/appjudge_toy.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     TOY_STEP_BYTES = 16 * EV_MAX_EVENT_BYTES,
@@ -152,7 +153,7 @@ static void on_received(const ev_view *view, const ev_head *head, const unsigned
     core_buf_put_u64(&text, drawn.len);
     core_buf_put_str(&text, core_str_from_cstr("\r\nConnection: close\r\n\r\n"));
     core_buf_put_str(&text, drawn);
-    fixed.total = core_buf_len(&text) & UINT32_MAX;
+    fixed.total = testfit_u32(core_buf_len(&text));
     fixed.bytes = fixed.total;
     place = ev_reserve(out, JUDGETOY_SEND, fixed.total + HTTP_SEND_BYTES);
     if (place == NULL) return;

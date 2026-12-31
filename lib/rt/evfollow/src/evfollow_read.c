@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/rt/evfollow/src/evfollow_internal.h"
 
 typedef struct read_state {
@@ -13,7 +14,7 @@ typedef struct read_state {
 } read_state;
 
 static evfollow_span held_span(const evfollow *follower) {
-    uint32_t used = (follower->place.offset - follower->window_at) & UINT32_MAX;
+    uint32_t used = core_at_most_u32(follower->place.offset - follower->window_at, follower->window_bytes);
     evfollow_span span = {follower->buffer + used, follower->window_bytes - used, follower->place.offset,
                           follower->place.group + 1u};
     return span;

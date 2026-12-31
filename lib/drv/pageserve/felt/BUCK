@@ -10,6 +10,7 @@ c_library(
         "pageserve_felt.h",
         "pageserve_given.h",
     ],
+    deps = ["//lib/base/core:core"],
     exported_deps = [
         "//lib/drv/webhead:webhead",
         "//lib/io/reqtime/row:row",

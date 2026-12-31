@@ -141,8 +141,11 @@ the least time with which they do. The estimate of a test job is 100 s + build /
 nine of ten within 31 to 39 % of it (R² 0.68 for san, 0.76 for release). In a run of everything a san job takes about 90 s longer
 than that beside a release job (110 jobs of the queue, 30 December 2026: 136 s too short against 42 s), so there `plan.sh` gives san that much less room. Most of the rest is the machine, which differs by 30 % either way for the same shard.
 A package that alone takes longer than a job shall is cut by its tests: a test goes with all targets named after it, everything else with the
-first part. Without that `apps/club/app` alone, in 34 of 40 selections over 100 tests, takes a san job 12 to 21 minutes. Each part builds the package's library
-again, so no part is cut below twice its build time. Putting packages with shared builds together brought 4 % in a calculation that knew the
+first part. Without that `apps/club/app` alone, in 34 of 40 selections over 100 tests, takes a san job 12 to 21 minutes. Each part repeats the shared building
+(the library and its facts), 6 to 15 % of the building of the largest packages (run 52855443150, 31 December 2026), `shared` in `plan.sh`; the rest, the programs of the tests
+and what is judged of them, is divided like their runs. No part is cut below twice its shared building. Until then `plan.sh` took all of the building as repeated: the parts of `apps/club/app`
+ended after 8 to 11 minutes, their estimate kept san at 7 jobs of 12 to 19, and the machines left over went to release (9 jobs of 5 to 8). Calculated for ten merge groups with
+the corrected share and at most 13 instead of 16 jobs, the longest test job takes 9.5 minutes instead of 11.5. Putting packages with shared builds together brought 4 % in a calculation that knew the
 whole graph, so `plan.sh` does not try. A fuzz job is estimated by `fuzz-cut.sh`: 100 s + a quarter of its runs + three quarters of the slowest.
 One fuzz smoke cannot be cut: `posting_view_fuzz` (358 s) lets its job take 7 to 8 minutes where it makes all its tries. A run of everything keeps fixed shards, but in the
 queue its fuzz jobs ("Shared tries") and since 30 December 2026 its test jobs are cut by time too, at most 8 and 16: 12 of each until the fuzz smokes needed half the time

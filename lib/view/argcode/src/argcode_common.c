@@ -65,7 +65,7 @@ args_rc argcode_invoice_code(args_reader *reader, const args_field *field, core_
 
 char argcode_upper(char symbol) {
     unsigned char byte = (unsigned char)symbol;
-    if (core_ascii_small(byte)) return (byte - 'a' + 'A') & INT8_MAX;
+    if (byte >= 'a' && byte <= 'z') return (byte - 'a' + 'A') & INT8_MAX;
     return symbol;
 }
 

@@ -1,6 +1,7 @@
 #include <errno.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/sim/uiline/src/uiline_internal.h"
 
 bool uiline_init(uiline *line, simclock_t *clock, uint64_t seed) {
@@ -103,14 +104,13 @@ static int64_t sys_accept(void *context, int32_t handle) {
 }
 
 static uint32_t least(size_t wanted, uint32_t most) {
-    uint32_t len = wanted & UINT32_MAX;
-    return wanted >= most ? most : len;
+    return core_at_most_u32(wanted, most);
 }
 
 static uint32_t piece(uiline *line, uint32_t most) {
     uint32_t cut;
     if (!line->cuts || most == 0) return most;
-    cut = simrng_below(&line->random, most) & UINT32_MAX;
+    cut = core_at_most_u32(simrng_below(&line->random, most), most);
     return cut + 1u;
 }
 

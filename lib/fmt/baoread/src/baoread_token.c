@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/baoread/src/baoread_internal.h"
 
 enum { NUMBER_DIGITS = 9, NUMBER_BASE = 10 };
@@ -112,13 +113,12 @@ static bool take_text(baoread *reader, const jpull_tok_t *token) {
         reader->found = BAOREAD_OTHER_KIND;
         return true;
     }
-    if (token->overlong) {
+    if (token->overlong || token->text.len > BAOREAD_TEXT_MAX || !core_narrow_u32(token->text.len, &reader->text_len)) {
         reader->found = BAOREAD_TOO_LONG;
         return true;
     }
     if (token->text.len == 0) return true;
     memcpy(reader->text, token->text.ptr, token->text.len);
-    reader->text_len = token->text.len & UINT32_MAX;
     reader->found = BAOREAD_OK;
     return true;
 }

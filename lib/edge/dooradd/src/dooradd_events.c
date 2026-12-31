@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/edge/dooradd/src/dooradd_internal.h"
 #include "lib/mod/members/catalog/members_rules.h"
 #include "lib/mod/passkeys/catalog/passkeys_rules.h"
@@ -19,8 +20,8 @@ static people_person_added person_event(const dooradd_job *job) {
     people_person_added event = {.person = job->row.number,
                                  .by_person = job->invite == NULL ? 0u : job->invite->by_person,
                                  .invite = job->invite == NULL ? 0u : job->invite->invite,
-                                 .address_bytes = parts->sealed_address.size & UINT16_MAX,
-                                 .name_bytes = parts->sealed_name.size & UINT16_MAX,
+                                 .address_bytes = core_at_most_u16(parts->sealed_address.size, PEOPLE_ADDRESS_HELD_MOST),
+                                 .name_bytes = core_at_most_u16(parts->sealed_name.size, PEOPLE_NAME_HELD_MOST),
                                  .digest_key = address.digest_key,
                                  .held = PEOPLE_SEALED,
                                  .seal_version = job->version,
@@ -174,7 +175,7 @@ static passkeys_added key_event(const dooradd_job *job) {
                             .person = job->row.number,
                             .counter = made->counter,
                             .id_bytes = made->id_size,
-                            .name_bytes = job->memory->parts.sealed_key_name.size & UINT16_MAX,
+                            .name_bytes = core_at_most_u16(job->memory->parts.sealed_key_name.size, PASSKEYS_NAME_HELD_MOST),
                             .how = job->row.purpose,
                             .flags = made->flags,
                             .name_held = PASSKEYS_SEALED,

@@ -24,6 +24,7 @@ c_library(
     name = "worknote_kit",
     srcs = ["tests/worknote_kit.c"],
     headers = ["tests/worknote_kit.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [":worknote"],
 )
 

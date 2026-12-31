@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/sim/hostsim/tests/pagestand.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { PAGESTAND_REQUEST_BYTES = 4096, PAGESTAND_WAIT_MS = 500, PAGESTAND_STEPS = 3 };
 
@@ -76,7 +77,7 @@ static bool pagestand_owned(void *context) {
     pagestand_seen *seen = context;
     const fix_book *book = root_state_named(&fix_sim.memory, "desk.book", sizeof(fix_book));
     seen->asked_owner++;
-    seen->received_at_open = book == NULL ? 0 : book->received & UINT32_MAX;
+    seen->received_at_open = book == NULL ? 0 : testfit_u32(book->received);
     seen->port_at_open = fix_sim.pages_port;
     seen->keys_port_at_open = fix_sim.keys_port;
     return seen->owned;
@@ -116,7 +117,7 @@ uint32_t pagestand_request(const char *target, const char *token_name) {
     core_buf_put_str(&text, hostsim_token(token_name));
     core_buf_put_str(&text, core_str_from_cstr("\r\n\r\n"));
     if (core_buf_overflow(&text)) return 0;
-    client = hostsim_client_at(&fix_sim, hostsim_now(&fix_sim), pagestand_text, core_buf_len(&text) & UINT32_MAX);
+    client = hostsim_client_at(&fix_sim, hostsim_now(&fix_sim), pagestand_text, testfit_u32(core_buf_len(&text)));
     return hostsim_client_pages(&fix_sim, client) ? client : 0;
 }
 

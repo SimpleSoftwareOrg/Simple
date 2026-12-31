@@ -1,11 +1,12 @@
 #include <string.h>
 
 #include "lib/base/core/hex.h"
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/parse.h"
 #include "lib/fmt/designform/src/designform_internal.h"
 
 bool designform_refuse(const designform_cursor *cursor, designform_reason reason, size_t place) {
-    uint32_t before = place & UINT32_MAX;
+    uint32_t before = core_at_most_u32(place, DESIGNFORM_BYTES);
     *cursor->why = (designform_refusal){reason, cursor->number, before + 1u};
     return false;
 }

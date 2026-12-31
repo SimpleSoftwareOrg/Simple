@@ -1,4 +1,5 @@
 #include "lib/mod/notice/keep/tests/notice_keep_bench.h"
+#include "lib/sim/testfit/testfit.h"
 
 #include <string.h>
 
@@ -111,9 +112,9 @@ notice_keep_say keep_bench_ends(uint16_t kind, uint32_t thing, uint64_t source) 
 static notice_keep_say measured(const notice_keep_say *say) {
     notice_keep_say full = *say;
     if (say->ends) return full;
-    full.raise.title_bytes = strlen(say->title) & UINT16_MAX;
-    full.raise.words_bytes = strlen(say->words) & UINT16_MAX;
-    full.raise.choices_bytes = strlen(say->choices) & UINT16_MAX;
+    full.raise.title_bytes = testfit_u16(strlen(say->title));
+    full.raise.words_bytes = testfit_u16(strlen(say->words));
+    full.raise.choices_bytes = testfit_u16(strlen(say->choices));
     return full;
 }
 

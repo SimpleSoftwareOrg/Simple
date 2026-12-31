@@ -23,6 +23,7 @@ export LC_ALL=C
 # the packages need of others), and one second for so many of building and for so many of running tests.
 fixed=100 build_rate=4.6 run_rate=2.4
 run_share=0.6 # of a package whose tests have no lines
+shared=0.15 # of the building of a package that is cut, which each part repeats; the rest belongs to single tests (docs/ci.md)
 timings="${2:-/dev/null}"
 [ -r "$timings" ] || timings=/dev/null
 selected="${3:-}"
@@ -55,7 +56,7 @@ chosen() { # chosen: "MODE<TAB>PACKAGE" of the packages to plan
 }
 cut_up() { # cut_up: "MODE<TAB>SHARD<TAB>WEIGHT<TAB>TARGETS" lines, one for each package or part of one
   awk -F'\t' -v timed="$timed" -v shards="$1" -v part="$part" \
-    -v fixed="$fixed" -v build_rate="$build_rate" -v run_rate="$run_rate" -v run_share="$run_share" -v lag="$lag" '
+    -v fixed="$fixed" -v build_rate="$build_rate" -v run_rate="$run_rate" -v run_share="$run_share" -v shared="$shared" -v lag="$lag" '
     input == "timings" { if ($3 + 0 > 0) seconds[$1, $2] = $3 + 0; next }
     input == "cfiles" { cfiles[$1] = $2; next }
     input == "packages" { if ($0 != "") name[++n] = $0; next }
@@ -88,30 +89,32 @@ cut_up() { # cut_up: "MODE<TAB>SHARD<TAB>WEIGHT<TAB>TARGETS" lines, one for each
       }
     }
     function atom(load, action, text) { load_of[++atoms] = load; action_of[atoms] = action; text_of[atoms] = text; total += load; if (load > top) top = load }
-    function slices(mode, i, count,    p, k, at, s, best, word, m, order, heavy, load, text, slice) { # package i in COUNT parts
-      p = name[i]
+    function slices(mode, i, count,    p, k, at, s, best, word, m, order, heavy, load, text, slice, once, each, action, actions) { # package i in COUNT parts
+      p = name[i]; once = build[mode, i] * shared; each = (build[mode, i] - once) / tests[p]
       for (k = 1; k <= targets[p]; k++) {
         word = target[p, k]
         if (!((p, word) in test)) continue
         heavy[word] = (mode, p ":" word) in seconds ? seconds[mode, p ":" word] : mean[mode, i]
+        action[word] = heavy[word] + each; heavy[word] = heavy[word] / run_rate + each / build_rate
         for (at = ++m; at > 1 && heavy[order[at - 1]] < heavy[word]; at--) order[at] = order[at - 1]
         order[at] = word
       }
       for (at = 1; at <= m; at++) {
         best = 1
         for (s = 2; s <= count; s++) if (load[s] < load[best]) best = s
-        load[best] += heavy[order[at]] + 0.001; slice[order[at]] = best
+        load[best] += heavy[order[at]] + 0.001; actions[best] += action[order[at]]; slice[order[at]] = best
       }
       slice[""] = 1
       for (k = 1; k <= targets[p]; k++) { s = slice[owner(p, target[p, k])]; text[s] = text[s] (text[s] == "" ? "" : " ") "simple//" p ":" target[p, k] }
-      for (s = 1; s <= count; s++) atom(build[mode, i] / build_rate + load[s] / run_rate, build[mode, i] + load[s], text[s])
+      for (s = 1; s <= count; s++) atom(once / build_rate + load[s], once + actions[s], text[s])
     }
     function gather(mode, room,    i, k, count, builds, runs, limit) { # the atoms of a mode: its packages, and with ROOM the parts of heavier ones
       atoms = total = top = 0
       for (i = 1; i <= n; i++) if ((mode, name[i]) in chosen) {
         if (!room) { atom(weight[mode, i], weight[mode, i], "simple//" name[i] ":"); continue }
-        # Each part builds nearly all that the package builds, so a part that would build longer than it tests is not worth a machine.
-        builds = build[mode, i] / build_rate; runs = run[mode, i] / run_rate; limit = room > 2 * builds ? room : 2 * builds
+        # Each part repeats the shared building, so a part that would do that for longer than its own work is not worth a machine.
+        builds = build[mode, i] * shared / build_rate; runs = run[mode, i] / run_rate + build[mode, i] * (1 - shared) / build_rate
+        limit = room > 2 * builds ? room : 2 * builds
         count = builds + runs > limit ? up(runs / (limit - builds)) : 1
         if (count > tests[name[i]]) count = tests[name[i]] + 0
         if (count > 1) slices(mode, i, count); else atom(builds + runs, weight[mode, i], "simple//" name[i] ":")

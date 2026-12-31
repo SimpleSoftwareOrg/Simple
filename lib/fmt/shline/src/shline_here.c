@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/shline/src/shline_internal.h"
 
 static uint8_t shline_line_byte(shline_cursor *cursor, bool plain) {
@@ -39,8 +40,8 @@ static bool shline_body_find(shline_reader *reader, shline_node *node) {
         shline_cursor scan = reader->cursor;
         if (shline_is_mark(&scan, mark, !node->quoted)) {
             reader->cursor.cur = scan.cur + (scan.cur < scan.stop ? 1u : 0u);
-            node->text = begin & UINT32_MAX;
-            node->length = (start - begin) & UINT32_MAX;
+            node->text = core_at_most_u32(begin, SHLINE_BYTES);
+            node->length = core_at_most_u32(start - begin, SHLINE_BYTES);
             return true;
         }
         shline_line_skip(&reader->cursor, !node->quoted);

@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/fmt/sha256/sha256.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { GUARD_BYTE = 0xA5, LONGEST = 90, LENGTH_FACTOR = 37, LENGTH_RANGE = 97, BYTE_FACTOR = 11 };
 
@@ -17,7 +18,7 @@ static void fill_texts(model *plain) {
     for (uint32_t which = 0; which < MODEL_TEXTS; which++) {
         model_content *text = &plain->texts[which];
         text->length = which * LENGTH_FACTOR % LENGTH_RANGE;
-        for (uint32_t index = 0; index < text->length; index++) text->bytes[index] = (which * BYTE_FACTOR + index) & UINT8_MAX;
+        for (uint32_t index = 0; index < text->length; index++) text->bytes[index] = testfit_low_u8(which * BYTE_FACTOR + index);
         if (!sha256_of(text->bytes, text->length, text->digest)) abort();
     }
 }

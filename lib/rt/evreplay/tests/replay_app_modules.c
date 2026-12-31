@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/rt/evreplay/tests/replay_app.h"
+#include "lib/sim/testfit/testfit.h"
 
 static const desk_book *book_of(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(desk_book));
@@ -39,7 +40,7 @@ static void reply_blob(const ev_view *view, const desk_ask *ask, ev_out *out) {
 static void forward(const ev_view *view, const desk_ask *ask, ev_out *out) {
     const desk_book *book = book_of(view);
     count_add add = {ask->key, ask->amount, ask->mode, 0};
-    if (book != NULL) add.serial = book->asks & UINT16_MAX;
+    if (book != NULL) add.serial = testfit_u16(book->asks);
     emit_bytes(out, FRONT_ADD, &add, sizeof add);
 }
 

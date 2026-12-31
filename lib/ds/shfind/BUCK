@@ -41,6 +41,7 @@ c_library(
         "tests/shfind_golden.h",
         "tests/shfind_kit.h",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [":shfind"],
 )
 

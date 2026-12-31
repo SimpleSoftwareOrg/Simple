@@ -99,7 +99,7 @@ static unsigned char scan[KIT_FILE_MAX];
 static bool scan_record(uint64_t place, uint64_t size, rawfile_record *record) {
     uint64_t available = size - place;
     if (available > UINT32_MAX) available = UINT32_MAX;
-    return rawfile_parse(scan + place, available & UINT32_MAX, place, record);
+    return rawfile_parse(scan + place, testfit_u32(available), place, record);
 }
 
 bool kit_record_at(uint64_t wanted, uint32_t index, rawfile_record *record, uint64_t *count) {

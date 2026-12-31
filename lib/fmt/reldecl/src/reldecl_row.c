@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/reldecl/src/reldecl_internal.h"
 
 static bool read_name(reldecl_cursor *cursor, size_t most, core_str_t *name) {
@@ -73,10 +74,9 @@ static bool read_times(reldecl_cursor *cursor, reldecl_row *row) {
     uint64_t times = 0;
     if (!reldecl_next_word(cursor, &word)) return false;
     bool marked = core_str_split_once(word, core_str_from_cstr("x"), &digits, &behind) && behind.len == 0;
-    if (!marked || !reldecl_take_whole(digits, RELDECL_TIMES_MOST, &times) || times == 0) {
+    if (!marked || !reldecl_take_whole(digits, RELDECL_TIMES_MOST, &times) || times == 0 || !core_narrow_u32(times, &row->times)) {
         return reldecl_refuse(cursor, RELDECL_BAD_NUMBER, word);
     }
-    row->times = times & UINT32_MAX;
     return true;
 }
 
