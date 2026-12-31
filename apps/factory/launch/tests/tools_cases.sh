@@ -48,6 +48,7 @@ leaves "a program with another sum counts as missing"
 holds wide-1/wide '#!/bin/sh'
 compared
 await tip_is "$mirror" "$(commit_file "$source" checked-all)"
+await tip_is "$mirror" "$(commit_file "$source" checked-all-done)"
 check "a folder with every program is no line" "0 0" "$(lines "$wanted") $(lines "$unknown")"
 listed "$(row small-1.2.4/bin/small)"$'\n'"$(row wide-1/wide)"
 await grep -q "$wanted small-1.2.4;" "$work/out"

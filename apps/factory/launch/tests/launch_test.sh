@@ -77,12 +77,18 @@ check() {
   echo "launch_test: $name ok"
 }
 await() {
+  local early=0
   testtime_check() {
     "$@" 2> /dev/null && return 0
-    [ -z "${runner:-}" ] || ! stopped || "$@" 2> /dev/null || fail "the launch ended before: $*: $(head -n 3 "$work/out")"
+    if [ -n "${runner:-}" ] && stopped; then
+      "$@" 2> /dev/null && return 0
+      early=1
+      return 0
+    fi
     return 1
   }
   TESTTIME_UNTIL_TRIES=200 TESTTIME_UNTIL_STEP=0.1 testtime_until testtime_check "$@" || fail "waited too long for: $*"
+  [ "$early" = 0 ] || fail "the launch ended before: $*: $(head -n 3 "$work/out")"
 }
 fetched() { [ "$(cat "$work/fetch.count" 2> /dev/null || echo 0)" -ge "$1" ]; }
 gone() { ! kill -0 "$(cat "$work/$1.pid")" 2> /dev/null; }
