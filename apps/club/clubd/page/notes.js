@@ -92,3 +92,34 @@ export function makeNotes() {
   }
   return { parsed, stored, read, keep, forget, oldest, mine, pending, wanted, renew };
 }
+
+// Refreshes: eight at once, then one every three seconds. A tap that opens another page never waits for them, only for the server.
+export function makeRate(longMs, after, stopT, run) {
+  const busy = [1000, 2000, 5000, 10000], most = 8, eachMs = 3000;
+  let timer = 0, until = 0, renewAt = 0, tries = 0, status = 0, goal = null, room = most, roomAt = 0;
+  const left = () => Math.max(0, until - Date.now());
+  const refill = (now) => { room = Math.min(most, room + Math.max(0, now - roomAt) / eachMs); roomAt = now; };
+  const wait = (renew, opens) => {
+    const now = Date.now(), gap = renew && renewAt ? Math.max(0, renewAt + 2000 - now) : 0;
+    refill(now);
+    return Math.max(left(), gap, opens || room >= 1 ? 0 : Math.ceil((1 - room) * eachMs));
+  };
+  const due = () => (goal ? wait(goal.revalidate, !goal.revalidate) : left());
+  const arm = () => { stopT(timer); const d = due(); timer = goal && d > 0 ? after(fire, d) : 0; };
+  const fire = () => { timer = 0; if (due() > 0) return arm(); if (!goal || !run()) return; const g = goal; goal = null; run(g); };
+  const drop = () => { stopT(timer); timer = 0; goal = null; };
+  return {
+    left, waitMs: wait, lastStatus: () => status, waiting: () => Boolean(goal), drop,
+    noteLook: (renew) => { const now = Date.now(); if (renew) renewAt = now; refill(now); room = Math.max(0, room - 1); },
+    clearGoal: () => { drop(); tries = status = 0; },
+    stop: () => { drop(); until = renewAt = tries = status = roomAt = 0; room = most; },
+    hold: (g, top) => { goal = { ...g, ...(top?.at === g.at ? { revalidate: true } : {}) }; arm(); },
+    note: (s, st) => {
+      const b = !(s > 0) && (st === 503 || st === 409);
+      const ms = s > 0 ? Math.min(Math.max(s * 1000, 1000), 60000) : st === 429 || st === undefined ? longMs : b ? busy[tries] : 0;
+      if (b && tries < 3) tries++;
+      if (ms) { until = Math.max(until, Date.now() + ms); if (st !== undefined) status = st; arm(); }
+    },
+    ready: () => { if (!timer && goal) due() > 0 ? arm() : fire(); },
+  };
+}

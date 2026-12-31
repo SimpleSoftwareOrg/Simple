@@ -20,7 +20,7 @@ static const states_row states_rows[] = {
     {&club_look_pos_check_changes, {"pos.menu"}},
     {&club_look_pos_waiting_groups, {"pos.menu"}},
     {&club_look_recipes_get, {"pos.menu", "recipes.book"}},
-    {&club_look_money_night, {"money.sales_shared", "money.bank", "mix.book", "money.costs"}},
+    {&club_look_money_night, {"money.sales_shared", "money.bank", "mix.book", "money.costs", "money.venue"}},
     {&club_look_money_night_costs, {"money.costs", "money.venue", "money.sales_shared"}},
     {&club_look_money_night_tips, {"money.sales_shared", "money.bank"}},
     {&club_look_money_month,
@@ -43,7 +43,7 @@ static const states_row states_rows[] = {
      {"editorial.posts", "editorial.publications", "editorial.drafting", "editorial.posting_alerts",
       "editorial.pub_marks", "posting.content", "editorial.pub_follow", "editorial.rules",
       "editorial.week_batch", "editorial.schedule", "editorial.posting_view_messages", "editorial.setup_owners", "editorial.posting_access"}},
-    {&club_look_posting_key_store, {"channels.keys", "posting.content"}},
+    {&club_look_posting_key_store, {"channels.keys", "channels.sync", "posting.content", "editorial.notices"}},
     {&club_look_posting_planned_posts,
      {"editorial.posts", "editorial.publications", "editorial.drafting", "editorial.posting_alerts",
       "editorial.pub_marks", "posting.content", "editorial.pub_follow", "editorial.rules",
@@ -57,16 +57,32 @@ static const states_row states_rows[] = {
       "editorial.pub_marks", "posting.content", "editorial.pub_follow", "editorial.rules",
       "editorial.week_batch", "editorial.schedule", "editorial.posting_view_messages", "editorial.setup_owners", "editorial.posting_access",
       "venue.people"}},
+    {&club_look_system_now, {"notify.watch"}},
+    {&club_look_system_requests, {NULL}},
+    {&club_look_system_outside, {"outside.status"}},
+    {&club_look_system_room, {NULL}},
+    {&club_look_system_slowest, {NULL}},
+    {&club_look_system_tables, {NULL}},
 };
+
+static uint32_t states_count_of(const states_row *entry) {
+    uint32_t count = 0;
+    while (count < FACE_STATES && entry->names[count] != NULL) count++;
+    return count;
+}
 
 uint32_t face_states_of(const face_look *look, const char *const **names) {
     for (size_t index = 0; index < sizeof states_rows / sizeof states_rows[0]; index++) {
-        uint32_t count = 0;
         if (states_rows[index].look != look) continue;
-        while (count < FACE_STATES && states_rows[index].names[count] != NULL) count++;
         *names = states_rows[index].names;
-        return count;
+        return states_count_of(&states_rows[index]);
     }
     *names = NULL;
     return 0;
+}
+
+bool face_states_at(uint32_t index, face_states_row *row) {
+    if (row == NULL || index >= sizeof states_rows / sizeof states_rows[0]) return false;
+    *row = (face_states_row){.look = states_rows[index].look, .names = states_rows[index].names, .count = states_count_of(&states_rows[index])};
+    return true;
 }
