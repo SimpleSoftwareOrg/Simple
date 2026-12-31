@@ -1,326 +1,326 @@
-#!/usr/bin/env python3
-"""nightfind run SETTINGS [SECONDS] | count SETTINGS
+#!/usr/bin/env bash
+# nightfind run SETTINGS [SECONDS] | count SETTINGS
+# Runs programs that play random input, each time with a new seed, keeps what they find for a person, and stops when enough finds wait.
+set -euo pipefail
+exec 3>&2; exec 2>/dev/null; export LC_ALL=C; umask 077; shopt -s nullglob dotglob
+DONE=0 WAITING=1 USAGE=2 LOCKED=3
+FILE_BYTES=20000000 LINE_MOST=1000 LOOK_SECONDS=1 SEEDS_MAX=999999999
+MOST=20 SECONDS_SET=300 WORKERS=4 MEMORY_GB=16 THREADS=8 GRACE=60
+STATE="" FINDS="" STOP_FILE="" SETTINGS_FILE="" COMMAND="" SECONDS_CLI=3600
+declare -A SETTING=() BROKEN=() USED_SEEDS=()
+FWORDS=() WORK_NAMES=() WORK_START=() WORK_LEN=() FUZZ_DIRS=()
+ENTRY_NAME=() ENTRY_START=() ENTRY_LEN=() CMD_WORDS=() QUEUE=()
+declare -a OPEN_IDS=() RUN_PID=() RUN_NAME=() RUN_SEED=() RUN_FOLDER=() RUN_LOG=() RUN_BEGUN=() RUN_CMD=()
+NIGHT_RUNS=0 NIGHT_FINDS=0 ID_SEQ=0 SIGNALED=0 NEXT_WORK_ID=-1 NEXT_SEED=0 RUN_STATUS=0 PARSED="" GO_REASON=""
 
-Uses an idle machine to look for faults: runs programs that play random input, each time with a seed nobody has tried, keeps what they
-find once, and stops when enough finds wait for a person.
-"""
+fail() { printf 'nightfind: %s\n' "$*" >&3; exit "$USAGE"; }
+usage_error() { printf 'usage: nightfind [-h] {run,count} settings [seconds]\nnightfind: error: %s\n' "$1" >&3; exit "$USAGE"; }
+show_help() { printf 'usage: nightfind [-h] {run,count} settings [seconds]\n\nUses an idle machine to look for faults: runs programs that play random input,\neach time with a seed nobody has tried, keeps what they find once, and stops\nwhen enough finds wait for a person.\n\npositional arguments:\n  {run,count}\n  settings\n  seconds\n\noptions:\n  -h, --help   show this help message and exit\n'; }
+normalize_path() { local path=$1; while [[ $path == *//* ]]; do path=${path//\/\//\/}; done; while [[ $path == ./* || $path == */. || $path == */./* ]]; do path=${path//\/.\//\/}; path=${path#./}; if [[ $path == */. ]]; then path=${path%/.}; fi; done; if [[ $path == */ && $path != / ]]; then path=${path%/}; fi; [ -n "$path" ] || path=.; printf '%s' "$path"; }
+expand_tilde() { local path=$1; case $path in '~') path=${HOME:-~} ;; '~/'*) path="${HOME:-~}/${path#\~/}" ;; esac; normalize_path "$path"; }
+split_line() {
+  local text=$1
+  local pos=0 length=${#text} char word="" state=space have=0 next
+  WORDS=()
+  while (( pos < length )); do
+    char=${text:pos:1}; pos=$((pos + 1))
+    case $state in
+      space) case $char in
+          ' '|$'\t'|$'\r'|$'\v'|$'\f') ;; '#') return 0 ;; "'") state=single; have=1 ;; '"') state=double; have=1 ;;
+          '\') (( pos < length )) || fail "No escaped character"; word=${text:pos:1}; pos=$((pos + 1)); state=word; have=1 ;;
+          *) word=$char; state=word; have=1 ;;
+        esac ;;
+      word) case $char in
+          ' '|$'\t'|$'\r'|$'\v'|$'\f') WORDS+=("$word"); word=""; have=0; state=space ;; '#') WORDS+=("$word"); return 0 ;;
+          "'") state=single ;; '"') state=double ;;
+          '\') (( pos < length )) || fail "No escaped character"; word+=${text:pos:1}; pos=$((pos + 1)) ;;
+          *) word+=$char ;;
+        esac ;;
+      single) if [[ $char == "'" ]]; then state=word; else word+=$char; fi ;;
+      double) if [[ $char == '"' ]]; then state=word; elif [[ $char == '\' ]]; then (( pos < length )) || fail "No escaped character"; next=${text:pos:1}; case $next in '"'|'\') word+=$next; pos=$((pos + 1)) ;; *) word+='\' ;; esac; else word+=$char; fi ;;
+    esac
+  done
+  [[ $state == single || $state == double ]] && fail "No closing quotation"; (( have == 1 )) && WORDS+=("$word"); return 0
+}
+read_settings() {
+  local file=$1 number=0 line rule pos
+  [ -e "$file" ] || fail "[Errno 2] No such file or directory: '$file'"
+  [ ! -d "$file" ] || fail "[Errno 21] Is a directory: '$file'"
+  [ -r "$file" ] || fail "[Errno 13] Permission denied: '$file'"
+  while IFS= read -r line || [ -n "$line" ]; do
+    number=$((number + 1)); split_line "$line"; (( ${#WORDS[@]} )) || continue; rule=${WORDS[0]}
+    case $rule in
+      state|most|seconds|workers|memory|threads|stop|grace|fuzz)
+        (( ${#WORDS[@]} == 2 )) || fail "line $number: $rule is no rule or has the wrong number of words"
+        if [ "$rule" = fuzz ]; then FUZZ_DIRS+=("${WORDS[1]}"); else SETTING[$rule]=${WORDS[1]}; fi ;;
+      work)
+        (( ${#WORDS[@]} >= 3 )) || fail "line $number: work is no rule or has the wrong number of words"
+        WORK_NAMES+=("${WORDS[1]}"); WORK_START+=("${#FWORDS[@]}"); for (( pos=2; pos<${#WORDS[@]}; pos++ )); do FWORDS+=("${WORDS[$pos]}"); done; WORK_LEN+=("$(( ${#WORDS[@]} - 2 ))") ;;
+      *) fail "line $number: $rule is no rule or has the wrong number of words" ;;
+    esac
+  done < "$file"
+}
+one() { if [[ -v SETTING[$1] ]]; then printf '%s' "${SETTING[$1]}"; else printf '%s' "${2-}"; fi; }
+parse_int() {
+  local raw=$1 sign digits
+  [[ $raw =~ ^[[:space:]]*([+-]?)([0-9]+(_[0-9]+)*)[[:space:]]*$ ]] || fail "invalid literal for int() with base 10: '$raw'"
+  sign=${BASH_REMATCH[1]}; digits=${BASH_REMATCH[2]//_/}; digits=${digits#"${digits%%[!0]*}"}
+  if [ -z "$digits" ]; then PARSED=0; elif [[ $sign == - ]]; then PARSED="-$digits"; else PARSED=$digits; fi
+}
+parse_float() { [[ $1 =~ ^[[:space:]]*([+-]?(([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?|[iI][nN][fF]([iI][nN][iI][tT][yY])?|[nN][aA][nN]))[[:space:]]*$ ]] || fail "could not convert string to float: '$1'"; PARSED=${BASH_REMATCH[1]}; }
+mkdir_error() {
+  local code=13 text="Permission denied"
+  case $2 in *"Read-only file system"*) code=30; text="Read-only file system" ;; *"Not a directory"*) code=20; text="Not a directory" ;; *"File exists"*) code=17; text="File exists" ;; esac
+  fail "[Errno $code] $text: '$1'"
+}
+setup_settings() {
+  local error=""
+  read_settings "$1"; [ -n "${SETTING[state]:-}" ] || fail "the settings need a line state"
+  STATE=$(expand_tilde "${SETTING[state]}"); FINDS="$STATE/finds"; error=$(mkdir -p -- "$FINDS" 2>&1) || mkdir_error "$FINDS" "$error"
+  parse_int "$(one most 20)"; MOST=$PARSED; parse_int "$(one seconds 300)"; SECONDS_SET=$PARSED; parse_int "$(one workers 4)"; WORKERS=$PARSED
+  parse_float "$(one memory 16)"; MEMORY_GB=$PARSED; parse_int "$(one threads 8)"; THREADS=$PARSED; parse_int "$(one grace 60)"; GRACE=$PARSED
+  if [ -n "${SETTING[stop]:-}" ]; then STOP_FILE=$(expand_tilde "${SETTING[stop]}"); fi
+}
+random_u32() { local value; value=$(od -An -tu4 -N4 /dev/urandom) || fail "cannot read /dev/urandom"; printf '%s' "${value//[[:space:]]/}"; }
+next_seed() {
+  local value seed
+  while :; do value=$(random_u32); seed=$(( value % SEEDS_MAX + 1 )); if [[ -z "${USED_SEEDS[$seed]:-}" ]]; then USED_SEEDS[$seed]=1; NEXT_SEED=$seed; return 0; fi; done
+}
+shuffle_queue() {
+  local upper=$(( ${#QUEUE[@]} - 1 )) lower swap random
+  for (( ; upper > 0; upper-- )); do random=$(random_u32); lower=$(( random % (upper + 1) )); swap=${QUEUE[$upper]}; QUEUE[$upper]=${QUEUE[$lower]}; QUEUE[$lower]=$swap; done
+}
+build_works() {
+  local index name start length pos directory folder entry base
+  ENTRY_NAME=() ENTRY_START=() ENTRY_LEN=() CMD_WORDS=()
+  for (( index=0; index<${#WORK_NAMES[@]}; index++ )); do
+    name=${WORK_NAMES[index]}; start=${WORK_START[index]}; length=${WORK_LEN[index]}; ENTRY_NAME+=("$name"); ENTRY_START+=("${#CMD_WORDS[@]}"); ENTRY_LEN+=("$length")
+    for (( pos=start; pos<start+length; pos++ )); do CMD_WORDS+=("${FWORDS[$pos]}"); done
+  done
+  for directory in "${FUZZ_DIRS[@]}"; do
+    folder=$(expand_tilde "$directory"); [ -d "$folder" ] || fail "[Errno 2] No such file or directory: '$folder'"
+    for entry in "$folder"/*; do if [ -f "$entry" ] && [ -x "$entry" ]; then base=${entry##*/}; name=${base%__bin}; ENTRY_NAME+=("$name"); ENTRY_START+=("${#CMD_WORDS[@]}"); ENTRY_LEN+=(7)
+      CMD_WORDS+=("$entry" "-seed={seed}" "-max_total_time={seconds}" "-rss_limit_mb=2048" "-timeout=25" "-print_final_stats=0" "-artifact_prefix={out}/"); fi; done
+  done
+}
+next_work() {
+  local index name
+  if (( ${#QUEUE[@]} == 0 )); then
+    build_works; QUEUE=(); for (( index=0; index<${#ENTRY_NAME[@]}; index++ )); do name=${ENTRY_NAME[index]}; if [[ -z "${BROKEN[$name]:-}" ]]; then QUEUE+=("$index"); fi; done
+    (( ${#QUEUE[@]} )) || { NEXT_WORK_ID=-1; return 1; }; shuffle_queue
+  fi
+  NEXT_WORK_ID=${QUEUE[${#QUEUE[@]} - 1]}; unset "QUEUE[$((${#QUEUE[@]} - 1))]"; QUEUE=("${QUEUE[@]}")
+}
+all_broken() {
+  local index name directory folder entry base
+  for (( index=0; index<${#WORK_NAMES[@]}; index++ )); do name=${WORK_NAMES[index]}; [[ -n "${BROKEN[$name]:-}" ]] || return 1; done
+  for directory in "${FUZZ_DIRS[@]}"; do folder=$(expand_tilde "$directory"); [ -d "$folder" ] || fail "[Errno 2] No such file or directory: '$folder'"
+    for entry in "$folder"/*; do if [ -f "$entry" ] && [ -x "$entry" ]; then base=${entry##*/}; name=${base%__bin}; [[ -n "${BROKEN[$name]:-}" ]] || return 1; fi; done
+  done
+  return 0
+}
+free_memory() {
+  local path=${NIGHTFIND_MEMINFO:-/proc/meminfo} value
+  [ -r "$path" ] || fail "[Errno 2] No such file or directory: '$path'"
+  value=$(awk 'match($0, /^MemAvailable:[[:space:]]+[0-9]+ kB/) { text=$0; sub(/^MemAvailable:[[:space:]]+/, "", text); sub(/[[:space:]]+kB.*/, "", text); printf "%.0f", text * 1024; found=1; exit } END { if (!found) exit 1 }' "$path") || fail "no MemAvailable in $path"
+  printf '%s' "$value"
+}
+idle_condition() {
+  local open_count=$1 statpath=${NIGHTFIND_STAT:-/proc/stat} loadpath=${NIGHTFIND_LOADAVG:-/proc/loadavg} cpus loadavg
+  if [ -n "${NIGHTFIND_CPUS:-}" ]; then cpus=$NIGHTFIND_CPUS; else [ -r "$statpath" ] || fail "[Errno 2] No such file or directory: '$statpath'"; cpus=$(awk '/^cpu[0-9]+[[:space:]]/ { count++ } END { print count + 0 }' "$statpath"); fi
+  [ -r "$loadpath" ] || fail "[Errno 2] No such file or directory: '$loadpath'"; loadavg=$(awk '{ print $1; exit }' "$loadpath")
+  awk -v cpus="$cpus" -v loadavg="$loadavg" -v open="$open_count" -v threads="$THREADS" 'BEGIN { exit !((cpus - loadavg) + open >= threads) }'
+}
+is_stopped() { [ -n "$STOP_FILE" ] && [ -e "$STOP_FILE" ]; }
+may_begin() {
+  local free
+  if is_stopped; then return 1; fi; free=$(free_memory)
+  awk -v free="$free" -v memory="$MEMORY_GB" 'BEGIN { exit !(free >= memory * 1000000000) }' || return 1; idle_condition "$1"
+}
+memory_low() { local free; free=$(free_memory); awk -v free="$free" -v memory="$MEMORY_GB" 'BEGIN { exit !(free < memory * 1000000000 * 3 / 4) }'; }
+mono_now() { local path=${NIGHTFIND_UPTIME:-/proc/uptime} value rest; read -r value rest < "$path" || fail "[Errno 2] No such file or directory: '$path'"; printf '%s' "$value"; }
+spawn_ok() {
+  local program=$1 magic shebang rest interpreter
+  if [[ $program == */* ]]; then { [ -f "$program" ] && [ -x "$program" ]; } || return 1
+  else program=$(command -v -- "$program" 2>/dev/null) || return 1; [ -n "$program" ] || return 1; fi
+  magic=$(od -An -tx1 -N2 -- "$program" 2>/dev/null) || return 1
+  if [ "${magic//[[:space:]]/}" = "2321" ]; then shebang=$(head -n 1 -- "$program" 2>/dev/null) || return 1; rest=${shebang#\#!}; rest=${rest#"${rest%%[![:space:]]*}"}; interpreter=${rest%%[[:space:]]*}; [ -n "$interpreter" ] && [ -f "$interpreter" ] && [ -x "$interpreter" ] || return 1; fi
+  return 0
+}
 
-import argparse
-import contextlib
-import fcntl
-import hashlib
-import os
-import pathlib
-import random
-import re
-import resource
-import shlex
-import shutil
-import signal
-import stat
-import subprocess
-import sys
-import tempfile
-import time
+remove_tree() { local target=${1-}; [ -n "$target" ] || return 0; if ! rm -rf -- "$target" 2>/dev/null; then :; fi; } # rmtree(ignore_errors=True)
+clear_rests() { local entry; for entry in "$STATE"/run-*; do remove_tree "$entry"; done; }
+run_ended() {
+  local pid=${RUN_PID[$1]} stat_line rest state
+  if [ ! -r "/proc/$pid/stat" ]; then return 0; fi
+  if IFS= read -r stat_line < "/proc/$pid/stat" 2>/dev/null; then rest=${stat_line##*") "}; state=${rest%% *}; [[ $state == Z || $state == X ]] && return 0; return 1; fi
+  [ ! -e "/proc/$pid/stat" ]
+}
+run_too_long() { local now; now=$(mono_now); awk -v now="$now" -v begun="${RUN_BEGUN[$1]}" -v seconds="$SECONDS_SET" -v grace="$GRACE" 'BEGIN { exit !(now - begun > seconds + grace) }'; }
+end_process() { local pid=${RUN_PID[$1]} status=0; if ! kill -KILL -- "-$pid" 2>/dev/null; then :; fi; wait "$pid" 2>/dev/null || status=$?; RUN_STATUS=$status; } # group may be gone
+open_has() { local run_id; for run_id in "${OPEN_IDS[@]}"; do if [ "$run_id" = "$1" ]; then return 0; fi; done; return 1; }
+remove_open_id() {
+  local index
+  for (( index=0; index<${#OPEN_IDS[@]}; index++ )); do if [ "${OPEN_IDS[$index]}" = "$1" ]; then unset "OPEN_IDS[$index]"; OPEN_IDS=("${OPEN_IDS[@]}"); return 0; fi; done
+}
+begin_run() {
+  local work_id name start length index word folder out logfile begun run_id command="" pos
+  local -a words=()
+  if ! next_work; then return 1; fi
+  work_id=$NEXT_WORK_ID; name=${ENTRY_NAME[$work_id]}; start=${ENTRY_START[$work_id]}; length=${ENTRY_LEN[$work_id]}; next_seed
+  folder=$(mktemp -d -- "$STATE/run-XXXXXX" 2>/dev/null) || { BROKEN["$name"]=1; return 0; }
+  out="$folder/out"; mkdir -- "$out" 2>/dev/null || { BROKEN["$name"]=1; remove_tree "$folder"; return 0; }
+  for (( index=0; index<length; index++ )); do word=${CMD_WORDS[$((start + index))]}; word=${word//\{seed\}/$NEXT_SEED}; word=${word//\{seconds\}/$SECONDS_SET}; word=${word//\{out\}/$out}; words+=("$word"); done
+  logfile="$folder/log"; : > "$logfile" 2>/dev/null || { BROKEN["$name"]=1; remove_tree "$folder"; return 0; }; begun=$(mono_now)
+  if ! spawn_ok "${words[0]}"; then BROKEN["$name"]=1; remove_tree "$folder"; return 0; fi
+  ( cd -- "$out" && exec nice -n 19 prlimit --fsize="$FILE_BYTES:$FILE_BYTES" -- setsid "${words[@]}" ) </dev/null >>"$logfile" 2>&1 &
+  ID_SEQ=$((ID_SEQ + 1)); run_id=$ID_SEQ
+  RUN_PID[$run_id]=$!; RUN_NAME[$run_id]=$name; RUN_SEED[$run_id]=$NEXT_SEED; RUN_FOLDER[$run_id]=$folder; RUN_LOG[$run_id]=$logfile; RUN_BEGUN[$run_id]=$begun
+  for (( pos=0; pos<${#words[@]}; pos++ )); do if (( pos > 0 )); then command+=$'\n'; fi; command+=${words[$pos]}; done
+  RUN_CMD[$run_id]=$command; OPEN_IDS+=("$run_id"); return 0
+}
+sh_quote() {
+  local text=$1 char out="'" pos
+  if [[ $text =~ ^[A-Za-z0-9_@%+=:,./-]+$ ]]; then printf '%s' "$text"; return 0; fi
+  for (( pos=0; pos<${#text}; pos++ )); do char=${text:pos:1}; if [[ $char == "'" ]]; then out+="'\"'\"'"; else out+=$char; fi; done
+  printf "%s'" "$out"
+}
+copy_tree() {
+  local source=$1 target=$2 entry name target_path
+  mkdir -p -- "$target" 2>/dev/null || return 1
+  for entry in "$source"/*; do
+    [ -e "$entry" ] || [ -L "$entry" ] || continue; name=${entry##*/}; target_path="$target/$name"
+    if [ -L "$entry" ]; then if ! ln -s -- "$(readlink -- "$entry")" "$target_path" 2>/dev/null; then :; fi # copytree collects entry errors
+    elif [ -f "$entry" ]; then if ! cp --preserve=mode,timestamps -- "$entry" "$target_path" 2>/dev/null; then :; fi # keep other entries
+    elif [ -d "$entry" ]; then if mkdir -- "$target_path" 2>/dev/null; then copy_tree "$entry" "$target_path" || :; fi; fi
+  done
+  if ! chmod --reference="$source" "$target" 2>/dev/null; then :; fi
+  if ! touch --reference="$source" "$target" 2>/dev/null; then :; fi
+  return 0
+}
+waiting_count() { local entry count=0; for entry in "$FINDS"/*; do if [ -d "$entry" ]; then count=$((count + 1)); fi; done; printf '%s' "$count"; }
+waiting_list() { local entry; for entry in "$FINDS"/*; do if [ -d "$entry" ]; then printf '%s\n' "${entry##*/}"; fi; done | LC_ALL=C sort; }
+keep_find() {
+  local run_id=$1 mark=$2 key folder known beside line="" quoted word index
+  local -a words=()
+  key=$(printf '%s' "$mark" | sha256sum) || return 1; key=${key%% *}; key=${key:0:12}; folder="$FINDS/$key"; known="$STATE/known"
+  if [ -e "$folder" ]; then return 1; fi
+  if [ -e "$known" ] && awk -v key="$key" '{ for (slot=1; slot<=NF; slot++) if ($slot == key) found=1 } END { exit !found }' "$known"; then return 1; fi
+  beside="$FINDS/.$key"; remove_tree "$beside"; copy_tree "${RUN_FOLDER[$run_id]}" "$beside" || return 1; mapfile -t words <<< "${RUN_CMD[$run_id]}"
+  for (( index=0; index<${#words[@]}; index++ )); do if ! quoted=$(sh_quote "${words[$index]}"); then return 1; fi; if (( index > 0 )); then line+=" "; fi; line+=$quoted; done
+  printf '%s\nseed %s\n%s\n' "$mark" "${RUN_SEED[$run_id]}" "$line" > "$beside/FIND" || return 1
+  mv -T -- "$beside" "$folder" || return 1
+  return 0
+}
+read -r -d '' AWK_JUDGE <<'AWK' || true # read returns 1 at the end of the here-document; the text is complete
+function numbers_sub(text,    out) { out = ""; while (match(text, /0x[0-9a-f]+|[0-9]+/)) { out = out substr(text, 1, RSTART - 1) "N"; text = substr(text, RSTART + RLENGTH) }; return out text }
+function consume(line, terminated,    eff, clen, rest, addr, part) {
+  clen = length(line); if (terminated || by_itself == 1 || clen >= cut) eff = substr(line, 1, cut); else return
+  if (match(eff, /^found [^[:space:]]+ on [^[:space:]]+/)) { found_seen[substr(eff, 7, RLENGTH - 6)] = 1; found_any = 1 }
+  if (has_assert == 0 && index(eff, " failed") > 0 && match(eff, /[^[:space:]]+:[0-9]+: .*Assertion .* failed/)) { assert_text = substr(eff, RSTART, RLENGTH); has_assert = 1 }
+  if (has_summary == 0 && match(eff, /^SUMMARY: [A-Za-z0-9_]+: /)) { summary = substr(eff, RSTART + RLENGTH); has_summary = 1 }
+  if (match(eff, /^[[:space:]]+#[0-9]+ 0x[0-9a-f]+ +/)) {
+    rest = substr(eff, RSTART + RLENGTH)
+    if (match(rest, /^in [^[:space:]]+/)) { part = substr(rest, 4, RLENGTH - 3); if (part !~ /abort|raise|gsignal|pthread_kill|__sanitizer|__interceptor|__asan|__ubsan|__assert|fuzzer::/ && nnames < 3) names[++nnames] = part }
+    else if (match(rest, /^\(.*\+0x[0-9a-f]+\)/)) { addr = ""; while (match(rest, /\+0x[0-9a-f]+\)/)) { addr = substr(rest, RSTART + 1, RLENGTH - 2); rest = substr(rest, RSTART + RLENGTH) }; if (addr != "" && naddrs < 12) addrs[++naddrs] = addr }
+  }
+}
+BEGIN { name = ENVIRON["NF_NAME"]; found_any = 0; has_assert = 0; has_summary = 0; nnames = 0; naddrs = 0; sumlen = 0; records = 0; have_prev = 0; prev = "" }
+{ if (have_prev) consume(prev, 1); prev = $0; have_prev = 1; sumlen += length($0); records++ }
+END {
+  if (have_prev) consume(prev, fsize == sumlen + records)
+  if (found_any) { for (key in found_seen) print name " " numbers_sub(key); exit }
+  if (by_itself == 0 || code == 0 || code == 137 || code == 143 || code == 153 || code == 72 || full == 1) exit
+  if (has_assert) { print name " " numbers_sub(assert_text); exit }
+  core = has_summary ? numbers_sub(summary) : "ended badly"; place = ""
+  if (nnames > 0) { for (slot = 1; slot <= nnames; slot++) place = place (slot > 1 ? " < " : "") names[slot] } else if (naddrs > 0) { for (slot = 1; slot <= naddrs; slot++) place = place (slot > 1 ? " < " : "") addrs[slot] }
+  mark = name " " core " " place; sub(/[ \t\r\n\v\f]+$/, "", mark); print mark
+}
+AWK
+judge_run() {
+  local run_id=$1 by_itself=$2 code=$3 name log size full=0 output mark
+  name=${RUN_NAME[$run_id]}; log=${RUN_LOG[$run_id]}; size=$(stat -c %s -- "$log" 2>/dev/null) || size=0; if (( size >= FILE_BYTES )); then full=1; fi
+  output=$(NF_NAME="$name" awk -v by_itself="$by_itself" -v code="$code" -v full="$full" -v fsize="$size" -v cut="$LINE_MOST" "$AWK_JUDGE" "$log" | LC_ALL=C sort -u)
+  if [ -n "$output" ]; then while IFS= read -r mark; do if (( $(waiting_count) < MOST )); then if keep_find "$run_id" "$mark"; then NIGHT_FINDS=$((NIGHT_FINDS + 1)); fi; fi; done <<< "$output"; fi
+}
+close_run() {
+  local run_id=$1 name by_itself=0 status
+  if run_ended "$run_id"; then by_itself=1; fi
+  end_process "$run_id"; status=$RUN_STATUS; remove_open_id "$run_id"; if (( by_itself == 1 )); then NIGHT_RUNS=$((NIGHT_RUNS + 1)); fi; name=${RUN_NAME[$run_id]}
+  if (( by_itself == 1 )) && { [ "$status" -eq 126 ] || [ "$status" -eq 127 ]; }; then BROKEN["$name"]=1; else judge_run "$run_id" "$by_itself" "$status"; fi
+  remove_tree "${RUN_FOLDER[$run_id]}"
+}
+night_look() {
+  local candidates=() index run_id
+  for (( index=0; index<${#OPEN_IDS[@]}; index++ )); do run_id=${OPEN_IDS[$index]}; if run_ended "$run_id"; then candidates+=("$run_id"); elif run_too_long "$run_id"; then candidates+=("$run_id"); fi; done
+  for run_id in "${candidates[@]}"; do if open_has "$run_id"; then close_run "$run_id"; fi; done
+  if (( ${#OPEN_IDS[@]} > 0 )) && { is_stopped || memory_low; }; then close_run "${OPEN_IDS[$((${#OPEN_IDS[@]} - 1))]}"; fi
+}
+night_end() { local last; while (( ${#OPEN_IDS[@]} > 0 )); do last=$((${#OPEN_IDS[@]} - 1)); close_run "${OPEN_IDS[$last]}"; done; }
+night_go() {
+  local seconds_arg=$1 start until now reason="the time is over" count
+  start=$(mono_now); until=$(awk -v start="$start" -v seconds="$seconds_arg" 'BEGIN { printf "%.6f", start + seconds }')
+  while :; do
+    if (( SIGNALED == 1 )); then return 0; fi
+    now=$(mono_now); if ! awk -v now="$now" -v until="$until" 'BEGIN { exit !(now < until) }'; then break; fi
+    night_look; if (( SIGNALED == 1 )); then return 0; fi
+    count=$(waiting_count); if (( count >= MOST )); then reason="$MOST finds wait for a person"; break; fi
+    while (( ${#OPEN_IDS[@]} < WORKERS )); do
+      if (( SIGNALED == 1 )); then return 0; fi
+      if ! may_begin "${#OPEN_IDS[@]}"; then break; fi
+      if ! begin_run; then break; fi
+    done
+    if (( ${#OPEN_IDS[@]} == 0 )) && all_broken; then reason="there is nothing to run"; break; fi
+    sleep "$LOOK_SECONDS"; if (( SIGNALED == 1 )); then return 0; fi
+  done
+  night_end; GO_REASON=$reason; return 0
+}
+clock_now() { local value=${NIGHTFIND_NOW:-}; if [ -z "$value" ]; then date -u +%s; return 0; fi; if [ -r "$value" ] && [ ! -d "$value" ]; then awk 'NR == 1 { print $1; exit }' "$value"; return 0; fi; printf '%s' "$value"; }
+write_night_line() {
+  local moment stamp line
+  moment=$(clock_now); stamp=$(date -u -d "@$moment" +%Y-%m-%dT%H:%M:%SZ)
+  line="$stamp runs=$NIGHT_RUNS new=$NIGHT_FINDS waiting=$(waiting_count) broken=${#BROKEN[@]}: $1"
+  printf '%s\n' "$line" >> "$STATE/nights" || fail "cannot write $STATE/nights"; printf '%s\n' "$line"
+}
+cleanup_on_exit() {
+  local index run_id pid
+  for (( index=0; index<${#OPEN_IDS[@]}; index++ )); do
+    run_id=${OPEN_IDS[$index]}; pid=${RUN_PID[$run_id]:-}
+    if [ -n "$pid" ]; then
+      if ! kill -KILL -- "-$pid" 2>/dev/null; then :; fi # exit cleanup: the group may already be gone
+      if ! wait "$pid" 2>/dev/null; then :; fi # reap best effort on exit
+    fi
+    remove_tree "${RUN_FOLDER[$run_id]:-}"
+  done; OPEN_IDS=()
+}
+do_run() {
+  local seconds_arg=$1 reason="it was stopped"
+  exec 9>>"$STATE/lock" || fail "[Errno 13] Permission denied: '$STATE/lock'"; flock -n 9 || return "$LOCKED"
+  clear_rests; NIGHT_RUNS=0; NIGHT_FINDS=0; ID_SEQ=0; SIGNALED=0; BROKEN=(); USED_SEEDS=(); QUEUE=(); OPEN_IDS=()
+  trap 'SIGNALED=1' TERM INT HUP; night_go "$seconds_arg"; if (( SIGNALED == 0 )); then reason=$GO_REASON; fi
+  trap '' TERM INT HUP; night_end; write_night_line "$reason"; return 0
+}
+cmd_count() {
+  local list="" names=() count=0 first_text=""; list=$(waiting_list)
+  if [ -n "$list" ]; then mapfile -t names <<< "$list"; count=${#names[@]}; first_text=$(<"$FINDS/${names[0]}/FIND"); first_text=${first_text%%$'\n'*}; printf '%d finds wait: %s\n' "$count" "$first_text"; return "$WAITING"; fi
+  printf '0 finds wait\n'; return "$DONE"
+}
+parse_args() {
+  local raw sign digits arg
+  for arg in "$@"; do if [ "$arg" = "-h" ] || [ "$arg" = "--help" ]; then show_help; exit 0; fi; done
+  if [ $# -eq 0 ]; then usage_error "the following arguments are required: command, settings"; fi
+  COMMAND=$1; shift; case $COMMAND in run|count) ;; *) usage_error "argument command: invalid choice: '$COMMAND' (choose from run, count)" ;; esac
+  if [ $# -eq 0 ]; then usage_error "the following arguments are required: settings"; fi
+  SETTINGS_FILE=$1; shift; if [ $# -gt 1 ]; then usage_error "unrecognized arguments: ${*:2}"; fi
+  if [ $# -eq 1 ]; then
+    raw=$1; [[ $raw =~ ^[[:space:]]*([+-]?)([0-9]+(_[0-9]+)*)[[:space:]]*$ ]] || usage_error "argument seconds: invalid int value: '$raw'"
+    sign=${BASH_REMATCH[1]}; digits=${BASH_REMATCH[2]//_/}; digits=${digits#"${digits%%[!0]*}"}
+    if [ -z "$digits" ]; then SECONDS_CLI=0; elif [[ $sign == - ]]; then SECONDS_CLI="-$digits"; else SECONDS_CLI=$digits; fi
+  fi
+}
 
-DONE, WAITING, USAGE, LOCKED = 0, 1, 2, 3
-GB = 1_000_000_000
-RULES = {"state": 1, "fuzz": 1, "work": 2, "most": 1, "seconds": 1, "workers": 1, "memory": 1, "threads": 1, "stop": 1, "grace": 1}
-SEEDS = 1_000_000_000
-FILE_BYTES = 20_000_000
-LINE_MOST = 1000
-LIBFUZZER_INTERRUPTED = 72
-LOOK_SECONDS = 1
-FOUND = re.compile(r"^found (\S+ on \S+)", re.M)
-ASSERTION = re.compile(r"\S+:\d+: .*Assertion .* failed", re.M)
-SUMMARY = re.compile(r"^SUMMARY: \w+: (.*)$", re.M)
-FRAME = re.compile(r"^\s+#\d+ 0x[0-9a-f]+ +(?:in (\S+)|\(.*\+(0x[0-9a-f]+)\))", re.M)
-NO_PLACE = re.compile(r"abort|raise|gsignal|pthread_kill|__sanitizer|__interceptor|__asan|__ubsan|__assert|fuzzer::")
-NAMES_MOST, PLACES_MOST = 3, 12
-STOPS = (signal.SIGTERM, signal.SIGHUP, signal.SIGINT)
-FROM_OUTSIDE = tuple(code for name in (signal.SIGKILL, signal.SIGTERM, signal.SIGXFSZ) for code in (-name, 128 + name)) + (LIBFUZZER_INTERRUPTED,)
-NUMBERS = re.compile(r"0x[0-9a-f]+|\d+")
-
-
-class NightError(Exception):
-    pass
-
-
-class Settings:
-    def __init__(self, path):
-        self.rows = []
-        for number, line in enumerate(pathlib.Path(path).read_text(encoding="utf-8").splitlines(), 1):
-            words = shlex.split(line, comments=True)
-            if words and (words[0] not in RULES or len(words) - 1 < RULES[words[0]] or (words[0] != "work" and len(words) != 2)):
-                raise NightError(f"line {number}: {words[0]} is no rule or has the wrong number of words")
-            self.rows += [words] if words else []
-        self.state = pathlib.Path(self.one("state", "")).expanduser()
-        if not self.one("state", ""):
-            raise NightError("the settings need a line state")
-        self.finds = self.state / "finds"
-        self.finds.mkdir(mode=0o700, parents=True, exist_ok=True)
-        self.most = int(self.one("most", "20"))
-        self.seconds = int(self.one("seconds", "300"))
-        self.workers = int(self.one("workers", "4"))
-        self.memory = float(self.one("memory", "16")) * GB
-        self.threads = int(self.one("threads", "8"))
-        self.grace = int(self.one("grace", "60"))
-
-    def one(self, name, other):
-        found = [row[1] for row in self.rows if row[0] == name]
-        return found[-1] if found else other
-
-    def works(self):
-        """Every program with its words: the lines `work`, and each program in a folder of `fuzz`."""
-        found = [(row[1], row[2:]) for row in self.rows if row[0] == "work"]
-        for folder in (pathlib.Path(row[1]).expanduser() for row in self.rows if row[0] == "fuzz"):
-            for path in sorted(folder.iterdir()):
-                if path.is_file() and os.access(path, os.X_OK):
-                    found.append((path.name.removesuffix("__bin"), [str(path), "-seed={seed}", "-max_total_time={seconds}", "-rss_limit_mb=2048", "-timeout=25",
-                                                                    "-print_final_stats=0", "-artifact_prefix={out}/"]))
-        return found
-
-
-# ---- is the machine idle
-
-
-def free_memory():
-    text = pathlib.Path(os.environ.get("NIGHTFIND_MEMINFO") or "/proc/meminfo").read_text(encoding="ascii")
-    return int(re.search(r"^MemAvailable:\s+(\d+) kB", text, re.M)[1]) * 1024
-
-
-def idle_threads():
-    return os.cpu_count() - os.getloadavg()[0]
-
-
-def stopped(settings):
-    stop = settings.one("stop", "")
-    return bool(stop) and pathlib.Path(stop).expanduser().exists()
-
-
-def may_begin(settings, open_count):
-    """Memory for one more, beside the live work; threads count without our own runs, which have the lowest priority."""
-    return not stopped(settings) and free_memory() >= settings.memory and idle_threads() + open_count >= settings.threads
-
-
-# ---- one run
-
-
-def lowest():
-    """In the child before it becomes the program: the lowest priority, and no file above 20 MB."""
-    os.nice(19)
-    resource.setrlimit(resource.RLIMIT_FSIZE, (FILE_BYTES, FILE_BYTES))
-
-
-class Run:
-    def __init__(self, settings, name, words, chance):
-        self.settings, self.name, self.seed = settings, name, chance.randrange(1, SEEDS)
-        self.folder = pathlib.Path(tempfile.mkdtemp(prefix="run-", dir=settings.state))
-        self.out = self.folder / "out"
-        self.out.mkdir()
-        values = {"{seed}": str(self.seed), "{seconds}": str(settings.seconds), "{out}": str(self.out)}
-        self.words = [re.sub(r"\{(seed|seconds|out)\}", lambda match: values[match[0]], word) for word in words]
-        self.begun = time.monotonic()
-        try:
-            with open(self.folder / "log", "wb") as log:
-                self.child = subprocess.Popen(self.words, stdin=subprocess.DEVNULL, stdout=log, stderr=log, cwd=self.out, start_new_session=True, preexec_fn=lowest)
-        except OSError:
-            self.forget()
-            raise
-
-    def ended(self):
-        """The program stays a zombie here, so that its number still names its group for `end`."""
-        return os.waitid(os.P_PID, self.child.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT) is not None
-
-    def too_long(self):
-        return time.monotonic() - self.begun > self.settings.seconds + self.settings.grace
-
-    def end(self):
-        """Ends all that is left of the group at once: memory comes back, and there is nothing to save."""
-        with contextlib.suppress(ProcessLookupError):
-            os.killpg(self.child.pid, signal.SIGKILL)
-        self.child.wait()
-
-    def log(self):
-        with open(self.folder / "log", encoding="utf-8", errors="replace") as file:
-            return "".join(line if len(line) < LINE_MOST else line[:LINE_MOST] + "\n" for line in file)
-
-    def full(self):
-        return (self.folder / "log").stat().st_size >= FILE_BYTES
-
-    def forget(self):
-        shutil.rmtree(self.folder, ignore_errors=True)
-
-
-def place_of(text):
-    """Where it happened: the first functions of the stack that are ours, or, without names, the addresses in the program."""
-    frames = FRAME.findall(text)
-    names = [name for name, _ in frames if name and not NO_PLACE.search(name)][:NAMES_MOST]
-    return " < ".join(names or [address for _, address in frames if address][:PLACES_MOST])
-
-
-def marks_of(name, text):
-    """What makes a find the same one: the fault and its place, without the numbers that change from run to run."""
-    found = FOUND.findall(text) or [one[0] for line in text.splitlines() if " failed" in line and (one := ASSERTION.search(line))][:1]
-    if found:
-        return [f"{name} {one}" for one in sorted({NUMBERS.sub("N", one) for one in found})]
-    kind = SUMMARY.search(text)
-    return [f"{name} {NUMBERS.sub('N', kind[1]) if kind else 'ended badly'} {place_of(text)}".rstrip()]
-
-
-def waiting(settings):
-    return sorted(path for path in settings.finds.iterdir() if path.is_dir() and not path.name.startswith("."))
-
-
-def no_files(folder, names):
-    """Pipes and sockets that a run left cannot be copied."""
-    return [name for name in names if stat.S_IFMT(os.lstat(os.path.join(folder, name)).st_mode) not in (stat.S_IFREG, stat.S_IFDIR, stat.S_IFLNK)]
-
-
-def keep_find(settings, run, mark):
-    """Keeps a find under the digest of its mark. False when it is known, also when a person has put it into `known`."""
-    key = hashlib.sha256(mark.encode()).hexdigest()[:12]
-    folder = settings.finds / key
-    known = settings.state / "known"
-    if folder.exists() or (known.exists() and key in known.read_text(encoding="ascii", errors="replace").split()):
-        return False
-    beside = settings.finds / f".{key}"
-    shutil.rmtree(beside, ignore_errors=True)
-    with contextlib.suppress(shutil.Error):
-        shutil.copytree(run.folder, beside, symlinks=True, ignore=no_files)
-    line = " ".join(shlex.quote(word) for word in run.words)
-    (beside / "FIND").write_text(f"{mark}\nseed {run.seed}\n{line}\n", encoding="utf-8")
-    os.replace(beside, folder)
-    return True
-
-
-def judge(settings, run, by_itself):
-    """How many new finds a run brings. One that was ended has only its lines `found`, and no exit code that counts."""
-    text, code = run.log(), run.child.returncode
-    if not by_itself:
-        text = text[:text.rfind("\n") + 1]
-    if by_itself and code in (126, 127):
-        raise NightError(f"{run.name} does not run")
-    if not FOUND.search(text) and (not by_itself or code == 0 or code in FROM_OUTSIDE or run.full()):
-        return 0
-    return sum(keep_find(settings, run, mark) for mark in marks_of(run.name, text) if len(waiting(settings)) < settings.most)
-
-
-# ---- the night
-
-
-class Night:
-    def __init__(self, settings, chance):
-        self.settings, self.chance = settings, chance
-        self.open, self.queue = [], []
-        self.runs = self.finds = 0
-        self.broken = set()
-
-    def next_work(self):
-        """Each program once in a random order, then all again."""
-        if not self.queue:
-            self.queue = [work for work in self.settings.works() if work[0] not in self.broken]
-            self.chance.shuffle(self.queue)
-        return self.queue.pop() if self.queue else None
-
-    def begin(self):
-        work = self.next_work()
-        if work is None:
-            return False
-        try:
-            self.open.append(Run(self.settings, *work, self.chance))
-        except OSError:
-            self.broken.add(work[0])
-        return True
-
-    def close(self, run):
-        by_itself = run.ended()
-        run.end()
-        self.open.remove(run)
-        try:
-            self.runs += by_itself
-            self.finds += judge(self.settings, run, by_itself)
-        except NightError:
-            self.broken.add(run.name)
-        finally:
-            run.forget()
-
-    def look(self):
-        for run in [run for run in self.open if run.ended() or run.too_long()]:
-            self.close(run)
-        if self.open and (stopped(self.settings) or free_memory() < self.settings.memory * 3 / 4):
-            self.close(self.open[-1])
-
-    def end(self):
-        while self.open:
-            self.close(self.open[-1])
-
-    def go(self, seconds):
-        until = time.monotonic() + seconds
-        reason = "the time is over"
-        while time.monotonic() < until:
-            self.look()
-            if len(waiting(self.settings)) >= self.settings.most:
-                reason = f"{self.settings.most} finds wait for a person"
-                break
-            while len(self.open) < self.settings.workers and may_begin(self.settings, len(self.open)) and self.begin():
-                pass
-            if not self.open and all(work[0] in self.broken for work in self.settings.works()):
-                reason = "there is nothing to run"
-                break
-            time.sleep(LOOK_SECONDS)
-        self.end()
-        return reason
-
-
-def clear_rests(settings):
-    for left in settings.state.glob("run-*"):
-        shutil.rmtree(left, ignore_errors=True)
-
-
-def run(settings, seconds):
-    with open(settings.state / "lock", "a", encoding="ascii") as lock:
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            return LOCKED
-        clear_rests(settings)
-        night, reason = Night(settings, random.SystemRandom()), "it was stopped"
-        for name in STOPS:
-            signal.signal(name, lambda *_: sys.exit(DONE))
-        try:
-            reason = night.go(seconds)
-        finally:
-            for name in STOPS:
-                signal.signal(name, signal.SIG_IGN)
-            night.end()
-            line = f"{time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())} runs={night.runs} new={night.finds} waiting={len(waiting(settings))} broken={len(night.broken)}: {reason}"
-            with open(settings.state / "nights", "a", encoding="utf-8") as log:
-                log.write(line + "\n")
-            print(line)
-    return DONE
-
-
-def count(settings):
-    finds = waiting(settings)
-    print(f"{len(finds)} finds wait" + (f": {(finds[0] / 'FIND').read_text(encoding='utf-8').splitlines()[0]}" if finds else ""))
-    return WAITING if finds else DONE
-
-
-def main(words):
-    os.umask(0o077)
-    parser = argparse.ArgumentParser(prog="nightfind", description=__doc__.split("\n\n")[1])
-    parser.add_argument("command", choices=("run", "count"))
-    parser.add_argument("settings")
-    parser.add_argument("seconds", nargs="?", type=int, default=3600)
-    options = parser.parse_args(words)
-    try:
-        settings = Settings(options.settings)
-        return run(settings, options.seconds) if options.command == "run" else count(settings)
-    except (NightError, OSError, ValueError) as error:
-        print(f"nightfind: {error}", file=sys.stderr)
-        return USAGE
-
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+trap cleanup_on_exit EXIT
+parse_args "$@"
+setup_settings "$SETTINGS_FILE"
+if [ "$COMMAND" = run ]; then status=0; do_run "$SECONDS_CLI" || status=$?; exit "$status"; fi
+status=0; cmd_count || status=$?; exit "$status"
