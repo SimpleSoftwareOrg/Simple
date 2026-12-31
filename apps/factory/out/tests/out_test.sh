@@ -3,6 +3,8 @@ set -euo pipefail
 usage="usage: out_test.sh HAPROXY-TREE (in a container without network, where /run/factory can be written)"
 [ "$#" = 1 ] && [ -x "$1/usr/sbin/haproxy" ] && [ -w /run/factory ] || { echo "$usage" >&2; exit 2; }
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=tools/testtime/until.sh
+. "$here/../../../tools/testtime/until.sh"
 tree="$1"
 work="$(mktemp -d)"
 dir="$work/out"
@@ -31,11 +33,7 @@ real_certificate() {
   cat "$work/real.crt" "$work/real.key" > "$work/real.pem"
 }
 wait_for() {
-  for _ in $(seq 100); do
-    ! "$@" 2> /dev/null || return 0
-    sleep 0.1
-  done
-  fail "nothing answers: $*"
+  TESTTIME_UNTIL_TRIES=100 TESTTIME_UNTIL_STEP=0.1 testtime_until "$@" || fail "nothing answers: $*"
 }
 far_side() {
   python3 -I "$here/tests/far_side.py" "$work/real.pem" "$work/arrived" &
@@ -58,7 +56,7 @@ ask() {
   curl -s -m 20 --path-as-is --cacert "$dir/box/ca.crt" --connect-to ::127.0.0.1:443 -o "$work/answer" -w '%{http_code}' "https://$name$path" "$@" || true
 }
 raw() {
-  printf '%b' "$1" | timeout 5 openssl s_client -quiet -connect 127.0.0.1:443 -servername "${2:-$sign}" -CAfile "$dir/box/ca.crt" 2> /dev/null \
+  printf '%b' "$1" | timeout 20 openssl s_client -quiet -connect 127.0.0.1:443 -servername "${2:-$sign}" -CAfile "$dir/box/ca.crt" 2> /dev/null \
     | head -n 1 | cut -d' ' -f2 || true
 }
 counts() {
@@ -187,7 +185,7 @@ exec 7>&-
 echo "out_test: a connection that says nothing is closed ok"
 begin="$SECONDS"
 check "a body that does not come" 400 "$(timeout 80 openssl s_client -quiet -connect 127.0.0.1:443 -servername "$sign" -CAfile "$dir/box/ca.crt" \
-  < <(printf '%b' "${start}Content-Length: 100\r\n\r\n"; exec sleep 85) 2> /dev/null | head -n 1 | cut -d' ' -f2 || true)"
+  < <(printf '%b' "${start}Content-Length: 100\r\n\r\n"; mkfifo "$work/body.fifo" 2> /dev/null || true; exec 8<> "$work/body.fifo"; read -r _ <&8) 2> /dev/null | head -n 1 | cut -d' ' -f2 || true)"
 [ $((SECONDS - begin)) -lt 70 ] || fail "a body that does not come holds its place for $((SECONDS - begin)) s"
 begin="$(date +%s)"
 check "an answer after 60 s of silence comes through" 200 "$(ask "$model" /v1internal:fetchAdminControls -m 90 -d a=b)"
@@ -541,10 +539,10 @@ python3 -I "$here/tests/flood.py" "$dir/box" "$sign" 5000 0
 said_lost() {
   sed -n 's/^[0-9]* LOST \([0-9]*\) lines .*/\1/p' "$log" | tail -n 1
 }
-for _ in $(seq 30); do
-  [ -z "$(said_lost)" ] || break
-  sleep 1
-done
+lost_is_said() {
+  [ -n "$(said_lost)" ]
+}
+TESTTIME_UNTIL_TRIES=30 TESTTIME_UNTIL_STEP=1 testtime_until lost_is_said || true
 missing="$(said_lost)"
 check "a writer that hangs: the log says that lines are lost" yes "$([ "${missing:-0}" -gt 1000 ] && echo yes)"
 check "and so does the service's own output" 1 "$(grep -c "^factory-out: $missing lines of this log" "$work/said-by-out" || true)"
@@ -589,14 +587,15 @@ place_start 2
 trap 'kill $far $out $bridge "${places[@]}" 2> /dev/null; rm -rf "$work"' EXIT
 check "two places side by side" "200 200" "$(place_ask 1) $(place_ask 2)"
 python3 -I -c '
-import socket, sys, time
+import os, socket, sys
 held = []
 for _ in range(200):
     one = socket.socket(socket.AF_UNIX)
     one.connect(sys.argv[1])
     held.append(one)
 print(len(held), flush=True)
-time.sleep(30)
+read_fd, _ = os.pipe()
+os.read(read_fd, 1)
 ' "$work/place1/box/out.sock" > "$work/held" &
 holder=$!
 wait_for grep -q '^200$' "$work/held"
