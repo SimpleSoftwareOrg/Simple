@@ -64,7 +64,7 @@ static uint8_t ahead_step_query(uint8_t phase, uint8_t code) {
     if (phase == AHEAD_WAIT) return code == '?' ? AHEAD_MATCH : AHEAD_WAIT;
     if (phase == AHEAD_END) return code == '&' ? AHEAD_FOUND : AHEAD_SKIP;
     if (phase == AHEAD_SKIP) return code == '&' ? AHEAD_MATCH : AHEAD_SKIP;
-    if (small_letter(code) == (uint8_t)FLAG[phase - AHEAD_MATCH]) return (uint8_t)(phase + 1u);
+    if (small_letter(code) == (uint8_t)FLAG[phase - AHEAD_MATCH]) return core_at_most_u8(phase + 1u, AHEAD_END);
     return code == '&' ? AHEAD_MATCH : AHEAD_SKIP;
 }
 
