@@ -141,10 +141,7 @@ bool tailcopy_out(tailcopy *copy, uint32_t machine, const listframe *frame) {
     if (listframe_write(copy->frame, &length, frame) != LISTFRAME_OK) return false;
     if (machine == copy->config.machine) return tailcopy_ring_push(copy, copy->frame, length);
     sent = copy->config.ops->send(copy->config.context, machine, copy->frame, length);
-    if (sent && copy->in_turn) {
-        copy->frames--;
-        copy->sent_turn++;
-    }
+    if (sent && copy->in_turn) { copy->frames--; copy->sent_turn++; }
     return sent;
 }
 
