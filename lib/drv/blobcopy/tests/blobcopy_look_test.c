@@ -352,21 +352,26 @@ static bool kit_noop_send(void *context, uint32_t machine, const unsigned char *
     return true;
 }
 
+static const blobcopy_ops noop_ops = {.send = kit_noop_send, .tell = kit_noop_tell};
+
 static blobcopy_config base_config(blobcopy_row rows[3], ports_kfs_t folders[2], uint32_t lists[2]) {
     blobcopy_kit_side *side = &blobcopy_kit_world.sides[BLOBCOPY_KIT_COPY];
     blobcopy_kit_rows(rows);
     folders[0] = simfs_port(&side->disks[BLOBCOPY_KIT_DOCS]);
     folders[1] = simfs_port(&side->disks[BLOBCOPY_KIT_PROGS]);
     return (blobcopy_config){
-        side, kit_noop_send, kit_noop_tell, NULL, rows, folders, lists,
+        side, &noop_ops, rows, folders, lists,
         simfs_port(&side->disks[BLOBCOPY_KIT_PARTS]), side->room, 3u, 2u, 2u, BLOBCOPY_WINDOW_BYTES
     };
 }
 
 static void check_init_nulls(ctest_t *test, blobcopy *copy, const blobcopy_config *cfg) {
+    blobcopy_ops no_send = {NULL, cfg->ops->tell, NULL};
+    blobcopy_ops no_tell = {cfg->ops->send, NULL, NULL};
     blobcopy_config bad;
-    bad = *cfg; bad.send = NULL; CHECK(test, !blobcopy_init(copy, &bad));
-    bad = *cfg; bad.tell = NULL; CHECK(test, !blobcopy_init(copy, &bad));
+    bad = *cfg; bad.ops = NULL; CHECK(test, !blobcopy_init(copy, &bad));
+    bad = *cfg; bad.ops = &no_send; CHECK(test, !blobcopy_init(copy, &bad));
+    bad = *cfg; bad.ops = &no_tell; CHECK(test, !blobcopy_init(copy, &bad));
     bad = *cfg; bad.rows = NULL; CHECK(test, !blobcopy_init(copy, &bad));
     bad = *cfg; bad.folders = NULL; CHECK(test, !blobcopy_init(copy, &bad));
     bad = *cfg; bad.lists = NULL; CHECK(test, !blobcopy_init(copy, &bad));
