@@ -74,7 +74,7 @@ cp "$here/stub_agy.sh" "$work/agy"
 chmod 755 "$work/agy"
 login_state() { (cd "$work/login" && find . -printf '%P %m %s %T@\n' | sort && find . -type f -exec sha256sum {} + | sort); }
 mkdir -p "$work/way/haproxy" "$work/way_dead/haproxy" "$work/way_shut/haproxy" "$work/way_late/haproxy" "$work/way_full/haproxy"
-cp "$here/stub_way.py" "$work/way/haproxy/ld-linux-x86-64.so.2"
+cp "$here/stub_way.cjs" "$work/way/haproxy/ld-linux-x86-64.so.2"
 cp "$work/way/haproxy/ld-linux-x86-64.so.2" "$work/way_shut/haproxy/"
 cp "$work/way/haproxy/ld-linux-x86-64.so.2" "$work/way_late/haproxy/"
 cp "$work/way/haproxy/ld-linux-x86-64.so.2" "$work/way_full/haproxy/"
@@ -88,7 +88,7 @@ for name in way way_dead way_shut way_late way_full; do
   touch "$work/$name/bridge.cfg"
   cp "$work/made.crt" "$work/$name/ca.crt"
   cp "$work/made.key" "$work/$name/made.key"
-  (cd "$work/$name" && python3 -I -c 'import socket; socket.socket(socket.AF_UNIX).bind("out.sock")')
+  (cd "$work/$name" && node -e 'require("net").createServer().listen("out.sock", () => process.exit(0))')
 done
 disk="--tmpfs=/run/factory/tmp:rw,exec,nosuid,nodev,size=2147483648,mode=1777"
 go=("$disk" --volume="$work/hosts:/etc/hosts:ro" --volume="$work/way:/run/factory/out:ro")

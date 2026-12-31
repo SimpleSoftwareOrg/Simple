@@ -16,6 +16,9 @@
 .github/ci/yaml-test.sh
 .github/ci/yaml.awk
 .github/ci/zip-one.sh
+apps/factory/image/tests/downloads_test.sh
+apps/factory/image/tests/keep_compiler_test.sh
+apps/factory/leaks/tests/rules_test.sh
 tools/checks/corners.tsv
 tools/checks/known.tsv
 tools/checks/proofs/**
@@ -56,7 +59,6 @@ apps/club/clubd/tests/club_js_*_test.mjs
 apps/factory/image/tests/agy.jsonl
 apps/factory/image/tests/agy.log
 apps/factory/image/tests/claude.log
-apps/factory/image/tests/test_*.py
 apps/factory/keep/**
 tools/farcopy/**
 tools/screenparts/parts.json

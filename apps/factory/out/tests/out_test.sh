@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-usage="usage: out_test.sh HAPROXY-TREE (in a container without network, where /run/factory can be written)"
+usage="usage: out_test.sh HAPROXY-TREE (in a container without network, with node, where /run/factory can be written)"
 [ "$#" = 1 ] && [ -x "$1/usr/sbin/haproxy" ] && [ -w /run/factory ] || { echo "$usage" >&2; exit 2; }
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=tools/testtime/until.sh
@@ -37,7 +37,7 @@ wait_for() {
   TESTTIME_UNTIL_TRIES=100 TESTTIME_UNTIL_STEP=0.1 testtime_until "$@" || fail "nothing answers: $*"
 }
 far_side() {
-  python3 -I "$here/tests/far_side.py" "$work/real.pem" "$work/arrived" &
+  node "$here/tests/far_side.mjs" "$work/real.pem" "$work/arrived" &
   far=$!
   wait_for bash -c ': < /dev/tcp/127.0.0.1/9443'
 }
@@ -149,23 +149,13 @@ settled
 check "the log names the reason of what could not be read" "0 yes" "$(grep -c Success "$log" || true) $(grep -q '^[0-9]* refused unread .* no-valid-request' "$log" && echo yes)"
 refused "a tunnel" 403 "$(raw "CONNECT $other:443 HTTP/1.1\r\nHost: $other:443\r\n\r\n")"
 
-second_version() {
-  python3 -I - "$dir/box/ca.crt" "$model" << 'P'
-import socket, ssl, struct, sys
-name = sys.argv[2]
-door = ssl.create_default_context(cafile=sys.argv[1]).wrap_socket(socket.create_connection(("127.0.0.1", 443), 5), server_hostname=name)
-def frame(kind, flags, stream, load):
-    return struct.pack(">I", len(load))[1:] + bytes([kind, flags]) + struct.pack(">I", stream) + load
-def field(key, value):
-    return b"\0" + bytes([len(key)]) + key.encode() + bytes([len(value)]) + value.encode()
-head = field(":method", "POST") + field(":scheme", "https") + field(":path", "/v1internal:generateContent") + field(":authority", name)
-try:
-    door.sendall(b"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n" + frame(4, 0, 0, b"") + frame(1, 4, 1, head) + frame(0, 0, 1, b"a" * 9000) + frame(0, 1, 1, b"b"))
-    door.settimeout(3)
-    print(door.recv(100).split(b"\r\n")[0].decode("latin-1").split(" ")[1])
-except (OSError, IndexError):
-    print("closed")
-P
+second_version() { # what our HAProxy says to HTTP/2: its settings, the head of a POST, 9,001 bytes of a body
+  local block="" size=0 word
+  frame() { printf '\\0%03o' $(($3 >> 16 & 255)) $(($3 >> 8 & 255)) $(($3 & 255)) "$1" "$2" 0 0 0 "$4"; } # frame KIND FLAGS SIZE STREAM
+  for word in "" :method POST "" :scheme https "" :path /v1internal:generateContent "" :authority "$model"; do
+    block+="$(printf '\\0%03o' "${#word}")$word" size=$((size + 1 + ${#word}))
+  done
+  raw "PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n$(frame 4 0 0 0)$(frame 1 4 "$size" 1)$block$(frame 0 0 9000 1)$(printf 'a%.0s' {1..9000})$(frame 0 1 1 1)b" "$model"
 }
 refused "HTTP/2 inside the connection" 400 "$(second_version)"
 refused "a POST that states no length" 411 "$(raw "${start}\r\n")"
@@ -462,7 +452,7 @@ check "three more starts on one log: every request is in it, whole" 12 "$(grep -
 check "with everything from before" "$first $((lines + 13))" "$(head -n 1 "$log") $(wc -l < "$log")"
 stop "$out"
 way_out
-python3 -I "$here/tests/flood.py" "$dir/box" "$sign" 3000 700
+node "$here/tests/flood.mjs" "$dir/box" "$sign" 3000 700
 lines_of() {
   grep -c "^[0-9]* refused $1 " "$log" || true
 }
@@ -477,7 +467,7 @@ lines="$(grep -c "^[0-9]* refused 403 not listed $sum [0-9]*$" "$log")"
 for _ in $(seq 20); do
   clients=()
   for _ in $(seq 8); do
-    python3 -I "$here/tests/flood.py" "$dir/box" "$sign" 125 0 &
+    node "$here/tests/flood.mjs" "$dir/box" "$sign" 125 0 &
     clients+=($!)
   done
   wait "${clients[@]}"
@@ -548,7 +538,7 @@ settled
 lines="$(wc -l < "$log")"
 stopped="$(cat_of "$(child_of "$out")")"
 kill -STOP "$stopped"
-python3 -I "$here/tests/flood.py" "$dir/box" "$sign" 5000 0
+node "$here/tests/flood.mjs" "$dir/box" "$sign" 5000 0
 said_lost() {
   sed -n 's/^[0-9]* LOST \([0-9]*\) lines .*/\1/p' "$log" | tail -n 1
 }
@@ -599,17 +589,7 @@ place_start 1
 place_start 2
 trap 'kill $far $out $bridge "${places[@]}" 2> /dev/null; rm -rf "$work"' EXIT
 check "two places side by side" "200 200" "$(place_ask 1) $(place_ask 2)"
-python3 -I -c '
-import os, socket, sys
-held = []
-for _ in range(200):
-    one = socket.socket(socket.AF_UNIX)
-    one.connect(sys.argv[1])
-    held.append(one)
-print(len(held), flush=True)
-read_fd, _ = os.pipe()
-os.read(read_fd, 1)
-' "$work/place1/box/out.sock" > "$work/held" &
+node "$here/tests/flood.mjs" "$work/place1/box" "$sign" 0 0 200 > "$work/held" &
 holder=$!
 wait_for grep -q '^200$' "$work/held"
 sleep 1
@@ -617,9 +597,9 @@ check "200 connections that say nothing fill one place only" "000 200" "$(place_
 kill "$holder"
 wait "$holder" 2> /dev/null || true
 wait_for bash -c "[ \"\$(curl -s -m 3 --unix-socket '$work/place1/box/out.sock' --cacert '$work/place1/box/ca.crt' -o /dev/null -w '%{http_code}' https://$sign/token -d a=b)\" = 200 ]"
-python3 -I "$here/tests/flood.py" "$work/place1/box" "$sign" 3000 0
+node "$here/tests/flood.mjs" "$work/place1/box" "$sign" 3000 0
 check "3,000 refused requests use up one place's hour only" "429 200" "$(place_ask 1) $(place_ask 2)"
-python3 -I "$here/tests/flood.py" "$work/place1/box" "$sign" 0 700 &
+node "$here/tests/flood.mjs" "$work/place1/box" "$sign" 0 700 &
 flooder=$!
 check "700 connections at once on one place leave the other alone" 200 "$(place_ask 2)"
 wait "$flooder" 2> /dev/null || true

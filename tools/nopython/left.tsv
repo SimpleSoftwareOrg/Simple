@@ -4,10 +4,6 @@ calls	.github/ci/needs-check.sh	5
 calls	.github/ci/tool-tests.sh	2
 calls	.github/ci/way-test.sh	1
 calls	apps/factory/agent_replay/tests/data/recorded.jsonl	12
-calls	apps/factory/image/tests/image_test.sh	1
-calls	apps/factory/image/tests/simple_test.sh	1
-calls	apps/factory/launch/tests/stand_in	1
-calls	apps/factory/out/tests/out_test.sh	8
 calls	tools/desk/filter/test.sh	1
 calls	tools/desk/guest/init.sh	1
 calls	tools/desk/guest/session.sh	1
@@ -19,14 +15,6 @@ calls	tools/lake/parquet/lake.sh	1
 calls	tools/lake/straywork/tests/straylook_test.c	1
 calls	tools/landfit/tests/real_git.sh	3
 calls	tools/mcp-conformance.sh	1
-lines	apps/factory/image/factory-downloads	198
-lines	apps/factory/image/tests/stub_way.py	29
-lines	apps/factory/image/tests/test_downloads.py	218
-lines	apps/factory/image/tests/test_image_files.py	113
-lines	apps/factory/image/tests/test_keep_compiler.py	232
-lines	apps/factory/leaks/tests/test_rules.py	49
-lines	apps/factory/out/tests/far_side.py	81
-lines	apps/factory/out/tests/flood.py	31
 lines	tools/desk/filter/refusals.py	195
 lines	tools/desk/guest/power.py	44
 lines	tools/desk/guest/reader.py	710

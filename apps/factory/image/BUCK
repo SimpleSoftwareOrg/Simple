@@ -52,7 +52,7 @@ c_embed(name = "image_tests_stub_claude_sh", src = "tests/stub_claude.sh", symbo
 
 c_embed(name = "image_tests_stub_opencode_sh", src = "tests/stub_opencode.sh", symbol = "factory_image_tests_stub_opencode_sh_bytes", max_bytes = 65536)
 
-c_embed(name = "image_tests_stub_way_py", src = "tests/stub_way.py", symbol = "factory_image_tests_stub_way_py_bytes", max_bytes = 65536)
+c_embed(name = "image_tests_stub_way_cjs", src = "tests/stub_way.cjs", symbol = "factory_image_tests_stub_way_cjs_bytes", max_bytes = 65536)
 
 c_test(
     name = "image_words_test",

@@ -164,8 +164,8 @@ a fetch that hangs costs the others up to `--fetch-timeout` seconds per mirror i
 apps/factory/launch/tests/launch_test.sh [PART]
 ```
 
-Stand-ins for docker, git, gh, curl, jq and both programs: no network, no container, no window. It needs `python3` for the stand-in's
-socket. A name runs one part, no name all of them. A part that needs a program which the machine does not have says so and ends with 3.
+Stand-ins for docker, git, gh, curl, jq and both programs: no network, no container, no window. The stand-in's socket is a copy of `tests/stand_in.sock`,
+which the C tests lay beside the script; where there is none, `node` makes one. A name runs one part, no name all of them. A part that needs a program which the machine does not have says so and ends with 3.
 
 The parts in `real_parts` are about what `jq` reads: the calls of `factory-call`, and the form of a key or login file as `factory-scan`
 sees it. They use the machine's own `/usr/bin/jq`, and `mirrors` the real `git` on repositories it makes. The image in which the

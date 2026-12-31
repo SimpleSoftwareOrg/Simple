@@ -17,6 +17,6 @@ bool launchpart_passes(const char *part) {
         {"launch/tests/launch_test.sh", factory_launch_test_script, factory_launch_test_script_len},
     };
     const scriptbox box = {.folders = folders, .folder_count = sizeof folders / sizeof folders[0], .files = files,
-                           .file_count = sizeof files / sizeof files[0], .script = "launch/tests/launch_test.sh"};
+                           .file_count = sizeof files / sizeof files[0], .script = "launch/tests/launch_test.sh", .socket_folder = "launch/tests"};
     return scriptbox_run(&box, part) == SCRIPTBOX_PASSED;
 }

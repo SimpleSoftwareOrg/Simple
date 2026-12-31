@@ -17,6 +17,7 @@ typedef struct scriptbox {
     const scriptbox_file *files;
     size_t file_count;
     const char *script;
+    const char *socket_folder;
 } scriptbox;
 
 __attribute__((warn_unused_result)) scriptbox_end scriptbox_run(const scriptbox *box, const char *part);
