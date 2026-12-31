@@ -18,6 +18,12 @@ const PASS_MS = 250;
 const AHEAD_ROOM = 10;
 const AHEAD_WINDOW_MS = 60000;
 const ROOM_ALL = [512, 2047, 32768, 81920];
+// Components of an open page that no longer belong to it: JUI keeps them, so they are few and empty until the page is built anew.
+const LEFT_MOST = 64;
+const LEFT_BYTES = 64;
+const PHONES_OWN = new Set(["nav", "answers", "try"]);
+const TYPED = "form";
+const TYPED_IN = /"@path":"\/([^"\/]+)\/form\//g;
 const GO_LINK = /^_go\.(\/.*)$/;
 const BACK_LINK = /^_back\.(\/.*)$/;
 const NOT_ALLOWED = /"name":"(?:no_page|unknown)"|There is no such page for you\.|This sign-in is not known here/;
@@ -111,6 +117,69 @@ function mergeStayLines(baseLines, stayLines) {
   for (const line of baseLines) put(line);
   for (const line of stayLines) put(line);
   return [create, ...byPath.values(), ...comps];
+}
+
+const valueLine = (surfaceId, path, value = null) => JSON.stringify({ version: "1.0", updateDataModel: { surfaceId, path, value } });
+const createdIn = (lines) => { for (const line of lines ?? []) { const made = tryJson(line)?.createSurface; if (made) return made; } return null; };
+const formBlocks = (lines) => new Set((lines ?? []).flatMap((line) => [...line.matchAll(TYPED_IN)].map((hit) => hit[1])));
+
+// The names below each value that the open page has been given: what a newer answer no longer names has to go one by one.
+function namesGiven(lines) {
+  const given = new Map();
+  const add = (key, names) => given.set(key, new Set([...(given.get(key) ?? []), ...names]));
+  const under = (value) => (value && typeof value === "object" && !Array.isArray(value) ? Object.keys(value) : []);
+  for (const [key, value] of Object.entries(createdIn(lines)?.dataModel ?? {})) add(key, under(value));
+  for (const line of lines ?? []) {
+    const { path, value } = tryJson(line)?.updateDataModel ?? {}, [, key, name] = (path ?? "").split("/");
+    if (key) add(key, name ? [name] : under(value));
+  }
+  return given;
+}
+
+const withLeft = (weight, left = []) => weight?.map((one, index) => one + (index === 0 ? left.length : index === 3 ? left.length * LEFT_BYTES : 0));
+
+// The block of a form is written name by name, so that the words typed at /<block>/form stand as they are.
+function besideTyped(surface, key, value, names) {
+  const lines = Object.entries(value ?? {}).filter(([name]) => name !== TYPED).map(([name, one]) => valueLine(surface, `/${key}/${name}`, one));
+  const gone = [...(names ?? [])].filter((name) => name !== TYPED && !Object.hasOwn(value ?? {}, name));
+  return [...lines, ...gone.map((name) => valueLine(surface, `/${key}/${name}`))];
+}
+
+function stayBesideTyped(lines, shown) {
+  const typed = formBlocks(shown);
+  if (!typed.size) return lines;
+  const given = namesGiven(shown);
+  return lines.flatMap((line) => {
+    const { surfaceId, path, value } = tryJson(line)?.updateDataModel ?? {}, key = path?.slice(1);
+    return typed.has(key) ? besideTyped(surfaceId, key, value, given.get(key)) : [line];
+  });
+}
+
+// A page built anew for the address on the screen: the messages that turn the open surface into it, so that JUI keeps place, focus,
+// caret and open parts by the names of the components. Null: an update cannot carry it, the surface has to be made again.
+function intoOpen(page, open) {
+  const was = createdIn(open.lines), will = createdIn(page.lines);
+  if (!was || !will || !Array.isArray(was.components) || !Array.isArray(will.components)) return null;
+  const settings = ({ surfaceId, components, dataModel, ...rest }) => JSON.stringify(rest);
+  if (settings(was) !== settings(will)) return null;
+  const before = new Map(was.components.map((one) => [one.id, JSON.stringify(one)])), now = new Set(will.components.map((one) => one.id));
+  const leftBefore = new Set(open.left ?? []), left = [...new Set([...leftBefore, ...before.keys()])].filter((id) => !now.has(id));
+  const weight = withLeft(page.weight, left);
+  if (left.length > LEFT_MOST || !roomFits(weight, [])) return null;
+  const surface = open.surface, given = namesGiven(open.lines), typed = new Set([...formBlocks(open.lines), ...formBlocks(page.lines)]);
+  const components = [
+    ...will.components.filter((one) => before.get(one.id) !== JSON.stringify(one)),
+    ...left.filter((id) => !leftBefore.has(id)).map((id) => ({ id, component: "Text", text: "" })),
+  ];
+  const model = Object.entries(will.dataModel ?? {}).filter(([key]) => !(PHONES_OWN.has(key) && given.has(key)));
+  const gone = [...given.keys()].filter((key) => !PHONES_OWN.has(key) && !Object.hasOwn(will.dataModel ?? {}, key));
+  const put = [
+    ...model.flatMap(([key, value]) => (typed.has(key) ? besideTyped(surface, key, value, given.get(key)) : [valueLine(surface, `/${key}`, value)])),
+    ...(components.length ? [JSON.stringify({ version: "1.0", updateComponents: { surfaceId: surface, components } })] : []),
+    ...gone.flatMap((key) => (typed.has(key) ? besideTyped(surface, key, {}, given.get(key)) : [valueLine(surface, `/${key}`)])),
+  ];
+  const lines = renameSurface(stripDeletes(page.lines), page.surface, surface);
+  return { ...page, surface, lines, weight, left, put };
 }
 
 const normalizeHeld = (args) => (Array.isArray(args?.held) ? args.held : []);
@@ -613,6 +682,15 @@ function makePagesCore(onEvent, lineEnv) {
     return { ...next, lines, keep: keptHeld.map((h) => h.surface), del: delInfo.all, dropFirst };
   }
 
+  function placeInOpen(page, held, at, open) {
+    const current = held.at(-1);
+    const next = open && page.how === "new" && current?.at === at && current.surface === open.surface ? intoOpen(page, open) : null;
+    if (!next) return null;
+    const keptHeld = held.slice(0, -1).filter((one) => one.stamp && !(page.drop ?? []).includes(one.surface));
+    while (keptHeld.length && !roomFits(next.weight, keptHeld.map((one) => one.weight))) keptHeld.shift();
+    return { ...next, drop: [], del: [], keep: keptHeld.map((one) => one.surface) };
+  }
+
   function handleForegroundLook(target, status, text, args, gen, reqMark, reqMe, head, began) {
     const at = args.at ?? queryOf(target)?.get("at") ?? "", bg = Boolean(args.bg);
     if (status === 403 || status === 404) { if (reqMe === currentMe) blockAddress(at); return null; }
@@ -673,9 +751,10 @@ function makePagesCore(onEvent, lineEnv) {
     if (outPage.how === "stay" && outPage.stamp) {
       const targetId = prevSurface || outPage.surface;
       if (targetId !== outPage.surface) outPage = { ...outPage, surface: targetId, lines: renameSurface(outPage.lines, outPage.surface, targetId) };
+      outPage = { ...outPage, weight: withLeft(outPage.weight, args.open?.left), lines: stayBesideTyped(outPage.lines, args.open?.lines) };
       if (stayKept) outPage = { ...outPage, merged: renameSurface(stayKept.lines, stayKept.surface, targetId) };
     } else if (!args.trial && outPage.stamp && usedIds.length) {
-      outPage = placeLive(outPage, held, usedIds, at);
+      outPage = (ok && placeInOpen(outPage, held, at, args.open)) || placeLive(outPage, held, usedIds, at);
     }
     const menu = outPage.stamp && ok ? (outPage.how === "stay" ? (outPage.merged ? extractMenu(outPage.merged) : null) : extractMenu(outPage.lines)) : [];
     return { page: outPage, menu, notAllowed, began };

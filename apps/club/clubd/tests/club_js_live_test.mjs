@@ -205,6 +205,14 @@ function makeLiveServer(clock, rng, opts = {}) {
         const body = { version: "1.0", createSurface: { surfaceId: "p1", components: [{ id: "n", name: "no_page", text: "There is no such page for you." }], dataModel: { _: { as_of: "10:00" } } } };
         return { status: 200, text: `${JSON.stringify(head)}\n${JSON.stringify(body)}\n`, snap: { at, me, version: p.version, allowed: false, seen: p.seen, ok: p.ok, btn: p.btn, ended: false, live: liveVal } };
       }
+      const own = p.custom;
+      if (own) {
+        const same = stay && holds?.includes(`.${p.stamp}.`) && from === at;
+        const head = { at, title: `Page ${at} v${p.version}`, how: same ? "stay" : "new", surface: "p1", stamp: p.stamp, weight: [10, 10, 100, 100], drop: same ? [] : ["p1"], me, ...liveField };
+        const values = Object.entries(own.dataModel).filter(([key]) => !["nav", "answers"].includes(key)).map(([key, value]) => ({ version: "1.0", updateDataModel: { surfaceId: "p1", path: `/${key}`, value } }));
+        const body = same ? values : [{ version: "1.0", createSurface: { surfaceId: "p1", ...own.settings, components: own.components, dataModel: own.dataModel } }];
+        return { status: 200, text: `${[head, ...body].map((one) => JSON.stringify(one)).join("\n")}\n`, snap: { at, me, version: p.version, allowed: true, seen: p.seen, ok: p.ok, btn: p.btn, ended: false, live: liveVal } };
+      }
       const model = { items: [{ id: `${at}:item`, s: p.seen, can: p.ok, v: p.version }], as_of: "10:00" };
       const useStay = stay && holds && holds.includes(`.${p.stamp}.`) && from === at && !p.form;
       const ended = p.mode === "ended" ? { ended: "Ended." } : {};
@@ -368,7 +376,7 @@ function spawnLiveTab(startAt, clock, rng, server, opts = {}) {
     pages: opts.pagesSource ?? pagesSource,
     line: opts.lineSource ?? lineSource,
   };
-  const events = { answered: new Map(), activeTags: new Map(), notices: [], consoles: [], busy: false, tapped: [], drawn: [], reloads: 0 };
+  const events = { answered: new Map(), activeTags: new Map(), notices: [], consoles: [], fed: [], busy: false, tapped: [], drawn: [], reloads: 0 };
   const winListeners = new Map(), docListeners = new Map(), elements = new Map(), blobs = new Map(), workers = [];
   let currentPath = startAt, hidden = false, online = true, onJui = null, tapSeq = 0, blobSeq = 0, hexSeq = 0, lastNotice = "";
   const hist = [{ at: startAt, state: null }];
@@ -477,6 +485,7 @@ function spawnLiveTab(startAt, clock, rng, server, opts = {}) {
               const parsed = JSON.parse(line);
               if (parsed.juiAnswered) events.answered.set(parsed.juiAnswered.press, (events.answered.get(parsed.juiAnswered.press) ?? 0) + 1);
             }
+            events.fed.push(lines);
             const drawsPage = lines.some((l) => { const p = JSON.parse(l); return Boolean(p.createSurface || (p.updateDataModel && p.updateDataModel.path !== "/answers")); });
             const top = ctx.dbg?.()?.pages?.at(-1);
             if (drawsPage && top) events.drawn.push({ t: clock.now, at: top.at, title: top.title, stale: Boolean(top.stale), old: Boolean(top.old), fresh: Boolean(top.fresh), lines: top.lines });
@@ -951,37 +960,78 @@ async function check17_looksAheadStayInTheirRoomAndNeverHoldATap() {
   tab.close();
 }
 
-async function check18_aPageBuiltAnewWaitsForAReaderWhoHasTouchedIt() {
-  const { clock, server, tab, looksOf } = await openLiveTab();
-  server.stays = true; tab.events.notices.length = 0;
-  server.change("/a", "stamp");
-  await clock.advance(400);
-  assert.equal(versionOfPage(tab.dbg().top), 2, "untouched: drawn at once");
-  tab.touch();
-  server.change("/a", "liveOnly");
-  await clock.advance(3000);
-  assert.equal(versionOfPage(tab.dbg().top), 3, "touched, same parts: the values move, place and words stay");
-  const surface = tab.dbg().top.surface;
-  server.change("/a", "stamp");
-  await clock.advance(3000);
-  const asked = looksOf("/a");
-  assert.deepEqual([versionOfPage(tab.dbg().top), tab.dbg().top.surface, Boolean(tab.dbg().top.stale)], [3, surface, true], "touched, other parts: not drawn");
-  tab.workerSays({ event: "live", at: "/a", fresh: true });
-  assert.equal(Boolean(tab.dbg().top.stale), true, "the line is up to date, the picture is not");
-  await clock.advance(30000);
-  assert.equal(looksOf("/a"), asked, "and not asked for over and over");
+const labelled = (id, text) => ({ id, component: "Text", text });
+const blockPage = ({ parts = [], b3 = {}, more = {}, settings = {} } = {}) => ({
+  settings, dataModel: { _: { title: "Page" }, nav: { route: "/a" }, answers: [], b3, ...more },
+  components: [{ id: "root", component: "Column", children: [...parts, "field"] }, ...parts.map((id) => labelled(id, `Words of ${id}`)), { id: "field", component: "TextField", value: { "@path": "/b3/form/words" } }],
+});
+const paths = (lines) => lines.map((line) => JSON.parse(line).updateDataModel).filter(Boolean).map((one) => one.path);
+const updated = (lines) => lines.map((line) => JSON.parse(line).updateComponents).filter(Boolean).flatMap((one) => one.components.map((part) => part.id));
+
+async function openBlockPage(first) {
+  const all = await openLiveTab();
+  const show = async (page, kind) => { all.server.pages["/a"].custom = page; all.tab.events.fed.length = 0; all.server.change("/a", kind); await all.clock.advance(9000); return all.tab.events.fed.flat(); };
+  all.server.stays = true;
+  await show(first, "stamp");
+  all.tab.touch(); all.tab.events.notices.length = 0;
+  return { ...all, show };
+}
+
+async function check18_aPageBuiltAnewGoesIntoTheOpenSurface() {
+  const { tab, server, show } = await openBlockPage(blockPage({ parts: ["one", "two"], more: { b4: { rows: [1] } } }));
+  const { surface, left } = tab.dbg().top;
+  assert.ok(left.length > 0 && left.length < 10, "the first page of the test left some");
+  const fed = await show(blockPage({ parts: ["new", "one"] }), "stamp"), page = tab.dbg().top;
+  assert.deepEqual([page.surface, page.stamp, Boolean(page.stale)], [surface, server.pages["/a"].stamp, false], "the same surface is the new page");
+  assert.ok(!fed.join().includes("createSurface") && !fed.join().includes("deleteSurface"), "nothing is made or thrown away");
+  assert.deepEqual(updated(fed), ["root", "new", "two"], "only what differs is sent, and what is left over becomes empty");
+  assert.ok(paths(fed).includes("/b4") && fed.join().includes('"path":"/b4","value":null'), "a block that went takes its values along");
+  assert.ok(!paths(fed).includes("/nav") && !paths(fed).includes("/answers"), "what is the phone's own is not written");
+  assert.deepEqual([page.weight[0], page.weight[3]], [11 + left.length, 100 + 64 * (left.length + 1)], "the server is told of what is left over");
+  assert.ok(page.lines[0].includes(`"surfaceId":"${surface}"`) && page.lines.length === 1, "the page holds its own whole text");
+  const again = await show(blockPage({ parts: ["new", "one"] }), "liveOnly");
+  assert.deepEqual([updated(again).length, tab.dbg().top.weight[0]], [0, 11 + left.length], "values only, and what is left over still counts");
   assert.deepEqual(tab.events.notices, []);
   tab.tapPress();
-  await clock.advance(3000);
-  assert.equal(versionOfPage(tab.dbg().top), 4, "a press looks first and shows the new page");
-  assert.equal(tab.dbg().press.qLen, 0);
-  server.stays = false;
-  tab.touch();
   server.change("/a", "allow");
-  await clock.advance(3000);
+  await show(undefined, "liveOnly");
   assert.ok(tab.dbg().top.lines.join().includes("no_page"), "a page that is no longer allowed goes, touched or not");
   tab.close();
 }
+
+async function check22_typedWordsAreNeverWrittenOver() {
+  const { tab, show } = await openBlockPage(blockPage({ b3: { _state: [], rows: [1], old: [2] } }));
+  for (const kind of ["liveOnly", "stamp"]) {
+    const fed = await show(blockPage({ parts: kind === "stamp" ? ["one"] : [], b3: { _state: ["x"], rows: [1, 2], form: { words: "from the server" } } }), kind);
+    assert.ok(!paths(fed).some((path) => path === "/" || path === "/b3" || path.startsWith("/b3/form")), `${kind}: ${paths(fed)}`);
+    assert.ok(paths(fed).includes("/b3/rows") && paths(fed).includes("/b3/_state"), `${kind}: the other values are new`);
+    assert.ok(fed.join().includes('"path":"/b3/old","value":null'), `${kind}: what is gone goes`);
+  }
+  const fed = await show({ components: [labelled("root", "This block could not be read.")], dataModel: { _: {} } }, "stamp");
+  assert.ok(fed.join().includes('"path":"/b3/rows","value":null') && !paths(fed).includes("/b3"), "a block that fails for a while leaves the typed words where they are");
+  tab.close();
+}
+
+async function check23_whatCannotGoIntoTheOpenSurfaceWaitsForTheReader() {
+  const many = Array.from({ length: 65 }, (_, index) => `part${index}`);
+  for (const [first, then] of [[blockPage(), blockPage({ settings: { theme: "other" } })], [blockPage({ parts: many }), blockPage()]]) {
+    const { clock, server, tab, looksOf, show } = await openBlockPage(first);
+    const before = versionOfPage(tab.dbg().top), { stamp } = tab.dbg().top;
+    await show(then, "stamp");
+    assert.deepEqual([tab.dbg().top.stamp, Boolean(tab.dbg().top.stale)], [stamp, true], "touched: not drawn, known to be old");
+    const asked = looksOf("/a");
+    tab.workerSays({ event: "live", at: "/a", fresh: true });
+    assert.equal(Boolean(tab.dbg().top.stale), true, "the line is up to date, the picture is not");
+    await clock.advance(30000);
+    assert.equal(looksOf("/a"), asked, "and not asked for over and over");
+    assert.deepEqual([versionOfPage(tab.dbg().top), tab.events.notices], [before, []]);
+    tab.tapGo("/a");
+    await clock.advance(3000);
+    assert.equal(tab.dbg().top.stamp, server.pages["/a"].stamp, "the reader's next step shows it");
+    tab.close();
+  }
+}
+
 
 async function check19_aRenewalThatFailsSaysNothingAtFirst() {
   for (const status of [0, 500, 503]) {
@@ -1182,10 +1232,12 @@ const checks = [
   check15_newsOfAPageThatIsBeingOpenedReachTheScreen,
   check16_manyChangesBecomeFewFetchesTheScreenFirst,
   check17_looksAheadStayInTheirRoomAndNeverHoldATap,
-  check18_aPageBuiltAnewWaitsForAReaderWhoHasTouchedIt,
+  check18_aPageBuiltAnewGoesIntoTheOpenSurface,
   check19_aRenewalThatFailsSaysNothingAtFirst,
   check20_aPhoneAsleepAsksForNothingAndCatchesUp,
   check21_aPageThatChangesAllTheTimeLeavesRoomForTaps,
+  check22_typedWordsAreNeverWrittenOver,
+  check23_whatCannotGoIntoTheOpenSurfaceWaitsForTheReader,
 ];
 
 const only = process.env.ONLY;

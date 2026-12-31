@@ -20,7 +20,7 @@ c_embed(name = "club_press", src = "page/press.js", symbol = "clubd_club_press",
 
 c_embed(name = "club_notes", src = "page/notes.js", symbol = "clubd_club_notes", max_bytes = 5632)
 
-c_embed(name = "club_pages", src = "page/pages.js", symbol = "clubd_club_pages", max_bytes = 39936)
+c_embed(name = "club_pages", src = "page/pages.js", symbol = "clubd_club_pages", max_bytes = 45056)
 
 c_embed(name = "club_line", src = "page/line.js", symbol = "clubd_club_line", max_bytes = 12544)
 

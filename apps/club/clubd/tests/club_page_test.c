@@ -53,7 +53,7 @@ static void t_the_files_of_the_club_page_stay_small(ctest_t *test) {
     CHECK(test, club_fits(clubd_club_script_len, 32768));
     CHECK(test, club_fits(clubd_club_press_len, 10752));
     CHECK(test, club_fits(clubd_club_notes_len, 5632));
-    CHECK(test, club_fits(clubd_club_pages_len, 39936));
+    CHECK(test, club_fits(clubd_club_pages_len, 45056));
     CHECK(test, club_fits(clubd_club_line_len, 12544));
     CHECK(test, club_fits(clubd_club_later_len, 20992));
     CHECK(test, club_fits(clubd_club_style_len, 8192));
@@ -222,7 +222,7 @@ static void t_every_button_of_the_server_does_something(ctest_t *test) {
 
 static const char *const club_steps[] = {"  settled();\n  const stop = asking = new AbortController();\n",
                                          ("  const answer = await request(sent, stop, 0, undefined, tag, "
-                                          "{ parse: true, at: goal.at, layout: sentLayout, trial: Boolean(goal.turn) });\n"
+                                          "{ parse: true, at: goal.at, layout: sentLayout, trial: Boolean(goal.turn), open: open() });\n"
                                           "  trial = await tools;\n"
                                           "  if (seq !== navSeq || stop !== asking) return felt(\"ended\", tag, \"left\");\n  settled();\n"),
                                          "function settled() {\n  asking?.abort();\n  asking = null;\n  clearTimeout(retry);\n"};

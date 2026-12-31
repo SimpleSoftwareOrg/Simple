@@ -73,8 +73,12 @@ event (`live`) and says nothing about the line to anybody: a line that does not 
   most one in two seconds, and only from the first half of the room of `makeRate`, so that a page that changes all the time leaves the other half to the person), then the kept ones with `ahead=1`, one at a time, at most ten in a minute, which is what the server allows. A look ahead that is
   refused with `Retry-After` holds back only looks ahead, never a tap. Nothing is fetched while the page is hidden, a finger is down or a press or look is at work.
 - News is settled by an answer whose mark is not older. An answer without a mark settles it only when it is a whole page that was asked for after the news came.
-- A renewal by the line with the same parts (`stay`) moves only the values: place and typed words stay. One that builds the page anew is drawn at once while the reader has not touched the page;
-  after a touch it is not drawn, the page counts as stale, and the next look for it (a press, coming back to it) shows the new one. A page that is no longer allowed is always replaced.
+- A renewal with the same parts (`stay`) moves only the values. One that builds the page anew (`new`) for the address on the screen goes into the open surface: the worker compares the two pages and
+  sends the values, then only the components that differ (`updateComponents`), then what is gone, so JUI keeps place, focus, caret and open parts by the names of the components. Not while a try is open.
+- The words typed in a form stand at `/<block>/form`. The block of a form is therefore written name by name, in both kinds of answer, and never at `form`, whatever the server sends.
+- JUI keeps components that no longer belong to the page until its surface goes. They become empty texts, count in the `weight` that the page tells the server, and are at most 64. A page with more of
+  them, over the room of the renderer, or with other settings of the surface (another catalog) is made as a new surface, as every page is without the worker. From a renewal by the line that is not drawn once the
+  reader has touched the page: it counts as stale, and the next look for it (a press, coming back) shows the new one. A page that is no longer allowed is always replaced.
 - A page that was true on the line until the line closed ages from that moment. A renewal that fails for want of an answer is tried again in silence for 30 seconds.
 
 **How long a tap took** (`tapWatch` in `page/later.js`, `tests/club_js_felt_test.mjs`). When the server numbers its answers (`Request-Number`) and JUI

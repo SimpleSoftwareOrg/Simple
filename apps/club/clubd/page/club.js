@@ -220,6 +220,11 @@ function laid(p) {
     pages = [...pages.slice(0, -1), { ...c, ...p, surface: c.surface, clock: p.clock || c.clock, lines: nx, base: p.merged ? undefined : base, stale: !!p.stale, old: false, live: p.live, behind: 0 }];
     return eq ? [] : p.lines;
   }
+  if (p.put) {
+    const has = (x) => p.keep.includes(x.surface), old = pages.slice(0, -1);
+    pages = [...old.filter(has), { ...p, put: 0, touched: c.touched }];
+    return [...old.filter((x) => !has(x)).map(drop), ...p.put];
+  }
   const rep = p.how === "new" && (goal.revalidate || c?.at === p.at), ids = p.drop ?? [], kp = pages.filter((x) =>
     p.keep ? p.keep.includes(x.surface) : x.stamp && !ids.includes(x.surface) && !(rep && x === c));
   if (!p.keep) while (kp.length >= 2) kp.shift();
@@ -236,11 +241,11 @@ function parted(p) {
 const named = (p) => { document.title = p.title || document.title; clock = p.clock; goal = { at: p.at }; };
 const untry = (w) => { for (const p of [goal, ...pages]) p.at = untried(p.at); noted("left", w); };
 
-// News that build the page anew would take the reader's place and typed words: once touched, the page waits for the next step of the reader.
-const holdsBack = (p, ans, tag) => goal.auto && !tag && p.stamp && p.how !== "stay" && !p.ended && !ans.notAllowed && top()?.at === goal.at && top().touched;
+// A newer page goes into the open surface.
+const open = () => { const { at, stamp, surface, lines, left } = top() ?? {}; return stamp && at === goal.at && !goal.turn && !trial && !mode(at) && { surface, lines, left }; };
+const holdsBack = (p, ans, tag) => goal.auto && !p.put && !tag && p.stamp && p.how !== "stay" && !p.ended && !ans.notAllowed && top()?.at === goal.at && top().touched;
 function stayBehind(p, sent, began) {
-  Object.assign(top(), { behind: 1, fresh: 0, stale: 1 });
-  goal = { at: goal.at }; learn(p); flushDeferred(); ls("behind", { ...p, at: goal.at, mark }); pressLine.resume(true); settle(sent, began);
+  Object.assign(top(), { behind: 1, fresh: 0, stale: 1 }); goal = { at: goal.at }; learn(p); flushDeferred(); ls("behind", { ...p, at: goal.at, mark }); pressLine.resume(true); settle(sent, began);
 }
 
 async function take(ans, sent, began, tag, layout, seq) {
@@ -328,7 +333,7 @@ async function look(next, tag) {
   const tools = mode(goal.at) && import("./try.js").then((all) => all.begin(top, feed), () => null);
   const sent = address(), began = nowMs();
   slow = goal.auto ? [] : [after(bar, LINE_MS, true), after(() => shown && say("wait", LONG), LONG_MS)];
-  const answer = await request(sent, stop, 0, undefined, tag, { parse: true, at: goal.at, layout: sentLayout, trial: Boolean(goal.turn) });
+  const answer = await request(sent, stop, 0, undefined, tag, { parse: true, at: goal.at, layout: sentLayout, trial: Boolean(goal.turn), open: open() });
   trial = await tools;
   if (seq !== navSeq || stop !== asking) return felt("ended", tag, "left");
   settled();
