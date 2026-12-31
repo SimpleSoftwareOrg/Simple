@@ -750,7 +750,9 @@ jobs:
             | ($tries | [split("\n")[] | select(. != "") | split("\t") | {key: .[0], value: ("@" + .[1])}] | from_entries) as $fewer
             | (if $night != "" then $night else "1" end) as $long_seed
             | [split("\n")[] | select(. != "") | split("\t") | {shard: (.[0] | tonumber), target: (.[1] + "=" + $lists[.[1]] + ($fewer[.[1]] // "") + " " + .[1] + "=" + $long_seed + "@" + $long_runs + "+long")}] | group_by(.shard)
-            | {include: [to_entries[] | {shard: (.key + 1), place: $places[.key],
+            # The job with the most targets gets the best place: what passed before only builds, and then that one takes the longest.
+            | ([to_entries | sort_by(-(.value | length))[] | .key] | to_entries | map({key: (.value | tostring), value: .key}) | from_entries) as $rank
+            | {include: [to_entries[] | {shard: (.key + 1), place: $places[$rank[.key | tostring]],
                   targets: (.value | map(.target) | join(" "))}]}' \
             "$RUNNER_TEMP/cut.tsv")"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"

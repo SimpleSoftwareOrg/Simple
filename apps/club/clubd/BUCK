@@ -16,6 +16,10 @@ c_embed(name = "club_page", src = "page/club.html", symbol = "clubd_club_page", 
 
 c_embed(name = "club_script", src = "page/club.js", symbol = "clubd_club_script", max_bytes = 28672)
 
+c_embed(name = "club_press", src = "page/press.js", symbol = "clubd_club_press", max_bytes = 8192)
+
+c_embed(name = "club_notes", src = "page/notes.js", symbol = "clubd_club_notes", max_bytes = 4096)
+
 c_embed(name = "club_form", src = "page/form.js", symbol = "clubd_club_form", max_bytes = 4096)
 
 c_embed(name = "club_try", src = "page/try.js", symbol = "clubd_club_try", max_bytes = 4096)
@@ -82,6 +86,8 @@ c_library(
         "//systems/posting/system:system",
         ":club_emoji",
         ":club_form",
+        ":club_notes",
+        ":club_press",
         ":club_script",
         ":club_try",
         ":club_page",
@@ -963,7 +969,7 @@ c_test(
 c_test(
     name = "club_page_test",
     srcs = ["tests/club_page_test.c"],
-    deps = [":club_emoji", ":club_page", ":club_script", ":club_style", ":club_style_wide", "//lib/base/core:core", "//lib/io/reqtime/sums:sums", "//lib/view/drawnsigns:drawnsigns"],
+    deps = [":club_emoji", ":club_notes", ":club_page", ":club_press", ":club_script", ":club_style", ":club_style_wide", "//lib/base/core:core", "//lib/io/reqtime/sums:sums", "//lib/view/drawnsigns:drawnsigns"],
 )
 
 c_test(
@@ -972,7 +978,9 @@ c_test(
     deps = [
         ":club_emoji",
         ":club_form",
+        ":club_notes",
         ":club_page",
+        ":club_press",
         ":club_script",
         ":club_style",
         ":club_style_wide",

@@ -163,7 +163,7 @@ smokes() { # smokes NAME SELECTED SECONDS/MOST TABLE: every smoke in one job, wi
   is "$1: every smoke once" "" "$(diff <(sort "$2") - <<< "$have" | head -n 5)"
   is "$1: 1 to 5 seeds, at most ${3#*/} jobs without a gap" "" "$(awk -F'\t' '$2 !~ /^[1-5]$/' "$work/seeds"; cut -f1 "$work/cut" | uniq | awk -v most="${3#*/}" '$1 != NR || NR > most')"
 }
-cut -f1 "$here/fuzz-seconds.tsv" > "$work/fuzz"
+grep -v '^#' "$here/fuzz-seconds.tsv" | cut -f1 > "$work/fuzz"
 for round in $(seq "$rounds"); do
   picked "$round" "$((round * round * 2 - 1))" "$work/fuzz" > "$work/a"
   smokes "$((round * round * 2 - 1)) random smokes" "$work/a" "$((140 + round * 20))/$round" "$here/fuzz-seconds.tsv"

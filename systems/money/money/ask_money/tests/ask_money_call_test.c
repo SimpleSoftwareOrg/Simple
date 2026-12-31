@@ -171,7 +171,9 @@ static void t_the_module_reads_the_venue_copy_and_keeps_no_state(ctest_t *test) 
     CHECK_EQ_U64(test, handler->emit_count, 11);
     CHECK_EQ_U64(test, handler->emits[4].kind, MONEY_COSTS_USUAL_SET);
     CHECK_EQ_U64(test, handler->emits[4].most, COSTS_LINES_CAP);
-    for (uint32_t index = 0; index < 9; index++) CHECK(test, index == 4u || handler->emits[index].most == 1u);
+    CHECK_EQ_U64(test, handler->emits[7].kind, MONEY_COSTS_ENTRY_SET);
+    CHECK_EQ_U64(test, handler->emits[7].most, 12u);
+    for (uint32_t index = 0; index < 9; index++) CHECK(test, index == 4u || index == 7u || handler->emits[index].most == 1u);
     CHECK_EQ_U64(test, ask_money_module.read_count, 3);
     CHECK_EQ_STR(test, ask_money_module.reads[1].selector, "money.costs");
     CHECK_EQ_STR(test, ask_money_module.reads[2].selector, "money.sales_shared");

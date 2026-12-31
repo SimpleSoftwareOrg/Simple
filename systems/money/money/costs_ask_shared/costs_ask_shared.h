@@ -24,7 +24,7 @@ typedef struct costs_ask_in {
     uint16_t tool;
 } costs_ask_in;
 
-enum { COSTS_ASK_EVENT_BYTES = 16 };
+enum { COSTS_ASK_EVENT_BYTES = 16, COSTS_ASK_NIGHT_MAX = 12 };
 
 typedef struct costs_ask_look {
     int64_t seen;
@@ -46,6 +46,7 @@ typedef struct costs_ask_plan {
     money_costs_income_vat_set income;
     money_costs_person_set person;
     money_costs_entry_set entry;
+    money_costs_entry_set entries[COSTS_ASK_NIGHT_MAX];
     costs_ask_look look;
     money_costs_usual_set usual[COSTS_LINES_CAP];
 } costs_ask_plan;
