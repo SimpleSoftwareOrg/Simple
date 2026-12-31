@@ -437,9 +437,9 @@ function flushDeferred() {
 function release(h, tag, done, held) {
   const s = h.surface;
   if (gone) return;
-  if (notes.cannot || top()?.at !== h.at) return felt("ended", tag, "left");
+  if (notes.cannot) return felt("ended", tag, "left");
   if (held && !done) stuck.add(s);
-  if (asking) { if (goal?.at === h.at) defer.push({ here: h, tag, done }); return felt("ended", tag, "left"); }
+  if (asking || top()?.at !== h.at) { defer.push({ here: h, tag, done }); return felt("ended", tag, "left"); }
   const reset = !held && (!done || stuck.has(s)) && top()?.surface === s;
   if (reset) stuck.delete(s);
   const out = [...(reset ? [resetLine(s)] : []), ...(tag ? [answeredTo(tag)] : [])];

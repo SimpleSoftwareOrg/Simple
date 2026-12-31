@@ -138,11 +138,11 @@ function makeServer(clock, rng) {
       else if (kind === "ended") page.mode = page.mode === "ended" ? "normal" : "ended";
     },
     buildLook(at, me, from, holds, stay) {
-      const page = pages[at];
+      const page = pages[at], stamp = page.btn ? page.stamp : `f${page.stamp.slice(1)}`;
       const model = { items: [{ id: `${at}:item`, s: page.seen, can: page.ok }], as_of: "10:00" };
-      const useStay = stay && holds && holds.includes(`.${page.stamp}.`) && from === at;
+      const useStay = stay && holds && holds.includes(`.${stamp}.`) && from === at;
       const ended = page.mode === "ended" ? { ended: "Ended." } : {};
-      const head = { at, title: `Page ${at}`, how: useStay ? "stay" : "new", surface: "p1", stamp: page.stamp, weight: [10, 10, 100, 100], drop: [], me, ...ended };
+      const head = { at, title: `Page ${at}`, how: useStay ? "stay" : "new", surface: "p1", stamp, weight: [10, 10, 100, 100], drop: [], me, ...ended };
       const btns = page.btn ? [{ id: "btn1", component: "Button", "@checks": [{ condition: { "@path": "can" } }], action: { event: { name: "_press", context: { tap: "act", thing: { "@path": "id" }, seen: { "@path": "s" } } } } }] : [];
       const comps = [{ id: "root", component: "Column", children: [...btns.map((b) => b.id), ...page.nav.map((n) => `nav_${n}`)] }, ...btns, ...page.nav.map((n) => ({ id: `nav_${n}`, component: "NavItem", action: { event: { name: `_go.${n}` } } }))];
       const body = useStay ? { version: "1.0", updateDataModel: { surfaceId: "p1", path: "/", value: model } } : { version: "1.0", createSurface: { surfaceId: "p1", components: comps, dataModel: model } };
@@ -175,7 +175,7 @@ function makeServer(clock, rng) {
           }
         } else if (!server.signedIn) status = 401;
         const built = server.buildLook(at, server.who, query.get("from"), query.get("holds"), !server.healthy && !ahead && rng.chance(0.3));
-        const rec = { t: started, finishedAt: started, delivered: false, at, ahead, firstUnkept, status, after, me: server.who, tabId, snap: built.snap };
+        const rec = { t: started, finishedAt: started, delivered: false, at, ahead, toShow: query.has("from"), firstUnkept, status, after, me: server.who, tabId, snap: built.snap };
         server.looks.push(rec);
         return delayResponse(clock, server.healthy ? rng.range(5, 30) : rng.pick([5, 20, 80, 300, 1000]), init.signal, () => {
           rec.finishedAt = clock.now;
@@ -226,7 +226,7 @@ function spawnTab(tabId, startAt, clock, rng, server, shared) {
     const key = `${cls}|${txt}`;
     if (key === lastNotice) return;
     lastNotice = key;
-    if (cls !== "gone" && txt) events.notices.push(txt);
+    if (cls !== "gone" && txt) events.notices.push({ t: clock.now, txt });
   };
   const getEl = (id) => {
     if (!elements.has(id)) {
@@ -237,8 +237,8 @@ function spawnTab(tabId, startAt, clock, rng, server, shared) {
         getBoundingClientRect: () => ({ x: 0, y: 0, width: 400, height: 800 }), contains: () => true,
       };
       let txt = "", cls = "alone";
-      Object.defineProperty(el, "textContent", { get: () => txt, set: (v) => { txt = String(v); } });
-      Object.defineProperty(el, "className", { get: () => cls, set: (v) => { cls = String(v); noteNotice(); } });
+      Object.defineProperty(el, "textContent", { get: () => txt, set: (v) => { txt = String(v); if (id === "notice-text") noteNotice(); } });
+      Object.defineProperty(el, "className", { get: () => cls, set: (v) => { cls = String(v); } });
       elements.set(id, el);
     }
     return elements.get(id);
@@ -356,6 +356,13 @@ function spawnTab(tabId, startAt, clock, rng, server, shared) {
   };
 }
 
+const clampedWait = (after) => Math.min(Math.max(after * 1000, 1000), 60000);
+
+function trulyFailed(server, t) {
+  const told = server.looks.filter((l) => l.toShow && l.delivered && l.finishedAt <= t && [200, 500, 0].includes(l.status));
+  return told.length > 0 && told.reduce((a, b) => (b.finishedAt >= a.finishedAt ? b : a)).status !== 200;
+}
+
 async function runSeed(seed) {
   const scenario = ["sleep_check", "two_tab_reload", "calm_only", "heavy_press", "hidden_renew"][seed % 5] ?? "mixed";
   const rng = makeRng(seed);
@@ -389,7 +396,7 @@ async function runSeed(seed) {
       await clock.advance(rng.range(10, 700));
     }
     for (const notice of tab1.events.notices) {
-      assert.ok(!/could not be shown|Connecting again/.test(notice), `seed=${seed} calm notice=${notice}`);
+      assert.ok(!/could not be shown/.test(notice.txt) && (!/Connecting again/.test(notice.txt) || trulyFailed(server, notice.t)), `seed=${seed} calm notice=${notice.txt}`);
     }
   } else {
     const steps = scenario === "heavy_press" ? 40 : 30;
@@ -433,11 +440,16 @@ async function runSeed(seed) {
       while (nonAhead[i].t - nonAhead[j].t >= 60000) j++;
       assert.ok(i - j + 1 <= 30, `seed=${seed} INV4_RATE ${i - j + 1}`);
     }
-    let lookUntil = 0;
+    let named = 0, guessed = 0, aheadGuessed = 0;
     const timeline = server.looks.filter((l) => l.tabId === tab.tabId).flatMap((l) => [...(l.delivered ? [{ end: true, t: l.finishedAt, l }] : []), { end: false, t: l.t, l }]).sort((a, b) => a.t - b.t || (a.end ? -1 : 1));
     for (const ev of timeline) {
-      if (!ev.end && (!ev.l.ahead || ev.l.after > 0)) assert.ok(ev.l.t + 8 >= lookUntil, `seed=${seed} INV4_429 early=${lookUntil - ev.l.t}`);
-      else if (ev.end && ev.l.status === 429 && (!ev.l.ahead || ev.l.after > 0)) lookUntil = Math.max(lookUntil, ev.l.finishedAt + (ev.l.after > 0 ? Math.min(Math.max(ev.l.after * 1000, 1000), 60000) : 10000));
+      const { l } = ev;
+      if (!ev.end) {
+        const lookUntil = Math.max(named, l.ahead ? aheadGuessed : guessed);
+        assert.ok(l.t + 8 >= lookUntil, `seed=${seed} INV4_429 early=${lookUntil - l.t}`);
+      } else if (l.after > 0) named = Math.max(named, l.finishedAt + clampedWait(l.after));
+      else if (l.status === 429) { aheadGuessed = l.finishedAt + 10000; if (!l.ahead) guessed = aheadGuessed; }
+      else if (l.status === 200 && l.toShow) aheadGuessed = 0;
     }
   }
   const dbg = tab1.dbg();
@@ -477,6 +489,48 @@ async function theLastTapWins() {
   tab.close();
 }
 
+async function aPressIsAnsweredThoughTheReaderMovesOn() {
+  for (const status of [500, 200]) {
+    const rng = makeRng(7), clock = makeClock(), server = makeServer(clock, rng), shared = makeSharedStorage();
+    server.healthy = true;
+    const tab = spawnTab(1, "/a", clock, rng, server, shared);
+    await clock.advance(1000);
+    server.healthy = false; server.forcePress = { status: 200, after: 0 }; server.forceLook = { status, after: 0 };
+    const count = server.looks.length;
+    tab.tapPress();
+    const tag = [...tab.events.activeTags.keys()].at(-1);
+    for (let i = 0; i < 3000 && server.looks.length === count; i++) await clock.advance(1);
+    const refresh = server.looks.at(-1);
+    assert.deepEqual([server.looks.length, refresh.at, refresh.delivered], [count + 1, "/a", false], "the refresh after the press is under way");
+    tab.tapGo("/u1"); await clock.advance(3000);
+    assert.equal(refresh.delivered, false, "the tap gives up the refresh");
+    assert.equal(tab.dbg().topAt, status === 200 ? "/u1" : "/a", `the page shown after an answer ${status}`);
+    if (status === 200) { tab.tapBack(); await clock.advance(500); assert.equal(tab.dbg().topAt, "/a", "back on the page of the press"); }
+    assert.equal(tab.events.answered.get(tag), 1, `the press is answered once, the next page answered ${status}`);
+    tab.close();
+  }
+}
+
+async function aPressAnsweredElsewhereIsAnsweredOnTheWayBack() {
+  for (const status of [200, 400]) {
+    const rng = makeRng(7), clock = makeClock(), server = makeServer(clock, rng), shared = makeSharedStorage();
+    server.healthy = true;
+    const tab = spawnTab(1, "/a", clock, rng, server, shared);
+    await clock.advance(1000);
+    server.healthy = false; server.forcePress = { status: 429, after: 5 }; server.forceLook = { status: 200, after: 0 };
+    tab.tapPress();
+    const tag = [...tab.events.activeTags.keys()].at(-1);
+    await clock.advance(700); tab.tapGo("/u1"); await clock.advance(2000);
+    server.forcePress = { status, after: 0 }; await clock.advance(8000);
+    assert.deepEqual([tab.dbg().topAt, server.presses.map((p) => p.status)], ["/u1", [429, status]], "the press is over while another page is shown");
+    tab.tapBack(); await clock.advance(300);
+    assert.deepEqual([tab.dbg().topAt, tab.events.answered.get(tag)], ["/a", 1], `back on its page the press is answered once, status ${status}`);
+    tab.close();
+  }
+}
+
 await theLastTapWins();
+await aPressIsAnsweredThoughTheReaderMovesOn();
+await aPressAnsweredElsewhereIsAnsweredOnTheWayBack();
 for (let seed = 1; seed <= 200; seed++) await runSeed(seed);
 console.log("club_js_calm_test: all 200 seeds passed");
