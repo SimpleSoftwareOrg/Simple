@@ -2,7 +2,7 @@
 # tools/house.sh policy PACKAGE...: prints what the gate needs to hold these packages to the rules of the house (no comment, no macro, no name under
 # 3 letters, a tag on every struct and union typedef; gate/docs/structure.md, `[global] house_rules`), for `debt.sh --policy`. The folders are those of
 # [limits] in tools/evscopes.toml: a path stands for all below it, and the longer of a checked and an exempt path decides. A package in
-# neither, or without a C file, is left out; nothing is printed when none stays.
+# neither, or without a .c file (the gate has no facts of headers alone), is left out; nothing is printed when none stays.
 # tools/house.sh check BASE: what the gate cannot say, over the whole work tree. A C file added since BASE lies in one of the two lists
 # (file-without-limits-scope), and no struct or union typedef is without a tag and no array has a typedef, in the exempt folders too
 # (untagged, array-typedef): the gate tells the types of calls apart by them. Only a file below tests/ includes ctest/ctest.h (ctest-outside-tests),
@@ -55,7 +55,7 @@ policy() {
         [ -n "$file" ] || continue
         for package in "$@"; do
             case "$file/" in "$package"/*) ;; *) continue ;; esac
-            [ -z "$(c_files "$file" | sed -n 1p)" ] || checked+=("$file")
+            if c_files "$file" | grep '\.c$' > /dev/null; then checked+=("$file"); fi
             break
         done
     done <<< "$folders"

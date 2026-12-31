@@ -46,8 +46,9 @@ test_the_longer_path_decides_and_folders_below_a_package_count() {
 
 test_no_policy_for_what_is_exempt_unknown_or_without_c() {
   new_tree "$LISTS"
+  debt_write "$DEBT_ROOT" lib/pages/alone/alone.h $'extern int alone;\n'
   debt_commit_base
-  house policy lib/fmt/words lib/pages lib/scratchy other
+  house policy lib/fmt/words lib/pages/alone lib/scratchy other
   ends 0; says ""
 }
 
