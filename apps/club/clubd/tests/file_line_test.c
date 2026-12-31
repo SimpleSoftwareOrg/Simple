@@ -39,6 +39,10 @@ static void t_the_application_of_a_file_answers_the_line_from_its_room(ctest_t *
     CHECK(test, other_page_changed() && !line_kit_hears("changed"));
 }
 
+static bool first_is_up(void) {
+    return strcmp(form_kit_seat(&first, &simple_application), "ready") == 0 && line_kit_start(&first.config, "PAGE_BLOCKS=on\n") && line_is_up();
+}
+
 static bool next_is_seated(void) {
     if (!clubd_kit_stopped() || strcmp(form_kit_seat_in(&second, &simple_application, 1), "ready") != 0) return false;
     memset(club_host_rooms.page_rooms[0].start, 0xA5, club_host_rooms.page_rooms[0].bytes);
@@ -48,8 +52,7 @@ static bool next_is_seated(void) {
 }
 
 static void t_the_next_application_begins_with_marks_of_its_own(ctest_t *test) {
-    CHECK_EQ_STR(test, form_kit_seat(&first, &simple_application), "ready");
-    CHECK(test, line_kit_start(&first.config, "PAGE_BLOCKS=on\n") && line_is_up());
+    CHECK(test, first_is_up());
     CHECK(test, next_is_seated());
     CHECK(test, clubd_kit_sim.memory.pages.page->asks.context == club_host_rooms.page_rooms[1].start);
     CHECK(test, line_kit_open("page02", hello) && line_kit_hears("\"changed\":[\"/bar\"]"));
