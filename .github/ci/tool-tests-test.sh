@@ -40,7 +40,9 @@ is() { # is NAME CODE [PATTERN...]: a pattern must fit a line of the output; one
 }
 
 mkdir -p "$work/repo" && cd "$work/repo" && git init -q
-mkdir -p .github/ci && cp "$here/tool-tests.sh" .github/ci/
+mkdir -p .github/ci
+# The script with two invented folders in the place of its own list.
+sed -E 's,^(list=.* folders=)[(][^)]*[)]$,\1(tools/graphask tools/lake),' "$here/tool-tests.sh" > .github/ci/tool-tests.sh && chmod 755 .github/ci/tool-tests.sh
 printf '#!/bin/sh\necho "a stand-in for this test"\n' > .github/ci/tool-tests-test.sh && chmod 755 .github/ci/tool-tests-test.sh
 printf '# invented\n%s  needs a program that is not here\n' "$listed" > "$list"
 python_test "$good" 'self.assertTrue(True)'

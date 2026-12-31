@@ -82,8 +82,6 @@ lines	tools/lake/figures/tests/test_figures.py	295
 lines	tools/lake/parquet/merge.py	119
 lines	tools/lake/parquet/tests/test_lake.py	337
 lines	tools/lake/print/tests/test_rdeps.py	67
-lines	tools/nightfind/nightfind	326
-lines	tools/nightfind/tests/test_nightfind.py	227
 lines	tools/screenblocks.py	324
 lines	tools/startcopy/startcopy	347
 lines	tools/startcopy/tests/test_startcopy.py	255
