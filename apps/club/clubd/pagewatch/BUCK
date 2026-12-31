@@ -117,21 +117,42 @@ c_test(
     ],
 )
 
+c_library(
+    name = "time_kit",
+    srcs = ["tests/time_kit.c"],
+    headers = ["tests/time_kit.h"],
+    deps = [
+        "//apps/club/clubd:page",
+        "//apps/club/clubd:posts_kit",
+        "//apps/club/clubd:store_kit",
+        "//apps/club/clubd/plan:plan",
+        "//lib/base/core:core",
+        "//lib/rt/evfollow:evfollow",
+    ],
+    exported_deps = [
+        ":pagewatch",
+        "//apps/club/clubd:till_kit",
+    ],
+)
+
 c_test(
     name = "pagewatch_time_test",
     srcs = ["tests/pagewatch_time_test.c"],
     deps = [
         ":pagewatch",
-        "//apps/club/app:app",
-        "//apps/club/clubd:page",
-        "//apps/club/clubd:month_kit",
-        "//apps/club/clubd:posts_kit",
-        "//apps/club/clubd:store_kit",
-        "//apps/club/clubd:till_kit",
-        "//apps/club/clubd/plan:plan",
-        "//apps/club/screens:screens",
+        ":time_kit",
         "//lib/base/core:core",
-        "//lib/rt/evfollow:evfollow",
+    ],
+)
+
+c_test(
+    name = "pagewatch_quiet_test",
+    srcs = ["tests/pagewatch_quiet_test.c"],
+    deps = [
+        ":pagewatch",
+        ":time_kit",
+        "//apps/club/app:app",
+        "//lib/base/core:core",
         "//lib/rt/evhost:evhost",
         "//lib/view/words:words",
         "//systems/venue/shared/venue_calendar:venue_calendar",
