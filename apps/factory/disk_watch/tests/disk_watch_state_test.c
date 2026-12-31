@@ -89,7 +89,7 @@ static bool state_many(const state_world *seen, const disk_watch_list_req_t *req
     for (uint32_t idx = 0u; idx < count && more; idx++) {
         disk_watch_entry_t entry = {.name = name, .dev = 7u, .ino = 100u + idx};
         entry.name_len = (uint8_t)snprintf(name, sizeof name, "f%03u", idx);
-        more = req->callback(req->cb_ctx, &entry);
+        more = req->ops->handle(req->cb_ctx, &entry);
     }
     return true;
 }
@@ -101,8 +101,8 @@ static bool state_folders(void *ctx, const disk_watch_list_req_t *req) {
     if (seen->many[0] != 0u) {
         return state_many(seen, req);
     }
-    if (req->callback(req->cb_ctx, &first)) {
-        (void)req->callback(req->cb_ctx, &second);
+    if (req->ops->handle(req->cb_ctx, &first)) {
+        (void)req->ops->handle(req->cb_ctx, &second);
     }
     return true;
 }

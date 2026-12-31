@@ -11,3 +11,9 @@ callbacks = [
     "disk_watch_ops_t.write_all",
     "disk_watch_state_t.pressure_fn",
 ]
+
+[module."//apps/factory/disk_watch:disk_watch_sys"]
+callbacks = [
+    "disk_watch_entry_ops_t.handle",
+    "disk_watch_tick_ops_t.on_tick",
+]

@@ -44,6 +44,13 @@ static void desk_root_modes_say(void *context, bool error, core_str_t line) {
     }
 }
 
+static const desk_root_world_ops desk_root_modes_world_ops = {
+    .open_place = desk_kit_open_place,
+    .close_places = desk_kit_close_places,
+    .say = desk_root_modes_say,
+    .stopping = desk_kit_stopping,
+};
+
 static bool desk_root_modes_prepare(void) {
     memset(&modes_fixture, 0, sizeof modes_fixture);
     modes_say_count = 0u;
@@ -51,7 +58,7 @@ static bool desk_root_modes_prepare(void) {
     memset(modes_say_text, 0, sizeof modes_say_text);
     desk_kit_reset(&modes_fixture.kit, 1800000000);
     modes_fixture.kit.world.ctl_stat = desk_root_stat_port();
-    modes_fixture.kit.world.say = desk_root_modes_say;
+    modes_fixture.kit.world.ops = &desk_root_modes_world_ops;
     memcpy(modes_fixture.dir_path, desk_root_modes_dir_template,
            sizeof desk_root_modes_dir_template);
     if (mkdtemp(modes_fixture.dir_path) == NULL) return false;

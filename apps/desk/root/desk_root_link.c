@@ -16,8 +16,8 @@ static desk_link_answer desk_root_link_write(void *context, const desk_pages_pla
     desk_root_link *link = context;
     desk_root_world *world = link->world;
     desk_link_folders folders;
-    if (!world->open_place(world->context, DESK_ROOT_PLACE_GUEST, link->folder, &folders.run) ||
-        !world->open_place(world->context, DESK_ROOT_PLACE_GUEST_CONFIG, link->config, &folders.config)) {
+    if (!world->ops->open_place(world->context, DESK_ROOT_PLACE_GUEST, link->folder, &folders.run) ||
+        !world->ops->open_place(world->context, DESK_ROOT_PLACE_GUEST_CONFIG, link->config, &folders.config)) {
         return DESK_LINK_CANNOT_WRITE;
     }
     return desk_link_write(&folders, &link->room, loaded, wanted);

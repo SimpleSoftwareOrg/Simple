@@ -30,10 +30,11 @@ static bool twin_exec(void *ctx, const char *path) {
 }
 
 static const factory_program_sys twin_program = {.kind_of = twin_kind, .can_exec = twin_exec};
+static const factory_procs_dirs_ops twin_dirs = {.open_dir = twin_open, .close_dir = twin_close};
 
 static factory_procs_ports ports_of(simproc *world) {
     return (factory_procs_ports){.sys = simproc_table(), .sys_ctx = world, .scan = simproc_scan,
-                                 .dirs = {.open_dir = twin_open, .close_dir = twin_close, .ctx = NULL}};
+                                 .dirs_ops = &twin_dirs, .dirs_ctx = NULL};
 }
 
 static bool use_ports(simproc *world, simclock_t *clock, const factory_procs_ports *ports) {

@@ -19,11 +19,17 @@ enum {
     FACTORY_KEY_MODE = 0600
 };
 
+typedef struct factory_procs_dirs_ops {
+    int64_t (*open_dir)(void *ctx, const char *handle, size_t len);
+    void (*close_dir)(void *ctx, int64_t descriptor);
+} factory_procs_dirs_ops;
+
 typedef struct factory_procs_ports {
     const pproc_sys_t *sys;
     void *sys_ctx;
     pproc_scan_fn scan;
-    procd_dirs dirs;
+    const factory_procs_dirs_ops *dirs_ops;
+    void *dirs_ctx;
     const factory_program_sys *program_sys;
     void *program_ctx;
 } factory_procs_ports;

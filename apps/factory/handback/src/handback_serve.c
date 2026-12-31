@@ -116,7 +116,7 @@ int32_t handback_serve(const handback_plan *plan, const char *work) {
     program = handback_side_program(&desk.side);
     while (take_message() && serve_one(&program)) {
     }
-    program.close(program.context);
+    evhost_close(&desk.side.host);
     posix_fs_close(&desk.files);
     return desk.message.operation == HANDBACK_CLOSE ? HANDBACK_CAN : HANDBACK_CANNOT;
 }

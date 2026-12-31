@@ -81,8 +81,8 @@ static void desk_root_say(void *context, bool error, core_str_t line) {
 }
 
 static void desk_root_say_msg(desk_root_world *world, bool error, const char *text) {
-    if (world != NULL && world->say != NULL) {
-        world->say(world->context, error, core_str_from_cstr(text));
+    if (world != NULL && world->ops != NULL && world->ops->say != NULL) {
+        world->ops->say(world->context, error, core_str_from_cstr(text));
     }
 }
 
@@ -255,14 +255,14 @@ static void desk_root_push_club_cfg(desk_app *app, const desk_root_settings *set
 
 static bool desk_root_open_all_places(desk_root_world *world, const desk_root_settings *settings,
                                       desk_app_config *cfg) {
-    if (!world->open_place(world->context, DESK_ROOT_PLACE_DATA, settings->data_dir, &cfg->data_files)) return false;
-    if (!world->open_place(world->context, DESK_ROOT_PLACE_BLOBS, settings->blobs_dir, &cfg->blob_files)) return false;
-    if (!world->open_place(world->context, DESK_ROOT_PLACE_SHOTS, settings->shots_dir, &cfg->shots_files)) return false;
+    if (!world->ops->open_place(world->context, DESK_ROOT_PLACE_DATA, settings->data_dir, &cfg->data_files)) return false;
+    if (!world->ops->open_place(world->context, DESK_ROOT_PLACE_BLOBS, settings->blobs_dir, &cfg->blob_files)) return false;
+    if (!world->ops->open_place(world->context, DESK_ROOT_PLACE_SHOTS, settings->shots_dir, &cfg->shots_files)) return false;
     if (settings->media_dir.len > 0u &&
-        !world->open_place(world->context, DESK_ROOT_PLACE_MEDIA, settings->media_dir, &cfg->media_files)) {
+        !world->ops->open_place(world->context, DESK_ROOT_PLACE_MEDIA, settings->media_dir, &cfg->media_files)) {
         return false;
     }
-    return world->open_place(world->context, DESK_ROOT_PLACE_CREDS, settings->creds_dir, &cfg->creds_dir);
+    return world->ops->open_place(world->context, DESK_ROOT_PLACE_CREDS, settings->creds_dir, &cfg->creds_dir);
 }
 
 static void desk_root_fill_ports(const desk_root_world *world, desk_app_config *cfg) {
@@ -344,12 +344,12 @@ desk_app_rc desk_root_open_app(desk_root_world *world, desk_app *app, desk_app_m
     cfg = &memory->open_config;
     memset(cfg, 0, sizeof *cfg);
     if (!desk_root_open_all_places(world, settings, cfg)) {
-        world->close_places(world->context);
+        world->ops->close_places(world->context);
         return DESK_APP_E_HOST;
     }
     desk_root_fill_app_cfg(world, settings, cfg);
     status = desk_app_start(app, memory, cfg);
-    if (status != DESK_APP_OK) { world->close_places(world->context); return status; }
+    if (status != DESK_APP_OK) { world->ops->close_places(world->context); return status; }
     desk_root_push_defaults(app, settings);
     return DESK_APP_OK;
 }
@@ -357,17 +357,17 @@ desk_app_rc desk_root_open_app(desk_root_world *world, desk_app *app, desk_app_m
 static int32_t desk_root_run_turns(desk_root_world *world, desk_app *app,
                                    const desk_root_settings *settings) {
     desk_app_rc turn_rc = desk_root_open_ctl(world, app, &desk_prod.ctl, settings);
-    while (!world->stopping(world->context)) {
+    while (!world->ops->stopping(world->context)) {
         if (turn_rc == DESK_APP_OK) turn_rc = desk_root_turn_ctl(app, &desk_prod.ctl);
         if (turn_rc != DESK_APP_OK && turn_rc != DESK_APP_E_LOW_SPACE) {
             desk_app_stop(app);
-            world->close_places(world->context);
+            world->ops->close_places(world->context);
             desk_root_say_msg(world, true, "desk_worker: stopped on host error");
             return DESK_ROOT_EXIT_FAILED;
         }
     }
     desk_app_stop(app);
-    world->close_places(world->context);
+    world->ops->close_places(world->context);
     return DESK_ROOT_EXIT_OK;
 }
 
@@ -403,10 +403,16 @@ static bool desk_root_init_prod(desk_root_prod *prod, const desk_root_settings *
     return true;
 }
 
+static const desk_root_world_ops desk_root_prod_world_ops = {
+    .open_place = desk_root_open_place,
+    .close_places = desk_root_close_places,
+    .say = desk_root_say,
+    .stopping = desk_root_stopping,
+};
+
 static void desk_root_bind_prod_min(desk_root_prod *prod) {
     prod->world = (desk_root_world){
-        .context = prod, .open_place = desk_root_open_place, .close_places = desk_root_close_places,
-        .say = desk_root_say, .stopping = desk_root_stopping, .mono = posix_clock_port(&prod->clock),
+        .context = prod, .ops = &desk_root_prod_world_ops, .mono = posix_clock_port(&prod->clock),
         .wall = posix_wall_port(&prod->clock), .random = prand_port(),
         .ctl_stat = desk_root_stat_port()};
 }

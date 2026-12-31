@@ -120,7 +120,7 @@ bool desk_root_parse_guest_args(int32_t count, char **words, desk_root_settings 
 static void desk_guest_say_fields(desk_root_world *world, const char *key, const char *reason) {
     char line[DESK_CTL_GUEST_KEY_MAX + DESK_CTL_REASON_MAX + 32u];
     core_buf_t out;
-    if (world == NULL || world->say == NULL || reason == NULL) return;
+    if (world == NULL || world->ops == NULL || world->ops->say == NULL || reason == NULL) return;
     if (!core_buf_init(&out, line, sizeof line)) return;
     core_buf_put_str(&out, core_str_from_cstr("desk_worker: "));
     if (key != NULL && key[0] != '\0') {
@@ -128,7 +128,7 @@ static void desk_guest_say_fields(desk_root_world *world, const char *key, const
         core_buf_put_str(&out, core_str_from_cstr(": "));
     }
     core_buf_put_str(&out, core_str_from_cstr(reason));
-    if (!core_buf_overflow(&out)) world->say(world->context, true, core_buf_str(&out));
+    if (!core_buf_overflow(&out)) world->ops->say(world->context, true, core_buf_str(&out));
 }
 
 static void desk_guest_say_parse_error(desk_root_world *world, const desk_ctl_parse_err *error) {
@@ -143,7 +143,7 @@ static void desk_guest_say_parse_error(desk_root_world *world, const desk_ctl_pa
     core_buf_put_u64(&out, error->line);
     core_buf_put_str(&out, core_str_from_cstr(": "));
     core_buf_put_str(&out, core_str_from_cstr(error->reason));
-    if (!core_buf_overflow(&out)) world->say(world->context, true, core_buf_str(&out));
+    if (!core_buf_overflow(&out)) world->ops->say(world->context, true, core_buf_str(&out));
 }
 
 static const char *desk_guest_stat_reason(desk_ctl_stat_rc kind, const desk_ctl_stat_info *info,
@@ -180,13 +180,13 @@ static bool desk_guest_read_file(desk_root_world *world, const desk_root_setting
                                  desk_root_guest_args_io *io_buf) {
     ports_kfs_t files = {0};
     ports_kfs_err_t read_rc;
-    if (!world->open_place(world->context, DESK_ROOT_PLACE_SETTINGS, settings->settings_dir, &files)) {
+    if (!world->ops->open_place(world->context, DESK_ROOT_PLACE_SETTINGS, settings->settings_dir, &files)) {
         desk_guest_say_fields(world, NULL, "settings_read_failed");
         return false;
     }
     read_rc = files.ops->read_all(files.ctx, settings->settings_file, io_buf->settings_text,
                                   DESK_CTL_SETTINGS_FILE_MAX, &io_buf->settings_len);
-    world->close_places(world->context);
+    world->ops->close_places(world->context);
     if (read_rc != PORTS_KFS_OK) {
         desk_guest_say_fields(world, NULL, "settings_read_failed");
         return false;
@@ -230,10 +230,10 @@ static bool desk_guest_resolve(desk_root_world *world, const desk_root_settings 
 static void desk_guest_print(desk_root_world *world, const desk_root_settings *settings,
                              const char *buffer, uint32_t arg_count) {
     const char *cursor = buffer;
-    world->say(world->context, false, settings->guest_program);
+    world->ops->say(world->context, false, settings->guest_program);
     for (uint32_t index = 0u; index < arg_count; index++) {
         size_t length = strlen(cursor);
-        world->say(world->context, false, (core_str_t){cursor, length});
+        world->ops->say(world->context, false, (core_str_t){cursor, length});
         cursor += length + 1u;
     }
 }

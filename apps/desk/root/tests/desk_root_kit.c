@@ -23,7 +23,7 @@ static simfs_t *desk_kit_place_fs(desk_root_kit *kit, uint8_t place) {
     return NULL;
 }
 
-static bool desk_kit_open_place(void *context, uint8_t place, core_str_t path, ports_kfs_t *out_files) {
+bool desk_kit_open_place(void *context, uint8_t place, core_str_t path, ports_kfs_t *out_files) {
     desk_root_kit *kit = context;
     simfs_t *sim;
     (void)path;
@@ -36,7 +36,7 @@ static bool desk_kit_open_place(void *context, uint8_t place, core_str_t path, p
     return true;
 }
 
-static void desk_kit_close_places(void *context) {
+void desk_kit_close_places(void *context) {
     (void)context;
 }
 
@@ -46,7 +46,7 @@ static void desk_kit_say(void *context, bool error, core_str_t line) {
     (void)line;
 }
 
-static bool desk_kit_stopping(void *context) {
+bool desk_kit_stopping(void *context) {
     (void)context;
     return true;
 }
@@ -120,14 +120,14 @@ static void desk_kit_init_settings(desk_root_kit *kit) {
     kit->settings.verifier_timeout_s = 3u;
 }
 
+static const desk_root_world_ops desk_kit_world_ops = {.open_place = desk_kit_open_place, .close_places = desk_kit_close_places,
+                                                       .say = desk_kit_say, .stopping = desk_kit_stopping};
+
 static void desk_kit_bind_world(desk_root_kit *kit) {
     kit->world = (desk_root_world){
         .context = kit,
-        .open_place = desk_kit_open_place,
-        .close_places = desk_kit_close_places,
+        .ops = &desk_kit_world_ops,
         .shots_reader = simforeign_port(&kit->shots_folder),
-        .say = desk_kit_say,
-        .stopping = desk_kit_stopping,
         .lock = {.ops = &desk_kit_lock_ops, .ctx = kit},
         .lock_key = core_str_from_cstr("events.raw.lock"),
         .mono = simclock_port(&kit->clock),

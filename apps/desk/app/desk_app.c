@@ -411,7 +411,7 @@ desk_app_rc desk_app_push_input(desk_app *app, uint16_t kind, const void *payloa
     return DESK_APP_OK;
 }
 
-void desk_app_set_observer(desk_app *app, desk_app_observe_fn observer, void *context) {
+void desk_app_set_observer(desk_app *app, const desk_app_observer_ops *observer, void *context) {
     if (app == NULL) return;
     app->observer = observer;
     app->observer_context = context;

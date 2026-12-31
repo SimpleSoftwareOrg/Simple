@@ -40,8 +40,13 @@ typedef struct disk_watch_entry_t {
 
 typedef struct disk_watch_state_t disk_watch_state_t;
 
-typedef bool (*disk_watch_entry_cb)(void *cb_ctx, const disk_watch_entry_t *entry);
-typedef bool (*disk_watch_tick_fn)(disk_watch_state_t *state);
+typedef struct disk_watch_entry_ops_t {
+    bool (*handle)(void *cb_ctx, const disk_watch_entry_t *entry);
+} disk_watch_entry_ops_t;
+
+typedef struct disk_watch_tick_ops_t {
+    bool (*on_tick)(disk_watch_state_t *state);
+} disk_watch_tick_ops_t;
 
 typedef struct disk_watch_measure_req_t {
     const disk_watch_root_t *root;
@@ -49,14 +54,14 @@ typedef struct disk_watch_measure_req_t {
     const char *name;
     size_t name_len;
     uint64_t limit_ms;
-    disk_watch_tick_fn on_tick;
+    const disk_watch_tick_ops_t *tick_ops;
     disk_watch_state_t *tick_ctx;
 } disk_watch_measure_req_t;
 
 typedef struct disk_watch_list_req_t {
     const disk_watch_root_t *root;
     uint64_t root_dev;
-    disk_watch_entry_cb callback;
+    const disk_watch_entry_ops_t *ops;
     void *cb_ctx;
 } disk_watch_list_req_t;
 
